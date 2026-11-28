@@ -1059,6 +1059,62 @@ theorem exists_isWeilMeasure_UHbar (μG : Measure ↥L.SOV) [μG.IsHaarMeasure]
 
 end Quotient
 
+/-! ## Assembly, up to the Lie-algebra measures -/
+
+section Assembly
+
+/-- **`W1Input` exists for `W` a hyperbolic plane, given the Lie-algebra measures**: for every
+Haar measure `μH` on `H(F)` an additive Haar measure on `𝔥(F)` matching it through `exp` near
+`0`, and the same for `U(F)` and `𝔲(F)`.  Everything else is constructed here: `ξ_i = 1`, the
+lattice data (`exists_lattice_data`), `μG`, `μU`, `μH` Haar, `μUH` with `d(uh) = du dh`
+(`exists_haar_UHbar_prod`), the quotient measure (`exists_isWeilMeasure_UHbar`) and `ν(T) dY`
+(`exists_muT_of_isHypPlane`). -/
+theorem nonempty_w1Input_of_isHypPlane_of_lie (ψ : NontrivialAddChar F) (hW : IsHypPlane L.QW)
+    (h𝔥 : ∀ μH : Measure ↥L.Hbar', μH.IsHaarMeasure → ∃ μ𝔥 : Measure ↥L.soW,
+      μ𝔥.IsAddHaarMeasure ∧ ∃ O ∈ 𝓝 (0 : ↥L.soW), ∀ S : Set ↥L.soW, MeasurableSet S → S ⊆ O →
+        μ𝔥 S = μH {h | ∃ Y ∈ S, ((((h : ↥L.SOV) : L.EndVˣ)) : L.EndV) =
+          expA F (L.ofV (L.extLie (L.asW (Y : L.EndW))))})
+    (h𝔲 : ∀ μU : Measure ↥L.Ubar, μU.IsHaarMeasure → ∃ μ𝔲 : Measure ↥L.lieU,
+      μ𝔲.IsAddHaarMeasure ∧ ∃ O ∈ 𝓝 (0 : ↥L.lieU), ∀ S : Set ↥L.lieU, MeasurableSet S → S ⊆ O →
+        μ𝔲 S = μU {u | ∃ N ∈ S, ((((u : ↥L.SOV) : L.EndVˣ)) : L.EndV) = expA F (N : L.EndV)}) :
+    Nonempty (L.W1Input ψ) := by
+  obtain ⟨ϖ, R0, cZ, hϖ, hR0, hcZ, hR⟩ := L.exists_lattice_data
+  obtain ⟨μUH, hμUH, hprod⟩ := L.exists_haar_UHbar_prod (Measure.haar : Measure ↥L.Ubar)
+    (Measure.haar : Measure ↥L.Hbar')
+  obtain ⟨m, hm⟩ := L.exists_isWeilMeasure_UHbar (Measure.haar : Measure ↥L.SOV) μUH
+  obtain ⟨μ𝔥, hμ𝔥⟩ := h𝔥 Measure.haar inferInstance
+  obtain ⟨μ𝔲, hμ𝔲⟩ := h𝔲 Measure.haar inferInstance
+  obtain ⟨μT, hμT⟩ := L.exists_muT_of_isHypPlane hW
+  exact ⟨{
+    ξc := fun _ => 1
+    ξc_ne := fun _ => one_ne_zero
+    ϖ := ϖ
+    hϖ := hϖ
+    R0 := R0
+    hR0 := hR0
+    cZ := cZ
+    cZ_ne := hcZ
+    hR := hR
+    μG := Measure.haar
+    μG_haar := inferInstance
+    μU := Measure.haar
+    μU_haar := inferInstance
+    μH := Measure.haar
+    μH_haar := inferInstance
+    μUH := μUH
+    μUH_haar := hμUH
+    μUH_prod := hprod
+    m := m
+    hm := hm
+    μ𝔥 := μ𝔥
+    h𝔥 := hμ𝔥
+    μ𝔲 := μ𝔲
+    h𝔲 := hμ𝔲
+    μT := μT
+    hμT := hμT }⟩
+
+end Assembly
+
 end LuoDatum
 
 end GSpinGGP
