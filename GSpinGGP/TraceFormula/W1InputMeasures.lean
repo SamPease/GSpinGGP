@@ -829,6 +829,78 @@ instance isMulRightInvariant_haar_SOV : (Measure.haar : Measure ↥L.SOV).IsMulR
 
 end UnimodularG
 
+/-! ## Unimodularity of `U(F)H(F)` -/
+
+section UnimodularUH
+
+/-- `n − 1` maps `Z_k^⊥` into `Z_{k+1}^⊥` for `n ∈ N`, `k < r` (`n` is an isometry). -/
+private theorem sub_apply_mem_orthogonal {n : (Module.End F L.V)ˣ} (hn : n ∈ L.Nset) {k : ℕ}
+    (hk : k < L.r) {v : L.V} (hv : v ∈ (bform L.QV).orthogonal (L.flagSub k)) :
+    (n : Module.End F L.V) v - v ∈ (bform L.QV).orthogonal (L.flagSub (k + 1)) := by
+  rw [LinearMap.BilinForm.mem_orthogonal_iff]
+  intro z hz
+  set z' := ((n⁻¹ : (Module.End F L.V)ˣ) : Module.End F L.V) z
+  have hz' : z' ∈ L.flagSub (k + 1) := L.inv_apply_mem_flagSub_of_mem_Nset hn (by omega) hz
+  have hnz' : (n : Module.End F L.V) z' = z := by
+    rw [← mul_apply_eq_comp, Units.mul_inv, one_apply_eq_self]
+  have hiso := isOrthogonal_of_mem_SOu hn.1
+  have h0 : bform L.QV ((n : Module.End F L.V) z' - z') v = 0 :=
+    (LinearMap.BilinForm.mem_orthogonal_iff.1 hv) _ (hn.2.1 k hk z' hz')
+  change bform L.QV z ((n : Module.End F L.V) v - v) = 0
+  rw [map_sub, LinearMap.sub_apply] at h0
+  rw [map_sub, ← hnz', hiso z' v]
+  linear_combination -h0
+
+/-- **Elements of `N` are unipotent**: `n − 1` lowers the flag
+`0 ⊂ Z_1 ⊂ ⋯ ⊂ Z_r ⊂ Z_r^⊥ ⊂ ⋯ ⊂ Z_1^⊥ ⊂ V` (`sub_apply_mem_orthogonal` for the upper half),
+so `(n − 1)^{2r+1} = 0`. -/
+theorem isNilpotent_sub_one_of_mem_Nset {n : (Module.End F L.V)ˣ} (hn : n ∈ L.Nset) :
+    IsNilpotent ((n : Module.End F L.V) - 1) := by
+  set N := (n : Module.End F L.V) - 1
+  have hN : ∀ v, N v = (n : Module.End F L.V) v - v := fun v => by
+    simp [N]
+  set G : ℕ → Submodule F L.V := fun j =>
+    if j ≤ L.r then L.flagSub j else (bform L.QV).orthogonal (L.flagSub (2 * L.r + 1 - j))
+  have hstep : ∀ j, j < 2 * L.r + 1 → ∀ v ∈ G (j + 1), N v ∈ G j := by
+    intro j hj v hv
+    rw [hN]
+    by_cases h1 : j + 1 ≤ L.r
+    · simp only [G, h1, (show j ≤ L.r by omega)] at hv ⊢
+      exact hn.2.1 j (by omega) v hv
+    · by_cases h2 : j = L.r
+      · subst h2
+        simp only [G, h1, le_rfl,
+          show 2 * L.r + 1 - (L.r + 1) = L.r by omega] at hv ⊢
+        exact hn.2.2 v hv
+      · simp only [G, h1, (show ¬ j ≤ L.r by omega)] at hv ⊢
+        rw [show 2 * L.r + 1 - (j + 1) = 2 * L.r - j by omega] at hv
+        rw [show 2 * L.r + 1 - j = (2 * L.r - j) + 1 by omega]
+        exact L.sub_apply_mem_orthogonal hn (by omega) hv
+  have hind : ∀ m, m ≤ 2 * L.r + 1 → ∀ v, (N ^ m) v ∈ G (2 * L.r + 1 - m) := by
+    intro m
+    induction m with
+    | zero =>
+      intro _ v
+      simp only [pow_zero, one_apply_eq_self, Nat.sub_zero, G,
+        (show ¬ 2 * L.r + 1 ≤ L.r by omega), Nat.sub_self]
+      rw [show L.flagSub 0 = ⊥ by rw [flagSub, Set.range_eq_empty, Submodule.span_empty],
+        LinearMap.BilinForm.orthogonal_bot]
+      exact Submodule.mem_top
+    | succ m ih =>
+      intro hm v
+      rw [pow_succ', mul_apply_eq_comp]
+      have := hstep (2 * L.r - m) (by omega) _
+        (by rw [show 2 * L.r - m + 1 = 2 * L.r + 1 - m by omega]; exact ih (by omega) v)
+      rwa [show 2 * L.r - m = 2 * L.r + 1 - (m + 1) by omega] at this
+  refine ⟨2 * L.r + 1, LinearMap.ext fun v => ?_⟩
+  have h := hind (2 * L.r + 1) le_rfl v
+  simp only [Nat.sub_self, G, (Nat.zero_le _)] at h
+  rw [show L.flagSub 0 = ⊥ by rw [flagSub, Set.range_eq_empty, Submodule.span_empty]] at h
+  simp only [↓reduceIte, Submodule.mem_bot] at h
+  exact h
+
+end UnimodularUH
+
 end LuoDatum
 
 end GSpinGGP
