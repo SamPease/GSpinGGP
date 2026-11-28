@@ -789,8 +789,8 @@ def opp : d.ReducedLeviDatum where
 /-- **The reduced datum of two weight gradings**: gradings of `W` and `V` (`IsWtGrading`) whose
 weight-`0` spaces are not hyperbolic planes give a reduced datum, with the flags of the gradings
 (`IsWtGrading.flag`) split by the gradings themselves.  Its Levi subgroup is the stabilizer of the
-weight spaces of both gradings (`ofGrading_M`, `mem_flagLevi_iff`).  It is the intended witness of
-`exists_isMx` (`TraceFormula/ThetaFBP.lean`), whose proof is pending; checked at the toy datum in
+weight spaces of both gradings (`ofGrading_M`, `mem_flagLevi_iff`).  It is the witness of
+`exists_isMx` (`TraceFormula/ThetaFBP.lean`, `TraceFormula/ExistsMx.lean`); checked at the toy datum in
 `Sanity/ThetaFBPAudit.lean` (`toyD_isMx_ofGrading`). -/
 def ofGrading {ιW ιV : Type} [Fintype ιW] [Fintype ιV] (bW : Basis ιW F (Fin d.m → F))
     (wtW : ιW → ℤ) {nW : ℕ} (hW : IsWtGrading d.QW bW wtW nW) (bV : Basis ιV F d.V)

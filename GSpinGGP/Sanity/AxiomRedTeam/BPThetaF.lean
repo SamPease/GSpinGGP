@@ -103,7 +103,7 @@ does not consult it; it does consult `(gl2Levi, gl2GoodK)` and `(gl2Levi.opp, gl
 (`gl2_isBPThetaF_at_torus`).
 
 **Non-vacuity off `toyD`.**  On a general datum, non-vacuity of the hypothesis `IsBPThetaF` rests on
-the `sorry` `exists_isMx` and on `exists_specialK`; if either failed, the axioms would be vacuous
+`exists_isMx` and on `exists_specialK`; if either failed, the axioms would be vacuous
 there, not false, but `thetaF` (on the path of `local_ggp`) would lose its link to them.  `vM` is free of junk values only if `𝒫(M)` is finite, which is the `sorry`
 `FlagLeviDatum.finite_parabolics` (at `toyD`, `M = G` and `v_M = 1`).
 
