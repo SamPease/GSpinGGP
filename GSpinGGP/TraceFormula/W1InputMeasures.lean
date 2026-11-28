@@ -746,6 +746,89 @@ theorem exists_haar_UHbar_prod (μU : Measure ↥L.Ubar) [μU.IsHaarMeasure]
 
 end HaarUH
 
+/-! ## Unimodularity of `G(F)` -/
+
+section UnimodularG
+
+/-- `Aut(V) → GL(V)`. -/
+private def extLV : (L.V ≃ₗ[F] L.V) →* L.EndVˣ :=
+  ((LinearMap.GeneralLinearGroup.generalLinearEquiv F L.V).symm.toMonoidHom :
+    (L.V ≃ₗ[F] L.V) →* L.EndVˣ)
+
+/-- `SO(V) → G(F)`. -/
+private def psiV : TauCeti.QuadraticMap.specialOrthogonalGroup L.QV →* ↥L.SOV where
+  toFun g := ⟨extLV L g, by
+    show (LinearMap.GeneralLinearGroup.generalLinearEquiv F L.V)
+      ((LinearMap.GeneralLinearGroup.generalLinearEquiv F L.V).symm g) ∈ SOGrp L.QV
+    rw [MulEquiv.apply_symm_apply, SOGrp_eq_specialOrthogonalGroup]
+    exact g.2⟩
+  map_one' := Subtype.ext (by
+    change extLV L ((1 : TauCeti.QuadraticMap.specialOrthogonalGroup L.QV) : L.V ≃ₗ[F] L.V) = 1
+    rw [Subgroup.coe_one, map_one])
+  map_mul' g h := Subtype.ext (by
+    change extLV L ((g * h : TauCeti.QuadraticMap.specialOrthogonalGroup L.QV) :
+      L.V ≃ₗ[F] L.V) = extLV L g * extLV L h
+    rw [Subgroup.coe_mul, map_mul])
+
+/-- Conjugation by an isometry `s` of `V`, as an endomorphism of `G(F)`. -/
+private def conjSOV (s : L.EndVˣ) (hs : ∀ v, L.QV (L.asV (s : L.EndV) v) = L.QV v) :
+    ↥L.SOV →* ↥L.SOV where
+  toFun x := ⟨s * x * s⁻¹, conj_mem_SOu_of_isometry hs x.2⟩
+  map_one' := Subtype.ext (by change s * 1 * s⁻¹ = 1; group)
+  map_mul' x y := Subtype.ext (by
+    change s * ((x : L.EndVˣ) * (y : L.EndVˣ)) * s⁻¹ =
+      s * (x : L.EndVˣ) * s⁻¹ * (s * (y : L.EndVˣ) * s⁻¹)
+    group)
+
+/-- **`G(F) = SO(V)(F)` is unimodular**: the modular character is invariant under the continuous
+involution "conjugation by a reflection `r_v`", which carries `r_v r_w` to `r_w r_v`; so it is
+trivial (`eq_one_of_map_reflectionPair_comm`, from Cartan–Dieudonné). -/
+theorem modularCharacter_SOV (x : ↥L.SOV) : Measure.modularCharacter x = 1 := by
+  have h := eq_one_of_map_reflectionPair_comm L.QV ((isNondeg_iff_nondegenerate L.QV).1
+    L.isNondeg_QV) ((Measure.modularCharacter : ↥L.SOV →* NNReal).comp (psiV L))
+    (fun v w _ _ => by
+      set ρ : L.EndVˣ := extLV L (TauCeti.QuadraticMap.reflection L.QV v)
+      have hρ : ∀ x, L.QV (L.asV (ρ : L.EndV) x) = L.QV x := fun x => by
+        show L.QV (TauCeti.QuadraticMap.reflection L.QV v x) = L.QV x
+        exact (TauCeti.QuadraticMap.mem_orthogonalGroup_iff.1
+          (TauCeti.QuadraticMap.reflection_mem_orthogonalGroup L.QV v)) x
+      have hρinv : ρ⁻¹ = ρ := by
+        rw [← map_inv, TauCeti.QuadraticMap.reflection_inv]
+      set σ := conjSOV L ρ hρ
+      have hσσ : ∀ q, σ (σ q) = q := fun q => Subtype.ext (by
+        change ρ * (ρ * (q : L.EndVˣ) * ρ⁻¹) * ρ⁻¹ = q
+        rw [hρinv, ← mul_assoc, ← mul_assoc, ← map_mul,
+          TauCeti.QuadraticMap.reflection_mul_self, map_one, one_mul, mul_assoc, ← map_mul,
+          TauCeti.QuadraticMap.reflection_mul_self, map_one, mul_one])
+      have hσc : Continuous σ := Continuous.subtype_mk
+        ((continuous_const.mul continuous_subtypeVal).mul continuous_const) _
+      have e : σ (psiV L (QuadraticMap.reflectionPairSpecialOrthogonal L.QV v w)) =
+          psiV L (QuadraticMap.reflectionPairSpecialOrthogonal L.QV w v) := Subtype.ext (by
+        change extLV L (TauCeti.QuadraticMap.reflection L.QV v) *
+            extLV L (TauCeti.QuadraticMap.reflection L.QV v *
+              TauCeti.QuadraticMap.reflection L.QV w) *
+            (extLV L (TauCeti.QuadraticMap.reflection L.QV v))⁻¹ =
+          extLV L (TauCeti.QuadraticMap.reflection L.QV w *
+            TauCeti.QuadraticMap.reflection L.QV v)
+        rw [← map_inv, ← map_mul, ← map_mul, TauCeti.QuadraticMap.reflection_inv, ← mul_assoc,
+          TauCeti.QuadraticMap.reflection_mul_self, one_mul])
+      change Measure.modularCharacter (psiV L _) = Measure.modularCharacter (psiV L _)
+      rw [← e, modularCharacter_apply_of_involutive σ hσc hσσ])
+  have hx : (LinearMap.GeneralLinearGroup.generalLinearEquiv F L.V) (x : L.EndVˣ) ∈
+      TauCeti.QuadraticMap.specialOrthogonalGroup L.QV := by
+    rw [← SOGrp_eq_specialOrthogonalGroup]; exact x.2
+  have e : psiV L ⟨_, hx⟩ = x :=
+    Subtype.ext (MulEquiv.symm_apply_apply (LinearMap.GeneralLinearGroup.generalLinearEquiv F L.V)
+      (x : L.EndVˣ))
+  rw [← e]
+  exact DFunLike.congr_fun h _
+
+/-- The Haar measure of `G(F)` is right invariant (`modularCharacter_SOV`). -/
+instance isMulRightInvariant_haar_SOV : (Measure.haar : Measure ↥L.SOV).IsMulRightInvariant :=
+  ⟨fun g => map_mul_right_haar_eq_self_of_modularCharacter_eq_one (L.modularCharacter_SOV g)⟩
+
+end UnimodularG
+
 end LuoDatum
 
 end GSpinGGP
