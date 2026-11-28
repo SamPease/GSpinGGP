@@ -8,9 +8,10 @@ import GSpinGGP.Sanity.ToyThetaF
 /-!
 # The slices of the descent to `𝔤⁰` at the toy datum
 
-The four slices of the descent (`exists_isLieDescentNbhd`, proved in general in
-`TraceFormula/DescentNbhd.lean`, and the `sorry` statements `kernelK_eq_kernelLie_liftLie`,
-`isLieScusp_liftLie`, `torusIntegral_eq_torusIntegralLie_liftLie` of `TraceFormula/LieDescent.lean`)
+The four slices of the descent (`exists_isLieDescentNbhd` and `isLieScusp_liftLie`, proved in
+general in `TraceFormula/DescentNbhd.lean` and `TraceFormula/LieDescent.lean`, and the `sorry`
+statements `kernelK_eq_kernelLie_liftLie`, `torusIntegral_eq_torusIntegralLie_liftLie` of
+`TraceFormula/LieDescent.lean`)
 are instantiated at the smallest triple (`toyData`: `W = 0`, `V` a line; neither factor is a
 hyperbolic plane, so all four apply) and proved there directly, without using them:
 
