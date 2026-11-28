@@ -37,6 +37,8 @@ import GSpinGGP.Foundations.QuadraticForms
 import GSpinGGP.Foundations.GSpinLipschitz
 import GSpinGGP.GGP.CentralizerSign
 import GSpinGGP.Foundations.IsometryDet
+import GSpinGGP.Foundations.IsometryGrading
+import GSpinGGP.Foundations.IsometryGradingBound
 import GSpinGGP.GGP.PairBlock
 import GSpinGGP.GGP.Steinberg
 import GSpinGGP.Foundations.LocalFieldBridge
