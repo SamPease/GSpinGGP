@@ -1032,6 +1032,33 @@ instance isMulRightInvariant_haar_UHbar :
 
 end UnimodularUH
 
+/-! ## The quotient measure on `U(F)H(F)\G(F)` -/
+
+section Quotient
+
+/-- On a second countable group whose Haar measure is right invariant, every Haar measure is. -/
+private theorem isMulRightInvariant_of_haar {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [LocallyCompactSpace G] [SecondCountableTopology G]
+    [MeasurableSpace G] [BorelSpace G] [(Measure.haar : Measure G).IsMulRightInvariant]
+    (μ : Measure G) [μ.IsHaarMeasure] : μ.IsMulRightInvariant := by
+  rw [Measure.isMulLeftInvariant_eq_smul μ Measure.haar]
+  infer_instance
+
+/-- **The quotient measure on `U(F)H(F)\G(F)` exists** (the field `m` of `W1Input`), for any
+Haar measures on `G(F)` and on `U(F)H(F)`: Weil's formula (the axiom `weil_quotient_radon`) applies
+since `U(F)H(F)` is closed in `G(F)` (`isClosed_UHbar`) and both groups are unimodular
+(`modularCharacter_SOV`, `isMulRightInvariant_haar_UHbar`). -/
+theorem exists_isWeilMeasure_UHbar (μG : Measure ↥L.SOV) [μG.IsHaarMeasure]
+    (μUH : Measure ↥L.UHbar) [μUH.IsHaarMeasure] :
+    ∃ m : Measure (CosetSpace L.UHbar.subtype), IsWeilMeasure L.UHbar.subtype μG μUH m := by
+  have := isMulRightInvariant_of_haar μG
+  have := isMulRightInvariant_of_haar μUH
+  obtain ⟨m, hm, -⟩ := weil_quotient_radon L.UHbar.subtype continuous_subtypeVal
+    L.isClosed_UHbar.isClosedEmbedding_subtypeVal μG μUH
+  exact ⟨m, hm⟩
+
+end Quotient
+
 end LuoDatum
 
 end GSpinGGP
