@@ -2,7 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import GSpinGGP.TraceFormula.LieDescent
+import GSpinGGP.TraceFormula.LiftLie
 import GSpinGGP.TraceFormula.ExpIntertwine
 import GSpinGGP.GGP.ContractionWeight
 import GSpinGGP.Foundations.ExpFiltration
@@ -12,7 +12,8 @@ import GSpinGGP.Foundations.ExpFiltration
 
 `isLieScusp_liftLie` is reduced (`isLieScusp_liftLie_of_integral_eq_zero`) to
 `∫_{𝔲(F)} f_ω(X + N) dN = 0` for every proper parabolic `P = MU` and every `X ∈ ω ∩ 𝔭⁰(F)`.  This
-file proves steps of Waldspurger's argument (2010, §8.2, p. 47) for it.
+file proves steps of Waldspurger's argument (2010, §8.2, p. 47) for it; the integral is computed in
+`TraceFormula/LieScuspIntegral.lean`.
 
 * `mem_wtFil_zero_of_mem_lieFlagStab`: `𝔭⁰_F ⊆ C(V)_{≥0}`, the Lie-algebra form of "the parabolic
   subalgebra has weight `≥ 0`" (the counterpart of `mem_wtFil_one_of_mem_lieFlagUnip`).
@@ -33,7 +34,8 @@ file proves steps of Waldspurger's argument (2010, §8.2, p. 47) for it.
   `u(N + M) − u(N) − (u(M) − 1)` has weight `≥ k + 1` (second differences of `exp` raise the
   filtration, `expA_second_diff_mem_of_filtration`): the triangularity of the change of variables
   `N ↦ u(N)` for the weight filtration of `𝔲`; `GGPData.inv_mul_expA_smul_mem`: `M ↦ u(M) − 1`
-  is homogeneous modulo higher weight.
+  is homogeneous modulo higher weight; `GGPData.inv_mul_expA_sub_one_mem`: `u(M) − 1` has the
+  weight of `M`.
 -/
 
 noncomputable section
@@ -281,6 +283,35 @@ theorem inv_mul_mem_parabolicU_of_expA {FW : IsotropicFlag d.QW} {FV : Isotropic
     mem_flagUnip_of_sub_one_mem_wtFil (u := d.snd (g⁻¹ * g')) hu1.2 hu2.2⟩
 
 /-! ## 4. The increment of `N ↦ e^{−X} e^{X+N}` (towards the change of variables) -/
+
+/-- **`u(M) − 1` has the weight of `M`**: for `X ∈ 𝔭⁰`, `M` of weight `≥ k` (`k ≥ 0`) and
+`g, g_M ∈ G(F)` equal to `e^X, e^{X+M}`, `g⁻¹ g_M − 1` has weight `≥ k`
+(`(X + M)ⁿ − Xⁿ` has weight `≥ k`, `add_pow_sub_pow_mem_of_filtration`, and both exponential
+series converge). -/
+theorem inv_mul_expA_sub_one_mem {FW : IsotropicFlag d.QW} {FV : IsotropicFlag d.QV}
+    {X M : d.ambient} (hX : X ∈ d.liePar FW FV) {k : ℤ} (hk : 0 ≤ k)
+    (hMk : M ∈ d.wtFilAmb FW FV k) {g gM : ↥d.G}
+    (hg : (((g : ↥d.G) : d.ambientˣ) : d.ambient) = expA F X)
+    (hgM : (((gM : ↥d.G) : d.ambientˣ) : d.ambient) = expA F (X + M)) :
+    (((g⁻¹ * gM : ↥d.G) : d.ambientˣ) : d.ambient) - 1 ∈ d.wtFilAmb FW FV k := by
+  have hXS : X ∈ wtSub d FW FV := d.fst_mem_wtFil_zero_of_mem_liePar hX
+  have hdiff : (((gM : ↥d.G) : d.ambientˣ) : d.ambient) -
+      (((g : ↥d.G) : d.ambientˣ) : d.ambient) ∈ d.wtFilAmb FW FV k := by
+    rw [hg, hgM]
+    exact expA_sub_expA_mem_of_ne_zero F _ (hg ▸ Units.ne_zero _) (hgM ▸ Units.ne_zero _)
+      (add_pow_sub_pow_mem_of_filtration _ (d.wtFilAmb_anti FW FV) (d.mul_mem_wtFilAmb FW FV)
+        (d.one_mem_wtFilAmb FW FV) hk hXS hMk)
+  have ha : (((g : ↥d.G) : d.ambientˣ) : d.ambient) ∈ wtSub d FW FV := by
+    rw [hg]; exact expA_mem_subalgebra _ hXS
+  have hb := d.inv_mem_wtSub ha
+  have hba : ((((g : ↥d.G) : d.ambientˣ)⁻¹ : d.ambientˣ) : d.ambient) *
+      (((g : ↥d.G) : d.ambientˣ) : d.ambient) = 1 := Units.inv_mul _
+  have e : (((g⁻¹ * gM : ↥d.G) : d.ambientˣ) : d.ambient) - 1 =
+      ((((g : ↥d.G) : d.ambientˣ)⁻¹ : d.ambientˣ) : d.ambient) *
+        ((((gM : ↥d.G) : d.ambientˣ) : d.ambient) - (((g : ↥d.G) : d.ambientˣ) : d.ambient)) := by
+    rw [mul_sub, hba]; simp
+  rw [e]
+  simpa using d.mul_mem_wtFilAmb FW FV 0 k _ _ hb hdiff
 
 /-- **The increment of `u(N) = e^{−X} e^{X+N}` raises the weight** (the filtration property behind
 Waldspurger 2010 §8.2, "préserve les mesures"): for `X ∈ 𝔭⁰`, `N ∈ 𝔲`, `M` of weight `≥ k`,
