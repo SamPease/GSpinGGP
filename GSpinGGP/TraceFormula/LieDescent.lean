@@ -197,6 +197,124 @@ theorem exists_isTestFn_liftLie :
     exact (eq_inv_of_mul_eq_one_left h1).symm
   · exact hne (d.liftLie_of_notMem f hXω)
 
+end GGPData
+
+/-! ## 1c. Reductions for strong cuspidality on `𝔤⁰` -/
+
+section FlagLie
+
+variable {V : Type*} [AddCommGroup V] [Module F V] [Module.Finite F V]
+
+/-- `𝔫_F ⊆ 𝔭⁰_F`: a flag-raising element of `so(V)` stabilizes the flag. -/
+theorem lieFlagUnip_le_lieFlagStab {Q : QuadraticForm F V} (Fl : IsotropicFlag Q) :
+    lieFlagUnip Fl ≤ lieFlagStab Fl := by
+  rintro X ⟨hX0, hX1, -⟩
+  refine ⟨hX0, fun i v hv => ?_⟩
+  rcases Fin.eq_zero_or_eq_succ i with rfl | ⟨j, rfl⟩
+  · rw [Fl.sub_zero, Submodule.mem_bot] at hv
+    subst hv
+    simp
+  · exact Fl.strictMono.monotone (Fin.castSucc_le_succ j) (hX1 j v hv)
+
+end FlagLie
+
+namespace GGPData
+
+variable (d : GGPData F)
+
+/-- `𝔲 ⊆ 𝔭⁰`. -/
+theorem lieUnip_le_liePar (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV) :
+    d.lieUnip FW FV ≤ d.liePar FW FV := by
+  rintro X ⟨h0, h1, h2⟩
+  exact ⟨h0, lieFlagUnip_le_lieFlagStab FW h1, lieFlagUnip_le_lieFlagStab FV h2⟩
+
+/-- **The integrability half of `IsLieScusp`**: for a test function `f` on `𝔤⁰(F)` and
+`X ∈ 𝔤⁰(F)`, `N ↦ f(X + N)` is integrable on `𝔲(F)` for every Haar measure (it is locally constant
+and compactly supported, `N ↦ X + N` being a closed embedding). -/
+theorem integrable_lieUnip_of_isTestFn {f : ↥d.lieZero → ℂ} (hf : IsTestFn f)
+    (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV) (X : ↥d.lieZero)
+    (μ : Measure ↥(d.lieUnip FW FV)) [μ.IsAddHaarMeasure] :
+    Integrable (fun N : ↥(d.lieUnip FW FV) =>
+      f ⟨(X : d.ambient) + N, d.lie0.add_mem X.2 (d.lieUnip_le_lie0 FW FV N.2)⟩) μ := by
+  have := t2Space_of_moduleTopology F d.ambient
+  have := isTopologicalRing_of_moduleTopology F d.ambient
+  have : ContinuousSMul F d.ambient := IsModuleTopology.toContinuousSMul F d.ambient
+  have : BorelSpace ↥(d.lieUnip FW FV) := ⟨rfl⟩
+  set φ : ↥(d.lieUnip FW FV) → ↥d.lieZero :=
+    fun N => ⟨(X : d.ambient) + N, d.lie0.add_mem X.2 (d.lieUnip_le_lie0 FW FV N.2)⟩ with hφ
+  have hU : IsClosed (d.lieUnip FW FV : Set d.ambient) :=
+    Submodule.isClosed_of_finiteDimensional _
+  have hcomp : IsClosedEmbedding ((Subtype.val : ↥d.lieZero → d.ambient) ∘ φ) :=
+    (Homeomorph.addLeft (X : d.ambient)).isClosedEmbedding.comp hU.isClosedEmbedding_subtypeVal
+  have hφe : IsClosedEmbedding φ :=
+    (IsClosedEmbedding.of_comp_iff d.isClosed_lieZero.isClosedEmbedding_subtypeVal).1 hcomp
+  exact (hf.1.continuous.comp hφe.continuous).integrable_of_hasCompactSupport
+    (hf.2.comp_isClosedEmbedding hφe)
+
+/-- **Reduction of `IsLieScusp` to points of a set containing the support**: a test function `f`
+on `𝔤⁰(F)` supported in `ω` is strongly cuspidal as soon as `∫_{𝔲(F)} f(X + N) dN = 0` for every
+proper parabolic and every `X ∈ ω ∩ 𝔭⁰(F)`.  For another `X ∈ 𝔭⁰(F)`, either `X + 𝔲(F)` misses `ω`
+and the integrand vanishes, or `X + N₀ ∈ ω` for some `N₀ ∈ 𝔲(F)`, and translating by `N₀`
+(`𝔲 ⊆ 𝔭⁰`, invariance of `dN`) gives the integral at `X + N₀`. -/
+theorem isLieScusp_of_integral_eq_zero {f : ↥d.lieZero → ℂ} (hf : IsTestFn f)
+    {ω : Set ↥d.lieZero} (hsupp : Function.support f ⊆ ω)
+    (h : ∀ (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV), d.IsProperFlagPair FW FV →
+      ∀ X ∈ ω, (X : d.ambient) ∈ d.liePar FW FV →
+        ∀ μ : Measure ↥(d.lieUnip FW FV), μ.IsAddHaarMeasure →
+          ∫ N : ↥(d.lieUnip FW FV),
+            f ⟨(X : d.ambient) + N, d.lie0.add_mem X.2 (d.lieUnip_le_lie0 FW FV N.2)⟩ ∂μ = 0) :
+    d.IsLieScusp f := by
+  refine ⟨hf, fun FW FV hP X hX μ hμ => ⟨d.integrable_lieUnip_of_isTestFn hf FW FV X μ, ?_⟩⟩
+  have := isTopologicalRing_of_moduleTopology F d.ambient
+  have : BorelSpace ↥(d.lieUnip FW FV) := ⟨rfl⟩
+  by_cases hex : ∃ N₀ : ↥(d.lieUnip FW FV),
+      (⟨(X : d.ambient) + N₀, d.lie0.add_mem X.2 (d.lieUnip_le_lie0 FW FV N₀.2)⟩ :
+        ↥d.lieZero) ∈ ω
+  · obtain ⟨N₀, hN₀⟩ := hex
+    have hX' : ((X : d.ambient) + N₀) ∈ d.liePar FW FV :=
+      add_mem hX (d.lieUnip_le_liePar FW FV N₀.2)
+    have h0 := h FW FV hP _ hN₀ hX' μ hμ
+    rw [← integral_add_right_eq_self _ N₀]
+    refine Eq.trans ?_ h0
+    refine integral_congr_ae (Filter.Eventually.of_forall fun N => ?_)
+    simp only [Submodule.coe_add]
+    congr 2
+    abel
+  · simp only [not_exists] at hex
+    have hz : (fun N : ↥(d.lieUnip FW FV) =>
+        f ⟨(X : d.ambient) + N, d.lie0.add_mem X.2 (d.lieUnip_le_lie0 FW FV N.2)⟩) = 0 :=
+      funext fun N => Function.notMem_support.1 fun hs => hex N (hsupp hs)
+    rw [hz, Pi.zero_def, integral_zero]
+
+/-- `supp f_ω ⊆ ω`. -/
+theorem support_liftLie_subset (ω : Set ↥d.lieZero) (f : ↥d.G → ℂ) :
+    Function.support (d.liftLie ω f) ⊆ ω := fun _ hX =>
+  by_contra fun h => hX (d.liftLie_of_notMem f h)
+
+/-- **Reduction of `isLieScusp_liftLie` to the vanishing at points of `ω`**: the conclusion of
+`isLieScusp_liftLie` follows from `∫_{𝔲(F)} f_ω(X + N) dN = 0` for every proper parabolic and every
+`X ∈ ω ∩ 𝔭⁰(F)` (for small descent neighbourhoods `ω`), by `exists_isTestFn_liftLie`,
+`supp f_ω ⊆ ω` and `isLieScusp_of_integral_eq_zero`. -/
+theorem isLieScusp_liftLie_of_integral_eq_zero (χ : CentralCharOn d)
+    (h : ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ (ω : Set ↥d.lieZero) (Ω₀ : Set ↥d.G),
+      d.IsLieDescentNbhd ω Ω₀ → d.IsConjSmall ω₀ ω →
+      ∀ f ∈ ScuspTestFn d χ, Function.support f ⊆ (d.AG : Set ↥d.G) * Ω₀ →
+        ∀ (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV), d.IsProperFlagPair FW FV →
+          ∀ X ∈ ω, (X : d.ambient) ∈ d.liePar FW FV →
+            ∀ μ : Measure ↥(d.lieUnip FW FV), μ.IsAddHaarMeasure →
+              ∫ N : ↥(d.lieUnip FW FV), d.liftLie ω f
+                ⟨(X : d.ambient) + N, d.lie0.add_mem X.2 (d.lieUnip_le_lie0 FW FV N.2)⟩ ∂μ = 0) :
+    ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ (ω : Set ↥d.lieZero) (Ω₀ : Set ↥d.G),
+      d.IsLieDescentNbhd ω Ω₀ → d.IsConjSmall ω₀ ω →
+      ∀ f ∈ ScuspTestFn d χ, Function.support f ⊆ (d.AG : Set ↥d.G) * Ω₀ →
+        d.IsLieScusp (d.liftLie ω f) := by
+  obtain ⟨ω₁, hω₁, hT⟩ := d.exists_isTestFn_liftLie
+  obtain ⟨ω₂, hω₂, hI⟩ := h
+  refine ⟨ω₁ ∩ ω₂, Filter.inter_mem hω₁ hω₂, fun ω Ω₀ hω hsmall f hf hs => ?_⟩
+  exact d.isLieScusp_of_integral_eq_zero
+    (hT ω Ω₀ hω hsmall.of_inter_left f hf.1 hf.2.2.1) (d.support_liftLie_subset ω f)
+    (hI ω Ω₀ hω hsmall.of_inter_right f hf hs)
+
 /-! ## 2. The slices (Thesis Prop 12.4.1(i), Prop 12.1.1(iv)) -/
 
 variable (ψ : NontrivialAddChar F)
@@ -224,10 +342,15 @@ theorem kernelK_eq_kernelLie_liftLie (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPla
 /-- **`f_ω` is strongly cuspidal** (Thesis §12.4, BP §3.3, §11.7): for a small descent
 neighbourhood `ω` and `f ∈ 𝒞_scusp` supported in `Ω = A_G(F)·Ω₀`, `f_ω ∈ S_scusp(𝔤⁰(F))`.
 
-Proof sketch (partly formalized): `f_ω` is a test function (`exists_isTestFn_liftLie`, proved).
-For a proper parabolic `P = MU` and `X ∈ 𝔭⁰(F)`,
-reduce to `X ∈ 𝔪(F) ∩ ω`; then `N ↦ e^{−X} e^{X + N}` is a measure-preserving bijection of
-`𝔲(F)` onto `U(F)` (Waldspurger 2010 §8.2), so `∫_{𝔲(F)} f_ω(X + N) dN = ∫_{U(F)} f(e^X u) du = 0`. -/
+Proof sketch (partly formalized): `f_ω` is a test function (`exists_isTestFn_liftLie`, proved),
+and it suffices to show `∫_{𝔲(F)} f_ω(X + N) dN = 0` for every proper parabolic `P = MU` and every
+`X ∈ ω ∩ 𝔭⁰(F)` (`isLieScusp_liftLie_of_integral_eq_zero`, proved; the integrability half is
+`integrable_lieUnip_of_isTestFn`).  For such `X`, `N ↦ e^{−X} e^{X + N}` maps
+`{N ∈ 𝔲(F) : X + N ∈ ω}` onto `{u ∈ U(F) : e^X u ∈ A_G(F)·Ω₀}` and carries `dN` to a positive
+multiple of `du` (Waldspurger 2010 §8.2): it is polynomial in `N`, with linear part
+`(1 − e^{−ad X})/ad X` on `𝔲`, triangular for a filtration of `𝔲` by ideals, so after this linear
+change it preserves Haar measure (`MeasureTheory.measurePreserving_of_filtration`, proved); hence
+`∫_{𝔲(F)} f_ω(X + N) dN = c ∫_{U(F)} f(e^X u) du = 0`. -/
 theorem isLieScusp_liftLie (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
     (χ : CentralCharOn d) :
     ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ (ω : Set ↥d.lieZero) (Ω₀ : Set ↥d.G),
