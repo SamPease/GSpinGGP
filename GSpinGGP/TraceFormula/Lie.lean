@@ -979,7 +979,7 @@ theorem isThetaF_self (hV : IsHypPlane d.QV) {f : ↥d.G → ℂ} (hf : Continuo
 `c = dcScaleAG`, `G_reg = G`), for `f ∈ 𝒞_scusp(G, χ⁻¹)`: both represent the orbital pairing of
 `f` (`thetaF_spec`, `isThetaF_self`), so they agree on `G_reg(F) = G(F)` (`thetaF_unique`).
 Through `thetaF_spec` this uses the axioms about `θ_f`, the Weyl integration formula,
-`exists_isMx` and the `sorry` `exists_specialK` (unlike the toy datum, `Sanity/ToyThetaF.lean`, no
+`exists_isMx` and `exists_specialK` (unlike the toy datum, `Sanity/ToyThetaF.lean`, no
 special presentation is constructed here). -/
 theorem thetaF_eq (hV : IsHypPlane d.QV) (χ : CentralCharOn d) {f : ↥d.G → ℂ}
     (hf : f ∈ ScuspTestFn d χ) : thetaF d f = (d.dcScaleAG.toReal : ℂ) • f := by
@@ -1189,7 +1189,7 @@ Status: proved, with `Ω = G(F)` (`HypVAux.geomAt`), from `exists_isSelfDual` (a
 measure on `𝔤`, for `ĵ(0,·) = 1`) and `θ_f = c f` (`HypVAux.thetaF_eq`).  The latter is proved by
 uniqueness of the function representing the orbital pairing, so it uses `thetaF_spec`, hence the
 axioms about Beuzart-Plessis' `θ_f` (`Literature/BPThetaF.lean`), the Weyl integration formula,
-`exists_isMx` and the `sorry` `exists_specialK`.  A direct computation from the formula would need a
+`exists_isMx` and `exists_specialK`.  A direct computation from the formula would need a
 special `GoodK` at this datum (`V` a hyperbolic plane), which is not constructed here. -/
 theorem geomAt_near_of_isHypPlane_V (hV : IsHypPlane d.QV) (χ : CentralCharOn d) :
     ∃ Ω : Set ↥d.G, IsInvariantClopen d Ω ∧ (1 : ↥d.G) ∈ Ω ∧

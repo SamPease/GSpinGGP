@@ -107,7 +107,7 @@ theorem thetaPres_isSome {T : Subgroup ↥d.G} (h : d.HasThetaPres T) : (d.theta
   rw [dite_eq_left h]
   rfl
 
-/-- Every regular `x` has a special presentation of `M(x)` (from `exists_isMx` and the `sorry`
+/-- Every regular `x` has a special presentation of `M(x)` (from `exists_isMx` and
 `exists_specialK`). -/
 theorem hasThetaPres_centG {x : ↥d.G} (hx : x ∈ regularSet d.G d.lie) :
     d.HasThetaPres (d.centG x) := by
