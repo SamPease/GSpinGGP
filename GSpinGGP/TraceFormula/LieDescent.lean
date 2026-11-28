@@ -347,9 +347,13 @@ and it suffices to show `∫_{𝔲(F)} f_ω(X + N) dN = 0` for every proper para
 `X ∈ ω ∩ 𝔭⁰(F)` (`isLieScusp_liftLie_of_integral_eq_zero`, proved; the integrability half is
 `integrable_lieUnip_of_isTestFn`).  For such `X`, `N ↦ e^{−X} e^{X + N}` maps
 `{N ∈ 𝔲(F) : X + N ∈ ω}` onto `{u ∈ U(F) : e^X u ∈ A_G(F)·Ω₀}` and carries `dN` to a positive
-multiple of `du` (Waldspurger 2010 §8.2): it is polynomial in `N`, with linear part
-`(1 − e^{−ad X})/ad X` on `𝔲`, triangular for a filtration of `𝔲` by ideals, so after this linear
-change it preserves Haar measure (`MeasureTheory.measurePreserving_of_filtration`, proved); hence
+multiple of `du` (Waldspurger 2010 §8.2).  It is a power series in `N`, with linear part
+`(1 − e^{−ad X})/ad X` on `𝔲`, triangular for a filtration of `𝔲` by ideals.  To apply the change
+of variables of `Foundations/FiltrationHaar.lean` (measurePreserving_of_filtration_of_t2, proved),
+the map, composed with the inverse of this linear part, must be defined and continuous on all of
+`𝔲(F)` and satisfy the difference condition there for every point; over a `p`-adic field
+`e^{X + N}` is defined for every `N ∈ 𝔲(F)` only when `X + 𝔲(F)` lies in the domain of the
+exponential, e.g. when `X + 𝔲(F) ⊆ ω`.  Then
 `∫_{𝔲(F)} f_ω(X + N) dN = c ∫_{U(F)} f(e^X u) du = 0`. -/
 theorem isLieScusp_liftLie (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
     (χ : CentralCharOn d) :

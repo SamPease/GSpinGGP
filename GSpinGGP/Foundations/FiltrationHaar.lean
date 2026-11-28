@@ -129,4 +129,44 @@ theorem measurePreserving_of_filtration {E : Type*} [NormedAddCommGroup E] [Norm
     funext x
     simp
 
+/-- `measurePreserving_of_filtration` for a finite-dimensional Hausdorff topological vector space
+(for example a subspace of an algebra with its module topology): transport through a continuous
+linear equivalence with `Fin d → 𝕜`. -/
+theorem measurePreserving_of_filtration_of_t2 {E : Type*} [AddCommGroup E] [Module 𝕜 E]
+    [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul 𝕜 E] [T2Space E]
+    [FiniteDimensional 𝕜 E] [MeasurableSpace E] [BorelSpace E]
+    (n : ℕ) (Fil : ℕ → Submodule 𝕜 E) (hanti : Antitone Fil) (h0 : Fil 0 = ⊤)
+    (hn : Fil n = ⊥) {T : E → E} (hT : Continuous T)
+    (hTk : ∀ k x, ∀ y ∈ Fil k, T (x + y) - T x - y ∈ Fil (k + 1))
+    (μ : Measure E) [μ.IsAddHaarMeasure] : MeasurePreserving T μ μ := by
+  have : ProperSpace 𝕜 := .of_locallyCompactSpace 𝕜
+  let e : E ≃L[𝕜] (Fin (Module.finrank 𝕜 E) → 𝕜) :=
+    (Module.finBasis 𝕜 E).equivFun.toContinuousLinearEquiv
+  let : MeasurableSpace (Fin (Module.finrank 𝕜 E) → 𝕜) := borel _
+  have : BorelSpace (Fin (Module.finrank 𝕜 E) → 𝕜) := ⟨rfl⟩
+  set Fil' : ℕ → Submodule 𝕜 (Fin (Module.finrank 𝕜 E) → 𝕜) :=
+    fun k => (Fil k).map (e : E →ₗ[𝕜] (Fin (Module.finrank 𝕜 E) → 𝕜)) with hFil'
+  have hanti' : Antitone Fil' := fun a b hab => Submodule.map_mono (hanti hab)
+  have h0' : Fil' 0 = ⊤ := by
+    simp only [hFil', h0, Submodule.map_top]
+    exact LinearMap.range_eq_top.2 e.surjective
+  have hn' : Fil' n = ⊥ := by simp only [hFil', hn, Submodule.map_bot]
+  set T' := fun x => e (T (e.symm x)) with hT'
+  have hTc : Continuous T' := e.continuous.comp (hT.comp e.symm.continuous)
+  have hTk' : ∀ k x, ∀ y ∈ Fil' k, T' (x + y) - T' x - y ∈ Fil' (k + 1) := by
+    rintro k x _ ⟨y, hy, rfl⟩
+    refine ⟨_, hTk k (e.symm x) y hy, ?_⟩
+    simp [hT', map_add]
+  set ν : Measure (Fin (Module.finrank 𝕜 E) → 𝕜) := μ.map e
+  have : ν.IsAddHaarMeasure := e.isAddHaarMeasure_map μ
+  have hS := measurePreserving_of_filtration n Fil' hanti' h0' hn' hTc hTk' ν
+  have h1 : MeasurePreserving e μ ν := ⟨e.continuous.measurable, rfl⟩
+  have h2 : MeasurePreserving e.symm ν μ := by
+    refine ⟨e.symm.continuous.measurable, ?_⟩
+    rw [Measure.map_map e.symm.continuous.measurable e.continuous.measurable]
+    simp
+  convert (h2.comp hS).comp h1 using 1
+  funext x
+  simp [hT']
+
 end MeasureTheory
