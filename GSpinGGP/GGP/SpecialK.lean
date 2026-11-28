@@ -2,6 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.Foundations.AnisotropicLattice
 import GSpinGGP.GGP.SpecialLattice
 import GSpinGGP.Literature.SpecialKIwasawa
 
@@ -70,8 +71,8 @@ harmless.
 * `GGPData.pair_scalarGSpin_mem_specialStab`: every special stabilizer contains the scalars of
   norm `1` of `GSpin(W)`.
 * `GGPData.exists_goodK_eq_specialStab`: the stabilizer of adapted special lattices is a `GoodK`,
-  from `SpecialLattice.exists_basis_R_eq` (`sorry`, own work: an adapted special lattice is a
-  coordinate lattice of a basis made of vectors of weight spaces) and the literature axiom
+  from `SpecialLattice.exists_basis_R_eq` (an adapted special lattice is a coordinate lattice of
+  a basis made of vectors of weight spaces) and the literature axiom
   `tits_iwasawa_specialStab` (the Iwasawa decomposition `G = P K` for `P ∈ 𝒫(M)`: Tits,
   Corvallis, 3.3.2 and Waldspurger 2003, p. 240, applied through W1 §7.1–7.2 and the
   identification above).
@@ -98,22 +99,144 @@ section SpecialLattice
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
   {V : Type*} [AddCommGroup V] [Module F V]
 
+
+omit [PAdicField F] in
+/-- The `polar`-pairing of `Σ aᵢ vᵢ + Σ bᵢ v'ᵢ + y` (`y ∈ V_an`) with `v'_k` is `a_k`. -/
+theorem SpecialLattice.polar_sum_v' {Q : QuadraticForm F V} (S : SpecialLattice Q)
+    (a b : Fin S.n → F) {y : V} (hy : y ∈ S.Van) (k : Fin S.n) :
+    QuadraticMap.polar Q (∑ i, a i • S.v i + ∑ i, b i • S.v' i + y) (S.v' k) = a k := by
+  have hyk : QuadraticMap.polar Q y (S.v' k) = 0 := by
+    rw [QuadraticMap.polar_comm]; exact ((mem_hypOrth.1 hy) k).2
+  rw [← QuadraticMap.polarBilin_apply_apply] at hyk ⊢
+  simp [map_sum, LinearMap.sum_apply, QuadraticMap.polarBilin_apply_apply, S.polar_v_v',
+    S.polar_v'_v', hyk]
+
+omit [PAdicField F] in
+/-- The `polar`-pairing of `Σ aᵢ vᵢ + Σ bᵢ v'ᵢ + y` (`y ∈ V_an`) with `v_k` is `b_k`. -/
+theorem SpecialLattice.polar_sum_v {Q : QuadraticForm F V} (S : SpecialLattice Q)
+    (a b : Fin S.n → F) {y : V} (hy : y ∈ S.Van) (k : Fin S.n) :
+    QuadraticMap.polar Q (∑ i, a i • S.v i + ∑ i, b i • S.v' i + y) (S.v k) = b k := by
+  have hyk : QuadraticMap.polar Q y (S.v k) = 0 := by
+    rw [QuadraticMap.polar_comm]; exact ((mem_hypOrth.1 hy) k).1
+  rw [← QuadraticMap.polarBilin_apply_apply] at hyk ⊢
+  simp [map_sum, LinearMap.sum_apply, QuadraticMap.polarBilin_apply_apply, S.polar_v_v,
+    S.polar_v'_v, hyk]
+
 /-- **A special lattice adapted to `(b, wt)` is a coordinate lattice `Λ_e` for a basis `e` made of
-vectors of weight spaces** (not yet proved; own work).
+vectors of weight spaces.**
 
 This is W1 §7.1's "C'est un `𝒪_F`-réseau de `V_an`" (stated there without proof) together with the
-splitting `V = Z ⊕ V_an`.  Sketch: `polar` is nondegenerate on `Z = span(v_i, v'_i)` (the Gram
-matrix is `[[0, 1], [1, 0]]` blockwise), so `V = Z ⊕ V_an`.  For `Q` anisotropic on `V_an` over a
-non-archimedean local field, `R_an = {y ∈ V_an : ‖Q y‖ ≤ r}` is a bounded open `𝒪_F`-submodule
-(O'Meara, *Introduction to quadratic forms*, 91:1: the norms of an anisotropic space form a
-lattice; closure under addition is the ultrametric inequality for `y ↦ ‖Q y‖^{1/2}`), hence free
-with a basis `f_j ∈ V_an ⊆ wtSpan 0`.  Take `e = (v_i, a • v'_i, f_j)` with `‖a‖ = r`; the
-`v_i`, `v'_i` lie in weight spaces by `IsAdapted`. -/
+splitting `V = Z ⊕ V_an`.  `V = Z ⊕ V_an` through `x ↦ (polar(x, v'_k), polar(x, v_k), x − Σ …)`
+(`sub_sum_mem_Van`, `polar_sum_v'`, `polar_sum_v`).  For `Q` anisotropic on `V_an`,
+`R_an = {y ∈ V_an : ‖Q y‖ ≤ r}` is the coordinate lattice of a basis `f_j` of `V_an`
+(`QuadraticMap.Anisotropic.exists_basis_setOf_norm_apply_le`; O'Meara, *Introduction to quadratic
+forms*, 91:1), in every residue characteristic.  Take `e = (v_i, a • v'_i, f_j)` with `‖a‖ = r`;
+the `v_i`, `v'_i` lie in weight spaces and `f_j ∈ V_an ⊆ wtSpan 0` by `IsAdapted`. -/
 theorem SpecialLattice.exists_basis_R_eq [Module.Finite F V] {Q : QuadraticForm F V}
     (S : SpecialLattice Q) {ι : Type*} {b : Basis ι F V} {wt : ι → ℤ} (hS : S.IsAdapted b wt) :
     ∃ (k : ℕ) (e : Basis (Fin k) F V), (∀ i, ∃ w, e i ∈ wtSpan b wt w) ∧
       S.R = {x | ∀ i, ‖e.repr x i‖ ≤ 1} := by
-  sorry
+  classical
+  obtain ⟨a, ha0, har⟩ := S.exists_norm_eq
+  have hr : 0 < S.r := har ▸ norm_pos_iff.2 ha0
+  -- `R_an` is a coordinate lattice of `V_an`.
+  have hQan : (Q.comp S.Van.subtype).Anisotropic := fun y hy =>
+    Subtype.ext (S.aniso y y.2 hy)
+  obtain ⟨m, f, hf⟩ := hQan.exists_basis_setOf_norm_apply_le hr
+  have hf' : ∀ y : S.Van, ‖Q y‖ ≤ S.r ↔ ∀ j, ‖f.repr y j‖ ≤ 1 := fun y =>
+    Set.ext_iff.1 hf y
+  -- The splitting `V = Z ⊕ V_an` as a linear equivalence.
+  let frame : V →ₗ[F] V :=
+    ∑ k, ((QuadraticMap.polarBilin Q).flip (S.v' k)).smulRight (S.v k) +
+      ∑ k, ((QuadraticMap.polarBilin Q).flip (S.v k)).smulRight (S.v' k)
+  have hframe : ∀ x, frame x = ∑ k, QuadraticMap.polar Q x (S.v' k) • S.v k +
+      ∑ k, QuadraticMap.polar Q x (S.v k) • S.v' k := fun x => by
+    simp [frame, LinearMap.sum_apply, QuadraticMap.polarBilin_apply_apply]
+  let proj : V →ₗ[F] S.Van := (LinearMap.id - frame).codRestrict S.Van fun x => by
+    simpa [hframe] using S.sub_sum_mem_Van x
+  let φ : V →ₗ[F] ((Fin S.n → F) × (Fin S.n → F)) × S.Van :=
+    ((LinearMap.pi fun k => (QuadraticMap.polarBilin Q).flip (S.v' k)).prod
+      (a⁻¹ • LinearMap.pi fun k => (QuadraticMap.polarBilin Q).flip (S.v k))).prod proj
+  let ψ : ((Fin S.n → F) × (Fin S.n → F)) × S.Van →ₗ[F] V :=
+    Fintype.linearCombination F S.v ∘ₗ (LinearMap.fst F _ _ ∘ₗ LinearMap.fst F _ _) +
+      a • (Fintype.linearCombination F S.v' ∘ₗ (LinearMap.snd F _ _ ∘ₗ LinearMap.fst F _ _)) +
+      S.Van.subtype ∘ₗ LinearMap.snd F _ _
+  have hψ : ∀ c d (y : S.Van), ψ ((c, d), y) =
+      ∑ i, c i • S.v i + ∑ i, (a * d i) • S.v' i + y := fun c d y => by
+    simp [ψ, Fintype.linearCombination_apply, Finset.smul_sum, smul_smul]
+  have hφ : ∀ x, φ x = ((fun k => QuadraticMap.polar Q x (S.v' k),
+      fun k => a⁻¹ * QuadraticMap.polar Q x (S.v k)), proj x) := fun x => by
+    refine Prod.ext (Prod.ext (funext fun k => ?_) (funext fun k => ?_)) rfl <;>
+      simp [φ, QuadraticMap.polarBilin_apply_apply]
+  have hproj : ∀ x, (proj x : V) = x - frame x := fun x => rfl
+  have hψφ : ∀ x, ψ (φ x) = x := fun x => by
+    rw [hφ, hψ, hproj, hframe]
+    simp only [← mul_assoc, mul_inv_cancel₀ ha0, one_mul]
+    abel
+  have hφψ : ∀ c d (y : S.Van), φ (ψ ((c, d), y)) = ((c, d), y) := fun c d y => by
+    rw [hψ, hφ]
+    have h1 := S.polar_sum_v' c (fun i => a * d i) y.2
+    have h2 := S.polar_sum_v c (fun i => a * d i) y.2
+    refine Prod.ext (Prod.ext (funext h1) (funext fun k => ?_)) (Subtype.ext ?_)
+    · simp only [h2, ← mul_assoc, inv_mul_cancel₀ ha0, one_mul]
+    · rw [hproj, hframe]
+      simp only [h1, h2]
+      abel
+  let eqv : V ≃ₗ[F] ((Fin S.n → F) × (Fin S.n → F)) × S.Van :=
+    LinearEquiv.ofLinearMap φ ψ (LinearMap.ext fun ⟨⟨c, d⟩, y⟩ => hφψ c d y)
+      (LinearMap.ext hψφ)
+  let B := ((Pi.basisFun F (Fin S.n)).prod (Pi.basisFun F (Fin S.n))).prod f
+  let e₀ := B.map eqv.symm
+  have he₀ : ∀ x i, e₀.repr x i = B.repr (φ x) i := fun x i => rfl
+  have hb : ∀ i, e₀ i = ψ (((B i).1.1, (B i).1.2), (B i).2) := fun i => rfl
+  let σ := Fintype.equivFin ((Fin S.n ⊕ Fin S.n) ⊕ Fin m)
+  refine ⟨_, e₀.reindex σ, fun i => ?_, ?_⟩
+  · -- the basis vectors lie in weight spaces
+    rw [Basis.reindex_apply]
+    rcases σ.symm i with (k | k) | j
+    · obtain ⟨w, hw⟩ := hS.1 k
+      refine ⟨w, ?_⟩
+      have : e₀ (Sum.inl (Sum.inl k)) = S.v k := by
+        rw [hb, hψ]
+        simp [B, Pi.single_apply]
+      rw [this]; exact hw
+    · obtain ⟨w, hw⟩ := hS.2.1 k
+      refine ⟨w, ?_⟩
+      have : e₀ (Sum.inl (Sum.inr k)) = a • S.v' k := by
+        rw [hb, hψ]
+        simp [B, Pi.single_apply]
+      rw [this]; exact Submodule.smul_mem _ _ hw
+    · refine ⟨0, ?_⟩
+      have : e₀ (Sum.inr j) = f j := by
+        rw [hb, hψ]
+        simp [B]
+      rw [this]; exact hS.2.2 (f j).2
+  · -- the lattice
+    ext x
+    simp only [Set.mem_ofPred_eq, Basis.repr_reindex_apply]
+    rw [← σ.symm.surjective.forall (p := fun j => ‖e₀.repr x j‖ ≤ 1)]
+    simp only [Sum.forall, he₀, B, Basis.prod_repr_inl, Basis.prod_repr_inr, Pi.basisFun_repr, hφ]
+    constructor
+    · rintro ⟨c, d, y, hc, hd, hy, hQy, rfl⟩
+      have h1 := S.polar_sum_v' c d hy
+      have h2 := S.polar_sum_v c d hy
+      have hpy : proj (∑ i, c i • S.v i + ∑ i, d i • S.v' i + y) = ⟨y, hy⟩ := by
+        apply Subtype.ext
+        rw [hproj, hframe]
+        simp only [h1, h2]
+        abel
+      refine ⟨⟨fun k => by rw [h1]; exact hc k, fun k => ?_⟩, fun j => ?_⟩
+      · rw [h2, norm_mul, norm_inv, har, inv_mul_le_iff₀ hr, mul_one]
+        exact hd k
+      · rw [hpy]
+        exact (hf' ⟨y, hy⟩).1 hQy j
+    · rintro ⟨⟨hc, hd⟩, hy⟩
+      refine ⟨fun k => QuadraticMap.polar Q x (S.v' k), fun k => QuadraticMap.polar Q x (S.v k),
+        proj x, hc, fun k => ?_, (proj x).2, (hf' (proj x)).2 hy, ?_⟩
+      · have := hd k
+        rwa [norm_mul, norm_inv, har, inv_mul_le_iff₀ hr, mul_one] at this
+      · rw [hproj, hframe]
+        abel
 
 /-- **The stabilizer of `Λ_e` with `H = 0` is compact**, given that `latticeSpin Q e` is: off a
 hyperbolic plane the two groups are equal (`H = 0` is `‖detChar‖ = 1`); on a hyperbolic plane
