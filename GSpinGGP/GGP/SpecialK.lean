@@ -340,7 +340,7 @@ theorem SpecialLattice.exists_isAdapted [Module.Finite F V] {Q : QuadraticForm F
     by_cases hm : wt m = 0
     · exact hpw ⟨b m, hmem m 0 hm⟩
     · exact hspan w.2 (hmem m _ rfl) (by omega)
-  obtain ⟨p, e, f, hee, hff, hef, hW⟩ := QuadraticForm.exists_hypSystem_anisotropic _ hrad
+  obtain ⟨p, e, f, -, hee, hff, hef, hW⟩ := QuadraticForm.exists_hypSystem_anisotropic _ hrad
   have hpX : ∀ a c : X₀, QuadraticMap.polar (Q.restrict X₀) a c = QuadraticMap.polar Q a c :=
     fun _ _ => rfl
   -- the hyperbolic system

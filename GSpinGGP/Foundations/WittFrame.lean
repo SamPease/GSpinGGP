@@ -27,10 +27,12 @@ variable {K : Type*} [Field K] {V : Type*} [AddCommGroup V] [Module K V]
 
 /-- **A hyperbolic system with anisotropic orthogonal** (Witt decomposition, vector form; Lam,
 Ch. I §4): a finite-dimensional quadratic form with trivial radical has a family of hyperbolic
-pairs `e i, f i` such that the only isotropic vector `polar`-orthogonal to all of them is `0`. -/
+pairs `e i, f i` (isotropic vectors with `polar(eᵢ, fⱼ) = δᵢⱼ`, `polar(eᵢ, eⱼ) = polar(fᵢ, fⱼ) = 0`)
+such that the only isotropic vector `polar`-orthogonal to all of them is `0`. -/
 theorem exists_hypSystem_anisotropic [FiniteDimensional K V] (Q : QuadraticForm K V)
     (hQ : Q.radical = ⊥) :
-    ∃ (p : ℕ) (e f : Fin p → V), (∀ i j, polar Q (e i) (e j) = 0) ∧
+    ∃ (p : ℕ) (e f : Fin p → V), (∀ i, Q (e i) = 0 ∧ Q (f i) = 0) ∧
+      (∀ i j, polar Q (e i) (e j) = 0) ∧
       (∀ i j, polar Q (f i) (f j) = 0) ∧ (∀ i j, polar Q (e i) (f j) = if i = j then 1 else 0) ∧
       ∀ x, (∀ i, polar Q x (e i) = 0 ∧ polar Q x (f i) = 0) → Q x = 0 → x = 0 := by
   obtain ⟨n, hn⟩ : ∃ n, finrank K V = n := ⟨_, rfl⟩
@@ -38,7 +40,7 @@ theorem exists_hypSystem_anisotropic [FiniteDimensional K V] (Q : QuadraticForm 
   | _ n ih =>
   by_cases ha : Q.Anisotropic
   · exact ⟨0, Fin.elim0, Fin.elim0, fun i => i.elim0, fun i => i.elim0, fun i => i.elim0,
-      fun x _ hx => ha x hx⟩
+      fun i => i.elim0, fun x _ hx => ha x hx⟩
   obtain ⟨x, y, hx0, hxQ, hyQ, hxy⟩ := exists_isotropic_pair_of_radical_eq_bot hQ ha
   have hpxx : polar Q x x = 0 := by rw [polar_self, hxQ, smul_zero]
   have hpyy : polar Q y y = 0 := by rw [polar_self, hyQ, smul_zero]
@@ -74,7 +76,7 @@ theorem exists_hypSystem_anisotropic [FiniteDimensional K V] (Q : QuadraticForm 
       have : (Q.restrict W) w = 0 := hw.1
       simp only [QuadraticMap.restrict_apply] at this
       rw [this]; ring
-    have hwx := ((hmemW w).1 w.2)
+    have hwx := ((hmemW w).1 w.prop)
     have hglob : (w : V) ∈ Q.radical := by
       rw [mem_radical_iff']
       refine ⟨by simpa using hw.1, fun v => ?_⟩
@@ -85,30 +87,34 @@ theorem exists_hypSystem_anisotropic [FiniteDimensional K V] (Q : QuadraticForm 
       simpa using hw.1
     rw [hQ] at hglob
     exact Subtype.ext (by simpa using hglob)
-  obtain ⟨p, e', f', hee, hff, hef, hW⟩ := ih _ hlt (Q.restrict W) hrad rfl
+  obtain ⟨p, e', f', hiso, hee, hff, hef, hW⟩ := ih _ hlt (Q.restrict W) hrad rfl
   have hpW : ∀ a b : W, polar (Q.restrict W) a b = polar Q a b := fun a b => rfl
-  refine ⟨p + 1, Fin.cons x fun i => (e' i : V), Fin.cons y fun i => (f' i : V), ?_, ?_, ?_, ?_⟩
+  refine ⟨p + 1, Fin.cons x fun i => (e' i : V), Fin.cons y fun i => (f' i : V), ?_, ?_, ?_, ?_,
+    ?_⟩
+  · intro i
+    refine Fin.cases ⟨hxQ, hyQ⟩ (fun i => ?_) i
+    simpa using hiso i
   · intro i j
     refine Fin.cases ?_ (fun i => ?_) i <;> refine Fin.cases ?_ (fun j => ?_) j <;>
       simp only [Fin.cons_zero, Fin.cons_succ]
     · exact hpxx
-    · rw [polar_comm]; exact ((hmemW _).1 (e' j).2).1
-    · exact ((hmemW _).1 (e' i).2).1
+    · rw [polar_comm]; exact ((hmemW _).1 (e' j).prop).1
+    · exact ((hmemW _).1 (e' i).prop).1
     · rw [← hpW]; exact hee i j
   · intro i j
     refine Fin.cases ?_ (fun i => ?_) i <;> refine Fin.cases ?_ (fun j => ?_) j <;>
       simp only [Fin.cons_zero, Fin.cons_succ]
     · exact hpyy
-    · rw [polar_comm]; exact ((hmemW _).1 (f' j).2).2
-    · exact ((hmemW _).1 (f' i).2).2
+    · rw [polar_comm]; exact ((hmemW _).1 (f' j).prop).2
+    · exact ((hmemW _).1 (f' i).prop).2
     · rw [← hpW]; exact hff i j
   · intro i j
     refine Fin.cases ?_ (fun i => ?_) i <;> refine Fin.cases ?_ (fun j => ?_) j <;>
       simp only [Fin.cons_zero, Fin.cons_succ]
     · simpa using hxy
-    · rw [polar_comm, ((hmemW _).1 (f' j).2).1]
+    · rw [polar_comm, ((hmemW _).1 (f' j).prop).1]
       simp [(Fin.succ_ne_zero j).symm]
-    · rw [((hmemW _).1 (e' i).2).2]
+    · rw [((hmemW _).1 (e' i).prop).2]
       simp [Fin.succ_ne_zero i]
     · rw [← hpW, hef i j]
       simp [Fin.succ_inj]
