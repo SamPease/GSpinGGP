@@ -86,21 +86,16 @@ theorem linearIndependent_z : LinearIndependent K (fun k => L.z (L.zIdx k)) := b
   intro c hc k
   exact L.coeff_eq_zero_of_bform_sum c (fun k => by rw [hc, map_zero, LinearMap.zero_apply]) k
 
-/-- Luo's vectors `z_{-r}, …, z_r` as a basis of `D ⊕ Z`. -/
-def zBasis : Basis (Fin (2 * L.r + 1)) K L.Zs :=
-  basisOfLinearIndependentOfCardEqFinrank L.linearIndependent_z (by simp)
-
-theorem zBasis_apply (k : Fin (2 * L.r + 1)) : L.zBasis k = L.z (L.zIdx k) := by
-  simp [zBasis]
-
 /-- **`D ⊕ Z` is nondegenerate**: Luo's vectors form a basis with invertible Gram matrix. -/
 theorem isNondeg_QZ : IsNondeg L.QZ := by
   rw [isNondeg_iff]
   intro x hx
-  have hx' : x = ∑ j, L.zBasis.repr x j • L.z (L.zIdx j) := by
-    conv_lhs => rw [← L.zBasis.sum_repr x]
-    simp only [zBasis_apply]
-  have h0 := L.coeff_eq_zero_of_bform_sum (L.zBasis.repr x) (fun k => by rw [← hx']; exact hx _)
+  let b := basisOfLinearIndependentOfCardEqFinrank L.linearIndependent_z (by simp)
+  have hb : ∀ k, b k = L.z (L.zIdx k) := fun k => by simp [b]
+  have hx' : x = ∑ j, b.repr x j • L.z (L.zIdx j) := by
+    conv_lhs => rw [← b.sum_repr x]
+    simp only [hb]
+  have h0 := L.coeff_eq_zero_of_bform_sum (b.repr x) (fun k => by rw [← hx']; exact hx _)
   rw [hx']
   simp [h0]
 
@@ -154,9 +149,11 @@ theorem isNondeg_QV0 : IsNondeg (L.QV.comp L.V0sub.subtype) := by
 theorem mem_span_z (x : L.Zs) :
     x ∈ Submodule.span K {L.z 0} ⊔
       Submodule.span K (L.z '' {k : ℤ | 1 ≤ |k| ∧ |k| ≤ L.r}) := by
-  rw [← L.zBasis.sum_repr x]
+  let b := basisOfLinearIndependentOfCardEqFinrank L.linearIndependent_z (by simp)
+  have hb : ∀ k, b k = L.z (L.zIdx k) := fun k => by simp [b]
+  rw [← b.sum_repr x]
   refine sum_mem fun k _ => Submodule.smul_mem _ _ ?_
-  rw [zBasis_apply]
+  rw [hb]
   by_cases hk : L.zIdx k = 0
   · rw [hk]
     exact Submodule.mem_sup_left (Submodule.mem_span_singleton_self _)
@@ -170,26 +167,16 @@ end Nondeg
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 
-omit [PAdicField F] in
-theorem absF_lt_one_iff [LocallyCompactSpace F] [IsUltrametricDist F] {x : F} :
-    absF x < 1 ↔ ‖x‖ < 1 := by
-  constructor
-  · intro h
-    by_contra h'
-    have := absF_le_absF_iff.2 (show ‖(1 : F)‖ ≤ ‖x‖ by rw [norm_one]; linarith)
-    rw [absF_one] at this
-    linarith
-  · intro h
-    by_contra h'
-    have := absF_le_absF_iff.1 (show absF (1 : F) ≤ absF x by rw [absF_one]; linarith)
-    rw [norm_one] at this
-    linarith
-
 /-- **A uniformizer exists** (`exists_norm_lt_one_isGreatest`). -/
 theorem exists_isUniformizer : ∃ ϖ : F, IsUniformizer ϖ := by
   obtain ⟨ϖ, h0, h1, hmax⟩ := exists_norm_lt_one_isGreatest (F := F)
-  exact ⟨ϖ, absF_pos (norm_pos_iff.1 h0), absF_lt_one_iff.2 h1,
-    fun x hx => absF_le_absF_iff.2 (hmax x (absF_lt_one_iff.1 hx))⟩
+  refine ⟨ϖ, ?_⟩
+  refine ⟨absF_pos (norm_pos_iff.1 h0), absF_lt_one_of_norm_lt_one h1,
+    fun x hx => absF_le_absF_iff.2 (hmax x ?_)⟩
+  by_contra h
+  have := absF_le_absF_iff.2 (show ‖(1 : F)‖ ≤ ‖x‖ by rw [norm_one]; linarith)
+  rw [absF_one] at this
+  linarith
 
 variable (L : LuoDatum F)
 
