@@ -3,6 +3,8 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.GSpinExpAd
+import GSpinGGP.Foundations.WtFilLie
+import GSpinGGP.Foundations.ExpFiltration
 import GSpinGGP.TraceFormula.LuoTorus
 
 /-!
@@ -387,30 +389,16 @@ theorem eventually_expA_mem_H :
   have hZ1 : Zl X ∈ wtFil d.QV (flagWt d.flag) 1 :=
     mem_wtFil_one_of_mem_lieFlagUnip d.nondeg_QV (by rw [hZX]; exact hXn)
   have hM0 : M X ∈ wtFil d.QV (flagWt d.flag) 0 := d.map_inl_mem_wtFil_zero X.1
-  have hpow : ∀ k : ℕ, X.2 ^ k - M X ^ k ∈ wtFil d.QV (flagWt d.flag) 1 := by
-    intro k
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      have e : X.2 ^ (k + 1) - M X ^ (k + 1) = X.2 * (X.2 ^ k - M X ^ k) + Zl X * M X ^ k := by
-        rw [hX2, pow_succ', pow_succ']; noncomm_ring
-      have hpw : ∀ k : ℕ, M X ^ k ∈ wtFil d.QV (flagWt d.flag) 0 := fun k => by
-        induction k with
-        | zero => simpa using algebraMap_mem_wtFil (Q := d.QV) (Vf := flagWt d.flag) 1 le_rfl
-        | succ k ihk => rw [pow_succ]; simpa using mul_mem_wtFil ihk hM0
-      have hX2w : X.2 ∈ wtFil d.QV (flagWt d.flag) 0 := by
-        rw [hX2]; exact add_mem hM0 (wtFil_anti (by norm_num) hZ1)
-      rw [e]
-      exact add_mem (by simpa using mul_mem_wtFil hX2w ih)
-        (by simpa using mul_mem_wtFil hZ1 (hpw k))
+  have hpow : ∀ k : ℕ, X.2 ^ k - M X ^ k ∈ wtFil d.QV (flagWt d.flag) 1 := fun k => by
+    have h := add_pow_sub_pow_mem_of_filtration (wtFil d.QV (flagWt d.flag))
+      (fun _ _ h => wtFil_anti h) (fun _ _ _ _ hx hy => mul_mem_wtFil hx hy)
+      (by simpa using algebraMap_mem_wtFil (Q := d.QV) (Vf := flagWt d.flag) 1 le_rfl)
+      (by norm_num) hM0 hZ1 k
+    rwa [← hX2] at h
   have hdiff := hW (M X) h3.1 X.2 h4 hpow
   have hnegM0 : expA F (-(M X)) ∈ wtFil d.QV (flagWt d.flag) 0 := by
-    let S0 : Subalgebra F (CliffordAlgebra d.QV) :=
-      { carrier := wtFil d.QV (flagWt d.flag) 0
-        mul_mem' := fun hx hy => by simpa using mul_mem_wtFil hx hy
-        add_mem' := fun hx hy => add_mem hx hy
-        algebraMap_mem' := fun c => algebraMap_mem_wtFil c le_rfl }
-    exact expA_mem_subalgebra S0 (S0.neg_mem (show M X ∈ S0 from hM0))
+    exact mem_wtFilZeroSubalgebra.1 (expA_mem_subalgebra _
+      (Subalgebra.neg_mem _ (mem_wtFilZeroSubalgebra.2 hM0)))
   have hval : (((d.nPart g : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) - 1 =
       expA F (-(M X)) * (expA F X.2 - expA F (M X)) := by
     simp only [nPart, Subgroup.coe_mul, Units.val_mul]

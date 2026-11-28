@@ -6,6 +6,7 @@ import GSpinGGP.GGP.SpecialK
 import GSpinGGP.TraceFormula.W1Lie
 import GSpinGGP.Foundations.TorusIntegrability
 import GSpinGGP.Foundations.ValueGroup
+import GSpinGGP.Foundations.Misc
 
 /-!
 # The two transcriptions of W1's special lattices agree
@@ -49,15 +50,6 @@ theorem IsUniformizer.norm {ϖ : F} (hϖ : IsUniformizer ϖ) :
   linarith
 
 end LuoDatum
-
-/-- Every `i ∈ ℤ` with `1 ≤ |i| ≤ n` is `±(k + 1)` for some `k : Fin n`. -/
-theorem exists_fin_of_one_le_abs {n : ℕ} {i : ℤ} (h1 : 1 ≤ |i|) (h2 : |i| ≤ n) :
-    ∃ k : Fin n, i = (k : ℕ) + 1 ∨ i = -((k : ℕ) + 1 : ℤ) := by
-  rcases le_or_gt 0 i with hi | hi
-  · rw [abs_of_nonneg hi] at h1 h2
-    exact ⟨⟨(i - 1).toNat, by omega⟩, Or.inl (by simp; omega)⟩
-  · rw [abs_of_neg hi] at h1 h2
-    exact ⟨⟨(-i - 1).toNat, by omega⟩, Or.inr (by simp; omega)⟩
 
 namespace SpecialLattice
 

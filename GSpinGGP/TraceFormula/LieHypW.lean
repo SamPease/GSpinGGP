@@ -85,40 +85,6 @@ theorem anisoDim_top_of_isHypPlane {F : Type} [NontriviallyNormedField F] [PAdic
 
 end Witt
 
-/-! ## Endomorphisms of a hyperbolic plane -/
-
-section HypTorus
-
-open QuadraticMap
-
-variable {K : Type*} [Field K] [Invertible (2 : K)] {V : Type*} [AddCommGroup V] [Module K V]
-  {Q : QuadraticForm K V} {f f' : V}
-
-omit [Invertible (2 : K)] in
-/-- On a plane with hyperbolic pair `f, f'`, `w = polar(w, f') f + polar(w, f) f'`. -/
-theorem eq_polar_smul_add_of_hypPair (hdim : Module.finrank K V = 2) (hf : Q f = 0)
-    (hf' : Q f' = 0) (hp : polar Q f f' = 1) (w : V) :
-    w = polar Q w f' • f + polar Q w f • f' := by
-  obtain ⟨a, b, hw⟩ := exists_eq_smul_add_smul_of_hypPair (Q := Q) (W := ⊤) (w := w)
-    (by rwa [finrank_top]) Submodule.mem_top Submodule.mem_top hf hf' hp Submodule.mem_top
-  subst hw
-  have hff : polar Q f f = 0 := by rw [polar_self, hf, smul_zero]
-  have hff' : polar Q f' f' = 0 := by rw [polar_self, hf', smul_zero]
-  have hp' : polar Q f' f = 1 := by rw [polar_comm]; exact hp
-  simp [polar_add_left, polar_smul_left, hff, hff', hp, hp']
-
-omit [Invertible (2 : K)] in
-/-- Two endomorphisms of a plane with hyperbolic pair `f, f'` agreeing on `f` and `f'` are
-equal. -/
-theorem ext_hypPair (hdim : Module.finrank K V = 2) (hf : Q f = 0) (hf' : Q f' = 0)
-    (hp : polar Q f f' = 1) {φ φ' : V →ₗ[K] V} (h1 : φ f = φ' f) (h2 : φ f' = φ' f') :
-    φ = φ' :=
-  LinearMap.ext fun w => by
-    rw [eq_polar_smul_add_of_hypPair hdim hf hf' hp w]
-    simp only [map_add, map_smul, h1, h2]
-
-end HypTorus
-
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {L : LuoDatum F}
   {ψ : NontrivialAddChar F}
 
