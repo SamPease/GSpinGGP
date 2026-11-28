@@ -7,6 +7,7 @@ import GSpinGGP.TraceFormula.RegularCentralizer
 import GSpinGGP.GGP.LatticeK
 import GSpinGGP.GGP.WtSpan
 import GSpinGGP.GGP.MovedAniso
+import GSpinGGP.Foundations.Misc
 
 /-!
 # The minimal Levi subgroup `M(x)` of a regular semisimple element
@@ -32,37 +33,6 @@ open Module Submodule Set Filter Topology
 
 namespace GSpinGGP
 
-section Diag
-
-variable {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
-variable {ι : Type*} {b : Basis ι F V} {wt : ι → ℤ}
-
-/-- `∑ᵢ f(wtᵢ) = 0` for an odd `f` when the weights `w` and `−w` have the same multiplicity. -/
-theorem sum_odd_wt_eq_zero {ι : Type*} [Fintype ι] {wt : ι → ℤ}
-    (hcard : ∀ w, Fintype.card {i // wt i = -w} = Fintype.card {i // wt i = w}) (f : ℤ → ℤ)
-    (hf : ∀ w, f (-w) = -f w) : ∑ i, f (wt i) = 0 := by
-  classical
-  have hcard' : ∀ w, (Finset.univ.filter fun i => wt i = -w).card =
-      (Finset.univ.filter fun i => wt i = w).card := fun w => by
-    rw [← Fintype.card_subtype, ← Fintype.card_subtype, hcard]
-  have hf0 : f 0 = 0 := by have := hf 0; rw [neg_zero] at this; omega
-  rw [Finset.sum_comp]
-  refine Finset.sum_involution (fun w _ => -w) (fun w _ => ?_) (fun w _ hne => ?_)
-    (fun w hw => ?_) (fun w _ => neg_neg w)
-  · rw [hcard', hf, smul_neg, add_neg_cancel]
-  · intro h
-    have : w = 0 := by omega
-    subst this
-    exact hne (by rw [hf0, smul_zero])
-  · obtain ⟨j, -, hj⟩ := Finset.mem_image.1 hw
-    have hpos : 0 < (Finset.univ.filter fun i => wt i = -w).card := by
-      rw [hcard']
-      exact Finset.card_pos.2 ⟨j, Finset.mem_filter.2 ⟨Finset.mem_univ _, hj⟩⟩
-    obtain ⟨k, hk⟩ := Finset.card_pos.1 hpos
-    exact Finset.mem_image.2 ⟨k, Finset.mem_univ _, (Finset.mem_filter.1 hk).2⟩
-
-end Diag
-
 /-- A split grading is a weight grading. -/
 theorem IsIsometryGrading.isWtGrading {K V : Type*} [Field K] [Invertible (2 : K)]
     [AddCommGroup V] [Module K V] {Q : QuadraticForm K V} {s : Module.End K V}
@@ -78,20 +48,6 @@ variable {K : Type*} [Field K] [Invertible (2 : K)]
 variable {V : Type*} [AddCommGroup V] [Module K V] [FiniteDimensional K V]
 variable {Q : QuadraticForm K V}
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {b : Basis ι K V} {wt : ι → ℤ}
-
-omit [Invertible (2 : K)] in
-/-- A product over a set symmetric under `a ↦ −a` of factors with `f(a) f(−a) = 1` for `a ≠ 0` is
-`f(0)`. -/
-theorem prod_eq_of_mul_neg {S : Finset ℤ} (hS : ∀ a ∈ S, -a ∈ S) (h0 : 0 ∈ S) (f : ℤ → K)
-    (hf : ∀ a ∈ S, a ≠ 0 → f a * f (-a) = 1) : ∏ a ∈ S, f a = f 0 := by
-  rw [← Finset.mul_prod_erase S f h0]
-  suffices h : ∏ a ∈ S.erase 0, f a = 1 by rw [h, mul_one]
-  refine Finset.prod_involution (fun a _ => -a) (fun a ha => ?_) (fun a ha _ => ?_)
-    (fun a ha => ?_) (fun a _ => neg_neg a)
-  · exact hf a (Finset.mem_of_mem_erase ha) (Finset.ne_of_mem_erase ha)
-  · have := Finset.ne_of_mem_erase ha; omega
-  · exact Finset.mem_erase.2 ⟨by have := Finset.ne_of_mem_erase ha; omega,
-      hS a (Finset.mem_of_mem_erase ha)⟩
 
 /-- **The weight-`0` space of a split grading of `P(x₀)` is not a hyperbolic plane.**  On a
 hyperbolic plane `V₀` with hyperbolic pair `f, f'`, an isometry fixing no isotropic line swaps
@@ -226,7 +182,7 @@ theorem not_isHypPlane_wtSpan_zero (hQ : IsNondeg Q) (x0 : GSpin Q) {n : ℕ}
     exact absurd h2 (by norm_num)
   have hdets : LinearMap.det s = ((LinearMap.toMatrix b b s).toSquareBlock wt 0).det := by
     rw [det_eq_prod_toSquareBlock hsw]
-    refine prod_eq_of_mul_neg himg h0 _ fun a _ _ => ?_
+    refine Finset.prod_eq_of_mul_neg himg h0 _ fun a _ _ => ?_
     have := det_toSquareBlockProp_neg_mul hQ hfs hx0M a
     rw [mul_comm]; exact this
   have hdetr : LinearMap.det (quadReflection Q r) =

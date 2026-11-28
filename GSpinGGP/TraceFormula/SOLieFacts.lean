@@ -497,6 +497,24 @@ theorem isOrthogonal_of_mem_SOu {U : Type*} [AddCommGroup U] [Module K U]
   simp only [bform, QuadraticMap.associated_apply]
   rw [← map_add, h, h, h]
 
+/-- `SO(Q)` is stable under conjugation by isometries. -/
+theorem conj_mem_SOu_of_isometry {K U : Type*} [Field K] [AddCommGroup U] [Module K U]
+    {Q : QuadraticForm K U} {s : (Module.End K U)ˣ} (hs : ∀ v, Q ((s : Module.End K U) v) = Q v)
+    {n : (Module.End K U)ˣ} (hn : n ∈ SOu Q) : s * n * s⁻¹ ∈ SOu Q := by
+  have hs' : ∀ v, Q (((s⁻¹ : (Module.End K U)ˣ) : Module.End K U) v) = Q v := fun v => by
+    have e : (s : Module.End K U) (((s⁻¹ : (Module.End K U)ˣ) : Module.End K U) v) = v := by
+      rw [← mul_apply_eq_comp, Units.mul_inv, one_apply_eq_self]
+    conv_rhs => rw [← e]
+    rw [hs]
+  have hn1 : ∀ v, Q ((n : Module.End K U) v) = Q v := fun v => hn.1 v
+  refine ⟨fun v => ?_, ?_⟩
+  · change Q (((s * n * s⁻¹ : (Module.End K U)ˣ) : Module.End K U) v) = Q v
+    rw [Units.val_mul, Units.val_mul, mul_apply_eq_comp, mul_apply_eq_comp, hs, hn1, hs']
+  · change LinearMap.det (((s * n * s⁻¹ : (Module.End K U)ˣ) : Module.End K U)) = 1
+    rw [Units.val_mul, Units.val_mul, map_mul, map_mul, mul_right_comm, ← map_mul, Units.mul_inv,
+      map_one, one_mul]
+    exact hn.2
+
 /-- Conjugation by an element of `SO(Q)` preserves `so(Q)`. -/
 theorem conj_mem_skewAdjoint {U : Type*} [AddCommGroup U] [Module K U]
     {Q : QuadraticForm K U} {u : (Module.End K U)ˣ} (hu : u ∈ SOu Q) {M : Module.End K U}

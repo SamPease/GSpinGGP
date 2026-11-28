@@ -4,12 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.GGP.Contraction
 import GSpinGGP.Foundations.WtFilLie
+import GSpinGGP.Foundations.Misc
 
 /-!
 # Contraction and the weight filtration
 
-* `mem_iff_of_tendsto_of_isClopen`: an open, closed set invariant under maps `φ k` contains `x` iff
-  it contains `y` when `φ k x` and `φ k y` have the same limit.
 * `exists_tendsto_gConj_pow_bMonSpan_zero`: conjugation by the powers of the lift of a contracting
   cocharacter converges on the span of the monomials of weight `≥ 0` (the counterpart
   of `tendsto_gConj_pow_bMonSpan` for weight `≥ 1`).
@@ -22,20 +21,6 @@ noncomputable section
 open CliffordAlgebra Module Filter Topology
 
 namespace GSpinGGP
-
-/-- If `S` is open and closed, invariant under maps `φ k` (`φ k x ∈ S ↔ x ∈ S`), and
-`φ k x`, `φ k y` tend to the same limit, then `x ∈ S ↔ y ∈ S`. -/
-theorem mem_iff_of_tendsto_of_isClopen {X : Type*} [TopologicalSpace X] {S : Set X}
-    (ho : IsOpen S) (hc : IsClosed S) {φ : ℕ → X → X} (hφ : ∀ k x, φ k x ∈ S ↔ x ∈ S)
-    {x y L : X} (hx : Tendsto (fun k => φ k x) atTop (𝓝 L))
-    (hy : Tendsto (fun k => φ k y) atTop (𝓝 L)) : x ∈ S ↔ y ∈ S := by
-  have key : ∀ {x y : X}, Tendsto (fun k => φ k x) atTop (𝓝 L) →
-      Tendsto (fun k => φ k y) atTop (𝓝 L) → x ∈ S → y ∈ S := by
-    intro x y hx hy hxS
-    have hL : L ∈ S := hc.mem_of_tendsto hx (Eventually.of_forall fun k => (hφ k x).2 hxS)
-    obtain ⟨k, hk⟩ := (hy.eventually (ho.mem_nhds hL)).exists
-    exact (hφ k y).1 hk
-  exact ⟨key hx hy, key hy hx⟩
 
 section Normed
 
