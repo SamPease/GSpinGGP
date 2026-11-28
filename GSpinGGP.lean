@@ -194,6 +194,7 @@ import GSpinGGP.TraceFormula.Basic
 import GSpinGGP.TraceFormula.SpinorNorm
 import GSpinGGP.TraceFormula.ThetaF
 import GSpinGGP.TraceFormula.DcQuotient
+import GSpinGGP.TraceFormula.ExistsMx
 import GSpinGGP.TraceFormula.ThetaFBP
 import GSpinGGP.TraceFormula.ThetaFBPOpp
 import GSpinGGP.TraceFormula.ThetaFBPPresentation

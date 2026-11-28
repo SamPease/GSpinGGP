@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.TraceFormula.RegularCentralizer
 import GSpinGGP.TraceFormula.RegularSetAG
 import GSpinGGP.GGP.LatticeK
+import GSpinGGP.TraceFormula.ExistsMx
 
 /-!
 # Beuzart-Plessis' `θ_f` by its formula
@@ -70,8 +71,7 @@ uses `d_c t` and has no separate factor `ν`.
 ## Main results
 
 * `IsMx.centG_le`: `G_x(F) ⊆ M(F)` (and `x ∈ M(F)` by definition).
-* `exists_isMx`: every `x ∈ G_reg(F)` has an `L` with `IsMx L x` (`sorry`, with a proof sketch;
-  on the path of the main theorem through `thetaF`).
+* `exists_isMx`: every `x ∈ G_reg(F)` has an `L` with `IsMx L x` (`TraceFormula/ExistsMx.lean`).
 * `isCompact_AGxOne`, `isOpen_AGxOne`: `A_M(F) ∩ ker H_M` is compact and open in `A_M(F)`.
 * `IsDcMeasure.unique`, `dcMeasure_eq`: `d_c t` is unique; `exists_isDcMeasure`,
   `IsMx.exists_isDcMeasure`: it exists when `G_x(F)/A_M(F)` is compact, e.g. for `IsMx L x`.
@@ -207,33 +207,24 @@ theorem subsingleton_cosetSpace_AGx {x : ↥d.G} (h : d.centG x ≤ L.AMF) :
   exact ⟨⟨k * g⁻¹, mem_AGx.2 (h (k * g⁻¹).2)⟩, by simp⟩
 
 /-- **Existence of `M(x)`** (Beuzart-Plessis §5.2; Waldspurger 2010, §2.3): every `x ∈ G_reg(F)`
-has a reduced Levi datum `L` with `L.M = M(x)`.  Not proved here.
+has a reduced Levi datum `L` with `L.M = M(x)` (`exists_isMx_aux`, `TraceFormula/ExistsMx.lean`).
 
-Proof sketch.  `T = G_x` is a maximal torus (`commute_of_mem_centG`); `M(x)` is the centralizer of
-its maximal split subtorus `A_T`.  On `W` (and likewise `V`), `s = P(x_W) ∈ SO(W)` is semisimple;
-`W = ⊕_p W_p`, `W_p = ker p(s)` over the monic irreducible factors `p` of its characteristic
-polynomial, and `b` pairs `W_p` with `W_{p*}` (`p*` the reciprocal polynomial), so `W_p` is
-totally isotropic for `p ≠ p*` and nondegenerate for `p = p*`.  The eigenspaces `W_{t∓1}` have
-dimension `≤ 2`, since `x` is regular (`𝔤_x` abelian, while `𝔰𝔬` of a space of dimension `≥ 3`
-is not), and every other eigenvalue (over `F̄`) has multiplicity `1`, so `dim W_p = deg p` and
-`W_p` is a field `F[t]/(p)` on which `s` acts by multiplication by `t`; this is what makes the
-centralizer on each piece the tori named below.  The split part of `T` acts on
-`W_p ⊕ W_{p*}` (`p ≠ p*`) by `τ` on `W_p` and `τ⁻¹` on `W_{p*}`; on a `W_p` with `p = p*` of
-degree `≥ 2` it acts trivially (the centralizer there is a norm-one torus, anisotropic); on an
-eigenspace `W_{t∓1}` that is a hyperbolic plane it acts by `τ^{±1}` on its two isotropic lines,
-and trivially if that eigenspace is anisotropic.  Number these split pieces `1, …, n` and give the
-`k`-th piece weights `±k` (a basis adapted to the pieces); this is an `IsWtGrading` whose weight
-spaces are `P(x)`-stable, so `x ∈ (ofGrading …).M` (`mem_flagLevi_iff`).  The weight-`0` space is
-the sum of the anisotropic pieces; it is not a hyperbolic plane (an anisotropic `W_p`, `p = p*`,
-is not one: a `W_p` with anisotropic centralizer torus is not a hyperbolic plane, whose `SO` is a
-split torus; and `dim W_{t+1}` is even because `det P(x) = 1`, so `W_{t−1} ⊕ W_{t+1}` cannot be
-two lines), so the datum is
-reduced.  Then `A_M = A_T` (`AMF` is the lift of the scalars on the weight spaces), and
-`T(F)/A_T(F)` embeds in `(T/A_T)(F)` as a closed subgroup (Hilbert 90 for the split `A_T`), which
-is compact since `T/A_T` is anisotropic: `CompactSpace (CosetSpace (L.AGx x).subtype)`. -/
+Proof.  `P(x_W) ∈ SO(W)` and `P(x_V) ∈ SO(V)` are semisimple isometries; each space has a split
+grading for them (`exists_isIsometryGrading`): `W = ⊕_{w > 0} (W_w ⊕ W_{−w}) ⊕ W_0` with `W_w`,
+`W_{−w}` totally isotropic, in duality and `P(x)`-irreducible, and no `P(x)`-stable totally
+isotropic subspace in `W_0` (likewise `V`).  The weight-`0` spaces are not hyperbolic planes
+(`det P(x) = 1`, `not_isHypPlane_wtSpan_zero`), so the gradings give a reduced datum
+(`ofGrading`) whose Levi contains `x`.  Compactness of `A_M(F)\G_x(F)`: every `g ∈ G_x(F)` is
+moved by `A_M(F) ∩ G_x(F)` to an element normalized on one vector of each positive weight space
+(`exists_wtScalar_normalize`), and such elements are bounded
+(`exists_norm_le_of_isIsometryGrading`: a limit of rescaled unbounded ones would vanish on each
+`W_w`, on each `W_{−w}` by the duality, and on `W_0` since its image there is stable and totally
+isotropic), hence lie in a compact set modulo the central scalars
+(`compactSpace_of_bound`). -/
 theorem exists_isMx {x : ↥d.G} (hx : x ∈ regularSet d.G d.lie) :
     ∃ L : d.ReducedLeviDatum, L.IsMx x := by
-  sorry
+  obtain ⟨L, hxM, hc⟩ := exists_isMx_aux hx
+  exact ⟨L, hx, hxM, hc⟩
 
 /-! ## 2. The measure `d_c t` -/
 
