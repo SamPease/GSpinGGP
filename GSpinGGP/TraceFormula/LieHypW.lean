@@ -6,7 +6,7 @@ import GSpinGGP.TraceFormula.W1Untruncated
 import GSpinGGP.TraceFormula.LuoTransfer
 import GSpinGGP.TraceFormula.ConeTorus
 import GSpinGGP.GGP.QuadClassify
-import GSpinGGP.TraceFormula.W1InputLattice
+import GSpinGGP.TraceFormula.W1InputData
 
 /-!
 # The geometric expansion near `1` when `W` is a hyperbolic plane
@@ -41,7 +41,7 @@ namespace GSpinGGP
 
 namespace LuoDatum
 
-/-! ## The Witt index of `V` when `W` is a hyperbolic plane (`isNondeg_QV` is in `W1InputLattice`) -/
+/-! ## The Witt index of `V` when `W` is a hyperbolic plane (`isNondeg_QV` is in `W1InputData`) -/
 
 section Witt
 
@@ -302,6 +302,51 @@ theorem muT_real_univ (I : L.W1Input ψ) (T : L.W1Torus) (hT : T.1 = ⊥) :
     simp [expA, NormedSpace.exp_zero]
   rw [hset] at e
   rw [measureReal_def, e, measure_univ, ENNReal.toReal_one]
+
+/-- **`ν(T) dY` for `T = {1}`**: the unit point mass at `0` on `𝔱 = 0` is `exp`-compatible with
+the probability Haar measure on `T(F) = {1}` (`IsExpCompatTW`). -/
+theorem isExpCompatTW_dirac_of_eq_bot {T : Subgroup L.EndWˣ} (hT : T = ⊥) :
+    L.IsExpCompatTW T (Measure.dirac 0) := by
+  have := subsingleton_lieTorusW hT
+  let _ : MeasurableSpace ↥T := borel _
+  have : BorelSpace ↥T := ⟨rfl⟩
+  have hone : ∀ t : ↥T, t = 1 := fun t => Subtype.ext (Subgroup.mem_bot.1 (hT ▸ t.2))
+  have : Subsingleton ↥T := ⟨fun a b => (hone a).trans (hone b).symm⟩
+  have : CompactSpace ↥T := Finite.compactSpace
+  have hhaar : (Measure.dirac (0 : ↥(L.lieTorusW T))).IsAddHaarMeasure :=
+    { lt_top_of_isCompact := fun _ _ => measure_lt_top _ _
+      map_add_left_eq_self := fun a => by
+        rw [show (fun x => a + x) = id from funext fun _ => Subsingleton.elim _ _,
+          Measure.map_id]
+      open_pos := fun U _ hne => by
+        obtain ⟨y, hy⟩ := hne
+        rw [Subsingleton.elim y 0] at hy
+        rw [Measure.dirac_apply_of_mem hy]
+        exact one_ne_zero }
+  refine ⟨hhaar, Set.univ, Filter.univ_mem, fun S hS _ => ?_⟩
+  by_cases h0 : (0 : ↥(L.lieTorusW T)) ∈ S
+  · have hset : {t : ↥T | ∃ X ∈ S, ((t : L.EndWˣ) : L.EndW) = expA F (X : L.EndW)} =
+        Set.univ := by
+      ext t
+      simp only [Set.mem_ofPred_eq, Set.mem_univ, iff_true]
+      refine ⟨0, h0, ?_⟩
+      rw [hone t]
+      simp [expA, NormedSpace.exp_zero]
+    rw [hset, measure_univ, Measure.dirac_apply_of_mem h0]
+  · have hS0 : S = ∅ := Set.eq_empty_of_forall_notMem fun y hy =>
+      h0 (Subsingleton.elim y 0 ▸ hy)
+    have hset : {t : ↥T | ∃ X ∈ S, ((t : L.EndWˣ) : L.EndW) = expA F (X : L.EndW)} = ∅ := by
+      ext t
+      simp [hS0]
+    rw [hset, hS0, measure_empty, measure_empty]
+
+/-- **The measures `ν(T) dY` of `W1Input` exist when `W` is a hyperbolic plane**: every torus of
+`𝒯` is `{1}` (`eq_zero_of_isW1Elt`), and `isExpCompatTW_dirac_of_eq_bot`. -/
+theorem exists_muT_of_isHypPlane (hW : IsHypPlane L.QW) :
+    ∃ μT : ∀ T : L.W1Torus, Measure ↥(L.lieTorusW T.1), ∀ T, L.IsExpCompatTW T.1 (μT T) := by
+  refine ⟨fun _ => Measure.dirac 0, fun T => isExpCompatTW_dirac_of_eq_bot ?_⟩
+  obtain ⟨Y, hY, hT⟩ := T.2
+  rw [← hT, eq_zero_of_isW1Elt hW hY, torusH_zero]
 
 theorem subsingleton_range_zero : Subsingleton ↥(LinearMap.range (L.asW 0)) :=
   ⟨fun a b => by

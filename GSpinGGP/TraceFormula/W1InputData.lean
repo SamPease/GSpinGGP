@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.TraceFormula.SpecialLatticeBridge
 
 /-!
-# The lattice data of Waldspurger 2010, §7.2, exist
+# Existence of the data of Waldspurger 2010, §7.2 (`W1Input`), in part
 
 Waldspurger (*Une formule intégrale reliée à la conjecture locale de Gross–Prasad*, Compositio
 Math. 146 (2010), arXiv:0902.1875v1, §7.2, p. 35) fixes a special lattice `R₀` of `V₀ = W ⊕ D`
@@ -22,6 +22,11 @@ special lattice of `V` ("on peut fixer…").  This file proves that such data ex
   integer `c`, the lattice `R₀ ⊕ R_Z` with `c_i = 1` for `i > 0` and `c_i = ϖ^c` for `i < 0` is
   special: its hyperbolic system is `(w_i)` followed by `(z_i)`, with the same anisotropic part and
   the same `c`.
+* `isClosed_SOV`, `exists_isHaarMeasure_SOV`: `G(F) = SO(V)(F)` is closed in `GL(V)`, hence
+  locally compact, and carries a Haar measure (the field `μG`).
+
+The measures `ν(T) dY` when `W` is a hyperbolic plane are in `TraceFormula/LieHypW.lean`
+(`exists_muT_of_isHypPlane`).
 -/
 
 noncomputable section
@@ -401,6 +406,26 @@ theorem exists_lattice_data :
   obtain ⟨R0, hR0⟩ := L.exists_isSpecialLattice_V0 hϖ
   obtain ⟨cZ, hcZ, hR⟩ := L.isSpecialLattice_latR hϖ hR0
   exact ⟨ϖ, R0, cZ, hϖ, hR0, hcZ, hR⟩
+
+/-! ## `G(F) = SO(V)(F)` and its Haar measure -/
+
+/-- **`G(F) = SO(V)(F)` is closed in `GL(V)`**: the preimage of the closed `SO(V)`
+(`isClosed_SOGrp`) under the homeomorphism `GL(V) ≅ Aut(V)`. -/
+theorem isClosed_SOV : IsClosed (L.SOV : Set L.EndVˣ) := by
+  have hV : Continuous fun u : L.EndVˣ =>
+      LinearMap.GeneralLinearGroup.generalLinearEquiv F L.V u := by
+    rw [TauCeti.continuous_linearEquiv_iff]
+    exact ⟨Units.continuous_val, Units.continuous_coe_inv⟩
+  exact (isClosed_SOGrp L.QV).preimage hV
+
+instance instLocallyCompactSpaceSOV : LocallyCompactSpace ↥L.SOV :=
+  subgroup_locallyCompactSpace_of_isClosed F L.EndV L.SOV L.isClosed_SOV
+
+instance instT2SpaceSOV : T2Space ↥L.SOV := subgroup_t2Space F L.EndV L.SOV
+
+/-- **A Haar measure on `G(F)` exists** (the field `μG` of `W1Input`). -/
+theorem exists_isHaarMeasure_SOV : ∃ μ : MeasureTheory.Measure ↥L.SOV, μ.IsHaarMeasure :=
+  ⟨MeasureTheory.Measure.haar, inferInstance⟩
 
 end LuoDatum
 
