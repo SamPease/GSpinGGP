@@ -91,9 +91,9 @@ theorem exists_norm_le_of_isIsometryGrading (hQ : (bform Q).Nondegenerate) {ι :
       (∀ w, ∀ v ∈ span F (b '' {i | wt i = w}), h v ∈ span F (b '' {i | wt i = w})) →
       (∀ w : ℤ, 0 < w → w ≤ n → ρ ≤ ‖h (e w)‖ ∧ ‖h (e w)‖ ≤ 1) → ‖h‖ ≤ C := by
   classical
-  haveI : ProperSpace F := .of_locallyCompactSpace F
-  haveI : ProperSpace V := FiniteDimensional.proper F V
-  haveI : ProperSpace (V →L[F] V) := FiniteDimensional.proper F (V →L[F] V)
+  have : ProperSpace F := .of_locallyCompactSpace F
+  have : ProperSpace V := FiniteDimensional.proper F V
+  have : ProperSpace (V →L[F] V) := FiniteDimensional.proper F (V →L[F] V)
   set P : ℤ → Submodule F V := fun w => span F (b '' {i | wt i = w}) with hPdef
   by_contra hcon
   push Not at hcon
@@ -129,7 +129,7 @@ theorem exists_norm_le_of_isIsometryGrading (hQ : (bform Q).Nondegenerate) {ι :
   have hscont : ∀ j : ℕ, Continuous (s ^ j) := fun j => LinearMap.continuous_of_finiteDimensional _
   -- the bilinear form is continuous
   have hBcont : Continuous fun p : V × V => bform Q p.1 p.2 := by
-    haveI : IsModuleTopology F V := isModuleTopologyOfFiniteDimensional
+    have : IsModuleTopology F V := isModuleTopologyOfFiniteDimensional
     exact IsModuleTopology.continuous_bilinear_of_finite_left (R := F) (bform Q)
   have hBt : ∀ {f g : ℕ → V} {x y : V}, Tendsto f atTop (𝓝 x) → Tendsto g atTop (𝓝 y) →
       Tendsto (fun k => bform Q (f k) (g k)) atTop (𝓝 (bform Q x y)) := by
@@ -153,7 +153,7 @@ theorem exists_norm_le_of_isIsometryGrading (hQ : (bform Q).Nondegenerate) {ι :
     exact ((hscont 1).tendsto _ |>.comp (hvx x) : _)
   -- (L2) `v` preserves the weight spaces
   have hvP : ∀ w, ∀ x ∈ P w, v x ∈ P w := fun w x hx =>
-    (Submodule.closed_of_finiteDimensional _).mem_of_tendsto (hvx x)
+    (Submodule.isClosed_of_finiteDimensional _).mem_of_tendsto (hvx x)
       (Eventually.of_forall fun k => (P w).smul_mem _ (hpres _ w x hx))
   -- (L3) `b(v x, v y) = 0`
   have hvB : ∀ x y, bform Q (v x) (v y) = 0 := by
@@ -161,7 +161,7 @@ theorem exists_norm_le_of_isIsometryGrading (hQ : (bform Q).Nondegenerate) {ι :
     refine tendsto_nhds_unique (hBt (hvx x) (hvx y)) ?_
     have e1 : (fun k => bform Q ((c (φ k) • H (φ k)) x) ((c (φ k) • H (φ k)) y)) =
         fun k => c (φ k) * c (φ k) * bform Q x y := funext fun k => by
-      simp only [ContinuousLinearMap.smul_apply, map_smul, LinearMap.smul_apply, smul_eq_mul,
+      simp only [smul_apply, map_smul, LinearMap.smul_apply, smul_eq_mul,
         hBH]
       ring
     rw [e1]
@@ -172,7 +172,7 @@ theorem exists_norm_le_of_isIsometryGrading (hQ : (bform Q).Nondegenerate) {ι :
     refine tendsto_nhds_unique (hvx _) ?_
     have e1 : (fun k => (c (φ k) • H (φ k)) ((s ^ j) (e ((w : ℤ) + 1)))) =
         fun k => c (φ k) • (s ^ j) (H (φ k) (e ((w : ℤ) + 1))) :=
-      funext fun k => by rw [ContinuousLinearMap.smul_apply, hcommj]
+      funext fun k => by rw [smul_apply, hcommj]
     rw [e1]
     simpa using hcφ.smul (((hscont j).tendsto _).comp (hz w))
   -- (L5) `b(s^j z_w, v y) = 0`
@@ -182,7 +182,7 @@ theorem exists_norm_le_of_isIsometryGrading (hQ : (bform Q).Nondegenerate) {ι :
     have e1 : (fun k => bform Q ((s ^ j) (H (φ k) (e ((w : ℤ) + 1))))
         ((c (φ k) • H (φ k)) y)) = fun k => c (φ k) * bform Q ((s ^ j) (e ((w : ℤ) + 1))) y :=
       funext fun k => by
-        rw [ContinuousLinearMap.smul_apply, map_smul, ← hcommj, hBH, smul_eq_mul]
+        rw [smul_apply, map_smul, ← hcommj, hBH, smul_eq_mul]
     rw [Function.comp_def, e1]
     simpa using hcφ.mul_const _
   -- nonvanishing of the limits
@@ -193,7 +193,7 @@ theorem exists_norm_le_of_isIsometryGrading (hQ : (bform Q).Nondegenerate) {ι :
     rw [hv0, norm_zero] at this
     exact absurd this (not_le.2 (by positivity))
   have hzP : ∀ w : Fin n, z w ∈ P ((w : ℤ) + 1) := fun w =>
-    (Submodule.closed_of_finiteDimensional _).mem_of_tendsto (hz w)
+    (Submodule.isClosed_of_finiteDimensional _).mem_of_tendsto (hz w)
       (Eventually.of_forall fun k => hpres _ _ _ (he _ (by omega) (by omega)))
   have hzne : ∀ w : Fin n, z w ≠ 0 := by
     intro w hw0

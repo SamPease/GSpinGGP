@@ -37,27 +37,6 @@ section Diag
 variable {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
 variable {ι : Type*} {b : Basis ι F V} {wt : ι → ℤ}
 
-/-- An element acting on each basis vector `bⱼ` by `t(wtⱼ)` acts on the weight space `V_w` by
-`t(w)`. -/
-theorem apply_of_mem_wtSpan_of_diag {f : V →ₗ[F] V} {t : ℤ → F}
-    (hf : ∀ j, f (b j) = t (wt j) • b j) {w : ℤ} {v : V} (hv : v ∈ wtSpan b wt w) :
-    f v = t w • v := by
-  induction hv using Submodule.span_induction with
-  | mem v hv =>
-    obtain ⟨j, hj, rfl⟩ := hv
-    rw [hf, show wt j = w from hj]
-  | zero => simp
-  | add x y _ _ h1 h2 => rw [map_add, h1, h2, smul_add]
-  | smul c x _ h => rw [map_smul, h, smul_comm]
-
-omit [AddCommGroup V] [Module F V] in
-/-- A homogeneous vector lies in its weight space. -/
-theorem mem_wtSpan_of_isHomog {V : Type*} [AddCommGroup V] [Module F V] {b : Basis ι F V}
-    {x : V} {w : ℤ} (hx : IsHomog b wt x w) : x ∈ wtSpan b wt w :=
-  b.mem_span_image.2 fun i hi => by
-    by_contra h
-    exact (Finsupp.mem_support_iff.1 hi) (hx i h)
-
 /-- `∑ᵢ f(wtᵢ) = 0` for an odd `f` when the weights `w` and `−w` have the same multiplicity. -/
 theorem sum_odd_wt_eq_zero {ι : Type*} [Fintype ι] {wt : ι → ℤ}
     (hcard : ∀ w, Fintype.card {i // wt i = -w} = Fintype.card {i // wt i = w}) (f : ℤ → ℤ)
@@ -84,6 +63,13 @@ theorem sum_odd_wt_eq_zero {ι : Type*} [Fintype ι] {wt : ι → ℤ}
 
 end Diag
 
+/-- A split grading is a weight grading. -/
+theorem IsIsometryGrading.isWtGrading {K V : Type*} [Field K] [Invertible (2 : K)]
+    [AddCommGroup V] [Module K V] {Q : QuadraticForm K V} {s : Module.End K V}
+    {N : Submodule K V} {ι : Type*} [Fintype ι] {b : Basis ι K V} {wt : ι → ℤ} {n : ℕ}
+    (hg : IsIsometryGrading Q s N b wt n) : IsWtGrading Q b wt n :=
+  ⟨hg.orth, hg.sum_wt, hg.wt_le, hg.exists_wt_eq⟩
+
 /-! ## The weight-`0` space is not a hyperbolic plane -/
 
 section Reduced
@@ -92,17 +78,6 @@ variable {K : Type*} [Field K] [Invertible (2 : K)]
 variable {V : Type*} [AddCommGroup V] [Module K V] [FiniteDimensional K V]
 variable {Q : QuadraticForm K V}
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {b : Basis ι K V} {wt : ι → ℤ}
-
-omit [Invertible (2 : K)] [FiniteDimensional K V] in
-/-- **Determinant of a weight-preserving map**: the product of the determinants of its diagonal
-blocks (`Matrix.BlockTriangular.det`). -/
-theorem det_eq_prod_toSquareBlock {A : V →ₗ[K] V} (hA : ∀ j, A (b j) ∈ wtSpan b wt (wt j)) :
-    LinearMap.det A = ∏ a ∈ Finset.univ.image wt,
-      ((LinearMap.toMatrix b b A).toSquareBlock wt a).det := by
-  rw [← LinearMap.det_toMatrix b]
-  refine Matrix.BlockTriangular.det fun i j hij => ?_
-  rw [LinearMap.toMatrix_apply]
-  exact isHomog_of_mem_wtSpan (hA j) i (ne_of_gt hij)
 
 omit [Invertible (2 : K)] in
 /-- A product over a set symmetric under `a ↦ −a` of factors with `f(a) f(−a) = 1` for `a ≠ 0` is
@@ -130,7 +105,7 @@ theorem not_isHypPlane_wtSpan_zero (hQ : IsNondeg Q) (x0 : GSpin Q) {n : ℕ}
   intro hH
   set V0 := wtSpan b wt 0 with hV0def
   set s : V →ₗ[K] V := (specP Q x0 : V →ₗ[K] V) with hsdef
-  have hwg : IsWtGrading Q b wt n := ⟨hg.orth, hg.sum_wt, hg.wt_le, hg.exists_wt_eq⟩
+  have hwg : IsWtGrading Q b wt n := hg.isWtGrading
   have hfs := hwg.isFlagSplitting_flag hQ
   have hx0M : x0 ∈ flagLevi (Q := Q) b wt := mem_flagLevi_iff.2 fun j =>
     isHomog_of_mem_wtSpan (hg.invt (wt j) (Submodule.subset_span ⟨j, rfl, rfl⟩))
@@ -222,8 +197,8 @@ theorem not_isHypPlane_wtSpan_zero (hQ : IsNondeg Q) (x0 : GSpin Q) {n : ℕ}
   have hrfix : ∀ j, wt j ≠ 0 → quadReflection Q r (b j) = b j := by
     intro j hj
     refine quadReflection_apply_of_polar_eq_zero Q ?_
-    rw [polar_eq_two_mul_bform, bform_comm, bform_basis_eq_zero_of_mem_span hg.orth
-      (by simpa using hj) hrV0, mul_zero]
+    rw [polar_eq_two_mul_bform, bform_comm,
+      bform_eq_zero_of_mem_wtSpan hg.orth (basis_mem_wtSpan j) hrV0 (by simpa using hj), mul_zero]
   have hbV0 : ∀ j, wt j = 0 → b j ∈ V0 := fun j hj => Submodule.subset_span ⟨j, hj, rfl⟩
   have hrw : ∀ j, quadReflection Q r (b j) ∈ wtSpan b wt (wt j) := by
     intro j
@@ -302,7 +277,7 @@ theorem exists_wtScalar_normalize (hQ : IsNondeg Q) (x0 : GSpin Q)
       (∀ w, ∀ v ∈ wtSpan b wt w, specP Q y v ∈ wtSpan b wt w) →
       ∃ a ∈ wtScalar Q b wt, Commute a x0 ∧ glMaxNorm (specP Q (a * y)) ≤ R := by
   classical
-  have hwg : IsWtGrading Q b wt n := ⟨hg.orth, hg.sum_wt, hg.wt_le, hg.exists_wt_eq⟩
+  have hwg : IsWtGrading Q b wt n := hg.isWtGrading
   have hcard := fun w => (hwg.isFlagSplitting_flag hQ).card_wt_neg hQ w
   obtain ⟨ϖ, hϖ0, hϖ1⟩ := NormedField.exists_norm_lt_one F
   have hϖne : ϖ ≠ 0 := norm_pos_iff.1 hϖ0
@@ -350,7 +325,7 @@ theorem exists_wtScalar_normalize (hQ : IsNondeg Q) (x0 : GSpin Q)
   have hsum' : ∑ j, mf (wt j) = 0 := sum_odd_wt_eq_zero hcard mf hmf
   obtain ⟨T, hT⟩ := exists_cochar_lift_of_orth hQ horth' hsum' hϖne
   have hTw : ∀ w, ∀ v ∈ wtSpan b wt w, specP Q T v = ϖ ^ mf w • v := fun w v hv =>
-    apply_of_mem_wtSpan_of_diag (f := (specP Q T : V →ₗ[F] V)) (t := fun w => ϖ ^ mf w) hT hv
+    specP_apply_of_isHomog (t := fun w => ϖ ^ mf w) hT (isHomog_of_mem_wtSpan hv)
   have haw : ∀ w, ∀ v ∈ wtSpan b wt w, specP Q (T * T) v = (ϖ ^ mf w * ϖ ^ mf w) • v := by
     intro w v hv
     rw [map_mul, mul_apply_eq_comp, hTw w v hv, map_smul, hTw w v hv, smul_smul]
@@ -400,20 +375,6 @@ theorem exists_wtScalar_normalize (hQ : IsNondeg Q) (x0 : GSpin Q)
   unfold glMaxNorm
   refine max_le_max le_rfl (max_le_max h1 ?_)
   exact h2.trans (mul_le_mul_of_nonneg_left h1 hK0)
-
-omit [NormedAddCommGroup V] [NormedSpace F V] [FiniteDimensional F V] [Fintype ι] in
-/-- An element of `flagLevi b wt` preserves the weight spaces. -/
-theorem specP_mem_wtSpan_of_mem_flagLevi {V : Type*} [AddCommGroup V] [Module F V]
-    {Q : QuadraticForm F V} {b : Basis ι F V} {y : GSpin Q} (hy : y ∈ flagLevi (Q := Q) b wt)
-    (w : ℤ) {v : V} (hv : v ∈ wtSpan b wt w) : specP Q y v ∈ wtSpan b wt w := by
-  induction hv using Submodule.span_induction with
-  | mem v hv =>
-    obtain ⟨j, hj, rfl⟩ := hv
-    rw [← show wt j = w from hj]
-    exact mem_wtSpan_of_isHomog (mem_flagLevi_iff.1 hy j)
-  | zero => simp
-  | add x y _ _ h1 h2 => rw [map_add]; exact add_mem h1 h2
-  | smul c x _ h => rw [map_smul]; exact Submodule.smul_mem _ _ h
 
 end Normalize
 
@@ -470,8 +431,8 @@ theorem exists_isMx_aux {x : ↥d.G} (hx : x ∈ regularSet d.G d.lie) :
     (s := (specP d.QW (d.fst x) : Module.End F (Fin d.m → F))) (specP_isometry _) hsemW
   obtain ⟨ιV, _, bV, wtV, nV, hgV⟩ := exists_isIsometryGrading d.nondeg_QV
     (s := (specP d.QV (d.snd x) : Module.End F d.V)) (specP_isometry _) hsemV
-  have hW : IsWtGrading d.QW bW wtW nW := ⟨hgW.orth, hgW.sum_wt, hgW.wt_le, hgW.exists_wt_eq⟩
-  have hV : IsWtGrading d.QV bV wtV nV := ⟨hgV.orth, hgV.sum_wt, hgV.wt_le, hgV.exists_wt_eq⟩
+  have hW : IsWtGrading d.QW bW wtW nW := hgW.isWtGrading
+  have hV : IsWtGrading d.QV bV wtV nV := hgV.isWtGrading
   set L := ReducedLeviDatum.ofGrading bW wtW hW bV wtV hV
     (not_isHypPlane_wtSpan_zero d.nondeg _ hgW) (not_isHypPlane_wtSpan_zero d.nondeg_QV _ hgV)
   have hxM : x ∈ L.M :=
@@ -486,9 +447,11 @@ theorem exists_isMx_aux {x : ↥d.G} (hx : x ∈ regularSet d.G d.lie) :
   have hgM := centG_le_M L.toFlagLeviDatum ⟨hss, hab⟩ hxM hg
   have hgx := Subgroup.mem_centralizer_singleton_iff.1 hg
   obtain ⟨aW, haW, haWx, hboundW⟩ := hRW (d.fst g) (hgx.map d.fst)
-    fun w v hv => specP_mem_wtSpan_of_mem_flagLevi hgM.1 w hv
+    fun w v hv => isHomog_iff_mem_wtSpan.1
+      (isHomog_apply (mem_flagLevi_iff.1 hgM.1) (isHomog_of_mem_wtSpan hv))
   obtain ⟨aV, haV, haVx, hboundV⟩ := hRV (d.snd g) (hgx.map d.snd)
-    fun w v hv => specP_mem_wtSpan_of_mem_flagLevi hgM.2 w hv
+    fun w v hv => isHomog_iff_mem_wtSpan.1
+      (isHomog_apply (mem_flagLevi_iff.1 hgM.2) (isHomog_of_mem_wtSpan hv))
   refine ⟨d.pair (aW, aV), ⟨(aW, aV), ⟨haW, haV⟩, rfl⟩, ?_, ?_⟩
   · have hc : Commute (aW, aV) (d.fst x, d.snd x) := Prod.ext haWx.eq haVx.eq
     have := hc.map d.pair

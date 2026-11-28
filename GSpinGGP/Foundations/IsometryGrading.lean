@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.GSpin
 import TauCeti.LinearAlgebra.BilinearForm.Isometry
+import GSpinGGP.Foundations.OrthogonalSum
 
 /-!
 # The split grading of a semisimple isometry
@@ -42,10 +43,6 @@ namespace GSpinGGP
 
 variable {K V : Type*} [Field K] [Invertible (2 : K)] [AddCommGroup V] [Module K V]
 
-/-- The form `b` is nondegenerate on the subspace `N`. -/
-def IsNondegOn (B : LinearMap.BilinForm K V) (N : Submodule K V) : Prop :=
-  ∀ x ∈ N, (∀ y ∈ N, B x y = 0) → x = 0
-
 variable {Q : QuadraticForm K V} {s : Module.End K V}
 
 section Basic
@@ -64,12 +61,14 @@ theorem injective_of_isometry (hQ : (bform Q).Nondegenerate) (hs : ∀ v, Q (s v
 
 variable [FiniteDimensional K V]
 
+omit [Invertible (2 : K)] in
 /-- An injective endomorphism maps each invariant subspace onto itself. -/
 theorem map_eq_of_mem_invtSubmodule (hinj : Function.Injective s) {X : Submodule K V}
     (hX : X ∈ s.invtSubmodule) : X.map s = X := by
   refine Submodule.eq_of_le_of_finrank_eq ((Module.End.mem_invtSubmodule_iff_map_le _).1 hX) ?_
   exact LinearEquiv.finrank_eq (X.equivMapOfInjective s hinj).symm
 
+omit [Invertible (2 : K)] in
 theorem exists_preimage_of_mem_invtSubmodule (hinj : Function.Injective s) {X : Submodule K V}
     (hX : X ∈ s.invtSubmodule) {y : V} (hy : y ∈ X) : ∃ x ∈ X, s x = y := by
   rw [← map_eq_of_mem_invtSubmodule hinj hX] at hy
@@ -93,40 +92,25 @@ section Dual
 
 variable [FiniteDimensional K V]
 
-/-- **Perfect pairings**: if `a ↦ b(a, ·)|_C` is injective on `A` and `dim C ≤ dim A`, it is an
-isomorphism `A ≃ C^*`. -/
-def pairingEquiv {A C : Submodule K V}
-    (hinj : ∀ a ∈ A, (∀ c ∈ C, bform Q a c = 0) → a = 0) (hdim : finrank K C ≤ finrank K A) :
-    A ≃ₗ[K] Module.Dual K C :=
-  have hi : Function.Injective (LinearMap.domRestrict₁₂ (bform Q) A C) := by
+omit [FiniteDimensional K V] in
+/-- `a ↦ b(a, ·)|_C` is injective on `A` when `0` is the only vector of `A` orthogonal to `C`. -/
+theorem injective_domRestrict₁₂ {A C : Submodule K V}
+    (h : ∀ a ∈ A, (∀ c ∈ C, bform Q a c = 0) → a = 0) :
+    Function.Injective (LinearMap.domRestrict₁₂ (bform Q) A C) := by
+  rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+  intro a ha
+  exact Subtype.ext (h a a.2 fun c hc => congr($ha ⟨c, hc⟩))
+
+/-- **`b` pairs `A` and `C` perfectly** when each has no nonzero vector orthogonal to the other
+(Mathlib's `LinearMap.IsPerfPair.of_injective`). -/
+theorem isPerfPair_domRestrict₁₂ {A C : Submodule K V}
+    (hA : ∀ a ∈ A, (∀ c ∈ C, bform Q a c = 0) → a = 0)
+    (hC : ∀ c ∈ C, (∀ a ∈ A, bform Q a c = 0) → c = 0) :
+    (LinearMap.domRestrict₁₂ (bform Q) A C).IsPerfPair :=
+  .of_injective (injective_domRestrict₁₂ hA) (by
     rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-    intro a ha
-    exact Subtype.ext (hinj a a.2 fun c hc => congr($ha ⟨c, hc⟩))
-  LinearEquiv.ofBijective _ ⟨hi, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-    (le_antisymm (LinearMap.finrank_le_finrank_of_injective hi)
-      (by rw [Subspace.dual_finrank_eq]; exact hdim))).1 hi⟩
-
-theorem pairingEquiv_apply {A C : Submodule K V}
-    (hinj : ∀ a ∈ A, (∀ c ∈ C, bform Q a c = 0) → a = 0) (hdim : finrank K C ≤ finrank K A)
-    (a : A) (c : C) : pairingEquiv hinj hdim a c = bform Q a c := rfl
-
-/-- Every functional on `C` is `b(a, ·)` for some `a ∈ A`, under the hypotheses of
-`pairingEquiv`. -/
-theorem exists_bform_eq {A C : Submodule K V}
-    (hinj : ∀ a ∈ A, (∀ c ∈ C, bform Q a c = 0) → a = 0) (hdim : finrank K C ≤ finrank K A)
-    (f : Module.Dual K C) : ∃ a ∈ A, ∀ c : C, bform Q a c = f c := by
-  refine ⟨(pairingEquiv hinj hdim).symm f, ((pairingEquiv hinj hdim).symm f).2, fun c => ?_⟩
-  rw [← pairingEquiv_apply hinj hdim, LinearEquiv.apply_symm_apply]
-
-/-- Injectivity of `a ↦ b(a, ·)|_C` bounds `dim A ≤ dim C`. -/
-theorem finrank_le_of_pairing {A C : Submodule K V}
-    (hinj : ∀ a ∈ A, (∀ c ∈ C, bform Q a c = 0) → a = 0) : finrank K A ≤ finrank K C := by
-  have hi : Function.Injective (LinearMap.domRestrict₁₂ (bform Q) A C) := by
-    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-    intro a ha
-    exact Subtype.ext (hinj a a.2 fun c hc => congr($ha ⟨c, hc⟩))
-  have := LinearMap.finrank_le_finrank_of_injective hi
-  rwa [Subspace.dual_finrank_eq] at this
+    intro c hc
+    exact Subtype.ext (hC c c.2 fun a ha => congr($hc ⟨a, ha⟩)))
 
 end Dual
 
@@ -140,16 +124,17 @@ nondegenerate `N`: an `s`-stable totally isotropic `A' ⊆ N` in perfect duality
 `A' = {c − ½ φ c}`. -/
 theorem exists_isotropic_dual (hinj : Function.Injective s) (hs : ∀ v, Q (s v) = Q v)
     (hss : s.IsSemisimple) {N A : Submodule K V} (hN : N ∈ s.invtSubmodule)
-    (hNd : IsNondegOn (bform Q) N) (hAN : A ≤ N) (hA : A ∈ s.invtSubmodule)
+    (hNd : IsNondeg (Q.comp N.subtype)) (hAN : A ≤ N) (hA : A ∈ s.invtSubmodule)
     (hAi : IsTotallyIsotropic Q A) :
     ∃ A' : Submodule K V, A' ≤ N ∧ A' ∈ s.invtSubmodule ∧ IsTotallyIsotropic Q A' ∧
       (∀ a ∈ A, (∀ a' ∈ A', bform Q a a' = 0) → a = 0) ∧
       (∀ a' ∈ A', (∀ a ∈ A, bform Q a a' = 0) → a' = 0) ∧ finrank K A' = finrank K A := by
+  have hNd := radical_free_of_isNondeg hNd
   set P := N ⊓ (bform Q).orthogonal A with hPdef
   have hP : P ∈ s.invtSubmodule := inf_orthogonal_mem_invtSubmodule hinj hs hN hA
   obtain ⟨C₀, hC₀, hcompl⟩ := Module.End.isSemisimple_iff.1 hss P hP
   set C := C₀ ⊓ N with hCdef
-  have hC : C ∈ s.invtSubmodule := (s.invtSubmodule).infClosed hC₀ hN
+  have hC : C ∈ s.invtSubmodule := Module.End.invtSubmodule.inf_mem hC₀ hN
   have hCN : C ≤ N := inf_le_right
   have hPC : P ⊔ C = N := by
     rw [hCdef, ← sup_inf_assoc_of_le C₀ (inf_le_left : P ≤ N), hcompl.sup_eq_top, top_inf_eq]
@@ -166,13 +151,13 @@ theorem exists_isotropic_dual (hinj : Function.Injective s) (hs : ∀ v, Q (s v)
     exact (LinearMap.BilinForm.mem_orthogonal_iff.1 hp.2) a ha
   have hC1' : ∀ c ∈ C, (∀ a ∈ A, bform Q c a = 0) → c = 0 := fun c hc h =>
     hC1 c hc fun a ha => by rw [bform_comm]; exact h a ha
-  have hdimC : finrank K C ≤ finrank K A := finrank_le_of_pairing hC1'
-  have hdimA : finrank K A ≤ finrank K C := finrank_le_of_pairing hA1
-  set ψ := pairingEquiv hA1 hdimC
+  have := isPerfPair_domRestrict₁₂ hA1 hC1
+  set ψ := (LinearMap.domRestrict₁₂ (bform Q) A C).toPerfPair
+  have hdimAC : finrank K C = finrank K A := by
+    rw [ψ.finrank_eq, Subspace.dual_finrank_eq]
   let β : C →ₗ[K] Module.Dual K C := LinearMap.domRestrict₁₂ (bform Q) C C
   let φ : C →ₗ[K] A := ψ.symm.toLinearMap ∘ₗ β
   have hφ : ∀ c c' : C, bform Q (φ c) c' = bform Q c c' := fun c c' => by
-    rw [← pairingEquiv_apply hA1 hdimC]
     change ψ (ψ.symm (β c)) c' = _
     rw [LinearEquiv.apply_symm_apply]; rfl
   let τ : C →ₗ[K] V := C.subtype - (⅟2 : K) • (A.subtype ∘ₗ φ)
@@ -221,18 +206,19 @@ theorem exists_isotropic_dual (hinj : Function.Injective s) (hs : ∀ v, Q (s v)
         sub_zero] at h1)
     rw [hc0, map_zero]
   · rw [LinearMap.finrank_range_of_inj]
-    · exact le_antisymm hdimC hdimA
+    · exact hdimAC
     · rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']; exact hτinj
 
 /-- **Splitting off `A ⊕ A'`**: for totally isotropic `A, A' ⊆ N` in perfect duality, `N` is the
 direct sum of `A ⊕ A'` and `R = N ∩ (A ⊕ A')^⊥`, on which `b` is nondegenerate. -/
-theorem split_of_dual {N A A' : Submodule K V} (hNd : IsNondegOn (bform Q) N) (hAN : A ≤ N)
+theorem split_of_dual {N A A' : Submodule K V} (hNd : IsNondeg (Q.comp N.subtype)) (hAN : A ≤ N)
     (hA'N : A' ≤ N) (hAi : IsTotallyIsotropic Q A) (hA'i : IsTotallyIsotropic Q A')
     (h1 : ∀ a ∈ A, (∀ a' ∈ A', bform Q a a' = 0) → a = 0)
-    (h2 : ∀ a' ∈ A', (∀ a ∈ A, bform Q a a' = 0) → a' = 0) (hdim : finrank K A' = finrank K A) :
+    (h2 : ∀ a' ∈ A', (∀ a ∈ A, bform Q a a' = 0) → a' = 0) :
     (A ⊔ A') ⊔ (N ⊓ (bform Q).orthogonal (A ⊔ A')) = N ∧
       Disjoint (A ⊔ A') (N ⊓ (bform Q).orthogonal (A ⊔ A')) ∧
-      IsNondegOn (bform Q) (N ⊓ (bform Q).orthogonal (A ⊔ A')) ∧ Disjoint A A' := by
+      IsNondeg (Q.comp (N ⊓ (bform Q).orthogonal (A ⊔ A')).subtype) ∧ Disjoint A A' := by
+  have hNd := radical_free_of_isNondeg hNd
   set R := N ⊓ (bform Q).orthogonal (A ⊔ A') with hRdef
   have h2' : ∀ a' ∈ A', (∀ a ∈ A, bform Q a' a = 0) → a' = 0 := fun a' ha' h =>
     h2 a' ha' fun a ha => by rw [bform_comm]; exact h a ha
@@ -240,8 +226,22 @@ theorem split_of_dual {N A A' : Submodule K V} (hNd : IsNondegOn (bform Q) N) (h
     simp only [hRdef, Submodule.mem_inf, LinearMap.BilinForm.mem_orthogonal_iff]
   have hsup : (A ⊔ A') ⊔ R = N := by
     refine le_antisymm (sup_le (sup_le hAN hA'N) inf_le_left) fun v hv => ?_
-    obtain ⟨a, ha, hav⟩ := exists_bform_eq h1 hdim.le ((bform Q v).domRestrict A')
-    obtain ⟨a', ha', hav'⟩ := exists_bform_eq h2' hdim.ge ((bform Q v).domRestrict A)
+    have h1' : ∀ a ∈ A, (∀ a' ∈ A', bform Q a' a = 0) → a = 0 := fun a ha h =>
+      h1 a ha fun a' ha' => by rw [bform_comm]; exact h a' ha'
+    have := isPerfPair_domRestrict₁₂ h1 h2
+    have := isPerfPair_domRestrict₁₂ h2' h1'
+    set a : A := (LinearMap.domRestrict₁₂ (bform Q) A A').toPerfPair.symm
+      ((bform Q v).domRestrict A')
+    set a' : A' := (LinearMap.domRestrict₁₂ (bform Q) A' A).toPerfPair.symm
+      ((bform Q v).domRestrict A)
+    have hav : ∀ c : A', bform Q a c = (bform Q v).domRestrict A' c := fun c =>
+      congr($(LinearMap.apply_symm_toPerfPair_self (LinearMap.domRestrict₁₂ (bform Q) A A')
+        ((bform Q v).domRestrict A')) c)
+    have hav' : ∀ c : A, bform Q a' c = (bform Q v).domRestrict A c := fun c =>
+      congr($(LinearMap.apply_symm_toPerfPair_self (LinearMap.domRestrict₁₂ (bform Q) A' A)
+        ((bform Q v).domRestrict A)) c)
+    have ha : (a : V) ∈ A := a.2
+    have ha' : (a' : V) ∈ A' := a'.2
     have hr : v - a - a' ∈ R := by
       refine (hmemR _).2 ⟨N.sub_mem (N.sub_mem hv (hAN ha)) (hA'N ha'), fun y hy => ?_⟩
       obtain ⟨y1, hy1, y2, hy2, rfl⟩ := Submodule.mem_sup.1 hy
@@ -268,12 +268,8 @@ theorem split_of_dual {N A A' : Submodule K V} (hNd : IsNondegOn (bform Q) N) (h
     subst ha'0
     rw [add_zero] at hR ⊢
     exact h1 a ha fun x hx => by rw [bform_comm]; exact hR x (Submodule.mem_sup_right hx)
-  refine ⟨hsup, hdisj, fun r hr h => ?_, ?_⟩
-  · refine hNd r hr.1 fun y hy => ?_
-    rw [← hsup] at hy
-    obtain ⟨z, hz, y', hy', rfl⟩ := Submodule.mem_sup.1 hy
-    rw [map_add, h y' hy', add_zero, bform_comm]
-    exact ((hmemR _).1 hr).2 z hz
+  refine ⟨hsup, hdisj, isNondeg_comp_of_sup hNd (by rw [sup_comm]; exact hsup)
+    fun r hr y hy => by rw [bform_comm]; exact ((hmemR _).1 hr).2 y hy, ?_⟩
   · rw [Submodule.disjoint_def]
     intro x hx hx'
     exact h1 x hx fun a' ha' => bform_eq_zero_of_isTotallyIsotropic hA'i hx' ha'
@@ -319,7 +315,7 @@ variable [FiniteDimensional K V]
 nondegenerate, by induction on `dim N` (see the module docstring). -/
 theorem exists_isIsometryGrading_of_le (hinj : Function.Injective s) (hs : ∀ v, Q (s v) = Q v)
     (hss : s.IsSemisimple) (k : ℕ) :
-    ∀ N : Submodule K V, finrank K N = k → N ∈ s.invtSubmodule → IsNondegOn (bform Q) N →
+    ∀ N : Submodule K V, finrank K N = k → N ∈ s.invtSubmodule → IsNondeg (Q.comp N.subtype) →
       ∃ (ι : Type) (_ : Fintype ι) (b : ι → V) (wt : ι → ℤ) (n : ℕ),
         IsIsometryGrading Q s N b wt n := by
   induction k using Nat.strong_induction_on with
@@ -342,10 +338,10 @@ theorem exists_isIsometryGrading_of_le (hinj : Function.Injective s) (hs : ∀ v
           (hmin Y (hYA.trans hAN) hY (fun y hy => hAi y (hYA hy)) h0))
     obtain ⟨A', hA'N, hA', hA'i, h1, h2, hdim⟩ :=
       exists_isotropic_dual hinj hs hss hN hNd hAN hA hAi
-    obtain ⟨hsup, hdisj, hRnd, hAA⟩ := split_of_dual hNd hAN hA'N hAi hA'i h1 h2 hdim
+    obtain ⟨hsup, hdisj, hRnd, hAA⟩ := split_of_dual hNd hAN hA'N hAi hA'i h1 h2
     set R := N ⊓ (bform Q).orthogonal (A ⊔ A') with hRdef
     have hR : R ∈ s.invtSubmodule :=
-      inf_orthogonal_mem_invtSubmodule hinj hs hN ((s.invtSubmodule).supClosed hA hA')
+      inf_orthogonal_mem_invtSubmodule hinj hs hN (Module.End.invtSubmodule.sup_mem hA hA')
     have hApos : 0 < finrank K A := by
       rw [Nat.pos_iff_ne_zero, Ne, Submodule.finrank_eq_zero]; exact hA0
     have hRk : finrank K R < k := by
@@ -439,7 +435,8 @@ theorem exists_isIsometryGrading_of_le (hinj : Function.Injective s) (hs : ∀ v
       abel
     · intro w
       rw [hpiece]
-      refine (s.invtSubmodule).supClosed (hg.invt w) ((s.invtSubmodule).supClosed ?_ ?_)
+      refine Module.End.invtSubmodule.sup_mem (hg.invt w)
+        (Module.End.invtSubmodule.sup_mem ?_ ?_)
       · split_ifs
         · exact hA
         · exact Module.End.invtSubmodule.bot_mem s
@@ -488,7 +485,9 @@ theorem exists_isIsometryGrading (hQ : (bform Q).Nondegenerate) (hs : ∀ v, Q (
     ∃ (ι : Type) (_ : Fintype ι) (b : Basis ι K V) (wt : ι → ℤ) (n : ℕ),
       IsIsometryGrading Q s ⊤ b wt n := by
   obtain ⟨ι, _, b, wt, n, hg⟩ := exists_isIsometryGrading_of_le (injective_of_isometry hQ hs) hs
-    hss _ ⊤ rfl (Module.End.invtSubmodule.top_mem s) fun x _ h => hQ.1 x fun y => h y trivial
+    hss _ ⊤ rfl (Module.End.invtSubmodule.top_mem s)
+    (isNondeg_comp_of_sup (fun x _ h => hQ.1 x fun y => h y trivial) (sup_bot_eq ⊤)
+      fun a _ b hb => by rw [(Submodule.mem_bot K).1 hb, map_zero])
   refine ⟨ι, inferInstance, Basis.mk hg.linearIndependent (by rw [hg.span_eq]), wt, n, ?_⟩
   simpa only [Basis.coe_mk] using hg
 
