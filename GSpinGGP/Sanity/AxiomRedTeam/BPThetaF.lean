@@ -26,7 +26,7 @@ presentation, and some special presentation exists).
 * **A special `K` exists for every `L`** (`toyD_specialK`, `toyD_specialK_isSpecial`): the
   stabilizer
   of the special lattices `0 ⊆ W` and `𝒪_F z₀ ⊆ V` (`c = 0`, `q(z₀) = 1`).  Built here without
-  `exists_specialK` (a `sorry`).
+  `exists_specialK`.
 * `θ_f = c f` with `c = Measure.haar(A_G(𝒪)) > 0` for **every** presentation `(L, K)`
   (`toyD_thetaFBP_eq`).
 * **Non-vacuity, both ways.**  `IsBPThetaF f θ ↔ θ = c f` (`toyD_isBPThetaF_iff`): the hypothesis
@@ -103,7 +103,7 @@ does not consult it; it does consult `(gl2Levi, gl2GoodK)` and `(gl2Levi.opp, gl
 (`gl2_isBPThetaF_at_torus`).
 
 **Non-vacuity off `toyD`.**  On a general datum, non-vacuity of the hypothesis `IsBPThetaF` rests on
-the `sorry`s `exists_isMx` and `exists_specialK`; if either failed, the axioms would be vacuous
+the `sorry` `exists_isMx` and on `exists_specialK`; if either failed, the axioms would be vacuous
 there, not false, but `thetaF` (on the path of `local_ggp`) would lose its link to them.  `vM` is free of junk values only if `𝒫(M)` is finite, which is the `sorry`
 `FlagLeviDatum.finite_parabolics` (at `toyD`, `M = G` and `v_M = 1`).
 

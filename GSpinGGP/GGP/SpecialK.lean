@@ -3,6 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.AnisotropicLattice
+import GSpinGGP.Foundations.WittFrame
 import GSpinGGP.GGP.SpecialLattice
 import GSpinGGP.Literature.SpecialKIwasawa
 
@@ -76,9 +77,12 @@ harmless.
   `tits_iwasawa_specialStab` (the Iwasawa decomposition `G = P K` for `P ∈ 𝒫(M)`: Tits,
   Corvallis, 3.3.2 and Waldspurger 2003, p. 240, applied through W1 §7.1–7.2 and the
   identification above).
-* `GGPData.exists_specialK` (`sorry`): every reduced Levi datum has a special `GoodK`.  It is on
-  the path of `local_ggp` (through `thetaF`, `TraceFormula/ThetaFGlobal.lean`), which relies on
-  the existence of special presentations.
+* `SpecialLattice.exists_isAdapted`: for a nondegenerate form and a basis with weights that is
+  `polar`-orthogonal across weights not summing to `0`, an adapted special lattice exists.
+* `GGPData.exists_specialK`: every reduced Levi datum has a special `GoodK`, from
+  `exists_isAdapted` and `exists_goodK_eq_specialStab` (hence from `tits_iwasawa_specialStab`).
+  It is on the path of `local_ggp` (through `thetaF`, `TraceFormula/ThetaFGlobal.lean`), which
+  relies on the existence of special presentations.
 
 The checks at `gl2Data` are in `Sanity/GL2SpecialK.lean`: `gl2GoodK` is special; a `GoodK` of
 finite index in it is not; the lattice `⟨z₋₁, z₀, ϖ · ½ z₁⟩` (for `ϖ` a uniformizer, that of an
@@ -237,6 +241,197 @@ theorem SpecialLattice.exists_basis_R_eq [Module.Finite F V] {Q : QuadraticForm 
         rwa [norm_mul, norm_inv, har, inv_mul_le_iff₀ hr, mul_one] at this
       · rw [hproj, hframe]
         abel
+
+/-- **Adapted special lattices exist**: for a nondegenerate `Q` and a basis `b` with weights `wt`
+such that `bform Q (b i) (b j) = 0` unless `wt i + wt j = 0` (the orthogonality of a flag
+splitting, `IsFlagSplitting.orth`), there is a special lattice adapted to `(b, wt)`.
+
+The hyperbolic system is `v = (b_i)_{wt i > 0} ⊔ (e_j)`, `v' = (b*_i)_{wt i > 0} ⊔ (f_j)`, where
+`b*` is the `polar`-dual basis of `b` (`b*_i` lies in the weight-`(−wt i)` space: its component off
+that space is `polar`-orthogonal to every `b_m`) and `(e_j, f_j)` is a hyperbolic system of the
+weight-`0` space `X_0` (nondegenerate) with anisotropic orthogonal in `X_0`
+(`QuadraticForm.exists_hypSystem_anisotropic`).  The orthogonal of the whole system lies in `X_0`
+(its coordinates `polar(b*_m, x)` off weight `0` vanish), hence is that anisotropic orthogonal.
+Then `r = ‖Q y‖` for any nonzero `y` in it (`attained`), or `r = 1` if it is `0`. -/
+theorem SpecialLattice.exists_isAdapted [Module.Finite F V] {Q : QuadraticForm F V}
+    (hQ : IsNondeg Q) {ι : Type*} [Fintype ι] (b : Basis ι F V) (wt : ι → ℤ)
+    (horth : ∀ i j, wt i + wt j ≠ 0 → bform Q (b i) (b j) = 0) :
+    ∃ S : SpecialLattice Q, S.IsAdapted b wt := by
+  classical
+  have hpo : ∀ i j, wt i + wt j ≠ 0 → QuadraticMap.polar Q (b i) (b j) = 0 := fun i j h => by
+    rw [polar_eq_two_mul_bform, horth i j h, mul_zero]
+  have hmem : ∀ i w, wt i = w → b i ∈ wtSpan b wt w := fun i w h =>
+    Submodule.subset_span ⟨i, h, rfl⟩
+  -- weight spaces are `polar`-orthogonal unless the weights sum to `0`
+  have hspan : ∀ {w w' : ℤ} {x y : V}, x ∈ wtSpan b wt w → y ∈ wtSpan b wt w' → w + w' ≠ 0 →
+      QuadraticMap.polar Q x y = 0 := by
+    intro w w' x y hx hy hww
+    induction hx using Submodule.span_induction with
+    | mem x hx =>
+      obtain ⟨i, hi, rfl⟩ := hx
+      induction hy using Submodule.span_induction with
+      | mem y hy =>
+        obtain ⟨j, hj, rfl⟩ := hy
+        exact hpo i j (by simp only [Set.mem_ofPred_eq] at hi hj; omega)
+      | zero => simp
+      | add y z _ _ hy hz => rw [QuadraticMap.polar_add_right, hy, hz, add_zero]
+      | smul c y _ hy => rw [QuadraticMap.polar_smul_right, hy, smul_zero]
+    | zero => simp
+    | add x z _ _ hx hz => rw [QuadraticMap.polar_add_left, hx, hz, add_zero]
+    | smul c x _ hx => rw [QuadraticMap.polar_smul_left, hx, smul_zero]
+  -- the dual basis of `b` for `polar`
+  have hnd : (QuadraticMap.polarBilin Q).Nondegenerate :=
+    QuadraticMap.nondegenerate_polar_iff.2 ((isNondeg_iff_nondegenerate Q).1 hQ)
+  let D := LinearMap.BilinForm.dualBasis (QuadraticMap.polarBilin Q) hnd b
+  have hDb : ∀ i j, QuadraticMap.polar Q (D i) (b j) = if j = i then 1 else 0 := fun i j =>
+    LinearMap.BilinForm.apply_dualBasis_left hnd b i j
+  have hbrepr : ∀ x j, b.repr x j = QuadraticMap.polar Q (D j) x := fun x j => by
+    have : b.coord j = QuadraticMap.polarBilin Q (D j) := b.ext fun k => by
+      rw [Basis.coord_apply, Basis.repr_self, QuadraticMap.polarBilin_apply_apply, hDb,
+        Finsupp.single_apply]
+    rw [← Basis.coord_apply, this, QuadraticMap.polarBilin_apply_apply]
+  have hzero : ∀ z, (∀ m, QuadraticMap.polar Q z (b m) = 0) → z = 0 := fun z h =>
+    D.ext_elem fun m => by
+      rw [LinearMap.BilinForm.dualBasis_repr_apply, QuadraticMap.polarBilin_apply_apply, h,
+        map_zero, Finsupp.zero_apply]
+  -- a criterion for lying in a weight space
+  have hcrit : ∀ x w, (∀ m, wt m + w ≠ 0 → QuadraticMap.polar Q x (b m) = 0) →
+      x ∈ wtSpan b wt w := by
+    intro x w hx
+    set y := ∑ k ∈ Finset.univ.filter (fun k => wt k = w), b.repr x k • b k with hy_def
+    set z := ∑ k ∈ Finset.univ.filter (fun k => ¬ wt k = w), b.repr x k • b k with hz_def
+    have hxyz : x = y + z := by
+      rw [hy_def, hz_def, Finset.sum_filter_add_sum_filter_not]
+      exact (b.sum_repr x).symm
+    have hy : y ∈ wtSpan b wt w :=
+      sum_mem fun k hk => Submodule.smul_mem _ _ (hmem k w (Finset.mem_filter.1 hk).2)
+    have hz : z = 0 := hzero z fun m => by
+      by_cases hm : wt m + w = 0
+      · have : QuadraticMap.polar Q z (b m) =
+            ∑ k ∈ Finset.univ.filter (fun k => ¬ wt k = w),
+              b.repr x k * QuadraticMap.polar Q (b k) (b m) := by
+          rw [hz_def, ← QuadraticMap.polarBilin_apply_apply, map_sum, LinearMap.sum_apply]
+          simp [QuadraticMap.polarBilin_apply_apply]
+        rw [this]
+        refine Finset.sum_eq_zero fun k hk => ?_
+        rw [hpo k m (by have := (Finset.mem_filter.1 hk).2; omega), mul_zero]
+      · have h1 := hx m hm
+        rw [hxyz, QuadraticMap.polar_add_left, hspan hy (hmem m _ rfl) (by omega), zero_add] at h1
+        exact h1
+    rw [hxyz, hz, add_zero]
+    exact hy
+  have hD : ∀ i, D i ∈ wtSpan b wt (-wt i) := fun i => hcrit _ _ fun m hm => by
+    rw [hDb, ite_eq_right_iff]
+    rintro rfl
+    omega
+  -- the weight-`0` space is nondegenerate
+  set X₀ := wtSpan b wt 0
+  have hrad : (Q.restrict X₀).radical = ⊥ := by
+    rw [Submodule.eq_bot_iff]
+    intro w hw
+    rw [QuadraticMap.mem_radical_iff'] at hw
+    have hw0 : Q w = 0 := hw.1
+    have hpw : ∀ u : X₀, QuadraticMap.polar Q w u = 0 := fun u => by
+      have h := hw.2 u
+      simp only [QuadraticMap.restrict_apply, Submodule.coe_add] at h
+      rw [QuadraticMap.polar, h, hw0]
+      ring
+    refine Subtype.ext (hzero _ fun m => ?_)
+    by_cases hm : wt m = 0
+    · exact hpw ⟨b m, hmem m 0 hm⟩
+    · exact hspan w.2 (hmem m _ rfl) (by omega)
+  obtain ⟨p, e, f, hee, hff, hef, hW⟩ := QuadraticForm.exists_hypSystem_anisotropic _ hrad
+  have hpX : ∀ a c : X₀, QuadraticMap.polar (Q.restrict X₀) a c = QuadraticMap.polar Q a c :=
+    fun _ _ => rfl
+  -- the hyperbolic system
+  let P := {i : ι // 0 < wt i}
+  let σ : Fin (Fintype.card P) ≃ P := (Fintype.equivFin P).symm
+  let v : Fin (Fintype.card P + p) → V := Fin.append (fun k => b (σ k)) (fun j => (e j : V))
+  let v' : Fin (Fintype.card P + p) → V := Fin.append (fun k => D (σ k)) (fun j => (f j : V))
+  have hσ : ∀ k, 0 < wt (σ k : ι) := fun k => (σ k).2
+  have hbX : ∀ k, b (σ k) ∈ wtSpan b wt (wt (σ k : ι)) := fun k => hmem _ _ rfl
+  have hv_v' : ∀ i j, QuadraticMap.polar Q (v i) (v' j) = if i = j then 1 else 0 := by
+    intro i j
+    refine Fin.addCases (fun k => ?_) (fun k => ?_) i <;>
+      refine Fin.addCases (fun l => ?_) (fun l => ?_) j <;>
+      simp only [v, v', Fin.append_left, Fin.append_right]
+    · rw [QuadraticMap.polar_comm, hDb]
+      simp only [Subtype.coe_inj, σ.injective.eq_iff, Fin.castAdd_inj]
+    · rw [hspan (hbX k) (f l).2 (by have := hσ k; omega)]
+      simp
+    · rw [hspan (e k).2 (hD _) (by have := hσ l; omega)]
+      simp
+    · rw [← hpX, hef]
+      simp
+  have hv_v : ∀ i j, QuadraticMap.polar Q (v i) (v j) = 0 := by
+    intro i j
+    refine Fin.addCases (fun k => ?_) (fun k => ?_) i <;>
+      refine Fin.addCases (fun l => ?_) (fun l => ?_) j <;>
+      simp only [v, Fin.append_left, Fin.append_right]
+    · exact hspan (hbX k) (hbX l) (by have := hσ k; have := hσ l; omega)
+    · exact hspan (hbX k) (e l).2 (by have := hσ k; omega)
+    · exact hspan (e k).2 (hbX l) (by have := hσ l; omega)
+    · rw [← hpX, hee]
+  have hv'_v' : ∀ i j, QuadraticMap.polar Q (v' i) (v' j) = 0 := by
+    intro i j
+    refine Fin.addCases (fun k => ?_) (fun k => ?_) i <;>
+      refine Fin.addCases (fun l => ?_) (fun l => ?_) j <;>
+      simp only [v', Fin.append_left, Fin.append_right]
+    · exact hspan (hD _) (hD _) (by have := hσ k; have := hσ l; omega)
+    · exact hspan (hD _) (f l).2 (by have := hσ k; omega)
+    · exact hspan (f k).2 (hD _) (by have := hσ l; omega)
+    · rw [← hpX, hff]
+  -- the orthogonal of the system lies in `X₀`
+  have hVan : ∀ x ∈ hypOrth Q v v', x ∈ X₀ := by
+    intro x hx
+    rw [mem_hypOrth] at hx
+    have hpos : ∀ {w : ℤ} {y : V}, 0 < w → y ∈ wtSpan b wt w → QuadraticMap.polar Q y x = 0 := by
+      intro w y hw hy
+      induction hy using Submodule.span_induction with
+      | mem y hy =>
+        obtain ⟨k, hk, rfl⟩ := hy
+        have hk' : 0 < wt k := by simp only [Set.mem_ofPred_eq] at hk; omega
+        have := (hx (Fin.castAdd p (σ.symm ⟨k, hk'⟩))).1
+        simpa [v, Fin.append_left] using this
+      | zero => simp
+      | add y z _ _ hy hz => rw [QuadraticMap.polar_add_left, hy, hz, add_zero]
+      | smul c y _ hy => rw [QuadraticMap.polar_smul_left, hy, smul_zero]
+    change x ∈ Submodule.span F (b '' {j | wt j = 0})
+    rw [Basis.mem_span_image]
+    intro m hm
+    by_contra hne
+    apply Finsupp.mem_support_iff.1 hm
+    rw [hbrepr]
+    rcases lt_or_gt_of_ne (show wt m ≠ 0 from hne) with hneg | hpos'
+    · exact hpos (by omega) (hD m)
+    · have := (hx (Fin.castAdd p (σ.symm ⟨m, hpos'⟩))).2
+      simpa [v', Fin.append_left] using this
+  have haniso : ∀ x ∈ hypOrth Q v v', Q x = 0 → x = 0 := by
+    intro x hx hQx
+    have hx0 := hVan x hx
+    rw [mem_hypOrth] at hx
+    have := hW ⟨x, hx0⟩ (fun j => by
+      have h := hx (Fin.natAdd (Fintype.card P) j)
+      simp only [v, v', Fin.append_right] at h
+      rw [hpX, hpX, QuadraticMap.polar_comm, h.1, QuadraticMap.polar_comm, h.2]
+      exact ⟨rfl, rfl⟩) hQx
+    simpa using congrArg Subtype.val this
+  -- the scale `r`
+  obtain ⟨r, hr, hatt⟩ : ∃ r : ℝ, (∃ a : F, a ≠ 0 ∧ ‖a‖ = r) ∧
+      (hypOrth Q v v' ≠ ⊥ → ∃ y ∈ hypOrth Q v v', ‖Q y‖ = r) := by
+    by_cases hbot : hypOrth Q v v' = ⊥
+    · exact ⟨1, ⟨1, one_ne_zero, norm_one⟩, fun h => absurd hbot h⟩
+    · obtain ⟨y, hy, hy0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hbot
+      exact ⟨‖Q y‖, ⟨Q y, fun h => hy0 (haniso y hy h), rfl⟩, fun _ => ⟨y, hy, rfl⟩⟩
+  refine ⟨⟨Fintype.card P + p, v, v', hv_v', hv_v, hv'_v', haniso, r, hr, hatt⟩, ?_, ?_, hVan⟩
+  · intro i
+    refine Fin.addCases (fun k => ?_) (fun k => ?_) i
+    · exact ⟨_, by simpa [v, Fin.append_left] using hbX k⟩
+    · exact ⟨0, by simp [v, Fin.append_right]⟩
+  · intro i
+    refine Fin.addCases (fun k => ?_) (fun k => ?_) i
+    · exact ⟨_, by simpa [v', Fin.append_left] using hD (σ k : ι)⟩
+    · exact ⟨0, by simp [v', Fin.append_right]⟩
 
 /-- **The stabilizer of `Λ_e` with `H = 0` is compact**, given that `latticeSpin Q e` is: off a
 hyperbolic plane the two groups are equal (`H = 0` is `‖detChar‖ = 1`); on a hyperbolic plane
@@ -406,19 +601,16 @@ theorem exists_goodK_eq_specialStab (L : d.FlagLeviDatum) (SW : SpecialLattice d
     rw [hRV, mem_latticeStab_coord] at h
     exact h.1
 
-/-- **Every reduced Levi datum has a special `GoodK`** (not yet proved).
-
-Sketch.  By `exists_goodK_eq_specialStab` it suffices to find special lattices of `W` and `V`
-adapted to the weight bases of `L`.  For `U = W` or `V` with splitting `(b, wt)`: for each weight
-`w > 0`, the weight spaces `X_w` and `X_{−w}` are in duality under `polar` (the splitting is
-isotropic and orthogonal across weights not summing to `0`, `IsFlagSplitting`), so choose dual
-bases `v_i ∈ X_w`, `v'_i ∈ X_{−w}`; in the nondegenerate weight-`0` space `X_0` choose a Witt
-decomposition `X_0 = Z_0 ⊕ U_an` with a hyperbolic basis of `Z_0` and `U_an` anisotropic.  These
-vectors form a hyperbolic system whose orthogonal is `U_an ⊆ X_0`; take `r = ‖Q y‖` for any
-nonzero `y ∈ U_an`, or `r = 1` if `U_an = 0`. -/
+/-- **Every reduced Levi datum has a special `GoodK`.**  By `exists_goodK_eq_specialStab` it
+suffices to find special lattices of `W` and `V` adapted to the weight bases of `L`; they exist by
+`SpecialLattice.exists_isAdapted`, as the splittings are orthogonal across weights not summing to
+`0` (`IsFlagSplitting.orth`). -/
 theorem exists_specialK (L : d.ReducedLeviDatum) :
     ∃ K : d.GoodK L.toFlagLeviDatum, K.IsSpecial := by
-  sorry
+  obtain ⟨SW, hSW⟩ := SpecialLattice.exists_isAdapted d.nondeg L.bW L.wtW L.hsW.orth
+  obtain ⟨SV, hSV⟩ := SpecialLattice.exists_isAdapted d.nondeg_QV L.bV L.wtV L.hsV.orth
+  obtain ⟨K, hK⟩ := d.exists_goodK_eq_specialStab L.toFlagLeviDatum SW SV hSW hSV
+  exact ⟨K, SW, SV, hSW, hSV, hK⟩
 
 end GGPData
 

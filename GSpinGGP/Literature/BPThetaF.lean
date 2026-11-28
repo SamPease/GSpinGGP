@@ -146,9 +146,10 @@ presentation used by `thetaF` (`thetaF_eq_thetaFBP`), including between differen
 with the same weight spaces up to relabelling (`thetaFBP_eq_of_sameWtSpaces`), and for all
 presentations of the same `M` modulo the off-path `sorry` `sameWtSpaces_of_M_eq`.
 Off the toy datum, `IsBPThetaF f (thetaF d f)` (`isBPThetaF_thetaF`) is proved from the
-`sorry`s `exists_isMx` and `exists_specialK`.  Were they false, the axiom would be vacuous there
-rather than false, but the path of `local_ggp` uses the axiom at `θ = thetaF d f`, so the main
-theorem's proof relies on its non-vacuity, i.e. on those two `sorry`s. -/
+`sorry` `exists_isMx` and from `exists_specialK` (which uses the axiom `tits_iwasawa_specialStab`).
+Were they false, the axiom would be vacuous there rather than false, but the path of `local_ggp`
+uses the axiom at `θ = thetaF d f`, so the main theorem's proof relies on its non-vacuity, i.e. on
+those two results. -/
 axiom waldspurger2010_lemme_5_3 (d : GGPData F) {f : ↥d.G → ℂ} (hf : f ∈ testFunctions ↥d.G)
     (hcusp : IsStronglyCuspidalInline d f) :
     (∀ (x y : ↥d.G) (L L' : d.ReducedLeviDatum) (K : d.GoodK L.toFlagLeviDatum)
@@ -232,9 +233,10 @@ proved corollary is the anchor here.
 As for `hc_character_isQuasiCharacter_admissible`, the statement presupposes that `ĵ(O, ·)` exists
 (`jHat` is defined by choice, `0` otherwise); W1 §2.6 and Harish-Chandra prove it.
 Off the toy datum, `IsBPThetaF f (thetaF d f)` (`isBPThetaF_thetaF`) is proved from the
-`sorry`s `exists_isMx` and `exists_specialK`.  Were they false, the axiom would be vacuous there
-rather than false, but the path of `local_ggp` uses the axiom at `θ = thetaF d f`, so the main
-theorem's proof relies on its non-vacuity, i.e. on those two `sorry`s. -/
+`sorry` `exists_isMx` and from `exists_specialK` (which uses the axiom `tits_iwasawa_specialStab`).
+Were they false, the axiom would be vacuous there rather than false, but the path of `local_ggp`
+uses the axiom at `θ = thetaF d f`, so the main theorem's proof relies on its non-vacuity, i.e. on
+those two results. -/
 axiom waldspurger2010_cor_5_9 (d : GGPData F) {f : ↥d.G → ℂ} (hf : f ∈ testFunctions ↥d.G)
     (hcusp : IsStronglyCuspidalInline d f) :
     ∀ θ : ↥d.G → ℂ, d.IsBPThetaF f θ → ∀ ψ : NontrivialAddChar F,
@@ -299,9 +301,10 @@ Derivation (identification steps):
 The statement is no stronger than BP's: BP's (iv), for its `dg`, `dt` and `θ_f`, implies it with
 `μ = dt`.  Soundness relies on (I3), `IsSpecial` ⇒ special in good position, which is tested at
 `gl2Data` (`Sanity/GL2SpecialK.lean`).  Off the toy datum, `IsBPThetaF f (thetaF d f)`
-(`isBPThetaF_thetaF`) is proved from the `sorry`s `exists_isMx` and `exists_specialK`.  Were they false, the axiom would be vacuous there
+(`isBPThetaF_thetaF`) is proved from the `sorry` `exists_isMx` and from `exists_specialK` (which
+uses the axiom `tits_iwasawa_specialStab`).  Were they false, the axiom would be vacuous there
 rather than false, but the path of `local_ggp` uses the axiom at `θ = thetaF d f`, so the main
-theorem's proof relies on its non-vacuity, i.e. on those two `sorry`s. -/
+theorem's proof relies on its non-vacuity, i.e. on those two results. -/
 axiom bp_thm_5_5_1_iv (d : GGPData F) :
     ∃ μ : ∀ T : Subgroup ↥d.G, Measure ↥T, (∀ T : d.MaxTorus, (μ T.1).IsHaarMeasure) ∧
       ∀ f ∈ testFunctions ↥d.G, IsStronglyCuspidalInline d f →

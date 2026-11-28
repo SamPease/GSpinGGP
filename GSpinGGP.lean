@@ -71,6 +71,7 @@ import GSpinGGP.Foundations.SingleBlock
 import GSpinGGP.Foundations.OrthogonalSum
 import GSpinGGP.Foundations.BasisNorm
 import GSpinGGP.Foundations.AnisotropicLattice
+import GSpinGGP.Foundations.WittFrame
 import GSpinGGP.Foundations.WeakCartanSO
 import GSpinGGP.Foundations.WeakCartanRotation
 import GSpinGGP.Foundations.WeakCartanFrame
