@@ -2530,14 +2530,14 @@ theorem contractLeft_polar_mem_wtFil {x : CliffordAlgebra Q} (hx0 : x ∈ evenOd
     ← neg_sub, map_neg, neg_mul]
   exact neg_mem (wtFil_anti (le_of_eq (by ring)) (ι_mul_mem_wtFil (hP w v hv) hxm))
 
-/-- **Leading-term step.**  Under the hypotheses of `contractLeft_polar_mem_wtFil`, with `V`
-nondegenerate and the filtration self-dual (`V_{≥w+1}ᗮ ⊆ V_{≥−w}`), an `x` of weight `≥ m` is a
-scalar modulo weight `≥ m + 1` (graded form of `eq_algebraMap_of_commute_ι`). -/
-theorem exists_sub_algebraMap_mem_wtFil [Module.Finite K V] (hQ : IsNondeg Q) {N : ℕ}
-    (hV : IsWtFil Q Vf N) (hdual : ∀ w, (bform Q).orthogonal (Vf (w + 1)) ≤ Vf (-w))
-    {x : CliffordAlgebra Q} (hx0 : x ∈ evenOdd Q 0)
-    {P : V →ₗ[K] V} (hPx : ∀ v, x * ι Q v = ι Q (P v) * x)
-    (hP : RaisesFil Vf (P - LinearMap.id)) {m : ℤ} (hxm : x ∈ wtFil Q Vf m) :
+/-- **Leading-term step, contraction form.**  With `V` nondegenerate and the filtration self-dual
+(`V_{≥w+1}ᗮ ⊆ V_{≥−w}`), an `x` such that `polar(v, ·) ⌋ x` has weight `≥ m + w + 1` for every
+`v ∈ V_{≥w}` is a scalar modulo weight `≥ m + 1`. -/
+theorem exists_sub_algebraMap_mem_wtFil_of_contractLeft [Module.Finite K V] (hQ : IsNondeg Q)
+    {N : ℕ} (hV : IsWtFil Q Vf N) (hdual : ∀ w, (bform Q).orthogonal (Vf (w + 1)) ≤ Vf (-w))
+    {x : CliffordAlgebra Q} {m : ℤ}
+    (hx : ∀ w, ∀ v ∈ Vf w,
+      contractLeft (QuadraticMap.polarBilin Q v) x ∈ wtFil Q Vf (m + w + 1)) :
     ∃ c : K, x - algebraMap K _ c ∈ wtFil Q Vf (m + 1) := by
   classical
   obtain ⟨s, b, wt, hb, hcoord⟩ := exists_adapted_basis hV.anti (N + 1)
@@ -2565,7 +2565,7 @@ theorem exists_sub_algebraMap_mem_wtFil [Module.Finite K V] (hQ : IsNondeg Q) {N
     rw [← hpol]
     simp only [equivExterior, changeFormEquiv_apply]
     rw [← changeForm_contractLeft]
-    have h2 := equivExterior_mem_wtFil hV (contractLeft_polar_mem_wtFil hx0 hPx hP hxm hu)
+    have h2 := equivExterior_mem_wtFil hV (hx _ _ hu)
     simp only [equivExterior, changeFormEquiv_apply] at h2
     exact wtFil_anti (le_of_eq (by ring)) h2
   obtain ⟨r, hr⟩ := exterior_sub_algebraMap_mem_wtFil b wt hb hcoord _ hX
@@ -2574,20 +2574,23 @@ theorem exists_sub_algebraMap_mem_wtFil [Module.Finite K V] (hQ : IsNondeg Q) {N
   rwa [map_sub, LinearEquiv.symm_apply_apply, show (equivExterior Q).symm (algebraMap K _ r) =
     algebraMap K _ r by simp [equivExterior, changeFormEquiv_symm]] at this
 
-/-- Iterating the leading-term step from the bottom weight: `x = c + (positive weight)`. -/
-theorem exists_sub_algebraMap_mem_wtFil_one [Module.Finite K V] (hQ : IsNondeg Q) {N : ℕ}
+/-- **Iterating the leading-term step from the bottom weight, contraction form**: if for every
+`m ≤ −1` and `x` of weight `≥ m`, `polar(v, ·) ⌋ x` has weight `≥ m + w + 1` for `v ∈ V_{≥w}`,
+then `x` has weight `≥ 0`. -/
+theorem mem_wtFil_zero_of_contractLeft [Module.Finite K V] (hQ : IsNondeg Q) {N : ℕ}
     (hV : IsWtFil Q Vf N) (hdual : ∀ w, (bform Q).orthogonal (Vf (w + 1)) ≤ Vf (-w))
-    {x : CliffordAlgebra Q} (hx0 : x ∈ evenOdd Q 0)
-    {P : V →ₗ[K] V} (hPx : ∀ v, x * ι Q v = ι Q (P v) * x)
-    (hP : RaisesFil Vf (P - LinearMap.id)) :
-    ∃ c : K, x - algebraMap K _ c ∈ wtFil Q Vf 1 := by
+    {x : CliffordAlgebra Q}
+    (hx : ∀ m : ℤ, m ≤ -1 → x ∈ wtFil Q Vf m → ∀ w, ∀ v ∈ Vf w,
+      contractLeft (QuadraticMap.polarBilin Q v) x ∈ wtFil Q Vf (m + w + 1)) :
+    x ∈ wtFil Q Vf 0 := by
   have hup : ∀ k : ℕ, x ∈ wtFil Q Vf (-k) → x ∈ wtFil Q Vf 0 := by
     intro k
     induction k with
     | zero => simp
     | succ k ih =>
       intro hk
-      obtain ⟨c, hc⟩ := exists_sub_algebraMap_mem_wtFil hQ hV hdual hx0 hPx hP hk
+      obtain ⟨c, hc⟩ := exists_sub_algebraMap_mem_wtFil_of_contractLeft hQ hV hdual
+        (m := -((k + 1 : ℕ) : ℤ)) (hx _ (by omega) hk)
       refine ih ?_
       have hc' : x - algebraMap K _ c ∈ wtFil Q Vf (-k) :=
         wtFil_anti (le_of_eq (by push_cast; ring)) hc
@@ -2595,7 +2598,29 @@ theorem exists_sub_algebraMap_mem_wtFil_one [Module.Finite K V] (hQ : IsNondeg Q
         (by omega : -(k : ℤ) ≤ 0))
   obtain ⟨j, hj⟩ := exists_mem_wtFil (Q := Q) (Vf := Vf) (R := -(N : ℤ))
     (fun v => by rw [hV.top _ le_rfl]; trivial) x
-  have h0 := hup (-j).toNat (wtFil_anti (by omega) hj)
+  exact hup (-j).toNat (wtFil_anti (by omega) hj)
+
+/-- **Leading-term step.**  Under the hypotheses of `contractLeft_polar_mem_wtFil`, with `V`
+nondegenerate and the filtration self-dual (`V_{≥w+1}ᗮ ⊆ V_{≥−w}`), an `x` of weight `≥ m` is a
+scalar modulo weight `≥ m + 1` (graded form of `eq_algebraMap_of_commute_ι`). -/
+theorem exists_sub_algebraMap_mem_wtFil [Module.Finite K V] (hQ : IsNondeg Q) {N : ℕ}
+    (hV : IsWtFil Q Vf N) (hdual : ∀ w, (bform Q).orthogonal (Vf (w + 1)) ≤ Vf (-w))
+    {x : CliffordAlgebra Q} (hx0 : x ∈ evenOdd Q 0)
+    {P : V →ₗ[K] V} (hPx : ∀ v, x * ι Q v = ι Q (P v) * x)
+    (hP : RaisesFil Vf (P - LinearMap.id)) {m : ℤ} (hxm : x ∈ wtFil Q Vf m) :
+    ∃ c : K, x - algebraMap K _ c ∈ wtFil Q Vf (m + 1) :=
+  exists_sub_algebraMap_mem_wtFil_of_contractLeft hQ hV hdual
+    (fun _ _ hv => contractLeft_polar_mem_wtFil hx0 hPx hP hxm hv)
+
+/-- Iterating the leading-term step from the bottom weight: `x = c + (positive weight)`. -/
+theorem exists_sub_algebraMap_mem_wtFil_one [Module.Finite K V] (hQ : IsNondeg Q) {N : ℕ}
+    (hV : IsWtFil Q Vf N) (hdual : ∀ w, (bform Q).orthogonal (Vf (w + 1)) ≤ Vf (-w))
+    {x : CliffordAlgebra Q} (hx0 : x ∈ evenOdd Q 0)
+    {P : V →ₗ[K] V} (hPx : ∀ v, x * ι Q v = ι Q (P v) * x)
+    (hP : RaisesFil Vf (P - LinearMap.id)) :
+    ∃ c : K, x - algebraMap K _ c ∈ wtFil Q Vf 1 := by
+  have h0 := mem_wtFil_zero_of_contractLeft hQ hV hdual
+    (fun _ _ hxm _ _ hv => contractLeft_polar_mem_wtFil hx0 hPx hP hxm hv)
   simpa using exists_sub_algebraMap_mem_wtFil hQ hV hdual hx0 hPx hP h0
 
 /-- If moreover `x − 1` is nilpotent, then `x − 1` has positive weight. -/

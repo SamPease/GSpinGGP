@@ -451,4 +451,28 @@ theorem IsFlagSplitting.log_det_wtBlock_cases {K V : Type*}
 
 end Weights
 
+/-- `∑ᵢ f(wtᵢ) = 0` for an odd `f` when the weights `w` and `−w` have the same multiplicity. -/
+theorem sum_odd_wt_eq_zero {ι : Type*} [Fintype ι] {wt : ι → ℤ}
+    (hcard : ∀ w, Fintype.card {i // wt i = -w} = Fintype.card {i // wt i = w}) (f : ℤ → ℤ)
+    (hf : ∀ w, f (-w) = -f w) : ∑ i, f (wt i) = 0 := by
+  classical
+  have hcard' : ∀ w, (Finset.univ.filter fun i => wt i = -w).card =
+      (Finset.univ.filter fun i => wt i = w).card := fun w => by
+    rw [← Fintype.card_subtype, ← Fintype.card_subtype, hcard]
+  have hf0 : f 0 = 0 := by have := hf 0; rw [neg_zero] at this; omega
+  rw [Finset.sum_comp]
+  refine Finset.sum_involution (fun w _ => -w) (fun w _ => ?_) (fun w _ hne => ?_)
+    (fun w hw => ?_) (fun w _ => neg_neg w)
+  · rw [hcard', hf, smul_neg, add_neg_cancel]
+  · intro h
+    have : w = 0 := by omega
+    subst this
+    exact hne (by rw [hf0, smul_zero])
+  · obtain ⟨j, -, hj⟩ := Finset.mem_image.1 hw
+    have hpos : 0 < (Finset.univ.filter fun i => wt i = -w).card := by
+      rw [hcard']
+      exact Finset.card_pos.2 ⟨j, Finset.mem_filter.2 ⟨Finset.mem_univ _, hj⟩⟩
+    obtain ⟨k, hk⟩ := Finset.card_pos.1 hpos
+    exact Finset.mem_image.2 ⟨k, Finset.mem_univ _, (Finset.mem_filter.1 hk).2⟩
+
 end GSpinGGP

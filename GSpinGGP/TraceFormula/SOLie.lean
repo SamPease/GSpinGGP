@@ -27,6 +27,8 @@ The generic Lie-algebra notions are reused: `selfDualHaar`, `IsTestFn`, `IsLieQu
 ## Contents
 * `LuoDatum`: an admissible pair `V = W ⊕^⊥ D ⊕^⊥ Z` with Luo's basis `z_{-r}, …, z_r`,
   `q(z_i, z_j) = δ_{i,-j}` (`i, j ≠ 0`), `ν₀ = q(z₀, z₀) ≠ 0` (Luo §2.1, Def 2.1.3).
+* `isNondeg_QZ`, `isNondeg_QV`: `D ⊕ Z` and `V` are nondegenerate (Luo's vectors
+  `z_{-r}, …, z_r` form a basis with invertible Gram matrix, `linearIndependent_z`).
 * `Amb = End W × End V`, `Gbar = SO(W) × SO(V)`, `lie = so(W) ⊕ so(V)`, the trace form
   `traceForm = ½(tr_W + tr_V)` (Luo §2.1).
 * `lieN`, `Nset`, `Hbar = SO(W) ⋉ N`, `lieH = so(W) ⊕ 𝔫`, `lam` (`λ`), `xi` (`ξ`) (Luo §2.1).
@@ -186,6 +188,67 @@ def traceForm : LinearMap.BilinForm K L.Amb :=
     (fun c X Y => by simp only [map_smul, smul_mul_assoc, smul_eq_mul]; ring)
     (fun X Y Y' => by simp only [map_add, mul_add]; ring)
     (fun c X Y => by simp only [map_smul, mul_smul_comm, smul_eq_mul]; ring)
+
+/-! ### `D ⊕ Z` and `V` are nondegenerate -/
+
+/-- The index `k − r ∈ [−r, r]` of the `k`-th vector of Luo's basis `z_{-r}, …, z_r`. -/
+def zIdx (k : Fin (2 * L.r + 1)) : ℤ := (k : ℤ) - L.r
+
+theorem abs_zIdx_le (k : Fin (2 * L.r + 1)) : |L.zIdx k| ≤ L.r := by
+  unfold zIdx
+  have := k.2
+  rw [abs_le]
+  constructor <;> omega
+
+theorem bform_z_neg {i j : ℤ} (hi : |i| ≤ L.r) (hj : |j| ≤ L.r) :
+    bform L.QZ (L.z i) (L.z (-j)) = if i = j then (if i = 0 then L.QZ (L.z 0) else 1) else 0 := by
+  rw [L.gram i (-j) hi (by rwa [abs_neg])]
+  by_cases h : i = j
+  · subst h; simp
+  · rw [ite_eq_right (by omega), ite_eq_right h]
+
+/-- Pairing with `z_{-i}` reads off the coefficient of `z_i` (the Gram matrix of Luo's basis is
+antidiagonal with nonzero entries). -/
+theorem coeff_eq_zero_of_bform_sum (c : Fin (2 * L.r + 1) → K)
+    (h : ∀ k, bform L.QZ (∑ j, c j • L.z (L.zIdx j)) (L.z (-L.zIdx k)) = 0)
+    (k : Fin (2 * L.r + 1)) : c k = 0 := by
+  have hk := h k
+  rw [map_sum, LinearMap.sum_apply, Finset.sum_eq_single k] at hk
+  · rw [map_smul, LinearMap.smul_apply, L.bform_z_neg (L.abs_zIdx_le k) (L.abs_zIdx_le k),
+      ite_eq_left rfl, smul_eq_mul] at hk
+    split_ifs at hk with h0
+    · exact (mul_eq_zero.1 hk).resolve_right L.aniso
+    · simpa using hk
+  · intro j _ hjk
+    rw [map_smul, LinearMap.smul_apply, L.bform_z_neg (L.abs_zIdx_le j) (L.abs_zIdx_le k),
+      ite_eq_right, smul_zero]
+    intro he
+    apply hjk
+    unfold zIdx at he
+    exact Fin.ext (by omega)
+  · simp
+
+/-- Luo's vectors `z_{-r}, …, z_r` are linearly independent. -/
+theorem linearIndependent_z : LinearIndependent K (fun k => L.z (L.zIdx k)) := by
+  rw [Fintype.linearIndependent_iff]
+  intro c hc k
+  exact L.coeff_eq_zero_of_bform_sum c (fun k => by rw [hc, map_zero, LinearMap.zero_apply]) k
+
+/-- **`D ⊕ Z` is nondegenerate**: Luo's vectors form a basis with invertible Gram matrix. -/
+theorem isNondeg_QZ : IsNondeg L.QZ := by
+  rw [isNondeg_iff]
+  intro x hx
+  let b := basisOfLinearIndependentOfCardEqFinrank L.linearIndependent_z (by simp)
+  have hb : ∀ k, b k = L.z (L.zIdx k) := fun k => by simp [b]
+  have hx' : x = ∑ j, b.repr x j • L.z (L.zIdx j) := by
+    conv_lhs => rw [← b.sum_repr x]
+    simp only [hb]
+  have h0 := L.coeff_eq_zero_of_bform_sum (b.repr x) (fun k => by rw [← hx']; exact hx _)
+  rw [hx']
+  simp [h0]
+
+/-- `V = W ⊕ D ⊕ Z` is nondegenerate. -/
+theorem isNondeg_QV : IsNondeg L.QV := isNondeg_prod L.nondeg L.isNondeg_QZ
 
 end LuoDatum
 

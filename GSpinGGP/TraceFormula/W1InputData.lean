@@ -13,8 +13,7 @@ and a lattice `R_Z` of `Z` with basis `(c_i z_i)_{1 ≤ |i| ≤ r}` such that `R
 special lattice of `V` ("on peut fixer…").  This file proves that such data exist, for every
 `LuoDatum` over a `p`-adic field and every uniformizer (`exists_lattice_data`):
 
-* `isNondeg_QZ`, `isNondeg_QV`, `isNondeg_QV0`: `D ⊕ Z`, `V` and `V₀ = W ⊕ D` are nondegenerate
-  (Luo's vectors `z_{-r}, …, z_r` form a basis with invertible Gram matrix, `linearIndependent_z`);
+* `isNondeg_QV0`: `V₀ = W ⊕ D` is nondegenerate (from `isNondeg_QV`, `TraceFormula/SOLie.lean`);
 * `exists_isUniformizer`: a uniformizer exists;
 * `exists_isSpecialLattice_V0`: a special lattice of `V₀` exists (`SpecialLattice.exists_isAdapted`
   and the bridge `SpecialLattice.isSpecialLattice`);
@@ -37,70 +36,11 @@ namespace GSpinGGP
 
 namespace LuoDatum
 
-/-! ## `D ⊕ Z`, `V` and `V₀` are nondegenerate -/
+/-! ## `V₀` is nondegenerate -/
 
 section Nondeg
 
 variable {K : Type*} [Field K] [Invertible (2 : K)] (L : LuoDatum K)
-
-/-- The index `k − r ∈ [−r, r]` of the `k`-th vector of Luo's basis `z_{-r}, …, z_r`. -/
-def zIdx (k : Fin (2 * L.r + 1)) : ℤ := (k : ℤ) - L.r
-
-theorem abs_zIdx_le (k : Fin (2 * L.r + 1)) : |L.zIdx k| ≤ L.r := by
-  unfold zIdx
-  have := k.2
-  rw [abs_le]
-  constructor <;> omega
-
-theorem bform_z_neg {i j : ℤ} (hi : |i| ≤ L.r) (hj : |j| ≤ L.r) :
-    bform L.QZ (L.z i) (L.z (-j)) = if i = j then (if i = 0 then L.QZ (L.z 0) else 1) else 0 := by
-  rw [L.gram i (-j) hi (by rwa [abs_neg])]
-  by_cases h : i = j
-  · subst h; simp
-  · rw [ite_eq_right (by omega), ite_eq_right h]
-
-/-- Pairing with `z_{-i}` reads off the coefficient of `z_i` (the Gram matrix of Luo's basis is
-antidiagonal with nonzero entries). -/
-theorem coeff_eq_zero_of_bform_sum (c : Fin (2 * L.r + 1) → K)
-    (h : ∀ k, bform L.QZ (∑ j, c j • L.z (L.zIdx j)) (L.z (-L.zIdx k)) = 0)
-    (k : Fin (2 * L.r + 1)) : c k = 0 := by
-  have hk := h k
-  rw [map_sum, LinearMap.sum_apply, Finset.sum_eq_single k] at hk
-  · rw [map_smul, LinearMap.smul_apply, L.bform_z_neg (L.abs_zIdx_le k) (L.abs_zIdx_le k),
-      ite_eq_left rfl, smul_eq_mul] at hk
-    split_ifs at hk with h0
-    · exact (mul_eq_zero.1 hk).resolve_right L.aniso
-    · simpa using hk
-  · intro j _ hjk
-    rw [map_smul, LinearMap.smul_apply, L.bform_z_neg (L.abs_zIdx_le j) (L.abs_zIdx_le k),
-      ite_eq_right, smul_zero]
-    intro he
-    apply hjk
-    unfold zIdx at he
-    exact Fin.ext (by omega)
-  · simp
-
-/-- Luo's vectors `z_{-r}, …, z_r` are linearly independent. -/
-theorem linearIndependent_z : LinearIndependent K (fun k => L.z (L.zIdx k)) := by
-  rw [Fintype.linearIndependent_iff]
-  intro c hc k
-  exact L.coeff_eq_zero_of_bform_sum c (fun k => by rw [hc, map_zero, LinearMap.zero_apply]) k
-
-/-- **`D ⊕ Z` is nondegenerate**: Luo's vectors form a basis with invertible Gram matrix. -/
-theorem isNondeg_QZ : IsNondeg L.QZ := by
-  rw [isNondeg_iff]
-  intro x hx
-  let b := basisOfLinearIndependentOfCardEqFinrank L.linearIndependent_z (by simp)
-  have hb : ∀ k, b k = L.z (L.zIdx k) := fun k => by simp [b]
-  have hx' : x = ∑ j, b.repr x j • L.z (L.zIdx j) := by
-    conv_lhs => rw [← b.sum_repr x]
-    simp only [hb]
-  have h0 := L.coeff_eq_zero_of_bform_sum (b.repr x) (fun k => by rw [← hx']; exact hx _)
-  rw [hx']
-  simp [h0]
-
-/-- `V = W ⊕ D ⊕ Z` is nondegenerate. -/
-theorem isNondeg_QV : IsNondeg L.QV := isNondeg_prod L.nondeg L.isNondeg_QZ
 
 /-- `bform(z_i, z_j)` in `V`. -/
 theorem bform_zV (i j : ℤ) : bform L.QV (L.zV i) (L.zV j) = bform L.QZ (L.z i) (L.z j) := by
@@ -188,33 +128,6 @@ theorem exists_isSpecialLattice_V0 {ϖ : F} (hϖ : IsUniformizer ϖ) :
   obtain ⟨S, -⟩ := SpecialLattice.exists_isAdapted L.isNondeg_QV0 (Module.finBasis F L.V0sub)
     (fun _ => 0) (fun i j h => absurd (by simp) h)
   exact ⟨S.R, S.isSpecialLattice hϖ⟩
-
-/-- A sum over `{i ∈ [−r, r] : i ≠ 0}` splits into the sums over `i = k + 1` and `i = −(k + 1)`,
-`k < r`. -/
-theorem _root_.GSpinGGP.sum_filter_Icc_ne_zero {M : Type*} [AddCommMonoid M] (r : ℕ)
-    (g : ℤ → M) :
-    ∑ i ∈ (Finset.Icc (-(r : ℤ)) r).filter (· ≠ 0), g i =
-      ∑ k : Fin r, g ((k : ℕ) + 1) + ∑ k : Fin r, g (-((k : ℕ) + 1 : ℤ)) := by
-  rw [show ∑ k : Fin r, g ((k : ℕ) + 1) + ∑ k : Fin r, g (-((k : ℕ) + 1 : ℤ)) =
-      ∑ x : Fin r ⊕ Fin r, Sum.elim (fun k : Fin r => g ((k : ℕ) + 1))
-        (fun k : Fin r => g (-((k : ℕ) + 1 : ℤ))) x by rw [Fintype.sum_sum_type]; rfl]
-  symm
-  refine Finset.sum_bij (fun x _ => Sum.elim (fun k : Fin r => ((k : ℕ) : ℤ) + 1)
-    (fun k : Fin r => -(((k : ℕ) : ℤ) + 1)) x) ?_ ?_ ?_ ?_
-  · rintro (k | k) _ <;> simp only [Sum.elim_inl, Sum.elim_inr, Finset.mem_filter,
-      Finset.mem_Icc] <;> omega
-  · rintro (a | a) _ (b | b) _ h <;> simp only [Sum.elim_inl, Sum.elim_inr] at h
-    · exact congrArg Sum.inl (Fin.ext (by omega))
-    · omega
-    · omega
-    · exact congrArg Sum.inr (Fin.ext (by omega))
-  · intro i hi
-    simp only [Finset.mem_filter, Finset.mem_Icc] at hi
-    obtain ⟨k, rfl | rfl⟩ := exists_fin_of_one_le_abs (n := r) (i := i)
-      (by rcases abs_cases i with h | h <;> omega) (by rcases abs_cases i with h | h <;> omega)
-    · exact ⟨Sum.inl k, Finset.mem_univ _, rfl⟩
-    · exact ⟨Sum.inr k, Finset.mem_univ _, rfl⟩
-  · rintro (k | k) _ <;> rfl
 
 /-- **The lattice `R = R₀ ⊕ R_Z` of W1 §7.2 can be chosen special**: for a special lattice `R₀` of
 `V₀` (with integer `c`), take `c_i = 1` for `i > 0` and `c_i = ϖ^c` for `i < 0`.  The hyperbolic

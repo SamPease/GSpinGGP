@@ -18,7 +18,8 @@ constructs them (the fields `μU`, `μH`, `μUH`, `μUH_prod`, `m` of `W1Input`)
   in `G(F)`, hence locally compact; `exists_homeomorph_Ubar_prod_Hbar'`: `U(F) × H(F) ≅ U(F)H(F)`.
 * `exists_haar_UHbar_prod`: `d(uh) = du dh` is a Haar measure (conjugation by `H(F)` preserves
   `du`, by a reflection argument and Cartan–Dieudonné).
-* `modularCharacter_SOV`, `isMulRightInvariant_haar_UHbar`: `G(F)` and `U(F)H(F)` are unimodular.
+* `modularCharacter_SOV_eq_one`, `isMulRightInvariant_haar_UHbar`: `G(F)` and `U(F)H(F)` are
+  unimodular.
 * `exists_isWeilMeasure_UHbar`: the quotient measure (axiom `weil_quotient_radon`).
 * `nonempty_w1Input_of_isHypPlane_of_lie`: a `W1Input` exists for `W` a hyperbolic plane once the
   Lie-algebra measures `μ𝔥`, `μ𝔲` are given.
@@ -265,15 +266,38 @@ private theorem continuous_extGrp :
   rw [e]
   exact (IsModuleTopology.continuous_of_linearMap L.extLie).add continuous_const
 
+/-- The compressions to `W` of `x` and `x⁻¹`. -/
+private def cW (x : L.EndVˣ) : Module.End F L.W := compWₗ L (L.asV (x : L.EndV))
+
+private def cW' (x : L.EndVˣ) : Module.End F L.W :=
+  compWₗ L (L.asV ((x⁻¹ : L.EndVˣ) : L.EndV))
+
+private theorem continuous_cW : Continuous (cW L) :=
+  (continuous_compWₗ L).comp Units.continuous_val
+
+private theorem continuous_cW' : Continuous (cW' L) :=
+  (continuous_compWₗ L).comp (Units.continuous_coe_inv (M := L.EndV))
+
+private theorem cW_mul_extU {n : L.EndVˣ} (hn : n ∈ L.UV) (g : L.EndWˣ) :
+    cW L (n * L.extU g) = L.asW (g : L.EndW) :=
+  compWₗ_mul_extGrp L hn _
+
+private theorem cW'_mul_extU {n : L.EndVˣ} (hn : n ∈ L.UV) {g : L.EndWˣ} (hg : g ∈ L.SOW) :
+    cW' L (n * L.extU g) = L.asW ((g⁻¹ : L.EndWˣ) : L.EndW) := by
+  obtain ⟨n', hn', hinv⟩ := L.inv_mul_extU_eq hn hg
+  change compWₗ L (L.asV (((n * L.extU g)⁻¹ : L.EndVˣ) : L.EndV)) = _
+  rw [hinv]
+  exact compWₗ_mul_extGrp L hn' _
+
 /-- **`U(F)H(F)` is closed in `GL(V)`.**  For `x = n (g ⊕ 1)` with `n ∈ N`, `g ∈ SO(W)`, the
 compression of `x` to `W` is `g` (`n` acts trivially on `Z_r^⊥ / Z_r ⊇ W`) and that of `x⁻¹`
 is `g⁻¹`; so `U H` is the set of `x` with `pr_W x⁻¹ ι_W · pr_W x ι_W = 1`, `pr_W x ι_W ∈ SO(W)`
 and `x (pr_W x⁻¹ ι_W ⊕ 1) ∈ N`, closed conditions on `x`. -/
 theorem isClosed_UHV : IsClosed (L.UHV : Set L.EndVˣ) := by
-  set c : L.EndVˣ → Module.End F L.W := fun x => compWₗ L (L.asV (x : L.EndV))
-  set c' : L.EndVˣ → Module.End F L.W := fun x => compWₗ L (L.asV ((x⁻¹ : L.EndVˣ) : L.EndV))
-  have hc : Continuous c := (continuous_compWₗ L).comp Units.continuous_val
-  have hc' : Continuous c' := (continuous_compWₗ L).comp (Units.continuous_coe_inv (M := L.EndV))
+  set c : L.EndVˣ → Module.End F L.W := cW L
+  set c' : L.EndVˣ → Module.End F L.W := cW' L
+  have hc : Continuous c := continuous_cW L
+  have hc' : Continuous c' := continuous_cW' L
   set S : Set L.EndVˣ := {x | c' x * c x = 1} ∩ c ⁻¹' soEndW L ∩
     (fun x => L.asV (x : L.EndV) * L.extGrp (c' x)) ⁻¹' nEnd L
   have hS : IsClosed S := by
@@ -285,12 +309,8 @@ theorem isClosed_UHV : IsClosed (L.UHV : Set L.EndVˣ) := by
   rw [SetLike.mem_coe, L.mem_UHV_iff]
   constructor
   · rintro ⟨n, hn, g, hg, rfl⟩
-    obtain ⟨n', hn', hinv⟩ := L.inv_mul_extU_eq hn hg
-    have hcx : c (n * L.extU g) = L.asW (g : L.EndW) := compWₗ_mul_extGrp L hn _
-    have hcx' : c' (n * L.extU g) = L.asW ((g⁻¹ : L.EndWˣ) : L.EndW) := by
-      change compWₗ L (L.asV (((n * L.extU g)⁻¹ : L.EndVˣ) : L.EndV)) = _
-      rw [hinv]
-      exact compWₗ_mul_extGrp L hn' _
+    have hcx : c (n * L.extU g) = L.asW (g : L.EndW) := cW_mul_extU L hn g
+    have hcx' : c' (n * L.extU g) = L.asW ((g⁻¹ : L.EndWˣ) : L.EndW) := cW'_mul_extU L hn hg
     refine ⟨⟨?_, ?_⟩, ?_⟩
     · change c' _ * c _ = 1
       rw [hcx, hcx']
@@ -361,28 +381,6 @@ end Instances
 /-! ## `U(F) × H(F) ≅ U(F)H(F)` -/
 
 section Decomp
-
-private def cW (x : L.EndVˣ) : Module.End F L.W := compWₗ L (L.asV (x : L.EndV))
-
-private def cW' (x : L.EndVˣ) : Module.End F L.W :=
-  compWₗ L (L.asV ((x⁻¹ : L.EndVˣ) : L.EndV))
-
-private theorem continuous_cW : Continuous (cW L) :=
-  (continuous_compWₗ L).comp Units.continuous_val
-
-private theorem continuous_cW' : Continuous (cW' L) :=
-  (continuous_compWₗ L).comp (Units.continuous_coe_inv (M := L.EndV))
-
-private theorem cW_mul_extU {n : L.EndVˣ} (hn : n ∈ L.UV) (g : L.EndWˣ) :
-    cW L (n * L.extU g) = L.asW (g : L.EndW) :=
-  compWₗ_mul_extGrp L hn _
-
-private theorem cW'_mul_extU {n : L.EndVˣ} (hn : n ∈ L.UV) {g : L.EndWˣ} (hg : g ∈ L.SOW) :
-    cW' L (n * L.extU g) = L.asW ((g⁻¹ : L.EndWˣ) : L.EndW) := by
-  obtain ⟨n', hn', hinv⟩ := L.inv_mul_extU_eq hn hg
-  change compWₗ L (L.asV (((n * L.extU g)⁻¹ : L.EndVˣ) : L.EndV)) = _
-  rw [hinv]
-  exact compWₗ_mul_extGrp L hn' _
 
 private theorem decomp (x : ↥L.UHbar) :
     ∃ n ∈ L.UV, ∃ g ∈ L.SOW, ((x : ↥L.SOV) : L.EndVˣ) = n * L.extU g :=
@@ -474,24 +472,6 @@ end Decomp
 /-! ## Conjugation by `O(W)` -/
 
 section Conj
-
-/-- `SO(Q)` is stable under conjugation by isometries. -/
-theorem conj_mem_SOu_of_isometry {K U : Type*} [Field K] [AddCommGroup U] [Module K U]
-    {Q : QuadraticForm K U} {s : (Module.End K U)ˣ} (hs : ∀ v, Q ((s : Module.End K U) v) = Q v)
-    {n : (Module.End K U)ˣ} (hn : n ∈ SOu Q) : s * n * s⁻¹ ∈ SOu Q := by
-  have hs' : ∀ v, Q (((s⁻¹ : (Module.End K U)ˣ) : Module.End K U) v) = Q v := fun v => by
-    have e : (s : Module.End K U) (((s⁻¹ : (Module.End K U)ˣ) : Module.End K U) v) = v := by
-      rw [← mul_apply_eq_comp, Units.mul_inv, one_apply_eq_self]
-    conv_rhs => rw [← e]
-    rw [hs]
-  have hn1 : ∀ v, Q ((n : Module.End K U) v) = Q v := fun v => hn.1 v
-  refine ⟨fun v => ?_, ?_⟩
-  · change Q (((s * n * s⁻¹ : (Module.End K U)ˣ) : Module.End K U) v) = Q v
-    rw [Units.val_mul, Units.val_mul, mul_apply_eq_comp, mul_apply_eq_comp, hs, hn1, hs']
-  · change LinearMap.det (((s * n * s⁻¹ : (Module.End K U)ˣ) : Module.End K U)) = 1
-    rw [Units.val_mul, Units.val_mul, map_mul, map_mul, mul_right_comm, ← map_mul, Units.mul_inv,
-      map_one, one_mul]
-    exact hn.2
 
 /-- **`O(W)` normalizes `N`**: `extU_conj_mem_Nset` for any isometry `g` of `W`. -/
 theorem extU_conj_mem_Nset_of_isometry {g : (Module.End F L.W)ˣ}
@@ -792,7 +772,7 @@ private def conjSOV (s : L.EndVˣ) (hs : ∀ v, L.QV (L.asV (s : L.EndV) v) = L.
 /-- **`G(F) = SO(V)(F)` is unimodular**: the modular character is invariant under the continuous
 involution "conjugation by a reflection `r_v`", which carries `r_v r_w` to `r_w r_v`; so it is
 trivial (`eq_one_of_map_reflectionPair_comm`, from Cartan–Dieudonné). -/
-theorem modularCharacter_SOV (x : ↥L.SOV) : Measure.modularCharacter x = 1 := by
+theorem modularCharacter_SOV_eq_one (x : ↥L.SOV) : Measure.modularCharacter x = 1 := by
   have h := eq_one_of_map_reflectionPair_comm L.QV ((isNondeg_iff_nondegenerate L.QV).1
     L.isNondeg_QV) ((Measure.modularCharacter : ↥L.SOV →* NNReal).comp (psiV L))
     (fun v w _ _ => by
@@ -832,9 +812,10 @@ theorem modularCharacter_SOV (x : ↥L.SOV) : Measure.modularCharacter x = 1 := 
   rw [← e]
   exact DFunLike.congr_fun h _
 
-/-- The Haar measure of `G(F)` is right invariant (`modularCharacter_SOV`). -/
+/-- The Haar measure of `G(F)` is right invariant (`modularCharacter_SOV_eq_one`). -/
 instance isMulRightInvariant_haar_SOV : (Measure.haar : Measure ↥L.SOV).IsMulRightInvariant :=
-  ⟨fun g => map_mul_right_haar_eq_self_of_modularCharacter_eq_one (L.modularCharacter_SOV g)⟩
+  ⟨fun g =>
+    map_mul_right_haar_eq_self_of_modularCharacter_eq_one (L.modularCharacter_SOV_eq_one g)⟩
 
 end UnimodularG
 
@@ -1045,18 +1026,10 @@ end UnimodularUH
 
 section Quotient
 
-/-- On a second countable group whose Haar measure is right invariant, every Haar measure is. -/
-private theorem isMulRightInvariant_of_haar {G : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] [LocallyCompactSpace G] [SecondCountableTopology G]
-    [MeasurableSpace G] [BorelSpace G] [(Measure.haar : Measure G).IsMulRightInvariant]
-    (μ : Measure G) [μ.IsHaarMeasure] : μ.IsMulRightInvariant := by
-  rw [Measure.isMulLeftInvariant_eq_smul μ Measure.haar]
-  infer_instance
-
 /-- **The quotient measure on `U(F)H(F)\G(F)` exists** (the field `m` of `W1Input`), for any
 Haar measures on `G(F)` and on `U(F)H(F)`: Weil's formula (the axiom `weil_quotient_radon`) applies
 since `U(F)H(F)` is closed in `G(F)` (`isClosed_UHbar`) and both groups are unimodular
-(`modularCharacter_SOV`, `isMulRightInvariant_haar_UHbar`). -/
+(`modularCharacter_SOV_eq_one`, `isMulRightInvariant_haar_UHbar`). -/
 theorem exists_isWeilMeasure_UHbar (μG : Measure ↥L.SOV) [μG.IsHaarMeasure]
     (μUH : Measure ↥L.UHbar) [μUH.IsHaarMeasure] :
     ∃ m : Measure (CosetSpace L.UHbar.subtype), IsWeilMeasure L.UHbar.subtype μG μUH m := by

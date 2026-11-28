@@ -16,6 +16,7 @@ import GSpinGGP.Foundations.ExpHaar
 import GSpinGGP.Foundations.FiltrationHaar
 import GSpinGGP.Foundations.WtFilLie
 import GSpinGGP.Foundations.ExpFiltration
+import GSpinGGP.Foundations.Misc
 import GSpinGGP.Foundations.NilpotentConj
 import GSpinGGP.Foundations.UnipotentHaar
 import GSpinGGP.Foundations.ExpDet
@@ -112,7 +113,6 @@ import GSpinGGP.TraceFormula.LuoWeyl
 import GSpinGGP.TraceFormula.LuoClass
 import GSpinGGP.TraceFormula.DescentNbhd
 import GSpinGGP.TraceFormula.LieDescent
-import GSpinGGP.GGP.ContractionWeight
 import GSpinGGP.TraceFormula.LieScuspSteps
 import GSpinGGP.TraceFormula.UnipotentExp
 import GSpinGGP.TraceFormula.LuoTorus
@@ -180,6 +180,7 @@ import GSpinGGP.GGP.WittParity
 import GSpinGGP.GGP.TorusTransfer
 import GSpinGGP.GGP.Cocharacter
 import GSpinGGP.GGP.Contraction
+import GSpinGGP.GGP.ContractionWeight
 import GSpinGGP.Foundations.BilinFormAdjoint
 import GSpinGGP.Foundations.IsometryCentralizer
 import GSpinGGP.GGP.TorusCommute

@@ -1330,6 +1330,14 @@ theorem map_mul_right_haar_eq_self_of_modularCharacter_eq_one {q : Q}
   rw [Measure.map_right_mul_eq_modularCharacterFun_smul, show Measure.modularCharacterFun q = 1 from hq,
     one_smul]
 
+/-- On a second countable group whose Haar measure is right invariant, every Haar measure is. -/
+theorem isMulRightInvariant_of_haar {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [LocallyCompactSpace G] [SecondCountableTopology G]
+    [MeasurableSpace G] [BorelSpace G] [(Measure.haar : Measure G).IsMulRightInvariant]
+    (μ : Measure G) [μ.IsHaarMeasure] : μ.IsMulRightInvariant := by
+  rw [Measure.isMulLeftInvariant_eq_smul μ Measure.haar]
+  infer_instance
+
 /-- The modular character is invariant under a continuous involutive automorphism `σ`
 (`σ ∘ σ = id`): `σ` carries Haar measure to a Haar measure. -/
 theorem modularCharacter_apply_of_involutive (σ : Q →* Q) (hσ : Continuous σ)
