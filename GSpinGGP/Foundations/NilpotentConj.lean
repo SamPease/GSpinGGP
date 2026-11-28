@@ -3,14 +3,17 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import TauCeti.RingTheory.Nilpotent.Log
+import TauCeti.Algebra.Lie.InnerAutomorphism
 
 /-!
 # Conjugation by exponentials of nilpotent elements, and filtrations
 
 Pure algebra in an associative `ℚ`-algebra `A`, with the finite exponential `IsNilpotent.exp` and
-the finite logarithm `IsNilpotent.log` (Tau Ceti).
+the finite logarithm `IsNilpotent.log` (Tau Ceti).  Everything here is stated for an arbitrary
+`ℚ`-algebra and does not depend on the rest of this project.
 
-* `exp_mul_mul_exp_neg`: `e^a b e^{−a} = e^{ad a} b` for nilpotent `a`.
+* `exp_mul_mul_exp_neg`: `e^a b e^{−a} = e^{ad a} b` for nilpotent `a` (from Tau Ceti's
+  `TauCeti.expAd_apply_eq_exp_mul_exp_neg`).
 * `exp_mul_mul_exp_neg_sub_mem`, `log_mul_sub_mul_log_mem`: the Lie-algebra / group dictionary
   for a pair of subspaces `S, S'` with `ad`, respectively conjugation minus the identity, mapping
   `S` and `S'` into `S'`.  For `S = S'` this is: `a` normalizes `S` (in the Lie sense) iff `e^a`
@@ -27,6 +30,8 @@ noncomputable section
 
 open Finset IsNilpotent
 
+attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativeAlgebra
+
 namespace GSpinGGP
 
 variable {A : Type*} [Ring A] [Algebra ℚ A]
@@ -36,26 +41,27 @@ variable {A : Type*} [Ring A] [Algebra ℚ A]
 /-- `ad a = L_a − R_a` as a `ℚ`-linear endomorphism of `A`. -/
 local notation "adQ" a => (LinearMap.mulLeft ℚ a - LinearMap.mulRight ℚ a : Module.End ℚ A)
 
+/-- `ad a = L_a − R_a` is nilpotent for nilpotent `a` (Mathlib's
+`LieAlgebra.ad_nilpotent_of_nilpotent`, in the form `L_a − R_a`). -/
 theorem isNilpotent_mulLeft_sub_mulRight {a : A} (ha : IsNilpotent a) : IsNilpotent (adQ a) := by
-  obtain ⟨k, hk⟩ := ha
-  refine (LinearMap.commute_mulLeft_right a a).isNilpotent_sub ⟨k, ?_⟩ ⟨k, ?_⟩
-  · rw [LinearMap.pow_mulLeft, hk]; ext; simp
-  · rw [LinearMap.pow_mulRight, hk]; ext; simp
+  have h := LieAlgebra.ad_nilpotent_of_nilpotent (R := ℚ) ha
+  rwa [LieAlgebra.ad_eq_lmul_left_sub_lmul_right, Pi.sub_apply] at h
 
-/-- **`e^a b e^{−a} = e^{ad a} b`** for a nilpotent element `a` of a `ℚ`-algebra. -/
+/-- **`e^a b e^{−a} = e^{ad a} b`** for a nilpotent element `a` of a `ℚ`-algebra (Tau Ceti's
+`TauCeti.expAd_apply_eq_exp_mul_exp_neg` with `TauCeti.expAd_apply`, in the form `L_a − R_a`). -/
 theorem exp_mul_mul_exp_neg {a : A} (ha : IsNilpotent a) (b : A) :
     exp a * b * exp (-a) = exp (adQ a) b := by
-  have hL : IsNilpotent (LinearMap.mulLeft ℚ a) := by
-    obtain ⟨k, hk⟩ := ha
-    exact ⟨k, by rw [LinearMap.pow_mulLeft, hk]; ext; simp⟩
-  have hR : IsNilpotent (-LinearMap.mulRight ℚ a) := by
-    obtain ⟨k, hk⟩ := ha
-    exact IsNilpotent.neg ⟨k, by rw [LinearMap.pow_mulRight, hk]; ext; simp⟩
-  have hc : Commute (LinearMap.mulLeft ℚ a) (-LinearMap.mulRight ℚ a) :=
-    (LinearMap.commute_mulLeft_right a a).neg_right
-  have hneg : -LinearMap.mulRight ℚ a = LinearMap.mulRight ℚ (-a) := by ext; simp
-  rw [sub_eq_add_neg, exp_add_of_commute hc hL hR, mul_apply_eq_comp, hneg,
-    exp_mulRight_apply ha.neg, exp_mulLeft_apply ha, mul_assoc]
+  have h := TauCeti.expAd_apply_eq_exp_mul_exp_neg (K := ℚ) (y := b) ha
+  rw [TauCeti.expAd_apply _ (LieAlgebra.ad_nilpotent_of_nilpotent (R := ℚ) ha),
+    LieAlgebra.ad_eq_lmul_left_sub_lmul_right, Pi.sub_apply] at h
+  exact h.symm
+
+/-- The inverse of a unit whose value is `e^N` is `e^{−N}` (`N` nilpotent; Tau Ceti's
+`TauCeti.coe_inv_nilpotentExpUnit` for an arbitrary unit with that value). -/
+theorem val_inv_eq_exp_neg_of_val_eq_exp {u : Aˣ} {N : A} (hN : IsNilpotent N)
+    (hu : (u : A) = exp N) : ((u⁻¹ : Aˣ) : A) = exp (-N) := by
+  have : u = TauCeti.nilpotentExpUnit hN := Units.ext (by rw [hu, TauCeti.coe_nilpotentExpUnit])
+  rw [this, TauCeti.coe_inv_nilpotentExpUnit]
 
 variable {R : Type*} [Semiring R] [SMul ℚ R] [Module R A] [IsScalarTower ℚ R A]
 
@@ -89,7 +95,7 @@ theorem log_apply_mem {S S' : Submodule R A} {T : Module.End ℚ A} (hT : IsNilp
     pow_zero, Nat.cast_zero, div_zero, zero_smul, add_zero]
   exact sum_mem fun i _ => Submodule.smul_of_tower_mem _ _ (pow_succ_apply_mem h1 h2 i hs)
 
-/-- **Exponentials of a Lie normalizer** (pure algebra): for nilpotent `a` with `[a, S] ⊆ S'` and
+/-- **Exponentials of a Lie normalizer** (pure algebra, for an arbitrary `ℚ`-algebra; independent of the rest of this project): for nilpotent `a` with `[a, S] ⊆ S'` and
 `[a, S'] ⊆ S'`, `e^a s e^{−a} − s ∈ S'` for `s ∈ S`.  For `S = S'`: `e^a` normalizes `S`. -/
 theorem exp_mul_mul_exp_neg_sub_mem {S S' : Submodule R A} {a : A} (ha : IsNilpotent a)
     (h1 : ∀ s ∈ S, a * s - s * a ∈ S') (h2 : ∀ s ∈ S', a * s - s * a ∈ S') {s : A}
@@ -98,7 +104,7 @@ theorem exp_mul_mul_exp_neg_sub_mem {S S' : Submodule R A} {a : A} (ha : IsNilpo
   exact exp_sub_one_apply_mem (isNilpotent_mulLeft_sub_mulRight ha) (fun s hs => h1 s hs)
     (fun s hs => h2 s hs) hs
 
-/-- **Logarithms of a normalizer** (pure algebra): for a unit `u` with `u − 1` nilpotent,
+/-- **Logarithms of a normalizer** (pure algebra, for an arbitrary `ℚ`-algebra; independent of the rest of this project): for a unit `u` with `u − 1` nilpotent,
 `u s u⁻¹ − s ∈ S'` for `s ∈ S` and for `s ∈ S'` imply `[log u, s] ∈ S'` for `s ∈ S`.  Conjugation
 by `u = e^{log u}` is `e^{ad log u}`, so `ad log u = log(conj u)` is a polynomial without constant
 term in `conj u − 1`. -/
@@ -109,9 +115,7 @@ theorem log_mul_sub_mul_log_mem {S S' : Submodule R A} {u : Aˣ} (hu : IsNilpote
   set X := log (u : A)
   have hX : IsNilpotent X := isNilpotent_log hu
   have hexp : exp X = u := exp_log hu
-  have hinv : ((u⁻¹ : Aˣ) : A) = exp (-X) := by
-    rw [← mul_one ((u⁻¹ : Aˣ) : A), ← exp_mul_exp_neg_self hX, hexp, ← mul_assoc,
-      Units.inv_mul, one_mul]
+  have hinv : ((u⁻¹ : Aˣ) : A) = exp (-X) := val_inv_eq_exp_neg_of_val_eq_exp hX hexp.symm
   have hconj : ∀ b, exp (adQ X) b = (u : A) * b * ((u⁻¹ : Aˣ) : A) := fun b => by
     rw [← exp_mul_mul_exp_neg hX, hexp, hinv]
   have hD := isNilpotent_mulLeft_sub_mulRight hX

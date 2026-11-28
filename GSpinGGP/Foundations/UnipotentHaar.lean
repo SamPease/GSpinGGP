@@ -24,7 +24,8 @@ consists of unipotent elements with the same bound.  Suppose that `exp` maps `�
 * `isAddHaarMeasure_map_symm_of_unipotent`: conversely, a Haar measure of `𝒰` read in exponential
   coordinates is an additive Haar measure of `𝔫` (`𝒰` second countable).
 
-This is the standard description of the Haar measure of a unipotent group over a field of
+All statements are for an arbitrary algebra and unit group and do not depend on the rest of this
+project.  This is the standard description of the Haar measure of a unipotent group over a field of
 characteristic `0` (e.g. Bourbaki, *Groupes et algèbres de Lie*, Ch. III §6.4; Waldspurger 2010
 §1.2 uses it to transport measures between `𝔲(F)` and `U(F)`).
 -/
@@ -38,16 +39,9 @@ namespace GSpinGGP
 variable {A : Type*} [Ring A] [Algebra ℚ A]
   [TopologicalSpace A] [IsTopologicalRing A] {𝒰 : Type*} [Group 𝒰] [TopologicalSpace 𝒰]
 
-omit [TopologicalSpace A] [IsTopologicalRing A] in
-/-- The inverse of a unit whose value is `e^N` is `e^{−N}` (`N` nilpotent). -/
-theorem Units.val_inv_eq_exp_neg {u : Aˣ} {N : A} (hN : IsNilpotent N) (hu : (u : A) = exp N) :
-    ((u⁻¹ : Aˣ) : A) = exp (-N) := by
-  rw [← mul_one ((u⁻¹ : Aˣ) : A), ← exp_mul_exp_neg_self hN, ← hu, ← mul_assoc, Units.inv_mul,
-    one_mul]
-
 /-- **`exp : 𝔫 → 𝒰` is a homeomorphism with inverse `log`**, for a subspace `𝔫` of nilpotent
 elements and a group `𝒰` of unipotent elements (embedded in `Aˣ`) with a common nilpotency bound,
-`exp(𝔫) ⊆ 𝒰` and `log(𝒰) ⊆ 𝔫`. -/
+`exp(𝔫) ⊆ 𝒰` and `log(𝒰) ⊆ 𝔫`.  (Stated for an arbitrary algebra and unit group.) -/
 theorem exists_homeomorph_exp_of_unipotent {R : Type*} [Ring R] [Module R A] (𝔫 : Submodule R A) (j : 𝒰 →* Aˣ)
     (hj : IsEmbedding j) {n : ℕ} (hn : ∀ N ∈ 𝔫, N ^ n = 0) (hU : ∀ u, ((j u : A) - 1) ^ n = 0)
     (hexp : ∀ N ∈ 𝔫, ∃ u, (j u : A) = exp N) (hlog : ∀ u, log (j u : A) ∈ 𝔫) :
@@ -55,7 +49,7 @@ theorem exists_homeomorph_exp_of_unipotent {R : Type*} [Ring R] [Module R A] (�
       ∀ u, ((e.symm u : ↥𝔫) : A) = log (j u : A) := by
   choose f hf using fun N : ↥𝔫 => hexp N N.2
   have hinv : ∀ N : ↥𝔫, ((j (f N))⁻¹ : Aˣ) = exp (-(N : A)) := fun N =>
-    Units.val_inv_eq_exp_neg ⟨n, hn N N.2⟩ (hf N)
+    val_inv_eq_exp_neg_of_val_eq_exp ⟨n, hn N N.2⟩ (hf N)
   have hcf : Continuous f := by
     rw [hj.continuous_iff, Units.continuous_iff]
     refine ⟨?_, ?_⟩
@@ -85,7 +79,8 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CharZero 𝕜] [LocallyC
 /-- **Left translation in exponential coordinates preserves additive Haar measure**, hence the
 image under `exp` of an additive Haar measure of `𝔫` is left invariant on `𝒰`.  Hypotheses: those
 of `exists_homeomorph_exp_of_unipotent` (with `e` the homeomorphism), and a decreasing
-multiplicative filtration `I` of `A` with `𝔫 ⊆ I 1` and `I m = 0`. -/
+multiplicative filtration `I` of `A` with `𝔫 ⊆ I 1` and `I m = 0`.  (Stated for an arbitrary
+algebra and unit group.) -/
 theorem isMulLeftInvariant_map_of_unipotent
     (𝔫 : Submodule 𝕜 A) [MeasurableSpace ↥𝔫] [BorelSpace ↥𝔫]
     (j : 𝒰 →* Aˣ) {n : ℕ} (hn : ∀ N ∈ 𝔫, N ^ n = 0) (hU : ∀ u, ((j u : A) - 1) ^ n = 0)
@@ -136,7 +131,7 @@ theorem isMulLeftInvariant_map_of_unipotent
     hcomp, ← Measure.map_map e.continuous.measurable hTc.measurable, hT.map_eq]
 
 /-- **`exp` carries additive Haar measure of `𝔫` to Haar measure of `𝒰`** (hypotheses of
-`isMulLeftInvariant_map_of_unipotent`). -/
+`isMulLeftInvariant_map_of_unipotent`; an arbitrary algebra and unit group). -/
 theorem isHaarMeasure_map_of_unipotent
     (𝔫 : Submodule 𝕜 A) [MeasurableSpace ↥𝔫] [BorelSpace ↥𝔫]
     (j : 𝒰 →* Aˣ) {n : ℕ} (hn : ∀ N ∈ 𝔫, N ^ n = 0) (hU : ∀ u, ((j u : A) - 1) ^ n = 0)
@@ -153,7 +148,8 @@ theorem isHaarMeasure_map_of_unipotent
 
 /-- **A Haar measure of `𝒰` in exponential coordinates is an additive Haar measure of `𝔫`**
 (hypotheses of `isMulLeftInvariant_map_of_unipotent`, `𝒰` locally compact and second countable):
-`μ_𝒰 ∘ exp` is a positive multiple of the image of any additive Haar measure. -/
+`μ_𝒰 ∘ exp` is a positive multiple of the image of any additive Haar measure.  (Stated for an
+arbitrary algebra and unit group.) -/
 theorem isAddHaarMeasure_map_symm_of_unipotent [LocallyCompactSpace 𝒰]
     [SecondCountableTopology 𝒰] (𝔫 : Submodule 𝕜 A) [MeasurableSpace ↥𝔫] [BorelSpace ↥𝔫]
     [LocallyCompactSpace ↥𝔫]

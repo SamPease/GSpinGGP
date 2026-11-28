@@ -23,7 +23,7 @@ For a pair of isotropic flags with unipotent radical `U = N_{F_W} × N_{F_V} ⊆
   `expA` is the finite exponential (`GGPData.expA_eq_exp_of_mem_lieUnip`).
 * `GGPData.exists_homeomorph_lieUnip_parabolicU`: **`exp : 𝔲 → U(F)` is a homeomorphism**, with
   inverse the finite logarithm.
-* `GGPData.isHaarMeasure_map_expHomeomorph`, `GGPData.isAddHaarMeasure_map_symm_expHomeomorph`:
+* `GGPData.isHaarMeasure_map_expHomeomorph`, `GGPData.exists_isAddHaarMeasure_lieUnip_eq_expA_image`:
   **`exp` carries additive Haar measure of `𝔲` to Haar measure of `U(F)`** and back.
 
 These are the facts on `U(F)` used in Waldspurger 2010 §8.2 (the change of variables
@@ -279,7 +279,7 @@ theorem exists_wtFilAmb_eq_bot (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.Q
     Submodule.mem_bot] at h2
   exact (Submodule.mem_bot F).2 (Prod.ext h1 h2)
 
-instance borelSpace_lieUnip (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV) :
+instance instBorelSpaceLieUnip (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV) :
     BorelSpace ↥(d.lieUnip FW FV) := ⟨rfl⟩
 
 /-- **`exp` carries additive Haar measure of `𝔲` to Haar measure of `U(F)`**: for the
