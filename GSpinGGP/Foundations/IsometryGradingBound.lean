@@ -266,7 +266,7 @@ omit [LocallyCompactSpace F] in
 /-- **Inverses of isometries are bounded by the isometries**: the inverse of an isometry `h` is
 its adjoint `h⁻¹ x = b^♯⁻¹(b(x, h ·))`, which depends linearly, hence continuously, on `h`. -/
 theorem exists_norm_inv_le [CompleteSpace F] (hQ : (bform Q).Nondegenerate) :
-    ∃ K : ℝ, ∀ h : V ≃ₗ[F] V, (∀ v, Q (h v) = Q v) →
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ h : V ≃ₗ[F] V, (∀ v, Q (h v) = Q v) →
       ‖LinearMap.toContinuousLinearMap (h.symm : V →ₗ[F] V)‖ ≤
         K * ‖LinearMap.toContinuousLinearMap (h : V →ₗ[F] V)‖ := by
   set D := (bform Q).toDual hQ
@@ -285,7 +285,7 @@ theorem exists_norm_inv_le [CompleteSpace F] (hQ : (bform Q).Nondegenerate) :
   let Ψ : (V →L[F] V) →ₗ[F] (V →L[F] V) :=
     (LinearMap.toContinuousLinearMap : (V →ₗ[F] V) ≃ₗ[F] (V →L[F] V)).toLinearMap ∘ₗ Φ ∘ₗ
       (LinearMap.toContinuousLinearMap : (V →ₗ[F] V) ≃ₗ[F] (V →L[F] V)).symm.toLinearMap
-  refine ⟨‖LinearMap.toContinuousLinearMap Ψ‖, fun h hh => ?_⟩
+  refine ⟨‖LinearMap.toContinuousLinearMap Ψ‖, norm_nonneg _, fun h hh => ?_⟩
   have e : LinearMap.toContinuousLinearMap Ψ (LinearMap.toContinuousLinearMap (h : V →ₗ[F] V)) =
       LinearMap.toContinuousLinearMap (h.symm : V →ₗ[F] V) := by
     change LinearMap.toContinuousLinearMap (Φ (LinearMap.toContinuousLinearMap.symm
