@@ -34,7 +34,7 @@ theorem eq_one_of_map_reflectionPair_comm (Q : QuadraticForm K V) (hQ : Q.Nondeg
     χ = 1 := by
   have hcl := TauCeti.QuadraticMap.closure_reflection_mul_eq_specialOrthogonalGroup Q hQ
   refine MonoidHom.ext fun ⟨g, hg⟩ => ?_
-  show χ ⟨g, hg⟩ = 1
+  change χ ⟨g, hg⟩ = 1
   have hg' : g ∈ Submonoid.closure {g : V ≃ₗ[K] V |
       ∃ (v w : V) (_ : Invertible (Q v)) (_ : Invertible (Q w)),
         reflection Q v * reflection Q w = g} := by

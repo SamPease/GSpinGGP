@@ -11,11 +11,17 @@ import GSpinGGP.Foundations.ReflectionCharacter
 
 Waldspurger (*Une formule intégrale reliée à la conjecture locale de Gross–Prasad*, Compositio
 Math. 146 (2010), arXiv:0902.1875v1, §7.2) uses Haar measures on `U(F)`, `H(F)` and
-`U(F)H(F)` with `d(uh) = du dh`, and the quotient measure on `U(F)H(F)\G(F)`.  This file proves
-the topological facts these need:
+`U(F)H(F)` with `d(uh) = du dh`, and the quotient measure on `U(F)H(F)\G(F)`.  This file
+constructs them (the fields `μU`, `μH`, `μUH`, `μUH_prod`, `m` of `W1Input`):
 
-* `isClosed_UV`, `isClosed_HV`, `isClosed_UHV`: `U(F)`, `H(F)` and `U(F)H(F)` are closed in
-  `GL(V)`, hence (`isClosed_Ubar`, …) in `G(F)`, and so locally compact.
+* `isClosed_Ubar`, `isClosed_Hbar'`, `isClosed_UHbar`: `U(F)`, `H(F)` and `U(F)H(F)` are closed
+  in `G(F)`, hence locally compact; `exists_homeomorph_Ubar_prod_Hbar'`: `U(F) × H(F) ≅ U(F)H(F)`.
+* `exists_haar_UHbar_prod`: `d(uh) = du dh` is a Haar measure (conjugation by `H(F)` preserves
+  `du`, by a reflection argument and Cartan–Dieudonné).
+* `modularCharacter_SOV`, `isMulRightInvariant_haar_UHbar`: `G(F)` and `U(F)H(F)` are unimodular.
+* `exists_isWeilMeasure_UHbar`: the quotient measure (axiom `weil_quotient_radon`).
+* `nonempty_w1Input_of_isHypPlane_of_lie`: a `W1Input` exists for `W` a hyperbolic plane once the
+  Lie-algebra measures `μ𝔥`, `μ𝔲` are given.
 -/
 
 noncomputable section
@@ -249,7 +255,8 @@ private theorem isClosed_soEndW : IsClosed (soEndW L) :=
   (L.QW.isClosed_setOfPred_forall_map_app L.QW.continuous).inter
     (isClosed_eq TauCeti.continuous_linearMap_det continuous_const)
 
-private theorem continuous_extGrp : Continuous (L.extGrp : Module.End F L.W → Module.End F L.V) := by
+private theorem continuous_extGrp :
+    Continuous (L.extGrp : Module.End F L.W → Module.End F L.V) := by
   have e : (L.extGrp : Module.End F L.W → Module.End F L.V) =
       fun A => L.extLie A + L.extGrp 0 := by
     funext A
@@ -285,13 +292,13 @@ theorem isClosed_UHV : IsClosed (L.UHV : Set L.EndVˣ) := by
       rw [hinv]
       exact compWₗ_mul_extGrp L hn' _
     refine ⟨⟨?_, ?_⟩, ?_⟩
-    · show c' _ * c _ = 1
+    · change c' _ * c _ = 1
       rw [hcx, hcx']
       exact Units.inv_mul g
-    · show c _ ∈ soEndW L
+    · change c _ ∈ soEndW L
       rw [hcx]
       exact ⟨hg.1, hg.2⟩
-    · show L.asV ((n * L.extU g : L.EndVˣ) : L.EndV) * L.extGrp (c' _) ∈ nEnd L
+    · change L.asV ((n * L.extU g : L.EndVˣ) : L.EndV) * L.extGrp (c' _) ∈ nEnd L
       rw [hcx']
       have e : L.asV ((n * L.extU g : L.EndVˣ) : L.EndV) *
           L.extGrp (L.asW ((g⁻¹ : L.EndWˣ) : L.EndW)) = L.asV (n : L.EndV) := by
@@ -423,7 +430,7 @@ theorem exists_homeomorph_Ubar_prod_Hbar' :
         ((continuous_cW' L).comp (continuous_subtypeVal.comp continuous_subtypeVal))⟩
   have hu : ∀ x : ↥L.UHbar, (x : ↥L.SOV) * ((hpart x : ↥L.SOV))⁻¹ ∈ L.Ubar := fun x => by
     obtain ⟨n, hn, g, hg, hx⟩ := decomp L x
-    show ((x : ↥L.SOV) : L.EndVˣ) * (L.extU (gW L x))⁻¹ ∈ L.UV
+    change ((x : ↥L.SOV) : L.EndVˣ) * (L.extU (gW L x))⁻¹ ∈ L.UV
     rw [gW_eq L hn hx, hx, mul_inv_cancel_right]
     exact hn
   let upart : ↥L.UHbar → ↥L.Ubar := fun x => ⟨(x : ↥L.SOV) * ((hpart x : ↥L.SOV))⁻¹, hu x⟩
@@ -616,7 +623,7 @@ private def extLE : (L.W ≃ₗ[F] L.W) →* L.EndVˣ :=
 private def psiW : TauCeti.QuadraticMap.specialOrthogonalGroup L.QW →*
     Subgroup.normalizer (L.UV : Set L.EndVˣ) where
   toFun g := ⟨extLE L g, L.HV_le_normalizer ⟨_, by
-      show (LinearMap.GeneralLinearGroup.generalLinearEquiv F L.W)
+      change (LinearMap.GeneralLinearGroup.generalLinearEquiv F L.W)
         ((LinearMap.GeneralLinearGroup.generalLinearEquiv F L.W).symm g) ∈ SOGrp L.QW
       rw [MulEquiv.apply_symm_apply, SOGrp_eq_specialOrthogonalGroup]
       exact g.2, rfl⟩⟩
@@ -640,7 +647,7 @@ private theorem haarCharU_psiW (g : TauCeti.QuadraticMap.specialOrthogonalGroup 
       set ρ : L.EndWˣ := (LinearMap.GeneralLinearGroup.generalLinearEquiv F L.W).symm
         (TauCeti.QuadraticMap.reflection L.QW v)
       have hρ : ∀ x, L.QW (L.asW (ρ : L.EndW) x) = L.QW x := fun x => by
-        show L.QW (TauCeti.QuadraticMap.reflection L.QW v x) = L.QW x
+        change L.QW (TauCeti.QuadraticMap.reflection L.QW v x) = L.QW x
         exact (TauCeti.QuadraticMap.mem_orthogonalGroup_iff.1
           (TauCeti.QuadraticMap.reflection_mem_orthogonalGroup L.QW v)) x
       set ρN : Subgroup.normalizer (L.UV : Set L.EndVˣ) :=
@@ -654,7 +661,8 @@ private theorem haarCharU_psiW (g : TauCeti.QuadraticMap.specialOrthogonalGroup 
             (TauCeti.QuadraticMap.reflection L.QW v * TauCeti.QuadraticMap.reflection L.QW w) *
             (extLE L (TauCeti.QuadraticMap.reflection L.QW v))⁻¹
         rw [← map_inv, ← map_mul, ← map_mul,
-          TauCeti.QuadraticMap.reflection_inv, ← mul_assoc, TauCeti.QuadraticMap.reflection_mul_self, one_mul]
+          TauCeti.QuadraticMap.reflection_inv, ← mul_assoc,
+          TauCeti.QuadraticMap.reflection_mul_self, one_mul]
       change haarCharU L _ = haarCharU L _
       rw [e, haarCharU_conj])
   exact DFunLike.congr_fun h g
@@ -669,7 +677,7 @@ private theorem map_conjUbar_eq (h : ↥L.Hbar') (μU : Measure ↥L.Ubar) [μU.
       TauCeti.QuadraticMap.specialOrthogonalGroup L.QW := by
     rw [← SOGrp_eq_specialOrthogonalGroup]; exact hg
   have hψ : (psiW L ⟨_, hg'⟩ : L.EndVˣ) = ((h : ↥L.SOV) : L.EndVˣ) := by
-    show L.extU ((LinearMap.GeneralLinearGroup.generalLinearEquiv F L.W).symm
+    change L.extU ((LinearMap.GeneralLinearGroup.generalLinearEquiv F L.W).symm
       ((LinearMap.GeneralLinearGroup.generalLinearEquiv F L.W) g)) = _
     exact (congrArg L.extU (MulEquiv.symm_apply_apply _ g)).trans hgh
   refine ⟨hψ ▸ (psiW L ⟨_, hg'⟩).2, ?_⟩
@@ -715,7 +723,8 @@ theorem exists_haar_UHbar_prod (μU : Measure ↥L.Ubar) [μU.IsHaarMeasure]
     have hm2 : Measurable (fun h : ↥L.Hbar' => h₀ * h) :=
       (continuous_const.mul continuous_id : Continuous fun h : ↥L.Hbar' => h₀ * h).measurable
     have hme : Measurable (fun x : ↥L.UHbar => e (u₀, h₀) * x) :=
-      (continuous_const.mul continuous_id : Continuous fun x : ↥L.UHbar => e (u₀, h₀) * x).measurable
+      (continuous_const.mul continuous_id :
+        Continuous fun x : ↥L.UHbar => e (u₀, h₀) * x).measurable
     have hT : Measurable T := hm1.prodMap hm2
     have hcomp : (fun x => e (u₀, h₀) * x) ∘ e = e ∘ T := by
       funext ⟨u, h⟩
@@ -758,7 +767,7 @@ private def extLV : (L.V ≃ₗ[F] L.V) →* L.EndVˣ :=
 /-- `SO(V) → G(F)`. -/
 private def psiV : TauCeti.QuadraticMap.specialOrthogonalGroup L.QV →* ↥L.SOV where
   toFun g := ⟨extLV L g, by
-    show (LinearMap.GeneralLinearGroup.generalLinearEquiv F L.V)
+    change (LinearMap.GeneralLinearGroup.generalLinearEquiv F L.V)
       ((LinearMap.GeneralLinearGroup.generalLinearEquiv F L.V).symm g) ∈ SOGrp L.QV
     rw [MulEquiv.apply_symm_apply, SOGrp_eq_specialOrthogonalGroup]
     exact g.2⟩
@@ -789,7 +798,7 @@ theorem modularCharacter_SOV (x : ↥L.SOV) : Measure.modularCharacter x = 1 := 
     (fun v w _ _ => by
       set ρ : L.EndVˣ := extLV L (TauCeti.QuadraticMap.reflection L.QV v)
       have hρ : ∀ x, L.QV (L.asV (ρ : L.EndV) x) = L.QV x := fun x => by
-        show L.QV (TauCeti.QuadraticMap.reflection L.QV v x) = L.QV x
+        change L.QV (TauCeti.QuadraticMap.reflection L.QV v x) = L.QV x
         exact (TauCeti.QuadraticMap.mem_orthogonalGroup_iff.1
           (TauCeti.QuadraticMap.reflection_mem_orthogonalGroup L.QV v)) x
       have hρinv : ρ⁻¹ = ρ := by
@@ -935,12 +944,12 @@ private def conjUHbar (g : L.EndWˣ) (hg : ∀ w, L.QW (L.asW (g : L.EndW) w) = 
 private def psiUH : TauCeti.QuadraticMap.specialOrthogonalGroup L.QW →* ↥L.UHbar where
   toFun g := ⟨⟨extLE L g, L.extU_mem_SOu (g := (LinearMap.GeneralLinearGroup.generalLinearEquiv
       F L.W).symm g) (by
-      show (LinearMap.GeneralLinearGroup.generalLinearEquiv F L.W)
+      change (LinearMap.GeneralLinearGroup.generalLinearEquiv F L.W)
         ((LinearMap.GeneralLinearGroup.generalLinearEquiv F L.W).symm g) ∈ SOGrp L.QW
       rw [MulEquiv.apply_symm_apply, SOGrp_eq_specialOrthogonalGroup]
       exact g.2)⟩,
     Subgroup.subset_closure (Or.inl ⟨_, by
-      show (LinearMap.GeneralLinearGroup.generalLinearEquiv F L.W)
+      change (LinearMap.GeneralLinearGroup.generalLinearEquiv F L.W)
         ((LinearMap.GeneralLinearGroup.generalLinearEquiv F L.W).symm g) ∈ SOGrp L.QW
       rw [MulEquiv.apply_symm_apply, SOGrp_eq_specialOrthogonalGroup]
       exact g.2, rfl⟩)⟩
@@ -962,7 +971,7 @@ private theorem modularCharacter_psiUH (g : TauCeti.QuadraticMap.specialOrthogon
       set ρ : L.EndWˣ := (LinearMap.GeneralLinearGroup.generalLinearEquiv F L.W).symm
         (TauCeti.QuadraticMap.reflection L.QW v)
       have hρ : ∀ x, L.QW (L.asW (ρ : L.EndW) x) = L.QW x := fun x => by
-        show L.QW (TauCeti.QuadraticMap.reflection L.QW v x) = L.QW x
+        change L.QW (TauCeti.QuadraticMap.reflection L.QW v x) = L.QW x
         exact (TauCeti.QuadraticMap.mem_orthogonalGroup_iff.1
           (TauCeti.QuadraticMap.reflection_mem_orthogonalGroup L.QW v)) x
       have hρe : L.extU ρ = extLE L (TauCeti.QuadraticMap.reflection L.QW v) := rfl
@@ -1022,7 +1031,7 @@ instance isMulRightInvariant_haar_UHbar :
       L.isClosed_SOV.isClosedEmbedding_subtypeVal.comp
         L.isClosed_UHbar.isClosedEmbedding_subtypeVal
     refine map_mul_right_haar_of_zpow_mem_compact (hemb.isCompact_preimage hC) fun k => ?_
-    show (((xu ^ k : ↥L.UHbar) : ↥L.SOV) : L.EndVˣ) ∈ C
+    change (((xu ^ k : ↥L.UHbar) : ↥L.SOV) : L.EndVˣ) ∈ C
     rw [Subgroup.coe_zpow, Subgroup.coe_zpow]
     exact hCn k
   have hh : Measure.map (· * xh) (Measure.haar : Measure ↥L.UHbar) = Measure.haar :=
