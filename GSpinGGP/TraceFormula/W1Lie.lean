@@ -173,6 +173,20 @@ instance instBorelSpaceSoW : BorelSpace ↥L.soW := ⟨rfl⟩
 instance instMeasurableSpaceSoV : MeasurableSpace ↥L.soV := borel _
 instance instBorelSpaceSoV : BorelSpace ↥L.soV := ⟨rfl⟩
 
+/-- **`G(F) = SO(V)(F)` is closed in `GL(V)`**: the preimage of the closed `SO(V)`
+(`isClosed_SOGrp`) under the homeomorphism `GL(V) ≅ Aut(V)`. -/
+theorem isClosed_SOV : IsClosed (L.SOV : Set L.EndVˣ) := by
+  have hV : Continuous fun u : L.EndVˣ =>
+      LinearMap.GeneralLinearGroup.generalLinearEquiv F L.V u := by
+    rw [TauCeti.continuous_linearEquiv_iff]
+    exact ⟨Units.continuous_val, Units.continuous_coe_inv⟩
+  exact (isClosed_SOGrp L.QV).preimage hV
+
+instance instLocallyCompactSpaceSOV : LocallyCompactSpace ↥L.SOV :=
+  subgroup_locallyCompactSpace_of_isClosed F L.EndV L.SOV L.isClosed_SOV
+
+instance instT2SpaceSOV : T2Space ↥L.SOV := subgroup_t2Space F L.EndV L.SOV
+
 /-- `𝔲 = Lie(U)` (`lieN`), with the module topology. -/
 def lieU : Submodule F L.EndV := L.lieN
 
