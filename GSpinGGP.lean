@@ -114,6 +114,7 @@ import GSpinGGP.TraceFormula.DescentNbhd
 import GSpinGGP.TraceFormula.LieDescent
 import GSpinGGP.GGP.ContractionWeight
 import GSpinGGP.TraceFormula.LieScuspSteps
+import GSpinGGP.TraceFormula.UnipotentExp
 import GSpinGGP.TraceFormula.LuoTorus
 import GSpinGGP.TraceFormula.LuoTorusExp
 import GSpinGGP.TraceFormula.LuoTorusIntegral
