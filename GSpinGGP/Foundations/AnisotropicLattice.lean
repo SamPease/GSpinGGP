@@ -2,7 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import GSpinGGP.Foundations.LocalGroups
+import Mathlib.Analysis.Normed.Ring.Ultra
 import Mathlib.Algebra.Module.Lattice.Full
 import Mathlib.Topology.Algebra.Valued.LocallyCompact
 import Mathlib.Topology.MetricSpace.Contracting
@@ -13,7 +13,8 @@ import TauCeti.LinearAlgebra.QuadraticForm.Radical
 # The integral vectors of an anisotropic form over a `p`-adic field form a lattice
 
 Let `Q` be an anisotropic quadratic form on a finite-dimensional vector space `U` over a complete
-ultrametric field `F`.  Then `‖polar Q x y‖² ≤ ‖Q x‖ ‖Q y‖` (`QuadraticMap.Anisotropic.norm_polar_sq_le`),
+ultrametric field `F`.  Then `‖polar Q x y‖² ≤ ‖Q x‖ ‖Q y‖`
+(`QuadraticMap.Anisotropic.norm_polar_sq_le`),
 hence `x ↦ ‖Q x‖` satisfies the ultrametric inequality
 (`QuadraticMap.Anisotropic.norm_apply_add_le_max`), and for `F` locally compact and `r > 0` the set
 `{x : ‖Q x‖ ≤ r}` is the coordinate lattice `{x : ‖f.repr x j‖ ≤ 1 ∀ j}` of a basis `f` of `U`
@@ -22,7 +23,8 @@ hence `x ↦ ‖Q x‖` satisfies the ultrametric inequality
 Waldspurger 2010, §7.1, in every residue characteristic.
 
 The inequality for `polar` comes from a root of a quadratic polynomial: if
-`‖b‖² > ‖a c‖` then `a t² + b t + c` has a root (`exists_mul_sq_add_mul_add_eq_zero`, from the
+`‖b‖² > ‖a c‖` then `a t² + b t + c` has a root
+(`IsUltrametricDist.exists_mul_sq_add_mul_add_eq_zero`, from the
 root of `u² + u + ε` for `‖ε‖ < 1` given by the contraction `u ↦ -(u² + ε)` of the ball of
 radius `‖ε‖`); applied to `Q (t x + y) = t² Q x + t polar Q x y + Q y` it gives an isotropic
 vector unless `y` is a multiple of `x`, where the inequality holds because `‖4‖ ≤ 1`.
@@ -44,8 +46,10 @@ variable {F : Type*} [NontriviallyNormedField F] [CompleteSpace F] [IsUltrametri
 
 /-- **`u² + u + ε` has a root when `‖ε‖ < 1`** over a complete ultrametric field (in every
 residue characteristic): the map `u ↦ -(u² + ε)` is a contraction of the closed ball of radius
-`‖ε‖` with constant `‖ε‖`. -/
-theorem _root_.exists_sq_add_self_add_eq_zero {ε : F} (hε : ‖ε‖ < 1) :
+`‖ε‖` with constant `‖ε‖`.  When `𝒪_F` is a discrete valuation ring the root also follows from
+Tau Ceti's Hensel lemma `TauCeti.HenselianRing.exists_sq_add_eq_of_mem` (through
+`Valued.integer.isAdicComplete_maximalIdeal`); the contraction needs no discreteness. -/
+theorem IsUltrametricDist.exists_sq_add_self_add_eq_zero {ε : F} (hε : ‖ε‖ < 1) :
     ∃ u : F, u ^ 2 + u + ε = 0 := by
   set ρ := ‖ε‖ with hρ
   have hρ0 : 0 ≤ ρ := norm_nonneg ε
@@ -64,8 +68,8 @@ theorem _root_.exists_sq_add_self_add_eq_zero {ε : F} (hε : ‖ε‖ < 1) :
   let f : s → s := hmaps.restrict _ _ _
   have hf : ContractingWith ‖ε‖₊ f := by
     refine ⟨by rw [← NNReal.coe_lt_coe]; exact hε, LipschitzWith.of_dist_le_mul fun x y => ?_⟩
-    have hx := x.2
-    have hy := y.2
+    have hx := x.prop
+    have hy := y.prop
     rw [Metric.mem_closedBall, dist_zero_right] at hx hy
     change dist (-((x : F) ^ 2 + ε)) (-((y : F) ^ 2 + ε)) ≤ ρ * dist (x : F) y
     rw [dist_eq_norm, dist_eq_norm, show -((x : F) ^ 2 + ε) - -((y : F) ^ 2 + ε) =
@@ -80,7 +84,7 @@ theorem _root_.exists_sq_add_self_add_eq_zero {ε : F} (hε : ‖ε‖ < 1) :
 
 /-- **A quadratic `a t² + b t + c` with `‖a c‖ < ‖b‖²` has a root** over a complete ultrametric
 field: `t = (b / a) u` with `u² + u + a c / b² = 0`. -/
-theorem _root_.exists_mul_sq_add_mul_add_eq_zero {a b c : F} (ha : a ≠ 0)
+theorem IsUltrametricDist.exists_mul_sq_add_mul_add_eq_zero {a b c : F} (ha : a ≠ 0)
     (h : ‖a * c‖ < ‖b‖ ^ 2) : ∃ t : F, a * t ^ 2 + b * t + c = 0 := by
   have hb : b ≠ 0 := by
     rintro rfl
@@ -89,7 +93,7 @@ theorem _root_.exists_mul_sq_add_mul_add_eq_zero {a b c : F} (ha : a ≠ 0)
   have hε : ‖a * c / b ^ 2‖ < 1 := by
     rw [norm_div, norm_pow, div_lt_one (by positivity)]
     exact h
-  obtain ⟨u, hu⟩ := exists_sq_add_self_add_eq_zero hε
+  obtain ⟨u, hu⟩ := IsUltrametricDist.exists_sq_add_self_add_eq_zero hε
   refine ⟨b / a * u, ?_⟩
   have : a * (b / a * u) ^ 2 + b * (b / a * u) + c = b ^ 2 / a * (u ^ 2 + u + a * c / b ^ 2) := by
     field_simp
@@ -104,7 +108,7 @@ variable {F : Type*} [NontriviallyNormedField F] [CompleteSpace F] [IsUltrametri
 
 /-- **Cauchy–Schwarz for an anisotropic form over a complete ultrametric field**:
 `‖polar Q x y‖² ≤ ‖Q x‖ ‖Q y‖`.  Otherwise `Q (t • x + y) = t² Q x + t polar Q x y + Q y` has a
-root `t` (`exists_mul_sq_add_mul_add_eq_zero`), so `y = -t • x`, and then
+root `t` (`IsUltrametricDist.exists_mul_sq_add_mul_add_eq_zero`), so `y = -t • x`, and then
 `polar Q x y ^ 2 = 4 Q x Q y`, which is impossible as `‖4‖ ≤ 1`. -/
 theorem Anisotropic.norm_polar_sq_le (hQ : Q.Anisotropic) (x y : U) :
     ‖polar Q x y‖ ^ 2 ≤ ‖Q x‖ * ‖Q y‖ := by
@@ -113,7 +117,8 @@ theorem Anisotropic.norm_polar_sq_le (hQ : Q.Anisotropic) (x y : U) :
   have hx : Q x ≠ 0 := by
     intro h0
     simp [hQ x h0] at hlt
-  obtain ⟨t, ht⟩ := exists_mul_sq_add_mul_add_eq_zero (b := polar Q x y) (c := Q y) hx
+  obtain ⟨t, ht⟩ := IsUltrametricDist.exists_mul_sq_add_mul_add_eq_zero (b := polar Q x y)
+    (c := Q y) hx
     (by rw [norm_mul]; exact hlt)
   have h0 : Q (t • x + y) = 0 := by
     rw [QuadraticMap.map_add Q, QuadraticMap.map_smul, polar_smul_left, smul_eq_mul, smul_eq_mul]
@@ -153,12 +158,14 @@ section Lattice
 
 open scoped NormedField Valued
 
-variable {F : Type*} [NontriviallyNormedField F] [GSpinGGP.LocalField F] [IsUltrametricDist F]
+variable {F : Type*} [NontriviallyNormedField F] [CompleteSpace F] [LocallyCompactSpace F]
+  [IsUltrametricDist F] [Invertible (2 : F)]
   {U : Type*} [AddCommGroup U] [Module F U] {Q : QuadraticForm F U}
 
+omit [CompleteSpace F] [Invertible (2 : F)] in
 /-- The valuation ring of a locally compact ultrametric field is compact (it is the closed unit
 ball, and the field is proper). -/
-theorem _root_.compactSpace_valuedInteger : CompactSpace 𝒪[F] := by
+private theorem compactSpace_valuedInteger : CompactSpace 𝒪[F] := by
   have : ProperSpace F := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace F
   have h : IsCompact (𝒪[F] : Set F) := by
     convert isCompact_closedBall (0 : F) 1
@@ -166,9 +173,9 @@ theorem _root_.compactSpace_valuedInteger : CompactSpace 𝒪[F] := by
     simp [Valued.integer.mem_iff]
   exact isCompact_iff_compactSpace.mp h
 
-omit [GSpinGGP.LocalField F] [IsUltrametricDist F] in
+omit [CompleteSpace F] [LocallyCompactSpace F] [IsUltrametricDist F] [Invertible (2 : F)] in
 /-- Small nonzero scalars: for `r > 0` some `s ≠ 0` has `‖s‖² C ≤ r`. -/
-theorem _root_.exists_ne_zero_norm_sq_mul_le (C : ℝ) {r : ℝ} (hr : 0 < r) :
+private theorem exists_ne_zero_norm_sq_mul_le (C : ℝ) {r : ℝ} (hr : 0 < r) :
     ∃ s : F, s ≠ 0 ∧ ‖s‖ ^ 2 * C ≤ r := by
   have hpos : 0 < min 1 (r / (|C| + 1)) := lt_min one_pos (by positivity)
   obtain ⟨s, hs0, hs⟩ := NormedField.exists_norm_lt F hpos
@@ -183,14 +190,15 @@ theorem _root_.exists_ne_zero_norm_sq_mul_le (C : ℝ) {r : ℝ} (hr : 0 < r) :
           ((mul_le_of_le_one_left (abs_nonneg C) h1).trans (by linarith)) hs0.le
     _ ≤ r := h3
 
-omit [GSpinGGP.LocalField F] [IsUltrametricDist F] in
+omit [CompleteSpace F] [LocallyCompactSpace F] [IsUltrametricDist F] [Invertible (2 : F)] in
 /-- Large scalars: some `t ≠ 0` has `C ≤ ‖t‖²`. -/
-theorem _root_.exists_ne_zero_le_norm_sq (C : ℝ) : ∃ t : F, t ≠ 0 ∧ C ≤ ‖t‖ ^ 2 := by
+private theorem exists_ne_zero_le_norm_sq (C : ℝ) : ∃ t : F, t ≠ 0 ∧ C ≤ ‖t‖ ^ 2 := by
   obtain ⟨t, ht⟩ := NormedField.exists_lt_norm F (max C 1)
   have h1 : 1 < ‖t‖ := (le_max_right C 1).trans_lt ht
   refine ⟨t, norm_pos_iff.1 (one_pos.trans h1), ?_⟩
   nlinarith [le_max_left C 1]
 
+omit [LocallyCompactSpace F] [Invertible (2 : F)] in
 /-- **`{x : ‖Q x‖ ≤ r}` as an `𝒪_F`-submodule**, for `Q` anisotropic: closed under addition by
 the ultrametric inequality `Anisotropic.norm_apply_add_le_max`. -/
 def Anisotropic.normLeSubmodule (hQ : Q.Anisotropic) {r : ℝ} (hr : 0 ≤ r) :
@@ -201,11 +209,12 @@ def Anisotropic.normLeSubmodule (hQ : Q.Anisotropic) {r : ℝ} (hr : 0 ≤ r) :
   smul_mem' c x hx := by
     change ‖Q ((c : F) • x)‖ ≤ r
     rw [QuadraticMap.map_smul, smul_eq_mul, norm_mul, norm_mul]
-    have hc : ‖(c : F)‖ ≤ 1 := Valued.integer.mem_iff.1 c.2
+    have hc : ‖(c : F)‖ ≤ 1 := Valued.integer.mem_iff.1 c.prop
     have hx' : ‖Q x‖ ≤ r := hx
     calc ‖(c : F)‖ * ‖(c : F)‖ * ‖Q x‖ ≤ 1 * 1 * ‖Q x‖ := by gcongr
       _ ≤ r := by simpa using hx'
 
+omit [LocallyCompactSpace F] [Invertible (2 : F)] in
 theorem Anisotropic.mem_normLeSubmodule (hQ : Q.Anisotropic) {r : ℝ} (hr : 0 ≤ r) {x : U} :
     x ∈ hQ.normLeSubmodule hr ↔ ‖Q x‖ ≤ r := Iff.rfl
 
@@ -281,7 +290,7 @@ theorem Anisotropic.exists_basis_setOf_norm_apply_le [FiniteDimensional F U]
   refine forall_congr' fun j => ⟨?_, fun hj => ⟨⟨_, Valued.integer.mem_iff.2 hj⟩, rfl⟩⟩
   rintro ⟨c, hc⟩
   rw [← hc]
-  exact Valued.integer.mem_iff.1 c.2
+  exact Valued.integer.mem_iff.1 c.prop
 
 end Lattice
 
