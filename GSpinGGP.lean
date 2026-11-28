@@ -135,6 +135,7 @@ import GSpinGGP.TraceFormula.W1InputData
 import GSpinGGP.Literature.WaldspurgerLie
 import GSpinGGP.TraceFormula.W1Untruncated
 import GSpinGGP.TraceFormula.LieHypW
+import GSpinGGP.TraceFormula.W1InputMeasures
 import GSpinGGP.Literature.Parabolic
 import GSpinGGP.Literature.Tits
 import GSpinGGP.Literature.WaldspurgerXi
