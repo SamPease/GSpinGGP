@@ -16,6 +16,8 @@ import GSpinGGP.Foundations.ExpHaar
 import GSpinGGP.Foundations.FiltrationHaar
 import GSpinGGP.Foundations.WtFilLie
 import GSpinGGP.Foundations.ExpFiltration
+import GSpinGGP.Foundations.NilpotentConj
+import GSpinGGP.Foundations.UnipotentHaar
 import GSpinGGP.Foundations.ExpDet
 import GSpinGGP.Foundations.TorusIntegrability
 import GSpinGGP.Foundations.EvaluationSpan
