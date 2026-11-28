@@ -51,7 +51,7 @@ theorem IsUniformizer.norm {ϖ : F} (hϖ : IsUniformizer ϖ) :
 end LuoDatum
 
 /-- Every `i ∈ ℤ` with `1 ≤ |i| ≤ n` is `±(k + 1)` for some `k : Fin n`. -/
-private theorem exists_fin_of_abs' {n : ℕ} {i : ℤ} (h1 : 1 ≤ |i|) (h2 : |i| ≤ n) :
+theorem exists_fin_of_one_le_abs {n : ℕ} {i : ℤ} (h1 : 1 ≤ |i|) (h2 : |i| ≤ n) :
     ∃ k : Fin n, i = (k : ℕ) + 1 ∨ i = -((k : ℕ) + 1 : ℤ) := by
   rcases le_or_gt 0 i with hi | hi
   · rw [abs_of_nonneg hi] at h1 h2
@@ -134,8 +134,8 @@ theorem SpecialLattice.isSpecialLattice {U : Type*} [AddCommGroup U] [Module F U
   refine ⟨S.Van, S.n, S.wZ, c, S.aniso, ?_, ?_, ?_, ?_, ?_⟩
   · -- `bform(w_i, w_j) = δ_{i,−j}`
     intro i j hi1 hi2' hj1 hj2
-    obtain ⟨k, rfl | rfl⟩ := exists_fin_of_abs' hi1 hi2' <;>
-    obtain ⟨l, rfl | rfl⟩ := exists_fin_of_abs' hj1 hj2
+    obtain ⟨k, rfl | rfl⟩ := exists_fin_of_one_le_abs hi1 hi2' <;>
+    obtain ⟨l, rfl | rfl⟩ := exists_fin_of_one_le_abs hj1 hj2
     · rw [S.wZ_pos, S.wZ_pos, hbf, S.polar_v_v, mul_zero,
         ite_eq_right (by omega)]
     · rw [S.wZ_pos, S.wZ_neg, LinearMap.map_smul, hbf, smul_eq_mul,
@@ -154,7 +154,7 @@ theorem SpecialLattice.isSpecialLattice {U : Type*} [AddCommGroup U] [Module F U
   · -- `w_i ⊥ V_an`
     intro i hi1 hi2' y hy
     rw [mem_hypOrth] at hy
-    obtain ⟨k, rfl | rfl⟩ := exists_fin_of_abs' hi1 hi2'
+    obtain ⟨k, rfl | rfl⟩ := exists_fin_of_one_le_abs hi1 hi2'
     · rw [S.wZ_pos, hbf, (hy k).1, mul_zero]
     · rw [S.wZ_neg, LinearMap.map_smul₂, hbf, (hy k).2, mul_zero,
         smul_zero]
