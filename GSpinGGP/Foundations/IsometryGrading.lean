@@ -3,6 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.GSpin
+import TauCeti.LinearAlgebra.BilinearForm.Isometry
 
 /-!
 # The split grading of a semisimple isometry
@@ -52,22 +53,14 @@ section Basic
 theorem bform_self (x : V) : bform Q x x = Q x :=
   QuadraticMap.associated_eq_self_apply K Q x
 
-/-- An isometry of `Q` preserves `b`. -/
-theorem bform_map_map (hs : ∀ v, Q (s v) = Q v) (x y : V) : bform Q (s x) (s y) = bform Q x y := by
-  simp only [bform, QuadraticMap.associated_apply, ← map_add, hs]
+/-- An isometry of `Q` preserves `b` (`bform_isometry`). -/
+theorem bform_map_map (hs : ∀ v, Q (s v) = Q v) (x y : V) : bform Q (s x) (s y) = bform Q x y :=
+  bform_isometry ⟨s, hs⟩ x y
 
-/-- A subspace on which `b` vanishes is totally isotropic. -/
-theorem isTotallyIsotropic_of_bform {A : Submodule K V}
-    (h : ∀ a ∈ A, ∀ a' ∈ A, bform Q a a' = 0) : IsTotallyIsotropic Q A := fun a ha => by
-  rw [← bform_self]; exact h a ha a ha
-
-/-- An isometry of a nondegenerate form is injective. -/
+/-- An isometry of a nondegenerate form is injective (Tau Ceti's `IsIsometry.injective`). -/
 theorem injective_of_isometry (hQ : (bform Q).Nondegenerate) (hs : ∀ v, Q (s v) = Q v) :
-    Function.Injective s := by
-  rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-  intro v hv
-  refine hQ.1 v fun y => ?_
-  rw [← bform_map_map hs, hv, map_zero, LinearMap.zero_apply]
+    Function.Injective s :=
+  TauCeti.BilinForm.IsIsometry.injective hQ.1 (bform_map_map hs)
 
 variable [FiniteDimensional K V]
 
