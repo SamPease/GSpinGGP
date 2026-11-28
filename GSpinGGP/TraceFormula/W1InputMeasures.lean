@@ -683,6 +683,69 @@ private theorem map_conjUbar_eq (h : ↥L.Hbar') (μU : Measure ↥L.Ubar) [μU.
 
 end HaarU
 
+/-! ## The Haar measure of `U(F)H(F)` with `d(uh) = du dh` -/
+
+section HaarUH
+
+/-- **`d(uh) = du dh`** (W1 §7.2): for Haar measures `du` on `U(F)` and `dh` on `H(F)`, the
+push-forward of `du ⊗ dh` under `(u, h) ↦ u h` (a homeomorphism,
+`exists_homeomorph_Ubar_prod_Hbar'`) is a Haar measure on `U(F)H(F)`.  Left translation by `h₀`
+acts on `(u, h)` by `(h₀ u h₀⁻¹, h₀ h)`, which preserves `du ⊗ dh` because conjugation by `H(F)`
+preserves `du` (`map_conjUbar_eq`).  This gives the fields `μUH`, `μUH_haar`, `μUH_prod` of
+`W1Input`. -/
+theorem exists_haar_UHbar_prod (μU : Measure ↥L.Ubar) [μU.IsHaarMeasure]
+    (μH : Measure ↥L.Hbar') [μH.IsHaarMeasure] :
+    ∃ μUH : Measure ↥L.UHbar, μUH.IsHaarMeasure ∧
+      ∀ φ : ↥L.UHbar → ℝ, Continuous φ → HasCompactSupport φ →
+        ∫ x, φ x ∂μUH = ∫ u, ∫ h, φ (Subgroup.inclusion L.Ubar_le_UHbar u *
+          Subgroup.inclusion L.Hbar'_le_UHbar h) ∂μH ∂μU := by
+  obtain ⟨e, he⟩ := L.exists_homeomorph_Ubar_prod_Hbar'
+  set ν : Measure (↥L.Ubar × ↥L.Hbar') := μU.prod μH
+  have hlinv : (ν.map e).IsMulLeftInvariant := by
+    refine ⟨fun g => ?_⟩
+    obtain ⟨⟨u₀, h₀⟩, rfl⟩ := e.surjective g
+    obtain ⟨hN, hmap⟩ := L.map_conjUbar_eq h₀ μU
+    set c := conjUbar L ⟨_, hN⟩
+    set T : ↥L.Ubar × ↥L.Hbar' → ↥L.Ubar × ↥L.Hbar' :=
+      Prod.map (fun u => u₀ * c u) (fun h => h₀ * h)
+    have hc : Measurable (c : ↥L.Ubar → ↥L.Ubar) := c.continuous.measurable
+    have hm0 : Measurable (fun u : ↥L.Ubar => u₀ * u) :=
+      (continuous_const.mul continuous_id : Continuous fun u : ↥L.Ubar => u₀ * u).measurable
+    have hm1 : Measurable (fun u : ↥L.Ubar => u₀ * c u) := hm0.comp hc
+    have hm2 : Measurable (fun h : ↥L.Hbar' => h₀ * h) :=
+      (continuous_const.mul continuous_id : Continuous fun h : ↥L.Hbar' => h₀ * h).measurable
+    have hme : Measurable (fun x : ↥L.UHbar => e (u₀, h₀) * x) :=
+      (continuous_const.mul continuous_id : Continuous fun x : ↥L.UHbar => e (u₀, h₀) * x).measurable
+    have hT : Measurable T := hm1.prodMap hm2
+    have hcomp : (fun x => e (u₀, h₀) * x) ∘ e = e ∘ T := by
+      funext ⟨u, h⟩
+      rw [Function.comp_apply, Function.comp_apply, he, he, he]
+      refine Subtype.ext (Subtype.ext ?_)
+      change ((u₀ : ↥L.SOV) : L.EndVˣ) * ((h₀ : ↥L.SOV) : L.EndVˣ) *
+          (((u : ↥L.SOV) : L.EndVˣ) * ((h : ↥L.SOV) : L.EndVˣ)) =
+        ((u₀ : ↥L.SOV) : L.EndVˣ) * (((h₀ : ↥L.SOV) : L.EndVˣ) * ((u : ↥L.SOV) : L.EndVˣ) *
+          ((h₀ : ↥L.SOV) : L.EndVˣ)⁻¹) * (((h₀ : ↥L.SOV) : L.EndVˣ) * ((h : ↥L.SOV) : L.EndVˣ))
+      group
+    have hνT : ν.map T = ν := by
+      rw [← Measure.map_prod_map _ _ hm1 hm2]
+      have h1 : μU.map (fun u => u₀ * c u) = μU := by
+        have e1 : (fun u => u₀ * c u) = (fun u => u₀ * u) ∘ c := rfl
+        rw [e1, ← Measure.map_map hm0 hc, hmap, map_mul_left_eq_self]
+      have h2 : μH.map (fun h => h₀ * h) = μH := map_mul_left_eq_self μH h₀
+      rw [h1, h2]
+    rw [Measure.map_map hme e.continuous.measurable,
+      hcomp, ← Measure.map_map e.continuous.measurable hT, hνT]
+  refine ⟨ν.map e, ?_, fun φ hφ hφc => ?_⟩
+  · have : IsFiniteMeasureOnCompacts (ν.map e) := Measure.IsFiniteMeasureOnCompacts.map ν e
+    have : (ν.map e).IsOpenPosMeasure := e.continuous.isOpenPosMeasure_map e.surjective
+    constructor
+  · rw [e.measurableEmbedding.integral_map]
+    rw [integral_prod (fun x => φ (e x))
+      ((hφ.comp e.continuous).integrable_of_hasCompactSupport (hφc.comp_homeomorph e))]
+    simp only [he]
+
+end HaarUH
+
 end LuoDatum
 
 end GSpinGGP
