@@ -899,6 +899,137 @@ theorem isNilpotent_sub_one_of_mem_Nset {n : (Module.End F L.V)ˣ} (hn : n ∈ L
   simp only [↓reduceIte, Submodule.mem_bot] at h
   exact h
 
+/-- `g ⊕ 1` is an isometry of `V` for an isometry `g` of `W`. -/
+theorem extU_isometry {g : L.EndWˣ} (hg : ∀ w, L.QW (L.asW (g : L.EndW) w) = L.QW w) :
+    ∀ v, L.QV (L.asV (L.extU g : L.EndV) v) = L.QV v := fun v => by
+  change L.QV (L.extGrp (L.asW (g : L.EndW)) v) = L.QV v
+  rw [extGrp_apply]
+  simp only [QuadraticMap.prod_apply]
+  rw [hg]
+
+/-- `O(W)` normalizes `U H`. -/
+theorem extU_conj_mem_UHV {g : L.EndWˣ} (hg : ∀ w, L.QW (L.asW (g : L.EndW) w) = L.QW w)
+    {x : L.EndVˣ} (hx : x ∈ L.UHV) : L.extU g * x * (L.extU g)⁻¹ ∈ L.UHV := by
+  obtain ⟨n, hn, k, hk, rfl⟩ := L.mem_UHV_iff.1 hx
+  refine L.mem_UHV_iff.2 ⟨L.extU g * n * (L.extU g)⁻¹,
+    (Subgroup.mem_normalizer_iff.1 (L.extU_mem_normalizer_of_isometry hg) n).1 hn,
+    g * k * g⁻¹, conj_mem_SOu_of_isometry hg hk, ?_⟩
+  simp only [map_mul, map_inv]
+  group
+
+/-- Conjugation by `g ⊕ 1`, `g` an isometry of `W`, as an endomorphism of `U(F)H(F)`. -/
+private def conjUHbar (g : L.EndWˣ) (hg : ∀ w, L.QW (L.asW (g : L.EndW) w) = L.QW w) :
+    ↥L.UHbar →* ↥L.UHbar where
+  toFun x := ⟨⟨L.extU g * ((x : ↥L.SOV) : L.EndVˣ) * (L.extU g)⁻¹,
+    conj_mem_SOu_of_isometry (L.extU_isometry hg) (x : ↥L.SOV).2⟩, L.extU_conj_mem_UHV hg x.2⟩
+  map_one' := Subtype.ext (Subtype.ext (by
+    change L.extU g * 1 * (L.extU g)⁻¹ = 1
+    group))
+  map_mul' x y := Subtype.ext (Subtype.ext (by
+    change L.extU g * (((x : ↥L.SOV) : L.EndVˣ) * ((y : ↥L.SOV) : L.EndVˣ)) * (L.extU g)⁻¹ =
+      L.extU g * ((x : ↥L.SOV) : L.EndVˣ) * (L.extU g)⁻¹ *
+        (L.extU g * ((y : ↥L.SOV) : L.EndVˣ) * (L.extU g)⁻¹)
+    group))
+
+/-- `SO(W) → U(F)H(F)`, `g ↦ g ⊕ 1`. -/
+private def psiUH : TauCeti.QuadraticMap.specialOrthogonalGroup L.QW →* ↥L.UHbar where
+  toFun g := ⟨⟨extLE L g, L.extU_mem_SOu (g := (LinearMap.GeneralLinearGroup.generalLinearEquiv
+      F L.W).symm g) (by
+      show (LinearMap.GeneralLinearGroup.generalLinearEquiv F L.W)
+        ((LinearMap.GeneralLinearGroup.generalLinearEquiv F L.W).symm g) ∈ SOGrp L.QW
+      rw [MulEquiv.apply_symm_apply, SOGrp_eq_specialOrthogonalGroup]
+      exact g.2)⟩,
+    Subgroup.subset_closure (Or.inl ⟨_, by
+      show (LinearMap.GeneralLinearGroup.generalLinearEquiv F L.W)
+        ((LinearMap.GeneralLinearGroup.generalLinearEquiv F L.W).symm g) ∈ SOGrp L.QW
+      rw [MulEquiv.apply_symm_apply, SOGrp_eq_specialOrthogonalGroup]
+      exact g.2, rfl⟩)⟩
+  map_one' := Subtype.ext (Subtype.ext (by
+    change extLE L ((1 : TauCeti.QuadraticMap.specialOrthogonalGroup L.QW) : L.W ≃ₗ[F] L.W) = 1
+    rw [Subgroup.coe_one, map_one]))
+  map_mul' g h := Subtype.ext (Subtype.ext (by
+    change extLE L ((g * h : TauCeti.QuadraticMap.specialOrthogonalGroup L.QW) :
+      L.W ≃ₗ[F] L.W) = extLE L g * extLE L h
+    rw [Subgroup.coe_mul, map_mul]))
+
+/-- **The modular character of `U(F)H(F)` is trivial on `H(F)`**: conjugation by `r_v ⊕ 1`
+(`r_v` a reflection of `W`) is a continuous involution of `U(F)H(F)` carrying `r_v r_w ⊕ 1` to
+`r_w r_v ⊕ 1` (`eq_one_of_map_reflectionPair_comm`). -/
+private theorem modularCharacter_psiUH (g : TauCeti.QuadraticMap.specialOrthogonalGroup L.QW) :
+    Measure.modularCharacter (psiUH L g) = 1 := by
+  have h := eq_one_of_map_reflectionPair_comm L.QW ((isNondeg_iff_nondegenerate L.QW).1 L.nondeg)
+    ((Measure.modularCharacter : ↥L.UHbar →* NNReal).comp (psiUH L)) (fun v w _ _ => by
+      set ρ : L.EndWˣ := (LinearMap.GeneralLinearGroup.generalLinearEquiv F L.W).symm
+        (TauCeti.QuadraticMap.reflection L.QW v)
+      have hρ : ∀ x, L.QW (L.asW (ρ : L.EndW) x) = L.QW x := fun x => by
+        show L.QW (TauCeti.QuadraticMap.reflection L.QW v x) = L.QW x
+        exact (TauCeti.QuadraticMap.mem_orthogonalGroup_iff.1
+          (TauCeti.QuadraticMap.reflection_mem_orthogonalGroup L.QW v)) x
+      have hρe : L.extU ρ = extLE L (TauCeti.QuadraticMap.reflection L.QW v) := rfl
+      have hρinv : (L.extU ρ)⁻¹ = L.extU ρ := by
+        rw [hρe, ← map_inv, TauCeti.QuadraticMap.reflection_inv]
+      set σ := conjUHbar L ρ hρ
+      have hσσ : ∀ q, σ (σ q) = q := fun q => Subtype.ext (Subtype.ext (by
+        change L.extU ρ * (L.extU ρ * ((q : ↥L.SOV) : L.EndVˣ) * (L.extU ρ)⁻¹) *
+          (L.extU ρ)⁻¹ = _
+        rw [hρinv, hρe, ← mul_assoc, ← mul_assoc, ← map_mul,
+          TauCeti.QuadraticMap.reflection_mul_self, map_one, one_mul, mul_assoc, ← map_mul,
+          TauCeti.QuadraticMap.reflection_mul_self, map_one, mul_one]))
+      have hσc : Continuous σ := Continuous.subtype_mk (Continuous.subtype_mk
+        ((continuous_const.mul (continuous_subtypeVal.comp continuous_subtypeVal)).mul
+          continuous_const) _) _
+      have e : σ (psiUH L (QuadraticMap.reflectionPairSpecialOrthogonal L.QW v w)) =
+          psiUH L (QuadraticMap.reflectionPairSpecialOrthogonal L.QW w v) :=
+        Subtype.ext (Subtype.ext (by
+          change L.extU ρ * extLE L (TauCeti.QuadraticMap.reflection L.QW v *
+              TauCeti.QuadraticMap.reflection L.QW w) * (L.extU ρ)⁻¹ =
+            extLE L (TauCeti.QuadraticMap.reflection L.QW w *
+              TauCeti.QuadraticMap.reflection L.QW v)
+          rw [hρe, ← map_inv, ← map_mul, ← map_mul, TauCeti.QuadraticMap.reflection_inv,
+            ← mul_assoc, TauCeti.QuadraticMap.reflection_mul_self, one_mul]))
+      change Measure.modularCharacter (psiUH L _) = Measure.modularCharacter (psiUH L _)
+      rw [← e, modularCharacter_apply_of_involutive σ hσc hσσ])
+  exact DFunLike.congr_fun h g
+
+/-- **`U(F)H(F)` is unimodular**: every `x = u h` (`u ∈ U(F)`, `h ∈ H(F)`); right translation by
+`u` preserves the Haar measure because the powers of the unipotent `u` stay in a compact set
+(`isNilpotent_sub_one_of_mem_Nset`, `exists_isCompact_zpow_of_isNilpotent`), and by `h` because
+the modular character is trivial on `H(F)` (`modularCharacter_psiUH`). -/
+instance isMulRightInvariant_haar_UHbar :
+    (Measure.haar : Measure ↥L.UHbar).IsMulRightInvariant := by
+  refine ⟨fun x => ?_⟩
+  obtain ⟨n, hn, g, hg, hx⟩ := decomp L x
+  have hnUH : n ∈ L.UHV := Subgroup.closure_mono Set.subset_union_right hn
+  set xu : ↥L.UHbar := ⟨⟨n, L.UV_le_SOV hn⟩, hnUH⟩
+  have hg' : (LinearMap.GeneralLinearGroup.generalLinearEquiv F L.W) g ∈
+      TauCeti.QuadraticMap.specialOrthogonalGroup L.QW := by
+    rw [← SOGrp_eq_specialOrthogonalGroup]; exact hg
+  set xh : ↥L.UHbar := psiUH L ⟨_, hg'⟩
+  have hxe : x = xu * xh := by
+    refine Subtype.ext (Subtype.ext ?_)
+    rw [hx]
+    change n * L.extU g = n * L.extU ((LinearMap.GeneralLinearGroup.generalLinearEquiv F L.W).symm
+      ((LinearMap.GeneralLinearGroup.generalLinearEquiv F L.W) g))
+    exact congrArg (n * ·) (congrArg L.extU (MulEquiv.symm_apply_apply _ g)).symm
+  have hu : Measure.map (· * xu) (Measure.haar : Measure ↥L.UHbar) = Measure.haar := by
+    have : ProperSpace F := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace F
+    have : T2Space L.EndV := t2Space_of_moduleTopology F L.EndV
+    have hnil : IsNilpotent ((n : L.EndV) - 1) := by
+      rw [L.UV_eq_NsetSub] at hn
+      exact L.isNilpotent_sub_one_of_mem_Nset hn
+    obtain ⟨C, hC, hCn⟩ := exists_isCompact_zpow_of_isNilpotent (K := F) n hnil
+    have hemb : Topology.IsClosedEmbedding (fun y : ↥L.UHbar => ((y : ↥L.SOV) : L.EndVˣ)) :=
+      L.isClosed_SOV.isClosedEmbedding_subtypeVal.comp
+        L.isClosed_UHbar.isClosedEmbedding_subtypeVal
+    refine map_mul_right_haar_of_zpow_mem_compact (hemb.isCompact_preimage hC) fun k => ?_
+    show (((xu ^ k : ↥L.UHbar) : ↥L.SOV) : L.EndVˣ) ∈ C
+    rw [Subgroup.coe_zpow, Subgroup.coe_zpow]
+    exact hCn k
+  have hh : Measure.map (· * xh) (Measure.haar : Measure ↥L.UHbar) = Measure.haar :=
+    map_mul_right_haar_eq_self_of_modularCharacter_eq_one (modularCharacter_psiUH L _)
+  rw [hxe]
+  exact map_mul_right_mul_eq hu hh
+
 end UnimodularUH
 
 end LuoDatum
