@@ -13,6 +13,7 @@ import GSpinGGP.Foundations.CentralizerIso
 import GSpinGGP.Foundations.ExpLocal
 import GSpinGGP.Foundations.RatioNearOne
 import GSpinGGP.Foundations.ExpHaar
+import GSpinGGP.Foundations.FiltrationHaar
 import GSpinGGP.Foundations.ExpDet
 import GSpinGGP.Foundations.TorusIntegrability
 import GSpinGGP.Foundations.EvaluationSpan
