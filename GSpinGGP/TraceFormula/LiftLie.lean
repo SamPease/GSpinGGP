@@ -271,8 +271,10 @@ theorem support_liftLie_subset (ω : Set ↥d.lieZero) (f : ↥d.G → ℂ) :
 
 /-- **Reduction of `isLieScusp_liftLie` to the vanishing at points of `ω`**: the conclusion of
 `isLieScusp_liftLie` follows from `∫_{𝔲(F)} f_ω(X + N) dN = 0` for every proper parabolic and every
-`X ∈ ω ∩ 𝔭⁰(F)` (for small descent neighbourhoods `ω`), by `exists_isTestFn_liftLie`,
-`supp f_ω ⊆ ω` and `isLieScusp_of_integral_eq_zero`. -/
+`X ∈ ω ∩ 𝔭⁰(F)`, by `exists_isTestFn_liftLie`, `supp f_ω ⊆ ω` and
+`isLieScusp_of_integral_eq_zero`.  The neighbourhood `ω₀` of the conclusion is the intersection of
+the one in the hypothesis with that of `exists_isTestFn_liftLie`, the only place where smallness
+of `ω` enters the reduction. -/
 theorem isLieScusp_liftLie_of_integral_eq_zero (χ : CentralCharOn d)
     (h : ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ (ω : Set ↥d.lieZero) (Ω₀ : Set ↥d.G),
       d.IsLieDescentNbhd ω Ω₀ → d.IsConjSmall ω₀ ω →

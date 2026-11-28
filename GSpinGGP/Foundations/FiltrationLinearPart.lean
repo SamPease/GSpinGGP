@@ -12,7 +12,8 @@ space and `T : E → E` a map that is *graded-linear*: for `y ∈ Fil k`, `T y �
 `Fil (k + 1)` the map `y ↦ T y` is additive, homogeneous, and `T (x + y) ≡ T x + T y` for every
 `x`.  If `T` is injective, then its graded pieces are injective as well, and `T` has a *linear
 part*: a linear automorphism `L` of `E` preserving the filtration with
-`T (x + y) − T x − L y ∈ Fil (k + 1)` for `y ∈ Fil k` (`exists_linearMap_of_filtration`).  Then
+`T (x + y) − T x − L y ∈ Fil (k + 1)` for `y ∈ Fil k`
+(`Submodule.exists_linearMap_of_antitone_graded`).  Then
 `L⁻¹ ∘ T` is unipotent for the filtration, so it preserves Haar measure
 (`measurePreserving_of_filtration_of_t2`), and `T` carries every additive Haar measure to its image
 under `L`, again an additive Haar measure (`exists_map_eq_map_of_filtration`,
@@ -26,7 +27,7 @@ the map, so no power series in `ad X` is needed.
 
 open MeasureTheory Measure Function
 
-namespace MeasureTheory
+namespace Submodule
 
 section Algebra
 
@@ -35,7 +36,8 @@ variable {K E : Type*} [Field K] [AddCommGroup E] [Module K E]
 /-- **Successive approximation**: a map `T` with `T 0 = 0` whose increments on `Fil j` (`j ≥ m`)
 are given, modulo `Fil (j + 1)`, by a linear map `L` that is onto each `Fil j` from `Fil j`, takes
 every value in `Fil m` at a point of `Fil m`. -/
-theorem exists_eq_of_filtration {Fil : ℕ → Submodule K E} (hanti : Antitone Fil) {n : ℕ}
+theorem exists_eq_of_antitone_of_linear_approx {Fil : ℕ → Submodule K E} (hanti : Antitone Fil)
+    {n : ℕ}
     (hn : Fil n = ⊥) {T : E → E} {L : E →ₗ[K] E} {m : ℕ} (hT0 : T 0 = 0)
     (hL : ∀ j, m ≤ j → ∀ r ∈ Fil j, ∃ y ∈ Fil j, L y = r)
     (hTL : ∀ j, m ≤ j → ∀ x, ∀ y ∈ Fil j, T (x + y) - T x - L y ∈ Fil (j + 1))
@@ -60,7 +62,7 @@ theorem exists_eq_of_filtration {Fil : ℕ → Submodule K E} (hanti : Antitone 
 
 /-- A linear map that preserves `Fil j` and is injective on the graded pieces `Fil j / Fil (j + 1)`
 for `j ≥ m` maps `Fil j` onto `Fil j` (`j ≥ m`, finite dimension). -/
-theorem exists_apply_eq_of_filtration [FiniteDimensional K E] {Fil : ℕ → Submodule K E}
+theorem exists_apply_eq_of_antitone [FiniteDimensional K E] {Fil : ℕ → Submodule K E}
     (hanti : Antitone Fil) {n : ℕ} (hn : Fil n = ⊥) {L : E →ₗ[K] E} {m : ℕ}
     (hpres : ∀ j, m ≤ j → ∀ y ∈ Fil j, L y ∈ Fil j)
     (hgr : ∀ j, m ≤ j → ∀ y ∈ Fil j, L y ∈ Fil (j + 1) → y ∈ Fil (j + 1))
@@ -89,11 +91,12 @@ of a finite-dimensional space with `Fil n = 0`, and `T` injective with, for `y �
 `L y ∈ Fil k`, `T y − L y ∈ Fil (k + 1)`, and `L y ∈ Fil (k + 1) → y ∈ Fil (k + 1)` (the graded
 pieces of `L` are injective).
 
-Downward induction on `k`: on `Fil (k + 1)` the map `T` is onto (`exists_eq_of_filtration`, using
+Downward induction on `k`: on `Fil (k + 1)` the map `T` is onto
+(`exists_eq_of_antitone_of_linear_approx`, using
 the linear part already built there), so `T y ∈ Fil (k + 1)` with `y ∈ Fil k` forces
 `y ∈ Fil (k + 1)` by injectivity; on a complement of `Fil (k + 1)` in `Fil k` take a linear lift of
 the linear map `y ↦ T y mod Fil (k + 1)`. -/
-theorem exists_linearMap_of_filtration [FiniteDimensional K E] {Fil : ℕ → Submodule K E}
+theorem exists_linearMap_of_antitone_graded [FiniteDimensional K E] {Fil : ℕ → Submodule K E}
     (hanti : Antitone Fil) {n : ℕ} (hn : Fil n = ⊥) {T : E → E} (hinj : Injective T)
     (hpres : ∀ k, ∀ y ∈ Fil k, T y ∈ Fil k)
     (hadd : ∀ k x, ∀ y ∈ Fil k, T (x + y) - T x - T y ∈ Fil (k + 1))
@@ -112,8 +115,8 @@ theorem exists_linearMap_of_filtration [FiniteDimensional K E] {Fil : ℕ → Su
   have hstep : ∀ k, P (k + 1) → P k := by
     rintro k ⟨L', hL'⟩
     have hsurj : ∀ z ∈ Fil (k + 1), ∃ x ∈ Fil (k + 1), T x = z := fun z hz =>
-      exists_eq_of_filtration hanti hn hT0
-        (fun j hj r hr => exists_apply_eq_of_filtration hanti hn
+      exists_eq_of_antitone_of_linear_approx hanti hn hT0
+        (fun j hj r hr => exists_apply_eq_of_antitone hanti hn
           (fun j' hj' y hy => (hL' j' hj' y hy).1) (fun j' hj' y hy => (hL' j' hj' y hy).2.2)
           hj hr)
         (fun j hj x y hy => by
@@ -190,6 +193,10 @@ theorem exists_linearMap_of_filtration [FiniteDimensional K E] {Fil : ℕ → Su
 
 end Algebra
 
+end Submodule
+
+namespace MeasureTheory
+
 section Measure
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [LocallyCompactSpace 𝕜]
@@ -199,7 +206,8 @@ continuous injective `T` on a finite-dimensional Hausdorff topological vector sp
 `E = Fil 0 ⊇ ⋯ ⊇ Fil n = 0`, with (for `y ∈ Fil k`) `T y ∈ Fil k`,
 `T (x + y) − T x − T y ∈ Fil (k + 1)` and `T (c • y) − c • T y ∈ Fil (k + 1)`, there is a continuous
 linear automorphism `L` with `T_* μ = L_* μ` for every additive Haar measure `μ`
-(`exists_linearMap_of_filtration`, then `measurePreserving_of_filtration_of_t2` for `L⁻¹ ∘ T`). -/
+(`Submodule.exists_linearMap_of_antitone_graded`, then `measurePreserving_of_filtration_of_t2`
+for `L⁻¹ ∘ T`). -/
 theorem exists_map_eq_map_of_filtration {E : Type*} [AddCommGroup E] [Module 𝕜 E]
     [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul 𝕜 E] [T2Space E]
     [FiniteDimensional 𝕜 E] [MeasurableSpace E] [BorelSpace E]
@@ -210,7 +218,7 @@ theorem exists_map_eq_map_of_filtration {E : Type*} [AddCommGroup E] [Module �
     (hsmul : ∀ k (c : 𝕜), ∀ y ∈ Fil k, T (c • y) - c • T y ∈ Fil (k + 1))
     (μ : Measure E) [μ.IsAddHaarMeasure] : ∃ L : E ≃L[𝕜] E, μ.map T = μ.map L := by
   have : ProperSpace 𝕜 := .of_locallyCompactSpace 𝕜
-  obtain ⟨L, hL⟩ := exists_linearMap_of_filtration hanti hn hinj hpres hadd hsmul
+  obtain ⟨L, hL⟩ := Submodule.exists_linearMap_of_antitone_graded hanti hn hinj hpres hadd hsmul
   have hLinj : Injective L := by
     intro y y' hyy'
     have h0' : L (y - y') = 0 := by rw [map_sub, hyy', sub_self]
@@ -224,7 +232,7 @@ theorem exists_map_eq_map_of_filtration {E : Type*} [AddCommGroup E] [Module �
   let Le : E ≃L[𝕜] E := (LinearEquiv.ofInjectiveEndo L hLinj).toContinuousLinearEquiv
   have hLe : ∀ y, Le y = L y := fun _ => rfl
   have hinv : ∀ k, ∀ z ∈ Fil k, Le.symm z ∈ Fil k := fun k z hz => by
-    obtain ⟨y, hy, hLy⟩ := exists_apply_eq_of_filtration hanti hn (m := 0)
+    obtain ⟨y, hy, hLy⟩ := Submodule.exists_apply_eq_of_antitone hanti hn (m := 0)
       (fun j _ y hy => (hL j y hy).1) (fun j _ y hy => (hL j y hy).2.2) (Nat.zero_le k) hz
     have e : Le.symm z = y := by rw [ContinuousLinearEquiv.symm_apply_eq, hLe, hLy]
     rw [e]
