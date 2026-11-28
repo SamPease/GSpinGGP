@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.TraceFormula.LieHypW
 import GSpinGGP.TraceFormula.SOLieFacts
+import GSpinGGP.Foundations.ReflectionCharacter
 
 /-!
 # The measures of Waldspurger 2010, §7.2 (`W1Input`)
@@ -462,6 +463,225 @@ theorem exists_homeomorph_Ubar_prod_Hbar' :
       ((Subgroup.continuous_inclusion _).comp continuous_snd)
 
 end Decomp
+
+/-! ## Conjugation by `O(W)` -/
+
+section Conj
+
+/-- `SO(Q)` is stable under conjugation by isometries. -/
+theorem conj_mem_SOu_of_isometry {K U : Type*} [Field K] [AddCommGroup U] [Module K U]
+    {Q : QuadraticForm K U} {s : (Module.End K U)ˣ} (hs : ∀ v, Q ((s : Module.End K U) v) = Q v)
+    {n : (Module.End K U)ˣ} (hn : n ∈ SOu Q) : s * n * s⁻¹ ∈ SOu Q := by
+  have hs' : ∀ v, Q (((s⁻¹ : (Module.End K U)ˣ) : Module.End K U) v) = Q v := fun v => by
+    have e : (s : Module.End K U) (((s⁻¹ : (Module.End K U)ˣ) : Module.End K U) v) = v := by
+      rw [← mul_apply_eq_comp, Units.mul_inv, one_apply_eq_self]
+    conv_rhs => rw [← e]
+    rw [hs]
+  have hn1 : ∀ v, Q ((n : Module.End K U) v) = Q v := fun v => hn.1 v
+  refine ⟨fun v => ?_, ?_⟩
+  · change Q (((s * n * s⁻¹ : (Module.End K U)ˣ) : Module.End K U) v) = Q v
+    rw [Units.val_mul, Units.val_mul, mul_apply_eq_comp, mul_apply_eq_comp, hs, hn1, hs']
+  · change LinearMap.det (((s * n * s⁻¹ : (Module.End K U)ˣ) : Module.End K U)) = 1
+    rw [Units.val_mul, Units.val_mul, map_mul, map_mul, mul_right_comm, ← map_mul, Units.mul_inv,
+      map_one, one_mul]
+    exact hn.2
+
+/-- **`O(W)` normalizes `N`**: `extU_conj_mem_Nset` for any isometry `g` of `W`. -/
+theorem extU_conj_mem_Nset_of_isometry {g : (Module.End F L.W)ˣ}
+    (hg : ∀ w, L.QW ((g : Module.End F L.W) w) = L.QW w)
+    {n : (Module.End F L.V)ˣ} (hn : n ∈ L.Nset) :
+    Units.map L.extGrp g * n * (Units.map L.extGrp g)⁻¹ ∈ L.Nset := by
+  set e := Units.map L.extGrp g with he_def
+  -- `e n e⁻¹ v - v = e (n u - u)` with `u = e⁻¹ v`.
+  have key : ∀ v : L.V, ((e * n * e⁻¹ : (Module.End F L.V)ˣ) : Module.End F L.V) v - v =
+      (e : Module.End F L.V) ((n : Module.End F L.V)
+          (((e⁻¹ : (Module.End F L.V)ˣ) : Module.End F L.V) v) -
+        ((e⁻¹ : (Module.End F L.V)ˣ) : Module.End F L.V) v) := by
+    intro v
+    rw [map_sub, ← mul_apply_eq_comp (e : Module.End F L.V)
+      ((e⁻¹ : (Module.End F L.V)ˣ) : Module.End F L.V), Units.mul_inv, one_apply_eq_self]
+    rfl
+  have he_val : (e : Module.End F L.V) = L.extGrp (g : Module.End F L.W) := rfl
+  have heinv_val : ((e⁻¹ : (Module.End F L.V)ˣ) : Module.End F L.V) =
+      L.extGrp ((g⁻¹ : (Module.End F L.W)ˣ) : Module.End F L.W) := by
+    rw [he_def, ← map_inv]; rfl
+  refine ⟨conj_mem_SOu_of_isometry (fun v => by
+      change L.QV (L.extGrp (g : Module.End F L.W) v) = L.QV v
+      rw [extGrp_apply]; simp [hg]) hn.1,
+    fun k hk v hv => ?_, fun v hv => ?_⟩
+  · rw [key, heinv_val, L.extGrp_apply_of_mem_flagSub _ hv, he_val]
+    have h := hn.2.1 k hk v hv
+    rw [L.extGrp_apply_of_mem_flagSub _ h]
+    exact h
+  · rw [key, heinv_val, he_val]
+    have h := hn.2.2 _
+      (L.extGrp_apply_mem_orthogonal ((g⁻¹ : (Module.End F L.W)ˣ) : Module.End F L.W) hv)
+    rw [L.extGrp_apply_of_mem_flagSub _ h]
+    exact h
+
+
+/-- `O(W)` normalizes `U` (`extU_conj_mem_Nset_of_isometry`). -/
+theorem extU_mem_normalizer_of_isometry {g : L.EndWˣ}
+    (hg : ∀ w, L.QW (L.asW (g : L.EndW) w) = L.QW w) :
+    L.extU g ∈ Subgroup.normalizer (L.UV : Set L.EndVˣ) := by
+  have hg' : ∀ w, L.QW (L.asW ((g⁻¹ : L.EndWˣ) : L.EndW) w) = L.QW w := fun w => by
+    have e : L.asW (g : L.EndW) (L.asW ((g⁻¹ : L.EndWˣ) : L.EndW) w) = w := by
+      change L.asW ((g * g⁻¹ : L.EndWˣ) : L.EndW) w = w
+      rw [mul_inv_cancel]; rfl
+    conv_rhs => rw [← e]
+    rw [hg]
+  rw [Subgroup.mem_normalizer_iff]
+  intro n
+  rw [L.UV_eq_NsetSub]
+  constructor
+  · exact L.extU_conj_mem_Nset_of_isometry hg
+  · intro h
+    have h' : L.extU g⁻¹ * (L.extU g * n * (L.extU g)⁻¹) * (L.extU g⁻¹)⁻¹ ∈ L.NsetSub :=
+      L.extU_conj_mem_Nset_of_isometry hg' h
+    have e : L.extU g⁻¹ * (L.extU g * n * (L.extU g)⁻¹) * (L.extU g⁻¹)⁻¹ = n := by
+      rw [map_inv]; group
+    rw [e] at h'
+    exact h'
+
+end Conj
+
+/-! ## Conjugation by `H(F)` preserves the Haar measures of `U(F)` -/
+
+section HaarU
+
+theorem UV_le_SOV : L.UV ≤ L.SOV := by
+  rw [L.UV_eq_NsetSub]; exact fun _ hn => hn.1
+
+private theorem conj_mem_UV (s : Subgroup.normalizer (L.UV : Set L.EndVˣ)) {x : L.EndVˣ}
+    (hx : x ∈ L.UV) : (s : L.EndVˣ) * x * (s : L.EndVˣ)⁻¹ ∈ L.UV :=
+  (Subgroup.mem_normalizer_iff.1 s.2 x).1 hx
+
+/-- Conjugation by an element of the normalizer of `U` in `GL(V)`, as an automorphism of
+`U(F)`. -/
+private def conjUbar (s : Subgroup.normalizer (L.UV : Set L.EndVˣ)) : ↥L.Ubar ≃ₜ* ↥L.Ubar where
+  toFun x := ⟨⟨(s : L.EndVˣ) * ((x : ↥L.SOV) : L.EndVˣ) * (s : L.EndVˣ)⁻¹,
+    L.UV_le_SOV (conj_mem_UV L s x.2)⟩, conj_mem_UV L s x.2⟩
+  invFun x := ⟨⟨((s⁻¹ : Subgroup.normalizer (L.UV : Set L.EndVˣ)) : L.EndVˣ) *
+      ((x : ↥L.SOV) : L.EndVˣ) * ((s⁻¹ : Subgroup.normalizer (L.UV : Set L.EndVˣ)) : L.EndVˣ)⁻¹,
+    L.UV_le_SOV (conj_mem_UV L s⁻¹ x.2)⟩, conj_mem_UV L s⁻¹ x.2⟩
+  left_inv x := by
+    refine Subtype.ext (Subtype.ext ?_)
+    change ((s : L.EndVˣ))⁻¹ * ((s : L.EndVˣ) * _ * (s : L.EndVˣ)⁻¹) * ((s : L.EndVˣ))⁻¹⁻¹ = _
+    group
+  right_inv x := by
+    refine Subtype.ext (Subtype.ext ?_)
+    change (s : L.EndVˣ) * (((s : L.EndVˣ))⁻¹ * _ * ((s : L.EndVˣ))⁻¹⁻¹) * (s : L.EndVˣ)⁻¹ = _
+    group
+  map_mul' x y := by
+    refine Subtype.ext (Subtype.ext ?_)
+    change (s : L.EndVˣ) * (((x : ↥L.SOV) : L.EndVˣ) * ((y : ↥L.SOV) : L.EndVˣ)) *
+      (s : L.EndVˣ)⁻¹ = (s : L.EndVˣ) * ((x : ↥L.SOV) : L.EndVˣ) * (s : L.EndVˣ)⁻¹ *
+        ((s : L.EndVˣ) * ((y : ↥L.SOV) : L.EndVˣ) * (s : L.EndVˣ)⁻¹)
+    group
+  continuous_toFun := Continuous.subtype_mk (Continuous.subtype_mk
+    ((continuous_const.mul (continuous_subtypeVal.comp continuous_subtypeVal)).mul
+      continuous_const) _) _
+  continuous_invFun := Continuous.subtype_mk (Continuous.subtype_mk
+    ((continuous_const.mul (continuous_subtypeVal.comp continuous_subtypeVal)).mul
+      continuous_const) _) _
+
+/-- The factor by which conjugation by `s` scales the Haar measures of `U(F)`. -/
+private def haarCharU : Subgroup.normalizer (L.UV : Set L.EndVˣ) →* NNReal where
+  toFun s := mulEquivHaarChar (conjUbar L s)
+  map_one' := by
+    have e : conjUbar L 1 = ContinuousMulEquiv.refl _ := by
+      refine ContinuousMulEquiv.ext fun x => Subtype.ext (Subtype.ext ?_)
+      change (1 : L.EndVˣ) * _ * (1 : L.EndVˣ)⁻¹ = _
+      group
+      rfl
+    rw [e, mulEquivHaarChar_refl]
+  map_mul' s t := by
+    have e : conjUbar L (s * t) = (conjUbar L t).trans (conjUbar L s) := by
+      refine ContinuousMulEquiv.ext fun x => Subtype.ext (Subtype.ext ?_)
+      change (s : L.EndVˣ) * (t : L.EndVˣ) * _ * ((s : L.EndVˣ) * (t : L.EndVˣ))⁻¹ =
+        (s : L.EndVˣ) * ((t : L.EndVˣ) * _ * (t : L.EndVˣ)⁻¹) * (s : L.EndVˣ)⁻¹
+      group
+    rw [e, mulEquivHaarChar_trans, mul_comm]
+
+private theorem haarCharU_conj (s t : Subgroup.normalizer (L.UV : Set L.EndVˣ)) :
+    haarCharU L (s * t * s⁻¹) = haarCharU L t := by
+  rw [map_mul, map_mul, mul_right_comm, ← map_mul, mul_inv_cancel, map_one, one_mul]
+
+/-- `Aut(W) → GL(V)`, `g ↦ g ⊕ 1`. -/
+private def extLE : (L.W ≃ₗ[F] L.W) →* L.EndVˣ :=
+  L.extU.comp ((LinearMap.GeneralLinearGroup.generalLinearEquiv F L.W).symm.toMonoidHom :
+    (L.W ≃ₗ[F] L.W) →* L.EndWˣ)
+
+/-- `SO(W) → GL(V)`, `g ↦ g ⊕ 1`, landing in the normalizer of `U`. -/
+private def psiW : TauCeti.QuadraticMap.specialOrthogonalGroup L.QW →*
+    Subgroup.normalizer (L.UV : Set L.EndVˣ) where
+  toFun g := ⟨extLE L g, L.HV_le_normalizer ⟨_, by
+      show (LinearMap.GeneralLinearGroup.generalLinearEquiv F L.W)
+        ((LinearMap.GeneralLinearGroup.generalLinearEquiv F L.W).symm g) ∈ SOGrp L.QW
+      rw [MulEquiv.apply_symm_apply, SOGrp_eq_specialOrthogonalGroup]
+      exact g.2, rfl⟩⟩
+  map_one' := Subtype.ext (by
+    change extLE L ((1 : TauCeti.QuadraticMap.specialOrthogonalGroup L.QW) : L.W ≃ₗ[F] L.W) = 1
+    rw [Subgroup.coe_one, map_one])
+  map_mul' g h := Subtype.ext (by
+    change extLE L ((g * h : TauCeti.QuadraticMap.specialOrthogonalGroup L.QW) :
+      L.W ≃ₗ[F] L.W) = extLE L g * extLE L h
+    rw [Subgroup.coe_mul, map_mul])
+
+/-- **Conjugation by `H(F)` preserves the Haar measures of `U(F)`**, i.e. its scaling factor is
+`1`: the factor is a homomorphism on the normalizer of `U` in `GL(V)`, which contains the
+reflections `r ⊕ 1` of `O(W)` (`extU_mem_normalizer_of_isometry`), and conjugation by `r_v ⊕ 1`
+carries `r_v r_w ⊕ 1` to `r_w r_v ⊕ 1`; so it is trivial on `SO(W)`
+(`eq_one_of_map_reflectionPair_comm`, from Cartan–Dieudonné). -/
+private theorem haarCharU_psiW (g : TauCeti.QuadraticMap.specialOrthogonalGroup L.QW) :
+    haarCharU L (psiW L g) = 1 := by
+  have h := eq_one_of_map_reflectionPair_comm L.QW ((isNondeg_iff_nondegenerate L.QW).1 L.nondeg)
+    ((haarCharU L).comp (psiW L)) (fun v w _ _ => by
+      set ρ : L.EndWˣ := (LinearMap.GeneralLinearGroup.generalLinearEquiv F L.W).symm
+        (TauCeti.QuadraticMap.reflection L.QW v)
+      have hρ : ∀ x, L.QW (L.asW (ρ : L.EndW) x) = L.QW x := fun x => by
+        show L.QW (TauCeti.QuadraticMap.reflection L.QW v x) = L.QW x
+        exact (TauCeti.QuadraticMap.mem_orthogonalGroup_iff.1
+          (TauCeti.QuadraticMap.reflection_mem_orthogonalGroup L.QW v)) x
+      set ρN : Subgroup.normalizer (L.UV : Set L.EndVˣ) :=
+        ⟨L.extU ρ, L.extU_mem_normalizer_of_isometry hρ⟩
+      have e : psiW L (QuadraticMap.reflectionPairSpecialOrthogonal L.QW w v) =
+          ρN * psiW L (QuadraticMap.reflectionPairSpecialOrthogonal L.QW v w) * ρN⁻¹ := by
+        refine Subtype.ext ?_
+        change extLE L (TauCeti.QuadraticMap.reflection L.QW w *
+            TauCeti.QuadraticMap.reflection L.QW v) =
+          extLE L (TauCeti.QuadraticMap.reflection L.QW v) * extLE L
+            (TauCeti.QuadraticMap.reflection L.QW v * TauCeti.QuadraticMap.reflection L.QW w) *
+            (extLE L (TauCeti.QuadraticMap.reflection L.QW v))⁻¹
+        rw [← map_inv, ← map_mul, ← map_mul,
+          TauCeti.QuadraticMap.reflection_inv, ← mul_assoc, TauCeti.QuadraticMap.reflection_mul_self, one_mul]
+      change haarCharU L _ = haarCharU L _
+      rw [e, haarCharU_conj])
+  exact DFunLike.congr_fun h g
+
+/-- For `h ∈ H(F)`, conjugation by `h` preserves every Haar measure of `U(F)`. -/
+private theorem map_conjUbar_eq (h : ↥L.Hbar') (μU : Measure ↥L.Ubar) [μU.IsHaarMeasure] :
+    ∃ hN : ((h : ↥L.SOV) : L.EndVˣ) ∈ Subgroup.normalizer (L.UV : Set L.EndVˣ),
+      μU.map (conjUbar L ⟨_, hN⟩) = μU := by
+  obtain ⟨g, hg, hgh⟩ := h.2
+  replace hgh : L.extU g = ((h : ↥L.SOV) : L.EndVˣ) := hgh
+  have hg' : (LinearMap.GeneralLinearGroup.generalLinearEquiv F L.W) g ∈
+      TauCeti.QuadraticMap.specialOrthogonalGroup L.QW := by
+    rw [← SOGrp_eq_specialOrthogonalGroup]; exact hg
+  have hψ : (psiW L ⟨_, hg'⟩ : L.EndVˣ) = ((h : ↥L.SOV) : L.EndVˣ) := by
+    show L.extU ((LinearMap.GeneralLinearGroup.generalLinearEquiv F L.W).symm
+      ((LinearMap.GeneralLinearGroup.generalLinearEquiv F L.W) g)) = _
+    exact (congrArg L.extU (MulEquiv.symm_apply_apply _ g)).trans hgh
+  refine ⟨hψ ▸ (psiW L ⟨_, hg'⟩).2, ?_⟩
+  have h1 : haarCharU L ⟨_, hψ ▸ (psiW L ⟨_, hg'⟩).2⟩ = 1 := by
+    have : (⟨_, hψ ▸ (psiW L ⟨_, hg'⟩).2⟩ : Subgroup.normalizer (L.UV : Set L.EndVˣ)) =
+        psiW L ⟨_, hg'⟩ := Subtype.ext hψ.symm
+    rw [this]; exact haarCharU_psiW L _
+  have h2 := mulEquivHaarChar_smul_map μU (conjUbar L ⟨_, hψ ▸ (psiW L ⟨_, hg'⟩).2⟩)
+  change haarCharU L _ • _ = _ at h2
+  rwa [h1, one_smul] at h2
+
+end HaarU
 
 end LuoDatum
 
