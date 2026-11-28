@@ -56,19 +56,19 @@ present, a single unproved step (`sorry`).
 
 As of November 2026:
 
-- The project builds with 42 declarations containing `sorry`. The main theorem `local_ggp`
-  depends on 22 of them. One is the whole case `F = ℝ, ℂ`, `local_ggp_of_not_isUltrametricDist`.
-  The other 21 are on the path of the non-archimedean case and are of two kinds: the analytic core
+- The project builds with 41 declarations containing `sorry`. The main theorem `local_ggp`
+  depends on 21 of them. One is the whole case `F = ℝ, ℂ`, `local_ggp_of_not_isUltrametricDist`.
+  The other 20 are on the path of the non-archimedean case and are of two kinds: the analytic core
   of the local trace formula (Thesis Ch. 8–12, e.g. the bound on the kernel of the distribution `J`
   and its spectral expansion), and published results that the dissertation adapts to general spin
   groups (see below), plus some smaller lemmas. A `sorry` is a step this project still owes.
 - Results from the literature are assumed as `axiom`s in `GSpinGGP/Literature/`, each with a
   docstring citing its source; they are where the formalization stops, and are not meant to be
-  proved here. `local_ggp` uses 28 of the 30. All of them enter through its non-archimedean case
-  `local_ggp_of_isUltrametricDist`. The other two are `exists_iwasawaPair_xi_sq_integrable`
-  (Waldspurger 2003, Lemme II.1.5), intended as an input of the estimates of Thesis Ch. 8 and 10,
-  and `tits_iwasawa_specialStab` (the Iwasawa decomposition for a special maximal compact subgroup
-  in lattice form), intended for the existence of special presentations (`exists_specialK`).
+  proved here. `local_ggp` uses 29 of the 30. All of them enter through its non-archimedean case
+  `local_ggp_of_isUltrametricDist`. The other one is `exists_iwasawaPair_xi_sq_integrable`
+  (Waldspurger 2003, Lemme II.1.5), intended as an input of the estimates of Thesis Ch. 8 and 10.
+  `tits_iwasawa_specialStab` (the Iwasawa decomposition for a special maximal compact subgroup
+  in lattice form) enters through the existence of special presentations (`exists_specialK`).
   Among those used: `weyl_integration_exists` (the Weyl integration formula) and the three on
   Beuzart-Plessis's `θ_f` of a strongly cuspidal function, `waldspurger2010_lemme_5_3`,
   `waldspurger2010_cor_5_9` and `bp_thm_5_5_1_iv`, through `thetaF`, which is Beuzart-Plessis's

@@ -20,6 +20,7 @@ GSpinGGP.luo_lie_geomExpansion_SO
 GSpinGGP.panYan_mult_le_one
 GSpinGGP.rodier_germ_one
 GSpinGGP.tits_iwasawa
+GSpinGGP.tits_iwasawa_specialStab
 GSpinGGP.waldspurger2010_cor_5_9
 GSpinGGP.waldspurger2010_lemme_5_3
 GSpinGGP.waldspurger2010_thm_7_9
