@@ -320,6 +320,149 @@ theorem isClosed_UHbar : IsClosed (L.UHbar : Set ↥L.SOV) :=
 
 end Closed
 
+/-! ## Topological instances -/
+
+section Instances
+
+instance instSecondCountableTopologySOV : SecondCountableTopology ↥L.SOV :=
+  subgroup_secondCountableTopology F L.EndV L.SOV
+
+instance instLocallyCompactSpaceUbar : LocallyCompactSpace ↥L.Ubar :=
+  L.isClosed_Ubar.locallyCompactSpace
+
+instance instLocallyCompactSpaceHbar' : LocallyCompactSpace ↥L.Hbar' :=
+  L.isClosed_Hbar'.locallyCompactSpace
+
+instance instLocallyCompactSpaceUHbar : LocallyCompactSpace ↥L.UHbar :=
+  L.isClosed_UHbar.locallyCompactSpace
+
+instance instSecondCountableTopologyUbar : SecondCountableTopology ↥L.Ubar :=
+  Topology.IsEmbedding.subtypeVal.secondCountableTopology
+
+instance instSecondCountableTopologyHbar' : SecondCountableTopology ↥L.Hbar' :=
+  Topology.IsEmbedding.subtypeVal.secondCountableTopology
+
+instance instSecondCountableTopologyUHbar : SecondCountableTopology ↥L.UHbar :=
+  Topology.IsEmbedding.subtypeVal.secondCountableTopology
+
+example : IsTopologicalGroup ↥L.UHbar := inferInstance
+example : T2Space ↥L.UHbar := inferInstance
+
+end Instances
+
+/-! ## `U(F) × H(F) ≅ U(F)H(F)` -/
+
+section Decomp
+
+private def cW (x : L.EndVˣ) : Module.End F L.W := compWₗ L (L.asV (x : L.EndV))
+
+private def cW' (x : L.EndVˣ) : Module.End F L.W :=
+  compWₗ L (L.asV ((x⁻¹ : L.EndVˣ) : L.EndV))
+
+private theorem continuous_cW : Continuous (cW L) :=
+  (continuous_compWₗ L).comp Units.continuous_val
+
+private theorem continuous_cW' : Continuous (cW' L) :=
+  (continuous_compWₗ L).comp (Units.continuous_coe_inv (M := L.EndV))
+
+private theorem cW_mul_extU {n : L.EndVˣ} (hn : n ∈ L.UV) (g : L.EndWˣ) :
+    cW L (n * L.extU g) = L.asW (g : L.EndW) :=
+  compWₗ_mul_extGrp L hn _
+
+private theorem cW'_mul_extU {n : L.EndVˣ} (hn : n ∈ L.UV) {g : L.EndWˣ} (hg : g ∈ L.SOW) :
+    cW' L (n * L.extU g) = L.asW ((g⁻¹ : L.EndWˣ) : L.EndW) := by
+  obtain ⟨n', hn', hinv⟩ := L.inv_mul_extU_eq hn hg
+  change compWₗ L (L.asV (((n * L.extU g)⁻¹ : L.EndVˣ) : L.EndV)) = _
+  rw [hinv]
+  exact compWₗ_mul_extGrp L hn' _
+
+private theorem decomp (x : ↥L.UHbar) :
+    ∃ n ∈ L.UV, ∃ g ∈ L.SOW, ((x : ↥L.SOV) : L.EndVˣ) = n * L.extU g :=
+  L.mem_UHV_iff.1 x.2
+
+/-- The `SO(W)`-component of an element of `U(F)H(F)`. -/
+private def gW (x : ↥L.UHbar) : L.EndWˣ where
+  val := cW L ((x : ↥L.SOV) : L.EndVˣ)
+  inv := cW' L ((x : ↥L.SOV) : L.EndVˣ)
+  val_inv := by
+    obtain ⟨n, hn, g, hg, hx⟩ := decomp L x
+    change cW L ((x : ↥L.SOV) : L.EndVˣ) * cW' L ((x : ↥L.SOV) : L.EndVˣ) =
+      (1 : Module.End F L.W)
+    rw [hx, cW_mul_extU L hn, cW'_mul_extU L hn hg]
+    exact Units.mul_inv g
+  inv_val := by
+    obtain ⟨n, hn, g, hg, hx⟩ := decomp L x
+    change cW' L ((x : ↥L.SOV) : L.EndVˣ) * cW L ((x : ↥L.SOV) : L.EndVˣ) =
+      (1 : Module.End F L.W)
+    rw [hx, cW_mul_extU L hn, cW'_mul_extU L hn hg]
+    exact Units.inv_mul g
+
+private theorem gW_eq {x : ↥L.UHbar} {n : L.EndVˣ} (hn : n ∈ L.UV) {g : L.EndWˣ}
+    (hx : ((x : ↥L.SOV) : L.EndVˣ) = n * L.extU g) : gW L x = g :=
+  Units.ext (by change cW L _ = _; rw [hx, cW_mul_extU L hn]; rfl)
+
+/-- **`(u, h) ↦ u h` is a homeomorphism `U(F) × H(F) ≅ U(F)H(F)`** (W1 §7.2: `H` normalizes `U`
+and `U ∩ H = 1`): the `H`-component of `x = u h` is the compression of `x` to `W`, a continuous
+function of `x` (`isClosed_UHV`). -/
+theorem exists_homeomorph_Ubar_prod_Hbar' :
+    ∃ e : ↥L.Ubar × ↥L.Hbar' ≃ₜ ↥L.UHbar, ∀ p, e p =
+      Subgroup.inclusion L.Ubar_le_UHbar p.1 * Subgroup.inclusion L.Hbar'_le_UHbar p.2 := by
+  have hgW : ∀ x : ↥L.UHbar, gW L x ∈ L.SOW := fun x => by
+    obtain ⟨n, hn, g, hg, hx⟩ := decomp L x
+    rw [gW_eq L hn hx]
+    exact hg
+  let hpart : ↥L.UHbar → ↥L.Hbar' := fun x =>
+    ⟨⟨L.extU (gW L x), L.extU_mem_SOu (hgW x)⟩, ⟨gW L x, hgW x, rfl⟩⟩
+  have hhpart : Continuous hpart := by
+    refine Continuous.subtype_mk (Continuous.subtype_mk ?_ _) _
+    rw [Units.continuous_iff]
+    exact ⟨(continuous_extGrp L).comp
+        ((continuous_cW L).comp (continuous_subtypeVal.comp continuous_subtypeVal)),
+      (continuous_extGrp L).comp
+        ((continuous_cW' L).comp (continuous_subtypeVal.comp continuous_subtypeVal))⟩
+  have hu : ∀ x : ↥L.UHbar, (x : ↥L.SOV) * ((hpart x : ↥L.SOV))⁻¹ ∈ L.Ubar := fun x => by
+    obtain ⟨n, hn, g, hg, hx⟩ := decomp L x
+    show ((x : ↥L.SOV) : L.EndVˣ) * (L.extU (gW L x))⁻¹ ∈ L.UV
+    rw [gW_eq L hn hx, hx, mul_inv_cancel_right]
+    exact hn
+  let upart : ↥L.UHbar → ↥L.Ubar := fun x => ⟨(x : ↥L.SOV) * ((hpart x : ↥L.SOV))⁻¹, hu x⟩
+  have hupart : Continuous upart :=
+    Continuous.subtype_mk (continuous_subtypeVal.mul
+      (continuous_subtypeVal.comp hhpart).inv) _
+  have hpart_mul : ∀ p : ↥L.Ubar × ↥L.Hbar',
+      hpart (Subgroup.inclusion L.Ubar_le_UHbar p.1 * Subgroup.inclusion L.Hbar'_le_UHbar p.2) =
+        p.2 := by
+    rintro ⟨u, h⟩
+    obtain ⟨g, hg, hgh⟩ := h.2
+    replace hgh : L.extU g = ((h : ↥L.SOV) : L.EndVˣ) := hgh
+    have hx : (((Subgroup.inclusion L.Ubar_le_UHbar u * Subgroup.inclusion L.Hbar'_le_UHbar h :
+        ↥L.UHbar) : ↥L.SOV) : L.EndVˣ) = ((u : ↥L.SOV) : L.EndVˣ) * L.extU g := by
+      change ((u : ↥L.SOV) : L.EndVˣ) * ((h : ↥L.SOV) : L.EndVˣ) = _
+      rw [← hgh]
+    refine Subtype.ext (Subtype.ext ?_)
+    change L.extU (gW L _) = ((h : ↥L.SOV) : L.EndVˣ)
+    rw [gW_eq L u.2 hx, hgh]
+  refine ⟨{ toFun := fun p => Subgroup.inclusion L.Ubar_le_UHbar p.1 *
+              Subgroup.inclusion L.Hbar'_le_UHbar p.2
+            invFun := fun x => (upart x, hpart x)
+            left_inv := fun p => ?_
+            right_inv := fun x => ?_
+            continuous_toFun := ?_
+            continuous_invFun := hupart.prodMk hhpart }, fun p => rfl⟩
+  · refine Prod.ext ?_ (hpart_mul p)
+    refine Subtype.ext ?_
+    change (_ : ↥L.SOV) * ((hpart _ : ↥L.SOV))⁻¹ = (p.1 : ↥L.SOV)
+    rw [hpart_mul p]
+    change (p.1 : ↥L.SOV) * (p.2 : ↥L.SOV) * (p.2 : ↥L.SOV)⁻¹ = _
+    rw [mul_inv_cancel_right]
+  · refine Subtype.ext ?_
+    change (x : ↥L.SOV) * ((hpart x : ↥L.SOV))⁻¹ * (hpart x : ↥L.SOV) = x
+    rw [inv_mul_cancel_right]
+  · exact ((Subgroup.continuous_inclusion _).comp continuous_fst).mul
+      ((Subgroup.continuous_inclusion _).comp continuous_snd)
+
+end Decomp
+
 end LuoDatum
 
 end GSpinGGP
