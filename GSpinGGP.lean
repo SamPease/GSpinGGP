@@ -129,6 +129,7 @@ import GSpinGGP.Literature.Localization
 import GSpinGGP.Literature.Waldspurger
 import GSpinGGP.TraceFormula.W1Lie
 import GSpinGGP.TraceFormula.SpecialLatticeBridge
+import GSpinGGP.TraceFormula.W1InputLattice
 import GSpinGGP.Literature.WaldspurgerLie
 import GSpinGGP.TraceFormula.W1Untruncated
 import GSpinGGP.TraceFormula.LieHypW

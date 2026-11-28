@@ -6,6 +6,7 @@ import GSpinGGP.TraceFormula.W1Untruncated
 import GSpinGGP.TraceFormula.LuoTransfer
 import GSpinGGP.TraceFormula.ConeTorus
 import GSpinGGP.GGP.QuadClassify
+import GSpinGGP.TraceFormula.W1InputLattice
 
 /-!
 # The geometric expansion near `1` when `W` is a hyperbolic plane
@@ -40,70 +41,11 @@ namespace GSpinGGP
 
 namespace LuoDatum
 
-/-! ## `D ⊕ Z` is nondegenerate, and the Witt index of `V` when `W` is a hyperbolic plane -/
+/-! ## The Witt index of `V` when `W` is a hyperbolic plane (`isNondeg_QV` is in `W1InputLattice`) -/
 
 section Witt
 
 variable {K : Type*} [Field K] [Invertible (2 : K)] (L : LuoDatum K)
-
-/-- The index `k − r ∈ [−r, r]` of the `k`-th vector of Luo's basis `z_{-r}, …, z_r`. -/
-def zIdx (k : Fin (2 * L.r + 1)) : ℤ := (k : ℤ) - L.r
-
-theorem abs_zIdx_le (k : Fin (2 * L.r + 1)) : |L.zIdx k| ≤ L.r := by
-  unfold zIdx
-  have := k.2
-  rw [abs_le]
-  constructor <;> omega
-
-theorem bform_z_neg {i j : ℤ} (hi : |i| ≤ L.r) (hj : |j| ≤ L.r) :
-    bform L.QZ (L.z i) (L.z (-j)) = if i = j then (if i = 0 then L.QZ (L.z 0) else 1) else 0 := by
-  rw [L.gram i (-j) hi (by rwa [abs_neg])]
-  by_cases h : i = j
-  · subst h; simp
-  · rw [if_neg (by omega), if_neg h]
-
-/-- Pairing with `z_{-i}` reads off the coefficient of `z_i` (the Gram matrix of Luo's basis is
-antidiagonal with nonzero entries). -/
-theorem coeff_eq_zero_of_bform_sum (c : Fin (2 * L.r + 1) → K)
-    (h : ∀ k, bform L.QZ (∑ j, c j • L.z (L.zIdx j)) (L.z (-L.zIdx k)) = 0)
-    (k : Fin (2 * L.r + 1)) : c k = 0 := by
-  have hk := h k
-  rw [map_sum, LinearMap.sum_apply, Finset.sum_eq_single k] at hk
-  · rw [map_smul, LinearMap.smul_apply, L.bform_z_neg (L.abs_zIdx_le k) (L.abs_zIdx_le k),
-      if_pos rfl, smul_eq_mul] at hk
-    split_ifs at hk with h0
-    · exact (mul_eq_zero.1 hk).resolve_right L.aniso
-    · simpa using hk
-  · intro j _ hjk
-    rw [map_smul, LinearMap.smul_apply, L.bform_z_neg (L.abs_zIdx_le j) (L.abs_zIdx_le k),
-      if_neg, smul_zero]
-    intro he
-    apply hjk
-    unfold zIdx at he
-    exact Fin.ext (by omega)
-  · simp
-
-/-- Luo's vectors `z_{-r}, …, z_r` are linearly independent. -/
-theorem linearIndependent_z : LinearIndependent K (fun k => L.z (L.zIdx k)) := by
-  rw [Fintype.linearIndependent_iff]
-  intro c hc k
-  exact L.coeff_eq_zero_of_bform_sum c (fun k => by rw [hc, map_zero, LinearMap.zero_apply]) k
-
-/-- **`D ⊕ Z` is nondegenerate**: Luo's vectors form a basis with invertible Gram matrix. -/
-theorem isNondeg_QZ : IsNondeg L.QZ := by
-  rw [isNondeg_iff]
-  intro x hx
-  let b := basisOfLinearIndependentOfCardEqFinrank L.linearIndependent_z (by simp)
-  have hb : ∀ k, b k = L.z (L.zIdx k) := fun k => by simp [b]
-  have hx' : x = ∑ j, b.repr x j • L.z (L.zIdx j) := by
-    conv_lhs => rw [← b.sum_repr x]
-    simp only [hb]
-  have h0 := L.coeff_eq_zero_of_bform_sum (b.repr x) (fun k => by rw [← hx']; exact hx _)
-  rw [hx']
-  simp [h0]
-
-/-- `V = W ⊕ D ⊕ Z` is nondegenerate. -/
-theorem isNondeg_QV : IsNondeg L.QV := isNondeg_prod L.nondeg L.isNondeg_QZ
 
 /-- `Z⁺ = ⟨z_1, …, z_r⟩` is totally isotropic of dimension `r`, so `w(D ⊕ Z) ≥ r`. -/
 theorem le_wittIndex_QZ : L.r ≤ wittIndex L.QZ := by
