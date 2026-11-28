@@ -359,4 +359,46 @@ theorem gl2TopLevi_not_isMx (c : Fˣ) : ¬ (gl2TopLevi (F := F)).IsMx ((𝔾).in
   simp at this
   linarith
 
+/-! ### A split grading with nonvacuous irreducibility and anisotropy -/
+
+/-- A subspace spanned by the image of a set with at most one element has no subspaces other than
+`0` and itself. -/
+theorem eq_bot_or_eq_of_le_span_image_subsingleton {ι : Type*} {b : ι → (𝔾).V} {S : Set ι}
+    (hS : S.Subsingleton) {Y : Submodule F (𝔾).V} (hY : Y ≤ Submodule.span F (b '' S)) :
+    Y = ⊥ ∨ Y = Submodule.span F (b '' S) := by
+  by_cases h0 : Y = ⊥
+  · exact Or.inl h0
+  refine Or.inr (Submodule.eq_of_le_of_finrank_le hY ?_)
+  have h1 : 1 ≤ finrank F Y := Nat.one_le_iff_ne_zero.2 fun h => h0 (Submodule.finrank_eq_zero.1 h)
+  refine le_trans ?_ h1
+  rcases hS.eq_empty_or_singleton with he | ⟨i, hi⟩
+  · rw [he, Set.image_empty, Submodule.span_empty, finrank_bot]; exact zero_le_one
+  · rw [hi, Set.image_singleton]
+    exact (finrank_span_le_card ({b i} : Set (𝔾).V)).trans (by simp)
+
+/-- **`IsIsometryGrading` at the torus of `GSpin₃`**: for `t = gl2Torus c` (acting by `c, 1, c⁻¹`),
+the standard basis `z₋₁, z₀, z₁` with weights `−1, 0, 1` is a split grading of `P(t)`.  Its
+conditions are not vacuous: the positive weight space is a nonzero line (`irred`), and the
+weight-`0` space `⟨z₀⟩` is a nonzero anisotropic line (`aniso`). -/
+theorem gl2_isIsometryGrading (c : Fˣ) :
+    IsIsometryGrading (𝔾).QV (specP (𝔾).QV (gl2Torus c) : Module.End F (𝔾).V) ⊤
+      (𝔾).stdBasis (𝔾).stdWt 1 := by
+  have hwg := (𝕃).hsV.isWtGrading
+  have hM : gl2Torus c ∈ flagLevi (Q := (𝔾).QV) (𝔾).stdBasis (𝔾).stdWt := (gl2_torus_mem_M c).2
+  have hsub : ∀ w : ℤ, ({j | (𝔾).stdWt j = w} : Set _).Subsingleton :=
+    fun w i hi j hj => gl2_stdWt_injective (hi.trans hj.symm)
+  refine ⟨(𝔾).stdBasis.linearIndependent, (𝔾).stdBasis.span_eq, hwg.orth, hwg.wt_le,
+    hwg.neg_le (𝔾).nondeg_QV, hwg.exists_wt_eq, hwg.sum_wt, fun w v hv => ?_,
+    fun w _ Y _ hY => eq_bot_or_eq_of_le_span_image_subsingleton (hsub w) hY,
+    fun Y _ hY hYi => ?_⟩
+  · exact isHomog_iff_mem_wtSpan.1 (isHomog_apply (mem_flagLevi_iff.1 hM) (isHomog_of_mem_wtSpan hv))
+  · rcases eq_bot_or_eq_of_le_span_image_subsingleton (hsub 0) hY with h | h
+    · exact h
+    · exfalso
+      have hz : (𝔾).stdBasis (Sum.inr 1) ∈ Y := h ▸ Submodule.subset_span ⟨Sum.inr 1, by
+        simp [stdWt], rfl⟩
+      have := hYi _ hz
+      rw [gl2_QV_eq] at this
+      simp [gl2Basis_repr, stdBasis, Basis.prod_apply] at this
+
 end GSpinGGP.GGPData

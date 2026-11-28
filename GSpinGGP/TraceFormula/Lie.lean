@@ -978,8 +978,8 @@ theorem isThetaF_self (hV : IsHypPlane d.QV) {f : ↥d.G → ℂ} (hf : Continuo
 /-- **`θ_f = c f`** when `V` is a hyperbolic plane (`G` commutative, `G/A_G` a point of mass
 `c = dcScaleAG`, `G_reg = G`), for `f ∈ 𝒞_scusp(G, χ⁻¹)`: both represent the orbital pairing of
 `f` (`thetaF_spec`, `isThetaF_self`), so they agree on `G_reg(F) = G(F)` (`thetaF_unique`).
-Through `thetaF_spec` this uses the axioms about `θ_f`, the Weyl integration formula and the
-`sorry`s `exists_isMx`, `exists_specialK` (unlike the toy datum, `Sanity/ToyThetaF.lean`, no
+Through `thetaF_spec` this uses the axioms about `θ_f`, the Weyl integration formula,
+`exists_isMx` and `exists_specialK` (unlike the toy datum, `Sanity/ToyThetaF.lean`, no
 special presentation is constructed here). -/
 theorem thetaF_eq (hV : IsHypPlane d.QV) (χ : CentralCharOn d) {f : ↥d.G → ℂ}
     (hf : f ∈ ScuspTestFn d χ) : thetaF d f = (d.dcScaleAG.toReal : ℂ) • f := by
@@ -1188,8 +1188,8 @@ Lie-algebra theorems are not used (and do not apply: `J^Lie` of Luo diverges her
 Status: proved, with `Ω = G(F)` (`HypVAux.geomAt`), from `exists_isSelfDual` (a self-dual
 measure on `𝔤`, for `ĵ(0,·) = 1`) and `θ_f = c f` (`HypVAux.thetaF_eq`).  The latter is proved by
 uniqueness of the function representing the orbital pairing, so it uses `thetaF_spec`, hence the
-axioms about Beuzart-Plessis' `θ_f` (`Literature/BPThetaF.lean`), the Weyl integration formula and
-the `sorry`s `exists_isMx`, `exists_specialK`.  A direct computation from the formula would need a
+axioms about Beuzart-Plessis' `θ_f` (`Literature/BPThetaF.lean`), the Weyl integration formula,
+`exists_isMx` and `exists_specialK`.  A direct computation from the formula would need a
 special `GoodK` at this datum (`V` a hyperbolic plane), which is not constructed here. -/
 theorem geomAt_near_of_isHypPlane_V (hV : IsHypPlane d.QV) (χ : CentralCharOn d) :
     ∃ Ω : Set ↥d.G, IsInvariantClopen d Ω ∧ (1 : ↥d.G) ∈ Ω ∧

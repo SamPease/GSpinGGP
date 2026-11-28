@@ -56,6 +56,12 @@ theorem wtProj_apply_of_mem_wtSpan {u : ℤ} {x : V} (hx : x ∈ wtSpan b wt u) 
 theorem isHomog_of_mem_wtSpan {u : ℤ} {x : V} (hx : x ∈ wtSpan b wt u) : IsHomog b wt x u :=
   (isHomog_iff_wtProj x u).2 (by rw [wtProj_apply_of_mem_wtSpan hx, ite_eq_left rfl])
 
+/-- A vector is homogeneous of weight `u` iff it lies in the weight-`u` space. -/
+theorem isHomog_iff_mem_wtSpan {u : ℤ} {x : V} : IsHomog b wt x u ↔ x ∈ wtSpan b wt u :=
+  ⟨fun hx => b.mem_span_image.2 fun i hi => by
+    by_contra h
+    exact (Finsupp.mem_support_iff.1 hi) (hx i h), isHomog_of_mem_wtSpan⟩
+
 /-- Weight spaces of different weights meet in `0`. -/
 theorem disjoint_wtSpan {u v : ℤ} (h : u ≠ v) : Disjoint (wtSpan b wt u) (wtSpan b wt v) :=
   b.linearIndependent.disjoint_span_image (Set.disjoint_left.2 fun _ hu hv => h (hu.symm.trans hv))
@@ -240,6 +246,17 @@ theorem toMatrix_specP_eq_zero_of_wt_ne {g : GSpin Q} (hg : g ∈ flagLevi (Q :=
     (h : wt i ≠ wt j) : LinearMap.toMatrix b b (specP Q g : V →ₗ[K] V) i j = 0 := by
   rw [LinearMap.toMatrix_apply]
   exact mem_flagLevi_iff.1 hg j i h
+
+omit [Invertible (2 : K)] in
+/-- **Determinant of a weight-preserving map**: the product of the determinants of its diagonal
+blocks (`Matrix.BlockTriangular.det`). -/
+theorem det_eq_prod_toSquareBlock {A : V →ₗ[K] V} (hA : ∀ j, A (b j) ∈ wtSpan b wt (wt j)) :
+    LinearMap.det A = ∏ a ∈ Finset.univ.image wt,
+      ((LinearMap.toMatrix b b A).toSquareBlock wt a).det := by
+  rw [← LinearMap.det_toMatrix b]
+  refine Matrix.BlockTriangular.det fun i j hij => ?_
+  rw [LinearMap.toMatrix_apply]
+  exact isHomog_of_mem_wtSpan (hA j) i (ne_of_gt hij)
 
 theorem det_wtBlock_eq_det_toSquareBlockProp {g : GSpin Q} (hg : g ∈ flagLevi (Q := Q) b wt)
     (w : ℤ) : LinearMap.det (wtBlock b wt w (specP Q g : V →ₗ[K] V)) =

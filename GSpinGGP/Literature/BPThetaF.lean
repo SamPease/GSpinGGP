@@ -145,8 +145,8 @@ presentation used by `thetaF` (`thetaF_eq_thetaFBP`), including between differen
 `L ≠ L'` of the same `M(x)`, which is the identification (I5), proved in Lean for presentations
 with the same weight spaces up to relabelling (`thetaFBP_eq_of_sameWtSpaces`), and for all
 presentations of the same `M` modulo the off-path `sorry` `sameWtSpaces_of_M_eq`.
-Off the toy datum, `IsBPThetaF f (thetaF d f)` (`isBPThetaF_thetaF`) is proved from the
-`sorry` `exists_isMx` and from `exists_specialK` (which uses the axiom `tits_iwasawa_specialStab`).
+Off the toy datum, `IsBPThetaF f (thetaF d f)` (`isBPThetaF_thetaF`) is proved from
+`exists_isMx` and from `exists_specialK` (which uses the axiom `tits_iwasawa_specialStab`).
 Were they false, the axiom would be vacuous there rather than false, but the path of `local_ggp`
 uses the axiom at `θ = thetaF d f`, so the main theorem's proof relies on its non-vacuity, i.e. on
 those two results. -/
@@ -232,8 +232,8 @@ proved corollary is the anchor here.
 
 As for `hc_character_isQuasiCharacter_admissible`, the statement presupposes that `ĵ(O, ·)` exists
 (`jHat` is defined by choice, `0` otherwise); W1 §2.6 and Harish-Chandra prove it.
-Off the toy datum, `IsBPThetaF f (thetaF d f)` (`isBPThetaF_thetaF`) is proved from the
-`sorry` `exists_isMx` and from `exists_specialK` (which uses the axiom `tits_iwasawa_specialStab`).
+Off the toy datum, `IsBPThetaF f (thetaF d f)` (`isBPThetaF_thetaF`) is proved from
+`exists_isMx` and from `exists_specialK` (which uses the axiom `tits_iwasawa_specialStab`).
 Were they false, the axiom would be vacuous there rather than false, but the path of `local_ggp`
 uses the axiom at `θ = thetaF d f`, so the main theorem's proof relies on its non-vacuity, i.e. on
 those two results. -/
@@ -301,7 +301,7 @@ Derivation (identification steps):
 The statement is no stronger than BP's: BP's (iv), for its `dg`, `dt` and `θ_f`, implies it with
 `μ = dt`.  Soundness relies on (I3), `IsSpecial` ⇒ special in good position, which is tested at
 `gl2Data` (`Sanity/GL2SpecialK.lean`).  Off the toy datum, `IsBPThetaF f (thetaF d f)`
-(`isBPThetaF_thetaF`) is proved from the `sorry` `exists_isMx` and from `exists_specialK` (which
+(`isBPThetaF_thetaF`) is proved from `exists_isMx` and from `exists_specialK` (which
 uses the axiom `tits_iwasawa_specialStab`).  Were they false, the axiom would be vacuous there
 rather than false, but the path of `local_ggp` uses the axiom at `θ = thetaF d f`, so the main
 theorem's proof relies on its non-vacuity, i.e. on those two results. -/
