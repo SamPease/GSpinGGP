@@ -23,7 +23,8 @@ cuspidal on `G(F)`.  Then `X + 𝔲(F) ⊆ ω` (`IsLieDescentNbhd.add_lieUnip_me
   (`isAddHaarMeasure_map_of_filtration`; its linear part is `(1 − e^{−ad X})/ad X` on `𝔲`, whose
   invertibility follows here from the injectivity of `Ψ`).
 
-Then `∫_{𝔲} f_ω(X + N) dN = ∫_{𝔲} f(g e^{Ψ(N)}) dN = c ∫_{𝔲} f(g e^{M}) dM = c c' ∫_{U(F)} f(g u) du = 0`
+Then `∫_{𝔲} f_ω(X + N) dN = ∫_{𝔲} f(g e^{Ψ(N)}) dN = c ∫_{𝔲} f(g e^{M}) dM`
+`= c c' ∫_{U(F)} f(g u) du = 0`
 (`exists_map_expHomeomorph_eq_smul`; `integral_liftLie_eq_zero`).  No smallness of `X` beyond
 `X ∈ ω` is used, and `Φ : N ↦ u(N)` need not be onto `U(F)`.
 -/
@@ -113,7 +114,8 @@ theorem log_inv_mul_expA_add_mem (hX : X ∈ d.liePar FW FV)
     d.inv_mul_expA_sub_one_mem hX (by norm_num) (d.fst_mem_wtFil_one_of_mem_lieUnip N.2) hg (hγ N)
   have hlog := log_sub_log_sub_mem_of_filtration (d.wtFilAmb FW FV) (d.wtFilAmb_anti FW FV)
     (d.mul_mem_wtFilAmb FW FV) (d.one_mem_wtFilAmb FW FV) hw ha hba
-    (isNilpotent_inv_mul_expA_sub_one hX hg hγ N) (isNilpotent_inv_mul_expA_sub_one hX hg hγ (N + M))
+    (isNilpotent_inv_mul_expA_sub_one hX hg hγ N)
+    (isNilpotent_inv_mul_expA_sub_one hX hg hγ (N + M))
   have hM' := log_inv_mul_expA_sub_mem hX hg hγ hw hM
   have e : log b - log a - log v =
       (log b - log a - (b - a)) - (log v - (v - 1)) + (b - a - (v - 1)) := by abel
