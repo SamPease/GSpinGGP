@@ -116,7 +116,7 @@ theorem mem_H_of_expA {X : d.ambient} (hX : X ∈ d.lieH0) {g : ↥d.G}
     rw [hsnd]; exact expA_mem_subalgebra _ (mem_wtFilZeroSubalgebra.2 hV0)
   have hai := val_inv_mem_subalgebra S a ha
   have hbi := val_inv_mem_subalgebra S b hb
-  show d.nPart g ∈ flagUnip d.flag
+  change d.nPart g ∈ flagUnip d.flag
   refine mem_flagUnip_of_sub_one_mem_wtFil ?_ ?_
   · have e : (((d.nPart g : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) - 1 =
         ((a⁻¹ : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) *
@@ -257,7 +257,7 @@ theorem adV_snd_eq_of_fst_eq_zero {X : d.ambient} (hX : X ∈ d.lieH0) {v : d.V}
     obtain ⟨v1, v2⟩ := v
     simp only at hv
     subst hv
-    show adV d.QV (map (QuadraticMap.Isometry.inl d.QW d.QZ) X.1) (0, v2) = 0
+    change adV d.QV (map (QuadraticMap.Isometry.inl d.QW d.QZ) X.1) (0, v2) = 0
     rw [adV_map_inl d hX.1.1.1, map_zero]
     rfl
   rw [map_sub, LinearMap.sub_apply, h0, sub_zero]
@@ -291,7 +291,7 @@ theorem adV_snd_pow_zV_mem {X : d.ambient} (hX : X ∈ d.lieH0) (i : Fin d.r) (k
     · have hmem : d.zV (i : ℕ) ∈ Submodule.span F
           (Set.range fun j : Fin (d.r - i + 1) => d.zV ((d.r : ℤ) - (j : ℕ))) :=
         Submodule.subset_span ⟨⟨d.r - i, by omega⟩, by
-          simp only [zV]; congr 2; push_cast [Nat.cast_sub i.2.le]; ring⟩
+          simp only [zV]; congr 2; push_cast [Nat.cast_sub i.is_lt.le]; ring⟩
       have := d.adV_snd_mem_flag hX (m := d.r - i + 1) (by omega) hmem
       rwa [Nat.add_sub_cancel] at this
   | succ k ih =>
@@ -299,9 +299,9 @@ theorem adV_snd_pow_zV_mem {X : d.ambient} (hX : X ∈ d.lieH0) (i : Fin d.r) (k
     have := d.adV_snd_mem_flag hX (m := d.r - i - k) (by omega) ih
     rwa [show d.r - i - k - 1 = d.r - i - (k + 1) by omega] at this
 
-/-- **`λ(e^X) = λ(X)` for `X ∈ 𝔥⁰(F)`** (Thesis §5.2, §11.1: `λ` on `𝔥⁰` is the differential of `λ` on
-`H`), for every `h ∈ H(F)` equal to `e^X`, with no smallness of `X`.  The series of `X_V` converges;
-`(ad X_V)^{r+1}` kills `z_i`, so `e^{X_V} z_i e^{−X_V} = ∑_{k ≤ r} (ad X_V)^k z_i / k!`
+/-- **`λ(e^X) = λ(X)` for `X ∈ 𝔥⁰(F)`** (Thesis §5.2, §11.1: `λ` on `𝔥⁰` is the differential of
+`λ` on `H`), for every `h ∈ H(F)` equal to `e^X`, with no smallness of `X`.  The series of `X_V`
+converges; `(ad X_V)^{r+1}` kills `z_i`, so `e^{X_V} z_i e^{−X_V} = ∑_{k ≤ r} (ad X_V)^k z_i / k!`
 (`expA_mul_eq_sum_mul_expA`); `GSpin(W)` fixes `Z`, and only the term `k = 1` pairs with
 `z_{−i−1}`: `z_{−i−1} ⊥ z_i` and `(ad X_V)^k z_i ∈ ⟨z_r, …, z_{i+2}⟩` for `k ≥ 2`. -/
 theorem lam_eq_lamLie_of_expA {X : d.ambient} (hX : X ∈ d.lieH0) {h : ↥d.H}
@@ -328,7 +328,7 @@ theorem lam_eq_lamLie_of_expA {X : d.ambient} (hX : X ∈ d.lieH0) {h : ↥d.H}
       intro v
       rw [pow_succ', mul_apply_eq_comp, ih, pow_succ', mul_apply_eq_comp, hT, ι_adV hgs]
       rfl
-  have hr : 1 ≤ d.r := by have := i.2; omega
+  have hr : 1 ≤ d.r := by have := i.is_lt; omega
   have hzero : (T ^ (d.r + 1)) (d.zV (i : ℕ)) = 0 := by
     have := d.adV_snd_pow_zV_mem hX i d.r
     rw [show d.r - i - d.r = 0 by omega] at this
