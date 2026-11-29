@@ -293,7 +293,8 @@ theorem exists_homeomorph_lieU_Ubar :
 
 /-- **The measure `μ𝔲` of `W1Input`** (Waldspurger 2010 §1.2: "en inversant le procédé ci-dessus,
 on munit aussi `u(F)` d'une mesure"): for every Haar measure `μU` on `U(F)` there is an additive
-Haar measure `μ𝔲` on `𝔲(F)` with `μ𝔲(S) = μU(e^S)` for every measurable `S`. -/
+Haar measure `μ𝔲` on `𝔲(F)` with `μ𝔲(S) = μU(e^S)` for every measurable `S` in a neighbourhood
+of `0` (the proof gives all of `𝔲(F)`). -/
 theorem exists_isAddHaarMeasure_lieU_eq_expA_image (μU : Measure ↥L.Ubar) [μU.IsHaarMeasure] :
     ∃ μ𝔲 : Measure ↥L.lieU, μ𝔲.IsAddHaarMeasure ∧ ∃ O ∈ 𝓝 (0 : ↥L.lieU),
       ∀ S : Set ↥L.lieU, MeasurableSet S → S ⊆ O →
