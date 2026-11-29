@@ -21,6 +21,9 @@ import GSpinGGP.Foundations.ExpFiltration
 import GSpinGGP.Foundations.Misc
 import GSpinGGP.Foundations.NilpotentConj
 import GSpinGGP.Foundations.UnipotentHaar
+import GSpinGGP.Foundations.ChainFiltration
+import GSpinGGP.Foundations.OrthogonalExp
+import GSpinGGP.Foundations.ExpHaarScalarFree
 import GSpinGGP.Foundations.ExpDet
 import GSpinGGP.Foundations.TorusIntegrability
 import GSpinGGP.Foundations.EvaluationSpan
@@ -150,6 +153,7 @@ import GSpinGGP.Literature.WaldspurgerLie
 import GSpinGGP.TraceFormula.W1Untruncated
 import GSpinGGP.TraceFormula.LieHypW
 import GSpinGGP.TraceFormula.W1InputMeasures
+import GSpinGGP.TraceFormula.W1InputLie
 import GSpinGGP.Literature.Parabolic
 import GSpinGGP.Literature.Tits
 import GSpinGGP.Literature.WaldspurgerXi

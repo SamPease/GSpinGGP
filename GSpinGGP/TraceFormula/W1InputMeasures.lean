@@ -824,7 +824,7 @@ end UnimodularG
 section UnimodularUH
 
 /-- `n − 1` maps `Z_k^⊥` into `Z_{k+1}^⊥` for `n ∈ N`, `k < r` (`n` is an isometry). -/
-private theorem sub_apply_mem_orthogonal {n : (Module.End F L.V)ˣ} (hn : n ∈ L.Nset) {k : ℕ}
+theorem sub_apply_mem_orthogonal {n : (Module.End F L.V)ˣ} (hn : n ∈ L.Nset) {k : ℕ}
     (hk : k < L.r) {v : L.V} (hv : v ∈ (bform L.QV).orthogonal (L.flagSub k)) :
     (n : Module.End F L.V) v - v ∈ (bform L.QV).orthogonal (L.flagSub (k + 1)) := by
   rw [LinearMap.BilinForm.mem_orthogonal_iff]
