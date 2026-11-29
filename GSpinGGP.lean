@@ -139,6 +139,8 @@ import GSpinGGP.TraceFormula.LuoJLieExp
 import GSpinGGP.TraceFormula.OrbitSpecUnique
 import GSpinGGP.TraceFormula.JHatScale
 import GSpinGGP.TraceFormula.CThetaTransport
+import GSpinGGP.TraceFormula.CentralCharKer
+import GSpinGGP.TraceFormula.CentreLie
 import GSpinGGP.Literature.Kottwitz
 import GSpinGGP.Literature.KottwitzClay
 import GSpinGGP.Literature.BPQuasiCharacter
