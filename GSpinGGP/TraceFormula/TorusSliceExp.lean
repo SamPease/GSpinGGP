@@ -21,8 +21,8 @@ the two integrands of (12.1.10) torus by torus (Thesis Prop 12.1.1(iv)) at `t = 
   `X ∈ 𝔱⁰_♮` (`IsGammaEltLie`), and its `G(F)`-conjugation form
   `exists_nhds_isGammaElt_expA_iff_of_diagLie_conj`;
 * `exists_nhds_exists_mem_lieTorus_of_diag_mem_AG_mul`:
-  `T(F) ∩ A_G(F)·exp(ω) = A_{G,H}(F)·exp(ω ∩ 𝔱⁰(F))` on elements conjugate to small elements (no hyperbolic planes), the support statement for the
-  integrand of `m_{geom,s}`.
+  `T(F) ∩ A_G(F)·exp(ω) = A_{G,H}(F)·exp(ω ∩ 𝔱⁰(F))` on elements conjugate to small elements
+  (no hyperbolic planes), the support statement for the integrand of `m_{geom,s}`.
 
 The coset representatives of `∫_{T(F)/A_{G,H}(F)}` are handled by
 `gammaIntegrand_out_mk_of_mem_QC` (`TraceFormula/TorusDescent.lean`).
@@ -333,7 +333,8 @@ theorem exists_nhds_exists_mem_lieTorus_of_diag_mem_AG_mul (hW : ¬ IsHypPlane d
     rw [map_one, one_mul, d.expA_diagLie (ht'v ▸ Units.ne_zero _), ← ht'v,
       ← coe_diag_eq_diagLie, ← hgt, hg]
   have hdiag : d.diagLie X'.1 = X' :=
-    (eq_of_expA_eq_algebraMap_mul_of_nsmul F d.lie0 (fun s hs => d.eq_zero_of_algebraMap_mem_lie0 hs)
+    (eq_of_expA_eq_algebraMap_mul_of_nsmul F d.lie0
+      (fun s hs => d.eq_zero_of_algebraMap_mem_lie0 hs)
       hX' (d.diagLie_mem_lieZero hXT.1) hpX hpD hexp).symm
   refine ⟨X'.1, hXT, hdiag, t', ht'v, ?_⟩
   rw [QuotientGroup.eq]
