@@ -16,7 +16,11 @@ to `1`.  Closeness to `1` in an ultrametric norm makes `u` an isometry, hence an
 `|det(u|_P)|_F = 1` (`eventually_absF_det_restrict_eq_one`), and so:
 
 * `eventually_range_expA_sub_one`: `Im(e^A − 1) = Im A` and
-  `|det((e^A − 1)|_{Im(e^A − 1)})|_F = |det(A|_{Im A})|_F` for `A` near `0`.
+  `|det((e^A − 1)|_{Im(e^A − 1)})|_F = |det(A|_{Im A})|_F` for `A` near `0`;
+* `eventually_absF_trailingCoeff_charpoly_one_sub_expA`: the trailing coefficients of the
+  characteristic polynomials of `1 − e^A` and of `A` have the same absolute value, for `A` near `0`
+  (through the Fitting decomposition of `A`,
+  `trailingCoeff_charpoly_of_isCompl_of_isNilpotent`).
 
 This is the comparison `Δ(e^X) = Δ(X)` of the Lie algebra descent (Thesis §6.5, (6.5.9)), and the
 determinant part of `D^G(e^X) = D^G(X)` (Thesis §2.1).
@@ -94,6 +98,23 @@ theorem norm_map_eq_of_norm_sub_lt [IsUltrametricDist E] {T : E →ₗ[𝕜] E}
   rw [h, max_eq_left (hT v hv).le]
 
 end Isometry
+
+section Fitting
+
+variable {K E : Type*} [Field K] [AddCommGroup E] [Module K E] [FiniteDimensional K E]
+
+/-- **Trailing coefficient from a nilpotent/invertible splitting**: if `E = P ⊕ R` with both
+summands `f`-stable, `f` nilpotent on `P` and invertible on `R`, the trailing coefficient of the
+characteristic polynomial of `f` is `(−1)^{dim R} det(f|_R)`. -/
+theorem trailingCoeff_charpoly_of_isCompl_of_isNilpotent {f : Module.End K E}
+    {P R : Submodule K E} (h : IsCompl P R) (hP : ∀ v ∈ P, f v ∈ P) (hR : ∀ v ∈ R, f v ∈ R)
+    (hnil : IsNilpotent (f.restrict hP)) (hdet : LinearMap.det (f.restrict hR) ≠ 0) :
+    f.charpoly.trailingCoeff = (-1) ^ Module.finrank K R * LinearMap.det (f.restrict hR) := by
+  rw [charpoly_eq_mul_of_isCompl h hP hR, Polynomial.trailingCoeff_mul,
+    hnil.charpoly_eq_X_pow_finrank, Polynomial.trailingCoeff_X_pow, one_mul,
+    trailingCoeff_charpoly_of_det_ne_zero hdet]
+
+end Fitting
 
 section Uniform
 
@@ -203,6 +224,83 @@ theorem eventually_range_expA_sub_one :
       LinearMap.det ((A * u A).restrict h) = LinearMap.det ((A * u A).restrict h') := by
     rintro R R' rfl h h'; rfl
   rw [key hrange _ hR', hsplit, map_mul, absF_mul, hdet _ hR, mul_one]
+
+/-- **`1 − e^A` and `A` have trailing coefficients of the same absolute value**, for `A` near `0`
+(`F` ultrametric; the Weyl discriminants `|det(1 − Ad e^X)|_{𝔤/𝔤_X}|` and `|det(ad X)|_{𝔤/𝔤_X}|`
+of Thesis §2.1 in the form of `weylDisc`, `weylDiscLie`).  Take the Fitting decomposition
+`ker Aⁿ ⊕ Im Aⁿ` of `A`; `1 − e^A = −A u` with `u` commuting with `A`, so both summands are stable
+under `A`, `u` and `1 − e^A`, both `A` and `1 − e^A` are nilpotent on `ker Aⁿ` and invertible on
+`Im Aⁿ`, and `|det(u|_{Im Aⁿ})|_F = 1` (`eventually_absF_det_restrict_eq_one`). -/
+theorem eventually_absF_trailingCoeff_charpoly_one_sub_expA :
+    ∀ᶠ A in 𝓝 (0 : Module.End F V),
+      absF (LinearMap.charpoly (1 - expA F A)).trailingCoeff =
+        absF (LinearMap.charpoly A).trailingCoeff := by
+  classical
+  obtain ⟨u, hu, hu0, hev⟩ := exists_expA_sub_one_eq_mul F (A := Module.End F V)
+  have hu1 : ∀ᶠ A in 𝓝 (0 : Module.End F V), Function.Injective (u A) ∧
+      ∀ (P : Submodule F V) (hP : ∀ v ∈ P, u A v ∈ P),
+        absF (LinearMap.det ((u A).restrict hP)) = 1 :=
+    hu.tendsto.eventually (hu0 ▸ eventually_absF_det_restrict_eq_one)
+  filter_upwards [hev, hu1] with A ⟨hfac, hcomm⟩ ⟨_, hdet⟩
+  have hc : Commute A (u A) := hcomm A (Commute.refl A)
+  obtain ⟨n, hn, hn1⟩ :=
+    ((LinearMap.eventually_isCompl_ker_pow_range_pow A).and (eventually_ge_atTop 1)).exists
+  set N := LinearMap.ker (A ^ n) with hNdef
+  set R := LinearMap.range (A ^ n) with hRdef
+  have hcn : ∀ M : Module.End F V, Commute A M → (∀ v ∈ N, M v ∈ N) ∧ (∀ v ∈ R, M v ∈ R) := by
+    intro M hM
+    have hMn : Commute (A ^ n) M := hM.pow_left n
+    refine ⟨fun v hv => ?_, fun v hv => ?_⟩
+    · rw [LinearMap.mem_ker] at hv ⊢
+      rw [← mul_apply_eq_comp, hMn.eq, mul_apply_eq_comp, hv, map_zero]
+    · obtain ⟨w, rfl⟩ := hv
+      exact ⟨M w, by rw [← mul_apply_eq_comp, hMn.eq, mul_apply_eq_comp]⟩
+  have hf : 1 - expA F A = -(A * u A) := by rw [← hfac, neg_sub]
+  have hcf : Commute A (1 - expA F A) := by
+    rw [hf]; exact ((Commute.refl A).mul_right hc).neg_right
+  obtain ⟨hAN, hAR⟩ := hcn A (Commute.refl A)
+  obtain ⟨hfN, hfR⟩ := hcn _ hcf
+  obtain ⟨-, huR⟩ := hcn (u A) hc
+  -- nilpotent on `ker Aⁿ`
+  have hnil : ∀ (M : Module.End F V) (hM : ∀ v ∈ N, M v ∈ N), (∃ C : Module.End F V,
+      M ^ n = C * A ^ n) → IsNilpotent (M.restrict hM) := by
+    rintro M hM ⟨C, hC⟩
+    refine ⟨n, LinearMap.ext fun v => Subtype.ext ?_⟩
+    rw [Module.End.pow_restrict, LinearMap.restrict_apply]
+    change (M ^ n) (v : V) = 0
+    rw [hC, mul_apply_eq_comp, LinearMap.mem_ker.mp v.2, map_zero]
+  have hnilA := hnil A hAN ⟨1, (one_mul _).symm⟩
+  have hnilf := hnil _ hfN ⟨(-1) ^ n * u A ^ n, by
+    rw [hf, neg_pow, hc.mul_pow, (hc.pow_pow n n).eq, mul_assoc]⟩
+  -- invertible on `Im Aⁿ`
+  have hdetA : LinearMap.det (A.restrict hAR) ≠ 0 := by
+    have hinj : Function.Injective (A.restrict hAR) := by
+      rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
+      intro w hw
+      have h0 : A (w : V) = 0 := congrArg Subtype.val (LinearMap.mem_ker.mp hw)
+      have hN : (w : V) ∈ N := by
+        rw [LinearMap.mem_ker, ← Nat.sub_add_cancel hn1, pow_succ, mul_apply_eq_comp, h0, map_zero]
+      exact Subtype.ext (Submodule.disjoint_def.mp hn.disjoint _ hN w.2)
+    exact (LinearEquiv.ofInjectiveEndo _ hinj).isUnit_det'.ne_zero
+  have hsplit : (1 - expA F A).restrict hfR =
+      (-1 : F) • (A.restrict hAR * (u A).restrict huR) := by
+    ext w; simp [hf, LinearMap.restrict_apply]
+  have hu1R := hdet R huR
+  have hdetu : LinearMap.det ((u A).restrict huR) ≠ 0 := by
+    intro h0; rw [h0, absF_zero] at hu1R; exact zero_ne_one hu1R
+  have hdetf : LinearMap.det ((1 - expA F A).restrict hfR) =
+      (-1) ^ Module.finrank F R * (LinearMap.det (A.restrict hAR) *
+        LinearMap.det ((u A).restrict huR)) := by
+    rw [hsplit, LinearMap.det_smul, map_mul]
+  have hdetf0 : LinearMap.det ((1 - expA F A).restrict hfR) ≠ 0 := by
+    rw [hdetf]; exact mul_ne_zero (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero))
+      (mul_ne_zero hdetA hdetu)
+  rw [trailingCoeff_charpoly_of_isCompl_of_isNilpotent hn hfN hfR hnilf hdetf0,
+    trailingCoeff_charpoly_of_isCompl_of_isNilpotent hn hAN hAR hnilA hdetA, hdetf,
+    absF_mul, absF_mul, absF_mul, absF_mul, hu1R, mul_one]
+  have h1 : absF ((-1 : F) ^ Module.finrank F R) = 1 := by
+    rw [absF_pow, absF_eq_one_of_norm_eq_one (by simp), one_pow]
+  rw [h1, one_mul, one_mul]
 
 end Uniform
 
