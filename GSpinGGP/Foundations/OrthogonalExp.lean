@@ -38,6 +38,8 @@ theorem _root_.IsNilpotent.unop_log_op {A : Type*} [Ring A] [Module ℚ A] {x : 
   rw [log_eq_sum hk, log_eq_sum hk']
   simp
 
+section Finite
+
 variable {F : Type*} [NontriviallyNormedField F] [CharZero F]
   {U : Type*} [AddCommGroup U] [Module F U] [Module ℚ U] [IsScalarTower ℚ F U]
 
@@ -155,5 +157,88 @@ theorem det_exp_eq_one_of_isAdjointPair [FiniteDimensional F U] (hB : B.Nondegen
     norm_num
   rw [e, map_mul, ← sq]
   exact det_sq_eq_one_of_isOrthogonal hB (isOrthogonal_exp_of_isAdjointPair hM hMs)
+
+end Finite
+
+/-! ## The analytic exponential near `0` (`p`-adic case) -/
+
+section Analytic
+
+open Topology Filter
+
+variable {F : Type*} [NontriviallyNormedField F] [PAdicField F]
+  {U : Type*} [AddCommGroup U] [Module F U] [Module.Finite F U]
+  [TopologicalSpace (Module.End F U)] [IsModuleTopology F (Module.End F U)]
+
+/-- **`(e^Y)^* = e^{-Y}`** for skew `Y` near `0` (`expA`; `p`-adic case). -/
+theorem eventually_isAdjointPair_expA (B : LinearMap.BilinForm F U) :
+    ∀ᶠ (Y : Module.End F U) in 𝓝 0, LinearMap.IsAdjointPair B B ⇑Y ⇑(-Y) →
+      LinearMap.IsAdjointPair B B ⇑(expA F Y) ⇑(expA F (-Y)) := by
+  let E := Module.End F U
+  let A₂ := E × Eᵐᵒᵖ
+  let _ : TopologicalSpace A₂ := moduleTopology F A₂
+  have : IsModuleTopology F A₂ := ⟨rfl⟩
+  have := IsModuleTopology.toContinuousAdd F A₂
+  have := IsModuleTopology.toContinuousAdd F E
+  have h1 := eventually_map_expA (F := F) (A := A₂) (B := E) (LinearMap.fst F E Eᵐᵒᵖ)
+    (fun Z n => Prod.pow_fst Z n)
+  have h2 := eventually_map_expA (F := F) (A := A₂) (B := E)
+    ((MulOpposite.opLinearEquiv F).symm.toLinearMap ∘ₗ LinearMap.snd F E Eᵐᵒᵖ)
+    (fun Z n => by
+      simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
+        MulOpposite.coe_opLinearEquiv_symm]
+      change MulOpposite.unop ((Z ^ n : E × Eᵐᵒᵖ).2) = MulOpposite.unop (Z : E × Eᵐᵒᵖ).2 ^ n
+      rw [Prod.pow_snd, MulOpposite.unop_pow])
+  let j : E →ₗ[F] A₂ :=
+    LinearMap.prod LinearMap.id ((MulOpposite.opLinearEquiv F).toLinearMap ∘ₗ (-LinearMap.id))
+  have hj : Continuous j := IsModuleTopology.continuous_of_linearMap j
+  have hjt : Filter.Tendsto j (𝓝 0) (𝓝 0) := hj.tendsto' 0 0 (map_zero j)
+  filter_upwards [hjt.eventually h1, hjt.eventually h2] with Y hY1 hY2 hskew
+  have e1 : (expA F (j Y)).1 = expA F Y := hY1
+  have e2 : MulOpposite.unop (expA F (j Y)).2 = expA F (-Y) := hY2
+  have hP : expA F (j Y) ∈ adjointPairSubalgebra B :=
+    expA_mem_subalgebra _ (show j Y ∈ adjointPairSubalgebra B from hskew)
+  have : LinearMap.IsAdjointPair B B ⇑(expA F (j Y)).1
+    ⇑(MulOpposite.unop (expA F (j Y)).2 : Module.End F U) := hP
+  rwa [e1, e2] at this
+
+/-- **`e^Y` is an isometry** for skew `Y` near `0` (`expA`; `p`-adic case). -/
+theorem eventually_isOrthogonal_expA (B : LinearMap.BilinForm F U) :
+    ∀ᶠ (Y : Module.End F U) in 𝓝 0, LinearMap.IsAdjointPair B B ⇑Y ⇑(-Y) →
+      B.IsOrthogonal (expA F Y : Module.End F U) := by
+  letI := isTopologicalRing_of_moduleTopology F (Module.End F U)
+  obtain ⟨Ui, hUi, hinv⟩ := expA_mul_expA_neg F (A := Module.End F U)
+  have hneg : ∀ᶠ Y in 𝓝 (0 : Module.End F U), -Y ∈ Ui :=
+    (continuous_neg.tendsto' (0 : Module.End F U) 0 neg_zero).eventually hUi
+  filter_upwards [eventually_isAdjointPair_expA B, hneg] with Y hY hYn hskew x y
+  have e : (expA F (-Y) : Module.End F U) ((expA F Y : Module.End F U) y) = y := by
+    have := hinv (-Y) hYn
+    rw [neg_neg] at this
+    rw [← mul_apply_eq_comp, this, one_apply_eq_self]
+  rw [hY hskew x, e]
+
+/-- **`det e^Y = 1`** for skew `Y` near `0`, `B` nondegenerate (`expA`; `p`-adic case):
+`e^Y = (e^{Y/2})^2` and `det e^{Y/2} = ±1`. -/
+theorem eventually_det_expA_eq_one {B : LinearMap.BilinForm F U} (hB : B.Nondegenerate) :
+    ∀ᶠ (Y : Module.End F U) in 𝓝 0, LinearMap.IsAdjointPair B B ⇑Y ⇑(-Y) →
+      LinearMap.det (expA F Y : Module.End F U) = 1 := by
+  letI := isTopologicalRing_of_moduleTopology F (Module.End F U)
+  haveI : ContinuousSMul F (Module.End F U) := IsModuleTopology.toContinuousSMul F _
+  obtain ⟨Ua, hUa, hadd⟩ := expA_add_of_commute F (A := Module.End F U)
+  have hc : Continuous fun Y : Module.End F U => (2⁻¹ : F) • Y := continuous_const_smul _
+  have ht : Filter.Tendsto (fun Y : Module.End F U => (2⁻¹ : F) • Y) (𝓝 0) (𝓝 0) :=
+    hc.tendsto' 0 0 (smul_zero _)
+  filter_upwards [ht.eventually (eventually_isOrthogonal_expA B), ht.eventually hUa]
+    with Y hY hYa hskew
+  have hs : LinearMap.IsAdjointPair B B ⇑((2⁻¹ : F) • Y) ⇑(-((2⁻¹ : F) • Y)) := by
+    have := hskew.smul (2⁻¹ : F)
+    simpa [smul_neg] using this
+  have e : expA F Y = expA F ((2⁻¹ : F) • Y) * expA F ((2⁻¹ : F) • Y) := by
+    rw [← hadd _ hYa _ hYa (Commute.refl _), ← add_smul]
+    norm_num
+  rw [e, map_mul, ← sq]
+  exact det_sq_eq_one_of_isOrthogonal hB (hY hs)
+
+end Analytic
 
 end GSpinGGP
