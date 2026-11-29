@@ -26,6 +26,8 @@ import GSpinGGP.Foundations.ChainFiltration
 import GSpinGGP.Foundations.OrthogonalExp
 import GSpinGGP.Foundations.ExpHaarScalarFree
 import GSpinGGP.Foundations.ExpDet
+import GSpinGGP.Foundations.ExpSubOneDet
+import GSpinGGP.Foundations.WeylDiscExp
 import GSpinGGP.Foundations.TorusIntegrability
 import GSpinGGP.Foundations.EvaluationSpan
 import GSpinGGP.Foundations.GSpinExp
@@ -240,6 +242,7 @@ import GSpinGGP.TraceFormula.Interface
 import GSpinGGP.TraceFormula.GermTranslate
 import GSpinGGP.TraceFormula.TorusDescent
 import GSpinGGP.TraceFormula.TorusSliceExp
+import GSpinGGP.TraceFormula.TorusSliceDelta
 import GSpinGGP.TraceFormula.GermBound
 import GSpinGGP.TraceFormula.GermBoundTorus
 import GSpinGGP.TraceFormula.JHatHomogeneous
