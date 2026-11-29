@@ -408,6 +408,8 @@ end ALevel
 
 
 
+universe u
+
 section ExpChart
 
 /-! ## The exponential chart of a group modulo central scalars -/
@@ -513,69 +515,53 @@ lemma isOpen_scalarBall (𝔤 : Submodule F A) {s : ℝ} (hs : 0 < s) :
   haveI := isTopologicalRing_of_moduleTopology F A
   exact AddSubgroup.isOpen_of_mem_nhds _ (scalarBall_mem_nhds 𝔤 hs)
 
-/-- **The `exp` chart of `𝓗/Z` near `1`, carrying an additive Haar measure to a Haar measure**
-(`p`-adic case, Jacobian `1`). Let `j : 𝓗 → Aˣ` be a topological embedding of a group, `Z ⊆ 𝓗` the
-elements mapped to scalars (all scalars being in the image), and `𝔤 ⊆ A` a subspace meeting the
-scalars only in `0`, such that near `0`, `e^X ∈ j(𝓗)` for `X ∈ 𝔤`, and `e^W ∈ j(𝓗)` forces
-`W ∈ 𝔤 ⊕ F·1` (so `𝔤 ⊕ F·1` is the Lie algebra of `𝓗`). Then for every Haar measure `μK` on `𝓗/Z`
-there are an additive Haar measure `μ` on `𝔤`, an open `U ∋ 0` and a map `Φ : 𝔤 → 𝓗/Z` with
-`Φ(X) = e^X Z` on `U` (`e^X ∈ j(𝓗)` there), continuous on `U`, carrying neighbourhoods of `0` to
-neighbourhoods of `1`, and with `μ(S) = μK(Φ(S))` for measurable `S ⊆ U`. These are the hypotheses
-of `integrable_of_chart`.
+/-- **The `exp` chart of `𝓗/Z` on an explicit ball** (`p`-adic case, Jacobian `1`): the form of
+`exists_expA_chart` in which the radius does not depend on the group. Fix a linear form `p` on `A`
+with `p(t·1) = t` and a neighbourhood `U₀` of `0`. There is `r ∈ (0, 1)` such that for every
+topological embedding `j : 𝓗 → Aˣ` of a group, with `Z ⊆ 𝓗` the elements mapped to scalars (all
+scalars in the image), and every subspace `𝔤 ⊆ ker p` such that `e^X ∈ j(𝓗)` for `X ∈ 𝔤 ∩ U₀` and
+`e^W ∈ j(𝓗)` forces `W ∈ 𝔤 ⊕ F·1` for `W ∈ U₀`, and every Haar measure `μK` on `𝓗/Z`: on the
+lattice `L_r = {X ∈ 𝔤 : ‖X + t‖ ≤ r for some t ∈ F}` there are an additive Haar measure `μ` on `𝔤`
+and a map `Φ : 𝔤 → 𝓗/Z`, `Φ(X) = e^X Z` on `L_r` (`L_r ⊆ U₀`), continuous and injective on `L_r`,
+carrying neighbourhoods of `0` to neighbourhoods of `1`, with `Φ(S)` measurable and
+`μ(S) = μK(Φ(S))` for measurable `S ⊆ L_r`.
 
-Proof: `exp` is an isometry from the ball `‖W‖ ≤ r` onto `‖u − 1‖ ≤ r`, so on the lattices
-`L_s = {X ∈ 𝔤 : ‖X + t‖ ≤ s for some t}` it carries cosets `X + L_s` onto cosets
-`e^X Γ_s`, `Γ_s = {‖h − 1‖ ≤ s}`. The image of an additive Haar measure and `μK` then give equal
-mass to all such cosets, which generate the Borel sets (`Measure.eq_of_forall_vadd_coset`). -/
-theorem exists_expA_chart
-    {𝓗 : Type*} [Group 𝓗] [TopologicalSpace 𝓗] [IsTopologicalGroup 𝓗]
-    (j : 𝓗 →* Aˣ) (hj : Topology.IsEmbedding fun h => ((j h : Aˣ) : A))
-    (Z : Subgroup 𝓗) [Z.Normal]
-    (hZ : ∀ h, h ∈ Z ↔ ((j h : Aˣ) : A) ∈ Set.range (algebraMap F A))
-    (hscal : ∀ c : F, c ≠ 0 → ∃ h, ((j h : Aˣ) : A) = algebraMap F A c)
-    (𝔤 : Submodule F A) (h𝔤 : ∀ t : F, algebraMap F A t ∈ 𝔤 → t = 0)
-    (hexp : ∀ᶠ X in 𝓝 (0 : A), X ∈ 𝔤 → ∃ h, ((j h : Aˣ) : A) = expA F X)
-    (hlog : ∀ᶠ W in 𝓝 (0 : A), ∀ h, ((j h : Aˣ) : A) = expA F W →
-      ∃ t : F, W - algebraMap F A t ∈ 𝔤)
-    [T2Space (𝓗 ⧸ Z)] [MeasurableSpace (𝓗 ⧸ Z)] [BorelSpace (𝓗 ⧸ Z)]
-    (μK : Measure (𝓗 ⧸ Z)) [μK.IsMulLeftInvariant] [IsFiniteMeasureOnCompacts μK]
-    [μK.IsOpenPosMeasure]
-    [MeasurableSpace 𝔤] [BorelSpace 𝔤] [SecondCountableTopology 𝔤] [LocallyCompactSpace 𝔤] :
-    ∃ μ : Measure 𝔤, μ.IsAddHaarMeasure ∧ ∃ (Φ : 𝔤 → 𝓗 ⧸ Z) (U : Set 𝔤), IsOpen U ∧
-      (0 : 𝔤) ∈ U ∧ ContinuousOn Φ U ∧ (∀ W ∈ 𝓝 (0 : 𝔤), Φ '' W ∈ 𝓝 (1 : 𝓗 ⧸ Z)) ∧
-      (∀ X ∈ U, ∃ h : 𝓗, ((j h : Aˣ) : A) = expA F (X : A) ∧ Φ X = (h : 𝓗 ⧸ Z)) ∧
-      ∀ S ⊆ U, MeasurableSet S → μ S = μK (Φ '' S) := by
+Since `r` depends only on `p` and `U₀`, the chart applies with the same radius to all conjugates
+`g⁻¹ 𝓗 g`, `g⁻¹ 𝔤 g` of a group by units `g` preserving `ker p` (the use made of it for `𝔥⁰ ⊆ 𝔤⁰`).
+The proof is that of `exists_expA_chart` (which is deduced from this statement). -/
+theorem exists_expA_chart_of_dual (p : A →ₗ[F] F) (hp : ∀ t : F, p (algebraMap F A t) = t)
+    {U₀ : Set A} (hU₀ : U₀ ∈ 𝓝 (0 : A)) :
+    ∃ (r : ℝ) (hr : 0 < r), r < 1 ∧
+      ∀ {𝓗 : Type u} [Group 𝓗] [TopologicalSpace 𝓗] [IsTopologicalGroup 𝓗]
+        (j : 𝓗 →* Aˣ) (_ : Topology.IsEmbedding fun h => ((j h : Aˣ) : A))
+        (Z : Subgroup 𝓗) [Z.Normal]
+        (_ : ∀ h, h ∈ Z ↔ ((j h : Aˣ) : A) ∈ Set.range (algebraMap F A))
+        (_ : ∀ c : F, c ≠ 0 → ∃ h, ((j h : Aˣ) : A) = algebraMap F A c)
+        (𝔤 : Submodule F A) (_ : ∀ X ∈ 𝔤, p X = 0)
+        (_ : ∀ X ∈ U₀, X ∈ 𝔤 → ∃ h, ((j h : Aˣ) : A) = expA F X)
+        (_ : ∀ W ∈ U₀, ∀ h, ((j h : Aˣ) : A) = expA F W → ∃ t : F, W - algebraMap F A t ∈ 𝔤)
+        [T2Space (𝓗 ⧸ Z)] [MeasurableSpace (𝓗 ⧸ Z)] [BorelSpace (𝓗 ⧸ Z)]
+        (μK : Measure (𝓗 ⧸ Z)) [μK.IsMulLeftInvariant] [IsFiniteMeasureOnCompacts μK]
+        [μK.IsOpenPosMeasure]
+        [MeasurableSpace 𝔤] [BorelSpace 𝔤] [SecondCountableTopology 𝔤] [LocallyCompactSpace 𝔤],
+        ∃ μ : Measure 𝔤, μ.IsAddHaarMeasure ∧ ∃ Φ : 𝔤 → 𝓗 ⧸ Z,
+          ContinuousOn Φ (scalarBall 𝔤 hr.le : Set 𝔤) ∧
+          (∀ W ∈ 𝓝 (0 : 𝔤), Φ '' W ∈ 𝓝 (1 : 𝓗 ⧸ Z)) ∧
+          (∀ X ∈ (scalarBall 𝔤 hr.le : Set 𝔤), (X : A) ∈ U₀ ∧
+            ∃ h : 𝓗, ((j h : Aˣ) : A) = expA F (X : A) ∧ Φ X = (h : 𝓗 ⧸ Z)) ∧
+          Set.InjOn Φ (scalarBall 𝔤 hr.le : Set 𝔤) ∧
+          ∀ S ⊆ (scalarBall 𝔤 hr.le : Set 𝔤), MeasurableSet S →
+            MeasurableSet (Φ '' S) ∧ μ S = μK (Φ '' S) := by
   classical
   letI := isTopologicalRing_of_moduleTopology F A
   haveI := t2Space_of_moduleTopology F A
-  have hjinj : Function.Injective fun h => ((j h : Aˣ) : A) := hj.injective
   ------------------------------------------------------------------
-  -- the projection `W ↦ W − p(W)` onto `𝔤` along the scalars
-  have hA1 : (1 : A) ∉ 𝔤 := fun h => one_ne_zero (h𝔤 1 (by simpa using h))
-  obtain ⟨f, hf1, hf𝔤⟩ := Submodule.exists_dual_map_eq_bot_of_notMem hA1 inferInstance
-  set p : A →ₗ[F] F := (f 1)⁻¹ • f with hpdef
-  have hpX : ∀ X ∈ 𝔤, p X = 0 := by
-    intro X hX
-    have : f X ∈ 𝔤.map f := Submodule.mem_map_of_mem hX
-    rw [hf𝔤, Submodule.mem_bot] at this
-    simp [hpdef, this]
-  have hpt : ∀ t : F, p (algebraMap F A t) = t := by
-    intro t
-    rw [Algebra.algebraMap_eq_smul_one, map_smul, smul_eq_mul]
-    simp [hpdef, hf1]
+  -- the projection `W ↦ W − p(W)` along the scalars
+  have hpt : ∀ t : F, p (algebraMap F A t) = t := hp
   set q : A →ₗ[F] A := LinearMap.id - (Algebra.linearMap F A) ∘ₗ p with hqdef
   have hq : ∀ W, q W = W - algebraMap F A (p W) := fun W => rfl
   have hpc : Continuous p := IsModuleTopology.continuous_of_linearMap p
   have hqc : Continuous q := IsModuleTopology.continuous_of_linearMap q
-  have hq_of : ∀ W (t : F), W - algebraMap F A t ∈ 𝔤 → q W ∈ 𝔤 ∧ p W = t := by
-    intro W t h
-    have h1 := hpX _ h
-    rw [map_sub, hpt, sub_eq_zero] at h1
-    exact ⟨by rw [hq, h1]; exact h, h1⟩
-  have hqX : ∀ X ∈ 𝔤, q X = X := fun X hX => by rw [hq, hpX X hX, map_zero, sub_zero]
-  have hqt : ∀ X ∈ 𝔤, ∀ t : F, q (X + algebraMap F A t) = X := by
-    intro X hX t
-    rw [hq, map_add, hpX X hX, hpt, zero_add, add_sub_cancel_right]
   ------------------------------------------------------------------
   -- neighbourhoods of `0`
   obtain ⟨U3, hU3, hsub⟩ := exists_nhds_mem_of_expA_mem F (A := A)
@@ -586,29 +572,37 @@ theorem exists_expA_chart
       expA F t ≠ 0 := by
     filter_upwards [eventually_expA_algebraMap F (A := A), hU7] with t h1 h2
     exact ⟨h1, left_ne_zero_of_mul_eq_one (hneg t h2)⟩
-  set hexpS := {X : A | X ∈ 𝔤 → ∃ h, ((j h : Aˣ) : A) = expA F X}
-  have hU : {W : A | W ∈ hexpS} ∩ {W | ∀ h, ((j h : Aˣ) : A) = expA F W →
-      ∃ t : F, W - algebraMap F A t ∈ 𝔤} ∩ U3 ∩ U4 ∩
-      q ⁻¹' (hexpS ∩ U4 ∩ U6) ∩ (fun W => algebraMap F A (p W)) ⁻¹' U4 ∩
+  have hU : U₀ ∩ U3 ∩ U4 ∩ q ⁻¹' (U₀ ∩ U4 ∩ U6) ∩ (fun W => algebraMap F A (p W)) ⁻¹' U4 ∩
       p ⁻¹' {t | expA F (algebraMap F A t) = algebraMap F A (expA F t) ∧ expA F t ≠ 0}
       ∈ 𝓝 (0 : A) := by
     have hq0 : q 0 = 0 := map_zero q
     have hp0 : p 0 = 0 := map_zero p
-    refine inter_mem (inter_mem (inter_mem (inter_mem (inter_mem (inter_mem hexp hlog) hU3) hU4)
-      ?_) ?_) ?_
-    · exact hqc.continuousAt.preimage_mem_nhds (by rw [hq0]; exact inter_mem (inter_mem hexp hU4) hU6)
+    refine inter_mem (inter_mem (inter_mem (inter_mem (inter_mem hU₀ hU3) hU4) ?_) ?_) ?_
+    · exact hqc.continuousAt.preimage_mem_nhds (by rw [hq0]; exact inter_mem (inter_mem hU₀ hU4) hU6)
     · exact ((continuous_algebraMap F A).comp hpc).continuousAt.preimage_mem_nhds
         (by simp only [Function.comp, hp0, map_zero]; exact hU4)
     · exact hpc.continuousAt.preimage_mem_nhds (by rw [hp0]; exact hT)
   obtain ⟨r, hr0, hr1, hrU, hiso, hsurj⟩ := exists_expA_isometry F hU
+  refine ⟨r, hr0, hr1, ?_⟩
+  intro 𝓗 _ _ _ j hj Z _ hZ hscal 𝔤 hpX hexp hlog _ _ _ μK _ _ _ _ _ _ _
+  have hjinj : Function.Injective fun h => ((j h : Aˣ) : A) := hj.injective
+  have hq_of : ∀ W (t : F), W - algebraMap F A t ∈ 𝔤 → q W ∈ 𝔤 ∧ p W = t := by
+    intro W t h
+    have h1 := hpX _ h
+    rw [map_sub, hpt, sub_eq_zero] at h1
+    exact ⟨by rw [hq, h1]; exact h, h1⟩
+  have hqt : ∀ X ∈ 𝔤, ∀ t : F, q (X + algebraMap F A t) = X := by
+    intro X hX t
+    rw [hq, map_add, hpX X hX, hpt, zero_add, add_sub_cancel_right]
+  have hqU₀ : ∀ W : A, ‖lmulPi F W‖ ≤ r → q W ∈ U₀ := fun W hW => (hrU W hW).1.1.2.1.1
   have hUW : ∀ W : A, ‖lmulPi F W‖ ≤ r → (W ∈ 𝔤 → ∃ h, ((j h : Aˣ) : A) = expA F W) ∧
       (∀ h, ((j h : Aˣ) : A) = expA F W → ∃ t : F, W - algebraMap F A t ∈ 𝔤) ∧ W ∈ U3 ∧
       W ∈ U4 ∧ ((q W ∈ 𝔤 → ∃ h, ((j h : Aˣ) : A) = expA F (q W)) ∧ q W ∈ U4 ∧ q W ∈ U6) ∧
       algebraMap F A (p W) ∈ U4 ∧
       (expA F (algebraMap F A (p W)) = algebraMap F A (expA F (p W)) ∧ expA F (p W) ≠ 0) := by
     intro W hW
-    obtain ⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, ⟨⟨h5, h6⟩, h7⟩⟩, h8⟩, h9⟩ := hrU W hW
-    exact ⟨h1, h2, h3, h4, ⟨h5, h6, h7⟩, h8, h9⟩
+    obtain ⟨⟨⟨⟨⟨h0, h3⟩, h4⟩, ⟨⟨h5, h6⟩, h7⟩⟩, h8⟩, h9⟩ := hrU W hW
+    exact ⟨hexp W h0, hlog W h0, h3, h4, ⟨hexp _ h5, h6, h7⟩, h8, h9⟩
   have hnorm0 : ∀ a : A, ‖lmulPi F a‖ = 0 → a = 0 := fun a h =>
     lmulPi_injective F (by rw [norm_eq_zero.mp h, lmulPi_zero])
   have hexp0 : expA F (0 : A) = 1 := expA_zero_eq_one F
@@ -927,8 +921,8 @@ theorem exists_expA_chart
     have := hΦ 0 1 (by
       simp only [map_one, Units.val_one, ZeroMemClass.coe_zero, expA_zero_eq_one F])
     rw [this]; rfl
-  refine ⟨c • lam, inferInstance, Φ, L0, hL0open, (L 0).zero_mem, hcont', fun W hW => ?_,
-    fun X hX => ?_, fun S hSU hS => ?_⟩
+  refine ⟨c • lam, inferInstance, Φ, hcontΦ, fun W hW => ?_, fun X hX => ?_, E5,
+    fun S hSU hS => ?_⟩
   · obtain ⟨n, hn⟩ := hbasis W hW
     have hE := E4 (hs0 n).le (hsr n) 0 (scalarBall 𝔤 hr0.le).zero_mem
     rw [zero_vadd, hΦ0, one_smul] at hE
@@ -938,13 +932,75 @@ theorem exists_expA_chart
     refine Filter.mem_of_superset ?_ hsub
     refine (QuotientGroup.isOpenMap_coe _ (hΓopen' (hs0 n) ((hsr n).trans_lt hr1))).mem_nhds ?_
     exact ⟨1, Subgroup.one_mem _, rfl⟩
-  · have hX' : X ∈ (scalarBall 𝔤 hr0.le : Set 𝔤) := hL0eq ▸ hX
-    obtain ⟨g, hg⟩ := (hsmall X hX').1 X.2
-    exact ⟨g, hg, hΦ X g hg⟩
-  · have hSL : S ∩ L0 = S := Set.inter_eq_left.mpr hSU
+  · obtain ⟨g, hg⟩ := (hsmall X hX).1 X.2
+    obtain ⟨W, hW, hqW⟩ := (hball hr0.le X).mp hX
+    exact ⟨hqW ▸ hqU₀ W hW, g, hg, hΦ X g hg⟩
+  · have hSU' : S ⊆ L0 := by rw [hL0eq]; exact hSU
+    have hSL : S ∩ L0 = S := Set.inter_eq_left.mpr hSU'
     have h1 : (c • lam) S = ν S := by
       rw [← hext, smul_apply, smul_apply, Measure.restrict_apply hS, hSL]
-    rw [h1, hν S hS, hSL]
+    refine ⟨?_, by rw [h1, hν S hS, hSL]⟩
+    have himg : Φ '' S = fL '' (Subtype.val ⁻¹' S) := by
+      ext y
+      constructor
+      · rintro ⟨X, hX, rfl⟩; exact ⟨⟨X, hSU' hX⟩, hX, rfl⟩
+      · rintro ⟨X, hX, rfl⟩; exact ⟨X, hX, rfl⟩
+    rw [himg]
+    exact hfe.measurableSet_image.mpr (measurable_subtypeVal hS)
+
+/-- **The `exp` chart of `𝓗/Z` near `1`, carrying an additive Haar measure to a Haar measure**
+(`p`-adic case, Jacobian `1`). Let `j : 𝓗 → Aˣ` be a topological embedding of a group, `Z ⊆ 𝓗` the
+elements mapped to scalars (all scalars being in the image), and `𝔤 ⊆ A` a subspace meeting the
+scalars only in `0`, such that near `0`, `e^X ∈ j(𝓗)` for `X ∈ 𝔤`, and `e^W ∈ j(𝓗)` forces
+`W ∈ 𝔤 ⊕ F·1` (so `𝔤 ⊕ F·1` is the Lie algebra of `𝓗`). Then for every Haar measure `μK` on `𝓗/Z`
+there are an additive Haar measure `μ` on `𝔤`, an open `U ∋ 0` and a map `Φ : 𝔤 → 𝓗/Z` with
+`Φ(X) = e^X Z` on `U` (`e^X ∈ j(𝓗)` there), continuous on `U`, carrying neighbourhoods of `0` to
+neighbourhoods of `1`, and with `μ(S) = μK(Φ(S))` for measurable `S ⊆ U`. These are the hypotheses
+of `integrable_of_chart`.
+
+Proof: `exp` is an isometry from the ball `‖W‖ ≤ r` onto `‖u − 1‖ ≤ r`, so on the lattices
+`L_s = {X ∈ 𝔤 : ‖X + t‖ ≤ s for some t}` it carries cosets `X + L_s` onto cosets
+`e^X Γ_s`, `Γ_s = {‖h − 1‖ ≤ s}`. The image of an additive Haar measure and `μK` then give equal
+mass to all such cosets, which generate the Borel sets (`Measure.eq_of_forall_vadd_coset`). -/
+theorem exists_expA_chart
+    {𝓗 : Type*} [Group 𝓗] [TopologicalSpace 𝓗] [IsTopologicalGroup 𝓗]
+    (j : 𝓗 →* Aˣ) (hj : Topology.IsEmbedding fun h => ((j h : Aˣ) : A))
+    (Z : Subgroup 𝓗) [Z.Normal]
+    (hZ : ∀ h, h ∈ Z ↔ ((j h : Aˣ) : A) ∈ Set.range (algebraMap F A))
+    (hscal : ∀ c : F, c ≠ 0 → ∃ h, ((j h : Aˣ) : A) = algebraMap F A c)
+    (𝔤 : Submodule F A) (h𝔤 : ∀ t : F, algebraMap F A t ∈ 𝔤 → t = 0)
+    (hexp : ∀ᶠ X in 𝓝 (0 : A), X ∈ 𝔤 → ∃ h, ((j h : Aˣ) : A) = expA F X)
+    (hlog : ∀ᶠ W in 𝓝 (0 : A), ∀ h, ((j h : Aˣ) : A) = expA F W →
+      ∃ t : F, W - algebraMap F A t ∈ 𝔤)
+    [T2Space (𝓗 ⧸ Z)] [MeasurableSpace (𝓗 ⧸ Z)] [BorelSpace (𝓗 ⧸ Z)]
+    (μK : Measure (𝓗 ⧸ Z)) [μK.IsMulLeftInvariant] [IsFiniteMeasureOnCompacts μK]
+    [μK.IsOpenPosMeasure]
+    [MeasurableSpace 𝔤] [BorelSpace 𝔤] [SecondCountableTopology 𝔤] [LocallyCompactSpace 𝔤] :
+    ∃ μ : Measure 𝔤, μ.IsAddHaarMeasure ∧ ∃ (Φ : 𝔤 → 𝓗 ⧸ Z) (U : Set 𝔤), IsOpen U ∧
+      (0 : 𝔤) ∈ U ∧ ContinuousOn Φ U ∧ (∀ W ∈ 𝓝 (0 : 𝔤), Φ '' W ∈ 𝓝 (1 : 𝓗 ⧸ Z)) ∧
+      (∀ X ∈ U, ∃ h : 𝓗, ((j h : Aˣ) : A) = expA F (X : A) ∧ Φ X = (h : 𝓗 ⧸ Z)) ∧
+      ∀ S ⊆ U, MeasurableSet S → μ S = μK (Φ '' S) := by
+  classical
+  letI := isTopologicalRing_of_moduleTopology F A
+  -- a linear form `p` with `p(t·1) = t` vanishing on `𝔤`
+  have hA1 : (1 : A) ∉ 𝔤 := fun h => one_ne_zero (h𝔤 1 (by simpa using h))
+  obtain ⟨f, hf1, hf𝔤⟩ := Submodule.exists_dual_map_eq_bot_of_notMem hA1 inferInstance
+  set p : A →ₗ[F] F := (f 1)⁻¹ • f with hpdef
+  have hpX : ∀ X ∈ 𝔤, p X = 0 := by
+    intro X hX
+    have : f X ∈ 𝔤.map f := Submodule.mem_map_of_mem hX
+    rw [hf𝔤, Submodule.mem_bot] at this
+    simp [hpdef, this]
+  have hpt : ∀ t : F, p (algebraMap F A t) = t := by
+    intro t
+    rw [Algebra.algebraMap_eq_smul_one, map_smul, smul_eq_mul]
+    simp [hpdef, hf1]
+  obtain ⟨U₀, hU₀, hU₀e⟩ := (hexp.and hlog).exists_mem
+  obtain ⟨r, hr0, -, hchart⟩ := exists_expA_chart_of_dual p hpt hU₀
+  obtain ⟨μ, hμ, Φ, hc, hn, hΦX, -, hΦS⟩ := hchart j hj Z hZ hscal 𝔤 hpX
+    (fun X hX => (hU₀e X hX).1) (fun W hW => (hU₀e W hW).2) μK
+  exact ⟨μ, hμ, Φ, _, isOpen_scalarBall 𝔤 hr0, (scalarBall 𝔤 hr0.le).zero_mem, hc, hn,
+    fun X hX => (hΦX X hX).2, fun S hSU hS => (hΦS S hSU hS).2⟩
 
 /-- The image of a measurable set under the chart of `exists_expA_chart` is the set `e^S Z`. -/
 theorem setOf_expA_eq_image {𝓗 : Type*} [Group 𝓗] (j : 𝓗 →* Aˣ)
