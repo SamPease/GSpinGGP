@@ -112,6 +112,7 @@ import GSpinGGP.TraceFormula.ExpCompatT
 import GSpinGGP.TraceFormula.ExpCompatH
 import GSpinGGP.TraceFormula.ExpConjSmall
 import GSpinGGP.TraceFormula.MeasH0Conj
+import GSpinGGP.TraceFormula.MeasTorusConj
 import GSpinGGP.TraceFormula.LogAG
 import GSpinGGP.TraceFormula.SelfDual
 import GSpinGGP.TraceFormula.SOLie
