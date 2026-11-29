@@ -83,12 +83,13 @@ p. 107).  Weighted orbital integrals are not formalized, so `θ_f` is the existe
    Matching with `IsLieQuasiCharacter`, step by step:
    - invariance on `𝔤_reg(F)`: BP's definition, and BP §5.2, p. 109 ("the function `θ_f` is
      invariant");
-   - the expansion is pointwise for `Y ∈ ω` regular in `𝔤_X` (BP's form; from W1's almost-everywhere
-     form because `θ_f` and `ĵ(O, ·)` are locally constant on the regular set, W1 §5.3 Lemme via
-     §6.1 and §2.6, as in `waldspurger2010_cor_5_9`); for `Y` near `0` regular in `𝔤_X`,
-     `X + Y ∈ 𝔤_reg(F)` (BP §3.2, p. 62: "`ω_X ∩ g_{X,reg}(F) = ω_X ∩ g_reg(F)`"); BP writes the
-     expansion at `Y ∈ ω_X ∋ X` and W1 at `X + Y`, the same since `ĵ(O, ·)` is invariant under
-     translation by the centre of `𝔤_X` (nilpotent `Z ∈ [𝔤_X, 𝔤_X]` has `⟨Z, X⟩ = 0`);
+   - the expansion is pointwise for `Y ∈ ω` regular in `𝔤_X`: W1's form `θ(X + Y)` is the one
+     used; from W1's almost-everywhere statement because `θ_f` and `ĵ(O, ·)` are locally constant
+     on the regular set (W1 §5.3 Lemme via §6.1; §2.6, p. 1191: `ĵ(O, ·)` "localement constante
+     sur `g_reg(F)`"), and for `Y` near `0` regular in `𝔤_X`, `X + Y ∈ 𝔤_reg(F)` (BP §3.2, p. 62:
+     "`ω_X ∩ g_{X,reg}(F) = ω_X ∩ g_reg(F)`"); two locally constant functions on an open set that
+     agree almost everywhere agree there (as in `waldspurger2010_cor_5_9`).  (BP's definition
+     prints the pointwise form directly, written at `Y ∈ ω_X ∋ X`; it is not needed here.)
    - indexing: `NilOrbit (lieGrpCentralizer L.SOV X) …` are the `Z_G(X)(F)`-orbits; `Z_G(X)` is
      connected (over `F̄` it is `∏ GL(V_λ) × SO(V₀)`, as in the docstring of `germLie_unique_SO`),
      so these are the sources' `G_X(F)`-orbits `Nil(𝔤_X)`, finitely many (characteristic `0`);
@@ -111,19 +112,18 @@ p. 107).  Weighted orbital integrals are not formalized, so `θ_f` is the existe
    extended by `0` there.  (W1 §5.3 Lemme, p. 1197, "localement intégrable", transferred to
    `𝔤` by the sentence of §6.1 quoted in 2.)
 4. *The pairing*.  BP §5.5, pp. 115–116: `K^A_{f,f'}(x, x) = ∫_{g(F)} f(x⁻¹Xx) f'(X) dX` for
-   `x ∈ A_G(F)\G(F)`; Thm 5.5.2, p. 117: "(i) … In particular the function
-   `x ∈ A_G(F)\G(F) ↦ K^A_{f,f'}(x, x)` is integrable as soon as `f` is strongly cuspidal. We set
-   `J^A(f, f') = ∫_{A_G(F)\G(F)} K^A_{f,f'}(x, x) dx` … (ii) We have the "geometric" expansion
-   `J^A(f, f') = ∫_{Γ(g)} D^G(X)^{1/2} θ_f(X) J_G(X, f') dX` for all `f ∈ S_scusp(g(F))` and all
-   `f' ∈ S(g(F))`, the integral above being absolutely convergent."  **Stated without proof in
-   its source**: "The proof of these two theorems will appear elsewhere [18]" (p. 116).
+   `x ∈ A_G(F)\G(F)`.  Thm 5.5.2, p. 117, (i): `x ↦ K^A_{f,f'}(x, x)` "is integrable as soon as
+   `f` is strongly cuspidal", and `J^A(f, f')` is its integral over `A_G(F)\G(F)`; (ii): "We have
+   the "geometric" expansion" `J^A(f, f') = ∫_{Γ(g)} D^G(X)^{1/2} θ_f(X) J_G(X, f') dX` for
+   `f ∈ S_scusp(g(F))`, `f' ∈ S(g(F))`, "absolutely convergent".  **Stated without proof in its
+   source**: "The proof of these two theorems will appear elsewhere [18]" (p. 116).
    Weyl integration formula, BP §1.7, p. 32: `∫_{g(F)} f(X) dX = ∫_{Γ(g)} D^G(X)^{1/2} J_G(X, f) dX`
    "for all `f ∈ S(g(F))`", with `J_G(X, f) = D^G(X)^{1/2} ∫_{G_X(F)\G(F)} f(g⁻¹Xg) dg` (§1.8,
    p. 33) and the measure on `Γ(g)` of §1.7, p. 32.
    Steps: (a) `A_G = 1` (above), so `J^A(f, f') = ∫_{G(F)} ∫_{𝔤(F)} f(g⁻¹Xg) f'(X) dX dg`, the
    outer integrand integrable by 5.5.2(i), which is the right side of `IsThetaFW1` for
    `μG = dg`.  (b) `θ_f` is invariant, so `J_G(X, θ_f f') = θ_f(X) J_G(X, f')` for regular `X`.
-   (c) **The one step not in print**: the Weyl formula, printed for `f ∈ S(𝔤(F))`, is applied to
+   (c) **The one step that is neither an identification nor a hypothesis check**: the Weyl formula, printed for `f ∈ S(𝔤(F))`, is applied to
    `θ_f f'`, which is integrable by 3 but not in `S(𝔤(F))`; both sides of the formula are positive
    Radon measures agreeing on `C_c^∞(𝔤(F))`, hence equal, and the formula holds for every
    integrable function (standard measure theory).  BP makes the same use, p. 118 (proof of

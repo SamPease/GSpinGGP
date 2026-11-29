@@ -43,7 +43,7 @@ a nonzero nilpotent orbit, a nontrivial `U` or a proper parabolic.
   gives the limit computed without either axiom (`exists_thetaF_with_thm_7_9_L0`); on any Luo
   datum, for `f = 0`, the axiom's `τ` gives `I(θ, τ) = 0` (`exists_thetaF_zero`; `τ = 0` is also a
   witness, `isThetaFW1_zero`).
-* **Junk values.**  `selfDualHaar` and `jHat` are chosen (`0` if none exists).  With
+* **Junk values** (informal, not a Lean theorem).  `selfDualHaar` and `jHat` are chosen (`0` if none exists).  With
   `selfDualHaar = 0` the pairing clause reads `0 = 0` and `τ = 0` is a witness; with `jHat = 0`
   the quasi-character clause forces `τ` to vanish near each semisimple point on the regular set,
   which, with the pairing clause, says such a `τ` exists only if the orbital pairing of `f`
