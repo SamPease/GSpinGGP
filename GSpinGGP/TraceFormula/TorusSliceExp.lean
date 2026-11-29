@@ -6,6 +6,7 @@ import GSpinGGP.TraceFormula.MeasTorusConj
 import GSpinGGP.TraceFormula.LogAG
 import GSpinGGP.TraceFormula.TorusDescent
 import GSpinGGP.TraceFormula.OrbitSpecUnique
+import GSpinGGP.TraceFormula.LuoTorusConj
 
 /-!
 # `exp` on `𝔱⁰(F)` near conjugates of `0`: the conditions and supports of the torus integrals
@@ -199,6 +200,147 @@ theorem exists_nhds_isGammaElt_expA_iff :
     refine ⟨⟨isSS_of_mem_torusOf d hx htT, ?_, ?_⟩, hTT⟩
     · rw [hTT]; exact hx.2.1
     · rw [hTT]; exact hx.2.2
+
+/-- **`e^X ∈ T_♮` iff `X ∈ 𝔱⁰_♮` for `X ∈ 𝔱⁰(F)` with `(X, X)` conjugate into a small ball by
+`G(F)`** (the smallness condition of the descent neighbourhoods, `IsConjSmall`): the
+`W`-component of `g Y g⁻¹` is `g_W Y_W g_W⁻¹`, so `exists_nhds_isGammaElt_expA_iff` applies with
+the neighbourhood `{Y : Y_W ∈ U}` of `0` in `C(W) × C(V)`. -/
+theorem exists_nhds_isGammaElt_expA_iff_of_diagLie_conj :
+    ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ (T : d.GammaTorus) (X : CliffordAlgebra d.QW),
+      X ∈ d.lieTorus T.1 →
+      (∃ g : ↥d.G, ∃ Y ∈ ω₀,
+        d.diagLie X = ((g : d.ambientˣ) : d.ambient) * Y * ((g⁻¹ : d.ambientˣ) : d.ambient)) →
+      ∀ t : ↥(GSpin d.QW), ((t : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) = expA F X →
+      (d.IsGammaElt t ∧ d.torusOf t = T.1 ↔ d.IsGammaEltLie T.1 X) := by
+  obtain ⟨U, hU, h⟩ := d.exists_nhds_isGammaElt_expA_iff
+  have hfst : Continuous (Prod.fst : d.ambient → CliffordAlgebra d.QW) :=
+    IsModuleTopology.continuous_of_linearMap
+      (LinearMap.fst F (CliffordAlgebra d.QW) (CliffordAlgebra d.QV))
+  refine ⟨Prod.fst ⁻¹' U, hfst.continuousAt.preimage_mem_nhds (by simpa using hU),
+    fun T X hX ⟨g, Y, hY, hXY⟩ => h T X hX ⟨d.fst g, Y.1, hY, ?_⟩⟩
+  have e := congrArg Prod.fst hXY
+  rw [show (d.diagLie X).1 = X from rfl] at e
+  rw [e, Prod.fst_mul, Prod.fst_mul, val_fst]
+  congr 1
+
+/-- `exp` commutes with `X ↦ (X, X)` wherever `e^X ≠ 0` (`map_expA_of_ne_zero`, the diagonal
+embedding being an algebra homomorphism). -/
+theorem expA_diagLie {X : CliffordAlgebra d.QW} (hX : expA F X ≠ 0) :
+    expA F (d.diagLie X) = d.diagLie (expA F X) :=
+  (map_expA_of_ne_zero F ((AlgHom.id F (CliffordAlgebra d.QW)).prod
+    (CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ))).toLinearMap
+    (fun n => by simp only [AlgHom.toLinearMap_apply]; exact map_pow _ X n) hX).symm
+
+/-- `diag(t) = (t, t)` as an element of `C(W) × C(V)`. -/
+theorem coe_diag_eq_diagLie (t : ↥(GSpin d.QW)) :
+    (((d.diag t : ↥d.G) : d.ambientˣ) : d.ambient) =
+      d.diagLie (((t : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) := by
+  refine Prod.ext rfl ?_
+  change (((d.incl t : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) = _
+  rw [incl, GSpin.coe_map]
+  rfl
+
+/-- **`T(F) ∩ A_G(F)·exp(ω) = A_{G,H}(F)·exp(ω ∩ 𝔱⁰(F))` on conjugates of small elements** (no
+hyperbolic planes), uniformly in the torus `T = T_x` of `Γ(G,H)`: if `a e^{X'} = (t, t)` with
+`a ∈ A_G(F)`, `t ∈ T(F)` and `X' ∈ 𝔤⁰(F)` conjugate to a small element, then `X' = (X, X)` with
+`X ∈ 𝔱⁰(F)`, and `e^X ∈ T(F)` has the same image as `t` in `T(F)/A_{G,H}(F)`.
+
+Proof: `(t, t) ∈ H(F)`, so `a ∈ A_{G,H}(F)`, i.e. `a = (c, c)` for a scalar `c`
+(`exists_nhds_mem_H_of_mul_AG_of_conj`); hence `e^{X'} = (t', t')` with `t' = c⁻¹ t ∈ T(F)`, and
+`t' = e^{X'_W}`.  The logarithm of `g⁻¹ T g` near `1` (`exists_nhds_exists_conj_sub_mem_lieTorus`)
+gives `X'_W − c' ∈ 𝔱⁰` for a scalar `c'`, so `c' = 0` as `X'_W ∈ so(W)`.  Finally
+`e^{(X'_W, X'_W)} = (t', t') = e^{X'}`, and `exp` is injective on elements of `𝔤⁰` satisfying the
+power law (`eq_of_expA_eq_algebraMap_mul_of_nsmul`, `exists_nhds_expA_nsmul_conj`), so
+`X' = (X'_W, X'_W)`. -/
+theorem exists_nhds_exists_mem_lieTorus_of_diag_mem_AG_mul (hW : ¬ IsHypPlane d.QW)
+    (hV : ¬ IsHypPlane d.QV) :
+    ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ (T : d.GammaTorus) (X' : d.ambient), X' ∈ d.lie0 →
+      (∃ g₀ : ↥d.G, ∃ Y ∈ ω₀,
+        X' = ((g₀ : d.ambientˣ) : d.ambient) * Y * ((g₀⁻¹ : d.ambientˣ) : d.ambient)) →
+      ∀ a ∈ d.AG, ∀ g : ↥d.G, ((g : d.ambientˣ) : d.ambient) = expA F X' →
+      ∀ t : ↥T.1, a * g = d.diag (t : ↥(GSpin d.QW)) →
+      ∃ X ∈ d.lieTorus T.1, d.diagLie X = X' ∧ ∃ t' : ↥T.1,
+        (((t' : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) = expA F X ∧
+        (t' : d.TorusQuot T.1) = (t : d.TorusQuot T.1) := by
+  obtain ⟨ω₁, hω₁, hH⟩ := d.exists_nhds_mem_H_of_mul_AG_of_conj hW hV
+  obtain ⟨U₂, hU₂, hlog⟩ := d.exists_nhds_exists_conj_sub_mem_lieTorus
+  obtain ⟨U₃, hU₃, hpow⟩ := exists_nhds_expA_nsmul_conj F (A := d.ambient)
+  have hfst : Continuous (Prod.fst : d.ambient → CliffordAlgebra d.QW) :=
+    IsModuleTopology.continuous_of_linearMap
+      (LinearMap.fst F (CliffordAlgebra d.QW) (CliffordAlgebra d.QV))
+  have hdl : Continuous (fun Y : d.ambient => d.diagLie Y.1) :=
+    hfst.prodMk ((IsModuleTopology.continuous_of_linearMap
+      (CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ)).toLinearMap).comp hfst)
+  refine ⟨ω₁ ∩ Prod.fst ⁻¹' U₂ ∩ U₃ ∩ (fun Y : d.ambient => d.diagLie Y.1) ⁻¹' U₃,
+    inter_mem (inter_mem (inter_mem hω₁
+      (hfst.continuousAt.preimage_mem_nhds (by simpa using hU₂))) hU₃)
+      (hdl.continuousAt.preimage_mem_nhds ?_), ?_⟩
+  · have h0 : d.diagLie (0 : d.ambient).1 = 0 := Prod.ext (by simp [diagLie]) (by simp [diagLie])
+    change U₃ ∈ 𝓝 (d.diagLie (0 : d.ambient).1)
+    rw [h0]; exact hU₃
+  rintro ⟨_, x, hx, rfl⟩ X' hX' ⟨g₀, Y, ⟨⟨⟨hY1, hY2⟩, hY3⟩, hY4⟩, hXY⟩ a ha g hg t hag
+  -- `a = (c, c)` is a scalar
+  obtain ⟨-, -, haH⟩ := hH X' hX' ⟨g₀, Y, hY1, hXY⟩ a ha g hg
+    (by rw [hag]; exact d.diag_mem_H _)
+  obtain ⟨c, hc⟩ := haH
+  set t' : ↥(d.torusOf x) := ⟨scalarGSpin d.QW c⁻¹ * (t : ↥(GSpin d.QW)),
+    (d.torusOf x).mul_mem (d.scalar_mem_torusOf x c⁻¹) t.2⟩ with ht'def
+  have hgt : g = d.diag (t' : ↥(GSpin d.QW)) := by
+    have e : g = a⁻¹ * d.diag (t : ↥(GSpin d.QW)) := by rw [← hag]; group
+    rw [e, ← hc, ht'def, MonoidHom.comp_apply, map_mul, map_inv, map_inv]
+  have hne : expA F X' ≠ 0 := hg ▸ Units.ne_zero _
+  -- `t' = e^{X'_W}`
+  have ht'v : (((t' : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) =
+      expA F X'.1 := by
+    have e1 : (((t' : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) =
+        (expA F X').1 := by
+      rw [← hg, hgt]; rfl
+    rw [e1]
+    exact map_expA_of_ne_zero F (LinearMap.fst F (CliffordAlgebra d.QW) (CliffordAlgebra d.QV))
+      (fun n => Prod.pow_fst X' n) hne
+  set u : (CliffordAlgebra d.QW)ˣ := ((d.fst g₀ : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) with hu
+  have hX1 : X'.1 = (u : CliffordAlgebra d.QW) * Y.1 * ((u⁻¹ : (CliffordAlgebra d.QW)ˣ) :
+      CliffordAlgebra d.QW) := by
+    have e := congrArg Prod.fst hXY
+    rw [e, Prod.fst_mul, Prod.fst_mul, val_fst]
+    congr 1
+  -- `X'_W ∈ 𝔱⁰`
+  have hXT : X'.1 ∈ d.lieTorus (d.torusOf x) := by
+    obtain ⟨c₀, hc₀⟩ := hlog x hx (d.fst g₀) Y.1 hY2 t' (by
+      rw [ht'v, hX1, expA_units_conj, ← hu]
+      simp only [mul_assoc, Units.inv_mul_cancel_left, Units.inv_mul, mul_one])
+    have e : (u : CliffordAlgebra d.QW) * (Y.1 - algebraMap F (CliffordAlgebra d.QW) c₀) *
+        ((u⁻¹ : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) =
+        X'.1 - algebraMap F (CliffordAlgebra d.QW) c₀ := by
+      rw [hX1, mul_sub, sub_mul, ← Algebra.commutes, mul_assoc (algebraMap F _ c₀),
+        Units.mul_inv, mul_one]
+    rw [e] at hc₀
+    have hc0 : c₀ = 0 := by
+      refine eq_zero_of_algebraMap_mem_soSub (Q := d.QW) ?_
+      have := sub_mem (hX'.1 : X'.1 ∈ (soSub d.QW).toSubmodule) (hc₀.1 :
+        X'.1 - algebraMap F (CliffordAlgebra d.QW) c₀ ∈ (soSub d.QW).toSubmodule)
+      simpa using this
+    simpa [hc0] using hc₀
+  -- `X' = (X'_W, X'_W)`
+  have hD : d.diagLie X'.1 = (((d.diag (d.fst g₀) : ↥d.G) : d.ambientˣ) : d.ambient) *
+      d.diagLie Y.1 * ((((d.diag (d.fst g₀) : ↥d.G) : d.ambientˣ)⁻¹ : d.ambientˣ) : d.ambient) := by
+    rw [hX1, hu, d.diagLie_conj]
+  have hpD : ∀ n : ℕ, expA F (n • d.diagLie X'.1) = expA F (d.diagLie X'.1) ^ n := by
+    rw [hD]; exact hpow _ _ hY4
+  have hpX : ∀ n : ℕ, expA F (n • X') = expA F X' ^ n := by
+    rw [hXY]; exact hpow (g₀ : d.ambientˣ) Y hY3
+  have hexp : expA F X' = algebraMap F d.ambient 1 * expA F (d.diagLie X'.1) := by
+    rw [map_one, one_mul, d.expA_diagLie (ht'v ▸ Units.ne_zero _), ← ht'v,
+      ← coe_diag_eq_diagLie, ← hgt, hg]
+  have hdiag : d.diagLie X'.1 = X' :=
+    (eq_of_expA_eq_algebraMap_mul_of_nsmul F d.lie0 (fun s hs => d.eq_zero_of_algebraMap_mem_lie0 hs)
+      hX' (d.diagLie_mem_lieZero hXT.1) hpX hpD hexp).symm
+  refine ⟨X'.1, hXT, hdiag, t', ht'v, ?_⟩
+  rw [QuotientGroup.eq]
+  refine Subgroup.mem_subgroupOf.mpr ⟨c, ?_⟩
+  change scalarGSpin d.QW c = (scalarGSpin d.QW c⁻¹ * (t : ↥(GSpin d.QW)))⁻¹ * t
+  rw [mul_inv_rev, map_inv, inv_inv, mul_assoc, (scalarGSpin_commute d.QW c _).eq,
+    inv_mul_cancel_left]
 
 end GGPData
 
