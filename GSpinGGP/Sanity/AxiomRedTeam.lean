@@ -67,6 +67,12 @@ the axiom it tests; the computations of germs at `toyD` use `exists_isSelfDual` 
   the axiom forces `I(θ, τ) = 0` there (`Igeom_eq_zero_of_f_zero`, nonvacuous: `isVeryCuspidal_zero`,
   `isThetaFW1_zero`; `Igeom_zero_left`). Not covered: a constructed `W1Input` (special lattices,
   measures) with both sides computed.
+* `waldspurger2010_lemme_6_1_exists_thetaF` (`AxiomRedTeam/WaldspurgerLie.lean`): V on the
+  smallest Luo datum, every `μG` and `f` (`exists_thetaF_conclusion_L0`), hypotheses satisfiable
+  (`L0_nondeg_QV`, `L0_not_isHypPlane_QV`, `w1_isVeryCuspidal`); P, the axiom's `τ` has
+  `τ(0) = μ_G(G) f(0)` (`exists_thetaF_pinned_L0`); C with `waldspurger2010_thm_7_9` at the
+  smallest Luo datum (`exists_thetaF_with_thm_7_9_L0`) and for `f = 0` on any Luo datum
+  (`exists_thetaF_zero`). Not covered: `so(V) ≠ 0`.
 * `jantzen_finrank_soCentMat_ge`: V for `n = 3` (`jantzen_ge_three`). Not covered: `n ≥ 4`.
 * `jantzen_regularNil_partition`: V for `n = 3`, `Φ` antidiagonal (`jantzen_partition_three`); C
   at `n = 4` with the previous axiom (`partition_four_via_axioms`). Not covered: `n ≥ 5`.

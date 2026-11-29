@@ -23,7 +23,8 @@ algebra):
    `GSpin(W) × P_V`); `K(f, x) = I(1_{ω_W}, φ_ω, Φ(x))` pointwise for compatible measures, so
    `J(f) = ∫ I(θ, φ_ω, g) dg` and the integrability of `K(f, ·)` (`distribJ_convergent`) passes to
    `I(θ, φ_ω, ·)`; and `m_geom(θ_f) = c_θ(0) c_{θ_{φ_ω}}(0)` (`Γ(G, H)` is the class of `1`;
-   `(θ_f)_ω = θ_{φ_ω}` near `0`).
+   `(θ_f)_ω = θ_{φ_ω}` near `0`).  The function `θ_{φ_ω}` it asks for (`IsThetaFW1`) exists by
+   the axiom `waldspurger2010_lemme_6_1_exists_thetaF` (`exists_isThetaFW1_of_hypW`).
 2. **Waldspurger 2010 Thm 7.9 untruncated** (`LuoDatum.integral_Ig_eq_Igeom`, from the axiom
    `waldspurger2010_thm_7_9`): `∫ I(θ, φ, g) dg = I(θ, φ)`.
 3. **The geometric side for `W` a plane** (`Igeom_of_isHypPlane`): `𝒯` is `{1}`, so
@@ -451,6 +452,24 @@ theorem exists_hypW_descent (hW : IsHypPlane d.QW) (χ : CentralCharOn d) :
           mGeom ψ d (thetaF d f) = d.luoOf.cThetaW ψ θ 0 * d.luoOf.cFW ψ τ 0 := by
   sorry
 
+/-- For `W` a hyperbolic plane, `V = W ⊕ D ⊕ Z` (`dim V = 3 + 2r`) is not a hyperbolic plane. -/
+theorem not_isHypPlane_luoOf_QV (hW : IsHypPlane d.QW) : ¬ IsHypPlane d.luoOf.QV := fun h => by
+  have h1 := h.1
+  have h2 := hW.1
+  simp only [LuoDatum.V, LuoDatum.W, LuoDatum.Zs, Module.finrank_prod, Module.finrank_fin_fun]
+    at h1 h2
+  have : d.luoOf.m = d.m := rfl
+  omega
+
+/-- **The `θ_φ` that `exists_hypW_descent` asks for exists**: for `W` a hyperbolic plane, data `I`
+of Waldspurger 2010 §7.2 for `d.luoOf` and a very cuspidal `φ` on `so(V)(F)`, there is `τ` with
+`IsThetaFW1 ψ I.μG φ τ` (Waldspurger 2010 §6.1, `waldspurger2010_lemme_6_1_exists_thetaF`). -/
+theorem exists_isThetaFW1_of_hypW (hW : IsHypPlane d.QW) (I : d.luoOf.W1Input ψ)
+    {φ : ↥d.luoOf.soV → ℂ} (hφ : d.luoOf.IsVeryCuspidal φ) :
+    ∃ τ : ↥d.luoOf.soV → ℂ, d.luoOf.IsThetaFW1 ψ I.μG φ τ :=
+  waldspurger2010_lemme_6_1_exists_thetaF d.luoOf d.nondeg_QV (d.not_isHypPlane_luoOf_QV hW) ψ
+    I.μG I.μG_haar φ hφ
+
 /-- **`geomAt_near` when `W` is a hyperbolic plane**, from the descent (`exists_hypW_descent`),
 Waldspurger 2010 Thm 7.9 untruncated (`integral_Ig_eq_Igeom`, with the convergence of `J`,
 `distribJ_convergent`), and the geometric side for `W` a plane (`Igeom_of_isHypPlane`). -/
@@ -462,13 +481,7 @@ theorem geomAt_near_hypW (hW : IsHypPlane d.QW) (χ : CentralCharOn d) :
   refine ⟨Ω, hΩ, h1, fun f hf hs => ?_⟩
   obtain ⟨I, θ, φ, τ, hθ, hφ, hτ, hJ, hint, hm⟩ := hdesc f hf hs
   have hW' : IsHypPlane d.luoOf.QW := hW
-  have hV2 : ¬ IsHypPlane d.luoOf.QV := fun h => by
-    have h1 := h.1
-    have h2 := hW.1
-    simp only [LuoDatum.V, LuoDatum.W, LuoDatum.Zs, Module.finrank_prod, Module.finrank_fin_fun]
-      at h1 h2
-    have : d.luoOf.m = d.m := rfl
-    omega
+  have hV2 : ¬ IsHypPlane d.luoOf.QV := d.not_isHypPlane_luoOf_QV hW
   rw [hJ, hm,
     integral_Ig_eq_Igeom d.nondeg_QV hV2 I hθ hφ hτ (hint (d.distribJ_convergent χ ψ f hf)),
     Igeom_of_isHypPlane hW' I θ τ]

@@ -31,6 +31,29 @@ import GSpinGGP.Sanity.AxiomRedTeam.Luo
 
 Not covered: a constructed `W1Input` (only quantified over); any datum with a nontrivial torus,
 a nonzero nilpotent orbit, a nontrivial `U` or a proper parabolic.
+
+# Checks of `waldspurger2010_lemme_6_1_exists_thetaF`
+
+* **Verified at `L0`**: the hypotheses hold (`L0_nondeg_QV`, `L0_not_isHypPlane_QV`, every test
+  function very cuspidal) and the conclusion holds without the axiom for every `μG` and `f`
+  (`exists_thetaF_conclusion_L0`, witness `τ ≡ μ_G(G) f(0)`).
+* **Pinned at `L0`**: the `τ` given by the axiom has `τ(0) = μ_G(G) f(0)`
+  (`exists_thetaF_pinned_L0`).
+* **Consistency with `waldspurger2010_thm_7_9`**: at `L0`, Thm 7.9 applied to the axiom's `τ`
+  gives the limit computed without either axiom (`exists_thetaF_with_thm_7_9_L0`); on any Luo
+  datum, for `f = 0`, the axiom's `τ` gives `I(θ, τ) = 0` (`exists_thetaF_zero`; `τ = 0` is also a
+  witness, `isThetaFW1_zero`).
+* **Junk values.**  `selfDualHaar` and `jHat` are chosen (`0` if none exists).  With
+  `selfDualHaar = 0` the pairing clause reads `0 = 0` and `τ = 0` is a witness; with `jHat = 0`
+  the quasi-character clause forces `τ` to vanish near each semisimple point on the regular set,
+  which, with the pairing clause, says such a `τ` exists only if the orbital pairing of `f`
+  vanishes.  So for `f` with nonzero pairing the axiom implies that some `ĵ(O, ·)` is nonzero,
+  i.e. that orbit measures and the `ĵ(O, ·)` exist (hidden existence, as for
+  `luo_lie_geomExpansion_SO` and `waldspurger2010_cor_5_9`; recorded in the axiom's docstring).
+  For `V` a hyperbolic plane (excluded by `hV2`) the pairing integral over `G(F) ≅ F^×` diverges,
+  the Bochner integral is `0`, and `τ = 0` would be a junk witness.
+
+Not covered: `so(V) ≠ 0` (every check above has `so(V) = 0` or `f = 0`).
 -/
 
 noncomputable section
@@ -554,5 +577,60 @@ theorem w1_isThetaFW1 (μG : Measure ↥(L0 (F := F)).SOV) (f : ↥(L0 (F := F))
   simp; ring
 
 end Hyps
+
+/-! ## `waldspurger2010_lemme_6_1_exists_thetaF` -/
+
+section ExistsTheta
+variable {ψ : NontrivialAddChar F}
+
+/-- `V` is nondegenerate at `L0`. -/
+theorem L0_nondeg_QV : IsNondeg (L0 (F := F)).QV := (toyD (F := F)).nondeg_QV
+
+/-- `V` (a line) is not a hyperbolic plane at `L0`. -/
+theorem L0_not_isHypPlane_QV : ¬ IsHypPlane (L0 (F := F)).QV := fun h => by
+  have h1 := h.1
+  rw [L0_finrank_V] at h1
+  exact absurd h1 (by norm_num)
+
+/-- **(V) The conclusion of `waldspurger2010_lemme_6_1_exists_thetaF` at `L0`, without the
+axiom**, for every measure `μG` and every `f` (the hypotheses are satisfiable there:
+`L0_nondeg_QV`, `L0_not_isHypPlane_QV`, `w1_isVeryCuspidal`). -/
+theorem exists_thetaF_conclusion_L0 (μG : Measure ↥(L0 (F := F)).SOV)
+    (f : ↥(L0 (F := F)).soV → ℂ) : ∃ τ, (L0 (F := F)).IsThetaFW1 ψ μG f τ :=
+  ⟨_, w1_isThetaFW1 μG f⟩
+
+/-- **(P) The `τ` that the axiom gives at `L0` is pinned**: `τ(0) = μ_G(G) f(0)` (`w1_tau`), the
+value of `θ_f(0)` for `G = 1` (the orbital integral of `f` at `0`). -/
+theorem exists_thetaF_pinned_L0 (μG : Measure ↥(L0 (F := F)).SOV) (hμG : μG.IsHaarMeasure)
+    (f : ↥(L0 (F := F)).soV → ℂ) (hf : IsTestFn f) :
+    ∃ τ, (L0 (F := F)).IsThetaFW1 ψ μG f τ ∧ τ 0 = (μG.real Set.univ : ℂ) * f 0 := by
+  obtain ⟨τ, hτ⟩ := waldspurger2010_lemme_6_1_exists_thetaF (L0 (F := F)) L0_nondeg_QV
+    L0_not_isHypPlane_QV ψ μG hμG f (w1_isVeryCuspidal f hf)
+  exact ⟨τ, hτ, w1_tau μG f τ hτ⟩
+
+/-- **(C) With `waldspurger2010_thm_7_9` at `L0`**: the `τ` of the axiom, fed to Thm 7.9, gives
+the limit `θ(0) μ_G(G) f(0)`, the value computed without either axiom (`w1_conclusion_L0`,
+`w1_Igeom`, `w1_tau`). -/
+theorem exists_thetaF_with_thm_7_9_L0 (J : (L0 (F := F)).W1Input ψ)
+    (θ : ↥(L0 (F := F)).soW → ℂ) (hθ : IsLieQuasiCharacter (L0 (F := F)).SOW (L0 (F := F)).soW
+      (L0 (F := F)).bW ψ θ)
+    (f : ↥(L0 (F := F)).soV → ℂ) (hf : IsTestFn f) :
+    ∃ τ, Tendsto (J.IN θ f) atTop (𝓝 (J.Igeom θ τ)) ∧
+      J.Igeom θ τ = θ 0 * ((J.μG.real Set.univ : ℂ) * f 0) := by
+  obtain ⟨τ, hτ⟩ := waldspurger2010_lemme_6_1_exists_thetaF (L0 (F := F)) L0_nondeg_QV
+    L0_not_isHypPlane_QV ψ J.μG J.μG_haar f (w1_isVeryCuspidal f hf)
+  exact ⟨τ, waldspurger2010_thm_7_9 (L0 (F := F)) L0_nondeg_QV L0_not_isHypPlane_QV ψ J θ hθ f
+    (w1_isVeryCuspidal f hf) τ hτ, by rw [w1_Igeom, w1_tau J.μG f τ hτ]⟩
+
+/-- **(C) `f = 0` on any Luo datum, with `waldspurger2010_thm_7_9`**: the `τ` the axiom gives for
+`f = 0` has `I(θ, τ) = 0` (as `τ = 0`, which also satisfies `IsThetaFW1`, `isThetaFW1_zero`). -/
+theorem exists_thetaF_zero {L : LuoDatum F} (hV : IsNondeg L.QV) (hV2 : ¬ IsHypPlane L.QV)
+    (I : L.W1Input ψ) {θ : ↥L.soW → ℂ} (hθ : IsLieQuasiCharacter L.SOW L.soW L.bW ψ θ) :
+    ∃ τ, L.IsThetaFW1 ψ I.μG 0 τ ∧ I.Igeom θ τ = 0 := by
+  obtain ⟨τ, hτ⟩ := waldspurger2010_lemme_6_1_exists_thetaF L hV hV2 ψ I.μG I.μG_haar 0
+    isVeryCuspidal_zero
+  exact ⟨τ, hτ, Igeom_eq_zero_of_f_zero hV hV2 I hθ hτ⟩
+
+end ExistsTheta
 
 end GSpinGGP.AxiomRedTeam

@@ -5,13 +5,16 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.TraceFormula.W1Lie
 
 /-!
-# Waldspurger 2010, Théorème 7.9: the integral formula on the Lie algebra
+# Waldspurger 2010, §6.1 and Théorème 7.9: `θ_f` and the integral formula on the Lie algebra
 
-One literature axiom, `waldspurger2010_thm_7_9` (derived: a composite of Waldspurger's theorem with
-Beuzart-Plessis Thm 5.5.2(ii) and the Weyl integration formula, which pin down his `θ_f`):
-Waldspurger's Lie-algebra integral formula for the pair `(SO(V), SO(W))`, with his truncated
-integrals `I_N(θ, f)`.  The objects are
-those of `TraceFormula/W1Lie.lean`, defined on the quadratic spaces of a `LuoDatum`.
+Two literature axioms, both derived (composites with Beuzart-Plessis Thm 5.5.2 and the Weyl
+integration formula, which pin down Waldspurger's `θ_f` through the orbital pairing):
+* `waldspurger2010_lemme_6_1_exists_thetaF`: for a very cuspidal `f` on `so(V)(F)`, a function
+  with the properties `IsThetaFW1` exists (Waldspurger's `θ_f`, W1 §6.1);
+* `waldspurger2010_thm_7_9`: Waldspurger's Lie-algebra integral formula for the pair
+  `(SO(V), SO(W))`, with his truncated integrals `I_N(θ, f)`.
+The objects are those of `TraceFormula/W1Lie.lean`, defined on the quadratic spaces of a
+`LuoDatum`.
 -/
 
 open MeasureTheory Topology Filter
@@ -21,6 +24,135 @@ noncomputable section
 namespace GSpinGGP
 
 open LuoDatum
+
+/-- **Waldspurger's `θ_f` on `so(V)(F)` for a very cuspidal `f`** (derived axiom: W1 §6.1 with
+Beuzart-Plessis Thm 5.5.2(i),(ii), Prop 4.1.1(ii), (1.7.1) and the Weyl integration formula;
+listed in `scripts/derived-axioms.txt`).  For `G = SO(V)` (`V` nondegenerate, not a hyperbolic
+plane), any Haar measure `μG` on `G(F)` and every very cuspidal `f ∈ C_c^∞(𝔤(F))`, there is `τ`
+with `IsThetaFW1 ψ μG f τ`: a quasi-character on `𝔤(F)`, locally integrable, continuous on
+`𝔤_reg(F)`, with `∫_{𝔤(F)} τ f' dX = ∫_{G(F)} ∫_{𝔤(F)} f(g⁻¹Xg) f'(X) dX dg` for every test
+function `f'`.  The witness is `c · θ_f`, `θ_f` the function below, `μG = c · dg`.
+
+Sources (printed page numbers).
+* **W1**: J.-L. Waldspurger, *Une formule intégrale reliée à la conjecture locale de
+  Gross–Prasad*, Compositio Math. 146 (2010) 1180–1290.
+* **BP**: R. Beuzart-Plessis, *A local trace formula for the Gan–Gross–Prasad conjecture for
+  unitary groups: the archimedean case*, Astérisque 418 (2020).
+
+**The function.**  For `f ∈ C_c^∞(𝔤(F))` very cuspidal and `X ∈ 𝔤_reg(F)`,
+`θ_f(X) = (−1)^{a_{M(X)} − a_G} ν(G_X)⁻¹ D^G(X)^{−1/2} J_{M(X)}(X, f)`, `M(X)` the centralizer of
+`A_{G_X}` (W1 §6.1, p. 1205; BP §5.2, p. 109, the same formula with the sign written
+`(−1)^{a_G − a_{M(X)}}`, BP following W1: "this construction is also due to Waldspurger [59]",
+p. 107).  Weighted orbital integrals are not formalized, so `θ_f` is the existential witness.
+
+**Setting (hypotheses checked).**
+* W1 §1.1 (p. 1184): `F` non-archimedean of characteristic `0`; "Un groupe réductif connexe `G`
+  est fixé pour toutes les sections 2 à 6" (§2.1, p. 1186).  BP §1.1 (p. 11): `F` `p`-adic (a
+  finite extension of `ℚ_p`) or `ℝ`; "We fix, until the end of Chapter 5, a connected reductive
+  group `G` over `F`."  Here `F` is `PAdicField` and `G = SO(V)` (`L.SOV`, its group of
+  `F`-points) with Lie algebra `so(V)` (`L.soV`), connected reductive since `V` is nondegenerate
+  (`hV`) and `2` is invertible: a specialization of the sources' `G`, not an adaptation.
+* `A_G = 1`: for `dim V ≥ 3`, `SO(V)` is semisimple; for `dim V = 2` and `V` not a hyperbolic
+  plane (`hV2`), `SO(V)` is the anisotropic torus of norm-one elements of a quadratic extension;
+  for `dim V = 1`, `SO(V) = 1`.  So BP's `A_G(F)\G(F)` is `G(F)`, with no measure on `A_G(F)` to
+  fix.  `hV2` is needed for this: for `V` a hyperbolic plane, `G ≅ G_m` is split, `A_G = G`, and
+  BP's integral over `A_G(F)\G(F)` (a point) is not the integral over `G(F)` in `IsThetaFW1`.
+* The form: W1 §1.2 (p. 1185) and BP §1.6 (pp. 29–30) fix a symmetric nondegenerate
+  `G(F)`-invariant bilinear form on `𝔤(F)` and any nontrivial continuous `ψ`; ours is
+  `⟨X, Y⟩ = ½ trace(XY)` (`L.bV`, W1 §7.1, p. 1211), invariant and symmetric, and nondegenerate on
+  `so(V)` for `V` nondegenerate (rank-one skew maps `u ∧ w` separate, the argument of
+  `restrictForm_lie_traceForm_nondegenerate`).  `dX` is the self-dual Haar measure for
+  `ψ ∘ ⟨·,·⟩` (`selfDualHaar`), the measure of W1 §1.2 and BP §1.6.
+* Very cuspidal: W1 §6.1 (1), p. 1204: `f ∈ C_c^∞(𝔤(F))` with `∫_{𝔲(F)} f(X + N) dN = 0` for every
+  proper parabolic `P = MU` and `X ∈ 𝔪(F)`; BP §5.1 (pp. 107–108): `φ ∈ S(𝔤(F))` is strongly
+  cuspidal if `φ_P = 0` for every proper parabolic `P`, `φ_P(X) = ∫_{𝔲(F)} φ(X + N) dN`; and for
+  `p`-adic `F`, "`S(g(F)) = C_c^∞(g(F))`" (BP §1.4, p. 23).  So W1's very cuspidal functions are
+  BP's `S_scusp(𝔤(F))`, and `IsVeryCuspidal` is this condition (stated over the stabilizers of
+  isotropic flags, which are the parabolic subgroups of `SO(V)`, with `X ∈ 𝔭(F)`; see its
+  docstring and the identification (I1) of `Literature/BPThetaF.lean`).  The test functions `f'`
+  (`IsTestFn`: locally constant, compactly supported) are `C_c^∞(𝔤(F)) = S(𝔤(F))`.
+
+**Ingredients, clause by clause** (all for BP's/W1's `θ_f`, with BP's measures `dX`, `dg`).
+1. *Quasi-character* (`IsLieQuasiCharacter L.SOV L.soV L.bV ψ`).  W1 §6.1 Lemme (ii), p. 1205,
+   proved there: "La fonction `θ_f` est un quasi-caractère"; W1's definition, §4.2, p. 1194:
+   `θ(X + Y) = Σ_{O ∈ Nil(𝔤_X)} c_{θ,O}(X) ĵ(O, Y)` "presque partout pour `Y ∈ ω`", `ω` a
+   `G_X`-domain of `𝔤_X(F)` containing `0`.  BP Prop 5.6.1(i), p. 117: "For all
+   `f ∈ S_scusp(g(F))`, the function `θ_f` is a Schwartz quasi-character" (for `p`-adic `F` "all of
+   these is contained in [59]", p. 118), with BP's definition, §4.1, pp. 73–74: "a
+   `G(F)`-invariant smooth function `θ : ω_reg → ℂ`" with the expansion "for all `Y ∈ ω_{X,reg}`".
+   Matching with `IsLieQuasiCharacter`, step by step:
+   - invariance on `𝔤_reg(F)`: BP's definition, and BP §5.2, p. 109 ("the function `θ_f` is
+     invariant");
+   - the expansion is pointwise for `Y ∈ ω` regular in `𝔤_X` (BP's form; from W1's almost-everywhere
+     form because `θ_f` and `ĵ(O, ·)` are locally constant on the regular set, W1 §5.3 Lemme via
+     §6.1 and §2.6, as in `waldspurger2010_cor_5_9`); for `Y` near `0` regular in `𝔤_X`,
+     `X + Y ∈ 𝔤_reg(F)` (BP §3.2, p. 62: "`ω_X ∩ g_{X,reg}(F) = ω_X ∩ g_reg(F)`"); BP writes the
+     expansion at `Y ∈ ω_X ∋ X` and W1 at `X + Y`, the same since `ĵ(O, ·)` is invariant under
+     translation by the centre of `𝔤_X` (nilpotent `Z ∈ [𝔤_X, 𝔤_X]` has `⟨Z, X⟩ = 0`);
+   - indexing: `NilOrbit (lieGrpCentralizer L.SOV X) …` are the `Z_G(X)(F)`-orbits; `Z_G(X)` is
+     connected (over `F̄` it is `∏ GL(V_λ) × SO(V₀)`, as in the docstring of `germLie_unique_SO`),
+     so these are the sources' `G_X(F)`-orbits `Nil(𝔤_X)`, finitely many (characteristic `0`);
+   - `jHat` is the sources' `ĵ(O, ·)` for `(G_X, 𝔤_X)` and the restricted form, nondegenerate on
+     `𝔤_X` (`restrictForm_lieCentralizer_nondegenerate_of_isSS`), up to a positive scalar per orbit
+     (normalization of the orbit measure), absorbed into `c_{θ,O}(X)`.  **Identification step with
+     an uncounted existence**, as in `waldspurger2010_cor_5_9` and `luo_lie_geomExpansion_SO`:
+     `jHat` and `orbitMeasure` are defined by choice (`0` if none exists), and this step
+     presupposes that W1's autodual orbit measure satisfies `IsOrbitMeasure` and that `ĵ(O, ·)`
+     satisfies `IsJHat`; not proved here.
+2. *Continuity on `𝔤_reg(F)`*.  BP's definition (§4.1, p. 73): a quasi-character is a smooth
+   (for `p`-adic `F`: locally constant) function on `ω_reg`; W1 §6.1, p. 1205: `θ_f` "a des
+   propriétés similaires à celles énoncées au lemme 5.3", which include "localement constante
+   sur `G_reg(F)`" (W1 §5.3 Lemme, p. 1197).  Locally constant implies continuous.
+3. *Local integrability* (for `dX`).  BP Prop 4.1.1(ii), p. 74: "For all `θ ∈ QC(G(F))`
+   (resp. `θ ∈ QC(g(F))`) the function `(D^G)^{1/2} θ` is locally bounded"; BP (1.7.1), p. 32:
+   "The function … `X ↦ D^G(X)^{−1/2}` is locally integrable on `g(F)`".  So
+   `θ_f = D^{−1/2} · (D^{1/2} θ_f)` is locally integrable (bounded times locally integrable on each
+   compact set).  `θ_f` is defined on `𝔤_reg(F)`, whose complement is null; the witness is
+   extended by `0` there.  (W1 §5.3 Lemme, p. 1197, "localement intégrable", transferred to
+   `𝔤` by the sentence of §6.1 quoted in 2.)
+4. *The pairing*.  BP §5.5, pp. 115–116: `K^A_{f,f'}(x, x) = ∫_{g(F)} f(x⁻¹Xx) f'(X) dX` for
+   `x ∈ A_G(F)\G(F)`; Thm 5.5.2, p. 117: "(i) … In particular the function
+   `x ∈ A_G(F)\G(F) ↦ K^A_{f,f'}(x, x)` is integrable as soon as `f` is strongly cuspidal. We set
+   `J^A(f, f') = ∫_{A_G(F)\G(F)} K^A_{f,f'}(x, x) dx` … (ii) We have the "geometric" expansion
+   `J^A(f, f') = ∫_{Γ(g)} D^G(X)^{1/2} θ_f(X) J_G(X, f') dX` for all `f ∈ S_scusp(g(F))` and all
+   `f' ∈ S(g(F))`, the integral above being absolutely convergent."  **Stated without proof in
+   its source**: "The proof of these two theorems will appear elsewhere [18]" (p. 116).
+   Weyl integration formula, BP §1.7, p. 32: `∫_{g(F)} f(X) dX = ∫_{Γ(g)} D^G(X)^{1/2} J_G(X, f) dX`
+   "for all `f ∈ S(g(F))`", with `J_G(X, f) = D^G(X)^{1/2} ∫_{G_X(F)\G(F)} f(g⁻¹Xg) dg` (§1.8,
+   p. 33) and the measure on `Γ(g)` of §1.7, p. 32.
+   Steps: (a) `A_G = 1` (above), so `J^A(f, f') = ∫_{G(F)} ∫_{𝔤(F)} f(g⁻¹Xg) f'(X) dX dg`, the
+   outer integrand integrable by 5.5.2(i), which is the right side of `IsThetaFW1` for
+   `μG = dg`.  (b) `θ_f` is invariant, so `J_G(X, θ_f f') = θ_f(X) J_G(X, f')` for regular `X`.
+   (c) **The one step not in print**: the Weyl formula, printed for `f ∈ S(𝔤(F))`, is applied to
+   `θ_f f'`, which is integrable by 3 but not in `S(𝔤(F))`; both sides of the formula are positive
+   Radon measures agreeing on `C_c^∞(𝔤(F))`, hence equal, and the formula holds for every
+   integrable function (standard measure theory).  BP makes the same use, p. 118 (proof of
+   Prop 5.6.1(i), for `F = ℝ`): "By Theorem 5.5.2(ii) and (iii) and the Weyl integration formula,
+   we have `∫ θ̂_f(X) f'(X) dX = ∫ θ_{f̂}(X) f'(X) dX`".  (d) Hence
+   `∫_{𝔤(F)} θ_f f' dX = ∫_{Γ(g)} D^G(X)^{1/2} θ_f(X) J_G(X, f') dX = J^A(f, f')`.
+   (W1 §6.1 (2), p. 1205, proves the same identity `J(φ̂, f) = ∫ φ̂ θ_f` with `J` the geometric
+   side of the local trace formula on `𝔤` (W1 §2.4, p. 1189), not the kernel integral; the
+   identification of the two is what BP Thm 5.5.2(ii) supplies.)
+
+**Normalizations (identification steps).**  BP fixes `dX` self-dual (§1.6) and `dg` by
+`exp` (Jacobian `1` at `0`, §1.6), and the measures on `G_X(F)` and `Γ(𝔤)` from them; all occur
+inside BP's own statements and are used only there.  The statement here reads two of them:
+* `dX`: `selfDualHaar L.soV L.bV ψ` is BP's `dX` for `B = L.bV`.  Moreover every clause is
+  unchanged under `dX ↦ c dX` (`θ_f` does not depend on `dX` once `dg` is fixed; both sides of the
+  pairing have degree `1` in `dX`), so the statement does not depend on this identification.
+* `dg`: `μG` is any Haar measure (`hμG`), `μG = c · dg` with `0 < c < ∞`.  `θ_f` has degree `1`
+  in `dg` (`ν(G_X)⁻¹ dg/dt = dg/d_c t`, `d_c t` canonical, W1 §1.2, p. 1186; BP §1.6, p. 30), and
+  the right side of the pairing has degree `1` in `μG`; the witness for `μG` is `c · θ_f`, and
+  clauses 1–3 are invariant under multiplication by `c > 0`.
+
+The statement asserts only existence, and drops the further printed properties (support compact
+modulo conjugation, W1 §5.3 via §6.1; `θ̂_f = θ_{f̂}`, W1 §6.1 Lemme (i)), so it is no stronger than
+the print. -/
+axiom waldspurger2010_lemme_6_1_exists_thetaF {F : Type} [NontriviallyNormedField F]
+    [PAdicField F] (L : LuoDatum F) (hV : IsNondeg L.QV) (hV2 : ¬ IsHypPlane L.QV)
+    (ψ : NontrivialAddChar F) (μG : Measure ↥L.SOV) (hμG : μG.IsHaarMeasure)
+    (f : ↥L.soV → ℂ) (hf : L.IsVeryCuspidal f) :
+    ∃ τ : ↥L.soV → ℂ, L.IsThetaFW1 ψ μG f τ
 
 /-- **Waldspurger 2010, Théorème 7.9: `lim_{N→∞} I_N(θ, f) = I(θ, f)`** (composite axiom: W1
 Thm 7.9, with `θ_f` pinned down through Beuzart-Plessis Thm 5.5.2(ii) and the Weyl integration
