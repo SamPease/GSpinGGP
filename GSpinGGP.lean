@@ -27,6 +27,7 @@ import GSpinGGP.Foundations.OrthogonalExp
 import GSpinGGP.Foundations.ExpHaarScalarFree
 import GSpinGGP.Foundations.ExpDet
 import GSpinGGP.Foundations.ExpSubOneDet
+import GSpinGGP.Foundations.WeylDiscExp
 import GSpinGGP.Foundations.TorusIntegrability
 import GSpinGGP.Foundations.EvaluationSpan
 import GSpinGGP.Foundations.GSpinExp
