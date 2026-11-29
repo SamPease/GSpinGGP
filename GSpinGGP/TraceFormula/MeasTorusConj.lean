@@ -188,6 +188,322 @@ theorem exists_nhds_exists_conj_sub_mem_lieTorus :
     rw [hc.eq, sub_self] at e2
     exact CliffordAlgebra.ι_injective d.QW (by rw [e2, map_zero])
 
+/-- **`X ↦ e^X A_{G,H}(F)` is injective on elements of `so_Cliff(W)` conjugate to small
+elements**, uniformly in the subgroup `T ∋ e^X`: if `t, t' ∈ T` have values `e^X`, `e^{X'}` and the
+same image in `T/A_{G,H}(F)`, then `t⁻¹ t'` is a scalar `c`, so `e^{X'} = c e^X`; and
+`e^{nX} = (e^X)^n` for conjugates of small elements (`exists_nhds_expA_nsmul_conj`), so
+`eq_of_expA_eq_algebraMap_mul_of_nsmul` concludes (`so_Cliff(W)` contains no nonzero scalar). -/
+theorem exists_nhds_eq_of_expA_eq_mul_scalarsIn :
+    ∃ ω₀ ∈ 𝓝 (0 : CliffordAlgebra d.QW), ∀ (T : Subgroup ↥(GSpin d.QW))
+      (X X' : CliffordAlgebra d.QW), X ∈ soSub d.QW → X' ∈ soSub d.QW →
+      (∃ g : ↥(GSpin d.QW), ∃ Y ∈ ω₀,
+        X = ((g : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) * Y *
+          (((g : (CliffordAlgebra d.QW)ˣ)⁻¹ : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) →
+      (∃ g : ↥(GSpin d.QW), ∃ Y ∈ ω₀,
+        X' = ((g : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) * Y *
+          (((g : (CliffordAlgebra d.QW)ˣ)⁻¹ : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) →
+      ∀ t t' : ↥T, (((t : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) =
+          expA F X →
+        (((t' : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) = expA F X' →
+        (t : d.TorusQuot T) = (t' : d.TorusQuot T) → X = X' := by
+  obtain ⟨U, hU, hpow⟩ := exists_nhds_expA_nsmul_conj F (A := CliffordAlgebra d.QW)
+  refine ⟨U, hU, fun T X X' hX hX' ⟨g, Y, hY, hXY⟩ ⟨g', Y', hY', hXY'⟩ t t' ht ht' hq => ?_⟩
+  have hpX : ∀ n : ℕ, expA F (n • X) = expA F X ^ n := by
+    rw [hXY]; exact hpow (g : (CliffordAlgebra d.QW)ˣ) Y hY
+  have hpX' : ∀ n : ℕ, expA F (n • X') = expA F X' ^ n := by
+    rw [hXY']; exact hpow (g' : (CliffordAlgebra d.QW)ˣ) Y' hY'
+  obtain ⟨c, hc⟩ := Subgroup.mem_subgroupOf.mp (QuotientGroup.eq.mp hq)
+  have hval : (((t' : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) =
+      (((t : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) *
+        algebraMap F (CliffordAlgebra d.QW) (c : F) := by
+    have e : (((((t⁻¹ * t' : ↥T) : GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) :
+        CliffordAlgebra d.QW) = algebraMap F (CliffordAlgebra d.QW) (c : F) := by
+      rw [← hc]; rfl
+    rw [← e]
+    simp
+  have hX'X : expA F X' = algebraMap F (CliffordAlgebra d.QW) (c : F) * expA F X := by
+    rw [← ht, ← ht', hval, Algebra.commutes]
+  exact (eq_of_expA_eq_algebraMap_mul_of_nsmul F (soSub d.QW)
+    (fun s hs => eq_zero_of_algebraMap_mem_soSub hs) hX' hX hpX' hpX hX'X).symm
+
+/-- **`dX(S) = vol(e^S A_{G,H}(F))` on conjugates of a small ball** (BP §1.6, §11.1): there is a
+neighbourhood `ω₀` of `0`, independent of the torus, such that for every torus `T` of `Γ(G,H)`,
+every `g ∈ GSpin(W)(F)` and every measurable `S ⊆ 𝔱⁰(F)` with `g⁻¹ X g ∈ ω₀` for all `X ∈ S`,
+the image `{e^X A_{G,H}(F) : X ∈ S}` is measurable and `measLieTorus T S` is its probability Haar
+measure.
+
+Proof: the explicit-radius chart `exists_expA_chart_of_dual` for `T(F)` embedded by
+`t ↦ g⁻¹ t g`, with Lie algebra `g⁻¹ 𝔱⁰ g` and a linear form `p` vanishing on `so_Cliff(W)`, gives
+an additive Haar measure `ν_g` on `𝔱⁰(F)` with the identity on the conjugate ball; it meets the
+neighbourhood of `0` on which `measLieTorus T` has the identity (`exists_isExpCompatT`) in an open
+set of positive finite measure, so `ν_g = measLieTorus T`. -/
+theorem exists_nhds_measLieTorus_eq_probHaar_image_of_conj_mem :
+    ∃ ω₀ ∈ 𝓝 (0 : CliffordAlgebra d.QW), ∀ (T : d.GammaTorus),
+      letI : MeasurableSpace (d.TorusQuot T.1) := borel _
+      haveI : BorelSpace (d.TorusQuot T.1) := ⟨rfl⟩
+      ∀ (g : ↥(GSpin d.QW)) (S : Set ↥(d.lieTorus T.1)), MeasurableSet S →
+      (∀ X ∈ S, (((g : (CliffordAlgebra d.QW)ˣ)⁻¹ : (CliffordAlgebra d.QW)ˣ) :
+          CliffordAlgebra d.QW) * (X : CliffordAlgebra d.QW) *
+          ((g : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) ∈ ω₀) →
+      MeasurableSet {q : d.TorusQuot T.1 | ∃ X ∈ S, ∃ t : ↥T.1,
+          (((t : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) =
+            expA F (X : CliffordAlgebra d.QW) ∧ q = (t : d.TorusQuot T.1)} ∧
+      d.measLieTorus T.1 S = probHaar (d.TorusQuot T.1)
+        {q | ∃ X ∈ S, ∃ t : ↥T.1,
+          (((t : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) =
+            expA F (X : CliffordAlgebra d.QW) ∧ q = (t : d.TorusQuot T.1)} := by
+  classical
+  letI := isTopologicalRing_of_moduleTopology F (CliffordAlgebra d.QW)
+  haveI := t2Space_of_moduleTopology F (CliffordAlgebra d.QW)
+  -- the linear form `p` with `p(t·1) = t` vanishing on `so_Cliff(W)`
+  have hA1 : (1 : CliffordAlgebra d.QW) ∉ (soSub d.QW).toSubmodule := fun h =>
+    one_ne_zero (eq_zero_of_algebraMap_mem_soSub (a := (1 : F))
+      (by rw [RingHom.map_one]; exact h))
+  obtain ⟨f, hf1, hf0⟩ := Submodule.exists_dual_map_eq_bot_of_notMem hA1 inferInstance
+  set p : CliffordAlgebra d.QW →ₗ[F] F := (f 1)⁻¹ • f with hpdef
+  have hp0 : ∀ X ∈ soSub d.QW, p X = 0 := by
+    intro X hX
+    have : f X ∈ (soSub d.QW).toSubmodule.map f := Submodule.mem_map_of_mem hX
+    rw [hf0, Submodule.mem_bot] at this
+    simp [hpdef, this]
+  have hpt : ∀ t : F, p (algebraMap F (CliffordAlgebra d.QW) t) = t := by
+    intro t
+    rw [Algebra.algebraMap_eq_smul_one, map_smul, smul_eq_mul]
+    simp [hpdef, hf1]
+  -- the uniform neighbourhoods and the radius
+  obtain ⟨Ue, hUe, hexpT⟩ := d.exists_nhds_exists_mem_torusOf_eq_expA_conj
+  obtain ⟨Ul, hUl, hlogT⟩ := d.exists_nhds_exists_conj_sub_mem_lieTorus
+  obtain ⟨r, hr0, -, hchart⟩ := exists_expA_chart_of_dual p hpt (inter_mem hUe hUl)
+  refine ⟨{Y | ‖lmulPi F Y‖ ≤ r}, lmulPi_ball_mem_nhds F hr0, ?_⟩
+  rintro ⟨_, x, hx, rfl⟩
+  letI : MeasurableSpace (d.TorusQuot (d.torusOf x)) := borel _
+  haveI : BorelSpace (d.TorusQuot (d.torusOf x)) := ⟨rfl⟩
+  intro g S hS hSr
+  set T := d.torusOf x with hT
+  haveI := submodule_isTopologicalAddGroup (d.lieTorus T)
+  haveI := submodule_isModuleTopology (F := F) (d.lieTorus T)
+  obtain ⟨_, _, _, _, _⟩ := submodule_topology (d.lieTorus T)
+  obtain ⟨hμ, U, hU, hUS⟩ := (d.measLieTorus_eq (d.exists_isExpCompatT ⟨T, x, hx, rfl⟩).choose_spec ▸
+    (d.exists_isExpCompatT ⟨T, x, hx, rfl⟩).choose_spec :
+      d.IsExpCompatT T (d.measLieTorus T))
+  -- conjugation by `u = g⁻¹`
+  set u : (CliffordAlgebra d.QW)ˣ := (g : (CliffordAlgebra d.QW)ˣ)⁻¹ with hudef
+  have hu2 : ((u⁻¹ : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) =
+      ((g : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) := by
+    rw [hudef, inv_inv]
+  let c : CliffordAlgebra d.QW ≃L[F] CliffordAlgebra d.QW :=
+    { toLinearEquiv := LinearEquiv.ofLinearMap
+        (LinearMap.mulRight F ((u⁻¹ : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) ∘ₗ
+          LinearMap.mulLeft F (u : CliffordAlgebra d.QW))
+        (LinearMap.mulRight F (u : CliffordAlgebra d.QW) ∘ₗ
+          LinearMap.mulLeft F ((u⁻¹ : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+        (LinearMap.ext fun a => by simp [mul_assoc]) (LinearMap.ext fun a => by simp [mul_assoc])
+      continuous_toFun := IsModuleTopology.continuous_of_linearMap _
+      continuous_invFun := IsModuleTopology.continuous_of_linearMap _ }
+  have hc : ∀ a, c a = (u : CliffordAlgebra d.QW) * a *
+      ((u⁻¹ : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) := fun a => rfl
+  have hcs : ∀ a, c.symm a = ((u⁻¹ : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) * a *
+      (u : CliffordAlgebra d.QW) := fun a => rfl
+  set 𝔤g : Submodule F (CliffordAlgebra d.QW) :=
+    (d.lieTorus T).map (c.toLinearEquiv : CliffordAlgebra d.QW →ₗ[F] CliffordAlgebra d.QW)
+    with h𝔤g
+  haveI := submodule_isTopologicalAddGroup 𝔤g
+  haveI := submodule_isModuleTopology (F := F) 𝔤g
+  obtain ⟨_, _, _, _, _⟩ := submodule_topology 𝔤g
+  letI : MeasurableSpace ↥𝔤g := borel _
+  haveI : BorelSpace ↥𝔤g := ⟨rfl⟩
+  -- `e : 𝔱⁰ ≃ g⁻¹ 𝔱⁰ g`
+  let e : ↥(d.lieTorus T) ≃L[F] ↥𝔤g :=
+    { toLinearEquiv := c.toLinearEquiv.submoduleMap (d.lieTorus T)
+      continuous_toFun := IsModuleTopology.continuous_of_linearMap
+        ((c.toLinearEquiv.submoduleMap (d.lieTorus T) : ↥(d.lieTorus T) ≃ₗ[F] ↥𝔤g) :
+          ↥(d.lieTorus T) →ₗ[F] ↥𝔤g)
+      continuous_invFun := IsModuleTopology.continuous_of_linearMap
+        ((c.toLinearEquiv.submoduleMap (d.lieTorus T)).symm : ↥𝔤g →ₗ[F] ↥(d.lieTorus T)) }
+  have he : ∀ X : ↥(d.lieTorus T), ((e X : ↥𝔤g) : CliffordAlgebra d.QW) = c X := fun X => rfl
+  have hes : ∀ X' : ↥𝔤g, ((e.symm X' : ↥(d.lieTorus T)) : CliffordAlgebra d.QW) = c.symm X' := by
+    intro X'
+    have h := he (e.symm X')
+    rw [e.apply_symm_apply] at h
+    rw [h, c.symm_apply_apply]
+  -- the conjugated embedding of `T(F)`
+  let j : ↥T →* (CliffordAlgebra d.QW)ˣ := (GSpin d.QW).subtype.comp T.subtype
+  have hj : Topology.IsEmbedding
+      fun t : ↥T => ((j t : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) :=
+    (isEmbedding_units_val F).comp
+      (Topology.IsEmbedding.subtypeVal.comp Topology.IsEmbedding.subtypeVal)
+  let jg : ↥T →* (CliffordAlgebra d.QW)ˣ := (MulAut.conj u).toMonoidHom.comp j
+  have hjg : ∀ t, ((jg t : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) =
+      c ((j t : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) := by
+    intro t
+    rw [hc]
+    rfl
+  have hjgE : Topology.IsEmbedding
+      fun t : ↥T => ((jg t : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) := by
+    have : (fun t : ↥T => ((jg t : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) =
+        c ∘ fun t : ↥T => ((j t : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) := funext hjg
+    rw [this]
+    exact c.toHomeomorph.isEmbedding.comp hj
+  have hcalg : ∀ s : F, c (algebraMap F (CliffordAlgebra d.QW) s) =
+      algebraMap F (CliffordAlgebra d.QW) s := by
+    intro s
+    rw [hc, ← Algebra.commutes, mul_assoc, Units.mul_inv, mul_one]
+  have hZ0 : ∀ t : ↥T, t ∈ d.scalarsIn T ↔
+      ((j t : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) ∈
+        Set.range (algebraMap F (CliffordAlgebra d.QW)) := by
+    intro t
+    rw [scalarsIn, Subgroup.mem_subgroupOf, MonoidHom.mem_range]
+    constructor
+    · rintro ⟨a, ha⟩
+      exact ⟨(a : F), by
+        change _ = (((t : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)
+        rw [← ha]; rfl⟩
+    · rintro ⟨a, ha⟩
+      have ha0 : a ≠ 0 := by
+        rintro rfl
+        rw [map_zero] at ha
+        exact Units.ne_zero _ ha.symm
+      exact ⟨Units.mk0 a ha0, Subtype.ext (Units.ext ha)⟩
+  have hZ : ∀ t : ↥T, t ∈ d.scalarsIn T ↔
+      ((jg t : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) ∈
+        Set.range (algebraMap F (CliffordAlgebra d.QW)) := by
+    intro t
+    rw [hZ0, hjg]
+    constructor
+    · rintro ⟨a, ha⟩
+      exact ⟨a, by rw [← ha, hcalg]⟩
+    · rintro ⟨a, ha⟩
+      exact ⟨a, c.injective (by rw [hcalg]; exact ha)⟩
+  have hscal : ∀ s : F, s ≠ 0 → ∃ t : ↥T,
+      ((jg t : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) =
+        algebraMap F (CliffordAlgebra d.QW) s := by
+    intro s hs
+    refine ⟨⟨scalarGSpin d.QW (Units.mk0 s hs), d.scalar_mem_torusOf x _⟩, ?_⟩
+    rw [hjg, ← hcalg s]
+    rfl
+  -- `p` vanishes on `g⁻¹ 𝔱⁰ g ⊆ so_Cliff(W)`
+  have hp𝔤 : ∀ X ∈ 𝔤g, p X = 0 := by
+    rintro _ ⟨X, hX, rfl⟩
+    apply hp0
+    have := conj_mem_soSub g⁻¹ hX.1
+    convert this using 1
+    exact hc X
+  -- `exp` and `log` on `g⁻¹ 𝔱⁰ g` near `0`
+  have hexp : ∀ X ∈ Ue ∩ Ul, X ∈ 𝔤g →
+      ∃ t : ↥T, ((jg t : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) = expA F X := by
+    rintro _ ⟨hXe, -⟩ ⟨X₁, hX₁, rfl⟩
+    have hX₁' : ((g : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) * (c X₁) *
+        (((g : (CliffordAlgebra d.QW)ˣ)⁻¹ : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) = X₁ := by
+      rw [hc, hudef]; simp [mul_assoc]
+    obtain ⟨t, ht⟩ := hexpT x g (c X₁) hXe (by rw [hX₁']; exact hX₁)
+    rw [hX₁'] at ht
+    refine ⟨t, ?_⟩
+    rw [hjg]
+    show c (((t : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) = expA F (c X₁)
+    rw [ht, hc, hc]
+    exact (expA_units_conj F u X₁).symm
+  have hlog : ∀ W ∈ Ue ∩ Ul, ∀ t : ↥T,
+      ((jg t : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) = expA F W →
+      ∃ s : F, W - algebraMap F (CliffordAlgebra d.QW) s ∈ 𝔤g := by
+    rintro W ⟨-, hWl⟩ t ht
+    obtain ⟨s, hs⟩ := hlogT x hx g W hWl t (by rw [← ht, hjg, hc, hu2]; rfl)
+    refine ⟨s, ⟨_, hs, ?_⟩⟩
+    change c _ = _
+    rw [hc, hudef]
+    simp [mul_assoc]
+  have hexpc : ∀ a, expA F (c a) = c (expA F a) := by
+    intro a; rw [hc, hc]; exact expA_units_conj F u a
+  have hexpcs : ∀ a, expA F (c.symm a) = c.symm (expA F a) := by
+    intro a
+    conv_rhs => rw [← c.apply_symm_apply a, hexpc, c.symm_apply_apply]
+  -- the quotient is Hausdorff and compact
+  haveI : CompactSpace (d.TorusQuot T) := hx.2.2
+  haveI : IsClosed (d.scalarsIn T : Set ↥T) := by
+    have hcl : IsClosed (Set.range (algebraMap F (CliffordAlgebra d.QW))) := by
+      have := Submodule.isClosed_of_finiteDimensional
+        (Subalgebra.toSubmodule (⊥ : Subalgebra F (CliffordAlgebra d.QW)))
+      simpa [Algebra.coe_bot] using this
+    have e' : (d.scalarsIn T : Set ↥T) = (fun t : ↥T =>
+        ((j t : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) ⁻¹'
+          Set.range (algebraMap F (CliffordAlgebra d.QW)) := by
+      ext t; exact hZ0 t
+    rw [e']; exact hcl.preimage hj.continuous
+  -- the chart for `t ↦ g⁻¹ t g`
+  letI : MeasurableSpace (d.TorusQuot T) := borel _
+  haveI : BorelSpace (d.TorusQuot T) := ⟨rfl⟩
+  obtain ⟨μ', hμ', Φ, -, -, hΦX, -, hΦS⟩ := hchart jg hjgE (d.scalarsIn T) hZ hscal 𝔤g hp𝔤
+    hexp hlog (probHaar (d.TorusQuot T))
+  set img : Set ↥(d.lieTorus T) → Set (d.TorusQuot T) := fun S => {q | ∃ X ∈ S, ∃ t : ↥T,
+      (((t : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) =
+        expA F (X : CliffordAlgebra d.QW) ∧ q = (t : d.TorusQuot T)} with himgdef
+  have hsubT : ∀ S' : Set ↥(d.lieTorus T), (∀ X ∈ S', ‖lmulPi F (c (X : CliffordAlgebra d.QW))‖ ≤ r) →
+      e.symm ⁻¹' S' ⊆ (scalarBall 𝔤g hr0.le : Set ↥𝔤g) := by
+    intro S' hS' X' hX'
+    refine ⟨0, ?_⟩
+    have := hS' _ hX'
+    rw [map_zero, add_zero]
+    rwa [← he, e.apply_symm_apply] at this
+  have himg : ∀ S' : Set ↥(d.lieTorus T),
+      (∀ X ∈ S', ‖lmulPi F (c (X : CliffordAlgebra d.QW))‖ ≤ r) →
+      Φ '' (e.symm ⁻¹' S') = img S' := by
+    intro S' hS'
+    rw [← setOf_expA_eq_image jg hjgE.injective (d.scalarsIn T) (fun X hX => (hΦX X hX).2)
+      (hsubT S' hS')]
+    ext q
+    constructor
+    · rintro ⟨X', hX', t, ht, rfl⟩
+      refine ⟨e.symm X', hX', t, ?_, rfl⟩
+      rw [hes, hexpcs, ← ht, hjg, c.symm_apply_apply]
+      rfl
+    · rintro ⟨X, hX, t, ht, rfl⟩
+      refine ⟨e X, by simpa using hX, t, ?_, rfl⟩
+      rw [hjg, he]
+      show c (((t : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) =
+        expA F (c X)
+      rw [ht, hexpc]
+  -- the transported measure `ν` on `𝔱⁰`
+  set ν : Measure ↥(d.lieTorus T) := μ'.map e.symm with hνdef
+  haveI : ν.IsAddHaarMeasure := by rw [hνdef]; infer_instance
+  have hνT : ∀ S' : Set ↥(d.lieTorus T), MeasurableSet S' →
+      (∀ X ∈ S', ‖lmulPi F (c (X : CliffordAlgebra d.QW))‖ ≤ r) →
+      MeasurableSet (img S') ∧ ν S' = probHaar (d.TorusQuot T) (img S') := by
+    intro S' hS' hS'r
+    have hm : MeasurableSet (e.symm ⁻¹' S') := e.symm.continuous.measurable hS'
+    obtain ⟨h1, h2⟩ := hΦS _ (hsubT S' hS'r) hm
+    rw [himg S' hS'r] at h1 h2
+    refine ⟨h1, ?_⟩
+    rw [hνdef, Measure.map_apply e.symm.continuous.measurable hS', h2]
+  -- `ν = measLieTorus T`, compared on a neighbourhood of `0`
+  haveI := hμ
+  have hκ := Measure.isAddLeftInvariant_eq_smul ν (d.measLieTorus T)
+  have hB : (fun X : ↥(d.lieTorus T) => c (X : CliffordAlgebra d.QW)) ⁻¹'
+      {Y | ‖lmulPi F Y‖ ≤ r} ∈ 𝓝 (0 : ↥(d.lieTorus T)) :=
+    (c.continuous.comp continuous_subtypeVal).continuousAt.preimage_mem_nhds
+      (by simpa using lmulPi_ball_mem_nhds F (A := CliffordAlgebra d.QW) hr0)
+  obtain ⟨K, hK, hK0⟩ := exists_compact_mem_nhds (0 : ↥(d.lieTorus T))
+  set V := interior (U ∩ (fun X : ↥(d.lieTorus T) => c (X : CliffordAlgebra d.QW)) ⁻¹'
+    {Y | ‖lmulPi F Y‖ ≤ r} ∩ K) with hVdef
+  have hV0 : (0 : ↥(d.lieTorus T)) ∈ V :=
+    mem_interior_iff_mem_nhds.mpr (inter_mem (inter_mem hU hB) hK0)
+  have hVo : IsOpen V := isOpen_interior
+  have hVpos : d.measLieTorus T V ≠ 0 := (hVo.measure_pos _ ⟨0, hV0⟩).ne'
+  have hVfin : d.measLieTorus T V ≠ ⊤ :=
+    ((measure_mono (interior_subset.trans Set.inter_subset_right)).trans_lt
+      hK.measure_lt_top).ne
+  have hVeq : ν V = d.measLieTorus T V := by
+    rw [(hνT V hVo.measurableSet fun X hX => (interior_subset hX).1.2).2,
+      hUS V hVo.measurableSet fun X hX => (interior_subset hX).1.1]
+  have hfac : Measure.addHaarScalarFactor ν (d.measLieTorus T) = 1 := by
+    have h := hVeq
+    rw [hκ, smul_apply, ENNReal.smul_def, smul_eq_mul] at h
+    have h' : ((Measure.addHaarScalarFactor ν (d.measLieTorus T) : ENNReal)) *
+        d.measLieTorus T V = 1 * d.measLieTorus T V := by
+      rw [one_mul]; exact h
+    exact ENNReal.coe_eq_one.mp ((ENNReal.mul_left_inj hVpos hVfin).mp h')
+  have hνeq : ν = d.measLieTorus T := by rw [hκ, hfac, one_smul]
+  obtain ⟨h1, h2⟩ := hνT S hS (fun X hX => by rw [hc, hudef]; exact hSr X hX)
+  exact ⟨h1, hνeq ▸ h2⟩
+
 end GGPData
 
 end GSpinGGP
