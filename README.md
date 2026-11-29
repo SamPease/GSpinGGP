@@ -94,7 +94,8 @@ As of November 2026:
   `so(V)`: a locally integrable quasi-character, continuous on the regular set, representing the
   orbital pairing of `f`; from Waldspurger 2010 §6.1 and Beuzart-Plessis's expansion of the kernel,
   stated without proof in its source, with the Weyl integration formula, which is printed for
-  Schwartz functions and applied to `θ_f f'`);
+  Schwartz functions and applied to `θ_f f'`, as in Waldspurger 2010 §6.1 (proof of (2)) and
+  Beuzart-Plessis Prop 5.6.1(i));
   `waldspurger2010_thm_7_9` (Waldspurger's Lie-algebra integral formula for `(SO(V), SO(W))`,
   with his `θ_f`, which is not formalized, replaced by any function representing the orbital pairing
   of `f`; the link uses Beuzart-Plessis's expansion of the kernel, stated without proof in its

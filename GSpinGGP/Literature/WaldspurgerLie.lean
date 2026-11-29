@@ -83,13 +83,8 @@ p. 107).  Weighted orbital integrals are not formalized, so `θ_f` is the existe
    Matching with `IsLieQuasiCharacter`, step by step:
    - invariance on `𝔤_reg(F)`: BP's definition, and BP §5.2, p. 109 ("the function `θ_f` is
      invariant");
-   - the expansion is pointwise for `Y ∈ ω` regular in `𝔤_X`: W1's form `θ(X + Y)` is the one
-     used; from W1's almost-everywhere statement because `θ_f` and `ĵ(O, ·)` are locally constant
-     on the regular set (W1 §5.3 Lemme via §6.1; §2.6, p. 1191: `ĵ(O, ·)` "localement constante
-     sur `g_reg(F)`"), and for `Y` near `0` regular in `𝔤_X`, `X + Y ∈ 𝔤_reg(F)` (BP §3.2, p. 62:
-     "`ω_X ∩ g_{X,reg}(F) = ω_X ∩ g_reg(F)`"); two locally constant functions on an open set that
-     agree almost everywhere agree there (as in `waldspurger2010_cor_5_9`).  (BP's definition
-     prints the pointwise form directly, written at `Y ∈ ω_X ∋ X`; it is not needed here.)
+   - the expansion holds pointwise for `Y ∈ ω` regular in `𝔤_X`: BP's definition is pointwise
+     (written at `Y ∈ ω_X ∋ X` where W1 writes `θ(X + Y)`, `Y ∈ ω`);
    - indexing: `NilOrbit (lieGrpCentralizer L.SOV X) …` are the `Z_G(X)(F)`-orbits; `Z_G(X)` is
      connected (over `F̄` it is `∏ GL(V_λ) × SO(V₀)`, as in the docstring of `germLie_unique_SO`),
      so these are the sources' `G_X(F)`-orbits `Nil(𝔤_X)`, finitely many (characteristic `0`);
@@ -104,6 +99,9 @@ p. 107).  Weighted orbital integrals are not formalized, so `θ_f` is the existe
    (for `p`-adic `F`: locally constant) function on `ω_reg`; W1 §6.1, p. 1205: `θ_f` "a des
    propriétés similaires à celles énoncées au lemme 5.3", which include "localement constante
    sur `G_reg(F)`" (W1 §5.3 Lemme, p. 1197).  Locally constant implies continuous.
+   **Stated without proof in its source**: W1's "propriétés similaires à celles énoncées au
+   lemme 5.3" is asserted without proof (continuity is also part of BP's definition, and local
+   integrability, 3, is covered by BP Prop 4.1.1(ii) and (1.7.1)).
 3. *Local integrability* (for `dX`).  BP Prop 4.1.1(ii), p. 74: "For all `θ ∈ QC(G(F))`
    (resp. `θ ∈ QC(g(F))`) the function `(D^G)^{1/2} θ` is locally bounded"; BP (1.7.1), p. 32:
    "The function … `X ↦ D^G(X)^{−1/2}` is locally integrable on `g(F)`".  So
@@ -119,16 +117,23 @@ p. 107).  Weighted orbital integrals are not formalized, so `θ_f` is the existe
    source**: "The proof of these two theorems will appear elsewhere [18]" (p. 116).
    Weyl integration formula, BP §1.7, p. 32: `∫_{g(F)} f(X) dX = ∫_{Γ(g)} D^G(X)^{1/2} J_G(X, f) dX`
    "for all `f ∈ S(g(F))`", with `J_G(X, f) = D^G(X)^{1/2} ∫_{G_X(F)\G(F)} f(g⁻¹Xg) dg` (§1.8,
-   p. 33) and the measure on `Γ(g)` of §1.7, p. 32.
-   Steps: (a) `A_G = 1` (above), so `J^A(f, f') = ∫_{G(F)} ∫_{𝔤(F)} f(g⁻¹Xg) f'(X) dX dg`, the
-   outer integrand integrable by 5.5.2(i), which is the right side of `IsThetaFW1` for
-   `μG = dg`.  (b) `θ_f` is invariant, so `J_G(X, θ_f f') = θ_f(X) J_G(X, f')` for regular `X`.
-   (c) **The one step that is neither an identification nor a hypothesis check**: the Weyl formula, printed for `f ∈ S(𝔤(F))`, is applied to
-   `θ_f f'`, which is integrable by 3 but not in `S(𝔤(F))`; both sides of the formula are positive
-   Radon measures agreeing on `C_c^∞(𝔤(F))`, hence equal, and the formula holds for every
-   integrable function (standard measure theory).  BP makes the same use, p. 118 (proof of
-   Prop 5.6.1(i), for `F = ℝ`): "By Theorem 5.5.2(ii) and (iii) and the Weyl integration formula,
-   we have `∫ θ̂_f(X) f'(X) dX = ∫ θ_{f̂}(X) f'(X) dX`".  (d) Hence
+   p. 33) and the measure on `Γ(g)` of §1.7, p. 32.  **Stated without proof in its source**: BP
+   §1.7 recalls the Weyl formula without proof, and deduces (1.7.1) from it in one sentence.
+   Steps: (a) `A_G = 1` (above), so `J^A(f, f') = ∫_{G(F)} ∫_{𝔤(F)} f(g⁻¹Xg) f'(X) dX dg`, which
+   is the right side of `IsThetaFW1` for `μG = dg`.  The inner integrand is integrable because
+   `f'` is a test function and `f` is bounded; only the outer integral needs 5.5.2(i).
+   (b) `θ_f` is invariant, so `J_G(X, θ_f f') = θ_f(X) J_G(X, f')` for regular `X`.
+   (c) **The one step that is neither an identification nor a hypothesis check**: the Weyl
+   formula, printed for `f ∈ S(𝔤(F))`, is applied to `θ_f f'`, which is integrable by 3 but not in
+   `S(𝔤(F))`; both sides of the formula are positive Radon measures agreeing on `C_c^∞(𝔤(F))`,
+   hence equal, and the formula holds for every integrable function.  A standard extension, not
+   stated as a lemma in either source; used in print for this function by W1, §6.1, proof of
+   (2), p. 1205: "`J(φ̂, f)` coïncide avec le membre de droite de (2) exprimé à l'aide de la
+   formule de Weyl", the right side of (2) being `∫_{𝔤(F)} φ̂(X) θ_f(X) dX`.  BP p. 32 also
+   derives (1.7.1) from the Weyl formula, i.e. applies it to a nonnegative function outside
+   `S(𝔤(F))`.  For `F = ℝ`, BP p. 118 (proof of Prop 5.6.1(i)): "By Theorem 5.5.2(ii) and (iii)
+   and the Weyl integration formula, we have `∫ θ̂_f(X) f'(X) dX = ∫ θ_{f̂}(X) f'(X) dX`".
+   (d) Hence
    `∫_{𝔤(F)} θ_f f' dX = ∫_{Γ(g)} D^G(X)^{1/2} θ_f(X) J_G(X, f') dX = J^A(f, f')`.
    (W1 §6.1 (2), p. 1205, proves the same identity `J(φ̂, f) = ∫ φ̂ θ_f` with `J` the geometric
    side of the local trace formula on `𝔤` (W1 §2.4, p. 1189), not the kernel integral; the
@@ -137,9 +142,7 @@ p. 107).  Weighted orbital integrals are not formalized, so `θ_f` is the existe
 **Normalizations (identification steps).**  BP fixes `dX` self-dual (§1.6) and `dg` by
 `exp` (Jacobian `1` at `0`, §1.6), and the measures on `G_X(F)` and `Γ(𝔤)` from them; all occur
 inside BP's own statements and are used only there.  The statement here reads two of them:
-* `dX`: `selfDualHaar L.soV L.bV ψ` is BP's `dX` for `B = L.bV`.  Moreover every clause is
-  unchanged under `dX ↦ c dX` (`θ_f` does not depend on `dX` once `dg` is fixed; both sides of the
-  pairing have degree `1` in `dX`), so the statement does not depend on this identification.
+* `dX`: `selfDualHaar L.soV L.bV ψ` is BP's `dX` for `B = L.bV`.
 * `dg`: `μG` is any Haar measure (`hμG`), `μG = c · dg` with `0 < c < ∞`.  `θ_f` has degree `1`
   in `dg` (`ν(G_X)⁻¹ dg/dt = dg/d_c t`, `d_c t` canonical, W1 §1.2, p. 1186; BP §1.6, p. 30), and
   the right side of the pairing has degree `1` in `μG`; the witness for `μG` is `c · θ_f`, and
@@ -216,10 +219,10 @@ a theorem.
   `IsInOrbitNu` measures the anisotropic line by `Q`, so the factor `½` cancels).
 * `𝒯` (§7.3 conditions (1)–(4)): parameterized by `Y ∈ 𝔥(F)` semisimple with `T_Y` commutative
   with compact `F`-points (`A_T = 1`) and condition (4) (`IsW1Elt`), as for Luo's `GammaTorus`.
-* Measures: `μG` is an arbitrary Haar measure on `G(F)` (step 6).  The measures on `𝔥(F)` and `𝔲(F)` are deduced through
-  `exp` from those on `H(F)` and `U(F)` (§1.2), and `U(F)H(F)` carries `du dh`; only their ratios
-  enter.  `ν(T) dY` is deduced through `exp` from `d_c t = ν(T) dt`, of total mass `1` on `T(F)`
-  when `A_T = 1` (§1.2).
+* Measures: `μG` is an arbitrary Haar measure on `G(F)` (step 6).  The measures on `𝔥(F)` and
+  `𝔲(F)` are deduced through `exp` from those on `H(F)` and `U(F)` (§1.2), and `U(F)H(F)` carries
+  `du dh`; only their ratios enter.  `ν(T) dY` is deduced through `exp` from `d_c t = ν(T) dt`,
+  of total mass `1` on `T(F)` when `A_T = 1` (§1.2).
 * `I_N` integrates over representatives of `U(F)H(F)\G(F)`; `I(θ, f, ·)` and `κ_N` are left
   `U(F)H(F)`-invariant (W1 §7.2 for `κ_N`).
 * `IsNondeg L.QV`: W1's `V` is nondegenerate; `W` is (`LuoDatum.nondeg`).

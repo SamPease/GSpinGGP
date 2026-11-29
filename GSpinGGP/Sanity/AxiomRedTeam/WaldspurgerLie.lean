@@ -52,8 +52,17 @@ a nonzero nilpotent orbit, a nontrivial `U` or a proper parabolic.
   `luo_lie_geomExpansion_SO` and `waldspurger2010_cor_5_9`; recorded in the axiom's docstring).
   For `V` a hyperbolic plane (excluded by `hV2`) the pairing integral over `G(F) ≅ F^×` diverges,
   the Bochner integral is `0`, and `τ = 0` would be a junk witness.
+* **The witness is not unique, but Thm 7.9 does not see the choice** (informal).  Two witnesses
+  `τ`, `τ'` for the same `f` agree on the regular set: `τ - τ'` pairs to `0` against every test
+  function, the self-dual measure is a Haar measure, and both are continuous on the open regular
+  set.  `Igeom` reads `τ` only at regular points, through the germ expansion, so
+  `waldspurger2010_thm_7_9` does not depend on the witness.
 
-Not covered: `so(V) ≠ 0` (every check above has `so(V) = 0` or `f = 0`).
+* **Verified for `dim V = 2`** (`dim W = 1`, `r = 0`, e.g. `V` an anisotropic plane, where
+  `so(V) ≠ 0`): the conclusion holds without the axiom for every `μG` and test function `f`, with
+  witness `τ = μ_G(G) f` (`exists_thetaF_conclusion_aniso2`, given a self-dual measure on `so(V)`).
+
+Not covered: `dim V ≥ 3`, where `SO(V)` is not commutative and there can be proper parabolics.
 -/
 
 noncomputable section
@@ -600,7 +609,8 @@ theorem exists_thetaF_conclusion_L0 (μG : Measure ↥(L0 (F := F)).SOV)
   ⟨_, w1_isThetaFW1 μG f⟩
 
 /-- **(P) The `τ` that the axiom gives at `L0` is pinned**: `τ(0) = μ_G(G) f(0)` (`w1_tau`), the
-value of `θ_f(0)` for `G = 1` (the orbital integral of `f` at `0`). -/
+value of `θ_f(0)` for `G = 1` (the orbital integral of `f` at `0`).  The pinning holds for every
+witness (`w1_tau`); the axiom only supplies existence. -/
 theorem exists_thetaF_pinned_L0 (μG : Measure ↥(L0 (F := F)).SOV) (hμG : μG.IsHaarMeasure)
     (f : ↥(L0 (F := F)).soV → ℂ) (hf : IsTestFn f) :
     ∃ τ, (L0 (F := F)).IsThetaFW1 ψ μG f τ ∧ τ 0 = (μG.real Set.univ : ℂ) * f 0 := by
@@ -632,5 +642,346 @@ theorem exists_thetaF_zero {L : LuoDatum F} (hV : IsNondeg L.QV) (hV2 : ¬ IsHyp
   exact ⟨τ, hτ, Igeom_eq_zero_of_f_zero hV hV2 I hθ hτ⟩
 
 end ExistsTheta
+
+/-! ## `waldspurger2010_lemme_6_1_exists_thetaF` on an orthogonal plane
+
+For `dim V = 2` the group `SO(V)` commutes with `so(V)`, every `X ∈ so(V)` is semisimple, and the
+conclusion of the axiom holds with `τ = μ_G(G) f`, without the axiom. -/
+
+namespace Plane
+
+variable {K : Type*} [Field K] [Invertible (2 : K)]
+variable {V : Type*} [AddCommGroup V] [Module K V] [FiniteDimensional K V]
+variable {Q : QuadraticForm K V} {e₁ e₂ : V}
+
+/-- Orthogonal anisotropic vectors `e₁, e₂` of a plane form a basis. -/
+theorem plane_exists_basis (hdim : finrank K V = 2) (h12 : bform Q e₁ e₂ = 0)
+    (h1 : bform Q e₁ e₁ ≠ 0) (h2 : bform Q e₂ e₂ ≠ 0) :
+    ∃ b : Basis (Fin 2) K V, b 0 = e₁ ∧ b 1 = e₂ := by
+  have h21 : bform Q e₂ e₁ = 0 := by rw [QuadraticMap.associated_isSymm]; exact h12
+  have hli : LinearIndependent K ![e₁, e₂] := by
+    rw [LinearIndependent.pair_iff]
+    intro a c hac
+    have k1 := congrArg (fun w => bform Q w e₁) hac
+    have k2 := congrArg (fun w => bform Q w e₂) hac
+    simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul, h12,
+      h21, map_zero, LinearMap.zero_apply, mul_zero, add_zero, zero_add] at k1 k2
+    exact ⟨(mul_eq_zero.1 k1).resolve_right h1, (mul_eq_zero.1 k2).resolve_right h2⟩
+  exact ⟨basisOfLinearIndependentOfCardEqFinrank hli (by simp [hdim]), by simp, by simp⟩
+
+/-- Coordinates in an orthogonal basis `e₁, e₂` of a plane. -/
+theorem plane_decomp (hdim : finrank K V = 2) (h12 : bform Q e₁ e₂ = 0)
+    (h1 : bform Q e₁ e₁ ≠ 0) (h2 : bform Q e₂ e₂ ≠ 0) (v : V) :
+    v = (bform Q v e₁ / bform Q e₁ e₁) • e₁ + (bform Q v e₂ / bform Q e₂ e₂) • e₂ := by
+  have h21 : bform Q e₂ e₁ = 0 := by rw [QuadraticMap.associated_isSymm]; exact h12
+  obtain ⟨b, hb0, hb1⟩ := plane_exists_basis hdim h12 h1 h2
+  have hv := b.sum_repr v
+  rw [Fin.sum_univ_two, hb0, hb1] at hv
+  set a := b.repr v 0
+  set c := b.repr v 1
+  have k1 : bform Q v e₁ = a * bform Q e₁ e₁ := by
+    rw [← hv]; simp [h21]
+  have k2 : bform Q v e₂ = c * bform Q e₂ e₂ := by
+    rw [← hv]; simp [h12]
+  rw [k1, k2, mul_div_cancel_right₀ _ h1, mul_div_cancel_right₀ _ h2, hv]
+
+section
+variable (hdim : finrank K V = 2) (h12 : bform Q e₁ e₂ = 0)
+    (h1 : bform Q e₁ e₁ ≠ 0) (h2 : bform Q e₂ e₂ ≠ 0)
+include hdim h12 h1 h2
+
+/-- Linear maps of the plane agreeing on `e₁, e₂` are equal. -/
+theorem plane_ext {T S : V →ₗ[K] V} (k1 : T e₁ = S e₁) (k2 : T e₂ = S e₂) : T = S := by
+  ext v
+  rw [plane_decomp hdim h12 h1 h2 v, map_add, map_add, map_smul, map_smul, map_smul, map_smul,
+    k1, k2]
+
+/-- `b(Xx, y) = -b(x, Xy)` for a skew map `X`. -/
+theorem bform_skew {X : V →ₗ[K] V} (hX : X ∈ skewAdjointLieSubalgebra (bform Q)) (x y : V) :
+    bform Q (X x) y = - bform Q x (X y) := by
+  have := hX x y
+  simpa using this
+
+omit hdim h12 h1 h2 in
+/-- `b(Xx, x) = 0` for a skew map `X`. -/
+theorem bform_skew_self {X : V →ₗ[K] V} (hX : X ∈ skewAdjointLieSubalgebra (bform Q)) (x : V) :
+    bform Q (X x) x = 0 := by
+  have h := hX x x
+  simp only [LinearMap.neg_apply] at h
+  rw [QuadraticMap.associated_isSymm] at h
+  have h2' : (2 : K) ≠ 0 := Invertible.ne_zero 2
+  have : (2 : K) * bform Q x (X x) = 0 := by linear_combination h
+  rw [QuadraticMap.associated_isSymm]
+  exact (mul_eq_zero.1 this).resolve_left h2'
+
+/-- A skew map of an orthogonal plane is antidiagonal. -/
+theorem plane_skew {X : V →ₗ[K] V} (hX : X ∈ skewAdjointLieSubalgebra (bform Q)) :
+    X e₁ = (bform Q (X e₁) e₂ / bform Q e₂ e₂) • e₂ ∧
+      X e₂ = (bform Q (X e₂) e₁ / bform Q e₁ e₁) • e₁ ∧
+      bform Q (X e₁) e₂ = - bform Q (X e₂) e₁ := by
+  refine ⟨?_, ?_, ?_⟩
+  · conv_lhs => rw [plane_decomp hdim h12 h1 h2 (X e₁)]
+    rw [bform_skew_self hX, zero_div, zero_smul, zero_add]
+  · conv_lhs => rw [plane_decomp hdim h12 h1 h2 (X e₂)]
+    rw [bform_skew_self hX, zero_div, zero_smul, add_zero]
+  · rw [bform_skew hdim h12 h1 h2 hX, QuadraticMap.associated_isSymm]
+
+/-- Two skew maps of an orthogonal plane commute. -/
+theorem plane_skew_commute {X Y : V →ₗ[K] V} (hX : X ∈ skewAdjointLieSubalgebra (bform Q))
+    (hY : Y ∈ skewAdjointLieSubalgebra (bform Q)) : X * Y = Y * X := by
+  obtain ⟨x1, x2, hx⟩ := plane_skew hdim h12 h1 h2 hX
+  obtain ⟨y1, y2, hy⟩ := plane_skew hdim h12 h1 h2 hY
+  set α := bform Q e₁ e₁
+  set β := bform Q e₂ e₂
+  set l := bform Q (X e₁) e₂
+  set m := bform Q (X e₂) e₁
+  set l' := bform Q (Y e₁) e₂
+  set m' := bform Q (Y e₂) e₁
+  have key : l' / β * (m / α) = l / β * (m' / α) := by
+    field_simp
+    linear_combination l' * hx - l * hy
+  refine plane_ext hdim h12 h1 h2 ?_ ?_
+  · simp only [mul_apply_eq_comp]
+    rw [y1, map_smul, x2, x1, map_smul, y2, smul_smul, smul_smul, key]
+  · simp only [mul_apply_eq_comp]
+    rw [y2, map_smul, x1, x2, map_smul, y1, smul_smul, smul_smul]
+    congr 1; linear_combination key.symm
+
+/-- The square of a skew map of an orthogonal plane is a scalar, nonzero if the map is. -/
+theorem plane_skew_sq {X : V →ₗ[K] V} (hX : X ∈ skewAdjointLieSubalgebra (bform Q)) :
+    ∃ c : K, X * X = c • 1 ∧ (c = 0 → X = 0) := by
+  obtain ⟨x1, x2, hx⟩ := plane_skew hdim h12 h1 h2 hX
+  set α := bform Q e₁ e₁
+  set β := bform Q e₂ e₂
+  set l := bform Q (X e₁) e₂
+  set m := bform Q (X e₂) e₁
+  refine ⟨l / β * (m / α), plane_ext hdim h12 h1 h2 ?_ ?_, fun hc => ?_⟩
+  · simp only [mul_apply_eq_comp, LinearMap.smul_apply, one_apply_eq_self]
+    rw [x1, map_smul, x2, smul_smul]
+  · simp only [mul_apply_eq_comp, LinearMap.smul_apply, one_apply_eq_self]
+    rw [x2, map_smul, x1, smul_smul, mul_comm]
+  · have hlm : l = 0 ∧ m = 0 := by
+      rcases mul_eq_zero.1 hc with h | h
+      · have hl : l = 0 := by simpa [div_eq_zero_iff, h2] using h
+        refine ⟨hl, ?_⟩
+        linear_combination hx - hl
+      · have hm : m = 0 := by simpa [div_eq_zero_iff, h1] using h
+        refine ⟨?_, hm⟩
+        have : l = 0 := by rw [hx, hm, neg_zero]
+        exact this
+    refine plane_ext hdim h12 h1 h2 ?_ ?_
+    · rw [x1, hlm.1]; simp
+    · rw [x2, hlm.2]; simp
+
+/-- A determinant-one isometry of an orthogonal plane commutes with every skew map. -/
+theorem plane_isometry_commute {X R : V →ₗ[K] V} (hX : X ∈ skewAdjointLieSubalgebra (bform Q))
+    (hR : ∀ v, Q (R v) = Q v) (hdet : LinearMap.det R = 1) : R * X = X * R := by
+  have hRB : ∀ x y, bform Q (R x) (R y) = bform Q x y := fun x y => by
+    simp only [QuadraticMap.associated_apply, ← map_add, hR]
+  have h21 : bform Q e₂ e₁ = 0 := by rw [QuadraticMap.associated_isSymm]; exact h12
+  obtain ⟨x1, x2, hx⟩ := plane_skew hdim h12 h1 h2 hX
+  set α := bform Q e₁ e₁
+  set β := bform Q e₂ e₂
+  set l := bform Q (X e₁) e₂
+  set m := bform Q (X e₂) e₁
+  have r1 := plane_decomp hdim h12 h1 h2 (R e₁)
+  have r2 := plane_decomp hdim h12 h1 h2 (R e₂)
+  set p := bform Q (R e₁) e₁ / α
+  set s := bform Q (R e₁) e₂ / β
+  set q := bform Q (R e₂) e₁ / α
+  set t := bform Q (R e₂) e₂ / β
+  have E1 : p * p * α + s * s * β = α := by
+    have := hRB e₁ e₁
+    rw [r1] at this
+    simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul, h12,
+      h21, mul_zero, add_zero, zero_add] at this
+    linear_combination this
+  have E2 : p * q * α + s * t * β = 0 := by
+    have := hRB e₁ e₂
+    rw [r1, r2, h12] at this
+    simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul, h12,
+      h21, mul_zero, add_zero, zero_add] at this
+    linear_combination this
+  obtain ⟨b, hb0, hb1⟩ := plane_exists_basis hdim h12 h1 h2
+  have hD : p * t - q * s = 1 := by
+    rw [← hdet, ← LinearMap.det_toMatrix b, Matrix.det_fin_two]
+    simp only [LinearMap.toMatrix_apply, hb0, hb1]
+    rw [r1, r2, ← hb0, ← hb1]
+    simp
+  have hpt : p = t := mul_left_cancel₀ h1 (by linear_combination (-α * p) * hD + t * E1 - s * E2)
+  have hsq : β * s + α * q = 0 := by linear_combination (-β * s) * hD + p * E2 - q * E1
+  refine plane_ext hdim h12 h1 h2 ?_ ?_ <;> clear_value p s q t l m α β
+  · simp only [mul_apply_eq_comp]
+    rw [x1, map_smul, r1, r2, map_add, map_smul, map_smul, x1, x2]
+    match_scalars
+    · field_simp
+      linear_combination (q * α) * hx - m * hsq
+    · rw [hpt]; ring
+  · simp only [mul_apply_eq_comp]
+    rw [x2, map_smul, r1, r2, map_add, map_smul, map_smul, x1, x2]
+    match_scalars
+    · rw [hpt]; ring
+    · field_simp
+      linear_combination (-(q * α)) * hx + m * hsq
+end
+
+end Plane
+
+section Aniso2
+variable {ψ : NontrivialAddChar F} {L : LuoDatum F}
+
+/-- For `dim W = 1`, `b(w, w) ≠ 0` for `w = (1)` (`W` is nondegenerate). -/
+theorem aniso2_bformW (hm : L.m = 1) : bform L.QW (fun _ => (1 : F)) (fun _ => 1) ≠ 0 := by
+  intro h
+  have hw := (isNondeg_iff L.QW).1 L.nondeg (fun _ => (1 : F)) fun y => by
+    have hy : y = y ⟨0, by omega⟩ • (fun _ => (1 : F)) := by
+      funext i
+      simp only [Pi.smul_apply, smul_eq_mul, mul_one]
+      exact congrArg y (Fin.ext (by have := i.isLt; omega))
+    rw [hy, LinearMap.map_smul, h, smul_zero]
+  simpa using congrFun hw ⟨0, by omega⟩
+
+/-- For `dim W = 1`, `r = 0`: `V` is a plane with orthogonal basis `(1, 0)`, `(0, z₀)`. -/
+theorem aniso2_plane (hm : L.m = 1) (hr : L.r = 0) :
+    finrank F L.V = 2 ∧ bform L.QV ((fun _ => 1, 0) : L.V) (0, L.z 0) = 0 ∧
+      bform L.QV ((fun _ => 1, 0) : L.V) (fun _ => 1, 0) ≠ 0 ∧
+      bform L.QV ((0, L.z 0) : L.V) (0, L.z 0) ≠ 0 := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · simp [hm, hr]
+  · simp [LuoDatum.QV]
+  · simpa [LuoDatum.QV] using aniso2_bformW hm
+  · simpa [LuoDatum.QV, QuadraticMap.associated_eq_self_apply] using L.aniso
+
+/-- For `dim V = 2`, `SO(V)` commutes with `so(V)`. -/
+theorem aniso2_SOV_comm (hm : L.m = 1) (hr : L.r = 0) (g : ↥L.SOV) {X : L.EndV}
+    (hX : X ∈ L.soV) : ((g : L.EndVˣ) : L.EndV) * X = X * ((g : L.EndVˣ) : L.EndV) := by
+  obtain ⟨hd, h12, h1, h2⟩ := aniso2_plane hm hr
+  obtain ⟨hQ, hdet⟩ := g.property
+  exact Plane.plane_isometry_commute hd h12 h1 h2 hX hQ hdet
+
+/-- For `dim V = 2`, `g⁻¹ X g = X` for `g ∈ SO(V)`, `X ∈ so(V)`. -/
+theorem aniso2_conj (hm : L.m = 1) (hr : L.r = 0) (g : ↥L.SOV) {X : L.EndV} (hX : X ∈ L.soV) :
+    (((g⁻¹ : ↥L.SOV) : L.EndVˣ) : L.EndV) * X * ((g : L.EndVˣ) : L.EndV) = X := by
+  rw [mul_assoc, ← aniso2_SOV_comm hm hr g hX, InvMemClass.coe_inv, Units.inv_mul_cancel_left]
+
+/-- For `dim V = 2`, `so(V)` is commutative. -/
+theorem aniso2_comm (hm : L.m = 1) (hr : L.r = 0) {X Y : L.EndV} (hX : X ∈ L.soV)
+    (hY : Y ∈ L.soV) : X * Y = Y * X := by
+  obtain ⟨hd, h12, h1, h2⟩ := aniso2_plane hm hr
+  exact Plane.plane_skew_commute hd h12 h1 h2 hX hY
+
+/-- For `dim V = 2`, every `X ∈ so(V)` is semisimple (`X² = c`, `c ≠ 0` unless `X = 0`). -/
+theorem aniso2_isSS (hm : L.m = 1) (hr : L.r = 0) {X : L.EndV} (hX : X ∈ L.soV) : IsSS F X := by
+  obtain ⟨hd, h12, h1, h2⟩ := aniso2_plane hm hr
+  obtain ⟨c, hc, hc0⟩ := Plane.plane_skew_sq hd h12 h1 h2 hX
+  by_cases h0 : c = 0
+  · rw [show X = 0 from hc0 h0]; exact isSS_zero F
+  · have hc' : X * X = c • (1 : L.EndV) := hc
+    refine isSS_of_aeval_eq_zero (p := Polynomial.X ^ 2 - Polynomial.C c)
+      (Polynomial.separable_X_pow_sub_C c (by norm_num) h0).squarefree ?_
+    simp only [map_sub, map_pow, Polynomial.aeval_X, Polynomial.aeval_C]
+    rw [sq, hc', Algebra.algebraMap_eq_smul_one, sub_self]
+
+/-- For `dim V = 2`, `so(V)_X = so(V)`. -/
+theorem aniso2_lieCentralizer (hm : L.m = 1) (hr : L.r = 0) {X : L.EndV} (hX : X ∈ L.soV) :
+    lieCentralizer L.soV X = L.soV := by
+  ext Y
+  rw [mem_lieCentralizer]
+  exact ⟨fun h => h.1, fun h => ⟨h, aniso2_comm hm hr hX h⟩⟩
+
+/-- For `dim V = 2`, every element of `so(V)_X = so(V)` is regular semisimple there. -/
+theorem aniso2_isRegularSS (hm : L.m = 1) (hr : L.r = 0) {X Z : L.EndV} (hX : X ∈ L.soV)
+    (hZ : Z ∈ lieCentralizer L.soV X) : IsRegularSS (lieCentralizer L.soV X) Z := by
+  rw [aniso2_lieCentralizer hm hr hX] at hZ ⊢
+  refine ⟨aniso2_isSS hm hr hZ, isLieAbelian_iff_forall_commute.mpr fun X₁ h₁ X₂ h₂ => ?_⟩
+  exact aniso2_comm hm hr (mem_lieCentralizer.1 h₁).1 (mem_lieCentralizer.1 h₂).1
+
+/-- W1's form `½ trace(XY)` is nondegenerate on `so(V)` for `V` nondegenerate. -/
+theorem aniso2_restrictForm_nondeg (hV : IsNondeg L.QV) :
+    (restrictForm L.soV L.bV).Nondegenerate := by
+  have hsymm : ∀ X Y : ↥L.soV, restrictForm L.soV L.bV X Y = restrictForm L.soV L.bV Y X := by
+    intro X Y
+    change ⅟(2 : F) • LinearMap.trace F L.V (L.asV (X : L.EndV) * L.asV (Y : L.EndV)) =
+      ⅟(2 : F) • LinearMap.trace F L.V (L.asV (Y : L.EndV) * L.asV (X : L.EndV))
+    rw [LinearMap.trace_mul_comm]
+  have hL : ∀ X : ↥L.soV, (∀ Y : ↥L.soV, restrictForm L.soV L.bV X Y = 0) → X = 0 := by
+    intro X hX
+    by_contra hne
+    obtain ⟨Y, hY, hYt⟩ := LinearMap.BilinForm.exists_mem_skewAdjoint_trace_mul_ne_zero
+      ⟨QuadraticMap.associated_isSymm F L.QV⟩ hV.1 X.property (fun h => hne (Subtype.ext h))
+    have h := hX ⟨Y, hY⟩
+    change ⅟(2 : F) • LinearMap.trace F L.V (L.asV (X : L.EndV) * Y) = 0 at h
+    rw [smul_eq_mul] at h
+    exact hYt ((mul_eq_zero.mp h).resolve_left (Invertible.ne_zero _))
+  exact (LinearMap.IsSymm.isRefl ⟨hsymm⟩).nondegenerate_iff_separatingLeft.mpr hL
+
+/-- The hypothesis `hsdV` of `exists_thetaF_conclusion_aniso2` holds for `V` nondegenerate
+(from the literature axiom `exists_isSelfDual`). -/
+theorem aniso2_exists_isSelfDual (hV : IsNondeg L.QV) :
+    ∃ μ, IsSelfDual μ (restrictForm L.soV L.bV) ψ := by
+  have := t2Space_of_moduleTopology F L.EndV
+  have := IsModuleTopology.toContinuousSMul F L.EndV
+  exact exists_isSelfDual_of_isInducing L.soV.incl.toLinearMap IsInducing.subtypeVal
+    Subtype.val_injective _ (aniso2_restrictForm_nondeg hV) ψ
+
+/-- **(V) The conclusion of `waldspurger2010_lemme_6_1_exists_thetaF` for `dim V = 2`, without
+the axiom** (`dim W = 1`, `r = 0`), for every measure `μG` and test function `f`: `τ = μ_G(G) f`
+satisfies `IsThetaFW1`.  Here `g⁻¹Xg = X` (`aniso2_conj`), so the pairing is `μ_G(G) ∫ f f'`; the
+expansion at `X` is `c = τ(X)` on the zero orbit (`f` is locally constant and `ĵ(0, ·) = 1`, every
+element of `so(V)` being regular semisimple).  The existence of a self-dual measure on `so(V)` is a
+hypothesis (`aniso2_exists_isSelfDual` derives it from a literature axiom), so that no axiom is
+used.  The statement covers the anisotropic plane, the case of the axiom with `so(V) ≠ 0` and
+`dim V = 2`; it does not need `¬ IsHypPlane L.QV` (for a hyperbolic plane and Haar `μG`,
+`μ_G(G)` is infinite, `μG.real Set.univ = 0`, and the witness is `0`). -/
+theorem exists_thetaF_conclusion_aniso2 (hm : L.m = 1) (hr : L.r = 0)
+    (hsdV : ∃ μ, IsSelfDual μ (restrictForm L.soV L.bV) ψ)
+    (μG : Measure ↥L.SOV) (f : ↥L.soV → ℂ) (hf : IsTestFn f) :
+    L.IsThetaFW1 ψ μG f (fun X => (μG.real Set.univ : ℂ) * f X) := by
+  set τ : ↥L.soV → ℂ := fun X => (μG.real Set.univ : ℂ) * f X with hτ
+  have hcont : Continuous τ := continuous_const.mul hf.1.continuous
+  refine ⟨⟨fun g hg Y Z _ hZ => ?_, fun X _ => ?_⟩, ?_, hcont.continuousOn, fun f' _ => ?_⟩
+  · -- invariance: `g Y g⁻¹ = Y`
+    have hc : (g : L.EndV) * Y = Y * g := aniso2_SOV_comm hm hr ⟨g, hg⟩ Y.property
+    have hZY : Z = Y := Subtype.ext (by rw [hZ, hc, mul_assoc, Units.mul_inv, mul_one])
+    rw [hZY]
+  · -- the expansion at `X`: `τ` is constant near `X`, and `ĵ(0, ·) = 1`
+    classical
+    obtain ⟨t, ht, hte⟩ := isOpen_induced_iff.1 (hf.1.isOpen_fiber (f X))
+    have hXt : (X : L.EndV) ∈ t := by
+      have : X ∈ Subtype.val ⁻¹' t := by rw [hte]; rfl
+      exact this
+    refine ⟨fun O => if O = zeroOrbit _ _ then τ X else 0,
+      (Set.finite_singleton (zeroOrbit _ _)).subset fun O hO => by
+        by_contra h; exact hO (by simp [Set.mem_singleton_iff.not.1 h]),
+      (fun Y => (X : L.EndV) + Y) ⁻¹' t, ?_, fun Y hY hYc hYr Z hZ => ?_⟩
+    · exact (continuous_const.add continuous_id).continuousAt.preimage_mem_nhds
+        (by simpa using ht.mem_nhds hXt)
+    · have hsd : ∃ μ, IsSelfDual μ (restrictForm (lieCentralizer L.soV (X : L.EndV)) L.bV) ψ := by
+        rw [aniso2_lieCentralizer hm hr X.property]; exact hsdV
+      rw [finsum_eq_single _ (zeroOrbit _ _) (fun O hO => by simp [hO])]
+      beta_reduce
+      rw [ite_eq_left rfl, jHat_zeroOrbit_eq_one _ _ _ ψ hsd
+        (fun W => aniso2_isRegularSS hm hr X.property W.property) hYc, mul_one]
+      have hZt : Z ∈ Subtype.val ⁻¹' t := by
+        change (Z : L.EndV) ∈ t
+        rw [hZ]; exact hY
+      rw [hte] at hZt
+      simp only [hτ]
+      rw [show f Z = f X from hZt]
+  · -- local integrability
+    have : (selfDualHaar L.soV L.bV ψ).IsAddHaarMeasure := selfDualMeasure_isAddHaar hsdV
+    exact (hcont.integrable_of_hasCompactSupport (hf.2.mul_left)).locallyIntegrable
+  · -- the pairing
+    have hext : ∀ X : ↥L.soV, L.extV f (X : L.EndV) = f X := fun X => by
+      simp [LuoDatum.extV, X.property]
+    have hin : ∀ g : ↥L.SOV, (∫ X : ↥L.soV, L.extV f ((((g⁻¹ : ↥L.SOV) : L.EndVˣ) : L.EndV) *
+        (X : L.EndV) * (((g : ↥L.SOV) : L.EndVˣ) : L.EndV)) * f' X ∂selfDualHaar L.soV L.bV ψ) =
+        ∫ X : ↥L.soV, f X * f' X ∂selfDualHaar L.soV L.bV ψ := fun g => by
+      congr 1; funext X; rw [aniso2_conj hm hr g X.property, hext]
+    rw [integral_congr_ae (Eventually.of_forall hin), integral_const, Complex.real_smul]
+    simp only [hτ, mul_assoc]
+    exact integral_const_mul _ _
+
+end Aniso2
 
 end GSpinGGP.AxiomRedTeam
