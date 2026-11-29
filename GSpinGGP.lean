@@ -22,6 +22,7 @@ import GSpinGGP.Foundations.NilpotentConj
 import GSpinGGP.Foundations.UnipotentHaar
 import GSpinGGP.Foundations.ChainFiltration
 import GSpinGGP.Foundations.OrthogonalExp
+import GSpinGGP.Foundations.ExpHaarScalarFree
 import GSpinGGP.Foundations.ExpDet
 import GSpinGGP.Foundations.TorusIntegrability
 import GSpinGGP.Foundations.EvaluationSpan

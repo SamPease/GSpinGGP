@@ -22,6 +22,12 @@ Math. 146 (2010), §1.2, §7.2) transports Haar measures between `𝔲(F)` and `
 * `exists_Ubar_eq_exp`, `log_mem_lieU`: `exp : 𝔲 → U(F)` and `log : U(F) → 𝔲`.
 * `exists_isAddHaarMeasure_lieU_eq_expA_image`: **the measure `μ𝔲`**: for every Haar measure on
   `U(F)` an additive Haar measure on `𝔲(F)` with `μ𝔲(S) = μU(e^S)`.
+* `eventually_exists_hbar_eq_expA`, `eventually_sub_algebraMap_mem_lieHV`: near `0`, `e^{𝔥} ⊆ H(F)`
+  and `c · h = e^W` (`h ∈ H(F)`, `c ∈ F`) forces `W ∈ 𝔥 ⊕ F`.
+* `exists_isAddHaarMeasure_soW_eq_expA_image`: **the measure `μ𝔥`**: for every Haar measure on
+  `H(F)` an additive Haar measure on `𝔥(F) = so(W)` with `μ𝔥(S) = μH(e^{S ⊕ 0})` near `0`
+  (`exists_isAddHaarMeasure_eq_expA_image_of_dual`).
+* `nonempty_w1Input_of_isHypPlane`: **a `W1Input` exists for `W` a hyperbolic plane.**
 -/
 
 noncomputable section
