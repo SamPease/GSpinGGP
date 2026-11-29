@@ -16,6 +16,9 @@ group `𝓗 ⊆ Aˣ` on which a linear form `ℓ` is identically `1` (so `𝓗` 
   additive Haar measure `μ` on `𝔤` has `μ(S) = μH(e^S)` for measurable `S` near `0`, where `𝔤 ⊆ A`
   is a subspace with `e^X ∈ 𝓗` for `X ∈ 𝔤` near `0` and `c · h = e^W` (`W` near `0`, `c ∈ F`)
   forcing `W ∈ 𝔤 ⊕ F·1`.
+* `exists_expA_chart_of_dual_scalarFree`: the same on an explicit ball whose radius depends only on
+  a linear form `p` with `p(t·1) = t` vanishing on `𝔤` and equal to `1` on `𝓗`, not on the group
+  (so it applies uniformly to the conjugates of a group).
 -/
 
 noncomputable section

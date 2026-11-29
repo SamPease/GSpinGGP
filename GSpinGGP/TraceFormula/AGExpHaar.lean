@@ -18,7 +18,7 @@ self-dual `dX = measLie0` on `ω`) under the open embedding `(a, X) ↦ a e^X`
 Proof. Write `M(T) = dg(a e^T)` for measurable `T ⊆ A_G(F) × ω`.
 * For `P ⊆ ω` relatively compact, `E ↦ M(E × P)` is a left-invariant measure on `A_G(F)`, finite on
   compacts (`A_G(F)` is central), so it is `κ_P · da`.
-* For the compact set `E₀ = e^{B}` (`B` a small compact neighbourhood of `0` in `𝔷 = F² `),
+* For the compact set `E₀ = e^{B}` (`B` a small compact neighbourhood of `0` in `𝔷 ≅ F²`),
   `e^{E₀ × P} = exp(B + P)` with `exp` injective on `B + P ⊆ 𝔤 = 𝔷 ⊕ 𝔤⁰` and `B + P` conjugate into a
   small ball element by element, so `M(E₀ × P) = ν(B + P)` for an additive Haar measure `ν` on `𝔤`
   (`exists_isAddHaarMeasure_haar_expA_of_conj_small`); and `P ↦ ν(B + P)` is translation invariant
