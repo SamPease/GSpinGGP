@@ -51,8 +51,8 @@ variable {K : Type*} [Field K] [Invertible (2 : K)] (L : LuoDatum K)
 theorem flagSub_zero : L.flagSub 0 = ⊥ := by
   rw [flagSub, Set.range_eq_empty, Submodule.span_empty]
 
-theorem flagSub_mono : Monotone L.flagSub := fun _ _ hab =>
-  Submodule.span_mono (by rintro _ ⟨j, rfl⟩; exact ⟨Fin.castLE hab j, rfl⟩)
+theorem flagSub_mono : Monotone L.flagSub :=
+  monotone_nat_of_le_succ L.flagSub_le_succ
 
 /-- `Z_r` is totally isotropic: `Z_r ⊆ Z_r^⊥`. -/
 theorem flagSub_le_orthogonal : L.flagSub L.r ≤ (bform L.QV).orthogonal (L.flagSub L.r) := by
@@ -233,7 +233,7 @@ theorem sub_one_pow_eq_zero_of_mem_Ubar (u : ↥L.Ubar) :
 
 /-- **`e^N ∈ U(F)` for `N ∈ 𝔲`**: `e^N` is an isometry (`N` is skew), has determinant `1`, and
 `e^N − 1` lowers the full flag. -/
-theorem exists_Ubar_eq_exp {N : L.EndV} (hN : N ∈ L.lieU) :
+private theorem exists_Ubar_eq_exp {N : L.EndV} (hN : N ∈ L.lieU) :
     ∃ u : ↥L.Ubar, (L.ubarIncl u : L.EndV) = exp N := by
   set NV : Module.End F L.V := L.asV N
   have hnil : IsNilpotent NV := ⟨_, L.pow_eq_zero_of_mem_lieU hN⟩
@@ -265,7 +265,7 @@ theorem exists_Ubar_eq_exp {N : L.EndV} (hN : N ∈ L.lieU) :
 
 /-- **`log u ∈ 𝔲` for `u ∈ U(F)`**: `log u` is skew (`u` is a unipotent isometry) and lowers the
 full flag (`u − 1` does). -/
-theorem log_mem_lieU (u : ↥L.Ubar) : log (L.ubarIncl u : L.EndV) ∈ L.lieU := by
+private theorem log_mem_lieU (u : ↥L.Ubar) : log (L.ubarIncl u : L.EndV) ∈ L.lieU := by
   set u' : (Module.End F L.V)ˣ := ((u : ↥L.SOV) : L.EndVˣ)
   have hn : u' ∈ L.Nset := L.mem_Nset_of_mem_Ubar u
   have hnil : IsNilpotent ((u' : Module.End F L.V) - 1) :=
@@ -284,7 +284,7 @@ theorem log_mem_lieU (u : ↥L.Ubar) : log (L.ubarIncl u : L.EndV) ∈ L.lieU :=
   exact ⟨(LinearMap.mem_skewAdjointSubmodule (B := bform L.QV) _).2 hskew, h1, h2⟩
 
 /-- **`exp : 𝔲 → U(F)` is a homeomorphism**, with inverse the finite logarithm. -/
-theorem exists_homeomorph_lieU_Ubar :
+private theorem exists_homeomorph_lieU_Ubar :
     ∃ e : ↥L.lieU ≃ₜ ↥L.Ubar, (∀ N, (L.ubarIncl (e N) : L.EndV) = exp (N : L.EndV)) ∧
       ∀ u, ((e.symm u : ↥L.lieU) : L.EndV) = log (L.ubarIncl u : L.EndV) :=
   exists_homeomorph_exp_of_unipotent L.lieU L.ubarIncl L.isEmbedding_ubarIncl
@@ -338,13 +338,10 @@ theorem zV_zero_ne_zero : L.zV 0 ≠ 0 := fun h => L.aniso (by
 def extLieV : L.EndW →ₗ[F] L.EndV := L.extLie
 
 /-- The compression `X ↦ pr_W ∘ X ∘ ι_W`, `End V → End W` (a left inverse of `extLieV`). -/
-def comprW : L.EndV →ₗ[F] L.EndW where
-  toFun X := (LinearMap.fst F L.W L.Zs).comp ((L.asV X).comp (LinearMap.inl F L.W L.Zs))
-  map_add' _ _ := LinearMap.ext fun _ => rfl
-  map_smul' _ _ := LinearMap.ext fun _ => rfl
+def comprW : L.EndV →ₗ[F] L.EndW := L.comprLie
 
 theorem comprW_extLieV (Y : L.EndW) : L.comprW (L.extLieV Y) = Y :=
-  LinearMap.ext fun _ => rfl
+  L.comprLie_extLie Y
 
 theorem extGrp_eq (g : Module.End F L.W) :
     L.extGrp g = L.extLie g + 1 - L.extLie 1 := by
@@ -434,11 +431,11 @@ theorem eventually_exists_hbar_eq_expA :
   rw [hge]
   rfl
 
-theorem algebraMap_apply_endV (t : F) (v : L.V) : L.asV (algebraMap F L.EndV t) v = t • v :=
+private theorem algebraMap_apply_endV (t : F) (v : L.V) : L.asV (algebraMap F L.EndV t) v = t • v :=
   Module.algebraMap_end_apply _ _ _ t v
 
 /-- The block subalgebra: `X` preserves `W` and acts on `D ⊕ Z` by a scalar. -/
-def blockSub : Subalgebra F L.EndV where
+private def blockSub : Subalgebra F L.EndV where
   carrier := {X | (∀ w : L.W, (L.asV X (w, 0)).2 = 0) ∧
     ∃ t : F, ∀ z : L.Zs, L.asV X (0, z) = t • ((0, z) : L.V)}
   mul_mem' := by

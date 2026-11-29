@@ -103,6 +103,17 @@ def extLie : Module.End K L.W →ₗ[K] Module.End K L.V :=
   (LinearMap.prodMapAlgHom K L.W L.Zs).toLinearMap.comp
     (LinearMap.inl K (Module.End K L.W) (Module.End K L.Zs))
 
+/-- The compression `End V → End W`, `X ↦ pr_W ∘ X ∘ ι_W` (a left inverse of `extLie`). -/
+def comprLie : Module.End K L.V →ₗ[K] Module.End K L.W where
+  toFun X := (LinearMap.fst K L.W L.Zs).comp (X.comp (LinearMap.inl K L.W L.Zs))
+  map_add' _ _ := LinearMap.ext fun _ => rfl
+  map_smul' _ _ := LinearMap.ext fun _ => rfl
+
+theorem comprLie_apply (X : Module.End K L.V) (w : L.W) : L.comprLie X w = (X (w, 0)).1 := rfl
+
+theorem comprLie_extLie (A : Module.End K L.W) : L.comprLie (L.extLie A) = A :=
+  LinearMap.ext fun _ => rfl
+
 /-- The embedding `End W →* End V`, `g ↦ g ⊕ 1` (`SO(W) ⊆ SO(V)` acting trivially on `D ⊕ Z`). -/
 def extGrp : Module.End K L.W →* Module.End K L.V :=
   (LinearMap.prodMapAlgHom K L.W L.Zs).toMonoidHom.comp (MonoidHom.inl _ _)

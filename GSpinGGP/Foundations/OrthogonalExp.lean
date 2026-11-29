@@ -40,10 +40,9 @@ theorem _root_.IsNilpotent.unop_log_op {A : Type*} [Ring A] [Module ℚ A] {x : 
   rw [log_eq_sum hk, log_eq_sum hk']
   simp
 
-section Finite
+section Subalgebra
 
-variable {F : Type*} [NontriviallyNormedField F] [CharZero F]
-  {U : Type*} [AddCommGroup U] [Module F U] [Module ℚ U] [IsScalarTower ℚ F U]
+variable {F : Type*} [Field F] [CharZero F]
 
 /-- A finite sum of rational multiples of powers stays in an `F`-subalgebra. -/
 private theorem rat_smul_pow_mem {A : Type*} [Ring A] [Algebra F A] [Module ℚ A]
@@ -61,6 +60,13 @@ theorem log_mem_subalgebra_of_mem {A : Type*} [Ring A] [Algebra F A] [Module ℚ
   rw [log_def]
   exact Subalgebra.sum_mem _ fun i _ =>
     rat_smul_pow_mem S (Subalgebra.sub_mem _ hx (Subalgebra.one_mem _)) _ i
+
+end Subalgebra
+
+section Finite
+
+variable {F : Type*} [NontriviallyNormedField F] [CharZero F]
+  {U : Type*} [AddCommGroup U] [Module F U] [Module ℚ U] [IsScalarTower ℚ F U]
 
 variable {B : LinearMap.BilinForm F U}
 

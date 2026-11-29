@@ -30,7 +30,7 @@ variable {F : Type*} [NontriviallyNormedField F] [PAdicField F] {A : Type*} [Rin
   [Algebra F A] [Module.Finite F A] [TopologicalSpace A] [IsModuleTopology F A]
 
 /-- `(c, h) ↦ c · j h`, the embedding of `Fˣ × 𝓗` into `Aˣ`. -/
-def scalarMulHom {𝓗 : Type*} [Group 𝓗] (j : 𝓗 →* Aˣ) : Fˣ × 𝓗 →* Aˣ where
+private def scalarMulHom {𝓗 : Type*} [Group 𝓗] (j : 𝓗 →* Aˣ) : Fˣ × 𝓗 →* Aˣ where
   toFun x := Units.map (algebraMap F A : F →* A) x.1 * j x.2
   map_one' := by simp
   map_mul' x y := by
@@ -41,7 +41,7 @@ def scalarMulHom {𝓗 : Type*} [Group 𝓗] (j : 𝓗 →* Aˣ) : Fˣ × 𝓗 �
       mul_assoc]
 
 omit [PAdicField F] [Module.Finite F A] [TopologicalSpace A] [IsModuleTopology F A] in
-theorem val_scalarMulHom {𝓗 : Type*} [Group 𝓗] (j : 𝓗 →* Aˣ) (x : Fˣ × 𝓗) :
+private theorem val_scalarMulHom {𝓗 : Type*} [Group 𝓗] (j : 𝓗 →* Aˣ) (x : Fˣ × 𝓗) :
     ((scalarMulHom (F := F) j x : Aˣ) : A) = (x.1 : F) • ((j x.2 : Aˣ) : A) := by
   simp [scalarMulHom, Algebra.smul_def]
 

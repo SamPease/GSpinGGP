@@ -67,7 +67,7 @@ theorem exists_isExpCompatH : ∃ μ, d.IsExpCompatH μ := by
     fun c hc => ⟨⟨d.diag (scalarGSpin d.QW (Units.mk0 c hc)), d.AGH_le_H ⟨_, rfl⟩⟩,
       GGPData.coe_diag_scalarGSpin (Units.mk0 c hc)⟩
   obtain ⟨μ, hμ, U, hU, hUS⟩ := exists_isAddHaarMeasure_eq_expA_image j hj d.AGHinH hZ hscal
-    d.lieH0 (fun t ht => eq_zero_of_algebraMap_mem_soSub (Q := d.QW) ht.1.1)
+    d.lieH0 (fun _ ht => d.eq_zero_of_algebraMap_mem_lie0 ht.1)
     d.eventually_exists_mem_H_eq_expA d.eventually_exists_sub_algebraMap_mem_lieH0
     (Measure.haar : Measure d.HmodAGH)
   exact ⟨μ, hμ, U, hU, hUS⟩

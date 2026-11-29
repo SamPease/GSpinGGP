@@ -6,6 +6,8 @@ import GSpinGGP.Foundations.GSpinExpAd
 import GSpinGGP.Foundations.WtFilLie
 import GSpinGGP.Foundations.ExpFiltration
 import GSpinGGP.TraceFormula.LuoTorus
+import GSpinGGP.Foundations.ExpGlobal
+import GSpinGGP.GGP.ContractionWeight
 
 /-!
 # The exponential and `G → Ḡ`, `H`, `𝔥⁰`
@@ -15,8 +17,10 @@ import GSpinGGP.TraceFormula.LuoTorus
   `eventually_toGbarU_diag_eq_expA` is the diagonal case `x = e^X ∈ GSpin(W)`.
 * `mem_wtFil_one_of_mem_lieFlagUnip`: `𝔫_F ⊆ C(V)_{≥1}`, the elements of the nilpotent radical of
   the parabolic subalgebra of an isotropic flag have positive weight in the Clifford algebra.
-* `eventually_expA_mem_H`: for `X ∈ 𝔥⁰` near `0`, `e^X ∈ G(F)` lies in `H(F)` (Thesis §5.2);
-  `eventually_exists_mem_H_eq_expA`: such an `e^X ∈ H(F)` exists.
+* `mem_H_of_expA`: an element of `G(F)` equal to `e^X` with `X ∈ 𝔥⁰(F)` lies in `H(F)` (no
+  smallness: the weight filtration of the flag `Z_•`; Thesis §5.2), so in particular
+  `eventually_expA_mem_H`; `eventually_exists_mem_H_eq_expA`: for `X ∈ 𝔥⁰` near `0` such an
+  `e^X ∈ H(F)` exists.
 * `eventually_exists_sub_algebraMap_mem_lieH0`: conversely, near `0`, `e^W ∈ H(F)` forces
   `W ∈ 𝔥⁰ ⊕ F·(1,1)`.
 * `flagStabEnd`, `flagRaising`: the flag-stabilizing subalgebra of `End(V)` and its ideal of
@@ -327,85 +331,89 @@ theorem eventually_toGbarU_diag_eq_expA :
 
 /-! ### `e^X ∈ H(F)` for `X ∈ 𝔥⁰` near `0` -/
 
-/-- **`e^X ∈ H(F)` for `X ∈ 𝔥⁰` near `0`** (Thesis §5.2: `𝔥⁰ = so(W) ⊕ 𝔫` is the Lie algebra of
-`H = GSpin(W) ⋉ N`): if `g ∈ G(F)` has `g = e^X` with `X = (X_W, X_V) ∈ 𝔥⁰` small, then `g ∈ H(F)`.
-With `M = X_W ⊆ C(V)` and `Z = X_V − M ∈ 𝔫`, `n = a⁻¹ b = e^{-M} e^{M + Z}`: its image in
-`SO(V)` lies in `N_F^{SO}` (`eventually_mul_mem_flagUnipSO`), and `n − 1 = e^{-M}(e^{M+Z} − e^M)`
-has positive weight (`M` has weight `≥ 0`, `Z` weight `≥ 1` by
-`mem_wtFil_one_of_mem_lieFlagUnip`), so it is nilpotent. -/
-theorem eventually_expA_mem_H :
-    ∀ᶠ X in 𝓝 (0 : d.ambient), X ∈ d.lieH0 → ∀ g : ↥d.G,
-      ((g : d.ambientˣ) : d.ambient) = expA F X → g ∈ d.H := by
+/-- **An element of `G(F)` equal to `e^X` with `X ∈ 𝔥⁰(F)` lies in `H(F)`**, with no smallness of
+`X`. Write `X = (X_W, φ X_W + Z)` with `Z ∈ 𝔫` (`φ : C(W) → C(V)`). As `e^X` is a unit, its series
+converges, so `g = (e^{X_W}, e^{X_V})` and `diag(g_W)` has second component `e^{φ X_W}`; then
+`n = φ(g_W)⁻¹ g_V` has `n − 1 = e^{−φ X_W}(e^{X_V} − e^{φ X_W})` of weight `≥ 1` for the flag
+`Z_•` (`φ X_W` has weight `≥ 0`, `Z` weight `≥ 1`), and `n⁻¹` has weight `≥ 0`, so `n ∈ N(F)`
+(`mem_flagUnip_of_sub_one_mem_wtFil`). -/
+theorem mem_H_of_expA {X : d.ambient} (hX : X ∈ d.lieH0) {g : ↥d.G}
+    (hg : ((g : d.ambientˣ) : d.ambient) = expA F X) : g ∈ d.H := by
   set φ := CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ) with hφ
-  let M : d.ambient →ₗ[F] CliffordAlgebra d.QV :=
-    φ.toLinearMap ∘ₗ LinearMap.fst F (CliffordAlgebra d.QW) (CliffordAlgebra d.QV)
-  let Zl : d.ambient →ₗ[F] CliffordAlgebra d.QV :=
-    LinearMap.snd F (CliffordAlgebra d.QW) (CliffordAlgebra d.QV) - M
-  have hcM : Continuous M := IsModuleTopology.continuous_of_linearMap _
-  have hcZ : Continuous Zl := IsModuleTopology.continuous_of_linearMap _
-  have hcp : Continuous fun X : d.ambient => (M X, Zl X) := hcM.prodMk hcZ
-  have hmap := eventually_map_expA (F := F) (A := CliffordAlgebra d.QW)
-    (B := CliffordAlgebra d.QV) φ.toLinearMap (fun X n => map_pow φ X n)
-  obtain ⟨UW, hUW, hW⟩ := exists_nhds_expA_sub_expA_mem (F := F) (wtFil d.QV (flagWt d.flag) 1)
-  obtain ⟨Un, hUn, hneg⟩ := expA_mul_expA_neg F (A := CliffordAlgebra d.QV)
-  have e1 := (hcp.tendsto' 0 0 (by simp)).eventually (eventually_mul_mem_flagUnipSO d.flag)
-  have e2 := (_root_.continuous_fst.tendsto (0 : d.ambient)).eventually hmap
-  have e3 := (hcM.tendsto' 0 0 (map_zero M)).eventually
-    ((show ∀ᶠ Y in 𝓝 (0 : CliffordAlgebra d.QV), Y ∈ UW from hUW).and
-      ((continuous_neg.tendsto' (0 : CliffordAlgebra d.QV) 0 neg_zero).eventually hUn))
-  have e4 := (_root_.continuous_snd.tendsto (0 : d.ambient)).eventually
-    (show ∀ᶠ Y in 𝓝 (0 : CliffordAlgebra d.QV), Y ∈ UW from hUW)
-  filter_upwards [e1, e2, e3, e4, eventually_expA_ambient d] with X h1 h2 h3 h4 h0 hX g hg
+  set I := wtFil d.QV (flagWt d.flag) with hI
+  set S := wtFilZeroSubalgebra d.QV (flagWt d.flag) with hS
+  have hne : expA F X ≠ 0 := hg ▸ Units.ne_zero _
   obtain ⟨hX0, hXn⟩ := hX
-  have hXW : X.1 ∈ soSub d.QW := hX0.1
-  have hMX : M X = φ X.1 := rfl
-  have hZX : Zl X = X.2 - φ X.1 := rfl
-  have hMg : M X ∈ gspin d.QV := (map_mem_soSub d.nondeg _ hXW).1
+  -- the two components of `g`
   have hfst : (((d.fst g : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) =
-      expA F X.1 := by rw [← h0.1, ← hg]; rfl
+      expA F X.1 := by
+    have h := map_expA_of_ne_zero F (LinearMap.fst F (CliffordAlgebra d.QW) (CliffordAlgebra d.QV))
+      (fun n => Prod.pow_fst X n) hne
+    rw [← hg] at h; exact h
   have hsnd : (((d.snd g : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) =
-      expA F X.2 := by rw [← h0.2, ← hg]; rfl
+      expA F X.2 := by
+    have h := map_expA_of_ne_zero F (LinearMap.snd F (CliffordAlgebra d.QW) (CliffordAlgebra d.QV))
+      (fun n => Prod.pow_snd X n) hne
+    rw [← hg] at h; exact h
+  have hne1 : expA F X.1 ≠ 0 := hfst ▸ Units.ne_zero _
   have hincl : (((d.incl (d.fst g) : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ) :
-      CliffordAlgebra d.QV) = expA F (M X) := by
-    rw [incl, GSpin.coe_map, hfst, hMX]; exact h2
-  have hneg'' : expA F (-(M X)) * expA F (M X) = 1 := by
-    have := hneg _ h3.2; rwa [neg_neg] at this
-  have hneg' : expA F (M X) * expA F (-(M X)) = 1 :=
-    (commute_expA_of_commute (commute_expA_of_commute
-      ((Commute.refl (M X)).neg_left)).symm).eq.trans hneg''
-  have hinv : ((((d.incl (d.fst g))⁻¹ : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ) :
-      CliffordAlgebra d.QV) = expA F (-(M X)) := by
-    rw [Subgroup.coe_inv]
-    exact Units.inv_eq_of_mul_eq_one_right (by rw [hincl]; exact hneg')
-  have hX2 : X.2 = M X + Zl X := by rw [hZX, hMX]; abel
-  have hSO : d.nPart g ∈ flagUnipSO d.flag := by
-    refine h1 hMg (fun i v hv => ?_) (by rw [hZX]; exact hXn) _ _ hinv (by rw [hsnd, ← hX2])
-    obtain ⟨v1, v2⟩ := v
-    have hv1 : v1 = 0 := (d.span_flag_le _ hv).1
-    subst hv1
-    rw [hMX, adV_map_inl d hX0.1.1, map_zero]
-    exact zero_mem _
-  -- `n − 1` has positive weight
-  have hZ1 : Zl X ∈ wtFil d.QV (flagWt d.flag) 1 :=
-    mem_wtFil_one_of_mem_lieFlagUnip d.nondeg_QV (by rw [hZX]; exact hXn)
-  have hM0 : M X ∈ wtFil d.QV (flagWt d.flag) 0 := d.map_inl_mem_wtFil_zero X.1
-  have hpow : ∀ k : ℕ, X.2 ^ k - M X ^ k ∈ wtFil d.QV (flagWt d.flag) 1 := fun k => by
-    have h := add_pow_sub_pow_mem_of_filtration (wtFil d.QV (flagWt d.flag))
+      CliffordAlgebra d.QV) = expA F (φ X.1) := by
+    rw [incl, GSpin.coe_map, hfst]
+    exact map_expA_of_ne_zero F φ.toLinearMap (fun n => map_pow φ X.1 n) hne1
+  -- weights: `φ X_W ∈ C(V)_{≥0}`, `X_V − φ X_W ∈ C(V)_{≥1}`, `X_V ∈ C(V)_{≥0}`
+  have hM0 : φ X.1 ∈ I 0 := d.map_inl_mem_wtFil_zero X.1
+  have hZ1 : X.2 - φ X.1 ∈ I 1 := mem_wtFil_one_of_mem_lieFlagUnip d.nondeg_QV hXn
+  have hX2 : X.2 = φ X.1 + (X.2 - φ X.1) := by abel
+  have hV0 : X.2 ∈ I 0 := by
+    rw [hX2]; exact add_mem hM0 (wtFil_anti (by norm_num) hZ1)
+  have hpow : ∀ k : ℕ, X.2 ^ k - φ X.1 ^ k ∈ I 1 := fun k => by
+    have h := add_pow_sub_pow_mem_of_filtration I
       (fun _ _ h => wtFil_anti h) (fun _ _ _ _ hx hy => mul_mem_wtFil hx hy)
       (by simpa using algebraMap_mem_wtFil (Q := d.QV) (Vf := flagWt d.flag) 1 le_rfl)
       (by norm_num) hM0 hZ1 k
     rwa [← hX2] at h
-  have hdiff := hW (M X) h3.1 X.2 h4 hpow
-  have hnegM0 : expA F (-(M X)) ∈ wtFil d.QV (flagWt d.flag) 0 := by
-    exact mem_wtFilZeroSubalgebra.1 (expA_mem_subalgebra _
-      (Subalgebra.neg_mem _ (mem_wtFilZeroSubalgebra.2 hM0)))
-  have hval : (((d.nPart g : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) - 1 =
-      expA F (-(M X)) * (expA F X.2 - expA F (M X)) := by
-    simp only [nPart, Subgroup.coe_mul, Units.val_mul]
-    rw [hinv, hsnd, mul_sub, hneg'']
-  refine ⟨hSO.1, hSO.2.1, hSO.2.2, isNilpotent_of_mem_wtFil_one d.flag.isWtFil ?_⟩
-  rw [hval]
-  simpa using mul_mem_wtFil hnegM0 hdiff
+  have hne2 : expA F X.2 ≠ 0 := hsnd ▸ Units.ne_zero _
+  have hneM : expA F (φ X.1) ≠ 0 := hincl ▸ Units.ne_zero _
+  have hdiff : expA F X.2 - expA F (φ X.1) ∈ I 1 :=
+    expA_sub_expA_mem_of_ne_zero F (I 1) hneM hne2 hpow
+  -- the units `a = φ(g_W)` and `b = g_V` lie in `C(V)_{≥0}`, with their inverses
+  set a : (CliffordAlgebra d.QV)ˣ := ((d.incl (d.fst g) : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ)
+  set b : (CliffordAlgebra d.QV)ˣ := ((d.snd g : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ)
+  have ha : (a : CliffordAlgebra d.QV) ∈ S := by
+    rw [hincl]; exact expA_mem_subalgebra _ (mem_wtFilZeroSubalgebra.2 hM0)
+  have hb : (b : CliffordAlgebra d.QV) ∈ S := by
+    rw [hsnd]; exact expA_mem_subalgebra _ (mem_wtFilZeroSubalgebra.2 hV0)
+  have hai := val_inv_mem_subalgebra S a ha
+  have hbi := val_inv_mem_subalgebra S b hb
+  change d.nPart g ∈ flagUnip d.flag
+  refine mem_flagUnip_of_sub_one_mem_wtFil ?_ ?_
+  · have e : (((d.nPart g : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) - 1 =
+        ((a⁻¹ : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) *
+          ((b : CliffordAlgebra d.QV) - (a : CliffordAlgebra d.QV)) := by
+      simp only [nPart, Subgroup.coe_mul, Subgroup.coe_inv, Units.val_mul, a, b]
+      rw [mul_sub, Units.inv_mul]
+    rw [e]
+    have := mul_mem_wtFil (mem_wtFilZeroSubalgebra.1 hai)
+      (show (b : CliffordAlgebra d.QV) - (a : CliffordAlgebra d.QV) ∈ I 1 by
+        change (((d.snd g : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) -
+          (((d.incl (d.fst g) : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ) :
+            CliffordAlgebra d.QV) ∈ I 1
+        rw [hsnd, hincl]; exact hdiff)
+    simpa using this
+  · have e : ((((d.nPart g : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ)⁻¹ :
+        (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) =
+        ((b⁻¹ : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) * (a : CliffordAlgebra d.QV) := by
+      simp [nPart, a, b]
+    rw [e]
+    exact mem_wtFilZeroSubalgebra.1 (S.mul_mem hbi ha)
+
+/-- **`e^X ∈ H(F)` for `X ∈ 𝔥⁰` near `0`** (Thesis §5.2: `𝔥⁰ = so(W) ⊕ 𝔫` is the Lie algebra of
+`H = GSpin(W) ⋉ N`): if `g ∈ G(F)` has `g = e^X` with `X ∈ 𝔥⁰` small, then `g ∈ H(F)`; this
+holds with no smallness (`mem_H_of_expA`). -/
+theorem eventually_expA_mem_H :
+    ∀ᶠ X in 𝓝 (0 : d.ambient), X ∈ d.lieH0 → ∀ g : ↥d.G,
+      ((g : d.ambientˣ) : d.ambient) = expA F X → g ∈ d.H :=
+  Eventually.of_forall fun _ hX _ hg => d.mem_H_of_expA hX hg
 
 /-- **`exp` maps a neighbourhood of `0` in `𝔥⁰(F)` into `H(F)`**: for `X ∈ 𝔥⁰` near `0` there is
 `h ∈ H(F)` with `h = e^X` (`eventually_expA_mem_G` and `eventually_expA_mem_H`). -/
@@ -415,6 +423,11 @@ theorem eventually_exists_mem_H_eq_expA :
   filter_upwards [eventually_expA_mem_G d, d.eventually_expA_mem_H] with X hG hH hX
   obtain ⟨g, hg⟩ := hG (d.lie0_le_lie hX.1)
   exact ⟨⟨g, hH hX g hg⟩, hg⟩
+
+/-- A scalar in `𝔤⁰` is `0`. -/
+theorem eq_zero_of_algebraMap_mem_lie0 {t : F} (ht : algebraMap F d.ambient t ∈ d.lie0) :
+    t = 0 :=
+  eq_zero_of_algebraMap_mem_soSub (Q := d.QW) ht.1
 
 /-! ### The logarithm of `H(F)` near `1` -/
 
