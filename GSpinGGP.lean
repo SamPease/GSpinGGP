@@ -13,6 +13,7 @@ import GSpinGGP.Foundations.CentralizerIso
 import GSpinGGP.Foundations.ExpLocal
 import GSpinGGP.Foundations.RatioNearOne
 import GSpinGGP.Foundations.ExpHaar
+import GSpinGGP.Foundations.ExpGlobal
 import GSpinGGP.Foundations.FiltrationHaar
 import GSpinGGP.Foundations.FiltrationLinearPart
 import GSpinGGP.Foundations.WtFilLie
@@ -20,6 +21,9 @@ import GSpinGGP.Foundations.ExpFiltration
 import GSpinGGP.Foundations.Misc
 import GSpinGGP.Foundations.NilpotentConj
 import GSpinGGP.Foundations.UnipotentHaar
+import GSpinGGP.Foundations.ChainFiltration
+import GSpinGGP.Foundations.OrthogonalExp
+import GSpinGGP.Foundations.ExpHaarScalarFree
 import GSpinGGP.Foundations.ExpDet
 import GSpinGGP.Foundations.TorusIntegrability
 import GSpinGGP.Foundations.EvaluationSpan
@@ -105,6 +109,7 @@ import GSpinGGP.TraceFormula.EllipticRepresentations
 import GSpinGGP.TraceFormula.LieAlgebra
 import GSpinGGP.TraceFormula.ExpCompatT
 import GSpinGGP.TraceFormula.ExpCompatH
+import GSpinGGP.TraceFormula.ExpConjSmall
 import GSpinGGP.TraceFormula.SelfDual
 import GSpinGGP.TraceFormula.SOLie
 import GSpinGGP.TraceFormula.SOLieFacts
@@ -148,6 +153,7 @@ import GSpinGGP.Literature.WaldspurgerLie
 import GSpinGGP.TraceFormula.W1Untruncated
 import GSpinGGP.TraceFormula.LieHypW
 import GSpinGGP.TraceFormula.W1InputMeasures
+import GSpinGGP.TraceFormula.W1InputLie
 import GSpinGGP.Literature.Parabolic
 import GSpinGGP.Literature.Tits
 import GSpinGGP.Literature.WaldspurgerXi
