@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.TraceFormula.LieScuspSteps
 import GSpinGGP.Foundations.NilpotentConj
 import GSpinGGP.Foundations.UnipotentHaar
+import GSpinGGP.Foundations.OrthogonalExp
 
 /-!
 # The exponential `𝔲 → U(F)` of the unipotent radical of a parabolic subgroup of `G`
@@ -54,15 +55,11 @@ theorem mul_sub_mul_mem_range_ι {X : CliffordAlgebra Q} (hX : X ∈ gspin Q) {s
   rw [← Ring.lie_def]
   exact hX.2 w
 
-theorem exp_mem_even {X : CliffordAlgebra Q} (hX : X ∈ even Q) : exp X ∈ even Q := by
-  rw [IsNilpotent.exp]
-  exact Subalgebra.sum_mem _ fun i _ =>
-    Submodule.smul_of_tower_mem (even Q).toSubmodule _ (Subalgebra.pow_mem _ hX i)
+theorem exp_mem_even {X : CliffordAlgebra Q} (hX : X ∈ even Q) : exp X ∈ even Q :=
+  exp_mem_subalgebra_of_mem _ hX
 
-theorem log_mem_even {u : CliffordAlgebra Q} (hu : u ∈ even Q) : log u ∈ even Q := by
-  rw [log_def]
-  exact Subalgebra.sum_mem _ fun i _ => Submodule.smul_of_tower_mem (even Q).toSubmodule _
-    (Subalgebra.pow_mem _ (Subalgebra.sub_mem _ hu (Subalgebra.one_mem _)) i)
+theorem log_mem_even {u : CliffordAlgebra Q} (hu : u ∈ even Q) : log u ∈ even Q :=
+  log_mem_subalgebra_of_mem _ hu
 
 /-- **`e^X ∈ GSpin(V)` for nilpotent `X ∈ gspin(V)`**: `e^X` is even, and conjugation by `e^{±X}`
 is `e^{± ad X}`, which preserves `ι(V)` (`exp_mul_mul_exp_neg_sub_mem`). -/

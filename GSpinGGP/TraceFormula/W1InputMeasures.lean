@@ -174,17 +174,8 @@ theorem mem_UHV_iff {x : L.EndVˣ} :
   · rintro ⟨n, hn, g, hg, rfl⟩
     exact ⟨n, hn, _, ⟨g, hg, rfl⟩, rfl⟩
 
-/-- The compression `X ↦ pr_W ∘ X ∘ ι_W` of an endomorphism of `V` to `W`. -/
-private def compWₗ : Module.End F L.V →ₗ[F] Module.End F L.W where
-  toFun X := (LinearMap.fst F L.W L.Zs).comp (X.comp (LinearMap.inl F L.W L.Zs))
-  map_add' X Y := by ext; simp
-  map_smul' c X := by ext; simp
-
-private theorem continuous_compWₗ : Continuous fun X : L.EndV => compWₗ L (L.asV X) :=
-  IsModuleTopology.continuous_of_linearMap (compWₗ L)
-
-private theorem compWₗ_apply (X : Module.End F L.V) (w : L.W) : compWₗ L X w = (X (w, 0)).1 :=
-  rfl
+private theorem continuous_comprLie : Continuous fun X : L.EndV => L.comprLie (L.asV X) :=
+  IsModuleTopology.continuous_of_linearMap L.comprLie
 
 /-- `(w, 0) ∈ Z_r^⊥`. -/
 theorem inl_mem_orthogonal_flagSub (w : L.W) :
@@ -196,11 +187,11 @@ theorem inl_mem_orthogonal_flagSub (w : L.W) :
   simp
 
 /-- For `n ∈ U`, the compression of `n (A ⊕ 1)` to `W` is `A`. -/
-private theorem compWₗ_mul_extGrp {n : L.EndVˣ} (hn : n ∈ L.UV) (A : Module.End F L.W) :
-    compWₗ L (L.asV (n : L.EndV) * L.extGrp A) = A := by
+private theorem comprLie_mul_extGrp {n : L.EndVˣ} (hn : n ∈ L.UV) (A : Module.End F L.W) :
+    L.comprLie (L.asV (n : L.EndV) * L.extGrp A) = A := by
   rw [L.UV_eq_NsetSub] at hn
   refine LinearMap.ext fun w => ?_
-  rw [compWₗ_apply, mul_apply_eq_comp, extGrp_apply]
+  rw [comprLie_apply, mul_apply_eq_comp, extGrp_apply]
   have h := hn.2.2 _ (L.inl_mem_orthogonal_flagSub (A w))
   have h0 := L.fst_eq_zero_of_mem_flagSub h
   rw [Prod.fst_sub, sub_eq_zero] at h0
@@ -267,27 +258,27 @@ private theorem continuous_extGrp :
   exact (IsModuleTopology.continuous_of_linearMap L.extLie).add continuous_const
 
 /-- The compressions to `W` of `x` and `x⁻¹`. -/
-private def cW (x : L.EndVˣ) : Module.End F L.W := compWₗ L (L.asV (x : L.EndV))
+private def cW (x : L.EndVˣ) : Module.End F L.W := L.comprLie (L.asV (x : L.EndV))
 
 private def cW' (x : L.EndVˣ) : Module.End F L.W :=
-  compWₗ L (L.asV ((x⁻¹ : L.EndVˣ) : L.EndV))
+  L.comprLie (L.asV ((x⁻¹ : L.EndVˣ) : L.EndV))
 
 private theorem continuous_cW : Continuous (cW L) :=
-  (continuous_compWₗ L).comp Units.continuous_val
+  (continuous_comprLie L).comp Units.continuous_val
 
 private theorem continuous_cW' : Continuous (cW' L) :=
-  (continuous_compWₗ L).comp (Units.continuous_coe_inv (M := L.EndV))
+  (continuous_comprLie L).comp (Units.continuous_coe_inv (M := L.EndV))
 
 private theorem cW_mul_extU {n : L.EndVˣ} (hn : n ∈ L.UV) (g : L.EndWˣ) :
     cW L (n * L.extU g) = L.asW (g : L.EndW) :=
-  compWₗ_mul_extGrp L hn _
+  comprLie_mul_extGrp L hn _
 
 private theorem cW'_mul_extU {n : L.EndVˣ} (hn : n ∈ L.UV) {g : L.EndWˣ} (hg : g ∈ L.SOW) :
     cW' L (n * L.extU g) = L.asW ((g⁻¹ : L.EndWˣ) : L.EndW) := by
   obtain ⟨n', hn', hinv⟩ := L.inv_mul_extU_eq hn hg
-  change compWₗ L (L.asV (((n * L.extU g)⁻¹ : L.EndVˣ) : L.EndV)) = _
+  change L.comprLie (L.asV (((n * L.extU g)⁻¹ : L.EndVˣ) : L.EndV)) = _
   rw [hinv]
-  exact compWₗ_mul_extGrp L hn' _
+  exact comprLie_mul_extGrp L hn' _
 
 /-- **`U(F)H(F)` is closed in `GL(V)`.**  For `x = n (g ⊕ 1)` with `n ∈ N`, `g ∈ SO(W)`, the
 compression of `x` to `W` is `g` (`n` acts trivially on `Z_r^⊥ / Z_r ⊇ W`) and that of `x⁻¹`
