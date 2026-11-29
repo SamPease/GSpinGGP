@@ -88,7 +88,8 @@ theorem isAdjointPair_exp_of_isAdjointPair {N : Module.End F U} (hN : IsNilpoten
 omit [IsScalarTower ℚ F U] in
 /-- **`e^N` is an isometry** for nilpotent `N` with `N^* = -N`. -/
 theorem isOrthogonal_exp_of_isAdjointPair {N : Module.End F U} (hN : IsNilpotent N)
-    (hskew : LinearMap.IsAdjointPair B B ⇑N ⇑(-N)) : B.IsOrthogonal (exp N : Module.End F U) := fun x y => by
+    (hskew : LinearMap.IsAdjointPair B B ⇑N ⇑(-N)) :
+    B.IsOrthogonal (exp N : Module.End F U) := fun x y => by
   have e : exp (-N) * exp N = 1 := by
     rw [← exp_add_of_commute (Commute.neg_left (Commute.refl N)) hN.neg hN, neg_add_cancel,
       exp_zero]

@@ -80,7 +80,8 @@ theorem flagChain_mono : Monotone L.flagChain := by
     exact L.flagSub_mono (by omega)
   · by_cases h2 : j = L.r
     · subst h2
-      rw [ite_eq_left le_rfl, ite_eq_right h1, show (2 * (L.r : ℤ) + 1 - (L.r + 1)).toNat = L.r by omega,
+      rw [ite_eq_left le_rfl, ite_eq_right h1,
+        show (2 * (L.r : ℤ) + 1 - (L.r + 1)).toNat = L.r by omega,
         show (L.r : ℤ).toNat = L.r by omega]
       exact L.flagSub_le_orthogonal
     · rw [ite_eq_right (by omega), ite_eq_right h1]
@@ -91,7 +92,8 @@ theorem flagChain_zero : L.flagChain 0 = ⊥ := by
   exact L.flagSub_zero
 
 theorem flagChain_top : L.flagChain (2 * L.r + 1) = ⊤ := by
-  rw [flagChain, ite_eq_right (by omega), show (2 * (L.r : ℤ) + 1 - (2 * L.r + 1)).toNat = 0 by omega,
+  rw [flagChain, ite_eq_right (by omega),
+    show (2 * (L.r : ℤ) + 1 - (2 * L.r + 1)).toNat = 0 by omega,
     L.flagSub_zero, LinearMap.BilinForm.orthogonal_bot]
 
 theorem chainFil_flagChain_eq_bot : chainFil L.flagChain (2 * L.r + 1) = ⊥ :=
