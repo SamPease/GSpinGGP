@@ -19,6 +19,15 @@ the elements of `ω` are conjugate into a fixed small neighbourhood of `0`:
   `X ∈ 𝔤⁰` (`sub_cenAlg_cenCoord_mem_lie0`), so that `e^Y = e^z e^X` with `e^z ∈ A_G(F)` near `1`
   (`z` is central and `X` is conjugate to a small element); hence `a₀ e^{ω₁ ∩ (near X₀)}`, an open
   set, lies in the image of a given neighbourhood of `(a₀, X₀)`.
+
+It also proves the measure statement behind `A_G(F)·Ω₀` (used in `TraceFormula/AGExpHaar.lean`):
+
+* `exists_isAddHaarMeasure_haar_expA_of_conj_mem`: an additive Haar measure `ν` on `𝔤(F)` with
+  `ν(S) = dg(e^S)` for `S` conjugate into a fixed small ball by one `g ∈ G(F)` (the explicit-radius
+  chart `exists_expA_chart_of_dual_scalarFree` for `G(F)` embedded by `h ↦ (g⁻¹ h g, 1)` in
+  `C(W) × C(V) × F`, which needs no quotient by scalars);
+* `exists_isAddHaarMeasure_haar_expA_of_conj_small`: the same for `S` conjugate into the ball element
+  by element, with `exp` injective on `S` (countable gluing).
 -/
 
 noncomputable section
