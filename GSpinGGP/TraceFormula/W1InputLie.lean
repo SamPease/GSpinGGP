@@ -30,6 +30,8 @@ open MeasureTheory Topology Filter Module IsNilpotent
 
 attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativeAlgebra
 
+set_option linter.style.haveILetI false
+
 namespace GSpinGGP
 
 namespace LuoDatum
@@ -329,11 +331,11 @@ def extLieV : L.EndW →ₗ[F] L.EndV := L.extLie
 /-- The compression `X ↦ pr_W ∘ X ∘ ι_W`, `End V → End W` (a left inverse of `extLieV`). -/
 def comprW : L.EndV →ₗ[F] L.EndW where
   toFun X := (LinearMap.fst F L.W L.Zs).comp ((L.asV X).comp (LinearMap.inl F L.W L.Zs))
-  map_add' X Y := LinearMap.ext fun w => rfl
-  map_smul' c X := LinearMap.ext fun w => rfl
+  map_add' _ _ := LinearMap.ext fun _ => rfl
+  map_smul' _ _ := LinearMap.ext fun _ => rfl
 
 theorem comprW_extLieV (Y : L.EndW) : L.comprW (L.extLieV Y) = Y :=
-  LinearMap.ext fun w => rfl
+  LinearMap.ext fun _ => rfl
 
 theorem extGrp_eq (g : Module.End F L.W) :
     L.extGrp g = L.extLie g + 1 - L.extLie 1 := by
@@ -365,7 +367,7 @@ theorem eventually_expA_extLie :
     funext n
     rcases n with _ | n
     · simp [extLieV]
-    · simp only [Function.comp_apply, map_smul, if_neg (Nat.succ_ne_zero n), add_zero]
+    · simp only [Function.comp_apply, map_smul, Nat.succ_ne_zero, ite_false, add_zero]
       congr 1
       exact (L.extLie_pow_succ Y n).symm
   have ha : L.ofV (L.extGrp (expA F Y)) = L.extLieV (expA F Y) + (1 - L.extLieV 1) := by
@@ -373,7 +375,6 @@ theorem eventually_expA_extLie :
     rw [L.extGrp_eq, add_sub_assoc]
   refine (hV _ hY').unique ?_
   rw [hf]
-  change HasSum _ (L.ofV (L.extGrp (expA F Y)))
   rw [ha]
   exact h1
 

@@ -22,6 +22,8 @@ noncomputable section
 
 open MeasureTheory Topology Filter
 
+set_option linter.style.haveILetI false
+
 namespace GSpinGGP
 
 variable {F : Type*} [NontriviallyNormedField F] [PAdicField F] {A : Type*} [Ring A]
@@ -38,7 +40,7 @@ def scalarMulHom {𝓗 : Type*} [Group 𝓗] (j : 𝓗 →* Aˣ) : Fˣ × 𝓗 �
     rw [mul_assoc, mul_assoc, ← mul_assoc (j x.2 : A), ← Algebra.commutes (y.1 : F) (j x.2 : A),
       mul_assoc]
 
-omit [Module.Finite F A] [TopologicalSpace A] [IsModuleTopology F A] in
+omit [PAdicField F] [Module.Finite F A] [TopologicalSpace A] [IsModuleTopology F A] in
 theorem val_scalarMulHom {𝓗 : Type*} [Group 𝓗] (j : 𝓗 →* Aˣ) (x : Fˣ × 𝓗) :
     ((scalarMulHom (F := F) j x : Aˣ) : A) = (x.1 : F) • ((j x.2 : Aˣ) : A) := by
   simp [scalarMulHom, Algebra.smul_def]
