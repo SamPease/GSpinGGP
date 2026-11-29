@@ -99,6 +99,7 @@ theorem eq_zero_of_mem_soW_of_isNilpotent {Y : L.EndW} (hY : Y ∈ L.soW) (hn : 
   have h' : polar L.QW (L.asW Y f) f' ^ n • f = 0 := h.symm
   exact (pow_eq_zero_iff'.mp ((smul_eq_zero.mp h').resolve_right hf0)).1
 
+omit hW in
 /-- `Q(a f + c f') = a c`. -/
 theorem QW_smul_add_smul (a c : F) : L.QW (a • f + c • f') = a * c := by
   rw [QuadraticMap.map_add L.QW, QuadraticMap.map_smul, QuadraticMap.map_smul, hf, hf',
@@ -123,9 +124,9 @@ theorem asW_hypPair_of_mem_SOW {g : L.EndWˣ} (hg : g ∈ L.SOW) :
   have hgf' : L.asW (g : L.EndW) f' = z • f + w • f' :=
     eq_polar_smul_add_of_hypPair hdim hf hf' hp _
   have hxy : x * y = 0 := by
-    rw [← QW_smul_add_smul hW hf hf' hp, ← hgf, hiso, hf]
+    rw [← QW_smul_add_smul hf hf' hp, ← hgf, hiso, hf]
   have hzw : z * w = 0 := by
-    rw [← QW_smul_add_smul hW hf hf' hp, ← hgf', hiso, hf']
+    rw [← QW_smul_add_smul hf hf' hp, ← hgf', hiso, hf']
   have hff : polar L.QW f f = 0 := by rw [polar_self, hf, smul_zero]
   have hff' : polar L.QW f' f' = 0 := by rw [polar_self, hf', smul_zero]
   have hp' : polar L.QW f' f = 1 := by rw [polar_comm]; exact hp
@@ -283,7 +284,7 @@ theorem isLieQuasiCharacter_soW_of_isLocallyConstant (ψ : NontrivialAddChar F)
     apply Subtype.ext
     rw [hZ, SOW_commute_soW hW hf hf' hp hg Y.2, mul_assoc, Units.mul_inv, mul_one]
   · have hle : lieCentralizer L.soW (X : L.EndW) ≤ L.soW := inf_le_left
-    haveI : Subsingleton (NilOrbit (lieGrpCentralizer L.SOW (X : L.EndW))
+    have : Subsingleton (NilOrbit (lieGrpCentralizer L.SOW (X : L.EndW))
         (lieCentralizer L.soW (X : L.EndW))) :=
       ⟨fun a b => (nilOrbit_eq_zeroOrbit_of_le_soW hW _ hle a).trans
         (nilOrbit_eq_zeroOrbit_of_le_soW hW _ hle b).symm⟩
