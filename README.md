@@ -64,9 +64,11 @@ As of November 2026:
   groups (see below), plus some smaller lemmas. A `sorry` is a step this project still owes.
 - Results from the literature are assumed as `axiom`s in `GSpinGGP/Literature/`, each with a
   docstring citing its source; they are where the formalization stops, and are not meant to be
-  proved here. `local_ggp` uses 29 of the 30. All of them enter through its non-archimedean case
-  `local_ggp_of_isUltrametricDist`. The other one is `exists_iwasawaPair_xi_sq_integrable`
-  (Waldspurger 2003, Lemme II.1.5), intended as an input of the estimates of Thesis Ch. 8 and 10.
+  proved here. `local_ggp` uses 29 of the 31. All of them enter through its non-archimedean case
+  `local_ggp_of_isUltrametricDist`. The other two are `exists_iwasawaPair_xi_sq_integrable`
+  (Waldspurger 2003, Lemme II.1.5), intended as an input of the estimates of Thesis Ch. 8 and 10,
+  and `waldspurger2010_lemme_6_1_exists_thetaF` (Waldspurger's `θ_f` on `so(V)`), intended as an
+  input of the descent when `W` is a hyperbolic plane (`exists_isThetaFW1_of_hypW`).
   `tits_iwasawa_specialStab` (the Iwasawa decomposition for a special maximal compact subgroup
   in lattice form) enters through the existence of special presentations (`exists_specialK`).
   Among those used: `weyl_integration_exists` (the Weyl integration formula) and the three on
@@ -82,12 +84,18 @@ As of November 2026:
   stated without proof in their sources).
   A *derived* axiom is a short, explicit combination of such statements, or a printed statement
   whose hypotheses are checked for our object in the docstring only; the docstring quotes the
-  ingredients and gives the steps. 14 of the 30 are derived (`scripts/derived-axioms.txt`).
+  ingredients and gives the steps. 15 of the 31 are derived (`scripts/derived-axioms.txt`).
   They are the three on Galois cohomology (applied to groups of `F̄`-points whose description as algebraic
   groups, and for Kottwitz's lemma as a fundamental maximal torus, is argued in the docstring);
   `jantzen_finrank_soCentMat_ge` (four statements of Jantzen combined);
   `luo_lie_geomExpansion_SO` (Luo's theorem with properties of `θ_f` from Waldspurger and
   Beuzart-Plessis, one obtained from a theorem stated without proof by the Weyl integration formula);
+  `waldspurger2010_lemme_6_1_exists_thetaF` (Waldspurger's `θ_f` for a very cuspidal `f` on
+  `so(V)`: a locally integrable quasi-character, continuous on the regular set, representing the
+  orbital pairing of `f`; from Waldspurger 2010 §6.1 and Beuzart-Plessis's expansion of the kernel,
+  stated without proof in its source, with the Weyl integration formula, which is printed for
+  Schwartz functions and applied to `θ_f f'`, as in Waldspurger 2010 §6.1 (proof of (2)) and
+  Beuzart-Plessis Prop 5.6.1(i));
   `waldspurger2010_thm_7_9` (Waldspurger's Lie-algebra integral formula for `(SO(V), SO(W))`,
   with his `θ_f`, which is not formalized, replaced by any function representing the orbital pairing
   of `f`; the link uses Beuzart-Plessis's expansion of the kernel, stated without proof in its
