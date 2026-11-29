@@ -99,65 +99,20 @@ theorem eq_zero_of_mem_soW_of_isNilpotent {Y : L.EndW} (hY : Y ∈ L.soW) (hn : 
   have h' : polar L.QW (L.asW Y f) f' ^ n • f = 0 := h.symm
   exact (pow_eq_zero_iff'.mp ((smul_eq_zero.mp h').resolve_right hf0)).1
 
-omit hW in
-/-- `Q(a f + c f') = a c`. -/
-theorem QW_smul_add_smul (a c : F) : L.QW (a • f + c • f') = a * c := by
-  rw [QuadraticMap.map_add L.QW, QuadraticMap.map_smul, QuadraticMap.map_smul, hf, hf',
-    polar_smul_left, polar_smul_right, hp]
-  simp
-
 /-- **`SO(W)` is diagonal in a hyperbolic pair**: `g f = x f` and `g f' = w f'` for
 `g ∈ SO(W)(F)`, with `x = polar(g f, f')`, `w = polar(g f', f)`.  (`g f`, `g f'` are isotropic, so
 each lies on one of the two isotropic lines; `det g = 1` excludes the swap.) -/
 theorem asW_hypPair_of_mem_SOW {g : L.EndWˣ} (hg : g ∈ L.SOW) :
     L.asW (g : L.EndW) f = polar L.QW (L.asW (g : L.EndW) f) f' • f ∧
       L.asW (g : L.EndW) f' = polar L.QW (L.asW (g : L.EndW) f') f • f' := by
-  have hdim : Module.finrank F L.W = 2 := hW.1
-  have h2 : (2 : F) ≠ 0 := Invertible.ne_zero 2
-  have hiso : ∀ v, L.QW (L.asW (g : L.EndW) v) = L.QW v := hg.1
-  have hdet : LinearMap.det (L.asW (g : L.EndW)) = 1 := hg.2
-  set x := polar L.QW (L.asW (g : L.EndW) f) f'
-  set y := polar L.QW (L.asW (g : L.EndW) f) f
-  set z := polar L.QW (L.asW (g : L.EndW) f') f'
-  set w := polar L.QW (L.asW (g : L.EndW) f') f
-  have hgf : L.asW (g : L.EndW) f = x • f + y • f' := eq_polar_smul_add_of_hypPair hdim hf hf' hp _
-  have hgf' : L.asW (g : L.EndW) f' = z • f + w • f' :=
-    eq_polar_smul_add_of_hypPair hdim hf hf' hp _
-  have hxy : x * y = 0 := by
-    rw [← QW_smul_add_smul hf hf' hp, ← hgf, hiso, hf]
-  have hzw : z * w = 0 := by
-    rw [← QW_smul_add_smul hf hf' hp, ← hgf', hiso, hf']
-  have hff : polar L.QW f f = 0 := by rw [polar_self, hf, smul_zero]
-  have hff' : polar L.QW f' f' = 0 := by rw [polar_self, hf', smul_zero]
+  obtain ⟨t, h1, h2⟩ :=
+    exists_smul_of_isometry_det_one hW.1 hf hf' hp (L.asW (g : L.EndW)) hg.1 hg.2
   have hp' : polar L.QW f' f = 1 := by rw [polar_comm]; exact hp
-  have hpol : x * w + y * z = 1 := by
-    have h : polar L.QW (L.asW (g : L.EndW) f) (L.asW (g : L.EndW) f') = polar L.QW f f' := by
-      simp only [polar, ← map_add, hiso]
-    rw [hgf, hgf', hp] at h
-    rw [← h]
-    simp only [polar_add_left, polar_add_right, polar_smul_left, polar_smul_right, hff, hff', hp,
-      hp', smul_eq_mul]
-    ring
-  have hli := linearIndependent_hyperbolicPair hf hf' hp
-  let b := basisOfLinearIndependentOfCardEqFinrank hli (by simp [hdim])
-  have hb0 : b 0 = f := by simp [b]
-  have hb1 : b 1 = f' := by simp [b]
-  have hdet' : x * w - z * y = 1 := by
-    rw [← hdet, ← LinearMap.det_toMatrix b, Matrix.det_fin_two]
-    simp only [LinearMap.toMatrix_apply, hb0, hb1, hgf, hgf']
-    rw [← hb0, ← hb1]
-    simp
-  have hyz : y * z = 0 := by
-    have : (2 : F) * (y * z) = 0 := by linear_combination hpol - hdet'
-    exact (mul_eq_zero.1 this).resolve_left h2
-  have hxw : x * w = 1 := by linear_combination hpol - hyz
-  have hx : x ≠ 0 := fun h => by rw [h, zero_mul] at hxw; exact zero_ne_one hxw
-  have hw : w ≠ 0 := fun h => by rw [h, mul_zero] at hxw; exact zero_ne_one hxw
-  have hy : y = 0 := (mul_eq_zero.1 hxy).resolve_left hx
-  have hz : z = 0 := (mul_eq_zero.1 hzw).resolve_right hw
-  refine ⟨?_, ?_⟩
-  · rw [hgf, hy, zero_smul, add_zero]
-  · rw [hgf', hz, zero_smul, zero_add]
+  constructor
+  · conv_rhs => rw [h1]
+    rw [polar_smul_left, hp, smul_eq_mul, mul_one]; exact h1
+  · conv_rhs => rw [h2]
+    rw [polar_smul_left, hp', smul_eq_mul, mul_one]; exact h2
 
 /-- **`SO(W)(F)` centralizes `so(W)`.** -/
 theorem SOW_commute_soW {g : L.EndWˣ} (hg : g ∈ L.SOW) {Y : L.EndW} (hY : Y ∈ L.soW) :
