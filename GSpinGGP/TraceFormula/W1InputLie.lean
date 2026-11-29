@@ -7,6 +7,7 @@ import GSpinGGP.TraceFormula.UnipotentExp
 import GSpinGGP.Foundations.UnipotentHaar
 import GSpinGGP.Foundations.ChainFiltration
 import GSpinGGP.Foundations.OrthogonalExp
+import GSpinGGP.Foundations.ExpHaarScalarFree
 
 /-!
 # The Lie-algebra measures of Waldspurger 2010, §7.2 (`W1Input`)
@@ -26,6 +27,8 @@ Math. 146 (2010), §1.2, §7.2) transports Haar measures between `𝔲(F)` and `
 noncomputable section
 
 open MeasureTheory Topology Filter Module IsNilpotent
+
+attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativeAlgebra
 
 namespace GSpinGGP
 
@@ -309,6 +312,265 @@ theorem exists_isAddHaarMeasure_lieU_eq_expA_image (μU : Measure ↥L.Ubar) [μ
   rwa [this, Homeomorph.symm_apply_apply]
 
 end Unipotent
+
+/-! ## `exp : 𝔥 → H(F)` near `0` -/
+
+section Reductive
+
+variable {F : Type} [NontriviallyNormedField F] [PAdicField F] (L : LuoDatum F)
+
+theorem zV_zero_ne_zero : L.zV 0 ≠ 0 := fun h => L.aniso (by
+  have : L.z 0 = 0 := congrArg Prod.snd h
+  rw [this, map_zero])
+
+/-- `X ↦ X ⊕ 0` as a linear map `End W → End V`. -/
+def extLieV : L.EndW →ₗ[F] L.EndV := L.extLie
+
+/-- The compression `X ↦ pr_W ∘ X ∘ ι_W`, `End V → End W` (a left inverse of `extLieV`). -/
+def comprW : L.EndV →ₗ[F] L.EndW where
+  toFun X := (LinearMap.fst F L.W L.Zs).comp ((L.asV X).comp (LinearMap.inl F L.W L.Zs))
+  map_add' X Y := LinearMap.ext fun w => rfl
+  map_smul' c X := LinearMap.ext fun w => rfl
+
+theorem comprW_extLieV (Y : L.EndW) : L.comprW (L.extLieV Y) = Y :=
+  LinearMap.ext fun w => rfl
+
+theorem extGrp_eq (g : Module.End F L.W) :
+    L.extGrp g = L.extLie g + 1 - L.extLie 1 := by
+  ext ⟨w, z⟩ <;> simp [extGrp_apply, extLie_apply]
+
+theorem extLie_mul (A B : Module.End F L.W) : L.extLie (A * B) = L.extLie A * L.extLie B := by
+  ext ⟨w, z⟩ <;> simp [extLie_apply]
+
+theorem extLie_pow_succ (A : Module.End F L.W) (n : ℕ) :
+    L.extLie (A ^ (n + 1)) = L.extLie A ^ (n + 1) := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [_root_.pow_succ, L.extLie_mul, ih, ← _root_.pow_succ]
+
+/-- **`e^{X ⊕ 0} = e^X ⊕ 1`** for `X ∈ End W` near `0`. -/
+theorem eventually_expA_extLie :
+    ∀ᶠ Y in 𝓝 (0 : L.EndW), expA F (L.extLieV Y) = L.ofV (L.extGrp (expA F Y)) := by
+  have : T2Space L.EndV := t2Space_of_moduleTopology F L.EndV
+  obtain ⟨UW, hUW, hW⟩ := expA_hasSum F (A := L.EndW)
+  obtain ⟨UV, hUV, hV⟩ := expA_hasSum F (A := L.EndV)
+  have hc : Continuous L.extLieV := IsModuleTopology.continuous_of_linearMap _
+  have hUV' : L.extLieV ⁻¹' UV ∈ 𝓝 (0 : L.EndW) :=
+    hc.continuousAt.preimage_mem_nhds (by rwa [map_zero])
+  filter_upwards [hUW, hUV'] with Y hY hY'
+  have h1 := ((hW Y hY).map L.extLieV hc).add (hasSum_ite_eq 0 ((1 : L.EndV) - L.extLieV 1))
+  have hf : (fun n : ℕ => ((n.factorial : F))⁻¹ • L.extLieV Y ^ n) =
+      fun n => (L.extLieV ∘ fun n : ℕ => ((n.factorial : F))⁻¹ • Y ^ n) n +
+        (if n = 0 then (1 : L.EndV) - L.extLieV 1 else 0) := by
+    funext n
+    rcases n with _ | n
+    · simp [extLieV]
+    · simp only [Function.comp_apply, map_smul, if_neg (Nat.succ_ne_zero n), add_zero]
+      congr 1
+      exact (L.extLie_pow_succ Y n).symm
+  have ha : L.ofV (L.extGrp (expA F Y)) = L.extLieV (expA F Y) + (1 - L.extLieV 1) := by
+    change L.extGrp (expA F Y) = L.extLie (expA F Y) + (1 - L.extLie 1)
+    rw [L.extGrp_eq, add_sub_assoc]
+  refine (hV _ hY').unique ?_
+  rw [hf]
+  change HasSum _ (L.ofV (L.extGrp (expA F Y)))
+  rw [ha]
+  exact h1
+
+/-- **`e^Y ∈ SO(W)` for `Y ∈ so(W)` near `0`.** -/
+theorem eventually_exists_SOW_eq_expA :
+    ∀ᶠ Y in 𝓝 (0 : L.EndW), Y ∈ L.soW → ∃ g ∈ L.SOW, (g : L.EndW) = expA F Y := by
+  letI : TopologicalSpace (Module.End F L.W) := L.instTopologicalSpaceEndW
+  haveI : IsModuleTopology F (Module.End F L.W) := ⟨rfl⟩
+  obtain ⟨Ui, hUi, hinv⟩ := expA_mul_expA_neg F (A := L.EndW)
+  have hneg : ∀ᶠ Y in 𝓝 (0 : L.EndW), -Y ∈ Ui :=
+    (continuous_neg.tendsto' (0 : L.EndW) 0 neg_zero).eventually hUi
+  have h1 := eventually_isOrthogonal_expA (F := F) (U := L.W) (bform L.QW)
+  have h2 := eventually_det_expA_eq_one (F := F) (U := L.W) L.nondeg
+  filter_upwards [h1, h2, hUi, hneg] with Y hY1 hY2 hY3 hY4 hY
+  have hskew : LinearMap.IsAdjointPair (bform L.QW) (bform L.QW) ⇑(L.asW Y) ⇑(-(L.asW Y)) :=
+    (LinearMap.mem_skewAdjointSubmodule (B := bform L.QW) (L.asW Y)).1 hY
+  have e1 : expA F Y * expA F (-Y) = 1 := hinv Y hY3
+  have e2 : expA F (-Y) * expA F Y = 1 := by
+    have := hinv (-Y) hY4; rwa [neg_neg] at this
+  refine ⟨⟨expA F Y, expA F (-Y), e1, e2⟩, ⟨fun w => ?_, ?_⟩, rfl⟩
+  · change L.QW ((expA F Y : Module.End F L.W) w) = L.QW w
+    rw [← bform_self, ← bform_self (Q := L.QW) w]
+    exact hY1 hskew w w
+  · exact hY2 hskew
+
+/-- `𝔥 = so(W) ⊕ 0 ⊆ End V`. -/
+def lieHV : Submodule F L.EndV := L.soW.toSubmodule.map L.extLieV
+
+/-- The embedding `H(F) → GL(V)`. -/
+abbrev hbarIncl : ↥L.Hbar' →* L.EndVˣ := L.SOV.subtype.comp L.Hbar'.subtype
+
+theorem mem_HV_of_hbar (h : ↥L.Hbar') : (L.hbarIncl h) ∈ L.HV := Subgroup.mem_subgroupOf.1 h.2
+
+/-- **`e^X ∈ H(F)` for `X ∈ 𝔥` near `0`.** -/
+theorem eventually_exists_hbar_eq_expA :
+    ∀ᶠ X in 𝓝 (0 : L.EndV), X ∈ L.lieHV → ∃ h : ↥L.Hbar', (L.hbarIncl h : L.EndV) = expA F X := by
+  have hc : Continuous L.comprW := IsModuleTopology.continuous_of_linearMap _
+  have ht : Filter.Tendsto L.comprW (𝓝 0) (𝓝 0) := hc.tendsto' 0 0 (map_zero _)
+  filter_upwards [ht.eventually L.eventually_exists_SOW_eq_expA,
+    ht.eventually L.eventually_expA_extLie] with X h1 h2 hX
+  obtain ⟨Y, hY, rfl⟩ := Submodule.mem_map.1 hX
+  rw [comprW_extLieV] at h1 h2
+  obtain ⟨g, hg, hge⟩ := h1 hY
+  refine ⟨⟨⟨L.extU g, L.extU_mem_SOu hg⟩, Subgroup.mem_subgroupOf.2 ⟨g, hg, rfl⟩⟩, ?_⟩
+  change L.extGrp (L.asW (g : L.EndW)) = _
+  rw [h2]
+  change L.extGrp (g : L.EndW) = L.extGrp (expA F Y)
+  rw [hge]
+  rfl
+
+theorem algebraMap_apply_endV (t : F) (v : L.V) : L.asV (algebraMap F L.EndV t) v = t • v :=
+  Module.algebraMap_end_apply _ _ _ t v
+
+/-- The block subalgebra: `X` preserves `W` and acts on `D ⊕ Z` by a scalar. -/
+def blockSub : Subalgebra F L.EndV where
+  carrier := {X | (∀ w : L.W, (L.asV X (w, 0)).2 = 0) ∧
+    ∃ t : F, ∀ z : L.Zs, L.asV X (0, z) = t • ((0, z) : L.V)}
+  mul_mem' := by
+    rintro X Y ⟨hX1, t, hXt⟩ ⟨hY1, u, hYu⟩
+    refine ⟨fun w => ?_, u * t, fun z => ?_⟩
+    · change (L.asV X (L.asV Y (w, 0))).2 = 0
+      have e : L.asV Y (w, 0) = ((L.asV Y (w, 0)).1, 0) := Prod.ext rfl (hY1 w)
+      rw [e]; exact hX1 _
+    · change L.asV X (L.asV Y (0, z)) = _
+      rw [hYu, map_smul, hXt, smul_smul]
+  add_mem' := by
+    rintro X Y ⟨hX1, t, hXt⟩ ⟨hY1, u, hYu⟩
+    refine ⟨fun w => ?_, t + u, fun z => ?_⟩
+    · change (L.asV X (w, 0) + L.asV Y (w, 0)).2 = 0
+      rw [Prod.snd_add, hX1, hY1, add_zero]
+    · change L.asV X (0, z) + L.asV Y (0, z) = _
+      rw [hXt, hYu, add_smul]
+  algebraMap_mem' c := ⟨fun w => by rw [algebraMap_apply_endV]; simp, c, fun z => by
+    rw [algebraMap_apply_endV]⟩
+
+/-- **The logarithm of `F^× H(F)` near `1` lies in `𝔥 ⊕ F`**: if `c · h = e^W` with `h ∈ H(F)`
+and `W` near `0`, then `W − t ∈ so(W) ⊕ 0` for a scalar `t`. -/
+theorem eventually_sub_algebraMap_mem_lieHV :
+    ∀ᶠ W in 𝓝 (0 : L.EndV), ∀ (c : F) (h : ↥L.Hbar'), c • (L.hbarIncl h : L.EndV) = expA F W →
+      ∃ t : F, W - algebraMap F L.EndV t ∈ L.lieHV := by
+  letI : TopologicalSpace (Module.End F L.V) := L.instTopologicalSpaceEndV
+  haveI : IsModuleTopology F (Module.End F L.V) := ⟨rfl⟩
+  have hz0 := L.zV_zero_ne_zero
+  obtain ⟨f, hf, -⟩ := Submodule.exists_dual_map_eq_bot_of_notMem (R := F) (p := ⊥)
+    (by simpa using hz0) inferInstance
+  set ℓ₀ : L.V →ₗ[F] F := (f (L.zV 0))⁻¹ • f
+  have hℓ₀ : ℓ₀ (L.zV 0) = 1 := by simp [ℓ₀, hf]
+  set ℓ : L.EndV →ₗ[F] F := ℓ₀ ∘ₗ (LinearMap.applyₗ (L.zV 0) : Module.End F L.V →ₗ[F] L.V)
+  set a : L.EndV →ₗ[F] L.EndV := (Algebra.linearMap F L.EndV) ∘ₗ ℓ
+  set δ : L.EndV →ₗ[F] L.EndV := LinearMap.id - a
+  have hℓc : Continuous ℓ := IsModuleTopology.continuous_of_linearMap ℓ
+  have hac : Continuous a := IsModuleTopology.continuous_of_linearMap a
+  have hδc : Continuous δ := IsModuleTopology.continuous_of_linearMap δ
+  set Ifix : Submodule F L.EndV :=
+    { carrier := {X | ∀ z : L.Zs, L.asV X (0, z) = 0}
+      add_mem' := fun {X Y} hX hY z => by
+        change L.asV X (0, z) + L.asV Y (0, z) = 0; rw [hX, hY, add_zero]
+      zero_mem' := fun z => rfl
+      smul_mem' := fun c X hX z => by
+        change c • L.asV X (0, z) = 0; rw [hX, smul_zero] }
+  obtain ⟨U1, hU1, hsub⟩ := exists_nhds_mem_of_expA_mem F (A := L.EndV)
+  obtain ⟨U2, hU2, hadd⟩ := expA_add_of_commute F (A := L.EndV)
+  obtain ⟨U3, hU3, hI⟩ := exists_nhds_expA_sub_expA_mem (F := F) Ifix
+  obtain ⟨U4, hU4, hinvF⟩ := expA_mul_expA_neg F (A := F)
+  have hT : ∀ᶠ t in 𝓝 (0 : F), expA F (algebraMap F L.EndV t) =
+      algebraMap F L.EndV (expA F t) ∧ expA F t * expA F (-t) = 1 :=
+    (eventually_expA_algebraMap F (A := L.EndV)).and (Filter.eventually_of_mem hU4 hinvF)
+  have hsk := eventually_isAdjointPair_neg_of_isOrthogonal_expA (F := F) (U := L.V) (bform L.QV)
+  have tδ : Filter.Tendsto δ (𝓝 0) (𝓝 0) := hδc.tendsto' 0 0 (map_zero _)
+  have ta : Filter.Tendsto a (𝓝 0) (𝓝 0) := hac.tendsto' 0 0 (map_zero _)
+  have tℓ : Filter.Tendsto ℓ (𝓝 0) (𝓝 0) := hℓc.tendsto' 0 0 (map_zero _)
+  filter_upwards [hU1, tδ hU2, ta hU2, tδ hU3, tℓ.eventually hT, tδ.eventually hsk]
+    with W hW1 hW2 hW3 hW4 hW5 hW6 c h hcW
+  obtain ⟨hSO, hz, hw⟩ := L.mem_HV_iff.1 (L.mem_HV_of_hbar h)
+  set t := ℓ W
+  set W' := δ W
+  have hW'e : W' = W - algebraMap F L.EndV t := rfl
+  -- `W` is block diagonal with a scalar on `D ⊕ Z`
+  have hblk : expA F W ∈ L.blockSub := by
+    rw [← hcW]
+    refine ⟨fun w => ?_, c, fun z => ?_⟩
+    · change c • (L.asV (L.hbarIncl h : L.EndV) (w, 0)).2 = 0
+      rw [hw, smul_zero]
+    · change c • L.asV (L.hbarIncl h : L.EndV) (0, z) = _
+      rw [hz]
+  obtain ⟨hWw, t₀, hWt⟩ := hsub W hW1 _ hblk
+  have ht : t = t₀ := by
+    change ℓ₀ (L.asV W (L.zV 0)) = t₀
+    rw [show L.zV 0 = ((0, L.z 0) : L.V) from rfl, hWt, map_smul, ← show L.zV 0 =
+      ((0, L.z 0) : L.V) from rfl, hℓ₀, smul_eq_mul, mul_one]
+  have hW'z : ∀ z, L.asV W' (0, z) = 0 := fun z => by
+    change L.asV W (0, z) - L.asV (algebraMap F L.EndV t) (0, z) = 0
+    rw [hWt, algebraMap_apply_endV, ht, sub_self]
+  have hW'w : ∀ w, (L.asV W' (w, 0)).2 = 0 := fun w => by
+    change (L.asV W (w, 0) - L.asV (algebraMap F L.EndV t) (w, 0)).2 = 0
+    rw [algebraMap_apply_endV, Prod.snd_sub, hWw]
+    simp
+  -- `e^{W'}` fixes `D ⊕ Z`
+  have hfix : ∀ z, L.asV (expA F W') (0, z) = (0, z) := fun z => by
+    have hmem := hI 0 (mem_of_mem_nhds hU3) W' hW4 (fun n => by
+      rcases n with _ | n
+      · simp only [pow_zero, sub_self]; exact Ifix.zero_mem
+      · intro z'
+        rw [zero_pow (Nat.succ_ne_zero n), sub_zero, _root_.pow_succ]
+        change L.asV (W' ^ n) (L.asV W' (0, z')) = 0
+        rw [hW'z, map_zero])
+    have := hmem z
+    rw [expA_zero_eq_one] at this
+    change L.asV (expA F W') (0, z) - (0, z) = 0 at this
+    exact sub_eq_zero.1 this
+  -- `e^W = e^{W'} e^t`
+  set s := expA F t
+  have hsplit : expA F W = expA F W' * algebraMap F L.EndV s := by
+    have e : W = W' + a W := by rw [hW'e]; simp [a, t]
+    conv_lhs => rw [e]
+    rw [hadd _ hW2 _ hW3 (Algebra.commutes t W').symm]
+    exact congrArg (expA F W' * ·) hW5.1
+  have hs0 : s ≠ 0 := left_ne_zero_of_mul_eq_one hW5.2
+  have hcs : c = s := by
+    have h1 := congrArg (fun X : L.EndV => L.asV X (L.zV 0)) (hcW.trans hsplit)
+    change c • L.asV (L.hbarIncl h : L.EndV) (0, L.z 0) =
+      L.asV (expA F W') (L.asV (algebraMap F L.EndV s) (0, L.z 0)) at h1
+    rw [hz, algebraMap_apply_endV, map_smul, hfix] at h1
+    exact smul_left_injective F (show ((0, L.z 0) : L.V) ≠ 0 from hz0) h1
+  have hexpW' : expA F W' = (L.hbarIncl h : L.EndV) := by
+    have h1 := hcW.trans hsplit
+    rw [← Algebra.commutes, ← Algebra.smul_def, hcs] at h1
+    exact (smul_right_injective _ hs0 h1).symm
+  -- `W'` is skew
+  have hskew : LinearMap.IsAdjointPair (bform L.QV) (bform L.QV) ⇑(L.asV W') ⇑(-(L.asV W')) := by
+    refine hW6 ?_
+    have := isOrthogonal_of_mem_SOu hSO
+    change (bform L.QV).IsOrthogonal (L.asV (expA F W'))
+    rw [hexpW']; exact this
+  -- `W' = Y ⊕ 0` with `Y ∈ so(W)`
+  refine ⟨t, L.comprW W', ?_, ?_⟩
+  · refine (LinearMap.mem_skewAdjointSubmodule (B := bform L.QW) (L.asW (L.comprW W'))).2 ?_
+    intro w w'
+    have := hskew (w, 0) (w', 0)
+    rw [bform_prod, bform_prod] at this
+    have e1 : (L.asV W' (w, 0)).2 = 0 := hW'w w
+    have e2 : ((-(L.asV W')) (w', 0)).2 = 0 := by
+      rw [LinearMap.neg_apply, Prod.snd_neg, hW'w, neg_zero]
+    rw [e1, e2] at this
+    have key : bform L.QW (L.asV W' (w, 0)).1 w' = bform L.QW w (-(L.asV W' (w', 0)).1) := by
+      simpa using this
+    change bform L.QW (L.asV W' (w, 0)).1 w' = bform L.QW w (-(L.asV W' (w', 0)).1)
+    exact key
+  · change L.extLie (L.asW (L.comprW W')) = L.asV W'
+    refine LinearMap.ext fun v => ?_
+    obtain ⟨w, z⟩ := v
+    change (L.asW (L.comprW W') w, (0 : L.Zs)) = L.asV W' (w, z)
+    have e : ((w, z) : L.V) = (w, 0) + (0, z) := by simp
+    rw [e, map_add, hW'z, add_zero]
+    exact Prod.ext rfl (hW'w w).symm
+
+end Reductive
 
 end LuoDatum
 
