@@ -570,6 +570,96 @@ theorem eventually_sub_algebraMap_mem_lieHV :
     rw [e, map_add, hW'z, add_zero]
     exact Prod.ext rfl (hW'w w).symm
 
+theorem comprW_mem_soW {X : L.EndV} (hX : X ∈ L.lieHV) : L.comprW X ∈ L.soW := by
+  obtain ⟨Y, hY, rfl⟩ := Submodule.mem_map.1 hX
+  rw [comprW_extLieV]; exact hY
+
+theorem extLieV_comprW {X : L.EndV} (hX : X ∈ L.lieHV) : L.extLieV (L.comprW X) = X := by
+  obtain ⟨Y, -, rfl⟩ := Submodule.mem_map.1 hX
+  rw [comprW_extLieV]
+
+/-- `so(W) ≅ 𝔥 = so(W) ⊕ 0 ⊆ End V`, `Y ↦ Y ⊕ 0`. -/
+def soWEquiv : ↥L.soW ≃L[F] ↥L.lieHV where
+  toFun Y := ⟨L.extLieV Y, Submodule.mem_map_of_mem Y.2⟩
+  invFun X := ⟨L.comprW X, L.comprW_mem_soW X.2⟩
+  left_inv Y := Subtype.ext (L.comprW_extLieV Y)
+  right_inv X := Subtype.ext (L.extLieV_comprW X.2)
+  map_add' Y Y' := Subtype.ext (by
+    change L.extLieV ((Y : L.EndW) + Y') = L.extLieV Y + L.extLieV Y'
+    exact map_add _ _ _)
+  map_smul' c Y := Subtype.ext (by
+    change L.extLieV (c • (Y : L.EndW)) = c • L.extLieV Y
+    exact map_smul _ _ _)
+  continuous_toFun := Continuous.subtype_mk
+    ((IsModuleTopology.continuous_of_linearMap L.extLieV).comp continuous_subtypeVal) _
+  continuous_invFun := Continuous.subtype_mk
+    ((IsModuleTopology.continuous_of_linearMap L.comprW).comp continuous_subtypeVal) _
+
+/-- **The measure `μ𝔥` of `W1Input`** (Waldspurger 2010 §1.2: the exponential is a
+measure-preserving homeomorphism near `0` for compatible measures): for every Haar measure `μH` on
+`H(F)` there is an additive Haar measure `μ𝔥` on `𝔥(F) = so(W)` with `μ𝔥(S) = μH(e^{S ⊕ 0})` for
+measurable `S` near `0`. -/
+theorem exists_isAddHaarMeasure_soW_eq_expA_image (μH : Measure ↥L.Hbar') [μH.IsHaarMeasure] :
+    ∃ μ𝔥 : Measure ↥L.soW, μ𝔥.IsAddHaarMeasure ∧ ∃ O ∈ 𝓝 (0 : ↥L.soW),
+      ∀ S : Set ↥L.soW, MeasurableSet S → S ⊆ O →
+        μ𝔥 S = μH {h | ∃ Y ∈ S, ((((h : ↥L.SOV) : L.EndVˣ)) : L.EndV) =
+          expA F (L.ofV (L.extLie (L.asW (Y : L.EndW))))} := by
+  have hz0 := L.zV_zero_ne_zero
+  obtain ⟨f, hf, -⟩ := Submodule.exists_dual_map_eq_bot_of_notMem (R := F) (p := ⊥)
+    (by simpa using hz0) inferInstance
+  set ℓ : L.EndV →ₗ[F] F :=
+    ((f (L.zV 0))⁻¹ • f) ∘ₗ (LinearMap.applyₗ (L.zV 0) : Module.End F L.V →ₗ[F] L.V)
+  have hℓ : ∀ h : ↥L.Hbar', ℓ (L.hbarIncl h : L.EndV) = 1 := fun h => by
+    obtain ⟨-, hz, -⟩ := L.mem_HV_iff.1 (L.mem_HV_of_hbar h)
+    change ((f (L.zV 0))⁻¹ • f) (L.asV (L.hbarIncl h : L.EndV) (0, L.z 0)) = 1
+    rw [hz]
+    change (f (L.zV 0))⁻¹ * f (L.zV 0) = 1
+    exact inv_mul_cancel₀ hf
+  have hj : IsEmbedding fun h : ↥L.Hbar' => ((L.hbarIncl h : L.EndVˣ) : L.EndV) :=
+    (isEmbedding_units_val F).comp (IsEmbedding.subtypeVal.comp IsEmbedding.subtypeVal)
+  have h𝔤 : ∀ t : F, algebraMap F L.EndV t ∈ L.lieHV → t = 0 := by
+    intro t ht
+    obtain ⟨Y, -, hY⟩ := Submodule.mem_map.1 ht
+    have := congrArg (fun X : L.EndV => L.asV X (L.zV 0)) hY
+    change L.extLie (L.asW Y) (L.zV 0) = L.asV (algebraMap F L.EndV t) (L.zV 0) at this
+    rw [L.extLie_apply_of_fst_eq_zero (L.asW Y) (L.fst_zV 0), algebraMap_apply_endV] at this
+    exact (smul_eq_zero.1 this.symm).resolve_right hz0
+  obtain ⟨h1, -, -, h2, -⟩ := submodule_topology L.lieHV
+  letI : MeasurableSpace ↥L.lieHV := borel _
+  haveI : BorelSpace ↥L.lieHV := ⟨rfl⟩
+  obtain ⟨μ, hμ, U, hU, hμU⟩ := exists_isAddHaarMeasure_eq_expA_image_of_dual L.hbarIncl hj ℓ hℓ
+    L.lieHV h𝔤 L.eventually_exists_hbar_eq_expA L.eventually_sub_algebraMap_mem_lieHV μH
+  set E := L.soWEquiv
+  refine ⟨μ.map E.symm, E.symm.isAddHaarMeasure_map μ, E ⁻¹' U,
+    E.continuous.continuousAt.preimage_mem_nhds (by rw [map_zero]; exact hU), fun S hS hSO => ?_⟩
+  have hpre : E.symm ⁻¹' S = E '' S := Set.ext fun X =>
+    ⟨fun h => ⟨E.symm X, h, E.apply_symm_apply X⟩, by
+      rintro ⟨Y, hY, rfl⟩; simpa using hY⟩
+  rw [Measure.map_apply E.symm.continuous.measurable hS, hpre]
+  have hES : MeasurableSet (E '' S) :=
+    E.toHomeomorph.measurableEmbedding.measurableSet_image.2 hS
+  rw [hμU _ hES (Set.image_subset_iff.2 hSO)]
+  congr 1
+  ext h
+  constructor
+  · rintro ⟨_, ⟨Y, hY, rfl⟩, hh⟩
+    exact ⟨Y, hY, hh⟩
+  · rintro ⟨Y, hY, hh⟩
+    exact ⟨E Y, ⟨Y, hY, rfl⟩, hh⟩
+
+/-! ## Assembly -/
+
+/-- **A `W1Input` exists for `W` a hyperbolic plane** (Waldspurger 2010 §7.2 data: `ξ_i`, the
+special lattices, the Haar measures on `G(F)`, `U(F)`, `H(F)`, `U(F)H(F)` with `d(uh) = du dh`,
+the quotient measure, the Lie-algebra measures `μ𝔥`, `μ𝔲` compatible with `exp`, and `ν(T) dY`):
+`nonempty_w1Input_of_isHypPlane_of_lie` with `exists_isAddHaarMeasure_soW_eq_expA_image` and
+`exists_isAddHaarMeasure_lieU_eq_expA_image`. -/
+theorem nonempty_w1Input_of_isHypPlane (ψ : NontrivialAddChar F) (hW : IsHypPlane L.QW) :
+    Nonempty (L.W1Input ψ) :=
+  L.nonempty_w1Input_of_isHypPlane_of_lie ψ hW
+    (fun μH hμH => by haveI := hμH; exact L.exists_isAddHaarMeasure_soW_eq_expA_image μH)
+    (fun μU hμU => by haveI := hμU; exact L.exists_isAddHaarMeasure_lieU_eq_expA_image μU)
+
 end Reductive
 
 end LuoDatum
