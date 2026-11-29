@@ -20,9 +20,14 @@ comparison of `dX` on `𝔥⁰(F)` with `dh` on `H(F)/A_{G,H}(F)` beyond a neigh
   smallness: the weight filtration of the flag `Z_•`);
 * `exists_nhds_exists_mem_H_eq_expA`: hence `e^X ∈ H(F)` for `X ∈ 𝔥⁰(F)` conjugate to a small
   element;
+* `exists_nhds_exists_sub_algebraMap_mem_lieH0_of_conj`, `exists_nhds_mem_lieH0_of_conj`: the
+  logarithm direction, `e^W ∈ H(F)` forces `W ∈ 𝔥⁰ ⊕ F` (resp. `W ∈ 𝔥⁰` for `W ∈ 𝔤⁰`) for `W`
+  conjugate to a small element;
 * `exists_nhds_eq_of_expA_eq_mul_AGH`: `X ↦ e^X A_{G,H}(F)` is injective on the elements of
   `𝔤⁰(F)` conjugate to small elements (powers `e^{m^k X} = (e^X)^{m^k}` with `‖m‖ < 1` reduce to
-  the injectivity of `exp` modulo scalars near `0`).
+  the injectivity of `exp` modulo scalars near `0`);
+* `lam_eq_lamLie_of_expA`, `xi_eq_xiLie_of_expA`: `λ(e^X) = λ(X)` and `ξ(e^X) = ψ(λ(X))` for
+  `X ∈ 𝔥⁰(F)` and `e^X ∈ H(F)`, with no smallness of `X`.
 -/
 
 noncomputable section
@@ -185,6 +190,62 @@ theorem exists_nhds_eq_of_expA_eq_mul_AGH :
     rw [← hh, ← hh', hval, Algebra.commutes]
   exact (eq_of_expA_eq_algebraMap_mul_of_nsmul F d.lie0
     (fun t ht => d.eq_zero_of_algebraMap_mem_lie0 ht) hX' hX hpX' hpX hX'X).symm
+
+/-- **The logarithm of `H(F)` on conjugates of small elements**: if `W` is conjugate to an element
+of a fixed neighbourhood of `0` and `e^W ∈ H(F)`, then `W ∈ 𝔥⁰ ⊕ F`.  With `‖m‖ < 1`,
+`e^{m^k W} = (e^W)^{m^k} ∈ H(F)` (`exists_nhds_expA_nsmul_conj`) and `m^k W → 0`, so
+`m^k W ∈ 𝔥⁰ ⊕ F` by the logarithm near `1` (`eventually_exists_sub_algebraMap_mem_lieH0`). -/
+theorem exists_nhds_exists_sub_algebraMap_mem_lieH0_of_conj :
+    ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ (g : ↥d.G), ∀ Y ∈ ω₀, ∀ h : ↥d.H,
+      (((h : ↥d.G) : d.ambientˣ) : d.ambient) =
+        expA F (((g : d.ambientˣ) : d.ambient) * Y * ((g⁻¹ : d.ambientˣ) : d.ambient)) →
+      ∃ t : F, ((g : d.ambientˣ) : d.ambient) * Y * ((g⁻¹ : d.ambientˣ) : d.ambient) -
+        algebraMap F d.ambient t ∈ d.lieH0 := by
+  obtain ⟨U, hU, hpow⟩ := exists_nhds_expA_nsmul_conj F (A := d.ambient)
+  obtain ⟨U₁, hU₁, hlog⟩ := (d.eventually_exists_sub_algebraMap_mem_lieH0).exists_mem
+  refine ⟨U, hU, fun g Y hY h hh => ?_⟩
+  set W := ((g : d.ambientˣ) : d.ambient) * Y * ((g⁻¹ : d.ambientˣ) : d.ambient)
+  obtain ⟨m, hm0, hm1⟩ := exists_natCast_norm_lt_one F
+  have ht : Tendsto (fun k : ℕ => ((m : F) ^ k) • W) atTop (𝓝 0) := by
+    have := (tendsto_pow_atTop_nhds_zero_of_norm_lt_one hm1).smul_const W
+    rwa [zero_smul] at this
+  obtain ⟨k, hk⟩ := (ht.eventually_mem hU₁).exists
+  have hn : ((m : F) ^ k) • W = (m ^ k : ℕ) • W := by
+    rw [← Nat.cast_smul_eq_nsmul F, Nat.cast_pow]
+  rw [hn] at hk
+  have hval : (((h ^ (m ^ k) : ↥d.H) : ↥d.G) : d.ambientˣ) = expA F ((m ^ k : ℕ) • W) := by
+    rw [hpow (g : d.ambientˣ) Y hY, ← hh]
+    simp
+  obtain ⟨t, ht'⟩ := hlog _ hk _ hval
+  have hne : ((m : F) ^ k) ≠ 0 := pow_ne_zero _ (norm_pos_iff.mp hm0)
+  refine ⟨((m : F) ^ k)⁻¹ * t, ?_⟩
+  have e : W - algebraMap F d.ambient (((m : F) ^ k)⁻¹ * t) =
+      ((m : F) ^ k)⁻¹ • ((m ^ k : ℕ) • W - algebraMap F d.ambient t) := by
+    rw [← hn, smul_sub, smul_smul, inv_mul_cancel₀ hne, one_smul, map_mul,
+      Algebra.algebraMap_eq_smul_one (((m : F) ^ k)⁻¹), smul_mul_assoc, one_mul]
+  rw [e]
+  exact d.lieH0.smul_mem _ ht'
+
+/-- For `W ∈ 𝔤⁰` conjugate to a small element with `e^W ∈ H(F)`: `W ∈ 𝔥⁰`
+(`exists_nhds_exists_sub_algebraMap_mem_lieH0_of_conj`; `𝔤⁰` contains no nonzero scalar). -/
+theorem exists_nhds_mem_lieH0_of_conj :
+    ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ (g : ↥d.G), ∀ Y ∈ ω₀, ∀ h : ↥d.H,
+      ((g : d.ambientˣ) : d.ambient) * Y * ((g⁻¹ : d.ambientˣ) : d.ambient) ∈ d.lie0 →
+      (((h : ↥d.G) : d.ambientˣ) : d.ambient) =
+        expA F (((g : d.ambientˣ) : d.ambient) * Y * ((g⁻¹ : d.ambientˣ) : d.ambient)) →
+      ((g : d.ambientˣ) : d.ambient) * Y * ((g⁻¹ : d.ambientˣ) : d.ambient) ∈ d.lieH0 := by
+  obtain ⟨U, hU, hlog⟩ := d.exists_nhds_exists_sub_algebraMap_mem_lieH0_of_conj
+  refine ⟨U, hU, fun g Y hY h hW hh => ?_⟩
+  obtain ⟨t, ht⟩ := hlog g Y hY h hh
+  have ht0 : t = 0 := d.eq_zero_of_algebraMap_mem_lie0 (by
+    have e : algebraMap F d.ambient t = ((g : d.ambientˣ) : d.ambient) * Y *
+        ((g⁻¹ : d.ambientˣ) : d.ambient) -
+        (((g : d.ambientˣ) : d.ambient) * Y * ((g⁻¹ : d.ambientˣ) : d.ambient) -
+          algebraMap F d.ambient t) := by abel
+    rw [e]
+    exact sub_mem hW (d.lieH0_le_lie0 ht))
+  rw [ht0, map_zero, sub_zero] at ht
+  exact ht
 
 /-! ## `ξ(e^X) = ψ(λ(X))` -/
 
