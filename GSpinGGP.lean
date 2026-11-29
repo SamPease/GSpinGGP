@@ -249,6 +249,7 @@ import GSpinGGP.TraceFormula.BPGeomExpansion
 import GSpinGGP.TraceFormula.WeylIntegrationL1
 import GSpinGGP.TraceFormula.Geometric
 import GSpinGGP.TraceFormula.Lie
+import GSpinGGP.TraceFormula.HypPlaneSoW
 import GSpinGGP.TraceFormula.Spine
 import GSpinGGP.TraceFormula
 import GSpinGGP.HarmonicAnalysis.LogNorm
