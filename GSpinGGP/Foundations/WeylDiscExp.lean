@@ -101,4 +101,56 @@ theorem eventually_weylDisc_eq_weylDiscLie (𝔤 : LieSubalgebra F A) :
   rw [dite_eq_left hX, dite_eq_left hL', hres, ← hρ _ hL']
   exact hZ5
 
+omit [IsUltrametricDist F] [TopologicalSpace A] [IsModuleTopology F A] in
+/-- **A central complement does not change `D^G`**: if `𝔤 = 𝔷 ⊕ 𝔥` with `𝔷` central in `A` and
+`𝔥 ⊆ 𝔤` a Lie subalgebra, then `D^𝔤(X) = D^𝔥(X)` for `X ∈ 𝔥` (`ad X` vanishes on `𝔷`, which only
+contributes a power of the variable to the characteristic polynomial). -/
+theorem weylDiscLie_eq_of_isCompl_of_central {𝔤 𝔥 : LieSubalgebra F A} {𝔷 : Submodule F A}
+    (h𝔥 : 𝔥 ≤ 𝔤) (h𝔷 : 𝔷 ≤ 𝔤.toSubmodule) (hsup : 𝔷 ⊔ 𝔥.toSubmodule = 𝔤.toSubmodule)
+    (hdisj : Disjoint 𝔷 𝔥.toSubmodule) (hcent : ∀ z ∈ 𝔷, ∀ y : A, z * y = y * z)
+    {X : A} (hX : X ∈ 𝔥) : weylDiscLie 𝔤 X = weylDiscLie 𝔥 X := by
+  classical
+  set f : Module.End F A := LinearMap.mulLeft F X - LinearMap.mulRight F X with hfdef
+  have hmem : ∀ (𝔨 : LieSubalgebra F A), X ∈ 𝔨 → ∀ Y ∈ 𝔨.toSubmodule, f Y ∈ 𝔨.toSubmodule := by
+    intro 𝔨 hX𝔨 Y hY
+    have := 𝔨.lie_mem hX𝔨 hY
+    rwa [Ring.lie_def] at this
+  have hL𝔤 := hmem 𝔤 (h𝔥 hX)
+  have hL𝔥 := hmem 𝔥 hX
+  unfold weylDiscLie
+  rw [dite_eq_left hL𝔤, dite_eq_left hL𝔥]
+  congr 1
+  set g := f.restrict hL𝔤
+  set P := 𝔷.comap 𝔤.toSubmodule.subtype
+  set R := 𝔥.toSubmodule.comap 𝔤.toSubmodule.subtype
+  have hPR : IsCompl P R := by
+    constructor
+    · rw [Submodule.disjoint_def]
+      intro w hwP hwR
+      exact Subtype.ext (Submodule.disjoint_def.mp hdisj _ hwP hwR)
+    · rw [codisjoint_iff, eq_top_iff]
+      rintro w -
+      have hw : (w : A) ∈ 𝔷 ⊔ 𝔥.toSubmodule := by rw [hsup]; exact w.2
+      obtain ⟨z, hz, y, hy, hzy⟩ := Submodule.mem_sup.mp hw
+      have hw' : w = ⟨z, h𝔷 hz⟩ + ⟨y, h𝔥 hy⟩ := Subtype.ext (by simpa using hzy.symm)
+      rw [hw']
+      exact Submodule.add_mem_sup (show _ ∈ P from hz) (show _ ∈ R from hy)
+  have hgz : ∀ w ∈ P, g w = 0 := by
+    intro w hw
+    refine Subtype.ext ?_
+    change X * (w : A) - (w : A) * X = 0
+    have hc := hcent _ hw X
+    simp only [Submodule.subtype_apply] at hc
+    rw [hc, sub_self]
+  have hP : ∀ w ∈ P, g w ∈ P := fun w hw => by rw [hgz w hw]; exact P.zero_mem
+  have hR : ∀ w ∈ R, g w ∈ R := fun w hw => hL𝔥 _ hw
+  have hg0 : g.restrict hP = 0 := by
+    refine LinearMap.ext fun w => Subtype.ext ?_
+    change g (w : ↥𝔤.toSubmodule) = 0
+    exact hgz w w.2
+  rw [charpoly_eq_mul_of_isCompl hPR hP hR, Polynomial.trailingCoeff_mul, hg0,
+    trailingCoeff_charpoly_zero, one_mul]
+  let e : R ≃ₗ[F] ↥𝔥.toSubmodule := Submodule.comapSubtypeEquivOfLe h𝔥
+  rw [← e.charpoly_conj]
+  congr 2
 end GSpinGGP
