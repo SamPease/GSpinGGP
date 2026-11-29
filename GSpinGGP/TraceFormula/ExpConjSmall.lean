@@ -186,6 +186,132 @@ theorem exists_nhds_eq_of_expA_eq_mul_AGH :
   exact (eq_of_expA_eq_algebraMap_mul_of_nsmul F d.lie0
     (fun t ht => d.eq_zero_of_algebraMap_mem_lie0 ht) hX' hX hpX' hpX hX'X).symm
 
+/-! ## `ξ(e^X) = ψ(λ(X))` -/
+
+/-- On vectors with `W`-component `0` (such as `Z`), `ad X_V = ad(X_V − φ X_W)` for `X ∈ 𝔥⁰`:
+`ad(φ X_W)` kills `Z` (`adV_map_inl`). -/
+theorem adV_snd_eq_of_fst_eq_zero {X : d.ambient} (hX : X ∈ d.lieH0) {v : d.V} (hv : v.1 = 0) :
+    adV d.QV X.2 v = adV d.QV (X.2 - (d.diagLie X.1).2) v := by
+  have h0 : adV d.QV (d.diagLie X.1).2 v = 0 := by
+    obtain ⟨v1, v2⟩ := v
+    simp only at hv
+    subst hv
+    show adV d.QV (map (QuadraticMap.Isometry.inl d.QW d.QZ) X.1) (0, v2) = 0
+    rw [adV_map_inl d hX.1.1.1, map_zero]
+    rfl
+  rw [map_sub, LinearMap.sub_apply, h0, sub_zero]
+
+/-- **`ad X_V` lowers the flag** `Z_• = (⟨z_r, …, z_{r−m+1}⟩)_m` for `X ∈ 𝔥⁰`. -/
+theorem adV_snd_mem_flag {X : d.ambient} (hX : X ∈ d.lieH0) {m : ℕ} (hm : m ≤ d.r) {v : d.V}
+    (hv : v ∈ Submodule.span F (Set.range fun j : Fin m => d.zV ((d.r : ℤ) - (j : ℕ)))) :
+    adV d.QV X.2 v ∈
+      Submodule.span F (Set.range fun j : Fin (m - 1) => d.zV ((d.r : ℤ) - (j : ℕ))) := by
+  rw [d.adV_snd_eq_of_fst_eq_zero hX (d.span_flag_le m hv).1]
+  rcases Nat.eq_zero_or_pos m with rfl | hm0
+  · have hv0 : v = 0 := by simpa using hv
+    rw [hv0, map_zero]
+    exact zero_mem _
+  · obtain ⟨m', rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
+    rw [Nat.add_sub_cancel]
+    exact hX.2.2.1 ⟨m', by change m' < d.r; omega⟩ v hv
+
+/-- `(ad X_V)^{k+1} z_i ∈ ⟨z_r, …, z_{i+k+1}⟩` for `X ∈ 𝔥⁰` and `0 ≤ i < r`. -/
+theorem adV_snd_pow_zV_mem {X : d.ambient} (hX : X ∈ d.lieH0) (i : Fin d.r) (k : ℕ) :
+    (adV d.QV X.2 ^ (k + 1)) (d.zV (i : ℕ)) ∈
+      Submodule.span F (Set.range fun j : Fin (d.r - i - k) => d.zV ((d.r : ℤ) - (j : ℕ))) := by
+  induction k with
+  | zero =>
+    rw [zero_add, pow_one, Nat.sub_zero]
+    by_cases hi : (i : ℕ) = 0
+    · -- `z_0 ∈ Z_rᗮ` and `ad(X_V − φ X_W)` maps `Z_rᗮ` into `Z_r`
+      rw [d.adV_snd_eq_of_fst_eq_zero hX rfl, hi, Nat.sub_zero]
+      have := hX.2.2.2 _ (d.zV_nonneg_mem_orthogonal_top (s := ((0 : ℕ) : ℤ)) (by positivity))
+      exact this
+    · have hmem : d.zV (i : ℕ) ∈ Submodule.span F
+          (Set.range fun j : Fin (d.r - i + 1) => d.zV ((d.r : ℤ) - (j : ℕ))) :=
+        Submodule.subset_span ⟨⟨d.r - i, by omega⟩, by
+          simp only [zV]; congr 2; push_cast [Nat.cast_sub i.2.le]; ring⟩
+      have := d.adV_snd_mem_flag hX (m := d.r - i + 1) (by omega) hmem
+      rwa [Nat.add_sub_cancel] at this
+  | succ k ih =>
+    rw [pow_succ', mul_apply_eq_comp]
+    have := d.adV_snd_mem_flag hX (m := d.r - i - k) (by omega) ih
+    rwa [show d.r - i - k - 1 = d.r - i - (k + 1) by omega] at this
+
+/-- **`λ(e^X) = λ(X)` for `X ∈ 𝔥⁰(F)`** (Thesis §5.2, §11.1: `λ` on `𝔥⁰` is the differential of `λ` on
+`H`), for every `h ∈ H(F)` equal to `e^X`, with no smallness of `X`.  The series of `X_V` converges;
+`(ad X_V)^{r+1}` kills `z_i`, so `e^{X_V} z_i e^{−X_V} = ∑_{k ≤ r} (ad X_V)^k z_i / k!`
+(`expA_mul_eq_sum_mul_expA`); `GSpin(W)` fixes `Z`, and only the term `k = 1` pairs with
+`z_{−i−1}`: `z_{−i−1} ⊥ z_i` and `(ad X_V)^k z_i ∈ ⟨z_r, …, z_{i+2}⟩` for `k ≥ 2`. -/
+theorem lam_eq_lamLie_of_expA {X : d.ambient} (hX : X ∈ d.lieH0) {h : ↥d.H}
+    (hh : (((h : ↥d.G) : d.ambientˣ) : d.ambient) = expA F X) : d.lam h = d.lamLie X := by
+  unfold lam lamLie
+  refine Finset.sum_congr rfl fun i _ => ?_
+  have hne : expA F X ≠ 0 := hh ▸ Units.ne_zero _
+  have hsnd : (((d.snd (h : ↥d.G) : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ) :
+      CliffordAlgebra d.QV) = expA F X.2 := by
+    have e := map_expA_of_ne_zero F (LinearMap.snd F (CliffordAlgebra d.QW) (CliffordAlgebra d.QV))
+      (fun n => Prod.pow_snd X n) hne
+    rw [← hh] at e; exact e
+  have hne2 : expA F X.2 ≠ 0 := hsnd ▸ Units.ne_zero _
+  have hgs : X.2 ∈ gspin d.QV := hX.1.2.1
+  set T := adV d.QV X.2 with hT
+  -- `(ad X_V)^k (ι v) = ι ((ad X_V)^k v)` in `C(V)`
+  have hadk : ∀ (k : ℕ) (v : d.V),
+      ((LinearMap.mulLeft F X.2 - LinearMap.mulRight F X.2) ^ k) (ι d.QV v) =
+        ι d.QV ((T ^ k) v) := by
+    intro k
+    induction k with
+    | zero => intro v; rfl
+    | succ k ih =>
+      intro v
+      rw [pow_succ', mul_apply_eq_comp, ih, pow_succ', mul_apply_eq_comp, hT, ι_adV hgs]
+      rfl
+  have hr : 1 ≤ d.r := by have := i.2; omega
+  have hzero : (T ^ (d.r + 1)) (d.zV (i : ℕ)) = 0 := by
+    have := d.adV_snd_pow_zV_mem hX i d.r
+    rw [show d.r - i - d.r = 0 by omega] at this
+    simpa using this
+  have hcomm := expA_mul_eq_sum_mul_expA F hne2 (ι d.QV (d.zV (i : ℕ))) (K := d.r)
+    (by rw [hadk, hzero, map_zero])
+  set w := ∑ k ∈ Finset.range (d.r + 1), ((k.factorial : F)⁻¹) • (T ^ k) (d.zV (i : ℕ)) with hw
+  -- `P(h_V) z_i = w`
+  have hP : specP d.QV (d.snd (h : ↥d.G)) (d.zV (i : ℕ)) = w := by
+    apply ι_injective d.QV
+    rw [ι_specP, hsnd, hcomm, mul_assoc, ← hsnd, Units.mul_inv, mul_one]
+    simp_rw [hadk]
+    rw [hw, map_sum]
+    simp [map_smul]
+  -- `GSpin(W)` fixes `z_{−i−1}`
+  have hc : specP d.QV (d.incl (d.fst (h : ↥d.G))) (d.zV (-(i : ℤ) - 1)) = d.zV (-(i : ℤ) - 1) :=
+    d.specP_incl_inr _ _
+  change bform d.QV (d.zV (-(i : ℤ) - 1))
+      (specP d.QV ((d.incl (d.fst (h : ↥d.G)))⁻¹ * d.snd (h : ↥d.G)) (d.zV (i : ℕ))) = _
+  rw [specP_mul_apply, hP, ← bform_specP (d.incl (d.fst (h : ↥d.G))), hc,
+    specP_inv_apply_apply, hw, map_sum]
+  rw [Finset.sum_eq_single_of_mem 1 (Finset.mem_range.mpr (by omega))]
+  · simp
+  · intro k _ hk1
+    rw [map_smul]
+    rcases Nat.eq_zero_or_pos k with rfl | hk0
+    · rw [pow_zero, one_apply_eq_self, d.bform_QV_zV,
+        bform_splitOddForm_zvec _ _ (by rw [abs_le]; omega) (by rw [abs_le]; omega)]
+      split_ifs with h0
+      · omega
+      · simp
+    · obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
+      have hmem := d.adV_snd_pow_zV_mem hX i k'
+      rw [d.bform_zV_neg_flag i (d.r - i - k') (by omega) hmem, smul_zero]
+
+/-- **`ξ(e^X) = ψ(λ(X))` on `𝔥⁰(F)`** (Thesis §5.2, §11.1), for every `h ∈ H(F)` equal to `e^X`
+(`lam_eq_lamLie_of_expA`). -/
+theorem xi_eq_xiLie_of_expA (ψ : NontrivialAddChar F) {X : d.ambient} (hX : X ∈ d.lieH0)
+    {h : ↥d.H} (hh : (((h : ↥d.G) : d.ambientˣ) : d.ambient) = expA F X) :
+    d.xi ψ.toAddChar h = d.xiLie ψ X := by
+  unfold xi xiLie
+  rw [d.lam_eq_lamLie_of_expA hX hh]
+  rfl
+
 end GGPData
 
 end GSpinGGP
