@@ -130,6 +130,7 @@ import GSpinGGP.TraceFormula.LuoTorusConj
 import GSpinGGP.TraceFormula.LuoTorusHyps
 import GSpinGGP.TraceFormula.ExpIntertwine
 import GSpinGGP.TraceFormula.LuoJLie
+import GSpinGGP.TraceFormula.HypPlaneQuot
 import GSpinGGP.TraceFormula.LuoJLieExp
 import GSpinGGP.TraceFormula.OrbitSpecUnique
 import GSpinGGP.TraceFormula.JHatScale
@@ -249,6 +250,7 @@ import GSpinGGP.TraceFormula.BPGeomExpansion
 import GSpinGGP.TraceFormula.WeylIntegrationL1
 import GSpinGGP.TraceFormula.Geometric
 import GSpinGGP.TraceFormula.Lie
+import GSpinGGP.TraceFormula.HypPlaneSoW
 import GSpinGGP.TraceFormula.Spine
 import GSpinGGP.TraceFormula
 import GSpinGGP.HarmonicAnalysis.LogNorm

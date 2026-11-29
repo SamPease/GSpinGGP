@@ -112,13 +112,12 @@ theorem polar_asW_skew {Y : L.EndW} (hY : Y ∈ L.soW) (x y : L.W) :
   rw [polar_eq_two_mul_bform, polar_eq_two_mul_bform, h x y]
   simp
 
-/-- **`T_Y` is not compact for `Y ≠ 0`** when `W` is a hyperbolic plane: `Y` is diagonal
-`diag(a, −a)` in a hyperbolic pair, `a ≠ 0`, so `ker Y = 0` and every `diag(t, t⁻¹)` (Tau Ceti's
-`hyperbolicPairTorus`) lies in `T_Y = SO(W)`; its coordinate `t` is unbounded. -/
-theorem not_compactSpace_torusH (hW : IsHypPlane L.QW) {Y : L.EndW} (hY : Y ∈ L.soW)
-    (hY0 : Y ≠ 0) : ¬ CompactSpace ↥(L.torusH Y) := by
-  intro hc
-  obtain ⟨f, f', hf, hf', hp⟩ := exists_hypPair_W hW
+/-- **`Y ∈ so(W)` is diagonal in a hyperbolic pair** of the plane `W`: `Y f = α f` and
+`Y f' = −α f'` with `α = polar(Y f, f')`. -/
+theorem asW_hypPair_of_mem_soW (hW : IsHypPlane L.QW) {Y : L.EndW} (hY : Y ∈ L.soW)
+    {f f' : L.W} (hf : L.QW f = 0) (hf' : L.QW f' = 0) (hp : polar L.QW f f' = 1) :
+    L.asW Y f = polar L.QW (L.asW Y f) f' • f ∧
+      L.asW Y f' = (-polar L.QW (L.asW Y f) f') • f' := by
   have hdim : Module.finrank F L.W = 2 := hW.1
   have h2 : (2 : F) ≠ 0 := Invertible.ne_zero 2
   have hp' : polar L.QW f' f = 1 := by rw [polar_comm]; exact hp
@@ -130,14 +129,26 @@ theorem not_compactSpace_torusH (hW : IsHypPlane L.QW) {Y : L.EndW} (hY : Y ∈ 
       rw [polar_comm L.QW f] at h
       exact (mul_eq_zero.1 (by linear_combination h : (2 : F) * _ = 0)).resolve_left h2
     rw [eq_polar_smul_add_of_hypPair hdim hf hf' hp (L.asW Y f), h0, zero_smul, add_zero]
-  have hYf' : L.asW Y f' = (-α) • f' := by
-    have h0 : polar L.QW (L.asW Y f') f' = 0 := by
-      have h := hskew f' f'
-      rw [polar_comm L.QW f'] at h
-      exact (mul_eq_zero.1 (by linear_combination h : (2 : F) * _ = 0)).resolve_left h2
-    have h1 : polar L.QW (L.asW Y f') f = -α := by
-      rw [hskew, hYf, polar_smul_right, hp', smul_eq_mul, mul_one]
-    rw [eq_polar_smul_add_of_hypPair hdim hf hf' hp (L.asW Y f'), h0, h1, zero_smul, zero_add]
+  refine ⟨hYf, ?_⟩
+  have h0 : polar L.QW (L.asW Y f') f' = 0 := by
+    have h := hskew f' f'
+    rw [polar_comm L.QW f'] at h
+    exact (mul_eq_zero.1 (by linear_combination h : (2 : F) * _ = 0)).resolve_left h2
+  have h1 : polar L.QW (L.asW Y f') f = -α := by
+    rw [hskew, hYf, polar_smul_right, hp', smul_eq_mul, mul_one]
+  rw [eq_polar_smul_add_of_hypPair hdim hf hf' hp (L.asW Y f'), h0, h1, zero_smul, zero_add]
+
+/-- **`T_Y` is not compact for `Y ≠ 0`** when `W` is a hyperbolic plane: `Y` is diagonal
+`diag(a, −a)` in a hyperbolic pair, `a ≠ 0`, so `ker Y = 0` and every `diag(t, t⁻¹)` (Tau Ceti's
+`hyperbolicPairTorus`) lies in `T_Y = SO(W)`; its coordinate `t` is unbounded. -/
+theorem not_compactSpace_torusH (hW : IsHypPlane L.QW) {Y : L.EndW} (hY : Y ∈ L.soW)
+    (hY0 : Y ≠ 0) : ¬ CompactSpace ↥(L.torusH Y) := by
+  intro hc
+  obtain ⟨f, f', hf, hf', hp⟩ := exists_hypPair_W hW
+  have hdim : Module.finrank F L.W = 2 := hW.1
+  have hskew := polar_asW_skew hY
+  obtain ⟨hYf, hYf'⟩ := asW_hypPair_of_mem_soW hW hY hf hf' hp
+  set α := polar L.QW (L.asW Y f) f' with hα
   have hα0 : α ≠ 0 := by
     intro h0
     apply hY0
