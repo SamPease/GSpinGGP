@@ -173,3 +173,7 @@ theorem exists_nhds_isOpenEmbedding_AG_mul_exp :
       rw [he₁y, ← mul_assoc]
       exact hmem
   exact IsOpenEmbedding.of_continuous_injective_isOpenMap hΨc hΨi hΨo
+
+end GGPData
+
+end GSpinGGP
