@@ -314,7 +314,6 @@ theorem exists_isAddHaarMeasure_haar_expA_of_conj_mem :
       rw [hjg]
       refine Prod.ext ?_ ?_
       · rw [hXc.1, ← hk]
-        congr 2
         group
       · rw [hXc.2, hX2', expA_zero_eq_one]
     have hlog : ∀ W ∈ U₀, ∀ (c : F) (h : ↥d.G),
@@ -450,6 +449,104 @@ theorem exists_isAddHaarMeasure_haar_expA_of_conj_mem :
       rw [one_mul]; exact h
     exact ENNReal.coe_eq_one.mp ((ENNReal.mul_left_inj hVpos hVfin).mp h')
   rw [hκ, hfac, one_smul]
+
+/-- **`exp` carries an additive Haar measure of `𝔤(F)` to `dg` on sets conjugate into a small
+ball element by element** (the gluing of `exists_isAddHaarMeasure_haar_expA_of_conj_mem`): there are
+an additive Haar measure `ν` on `𝔤(F)` and a neighbourhood `ω₀` of `0` such that for every
+measurable `S ⊆ 𝔤(F)` whose elements are `G(F)`-conjugate into `ω₀` and on which `exp` is
+injective, `e^S` is measurable and `ν(S) = dg(e^S)`. `S` is covered by countably many of the open
+sets `{X : g⁻¹ X g ∈ ω₀}` (`𝔤(F)` is second countable); the images of disjoint pieces are disjoint
+by injectivity. -/
+theorem exists_isAddHaarMeasure_haar_expA_of_conj_small :
+    ∃ ν : Measure ↥d.lie, ν.IsAddHaarMeasure ∧ ∃ ω₀ ∈ 𝓝 (0 : d.ambient),
+      ∀ S : Set ↥d.lie, MeasurableSet S →
+        (∀ X ∈ S, ∃ g : ↥d.G, ∃ Y ∈ ω₀,
+          (X : d.ambient) = ((g : d.ambientˣ) : d.ambient) * Y * ((g⁻¹ : d.ambientˣ) : d.ambient)) →
+        (∀ X ∈ S, ∀ X' ∈ S, expA F (X : d.ambient) = expA F (X' : d.ambient) → X = X') →
+        MeasurableSet {h : ↥d.G | ∃ X ∈ S,
+          ((h : d.ambientˣ) : d.ambient) = expA F (X : d.ambient)} ∧
+        ν S = (Measure.haar : Measure ↥d.G)
+          {h | ∃ X ∈ S, ((h : d.ambientˣ) : d.ambient) = expA F (X : d.ambient)} := by
+  classical
+  obtain ⟨ν, hν, ω₁, hω₁, hmeas⟩ := d.exists_isAddHaarMeasure_haar_expA_of_conj_mem
+  letI := isTopologicalRing_of_moduleTopology F d.ambient
+  obtain ⟨_, _, _, _, _⟩ := lieSubalgebra_topology d.lie
+  refine ⟨ν, hν, interior ω₁, interior_mem_nhds.mpr hω₁, fun S hS hSc hinj => ?_⟩
+  set ω := interior ω₁ with hωdef
+  set img : Set ↥d.lie → Set ↥d.G := fun S => {h : ↥d.G | ∃ X ∈ S,
+      ((h : d.ambientˣ) : d.ambient) = expA F (X : d.ambient)} with himgdef
+  change MeasurableSet (img S) ∧ ν S = (Measure.haar : Measure ↥d.G) (img S)
+  -- the open pieces `O g = {X : g⁻¹ X g ∈ ω}`
+  let O : ↥d.G → Set ↥d.lie := fun g => {X | ((g⁻¹ : d.ambientˣ) : d.ambient) * (X : d.ambient) *
+    ((g : d.ambientˣ) : d.ambient) ∈ ω}
+  have hO : ∀ g, IsOpen (O g) := fun g =>
+    isOpen_interior.preimage
+      ((continuous_const.mul continuous_subtypeVal).mul continuous_const)
+  have hSO : S ⊆ ⋃ g, O g := by
+    intro X hX
+    obtain ⟨g, Y, hY, hXY⟩ := hSc X hX
+    refine Set.mem_iUnion.mpr ⟨g, ?_⟩
+    show ((g⁻¹ : d.ambientˣ) : d.ambient) * (X : d.ambient) * ((g : d.ambientˣ) : d.ambient) ∈ ω
+    rw [hXY]
+    simpa [mul_assoc] using hY
+  rcases S.eq_empty_or_nonempty with rfl | ⟨X₀, hX₀⟩
+  · have : img ∅ = ∅ := by
+      ext q; simp [himgdef]
+    rw [this, measure_empty, measure_empty]
+    exact ⟨MeasurableSet.empty, rfl⟩
+  obtain ⟨T, hTc, hTU⟩ := TopologicalSpace.isOpen_iUnion_countable O hO
+  have hTne : T.Nonempty := by
+    have := hSO hX₀
+    rw [← hTU] at this
+    obtain ⟨g, hg⟩ := Set.mem_iUnion.mp this
+    exact ⟨g, (Set.mem_iUnion.mp hg).1⟩
+  obtain ⟨gs, rfl⟩ := hTc.exists_eq_range hTne
+  have hSO' : S ⊆ ⋃ n, O (gs n) := by
+    intro X hX
+    have := hSO hX
+    rw [← hTU] at this
+    obtain ⟨g, hg⟩ := Set.mem_iUnion.mp this
+    obtain ⟨⟨n, rfl⟩, hX'⟩ := Set.mem_iUnion.mp hg
+    exact Set.mem_iUnion.mpr ⟨n, hX'⟩
+  -- disjoint measurable pieces
+  set D := disjointed fun n => O (gs n) with hDdef
+  have hDm : ∀ n, MeasurableSet (D n) :=
+    MeasurableSet.disjointed fun n => (hO (gs n)).measurableSet
+  have hDd : Pairwise (Function.onFun Disjoint D) := disjoint_disjointed _
+  set P : ℕ → Set ↥d.lie := fun n => S ∩ D n with hPdef
+  have hPm : ∀ n, MeasurableSet (P n) := fun n => hS.inter (hDm n)
+  have hPd : Pairwise (Function.onFun Disjoint P) := fun m n hmn =>
+    (hDd hmn).mono Set.inter_subset_right Set.inter_subset_right
+  have hSP : S = ⋃ n, P n := by
+    rw [← Set.inter_iUnion, hDdef, iUnion_disjointed, Set.inter_eq_left.mpr hSO']
+  have hPω : ∀ n, ∀ X ∈ P n, ((gs n)⁻¹ : d.ambientˣ) * (X : d.ambient) *
+      ((gs n : d.ambientˣ) : d.ambient) ∈ ω₁ := fun n X hX =>
+    interior_subset (disjointed_subset _ n hX.2)
+  have hPimg : ∀ n, MeasurableSet (img (P n)) ∧ ν (P n) =
+      (Measure.haar : Measure ↥d.G) (img (P n)) := fun n => hmeas (gs n) _ (hPm n) (hPω n)
+  -- the images of the pieces are disjoint
+  have hImgd : Pairwise (Function.onFun Disjoint fun n => img (P n)) := by
+    intro m n hmn
+    rw [Function.onFun, Set.disjoint_left]
+    rintro h ⟨X, hX, hh⟩ ⟨X', hX', hh'⟩
+    have hXX := hinj X hX.1 X' hX'.1 (hh.symm.trans hh')
+    exact Set.disjoint_left.mp (hPd hmn) hX (by rw [hXX]; exact hX')
+  have hImgU : img S = ⋃ n, img (P n) := by
+    ext h
+    simp only [himgdef, Set.mem_iUnion, Set.mem_ofPred_eq]
+    constructor
+    · rintro ⟨X, hX, hh⟩
+      rw [hSP] at hX
+      obtain ⟨n, hn⟩ := Set.mem_iUnion.mp hX
+      exact ⟨n, X, hn, hh⟩
+    · rintro ⟨n, X, hX, hh⟩
+      exact ⟨X, hX.1, hh⟩
+  rw [hImgU]
+  refine ⟨MeasurableSet.iUnion fun n => (hPimg n).1, ?_⟩
+  rw [measure_iUnion hImgd fun n => (hPimg n).1]
+  conv_lhs => rw [hSP]
+  rw [measure_iUnion hPd hPm]
+  exact tsum_congr fun n => (hPimg n).2
 
 end GGPData
 
