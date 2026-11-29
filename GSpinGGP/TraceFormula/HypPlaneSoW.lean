@@ -176,6 +176,165 @@ theorem SOW_commute_soW {g : L.EndWˣ} (hg : g ∈ L.SOW) {Y : L.EndW} (hY : Y �
 
 end Structure
 
+section HypPlane
+
+variable (hW : IsHypPlane L.QW)
+include hW
+
+open Polynomial in
+/-- Every element of `so(W)` is semisimple: `Y² = α²` with `α ≠ −α` unless `Y = 0`. -/
+theorem isSS_of_mem_soW {Y : L.EndW} (hY : Y ∈ L.soW) : IsSS F Y := by
+  obtain ⟨f, f', hf, hf', hp⟩ := exists_hypPair_W hW
+  by_cases h0 : polar L.QW (L.asW Y f) f' = 0
+  · rw [eq_zero_of_mem_soW_of_polar hW hf hf' hp hY h0]; exact isSS_zero F
+  · refine isSS_of_aeval_eq_zero (p := X ^ 2 - C (polar L.QW (L.asW Y f) f' ^ 2))
+      (separable_X_pow_sub_C _ (by norm_num) (pow_ne_zero 2 h0)).squarefree ?_
+    rw [map_sub, map_pow, aeval_X, aeval_C, _root_.sq, mul_self_of_mem_soW hW hf hf' hp hY,
+      Algebra.algebraMap_eq_smul_one, sub_self]
+
+/-- `so(W)` is commutative, so `𝔤_X = 𝔤` for every subalgebra `𝔤 ⊆ so(W)` containing `X`. -/
+theorem lieCentralizer_eq_of_le_soW {𝔤 : LieSubalgebra F L.EndW} (h𝔤 : 𝔤 ≤ L.soW) {X : L.EndW}
+    (hX : X ∈ 𝔤) : lieCentralizer 𝔤 X = 𝔤 := by
+  obtain ⟨f, f', hf, hf', hp⟩ := exists_hypPair_W hW
+  ext Z
+  rw [mem_lieCentralizer]
+  exact ⟨fun h => h.1, fun h => ⟨h, soW_commute hW hf hf' hp (h𝔤 hX) (h𝔤 h)⟩⟩
+
+/-- Every subalgebra of `so(W)` is abelian. -/
+theorem isLieAbelian_of_le_soW {𝔤 : LieSubalgebra F L.EndW} (h𝔤 : 𝔤 ≤ L.soW) :
+    IsLieAbelian ↥𝔤 := by
+  obtain ⟨f, f', hf, hf', hp⟩ := exists_hypPair_W hW
+  exact ⟨fun X Y => by
+    apply Subtype.ext
+    rw [LieSubalgebra.coe_bracket, Ring.lie_def, soW_commute hW hf hf' hp (h𝔤 X.2) (h𝔤 Y.2),
+      sub_self]
+    rfl⟩
+
+/-- **Every element of a subalgebra `𝔤 ⊆ so(W)` is regular semisimple in `𝔤`.** -/
+theorem isRegularSS_of_le_soW {𝔤 : LieSubalgebra F L.EndW} (h𝔤 : 𝔤 ≤ L.soW) {Y : L.EndW}
+    (hY : Y ∈ 𝔤) : IsRegularSS 𝔤 Y :=
+  ⟨isSS_of_mem_soW hW (h𝔤 hY), by
+    rw [lieCentralizer_eq_of_le_soW hW h𝔤 hY]; exact isLieAbelian_of_le_soW hW h𝔤⟩
+
+/-- **W1's form `½ tr(XY)` is nondegenerate on `so(W)`**: `⟨Y, Y⟩ = α²` for
+`Y = diag(α, −α)`. -/
+theorem restrictForm_soW_nondegenerate : (restrictForm L.soW L.bW).Nondegenerate := by
+  obtain ⟨f, f', hf, hf', hp⟩ := exists_hypPair_W hW
+  have hdim : Module.finrank F L.W = 2 := hW.1
+  have hself : ∀ Y : ↥L.soW, restrictForm L.soW L.bW Y Y =
+      polar L.QW (L.asW (Y : L.EndW) f) f' ^ 2 := by
+    intro Y
+    change ⅟(2 : F) • LinearMap.trace F L.W ((Y : L.EndW) * (Y : L.EndW)) = _
+    rw [mul_self_of_mem_soW hW hf hf' hp Y.2]
+    change ⅟(2 : F) • LinearMap.trace F L.W
+      ((polar L.QW (L.asW (Y : L.EndW) f) f' ^ 2) • (1 : Module.End F L.W)) = _
+    rw [map_smul, LinearMap.trace_one, hdim, smul_eq_mul, smul_eq_mul]
+    push_cast
+    rw [mul_comm, mul_assoc, mul_invOf_self, mul_one]
+  have hsep : ∀ Y : ↥L.soW, restrictForm L.soW L.bW Y Y = 0 → Y = 0 := fun Y h => by
+    rw [hself] at h
+    exact Subtype.ext (eq_zero_of_mem_soW_of_polar hW hf hf' hp Y.2 (pow_eq_zero_iff'.mp h).1)
+  exact ⟨fun Y h => hsep Y (h Y), fun Y h => hsep Y (h Y)⟩
+
+/-- A self-dual measure for `½ tr(XY)` and `ψ` exists on `so(W)(F)`. -/
+theorem exists_isSelfDual_soW (ψ : NontrivialAddChar F) :
+    ∃ μ, IsSelfDual μ (restrictForm L.soW L.bW) ψ := by
+  have := t2Space_of_moduleTopology F L.EndW
+  have : ContinuousSMul F L.EndW := IsModuleTopology.toContinuousSMul F L.EndW
+  exact exists_isSelfDual_of_isInducing L.soW.incl.toLinearMap IsInducing.subtypeVal
+    Subtype.val_injective _ (restrictForm_soW_nondegenerate hW) ψ
+
+open HypVAux in
+/-- For a subalgebra `𝔤 ⊆ so(W)`, every nilpotent orbit of `𝔤` is the zero orbit. -/
+theorem nilOrbit_eq_zeroOrbit_of_le_soW (Gx : Subgroup L.EndWˣ) {𝔤 : LieSubalgebra F L.EndW}
+    (h𝔤 : 𝔤 ≤ L.soW) (O : NilOrbit Gx 𝔤) : O = zeroOrbit Gx 𝔤 := by
+  obtain ⟨f, f', hf, hf', hp⟩ := exists_hypPair_W hW
+  induction O using Quotient.inductionOn with
+  | h X =>
+    obtain ⟨X, hX𝔤, hn⟩ := X
+    obtain rfl : X = 0 := eq_zero_of_mem_soW_of_isNilpotent hW hf hf' hp (h𝔤 hX𝔤) hn
+    rfl
+
+open HypVAux in
+/-- On `𝔤_X = so(W)`, `Σ_O c_O ĵ(O, Y) = c_{0}` (the zero orbit is the only one and
+`ĵ(0, ·) = 1`). -/
+theorem finsum_jHat_lieCentralizer (ψ : NontrivialAddChar F) {X : L.EndW} (hX : X ∈ L.soW)
+    (c : NilOrbit (lieGrpCentralizer L.SOW X) (lieCentralizer L.soW X) → ℂ) {Y : L.EndW}
+    (hY : Y ∈ lieCentralizer L.soW X) :
+    ∑ᶠ O, c O * jHat (lieGrpCentralizer L.SOW X) (lieCentralizer L.soW X) L.bW ψ O Y =
+      c (zeroOrbit _ _) := by
+  have hle : lieCentralizer L.soW X ≤ L.soW := inf_le_left
+  have hsub : ∀ O : NilOrbit (lieGrpCentralizer L.SOW X) (lieCentralizer L.soW X),
+      O = zeroOrbit _ _ := nilOrbit_eq_zeroOrbit_of_le_soW hW _ hle
+  have hsd : ∃ μ, IsSelfDual μ (restrictForm (lieCentralizer L.soW X) L.bW) ψ := by
+    rw [lieCentralizer_eq_of_le_soW hW le_rfl hX]; exact exists_isSelfDual_soW hW ψ
+  rw [finsum_eq_single _ (zeroOrbit _ _) (fun O hO => (hO (hsub O)).elim),
+    jHat_zeroOrbit_eq_one _ _ _ ψ hsd (fun Z => isRegularSS_of_le_soW hW hle Z.2) hY, mul_one]
+
+/-- **A locally constant `θ` on `so(W)(F)` is a quasi-character** when `W` is a hyperbolic plane:
+`SO(W)(F)` centralizes `so(W)`, and at every `X` the local expansion is `θ(X) ĵ(0, ·)`, with the
+zero orbit the only nilpotent orbit of `𝔤_X = so(W)` and `ĵ(0, ·) = 1` (BP §4.1, Lie-algebra
+case). -/
+theorem isLieQuasiCharacter_soW_of_isLocallyConstant (ψ : NontrivialAddChar F)
+    {θ : ↥L.soW → ℂ} (hθ : IsLocallyConstant θ) : IsLieQuasiCharacter L.SOW L.soW L.bW ψ θ := by
+  obtain ⟨f, f', hf, hf', hp⟩ := exists_hypPair_W hW
+  refine ⟨fun g hg Y Z _ hZ => ?_, fun X _ => ⟨fun _ => θ X, ?_⟩⟩
+  · congr 1
+    apply Subtype.ext
+    rw [hZ, SOW_commute_soW hW hf hf' hp hg Y.2, mul_assoc, Units.mul_inv, mul_one]
+  · have hle : lieCentralizer L.soW (X : L.EndW) ≤ L.soW := inf_le_left
+    haveI : Subsingleton (NilOrbit (lieGrpCentralizer L.SOW (X : L.EndW))
+        (lieCentralizer L.soW (X : L.EndW))) :=
+      ⟨fun a b => (nilOrbit_eq_zeroOrbit_of_le_soW hW _ hle a).trans
+        (nilOrbit_eq_zeroOrbit_of_le_soW hW _ hle b).symm⟩
+    obtain ⟨U, hU, hUX⟩ := isOpen_induced_iff.mp (hθ.isOpen_fiber (θ X))
+    have hXU : (X : L.EndW) ∈ U := by
+      have : X ∈ Subtype.val ⁻¹' U := by rw [hUX]; rfl
+      exact this
+    refine ⟨Set.toFinite _, (fun Y => (X : L.EndW) + Y) ⁻¹' U,
+      (continuous_const.add continuous_id).continuousAt.preimage_mem_nhds
+        (by simpa using hU.mem_nhds hXU), fun Y hYω hYc _ Z hZ => ?_⟩
+    rw [finsum_jHat_lieCentralizer hW ψ X.2 _ hYc]
+    have : Z ∈ Subtype.val ⁻¹' U := by
+      show (Z : L.EndW) ∈ U
+      rw [hZ]; exact hYω
+    rw [hUX] at this
+    exact this
+
+open HypVAux in
+/-- **W1's `c_θ(0) = θ(0)`** for a locally constant `θ` on `so(W)(F)`, `W` a hyperbolic plane:
+the zero orbit is the only (hence the regular) nilpotent orbit of `so(W)`, and every local
+expansion at `0` has coefficient `θ(0)` there (evaluate at `Y = 0`, `ĵ(0, 0) = 1`). -/
+theorem cThetaW_zero_of_isLocallyConstant (ψ : NontrivialAddChar F) {θ : ↥L.soW → ℂ}
+    (hθ : IsLocallyConstant θ) : L.cThetaW ψ θ 0 = θ 0 := by
+  have hle : lieCentralizer L.soW (0 : L.EndW) ≤ L.soW := inf_le_left
+  have h0 : (0 : L.EndW) ∈ L.soW := L.soW.zero_mem
+  set O := L.orbitH 0
+  have hreg : O ∈ NilReg (lieGrpCentralizer L.SOW (0 : L.EndW))
+      (lieCentralizer L.soW (0 : L.EndW)) := by
+    refine ⟨(Quotient.out O).2.1, (Quotient.out O).2.2, ?_⟩
+    have hc : ∀ Z : ↥(lieCentralizer L.soW (0 : L.EndW)),
+        Module.finrank F ↥(lieCentralizer (lieCentralizer L.soW (0 : L.EndW)) (Z : L.EndW)) =
+          Module.finrank F ↥(lieCentralizer L.soW (0 : L.EndW)) :=
+      fun Z => by rw [lieCentralizer_eq_of_le_soW hW hle Z.2]
+    rw [lieCentralizer_eq_of_le_soW hW hle (Quotient.out O).2.1]
+    unfold lieRank
+    simp only [hc, ciInf_const]
+  have huniq : ∀ c, HasGermExpansionLie L.SOW L.soW L.bW ψ θ 0 c → c O = θ 0 := by
+    rintro c ⟨-, ω, hω, hexp⟩
+    have h := hexp 0 (mem_of_mem_nhds hω) (zero_mem _)
+      (isRegularSS_of_le_soW hW hle (zero_mem _)) 0 (by simp)
+    rw [finsum_jHat_lieCentralizer hW ψ h0 c (zero_mem _),
+      ← nilOrbit_eq_zeroOrbit_of_le_soW hW _ hle O] at h
+    exact h.symm
+  have hE : ∃ c, HasGermExpansionLie L.SOW L.soW L.bW ψ θ 0 c :=
+    (isLieQuasiCharacter_soW_of_isLocallyConstant hW ψ hθ).2 0 (isSS_zero F)
+  unfold cThetaW germLie
+  rw [ite_eq_left_of_eq_true _ _ (eq_true hreg), dite_eq_left_of_eq_true (eq_true hE)]
+  exact huniq _ hE.choose_spec
+
+end HypPlane
+
 end LuoDatum
 
 end GSpinGGP
