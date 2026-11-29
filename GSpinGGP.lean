@@ -237,6 +237,7 @@ import GSpinGGP.TraceFormula.ConeTorus
 import GSpinGGP.TraceFormula.Interface
 import GSpinGGP.TraceFormula.GermTranslate
 import GSpinGGP.TraceFormula.TorusDescent
+import GSpinGGP.TraceFormula.TorusSliceExp
 import GSpinGGP.TraceFormula.GermBound
 import GSpinGGP.TraceFormula.GermBoundTorus
 import GSpinGGP.TraceFormula.JHatHomogeneous

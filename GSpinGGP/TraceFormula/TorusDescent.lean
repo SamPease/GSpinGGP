@@ -297,6 +297,28 @@ theorem gammaIntegrand_scalar_mul_of_mem_QC {χ : CentralCharOn d} {θ : ↥d.G 
       germ_scalar_mul_of_mem_QC ψ d hθ c t h.1.1]
   · rfl
 
+/-- The integrand of `m_{geom,s}` is invariant under right multiplication by `A_{G,H}(F)` inside
+`T(F)` (`gammaIntegrand_scalar_mul_of_mem_QC`, scalars being central). -/
+theorem gammaIntegrand_mul_mem_scalarsIn_of_mem_QC {χ : CentralCharOn d} {θ : ↥d.G → ℂ}
+    (hθ : θ ∈ QC d χ) (T : Subgroup ↥(GSpin d.QW)) (s : ℝ) (g : ↥T) (n : ↥T)
+    (hn : n ∈ d.scalarsIn T) :
+    gammaIntegrand ψ d θ T s ((g * n : ↥T) : ↥(GSpin d.QW)) =
+      gammaIntegrand ψ d θ T s (g : ↥(GSpin d.QW)) := by
+  obtain ⟨c, hc⟩ := (Subgroup.mem_subgroupOf).mp hn
+  change gammaIntegrand ψ d θ T s ((g : ↥(GSpin d.QW)) * (n : ↥(GSpin d.QW))) = _
+  rw [← hc, ← (scalarGSpin_commute d.QW c g).eq]
+  exact gammaIntegrand_scalar_mul_of_mem_QC ψ d hθ T s c g
+
+/-- **Coset representatives** in `∫_{T(F)/A_{G,H}(F)}`: for `θ ∈ QC(G(F), χ)` the integrand at the
+chosen representative of the coset of `t ∈ T(F)` is its value at `t`. -/
+theorem gammaIntegrand_out_mk_of_mem_QC {χ : CentralCharOn d} {θ : ↥d.G → ℂ}
+    (hθ : θ ∈ QC d χ) (T : Subgroup ↥(GSpin d.QW)) (s : ℝ) (t : ↥T) :
+    gammaIntegrand ψ d θ T s ((Quotient.out (t : d.TorusQuot T) : ↥T) : ↥(GSpin d.QW)) =
+      gammaIntegrand ψ d θ T s (t : ↥(GSpin d.QW)) :=
+  comp_out_mk_of_invariant (d.scalarsIn T)
+    (f := fun t : ↥T => gammaIntegrand ψ d θ T s (t : ↥(GSpin d.QW)))
+    (gammaIntegrand_mul_mem_scalarsIn_of_mem_QC ψ d hθ T s) t
+
 /-! ### `T_♮` is open in `T(F)` -/
 
 open scoped TensorProduct
@@ -366,6 +388,52 @@ theorem isSS_of_mem_torusOf {x t : ↥(GSpin d.QW)} (hx : d.IsGammaElt x) (ht : 
   rw [← GGPData.eigenspace_bc_one, Module.End.mem_eigenspace_iff, one_smul] at hz'
   exact hz'
 
+/-- **`T_t = T_x` from `W'_t = W'_x`** for `x ∈ Γ(G,H)` and `t ∈ T_x` whose moved part of `𝔤_t` is
+abelian: `t` is semisimple (`isSS_of_mem_torusOf`), so by Steinberg's description of centralizers
+(`Steinberg.commute_of_commute_of_lieAbelian`) everything commuting with `t` and fixing
+`W'_t = W'_x` commutes with `x`: `T_t ⊆ T_x`; and `T_x ⊆ T_t` as `T_x` is commutative. -/
+theorem torusOf_eq_of_fixedSub_eq {x t : ↥(GSpin d.QW)} (hx : d.IsGammaElt x)
+    (htT : t ∈ d.torusOf x) (h1 : fixedSub t = fixedSub x) (hMPA : MovedPartAbelian d.QW t) :
+    d.torusOf t = d.torusOf x := by
+  have hss := isSS_of_mem_torusOf d hx htT
+  have hxt : Commute x t := (Subgroup.mem_centralizer_singleton_iff.mp htT.1).symm
+  apply le_antisymm
+  · intro z hz
+    have hQ := isNondeg_baseChange _ d.nondeg
+    have hxss : Module.End.IsSemisimple (specP _ (bcGSpin d.QW x) :
+        AlgebraicClosure F ⊗[F] (Fin d.m → F) →ₗ[AlgebraicClosure F] _) := by
+      rw [specP_bcGSpin]
+      exact isSemisimple_baseChange (isSemisimple_specP_of_isSS d.QW x hx.1)
+    have htss : Module.End.IsSemisimple (specP _ (bcGSpin d.QW t) :
+        AlgebraicClosure F ⊗[F] (Fin d.m → F) →ₗ[AlgebraicClosure F] _) := by
+      rw [specP_bcGSpin]
+      exact isSemisimple_baseChange (isSemisimple_specP_of_isSS d.QW t hss)
+    have hL : IsomCent.LieAbelian (bform (d.QW.baseChange (AlgebraicClosure F)))
+        (specP _ (bcGSpin d.QW t) :
+          AlgebraicClosure F ⊗[F] (Fin d.m → F) →ₗ[AlgebraicClosure F] _) := by
+      rw [specP_bcGSpin]
+      exact lieAbelian_specP_baseChange_of_movedPartAbelian t hMPA
+    have hE : Module.End.eigenspace (specP _ (bcGSpin d.QW x) :
+          AlgebraicClosure F ⊗[F] (Fin d.m → F) →ₗ[AlgebraicClosure F] _) 1 =
+        Module.End.eigenspace (specP _ (bcGSpin d.QW t) :
+          AlgebraicClosure F ⊗[F] (Fin d.m → F) →ₗ[AlgebraicClosure F] _) 1 := by
+      rw [GGPData.eigenspace_bc_one, GGPData.eigenspace_bc_one, h1]
+    have hzt : Commute z t := Subgroup.mem_centralizer_singleton_iff.mp hz.1
+    have key := Steinberg.commute_of_commute_of_lieAbelian hQ hxss htss hL (hxt.map _) hE
+      (hzt.map (bcGSpin d.QW))
+    have hzx : Commute z x := by
+      refine bcGSpin_injective d.QW ?_
+      rw [map_mul, map_mul]
+      exact key.eq
+    refine ⟨Subgroup.mem_centralizer_singleton_iff.mpr hzx.eq, fun v hv => hz.2 v ?_⟩
+    rw [h1]
+    exact hv
+  · intro a ha
+    refine ⟨Subgroup.mem_centralizer_singleton_iff.mpr (hx.2.1 a ha t htT).eq,
+      fun v hv => ha.2 v ?_⟩
+    rw [← h1]
+    exact hv
+
 /-- **`T_♮` is open in `T(F)`** (Thesis §6.5: `T_♮` is Zariski open in `T`).  For `x = t₀ ∈ T_♮`
 (so `T = T_x`) and `t ∈ T` near `x`:
 * `W'_x ⊆ W'_t` (`t ∈ T_x`), and `dim W'_t ≤ dim W'_x` by upper semicontinuity of kernel dimension
@@ -434,47 +502,8 @@ theorem isOpen_torusNat (T : Subgroup ↥(GSpin d.QW)) :
     intro X hX Y hY hXf hYf
     exact movedPartAbelian_of_isGammaElt d x hx X (hin X hX hXf) Y (hin Y hY hYf)
       (fun v hv => hXf v (h1 ▸ hv)) (fun v hv => hYf v (h1 ▸ hv))
-  have hss := isSS_of_mem_torusOf d hx htT
-  have hxt : Commute x tt := (Subgroup.mem_centralizer_singleton_iff.mp htT.1).symm
-  -- `T_t = T_x`
-  have hTT : d.torusOf tt = d.torusOf x := by
-    apply le_antisymm
-    · intro z hz
-      have hQ := isNondeg_baseChange _ d.nondeg
-      have hxss : Module.End.IsSemisimple (specP _ (bcGSpin d.QW x) :
-          AlgebraicClosure F ⊗[F] (Fin d.m → F) →ₗ[AlgebraicClosure F] _) := by
-        rw [specP_bcGSpin]
-        exact isSemisimple_baseChange (isSemisimple_specP_of_isSS d.QW x hx.1)
-      have htss : Module.End.IsSemisimple (specP _ (bcGSpin d.QW tt) :
-          AlgebraicClosure F ⊗[F] (Fin d.m → F) →ₗ[AlgebraicClosure F] _) := by
-        rw [specP_bcGSpin]
-        exact isSemisimple_baseChange (isSemisimple_specP_of_isSS d.QW tt hss)
-      have hL : IsomCent.LieAbelian (bform (d.QW.baseChange (AlgebraicClosure F)))
-          (specP _ (bcGSpin d.QW tt) :
-            AlgebraicClosure F ⊗[F] (Fin d.m → F) →ₗ[AlgebraicClosure F] _) := by
-        rw [specP_bcGSpin]
-        exact lieAbelian_specP_baseChange_of_movedPartAbelian tt hMPA
-      have hE : Module.End.eigenspace (specP _ (bcGSpin d.QW x) :
-            AlgebraicClosure F ⊗[F] (Fin d.m → F) →ₗ[AlgebraicClosure F] _) 1 =
-          Module.End.eigenspace (specP _ (bcGSpin d.QW tt) :
-            AlgebraicClosure F ⊗[F] (Fin d.m → F) →ₗ[AlgebraicClosure F] _) 1 := by
-        rw [GGPData.eigenspace_bc_one, GGPData.eigenspace_bc_one, h1]
-      have hzt : Commute z tt := Subgroup.mem_centralizer_singleton_iff.mp hz.1
-      have key := Steinberg.commute_of_commute_of_lieAbelian hQ hxss htss hL (hxt.map _) hE
-        (hzt.map (bcGSpin d.QW))
-      have hzx : Commute z x := by
-        refine bcGSpin_injective d.QW ?_
-        rw [map_mul, map_mul]
-        exact key.eq
-      refine ⟨Subgroup.mem_centralizer_singleton_iff.mpr hzx.eq, fun v hv => hz.2 v ?_⟩
-      rw [h1]
-      exact hv
-    · intro a ha
-      refine ⟨Subgroup.mem_centralizer_singleton_iff.mpr (hx.2.1 a ha tt htT).eq,
-        fun v hv => ha.2 v ?_⟩
-      rw [← h1]
-      exact hv
-  refine ⟨⟨hss, ?_, ?_⟩, hTT.trans hT⟩
+  have hTT : d.torusOf tt = d.torusOf x := torusOf_eq_of_fixedSub_eq d hx htT h1 hMPA
+  refine ⟨⟨isSS_of_mem_torusOf d hx htT, ?_, ?_⟩, hTT.trans hT⟩
   · rw [hTT]; exact hx.2.1
   · rw [hTT]; exact hx.2.2
 
@@ -1128,11 +1157,7 @@ theorem aestronglyMeasurable_torusFn_of_inputs {χ : CentralCharOn d} {θ : ↥d
   refine aestronglyMeasurable_comp_out (d.scalarsIn T) μ
     (f := fun t : ↥T => gammaIntegrand ψ d θ T s (t : ↥(GSpin d.QW))) ?_ (isOpen_torusNat d T)
     ?_ (continuousOn_gammaIntegrand_of_mem_QC ψ d hθ T s)
-  · intro g n hn
-    obtain ⟨c, hc⟩ := (Subgroup.mem_subgroupOf).mp hn
-    change gammaIntegrand ψ d θ T s ((g : ↥(GSpin d.QW)) * (n : ↥(GSpin d.QW))) = _
-    rw [← hc, ← (scalarGSpin_commute d.QW c g).eq]
-    exact gammaIntegrand_scalar_mul_of_mem_QC ψ d hθ T s c g
+  · exact fun g n hn => gammaIntegrand_mul_mem_scalarsIn_of_mem_QC ψ d hθ T s g n hn
   · intro g hg
     have hg' : ¬ (d.IsGammaElt (g : ↥(GSpin d.QW)) ∧ d.torusOf (g : ↥(GSpin d.QW)) = T) := hg
     simp only [gammaIntegrand, hg', ↓reduceIte]
