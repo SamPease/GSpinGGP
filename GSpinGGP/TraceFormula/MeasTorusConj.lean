@@ -25,7 +25,10 @@ For a torus `T = T_x` of `Γ(G,H)` the measure `measLieTorus T` on `𝔱⁰(F)` 
   the ball by one `g` (the explicit-radius chart `exists_expA_chart_of_dual` for `T(F)` embedded
   by `t ↦ g⁻¹ t g`, and uniqueness of Haar measures);
 * `measurableSet_image_and_measLieTorus_eq_probHaar_image_of_conj_small`: the identity for every
-  `S` conjugate into the ball element by element (countable gluing).
+  `S` conjugate into the ball element by element (countable gluing);
+* `measurableSet_image_and_measLieTorus_eq_probHaar_image_of_diagLie_conj_small`: the same for
+  `S` whose elements `X` have `(X, X) ∈ 𝔤⁰(F)` conjugate into a small ball by `G(F)` (the
+  smallness condition of the descent neighbourhoods of `TraceFormula/DescentNbhd.lean`).
 -/
 
 noncomputable section
@@ -89,7 +92,8 @@ theorem exists_nhds_exists_mem_torusOf_eq_expA_conj :
         d.lieTorus (d.torusOf x) →
       ∃ t : ↥(d.torusOf x), (((t : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) =
         expA F (((g : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) * Y *
-          (((g : (CliffordAlgebra d.QW)ˣ)⁻¹ : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) := by
+          (((g : (CliffordAlgebra d.QW)ˣ)⁻¹ : (CliffordAlgebra d.QW)ˣ) :
+            CliffordAlgebra d.QW)) := by
   obtain ⟨U, hU, hG⟩ := MovedPart.exists_nhds_expA_mem_GSpin (F := F) d.QW
   refine ⟨U, hU, fun x g Y hY hX => ?_⟩
   have hYso : Y ∈ soSub d.QW := by
@@ -283,9 +287,9 @@ theorem exists_nhds_measLieTorus_eq_probHaar_image_of_conj_mem :
   haveI := submodule_isTopologicalAddGroup (d.lieTorus T)
   haveI := submodule_isModuleTopology (F := F) (d.lieTorus T)
   obtain ⟨_, _, _, _, _⟩ := submodule_topology (d.lieTorus T)
-  obtain ⟨hμ, U, hU, hUS⟩ := (d.measLieTorus_eq (d.exists_isExpCompatT ⟨T, x, hx, rfl⟩).choose_spec ▸
-    (d.exists_isExpCompatT ⟨T, x, hx, rfl⟩).choose_spec :
-      d.IsExpCompatT T (d.measLieTorus T))
+  obtain ⟨hμ, U, hU, hUS⟩ : d.IsExpCompatT T (d.measLieTorus T) := by
+    obtain ⟨μ, hμ⟩ := d.exists_isExpCompatT ⟨T, x, hx, rfl⟩
+    rwa [d.measLieTorus_eq hμ]
   -- conjugation by `u = g⁻¹`
   set u : (CliffordAlgebra d.QW)ˣ := (g : (CliffordAlgebra d.QW)ˣ)⁻¹ with hudef
   have hu2 : ((u⁻¹ : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) =
@@ -393,7 +397,8 @@ theorem exists_nhds_measLieTorus_eq_probHaar_image_of_conj_mem :
       ∃ t : ↥T, ((jg t : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) = expA F X := by
     rintro _ ⟨hXe, -⟩ ⟨X₁, hX₁, rfl⟩
     have hX₁' : ((g : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) * (c X₁) *
-        (((g : (CliffordAlgebra d.QW)ˣ)⁻¹ : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) = X₁ := by
+        (((g : (CliffordAlgebra d.QW)ˣ)⁻¹ : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) =
+          X₁ := by
       rw [hc, hudef]; simp [mul_assoc]
     obtain ⟨t, ht⟩ := hexpT x g (c X₁) hXe (by rw [hX₁']; exact hX₁)
     rw [hX₁'] at ht
@@ -436,7 +441,8 @@ theorem exists_nhds_measLieTorus_eq_probHaar_image_of_conj_mem :
   set img : Set ↥(d.lieTorus T) → Set (d.TorusQuot T) := fun S => {q | ∃ X ∈ S, ∃ t : ↥T,
       (((t : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) =
         expA F (X : CliffordAlgebra d.QW) ∧ q = (t : d.TorusQuot T)} with himgdef
-  have hsubT : ∀ S' : Set ↥(d.lieTorus T), (∀ X ∈ S', ‖lmulPi F (c (X : CliffordAlgebra d.QW))‖ ≤ r) →
+  have hsubT : ∀ S' : Set ↥(d.lieTorus T),
+      (∀ X ∈ S', ‖lmulPi F (c (X : CliffordAlgebra d.QW))‖ ≤ r) →
       e.symm ⁻¹' S' ⊆ (scalarBall 𝔤g hr0.le : Set ↥𝔤g) := by
     intro S' hS' X' hX'
     refine ⟨0, ?_⟩
@@ -505,7 +511,8 @@ theorem exists_nhds_measLieTorus_eq_probHaar_image_of_conj_mem :
   exact ⟨h1, hνeq ▸ h2⟩
 
 /-- **`dX(S) = vol(e^S A_{G,H}(F))` on sets conjugate into a small ball element by element**
-(BP §1.6, §11.1; the torus analogue of `measurableSet_image_and_measH0_eq_haar_image_of_conj_small`):
+(BP §1.6, §11.1; the torus analogue of
+`measurableSet_image_and_measH0_eq_haar_image_of_conj_small`):
 there is a neighbourhood `ω₀` of `0`, independent of the torus, such that for every torus `T` of
 `Γ(G,H)` and every measurable `S ⊆ 𝔱⁰(F)` whose elements are each `GSpin(W)(F)`-conjugate into
 `ω₀`, the image `{e^X A_{G,H}(F) : X ∈ S}` is measurable and `measLieTorus T S` is its probability
@@ -624,6 +631,38 @@ theorem measurableSet_image_and_measLieTorus_eq_probHaar_image_of_conj_small :
   conv_lhs => rw [hSP]
   rw [measure_iUnion hPd hPm]
   exact tsum_congr fun n => (hPimg n).2
+
+/-- **The same identity for sets of `X ∈ 𝔱⁰(F)` with `(X, X) ∈ 𝔤⁰(F)` conjugate into a small
+ball by `G(F)`**: the `W`-component of `g Y g⁻¹` is `g_W Y_W g_W⁻¹`, so
+`measurableSet_image_and_measLieTorus_eq_probHaar_image_of_conj_small` applies with the
+neighbourhood `{Y : Y_W ∈ ω₀}` of `0` in `C(W) × C(V)`. -/
+theorem measurableSet_image_and_measLieTorus_eq_probHaar_image_of_diagLie_conj_small :
+    ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ (T : d.GammaTorus),
+      letI : MeasurableSpace (d.TorusQuot T.1) := borel _
+      haveI : BorelSpace (d.TorusQuot T.1) := ⟨rfl⟩
+      ∀ S : Set ↥(d.lieTorus T.1), MeasurableSet S →
+      (∀ X ∈ S, ∃ g : ↥d.G, ∃ Y ∈ ω₀,
+        d.diagLie (X : CliffordAlgebra d.QW) =
+          ((g : d.ambientˣ) : d.ambient) * Y * ((g⁻¹ : d.ambientˣ) : d.ambient)) →
+      MeasurableSet {q : d.TorusQuot T.1 | ∃ X ∈ S, ∃ t : ↥T.1,
+          (((t : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) =
+            expA F (X : CliffordAlgebra d.QW) ∧ q = (t : d.TorusQuot T.1)} ∧
+      d.measLieTorus T.1 S = probHaar (d.TorusQuot T.1)
+        {q | ∃ X ∈ S, ∃ t : ↥T.1,
+          (((t : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) =
+            expA F (X : CliffordAlgebra d.QW) ∧ q = (t : d.TorusQuot T.1)} := by
+  obtain ⟨ω₁, hω₁, h⟩ := d.measurableSet_image_and_measLieTorus_eq_probHaar_image_of_conj_small
+  have hfst : Continuous (Prod.fst : d.ambient → CliffordAlgebra d.QW) :=
+    IsModuleTopology.continuous_of_linearMap
+      (LinearMap.fst F (CliffordAlgebra d.QW) (CliffordAlgebra d.QV))
+  refine ⟨Prod.fst ⁻¹' ω₁, hfst.continuousAt.preimage_mem_nhds (by simpa using hω₁),
+    fun T S hS hSc => h T S hS fun X hX => ?_⟩
+  obtain ⟨g, Y, hY, hXY⟩ := hSc X hX
+  refine ⟨d.fst g, Y.1, hY, ?_⟩
+  have e := congrArg Prod.fst hXY
+  rw [show (d.diagLie (X : CliffordAlgebra d.QW)).1 = (X : CliffordAlgebra d.QW) from rfl] at e
+  rw [e, Prod.fst_mul, Prod.fst_mul, val_fst]
+  congr 1
 
 end GGPData
 
