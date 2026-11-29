@@ -1,0 +1,191 @@
+/-
+Copyright (c) 2026 Samantha Pease. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+import GSpinGGP.TraceFormula.LieAlgebra
+import GSpinGGP.TraceFormula.ExpIntertwine
+import GSpinGGP.TraceFormula.InvariantSets
+import GSpinGGP.GGP.ContractionWeight
+import GSpinGGP.Foundations.ExpGlobal
+
+/-!
+# `exp` on elements of `𝔤⁰(F)` conjugate to small elements
+
+Ingredients of `K(f, x) = K^Lie(f_ω, x)` (Thesis Prop 12.4.1(i), BP (3.3.2) on `H`) and of the
+comparison of `dX` on `𝔥⁰(F)` with `dh` on `H(F)/A_{G,H}(F)` beyond a neighbourhood of `0`
+(`measH0_eq_haar_image_of_conj_small`):
+
+* `exists_nhds_expA_mem_G_of_conj`: `e^X ∈ G(F)` for `X ∈ 𝔤(F)` conjugate to a small element;
+* `mem_H_of_expA`: an element of `G(F)` equal to `e^X` with `X ∈ 𝔥⁰(F)` lies in `H(F)` (no
+  smallness: the weight filtration of the flag `Z_•`);
+* `exists_nhds_exists_mem_H_eq_expA`: hence `e^X ∈ H(F)` for `X ∈ 𝔥⁰(F)` conjugate to a small
+  element;
+* `exists_nhds_eq_of_expA_eq_mul_AGH`: `X ↦ e^X A_{G,H}(F)` is injective on the elements of
+  `𝔤⁰(F)` conjugate to small elements (powers `e^{m^k X} = (e^X)^{m^k}` with `‖m‖ < 1` reduce to
+  the injectivity of `exp` modulo scalars near `0`).
+-/
+
+noncomputable section
+
+open Topology Filter CliffordAlgebra
+
+set_option linter.unusedSectionVars false
+
+namespace GSpinGGP
+
+variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
+
+namespace GGPData
+
+variable (d : GGPData F)
+
+/-- **`e^X ∈ G(F)` for `X ∈ 𝔤(F)` conjugate to a small element**: if `X = g Y g⁻¹` with `g ∈ G(F)`
+and `Y` near `0`, then `Y ∈ 𝔤` (`𝔤` is `Ad(G)`-stable), `e^Y ∈ G(F)` (`eventually_expA_mem_G`) and
+`e^X = g e^Y g⁻¹` (`expA_conj_G`). -/
+theorem exists_nhds_expA_mem_G_of_conj :
+    ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ (g : ↥d.G), ∀ Y ∈ ω₀,
+      ((g : d.ambientˣ) : d.ambient) * Y * ((g⁻¹ : d.ambientˣ) : d.ambient) ∈ d.lie →
+      ∃ g' : ↥d.G, ((g' : d.ambientˣ) : d.ambient) =
+        expA F (((g : d.ambientˣ) : d.ambient) * Y * ((g⁻¹ : d.ambientˣ) : d.ambient)) := by
+  obtain ⟨U, hU, hG⟩ := (eventually_expA_mem_G d).exists_mem
+  refine ⟨U, hU, fun g Y hY hX => ?_⟩
+  have hYl : Y ∈ d.lie := by
+    have := d.conj_mem_lie g⁻¹ hX
+    simpa [mul_assoc] using this
+  obtain ⟨g₀, hg₀⟩ := hG Y hY hYl
+  refine ⟨g * g₀ * g⁻¹, ?_⟩
+  rw [expA_conj_G d g, ← hg₀]
+  simp [mul_assoc]
+
+/-- **An element of `G(F)` equal to `e^X` with `X ∈ 𝔥⁰(F)` lies in `H(F)`**, with no smallness of
+`X`. Write `X = (X_W, φ X_W + Z)` with `Z ∈ 𝔫` (`φ : C(W) → C(V)`). As `e^X` is a unit, its series
+converges, so `g = (e^{X_W}, e^{X_V})` and `diag(g_W)` has second component `e^{φ X_W}`; then
+`n = φ(g_W)⁻¹ g_V` has `n − 1 = e^{−φ X_W}(e^{X_V} − e^{φ X_W})` of weight `≥ 1` for the flag
+`Z_•` (`φ X_W` has weight `≥ 0`, `Z` weight `≥ 1`), and `n⁻¹` has weight `≥ 0`, so `n ∈ N(F)`
+(`mem_flagUnip_of_sub_one_mem_wtFil`). -/
+theorem mem_H_of_expA {X : d.ambient} (hX : X ∈ d.lieH0) {g : ↥d.G}
+    (hg : ((g : d.ambientˣ) : d.ambient) = expA F X) : g ∈ d.H := by
+  set φ := CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ) with hφ
+  set I := wtFil d.QV (flagWt d.flag) with hI
+  set S := wtFilZeroSubalgebra d.QV (flagWt d.flag) with hS
+  have hne : expA F X ≠ 0 := hg ▸ Units.ne_zero _
+  obtain ⟨hX0, hXn⟩ := hX
+  -- the two components of `g`
+  have hfst : (((d.fst g : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) =
+      expA F X.1 := by
+    have h := map_expA_of_ne_zero F (LinearMap.fst F (CliffordAlgebra d.QW) (CliffordAlgebra d.QV))
+      (fun n => Prod.pow_fst X n) hne
+    rw [← hg] at h; exact h
+  have hsnd : (((d.snd g : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) =
+      expA F X.2 := by
+    have h := map_expA_of_ne_zero F (LinearMap.snd F (CliffordAlgebra d.QW) (CliffordAlgebra d.QV))
+      (fun n => Prod.pow_snd X n) hne
+    rw [← hg] at h; exact h
+  have hne1 : expA F X.1 ≠ 0 := hfst ▸ Units.ne_zero _
+  have hincl : (((d.incl (d.fst g) : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ) :
+      CliffordAlgebra d.QV) = expA F (φ X.1) := by
+    rw [incl, GSpin.coe_map, hfst]
+    exact map_expA_of_ne_zero F φ.toLinearMap (fun n => map_pow φ X.1 n) hne1
+  -- weights: `φ X_W ∈ C(V)_{≥0}`, `X_V − φ X_W ∈ C(V)_{≥1}`, `X_V ∈ C(V)_{≥0}`
+  have hM0 : φ X.1 ∈ I 0 := d.map_inl_mem_wtFil_zero X.1
+  have hZ1 : X.2 - φ X.1 ∈ I 1 := mem_wtFil_one_of_mem_lieFlagUnip d.nondeg_QV hXn
+  have hX2 : X.2 = φ X.1 + (X.2 - φ X.1) := by abel
+  have hV0 : X.2 ∈ I 0 := by
+    rw [hX2]; exact add_mem hM0 (wtFil_anti (by norm_num) hZ1)
+  have hpow : ∀ k : ℕ, X.2 ^ k - φ X.1 ^ k ∈ I 1 := fun k => by
+    have h := add_pow_sub_pow_mem_of_filtration I
+      (fun _ _ h => wtFil_anti h) (fun _ _ _ _ hx hy => mul_mem_wtFil hx hy)
+      (by simpa using algebraMap_mem_wtFil (Q := d.QV) (Vf := flagWt d.flag) 1 le_rfl)
+      (by norm_num) hM0 hZ1 k
+    rwa [← hX2] at h
+  have hne2 : expA F X.2 ≠ 0 := hsnd ▸ Units.ne_zero _
+  have hneM : expA F (φ X.1) ≠ 0 := hincl ▸ Units.ne_zero _
+  have hdiff : expA F X.2 - expA F (φ X.1) ∈ I 1 :=
+    expA_sub_expA_mem_of_ne_zero F (I 1) hneM hne2 hpow
+  -- the units `a = φ(g_W)` and `b = g_V` lie in `C(V)_{≥0}`, with their inverses
+  set a : (CliffordAlgebra d.QV)ˣ := ((d.incl (d.fst g) : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ)
+  set b : (CliffordAlgebra d.QV)ˣ := ((d.snd g : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ)
+  have ha : (a : CliffordAlgebra d.QV) ∈ S := by
+    rw [hincl]; exact expA_mem_subalgebra _ (mem_wtFilZeroSubalgebra.2 hM0)
+  have hb : (b : CliffordAlgebra d.QV) ∈ S := by
+    rw [hsnd]; exact expA_mem_subalgebra _ (mem_wtFilZeroSubalgebra.2 hV0)
+  have hai := val_inv_mem_subalgebra S a ha
+  have hbi := val_inv_mem_subalgebra S b hb
+  show d.nPart g ∈ flagUnip d.flag
+  refine mem_flagUnip_of_sub_one_mem_wtFil ?_ ?_
+  · have e : (((d.nPart g : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) - 1 =
+        ((a⁻¹ : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) *
+          ((b : CliffordAlgebra d.QV) - (a : CliffordAlgebra d.QV)) := by
+      simp only [nPart, Subgroup.coe_mul, Subgroup.coe_inv, Units.val_mul, a, b]
+      rw [mul_sub, Units.inv_mul]
+    rw [e]
+    have := mul_mem_wtFil (mem_wtFilZeroSubalgebra.1 hai)
+      (show (b : CliffordAlgebra d.QV) - (a : CliffordAlgebra d.QV) ∈ I 1 by
+        change (((d.snd g : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) -
+          (((d.incl (d.fst g) : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ) :
+            CliffordAlgebra d.QV) ∈ I 1
+        rw [hsnd, hincl]; exact hdiff)
+    simpa using this
+  · have e : ((((d.nPart g : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ)⁻¹ :
+        (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) =
+        ((b⁻¹ : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) * (a : CliffordAlgebra d.QV) := by
+      simp [nPart, a, b]
+    rw [e]
+    exact mem_wtFilZeroSubalgebra.1 (S.mul_mem hbi ha)
+
+/-- **`e^X ∈ H(F)` for `X ∈ 𝔥⁰(F)` conjugate to a small element** (`exists_nhds_expA_mem_G_of_conj`
+and `mem_H_of_expA`). -/
+theorem exists_nhds_exists_mem_H_eq_expA :
+    ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ X ∈ d.lieH0, ∀ (g : ↥d.G), ∀ Y ∈ ω₀,
+      X = ((g : d.ambientˣ) : d.ambient) * Y * ((g⁻¹ : d.ambientˣ) : d.ambient) →
+      ∃ h : ↥d.H, (((h : ↥d.G) : d.ambientˣ) : d.ambient) = expA F X := by
+  obtain ⟨U, hU, hG⟩ := d.exists_nhds_expA_mem_G_of_conj
+  refine ⟨U, hU, fun X hX g Y hY hXY => ?_⟩
+  obtain ⟨g', hg'⟩ := hG g Y hY (hXY ▸ d.lie0_le_lie hX.1)
+  rw [← hXY] at hg'
+  exact ⟨⟨g', d.mem_H_of_expA hX hg'⟩, hg'⟩
+
+/-- A scalar in `𝔤⁰` is `0`. -/
+theorem eq_zero_of_algebraMap_mem_lie0 {t : F} (ht : algebraMap F d.ambient t ∈ d.lie0) :
+    t = 0 :=
+  eq_zero_of_algebraMap_mem_soSub (Q := d.QW) ht.1
+
+/-- **`X ↦ e^X A_{G,H}(F)` is injective on elements of `𝔤⁰(F)` conjugate to small elements**: if
+`e^X` and `e^{X'}` (`X, X' ∈ 𝔤⁰` conjugate into a fixed neighbourhood of `0`) are values of
+`h, h' ∈ H(F)` with the same image in `H(F)/A_{G,H}(F)`, then `X = X'`.  Here `h⁻¹ h'` is a scalar
+`c`, so `e^{X'} = c e^X`, and `e^{nX} = (e^X)^n` for conjugates of small elements
+(`exists_nhds_expA_nsmul_conj`); `eq_of_expA_eq_algebraMap_mul_of_nsmul` concludes, since `𝔤⁰`
+contains no nonzero scalar. -/
+theorem exists_nhds_eq_of_expA_eq_mul_AGH :
+    ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ X X' : d.ambient, X ∈ d.lie0 → X' ∈ d.lie0 →
+      (∃ (g : ↥d.G), ∃ Y ∈ ω₀,
+        X = ((g : d.ambientˣ) : d.ambient) * Y * ((g⁻¹ : d.ambientˣ) : d.ambient)) →
+      (∃ (g : ↥d.G), ∃ Y ∈ ω₀,
+        X' = ((g : d.ambientˣ) : d.ambient) * Y * ((g⁻¹ : d.ambientˣ) : d.ambient)) →
+      ∀ h h' : ↥d.H, (((h : ↥d.G) : d.ambientˣ) : d.ambient) = expA F X →
+        (((h' : ↥d.G) : d.ambientˣ) : d.ambient) = expA F X' →
+        (h : d.HmodAGH) = (h' : d.HmodAGH) → X = X' := by
+  obtain ⟨U, hU, hpow⟩ := exists_nhds_expA_nsmul_conj F (A := d.ambient)
+  refine ⟨U, hU, fun X X' hX hX' ⟨g, Y, hY, hXY⟩ ⟨g', Y', hY', hXY'⟩ h h' hh hh' hq => ?_⟩
+  have hpX : ∀ n : ℕ, expA F (n • X) = expA F X ^ n := by
+    rw [hXY]; exact hpow (g : d.ambientˣ) Y hY
+  have hpX' : ∀ n : ℕ, expA F (n • X') = expA F X' ^ n := by
+    rw [hXY']; exact hpow (g' : d.ambientˣ) Y' hY'
+  -- `h⁻¹ h'` is a scalar `c`
+  obtain ⟨c, hc⟩ : (h⁻¹ * h' : ↥d.H) ∈ d.AGHinH := QuotientGroup.eq.mp hq
+  have hval : (((h' : ↥d.G) : d.ambientˣ) : d.ambient) =
+      (((h : ↥d.G) : d.ambientˣ) : d.ambient) * algebraMap F d.ambient (c : F) := by
+    have e : ((((h⁻¹ * h' : ↥d.H) : ↥d.G) : d.ambientˣ) : d.ambient) =
+        algebraMap F d.ambient (c : F) := by
+      rw [← GGPData.coe_diag_scalarGSpin]
+      exact (congrArg (fun g : ↥d.G => ((g : d.ambientˣ) : d.ambient)) hc).symm
+    rw [← e]
+    simp
+  have hX'X : expA F X' = algebraMap F d.ambient (c : F) * expA F X := by
+    rw [← hh, ← hh', hval, Algebra.commutes]
+  exact (eq_of_expA_eq_algebraMap_mul_of_nsmul F d.lie0
+    (fun t ht => d.eq_zero_of_algebraMap_mem_lie0 ht) hX' hX hpX' hpX hX'X).symm
+
+end GGPData
+
+end GSpinGGP

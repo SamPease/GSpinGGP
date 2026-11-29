@@ -13,6 +13,7 @@ import GSpinGGP.Foundations.CentralizerIso
 import GSpinGGP.Foundations.ExpLocal
 import GSpinGGP.Foundations.RatioNearOne
 import GSpinGGP.Foundations.ExpHaar
+import GSpinGGP.Foundations.ExpGlobal
 import GSpinGGP.Foundations.FiltrationHaar
 import GSpinGGP.Foundations.FiltrationLinearPart
 import GSpinGGP.Foundations.WtFilLie
@@ -105,6 +106,7 @@ import GSpinGGP.TraceFormula.EllipticRepresentations
 import GSpinGGP.TraceFormula.LieAlgebra
 import GSpinGGP.TraceFormula.ExpCompatT
 import GSpinGGP.TraceFormula.ExpCompatH
+import GSpinGGP.TraceFormula.ExpConjSmall
 import GSpinGGP.TraceFormula.SelfDual
 import GSpinGGP.TraceFormula.SOLie
 import GSpinGGP.TraceFormula.SOLieFacts
