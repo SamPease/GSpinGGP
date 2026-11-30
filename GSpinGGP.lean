@@ -102,6 +102,7 @@ import GSpinGGP.Foundations.WeakCartanTheorem
 import GSpinGGP.Foundations.GoodParabolicSO
 import GSpinGGP.Foundations.VanDantzig
 import GSpinGGP.GGP.RegularOrbitClass
+import GSpinGGP.GGP.SimilitudeOrbitNu
 import GSpinGGP.GGP.OrbitSpecQd
 import GSpinGGP.GGP.RegularRank
 import GSpinGGP.GGP.RegularCentralizer
@@ -243,6 +244,8 @@ import GSpinGGP.GGP.TorusTransport
 import GSpinGGP.GGP.CentralizerTransport
 import GSpinGGP.GGP.GermTransfer
 import GSpinGGP.GGP.GermStable
+import GSpinGGP.GGP.SimilitudeLift
+import GSpinGGP.GGP.GermStableGamma
 import GSpinGGP.GGP.TwistSymm
 import GSpinGGP.GGP.Levi
 import GSpinGGP.GGP.LeviSubgroup
