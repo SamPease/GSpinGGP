@@ -187,7 +187,7 @@ theorem inl_mem_orthogonal_flagSub (w : L.W) :
   simp
 
 /-- For `n ∈ U`, the compression of `n (A ⊕ 1)` to `W` is `A`. -/
-private theorem comprLie_mul_extGrp {n : L.EndVˣ} (hn : n ∈ L.UV) (A : Module.End F L.W) :
+theorem comprLie_mul_extGrp {n : L.EndVˣ} (hn : n ∈ L.UV) (A : Module.End F L.W) :
     L.comprLie (L.asV (n : L.EndV) * L.extGrp A) = A := by
   rw [L.UV_eq_NsetSub] at hn
   refine LinearMap.ext fun w => ?_

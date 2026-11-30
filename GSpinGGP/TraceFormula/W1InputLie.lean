@@ -284,7 +284,7 @@ private theorem log_mem_lieU (u : ↥L.Ubar) : log (L.ubarIncl u : L.EndV) ∈ L
   exact ⟨(LinearMap.mem_skewAdjointSubmodule (B := bform L.QV) _).2 hskew, h1, h2⟩
 
 /-- **`exp : 𝔲 → U(F)` is a homeomorphism**, with inverse the finite logarithm. -/
-private theorem exists_homeomorph_lieU_Ubar :
+theorem exists_homeomorph_lieU_Ubar :
     ∃ e : ↥L.lieU ≃ₜ ↥L.Ubar, (∀ N, (L.ubarIncl (e N) : L.EndV) = exp (N : L.EndV)) ∧
       ∀ u, ((e.symm u : ↥L.lieU) : L.EndV) = log (L.ubarIncl u : L.EndV) :=
   exists_homeomorph_exp_of_unipotent L.lieU L.ubarIncl L.isEmbedding_ubarIncl

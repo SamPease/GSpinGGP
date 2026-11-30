@@ -18,6 +18,8 @@ noncomputable section
 
 open MeasureTheory Topology Filter
 
+attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativeAlgebra
+
 set_option linter.style.haveILetI false
 
 namespace GSpinGGP
@@ -173,6 +175,144 @@ theorem eventually_toSOV_eq_expA :
   have k := congrArg d.luoOf.sndA (h1 hX g hg)
   rw [show d.luoOf.sndA (expA F (d.toSOLin X)) = _ from h0] at k
   exact k
+
+/-- **Balls around `1` are a neighbourhood basis in a group of units**: if `f : X → Aˣ` is inducing
+and `f x₀ = 1`, every neighbourhood of `x₀` contains `{x : ‖f x − 1‖ ≤ s}` for some `s > 0`. -/
+theorem _root_.GSpinGGP.exists_lmulPi_sub_one_le_subset {A : Type*} [Ring A] [Algebra F A]
+    [Module.Finite F A] [TopologicalSpace A] [IsModuleTopology F A] {X : Type*}
+    [TopologicalSpace X] {f : X → Aˣ} (hf : Topology.IsInducing f) {x₀ : X} (hx₀ : f x₀ = 1)
+    {O : Set X} (hO : O ∈ 𝓝 x₀) :
+    ∃ s : ℝ, 0 < s ∧ ∀ x, ‖lmulPi F (((f x : Aˣ) : A) - 1)‖ ≤ s → x ∈ O := by
+  letI := isTopologicalRing_of_moduleTopology F A
+  rw [hf.nhds_eq_comap, hx₀, Units.isEmbedding_embedProduct.isInducing.nhds_eq_comap] at hO
+  obtain ⟨O', hO', hO'O⟩ := hO
+  obtain ⟨V', hV', hV'O⟩ := hO'
+  rw [map_one] at hV'
+  obtain ⟨V₁, hV₁, V₂, hV₂, hV⟩ := mem_nhds_prod_iff.1 hV'
+  have h₂ : (fun a : A => MulOpposite.op a) ⁻¹' V₂ ∈ 𝓝 (1 : A) :=
+    MulOpposite.continuous_op.continuousAt.preimage_mem_nhds (by simpa using hV₂)
+  have hsh : (fun a : A => a + 1) ⁻¹' (V₁ ∩ (fun a : A => MulOpposite.op a) ⁻¹' V₂) ∈
+      𝓝 (0 : A) :=
+    (continuous_id.add continuous_const : Continuous fun a : A => a + 1).continuousAt.preimage_mem_nhds
+      (by show _ ∈ 𝓝 ((0 : A) + 1); rw [zero_add]; exact inter_mem hV₁ h₂)
+  obtain ⟨s, hs, hsV⟩ := exists_lmulPi_ball_subset F hsh
+  refine ⟨min s (1 / 2), lt_min hs (by norm_num), fun x hx => hO'O (hV'O (hV ⟨?_, ?_⟩))⟩
+  · have := (hsV _ (hx.trans (min_le_left _ _))).1
+    simpa using this
+  · have hx1 : ‖lmulPi F (((f x : Aˣ) : A) - 1)‖ < 1 := hx.trans_lt
+      ((min_le_right _ _).trans_lt (by norm_num))
+    have hinv := norm_lmulPi_inv_sub_one_le F (f x) hx1
+    have := (hsV _ (hinv.trans (hx.trans (min_le_left _ _)))).2
+    simpa using this
+
+/-- The `lmulPi`-ball of `End V` is compact. -/
+theorem isCompact_lmulPi_closedBall (s : ℝ) :
+    IsCompact {X : d.luoOf.EndV | ‖lmulPi F X‖ ≤ s} := by
+  have hc : Continuous fun X : d.luoOf.EndV => lmulPi F X := continuous_lmulPi F
+  haveI : ProperSpace F := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace F
+  haveI : ProperSpace ((Fin (Module.finrank F d.luoOf.EndV) → F) →L[F]
+      (Fin (Module.finrank F d.luoOf.EndV) → F)) := FiniteDimensional.proper F _
+  have hK : IsCompact ((lmulPiInv F (A := d.luoOf.EndV)) '' Metric.closedBall (0 : _) s) :=
+    (isCompact_closedBall _ _).image (lmulPiInv F).continuous
+  refine hK.of_isClosed_subset (isClosed_le (continuous_norm.comp hc) continuous_const)
+    fun X hX => ⟨lmulPi F X, by simpa using hX, lmulPiInv_lmulPi F X⟩
+
+/-- `(Y, N) ↦ (Y ⊕ 0) + N`, `so(W) × 𝔲 → End V`, is injective. -/
+theorem extLieV_add_injective {p q : ↥d.luoOf.soW × ↥d.luoOf.lieU}
+    (h : d.luoOf.extLieV (p.1 : d.luoOf.EndW) + (p.2 : d.luoOf.EndV) =
+      d.luoOf.extLieV (q.1 : d.luoOf.EndW) + (q.2 : d.luoOf.EndV)) : p = q := by
+  have key : ∀ r : ↥d.luoOf.soW × ↥d.luoOf.lieU,
+      d.luoOf.comprW (d.luoOf.extLieV (r.1 : d.luoOf.EndW) + (r.2 : d.luoOf.EndV)) = r.1 := by
+    intro r
+    rw [map_add, d.luoOf.comprW_extLieV]
+    rw [show d.luoOf.comprW (r.2 : d.luoOf.EndV) = d.luoOf.comprLie (d.luoOf.asV r.2) from rfl,
+      d.luoOf.comprLie_eq_zero_of_mem_lieN (N := d.luoOf.asV r.2) r.2.2]
+    exact add_zero _
+  have h1 : (p.1 : d.luoOf.EndW) = q.1 := by
+    have := congrArg d.luoOf.comprW h; rwa [key, key] at this
+  refine Prod.ext (Subtype.ext h1) (Subtype.ext ?_)
+  rw [h1] at h; exact add_left_cancel h
+
+/-- **One rectangle with equal measures** (the comparison of `exp` on `𝔥⁰` with `d(uh) = du dh`):
+there is a measurable `R ⊆ so(W) × 𝔲` with `0 < (dY dN)(R) < ∞` and `ad_* dX (R) = (dY dN)(R)`.
+`R = A_s × B_s` for `lmulPi`-balls of radius `s`; the sets `{e^{Y ⊕ 0 + N}}` and `e^{B_s} e^{A_s}`
+coincide in `U(F)SO(W)(F)` (`exp` is an isometry of `End V` near `0`, `compr(e^Z) = e^{compr Z}`,
+and every point of `U(F)SO(W)(F)` near `1` is `P(e^X)` for a small `X ∈ 𝔥⁰`). -/
+theorem exists_rect_map_toSoWLieU_measH0 (ψ : NontrivialAddChar F) (I : d.luoOf.W1Input ψ)
+    (j : d.HmodAGH ≃ₜ* ↥d.luoOf.UHbar)
+    (hj : ∀ h : ↥d.H,
+      ((j (QuotientGroup.mk h) : ↥d.luoOf.UHbar) : ↥d.luoOf.SOV) = d.toSOV (h : ↥d.G))
+    (hμ : I.μUH = Measure.map j Measure.haar) :
+    ∃ R : Set (↥d.luoOf.soW × ↥d.luoOf.lieU), MeasurableSet R ∧ (I.μ𝔥.prod I.μ𝔲) R ≠ 0 ∧
+      (I.μ𝔥.prod I.μ𝔲) R ≠ ⊤ ∧ Measure.map d.toSoWLieU d.measH0 R = (I.μ𝔥.prod I.μ𝔲) R := by
+  classical
+  haveI := t2Space_of_moduleTopology F d.luoOf.EndW
+  haveI := t2Space_of_moduleTopology F d.luoOf.EndV
+  haveI := IsModuleTopology.toContinuousSMul F d.luoOf.EndW
+  haveI := IsModuleTopology.toContinuousSMul F d.luoOf.EndV
+  obtain ⟨_, _, _, _, _⟩ := submodule_topology d.luoOf.lieU
+  obtain ⟨hW1, _, hW3, hW4, _⟩ := submodule_topology d.luoOf.soW.toSubmodule
+  haveI : LocallyCompactSpace ↥d.luoOf.soW := hW1
+  haveI : SigmaCompactSpace ↥d.luoOf.soW := hW3
+  haveI : SecondCountableTopology ↥d.luoOf.soW := hW4
+  haveI := I.h𝔥.1
+  haveI := I.h𝔲.1
+  -- the map `T(Y, N) = Y ⊕ 0 + N` and the rectangles `R_s = A_s × B_s`
+  set T : ↥d.luoOf.soW × ↥d.luoOf.lieU →ₗ[F] d.luoOf.EndV :=
+    LinearMap.coprod (d.luoOf.extLieV ∘ₗ d.luoOf.soW.toSubmodule.subtype) d.luoOf.lieU.subtype
+    with hT
+  have hTapp : ∀ p, T p = d.luoOf.extLieV (p.1 : d.luoOf.EndW) + (p.2 : d.luoOf.EndV) :=
+    fun p => rfl
+  have hTe : Topology.IsClosedEmbedding T :=
+    LinearMap.isClosedEmbedding_of_injective (LinearMap.ker_eq_bot'.2 fun p hp =>
+      d.extLieV_add_injective (q := 0) (by rw [← hTapp, hp]; simp))
+  set A : ℝ → Set ↥d.luoOf.soW := fun s =>
+    {Y | ‖lmulPi F (d.luoOf.extLieV (Y : d.luoOf.EndW))‖ ≤ s} with hA
+  set B : ℝ → Set ↥d.luoOf.lieU := fun s => {N | ‖lmulPi F (N : d.luoOf.EndV)‖ ≤ s} with hB
+  -- the rectangles are a neighbourhood basis at `0`
+  have hbasis : ∀ V ∈ 𝓝 (0 : ↥d.luoOf.soW × ↥d.luoOf.lieU), ∃ s > 0, A s ×ˢ B s ⊆ V := by
+    intro V hV
+    rw [hTe.isInducing.nhds_eq_comap, map_zero] at hV
+    obtain ⟨V', hV', hV'V⟩ := hV
+    obtain ⟨s, hs, hsV⟩ := exists_lmulPi_ball_subset F hV'
+    refine ⟨s, hs, fun p hp => hV'V (hsV _ ?_)⟩
+    rw [hTapp]
+    exact (norm_lmulPi_add_le F _ _).trans (max_le hp.1 hp.2)
+  sorry
+
+/-- **`dX` on `𝔥⁰` is `dY dN` on `so(W) × 𝔲`** for the measures of a `W1Input` whose measure on
+`U(F)SO(W)(F)` is the push-forward of the Haar measure of `H(F)/A_{G,H}(F)`: both are additive Haar
+measures, and they agree on one rectangle of positive finite measure
+(`exists_rect_map_toSoWLieU_measH0`). -/
+theorem map_toSoWLieU_measH0 (ψ : NontrivialAddChar F) (I : d.luoOf.W1Input ψ)
+    (j : d.HmodAGH ≃ₜ* ↥d.luoOf.UHbar)
+    (hj : ∀ h : ↥d.H,
+      ((j (QuotientGroup.mk h) : ↥d.luoOf.UHbar) : ↥d.luoOf.SOV) = d.toSOV (h : ↥d.G))
+    (hμ : I.μUH = Measure.map j Measure.haar) :
+    Measure.map d.toSoWLieU d.measH0 = I.μ𝔥.prod I.μ𝔲 := by
+  haveI := t2Space_of_moduleTopology F d.luoOf.EndW
+  haveI := t2Space_of_moduleTopology F d.luoOf.EndV
+  obtain ⟨_, _, _, _, _⟩ := submodule_topology d.luoOf.lieU
+  obtain ⟨hW1, _, hW3, hW4, _⟩ := submodule_topology d.luoOf.soW.toSubmodule
+  haveI : LocallyCompactSpace ↥d.luoOf.soW := hW1
+  haveI : SigmaCompactSpace ↥d.luoOf.soW := hW3
+  haveI : SecondCountableTopology ↥d.luoOf.soW := hW4
+  obtain ⟨_, _, _, _, _⟩ := submodule_topology d.lieH0
+  haveI := I.h𝔥.1
+  haveI := I.h𝔲.1
+  haveI := d.isExpCompatH_measH0.1
+  haveI : (Measure.map d.toSoWLieU d.measH0).IsAddHaarMeasure :=
+    d.toSoWLieU.isAddHaarMeasure_map d.measH0
+  obtain ⟨R, hRm, hR0, hRtop, hReq⟩ := d.exists_rect_map_toSoWLieU_measH0 ψ I j hj hμ
+  have hsm := Measure.isAddLeftInvariant_eq_smul (Measure.map d.toSoWLieU d.measH0)
+    (I.μ𝔥.prod I.μ𝔲)
+  rw [hsm] at hReq ⊢
+  rw [smul_apply, ENNReal.smul_def, smul_eq_mul] at hReq
+  have h1 : (Measure.addHaarScalarFactor (Measure.map d.toSoWLieU d.measH0) (I.μ𝔥.prod I.μ𝔲) :
+      ENNReal) = 1 := by
+    have := (ENNReal.mul_left_inj hR0 hRtop).1 (hReq.trans (one_mul _).symm)
+    exact this
+  rw [ENNReal.coe_eq_one.1 h1, one_smul]
 
 end GGPData
 
