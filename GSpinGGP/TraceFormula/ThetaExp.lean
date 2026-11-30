@@ -321,6 +321,184 @@ theorem exists_nhds_expA_mem_regularSet_of_conj :
   have := conj_mem_regularSet d g _ hreg
   rwa [show g * (g⁻¹ * y * g) * g⁻¹ = y by group] at this
 
+/-! ## 4. `(θ_f)_ω` represents the orbital pairing of `f_ω` -/
+
+/-- **`θ_{f_ω} = (θ_f)_ω`** (Thesis §12.4; BP §3.3, §11.7): there is a neighbourhood `ω₀` of `0`
+such that for every descent neighbourhood `ω` with `exp : ω ≃ Ω₀` whose elements are conjugate
+into `ω₀` and every `f ∈ 𝒞_scusp(G, χ⁻¹)`, the lift `(θ_f)_ω` of `θ_f` (`liftLie ω (thetaF d f)`)
+represents the orbital pairing of `f_ω = liftLie ω f` on `𝔤⁰(F)`.
+
+Proof.  Take `ω₀` inside the neighbourhoods of `exists_nhds_isOpenEmbedding_AG_mul_exp`,
+`exists_nhds_haar_restrict_AG_mul_exp_eq` and `exists_nhds_expA_mem_regularSet_of_conj`.
+* Pairing: `(θ_f)_ω f' = (θ_f)_ω (1_ω f')` and `f_ω(x⁻¹Xx) f'(X) = f_ω(x⁻¹Xx) (1_ω f')(X)` (`ω` is
+  invariant), and `1_ω f'` is a test function supported in `ω` (`ω` is open and closed); apply
+  `integral_liftLie_thetaF_mul_eq_orbitalPairingLie`.
+* Local integrability: on a compact `V ⊆ ω`, `θ_f` is integrable on the compact `K·e^V`, so by the
+  chart `(a, X) ↦ θ_f(a e^X) = θ_f(e^X)` is integrable on `K × V` (`K ⊆ ker χ` compact open), and
+  integrating over `a ∈ K` gives `da(K) θ_f(e^X)` integrable on `V`.
+* Continuity on `𝔤⁰_reg(F)`: `exp` maps `ω ∩ 𝔤⁰_reg` into `G_reg(F)`, where `θ_f` is continuous;
+  off `ω` the lift vanishes on the open set `𝔤⁰ ∖ ω`. -/
+theorem isThetaFLie_liftLie_thetaF (χ : CentralCharOn d) :
+    ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ (ω : Set ↥d.lieZero) (Ω₀ : Set ↥d.G),
+      d.IsLieDescentNbhd ω Ω₀ → d.IsConjSmall ω₀ ω →
+      ∀ f ∈ ScuspTestFn d χ, d.IsThetaFLie ψ (d.liftLie ω f) (d.liftLie ω (thetaF d f)) := by
+  classical
+  letI := isTopologicalRing_of_moduleTopology F d.ambient
+  haveI := t2Space_of_moduleTopology F d.ambient
+  haveI := isTopologicalAddGroup_lieSubalgebra d.lieZero
+  haveI := isModuleTopology_lieSubalgebra (F := F) d.lieZero
+  obtain ⟨_, _, _, _, _⟩ := lieSubalgebra_topology d.lieZero
+  obtain ⟨ω₀T, hω₀T, hT⟩ := d.exists_nhds_isOpenEmbedding_AG_mul_exp
+  obtain ⟨ω₀H, hω₀H, hH⟩ := d.exists_nhds_haar_restrict_AG_mul_exp_eq ψ
+  obtain ⟨ω₀R, hω₀R, hR⟩ := d.exists_nhds_expA_mem_regularSet_of_conj
+  refine ⟨ω₀T ∩ ω₀H ∩ ω₀R, inter_mem (inter_mem hω₀T hω₀H) hω₀R,
+    fun ω Ω₀ hω hs f hf => ?_⟩
+  obtain ⟨e, he⟩ := hω.exp_homeo
+  have hopen := hT ω Ω₀ hω (hs.mono _ fun _ h => h.1.1) e he
+  obtain ⟨c, hc0, hctop, hmeas⟩ :=
+    hH ω Ω₀ hω (hs.mono _ fun _ h => h.1.2) e he (Measure.haar : Measure ↥d.AG)
+  have hωm : MeasurableSet ω := hω.isOpen.measurableSet
+  haveI := d.sigmaFinite_comap_measLie0 ψ hωm
+  set Ψ : ↥d.AG × ↥ω → ↥d.G := fun p => (p.1 : ↥d.G) * ((e p.2 : ↥Ω₀) : ↥d.G) with hΨdef
+  have hΨm : MeasurableEmbedding Ψ := hopen.measurableEmbedding
+  obtain ⟨hli, hcont, -⟩ := (thetaF_spec d χ hf).1
+  have hθω : ∀ X : ↥ω, d.liftLie ω (thetaF d f) X = thetaF d f (e X : ↥d.G) := fun X =>
+    d.liftLie_eq _ X.property (he X)
+  have hθoff : ∀ X, X ∉ ω → d.liftLie ω (thetaF d f) X = 0 := fun X hX =>
+    d.liftLie_of_notMem _ hX
+  have hreg : ∀ X : ↥ω, IsRegularSS d.lieZero ((X : ↥d.lieZero) : d.ambient) →
+      ((e X : ↥Ω₀) : ↥d.G) ∈ regularSet d.G d.lie := by
+    intro X hX
+    obtain ⟨g, Y, hY, hXY⟩ := hs X X.property
+    exact hR _ (d.lieZero_le_lie (X : ↥d.lieZero).property) (d.isRegularSS_lieZero_iff.1 hX)
+      ⟨g, Y, hY.2, hXY⟩ _ (he X)
+  refine ⟨?_, ?_, ?_⟩
+  · -- local integrability
+    obtain ⟨K, hKc, hKo, hKχ⟩ := χ.exists_compact_open_le_ker
+    have hon : ∀ V : Set ↥d.lieZero, IsCompact V → V ⊆ ω →
+        IntegrableOn (d.liftLie ω (thetaF d f)) V (d.measLie0 ψ) := by
+      intro V hVc hVω
+      set S' : Set ↥ω := Subtype.val ⁻¹' V with hS'def
+      have hS' : IsCompact S' := by
+        rw [Subtype.isCompact_iff, Subtype.image_preimage_coe, Set.inter_eq_right.2 hVω]
+        exact hVc
+      have hS'm : MeasurableSet S' := hS'.isClosed.measurableSet
+      set T : Set (↥d.AG × ↥ω) := (K : Set ↥d.AG) ×ˢ S' with hTdef
+      have hTm : MeasurableSet T := hKo.measurableSet.prod hS'm
+      have h1 : IntegrableOn (thetaF d f) (Ψ '' T)
+          ((Measure.haar : Measure ↥d.G).restrict ((d.AG : Set ↥d.G) * Ω₀)) :=
+        (hli.integrableOn_isCompact ((hKc.prod hS').image hopen.continuous)).mono_measure
+          Measure.restrict_le_self
+      rw [hmeas, IntegrableOn, Measure.restrict_smul, integrable_smul_measure hc0 hctop,
+        ← IntegrableOn, hΨm.integrableOn_map_iff, hopen.injective.preimage_image] at h1
+      have h2 := ((integrable_indicator_iff hTm).2 h1).integral_prod_right
+      have h3 : (fun X : ↥ω => ∫ a, T.indicator (thetaF d f ∘ Ψ) (a, X)
+          ∂(Measure.haar : Measure ↥d.AG)) = fun X =>
+            (Measure.haar : Measure ↥d.AG).real (K : Set ↥d.AG) •
+              S'.indicator (fun X => thetaF d f (e X : ↥d.G)) X := by
+        funext X
+        rw [← integral_indicator_const _ hKo.measurableSet]
+        congr 1
+        funext a
+        by_cases ha : a ∈ (K : Set ↥d.AG)
+        · have hχa : χ.toHom a = 1 := hKχ ha
+          by_cases hX : X ∈ S'
+          · rw [Set.indicator_of_mem (Set.mk_mem_prod ha hX), Set.indicator_of_mem ha,
+              Set.indicator_of_mem hX, Function.comp_apply, hΨdef,
+              thetaF_mul_AG_of_isChiEquivariant χ hf.2.1, hχa, inv_one, Circle.coe_one, one_mul]
+          · rw [Set.indicator_of_notMem (fun h => hX (Set.mem_prod.1 h).2), Set.indicator_of_mem ha,
+              Set.indicator_of_notMem hX]
+        · rw [Set.indicator_of_notMem (fun h => ha (Set.mem_prod.1 h).1),
+            Set.indicator_of_notMem ha]
+      rw [h3] at h2
+      have hne : (Measure.haar : Measure ↥d.AG).real (K : Set ↥d.AG) ≠ 0 := by
+        rw [measureReal_def]
+        exact ENNReal.toReal_ne_zero.2
+          ⟨hKo.measure_ne_zero _ ⟨1, K.one_mem⟩, hKc.measure_ne_top⟩
+      have h4 : IntegrableOn (fun X : ↥ω => thetaF d f (e X : ↥d.G)) S'
+          ((d.measLie0 ψ).comap Subtype.val) := by
+        rw [← integrable_indicator_iff hS'm]
+        exact (integrable_smul_iff hne _).1 h2
+      rw [(MeasurableEmbedding.subtypeVal hωm).integrableOn_iff_comap
+        (by rwa [Subtype.range_coe])]
+      exact h4.congr_fun (fun X _ => (hθω X).symm) hS'm
+    intro X
+    by_cases hX : X ∈ ω
+    · obtain ⟨N, hNc, hN⟩ := exists_compact_mem_nhds X
+      exact ⟨N ∩ ω, inter_mem hN (hω.isOpen.mem_nhds hX),
+        hon _ (hNc.inter_right hω.isClosed) Set.inter_subset_right⟩
+    · refine ⟨ωᶜ, hω.isClosed.isOpen_compl.mem_nhds hX, ?_⟩
+      exact (integrableOn_zero).congr_fun (fun Y hY => (hθoff Y hY).symm)
+        hω.isClosed.isOpen_compl.measurableSet
+  · -- continuity on the regular set
+    set Reg : Set ↥d.lieZero := {X | IsRegularSS d.lieZero (X : d.ambient)} with hRegdef
+    have hon : ContinuousOn (d.liftLie ω (thetaF d f)) (Reg ∩ ω) := by
+      rw [continuousOn_iff_continuous_domRestrict]
+      set m : ↥(Reg ∩ ω) → ↥(regularSet d.G d.lie) := fun p =>
+        ⟨(e ⟨p.val, p.property.2⟩ : ↥d.G), hreg ⟨p.val, p.property.2⟩ p.property.1⟩ with hmdef
+      have hm : Continuous m :=
+        (continuous_subtypeVal.comp (e.continuous.comp
+          (continuous_subtypeVal.subtype_mk _))).subtype_mk _
+      have := (continuousOn_iff_continuous_domRestrict.1 hcont).comp hm
+      convert this using 1
+      funext p
+      exact hθω ⟨p.val, p.property.2⟩
+    intro X hX
+    by_cases hXω : X ∈ ω
+    · exact (continuousWithinAt_inter (hω.isOpen.mem_nhds hXω)).1 (hon X ⟨hX, hXω⟩)
+    · refine ((continuousAt_const (y := (0 : ℂ))).congr ?_).continuousWithinAt
+      filter_upwards [hω.isClosed.isOpen_compl.mem_nhds hXω] with Y hY
+      exact (hθoff Y hY).symm
+  · -- the pairing
+    intro f' hf'
+    have hindω : IsLocallyConstant (ω.indicator fun _ => (1 : ℂ)) := by
+      intro s
+      have h := Set.indicator_const_preimage ω s (1 : ℂ)
+      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at h
+      rcases h with h | h | h | h <;> rw [h]
+      · exact isOpen_univ
+      · exact hω.isOpen
+      · exact hω.isClosed.isOpen_compl
+      · exact isOpen_empty
+    set f'' : ↥d.lieZero → ℂ := fun X => ω.indicator (fun _ => (1 : ℂ)) X * f' X with hf''def
+    have hf''t : IsTestFn f'' := ⟨hindω.mul hf'.1, hf'.2.mul_left⟩
+    have hf''ω : Function.support f'' ⊆ ω := fun X hX => by
+      by_contra h
+      exact hX (by simp only [hf''def, Set.indicator_of_notMem h, zero_mul])
+    have hL : ∀ ρ : ↥d.lieZero → ℂ, (∀ X, X ∉ ω → ρ X = 0) →
+        (fun X => ρ X * f' X) = fun X => ρ X * f'' X := by
+      intro ρ hρ
+      funext X
+      by_cases hX : X ∈ ω
+      · simp only [hf''def, Set.indicator_of_mem hX, one_mul]
+      · simp only [hρ X hX, zero_mul]
+    have hR' : d.orbitalPairingLie ψ (d.liftLie ω f) f' =
+        d.orbitalPairingLie ψ (d.liftLie ω f) f'' := by
+      unfold orbitalPairingLie
+      congr 1
+      funext x
+      rw [hL _ fun X hX => d.liftLie_of_notMem f fun h => hX ?_]
+      have := hω.adLie0_mem (Quotient.out x) _ h
+      convert this using 1
+      apply Subtype.ext
+      simp [mul_assoc]
+    rw [hL _ hθoff, hR']
+    exact d.integral_liftLie_thetaF_mul_eq_orbitalPairingLie ψ χ hf ω Ω₀ e he hω.isOpen
+      hω.adLie0_mem hopen _ c hc0 hctop hmeas f'' hf''t hf''ω
+
+/-- **`θ_{f_ω}(X) = θ_f(e^X)`** for `X` regular semisimple in `𝔤⁰` (Thesis §12.4): pointwise form of
+`isThetaFLie_liftLie_thetaF`, for the chosen representative `thetaFLie` (unique on `𝔤⁰_reg(F)`,
+`isThetaFLie_eqOn_regular`). -/
+theorem thetaFLie_liftLie_eq (χ : CentralCharOn d) :
+    ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ (ω : Set ↥d.lieZero) (Ω₀ : Set ↥d.G),
+      d.IsLieDescentNbhd ω Ω₀ → d.IsConjSmall ω₀ ω →
+      ∀ f ∈ ScuspTestFn d χ, ∀ X : ↥d.lieZero, IsRegularSS d.lieZero (X : d.ambient) →
+        d.thetaFLie ψ (d.liftLie ω f) X = d.liftLie ω (thetaF d f) X := by
+  obtain ⟨ω₀, hω₀, h⟩ := d.isThetaFLie_liftLie_thetaF ψ χ
+  refine ⟨ω₀, hω₀, fun ω Ω₀ hω hs f hf X hX => ?_⟩
+  have h1 := h ω Ω₀ hω hs f hf
+  exact d.isThetaFLie_eqOn_regular ψ (d.isThetaFLie_thetaFLie_of_exists ψ ⟨_, h1⟩) h1 X hX
+
 end GGPData
 
 end GSpinGGP
