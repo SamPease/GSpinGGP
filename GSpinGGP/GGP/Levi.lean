@@ -1324,6 +1324,37 @@ theorem IsLeviEmbedding.exists_AGH {FW : IsotropicFlag d.QW} {FV : IsotropicFlag
     simpa [GGPData.fst_diag, GGPData.snd_diag, d'.incl_scalarGSpin, GSpin.map_scalarGSpin]
       using hmem
 
+/-- A Levi embedding `ι : G̃(F) → M` is continuous: it is `P(F) → P/U` composed with
+`g ↦ (GSpin.map jW (g_W), GSpin.map jV (g_V))`. -/
+theorem IsLeviEmbedding.continuous {FW : IsotropicFlag d.QW} {FV : IsotropicFlag d.QV}
+    {d' : GGPData F} {ι : ↥d'.G →* d.LeviQuot FW FV} (hι : d.IsLeviEmbedding FW FV d' ι) :
+    Continuous ι := by
+  -- `ι = mk ∘ φ` for a continuous `φ : G̃ → P` built from the two embeddings
+  have key : ∀ ψ : ↥d'.G → ↥d.G, Continuous ψ →
+      (∀ g, ∃ p : ↥(d.whittB FW FV), (p : ↥d.G) = ψ g ∧ ι g = QuotientGroup.mk p) →
+      Continuous ι := by
+    intro ψ hψ hg
+    have hmem : ∀ g, ψ g ∈ d.whittB FW FV := fun g => by
+      obtain ⟨p, hp, -⟩ := hg g
+      exact hp ▸ p.2
+    have hφ : Continuous fun g => (⟨ψ g, hmem g⟩ : ↥(d.whittB FW FV)) := hψ.subtype_mk _
+    have heq : (ι : ↥d'.G → d.LeviQuot FW FV) =
+        fun g => QuotientGroup.mk (⟨ψ g, hmem g⟩ : ↥(d.whittB FW FV)) := by
+      funext g
+      obtain ⟨p, hp, hι⟩ := hg g
+      rw [hι]
+      congr 1
+      exact Subtype.ext hp
+    rw [heq]
+    exact continuous_quotient_mk'.comp hφ
+  rcases hι with ⟨jW, jV, -, -, -, -, hg⟩ | ⟨jW, jV, -, -, -, -, hg⟩
+  · exact key _ (d.continuous_pair.comp
+      (((GSpin.continuous_map jW d'.nondeg).comp d'.continuous_fst).prodMk
+        ((GSpin.continuous_map jV d'.nondeg_QV).comp d'.continuous_snd))) hg
+  · exact key _ (d.continuous_pair.comp
+      (((GSpin.continuous_map jW d'.nondeg_QV).comp d'.continuous_snd).prodMk
+        ((GSpin.continuous_map jV d'.nondeg).comp d'.continuous_fst))) hg
+
 end GGPData
 
 end Levi
@@ -1373,6 +1404,27 @@ instance borelSpace_leviQuot : BorelSpace (d.LeviQuot FW FV) := ⟨rfl⟩
 /-- `P(F)` is second countable (a subspace of `G(F)`). -/
 instance secondCountableTopology_whittB : SecondCountableTopology ↥(d.whittB FW FV) :=
   Topology.IsEmbedding.subtypeVal.secondCountableTopology
+
+/-- **Small compact open subgroups of the Levi quotient** `M = P/U`: every open subgroup of `M`
+contains a compact open subgroup (images of compact open subgroups of `P(F)`, van Dantzig, under
+the open quotient map). -/
+theorem exists_compactOpen_le_leviQuot (O : Subgroup (d.LeviQuot FW FV))
+    (hO : IsOpen (O : Set (d.LeviQuot FW FV))) :
+    ∃ K : Subgroup (d.LeviQuot FW FV), K ≤ O ∧ IsOpen (K : Set (d.LeviQuot FW FV)) ∧
+      IsCompact (K : Set (d.LeviQuot FW FV)) := by
+  set N := (d.whittU FW FV).subgroupOf (d.whittB FW FV)
+  have hmk : Continuous (QuotientGroup.mk' N) := continuous_quotient_mk'
+  have hpre : (QuotientGroup.mk' N) ⁻¹' (O : Set _) ∈ 𝓝 (1 : ↥(d.whittB FW FV)) :=
+    (hO.preimage hmk).mem_nhds (by simp [O.one_mem])
+  obtain ⟨KP, hKPo, hKPc, hKPO⟩ := exists_compactOpenSubgroup_subset _ hpre
+  refine ⟨KP.map (QuotientGroup.mk' N), ?_, ?_, ?_⟩
+  · rintro _ ⟨k, hk, rfl⟩
+    exact hKPO hk
+  · rw [Subgroup.coe_map]
+    exact QuotientGroup.isOpenMap_coe _ hKPo
+  · rw [Subgroup.coe_map]
+    exact hKPc.image hmk
+
 
 end LeviTop
 

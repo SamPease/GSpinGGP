@@ -3,6 +3,8 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.Representations
+import TauCeti.RepresentationTheory.Continuous.InvariantComplement
+import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 
 /-!
 # Irreducible subrepresentations and weak containment
@@ -12,16 +14,12 @@ representation (Thesis §9.3).  Nothing here mentions fields or `GSpin`.
 
 ## Main results
 
-* `UnitaryRep.mapsTo_orthogonal`: the orthogonal complement of an invariant subspace is invariant.
 * `UnitaryRep.exists_isIrreducible_of_fixedSpace`: if a closed invariant subspace `W₀` of `π` has
   a finite-dimensional nonzero space `W₀ ∩ π^K` of `K`-fixed vectors (for any subgroup `K`), then `π`
   contains an irreducible subrepresentation, embedded by an isometric intertwiner.  The proof takes a
   closed invariant subspace minimizing `dim (W ∩ π^K) > 0` and the closed invariant subspace it
   generates; the orthogonal projection onto a closed invariant subspace commutes with `π`, so it
   splits the `K`-fixed vectors.
-* `WeaklyContainedIn.of_isometry`, `WeaklyContainedIn.comap`, `WeaklyContainedIn.trans`: weak
-  containment passes to subrepresentations, to restrictions along continuous homomorphisms, and is
-  transitive.
 -/
 
 open scoped InnerProductSpace
@@ -33,26 +31,6 @@ universe u
 variable {G : Type u} [Group G] [TopologicalSpace G]
 
 namespace UnitaryRep
-
-/-- The orthogonal complement of an invariant subspace of a unitary representation is
-invariant. -/
-theorem mapsTo_orthogonal (π : UnitaryRep G) {U : Submodule ℂ π.H}
-    (hU : ∀ g, ∀ v ∈ U, π.ρ g v ∈ U) : ∀ g, ∀ v ∈ Uᗮ, π.ρ g v ∈ Uᗮ := by
-  intro g v hv
-  rw [Submodule.mem_orthogonal] at hv ⊢
-  intro u hu
-  change ⟪u, π.toContRepresentation g v⟫_ℂ = 0
-  rw [π.isUnitary.inner_map_right]
-  exact hv _ (hU g⁻¹ u hu)
-
-/-- The orthogonal projection onto a closed invariant subspace commutes with the action. -/
-theorem starProjection_map (π : UnitaryRep G) {U : Submodule ℂ π.H} [U.HasOrthogonalProjection]
-    (hU : ∀ g, ∀ v ∈ U, π.ρ g v ∈ U) (g : G) (v : π.H) :
-    U.starProjection (π.ρ g v) = π.ρ g (U.starProjection v) := by
-  apply Submodule.eq_starProjection_of_mem_orthogonal
-  · exact hU g _ (U.starProjection_apply_mem v)
-  · rw [← map_sub]
-    exact π.mapsTo_orthogonal hU g _ (U.sub_starProjection_mem_orthogonal v)
 
 /-- The `K`-fixed vectors form a closed subspace. -/
 theorem isClosed_fixedSpace (π : UnitaryRep G) (K : Subgroup G) :
@@ -117,7 +95,7 @@ noncomputable def subrep (π : UnitaryRep G) (W : Submodule ℂ π.H) (hW : IsCl
   { H := W
     toContRepresentation := π.toContRepresentation.subrepresentation W hWi
     isUnitary := π.isUnitary.subrepresentation hWi
-    strongCont := fun v => (π.strongCont v).subtype_mk _ }
+    strongCont := ContRepresentation.continuous_subrepresentation_apply π.strongCont }
 
 /-- The inclusion of a subrepresentation, as an isometric intertwiner. -/
 theorem exists_isometry_subrep (π : UnitaryRep G) (W : Submodule ℂ π.H)
@@ -183,13 +161,13 @@ theorem exists_isIrreducible_of_fixedSpace (π : UnitaryRep G) (K : Subgroup G)
     have : CompleteSpace U := hUc.completeSpace_coe
     -- the projection onto `U` preserves `π^K` and `W'`
     have hPFx : ∀ v ∈ Fx, U.starProjection v ∈ Fx := fun v hv k hk => by
-      rw [← π.starProjection_map hUi, hv k hk]
+      rw [← π.isUnitary.starProjection_apply_comm hUi, hv k hk]
     have hPW' : ∀ v ∈ W', v - U.starProjection v ∈ W' := fun v hv =>
       W'.sub_mem hv (hUW' (U.starProjection_apply_mem v))
     set U' := Uᗮ ⊓ W'
     have hU'c : IsClosed (U' : Set π.H) := (Submodule.isClosed_orthogonal U).inter hW'c
     have hU'i : ∀ g, ∀ v ∈ U', π.ρ g v ∈ U' := fun g v hv =>
-      ⟨π.mapsTo_orthogonal hUi g v hv.1, hW'i g v hv.2⟩
+      ⟨π.isUnitary.apply_mem_orthogonal hUi g hv.1, hW'i g v hv.2⟩
     -- one of the two parts of the fixed vectors is zero
     have hcase : U ⊓ Fx = ⊥ ∨ U' ⊓ Fx = ⊥ := by
       by_contra! h
@@ -249,59 +227,5 @@ theorem exists_isIrreducible_of_fixedSpace (π : UnitaryRep G) (K : Subgroup G)
       exact this ▸ hy
 
 end UnitaryRep
-
-/-! ### Weak containment -/
-
-/-- Weak containment passes to a subrepresentation embedded by an isometric intertwiner. -/
-theorem WeaklyContainedIn.of_isometry {π π' σ : UnitaryRep G} (h : WeaklyContainedIn π σ)
-    (T : π'.H →ₗᵢ[ℂ] π.H) (hT : ∀ g v, T (π'.ρ g v) = π.ρ g (T v)) :
-    WeaklyContainedIn π' σ := by
-  intro v K hK ε hε
-  obtain ⟨n, w, hw⟩ := h (T v) K hK ε hε
-  refine ⟨n, w, fun g hg => ?_⟩
-  rw [← T.inner_map_map, hT]
-  exact hw g hg
-
-/-- Weak containment is preserved by restriction along a continuous homomorphism. -/
-theorem WeaklyContainedIn.comap {G' : Type u} [Group G'] [TopologicalSpace G'] {π σ : UnitaryRep G'}
-    (h : WeaklyContainedIn π σ) (e : G →* G') (he : Continuous e) :
-    WeaklyContainedIn (π.comap e he) (σ.comap e he) := by
-  intro v K hK ε hε
-  obtain ⟨n, w, hw⟩ := h v (e '' K) (hK.image he) ε hε
-  exact ⟨n, w, fun g hg => hw (e g) ⟨g, hg, rfl⟩⟩
-
-/-- Weak containment is transitive. -/
-theorem WeaklyContainedIn.trans {π σ τ : UnitaryRep G} (h₁ : WeaklyContainedIn π σ)
-    (h₂ : WeaklyContainedIn σ τ) : WeaklyContainedIn π τ := by
-  intro v K hK ε hε
-  obtain ⟨n, w, hw⟩ := h₁ v K hK (ε / 2) (half_pos hε)
-  -- approximate each coefficient of `σ` within `ε / (2 (n + 1))`
-  have hδ : 0 < ε / (2 * (n + 1)) := by positivity
-  choose m u hu using fun i => h₂ (w i) K hK _ hδ
-  refine ⟨∑ i, m i, fun j => u (finSigmaFinEquiv.symm j).1 (finSigmaFinEquiv.symm j).2,
-    fun g hg => ?_⟩
-  have hsum : ∑ j : Fin (∑ i, m i),
-      ⟪τ.ρ g (u (finSigmaFinEquiv.symm j).1 (finSigmaFinEquiv.symm j).2),
-        u (finSigmaFinEquiv.symm j).1 (finSigmaFinEquiv.symm j).2⟫_ℂ =
-      ∑ i, ∑ k, ⟪τ.ρ g (u i k), u i k⟫_ℂ := by
-    rw [← Fintype.sum_sigma (fun p : Σ i, Fin (m i) => ⟪τ.ρ g (u p.1 p.2), u p.1 p.2⟫_ℂ)]
-    exact Equiv.sum_comp finSigmaFinEquiv.symm
-      (fun p : Σ i, Fin (m i) => ⟪τ.ρ g (u p.1 p.2), u p.1 p.2⟫_ℂ)
-  rw [hsum]
-  have h1 := hw g hg
-  have h2 : ‖∑ i, ⟪σ.ρ g (w i), w i⟫_ℂ - ∑ i, ∑ k, ⟪τ.ρ g (u i k), u i k⟫_ℂ‖ ≤
-      ∑ _i : Fin n, ε / (2 * (n + 1)) := by
-    rw [← Finset.sum_sub_distrib]
-    exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ => (hu i g hg).le)
-  rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at h2
-  have h3 : (n : ℝ) * (ε / (2 * (n + 1))) < ε / 2 := by
-    rw [mul_div_assoc', div_lt_div_iff₀ (by positivity) (by norm_num)]
-    nlinarith
-  calc ‖⟪π.ρ g v, v⟫_ℂ - ∑ i, ∑ k, ⟪τ.ρ g (u i k), u i k⟫_ℂ‖
-      ≤ ‖⟪π.ρ g v, v⟫_ℂ - ∑ i, ⟪σ.ρ g (w i), w i⟫_ℂ‖ +
-        ‖∑ i, ⟪σ.ρ g (w i), w i⟫_ℂ - ∑ i, ∑ k, ⟪τ.ρ g (u i k), u i k⟫_ℂ‖ :=
-        norm_sub_le_norm_sub_add_norm_sub _ _ _
-    _ < ε / 2 + ε / 2 := add_lt_add_of_lt_of_le h1 (h2.trans h3.le)
-    _ = ε := add_halves ε
 
 end GSpinGGP

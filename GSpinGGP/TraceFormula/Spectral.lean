@@ -84,72 +84,9 @@ theorem vMGeom_eq_mGeom_vChar {η : CentralCharOn d} (P : VirtualTemp d η) :
 
 `exists_leviFactor` is derived below (`exists_leviFactor_of_commute_mul`) from three inputs on the Levi
 `M = P/U`: Cartier's Corollary 2.3 for `M`, the decomposition `M = C · ι(G̃(F))` with `C` commuting with
-`ι(G̃(F))`, and the weak containment of the restricted regular representation. -/
-
-/-- `GSpin.map` along an isometric embedding is continuous (it is the restriction of the algebra map
-`C(W₁) → C(W₂)`, a linear map of finite-dimensional spaces). -/
-theorem GSpin.continuous_map {V₁ V₂ : Type} [AddCommGroup V₁] [Module F V₁] [Module.Finite F V₁]
-    [AddCommGroup V₂] [Module F V₂] [Module.Finite F V₂] {Q₁ : QuadraticForm F V₁}
-    {Q₂ : QuadraticForm F V₂} (f : Q₁ →qᵢ Q₂) (hf : IsNondeg Q₁) :
-    Continuous (GSpin.map f hf) := by
-  have hm : Continuous (CliffordAlgebra.map f) :=
-    IsModuleTopology.continuous_of_linearMap (CliffordAlgebra.map f).toLinearMap
-  apply continuous_induced_rng.2
-  rw [Units.continuous_iff]
-  exact ⟨hm.comp (Units.continuous_val.comp continuous_subtypeVal),
-    hm.comp (Units.continuous_coe_inv.comp continuous_subtypeVal)⟩
-
-/-- A Levi embedding `ι : G̃(F) → M` is continuous: it is `P(F) → P/U` composed with
-`g ↦ (GSpin.map jW (g_W), GSpin.map jV (g_V))`. -/
-theorem GGPData.IsLeviEmbedding.continuous {FW : IsotropicFlag d.QW} {FV : IsotropicFlag d.QV}
-    {d' : GGPData F} {ι : ↥d'.G →* d.LeviQuot FW FV} (hι : d.IsLeviEmbedding FW FV d' ι) :
-    Continuous ι := by
-  -- `ι = mk ∘ φ` for a continuous `φ : G̃ → P` built from the two embeddings
-  have key : ∀ ψ : ↥d'.G → ↥d.G, Continuous ψ →
-      (∀ g, ∃ p : ↥(d.whittB FW FV), (p : ↥d.G) = ψ g ∧ ι g = QuotientGroup.mk p) →
-      Continuous ι := by
-    intro ψ hψ hg
-    have hmem : ∀ g, ψ g ∈ d.whittB FW FV := fun g => by
-      obtain ⟨p, hp, -⟩ := hg g
-      exact hp ▸ p.2
-    have hφ : Continuous fun g => (⟨ψ g, hmem g⟩ : ↥(d.whittB FW FV)) := hψ.subtype_mk _
-    have heq : (ι : ↥d'.G → d.LeviQuot FW FV) =
-        fun g => QuotientGroup.mk (⟨ψ g, hmem g⟩ : ↥(d.whittB FW FV)) := by
-      funext g
-      obtain ⟨p, hp, hι⟩ := hg g
-      rw [hι]
-      congr 1
-      exact Subtype.ext hp
-    rw [heq]
-    exact continuous_quotient_mk'.comp hφ
-  rcases hι with ⟨jW, jV, -, -, -, -, hg⟩ | ⟨jW, jV, -, -, -, -, hg⟩
-  · exact key _ (d.continuous_pair.comp
-      (((GSpin.continuous_map jW d'.nondeg).comp d'.continuous_fst).prodMk
-        ((GSpin.continuous_map jV d'.nondeg_QV).comp d'.continuous_snd))) hg
-  · exact key _ (d.continuous_pair.comp
-      (((GSpin.continuous_map jW d'.nondeg_QV).comp d'.continuous_snd).prodMk
-        ((GSpin.continuous_map jV d'.nondeg).comp d'.continuous_fst))) hg
-
-/-- **Small compact open subgroups of the Levi quotient** `M = P/U`: every open subgroup of `M`
-contains a compact open subgroup (images of compact open subgroups of `P(F)`, van Dantzig, under
-the open quotient map). -/
-theorem exists_compactOpen_le_leviQuot (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV)
-    (O : Subgroup (d.LeviQuot FW FV)) (hO : IsOpen (O : Set (d.LeviQuot FW FV))) :
-    ∃ K : Subgroup (d.LeviQuot FW FV), K ≤ O ∧ IsOpen (K : Set (d.LeviQuot FW FV)) ∧
-      IsCompact (K : Set (d.LeviQuot FW FV)) := by
-  set N := (d.whittU FW FV).subgroupOf (d.whittB FW FV)
-  have hmk : Continuous (QuotientGroup.mk' N) := continuous_quotient_mk'
-  have hpre : (QuotientGroup.mk' N) ⁻¹' (O : Set _) ∈ 𝓝 (1 : ↥(d.whittB FW FV)) :=
-    (hO.preimage hmk).mem_nhds (by simp [O.one_mem])
-  obtain ⟨KP, hKPo, hKPc, hKPO⟩ := exists_compactOpenSubgroup_subset _ hpre
-  refine ⟨KP.map (QuotientGroup.mk' N), ?_, ?_, ?_⟩
-  · rintro _ ⟨k, hk, rfl⟩
-    exact hKPO hk
-  · rw [Subgroup.coe_map]
-    exact QuotientGroup.isOpenMap_coe _ hKPo
-  · rw [Subgroup.coe_map]
-    exact hKPc.image hmk
-
+`ι(G̃(F))`, and the weak containment of the restricted regular representation.  None of the three is
+available yet: the first is not among the literature axioms (which state Cartier's corollary for
+`G(F)` only), the other two are unproved. -/
 
 /-- **Compact open subgroups `L · ι(K̃)` of the Levi.**  Suppose every `m ∈ M` is `c · ι(g)` with
 `c` commuting with `ι(G̃(F))` (`M = C · ι(G̃)`, `C` the centralizer of `ι(G̃(F))`; this is not a
@@ -195,7 +132,7 @@ theorem exists_basis_of_commute_mul {FW : IsotropicFlag d.QW} {FV : IsotropicFla
   have : SigmaCompactSpace (↥C × ↥d'.G) := inferInstance
   have hφo : IsOpenMap φ := φ.isOpenMap_of_sigmaCompact hφs hφc
   -- a compact open `K_M ≤ O` and a compact open `K' ≤ ι⁻¹(K_M)`
-  obtain ⟨KM, hKMO, hKMo, hKMc⟩ := exists_compactOpen_le_leviQuot d FW FV O hO
+  obtain ⟨KM, hKMO, hKMo, hKMc⟩ := GGPData.exists_compactOpen_le_leviQuot d FW FV O hO
   obtain ⟨K', hK'o, hK'c, hK'sub⟩ := exists_compactOpenSubgroup_subset (ι ⁻¹' (KM : Set (d.LeviQuot FW FV)))
     ((hKMo.preimage hιc).mem_nhds (by rw [Set.mem_preimage, map_one]; exact KM.one_mem))
   set S : Subgroup (↥C × ↥d'.G) := (KM.comap C.subtype).prod K'
@@ -227,10 +164,16 @@ theorem exists_basis_of_commute_mul {FW : IsotropicFlag d.QW} {FV : IsotropicFla
   *Representations of p-adic groups: a survey*, PSPUM 33 Part 1 (1979), §2.7, p. 133: the smooth
   vectors are dense and `σ^∞` is admissible; `M` is the group of `F`-points of a connected reductive
   group).  The same statement for `G(F)` is the axiom `cartier_smoothVectors_dense_admissible`;
-* `hstr`: `M = C · ι(G̃(F))` with `C` the centralizer of `ι(G̃(F))` (the Levi subgroups of `GSpin`:
-  M. Asgari, *Local L-functions for split spinor groups*, Canad. J. Math. 54 (2002), 673–693, §2);
+* `hstr`: `M = C · ι(G̃(F))` with `C` the centralizer of `ι(G̃(F))`, in the Clifford-algebra model of
+  `P/U` used here (M. Asgari, *Local L-functions for split spinor groups*, Canad. J. Math. 54 (2002),
+  673–693, §2, gives the abstract isomorphism `M ≅ ∏ GL × GSpin`; the decomposition in this model is
+  own work);
 * `hreg`: the restriction of the regular representation of `M` to `G̃(F)` is weakly contained in the
   regular representation of `G̃(F)`.
+
+None of the three inputs is available yet: `hcart` is not a literature axiom of the project (the
+axiom `cartier_smoothVectors_dense_admissible` is for `G(F)`, not for `M`), and `hstr`, `hreg` are
+unproved.
 
 Proof: a nonzero smooth vector `v` is fixed by an open subgroup `O`; take `L ⊔ ι(K̃) ≤ O` compact
 open with `L` commuting with `ι(G̃(F))` (`exists_basis_of_commute_mul`).  Then `σ^L` is a closed
@@ -292,11 +235,13 @@ theorem exists_leviFactor_of_commute_mul {η : CentralCharOn d} {D : d.ParIndDat
 irreducible tempered `σ̃` of `G̃(F)` embeds isometrically and equivariantly into `σ ∘ ι`.
 
 Ingredients: `M(F) = C · ι(G̃(F))` with `C` (the general linear part) commuting with
-`ι(G̃(F))`, `C ∩ ι(G̃(F))` central (the Levi subgroups of `GSpin`: M. Asgari, *Local L-functions
-for split spinor groups*, Canad. J. Math. 54 (2002), 673–693, §2); admissibility of `σ`, which
-gives an irreducible subrepresentation of `σ ∘ ι`; `σ̃` is tempered since `σ` is weakly contained
-in the regular representation of `M(F)`.  Proved from these three inputs in
-`exists_leviFactor_of_commute_mul`.  Status: SORRY. -/
+`ι(G̃(F))`, `C ∩ ι(G̃(F))` central (own, in the Clifford-algebra model of `P/U`; abstractly
+`M ≅ ∏ GL × GSpin`, M. Asgari, *Local L-functions for split spinor groups*, Canad. J. Math. 54
+(2002), 673–693, §2); admissibility of `σ` (Cartier's Corollary 2.3 for `M`), which gives an
+irreducible subrepresentation of `σ ∘ ι`; `σ̃` is tempered since `σ` is weakly contained in the
+regular representation of `M(F)`.  Proved from these three inputs in
+`exists_leviFactor_of_commute_mul`; none of them is available yet (Cartier's corollary is a literature
+axiom here only for `G(F)`; the other two are unproved).  Status: SORRY. -/
 theorem exists_leviFactor {η : CentralCharOn d} {D : d.ParIndData} (hD : d.IsTempIndData η D)
     {d' : GGPData F} {ι : ↥d'.G →* d.LeviQuot D.FW D.FV}
     (hι : d.IsLeviEmbedding D.FW D.FV d' ι) :
