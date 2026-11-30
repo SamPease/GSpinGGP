@@ -3,6 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.TraceFormula.JHatScale
+import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
 # `ĵ(O, ·)` across a central orthogonal summand
@@ -481,5 +482,178 @@ theorem isOrbitMeasure_map_of_central (ψ : NontrivialAddChar F)
     exact Set.preimage_image_eq _ φ.injective
 
 end OrbitMeasure
+
+/-! ## `ĵ` across a central orthogonal summand -/
+
+section JHat
+
+/-- A function of the second coordinate only is locally integrable for a product with a locally
+finite first factor. -/
+theorem locallyIntegrable_comp_snd {X Y : Type*} [TopologicalSpace X] [MeasurableSpace X]
+    [TopologicalSpace Y] [MeasurableSpace Y] {μ : Measure X} {ν : Measure Y}
+    [IsLocallyFiniteMeasure μ] [SFinite μ] [SFinite ν] {g : Y → ℂ} (hg : LocallyIntegrable g ν) :
+    LocallyIntegrable (fun p : X × Y => g p.2) (μ.prod ν) := by
+  intro p
+  obtain ⟨U, hU, hUint⟩ := hg p.2
+  obtain ⟨V, hV, hVfin⟩ := μ.finiteAt_nhds p.1
+  refine ⟨V ×ˢ U, prod_mem_nhds hV hU, ?_⟩
+  haveI : IsFiniteMeasure (μ.restrict V) := isFiniteMeasure_restrict.mpr hVfin.ne
+  unfold IntegrableOn
+  rw [← Measure.prod_restrict]
+  exact Integrable.comp_snd hUint (μ.restrict V)
+
+variable [PAdicField F] [TopologicalSpace A] [Module.Finite F A] [IsModuleTopology F A]
+  {G : Subgroup Aˣ} {𝔥 𝔪 : LieSubalgebra F A} {𝔷 : Submodule F A} {b : LinearMap.BilinForm F A}
+
+/-- **`ĵ` across a central orthogonal summand, at the level of the defining property.**  Let
+`𝔥 = 𝔷 ⊕ 𝔪` (`Φ : 𝔷 × 𝔪 ≃ 𝔥`, `(z, m) ↦ z + m`) with `𝔷` central and semisimple,
+`b(𝔷, 𝔪) = 0`, `b` nondegenerate on `𝔥` and on `𝔪`, and let the orbit measure of `O` on `𝔥` be the
+push-forward of that of `O'` on `𝔪`.  If `j'` represents `f' ↦ μ_{O'}(f̂')` on `𝔪` (`IsJHat`), then
+`j' ∘ pr_𝔪` represents `f ↦ μ_O(f̂)` on `𝔥`.
+
+The self-dual measure of `𝔥` is `κ · (λ × dY)` for a Haar measure `λ` on `𝔷`, `dY` the self-dual
+measure of `𝔪` and some `κ > 0` (uniqueness of Haar measure); both sides of the defining identity
+are linear in the measure of `𝔥`, so `κ` cancels.  On `𝔪 ⊇ supp μ_O`, `f̂ = κ f̂₁` with
+`f₁(Y) = ∫_𝔷 f(z + Y) dz` (Fubini, `b(𝔷, 𝔪) = 0`), a test function on `𝔪`; and
+`∫_𝔥 f · (j' ∘ pr_𝔪) = κ ∫_𝔪 f₁ j'`. -/
+theorem isJHat_comp_of_central [PerfectField F] (ψ : NontrivialAddChar F) (h : 𝔪 ≤ 𝔥)
+    (horth : ∀ Z ∈ 𝔷, ∀ Y ∈ 𝔪, b Z Y = 0) (hcen : ∀ Z ∈ 𝔷, ∀ a : A, Commute Z a)
+    (hss : ∀ Z ∈ 𝔷, IsSS F Z)
+    (hnd𝔥 : (restrictForm 𝔥 b).Nondegenerate) (hnd𝔪 : (restrictForm 𝔪 b).Nondegenerate)
+    (Φ : (↥𝔷 × ↥𝔪) ≃ₗ[F] ↥𝔥) (hΦ : ∀ p, (Φ p : A) = (p.1 : A) + (p.2 : A))
+    {O' : NilOrbit G 𝔪} {O : NilOrbit G 𝔥}
+    (hμO : orbitMeasure G 𝔥 b ψ O =
+      (orbitMeasure G 𝔪 b ψ O').map fun m : ↥𝔪 => (⟨m, h m.2⟩ : ↥𝔥))
+    {j' : ↥𝔪 → ℂ} (hj' : IsJHat G 𝔪 b ψ O' j') :
+    IsJHat G 𝔥 b ψ O (fun Y => j' (Φ.symm Y).2) := by
+  -- instances
+  haveI := t2Space_of_moduleTopology F A
+  haveI := isTopologicalRing_of_moduleTopology F A
+  haveI := isModuleTopology_lieSubalgebra 𝔥
+  haveI := isModuleTopology_lieSubalgebra 𝔪
+  haveI := isTopologicalAddGroup_lieSubalgebra 𝔥
+  haveI := isTopologicalAddGroup_lieSubalgebra 𝔪
+  obtain ⟨_, _, _, _, _⟩ := lieSubalgebra_topology 𝔥
+  obtain ⟨_, _, _, _, _⟩ := lieSubalgebra_topology 𝔪
+  haveI := submodule_isModuleTopology 𝔷
+  haveI := submodule_isTopologicalAddGroup 𝔷
+  obtain ⟨_, _, _, _, _⟩ := submodule_topology 𝔷
+  letI : MeasurableSpace ↥𝔷 := borel ↥𝔷
+  haveI : BorelSpace ↥𝔷 := ⟨rfl⟩
+  have hsd𝔥 := isSelfDual_selfDualHaar_of_nondegenerate 𝔥 hnd𝔥 ψ
+  have hsd𝔪 := isSelfDual_selfDualHaar_of_nondegenerate 𝔪 hnd𝔪 ψ
+  haveI := hsd𝔥.1
+  haveI := hsd𝔪.1
+  set lam : Measure ↥𝔷 := Measure.addHaar
+  -- `Φ` as a homeomorphism and a measurable equivalence
+  have hΦc : Continuous Φ := IsModuleTopology.continuous_of_linearMap Φ.toLinearMap
+  have hΦc' : Continuous Φ.symm := IsModuleTopology.continuous_of_linearMap Φ.symm.toLinearMap
+  let eΦ : (↥𝔷 × ↥𝔪) ≃ₜ ↥𝔥 := ⟨Φ.toEquiv, hΦc, hΦc'⟩
+  let mΦ := eΦ.toMeasurableEquiv
+  have hmΦ : (mΦ : (↥𝔷 × ↥𝔪) → ↥𝔥) = Φ := rfl
+  set ν : Measure ↥𝔥 := (lam.prod (selfDualHaar 𝔪 b ψ)).map mΦ
+  haveI : (lam.prod (selfDualHaar 𝔪 b ψ)).IsAddHaarMeasure := inferInstance
+  haveI : ν.IsAddHaarMeasure :=
+    Φ.toAddEquiv.isAddHaarMeasure_map (lam.prod (selfDualHaar 𝔪 b ψ)) hΦc hΦc'
+  have hκ := Measure.isAddLeftInvariant_eq_smul (selfDualHaar 𝔥 b ψ) ν
+  set κ := Measure.addHaarScalarFactor (selfDualHaar 𝔥 b ψ) ν
+  have hκ0 : κ ≠ 0 := by
+    intro h0
+    rw [h0, zero_smul] at hκ
+    exact (Measure.IsAddHaarMeasure.toIsOpenPosMeasure (μ := (selfDualHaar 𝔥 b ψ))).open_pos Set.univ isOpen_univ
+      Set.univ_nonempty (by rw [hκ]; rfl)
+  -- the projection and the regular sets
+  set P : ↥𝔥 → ↥𝔪 := fun Y => (Φ.symm Y).2 with hPdef
+  have hPc : Continuous P := continuous_snd.comp hΦc'
+  have hdecomp : ∀ Y : ↥𝔥, (Y : A) = ((Φ.symm Y).1 : A) + ((Φ.symm Y).2 : A) := fun Y => by
+    rw [← hΦ, LinearEquiv.apply_symm_apply]
+  have hreg : ∀ Y : ↥𝔥, IsRegularSS 𝔥 (Y : A) → IsRegularSS 𝔪 ((P Y : ↥𝔪) : A) := fun Y hY => by
+    have hz := (Φ.symm Y).1.2
+    refine isRegularSS_of_central_add h (hcen _ hz) (hss _ (neg_mem hz)) ?_
+    rw [← hdecomp]; exact hY
+  -- the composite as a function on the product
+  have hcomp : (fun Y => j' (Φ.symm Y).2) ∘ mΦ = fun p : ↥𝔷 × ↥𝔪 => j' p.2 := by
+    funext p; simp [hmΦ]
+  have hloc : LocallyIntegrable (fun p : ↥𝔷 × ↥𝔪 => j' p.2) (lam.prod (selfDualHaar 𝔪 b ψ)) :=
+    locallyIntegrable_comp_snd hj'.2.1
+  have hlocν : LocallyIntegrable (fun Y => j' (Φ.symm Y).2) ν := by
+    rw [show ν = (lam.prod (selfDualHaar 𝔪 b ψ)).map eΦ from rfl, locallyIntegrable_map_homeomorph]
+    have e : ((fun Y => j' (Φ.symm Y).2) ∘ ⇑eΦ) = fun p => j' p.2 := by
+      funext p
+      show j' (Φ.symm (Φ p)).2 = _
+      rw [Φ.symm_apply_apply]
+    rw [e]
+    exact hloc
+  refine ⟨hj'.1.comp hPc.continuousOn fun Y hY => hreg Y hY, ?_, fun f hf => ?_⟩
+  · rw [hκ, locallyIntegrable_nnreal_smul_iff hκ0]
+    exact hlocν
+  -- the test function `f₁` on `𝔪`
+  set g : ↥𝔷 × ↥𝔪 → ℂ := fun p => f (Φ p) with hgdef
+  have hg : IsTestFn g := ⟨hf.1.comp_continuous hΦc, hf.2.comp_homeomorph eΦ⟩
+  set f₁ : ↥𝔪 → ℂ := fun w => ∫ z, g (z, w) ∂lam with hf₁def
+  have hf₁ : IsTestFn f₁ := by
+    refine ⟨?_, ?_⟩
+    · have hev := TauCeti.eventually_forall_apply_addAct_eq_of_hasCompactSupport (G := ↥𝔪)
+        hg.1 hg.2 (act := fun p v => (p.1, p.2 + v)) (by fun_prop) (fun p => by simp)
+        (fun p v => by simp)
+      refine (IsLocallyConstant.iff_eventually_eq _).2 fun w => ?_
+      have ht : Tendsto (fun w' : ↥𝔪 => w' - w) (𝓝 w) (𝓝 0) :=
+        (continuous_id.sub continuous_const).tendsto' w 0 (sub_self w)
+      filter_upwards [ht hev] with w' hw'
+      simp only [hf₁def]
+      congr 1
+      funext z
+      have := hw' (z, w)
+      simpa using this
+    · refine HasCompactSupport.intro (hg.2.isCompact.image continuous_snd) fun w hw => ?_
+      simp only [hf₁def]
+      refine integral_eq_zero_of_ae (Eventually.of_forall fun z => ?_)
+      exact image_eq_zero_of_notMem_tsupport fun hz => hw ⟨(z, w), hz, rfl⟩
+  -- integrability on the product
+  have hψc : ∀ Y' : ↥𝔪, Continuous fun p : ↥𝔷 × ↥𝔪 =>
+      (ψ (b ((p.1 : A) + (p.2 : A)) (Y' : A)) : ℂ) := by
+    intro Y'
+    have hb : Continuous fun a : A => b a (Y' : A) :=
+      IsModuleTopology.continuous_of_linearMap (b.flip (Y' : A))
+    exact (continuous_subtypeVal.comp ψ.continuous).comp
+      (hb.comp ((continuous_subtypeVal.comp continuous_fst).add
+        (continuous_subtypeVal.comp continuous_snd)))
+  have hint1 : ∀ Y' : ↥𝔪, Integrable (fun p : ↥𝔷 × ↥𝔪 =>
+      g p * (ψ (b ((p.1 : A) + (p.2 : A)) (Y' : A)) : ℂ)) (lam.prod (selfDualHaar 𝔪 b ψ)) := fun Y' =>
+    (hg.1.continuous.mul (hψc Y')).integrable_of_hasCompactSupport (hg.2.mul_right)
+  have hint2 : Integrable (fun p : ↥𝔷 × ↥𝔪 => g p * j' p.2) (lam.prod (selfDualHaar 𝔪 b ψ)) := by
+    simpa [smul_eq_mul] using hloc.integrable_smul_left_of_hasCompactSupport hg.1.continuous hg.2
+  -- the Fourier transform on `𝔪`
+  have hfour : ∀ Y' : ↥𝔪, fourierLie 𝔥 b ψ f ⟨Y', h Y'.2⟩ = (κ : ℂ) * fourierLie 𝔪 b ψ f₁ Y' := by
+    intro Y'
+    unfold fourierLie fourierWRT
+    change ∫ W, f W * ψ (restrictForm 𝔥 b W ⟨Y', h Y'.2⟩) ∂(selfDualHaar 𝔥 b ψ) = _
+    rw [hκ, integral_smul_nnreal_measure, NNReal.smul_def, Complex.real_smul,
+      integral_map_equiv mΦ]
+    congr 1
+    have e : ∀ x : ↥𝔷 × ↥𝔪, f (mΦ x) * ψ (restrictForm 𝔥 b (mΦ x) ⟨Y', h Y'.2⟩) =
+        g x * (ψ (b ((x.1 : A) + (x.2 : A)) (Y' : A)) : ℂ) := fun x => by
+      show f (Φ x) * ψ (b ((Φ x : ↥𝔥) : A) (Y' : A)) = _
+      rw [hΦ]
+    rw [integral_congr_ae (Eventually.of_forall e), integral_prod_symm _ (hint1 Y')]
+    refine integral_congr_ae (Eventually.of_forall fun w => ?_)
+    dsimp only
+    rw [← integral_mul_const]
+    refine integral_congr_ae (Eventually.of_forall fun z => ?_)
+    show g (z, w) * ψ (b ((z : A) + (w : A)) (Y' : A)) = g (z, w) * ψ (b (w : A) (Y' : A))
+    rw [map_add, LinearMap.add_apply, horth _ z.2 _ Y'.2, zero_add]
+  set μO' := orbitMeasure G 𝔪 b ψ O'
+  have hemb := measurableEmbedding_inclusion (F := F) h
+  rw [hμO, hemb.integral_map]
+  simp_rw [hfour]
+  rw [integral_const_mul, hj'.2.2 f₁ hf₁, hκ, integral_smul_nnreal_measure, NNReal.smul_def,
+    Complex.real_smul, integral_map_equiv mΦ]
+  congr 1
+  rw [integral_prod_symm _ (by simpa [hcomp, hmΦ, hgdef] using hint2)]
+  refine integral_congr_ae (Eventually.of_forall fun w => ?_)
+  simp only [hf₁def, hmΦ, LinearEquiv.symm_apply_apply]
+  rw [← integral_mul_const]
+
+end JHat
 
 end GSpinGGP
