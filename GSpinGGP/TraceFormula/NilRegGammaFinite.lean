@@ -64,6 +64,13 @@ theorem exists_killPart_of_mapsTo {Q : QuadraticForm K V} {U : Submodule K V}
   · simpa using sumEnd_left hc 0 (N.restrict hNB) ⟨a, ha⟩
   · exact sumEnd_right hc 0 (N.restrict hNB) ⟨b, hb⟩
 
+omit [Invertible (2 : K)] in
+/-- A nilpotent element of `gspin(V)` has Clifford trace `0`, so lies in `so_Cliff(V)`. -/
+theorem mem_soSub_of_isNilpotent [Module.Finite K V] {Q : QuadraticForm K V} {X : CliffordAlgebra Q} (hX : X ∈ gspin Q) (hn : IsNilpotent X) :
+    X ∈ soSub Q :=
+  ⟨hX, (LinearMap.isNilpotent_trace_of_isNilpotent
+    (hn.map (Algebra.lmul K (CliffordAlgebra Q)))).eq_zero⟩
+
 end KillPart
 
 namespace GGPData
@@ -290,6 +297,87 @@ theorem commute_of_specP_fix_orthogonal {V : Type*} [AddCommGroup V] [Module F V
       LinearMap.ext fun v => Subtype.ext (by
         change specP Q γ (v : V) = v; rw [hγv]; exact hgB v (hnegB v v.2))
     rw [hid, LinearMap.det_id]
+
+/-- **Two regular nilpotent elements of `𝔤_x` in the same `O_ν` on the even factors are
+`G_x(F)`-conjugate**, `x ∈ Γ(G,H)`. On each of `W'_x`, `V'_x` the restrictions are conjugate by an
+isometry of determinant `1` fixing the orthogonal complement
+(`exists_isometry_conj_of_finrank_soCent_eq`: one Jordan block on an odd factor, `O_ν` on an even
+factor of dimension `≥ 4`, `0` on an even factor of dimension `≤ 2`); off `W'_x`, `V'_x` both
+elements vanish (`adV_fst_eq_zero_of_isNilpotent_diag`, `adV_snd_eq_zero_of_isNilpotent_diag`). The
+isometries lift to `GSpin` (`gspin_specP_surjective_SO`) commuting with `x`
+(`commute_of_specP_fix_orthogonal`). -/
+theorem exists_conj_of_isRegularNil_diag {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt x)
+    {Y Y' : d.ambient}
+    (hY : IsRegularNil (lieCentralizer d.lie (((d.diag x : d.G) : d.ambientˣ) : d.ambient)) Y)
+    (hY' : IsRegularNil (lieCentralizer d.lie (((d.diag x : d.G) : d.ambientˣ) : d.ambient)) Y')
+    {νW νV : F} (hνW : νW ≠ 0) (hνV : νV ≠ 0)
+    (hW : Even (finrank F (fixedSub x)) → 4 ≤ finrank F (fixedSub x) →
+      IsInOrbitNu d.QW (fixedSub x) νW (adV d.QW Y.1) ∧
+        IsInOrbitNu d.QW (fixedSub x) νW (adV d.QW Y'.1))
+    (hV : Even (finrank F (fixedSub (d.incl x))) → 4 ≤ finrank F (fixedSub (d.incl x)) →
+      IsInOrbitNu d.QV (fixedSub (d.incl x)) νV (adV d.QV Y.2) ∧
+        IsInOrbitNu d.QV (fixedSub (d.incl x)) νV (adV d.QV Y'.2)) :
+    ∃ γ ∈ grpCentralizer d.G ((d.diag x : d.G) : d.ambientˣ),
+      ((γ : d.ambientˣ) : d.ambient) * Y * ((γ⁻¹ : d.ambientˣ) : d.ambient) = Y' := by
+  obtain ⟨hY1, hY2, hn1, hn2, hm1, hm2⟩ := d.isRegularNil_diag_factors x hY
+  obtain ⟨hY1', hY2', hn1', hn2', hm1', hm2'⟩ := d.isRegularNil_diag_factors x hY'
+  have hcW := d.isCompl_fixedSub_W hx
+  have hcV := d.isCompl_fixedSub_V hx
+  have hg1 := (mem_lieCentralizer.mp hY1).1
+  have hg2 := (mem_lieCentralizer.mp hY2).1
+  have hg1' := (mem_lieCentralizer.mp hY1').1
+  have hg2' := (mem_lieCentralizer.mp hY2').1
+  obtain ⟨hA, -⟩ := finrank_lieCentralizer_fixed d.nondeg x hcW hY1
+  obtain ⟨hA', -⟩ := finrank_lieCentralizer_fixed d.nondeg x hcW hY1'
+  obtain ⟨hAV, -⟩ := finrank_lieCentralizer_fixed d.nondeg_QV (d.incl x) hcV hY2
+  obtain ⟨hAV', -⟩ := finrank_lieCentralizer_fixed d.nondeg_QV (d.incl x) hcV hY2'
+  obtain ⟨gW, hgW1, hgWB, hgWU⟩ := exists_isometry_conj_of_finrank_soCent_eq d.nondeg hcW hνW
+    (bform_adV hg1) (bform_adV hg1') (isNilpotent_adV hg1 hn1) (isNilpotent_adV hg1' hn1') hA hA'
+    (finrank_soCent_fixed_eq_of_forall_le d.nondeg x hcW hY1 hm1 hA)
+    (finrank_soCent_fixed_eq_of_forall_le d.nondeg x hcW hY1' hm1' hA') hW
+  obtain ⟨gV, hgV1, hgVB, hgVU⟩ := exists_isometry_conj_of_finrank_soCent_eq d.nondeg_QV hcV hνV
+    (bform_adV hg2) (bform_adV hg2') (isNilpotent_adV hg2 hn2) (isNilpotent_adV hg2' hn2') hAV
+    hAV' (finrank_soCent_fixed_eq_of_forall_le d.nondeg_QV (d.incl x) hcV hY2 hm2 hAV)
+    (finrank_soCent_fixed_eq_of_forall_le d.nondeg_QV (d.incl x) hcV hY2' hm2' hAV') hV
+  obtain ⟨γ₁, h₁⟩ := gspin_specP_surjective_SO d.QW d.nondeg gW.toLinearEquiv
+    (fun v => gW.map_app v) hgW1
+  obtain ⟨γ₂, h₂⟩ := gspin_specP_surjective_SO d.QV d.nondeg_QV gV.toLinearEquiv
+    (fun v => gV.map_app v) hgV1
+  have hc₁ := commute_of_specP_fix_orthogonal d.nondeg x hx.1 hcW gW hgW1 hgWB γ₁ h₁
+  have hc₂ := commute_of_specP_fix_orthogonal d.nondeg_QV (d.incl x) (d.isSS_incl hx.1) hcV gV
+    hgV1 hgVB γ₂ h₂
+  set γ : d.G := d.pair (γ₁, γ₂)
+  have hconj : ∀ Z : d.ambient, ((γ : d.ambientˣ) : d.ambient) * Z *
+      (((γ : d.ambientˣ)⁻¹ : d.ambientˣ) : d.ambient) =
+      (((γ₁ : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) * Z.1 *
+          (((γ₁ : (CliffordAlgebra d.QW)ˣ)⁻¹ : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW),
+        ((γ₂ : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) * Z.2 *
+          (((γ₂ : (CliffordAlgebra d.QV)ˣ)⁻¹ : (CliffordAlgebra d.QV)ˣ) :
+            CliffordAlgebra d.QV)) := by
+    intro Z
+    have hi : (γ : d.ambientˣ)⁻¹ = ((d.pair (γ₁⁻¹, γ₂⁻¹) : d.G) : d.ambientˣ) := by
+      rw [← Subgroup.coe_inv, ← map_inv]; rfl
+    rw [hi]; rfl
+  refine ⟨γ, ⟨γ.2, ?_⟩, ?_⟩
+  · refine Subgroup.mem_centralizer_singleton_iff.mpr ?_
+    refine Units.ext (Prod.ext ?_ ?_)
+    · exact congrArg Units.val hc₁.eq
+    · exact congrArg Units.val hc₂.eq
+  · rw [hconj]
+    refine Prod.ext (conj_eq_of_specP_conj d.nondeg γ₁ (mem_soSub_of_isNilpotent hg1 hn1)
+      (mem_soSub_of_isNilpotent hg1' hn1') fun v => ?_)
+      (conj_eq_of_specP_conj d.nondeg_QV γ₂ (mem_soSub_of_isNilpotent hg2 hn2)
+      (mem_soSub_of_isNilpotent hg2' hn2') fun v => ?_)
+    · rw [h₁]
+      exact isometry_conj_of_fix_orthogonal hcW gW hgWB hgWU (fun b hb => by
+        rw [d.adV_fst_eq_zero_of_isNilpotent_diag hx hY1 hn1 b hb,
+          d.adV_fst_eq_zero_of_isNilpotent_diag hx hY1' hn1' b hb]
+        exact ⟨zero_mem _, rfl⟩) v
+    · rw [h₂]
+      exact isometry_conj_of_fix_orthogonal hcV gV hgVB hgVU (fun b hb => by
+        rw [d.adV_snd_eq_zero_of_isNilpotent_diag hx hY2 hn2 b hb,
+          d.adV_snd_eq_zero_of_isNilpotent_diag hx hY2' hn2' b hb]
+        exact ⟨zero_mem _, rfl⟩) v
 
 end GGPData
 
