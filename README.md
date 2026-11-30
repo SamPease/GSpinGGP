@@ -56,19 +56,19 @@ present, a single unproved step (`sorry`).
 
 As of November 2026:
 
-- The project builds with 35 declarations containing `sorry`. The main theorem `local_ggp`
-  depends on 16 of them. One is the whole case `F = ℝ, ℂ`, `local_ggp_of_not_isUltrametricDist`.
-  The other 15 are on the path of the non-archimedean case and are of two kinds: the analytic core
+- The project builds with 34 declarations containing `sorry`. The main theorem `local_ggp`
+  depends on 15 of them. One is the whole case `F = ℝ, ℂ`, `local_ggp_of_not_isUltrametricDist`.
+  The other 14 are on the path of the non-archimedean case and are of two kinds: the analytic core
   of the local trace formula (Thesis Ch. 8–12, e.g. the bound on the kernel of the distribution `J`
   and its spectral expansion), and published results that the dissertation adapts to general spin
   groups (see below), plus some smaller lemmas. A `sorry` is a step this project still owes.
 - Results from the literature are assumed as `axiom`s in `GSpinGGP/Literature/`, each with a
   docstring citing its source; they are where the formalization stops, and are not meant to be
-  proved here. `local_ggp` uses 29 of the 31. All of them enter through its non-archimedean case
-  `local_ggp_of_isUltrametricDist`. The other two are `exists_iwasawaPair_xi_sq_integrable`
-  (Waldspurger 2003, Lemme II.1.5), intended as an input of the estimates of Thesis Ch. 8 and 10,
-  and `waldspurger2010_lemme_6_1_exists_thetaF` (Waldspurger's `θ_f` on `so(V)`), intended as an
-  input of the descent when `W` is a hyperbolic plane (`exists_isThetaFW1_of_hypW`).
+  proved here. `local_ggp` uses 30 of the 31. All of them enter through its non-archimedean case
+  `local_ggp_of_isUltrametricDist`. The other one is `exists_iwasawaPair_xi_sq_integrable`
+  (Waldspurger 2003, Lemme II.1.5), intended as an input of the estimates of Thesis Ch. 8 and 10.
+  `waldspurger2010_lemme_6_1_exists_thetaF` (Waldspurger's `θ_f` on `so(V)`) enters through the
+  descent when `W` is a hyperbolic plane (`exists_isThetaFW1_of_hypW`, `exists_hypW_descent`).
   `tits_iwasawa_specialStab` (the Iwasawa decomposition for a special maximal compact subgroup
   in lattice form) enters through the existence of special presentations (`exists_specialK`)
   and through the decomposition `g = u a g₀ k` of Waldspurger 2010, §7.2 (`kappa_spec`).

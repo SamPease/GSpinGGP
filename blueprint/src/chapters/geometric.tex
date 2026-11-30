@@ -264,6 +264,41 @@ If $V$ is a hyperbolic plane ($\dim W=1$, $r=0$), the geometric expansion holds 
 $G$ is a split torus, $A_G=G$; then $J(f)=f(1)$, $\theta_f=f$ and $\mgeom(\theta_f)=c_{\theta_f,0}(1)=f(1)$, using a self-dual measure for $\hat j(0,\cdot)=1$.
 \end{proof}
 
+\begin{lemma}[The geometric identity for $W$ a hyperbolic plane]
+\label{hgeom_of_hypW}
+\lean{GSpinGGP.GGPData.hgeom_of_hypW}
+\leanok
+\uses{CentralCharOn, GGPData, ScuspTestFn, mGeom, thetaF}
+(Thesis \S12.4.) For $W$ a hyperbolic plane, a slice neighbourhood $\omega$ of $0$ in $\mathfrak{so}(V)$ small
+enough and $f\in\scusp$ supported in $A_G\exp(\omega)$: $\mgeom(\theta_f)=c_{1}(0)\,c_{\theta_\varphi}(0)$ for
+$\varphi=f_\omega\circ\sigma$ and every $\theta_\varphi$ of W1 \S6.1 for the push-forward of the measure of
+$G(F)/A_G(F)$ to $\SO(V)(F)$.
+\end{lemma}
+\begin{proof}
+\leanok
+The chart $(a,X)\mapsto a\,e^{\sigma X}$ is an open embedding with $dg=c\,da\,dX$; the chart test function
+gives $\theta_f\circ\exp\circ\sigma=\theta_\varphi$ on $\mathfrak{so}(V)_{\mathrm{reg}}$ (the chart constant
+cancels); the germ of $\theta_f$ at $1$ is that of $\theta_\varphi$ at $0$ (the regular orbits match), and
+$\Gamma(G,H)$ is the class of $1$.
+\end{proof}
+
+\begin{lemma}[Descent near $1$ for $W$ a hyperbolic plane]
+\label{exists_hypW_descent}
+\lean{GSpinGGP.GGPData.exists_hypW_descent}
+\leanok
+\uses{CentralCharOn, GGPData, ScuspTestFn, distribJ, mGeom, thetaF}
+(Thesis Prop.~12.4.1(i), Prop.~12.1.1(iv) for this case.) For $W$ a hyperbolic plane there is an invariant
+clopen $\Omega\ni1$ such that for $f\in\scusp$ supported in $\Omega$, $J(f)=\int I(\theta,\varphi,g)\,dg$ (with the
+integrability transfer) and $\mgeom(\theta_f)=c_\theta(0)\,c_{\theta_\varphi}(0)$, for data of W1 \S7.2,
+$\theta=1$ on $\mathfrak{so}(W)$, $\varphi$ very cuspidal on $\mathfrak{so}(V)$ and its $\theta_\varphi$.
+\end{lemma}
+\begin{proof}
+\leanok
+\uses{hgeom_of_hypW}
+The kernel identity $K(f,x)=I(1,\varphi,x)$ and very cuspidality of $\varphi$ give the first two
+conclusions; $\theta_\varphi$ exists by W1 Lemme 6.1; the geometric identity is Lemma~\ref{hgeom_of_hypW}.
+\end{proof}
+
 \begin{lemma}[The case $W$ a hyperbolic plane]
 \label{geomAt_near_of_isHypPlane_W}
 \lean{GSpinGGP.geomAt_near_of_isHypPlane_W}
@@ -273,8 +308,12 @@ Assume (HYP) and $W$ a hyperbolic plane. There is an invariant clopen $\Omega\ni
 expansion holds.
 \end{lemma}
 \begin{proof}
-Not yet formalized. Here $A_{\bar G}=\SO(W)$ is a nontrivial split central torus; the Lie-algebra argument must be
-run modulo $A_{\bar G}$, which the cited literature does not state in this form (\cite{BP} Ch.~10--11 modulo $A_{\bar G}$).
+\leanok
+\uses{exists_hypW_descent, distribJ_convergent}
+Here $A_{\bar G}=\SO(W)$ is a nontrivial split central torus, so the Lie-algebra step is run for $\SO(V)$ with
+$\theta$ on $\mathfrak{so}(W)$: the descent (Lemma~\ref{exists_hypW_descent}), W1 Thm.~7.9 untruncated (with the
+convergence of $J$) and W1's geometric side for $W$ a plane. The remaining unproved step under this lemma is
+the kernel bound (Theorem~\ref{kernelK_bound_scusp}), through the convergence of $J$.
 \end{proof}
 
 \begin{theorem}[The geometric expansion near the centre]
