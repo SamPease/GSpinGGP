@@ -390,9 +390,8 @@ theorem exists_mem_V0sub_norm_eq (hV0 : ∀ x ∈ L.V0sub, L.QV x = 0 → x = 0)
       · rw [ite_eq_right (fun h => hab (Fin.ext (by omega))), ite_eq_right hab, mul_zero]
     · rw [polar_zV_zV (by omega) (hk2 a) (hk2 b), ite_eq_right (by omega), mul_zero, mul_zero]
   obtain ⟨e, he⟩ := exists_isometryEquiv_of_hyp hf hg
-  have hpol : ∀ x y, QuadraticMap.polar L.QV (e x) (e y) = QuadraticMap.polar L.QV x y := by
-    intro x y
-    simp only [QuadraticMap.polar, ← map_add e, e.map_app]
+  have hpol : ∀ x y, QuadraticMap.polar L.QV (e x) (e y) = QuadraticMap.polar L.QV x y :=
+    e.polar_apply
   have horth : ∀ x, (∀ i, QuadraticMap.polar L.QV x (f i) = 0) →
       ∀ i, QuadraticMap.polar L.QV (e x) (g i) = 0 := fun x hx i => by rw [← he i, hpol, hx]
   have horth' : ∀ x, (∀ i, QuadraticMap.polar L.QV x (g i) = 0) →
