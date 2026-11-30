@@ -86,9 +86,11 @@ theorem vMGeom_eq_mGeom_vChar {η : CentralCharOn d} (P : VirtualTemp d η) :
 `exists_leviFactor` is derived below (`exists_leviFactor_of_commute_mul`) from three inputs on the Levi
 `M = P/U`: Cartier's Corollary 2.3 for `M`, the decomposition `M = C · ι(G̃(F))` with `C` commuting with
 `ι(G̃(F))`, and the weak containment of the restricted regular representation.  The decomposition
-is proved (`GGPData.IsLeviEmbedding.exists_commute_mul`), giving `exists_leviFactor_of_cartier_of_reg`;
-the first input is not among the literature axioms (which state Cartier's corollary for `G(F)`
-only), and the third is unproved. -/
+is proved (`GGPData.IsLeviEmbedding.exists_commute_mul`), giving `exists_leviFactor_of_cartier_of_reg`,
+and so is the weak containment (`GGPData.IsLeviEmbedding.weaklyContainedIn_leftRegular`, in
+`TraceFormula/LeviRegular.lean`), giving `exists_leviFactor_of_cartier`.  The only open input is
+Cartier's corollary for `M`, which is not among the literature assumptions (they state Cartier's
+corollary for `G(F)` only). -/
 
 /-- **Compact open subgroups `L · ι(K̃)` of the Levi.**  Suppose every `m ∈ M` is `c · ι(g)` with
 `c` commuting with `ι(G̃(F))` (`M = C · ι(G̃)`, `C` the centralizer of `ι(G̃(F))`; this is not a
@@ -173,9 +175,10 @@ theorem exists_basis_of_commute_mul {FW : IsotropicFlag d.QW} {FV : IsotropicFla
 * `hreg`: the restriction of the regular representation of `M` to `G̃(F)` is weakly contained in the
   regular representation of `G̃(F)`.
 
-`hstr` is proved (`GGPData.IsLeviEmbedding.exists_commute_mul`); `hcart` is not a literature
+`hstr` is proved (`GGPData.IsLeviEmbedding.exists_commute_mul`), and so is `hreg`
+(`GGPData.IsLeviEmbedding.weaklyContainedIn_leftRegular`); `hcart` is not a literature
 assumption of the project (`cartier_smoothVectors_dense_admissible` is stated for `G(F)`, not for
-`M`), and `hreg` is unproved.
+`M`).
 
 Proof: a nonzero smooth vector `v` is fixed by an open subgroup `O`; take `L ⊔ ι(K̃) ≤ O` compact
 open with `L` commuting with `ι(G̃(F))` (`exists_basis_of_commute_mul`).  Then `σ^L` is a closed
@@ -259,7 +262,8 @@ irreducible subrepresentation of `σ ∘ ι`; `σ̃` is tempered since `σ` is w
 regular representation of `M(F)`.  Proved from these three inputs in
 `exists_leviFactor_of_commute_mul`; the decomposition is proved
 (`GGPData.IsLeviEmbedding.exists_commute_mul`), giving `exists_leviFactor_of_cartier_of_reg`;
-Cartier's corollary is assumed here only for `G(F)`, and the weak containment is unproved.
+the weak containment is proved as well (`exists_leviFactor_of_cartier`), so the only open input is
+Cartier's corollary for `M`, which the literature assumptions state only for `G(F)`.
 Status: SORRY. -/
 theorem exists_leviFactor {η : CentralCharOn d} {D : d.ParIndData} (hD : d.IsTempIndData η D)
     {d' : GGPData F} {ι : ↥d'.G →* d.LeviQuot D.FW D.FV}

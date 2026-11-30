@@ -86,36 +86,6 @@ theorem GSpin.map_mem_flagLevi (j : Q' →qᵢ Q) (hQ' : IsNondeg Q') {ι : Type
       rw [polar_eq_two_mul_bform, hperp _ (h0 ▸ ⟨w, rfl⟩), mul_zero]]
     exact Submodule.subset_span ⟨k, rfl, rfl⟩
 
-omit [Module.Finite K V'] in
-/-- A flag splitting whose weight-zero space is the image of an isometric embedding `j` of a
-nondegenerate space orthogonal to the top of the flag, of complementary dimension
-(`exists_flagSplitting_wtSpan_zero`). -/
-theorem exists_flagSplitting_wtSpan_zero_range {V : Type u} [AddCommGroup V] [Module K V]
-    [FiniteDimensional K V] [FiniteDimensional K V'] {Q : QuadraticForm K V} (hQ : IsNondeg Q)
-    (hQ' : IsNondeg Q') (F : IsotropicFlag Q) (j : Q' →qᵢ Q)
-    (horth : ∀ x, ∀ z ∈ F.top, QuadraticMap.polar Q (j x) z = 0)
-    (hdim : finrank K V' + 2 * finrank K F.top = finrank K V) :
-    ∃ (ι : Type u) (_ : Fintype ι) (_ : DecidableEq ι) (b : Basis ι K V) (wt : ι → ℤ),
-      IsFlagSplitting F b wt ∧ wtSpan b wt 0 = LinearMap.range j.toLinearMap := by
-  have h2 : (2 : K) ≠ 0 := two_ne_zero' K
-  have hQ'n : ∀ x, (∀ y, bform Q' x y = 0) → x = 0 := fun x hx => hQ'.1 x hx
-  have hjinj : Function.Injective j := by
-    intro x y hxy
-    rw [← sub_eq_zero]
-    apply hQ'n
-    intro z
-    rw [← bform_isometry j, map_sub, hxy, sub_self]; simp
-  refine exists_flagSplitting_wtSpan_zero hQ F _ ?_ ?_ ?_
-  · rintro _ ⟨x, rfl⟩ z hz
-    have := horth x z hz
-    rw [polar_eq_two_mul_bform] at this
-    exact (mul_eq_zero.1 this).resolve_left h2
-  · rintro _ ⟨x, rfl⟩ hx
-    have : x = 0 := hQ'n x fun y => by
-      rw [← bform_isometry j]; exact hx _ ⟨y, rfl⟩
-    simp [this]
-  · rw [LinearMap.finrank_range_of_inj hjinj]; exact hdim
-
 end MapLevi
 
 namespace GGPData

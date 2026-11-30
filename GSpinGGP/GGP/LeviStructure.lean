@@ -404,6 +404,40 @@ variable {V : Type*} [AddCommGroup V] [Module K V] [FiniteDimensional K V]
 variable {V' : Type*} [AddCommGroup V'] [Module K V'] [FiniteDimensional K V']
 variable {Q : QuadraticForm K V} {Q' : QuadraticForm K V'}
 
+omit [FiniteDimensional K V] [FiniteDimensional K V'] in
+/-- An isometric embedding of a nondegenerate quadratic space is injective (any field with `2`
+invertible). -/
+theorem injective_of_isNondeg (j : Q' →qᵢ Q) (hQ' : IsNondeg Q') : Function.Injective j := by
+  intro x y hxy
+  rw [← sub_eq_zero]
+  apply hQ'.1
+  intro z
+  rw [← bform_isometry j, map_sub, hxy, sub_self]; simp
+
+omit [FiniteDimensional K V] [FiniteDimensional K V'] in
+/-- A flag splitting whose weight-zero space is the image of an isometric embedding `j` of a
+nondegenerate space orthogonal to the top of the flag, of complementary dimension
+(`exists_flagSplitting_wtSpan_zero`). -/
+theorem exists_flagSplitting_wtSpan_zero_range {V : Type u} [AddCommGroup V] [Module K V]
+    [FiniteDimensional K V] {Q : QuadraticForm K V} (hQ : IsNondeg Q)
+    (hQ' : IsNondeg Q') (F : IsotropicFlag Q) (j : Q' →qᵢ Q)
+    (horth : ∀ x, ∀ z ∈ F.top, QuadraticMap.polar Q (j x) z = 0)
+    (hdim : finrank K V' + 2 * finrank K F.top = finrank K V) :
+    ∃ (ι : Type u) (_ : Fintype ι) (_ : DecidableEq ι) (b : Basis ι K V) (wt : ι → ℤ),
+      IsFlagSplitting F b wt ∧ wtSpan b wt 0 = LinearMap.range j.toLinearMap := by
+  have h2 : (2 : K) ≠ 0 := two_ne_zero' K
+  have hQ'n : ∀ x, (∀ y, bform Q' x y = 0) → x = 0 := fun x hx => hQ'.1 x hx
+  refine exists_flagSplitting_wtSpan_zero hQ F _ ?_ ?_ ?_
+  · rintro _ ⟨x, rfl⟩ z hz
+    have := horth x z hz
+    rw [polar_eq_two_mul_bform] at this
+    exact (mul_eq_zero.1 this).resolve_left h2
+  · rintro _ ⟨x, rfl⟩ hx
+    have : x = 0 := hQ'n x fun y => by
+      rw [← bform_isometry j]; exact hx _ ⟨y, rfl⟩
+    simp [this]
+  · rw [LinearMap.finrank_range_of_inj (injective_of_isNondeg j hQ')]; exact hdim
+
 /-- **One factor of the Levi decomposition.**  Let `j : Q' → Q` be an isometric embedding whose
 image `W̃` is orthogonal to the top `Z` of the flag and has dimension `dim V − 2 dim Z`.  Every `p` in
 the flag stabilizer is `c · GSpin.map j h · u` with `c` in the stabilizer acting trivially on `W̃`,
@@ -423,29 +457,13 @@ theorem exists_mul_map_mul_of_mem_flagStab (hQ : IsNondeg Q) (hQ' : IsNondeg Q')
   have hsymm : ∀ x y : V, bform Q x y = bform Q y x := bform_comm Q
   have hQ'n : ∀ x, (∀ y, bform Q' x y = 0) → x = 0 := fun x hx => hQ'.1 x hx
   set Wt := LinearMap.range j.toLinearMap with hWt
-  have hjinj : Function.Injective j := by
-    intro x y hxy
-    rw [← sub_eq_zero]
-    apply hQ'n
-    intro z
-    rw [← bform_isometry j, map_sub, hxy, sub_self]; simp
-  have horthB : ∀ w ∈ Wt, ∀ z ∈ F.top, bform Q w z = 0 := by
-    rintro _ ⟨x, rfl⟩ z hz
-    have := horth x z hz
-    rw [polar_eq_two_mul_bform] at this
-    exact (mul_eq_zero.1 this).resolve_left h2
-  have hnd : ∀ w ∈ Wt, (∀ w' ∈ Wt, bform Q w w' = 0) → w = 0 := by
-    rintro _ ⟨x, rfl⟩ hx
-    have : x = 0 := hQ'n x fun y => by
-      rw [← bform_isometry j]; exact hx _ ⟨y, rfl⟩
-    simp [this]
-  have hdimW : finrank K Wt = finrank K V' := LinearMap.finrank_range_of_inj hjinj
+  have hjinj : Function.Injective j := injective_of_isNondeg j hQ'
   obtain ⟨ι, _, _, b, wt, hs, hW0⟩ :=
-    exists_flagSplitting_wtSpan_zero hQ F Wt horthB hnd (by omega)
+    exists_flagSplitting_wtSpan_zero_range hQ hQ' F j horth hdim
   obtain ⟨m, hm, u, hu, rfl⟩ := hs.exists_mem_flagLevi_mul hQ hp
   set A : V →ₗ[K] V := (specP Q m : V →ₗ[K] V) with hA
   have hmemW : ∀ {v}, v ∈ Wt ↔ wtProj b wt 0 v = v := fun {v} => by
-    rw [← hW0, ← isHomog_iff_mem_wtSpan, isHomog_iff_wtProj]
+    rw [hWt, ← hW0, ← isHomog_iff_mem_wtSpan, isHomog_iff_wtProj]
   have hAW : ∀ v ∈ Wt, A v ∈ Wt := fun v hv => by
     rw [hmemW] at hv ⊢
     have := congr($(hm 0) v)

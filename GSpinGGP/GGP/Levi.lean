@@ -1405,28 +1405,37 @@ instance borelSpace_leviQuot : BorelSpace (d.LeviQuot FW FV) := ⟨rfl⟩
 instance secondCountableTopology_whittB : SecondCountableTopology ↥(d.whittB FW FV) :=
   Topology.IsEmbedding.subtypeVal.secondCountableTopology
 
-/-- **Small compact open subgroups of the Levi quotient** `M = P/U`: every open subgroup of `M`
-contains a compact open subgroup (images of compact open subgroups of `P(F)`, van Dantzig, under
-the open quotient map). -/
-theorem exists_compactOpen_le_leviQuot (O : Subgroup (d.LeviQuot FW FV))
-    (hO : IsOpen (O : Set (d.LeviQuot FW FV))) :
-    ∃ K : Subgroup (d.LeviQuot FW FV), K ≤ O ∧ IsOpen (K : Set (d.LeviQuot FW FV)) ∧
-      IsCompact (K : Set (d.LeviQuot FW FV)) := by
+/-- **van Dantzig for `M = P/U`**: every neighbourhood of `1` in the Levi quotient contains a
+compact open subgroup (the image of one of `P(F)` under the open quotient map). -/
+theorem exists_compactOpenSubgroup_subset_leviQuot :
+    ∀ U ∈ 𝓝 (1 : d.LeviQuot FW FV), ∃ K : Subgroup (d.LeviQuot FW FV),
+      IsOpen (K : Set (d.LeviQuot FW FV)) ∧ IsCompact (K : Set (d.LeviQuot FW FV)) ∧
+      (K : Set (d.LeviQuot FW FV)) ⊆ U := by
+  intro U hU
   have : T2Space ↥d.G := subgroup_t2Space F d.ambient d.G
   have : TotallyDisconnectedSpace ↥d.G := totallyDisconnectedSpace_subgroup F d.ambient d.G
   set N := (d.whittU FW FV).subgroupOf (d.whittB FW FV)
   have hmk : Continuous (QuotientGroup.mk' N) := continuous_quotient_mk'
-  have hpre : (QuotientGroup.mk' N) ⁻¹' (O : Set _) ∈ 𝓝 (1 : ↥(d.whittB FW FV)) :=
-    (hO.preimage hmk).mem_nhds (by simp [O.one_mem])
-  obtain ⟨KP, hKPo, hKPc, hKPO⟩ := exists_compactOpenSubgroup_subset _ hpre
+  have hpre : (QuotientGroup.mk' N) ⁻¹' U ∈ 𝓝 (1 : ↥(d.whittB FW FV)) :=
+    hmk.continuousAt.preimage_mem_nhds (by rw [map_one]; exact hU)
+  obtain ⟨KP, hKPo, hKPc, hKPU⟩ := exists_compactOpenSubgroup_subset _ hpre
   refine ⟨KP.map (QuotientGroup.mk' N), ?_, ?_, ?_⟩
-  · rintro _ ⟨k, hk, rfl⟩
-    exact hKPO hk
   · rw [Subgroup.coe_map]
     exact QuotientGroup.isOpenMap_coe _ hKPo
   · rw [Subgroup.coe_map]
     exact hKPc.image hmk
+  · rintro _ ⟨k, hk, rfl⟩
+    exact hKPU hk
 
+/-- **Small compact open subgroups of the Levi quotient** `M = P/U`: every open subgroup of `M`
+contains a compact open subgroup (`exists_compactOpenSubgroup_subset_leviQuot`). -/
+theorem exists_compactOpen_le_leviQuot (O : Subgroup (d.LeviQuot FW FV))
+    (hO : IsOpen (O : Set (d.LeviQuot FW FV))) :
+    ∃ K : Subgroup (d.LeviQuot FW FV), K ≤ O ∧ IsOpen (K : Set (d.LeviQuot FW FV)) ∧
+      IsCompact (K : Set (d.LeviQuot FW FV)) :=
+  let ⟨K, hKo, hKc, hKO⟩ := d.exists_compactOpenSubgroup_subset_leviQuot FW FV O
+    (hO.mem_nhds O.one_mem)
+  ⟨K, hKO, hKo, hKc⟩
 
 end LeviTop
 

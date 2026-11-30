@@ -13,12 +13,13 @@ restriction `λ_M ∘ ι` of the left regular representation of `M` is weakly co
 regular representation of `H` (`weaklyContainedIn_comap_leftRegular`).  Only left Haar measures
 are used: no unimodularity, no quotient measure on `ι(H)\M`.
 
-* `integral_orbitFun`: for `G` acting on a set `X` and `q₀ ∈ X` with open stabilizer `S`,
+* (private) for `G` acting on a set `X` and `q₀ ∈ X` with open stabilizer `S`,
   `∫_G F(g • q₀) dg = vol(S) · Σ_{q ∈ G • q₀} F(q)` for `F` finitely supported.
-* `exists_inner_leftRegular_comap_eq_sum`: for `φ ∈ L²(M)` right-invariant under a compact open
+* (private) for `φ ∈ L²(M)` right-invariant under a compact open
   `K` and compactly supported, `⟨λ_M(ι g) φ, φ⟩` is exactly a finite sum of diagonal coefficients
   of `λ_H` (split `M/K` into `ι(H)`-orbits; the orbit of `yK` is `H/ι⁻¹(yKy⁻¹)`).
-* `exists_isRightLocConst_eLpNorm_sub_le`: such functions are dense in `L²(M)`.
+* `exists_mem_testFunctions_eLpNorm_sub_le`: test functions are dense in `L²(M)`; each is right
+  invariant under a compact open subgroup (`exists_biInvariant`).
 -/
 
 open MeasureTheory Topology Filter MulAction
@@ -31,14 +32,14 @@ section OrbitFun
 variable {G : Type*} [Group G] {X : Type*} [MulAction G X]
 
 /-- The elements moving `q₀` to `g₀ • q₀` form the left coset `g₀ • Stab(q₀)`. -/
-theorem setOf_smul_eq_smul (q₀ : X) (g₀ : G) :
+private theorem setOf_smul_eq_smul (q₀ : X) (g₀ : G) :
     {g : G | g • q₀ = g₀ • q₀} = g₀ • (stabilizer G q₀ : Set G) := by
   ext g
   rw [Set.mem_ofPred_eq, mem_leftCoset_iff, SetLike.mem_coe, mem_stabilizer_iff, mul_smul,
     inv_smul_eq_iff]
 
 /-- No element moves `q₀` to a point outside its orbit. -/
-theorem setOf_smul_eq_of_notMem {q₀ q : X} (hq : q ∉ orbit G q₀) :
+private theorem setOf_smul_eq_of_notMem {q₀ q : X} (hq : q ∉ orbit G q₀) :
     {g : G | g • q₀ = q} = ∅ := by
   ext g
   simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
@@ -46,7 +47,7 @@ theorem setOf_smul_eq_of_notMem {q₀ q : X} (hq : q ∉ orbit G q₀) :
   exact hq (mem_orbit q₀ g)
 
 /-- `{g | g • q₀ = q}` is open when the stabilizer of `q₀` is open. -/
-theorem isOpen_setOf_smul_eq [TopologicalSpace G] [IsTopologicalGroup G] {q₀ : X} (hS : IsOpen
+private theorem isOpen_setOf_smul_eq [TopologicalSpace G] [IsTopologicalGroup G] {q₀ : X} (hS : IsOpen
     (stabilizer G q₀ : Set G)) (q : X) :
     IsOpen {g : G | g • q₀ = q} := by
   by_cases hq : q ∈ orbit G q₀
@@ -59,7 +60,7 @@ theorem isOpen_setOf_smul_eq [TopologicalSpace G] [IsTopologicalGroup G] {q₀ :
 open scoped Classical in
 /-- An orbit function `g ↦ F(g • q₀)` with `F` supported in `T` is a finite sum of indicators
 of the sets `{g | g • q₀ = q}`. -/
-theorem orbitFun_eq_sum {E : Type*} [AddCommMonoid E] (q₀ : X) (F : X → E) {T : Finset X}
+private theorem orbitFun_eq_sum {E : Type*} [AddCommMonoid E] (q₀ : X) (F : X → E) {T : Finset X}
     (hT : Function.support F ⊆ T) :
     (fun g : G => F (g • q₀)) = fun g => ∑ q ∈ T, {g : G | g • q₀ = q}.indicator (fun _ => F q) g
         := by
@@ -74,7 +75,7 @@ variable [MeasurableSpace G] (μ : Measure G) [μ.IsMulLeftInvariant]
 
 /-- For a left-invariant measure, `{g | g • q₀ = q}` has the measure of the stabilizer when `q`
 is in the orbit of `q₀`. -/
-theorem measure_setOf_smul_eq [TopologicalSpace G] [IsTopologicalGroup G] [BorelSpace G] (q₀ : X)
+private theorem measure_setOf_smul_eq [TopologicalSpace G] [IsTopologicalGroup G] [BorelSpace G] (q₀ : X)
     {q : X} (hq : q ∈ orbit G q₀) :
     μ {g : G | g • q₀ = q} = μ (stabilizer G q₀ : Set G) := by
   obtain ⟨g₀, rfl⟩ := hq
@@ -84,7 +85,7 @@ theorem measure_setOf_smul_eq [TopologicalSpace G] [IsTopologicalGroup G] [Borel
 
 /-- An orbit function of a finitely supported `F` is in `Lᵖ` when the stabilizer is open of
 finite measure. -/
-theorem memLp_orbitFun [TopologicalSpace G] [IsTopologicalGroup G] [BorelSpace G]
+private theorem memLp_orbitFun [TopologicalSpace G] [IsTopologicalGroup G] [BorelSpace G]
     {E : Type*} [NormedAddCommGroup E] (p : ℝ≥0∞) {q₀ : X}
     (hS : IsOpen (stabilizer G q₀ : Set G)) (hSf : μ (stabilizer G q₀ : Set G) ≠ ∞)
     (F : X → E) (hF : (Function.support F).Finite) :
@@ -101,7 +102,7 @@ open scoped Classical in
 /-- **Integral of an orbit function**: `∫_G F(g • q₀) dμ = μ(Stab q₀) · Σ_{q ∈ T ∩ G • q₀} F(q)`
 for `F` supported in the finite set `T`, `μ` left-invariant, the stabilizer open of finite
 measure. -/
-theorem integral_orbitFun [TopologicalSpace G] [IsTopologicalGroup G] [BorelSpace G]
+private theorem integral_orbitFun [TopologicalSpace G] [IsTopologicalGroup G] [BorelSpace G]
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
     {q₀ : X} (hS : IsOpen (stabilizer G q₀ : Set G)) (hSf : μ (stabilizer G q₀ : Set G) ≠ ∞)
     (F : X → E) {T : Finset X} (hT : Function.support F ⊆ T) :
@@ -133,7 +134,7 @@ open scoped InnerProductSpace
 
 /-- The vector of `L²(G)` given by `g ↦ F(g • q₀)` for `F` finitely supported, when the stabilizer
 of `q₀` is compact open. -/
-noncomputable def orbitVec {q₀ : X} (hS : IsOpen (stabilizer G q₀ : Set G))
+private noncomputable def orbitVec {q₀ : X} (hS : IsOpen (stabilizer G q₀ : Set G))
     (hSc : IsCompact (stabilizer G q₀ : Set G)) (F : X → ℂ) (hF : (Function.support F).Finite) :
     (leftRegular G).H :=
   (memLp_orbitFun (Measure.haar : Measure G) 2 hS hSc.measure_lt_top.ne F hF).toLp _
@@ -141,7 +142,7 @@ noncomputable def orbitVec {q₀ : X} (hS : IsOpen (stabilizer G q₀ : Set G))
 open scoped Classical in
 /-- Diagonal coefficients of the left regular representation at an orbit vector:
 `⟨λ(g₁) F(· • q₀), F(· • q₀)⟩ = vol(Stab q₀) · Σ_{q ∈ T ∩ G • q₀} ⟨F(g₁⁻¹ • q), F(q)⟩`. -/
-theorem inner_leftRegular_orbitVec {q₀ : X} (hS : IsOpen (stabilizer G q₀ : Set G))
+private theorem inner_leftRegular_orbitVec {q₀ : X} (hS : IsOpen (stabilizer G q₀ : Set G))
     (hSc : IsCompact (stabilizer G q₀ : Set G)) (F : X → ℂ) (hF : (Function.support F).Finite)
     {T : Finset X} (hT : Function.support F ⊆ T) (g₁ : G) :
     ⟪(leftRegular G).ρ g₁ (orbitVec hS hSc F hF), orbitVec hS hSc F hF⟫_ℂ =
@@ -181,14 +182,14 @@ section Stabilizer
 variable {G : Type*} [Group G] {X : Type*} [MulAction G X]
 
 /-- The stabilizer of `m • q₀` is the conjugate `m Stab(q₀) m⁻¹`. -/
-theorem mem_stabilizer_smul_iff (q₀ : X) (m x : G) :
+private theorem mem_stabilizer_smul_iff (q₀ : X) (m x : G) :
     x ∈ stabilizer G (m • q₀) ↔ m⁻¹ * x * m ∈ stabilizer G q₀ := by
   simp only [mem_stabilizer_iff, mul_smul, inv_smul_eq_iff]
 
 variable [TopologicalSpace G] [IsTopologicalGroup G]
 
 /-- Stabilizers along an orbit are compact open when one of them is. -/
-theorem isOpen_isCompact_stabilizer_smul {q₀ : X} (hS : IsOpen (stabilizer G q₀ : Set G))
+private theorem isOpen_isCompact_stabilizer_smul {q₀ : X} (hS : IsOpen (stabilizer G q₀ : Set G))
     (hSc : IsCompact (stabilizer G q₀ : Set G)) (m : G) :
     IsOpen (stabilizer G (m • q₀) : Set G) ∧ IsCompact (stabilizer G (m • q₀) : Set G) := by
   have hset : (stabilizer G (m • q₀) : Set G) = (fun x => m⁻¹ * x * m) ⁻¹' stabilizer G q₀ := by
@@ -219,7 +220,7 @@ variable {H M : Type u} [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
 /-- **Exact formula**: for `K ≤ M` compact open and `φ ∈ L²(M)` right `K`-invariant and compactly
 supported (`φ(x) = a(xK)` with `a` finitely supported), the coefficient `⟨λ_M(ι g) φ, φ⟩` is a
 finite sum of diagonal coefficients of `λ_H`, for a proper continuous homomorphism `ι : H → M`. -/
-theorem exists_inner_leftRegular_comap_eq_sum (ι : H →* M) (hι : IsProperMap ι) (K : Subgroup M)
+private theorem exists_inner_leftRegular_comap_eq_sum (ι : H →* M) (hι : IsProperMap ι) (K : Subgroup M)
     (hKo : IsOpen (K : Set M)) (hKc : IsCompact (K : Set M)) (a : M ⧸ K → ℂ)
     (ha : (Function.support a).Finite) :
     ∃ (n : ℕ) (w : Fin n → (leftRegular H).H), ∀ g : H,
@@ -313,7 +314,7 @@ variable {M : Type*} [Group M] [TopologicalSpace M] [IsTopologicalGroup M]
 /-- A compact open set between a compact set and an open neighbourhood of it, invariant under
 right translation by a compact open subgroup, when `M` has arbitrarily small compact open
 subgroups. -/
-theorem exists_isCompact_isOpen_rightInvariant_between
+private theorem exists_isCompact_isOpen_rightInvariant_between
     (hvd : ∀ U ∈ 𝓝 (1 : M), ∃ K : Subgroup M,
       IsOpen (K : Set M) ∧ IsCompact (K : Set M) ∧ (K : Set M) ⊆ U)
     {C U : Set M} (hC : IsCompact C) (hU : IsOpen U) (hCU : C ⊆ U) :
@@ -356,27 +357,16 @@ theorem exists_isCompact_isOpen_rightInvariant_between
     refine ⟨x, hx, ?_⟩
     simpa [mul_assoc] using (L x).mul_mem h (hKL x hx hk)
 
-/-- Right `K`-invariant compactly supported functions for some compact open subgroup `K`. -/
-def IsRightLocConst (f : M → ℂ) : Prop :=
-  ∃ K : Subgroup M, IsOpen (K : Set M) ∧ IsCompact (K : Set M) ∧
-    (∀ x, ∀ k ∈ K, f (x * k) = f x) ∧ HasCompactSupport f
-
-/-- Sums of right-invariant compactly supported functions are such. -/
-theorem IsRightLocConst.add [T2Space M] {f g : M → ℂ} (hf : IsRightLocConst f)
-    (hg : IsRightLocConst g) : IsRightLocConst (f + g) := by
-  obtain ⟨K₁, h1o, h1c, h1, hf⟩ := hf
-  obtain ⟨K₂, h2o, h2c, h2, hg⟩ := hg
-  have ho : IsOpen ((K₁ ⊓ K₂ : Subgroup M) : Set M) := by
-    rw [Subgroup.coe_inf]; exact h1o.inter h2o
-  refine ⟨K₁ ⊓ K₂, ho, h1c.of_isClosed_subset (Subgroup.isClosed_of_isOpen _ ho) inf_le_left,
-    fun x k hk => ?_, hf.add hg⟩
-  simp only [Pi.add_apply, h1 x k hk.1, h2 x k hk.2]
-
-/-- A right-invariant compactly supported function is a finitely supported function on `M/K`. -/
-theorem IsRightLocConst.exists_eq_orbitFun [T2Space M] {f : M → ℂ} (hf : IsRightLocConst f) :
+/-- A test function (locally constant, compactly supported) is a finitely supported function on
+`M/K` for some compact open subgroup `K`. -/
+private theorem exists_eq_orbitFun_of_mem_testFunctions [T2Space M]
+    (hvd : ∀ U ∈ 𝓝 (1 : M), ∃ K : Subgroup M,
+      IsOpen (K : Set M) ∧ IsCompact (K : Set M) ∧ (K : Set M) ⊆ U)
+    {f : M → ℂ} (hf : f ∈ testFunctions M) :
     ∃ K : Subgroup M, ∃ (_ : IsOpen (K : Set M)) (_ : IsCompact (K : Set M)) (a : M ⧸ K → ℂ),
       (Function.support a).Finite ∧ f = fun x => a (x • ((1 : M) : M ⧸ K)) := by
-  obtain ⟨K, hKo, hKc, hinv, hcs⟩ := hf
+  obtain ⟨K, hKo, hKc, hinv⟩ := exists_biInvariant hvd hf
+  have hcs := hf.2
   have : DiscreteTopology (M ⧸ K) := QuotientGroup.discreteTopology hKo
   refine ⟨K, hKo, hKc, fun q => f q.out, ?_, ?_⟩
   · refine ((hcs.image (continuous_quotient_mk' (s := QuotientGroup.leftRel
@@ -389,29 +379,29 @@ theorem IsRightLocConst.exists_eq_orbitFun [T2Space M] {f : M → ℂ} (hf : IsR
     have hx : x • ((1 : M) : M ⧸ K) = (x : M ⧸ K) := by
       rw [MulAction.Quotient.smul_mk, smul_eq_mul, mul_one]
     change f x = f (x • ((1 : M) : M ⧸ K)).out
-    rw [hx, hk, hinv x k k.property]
+    rw [hx, hk, (hinv k k.property x).2]
 
-/-- **Density** in `Lᵖ`-norm (`p = 2`) of right-invariant compactly supported functions, for a
-regular measure on a locally compact group with arbitrarily small compact open subgroups. -/
-theorem exists_isRightLocConst_eLpNorm_sub_le [LocallyCompactSpace M] [T2Space M]
+/-- **Density of test functions in `L²`**, for a regular measure on a locally compact group with
+arbitrarily small compact open subgroups. -/
+theorem exists_mem_testFunctions_eLpNorm_sub_le [LocallyCompactSpace M] [T2Space M]
     [MeasurableSpace M] [BorelSpace M]
     (hvd : ∀ U ∈ 𝓝 (1 : M), ∃ K : Subgroup M,
       IsOpen (K : Set M) ∧ IsCompact (K : Set M) ∧ (K : Set M) ⊆ U)
     (μ : Measure M) [μ.Regular] {f : M → ℂ} (hf : MemLp f 2 μ) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
-    ∃ g : M → ℂ, eLpNorm (f - g) 2 μ ≤ ε ∧ IsRightLocConst g := by
-  refine hf.induction_dense (by norm_num) IsRightLocConst ?_ (fun f g hf hg => hf.add hg) hε
+    ∃ g : M → ℂ, eLpNorm (f - g) 2 μ ≤ ε ∧ g ∈ testFunctions M := by
+  refine hf.induction_dense (by norm_num) (· ∈ testFunctions M) ?_
+    (fun f g hf hg => add_mem hf hg) hε
   intro c s hs hμs ε hε
-  obtain ⟨K₀, hK₀o, hK₀c, -⟩ := hvd Set.univ Filter.univ_mem
   by_cases hc : c = 0
-  · refine ⟨0, ?_, K₀, hK₀o, hK₀c, fun _ _ _ => rfl, HasCompactSupport.zero⟩
+  · refine ⟨0, ?_, zero_mem _⟩
     simp [hc]
   obtain ⟨η, hη, hηs⟩ := exists_eLpNorm_indicator_le (μ := μ) (p := 2) (by norm_num) c hε
   have hη2 : ((η : ℝ≥0∞) / 2) ≠ 0 := by simpa using hη.ne'
   obtain ⟨U, hsU, hUo, hU⟩ := s.exists_isOpen_lt_add (μ := μ) hμs.ne hη2
   obtain ⟨C, hCs, hCc, hC⟩ := hs.exists_isCompact_lt_add (μ := μ) hμs.ne hη2
-  obtain ⟨V, K, hVc, hVo, hCV, hVU, hKo, hKc, hinv⟩ :=
+  obtain ⟨V, -, hVc, hVo, hCV, hVU, -⟩ :=
     exists_isCompact_isOpen_rightInvariant_between hvd hCc hUo (hCs.trans hsU)
-  refine ⟨V.indicator fun _ => c, ?_, K, hKo, hKc, fun x k hk => ?_,
+  refine ⟨V.indicator fun _ => c, ?_, ?_,
     HasCompactSupport.intro hVc fun x hx => Set.indicator_of_notMem hx _⟩
   · have hmeas : μ (U \ C) ≤ η := by
       rw [measure_sdiff (hCs.trans hsU) hCc.measurableSet.nullMeasurableSet
@@ -431,9 +421,11 @@ theorem exists_isRightLocConst_eLpNorm_sub_le [LocallyCompactSpace M] [T2Space M
       · have hxV : x ∉ V := fun h => hxU (hVU h)
         have hxs : x ∉ s := fun h => hxU (hsU h)
         simp [hxV, hxs]
-  · by_cases hx : x ∈ V
-    · rw [Set.indicator_of_mem hx, Set.indicator_of_mem ((hinv x k hk).2 hx)]
-    · rw [Set.indicator_of_notMem hx, Set.indicator_of_notMem (mt (hinv x k hk).1 hx)]
+  · refine IsLocallyConstant.iff_exists_open _ |>.2 fun x => ?_
+    by_cases hx : x ∈ V
+    · exact ⟨V, hVo, hx, fun y hy => by rw [Set.indicator_of_mem hy, Set.indicator_of_mem hx]⟩
+    · exact ⟨Vᶜ, hVc.isClosed.isOpen_compl, hx, fun y hy => by
+        rw [Set.indicator_of_notMem hy, Set.indicator_of_notMem hx]⟩
 
 end Density
 
@@ -445,7 +437,7 @@ open scoped InnerProductSpace
 
 /-- Coefficients of a unitary operator depend continuously on the vector, uniformly in the
 operator. -/
-theorem norm_inner_map_sub_le {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
+private theorem norm_inner_map_sub_le {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
     (U : E →L[ℂ] E) (hU : ∀ x, ‖U x‖ = ‖x‖) (v φ : E) :
     ‖⟪U v, v⟫_ℂ - ⟪U φ, φ⟫_ℂ‖ ≤ ‖v - φ‖ * (2 * ‖v‖ + ‖v - φ‖) := by
   have h : ⟪U v, v⟫_ℂ - ⟪U φ, φ⟫_ℂ = ⟪U (v - φ), v⟫_ℂ + ⟪U φ, v - φ⟫_ℂ := by
@@ -473,9 +465,12 @@ homomorphism `ι : H → M` of locally compact groups (e.g. the inclusion of a c
 Proof: for `φ` right-invariant under a compact open `K ≤ M` and compactly supported, splitting
 `M/K` into `ι(H)`-orbits gives `⟨λ_M(ι g)φ, φ⟩ = Σ_y c_y ⟨λ_H(g) φ_y, φ_y⟩` exactly, with
 `φ_y(h) = φ(ι(h) y)` and `c_y = vol(K)/vol(ι⁻¹(yKy⁻¹))`
-(`exists_inner_leftRegular_comap_eq_sum`); such `φ` are dense in `L²(M)`
-(`exists_isRightLocConst_eLpNorm_sub_le`), and coefficients depend continuously on the vector,
-uniformly in `g`. -/
+(an exact orbit computation); test functions are such `φ` (`exists_biInvariant`) and are dense
+in `L²(M)` (`exists_mem_testFunctions_eLpNorm_sub_le`), and coefficients depend continuously on
+the vector, uniformly in `g`.
+
+The hypothesis that `M` has arbitrarily small compact open subgroups restricts the lemma to
+totally disconnected `M` (e.g. groups of points over a non-archimedean local field). -/
 theorem weaklyContainedIn_comap_leftRegular
     (hvd : ∀ U ∈ 𝓝 (1 : M), ∃ K : Subgroup M,
       IsOpen (K : Set M) ∧ IsCompact (K : Set M) ∧ (K : Set M) ⊆ U)
@@ -485,9 +480,9 @@ theorem weaklyContainedIn_comap_leftRegular
   let V : Lp ℂ 2 (Measure.haar : Measure M) := v
   set δ : ℝ := min 1 (ε / (2 * (2 * ‖V‖ + 1))) with hδ
   have hδ0 : 0 < δ := lt_min one_pos (by positivity)
-  obtain ⟨f, hf, hfr⟩ := exists_isRightLocConst_eLpNorm_sub_le hvd (Measure.haar : Measure M)
+  obtain ⟨f, hf, hfr⟩ := exists_mem_testFunctions_eLpNorm_sub_le hvd (Measure.haar : Measure M)
     (Lp.memLp V) (ε := ENNReal.ofReal δ) (by simpa using hδ0)
-  obtain ⟨K, hKo, hKc, a, ha, rfl⟩ := hfr.exists_eq_orbitFun
+  obtain ⟨K, hKo, hKc, a, ha, rfl⟩ := exists_eq_orbitFun_of_mem_testFunctions hvd hfr
   obtain ⟨n, w, hw⟩ := exists_inner_leftRegular_comap_eq_sum ι hι K hKo hKc a ha
   refine ⟨n, w, fun g _ => ?_⟩
   rw [← hw g]
