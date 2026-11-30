@@ -240,6 +240,7 @@ import GSpinGGP.GGP.GSpinSemisimple
 import GSpinGGP.GGP.TorusTransport
 import GSpinGGP.GGP.CentralizerTransport
 import GSpinGGP.GGP.GermTransfer
+import GSpinGGP.GGP.GermStable
 import GSpinGGP.GGP.TwistSymm
 import GSpinGGP.GGP.Levi
 import GSpinGGP.GGP.LeviSubgroup
