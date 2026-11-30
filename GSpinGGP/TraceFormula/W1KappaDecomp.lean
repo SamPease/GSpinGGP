@@ -152,6 +152,191 @@ theorem toGGPIso_zV {i : ℤ} (hi : |i| ≤ L.r) :
   rw [toGGPIso_apply]
   exact Prod.ext rfl (L.zEquiv_z hi)
 
+/-! ## Pulling back from `L.toGGP` -/
+
+/-- `φ⁻¹ e φ` as a unit of `End(L.V)`, `φ = L.toGGPIso`. -/
+def pullU (e : L.toGGP.V ≃ₗ[F] L.toGGP.V) : L.EndVˣ :=
+  LinearMap.GeneralLinearGroup.ofLinearEquiv
+    (L.toGGPIso.toLinearEquiv.trans (e.trans L.toGGPIso.toLinearEquiv.symm))
+
+theorem pullU_apply (e : L.toGGP.V ≃ₗ[F] L.toGGP.V) (v : L.V) :
+    L.asV (L.pullU e : L.EndV) v = L.toGGPIso.symm (e (L.toGGPIso v)) := rfl
+
+theorem pullU_mul (e₁ e₂ : L.toGGP.V ≃ₗ[F] L.toGGP.V) :
+    L.pullU (e₁ * e₂) = L.pullU e₁ * L.pullU e₂ :=
+  Units.ext (LinearMap.ext fun v => by
+    change L.toGGPIso.symm (e₁ (e₂ (L.toGGPIso v))) =
+      L.toGGPIso.symm (e₁ (L.toGGPIso (L.toGGPIso.symm (e₂ (L.toGGPIso v)))))
+    rw [QuadraticMap.IsometryEquiv.apply_symm_apply])
+
+/-- `φ g φ⁻¹` for `g ∈ GL(L.V)`. -/
+def pushE (g : L.EndVˣ) : L.toGGP.V ≃ₗ[F] L.toGGP.V :=
+  L.toGGPIso.toLinearEquiv.symm.trans
+    ((LinearMap.GeneralLinearGroup.generalLinearEquiv F L.V g).trans L.toGGPIso.toLinearEquiv)
+
+theorem pullU_pushE (g : L.EndVˣ) : L.pullU (L.pushE g) = g :=
+  Units.ext (LinearMap.ext fun v => by
+    change L.toGGPIso.symm (L.toGGPIso (L.asV (g : L.EndV) (L.toGGPIso.symm (L.toGGPIso v)))) = _
+    rw [QuadraticMap.IsometryEquiv.symm_apply_apply, QuadraticMap.IsometryEquiv.symm_apply_apply]
+    rfl)
+
+theorem pushE_mem_SOGrp {g : L.EndVˣ} (hg : g ∈ L.SOV) : L.pushE g ∈ SOGrp L.toGGP.QV := by
+  refine ⟨fun v => ?_, ?_⟩
+  · change L.toGGP.QV (L.toGGPIso (L.asV (g : L.EndV) (L.toGGPIso.symm v))) = _
+    rw [L.toGGPIso.map_app]
+    exact (hg.1 _).trans (L.toGGPIso.symm.map_app v)
+  · have := LinearMap.det_conj (g : L.EndV) L.toGGPIso.toLinearEquiv
+    exact this.trans hg.2
+
+theorem pullU_mem_SOV {e : L.toGGP.V ≃ₗ[F] L.toGGP.V} (he : e ∈ SOGrp L.toGGP.QV) :
+    L.pullU e ∈ L.SOV := by
+  refine ⟨fun v => ?_, ?_⟩
+  · change L.QV (L.toGGPIso.symm (e (L.toGGPIso v))) = L.QV v
+    rw [L.toGGPIso.symm.map_app, he.1, L.toGGPIso.map_app]
+  · have := LinearMap.det_conj (e : L.toGGP.V →ₗ[F] L.toGGP.V) L.toGGPIso.toLinearEquiv.symm
+    exact this.trans he.2
+
+theorem pullU_eq_self_of {e : L.toGGP.V ≃ₗ[F] L.toGGP.V} {v : L.V}
+    (h : e (L.toGGPIso v) = L.toGGPIso v) : L.asV (L.pullU e : L.EndV) v = v := by
+  rw [pullU_apply, h, QuadraticMap.IsometryEquiv.symm_apply_apply]
+
+/-- `φ` carries Luo's flag of `L` to that of `L.toGGP`. -/
+theorem map_flagSub {k : ℕ} (hk : k ≤ L.r) :
+    (L.flagSub k).map (L.toGGPIso.toLinearEquiv : L.V →ₗ[F] L.toGGP.V) =
+      L.toGGP.luoOf.flagSub k := by
+  rw [flagSub, flagSub, Submodule.map_span, ← Set.range_comp]
+  have : ((L.toGGPIso.toLinearEquiv : L.V →ₗ[F] L.toGGP.V) ∘
+      fun j : Fin k => L.zV ((L.r : ℤ) - (j : ℕ))) =
+      fun j : Fin k => L.toGGP.luoOf.zV ((L.toGGP.luoOf.r : ℤ) - (j : ℕ)) := by
+    funext j
+    exact L.toGGPIso_zV (by rw [abs_of_nonneg (by omega)]; omega)
+  rw [this]
+  rfl
+
+theorem mem_flagSub_iff {k : ℕ} (hk : k ≤ L.r) (v : L.V) :
+    L.toGGPIso v ∈ L.toGGP.luoOf.flagSub k ↔ v ∈ L.flagSub k := by
+  rw [← L.map_flagSub hk]
+  constructor
+  · intro h
+    obtain ⟨y, hy, hyv⟩ := Submodule.mem_map.1 h
+    have : y = v := L.toGGPIso.toLinearEquiv.injective hyv
+    rwa [← this]
+  · intro h
+    exact Submodule.mem_map_of_mem h
+
+theorem bform_toGGPIso (x y : L.V) :
+    bform L.toGGP.QV (L.toGGPIso x) (L.toGGPIso y) = bform L.QV x y :=
+  bform_isometry L.toGGPIso.toIsometry x y
+
+theorem mem_orthogonal_iff (v : L.V) :
+    L.toGGPIso v ∈ (bform L.toGGP.QV).orthogonal (L.toGGP.luoOf.flagSub L.r) ↔
+      v ∈ (bform L.QV).orthogonal (L.flagSub L.r) := by
+  simp only [LinearMap.BilinForm.mem_orthogonal_iff]
+  constructor
+  · intro h y hy
+    rw [← bform_toGGPIso]
+    exact h _ ((L.mem_flagSub_iff le_rfl y).2 hy)
+  · intro h y hy
+    have := h (L.toGGPIso.symm y) ((L.mem_flagSub_iff le_rfl _).1
+      (by rwa [QuadraticMap.IsometryEquiv.apply_symm_apply]))
+    rwa [← bform_toGGPIso, QuadraticMap.IsometryEquiv.apply_symm_apply] at this
+
+/-- **`N` pulls back to `N`.** -/
+theorem pullU_mem_Nset {e : L.toGGP.V ≃ₗ[F] L.toGGP.V} (he : e ∈ SOGrp L.toGGP.QV)
+    (h1 : ∀ k : ℕ, k < L.r → ∀ v : L.toGGP.V, v ∈ L.toGGP.luoOf.flagSub (k + 1) →
+      e v - v ∈ L.toGGP.luoOf.flagSub k)
+    (h2 : ∀ v : L.toGGP.V, v ∈ (bform L.toGGP.QV).orthogonal (L.toGGP.luoOf.flagSub L.r) →
+      e v - v ∈ L.toGGP.luoOf.flagSub L.r) :
+    L.pullU e ∈ L.Nset := by
+  refine ⟨L.pullU_mem_SOV he, fun k hk v hv => ?_, fun v hv => ?_⟩
+  · have := h1 k hk _ ((L.mem_flagSub_iff hk v).2 hv)
+    rw [← L.mem_flagSub_iff hk.le]
+    change L.toGGPIso (L.toGGPIso.symm (e (L.toGGPIso v)) - v) ∈ _
+    rwa [map_sub, QuadraticMap.IsometryEquiv.apply_symm_apply]
+  · have := h2 _ ((L.mem_orthogonal_iff v).2 hv)
+    rw [← L.mem_flagSub_iff le_rfl]
+    change L.toGGPIso (L.toGGPIso.symm (e (L.toGGPIso v)) - v) ∈ _
+    rwa [map_sub, QuadraticMap.IsometryEquiv.apply_symm_apply]
+
+theorem toGGPIso_symm_smul (c : F) (x : L.V) :
+    L.toGGPIso.symm (c • L.toGGPIso x) = c • x := by
+  rw [← map_smul, QuadraticMap.IsometryEquiv.symm_apply_apply]
+
+/-- **`A(F)` pulls back to `A(F)`: `a(τ)` fixes `V₀`.** -/
+theorem pullU_torusZ_V0 (τ : Fin L.toGGP.r → Fˣ) {v : L.V} (hv : v ∈ L.V0sub) :
+    L.asV (L.pullU (L.toGGP.torusZ τ) : L.EndV) v = v := by
+  refine L.pullU_eq_self_of ?_
+  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 (Submodule.mem_prod.1 hv).2
+  have e : L.toGGPIso v = L.toGGP.iota0 (v.1, fun _ => c * L.toGGP.luoScale 0) := by
+    rw [toGGPIso_apply, GGPData.iota0_apply, ← hc, map_smul]
+    refine Prod.ext rfl ?_
+    have h0 : L.zEquiv (L.z 0) = L.toGGP.luoOf.z 0 := L.zEquiv_z (by simp)
+    rw [h0]
+    change c • L.toGGP.luoZ 0 = _
+    rw [GGPData.luoZ, smul_smul]
+  rw [e]
+  exact L.toGGP.torusZ_iota0 τ _
+
+/-- **`A(F)` pulls back to `A(F)`: `a(τ)` has eigenvectors the `z_i`.** -/
+theorem pullU_torusZ_zV (τ : Fin L.toGGP.r → Fˣ) {i : ℤ} (hi : |i| ≤ L.r) :
+    ∃ t : F, L.asV (L.pullU (L.toGGP.torusZ τ) : L.EndV) (L.zV i) = t • L.zV i := by
+  obtain ⟨c, hc⟩ : ∃ c : F, L.toGGP.torusZ τ (L.toGGP.zV i) = c • L.toGGP.zV i :=
+    ⟨_, L.toGGP.torusZ_zV τ hi⟩
+  refine ⟨c, ?_⟩
+  rw [pullU_apply, L.toGGPIso_zV hi, GGPData.luoOf_zV, map_smul, hc, smul_comm,
+    ← GGPData.luoOf_zV, ← L.toGGPIso_zV hi, toGGPIso_symm_smul]
+
+/-- **`G₀(F)` pulls back to `G₀(F)`: `m ⊕ 1` fixes `Z`.** -/
+theorem pullU_extV0_Zsub (m : L.toGGP.V0 ≃ₗ[F] L.toGGP.V0) {v : L.V} (hv : v ∈ L.Zsub) :
+    L.asV (L.pullU (L.toGGP.extV0 m) : L.EndV) v = v := by
+  refine L.pullU_eq_self_of ?_
+  have h1 : v.1 = 0 := fst_eq_zero_of_mem_Zsub hv
+  have h2 : v.2 ∈ Submodule.span F (L.z '' {i : ℤ | 1 ≤ |i| ∧ |i| ≤ L.r}) :=
+    (Submodule.mem_prod.1 hv).2
+  have hlt : L.r < 2 * L.toGGP.luoOf.r + 1 := by change L.r < 2 * L.r + 1; omega
+  have hr : ∀ x ∈ Submodule.span F (L.z '' {i : ℤ | 1 ≤ |i| ∧ |i| ≤ L.r}),
+      L.zEquiv x ⟨L.r, hlt⟩ = 0 := by
+    intro x hx
+    induction hx using Submodule.span_induction with
+    | mem x hx =>
+      obtain ⟨i, ⟨hi1, hi2⟩, rfl⟩ := hx
+      have hi0 : i ≠ 0 := abs_pos.1 (by omega)
+      rw [L.zEquiv_z hi2]
+      change L.toGGP.luoScale i * (if (((L.r : ℕ) : ℤ) - (L.r : ℤ)) = i then 1 else 0) = 0
+      simp [Ne.symm hi0]
+    | zero => simp
+    | add x y _ _ hx hy =>
+      rw [map_add, Pi.add_apply, hx, hy, add_zero]
+    | smul a x _ hx =>
+      rw [map_smul, Pi.smul_apply, hx, smul_zero]
+  have hpi : L.toGGP.pi0 (L.toGGPIso v) = 0 := by
+    refine Prod.ext h1 ?_
+    change L.zEquiv v.2 ⟨L.r, hlt⟩ • zvec 0 0 = (0 : Fin (2 * 0 + 1) → F)
+    rw [hr _ h2, zero_smul]
+  rw [GGPData.extV0_apply, hpi, map_zero, sub_zero, map_zero, add_zero]
+
+/-- **`K` pulls back to `K`.** -/
+theorem pullU_specP_mem_stabK {k : GSpin L.toGGP.QV} {R : Set L.V}
+    (hk : k ∈ latticeStab L.toGGP.QV (L.toGGPIso '' R)) :
+    L.pullU (specP L.toGGP.QV k) ∈ L.stabK R := by
+  have hSO : specP L.toGGP.QV k ∈ SOGrp L.toGGP.QV := by
+    rw [← range_specP_eq_SOGrp L.toGGP.nondeg_QV]; exact ⟨k, rfl⟩
+  have hmaps : ∀ k' : GSpin L.toGGP.QV, Set.MapsTo (specP L.toGGP.QV k') (L.toGGPIso '' R)
+      (L.toGGPIso '' R) → ∀ v ∈ R, L.toGGPIso.symm (specP L.toGGP.QV k' (L.toGGPIso v)) ∈ R := by
+    intro k' hk' v hv
+    obtain ⟨w, hw, hwv⟩ := hk' ⟨v, hv, rfl⟩
+    rw [← hwv, QuadraticMap.IsometryEquiv.symm_apply_apply]
+    exact hw
+  refine ⟨L.pullU_mem_SOV hSO, Set.Subset.antisymm ?_ fun x hx => ?_⟩
+  · rintro _ ⟨v, hv, rfl⟩
+    exact hmaps k hk.1 v hv
+  · refine ⟨_, hmaps k⁻¹ hk.2 x hx, ?_⟩
+    change L.toGGPIso.symm (specP L.toGGP.QV k (L.toGGPIso (L.toGGPIso.symm
+      (specP L.toGGP.QV k⁻¹ (L.toGGPIso x))))) = x
+    rw [QuadraticMap.IsometryEquiv.apply_symm_apply, ← specP_mul_apply, mul_inv_cancel,
+      map_one]
+    exact QuadraticMap.IsometryEquiv.symm_apply_apply _ x
+
 end LuoDatum
 
 end GSpinGGP
