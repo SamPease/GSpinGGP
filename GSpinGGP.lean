@@ -67,6 +67,7 @@ import GSpinGGP.Foundations.RealLieGroup
 import GSpinGGP.Foundations.RealLieStructureOfClosed
 import GSpinGGP.Foundations.LocalAnalysis
 import GSpinGGP.Foundations.PAdicQuadraticForms
+import GSpinGGP.Foundations.PAdicSquareClass
 import GSpinGGP.Literature.Measure
 import GSpinGGP.Literature.Fourier
 import GSpinGGP.Literature.HarishChandra
@@ -150,6 +151,7 @@ import GSpinGGP.TraceFormula.HypPlaneLogAG
 import GSpinGGP.TraceFormula.HypPlaneW1Input
 import GSpinGGP.TraceFormula.LuoJLieExp
 import GSpinGGP.TraceFormula.OrbitSpecUnique
+import GSpinGGP.TraceFormula.NilRegGammaFinite
 import GSpinGGP.TraceFormula.JHatScale
 import GSpinGGP.TraceFormula.CThetaTransport
 import GSpinGGP.TraceFormula.JHatCentral
