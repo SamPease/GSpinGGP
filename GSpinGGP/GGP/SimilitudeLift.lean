@@ -457,6 +457,39 @@ theorem exists_ratAt_lift_of_similitude {Q : QuadraticForm F V} (hQ : IsNondeg Q
     rw [ker_specP hQL] at hker
     obtain ⟨c, hc⟩ := hker
     exact ⟨c, by rw [hc, mul_inv_cancel_left]⟩
+  have hrat : RatAt (QuadraticMap.IsometryEquiv.refl _) (g : (CliffordAlgebra _)ˣ)
+      ((y : GSpin Q) : (CliffordAlgebra Q)ˣ) := by
+    intro σ z hz hzy
+    obtain ⟨t, ht, c, hgc⟩ := hgal σ
+    set z' : GSpin (Q.baseChange Kb) := galGS Q σ ⟨z, hz⟩ with hz'_def
+    have hz'y : Commute z' yL := by
+      have h1 := hzy.map (galCU Q σ)
+      have h2 : galCU Q σ (bcUnits Q ((y : GSpin Q) : (CliffordAlgebra Q)ˣ)) =
+          bcUnits Q ((y : GSpin Q) : (CliffordAlgebra Q)ˣ) :=
+        Units.ext (galC_bcHom Q σ _)
+      rw [h2] at h1
+      exact Subtype.ext h1
+    have hzt : Commute z' t := by
+      rcases ht with rfl | rfl
+      · exact Commute.one_right _
+      · exact hcomm_u z' hz'y
+    have hzc : Commute z' (scalarGSpin _ c) := by
+      refine Subtype.ext (Units.ext ?_)
+      change ((z' : (CliffordAlgebra (Q.baseChange Kb))ˣ) : CliffordAlgebra (Q.baseChange Kb)) *
+          algebraMap Kb (CliffordAlgebra (Q.baseChange Kb)) (c : Kb) =
+        algebraMap Kb (CliffordAlgebra (Q.baseChange Kb)) (c : Kb) *
+          ((z' : (CliffordAlgebra (Q.baseChange Kb))ˣ) : CliffordAlgebra (Q.baseChange Kb))
+      exact (Algebra.commutes _ _).symm
+    have hG : galGS Q σ g * z' * (galGS Q σ g)⁻¹ = g * z' * g⁻¹ := by
+      rw [hgc, mul_inv_rev, mul_inv_rev, mul_assoc, mul_assoc, mul_assoc, mul_assoc,
+        ← mul_assoc (scalarGSpin _ c) z', ← hzc.eq, mul_assoc z', mul_inv_cancel_left,
+        ← mul_assoc t z', ← hzt.eq, mul_assoc z', mul_inv_cancel_left]
+    have hcz : cliffUnits (QuadraticMap.IsometryEquiv.refl (Q.baseChange Kb)) z = z :=
+      Units.ext (by simp [cliffUnits, map_refl_baseChange])
+    have := congrArg (fun x : GSpin (Q.baseChange Kb) =>
+      ((x : (CliffordAlgebra (Q.baseChange Kb))ˣ) : CliffordAlgebra (Q.baseChange Kb))) hG
+    rw [hcz, map_refl_baseChange, AlgHom.id_apply]
+    simpa [galGS, coe_galCU, coe_galCU_inv, hz'_def] using this
   sorry
 
 end Lift
