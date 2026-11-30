@@ -161,7 +161,9 @@ theorem exists_isIrreducible_of_fixedSpace (π : UnitaryRep G) (K : Subgroup G)
     have : CompleteSpace U := hUc.completeSpace_coe
     -- the projection onto `U` preserves `π^K` and `W'`
     have hPFx : ∀ v ∈ Fx, U.starProjection v ∈ Fx := fun v hv k hk => by
-      rw [← π.isUnitary.starProjection_apply_comm hUi, hv k hk]
+      have h := π.isUnitary.starProjection_apply_comm hUi k v
+      change U.starProjection (π.ρ k v) = π.ρ k (U.starProjection v) at h
+      rw [← h, hv k hk]
     have hPW' : ∀ v ∈ W', v - U.starProjection v ∈ W' := fun v hv =>
       W'.sub_mem hv (hUW' (U.starProjection_apply_mem v))
     set U' := Uᗮ ⊓ W'

@@ -1412,6 +1412,8 @@ theorem exists_compactOpen_le_leviQuot (O : Subgroup (d.LeviQuot FW FV))
     (hO : IsOpen (O : Set (d.LeviQuot FW FV))) :
     ∃ K : Subgroup (d.LeviQuot FW FV), K ≤ O ∧ IsOpen (K : Set (d.LeviQuot FW FV)) ∧
       IsCompact (K : Set (d.LeviQuot FW FV)) := by
+  have : T2Space ↥d.G := subgroup_t2Space F d.ambient d.G
+  have : TotallyDisconnectedSpace ↥d.G := totallyDisconnectedSpace_subgroup F d.ambient d.G
   set N := (d.whittU FW FV).subgroupOf (d.whittB FW FV)
   have hmk : Continuous (QuotientGroup.mk' N) := continuous_quotient_mk'
   have hpre : (QuotientGroup.mk' N) ⁻¹' (O : Set _) ∈ 𝓝 (1 : ↥(d.whittB FW FV)) :=

@@ -171,9 +171,9 @@ theorem exists_basis_of_commute_mul {FW : IsotropicFlag d.QW} {FV : IsotropicFla
 * `hreg`: the restriction of the regular representation of `M` to `G̃(F)` is weakly contained in the
   regular representation of `G̃(F)`.
 
-None of the three inputs is available yet: `hcart` is not a literature axiom of the project (the
-axiom `cartier_smoothVectors_dense_admissible` is for `G(F)`, not for `M`), and `hstr`, `hreg` are
-unproved.
+None of the three inputs is available yet: `hcart` is not a literature assumption of the project
+(`cartier_smoothVectors_dense_admissible` is stated for `G(F)`, not for `M`), and `hstr`, `hreg`
+are unproved.
 
 Proof: a nonzero smooth vector `v` is fixed by an open subgroup `O`; take `L ⊔ ι(K̃) ≤ O` compact
 open with `L` commuting with `ι(G̃(F))` (`exists_basis_of_commute_mul`).  Then `σ^L` is a closed
@@ -240,8 +240,8 @@ Ingredients: `M(F) = C · ι(G̃(F))` with `C` (the general linear part) commuti
 (2002), 673–693, §2); admissibility of `σ` (Cartier's Corollary 2.3 for `M`), which gives an
 irreducible subrepresentation of `σ ∘ ι`; `σ̃` is tempered since `σ` is weakly contained in the
 regular representation of `M(F)`.  Proved from these three inputs in
-`exists_leviFactor_of_commute_mul`; none of them is available yet (Cartier's corollary is a literature
-axiom here only for `G(F)`; the other two are unproved).  Status: SORRY. -/
+`exists_leviFactor_of_commute_mul`; none of them is available yet (Cartier's corollary is assumed
+here only for `G(F)`; the other two are unproved).  Status: SORRY. -/
 theorem exists_leviFactor {η : CentralCharOn d} {D : d.ParIndData} (hD : d.IsTempIndData η D)
     {d' : GGPData F} {ι : ↥d'.G →* d.LeviQuot D.FW D.FV}
     (hι : d.IsLeviEmbedding D.FW D.FV d' ι) :
