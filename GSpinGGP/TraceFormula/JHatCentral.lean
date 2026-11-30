@@ -78,6 +78,28 @@ theorem exists_nilOrbitEquiv_of_le {G : Subgroup Aˣ} {𝔪 𝔥 : LieSubalgebra
     obtain ⟨g, hg, hgY⟩ := Quotient.exact hYO
     exact ⟨g, hg, hgY⟩
 
+/-- Two nilpotent orbits with the same elements are equal. -/
+theorem eq_of_image_val_nilOrbitSet_eq {G : Subgroup Aˣ} {𝔤 : LieSubalgebra F A}
+    {O₁ O₂ : NilOrbit G 𝔤}
+    (h : (Subtype.val '' nilOrbitSet O₁ : Set A) = Subtype.val '' nilOrbitSet O₂) : O₁ = O₂ := by
+  obtain ⟨X, rfl⟩ := Quotient.exists_rep O₁
+  have hX : X.1 ∈ (Subtype.val '' nilOrbitSet (Quotient.mk (nilSetoid G 𝔤) X : NilOrbit G 𝔤) :
+      Set A) := ⟨⟨X.1, X.2.1⟩, ⟨X.2.2, rfl⟩, rfl⟩
+  rw [h] at hX
+  obtain ⟨Y, ⟨hn, hYO⟩, hYX⟩ := hX
+  rw [← hYO]
+  exact congrArg _ (Subtype.ext hYX.symm)
+
+/-- The identification of `Nil(𝔤)` and `Nil(𝔤')` for equal descent data preserves the orbits as
+sets. -/
+theorem image_val_nilOrbitSet_nilOrbitCongr {G G' : Subgroup Aˣ} {𝔤 𝔤' : LieSubalgebra F A}
+    [TopologicalSpace A] [Module.Finite F A] [IsModuleTopology F A] [PAdicField F]
+    (hG : G = G') (h𝔤 : 𝔤 = 𝔤') (O : NilOrbit G 𝔤) :
+    (Subtype.val '' nilOrbitSet (nilOrbitCongr hG h𝔤 O) : Set A) =
+      Subtype.val '' nilOrbitSet O := by
+  subst hG h𝔤
+  rfl
+
 end NilOrbit
 
 /-! ## Dimensions of centralizers across a central summand -/
@@ -690,11 +712,11 @@ theorem jHat_eq_of_central [PerfectField F] (ψ : NontrivialAddChar F)
   have hμO : orbitMeasure G 𝔥 b ψ O =
       (orbitMeasure G 𝔪 b ψ O').map fun m : ↥𝔪 => (⟨m, h m.2⟩ : ↥𝔥) := by
     have hspec : IsOrbitMeasure G 𝔪 b ψ O' (orbitMeasure G 𝔪 b ψ O') := by
-      unfold orbitMeasure; rw [dif_pos hμ']; exact hμ'.choose_spec
+      unfold orbitMeasure; rw [dite_eq_left hμ']; exact hμ'.choose_spec
     have hmap := isOrbitMeasure_map_of_central ψ hsum hdisj hcen horth hG𝔪 h hOO' hspec
     have hex : ∃ μ, IsOrbitMeasure G 𝔥 b ψ O μ := ⟨_, hmap⟩
     refine huniq O _ _ ?_ hmap
-    unfold orbitMeasure; rw [dif_pos hex]; exact hex.choose_spec
+    unfold orbitMeasure; rw [dite_eq_left hex]; exact hex.choose_spec
   -- the functions `ĵ`
   have hJ := isJHat_comp_of_central ψ h horth hcen hss hnd𝔥 hnd𝔪 Φ hΦ hμO hj'.choose_spec
   have hex : ∃ j, IsJHat G 𝔥 b ψ O j := ⟨_, hJ⟩
@@ -711,6 +733,57 @@ theorem jHat_eq_of_central [PerfectField F] (ψ : NontrivialAddChar F)
   simp only [jHat, hex, hj', hZY, hY₀, ↓reduceDIte]
   rw [heq]
   simp only [hP]
+
+/-- `b` stays nondegenerate on `𝔪` when it is nondegenerate on `𝔥 = 𝔷 ⊕ 𝔪` and `𝔷 ⊥ 𝔪` on both
+sides. -/
+theorem restrictForm_nondegenerate_of_central (hsum : 𝔥.toSubmodule = 𝔷 ⊔ 𝔪.toSubmodule)
+    (horth : ∀ Z ∈ 𝔷, ∀ Y ∈ 𝔪, b Z Y = 0) (horth' : ∀ Z ∈ 𝔷, ∀ Y ∈ 𝔪, b Y Z = 0)
+    (hnd𝔥 : (restrictForm 𝔥 b).Nondegenerate) : (restrictForm 𝔪 b).Nondegenerate := by
+  have h𝔪 : ∀ m ∈ 𝔪, m ∈ 𝔥 := fun m hm => by
+    have : m ∈ 𝔥.toSubmodule := by rw [hsum]; exact Submodule.mem_sup_right hm
+    exact this
+  refine ⟨fun m hm => ?_, fun m hm => ?_⟩
+  · have h0 : (⟨m, h𝔪 m m.2⟩ : ↥𝔥) = 0 := hnd𝔥.1 _ fun W => by
+      have hW : (W : A) ∈ 𝔷 ⊔ 𝔪.toSubmodule := by rw [← hsum]; exact W.2
+      obtain ⟨z, hz, y, hy, hzy⟩ := Submodule.mem_sup.mp hW
+      change b (m : A) (W : A) = 0
+      rw [← hzy, map_add, horth' z hz m m.2, zero_add]
+      exact hm ⟨y, hy⟩
+    exact Subtype.ext (congrArg Subtype.val h0 :)
+  · have h0 : (⟨m, h𝔪 m m.2⟩ : ↥𝔥) = 0 := hnd𝔥.2 _ fun W => by
+      have hW : (W : A) ∈ 𝔷 ⊔ 𝔪.toSubmodule := by rw [← hsum]; exact W.2
+      obtain ⟨z, hz, y, hy, hzy⟩ := Submodule.mem_sup.mp hW
+      change b (W : A) (m : A) = 0
+      rw [← hzy, map_add, LinearMap.add_apply, horth z hz m m.2, zero_add]
+      exact hm ⟨y, hy⟩
+    exact Subtype.ext (congrArg Subtype.val h0 :)
+
+/-- **`ĵ(O, ·)` vanishes on the regular set when it is not genuinely defined**: if there is no
+orbit measure or no function representing its Fourier transform, `ĵ(O, ·) = 0` at every regular
+semisimple point (by definition in the second case; in the first, the orbit measure is `0`, so `0`
+represents it, and representatives agree on the open regular set, `eqOn_of_isJHat`). -/
+theorem jHat_eq_zero_of_not_exists {G : Subgroup Aˣ} {𝔤 : LieSubalgebra F A}
+    {b : LinearMap.BilinForm F A} (ψ : NontrivialAddChar F) {O : NilOrbit G 𝔤}
+    (hnd : (restrictForm 𝔤 b).Nondegenerate) (hopen : IsOpen {Y : ↥𝔤 | IsRegularSS 𝔤 (Y : A)})
+    (hbad : ¬ ((∃ μ, IsOrbitMeasure G 𝔤 b ψ O μ) ∧ ∃ j, IsJHat G 𝔤 b ψ O j))
+    {Y : A} (hY : Y ∈ 𝔤) (hreg : IsRegularSS 𝔤 Y) : jHat G 𝔤 b ψ O Y = 0 := by
+  haveI := t2Space_of_moduleTopology F A
+  haveI := isModuleTopology_lieSubalgebra 𝔤
+  haveI := isTopologicalAddGroup_lieSubalgebra 𝔤
+  obtain ⟨_, _, _, _, _⟩ := lieSubalgebra_topology 𝔤
+  by_cases hj : ∃ j, IsJHat G 𝔤 b ψ O j
+  swap
+  · simp [jHat, hj]
+  have hμ : ¬ ∃ μ, IsOrbitMeasure G 𝔤 b ψ O μ := fun h => hbad ⟨h, hj⟩
+  have h0 : orbitMeasure G 𝔤 b ψ O = 0 := by simp [orbitMeasure, hμ]
+  have hz : IsJHat G 𝔤 b ψ O 0 := ⟨continuousOn_const, locallyIntegrable_zero, fun f _ => by
+    simp [h0]⟩
+  have hsd := isSelfDual_selfDualHaar_of_nondegenerate 𝔤 hnd ψ
+  haveI := hsd.1
+  have heq := eqOn_of_isJHat hsd hj.choose_spec hz hopen le_rfl
+    (show (⟨Y, hY⟩ : ↥𝔤) ∈ {Z : ↥𝔤 | IsRegularSS 𝔤 (Z : A)} from hreg)
+  simp only [jHat, hj, hY, ↓reduceDIte]
+  exact heq
 
 end JHat
 
