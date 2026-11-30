@@ -743,6 +743,42 @@ theorem exists_nilOrbitEquiv_toSOLin (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPla
       jHat_nilOrbitCongr eG₁ e𝔤₁, ← jHat_nilOrbitCongr eG₀.symm e𝔤₀.symm _ ψ O Y]
     exact ι.jHat_map hG₀ ψ hnd' hopen' hu' (β₀ O) Y hY' hYr'
 
+/-- **Local expansions on `so(W) ⊕ so(V)` give local expansions on `𝔤⁰`.**  At a semisimple
+`D ∈ 𝔤⁰`, let `E` be an orbit map matching the regular sets of `𝔤⁰_D` and `𝔤_{ad D}` under `ad` and
+the functions `ĵ` (as `exists_nilOrbitEquiv_toSOLin` provides).  A local expansion `c'` of `θ` at
+`ad D` gives the local expansion `c' ∘ E` of `θ ∘ ad` at `D`: `ad` is continuous and
+`θ(ad D + ad Y) = Σ_O c'(O) ĵ(O, ad Y) = Σ_O c'(E O) ĵ(O, Y)`. -/
+theorem hasGermExpansionLie_comp_toSO_of_nilOrbitEquiv {D : d.ambient} (hD : D ∈ d.lieZero)
+    (E : NilOrbit (lieGrpCentralizer d.G D) (lieCentralizer d.lieZero D) ≃
+        NilOrbit (lieGrpCentralizer d.luoOf.Gbar (d.toSOLin D))
+          (lieCentralizer d.luoOf.lie (d.toSOLin D)))
+    (hrss : ∀ Y ∈ lieCentralizer d.lieZero D, IsRegularSS (lieCentralizer d.lieZero D) Y ↔
+        IsRegularSS (lieCentralizer d.luoOf.lie (d.toSOLin D)) (d.toSOLin Y))
+    (hj : ∀ O, ∀ Y ∈ lieCentralizer d.lieZero D, IsRegularSS (lieCentralizer d.lieZero D) Y →
+        jHat (lieGrpCentralizer d.luoOf.Gbar (d.toSOLin D))
+            (lieCentralizer d.luoOf.lie (d.toSOLin D)) d.luoOf.traceForm ψ (E O) (d.toSOLin Y) =
+          jHat (lieGrpCentralizer d.G D) (lieCentralizer d.lieZero D) d.bilin ψ O Y)
+    {θ : ↥d.luoOf.lie → ℂ}
+    {c' : NilOrbit (lieGrpCentralizer d.luoOf.Gbar (d.toSOLin D))
+      (lieCentralizer d.luoOf.lie (d.toSOLin D)) → ℂ}
+    (hc' : HasGermExpansionLie d.luoOf.Gbar d.luoOf.lie d.luoOf.traceForm ψ θ (d.toSOLin D) c') :
+    HasGermExpansionLie d.G d.lieZero d.bilin ψ (θ ∘ d.toSO) D (c' ∘ E) := by
+  classical
+  obtain ⟨hfin, ω', hω', hexp⟩ := hc'
+  have hcont : Continuous d.toSOLin := IsModuleTopology.continuous_of_linearMap d.toSOLin
+  refine ⟨?_, d.toSOLin ⁻¹' ω', hcont.continuousAt.preimage_mem_nhds (by rwa [map_zero]),
+    fun Y hYω hY hYr Z hZ => ?_⟩
+  · rw [Function.support_comp_eq_preimage]
+    exact hfin.preimage E.injective.injOn
+  have hY1 : d.toSOLin Y ∈ lieCentralizer d.luoOf.lie (d.toSOLin D) :=
+    (d.toSOLin_mem_lieCentralizer_iff hD (mem_lieCentralizer.mp hY).1).mpr hY
+  have hZ' : ((d.toSO Z : ↥d.luoOf.lie) : d.luoOf.Amb) = d.toSOLin D + d.toSOLin Y := by
+    rw [coe_toSO, hZ, map_add]
+  rw [Function.comp_apply, hexp _ hYω hY1 ((hrss Y hY).mp hYr) _ hZ', ← finsum_comp_equiv E]
+  refine finsum_congr fun O => ?_
+  simp only [Function.comp_apply]
+  rw [hj O Y hY hYr]
+
 /-- **`cTheta_toSO`'s conclusion from Lie germ uniqueness on `𝔤⁰`**, given constants `a, b ≠ 0`
 with `bilin(Y, Z) = B((a · 1, b · 1) ad Y, ad Z)` on `𝔤⁰` (`hform`; `B` the trace form).  The
 orbit map is `E = c · (ad ∘ ·)`, `c = (a · 1, b · 1)` (`exists_nilOrbitEquiv_toSOLin`); `horb` is
@@ -770,23 +806,9 @@ theorem cTheta_toSO_of_germUnique_of_form (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsH
   have hss : IsSS F (d.toSOLin (d.diagLie X)) := d.isSS_toSOLin hD hssD
   obtain ⟨E, hreg, hspec, hzero, hrss, hj⟩ :=
     d.exists_nilOrbitEquiv_toSOLin ψ hW hV hD hssD ha hb hform
-  refine d.cTheta_toSO_of_transport ψ hθ X hXm hss hgerm (d.orbitSpecAt_orbit_unique T hX) E
-    E.surjective hreg (hspec _) hzero (fun c' hc' => ?_)
-  obtain ⟨hfin, ω', hω', hexp⟩ := hc'
-  have hcont : Continuous d.toSOLin := IsModuleTopology.continuous_of_linearMap d.toSOLin
-  refine ⟨?_, d.toSOLin ⁻¹' ω', hcont.continuousAt.preimage_mem_nhds (by rwa [map_zero]),
-    fun Y hYω hY hYr Z hZ => ?_⟩
-  · rw [Function.support_comp_eq_preimage]
-    exact hfin.preimage E.injective.injOn
-  have hY1 : d.toSOLin Y ∈ lieCentralizer d.luoOf.lie (d.toSOLin (d.diagLie X)) :=
-    (d.toSOLin_mem_lieCentralizer_iff hD (mem_lieCentralizer.mp hY).1).mpr hY
-  have hZ' : ((d.toSO Z : ↥d.luoOf.lie) : d.luoOf.Amb) =
-      d.toSOLin (d.diagLie X) + d.toSOLin Y := by
-    rw [coe_toSO, hZ, map_add]
-  rw [Function.comp_apply, hexp _ hYω hY1 ((hrss Y hY).mp hYr) _ hZ', ← finsum_comp_equiv E]
-  refine finsum_congr fun O => ?_
-  simp only [Function.comp_apply]
-  rw [hj O Y hY hYr]
+  exact d.cTheta_toSO_of_transport ψ hθ X hXm hss hgerm (d.orbitSpecAt_orbit_unique T hX) E
+    E.surjective hreg (hspec _) hzero
+    (fun _ hc' => d.hasGermExpansionLie_comp_toSO_of_nilOrbitEquiv ψ hD E hrss hj hc')
 
 end GGPData
 
