@@ -278,6 +278,105 @@ theorem exists_rect_map_toSoWLieU_measH0 (ψ : NontrivialAddChar F) (I : d.luoOf
     refine ⟨s, hs, fun p hp => hV'V (hsV _ ?_)⟩
     rw [hTapp]
     exact (norm_lmulPi_add_le F _ _).trans (max_le hp.1 hp.2)
+  -- `ε(X) = ‖lmulPi X‖` and the isometry radius `r`
+  obtain ⟨r, hr0, hr1, hrU, hiso, honto⟩ := exists_expA_isometry F (A := d.luoOf.EndV)
+    (d.luoOf.eventually_comprLie_expA)
+  have hε0 : ∀ X : d.luoOf.EndV, ‖lmulPi F X‖ = 0 → X = 0 := fun X hX => by
+    rw [← lmulPiInv_lmulPi F X, norm_eq_zero.1 hX, map_zero]
+  have hexp1 : ∀ X : d.luoOf.EndV, ‖lmulPi F X‖ ≤ r →
+      ‖lmulPi F (expA F X - 1)‖ = ‖lmulPi F X‖ := fun X hX => by
+    have := hiso X 0 hX (by simpa [lmulPi_zero] using hr0.le)
+    rwa [expA_zero_eq_one, sub_zero] at this
+  have hinj : ∀ X X' : d.luoOf.EndV, ‖lmulPi F X‖ ≤ r → ‖lmulPi F X'‖ ≤ r →
+      expA F X = expA F X' → X = X' := fun X X' hX hX' he => by
+    have := hiso X X' hX hX'
+    rw [he, sub_self, lmulPi_zero, norm_zero] at this
+    exact sub_eq_zero.1 (hε0 _ this.symm)
+  -- products of elements of the ball `‖u − 1‖ ≤ s` (`s < 1`)
+  have hmul : ∀ (s : ℝ), s ≤ r → ∀ a b : d.luoOf.EndV, ‖lmulPi F (a - 1)‖ ≤ s →
+      ‖lmulPi F (b - 1)‖ ≤ s → ‖lmulPi F (a * b - 1)‖ ≤ s := by
+    intro s hs a b ha hb
+    have e : a * b - 1 = (a - 1) * (b - 1) + (a - 1) + (b - 1) := by noncomm_ring
+    have hs1 : s ≤ 1 := hs.trans hr1.le
+    have h0 : 0 ≤ s := (norm_nonneg _).trans ha
+    rw [e]
+    refine (norm_lmulPi_add_le F _ _).trans (max_le ((norm_lmulPi_add_le F _ _).trans
+      (max_le ?_ ha)) hb)
+    calc ‖lmulPi F ((a - 1) * (b - 1))‖ ≤ ‖lmulPi F (a - 1)‖ * ‖lmulPi F (b - 1)‖ :=
+          norm_lmulPi_mul_le F _ _
+      _ ≤ s * s := mul_le_mul ha hb (norm_nonneg _) h0
+      _ ≤ s * 1 := by gcongr
+      _ = s := mul_one s
+  -- `exp : 𝔲 → U(F)` and its inverse near `1`
+  obtain ⟨eU, heU, -⟩ := d.luoOf.exists_homeomorph_lieU_Ubar
+  letI : Algebra ℚ d.luoOf.EndV := inferInstanceAs (Algebra ℚ (Module.End F d.luoOf.V))
+  have heU0 : eU 0 = 1 := d.luoOf.isEmbedding_ubarIncl.injective (Units.ext (by
+    rw [heU, ZeroMemClass.coe_zero, IsNilpotent.exp_zero, map_one]; rfl))
+  have hlogU : {u : ↥d.luoOf.Ubar | ‖lmulPi F ((eU.symm u : ↥d.luoOf.lieU) : d.luoOf.EndV)‖ ≤ r}
+      ∈ 𝓝 (1 : ↥d.luoOf.Ubar) := by
+    show eU.symm ⁻¹' {N : ↥d.luoOf.lieU | ‖lmulPi F (N : d.luoOf.EndV)‖ ≤ r} ∈ _
+    refine eU.symm.continuous.continuousAt.preimage_mem_nhds ?_
+    rw [← heU0, Homeomorph.symm_apply_apply]
+    exact continuous_subtypeVal.continuousAt.preimage_mem_nhds
+      (x := (0 : ↥d.luoOf.lieU)) (lmulPi_ball_mem_nhds F (A := d.luoOf.EndV) hr0)
+  obtain ⟨sU, hsU, hsUO⟩ := exists_lmulPi_sub_one_le_subset (F := F) (A := d.luoOf.EndV)
+    (f := d.luoOf.ubarIncl) d.luoOf.isEmbedding_ubarIncl.isInducing (map_one _) hlogU
+  -- the conditions on `X ∈ 𝔥⁰`
+  obtain ⟨-, -, Φ, UΦ, hUΦo, hUΦ0, -, hΦn, hΦX, -⟩ := d.exists_expA_chart_H
+  obtain ⟨-, UH, hUH, hUS⟩ := d.isExpCompatH_measH0
+  set W1 : Set d.luoOf.EndW :=
+    {Y | expA F (d.luoOf.extLieV Y) = d.luoOf.ofV (d.luoOf.extGrp (expA F Y))} with hW1def
+  have hW1 : W1 ∈ 𝓝 (0 : d.luoOf.EndW) := d.luoOf.eventually_expA_extLie
+  set G1 : Set d.ambient := {X | X ∈ d.lie → ∀ g : ↥d.G,
+      ((g : d.ambientˣ) : d.ambient) = expA F X →
+        (((d.toSOV g : ↥d.luoOf.SOV) : d.luoOf.EndVˣ) : d.luoOf.EndV) =
+          expA F (adV d.QV X.2 : d.luoOf.EndV)} with hG1def
+  have hG1 : G1 ∈ 𝓝 (0 : d.ambient) := d.eventually_toSOV_eq_expA
+  set G2 : Set d.ambient := {X | X ∈ d.lieH0 →
+      ∃ h : ↥d.H, (((h : ↥d.G) : d.ambientˣ) : d.ambient) = expA F X} with hG2def
+  have hG2 : G2 ∈ 𝓝 (0 : d.ambient) := d.eventually_exists_mem_H_eq_expA
+  have hκc : Continuous fun X : ↥d.lieH0 => d.toSoWLieU X := d.toSoWLieU.continuous
+  have hTc : Continuous T := hTe.continuous
+  set WH : Set ↥d.lieH0 := UΦ ∩ UH ∩ {X | (X : d.ambient) ∈ G1 ∩ G2} ∩
+    {X | ‖lmulPi F (T (d.toSoWLieU X))‖ ≤ r ∧
+      ‖lmulPi F (d.luoOf.extLieV ((d.toSoWLieU X).1 : d.luoOf.EndW))‖ ≤ r ∧
+      ((d.toSoWLieU X).1 : d.luoOf.EndW) ∈ W1} with hWHdef
+  have hWH : WH ∈ 𝓝 (0 : ↥d.lieH0) := by
+    have hb := lmulPi_ball_mem_nhds F (A := d.luoOf.EndV) hr0
+    refine inter_mem (inter_mem (inter_mem (hUΦo.mem_nhds hUΦ0) hUH)
+      (continuous_subtypeVal.continuousAt.preimage_mem_nhds (inter_mem hG1 hG2))) ?_
+    have hb' : ∀ᶠ a in 𝓝 (0 : d.luoOf.EndV), ‖lmulPi F a‖ ≤ r := hb
+    have e1 : ∀ᶠ X in 𝓝 (0 : ↥d.lieH0), ‖lmulPi F (T (d.toSoWLieU X))‖ ≤ r :=
+      ((hTc.comp hκc).tendsto' 0 0 (by simp)).eventually hb'
+    have hf1 : Continuous fun X : ↥d.lieH0 => ((d.toSoWLieU X).1 : d.luoOf.EndW) :=
+      continuous_subtypeVal.comp (_root_.continuous_fst.comp hκc)
+    have e2 : ∀ᶠ X in 𝓝 (0 : ↥d.lieH0),
+        ‖lmulPi F (d.luoOf.extLieV ((d.toSoWLieU X).1 : d.luoOf.EndW))‖ ≤ r :=
+      (((IsModuleTopology.continuous_of_linearMap d.luoOf.extLieV).comp hf1).tendsto' 0 0
+        (by simp)).eventually hb'
+    have e3 : ∀ᶠ X in 𝓝 (0 : ↥d.lieH0), ((d.toSoWLieU X).1 : d.luoOf.EndW) ∈ W1 :=
+      (hf1.tendsto' 0 0 (by simp)).eventually hW1
+    exact e1.and (e2.and e3)
+  have hN1 : j '' (Φ '' WH) ∈ 𝓝 (1 : ↥d.luoOf.UHbar) := by
+    have := j.toHomeomorph.isOpenMap.image_mem_nhds (hΦn WH hWH)
+    simpa using this
+  obtain ⟨sH, hsH, hsHO⟩ := exists_lmulPi_sub_one_le_subset (F := F) (A := d.luoOf.EndV)
+    (f := fun x : ↥d.luoOf.UHbar => ((x : ↥d.luoOf.SOV) : d.luoOf.EndVˣ))
+    (IsInducing.subtypeVal.comp IsInducing.subtypeVal) rfl hN1
+  -- the conditions on `(Y, N)`
+  obtain ⟨O𝔥, hO𝔥, hO𝔥S⟩ := I.h𝔥.2
+  obtain ⟨O𝔲, hO𝔲, hO𝔲S⟩ := I.h𝔲.2
+  have hVp : {p | d.toSoWLieU.symm p ∈ WH} ∩ O𝔥 ×ˢ O𝔲 ∈
+      𝓝 (0 : ↥d.luoOf.soW × ↥d.luoOf.lieU) :=
+    inter_mem (d.toSoWLieU.symm.continuous.continuousAt.preimage_mem_nhds (by simpa using hWH))
+      (prod_mem_nhds hO𝔥 hO𝔲)
+  obtain ⟨sR, hsR, hsRV⟩ := hbasis _ hVp
+  set s := min (min r sU) (min sH sR) with hsdef
+  have hs0 : 0 < s := lt_min (lt_min hr0 hsU) (lt_min hsH hsR)
+  have hsr : s ≤ r := (min_le_left _ _).trans (min_le_left _ _)
+  have hsU' : s ≤ sU := (min_le_left _ _).trans (min_le_right _ _)
+  have hsH' : s ≤ sH := (min_le_right _ _).trans (min_le_left _ _)
+  have hsR' : s ≤ sR := (min_le_right _ _).trans (min_le_right _ _)
   sorry
 
 /-- **`dX` on `𝔥⁰` is `dY dN` on `so(W) × 𝔲`** for the measures of a `W1Input` whose measure on

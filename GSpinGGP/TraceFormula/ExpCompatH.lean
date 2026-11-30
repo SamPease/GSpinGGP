@@ -29,15 +29,17 @@ namespace GGPData
 
 variable (d : GGPData F)
 
-/-- **An `exp`-compatible Haar measure on `𝔥⁰(F)` exists** (BP §1.6, Thesis §10.1, §12.4): near
-`0`, `X ↦ e^X` is a homeomorphism from a neighbourhood of `0` in `𝔥⁰(F)` onto a neighbourhood of
-`1` in `H(F)/A_{G,H}(F)` (`𝔥 = Lie(A_{G,H}) ⊕ 𝔥⁰`), and on a small enough lattice it carries an
-additive Haar measure to a Haar measure (the Jacobian `j^H` is `1` near `0` in the `p`-adic case).
-Proved via the isometry chart (`exists_isAddHaarMeasure_eq_expA_image`, with
-`j : H(F) → (C(W) × C(V))ˣ`, the scalars `A_{G,H}(F) ⊆ H(F)`, `exp` into `H(F)` by
-`eventually_exists_mem_H_eq_expA` and the logarithm by
-`eventually_exists_sub_algebraMap_mem_lieH0`). -/
-theorem exists_isExpCompatH : ∃ μ, d.IsExpCompatH μ := by
+/-- **The `exp` chart of `H(F)/A_{G,H}(F)` near `1`** (`exists_expA_chart` for `H(F)` with Lie
+algebra `𝔥⁰ ⊕ F·(1, 1)`): an additive Haar measure `μ` on `𝔥⁰`, an open `U ∋ 0` and
+`Φ : 𝔥⁰ → H(F)/A_{G,H}(F)` with `Φ(X) = e^X A_{G,H}(F)` on `U`, carrying neighbourhoods of `0` to
+neighbourhoods of `1`, and `μ(S) = dh(Φ(S))` for measurable `S ⊆ U`. -/
+theorem exists_expA_chart_H :
+    ∃ μ : Measure ↥d.lieH0, μ.IsAddHaarMeasure ∧ ∃ (Φ : ↥d.lieH0 → d.HmodAGH)
+      (U : Set ↥d.lieH0), IsOpen U ∧ (0 : ↥d.lieH0) ∈ U ∧ ContinuousOn Φ U ∧
+      (∀ W ∈ 𝓝 (0 : ↥d.lieH0), Φ '' W ∈ 𝓝 (1 : d.HmodAGH)) ∧
+      (∀ X ∈ U, ∃ h : ↥d.H, (((h : ↥d.G) : d.ambientˣ) : d.ambient) = expA F (X : d.ambient) ∧
+        Φ X = (h : d.HmodAGH)) ∧
+      ∀ S ⊆ U, MeasurableSet S → μ S = (Measure.haar : Measure d.HmodAGH) (Φ '' S) := by
   haveI := submodule_isTopologicalAddGroup d.lieH0
   obtain ⟨_, _, _, _, _⟩ := submodule_topology d.lieH0
   let j : ↥d.H →* d.ambientˣ := d.G.subtype.comp d.H.subtype
@@ -66,11 +68,28 @@ theorem exists_isExpCompatH : ∃ μ, d.IsExpCompatH μ := by
       ((j h : d.ambientˣ) : d.ambient) = algebraMap F d.ambient c :=
     fun c hc => ⟨⟨d.diag (scalarGSpin d.QW (Units.mk0 c hc)), d.AGH_le_H ⟨_, rfl⟩⟩,
       GGPData.coe_diag_scalarGSpin (Units.mk0 c hc)⟩
-  obtain ⟨μ, hμ, U, hU, hUS⟩ := exists_isAddHaarMeasure_eq_expA_image j hj d.AGHinH hZ hscal
+  exact exists_expA_chart j hj d.AGHinH hZ hscal
     d.lieH0 (fun _ ht => d.eq_zero_of_algebraMap_mem_lie0 ht.1)
     d.eventually_exists_mem_H_eq_expA d.eventually_exists_sub_algebraMap_mem_lieH0
     (Measure.haar : Measure d.HmodAGH)
-  exact ⟨μ, hμ, U, hU, hUS⟩
+
+
+/-- **An `exp`-compatible Haar measure on `𝔥⁰(F)` exists** (BP §1.6, Thesis §10.1, §12.4): near
+`0`, `X ↦ e^X` is a homeomorphism from a neighbourhood of `0` in `𝔥⁰(F)` onto a neighbourhood of
+`1` in `H(F)/A_{G,H}(F)` (`𝔥 = Lie(A_{G,H}) ⊕ 𝔥⁰`), and on a small enough lattice it carries an
+additive Haar measure to a Haar measure (the Jacobian `j^H` is `1` near `0` in the `p`-adic case).
+Proved via the isometry chart (`exists_isAddHaarMeasure_eq_expA_image`, with
+`j : H(F) → (C(W) × C(V))ˣ`, the scalars `A_{G,H}(F) ⊆ H(F)`, `exp` into `H(F)` by
+`eventually_exists_mem_H_eq_expA` and the logarithm by
+`eventually_exists_sub_algebraMap_mem_lieH0`). -/
+theorem exists_isExpCompatH : ∃ μ, d.IsExpCompatH μ := by
+  obtain ⟨μ, hμ, Φ, U, hUo, hU0, -, -, hΦU, hμS⟩ := d.exists_expA_chart_H
+  refine ⟨μ, hμ, U, hUo.mem_nhds hU0, fun S hS hSU => ?_⟩
+  rw [hμS S hSU hS]
+  exact congrArg _ (setOf_expA_eq_image (d.G.subtype.comp d.H.subtype)
+    ((isEmbedding_units_val F).comp
+      (Topology.IsEmbedding.subtypeVal.comp Topology.IsEmbedding.subtypeVal)).injective
+    d.AGHinH hΦU hSU).symm
 
 /-- `measH0` is `exp`-compatible (`exists_isExpCompatH`). -/
 theorem isExpCompatH_measH0 : d.IsExpCompatH d.measH0 := by
