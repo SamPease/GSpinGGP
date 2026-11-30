@@ -495,33 +495,8 @@ def ScuspSchwartz (IW : d.IwasawaDatum) : Set (↥d.G → ℂ) :=
 /-! ## 4a. Continuity of `ξ` -/
 
 /-- `GSpin(W) → GSpin(V)` is continuous (it is induced by the linear map `C(W) → C(V)`). -/
-theorem continuous_incl : Continuous d.incl := by
-  have hmap : Continuous (CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ)) :=
-    IsModuleTopology.continuous_of_linearMap
-      (CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ)).toLinearMap
-  apply continuous_induced_rng.2
-  rw [Units.continuous_iff]
-  constructor
-  · exact hmap.comp (Units.continuous_val.comp continuous_subtypeVal)
-  · have e : ∀ a : GSpin d.QW, ((((d.incl a : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ))⁻¹ :
-        (CliffordAlgebra d.QV)ˣ) = (((d.incl a⁻¹ : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ)) := by
-      intro a
-      rw [map_inv]
-      rfl
-    have e2 : ∀ a : GSpin d.QW, (((d.incl a⁻¹ : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ) :
-        CliffordAlgebra d.QV) = CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ)
-          ((((a : (CliffordAlgebra d.QW)ˣ))⁻¹ : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) :=
-      fun a => rfl
-    have : (fun a : GSpin d.QW => ((((Subtype.val ∘ d.incl) a)⁻¹ : (CliffordAlgebra d.QV)ˣ) :
-        CliffordAlgebra d.QV)) = fun a : GSpin d.QW =>
-          CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ)
-          ((((a : (CliffordAlgebra d.QW)ˣ))⁻¹ : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) := by
-      funext a
-      simp only [Function.comp_apply]
-      rw [e a, e2 a]
-    rw [this]
-    refine hmap.comp ?_
-    exact Units.continuous_coe_inv.comp continuous_subtypeVal
+theorem continuous_incl : Continuous d.incl :=
+  GSpin.continuous_map _ _
 
 /-- `g ↦ n(g) = g_W⁻¹ g_V` is continuous on `G(F)`. -/
 theorem continuous_nPart : Continuous d.nPart := by
