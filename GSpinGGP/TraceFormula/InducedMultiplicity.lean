@@ -12,7 +12,7 @@ import GSpinGGP.GGP.MultOne
 A reduction of `hc_vMult_eq_mult_parInd` (`TraceFormula/EllipticRepresentations.lean`) to two
 inputs, both stated as explicit hypotheses:
 
-* `CharLinIndep d`: Harish-Chandra's linear independence of the characters of inequivalent
+* `CharLinIndep d`: the linear independence of the characters of inequivalent
   irreducible admissible representations (Casselman, *Introduction to the theory of admissible
   representations of `p`-adic reductive groups*, 1995 notes, Prop. 2.3.1, p. 25; Renard III.1.13),
   in the form "a vanishing linear relation between traces has vanishing coefficient sums on every
@@ -41,12 +41,13 @@ namespace GSpinGGP
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 
 open Classical in
-/-- **Linear independence of characters, grouped by isomorphism classes** (Harish-Chandra;
-Casselman 1995 notes, Prop. 2.3.1, p. 25: "If {π1, π2, . . . , πn} is a set of inequivalent
-irreducible admissible representations of G, then the functionals {chπ1, . . . , chπn} are
-linearly independent"; Renard III.1.13).  For a finite family `(ρ_j)` of irreducible unitary
-representations of `G(F)` and coefficients `b_j` with `Σ_j b_j tr ρ_j(f) = 0` for every test
-function `f`, the coefficients add up to `0` on every isomorphism class of the smooth parts `ρ_j^∞`.
+/-- **Linear independence of characters, grouped by isomorphism classes** (Casselman 1995 notes,
+Prop. 2.3.1, p. 25, citing Jacquet–Langlands, Lemma 7.1: "If {π1, π2, . . . , πn} is a set of
+inequivalent irreducible admissible representations of G, then the functionals
+{chπ1, . . . , chπn} are linearly independent"; Renard III.1.13, for any totally disconnected
+group).  For a finite family `(ρ_j)` of irreducible unitary representations of `G(F)` and
+coefficients `b_j` with `Σ_j b_j tr ρ_j(f) = 0` for every test function `f`, the coefficients add
+up to `0` on every isomorphism class of the smooth parts `ρ_j^∞`.
 This follows from Casselman's statement applied to one representative of each class, since
 `ρ_j^∞` is irreducible admissible (`smoothRep_isIrreducible_isAdmissible`) and
 `tr ρ_j(f) = tr ρ_j^∞(f)` (`traceOf_smoothRep`).  Not assumed here: a hypothesis of
@@ -244,8 +245,9 @@ theorem vMult_eq_toNat_mult_of_decomp (ψ : NontrivialAddChar F) (d : GGPData F)
 (`CharLinIndep`) and a decomposition of `i_P^G(σ)` into finitely many irreducible unitary
 representations `π_i` with `θ_{i_P^G σ} = Σ_i θ_{π_i}` on `G_reg(F)` and
 `m(i_P^G σ) = Σ_i m(π_i)`.  The decomposition is not proved here.  Its route: `σ` is admissible
-(Cartier's Corollary 2.3 for `M(F)`), so `i_P^G(σ)^∞` has finite length (Casselman 1995 notes,
-Corollary of the Corollary 6.3.8, p. 60); `i_P^G(σ)` is unitary, hence a finite orthogonal sum
+(Cartier's Corollary 2.3 for `M(F)`); the smooth vectors of `i_P^G(σ)` are the smooth induction
+of `σ^∞` (not proved here either), which has finite length (Casselman 1995 notes, Corollary of the
+Corollary 6.3.8, p. 60); `i_P^G(σ)` is unitary, hence a finite orthogonal sum
 of irreducible representations, over which characters and multiplicities add.  The hypothesis
 `IsTempIndData η D` of `hc_vMult_eq_mult_parInd` is not used here; it enters only through the
 decomposition. -/
