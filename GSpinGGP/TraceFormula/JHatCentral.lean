@@ -25,6 +25,11 @@ algebra, `𝔪` a Lie subalgebra, and `𝔷 ⊥ 𝔪` for the form `b`; suppose 
 * `jHat_eq_of_central`: `ĵ_𝔥(O, z + Y₀) = ĵ_𝔪(O, Y₀)` at regular points, for orbits whose orbit
   measure and `ĵ` exist on `𝔪`; `jHat_eq_zero_of_not_exists`: otherwise `ĵ_𝔪(O, ·) = 0` on the
   regular set.
+
+The versions with suffix `_in` only ask `𝔷` to commute with `𝔥` (not with the whole ambient
+algebra); every use of centrality in the proofs is a commutation with an element of `𝔥`.  This is
+the case of `𝔥 = 𝔤`, `𝔷 = Lie(A_G) = gspin(W) ⊕ F·(0, 1)` when `W` is a hyperbolic plane
+(`gspin(W)` is commutative but not central in `C(W)`).
 -/
 
 noncomputable section
@@ -126,9 +131,21 @@ section Rank
 
 variable {𝔥 𝔪 : LieSubalgebra F A} {𝔷 : Submodule F A}
 
-/-- `𝔥_{Z + Y₀} = 𝔷 ⊕ 𝔪_{Y₀}` for `𝔥 = 𝔷 ⊕ 𝔪` with `𝔷` central. -/
-theorem lieCentralizer_toSubmodule_of_central (hsum : 𝔥.toSubmodule = 𝔷 ⊔ 𝔪.toSubmodule)
-    (hcen : ∀ Z ∈ 𝔷, ∀ a : A, Commute Z a) {Z Y₀ : A} (hZ : Z ∈ 𝔷) :
+/-- `𝔷 ≤ 𝔥` and `𝔪 ≤ 𝔥` for `𝔥 = 𝔷 ⊕ 𝔪`. -/
+theorem mem_of_mem_sup_left (hsum : 𝔥.toSubmodule = 𝔷 ⊔ 𝔪.toSubmodule) {Z : A} (hZ : Z ∈ 𝔷) :
+    Z ∈ 𝔥 := by
+  have : Z ∈ 𝔥.toSubmodule := by rw [hsum]; exact Submodule.mem_sup_left hZ
+  exact this
+
+theorem mem_of_mem_sup_right (hsum : 𝔥.toSubmodule = 𝔷 ⊔ 𝔪.toSubmodule) {W : A} (hW : W ∈ 𝔪) :
+    W ∈ 𝔥 := by
+  have : W ∈ 𝔥.toSubmodule := by rw [hsum]; exact Submodule.mem_sup_right hW
+  exact this
+
+/-- `𝔥_{Z + Y₀} = 𝔷 ⊕ 𝔪_{Y₀}` for `𝔥 = 𝔷 ⊕ 𝔪` with `𝔷` central in `𝔥` and commuting with `Y₀`. -/
+theorem lieCentralizer_toSubmodule_of_central_in (hsum : 𝔥.toSubmodule = 𝔷 ⊔ 𝔪.toSubmodule)
+    (hcen : ∀ Z ∈ 𝔷, ∀ a ∈ 𝔥, Commute Z a) {Z Y₀ : A} (hZ : Z ∈ 𝔷)
+    (hY₀ : ∀ Z' ∈ 𝔷, Commute Z' Y₀) :
     (lieCentralizer 𝔥 (Z + Y₀)).toSubmodule = 𝔷 ⊔ (lieCentralizer 𝔪 Y₀).toSubmodule := by
   apply le_antisymm
   · intro Y hY
@@ -137,74 +154,102 @@ theorem lieCentralizer_toSubmodule_of_central (hsum : 𝔥.toSubmodule = 𝔷 �
     obtain ⟨Z', hZ', W, hW, rfl⟩ := Submodule.mem_sup.mp hY'
     refine Submodule.mem_sup.mpr ⟨Z', hZ', W, mem_lieCentralizer.mpr ⟨hW, ?_⟩, rfl⟩
     have e1 : (Z + Y₀) * (Z' + W) = Z * (Z' + W) + Z' * Y₀ + Y₀ * W := by
-      rw [add_mul, mul_add Y₀, (hcen Z' hZ' Y₀).eq.symm]; abel
+      rw [add_mul, mul_add Y₀, (hY₀ Z' hZ').eq.symm]; abel
     have e2 : (Z' + W) * (Z + Y₀) = Z * (Z' + W) + Z' * Y₀ + W * Y₀ := by
-      rw [mul_add, (hcen Z hZ _).eq, add_mul Z' W Y₀]; abel
+      rw [mul_add, (hcen Z hZ _ hY𝔥).eq, add_mul Z' W Y₀]; abel
     rw [e1, e2] at hYc
     exact add_left_cancel hYc
   · refine sup_le (fun Z' hZ' => ?_) (fun W hW => ?_)
-    · have h𝔷 : Z' ∈ 𝔥.toSubmodule := by rw [hsum]; exact Submodule.mem_sup_left hZ'
-      exact mem_lieCentralizer.mpr ⟨h𝔷, (hcen Z' hZ' _).eq.symm⟩
+    · exact mem_lieCentralizer.mpr ⟨mem_of_mem_sup_left hsum hZ',
+        ((hcen Z' hZ' Z (mem_of_mem_sup_left hsum hZ)).add_right (hY₀ Z' hZ')).eq.symm⟩
     · obtain ⟨hW𝔪, hWc⟩ := mem_lieCentralizer.mp hW
-      have h𝔪 : W ∈ 𝔥.toSubmodule := by rw [hsum]; exact Submodule.mem_sup_right hW𝔪
-      refine mem_lieCentralizer.mpr ⟨h𝔪, ?_⟩
-      rw [add_mul, mul_add, (hcen Z hZ W).eq, hWc]
+      refine mem_lieCentralizer.mpr ⟨mem_of_mem_sup_right hsum hW𝔪, ?_⟩
+      rw [add_mul, mul_add, (hcen Z hZ W (mem_of_mem_sup_right hsum hW𝔪)).eq, hWc]
+
+/-- `𝔥_{Z + Y₀} = 𝔷 ⊕ 𝔪_{Y₀}` for `𝔥 = 𝔷 ⊕ 𝔪` with `𝔷` central. -/
+theorem lieCentralizer_toSubmodule_of_central (hsum : 𝔥.toSubmodule = 𝔷 ⊔ 𝔪.toSubmodule)
+    (hcen : ∀ Z ∈ 𝔷, ∀ a : A, Commute Z a) {Z Y₀ : A} (hZ : Z ∈ 𝔷) :
+    (lieCentralizer 𝔥 (Z + Y₀)).toSubmodule = 𝔷 ⊔ (lieCentralizer 𝔪 Y₀).toSubmodule :=
+  lieCentralizer_toSubmodule_of_central_in hsum (fun Z hZ a _ => hcen Z hZ a) hZ
+    fun Z' hZ' => hcen Z' hZ' Y₀
 
 variable [FiniteDimensional F A]
 
-/-- `dim 𝔥_{Z + Y₀} = dim 𝔷 + dim 𝔪_{Y₀}` for `𝔥 = 𝔷 ⊕ 𝔪` with `𝔷` central. -/
-theorem finrank_lieCentralizer_of_central (hsum : 𝔥.toSubmodule = 𝔷 ⊔ 𝔪.toSubmodule)
-    (hdisj : Disjoint 𝔷 𝔪.toSubmodule) (hcen : ∀ Z ∈ 𝔷, ∀ a : A, Commute Z a) {Z Y₀ : A}
-    (hZ : Z ∈ 𝔷) :
+/-- `dim 𝔥_{Z + Y₀} = dim 𝔷 + dim 𝔪_{Y₀}` for `𝔥 = 𝔷 ⊕ 𝔪` with `𝔷` central in `𝔥` and
+commuting with `Y₀`. -/
+theorem finrank_lieCentralizer_of_central_in (hsum : 𝔥.toSubmodule = 𝔷 ⊔ 𝔪.toSubmodule)
+    (hdisj : Disjoint 𝔷 𝔪.toSubmodule) (hcen : ∀ Z ∈ 𝔷, ∀ a ∈ 𝔥, Commute Z a) {Z Y₀ : A}
+    (hZ : Z ∈ 𝔷) (hY₀ : ∀ Z' ∈ 𝔷, Commute Z' Y₀) :
     Module.finrank F ↥(lieCentralizer 𝔥 (Z + Y₀)) =
       Module.finrank F ↥𝔷 + Module.finrank F ↥(lieCentralizer 𝔪 Y₀) := by
   change Module.finrank F ↥(lieCentralizer 𝔥 (Z + Y₀)).toSubmodule =
     Module.finrank F ↥𝔷 + Module.finrank F ↥(lieCentralizer 𝔪 Y₀).toSubmodule
   have hd : Disjoint 𝔷 (lieCentralizer 𝔪 Y₀).toSubmodule :=
     hdisj.mono_right fun W hW => (mem_lieCentralizer.mp hW).1
-  rw [lieCentralizer_toSubmodule_of_central hsum hcen hZ,
+  rw [lieCentralizer_toSubmodule_of_central_in hsum hcen hZ hY₀,
     ← Submodule.finrank_sup_add_finrank_inf_eq, hd.eq_bot, finrank_bot, add_zero]
 
-/-- `rank 𝔥 = dim 𝔷 + rank 𝔪` for `𝔥 = 𝔷 ⊕ 𝔪` with `𝔷` central. -/
-theorem lieRank_of_central (hsum : 𝔥.toSubmodule = 𝔷 ⊔ 𝔪.toSubmodule)
-    (hdisj : Disjoint 𝔷 𝔪.toSubmodule) (hcen : ∀ Z ∈ 𝔷, ∀ a : A, Commute Z a) :
+/-- `dim 𝔥_{Z + Y₀} = dim 𝔷 + dim 𝔪_{Y₀}` for `𝔥 = 𝔷 ⊕ 𝔪` with `𝔷` central. -/
+theorem finrank_lieCentralizer_of_central (hsum : 𝔥.toSubmodule = 𝔷 ⊔ 𝔪.toSubmodule)
+    (hdisj : Disjoint 𝔷 𝔪.toSubmodule) (hcen : ∀ Z ∈ 𝔷, ∀ a : A, Commute Z a) {Z Y₀ : A}
+    (hZ : Z ∈ 𝔷) :
+    Module.finrank F ↥(lieCentralizer 𝔥 (Z + Y₀)) =
+      Module.finrank F ↥𝔷 + Module.finrank F ↥(lieCentralizer 𝔪 Y₀) :=
+  finrank_lieCentralizer_of_central_in hsum hdisj (fun Z hZ a _ => hcen Z hZ a) hZ
+    fun Z' hZ' => hcen Z' hZ' Y₀
+
+/-- `rank 𝔥 = dim 𝔷 + rank 𝔪` for `𝔥 = 𝔷 ⊕ 𝔪` with `𝔷` central in `𝔥`. -/
+theorem lieRank_of_central_in (hsum : 𝔥.toSubmodule = 𝔷 ⊔ 𝔪.toSubmodule)
+    (hdisj : Disjoint 𝔷 𝔪.toSubmodule) (hcen : ∀ Z ∈ 𝔷, ∀ a ∈ 𝔥, Commute Z a) :
     lieRank 𝔥 = Module.finrank F ↥𝔷 + lieRank 𝔪 := by
-  have h𝔪𝔥 : ∀ W ∈ 𝔪, W ∈ 𝔥 := fun W hW => by
-    have : W ∈ 𝔥.toSubmodule := by rw [hsum]; exact Submodule.mem_sup_right hW
-    exact this
   apply le_antisymm
   · obtain ⟨Y₀, hY₀⟩ : lieRank 𝔪 ∈ Set.range fun X : ↥𝔪 =>
         Module.finrank F ↥(lieCentralizer 𝔪 (X : A)) := Nat.sInf_mem (Set.range_nonempty _)
-    calc lieRank 𝔥 ≤ Module.finrank F ↥(lieCentralizer 𝔥 ((⟨Y₀, h𝔪𝔥 _ Y₀.2⟩ : ↥𝔥) : A)) :=
+    calc lieRank 𝔥 ≤ Module.finrank F ↥(lieCentralizer 𝔥
+          ((⟨Y₀, mem_of_mem_sup_right hsum Y₀.2⟩ : ↥𝔥) : A)) :=
           ciInf_le (OrderBot.bddBelow _) _
       _ = Module.finrank F ↥(lieCentralizer 𝔥 (0 + (Y₀ : A))) := by rw [zero_add]
       _ = _ := by
-          rw [finrank_lieCentralizer_of_central hsum hdisj hcen (zero_mem 𝔷)]
+          rw [finrank_lieCentralizer_of_central_in hsum hdisj hcen (zero_mem 𝔷)
+            fun Z' hZ' => hcen Z' hZ' _ (mem_of_mem_sup_right hsum Y₀.2)]
           simp only at hY₀
           rw [hY₀]
   · refine le_ciInf fun Y => ?_
     have hY : (Y : A) ∈ 𝔷 ⊔ 𝔪.toSubmodule := by rw [← hsum]; exact Y.2
     obtain ⟨Z, hZ, Y₀, hY₀, hYe⟩ := Submodule.mem_sup.mp hY
-    rw [← hYe, finrank_lieCentralizer_of_central hsum hdisj hcen hZ]
+    rw [← hYe, finrank_lieCentralizer_of_central_in hsum hdisj hcen hZ
+      fun Z' hZ' => hcen Z' hZ' _ (mem_of_mem_sup_right hsum hY₀)]
     exact Nat.add_le_add_left (ciInf_le (OrderBot.bddBelow _) (⟨Y₀, hY₀⟩ : ↥𝔪)) _
+
+/-- `rank 𝔥 = dim 𝔷 + rank 𝔪` for `𝔥 = 𝔷 ⊕ 𝔪` with `𝔷` central. -/
+theorem lieRank_of_central (hsum : 𝔥.toSubmodule = 𝔷 ⊔ 𝔪.toSubmodule)
+    (hdisj : Disjoint 𝔷 𝔪.toSubmodule) (hcen : ∀ Z ∈ 𝔷, ∀ a : A, Commute Z a) :
+    lieRank 𝔥 = Module.finrank F ↥𝔷 + lieRank 𝔪 :=
+  lieRank_of_central_in hsum hdisj fun Z hZ a _ => hcen Z hZ a
+
+/-- **Regular nilpotent elements agree** in `𝔪` and in `𝔥 = 𝔷 ⊕ 𝔪` (`𝔷` central in `𝔥`). -/
+theorem isRegularNil_iff_of_central_in (hsum : 𝔥.toSubmodule = 𝔷 ⊔ 𝔪.toSubmodule)
+    (hdisj : Disjoint 𝔷 𝔪.toSubmodule) (hcen : ∀ Z ∈ 𝔷, ∀ a ∈ 𝔥, Commute Z a) {N : A}
+    (hN : N ∈ 𝔪) : IsRegularNil 𝔥 N ↔ IsRegularNil 𝔪 N := by
+  have hN𝔥 : N ∈ 𝔥 := mem_of_mem_sup_right hsum hN
+  have hdim := finrank_lieCentralizer_of_central_in (Y₀ := N) hsum hdisj hcen (zero_mem 𝔷)
+    fun Z' hZ' => hcen Z' hZ' N hN𝔥
+  rw [zero_add] at hdim
+  unfold IsRegularNil
+  rw [hdim, lieRank_of_central_in hsum hdisj hcen, Nat.add_left_cancel_iff]
+  exact ⟨fun h => ⟨hN, h.2⟩, fun h => ⟨hN𝔥, h.2⟩⟩
 
 /-- **Regular nilpotent elements agree** in `𝔪` and in `𝔥 = 𝔷 ⊕ 𝔪` (`𝔷` central). -/
 theorem isRegularNil_iff_of_central (hsum : 𝔥.toSubmodule = 𝔷 ⊔ 𝔪.toSubmodule)
     (hdisj : Disjoint 𝔷 𝔪.toSubmodule) (hcen : ∀ Z ∈ 𝔷, ∀ a : A, Commute Z a) {N : A}
-    (hN : N ∈ 𝔪) : IsRegularNil 𝔥 N ↔ IsRegularNil 𝔪 N := by
-  have hN𝔥 : N ∈ 𝔥 := by
-    have : N ∈ 𝔥.toSubmodule := by rw [hsum]; exact Submodule.mem_sup_right hN
-    exact this
-  have hdim := finrank_lieCentralizer_of_central (Y₀ := N) hsum hdisj hcen (zero_mem 𝔷)
-  rw [zero_add] at hdim
-  unfold IsRegularNil
-  rw [hdim, lieRank_of_central hsum hdisj hcen, Nat.add_left_cancel_iff]
-  exact ⟨fun h => ⟨hN, h.2⟩, fun h => ⟨hN𝔥, h.2⟩⟩
+    (hN : N ∈ 𝔪) : IsRegularNil 𝔥 N ↔ IsRegularNil 𝔪 N :=
+  isRegularNil_iff_of_central_in hsum hdisj (fun Z hZ a _ => hcen Z hZ a) hN
 
-/-- **The bijection `Nil(𝔪) ≃ Nil(𝔥)` preserves regular orbits**, when conjugation by `G`
-preserves `𝔪` and `𝔥`. -/
-theorem nilOrbitEquiv_mem_nilReg_iff {G : Subgroup Aˣ} (hsum : 𝔥.toSubmodule = 𝔷 ⊔ 𝔪.toSubmodule)
-    (hdisj : Disjoint 𝔷 𝔪.toSubmodule) (hcen : ∀ Z ∈ 𝔷, ∀ a : A, Commute Z a)
+/-- **The bijection `Nil(𝔪) ≃ Nil(𝔥)` preserves regular orbits**, when `𝔷` is central in `𝔥` and
+conjugation by `G` preserves `𝔪` and `𝔥`. -/
+theorem nilOrbitEquiv_mem_nilReg_iff_in {G : Subgroup Aˣ}
+    (hsum : 𝔥.toSubmodule = 𝔷 ⊔ 𝔪.toSubmodule)
+    (hdisj : Disjoint 𝔷 𝔪.toSubmodule) (hcen : ∀ Z ∈ 𝔷, ∀ a ∈ 𝔥, Commute Z a)
     (hG𝔪 : ∀ g ∈ G, ∀ Y ∈ 𝔪, (g : A) * Y * (↑g⁻¹ : A) ∈ 𝔪)
     (hG𝔥 : ∀ g ∈ G, ∀ Y ∈ 𝔥, (g : A) * Y * (↑g⁻¹ : A) ∈ 𝔥)
     (E : NilOrbit G 𝔪 → NilOrbit G 𝔥)
@@ -220,7 +265,18 @@ theorem nilOrbitEquiv_mem_nilReg_iff {G : Subgroup Aˣ} (hsum : 𝔥.toSubmodule
   obtain ⟨hX', hXO⟩ := hX
   rw [← hXO]
   exact (mk_mem_nilReg_iff hG𝔥 ⟨X.1, hX'⟩).trans
-    ((isRegularNil_iff_of_central hsum hdisj hcen X.2.1).trans (mk_mem_nilReg_iff hG𝔪 X).symm)
+    ((isRegularNil_iff_of_central_in hsum hdisj hcen X.2.1).trans (mk_mem_nilReg_iff hG𝔪 X).symm)
+
+/-- **The bijection `Nil(𝔪) ≃ Nil(𝔥)` preserves regular orbits**, when conjugation by `G`
+preserves `𝔪` and `𝔥`. -/
+theorem nilOrbitEquiv_mem_nilReg_iff {G : Subgroup Aˣ} (hsum : 𝔥.toSubmodule = 𝔷 ⊔ 𝔪.toSubmodule)
+    (hdisj : Disjoint 𝔷 𝔪.toSubmodule) (hcen : ∀ Z ∈ 𝔷, ∀ a : A, Commute Z a)
+    (hG𝔪 : ∀ g ∈ G, ∀ Y ∈ 𝔪, (g : A) * Y * (↑g⁻¹ : A) ∈ 𝔪)
+    (hG𝔥 : ∀ g ∈ G, ∀ Y ∈ 𝔥, (g : A) * Y * (↑g⁻¹ : A) ∈ 𝔥)
+    (E : NilOrbit G 𝔪 → NilOrbit G 𝔥)
+    (hE : ∀ O, (Subtype.val '' nilOrbitSet (E O) : Set A) = Subtype.val '' nilOrbitSet O)
+    (O : NilOrbit G 𝔪) : E O ∈ NilReg G 𝔥 ↔ O ∈ NilReg G 𝔪 :=
+  nilOrbitEquiv_mem_nilReg_iff_in hsum hdisj (fun Z hZ a _ => hcen Z hZ a) hG𝔪 hG𝔥 E hE O
 
 end Rank
 
@@ -232,16 +288,24 @@ variable [PAdicField F] [TopologicalSpace A] [IsModuleTopology F A] [FiniteDimen
     [PerfectField F] {𝔥 𝔪 : LieSubalgebra F A} {𝔷 : Submodule F A}
 
 /-- **`Z + Y₀` regular semisimple in `𝔥` forces `Y₀` regular semisimple in `𝔪`**, for `𝔪 ≤ 𝔥`,
-`Z` central and semisimple: `Y₀ = (Z + Y₀) − Z` is a difference of commuting semisimple elements,
-and `𝔪_{Y₀} ⊆ 𝔥_{Z + Y₀}`. -/
-theorem isRegularSS_of_central_add (h𝔪 : 𝔪 ≤ 𝔥) {Z Y₀ : A} (hcen : ∀ a : A, Commute Z a)
+`Z` semisimple and commuting with `𝔥` and with `Y₀`: `Y₀ = (Z + Y₀) − Z` is a difference of
+commuting semisimple elements, and `𝔪_{Y₀} ⊆ 𝔥_{Z + Y₀}`. -/
+theorem isRegularSS_of_central_add_in (h𝔪 : 𝔪 ≤ 𝔥) {Z Y₀ : A}
+    (hcen : ∀ a ∈ 𝔥, Commute Z a) (hZY : Commute Z Y₀)
     (hss : IsSS F (-Z)) (hreg : IsRegularSS 𝔥 (Z + Y₀)) : IsRegularSS 𝔪 Y₀ := by
   refine ⟨?_, isLieAbelian_of_le (fun W hW => ?_) hreg.2⟩
-  · have := isSS_add_of_commute ((hcen _).neg_left.symm) hreg.1 hss
+  · have := isSS_add_of_commute ((Commute.refl Z).add_right hZY).neg_left.symm hreg.1 hss
     rwa [add_comm Z, add_neg_cancel_right] at this
   · obtain ⟨hW, hWc⟩ := mem_lieCentralizer.mp hW
     refine mem_lieCentralizer.mpr ⟨h𝔪 hW, ?_⟩
-    rw [add_mul, mul_add, (hcen W).eq, hWc]
+    rw [add_mul, mul_add, (hcen W (h𝔪 hW)).eq, hWc]
+
+/-- **`Z + Y₀` regular semisimple in `𝔥` forces `Y₀` regular semisimple in `𝔪`**, for `𝔪 ≤ 𝔥`,
+`Z` central and semisimple: `Y₀ = (Z + Y₀) − Z` is a difference of commuting semisimple elements,
+and `𝔪_{Y₀} ⊆ 𝔥_{Z + Y₀}`. -/
+theorem isRegularSS_of_central_add (h𝔪 : 𝔪 ≤ 𝔥) {Z Y₀ : A} (hcen : ∀ a : A, Commute Z a)
+    (hss : IsSS F (-Z)) (hreg : IsRegularSS 𝔥 (Z + Y₀)) : IsRegularSS 𝔪 Y₀ :=
+  isRegularSS_of_central_add_in h𝔪 (fun a _ => hcen a) (hcen Y₀) hss hreg
 
 end Regular
 
@@ -315,9 +379,9 @@ measure of `O`.  In the chart at `X ∈ O` on a complement `C` of `𝔥_X`, proj
 complement `C'` of `𝔪_X`: the chart `Y ↦ e^Y X e^{-Y}` does not see the `𝔷`-component (`𝔷` is
 central), and the Kirillov form `b(·, [X, ·])` does not either (`[X, 𝔥] ⊆ 𝔪 ⊥ 𝔷`), so the
 self-dual measures correspond (`selfDualMeasure_map`). -/
-theorem isOrbitMeasure_map_of_central (ψ : NontrivialAddChar F)
+theorem isOrbitMeasure_map_of_central_in (ψ : NontrivialAddChar F)
     (hsum : 𝔥.toSubmodule = 𝔷 ⊔ 𝔪.toSubmodule) (hdisj : Disjoint 𝔷 𝔪.toSubmodule)
-    (hcen : ∀ Z ∈ 𝔷, ∀ a : A, Commute Z a) (horth : ∀ Z ∈ 𝔷, ∀ Y ∈ 𝔪, b Z Y = 0)
+    (hcen : ∀ Z ∈ 𝔷, ∀ a ∈ 𝔥, Commute Z a) (horth : ∀ Z ∈ 𝔷, ∀ Y ∈ 𝔪, b Z Y = 0)
     (hG𝔪 : ∀ g ∈ G, ∀ Y ∈ 𝔪, (g : A) * Y * (↑g⁻¹ : A) ∈ 𝔪) (h : 𝔪 ≤ 𝔥)
     {O' : NilOrbit G 𝔪} {O : NilOrbit G 𝔥}
     (hOO' : (Subtype.val '' nilOrbitSet O : Set A) = Subtype.val '' nilOrbitSet O')
@@ -356,7 +420,7 @@ theorem isOrbitMeasure_map_of_central (ψ : NontrivialAddChar F)
     have hz := hPz Y
     have e : (Y : A) = ((Y : A) - (P Y : A)) + (P Y : A) := by abel
     conv_lhs => rw [e]
-    rw [mul_add, add_mul, (hcen _ hz (X : A)).eq]
+    rw [mul_add, add_mul, (hcen _ hz (X : A) X.2).eq]
     abel
   have hPcont : Continuous fun Y : ↥𝔥 => ((P Y : ↥𝔪) : A) :=
     continuous_subtypeVal.comp (IsModuleTopology.continuous_of_linearMap P)
@@ -488,11 +552,15 @@ theorem isOrbitMeasure_map_of_central (ψ : NontrivialAddChar F)
       have hz : z ∈ 𝔷 := hPz _
       have hYe : (((Y : ↥C) : ↥𝔥) : A) = z + w := by simp [z, w]
       have hYn : -(((Y : ↥C) : ↥𝔥) : A) = -w + -z := by rw [hYe]; abel
+      have czw : Commute z w := hcen _ hz w (h (P (Y : ↥𝔥)).2)
+      have czX : Commute z (expA F w * (X : A) * expA F (-w)) :=
+        ((commute_expA_of_commute (F := F) czw).mul_right (hcen _ hz _ X.2)).mul_right
+          (commute_expA_of_commute (F := F) czw.neg_right)
       have hc : Commute (expA F z) (expA F w * (X : A) * expA F (-w)) :=
-        (commute_expA_of_commute (F := F) (hcen _ hz _).symm).symm
+        (commute_expA_of_commute (F := F) czX.symm).symm
       unfold orbitMap
-      rw [hYe, hadd z ha3 w ha1 (hcen _ hz w), ← hYe, hYn,
-        hadd (-w) ha2 (-z) ha4 ((hcen _ hz _).neg_left.neg_right.symm)]
+      rw [hYe, hadd z ha3 w ha1 czw, ← hYe, hYn,
+        hadd (-w) ha2 (-z) ha4 (czw.neg_left.neg_right.symm)]
       calc expA F z * expA F w * (X : A) * (expA F (-w) * expA F (-z))
           = expA F z * (expA F w * (X : A) * expA F (-w)) * expA F (-z) := by
             simp only [mul_assoc]
@@ -521,6 +589,18 @@ theorem isOrbitMeasure_map_of_central (ψ : NontrivialAddChar F)
     rw [← hem, em.map_apply, hem]
     congr 1
     exact Set.preimage_image_eq _ φ.injective
+
+/-- **Orbit measures across a central orthogonal summand** (`𝔷` central in the ambient algebra;
+`isOrbitMeasure_map_of_central_in`). -/
+theorem isOrbitMeasure_map_of_central (ψ : NontrivialAddChar F)
+    (hsum : 𝔥.toSubmodule = 𝔷 ⊔ 𝔪.toSubmodule) (hdisj : Disjoint 𝔷 𝔪.toSubmodule)
+    (hcen : ∀ Z ∈ 𝔷, ∀ a : A, Commute Z a) (horth : ∀ Z ∈ 𝔷, ∀ Y ∈ 𝔪, b Z Y = 0)
+    (hG𝔪 : ∀ g ∈ G, ∀ Y ∈ 𝔪, (g : A) * Y * (↑g⁻¹ : A) ∈ 𝔪) (h : 𝔪 ≤ 𝔥)
+    {O' : NilOrbit G 𝔪} {O : NilOrbit G 𝔥}
+    (hOO' : (Subtype.val '' nilOrbitSet O : Set A) = Subtype.val '' nilOrbitSet O')
+    {μ : Measure ↥𝔪} (hμ : IsOrbitMeasure G 𝔪 b ψ O' μ) :
+    IsOrbitMeasure G 𝔥 b ψ O (μ.map fun m : ↥𝔪 => (⟨m, h m.2⟩ : ↥𝔥)) :=
+  isOrbitMeasure_map_of_central_in ψ hsum hdisj (fun Z hZ a _ => hcen Z hZ a) horth hG𝔪 h hOO' hμ
 
 end OrbitMeasure
 
@@ -557,8 +637,8 @@ measure of `𝔪` and some `κ > 0` (uniqueness of Haar measure); both sides of 
 are linear in the measure of `𝔥`, so `κ` cancels.  On `𝔪 ⊇ supp μ_O`, `f̂ = κ f̂₁` with
 `f₁(Y) = ∫_𝔷 f(z + Y) dz` (Fubini, `b(𝔷, 𝔪) = 0`), a test function on `𝔪`; and
 `∫_𝔥 f · (j' ∘ pr_𝔪) = κ ∫_𝔪 f₁ j'`. -/
-theorem isJHat_comp_of_central [PerfectField F] (ψ : NontrivialAddChar F) (h : 𝔪 ≤ 𝔥)
-    (horth : ∀ Z ∈ 𝔷, ∀ Y ∈ 𝔪, b Z Y = 0) (hcen : ∀ Z ∈ 𝔷, ∀ a : A, Commute Z a)
+theorem isJHat_comp_of_central_in [PerfectField F] (ψ : NontrivialAddChar F) (h : 𝔪 ≤ 𝔥)
+    (horth : ∀ Z ∈ 𝔷, ∀ Y ∈ 𝔪, b Z Y = 0) (hcen : ∀ Z ∈ 𝔷, ∀ a ∈ 𝔥, Commute Z a)
     (hss : ∀ Z ∈ 𝔷, IsSS F Z)
     (hnd𝔥 : (restrictForm 𝔥 b).Nondegenerate) (hnd𝔪 : (restrictForm 𝔪 b).Nondegenerate)
     (Φ : (↥𝔷 × ↥𝔪) ≃ₗ[F] ↥𝔥) (hΦ : ∀ p, (Φ p : A) = (p.1 : A) + (p.2 : A))
@@ -611,7 +691,8 @@ theorem isJHat_comp_of_central [PerfectField F] (ψ : NontrivialAddChar F) (h : 
     rw [← hΦ, LinearEquiv.apply_symm_apply]
   have hreg : ∀ Y : ↥𝔥, IsRegularSS 𝔥 (Y : A) → IsRegularSS 𝔪 ((P Y : ↥𝔪) : A) := fun Y hY => by
     have hz := (Φ.symm Y).1.2
-    refine isRegularSS_of_central_add h (hcen _ hz) (hss _ (neg_mem hz)) ?_
+    refine isRegularSS_of_central_add_in h (hcen _ hz) (hcen _ hz _ (h (Φ.symm Y).2.2))
+      (hss _ (neg_mem hz)) ?_
     rw [← hdecomp]; exact hY
   -- the composite as a function on the product
   have hcomp : (fun Y => j' (Φ.symm Y).2) ∘ mΦ = fun p : ↥𝔷 × ↥𝔪 => j' p.2 := by
@@ -697,6 +778,19 @@ theorem isJHat_comp_of_central [PerfectField F] (ψ : NontrivialAddChar F) (h : 
   simp only [hf₁def, hmΦ, LinearEquiv.symm_apply_apply]
   rw [← integral_mul_const]
 
+/-- `isJHat_comp_of_central_in` with `𝔷` central in the ambient algebra. -/
+theorem isJHat_comp_of_central [PerfectField F] (ψ : NontrivialAddChar F) (h : 𝔪 ≤ 𝔥)
+    (horth : ∀ Z ∈ 𝔷, ∀ Y ∈ 𝔪, b Z Y = 0) (hcen : ∀ Z ∈ 𝔷, ∀ a : A, Commute Z a)
+    (hss : ∀ Z ∈ 𝔷, IsSS F Z)
+    (hnd𝔥 : (restrictForm 𝔥 b).Nondegenerate) (hnd𝔪 : (restrictForm 𝔪 b).Nondegenerate)
+    (Φ : (↥𝔷 × ↥𝔪) ≃ₗ[F] ↥𝔥) (hΦ : ∀ p, (Φ p : A) = (p.1 : A) + (p.2 : A))
+    {O' : NilOrbit G 𝔪} {O : NilOrbit G 𝔥}
+    (hμO : orbitMeasure G 𝔥 b ψ O =
+      (orbitMeasure G 𝔪 b ψ O').map fun m : ↥𝔪 => (⟨m, h m.2⟩ : ↥𝔥))
+    {j' : ↥𝔪 → ℂ} (hj' : IsJHat G 𝔪 b ψ O' j') :
+    IsJHat G 𝔥 b ψ O (fun Y => j' (Φ.symm Y).2) :=
+  isJHat_comp_of_central_in ψ h horth (fun Z hZ a _ => hcen Z hZ a) hss hnd𝔥 hnd𝔪 Φ hΦ hμO hj'
+
 /-- **`ĵ(O, z + Y₀) = ĵ(O', Y₀)` across a central orthogonal summand** (Thesis §12.4; Waldspurger
 2010 §3.1).  Let `𝔥 = 𝔷 ⊕ 𝔪` with `𝔷` central and semisimple, `b(𝔷, 𝔪) = 0`, `b` nondegenerate on
 `𝔥` and `𝔪`, `G` preserving `𝔪`, orbit measures on `𝔥` unique and the regular set of `𝔥` open, and
@@ -707,9 +801,9 @@ representing its Fourier transform exist (`IsOrbitMeasure`, `IsJHat`), then
 Both `ĵ` and the orbit measures are defined by choice; the defining properties are transported
 (`isOrbitMeasure_map_of_central`, `isJHat_comp_of_central`) and the choices on `𝔥` are then pinned
 down by uniqueness (of orbit measures, and of `ĵ` on the open regular set, `eqOn_of_isJHat`). -/
-theorem jHat_eq_of_central [PerfectField F] (ψ : NontrivialAddChar F)
+theorem jHat_eq_of_central_in [PerfectField F] (ψ : NontrivialAddChar F)
     (hsum : 𝔥.toSubmodule = 𝔷 ⊔ 𝔪.toSubmodule) (hdisj : Disjoint 𝔷 𝔪.toSubmodule)
-    (hcen : ∀ Z ∈ 𝔷, ∀ a : A, Commute Z a) (hss : ∀ Z ∈ 𝔷, IsSS F Z)
+    (hcen : ∀ Z ∈ 𝔷, ∀ a ∈ 𝔥, Commute Z a) (hss : ∀ Z ∈ 𝔷, IsSS F Z)
     (horth : ∀ Z ∈ 𝔷, ∀ Y ∈ 𝔪, b Z Y = 0)
     (hnd𝔥 : (restrictForm 𝔥 b).Nondegenerate) (hnd𝔪 : (restrictForm 𝔪 b).Nondegenerate)
     (hG𝔪 : ∀ g ∈ G, ∀ Y ∈ 𝔪, (g : A) * Y * (↑g⁻¹ : A) ∈ 𝔪)
@@ -734,12 +828,12 @@ theorem jHat_eq_of_central [PerfectField F] (ψ : NontrivialAddChar F)
       (orbitMeasure G 𝔪 b ψ O').map fun m : ↥𝔪 => (⟨m, h m.2⟩ : ↥𝔥) := by
     have hspec : IsOrbitMeasure G 𝔪 b ψ O' (orbitMeasure G 𝔪 b ψ O') := by
       unfold orbitMeasure; rw [dite_eq_left hμ']; exact hμ'.choose_spec
-    have hmap := isOrbitMeasure_map_of_central ψ hsum hdisj hcen horth hG𝔪 h hOO' hspec
+    have hmap := isOrbitMeasure_map_of_central_in ψ hsum hdisj hcen horth hG𝔪 h hOO' hspec
     have hex : ∃ μ, IsOrbitMeasure G 𝔥 b ψ O μ := ⟨_, hmap⟩
     refine huniq O _ _ ?_ hmap
     unfold orbitMeasure; rw [dite_eq_left hex]; exact hex.choose_spec
   -- the functions `ĵ`
-  have hJ := isJHat_comp_of_central ψ h horth hcen hss hnd𝔥 hnd𝔪 Φ hΦ hμO hj'.choose_spec
+  have hJ := isJHat_comp_of_central_in ψ h horth hcen hss hnd𝔥 hnd𝔪 Φ hΦ hμO hj'.choose_spec
   have hex : ∃ j, IsJHat G 𝔥 b ψ O j := ⟨_, hJ⟩
   have hZY : Z + Y₀ ∈ 𝔥 := 𝔥.add_mem (by
     have : Z ∈ 𝔥.toSubmodule := by rw [hsum]; exact Submodule.mem_sup_left hZ
@@ -754,6 +848,25 @@ theorem jHat_eq_of_central [PerfectField F] (ψ : NontrivialAddChar F)
   simp only [jHat, hex, hj', hZY, hY₀, ↓reduceDIte]
   rw [heq]
   simp only [hP]
+
+/-- **`ĵ(O, z + Y₀) = ĵ(O', Y₀)`** with `𝔷` central in the ambient algebra
+(`jHat_eq_of_central_in`). -/
+theorem jHat_eq_of_central [PerfectField F] (ψ : NontrivialAddChar F)
+    (hsum : 𝔥.toSubmodule = 𝔷 ⊔ 𝔪.toSubmodule) (hdisj : Disjoint 𝔷 𝔪.toSubmodule)
+    (hcen : ∀ Z ∈ 𝔷, ∀ a : A, Commute Z a) (hss : ∀ Z ∈ 𝔷, IsSS F Z)
+    (horth : ∀ Z ∈ 𝔷, ∀ Y ∈ 𝔪, b Z Y = 0)
+    (hnd𝔥 : (restrictForm 𝔥 b).Nondegenerate) (hnd𝔪 : (restrictForm 𝔪 b).Nondegenerate)
+    (hG𝔪 : ∀ g ∈ G, ∀ Y ∈ 𝔪, (g : A) * Y * (↑g⁻¹ : A) ∈ 𝔪)
+    (huniq : ∀ (O : NilOrbit G 𝔥) (μ ν : Measure ↥𝔥), IsOrbitMeasure G 𝔥 b ψ O μ →
+      IsOrbitMeasure G 𝔥 b ψ O ν → μ = ν)
+    (hopen : IsOpen {Y : ↥𝔥 | IsRegularSS 𝔥 (Y : A)})
+    {O' : NilOrbit G 𝔪} {O : NilOrbit G 𝔥}
+    (hOO' : (Subtype.val '' nilOrbitSet O : Set A) = Subtype.val '' nilOrbitSet O')
+    (hμ' : ∃ μ, IsOrbitMeasure G 𝔪 b ψ O' μ) (hj' : ∃ j, IsJHat G 𝔪 b ψ O' j)
+    {Z Y₀ : A} (hZ : Z ∈ 𝔷) (hY₀ : Y₀ ∈ 𝔪) (hreg : IsRegularSS 𝔥 (Z + Y₀)) :
+    jHat G 𝔥 b ψ O (Z + Y₀) = jHat G 𝔪 b ψ O' Y₀ :=
+  jHat_eq_of_central_in ψ hsum hdisj (fun Z hZ a _ => hcen Z hZ a) hss horth hnd𝔥 hnd𝔪 hG𝔪 huniq
+    hopen hOO' hμ' hj' hZ hY₀ hreg
 
 /-- **`ĵ(O, ·)` vanishes on the regular set when it is not genuinely defined**: if there is no
 orbit measure or no function representing its Fourier transform, `ĵ(O, ·) = 0` at every regular
