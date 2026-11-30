@@ -1040,6 +1040,58 @@ theorem exists_hypW_veryCuspidal_descent (hW : IsHypPlane d.QW) (χ : CentralCha
 
 end Assembly
 
+/-! ## `Lie(A_G) = gspin(W) ⊕ F·(0, 1)`: public forms -/
+
+section PublicAG
+
+/-- **The slice decomposition**: for `Y ∈ 𝔤`, `Y = (Y_W, t·1) + (0, Y_V − t·1)` with
+`(0, Y_V − t·1) ∈ 𝔤⁰`, `t` the `V`-scalar coordinate of `Y`. -/
+theorem slice_decomp_of_mem_lie {Y : d.ambient} (hY : Y ∈ d.lie) :
+    ((0, Y.2 - algebraMap F _ (d.cenCoord Y).2) : d.ambient) ∈ d.lie0 ∧
+      Y = ((Y.1, algebraMap F _ (d.cenCoord Y).2) : d.ambient) +
+        ((0, Y.2 - algebraMap F _ (d.cenCoord Y).2) : d.ambient) :=
+  d.slice_decomp hY
+
+/-- `(w, t·1)` commutes with every element of `𝔤` when `w` is even (`W` a hyperbolic plane). -/
+theorem commute_pair_algebraMap_of_hypW (hW : IsHypPlane d.QW) {w : CliffordAlgebra d.QW}
+    (hw : w ∈ evenOdd d.QW 0) (t : F) {Y : d.ambient} (hY : Y ∈ d.lie) :
+    Commute ((w, algebraMap F _ t) : d.ambient) Y :=
+  d.aL_commute hW (w := (w, t)) hw hY
+
+/-- **`e^{(w, t·1)} ∈ A_G(F)` for `(w, t) ∈ gspin(W) × F` near `0`** (`W` a hyperbolic plane). -/
+theorem eventually_expA_pair_algebraMap_mem_AG (hW : IsHypPlane d.QW) :
+    ∀ᶠ w in 𝓝 (0 : CliffordAlgebra d.QW × F), w.1 ∈ gspin d.QW →
+      ∃ a ∈ d.AG, ((a : d.ambientˣ) : d.ambient) =
+        expA F ((w.1, algebraMap F _ w.2) : d.ambient) :=
+  d.eventually_expA_aL_mem_AG hW
+
+/-- Conjugation by `G(F)` fixes `(w, t·1)` for `w` even (`W` a hyperbolic plane). -/
+theorem conj_pair_algebraMap_add (hW : IsHypPlane d.QW) (g : ↥d.G) {w : CliffordAlgebra d.QW}
+    (hw : w ∈ evenOdd d.QW 0) (t : F) (Y : d.ambient) :
+    ((g : d.ambientˣ) : d.ambient) * (((w, algebraMap F _ t) : d.ambient) + Y) *
+        ((g⁻¹ : d.ambientˣ) : d.ambient) =
+      ((w, algebraMap F _ t) : d.ambient) +
+        ((g : d.ambientˣ) : d.ambient) * Y * ((g⁻¹ : d.ambientˣ) : d.ambient) :=
+  d.conj_aL_add hW g (w := (w, t)) hw Y
+
+/-- **`e^{(w, t·1) + g Y g⁻¹} = e^{(w, t·1)} e^{g Y g⁻¹}`** for `w` even, `(w, t·1)` small and
+`Y ∈ 𝔤` small (`W` a hyperbolic plane). -/
+theorem exists_nhds_expA_pair_algebraMap_add_conj (hW : IsHypPlane d.QW) :
+    ∃ U ∈ 𝓝 (0 : d.ambient), ∀ w : CliffordAlgebra d.QW × F, w.1 ∈ evenOdd d.QW 0 →
+      ((w.1, algebraMap F _ w.2) : d.ambient) ∈ U → ∀ (h : ↥d.G), ∀ Y ∈ U, Y ∈ d.lie →
+        expA F (((w.1, algebraMap F _ w.2) : d.ambient) +
+            ((h : d.ambientˣ) : d.ambient) * Y * ((h⁻¹ : d.ambientˣ) : d.ambient)) =
+          expA F ((w.1, algebraMap F _ w.2) : d.ambient) *
+            expA F (((h : d.ambientˣ) : d.ambient) * Y * ((h⁻¹ : d.ambientˣ) : d.ambient)) :=
+  d.exists_nhds_expA_aL_add_conj hW
+
+/-- The `V`-scalar coordinate of `(w, t·1) + X` is `t` for `X ∈ 𝔤⁰`. -/
+theorem cenCoord_snd_pair_algebraMap_add {w : CliffordAlgebra d.QW} {t : F} {X : d.ambient}
+    (hX : X ∈ d.lie0) : (d.cenCoord (((w, algebraMap F _ t) : d.ambient) + X)).2 = t :=
+  d.cenCoord_snd_aL_add (w := (w, t)) hX
+
+end PublicAG
+
 end GGPData
 
 end GSpinGGP
