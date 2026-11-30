@@ -53,7 +53,7 @@ theorem soW_commute {Y Z : L.EndW} (hY : Y ∈ L.soW) (hZ : Z ∈ L.soW) : Y * Z
     rw [hZf', map_smul, hYf', map_smul, hZf', smul_comm]
 
 /-- `Y² = α² · 1` for `Y ∈ so(W)`, with `α = polar(Y f, f')`. -/
-private theorem mul_self_of_mem_soW {Y : L.EndW} (hY : Y ∈ L.soW) :
+theorem mul_self_of_mem_soW {Y : L.EndW} (hY : Y ∈ L.soW) :
     Y * Y = (polar L.QW (L.asW Y f) f' ^ 2) • (1 : L.EndW) := by
   have hdim : Module.finrank F L.W = 2 := hW.1
   obtain ⟨hYf, hYf'⟩ := asW_hypPair_of_mem_soW hW hY hf hf' hp
