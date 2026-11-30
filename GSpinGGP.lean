@@ -237,6 +237,7 @@ import GSpinGGP.GGP.SpecialK
 import GSpinGGP.GGP.SpecialStabSO
 import GSpinGGP.GGP.SpecialLatticeMax
 import GSpinGGP.GGP.WtSpan
+import GSpinGGP.GGP.LeviStructure
 import GSpinGGP.GGP.LeviOpp
 import GSpinGGP.GGP.LeviPresentation
 import GSpinGGP.TraceFormula.Basic
