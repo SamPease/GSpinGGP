@@ -22,6 +22,9 @@ rests on `isOrbitMeasure_unique` and the transport lemmas of `TraceFormula/JHatT
 These and the equality of the regular germs of a stable quasi-character
 (`germ_eq_germ_of_stable`) give the transfer of germs to inner forms (`bp_germ_transfer`, in
 `GGP/GermTransfer.lean`); the finiteness of `Nil_reg(𝔤_x)` (`finite_nilReg`) is not needed there.
+`germ_eq_germ_of_stable` remains a `sorry` for general semisimple `x`; `local_ggp` uses only its
+case `x = diag x₀`, `x₀ ∈ Γ(G,H)`, which is proved (`GGPData.germ_eq_germ_of_stable_diag`,
+`GGP/GermStableGamma.lean`).
 -/
 
 open MeasureTheory Topology Filter
@@ -374,8 +377,10 @@ regular, `x e^{Ad(g) X} = ĝ (x e^X) ĝ⁻¹` is stably conjugate to `x e^X`, so
 expansion of `θ` at `x`; by uniqueness of the expansion (`germ_unique`), `c_{θ,Ad(g) O}(x) =
 c_{θ,O}(x)`.
 
-**Status: `sorry`, not a literature axiom** (the transitivity and the argument are in BP's proof
-of (3.4.7); the statement itself is not in a source). -/
+**Status: `sorry`, not a literature axiom, not used by `local_ggp`** (the transitivity and the
+argument are in BP's proof of (3.4.7); the statement itself is not in a source). `local_ggp` needs
+it only at `x = diag x₀`, `x₀ ∈ Γ(G,H)`, where it is proved: `GGPData.germ_eq_germ_of_stable_diag`
+(`GGP/GermStableGamma.lean`), which the chain through `bp_germ_transfer_gamma` uses instead. -/
 theorem germ_eq_germ_of_stable (d : GGPData F) (ψ : NontrivialAddChar F) (θ : ↥d.G → ℂ)
     (hθ : IsQuasiCharacter d.G d.lie d.bilin ψ θ)
     (hstab : ∀ x ∈ regularSet d.G d.lie, ∀ x' ∈ regularSet d.G d.lie,

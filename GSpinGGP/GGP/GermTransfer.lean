@@ -409,7 +409,8 @@ end GermAvg
 `GSpin`: under the hypotheses of `bp_germAvg_transfer`, `c_{θ',O'}(y) = c_{θ,O}(x)` for all `O ∈
 Nil_reg(𝔤_x)`, `O' ∈ Nil_reg(𝔤_{α,y})`. From the averaged form `bp_germAvg_transfer`, since for the
 stable `θ`, `θ'` every regular germ equals the average (`germ_eq_germ_of_stable`,
-`germAvg_eq_germ_of_forall_eq'`). -/
+`germAvg_eq_germ_of_forall_eq'`). `local_ggp` uses the `Γ`-element version
+`bp_germ_transfer_gamma` instead. -/
 theorem bp_germ_transfer (d : GGPData F) (hqs : d.IsQuasiSplit) (ψ : NontrivialAddChar F)
     (τ : InnerTwist d.QW) (θ : ↥d.G → ℂ) (θ' : ↥(d.twist τ).G → ℂ)
     (hθ : IsQuasiCharacter d.G d.lie d.bilin ψ θ)
