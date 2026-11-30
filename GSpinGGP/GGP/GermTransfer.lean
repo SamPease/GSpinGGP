@@ -370,11 +370,46 @@ theorem bp_germAvg_transfer (d : GGPData F) (hqs : d.IsQuasiSplit) (ψ : Nontriv
   obtain ⟨z, hz, hzr, hy'r, hst⟩ := hloc X hXω hX hXr y' hy'
   exact ⟨z, hz, htrans z hzr y' hy'r hst⟩
 
+section GermAvg
+
+variable {A : Type*} [Ring A] [Algebra F A] [TopologicalSpace A] [Module.Finite F A]
+  [IsModuleTopology F A]
+
+/-- `germAvg_eq_germ_of_forall_eq` without the finiteness of `Nil_reg(𝔤_x)`: if `Nil_reg(𝔤_x)` is
+infinite and all germs on it are equal, they all vanish (a germ is a coefficient of a finitely
+supported expansion, or `0`), and so does `germAvg` (`ncard = 0`). -/
+theorem germAvg_eq_germ_of_forall_eq' {G : Subgroup Aˣ} {𝔤 : LieSubalgebra F A}
+    {b : LinearMap.BilinForm F A} {ψ : NontrivialAddChar F} {θ : ↥G → ℂ} {x : ↥G}
+    {O : NilOrbit (grpCentralizer G x) (lieCentralizer 𝔤 ((x : Aˣ) : A))}
+    (hO : O ∈ NilReg (grpCentralizer G x) (lieCentralizer 𝔤 ((x : Aˣ) : A)))
+    (h : ∀ O' ∈ NilReg (grpCentralizer G x) (lieCentralizer 𝔤 ((x : Aˣ) : A)),
+      germ G 𝔤 b ψ θ x O' = germ G 𝔤 b ψ θ x O) :
+    germAvg G 𝔤 b ψ θ x = germ G 𝔤 b ψ θ x O := by
+  by_cases hfin : (NilReg (grpCentralizer G x) (lieCentralizer 𝔤 ((x : Aˣ) : A))).Finite
+  · exact germAvg_eq_germ_of_forall_eq hfin hO h
+  have hsupp : (Function.support (germ G 𝔤 b ψ θ x)).Finite := by
+    by_cases hc : ∃ c, HasGermExpansion G 𝔤 b ψ θ x c
+    · refine hc.choose_spec.1.subset fun O' hO' => ?_
+      by_cases hr : O' ∈ NilReg _ _
+      · simpa [germ, hc, hr] using hO'
+      · simp [germ, hr] at hO'
+    · convert Set.finite_empty
+      ext O'
+      simp [germ, hc]
+  obtain ⟨O₂, hO₂, hO₂s⟩ := (Set.Infinite.sdiff hfin hsupp).nonempty
+  have h0 : germ G 𝔤 b ψ θ x O = 0 := by
+    rw [← h O₂ hO₂]; simpa using hO₂s
+  unfold germAvg
+  rw [Set.Infinite.ncard hfin, h0]
+  simp
+
+end GermAvg
+
 /-- **Beuzart-Plessis (12.1.2) for each regular orbit** (Thesis (6.1.2)), for the inner twists of
 `GSpin`: under the hypotheses of `bp_germAvg_transfer`, `c_{θ',O'}(y) = c_{θ,O}(x)` for all `O ∈
 Nil_reg(𝔤_x)`, `O' ∈ Nil_reg(𝔤_{α,y})`. From the averaged form `bp_germAvg_transfer`, since for the
 stable `θ`, `θ'` every regular germ equals the average (`germ_eq_germ_of_stable`,
-`finite_nilReg`). -/
+`germAvg_eq_germ_of_forall_eq'`). -/
 theorem bp_germ_transfer (d : GGPData F) (hqs : d.IsQuasiSplit) (ψ : NontrivialAddChar F)
     (τ : InnerTwist d.QW) (θ : ↥d.G → ℂ) (θ' : ↥(d.twist τ).G → ℂ)
     (hθ : IsQuasiCharacter d.G d.lie d.bilin ψ θ)
@@ -400,11 +435,11 @@ theorem bp_germ_transfer (d : GGPData F) (hqs : d.IsQuasiSplit) (ψ : Nontrivial
         germ d.G d.lie d.bilin ψ θ (d.diag x) O := by
   intro O hO O' hO'
   have e : germAvg d.G d.lie d.bilin ψ θ (d.diag x) = germ d.G d.lie d.bilin ψ θ (d.diag x) O :=
-    germAvg_eq_germ_of_forall_eq (finite_nilReg d _ hx) hO
+    germAvg_eq_germ_of_forall_eq' hO
       fun O₂ h₂ => germ_eq_germ_of_stable d ψ θ hθ hstab _ hx O₂ h₂ O hO
   have e' : germAvg (d.twist τ).G (d.twist τ).lie (d.twist τ).bilin ψ θ' ((d.twist τ).diag y) =
       germ (d.twist τ).G (d.twist τ).lie (d.twist τ).bilin ψ θ' ((d.twist τ).diag y) O' :=
-    germAvg_eq_germ_of_forall_eq (finite_nilReg (d.twist τ) _ hy) hO'
+    germAvg_eq_germ_of_forall_eq' hO'
       fun O₂ h₂ => germ_eq_germ_of_stable (d.twist τ) ψ θ' hθ' hstab' _ hy O₂ h₂ O' hO'
   rw [← e', ← e, bp_germAvg_transfer d hqs ψ τ θ θ' hθ hθ' hstab hstab' htrans x y hx hy hxy]
 
