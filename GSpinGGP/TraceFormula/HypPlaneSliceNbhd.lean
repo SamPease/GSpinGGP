@@ -6,6 +6,8 @@ import GSpinGGP.TraceFormula.DescentNbhd
 import GSpinGGP.TraceFormula.LieScuspSteps
 import GSpinGGP.TraceFormula.LieHypW
 import GSpinGGP.TraceFormula.ZeroOrbitAux
+import GSpinGGP.TraceFormula.LieScuspIntegral
+import GSpinGGP.TraceFormula.LiftLie
 
 /-!
 # Descent neighbourhoods in the `so(V)`-slice when `W` is a hyperbolic plane
@@ -678,6 +680,130 @@ theorem add_lieUnip_mem_iff_of_slice {ω U : Set ↥d.lieZero} (hU : IsOpen U)
   exact ⟨key hX1 hXN' hX', key hXN1 hX' hXN'⟩
 
 end AddUnip
+
+/-! ## The slice map `so(V) → 𝔤⁰`, `X ↦ ad⁻¹(0, X)` -/
+
+section SliceMap
+
+/-- `(0, X) ∈ so(W) ⊕ so(V)` for `X ∈ so(V)`. -/
+theorem pair_zero_mem_lie (X : ↥d.luoOf.soV) :
+    d.luoOf.pair 0 (X : d.luoOf.EndV) ∈ d.luoOf.lie :=
+  ⟨zero_mem _, X.2⟩
+
+/-- The element `ad⁻¹(0, X)` of `𝔤⁰` has zero `W`-component. -/
+theorem fst_toSO_symm_pair_zero (X : ↥d.luoOf.soV) :
+    ((d.toSO.symm ⟨_, d.pair_zero_mem_lie X⟩ : ↥d.lieZero) : d.ambient).1 = 0 := by
+  set Y : ↥d.lieZero := d.toSO.symm ⟨_, d.pair_zero_mem_lie X⟩ with hYdef
+  have hY : d.toSOLin (Y : d.ambient) = d.luoOf.pair 0 (X : d.luoOf.EndV) := d.toSOLin_toSO_symm _
+  have hY' : ((0, (Y : d.ambient).2) : d.ambient) ∈ d.lieZero :=
+    ⟨(soSub d.QW).zero_mem, Y.2.2⟩
+  have heq : d.toSOFun ⟨_, hY'⟩ = d.toSOFun Y := by
+    apply Subtype.ext
+    show d.toSOLin ((0, (Y : d.ambient).2) : d.ambient) = d.toSOLin (Y : d.ambient)
+    rw [hY]
+    refine Prod.ext ?_ ?_
+    · show adV d.QW 0 = 0
+      exact map_zero _
+    · show adV d.QV (Y : d.ambient).2 = (X : d.luoOf.EndV)
+      exact congrArg Prod.snd hY
+  have := congrArg (fun Z : ↥d.lieZero => (Z : d.ambient).1) (d.toSO_bijective.1 heq)
+  exact this.symm
+
+/-- The slice map is additive. -/
+theorem toSO_symm_pair_zero_add (X X' : ↥d.luoOf.soV) :
+    ((d.toSO.symm ⟨_, d.pair_zero_mem_lie (X + X')⟩ : ↥d.lieZero) : d.ambient) =
+      ((d.toSO.symm ⟨_, d.pair_zero_mem_lie X⟩ : ↥d.lieZero) : d.ambient) +
+        ((d.toSO.symm ⟨_, d.pair_zero_mem_lie X'⟩ : ↥d.lieZero) : d.ambient) := by
+  have h : d.toSO.symm ⟨_, d.pair_zero_mem_lie (X + X')⟩ =
+      d.toSO.symm ⟨_, d.pair_zero_mem_lie X⟩ + d.toSO.symm ⟨_, d.pair_zero_mem_lie X'⟩ := by
+    apply d.toSO.injective
+    apply Subtype.ext
+    rw [Equiv.apply_symm_apply]
+    show d.luoOf.pair 0 ((X : d.luoOf.EndV) + (X' : d.luoOf.EndV)) =
+      d.toSOLin ((d.toSO.symm ⟨_, d.pair_zero_mem_lie X⟩ : ↥d.lieZero) +
+        (d.toSO.symm ⟨_, d.pair_zero_mem_lie X'⟩ : ↥d.lieZero) : d.ambient)
+    rw [map_add, d.toSOLin_toSO_symm, d.toSOLin_toSO_symm]
+    refine Prod.ext ?_ ?_
+    · show (0 : Module.End F d.luoOf.W) = 0 + 0
+      rw [add_zero]
+    · rfl
+  rw [h]; rfl
+
+/-- The slice map is continuous. -/
+theorem continuous_toSO_symm_pair_zero :
+    Continuous fun X : ↥d.luoOf.soV => d.toSO.symm ⟨_, d.pair_zero_mem_lie X⟩ := by
+  rw [← coe_toSOCLE_symm]
+  refine d.toSOCLE.symm.continuous.comp ?_
+  refine Continuous.subtype_mk ?_ _
+  let ι : d.luoOf.EndV →ₗ[F] d.luoOf.Amb :=
+    LinearMap.inr F (Module.End F d.luoOf.W) (Module.End F d.luoOf.V)
+  exact (IsModuleTopology.continuous_of_linearMap ι).comp continuous_subtypeVal
+
+/-- The slice map is injective. -/
+theorem toSO_symm_pair_zero_injective :
+    Function.Injective fun X : ↥d.luoOf.soV => d.toSO.symm ⟨_, d.pair_zero_mem_lie X⟩ := by
+  intro X X' h
+  have h1 := congrArg (fun Y => ((d.toSO Y : ↥d.luoOf.lie) : d.luoOf.Amb)) h
+  simp only [Equiv.apply_symm_apply] at h1
+  exact Subtype.ext (congrArg Prod.snd h1)
+
+/-- The slice map is a closed embedding (left inverse `Y ↦ ad(Y)_V`). -/
+theorem isClosedEmbedding_toSO_symm_pair_zero :
+    IsClosedEmbedding fun X : ↥d.luoOf.soV => d.toSO.symm ⟨_, d.pair_zero_mem_lie X⟩ := by
+  have := t2Space_of_moduleTopology F d.ambient
+  have := t2Space_of_moduleTopology F d.luoOf.Amb
+  let r : ↥d.lieZero → ↥d.luoOf.soV := fun Z => ⟨(d.toSO Z : d.luoOf.Amb).2, (d.toSO Z).2.2⟩
+  have hr : Continuous r := by
+    refine Continuous.subtype_mk ?_ _
+    let ℓ : d.luoOf.Amb →ₗ[F] Module.End F d.luoOf.V := d.luoOf.sndA.toLinearMap
+    have hs : Continuous fun Y : d.luoOf.Amb => Y.2 := IsModuleTopology.continuous_of_linearMap ℓ
+    exact hs.comp (continuous_subtypeVal.comp d.toSOCLE.continuous)
+  refine Function.LeftInverse.isClosedEmbedding (f := r) (fun X => ?_) hr
+    d.continuous_toSO_symm_pair_zero
+  apply Subtype.ext
+  show ((d.toSO (d.toSO.symm ⟨_, d.pair_zero_mem_lie X⟩) : d.luoOf.Amb)).2 = (X : d.luoOf.EndV)
+  rw [Equiv.apply_symm_apply]
+  rfl
+
+/-- **The descended function on `so(V)` is a test function**: `φ(X) = f_ω(ad⁻¹(0, X))` for `f`
+locally constant, `ω` closed, open in the slice, with `exp` a homeomorphism of `ω` onto `Ω₀`, and
+`f_ω` compactly supported (`exists_hasCompactSupport_liftLie`). -/
+theorem isTestFn_liftLie_slice {ω U : Set ↥d.lieZero} {Ω₀ : Set ↥d.G} (hU : IsOpen U)
+    (hωU : ω = {X | ((X : ↥d.lieZero) : d.ambient).1 = 0} ∩ U) (hωc : IsClosed ω)
+    (e : ↥ω ≃ₜ ↥Ω₀) (he : ∀ X : ↥ω,
+      ((((e X : ↥Ω₀) : ↥d.G) : d.ambientˣ) : d.ambient) = expA F ((X : ↥d.lieZero) : d.ambient))
+    {f : ↥d.G → ℂ} (hf : IsLocallyConstant f) (hcs : HasCompactSupport (d.liftLie ω f)) :
+    IsTestFn fun X : ↥d.luoOf.soV => d.liftLie ω f (d.toSO.symm ⟨_, d.pair_zero_mem_lie X⟩) := by
+  set σ : ↥d.luoOf.soV → ↥d.lieZero := fun X => d.toSO.symm ⟨_, d.pair_zero_mem_lie X⟩ with hσ
+  have hσc : Continuous σ := d.continuous_toSO_symm_pair_zero
+  refine ⟨?_, hcs.comp_isClosedEmbedding d.isClosedEmbedding_toSO_symm_pair_zero⟩
+  set S : Set ↥d.luoOf.soV := σ ⁻¹' ω with hSdef
+  have hSo : IsOpen S := by
+    have : S = σ ⁻¹' U := by
+      ext X
+      simp only [hSdef, Set.mem_preimage, hωU, Set.mem_inter_iff, Set.mem_ofPred_eq]
+      exact ⟨fun h => h.2, fun h => ⟨d.fst_toSO_symm_pair_zero X, h⟩⟩
+    rw [this]; exact hU.preimage hσc
+  have hSc : IsClosed S := hωc.preimage hσc
+  set ψ : ↥S → ℂ := fun X => f ((e ⟨σ X, X.2⟩ : ↥Ω₀) : ↥d.G) with hψ
+  have hψc : IsLocallyConstant ψ :=
+    hf.comp_continuous (continuous_subtypeVal.comp (e.continuous.comp
+      ((hσc.comp continuous_subtypeVal).subtype_mk _)))
+  have hlift : ∀ X : ↥S, d.liftLie ω f (σ X) = ψ X := fun X => d.liftLie_eq f X.2 (he ⟨σ X, X.2⟩)
+  rw [IsLocallyConstant.iff_exists_open]
+  intro X
+  by_cases hX : X ∈ S
+  · refine ⟨Subtype.val '' {v : ↥S | ψ v = ψ ⟨X, hX⟩},
+      hSo.isOpenMap_subtypeVal _ (hψc.isOpen_fiber _), ⟨⟨X, hX⟩, rfl, rfl⟩, ?_⟩
+    rintro _ ⟨v, hv, rfl⟩
+    show d.liftLie ω f (σ v) = d.liftLie ω f (σ X)
+    rw [hlift v, show σ X = σ (⟨X, hX⟩ : ↥S) from rfl, hlift ⟨X, hX⟩]
+    exact hv
+  · refine ⟨Sᶜ, hSc.isOpen_compl, hX, fun X' hX' => ?_⟩
+    show d.liftLie ω f (σ X') = d.liftLie ω f (σ X)
+    rw [d.liftLie_of_notMem f hX', d.liftLie_of_notMem f hX]
+
+end SliceMap
 
 end GGPData
 
