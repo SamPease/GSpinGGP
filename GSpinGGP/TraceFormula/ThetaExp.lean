@@ -23,7 +23,7 @@ of `f_ω` on `𝔤⁰(F)`: `θ_{f_ω} = (θ_f)_ω`.
 * `isThetaFLie_liftLie_thetaF`: for small descent neighbourhoods, `(θ_f)_ω` represents the
   orbital pairing of `f_ω` (`IsThetaFLie`): local integrability and continuity on `𝔤⁰_reg(F)` are
   carried from `θ_f` by the chart, using `exp(ω ∩ 𝔤⁰_reg) ⊆ G_reg`
-  (`expA_mem_regularSet_of_isRegularSS`).
+  (`exists_nhds_expA_mem_regularSet_of_conj`).
 * `thetaFLie_liftLie_eq`: hence `θ_{f_ω}(X) = θ_f(e^X)` for `X ∈ ω` regular.
 -/
 
