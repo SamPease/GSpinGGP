@@ -88,9 +88,11 @@ theorem vMGeom_eq_mGeom_vChar {η : CentralCharOn d} (P : VirtualTemp d η) :
 `ι(G̃(F))`, and the weak containment of the restricted regular representation.  The decomposition
 is proved (`GGPData.IsLeviEmbedding.exists_commute_mul`), giving `exists_leviFactor_of_cartier_of_reg`,
 and so is the weak containment (`GGPData.IsLeviEmbedding.weaklyContainedIn_leftRegular`, in
-`TraceFormula/LeviRegular.lean`), giving `exists_leviFactor_of_cartier`.  The only open input is
-Cartier's corollary for `M`, which is not among the literature assumptions (they state Cartier's
-corollary for `G(F)` only). -/
+`TraceFormula/LeviRegular.lean`), giving `exists_leviFactor_of_cartier`.  The density half of
+Cartier's corollary is proved too (`UnitaryRep.dense_smoothVectors`, giving
+`exists_leviFactor_of_admissible`).  The only open input is the admissibility half of Cartier's
+corollary for `M`, which is not among the literature assumptions (they state Cartier's corollary
+for `G(F)` only). -/
 
 /-- **Compact open subgroups `L · ι(K̃)` of the Levi.**  Suppose every `m ∈ M` is `c · ι(g)` with
 `c` commuting with `ι(G̃(F))` (`M = C · ι(G̃)`, `C` the centralizer of `ι(G̃(F))`; this is not a
@@ -262,8 +264,9 @@ irreducible subrepresentation of `σ ∘ ι`; `σ̃` is tempered since `σ` is w
 regular representation of `M(F)`.  Proved from these three inputs in
 `exists_leviFactor_of_commute_mul`; the decomposition is proved
 (`GGPData.IsLeviEmbedding.exists_commute_mul`), giving `exists_leviFactor_of_cartier_of_reg`;
-the weak containment is proved as well (`exists_leviFactor_of_cartier`), so the only open input is
-Cartier's corollary for `M`, which the literature assumptions state only for `G(F)`.
+the weak containment is proved as well (`exists_leviFactor_of_cartier`), and so is the density of
+smooth vectors (`exists_leviFactor_of_admissible`), so the only open input is the admissibility
+half of Cartier's corollary for `M`, which the literature assumptions state only for `G(F)`.
 Status: SORRY. -/
 theorem exists_leviFactor {η : CentralCharOn d} {D : d.ParIndData} (hD : d.IsTempIndData η D)
     {d' : GGPData F} {ι : ↥d'.G →* d.LeviQuot D.FW D.FV}
