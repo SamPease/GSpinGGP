@@ -741,6 +741,59 @@ theorem eq_zero_of_sum_traceOf {ι : Type*} [Fintype ι] {V : ι → Type*} [∀
     exact (Representation.traceOf_eq (ρ i) hf K
       ⟨hKo, hKc, hfK, hfd i, hmap f hf hfK i⟩).symm
 
+open Classical in
+/-- Grouped form of `eq_zero_of_sum_traceOf`: for an arbitrary finite family of irreducible
+admissible representations, if `∑_j b_j tr ρ_j(f) = 0` for every test function `f`, the
+coefficients sum to zero on each equivalence class of the family. -/
+theorem sum_filter_equiv_eq_zero_of_sum_traceOf {J : Type*} [Fintype J] {V : J → Type*}
+    [∀ j, AddCommGroup (V j)] [∀ j, Module ℂ (V j)] (ρ : ∀ j, Representation ℂ G (V j))
+    (hirr : ∀ j, (ρ j).IsIrreducible) (hadm : ∀ j, (ρ j).IsAdmissible) (b : J → ℂ)
+    (hb : ∀ f ∈ testFunctions G, ∑ j, b j * Representation.traceOf (ρ j) f = 0) (j₀ : J) :
+    ∑ j ∈ Finset.univ.filter (fun j => Nonempty ((ρ j).Equiv (ρ j₀))), b j = 0 := by
+  -- `rep j`: a chosen member of the class of `j`
+  let r : J → J := fun j => @Classical.epsilon J ⟨j⟩ fun i => Nonempty ((ρ i).Equiv (ρ j))
+  have hr : ∀ j, Nonempty ((ρ (r j)).Equiv (ρ j)) := fun j =>
+    @Classical.epsilon_spec J (fun i => Nonempty ((ρ i).Equiv (ρ j))) ⟨j, ⟨.refl _⟩⟩
+  have hrr : ∀ i j, Nonempty ((ρ i).Equiv (ρ j)) → r i = r j := by
+    rintro i j ⟨e⟩
+    have : (fun k => Nonempty ((ρ k).Equiv (ρ i))) = fun k => Nonempty ((ρ k).Equiv (ρ j)) :=
+      funext fun k => propext ⟨fun ⟨e'⟩ => ⟨e'.trans e⟩, fun ⟨e'⟩ => ⟨e'.trans e.symm⟩⟩
+    change @Classical.epsilon J ⟨i⟩ _ = @Classical.epsilon J ⟨j⟩ _
+    congr 1
+  have hrel : ∀ j, Nonempty ((ρ j).Equiv (ρ j₀)) ↔ r j = r j₀ := fun j =>
+    ⟨hrr j j₀, fun h => by
+      obtain ⟨e₁⟩ := hr j
+      obtain ⟨e₂⟩ := hr j₀
+      rw [h] at e₁
+      exact ⟨e₁.symm.trans e₂⟩⟩
+  let R := Finset.univ.image r
+  let c : R → ℂ := fun q => ∑ j ∈ Finset.univ.filter (fun j => r j = q), b j
+  have hineq : ∀ p q : R, Nonempty ((ρ p).Equiv (ρ q)) → p = q := by
+    rintro ⟨p, hp⟩ ⟨q, hq⟩ he
+    obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hp
+    obtain ⟨j, -, rfl⟩ := Finset.mem_image.1 hq
+    obtain ⟨e₁⟩ := hr i
+    obtain ⟨e₂⟩ := hr j
+    obtain ⟨e⟩ := he
+    exact Subtype.ext (hrr i j ⟨e₁.symm.trans (e.trans e₂)⟩)
+  have hc := eq_zero_of_sum_traceOf hG (fun q : R => ρ q) (fun q => hirr q) (fun q => hadm q)
+    hineq c (fun f hf => by
+      rw [← hb f hf]
+      have htr : ∀ j, Representation.traceOf (ρ j) f = Representation.traceOf (ρ (r j)) f :=
+        fun j => (Representation.traceOf_eq_of_equiv (hr j).some hf).symm
+      rw [Finset.sum_congr rfl fun j _ => congrArg (b j * ·) (htr j)]
+      simp only [c, Finset.sum_mul]
+      rw [Finset.sum_coe_sort R (fun q => ∑ j ∈ Finset.univ.filter (fun j => r j = q),
+        b j * Representation.traceOf (ρ q) f)]
+      rw [← Finset.sum_fiberwise_of_maps_to (s := Finset.univ) (t := R) (g := r)
+        (fun j _ => Finset.mem_image_of_mem r (Finset.mem_univ j))]
+      refine Finset.sum_congr rfl fun q _ => Finset.sum_congr rfl fun j hj => ?_
+      rw [(Finset.mem_filter.1 hj).2])
+  have h0 := congrFun hc ⟨r j₀, Finset.mem_image_of_mem r (Finset.mem_univ j₀)⟩
+  simp only [c, Pi.zero_apply] at h0
+  rw [← h0]
+  exact Finset.sum_congr (Finset.filter_congr fun j _ => hrel j) fun _ _ => rfl
+
 end Independence
 
 end GSpinGGP
