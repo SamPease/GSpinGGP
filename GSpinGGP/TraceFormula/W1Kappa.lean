@@ -2,8 +2,8 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import GSpinGGP.TraceFormula.W1InputMeasures
-import GSpinGGP.TraceFormula.SpecialLatticeBridge
+import GSpinGGP.TraceFormula.SOLieFacts
+import GSpinGGP.TraceFormula.W1InputData
 
 /-!
 # The truncation function `κ_N` of Waldspurger 2010, §7.2
@@ -306,25 +306,29 @@ theorem fst_asV_inr_of_torus {a : L.EndVˣ} (ha0 : ∀ v ∈ L.V0sub, L.asV (a :
       rw [ht]; simp [zV]
   exact hle (L.mem_span_z z)
 
+/-- `h ∈ H(F)` acts by `(w, z) ↦ (h w, z)`. -/
+theorem asV_extU (g : L.EndWˣ) (v : L.V) :
+    L.asV ((L.extU g : L.EndVˣ) : L.EndV) v = (L.asW (g : L.EndW) v.1, v.2) := rfl
+
 /-- **`A(F)` commutes with `H(F)`**: `h ∈ H` acts on `W` and trivially on `D ⊕ Z`, `a ∈ A`
 trivially on `V₀ = W ⊕ D` and preserves `D ⊕ Z`. -/
-theorem commute_HV_torus {h a : L.EndVˣ} (hh : h ∈ L.HV)
+theorem commute_extU_torus (g : L.EndWˣ) {a : L.EndVˣ}
     (ha0 : ∀ v ∈ L.V0sub, L.asV (a : L.EndV) v = v)
     (ha : ∀ i : ℤ, 1 ≤ |i| → |i| ≤ L.r → ∃ t : F, L.asV (a : L.EndV) (L.zV i) = t • L.zV i) :
-    h * a = a * h := by
-  obtain ⟨-, hz, hw⟩ := L.mem_HV_iff.1 hh
-  have hinr : ∀ z : L.Zs, L.asV (a : L.EndV) (0, z) = (0, (L.asV (a : L.EndV) (0, z)).2) :=
-    fun z => Prod.ext (fst_asV_inr_of_torus ha0 ha z) rfl
-  have hhw : ∀ w : L.W, L.asV (h : L.EndV) (w, 0) = ((L.asV (h : L.EndV) (w, 0)).1, 0) :=
-    fun w => Prod.ext rfl (hw w)
+    L.extU g * a = a * L.extU g := by
+  have hsplit : ∀ (w : L.W) (z : L.Zs),
+      L.asV (a : L.EndV) (w, z) = (w, (L.asV (a : L.EndV) (0, z)).2) := by
+    intro w z
+    have e : ((w, z) : L.V) = (w, 0) + (0, z) := by simp
+    rw [e, map_add, ha0 _ (L.inl_mem_V0sub w)]
+    exact Prod.ext (by simp [fst_asV_inr_of_torus ha0 ha z]) (by simp)
   refine Units.ext (LinearMap.ext fun v => ?_)
   obtain ⟨w, z⟩ := v
-  have e : ((w, z) : L.V) = (w, 0) + (0, z) := by simp
-  change L.asV (h : L.EndV) (L.asV (a : L.EndV) (w, z)) =
-    L.asV (a : L.EndV) (L.asV (h : L.EndV) (w, z))
-  rw [e]
-  simp only [map_add]
-  rw [ha0 _ (L.inl_mem_V0sub w), hz z, hinr z, hz, hhw w, ha0 _ (L.inl_mem_V0sub _)]
+  change L.asV ((L.extU g : L.EndVˣ) : L.EndV) (L.asV (a : L.EndV) (w, z)) =
+    L.asV (a : L.EndV) (L.asV ((L.extU g : L.EndVˣ) : L.EndV) (w, z))
+  rw [hsplit w z, asV_extU, asV_extU]
+  dsimp only
+  rw [hsplit (L.asW (g : L.EndW) w) z]
 
 end Basic
 
@@ -357,36 +361,52 @@ theorem mul_mem_kappaSet_right {g k : L.EndVˣ} (hg : g ∈ L.kappaSet ϖ R0 cZ 
   obtain ⟨u, hu, a, ha, g₀, hg₀, k', hk', rfl⟩ := hg
   exact ⟨u, hu, a, ha, g₀, hg₀, k' * k, mul_mem_stabK hk' hk, by simp only [mul_assoc]⟩
 
-/-- **`κ_N` is left `U(F)H(F)`-invariant** (one inclusion): for `x = n h` (`n ∈ U`, `h ∈ H`),
-`x u a g₀ k = (n · h u h⁻¹) a (h g₀) k`, since `h` normalizes `U`, commutes with `A` and fixes
-`v₀` and `Z`. -/
-theorem mul_mem_kappaSet_left {x g : L.EndVˣ} (hx : x ∈ L.UHV) (hg : g ∈ L.kappaSet ϖ R0 cZ N) :
-    x * g ∈ L.kappaSet ϖ R0 cZ N := by
-  obtain ⟨n, hn, h, hh, rfl⟩ := L.mem_UHV_iff.1 hx
+/-- **`κ_N` is left `H(F)`-invariant** (one inclusion):
+`h u a g₀ k = (h u h⁻¹) a (h g₀) k`, since `h` normalizes `U`, commutes with `A` and fixes `v₀`
+and `Z`. -/
+theorem extU_mul_mem_kappaSet {h : L.EndWˣ} (hh : h ∈ L.SOW) {g : L.EndVˣ}
+    (hg : g ∈ L.kappaSet ϖ R0 cZ N) : L.extU h * g ∈ L.kappaSet ϖ R0 cZ N := by
   obtain ⟨u, hu, a, ha, g₀, hg₀, k, hk, rfl⟩ := hg
   set e := L.extU h with he
-  have heH : e ∈ L.HV := ⟨h, hh, rfl⟩
-  have heinv : e⁻¹ ∈ L.HV := L.HV.inv_mem heH
-  obtain ⟨heSO, hez, -⟩ := L.mem_HV_iff.1 heH
-  obtain ⟨-, heiz, -⟩ := L.mem_HV_iff.1 heinv
+  have heSO : e ∈ L.SOV := L.extU_mem_SOu hh
+  have hez : ∀ z : L.Zs, L.asV ((e⁻¹ : L.EndVˣ) : L.EndV) (0, z) = (0, z) := fun z => by
+    rw [he, ← map_inv, asV_extU]; simp
   have hcomm : e * a * e⁻¹ = a := by
-    rw [commute_HV_torus heH ha.2.1 fun i hi1 hi2 => (ha.2.2 i hi1 hi2).imp fun t ht => ht.1,
+    rw [he, commute_extU_torus h ha.2.1 fun i hi1 hi2 => (ha.2.2 i hi1 hi2).imp fun t ht => ht.1,
       mul_inv_cancel_right]
-  have hn' : n ∈ L.NsetSub := by rwa [← L.UV_eq_NsetSub]
-  have hu' : u ∈ L.UV := by rw [L.UV_eq_NsetSub]; exact hu
-  have hconj : e * u * e⁻¹ ∈ L.NsetSub := by
-    rw [← L.UV_eq_NsetSub]
-    exact (Subgroup.mem_normalizer_iff.1 (L.HV_le_normalizer heH) u).1 hu'
-  refine ⟨n * (e * u * e⁻¹), L.NsetSub.mul_mem hn' hconj, a, ha, e * g₀, ⟨L.SOV.mul_mem heSO hg₀.1,
-    fun v hv => ?_, ?_⟩, k, hk, ?_⟩
-  · have hv' : v = (0, v.2) := Prod.ext (fst_eq_zero_of_mem_Zsub hv) rfl
-    rw [asV_mul, hg₀.2.1 v hv, hv', hez]
+  refine ⟨e * u * e⁻¹, L.extU_conj_mem_Nset hh hu, a, ha, e * g₀,
+    ⟨L.SOV.mul_mem heSO hg₀.1, fun v hv => ?_, ?_⟩, k, hk, ?_⟩
+  · rw [asV_mul, hg₀.2.1 v hv, he, asV_extU]
+    exact Prod.ext (by simp [fst_eq_zero_of_mem_Zsub hv]) rfl
   · obtain ⟨y, hy, hy'⟩ := hg₀.2.2
     refine ⟨y, hy, ?_⟩
-    rw [mul_inv_rev, asV_mul, show L.zV 0 = (0, L.z 0) from rfl, heiz]
+    rw [mul_inv_rev, asV_mul, show L.zV 0 = (0, L.z 0) from rfl, hez]
     exact hy'
-  · calc n * e * (u * a * g₀ * k) = n * (e * u * e⁻¹) * (e * a * e⁻¹) * (e * g₀) * k := by group
-      _ = n * (e * u * e⁻¹) * a * (e * g₀) * k := by rw [hcomm]
+  · calc e * (u * a * g₀ * k) = (e * u * e⁻¹) * (e * a * e⁻¹) * (e * g₀) * k := by group
+      _ = (e * u * e⁻¹) * a * (e * g₀) * k := by rw [hcomm]
+
+/-- **`κ_N` is left `U(F)`-invariant** (one inclusion). -/
+theorem mul_mem_kappaSet_of_mem_Nset {n : L.EndVˣ} (hn : n ∈ L.Nset) {g : L.EndVˣ}
+    (hg : g ∈ L.kappaSet ϖ R0 cZ N) : n * g ∈ L.kappaSet ϖ R0 cZ N := by
+  obtain ⟨u, hu, a, ha, g₀, hg₀, k, hk, rfl⟩ := hg
+  exact ⟨n * u, L.NsetSub.mul_mem hn hu, a, ha, g₀, hg₀, k, hk, by simp only [mul_assoc]⟩
+
+/-- **`κ_N` is left `U(F)H(F)`-invariant**: `U H` is generated by `H` and `U`. -/
+theorem mem_kappaSet_iff_mul_left {x : L.EndVˣ} (hx : x ∈ L.UHV) (g : L.EndVˣ) :
+    g ∈ L.kappaSet ϖ R0 cZ N ↔ x * g ∈ L.kappaSet ϖ R0 cZ N := by
+  induction hx using Subgroup.closure_induction generalizing g with
+  | mem x hx =>
+    rcases hx with ⟨h, hh, rfl⟩ | hn
+    · refine ⟨extU_mul_mem_kappaSet hh, fun h' => ?_⟩
+      have := extU_mul_mem_kappaSet (L.SOW.inv_mem hh) h'
+      rwa [map_inv, inv_mul_cancel_left] at this
+    · refine ⟨mul_mem_kappaSet_of_mem_Nset hn, fun h' => ?_⟩
+      have := mul_mem_kappaSet_of_mem_Nset (L.NsetSub.inv_mem hn) h'
+      convert this using 1
+      exact (inv_mul_cancel_left _ _).symm
+  | one => rw [one_mul]
+  | mul x y _ _ hx hy => rw [hy, hx, mul_assoc]
+  | inv x _ hx => rw [hx (x⁻¹ * g), mul_inv_cancel_left]
 
 /-- **`κ_N` is right `K`-invariant.** -/
 theorem kappa_mul_right (g k : ↥L.SOV) (hk : (k : L.EndVˣ) ∈ L.stabK (L.latR R0 cZ)) :
@@ -399,9 +419,7 @@ theorem kappa_mul_right (g k : ↥L.SOV) (hk : (k : L.EndVˣ) ∈ L.stabK (L.lat
 theorem kappa_mul_left (x g : ↥L.SOV) (hx : x ∈ L.UHbar) :
     L.kappa ϖ R0 cZ N (x * g) = L.kappa ϖ R0 cZ N g := by
   have hx' : (x : L.EndVˣ) ∈ L.UHV := Subgroup.mem_subgroupOf.1 hx
-  refine kappa_congr ⟨fun h => ?_, fun h => mul_mem_kappaSet_left hx' h⟩
-  have := mul_mem_kappaSet_left (L.UHV.inv_mem hx') h
-  rwa [Subgroup.coe_mul, inv_mul_cancel_left] at this
+  exact kappa_congr (by rw [Subgroup.coe_mul, ← mem_kappaSet_iff_mul_left hx'])
 
 /-- **`κ_N` is locally constant**, hence continuous, when `K` is open in `G(F)`. -/
 theorem continuous_kappa
@@ -466,7 +484,8 @@ theorem isOpen_stabK_of_basis {ι : Type*} [Finite ι] (e : Basis ι F L.V) {R :
       Continuous fun k => e.repr (L.asV ((f k : L.EndVˣ) : L.EndV) (e j)) i := by
     intro f hf i j
     exact (LinearMap.continuous_of_finiteDimensional (e.coord i)).comp
-      ((L.continuous_apply_unitV (e j)).comp hf)
+      (((IsModuleTopology.continuous_of_linearMap
+        (LinearMap.applyₗ (e j) : Module.End F L.V →ₗ[F] L.V)).comp Units.continuous_val).comp hf)
   have hball : IsOpen (Metric.closedBall (0 : F) 1) :=
     (IsUltrametricDist.isClopen_closedBall (0 : F) one_ne_zero).isOpen
   have hset : {k : ↥L.SOV | (k : L.EndVˣ) ∈ L.stabK R} = ⋂ i, ⋂ j,
