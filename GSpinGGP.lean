@@ -142,6 +142,8 @@ import GSpinGGP.TraceFormula.HypPlaneQuot
 import GSpinGGP.TraceFormula.HypPlaneSlice
 import GSpinGGP.TraceFormula.HypPlaneSliceNbhd
 import GSpinGGP.TraceFormula.HypPlaneKernel
+import GSpinGGP.TraceFormula.HypPlaneMeasH0
+import GSpinGGP.TraceFormula.HypPlaneLogAG
 import GSpinGGP.TraceFormula.HypPlaneW1Input
 import GSpinGGP.TraceFormula.LuoJLieExp
 import GSpinGGP.TraceFormula.OrbitSpecUnique
