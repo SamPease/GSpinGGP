@@ -308,6 +308,32 @@ theorem kernelLie_sliceV_eq_Ig (I : d.luoOf.W1Input ψ) (j : d.HmodAGH ≃ₜ* �
 
 /-! ## The group side -/
 
+/-- `tr((A ⊕ 0 + N)²) = tr(A²)` for `N ∈ 𝔫`: `tr(N²) = 0` (`N` is nilpotent) and
+`tr((A ⊕ 0) N) = tr(A · compr(N)) = 0` (`comprLie_eq_zero_of_mem_lieN`). -/
+theorem _root_.GSpinGGP.LuoDatum.trace_sq_extLie_add (L : LuoDatum F) (A : Module.End F L.W)
+    {N : Module.End F L.V} (hN : N ∈ L.lieN) :
+    LinearMap.trace F L.V ((L.extLie A + N) * (L.extLie A + N)) =
+      LinearMap.trace F L.W (A * A) := by
+  have hext : ∀ B : Module.End F L.W, L.extLie B =
+      LinearMap.inl F L.W L.Zs ∘ₗ B ∘ₗ LinearMap.fst F L.W L.Zs := fun B =>
+    LinearMap.ext fun v => by rw [L.extLie_apply]; rfl
+  have h1 : LinearMap.trace F L.V (L.extLie A * L.extLie A) = LinearMap.trace F L.W (A * A) := by
+    rw [← L.extLie_mul, hext, LinearMap.trace_comp_comm', LinearMap.comp_assoc,
+      LinearMap.fst_comp_inl, LinearMap.comp_id]
+  have h2 : LinearMap.trace F L.V (N * L.extLie A) = 0 := by
+    rw [hext, Module.End.mul_eq_comp, ← LinearMap.comp_assoc, LinearMap.trace_comp_comm']
+    rw [show (A ∘ₗ LinearMap.fst F L.W L.Zs) ∘ₗ N ∘ₗ LinearMap.inl F L.W L.Zs =
+      A ∘ₗ L.comprLie N from rfl, L.comprLie_eq_zero_of_mem_lieN hN, LinearMap.comp_zero,
+      map_zero]
+  have h3 : LinearMap.trace F L.V (N * N) = 0 := by
+    have hnil : IsNilpotent (N * N) :=
+      (Commute.refl N).isNilpotent_mul_left ⟨_, L.pow_eq_zero_of_mem_lieU (N := L.ofV N) hN⟩
+    exact (LinearMap.isNilpotent_trace_of_isNilpotent hnil).eq_zero
+  have h4 : LinearMap.trace F L.V (L.extLie A * N) = 0 := by
+    rw [LinearMap.trace_mul_comm]; exact h2
+  rw [mul_add, add_mul, add_mul, map_add, map_add, map_add, h1, h2, h3, h4, add_zero, add_zero,
+    add_zero]
+
 /-- For `X ∈ 𝔥⁰` whose slice part is conjugate to a small element, `X_W` is small (`W` a
 hyperbolic plane: `tr(ad(X_V)²) = tr(ad(X_W)²)`, and `so(W)` is a line on which this quadratic
 form is anisotropic). -/
