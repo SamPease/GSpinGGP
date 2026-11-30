@@ -138,6 +138,7 @@ import GSpinGGP.TraceFormula.LuoTorusHyps
 import GSpinGGP.TraceFormula.ExpIntertwine
 import GSpinGGP.TraceFormula.LuoJLie
 import GSpinGGP.TraceFormula.HypPlaneQuot
+import GSpinGGP.TraceFormula.HypPlaneW1Input
 import GSpinGGP.TraceFormula.LuoJLieExp
 import GSpinGGP.TraceFormula.OrbitSpecUnique
 import GSpinGGP.TraceFormula.JHatScale
