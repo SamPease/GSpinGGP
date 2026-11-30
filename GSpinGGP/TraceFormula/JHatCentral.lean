@@ -100,6 +100,17 @@ theorem image_val_nilOrbitSet_nilOrbitCongr {G G' : Subgroup Aˣ} {𝔤 𝔤' : 
   subst hG h𝔤
   rfl
 
+/-- Orbit measures and `ĵ` for equal descent data. -/
+theorem exists_isOrbitMeasure_nilOrbitCongr_iff {G G' : Subgroup Aˣ} {𝔤 𝔤' : LieSubalgebra F A}
+    [TopologicalSpace A] [Module.Finite F A] [IsModuleTopology F A] [PAdicField F]
+    (hG : G = G') (h𝔤 : 𝔤 = 𝔤') (b : LinearMap.BilinForm F A) (ψ : NontrivialAddChar F)
+    (O : NilOrbit G 𝔤) :
+    ((∃ μ, IsOrbitMeasure G' 𝔤' b ψ (nilOrbitCongr hG h𝔤 O) μ) ∧
+        ∃ j, IsJHat G' 𝔤' b ψ (nilOrbitCongr hG h𝔤 O) j) ↔
+      ((∃ μ, IsOrbitMeasure G 𝔤 b ψ O μ) ∧ ∃ j, IsJHat G 𝔤 b ψ O j) := by
+  subst hG h𝔤
+  rfl
+
 end NilOrbit
 
 /-! ## Dimensions of centralizers across a central summand -/
