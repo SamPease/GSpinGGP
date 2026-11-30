@@ -417,7 +417,65 @@ theorem exists_nhds_fst_mem_of_sliceV_conj (hW : IsHypPlane d.QW) {c : Set (Clif
       (∃ g : ↥d.G, ∃ Y ∈ ω₀, (((0 : CliffordAlgebra d.QW), X.2) : d.ambient) =
         ((g : d.ambientˣ) : d.ambient) * Y * ((g⁻¹ : d.ambientˣ) : d.ambient)) →
       X.1 ∈ c := by
-  sorry
+  classical
+  obtain ⟨r, hr, hTr⟩ := d.exists_pos_trace_sq_lt hW hc
+  haveI := isTopologicalRing_of_moduleTopology F (Module.End F d.luoOf.V)
+  -- `τ(Y) = tr(ad(Y_V)²)`, continuous and conjugation invariant
+  set τ : d.ambient → F := fun Y =>
+    LinearMap.trace F d.luoOf.V (adV d.QV Y.2 * adV d.QV Y.2) with hτ
+  have hτc : Continuous τ := by
+    have h1 : Continuous fun Y : d.ambient => adV d.QV Y.2 :=
+      (IsModuleTopology.continuous_of_linearMap (adV d.QV ∘ₗ
+        LinearMap.snd F (CliffordAlgebra d.QW) (CliffordAlgebra d.QV)))
+    exact (IsModuleTopology.continuous_of_linearMap (LinearMap.trace F d.luoOf.V)).comp
+      (h1.mul h1)
+  have hτ0 : τ 0 = 0 := by
+    show LinearMap.trace F d.luoOf.V (adV d.QV 0 * adV d.QV 0) = 0
+    rw [map_zero, mul_zero]; exact map_zero _
+  refine ⟨τ ⁻¹' Metric.ball 0 r, hτc.continuousAt.preimage_mem_nhds
+    (by rw [hτ0]; exact Metric.ball_mem_nhds 0 hr), fun X hX ⟨g, Y, hY, hXY⟩ => ?_⟩
+  -- `Y ∈ 𝔤`
+  have hX0 : (((0 : CliffordAlgebra d.QW), X.2) : d.ambient) ∈ d.lie0 :=
+    ⟨(soSub d.QW).zero_mem, hX.1.2⟩
+  have hYl : Y ∈ d.lie := by
+    have h := d.conj_mem_lie0 g⁻¹ hX0
+    have e : ((g⁻¹ : ↥d.G) : d.ambientˣ) * (((0 : CliffordAlgebra d.QW), X.2) : d.ambient) *
+        (((g⁻¹ : ↥d.G) : d.ambientˣ)⁻¹ : d.ambientˣ) = Y := by
+      rw [hXY]; simp [mul_assoc]
+    rw [e] at h
+    exact d.lie0_le_lie h
+  -- `τ(0, X_V) = τ(Y)`
+  have hconj : τ (((0 : CliffordAlgebra d.QW), X.2) : d.ambient) = τ Y := by
+    have h := congrArg d.luoOf.sndA (d.toSOLin_conj g hYl)
+    have e1 : d.luoOf.sndA (d.toSOLin (((g : d.ambientˣ) : d.ambient) * Y *
+        (((g : d.ambientˣ)⁻¹ : d.ambientˣ) : d.ambient))) = adV d.QV X.2 := by
+      rw [← hXY]; rfl
+    rw [e1, map_mul, map_mul] at h
+    set a := d.luoOf.sndA ((d.toGbarU g : d.luoOf.Ambˣ) : d.luoOf.Amb)
+    set b := d.luoOf.sndA (((d.toGbarU g)⁻¹ : d.luoOf.Ambˣ) : d.luoOf.Amb)
+    set M : Module.End F d.luoOf.V := adV d.QV Y.2 with hM
+    have hba : b * a = 1 := by
+      rw [← map_mul, Units.inv_mul, map_one]
+    show LinearMap.trace F d.luoOf.V (adV d.QV X.2 * adV d.QV X.2) =
+      LinearMap.trace F d.luoOf.V (M * M)
+    rw [h, sndA_toSOLin, ← hM]
+    have e2 : a * M * b * (a * M * b) = a * (M * M * b) := by
+      rw [show a * M * b * (a * M * b) = a * M * (b * a) * M * b by simp only [mul_assoc], hba,
+        mul_one]
+      simp only [mul_assoc]
+    exact (congrArg (LinearMap.trace F d.luoOf.V) e2).trans
+      ((LinearMap.trace_mul_comm F a (M * M * b)).trans (by rw [mul_assoc, hba, mul_one]))
+  -- `τ(0, X_V) = tr(ad(X_W)²)`
+  set Mv : Module.End F d.luoOf.V := adV d.QV X.2 with hMv
+  have hN : Mv - d.luoOf.extLie (adV d.QW X.1) ∈ d.luoOf.lieN := (d.toSOH ⟨X, hX⟩).2.2
+  have htr : τ (((0 : CliffordAlgebra d.QW), X.2) : d.ambient) =
+      LinearMap.trace F d.luoOf.W (adV d.QW X.1 * adV d.QW X.1) := by
+    have := d.luoOf.trace_sq_extLie_add (adV d.QW X.1) hN
+    rw [add_sub_cancel] at this
+    exact this
+  apply hTr X.1 hX.1.1
+  rw [← htr, hconj]
+  simpa using hY
 
 /-- Near `0`, `e^{(T, 0)} ∈ A_G(F)` and `χ(e^{(T, 0)}) = 1` for `T ∈ so(W)` (`W` a hyperbolic plane). -/
 theorem exists_nhds_expA_fst_mem_AG_chi (hW : IsHypPlane d.QW) (χ : CentralCharOn d) :
