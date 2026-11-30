@@ -24,8 +24,6 @@ the form `diag y`.  It is `G(F)`-conjugate to `diag (GSpin.map j x)` for a fixed
   `GSpin(Q₂)`.
 * `GGPData.IsLeviEmbedding.exists_conj_diag`: `ι(diag' x) = [p]` with `p` conjugate in `G(F)` to
   `diag (GSpin.map j x)`, uniformly in `x` (Thesis §7.3, proof of Lemma 7.3.1).
-* `GGPData.IsLeviEmbedding.exists_conj_diag_gammaClass`: the same, with the class of
-  `T_{GSpin.map j x}` equal to the image of the class of `T_x` under `GGPData.gammaClassMap j`.
 -/
 
 open Module
@@ -213,23 +211,6 @@ theorem IsLeviEmbedding.exists_conj_diag {FW : IsotropicFlag d.QW} {FV : Isotrop
       v * GSpin.map jV d'.nondeg x * v⁻¹) = d.pair (_, GSpin.map
         (QuadraticMap.Isometry.inl d.QW d.QZ) d.nondeg (GSpin.map _ d'.nondeg x))
     rw [← GSpin.map_comp, ← GSpin.map_comp, hv]
-
-/-- `exists_conj_diag` for `x ∈ Γ(G̃,H̃)`: then `GSpin.map j x ∈ Γ(G,H)`, and the class of its
-torus is the image of the class of `T_x` under `gammaClassMap j`. -/
-theorem IsLeviEmbedding.exists_conj_diag_gammaClass {FW : IsotropicFlag d.QW}
-    {FV : IsotropicFlag d.QV} {d' : GGPData F} {ι : ↥d'.G →* d.LeviQuot FW FV}
-    (h : d.IsLeviEmbedding FW FV d' ι) :
-    ∃ (j : d'.QW →qᵢ d.QW) (v : ↥(GSpin d.QV)), ∀ (x : ↥(GSpin d'.QW)) (hx : d'.IsGammaElt x),
-      ∃ (p : ↥(d.whittB FW FV)) (hx' : d.IsGammaElt (GSpin.map j d'.nondeg x)),
-        ι (d'.diag x) = QuotientGroup.mk p ∧
-        d.inr v * (p : ↥d.G) * (d.inr v)⁻¹ = d.diag (GSpin.map j d'.nondeg x) ∧
-        gammaClassMap j (Quot.mk _ ⟨d'.torusOf x, x, hx, rfl⟩) =
-          Quot.mk _ ⟨d.torusOf (GSpin.map j d'.nondeg x), GSpin.map j d'.nondeg x, hx', rfl⟩ := by
-  obtain ⟨j, v, hjv⟩ := h.exists_conj_diag
-  refine ⟨j, v, fun x hx => ?_⟩
-  obtain ⟨p, h1, h2⟩ := hjv x
-  refine ⟨p, (isGammaElt_map_iff j x).2 hx, h1, h2, ?_⟩
-  exact congrArg (Quot.mk d.TorusConj) (Subtype.ext (torusOf_map j x).symm)
 
 end GGPData
 
