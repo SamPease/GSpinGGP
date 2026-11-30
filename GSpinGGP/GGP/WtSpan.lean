@@ -3,6 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.GGP.LeviLattice
+import GSpinGGP.Foundations.Misc
 
 /-!
 # Weight spaces of a splitting
@@ -474,5 +475,43 @@ theorem sum_odd_wt_eq_zero {ι : Type*} [Fintype ι] {wt : ι → ℤ}
       exact Finset.card_pos.2 ⟨j, Finset.mem_filter.2 ⟨Finset.mem_univ _, hj⟩⟩
     obtain ⟨k, hk⟩ := Finset.card_pos.1 hpos
     exact Finset.mem_image.2 ⟨k, Finset.mem_univ _, (Finset.mem_filter.1 hk).2⟩
+
+section DetZero
+
+variable {K : Type*} [Field K] [Invertible (2 : K)]
+variable {V : Type*} [AddCommGroup V] [Module K V] [FiniteDimensional K V]
+variable {Q : QuadraticForm K V} {F : IsotropicFlag Q}
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {b : Module.Basis ι K V} {wt : ι → ℤ}
+
+/-- **The weight-zero block of a Levi element has determinant one**: `det P(g) = 1` is the product of
+the determinants of the weight blocks, and the blocks of weights `w`, `−w` have inverse
+determinants (`det_wtBlock_neg_mul`). -/
+theorem det_wtBlock_zero_eq_one (hQ : IsNondeg Q) (hs : IsFlagSplitting F b wt) {g : GSpin Q}
+    (hg : g ∈ flagLevi (Q := Q) b wt) :
+    LinearMap.det (wtBlock b wt 0 (specP Q g : V →ₗ[K] V)) = 1 := by
+  classical
+  by_cases h0 : 0 ∈ Finset.univ.image wt
+  swap
+  · rw [wtBlock_eq_id_of_forall_ne (fun j hj => h0 (Finset.mem_image.2 ⟨j, Finset.mem_univ _, hj⟩)),
+      LinearMap.det_id]
+  have hsw : ∀ j, (specP Q g : V →ₗ[K] V) (b j) ∈ wtSpan b wt (wt j) := fun j =>
+    isHomog_iff_mem_wtSpan.1 (mem_flagLevi_iff.1 hg j)
+  have himg : ∀ a ∈ Finset.univ.image wt, -a ∈ Finset.univ.image wt := by
+    intro a ha
+    obtain ⟨j, -, hj⟩ := Finset.mem_image.1 ha
+    have hc := hs.card_wt_neg hQ a
+    have : 0 < Fintype.card {i // wt i = -a} := by
+      rw [hc]; exact Fintype.card_pos_iff.2 ⟨⟨j, hj⟩⟩
+    obtain ⟨⟨k, hk⟩⟩ := Fintype.card_pos_iff.1 this
+    exact Finset.mem_image.2 ⟨k, Finset.mem_univ _, hk⟩
+  have h := det_specP g
+  rw [det_eq_prod_toSquareBlock hsw] at h
+  rw [Finset.prod_eq_of_mul_neg himg h0 _ fun a _ _ => ?_] at h
+  · rw [det_wtBlock_eq_det_toSquareBlockProp hg]
+    exact h
+  · have := det_toSquareBlockProp_neg_mul hQ hs hg a
+    rw [mul_comm]; exact this
+
+end DetZero
 
 end GSpinGGP

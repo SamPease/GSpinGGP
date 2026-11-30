@@ -431,7 +431,6 @@ theorem exists_isAddHaarMeasure_haar_expA_of_conj_mem :
   obtain ⟨hm, hS1⟩ := hμgS S hS hSr
   refine ⟨hm, ?_⟩
   suffices hνg : μg = ν by rw [← hνg]; exact hS1
-  have hκ := Measure.isAddLeftInvariant_eq_smul μg ν
   have hB1 : (fun X : ↥d.lie => (X : d.ambient)) ⁻¹' ω₀ ∈ 𝓝 (0 : ↥d.lie) :=
     continuous_subtypeVal.continuousAt.preimage_mem_nhds hω₀
   have hBg : (fun X : ↥d.lie => ((g⁻¹ : d.ambientˣ) : d.ambient) * (X : d.ambient) *
@@ -452,13 +451,7 @@ theorem exists_isAddHaarMeasure_haar_expA_of_conj_mem :
   have hVeq : μg V = ν V := by
     rw [(hμgS V hVo.measurableSet fun X hX => (interior_subset hX).1.2).2,
       (hνS V hVo.measurableSet fun X hX => by simpa using (interior_subset hX).1.1).2]
-  have hfac : Measure.addHaarScalarFactor μg ν = 1 := by
-    have h := hVeq
-    rw [hκ, smul_apply, ENNReal.smul_def, smul_eq_mul] at h
-    have h' : ((Measure.addHaarScalarFactor μg ν : ENNReal)) * ν V = 1 * ν V := by
-      rw [one_mul]; exact h
-    exact ENNReal.coe_eq_one.mp ((ENNReal.mul_left_inj hVpos hVfin).mp h')
-  rw [hκ, hfac, one_smul]
+  exact addHaar_eq_of_measure_eq μg ν hVpos hVfin hVeq
 
 /-- **`exp` carries an additive Haar measure of `𝔤(F)` to `dg` on sets conjugate into a small
 ball element by element** (the gluing of `exists_isAddHaarMeasure_haar_expA_of_conj_mem`): there are

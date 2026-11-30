@@ -13,11 +13,12 @@ import GSpinGGP.TraceFormula.SOVGermUnique
 # `m_geom(θ)` is a germ at `1` when `W` is a hyperbolic plane
 
 When `W` is a hyperbolic plane, `GSpin(W)` is a split torus, so `Γ(G,H)` consists of the
-central scalars: for `x ∈ Γ(G,H)` the torus `T_x` is `T_1 = F^×` (`torusOf_eq_torusOf_one_of_isGammaElt`:
-by `exists_luo_isGammaElt_torusOf_eq`, the image of `T_x` is Luo's `H''_X` for some
-`X ∈ Γ^Lie(Ḡ, H̄)`, and only `X = 0` has compact `H''_X`, `not_compactSpace_torusH`).  Hence
-`Γ(G,H)` is the single class `[T_1]` and `m_geom(θ) = c_{θ, O_1}(1)`
-(`mGeom_eq_germ_one_of_hypW`; Thesis Prop 12.1.1 for this case).  Also W1's `c_θ(0) = 1` for
+central scalars: for `x ∈ Γ(G,H)` the torus `T_x` is `T_1 = F^×`
+(`torusOf_eq_torusOf_one_of_isGammaElt`: by `exists_luo_isGammaElt_torusOf_eq`, the image of
+`T_x` is Luo's `H''_X` for some `X ∈ Γ^Lie(Ḡ, H̄)`, and only `X = 0` has compact `H''_X`,
+`not_compactSpace_torusH`).  Hence `Γ(G,H)` is the single class `[T_1]` and
+`m_geom(θ) = c_{θ, O_1}(1)` (`mGeom_eq_germ_one_of_hypW`; Thesis Prop 12.1.1 for this case; the
+central translation of germs is `germ_diag_central_eq_germ_one` in `GGP/CentralAtom.lean`).  Also W1's `c_θ(0) = 1` for
 `θ = 1` (`cThetaW_one_zero_of_hypW`), and `O_1` is the regular orbit of `𝔤` (`OrbitSpec d 1` is
 vacuous, `orbitChoice_one_eq_of_hypW`).
 -/
@@ -98,62 +99,6 @@ theorem subsingleton_gammaClass_of_hypW (hW : IsHypPlane d.QW) : Subsingleton (G
     exact d.torusOf_eq_torusOf_one_of_isGammaElt hW hx
   rw [key c, key c']
 
-/-- **Central translation of germs**: for `t ∈ F^× = A_{G,H}(F)` central and `θ` with
-`θ(c y) = θ(y)` for `c ∈ A_{G,H}(F)` and `y ∈ G_reg(F)`, having a local expansion at `1`,
-`c_{θ, O_t}(t) = c_{θ, O_1}(1)`: both centralizers are `G` and `𝔤`, `θ(t e^X) = θ(e^X)` for
-`X` small and regular (`e^X` is regular, `exists_nhds_isRegularSS_expA`), so the expansion at `1`
-is one at `t` (`germ_eq_germ_of_translate`), and `OrbitSpec d t = OrbitSpec d 1` as
-`W'_t = W'_1 = W`. -/
-theorem germ_diag_central_eq_germ_one {θ : ↥d.G → ℂ}
-    (hθ : ∀ c : Fˣ, ∀ y ∈ regularSet d.G d.lie, θ (d.diag (scalarGSpin d.QW c) * y) = θ y)
-    (hex : ∃ c, HasGermExpansion d.G d.lie d.bilin ψ θ (d.diag 1) c)
-    (t : ↥(GSpin d.QW)) (ht : IsCentralW d t) :
-    germ d.G d.lie d.bilin ψ θ (d.diag t) (orbitChoice d t) =
-      germ d.G d.lie d.bilin ψ θ (d.diag 1) (orbitChoice d 1) := by
-  obtain ⟨c, rfl⟩ := ht
-  set z := d.diag (scalarGSpin d.QW c) with hzdef
-  have hz : (((z : d.G) : d.ambientˣ) : d.ambient) = algebraMap F d.ambient (c : F) :=
-    GGPData.coe_diag_scalarGSpin c
-  have h1 : (((d.diag 1 : d.G) : d.ambientˣ) : d.ambient) = 1 := by rw [map_one]; rfl
-  have hzc : ∀ a : d.ambient, (((z : d.G) : d.ambientˣ) : d.ambient) * a =
-      a * (((z : d.G) : d.ambientˣ) : d.ambient) := fun a => by
-    rw [hz]; exact Algebra.commutes _ _
-  have h1c : ∀ a : d.ambient, (((d.diag 1 : d.G) : d.ambientˣ) : d.ambient) * a =
-      a * (((d.diag 1 : d.G) : d.ambientˣ) : d.ambient) := fun a => by
-    rw [h1, one_mul, mul_one]
-  have hH : grpCentralizer d.G (z : d.ambientˣ) = grpCentralizer d.G (d.diag 1 : d.ambientˣ) := by
-    rw [grpCentralizer_eq_of_central _ hzc, grpCentralizer_eq_of_central _ h1c]
-  have hLz : lieCentralizer d.lie (((z : d.G) : d.ambientˣ) : d.ambient) = d.lie :=
-    lieCentralizer_eq_of_central _ hzc
-  have h𝔥 : lieCentralizer d.lie (((z : d.G) : d.ambientˣ) : d.ambient) =
-      lieCentralizer d.lie (((d.diag 1 : d.G) : d.ambientˣ) : d.ambient) := by
-    rw [hLz, lieCentralizer_eq_of_central _ h1c]
-  have hssz : IsSS F (((z : d.G) : d.ambientˣ) : d.ambient) := by
-    rw [hz]; exact isSS_algebraMap _
-  have hss1 : IsSS F (((d.diag 1 : d.G) : d.ambientˣ) : d.ambient) := by
-    rw [h1, ← map_one (algebraMap F d.ambient)]; exact isSS_algebraMap _
-  have hP : OrbitSpec d (scalarGSpin d.QW c) = OrbitSpec d 1 := by
-    funext X
-    unfold OrbitSpec
-    rw [fixedSub_scalar, fixedSub_one_eq_top]
-  refine germ_eq_germ_of_translate ψ θ _ _ hssz hss1 hH h𝔥 ?_ hex _ _ ?_
-  · obtain ⟨ω, hω, hreg⟩ := exists_nhds_isRegularSS_expA F d.lie
-    refine ⟨ω, hω, fun X hX _ hXr y hy => ⟨z⁻¹ * y, ?_, ?_⟩⟩
-    · have : (((z⁻¹ * y : d.G) : d.ambientˣ) : d.ambient) = expA F X := by
-        rw [Subgroup.coe_mul, Units.val_mul, hy, ← mul_assoc, InvMemClass.coe_inv,
-          Units.inv_mul, one_mul]
-      rw [this, h1, one_mul]
-    · have hy' : z⁻¹ * y ∈ regularSet d.G d.lie := by
-        show IsRegularSS d.lie (((z⁻¹ * y : d.G) : d.ambientˣ) : d.ambient)
-        rw [Subgroup.coe_mul, Units.val_mul, hy, ← mul_assoc, InvMemClass.coe_inv,
-          Units.inv_mul, one_mul]
-        exact hreg X hX (hLz ▸ hXr)
-      have := hθ c _ hy'
-      rw [← hzdef, mul_inv_cancel_left] at this
-      exact this
-  · rw [orbitChoice_eq_pickNilOrbit, orbitChoice_eq_pickNilOrbit]
-    exact heq_pickNilOrbit _ _ _ _ hH h𝔥 _ _ hP
-
 /-- **`m_geom(θ) = c_{θ, O_1}(1)` when `W` is a hyperbolic plane** (Thesis Prop 12.1.1 for this
 case): `Γ(G,H)` is the class of `T_1` (`subsingleton_gammaClass_of_hypW`), `|W(T_1)| = 1`,
 `T_1(F)/A_{G,H}(F)` is a point, and the integrand at the central representative `t` is
@@ -230,6 +175,7 @@ theorem orbitChoice_one_eq_of_hypW (hW : IsHypPlane d.QW)
     exact dite_eq_left h
   rw [e]
   exact hsub h.choose_spec.1 hO
+
 /-- **W1's `c_θ(0) = 1` for `θ = 1`** on `so(W)(F)`, `W` a hyperbolic plane
 (`cThetaW_zero_of_isLocallyConstant`). -/
 theorem cThetaW_one_zero_of_hypW (hW : IsHypPlane d.QW) :

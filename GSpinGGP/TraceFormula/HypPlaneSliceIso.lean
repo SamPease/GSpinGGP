@@ -6,6 +6,7 @@ import GSpinGGP.TraceFormula.CThetaTransport
 import GSpinGGP.TraceFormula.HypPlaneQuot
 import GSpinGGP.TraceFormula.SOVGermUnique
 import GSpinGGP.TraceFormula.HypPlaneSliceNbhd
+import GSpinGGP.TraceFormula.HypPlaneMeasH0
 
 /-!
 # The slice `0 ⊕ so_Cliff(V)` and `(SO(V), so(V))`
@@ -60,7 +61,8 @@ def sliceVLin : d.ambient →ₗ[F] d.luoOf.EndV :=
 
 theorem sliceVLin_apply (Y : d.ambient) : d.sliceVLin Y = adV d.QV Y.2 := rfl
 
-/-- `Y ↦ ad_V(Y_V)` is a bijection of the slice onto `so(V)`. -/
+/-- `ad_V(Y_V) ∈ so(V)` for `Y` in the slice (`Y ↦ ad_V(Y_V)` is a bijection of the slice onto
+`so(V)`: `eq_of_sliceVLin_eq`, `sliceVLin_toSO_symm_pair_zero`). -/
 theorem sliceVLin_mem_soV {Y : d.ambient} (hY : Y ∈ d.lieSliceV) : d.sliceVLin Y ∈ d.luoOf.soV :=
   adV_mem_skewAdjoint hY.1.2.1
 
@@ -233,43 +235,32 @@ def sliceVCentralizerIso :
     rw [Units.val_one, Units.val_one, lieCentralizer_one, lieCentralizer_one]
     exact d.isRegularSS_sliceVLin_iff hX
   map_orbitMap := by
-    have := isTopologicalRing_of_moduleTopology F d.ambient
-    have hP : ∀ᶠ Y in 𝓝 (0 : d.ambient), Y ∈ d.lie → ∃ g : ↥d.G,
-        ((g : d.ambientˣ) : d.ambient) = expA F Y ∧
-          ((d.toGbarU g : d.luoOf.Ambˣ) : d.luoOf.Amb) = expA F (d.toSOLin Y) := by
-      filter_upwards [eventually_expA_mem_G d, d.eventually_toGbarU_eq_expA_toSOLin]
-        with Y h1 h2 hY
-      obtain ⟨g, hg⟩ := h1 hY
-      exact ⟨g, hg, h2 hY g hg⟩
-    have hQ : ∀ᶠ Y in 𝓝 (0 : d.ambient), ∀ g : ↥d.G,
-        ((g : d.ambientˣ) : d.ambient) = expA F (-Y) → -Y ∈ d.lie →
-          ((d.toGbarU g : d.luoOf.Ambˣ) : d.luoOf.Amb) = expA F (d.toSOLin (-Y)) :=
-      (continuous_neg.tendsto' (0 : d.ambient) 0 neg_zero).eventually
-        ((d.eventually_toGbarU_eq_expA_toSOLin).mono fun Y h g hg hY => h hY g hg)
-    have hcont : Continuous d.toSOLin := IsModuleTopology.continuous_of_linearMap d.toSOLin
-    have hS0 := eventually_map_expA (F := F) (A := d.luoOf.Amb) d.luoOf.sndA.toLinearMap
-      (fun X n => map_pow d.luoOf.sndA X n)
-    have hS : ∀ᶠ Y in 𝓝 (0 : d.ambient),
-        d.luoOf.sndA (expA F (d.toSOLin Y)) = expA F (d.luoOf.sndA (d.toSOLin Y)) :=
-      (hcont.tendsto' (0 : d.ambient) 0 (map_zero _)).eventually hS0
-    have hS' : ∀ᶠ Y in 𝓝 (0 : d.ambient),
-        d.luoOf.sndA (expA F (d.toSOLin (-Y))) = expA F (d.luoOf.sndA (d.toSOLin (-Y))) :=
-      (continuous_neg.tendsto' (0 : d.ambient) 0 neg_zero).eventually hS
+    have hE' : ∀ᶠ Y in 𝓝 (0 : d.ambient), -Y ∈ d.lie → ∀ g : ↥d.G,
+        ((g : d.ambientˣ) : d.ambient) = expA F (-Y) →
+          (((d.toSOV g : ↥d.luoOf.SOV) : d.luoOf.EndVˣ) : d.luoOf.EndV) =
+            expA F (adV d.QV (-Y).2 : d.luoOf.EndV) :=
+      (continuous_neg.tendsto' (0 : d.ambient) 0 neg_zero).eventually d.eventually_toSOV_eq_expA
     obtain ⟨Ui, hUi, hinv⟩ := expA_mul_expA_neg F (A := d.ambient)
-    refine ⟨_, hP.and (hQ.and (hS.and (hS'.and hUi))), fun X hX Y hY hYU => ?_⟩
+    refine ⟨_, (eventually_expA_mem_G d).and (d.eventually_toSOV_eq_expA.and (hE'.and hUi)),
+      fun X hX Y hY hYU => ?_⟩
     rw [mem_lieCentralizer_units_one] at hX hY
-    obtain ⟨hYP, hYQ, hYS, hYS', hYi⟩ := hYU
-    obtain ⟨g, hg, hgP⟩ := hYP (d.lieZero_le_lie hY.1)
-    have hgi : (((g : d.ambientˣ)⁻¹ : d.ambientˣ) : d.ambient) = expA F (-Y) :=
+    obtain ⟨hYG, hYE, hYE', hYi⟩ := hYU
+    have hYl := d.lieZero_le_lie hY.1
+    obtain ⟨g, hg⟩ := hYG hYl
+    have hgi : (((g⁻¹ : ↥d.G) : d.ambientˣ) : d.ambient) = expA F (-Y) :=
       Units.inv_eq_of_mul_eq_one_right (by rw [hg]; exact hinv Y hYi)
-    have hPi : (((d.toGbarU g)⁻¹ : d.luoOf.Ambˣ) : d.luoOf.Amb) = expA F (d.toSOLin (-Y)) := by
-      rw [← map_inv]
-      exact hYQ g⁻¹ hgi (neg_mem (d.lieZero_le_lie hY.1))
+    have hPi := hYE' (neg_mem hYl) g⁻¹ hgi
+    rw [map_inv] at hPi
     unfold orbitMap
-    rw [← hg, ← hgi]
-    have h := congrArg d.luoOf.sndA (d.toSOLin_conj g (d.lieZero_le_lie hX.1))
-    rw [hgP, hPi, map_mul d.luoOf.sndA, map_mul d.luoOf.sndA, hYS, hYS', map_neg, map_neg] at h
-    exact h
+    rw [← hg]
+    have e1 : expA F (-Y) = (((g : d.ambientˣ)⁻¹ : d.ambientˣ) : d.ambient) := by
+      rw [← hgi]; rfl
+    have e2 : expA F (-d.sliceVLin Y) = ((((d.toSOV g : ↥d.luoOf.SOV) : d.luoOf.EndVˣ)⁻¹ :
+        d.luoOf.EndVˣ) : d.luoOf.EndV) := by
+      have e3 : -d.sliceVLin Y = d.sliceVLin (-Y) := (map_neg d.sliceVLin Y).symm
+      rw [e3]; exact hPi.symm
+    rw [e1, d.sliceVLin_conj g (d.lieZero_le_lie hX.1), e2, d.sliceVLin_apply Y, hYE hYl g hg]
+    rfl
   grp := d.toSOVFun
   grp_mapsTo := fun u hu => by
     rw [SetLike.mem_coe, grpCentralizer_one] at hu ⊢

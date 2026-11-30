@@ -17,10 +17,6 @@ commuting with the image `ι(G̃(F))` of the `GSpin` factor (Thesis §9.3; the a
 
 ## Main results
 
-* `GSpin.commute_map_of_specP_eq`: an element of `GSpin(V₂)` acting trivially on `f(V₁)` commutes with
-  `GSpin.map f (GSpin(V₁))` (exactly, in `GSpin(V₂)`).
-* `det_wtBlock_zero_eq_one`: for `g` in the Levi `M_F` of a flag splitting, the weight-zero block of
-  `P(g)` has determinant one.
 * `exists_flagSplitting_wtSpan_zero`: a flag splitting with a prescribed weight-zero space.
 * `exists_mul_map_mul_of_mem_flagStab`: every element of a flag stabilizer is `c · GSpin.map j h · u`
   with `c` acting trivially on the image of `j` and `u` unipotent.
@@ -31,67 +27,6 @@ commuting with the image `ι(G̃(F))` of the `GSpin` factor (Thesis §9.3; the a
 namespace GSpinGGP
 
 open CliffordAlgebra
-
-section Commute
-
-variable {K : Type*} [Field K] [Invertible (2 : K)]
-variable {V₁ V₂ : Type*} [AddCommGroup V₁] [Module K V₁] [Module.Finite K V₁]
-  [AddCommGroup V₂] [Module K V₂] {Q₁ : QuadraticForm K V₁} {Q₂ : QuadraticForm K V₂}
-
-/-- An element of `GSpin(V₂)` fixing `f(V₁)` pointwise commutes with `GSpin.map f (GSpin(V₁))`. -/
-theorem GSpin.commute_map_of_specP_eq (f : Q₁ →qᵢ Q₂) (hf : IsNondeg Q₁) {g : GSpin Q₂}
-    (hg : ∀ w, specP Q₂ g (f w) = f w) (h : GSpin Q₁) : Commute g (GSpin.map f hf h) := by
-  have hι : ∀ w, Commute ((g : (CliffordAlgebra Q₂)ˣ) : CliffordAlgebra Q₂)
-      (CliffordAlgebra.map f (ι Q₁ w)) := fun w => by
-    rw [CliffordAlgebra.map_apply_ι]
-    have h1 := mul_ι_eq_ι_specP_mul g (f w)
-    rw [LinearEquiv.coe_coe, hg w] at h1
-    exact h1
-  have hc := commute_algHom_of_commute_ι (CliffordAlgebra.map f) hι
-    (((h : GSpin Q₁) : (CliffordAlgebra Q₁)ˣ) : CliffordAlgebra Q₁)
-  apply Subtype.ext
-  apply Units.ext
-  simpa [Commute, SemiconjBy, GSpin.coe_map] using hc
-
-end Commute
-
-section DetZero
-
-variable {K : Type*} [Field K] [Invertible (2 : K)]
-variable {V : Type*} [AddCommGroup V] [Module K V] [FiniteDimensional K V]
-variable {Q : QuadraticForm K V} {F : IsotropicFlag Q}
-variable {ι : Type*} [Fintype ι] [DecidableEq ι] {b : Module.Basis ι K V} {wt : ι → ℤ}
-
-/-- **The weight-zero block of a Levi element has determinant one**: `det P(g) = 1` is the product of
-the determinants of the weight blocks, and the blocks of weights `w`, `−w` have inverse
-determinants (`det_wtBlock_neg_mul`). -/
-theorem det_wtBlock_zero_eq_one (hQ : IsNondeg Q) (hs : IsFlagSplitting F b wt) {g : GSpin Q}
-    (hg : g ∈ flagLevi (Q := Q) b wt) :
-    LinearMap.det (wtBlock b wt 0 (specP Q g : V →ₗ[K] V)) = 1 := by
-  classical
-  by_cases h0 : 0 ∈ Finset.univ.image wt
-  swap
-  · rw [wtBlock_eq_id_of_forall_ne (fun j hj => h0 (Finset.mem_image.2 ⟨j, Finset.mem_univ _, hj⟩)),
-      LinearMap.det_id]
-  have hsw : ∀ j, (specP Q g : V →ₗ[K] V) (b j) ∈ wtSpan b wt (wt j) := fun j =>
-    isHomog_iff_mem_wtSpan.1 (mem_flagLevi_iff.1 hg j)
-  have himg : ∀ a ∈ Finset.univ.image wt, -a ∈ Finset.univ.image wt := by
-    intro a ha
-    obtain ⟨j, -, hj⟩ := Finset.mem_image.1 ha
-    have hc := hs.card_wt_neg hQ a
-    have : 0 < Fintype.card {i // wt i = -a} := by
-      rw [hc]; exact Fintype.card_pos_iff.2 ⟨⟨j, hj⟩⟩
-    obtain ⟨⟨k, hk⟩⟩ := Fintype.card_pos_iff.1 this
-    exact Finset.mem_image.2 ⟨k, Finset.mem_univ _, hk⟩
-  have h := det_specP g
-  rw [det_eq_prod_toSquareBlock hsw] at h
-  rw [Finset.prod_eq_of_mul_neg himg h0 _ fun a _ _ => ?_] at h
-  · rw [det_wtBlock_eq_det_toSquareBlockProp hg]
-    exact h
-  · have := det_toSquareBlockProp_neg_mul hQ hs hg a
-    rw [mul_comm]; exact this
-
-end DetZero
 
 section Splitting
 
@@ -105,293 +40,26 @@ open Module
 
 /-- **A flag splitting with prescribed weight-zero space**: for a nondegenerate subspace `Wt`
 orthogonal to the top `Z` of the flag, of dimension `dim V − 2 dim Z`, there is a splitting `(b, wt)`
-of the flag whose weight-zero span is `Wt`.  The proof is that of `exists_flagSplitting`, with the
-dual vectors `f_i` of the basis of `Z` chosen in `Wtᗮ`; then the complement `X = (Z + span f)ᗮ`
-contains `Wt` and has its dimension. -/
+of the flag whose weight-zero span is `Wt`: the splitting of `exists_flagSplitting_of_orth` has
+`Wt` inside its weight-zero span, and the dimensions agree. -/
 theorem exists_flagSplitting_wtSpan_zero (hQ : IsNondeg Q) (F : IsotropicFlag Q)
     (Wt : Submodule K V) (horth : ∀ w ∈ Wt, ∀ z ∈ F.top, bform Q w z = 0)
     (hnd : ∀ w ∈ Wt, (∀ w' ∈ Wt, bform Q w w' = 0) → w = 0)
     (hdim : finrank K Wt + 2 * finrank K F.top = finrank K V) :
     ∃ (ι : Type u) (_ : Fintype ι) (_ : DecidableEq ι) (b : Basis ι K V) (wt : ι → ℤ),
       IsFlagSplitting F b wt ∧ wtSpan b wt 0 = Wt := by
-  classical
-  set Z := F.top with hZdef
-  have hZiso : IsTotallyIsotropic Q Z := F.isotropic _
-  have hBZ : ∀ {x y : V}, x ∈ Z → y ∈ Z → bform Q x y = 0 := fun hx hy =>
-    bform_eq_zero_of_isTotallyIsotropic hZiso hx hy
-  have hsymm : ∀ x y : V, bform Q x y = bform Q y x := bform_comm Q
-  -- an adapted basis of `Z`
-  let Vf : ℤ → Submodule K Z := fun w => (flagWt F w).comap Z.subtype
-  obtain ⟨s, e, wtE, he, hcoordE⟩ := exists_adapted_basis (Vf := Vf)
-    (fun a b' h => Submodule.comap_mono (F.flagWt_anti h)) (F.len + 1)
-    (by
-      simp only [Vf]
-      rw [F.flagWt_eq_top (by push_cast; omega), Submodule.comap_top])
-    (by
-      simp only [Vf]
-      rw [F.flagWt_eq_bot (by push_cast; omega), Submodule.comap_bot, Submodule.ker_subtype])
-  have : Fintype s := FiniteDimensional.fintypeBasisIndex e
-  have he' : ∀ i, ((e i : Z) : V) ∈ flagWt F (wtE i) := he
-  have hcoordV : ∀ i a, wtE i < a → ∀ z : Z, (z : V) ∈ flagWt F a → e.coord i z = 0 :=
-    fun i a ha z hz => hcoordE i a ha z hz
-  have hwt1 : ∀ i, 1 ≤ wtE i := by
-    intro i
-    by_contra h
-    have h0 := hcoordV i 1 (by omega) (e i) (by rw [F.flagWt_one]; exact (e i).2)
-    rw [Basis.coord_apply, Basis.repr_self, Finsupp.single_eq_same] at h0
-    exact one_ne_zero h0
-  -- `z = ∑ coord_l(z) e_l` in `V`
-  have hZsum : ∀ z : Z, (z : V) = ∑ l, e.coord l z • ((e l : Z) : V) := by
-    intro z
-    have h := congrArg Subtype.val (e.sum_repr z)
-    rw [Submodule.coe_sum] at h
-    simp only [Submodule.coe_smul] at h
-    simp only [Basis.coord_apply]
-    exact h.symm
-  -- dual vectors
-  have hZW : ∀ {z : V}, z ∈ Z → z ∈ Wt → z = 0 := fun hz hw =>
-    hnd _ hw fun w' hw' => by rw [hsymm]; exact horth w' hw' _ hz
-  -- extend `coord_i` from `Z` by zero on `Wt`, through `V ⧸ Wt`
-  have hinj : Function.Injective (Wt.mkQ ∘ₗ Z.subtype) := by
-    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-    intro z hz
-    rw [LinearMap.comp_apply, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at hz
-    exact Subtype.ext (hZW z.2 hz)
-  have hext : ∀ i, ∃ φ : V →ₗ[K] K, φ ∘ₗ Z.subtype = e.coord i ∧ ∀ w ∈ Wt, φ w = 0 := fun i => by
-    obtain ⟨ψ, hψ⟩ := LinearMap.exists_extend
-      ((e.coord i) ∘ₗ (LinearEquiv.ofInjective _ hinj).symm.toLinearMap)
-    refine ⟨ψ ∘ₗ Wt.mkQ, ?_, fun w hw => ?_⟩
-    · ext z
-      have := congr($hψ ⟨_, LinearMap.mem_range_self _ z⟩)
-      simp only [LinearMap.comp_apply, Submodule.subtype_apply] at this
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, Submodule.subtype_apply]
-      convert this using 2
-      simp only [LinearEquiv.coe_coe]
-      rw [eq_comm, LinearEquiv.symm_apply_eq]
-      rfl
-    · rw [LinearMap.comp_apply, Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero _).2 hw,
-        map_zero]
-  choose φ hφ hφW using hext
-  let f' : s → V := fun i => ((bform Q).toDual hQ).symm (φ i)
-  have hf'z : ∀ i (z : Z), bform Q (f' i) z = e.coord i z := by
-    intro i z
-    exact (LinearMap.BilinForm.apply_toDual_symm_apply (hB := hQ) _ _).trans congr($(hφ i) z)
-  have hf'W : ∀ i, ∀ w ∈ Wt, bform Q (f' i) w = 0 := fun i w hw =>
-    (LinearMap.BilinForm.apply_toDual_symm_apply (hB := hQ) _ _).trans (hφW i w hw)
-  let f : s → V := fun i => f' i - (⅟2 : K) • ∑ l, bform Q (f' l) (f' i) • ((e l : Z) : V)
-  have hfz : ∀ i (z : Z), bform Q (f i) z = e.coord i z := by
-    intro i z
-    simp only [f, map_sub, map_smul, map_sum, LinearMap.sub_apply, LinearMap.smul_apply,
-      LinearMap.sum_apply, hBZ (e _).2 z.2, smul_zero, Finset.sum_const_zero,
-      sub_zero, hf'z]
-  have hcoord_e : ∀ i l, e.coord i (e l) = if l = i then 1 else 0 := by
-    intro i l
-    rw [Basis.coord_apply, Basis.repr_self, Finsupp.single_apply]
-  have hfe : ∀ i l, bform Q (f i) (e l) = if l = i then 1 else 0 := fun i l => by
-    rw [hfz, hcoord_e]
-  have hff : ∀ i j, bform Q (f i) (f j) = 0 := by
-    intro i j
-    have h1 : ∀ x : V, bform Q (f i) x = bform Q (f' i) x -
-        (⅟2 : K) * ∑ l, bform Q (f' l) (f' i) * bform Q (e l) x := by
-      intro x
-      simp only [f, map_sub, map_smul, map_sum, LinearMap.sub_apply, LinearMap.smul_apply,
-        LinearMap.sum_apply, smul_eq_mul]
-    have h2 : ∀ l, bform Q (e l) (f j) = if l = j then 1 else 0 := fun l => by
-      rw [hsymm, hfe]
-    have h3 : bform Q (f' i) (f j) = bform Q (f' i) (f' j) -
-        (⅟2 : K) * bform Q (f' j) (f' i) := by
-      have : bform Q (f' i) (f j) = bform Q (f' i) (f' j) -
-          (⅟2 : K) * ∑ l, bform Q (f' l) (f' j) * bform Q (f' i) (e l) := by
-        simp only [f, map_sub, map_smul, map_sum, smul_eq_mul]
-      rw [this]
-      simp only [hf'z, hcoord_e, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ,
-        ite_true]
-      rw [hsymm (f' i) (f' j)]
-    rw [h1, h3]
-    simp only [h2, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
-    rw [hsymm (f' j) (f' i)]
-    have : (⅟2 : K) + ⅟2 = 1 := by rw [← two_mul, mul_invOf_self]
-    linear_combination (-(bform Q (f' i) (f' j))) * this
-  -- the complement `X`
-  let πX : V →ₗ[K] (s → K) × (s → K) :=
-    LinearMap.prod (LinearMap.pi fun i => bform Q (e i)) (LinearMap.pi fun i => bform Q (f i))
-  let X := LinearMap.ker πX
-  have hX : ∀ {x : V}, x ∈ X ↔ (∀ i, bform Q (e i) x = 0) ∧ ∀ i, bform Q (f i) x = 0 := by
-    intro x
-    simp [X, πX, Prod.ext_iff, funext_iff]
-  have hXZ : ∀ {x : V}, x ∈ X → ∀ z : Z, bform Q z x = 0 := by
-    intro x hx z
-    rw [hZsum z]
-    simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply,
-      (hX.1 hx).1, smul_zero, Finset.sum_const_zero]
-  let bX := Module.finBasis K X
-  -- the family
-  let c : s ⊕ s ⊕ Fin (finrank K X) → V := fun x => match x with
-    | Sum.inl i => e i
-    | Sum.inr (Sum.inl i) => f i
-    | Sum.inr (Sum.inr k) => bX k
-  have hef : ∀ i j, bform Q (e i) (f j) = if i = j then 1 else 0 := fun i j => by
-    rw [hsymm, hfe]
-  have hli : LinearIndependent K c := by
-    rw [Fintype.linearIndependent_iff]
-    intro g hg
-    have hpair : ∀ y : V, ∑ x, g x * bform Q y (c x) = 0 := by
-      intro y
-      have := congrArg (bform Q y) hg
-      simpa [map_sum, map_smul] using this
-    have hA : ∀ j, g (Sum.inr (Sum.inl j)) = 0 := by
-      intro j
-      have h := hpair (e j)
-      simp only [Fintype.sum_sum_type, c, hBZ (e j).2 (e _).2, hef, (hX.1 (bX _).2).1, mul_zero,
-        Finset.sum_const_zero, zero_add, add_zero, mul_ite, mul_one, Finset.sum_ite_eq, Finset.sum_ite_eq',
-        Finset.mem_univ, ite_true] at h
-      exact h
-    have hB : ∀ j, g (Sum.inl j) = 0 := by
-      intro j
-      have h := hpair (f j)
-      simp only [Fintype.sum_sum_type, c, hfe, hff, (hX.1 (bX _).2).2, mul_zero,
-        Finset.sum_const_zero, zero_add, add_zero, mul_ite, mul_one, Finset.sum_ite_eq, Finset.sum_ite_eq',
-        Finset.mem_univ, ite_true] at h
-      exact h
-    have hC : ∀ k, g (Sum.inr (Sum.inr k)) = 0 := by
-      have h0 : ∑ k, g (Sum.inr (Sum.inr k)) • ((bX k : X) : V) = 0 := by
-        simpa [Fintype.sum_sum_type, c, hA, hB] using hg
-      have h1 : ∑ k, g (Sum.inr (Sum.inr k)) • bX k = 0 := by
-        apply Subtype.ext
-        simpa [Submodule.coe_sum] using h0
-      exact (Fintype.linearIndependent_iff.1 bX.linearIndependent) _ h1
-    rintro (j | j | k)
-    exacts [hB j, hA j, hC k]
-  -- decomposition
-  have hproj : ∀ v : V, v - ∑ i, bform Q (f i) v • ((e i : Z) : V) -
-      ∑ i, bform Q (e i) v • f i ∈ X := by
-    intro v
-    rw [hX]
-    constructor
-    · intro j
-      simp only [map_sub, map_sum, map_smul, smul_eq_mul, hBZ (e j).2 (e _).2, mul_zero,
-        Finset.sum_const_zero, sub_zero, hef, mul_ite, mul_one, Finset.sum_ite_eq, Finset.sum_ite_eq',
-        Finset.mem_univ, ite_true, sub_self]
-    · intro j
-      simp only [map_sub, map_sum, map_smul, smul_eq_mul, hfe, hff, mul_zero,
-        Finset.sum_const_zero, sub_zero, mul_ite, mul_one, Finset.sum_ite_eq, Finset.sum_ite_eq',
-        Finset.mem_univ, ite_true, sub_self]
-  have hsp : ⊤ ≤ Submodule.span K (Set.range c) := by
-    intro v _
-    have hx := hproj v
-    have hv : v = ∑ i, bform Q (f i) v • c (Sum.inl i) + ∑ i, bform Q (e i) v • c (Sum.inr
-        (Sum.inl i)) + ((⟨_, hx⟩ : X) : V) := by
-      simp only [c]; abel
-    rw [hv]
-    refine add_mem (add_mem (sum_mem fun i _ => Submodule.smul_mem _ _ (Submodule.subset_span
-      ⟨Sum.inl i, rfl⟩)) (sum_mem fun i _ => Submodule.smul_mem _ _
-        (Submodule.subset_span ⟨Sum.inr (Sum.inl i), rfl⟩))) ?_
-    have : ((⟨_, hx⟩ : X) : V) = ∑ k, bX.repr ⟨_, hx⟩ k • c (Sum.inr (Sum.inr k)) := by
-      have h := congrArg Subtype.val (bX.sum_repr ⟨_, hx⟩)
-      rw [Submodule.coe_sum] at h
-      simp only [Submodule.coe_smul] at h
-      exact h.symm
-    rw [this]
-    exact sum_mem fun k _ => Submodule.smul_mem _ _ (Submodule.subset_span ⟨Sum.inr (Sum.inr k), rfl⟩)
-  let b := Basis.mk hli hsp
-  have hb : ∀ x, b x = c x := fun x => Basis.mk_apply hli hsp x
-  let wt : s ⊕ s ⊕ Fin (finrank K X) → ℤ := fun x => match x with
-    | Sum.inl i => wtE i
-    | Sum.inr (Sum.inl i) => -wtE i
-    | Sum.inr (Sum.inr _) => 0
-  -- coefficients
-  have hpairb : ∀ (y v : V), bform Q y v = ∑ x, b.repr v x * bform Q y (c x) := by
-    intro y v
-    conv_lhs => rw [← b.sum_repr v]
-    simp [map_sum, map_smul, hb]
-  have hrepr_f : ∀ v i, b.repr v (Sum.inr (Sum.inl i)) = bform Q (e i) v := by
-    intro v i
-    rw [hpairb]
-    simp only [Fintype.sum_sum_type, c, hBZ (e i).2 (e _).2, hef, (hX.1 (bX _).2).1, mul_zero,
-      Finset.sum_const_zero, zero_add, add_zero, mul_ite, mul_one, Finset.sum_ite_eq, Finset.sum_ite_eq',
-      Finset.mem_univ, ite_true]
-  have hrepr_e : ∀ v i, b.repr v (Sum.inl i) = bform Q (f i) v := by
-    intro v i
-    rw [hpairb]
-    simp only [Fintype.sum_sum_type, c, hfe, hff, (hX.1 (bX _).2).2, mul_zero,
-      Finset.sum_const_zero, zero_add, add_zero, mul_ite, mul_one, Finset.sum_ite_eq, Finset.sum_ite_eq',
-      Finset.mem_univ, ite_true]
-  have hrepr_Z : ∀ (z : Z) k, b.repr z (Sum.inr (Sum.inr k)) = 0 := by
-    intro z k
-    rw [hZsum z]
-    simp only [map_sum, map_smul, Finsupp.coe_finsetSum, Finset.sum_apply, Finsupp.smul_apply]
-    refine Finset.sum_eq_zero fun l _ => ?_
-    have : ((e l : Z) : V) = b (Sum.inl l) := (hb (Sum.inl l)).symm
-    rw [this, b.repr_self, Finsupp.single_apply, ite_eq_right (by simp), smul_zero]
-  have hle_Z : ∀ {w : ℤ}, 1 ≤ w → ∀ {v : V}, v ∈ flagWt F w → v ∈ Z := by
-    intro w hw v hv
-    show v ∈ F.top
-    rw [← F.flagWt_one]; exact F.flagWt_anti hw hv
-  have hfW : ∀ i, ∀ w ∈ Wt, bform Q (f i) w = 0 := fun i w hw => by
-    simp only [f, map_sub, map_smul, map_sum, LinearMap.sub_apply, LinearMap.smul_apply,
-      LinearMap.sum_apply, hf'W i w hw, smul_eq_mul]
-    simp [hsymm _ w, horth w hw _ (e _).2]
-  have hWX : Wt ≤ X := fun w hw =>
-    hX.2 ⟨fun i => by rw [hsymm]; exact horth w hw _ (e i).2, fun i => hfW i w hw⟩
-  have hcard : Fintype.card s = finrank K Z := (finrank_eq_card_basis e).symm
-  have hdimV : 2 * Fintype.card s + finrank K X = finrank K V := by
-    rw [finrank_eq_card_basis b]
-    simp [Fintype.card_sum]
-    omega
-  have hXW : X = Wt := (Submodule.eq_of_le_of_finrank_eq hWX (by omega)).symm
-  have hwt0 : wtSpan b wt 0 = X := by
-    apply le_antisymm
-    · rw [wtSpan, Submodule.span_le]
-      rintro _ ⟨(i | i | k), hi, rfl⟩
-      · exact absurd hi (by have := hwt1 i; simp [wt]; omega)
-      · exact absurd hi (by have := hwt1 i; simp [wt]; omega)
-      · rw [hb]; exact (bX k).2
-    · intro x hx
-      have h := congrArg Subtype.val (bX.sum_repr ⟨x, hx⟩)
-      rw [Submodule.coe_sum] at h
-      simp only [Submodule.coe_smul] at h
-      rw [← h]
-      refine sum_mem fun k _ => Submodule.smul_mem _ _ (Submodule.subset_span ⟨Sum.inr (Sum.inr k),
-        rfl, by rw [hb]⟩)
-  refine ⟨_, inferInstance, inferInstance, b, wt, ⟨?_, ?_, ?_, ?_⟩, hwt0.trans hXW⟩
-  · rintro (i | i | k) <;> rw [hb]
-    · exact he' i
-    · show f i ∈ flagWt F (-wtE i)
-      rw [F.flagWt_neg_eq_orthogonal (by have := hwt1 i; omega)]
-      intro y hy
-      rw [hsymm, hfz i ⟨y, hle_Z (by have := hwt1 i; omega) hy⟩]
-      exact hcoordV i _ (by omega) _ hy
-    · show (bX k : V) ∈ flagWt F 0
-      rw [F.flagWt_zero]
-      intro y hy
-      exact hXZ (bX k).2 ⟨y, hy⟩
-  · intro w v hv
-    rintro (i | i | k) hi
-    · have hi : wtE i < w := hi
-      rw [hrepr_e, hfz i ⟨v, hle_Z (by have := hwt1 i; omega) hv⟩]
-      exact hcoordV i w hi _ hv
-    · have hi : -wtE i < w := hi
-      rw [hrepr_f]
-      exact F.bform_flagWt (by omega) (he' i) hv
-    · have hi : (0 : ℤ) < w := hi
-      exact hrepr_Z ⟨v, hle_Z (by omega) hv⟩ k
-  · rintro (i | i | k) (j | j | l) hij <;> rw [hb, hb]
-    · exact hBZ (e i).2 (e j).2
-    · show bform Q (e i) (f j) = 0
-      rw [hef, ite_eq_right]
-      rintro rfl; exact hij (by simp [wt])
-    · exact (hX.1 (bX l).2).1 i
-    · show bform Q (f i) (e j) = 0
-      rw [hfe, ite_eq_right]
-      rintro rfl; exact hij (by simp [wt])
-    · exact hff i j
-    · exact (hX.1 (bX l).2).2 i
-    · show bform Q (bX k) (e j) = 0
-      rw [hsymm]; exact (hX.1 (bX k).2).1 j
-    · show bform Q (bX k) (f j) = 0
-      rw [hsymm]; exact (hX.1 (bX k).2).2 j
-    · exact absurd (by simp [wt]) hij
-  · simp [wt, Fintype.sum_sum_type]
+  obtain ⟨ι, hι, hd, b, wt, hs, hW, hcard⟩ := exists_flagSplitting_of_orth hQ F Wt horth hnd
+  refine ⟨ι, hι, hd, b, wt, hs, ?_⟩
+  have hle : Wt ≤ wtSpan b wt 0 := fun w hw => isHomog_iff_mem_wtSpan.1 (hW w hw)
+  have hfin : finrank K (wtSpan b wt 0) = Fintype.card {i // wt i = 0} := by
+    have e : wtSpan b wt 0 = Submodule.span K (Set.range fun i : {i // wt i = 0} => b i) := by
+      rw [wtSpan]
+      congr 1
+      ext x
+      simp
+    rw [e]
+    exact finrank_span_eq_card (b.linearIndependent.comp _ Subtype.val_injective)
+  exact (Submodule.eq_of_le_of_finrank_eq hle (by omega)).symm
 
 end Splitting
 
