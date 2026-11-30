@@ -43,6 +43,7 @@ import GSpinGGP.Foundations.IrreducibleSubrep
 import GSpinGGP.Foundations.DenseSmoothVectors
 import GSpinGGP.Foundations.RepresentationTwist
 import GSpinGGP.Foundations.SmoothRepresentations
+import GSpinGGP.Foundations.CharacterIndependence
 import GSpinGGP.Foundations.UnitarySchur
 import GSpinGGP.Foundations.GSpin
 import GSpinGGP.Foundations.HypPlane
