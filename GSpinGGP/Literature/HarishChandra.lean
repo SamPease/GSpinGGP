@@ -189,7 +189,13 @@ does not affect independence; `G_x` is connected for `GSpin`, whose derived grou
 §4.5, p. 96 ("by
 homogeneity and linear independence the `c_{θ,O}(x)`, `O ∈ Nil_reg(𝔤_x)`, are uniquely defined"); Thesis §4.2.
 
-Only uniqueness on `Nil_reg` is asserted (that is all `germ` reads). -/
+Only uniqueness on `Nil_reg` is asserted (that is all `germ` reads).
+
+`ĵ(O, ·)` (`jHat`) is a nonzero multiple of HC's `μ̂_O` when a measure satisfying `IsOrbitMeasure`
+exists for `O`, and is `0` otherwise.  For regular `O` that existence is therefore implied by
+this axiom (`germ_unique_forces_jHat_ne_zero`, `Sanity/AxiomRedTeam/HarishChandra.lean`): it is
+part of Harish-Chandra's theory, whose statement presupposes `μ_O` and `μ̂_O`, and is not
+constructed here. -/
 axiom germ_unique (d : GGPData F) (ψ : NontrivialAddChar F) (θ : ↥d.G → ℂ) (x : ↥d.G)
     (hx : IsSS F ((x : d.ambientˣ) : d.ambient))
     (c c' : NilOrbit (grpCentralizer d.G x) (lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient))
