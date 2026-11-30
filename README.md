@@ -64,11 +64,11 @@ As of November 2026:
   groups (see below), plus some smaller lemmas. A `sorry` is a step this project still owes.
 - Results from the literature are assumed as `axiom`s in `GSpinGGP/Literature/`, each with a
   docstring citing its source; they are where the formalization stops, and are not meant to be
-  proved here. `local_ggp` uses 29 of the 31. All of them enter through its non-archimedean case
-  `local_ggp_of_isUltrametricDist`. The other two are `exists_iwasawaPair_xi_sq_integrable`
-  (Waldspurger 2003, Lemme II.1.5), intended as an input of the estimates of Thesis Ch. 8 and 10,
-  and `waldspurger2010_lemme_6_1_exists_thetaF` (Waldspurger's `θ_f` on `so(V)`), intended as an
-  input of the descent when `W` is a hyperbolic plane (`exists_isThetaFW1_of_hypW`).
+  proved here. `local_ggp` uses 30 of the 31. All of them enter through its non-archimedean case
+  `local_ggp_of_isUltrametricDist`. The other one is `exists_iwasawaPair_xi_sq_integrable`
+  (Waldspurger 2003, Lemme II.1.5), intended as an input of the estimates of Thesis Ch. 8 and 10.
+  `waldspurger2010_lemme_6_1_exists_thetaF` (Waldspurger's `θ_f` on `so(V)`) enters through the
+  descent when `W` is a hyperbolic plane (`exists_isThetaFW1_of_hypW`, `exists_hypW_descent`).
   `tits_iwasawa_specialStab` (the Iwasawa decomposition for a special maximal compact subgroup
   in lattice form) enters through the existence of special presentations (`exists_specialK`)
   and through the decomposition `g = u a g₀ k` of Waldspurger 2010, §7.2 (`kappa_spec`).

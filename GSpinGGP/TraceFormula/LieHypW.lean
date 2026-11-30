@@ -16,7 +16,7 @@ import GSpinGGP.TraceFormula.W1InputData
 orthogonal group `SO(V)` alone, on its Lie algebra; steps 1 and the assembly are in
 `TraceFormula/LieHypWDescent.lean`, step 3 is proved here):
 
-1. **Descent and dictionary** (`exists_hypW_descent`, SORRY, own work).  With `W` a hyperbolic
+1. **Descent and dictionary** (`exists_hypW_descent`, proved, own work).  With `W` a hyperbolic
    plane, `T_W = GSpin(W) ≅ G_m²` is central and split, `A_G = T_W × Z_V`, and
    `Φ(t, g) = t⁻¹ g` identifies `H(F)\G(F)/A_G(F)` with `U(F)SO(W)(F)\SO(V)(F)` (Hilbert 90).  Near
    `1`, `f` descends to `1_{ω_W} ⊗ φ_ω` on `so(W) ⊕ so(V)` (`χ ∘ exp = 1` on a small `ω_W`;

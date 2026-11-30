@@ -1065,6 +1065,31 @@ theorem eventually_expA_pair_algebraMap_mem_AG (hW : IsHypPlane d.QW) :
         expA F ((w.1, algebraMap F _ w.2) : d.ambient) :=
   d.eventually_expA_aL_mem_AG hW
 
+/-- Conjugation by `G(F)` fixes `(w, t·1)` for `w` even (`W` a hyperbolic plane). -/
+theorem conj_pair_algebraMap_add (hW : IsHypPlane d.QW) (g : ↥d.G) {w : CliffordAlgebra d.QW}
+    (hw : w ∈ evenOdd d.QW 0) (t : F) (Y : d.ambient) :
+    ((g : d.ambientˣ) : d.ambient) * (((w, algebraMap F _ t) : d.ambient) + Y) *
+        ((g⁻¹ : d.ambientˣ) : d.ambient) =
+      ((w, algebraMap F _ t) : d.ambient) +
+        ((g : d.ambientˣ) : d.ambient) * Y * ((g⁻¹ : d.ambientˣ) : d.ambient) :=
+  d.conj_aL_add hW g (w := (w, t)) hw Y
+
+/-- **`e^{(w, t·1) + g Y g⁻¹} = e^{(w, t·1)} e^{g Y g⁻¹}`** for `w` even, `(w, t·1)` small and
+`Y ∈ 𝔤` small (`W` a hyperbolic plane). -/
+theorem exists_nhds_expA_pair_algebraMap_add_conj (hW : IsHypPlane d.QW) :
+    ∃ U ∈ 𝓝 (0 : d.ambient), ∀ w : CliffordAlgebra d.QW × F, w.1 ∈ evenOdd d.QW 0 →
+      ((w.1, algebraMap F _ w.2) : d.ambient) ∈ U → ∀ (h : ↥d.G), ∀ Y ∈ U, Y ∈ d.lie →
+        expA F (((w.1, algebraMap F _ w.2) : d.ambient) +
+            ((h : d.ambientˣ) : d.ambient) * Y * ((h⁻¹ : d.ambientˣ) : d.ambient)) =
+          expA F ((w.1, algebraMap F _ w.2) : d.ambient) *
+            expA F (((h : d.ambientˣ) : d.ambient) * Y * ((h⁻¹ : d.ambientˣ) : d.ambient)) :=
+  d.exists_nhds_expA_aL_add_conj hW
+
+/-- The `V`-scalar coordinate of `(w, t·1) + X` is `t` for `X ∈ 𝔤⁰`. -/
+theorem cenCoord_snd_pair_algebraMap_add {w : CliffordAlgebra d.QW} {t : F} {X : d.ambient}
+    (hX : X ∈ d.lie0) : (d.cenCoord (((w, algebraMap F _ t) : d.ambient) + X)).2 = t :=
+  d.cenCoord_snd_aL_add (w := (w, t)) hX
+
 end PublicAG
 
 end GGPData
