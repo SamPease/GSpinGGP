@@ -153,7 +153,7 @@ strongly cuspidal on `𝔤⁰` with `J(f) = J^Lie(F)` (BP (3.3.2) on `H`: `𝔥 
 `χ` trivial on `A_{G,H}`) and `m_geom(θ_f) = m^Lie_geom(θ_F)` (`exp` is a measure-preserving
 homeomorphism `ω ∩ Γ^Lie(G,H) ≃ exp(ω) ∩ Γ(G,H)`, and `θ_F = (j_G^H)^{1/2}(θ_f)_ω`
 near `0`).  Proved from the slices of `TraceFormula/LieDescent.lean`
-(`exists_lie_descent_of_slices`; four of them are SORRY, own work). -/
+(`exists_lie_descent_of_slices`; all four are proved). -/
 theorem exists_lie_descent (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
     (χ : CentralCharOn d) :
     ∃ Ω : Set ↥d.G, IsInvariantClopen d Ω ∧ (1 : ↥d.G) ∈ Ω ∧

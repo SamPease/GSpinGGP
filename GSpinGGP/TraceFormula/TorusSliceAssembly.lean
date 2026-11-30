@@ -100,7 +100,8 @@ theorem exists_nhds_gammaIntegrand_eq_gammaIntegrandLie (hW : ¬ IsHypPlane d.QW
     ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ (ω : Set ↥d.lieZero) (Ω₀ : Set ↥d.G),
       d.IsLieDescentNbhd ω Ω₀ → d.IsConjSmall ω₀ ω →
       ∀ f ∈ ScuspTestFn d χ, Function.support f ⊆ (d.AG : Set ↥d.G) * Ω₀ →
-        d.IsLieScusp (d.liftLie ω f) → ∀ (T : d.GammaTorus) (s : ℝ) (X : CliffordAlgebra d.QW) (hX : X ∈ d.lieTorus T.1),
+        d.IsLieScusp (d.liftLie ω f) →
+        ∀ (T : d.GammaTorus) (s : ℝ) (X : CliffordAlgebra d.QW) (hX : X ∈ d.lieTorus T.1),
           (⟨d.diagLie X, d.diagLie_mem_lieZero hX.1⟩ : ↥d.lieZero) ∈ ω →
           ∀ t : ↥(GSpin d.QW), ((t : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) = expA F X →
             gammaIntegrand ψ d (thetaF d f) T.1 s t =

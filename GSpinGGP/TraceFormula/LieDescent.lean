@@ -28,7 +28,7 @@ case `j_G^H = 1` on a small enough `ω`, so `(j_G^H)^{1/2} f_ω = f_ω`.)  It th
   (`distribJ_eq_distribJLie_liftLie`, proved);
 * `isLieScusp_liftLie` (proved): `f_ω ∈ S_scusp(𝔤⁰(F))` (Thesis §12.4; Waldspurger 2010 §8.2:
   `TraceFormula/LiftLie.lean` and `TraceFormula/LieScuspIntegral.lean`);
-* `torusIntegral_eq_torusIntegralLie_liftLie` (SORRY): torus by torus, for every `s > 0`,
+* `torusIntegral_eq_torusIntegralLie_liftLie` (proved): torus by torus, for every `s > 0`,
   `∫_{T(F)/A_{G,H}(F)} D^G(t)^{1/2} c_{θ_f,O_t}(t) Δ(t)^{s−1/2} dt =
   ∫_{𝔱⁰(F)} D^G(X)^{1/2} c_{θ_F,O_X}(X) Δ(X)^{s−1/2} dX` (Thesis (12.1.10), torus by torus,
   with `j_G^H = 1`); hence `m_{geom,s}(θ_f) = m^Lie_{geom,s}(θ_F)` for every `s > 0` and
@@ -245,19 +245,23 @@ small descent neighbourhood `ω`, `f ∈ 𝒞_scusp` supported in `Ω = A_G(F)·
 `∫_{T(F)/A_{G,H}(F)} D^G(t)^{1/2} c_{θ_f,O_t}(t) Δ(t)^{s−1/2} dt
   = ∫_{𝔱⁰(F)} D^G(X)^{1/2} c_{θ_F,O_X}(X) Δ(X)^{s−1/2} dX` with `F = f_ω`.
 
-Proof sketch (not formalized): `θ_f` vanishes off `Ω` and `θ_F` off `ω` on the regular sets, so both
-integrands vanish off `exp(ω ∩ 𝔱⁰(F))` resp. `ω ∩ 𝔱⁰(F)` (`germ_unique`); `θ_F = θ_f ∘ exp` on
-`ω ∩ 𝔤⁰_reg(F)` (both represent the orbital pairing of `f_ω`, the Haar measure of `G(F)` being
-`da·dX` on `A_G(F)·exp(ω)`; `isThetaFLie_eqOn_regular`); for `t = e^X`, `X ∈ ω ∩ 𝔱⁰_♮(F)`:
-`D^G(e^X) = D^G(X)`, `Δ(e^X) = Δ(X)`, the fixed space of `e^X` is `ker X`, `G_{e^X} = G_X`,
-`𝔤_{e^X} = 𝔷 ⊕ 𝔤⁰_X`, and `c_{θ_f,O}(e^X) = c_{θ_F,O}(X)` (from the definition of germs by local
-expansions, BP §4.1, §4.5, and `θ_F = θ_f ∘ exp`: `θ_f(e^X e^Y) = θ_F(X + Y)` for `Y ∈ 𝔤⁰_X` small);
-the orbits picked by `orbitChoice` at `e^X` and by `orbitChoiceLie` at `X` correspond (an obligation of
-this slice: both are characterized by the same condition on `ker X`, unique by the results of `TraceFormula/OrbitSpecUnique.lean`);
-finally `exp`
-carries the measure of `𝔱⁰(F)` to the probability measure of `T(F)/A_{G,H}(F)` on
-`ω ∩ 𝔱⁰(F)` (`IsExpCompatT`, extended from a neighbourhood of `0` to the subgroup of elements with
-small eigenvalues, on which `exp` is a homomorphism). -/
+Proof: write `S = {X ∈ 𝔱⁰(F) | (X, X) ∈ ω}` and `e(X) = e^X A_{G,H}(F)` on `S`.  `e` is a
+measurable embedding (continuous through the homeomorphism `ω ≃ Ω₀`, injective by
+`exists_nhds_eq_of_expA_eq_mul_scalarsIn`) carrying the measure of `𝔱⁰(F)` to the probability
+measure of `T(F)/A_{G,H}(F)`
+(`measurableSet_image_and_measLieTorus_eq_probHaar_image_of_diagLie_conj_small`),
+so `integral_eq_integral_of_measure_image_eq` applies:
+* the group integrand vanishes off `e(S)`: if `(t, t) ∉ A_G(F)·Ω₀`, `θ_f` vanishes on the regular
+  elements near it, so its germ does (`gammaIntegrand_thetaF_eq_zero_of_diag_notMem`); otherwise the
+  coset of `t` is `e(X)` for some `X ∈ S` (`exists_nhds_exists_mem_lieTorus_of_diag_mem_AG_mul`);
+  the integrand does not depend on the coset representative (`gammaIntegrand_out_mk_of_mem_QC`);
+* the Lie integrand vanishes off `S`: `θ_F = θ_f ∘ exp` on the regular points of `ω` and `θ_F = 0`
+  on the regular points off `ω` (`thetaFLie_liftLie_eq`), `ω` is closed
+  (`gammaIntegrandLie_eq_zero_of_notMem`);
+* the integrands agree at `e^X` and `X ∈ S` (`exists_nhds_gammaIntegrand_eq_gammaIntegrandLie`:
+  the conditions `T_♮`, `𝔱⁰_♮`, the discriminants, `Δ`, the orbits `O_{e^X}` and `O_X`, and the
+  germs,
+  through the local expansion of `θ_F` from Luo's quasi-character on `so(W) ⊕ so(V)`). -/
 theorem torusIntegral_eq_torusIntegralLie_liftLie (hW : ¬ IsHypPlane d.QW)
     (hV : ¬ IsHypPlane d.QV) (χ : CentralCharOn d) :
     ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ (ω : Set ↥d.lieZero) (Ω₀ : Set ↥d.G),
