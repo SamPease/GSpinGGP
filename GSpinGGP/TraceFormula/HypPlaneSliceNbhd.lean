@@ -621,6 +621,68 @@ theorem exists_sliceNbhd_of_hypW (hW : IsHypPlane d.QW) {ω₀ : Set d.ambient}
 
 end Construction
 
+/-! ## Translates by `𝔲(F)` inside a slice neighbourhood -/
+
+section AddUnip
+
+/-- **`X + N ∈ ω ↔ X ∈ ω`** for `X ∈ 𝔭⁰(F)`, `N ∈ 𝔲(F)` with zero `W`-components, when `ω` is
+closed, `G(F)`-invariant and open in the slice `{X_W = 0}` (`ω = slice ∩ U`, `U` open).  The
+contraction `T` of `exists_tendsto_conj_liePar` sends `X + N` and `X` to the same limit `L`, which
+lies in the slice; if one of them lies in `ω` then so does `L`, hence (`U` open, invariance) so does
+the other.  The slice analogue of `IsLieDescentNbhd.add_lieUnip_mem_iff`. -/
+theorem add_lieUnip_mem_iff_of_slice {ω U : Set ↥d.lieZero} (hU : IsOpen U)
+    (hωU : ω = {X | ((X : ↥d.lieZero) : d.ambient).1 = 0} ∩ U) (hωc : IsClosed ω)
+    (hinv : ∀ (g : ↥d.G) (X : ↥d.lieZero), X ∈ ω → d.adLie0 g X ∈ ω)
+    (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV)
+    {X : ↥d.lieZero} (hX : (X : d.ambient) ∈ d.liePar FW FV) (hX1 : (X : d.ambient).1 = 0)
+    (N : ↥(d.lieUnip FW FV)) (hN1 : (N : d.ambient).1 = 0) :
+    (⟨(X : d.ambient) + N, d.lie0.add_mem X.property
+      (d.lieUnip_le_lie0 FW FV N.property)⟩ : ↥d.lieZero) ∈ ω ↔ X ∈ ω := by
+  have hiff : ∀ (g : ↥d.G) (Y : ↥d.lieZero), d.adLie0 g Y ∈ ω ↔ Y ∈ ω := by
+    refine fun g Y => ⟨fun h => ?_, hinv g Y⟩
+    have e : d.adLie0 g⁻¹ (d.adLie0 g Y) = Y := by
+      apply Subtype.ext
+      simp only [coe_adLie0, Subgroup.coe_inv, inv_inv]
+      simp [mul_assoc]
+    rw [← e]; exact hinv _ _ h
+  have hslice : ∀ (g : ↥d.G) (Y : ↥d.lieZero), ((Y : ↥d.lieZero) : d.ambient).1 = 0 →
+      ((d.adLie0 g Y : ↥d.lieZero) : d.ambient).1 = 0 := by
+    intro g Y hY
+    rw [coe_adLie0, Prod.fst_mul, Prod.fst_mul, hY, mul_zero, zero_mul]
+  obtain ⟨T, hT1, hT2⟩ := d.exists_tendsto_conj_liePar FW FV
+  obtain ⟨L, hL⟩ := hT1 _ hX
+  have hLmem : L ∈ d.lieZero :=
+    d.isClosed_lieZero.mem_of_tendsto hL
+      (Eventually.of_forall fun k => (d.adLie0 (T ^ k) X).property)
+  set XN : ↥d.lieZero := ⟨(X : d.ambient) + N, d.lie0.add_mem X.property
+    (d.lieUnip_le_lie0 FW FV N.property)⟩ with hXNdef
+  have hXN1 : ((XN : ↥d.lieZero) : d.ambient).1 = 0 := by
+    simp only [hXNdef, Prod.fst_add, hX1, hN1, add_zero]
+  have hX' : Tendsto (fun k : ℕ => d.adLie0 (T ^ k) X) atTop (𝓝 ⟨L, hLmem⟩) := by
+    rw [tendsto_subtype_rng]
+    exact hL
+  have hXN' : Tendsto (fun k : ℕ => d.adLie0 (T ^ k) XN) atTop (𝓝 ⟨L, hLmem⟩) := by
+    rw [tendsto_subtype_rng]
+    have := isTopologicalRing_of_moduleTopology F d.ambient
+    have h := hL.add (hT2 _ N.property)
+    rw [add_zero] at h
+    refine h.congr fun k => ?_
+    simp only [hXNdef, coe_adLie0, mul_add, add_mul]
+  have key : ∀ {Y Y' : ↥d.lieZero}, ((Y' : ↥d.lieZero) : d.ambient).1 = 0 →
+      Tendsto (fun k : ℕ => d.adLie0 (T ^ k) Y) atTop (𝓝 ⟨L, hLmem⟩) →
+      Tendsto (fun k : ℕ => d.adLie0 (T ^ k) Y') atTop (𝓝 ⟨L, hLmem⟩) → Y ∈ ω → Y' ∈ ω := by
+    intro Y Y' hY'1 hY hY' hYω
+    have hLω : (⟨L, hLmem⟩ : ↥d.lieZero) ∈ ω :=
+      hωc.mem_of_tendsto hY (Eventually.of_forall fun k => hinv _ _ hYω)
+    have hLU : (⟨L, hLmem⟩ : ↥d.lieZero) ∈ U := by rw [hωU] at hLω; exact hLω.2
+    obtain ⟨k, hk⟩ := (hY'.eventually (hU.mem_nhds hLU)).exists
+    have : d.adLie0 (T ^ k) Y' ∈ ω := by
+      rw [hωU]; exact ⟨hslice _ _ hY'1, hk⟩
+    exact (hiff _ _).1 this
+  exact ⟨key hX1 hXN' hX', key hXN1 hX' hXN'⟩
+
+end AddUnip
+
 end GGPData
 
 end GSpinGGP
