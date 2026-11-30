@@ -4651,6 +4651,20 @@ theorem continuous_scalarGSpin (Q : QuadraticForm K U) : Continuous (scalarGSpin
 
 end ScalarContinuous
 
+section MapContinuous
+
+variable {K : Type*} [Field K] [Invertible (2 : K)] [TopologicalSpace K]
+
+/-- `GSpin.map` along an isometric embedding is continuous: it is the restriction of the algebra
+map `C(V₁) → C(V₂)`, a linear map for the module topologies. -/
+theorem GSpin.continuous_map {V₁ V₂ : Type*} [AddCommGroup V₁] [Module K V₁] [Module.Finite K V₁]
+    [AddCommGroup V₂] [Module K V₂] {Q₁ : QuadraticForm K V₁} {Q₂ : QuadraticForm K V₂}
+    (f : Q₁ →qᵢ Q₂) (hf : IsNondeg Q₁) : Continuous (GSpin.map f hf) :=
+  continuous_induced_rng.2 ((Units.continuous_map (IsModuleTopology.continuous_of_linearMap
+    (CliffordAlgebra.map f).toLinearMap)).comp continuous_subtypeVal)
+
+end MapContinuous
+
 /-! ## Whittaker data (Thesis §4.4) -/
 
 section Whittaker
