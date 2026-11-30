@@ -141,6 +141,7 @@ import GSpinGGP.TraceFormula.LuoJLie
 import GSpinGGP.TraceFormula.HypPlaneQuot
 import GSpinGGP.TraceFormula.HypPlaneSlice
 import GSpinGGP.TraceFormula.HypPlaneSliceNbhd
+import GSpinGGP.TraceFormula.HypPlaneKernel
 import GSpinGGP.TraceFormula.HypPlaneW1Input
 import GSpinGGP.TraceFormula.LuoJLieExp
 import GSpinGGP.TraceFormula.OrbitSpecUnique
@@ -169,6 +170,8 @@ import GSpinGGP.Literature.WaldspurgerLie
 import GSpinGGP.TraceFormula.W1Untruncated
 import GSpinGGP.TraceFormula.LieHypW
 import GSpinGGP.TraceFormula.LieHypWDescent
+import GSpinGGP.TraceFormula.SOVRegularNil
+import GSpinGGP.TraceFormula.SOVGermUnique
 import GSpinGGP.TraceFormula.W1InputMeasures
 import GSpinGGP.TraceFormula.W1InputLie
 import GSpinGGP.TraceFormula.W1Kappa
