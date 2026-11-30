@@ -261,8 +261,9 @@ theorem toSO_symm_pair_zero_adV (X : ↥d.lieZero) :
   show (0 : Module.End F d.luoOf.W) = adV d.QW 0
   exact (map_zero _).symm
 
-/-- **`K^Lie(F ∘ slice, x) = I(1, F ∘ σ, P(x))`** given the identification of the measures
-(`map_toSoWLieU_measH0`): change of variables `𝔥⁰ ≅ so(W) × 𝔲` (`toSoWLieU`),
+/-- **`K^Lie(F ∘ slice, x) = I(1, F ∘ σ, P(x))`** given the measure identity `hmeas`
+(`ad_* dX = dY dN`, taken as a hypothesis; not proved here): change of variables
+`𝔥⁰ ≅ so(W) × 𝔲` (`toSoWLieU`),
 `ad(x⁻¹ X x) = P(x)⁻¹ ad(X) P(x)` (`toSOLin_adLie0_inv`), `ξ` with `ξ_i = 1` is `λ`
 (`xiArg_one_adV`, `xiArg_extLie_add`) and Fubini (`Ig_one_eq_integral_prod`). -/
 theorem kernelLie_sliceV_eq_Ig_of_map (I : d.luoOf.W1Input ψ)
