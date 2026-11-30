@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.GGP.GermStable
 import GSpinGGP.GGP.SimilitudeOrbitNu
+import GSpinGGP.GGP.SimilitudeLift
 import GSpinGGP.TraceFormula.NilRegGammaFinite
 import GSpinGGP.TraceFormula.MGeom
 
@@ -22,30 +23,6 @@ set_option linter.unusedSectionVars false
 namespace GSpinGGP
 
 open TorusTransfer HarishChandra
-
-section Lift
-
-variable {F : Type} [NontriviallyNormedField F] [LocalField F] [IsUltrametricDist F]
-variable {V : Type*} [AddCommGroup V] [Module F V] [FiniteDimensional F V]
-
-theorem exists_ratAt_lift_of_similitude {Q : QuadraticForm F V} (hQ : IsNondeg Q) (y : GSpin Q)
-    (hy : IsSS F ((y : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q))
-    (hc : IsCompl (fixedSub y) ((bform Q).orthogonal (fixedSub y))) {k : ℕ}
-    (hdim : finrank F (fixedSub y) = 2 * k + 2) {lam : F} (hlam : lam ≠ 0) (s : V ≃ₗ[F] V)
-    (hsU : ∀ u ∈ fixedSub y, s u ∈ fixedSub y ∧ Q (s u) = lam * Q u)
-    (hsB : ∀ b ∈ (bform Q).orthogonal (fixedSub y), s b = b)
-    (hdet : LinearMap.det (s : V →ₗ[F] V) = lam ^ (k + 1)) :
-    ∃ g : (CliffordAlgebra (Q.baseChange (AlgebraicClosure F)))ˣ,
-      g ∈ GSpin (Q.baseChange (AlgebraicClosure F)) ∧
-      RatAt (QuadraticMap.IsometryEquiv.refl _) g ((y : GSpin Q) : (CliffordAlgebra Q)ˣ) ∧
-      psiA (QuadraticMap.IsometryEquiv.refl _) g
-          (bcHom Q (((y : GSpin Q) : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q)) =
-        bcHom Q (((y : GSpin Q) : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) ∧
-      ∀ Z ∈ lieCentralizer (gspin Q) (((y : GSpin Q) : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q),
-        ∀ v, adV Q (transL (QuadraticMap.IsometryEquiv.refl _) g Z) v = s (adV Q Z (s.symm v)) := by
-  sorry
-
-end Lift
 
 namespace GGPData
 

@@ -145,12 +145,11 @@ variable {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
 variable {L : Type*} [Field L] [Algebra F L]
 
 /-- Induction over the base change of a submodule. -/
-theorem mem_baseChange_induction {p : Submodule F V} {P : L ⊗[F] V → Prop} (h0 : P 0)
+theorem mem_baseChange_induction {p : Submodule F V} {P : L ⊗[F] V → Prop}
     (hadd : ∀ x y, P x → P y → P (x + y)) (htmul : ∀ (c : L) (v : V), v ∈ p → P (c ⊗ₜ v))
     {w : L ⊗[F] V} (hw : w ∈ p.baseChange L) : P w := by
   obtain ⟨x, rfl⟩ := hw
-  induction x using TensorProduct.induction_on with
-  | zero => simpa using h0
+  induction x using TensorProduct.inductionOn with
   | tmul c v => exact htmul c v v.property
   | add x y hx hy => rw [map_add]; exact hadd _ _ hx hy
 
@@ -206,7 +205,8 @@ theorem exists_ratAt_lift_of_similitude {Q : QuadraticForm F V} (hQ : IsNondeg Q
     rw [hkL_def, LinearEquiv.trans_apply, scaleBC_tmul_right Kb hc _ x hb,
       LinearEquiv.baseChange_tmul, hsB b hb]
   have hpolar : ∀ (x x' : Kb) (v v' : V),
-      QuadraticMap.polar (Q.baseChange Kb) (x ⊗ₜ v) (x' ⊗ₜ v') = QuadraticMap.polar Q v v' • (x * x') := by
+      QuadraticMap.polar (Q.baseChange Kb) (x ⊗ₜ v) (x' ⊗ₜ v') =
+        QuadraticMap.polar Q v v' • (x * x') := by
     intro x x' v v'
     have h := congrArg (fun Bf => Bf (x ⊗ₜ v) (x' ⊗ₜ v'))
       (QuadraticForm.polarBilin_baseChange (A := Kb) Q)
@@ -217,7 +217,8 @@ theorem exists_ratAt_lift_of_similitude {Q : QuadraticForm F V} (hQ : IsNondeg Q
         Q.baseChange Kb := by
       refine _root_.baseChange_ext fun m => ?_
       obtain ⟨a, ha, b, hb, rfl⟩ := hdecomp m
-      have hab : QuadraticMap.polar Q a b = 0 := by rw [polar_eq_two_mul_bform, horth a ha b hb, mul_zero]
+      have hab : QuadraticMap.polar Q a b = 0 := by
+        rw [polar_eq_two_mul_bform, horth a ha b hb, mul_zero]
       have hsab : QuadraticMap.polar Q (s a) b = 0 := by
         rw [polar_eq_two_mul_bform, horth _ (hsU a ha).1 b hb, mul_zero]
       rw [QuadraticMap.comp_apply, TensorProduct.tmul_add, LinearEquiv.coe_coe, LinearEquiv.map_add,
@@ -248,11 +249,11 @@ theorem exists_ratAt_lift_of_similitude {Q : QuadraticForm F V} (hQ : IsNondeg Q
     simp only [bform, QuadraticForm.associated_baseChange, LinearMap.BilinForm.baseChange_tmul]
   have horthL : ∀ a ∈ E, ∀ b ∈ BL, bform (Q.baseChange Kb) a b = 0 := by
     intro a ha b hb
-    refine mem_baseChange_induction (P := fun a => bform (Q.baseChange Kb) a b = 0) (by simp)
+    refine mem_baseChange_induction (P := fun a => bform (Q.baseChange Kb) a b = 0)
       (fun x x' hx hx' => by simp only [map_add, LinearMap.add_apply, hx, hx', add_zero])
       (fun c a ha => ?_) ha
     refine mem_baseChange_induction (P := fun b => bform (Q.baseChange Kb) (c ⊗ₜ a) b = 0)
-      (by simp) (fun x x' hx hx' => by simp only [map_add, hx, hx', add_zero])
+      (fun x x' hx hx' => by simp only [map_add, hx, hx', add_zero])
       (fun c' b hb => by rw [hbformL, horth a ha b hb, zero_smul]) hb
   -- `E = ker(P(ȳ) − 1)`, semisimplicity, nondegeneracy
   set yL := bcGSpin Q y with hyL_def
@@ -270,13 +271,13 @@ theorem exists_ratAt_lift_of_similitude {Q : QuadraticForm F V} (hQ : IsNondeg Q
     exact h
   have hkE : ∀ u ∈ E, kL u ∈ E := by
     intro u hu
-    refine mem_baseChange_induction (P := fun u => kL u ∈ E) (by simp)
+    refine mem_baseChange_induction (P := fun u => kL u ∈ E)
       (fun x x' hx hx' => by rw [map_add]; exact E.add_mem hx hx')
       (fun c a ha => ?_) hu
     rw [hk_left c a ha]; exact Submodule.tmul_mem_baseChange_of_mem _ (hsU a ha).1
   have hkB : ∀ b ∈ BL, kL b = b := by
     intro b hb
-    exact mem_baseChange_induction (P := fun b => kL b = b) (by simp)
+    exact mem_baseChange_induction (P := fun b => kL b = b)
       (fun x x' hx hx' => by rw [map_add, hx, hx']) (fun c b hb => hk_right c b hb) hb
   -- the lift
   obtain ⟨l, hl, g, hg1, hg2⟩ := exists_gspin_list_lift hEB horthL hEnd kL hk_iso hkE hkB hk_det
@@ -330,14 +331,14 @@ theorem exists_ratAt_lift_of_similitude {Q : QuadraticForm F V} (hQ : IsNondeg Q
     rw [huL_def, specP_bcGSpin, hu]
   have huL_E : ∀ e ∈ E, specP _ uL e = -e := by
     intro e he
-    refine mem_baseChange_induction (P := fun e => specP _ uL e = -e) (by simp)
+    refine mem_baseChange_induction (P := fun e => specP _ uL e = -e)
       (fun x x' hx hx' => by rw [map_add, hx, hx', neg_add]) (fun c a ha => ?_) he
     have h := LinearMap.congr_fun huL (c ⊗ₜ a)
     rw [LinearEquiv.coe_coe] at h
     rw [h, LinearMap.baseChange_tmul, LinearEquiv.coe_coe, hr_left a ha, TensorProduct.tmul_neg]
   have huL_B : ∀ b ∈ BL, specP _ uL b = b := by
     intro b hb
-    refine mem_baseChange_induction (P := fun b => specP _ uL b = b) (by simp)
+    refine mem_baseChange_induction (P := fun b => specP _ uL b = b)
       (fun x x' hx hx' => by rw [map_add, hx, hx']) (fun c b hb => ?_) hb
     have h := LinearMap.congr_fun huL (c ⊗ₜ b)
     rw [LinearEquiv.coe_coe] at h
@@ -364,7 +365,7 @@ theorem exists_ratAt_lift_of_similitude {Q : QuadraticForm F V} (hQ : IsNondeg Q
     refine LinearMap.ext fun w => ?_
     obtain ⟨e, he, b, hb, rfl⟩ := hdecL w
     rw [map_sub, Polynomial.aeval_X_pow, Polynomial.aeval_C, map_one]
-    simp only [LinearMap.sub_apply, sq, Module.End.mul_apply, Module.End.one_apply, LinearMap.zero_apply,
+    simp only [LinearMap.sub_apply, sq, mul_apply_eq_comp, one_apply_eq_self, LinearMap.zero_apply,
       LinearEquiv.coe_coe, map_add, map_neg, huL_E e he, huL_B b hb, neg_neg]
     abel
   -- `u` commutes with every element of `GSpin(V_{F̄})` commuting with `ȳ`
@@ -373,10 +374,12 @@ theorem exists_ratAt_lift_of_similitude {Q : QuadraticForm F V} (hQ : IsNondeg Q
     obtain ⟨hcy, hd1⟩ := Steinberg.det_restrict_one_eq_one_of_commute hQL yL hssy w hwy
     obtain ⟨hcy', -⟩ := Steinberg.det_restrict_one_eq_one_of_commute hQL yL hssy w⁻¹ hwy.inv_left
     have hwE : ∀ e ∈ E, specP _ w e ∈ E := fun e he => by
-      have := IsomCent.mapsTo_eigenspace_of_commute (Steinberg.commute_toLinearMap hcy) 1 e (hE1 ▸ he)
+      have := IsomCent.mapsTo_eigenspace_of_commute (Steinberg.commute_toLinearMap hcy) 1 e
+        (hE1 ▸ he)
       rwa [hE1] at this
     have hwE' : ∀ e ∈ E, specP _ w⁻¹ e ∈ E := fun e he => by
-      have := IsomCent.mapsTo_eigenspace_of_commute (Steinberg.commute_toLinearMap hcy') 1 e (hE1 ▸ he)
+      have := IsomCent.mapsTo_eigenspace_of_commute (Steinberg.commute_toLinearMap hcy') 1 e
+        (hE1 ▸ he)
       rwa [hE1] at this
     have hwB : ∀ b ∈ BL, specP _ w b ∈ BL := by
       intro b hb
@@ -450,8 +453,7 @@ theorem exists_ratAt_lift_of_similitude {Q : QuadraticForm F V} (hQ : IsNondeg Q
     have hker : (g * t)⁻¹ * galGS Q σ g ∈ (specP (Q.baseChange Kb)).ker := by
       rw [MonoidHom.mem_ker, map_mul, map_inv, inv_mul_eq_one]
       refine LinearEquiv.ext fun w => ?_
-      induction w using TensorProduct.induction_on with
-      | zero => simp
+      induction w using TensorProduct.inductionOn with
       | tmul x v => exact (ht x v).symm
       | add w w' hw hw' => rw [map_add, map_add, hw, hw']
     rw [ker_specP hQL] at hker
@@ -490,7 +492,67 @@ theorem exists_ratAt_lift_of_similitude {Q : QuadraticForm F V} (hQ : IsNondeg Q
       ((x : (CliffordAlgebra (Q.baseChange Kb))ˣ) : CliffordAlgebra (Q.baseChange Kb))) hG
     rw [hcz, map_refl_baseChange, AlgHom.id_apply]
     simpa [galGS, coe_galCU, coe_galCU_inv, hz'_def] using this
-  sorry
+  -- `ad` over `F̄`
+  have hι_smul : ∀ (x : Kb) (v : V), ι (Q.baseChange Kb) (x ⊗ₜ v) =
+      algebraMap Kb (CliffordAlgebra (Q.baseChange Kb)) x * bcHom Q (ι Q v) := fun x v => by
+    rw [bcHom_ι, ← Algebra.smul_def, ← map_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+  have hcommL : ∀ {X : CliffordAlgebra Q}, X ∈ gspin Q → ∀ w,
+      bcHom Q X * ι (Q.baseChange Kb) w - ι (Q.baseChange Kb) w * bcHom Q X =
+        ι (Q.baseChange Kb) ((adV Q X).baseChange Kb w) := by
+    intro X hX w
+    induction w using TensorProduct.inductionOn with
+    | tmul x v =>
+      rw [LinearMap.baseChange_tmul, hι_smul, hι_smul, ← mul_assoc, ← Algebra.commutes,
+        mul_assoc, mul_assoc, ← mul_sub, ← map_mul, ← map_mul, ← map_sub, ← ι_adV hX]
+    | add w w' hw hw' => rw [map_add, map_add, mul_add, add_mul, map_add, ← hw, ← hw']; abel
+  have hadV1 : ∀ {X : CliffordAlgebra Q}, X ∈ gspin Q → ∀ v,
+      adV (Q.baseChange Kb) (bcHom Q X) (1 ⊗ₜ v) = 1 ⊗ₜ adV Q X v := by
+    intro X hX v
+    rw [adV_apply, hcommL hX, ιInv_ι, LinearMap.baseChange_tmul]
+  have hadVg : ∀ {X : CliffordAlgebra Q}, X ∈ gspin Q → ∀ w,
+      adV (Q.baseChange Kb) (((g : (CliffordAlgebra (Q.baseChange Kb))ˣ) :
+          CliffordAlgebra (Q.baseChange Kb)) * bcHom Q X *
+        (((g : (CliffordAlgebra (Q.baseChange Kb))ˣ)⁻¹ : (CliffordAlgebra (Q.baseChange Kb))ˣ) :
+          CliffordAlgebra (Q.baseChange Kb))) (kL w) =
+        kL ((adV Q X).baseChange Kb w) := by
+    intro X hX w
+    rw [adV_apply, ← hgk, ι_specP, ← hgk, ← ιInv_ι (Q.baseChange Kb)
+      (specP _ g ((adV Q X).baseChange Kb w)), ι_specP, ← hcommL hX w]
+    congr 1
+    simp only [mul_sub, sub_mul, mul_assoc, Units.inv_mul_cancel_left]
+  have hinj : Function.Injective (fun v : V => (1 : Kb) ⊗ₜ[F] v) := by
+    have h := Module.Flat.rTensor_preserves_injective_linearMap (M := V)
+      (Algebra.linearMap F Kb) (algebraMap F Kb).injective
+    intro v w hvw
+    apply (TensorProduct.lid F V).symm.injective
+    apply h
+    simpa using hvw
+  refine ⟨g, g.property, hrat, hpsi, fun Z hZ v => ?_⟩
+  rw [mem_lieCentralizer] at hZ
+  obtain ⟨hmem, hgs⟩ := mem_ratSub_of_mem_gspin g.property hrat hZ.1 hZ.2.symm
+  have hb := bcHom_transL hmem
+  rw [psiA, map_refl_baseChange, AlgHom.id_apply] at hb
+  set A := adV Q Z with hA_def
+  have hAc := (commute_iff_adV hQ y hZ.1).1 hZ.2
+  have hAU : ∀ a ∈ U, A a ∈ U := fun a ha => by
+    have h := LinearMap.congr_fun hAc a
+    simp only [mul_apply_eq_comp] at h
+    change specP Q y (A a) = A (specP Q y a) at h
+    have hfa : specP Q y a = a := by simpa [U, fixedSub, sub_eq_zero] using ha
+    rw [hfa] at h
+    simpa [U, fixedSub, sub_eq_zero] using h
+  have hAB : ∀ b ∈ B, A b ∈ B := fun b hb a ha => by
+    change bform Q a (A b) = 0
+    rw [bform_comm, bform_adV hZ.1, bform_comm, hb (A a) (hAU a ha), neg_zero]
+  obtain ⟨a', ha', b', hb', hv⟩ := hdecomp (s.symm v)
+  have hw : kL (μ ⊗ₜ a' + 1 ⊗ₜ b') = 1 ⊗ₜ v := by
+    rw [map_add, hk_left _ _ ha', hk_right _ _ hb', inv_mul_cancel₀ hμ0, ← TensorProduct.tmul_add,
+      ← hsB b' hb', ← map_add, ← hv, LinearEquiv.apply_symm_apply]
+  apply hinj
+  simp only
+  rw [← hadV1 hgs, hb, ← hw, hadVg hZ.1, map_add, LinearMap.baseChange_tmul,
+    LinearMap.baseChange_tmul, map_add, hk_left _ _ (hAU a' ha'), hk_right _ _ (hAB b' hb'),
+    inv_mul_cancel₀ hμ0, ← TensorProduct.tmul_add, hv, map_add, map_add, hsB _ (hAB b' hb')]
 
 end Lift
 

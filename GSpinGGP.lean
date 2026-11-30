@@ -241,6 +241,7 @@ import GSpinGGP.GGP.TorusTransport
 import GSpinGGP.GGP.CentralizerTransport
 import GSpinGGP.GGP.GermTransfer
 import GSpinGGP.GGP.GermStable
+import GSpinGGP.GGP.SimilitudeLift
 import GSpinGGP.GGP.GermStableGamma
 import GSpinGGP.GGP.TwistSymm
 import GSpinGGP.GGP.Levi
