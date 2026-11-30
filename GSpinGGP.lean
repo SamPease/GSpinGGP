@@ -40,6 +40,7 @@ import GSpinGGP.TraceFormula.JHatTransport
 import GSpinGGP.Foundations.Representations
 import GSpinGGP.Foundations.RegularRestriction
 import GSpinGGP.Foundations.IrreducibleSubrep
+import GSpinGGP.Foundations.OrthDecomp
 import GSpinGGP.Foundations.DenseSmoothVectors
 import GSpinGGP.Foundations.RepresentationTwist
 import GSpinGGP.Foundations.SmoothRepresentations
@@ -118,6 +119,7 @@ import GSpinGGP.TraceFormula.RegularSetAG
 import GSpinGGP.TraceFormula.DeltaIntegrability
 import GSpinGGP.TraceFormula.EllipticRepresentations
 import GSpinGGP.TraceFormula.InducedMultiplicity
+import GSpinGGP.TraceFormula.InducedDecomposition
 import GSpinGGP.TraceFormula.LieAlgebra
 import GSpinGGP.TraceFormula.ExpCompatT
 import GSpinGGP.TraceFormula.ExpCompatH
