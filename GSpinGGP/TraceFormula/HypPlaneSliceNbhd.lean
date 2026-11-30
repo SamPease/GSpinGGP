@@ -52,7 +52,7 @@ private theorem cenAlg_eq (v : F × F) :
 
 private theorem aL_eq (w : CliffordAlgebra d.QW × F) :
     d.aL w = ((w.1, 0) : d.ambient) + d.cenAlg (0, w.2) := by
-  refine Prod.ext ?_ ?_ <;> simp [aL, cenAlg_eq]
+  rw [cenAlg_eq]; refine Prod.ext ?_ ?_ <;> simp [aL]
 
 /-- **Conjugation by `G(F)` fixes even `W`-components** when `W` is a hyperbolic plane
 (`C⁺(W)` is commutative, `even_comm_of_finrank_two`). -/
@@ -281,7 +281,7 @@ private theorem eq_of_expA_eq_mul_AG_slice (hW : IsHypPlane d.QW)
   have hsplit : expA F (d.aL (0, t) + X') = expA F (d.aL (0, t)) * expA F X' := by
     rw [hXY']; exact hU (0, t) h0even htU h Y' hY'U hY'l
   have haL : d.aL (0, t) = d.cenAlg (0, t) := by
-    refine Prod.ext ?_ ?_ <;> simp [aL, cenAlg_eq]
+    rw [cenAlg_eq]; refine Prod.ext ?_ ?_ <;> simp [aL]
   have hmem : d.aL (0, t) + X' ∈ ω₁ := by
     rw [hXY', ← d.conj_aL_add hW h h0even]
     refine hω₁inv h _ (hO _ (hVO _ htV _ hY'V) (add_mem ?_ hY'l))
@@ -296,6 +296,330 @@ private theorem eq_of_expA_eq_mul_AG_slice (hW : IsHypPlane d.QW)
   rw [hinj, haL, d.cenAlg_eq_zero_of_mem_lie0 hz0, zero_add]
 
 end Core
+
+/-! ## The construction -/
+
+section Construction
+
+/-- **Descent neighbourhoods in the slice `0 ⊕ so(V)` when `W` is a hyperbolic plane**
+(Thesis §12.4; Waldspurger 2010 §3.1 at `x = 1`).  For every neighbourhood `ω₀` of `0` there are
+`ω ⊆ 𝔤⁰(F)` and `Ω₀ ⊆ G(F)` with: every `X ∈ ω` has zero `W`-component; `ω` is open in the slice
+`{X ∈ 𝔤⁰ : X_W = 0}` and closed; `0 ∈ ω`; `ω` is invariant under `G(F)` and compact modulo
+conjugation; `exp` is a homeomorphism of `ω` onto `Ω₀`; two elements of `Ω₀` that differ by an
+element of `A_G(F)` are equal; `A_G(F)·Ω₀` is open, closed, invariant and `A_G(F)`-stable; and
+every element of `ω` is conjugate into `ω₀`.
+
+Construction (as in `exists_isLieDescentNbhd`, with `𝔷` replaced by
+`Lie(A_G) = gspin(W) ⊕ F·(0, 1)`): a good neighbourhood `ω₁` (`waldspurger_goodNbhd_one`) for
+injectivity of `exp`, a smaller good neighbourhood `ω₂ ⊆ S^{G(F)}` with `S` small with respect to
+`ω₁`, and `ω = {X ∈ 𝔤⁰ : X_W = 0, (w, t·1) + X ∈ ω₂ for some small (w, t)}`.  The `W`-component
+and the `V`-scalar coordinate are invariant under conjugation (`fst_conj_of_hypW`,
+`cenCoord_conj`), `e^{(w, t·1)} ∈ A_G(F)` (`GSpin(W)` is central), and injectivity modulo `A_G(F)`
+is `eq_of_expA_eq_mul_AG_slice`. -/
+theorem exists_sliceNbhd_of_hypW (hW : IsHypPlane d.QW) {ω₀ : Set d.ambient}
+    (hω₀ : ω₀ ∈ 𝓝 (0 : d.ambient)) :
+    ∃ (ω : Set ↥d.lieZero) (Ω₀ : Set ↥d.G),
+      (∀ X ∈ ω, ((X : ↥d.lieZero) : d.ambient).1 = 0) ∧
+      (∃ U : Set ↥d.lieZero, IsOpen U ∧ ω = {X | ((X : ↥d.lieZero) : d.ambient).1 = 0} ∩ U) ∧
+      IsClosed ω ∧ (0 : ↥d.lieZero) ∈ ω ∧
+      (∀ (g : ↥d.G) (X : ↥d.lieZero), X ∈ ω → d.adLie0 g X ∈ ω) ∧
+      (∃ Γ : Set ↥d.lieZero, IsCompact Γ ∧ ∀ X ∈ ω, ∃ g : ↥d.G, ∃ Y ∈ Γ, X = d.adLie0 g Y) ∧
+      (∃ e : ↥ω ≃ₜ ↥Ω₀, ∀ X : ↥ω,
+        ((((e X : ↥Ω₀) : ↥d.G) : d.ambientˣ) : d.ambient) =
+          expA F ((X : ↥d.lieZero) : d.ambient)) ∧
+      (∀ g ∈ Ω₀, ∀ g' ∈ Ω₀, ∀ a ∈ d.AG, g = a * g' → g = g') ∧
+      IsInvariantClopen d ((d.AG : Set ↥d.G) * Ω₀) ∧
+      d.IsConjSmall ω₀ ω := by
+  have := isTopologicalRing_of_moduleTopology F d.ambient
+  -- the injectivity domain `ω₁` and the neighbourhoods chosen relative to it
+  obtain ⟨ω₁, Ω₁, -, h0ω₁, hω₁o, -, hω₁inv, ⟨Γ₁, -, hΓ₁, hω₁Γ⟩, -, -, -, ⟨e₁, he₁⟩, -⟩ :=
+    waldspurger_goodNbhd_one d Filter.univ_mem
+  obtain ⟨O, hO, hOω₁⟩ := d.exists_nhds_of_isOpen_lie hω₁o h0ω₁
+  obtain ⟨V, hV0, hVO⟩ := exists_nhds_zero_half hO
+  obtain ⟨U, hU0, hU⟩ := d.exists_nhds_expA_aL_add_conj hW
+  obtain ⟨Ua, hUa0, hUa⟩ := (eventually_expA_ambient d).exists_mem
+  have hcaL : Tendsto d.aL (𝓝 0) (𝓝 0) := by
+    have := d.continuous_aL.tendsto 0
+    rwa [show d.aL 0 = 0 by simp [aL]] at this
+  -- the parameters `(w, t)` of `Lie(A_G)`
+  set WF : Set (CliffordAlgebra d.QW × F) := {w | d.aL w ∈ V ∧ d.aL w ∈ U ∧
+    (w.1 ∈ gspin d.QW → ∃ a ∈ d.AG, ((a : d.ambientˣ) : d.ambient) = expA F (d.aL w))}
+  have hWF : WF ∈ 𝓝 (0 : CliffordAlgebra d.QW × F) := by
+    filter_upwards [hcaL (inter_mem hV0 hU0), d.eventually_expA_aL_mem_AG hW] with w hw hw'
+    exact ⟨hw.1, hw.2, hw'⟩
+  obtain ⟨K, hK0, hKWF, hK⟩ := local_compact_nhds hWF
+  -- the scalar parameters, for injectivity
+  have hmap : ∀ᶠ t in 𝓝 (0 : F),
+      algebraMap F (CliffordAlgebra d.QV) (expA F t) = expA F (algebraMap F _ t) :=
+    eventually_map_expA (F := F) (A := F) (B := CliffordAlgebra d.QV)
+      (Algebra.linearMap F (CliffordAlgebra d.QV))
+      (fun X n => map_pow (algebraMap F (CliffordAlgebra d.QV)) X n)
+  have hct : Tendsto (fun t : F => d.aL (0, t)) (𝓝 0) (𝓝 0) := by
+    have hc : Continuous fun t : F => d.aL (0, t) :=
+      d.continuous_aL.comp (continuous_const.prodMk continuous_id)
+    have := hc.tendsto 0
+    rwa [show d.aL (0, 0) = 0 by simp [aL]] at this
+  set WFt : Set F := {t | d.aL (0, t) ∈ V ∧ d.aL (0, t) ∈ U ∧
+    expA F (d.aL (0, t)) = ((1 : CliffordAlgebra d.QW), algebraMap F _ (expA F t))}
+  have hWFt : WFt ∈ 𝓝 (0 : F) := by
+    filter_upwards [hct (inter_mem (inter_mem hV0 hU0) hUa0), hmap] with t ht ht'
+    refine ⟨ht.1.1, ht.1.2, Prod.ext ?_ ?_⟩
+    · rw [(hUa _ ht.2).1]
+      show expA F (0 : CliffordAlgebra d.QW) = 1
+      exact expA_zero_eq_one F
+    · rw [(hUa _ ht.2).2]
+      exact ht'.symm
+  set Uc : Set F := {c | ∃ t ∈ WFt, expA F t = c}
+  have hUc : Uc ∈ 𝓝 (1 : F) := by
+    obtain ⟨log, hlc, hl1, hlog⟩ := exists_logA F (A := F)
+    filter_upwards [hlog, hlc.preimage_mem_nhds (by rwa [hl1])] with c hc hcW
+    exact ⟨log c, hcW, hc⟩
+  obtain ⟨N, hN0, hN⟩ :=
+    exists_mem_nhds_eq_mul_imp_mem (cast_finrank_cliffordAlgebra_ne_zero d.QV) hUc
+  set T : Set d.ambient := {Y | (d.trPair (expA F Y)).2 ∈ N}
+  have hT : T ∈ 𝓝 (0 : d.ambient) := by
+    have hc : ContinuousAt (fun Y => (d.trPair (expA F Y)).2) 0 :=
+      _root_.continuous_snd.continuousAt.comp
+        (d.continuous_trPair.continuousAt.comp (continuousAt_expA_at_zero F))
+    refine hc.preimage_mem_nhds ?_
+    rw [expA_zero_eq_one F]
+    show N ∈ 𝓝 (cliffTrace d.QV 1)
+    rw [cliffTrace_one]
+    exact hN0
+  set P : Set d.ambient := V ∩ U ∩ T ∩ ω₀ ∩ O ∩ Ua
+  have hP : P ∈ 𝓝 (0 : d.ambient) :=
+    inter_mem (inter_mem (inter_mem (inter_mem (inter_mem hV0 hU0) hT) hω₀) hO) hUa0
+  -- the coordinate `Y ↦ (Y_W, t)` of `Lie(A_G)`
+  set cw : d.ambient → CliffordAlgebra d.QW × F := fun Y => (Y.1, (d.cenCoord Y).2)
+  have hcw : Continuous cw :=
+    _root_.continuous_fst.prodMk (_root_.continuous_snd.comp d.continuous_cenCoord)
+  have hcw0 : cw 0 = 0 := by simp [cw, d.cenCoord_zero]
+  set S : Set d.ambient := {Y | cw Y ∈ K ∧ Y - d.aL (cw Y) ∈ P}
+  have hS : S ∈ 𝓝 (0 : d.ambient) := by
+    refine (inter_mem ?_ ?_ : {Y : d.ambient | cw Y ∈ K} ∩
+      {Y | Y - d.aL (cw Y) ∈ P} ∈ 𝓝 (0 : d.ambient))
+    · exact hcw.continuousAt.preimage_mem_nhds (by rwa [hcw0])
+    · refine (continuous_id.sub (d.continuous_aL.comp hcw)).continuousAt.preimage_mem_nhds ?_
+      change _ ∈ 𝓝 ((0 : d.ambient) - d.aL (cw 0))
+      rw [hcw0, show d.aL 0 = 0 by simp [aL], sub_zero]
+      exact hP
+  -- the small good neighbourhood `ω₂ ⊆ S^{G(F)}`
+  obtain ⟨ω₂, Ω₂, hω₂lie, h0ω₂, hω₂o, hω₂c, hω₂inv, ⟨Γ₂, -, hΓ₂, hω₂Γ⟩, hΩ₂o, hΩ₂c, hΩ₂inv,
+    ⟨e₂, he₂⟩, hsmall₂⟩ := waldspurger_goodNbhd_one d hS
+  -- the `W`-component of `aL w + X` (`X_W = 0`) is `w`, hence even when `aL w + X ∈ 𝔤`
+  have hfst : ∀ {w : CliffordAlgebra d.QW × F} {X : d.ambient}, X.1 = 0 → d.aL w + X ∈ ω₂ →
+      w.1 ∈ gspin d.QW := by
+    intro w X hX1 h
+    have := (hω₂lie h).1
+    simpa [aL, hX1] using this
+  have heven : ∀ {w : CliffordAlgebra d.QW × F}, w.1 ∈ gspin d.QW → w.1 ∈ evenOdd d.QW 0 := by
+    intro w hw
+    have a := hw.1
+    rw [← Subalgebra.mem_toSubmodule, even_toSubmodule] at a
+    exact a
+  have hrep : ∀ {w : CliffordAlgebra d.QW × F} {X : d.ambient}, X ∈ d.lie0 → X.1 = 0 →
+      d.aL w + X ∈ ω₂ →
+      ∃ (h : ↥d.G) (Y : d.ambient), Y ∈ P ∧ Y ∈ d.lie0 ∧ Y.1 = 0 ∧
+        X = ((h : d.ambientˣ) : d.ambient) * Y * ((h⁻¹ : d.ambientˣ) : d.ambient) := by
+    intro w X hX hX1 hwX
+    have hwe := heven (hfst hX1 hwX)
+    obtain ⟨h, Y', hY'S, hEq⟩ := hsmall₂ _ hwX
+    have hY'l : Y' ∈ d.lie := by
+      have := d.conj_mem_lie h⁻¹ (hω₂lie hwX)
+      rw [hEq] at this
+      simpa [mul_assoc] using this
+    have hcw' : cw Y' = w := by
+      refine Prod.ext ?_ ?_
+      · show Y'.1 = w.1
+        have h1 := d.fst_conj_of_hypW hW h (d.fst_mem_evenOdd_of_mem_lie hY'l)
+        rw [← hEq] at h1
+        rw [← h1]; simp [aL, hX1]
+      · show (d.cenCoord Y').2 = w.2
+        rw [← d.cenCoord_conj h Y', ← hEq, d.cenCoord_snd_aL_add hX]
+    have hY : Y' - d.aL w ∈ P := by rw [← hcw']; exact hY'S.2
+    have hXY : X = ((h : d.ambientˣ) : d.ambient) * (Y' - d.aL w) *
+        ((h⁻¹ : d.ambientˣ) : d.ambient) := by
+      have h2 := d.conj_aL_add hW h hwe (Y' - d.aL w)
+      rw [show d.aL w + (Y' - d.aL w) = Y' by abel, ← hEq] at h2
+      exact add_left_cancel h2
+    have hY0 : Y' - d.aL w ∈ d.lie0 := by
+      have := d.conj_mem_lie0 h⁻¹ hX
+      rw [hXY] at this
+      simpa [mul_assoc] using this
+    have hY1 : (Y' - d.aL w).1 = 0 := by
+      have h1 := d.fst_conj_of_hypW hW h (Y := Y' - d.aL w) (by
+        rw [Prod.fst_sub]
+        exact sub_mem (d.fst_mem_evenOdd_of_mem_lie hY'l) hwe)
+      rw [← hXY, hX1] at h1
+      exact h1.symm
+    exact ⟨h, _, hY, hY0, hY1, hXY⟩
+  set ω : Set ↥d.lieZero := {X | ((X : ↥d.lieZero) : d.ambient).1 = 0 ∧
+    ∃ w ∈ K, d.aL w + ((X : ↥d.lieZero) : d.ambient) ∈ ω₂} with hωdef
+  have hsub : ∀ X ∈ ω, ((X : ↥d.lieZero) : d.ambient) ∈ ω₁ := by
+    rintro X ⟨hX1, w, -, hwX⟩
+    obtain ⟨h, Y, hYP, hY0, -, hXY⟩ := hrep X.2 hX1 hwX
+    rw [hXY]
+    exact hω₁inv h _ (hOω₁ _ hYP.1.2 (d.lie0_le_lie hY0))
+  have hsplit : ∀ {w : CliffordAlgebra d.QW × F} {X : d.ambient}, X ∈ d.lie0 → X.1 = 0 →
+      w ∈ K → d.aL w + X ∈ ω₂ →
+      ∃ b ∈ d.AG, expA F (d.aL w + X) = ((b : d.ambientˣ) : d.ambient) * expA F X := by
+    intro w X hX hX1 hwK hwX
+    have hwg := hfst hX1 hwX
+    obtain ⟨h, Y, hYP, hY0, -, rfl⟩ := hrep hX hX1 hwX
+    obtain ⟨-, hwU, hwa⟩ := hKWF hwK
+    obtain ⟨b, hb, hbv⟩ := hwa hwg
+    exact ⟨b, hb, by rw [hbv]; exact hU w (heven hwg) hwU h Y hYP.1.1.1.1.2 (d.lie0_le_lie hY0)⟩
+  -- `exp : ω → G(F)` is an embedding (the restriction of `e₁`)
+  let ι : ↥ω → ↥ω₁ := fun X => ⟨((X : ↥d.lieZero) : d.ambient), hsub X X.2⟩
+  let f : ↥ω → ↥d.G := fun X => (e₁ (ι X) : ↥d.G)
+  have hfval : ∀ X : ↥ω, (((f X : ↥d.G) : d.ambientˣ) : d.ambient) =
+      expA F ((X : ↥d.lieZero) : d.ambient) := fun X => he₁ (ι X)
+  have hf : Topology.IsEmbedding f := by
+    have h2 : Topology.IsEmbedding (fun X : ↥ω => ((X : ↥d.lieZero) : d.ambient)) :=
+      Topology.IsEmbedding.subtypeVal.comp Topology.IsEmbedding.subtypeVal
+    have hι : Topology.IsEmbedding ι := (Topology.IsEmbedding.subtypeVal.of_comp_iff).1 h2
+    exact Topology.IsEmbedding.subtypeVal.comp (e₁.isEmbedding.comp hι)
+  -- the projection `{X : ∃ w ∈ K, aL w + X ∈ ω₂}` is open, and closed (`K` compact)
+  have haL_lie : ∀ w : CliffordAlgebra d.QW × F, w.1 ∈ gspin d.QW → d.aL w ∈ d.lie :=
+    fun w hw => ⟨hw, (d.cenAlg_mem_lie (0, w.2)).2⟩
+  set Upr : Set ↥d.lieZero := {X | ∃ w ∈ K, d.aL w + ((X : ↥d.lieZero) : d.ambient) ∈ ω₂}
+  have hUpr_o : IsOpen Upr := by
+    have e : Upr = ⋃ (w) (hw : w ∈ K ∧ w.1 ∈ gspin d.QW),
+        (fun X : ↥d.lieZero => (⟨d.aL w + X, add_mem (haL_lie w hw.2)
+          (d.lieZero_le_lie X.2)⟩ : ↥d.lie)) ⁻¹' (Subtype.val ⁻¹' ω₂) := by
+      ext X
+      simp only [Upr, Set.mem_ofPred_eq, Set.mem_iUnion, Set.mem_preimage, exists_prop]
+      constructor
+      · rintro ⟨w, hwK, hwX⟩
+        refine ⟨w, ⟨hwK, ?_⟩, hwX⟩
+        have h1 := (hω₂lie hwX).1
+        have h2 : ((X : ↥d.lieZero) : d.ambient).1 ∈ gspin d.QW := (d.lieZero_le_lie X.2).1
+        have : w.1 = (d.aL w + ((X : ↥d.lieZero) : d.ambient)).1 -
+            ((X : ↥d.lieZero) : d.ambient).1 := by simp [aL]
+        rw [this]; exact sub_mem h1 h2
+      · rintro ⟨w, ⟨hwK, -⟩, hwX⟩
+        exact ⟨w, hwK, hwX⟩
+    rw [e]
+    refine isOpen_iUnion fun w => isOpen_iUnion fun hw => hω₂o.preimage ?_
+    have hc : Continuous fun X : ↥d.lieZero => d.aL w + ((X : ↥d.lieZero) : d.ambient) :=
+      continuous_const.add continuous_subtypeVal
+    exact hc.subtype_mk _
+  have hUpr_c : IsClosed Upr := by
+    have : CompactSpace ↥K := isCompact_iff_compactSpace.mp hK
+    have e : Upr = Prod.snd '' {p : ↥K × ↥d.lieZero |
+        d.aL (p.1 : CliffordAlgebra d.QW × F) + ((p.2 : ↥d.lieZero) : d.ambient) ∈ ω₂} := by
+      ext X
+      constructor
+      · rintro ⟨w, hw, hX⟩; exact ⟨(⟨w, hw⟩, X), hX, rfl⟩
+      · rintro ⟨⟨w, X'⟩, hX', rfl⟩; exact ⟨w, w.2, hX'⟩
+    rw [e]
+    exact isClosedMap_snd_of_compactSpace _ ((isClosed_of_subset_lie d hω₂lie hω₂c).preimage
+      (((d.continuous_aL.comp continuous_subtypeVal).comp _root_.continuous_fst).add
+        (continuous_subtypeVal.comp _root_.continuous_snd)))
+  have hslice_c : IsClosed {X : ↥d.lieZero | ((X : ↥d.lieZero) : d.ambient).1 = 0} :=
+    isClosed_eq (_root_.continuous_fst.comp continuous_subtypeVal) continuous_const
+  refine ⟨ω, Set.range f, fun X hX => hX.1, ⟨Upr, hUpr_o, rfl⟩, hslice_c.inter hUpr_c,
+    ⟨rfl, 0, mem_of_mem_nhds hK0, by
+      show d.aL 0 + ((0 : ↥d.lieZero) : d.ambient) ∈ ω₂
+      rw [show d.aL 0 = 0 by simp [aL]]; simpa using h0ω₂⟩, ?_, ?_,
+    ⟨hf.toHomeomorph, hfval⟩, ?_, ?_, ?_⟩
+  · -- invariance
+    rintro g X ⟨hX1, w, hwK, hwX⟩
+    have hwe := heven (hfst hX1 hwX)
+    refine ⟨?_, w, hwK, ?_⟩
+    · rw [coe_adLie0]
+      have := d.fst_conj_of_hypW hW g (Y := ((X : ↥d.lieZero) : d.ambient))
+        (by rw [hX1]; exact zero_mem _)
+      rw [hX1] at this
+      exact this
+    · rw [coe_adLie0]
+      have := hω₂inv g _ hwX
+      rw [d.conj_aL_add hW g hwe] at this
+      exact this
+  · -- compact modulo conjugation
+    refine ⟨Subtype.val ⁻¹' Γ₁,
+      d.isClosed_lieZero.isClosedEmbedding_subtypeVal.isCompact_preimage hΓ₁,
+      fun X hX => ?_⟩
+    obtain ⟨g, Y, hYΓ, hXY⟩ := hω₁Γ _ (hsub X hX)
+    have hY0 : Y ∈ d.lie0 := by
+      have := d.conj_mem_lie0 g⁻¹ (d.mem_lieZero.1 X.2)
+      rw [hXY] at this
+      simpa [mul_assoc] using this
+    exact ⟨g, ⟨Y, hY0⟩, hYΓ, Subtype.ext (by rw [coe_adLie0]; exact hXY)⟩
+  · -- injectivity modulo `A_G(F)`
+    rintro _ ⟨X, rfl⟩ _ ⟨X', rfl⟩ a ha hfa
+    have hv : expA F ((X : ↥d.lieZero) : d.ambient) =
+        ((a : d.ambientˣ) : d.ambient) * expA F ((X' : ↥d.lieZero) : d.ambient) := by
+      rw [← hfval X, ← hfval X', hfa]; rfl
+    obtain ⟨hX1, w, -, hwX⟩ := X.2
+    obtain ⟨hX'1, w', -, hwX'⟩ := X'.2
+    obtain ⟨h, Y, hYP, -, hY1, hXY⟩ := hrep (X : ↥d.lieZero).2 hX1 hwX
+    obtain ⟨h', Y', hY'P, hY'0, hY'1, hXY'⟩ := hrep (X' : ↥d.lieZero).2 hX'1 hwX'
+    have hXX := eq_of_expA_eq_mul_AG_slice e₁ he₁ hW hω₁inv hOω₁ hVO hU (Ua := Ua)
+      (fun Y hY => (hUa Y hY).1) (WFt := WFt) (fun t ht => ht) (Uc := Uc) (fun c hc => hc) hN
+      (X := ((X : ↥d.lieZero) : d.ambient)) (X' := ((X' : ↥d.lieZero) : d.ambient))
+      (X : ↥d.lieZero).2 (X' : ↥d.lieZero).2 (hsub X X.2) ⟨h, Y, hYP.2, hY1, hYP.1.1.1.2, hXY⟩
+      ⟨h', Y', hY'P.1.1.1.1.1, hY'P.1.1.1.1.2, hY'P.2, hY'1, hY'P.1.1.1.2, d.lie0_le_lie hY'0,
+        hXY'⟩ ha hv
+    rw [Subtype.ext (Subtype.ext hXX)]
+  · -- `A_G(F)·Ω₀ = A_G(F)·Ω₂`
+    obtain ⟨K₂, hK₂, hK₂sub⟩ := exists_compact_conj_of_expHomeo e₂ he₂ hω₂lie hω₂c hω₂inv hΓ₂ hω₂Γ
+    have hcl := d.isInvariantClopen_AG_mul hΩ₂o hΩ₂c hΩ₂inv hK₂ hK₂sub
+    suffices e : (d.AG : Set ↥d.G) * Set.range f = (d.AG : Set ↥d.G) * Ω₂ by rw [e]; exact hcl
+    apply Set.Subset.antisymm
+    · rintro _ ⟨a, ha, _, ⟨X, rfl⟩, rfl⟩
+      obtain ⟨hX1, w, hwK, hwX⟩ := X.2
+      obtain ⟨b, hb, hbe⟩ := hsplit (X : ↥d.lieZero).2 hX1 hwK hwX
+      have he : (e₂ ⟨_, hwX⟩ : ↥d.G) = b * f X := by
+        apply Subtype.ext; apply Units.ext
+        rw [he₂]
+        change expA F (d.aL w + _) =
+          ((b : d.ambientˣ) : d.ambient) * (((f X : ↥d.G) : d.ambientˣ) : d.ambient)
+        rw [hbe, hfval]
+      refine ⟨a * b⁻¹, d.AG.mul_mem ha (d.AG.inv_mem hb), _, (e₂ ⟨_, hwX⟩).2, ?_⟩
+      show a * b⁻¹ * (e₂ ⟨_, hwX⟩ : ↥d.G) = a * f X
+      rw [he]; group
+    · rintro _ ⟨a, ha, y, hy, rfl⟩
+      set Y : d.ambient := ((e₂.symm ⟨y, hy⟩ : ↥ω₂) : d.ambient) with hYdef
+      have hYω₂ : Y ∈ ω₂ := (e₂.symm ⟨y, hy⟩).2
+      have hyY : ((y : d.ambientˣ) : d.ambient) = expA F Y := by
+        rw [hYdef, ← he₂, e₂.apply_symm_apply]
+      obtain ⟨h, Y', hY'S, hYY'⟩ := hsmall₂ Y hYω₂
+      have hYl : Y ∈ d.lie := hω₂lie hYω₂
+      have hY'l : Y' ∈ d.lie := by
+        have := d.conj_mem_lie h⁻¹ hYl
+        rw [hYY'] at this
+        simpa [mul_assoc] using this
+      have hw : cw Y = cw Y' := by
+        refine Prod.ext ?_ ?_
+        · show Y.1 = Y'.1
+          rw [hYY']; exact d.fst_conj_of_hypW hW h (d.fst_mem_evenOdd_of_mem_lie hY'l)
+        · show (d.cenCoord Y).2 = (d.cenCoord Y').2
+          rw [hYY', cenCoord_conj]
+      obtain ⟨hd, -⟩ := d.slice_decomp hYl
+      have hXe : Y - d.aL (cw Y') = ((0, Y.2 - algebraMap F _ (d.cenCoord Y).2) : d.ambient) := by
+        rw [← hw]; refine Prod.ext ?_ ?_ <;> simp [aL, cw]
+      have hX0 : Y - d.aL (cw Y') ∈ d.lie0 := by rw [hXe]; exact hd
+      have hX1 : (Y - d.aL (cw Y')).1 = 0 := by rw [hXe]
+      have hwX : d.aL (cw Y') + (Y - d.aL (cw Y')) ∈ ω₂ := by
+        rw [add_sub_cancel]; exact hYω₂
+      have hXω : (⟨_, hX0⟩ : ↥d.lieZero) ∈ ω := ⟨hX1, _, hY'S.1, hwX⟩
+      obtain ⟨b, hb, hbe⟩ := hsplit hX0 hX1 hY'S.1 hwX
+      have hyb : y = b * f ⟨_, hXω⟩ := by
+        apply Subtype.ext; apply Units.ext
+        show _ = ((b : d.ambientˣ) : d.ambient) * (((f _ : ↥d.G) : d.ambientˣ) : d.ambient)
+        rw [hyY, hfval]
+        rw [add_sub_cancel] at hbe
+        exact hbe
+      refine ⟨a * b, d.AG.mul_mem ha hb, f ⟨_, hXω⟩, ⟨_, rfl⟩, ?_⟩
+      show a * b * f ⟨_, hXω⟩ = a * y
+      rw [hyb, mul_assoc]
+  · -- smallness
+    rintro X ⟨hX1, w, -, hwX⟩
+    obtain ⟨h, Y, hYP, -, -, hXY⟩ := hrep X.2 hX1 hwX
+    exact ⟨h, Y, hYP.1.1.2, hXY⟩
+
+end Construction
 
 end GGPData
 
