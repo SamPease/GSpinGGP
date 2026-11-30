@@ -185,6 +185,8 @@ GSpinGGP.prop_11_8_1
 GSpinGGP.lie_endgame
 GSpinGGP.distribJLie_eq_mGeomLie
 GSpinGGP.geomAt_near_of_isHypPlane_V
+GSpinGGP.GGPData.hgeom_of_hypW
+GSpinGGP.GGPData.exists_hypW_descent
 GSpinGGP.geomAt_near_of_isHypPlane_W
 GSpinGGP.geomAt_near
 GSpinGGP.GGPData.exists_good_minimal_parabolic
