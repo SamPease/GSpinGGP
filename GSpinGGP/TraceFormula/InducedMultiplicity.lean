@@ -5,12 +5,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.TraceFormula.EllipticRepresentations
 import GSpinGGP.GGP.UnitaryCharacters
 import GSpinGGP.GGP.MultOne
+import GSpinGGP.Foundations.CharacterIndependence
 
 /-!
 # The multiplicity of an induced representation from a decomposition
 
 A reduction of `hc_vMult_eq_mult_parInd` (`TraceFormula/EllipticRepresentations.lean`) to two
-inputs, both stated as explicit hypotheses:
+inputs, both stated as explicit hypotheses (the first is proved, `charLinIndep`; the reduction
+with only the second as hypothesis is `hc_vMult_eq_mult_parInd_of_decomp'`):
 
 * `CharLinIndep d`: the linear independence of the characters of inequivalent
   irreducible admissible representations (Casselman, *Introduction to the theory of admissible
@@ -48,12 +50,13 @@ inequivalent irreducible admissible representations of G, then the functionals
 group).  For a finite family `(ρ_j)` of irreducible unitary representations of `G(F)` and
 coefficients `b_j` with `Σ_j b_j tr ρ_j(f) = 0` for every test function `f`, the coefficients add
 up to `0` on every isomorphism class of the smooth parts `ρ_j^∞`.
-It would follow from Casselman's statement applied to one representative of each class, since
+It follows from Casselman's statement applied to one representative of each class, since
 `ρ_j^∞` is irreducible admissible (`smoothRep_isIrreducible_isAdmissible`) and
 `tr ρ_j(f) = tr ρ_j^∞(f)` (`traceOf_smoothRep`), together with the invariance of the trace under
-isomorphisms of smooth representations (not proved in this repository).
-Status: this property is open; it is not proved here and is not among the literature assumptions.
-It is only a hypothesis of `vMult_eq_toNat_mult_of_decomp`. -/
+isomorphisms of smooth representations (`Representation.traceOf_eq_of_equiv`).
+Proved below (`charLinIndep`), from `sum_filter_equiv_eq_zero_of_sum_traceOf`
+(`Foundations/CharacterIndependence`); no literature assumption beyond Cartier's theorem (through
+`smoothRep_isIrreducible_isAdmissible`) is used. -/
 def CharLinIndep (d : GGPData F) : Prop :=
   ∀ (J : Type) [Fintype J] (ρ : J → UnitaryRep ↥d.G), (∀ j, (ρ j).IsIrreducible) →
     ∀ b : J → ℂ, (∀ f ∈ testFunctions ↥d.G, ∑ j, b j * traceOf (ρ j) f = 0) →
@@ -263,5 +266,32 @@ theorem hc_vMult_eq_mult_parInd_of_decomp (ψ : NontrivialAddChar F) (d : GGPDat
     vMult ψ d P = ((mult ψ d (d.parInd D)).toNat : ℂ) := by
   obtain ⟨n, π, hπ, hchar, hmult⟩ := hdec
   exact vMult_eq_toNat_mult_of_decomp ψ d hlin (d.parInd D) π hπ hchar hmult P hP
+
+/-- **`CharLinIndep d` holds**: `ρ_j^∞` is irreducible admissible
+(`smoothRep_isIrreducible_isAdmissible`), `tr ρ_j(f) = tr ρ_j^∞(f)` (`traceOf_smoothRep`), and
+compact open subgroups form a basis at `1` in `G(F)` (`exists_compactOpenSubgroup_subset`), so
+this is `sum_filter_equiv_eq_zero_of_sum_traceOf` (Casselman, Prop. 2.3.1, grouped by classes). -/
+theorem charLinIndep (d : GGPData F) : CharLinIndep d := by
+  intro J _ ρ hirr b hb j₀
+  have := subgroup_t2Space F d.ambient d.G
+  have := subgroup_locallyCompactSpace_of_isClosed F d.ambient d.G d.isClosed_G
+  have := totallyDisconnectedSpace_subgroup F d.ambient d.G
+  refine sum_filter_equiv_eq_zero_of_sum_traceOf exists_compactOpenSubgroup_subset
+    (fun j => smoothRep (ρ j)) (fun j => (smoothRep_isIrreducible_isAdmissible d (hirr j)).1)
+    (fun j => (smoothRep_isIrreducible_isAdmissible d (hirr j)).2) b (fun f hf => ?_) j₀
+  rw [← hb f hf]
+  exact Finset.sum_congr rfl fun j _ => by rw [traceOf_smoothRep (ρ j) hf]
+
+/-- `hc_vMult_eq_mult_parInd_of_decomp` with the linear independence of characters discharged
+(`charLinIndep`): only the decomposition `hdec` of `i_P^G(σ)` remains as a hypothesis. -/
+theorem hc_vMult_eq_mult_parInd_of_decomp' (ψ : NontrivialAddChar F) (d : GGPData F)
+    (η : CentralCharOn d) (D : d.ParIndData)
+    (hdec : ∃ (n : ℕ) (π : Fin n → UnitaryRep ↥d.G), (∀ i, (π i).IsIrreducible) ∧
+      Set.EqOn (charG d (d.parInd D)) (∑ i, charG d (π i)) (regularSet d.G d.lie) ∧
+      mult ψ d (d.parInd D) = ∑ i, mult ψ d (π i))
+    (P : VirtualTemp d η)
+    (hP : Set.EqOn (vChar d P) (charG d (d.parInd D)) (regularSet d.G d.lie)) :
+    vMult ψ d P = ((mult ψ d (d.parInd D)).toNat : ℂ) :=
+  hc_vMult_eq_mult_parInd_of_decomp ψ d η D (charLinIndep d) hdec P hP
 
 end GSpinGGP
