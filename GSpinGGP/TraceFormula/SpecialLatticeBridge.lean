@@ -58,6 +58,13 @@ theorem IsUniformizer.norm {ϖ : F} (hϖ : IsUniformizer ϖ) :
   rw [absF_one] at this
   linarith
 
+/-- In a discrete value group: `‖t‖ < ‖s‖` gives `‖t‖ ≤ ‖ϖ‖ ‖s‖`. -/
+theorem IsUniformizer.norm_le_mul_of_lt {ϖ : F} (hϖ : IsUniformizer ϖ) {s t : F} (hs : s ≠ 0)
+    (h : ‖t‖ < ‖s‖) : ‖t‖ ≤ ‖ϖ‖ * ‖s‖ := by
+  have hs' := norm_pos_iff.2 hs
+  have := hϖ.norm.2.2 (t / s) (by rw [norm_div]; exact (div_lt_one hs').2 h)
+  rwa [norm_div, div_le_iff₀ hs'] at this
+
 end LuoDatum
 
 namespace SpecialLattice
@@ -348,9 +355,6 @@ theorem LuoDatum.IsSpecialLattice.exists_specialLattice {ϖ : F} (hϖ : ϖ ≠ 0
       exact le_antisymm (absF_le_absF_iff.1 hy.le) (absF_le_absF_iff.1 hy.ge)
     rw [norm_mul] at h1
     rw [norm_mul, ← h1, mul_comm ‖⅟(2 : F)‖, mul_assoc, hn2, mul_one]
-  have hone : ∀ a : F, absF a ≤ 1 ↔ ‖a‖ ≤ 1 := fun a => by
-    have := absF_le_absF_iff (a := a) (b := 1)
-    rwa [absF_one, norm_one] at this
   refine ⟨⟨n, v, v', pvv', pvv, pv'v', fun x hx => hUan x (hVan ▸ hx), ‖ϖ ^ c * 2‖,
     ⟨_, hc0, rfl⟩, fun hne => ?_⟩, ?_⟩
   · rw [hVan] at hne ⊢
@@ -367,18 +371,18 @@ theorem LuoDatum.IsSpecialLattice.exists_specialLattice {ϖ : F} (hϖ : ϖ ≠ 0
     simp only [SpecialLattice.R, SpecialLattice.Van, hVan, Set.mem_ofPred_eq]
     constructor
     · rintro ⟨a, b, y, ha, hb, hy, hQy, rfl⟩
-      refine ⟨a, fun i => b i * (ϖ ^ c * 2)⁻¹, y, fun i => (hone _).2 (ha i), fun i => ?_, hy,
+      refine ⟨a, fun i => b i * (ϖ ^ c * 2)⁻¹, y, fun i => (absF_le_one_iff _).2 (ha i), fun i => ?_, hy,
         (hQle y).2 hQy, ?_⟩
-      · rw [hone, norm_mul, norm_inv, mul_inv_le_iff₀ (norm_pos_iff.2 hc0), one_mul]
+      · rw [absF_le_one_iff, norm_mul, norm_inv, mul_inv_le_iff₀ (norm_pos_iff.2 hc0), one_mul]
         exact hb i
       · rw [hsum]
         congr 2
         exact Finset.sum_congr rfl fun i _ => by rw [inv_mul_cancel_right₀ hc0]
     · rintro ⟨a, b, y, ha, hb, hy, hQy, rfl⟩
-      refine ⟨a, fun i => b i * (ϖ ^ c * 2), y, fun i => (hone _).1 (ha i), fun i => ?_, hy,
+      refine ⟨a, fun i => b i * (ϖ ^ c * 2), y, fun i => (absF_le_one_iff _).1 (ha i), fun i => ?_, hy,
         (hQle y).1 hQy, ?_⟩
       · rw [norm_mul]
-        exact mul_le_of_le_one_left (norm_nonneg _) ((hone _).1 (hb i))
+        exact mul_le_of_le_one_left (norm_nonneg _) ((absF_le_one_iff _).1 (hb i))
       · rw [hsum]
 
 end Converse

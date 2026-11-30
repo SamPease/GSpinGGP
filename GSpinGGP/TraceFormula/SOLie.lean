@@ -245,12 +245,19 @@ theorem linearIndependent_z : LinearIndependent K (fun k => L.z (L.zIdx k)) := b
   intro c hc k
   exact L.coeff_eq_zero_of_bform_sum c (fun k => by rw [hc, map_zero, LinearMap.zero_apply]) k
 
+/-- The basis `(z_{−r}, …, z_r)` of `D ⊕ Z`. -/
+def zBasis : Basis (Fin (2 * L.r + 1)) K L.Zs :=
+  basisOfLinearIndependentOfCardEqFinrank L.linearIndependent_z (by simp)
+
+theorem zBasis_apply (k : Fin (2 * L.r + 1)) : L.zBasis k = L.z (L.zIdx k) := by
+  simp [zBasis]
+
 /-- **`D ⊕ Z` is nondegenerate**: Luo's vectors form a basis with invertible Gram matrix. -/
 theorem isNondeg_QZ : IsNondeg L.QZ := by
   rw [isNondeg_iff]
   intro x hx
-  let b := basisOfLinearIndependentOfCardEqFinrank L.linearIndependent_z (by simp)
-  have hb : ∀ k, b k = L.z (L.zIdx k) := fun k => by simp [b]
+  let b := L.zBasis
+  have hb : ∀ k, b k = L.z (L.zIdx k) := L.zBasis_apply
   have hx' : x = ∑ j, b.repr x j • L.z (L.zIdx j) := by
     conv_lhs => rw [← b.sum_repr x]
     simp only [hb]

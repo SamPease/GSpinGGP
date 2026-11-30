@@ -245,6 +245,11 @@ theorem absF_le_absF_iff {a b : F} : absF a ≤ absF b ↔ ‖a‖ ≤ ‖b‖ :
   have hpos := absF_pos ha
   nlinarith
 
+/-- `|a|_F ≤ 1` iff `‖a‖ ≤ 1`. -/
+theorem absF_le_one_iff (a : F) : absF a ≤ 1 ↔ ‖a‖ ≤ 1 := by
+  have := absF_le_absF_iff (a := a) (b := 1)
+  rwa [absF_one, norm_one] at this
+
 section Scaling'
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace F V] [FiniteDimensional F V]
