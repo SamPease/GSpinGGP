@@ -319,6 +319,113 @@ theorem commute_HV_torus {h a : L.EndVˣ} (hh : h ∈ L.HV)
 
 end Basic
 
+/-! ## Invariance and continuity of `κ_N` -/
+
+section Invariance
+
+variable (ϖ : F) (R0 : Set ↥L.V0sub) (cZ : ℤ → F) (N : ℕ)
+
+/-- The set of the `g = u a g₀ k` (`u ∈ U(F)`, `a g₀` as in `κ_N`, `k ∈ K`) on which `κ_N = 1`. -/
+def kappaSet : Set L.EndVˣ :=
+  {g | ∃ u : L.EndVˣ, u ∈ L.Nset ∧ ∃ a ∈ L.AN ϖ N, ∃ g₀ ∈ L.G0N ϖ R0 N,
+    ∃ k ∈ L.stabK (L.latR R0 cZ), g = u * a * g₀ * k}
+
+open Classical in
+theorem kappa_eq_ite (g : ↥L.SOV) :
+    L.kappa ϖ R0 cZ N g = if (g : L.EndVˣ) ∈ L.kappaSet ϖ R0 cZ N then 1 else 0 := rfl
+
+variable {ϖ R0 cZ N}
+
+open Classical in
+theorem kappa_congr {g g' : ↥L.SOV}
+    (h : (g : L.EndVˣ) ∈ L.kappaSet ϖ R0 cZ N ↔ (g' : L.EndVˣ) ∈ L.kappaSet ϖ R0 cZ N) :
+    L.kappa ϖ R0 cZ N g = L.kappa ϖ R0 cZ N g' := by
+  rw [kappa_eq_ite, kappa_eq_ite]
+  exact if_congr h rfl rfl
+
+theorem mul_mem_kappaSet_right {g k : L.EndVˣ} (hg : g ∈ L.kappaSet ϖ R0 cZ N)
+    (hk : k ∈ L.stabK (L.latR R0 cZ)) : g * k ∈ L.kappaSet ϖ R0 cZ N := by
+  obtain ⟨u, hu, a, ha, g₀, hg₀, k', hk', rfl⟩ := hg
+  exact ⟨u, hu, a, ha, g₀, hg₀, k' * k, mul_mem_stabK hk' hk, by simp only [mul_assoc]⟩
+
+/-- **`κ_N` is left `U(F)H(F)`-invariant** (one inclusion): for `x = n h` (`n ∈ U`, `h ∈ H`),
+`x u a g₀ k = (n · h u h⁻¹) a (h g₀) k`, since `h` normalizes `U`, commutes with `A` and fixes
+`v₀` and `Z`. -/
+theorem mul_mem_kappaSet_left {x g : L.EndVˣ} (hx : x ∈ L.UHV) (hg : g ∈ L.kappaSet ϖ R0 cZ N) :
+    x * g ∈ L.kappaSet ϖ R0 cZ N := by
+  obtain ⟨n, hn, h, hh, rfl⟩ := L.mem_UHV_iff.1 hx
+  obtain ⟨u, hu, a, ha, g₀, hg₀, k, hk, rfl⟩ := hg
+  set e := L.extU h with he
+  have heH : e ∈ L.HV := ⟨h, hh, rfl⟩
+  have heinv : e⁻¹ ∈ L.HV := L.HV.inv_mem heH
+  obtain ⟨heSO, hez, -⟩ := L.mem_HV_iff.1 heH
+  obtain ⟨-, heiz, -⟩ := L.mem_HV_iff.1 heinv
+  have hcomm : e * a * e⁻¹ = a := by
+    rw [commute_HV_torus heH ha.2.1 fun i hi1 hi2 => (ha.2.2 i hi1 hi2).imp fun t ht => ht.1,
+      mul_inv_cancel_right]
+  have hn' : n ∈ L.NsetSub := by rwa [← L.UV_eq_NsetSub]
+  have hu' : u ∈ L.UV := by rw [L.UV_eq_NsetSub]; exact hu
+  have hconj : e * u * e⁻¹ ∈ L.NsetSub := by
+    rw [← L.UV_eq_NsetSub]
+    exact (Subgroup.mem_normalizer_iff.1 (L.HV_le_normalizer heH) u).1 hu'
+  refine ⟨n * (e * u * e⁻¹), L.NsetSub.mul_mem hn' hconj, a, ha, e * g₀, ⟨L.SOV.mul_mem heSO hg₀.1,
+    fun v hv => ?_, ?_⟩, k, hk, ?_⟩
+  · have hv' : v = (0, v.2) := Prod.ext (fst_eq_zero_of_mem_Zsub hv) rfl
+    rw [asV_mul, hg₀.2.1 v hv, hv', hez]
+  · obtain ⟨y, hy, hy'⟩ := hg₀.2.2
+    refine ⟨y, hy, ?_⟩
+    rw [mul_inv_rev, asV_mul, show L.zV 0 = (0, L.z 0) from rfl, heiz]
+    exact hy'
+  · calc n * e * (u * a * g₀ * k) = n * (e * u * e⁻¹) * (e * a * e⁻¹) * (e * g₀) * k := by group
+      _ = n * (e * u * e⁻¹) * a * (e * g₀) * k := by rw [hcomm]
+
+/-- **`κ_N` is right `K`-invariant.** -/
+theorem kappa_mul_right (g k : ↥L.SOV) (hk : (k : L.EndVˣ) ∈ L.stabK (L.latR R0 cZ)) :
+    L.kappa ϖ R0 cZ N (g * k) = L.kappa ϖ R0 cZ N g := by
+  refine kappa_congr ⟨fun h => ?_, fun h => mul_mem_kappaSet_right h hk⟩
+  have := mul_mem_kappaSet_right h (inv_mem_stabK hk)
+  rwa [Subgroup.coe_mul, mul_inv_cancel_right] at this
+
+/-- **`κ_N` is left `U(F)H(F)`-invariant.** -/
+theorem kappa_mul_left (x g : ↥L.SOV) (hx : x ∈ L.UHbar) :
+    L.kappa ϖ R0 cZ N (x * g) = L.kappa ϖ R0 cZ N g := by
+  have hx' : (x : L.EndVˣ) ∈ L.UHV := Subgroup.mem_subgroupOf.1 hx
+  refine kappa_congr ⟨fun h => ?_, fun h => mul_mem_kappaSet_left hx' h⟩
+  have := mul_mem_kappaSet_left (L.UHV.inv_mem hx') h
+  rwa [Subgroup.coe_mul, inv_mul_cancel_left] at this
+
+/-- **`κ_N` is locally constant**, hence continuous, when `K` is open in `G(F)`. -/
+theorem continuous_kappa
+    (hK : IsOpen {k : ↥L.SOV | (k : L.EndVˣ) ∈ L.stabK (L.latR R0 cZ)}) :
+    Continuous (L.kappa ϖ R0 cZ N) := by
+  refine continuous_iff_continuousAt.2 fun g => ?_
+  have h1 : g⁻¹ * g ∈ {k : ↥L.SOV | (k : L.EndVˣ) ∈ L.stabK (L.latR R0 cZ)} := by
+    rw [inv_mul_cancel]; exact one_mem_stabK _
+  have hc : Continuous fun x : ↥L.SOV => g⁻¹ * x := continuous_const.mul continuous_id
+  have hmem : (fun x : ↥L.SOV => g⁻¹ * x) ⁻¹'
+      {k : ↥L.SOV | (k : L.EndVˣ) ∈ L.stabK (L.latR R0 cZ)} ∈ 𝓝 g := (hK.preimage hc).mem_nhds h1
+  refine (continuousAt_const (y := L.kappa ϖ R0 cZ N g)).congr ?_
+  filter_upwards [hmem] with x hx
+  rw [show x = g * (g⁻¹ * x) by group, kappa_mul_right g _ hx]
+
+/-- **`q ↦ κ_N(g_q)` is measurable on `U(F)H(F)\G(F)`** when `K` is open: `κ_N` is continuous
+and left `U(F)H(F)`-invariant, so it descends to a continuous function on the quotient. -/
+theorem measurable_kappa_out
+    (hK : IsOpen {k : ↥L.SOV | (k : L.EndVˣ) ∈ L.stabK (L.latR R0 cZ)}) :
+    Measurable fun q => L.kappa ϖ R0 cZ N (CosetSpace.out L.UHbar.subtype q) := by
+  refine (CosetSpace.continuous_of_comp_mk _ ?_).measurable
+  have : (fun q => L.kappa ϖ R0 cZ N (CosetSpace.out L.UHbar.subtype q)) ∘
+      CosetSpace.mk L.UHbar.subtype = L.kappa ϖ R0 cZ N := by
+    funext g
+    obtain ⟨s, hs⟩ := CosetSpace.exists_out_mk L.UHbar.subtype g
+    simp only [Function.comp]
+    conv_rhs => rw [hs]
+    exact (kappa_mul_left _ _ s.2).symm
+  rw [this]
+  exact continuous_kappa hK
+
+end Invariance
+
 end LuoDatum
 
 end GSpinGGP
