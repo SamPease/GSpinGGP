@@ -303,6 +303,70 @@ namespace GGPData
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F] (d : GGPData F)
 
+/-- **A regular nilpotent of an even factor lies in some `O_ν`**: for `W = U ⊥ U^⊥` with
+`dim U ≥ 4` even and a nilpotent skew `N` preserving `U` with minimal centralizer on `U`,
+`IsInOrbitNu Q U ν N` for `ν = q(e)`, `e` from `exists_orbitNu_data` (applied on `U`; `N|_U` has
+`N^{dim U − 2} ≠ 0` by `pow_ne_zero_of_finrank_soCent_eq`). -/
+theorem exists_isInOrbitNu_of_finrank_soCent_eq {W : Type*} [AddCommGroup W] [Module F W]
+    [FiniteDimensional F W] {Q : QuadraticForm F W} {U : Submodule F W}
+    (hc : IsCompl U ((bform Q).orthogonal U)) {N : Module.End F W}
+    (hN : ∀ u w, bform Q (N u) w = -bform Q u (N w)) (hn : IsNilpotent N)
+    (hNU : ∀ u ∈ U, N u ∈ U)
+    (hd : finrank F ↥(soCent (Q.comp U.subtype) (N.restrict hNU)) = finrank F U / 2)
+    (he : Even (finrank F U)) (h4 : 4 ≤ finrank F U) :
+    ∃ ν : F, ν ≠ 0 ∧ IsInOrbitNu Q U ν N := by
+  classical
+  have hQU := isNondeg_comp_subtype_of_isCompl hc
+  set M := N.restrict hNU
+  have hMs := skew_restrict hN hNU
+  have hMn : IsNilpotent M := Module.End.isNilpotent.restrict hNU hn
+  obtain ⟨k, hk⟩ : ∃ k, finrank F U = 2 * k + 2 := by
+    obtain ⟨j, hj⟩ := he; exact ⟨j - 1, by omega⟩
+  have hp : M ^ (2 * k) ≠ 0 := by
+    have := (pow_ne_zero_of_finrank_soCent_eq hQU hMs hMn hd (by omega)).2 he
+    rwa [hk, show 2 * k + 2 - 2 = 2 * k by omega] at this
+  obtain ⟨d₀, U₁, e, L, hQd, hd₀o, hsup, hMd, hMU, ⟨u, hu, hpu⟩, hdimU, heU, hQe, hL, hLiso,
+    hdimL⟩ := exists_orbitNu_data hQU hMs hMn hk hp
+  have hpow : ∀ (j : ℕ) (y : U), (N ^ j) (y : W) = ((M ^ j) y : W) := fun j y => by
+    rw [Module.End.pow_restrict, LinearMap.restrict_apply]
+  set U₁' := U₁.map U.subtype
+  have hdimU' : finrank F U₁' = 2 * k + 1 := by
+    rw [Submodule.finrank_map_subtype_eq, hdimU]
+  set S := U₁' ⊓ (bform Q).orthogonal (Submodule.span F {(e : W)})
+  have hLS : L.map U.subtype ≤ S := by
+    rintro _ ⟨l, hl, rfl⟩
+    refine ⟨⟨l, (hL l hl).1, rfl⟩, fun n hn' => ?_⟩
+    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hn'
+    change bform Q (c • (e : W)) (l : W) = 0
+    rw [map_smul, LinearMap.smul_apply, ← bform_comp_subtype, (hL l hl).2, smul_zero]
+  have hwitt : k ≤ wittIndex (Q.comp S.subtype) := by
+    have hiso : IsTotallyIsotropic (Q.comp S.subtype) ((L.map U.subtype).comap S.subtype) := by
+      intro y hy
+      obtain ⟨l, hl, hly⟩ := hy
+      change Q (y : W) = 0
+      rw [show (y : W) = l from hly.symm]
+      exact hLiso l hl
+    have h := QuadClassify.le_wittIndex hiso
+    rwa [(Submodule.comapSubtypeEquivOfLe hLS).finrank_eq, Submodule.finrank_map_subtype_eq,
+      hdimL] at h
+  refine ⟨Q e, hQe, d₀, U₁', d₀.2, hQd, Submodule.map_subtype_le _ _, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rintro _ ⟨y, hy, rfl⟩
+    change bform Q (d₀ : W) (y : W) = 0
+    rw [← bform_comp_subtype]; exact hd₀o y hy
+  · have := congrArg (Submodule.map U.subtype) hsup
+    rwa [Submodule.map_sup, Submodule.map_span, Set.image_singleton, Submodule.map_subtype_top]
+      at this
+  · rw [show N (d₀ : W) = (M d₀ : W) from rfl, hMd, ZeroMemClass.coe_zero]
+  · rintro _ ⟨y, hy, rfl⟩
+    exact ⟨M y, hMU y hy, rfl⟩
+  · refine ⟨u, ⟨u, hu, rfl⟩, ?_⟩
+    rw [hdimU', show 2 * k + 1 - 1 = 2 * k by omega, hpow]
+    exact fun h => hpu (Subtype.ext h)
+  · refine ⟨e, ⟨e, heU, rfl⟩, rfl, ?_⟩
+    show finrank F S ≤ 2 * wittIndex (Q.comp S.subtype) + 1
+    calc finrank F S ≤ finrank F U₁' := Submodule.finrank_mono inf_le_left
+      _ ≤ 2 * wittIndex (Q.comp S.subtype) + 1 := by omega
+
 /-! ## Nilpotent elements of `𝔤_x` vanish on the moved part -/
 
 /-- **A nilpotent skew endomorphism of `W` commuting with `P(x)` and killing `W'_x` is `0`**, for
