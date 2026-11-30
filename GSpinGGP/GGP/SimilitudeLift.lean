@@ -291,6 +291,43 @@ theorem exists_ratAt_lift_of_similitude {Q : QuadraticForm F V} (hQ : IsNondeg Q
       (bcHom Q (((y : GSpin Q) : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q)) =
         bcHom Q (((y : GSpin Q) : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) := by
     rw [psiA, map_refl_baseChange, AlgHom.id_apply, hgy.eq, mul_assoc, Units.mul_inv, mul_one]
+  -- the rational involution `r = −1_U ⊕ 1` and a lift `u ∈ GSpin(V)(F)`
+  set eF := Submodule.prodEquivOfIsCompl U B hc
+  set rF : V ≃ₗ[F] V := eF.symm.trans
+    (((LinearEquiv.smulOfUnit (-1 : Fˣ)).prodCongr (LinearEquiv.refl F B)).trans eF) with hrF_def
+  have hr_left : ∀ a ∈ U, rF a = -a := fun a ha => by
+    change eF (((LinearEquiv.smulOfUnit (-1 : Fˣ)).prodCongr (LinearEquiv.refl F B))
+      (eF.symm (⟨a, ha⟩ : U))) = _
+    rw [Submodule.prodEquivOfIsCompl_symm_apply_left]
+    change ((((-1 : Fˣ) : F) • (⟨a, ha⟩ : U) : U) : V) + ((0 : B) : V) = -a
+    simp
+  have hr_right : ∀ b ∈ B, rF b = b := fun b hb => by
+    change eF (((LinearEquiv.smulOfUnit (-1 : Fˣ)).prodCongr (LinearEquiv.refl F B))
+      (eF.symm (⟨b, hb⟩ : B))) = _
+    rw [Submodule.prodEquivOfIsCompl_symm_apply_right]
+    change ((((-1 : Fˣ) : F) • (0 : U) : U) : V) + ((⟨b, hb⟩ : B) : V) = b
+    simp
+  have hr_iso : ∀ v, Q (rF v) = Q v := fun v => by
+    obtain ⟨a, ha, b, hb, rfl⟩ := hdecomp v
+    rw [LinearEquiv.map_add, hr_left a ha, hr_right b hb, QuadraticMap.map_add Q,
+      QuadraticMap.map_add Q, QuadraticMap.map_neg, polar_eq_two_mul_bform,
+      polar_eq_two_mul_bform, map_neg, LinearMap.neg_apply, horth a ha b hb, neg_zero]
+  have hr_det : LinearMap.det (rF : V →ₗ[F] V) = 1 := by
+    have : (rF : V →ₗ[F] V) = (eF : (U × B) →ₗ[F] V) ∘ₗ
+        (((-1 : F) • LinearMap.id : U →ₗ[F] U).prodMap LinearMap.id) ∘ₗ
+          ((eF.symm : V ≃ₗ[F] (U × B)) : V →ₗ[F] (U × B)) := by
+      ext x
+      rfl
+    rw [this, LinearMap.det_conj, LinearMap.det_prodMap, LinearMap.det_id, mul_one,
+      LinearMap.det_smul, LinearMap.det_id, mul_one, hdim]
+    exact (Even.neg_one_pow ⟨k + 1, by ring⟩)
+  have hUnd : ∀ u ∈ U, (∀ w ∈ U, bform Q u w = 0) → u = 0 :=
+    radical_free_of_isNondeg (isNondeg_comp_subtype_of_isCompl hc)
+  obtain ⟨-, -, u, -, hu⟩ := exists_gspin_list_lift hc.sup_eq_top horth hUnd rF hr_iso
+    (fun a ha => by rw [hr_left a ha]; exact U.neg_mem ha) hr_right hr_det
+  set uL := bcGSpin Q u with huL_def
+  have huL : (specP _ uL : (Kb ⊗[F] V) →ₗ[Kb] (Kb ⊗[F] V)) = (rF : V →ₗ[F] V).baseChange Kb := by
+    rw [huL_def, specP_bcGSpin, hu]
   sorry
 
 end Lift
