@@ -3,7 +3,9 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.TraceFormula.DescentNbhd
-import GSpinGGP.TraceFormula.Lie
+import GSpinGGP.TraceFormula.LieScuspSteps
+import GSpinGGP.TraceFormula.LieHypW
+import GSpinGGP.TraceFormula.ZeroOrbitAux
 
 /-!
 # Descent neighbourhoods in the `so(V)`-slice when `W` is a hyperbolic plane
@@ -195,13 +197,6 @@ end ExpAG
 
 section Core
 
-/-- For `W` a hyperbolic plane, `V` is not (`dim V = dim W + 2r + 1`). -/
-theorem not_isHypPlane_QV_of_hypW (hW : IsHypPlane d.QW) : ¬ IsHypPlane d.QV := fun h => by
-  have h1 := h.1
-  have h2 := hW.1
-  simp only [GGPData.V, Module.finrank_prod, Module.finrank_fin_fun] at h1 h2
-  omega
-
 variable {d} {ω₁ : Set d.ambient} {Ω₁ : Set ↥d.G} (e₁ : ↥ω₁ ≃ₜ ↥Ω₁)
   (he₁ : ∀ X : ↥ω₁, ((((e₁ X : ↥Ω₁) : ↥d.G) : d.ambientˣ) : d.ambient) = expA F (X : d.ambient))
 include he₁
@@ -256,8 +251,9 @@ private theorem eq_of_expA_eq_mul_AG_slice (hW : IsHypPlane d.QW)
     exact this.symm
   have ha₂' : a₂ ∈ (scalarGSpin d.QV).range := by
     have : splitCentralGSpin d.QV = (scalarGSpin d.QV).range := by
+      have hV : ¬ IsHypPlane d.QV := d.not_isHypPlane_luoOf_QV hW
       unfold splitCentralGSpin
-      rw [ite_eq_right_of_eq_false _ _ (eq_false (d.not_isHypPlane_QV_of_hypW hW))]
+      rw [ite_eq_right_of_eq_false _ _ (eq_false hV)]
     rw [← this]; exact ha₂
   obtain ⟨c, rfl⟩ := ha₂'
   have hval : (((d.pair (a₁, scalarGSpin d.QV c) : ↥d.G) : d.ambientˣ) : d.ambient) =
