@@ -226,6 +226,35 @@ lemma norm_lmulPi_inv_sub_one_le (u : Aˣ) (hu : ‖lmulPi F ((u : A) - 1)‖ < 
     _ ≤ 1 * s := by gcongr
     _ = s := one_mul s
 
+/-- **Balls around `1` are a neighbourhood basis in a group of units**: if `f : X → Aˣ` is inducing
+and `f x₀ = 1`, every neighbourhood of `x₀` contains `{x : ‖f x − 1‖ ≤ s}` for some `s > 0`. -/
+theorem exists_lmulPi_sub_one_le_subset {X : Type*} [TopologicalSpace X] {f : X → Aˣ}
+    (hf : Topology.IsInducing f) {x₀ : X} (hx₀ : f x₀ = 1)
+    {O : Set X} (hO : O ∈ 𝓝 x₀) :
+    ∃ s : ℝ, 0 < s ∧ ∀ x, ‖lmulPi F (((f x : Aˣ) : A) - 1)‖ ≤ s → x ∈ O := by
+  letI := isTopologicalRing_of_moduleTopology F A
+  rw [hf.nhds_eq_comap, hx₀, Units.isEmbedding_embedProduct.isInducing.nhds_eq_comap] at hO
+  obtain ⟨O', hO', hO'O⟩ := hO
+  obtain ⟨V', hV', hV'O⟩ := hO'
+  rw [map_one] at hV'
+  obtain ⟨V₁, hV₁, V₂, hV₂, hV⟩ := mem_nhds_prod_iff.1 hV'
+  have h₂ : (fun a : A => MulOpposite.op a) ⁻¹' V₂ ∈ 𝓝 (1 : A) :=
+    MulOpposite.continuous_op.continuousAt.preimage_mem_nhds (by simpa using hV₂)
+  have hsh : (fun a : A => a + 1) ⁻¹' (V₁ ∩ (fun a : A => MulOpposite.op a) ⁻¹' V₂) ∈
+      𝓝 (0 : A) :=
+    (continuous_id.add continuous_const :
+      Continuous fun a : A => a + 1).continuousAt.preimage_mem_nhds
+      (by show _ ∈ 𝓝 ((0 : A) + 1); rw [zero_add]; exact inter_mem hV₁ h₂)
+  obtain ⟨s, hs, hsV⟩ := exists_lmulPi_ball_subset F hsh
+  refine ⟨min s (1 / 2), lt_min hs (by norm_num), fun x hx => hO'O (hV'O (hV ⟨?_, ?_⟩))⟩
+  · have := (hsV _ (hx.trans (min_le_left _ _))).1
+    simpa using this
+  · have hx1 : ‖lmulPi F (((f x : Aˣ) : A) - 1)‖ < 1 := hx.trans_lt
+      ((min_le_right _ _).trans_lt (by norm_num))
+    have hinv := norm_lmulPi_inv_sub_one_le F (f x) hx1
+    have := (hsV _ (hinv.trans (hx.trans (min_le_left _ _)))).2
+    simpa using this
+
 /-- **`exp` is an isometry near `0`, onto the ball around `1`** (for the norm `‖lmulPi ·‖`):
 there are arbitrarily small `r ∈ (0, 1)` such that `‖e^X − e^Y‖ = ‖X − Y‖` for `‖X‖, ‖Y‖ ≤ r`, and
 every `u` with `‖u − 1‖ ≤ r` is `e^W` with `‖W‖ ≤ r`. -/
