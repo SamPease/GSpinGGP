@@ -7,6 +7,7 @@ import GSpinGGP.TraceFormula.LieHypW
 import GSpinGGP.TraceFormula.LuoGamma
 import GSpinGGP.TraceFormula.GermTranslate
 import GSpinGGP.TraceFormula.HypPlaneSoW
+import GSpinGGP.TraceFormula.SOVGermUnique
 
 /-!
 # `m_geom(θ)` is a germ at `1` when `W` is a hyperbolic plane
@@ -17,7 +18,8 @@ by `exists_luo_isGammaElt_torusOf_eq`, the image of `T_x` is Luo's `H''_X` for s
 `X ∈ Γ^Lie(Ḡ, H̄)`, and only `X = 0` has compact `H''_X`, `not_compactSpace_torusH`).  Hence
 `Γ(G,H)` is the single class `[T_1]` and `m_geom(θ) = c_{θ, O_1}(1)`
 (`mGeom_eq_germ_one_of_hypW`; Thesis Prop 12.1.1 for this case).  Also W1's `c_θ(0) = 1` for
-`θ = 1` (`cThetaW_one_zero_of_hypW`).
+`θ = 1` (`cThetaW_one_zero_of_hypW`), and `O_1` is the regular orbit of `𝔤` (`OrbitSpec d 1` is
+vacuous, `orbitChoice_one_eq_of_hypW`).
 -/
 
 noncomputable section
@@ -187,6 +189,47 @@ theorem mGeom_eq_germ_one_of_hypW (hW : IsHypPlane d.QW) {θ : ↥d.G → ℂ}
     funext hS]
   exact tendsto_const_nhds.limUnder_eq
 
+/-- **`OrbitSpec d 1` is vacuous** when `W` is a hyperbolic plane: `W'_1 = W`, so
+`dim V'_1 = dim V` is odd and `dim W'_1 = 2 < 4`. -/
+theorem orbitSpec_one_of_hypW (hW : IsHypPlane d.QW) (X : d.ambient) : OrbitSpec d 1 X := by
+  have hV : Module.finrank F d.luoOf.V = 2 * (d.r + 1) + 1 :=
+    LuoDatum.finrank_V_of_isHypPlane (L := d.luoOf) hW
+  have h1 : ¬ Even (Module.finrank F ↥((fixedSub (1 : ↥(GSpin d.QW))).prod
+      (⊤ : Submodule F d.Z))) := by
+    rw [fixedSub_one_eq_top, Submodule.prod_top, finrank_top]
+    change ¬ Even (Module.finrank F d.luoOf.V)
+    rw [hV, Nat.not_even_iff_odd]
+    exact odd_two_mul_add_one _
+  have h2 : ¬ (4 ≤ Module.finrank F ↥(fixedSub (1 : ↥(GSpin d.QW)))) := by
+    rw [fixedSub_one_eq_top, finrank_top, Module.finrank_fin_fun]
+    have := hW.1
+    rw [Module.finrank_fin_fun] at this
+    omega
+  unfold OrbitSpec
+  split_ifs with ha hb
+  · exact absurd ha.1 h1
+  · exact absurd hb.2 h2
+
+/-- **`O_1` is the regular orbit** when `W` is a hyperbolic plane: `OrbitSpec d 1` is vacuous
+(`orbitSpec_one_of_hypW`), so `orbitChoice d 1` is a regular orbit whenever one exists, hence the
+regular orbit if there is at most one. -/
+theorem orbitChoice_one_eq_of_hypW (hW : IsHypPlane d.QW)
+    {O : NilOrbit (grpCentralizer d.G ((d.diag 1 : ↥d.G) : d.ambientˣ))
+        (lieCentralizer d.lie (((d.diag 1 : ↥d.G) : d.ambientˣ) : d.ambient))}
+    (hO : O ∈ NilReg _ _)
+    (hsub : (NilReg (grpCentralizer d.G ((d.diag 1 : ↥d.G) : d.ambientˣ))
+        (lieCentralizer d.lie (((d.diag 1 : ↥d.G) : d.ambientˣ) : d.ambient))).Subsingleton) :
+    orbitChoice d 1 = O := by
+  have h : ∃ O ∈ NilReg (grpCentralizer d.G (d.diag 1 : d.ambientˣ))
+      (lieCentralizer d.lie (((d.diag 1 : d.ambientˣ)) : d.ambient)),
+      ∃ X ∈ nilOrbitSet O, OrbitSpec d 1 (X : d.ambient) := by
+    refine ⟨O, hO, ⟨(Quotient.out O).1, (Quotient.out O).2.1⟩,
+      ⟨(Quotient.out O).2.2, Quotient.out_eq O⟩, d.orbitSpec_one_of_hypW hW _⟩
+  have e : orbitChoice d 1 = h.choose := by
+    unfold orbitChoice
+    exact dite_eq_left h
+  rw [e]
+  exact hsub h.choose_spec.1 hO
 /-- **W1's `c_θ(0) = 1` for `θ = 1`** on `so(W)(F)`, `W` a hyperbolic plane
 (`cThetaW_zero_of_isLocallyConstant`). -/
 theorem cThetaW_one_zero_of_hypW (hW : IsHypPlane d.QW) :

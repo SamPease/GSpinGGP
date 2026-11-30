@@ -16,8 +16,7 @@ commutes with `𝔤` (`commute_of_mem_lieCenterW`; not with `C(W) × C(V)`), con
 elements (`isSS_of_mem_lieCenterW`) and is orthogonal to the slice for the trace form
 (`bilin_lieCenterW_lieSliceV`), and every nilpotent element of `𝔤` lies in the slice
 (`mem_lieSliceV_of_isNilpotent`).  These are the hypotheses of the `_in` lemmas of
-`TraceFormula/JHatCentral.lean` for `𝔥 = 𝔤`, `𝔷 = Lie(A_G)`, `𝔪 = 𝔰`.  Also `χ = 1` on
-`e^Z ∈ A_G(F)` for `Z` near `0` (`eventually_centralChar_expA`, no hypothesis on `W`).
+`TraceFormula/JHatCentral.lean` for `𝔥 = 𝔤`, `𝔷 = Lie(A_G)`, `𝔪 = 𝔰`.
 -/
 
 noncomputable section
@@ -33,48 +32,6 @@ variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 namespace GGPData
 
 variable (d : GGPData F)
-
-/-- **`χ = 1` on `e^Z ∈ A_G(F)` for `Z` near `0`**: `ker χ` is open in `A_G(F)`, whose topology is
-induced from `(C(W) × C(V))^×`, and `a = e^Z`, `a⁻¹ = e^{−Z}` are near `1` together. -/
-theorem eventually_centralChar_expA (χ : CentralCharOn d) :
-    ∀ᶠ Z in 𝓝 (0 : d.ambient), ∀ a : ↥d.AG,
-      (((a : ↥d.G) : d.ambientˣ) : d.ambient) = expA F Z → χ.toHom a = 1 := by
-  let _ := isTopologicalRing_of_moduleTopology F d.ambient
-  have hind : Topology.IsInducing (fun a : ↥d.AG => ((a : ↥d.G) : d.ambientˣ)) :=
-    Topology.IsInducing.subtypeVal.comp Topology.IsInducing.subtypeVal
-  obtain ⟨V, hVo, hV⟩ := hind.isOpen_iff.mp χ.isOpen_ker
-  have h1V : (1 : d.ambientˣ) ∈ V := by
-    have : (1 : ↥d.AG) ∈ (fun a : ↥d.AG => ((a : ↥d.G) : d.ambientˣ)) ⁻¹' V := by
-      rw [hV]; exact χ.toHom.ker.one_mem
-    simpa using this
-  have hVn : V ∈ 𝓝 (1 : d.ambientˣ) := hVo.mem_nhds h1V
-  rw [Units.isEmbedding_embedProduct.isInducing.nhds_eq_comap] at hVn
-  obtain ⟨T, hT, hTV⟩ := Filter.mem_comap.mp hVn
-  have hc : Tendsto (fun Z : d.ambient => (expA F Z, MulOpposite.op (expA F (-Z))))
-      (𝓝 0) (𝓝 (Units.embedProduct d.ambient 1)) := by
-    have he := continuousAt_expA_at_zero F (A := d.ambient)
-    have hzn : Tendsto (fun Z : d.ambient => -Z) (𝓝 0) (𝓝 0) := by
-      have := (continuous_neg (G := d.ambient)).tendsto 0
-      rwa [neg_zero] at this
-    have h1 := he.tendsto
-    have h2 := he.tendsto.comp hzn
-    rw [expA_zero_eq_one] at h1 h2
-    simp only [Units.embedProduct_apply, Units.val_one, inv_one, MulOpposite.op_one]
-    exact h1.prodMk_nhds (MulOpposite.continuous_op.tendsto 1 |>.comp h2)
-  obtain ⟨U, hU, hinv⟩ := expA_mul_expA_neg F (A := d.ambient)
-  filter_upwards [hc hT, hU] with Z hZT hZU a ha
-  have hai : (((a : ↥d.G) : d.ambientˣ)⁻¹ : d.ambientˣ) = expA F (-Z) := by
-    have h := hinv _ hZU
-    rw [← ha] at h
-    exact Units.inv_eq_of_mul_eq_one_right h
-  have hmem : ((a : ↥d.G) : d.ambientˣ) ∈ V := by
-    apply hTV
-    simp only [Set.mem_preimage, Units.embedProduct_apply]
-    rw [ha, hai]
-    exact hZT
-  have : a ∈ (fun a : ↥d.AG => ((a : ↥d.G) : d.ambientˣ)) ⁻¹' V := hmem
-  rw [hV] at this
-  exact this
 
 /-- **`Lie(A_G) = gspin(W) ⊕ F·(0, 1)`** (for `W` a hyperbolic plane): the pairs `(w, t·1)`,
 `w ∈ gspin(W)`. -/

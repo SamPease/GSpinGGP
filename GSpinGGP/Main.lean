@@ -1,5 +1,6 @@
 import GSpinGGP.GGP.Triple
 import GSpinGGP.GGP.CentralAtom
+import GSpinGGP.TraceFormula.HypPlaneMGeom
 import GSpinGGP.TraceFormula.Spine
 import GSpinGGP.GGP.Germs
 import GSpinGGP.GGP.GermTransfer
@@ -1822,50 +1823,11 @@ theorem germ_baseChar_central {IF : InnerFormSystem d} (P : TemperedPacketFamily
     (t : ↥(GSpin d.QW)) (ht : IsCentralW d t) :
     germ d.G d.lie d.bilin ψ P.baseChar (d.diag t) (orbitChoice d t) =
       germ d.G d.lie d.bilin ψ P.baseChar (d.diag 1) (orbitChoice d 1) := by
-  obtain ⟨c, rfl⟩ := ht
-  set z := d.diag (scalarGSpin d.QW c) with hzdef
-  have hz : (((z : d.G) : d.ambientˣ) : d.ambient) = algebraMap F d.ambient (c : F) :=
-    GGPData.coe_diag_scalarGSpin c
   have h1 : (((d.diag 1 : d.G) : d.ambientˣ) : d.ambient) = 1 := by rw [map_one]; rfl
-  have hzc : ∀ a : d.ambient, (((z : d.G) : d.ambientˣ) : d.ambient) * a =
-      a * (((z : d.G) : d.ambientˣ) : d.ambient) := fun a => by
-    rw [hz]; exact Algebra.commutes _ _
-  have h1c : ∀ a : d.ambient, (((d.diag 1 : d.G) : d.ambientˣ) : d.ambient) * a =
-      a * (((d.diag 1 : d.G) : d.ambientˣ) : d.ambient) := fun a => by
-    rw [h1, one_mul, mul_one]
-  have hH : grpCentralizer d.G (z : d.ambientˣ) = grpCentralizer d.G (d.diag 1 : d.ambientˣ) := by
-    rw [grpCentralizer_eq_of_central _ hzc, grpCentralizer_eq_of_central _ h1c]
-  have hLz : lieCentralizer d.lie (((z : d.G) : d.ambientˣ) : d.ambient) = d.lie :=
-    lieCentralizer_eq_of_central _ hzc
-  have h𝔥 : lieCentralizer d.lie (((z : d.G) : d.ambientˣ) : d.ambient) =
-      lieCentralizer d.lie (((d.diag 1 : d.G) : d.ambientˣ) : d.ambient) := by
-    rw [hLz, lieCentralizer_eq_of_central _ h1c]
-  have hssz : IsSS F (((z : d.G) : d.ambientˣ) : d.ambient) := by
-    rw [hz]; exact isSS_algebraMap _
   have hss1 : IsSS F (((d.diag 1 : d.G) : d.ambientˣ) : d.ambient) := by
     rw [h1, ← map_one (algebraMap F d.ambient)]; exact isSS_algebraMap _
-  have hP : OrbitSpec d (scalarGSpin d.QW c) = OrbitSpec d 1 := by
-    funext X
-    unfold OrbitSpec
-    rw [fixedSub_scalar, fixedSub_one_eq_top]
-  refine germ_eq_germ_of_translate ψ P.baseChar _ _ hssz hss1 hH h𝔥 ?_
-    ((P.baseChar_isQuasiCharacter ψ).2 _ hss1) _ _ ?_
-  · obtain ⟨ω, hω, hreg⟩ := exists_nhds_isRegularSS_expA F d.lie
-    refine ⟨ω, hω, fun X hX _ hXr y hy => ⟨z⁻¹ * y, ?_, ?_⟩⟩
-    · have : (((z⁻¹ * y : d.G) : d.ambientˣ) : d.ambient) = expA F X := by
-        rw [Subgroup.coe_mul, Units.val_mul, hy, ← mul_assoc, InvMemClass.coe_inv,
-          Units.inv_mul, one_mul]
-      rw [this, h1, one_mul]
-    · have hy' : z⁻¹ * y ∈ regularSet d.G d.lie := by
-        show IsRegularSS d.lie (((z⁻¹ * y : d.G) : d.ambientˣ) : d.ambient)
-        rw [Subgroup.coe_mul, Units.val_mul, hy, ← mul_assoc, InvMemClass.coe_inv,
-          Units.inv_mul, one_mul]
-        exact hreg X hX (hLz ▸ hXr)
-      have := P.baseChar_diag_scalar_mul c hy'
-      rw [← hzdef, mul_inv_cancel_left] at this
-      exact this
-  · rw [orbitChoice_eq_pickNilOrbit, orbitChoice_eq_pickNilOrbit]
-    exact heq_pickNilOrbit _ _ _ _ hH h𝔥 _ _ hP
+  exact d.germ_diag_central_eq_germ_one ψ (fun c _ hy => P.baseChar_diag_scalar_mul c hy)
+    ((P.baseChar_isQuasiCharacter ψ).2 _ hss1) t ht
 
 /-- **The atom** (Thesis §6.7 after (6.7.6)): `|W(T_1)| = 1`, `T_1(F)/A(F)` is a point, the weight is `signedCount/n_1 = 1/1`, `D^G = Δ = 1`, and the germ at the central representative equals the germ at `1`.  Stated for any `T = T_1` so that it applies to the chosen representative of the atom class. -/
 theorem atom_value (hqs : d.IsQuasiSplit) (IF : InnerFormSystem d)
