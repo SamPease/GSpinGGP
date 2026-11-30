@@ -233,6 +233,13 @@ theorem map_mem_soSub {V₂ : Type*} [AddCommGroup V₂] [Module K V₂] [Finite
 
 end Quadratic
 
+omit [Invertible (2 : K)] in
+/-- A nilpotent element of `gspin(V)` has Clifford trace `0`, so lies in `so_Cliff(V)`. -/
+theorem mem_soSub_of_isNilpotent [Module.Finite K V] {Q : QuadraticForm K V}
+    {X : CliffordAlgebra Q} (hX : X ∈ gspin Q) (hn : IsNilpotent X) : X ∈ soSub Q :=
+  ⟨hX, (LinearMap.isNilpotent_trace_of_isNilpotent
+    (hn.map (Algebra.lmul K (CliffordAlgebra Q)))).eq_zero⟩
+
 end SO
 
 /-! ## 2. Functoriality of `P` under `GSpin.map` -/

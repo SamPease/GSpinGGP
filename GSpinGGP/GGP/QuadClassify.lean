@@ -589,4 +589,54 @@ theorem exists_isometry_fixedSub (d : GGPData F) (hqs : d.IsQuasiSplit)
 end Padic
 
 end QuadClassify
+
+/-! ## Gram determinants of scaled forms -/
+
+section Scale
+
+open QuadClassify
+
+variable {K : Type*} [Field K] [Invertible (2 : K)]
+variable {V : Type*} [AddCommGroup V] [Module K V]
+
+theorem gdet_lineBasis (Q : QuadraticForm K V) {e : V} (he : e ≠ 0) :
+    gdet (Q.comp (K ∙ e).subtype) (lineBasis he) = Q e := by
+  rw [gdet, Matrix.det_unique, QuadraticForm.toMatrix, LinearMap.toMatrix₂_apply]
+  simp [lineBasis, QuadraticMap.associated_eq_self_apply]
+
+theorem gdet_smul [FiniteDimensional K V] (c : K) (Q : QuadraticForm K V) {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (b : Basis ι K V) :
+    gdet (c • Q) b = c ^ Fintype.card ι * gdet Q b := by
+  rw [gdet, gdet, ← Matrix.det_smul]
+  congr 1
+  ext i j
+  simp [QuadraticForm.toMatrix, LinearMap.toMatrix₂_apply]
+
+end Scale
+
+section Similitude
+
+open QuadClassify
+
+variable {F : Type*} [NontriviallyNormedField F] [LocalField F]
+variable {W : Type*} [AddCommGroup W] [Module F W] [FiniteDimensional F W] {Q : QuadraticForm F W}
+
+/-- A similitude of factor `λ` of a nondegenerate space has `(det s)² = λ^{dim}`. -/
+theorem det_sq_of_isometryEquiv_smul (hQ : IsNondeg Q) {lam : F}
+    (f : (lam • Q).IsometryEquiv Q) :
+    LinearMap.det (f.toLinearEquiv : W →ₗ[F] W) ^ 2 = lam ^ finrank F W := by
+  classical
+  set b := Module.finBasis F W
+  have h1 := gdet_change Q b (b.map f.toLinearEquiv)
+  rw [gdet_map_isometry f b, gdet_smul, Fintype.card_fin] at h1
+  have h2 : b.toMatrix (b.map f.toLinearEquiv) =
+      LinearMap.toMatrix b b (f.toLinearEquiv : W →ₗ[F] W) := by
+    ext i j
+    simp [Module.Basis.toMatrix_apply, LinearMap.toMatrix_apply]
+  rw [h2, LinearMap.det_toMatrix] at h1
+  have hg : gdet Q b ≠ 0 := (isNondeg_iff_gdet_ne_zero Q b).1 hQ
+  exact (mul_right_cancel₀ hg h1).symm
+
+end Similitude
+
 end GSpinGGP

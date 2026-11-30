@@ -37,54 +37,10 @@ section Scale
 variable {K : Type*} [Field K] [Invertible (2 : K)]
 variable {V : Type*} [AddCommGroup V] [Module K V]
 
-theorem bform_smul (c : K) (Q : QuadraticForm K V) (x y : V) :
-    bform (c • Q) x y = c * bform Q x y := by
-  unfold bform; rw [map_smul]; rfl
-
-theorem isNondeg_smul {c : K} (hc : c ≠ 0) {Q : QuadraticForm K V} (hQ : IsNondeg Q) :
-    IsNondeg (c • Q) := by
-  rw [isNondeg_iff] at hQ ⊢
-  intro x hx
-  exact hQ x fun y => by
-    have := hx y
-    rw [bform_smul] at this
-    exact (mul_eq_zero.1 this).resolve_left hc
-
-omit [Invertible (2 : K)] in
-theorem wittIndex_smul {c : K} (hc : c ≠ 0) (Q : QuadraticForm K V) :
-    wittIndex (c • Q) = wittIndex Q := by
-  unfold wittIndex IsTotallyIsotropic
-  congr 1
-  ext n
-  simp only [Set.mem_ofPred_eq, smul_apply, smul_eq_mul, mul_eq_zero, hc, false_or]
-
 omit [Invertible (2 : K)] in
 private theorem smul_comp {V₂ : Type*} [AddCommGroup V₂] [Module K V₂] (c : K) (Q : QuadraticForm K V)
     (f : V₂ →ₗ[K] V) : (c • Q).comp f = c • Q.comp f := by
   ext; rfl
-
-omit [Invertible (2 : K)] in
-theorem isSplitQF_smul {c : K} (hc : c ≠ 0) {Q : QuadraticForm K V} (hQ : IsSplitQF Q) :
-    IsSplitQF (c • Q) := by
-  unfold IsSplitQF at hQ ⊢
-  rwa [wittIndex_smul hc]
-
-/-- The basis `(e)` of the line `K e`. -/
-def lineBasis {e : V} (he : e ≠ 0) : Basis (Fin 1) K (K ∙ e) :=
-  (Basis.singleton (Fin 1) K).map (LinearEquiv.toSpanNonzeroSingleton K V e he)
-
-theorem gdet_lineBasis (Q : QuadraticForm K V) {e : V} (he : e ≠ 0) :
-    gdet (Q.comp (K ∙ e).subtype) (lineBasis he) = Q e := by
-  rw [gdet, Matrix.det_unique, QuadraticForm.toMatrix, LinearMap.toMatrix₂_apply]
-  simp [lineBasis, QuadraticMap.associated_eq_self_apply]
-
-theorem gdet_smul [FiniteDimensional K V] (c : K) (Q : QuadraticForm K V) {ι : Type*} [Fintype ι]
-    [DecidableEq ι] (b : Basis ι K V) :
-    gdet (c • Q) b = c ^ Fintype.card ι * gdet Q b := by
-  rw [gdet, gdet, ← Matrix.det_smul]
-  congr 1
-  ext i j
-  simp [QuadraticForm.toMatrix, LinearMap.toMatrix₂_apply]
 
 end Scale
 
@@ -92,18 +48,6 @@ section Similitude
 
 variable {F : Type*} [NontriviallyNormedField F] [LocalField F]
 variable {W : Type*} [AddCommGroup W] [Module F W] [FiniteDimensional F W] {Q : QuadraticForm F W}
-
-omit [FiniteDimensional F W] in
-/-- A similitude of `U` of factor `λ` scales `b` on `U` by `λ`. -/
-theorem bform_similitude {U : Submodule F W} {lam : F} (s : W →ₗ[F] W)
-    (hsQ : ∀ u ∈ U, Q (s u) = lam * Q u) {a b : W} (ha : a ∈ U)
-    (hb : b ∈ U) : bform Q (s a) (s b) = lam * bform Q a b := by
-  have h2 : (2 : F) ≠ 0 := two_ne_zero
-  apply mul_left_cancel₀ h2
-  rw [← polar_eq_two_mul_bform, QuadraticMap.polar, ← map_add, hsQ _ (U.add_mem ha hb), hsQ _ ha,
-    hsQ _ hb, show 2 * (lam * bform Q a b) = lam * (2 * bform Q a b) by ring,
-    ← polar_eq_two_mul_bform, QuadraticMap.polar]
-  ring
 
 /-- **A similitude of factor `λ` carries `O_ν` to `O_{λν}`**: the data `(d₀, U₁, e)` of `N` go to
 `(s d₀, s U₁, s e)`; `q(s e) = λν`, and `s(U₁ ∩ e^⊥) = s U₁ ∩ (s e)^⊥` carries `λq`, which is split
@@ -155,11 +99,6 @@ theorem isInOrbitNu_conj_of_similitude {U : Submodule F W} {ν lam : F} (hlam : 
     unfold IsSplitQF at hsp ⊢
     rw [← LinearEquiv.finrank_eq iso.toLinearEquiv, ← wittIndex_eq_of_isometryEquiv iso]
     exact hsp
-
-/-- `(Q, ⊤)` as an isometry with `Q`. -/
-def topIso (Q : QuadraticForm F W) : (Q.comp (⊤ : Submodule F W).subtype).IsometryEquiv Q where
-  toLinearEquiv := Submodule.topEquiv
-  map_app' _ := rfl
 
 /-- **`λ = ν'/ν` is a similitude factor** when `O_ν` and `O_{ν'}` are both nonempty on a
 nondegenerate space of dimension `2k + 2`: `(W, λq) ≅ (W, q)`. -/
@@ -247,22 +186,6 @@ theorem exists_similitude_of_isInOrbitNu_top (hQ : IsNondeg Q) {k : ℕ}
     (lineIsoOf hd0 hcd0 hQL).trans
       (isoOfEq (Submodule.span_singleton_smul_eq (IsUnit.mk0 _ (inv_ne_zero hc)) d₀'))
   exact ⟨I₁.symm.trans ((L.prod J).trans I₂)⟩
-
-/-- A similitude of factor `λ` of a nondegenerate space has `(det s)² = λ^{dim}`. -/
-theorem det_sq_of_isometryEquiv_smul (hQ : IsNondeg Q) {lam : F}
-    (f : (lam • Q).IsometryEquiv Q) :
-    LinearMap.det (f.toLinearEquiv : W →ₗ[F] W) ^ 2 = lam ^ finrank F W := by
-  classical
-  set b := Module.finBasis F W
-  have h1 := gdet_change Q b (b.map f.toLinearEquiv)
-  rw [gdet_map_isometry f b, gdet_smul, Fintype.card_fin] at h1
-  have h2 : b.toMatrix (b.map f.toLinearEquiv) =
-      LinearMap.toMatrix b b (f.toLinearEquiv : W →ₗ[F] W) := by
-    ext i j
-    simp [Module.Basis.toMatrix_apply, LinearMap.toMatrix_apply]
-  rw [h2, LinearMap.det_toMatrix] at h1
-  have hg : gdet Q b ≠ 0 := (isNondeg_iff_gdet_ne_zero Q b).1 hQ
-  exact (mul_right_cancel₀ hg h1).symm
 
 /-- **A proper similitude of factor `ν'/ν`** (`det = (ν'/ν)^{k+1}`) when `O_ν`, `O_{ν'}` are both
 nonempty on a nondegenerate space of dimension `2k + 2`. -/

@@ -11,6 +11,9 @@ For `V = U ⊥ U'` with `U`, `U'` stable under `X` and under every element of `s
 `so(V)_X ≅ so(U)_X × so(U')_X` (`finrank_soCent_eq_add`); more generally for the joint centralizer
 `so(V)_X ⊓ so(V)_Y` (`finrank_soCent_inf_eq_add`). `exists_lieCentralizer_fixed_swap`: the
 component of `Y ∈ gspin(V)_y` on the fixed space `W'_y` can be replaced by any skew map.
+`exists_killPart_of_mapsTo`: the part `0 ⊕ N|_{U^⊥}` of a skew `N` along `V = U ⊥ U^⊥`;
+`apply_eq_zero_of_mem_orthogonal_of_killPart`: so `N` kills `U^⊥` when the nilpotent skew maps
+killing `U` (and commuting with a given `X`) all vanish.
 -/
 
 noncomputable section
@@ -303,6 +306,59 @@ section KillPart
 variable {K : Type*} [Field K] [Invertible (2 : K)]
 variable {V : Type*} [AddCommGroup V] [Module K V]
 
+attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativeAlgebra in
+/-- For `V = U ⊥ U^⊥`, an endomorphism `X` preserving `U` and `U^⊥`, and a skew `N` preserving `U`
+and commuting with `X`, the endomorphism `M = 0 ⊕ N|_{U^⊥}` is skew, commutes with `X`, kills `U`,
+agrees with `N` on `U^⊥`, and is nilpotent if `N` is (`exists_killPart` for `U = ker E`). -/
+theorem exists_killPart_of_mapsTo {Q : QuadraticForm K V} {U : Submodule K V}
+    (hc : IsCompl U ((bform Q).orthogonal U)) {X N : Module.End K V} (hXU : Set.MapsTo X U U)
+    (hXB : Set.MapsTo X ((bform Q).orthogonal U) ((bform Q).orthogonal U))
+    (hN : ∀ u w, bform Q (N u) w = -bform Q u (N w)) (hNX : N * X = X * N)
+    (hNU : Set.MapsTo N U U) :
+    ∃ M : Module.End K V, (∀ u w, bform Q (M u) w = -bform Q u (M w)) ∧ M * X = X * M ∧
+      (IsNilpotent N → IsNilpotent M) ∧ (∀ a ∈ U, M a = 0) ∧
+      ∀ b ∈ (bform Q).orthogonal U, M b = N b := by
+  have horth : ∀ u ∈ U, ∀ w ∈ (bform Q).orthogonal U, bform Q u w = 0 := fun u hu w hw => hw u hu
+  have hNB := mapsTo_orthogonal_of_skew hN hNU
+  have hNmem : N ∈ soCent Q X := mem_soCent.2 ⟨hN, hNX⟩
+  have h0 : (0 : Module.End K U) ∈ soCent (Q.comp U.subtype) (X.restrict hXU) :=
+    mem_soCent.2 ⟨fun _ _ => by simp, by simp⟩
+  have hM := sumEnd_mem_soCent horth hc hXU hXB h0 (restrict_mem_soCent hXB hNmem hNB)
+  refine ⟨_, (mem_soCent.1 hM).1, (mem_soCent.1 hM).2,
+    fun hNn => isNilpotent_sumEnd_zero hc (Module.End.isNilpotent.restrict hNB hNn),
+    fun a ha => ?_, fun b hb => ?_⟩
+  · simpa using sumEnd_left hc 0 (N.restrict hNB) ⟨a, ha⟩
+  · exact sumEnd_right hc 0 (N.restrict hNB) ⟨b, hb⟩
+
+/-- **A nilpotent skew `N` kills `U^⊥` when the nilpotent skew maps killing `U` vanish**: for
+`V = U ⊥ U^⊥`, `X` preserving `U` and `U^⊥`, and `N` skew, nilpotent, preserving `U` and commuting
+with `X`, if every nilpotent skew `M` commuting with `X` and killing `U` is `0`, then `N` kills
+`U^⊥` (apply the hypothesis to the part of `N` on `U^⊥`, `exists_killPart_of_mapsTo`). -/
+theorem apply_eq_zero_of_mem_orthogonal_of_killPart {Q : QuadraticForm K V} {U : Submodule K V}
+    (hc : IsCompl U ((bform Q).orthogonal U)) {X N : Module.End K V} (hXU : Set.MapsTo X U U)
+    (hXB : Set.MapsTo X ((bform Q).orthogonal U) ((bform Q).orthogonal U))
+    (hN : ∀ u w, bform Q (N u) w = -bform Q u (N w)) (hNX : N * X = X * N)
+    (hNU : Set.MapsTo N U U) (hNn : IsNilpotent N)
+    (h0 : ∀ M : Module.End K V, (∀ u w, bform Q (M u) w = -bform Q u (M w)) → M * X = X * M →
+      IsNilpotent M → (∀ a ∈ U, M a = 0) → M = 0) :
+    ∀ b ∈ (bform Q).orthogonal U, N b = 0 := by
+  obtain ⟨M, hMs, hMX, hMn, hMA, hMB⟩ := exists_killPart_of_mapsTo hc hXU hXB hN hNX hNU
+  intro b hb
+  rw [← hMB b hb, h0 M hMs hMX (hMn hNn) hMA, LinearMap.zero_apply]
+
+/-- A skew `E` preserves `ker E` and `(ker E)^⊥`, and so does a skew `N` commuting with `E`. -/
+theorem mapsTo_ker_of_skew {Q : QuadraticForm K V} {E N : Module.End K V}
+    (hE : ∀ u w, bform Q (E u) w = -bform Q u (E w)) (hNE : N * E = E * N) :
+    Set.MapsTo E (LinearMap.ker E) (LinearMap.ker E) ∧
+      Set.MapsTo E ((bform Q).orthogonal (LinearMap.ker E))
+        ((bform Q).orthogonal (LinearMap.ker E)) ∧
+      Set.MapsTo N (LinearMap.ker E) (LinearMap.ker E) := by
+  have hEA : Set.MapsTo E (LinearMap.ker E) (LinearMap.ker E) := fun a ha => by
+    simp only [SetLike.mem_coe, LinearMap.mem_ker] at ha ⊢; rw [ha, map_zero]
+  refine ⟨hEA, mapsTo_orthogonal_of_skew hE hEA, fun a ha => ?_⟩
+  simp only [SetLike.mem_coe, LinearMap.mem_ker] at ha ⊢
+  rw [← mul_apply_eq_comp, ← hNE, mul_apply_eq_comp, ha, map_zero]
+
 /-- For skew `E` with `V = ker E ⊥ (ker E)^⊥` and skew `N` commuting with `E`, the endomorphism
 `M = 0 ⊕ N|_{(ker E)^⊥}` is skew, commutes with `E`, kills `ker E`, agrees with `N` on
 `(ker E)^⊥`, and is nilpotent if `N` is. -/
@@ -312,26 +368,9 @@ theorem exists_killPart {Q : QuadraticForm K V} {E N : Module.End K V}
     (hc : IsCompl (LinearMap.ker E) ((bform Q).orthogonal (LinearMap.ker E))) :
     ∃ M : Module.End K V, (∀ u w, bform Q (M u) w = -bform Q u (M w)) ∧ M * E = E * M ∧
       (IsNilpotent N → IsNilpotent M) ∧ (∀ a ∈ LinearMap.ker E, M a = 0) ∧
-      ∀ b ∈ (bform Q).orthogonal (LinearMap.ker E), M b = N b := by
-  set A := LinearMap.ker E
-  set B := (bform Q).orthogonal A
-  have horth : ∀ u ∈ A, ∀ w ∈ B, bform Q u w = 0 := fun u hu w hw => hw u hu
-  have hEA : Set.MapsTo E A A := fun a ha => by
-    simp only [SetLike.mem_coe, A, LinearMap.mem_ker] at ha ⊢; rw [ha, map_zero]
-  have hNA : Set.MapsTo N A A := fun a ha => by
-    simp only [SetLike.mem_coe, A, LinearMap.mem_ker] at ha ⊢
-    rw [← mul_apply_eq_comp, ← hNE, mul_apply_eq_comp, ha, map_zero]
-  have hEB := mapsTo_orthogonal_of_skew hE hEA
-  have hNB := mapsTo_orthogonal_of_skew hN hNA
-  have hNmem : N ∈ soCent Q E := mem_soCent.2 ⟨hN, hNE⟩
-  have h0 : (0 : Module.End K A) ∈ soCent (Q.comp A.subtype) (E.restrict hEA) :=
-    mem_soCent.2 ⟨fun _ _ => by simp, by simp⟩
-  have hM := sumEnd_mem_soCent horth hc hEA hEB h0 (restrict_mem_soCent hEB hNmem hNB)
-  refine ⟨_, (mem_soCent.1 hM).1, (mem_soCent.1 hM).2,
-    fun hNn => isNilpotent_sumEnd_zero hc (Module.End.isNilpotent.restrict hNB hNn),
-    fun a ha => ?_, fun b hb => ?_⟩
-  · simpa using sumEnd_left hc 0 (N.restrict hNB) ⟨a, ha⟩
-  · exact sumEnd_right hc 0 (N.restrict hNB) ⟨b, hb⟩
+      ∀ b ∈ (bform Q).orthogonal (LinearMap.ker E), M b = N b :=
+  have h := mapsTo_ker_of_skew hE hNE
+  exists_killPart_of_mapsTo hc h.1 h.2.1 hN hNE h.2.2
 
 theorem soCent_one_add (Q : QuadraticForm K V) (N : Module.End K V) :
     soCent Q (1 + N) = soCent Q N := by

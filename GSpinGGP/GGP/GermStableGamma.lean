@@ -45,11 +45,6 @@ namespace GGPData
 variable {F : Type} [NontriviallyNormedField F] [LocalField F] [IsUltrametricDist F]
 variable (d : GGPData F)
 
-/-- `dim V'_x = dim W'_x + 2r + 1`. -/
-theorem finrank_fixedSub_incl (x : ↥(GSpin d.QW)) :
-    finrank F (fixedSub (d.incl x)) = finrank F (fixedSub x) + (2 * d.r + 1) := by
-  rw [← (d.QVfixIso x).toLinearEquiv.finrank_eq, Module.finrank_prod, Module.finrank_fin_fun]
-
 /-- **Regular germs of a stable quasi-character at `Γ(G,H)` are equal**: for `x ∈ Γ(G,H)` and `θ`
 stable, `c_{θ,O}(diag x) = c_{θ,O'}(diag x)` for all regular nilpotent orbits `O, O'` of
 `𝔤_{diag x}(F)` (`germ_eq_germ_of_stable` at `Γ`-elements; for any `GGPData`, so also for the

@@ -182,7 +182,7 @@ theorem exists_isStableIso (τ : InnerTwist d.QW) {x : GSpin d.QW} (hx : d.IsGam
     exact congrArg Units.val hconjV
   have hxssV := isSemisimple_specP_of_isSS d.QV (d.incl x) (d.isSS_incl hx.1)
   have hoddV : Odd (Module.finrank F (fixedSub (d.incl x))) := by
-    rw [(d.QVfixIso x).symm.toLinearEquiv.finrank_eq, Module.finrank_prod, Module.finrank_fin_fun]
+    rw [d.finrank_fixedSub_incl x]
     exact he.add_odd (odd_two_mul_add_one _)
   have hfixV : ∀ σ : GalF F, ∀ w ∈ (fixedSub (d.incl x)).baseChange Kb,
       (galIso σ ((d.twistV τ).trans (specPIso gV'))).trans ((d.twistV τ).trans (specPIso gV')).symm w =

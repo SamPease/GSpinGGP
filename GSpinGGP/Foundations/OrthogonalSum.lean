@@ -184,4 +184,30 @@ theorem skew_restrict {N : Module.End K V} (hN : ∀ u w, bform Q (N u) w = -bfo
 
 end OrbitNuAux
 
+/-! ## Similitudes and the isometry `(Q, ⊤) ≅ Q` -/
+
+section Similitude
+
+variable {F : Type*} [NontriviallyNormedField F] [LocalField F]
+variable {W : Type*} [AddCommGroup W] [Module F W] [FiniteDimensional F W] {Q : QuadraticForm F W}
+
+omit [FiniteDimensional F W] in
+/-- A similitude of `U` of factor `λ` scales `b` on `U` by `λ`. -/
+theorem bform_similitude {U : Submodule F W} {lam : F} (s : W →ₗ[F] W)
+    (hsQ : ∀ u ∈ U, Q (s u) = lam * Q u) {a b : W} (ha : a ∈ U)
+    (hb : b ∈ U) : bform Q (s a) (s b) = lam * bform Q a b := by
+  have h2 : (2 : F) ≠ 0 := two_ne_zero
+  apply mul_left_cancel₀ h2
+  rw [← polar_eq_two_mul_bform, QuadraticMap.polar, ← map_add, hsQ _ (U.add_mem ha hb), hsQ _ ha,
+    hsQ _ hb, show 2 * (lam * bform Q a b) = lam * (2 * bform Q a b) by ring,
+    ← polar_eq_two_mul_bform, QuadraticMap.polar]
+  ring
+
+/-- `(Q, ⊤)` as an isometry with `Q`. -/
+def topIso (Q : QuadraticForm F W) : (Q.comp (⊤ : Submodule F W).subtype).IsometryEquiv Q where
+  toLinearEquiv := Submodule.topEquiv
+  map_app' _ := rfl
+
+end Similitude
+
 end GSpinGGP

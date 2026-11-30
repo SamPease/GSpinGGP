@@ -911,4 +911,44 @@ theorem quadForm_sum_eq_of_polar_eq {U' : Type*} [AddCommGroup U']
 
 end GramSum
 
+/-! ## Scaling a quadratic form -/
+
+section Scale
+
+variable {K : Type*} [Field K] [Invertible (2 : K)]
+variable {V : Type*} [AddCommGroup V] [Module K V]
+
+theorem bform_smul (c : K) (Q : QuadraticForm K V) (x y : V) :
+    bform (c • Q) x y = c * bform Q x y := by
+  unfold bform; rw [map_smul]; rfl
+
+theorem isNondeg_smul {c : K} (hc : c ≠ 0) {Q : QuadraticForm K V} (hQ : IsNondeg Q) :
+    IsNondeg (c • Q) := by
+  rw [isNondeg_iff] at hQ ⊢
+  intro x hx
+  exact hQ x fun y => by
+    have := hx y
+    rw [bform_smul] at this
+    exact (mul_eq_zero.1 this).resolve_left hc
+
+omit [Invertible (2 : K)] in
+theorem wittIndex_smul {c : K} (hc : c ≠ 0) (Q : QuadraticForm K V) :
+    wittIndex (c • Q) = wittIndex Q := by
+  unfold wittIndex IsTotallyIsotropic
+  congr 1
+  ext n
+  simp only [Set.mem_ofPred_eq, smul_apply, smul_eq_mul, mul_eq_zero, hc, false_or]
+
+omit [Invertible (2 : K)] in
+theorem isSplitQF_smul {c : K} (hc : c ≠ 0) {Q : QuadraticForm K V} (hQ : IsSplitQF Q) :
+    IsSplitQF (c • Q) := by
+  unfold IsSplitQF at hQ ⊢
+  rwa [wittIndex_smul hc]
+
+/-- The basis `(e)` of the line `K e`. -/
+def lineBasis {e : V} (he : e ≠ 0) : Basis (Fin 1) K (K ∙ e) :=
+  (Basis.singleton (Fin 1) K).map (LinearEquiv.toSpanNonzeroSingleton K V e he)
+
+end Scale
+
 end GSpinGGP
