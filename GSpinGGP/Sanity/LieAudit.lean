@@ -28,7 +28,7 @@ instance is checked to give no `False`.
   `hypWData_isHypPlane_QW`): the instances are vacuous, and `geomAt_near` goes through
   `geomAt_near_of_isHypPlane_V` (proved, only axiom `exists_isSelfDual`) and
   `geomAt_near_of_isHypPlane_W` (from Waldspurger 2010 Thm 7.9 and named `sorry`s,
-  `TraceFormula/LieHypW.lean`) instead.
+  `TraceFormula/LieHypW.lean`, `TraceFormula/LieHypWDescent.lean`) instead.
 -/
 
 noncomputable section

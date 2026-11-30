@@ -967,22 +967,30 @@ section Assembly
 /-- **The neighbourhood `Ω` and the very cuspidal functions `φ` of the descent when `W` is a
 hyperbolic plane** (Thesis §12.4; Waldspurger 2010 §3.1, §6.1, §8.2).  For every neighbourhood
 `ω₀` of `0` there are a slice neighbourhood `ω ⊆ 𝔤⁰(F)` (`exists_sliceNbhd_of_hypW`) and
-`Ω₀ = exp(ω)` such that `Ω = A_G(F)·Ω₀` is an invariant clopen neighbourhood of `1`, every element
-of `ω` has zero `W`-component and is conjugate into `ω₀`, and for every `f ∈ 𝒞_scusp(G, χ⁻¹)` the
+`Ω₀ = exp(ω)` such that `Ω = A_G(F)·Ω₀` is an invariant clopen neighbourhood of `1`, `ω` has the
+properties of `exists_sliceNbhd_of_hypW` (zero `W`-components, open in the slice, closed,
+invariant, compact modulo conjugation, `exp` a homeomorphism onto `Ω₀` injective modulo `A_G(F)`,
+conjugate into `ω₀`), and for every `f ∈ 𝒞_scusp(G, χ⁻¹)` the
 function `φ(X) = f_ω(ad⁻¹(0, X))` on `so(V)(F)` is very cuspidal (`isTestFn_liftLie_slice`,
 `isVeryCuspidal_liftLie_slice`). -/
 theorem exists_hypW_veryCuspidal_descent (hW : IsHypPlane d.QW) (χ : CentralCharOn d)
     {ω₀ : Set d.ambient} (hω₀ : ω₀ ∈ 𝓝 (0 : d.ambient)) :
     ∃ (ω : Set ↥d.lieZero) (Ω₀ : Set ↥d.G),
       IsInvariantClopen d ((d.AG : Set ↥d.G) * Ω₀) ∧ (1 : ↥d.G) ∈ (d.AG : Set ↥d.G) * Ω₀ ∧
-      (∀ X ∈ ω, ((X : ↥d.lieZero) : d.ambient).1 = 0) ∧ d.IsConjSmall ω₀ ω ∧
+      (∀ X ∈ ω, ((X : ↥d.lieZero) : d.ambient).1 = 0) ∧
+      (∃ U : Set ↥d.lieZero, IsOpen U ∧ ω = {X | ((X : ↥d.lieZero) : d.ambient).1 = 0} ∩ U) ∧
+      IsClosed ω ∧ (0 : ↥d.lieZero) ∈ ω ∧
+      (∀ (g : ↥d.G) (X : ↥d.lieZero), X ∈ ω → d.adLie0 g X ∈ ω) ∧
+      (∃ Γ : Set ↥d.lieZero, IsCompact Γ ∧ ∀ X ∈ ω, ∃ g : ↥d.G, ∃ Y ∈ Γ, X = d.adLie0 g Y) ∧
       (∃ e : ↥ω ≃ₜ ↥Ω₀, ∀ X : ↥ω,
         ((((e X : ↥Ω₀) : ↥d.G) : d.ambientˣ) : d.ambient) =
           expA F ((X : ↥d.lieZero) : d.ambient)) ∧
+      (∀ g ∈ Ω₀, ∀ g' ∈ Ω₀, ∀ a ∈ d.AG, g = a * g' → g = g') ∧
+      d.IsConjSmall ω₀ ω ∧
       ∀ f ∈ ScuspTestFn d χ, d.luoOf.IsVeryCuspidal fun X : ↥d.luoOf.soV =>
         d.liftLie ω f (d.toSO.symm ⟨_, d.pair_zero_mem_lie X⟩) := by
   obtain ⟨ω₁, hω₁, hcs⟩ := d.exists_hasCompactSupport_liftLie
-  obtain ⟨ω, Ω₀, hω1, ⟨U, hU, hωU⟩, hωc, h0, hinv, -, ⟨e, he⟩, -, hcl, hsmall⟩ :=
+  obtain ⟨ω, Ω₀, hω1, ⟨U, hU, hωU⟩, hωc, h0, hinv, hΓ, ⟨e, he⟩, hinj, hcl, hsmall⟩ :=
     d.exists_sliceNbhd_of_hypW hW (Filter.inter_mem hω₀ hω₁)
   have h1 : (1 : ↥d.G) ∈ (d.AG : Set ↥d.G) * Ω₀ := by
     have h0' := he ⟨0, h0⟩
@@ -990,7 +998,8 @@ theorem exists_hypW_veryCuspidal_descent (hW : IsHypPlane d.QW) (χ : CentralCha
       expA_zero_eq_one] at h0'
     have h1 : ((e ⟨0, h0⟩ : ↥Ω₀) : ↥d.G) = 1 := Subtype.ext (Units.ext h0')
     exact ⟨1, d.AG.one_mem, _, h1 ▸ (e ⟨0, h0⟩).2, one_mul _⟩
-  refine ⟨ω, Ω₀, hcl, h1, hω1, hsmall.of_inter_left, ⟨e, he⟩, fun f hf => ?_⟩
+  refine ⟨ω, Ω₀, hcl, h1, hω1, ⟨U, hU, hωU⟩, hωc, h0, hinv, hΓ, ⟨e, he⟩, hinj,
+    hsmall.of_inter_left, fun f hf => ?_⟩
   have hcs' := hcs ω Ω₀ hωc ⟨e, he⟩ hsmall.of_inter_right f hf.2.2.1
   exact d.isVeryCuspidal_liftLie_slice hU hωU hωc hinv e he hf.1.continuous hf.2.2.2
     (d.isTestFn_liftLie_slice hU hωU hωc e he hf.1 hcs')
