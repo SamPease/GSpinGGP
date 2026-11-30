@@ -316,15 +316,24 @@ theorem hcDisc_ne_zero_iff_mem_regularSet (d : GGPData F) (x : ↥d.G) :
     hcDisc d x ≠ 0 ↔ x ∈ regularSet d.G d.lie :=
   ⟨mem_regularSet_of_hcDisc_ne_zero d, hcDisc_ne_zero_of_mem_regularSet d⟩
 
-/-- `θ_π = characterOn π (regularSet d.G d.lie)` (Triple's `charG d π`) represents the character
-of `π` and is continuous on `G_reg(F)`: Harish-Chandra's theorem (`hc_character_exists`) gives
-continuity on `G' = {D ≠ 0}`, which contains `regularSet` (`hcDisc_ne_zero_of_mem_regularSet`). -/
-theorem hc_character (d : GGPData F) (π : UnitaryRep ↥d.G) (hπ : IsTempered π) :
+/-- For `π` irreducible, `θ_π = characterOn π (regularSet d.G d.lie)` (Triple's `charG d π`)
+represents the character of `π` and is continuous on `G_reg(F)`: Harish-Chandra's theorem
+(`hc_character_exists_of_isIrreducible`) gives continuity on `G' = {D ≠ 0}`, which contains
+`regularSet` (`hcDisc_ne_zero_of_mem_regularSet`). -/
+theorem hc_character_of_isIrreducible (d : GGPData F) (π : UnitaryRep ↥d.G)
+    (hπ : π.IsIrreducible) :
     IsCharacterOf π (characterOn π (regularSet d.G d.lie)) ∧
       ContinuousOn (characterOn π (regularSet d.G d.lie)) (regularSet d.G d.lie) := by
-  obtain ⟨θ, hθ, hcont⟩ := hc_character_exists d π hπ
+  obtain ⟨θ, hθ, hcont⟩ := hc_character_exists_of_isIrreducible d π hπ
   exact characterOn_spec π _ ⟨θ, hθ,
     hcont.mono fun _ hx => hcDisc_ne_zero_of_mem_regularSet d hx⟩
+
+/-- `θ_π = characterOn π (regularSet d.G d.lie)` (Triple's `charG d π`) represents the character
+of a tempered `π` and is continuous on `G_reg(F)` (`hc_character_of_isIrreducible`). -/
+theorem hc_character (d : GGPData F) (π : UnitaryRep ↥d.G) (hπ : IsTempered π) :
+    IsCharacterOf π (characterOn π (regularSet d.G d.lie)) ∧
+      ContinuousOn (characterOn π (regularSet d.G d.lie)) (regularSet d.G d.lie) :=
+  hc_character_of_isIrreducible d π hπ.1
 
 /-- **The regular semisimple set `G_reg(F)` of `G = GSpin(W) × GSpin(V)` is open in `G(F)` and its
 complement has Haar measure zero** (Thesis §2.1; BP Astérisque 418, §1). From Harish-Chandra's
