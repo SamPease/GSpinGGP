@@ -270,6 +270,18 @@ theorem card_conjOn_eq_sum_fibre {t₀ : ↥(GSpin d'.QW)} (ht₀ : d'.IsGammaEl
   refine Finset.sum_congr rfl fun b _ => ?_
   rw [b.2]
 
+/-- `|W(T)|` is invariant under conjugating `T` (`Subgroup.relIndex_centralizer_normalizer_map_equiv`). -/
+theorem weylCardOf_map_conj (T : Subgroup ↥(GSpin d.QW)) (g : ↥(GSpin d.QW)) :
+    weylCardOf d (T.map (MulAut.conj g).toMonoidHom) = weylCardOf d T :=
+  Subgroup.relIndex_centralizer_normalizer_map_equiv T (MulAut.conj g)
+
+/-- `|W(φ c)| = |W(μ(T_c))|`: the Weyl group of the image class is computed on `μ` of the
+representative torus. -/
+theorem weylCard_gammaClassMap (c : GammaClass d') :
+    weylCard d (gammaClassMap j c) = weylCardOf d ((Quot.out c).1.map (GSpin.map j d'.nondeg)) := by
+  obtain ⟨g, hg⟩ := exists_conj_out_gammaClassMap j c
+  rw [weylCard, hg, weylCardOf_map_conj]
+
 end GGPData
 
 end GSpinGGP
