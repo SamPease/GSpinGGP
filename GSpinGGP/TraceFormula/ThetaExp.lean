@@ -120,8 +120,8 @@ theorem exists_testFn_integral_mul_eq (χ : CentralCharOn d)
   -- `F'` is locally constant
   have hind : IsLocallyConstant
       fun a : ↥d.AG => (K : Set ↥d.AG).indicator (fun _ => (1 : ℂ)) a :=
-    isLocallyConstant_indicator_of_isClopen ⟨Subgroup.isClosed_of_isOpen K hKo, hKo⟩
-      (IsLocallyConstant.const 1)
+    (LocallyConstant.indicator (LocallyConstant.const _ (1 : ℂ))
+      ⟨Subgroup.isClosed_of_isOpen K hKo, hKo⟩).isLocallyConstant
   have hφl : IsLocallyConstant φ :=
     (hind.comp_continuous _root_.continuous_fst).mul
       (hf'.1.comp_continuous (continuous_subtypeVal.comp _root_.continuous_snd))
@@ -397,7 +397,8 @@ theorem isThetaFLie_liftLie_thetaF (χ : CentralCharOn d) :
   · -- the pairing
     intro f' hf'
     have hindω : IsLocallyConstant (ω.indicator fun _ => (1 : ℂ)) :=
-      isLocallyConstant_indicator_of_isClopen ⟨hω.isClosed, hω.isOpen⟩ (IsLocallyConstant.const 1)
+      (LocallyConstant.indicator (LocallyConstant.const _ (1 : ℂ))
+        ⟨hω.isClosed, hω.isOpen⟩).isLocallyConstant
     set f'' : ↥d.lieZero → ℂ := fun X => ω.indicator (fun _ => (1 : ℂ)) X * f' X with hf''def
     have hf''t : IsTestFn f'' := ⟨hindω.mul hf'.1, hf'.2.mul_left⟩
     have hf''ω : Function.support f'' ⊆ ω := fun X hX => by

@@ -9,8 +9,6 @@ import Mathlib.Algebra.Order.Group.Int
 import Mathlib.Data.Fintype.Sum
 import Mathlib.Data.Int.Interval
 import Mathlib.Topology.Order
-import Mathlib.Topology.LocallyConstant.Basic
-import Mathlib.Basic.Complex.Basic
 
 /-!
 # Small generic lemmas
@@ -21,8 +19,6 @@ import Mathlib.Basic.Complex.Basic
   `f(a) f(−a) = 1` for `a ≠ 0` is `f(0)`.
 * `mem_iff_of_tendsto_of_isClopen`: an open, closed set invariant under maps `φ k` contains `x` iff
   it contains `y` when `φ k x` and `φ k y` have the same limit.
-* `isLocallyConstant_indicator_of_isClopen`: the indicator of an open and closed set times a locally
-  constant function is locally constant.
 -/
 
 open Filter Topology
@@ -90,17 +86,5 @@ theorem mem_iff_of_tendsto_of_isClopen {X : Type*} [TopologicalSpace X] {S : Set
     obtain ⟨k, hk⟩ := (hy.eventually (ho.mem_nhds hL)).exists
     exact (hφ k y).1 hk
   exact ⟨key hx hy, key hy hx⟩
-
-/-- The indicator of an open and closed set times a locally constant function is locally
-constant. -/
-theorem isLocallyConstant_indicator_of_isClopen {X : Type*} [TopologicalSpace X] {s : Set X}
-    (hs : IsClopen s) {f : X → ℂ} (hf : IsLocallyConstant f) : IsLocallyConstant (s.indicator f) := by
-  rw [IsLocallyConstant.iff_eventually_eq]
-  intro x
-  by_cases hx : x ∈ s
-  · filter_upwards [hs.isOpen.mem_nhds hx, hf.eventually_eq x] with y hy h
-    rw [Set.indicator_of_mem hy, Set.indicator_of_mem hx, h]
-  · filter_upwards [hs.isClosed.isOpen_compl.mem_nhds hx] with y hy
-    rw [Set.indicator_of_notMem hy, Set.indicator_of_notMem hx]
 
 end GSpinGGP

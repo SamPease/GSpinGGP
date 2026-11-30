@@ -70,6 +70,12 @@ theorem exists_nhds_zero_mul_expA_of_eventually {G : Subgroup Aˣ} {θ : ↥G �
 
 end ExpHelper
 
+/-- The indicator of an open and closed set times a locally constant function is locally
+constant (Mathlib's `LocallyConstant.indicator`). -/
+theorem isLocallyConstant_indicator_of_isClopen {X : Type*} [TopologicalSpace X] {s : Set X}
+    (hs : IsClopen s) {f : X → ℂ} (hf : IsLocallyConstant f) : IsLocallyConstant (s.indicator f) :=
+  (LocallyConstant.indicator ⟨f, hf⟩ hs).isLocallyConstant
+
 section Helpers
 
 variable (d : GGPData F)
