@@ -17,10 +17,9 @@ neighbourhoods of `1` (a locally profinite group). The distribution characters
 `f ↦ tr ρ(f)` (`Representation.traceOf`) of pairwise inequivalent irreducible admissible smooth
 representations of `G` are linearly independent (Casselman, *Introduction to the theory of
 admissible representations of p-adic reductive groups*, 1995 notes, Prop. 2.3.1, p. 25;
-Bernstein–Zelevinsky, *Representations of the group GL(n,F)*, Russian Math. Surveys 31:3 (1976),
-2.10 and 2.13).
+Renard, *Représentations des groupes réductifs p-adiques*, III.1.13).
 
-The proof follows Bernstein–Zelevinsky. Fix a compact open `K` fixing a nonzero vector of every
+The proof is a direct one along the lines of the Hecke-algebra argument. Fix a compact open `K` fixing a nonzero vector of every
 member of the family. For `f` a bi-`K`-invariant test function, the operators `ρ(f)` on `V^K`
 form an algebra (`exists_heckeOp_comp`, convolution; the unit is `μ(K)⁻¹ 1_K`), `V^K` is a simple
 module over it (`eq_bot_or_eq_of_heckeOp_mem`), and `V^K` determines `V`: an injective map
@@ -456,7 +455,7 @@ theorem toSubmodule_eq_bot_of_notMem {ρ : Representation ℂ G V} (hρ : ρ.IsI
     exact absurd Submodule.mem_top hv
 
 /-- `V^K` determines `V`: an injective map `V^K → W^K` commuting with the Hecke operators comes from
-an equivalence `V ≃ W` (Bernstein–Zelevinsky 1976, 2.10). -/
+an equivalence `V ≃ W`. -/
 theorem nonempty_equiv_of_heckeOp_comm (ρ : Representation ℂ G V) (σ : Representation ℂ G W)
     [ρ.IsSmooth] [σ.IsSmooth] (hρ : ρ.IsIrreducible) (hσ : σ.IsIrreducible)
     {K : Subgroup G} (hKo : IsOpen (K : Set G)) (hKc : IsCompact (K : Set G)) (φ : V →ₗ[ℂ] W)
@@ -645,7 +644,7 @@ variable (hG : ∀ U ∈ nhds (1 : G), ∃ K : Subgroup G,
 include hG
 
 /-- **Linear independence of characters** (Casselman, *Introduction to the theory of admissible
-representations of p-adic reductive groups*, Prop. 2.3.1; Bernstein–Zelevinsky 1976, 2.13): for a
+representations of p-adic reductive groups*, Prop. 2.3.1, p. 25; Renard III.1.13): for a
 group in which compact open subgroups form a basis of neighbourhoods of `1`, the distribution
 characters of pairwise inequivalent irreducible admissible representations are linearly
 independent. -/
