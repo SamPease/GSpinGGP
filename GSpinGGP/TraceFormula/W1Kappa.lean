@@ -9,7 +9,7 @@ import GSpinGGP.TraceFormula.W1InputData
 # The truncation function `κ_N` of Waldspurger 2010, §7.2
 
 Waldspurger (*Une formule intégrale reliée à la conjecture locale de Gross–Prasad*, Compositio
-Math. 146 (2010), §7.2, p. 1212) defines `κ_N` on `G(F) = SO(V)(F)`: left `U(F)`-invariant, right
+Math. 146 (2010), §7.2, Compositio p. 1212) defines `κ_N` on `G(F) = SO(V)(F)`: left `U(F)`-invariant, right
 `K`-invariant (`K` the stabilizer of the special lattice `R = R₀ ⊕ R_Z`), with restriction to
 `M(F) = A(F) G₀(F)` the characteristic function of the `a g₀` with `|val_F(a_i)| ≤ N` and
 `val_{R₀}(g₀⁻¹ v₀) ≥ −N` (`LuoDatum.kappa`).
@@ -652,9 +652,10 @@ theorem eventually_kappa_eq_one_of_decomp {ψ : NontrivialAddChar F} (I : L.W1In
     with N hA hG
   rw [kappa_eq_ite, ite_eq_left ⟨u, hu, a, hA, g₀, hG, k, hk, hg⟩]
 
-/-- **`kappa_spec` from the decomposition `G(F) = U(F) A(F) G₀(F) K`** (W1 §7.2, p. 1213:
-"On peut écrire `g = u a g₀ k`"): measurability holds unconditionally (`K` is open), and the
-decomposition gives `κ_N(g) = 1` for `N` large. -/
+/-- **`kappa_spec` from the decomposition `G(F) = U(F) A(F) G₀(F) K`**: the Iwasawa decomposition
+for `P = M U`, `M = A G₀`, and `K` (W1 §7.2, Compositio p. 1212: "Le groupe `K` est en bonne position
+relativement à `M`", with Tits, Corvallis, 3.3.2).  Measurability holds unconditionally (`K` is
+open), and the decomposition gives `κ_N(g) = 1` for `N` large. -/
 theorem kappa_spec_of_decomp {ψ : NontrivialAddChar F} (I : L.W1Input ψ)
     (hdec : ∀ g : ↥L.SOV, ∃ u : L.EndVˣ, u ∈ L.Nset ∧ ∃ a : L.EndVˣ, a ∈ L.SOV ∧
       (∀ v ∈ L.V0sub, L.asV (a : L.EndV) v = v) ∧

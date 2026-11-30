@@ -147,6 +147,11 @@ theorem isAdapted_basis : S.IsAdapted S.basis S.wt := by
 /-- **The flag `⟨v_0⟩ ⊂ ⋯ ⊂ ⟨v_0, …, v_{n−1}⟩`** of the grading. -/
 def flag (hQ : IsNondeg Q) : IsotropicFlag Q := S.isWtGrading.flag hQ
 
+/-- The members of `S.flag`: `Z_i` is spanned by the basis vectors of weight `≥ n + 1 − i`, i.e.
+by `v_0, …, v_{i−1}`. -/
+theorem flag_sub (hQ : IsNondeg Q) (i : Fin ((S.flag hQ).len + 1)) :
+    (S.flag hQ).sub i = Submodule.span F (S.basis '' {j | (S.n : ℤ) + 1 - i ≤ S.wt j}) := rfl
+
 end SpecialLattice
 
 namespace GGPData
