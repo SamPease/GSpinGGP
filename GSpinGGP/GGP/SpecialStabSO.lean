@@ -25,11 +25,9 @@ noncomputable section
 
 open Module
 
-set_option linter.unusedSectionVars false
-
 namespace GSpinGGP
 
-variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
+variable {F : Type} [NontriviallyNormedField F]
 
 namespace SpecialLattice
 
@@ -118,6 +116,8 @@ theorem polar_basis_eq_zero {i j : S.Idx} (h : S.wt i + S.wt j ≠ 0) :
   · rw [QuadraticMap.polar_comm]; exact ((mem_hypOrth.1 (hf l)) k').2
   · exact absurd (by ring) h
 
+variable [PAdicField F]
+
 /-- **The weights `v_i ↦ n − i`, `v'_i ↦ −(n − i)`, `V_an ↦ 0` form a grading of length `n`.** -/
 theorem isWtGrading : IsWtGrading Q S.basis S.wt S.n where
   orth i j h := by
@@ -131,6 +131,7 @@ theorem isWtGrading : IsWtGrading Q S.basis S.wt S.n where
     rcases i with (k | k) | l <;> simp only [wt] <;> omega
   exists_wt_eq w h1 h2 := ⟨Sum.inl (Sum.inl ⟨(S.n - w).toNat, by omega⟩), by simp [wt]; omega⟩
 
+omit [PAdicField F] in
 /-- `S` is adapted to its own basis and weights. -/
 theorem isAdapted_basis : S.IsAdapted S.basis S.wt := by
   refine ⟨fun k => ⟨_, Submodule.subset_span ⟨Sum.inl (Sum.inl k), rfl, by rw [basis_apply]; rfl⟩⟩,
@@ -156,7 +157,7 @@ end SpecialLattice
 
 namespace GGPData
 
-variable (d : GGPData F)
+variable [PAdicField F] (d : GGPData F)
 
 /-- **The Iwasawa decomposition for the stabilizer of a special lattice, in `SO(V)`**: for a
 special lattice `S` of `V`, every `y ∈ SO(V)` is `P(p) P(k)` with `p ∈ GSpin(V)` stabilizing

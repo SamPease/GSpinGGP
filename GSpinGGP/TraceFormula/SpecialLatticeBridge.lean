@@ -20,7 +20,9 @@ Gross–Prasad*, Compositio Math. 146 (2010), §7.1, arXiv p. 34) are transcribe
   with a uniformizer `ϖ`, `c ∈ ℤ` and the absolute value `absF`.
 
 `SpecialLattice.isSpecialLattice`: the lattice `S.R` of a `SpecialLattice` satisfies
-`IsSpecialLattice Q ϖ` for every uniformizer `ϖ`.  The dictionary: the hyperbolic system
+`IsSpecialLattice Q ϖ` for every uniformizer `ϖ`; conversely
+`LuoDatum.IsSpecialLattice.exists_specialLattice`: a lattice with `IsSpecialLattice Q ϖ` is `S.R`
+for some `SpecialLattice S`.  The dictionary: the hyperbolic system
 `w_i = v_{i−1}`, `w_{−i} = 2 v'_{i−1}` (`i = 1, …, n`), so that
 `bform(w_i, w_{−i}) = polar(v, v') = 1`;
 the same `V_an`; and `c` with `|ϖ|^c = r / ‖2‖`, so that W1's `q(v) = ½ Q v` has
@@ -36,11 +38,18 @@ variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 
 namespace LuoDatum
 
+/-- A uniformizer is nonzero. -/
+theorem IsUniformizer.ne_zero {ϖ : F} (hϖ : IsUniformizer ϖ) : ϖ ≠ 0 := by
+  rintro rfl
+  have h := hϖ.1
+  rw [absF_zero] at h
+  exact lt_irrefl _ h
+
 /-- A uniformizer for `absF` is one for `‖·‖`. -/
 theorem IsUniformizer.norm {ϖ : F} (hϖ : IsUniformizer ϖ) :
     0 < ‖ϖ‖ ∧ ‖ϖ‖ < 1 ∧ ∀ x : F, ‖x‖ < 1 → ‖x‖ ≤ ‖ϖ‖ := by
+  have hne := hϖ.ne_zero
   obtain ⟨h0, h1, hmax⟩ := hϖ
-  have hne : ϖ ≠ 0 := fun h => by rw [h, absF_zero] at h0; exact lt_irrefl _ h0
   refine ⟨norm_pos_iff.2 hne, ?_, fun x hx => absF_le_absF_iff.1 (hmax x
     (absF_lt_one_of_norm_lt_one hx))⟩
   by_contra h
@@ -187,5 +196,191 @@ theorem SpecialLattice.isSpecialLattice {U : Type*} [AddCommGroup U] [Module F U
         rw [norm_one] at this
         exact mul_le_of_le_one_left S.r_nonneg this
       · rw [hsum, hsumv]
+
+/-! ## Special lattices: from `IsSpecialLattice` to `SpecialLattice` -/
+
+section Converse
+
+variable {U : Type*} [AddCommGroup U] [Module F U] {Q : QuadraticForm F U}
+
+/-- `i ∈ {j ∈ [−n, n] : j ≠ 0}` iff `1 ≤ |i| ≤ n`. -/
+theorem mem_Icc_filter_ne_zero_iff {n : ℕ} {j : ℤ} :
+    j ∈ (Finset.Icc (-(n : ℤ)) n).filter (· ≠ 0) ↔ 1 ≤ |j| ∧ |j| ≤ n := by
+  simp only [Finset.mem_filter, Finset.mem_Icc]
+  constructor
+  · rintro ⟨⟨h1, h2⟩, h3⟩
+    exact ⟨Int.one_le_abs h3, abs_le.2 ⟨h1, h2⟩⟩
+  · rintro ⟨h1, h2⟩
+    exact ⟨abs_le.1 h2, fun h => by rw [h, abs_zero] at h1; omega⟩
+
+/-- **Coordinates in a hyperbolic system**: if `bform(w_i, w_j) = δ_{i,−j}` for
+`1 ≤ |i|, |j| ≤ n`, every `z` in the span of the `w_i` is `Σ_j bform(w_{−j}, z) w_j`. -/
+theorem eq_sum_bform_of_mem_span_hyp {n : ℕ} {w : ℤ → U}
+    (hgram : ∀ i j : ℤ, 1 ≤ |i| → |i| ≤ n → 1 ≤ |j| → |j| ≤ n →
+      bform Q (w i) (w j) = if i + j = 0 then 1 else 0)
+    {z : U} (hz : z ∈ Submodule.span F (w '' {i : ℤ | 1 ≤ |i| ∧ |i| ≤ n})) :
+    z = ∑ j ∈ (Finset.Icc (-(n : ℤ)) n).filter (· ≠ 0), bform Q (w (-j)) z • w j := by
+  classical
+  have hgram' : ∀ i j : ℤ, 1 ≤ |i| → |i| ≤ n → 1 ≤ |j| → |j| ≤ n →
+      bform Q (w (-j)) (w i) = if i = j then 1 else 0 := by
+    intro i j hi1 hi2' hj1 hj2
+    rw [hgram _ _ (by rwa [abs_neg]) (by rwa [abs_neg]) hi1 hi2']
+    by_cases h : i = j
+    · simp [h]
+    · rw [ite_eq_right (by omega), ite_eq_right h]
+  induction hz using Submodule.span_induction with
+  | mem z hz =>
+    obtain ⟨i, hi, rfl⟩ := hz
+    rw [Finset.sum_eq_single i]
+    · rw [hgram' i i hi.1 hi.2 hi.1 hi.2]; simp
+    · intro j hj hji
+      have hj' := mem_Icc_filter_ne_zero_iff.1 hj
+      rw [hgram' i j hi.1 hi.2 hj'.1 hj'.2, ite_eq_right (Ne.symm hji), zero_smul]
+    · intro hi'; exact absurd (mem_Icc_filter_ne_zero_iff.2 hi) hi'
+  | zero => simp
+  | add x y _ _ hx hy =>
+    conv_lhs => rw [hx, hy]
+    rw [← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun j _ => by rw [map_add, add_smul]
+  | smul a x _ hx =>
+    conv_lhs => rw [hx]
+    rw [Finset.smul_sum]
+    exact Finset.sum_congr rfl fun j _ => by rw [map_smul, smul_eq_mul, mul_smul]
+
+/-- **A special lattice in the sense of `LuoDatum.IsSpecialLattice` is a `SpecialLattice`**
+(W1 §7.1, with `q(·,·) = bform Q` versus `q(·,·) = polar Q`): for a hyperbolic system `(w_i)`, an
+anisotropic `U_an` and `c`, take `v_i = w_{i+1}`, `v'_i = ½ w_{-(i+1)}`, and `r = ‖2 ϖ^c‖`.  The
+polar-orthogonal of the system is `U_an` (`U = Z ⊕ U_an`).  Converse of
+`SpecialLattice.isSpecialLattice`. -/
+theorem LuoDatum.IsSpecialLattice.exists_specialLattice {ϖ : F} (hϖ : ϖ ≠ 0) {R : Set U}
+    (h : IsSpecialLattice Q ϖ R) : ∃ S : SpecialLattice Q, S.R = R := by
+  classical
+  obtain ⟨Uan, n, w, c, hUan, hgram, horth, hspan, hatt, rfl⟩ := h
+  have h2 : (2 : F) ≠ 0 := two_ne_zero
+  have hpol : ∀ x y : U, QuadraticMap.polar Q x y = 2 * bform Q x y :=
+    fun x y => polar_eq_two_mul_bform Q x y
+  have hi2 : (2 : F) * ⅟(2 : F) = 1 := mul_invOf_self 2
+  set v : Fin n → U := fun i => w ((i : ℕ) + 1) with hv
+  set v' : Fin n → U := fun i => ⅟(2 : F) • w (-((i : ℕ) + 1 : ℤ)) with hv'
+  have habs : ∀ k : Fin n, |((k : ℕ) : ℤ) + 1| = (k : ℕ) + 1 := fun k => abs_of_pos (by omega)
+  have hS1 : ∀ k : Fin n, 1 ≤ |((k : ℕ) : ℤ) + 1| ∧ |((k : ℕ) : ℤ) + 1| ≤ n := fun k => by
+    rw [habs]; omega
+  have hS2 : ∀ k : Fin n, 1 ≤ |-(((k : ℕ) : ℤ) + 1)| ∧ |-(((k : ℕ) : ℤ) + 1)| ≤ n := fun k => by
+    rw [abs_neg, habs]; omega
+  have pvv' : ∀ i j, QuadraticMap.polar Q (v i) (v' j) = if i = j then 1 else 0 := by
+    intro i j
+    simp only [hv, hv', hpol, map_smul, smul_eq_mul]
+    rw [hgram _ _ (hS1 i).1 (hS1 i).2 (hS2 j).1 (hS2 j).2, ← mul_assoc, hi2, one_mul]
+    by_cases hij : i = j
+    · subst hij; simp
+    · rw [ite_eq_right hij, ite_eq_right]; intro h; exact hij (Fin.ext (by omega))
+  have pvv : ∀ i j, QuadraticMap.polar Q (v i) (v j) = 0 := by
+    intro i j
+    simp only [hv, hpol]
+    rw [hgram _ _ (hS1 i).1 (hS1 i).2 (hS1 j).1 (hS1 j).2, ite_eq_right (by omega), mul_zero]
+  have pv'v' : ∀ i j, QuadraticMap.polar Q (v' i) (v' j) = 0 := by
+    intro i j
+    simp only [hv', hpol, map_smul, LinearMap.smul_apply, smul_eq_mul]
+    rw [hgram _ _ (hS2 i).1 (hS2 i).2 (hS2 j).1 (hS2 j).2, ite_eq_right (by omega)]
+    simp
+  -- `x ∈ hypOrth` iff `bform(w_j, x) = 0` for all `j`
+  have hmem : ∀ x : U, x ∈ hypOrth Q v v' ↔
+      ∀ j : ℤ, 1 ≤ |j| → |j| ≤ n → bform Q (w j) x = 0 := by
+    intro x
+    rw [mem_hypOrth]
+    constructor
+    · intro hx j hj1 hj2
+      obtain ⟨k, rfl | rfl⟩ := exists_fin_of_one_le_abs hj1 hj2
+      · have := (hx k).1
+        simp only [hv, hpol, mul_eq_zero, h2, false_or] at this
+        exact this
+      · have := (hx k).2
+        simp only [hv', hpol, map_smul, LinearMap.smul_apply, smul_eq_mul, mul_eq_zero, h2,
+          false_or] at this
+        exact this.resolve_left (by rw [invOf_eq_inv]; exact inv_ne_zero h2)
+    · intro hx k
+      refine ⟨?_, ?_⟩
+      · simp only [hv, hpol]; rw [hx _ (hS1 k).1 (hS1 k).2, mul_zero]
+      · simp only [hv', hpol, map_smul, LinearMap.smul_apply, smul_eq_mul]
+        rw [hx _ (hS2 k).1 (hS2 k).2]; simp
+  set T : Finset ℤ := (Finset.Icc (-(n : ℤ)) n).filter (· ≠ 0) with hT
+  have hTmem : ∀ j, j ∈ T ↔ 1 ≤ |j| ∧ |j| ≤ n := fun j => mem_Icc_filter_ne_zero_iff
+  have hexp : ∀ z ∈ Submodule.span F (w '' {i : ℤ | 1 ≤ |i| ∧ |i| ≤ n}),
+      z = ∑ j ∈ T, bform Q (w (-j)) z • w j := fun z hz => eq_sum_bform_of_mem_span_hyp hgram hz
+  have hVan : hypOrth Q v v' = Uan := by
+    ext x
+    rw [hmem]
+    constructor
+    · intro hx
+      have hx' : x ∈ Submodule.span F (w '' {i : ℤ | 1 ≤ |i| ∧ |i| ≤ n}) ⊔ Uan := by
+        rw [hspan]; trivial
+      obtain ⟨z, hz, u, hu, rfl⟩ := Submodule.mem_sup.1 hx'
+      have hz0 : z = 0 := by
+        rw [hexp z hz]
+        refine Finset.sum_eq_zero fun j hj => ?_
+        have hj' := (hTmem j).1 hj
+        have h1 := hx (-j) (by rw [abs_neg]; exact hj'.1) (by rw [abs_neg]; exact hj'.2)
+        rw [map_add, horth (-j) (by rw [abs_neg]; exact hj'.1) (by rw [abs_neg]; exact hj'.2) u hu,
+          add_zero] at h1
+        rw [h1, zero_smul]
+      rw [hz0, zero_add]; exact hu
+    · intro hx j hj1 hj2
+      exact horth j hj1 hj2 x hx
+  -- the norms
+  have hc0 : ϖ ^ c * 2 ≠ 0 := mul_ne_zero (zpow_ne_zero c hϖ) h2
+  have hn2 : ‖⅟(2 : F)‖ * ‖(2 : F)‖ = 1 := by rw [← norm_mul, invOf_mul_self, norm_one]
+  have hn2pos : 0 < ‖(2 : F)‖ := norm_pos_iff.2 h2
+  have hQle : ∀ y : U, absF (⅟(2 : F) * Q y) ≤ absF ϖ ^ c ↔ ‖Q y‖ ≤ ‖ϖ ^ c * 2‖ := by
+    intro y
+    rw [← absF_zpow, absF_le_absF_iff, norm_mul, norm_mul]
+    constructor
+    · intro hle
+      have := mul_le_mul_of_nonneg_right hle hn2pos.le
+      rwa [mul_comm ‖⅟(2 : F)‖, mul_assoc, hn2, mul_one] at this
+    · intro hle
+      have := mul_le_mul_of_nonneg_left hle (norm_nonneg (⅟(2 : F)))
+      rw [mul_comm ‖ϖ ^ c‖, ← mul_assoc, hn2, one_mul] at this
+      exact this
+  have hQeq : ∀ y : U, absF (⅟(2 : F) * Q y) = absF ϖ ^ c → ‖Q y‖ = ‖ϖ ^ c * 2‖ := by
+    intro y hy
+    have h1 : ‖⅟(2 : F) * Q y‖ = ‖ϖ ^ c‖ := by
+      rw [← absF_zpow] at hy
+      exact le_antisymm (absF_le_absF_iff.1 hy.le) (absF_le_absF_iff.1 hy.ge)
+    rw [norm_mul] at h1
+    rw [norm_mul, ← h1, mul_comm ‖⅟(2 : F)‖, mul_assoc, hn2, mul_one]
+  have hone : ∀ a : F, absF a ≤ 1 ↔ ‖a‖ ≤ 1 := fun a => by
+    have := absF_le_absF_iff (a := a) (b := 1)
+    rwa [absF_one, norm_one] at this
+  refine ⟨⟨n, v, v', pvv', pvv, pv'v', fun x hx => hUan x (hVan ▸ hx), ‖ϖ ^ c * 2‖,
+    ⟨_, hc0, rfl⟩, fun hne => ?_⟩, ?_⟩
+  · rw [hVan] at hne ⊢
+    obtain ⟨y, hy, hQy⟩ := hatt hne
+    exact ⟨y, hy, hQeq y hQy⟩
+  · have hsum : ∀ b : Fin n → F, ∑ i, b i • (ϖ ^ c • w (-((i : ℕ) + 1 : ℤ))) =
+        ∑ i, (b i * (ϖ ^ c * 2)) • v' i := by
+      intro b
+      refine Finset.sum_congr rfl fun i _ => ?_
+      simp only [hv', smul_smul]
+      congr 1
+      rw [mul_assoc, mul_assoc, hi2, mul_one]
+    ext x
+    simp only [SpecialLattice.R, SpecialLattice.Van, hVan, Set.mem_ofPred_eq]
+    constructor
+    · rintro ⟨a, b, y, ha, hb, hy, hQy, rfl⟩
+      refine ⟨a, fun i => b i * (ϖ ^ c * 2)⁻¹, y, fun i => (hone _).2 (ha i), fun i => ?_, hy,
+        (hQle y).2 hQy, ?_⟩
+      · rw [hone, norm_mul, norm_inv, mul_inv_le_iff₀ (norm_pos_iff.2 hc0), one_mul]
+        exact hb i
+      · rw [hsum]
+        congr 2
+        exact Finset.sum_congr rfl fun i _ => by rw [inv_mul_cancel_right₀ hc0]
+    · rintro ⟨a, b, y, ha, hb, hy, hQy, rfl⟩
+      refine ⟨a, fun i => b i * (ϖ ^ c * 2), y, fun i => (hone _).1 (ha i), fun i => ?_, hy,
+        (hQle y).1 hQy, ?_⟩
+      · rw [norm_mul]
+        exact mul_le_of_le_one_left (norm_nonneg _) ((hone _).1 (hb i))
+      · rw [hsum]
+
+end Converse
 
 end GSpinGGP
