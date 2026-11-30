@@ -201,6 +201,37 @@ private theorem exists_nhds_expA_aL_add_conj (hW : IsHypPlane d.QW) :
       _ = d.aL w * ((h : d.ambientˣ) : d.ambient) := by rw [this]
   simp only [← mul_assoc, hc.eq]
 
+/-- **`e^{(T, 0)} ∈ A_G(F)` for `T ∈ gspin(W)` near `0`** when `W` is a hyperbolic plane
+(`GSpin(W)` is central in `G`). -/
+theorem eventually_expA_fst_mem_AG (hW : IsHypPlane d.QW) :
+    ∀ᶠ T in 𝓝 (0 : CliffordAlgebra d.QW), T ∈ gspin d.QW →
+      ∃ a ∈ d.AG, ((a : d.ambientˣ) : d.ambient) = expA F ((T, 0) : d.ambient) := by
+  have hc : Tendsto (fun T : CliffordAlgebra d.QW => ((T, 0) : CliffordAlgebra d.QW × F))
+      (𝓝 0) (𝓝 0) := by
+    have := (continuous_id.prodMk (continuous_const (y := (0 : F)))).tendsto
+      (0 : CliffordAlgebra d.QW)
+    simp only [id] at this
+    rwa [Prod.mk_zero_zero] at this
+  filter_upwards [hc.eventually (d.eventually_expA_aL_mem_AG hW)] with T hT hTg
+  obtain ⟨a, ha, he⟩ := hT hTg
+  refine ⟨a, ha, he.trans ?_⟩
+  simp [aL]
+
+/-- **`e^{(T, 0) + g Y g⁻¹} = e^{(T, 0)} e^{g Y g⁻¹}`** for `T` even, `(T, 0)` small and `Y ∈ 𝔤`
+small (`W` a hyperbolic plane: `(T, 0)` commutes with `𝔤` and with `G(F)`). -/
+theorem exists_nhds_expA_fst_add_conj (hW : IsHypPlane d.QW) :
+    ∃ U ∈ 𝓝 (0 : d.ambient), ∀ T : CliffordAlgebra d.QW, T ∈ evenOdd d.QW 0 →
+      ((T, 0) : d.ambient) ∈ U → ∀ (h : ↥d.G), ∀ Y ∈ U, Y ∈ d.lie →
+        expA F (((T, 0) : d.ambient) +
+            ((h : d.ambientˣ) : d.ambient) * Y * ((h⁻¹ : d.ambientˣ) : d.ambient)) =
+          expA F ((T, 0) : d.ambient) *
+            expA F (((h : d.ambientˣ) : d.ambient) * Y * ((h⁻¹ : d.ambientˣ) : d.ambient)) := by
+  obtain ⟨U, hU, h⟩ := d.exists_nhds_expA_aL_add_conj hW
+  refine ⟨U, hU, fun T hT hTU g Y hY hYl => ?_⟩
+  have e : d.aL (T, 0) = ((T, 0) : d.ambient) := by simp [aL]
+  have := h (T, 0) hT (by rw [e]; exact hTU) g Y hY hYl
+  rwa [e] at this
+
 end ExpAG
 
 /-! ## Injectivity of `exp` modulo `A_G(F)` on the slice -/

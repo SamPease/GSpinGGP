@@ -6,6 +6,7 @@ import GSpinGGP.TraceFormula.HypPlaneW1Input
 import GSpinGGP.TraceFormula.HypPlaneSliceNbhd
 import GSpinGGP.TraceFormula.MeasH0Conj
 import GSpinGGP.Foundations.IntegralImage
+import GSpinGGP.TraceFormula.CentralCharKer
 
 /-!
 # The kernel identity of the descent when `W` is a hyperbolic plane
@@ -323,7 +324,73 @@ theorem exists_nhds_expA_fst_mem_AG_chi (hW : IsHypPlane d.QW) (χ : CentralChar
     ∃ c ∈ 𝓝 (0 : CliffordAlgebra d.QW), ∀ T ∈ c, T ∈ soSub d.QW →
       ∃ a : ↥d.AG, (((a : ↥d.G) : d.ambientˣ) : d.ambient) =
         expA F ((T, 0) : d.ambient) ∧ χ.toHom a = 1 := by
-  sorry
+  classical
+  letI := isTopologicalRing_of_moduleTopology F d.ambient
+  -- `ker χ` is open in `A_G(F)`, hence cut out by an open set of `A × Aᵐᵒᵖ`
+  set ι : ↥d.AG → d.ambient × d.ambientᵐᵒᵖ := fun a =>
+    Units.embedProduct d.ambient ((a : ↥d.G) : d.ambientˣ) with hιdef
+  have hι : Topology.IsInducing ι :=
+    Units.isEmbedding_embedProduct.isInducing.comp
+      (IsInducing.subtypeVal.comp IsInducing.subtypeVal)
+  obtain ⟨V, hVo, hV⟩ := hι.isOpen_iff.1 χ.isOpen_ker
+  have h1V : ι 1 ∈ V := by
+    have : (1 : ↥d.AG) ∈ (χ.toHom.ker : Set ↥d.AG) := χ.toHom.ker.one_mem
+    rw [← hV] at this; exact this
+  -- `T ↦ (e^{(T,0)}, e^{(-T,0)})` is continuous at `0` with value `ι 1`
+  have hfst : Continuous fun T : CliffordAlgebra d.QW => ((T, 0) : d.ambient) :=
+    continuous_id.prodMk continuous_const
+  have hneg : Continuous fun T : CliffordAlgebra d.QW => ((-T, 0) : d.ambient) :=
+    continuous_neg.prodMk continuous_const
+  have e0 : ((-(0 : CliffordAlgebra d.QW), (0 : CliffordAlgebra d.QV)) : d.ambient) = 0 := by
+    rw [neg_zero]; rfl
+  have hexp0 : ContinuousAt (expA F : d.ambient → d.ambient) 0 :=
+    HypVAux.continuousAt_expA_zero (F := F) (A := d.ambient)
+  have hcont : ContinuousAt (fun T : CliffordAlgebra d.QW =>
+      (expA F ((T, 0) : d.ambient), MulOpposite.op (expA F ((-T, 0) : d.ambient)))) 0 := by
+    refine ContinuousAt.prodMk ?_ ?_
+    · exact ContinuousAt.comp_of_eq hexp0 hfst.continuousAt rfl
+    · exact MulOpposite.continuous_op.continuousAt.comp
+        (ContinuousAt.comp_of_eq hexp0 hneg.continuousAt e0)
+  have hVn : (fun T : CliffordAlgebra d.QW =>
+      (expA F ((T, 0) : d.ambient), MulOpposite.op (expA F ((-T, 0) : d.ambient)))) ⁻¹' V ∈
+      𝓝 (0 : CliffordAlgebra d.QW) := by
+    refine hcont.preimage_mem_nhds (hVo.mem_nhds ?_)
+    convert h1V using 1
+    simp [hιdef, Units.embedProduct, Prod.mk_zero_zero, expA_zero_eq_one]
+  -- `e^{(T,0)} e^{(-T,0)} = 1` near `0`
+  obtain ⟨U, hU, hadd⟩ := expA_add_of_commute F (A := d.ambient)
+  have hU1 : (fun T : CliffordAlgebra d.QW => ((T, 0) : d.ambient)) ⁻¹' U ∈
+      𝓝 (0 : CliffordAlgebra d.QW) :=
+    hfst.continuousAt.preimage_mem_nhds (by exact hU)
+  have hU2 : (fun T : CliffordAlgebra d.QW => ((-T, 0) : d.ambient)) ⁻¹' U ∈
+      𝓝 (0 : CliffordAlgebra d.QW) :=
+    hneg.continuousAt.preimage_mem_nhds (by show U ∈ 𝓝 (((-(0 : CliffordAlgebra d.QW),
+      (0 : CliffordAlgebra d.QV)) : d.ambient)); rw [e0]; exact hU)
+  have hev : ∀ᶠ T in 𝓝 (0 : CliffordAlgebra d.QW), T ∈ soSub d.QW →
+      ∃ a : ↥d.AG, (((a : ↥d.G) : d.ambientˣ) : d.ambient) =
+        expA F ((T, 0) : d.ambient) ∧ χ.toHom a = 1 := by
+    filter_upwards [hVn, hU1, hU2, d.eventually_expA_fst_mem_AG hW] with
+      T hTV hTU1 hTU2 hAG hT
+    obtain ⟨a, ha, he⟩ := hAG hT.1
+    refine ⟨⟨a, ha⟩, he, ?_⟩
+    have hinv : (((a⁻¹ : ↥d.G) : d.ambientˣ) : d.ambient) = expA F ((-T, 0) : d.ambient) := by
+      have h1 : expA F ((T, 0) : d.ambient) * expA F ((-T, 0) : d.ambient) = 1 := by
+        rw [← hadd _ hTU1 _ hTU2 (Commute.prod ((Commute.refl T).neg_right)
+          (Commute.zero_left _))]
+        rw [show ((T, 0) : d.ambient) + ((-T, 0) : d.ambient) = 0 by
+          rw [Prod.mk_add_mk, add_neg_cancel, add_zero]; rfl, expA_zero_eq_one]
+      rw [← he] at h1
+      have := Units.inv_eq_of_mul_eq_one_right h1
+      simpa using this
+    have hιa : ι ⟨a, ha⟩ = (expA F ((T, 0) : d.ambient),
+        MulOpposite.op (expA F ((-T, 0) : d.ambient))) := by
+      simp only [hιdef, Units.embedProduct_apply]
+      rw [he, ← hinv]
+      rfl
+    have : (⟨a, ha⟩ : ↥d.AG) ∈ (χ.toHom.ker : Set ↥d.AG) := by
+      rw [← hV]; show ι ⟨a, ha⟩ ∈ V; rw [hιa]; exact hTV
+    exact this
+  exact ⟨_, hev, fun T hT => hT⟩
 
 /-- **`H(F) ∩ A_G(F)·exp(slice)` near `1`** (`W` a hyperbolic plane): if `a e^B ∈ H(F)` with
 `a ∈ A_G(F)` and `B = (0, B_V) ∈ 𝔤⁰` conjugate to a small element, then `B_V` is the
