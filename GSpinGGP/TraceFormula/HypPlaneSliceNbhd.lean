@@ -1040,6 +1040,33 @@ theorem exists_hypW_veryCuspidal_descent (hW : IsHypPlane d.QW) (χ : CentralCha
 
 end Assembly
 
+/-! ## `Lie(A_G) = gspin(W) ⊕ F·(0, 1)`: public forms -/
+
+section PublicAG
+
+/-- **The slice decomposition**: for `Y ∈ 𝔤`, `Y = (Y_W, t·1) + (0, Y_V − t·1)` with
+`(0, Y_V − t·1) ∈ 𝔤⁰`, `t` the `V`-scalar coordinate of `Y`. -/
+theorem slice_decomp_of_mem_lie {Y : d.ambient} (hY : Y ∈ d.lie) :
+    ((0, Y.2 - algebraMap F _ (d.cenCoord Y).2) : d.ambient) ∈ d.lie0 ∧
+      Y = ((Y.1, algebraMap F _ (d.cenCoord Y).2) : d.ambient) +
+        ((0, Y.2 - algebraMap F _ (d.cenCoord Y).2) : d.ambient) :=
+  d.slice_decomp hY
+
+/-- `(w, t·1)` commutes with every element of `𝔤` when `w` is even (`W` a hyperbolic plane). -/
+theorem commute_pair_algebraMap_of_hypW (hW : IsHypPlane d.QW) {w : CliffordAlgebra d.QW}
+    (hw : w ∈ evenOdd d.QW 0) (t : F) {Y : d.ambient} (hY : Y ∈ d.lie) :
+    Commute ((w, algebraMap F _ t) : d.ambient) Y :=
+  d.aL_commute hW (w := (w, t)) hw hY
+
+/-- **`e^{(w, t·1)} ∈ A_G(F)` for `(w, t) ∈ gspin(W) × F` near `0`** (`W` a hyperbolic plane). -/
+theorem eventually_expA_pair_algebraMap_mem_AG (hW : IsHypPlane d.QW) :
+    ∀ᶠ w in 𝓝 (0 : CliffordAlgebra d.QW × F), w.1 ∈ gspin d.QW →
+      ∃ a ∈ d.AG, ((a : d.ambientˣ) : d.ambient) =
+        expA F ((w.1, algebraMap F _ w.2) : d.ambient) :=
+  d.eventually_expA_aL_mem_AG hW
+
+end PublicAG
+
 end GGPData
 
 end GSpinGGP

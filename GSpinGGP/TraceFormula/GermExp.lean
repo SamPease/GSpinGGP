@@ -20,7 +20,7 @@ Waldspurger 2010 §3.1, `𝔤 = 𝔷 ⊕ 𝔤⁰`):
 * centralizers: `𝔤_y = 𝔤_X`, `𝔤⁰_y = 𝔤⁰_X` and `G_y = Z_G(X)`
   (`exists_nhds_commute_expA_conj_iff`);
 * nilpotent elements of `𝔤_y` lie in `𝔤⁰` (they are orthogonal to the centre `𝔷`);
-* `χ = 1` on `e^{𝔷}` near `0`;
+* `χ = 1` on `e^Z ∈ A_G(F)` for `Z` near `0`, in particular on `e^{𝔷}`;
 * `exists_nhds_hasGermExpansion_of_lie`: the local expansion of `θ'` at `X` gives one of `θ` at
   `y`;
 * `exists_isOrbitMeasure_isJHat_of_mem_nilReg`: regular orbits of `𝔤⁰_X` carry a genuine `ĵ`
@@ -127,14 +127,12 @@ theorem mem_lie0_of_isNilpotent {N : d.ambient} (hN : N ∈ d.lie) (hn : IsNilpo
   rw [hZ, sub_zero] at h0
   exact h0
 
-/-- **`χ = 1` on `e^{𝔷}` near `0`**: for `w` near `0`, every `a ∈ A_G(F)` with value `e^{cenAlg w}`
-has `χ(a) = 1` (`ker χ` is open in `A_G(F)`, whose topology is induced from `(C(W) × C(V))^×`,
-i.e. by `a ↦ (a, a⁻¹)`, and `a⁻¹ = e^{−cenAlg w}` is near `1` together with `a`). -/
-theorem eventually_centralChar_expA_cenAlg (χ : CentralCharOn d) :
-    ∀ᶠ w in 𝓝 (0 : F × F), ∀ a : ↥d.AG,
-      (((a : ↥d.G) : d.ambientˣ) : d.ambient) = expA F (d.cenAlg w) → χ.toHom a = 1 := by
-  letI := isTopologicalRing_of_moduleTopology F d.ambient
-  -- `ker χ` comes from an open set of units
+/-- **`χ = 1` on `e^Z ∈ A_G(F)` for `Z` near `0`**: `ker χ` is open in `A_G(F)`, whose topology is
+induced from `(C(W) × C(V))^×`, and `a = e^Z`, `a⁻¹ = e^{−Z}` are near `1` together. -/
+theorem eventually_centralChar_expA (χ : CentralCharOn d) :
+    ∀ᶠ Z in 𝓝 (0 : d.ambient), ∀ a : ↥d.AG,
+      (((a : ↥d.G) : d.ambientˣ) : d.ambient) = expA F Z → χ.toHom a = 1 := by
+  let _ := isTopologicalRing_of_moduleTopology F d.ambient
   have hind : Topology.IsInducing (fun a : ↥d.AG => ((a : ↥d.G) : d.ambientˣ)) :=
     Topology.IsInducing.subtypeVal.comp Topology.IsInducing.subtypeVal
   obtain ⟨V, hVo, hV⟩ := hind.isOpen_iff.mp χ.isOpen_ker
@@ -145,39 +143,38 @@ theorem eventually_centralChar_expA_cenAlg (χ : CentralCharOn d) :
   have hVn : V ∈ 𝓝 (1 : d.ambientˣ) := hVo.mem_nhds h1V
   rw [Units.isEmbedding_embedProduct.isInducing.nhds_eq_comap] at hVn
   obtain ⟨T, hT, hTV⟩ := Filter.mem_comap.mp hVn
-  -- `w ↦ (e^{cenAlg w}, op e^{−cenAlg w})` tends to `(1, op 1)`
-  have hc : Tendsto (fun w : F × F => (expA F (d.cenAlg w), MulOpposite.op (expA F (-d.cenAlg w))))
+  have hc : Tendsto (fun Z : d.ambient => (expA F Z, MulOpposite.op (expA F (-Z))))
       (𝓝 0) (𝓝 (Units.embedProduct d.ambient 1)) := by
     have he := continuousAt_expA_at_zero F (A := d.ambient)
-    have hz : Tendsto (fun w : F × F => d.cenAlg w) (𝓝 0) (𝓝 0) := by
-      have := d.continuous_cenAlg.tendsto (0 : F × F)
-      rwa [map_zero] at this
-    have hzn : Tendsto (fun w : F × F => -d.cenAlg w) (𝓝 0) (𝓝 0) := by
-      have := hz.neg
+    have hzn : Tendsto (fun Z : d.ambient => -Z) (𝓝 0) (𝓝 0) := by
+      have := (continuous_neg (G := d.ambient)).tendsto 0
       rwa [neg_zero] at this
-    have h1 := he.tendsto.comp hz
+    have h1 := he.tendsto
     have h2 := he.tendsto.comp hzn
-    rw [expA_zero_eq_one] at h2
-    rw [expA_zero_eq_one] at h1
+    rw [expA_zero_eq_one] at h1 h2
     simp only [Units.embedProduct_apply, Units.val_one, inv_one, MulOpposite.op_one]
     exact h1.prodMk_nhds (MulOpposite.continuous_op.tendsto 1 |>.comp h2)
   obtain ⟨U, hU, hinv⟩ := expA_mul_expA_neg F (A := d.ambient)
-  have hz : Tendsto (fun w : F × F => d.cenAlg w) (𝓝 0) (𝓝 0) := by
-    have := d.continuous_cenAlg.tendsto (0 : F × F)
-    rwa [map_zero] at this
-  filter_upwards [hc hT, hz hU] with w hwT hwU a ha
-  have hai : (((a : ↥d.G) : d.ambientˣ)⁻¹ : d.ambientˣ) = expA F (-d.cenAlg w) := by
-    have h := hinv _ hwU
+  filter_upwards [hc hT, hU] with Z hZT hZU a ha
+  have hai : (((a : ↥d.G) : d.ambientˣ)⁻¹ : d.ambientˣ) = expA F (-Z) := by
+    have h := hinv _ hZU
     rw [← ha] at h
-    exact (Units.inv_eq_of_mul_eq_one_right h)
+    exact Units.inv_eq_of_mul_eq_one_right h
   have hmem : ((a : ↥d.G) : d.ambientˣ) ∈ V := by
     apply hTV
     simp only [Set.mem_preimage, Units.embedProduct_apply]
     rw [ha, hai]
-    exact hwT
+    exact hZT
   have : a ∈ (fun a : ↥d.AG => ((a : ↥d.G) : d.ambientˣ)) ⁻¹' V := hmem
   rw [hV] at this
   exact this
+
+/-- **`χ = 1` on `e^{𝔷}` near `0`**: for `w` near `0`, every `a ∈ A_G(F)` with value `e^{cenAlg w}`
+has `χ(a) = 1` (`eventually_centralChar_expA`). -/
+theorem eventually_centralChar_expA_cenAlg (χ : CentralCharOn d) :
+    ∀ᶠ w in 𝓝 (0 : F × F), ∀ a : ↥d.AG,
+      (((a : ↥d.G) : d.ambientˣ) : d.ambient) = expA F (d.cenAlg w) → χ.toHom a = 1 :=
+  (d.continuous_cenAlg.tendsto' 0 0 (map_zero _)).eventually (d.eventually_centralChar_expA χ)
 
 variable (ψ : NontrivialAddChar F)
 
