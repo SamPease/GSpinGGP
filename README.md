@@ -56,9 +56,9 @@ present, a single unproved step (`sorry`).
 
 As of November 2026:
 
-- The project builds with 36 declarations containing `sorry`. The main theorem `local_ggp`
-  depends on 17 of them. One is the whole case `F = ℝ, ℂ`, `local_ggp_of_not_isUltrametricDist`.
-  The other 16 are on the path of the non-archimedean case and are of two kinds: the analytic core
+- The project builds with 35 declarations containing `sorry`. The main theorem `local_ggp`
+  depends on 16 of them. One is the whole case `F = ℝ, ℂ`, `local_ggp_of_not_isUltrametricDist`.
+  The other 15 are on the path of the non-archimedean case and are of two kinds: the analytic core
   of the local trace formula (Thesis Ch. 8–12, e.g. the bound on the kernel of the distribution `J`
   and its spectral expansion), and published results that the dissertation adapts to general spin
   groups (see below), plus some smaller lemmas. A `sorry` is a step this project still owes.
@@ -70,7 +70,8 @@ As of November 2026:
   and `waldspurger2010_lemme_6_1_exists_thetaF` (Waldspurger's `θ_f` on `so(V)`), intended as an
   input of the descent when `W` is a hyperbolic plane (`exists_isThetaFW1_of_hypW`).
   `tits_iwasawa_specialStab` (the Iwasawa decomposition for a special maximal compact subgroup
-  in lattice form) enters through the existence of special presentations (`exists_specialK`).
+  in lattice form) enters through the existence of special presentations (`exists_specialK`)
+  and through the decomposition `g = u a g₀ k` of Waldspurger 2010, §7.2 (`kappa_spec`).
   Among those used: `weyl_integration_exists` (the Weyl integration formula) and the three on
   Beuzart-Plessis's `θ_f` of a strongly cuspidal function, `waldspurger2010_lemme_5_3`,
   `waldspurger2010_cor_5_9` and `bp_thm_5_5_1_iv`, through `thetaF`, which is Beuzart-Plessis's
