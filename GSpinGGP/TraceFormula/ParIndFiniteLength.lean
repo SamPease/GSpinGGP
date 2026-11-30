@@ -32,7 +32,11 @@ namespace GSpinGGP
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 
-/-- **`hc_vMult_eq_mult_parInd` from admissibility of `σ` and finite length of `i_P^G(σ)^∞`.** -/
+/-- **`hc_vMult_eq_mult_parInd` from admissibility of `σ` and finite length of `i_P^G(σ)^∞`.**
+Both hypotheses are open: `hσ` is not among the literature assumptions for the Levi, and finite
+length is printed for the smooth induction `i_P^G(σ^∞)`, which is not identified here with the
+smooth vectors of `i_P^G(σ)`.  The hypothesis that `D` is a tempered induction datum is not
+needed. -/
 theorem hc_vMult_eq_mult_parInd_of_isAdmissible_isFiniteLength (ψ : NontrivialAddChar F)
     (d : GGPData F) (η : CentralCharOn d) (D : d.ParIndData) (hσ : IsAdmissible D.σ)
     (hfin : IsFiniteLength (MonoidAlgebra ℂ ↥d.G) (smoothRep (d.parInd D)).asModule)
