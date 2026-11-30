@@ -328,6 +328,81 @@ theorem exists_ratAt_lift_of_similitude {Q : QuadraticForm F V} (hQ : IsNondeg Q
   set uL := bcGSpin Q u with huL_def
   have huL : (specP _ uL : (Kb ⊗[F] V) →ₗ[Kb] (Kb ⊗[F] V)) = (rF : V →ₗ[F] V).baseChange Kb := by
     rw [huL_def, specP_bcGSpin, hu]
+  have huL_E : ∀ e ∈ E, specP _ uL e = -e := by
+    intro e he
+    refine mem_baseChange_induction (P := fun e => specP _ uL e = -e) (by simp)
+      (fun x x' hx hx' => by rw [map_add, hx, hx', neg_add]) (fun c a ha => ?_) he
+    have h := LinearMap.congr_fun huL (c ⊗ₜ a)
+    rw [LinearEquiv.coe_coe] at h
+    rw [h, LinearMap.baseChange_tmul, LinearEquiv.coe_coe, hr_left a ha, TensorProduct.tmul_neg]
+  have huL_B : ∀ b ∈ BL, specP _ uL b = b := by
+    intro b hb
+    refine mem_baseChange_induction (P := fun b => specP _ uL b = b) (by simp)
+      (fun x x' hx hx' => by rw [map_add, hx, hx']) (fun c b hb => ?_) hb
+    have h := LinearMap.congr_fun huL (c ⊗ₜ b)
+    rw [LinearEquiv.coe_coe] at h
+    rw [h, LinearMap.baseChange_tmul, LinearEquiv.coe_coe, hr_right b hb]
+  have hdecL : ∀ w : Kb ⊗[F] V, ∃ e ∈ E, ∃ b ∈ BL, w = e + b := fun w => by
+    obtain ⟨e, he, b, hb, h⟩ := Submodule.mem_sup.1 (hEB ▸ Submodule.mem_top (x := w))
+    exact ⟨e, he, b, hb, h.symm⟩
+  have hEm1 : Module.End.eigenspace (specP _ uL : (Kb ⊗[F] V) →ₗ[Kb] (Kb ⊗[F] V)) (-1) = E := by
+    apply le_antisymm
+    · intro w hw
+      rw [Module.End.mem_eigenspace_iff] at hw
+      obtain ⟨e, he, b, hb, rfl⟩ := hdecL w
+      rw [LinearEquiv.coe_coe, map_add, huL_E e he, huL_B b hb, neg_one_smul, neg_add] at hw
+      have hb0 : b = 0 := by
+        have h2 : (2 : Kb) • b = 0 := by rw [two_smul]; linear_combination (norm := module) hw
+        exact (smul_eq_zero.1 h2).resolve_left two_ne_zero
+      rw [hb0, add_zero]; exact he
+    · intro e he
+      rw [Module.End.mem_eigenspace_iff, LinearEquiv.coe_coe, huL_E e he, neg_one_smul]
+  have hssu : Module.End.IsSemisimple (specP _ uL : (Kb ⊗[F] V) →ₗ[Kb] (Kb ⊗[F] V)) := by
+    refine Module.End.isSemisimple_of_squarefree_aeval_eq_zero
+      (p := Polynomial.X ^ 2 - Polynomial.C 1)
+      (Polynomial.separable_X_pow_sub_C 1 two_ne_zero one_ne_zero).squarefree ?_
+    refine LinearMap.ext fun w => ?_
+    obtain ⟨e, he, b, hb, rfl⟩ := hdecL w
+    rw [map_sub, Polynomial.aeval_X_pow, Polynomial.aeval_C, map_one]
+    simp only [LinearMap.sub_apply, sq, Module.End.mul_apply, Module.End.one_apply, LinearMap.zero_apply,
+      LinearEquiv.coe_coe, map_add, map_neg, huL_E e he, huL_B b hb, neg_neg]
+    abel
+  -- `u` commutes with every element of `GSpin(V_{F̄})` commuting with `ȳ`
+  have hcomm_u : ∀ w : GSpin (Q.baseChange Kb), Commute w yL → Commute w uL := by
+    intro w hwy
+    obtain ⟨hcy, hd1⟩ := Steinberg.det_restrict_one_eq_one_of_commute hQL yL hssy w hwy
+    obtain ⟨hcy', -⟩ := Steinberg.det_restrict_one_eq_one_of_commute hQL yL hssy w⁻¹ hwy.inv_left
+    have hwE : ∀ e ∈ E, specP _ w e ∈ E := fun e he => by
+      have := IsomCent.mapsTo_eigenspace_of_commute (Steinberg.commute_toLinearMap hcy) 1 e (hE1 ▸ he)
+      rwa [hE1] at this
+    have hwE' : ∀ e ∈ E, specP _ w⁻¹ e ∈ E := fun e he => by
+      have := IsomCent.mapsTo_eigenspace_of_commute (Steinberg.commute_toLinearMap hcy') 1 e (hE1 ▸ he)
+      rwa [hE1] at this
+    have hwB : ∀ b ∈ BL, specP _ w b ∈ BL := by
+      intro b hb
+      obtain ⟨e, he, b', hb', hdec⟩ := hdecL (specP _ w b)
+      suffices e = 0 by rw [hdec, this, zero_add]; exact hb'
+      refine hEnd e he fun e₀ he₀ => ?_
+      have h1 : bform (Q.baseChange Kb) (specP _ w b) e₀ = 0 := by
+        have hiso := Steinberg.isOrthogonal_specP w b (specP _ w⁻¹ e₀)
+        have hww : specP _ w (specP _ w⁻¹ e₀) = e₀ := by
+          rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one]; rfl
+        simp only [LinearEquiv.coe_coe] at hiso
+        rw [hww] at hiso
+        rw [hiso]
+        rw [bform_comm]
+        exact horthL _ (hwE' e₀ he₀) b hb
+      rw [hdec, map_add, LinearMap.add_apply, bform_comm _ b' e₀, horthL e₀ he₀ b' hb',
+        add_zero] at h1
+      exact h1
+    have hc : Commute (specP _ w) (specP _ uL) := by
+      refine LinearEquiv.ext fun v => ?_
+      obtain ⟨e, he, b, hb, rfl⟩ := hdecL v
+      change specP _ w (specP _ uL (e + b)) = specP _ uL (specP _ w (e + b))
+      rw [map_add, map_add, map_add, map_add, huL_E e he, huL_B b hb, map_neg,
+        huL_E _ (hwE e he), huL_B _ (hwB b hb)]
+    refine (Steinberg.commute_iff_det_negFixedSub hQL uL hssu w hc).2 ?_
+    exact (Steinberg.det_restrict_eq rfl (hEm1.trans hE1.symm) _ _).trans hd1
   sorry
 
 end Lift
