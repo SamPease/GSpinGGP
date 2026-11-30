@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.TraceFormula.LuoTransfer
 import GSpinGGP.TraceFormula.W1Lie
 import GSpinGGP.TraceFormula.LuoJLie
+import GSpinGGP.TraceFormula.ExpIntertwine
 
 /-!
 # `G(F)/A_G(F) ≅ SO(V)(F)` when `W` is a hyperbolic plane
@@ -16,9 +17,12 @@ When `W` is a hyperbolic plane, `A_G = GSpin(W) × Z_V` (`splitCentralGSpin`), s
 (`exists_continuousMulEquiv_toSOV`, by the open mapping theorem).  This is the first step of the
 identification of `H(F)\G(F)/A_G(F)` with `U(F)SO(W)(F)\SO(V)(F)` used in the descent to the Lie
 algebra when `W` is a hyperbolic plane (Thesis §12.4; Waldspurger 2010 §7.2).
+`eventually_toSOV_eq_expA`: `P(e^X) = e^{ad X_V}` near `0`.
 -/
 
 noncomputable section
+
+open Topology Filter
 
 namespace GSpinGGP
 
@@ -193,6 +197,24 @@ theorem exists_cosetSpace_equiv_toSOV (hW : IsHypPlane d.QW) :
     simp [map_mul, map_inv]
   · show Quotient.mk _ (e (QuotientGroup.mk g)) = _
     rw [hemk]; rfl
+
+attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativeAlgebra in
+/-- **`P(e^X) = e^{ad X_V}` on `SO(V)` near `0`**: for `X ∈ 𝔤` near `0` and `g = e^X ∈ G(F)`,
+`toSOV g = e^{ad X_V}` (the `V`-component of `eventually_toGbarU_eq_expA_toSOLin`). -/
+theorem eventually_toSOV_eq_expA :
+    ∀ᶠ X in 𝓝 (0 : d.ambient), X ∈ d.lie → ∀ g : ↥d.G,
+      ((g : d.ambientˣ) : d.ambient) = expA F X →
+        (((d.toSOV g : ↥d.luoOf.SOV) : d.luoOf.EndVˣ) : d.luoOf.EndV) =
+          expA F (adV d.QV X.2 : d.luoOf.EndV) := by
+  haveI : IsModuleTopology F (Module.End F d.luoOf.V) := ⟨rfl⟩
+  have hs := eventually_map_expA (F := F) (A := d.luoOf.Amb) d.luoOf.sndA.toLinearMap
+    (fun X n => map_pow d.luoOf.sndA X n)
+  have hc : Continuous d.toSOLin := IsModuleTopology.continuous_of_linearMap _
+  have e0 := (hc.tendsto' 0 0 (map_zero _)).eventually hs
+  filter_upwards [e0, d.eventually_toGbarU_eq_expA_toSOLin] with X h0 h1 hX g hg
+  have k := congrArg d.luoOf.sndA (h1 hX g hg)
+  rw [show d.luoOf.sndA (expA F (d.toSOLin X)) = _ from h0] at k
+  exact k
 
 end GGPData
 

@@ -11,7 +11,6 @@ Pieces of the identification of `ad_* dX` on `𝔥⁰ ≅ so(W) × 𝔲` with `d
 plane):
 
 * `W1Input.μUH_eq_map_prod`, `W1Input.μUH_mul`: `d(uh) = du dh` as measures, and on products.
-* `GGPData.eventually_toSOV_eq_expA`: `P(e^X) = e^{ad X_V}` near `0`.
 * `LuoDatum.IsComprMul`, `LuoDatum.eventually_comprLie_expA`: the compression to `W` is
   multiplicative on endomorphisms mapping `W` into `W ⊕ Z_r` and preserving `Z_r`, and commutes
   with `exp` there.
@@ -174,23 +173,6 @@ end LuoDatum
 namespace GGPData
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F] (d : GGPData F)
-
-/-- **`P(e^X) = e^{ad X_V}` on `SO(V)` near `0`**: for `X ∈ 𝔤` near `0` and `g = e^X ∈ G(F)`,
-`toSOV g = e^{ad X_V}` (the `V`-component of `eventually_toGbarU_eq_expA_toSOLin`). -/
-theorem eventually_toSOV_eq_expA :
-    ∀ᶠ X in 𝓝 (0 : d.ambient), X ∈ d.lie → ∀ g : ↥d.G,
-      ((g : d.ambientˣ) : d.ambient) = expA F X →
-        (((d.toSOV g : ↥d.luoOf.SOV) : d.luoOf.EndVˣ) : d.luoOf.EndV) =
-          expA F (adV d.QV X.2 : d.luoOf.EndV) := by
-  haveI : IsModuleTopology F (Module.End F d.luoOf.V) := ⟨rfl⟩
-  have hs := eventually_map_expA (F := F) (A := d.luoOf.Amb) d.luoOf.sndA.toLinearMap
-    (fun X n => map_pow d.luoOf.sndA X n)
-  have hc : Continuous d.toSOLin := IsModuleTopology.continuous_of_linearMap _
-  have e0 := (hc.tendsto' 0 0 (map_zero _)).eventually hs
-  filter_upwards [e0, d.eventually_toGbarU_eq_expA_toSOLin] with X h0 h1 hX g hg
-  have k := congrArg d.luoOf.sndA (h1 hX g hg)
-  rw [show d.luoOf.sndA (expA F (d.toSOLin X)) = _ from h0] at k
-  exact k
 
 /-- **Points of `U(F)SO(W)(F)` near `1` come from small elements of `𝔥⁰`**: for an isomorphism
 `j : H(F)/A_{G,H}(F) ≅ U(F)SO(W)(F)` induced by `P`, and every neighbourhood `W` of `0` in `𝔥⁰`,
