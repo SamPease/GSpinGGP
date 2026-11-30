@@ -171,6 +171,7 @@ import GSpinGGP.TraceFormula.LieHypW
 import GSpinGGP.TraceFormula.LieHypWDescent
 import GSpinGGP.TraceFormula.W1InputMeasures
 import GSpinGGP.TraceFormula.W1InputLie
+import GSpinGGP.TraceFormula.W1Kappa
 import GSpinGGP.Literature.Parabolic
 import GSpinGGP.Literature.Tits
 import GSpinGGP.Literature.WaldspurgerXi
@@ -227,6 +228,7 @@ import GSpinGGP.GGP.LatticeK
 import GSpinGGP.GGP.SpecialLattice
 import GSpinGGP.Literature.SpecialKIwasawa
 import GSpinGGP.GGP.SpecialK
+import GSpinGGP.GGP.SpecialStabSO
 import GSpinGGP.GGP.WtSpan
 import GSpinGGP.GGP.LeviOpp
 import GSpinGGP.GGP.LeviPresentation
