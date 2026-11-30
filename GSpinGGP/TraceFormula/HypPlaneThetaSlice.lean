@@ -100,7 +100,7 @@ theorem extV_liftLie_conj (hW : IsHypPlane d.QW) (ω : Set ↥d.lieZero) (f : �
         d.luoOf.soV := by
     rw [Subgroup.coe_inv, ← hM]; exact d.sliceVLin_mem_soV hs
   unfold LuoDatum.extV
-  rw [dite_eq_left_of_eq_true hmem]
+  rw [dite_eq_left_of_eq_true (eq_true hmem)]
   show d.liftLie ω f (d.toSO.symm ⟨_, d.pair_zero_mem_lie ⟨_, hmem⟩⟩) = _
   congr 1
   apply Subtype.ext
