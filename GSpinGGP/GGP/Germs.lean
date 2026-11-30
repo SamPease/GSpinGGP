@@ -19,9 +19,9 @@ The regular set of `G = GSpin(W) × GSpin(V)` is open and conull (from Harish-Ch
 `hcDisc_ne_zero_iff_mem_regularSet`), and germs are transported along isomorphisms of descent data
 (`germ_eq_germ_of_centralizerIso`, `germAvg_eq_of_centralizerIso`, from `jHat_centralizerIso`, which
 rests on `isOrbitMeasure_unique` and the transport lemmas of `TraceFormula/JHatTransport.lean`).
-These, the equality of the regular germs of a stable quasi-character (`germ_eq_germ_of_stable`) and
-the finiteness of `Nil_reg(𝔤_x)` (`finite_nilReg`) give the transfer of germs to inner forms
-(`bp_germ_transfer`, in `GGP/GermTransfer.lean`).
+These and the equality of the regular germs of a stable quasi-character
+(`germ_eq_germ_of_stable`) give the transfer of germs to inner forms (`bp_germ_transfer`, in
+`GGP/GermTransfer.lean`); the finiteness of `Nil_reg(𝔤_x)` (`finite_nilReg`) is not needed there.
 -/
 
 open MeasureTheory Topology Filter
@@ -350,7 +350,7 @@ orbits over `F̄`, and the regular nilpotent elements form one of them. Fix `N` 
 linear algebraic group `A` over a `p`-adic field (Borel–Serre, Comment. Math. Helv. 39 (1964),
 Thm 6.1, p. 153).
 
-**Status: `sorry`, not used by `local_ggp`.** Its consumers need less: the germ average
+**Status: `sorry`, not used by `local_ggp`.** Its former uses need less: the germ average
 (`germAvg_eq_germ_of_forall_eq'`) needs no finiteness, and at `x ∈ Γ(G,H)` finiteness is proved
 (`GGPData.finite_nilReg_diag_of_isGammaElt`). (Standard; not stated verbatim for this group in a
 source.) -/

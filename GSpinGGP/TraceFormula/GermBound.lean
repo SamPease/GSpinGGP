@@ -16,8 +16,8 @@ At a semisimple `x ∈ G(F)`:
   `ω` of `0`: a vanishing finite combination `∑_O a_O ĵ(O, ·)` there has `a_O = 0` for every regular
   `O`.  This is the uniqueness of local expansions (`germ_unique`) applied to `θ = 0`.
 * `exists_finset_bound_nilReg_coeff`: for a finite set `s` of orbits containing a regular `O₀`
-  (for instance `Nil_reg(𝔤_x)`, finite by `finite_nilReg`, together with the support of a local
-  expansion) there are finitely many points `X_1, …, X_n ∈ ω ∩ 𝔤_{x,reg}(F)` and a constant `C`
+  (for instance `Nil_reg(𝔤_x)`, finite at `x ∈ Γ(G,H)` by
+  `GGPData.finite_nilReg_diag_of_isGammaElt`, together with the support of a local expansion) there are finitely many points `X_1, …, X_n ∈ ω ∩ 𝔤_{x,reg}(F)` and a constant `C`
   with `|a_{O₀}| ≤ C · max_j |∑_{O ∈ s} a_O ĵ(O, X_j)|` for every `a`
   (`exists_bound_coord_of_eval`).  Non-regular orbits may lie in `s`, so this applies to a local
   expansion `θ(x e^X) = ∑_O c_O ĵ(O, X)` directly.  The points and `C` depend on `x` (through
@@ -57,7 +57,8 @@ theorem nilReg_coeff_eq_zero_of_sum_jHat_eq_zero (x : ↥d.G)
 /-- **Bounding one regular coefficient by finitely many values** (an ingredient of the proof of
 Thesis Prop 12.1.1(i), (12.1.2)): at a semisimple `x`, let `s` be a finite set of nilpotent orbits
 of `𝔤_x` and `O₀ ∈ s` regular (`s` may contain non-regular orbits, e.g. the support of a local
-expansion; `Nil_reg(𝔤_x)` itself is finite by `finite_nilReg`). For every neighbourhood `ω` of `0`
+expansion; `Nil_reg(𝔤_x)` itself is finite at `x ∈ Γ(G,H)`,
+`GGPData.finite_nilReg_diag_of_isGammaElt`). For every neighbourhood `ω` of `0`
 there are finitely many points `X ∈ ω`, each in `𝔤_x` and regular there, and a constant `C ≥ 0`
 such that, for every family `a` and every `M`, `|∑_{O ∈ s} a_O ĵ(O, X)| ≤ M` at these points
 implies `|a_{O₀}| ≤ C M`. The points and `C` depend on `x` (through `(G_x, 𝔤_x)`), `s`, `ω`, `ψ`
