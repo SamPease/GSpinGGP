@@ -28,7 +28,7 @@ Math. 146 (2010), §7.2, p. 1212) defines `κ_N` on `G(F) = SO(V)(F)`: left `U(F
 
 noncomputable section
 
-open MeasureTheory Topology Filter
+open MeasureTheory Topology Filter Module
 
 namespace GSpinGGP
 
@@ -434,6 +434,222 @@ theorem measurable_kappa_out
   exact continuous_kappa hK
 
 end Invariance
+
+/-! ## `K` is open -/
+
+section Open
+
+/-- **The stabilizer in `G(F)` of a coordinate lattice `Λ_e` is open** (matrix entries are
+continuous and closed balls are open in an ultrametric field). -/
+theorem isOpen_stabK_of_basis {ι : Type*} [Finite ι] (e : Basis ι F L.V) {R : Set L.V}
+    (hR : R = {x | ∀ i, ‖e.repr x i‖ ≤ 1}) :
+    IsOpen {k : ↥L.SOV | (k : L.EndVˣ) ∈ L.stabK R} := by
+  classical
+  have hmaps : ∀ u : L.EndVˣ, Set.MapsTo (fun v => L.asV (u : L.EndV) v) R R ↔
+      ∀ i j, ‖e.repr (L.asV (u : L.EndV) (e j)) i‖ ≤ 1 := by
+    intro u
+    subst hR
+    exact mapsLattice_iff e (L.asV (u : L.EndV))
+  have key : ∀ k : ↥L.SOV, (k : L.EndVˣ) ∈ L.stabK R ↔
+      (∀ i j, ‖e.repr (L.asV ((k : L.EndVˣ) : L.EndV) (e j)) i‖ ≤ 1) ∧
+        ∀ i j, ‖e.repr (L.asV (((k : L.EndVˣ)⁻¹ : L.EndVˣ) : L.EndV) (e j)) i‖ ≤ 1 := by
+    intro k
+    rw [← hmaps, ← hmaps]
+    constructor
+    · intro hk
+      refine ⟨fun x hx => hk.2 ▸ Set.mem_image_of_mem _ hx,
+        fun x hx => (inv_mem_stabK hk).2 ▸ Set.mem_image_of_mem _ hx⟩
+    · rintro ⟨h1, h2⟩
+      refine ⟨k.2, Set.Subset.antisymm h1.image_subset fun x hx => ?_⟩
+      exact ⟨_, h2 hx, asV_asV_inv _ x⟩
+  have hcont : ∀ (f : ↥L.SOV → L.EndVˣ), Continuous f → ∀ i j,
+      Continuous fun k => e.repr (L.asV ((f k : L.EndVˣ) : L.EndV) (e j)) i := by
+    intro f hf i j
+    exact (LinearMap.continuous_of_finiteDimensional (e.coord i)).comp
+      ((L.continuous_apply_unitV (e j)).comp hf)
+  have hball : IsOpen (Metric.closedBall (0 : F) 1) :=
+    (IsUltrametricDist.isClopen_closedBall (0 : F) one_ne_zero).isOpen
+  have hset : {k : ↥L.SOV | (k : L.EndVˣ) ∈ L.stabK R} = ⋂ i, ⋂ j,
+      ((fun k : ↥L.SOV => e.repr (L.asV ((k : L.EndVˣ) : L.EndV) (e j)) i) ⁻¹'
+          Metric.closedBall 0 1 ∩
+        (fun k : ↥L.SOV => e.repr (L.asV (((k : L.EndVˣ)⁻¹ : L.EndVˣ) : L.EndV) (e j)) i) ⁻¹'
+          Metric.closedBall 0 1) := by
+    ext k
+    rw [Set.mem_ofPred_eq, key]
+    simp only [Set.mem_iInter, Set.mem_inter_iff, Set.mem_preimage, Metric.mem_closedBall,
+      dist_zero_right, forall_and]
+  rw [hset]
+  exact isOpen_iInter_of_finite fun i => isOpen_iInter_of_finite fun j =>
+    (hball.preimage (hcont _ continuous_subtypeVal i j)).inter
+      (hball.preimage (hcont _ (continuous_inv.comp continuous_subtypeVal) i j))
+
+omit [PAdicField F] in
+/-- For a basis `b` with all weights `0`, every subspace lies in the weight-`0` space. -/
+theorem wtSpan_zero_eq_top {U : Type*} [AddCommGroup U] [Module F U] {ι : Type*}
+    (b : Basis ι F U) : wtSpan b (fun _ => (0 : ℤ)) 0 = ⊤ := by
+  simp [wtSpan, b.span_eq]
+
+/-- **A special lattice is a coordinate lattice** `Λ_e` (W1 §7.1, "C'est un `𝒪_F`-réseau"):
+`IsSpecialLattice.exists_specialLattice` and `SpecialLattice.exists_basis_R_eq`. -/
+theorem IsSpecialLattice.exists_basis {U : Type*} [AddCommGroup U] [Module F U]
+    [Module.Finite F U] {Q : QuadraticForm F U} {ϖ : F} (hϖ : ϖ ≠ 0) {R : Set U}
+    (h : IsSpecialLattice Q ϖ R) :
+    ∃ (k : ℕ) (e : Basis (Fin k) F U), R = {x | ∀ i, ‖e.repr x i‖ ≤ 1} := by
+  obtain ⟨S, rfl⟩ := GSpinGGP.IsSpecialLattice.exists_specialLattice hϖ h
+  let b := Module.finBasis F U
+  have hA : S.IsAdapted b (fun _ => (0 : ℤ)) := by
+    refine ⟨fun i => ⟨0, ?_⟩, fun i => ⟨0, ?_⟩, ?_⟩ <;> rw [wtSpan_zero_eq_top]
+    · trivial
+    · trivial
+    · exact le_top
+  obtain ⟨k, e, -, he⟩ := S.exists_basis_R_eq hA
+  exact ⟨k, e, he⟩
+
+theorem IsUniformizer.ne_zero {ϖ : F} (hϖ : IsUniformizer ϖ) : ϖ ≠ 0 := by
+  rintro rfl
+  have h := hϖ.1
+  rw [absF_zero] at h
+  exact lt_irrefl _ h
+
+/-- **`K` is open in `G(F)`** for the data of W1 §7.2. -/
+theorem isOpen_stabKbar {ψ : NontrivialAddChar F} (I : L.W1Input ψ) :
+    IsOpen {k : ↥L.SOV | (k : L.EndVˣ) ∈ L.stabK (L.latR I.R0 I.cZ)} := by
+  obtain ⟨_, e, he⟩ := IsSpecialLattice.exists_basis I.hϖ.ne_zero I.hR
+  exact isOpen_stabK_of_basis e he
+
+end Open
+
+/-! ## `κ_N(g) = 1` for `N` large, given `g = u a g₀ k` -/
+
+section Eventually
+
+omit [PAdicField F] in
+/-- `ϖ^N v ∈ Λ_e` for `N` large. -/
+theorem eventually_smul_mem_of_basis {U : Type*} [AddCommGroup U] [Module F U] {ι : Type*}
+    [Finite ι] (e : Basis ι F U) {ϖ : F} (hϖ : ‖ϖ‖ < 1) (v : U) :
+    ∀ᶠ N : ℕ in atTop, ϖ ^ N • v ∈ {x | ∀ i, ‖e.repr x i‖ ≤ 1} := by
+  refine Filter.eventually_all.2 fun i => ?_
+  have h := (tendsto_pow_atTop_nhds_zero_of_lt_one (norm_nonneg ϖ) hϖ).mul_const ‖e.repr v i‖
+  rw [zero_mul] at h
+  filter_upwards [h.eventually (gt_mem_nhds zero_lt_one)] with N hN
+  rw [map_smul, Finsupp.smul_apply, smul_eq_mul, norm_mul, norm_pow]
+  exact hN.le
+
+/-- **`G₀(F)` fixes the orthogonal of `Z`**: for `g ∈ SO(V)` acting trivially on `Z`,
+`g⁻¹ v₀ ∈ V₀` (`g⁻¹ v₀ ⊥ z_j` for all `j ≠ 0`, and `V = V₀ ⊕ Z`). -/
+theorem asV_inv_zV_zero_mem_V0sub {g : L.EndVˣ} (hg : g ∈ L.SOV)
+    (hZ : ∀ v ∈ L.Zsub, L.asV (g : L.EndV) v = v) :
+    L.asV ((g⁻¹ : L.EndVˣ) : L.EndV) (L.zV 0) ∈ L.V0sub := by
+  classical
+  set y := L.asV ((g⁻¹ : L.EndVˣ) : L.EndV) (L.zV 0) with hy
+  have hzZ : ∀ j : ℤ, 1 ≤ |j| → |j| ≤ L.r → L.zV j ∈ L.Zsub := fun j h1 h2 =>
+    Submodule.mem_prod.2 ⟨Submodule.zero_mem _, Submodule.subset_span ⟨j, ⟨h1, h2⟩, rfl⟩⟩
+  have hperp : ∀ j : ℤ, 1 ≤ |j| → |j| ≤ L.r → bform L.QZ (L.z j) y.2 = 0 := by
+    intro j h1 h2
+    have hgj : L.asV ((g⁻¹ : L.EndVˣ) : L.EndV) (L.zV j) = L.zV j := by
+      conv_lhs => rw [← hZ _ (hzZ j h1 h2)]
+      exact asV_inv_asV g _
+    have := bform_asV_of_mem_SOV (L.SOV.inv_mem hg) (L.zV j) (L.zV 0)
+    rw [hgj, ← hy, L.bform_zV, L.gram j 0 h2 (by simp),
+      ite_eq_right (show j + 0 ≠ 0 by have := abs_pos.1 (by omega : 0 < |j|); omega),
+      bform_prod] at this
+    simpa [zV] using this
+  obtain ⟨s1, hs1, s2, hs2, hs⟩ := Submodule.mem_sup.1 (L.mem_span_z y.2)
+  have hgram : ∀ i j : ℤ, 1 ≤ |i| → |i| ≤ L.r → 1 ≤ |j| → |j| ≤ L.r →
+      bform L.QZ (L.z i) (L.z j) = if i + j = 0 then 1 else 0 := by
+    intro i j hi1 hi2 _ hj2
+    rw [L.gram i j hi2 hj2]
+    have : i ≠ 0 := abs_pos.1 (by omega)
+    simp [this]
+  have hs2' : s2 = 0 := by
+    rw [eq_sum_bform_of_mem_span_hyp hgram hs2]
+    refine Finset.sum_eq_zero fun j hj => ?_
+    have hj' := mem_Icc_filter_ne_zero_iff.1 hj
+    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hs1
+    have h1 : bform L.QZ (L.z (-j)) s2 = bform L.QZ (L.z (-j)) y.2 -
+        c * bform L.QZ (L.z (-j)) (L.z 0) := by
+      rw [← hs, map_add, map_smul, smul_eq_mul]; ring
+    rw [h1, hperp (-j) (by rw [abs_neg]; exact hj'.1) (by rw [abs_neg]; exact hj'.2),
+      L.gram (-j) 0 (by rw [abs_neg]; exact hj'.2)
+      (by simp), ite_eq_right (show -j + 0 ≠ 0 by have := abs_pos.1 (by omega : 0 < |j|); omega),
+      mul_zero, sub_zero, zero_smul]
+  have : y = (y.1, s1) := Prod.ext rfl (by rw [← hs, hs2', add_zero])
+  rw [this]
+  exact Submodule.mem_prod.2 ⟨Submodule.mem_top, hs1⟩
+
+/-- `g₀ ∈ G₀(F)` satisfies `val_{R₀}(g₀⁻¹ v₀) ≥ −N` for `N` large. -/
+theorem eventually_mem_G0N {ϖ : F} (hϖ : IsUniformizer ϖ) {R0 : Set ↥L.V0sub}
+    (hR0 : IsSpecialLattice (L.QV.comp L.V0sub.subtype) ϖ R0) {g : L.EndVˣ} (hg : g ∈ L.SOV)
+    (hZ : ∀ v ∈ L.Zsub, L.asV (g : L.EndV) v = v) :
+    ∀ᶠ N : ℕ in atTop, g ∈ L.G0N ϖ R0 N := by
+  obtain ⟨_, e, he⟩ := IsSpecialLattice.exists_basis hϖ.ne_zero hR0
+  set y : ↥L.V0sub := ⟨_, asV_inv_zV_zero_mem_V0sub hg hZ⟩
+  filter_upwards [eventually_smul_mem_of_basis e (IsUniformizer.norm hϖ).2.1 y] with N hN
+  refine ⟨hg, hZ, ϖ ^ N • y, he ▸ hN, ?_⟩
+  rw [Submodule.coe_smul, smul_smul, zpow_neg, zpow_natCast,
+    inv_mul_cancel₀ (pow_ne_zero N hϖ.ne_zero), one_smul]
+
+/-- `a ∈ A(F)` satisfies `|val_F(a_i)| ≤ N` for `N` large. -/
+theorem eventually_mem_AN {ϖ : F} (hϖ : IsUniformizer ϖ) {a : L.EndVˣ} (haSO : a ∈ L.SOV)
+    (ha0 : ∀ v ∈ L.V0sub, L.asV (a : L.EndV) v = v)
+    (ha : ∀ i : ℤ, 1 ≤ |i| → |i| ≤ L.r → ∃ t : F, L.asV (a : L.EndV) (L.zV i) = t • L.zV i) :
+    ∀ᶠ N : ℕ in atTop, a ∈ L.AN ϖ N := by
+  have hlim := tendsto_pow_atTop_nhds_zero_of_lt_one hϖ.1.le hϖ.2.1
+  have key : ∀ i ∈ Finset.Icc (-(L.r : ℤ)) L.r, ∀ᶠ N : ℕ in atTop, 1 ≤ |i| →
+      ∃ t : F, L.asV (a : L.EndV) (L.zV i) = t • L.zV i ∧
+        (0 < i → absF ϖ ^ N ≤ absF t ∧ absF t ≤ absF ϖ ^ (-(N : ℤ))) := by
+    intro i hi
+    have hir : |i| ≤ L.r := abs_le.2 (Finset.mem_Icc.1 hi)
+    by_cases h1 : 1 ≤ |i|
+    · obtain ⟨t, ht⟩ := ha i h1 hir
+      have ht0 : t ≠ 0 := by
+        rintro rfl
+        rw [zero_smul] at ht
+        have := congrArg (L.asV ((a⁻¹ : L.EndVˣ) : L.EndV)) ht
+        rw [asV_inv_asV, map_zero] at this
+        exact zV_ne_zero h1 hir this
+      have hpos := absF_pos ht0
+      have hm : 0 < min (absF t) (absF t)⁻¹ := lt_min hpos (inv_pos.2 hpos)
+      filter_upwards [hlim.eventually (gt_mem_nhds hm)] with N hN
+      refine fun _ => ⟨t, ht, fun _ => ⟨(hN.trans_le (min_le_left _ _)).le, ?_⟩⟩
+      have hp : 0 < absF ϖ ^ N := pow_pos hϖ.1 N
+      rw [zpow_neg, zpow_natCast]
+      exact (le_inv_comm₀ hpos hp).2 (hN.trans_le (min_le_right _ _)).le
+    · exact Filter.Eventually.of_forall fun _ h => absurd h h1
+  filter_upwards [(Filter.eventually_all_finset _).2 key] with N hN
+  refine ⟨haSO, ha0, fun i h1 h2 => hN i (Finset.mem_Icc.2 (abs_le.1 h2)) h1⟩
+
+/-- **`κ_N(g) = 1` for `N` large**, for `g = u a g₀ k` with `u ∈ U(F)`, `a ∈ A(F)`,
+`g₀ ∈ G₀(F)`, `k ∈ K` and no bounds on `a`, `g₀`. -/
+theorem eventually_kappa_eq_one_of_decomp {ψ : NontrivialAddChar F} (I : L.W1Input ψ)
+    (g : ↥L.SOV) {u a g₀ k : L.EndVˣ} (hu : u ∈ L.Nset) (haSO : a ∈ L.SOV)
+    (ha0 : ∀ v ∈ L.V0sub, L.asV (a : L.EndV) v = v)
+    (ha : ∀ i : ℤ, 1 ≤ |i| → |i| ≤ L.r → ∃ t : F, L.asV (a : L.EndV) (L.zV i) = t • L.zV i)
+    (hg₀ : g₀ ∈ L.SOV) (hg₀Z : ∀ v ∈ L.Zsub, L.asV (g₀ : L.EndV) v = v)
+    (hk : k ∈ L.stabK (L.latR I.R0 I.cZ)) (hg : (g : L.EndVˣ) = u * a * g₀ * k) :
+    ∀ᶠ N : ℕ in atTop, L.kappa I.ϖ I.R0 I.cZ N g = 1 := by
+  classical
+  filter_upwards [eventually_mem_AN I.hϖ haSO ha0 ha, eventually_mem_G0N I.hϖ I.hR0 hg₀ hg₀Z]
+    with N hA hG
+  rw [kappa_eq_ite, ite_eq_left ⟨u, hu, a, hA, g₀, hG, k, hk, hg⟩]
+
+/-- **`kappa_spec` from the decomposition `G(F) = U(F) A(F) G₀(F) K`** (W1 §7.2, p. 1213:
+"On peut écrire `g = u a g₀ k`"): measurability holds unconditionally (`K` is open), and the
+decomposition gives `κ_N(g) = 1` for `N` large. -/
+theorem kappa_spec_of_decomp {ψ : NontrivialAddChar F} (I : L.W1Input ψ)
+    (hdec : ∀ g : ↥L.SOV, ∃ u : L.EndVˣ, u ∈ L.Nset ∧ ∃ a : L.EndVˣ, a ∈ L.SOV ∧
+      (∀ v ∈ L.V0sub, L.asV (a : L.EndV) v = v) ∧
+      (∀ i : ℤ, 1 ≤ |i| → |i| ≤ L.r → ∃ t : F, L.asV (a : L.EndV) (L.zV i) = t • L.zV i) ∧
+      ∃ g₀ : L.EndVˣ, g₀ ∈ L.SOV ∧ (∀ v ∈ L.Zsub, L.asV (g₀ : L.EndV) v = v) ∧
+      ∃ k ∈ L.stabK (L.latR I.R0 I.cZ), (g : L.EndVˣ) = u * a * g₀ * k) :
+    (∀ N, Measurable fun q => L.kappa I.ϖ I.R0 I.cZ N (CosetSpace.out L.UHbar.subtype q)) ∧
+      ∀ q, ∀ᶠ N in atTop, L.kappa I.ϖ I.R0 I.cZ N (CosetSpace.out L.UHbar.subtype q) = 1 := by
+  refine ⟨fun N => measurable_kappa_out (isOpen_stabKbar I), fun q => ?_⟩
+  obtain ⟨u, hu, a, haSO, ha0, ha, g₀, hg₀, hg₀Z, k, hk, hg⟩ :=
+    hdec (CosetSpace.out L.UHbar.subtype q)
+  exact eventually_kappa_eq_one_of_decomp I _ hu haSO ha0 ha hg₀ hg₀Z hk hg
+
+end Eventually
 
 end LuoDatum
 
