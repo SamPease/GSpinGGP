@@ -337,7 +337,7 @@ theorem pullU_specP_mem_stabK {k : GSpin L.toGGP.QV} {R : Set L.V}
       map_one]
     exact QuadraticMap.IsometryEquiv.symm_apply_apply _ x
 
-/-- **B1: `G(F) = U(F) A(F) G₀(F) K`** (W1 §7.2, Compositio p. 1213, "On peut écrire
+/-- **`G(F) = U(F) A(F) G₀(F) K`** (W1 §7.2, Compositio p. 1213, "On peut écrire
 `g = u a g₀ k`") for `K` the stabilizer of `R = R₀ ⊕ R_Z`: transport to `L.toGGP` along
 `L.toGGPIso`, the adapted special structure of `R` (`exists_specialLattice_latR`), and
 `GGPData.exists_decomp_of_adapted`. -/

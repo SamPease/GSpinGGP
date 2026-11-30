@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.TraceFormula.W1Kappa
 import GSpinGGP.GGP.SpecialLatticeMax
-import TauCeti.LinearAlgebra.QuadraticForm.Witt.Extension
+import GSpinGGP.Foundations.HypFrame
 
 /-!
 # The special lattice `R = R₀ ⊕ R_Z` of Waldspurger 2010, §7.2, adapted to the `z_i`
@@ -22,7 +22,7 @@ The constants are forced because a special lattice is a maximal `ϖ^c`-integral 
   `ϖ⁻¹ c_i z_i`);
 * `LuoDatum.r_eq_of_latR`: `R₀` has the same `|ϖ^c|` as `R` (test vector `ϖ⁻¹ s v'_0` if `R₀`
   has a hyperbolic part; if `V₀` is anisotropic, Witt's extension theorem, Tau Ceti
-  `QuadraticMap.IsometryEquiv.exists_extension`, carries the anisotropic part of `R` into `V₀`).
+  `QuadraticMap.IsometryEquiv.exists_extension`, carries the anisotropic part of `R` into `V₀`, through `IsHypFrame.exists_isometryEquiv`).
 -/
 
 noncomputable section
@@ -31,15 +31,12 @@ open Module
 
 namespace GSpinGGP
 
-namespace LuoDatum
-
-variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {L : LuoDatum F}
-
-/-! ## Hyperbolic families and Witt's extension theorem -/
+/-! ## Families with equal Gram matrices -/
 
 section Witt
 
-variable {U : Type*} [AddCommGroup U] [Module F U] {Q : QuadraticForm F U}
+variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
+  {U : Type*} [AddCommGroup U] [Module F U] {Q : QuadraticForm F U}
 
 omit [PAdicField F] in
 /-- Two families with the same Gram matrix for the polar forms have the same values of the
@@ -59,83 +56,12 @@ theorem quadForm_sum_eq_of_polar_eq [Invertible (2 : F)] {U' : Type*} [AddCommGr
     rw [two_mul, two_mul]; exact key
   exact mul_left_cancel₀ h2 this
 
-omit [PAdicField F] in
-/-- In a hyperbolic family (`polar(f_i, f_j) = δ_{j, swap i}`), the coefficient of `f_j` is
-`polar(·, f_{swap j})`. -/
-theorem polar_sum_hyp {m : ℕ} {f : Fin m ⊕ Fin m → U}
-    (hf : ∀ i j, QuadraticMap.polar Q (f i) (f j) = if j = i.swap then 1 else 0)
-    (c : Fin m ⊕ Fin m → F) (j : Fin m ⊕ Fin m) :
-    QuadraticMap.polar Q (∑ i, c i • f i) (f j.swap) = c j := by
-  classical
-  rw [← QuadraticMap.polarBilin_apply_apply, map_sum, LinearMap.sum_apply,
-    Finset.sum_eq_single j]
-  · rw [map_smul, LinearMap.smul_apply, QuadraticMap.polarBilin_apply_apply, hf,
-      ite_eq_left rfl, smul_eq_mul, mul_one]
-  · intro i _ hij
-    rw [map_smul, LinearMap.smul_apply, QuadraticMap.polarBilin_apply_apply, hf,
-      ite_eq_right (fun h => hij (by simpa using (congrArg Sum.swap h).symm)), smul_zero]
-  · intro h; exact absurd (Finset.mem_univ j) h
-
-variable [FiniteDimensional F U]
-
-/-- **Witt's extension theorem for hyperbolic families**: two hyperbolic families of the same
-length are exchanged by an isometry of `(U, Q)` (Tau Ceti
-`QuadraticMap.IsometryEquiv.exists_extension`). -/
-theorem exists_isometryEquiv_of_hyp {m : ℕ} {f g : Fin m ⊕ Fin m → U}
-    (hf : ∀ i j, QuadraticMap.polar Q (f i) (f j) = if j = i.swap then 1 else 0)
-    (hg : ∀ i j, QuadraticMap.polar Q (g i) (g j) = if j = i.swap then 1 else 0) :
-    ∃ e : Q.IsometryEquiv Q, ∀ i, e (f i) = g i := by
-  classical
-  set φf := Fintype.linearCombination F f with hφf
-  set φg := Fintype.linearCombination F g with hφg
-  have hinj : ∀ {h : Fin m ⊕ Fin m → U},
-      (∀ i j, QuadraticMap.polar Q (h i) (h j) = if j = i.swap then 1 else 0) →
-      Function.Injective (Fintype.linearCombination F h) := by
-    intro h hh
-    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-    intro c hc
-    funext j
-    have := polar_sum_hyp hh c j
-    rw [← Fintype.linearCombination_apply, hc, QuadraticMap.polar_zero_left] at this
-    exact this.symm
-  let e1 := LinearEquiv.ofInjective φf (hinj hf)
-  let e2 := LinearEquiv.ofInjective φg (hinj hg)
-  have hQ : ∀ c, Q (φg c) = Q (φf c) := fun c => by
-    simp only [hφf, hφg, Fintype.linearCombination_apply]
-    exact (quadForm_sum_eq_of_polar_eq (fun i j => by rw [hf, hg]) c).symm
-  let f' : (Q.restrict (LinearMap.range φf)).IsometryEquiv (Q.restrict (LinearMap.range φg)) :=
-    { toLinearEquiv := e1.symm.trans e2
-      map_app' := fun w => by
-        obtain ⟨c, rfl⟩ := e1.surjective w
-        change Q ((e2 (e1.symm (e1 c)) : U)) = Q (e1 c : U)
-        rw [LinearEquiv.symm_apply_apply, LinearEquiv.ofInjective_apply,
-          LinearEquiv.ofInjective_apply]
-        exact hQ c }
-  have hnd : (Q.restrict (LinearMap.range φf)).Nondegenerate := by
-    rw [QuadraticMap.nondegenerate_iff_radical_eq_bot, QuadraticMap.radical_eq_ker_polarBilin,
-      LinearMap.ker_eq_bot']
-    intro w hw
-    obtain ⟨c, rfl⟩ := e1.surjective w
-    have hc : c = 0 := by
-      funext j
-      have h1 := LinearMap.congr_fun hw ⟨f j.swap, ⟨Pi.single j.swap 1, by
-        simp [hφf, Fintype.linearCombination_apply, Pi.single_apply]⟩⟩
-      change QuadraticMap.polar Q (φf c) (f j.swap) = 0 at h1
-      have := polar_sum_hyp hf c j
-      rw [hφf, Fintype.linearCombination_apply] at h1
-      show c j = 0
-      rw [← this, h1]
-    rw [hc, map_zero]
-  obtain ⟨e, he⟩ := QuadraticMap.IsometryEquiv.exists_extension f' hnd
-  refine ⟨e, fun i => ?_⟩
-  have h1 : ∀ {h : Fin m ⊕ Fin m → U}, Fintype.linearCombination F h (Pi.single i 1) = h i :=
-    fun {h} => by simp [Fintype.linearCombination_apply, Pi.single_apply]
-  have := he (e1 (Pi.single i 1))
-  change e (e1 (Pi.single i 1) : U) = (e2 (e1.symm (e1 (Pi.single i 1))) : U) at this
-  rwa [LinearEquiv.symm_apply_apply, LinearEquiv.ofInjective_apply,
-    LinearEquiv.ofInjective_apply, hφf, hφg, h1, h1] at this
-
 end Witt
+
+namespace LuoDatum
+
+variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {L : LuoDatum F}
+
 
 /-! ## The form on `V₀ ⊕ Z` -/
 
@@ -389,7 +315,16 @@ theorem exists_mem_V0sub_norm_eq (hV0 : ∀ x ∈ L.V0sub, L.QV x = 0 → x = 0)
       · subst hab; rw [ite_eq_left (by ring), ite_eq_left rfl, inv_mul_cancel₀ h2]
       · rw [ite_eq_right (fun h => hab (Fin.ext (by omega))), ite_eq_right hab, mul_zero]
     · rw [polar_zV_zV (by omega) (hk2 a) (hk2 b), ite_eq_right (by omega), mul_zero, mul_zero]
-  obtain ⟨e, he⟩ := exists_isometryEquiv_of_hyp hf hg
+  have hF : ∀ {h : Fin m ⊕ Fin m → L.V},
+      (∀ i j, QuadraticMap.polar L.QV (h i) (h j) = if j = i.swap then 1 else 0) →
+      IsHypFrame L.QV (orthFrame L.QV (h ∘ Sum.inl) (h ∘ Sum.inr)) (h ∘ Sum.inl) (h ∘ Sum.inr) :=
+    fun {h} hh => isHypFrame_orthFrame (fun i j => by simpa using hh (Sum.inl i) (Sum.inl j))
+      (fun i j => by simpa using hh (Sum.inr i) (Sum.inr j))
+      (fun i j => by simpa [eq_comm] using hh (Sum.inl i) (Sum.inr j))
+  obtain ⟨e, he1, he2⟩ := (hF hf).exists_isometryEquiv (hF hg)
+  have he : ∀ i, e (f i) = g i := by
+    rintro (i | i)
+    exacts [he1 i, he2 i]
   have hpol : ∀ x y, QuadraticMap.polar L.QV (e x) (e y) = QuadraticMap.polar L.QV x y :=
     e.polar_apply
   have horth : ∀ x, (∀ i, QuadraticMap.polar L.QV x (f i) = 0) →
@@ -732,7 +667,7 @@ theorem exists_specialLattice_latR_of {R0 : Set ↥L.V0sub} {cZ : ℤ → F} (hc
   · rw [hSv]; simp only [v, hk, ↓reduceDIte]
   · rw [hSv']; simp only [v', hk, ↓reduceDIte]
 
-/-- **B0: the special lattice `R = R₀ ⊕ R_Z` of W1 §7.2 has a special structure adapted to the
+/-- **The special lattice `R = R₀ ⊕ R_Z` of W1 §7.2 has a special structure adapted to the
 `z_i`**: its hyperbolic system begins with `v_k = c_{r−k} z_{r−k}`,
 `v'_k = (2 c_{r−k})⁻¹ z_{−(r−k)}` (`k < r`).  The constants are forced by `R` being special
 (`norm_two_mul_cZ_eq`, `r_eq_of_latR`); the glued structure has a lattice containing `R` with the

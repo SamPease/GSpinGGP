@@ -182,7 +182,8 @@ theorem exists_mem_R_norm_eq (hV : ∃ x : V, x ≠ 0) : ∃ x ∈ S.R, ‖Q x�
   by_cases hn : 0 < S.n
   · set k : Fin S.n := ⟨0, hn⟩
     refine ⟨S.v k + s • S.v' k, ⟨fun i => if i = k then 1 else 0, fun i => if i = k then s else 0,
-      0, fun i => by by_cases h : i = k <;> simp [h], fun i => by by_cases h : i = k <;> simp [h, hs, S.r_nonneg],
+      0, fun i => by by_cases h : i = k <;> simp [h],
+      fun i => by by_cases h : i = k <;> simp [h, hs, S.r_nonneg],
       zero_mem _, by simp [S.r_nonneg], by simp [ite_smul]⟩, ?_⟩
     have h := S.quadForm_sum (zero_mem _) (fun i => if i = k then 1 else 0)
       (fun i => if i = k then s else 0)
