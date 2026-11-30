@@ -17,7 +17,14 @@ algebra, `𝔪` a Lie subalgebra, and `𝔷 ⊥ 𝔪` for the form `b`; suppose 
 * `isRegularNil_iff_of_central`, `nilOrbitEquiv_mem_nilReg_iff`: they have the same regular ones
   (`dim 𝔥_N = dim 𝔷 + dim 𝔪_N` and `rank 𝔥 = dim 𝔷 + rank 𝔪`);
 * `isRegularSS_of_central_add`: `Z + Y₀` regular semisimple in `𝔥` forces `Y₀` regular semisimple
-  in `𝔪`.
+  in `𝔪`;
+* `isOrbitMeasure_map_of_central`: the orbit measure of `O ⊆ 𝔪` pushed forward to `𝔥` is that of
+  `O ⊆ 𝔥` (`b(𝔷, 𝔪) = 0`);
+* `isJHat_comp_of_central`: a representative of the Fourier transform of the orbit measure on `𝔪`,
+  composed with the projection along `𝔷`, is one on `𝔥`;
+* `jHat_eq_of_central`: `ĵ_𝔥(O, z + Y₀) = ĵ_𝔪(O, Y₀)` at regular points, for orbits whose orbit
+  measure and `ĵ` exist on `𝔪`; `jHat_eq_zero_of_not_exists`: otherwise `ĵ_𝔪(O, ·) = 0` on the
+  regular set.
 -/
 
 noncomputable section

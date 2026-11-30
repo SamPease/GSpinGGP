@@ -21,8 +21,11 @@ Waldspurger 2010 §3.1, `𝔤 = 𝔷 ⊕ 𝔤⁰`):
   (`exists_nhds_commute_expA_conj_iff`);
 * nilpotent elements of `𝔤_y` lie in `𝔤⁰` (they are orthogonal to the centre `𝔷`);
 * `χ = 1` on `e^{𝔷}` near `0`;
-* `hasGermExpansion_of_lie`: the local expansion of `θ'` at `X` gives one of `θ` at `y`;
-* `germ_eq_germLie0`: the germs agree.
+* `exists_nhds_hasGermExpansion_of_lie`: the local expansion of `θ'` at `X` gives one of `θ` at
+  `y`;
+* `exists_isOrbitMeasure_isJHat_of_mem_nilReg`: regular orbits of `𝔤⁰_X` carry a genuine `ĵ`;
+* `exists_nhds_germ_eq_germLie0_of_regular`, `exists_nhds_germ_eq_germLie0`: the germs agree
+  (the equivariance of `θ` is only needed at points `e^{X'}`, `X'` regular).
 -/
 
 noncomputable section
@@ -191,7 +194,9 @@ For `Y ∈ 𝔤_y` small and regular, `Y = z + Y₀` with `z ∈ 𝔷`, `Y₀ �
 theorem exists_nhds_hasGermExpansion_of_lie (χ : CentralCharOn d) :
     ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ (ω : Set ↥d.lieZero), IsOpen ω →
       ∀ (θ : ↥d.G → ℂ) (θ' : ↥d.lieZero → ℂ),
-        (∀ (a : ↥d.AG) (g : ↥d.G), θ ((a : ↥d.G) * g) = (((χ.toHom a)⁻¹ : Circle) : ℂ) * θ g) →
+        (∀ X ∈ ω, IsRegularSS d.lieZero (X : d.ambient) → ∀ (a : ↥d.AG) (g : ↥d.G),
+          ((g : d.ambientˣ) : d.ambient) = expA F ((X : ↥d.lieZero) : d.ambient) →
+          θ ((a : ↥d.G) * g) = (((χ.toHom a)⁻¹ : Circle) : ℂ) * θ g) →
         (∀ X ∈ ω, IsRegularSS d.lieZero (X : d.ambient) → ∀ g : ↥d.G,
           ((g : d.ambientˣ) : d.ambient) = expA F ((X : ↥d.lieZero) : d.ambient) → θ g = θ' X) →
         ∀ X ∈ ω, IsSS F ((X : ↥d.lieZero) : d.ambient) →
@@ -324,7 +329,8 @@ theorem exists_nhds_hasGermExpansion_of_lie (χ : CentralCharOn d) :
     rw [this, hval, ← mul_assoc, Units.inv_mul, one_mul]
   have hyg : y' = ((⟨a, haAG⟩ : ↥d.AG) : ↥d.G) * g' := by
     simp [g']
-  rw [hyg, hθχ, hχa _ ha, inv_one, Circle.coe_one, one_mul,
+  rw [hyg, hθχ ⟨Xa + Y₀, hXY0⟩ (hNω hXY0) hXY0reg ⟨a, haAG⟩ g' hg', hχa _ ha, inv_one,
+    Circle.coe_one, one_mul,
     hθθ' ⟨Xa + Y₀, hXY0⟩ (hNω hXY0) hXY0reg g' hg',
     hexp' Y₀ hNω' hY0m hY0reg ⟨Xa + Y₀, hXY0⟩ rfl]
   exact (hmatch Y hY hYreg).symm
@@ -409,11 +415,13 @@ expansion of `θ'` at `X` with the coefficients of the other orbits set to `0` i
 expansion of `θ` at `y` (`exists_nhds_hasGermExpansion_of_lie`).  Regular orbits carry a genuine
 `ĵ` (`exists_isOrbitMeasure_isJHat_of_mem_nilReg`), and germs are the coefficients of any local
 expansion (`germ_unique`, `germLie0_unique`). -/
-theorem exists_nhds_germ_eq_germLie0 (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
+theorem exists_nhds_germ_eq_germLie0_of_regular (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
     (χ : CentralCharOn d) :
     ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ (ω : Set ↥d.lieZero), IsOpen ω → d.IsConjSmall ω₀ ω →
       ∀ (θ : ↥d.G → ℂ) (θ' : ↥d.lieZero → ℂ),
-        (∀ (a : ↥d.AG) (g : ↥d.G), θ ((a : ↥d.G) * g) = (((χ.toHom a)⁻¹ : Circle) : ℂ) * θ g) →
+        (∀ X ∈ ω, IsRegularSS d.lieZero (X : d.ambient) → ∀ (a : ↥d.AG) (g : ↥d.G),
+          ((g : d.ambientˣ) : d.ambient) = expA F ((X : ↥d.lieZero) : d.ambient) →
+          θ ((a : ↥d.G) * g) = (((χ.toHom a)⁻¹ : Circle) : ℂ) * θ g) →
         (∀ X ∈ ω, IsRegularSS d.lieZero (X : d.ambient) → ∀ g : ↥d.G,
           ((g : d.ambientˣ) : d.ambient) = expA F ((X : ↥d.lieZero) : d.ambient) → θ g = θ' X) →
         ∀ X ∈ ω, IsSS F ((X : ↥d.lieZero) : d.ambient) →
@@ -575,6 +583,28 @@ theorem exists_nhds_germ_eq_germLie0 (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPla
     exact (d.germLie0_unique ψ hW hV θ' X.2 hXss _ _ hex.choose_spec hc' O' hreg).symm
   · rw [germ_of_not_mem fun h => hreg ((hTreg O').mp h)]
     simp [germLie0, germLie, hreg]
+
+/-- **Group germ at `e^X` = Lie germ at `X`**, with `θ` `χ`-equivariant under `A_G(F)` everywhere
+(`exists_nhds_germ_eq_germLie0_of_regular` only uses it at points `e^{X'}`, `X' ∈ ω` regular). -/
+theorem exists_nhds_germ_eq_germLie0 (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
+    (χ : CentralCharOn d) :
+    ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ (ω : Set ↥d.lieZero), IsOpen ω → d.IsConjSmall ω₀ ω →
+      ∀ (θ : ↥d.G → ℂ) (θ' : ↥d.lieZero → ℂ),
+        (∀ (a : ↥d.AG) (g : ↥d.G), θ ((a : ↥d.G) * g) = (((χ.toHom a)⁻¹ : Circle) : ℂ) * θ g) →
+        (∀ X ∈ ω, IsRegularSS d.lieZero (X : d.ambient) → ∀ g : ↥d.G,
+          ((g : d.ambientˣ) : d.ambient) = expA F ((X : ↥d.lieZero) : d.ambient) → θ g = θ' X) →
+        ∀ X ∈ ω, IsSS F ((X : ↥d.lieZero) : d.ambient) →
+          (∃ c, HasGermExpansionLie d.G d.lieZero d.bilin ψ θ' (X : d.ambient) c) →
+          ∀ y : ↥d.G, ((y : d.ambientˣ) : d.ambient) = expA F ((X : ↥d.lieZero) : d.ambient) →
+          ∀ (O : NilOrbit (grpCentralizer d.G (y : d.ambientˣ))
+                (lieCentralizer d.lie ((y : d.ambientˣ) : d.ambient)))
+            (O' : NilOrbit (lieGrpCentralizer d.G (X : d.ambient))
+                (lieCentralizer d.lieZero (X : d.ambient))),
+            (Subtype.val '' nilOrbitSet O : Set d.ambient) = Subtype.val '' nilOrbitSet O' →
+            germ d.G d.lie d.bilin ψ θ y O = d.germLie0 ψ θ' (X : d.ambient) O' := by
+  obtain ⟨ω₀, hω₀, h⟩ := d.exists_nhds_germ_eq_germLie0_of_regular ψ hW hV χ
+  exact ⟨ω₀, hω₀, fun ω hω hs θ θ' hθχ hθθ' =>
+    h ω hω hs θ θ' (fun _ _ _ a g _ => hθχ a g) hθθ'⟩
 
 end GGPData
 
