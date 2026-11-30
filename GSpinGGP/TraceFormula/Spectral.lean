@@ -259,7 +259,8 @@ irreducible subrepresentation of `σ ∘ ι`; `σ̃` is tempered since `σ` is w
 regular representation of `M(F)`.  Proved from these three inputs in
 `exists_leviFactor_of_commute_mul`; the decomposition is proved
 (`GGPData.IsLeviEmbedding.exists_commute_mul`), giving `exists_leviFactor_of_cartier_of_reg`;
-Cartier's corollary is assumed here only for `G(F)`, and the weak containment is unproved.  Status: SORRY. -/
+Cartier's corollary is assumed here only for `G(F)`, and the weak containment is unproved.
+Status: SORRY. -/
 theorem exists_leviFactor {η : CentralCharOn d} {D : d.ParIndData} (hD : d.IsTempIndData η D)
     {d' : GGPData F} {ι : ↥d'.G →* d.LeviQuot D.FW D.FV}
     (hι : d.IsLeviEmbedding D.FW D.FV d' ι) :
