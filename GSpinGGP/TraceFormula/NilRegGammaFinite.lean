@@ -669,6 +669,100 @@ theorem exists_conj_of_isRegularNil_diag {x : ↥(GSpin d.QW)} (hx : d.IsGammaEl
           d.adV_snd_eq_zero_of_isNilpotent_diag hx hY2' hn2' b hb]
         exact ⟨zero_mem _, rfl⟩) v
 
+/-- **Regular nilpotent elements of `𝔤_x` lie in some `O_ν` on an even factor of dimension `≥ 4`**,
+`x ∈ Γ(G,H)` (`exists_isInOrbitNu_of_finrank_soCent_eq` on `W'_x` and on `V'_x`). -/
+theorem exists_isInOrbitNu_of_isRegularNil_diag {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt x)
+    {Y : d.ambient}
+    (hY : IsRegularNil (lieCentralizer d.lie (((d.diag x : d.G) : d.ambientˣ) : d.ambient)) Y) :
+    (Even (finrank F (fixedSub x)) → 4 ≤ finrank F (fixedSub x) →
+      ∃ ν : F, ν ≠ 0 ∧ IsInOrbitNu d.QW (fixedSub x) ν (adV d.QW Y.1)) ∧
+    (Even (finrank F (fixedSub (d.incl x))) → 4 ≤ finrank F (fixedSub (d.incl x)) →
+      ∃ ν : F, ν ≠ 0 ∧ IsInOrbitNu d.QV (fixedSub (d.incl x)) ν (adV d.QV Y.2)) := by
+  obtain ⟨hY1, hY2, hn1, hn2, hm1, hm2⟩ := d.isRegularNil_diag_factors x hY
+  have hcW := d.isCompl_fixedSub_W hx
+  have hcV := d.isCompl_fixedSub_V hx
+  have hg1 := (mem_lieCentralizer.mp hY1).1
+  have hg2 := (mem_lieCentralizer.mp hY2).1
+  obtain ⟨hA, -⟩ := finrank_lieCentralizer_fixed d.nondeg x hcW hY1
+  obtain ⟨hAV, -⟩ := finrank_lieCentralizer_fixed d.nondeg_QV (d.incl x) hcV hY2
+  exact ⟨exists_isInOrbitNu_of_finrank_soCent_eq hcW (bform_adV hg1) (isNilpotent_adV hg1 hn1) hA
+      (finrank_soCent_fixed_eq_of_forall_le d.nondeg x hcW hY1 hm1 hA),
+    exists_isInOrbitNu_of_finrank_soCent_eq hcV (bform_adV hg2) (isNilpotent_adV hg2 hn2) hAV
+      (finrank_soCent_fixed_eq_of_forall_le d.nondeg_QV (d.incl x) hcV hY2 hm2 hAV)⟩
+
+/-- **Finitely many regular nilpotent orbits at `x ∈ Γ(G,H)`**: `Nil_reg(𝔤_x)` is finite for the
+`G_x(F)`-action, `G = GSpin(W) × GSpin(V)`. The map sending an orbit to the square classes of a `ν`
+with the orbit in `O_ν` on `W'_x` and on `V'_x` (when the factor is even of dimension `≥ 4`;
+`exists_isInOrbitNu_of_isRegularNil_diag`) is injective (`exists_conj_of_isRegularNil_diag`,
+`isInOrbitNu_mul_sq`), and `F^×/F^{×2}` is finite. -/
+theorem finite_nilReg_diag_of_isGammaElt {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt x) :
+    (NilReg (grpCentralizer d.G ((d.diag x : d.G) : d.ambientˣ))
+      (lieCentralizer d.lie (((d.diag x : d.G) : d.ambientˣ) : d.ambient))).Finite := by
+  classical
+  set G' := grpCentralizer d.G ((d.diag x : d.G) : d.ambientˣ)
+  set 𝔤' := lieCentralizer d.lie (((d.diag x : d.G) : d.ambientˣ) : d.ambient)
+  -- the square class of `ν`, `0` for `ν = 0`
+  let cl : F → TauCeti.SquareClassGroup F := fun ν =>
+    if h : ν ≠ 0 then TauCeti.squareClass (Units.mk0 ν h) else 0
+  -- a choice of `ν` for each factor
+  let νW : NilOrbit G' 𝔤' → F := fun O =>
+    if h : ∃ ν : F, ν ≠ 0 ∧ IsInOrbitNu d.QW (fixedSub x) ν (adV d.QW (Quotient.out O).1.1)
+    then h.choose else 1
+  let νV : NilOrbit G' 𝔤' → F := fun O =>
+    if h : ∃ ν : F, ν ≠ 0 ∧ IsInOrbitNu d.QV (fixedSub (d.incl x)) ν
+      (adV d.QV (Quotient.out O).1.2) then h.choose else 1
+  have hνW0 : ∀ O, νW O ≠ 0 := fun O => by
+    simp only [νW]; split_ifs with h
+    · exact h.choose_spec.1
+    · exact one_ne_zero
+  have hνV0 : ∀ O, νV O ≠ 0 := fun O => by
+    simp only [νV]; split_ifs with h
+    · exact h.choose_spec.1
+    · exact one_ne_zero
+  -- equal square classes: transfer `IsInOrbitNu` from `ν'` to `ν`
+  have htrans : ∀ {V : Type} [AddCommGroup V] [Module F V] {Q : QuadraticForm F V}
+      {U : Submodule F V} {N : V →ₗ[F] V} {ν ν' : F} (hν : ν ≠ 0) (hν' : ν' ≠ 0),
+      cl ν = cl ν' → IsInOrbitNu Q U ν' N → IsInOrbitNu Q U ν N := by
+    intro V _ _ Q U N ν ν' hν hν' hcl h
+    simp only [cl, ne_eq, hν, hν', not_false_eq_true, dite_true] at hcl
+    obtain ⟨t, ht⟩ := (TauCeti.squareClass_eq_iff_isSquare_mul _ _).1 hcl
+    have ht' : ν * ν' = (t : F) * t := by
+      have := congrArg (fun u : Fˣ => (u : F)) ht
+      simpa using this
+    have hc : (ν / t) ≠ 0 := div_ne_zero hν (Units.ne_zero t)
+    have := isInOrbitNu_mul_sq hc h
+    convert this using 1
+    rw [div_pow, div_mul_eq_mul_div, eq_div_iff (pow_ne_zero 2 (Units.ne_zero t))]
+    linear_combination (-ν) * ht'
+  have hmem : ∀ O ∈ NilReg G' 𝔤', IsRegularNil 𝔤' (Quotient.out O).1 := fun O hO => hO
+  refine Set.Finite.of_finite_image (f := fun O => (cl (νW O), cl (νV O)))
+    (Set.toFinite _) fun O hO O' hO' heq => ?_
+  simp only [Prod.mk.injEq] at heq
+  have hY := hmem O hO
+  have hY' := hmem O' hO'
+  obtain ⟨hgW, hgV⟩ := d.exists_isInOrbitNu_of_isRegularNil_diag hx hY
+  obtain ⟨hgW', hgV'⟩ := d.exists_isInOrbitNu_of_isRegularNil_diag hx hY'
+  obtain ⟨γ, hγ, hγY⟩ := d.exists_conj_of_isRegularNil_diag hx hY hY' (hνW0 O) (hνV0 O)
+    (fun he h4 => by
+      have h1 := hgW he h4
+      have h2 := hgW' he h4
+      have e1 : IsInOrbitNu d.QW (fixedSub x) (νW O) (adV d.QW (Quotient.out O).1.1) := by
+        rw [show νW O = h1.choose from dite_eq_left_of_eq_true (eq_true h1)]; exact h1.choose_spec.2
+      have e2 : IsInOrbitNu d.QW (fixedSub x) (νW O') (adV d.QW (Quotient.out O').1.1) := by
+        rw [show νW O' = h2.choose from dite_eq_left_of_eq_true (eq_true h2)]; exact h2.choose_spec.2
+      exact ⟨e1, htrans (hνW0 O) (hνW0 O') heq.1 e2⟩)
+    (fun he h4 => by
+      have h1 := hgV he h4
+      have h2 := hgV' he h4
+      have e1 : IsInOrbitNu d.QV (fixedSub (d.incl x)) (νV O) (adV d.QV (Quotient.out O).1.2) := by
+        rw [show νV O = h1.choose from dite_eq_left_of_eq_true (eq_true h1)]; exact h1.choose_spec.2
+      have e2 : IsInOrbitNu d.QV (fixedSub (d.incl x)) (νV O')
+          (adV d.QV (Quotient.out O').1.2) := by
+        rw [show νV O' = h2.choose from dite_eq_left_of_eq_true (eq_true h2)]; exact h2.choose_spec.2
+      exact ⟨e1, htrans (hνV0 O) (hνV0 O') heq.2 e2⟩)
+  rw [← Quotient.out_eq O, ← Quotient.out_eq O']
+  exact Quotient.sound ⟨γ, hγ, hγY⟩
+
 end GGPData
 
 end GSpinGGP
