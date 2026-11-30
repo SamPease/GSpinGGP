@@ -39,12 +39,6 @@ variable {F : Type} [NontriviallyNormedField F] [PAdicField F] (d : GGPData F)
 theorem toSOV_mem_UHbar (h : ↥d.H) : d.toSOV (h : ↥d.G) ∈ d.luoOf.UHbar := by
   rw [← d.map_H_toSOV]; exact ⟨h, h.2, rfl⟩
 
-/-- `toSOV` is constant on `A_G(F)`-cosets when `W` is a hyperbolic plane. -/
-theorem toSOV_out_mk_of_hypW (hW : IsHypPlane d.QW) (g : ↥d.G) :
-    d.toSOV (Quotient.out (QuotientGroup.mk g : d.GmodAG)) = d.toSOV g := by
-  obtain ⟨⟨a, ha⟩, he⟩ := QuotientGroup.mk_out_eq_mul d.AG g
-  rw [he, map_mul, (d.toSOV_eq_one_iff hW).2 ha, mul_one]
-
 /-- **`H(F)/A_{G,H}(F) ≅ U(F)SO(W)(F)` as topological groups when `W` is a hyperbolic plane**,
 compatibly with an isomorphism `e : G(F)/A_G(F) ≅ SO(V)(F)` given by `toSOV`: the restriction of
 `toSOV` to `H(F)` has image `U(F)SO(W)(F)` (`map_H_toSOV`) and kernel

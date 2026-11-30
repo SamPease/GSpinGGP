@@ -597,15 +597,7 @@ theorem map_toSoWLieU_measH0 (ψ : NontrivialAddChar F) (I : d.luoOf.W1Input ψ)
   haveI : (Measure.map d.toSoWLieU d.measH0).IsAddHaarMeasure :=
     d.toSoWLieU.isAddHaarMeasure_map d.measH0
   obtain ⟨R, hRm, hR0, hRtop, hReq⟩ := d.exists_rect_map_toSoWLieU_measH0 ψ I j hj hμ
-  have hsm := Measure.isAddLeftInvariant_eq_smul (Measure.map d.toSoWLieU d.measH0)
-    (I.μ𝔥.prod I.μ𝔲)
-  rw [hsm] at hReq ⊢
-  rw [smul_apply, ENNReal.smul_def, smul_eq_mul] at hReq
-  have h1 : (Measure.addHaarScalarFactor (Measure.map d.toSoWLieU d.measH0) (I.μ𝔥.prod I.μ𝔲) :
-      ENNReal) = 1 := by
-    have := (ENNReal.mul_left_inj hR0 hRtop).1 (hReq.trans (one_mul _).symm)
-    exact this
-  rw [ENNReal.coe_eq_one.1 h1, one_smul]
+  exact addHaar_eq_of_measure_eq _ _ hR0 hRtop hReq
 
 /-- **`K^Lie(F ∘ slice, x) = I(1, F ∘ σ, P(x))`** (`σ(Z) = ad⁻¹(0, Z)`) for the data of a
 `W1Input` with `ξ_i = 1` whose measure on `U(F)SO(W)(F)` is the push-forward of the Haar measure

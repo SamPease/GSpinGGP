@@ -1,6 +1,5 @@
 import GSpinGGP.GGP.Triple
 import GSpinGGP.GGP.CentralAtom
-import GSpinGGP.TraceFormula.HypPlaneMGeom
 import GSpinGGP.TraceFormula.Spine
 import GSpinGGP.GGP.Germs
 import GSpinGGP.GGP.GermTransfer

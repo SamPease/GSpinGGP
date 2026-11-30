@@ -143,7 +143,6 @@ import GSpinGGP.TraceFormula.LuoTorusHyps
 import GSpinGGP.TraceFormula.ExpIntertwine
 import GSpinGGP.TraceFormula.LuoJLie
 import GSpinGGP.TraceFormula.HypPlaneQuot
-import GSpinGGP.TraceFormula.HypPlaneSlice
 import GSpinGGP.TraceFormula.HypPlaneSliceNbhd
 import GSpinGGP.TraceFormula.HypPlaneKernel
 import GSpinGGP.TraceFormula.HypPlaneMeasH0
@@ -182,7 +181,6 @@ import GSpinGGP.TraceFormula.SOVThetaUnique
 import GSpinGGP.TraceFormula.HypPlaneMGeom
 import GSpinGGP.TraceFormula.HypPlaneSliceIso
 import GSpinGGP.TraceFormula.HypPlaneLieAG
-import GSpinGGP.TraceFormula.ChartTestFn
 import GSpinGGP.TraceFormula.HypPlaneChart
 import GSpinGGP.TraceFormula.HypPlaneThetaSlice
 import GSpinGGP.TraceFormula.HypPlaneGermOne

@@ -3,6 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 
 /-!
 # Gluing a measure identity over countably many open pieces
@@ -14,6 +15,9 @@ covered by open sets `O i`, every measurable `P ⊆ S` inside one `O i` has `R(P
 `x = x'`), then `R(S)` is measurable and `μ(S) = ν(R(S))`. Proof: countably many `O i` cover `S`
 (second countability); the disjointed pieces `S ∩ D n` have disjoint images by injectivity, and
 both sides are countably additive.
+
+`addHaar_eq_of_measure_eq`: two additive Haar measures that agree on one set of positive finite
+measure are equal (they differ by a scalar).
 -/
 
 open MeasureTheory Set
@@ -89,5 +93,18 @@ theorem measurableSet_and_measure_eq_of_subset_iUnion {X Y ι : Type*} [Topologi
   conv_lhs => rw [hSP]
   rw [measure_iUnion hPd hPm]
   exact tsum_congr fun n => (hPimg n).2
+
+/-- **Two additive Haar measures agreeing on one set of positive finite measure are equal**:
+`μ' = c • μ` (`Measure.isAddLeftInvariant_eq_smul`), and `μ'(S) = μ(S) ∈ (0, ∞)` forces `c = 1`. -/
+theorem addHaar_eq_of_measure_eq {G : Type*} [AddGroup G] [TopologicalSpace G]
+    [IsTopologicalAddGroup G] [LocallyCompactSpace G] [SecondCountableTopology G]
+    [MeasurableSpace G] [BorelSpace G] (μ' μ : Measure G) [μ.IsAddHaarMeasure]
+    [IsFiniteMeasureOnCompacts μ'] [μ'.IsAddLeftInvariant] {S : Set G} (h0 : μ S ≠ 0)
+    (htop : μ S ≠ ⊤) (h : μ' S = μ S) : μ' = μ := by
+  have hκ := Measure.isAddLeftInvariant_eq_smul μ' μ
+  have hfac : Measure.addHaarScalarFactor μ' μ = 1 := by
+    rw [hκ, Measure.smul_apply, ENNReal.smul_def, smul_eq_mul] at h
+    exact ENNReal.coe_eq_one.mp ((ENNReal.mul_left_inj h0 htop).mp (h.trans (one_mul _).symm))
+  rw [hκ, hfac, one_smul]
 
 end GSpinGGP

@@ -903,7 +903,8 @@ section Elliptic
 variable {A : Type*} [Ring A] [Algebra F A] [TopologicalSpace A]
 
 /-- The elliptic regular set `G(F)_ell ∩ G_reg(F)` (Thesis §2.5, `Γ_ell(G) ∩ Γ_reg(G)`; the thesis
-uses "elliptic" without defining it, following BP §1.7, number unverified): the regular
+uses "elliptic" without defining it, following BP §1.1, p. 13: `x` is elliptic if it lies in a
+maximal torus `T` with `A_T = A_G`): the regular
 semisimple `x` whose centralizer is compact modulo the split centre `A_G(F)`, given here as the
 subgroup `Az ⊆ G(F)` (for the GGP group, `ellRegSet d := ellipticRegularSet d.G d.lie d.AG`).
 For regular `x` the centralizer `G_x(F)` contains the maximal torus `T(F) = G_x^0(F)` with finite

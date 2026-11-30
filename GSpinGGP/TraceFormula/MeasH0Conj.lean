@@ -234,7 +234,6 @@ theorem exists_nhds_measH0_eq_haar_image_of_conj_mem :
     rw [hνdef, Measure.map_apply e.symm.continuous.measurable hT, h2]
   -- `ν = measH0`, compared on a neighbourhood of `0`
   haveI := hμ
-  have hκ := Measure.isAddLeftInvariant_eq_smul ν d.measH0
   have hB : (fun X : ↥d.lieH0 => c (X : d.ambient)) ⁻¹' {Y | ‖lmulPi F Y‖ ≤ r} ∈
       𝓝 (0 : ↥d.lieH0) :=
     (c.continuous.comp continuous_subtypeVal).continuousAt.preimage_mem_nhds
@@ -250,13 +249,7 @@ theorem exists_nhds_measH0_eq_haar_image_of_conj_mem :
   have hVeq : ν V = d.measH0 V := by
     rw [(hνT V hVo.measurableSet fun X hX => (interior_subset hX).1.2).2,
       hUS V hVo.measurableSet fun X hX => (interior_subset hX).1.1]
-  have hfac : Measure.addHaarScalarFactor ν d.measH0 = 1 := by
-    have h := hVeq
-    rw [hκ, smul_apply, ENNReal.smul_def, smul_eq_mul] at h
-    have h' : ((Measure.addHaarScalarFactor ν d.measH0 : ENNReal)) * d.measH0 V = 1 * d.measH0 V := by
-      rw [one_mul]; exact h
-    exact ENNReal.coe_eq_one.mp ((ENNReal.mul_left_inj hVpos hVfin).mp h')
-  have hνeq : ν = d.measH0 := by rw [hκ, hfac, one_smul]
+  have hνeq : ν = d.measH0 := addHaar_eq_of_measure_eq ν d.measH0 hVpos hVfin hVeq
   have hcX : ∀ a, c a = ((g⁻¹ : d.ambientˣ) : d.ambient) * a * ((g : d.ambientˣ) : d.ambient) := by
     intro a; rw [hc, hu1, hu2]
   obtain ⟨h1, h2⟩ := hνT S hS (fun X hX => by rw [hcX]; exact hSr X hX)

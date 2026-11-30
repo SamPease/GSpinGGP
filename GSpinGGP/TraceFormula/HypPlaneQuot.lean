@@ -158,7 +158,7 @@ theorem map_H_toSOV : d.H.map d.toSOV = d.luoOf.UHbar := by
     rw [hgu]; exact hyu
 
 /-- `toSOV` is constant on `A_G(F)`-cosets when `W` is a hyperbolic plane. -/
-private theorem toSOV_out_mk (hW : IsHypPlane d.QW) (g : ↥d.G) :
+theorem toSOV_out_mk_of_hypW (hW : IsHypPlane d.QW) (g : ↥d.G) :
     d.toSOV (Quotient.out (QuotientGroup.mk g : d.GmodAG)) = d.toSOV g := by
   obtain ⟨⟨a, ha⟩, he⟩ := QuotientGroup.mk_out_eq_mul d.AG g
   rw [he, map_mul, (d.toSOV_eq_one_iff hW).2 ha, mul_one]
@@ -172,7 +172,7 @@ theorem exists_cosetSpace_equiv_toSOV (hW : IsHypPlane d.QW) :
         CosetSpace.mk d.luoOf.UHbar.subtype (d.toSOV g) := by
   obtain ⟨e, he⟩ := d.exists_continuousMulEquiv_toSOV hW
   have hemk : ∀ g : ↥d.G, e (QuotientGroup.mk g) = d.toSOV g := fun g => by
-    rw [he]; exact d.toSOV_out_mk hW g
+    rw [he]; exact d.toSOV_out_mk_of_hypW hW g
   have hmem : ∀ x : d.GmodAG, x ∈ d.toGmodAG.range ↔ e x ∈ d.luoOf.UHbar.subtype.range := by
     intro x
     induction x using QuotientGroup.induction_on with | H g => ?_
