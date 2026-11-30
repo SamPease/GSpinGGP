@@ -23,7 +23,7 @@ the form `diag y`.  It is `G(F)`-conjugate to `diag (GSpin.map j x)` for a fixed
 * `exists_conj_map_eq_map`: hence `GSpin.map a` and `GSpin.map b` are conjugate by an element of
   `GSpin(Q₂)`.
 * `GGPData.IsLeviEmbedding.exists_conj_diag`: `ι(diag' x) = [p]` with `p` conjugate in `G(F)` to
-  `diag (GSpin.map j x)`, uniformly in `x` (Thesis §7.3, proof of Lemma 7.3.1).
+  `diag (GSpin.map j x)`, uniformly in `x` (a step towards Thesis Lemma 7.3.1).
 -/
 
 open Module
@@ -162,7 +162,7 @@ namespace GGPData
 
 variable (d : GGPData F)
 
-/-- **`ι(diag' x)` is conjugate to a diagonal element** (Thesis §7.3, proof of Lemma 7.3.1).  For a
+/-- **`ι(diag' x)` is conjugate to a diagonal element** (a step towards Thesis Lemma 7.3.1).  For a
 Levi embedding `ι`, there are an isometric embedding `j : W̃ → W` and `v ∈ GSpin(V)` such that for
 every `x ∈ GSpin(W̃)`, `ι(diag' x)` is the class of some `p ∈ P` with `(1, v) p (1, v)⁻¹ =
 diag (GSpin.map j x)`.  Directly `j = jW`; when the two factors are swapped, `j = jW ∘ (W̃ ⊆ Ṽ)`.
