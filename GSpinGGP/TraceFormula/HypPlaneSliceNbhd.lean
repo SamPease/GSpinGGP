@@ -30,7 +30,7 @@ The construction is that of `exists_isLieDescentNbhd` with the centre `𝔷` rep
 
 noncomputable section
 
-open Topology Filter Module CliffordAlgebra
+open Topology Filter Module CliffordAlgebra MeasureTheory
 open scoped Pointwise
 
 attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativeAlgebra
@@ -804,6 +804,153 @@ theorem isTestFn_liftLie_slice {ω U : Set ↥d.lieZero} {Ω₀ : Set ↥d.G} (h
     rw [d.liftLie_of_notMem f hX', d.liftLie_of_notMem f hX]
 
 end SliceMap
+
+/-! ## Very cuspidality of the descended function -/
+
+section VeryCuspidal
+
+/-- The trivial isotropic flag `0` of `W`. -/
+private def flagW₀ : IsotropicFlag d.QW where
+  len := 0
+  sub _ := ⊥
+  sub_zero := rfl
+  strictMono i j h := by
+    have hi := i.2
+    have hj := j.2
+    rw [Fin.lt_def] at h
+    omega
+  isotropic _ u hu := by
+    rw [(Submodule.mem_bot F).1 hu]; exact map_zero _
+
+private theorem eq_zero_of_mem_endFlagUnip_flagW₀ {A : Module.End F (Fin d.m → F)}
+    (hA : A ∈ LuoDatum.endFlagUnip d.flagW₀) : A = 0 := by
+  refine LinearMap.ext fun v => ?_
+  have h := hA.2 v (by
+    show v ∈ (bform d.QW).orthogonal ⊥
+    refine LinearMap.BilinForm.mem_orthogonal_iff.2 fun u hu => ?_
+    rw [(Submodule.mem_bot F).1 hu]
+    exact LinearMap.map_zero₂ _ _)
+  exact (Submodule.mem_bot F).1 h
+
+/-- `𝔲` of the parabolic `GSpin(W) × P_V` of `so(W) ⊕ so(V)` is `0 ⊕ 𝔲_V`. -/
+private def lieUnipV₀CLE (FV : IsotropicFlag d.QV) :
+    ↥(d.luoOf.lieUnip d.flagW₀ FV) ≃L[F] ↥(d.luoOf.lieUnipV FV) :=
+  haveI := t2Space_of_moduleTopology F d.luoOf.Amb
+  haveI := isTopologicalRing_of_moduleTopology F d.luoOf.Amb
+  haveI := IsModuleTopology.toContinuousSMul F d.luoOf.Amb
+  haveI := t2Space_of_moduleTopology F d.luoOf.EndV
+  haveI := IsModuleTopology.toContinuousSMul F d.luoOf.EndV
+  LinearEquiv.toContinuousLinearEquiv
+    { toFun := fun N => ⟨(N : d.luoOf.Amb).2, N.2.1.2, N.2.2.2⟩
+      invFun := fun N => ⟨d.luoOf.pair 0 (N : d.luoOf.EndV),
+        ⟨zero_mem _, N.2.1⟩,
+        (show (0 : Module.End F d.luoOf.W) ∈ LuoDatum.endFlagUnip d.flagW₀ from zero_mem _), N.2.2⟩
+      map_add' := fun _ _ => rfl
+      map_smul' := fun _ _ => rfl
+      left_inv := fun N => by
+        apply Subtype.ext
+        refine Prod.ext ?_ rfl
+        exact (d.eq_zero_of_mem_endFlagUnip_flagW₀ N.2.2.1).symm
+      right_inv := fun N => rfl }
+
+/-- **The descended function is very cuspidal** (Waldspurger 2010 §6.1, §8.2): for `ω` closed,
+open in the slice, `G(F)`-invariant, with `exp` a homeomorphism onto `Ω₀`, and `f` continuous and
+strongly cuspidal, `φ(X) = f_ω(ad⁻¹(0, X))` is very cuspidal on `so(V)`.  A proper parabolic
+`P_V` of `SO(V)` gives the proper parabolic `GSpin(W) × P_V` of `G` (whose `W`-flag is `0`); its
+`𝔲` is `0 ⊕ 𝔲_V`, and `∫_{𝔲(F)} f_ω(X + N) dN = 0` (`integral_liftLie_eq_zero_of_expHomeo`,
+with `X + 𝔲(F) ⊆ ω` by `add_lieUnip_mem_iff_of_slice`). -/
+theorem isVeryCuspidal_liftLie_slice {ω U : Set ↥d.lieZero} {Ω₀ : Set ↥d.G} (hU : IsOpen U)
+    (hωU : ω = {X | ((X : ↥d.lieZero) : d.ambient).1 = 0} ∩ U) (hωc : IsClosed ω)
+    (hinv : ∀ (g : ↥d.G) (X : ↥d.lieZero), X ∈ ω → d.adLie0 g X ∈ ω)
+    (e : ↥ω ≃ₜ ↥Ω₀) (he : ∀ X : ↥ω,
+      ((((e X : ↥Ω₀) : ↥d.G) : d.ambientˣ) : d.ambient) = expA F ((X : ↥d.lieZero) : d.ambient))
+    {f : ↥d.G → ℂ} (hfc : Continuous f) (hcusp : IsStronglyCuspidal d f)
+    (htest : IsTestFn fun X : ↥d.luoOf.soV =>
+      d.liftLie ω f (d.toSO.symm ⟨_, d.pair_zero_mem_lie X⟩)) :
+    d.luoOf.IsVeryCuspidal fun X : ↥d.luoOf.soV =>
+      d.liftLie ω f (d.toSO.symm ⟨_, d.pair_zero_mem_lie X⟩) := by
+  set σ : ↥d.luoOf.soV → ↥d.lieZero := fun X => d.toSO.symm ⟨_, d.pair_zero_mem_lie X⟩ with hσ
+  refine ⟨htest, fun FV hFV X hX μ hμ => ?_⟩
+  have := t2Space_of_moduleTopology F d.luoOf.EndV
+  have := isTopologicalRing_of_moduleTopology F d.luoOf.EndV
+  have : BorelSpace ↥(d.luoOf.lieUnipV FV) := ⟨rfl⟩
+  -- integrability: `N ↦ X + N` is a closed embedding
+  have hint : Integrable (fun N : ↥(d.luoOf.lieUnipV FV) => d.liftLie ω f
+      (σ ⟨(X : d.luoOf.EndV) + N, d.luoOf.soV.add_mem X.2 (Submodule.mem_inf.1 N.2).1⟩)) μ := by
+    set m : ↥(d.luoOf.lieUnipV FV) → ↥d.luoOf.soV :=
+      fun N => ⟨(X : d.luoOf.EndV) + N, d.luoOf.soV.add_mem X.2 (Submodule.mem_inf.1 N.2).1⟩
+    have hUc : IsClosed (d.luoOf.lieUnipV FV : Set d.luoOf.EndV) :=
+      Submodule.isClosed_of_finiteDimensional _
+    have hVc : IsClosed (d.luoOf.soV : Set d.luoOf.EndV) :=
+      Submodule.isClosed_of_finiteDimensional d.luoOf.soV.toSubmodule
+    have hcomp : IsClosedEmbedding ((Subtype.val : ↥d.luoOf.soV → d.luoOf.EndV) ∘ m) :=
+      (Homeomorph.addLeft (X : d.luoOf.EndV)).isClosedEmbedding.comp hUc.isClosedEmbedding_subtypeVal
+    have hme : IsClosedEmbedding m :=
+      (IsClosedEmbedding.of_comp_iff hVc.isClosedEmbedding_subtypeVal).1 hcomp
+    exact (htest.1.continuous.comp hme.continuous).integrable_of_hasCompactSupport
+      (htest.2.comp_isClosedEmbedding hme)
+  refine ⟨hint, ?_⟩
+  -- the parabolic `GSpin(W) × P_V`
+  have hprop : d.luoOf.IsProperFlagPair d.flagW₀ FV := by
+    obtain ⟨g, hg, hn⟩ := hFV
+    refine ⟨d.luoOf.inrU g, ⟨?_, hg⟩, fun h => hn h.2⟩
+    show d.luoOf.unitFst (d.luoOf.inrU g) ∈ LuoDatum.SOu d.luoOf.QW
+    have : d.luoOf.unitFst (d.luoOf.inrU g) = 1 := Units.ext rfl
+    rw [this]; exact one_mem _
+  have hP : d.IsProperFlagPair d.flagW₀ FV := d.isProperFlagPair_of_luoOf hprop
+  set E : ↥(d.lieUnip d.flagW₀ FV) ≃L[F] ↥(d.luoOf.lieUnipV FV) :=
+    (d.toSOUnipCLE d.flagW₀ FV).trans (d.lieUnipV₀CLE FV) with hE
+  have hEs : ∀ N : ↥(d.luoOf.lieUnipV FV), ((E.symm N : ↥(d.lieUnip d.flagW₀ FV)) : d.ambient) =
+      ((σ ⟨N, (Submodule.mem_inf.1 N.2).1⟩ : ↥d.lieZero) : d.ambient) := fun N => by
+    rw [hE, ContinuousLinearEquiv.symm_trans_apply]
+    rfl
+  set X' : ↥d.lieZero := σ X with hX'def
+  have hX'1 : ((X' : ↥d.lieZero) : d.ambient).1 = 0 := d.fst_toSO_symm_pair_zero X
+  have hX'P : (X' : d.ambient) ∈ d.liePar d.flagW₀ FV := by
+    refine (d.mem_liePar_iff X').2 ?_
+    rw [hX'def, hσ]
+    simp only
+    rw [d.toSOLin_toSO_symm]
+    exact ⟨d.pair_zero_mem_lie X,
+      (show (0 : Module.End F d.luoOf.W) ∈ LuoDatum.endFlagStab d.flagW₀ from zero_mem _),
+      (Submodule.mem_inf.1 hX).2⟩
+  have hkey : ∀ N : ↥(d.luoOf.lieUnipV FV),
+      d.liftLie ω f (σ ⟨(X : d.luoOf.EndV) + N, d.luoOf.soV.add_mem X.2
+        (Submodule.mem_inf.1 N.2).1⟩) =
+      d.liftLie ω f ⟨(X' : d.ambient) + (E.symm N : d.ambient), d.lie0.add_mem X'.2
+        (d.lieUnip_le_lie0 _ _ (E.symm N).2)⟩ := by
+    intro N
+    congr 1
+    apply Subtype.ext
+    show _ = (X' : d.ambient) + ((E.symm N : ↥(d.lieUnip d.flagW₀ FV)) : d.ambient)
+    rw [hEs]
+    exact d.toSO_symm_pair_zero_add X ⟨N, (Submodule.mem_inf.1 N.2).1⟩
+  have hN1 : ∀ N : ↥(d.luoOf.lieUnipV FV), ((E.symm N : ↥(d.lieUnip d.flagW₀ FV)) :
+      d.ambient).1 = 0 := fun N => by rw [hEs]; exact d.fst_toSO_symm_pair_zero _
+  have hmemiff := fun N => d.add_lieUnip_mem_iff_of_slice hU hωU hωc hinv d.flagW₀ FV hX'P hX'1
+    (E.symm N) (hN1 N)
+  rw [show (∫ N : ↥(d.luoOf.lieUnipV FV), d.liftLie ω f
+      (σ ⟨(X : d.luoOf.EndV) + N, d.luoOf.soV.add_mem X.2 (Submodule.mem_inf.1 N.2).1⟩) ∂μ) =
+      ∫ N, d.liftLie ω f ⟨(X' : d.ambient) + (E.symm N : d.ambient), d.lie0.add_mem X'.2
+        (d.lieUnip_le_lie0 _ _ (E.symm N).2)⟩ ∂μ from integral_congr_ae
+      (Eventually.of_forall hkey)]
+  let _ : MeasurableSpace ↥(d.lieUnip d.flagW₀ FV) := d.instMeasurableSpaceLieUnip _ _
+  have : BorelSpace ↥(d.lieUnip d.flagW₀ FV) := ⟨rfl⟩
+  by_cases hXω : X' ∈ ω
+  · have : (μ.map E.symm).IsAddHaarMeasure := E.symm.isAddHaarMeasure_map μ
+    have h0 := d.integral_liftLie_eq_zero_of_expHomeo e he hfc hcusp hP hXω hX'P
+      (fun N' => by
+        have := (hmemiff (E N')).2 hXω
+        simpa using this) (μ.map E.symm)
+    rw [show Measure.map (⇑E.symm) μ = Measure.map (⇑E.symm.toHomeomorph) μ from rfl,
+      E.symm.toHomeomorph.measurableEmbedding.integral_map] at h0
+    exact h0
+  · have hz : ∀ N : ↥(d.luoOf.lieUnipV FV), d.liftLie ω f ⟨(X' : d.ambient) +
+        (E.symm N : d.ambient), d.lie0.add_mem X'.2 (d.lieUnip_le_lie0 _ _ (E.symm N).2)⟩ = 0 :=
+      fun N => d.liftLie_of_notMem f fun h => hXω ((hmemiff N).1 h)
+    simp only [hz, integral_zero]
+
+end VeryCuspidal
 
 end GGPData
 
