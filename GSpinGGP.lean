@@ -174,6 +174,10 @@ import GSpinGGP.TraceFormula.LieHypW
 import GSpinGGP.TraceFormula.LieHypWDescent
 import GSpinGGP.TraceFormula.SOVRegularNil
 import GSpinGGP.TraceFormula.SOVGermUnique
+import GSpinGGP.TraceFormula.SOVThetaUnique
+import GSpinGGP.TraceFormula.HypPlaneMGeom
+import GSpinGGP.TraceFormula.HypPlaneSliceIso
+import GSpinGGP.TraceFormula.HypPlaneLieAG
 import GSpinGGP.TraceFormula.W1InputMeasures
 import GSpinGGP.TraceFormula.W1InputLie
 import GSpinGGP.TraceFormula.W1Kappa
@@ -185,6 +189,7 @@ import GSpinGGP.Literature.WaldspurgerXi
 import GSpinGGP.TraceFormula.XiIntegrable
 import GSpinGGP.TraceFormula.InvariantSets
 import GSpinGGP.GGP.Triple
+import GSpinGGP.GGP.CentralAtom
 import GSpinGGP.GGP.TorusIntegral
 import GSpinGGP.GGP.Descent
 import GSpinGGP.GGP.TwistDescent
