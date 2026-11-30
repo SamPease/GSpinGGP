@@ -156,6 +156,141 @@ theorem adV_snd_eq_zero_of_isNilpotent_diag {x : ↥(GSpin d.QW)} (hx : d.IsGamm
   intro b hb
   rw [← hMB b hb, h0, LinearMap.zero_apply]
 
+/-! ## Regular nilpotent elements of `𝔤_x` are regular on each fixed space -/
+
+/-- **A minimizer of `dim gspin(V)_{y,·}` has minimal centralizer on the fixed space**: the step
+of `isQuasiSplitQF_fixedSub_of_forall_finrank_le` before quasi-splitness. -/
+theorem finrank_soCent_fixed_eq_of_forall_le {V : Type*} [AddCommGroup V] [Module F V]
+    [FiniteDimensional F V] {Q : QuadraticForm F V} (hQ : IsNondeg Q) (y : GSpin Q)
+    (hc : IsCompl (fixedSub y) ((bform Q).orthogonal (fixedSub y))) {X : CliffordAlgebra Q}
+    (hXm : X ∈ lieCentralizer (gspin Q) ((y : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q))
+    (hmin : ∀ Y ∈ lieCentralizer (gspin Q) ((y : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q),
+      finrank F (lieCentralizer (lieCentralizer (gspin Q) ((y : (CliffordAlgebra Q)ˣ) :
+        CliffordAlgebra Q)) X) ≤
+      finrank F (lieCentralizer (lieCentralizer (gspin Q) ((y : (CliffordAlgebra Q)ˣ) :
+        CliffordAlgebra Q)) Y))
+    (h : ∀ a ∈ fixedSub y, adV Q X a ∈ fixedSub y) :
+    finrank F (soCent (Q.comp (fixedSub y).subtype) ((adV Q X).restrict h)) =
+      finrank F (fixedSub y) / 2 := by
+  obtain ⟨h', e0⟩ := finrank_lieCentralizer_fixed hQ y hc hXm
+  have hXg := (mem_lieCentralizer.mp hXm).1
+  have hQA := isNondeg_comp_subtype_of_isCompl hc
+  have hskew : ∀ u w, bform (Q.comp (fixedSub y).subtype) ((adV Q X).restrict h u) w =
+      -bform (Q.comp (fixedSub y).subtype) u ((adV Q X).restrict h w) := fun u w => by
+    simp only [bform_comp_subtype, LinearMap.coe_restrict_apply]
+    exact bform_adV hXg _ _
+  have hle : ∀ M : Module.End F (fixedSub y), (∀ u w, bform (Q.comp (fixedSub y).subtype) (M u) w =
+      -bform (Q.comp (fixedSub y).subtype) u (M w)) →
+      finrank F (soCent (Q.comp (fixedSub y).subtype) ((adV Q X).restrict h)) ≤
+        finrank F (soCent (Q.comp (fixedSub y).subtype) M) := fun M hM => by
+    obtain ⟨Y, hYm, e⟩ := exists_lieCentralizer_fixed_swap hQ y hc hXm h hM
+    have := hmin Y hYm
+    omega
+  obtain ⟨M, hM, hMle⟩ := exists_skew_finrank_soCent_le _ (Q.comp (fixedSub y).subtype) rfl hQA
+  have h1 := hle M (mem_soCent.1 hM).1
+  have h2 := le_finrank_soCent hQA hskew
+  omega
+
+/-- The components of a regular nilpotent element of `𝔤_x`: nilpotent, in `gspin(W)_x` and
+`gspin(V)_x`, each minimizing the centralizer dimension of its factor. -/
+theorem isRegularNil_diag_factors (x : ↥(GSpin d.QW)) {Y : d.ambient}
+    (hY : IsRegularNil (lieCentralizer d.lie (((d.diag x : d.G) : d.ambientˣ) : d.ambient)) Y) :
+    Y.1 ∈ lieCentralizer (gspin d.QW) ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) ∧
+    Y.2 ∈ lieCentralizer (gspin d.QV)
+      ((d.incl x : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) ∧
+    IsNilpotent Y.1 ∧ IsNilpotent Y.2 ∧
+    (∀ Z ∈ lieCentralizer (gspin d.QW) ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW),
+      finrank F (lieCentralizer (lieCentralizer (gspin d.QW)
+        ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) Y.1) ≤
+      finrank F (lieCentralizer (lieCentralizer (gspin d.QW)
+        ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) Z)) ∧
+    (∀ Z ∈ lieCentralizer (gspin d.QV)
+        ((d.incl x : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV),
+      finrank F (lieCentralizer (lieCentralizer (gspin d.QV)
+        ((d.incl x : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV)) Y.2) ≤
+      finrank F (lieCentralizer (lieCentralizer (gspin d.QV)
+        ((d.incl x : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV)) Z)) := by
+  set dx : d.ambient := (((d.diag x : d.G) : d.ambientˣ) : d.ambient)
+  obtain ⟨hXm, hXn, hXr⟩ := hY
+  have hdx : dx = (((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW),
+      ((d.incl x : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV)) := rfl
+  have hmin : ∀ Z ∈ lieCentralizer d.lie dx, finrank F (lieCentralizer (lieCentralizer d.lie dx) Y) ≤
+      finrank F (lieCentralizer (lieCentralizer d.lie dx) Z) := fun Z hZ => by
+    rw [hXr]
+    exact ciInf_le (OrderBot.bddBelow _) (⟨Z, hZ⟩ : lieCentralizer d.lie dx)
+  have hmem : ∀ Z : d.ambient, Z ∈ lieCentralizer d.lie dx ↔
+      Z.1 ∈ lieCentralizer (gspin d.QW) ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) ∧
+      Z.2 ∈ lieCentralizer (gspin d.QV)
+        ((d.incl x : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) := by
+    intro Z
+    simp only [mem_lieCentralizer, hdx]
+    constructor
+    · rintro ⟨⟨h1, h2⟩, hc⟩
+      exact ⟨⟨h1, congrArg Prod.fst hc⟩, ⟨h2, congrArg Prod.snd hc⟩⟩
+    · rintro ⟨⟨h1, h3⟩, ⟨h2, h4⟩⟩
+      exact ⟨⟨h1, h2⟩, Prod.ext h3 h4⟩
+  obtain ⟨hX1, hX2⟩ := (hmem Y).1 hXm
+  refine ⟨hX1, hX2, hXn.map (RingHom.fst _ _), hXn.map (RingHom.snd _ _), fun Z hZ => ?_,
+    fun Z hZ => ?_⟩
+  · have := hmin (Z, Y.2) ((hmem _).2 ⟨hZ, hX2⟩)
+    rw [finrank_lieCentralizer_lieCentralizer_lie, finrank_lieCentralizer_lieCentralizer_lie] at this
+    exact Nat.le_of_add_le_add_right this
+  · have := hmin (Y.1, Z) ((hmem _).2 ⟨hX1, hZ⟩)
+    rw [finrank_lieCentralizer_lieCentralizer_lie, finrank_lieCentralizer_lieCentralizer_lie] at this
+    exact Nat.le_of_add_le_add_left this
+
+/-! ## Conjugating regular nilpotent elements in `G_x(F)` -/
+
+/-- **A lift of an isometry of determinant `1` fixing `(W'_y)^⊥` pointwise commutes with `y`**, `y`
+semisimple: `P(γ)` commutes with `P(y)`, and its determinants on `W'_y` and on the `(−1)`-eigenspace
+(which lies in `(W'_y)^⊥`) are `1` (`Steinberg.commute_iff`). -/
+theorem commute_of_specP_fix_orthogonal {V : Type*} [AddCommGroup V] [Module F V]
+    [FiniteDimensional F V] {Q : QuadraticForm F V} (hQ : IsNondeg Q) (y : GSpin Q)
+    (hy : IsSS F ((y : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q))
+    (hc : IsCompl (fixedSub y) ((bform Q).orthogonal (fixedSub y))) (g : Q.IsometryEquiv Q)
+    (hg1 : LinearMap.det (g.toLinearEquiv : V →ₗ[F] V) = 1)
+    (hgB : ∀ b ∈ (bform Q).orthogonal (fixedSub y), g b = b) (γ : GSpin Q)
+    (hγ : specP Q γ = g.toLinearEquiv) :
+    Commute ((γ : (CliffordAlgebra Q)ˣ)) ((y : (CliffordAlgebra Q)ˣ)) := by
+  have hγv : ∀ v, specP Q γ v = g v := fun v => by rw [hγ]; rfl
+  have hfix : ∀ v ∈ fixedSub y, specP Q y v = v := fun v hv => by
+    simpa [fixedSub, sub_eq_zero] using hv
+  have hgA : ∀ v ∈ fixedSub y, (specP Q γ : V →ₗ[F] V) v ∈ fixedSub y := fun v hv => by
+    rw [hγ]; exact isometry_mem_of_fix_orthogonal hQ hc g hgB hv
+  have hPB := (mapsTo_specP_fixedSub hQ y).2
+  have hnegB : ∀ v ∈ negFixedSub y, v ∈ (bform Q).orthogonal (fixedSub y) := fun v hv u hu => by
+    have h := Steinberg.polar_eq_zero_of_mem_eigenspace (x := y)
+      (by rw [← Steinberg.fixedSub_eq_eigenspace]; exact hu)
+      (by rw [← Steinberg.negFixedSub_eq_eigenspace]; exact hv)
+    rw [polar_eq_two_mul_bform] at h
+    exact (mul_eq_zero.mp h).resolve_left two_ne_zero
+  have hcomm : Commute (specP Q γ) (specP Q y) := by
+    refine LinearEquiv.ext fun v => ?_
+    obtain ⟨a, ha, b, hb, rfl⟩ :=
+      Submodule.mem_sup.1 (hc.sup_eq_top ▸ Submodule.mem_top (x := v))
+    change specP Q γ (specP Q y (a + b)) = specP Q y (specP Q γ (a + b))
+    rw [map_add, map_add, map_add, map_add, hfix a ha]
+    have hga : g a ∈ fixedSub y := by have := hgA a ha; rwa [LinearEquiv.coe_coe, hγv] at this
+    simp only [hγv]
+    rw [hgB (specP Q y b) (hPB hb), hgB b hb, hfix (g a) hga]
+  have hNeg : ∀ v ∈ negFixedSub y, (specP Q γ : V →ₗ[F] V) v ∈ negFixedSub y := fun v hv => by
+    rw [hγ]; change g v ∈ _; rwa [hgB v (hnegB v hv)]
+  refine (Steinberg.commute_iff hQ y hy γ).2 ⟨hcomm, ⟨hgA, ?_⟩, ⟨hNeg, ?_⟩⟩
+  · have hBm : ∀ v ∈ (bform Q).orthogonal (fixedSub y),
+        (specP Q γ : V →ₗ[F] V) v ∈ (bform Q).orthogonal (fixedSub y) := fun v hv => by
+      rw [hγ]; change g v ∈ _; rwa [hgB v hv]
+    have hd := det_eq_det_restrict_mul_det_restrict hc hgA hBm
+    have hid : (specP Q γ : V →ₗ[F] V).restrict hBm = LinearMap.id :=
+      LinearMap.ext fun v => Subtype.ext (by
+        change specP Q γ (v : V) = v; rw [hγv]; exact hgB v v.2)
+    rw [hid, LinearMap.det_id, mul_one] at hd
+    rw [← hd, congrArg (fun e : V ≃ₗ[F] V => (e : V →ₗ[F] V)) hγ]
+    exact hg1
+  · have hid : (specP Q γ : V →ₗ[F] V).restrict hNeg = LinearMap.id :=
+      LinearMap.ext fun v => Subtype.ext (by
+        change specP Q γ (v : V) = v; rw [hγv]; exact hgB v (hnegB v v.2))
+    rw [hid, LinearMap.det_id]
+
 end GGPData
 
 end GSpinGGP
