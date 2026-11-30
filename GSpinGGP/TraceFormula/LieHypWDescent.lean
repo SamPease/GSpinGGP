@@ -105,29 +105,18 @@ theorem exists_hypW_descent_of_mGeom (hW : IsHypPlane d.QW) (χ : CentralCharOn 
 /-- **Descent near `1` to `(SO(V), SO(W))` when `W` is a hyperbolic plane** (Thesis
 Prop 12.4.1(i) and Prop 12.1.1(iv), for this case; own work).  There is an invariant clopen
 `Ω ∋ 1` such that for every `f ∈ ScuspTestFn d χ` supported in `Ω` there are data of
-Waldspurger 2010 §7.2 for `d.luoOf` (`W1Input`), a quasi-character `θ` on `so(W)(F)` (the
-constant `1` works, `exists_hypW_descent_of_mGeom`), a very cuspidal `φ` on `so(V)(F)` and its
-`θ_φ` (`τ`), with
+Waldspurger 2010 §7.2 for `d.luoOf` (`W1Input`), a quasi-character `θ` on `so(W)(F)`, a very
+cuspidal `φ` on `so(V)(F)` and its `θ_φ` (`τ`), with
 * (i) `J(f) = ∫_{U(F)H(F)\SO(V)(F)} I(θ, φ, g) dg`;
 * (ii) if `x ↦ K(f, x)` is integrable on `H(F)\G(F)/A_G(F)`, then `g ↦ I(θ, φ, g)` is
   integrable on `U(F)H(F)\SO(V)(F)`;
 * (iii) `m_geom(θ_f) = c_θ(0) c_{θ_φ}(0)`.
-Proof plan: `Φ(t, g) = t⁻¹ g` and Hilbert 90 (`quotHG_equiv`); shrink `ω` so that the Jacobians
-of `exp` are `1` and `χ ∘ exp = 1` on `ω_W` (`F` is `p`-adic); then choose `ω_V` after `ω_W`, so
-small that every `Y ∈ so(W)` with `Y + N ∈ Ad(g) ω_V` for some `N ∈ 𝔲`, `g ∈ SO(V)` lies in `ω_W`
-(then `θ = 1_{ω_W}` acts as `1` in the kernel, which is needed to identify `K(f, ·)` with
-`I(θ, φ_ω, ·)`); `H ∩ A_G exp(ω) = A_{G,H} exp(ω ∩ 𝔥⁰)` and `χ` is trivial on `A_{G,H}`; the kernel identity `K(f, x) = I(θ, φ_ω, Φ(x))` pointwise for
-measures matched through `exp` and the Weil formula (no free constant); strong cuspidality of `f`
-gives very cuspidality of `φ_ω`; the descent `(θ_f)_ω = θ_{φ_ω}` near `0` and the collapse of
-`Γ(G, H)` to the class of `1` give (iii).  Obligations beyond the descent itself: a `W1Input` for
-`d.luoOf` exists (W1 §7.2: a special lattice `R₀` of `V₀` and a lattice `R_Z` with `R₀ ⊕ R_Z`
-special can be chosen; the measures exist), unproved here; and the regular germs of quasi-characters
-on `so(V)` and `so(W)` are unique (Harish-Chandra 1999 Cor 5.10, as `germLie_unique_SO` for the
-product), needed to match `c_θ(0) c_{θ_φ}(0)` with the germ of `θ_f` at `1`.  For `W` a plane,
-`Γ(G, H)` is the class of `1`, so `m_geom(θ_f)` is the single regular germ of `θ_f` at `1`;
-only its comparison with `c_θ(0) c_{θ_φ}(0)` uses Waldspurger's data.
-Proof: `exists_hypW_descent_of_mGeom`, with its hypothesis `hgeom` from `hgeom_of_hypW`
-(`TraceFormula/HypPlaneGeomIV.lean`). -/
+Proof: `θ = 1`, `Ω = A_G(F)·exp(ω)` for a slice neighbourhood `ω` of `0` in `so(V)`,
+`φ = f_ω ∘ σ`; `exists_hypW_descent_of_mGeom` gives (i), (ii) and the data, and reduces (iii) to
+its hypothesis `hgeom`, which is `hgeom_of_hypW` (`TraceFormula/HypPlaneGeomIV.lean`: the slice
+chart, `θ_f ∘ exp ∘ σ = θ_φ` on `so(V)_reg`, the germ of `θ_f` at `1` matched with that of `θ_φ`
+at `0`, and the collapse of `Γ(G, H)` to the class of `1`).
+Status: proved. -/
 theorem exists_hypW_descent (hW : IsHypPlane d.QW) (χ : CentralCharOn d) :
     ∃ Ω : Set ↥d.G, IsInvariantClopen d Ω ∧ (1 : ↥d.G) ∈ Ω ∧
       ∀ f ∈ ScuspTestFn d χ, Function.support f ⊆ Ω →

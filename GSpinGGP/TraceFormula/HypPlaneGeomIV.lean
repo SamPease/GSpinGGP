@@ -57,7 +57,8 @@ theorem germ_orbitChoice_one_eq_cFW (hW : IsHypPlane d.QW) (χ : CentralCharOn d
   refine ⟨hex, ?_⟩
   have hodd : Odd (Module.finrank F d.luoOf.V) := by
     rw [LuoDatum.finrank_V_of_isHypPlane (L := d.luoOf) hW]; exact odd_two_mul_add_one _
-  have hsubV := d.luoOf.nilReg_soV_subsingleton hodd (X := (d.luoOf.extLie 0 : d.luoOf.EndV)) (map_zero _)
+  have hsubV := d.luoOf.nilReg_soV_subsingleton hodd
+    (X := (d.luoOf.extLie 0 : d.luoOf.EndV)) (map_zero _)
   have hsubG : (NilReg (grpCentralizer d.G ((d.diag 1 : ↥d.G) : d.ambientˣ))
       (lieCentralizer d.lie (((d.diag 1 : ↥d.G) : d.ambientˣ) : d.ambient))).Subsingleton := by
     intro O₁ h₁ O₂ h₂
@@ -77,9 +78,9 @@ theorem germ_orbitChoice_one_eq_cFW (hW : IsHypPlane d.QW) (χ : CentralCharOn d
     unfold LuoDatum.cFW germLie
     rw [ite_eq_right hr]
 
-/-! ## (iv) assembled -/
+/-! ## Conclusion (iii) assembled -/
 
-/-- **Conclusion (iv) of `exists_hypW_descent`**, intersectable form. -/
+/-- **Conclusion (iii) of `exists_hypW_descent`**, intersectable form. -/
 theorem mGeom_thetaF_eq_of_hypW (hW : IsHypPlane d.QW) (χ : CentralCharOn d) :
     ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ (ω : Set ↥d.lieZero) (Ω₀ : Set ↥d.G),
       (∀ X ∈ ω, ((X : ↥d.lieZero) : d.ambient).1 = 0) →
@@ -129,7 +130,7 @@ theorem mGeom_thetaF_eq_of_hypW (hW : IsHypPlane d.QW) (χ : CentralCharOn d) :
     GGPData.cThetaW_one_zero_of_hypW ψ d hW, one_mul]
 
 
-/-- **(iv) in exactly the shape of `hgeom` of `exists_hypW_descent_of_mGeom`** (PR #222), from
+/-- **Conclusion (iii) in exactly the shape of `hgeom` of `exists_hypW_descent_of_mGeom`**, from
 `mGeom_thetaF_eq_of_hypW`: `hgeom` has every hypothesis used here (and more). -/
 theorem hgeom_of_hypW (hW : IsHypPlane d.QW) (χ : CentralCharOn d) :
     ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ (ω : Set ↥d.lieZero) (Ω₀ : Set ↥d.G),
