@@ -85,6 +85,72 @@ theorem W1Input.μUH_mul (I : L.W1Input ψ) (SU : Set ↥L.Ubar) (SH : Set ↥L.
     ext p; simp
   rw [hpre, Measure.prod_prod]
 
+/-! ### The compression to `W` on the stabilizer of `W ⊕ Z_r` modulo `Z_r` -/
+
+/-- `M` maps `W` into `W ⊕ Z_r` with `W`-part `compr M` and preserves `Z_r`: the endomorphisms on
+which the compression to `W` is multiplicative. -/
+def IsComprMul (L : LuoDatum F) (M : Module.End F L.V) : Prop :=
+  (∀ w : L.W, M (w, 0) - (L.comprLie M w, 0) ∈ L.flagSub L.r) ∧
+    ∀ v ∈ L.flagSub L.r, M v ∈ L.flagSub L.r
+
+theorem isComprMul_one (L : LuoDatum F) : L.IsComprMul 1 := by
+  refine ⟨fun w => ?_, fun v hv => hv⟩
+  have : L.comprLie 1 w = w := rfl
+  rw [this, one_apply_eq_self, sub_self]
+  exact zero_mem _
+
+/-- On `IsComprMul`, the compression is multiplicative and `IsComprMul` is stable. -/
+theorem IsComprMul.mul {L : LuoDatum F} {M M' : Module.End F L.V} (hM : L.IsComprMul M)
+    (hM' : L.IsComprMul M') :
+    L.IsComprMul (M * M') ∧ L.comprLie (M * M') = L.comprLie M * L.comprLie M' := by
+  have key : ∀ w : L.W, (M * M') (w, 0) - (L.comprLie M (L.comprLie M' w), 0) ∈ L.flagSub L.r := by
+    intro w
+    have e : (M * M') (w, 0) - (L.comprLie M (L.comprLie M' w), 0) =
+        M (M' (w, 0) - (L.comprLie M' w, 0)) +
+          (M (L.comprLie M' w, 0) - (L.comprLie M (L.comprLie M' w), 0)) := by
+      rw [map_sub, mul_apply_eq_comp]; abel
+    rw [e]
+    exact add_mem (hM.2 _ (hM'.1 w)) (hM.1 _)
+  have hc : L.comprLie (M * M') = L.comprLie M * L.comprLie M' := by
+    refine LinearMap.ext fun w => ?_
+    have h0 := L.fst_eq_zero_of_mem_flagSub (key w)
+    rw [Prod.fst_sub, sub_eq_zero] at h0
+    exact h0
+  refine ⟨⟨fun w => ?_, fun v hv => hM.2 _ (hM'.2 v hv)⟩, hc⟩
+  rw [hc]
+  exact key w
+
+theorem IsComprMul.pow {L : LuoDatum F} {M : Module.End F L.V} (hM : L.IsComprMul M) (n : ℕ) :
+    L.IsComprMul (M ^ n) ∧ L.comprLie (M ^ n) = L.comprLie M ^ n := by
+  induction n with
+  | zero => exact ⟨L.isComprMul_one, rfl⟩
+  | succ n ih =>
+    obtain ⟨h1, h2⟩ := hM.mul ih.1
+    rw [_root_.pow_succ', _root_.pow_succ', ← ih.2]
+    exact ⟨h1, h2⟩
+
+/-- `Y ⊕ 0 + N` with `N ∈ 𝔫` satisfies `IsComprMul`, with compression `Y`. -/
+theorem isComprMul_extLie_add (L : LuoDatum F) (Y : Module.End F L.W) {N : Module.End F L.V}
+    (hN : N ∈ L.lieN) : L.IsComprMul (L.extLie Y + N) := by
+  have hc : L.comprLie (L.extLie Y + N) = Y := by
+    rw [map_add, comprLie_extLie, L.comprLie_eq_zero_of_mem_lieN hN, add_zero]
+  refine ⟨fun w => ?_, fun v hv => ?_⟩
+  · rw [hc, LinearMap.add_apply, L.extLie_apply]
+    simp only [add_sub_cancel_left]
+    exact hN.2.2 _ (L.inl_mem_orthogonal_flagSub w)
+  · rw [LinearMap.add_apply, L.extLie_apply_of_fst_eq_zero Y (L.fst_eq_zero_of_mem_flagSub hv),
+      zero_add]
+    exact hN.2.2 v (L.flagSub_le_orthogonal hv)
+
+/-- **`compr(e^Z) = e^{compr Z}`** for `Z` near `0` with `IsComprMul Z`
+(`eventually_map_expA_of_pow`, `IsComprMul.pow`). -/
+theorem eventually_comprLie_expA (L : LuoDatum F) :
+    ∀ᶠ Z in 𝓝 (0 : L.EndV), L.IsComprMul (L.asV Z) →
+      L.comprW (expA F Z) = expA F (L.comprW Z) := by
+  haveI : IsModuleTopology F L.EndW := ⟨rfl⟩
+  filter_upwards [eventually_map_expA_of_pow (F := F) (A := L.EndV) L.comprW] with Z hZ hP
+  exact hZ fun n => (hP.pow n).2
+
 end LuoDatum
 
 namespace GGPData
