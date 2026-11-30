@@ -23,8 +23,8 @@ carries the data attached to an element `x ∈ GSpin(W̃)` (Thesis §6.5) to tho
   topological groups, matching the scalars, so `x ∈ Γ(G̃,H̃) ↔ μ x ∈ Γ(G,H)`.
 * `GGPData.gammaClassMap`: the induced map of torus classes `Γ(G̃,H̃)/conj → Γ(G,H)/conj`.
 
-Intended for `m_geom` of an induced character (Thesis Prop 7.4.1(i), Lemma 7.3.1): for a Levi embedding
-`ι`, `j` is the embedding of the first space of the smaller datum into `W` (directly, or through
+Intended for `m_geom` of an induced character (Thesis Prop 7.4.1(i), Lemma 7.3.1): for a Levi
+embedding `ι`, `j` is the embedding of the first space of the smaller datum into `W` (directly, or through
 `W̃ ⊆ Ṽ` when the two factors are swapped).
 -/
 

@@ -11,8 +11,8 @@ import GSpinGGP.TraceFormula.LuoTorusConj
 
 For an isometric embedding `j : W̃ → W` (the first space of a Levi datum, Thesis §5.1.2, §9.3) and
 `μ = GSpin.map j`, the map `gammaClassMap j : Γ(G̃,H̃)/conj → Γ(G,H)/conj` (`GGP/TorusEmbed.lean`)
-is intended to regroup the class sum of `m_{geom,s}` (Thesis Lemma 7.3.1; for special orthogonal groups
-Waldspurger, *Une formule intégrale reliée à la conjecture locale de Gross–Prasad, 2e partie*,
+is intended to regroup the class sum of `m_{geom,s}` (Thesis Lemma 7.3.1; for special orthogonal
+groups Waldspurger, *Une formule intégrale reliée à la conjecture locale de Gross–Prasad, 2e partie*,
 arXiv 0904.0314, §7.2, Lemme, (5)–(8)).
 
 * `exists_conj_out_gammaClassMap`: the representative torus of `φ[T]` is conjugate to `μ(T)`.
