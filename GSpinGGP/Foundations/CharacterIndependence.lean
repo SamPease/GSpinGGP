@@ -12,7 +12,34 @@ import TauCeti.RingTheory.Semisimple.Burnside
 /-!
 # Linear independence of characters of irreducible admissible representations
 
-DOCSTRING_PLACEHOLDER
+Let `G` be a topological group in which the compact open subgroups form a basis of
+neighbourhoods of `1` (a locally profinite group). The distribution characters
+`f ↦ tr ρ(f)` (`Representation.traceOf`) of pairwise inequivalent irreducible admissible smooth
+representations of `G` are linearly independent (Casselman, *Introduction to the theory of
+admissible representations of p-adic reductive groups*, 1995 notes, Prop. 2.3.1, p. 25;
+Bernstein–Zelevinsky, *Representations of the group GL(n,F)*, Russian Math. Surveys 31:3 (1976),
+2.10 and 2.13).
+
+The proof follows Bernstein–Zelevinsky. Fix a compact open `K` fixing a nonzero vector of every
+member of the family. For `f` a bi-`K`-invariant test function, the operators `ρ(f)` on `V^K`
+form an algebra (`exists_heckeOp_comp`, convolution; the unit is `μ(K)⁻¹ 1_K`), `V^K` is a simple
+module over it (`eq_bot_or_eq_of_heckeOp_mem`), and `V^K` determines `V`: an injective map
+`V^K → W^K` commuting with all `ρ(f)` comes from an equivalence `V ≃ W`
+(`nonempty_equiv_of_heckeOp_comm`). Both facts use the projector `e_K` (Tau Ceti's
+`Representation.smoothAverage`) and the identity `e_K ρ(g) = c · ρ(1_{KgK})` on `V^K`
+(`heckeOp_indicator_doubleCoset`). For the second, the subspace
+`N = {(v, w) | φ(e_K ρ(g) v) = e_K σ(g) w for all g}` of `V × W` is `G`-stable and contains the
+graph of `φ`; irreducibility makes it the graph of an equivalence. Burnside's theorem for several
+simple modules (Tau Ceti's `IsSemisimpleModule.exists_forall_lsmul_eq`) then produces a test
+function whose trace is `1` on one member of the family and `0` on the others
+(`eq_zero_of_forall_sum_trace`).
+
+## Main results
+
+* `Representation.traceOf_eq_of_equiv`: the trace is invariant under equivalence.
+* `GSpinGGP.eq_zero_of_sum_traceOf`: linear independence for pairwise inequivalent families.
+* `GSpinGGP.sum_filter_equiv_eq_zero_of_sum_traceOf`: for an arbitrary finite family, the
+  coefficients of a vanishing relation sum to zero on every equivalence class.
 -/
 
 open MeasureTheory
