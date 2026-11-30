@@ -22,6 +22,14 @@ Waldspurger 2010 §3.1, §7):
   open and closed in the slice, invariant under `G(F)`, compact modulo conjugation, conjugate into
   any given neighbourhood of `0`, on which `exp` is a homeomorphism onto `Ω₀ ⊆ G(F)` injective
   modulo `A_G(F)`, with `A_G(F)·Ω₀` open, closed and invariant.
+* `add_lieUnip_mem_iff_of_slice`: for such an `ω`, `X + N ∈ ω ↔ X ∈ ω` (`X ∈ 𝔭⁰(F)`,
+  `N ∈ 𝔲(F)`, both with zero `W`-component).
+* The slice map `X ↦ ad⁻¹(0, X)`, `so(V) → 𝔤⁰` (`continuous_toSO_symm_pair_zero`,
+  `isClosedEmbedding_toSO_symm_pair_zero`, `toSO_symm_pair_zero_add`).
+* `isTestFn_liftLie_slice`, `isVeryCuspidal_liftLie_slice`: for `f` strongly cuspidal,
+  `φ(X) = f_ω(ad⁻¹(0, X))` is a very cuspidal function on `so(V)(F)` (the proper parabolic
+  subgroups `P_V` of `SO(V)` give the parabolics `GSpin(W) × P_V` of `G`).
+* `exists_hypW_veryCuspidal_descent`: the assembled statement (`Ω = A_G(F)·Ω₀` and `φ`).
 
 The construction is that of `exists_isLieDescentNbhd` with the centre `𝔷` replaced by
 `Lie(A_G) = gspin(W) ⊕ F·(0, 1)`: the `W`-component of an element of `𝔤` is fixed by conjugation
@@ -951,6 +959,43 @@ theorem isVeryCuspidal_liftLie_slice {ω U : Set ↥d.lieZero} {Ω₀ : Set ↥d
     simp only [hz, integral_zero]
 
 end VeryCuspidal
+
+/-! ## The descended data: `Ω` and the very cuspidal `φ` -/
+
+section Assembly
+
+/-- **The neighbourhood `Ω` and the very cuspidal functions `φ` of the descent when `W` is a
+hyperbolic plane** (Thesis §12.4; Waldspurger 2010 §3.1, §6.1, §8.2).  For every neighbourhood
+`ω₀` of `0` there are a slice neighbourhood `ω ⊆ 𝔤⁰(F)` (`exists_sliceNbhd_of_hypW`) and
+`Ω₀ = exp(ω)` such that `Ω = A_G(F)·Ω₀` is an invariant clopen neighbourhood of `1`, every element
+of `ω` has zero `W`-component and is conjugate into `ω₀`, and for every `f ∈ 𝒞_scusp(G, χ⁻¹)` the
+function `φ(X) = f_ω(ad⁻¹(0, X))` on `so(V)(F)` is very cuspidal (`isTestFn_liftLie_slice`,
+`isVeryCuspidal_liftLie_slice`). -/
+theorem exists_hypW_veryCuspidal_descent (hW : IsHypPlane d.QW) (χ : CentralCharOn d)
+    {ω₀ : Set d.ambient} (hω₀ : ω₀ ∈ 𝓝 (0 : d.ambient)) :
+    ∃ (ω : Set ↥d.lieZero) (Ω₀ : Set ↥d.G),
+      IsInvariantClopen d ((d.AG : Set ↥d.G) * Ω₀) ∧ (1 : ↥d.G) ∈ (d.AG : Set ↥d.G) * Ω₀ ∧
+      (∀ X ∈ ω, ((X : ↥d.lieZero) : d.ambient).1 = 0) ∧ d.IsConjSmall ω₀ ω ∧
+      (∃ e : ↥ω ≃ₜ ↥Ω₀, ∀ X : ↥ω,
+        ((((e X : ↥Ω₀) : ↥d.G) : d.ambientˣ) : d.ambient) =
+          expA F ((X : ↥d.lieZero) : d.ambient)) ∧
+      ∀ f ∈ ScuspTestFn d χ, d.luoOf.IsVeryCuspidal fun X : ↥d.luoOf.soV =>
+        d.liftLie ω f (d.toSO.symm ⟨_, d.pair_zero_mem_lie X⟩) := by
+  obtain ⟨ω₁, hω₁, hcs⟩ := d.exists_hasCompactSupport_liftLie
+  obtain ⟨ω, Ω₀, hω1, ⟨U, hU, hωU⟩, hωc, h0, hinv, -, ⟨e, he⟩, -, hcl, hsmall⟩ :=
+    d.exists_sliceNbhd_of_hypW hW (Filter.inter_mem hω₀ hω₁)
+  have h1 : (1 : ↥d.G) ∈ (d.AG : Set ↥d.G) * Ω₀ := by
+    have h0' := he ⟨0, h0⟩
+    rw [show (((⟨0, h0⟩ : ↥ω) : ↥d.lieZero) : d.ambient) = 0 from rfl,
+      expA_zero_eq_one] at h0'
+    have h1 : ((e ⟨0, h0⟩ : ↥Ω₀) : ↥d.G) = 1 := Subtype.ext (Units.ext h0')
+    exact ⟨1, d.AG.one_mem, _, h1 ▸ (e ⟨0, h0⟩).2, one_mul _⟩
+  refine ⟨ω, Ω₀, hcl, h1, hω1, hsmall.of_inter_left, ⟨e, he⟩, fun f hf => ?_⟩
+  have hcs' := hcs ω Ω₀ hωc ⟨e, he⟩ hsmall.of_inter_right f hf.2.2.1
+  exact d.isVeryCuspidal_liftLie_slice hU hωU hωc hinv e he hf.1.continuous hf.2.2.2
+    (d.isTestFn_liftLie_slice hU hωU hωc e he hf.1 hcs')
+
+end Assembly
 
 end GGPData
 
