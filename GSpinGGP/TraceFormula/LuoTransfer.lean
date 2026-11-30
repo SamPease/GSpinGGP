@@ -746,23 +746,9 @@ theorem isThetaFLie_eqOn_regular {f θ θ' : ↥d.lieZero → ℂ} (hθ : d.IsTh
   have := d.isAddHaarMeasure_measLie0 ψ
   obtain ⟨hli, hc, hrep⟩ := hθ
   obtain ⟨hli', hc', hrep'⟩ := hθ'
-  have hint : ∀ {φ : ↥d.lieZero → ℂ}, LocallyIntegrable φ (d.measLie0 ψ) →
-      ∀ f' : ↥d.lieZero → ℂ, IsTestFn f' → Integrable (fun X => φ X * f' X) (d.measLie0 ψ) := by
-    intro φ hφ f' hf'
-    simpa [mul_comm] using hφ.integrable_smul_left_of_hasCompactSupport hf'.1.continuous hf'.2
-  -- the two functions agree almost everywhere
-  have hae : (θ - θ') =ᵐ[d.measLie0 ψ] 0 :=
-    ae_eq_zero_of_integral_isLocallyConstant (hli.sub hli') fun f' hf hcs => by
-      simp only [Pi.sub_apply, sub_mul]
-      rw [integral_sub (hint hli f' ⟨hf, hcs⟩) (hint hli' f' ⟨hf, hcs⟩), hrep f' ⟨hf, hcs⟩,
-        hrep' f' ⟨hf, hcs⟩, sub_self]
-  have hae' : θ =ᵐ[d.measLie0 ψ] θ' := by
-    filter_upwards [hae] with X hX
-    exact sub_eq_zero.mp hX
-  -- hence everywhere on the open regular set, where both are continuous
-  have hEq := MeasureTheory.Measure.eqOn_open_of_ae_eq (ae_restrict_of_ae hae')
-    d.isOpen_setOf_isRegularSS_lieZero hc hc'
-  exact fun X hX => hEq hX
+  exact fun X hX => eqOn_of_integral_mul_eq hli hli'
+    (fun f' hf hcs => (hrep f' ⟨hf, hcs⟩).trans (hrep' f' ⟨hf, hcs⟩).symm)
+    d.isOpen_setOf_isRegularSS_lieZero hc hc' hX
 
 /-! ## (L5) `θ_f`: the transfer -/
 
