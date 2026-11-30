@@ -296,6 +296,72 @@ theorem mult_parInd_eq_mult_leviFactor {η : CentralCharOn d} {D : d.ParIndData}
     mult ψ d (d.parInd D) = mult ψ d' σ' := by
   sorry
 
+/-! ### `m_geom` of an induced character: reduction to a torus-by-torus identity
+
+`mGeom` is a limit as `s → 0⁺` and a sum over the classes of `Γ(G,H)`.  The two lemmas below remove
+both from `mGeom_charG_parInd_eq`: equality of `m_{geom,s}` for every `s > 0` gives equality of the
+limits whether or not they exist, and the class sums agree as soon as the class sum for `G` can be
+regrouped along a map from the classes of `G̃` (the image of a torus of `G̃` under a Levi embedding),
+fibre by fibre.  This is the shape of Waldspurger's proof for special orthogonal groups (*Une
+formule intégrale reliée à la conjecture locale de Gross–Prasad, 2e partie*, arXiv 0904.0314, §7.2,
+Lemme, (5)–(8)): classes not meeting the Levi contribute `0` (empty fibre), and a class meeting it
+has one or two preimages. -/
+
+/-- **`m_geom` from `m_{geom,s}`**: if `m_{geom,s}(θ) = m_{geom,s}(θ')` for every `s > 0`, for two
+GGP data `d`, `d'`, then `m_geom(θ) = m_geom(θ')`.  No convergence is needed: the two limits are
+taken along the same filter of functions that agree on it. -/
+theorem mGeom_eq_of_mGeomS_eq {d d' : GGPData F} {θ : ↥d.G → ℂ} {θ' : ↥d'.G → ℂ}
+    (h : ∀ s : ℝ, 0 < s → mGeomS ψ d θ s = mGeomS ψ d' θ' s) :
+    mGeom ψ d θ = mGeom ψ d' θ' := by
+  unfold mGeom
+  have hev : mGeomS ψ d θ =ᶠ[𝓝[>] (0 : ℝ)] mGeomS ψ d' θ' :=
+    eventually_nhdsWithin_of_forall fun s hs => h s hs
+  simp only [limUnder, Filter.map_congr hev]
+
+/-- **Regrouping the class sum of `m_{geom,s}` along a map of classes.**  Let
+`φ : Γ(G̃,H̃)/conj → Γ(G,H)/conj`.  If, for every class `c` of `d`, the term
+`|W(c)|⁻¹ ∫_{T_c/A} …` of `m_{geom,s}(θ)` equals the sum of the terms of `m_{geom,s}(θ')` over the
+fibre `φ⁻¹(c)` (so it is `0` when the fibre is empty), then `m_{geom,s}(θ) = m_{geom,s}(θ')`.  Both
+class sets are finite (`finite_gammaClass`). -/
+theorem mGeomS_eq_of_fiber {d d' : GGPData F} {θ : ↥d.G → ℂ} {θ' : ↥d'.G → ℂ} (s : ℝ)
+    (φ : GammaClass d' → GammaClass d)
+    (hφ : ∀ c : GammaClass d,
+      ((weylCard d c : ℂ))⁻¹ * torusIntegral ψ d θ (Quot.out c).1 s =
+        ∑' c' : {c' : GammaClass d' // φ c' = c},
+          ((weylCard d' c'.1 : ℂ))⁻¹ * torusIntegral ψ d' θ' (Quot.out c'.1).1 s) :
+    mGeomS ψ d θ s = mGeomS ψ d' θ' s := by
+  have := finite_gammaClass d
+  have := finite_gammaClass d'
+  have : Fintype (GammaClass d) := Fintype.ofFinite _
+  have : Fintype (GammaClass d') := Fintype.ofFinite _
+  classical
+  unfold mGeomS
+  rw [tsum_fintype, tsum_fintype]
+  simp_rw [hφ]
+  rw [← Finset.sum_fiberwise Finset.univ φ (fun c' : GammaClass d' =>
+    ((weylCard d' c' : ℂ))⁻¹ * torusIntegral ψ d' θ' (Quot.out c').1 s)]
+  refine Finset.sum_congr rfl fun c _ => ?_
+  rw [tsum_fintype]
+  exact (Finset.sum_subtype (p := fun c' => φ c' = c) (Finset.univ.filter fun c' => φ c' = c)
+    (fun x => by simp) (fun c' : GammaClass d' =>
+      ((weylCard d' c' : ℂ))⁻¹ * torusIntegral ψ d' θ' (Quot.out c').1 s)).symm
+
+/-- **`mGeom_charG_parInd_eq` from a torus-by-torus identity.**  The conclusion of
+`mGeom_charG_parInd_eq` follows from a map `φ` from the classes of `Γ(G̃,H̃)` to those of `Γ(G,H)`
+such that, for every `s > 0` and every class `c` of `Γ(G,H)`, the term of `c` in
+`m_{geom,s}(θ_{i_Q^G σ})` is the sum of the terms of `m_{geom,s}^{G̃}(θ_σ̃)` over the fibre `φ⁻¹(c)`.
+This removes the limit `s → 0⁺` and the sum over classes; the hypothesis `hφ` still contains all of
+the representation theory (the character of `i_Q^G σ`, the germs of induced quasi-characters, the
+general linear factor) and the comparison of tori, Weyl groups and measures. -/
+theorem mGeom_charG_parInd_eq_of_fiber {D : d.ParIndData} {d' : GGPData F} {σ' : UnitaryRep ↥d'.G}
+    (φ : GammaClass d' → GammaClass d)
+    (hφ : ∀ s : ℝ, 0 < s → ∀ c : GammaClass d,
+      ((weylCard d c : ℂ))⁻¹ * torusIntegral ψ d (charG d (d.parInd D)) (Quot.out c).1 s =
+        ∑' c' : {c' : GammaClass d' // φ c' = c},
+          ((weylCard d' c'.1 : ℂ))⁻¹ * torusIntegral ψ d' (charG d' σ') (Quot.out c'.1).1 s) :
+    mGeom ψ d (charG d (d.parInd D)) = mGeom ψ d' (charG d' σ') :=
+  mGeom_eq_of_mGeomS_eq ψ fun s hs => mGeomS_eq_of_fiber ψ s φ (hφ s hs)
+
 /-- **`m_geom` of an induced character** (Thesis Prop 7.4.1(i), second step):
 `m_geom(θ_{i_Q^G σ}) = m_geom^{G̃}(θ_σ̃)` for `σ` irreducible tempered on the Levi of a proper
 parabolic and `σ̃` its `G̃`-factor.
@@ -312,6 +378,8 @@ factor is not separately available here.
 Differs from the dissertation in one degenerate case: a hyperbolic-plane factor with a one-line
 flag is treated as `GL₁ × GSpin(0)` (`W̃ = 0`), where the thesis may keep `W̃ = W`; both give the
 same answer.
+`mGeom_charG_parInd_eq_of_fiber` reduces the statement, for every `s > 0` separately, to an identity
+class by class of `Γ(G,H)`; no convergence of `m_{geom,s}` as `s → 0⁺` is needed.
 Status: SORRY. -/
 theorem mGeom_charG_parInd_eq {η : CentralCharOn d} {D : d.ParIndData}
     (hD : d.IsTempIndData η D) {d' : GGPData F} {σ' : UnitaryRep ↥d'.G} (hσ' : IsTempered σ')
