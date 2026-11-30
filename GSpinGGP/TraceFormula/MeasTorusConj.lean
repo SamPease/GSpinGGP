@@ -15,7 +15,6 @@ For a torus `T = T_x` of `Γ(G,H)` the measure `measLieTorus T` on `𝔱⁰(F)` 
 `GSpin(W)(F)`-conjugate into a fixed neighbourhood `ω₀` of `0`, with `ω₀` independent of the torus
 (the torus analogue of `TraceFormula/MeasH0Conj.lean`):
 
-* `mem_torusOf_of_expA`: `e^X ∈ T_x` as soon as `e^X ∈ GSpin(W)(F)`, for `X ∈ 𝔱⁰`;
 * `exists_nhds_exists_mem_torusOf_eq_expA_conj`, `exists_nhds_exists_conj_sub_mem_lieTorus`:
   the `exp` and `log` directions between `g⁻¹ 𝔱⁰ g` and `g⁻¹ T g` near `0`, uniformly in `g` and
   in the torus;
@@ -47,39 +46,6 @@ variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 namespace GGPData
 
 variable (d : GGPData F)
-
-/-- **`e^X ∈ T_x` for `X ∈ 𝔱⁰` with `e^X ∈ GSpin(W)(F)`** (no smallness): `e^X` commutes with
-`x`, as `X` does, and fixes `W'_x`, as `X` kills it. -/
-theorem mem_torusOf_of_expA {x : ↥(GSpin d.QW)} {X : CliffordAlgebra d.QW}
-    (hX : X ∈ d.lieTorus (d.torusOf x)) {g : ↥(GSpin d.QW)}
-    (hg : ((g : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) = expA F X) :
-    g ∈ d.torusOf x := by
-  set T := d.torusOf x with hT
-  have hxT : x ∈ T := d.self_mem_torusOf x
-  have hcomm : ∀ y : CliffordAlgebra d.QW, Commute y X → Commute y (expA F X) :=
-    fun y h => commute_expA_of_commute (F := F) h
-  refine ⟨Subgroup.mem_centralizer_iff.mpr fun h hh => ?_, fun w hw => ?_⟩
-  · rw [Set.mem_singleton_iff] at hh
-    subst hh
-    apply Subtype.ext
-    apply Units.ext
-    simp only [Subgroup.coe_mul, Units.val_mul]
-    rw [hg]
-    exact (hcomm _ (hX.2.1 h hxT)).eq
-  · have hwc : w ∈ commonFixed T := by
-      refine (Submodule.mem_iInf _).mpr fun t => ?_
-      have := t.2.2 w hw
-      exact LinearMap.mem_ker.mpr (by simp [this])
-    have had := hX.2.2 w hwc
-    have hc : Commute (CliffordAlgebra.ι d.QW w) X := by
-      have := ι_adV hX.1.1 w
-      rw [had, map_zero] at this
-      exact (sub_eq_zero.mp this.symm).symm
-    apply CliffordAlgebra.ι_injective d.QW
-    have e : ((g : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) * CliffordAlgebra.ι d.QW w =
-        CliffordAlgebra.ι d.QW w * ((g : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) := by
-      rw [hg]; exact (hcomm _ hc).eq.symm
-    rw [ι_specP, e, mul_assoc, Units.mul_inv, mul_one]
 
 /-- **`e^X ∈ T_x` for `X ∈ 𝔱⁰` conjugate to a small element**, uniformly in `x`: if
 `X = g Y g⁻¹` with `g ∈ GSpin(W)(F)` and `Y` near `0`, then `Y ∈ so_Cliff(W)`, `e^Y ∈ GSpin(W)(F)`

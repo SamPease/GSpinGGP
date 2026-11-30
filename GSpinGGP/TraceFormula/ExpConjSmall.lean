@@ -2,25 +2,21 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import GSpinGGP.TraceFormula.LieAlgebra
 import GSpinGGP.TraceFormula.ExpIntertwine
 import GSpinGGP.TraceFormula.InvariantSets
-import GSpinGGP.GGP.ContractionWeight
-import GSpinGGP.Foundations.ExpGlobal
 
 /-!
 # `exp` on elements of `𝔤⁰(F)` conjugate to small elements
 
 Ingredients of `K(f, x) = K^Lie(f_ω, x)` (Thesis Prop 12.4.1(i), BP (3.3.2) on `H`) and of the
 comparison of `dX` on `𝔥⁰(F)` with `dh` on `H(F)/A_{G,H}(F)` beyond a neighbourhood of `0`
-(`measH0_eq_haar_image_of_conj_small`):
+(`measurableSet_image_and_measH0_eq_haar_image_of_conj_small`):
 
 * `exists_nhds_expA_mem_G_of_conj`: `e^X ∈ G(F)` for `X ∈ 𝔤(F)` conjugate to a small element;
 * `exists_nhds_exists_mem_H_eq_expA`: with `mem_H_of_expA`, `e^X ∈ H(F)` for `X ∈ 𝔥⁰(F)`
   conjugate to a small element;
-* `exists_nhds_exists_sub_algebraMap_mem_lieH0_of_conj`, `exists_nhds_mem_lieH0_of_conj`: the
-  logarithm direction, `e^W ∈ H(F)` forces `W ∈ 𝔥⁰ ⊕ F` (resp. `W ∈ 𝔥⁰` for `W ∈ 𝔤⁰`) for `W`
-  conjugate to a small element;
+* `exists_nhds_exists_sub_algebraMap_mem_lieH0_of_conj`: the logarithm direction, `e^W ∈ H(F)`
+  forces `W ∈ 𝔥⁰ ⊕ F` for `W` conjugate to a small element;
 * `exists_nhds_eq_of_expA_eq_mul_AGH`: `X ↦ e^X A_{G,H}(F)` is injective on the elements of
   `𝔤⁰(F)` conjugate to small elements (powers `e^{m^k X} = (e^X)^{m^k}` with `‖m‖ < 1` reduce to
   the injectivity of `exp` modulo scalars near `0`);
@@ -142,27 +138,6 @@ theorem exists_nhds_exists_sub_algebraMap_mem_lieH0_of_conj :
       Algebra.algebraMap_eq_smul_one (((m : F) ^ k)⁻¹), smul_mul_assoc, one_mul]
   rw [e]
   exact d.lieH0.smul_mem _ ht'
-
-/-- For `W ∈ 𝔤⁰` conjugate to a small element with `e^W ∈ H(F)`: `W ∈ 𝔥⁰`
-(`exists_nhds_exists_sub_algebraMap_mem_lieH0_of_conj`; `𝔤⁰` contains no nonzero scalar). -/
-theorem exists_nhds_mem_lieH0_of_conj :
-    ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ (g : ↥d.G), ∀ Y ∈ ω₀, ∀ h : ↥d.H,
-      ((g : d.ambientˣ) : d.ambient) * Y * ((g⁻¹ : d.ambientˣ) : d.ambient) ∈ d.lie0 →
-      (((h : ↥d.G) : d.ambientˣ) : d.ambient) =
-        expA F (((g : d.ambientˣ) : d.ambient) * Y * ((g⁻¹ : d.ambientˣ) : d.ambient)) →
-      ((g : d.ambientˣ) : d.ambient) * Y * ((g⁻¹ : d.ambientˣ) : d.ambient) ∈ d.lieH0 := by
-  obtain ⟨U, hU, hlog⟩ := d.exists_nhds_exists_sub_algebraMap_mem_lieH0_of_conj
-  refine ⟨U, hU, fun g Y hY h hW hh => ?_⟩
-  obtain ⟨t, ht⟩ := hlog g Y hY h hh
-  have ht0 : t = 0 := d.eq_zero_of_algebraMap_mem_lie0 (by
-    have e : algebraMap F d.ambient t = ((g : d.ambientˣ) : d.ambient) * Y *
-        ((g⁻¹ : d.ambientˣ) : d.ambient) -
-        (((g : d.ambientˣ) : d.ambient) * Y * ((g⁻¹ : d.ambientˣ) : d.ambient) -
-          algebraMap F d.ambient t) := by abel
-    rw [e]
-    exact sub_mem hW (d.lieH0_le_lie0 ht))
-  rw [ht0, map_zero, sub_zero] at ht
-  exact ht
 
 /-! ## `ξ(e^X) = ψ(λ(X))` -/
 

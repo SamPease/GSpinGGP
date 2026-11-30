@@ -70,18 +70,6 @@ theorem exists_nhds_zero_mul_expA_of_eventually {G : Subgroup Aˣ} {θ : ↥G �
 
 end ExpHelper
 
-/-- The indicator of an open and closed set times a locally constant function is locally
-constant. -/
-theorem isLocallyConstant_indicator_of_isClopen {X : Type*} [TopologicalSpace X] {s : Set X}
-    (hs : IsClopen s) {f : X → ℂ} (hf : IsLocallyConstant f) : IsLocallyConstant (s.indicator f) := by
-  rw [IsLocallyConstant.iff_eventually_eq]
-  intro x
-  by_cases hx : x ∈ s
-  · filter_upwards [hs.isOpen.mem_nhds hx, hf.eventually_eq x] with y hy h
-    rw [Set.indicator_of_mem hy, Set.indicator_of_mem hx, h]
-  · filter_upwards [hs.isClosed.isOpen_compl.mem_nhds hx] with y hy
-    rw [Set.indicator_of_notMem hy, Set.indicator_of_notMem hx]
-
 section Helpers
 
 variable (d : GGPData F)

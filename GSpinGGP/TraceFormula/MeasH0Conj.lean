@@ -272,10 +272,27 @@ theorem exists_nhds_measH0_eq_haar_image_of_conj_mem :
   obtain ⟨h1, h2⟩ := hνT S hS (fun X hX => by rw [hcX]; exact hSr X hX)
   exact ⟨h1, hνeq ▸ h2⟩
 
-/-- **`dX(S) = dh(e^S A_{G,H}(F))` on conjugates of small elements, with measurability of the
-image**: the content of `measH0_eq_haar_image_of_conj_small`, together with the measurability of
-`{e^X A_{G,H}(F) : X ∈ S}` (a countable union of the measurable images of
-`exists_nhds_measH0_eq_haar_image_of_conj_mem`). -/
+/-- **`exp` preserves measures on the part of `𝔥⁰(F)` conjugate into a small neighbourhood of `0`**
+(the Jacobian `j^H = 1` there). There is a neighbourhood `ω₀` of `0` such that for every measurable
+`S ⊆ 𝔥⁰(F)` whose elements are all `G(F)`-conjugate into `ω₀` (for example `S = ω ∩ 𝔥⁰` for a
+good neighbourhood `ω ⊆ ω₀^{G(F)}` of `waldspurger_goodNbhd_one`, which is not bounded), the measure
+`dX` of `J^Lie` gives `S` the Haar measure of its image `{e^X}` in `H(F)/A_{G,H}(F)`: the
+identity defining `measH0` near `0` holds on all of `S`. The image is measurable (a countable union of
+the measurable images of `exists_nhds_measH0_eq_haar_image_of_conj_mem`).
+
+The smallness hypothesis is what makes the Jacobian `|det φ(ad X|𝔥)|`, `φ(z) = (1 - e^{-z})/z`, equal
+to `1`: `𝔥` is `ad X`-stable, the eigenvalues of `ad X` are invariant under conjugation and so are
+small on `S` (the nilpotent parts need not be). It also makes `X ↦ e^X A_{G,H}(F)` injective on `S`: if
+`e^X = a e^{X'}` with `a ∈ A_{G,H}(F)` scalar, then `a` is a root of unity (`X, X' ∈ 𝔤⁰` have trace `0`) and
+close to `1` (the eigenvalues of `e^X` and `e^{X'}` are), so `a = 1`, and `log` recovers `X` (on the
+semisimple and nilpotent parts of its Jordan decomposition).
+Waldspurger 2010 §3.1 (p. 14: under condition (6), `exp` on a good neighbourhood "préserve les
+mesures") and §8.2 (p. 47: `N ↦ exp(−X) exp(X + N)` on `𝔲_x(F)` "préserve les mesures"), adapted:
+condition (6) is replaced by conjugacy into `ω₀`, and `H̄ = SO(W) ⋉ N` is not reductive.
+
+Proof: `S` is covered by countably many of the open sets `{X : g⁻¹ X g ∈ ω₀}` (`𝔥⁰(F)` is second
+countable); on each piece `exists_nhds_measH0_eq_haar_image_of_conj_mem` applies, and the images of
+disjoint pieces are disjoint by `exists_nhds_eq_of_expA_eq_mul_AGH`. -/
 theorem measurableSet_image_and_measH0_eq_haar_image_of_conj_small :
     ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ S : Set ↥d.lieH0, MeasurableSet S →
       (∀ X ∈ S, ∃ g : ↥d.G, ∃ Y ∈ ω₀,
@@ -374,36 +391,6 @@ theorem measurableSet_image_and_measH0_eq_haar_image_of_conj_small :
   conv_lhs => rw [hSP]
   rw [measure_iUnion hPd hPm]
   exact tsum_congr fun n => (hPimg n).2
-
-/-- **`exp` preserves measures on the part of `𝔥⁰(F)` conjugate into a small neighbourhood of `0`**
-(the Jacobian `j^H = 1` there). There is a neighbourhood `ω₀` of `0` such that for every measurable
-`S ⊆ 𝔥⁰(F)` whose elements are all `G(F)`-conjugate into `ω₀` (for example `S = ω ∩ 𝔥⁰` for a
-good neighbourhood `ω ⊆ ω₀^{G(F)}` of `waldspurger_goodNbhd_one`, which is not bounded), the measure
-`dX` of `J^Lie` gives `S` the Haar measure of its image `{e^X}` in `H(F)/A_{G,H}(F)`: the
-identity defining `measH0` near `0` holds on all of `S`.
-
-The smallness hypothesis is what makes the Jacobian `|det φ(ad X|𝔥)|`, `φ(z) = (1 - e^{-z})/z`, equal
-to `1`: `𝔥` is `ad X`-stable, the eigenvalues of `ad X` are invariant under conjugation and so are
-small on `S` (the nilpotent parts need not be). It also makes `X ↦ e^X A_{G,H}(F)` injective on `S`: if
-`e^X = a e^{X'}` with `a ∈ A_{G,H}(F)` scalar, then `a` is a root of unity (`X, X' ∈ 𝔤⁰` have trace `0`) and
-close to `1` (the eigenvalues of `e^X` and `e^{X'}` are), so `a = 1`, and `log` recovers `X` (on the
-semisimple and nilpotent parts of its Jordan decomposition).
-Waldspurger 2010 §3.1 (p. 14: under condition (6), `exp` on a good neighbourhood "préserve les
-mesures") and §8.2 (p. 47: `N ↦ exp(−X) exp(X + N)` on `𝔲_x(F)` "préserve les mesures"), adapted:
-condition (6) is replaced by conjugacy into `ω₀`, and `H̄ = SO(W) ⋉ N` is not reductive.
-
-Proof: `S` is covered by countably many of the open sets `{X : g⁻¹ X g ∈ ω₀}` (`𝔥⁰(F)` is second
-countable); on each piece `exists_nhds_measH0_eq_haar_image_of_conj_mem` applies, and the images of
-disjoint pieces are disjoint by `exists_nhds_eq_of_expA_eq_mul_AGH`. -/
-theorem measH0_eq_haar_image_of_conj_small :
-    ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ S : Set ↥d.lieH0, MeasurableSet S →
-      (∀ X ∈ S, ∃ g : ↥d.G, ∃ Y ∈ ω₀,
-        (X : d.ambient) = ((g : d.ambientˣ) : d.ambient) * Y * ((g⁻¹ : d.ambientˣ) : d.ambient)) →
-      d.measH0 S = (Measure.haar : Measure d.HmodAGH)
-        {q | ∃ X ∈ S, ∃ h : ↥d.H, (((h : ↥d.G) : d.ambientˣ) : d.ambient) =
-          expA F ((X : d.ambient)) ∧ q = (h : d.HmodAGH)} :=
-  let ⟨ω₀, hω₀, h⟩ := d.measurableSet_image_and_measH0_eq_haar_image_of_conj_small
-  ⟨ω₀, hω₀, fun S hS hSc => (h S hS hSc).2⟩
 
 end GGPData
 

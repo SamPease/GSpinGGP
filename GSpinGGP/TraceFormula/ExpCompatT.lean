@@ -11,7 +11,8 @@ import GSpinGGP.Foundations.ExpHaar
 `exists_isExpCompatT`: for the tori `T = T_x` of `Γ(G,H)`, an additive Haar measure on
 `𝔱⁰(F)` compatible through `exp` with the probability Haar measure on `T(F)/A_{G,H}(F)`
 (`IsExpCompatT`, defined in `TraceFormula/LieAlgebra.lean`). It is a leaf file so that
-`LieAlgebra.lean` need not import the analysis of `Foundations/ExpHaar.lean`.
+`LieAlgebra.lean` need not import the analysis of `Foundations/ExpHaar.lean`. On the way,
+`mem_torusOf_of_expA`: `e^X ∈ T_x` as soon as `e^X ∈ GSpin(W)(F)`, for `X ∈ 𝔱⁰` (no smallness).
 -/
 
 noncomputable section
@@ -30,38 +31,33 @@ namespace GGPData
 
 variable (d : GGPData F)
 
-/-- **`e^X ∈ T_x` for `X ∈ 𝔱⁰` near `0`**: `e^X ∈ GSpin(W)(F)` for `X ∈ so_Cliff(W)` small
-(`MovedPart.exists_nhds_expA_mem_GSpin`), and `e^X` commutes with `x` and fixes `W'_x`, as `X`
-commutes with `x ∈ T_x` and kills `W'_x`. -/
-theorem eventually_exists_mem_torusOf_eq_expA (x : ↥(GSpin d.QW)) :
-    ∀ᶠ X in 𝓝 (0 : CliffordAlgebra d.QW), X ∈ d.lieTorus (d.torusOf x) →
-      ∃ t : ↥(d.torusOf x),
-        (((t : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) = expA F X := by
-  letI := isTopologicalRing_of_moduleTopology F (CliffordAlgebra d.QW)
+/-- **`e^X ∈ T_x` for `X ∈ 𝔱⁰` with `e^X ∈ GSpin(W)(F)`** (no smallness): `e^X` commutes with
+`x`, as `X` does, and fixes `W'_x`, as `X` kills it. -/
+theorem mem_torusOf_of_expA {x : ↥(GSpin d.QW)} {X : CliffordAlgebra d.QW}
+    (hX : X ∈ d.lieTorus (d.torusOf x)) {g : ↥(GSpin d.QW)}
+    (hg : ((g : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) = expA F X) :
+    g ∈ d.torusOf x := by
   set T := d.torusOf x with hT
   have hxT : x ∈ T := ⟨Subgroup.mem_centralizer_iff.mpr fun h hh => by
     rw [Set.mem_singleton_iff] at hh; rw [hh], fun v hv => by
     simpa [sub_eq_zero] using LinearMap.mem_ker.mp hv⟩
-  obtain ⟨U₁, hU₁, h₁⟩ := MovedPart.exists_nhds_expA_mem_GSpin (F := F) d.QW
-  filter_upwards [hU₁] with X hX hXT
-  obtain ⟨g, hg⟩ := h₁ X hX hXT.1.1
   have hcomm : ∀ y : CliffordAlgebra d.QW, Commute y X → Commute y (expA F X) :=
     fun y h => commute_expA_of_commute (F := F) h
-  refine ⟨⟨g, ⟨Subgroup.mem_centralizer_iff.mpr fun h hh => ?_, fun w hw => ?_⟩⟩, hg⟩
+  refine ⟨Subgroup.mem_centralizer_iff.mpr fun h hh => ?_, fun w hw => ?_⟩
   · rw [Set.mem_singleton_iff] at hh
     subst hh
     apply Subtype.ext
     apply Units.ext
     simp only [Subgroup.coe_mul, Units.val_mul]
     rw [hg]
-    exact (hcomm _ (hXT.2.1 h hxT)).eq
+    exact (hcomm _ (hX.2.1 h hxT)).eq
   · have hwc : w ∈ commonFixed T := by
       refine (Submodule.mem_iInf _).mpr fun t => ?_
       have := t.2.2 w hw
       exact LinearMap.mem_ker.mpr (by simp [this])
-    have had := hXT.2.2 w hwc
+    have had := hX.2.2 w hwc
     have hc : Commute (CliffordAlgebra.ι d.QW w) X := by
-      have := ι_adV hXT.1.1 w
+      have := ι_adV hX.1.1 w
       rw [had, map_zero] at this
       exact (sub_eq_zero.mp this.symm).symm
     apply CliffordAlgebra.ι_injective d.QW
@@ -69,6 +65,17 @@ theorem eventually_exists_mem_torusOf_eq_expA (x : ↥(GSpin d.QW)) :
         CliffordAlgebra.ι d.QW w * ((g : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) := by
       rw [hg]; exact (hcomm _ hc).eq.symm
     rw [ι_specP, e, mul_assoc, Units.mul_inv, mul_one]
+
+/-- **`e^X ∈ T_x` for `X ∈ 𝔱⁰` near `0`**: `e^X ∈ GSpin(W)(F)` for `X ∈ so_Cliff(W)` small
+(`MovedPart.exists_nhds_expA_mem_GSpin`), and then `mem_torusOf_of_expA`. -/
+theorem eventually_exists_mem_torusOf_eq_expA (x : ↥(GSpin d.QW)) :
+    ∀ᶠ X in 𝓝 (0 : CliffordAlgebra d.QW), X ∈ d.lieTorus (d.torusOf x) →
+      ∃ t : ↥(d.torusOf x),
+        (((t : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) = expA F X := by
+  obtain ⟨U₁, hU₁, h₁⟩ := MovedPart.exists_nhds_expA_mem_GSpin (F := F) d.QW
+  filter_upwards [hU₁] with X hX hXT
+  obtain ⟨g, hg⟩ := h₁ X hX hXT.1.1
+  exact ⟨⟨g, d.mem_torusOf_of_expA hXT hg⟩, hg⟩
 
 /-- **The `exp` chart of `T(F)/A_{G,H}(F)`** for the tori `T = T_x` of `Γ(G,H)` (BP §1.6, §11.1;
 Thesis §12.1): an additive Haar measure `μ` on `𝔱⁰(F)` and a map `Φ : 𝔱⁰(F) → T(F)/A_{G,H}(F)`,

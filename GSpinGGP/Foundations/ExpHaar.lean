@@ -528,7 +528,9 @@ carrying neighbourhoods of `0` to neighbourhoods of `1`, with `Φ(S)` measurable
 
 Since `r` depends only on `p` and `U₀`, the chart applies with the same radius to all conjugates
 `g⁻¹ 𝓗 g`, `g⁻¹ 𝔤 g` of a group by units `g` preserving `ker p` (the use made of it for `𝔥⁰ ⊆ 𝔤⁰`).
-The proof is that of `exists_expA_chart` (which is deduced from this statement). -/
+The proof is that of `exists_expA_chart` (which is deduced from this statement).  Here the suffix
+`_of_dual` names the linear form `p` with `p(t·1) = t`; in
+`exists_isAddHaarMeasure_eq_expA_image_of_dual` it names a form `ℓ` with `ℓ ∘ j = 1`. -/
 theorem exists_expA_chart_of_dual (p : A →ₗ[F] F) (hp : ∀ t : F, p (algebraMap F A t) = t)
     {U₀ : Set A} (hU₀ : U₀ ∈ 𝓝 (0 : A)) :
     ∃ (r : ℝ) (hr : 0 < r), r < 1 ∧
