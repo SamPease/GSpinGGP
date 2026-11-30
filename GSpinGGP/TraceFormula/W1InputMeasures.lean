@@ -666,19 +666,16 @@ end HaarU
 
 section HaarUH
 
-/-- **`d(uh) = du dh`** (W1 §7.2): for Haar measures `du` on `U(F)` and `dh` on `H(F)`, the
-push-forward of `du ⊗ dh` under `(u, h) ↦ u h` (a homeomorphism,
-`exists_homeomorph_Ubar_prod_Hbar'`) is a Haar measure on `U(F)H(F)`.  Left translation by `h₀`
-acts on `(u, h)` by `(h₀ u h₀⁻¹, h₀ h)`, which preserves `du ⊗ dh` because conjugation by `H(F)`
-preserves `du` (`map_conjUbar_eq`).  This gives the fields `μUH`, `μUH_haar`, `μUH_prod` of
-`W1Input`. -/
-theorem exists_haar_UHbar_prod (μU : Measure ↥L.Ubar) [μU.IsHaarMeasure]
-    (μH : Measure ↥L.Hbar') [μH.IsHaarMeasure] :
-    ∃ μUH : Measure ↥L.UHbar, μUH.IsHaarMeasure ∧
-      ∀ φ : ↥L.UHbar → ℝ, Continuous φ → HasCompactSupport φ →
-        ∫ x, φ x ∂μUH = ∫ u, ∫ h, φ (Subgroup.inclusion L.Ubar_le_UHbar u *
-          Subgroup.inclusion L.Hbar'_le_UHbar h) ∂μH ∂μU := by
-  obtain ⟨e, he⟩ := L.exists_homeomorph_Ubar_prod_Hbar'
+/-- **The push-forward of `du ⊗ dh` under `(u, h) ↦ u h` is a Haar measure on `U(F)H(F)`**
+(W1 §7.2), for any homeomorphism `e : U(F) × H(F) ≅ U(F)H(F)` given by multiplication
+(`exists_homeomorph_Ubar_prod_Hbar'`).  Left translation by `u₀ h₀` acts on `(u, h)` by
+`(u₀ h₀ u h₀⁻¹, h₀ h)`, which preserves `du ⊗ dh` because conjugation by `H(F)` preserves `du`
+(`map_conjUbar_eq`). -/
+theorem isHaarMeasure_map_prod (μU : Measure ↥L.Ubar) [μU.IsHaarMeasure]
+    (μH : Measure ↥L.Hbar') [μH.IsHaarMeasure] (e : ↥L.Ubar × ↥L.Hbar' ≃ₜ ↥L.UHbar)
+    (he : ∀ p, e p =
+      Subgroup.inclusion L.Ubar_le_UHbar p.1 * Subgroup.inclusion L.Hbar'_le_UHbar p.2) :
+    ((μU.prod μH).map e).IsHaarMeasure := by
   set ν : Measure (↥L.Ubar × ↥L.Hbar') := μU.prod μH
   have hlinv : (ν.map e).IsMulLeftInvariant := by
     refine ⟨fun g => ?_⟩
@@ -715,10 +712,23 @@ theorem exists_haar_UHbar_prod (μU : Measure ↥L.Ubar) [μU.IsHaarMeasure]
       rw [h1, h2]
     rw [Measure.map_map hme e.continuous.measurable,
       hcomp, ← Measure.map_map e.continuous.measurable hT, hνT]
-  refine ⟨ν.map e, ?_, fun φ hφ hφc => ?_⟩
-  · have : IsFiniteMeasureOnCompacts (ν.map e) := Measure.IsFiniteMeasureOnCompacts.map ν e
-    have : (ν.map e).IsOpenPosMeasure := e.continuous.isOpenPosMeasure_map e.surjective
-    constructor
+  have : IsFiniteMeasureOnCompacts (ν.map e) := Measure.IsFiniteMeasureOnCompacts.map ν e
+  have : (ν.map e).IsOpenPosMeasure := e.continuous.isOpenPosMeasure_map e.surjective
+  constructor
+
+/-- **`d(uh) = du dh`** (W1 §7.2): for Haar measures `du` on `U(F)` and `dh` on `H(F)`, the
+push-forward of `du ⊗ dh` under `(u, h) ↦ u h` (a homeomorphism,
+`exists_homeomorph_Ubar_prod_Hbar'`) is a Haar measure on `U(F)H(F)` (`isHaarMeasure_map_prod`).
+This gives the fields `μUH`, `μUH_haar`, `μUH_prod` of `W1Input`. -/
+theorem exists_haar_UHbar_prod (μU : Measure ↥L.Ubar) [μU.IsHaarMeasure]
+    (μH : Measure ↥L.Hbar') [μH.IsHaarMeasure] :
+    ∃ μUH : Measure ↥L.UHbar, μUH.IsHaarMeasure ∧
+      ∀ φ : ↥L.UHbar → ℝ, Continuous φ → HasCompactSupport φ →
+        ∫ x, φ x ∂μUH = ∫ u, ∫ h, φ (Subgroup.inclusion L.Ubar_le_UHbar u *
+          Subgroup.inclusion L.Hbar'_le_UHbar h) ∂μH ∂μU := by
+  obtain ⟨e, he⟩ := L.exists_homeomorph_Ubar_prod_Hbar'
+  set ν : Measure (↥L.Ubar × ↥L.Hbar') := μU.prod μH
+  refine ⟨ν.map e, L.isHaarMeasure_map_prod μU μH e he, fun φ hφ hφc => ?_⟩
   · rw [e.measurableEmbedding.integral_map]
     rw [integral_prod (fun x => φ (e x))
       ((hφ.comp e.continuous).integrable_of_hasCompactSupport (hφc.comp_homeomorph e))]
