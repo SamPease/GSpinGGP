@@ -223,6 +223,7 @@ import GSpinGGP.GGP.LatticeK
 import GSpinGGP.GGP.SpecialLattice
 import GSpinGGP.Literature.SpecialKIwasawa
 import GSpinGGP.GGP.SpecialK
+import GSpinGGP.GGP.SpecialStabSO
 import GSpinGGP.GGP.WtSpan
 import GSpinGGP.GGP.LeviOpp
 import GSpinGGP.GGP.LeviPresentation
