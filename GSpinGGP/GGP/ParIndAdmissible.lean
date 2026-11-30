@@ -12,7 +12,7 @@ import TauCeti.RepresentationTheory.Smooth.Averaging
 `GGPData.isAdmissible_parInd`: if `σ` is an admissible unitary representation of the Levi
 quotient `M = P/U`, then the unitary induction `i_P^G(σ)` (`GGPData.parInd`) is admissible
 (W. Casselman, *Introduction to the theory of admissible representations of p-adic reductive
-groups*, 1995 notes, Thm. 2.4.1(d), p. 27, and §3.1, p. 31).
+groups*, 1995 notes, Thm. 2.4.1(d), p. 26 (proof p. 27), and §3.1, p. 32).
 
 For a compact open `K₀ ⊆ G(F)`:
 * `ParIndData.finiteDimensional_preFix`: the `K₀`-fixed smooth induced functions form a
@@ -107,8 +107,9 @@ theorem toFun_mem_fixedSpace {K₀ : Subgroup ↥d.G} (hKo : IsOpen (K₀ : Set 
   exact h1.symm
 
 /-- **The `K₀`-fixed induced functions form a finite-dimensional space** when `σ` is admissible
-(Casselman 1995, Thm. 2.4.1(d), p. 27, and §3.1, p. 31): such an `f` is determined by its values at
-representatives of the finite set `K / (K ∩ K₀)` (`G = P K`), and `f(g) ∈ σ^{M ∩ g K₀ g⁻¹}`. -/
+(Casselman 1995, Thm. 2.4.1(d), p. 26 (proof p. 27), and §3.1, p. 32): such an `f` is
+determined by its values at representatives of the finite set `K / (K ∩ K₀)` (`G = P K`), and
+`f(g) ∈ σ^{M ∩ g K₀ g⁻¹}`. -/
 theorem finiteDimensional_preFix (hσ : IsAdmissible D.σ) {K₀ : Subgroup ↥d.G}
     (hKo : IsOpen (K₀ : Set ↥d.G)) (hKc : IsCompact (K₀ : Set ↥d.G)) :
     FiniteDimensional ℂ (D.preFix K₀) := by
@@ -224,8 +225,8 @@ theorem fixedSpace_parInd_le {K₀ : Subgroup ↥d.G} (hKc : IsCompact (K₀ : S
 end GGPData.ParIndData
 
 /-- **Admissibility of parabolic induction** (W. Casselman, *Introduction to the theory of
-admissible representations of p-adic reductive groups*, 1995 notes, Thm. 2.4.1(d), p. 27, and §3.1,
-p. 31: "If (σ, U) is admissible, then so is `i_P^G σ`"), for the unitary induction `i_P^G(σ)`: its
+admissible representations of p-adic reductive groups*, 1995 notes, Thm. 2.4.1(d), p. 26, and §3.1,
+p. 32: "If (σ, U) is admissible, then so is `i_P^G σ`"), for the unitary induction `i_P^G(σ)`: its
 `K₀`-fixed vectors lie in the closure of the image of the `K₀`-fixed smooth induced functions
 (`ParIndData.fixedSpace_parInd_le`), a finite-dimensional, hence closed, space
 (`ParIndData.finiteDimensional_preFix`). -/
