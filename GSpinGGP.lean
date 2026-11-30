@@ -181,6 +181,8 @@ import GSpinGGP.TraceFormula.HypPlaneLieAG
 import GSpinGGP.TraceFormula.ChartTestFn
 import GSpinGGP.TraceFormula.HypPlaneChart
 import GSpinGGP.TraceFormula.HypPlaneThetaSlice
+import GSpinGGP.TraceFormula.HypPlaneGermOne
+import GSpinGGP.TraceFormula.HypPlaneGeomIV
 import GSpinGGP.TraceFormula.W1InputMeasures
 import GSpinGGP.TraceFormula.W1InputLie
 import GSpinGGP.TraceFormula.W1Kappa
