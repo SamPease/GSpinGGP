@@ -168,6 +168,7 @@ import GSpinGGP.TraceFormula.W1InputMeasures
 import GSpinGGP.TraceFormula.W1InputLie
 import GSpinGGP.TraceFormula.W1Kappa
 import GSpinGGP.TraceFormula.W1KappaLattice
+import GSpinGGP.TraceFormula.W1KappaDecomp
 import GSpinGGP.Literature.Parabolic
 import GSpinGGP.Literature.Tits
 import GSpinGGP.Literature.WaldspurgerXi

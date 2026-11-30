@@ -337,6 +337,49 @@ theorem pullU_specP_mem_stabK {k : GSpin L.toGGP.QV} {R : Set L.V}
       map_one]
     exact QuadraticMap.IsometryEquiv.symm_apply_apply _ x
 
+/-- **B1: `G(F) = U(F) A(F) G₀(F) K`** (W1 §7.2, Compositio p. 1213, "On peut écrire
+`g = u a g₀ k`") for `K` the stabilizer of `R = R₀ ⊕ R_Z`: transport to `L.toGGP` along
+`L.toGGPIso`, the adapted special structure of `R` (`exists_specialLattice_latR`), and
+`GGPData.exists_decomp_of_adapted`. -/
+theorem exists_decomp {ψ : NontrivialAddChar F} (I : L.W1Input ψ) (g : ↥L.SOV) :
+    ∃ u : L.EndVˣ, u ∈ L.Nset ∧ ∃ a : L.EndVˣ, a ∈ L.SOV ∧
+      (∀ v ∈ L.V0sub, L.asV (a : L.EndV) v = v) ∧
+      (∀ i : ℤ, 1 ≤ |i| → |i| ≤ L.r → ∃ t : F, L.asV (a : L.EndV) (L.zV i) = t • L.zV i) ∧
+      ∃ g₀ : L.EndVˣ, g₀ ∈ L.SOV ∧ (∀ v ∈ L.Zsub, L.asV (g₀ : L.EndV) v = v) ∧
+      ∃ k ∈ L.stabK (L.latR I.R0 I.cZ), (g : L.EndVˣ) = u * a * g₀ * k := by
+  obtain ⟨S, hSR, hn, hv⟩ := L.exists_specialLattice_latR I
+  have hv' : ∀ k : Fin (S.map L.toGGPIso).n, (k : ℕ) < L.toGGP.r → ∃ c : F, c ≠ 0 ∧
+      (S.map L.toGGPIso).v k = c • L.toGGP.zV ((L.toGGP.r : ℤ) - k) := by
+    intro k hk
+    obtain ⟨h1, -⟩ := hv k hk
+    have hkr : |(L.r : ℤ) - (k : ℕ)| ≤ L.r := by
+      change (k : ℕ) < L.r at hk
+      rw [abs_of_pos (by omega)]; omega
+    refine ⟨I.cZ (L.r - k) * L.toGGP.luoScale (L.r - k),
+      mul_ne_zero (I.cZ_ne _) (L.toGGP.luoScale_ne_zero _), ?_⟩
+    change L.toGGPIso (S.v k) = _
+    rw [h1, map_smul, L.toGGPIso_zV hkr, GGPData.luoOf_zV, smul_smul]
+    rfl
+  obtain ⟨nn, hnn, τ, m, hm, k, hk, hy⟩ := L.toGGP.exists_decomp_of_adapted (S.map L.toGGPIso)
+    hn hv' (L.pushE g) (L.pushE_mem_SOGrp g.2)
+  have hg : (g : L.EndVˣ) = L.pullU (specP L.toGGP.QV nn) * L.pullU (L.toGGP.torusZ τ) *
+      L.pullU (L.toGGP.extV0 m) * L.pullU (specP L.toGGP.QV k) := by
+    rw [← L.pullU_pushE g, hy, pullU_mul, pullU_mul, pullU_mul]
+    group
+  have hSO : ∀ b : GSpin L.toGGP.QV, specP L.toGGP.QV b ∈ SOGrp L.toGGP.QV := fun b => by
+    rw [← range_specP_eq_SOGrp L.toGGP.nondeg_QV]; exact ⟨b, rfl⟩
+  -- `P(n)` for `n ∈ N` is Luo's `N` of `L.toGGP`
+  have hN : LinearMap.GeneralLinearGroup.ofLinearEquiv (specP L.toGGP.QV nn) ∈
+      L.toGGP.luoOf.Nset :=
+    (L.toGGP.mem_Nset_iff_mem_flagUnipSO rfl).2 (flagUnip_le_flagUnipSO _ hnn)
+  refine ⟨_, L.pullU_mem_Nset (hSO nn) (fun j hj v hv => hN.2.1 j hj v hv)
+      (fun v hv => hN.2.2 v hv), _, L.pullU_mem_SOV (L.toGGP.torusZ_mem_SOGrp τ),
+    fun v hv => L.pullU_torusZ_V0 τ hv, fun i _ hi => L.pullU_torusZ_zV τ hi, _,
+    L.pullU_mem_SOV (L.toGGP.extV0_mem_SOGrp hm), fun v hv => L.pullU_extV0_Zsub m hv, _,
+    L.pullU_specP_mem_stabK ?_, hg⟩
+  rw [← hSR, ← SpecialLattice.map_R]
+  exact hk
+
 end LuoDatum
 
 end GSpinGGP
