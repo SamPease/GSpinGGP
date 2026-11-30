@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.TraceFormula.Spectral
 import GSpinGGP.Foundations.RegularRestriction
 import GSpinGGP.GGP.LeviEmbeddingTopology
+import GSpinGGP.Foundations.DenseSmoothVectors
 
 /-!
 # The regular representation of the Levi quotient restricted to `G̃(F)`
@@ -15,6 +16,8 @@ import GSpinGGP.GGP.LeviEmbeddingTopology
   `GGPData.exists_compactOpenSubgroup_subset_leviQuot`).
 * `exists_leviFactor_of_cartier`: `exists_leviFactor` from Cartier's Corollary 2.3 for `σ` on `M`
   alone.
+* `exists_leviFactor_of_admissible`: the same from the admissibility of `σ^∞` alone (the density of
+  smooth vectors is `UnitaryRep.dense_smoothVectors`).
 -/
 
 open MeasureTheory Topology Filter
@@ -49,5 +52,18 @@ theorem exists_leviFactor_of_cartier {η : CentralCharOn d} {D : d.ParIndData}
     ∃ σ' : UnitaryRep ↥d'.G, IsTempered σ' ∧
       ∃ T : σ'.H →ₗᵢ[ℂ] D.σ.H, ∀ g v, T (σ'.ρ g v) = D.σ.ρ (ι g) (T v) :=
   exists_leviFactor_of_cartier_of_reg d hD hι hcart (hι.weaklyContainedIn_leftRegular d)
+
+/-- **`exists_leviFactor` from the admissibility of `σ^∞` alone**: the density half of Cartier's
+Corollary 2.3 holds in every group with small open subgroups (`UnitaryRep.dense_smoothVectors`,
+with van Dantzig for `M`, `GGPData.exists_compactOpenSubgroup_subset_leviQuot`), so only the
+admissibility of the smooth representation of `σ` on `M` remains as an input. -/
+theorem exists_leviFactor_of_admissible {η : CentralCharOn d} {D : d.ParIndData}
+    (hD : d.IsTempIndData η D) {d' : GGPData F} {ι : ↥d'.G →* d.LeviQuot D.FW D.FV}
+    (hι : d.IsLeviEmbedding D.FW D.FV d' ι) (hadm : (smoothRep D.σ).IsAdmissible) :
+    ∃ σ' : UnitaryRep ↥d'.G, IsTempered σ' ∧
+      ∃ T : σ'.H →ₗᵢ[ℂ] D.σ.H, ∀ g v, T (σ'.ρ g v) = D.σ.ρ (ι g) (T v) := by
+  refine exists_leviFactor_of_cartier d hD hι ⟨D.σ.dense_smoothVectors fun N hN => ?_, hadm⟩
+  obtain ⟨K, hKo, -, hKN⟩ := d.exists_compactOpenSubgroup_subset_leviQuot D.FW D.FV N hN
+  exact ⟨K, hKo, hKN⟩
 
 end GSpinGGP
