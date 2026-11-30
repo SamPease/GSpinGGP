@@ -177,6 +177,8 @@ import GSpinGGP.TraceFormula.SOVGermUnique
 import GSpinGGP.TraceFormula.W1InputMeasures
 import GSpinGGP.TraceFormula.W1InputLie
 import GSpinGGP.TraceFormula.W1Kappa
+import GSpinGGP.TraceFormula.W1KappaLattice
+import GSpinGGP.TraceFormula.W1KappaDecomp
 import GSpinGGP.Literature.Parabolic
 import GSpinGGP.Literature.Tits
 import GSpinGGP.Literature.WaldspurgerXi
@@ -234,6 +236,7 @@ import GSpinGGP.GGP.SpecialLattice
 import GSpinGGP.Literature.SpecialKIwasawa
 import GSpinGGP.GGP.SpecialK
 import GSpinGGP.GGP.SpecialStabSO
+import GSpinGGP.GGP.SpecialLatticeMax
 import GSpinGGP.GGP.WtSpan
 import GSpinGGP.GGP.LeviOpp
 import GSpinGGP.GGP.LeviPresentation
