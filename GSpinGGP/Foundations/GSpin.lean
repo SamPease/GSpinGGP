@@ -1654,6 +1654,13 @@ def GSpin.map {V₁ V₂ : Type*} [AddCommGroup V₁] [Module K V₁] [Module.Fi
       CliffordAlgebra.map f ((g : (CliffordAlgebra Q₁)ˣ) : CliffordAlgebra Q₁) :=
   rfl
 
+/-- `GSpin.map` along `e⁻¹` inverts `GSpin.map` along an isometry equivalence `e`. -/
+theorem GSpin.map_symm_map {V₁ V₂ : Type*} [AddCommGroup V₁] [Module K V₁] [Module.Finite K V₁]
+    [AddCommGroup V₂] [Module K V₂] [Module.Finite K V₂] {Q₁ : QuadraticForm K V₁}
+    {Q₂ : QuadraticForm K V₂} (e : Q₁.IsometryEquiv Q₂) (h₁ : IsNondeg Q₁) (h₂ : IsNondeg Q₂)
+    (g : GSpin Q₁) : GSpin.map e.symm.toIsometry h₂ (GSpin.map e.toIsometry h₁ g) = g :=
+  Subtype.ext (Units.ext ((CliffordAlgebra.equivOfIsometry e).symm_apply_apply _))
+
 /-- `W'_x = ker(P(x) − 1)`. -/
 def fixedSub {Q : QuadraticForm K V} (x : GSpin Q) : Submodule K V :=
   LinearMap.ker ((specP Q x : V →ₗ[K] V) - LinearMap.id)

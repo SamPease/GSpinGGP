@@ -29,7 +29,7 @@ the elliptic regular set of `G(F) = GSpin(W)(F) × GSpin(V)(F)` is compact modul
 * `GGPData.exists_isCompact_fst_ellRegSet`, `GGPData.exists_isCompact_snd_ellRegSet`: the
   components `g_W`, `g_V` are conjugate into a fixed compact set modulo `A_{GSpin(U)}(F)`.  For a
   hyperbolic plane `U`, `A_{GSpin(U)} = GSpin(U)` and there is nothing to prove.  The `V` factor is
-  transported (`GSpin.map` of an isometry `F^n ≅ V`) to the `W` factor of an auxiliary GGP datum
+  transported (`GSpin.map` of an isometry `F^n ≅ V`, `GSpin.map_symm_map`) to the `W` factor of an auxiliary GGP datum
   `d'` with `W' ≅ V`, to which `finite_gammaClass d'` applies; Borel–Serre's theorem behind it
   holds for every linear algebraic group, so no statement beyond `finite_H1_normalizerBar` (for
   `d'`) is used.
@@ -59,32 +59,6 @@ theorem exists_isCompact_subset_mul_of_isCompact_image_mk {H : Type*} [Group H]
   obtain ⟨h, hh, z, hz, hzy⟩ := Set.mem_iUnion₂.1 (hcov ⟨y, hy, rfl⟩)
   exact ⟨z, Set.mem_iUnion₂.2 ⟨h, hh, interior_subset hz⟩, z⁻¹ * y,
     QuotientGroup.eq.1 hzy, by group⟩
-
-/-! ## Transport of `GSpin` along an isometry -/
-
-section Transport
-
-variable {K : Type*} [Field K] [Invertible (2 : K)]
-variable {V₁ V₂ : Type*} [AddCommGroup V₁] [Module K V₁] [Module.Finite K V₁]
-  [AddCommGroup V₂] [Module K V₂] [Module.Finite K V₂]
-  {Q₁ : QuadraticForm K V₁} {Q₂ : QuadraticForm K V₂}
-
-/-- `GSpin.map` along `e⁻¹` inverts `GSpin.map` along an isometry equivalence `e`. -/
-theorem GSpin.map_symm_map (e : Q₁.IsometryEquiv Q₂) (h₁ : IsNondeg Q₁) (h₂ : IsNondeg Q₂)
-    (g : GSpin Q₁) : GSpin.map e.symm.toIsometry h₂ (GSpin.map e.toIsometry h₁ g) = g :=
-  Subtype.ext (Units.ext ((CliffordAlgebra.equivOfIsometry e).symm_apply_apply _))
-
-/-- `GSpin.map f` is continuous (it is induced by the linear map `C(f)`). -/
-theorem GSpin.continuous_map [TopologicalSpace K] [IsTopologicalRing K] (f : Q₁ →qᵢ Q₂)
-    (h₁ : IsNondeg Q₁) : Continuous (GSpin.map f h₁) := by
-  have hmap : Continuous (CliffordAlgebra.map f) :=
-    IsModuleTopology.continuous_of_linearMap (CliffordAlgebra.map f).toLinearMap
-  apply continuous_induced_rng.2
-  rw [Units.continuous_iff]
-  exact ⟨hmap.comp (Units.continuous_val.comp continuous_subtypeVal),
-    hmap.comp (Units.continuous_coe_inv.comp continuous_subtypeVal)⟩
-
-end Transport
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 
