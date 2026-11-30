@@ -388,19 +388,8 @@ theorem exists_pos_trace_sq_lt (hW : IsHypPlane d.QW) {c : Set (CliffordAlgebra 
   -- `tr(ad(T)²) = 2 α²`
   set α := QuadraticMap.polar d.QW (adV d.QW T f) f' with hα
   have hsq : (adV d.QW T * adV d.QW T : Module.End F d.luoOf.W) =
-      (α ^ 2) • (1 : Module.End F d.luoOf.W) := by
-    obtain ⟨hYf, hYf'⟩ := LuoDatum.asW_hypPair_of_mem_soW hWL (hso T hT) hf hf' hp
-    refine ext_hypPair hWL.1 hf hf' hp ?_ ?_
-    · change adV d.QW T (adV d.QW T f) = (α ^ 2) • f
-      have e1 : adV d.QW T f = α • f := hYf
-      have e2 : adV d.QW T (α • f) = α • adV d.QW T f := LinearMap.map_smul _ _ _
-      rw [e1, e2, e1]
-      exact (smul_smul α α f).trans (congrArg (· • f) (sq α).symm)
-    · change adV d.QW T (adV d.QW T f') = (α ^ 2) • f'
-      have e1 : adV d.QW T f' = (-α) • f' := hYf'
-      have e2 : adV d.QW T ((-α) • f') = (-α) • adV d.QW T f' := LinearMap.map_smul _ _ _
-      rw [e1, e2, e1]
-      exact (smul_smul (-α) (-α) f').trans (congrArg (· • f') (by rw [neg_mul_neg, sq]))
+      (α ^ 2) • (1 : Module.End F d.luoOf.W) :=
+    LuoDatum.mul_self_of_mem_soW hWL hf hf' hp (hso T hT)
   have htr2 : LinearMap.trace F d.luoOf.W (adV d.QW T * adV d.QW T) = 2 * α ^ 2 := by
     rw [hsq, map_smul, LinearMap.trace_one, show Module.finrank F d.luoOf.W = 2 from hWL.1]
     simp [mul_comm]
@@ -410,6 +399,16 @@ theorem exists_pos_trace_sq_lt (hW : IsHypPlane d.QW) {c : Set (CliffordAlgebra 
     exact lt_of_pow_lt_pow_left₀ 2 hε.le h'
   have hαO : (ℓ ∘ₗ p.subtype) ⟨T, hT⟩ ∈ O := hεO (by simpa [hℓ] using hαε)
   exact hOc hαO
+
+/-- If `Z = g Y g⁻¹` with `Z ∈ 𝔤⁰`, then `Y ∈ 𝔤`. -/
+private theorem mem_lie_of_eq_conj {Z Y : d.ambient} (hZ : Z ∈ d.lie0) (g : ↥d.G)
+    (h : Z = ((g : d.ambientˣ) : d.ambient) * Y * ((g⁻¹ : d.ambientˣ) : d.ambient)) :
+    Y ∈ d.lie := by
+  have h' := d.conj_mem_lie0 g⁻¹ hZ
+  have e : ((g⁻¹ : ↥d.G) : d.ambientˣ) * Z * (((g⁻¹ : ↥d.G) : d.ambientˣ)⁻¹ : d.ambientˣ) = Y := by
+    rw [h]; simp [mul_assoc]
+  rw [e] at h'
+  exact d.lie0_le_lie h'
 
 /-- For `X ∈ 𝔥⁰` whose slice part is conjugate to a small element, `X_W` is small (`W` a
 hyperbolic plane: `tr(ad(X_V)²) = tr(ad(X_W)²)`, and `so(W)` is a line on which this quadratic
@@ -440,13 +439,7 @@ theorem exists_nhds_fst_mem_of_sliceV_conj (hW : IsHypPlane d.QW) {c : Set (Clif
   -- `Y ∈ 𝔤`
   have hX0 : (((0 : CliffordAlgebra d.QW), X.2) : d.ambient) ∈ d.lie0 :=
     ⟨(soSub d.QW).zero_mem, hX.1.2⟩
-  have hYl : Y ∈ d.lie := by
-    have h := d.conj_mem_lie0 g⁻¹ hX0
-    have e : ((g⁻¹ : ↥d.G) : d.ambientˣ) * (((0 : CliffordAlgebra d.QW), X.2) : d.ambient) *
-        (((g⁻¹ : ↥d.G) : d.ambientˣ)⁻¹ : d.ambientˣ) = Y := by
-      rw [hXY]; simp [mul_assoc]
-    rw [e] at h
-    exact d.lie0_le_lie h
+  have hYl : Y ∈ d.lie := d.mem_lie_of_eq_conj hX0 g hXY
   -- `τ(0, X_V) = τ(Y)`
   have hconj : τ (((0 : CliffordAlgebra d.QW), X.2) : d.ambient) = τ Y := by
     have h := congrArg d.luoOf.sndA (d.toSOLin_conj g hYl)
@@ -628,15 +621,8 @@ theorem kernelK_eq_kernelLie_sliceV_of_log (hW : IsHypPlane d.QW) (χ : CentralC
       (((0 : CliffordAlgebra d.QW), (X : d.ambient).2) : d.ambient) =
         ((g : d.ambientˣ) : d.ambient) * Y * ((g⁻¹ : d.ambientˣ) : d.ambient) → Y ∈ d.lie := by
     intro X g Y hXY
-    have hX0 : (((0 : CliffordAlgebra d.QW), (X : d.ambient).2) : d.ambient) ∈ d.lie0 :=
-      ⟨(soSub d.QW).zero_mem, X.2.1.2⟩
-    have h := d.conj_mem_lie0 g⁻¹ hX0
-    have e : ((g⁻¹ : ↥d.G) : d.ambientˣ) *
-        (((0 : CliffordAlgebra d.QW), (X : d.ambient).2) : d.ambient) *
-        (((g⁻¹ : ↥d.G) : d.ambientˣ)⁻¹ : d.ambientˣ) = Y := by
-      rw [hXY]; simp [mul_assoc]
-    rw [e] at h
-    exact d.lie0_le_lie h
+    exact d.mem_lie_of_eq_conj (Z := ((0 : CliffordAlgebra d.QW), (X : d.ambient).2))
+      ⟨(soSub d.QW).zero_mem, X.2.1.2⟩ g hXY
   have hfixW : ∀ (g : ↥d.G) (T : CliffordAlgebra d.QW), T ∈ CliffordAlgebra.evenOdd d.QW 0 →
       ((g : d.ambientˣ) : d.ambient) * ((T, 0) : d.ambient) * ((g⁻¹ : d.ambientˣ) : d.ambient) =
         ((T, 0) : d.ambient) := by

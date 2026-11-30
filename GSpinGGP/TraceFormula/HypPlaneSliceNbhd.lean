@@ -30,6 +30,9 @@ Waldspurger 2010 §3.1, §7):
   `φ(X) = f_ω(ad⁻¹(0, X))` is a very cuspidal function on `so(V)(F)` (the proper parabolic
   subgroups `P_V` of `SO(V)` give the parabolics `GSpin(W) × P_V` of `G`).
 * `exists_hypW_veryCuspidal_descent`: the assembled statement (`Ω = A_G(F)·Ω₀` and `φ`).
+* `eventually_expA_fst_mem_AG`, `exists_nhds_expA_fst_add_conj`: `e^{(T, 0)} ∈ A_G(F)` for
+  `T ∈ gspin(W)` near `0`, and `e^{(T, 0) + g Y g⁻¹} = e^{(T, 0)} e^{g Y g⁻¹}` for small `(T, 0)`,
+  `Y` (used for the kernel of `J`, `TraceFormula/HypPlaneKernel.lean`).
 
 The construction is that of `exists_isLieDescentNbhd` with the centre `𝔷` replaced by
 `Lie(A_G) = gspin(W) ⊕ F·(0, 1)`: the `W`-component of an element of `𝔤` is fixed by conjugation
