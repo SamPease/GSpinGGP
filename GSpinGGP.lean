@@ -169,6 +169,8 @@ import GSpinGGP.Literature.WaldspurgerLie
 import GSpinGGP.TraceFormula.W1Untruncated
 import GSpinGGP.TraceFormula.LieHypW
 import GSpinGGP.TraceFormula.LieHypWDescent
+import GSpinGGP.TraceFormula.SOVRegularNil
+import GSpinGGP.TraceFormula.SOVGermUnique
 import GSpinGGP.TraceFormula.W1InputMeasures
 import GSpinGGP.TraceFormula.W1InputLie
 import GSpinGGP.Literature.Parabolic
