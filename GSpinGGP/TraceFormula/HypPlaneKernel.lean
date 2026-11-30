@@ -573,7 +573,260 @@ theorem kernelK_eq_kernelLie_sliceV (hW : IsHypPlane d.QW) (χ : CentralCharOn d
       d.IsConjSmall ω₀ ω →
       ∀ f ∈ ScuspTestFn d χ, Function.support f ⊆ (d.AG : Set ↥d.G) * Ω₀ →
         ∀ x : ↥d.G, kernelK d ψ f x = d.kernelLie ψ (fun X => d.liftLie ω f (d.sliceV X)) x := by
-  sorry
+  classical
+  letI := isTopologicalRing_of_moduleTopology F d.ambient
+  obtain ⟨ω₁, hω₁, hmeas⟩ := d.measurableSet_image_and_measH0_eq_haar_image_of_conj_small
+  obtain ⟨ω₂, hω₂, hinj⟩ := d.exists_nhds_eq_of_expA_eq_mul_AGH
+  obtain ⟨ω₃, hω₃, hlog⟩ := d.exists_nhds_exists_lieH0_of_mul_AG_slice hW
+  obtain ⟨Ua, hUa, hexpadd⟩ := d.exists_nhds_expA_fst_add_conj hW
+  obtain ⟨cχ, hcχ, hχ⟩ := d.exists_nhds_expA_fst_mem_AG_chi hW χ
+  obtain ⟨V, hV, hVV⟩ := exists_nhds_zero_half (inter_mem hω₁ hω₂)
+  have hfstc : Continuous fun T : CliffordAlgebra d.QW => ((T, 0) : d.ambient) :=
+    continuous_id.prodMk continuous_const
+  set c : Set (CliffordAlgebra d.QW) :=
+    {T | ((T, 0) : d.ambient) ∈ V ∩ Ua} ∩ cχ with hcdef
+  have hc : c ∈ 𝓝 (0 : CliffordAlgebra d.QW) :=
+    inter_mem (hfstc.continuousAt.preimage_mem_nhds (by exact inter_mem hV hUa)) hcχ
+  obtain ⟨ω₄, hω₄, hfst⟩ := d.exists_nhds_fst_mem_of_sliceV_conj hW hc
+  refine ⟨V ∩ Ua ∩ ω₃ ∩ ω₄, inter_mem (inter_mem (inter_mem hV hUa) hω₃) hω₄,
+    fun ω Ω₀ hω1 hωc hωinv ⟨eh, heh⟩ hcl hsmall f hf hsupp x => ?_⟩
+  -- `j : H(F)/A_{G,H}(F) ≅ U(F)SO(W)(F)` with `j(h) = P(h)`
+  obtain ⟨eG, heG⟩ := d.exists_continuousMulEquiv_toSOV hW
+  obtain ⟨j, hj0⟩ := d.exists_continuousMulEquiv_HmodAGH_UHbar hW eG heG
+  have hj : ∀ h : ↥d.H,
+      ((j (QuotientGroup.mk h) : ↥d.luoOf.UHbar) : ↥d.luoOf.SOV) = d.toSOV (h : ↥d.G) := by
+    intro h
+    rw [hj0, toGmodAG_mk, heG]
+    exact d.toSOV_out_mk_of_hypW hW _
+  -- the slice projection and `S = {X ∈ 𝔥⁰ : (0, X_V) ∈ ω}`
+  have hsl : ∀ X : ↥d.lieZero, ((d.sliceV X : ↥d.lieZero) : d.ambient) =
+      ((0 : CliffordAlgebra d.QW), (X : d.ambient).2) := fun _ => rfl
+  have hslc : Continuous fun X : ↥d.lieH0 => d.sliceV (d.lieH0Incl X) := by
+    refine Continuous.subtype_mk ?_ _
+    exact continuous_const.prodMk (_root_.continuous_snd.comp continuous_subtypeVal)
+  set S : Set ↥d.lieH0 := {X | d.sliceV (d.lieH0Incl X) ∈ ω} with hSdef
+  have hSc : IsClosed S := hωc.preimage hslc
+  have hSm : MeasurableSet S := hSc.measurableSet
+  -- for `X ∈ S`: `X` is conjugate to `(X_W, 0) + Y` with `Y` small, and `e^X = a e^{(0, X_V)}`
+  have hX : ∀ X ∈ S, ∃ g : ↥d.G, ∃ Y ∈ V ∩ Ua ∩ ω₃ ∩ ω₄,
+      (((0 : CliffordAlgebra d.QW), (X : d.ambient).2) : d.ambient) =
+        ((g : d.ambientˣ) : d.ambient) * Y * ((g⁻¹ : d.ambientˣ) : d.ambient) :=
+    fun X hXS => hsmall _ hXS
+  have hYlie : ∀ X : ↥d.lieH0, ∀ (g : ↥d.G) (Y : d.ambient),
+      (((0 : CliffordAlgebra d.QW), (X : d.ambient).2) : d.ambient) =
+        ((g : d.ambientˣ) : d.ambient) * Y * ((g⁻¹ : d.ambientˣ) : d.ambient) → Y ∈ d.lie := by
+    intro X g Y hXY
+    have hX0 : (((0 : CliffordAlgebra d.QW), (X : d.ambient).2) : d.ambient) ∈ d.lie0 :=
+      ⟨(soSub d.QW).zero_mem, X.2.1.2⟩
+    have h := d.conj_mem_lie0 g⁻¹ hX0
+    have e : ((g⁻¹ : ↥d.G) : d.ambientˣ) *
+        (((0 : CliffordAlgebra d.QW), (X : d.ambient).2) : d.ambient) *
+        (((g⁻¹ : ↥d.G) : d.ambientˣ)⁻¹ : d.ambientˣ) = Y := by
+      rw [hXY]; simp [mul_assoc]
+    rw [e] at h
+    exact d.lie0_le_lie h
+  have hfixW : ∀ (g : ↥d.G) (T : CliffordAlgebra d.QW), T ∈ CliffordAlgebra.evenOdd d.QW 0 →
+      ((g : d.ambientˣ) : d.ambient) * ((T, 0) : d.ambient) * ((g⁻¹ : d.ambientˣ) : d.ambient) =
+        ((T, 0) : d.ambient) := by
+    intro g T hT
+    refine Prod.ext (d.fst_conj_of_hypW hW g hT) ?_
+    simp
+  have hconjX : ∀ X ∈ S, ∃ g : ↥d.G, ∃ Y ∈ ω₁ ∩ ω₂,
+      (X : d.ambient) = ((g : d.ambientˣ) : d.ambient) * Y * ((g⁻¹ : d.ambientˣ) : d.ambient) := by
+    intro X hXS
+    obtain ⟨g, Y, hY, hXY⟩ := hX X hXS
+    have hX1c : (X : d.ambient).1 ∈ c := hfst _ X.2 ⟨g, Y, hY.2, hXY⟩
+    have hev : (X : d.ambient).1 ∈ CliffordAlgebra.evenOdd d.QW 0 :=
+      d.fst_mem_evenOdd_of_mem_lie (d.lie0_le_lie X.2.1)
+    refine ⟨g, ((X : d.ambient).1, 0) + Y, hVV _ hX1c.1.1 _ hY.1.1.1, ?_⟩
+    rw [mul_add, add_mul, hfixW g _ hev, ← hXY]
+    exact Prod.ext (by simp) (by simp)
+  have hexpX : ∀ (X : ↥d.lieH0) (hXS : X ∈ S), ∃ a : ↥d.AG, χ.toHom a = 1 ∧
+      ((((a : ↥d.G) * ((eh ⟨d.sliceV (d.lieH0Incl X), hXS⟩ : ↥Ω₀) : ↥d.G) :
+        ↥d.G) : d.ambientˣ) : d.ambient) = expA F (X : d.ambient) := by
+    intro X hXS
+    obtain ⟨g, Y, hY, hXY⟩ := hX X hXS
+    have hX1c : (X : d.ambient).1 ∈ c := hfst _ X.2 ⟨g, Y, hY.2, hXY⟩
+    have hev : (X : d.ambient).1 ∈ CliffordAlgebra.evenOdd d.QW 0 :=
+      d.fst_mem_evenOdd_of_mem_lie (d.lie0_le_lie X.2.1)
+    obtain ⟨a, ha, hχa⟩ := hχ _ hX1c.2 X.2.1.1
+    refine ⟨a, hχa, ?_⟩
+    have hw := heh ⟨d.sliceV (d.lieH0Incl X), hXS⟩
+    rw [hsl] at hw
+    simp only [Subgroup.coe_mul, Units.val_mul]
+    rw [ha, hw]
+    show expA F (((X : d.ambient).1, 0) : d.ambient) *
+      expA F (((0 : CliffordAlgebra d.QW), (X : d.ambient).2) : d.ambient) = _
+    rw [hXY, ← hexpadd _ hev hX1c.1.2 g Y hY.1.1.2 (hYlie X g Y hXY), ← hXY]
+    exact congrArg (expA F) (Prod.ext (by simp) (by simp))
+  -- `X ↦ e^X A_{G,H}(F)` on `S`, written through `j` (continuous)
+  have hsplit : ∀ (X : ↥d.lieH0) (hXS : X ∈ S), ∃ a : ↥d.AG, χ.toHom a = 1 ∧ ∃ h : ↥d.H,
+      (h : ↥d.G) = (a : ↥d.G) * ((eh ⟨d.sliceV (d.lieH0Incl X), hXS⟩ : ↥Ω₀) : ↥d.G) ∧
+      (((h : ↥d.G) : d.ambientˣ) : d.ambient) = expA F (X : d.ambient) := by
+    intro X hXS
+    obtain ⟨a, hχa, hval⟩ := hexpX X hXS
+    exact ⟨a, hχa, ⟨_, d.mem_H_of_expA X.2 hval⟩, rfl, hval⟩
+  have hmemUH : ∀ (X : ↥d.lieH0) (hXS : X ∈ S),
+      d.toSOV ((eh ⟨d.sliceV (d.lieH0Incl X), hXS⟩ : ↥Ω₀) : ↥d.G) ∈ d.luoOf.UHbar := by
+    intro X hXS
+    obtain ⟨a, -, h, hh, -⟩ := hsplit X hXS
+    have := d.toSOV_mem_UHbar h
+    rwa [hh, map_mul, (d.toSOV_eq_one_iff hW).2 a.2, one_mul] at this
+  set e : ↥S → d.HmodAGH := fun X =>
+    j.symm ⟨d.toSOV ((eh ⟨d.sliceV (d.lieH0Incl X), X.2⟩ : ↥Ω₀) : ↥d.G), hmemUH X X.2⟩
+    with hedef
+  have hec : Continuous e := by
+    refine j.symm.continuous.comp (Continuous.subtype_mk ?_ _)
+    refine d.continuous_toSOV.comp (continuous_subtypeVal.comp (eh.continuous.comp ?_))
+    exact (hslc.comp continuous_subtypeVal).subtype_mk _
+  have heq : ∀ X : ↥S, ∃ a : ↥d.AG, χ.toHom a = 1 ∧ ∃ h : ↥d.H,
+      (h : ↥d.G) = (a : ↥d.G) * ((eh ⟨d.sliceV (d.lieH0Incl X), X.2⟩ : ↥Ω₀) : ↥d.G) ∧
+      (((h : ↥d.G) : d.ambientˣ) : d.ambient) = expA F ((X : ↥d.lieH0) : d.ambient) ∧
+      e X = (h : d.HmodAGH) := by
+    intro X
+    obtain ⟨a, hχa, h, hh, hval⟩ := hsplit X X.2
+    refine ⟨a, hχa, h, hh, hval, ?_⟩
+    apply j.injective
+    rw [hedef, ContinuousMulEquiv.apply_symm_apply]
+    apply Subtype.ext
+    rw [hj, hh, map_mul, (d.toSOV_eq_one_iff hW).2 a.2, one_mul]
+  -- `e(T)` is the image of `T` in the measure identity
+  have himg : ∀ T : Set ↥S, e '' T = {q : d.HmodAGH | ∃ X ∈ Subtype.val '' T, ∃ h : ↥d.H,
+      (((h : ↥d.G) : d.ambientˣ) : d.ambient) = expA F ((X : d.ambient)) ∧
+      q = (h : d.HmodAGH)} := by
+    intro T
+    ext q
+    constructor
+    · rintro ⟨X, hX', rfl⟩
+      obtain ⟨-, -, h, -, hval, he⟩ := heq X
+      exact ⟨X.val, ⟨X, hX', rfl⟩, h, hval, he⟩
+    · rintro ⟨_, ⟨X, hX', rfl⟩, h, hh, rfl⟩
+      refine ⟨X, hX', ?_⟩
+      obtain ⟨-, -, h', -, hval, he⟩ := heq X
+      have : h' = h := Subtype.ext (Subtype.ext (Units.ext (hval.trans hh.symm)))
+      rw [he, this]
+  have hsmT : ∀ T : Set ↥S, ∀ X ∈ Subtype.val '' T, ∃ g : ↥d.G, ∃ Y ∈ ω₁,
+      (X : d.ambient) = ((g : d.ambientˣ) : d.ambient) * Y * ((g⁻¹ : d.ambientˣ) : d.ambient) := by
+    rintro T _ ⟨X, -, rfl⟩
+    obtain ⟨g, Y, hY, hXY⟩ := hconjX X.val X.property
+    exact ⟨g, Y, hY.1, hXY⟩
+  have heinj : Function.Injective e := by
+    intro X X' hXX
+    obtain ⟨-, -, h, -, hval, he⟩ := heq X
+    obtain ⟨-, -, h', -, hval', he'⟩ := heq X'
+    have hsm2 : ∀ Z : ↥S, ∃ g : ↥d.G, ∃ Y ∈ ω₂,
+        ((Z.val : ↥d.lieH0) : d.ambient) =
+          ((g : d.ambientˣ) : d.ambient) * Y * ((g⁻¹ : d.ambientˣ) : d.ambient) := fun Z => by
+      obtain ⟨g, Y, hY, hXY⟩ := hconjX Z.val Z.property
+      exact ⟨g, Y, hY.2, hXY⟩
+    exact Subtype.ext (Subtype.ext (hinj _ _ (d.lieH0_le_lie0 X.val.property)
+      (d.lieH0_le_lie0 X'.val.property) (hsm2 X) (hsm2 X') h h' hval hval'
+      (he.symm.trans (hXX.trans he'))))
+  have hme : MeasurableEmbedding e :=
+    { injective := heinj
+      measurable := hec.measurable
+      measurableSet_image' := fun T hT => by
+        rw [himg]
+        exact (hmeas _ (hSm.subtype_image hT) (hsmT T)).1 }
+  have hμ : ∀ T : Set ↥S, MeasurableSet T →
+      (Measure.haar : Measure d.HmodAGH) (e '' T) = d.measH0 (Subtype.val '' T) := by
+    intro T hT
+    rw [himg]
+    exact (hmeas _ (hSm.subtype_image hT) (hsmT T)).2.symm
+  -- `Ad(x⁻¹)` preserves `ω` and its complement
+  have hadinv : ∀ Y : ↥d.lieZero, d.adLie0 x⁻¹ Y ∈ ω → Y ∈ ω := by
+    intro Y hY
+    have := hωinv x _ hY
+    have e1 : d.adLie0 x (d.adLie0 x⁻¹ Y) = Y := by
+      apply Subtype.ext
+      simp only [coe_adLie0]
+      simp [mul_assoc]
+    rwa [e1] at this
+  -- the slice projection commutes with `Ad(x⁻¹)`
+  have hslad : ∀ X : ↥d.lieZero, d.sliceV (d.adLie0 x⁻¹ X) = d.adLie0 x⁻¹ (d.sliceV X) := by
+    intro X
+    apply Subtype.ext
+    rw [hsl, coe_adLie0, coe_adLie0, hsl]
+    refine Prod.ext ?_ rfl
+    simp
+  -- the integrand of `K(f, x)` vanishes off `e(S)`
+  have hg : ∀ q ∉ Set.range e, kernelIntegrand d ψ f x (Quotient.out q) = 0 := by
+    intro q hq
+    by_contra hne
+    set h := Quotient.out q with hhdef
+    have hfne : f (x⁻¹ * (h : ↥d.G) * x) ≠ 0 := by
+      intro h0; apply hne; simp [kernelIntegrand, h0]
+    have hmemΩ : x⁻¹ * (h : ↥d.G) * x ∈ (d.AG : Set ↥d.G) * Ω₀ := hsupp hfne
+    have hhΩ : (h : ↥d.G) ∈ (d.AG : Set ↥d.G) * Ω₀ := by
+      have := hcl.2.2.1 x _ hmemΩ
+      simpa [mul_assoc] using this
+    obtain ⟨a, ha, w, hw, haw⟩ := hhΩ
+    replace haw : a * w = (h : ↥d.G) := haw
+    obtain ⟨Y, hY⟩ := eh.surjective ⟨w, hw⟩
+    have hwY : ((w : d.ambientˣ) : d.ambient) = expA F ((Y : ↥d.lieZero) : d.ambient) := by
+      rw [← heh Y, hY]
+    obtain ⟨g₀, Y₀, hY₀, hYY₀⟩ := hsmall _ Y.property
+    obtain ⟨X', hX'h, hX'2⟩ := hlog _ Y.val.property (hω1 _ Y.property)
+      ⟨g₀, Y₀, hY₀.1.2, hYY₀⟩ a ha w hwY (by rw [haw]; exact h.property)
+    have hX'S : (⟨X', hX'h⟩ : ↥d.lieH0) ∈ S := by
+      have e2 : d.sliceV (d.lieH0Incl ⟨X', hX'h⟩) = Y.val := by
+        apply Subtype.ext
+        rw [hsl]
+        exact Prod.ext (hω1 _ Y.property).symm hX'2
+      show d.sliceV (d.lieH0Incl ⟨X', hX'h⟩) ∈ ω
+      rw [e2]; exact Y.property
+    apply hq
+    refine ⟨⟨_, hX'S⟩, ?_⟩
+    obtain ⟨a', -, h', hh', -, he'⟩ := heq ⟨_, hX'S⟩
+    have hw' : ((eh ⟨d.sliceV (d.lieH0Incl ⟨X', hX'h⟩), hX'S⟩ : ↥Ω₀) : ↥d.G) = w := by
+      have e2 : (⟨d.sliceV (d.lieH0Incl ⟨X', hX'h⟩), hX'S⟩ : ↥ω) = Y := by
+        apply Subtype.ext; apply Subtype.ext
+        rw [hsl]
+        exact Prod.ext (hω1 _ Y.property).symm hX'2
+      rw [e2, hY]
+    rw [he', ← Quotient.out_eq q, QuotientGroup.eq]
+    refine Subgroup.mem_subgroupOf.mpr ?_
+    have hcent := Subgroup.mem_center_iff.mp (d.AG_le_center ha)
+    have e3 : ((h'⁻¹ * h : ↥d.H) : ↥d.G) = (a' : ↥d.G)⁻¹ * a := by
+      change (h' : ↥d.G)⁻¹ * (h : ↥d.G) = _
+      have hc' := Subgroup.mem_center_iff.mp
+        (d.AG_le_center (d.AG.mul_mem (d.AG.inv_mem a'.2) ha))
+      rw [← haw, hh', hw']
+      have e4 : ((a' : ↥d.G) * w)⁻¹ * (a * w) = w⁻¹ * (((a' : ↥d.G)⁻¹ * a) * w) := by group
+      rw [e4, ← hc' w]
+      group
+    rw [e3]
+    rw [← d.AG_inf_H]
+    refine ⟨d.AG.mul_mem (d.AG.inv_mem a'.2) ha, ?_⟩
+    rw [← e3]
+    exact (h'⁻¹ * h).2
+  -- the Lie integrand vanishes off `S`
+  have hφ : ∀ X ∉ S, d.liftLie ω f (d.sliceV (d.adLie0 x⁻¹ (d.lieH0Incl X))) *
+      d.xiLie ψ (X : d.ambient) = 0 := by
+    intro X hX
+    rw [hslad, d.liftLie_of_notMem f (fun h => hX (hadinv _ h)), zero_mul]
+  -- the integrands agree along `e`
+  have hgφ : ∀ X : ↥S, kernelIntegrand d ψ f x (Quotient.out (e X)) =
+      d.liftLie ω f (d.sliceV (d.adLie0 x⁻¹ (d.lieH0Incl X.val))) *
+        d.xiLie ψ ((X.val : ↥d.lieH0) : d.ambient) := by
+    intro X
+    obtain ⟨a, hχa, h, hh, hval, he⟩ := heq X
+    rw [kernelIntegrand_eq_of_mk_eq d χ ψ f hf.2.1 x ((Quotient.out_eq (e X)).trans he)]
+    unfold kernelIntegrand
+    rw [d.xi_eq_xiLie_of_expA ψ X.val.property hval]
+    congr 1
+    have hcent := Subgroup.mem_center_iff.mp (d.AG_le_center a.2)
+    have e1 : x⁻¹ * (h : ↥d.G) * x = (a : ↥d.G) *
+        (x⁻¹ * ((eh ⟨d.sliceV (d.lieH0Incl X.val), X.2⟩ : ↥Ω₀) : ↥d.G) * x) := by
+      rw [hh, ← mul_assoc x⁻¹, hcent x⁻¹]; group
+    rw [e1, hf.2.1 a, hχa, inv_one, Circle.coe_one, one_mul, hslad]
+    refine (d.liftLie_eq f (hωinv x⁻¹ _ X.2) ?_).symm
+    rw [coe_adLie0]
+    have := expA_conj_G d x⁻¹ ((d.sliceV (d.lieH0Incl X.val) : ↥d.lieZero) : d.ambient)
+    rw [this, ← heh ⟨d.sliceV (d.lieH0Incl X.val), X.2⟩]
+    simp only [Subgroup.coe_mul, Units.val_mul, Subgroup.coe_inv, inv_inv]
+  unfold kernelK kernelLie
+  exact integral_eq_integral_of_measure_image_eq hSm hme hμ hg hφ hgφ
 
 /-- **The kernel identity (iii)** for `W` a hyperbolic plane. -/
 theorem kernelK_eq_Ig_of_hypW (hW : IsHypPlane d.QW) (χ : CentralCharOn d) :
