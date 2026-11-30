@@ -2,7 +2,8 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import GSpinGGP.TraceFormula.Lie
+import GSpinGGP.TraceFormula.ZeroOrbitAux
+import GSpinGGP.TraceFormula.LieHypW
 
 /-!
 # `so(W)` when `W` is a hyperbolic plane: quasi-characters and their germ at `0`

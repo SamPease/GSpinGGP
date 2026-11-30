@@ -118,6 +118,7 @@ import GSpinGGP.TraceFormula.MeasH0Conj
 import GSpinGGP.TraceFormula.MeasTorusConj
 import GSpinGGP.TraceFormula.LogAG
 import GSpinGGP.TraceFormula.SelfDual
+import GSpinGGP.TraceFormula.ZeroOrbitAux
 import GSpinGGP.TraceFormula.SOLie
 import GSpinGGP.TraceFormula.SOLieFacts
 import GSpinGGP.TraceFormula.LuoTransfer
@@ -138,6 +139,9 @@ import GSpinGGP.TraceFormula.LuoTorusHyps
 import GSpinGGP.TraceFormula.ExpIntertwine
 import GSpinGGP.TraceFormula.LuoJLie
 import GSpinGGP.TraceFormula.HypPlaneQuot
+import GSpinGGP.TraceFormula.HypPlaneSlice
+import GSpinGGP.TraceFormula.HypPlaneSliceNbhd
+import GSpinGGP.TraceFormula.HypPlaneW1Input
 import GSpinGGP.TraceFormula.LuoJLieExp
 import GSpinGGP.TraceFormula.OrbitSpecUnique
 import GSpinGGP.TraceFormula.JHatScale
@@ -164,6 +168,7 @@ import GSpinGGP.TraceFormula.W1InputData
 import GSpinGGP.Literature.WaldspurgerLie
 import GSpinGGP.TraceFormula.W1Untruncated
 import GSpinGGP.TraceFormula.LieHypW
+import GSpinGGP.TraceFormula.LieHypWDescent
 import GSpinGGP.TraceFormula.W1InputMeasures
 import GSpinGGP.TraceFormula.W1InputLie
 import GSpinGGP.TraceFormula.W1Kappa

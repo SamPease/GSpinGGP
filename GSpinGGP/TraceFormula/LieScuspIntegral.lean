@@ -155,17 +155,23 @@ end LogIncrement
 
 /-! ## 2. The vanishing of `∫_{𝔲(F)} f_ω(X + N) dN` -/
 
-/-- **`∫_{𝔲(F)} f_ω(X + N) dN = 0`** (Waldspurger 2010 §8.2) for a descent neighbourhood `ω`, a
+/-- **`∫_{𝔲(F)} f_ω(X + N) dN = 0`** (Waldspurger 2010 §8.2), for any `ω ⊆ 𝔤⁰(F)` on which `exp` is
+a homeomorphism onto some `Ω₀ ⊆ G(F)` and which contains `X + 𝔲(F)` (the general form of
+`integral_liftLie_eq_zero`, for neighbourhoods that are not open in `𝔤⁰(F)`), a
 continuous strongly cuspidal `f`, a proper parabolic `P = MU`, `X ∈ ω ∩ 𝔭⁰(F)` and any additive
 Haar measure on `𝔲(F)`.  With `g = e^X ∈ P(F)` and `Ψ(N) = log(e^{−X} e^{X+N})`:
 `f_ω(X + N) = f(g e^{Ψ(N)})`; `Ψ` is continuous, injective and graded-linear for the weight
 filtration of `𝔲`, so `Ψ_* dN = c dN` (`isAddHaarMeasure_map_of_filtration`); `exp_* dN = c' du`
 (`exists_map_expHomeomorph_eq_smul`); and `∫_{U(F)} f(g u) du = 0`. -/
-theorem integral_liftLie_eq_zero {ω : Set ↥d.lieZero} {Ω₀ : Set ↥d.G}
-    (hω : d.IsLieDescentNbhd ω Ω₀) {f : ↥d.G → ℂ} (hfc : Continuous f)
+theorem integral_liftLie_eq_zero_of_expHomeo {ω : Set ↥d.lieZero} {Ω₀ : Set ↥d.G}
+    (e : ↥ω ≃ₜ ↥Ω₀) (he : ∀ X : ↥ω,
+      ((((e X : ↥Ω₀) : ↥d.G) : d.ambientˣ) : d.ambient) = expA F ((X : ↥d.lieZero) : d.ambient))
+    {f : ↥d.G → ℂ} (hfc : Continuous f)
     (hcusp : IsStronglyCuspidal d f) {FW : IsotropicFlag d.QW} {FV : IsotropicFlag d.QV}
     (hP : d.IsProperFlagPair FW FV) {X : ↥d.lieZero} (hXω : X ∈ ω)
-    (hX : (X : d.ambient) ∈ d.liePar FW FV) (μ : Measure ↥(d.lieUnip FW FV))
+    (hX : (X : d.ambient) ∈ d.liePar FW FV)
+    (hXNω : ∀ N : ↥(d.lieUnip FW FV), (⟨(X : d.ambient) + N, d.lie0.add_mem X.2
+      (d.lieUnip_le_lie0 FW FV N.2)⟩ : ↥d.lieZero) ∈ ω) (μ : Measure ↥(d.lieUnip FW FV))
     [μ.IsAddHaarMeasure] :
     ∫ N : ↥(d.lieUnip FW FV), d.liftLie ω f
       ⟨(X : d.ambient) + N, d.lie0.add_mem X.2 (d.lieUnip_le_lie0 FW FV N.2)⟩ ∂μ = 0 := by
@@ -174,11 +180,10 @@ theorem integral_liftLie_eq_zero {ω : Set ↥d.lieZero} {Ω₀ : Set ↥d.G}
   have : ContinuousSMul F d.ambient := IsModuleTopology.toContinuousSMul F d.ambient
   have := submodule_isTopologicalAddGroup (d.lieUnip FW FV)
   obtain ⟨hlc, -, -, hsc, -⟩ := submodule_topology (d.lieUnip FW FV)
-  obtain ⟨e, he⟩ := hω.exp_homeo
   -- the points `X + N ∈ ω` and the elements `e^{X+N}`
   set XN : ↥(d.lieUnip FW FV) → ↥ω := fun N =>
-    ⟨⟨(X : d.ambient) + N, d.lie0.add_mem X.2 (d.lieUnip_le_lie0 FW FV N.2)⟩,
-      (IsLieDescentNbhd.add_lieUnip_mem_iff d hω FW FV hX N).2 hXω⟩ with hXNdef
+    ⟨⟨(X : d.ambient) + N, d.lie0.add_mem X.2 (d.lieUnip_le_lie0 FW FV N.2)⟩, hXNω N⟩
+    with hXNdef
   have hXNc : Continuous XN :=
     ((continuous_const.add continuous_subtypeVal).subtype_mk _).subtype_mk _
   set γ : ↥(d.lieUnip FW FV) → ↥d.G := fun N => (e (XN N) : ↥d.G) with hγdef
@@ -270,6 +275,22 @@ theorem integral_liftLie_eq_zero {ω : Set ↥d.lieZero} {Ω₀ : Set ↥d.G}
     _ = ∫ M, Gf M ∂(μ.map Ψ) :=
         (integral_map hΨc.aemeasurable hGfc.aestronglyMeasurable).symm
     _ = 0 := by rw [hc, integral_smul_nnreal_measure, hG0, smul_zero]
+
+/-- **`∫_{𝔲(F)} f_ω(X + N) dN = 0`** (Waldspurger 2010 §8.2) for a descent neighbourhood `ω`, a
+continuous strongly cuspidal `f`, a proper parabolic `P = MU`, `X ∈ ω ∩ 𝔭⁰(F)` and any additive
+Haar measure on `𝔲(F)`: `integral_liftLie_eq_zero_of_expHomeo`, with `X + 𝔲(F) ⊆ ω`
+(`IsLieDescentNbhd.add_lieUnip_mem_iff`). -/
+theorem integral_liftLie_eq_zero {ω : Set ↥d.lieZero} {Ω₀ : Set ↥d.G}
+    (hω : d.IsLieDescentNbhd ω Ω₀) {f : ↥d.G → ℂ} (hfc : Continuous f)
+    (hcusp : IsStronglyCuspidal d f) {FW : IsotropicFlag d.QW} {FV : IsotropicFlag d.QV}
+    (hP : d.IsProperFlagPair FW FV) {X : ↥d.lieZero} (hXω : X ∈ ω)
+    (hX : (X : d.ambient) ∈ d.liePar FW FV) (μ : Measure ↥(d.lieUnip FW FV))
+    [μ.IsAddHaarMeasure] :
+    ∫ N : ↥(d.lieUnip FW FV), d.liftLie ω f
+      ⟨(X : d.ambient) + N, d.lie0.add_mem X.2 (d.lieUnip_le_lie0 FW FV N.2)⟩ ∂μ = 0 := by
+  obtain ⟨e, he⟩ := hω.exp_homeo
+  exact d.integral_liftLie_eq_zero_of_expHomeo e he hfc hcusp hP hXω hX
+    (fun N => (IsLieDescentNbhd.add_lieUnip_mem_iff d hω FW FV hX N).2 hXω) μ
 
 end GGPData
 
