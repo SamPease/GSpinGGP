@@ -3,6 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.GGP.GermStable
+import GSpinGGP.GGP.SimilitudeOrbitNu
 import GSpinGGP.TraceFormula.NilRegGammaFinite
 import GSpinGGP.TraceFormula.MGeom
 
@@ -21,23 +22,6 @@ set_option linter.unusedSectionVars false
 namespace GSpinGGP
 
 open TorusTransfer HarishChandra
-
-section Similitude
-
-variable {F : Type*} [NontriviallyNormedField F] [PAdicField F]
-variable {W : Type*} [AddCommGroup W] [Module F W] [FiniteDimensional F W]
-
-theorem exists_similitude_isInOrbitNu {Q : QuadraticForm F W} (hQ : IsNondeg Q)
-    {U : Submodule F W} (hc : IsCompl U ((bform Q).orthogonal U)) {k : ℕ}
-    (hdim : finrank F U = 2 * k + 2) {ν ν' : F} (hν : ν ≠ 0) (hν' : ν' ≠ 0)
-    {N N' : Module.End F W} (h : IsInOrbitNu Q U ν N) (h' : IsInOrbitNu Q U ν' N') :
-    ∃ s : W ≃ₗ[F] W, (∀ u ∈ U, s u ∈ U ∧ Q (s u) = (ν' / ν) * Q u) ∧
-      (∀ b ∈ (bform Q).orthogonal U, s b = b) ∧
-      LinearMap.det (s : W →ₗ[F] W) = (ν' / ν) ^ (k + 1) ∧
-      IsInOrbitNu Q U ν' (s.conj N) := by
-  sorry
-
-end Similitude
 
 section Lift
 
