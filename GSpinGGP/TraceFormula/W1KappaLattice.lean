@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.TraceFormula.W1Kappa
 import GSpinGGP.GGP.SpecialLatticeMax
 import GSpinGGP.Foundations.HypFrame
+import GSpinGGP.Foundations.QuadraticForms
 
 /-!
 # The special lattice `R = R₀ ⊕ R_Z` of Waldspurger 2010, §7.2, adapted to the `z_i`
@@ -21,8 +22,9 @@ The constants are forced because a special lattice is a maximal `ϖ^c`-integral 
 * `LuoDatum.norm_two_mul_cZ_eq`: `‖2 c_i c_{−i}‖ = |ϖ^c|` for `1 ≤ i ≤ r` (test vector
   `ϖ⁻¹ c_i z_i`);
 * `LuoDatum.r_eq_of_latR`: `R₀` has the same `|ϖ^c|` as `R` (test vector `ϖ⁻¹ s v'_0` if `R₀`
-  has a hyperbolic part; if `V₀` is anisotropic, Witt's extension theorem, Tau Ceti
-  `QuadraticMap.IsometryEquiv.exists_extension`, carries the anisotropic part of `R` into `V₀`, through `IsHypFrame.exists_isometryEquiv`).
+  has a hyperbolic part; if `V₀` is anisotropic, Witt's extension theorem
+  (`IsHypFrame.exists_isometryEquiv`, from Tau Ceti
+  `QuadraticMap.IsometryEquiv.exists_extension`) carries the anisotropic part of `R` into `V₀`).
 -/
 
 noncomputable section
@@ -31,32 +33,6 @@ open Module
 
 namespace GSpinGGP
 
-/-! ## Families with equal Gram matrices -/
-
-section Witt
-
-variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
-  {U : Type*} [AddCommGroup U] [Module F U] {Q : QuadraticForm F U}
-
-omit [PAdicField F] in
-/-- Two families with the same Gram matrix for the polar forms have the same values of the
-quadratic forms on combinations. -/
-theorem quadForm_sum_eq_of_polar_eq [Invertible (2 : F)] {U' : Type*} [AddCommGroup U']
-    [Module F U'] {Q' : QuadraticForm F U'} {ι : Type*} [Fintype ι] {f : ι → U} {g : ι → U'}
-    (h : ∀ i j, QuadraticMap.polar Q (f i) (f j) = QuadraticMap.polar Q' (g i) (g j))
-    (c : ι → F) : Q (∑ i, c i • f i) = Q' (∑ i, c i • g i) := by
-  have key : QuadraticMap.polar Q (∑ i, c i • f i) (∑ i, c i • f i) =
-      QuadraticMap.polar Q' (∑ i, c i • g i) (∑ i, c i • g i) := by
-    simp only [← QuadraticMap.polarBilin_apply_apply, map_sum, map_smul, LinearMap.sum_apply,
-      LinearMap.smul_apply]
-    simp only [QuadraticMap.polarBilin_apply_apply, h]
-  rw [QuadraticMap.polar_self, QuadraticMap.polar_self, two_nsmul, two_nsmul] at key
-  have h2 : (2 : F) ≠ 0 := (isUnit_of_invertible (2 : F)).ne_zero
-  have : (2 : F) * Q (∑ i, c i • f i) = 2 * Q' (∑ i, c i • g i) := by
-    rw [two_mul, two_mul]; exact key
-  exact mul_left_cancel₀ h2 this
-
-end Witt
 
 namespace LuoDatum
 
@@ -112,10 +88,6 @@ theorem QV_zV {i : ℤ} (hi0 : i ≠ 0) (hi : |i| ≤ L.r) : L.QV (L.zV i) = 0 :
   rw [QuadraticMap.polar_self, ite_eq_right (by omega), two_nsmul, ← two_mul] at h
   exact (mul_eq_zero.1 h).resolve_left two_ne_zero
 
-theorem absF_le_one_iff (a : F) : absF a ≤ 1 ↔ ‖a‖ ≤ 1 := by
-  have := absF_le_absF_iff (a := a) (b := 1)
-  rwa [absF_one, norm_one] at this
-
 /-- `c_j z_j ∈ R₀ ⊕ R_Z`. -/
 theorem smul_zV_mem_latR {R0 : Set ↥L.V0sub} (h0 : (0 : ↥L.V0sub) ∈ R0) (cZ : ℤ → F) {j : ℤ}
     (hj1 : 1 ≤ |j|) (hj : |j| ≤ L.r) : cZ j • L.zV j ∈ L.latR R0 cZ := by
@@ -135,13 +107,6 @@ theorem exists_polar_latR_zV {R0 : Set ↥L.V0sub} {cZ : ℤ → F} {x : L.V} (h
     ∃ a : F, ‖a‖ ≤ 1 ∧ QuadraticMap.polar L.QV x (L.zV (-k)) = 2 * a * cZ k := by
   obtain ⟨x₀, -, a, ha, rfl⟩ := hx
   exact ⟨a k, (absF_le_one_iff _).1 (ha k), polar_latR_zV x₀ a cZ hk1 hk⟩
-
-/-- In a discrete value group: `‖t‖ < ‖s‖` gives `‖t‖ ≤ ‖ϖ‖ ‖s‖`. -/
-theorem IsUniformizer.norm_le_mul_of_lt {ϖ : F} (hϖ : IsUniformizer ϖ) {s t : F} (hs : s ≠ 0)
-    (h : ‖t‖ < ‖s‖) : ‖t‖ ≤ ‖ϖ‖ * ‖s‖ := by
-  have hs' := norm_pos_iff.2 hs
-  have := hϖ.norm.2.2 (t / s) (by rw [norm_div]; exact (div_lt_one hs').2 h)
-  rwa [norm_div, div_le_iff₀ hs'] at this
 
 /-- **The constants of `R_Z` are forced**: if `R = R₀ ⊕ R_Z` is special (`S.R = R`), then
 `‖2 c_i c_{−i}‖ = |ϖ^c|` for `1 ≤ i ≤ r`.  `≤`: `q(c_i z_i + c_{−i} z_{−i}) = 2 c_i c_{−i}`.
@@ -246,41 +211,6 @@ theorem exists_ne_zero_V0sub : ∃ x : ↥L.V0sub, x ≠ 0 := by
   have h' : L.zV 0 = 0 := congrArg Subtype.val h
   have : L.z 0 = 0 := congrArg Prod.snd h'
   rw [this, map_zero]
-
-/-- **The orthogonal of `Z` is `V₀`**: if `polar(x, z_j) = 0` for `1 ≤ |j| ≤ r`, then
-`x ∈ V₀`. -/
-theorem mem_V0sub_of_polar_zV {x : L.V}
-    (hx : ∀ j : ℤ, 1 ≤ |j| → |j| ≤ L.r → QuadraticMap.polar L.QV x (L.zV j) = 0) :
-    x ∈ L.V0sub := by
-  classical
-  have hperp : ∀ j : ℤ, 1 ≤ |j| → |j| ≤ L.r → bform L.QZ (L.z j) x.2 = 0 := by
-    intro j h1 h2
-    have h := hx j h1 h2
-    rw [QuadraticMap.polar_comm, polar_eq_two_mul_bform, mul_eq_zero, or_iff_right two_ne_zero,
-      bform_prod] at h
-    simpa [zV] using h
-  obtain ⟨s1, hs1, s2, hs2, hs⟩ := Submodule.mem_sup.1 (L.mem_span_z x.2)
-  have hgram : ∀ i j : ℤ, 1 ≤ |i| → |i| ≤ L.r → 1 ≤ |j| → |j| ≤ L.r →
-      bform L.QZ (L.z i) (L.z j) = if i + j = 0 then 1 else 0 := by
-    intro i j hi1 hi2 _ hj2
-    rw [L.gram i j hi2 hj2]
-    have : i ≠ 0 := abs_pos.1 (by omega)
-    simp [this]
-  have hs2' : s2 = 0 := by
-    rw [eq_sum_bform_of_mem_span_hyp hgram hs2]
-    refine Finset.sum_eq_zero fun j hj => ?_
-    have hj' := mem_Icc_filter_ne_zero_iff.1 hj
-    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hs1
-    have h1 : bform L.QZ (L.z (-j)) s2 = bform L.QZ (L.z (-j)) x.2 -
-        c * bform L.QZ (L.z (-j)) (L.z 0) := by
-      rw [← hs, map_add, map_smul, smul_eq_mul]; ring
-    rw [h1, hperp (-j) (by rw [abs_neg]; exact hj'.1) (by rw [abs_neg]; exact hj'.2),
-      L.gram (-j) 0 (by rw [abs_neg]; exact hj'.2) (by simp),
-      ite_eq_right (show -j + 0 ≠ 0 by have := abs_pos.1 (by omega : 0 < |j|); omega),
-      mul_zero, sub_zero, zero_smul]
-  have : x = (x.1, s1) := Prod.ext rfl (by rw [← hs, hs2', add_zero])
-  rw [this]
-  exact Submodule.mem_prod.2 ⟨Submodule.mem_top, hs1⟩
 
 /-- **Witt**: if `V₀` is anisotropic, `|ϖ^c|` of any special lattice of `V` is a value of `‖q‖`
 on `V₀`. -/

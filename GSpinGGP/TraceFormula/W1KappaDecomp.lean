@@ -97,13 +97,6 @@ variable {F : Type} [NontriviallyNormedField F] [PAdicField F] (L : LuoDatum F)
 (`LuoDatum.toGGPIso`). -/
 def toGGP : GGPData F := ⟨L.m, L.QW, L.nondeg, L.r, Units.mk0 L.nu0 L.aniso⟩
 
-/-- The basis `(z_{−r}, …, z_r)` of `D ⊕ Z`. -/
-def zBasis : Basis (Fin (2 * L.r + 1)) F L.Zs :=
-  basisOfLinearIndependentOfCardEqFinrank L.linearIndependent_z (by simp)
-
-theorem zBasis_apply (k : Fin (2 * L.r + 1)) : L.zBasis k = L.z (L.zIdx k) := by
-  simp [zBasis]
-
 /-- `D ⊕ Z → D' ⊕ Z'`, `z_i ↦ z'_i`, for the Luo datum of `L.toGGP`. -/
 def zEquiv : L.Zs ≃ₗ[F] L.toGGP.luoOf.Zs := L.zBasis.equiv L.toGGP.luoOf.zBasis (Equiv.refl _)
 

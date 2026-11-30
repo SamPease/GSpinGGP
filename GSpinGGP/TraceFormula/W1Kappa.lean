@@ -360,26 +360,19 @@ theorem eventually_smul_mem_of_basis {U : Type*} [AddCommGroup U] [Module F U] {
   rw [map_smul, Finsupp.smul_apply, smul_eq_mul, norm_mul, norm_pow]
   exact hN.le
 
-/-- **`G₀(F)` fixes the orthogonal of `Z`**: for `g ∈ SO(V)` acting trivially on `Z`,
-`g⁻¹ v₀ ∈ V₀` (`g⁻¹ v₀ ⊥ z_j` for all `j ≠ 0`, and `V = V₀ ⊕ Z`). -/
-theorem asV_inv_zV_zero_mem_V0sub {g : L.EndVˣ} (hg : g ∈ L.SOV)
-    (hZ : ∀ v ∈ L.Zsub, L.asV (g : L.EndV) v = v) :
-    L.asV ((g⁻¹ : L.EndVˣ) : L.EndV) (L.zV 0) ∈ L.V0sub := by
+/-- **The orthogonal of `Z` is `V₀`**: if `polar(x, z_j) = 0` for `1 ≤ |j| ≤ r`, then
+`x ∈ V₀`. -/
+theorem mem_V0sub_of_polar_zV {x : L.V}
+    (hx : ∀ j : ℤ, 1 ≤ |j| → |j| ≤ L.r → QuadraticMap.polar L.QV x (L.zV j) = 0) :
+    x ∈ L.V0sub := by
   classical
-  set y := L.asV ((g⁻¹ : L.EndVˣ) : L.EndV) (L.zV 0) with hy
-  have hzZ : ∀ j : ℤ, 1 ≤ |j| → |j| ≤ L.r → L.zV j ∈ L.Zsub := fun j h1 h2 =>
-    Submodule.mem_prod.2 ⟨Submodule.zero_mem _, Submodule.subset_span ⟨j, ⟨h1, h2⟩, rfl⟩⟩
-  have hperp : ∀ j : ℤ, 1 ≤ |j| → |j| ≤ L.r → bform L.QZ (L.z j) y.2 = 0 := by
+  have hperp : ∀ j : ℤ, 1 ≤ |j| → |j| ≤ L.r → bform L.QZ (L.z j) x.2 = 0 := by
     intro j h1 h2
-    have hgj : L.asV ((g⁻¹ : L.EndVˣ) : L.EndV) (L.zV j) = L.zV j := by
-      conv_lhs => rw [← hZ _ (hzZ j h1 h2)]
-      exact asV_inv_asV g _
-    have := bform_asV_of_mem_SOV (L.SOV.inv_mem hg) (L.zV j) (L.zV 0)
-    rw [hgj, ← hy, L.bform_zV, L.gram j 0 h2 (by simp),
-      ite_eq_right (show j + 0 ≠ 0 by have := abs_pos.1 (by omega : 0 < |j|); omega),
-      bform_prod] at this
-    simpa [zV] using this
-  obtain ⟨s1, hs1, s2, hs2, hs⟩ := Submodule.mem_sup.1 (L.mem_span_z y.2)
+    have h := hx j h1 h2
+    rw [QuadraticMap.polar_comm, polar_eq_two_mul_bform, mul_eq_zero, or_iff_right two_ne_zero,
+      bform_prod] at h
+    simpa [zV] using h
+  obtain ⟨s1, hs1, s2, hs2, hs⟩ := Submodule.mem_sup.1 (L.mem_span_z x.2)
   have hgram : ∀ i j : ℤ, 1 ≤ |i| → |i| ≤ L.r → 1 ≤ |j| → |j| ≤ L.r →
       bform L.QZ (L.z i) (L.z j) = if i + j = 0 then 1 else 0 := by
     intro i j hi1 hi2 _ hj2
@@ -391,16 +384,32 @@ theorem asV_inv_zV_zero_mem_V0sub {g : L.EndVˣ} (hg : g ∈ L.SOV)
     refine Finset.sum_eq_zero fun j hj => ?_
     have hj' := mem_Icc_filter_ne_zero_iff.1 hj
     obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hs1
-    have h1 : bform L.QZ (L.z (-j)) s2 = bform L.QZ (L.z (-j)) y.2 -
+    have h1 : bform L.QZ (L.z (-j)) s2 = bform L.QZ (L.z (-j)) x.2 -
         c * bform L.QZ (L.z (-j)) (L.z 0) := by
       rw [← hs, map_add, map_smul, smul_eq_mul]; ring
     rw [h1, hperp (-j) (by rw [abs_neg]; exact hj'.1) (by rw [abs_neg]; exact hj'.2),
-      L.gram (-j) 0 (by rw [abs_neg]; exact hj'.2)
-      (by simp), ite_eq_right (show -j + 0 ≠ 0 by have := abs_pos.1 (by omega : 0 < |j|); omega),
+      L.gram (-j) 0 (by rw [abs_neg]; exact hj'.2) (by simp),
+      ite_eq_right (show -j + 0 ≠ 0 by have := abs_pos.1 (by omega : 0 < |j|); omega),
       mul_zero, sub_zero, zero_smul]
-  have : y = (y.1, s1) := Prod.ext rfl (by rw [← hs, hs2', add_zero])
+  have : x = (x.1, s1) := Prod.ext rfl (by rw [← hs, hs2', add_zero])
   rw [this]
   exact Submodule.mem_prod.2 ⟨Submodule.mem_top, hs1⟩
+
+/-- **`G₀(F)` fixes the orthogonal of `Z`**: for `g ∈ SO(V)` acting trivially on `Z`,
+`g⁻¹ v₀ ∈ V₀` (`g⁻¹ v₀ ⊥ z_j` for all `j ≠ 0`, `mem_V0sub_of_polar_zV`). -/
+theorem asV_inv_zV_zero_mem_V0sub {g : L.EndVˣ} (hg : g ∈ L.SOV)
+    (hZ : ∀ v ∈ L.Zsub, L.asV (g : L.EndV) v = v) :
+    L.asV ((g⁻¹ : L.EndVˣ) : L.EndV) (L.zV 0) ∈ L.V0sub := by
+  refine mem_V0sub_of_polar_zV fun j h1 h2 => ?_
+  have hzZ : L.zV j ∈ L.Zsub :=
+    Submodule.mem_prod.2 ⟨Submodule.zero_mem _, Submodule.subset_span ⟨j, ⟨h1, h2⟩, rfl⟩⟩
+  have hgj : L.asV ((g⁻¹ : L.EndVˣ) : L.EndV) (L.zV j) = L.zV j := by
+    conv_lhs => rw [← hZ _ hzZ]
+    exact asV_inv_asV g _
+  have := bform_asV_of_mem_SOV (L.SOV.inv_mem hg) (L.zV 0) (L.zV j)
+  rw [hgj, L.bform_zV, L.gram 0 j (by simp) h2,
+    ite_eq_right (show 0 + j ≠ 0 by have := abs_pos.1 (by omega : 0 < |j|); omega)] at this
+  rw [polar_eq_two_mul_bform, this, mul_zero]
 
 /-- `g₀ ∈ G₀(F)` satisfies `val_{R₀}(g₀⁻¹ v₀) ≥ −N` for `N` large. -/
 theorem eventually_mem_G0N {ϖ : F} (hϖ : IsUniformizer ϖ) {R0 : Set ↥L.V0sub}

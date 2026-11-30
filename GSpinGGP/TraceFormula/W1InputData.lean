@@ -89,8 +89,8 @@ theorem isNondeg_QV0 : IsNondeg (L.QV.comp L.V0sub.subtype) := by
 theorem mem_span_z (x : L.Zs) :
     x ∈ Submodule.span K {L.z 0} ⊔
       Submodule.span K (L.z '' {k : ℤ | 1 ≤ |k| ∧ |k| ≤ L.r}) := by
-  let b := basisOfLinearIndependentOfCardEqFinrank L.linearIndependent_z (by simp)
-  have hb : ∀ k, b k = L.z (L.zIdx k) := fun k => by simp [b]
+  let b := L.zBasis
+  have hb : ∀ k, b k = L.z (L.zIdx k) := L.zBasis_apply
   rw [← b.sum_repr x]
   refine sum_mem fun k _ => Submodule.smul_mem _ _ ?_
   rw [hb]
