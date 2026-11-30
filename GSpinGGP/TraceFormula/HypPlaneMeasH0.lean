@@ -436,7 +436,94 @@ theorem exists_rect_map_toSoWLieU_measH0 (ψ : NontrivialAddChar F) (I : d.luoOf
     d.luoOf.EndV) = expA F (N : d.luoOf.EndV)} with heBdef
   have hset : j '' Q = {x | ∃ u ∈ eB, ∃ h ∈ eA, x = Subgroup.inclusion d.luoOf.Ubar_le_UHbar u *
       Subgroup.inclusion d.luoOf.Hbar'_le_UHbar h} := by
-    sorry
+    obtain ⟨eUH, heUH⟩ := d.luoOf.exists_homeomorph_Ubar_prod_Hbar'
+    -- `T(κ X) = ad X_V`
+    have hTκ : ∀ X : ↥d.lieH0, T (d.toSoWLieU X) = adV d.QV (X : d.ambient).2 := fun X => by
+      rw [hTapp]
+      show d.luoOf.extLie (d.luoOf.fstA (d.toSOLin X)) + (d.luoOf.sndA (d.toSOLin X) -
+        d.luoOf.extLie (d.luoOf.fstA (d.toSOLin X))) = _
+      exact add_sub_cancel _ _
+    -- the `H(F)`-factor of an element of `U(F)SO(W)(F)` is `g ⊕ 1` with `g = compr`
+    have hfac : ∀ (u : ↥d.luoOf.Ubar) (h' : ↥d.luoOf.Hbar'), ∃ g : d.luoOf.EndWˣ,
+        ((((h' : ↥d.luoOf.SOV) : d.luoOf.EndVˣ)) : d.luoOf.EndV) =
+          d.luoOf.ofV (d.luoOf.extGrp (g : d.luoOf.EndW)) ∧
+        d.luoOf.comprW ((((u : ↥d.luoOf.SOV) : d.luoOf.EndVˣ)) * (((h' : ↥d.luoOf.SOV) :
+          d.luoOf.EndVˣ)) : d.luoOf.EndV) = g := by
+      intro u h'
+      obtain ⟨g, -, hg⟩ := Subgroup.mem_subgroupOf.1 h'.2
+      refine ⟨g, by rw [← hg]; rfl, ?_⟩
+      rw [← hg]
+      exact d.luoOf.comprLie_mul_extGrp (Subgroup.mem_subgroupOf.1 u.2) _
+    -- small elements of `T(R)` satisfy the hypotheses of `compr ∘ exp`
+    have hTR : ∀ p ∈ A s ×ˢ B s, ‖lmulPi F (T p)‖ ≤ s := fun p hp => by
+      rw [hTapp]; exact (norm_lmulPi_add_le F _ _).trans (max_le hp.1 hp.2)
+    have hcm : ∀ p : ↥d.luoOf.soW × ↥d.luoOf.lieU, d.luoOf.IsComprMul (d.luoOf.asV (T p)) :=
+      fun p => d.luoOf.isComprMul_extLie_add _ p.2.2
+    have hcomprT : ∀ p : ↥d.luoOf.soW × ↥d.luoOf.lieU, ‖lmulPi F (T p)‖ ≤ r →
+        d.luoOf.comprW (expA F (T p)) = expA F (p.1 : d.luoOf.EndW) := fun p hp => by
+      rw [hrU _ hp (hcm p), hTapp, map_add, d.luoOf.comprW_extLieV,
+        show d.luoOf.comprW (p.2 : d.luoOf.EndV) = d.luoOf.comprLie (d.luoOf.asV p.2) from rfl,
+        d.luoOf.comprLie_eq_zero_of_mem_lieN (N := d.luoOf.asV p.2) p.2.2]
+      exact congrArg (expA F) (add_zero _)
+    -- `‖val u − 1‖` for a unit
+    have hinvU : ∀ b : d.luoOf.EndVˣ, ‖lmulPi F ((b : d.luoOf.EndV) - 1)‖ ≤ s →
+        ‖lmulPi F (((b⁻¹ : d.luoOf.EndVˣ) : d.luoOf.EndV) - 1)‖ ≤ s := fun b hb =>
+      (norm_lmulPi_inv_sub_one_le F b (hb.trans_lt (hsr.trans_lt hr1))).trans hb
+    ext x
+    constructor
+    · rintro ⟨q, ⟨X, hXR, h, hh, rfl⟩, rfl⟩
+      have hXW : X ∈ WH := by
+        have := (hRV hXR).1
+        simpa only [Set.mem_ofPred_eq, ContinuousLinearEquiv.symm_apply_apply] using this
+      obtain ⟨p, hpdef⟩ : ∃ p, p = d.toSoWLieU X := ⟨_, rfl⟩
+      have hXR' : p ∈ A s ×ˢ B s := hpdef ▸ hXR
+      have hval : ((((j (h : d.HmodAGH) : ↥d.luoOf.UHbar) : ↥d.luoOf.SOV) : d.luoOf.EndVˣ) :
+          d.luoOf.EndV) = expA F (T p) := by
+        rw [hj, hpdef, hTκ]
+        exact hXW.1.2.1 (d.lie0_le_lie X.2.1) h hh
+      obtain ⟨x, hxdef⟩ : ∃ x, x = j (h : d.HmodAGH) := ⟨_, rfl⟩
+      rw [← hxdef] at hval ⊢
+      obtain ⟨uh, huh⟩ : ∃ uh, uh = eUH.symm x := ⟨_, rfl⟩
+      have hx : x = Subgroup.inclusion d.luoOf.Ubar_le_UHbar uh.1 *
+          Subgroup.inclusion d.luoOf.Hbar'_le_UHbar uh.2 := by
+        rw [← heUH, huh, Homeomorph.apply_symm_apply]
+      have hxv : ((x : ↥d.luoOf.SOV) : d.luoOf.EndVˣ) =
+          ((uh.1 : ↥d.luoOf.SOV) : d.luoOf.EndVˣ) * ((uh.2 : ↥d.luoOf.SOV) : d.luoOf.EndVˣ) := by
+        rw [hx]; rfl
+      obtain ⟨g, hg, hgc⟩ := hfac uh.1 uh.2
+      have hTp := hTR p hXR'
+      have hgY : (g : d.luoOf.EndW) = expA F (p.1 : d.luoOf.EndW) := by
+        rw [← hgc, ← Units.val_mul, ← hxv, hval, hcomprT p (hTp.trans hsr)]
+      have hh' : ((((uh.2 : ↥d.luoOf.SOV) : d.luoOf.EndVˣ)) : d.luoOf.EndV) =
+          expA F (d.luoOf.extLieV (p.1 : d.luoOf.EndW)) := by
+        rw [hg, hgY, show expA F (d.luoOf.extLieV (p.1 : d.luoOf.EndW)) = _ from
+          (hpdef ▸ hXW.2.2.2 : (p.1 : d.luoOf.EndW) ∈ W1)]
+        rfl
+      refine ⟨uh.1, ?_, uh.2, ⟨p.1, hXR'.1, hh'⟩, hx⟩
+      -- the `U(F)`-factor
+      have hu : ((uh.1 : ↥d.luoOf.SOV) : d.luoOf.EndVˣ) =
+          ((x : ↥d.luoOf.SOV) : d.luoOf.EndVˣ) * ((uh.2 : ↥d.luoOf.SOV) : d.luoOf.EndVˣ)⁻¹ := by
+        rw [hxv, mul_inv_cancel_right]
+      have ha : ‖lmulPi F (((x : ↥d.luoOf.SOV) : d.luoOf.EndVˣ) - 1 : d.luoOf.EndV)‖ ≤ s := by
+        rw [hval, hexp1 _ (hTp.trans hsr)]; exact hTp
+      have hb : ‖lmulPi F ((((uh.2 : ↥d.luoOf.SOV) : d.luoOf.EndVˣ) : d.luoOf.EndV) - 1)‖ ≤ s := by
+        rw [hh', hexp1 _ (hXR'.1.trans hsr)]; exact hXR'.1
+      have hu1 : ‖lmulPi F ((((uh.1 : ↥d.luoOf.SOV) : d.luoOf.EndVˣ) : d.luoOf.EndV) - 1)‖ ≤ s := by
+        rw [hu, Units.val_mul]
+        exact hmul s hsr _ _ ha (hinvU _ hb)
+      have hlog' := hsUO uh.1 (hu1.trans hsU')
+      obtain ⟨N', hN'⟩ : ∃ N', N' = eU.symm uh.1 := ⟨_, rfl⟩
+      have hlog : ‖lmulPi F (N' : d.luoOf.EndV)‖ ≤ r := by rw [hN']; exact hlog'
+      have hN'v : expA F (N' : d.luoOf.EndV) =
+          ((((uh.1 : ↥d.luoOf.SOV) : d.luoOf.EndVˣ)) : d.luoOf.EndV) := by
+        rw [expA_eq_exp_of_isNilpotent ⟨_, d.luoOf.pow_eq_zero_of_mem_lieU N'.2⟩]
+        refine (heU N').symm.trans ?_
+        rw [hN', Homeomorph.apply_symm_apply]
+        rfl
+      refine ⟨N', ?_, hN'v.symm⟩
+      show ‖lmulPi F (N' : d.luoOf.EndV)‖ ≤ s
+      rw [← hexp1 _ hlog, hN'v]; exact hu1
+    · sorry
   have hκm : Measurable d.toSoWLieU := d.toSoWLieU.continuous.measurable
   have hpre : d.toSoWLieU ⁻¹' (A s ×ˢ B s) ⊆ UH := fun X hX => by
     have := (hRV hX).1
