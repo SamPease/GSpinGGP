@@ -515,6 +515,19 @@ lemma isOpen_scalarBall (𝔤 : Submodule F A) {s : ℝ} (hs : 0 < s) :
   haveI := isTopologicalRing_of_moduleTopology F A
   exact AddSubgroup.isOpen_of_mem_nhds _ (scalarBall_mem_nhds 𝔤 hs)
 
+/-- **A linear form `p` with `p(t·1) = t` vanishing on a subspace `𝔤` not containing `1`**: the
+form fixing the radius in `exists_expA_chart_of_dual`. -/
+theorem exists_dual_algebraMap_eq_of_one_notMem {K B : Type*} [Field K] [Ring B] [Algebra K B]
+    {𝔤 : Submodule K B} (h1 : (1 : B) ∉ 𝔤) :
+    ∃ p : B →ₗ[K] K, (∀ t : K, p (algebraMap K B t) = t) ∧ ∀ X ∈ 𝔤, p X = 0 := by
+  obtain ⟨f, hf1, hf𝔤⟩ := Submodule.exists_dual_map_eq_bot_of_notMem h1 inferInstance
+  refine ⟨(f 1)⁻¹ • f, fun t => ?_, fun X hX => ?_⟩
+  · rw [Algebra.algebraMap_eq_smul_one, map_smul, smul_eq_mul]
+    simp [hf1]
+  · have : f X ∈ 𝔤.map f := Submodule.mem_map_of_mem hX
+    rw [hf𝔤, Submodule.mem_bot] at this
+    simp [this]
+
 /-- **The `exp` chart of `𝓗/Z` on an explicit ball** (`p`-adic case, Jacobian `1`): the form of
 `exists_expA_chart` in which the radius does not depend on the group. Fix a linear form `p` on `A`
 with `p(t·1) = t` and a neighbourhood `U₀` of `0`. There is `r ∈ (0, 1)` such that for every
@@ -528,7 +541,9 @@ carrying neighbourhoods of `0` to neighbourhoods of `1`, with `Φ(S)` measurable
 
 Since `r` depends only on `p` and `U₀`, the chart applies with the same radius to all conjugates
 `g⁻¹ 𝓗 g`, `g⁻¹ 𝔤 g` of a group by units `g` preserving `ker p` (the use made of it for `𝔥⁰ ⊆ 𝔤⁰`).
-The proof is that of `exists_expA_chart` (which is deduced from this statement). -/
+The proof is that of `exists_expA_chart` (which is deduced from this statement).  Here the suffix
+`_of_dual` names the linear form `p` with `p(t·1) = t`; in
+`exists_isAddHaarMeasure_eq_expA_image_of_dual` it names a form `ℓ` with `ℓ ∘ j = 1`. -/
 theorem exists_expA_chart_of_dual (p : A →ₗ[F] F) (hp : ∀ t : F, p (algebraMap F A t) = t)
     {U₀ : Set A} (hU₀ : U₀ ∈ 𝓝 (0 : A)) :
     ∃ (r : ℝ) (hr : 0 < r), r < 1 ∧
@@ -983,18 +998,8 @@ theorem exists_expA_chart
   classical
   letI := isTopologicalRing_of_moduleTopology F A
   -- a linear form `p` with `p(t·1) = t` vanishing on `𝔤`
-  have hA1 : (1 : A) ∉ 𝔤 := fun h => one_ne_zero (h𝔤 1 (by simpa using h))
-  obtain ⟨f, hf1, hf𝔤⟩ := Submodule.exists_dual_map_eq_bot_of_notMem hA1 inferInstance
-  set p : A →ₗ[F] F := (f 1)⁻¹ • f with hpdef
-  have hpX : ∀ X ∈ 𝔤, p X = 0 := by
-    intro X hX
-    have : f X ∈ 𝔤.map f := Submodule.mem_map_of_mem hX
-    rw [hf𝔤, Submodule.mem_bot] at this
-    simp [hpdef, this]
-  have hpt : ∀ t : F, p (algebraMap F A t) = t := by
-    intro t
-    rw [Algebra.algebraMap_eq_smul_one, map_smul, smul_eq_mul]
-    simp [hpdef, hf1]
+  obtain ⟨p, hpt, hpX⟩ :=
+    exists_dual_algebraMap_eq_of_one_notMem (𝔤 := 𝔤) fun h => one_ne_zero (h𝔤 1 (by simpa using h))
   obtain ⟨U₀, hU₀, hU₀e⟩ := (hexp.and hlog).exists_mem
   obtain ⟨r, hr0, -, hchart⟩ := exists_expA_chart_of_dual p hpt hU₀
   obtain ⟨μ, hμ, Φ, hc, hn, hΦX, -, hΦS⟩ := hchart j hj Z hZ hscal 𝔤 hpX

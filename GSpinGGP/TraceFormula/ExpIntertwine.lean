@@ -480,24 +480,27 @@ theorem snd_mem_flagStab {g : ↥d.G} (hg : g ∈ d.H) : d.snd g ∈ flagStab d.
   rw [hsplit]
   exact (flagStab _).mul_mem (d.incl_mem_flagStab _) hn.1
 
-/-- **`Lie(H) = 𝔥⁰ ⊕ F·(1,1)` near `0`, the logarithm direction** (Thesis §5.2): for `W` near `0`
-with `e^W ∈ H(F)`, `W − (t, t) ∈ 𝔥⁰` for a scalar `t`. Write `W = (a₁ + S₁, a₂ + S₂)` with `aᵢ`
-scalars and `Sᵢ ∈ so` (`W ∈ 𝔤`, `eventually_mem_lie_of_expA_mem`), and `φ : C(W) → C(V)`.
-* `a₁ = a₂`: the `(x, y)` with `y − φ x ∈ C(V)_{≥1}` form a subalgebra containing `H(F)`
-  (`snd_sub_map_fst_mem_wtFil_one`), hence `W` (`exists_nhds_mem_of_expA_mem`); so
-  `W₂ − φ W₁ = (a₂ − a₁) + (S₂ − φ S₁)` is nilpotent, of trace `0`.
-* `S₂ − φ S₁ ∈ 𝔫`: in `End V × End V`, the pairs `(A, B)` stabilizing the flag and `Z_rᗮ` with
-  `B − A` flag-raising form a subalgebra containing `(P(x), P(φ(x) n))`
-  `= (e^{ad φ W₁}, e^{ad W₂})` (`eventually_specP_eq_expA_adV`), hence `(ad φ W₁, ad W₂)`. -/
-theorem eventually_exists_sub_algebraMap_mem_lieH0 :
-    ∀ᶠ W in 𝓝 (0 : d.ambient), ∀ h : ↥d.H,
-      (((h : ↥d.G) : d.ambientˣ) : d.ambient) = expA F W →
-      ∃ t : F, W - algebraMap F d.ambient t ∈ d.lieH0 := by
+/-- **`ad W₂ − ad φ W₁` is flag-raising** for `W` near `0` with `φ W₁, W₂ ∈ 𝔤𝔰𝔭𝔦𝔫(V)`,
+`e^{W₁} = x`, `e^{W₂} = y`, `P(y)` stabilizing the flag and `Z_rᗮ` and `P(y) − P(φ x)` flag-raising
+(for example `(x, y) = (h_W, h_V)` for `h ∈ H(F)`): in `End V × End V`, the pairs `(A, B)`
+stabilizing the flag and `Z_rᗮ` with `B − A` flag-raising form a subalgebra containing
+`(P(φ x), P(y)) = (e^{ad φ W₁}, e^{ad W₂})` (`eventually_specP_eq_expA_adV`), hence
+`(ad φ W₁, ad W₂)` (`exists_nhds_mem_of_expA_mem`). -/
+theorem eventually_adV_sub_mem_flagRaising :
+    ∀ᶠ W in 𝓝 (0 : d.ambient),
+      CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ) W.1 ∈ gspin d.QV →
+      W.2 ∈ gspin d.QV → ∀ (x : ↥(GSpin d.QW)) (y : ↥(GSpin d.QV)),
+      ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) = expA F W.1 →
+      ((y : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) = expA F W.2 →
+      ((specP d.QV y : d.V ≃ₗ[F] d.V) : Module.End F d.V) ∈ flagStabEnd d.flag →
+      ((specP d.QV y : d.V ≃ₗ[F] d.V) : Module.End F d.V) -
+          ((specP d.QV (d.incl x) : d.V ≃ₗ[F] d.V) : Module.End F d.V) ∈ flagRaising d.flag →
+      adV d.QV W.2 - adV d.QV (CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ) W.1) ∈
+        flagRaising d.flag := by
   haveI : IsModuleTopology F (Module.End F d.V) := ⟨rfl⟩
   haveI := isTopologicalRing_of_moduleTopology F (Module.End F d.V)
   haveI : Module.Finite F (Module.End F d.V × Module.End F d.V) := inferInstance
   haveI : IsModuleTopology F (Module.End F d.V × Module.End F d.V) := inferInstance
-  obtain ⟨U₁, hU₁, hB⟩ := exists_nhds_mem_of_expA_mem F (A := d.ambient)
   obtain ⟨U₂, hU₂, hR⟩ :=
     exists_nhds_mem_of_expA_mem F (A := Module.End F d.V × Module.End F d.V)
   have hp1 := eventually_map_expA (F := F) (A := Module.End F d.V × Module.End F d.V)
@@ -505,29 +508,6 @@ theorem eventually_exists_sub_algebraMap_mem_lieH0 :
   have hp2 := eventually_map_expA (F := F) (A := Module.End F d.V × Module.End F d.V)
     (LinearMap.snd F (Module.End F d.V) (Module.End F d.V)) (fun X n => Prod.pow_snd X n)
   let φ := CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ)
-  -- the subalgebra `{(x, y) : y − φ x ∈ C(V)_{≥1}}` of `C(W) × C(V)`
-  have hφ0 : ∀ x, φ x ∈ wtFil d.QV (flagWt d.flag) 0 := d.map_inl_mem_wtFil_zero
-  let B : Subalgebra F d.ambient :=
-    { carrier := {p | p.2 - φ p.1 ∈ wtFil d.QV (flagWt d.flag) 1}
-      mul_mem' := by
-        rintro p q hp hq
-        have hq0 : q.2 ∈ wtFil d.QV (flagWt d.flag) 0 := by
-          have : q.2 = (q.2 - φ q.1) + φ q.1 := by abel
-          rw [this]; exact add_mem (wtFil_anti (by norm_num) hq) (hφ0 _)
-        have e : (p * q).2 - φ (p * q).1 = (p.2 - φ p.1) * q.2 + φ p.1 * (q.2 - φ q.1) := by
-          simp only [Prod.snd_mul, Prod.fst_mul, map_mul]; noncomm_ring
-        rw [Set.mem_ofPred_eq, e]
-        exact add_mem (by simpa using mul_mem_wtFil hp hq0)
-          (by simpa using mul_mem_wtFil (hφ0 _) hq)
-      add_mem' := by
-        rintro p q hp hq
-        have e : (p + q).2 - φ (p + q).1 = (p.2 - φ p.1) + (q.2 - φ q.1) := by
-          simp only [Prod.snd_add, Prod.fst_add, map_add]; abel
-        rw [Set.mem_ofPred_eq, e]; exact add_mem hp hq
-      algebraMap_mem' := fun c => by
-        change (algebraMap F d.ambient c).2 - φ (algebraMap F d.ambient c).1 ∈
-          wtFil d.QV (flagWt d.flag) 1
-        rw [Prod.algebraMap_apply, AlgHom.commutes, sub_self]; exact zero_mem _ }
   -- the subalgebra `R ⊆ End V × End V`
   let S := flagStabEnd d.flag
   let R : Subalgebra F (Module.End F d.V × Module.End F d.V) :=
@@ -565,16 +545,70 @@ theorem eventually_exists_sub_algebraMap_mem_lieH0 :
     (eventually_specP_eq_expA_adV (F := F) d.QV)
   have e4 := (_root_.continuous_snd.tendsto (0 : d.ambient)).eventually
     (eventually_specP_eq_expA_adV (F := F) d.QV)
-  filter_upwards [e1, e2, e3, e4, eventually_expA_ambient d, eventually_mem_lie_of_expA_mem d,
-    hU₁] with W h1 h2 h3 h4 h0 hlie hWU h hh
+  filter_upwards [e1, e2, e3, e4] with W h1 h2 h3 h4 hφW hW2 x y hx hy hyS hxy
+  have hincl : (((d.incl x : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) =
+      φ ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) := by
+    rw [incl, GSpin.coe_map]
+  have hPa : ((specP d.QV (d.incl x) : d.V ≃ₗ[F] d.V) : Module.End F d.V) =
+      expA F (adV d.QV (φ W.1)) := by
+    refine h3 hφW _ ?_
+    rw [hincl, hx]; exact h2
+  have hPb : ((specP d.QV y : d.V ≃ₗ[F] d.V) : Module.End F d.V) = expA F (adV d.QV W.2) :=
+    h4 hW2 _ hy
+  have hψW : ψl W = (adV d.QV (φ W.1), adV d.QV W.2) := rfl
+  have hRexp : expA F (ψl W) ∈ R := by
+    rw [show expA F (ψl W) = (expA F (ψl W).1, expA F (ψl W).2) from Prod.ext h1.1.1 h1.1.2,
+      hψW]
+    dsimp only
+    rw [← hPa, ← hPb]
+    exact ⟨⟨specP_mem_flagStabEnd (d.incl_mem_flagStab _), hyS⟩, hxy⟩
+  have := (hR _ h1.2 R hRexp).2
+  rwa [hψW] at this
+
+/-- **`Lie(H) = 𝔥⁰ ⊕ F·(1,1)` near `0`, the logarithm direction** (Thesis §5.2): for `W` near `0`
+with `e^W ∈ H(F)`, `W − (t, t) ∈ 𝔥⁰` for a scalar `t`. Write `W = (a₁ + S₁, a₂ + S₂)` with `aᵢ`
+scalars and `Sᵢ ∈ so` (`W ∈ 𝔤`, `eventually_mem_lie_of_expA_mem`), and `φ : C(W) → C(V)`.
+* `a₁ = a₂`: the `(x, y)` with `y − φ x ∈ C(V)_{≥1}` form a subalgebra containing `H(F)`
+  (`snd_sub_map_fst_mem_wtFil_one`), hence `W` (`exists_nhds_mem_of_expA_mem`); so
+  `W₂ − φ W₁ = (a₂ − a₁) + (S₂ − φ S₁)` is nilpotent, of trace `0`.
+* `S₂ − φ S₁ ∈ 𝔫`: in `End V × End V`, the pairs `(A, B)` stabilizing the flag and `Z_rᗮ` with
+  `B − A` flag-raising form a subalgebra containing `(P(x), P(φ(x) n))`
+  `= (e^{ad φ W₁}, e^{ad W₂})` (`eventually_specP_eq_expA_adV`), hence `(ad φ W₁, ad W₂)`. -/
+theorem eventually_exists_sub_algebraMap_mem_lieH0 :
+    ∀ᶠ W in 𝓝 (0 : d.ambient), ∀ h : ↥d.H,
+      (((h : ↥d.G) : d.ambientˣ) : d.ambient) = expA F W →
+      ∃ t : F, W - algebraMap F d.ambient t ∈ d.lieH0 := by
+  obtain ⟨U₁, hU₁, hB⟩ := exists_nhds_mem_of_expA_mem F (A := d.ambient)
+  let φ := CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ)
+  -- the subalgebra `{(x, y) : y − φ x ∈ C(V)_{≥1}}` of `C(W) × C(V)`
+  have hφ0 : ∀ x, φ x ∈ wtFil d.QV (flagWt d.flag) 0 := d.map_inl_mem_wtFil_zero
+  let B : Subalgebra F d.ambient :=
+    { carrier := {p | p.2 - φ p.1 ∈ wtFil d.QV (flagWt d.flag) 1}
+      mul_mem' := by
+        rintro p q hp hq
+        have hq0 : q.2 ∈ wtFil d.QV (flagWt d.flag) 0 := by
+          have : q.2 = (q.2 - φ q.1) + φ q.1 := by abel
+          rw [this]; exact add_mem (wtFil_anti (by norm_num) hq) (hφ0 _)
+        have e : (p * q).2 - φ (p * q).1 = (p.2 - φ p.1) * q.2 + φ p.1 * (q.2 - φ q.1) := by
+          simp only [Prod.snd_mul, Prod.fst_mul, map_mul]; noncomm_ring
+        rw [Set.mem_ofPred_eq, e]
+        exact add_mem (by simpa using mul_mem_wtFil hp hq0)
+          (by simpa using mul_mem_wtFil (hφ0 _) hq)
+      add_mem' := by
+        rintro p q hp hq
+        have e : (p + q).2 - φ (p + q).1 = (p.2 - φ p.1) + (q.2 - φ q.1) := by
+          simp only [Prod.snd_add, Prod.fst_add, map_add]; abel
+        rw [Set.mem_ofPred_eq, e]; exact add_mem hp hq
+      algebraMap_mem' := fun c => by
+        change (algebraMap F d.ambient c).2 - φ (algebraMap F d.ambient c).1 ∈
+          wtFil d.QV (flagWt d.flag) 1
+        rw [Prod.algebraMap_apply, AlgHom.commutes, sub_self]; exact zero_mem _ }
+  filter_upwards [d.eventually_adV_sub_mem_flagRaising, eventually_expA_ambient d,
+    eventually_mem_lie_of_expA_mem d, hU₁] with W hAd h0 hlie hWU h hh
   have hfst : (((d.fst h : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) =
       expA F W.1 := by rw [← h0.1, ← hh]; rfl
   have hsnd : (((d.snd h : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) =
       expA F W.2 := by rw [← h0.2, ← hh]; rfl
-  have hincl : (((d.incl (d.fst h) : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ) :
-      CliffordAlgebra d.QV) = φ (((d.fst h : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) :
-        CliffordAlgebra d.QW) := by
-    rw [incl, GSpin.coe_map]
   -- `W ∈ B`
   have hWB : W ∈ B := hB W hWU B (by rw [← hh]; exact d.snd_sub_map_fst_mem_wtFil_one h)
   -- split `Wᵢ = aᵢ + Sᵢ`
@@ -607,24 +641,10 @@ theorem eventually_exists_sub_algebraMap_mem_lieH0 :
   -- `ad(S₂ − φ S₁)` is flag-raising
   have hone : algebraMap F (CliffordAlgebra d.QV) c₁ ∈ gspin d.QV := by
     rw [Algebra.algebraMap_eq_smul_one]; exact (gspin d.QV).smul_mem c₁ (one_mem_gspin d.QV)
-  have hPa : ((specP d.QV (d.incl (d.fst h)) : d.V ≃ₗ[F] d.V) : Module.End F d.V) =
-      expA F (adV d.QV (φ W.1)) := by
-    refine h3 (show φ W.1 ∈ gspin d.QV by rw [hφW1]; exact add_mem hone hφS₁.1) _ ?_
-    rw [hincl, hfst]; exact h2
-  have hPb : ((specP d.QV (d.snd h) : d.V ≃ₗ[F] d.V) : Module.End F d.V) =
-      expA F (adV d.QV W.2) :=
-    h4 (by rw [← hW2e]; exact add_mem hone hS₂'.1) _ hsnd
-  have hψW : ψl W = (adV d.QV (φ W.1), adV d.QV W.2) := rfl
-  have hRexp : expA F (ψl W) ∈ R := by
-    rw [show expA F (ψl W) = (expA F (ψl W).1, expA F (ψl W).2) from Prod.ext h1.1.1 h1.1.2,
-      hψW]
-    dsimp only
-    rw [← hPa, ← hPb]
-    exact ⟨⟨specP_mem_flagStabEnd (d.incl_mem_flagStab _),
-      specP_mem_flagStabEnd (d.snd_mem_flagStab h.2)⟩,
-      d.specP_snd_sub_specP_incl_fst_mem_flagRaising h.2⟩
-  have hI : adV d.QV W.2 - adV d.QV (φ W.1) ∈ flagRaising d.flag := by
-    have := (hR _ h1.2 R hRexp).2; rwa [hψW] at this
+  have hI : adV d.QV W.2 - adV d.QV (φ W.1) ∈ flagRaising d.flag :=
+    hAd (by rw [hφW1]; exact add_mem hone hφS₁.1) (by rw [← hW2e]; exact add_mem hone hS₂'.1)
+      (d.fst h) (d.snd h) hfst hsnd (specP_mem_flagStabEnd (d.snd_mem_flagStab h.2))
+      (d.specP_snd_sub_specP_incl_fst_mem_flagRaising h.2)
   have had : adV d.QV (S₂ - φ S₁) = adV d.QV W.2 - adV d.QV (φ W.1) := by
     rw [hφW1, ← hW2e, map_add, map_add, adV_algebraMap, map_sub]; abel
   refine ⟨c₁, ⟨⟨?_, ?_⟩, ?_⟩⟩
