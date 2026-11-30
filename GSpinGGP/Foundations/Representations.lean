@@ -45,6 +45,8 @@ Sources:
 * Invariance under unitary equivalence: `isIrreducible_congr`, `isTempered_congr`,
   `hasCentralChar_congr`, `isTrivialOn_congr`, `traceOf_congr`, `characterOn_congr`,
   `multiplicity_congr`, `hasModel_congr`.
+* `WeaklyContainedIn.of_isometry`, `.comap`, `.trans`: weak containment passes to
+  subrepresentations and restrictions, and is transitive.
 * `HasCentralChar.mul`, `.norm_eq_one`, `.continuous` (for `π ≠ 0`, e.g. irreducible): a central
   character is a continuous unitary character.
 * `ae_eq_zero_of_integral_testFunctions`: on a totally disconnected, locally compact,
@@ -617,17 +619,62 @@ end UnitaryRep
 
 open UnitaryRep
 
+/-- Weak containment passes to a subrepresentation embedded by an isometric intertwiner. -/
+theorem WeaklyContainedIn.of_isometry {π π' σ : UnitaryRep G} (h : WeaklyContainedIn π σ)
+    (T : π'.H →ₗᵢ[ℂ] π.H) (hT : ∀ g v, T (π'.ρ g v) = π.ρ g (T v)) :
+    WeaklyContainedIn π' σ := by
+  intro v K hK ε hε
+  obtain ⟨n, w, hw⟩ := h (T v) K hK ε hε
+  refine ⟨n, w, fun g hg => ?_⟩
+  rw [← T.inner_map_map, hT]
+  exact hw g hg
+
+/-- Weak containment is preserved by restriction along a continuous homomorphism. -/
+theorem WeaklyContainedIn.comap {G' : Type u} [Group G'] [TopologicalSpace G'] {π σ : UnitaryRep G'}
+    (h : WeaklyContainedIn π σ) (e : G →* G') (he : Continuous e) :
+    WeaklyContainedIn (π.comap e he) (σ.comap e he) := by
+  intro v K hK ε hε
+  obtain ⟨n, w, hw⟩ := h v (e '' K) (hK.image he) ε hε
+  exact ⟨n, w, fun g hg => hw (e g) ⟨g, hg, rfl⟩⟩
+
+/-- Weak containment is transitive. -/
+theorem WeaklyContainedIn.trans {π σ τ : UnitaryRep G} (h₁ : WeaklyContainedIn π σ)
+    (h₂ : WeaklyContainedIn σ τ) : WeaklyContainedIn π τ := by
+  intro v K hK ε hε
+  obtain ⟨n, w, hw⟩ := h₁ v K hK (ε / 2) (half_pos hε)
+  -- approximate each coefficient of `σ` within `ε / (2 (n + 1))`
+  have hδ : 0 < ε / (2 * (n + 1)) := by positivity
+  choose m u hu using fun i => h₂ (w i) K hK _ hδ
+  refine ⟨∑ i, m i, fun j => u (finSigmaFinEquiv.symm j).1 (finSigmaFinEquiv.symm j).2,
+    fun g hg => ?_⟩
+  have hsum : ∑ j : Fin (∑ i, m i),
+      ⟪τ.ρ g (u (finSigmaFinEquiv.symm j).1 (finSigmaFinEquiv.symm j).2),
+        u (finSigmaFinEquiv.symm j).1 (finSigmaFinEquiv.symm j).2⟫_ℂ =
+      ∑ i, ∑ k, ⟪τ.ρ g (u i k), u i k⟫_ℂ := by
+    rw [← Fintype.sum_sigma (fun p : Σ i, Fin (m i) => ⟪τ.ρ g (u p.1 p.2), u p.1 p.2⟫_ℂ)]
+    exact Equiv.sum_comp finSigmaFinEquiv.symm
+      (fun p : Σ i, Fin (m i) => ⟪τ.ρ g (u p.1 p.2), u p.1 p.2⟫_ℂ)
+  rw [hsum]
+  have h1 := hw g hg
+  have h2 : ‖∑ i, ⟪σ.ρ g (w i), w i⟫_ℂ - ∑ i, ∑ k, ⟪τ.ρ g (u i k), u i k⟫_ℂ‖ ≤
+      ∑ _i : Fin n, ε / (2 * (n + 1)) := by
+    rw [← Finset.sum_sub_distrib]
+    exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ => (hu i g hg).le)
+  rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at h2
+  have h3 : (n : ℝ) * (ε / (2 * (n + 1))) < ε / 2 := by
+    rw [mul_div_assoc', div_lt_div_iff₀ (by positivity) (by norm_num)]
+    nlinarith
+  calc ‖⟪π.ρ g v, v⟫_ℂ - ∑ i, ∑ k, ⟪τ.ρ g (u i k), u i k⟫_ℂ‖
+      ≤ ‖⟪π.ρ g v, v⟫_ℂ - ∑ i, ⟪σ.ρ g (w i), w i⟫_ℂ‖ +
+        ‖∑ i, ⟪σ.ρ g (w i), w i⟫_ℂ - ∑ i, ∑ k, ⟪τ.ρ g (u i k), u i k⟫_ℂ‖ :=
+        norm_sub_le_norm_sub_add_norm_sub _ _ _
+    _ < ε / 2 + ε / 2 := add_lt_add_of_lt_of_le h1 (h2.trans h3.le)
+    _ = ε := add_halves ε
+
 /-- Invariance under unitary equivalence (Thesis §3.1). -/
 theorem WeaklyContainedIn.of_equiv {π π' σ : UnitaryRep G} (h : WeaklyContainedIn π σ)
-    (he : IsEquivalent π π') : WeaklyContainedIn π' σ := by
-  obtain ⟨U, hU⟩ := he
-  intro v K hK ε hε
-  obtain ⟨n, w, hw⟩ := h (U.symm v) K hK ε hε
-  refine ⟨n, w, fun g hg => ?_⟩
-  have : ⟪π'.ρ g v, v⟫_ℂ = ⟪π.ρ g (U.symm v), U.symm v⟫_ℂ := by
-    rw [← LinearIsometryEquiv.inner_map_map U, hU, LinearIsometryEquiv.apply_symm_apply]
-  rw [this]
-  exact hw g hg
+    (he : IsEquivalent π π') : WeaklyContainedIn π' σ :=
+  he.elim fun U hU => h.of_isometry U.symm.toLinearIsometry (symm_intertwines U hU)
 
 /-- Invariance under unitary equivalence (Thesis §3.1). -/
 theorem weaklyContainedIn_congr {π π' σ : UnitaryRep G} (he : IsEquivalent π π') :
