@@ -233,6 +233,66 @@ theorem Ig_one_eq_integral_prod (I : d.luoOf.W1Input ψ) {φ : ↥d.luoOf.soV �
     (Eventually.of_forall fun N => ?_))
   exact congrArg (· * _) (hG (Y, N))
 
+/-- The slice map `σ(Z) = ad⁻¹(0, Z)` at `ad` of the `V`-component of `X ∈ 𝔤⁰` is the slice
+projection of `X`. -/
+theorem toSO_symm_pair_zero_adV (X : ↥d.lieZero) :
+    d.toSO.symm ⟨_, d.pair_zero_mem_lie ⟨adV d.QV (X : d.ambient).2,
+      (d.toSO X).2.2⟩⟩ = d.sliceV X := by
+  rw [Equiv.symm_apply_eq]
+  apply Subtype.ext
+  show d.luoOf.pair 0 (adV d.QV (X : d.ambient).2) = d.toSOLin ((0, (X : d.ambient).2) : d.ambient)
+  refine Prod.ext ?_ rfl
+  show (0 : Module.End F d.luoOf.W) = adV d.QW 0
+  exact (map_zero _).symm
+
+/-- **`K^Lie(F ∘ slice, x) = I(1, F ∘ σ, P(x))`** given the identification of the measures
+(`map_toSoWLieU_measH0`): change of variables `𝔥⁰ ≅ so(W) × 𝔲` (`toSoWLieU`),
+`ad(x⁻¹ X x) = P(x)⁻¹ ad(X) P(x)` (`toSOLin_adLie0_inv`), `ξ` with `ξ_i = 1` is `λ`
+(`xiArg_one_adV`, `xiArg_extLie_add`) and Fubini (`Ig_one_eq_integral_prod`). -/
+theorem kernelLie_sliceV_eq_Ig_of_map (I : d.luoOf.W1Input ψ)
+    (hmeas : Measure.map d.toSoWLieU d.measH0 = I.μ𝔥.prod I.μ𝔲) (hξ : I.ξc = fun _ => 1)
+    (Φ : ↥d.lieZero → ℂ)
+    (hΦ : IsTestFn fun Z : ↥d.luoOf.soV => Φ (d.toSO.symm ⟨_, d.pair_zero_mem_lie Z⟩))
+    (x : ↥d.G) :
+    d.kernelLie ψ (fun X => Φ (d.sliceV X)) x =
+      I.Ig (fun _ => 1) (fun Z => Φ (d.toSO.symm ⟨_, d.pair_zero_mem_lie Z⟩)) (d.toSOV x) := by
+  haveI := t2Space_of_moduleTopology F d.luoOf.EndW
+  haveI := t2Space_of_moduleTopology F d.luoOf.EndV
+  obtain ⟨_, _, _, _, _⟩ := submodule_topology d.luoOf.lieU
+  obtain ⟨_, _, _, hW4, _⟩ := submodule_topology d.luoOf.soW.toSubmodule
+  haveI : SecondCountableTopology ↥d.luoOf.soW := hW4
+  have hme : MeasurableEmbedding (d.toSoWLieU : ↥d.lieH0 → ↥d.luoOf.soW × ↥d.luoOf.lieU) :=
+    d.toSoWLieU.toHomeomorph.measurableEmbedding
+  rw [d.Ig_one_eq_integral_prod ψ I hΦ, ← hmeas, hme.integral_map]
+  unfold kernelLie
+  refine integral_congr_ae (Eventually.of_forall fun X => ?_)
+  show Φ (d.sliceV (d.adLie0 x⁻¹ (d.lieH0Incl X))) * d.xiLie ψ (X : d.ambient) = _ * _
+  set W := d.adLie0 x⁻¹ (d.lieH0Incl X) with hWdef
+  have hsum : d.luoOf.ofV (d.luoOf.extLie (d.luoOf.asW ((d.toSoWLieU X).1 : d.luoOf.EndW))) +
+      ((d.toSoWLieU X).2 : d.luoOf.EndV) = d.luoOf.ofV (d.luoOf.sndA (d.toSOLin X)) := by
+    show d.luoOf.extLie (d.luoOf.fstA (d.toSOLin X)) + (d.luoOf.sndA (d.toSOLin X) -
+      d.luoOf.extLie (d.luoOf.fstA (d.toSOLin X))) = _
+    exact add_sub_cancel _ _
+  have hconj : ((((d.toSOV x)⁻¹ : ↥d.luoOf.SOV) : d.luoOf.EndVˣ) : d.luoOf.EndV) *
+      d.luoOf.ofV (d.luoOf.sndA (d.toSOLin X)) *
+      (((d.toSOV x : ↥d.luoOf.SOV) : d.luoOf.EndVˣ) : d.luoOf.EndV) =
+      adV d.QV (W : d.ambient).2 := by
+    have h := congrArg d.luoOf.sndA (d.toSOLin_adLie0_inv x (d.lieH0Incl X))
+    exact h.symm
+  rw [hsum, hconj]
+  congr 1
+  · unfold LuoDatum.extV
+    have hmem : adV d.QV (W : d.ambient).2 ∈ d.luoOf.soV := (d.toSO W).2.2
+    split_ifs with h
+    · exact congrArg Φ (d.toSO_symm_pair_zero_adV W).symm
+    · exact absurd hmem h
+  · have hx : d.luoOf.xiArg (fun _ => 1) (d.luoOf.asV ((d.toSoWLieU X).2 : d.luoOf.EndV)) =
+        d.luoOf.xiArg (fun _ => 1) (adV d.QV (X : d.ambient).2) := by
+      rw [← d.luoOf.xiArg_extLie_add (fun _ => 1) (adV d.QW (X : d.ambient).1)]
+      congr 1
+    rw [hξ, hx, d.xiArg_one_adV]
+    rfl
+
 /-- **`K^Lie(F ∘ slice, x) = I(1, F ∘ σ, P(x))`**, for `σ(Z) = ad⁻¹(0, Z)`. -/
 theorem kernelLie_sliceV_eq_Ig (I : d.luoOf.W1Input ψ) (j : d.HmodAGH ≃ₜ* ↥d.luoOf.UHbar)
     (hj : ∀ h : ↥d.H,
@@ -242,8 +302,8 @@ theorem kernelLie_sliceV_eq_Ig (I : d.luoOf.W1Input ψ) (j : d.HmodAGH ≃ₜ* �
     (hΦ : IsTestFn fun Z : ↥d.luoOf.soV => Φ (d.toSO.symm ⟨_, d.pair_zero_mem_lie Z⟩))
     (x : ↥d.G) :
     d.kernelLie ψ (fun X => Φ (d.sliceV X)) x =
-      I.Ig (fun _ => 1) (fun Z => Φ (d.toSO.symm ⟨_, d.pair_zero_mem_lie Z⟩)) (d.toSOV x) := by
-  sorry
+      I.Ig (fun _ => 1) (fun Z => Φ (d.toSO.symm ⟨_, d.pair_zero_mem_lie Z⟩)) (d.toSOV x) :=
+  d.kernelLie_sliceV_eq_Ig_of_map ψ I (d.map_toSoWLieU_measH0 ψ I j hj hμ) hξ Φ hΦ x
 
 /-! ## The group side -/
 
@@ -309,7 +369,10 @@ theorem kernelK_eq_Ig_of_hypW (hW : IsHypPlane d.QW) (χ : CentralCharOn d) :
         ∀ x : ↥d.G, kernelK d ψ f x =
           I.Ig (fun _ => 1) (fun Z => d.liftLie ω f (d.toSO.symm ⟨_, d.pair_zero_mem_lie Z⟩))
             (d.toSOV x) := by
-  sorry
+  obtain ⟨ω₀, hω₀, hK⟩ := d.kernelK_eq_kernelLie_sliceV ψ hW χ
+  refine ⟨ω₀, hω₀, fun ω Ω₀ h1 h2 h3 h4 h5 h6 f hf hs hφ I j hj hμ hξ x => ?_⟩
+  rw [hK ω Ω₀ h1 h2 h3 h4 h5 h6 f hf hs x]
+  exact d.kernelLie_sliceV_eq_Ig ψ I j hj hμ hξ _ hφ x
 
 /-- **From the kernel identity to `J`** (`W` a hyperbolic plane): if `K(f, x) = Φ(P(x))` for all
 `x ∈ G(F)`, then for the quotient measure `m` transported from `H(F)\G(F)/A_G(F)` by the
