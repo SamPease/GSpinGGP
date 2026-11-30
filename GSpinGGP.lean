@@ -38,6 +38,7 @@ import GSpinGGP.Foundations.ModuleTopologyPAdic
 import GSpinGGP.TraceFormula.JHatSelfDual
 import GSpinGGP.TraceFormula.JHatTransport
 import GSpinGGP.Foundations.Representations
+import GSpinGGP.Foundations.RegularRestriction
 import GSpinGGP.Foundations.IrreducibleSubrep
 import GSpinGGP.Foundations.RepresentationTwist
 import GSpinGGP.Foundations.SmoothRepresentations
@@ -249,6 +250,8 @@ import GSpinGGP.GGP.SpecialK
 import GSpinGGP.GGP.SpecialStabSO
 import GSpinGGP.GGP.SpecialLatticeMax
 import GSpinGGP.GGP.WtSpan
+import GSpinGGP.GGP.LeviStructure
+import GSpinGGP.GGP.LeviEmbeddingTopology
 import GSpinGGP.GGP.LeviOpp
 import GSpinGGP.GGP.LeviPresentation
 import GSpinGGP.TraceFormula.Basic
@@ -282,6 +285,7 @@ import GSpinGGP.TraceFormula.MGeom
 import GSpinGGP.TraceFormula.MGeomLimit
 import GSpinGGP.TraceFormula.Scusp
 import GSpinGGP.TraceFormula.Spectral
+import GSpinGGP.TraceFormula.LeviRegular
 import GSpinGGP.TraceFormula.GammaG
 import GSpinGGP.Literature.WeylIntegration
 import GSpinGGP.TraceFormula.WeylIntegration
