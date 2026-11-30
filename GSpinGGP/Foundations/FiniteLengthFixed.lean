@@ -13,7 +13,7 @@ composition series (finite length, in Mathlib's sense `IsFiniteLength k[G] ρ.as
 one compact open subgroup `K` such that every nonzero subrepresentation has a nonzero `K`-fixed
 vector (`Representation.exists_compactOpen_fixed_of_isFiniteLength`).
 
-Proof: for each step `V_{i} ⋖ V_{i+1}` of the composition series pick `x_i ∈ V_{i+1} \ V_i`, fixed by
+Proof: for each step `V_i ⋖ V_{i+1}` of the composition series pick `x_i ∈ V_{i+1} \ V_i`, fixed by
 a compact open `K_i`, and let `K = ⋂ K_i`. If `W ≠ 0` and `i` is least with `W ∩ V_{i+1} ≠ 0`, then
 `V_{i+1} = V_i ⊕ (W ∩ V_{i+1})`, and the second component of `x_i` is a nonzero `K`-fixed vector of
 `W` (`Representation.exists_fixed_of_covBy`).
