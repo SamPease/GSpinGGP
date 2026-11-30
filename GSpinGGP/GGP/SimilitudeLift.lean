@@ -139,4 +139,160 @@ theorem det_scaleBC [FiniteDimensional F V] (c : Lˣ) :
 
 end Scale
 
+section BCInduction
+
+variable {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
+variable {L : Type*} [Field L] [Algebra F L]
+
+/-- Induction over the base change of a submodule. -/
+theorem mem_baseChange_induction {p : Submodule F V} {P : L ⊗[F] V → Prop} (h0 : P 0)
+    (hadd : ∀ x y, P x → P y → P (x + y)) (htmul : ∀ (c : L) (v : V), v ∈ p → P (c ⊗ₜ v))
+    {w : L ⊗[F] V} (hw : w ∈ p.baseChange L) : P w := by
+  obtain ⟨x, rfl⟩ := hw
+  induction x using TensorProduct.induction_on with
+  | zero => simpa using h0
+  | tmul c v => exact htmul c v v.property
+  | add x y hx hy => rw [map_add]; exact hadd _ _ hx hy
+
+end BCInduction
+
+section Lift
+
+variable {F : Type} [NontriviallyNormedField F] [LocalField F] [IsUltrametricDist F]
+variable {V : Type*} [AddCommGroup V] [Module F V] [FiniteDimensional F V]
+
+local notation "Kb" => AlgebraicClosure F
+
+/-- **Lifting `μ⁻¹ s ⊕ 1` to `GSpin(V_{F̄})`.** Let `y ∈ GSpin(V)(F)` be semisimple with
+`V = U ⊥ U^⊥`, `U = ker(P(y) − 1)` of dimension `2k + 2`, and `s` the identity on `U^⊥` and a
+similitude of `U` of factor `λ` with `det s = λ^{k+1}`. There is `g ∈ GSpin(V_{F̄})` commuting with
+`ȳ`, with `Ad(g)` defined over `F` on the centralizer of `y` (`RatAt`), acting on `V` as
+`adV(Ad(g) Z) = s ∘ adV Z ∘ s⁻¹` for `Z` in the Lie algebra of the centralizer. -/
+theorem exists_ratAt_lift_of_similitude {Q : QuadraticForm F V} (hQ : IsNondeg Q) (y : GSpin Q)
+    (hy : IsSS F ((y : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q))
+    (hc : IsCompl (fixedSub y) ((bform Q).orthogonal (fixedSub y))) {k : ℕ}
+    (hdim : finrank F (fixedSub y) = 2 * k + 2) {lam : F} (hlam : lam ≠ 0) (s : V ≃ₗ[F] V)
+    (hsU : ∀ u ∈ fixedSub y, s u ∈ fixedSub y ∧ Q (s u) = lam * Q u)
+    (hsB : ∀ b ∈ (bform Q).orthogonal (fixedSub y), s b = b)
+    (hdet : LinearMap.det (s : V →ₗ[F] V) = lam ^ (k + 1)) :
+    ∃ g : (CliffordAlgebra (Q.baseChange (AlgebraicClosure F)))ˣ,
+      g ∈ GSpin (Q.baseChange (AlgebraicClosure F)) ∧
+      RatAt (QuadraticMap.IsometryEquiv.refl _) g ((y : GSpin Q) : (CliffordAlgebra Q)ˣ) ∧
+      psiA (QuadraticMap.IsometryEquiv.refl _) g
+          (bcHom Q (((y : GSpin Q) : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q)) =
+        bcHom Q (((y : GSpin Q) : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) ∧
+      ∀ Z ∈ lieCentralizer (gspin Q) (((y : GSpin Q) : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q),
+        ∀ v, adV Q (transL (QuadraticMap.IsometryEquiv.refl _) g Z) v = s (adV Q Z (s.symm v)) := by
+  classical
+  set U := fixedSub y with hU_def
+  set B := (bform Q).orthogonal (fixedSub y) with hB_def
+  have horth : ∀ a ∈ U, ∀ b ∈ B, bform Q a b = 0 := fun a ha b hb => hb a ha
+  have hdecomp : ∀ v : V, ∃ a ∈ U, ∃ b ∈ B, v = a + b := fun v => by
+    obtain ⟨a, ha, b, hb, h⟩ := Submodule.mem_sup.1 (hc.sup_eq_top ▸ Submodule.mem_top (x := v))
+    exact ⟨a, ha, b, hb, h.symm⟩
+  -- `μ² = λ`
+  obtain ⟨μ, hμ⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap F Kb lam) two_pos
+  have hμ0 : μ ≠ 0 := by
+    rintro rfl
+    rw [zero_pow two_ne_zero, eq_comm, map_eq_zero] at hμ
+    exact hlam hμ
+  -- `k = μ⁻¹ s ⊕ 1` over `F̄`
+  set kL : (Kb ⊗[F] V) ≃ₗ[Kb] (Kb ⊗[F] V) :=
+    (scaleBC Kb hc (Units.mk0 μ⁻¹ (inv_ne_zero hμ0))).trans (s.baseChange F Kb V V) with hkL_def
+  have hk_left : ∀ (x : Kb) (a : V), a ∈ U → kL (x ⊗ₜ a) = (μ⁻¹ * x) ⊗ₜ s a := fun x a ha => by
+    rw [hkL_def, LinearEquiv.trans_apply, scaleBC_tmul_left Kb hc _ x ha,
+      LinearEquiv.baseChange_tmul, Units.val_mk0]
+  have hk_right : ∀ (x : Kb) (b : V), b ∈ B → kL (x ⊗ₜ b) = x ⊗ₜ b := fun x b hb => by
+    rw [hkL_def, LinearEquiv.trans_apply, scaleBC_tmul_right Kb hc _ x hb,
+      LinearEquiv.baseChange_tmul, hsB b hb]
+  have hpolar : ∀ (x x' : Kb) (v v' : V),
+      QuadraticMap.polar (Q.baseChange Kb) (x ⊗ₜ v) (x' ⊗ₜ v') = QuadraticMap.polar Q v v' • (x * x') := by
+    intro x x' v v'
+    have h := congrArg (fun Bf => Bf (x ⊗ₜ v) (x' ⊗ₜ v'))
+      (QuadraticForm.polarBilin_baseChange (A := Kb) Q)
+    simp only [QuadraticMap.polarBilin_apply_apply, LinearMap.BilinForm.baseChange_tmul] at h
+    exact h
+  have hk_iso : ∀ w, Q.baseChange Kb (kL w) = Q.baseChange Kb w := by
+    have hext : (Q.baseChange Kb).comp (kL : (Kb ⊗[F] V) →ₗ[Kb] (Kb ⊗[F] V)) =
+        Q.baseChange Kb := by
+      refine _root_.baseChange_ext fun m => ?_
+      obtain ⟨a, ha, b, hb, rfl⟩ := hdecomp m
+      have hab : QuadraticMap.polar Q a b = 0 := by rw [polar_eq_two_mul_bform, horth a ha b hb, mul_zero]
+      have hsab : QuadraticMap.polar Q (s a) b = 0 := by
+        rw [polar_eq_two_mul_bform, horth _ (hsU a ha).1 b hb, mul_zero]
+      rw [QuadraticMap.comp_apply, TensorProduct.tmul_add, LinearEquiv.coe_coe, LinearEquiv.map_add,
+        hk_left 1 a ha, hk_right 1 b hb, QuadraticMap.map_add (Q.baseChange Kb),
+        QuadraticMap.map_add (Q.baseChange Kb), hpolar,
+        hpolar, hab, hsab]
+      simp only [add_zero, QuadraticForm.baseChange_tmul, (hsU a ha).2,
+        Algebra.smul_def, map_mul, map_zero, zero_mul]
+      have hμ2 : μ * μ = algebraMap F Kb lam := by rw [← hμ]; ring
+      congr 1
+      rw [← hμ2]
+      field_simp
+    intro w
+    exact congrArg (fun q : QuadraticForm Kb (Kb ⊗[F] V) => q w) hext
+  have hk_det : LinearMap.det (kL : (Kb ⊗[F] V) →ₗ[Kb] (Kb ⊗[F] V)) = 1 := by
+    rw [hkL_def, LinearEquiv.coe_trans, LinearMap.det_comp, LinearEquiv.coe_baseChange,
+      LinearMap.det_baseChange, det_scaleBC, hdet, hdim, Units.val_mk0, map_pow, ← hμ]
+    rw [show (μ ^ 2) ^ (k + 1) * μ⁻¹ ^ (2 * k + 2) = (μ * μ⁻¹) ^ (2 * k + 2) by ring,
+      mul_inv_cancel₀ hμ0, one_pow]
+  -- `U_{F̄}`, `B_{F̄}`
+  set E := U.baseChange Kb with hE_def
+  set BL := B.baseChange Kb with hBL_def
+  have hEB : E ⊔ BL = ⊤ := by
+    rw [hE_def, hBL_def, ← Submodule.baseChange_sup, hc.sup_eq_top, Submodule.baseChange_top]
+  have hbformL : ∀ (x x' : Kb) (v v' : V),
+      bform (Q.baseChange Kb) (x ⊗ₜ v) (x' ⊗ₜ v') = bform Q v v' • (x * x') := by
+    intro x x' v v'
+    simp only [bform, QuadraticForm.associated_baseChange, LinearMap.BilinForm.baseChange_tmul]
+  have horthL : ∀ a ∈ E, ∀ b ∈ BL, bform (Q.baseChange Kb) a b = 0 := by
+    intro a ha b hb
+    refine mem_baseChange_induction (P := fun a => bform (Q.baseChange Kb) a b = 0) (by simp)
+      (fun x x' hx hx' => by simp only [map_add, LinearMap.add_apply, hx, hx', add_zero])
+      (fun c a ha => ?_) ha
+    refine mem_baseChange_induction (P := fun b => bform (Q.baseChange Kb) (c ⊗ₜ a) b = 0)
+      (by simp) (fun x x' hx hx' => by simp only [map_add, hx, hx', add_zero])
+      (fun c' b hb => by rw [hbformL, horth a ha b hb, zero_smul]) hb
+  -- `E = ker(P(ȳ) − 1)`, semisimplicity, nondegeneracy
+  set yL := bcGSpin Q y with hyL_def
+  have hE1 : Module.End.eigenspace (specP _ yL : (Kb ⊗[F] V) →ₗ[Kb] (Kb ⊗[F] V)) 1 = E := by
+    rw [hyL_def, specP_bcGSpin, ← map_one (algebraMap F Kb),
+      Module.End.eigenspace_baseChange_of_flat, ← Steinberg.fixedSub_eq_eigenspace]
+  have hssy : Module.End.IsSemisimple (specP _ yL : (Kb ⊗[F] V) →ₗ[Kb] (Kb ⊗[F] V)) := by
+    rw [hyL_def, specP_bcGSpin]
+    exact IsomCent.isSemisimple_baseChange_algebraicClosure (isSemisimple_specP_of_isSS Q y hy)
+  have hQL := isNondeg_baseChange Q hQ
+  have hBs : (bform (Q.baseChange Kb)).IsSymm := ⟨fun u v => bform_comm _ u v⟩
+  have hEnd : ∀ u ∈ E, (∀ w ∈ E, bform (Q.baseChange Kb) u w = 0) → u = 0 := by
+    have h := (IsomCent.pairing_eigenspace hBs hQL (Steinberg.isOrthogonal_specP yL) hssy 1).2
+    rw [inv_one, hE1] at h
+    exact h
+  have hkE : ∀ u ∈ E, kL u ∈ E := by
+    intro u hu
+    refine mem_baseChange_induction (P := fun u => kL u ∈ E) (by simp)
+      (fun x x' hx hx' => by rw [map_add]; exact E.add_mem hx hx')
+      (fun c a ha => ?_) hu
+    rw [hk_left c a ha]; exact Submodule.tmul_mem_baseChange_of_mem _ (hsU a ha).1
+  have hkB : ∀ b ∈ BL, kL b = b := by
+    intro b hb
+    exact mem_baseChange_induction (P := fun b => kL b = b) (by simp)
+      (fun x x' hx hx' => by rw [map_add, hx, hx']) (fun c b hb => hk_right c b hb) hb
+  -- the lift
+  obtain ⟨l, hl, g, hg1, hg2⟩ := exists_gspin_list_lift hEB horthL hEnd kL hk_iso hkE hkB hk_det
+  have hgy : Commute (((g : (CliffordAlgebra (Q.baseChange Kb))ˣ)) : CliffordAlgebra _)
+      (bcHom Q (((y : GSpin Q) : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q)) := by
+    rw [hg1]
+    refine (commute_list_prod_ι yL fun u hu => ?_).symm
+    have : u ∈ Module.End.eigenspace (specP _ yL : (Kb ⊗[F] V) →ₗ[Kb] (Kb ⊗[F] V)) 1 := by
+      rw [hE1]; exact (hl u hu).1
+    simpa [Module.End.mem_eigenspace_iff] using this
+  have hpsi : psiA (QuadraticMap.IsometryEquiv.refl _) (g : (CliffordAlgebra _)ˣ)
+      (bcHom Q (((y : GSpin Q) : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q)) =
+        bcHom Q (((y : GSpin Q) : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) := by
+    rw [psiA, map_refl_baseChange, AlgHom.id_apply, hgy.eq, mul_assoc, Units.mul_inv, mul_one]
+  sorry
+
+end Lift
+
 end GSpinGGP
