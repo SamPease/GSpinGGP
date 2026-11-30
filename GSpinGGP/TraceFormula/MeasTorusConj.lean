@@ -440,7 +440,6 @@ theorem exists_nhds_measLieTorus_eq_probHaar_image_of_conj_mem :
     rw [hνdef, Measure.map_apply e.symm.continuous.measurable hS', h2]
   -- `ν = measLieTorus T`, compared on a neighbourhood of `0`
   haveI := hμ
-  have hκ := Measure.isAddLeftInvariant_eq_smul ν (d.measLieTorus T)
   have hB : (fun X : ↥(d.lieTorus T) => c (X : CliffordAlgebra d.QW)) ⁻¹'
       {Y | ‖lmulPi F Y‖ ≤ r} ∈ 𝓝 (0 : ↥(d.lieTorus T)) :=
     (c.continuous.comp continuous_subtypeVal).continuousAt.preimage_mem_nhds
@@ -458,14 +457,7 @@ theorem exists_nhds_measLieTorus_eq_probHaar_image_of_conj_mem :
   have hVeq : ν V = d.measLieTorus T V := by
     rw [(hνT V hVo.measurableSet fun X hX => (interior_subset hX).1.2).2,
       hUS V hVo.measurableSet fun X hX => (interior_subset hX).1.1]
-  have hfac : Measure.addHaarScalarFactor ν (d.measLieTorus T) = 1 := by
-    have h := hVeq
-    rw [hκ, smul_apply, ENNReal.smul_def, smul_eq_mul] at h
-    have h' : ((Measure.addHaarScalarFactor ν (d.measLieTorus T) : ENNReal)) *
-        d.measLieTorus T V = 1 * d.measLieTorus T V := by
-      rw [one_mul]; exact h
-    exact ENNReal.coe_eq_one.mp ((ENNReal.mul_left_inj hVpos hVfin).mp h')
-  have hνeq : ν = d.measLieTorus T := by rw [hκ, hfac, one_smul]
+  have hνeq : ν = d.measLieTorus T := addHaar_eq_of_measure_eq ν _ hVpos hVfin hVeq
   obtain ⟨h1, h2⟩ := hνT S hS (fun X hX => by rw [hc, hudef]; exact hSr X hX)
   exact ⟨h1, hνeq ▸ h2⟩
 
