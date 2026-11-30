@@ -259,6 +259,7 @@ import GSpinGGP.GGP.SpecialLatticeMax
 import GSpinGGP.GGP.WtSpan
 import GSpinGGP.GGP.LeviStructure
 import GSpinGGP.GGP.LeviEmbeddingTopology
+import GSpinGGP.GGP.TorusEmbed
 import GSpinGGP.GGP.LeviOpp
 import GSpinGGP.GGP.LeviPresentation
 import GSpinGGP.TraceFormula.Basic
