@@ -10,9 +10,26 @@ import GSpinGGP.TraceFormula.CentralCharKer
 import GSpinGGP.TraceFormula.HypPlaneSoW
 
 /-!
-# The kernel identity of the descent when `W` is a hyperbolic plane
+# The kernel of `J` near `1` when `W` is a hyperbolic plane
 
-STATEMENTS ONLY (draft).
+When `W` is a hyperbolic plane, the descent of `J` near `1` goes to `(SO(V), SO(W))` through the
+slice `0 ⊕ so(V)` of `𝔤⁰` (Thesis §12.4 for this case; Waldspurger 2010 §7.9).  With
+`φ = f_ω ∘ σ`, `σ(Z) = ad⁻¹(0, Z)`, and `θ = 1`, the identity `K(f, x) = I(1, φ, P(x))` is split as
+`K(f, x) = K^Lie(f_ω ∘ slice, x)` (group side) and `K^Lie(F ∘ slice, x) = I(1, F ∘ σ, P(x))` (Lie
+side).  This file proves:
+
+* `xiArg_one_adV`: Waldspurger's `ξ` with `ξ_i = 1` in the basis of `luoOf` is `λ`;
+* `sliceV`, `toSoWLieU`: the slice projection `X ↦ (0, X_V)` and the coordinates
+  `𝔥⁰ ≅ so(W) × 𝔲`;
+* `Ig_one_eq_integral_prod`: `I(1, φ, g)` as an integral over `so(W) × 𝔲` (Fubini);
+* `kernelLie_sliceV_eq_Ig_of_map`: the Lie side, for measures with `ad_* dX = dY dN`;
+* `exists_nhds_fst_mem_of_sliceV_conj`: on the support, `X_W` is small
+  (`tr(ad(X_V)²) = tr(ad(X_W)²)`, `trace_sq_extLie_add`, `exists_pos_trace_sq_lt`);
+* `exists_nhds_expA_fst_mem_AG_chi`: `χ(e^{(T, 0)}) = 1` for small `T ∈ so(W)`;
+* `kernelK_eq_kernelLie_sliceV_of_log`: the group side, given the description of
+  `H(F) ∩ A_G(F)·exp(slice)` near `1`;
+* `distribJ_eq_integral_of_kernelK_eq`: from `K(f, x) = Φ(P(x))` to `J(f) = ∫ Φ dm` and the
+  integrability transfer, for the quotient measure of `exists_w1Input_of_hypW`.
 -/
 
 noncomputable section
@@ -93,23 +110,16 @@ def toSoWLieU : ↥d.lieH0 ≃L[F] ↥d.luoOf.soW × ↥d.luoOf.lieU :=
   haveI := IsModuleTopology.toContinuousSMul F d.luoOf.EndV
   (d.toSOH.trans d.luoOf.lieHEquiv).toContinuousLinearEquiv
 
+/-- The `so(W)`-coordinate of `X ∈ 𝔥⁰` is `ad X_W`. -/
 theorem toSoWLieU_fst (X : ↥d.lieH0) :
     d.luoOf.asW ((d.toSoWLieU X).1 : d.luoOf.EndW) = adV d.QW (X : d.ambient).1 := rfl
 
+/-- The `𝔲`-coordinate of `X ∈ 𝔥⁰` is `ad X_V − (ad X_W ⊕ 0)`. -/
 theorem toSoWLieU_snd (X : ↥d.lieH0) :
     d.luoOf.asV ((d.toSoWLieU X).2 : d.luoOf.EndV) =
       d.luoOf.sndA (d.toSOLin X) - d.luoOf.extLie (d.luoOf.fstA (d.toSOLin X)) := rfl
 
-/-! ## The measures -/
-
-/-- **`dX` on `𝔥⁰` is `dY dN` on `so(W) × 𝔲`** for the measures of a `W1Input` whose measure on
-`U(F)SO(W)(F)` is the push-forward of the Haar measure of `H(F)/A_{G,H}(F)`. -/
-theorem map_toSoWLieU_measH0 (I : d.luoOf.W1Input ψ) (j : d.HmodAGH ≃ₜ* ↥d.luoOf.UHbar)
-    (hj : ∀ h : ↥d.H,
-      ((j (QuotientGroup.mk h) : ↥d.luoOf.UHbar) : ↥d.luoOf.SOV) = d.toSOV (h : ↥d.G))
-    (hμ : I.μUH = Measure.map j Measure.haar) :
-    Measure.map d.toSoWLieU d.measH0 = I.μ𝔥.prod I.μ𝔲 := by
-  sorry
+/-! ## `I(1, φ, g)` as an integral over `so(W) × 𝔲` -/
 
 /-- The compression to `W` of an element of `𝔲` is `0` (`𝔲` maps `W ⊆ Z_r^⊥` into `Z_r`). -/
 theorem _root_.GSpinGGP.LuoDatum.comprLie_eq_zero_of_mem_lieN (L : LuoDatum F)
@@ -188,7 +198,8 @@ theorem Ig_one_eq_integral_prod (I : d.luoOf.W1Input ψ) {φ : ↥d.luoOf.soV �
   haveI := I.h𝔲.1
   set T := conjSoWLieU d.luoOf g with hT
   have hTe : Topology.IsClosedEmbedding T :=
-    LinearMap.isClosedEmbedding_of_injective (LinearMap.ker_eq_bot.2 (conjSoWLieU_injective d.luoOf g))
+    LinearMap.isClosedEmbedding_of_injective
+      (LinearMap.ker_eq_bot.2 (conjSoWLieU_injective d.luoOf g))
   -- the integrand is `φ ∘ T` times a character
   have hG : ∀ p : ↥d.luoOf.soW × ↥d.luoOf.lieU,
       d.luoOf.extV φ ((((g⁻¹ : ↥d.luoOf.SOV) : d.luoOf.EndVˣ) : d.luoOf.EndV) *
@@ -202,20 +213,23 @@ theorem Ig_one_eq_integral_prod (I : d.luoOf.W1Input ψ) {φ : ↥d.luoOf.soV �
   have hφTc : HasCompactSupport (φ ∘ T) := hφ.2.comp_isClosedEmbedding hTe
   have hξc : Continuous fun p : ↥d.luoOf.soW × ↥d.luoOf.lieU =>
       (ψ (d.luoOf.xiArg I.ξc (d.luoOf.asV (p.2 : d.luoOf.EndV))) : ℂ) := by
-    have hlin : Continuous fun N : ↥d.luoOf.lieU => d.luoOf.xiArg I.ξc (d.luoOf.asV (N : d.luoOf.EndV)) := by
+    have hlin : Continuous fun N : ↥d.luoOf.lieU =>
+        d.luoOf.xiArg I.ξc (d.luoOf.asV (N : d.luoOf.EndV)) := by
       let ℓ : d.luoOf.EndV →ₗ[F] F :=
         { toFun := fun N => d.luoOf.xiArg I.ξc (d.luoOf.asV N)
           map_add' := fun N N' => by
             unfold LuoDatum.xiArg
             rw [← Finset.sum_add_distrib]
             refine Finset.sum_congr rfl fun i _ => ?_
-            rw [show d.luoOf.asV (N + N') = d.luoOf.asV N + d.luoOf.asV N' from rfl, LinearMap.add_apply,
+            rw [show d.luoOf.asV (N + N') = d.luoOf.asV N + d.luoOf.asV N' from rfl,
+              LinearMap.add_apply,
               map_add, LinearMap.add_apply, mul_add]
           map_smul' := fun c N => by
             unfold LuoDatum.xiArg
             rw [Finset.smul_sum]
             refine Finset.sum_congr rfl fun i _ => ?_
-            rw [show d.luoOf.asV (c • N) = c • d.luoOf.asV N from rfl, LinearMap.smul_apply, map_smul,
+            rw [show d.luoOf.asV (c • N) = c • d.luoOf.asV N from rfl, LinearMap.smul_apply,
+              map_smul,
               LinearMap.smul_apply, smul_eq_mul, smul_eq_mul, RingHom.id_apply]
             ring }
       exact (IsModuleTopology.continuous_of_linearMap ℓ).comp continuous_subtypeVal
@@ -295,18 +309,6 @@ theorem kernelLie_sliceV_eq_Ig_of_map (I : d.luoOf.W1Input ψ)
     rw [hξ, hx, d.xiArg_one_adV]
     rfl
 
-/-- **`K^Lie(F ∘ slice, x) = I(1, F ∘ σ, P(x))`**, for `σ(Z) = ad⁻¹(0, Z)`. -/
-theorem kernelLie_sliceV_eq_Ig (I : d.luoOf.W1Input ψ) (j : d.HmodAGH ≃ₜ* ↥d.luoOf.UHbar)
-    (hj : ∀ h : ↥d.H,
-      ((j (QuotientGroup.mk h) : ↥d.luoOf.UHbar) : ↥d.luoOf.SOV) = d.toSOV (h : ↥d.G))
-    (hμ : I.μUH = Measure.map j Measure.haar) (hξ : I.ξc = fun _ => 1)
-    (Φ : ↥d.lieZero → ℂ)
-    (hΦ : IsTestFn fun Z : ↥d.luoOf.soV => Φ (d.toSO.symm ⟨_, d.pair_zero_mem_lie Z⟩))
-    (x : ↥d.G) :
-    d.kernelLie ψ (fun X => Φ (d.sliceV X)) x =
-      I.Ig (fun _ => 1) (fun Z => Φ (d.toSO.symm ⟨_, d.pair_zero_mem_lie Z⟩)) (d.toSOV x) :=
-  d.kernelLie_sliceV_eq_Ig_of_map ψ I (d.map_toSoWLieU_measH0 ψ I j hj hμ) hξ Φ hΦ x
-
 /-! ## The group side -/
 
 /-- `tr((A ⊕ 0 + N)²) = tr(A²)` for `N ∈ 𝔫`: `tr(N²) = 0` (`N` is nilpotent) and
@@ -385,7 +387,8 @@ theorem exists_pos_trace_sq_lt (hW : IsHypPlane d.QW) {c : Set (CliffordAlgebra 
     fun T hT htr => ?_⟩
   -- `tr(ad(T)²) = 2 α²`
   set α := QuadraticMap.polar d.QW (adV d.QW T f) f' with hα
-  have hsq : (adV d.QW T * adV d.QW T : Module.End F d.luoOf.W) = (α ^ 2) • (1 : Module.End F d.luoOf.W) := by
+  have hsq : (adV d.QW T * adV d.QW T : Module.End F d.luoOf.W) =
+      (α ^ 2) • (1 : Module.End F d.luoOf.W) := by
     obtain ⟨hYf, hYf'⟩ := LuoDatum.asW_hypPair_of_mem_soW hWL (hso T hT) hf hf' hp
     refine ext_hypPair hWL.1 hf hf' hp ?_ ?_
     · change adV d.QW T (adV d.QW T f) = (α ^ 2) • f
@@ -477,7 +480,9 @@ theorem exists_nhds_fst_mem_of_sliceV_conj (hW : IsHypPlane d.QW) {c : Set (Clif
   rw [← htr, hconj]
   simpa using hY
 
-/-- Near `0`, `e^{(T, 0)} ∈ A_G(F)` and `χ(e^{(T, 0)}) = 1` for `T ∈ so(W)` (`W` a hyperbolic plane). -/
+/-- **`χ(e^{(T, 0)}) = 1` near `0`**: for `T ∈ so(W)` near `0`, `e^{(T, 0)} ∈ A_G(F)` (`W` a
+hyperbolic plane, `eventually_expA_fst_mem_AG`) and it lies in `ker χ`, which is open in `A_G(F)`
+(`CentralCharOn.isOpen_ker`); `T ↦ (e^{(T,0)}, e^{(−T,0)})` is continuous at `0`. -/
 theorem exists_nhds_expA_fst_mem_AG_chi (hW : IsHypPlane d.QW) (χ : CentralCharOn d) :
     ∃ c ∈ 𝓝 (0 : CliffordAlgebra d.QW), ∀ T ∈ c, T ∈ soSub d.QW →
       ∃ a : ↥d.AG, (((a : ↥d.G) : d.ambientˣ) : d.ambient) =
@@ -550,19 +555,26 @@ theorem exists_nhds_expA_fst_mem_AG_chi (hW : IsHypPlane d.QW) (χ : CentralChar
     exact this
   exact ⟨_, hev, fun T hT => hT⟩
 
-/-- **`H(F) ∩ A_G(F)·exp(slice)` near `1`** (`W` a hyperbolic plane): if `a e^B ∈ H(F)` with
-`a ∈ A_G(F)` and `B = (0, B_V) ∈ 𝔤⁰` conjugate to a small element, then `B_V` is the
-`V`-component of an element of `𝔥⁰`. -/
-theorem exists_nhds_exists_lieH0_of_mul_AG_slice (hW : IsHypPlane d.QW) :
-    ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ B ∈ d.lie0, B.1 = 0 →
+/-- **`K(f, x) = K^Lie(f_ω ∘ slice, x)`** for `W` a hyperbolic plane and a slice neighbourhood `ω`
+(Thesis Prop 12.4.1(i) for this case), given the description of `H(F) ∩ A_G(F)·exp(slice)` near
+`1` (`hlog`: if `a e^B ∈ H(F)` with `a ∈ A_G(F)` and `B = (0, B_V) ∈ 𝔤⁰` conjugate to a small
+element, then `B_V` is the `V`-component of an element of `𝔥⁰`).
+
+Proof (as `kernelK_eq_kernelLie_liftLie`): on `S = {X ∈ 𝔥⁰ : (0, X_V) ∈ ω}`, `X_W` is small
+(`exists_nhds_fst_mem_of_sliceV_conj`), so `X` is conjugate to a small element and
+`e^X = e^{(X_W, 0)} e^{(0, X_V)}` with `e^{(X_W, 0)} ∈ ker χ ⊆ A_G(F)`
+(`exists_nhds_expA_fst_mem_AG_chi`, `exists_nhds_expA_fst_add_conj`); `X ↦ e^X A_{G,H}(F)` is a
+measurable embedding of `S` carrying `dX` to `dh`
+(`measurableSet_image_and_measH0_eq_haar_image_of_conj_small`,
+`exists_nhds_eq_of_expA_eq_mul_AGH`; continuity through `H(F)/A_{G,H}(F) ≅ U(F)SO(W)(F)`); the
+integrand of `K(f, x)` vanishes off its image (`hlog`, `A_G(F) ∩ H(F) = A_{G,H}(F)`), and the
+integrands agree (`χ`-equivariance, `xi_eq_xiLie_of_expA`). -/
+theorem kernelK_eq_kernelLie_sliceV_of_log (hW : IsHypPlane d.QW) (χ : CentralCharOn d)
+    (hlog : ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ B ∈ d.lie0, B.1 = 0 →
       (∃ (g₀ : ↥d.G), ∃ Y ∈ ω₀,
         B = ((g₀ : d.ambientˣ) : d.ambient) * Y * ((g₀⁻¹ : d.ambientˣ) : d.ambient)) →
       ∀ a ∈ d.AG, ∀ g : ↥d.G, ((g : d.ambientˣ) : d.ambient) = expA F B → a * g ∈ d.H →
-      ∃ X ∈ d.lieH0, X.2 = B.2 := by
-  sorry
-
-/-- **`K(f, x) = K^Lie(f_ω ∘ slice, x)`** for `W` a hyperbolic plane and a slice neighbourhood `ω`. -/
-theorem kernelK_eq_kernelLie_sliceV (hW : IsHypPlane d.QW) (χ : CentralCharOn d) :
+      ∃ X ∈ d.lieH0, X.2 = B.2) :
     ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ (ω : Set ↥d.lieZero) (Ω₀ : Set ↥d.G),
       (∀ X ∈ ω, ((X : ↥d.lieZero) : d.ambient).1 = 0) → IsClosed ω →
       (∀ (g : ↥d.G) (X : ↥d.lieZero), X ∈ ω → d.adLie0 g X ∈ ω) →
@@ -577,7 +589,7 @@ theorem kernelK_eq_kernelLie_sliceV (hW : IsHypPlane d.QW) (χ : CentralCharOn d
   letI := isTopologicalRing_of_moduleTopology F d.ambient
   obtain ⟨ω₁, hω₁, hmeas⟩ := d.measurableSet_image_and_measH0_eq_haar_image_of_conj_small
   obtain ⟨ω₂, hω₂, hinj⟩ := d.exists_nhds_eq_of_expA_eq_mul_AGH
-  obtain ⟨ω₃, hω₃, hlog⟩ := d.exists_nhds_exists_lieH0_of_mul_AG_slice hW
+  obtain ⟨ω₃, hω₃, hlog⟩ := hlog
   obtain ⟨Ua, hUa, hexpadd⟩ := d.exists_nhds_expA_fst_add_conj hW
   obtain ⟨cχ, hcχ, hχ⟩ := d.exists_nhds_expA_fst_mem_AG_chi hW χ
   obtain ⟨V, hV, hVV⟩ := exists_nhds_zero_half (inter_mem hω₁ hω₂)
@@ -828,30 +840,6 @@ theorem kernelK_eq_kernelLie_sliceV (hW : IsHypPlane d.QW) (χ : CentralCharOn d
   unfold kernelK kernelLie
   exact integral_eq_integral_of_measure_image_eq hSm hme hμ hg hφ hgφ
 
-/-- **The kernel identity (iii)** for `W` a hyperbolic plane. -/
-theorem kernelK_eq_Ig_of_hypW (hW : IsHypPlane d.QW) (χ : CentralCharOn d) :
-    ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ (ω : Set ↥d.lieZero) (Ω₀ : Set ↥d.G),
-      (∀ X ∈ ω, ((X : ↥d.lieZero) : d.ambient).1 = 0) → IsClosed ω →
-      (∀ (g : ↥d.G) (X : ↥d.lieZero), X ∈ ω → d.adLie0 g X ∈ ω) →
-      (∃ e : ↥ω ≃ₜ ↥Ω₀, ∀ X : ↥ω,
-        ((((e X : ↥Ω₀) : ↥d.G) : d.ambientˣ) : d.ambient) =
-          expA F ((X : ↥d.lieZero) : d.ambient)) →
-      IsInvariantClopen d ((d.AG : Set ↥d.G) * Ω₀) →
-      d.IsConjSmall ω₀ ω →
-      ∀ f ∈ ScuspTestFn d χ, Function.support f ⊆ (d.AG : Set ↥d.G) * Ω₀ →
-      IsTestFn (fun Z : ↥d.luoOf.soV => d.liftLie ω f (d.toSO.symm ⟨_, d.pair_zero_mem_lie Z⟩)) →
-      ∀ (I : d.luoOf.W1Input ψ) (j : d.HmodAGH ≃ₜ* ↥d.luoOf.UHbar),
-        (∀ h : ↥d.H,
-          ((j (QuotientGroup.mk h) : ↥d.luoOf.UHbar) : ↥d.luoOf.SOV) = d.toSOV (h : ↥d.G)) →
-        I.μUH = Measure.map j Measure.haar → I.ξc = (fun _ => 1) →
-        ∀ x : ↥d.G, kernelK d ψ f x =
-          I.Ig (fun _ => 1) (fun Z => d.liftLie ω f (d.toSO.symm ⟨_, d.pair_zero_mem_lie Z⟩))
-            (d.toSOV x) := by
-  obtain ⟨ω₀, hω₀, hK⟩ := d.kernelK_eq_kernelLie_sliceV ψ hW χ
-  refine ⟨ω₀, hω₀, fun ω Ω₀ h1 h2 h3 h4 h5 h6 f hf hs hφ I j hj hμ hξ x => ?_⟩
-  rw [hK ω Ω₀ h1 h2 h3 h4 h5 h6 f hf hs x]
-  exact d.kernelLie_sliceV_eq_Ig ψ I j hj hμ hξ _ hφ x
-
 /-- **From the kernel identity to `J`** (`W` a hyperbolic plane): if `K(f, x) = Φ(P(x))` for all
 `x ∈ G(F)`, then for the quotient measure `m` transported from `H(F)\G(F)/A_G(F)` by the
 homeomorphism `E` of `exists_w1Input_of_hypW`, `J(f) = ∫ Φ dm`, and integrability of `K(f, ·)`
@@ -882,42 +870,6 @@ theorem distribJ_eq_integral_of_kernelK_eq (χ : CentralCharOn d) {f : ↥d.G �
     exact integral_congr_ae (Eventually.of_forall fun q => (hcomp q).symm)
   · rw [hme.integrable_map_iff]
     exact hint.congr (Eventually.of_forall fun q => (hcomp q).symm)
-
-/-- **Conclusions (i) and (ii) of `exists_hypW_descent`** (`W` a hyperbolic plane), in a form
-whose smallness condition can be intersected with others: for a small slice neighbourhood `ω`,
-`f ∈ 𝒞_scusp` supported in `A_G(F)·exp(ω)` and the data of `exists_w1Input_of_hypW`,
-`J(f) = ∫ I(1, φ, g) dm(g)` with `φ = f_ω ∘ σ`, and integrability transfers. -/
-theorem distribJ_eq_integral_Ig_of_hypW (hW : IsHypPlane d.QW) (χ : CentralCharOn d) :
-    ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ (ω : Set ↥d.lieZero) (Ω₀ : Set ↥d.G),
-      (∀ X ∈ ω, ((X : ↥d.lieZero) : d.ambient).1 = 0) → IsClosed ω →
-      (∀ (g : ↥d.G) (X : ↥d.lieZero), X ∈ ω → d.adLie0 g X ∈ ω) →
-      (∃ e : ↥ω ≃ₜ ↥Ω₀, ∀ X : ↥ω,
-        ((((e X : ↥Ω₀) : ↥d.G) : d.ambientˣ) : d.ambient) =
-          expA F ((X : ↥d.lieZero) : d.ambient)) →
-      IsInvariantClopen d ((d.AG : Set ↥d.G) * Ω₀) →
-      d.IsConjSmall ω₀ ω →
-      ∀ f ∈ ScuspTestFn d χ, Function.support f ⊆ (d.AG : Set ↥d.G) * Ω₀ →
-      IsTestFn (fun Z : ↥d.luoOf.soV => d.liftLie ω f (d.toSO.symm ⟨_, d.pair_zero_mem_lie Z⟩)) →
-      ∀ (I : d.luoOf.W1Input ψ) (j : d.HmodAGH ≃ₜ* ↥d.luoOf.UHbar)
-        (E : d.HGQuot ≃ₜ CosetSpace d.luoOf.UHbar.subtype),
-        I.ξc = (fun _ => 1) →
-        (∀ h : ↥d.H,
-          ((j (QuotientGroup.mk h) : ↥d.luoOf.UHbar) : ↥d.luoOf.SOV) = d.toSOV (h : ↥d.G)) →
-        I.μUH = Measure.map j Measure.haar → I.m = Measure.map E d.weilMeasureHG →
-        (∀ K : ↥d.luoOf.SOV → ℂ, (∀ s ∈ d.luoOf.UHbar, ∀ x, K (s * x) = K x) →
-          ∀ q, K (CosetSpace.out d.luoOf.UHbar.subtype (E q)) = K (d.toSOV (d.repHG q))) →
-        distribJ d ψ f = ∫ q, I.Ig (fun _ => 1)
-            (fun Z => d.liftLie ω f (d.toSO.symm ⟨_, d.pair_zero_mem_lie Z⟩))
-            (CosetSpace.out d.luoOf.UHbar.subtype q) ∂I.m ∧
-          (Integrable (fun q : d.HGQuot => kernelK d ψ f (d.repHG q)) d.weilMeasureHG →
-            Integrable (fun q => I.Ig (fun _ => 1)
-              (fun Z => d.liftLie ω f (d.toSO.symm ⟨_, d.pair_zero_mem_lie Z⟩))
-              (CosetSpace.out d.luoOf.UHbar.subtype q)) I.m) := by
-  obtain ⟨ω₀, hω₀, hK⟩ := d.kernelK_eq_Ig_of_hypW ψ hW χ
-  refine ⟨ω₀, hω₀, fun ω Ω₀ h1 h2 h3 h4 h5 h6 f hf hs hφ I j E hξ hj hμ hm hE => ?_⟩
-  rw [hm]
-  exact d.distribJ_eq_integral_of_kernelK_eq ψ χ hf.2.1 E hE _
-    (hK ω Ω₀ h1 h2 h3 h4 h5 h6 f hf hs hφ I j hj hμ hξ)
 
 end GGPData
 
