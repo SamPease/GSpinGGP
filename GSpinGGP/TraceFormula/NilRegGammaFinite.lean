@@ -73,6 +73,23 @@ theorem mem_soSub_of_isNilpotent [Module.Finite K V] {Q : QuadraticForm K V} {X 
 
 end KillPart
 
+/-! ## `O_ν` only depends on the square class of `ν` -/
+
+section OrbitNu
+
+variable {F : Type*} [NontriviallyNormedField F] [LocalField F]
+
+/-- `IsInOrbitNu Q U ν N` implies `IsInOrbitNu Q U (c² ν) N` for `c ≠ 0` (replace `e` by `c e`). -/
+theorem isInOrbitNu_mul_sq {V : Type*} [AddCommGroup V] [Module F V] {Q : QuadraticForm F V}
+    {U : Submodule F V} {ν c : F} (hc : c ≠ 0) {N : V →ₗ[F] V} (h : IsInOrbitNu Q U ν N) :
+    IsInOrbitNu Q U (c ^ 2 * ν) N := by
+  obtain ⟨d₀, U₁, h1, h2, h3, h4, h5, h6, h7, h8, e, he, hQe, hs⟩ := h
+  refine ⟨d₀, U₁, h1, h2, h3, h4, h5, h6, h7, h8, c • e, U₁.smul_mem c he, ?_, ?_⟩
+  · rw [QuadraticMap.map_smul, hQe, smul_eq_mul, sq]
+  · rwa [Submodule.span_singleton_smul_eq (IsUnit.mk0 c hc)]
+
+end OrbitNu
+
 namespace GGPData
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F] (d : GGPData F)
