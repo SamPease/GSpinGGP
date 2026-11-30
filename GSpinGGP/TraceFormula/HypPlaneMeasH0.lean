@@ -377,7 +377,78 @@ theorem exists_rect_map_toSoWLieU_measH0 (ψ : NontrivialAddChar F) (I : d.luoOf
   have hsU' : s ≤ sU := (min_le_left _ _).trans (min_le_right _ _)
   have hsH' : s ≤ sH := (min_le_right _ _).trans (min_le_left _ _)
   have hsR' : s ≤ sR := (min_le_right _ _).trans (min_le_right _ _)
-  sorry
+  -- the rectangle `R = A_s × B_s`
+  have hextc : Continuous fun Y : ↥d.luoOf.soW => d.luoOf.extLieV (Y : d.luoOf.EndW) :=
+    (IsModuleTopology.continuous_of_linearMap d.luoOf.extLieV).comp continuous_subtypeVal
+  have hAm : MeasurableSet (A s) :=
+    (isClosed_le (continuous_norm.comp ((continuous_lmulPi F).comp hextc))
+      continuous_const).measurableSet
+  have hBm : MeasurableSet (B s) :=
+    (isClosed_le (continuous_norm.comp ((continuous_lmulPi F).comp continuous_subtypeVal))
+      continuous_const).measurableSet
+  have hRV : A s ×ˢ B s ⊆ {p | d.toSoWLieU.symm p ∈ WH} ∩ O𝔥 ×ˢ O𝔲 :=
+    (Set.prod_mono (fun Y (hY : Y ∈ A s) => show Y ∈ A sR from le_trans hY hsR')
+      (fun N (hN : N ∈ B s) => show N ∈ B sR from le_trans hN hsR')).trans hsRV
+  have h0A : (0 : ↥d.luoOf.soW) ∈ A s := by
+    show ‖lmulPi F (d.luoOf.extLieV ((0 : ↥d.luoOf.soW) : d.luoOf.EndW))‖ ≤ s
+    rw [ZeroMemClass.coe_zero, map_zero, lmulPi_zero, norm_zero]; exact hs0.le
+  have h0B : (0 : ↥d.luoOf.lieU) ∈ B s := by
+    show ‖lmulPi F ((0 : ↥d.luoOf.lieU) : d.luoOf.EndV)‖ ≤ s
+    rw [ZeroMemClass.coe_zero, lmulPi_zero, norm_zero]; exact hs0.le
+  have hAO : A s ⊆ O𝔥 := fun Y hY => (hRV (Set.mk_mem_prod hY h0B)).2.1
+  have hBO : B s ⊆ O𝔲 := fun N hN => (hRV (Set.mk_mem_prod h0A hN)).2.2
+  have hAn : A s ∈ 𝓝 (0 : ↥d.luoOf.soW) := by
+    have h := ((continuous_lmulPi F).comp hextc).tendsto' (0 : ↥d.luoOf.soW) 0
+      (by simp [lmulPi_zero])
+    filter_upwards [h (Metric.closedBall_mem_nhds 0 hs0)] with Y hY
+    exact mem_closedBall_zero_iff.1 hY
+  have hBn : B s ∈ 𝓝 (0 : ↥d.luoOf.lieU) := by
+    have h := ((continuous_lmulPi F).comp continuous_subtypeVal).tendsto' (0 : ↥d.luoOf.lieU) 0
+      (by simp [lmulPi_zero])
+    filter_upwards [h (Metric.closedBall_mem_nhds 0 hs0)] with N hN
+    exact mem_closedBall_zero_iff.1 hN
+  have hAc : IsCompact (A s) := by
+    have he : Topology.IsClosedEmbedding fun Y : ↥d.luoOf.soW => d.luoOf.extLieV (Y : d.luoOf.EndW) :=
+      LinearMap.isClosedEmbedding_of_injective (f := d.luoOf.extLieV ∘ₗ d.luoOf.soW.toSubmodule.subtype)
+        (LinearMap.ker_eq_bot'.2 fun Y hY => Subtype.ext (by
+          have := congrArg d.luoOf.comprW hY
+          simpa [d.luoOf.comprW_extLieV] using this))
+    exact he.isCompact_preimage (d.isCompact_lmulPi_closedBall s)
+  have hBc : IsCompact (B s) := by
+    have he : Topology.IsClosedEmbedding fun N : ↥d.luoOf.lieU => (N : d.luoOf.EndV) :=
+      LinearMap.isClosedEmbedding_of_injective (f := d.luoOf.lieU.subtype)
+        (Submodule.ker_subtype _)
+    exact he.isCompact_preimage (d.isCompact_lmulPi_closedBall s)
+  refine ⟨A s ×ˢ B s, hAm.prod hBm, ?_, ?_, ?_⟩
+  · rw [Measure.prod_prod]
+    exact mul_ne_zero (Measure.measure_pos_of_mem_nhds _ hAn).ne'
+      (Measure.measure_pos_of_mem_nhds _ hBn).ne'
+  · rw [Measure.prod_prod]
+    exact ENNReal.mul_ne_top hAc.measure_lt_top.ne hBc.measure_lt_top.ne
+  -- the two images
+  set Q : Set d.HmodAGH := {q | ∃ X ∈ d.toSoWLieU ⁻¹' (A s ×ˢ B s), ∃ h : ↥d.H,
+    (((h : ↥d.G) : d.ambientˣ) : d.ambient) = expA F ((X : ↥d.lieH0) : d.ambient) ∧
+      q = (h : d.HmodAGH)} with hQdef
+  set eA : Set ↥d.luoOf.Hbar' := {h | ∃ Y ∈ A s, ((((h : ↥d.luoOf.SOV) : d.luoOf.EndVˣ)) :
+    d.luoOf.EndV) = expA F (d.luoOf.ofV (d.luoOf.extLie (d.luoOf.asW (Y : d.luoOf.EndW))))}
+    with heAdef
+  set eB : Set ↥d.luoOf.Ubar := {u | ∃ N ∈ B s, ((((u : ↥d.luoOf.SOV) : d.luoOf.EndVˣ)) :
+    d.luoOf.EndV) = expA F (N : d.luoOf.EndV)} with heBdef
+  have hset : j '' Q = {x | ∃ u ∈ eB, ∃ h ∈ eA, x = Subgroup.inclusion d.luoOf.Ubar_le_UHbar u *
+      Subgroup.inclusion d.luoOf.Hbar'_le_UHbar h} := by
+    sorry
+  have hκm : Measurable d.toSoWLieU := d.toSoWLieU.continuous.measurable
+  have hpre : d.toSoWLieU ⁻¹' (A s ×ˢ B s) ⊆ UH := fun X hX => by
+    have := (hRV hX).1
+    simp only [Set.mem_ofPred_eq, ContinuousLinearEquiv.symm_apply_apply] at this
+    exact this.1.1.2
+  rw [Measure.map_apply hκm (hAm.prod hBm), hUS _ (hκm (hAm.prod hBm)) hpre, Measure.prod_prod,
+    hO𝔥S _ hAm hAO, hO𝔲S _ hBm hBO]
+  rw [mul_comm (I.μH _), ← I.μUH_mul, ← hset, hμ,
+    show Measure.map j Measure.haar = Measure.map j.toHomeomorph.toMeasurableEquiv Measure.haar
+      from rfl, MeasurableEquiv.map_apply]
+  congr 1
+  exact (j.injective.preimage_image Q).symm
 
 /-- **`dX` on `𝔥⁰` is `dY dN` on `so(W) × 𝔲`** for the measures of a `W1Input` whose measure on
 `U(F)SO(W)(F)` is the push-forward of the Haar measure of `H(F)/A_{G,H}(F)`: both are additive Haar
