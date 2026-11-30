@@ -140,9 +140,18 @@ theorem flagStab_mapsTo_flagWt {F : IsotropicFlag Q} {g : GSpin Q} (hg : g ∈ f
 
 variable [FiniteDimensional K V]
 
-theorem exists_flagSplitting (hQ : IsNondeg Q) (F : IsotropicFlag Q) :
+/-- **A flag splitting adapted to a nondegenerate subspace orthogonal to the flag**: for a
+nondegenerate subspace `Wt` orthogonal to the top `Z` of the flag there is a splitting `(b, wt)` of
+the flag such that every vector of `Wt` has weight-zero coordinates only, and the number of
+weight-zero basis vectors is `dim V − 2 dim Z`.  Take an adapted basis `eᵢ` of `Z`, dual vectors
+`fᵢ` chosen in `Wtᗮ` (extend the coordinates of `Z` by `0` on `Wt`, then correct to make the `fᵢ`
+isotropic), and a basis of `X = (Z + span f)ᗮ ⊇ Wt`. -/
+theorem exists_flagSplitting_of_orth (hQ : IsNondeg Q) (F : IsotropicFlag Q)
+    (Wt : Submodule K V) (horth : ∀ w ∈ Wt, ∀ z ∈ F.top, bform Q w z = 0)
+    (hnd : ∀ w ∈ Wt, (∀ w' ∈ Wt, bform Q w w' = 0) → w = 0) :
     ∃ (ι : Type u) (_ : Fintype ι) (_ : DecidableEq ι) (b : Basis ι K V) (wt : ι → ℤ),
-      IsFlagSplitting F b wt := by
+      IsFlagSplitting F b wt ∧ (∀ w ∈ Wt, ∀ i, wt i ≠ 0 → b.repr w i = 0) ∧
+      Fintype.card {i // wt i = 0} + 2 * finrank K F.top = finrank K V := by
   classical
   set Z := F.top with hZdef
   have hZiso : IsTotallyIsotropic Q Z := F.isotropic _
@@ -178,13 +187,35 @@ theorem exists_flagSplitting (hQ : IsNondeg Q) (F : IsotropicFlag Q) :
     simp only [Basis.coord_apply]
     exact h.symm
   -- dual vectors
-  have hext : ∀ i, ∃ φ : V →ₗ[K] K, φ ∘ₗ Z.subtype = e.coord i := fun i =>
-    LinearMap.exists_extend (e.coord i)
-  choose φ hφ using hext
+  have hZW : ∀ {z : V}, z ∈ Z → z ∈ Wt → z = 0 := fun hz hw =>
+    hnd _ hw fun w' hw' => by rw [hsymm]; exact horth w' hw' _ hz
+  -- extend `coord_i` from `Z` by zero on `Wt`, through `V ⧸ Wt`
+  have hinj : Function.Injective (Wt.mkQ ∘ₗ Z.subtype) := by
+    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+    intro z hz
+    rw [LinearMap.comp_apply, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at hz
+    exact Subtype.ext (hZW z.2 hz)
+  have hext : ∀ i, ∃ φ : V →ₗ[K] K, φ ∘ₗ Z.subtype = e.coord i ∧ ∀ w ∈ Wt, φ w = 0 := fun i => by
+    obtain ⟨ψ, hψ⟩ := LinearMap.exists_extend
+      ((e.coord i) ∘ₗ (LinearEquiv.ofInjective _ hinj).symm.toLinearMap)
+    refine ⟨ψ ∘ₗ Wt.mkQ, ?_, fun w hw => ?_⟩
+    · ext z
+      have := congr($hψ ⟨_, LinearMap.mem_range_self _ z⟩)
+      simp only [LinearMap.comp_apply, Submodule.subtype_apply] at this
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, Submodule.subtype_apply]
+      convert this using 2
+      simp only [LinearEquiv.coe_coe]
+      rw [eq_comm, LinearEquiv.symm_apply_eq]
+      rfl
+    · rw [LinearMap.comp_apply, Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero _).2 hw,
+        map_zero]
+  choose φ hφ hφW using hext
   let f' : s → V := fun i => ((bform Q).toDual hQ).symm (φ i)
   have hf'z : ∀ i (z : Z), bform Q (f' i) z = e.coord i z := by
     intro i z
     exact (LinearMap.BilinForm.apply_toDual_symm_apply (hB := hQ) _ _).trans congr($(hφ i) z)
+  have hf'W : ∀ i, ∀ w ∈ Wt, bform Q (f' i) w = 0 := fun i w hw =>
+    (LinearMap.BilinForm.apply_toDual_symm_apply (hB := hQ) _ _).trans (hφW i w hw)
   let f : s → V := fun i => f' i - (⅟2 : K) • ∑ l, bform Q (f' l) (f' i) • ((e l : Z) : V)
   have hfz : ∀ i (z : Z), bform Q (f i) z = e.coord i z := by
     intro i z
@@ -225,7 +256,7 @@ theorem exists_flagSplitting (hQ : IsNondeg Q) (F : IsotropicFlag Q) :
   let X := LinearMap.ker πX
   have hX : ∀ {x : V}, x ∈ X ↔ (∀ i, bform Q (e i) x = 0) ∧ ∀ i, bform Q (f i) x = 0 := by
     intro x
-    simp [X, πX, Prod.ext_iff, funext_iff]
+    simp [X, πX, funext_iff]
   have hXZ : ∀ {x : V}, x ∈ X → ∀ z : Z, bform Q z x = 0 := by
     intro x hx z
     rw [hZsum z]
@@ -250,14 +281,14 @@ theorem exists_flagSplitting (hQ : IsNondeg Q) (F : IsotropicFlag Q) :
       intro j
       have h := hpair (e j)
       simp only [Fintype.sum_sum_type, c, hBZ (e j).2 (e _).2, hef, (hX.1 (bX _).2).1, mul_zero,
-        Finset.sum_const_zero, zero_add, add_zero, mul_ite, mul_one, Finset.sum_ite_eq, Finset.sum_ite_eq',
+        Finset.sum_const_zero, zero_add, add_zero, mul_ite, mul_one, Finset.sum_ite_eq,
         Finset.mem_univ, ite_true] at h
       exact h
     have hB : ∀ j, g (Sum.inl j) = 0 := by
       intro j
       have h := hpair (f j)
       simp only [Fintype.sum_sum_type, c, hfe, hff, (hX.1 (bX _).2).2, mul_zero,
-        Finset.sum_const_zero, zero_add, add_zero, mul_ite, mul_one, Finset.sum_ite_eq, Finset.sum_ite_eq',
+        Finset.sum_const_zero, add_zero, mul_ite, mul_one, Finset.sum_ite_eq',
         Finset.mem_univ, ite_true] at h
       exact h
     have hC : ∀ k, g (Sum.inr (Sum.inr k)) = 0 := by
@@ -277,11 +308,11 @@ theorem exists_flagSplitting (hQ : IsNondeg Q) (F : IsotropicFlag Q) :
     constructor
     · intro j
       simp only [map_sub, map_sum, map_smul, smul_eq_mul, hBZ (e j).2 (e _).2, mul_zero,
-        Finset.sum_const_zero, sub_zero, hef, mul_ite, mul_one, Finset.sum_ite_eq, Finset.sum_ite_eq',
+        Finset.sum_const_zero, sub_zero, hef, mul_ite, mul_one, Finset.sum_ite_eq,
         Finset.mem_univ, ite_true, sub_self]
     · intro j
       simp only [map_sub, map_sum, map_smul, smul_eq_mul, hfe, hff, mul_zero,
-        Finset.sum_const_zero, sub_zero, mul_ite, mul_one, Finset.sum_ite_eq, Finset.sum_ite_eq',
+        Finset.sum_const_zero, mul_ite, mul_one, Finset.sum_ite_eq',
         Finset.mem_univ, ite_true, sub_self]
   have hsp : ⊤ ≤ Submodule.span K (Set.range c) := by
     intro v _
@@ -315,13 +346,13 @@ theorem exists_flagSplitting (hQ : IsNondeg Q) (F : IsotropicFlag Q) :
     intro v i
     rw [hpairb]
     simp only [Fintype.sum_sum_type, c, hBZ (e i).2 (e _).2, hef, (hX.1 (bX _).2).1, mul_zero,
-      Finset.sum_const_zero, zero_add, add_zero, mul_ite, mul_one, Finset.sum_ite_eq, Finset.sum_ite_eq',
+      Finset.sum_const_zero, zero_add, add_zero, mul_ite, mul_one, Finset.sum_ite_eq,
       Finset.mem_univ, ite_true]
   have hrepr_e : ∀ v i, b.repr v (Sum.inl i) = bform Q (f i) v := by
     intro v i
     rw [hpairb]
     simp only [Fintype.sum_sum_type, c, hfe, hff, (hX.1 (bX _).2).2, mul_zero,
-      Finset.sum_const_zero, zero_add, add_zero, mul_ite, mul_one, Finset.sum_ite_eq, Finset.sum_ite_eq',
+      Finset.sum_const_zero, add_zero, mul_ite, mul_one, Finset.sum_ite_eq',
       Finset.mem_univ, ite_true]
   have hrepr_Z : ∀ (z : Z) k, b.repr z (Sum.inr (Sum.inr k)) = 0 := by
     intro z k
@@ -334,7 +365,29 @@ theorem exists_flagSplitting (hQ : IsNondeg Q) (F : IsotropicFlag Q) :
     intro w hw v hv
     show v ∈ F.top
     rw [← F.flagWt_one]; exact F.flagWt_anti hw hv
-  refine ⟨_, inferInstance, inferInstance, b, wt, ⟨?_, ?_, ?_, ?_⟩⟩
+  have hfW : ∀ i, ∀ w ∈ Wt, bform Q (f i) w = 0 := fun i w hw => by
+    simp only [f, map_sub, map_smul, map_sum, LinearMap.sub_apply, LinearMap.smul_apply,
+      LinearMap.sum_apply, hf'W i w hw, smul_eq_mul]
+    simp [hsymm _ w, horth w hw _ (e _).2]
+  have hWX : Wt ≤ X := fun w hw =>
+    hX.2 ⟨fun i => by rw [hsymm]; exact horth w hw _ (e i).2, fun i => hfW i w hw⟩
+  have hcard : Fintype.card s = finrank K Z := (finrank_eq_card_basis e).symm
+  have hwt1' : ∀ i, wtE i ≠ 0 := fun i => by have := hwt1 i; omega
+  have hwt1'' : ∀ i, -wtE i ≠ 0 := fun i => by have := hwt1 i; omega
+  have hcard0 : Fintype.card {i // wt i = 0} = finrank K X := by
+    rw [Fintype.card_subtype, Finset.card_filter, Fintype.sum_sum_type, Fintype.sum_sum_type]
+    simp [wt, hwt1', hwt1'']
+  have hdimV : Fintype.card {i // wt i = 0} + 2 * finrank K Z = finrank K V := by
+    rw [hcard0, finrank_eq_card_basis b, ← hcard]
+    simp only [Fintype.card_sum, Fintype.card_fin]
+    ring
+  have hrepr_W : ∀ w ∈ Wt, ∀ i, wt i ≠ 0 → b.repr w i = 0 := by
+    intro w hw
+    rintro (i | i | k) hi
+    · rw [hrepr_e]; exact (hX.1 (hWX hw)).2 i
+    · rw [hrepr_f]; exact (hX.1 (hWX hw)).1 i
+    · exact absurd rfl hi
+  refine ⟨_, inferInstance, inferInstance, b, wt, ⟨?_, ?_, ?_, ?_⟩, hrepr_W, hdimV⟩
   · rintro (i | i | k) <;> rw [hb]
     · exact he' i
     · show f i ∈ flagWt F (-wtE i)
@@ -373,6 +426,16 @@ theorem exists_flagSplitting (hQ : IsNondeg Q) (F : IsotropicFlag Q) :
       rw [hsymm]; exact (hX.1 (bX k).2).2 j
     · exact absurd (by simp [wt]) hij
   · simp [wt, Fintype.sum_sum_type]
+
+/-- **A splitting of the weight filtration of an isotropic flag**: the case `Wt = 0` of
+`exists_flagSplitting_of_orth`. -/
+theorem exists_flagSplitting (hQ : IsNondeg Q) (F : IsotropicFlag Q) :
+    ∃ (ι : Type u) (_ : Fintype ι) (_ : DecidableEq ι) (b : Basis ι K V) (wt : ι → ℤ),
+      IsFlagSplitting F b wt := by
+  obtain ⟨ι, hι, hd, b, wt, hs, -⟩ := exists_flagSplitting_of_orth hQ F ⊥
+    (fun w hw z _ => by rw [(Submodule.mem_bot K).1 hw, map_zero, LinearMap.zero_apply])
+    (fun w hw _ => (Submodule.mem_bot K).1 hw)
+  exact ⟨ι, hι, hd, b, wt, hs⟩
 
 end Splitting
 
