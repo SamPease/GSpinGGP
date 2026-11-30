@@ -8,6 +8,7 @@ import GSpinGGP.TraceFormula.TorusDescent
 import GSpinGGP.Literature.BPQuasiCharacter
 import GSpinGGP.Foundations.CharpolyLimit
 import GSpinGGP.Foundations.ExpHaar
+import GSpinGGP.TraceFormula.NilRegGammaFinite
 
 /-!
 # The bound on `(D^G)^{1/2} c_{θ,O_t}(t)` on `T_♮`
@@ -712,8 +713,8 @@ theorem norm_sqrt_weylDisc_mul_germ_le_of_eq (hθ : IsQuasiCharacter d.G d.lie d
 every `t ∈ Γ(G,H)` with `T_t = T_x`, every neighbourhood `U` of `t` and every `B ≥ 0` bounding
 `(D^G)^{1/2}|θ|` on the regular points of `U`, `D^G(t)^{1/2} |c_{θ,O_t}(t)| ≤ K B`. The
 centralizers and `O_t` do not depend on `t ∈ T_♮`, so the directions and constants of
-`exists_finset_bound_nilReg_coeff` at `x` serve every `t`. Status: proved from `finite_nilReg`
-(SORRY). -/
+`exists_finset_bound_nilReg_coeff` at `x` serve every `t`; `Nil_reg(𝔤_x)` is finite at
+`x ∈ Γ(G,H)` (`finite_nilReg_diag_of_isGammaElt`). -/
 theorem exists_uniform_germ_bound (hθ : IsQuasiCharacter d.G d.lie d.bilin ψ θ)
     {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt x) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ t : ↥(GSpin d.QW), d.IsGammaElt t → d.torusOf t = d.torusOf x →
@@ -735,7 +736,7 @@ theorem exists_uniform_germ_bound (hθ : IsQuasiCharacter d.G d.lie d.bilin ψ �
       orbitChoice_heq_of_torusOf_eq d hx ht htx hT⟩
   by_cases hO₀ : orbitChoice d x ∈ NilReg (grpCentralizer d.G (d.diag x : d.ambientˣ))
       (lieCentralizer d.lie ((d.diag x : d.ambientˣ) : d.ambient))
-  · set s := (finite_nilReg d (d.diag x) hx₀).toFinset
+  · set s := (d.finite_nilReg_diag_of_isGammaElt hx).toFinset
     have hs : ∀ O, O ∈ s ↔ O ∈ NilReg (grpCentralizer d.G (d.diag x : d.ambientˣ))
         (lieCentralizer d.lie ((d.diag x : d.ambientˣ) : d.ambient)) := fun O =>
       Set.Finite.mem_toFinset _
@@ -772,7 +773,7 @@ on `T(F)` is `A_{G,H}(F)`-invariant and bounded near every point of `T(F)`: at `
 Prop 4.1.1(ii) (`bp_sqrt_weylDisc_mul_locallyBounded`) bounds `(D^G)^{1/2}|θ|` on the regular points
 of a neighbourhood `U` of `t₁`, and `exists_uniform_germ_bound` converts this into a bound at every
 `t ∈ T_♮` near `t₁`. As `T(F)/A_{G,H}(F)` is compact, the function is bounded
-(`exists_bound_of_locallyBounded`). Status: proved from `finite_nilReg` (SORRY). -/
+(`exists_bound_of_locallyBounded`). -/
 theorem germ_bound_of_mem_QC_aux {χ : CentralCharOn d} {θ : ↥d.G → ℂ} (hθ : θ ∈ QC d χ)
     (T : Subgroup ↥(GSpin d.QW)) :
     ∃ C : ℝ, ∀ t : ↥(GSpin d.QW), d.IsGammaElt t → d.torusOf t = T →

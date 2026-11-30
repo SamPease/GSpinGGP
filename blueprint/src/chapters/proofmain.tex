@@ -109,8 +109,22 @@ For semisimple $x\in G(F)$ the set $\mathrm{Nil}_{\mathrm{reg}}(\mathfrak g_x)$ 
 $G_x(F)$-orbits is finite.
 \end{lemma}
 \begin{proof}
-Not yet formalized. The regular nilpotent elements form one geometric orbit, whose rational orbits are
+Not yet formalized, and not used by the main theorem. The regular nilpotent elements form one geometric orbit, whose rational orbits are
 indexed by a subset of $H^1(F,Z_{G_x}(N))$, finite by Borel--Serre (1964), Thm.~6.1.
+\end{proof}
+
+\begin{lemma}[Finitely many regular nilpotent orbits at $\Gamma(G,H)$]
+\label{finite_nilReg_diag_of_isGammaElt}
+\lean{GSpinGGP.GGPData.finite_nilReg_diag_of_isGammaElt}
+\leanok
+\uses{GGPData, gspin}
+For $x\in\Gamma(G,H)$ the set $\mathrm{Nil}_{\mathrm{reg}}(\mathfrak g_x)$ is finite.
+\end{lemma}
+\begin{proof}
+\leanok
+A regular nilpotent element of $\mathfrak g_x$ vanishes on $W''_x$ and is regular on $W'_x$ and on $V'_x$; two of them
+lying in the same orbit $O_\nu$ on the even factor are $G_x(F)$-conjugate, and every one lies in some $O_\nu$.
+The class of $\nu$ in $F^\times/F^{\times2}$, a finite group, separates the orbits.
 \end{proof}
 
 \begin{lemma}[Regular germs of a stable quasi-character]
@@ -151,9 +165,10 @@ $c_{\theta',\mathcal O'}(y)=c_{\theta,\mathcal O}(x)$ for all regular $\mathcal 
 \end{theorem}
 \begin{proof}
 \leanok
-\uses{bp_germAvg_transfer, germ_eq_germ_of_stable, finite_nilReg}
-Each regular germ of $\theta$ and of $\theta'$ equals the average (Lemmas~\ref{germ_eq_germ_of_stable}
-and~\ref{finite_nilReg}); apply Theorem~\ref{bp_germAvg_transfer}.
+\uses{bp_germAvg_transfer, germ_eq_germ_of_stable}
+Each regular germ of $\theta$ and of $\theta'$ equals the average (Lemma~\ref{germ_eq_germ_of_stable}; if
+$\mathrm{Nil}_{\mathrm{reg}}$ is infinite, all its germs vanish, and so does the average); apply
+Theorem~\ref{bp_germAvg_transfer}.
 \end{proof}
 
 \begin{proposition}[Germ transfer for packets]
