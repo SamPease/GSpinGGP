@@ -12,6 +12,13 @@ plane):
 
 * `W1Input.μUH_eq_map_prod`, `W1Input.μUH_mul`: `d(uh) = du dh` as measures, and on products.
 * `GGPData.eventually_toSOV_eq_expA`: `P(e^X) = e^{ad X_V}` near `0`.
+* `LuoDatum.IsComprMul`, `LuoDatum.eventually_comprLie_expA`: the compression to `W` is
+  multiplicative on endomorphisms mapping `W` into `W ⊕ Z_r` and preserving `Z_r`, and commutes
+  with `exp` there.
+* `GGPData.exists_rect_map_toSoWLieU_measH0`: on `R = A_s × B_s` (`lmulPi`-balls), the sets
+  `{e^{Y ⊕ 0 + N}}` and `e^{B_s} e^{A_s}` coincide, so `ad_* dX(R) = (dY dN)(R)`.
+* `GGPData.map_toSoWLieU_measH0`: **`ad_* dX = dY dN`** (Haar uniqueness).
+* `GGPData.kernelLie_sliceV_eq_Ig`: the Lie side of the kernel identity.
 -/
 
 noncomputable section
@@ -193,7 +200,8 @@ theorem _root_.GSpinGGP.exists_lmulPi_sub_one_le_subset {A : Type*} [Ring A] [Al
     MulOpposite.continuous_op.continuousAt.preimage_mem_nhds (by simpa using hV₂)
   have hsh : (fun a : A => a + 1) ⁻¹' (V₁ ∩ (fun a : A => MulOpposite.op a) ⁻¹' V₂) ∈
       𝓝 (0 : A) :=
-    (continuous_id.add continuous_const : Continuous fun a : A => a + 1).continuousAt.preimage_mem_nhds
+    (continuous_id.add continuous_const :
+      Continuous fun a : A => a + 1).continuousAt.preimage_mem_nhds
       (by show _ ∈ 𝓝 ((0 : A) + 1); rw [zero_add]; exact inter_mem hV₁ h₂)
   obtain ⟨s, hs, hsV⟩ := exists_lmulPi_ball_subset F hsh
   refine ⟨min s (1 / 2), lt_min hs (by norm_num), fun x hx => hO'O (hV'O (hV ⟨?_, ?_⟩))⟩
@@ -408,8 +416,10 @@ theorem exists_rect_map_toSoWLieU_measH0 (ψ : NontrivialAddChar F) (I : d.luoOf
     filter_upwards [h (Metric.closedBall_mem_nhds 0 hs0)] with N hN
     exact mem_closedBall_zero_iff.1 hN
   have hAc : IsCompact (A s) := by
-    have he : Topology.IsClosedEmbedding fun Y : ↥d.luoOf.soW => d.luoOf.extLieV (Y : d.luoOf.EndW) :=
-      LinearMap.isClosedEmbedding_of_injective (f := d.luoOf.extLieV ∘ₗ d.luoOf.soW.toSubmodule.subtype)
+    have he : Topology.IsClosedEmbedding
+        fun Y : ↥d.luoOf.soW => d.luoOf.extLieV (Y : d.luoOf.EndW) :=
+      LinearMap.isClosedEmbedding_of_injective
+        (f := d.luoOf.extLieV ∘ₗ d.luoOf.soW.toSubmodule.subtype)
         (LinearMap.ker_eq_bot'.2 fun Y hY => Subtype.ext (by
           have := congrArg d.luoOf.comprW hY
           simpa [d.luoOf.comprW_extLieV] using this))
@@ -523,7 +533,65 @@ theorem exists_rect_map_toSoWLieU_measH0 (ψ : NontrivialAddChar F) (I : d.luoOf
       refine ⟨N', ?_, hN'v.symm⟩
       show ‖lmulPi F (N' : d.luoOf.EndV)‖ ≤ s
       rw [← hexp1 _ hlog, hN'v]; exact hu1
-    · sorry
+    · rintro ⟨u, ⟨N', hN', hu⟩, h', ⟨Y, hY, hh'⟩, rfl⟩
+      -- `Y` satisfies the conditions of `W1`
+      have hYW1 : (Y : d.luoOf.EndW) ∈ W1 := by
+        have h3 := (hRV (Set.mk_mem_prod hY h0B)).1.2.2.2
+        rwa [ContinuousLinearEquiv.apply_symm_apply] at h3
+      have ha : ‖lmulPi F ((((u : ↥d.luoOf.SOV) : d.luoOf.EndVˣ) : d.luoOf.EndV) - 1)‖ ≤ s := by
+        rw [hu, hexp1 _ (hN'.trans hsr)]; exact hN'
+      have hb : ‖lmulPi F ((((h' : ↥d.luoOf.SOV) : d.luoOf.EndVˣ) : d.luoOf.EndV) - 1)‖ ≤ s := by
+        rw [hh', show d.luoOf.ofV (d.luoOf.extLie (d.luoOf.asW (Y : d.luoOf.EndW))) =
+          d.luoOf.extLieV (Y : d.luoOf.EndW) from rfl, hexp1 _ (hY.trans hsr)]; exact hY
+      have hx1 := hmul s hsr _ _ ha hb
+      obtain ⟨_, ⟨X, hXW, rfl⟩, hxj⟩ := hsHO (Subgroup.inclusion d.luoOf.Ubar_le_UHbar u *
+        Subgroup.inclusion d.luoOf.Hbar'_le_UHbar h') (hx1.trans hsH')
+      obtain ⟨h, hh, hΦ⟩ := hΦX X hXW.1.1.1
+      refine ⟨Φ X, ⟨X, ?_, h, hh, hΦ⟩, hxj⟩
+      obtain ⟨p, hpdef⟩ : ∃ p, p = d.toSoWLieU X := ⟨_, rfl⟩
+      have hTp : ‖lmulPi F (T p)‖ ≤ r := hpdef ▸ hXW.2.1
+      have hval : (((u : ↥d.luoOf.SOV) : d.luoOf.EndVˣ) * ((h' : ↥d.luoOf.SOV) : d.luoOf.EndVˣ) :
+          d.luoOf.EndV) = expA F (T p) := by
+        have e1 := congrArg (fun x : ↥d.luoOf.UHbar =>
+          (((x : ↥d.luoOf.SOV) : d.luoOf.EndVˣ) : d.luoOf.EndV)) hxj
+        have e1' : (((u : ↥d.luoOf.SOV) : d.luoOf.EndVˣ) * ((h' : ↥d.luoOf.SOV) :
+            d.luoOf.EndVˣ) : d.luoOf.EndV) =
+            ((((j (Φ X) : ↥d.luoOf.UHbar) : ↥d.luoOf.SOV) : d.luoOf.EndVˣ) : d.luoOf.EndV) :=
+          e1.symm
+        rw [e1', hΦ, hj, hpdef, hTκ]
+        exact hXW.1.2.1 (d.lie0_le_lie X.2.1) h hh
+      have hTs : ‖lmulPi F (T p)‖ ≤ s := by
+        rw [← hexp1 _ hTp, ← hval]; exact hx1
+      -- the `so(W)`-coordinates agree
+      obtain ⟨g, hg, hgc⟩ := hfac u h'
+      have hgY : d.luoOf.ofV (d.luoOf.extGrp (g : d.luoOf.EndW)) =
+          d.luoOf.ofV (d.luoOf.extGrp (expA F (Y : d.luoOf.EndW))) := by
+        rw [← hg, hh']; exact hYW1
+      have hcE : ∀ A : Module.End F d.luoOf.W,
+          d.luoOf.comprW (d.luoOf.ofV (d.luoOf.extGrp A)) = A := fun A => by
+        have := d.luoOf.comprLie_mul_extGrp (n := 1) d.luoOf.UV.one_mem A
+        rw [Units.val_one] at this
+        exact (congrArg d.luoOf.comprLie (one_mul _)).symm.trans this
+      have hgY' : (g : d.luoOf.EndW) = expA F (Y : d.luoOf.EndW) := by
+        have := congrArg d.luoOf.comprW hgY
+        exact (hcE (g : d.luoOf.EndW)).symm.trans (this.trans (hcE _))
+      have hY'' : expA F (p.1 : d.luoOf.EndW) = expA F (Y : d.luoOf.EndW) := by
+        rw [← hcomprT p hTp, ← hval, ← hgY', ← hgc]
+      have hW1'' : (p.1 : d.luoOf.EndW) ∈ W1 := hpdef ▸ hXW.2.2.2
+      have hext : d.luoOf.extLieV (p.1 : d.luoOf.EndW) = d.luoOf.extLieV (Y : d.luoOf.EndW) := by
+        refine hinj _ _ (hpdef ▸ hXW.2.2.1) (hY.trans hsr) ?_
+        rw [show expA F (d.luoOf.extLieV (p.1 : d.luoOf.EndW)) = _ from hW1'',
+          show expA F (d.luoOf.extLieV (Y : d.luoOf.EndW)) = _ from hYW1]
+        exact congrArg (fun A : d.luoOf.EndW => d.luoOf.ofV (d.luoOf.extGrp A)) hY''
+      show d.toSoWLieU X ∈ A s ×ˢ B s
+      rw [← hpdef]
+      refine ⟨show _ ≤ s by rw [hext]; exact hY, ?_⟩
+      show ‖lmulPi F (p.2 : d.luoOf.EndV)‖ ≤ s
+      have e2 : (p.2 : d.luoOf.EndV) = T p + -d.luoOf.extLieV (p.1 : d.luoOf.EndW) := by
+        rw [hTapp]; abel
+      rw [e2]
+      refine (norm_lmulPi_add_le F _ _).trans (max_le hTs ?_)
+      rw [lmulPi_neg, norm_neg, hext]; exact hY
   have hκm : Measurable d.toSoWLieU := d.toSoWLieU.continuous.measurable
   have hpre : d.toSoWLieU ⁻¹' (A s ×ˢ B s) ⊆ UH := fun X hX => by
     have := (hRV hX).1
@@ -570,6 +638,21 @@ theorem map_toSoWLieU_measH0 (ψ : NontrivialAddChar F) (I : d.luoOf.W1Input ψ)
     have := (ENNReal.mul_left_inj hR0 hRtop).1 (hReq.trans (one_mul _).symm)
     exact this
   rw [ENNReal.coe_eq_one.1 h1, one_smul]
+
+/-- **`K^Lie(F ∘ slice, x) = I(1, F ∘ σ, P(x))`** (`σ(Z) = ad⁻¹(0, Z)`) for the data of a
+`W1Input` with `ξ_i = 1` whose measure on `U(F)SO(W)(F)` is the push-forward of the Haar measure
+of `H(F)/A_{G,H}(F)` (`kernelLie_sliceV_eq_Ig_of_map`, `map_toSoWLieU_measH0`). -/
+theorem kernelLie_sliceV_eq_Ig (ψ : NontrivialAddChar F) (I : d.luoOf.W1Input ψ)
+    (j : d.HmodAGH ≃ₜ* ↥d.luoOf.UHbar)
+    (hj : ∀ h : ↥d.H,
+      ((j (QuotientGroup.mk h) : ↥d.luoOf.UHbar) : ↥d.luoOf.SOV) = d.toSOV (h : ↥d.G))
+    (hμ : I.μUH = Measure.map j Measure.haar) (hξ : I.ξc = fun _ => 1)
+    (Φ : ↥d.lieZero → ℂ)
+    (hΦ : IsTestFn fun Z : ↥d.luoOf.soV => Φ (d.toSO.symm ⟨_, d.pair_zero_mem_lie Z⟩))
+    (x : ↥d.G) :
+    d.kernelLie ψ (fun X => Φ (d.sliceV X)) x =
+      I.Ig (fun _ => 1) (fun Z => Φ (d.toSO.symm ⟨_, d.pair_zero_mem_lie Z⟩)) (d.toSOV x) :=
+  d.kernelLie_sliceV_eq_Ig_of_map ψ I (d.map_toSoWLieU_measH0 ψ I j hj hμ) hξ Φ hΦ x
 
 end GGPData
 
