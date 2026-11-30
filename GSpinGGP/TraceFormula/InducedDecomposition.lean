@@ -19,7 +19,9 @@ from linear independence of characters (`CharLinIndep`) and that hypothesis for 
 For `i_P^G(σ)` the hypothesis would follow from admissibility and finite length of the smooth
 induction `i_P^G(σ^∞)` (W. Casselman, *Introduction to the theory of admissible representations of
 p-adic reductive groups*, 1995 notes, Corollary of the Corollary 6.3.8, p. 60), once the smooth
-vectors of `i_P^G(σ)` are identified with `i_P^G(σ^∞)`; neither is proved here.
+vectors of `i_P^G(σ)` are identified with `i_P^G(σ^∞)`; neither is proved here.  Admissibility of
+`i_P^G(σ)` is open as well: its `K`-fixed vectors are smooth, so it would follow from admissibility
+of `i_P^G(σ^∞)` and the same identification of smooth vectors.
 -/
 
 noncomputable section

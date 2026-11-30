@@ -40,15 +40,11 @@ variable {G : Type u} [Group G] [TopologicalSpace G]
 
 namespace UnitaryRep
 
-/-- The orthogonal complement of a closed invariant subspace is invariant. -/
-theorem mapsTo_orthogonal (π : UnitaryRep G) {W : Submodule ℂ π.H}
-    (hWi : ∀ g, ∀ v ∈ W, π.ρ g v ∈ W) : ∀ g, ∀ v ∈ Wᗮ, π.ρ g v ∈ Wᗮ :=
-  fun g _ hv => π.isUnitary.apply_mem_orthogonal hWi g hv
-
 /-- The subrepresentation on the orthogonal complement of a closed invariant subspace. -/
 noncomputable abbrev subrepOrth (π : UnitaryRep G) (W : Submodule ℂ π.H)
     (hWi : ∀ g, ∀ v ∈ W, π.ρ g v ∈ W) : UnitaryRep G :=
-  π.subrep Wᗮ (Submodule.isClosed_orthogonal W) (π.mapsTo_orthogonal hWi)
+  π.subrep Wᗮ (Submodule.isClosed_orthogonal W)
+    (fun g _ hv => π.isUnitary.apply_mem_orthogonal hWi g hv)
 
 /-- **An irreducible closed invariant subspace.**  If `π^K` is finite-dimensional and every
 nonzero closed invariant subspace meets `π^K` nontrivially, and `π ≠ 0`, then some closed invariant
@@ -201,9 +197,10 @@ theorem finrank_fixedSpace_subrepOrth_lt (π : UnitaryRep G) (K : Subgroup G)
     (hWi : ∀ g, ∀ v ∈ W, π.ρ g v ∈ W) (hne : W ⊓ fixedSpace π K ≠ ⊥) :
     Module.finrank ℂ ↥(fixedSpace (π.subrepOrth W hWi) K) <
       Module.finrank ℂ ↥(fixedSpace π K) := by
-  set j := π.fixIncl Wᗮ (Submodule.isClosed_orthogonal W) (π.mapsTo_orthogonal hWi) K
+  set j := π.fixIncl Wᗮ (Submodule.isClosed_orthogonal W)
+    (fun g _ hv => π.isUnitary.apply_mem_orthogonal hWi g hv) K
   have hj := π.fixIncl_injective Wᗮ (Submodule.isClosed_orthogonal W)
-    (π.mapsTo_orthogonal hWi) K
+    (fun g _ hv => π.isUnitary.apply_mem_orthogonal hWi g hv) K
   rw [← LinearMap.finrank_range_of_inj hj]
   refine Submodule.finrank_lt (fun h => ?_)
   obtain ⟨v, ⟨hvW, hvK⟩, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne
@@ -267,7 +264,8 @@ theorem multiplicity_eq_add_subrep (π : UnitaryRep G) (W : Submodule ℂ π.H)
       multiplicity (π.subrepOrth W hWi) S ξ := by
   have : CompleteSpace W := hW.completeSpace_coe
   have hWo := Submodule.isClosed_orthogonal W
-  have hWoi := π.mapsTo_orthogonal hWi
+  have hWoi : ∀ g, ∀ v ∈ Wᗮ, π.ρ g v ∈ Wᗮ :=
+    fun g _ hv => π.isUnitary.apply_mem_orthogonal hWi g hv
   set i₁ := π.smoothIncl W hW hWi
   set i₂ := π.smoothIncl Wᗮ hWo hWoi
   set p₁ := π.smoothProj W hW hWi
@@ -365,7 +363,8 @@ theorem traceOf_eq_add_subrep (hG : ∀ U ∈ 𝓝 (1 : G), ∃ K : Subgroup G,
   classical
   have : CompleteSpace W := hW.completeSpace_coe
   have hWo := Submodule.isClosed_orthogonal W
-  have hWoi := π.mapsTo_orthogonal hWi
+  have hWoi : ∀ g, ∀ v ∈ Wᗮ, π.ρ g v ∈ Wᗮ :=
+    fun g _ hv => π.isUnitary.apply_mem_orthogonal hWi g hv
   obtain ⟨K, hKo, hKc, hKb⟩ := exists_biInvariant hG hf
   set τ₁ := π.subrep W hW hWi
   set τ₂ := π.subrepOrth W hWi
