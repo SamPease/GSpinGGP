@@ -40,11 +40,11 @@ For a family of tempered packets `Π_α` on the inner forms `G_α` (STAB, TRANS,
 
 1. `packet_sum_mult`: `Σ_{π ∈ Π_α} m(π) = m_geom(θ_α)`, `θ_α = Σ_{π∈Π_α} θ_π`
    (multiplicity formula + linearity of `m_geom`);
-2. `packet_germ_transfer`: germs of `θ_α` at `y` equal `e(G_α)` times germs of `θ_1` at any
-   strongly stably conjugate `x` (STAB, TRANS, BP (12.1.2));
+2. `packet_germ_transfer_gamma`: germs of `θ_α` at a `Γ`-element `y` equal `e(G_α)` times germs
+   of `θ_1` at any strongly stably conjugate `Γ`-element `x` (STAB, TRANS, BP (12.1.2));
 3. `gammaIntegrand_eq_zero_of_not_qd`: only classes with `G_x` quasi-split contribute
    (BP Prop. 4.5.1(i), via the GSpin regular-orbit criterion);
-4. `stable_rearrangement` (Thesis (6.7.5)): `Σ_α m_geom(θ_α)` is the
+4. `stable_rearrangement_gamma` (Thesis (6.7.5)): `Σ_α m_geom(θ_α)` is the
    `Γ(G,H)`-integral of `c_{θ_1}` weighted by `Σ_α e(G_α) n_α(x) / n_1(x)` (Prop. 6.6.1(i),(ii));
 5. `signed_count`: `Σ_α e(G_α) n_α(x) = [x central]` (replaces the Kottwitz-sign
    cancellation of Thesis §6.7; Galois cohomology is not modelled);
@@ -56,7 +56,10 @@ For a family of tempered packets `Π_α` on the inner forms `G_α` (STAB, TRANS,
    step 8 for `F` non-archimedean, and `local_ggp_of_not_isUltrametricDist` (`F = ℝ, ℂ`, not yet
    proved).
 
-Steps 1–8 are stated for `F` `p`-adic.
+Steps 1–8 are stated for `F` `p`-adic. `local_ggp` does not use the forms of steps 2 and 4 for
+all semisimple pairs: `packet_germ_transfer` (which rests on `germ_eq_germ_of_stable`), and
+`stable_rearrangement`, `stable_rearrangement_pos`, `torusIntegral_eq_of_torusTransfer`, kept as
+corollaries of their `Γ` versions.
 
 Own-work statements that are not yet proved are `sorry`; cited results are the axioms of
 `Literature/`.
@@ -1546,7 +1549,8 @@ theorem packet_germ_transfer (hqs : d.IsQuasiSplit) (P : TemperedPacketFamily d 
   rw [h, germ_smul d ψ hx e ((P.baseChar_isQuasiCharacter ψ).2 _ hx) hO]
 
 /-- The germ-transfer identity of `packet_germ_transfer`, for all strongly stably conjugate
-semisimple pairs (used as an input of `stable_rearrangement`). -/
+semisimple pairs (used as an input of `stable_rearrangement`). `local_ggp` uses only its
+restriction to `Γ`-elements, `PacketGermTransferGamma`. -/
 def PacketGermTransfer (P : TemperedPacketFamily d IF) : Prop :=
   ∀ (α : IF.Idx) (x : ↥(GSpin d.QW)) (y : ↥(GSpin (IF.data α).QW)),
     IsSS F (((d.diag x : ↥d.G) : d.ambientˣ) : d.ambient) →
@@ -2256,7 +2260,7 @@ for `s > 0`,
 Proof, torus class by torus class:
 * a torus `T_y` of `Γ(G_α,H_α)` with `G'_y` not quasi-split contributes `0`
   (`torusIntegral_eq_zero_of_not_qd`); otherwise some `x ∈ Γ(G,H)` is strongly stably conjugate to
-  `y` (`hi`), and `∫_{T_y/A} = e(G_α) ∫_{T_x/A}` (`torusIntegral_eq_of_torusTransfer`: `hii`
+  `y` (`hi`), and `∫_{T_y/A} = e(G_α) ∫_{T_x/A}` (`torusIntegral_eq_of_torusTransfer_gamma`: `hii`
   identifies the probability Haar measures, `D^G` and `Δ`; `hgerm` the germs);
 * regrouping the torus classes of all `G_α` over those of `G` is the torus-class count
   `torusClass_count`;
@@ -2335,7 +2339,7 @@ theorem stable_rearrangement_pos_gamma (hqs : d.IsQuasiSplit) (IF : InnerFormSys
 /-- **Thesis (6.7.5)** (own work): summing (6.7.2) over the inner forms and
 rearranging over strongly stable classes,
 `Σ_α m_geom(θ_α) = lim_{s→0⁺} ∫_{Γ(G,H)} (Σ_α e(G_α)n_α(x)/n_1(x)) c_{θ_1}(x) D^G(x)^{1/2}
-Δ(x)^{s-1/2} dx`.  Ingredients: STAB + BP (12.1.2) (`packet_germ_transfer`) make `c_{θ_α}`
+Δ(x)^{s-1/2} dx`.  Ingredients: STAB + BP (12.1.2) (`packet_germ_transfer_gamma`) make `c_{θ_α}`
 constant on strongly stable classes; only quasi-split classes contribute
 (`torusIntegral_eq_zero_of_not_qd`); Prop. 6.6.1(i),(ii) (`prop_12_5_1_i`, `prop_12_5_1_ii`)
 give a measure-preserving injection `Γ^qd_stab(G_α,H_α) ↪ Γ^qd_stab(G,H)` (argued locally: near a
@@ -2387,7 +2391,7 @@ theorem mGeomStabS_eq_germ_one (hqs : d.IsQuasiSplit) (IF : InnerFormSystem d)
   exact atom_value ψ hqs IF P hsc s _ out_atomClass
 
 /-- **Thesis (6.7.7)**: `Σ_α Σ_{π ∈ Π_α} m(π) = c_{θ_1, O_1}(1)`.  A genuine proof
-from `packet_sum_mult`, `stable_rearrangement` (fed with `packet_germ_transfer`,
+from `packet_sum_mult`, `stable_rearrangement_gamma` (fed with `packet_germ_transfer_gamma`,
 `gammaIntegrand_eq_zero_of_not_qd`, `prop_12_5_1_i`, `prop_12_5_1_ii`), `signed_count` and
 `mGeomStabS_eq_germ_one`. -/
 theorem sum_mult_eq_germ_one (hqs : d.IsQuasiSplit) (IF : InnerFormSystem d)
@@ -2405,7 +2409,8 @@ theorem sum_mult_eq_germ_one (hqs : d.IsQuasiSplit) (IF : InnerFormSystem d)
       (mGeomStabS_eq_germ_one ψ hqs IF P hsc s hs).symm)
   exact hlim.limUnder_eq
 
-/-- `torusIntegral_eq_of_torusTransfer_gamma` with the germ transfer for all semisimple pairs. -/
+/-- `torusIntegral_eq_of_torusTransfer_gamma` with the germ transfer for all semisimple pairs.
+Kept as the general form (a corollary of the `Γ` version); `local_ggp` does not use it. -/
 theorem torusIntegral_eq_of_torusTransfer {IF : InnerFormSystem d} (P : TemperedPacketFamily d IF)
     (hgerm : PacketGermTransfer ψ P) {α : IF.Idx} {x : ↥(GSpin d.QW)}
     {y : ↥(GSpin (IF.data α).QW)} (hx : d.IsGammaElt x) (hy : (IF.data α).IsGammaElt y)

@@ -10,8 +10,8 @@ import TauCeti.LinearAlgebra.BilinearForm.Isometry
 # Orthogonal sums of subspaces and isometries between them
 
 * `det_isometryEquiv_eq_one_or`: an isometry of a nondegenerate space has determinant `±1`.
-* `orthSupIso`, `isoOfEq`, `lineIso`: isometries `A ⊔ B ≅ A ⊥ B`, between equal subspaces, and
-  between lines spanned by vectors of the same length.
+* `orthSupIso`, `isoOfEq`, `lineIsoOf`, `lineIso`: isometries `A ⊔ B ≅ A ⊥ B`, between equal
+  subspaces, and between lines spanned by vectors of the same length (for two forms, or one).
 * `nonempty_isometryEquiv_of_split`: split nondegenerate forms of the same even dimension are
   isometric.
 * `span_sup_inf_orthogonal`: `U = K e ⊥ (U ∩ e^⊥)` for `e ∈ U` anisotropic.
@@ -97,18 +97,24 @@ def isoOfEq {A B : Submodule K V} (h : A = B) :
   toLinearEquiv := LinearEquiv.ofEq A B h
   map_app' _ := rfl
 
-/-- Lines spanned by vectors of the same length are isometric. -/
-def lineIso {e e' : V} (he : e ≠ 0) (he' : e' ≠ 0) (hQ : Q e = Q e') :
-    (Q.comp (K ∙ e).subtype).IsometryEquiv (Q.comp (K ∙ e').subtype) where
+/-- Lines spanned by vectors of the same length, for two forms. -/
+def lineIsoOf {V₂ : Type*} [AddCommGroup V₂] [Module K V₂] {Q₁ : QuadraticForm K V}
+    {Q₂ : QuadraticForm K V₂} {e : V} {e' : V₂} (he : e ≠ 0) (he' : e' ≠ 0) (hQ : Q₁ e = Q₂ e') :
+    (Q₁.comp (K ∙ e).subtype).IsometryEquiv (Q₂.comp (K ∙ e').subtype) where
   toLinearEquiv := (LinearEquiv.toSpanNonzeroSingleton K V e he).symm.trans
-    (LinearEquiv.toSpanNonzeroSingleton K V e' he')
+    (LinearEquiv.toSpanNonzeroSingleton K V₂ e' he')
   map_app' x := by
     set c := (LinearEquiv.toSpanNonzeroSingleton K V e he).symm x
     have hx : x = LinearEquiv.toSpanNonzeroSingleton K V e he c := by
       rw [LinearEquiv.apply_symm_apply]
-    change Q ((LinearEquiv.toSpanNonzeroSingleton K V e' he' c : K ∙ e') : V) = Q (x : V)
+    change Q₂ ((LinearEquiv.toSpanNonzeroSingleton K V₂ e' he' c : K ∙ e') : V₂) = Q₁ (x : V)
     rw [hx, LinearEquiv.toSpanNonzeroSingleton_apply, LinearEquiv.toSpanNonzeroSingleton_apply]
     simp only [QuadraticMap.map_smul, hQ]
+
+/-- Lines spanned by vectors of the same length are isometric (`lineIsoOf` for one form). -/
+def lineIso {e e' : V} (he : e ≠ 0) (he' : e' ≠ 0) (hQ : Q e = Q e') :
+    (Q.comp (K ∙ e).subtype).IsometryEquiv (Q.comp (K ∙ e').subtype) :=
+  lineIsoOf he he' hQ
 
 /-- Nondegenerate split forms of the same even dimension are isometric (both are `H^k`). -/
 theorem nonempty_isometryEquiv_of_split {V₁ V₂ : Type*} [AddCommGroup V₁] [Module K V₁]

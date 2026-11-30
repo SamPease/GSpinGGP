@@ -39,7 +39,7 @@ variable {V : Type*} [AddCommGroup V] [Module K V]
 
 theorem bform_smul (c : K) (Q : QuadraticForm K V) (x y : V) :
     bform (c • Q) x y = c * bform Q x y := by
-  simp [bform, QuadraticMap.associated_apply, smul_sub]
+  unfold bform; rw [map_smul]; rfl
 
 theorem isNondeg_smul {c : K} (hc : c ≠ 0) {Q : QuadraticForm K V} (hQ : IsNondeg Q) :
     IsNondeg (c • Q) := by
@@ -59,7 +59,7 @@ theorem wittIndex_smul {c : K} (hc : c ≠ 0) (Q : QuadraticForm K V) :
   simp only [Set.mem_ofPred_eq, smul_apply, smul_eq_mul, mul_eq_zero, hc, false_or]
 
 omit [Invertible (2 : K)] in
-theorem smul_comp {V₂ : Type*} [AddCommGroup V₂] [Module K V₂] (c : K) (Q : QuadraticForm K V)
+private theorem smul_comp {V₂ : Type*} [AddCommGroup V₂] [Module K V₂] (c : K) (Q : QuadraticForm K V)
     (f : V₂ →ₗ[K] V) : (c • Q).comp f = c • Q.comp f := by
   ext; rfl
 
@@ -68,20 +68,6 @@ theorem isSplitQF_smul {c : K} (hc : c ≠ 0) {Q : QuadraticForm K V} (hQ : IsSp
     IsSplitQF (c • Q) := by
   unfold IsSplitQF at hQ ⊢
   rwa [wittIndex_smul hc]
-
-/-- Lines spanned by vectors of the same length, for two forms. -/
-def lineIsoOf {V₂ : Type*} [AddCommGroup V₂] [Module K V₂] {Q₁ : QuadraticForm K V}
-    {Q₂ : QuadraticForm K V₂} {e : V} {e' : V₂} (he : e ≠ 0) (he' : e' ≠ 0) (hQ : Q₁ e = Q₂ e') :
-    (Q₁.comp (K ∙ e).subtype).IsometryEquiv (Q₂.comp (K ∙ e').subtype) where
-  toLinearEquiv := (LinearEquiv.toSpanNonzeroSingleton K V e he).symm.trans
-    (LinearEquiv.toSpanNonzeroSingleton K V₂ e' he')
-  map_app' x := by
-    set c := (LinearEquiv.toSpanNonzeroSingleton K V e he).symm x
-    have hx : x = LinearEquiv.toSpanNonzeroSingleton K V e he c := by
-      rw [LinearEquiv.apply_symm_apply]
-    change Q₂ ((LinearEquiv.toSpanNonzeroSingleton K V₂ e' he' c : K ∙ e') : V₂) = Q₁ (x : V)
-    rw [hx, LinearEquiv.toSpanNonzeroSingleton_apply, LinearEquiv.toSpanNonzeroSingleton_apply]
-    simp only [QuadraticMap.map_smul, hQ]
 
 /-- The basis `(e)` of the line `K e`. -/
 def lineBasis {e : V} (he : e ≠ 0) : Basis (Fin 1) K (K ∙ e) :=
@@ -305,7 +291,7 @@ end Similitude
 
 section Summand
 
-variable {F : Type*} [NontriviallyNormedField F] [PAdicField F]
+variable {F : Type*} [NontriviallyNormedField F] [LocalField F]
 variable {W : Type*} [AddCommGroup W] [Module F W] [FiniteDimensional F W]
 
 /-- **A proper similitude of an orthogonal summand carrying `O_ν` to `O_{ν'}`**: if `U ⊆ W` is a

@@ -165,14 +165,42 @@ $(U,\lambda q)\cong(U,q)$. Gram determinants give $\det s=\pm\lambda^{k+1}$; a r
 \uses{GSpin, gspin, TorusTransfer}
 Let $y\in\GSpin(V)(F)$ be semisimple, $U=\ker(P(y)-1)$ of dimension $2k+2$ with $V=U\perp U^\perp$, and $s$ the
 identity on $U^\perp$ and a similitude of $U$ of factor $\lambda$ with $\det s=\lambda^{k+1}$. There is
-$g\in\GSpin(V)(\bar F)$ commuting with $y$ such that $\mathrm{Ad}(g)$ is defined over $F$ on the centralizer of $y$
-and acts on $V$ by $Z\mapsto sZs^{-1}$ on its Lie algebra.
+$g\in\GSpin(V)(\bar F)$ commuting with $y$ such that $\mathrm{Ad}(g)$ is defined over $F$ on the centralizer of $y$,
+with $\mathrm{ad}_V(\mathrm{Ad}(g)Z)=s\circ\mathrm{ad}_V(Z)\circ s^{-1}$ for $Z$ in the Lie algebra of the centralizer.
 \end{lemma}
 \begin{proof}
 \leanok
 With $\mu^2=\lambda$, $\mu^{-1}s\oplus1\in\mathrm{SO}(V_{\bar F})$ lifts to a product $g$ of vectors of $U_{\bar F}$
 (Cartan--Dieudonn\'e on $U$), which commutes with $y$. Its Galois conjugates are $c_\sigma g u^{\epsilon_\sigma}$, with
 $u\in\GSpin(V)(F)$ a lift of $-1_U\oplus1$, which commutes with the centralizer of $y$ (Steinberg).
+\end{proof}
+
+\begin{lemma}[Conjugacy of regular nilpotent elements at $\Gamma(G,H)$]
+\label{exists_conj_of_isRegularNil_diag}
+\lean{GSpinGGP.GGPData.exists_conj_of_isRegularNil_diag}
+\leanok
+\uses{GGPData, IsGammaElt, gspin}
+Let $x\in\Gamma(G,H)$. Two regular nilpotent elements of $\mathfrak g_x$ lying in the same orbit $O_\nu$ on each even
+factor of dimension $\ge4$ are $G_x(F)$-conjugate.
+\end{lemma}
+\begin{proof}
+\leanok
+On each of $W'_x$, $V'_x$ the restrictions are conjugate by an isometry of determinant $1$ fixing the orthogonal
+complement; off these both elements vanish. The isometries lift to $\GSpin$ and commute with $x$.
+\end{proof}
+
+\begin{lemma}[Rational $\mathrm{Ad}$ and regular germs]
+\label{germ_eq_germ_of_ratAt_conj}
+\lean{GSpinGGP.GGPData.germ_eq_germ_of_ratAt_conj}
+\leanok
+\uses{GGPData, IsQuasiCharacter, germ, gspin}
+Let $\theta$ be a stable quasi-character on $G(F)$, $x\in G(F)$ semisimple, and $g$ in $\GSpin$ over $\bar F$ commuting
+with $x$ with $\mathrm{Ad}(g)$ defined over $F$ on the centralizer of $x$. If $\mathrm{Ad}(g)Y$ is $G_x(F)$-conjugate
+to $Y'$, then $c_{\theta,\mathcal O_{Y'}}(x)=c_{\theta,\mathcal O_Y}(x)$.
+\end{lemma}
+\begin{proof}
+\leanok
+Stability makes $X\mapsto\theta(xe^X)$ invariant under $\mathrm{Ad}(g)$; the local expansion is unique.
 \end{proof}
 
 \begin{lemma}[Regular germs of a stable quasi-character at $\Gamma(G,H)$]
@@ -184,7 +212,7 @@ Lemma~\ref{germ_eq_germ_of_stable} holds at $x\in\Gamma(G,H)$.
 \end{lemma}
 \begin{proof}
 \leanok
-\uses{exists_similitude_isInOrbitNu, exists_ratAt_lift_of_similitude, finite_nilReg_diag_of_isGammaElt}
+\uses{exists_similitude_isInOrbitNu, exists_ratAt_lift_of_similitude, exists_conj_of_isRegularNil_diag, germ_eq_germ_of_ratAt_conj}
 Regular nilpotent orbits of $\mathfrak g_x$ are classified by the class $O_\nu$ of their component on the even factor
 (if it has dimension $\ge4$; otherwise there is one regular orbit). The two lemmas give $g$ with rational
 $\mathrm{Ad}(g)$ on the centralizer carrying $O_\nu$ to $O_{\nu'}$; stability and uniqueness of the local expansion
