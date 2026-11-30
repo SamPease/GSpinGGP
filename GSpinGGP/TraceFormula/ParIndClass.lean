@@ -35,8 +35,8 @@ variable {d d' : GGPData F} (j : d'.QW →qᵢ d.QW)
 
 /-- The chosen representative torus of `φ[T]` is `GSpin(W)(F)`-conjugate to `μ(T_c)`. -/
 theorem exists_conj_out_gammaClassMap (c : GammaClass d') :
-    ∃ g : ↥(GSpin d.QW), (Quot.out (gammaClassMap j c)).1 =
-      ((Quot.out c).1.map (GSpin.map j d'.nondeg)).map (MulAut.conj g).toMonoidHom := by
+    ∃ g : ↥(GSpin d.QW), (Quot.out (gammaClassMap j c)).val =
+      ((Quot.out c).val.map (GSpin.map j d'.nondeg)).map (MulAut.conj g).toMonoidHom := by
   have h1 : gammaClassMap j c = Quot.mk _ (gammaTorusMap j (Quot.out c)) := by
     conv_lhs => rw [← Quot.out_eq (c : Quot d'.TorusConj)]
     rfl
@@ -49,7 +49,7 @@ theorem exists_conj_out_gammaClassMap (c : GammaClass d') :
 conjugate of its torus lies in `μ(GSpin(W̃))`. -/
 theorem mem_range_gammaClassMap_iff (c : GammaClass d) :
     c ∈ Set.range (gammaClassMap j) ↔
-      ∃ g : ↥(GSpin d.QW), (Quot.out c).1.map (MulAut.conj g).toMonoidHom ≤
+      ∃ g : ↥(GSpin d.QW), (Quot.out c).val.map (MulAut.conj g).toMonoidHom ≤
         (GSpin.map j d'.nondeg).range := by
   constructor
   · rintro ⟨c', rfl⟩
@@ -59,7 +59,7 @@ theorem mem_range_gammaClassMap_iff (c : GammaClass d) :
     rintro _ ⟨t, ⟨t', -, rfl⟩, rfl⟩
     exact ⟨t', by simp [MulAut.conj_apply]; group⟩
   · rintro ⟨g, hg⟩
-    obtain ⟨x, hx, hxT⟩ := (Quot.out c).2
+    obtain ⟨x, hx, hxT⟩ := (Quot.out c).property
     have hy : g * x * g⁻¹ ∈ (GSpin.map j d'.nondeg).range :=
       hg ⟨x, hxT ▸ d.self_mem_torusOf x, rfl⟩
     obtain ⟨y, hy⟩ := hy
@@ -74,7 +74,8 @@ theorem mem_range_gammaClassMap_iff (c : GammaClass d) :
 
 /-- **The integral over `μ(T)(F)/A(F)` as an integral over `T(F)/A(F)`**: `torusMapEquiv` induces an
 isomorphism `T(F)/A(F) ≃ μ(T)(F)/A(F)` of topological groups, which carries probability Haar measure
-to probability Haar measure (`map_probHaar`; if the quotients are not compact both measures are `0`).
+to probability Haar measure (`map_probHaar`; if the quotients are not
+compact both measures are `0`).
 The representative of an image coset differs from the image of a representative by a scalar, hence
 the hypothesis `hinv`. -/
 theorem torusIntegral_map_eq_integral (ψ : NontrivialAddChar F) (θ : ↥d.G → ℂ) (s : ℝ)
@@ -112,7 +113,7 @@ theorem torusIntegral_map_eq_integral (ψ : NontrivialAddChar F) (θ : ↥d.G �
           GSpin.map j d'.nondeg (Quotient.out q : ↥T) * scalarGSpin d.QW c := by
         rw [hc]
         simp only [Subgroup.coe_mul, Subgroup.coe_inv, coe_torusMapEquiv, mul_inv_cancel_left]
-      rw [hout, hinv _ ⟨_, (Quotient.out q).2, rfl⟩]
+      rw [hout, hinv _ ⟨_, (Quotient.out q).property, rfl⟩]
     rw [← map_probHaar E]
     exact ((E.toHomeomorph.measurableEmbedding).integral_map _).trans
       (integral_congr_ae (Filter.Eventually.of_forall hval))
@@ -132,7 +133,7 @@ theorem gammaClassMap_mk_torusOf {t₀ : ↥(GSpin d'.QW)} (ht₀ : d'.IsGammaEl
 
 /-- The class of `Γ(G,H)` of an element `y` of `Γ(G̃,H̃)` maps to the class of `μ y`. -/
 theorem gammaClassMap_eq_of_torusOf_eq {y : ↥(GSpin d'.QW)} (hy : d'.IsGammaElt y)
-    {c : GammaClass d'} (hc : d'.torusOf y = (Quot.out c).1) :
+    {c : GammaClass d'} (hc : d'.torusOf y = (Quot.out c).val) :
     gammaClassMap j c = Quot.mk _ ⟨d.torusOf (GSpin.map j d'.nondeg y), GSpin.map j d'.nondeg y,
         (isGammaElt_map_iff j y).2 hy, rfl⟩ := by
   have : c = Quot.mk _ ⟨d'.torusOf y, y, hy, rfl⟩ := by
@@ -158,7 +159,7 @@ theorem card_conjOn_eq_sum_fibre {t₀ : ↥(GSpin d'.QW)} (ht₀ : d'.IsGammaEl
           GSpin.map j d'.nondeg y = g * GSpin.map j d'.nondeg t₀ * g⁻¹})) : ℚ) =
       ∑' c : {c : GammaClass d' // gammaClassMap j c = gammaClassMap j
           (Quot.mk _ ⟨d'.torusOf t₀, t₀, ht₀, rfl⟩)},
-        (weylCard d (gammaClassMap j c.1) : ℚ) / weylCard d' c.1 := by
+        (weylCard d (gammaClassMap j c.val) : ℚ) / weylCard d' c.val := by
   classical
   set μ := GSpin.map j d'.nondeg with hμ
   have hinj : Function.Injective μ := GSpin.map_injective j d'.nondeg
@@ -196,12 +197,13 @@ theorem card_conjOn_eq_sum_fibre {t₀ : ↥(GSpin d'.QW)} (ht₀ : d'.IsGammaEl
       · rintro ⟨q, -⟩
         induction q using Quot.ind with
         | mk y =>
-        obtain ⟨-, a, ha⟩ := y.2
+        obtain ⟨-, a, ha⟩ := y.property
         exact Subtype.ext (Quot.sound ⟨a⁻¹, by rw [ha]; group⟩)
     rw [hone, one_mul] at h
     exact h.symm
   -- the fibres of `Y` over the classes of the fibre of `φ`
-  have hequiv : ∀ c : GammaClass d', gammaClassMap j c = c₀ → Nonempty (fibOn Y c ≃ fibOn Yd c₀) := by
+  have hequiv : ∀ c : GammaClass d', gammaClassMap j c = c₀ →
+      Nonempty (fibOn Y c ≃ fibOn Yd c₀) := by
     intro c hc
     obtain ⟨g, hg⟩ := exists_conj_out_gammaClassMap j c
     rw [hc] at hg
@@ -231,12 +233,12 @@ theorem card_conjOn_eq_sum_fibre {t₀ : ↥(GSpin d'.QW)} (ht₀ : d'.IsGammaEl
         MonoidHom.id _ from MonoidHom.ext fun x => by
           change g⁻¹ * (g * x * g⁻¹) * g⁻¹⁻¹ = x; group]
       exact Subgroup.map_id _
-    refine ⟨Equiv.ofBijective (fun y => ⟨_, hto y.1 y.2⟩) ⟨fun a b hab => ?_, fun t => ?_⟩⟩
+    refine ⟨Equiv.ofBijective (fun y => ⟨_, hto y.val y.property⟩) ⟨fun a b hab => ?_, fun t => ?_⟩⟩
     · apply Subtype.ext
       apply hinj
       have := congrArg Subtype.val hab
       simpa using this
-    · obtain ⟨y, hy, hyt⟩ := hfrom t.1 t.2
+    · obtain ⟨y, hy, hyt⟩ := hfrom t.val t.property
       exact ⟨⟨y, hy⟩, Subtype.ext hyt⟩
   have hempty : ∀ c : GammaClass d', gammaClassMap j c ≠ c₀ → fibOn Y c = ∅ := by
     intro c hc
@@ -268,9 +270,10 @@ theorem card_conjOn_eq_sum_fibre {t₀ : ↥(GSpin d'.QW)} (ht₀ : d'.IsGammaEl
     Finset.sum_subtype (Finset.univ.filter fun b => gammaClassMap j b = c₀)
       (p := fun b => gammaClassMap j b = c₀) (by simp)]
   refine Finset.sum_congr rfl fun b _ => ?_
-  rw [b.2]
+  rw [b.property]
 
-/-- `|W(T)|` is invariant under conjugating `T` (`Subgroup.relIndex_centralizer_normalizer_map_equiv`). -/
+/-- `|W(T)|` is invariant under conjugating `T`
+(`Subgroup.relIndex_centralizer_normalizer_map_equiv`). -/
 theorem weylCardOf_map_conj (T : Subgroup ↥(GSpin d.QW)) (g : ↥(GSpin d.QW)) :
     weylCardOf d (T.map (MulAut.conj g).toMonoidHom) = weylCardOf d T :=
   Subgroup.relIndex_centralizer_normalizer_map_equiv T (MulAut.conj g)
@@ -278,7 +281,8 @@ theorem weylCardOf_map_conj (T : Subgroup ↥(GSpin d.QW)) (g : ↥(GSpin d.QW))
 /-- `|W(φ c)| = |W(μ(T_c))|`: the Weyl group of the image class is computed on `μ` of the
 representative torus. -/
 theorem weylCard_gammaClassMap (c : GammaClass d') :
-    weylCard d (gammaClassMap j c) = weylCardOf d ((Quot.out c).1.map (GSpin.map j d'.nondeg)) := by
+    weylCard d (gammaClassMap j c) =
+      weylCardOf d ((Quot.out c).val.map (GSpin.map j d'.nondeg)) := by
   obtain ⟨g, hg⟩ := exists_conj_out_gammaClassMap j c
   rw [weylCard, hg, weylCardOf_map_conj]
 
