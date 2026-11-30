@@ -88,15 +88,15 @@ theorem isSS_cenAlg (w : F × F) : IsSS F (d.cenAlg w) := by
     ext <;> simp
   have h1 : IsIdempotentElem (((1 : CliffordAlgebra d.QW), (0 : CliffordAlgebra d.QV)) :
       d.ambient) := by
-    simp [IsIdempotentElem, Prod.ext_iff]
+    simp [IsIdempotentElem]
   have h2 : IsIdempotentElem (((0 : CliffordAlgebra d.QW), (1 : CliffordAlgebra d.QV)) :
       d.ambient) := by
-    simp [IsIdempotentElem, Prod.ext_iff]
+    simp [IsIdempotentElem]
   have hs : ∀ (c : F) (e : d.ambient), IsSS F e → IsSS F (algebraMap F d.ambient c * e) := by
     intro c e he
     unfold IsSS at he ⊢
     have hL : LinearMap.mulLeft F (algebraMap F d.ambient c * e) = c • LinearMap.mulLeft F e :=
-      LinearMap.ext fun v => by simp [Algebra.smul_def, mul_assoc]
+      LinearMap.ext fun v => by simp [Algebra.smul_def]
     rw [hL]
     exact Module.End.IsSemisimple_smul c he
   rw [e]
@@ -246,7 +246,8 @@ theorem exists_nhds_hasGermExpansion_of_lie (χ : CentralCharOn d) :
     exact hcont.continuousAt.preimage_mem_nhds (by simpa using hUa)
   set N := {Y₀ : d.ambient | ∀ h : Xa + Y₀ ∈ d.lieZero, (⟨Xa + Y₀, h⟩ : ↥d.lieZero) ∈ ω} ∩ Ur ∩
     {Y₀ : d.ambient | ((u⁻¹ : d.ambientˣ) : d.ambient) * Y₀ * (u : d.ambient) ∈ Ua} ∩ ω' ∩ Ua
-  have hN : N ∈ 𝓝 (0 : d.ambient) := inter_mem (inter_mem (inter_mem (inter_mem hN1 hUr) hN3) hω') hUa
+  have hN : N ∈ 𝓝 (0 : d.ambient) := inter_mem (inter_mem (inter_mem (inter_mem hN1 hUr) hN3) hω')
+      hUa
   -- the central part
   have hWgood := (d.eventually_expA_cenAlg).and (d.eventually_centralChar_expA_cenAlg χ)
   have hzc : Tendsto (fun w : F × F => d.cenAlg w) (𝓝 0) (𝓝 0) := by
@@ -309,14 +310,16 @@ theorem exists_nhds_hasGermExpansion_of_lie (χ : CentralCharOn d) :
   -- `y' = a · e^{X + Y₀}`
   have hval : ((y' : d.ambientˣ) : d.ambient) =
       (((a : ↥d.G) : d.ambientˣ) : d.ambient) * expA F (Xa + Y₀) := by
-    have hcz : Commute (expA F Z) (expA F Xa) := commute_expA_of_commute (F := F) (hZc _).symm |>.symm
+    have hcz : Commute (expA F Z) (expA F Xa) := commute_expA_of_commute (F := F) (hZc _).symm
+        |>.symm
     rw [hy']
     show ya * _ = _
     rw [hy, hexpY, ha, hexpXY, ← mul_assoc, ← mul_assoc, hcz.eq]
   set g' : ↥d.G := a⁻¹ * y'
   have hg' : ((g' : d.ambientˣ) : d.ambient) = expA F (Xa + Y₀) := by
     have : ((g' : d.ambientˣ) : d.ambient) =
-        ((((a : ↥d.G) : d.ambientˣ)⁻¹ : d.ambientˣ) : d.ambient) * ((y' : d.ambientˣ) : d.ambient) :=
+        ((((a : ↥d.G) : d.ambientˣ)⁻¹ : d.ambientˣ) : d.ambient) * ((y' : d.ambientˣ) : d.ambient)
+            :=
       rfl
     rw [this, hval, ← mul_assoc, Units.inv_mul, one_mul]
   have hyg : y' = ((⟨a, haAG⟩ : ↥d.AG) : ↥d.G) * g' := by
@@ -332,7 +335,8 @@ omit ψ in
 theorem isSS_of_mem_lieCenter {Z : d.ambient} (hZ : Z ∈ d.lieCenter) : IsSS F Z := by
   have h0 : Z - d.cenAlg (d.cenCoord Z) = 0 :=
     (Submodule.disjoint_def.1 d.disjoint_lieCenter_lie0) _
-      (sub_mem hZ (d.cenAlg_mem_lieCenter _)) (d.sub_cenAlg_cenCoord_mem_lie0 (d.lieCenter_le_lie hZ))
+      (sub_mem hZ (d.cenAlg_mem_lieCenter _)) (d.sub_cenAlg_cenCoord_mem_lie0 (d.lieCenter_le_lie
+          hZ))
   rw [sub_eq_zero.mp h0]
   exact d.isSS_cenAlg _
 
@@ -447,30 +451,41 @@ theorem exists_nhds_germ_eq_germLie0 (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPla
     have hX₁ss : IsSS F X₁ := by rw [hXu] at hXss; exact (isSS_units_conj u X₁).mp hXss
     rw [hy, hXu, expA_units_conj]
     exact (isSS_units_conj u _).mpr (hssexp X₁ hX₁.2 hX₁ss)
-  -- the setting of `jHat_eq_of_central` on `(lieCentralizer d.lie ((y : d.ambientˣ) : d.ambient)) = 𝔤_y`, `(lieCentralizer d.lieZero ((y : d.ambientˣ) : d.ambient)) = 𝔤⁰_y`, `𝔷`
-  have hsum : (lieCentralizer d.lie ((y : d.ambientˣ) : d.ambient)).toSubmodule = d.lieCenter ⊔ (lieCentralizer d.lieZero ((y : d.ambientˣ) : d.ambient)).toSubmodule :=
-    d.lieCentralizer_lie_eq_lieCenter_sup _
-  have hdisj : Disjoint d.lieCenter (lieCentralizer d.lieZero ((y : d.ambientˣ) : d.ambient)).toSubmodule :=
-    d.disjoint_lieCenter_lieCentralizer_lieZero _
+  -- the setting of `jHat_eq_of_central`: `𝔥 = 𝔤_y`, `𝔪 = 𝔤⁰_y`, `𝔷`
+  have hsum := d.lieCentralizer_lie_eq_lieCenter_sup ((y : d.ambientˣ) : d.ambient)
+  have hdisj := d.disjoint_lieCenter_lieCentralizer_lieZero ((y : d.ambientˣ) : d.ambient)
   have hcen : ∀ Z ∈ d.lieCenter, ∀ a : d.ambient, Commute Z a :=
     fun Z hZ a => d.commute_of_mem_lieCenter hZ a
-  have horth : ∀ Z ∈ d.lieCenter, ∀ Y ∈ (lieCentralizer d.lieZero ((y : d.ambientˣ) : d.ambient)), d.bilin Z Y = 0 := fun Z hZ Y hY => by
+  have horth : ∀ Z ∈ d.lieCenter, ∀ Y ∈ (lieCentralizer d.lieZero ((y : d.ambientˣ) : d.ambient)),
+      d.bilin Z Y = 0 := fun Z hZ Y hY => by
     rw [GGPData.bilin_apply, d.commute_of_mem_lieCenter hZ Y, ← GGPData.bilin_apply]
     exact d.bilin_lieCentralizer_lieZero_lieCenter hY hZ
   have hnd𝔥 := restrictForm_lieCentralizer_nondegenerate d y hyss
-  have hnd𝔪 : (restrictForm (lieCentralizer d.lieZero ((y : d.ambientˣ) : d.ambient)) d.bilin).Nondegenerate := by
+  have hnd𝔪 : (restrictForm (lieCentralizer d.lieZero ((y : d.ambientˣ) : d.ambient))
+      d.bilin).Nondegenerate := by
     rw [← h𝔪]; exact d.restrictForm_lieCentralizer_lieZero_nondegenerate X.2 hXss
-  have hG𝔪 : ∀ g ∈ (grpCentralizer d.G (y : d.ambientˣ)), ∀ Y ∈ (lieCentralizer d.lieZero ((y : d.ambientˣ) : d.ambient)), (g : d.ambient) * Y * (↑g⁻¹ : d.ambient) ∈ (lieCentralizer d.lieZero ((y : d.ambientˣ) : d.ambient)) :=
+  have hG𝔪 : ∀ g ∈ (grpCentralizer d.G (y : d.ambientˣ)), ∀ Y ∈ (lieCentralizer d.lieZero ((y :
+      d.ambientˣ) : d.ambient)),
+      (g : d.ambient) * Y * (↑g⁻¹ : d.ambient) ∈ (lieCentralizer d.lieZero ((y : d.ambientˣ) :
+          d.ambient)) :=
     fun g hg Y hY => conj_mem_lieCentralizer (fun g hg Y hY => d.conj_mem_lie0 ⟨g, hg⟩ hY) hg hY
-  have hG𝔥 : ∀ g ∈ (grpCentralizer d.G (y : d.ambientˣ)), ∀ Y ∈ (lieCentralizer d.lie ((y : d.ambientˣ) : d.ambient)), (g : d.ambient) * Y * (↑g⁻¹ : d.ambient) ∈ (lieCentralizer d.lie ((y : d.ambientˣ) : d.ambient)) :=
+  have hG𝔥 : ∀ g ∈ (grpCentralizer d.G (y : d.ambientˣ)), ∀ Y ∈ (lieCentralizer d.lie ((y :
+      d.ambientˣ) : d.ambient)),
+      (g : d.ambient) * Y * (↑g⁻¹ : d.ambient) ∈ (lieCentralizer d.lie ((y : d.ambientˣ) :
+          d.ambient)) :=
     fun g hg Y hY => conj_mem_lieCentralizer d.conj_mem_lie_of_mem hg hY
-  have hle : (lieCentralizer d.lieZero ((y : d.ambientˣ) : d.ambient)) ≤ (lieCentralizer d.lie ((y : d.ambientˣ) : d.ambient)) := fun W hW => by
-    have : W ∈ (lieCentralizer d.lie ((y : d.ambientˣ) : d.ambient)).toSubmodule := by rw [hsum]; exact Submodule.mem_sup_right hW
+  have hle : (lieCentralizer d.lieZero ((y : d.ambientˣ) : d.ambient)) ≤ (lieCentralizer d.lie ((y
+      : d.ambientˣ) : d.ambient)) := fun W hW => by
+    have : W ∈ (lieCentralizer d.lie ((y : d.ambientˣ) : d.ambient)).toSubmodule := by
+      rw [hsum]; exact Submodule.mem_sup_right hW
     exact this
-  have hnil : ∀ N ∈ (lieCentralizer d.lie ((y : d.ambientˣ) : d.ambient)), IsNilpotent N → N ∈ (lieCentralizer d.lieZero ((y : d.ambientˣ) : d.ambient)) := fun N hN hn => by
+  have hnil : ∀ N ∈ (lieCentralizer d.lie ((y : d.ambientˣ) : d.ambient)), IsNilpotent N → N ∈
+      (lieCentralizer d.lieZero ((y : d.ambientˣ) : d.ambient)) :=
+      fun N hN hn => by
     obtain ⟨hNl, hNy⟩ := mem_lieCentralizer.mp hN
     exact mem_lieCentralizer.mpr ⟨d.mem_lie0_of_isNilpotent hNl hn, hNy⟩
-  obtain ⟨E, hE⟩ := exists_nilOrbitEquiv_of_le (G := (grpCentralizer d.G (y : d.ambientˣ))) hle hnil
+  obtain ⟨E, hE⟩ := exists_nilOrbitEquiv_of_le (G := (grpCentralizer d.G (y : d.ambientˣ))) hle
+    hnil
   -- orbits of `𝔤⁰_X` to orbits of `𝔤_y`
   let C := nilOrbitCongr (G := lieGrpCentralizer d.G (X : d.ambient)) hG.symm h𝔪
   let T := C.trans E
@@ -478,17 +493,25 @@ theorem exists_nhds_germ_eq_germLie0 (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPla
       Subtype.val '' nilOrbitSet O₁ := fun O₁ => by
     show (Subtype.val '' nilOrbitSet (E (C O₁)) : Set d.ambient) = _
     rw [hE, image_val_nilOrbitSet_nilOrbitCongr]
-  have hTreg : ∀ O₁, T O₁ ∈ NilReg (grpCentralizer d.G (y : d.ambientˣ)) (lieCentralizer d.lie ((y : d.ambientˣ) : d.ambient)) ↔ O₁ ∈ NilReg _ _ := fun O₁ => by
+  have hTreg : ∀ O₁, T O₁ ∈ NilReg (grpCentralizer d.G (y : d.ambientˣ)) (lieCentralizer d.lie ((y
+      : d.ambientˣ) : d.ambient)) ↔
+      O₁ ∈ NilReg _ _ := fun O₁ => by
     show E (C O₁) ∈ _ ↔ _
     rw [nilOrbitEquiv_mem_nilReg_iff hsum hdisj hcen hG𝔪 hG𝔥 E hE,
       nilOrbitCongr_mem_nilReg_iff]
   have hOT : O = T O' := eq_of_image_val_nilOrbitSet_eq (by rw [hOO', hT])
   -- the transported coefficients
-  set good : NilOrbit (lieGrpCentralizer d.G (X : d.ambient)) (lieCentralizer d.lieZero (X : d.ambient)) → Prop :=
-    fun O₁ => (∃ μ, IsOrbitMeasure (lieGrpCentralizer d.G (X : d.ambient)) (lieCentralizer d.lieZero (X : d.ambient))
+  set good : NilOrbit (lieGrpCentralizer d.G (X : d.ambient)) (lieCentralizer d.lieZero (X :
+      d.ambient)) → Prop :=
+    fun O₁ => (∃ μ, IsOrbitMeasure (lieGrpCentralizer d.G (X : d.ambient)) (lieCentralizer
+        d.lieZero (X : d.ambient))
       d.bilin ψ O₁ μ) ∧
-      ∃ j, IsJHat (lieGrpCentralizer d.G (X : d.ambient)) (lieCentralizer d.lieZero (X : d.ambient)) d.bilin ψ O₁ j
-  set c : NilOrbit (grpCentralizer d.G (y : d.ambientˣ)) (lieCentralizer d.lie ((y : d.ambientˣ) : d.ambient)) → ℂ := fun O₁ => if good (T.symm O₁) then c' (T.symm O₁) else 0
+      ∃ j, IsJHat (lieGrpCentralizer d.G (X : d.ambient)) (lieCentralizer d.lieZero (X :
+          d.ambient)) d.bilin ψ
+        O₁ j
+  set c : NilOrbit (grpCentralizer d.G (y : d.ambientˣ)) (lieCentralizer d.lie ((y : d.ambientˣ) :
+      d.ambient)) → ℂ :=
+    fun O₁ => if good (T.symm O₁) then c' (T.symm O₁) else 0
   have hcT : ∀ O₁, c (T O₁) = if good O₁ then c' O₁ else 0 := fun O₁ => by
     simp [c, Equiv.symm_apply_apply]
   have hcfin : (Function.support c).Finite := by
@@ -498,10 +521,14 @@ theorem exists_nhds_germ_eq_germLie0 (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPla
     apply hO₁
     simp [c, Function.notMem_support.mp h0]
   -- the expansions match
-  have hmatch : ∀ Y ∈ (lieCentralizer d.lie ((y : d.ambientˣ) : d.ambient)), IsRegularSS (lieCentralizer d.lie ((y : d.ambientˣ) : d.ambient)) Y →
-      ∑ᶠ O₁, c O₁ * jHat (grpCentralizer d.G (y : d.ambientˣ)) (lieCentralizer d.lie ((y : d.ambientˣ) : d.ambient)) d.bilin ψ O₁ Y =
-        ∑ᶠ O₁, c' O₁ * jHat (lieGrpCentralizer d.G (X : d.ambient)) (lieCentralizer d.lieZero (X : d.ambient)) d.bilin ψ O₁
-          (Y - d.cenAlg (d.cenCoord Y)) := by
+  have hmatch : ∀ Y ∈ (lieCentralizer d.lie ((y : d.ambientˣ) : d.ambient)), IsRegularSS
+      (lieCentralizer d.lie ((y : d.ambientˣ) : d.ambient)) Y →
+      ∑ᶠ O₁, c O₁ * jHat (grpCentralizer d.G (y : d.ambientˣ)) (lieCentralizer d.lie ((y :
+          d.ambientˣ) : d.ambient)) d.bilin ψ
+          O₁ Y =
+        ∑ᶠ O₁, c' O₁ * jHat (lieGrpCentralizer d.G (X : d.ambient)) (lieCentralizer d.lieZero (X :
+            d.ambient)) d.bilin ψ
+          O₁ (Y - d.cenAlg (d.cenCoord Y)) := by
     intro Y hY hYr
     set Z := d.cenAlg (d.cenCoord Y)
     have hZ : Z ∈ d.lieCenter := d.cenAlg_mem_lieCenter _
@@ -538,9 +565,11 @@ theorem exists_nhds_germ_eq_germLie0 (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPla
   have hcexp := hexp ω hω θ θ' hθχ hθθ' X hXω hXss u X₁ hX₁.1.1 hXu c' hc' y hy c hcfin hmatch
   -- the germs
   subst hOT
-  by_cases hreg : O' ∈ NilReg (lieGrpCentralizer d.G (X : d.ambient)) (lieCentralizer d.lieZero (X : d.ambient))
+  by_cases hreg : O' ∈ NilReg (lieGrpCentralizer d.G (X : d.ambient))
+      (lieCentralizer d.lieZero (X : d.ambient))
   · have hgood := d.exists_isOrbitMeasure_isJHat_of_mem_nilReg ψ hW hV X.2 hXss hc' hreg
-    rw [germ_eq_of_hasGermExpansion d ψ hyss hcexp ((hTreg O').mpr hreg), hcT, if_pos hgood]
+    rw [germ_eq_of_hasGermExpansion d ψ hyss hcexp ((hTreg O').mpr hreg), hcT]
+    simp only [show good O' from hgood, ↓reduceIte]
     have hex : ∃ c, HasGermExpansionLie d.G d.lieZero d.bilin ψ θ' (X : d.ambient) c := ⟨c', hc'⟩
     simp only [germLie0, germLie, hreg, hex, ↓reduceIte, ↓reduceDIte]
     exact (d.germLie0_unique ψ hW hV θ' X.2 hXss _ _ hex.choose_spec hc' O' hreg).symm

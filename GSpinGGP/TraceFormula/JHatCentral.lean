@@ -221,7 +221,8 @@ end Rank
 
 section Regular
 
-variable [PAdicField F] [TopologicalSpace A] [IsModuleTopology F A] [FiniteDimensional F A] [PerfectField F] {𝔥 𝔪 : LieSubalgebra F A} {𝔷 : Submodule F A}
+variable [PAdicField F] [TopologicalSpace A] [IsModuleTopology F A] [FiniteDimensional F A]
+    [PerfectField F] {𝔥 𝔪 : LieSubalgebra F A} {𝔷 : Submodule F A}
 
 /-- **`Z + Y₀` regular semisimple in `𝔥` forces `Y₀` regular semisimple in `𝔪`**, for `𝔪 ≤ 𝔥`,
 `Z` central and semisimple: `Y₀ = (Z + Y₀) − Z` is a difference of commuting semisimple elements,
@@ -593,7 +594,8 @@ theorem isJHat_comp_of_central [PerfectField F] (ψ : NontrivialAddChar F) (h : 
   have hκ0 : κ ≠ 0 := by
     intro h0
     rw [h0, zero_smul] at hκ
-    exact (Measure.IsAddHaarMeasure.toIsOpenPosMeasure (μ := (selfDualHaar 𝔥 b ψ))).open_pos Set.univ isOpen_univ
+    exact (Measure.IsAddHaarMeasure.toIsOpenPosMeasure (μ := (selfDualHaar 𝔥 b ψ))).open_pos
+        Set.univ isOpen_univ
       Set.univ_nonempty (by rw [hκ]; rfl)
   -- the projection and the regular sets
   set P : ↥𝔥 → ↥𝔪 := fun Y => (Φ.symm Y).2 with hPdef
@@ -652,7 +654,8 @@ theorem isJHat_comp_of_central [PerfectField F] (ψ : NontrivialAddChar F) (h : 
       (hb.comp ((continuous_subtypeVal.comp continuous_fst).add
         (continuous_subtypeVal.comp continuous_snd)))
   have hint1 : ∀ Y' : ↥𝔪, Integrable (fun p : ↥𝔷 × ↥𝔪 =>
-      g p * (ψ (b ((p.1 : A) + (p.2 : A)) (Y' : A)) : ℂ)) (lam.prod (selfDualHaar 𝔪 b ψ)) := fun Y' =>
+      g p * (ψ (b ((p.1 : A) + (p.2 : A)) (Y' : A)) : ℂ)) (lam.prod (selfDualHaar 𝔪 b ψ)) := fun Y'
+          =>
     (hg.1.continuous.mul (hψc Y')).integrable_of_hasCompactSupport (hg.2.mul_right)
   have hint2 : Integrable (fun p : ↥𝔷 × ↥𝔪 => g p * j' p.2) (lam.prod (selfDualHaar 𝔪 b ψ)) := by
     simpa [smul_eq_mul] using hloc.integrable_smul_left_of_hasCompactSupport hg.1.continuous hg.2
@@ -744,30 +747,6 @@ theorem jHat_eq_of_central [PerfectField F] (ψ : NontrivialAddChar F)
   simp only [jHat, hex, hj', hZY, hY₀, ↓reduceDIte]
   rw [heq]
   simp only [hP]
-
-/-- `b` stays nondegenerate on `𝔪` when it is nondegenerate on `𝔥 = 𝔷 ⊕ 𝔪` and `𝔷 ⊥ 𝔪` on both
-sides. -/
-theorem restrictForm_nondegenerate_of_central (hsum : 𝔥.toSubmodule = 𝔷 ⊔ 𝔪.toSubmodule)
-    (horth : ∀ Z ∈ 𝔷, ∀ Y ∈ 𝔪, b Z Y = 0) (horth' : ∀ Z ∈ 𝔷, ∀ Y ∈ 𝔪, b Y Z = 0)
-    (hnd𝔥 : (restrictForm 𝔥 b).Nondegenerate) : (restrictForm 𝔪 b).Nondegenerate := by
-  have h𝔪 : ∀ m ∈ 𝔪, m ∈ 𝔥 := fun m hm => by
-    have : m ∈ 𝔥.toSubmodule := by rw [hsum]; exact Submodule.mem_sup_right hm
-    exact this
-  refine ⟨fun m hm => ?_, fun m hm => ?_⟩
-  · have h0 : (⟨m, h𝔪 m m.2⟩ : ↥𝔥) = 0 := hnd𝔥.1 _ fun W => by
-      have hW : (W : A) ∈ 𝔷 ⊔ 𝔪.toSubmodule := by rw [← hsum]; exact W.2
-      obtain ⟨z, hz, y, hy, hzy⟩ := Submodule.mem_sup.mp hW
-      change b (m : A) (W : A) = 0
-      rw [← hzy, map_add, horth' z hz m m.2, zero_add]
-      exact hm ⟨y, hy⟩
-    exact Subtype.ext (congrArg Subtype.val h0 :)
-  · have h0 : (⟨m, h𝔪 m m.2⟩ : ↥𝔥) = 0 := hnd𝔥.2 _ fun W => by
-      have hW : (W : A) ∈ 𝔷 ⊔ 𝔪.toSubmodule := by rw [← hsum]; exact W.2
-      obtain ⟨z, hz, y, hy, hzy⟩ := Submodule.mem_sup.mp hW
-      change b (W : A) (m : A) = 0
-      rw [← hzy, map_add, LinearMap.add_apply, horth z hz m m.2, zero_add]
-      exact hm ⟨y, hy⟩
-    exact Subtype.ext (congrArg Subtype.val h0 :)
 
 /-- **`ĵ(O, ·)` vanishes on the regular set when it is not genuinely defined**: if there is no
 orbit measure or no function representing its Fourier transform, `ĵ(O, ·) = 0` at every regular
