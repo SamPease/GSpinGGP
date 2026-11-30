@@ -141,6 +141,84 @@ $\mathrm{Nil}_{\mathrm{reg}}(\mathfrak g_x)$, stability makes $X\mapsto\theta(xe
 local expansion is unique.
 \end{proof}
 
+\begin{lemma}[Similitudes between the orbits $O_\nu$]
+\label{exists_similitude_isInOrbitNu}
+\lean{GSpinGGP.exists_similitude_isInOrbitNu}
+\leanok
+\uses{orbitChoice}
+Let $U\subseteq W$ be a nondegenerate orthogonal summand of dimension $2k+2$ on which both $O_\nu$ and $O_{\nu'}$ are
+nonempty, $N\in O_\nu$. There is $s\in\mathrm{GL}(W)$, the identity on $U^\perp$, with $q(su)=(\nu'/\nu)q(u)$ on $U$,
+$\det s=(\nu'/\nu)^{k+1}$ and $sNs^{-1}\in O_{\nu'}$.
+\end{lemma}
+\begin{proof}
+\leanok
+A similitude of factor $\lambda$ carries the data of $O_\nu$ to those of $O_{\lambda\nu}$. Writing $U=Fd_0\perp Fe\perp S$
+and $U=Fd_0'\perp Fe'\perp S'$ ($S,S'$ split), $(U,\lambda q)$ and $(U,q)$ have the same discriminant, their parts
+$Fe\perp S$ and $Fe'\perp S'$ are isometric, hence so are the lines $(Fd_0,\lambda q)$, $(Fd_0',q)$; so
+$(U,\lambda q)\cong(U,q)$. Gram determinants give $\det s=\pm\lambda^{k+1}$; a reflection fixes the sign.
+\end{proof}
+
+\begin{lemma}[Lifting a similitude of the fixed space]
+\label{exists_ratAt_lift_of_similitude}
+\lean{GSpinGGP.exists_ratAt_lift_of_similitude}
+\leanok
+\uses{GSpin, gspin, TorusTransfer}
+Let $y\in\GSpin(V)(F)$ be semisimple, $U=\ker(P(y)-1)$ of dimension $2k+2$ with $V=U\perp U^\perp$, and $s$ the
+identity on $U^\perp$ and a similitude of $U$ of factor $\lambda$ with $\det s=\lambda^{k+1}$. There is
+$g\in\GSpin(V)(\bar F)$ commuting with $y$ such that $\mathrm{Ad}(g)$ is defined over $F$ on the centralizer of $y$,
+with $\mathrm{ad}_V(\mathrm{Ad}(g)Z)=s\circ\mathrm{ad}_V(Z)\circ s^{-1}$ for $Z$ in the Lie algebra of the centralizer.
+\end{lemma}
+\begin{proof}
+\leanok
+With $\mu^2=\lambda$, $\mu^{-1}s\oplus1\in\mathrm{SO}(V_{\bar F})$ lifts to a product $g$ of vectors of $U_{\bar F}$
+(Cartan--Dieudonn\'e on $U$), which commutes with $y$. Its Galois conjugates are $c_\sigma g u^{\epsilon_\sigma}$, with
+$u\in\GSpin(V)(F)$ a lift of $-1_U\oplus1$, which commutes with the centralizer of $y$ (Steinberg).
+\end{proof}
+
+\begin{lemma}[Conjugacy of regular nilpotent elements at $\Gamma(G,H)$]
+\label{exists_conj_of_isRegularNil_diag}
+\lean{GSpinGGP.GGPData.exists_conj_of_isRegularNil_diag}
+\leanok
+\uses{GGPData, IsGammaElt, gspin}
+Let $x\in\Gamma(G,H)$. Two regular nilpotent elements of $\mathfrak g_x$ lying in the same orbit $O_\nu$ on each even
+factor of dimension $\ge4$ are $G_x(F)$-conjugate.
+\end{lemma}
+\begin{proof}
+\leanok
+On each of $W'_x$, $V'_x$ the restrictions are conjugate by an isometry of determinant $1$ fixing the orthogonal
+complement; off these both elements vanish. The isometries lift to $\GSpin$ and commute with $x$.
+\end{proof}
+
+\begin{lemma}[Rational $\mathrm{Ad}$ and regular germs]
+\label{germ_eq_germ_of_ratAt_conj}
+\lean{GSpinGGP.GGPData.germ_eq_germ_of_ratAt_conj}
+\leanok
+\uses{GGPData, IsQuasiCharacter, germ, gspin}
+Let $\theta$ be a stable quasi-character on $G(F)$, $x\in G(F)$ semisimple, and $g$ in $\GSpin$ over $\bar F$ commuting
+with $x$ with $\mathrm{Ad}(g)$ defined over $F$ on the centralizer of $x$. If $\mathrm{Ad}(g)Y$ is $G_x(F)$-conjugate
+to $Y'$, then $c_{\theta,\mathcal O_{Y'}}(x)=c_{\theta,\mathcal O_Y}(x)$.
+\end{lemma}
+\begin{proof}
+\leanok
+Stability makes $X\mapsto\theta(xe^X)$ invariant under $\mathrm{Ad}(g)$; the local expansion is unique.
+\end{proof}
+
+\begin{lemma}[Regular germs of a stable quasi-character at $\Gamma(G,H)$]
+\label{germ_eq_germ_of_stable_diag}
+\lean{GSpinGGP.GGPData.germ_eq_germ_of_stable_diag}
+\leanok
+\uses{GGPData, IsGammaElt, IsQuasiCharacter, germ, gspin}
+Lemma~\ref{germ_eq_germ_of_stable} holds at $x\in\Gamma(G,H)$.
+\end{lemma}
+\begin{proof}
+\leanok
+\uses{exists_similitude_isInOrbitNu, exists_ratAt_lift_of_similitude, exists_conj_of_isRegularNil_diag, germ_eq_germ_of_ratAt_conj}
+Regular nilpotent orbits of $\mathfrak g_x$ are classified by the class $O_\nu$ of their component on the even factor
+(if it has dimension $\ge4$; otherwise there is one regular orbit). The two lemmas give $g$ with rational
+$\mathrm{Ad}(g)$ on the centralizer carrying $O_\nu$ to $O_{\nu'}$; stability and uniqueness of the local expansion
+conclude.
+\end{proof}
+
 \begin{theorem}[Transfer preserves average germs]
 \label{bp_germAvg_transfer}
 \lean{GSpinGGP.bp_germAvg_transfer}
@@ -184,6 +262,32 @@ $c_{\theta_\alpha,\mathcal O'}(y)=e(G_\alpha)\,c_{\theta_1,\mathcal O}(x)$ for a
 \leanok
 \uses{IsQuasiCharacter, IsStableFn, LIT-germ_unique, hc_character_isQuasiCharacter, bp_germ_transfer, jHat}
 Apply the germ transfer to $e(G_\alpha)\theta_1$ and $\theta_\alpha$, using (STAB) and (TRANS).
+\end{proof}
+
+\begin{theorem}[Transfer preserves germs at $\Gamma(G,H)$]
+\label{bp_germ_transfer_gamma}
+\lean{GSpinGGP.bp_germ_transfer_gamma}
+\leanok
+\uses{G, GGPData, GSpin, InnerTwist, IsGammaElt, IsQuasiCharacter, IsQuasiSplit, StablyConjG, germ, gspin}
+Theorem~\ref{bp_germ_transfer} for $x\in\Gamma(G,H)$, $y\in\Gamma(G_\alpha,H_\alpha)$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{bp_germAvg_transfer, germ_eq_germ_of_stable_diag}
+As for Theorem~\ref{bp_germ_transfer}, with Lemma~\ref{germ_eq_germ_of_stable_diag}.
+\end{proof}
+
+\begin{proposition}[Germ transfer for packets at $\Gamma(G,H)$]
+\label{packet_germ_transfer_gamma}
+\lean{GSpinGGP.packet_germ_transfer_gamma, GSpinGGP.PacketGermTransferGamma, GSpinGGP.packetGermTransferGamma_holds}
+\leanok
+\uses{G, GGPData, GSpin, InnerFormSystem, InnerTwist, IsGammaElt, IsQuasiSplit, StablyConjG, TemperedPacketFamily, charG, germ, gspin, kottwitzSign}
+Proposition~\ref{packet_germ_transfer} for $x\in\Gamma(G,H)$, $y\in\Gamma(G_\alpha,H_\alpha)$.
+\end{proposition}
+\begin{proof}
+\leanok
+\uses{IsQuasiCharacter, IsStableFn, LIT-germ_unique, hc_character_isQuasiCharacter, bp_germ_transfer_gamma, jHat}
+As for Proposition~\ref{packet_germ_transfer}, with Theorem~\ref{bp_germ_transfer_gamma}.
 \end{proof}
 
 \section{\texorpdfstring{Stable conjugacy in $\Gamma(G,H)$}{Stable conjugacy in Gamma(G,H)}}
@@ -602,10 +706,10 @@ stabilizers $W(T')$ (orbit--stabilizer).
 
 \begin{lemma}[The stable rearrangement at $s>0$]
 \label{stable_rearrangement_pos}
-\lean{GSpinGGP.stable_rearrangement_pos}
+\lean{GSpinGGP.stable_rearrangement_pos, GSpinGGP.stable_rearrangement_pos_gamma, GSpinGGP.torusIntegral_eq_of_torusTransfer_gamma}
 \leanok
 \uses{G, GGPData, GSpin, GammaClass, InnerFormSystem, InnerTwist, IsGammaElt, IsQuasiSplit, StablyConjG, TemperedPacketFamily, TorusTransfer, charG, deltaGGP, germ, gspin, kottwitzSign, n_alpha, orbitChoice, signedCount, weylDisc}
-Given germ transfer and Prop.~6.6.1(i),(ii): for $s>0$,
+Given germ transfer (only at pairs of $\Gamma$-elements is it used) and Prop.~6.6.1(i),(ii): for $s>0$,
 \[ \sum_\alpha m_{\mathrm{geom},s}(\theta_\alpha)=\int_{\Gamma(G,H)}\frac{\sum_\alpha e(G_\alpha)n_\alpha(x)}{n_1(x)}
 c_{\theta_1}(x)D^G(x)^{1/2}\Delta(x)^{s-1/2}\,dx \] (Thesis (6.7.2)--(6.7.5) before the limit).
 \end{lemma}
@@ -620,7 +724,7 @@ $\mathcal O_y$); regroup with the torus-class count; the stable weight is consta
 
 \begin{proposition}[Thesis (6.7.5)]
 \label{stable_rearrangement}
-\lean{GSpinGGP.stable_rearrangement}
+\lean{GSpinGGP.stable_rearrangement, GSpinGGP.stable_rearrangement_gamma}
 \leanok
 \uses{G, GGPData, GSpin, GammaClass, InnerFormSystem, InnerTwist, IsGammaElt, IsQuasiSplit, StablyConjG, TemperedPacketFamily, TorusTransfer, charG, deltaGGP, germ, gspin, kottwitzSign, mGeom, n_alpha, orbitChoice, signedCount, weylDisc}
 Under the same hypotheses, \[ \sum_\alpha\mgeom(\theta_\alpha)=\lim_{s\to0^+}\int_{\Gamma(G,H)}
@@ -724,7 +828,7 @@ Let $G$ be quasi-split. Then $\sum_\alpha\sum_{\pi\in\Pi_\alpha}m(\pi)=c_{\theta
 \end{theorem}
 \begin{proof}
 \leanok
-\uses{GammaClass, IsGammaElt, StablyConjG, TorusTransfer, deltaGGP, jHat, kottwitzSign, mGeom, mGeomStabS_eq_germ_one, n_alpha, nilReg_centralizer_nonempty_imp, packet_germ_transfer, packet_sum_mult, prop_12_5_1_i, prop_12_5_1_ii, signedCount, signed_count, stable_rearrangement, weylDisc}
+\uses{GammaClass, IsGammaElt, StablyConjG, TorusTransfer, deltaGGP, jHat, kottwitzSign, mGeom, mGeomStabS_eq_germ_one, n_alpha, nilReg_centralizer_nonempty_imp, packet_germ_transfer_gamma, packet_sum_mult, prop_12_5_1_i, prop_12_5_1_ii, signedCount, signed_count, stable_rearrangement, weylDisc}
 Sum (6.7.2) over $\alpha$; rearrange by (6.7.5) using germ transfer and Prop.~6.6.1(i),(ii); the
 signed count kills every class but the atom.
 \end{proof}
