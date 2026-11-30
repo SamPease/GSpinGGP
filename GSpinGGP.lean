@@ -107,6 +107,7 @@ import GSpinGGP.GGP.JointRankDescent
 import GSpinGGP.GGP.LieRegular
 import GSpinGGP.GGP.Centralizers
 import GSpinGGP.Literature.TraceFormula
+import GSpinGGP.TraceFormula.EllipticCompact
 import GSpinGGP.TraceFormula.StronglyCuspidal
 import GSpinGGP.TraceFormula.ThetaFGlobal
 import GSpinGGP.TraceFormula.ThetaFRepresents

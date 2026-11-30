@@ -24,9 +24,9 @@ Cor 5.7.2(i)).
   (`isQuasiCharacter_mul_of_isLocallyConstant`); invariant clopen sets.
 * `LitTF.bp_scusp_surj_ell` (BP Cor 5.7.2(i), untwisted on `G(F)`) gives *one* invariant clopen
   `Ω ⊇ G_ell,reg`, compact modulo conjugation and `A_G(F)`, on which `S_scusp(Ω) → QC_c(Ω)` is onto.
-  It is proved here (finite subcover and gluing, `LitTF.scuspSurjOn_union`) from the two `sorry`
-  theorems `LitTF.exists_isCompact_ellRegSet_modConjAG` and `LitTF.exists_scuspSurjOn_nhd_ell`
-  (`StronglyCuspidal.lean`).
+  It is proved here (finite subcover and gluing, `LitTF.scuspSurjOn_union`) from the theorem
+  `LitTF.exists_isCompact_ellRegSet_modConjAG` and the `sorry` theorem
+  `LitTF.exists_scuspSurjOn_nhd_ell` (`StronglyCuspidal.lean`).
   The own **`χ`-transfer** (`exists_scusp_of_qc_bp`, §3): `θ₀ = κ θ` for the `A_G`-cutoff `κ`
   (`exists_isAGCutoff`), `f₀` from BP Cor 5.7.2(i), `f = P_χ f₀`, and `θ_f = ∫ χ(a) θ₀(a ·) da = θ`
   (`isThetaF_chiProj_avg`).  Consequence: `exists_scusp_ell_bp`, which has exactly the type of the
@@ -303,9 +303,9 @@ Normalization-insensitivity: the conclusion is linear in `f₀`; rescaling eithe
 rescales `θ_{f₀}` by a positive constant (see `bp_thetaF_exists`), which is absorbed into `f₀`.
 `p`-adic case only (`PAdicField F`).
 
-**Status: proved here from two `sorry` statements** (`TraceFormula/StronglyCuspidal.lean`):
+**Status: proved here from two statements** (`TraceFormula/StronglyCuspidal.lean`):
 `exists_isCompact_ellRegSet_modConjAG` (the elliptic regular set is relatively compact modulo
-conjugation and `A_G(F)`) and `exists_scuspSurjOn_nhd_ell` (local surjectivity on an `A_G(F)`-stable
+conjugation and `A_G(F)`; a theorem) and the `sorry` `exists_scuspSurjOn_nhd_ell` (local surjectivity on an `A_G(F)`-stable
 invariant clopen neighbourhood of each point of the closure of the elliptic regular set; Waldspurger
 2010 Prop. 6.4, Lemme 6.2 and §3.1, adapted).  The covering argument is proved: a finite subcover of
 the compact `K` gives `Ω = ⋃ U_i`; for a given `θ₀`, `θ₀ = 1_{U_1} θ₀ + 1_{U_1ᶜ} θ₀` with both

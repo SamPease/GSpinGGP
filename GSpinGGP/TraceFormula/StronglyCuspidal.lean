@@ -4,15 +4,17 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Literature.TraceFormula
 import GSpinGGP.TraceFormula.Basic
+import GSpinGGP.TraceFormula.EllipticCompact
 
 /-!
 # Strongly cuspidal functions: elliptic isolation and the inline cuspidality condition
 
 `bp_scusp_surj_ell` adapts Beuzart-Plessis, Astérisque 418, Cor 5.7.2(i), which assumes a compact
-centre; it is proved in `TraceFormula/Scusp.lean` (covering and gluing) from the two `sorry`
+centre; it is proved in `TraceFormula/Scusp.lean` (covering and gluing) from the two
 theorems here: `exists_isCompact_ellRegSet_modConjAG` (relative compactness of the elliptic regular
-set modulo conjugation and `A_G(F)`) and `exists_scuspSurjOn_nhd_ell` (local surjectivity of
-`f ↦ θ_f` near an elliptic point; Waldspurger 2010, Prop. 6.4 and Lemme 6.2, adapted).
+set modulo conjugation and `A_G(F)`; proved) and the `sorry` `exists_scuspSurjOn_nhd_ell` (local
+surjectivity of `f ↦ θ_f` near an elliptic point; Waldspurger 2010, Prop. 6.4 and Lemme 6.2,
+adapted).
 
 `IsStronglyCuspidalInline` is strong cuspidality in the form used by `bp_thetaF_exists`
 (`TraceFormula/ThetaFRepresents.lean`), and `isStronglyCuspidal_iff_inline` identifies it with
@@ -57,25 +59,54 @@ def ScuspSurjOn (d : GGPData F) (Ω : Set ↥d.G) : Prop :=
               ∂Measure.haar
 
 /-- **The elliptic regular set is relatively compact modulo conjugation and `A_G(F)`**
-(`p`-adic; standard, no exact reference located): there is a compact `K` contained in the closure
-of `G(F)_{ell,reg}` such that every elliptic regular `g` is `a · x c x⁻¹` with `a ∈ A_G(F)`,
-`x ∈ G(F)`, `c ∈ K`.
+(`p`-adic): there is a compact `K` contained in the closure of `G(F)_{ell,reg}` such that every
+elliptic regular `g` is `a · x c x⁻¹` with `a ∈ A_G(F)`, `x ∈ G(F)`, `c ∈ K`.
 
-Proof sketch (not formalized): there are finitely many `G(F)`-conjugacy classes of maximal
-`F`-tori of `G` (`F` `p`-adic of characteristic `0`); for an elliptic maximal torus `T`,
-`T(F)/A_G(F)` is compact, so `T(F) ⊆ A_G(F) K_T` with `K_T` compact; every elliptic regular `g` is
-conjugate into `T(F)` for one of the finitely many representatives `T`.  Then
-`K = (⋃_T K_T) ∩ cl(G_ell,reg(F))` works: `G_ell,reg(F)` is stable under conjugation and under
-`A_G(F)` (`conj_mem_ellRegSet`, `mul_mem_ellRegSet_of_mem_AG`), so the `c = x⁻¹ a⁻¹ g x ∈ K_T`
-obtained is again elliptic regular.
+Proof (`TraceFormula/EllipticCompact.lean`): the maximal tori `T_x` of `GSpin(W)` attached to
+elliptic elements fall into finitely many `GSpin(W)(F)`-conjugacy classes (`finite_gammaClass`, from
+Borel–Serre, Comment. Math. Helv. 39 (1964), Thm. 6.1, by the twisting argument; Borel–Serre's
+Cor. 6.5 is the direct statement), and `T_x(F)/F^×` is compact for each of them; the `V` factor
+is handled by the same result for an auxiliary datum with `W' ≅ V`, and a hyperbolic-plane
+factor is all of `A_{GSpin(U)}`.  Ellipticity is defined by compactness of `Z_G(g)` modulo
+`A_G(F)` (`ellipticRegularSet`), which gives the compactness of the components' centralizers
+modulo scalars.  So every elliptic regular `g` is conjugate into `A_G(F) · K'` for one compact
+`K'`, and `K = K' ∩ cl(G_ell,reg(F))` works: `G_ell,reg(F)` is stable under conjugation and under
+`A_G(F)` (`conj_mem_ellRegSet`, `mul_mem_ellRegSet_of_mem_AG`).
 
-**Status: `sorry`.**  Used, with `exists_scuspSurjOn_nhd_ell`, to prove `bp_scusp_surj_ell`
-(`TraceFormula/Scusp.lean`), where only the covering argument is done. -/
+Used, with `exists_scuspSurjOn_nhd_ell`, to prove `bp_scusp_surj_ell`
+(`TraceFormula/Scusp.lean`). -/
 theorem exists_isCompact_ellRegSet_modConjAG (d : GGPData F) :
     ∃ K : Set ↥d.G, IsCompact K ∧ K ⊆ closure (ellipticRegularSet d.G d.lie d.AG) ∧
       ∀ g ∈ ellipticRegularSet d.G d.lie d.AG,
         ∃ (a : ↥d.AG) (x c : ↥d.G), c ∈ K ∧ g = (a : ↥d.G) * (x * c * x⁻¹) := by
-  sorry
+  obtain ⟨KW, hKW, hW⟩ := GGPData.exists_isCompact_fst_ellRegSet d
+  obtain ⟨KV, hKV, hV⟩ := GGPData.exists_isCompact_snd_ellRegSet d
+  refine ⟨(d.pair '' (KW ×ˢ KV)) ∩ closure (ellipticRegularSet d.G d.lie d.AG),
+    ((hKW.prod hKV).image d.continuous_pair).inter_right isClosed_closure,
+    Set.inter_subset_right, fun g hg => ?_⟩
+  obtain ⟨u, kW, hkW, aW, haW, heW⟩ := hW g hg
+  obtain ⟨v, kV, hkV, aV, haV, heV⟩ := hV g hg
+  set y := d.pair (u, v)
+  set kc := d.pair (kW, kV)
+  let a : ↥d.AG := ⟨d.pair (aW, aV), ⟨(aW, aV), ⟨haW, haV⟩, rfl⟩⟩
+  have hy : y * g * y⁻¹ = kc * a := by
+    have e : y * g * y⁻¹ = d.pair ((u, v) * (d.fst g, d.snd g) * (u, v)⁻¹) := by
+      rw [map_mul, map_mul, map_inv, d.pair_fst_snd]
+    rw [e, show kc * (a : ↥d.G) = d.pair ((kW, kV) * (aW, aV)) from (map_mul _ _ _).symm]
+    congr 1
+    exact Prod.ext heW heV
+  have hcent : ∀ z : ↥d.G, z * (a : ↥d.G) = a * z := fun z =>
+    (Subgroup.mem_center_iff.mp (d.AG_le_center a.property) z)
+  refine ⟨a, y⁻¹, kc, ⟨⟨(kW, kV), ⟨hkW, hkV⟩, rfl⟩, subset_closure ?_⟩, ?_⟩
+  · have e : kc = ((a⁻¹ : ↥d.AG) : ↥d.G) * (y * g * y⁻¹) := by
+      rw [hy, Subgroup.coe_inv, ← mul_assoc, mul_assoc, hcent kc, ← mul_assoc, inv_mul_cancel,
+        one_mul]
+    rw [e]
+    exact mul_mem_ellRegSet_of_mem_AG d _ (conj_mem_ellRegSet d y hg)
+  · calc g = y⁻¹ * (y * g * y⁻¹) * y := by group
+      _ = y⁻¹ * (kc * a) * y := by rw [hy]
+      _ = (a : ↥d.G) * (y⁻¹ * kc * y⁻¹⁻¹) := by
+        rw [hcent kc, inv_inv, ← mul_assoc, hcent y⁻¹]; group
 
 /-- **Local surjectivity near an elliptic point** (`p`-adic): every `g` in the closure of
 `G(F)_{ell,reg}` lies in a set `U` that is open and closed, conjugation invariant and
