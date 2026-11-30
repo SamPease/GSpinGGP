@@ -131,14 +131,15 @@ section Rank
 
 variable {𝔥 𝔪 : LieSubalgebra F A} {𝔷 : Submodule F A}
 
-/-- `𝔷 ≤ 𝔥` and `𝔪 ≤ 𝔥` for `𝔥 = 𝔷 ⊕ 𝔪`. -/
-theorem mem_of_mem_sup_left (hsum : 𝔥.toSubmodule = 𝔷 ⊔ 𝔪.toSubmodule) {Z : A} (hZ : Z ∈ 𝔷) :
-    Z ∈ 𝔥 := by
+/-- `𝔷 ≤ 𝔥` for a Lie subalgebra `𝔥` whose underlying submodule is `𝔷 ⊔ 𝔪`. -/
+theorem mem_of_toSubmodule_eq_sup_left (hsum : 𝔥.toSubmodule = 𝔷 ⊔ 𝔪.toSubmodule) {Z : A}
+    (hZ : Z ∈ 𝔷) : Z ∈ 𝔥 := by
   have : Z ∈ 𝔥.toSubmodule := by rw [hsum]; exact Submodule.mem_sup_left hZ
   exact this
 
-theorem mem_of_mem_sup_right (hsum : 𝔥.toSubmodule = 𝔷 ⊔ 𝔪.toSubmodule) {W : A} (hW : W ∈ 𝔪) :
-    W ∈ 𝔥 := by
+/-- `𝔪 ≤ 𝔥` for a Lie subalgebra `𝔥` whose underlying submodule is `𝔷 ⊔ 𝔪`. -/
+theorem mem_of_toSubmodule_eq_sup_right (hsum : 𝔥.toSubmodule = 𝔷 ⊔ 𝔪.toSubmodule) {W : A}
+    (hW : W ∈ 𝔪) : W ∈ 𝔥 := by
   have : W ∈ 𝔥.toSubmodule := by rw [hsum]; exact Submodule.mem_sup_right hW
   exact this
 
@@ -160,11 +161,11 @@ theorem lieCentralizer_toSubmodule_of_central_in (hsum : 𝔥.toSubmodule = 𝔷
     rw [e1, e2] at hYc
     exact add_left_cancel hYc
   · refine sup_le (fun Z' hZ' => ?_) (fun W hW => ?_)
-    · exact mem_lieCentralizer.mpr ⟨mem_of_mem_sup_left hsum hZ',
-        ((hcen Z' hZ' Z (mem_of_mem_sup_left hsum hZ)).add_right (hY₀ Z' hZ')).eq.symm⟩
+    · exact mem_lieCentralizer.mpr ⟨mem_of_toSubmodule_eq_sup_left hsum hZ',
+        ((hcen Z' hZ' Z (mem_of_toSubmodule_eq_sup_left hsum hZ)).add_right (hY₀ Z' hZ')).eq.symm⟩
     · obtain ⟨hW𝔪, hWc⟩ := mem_lieCentralizer.mp hW
-      refine mem_lieCentralizer.mpr ⟨mem_of_mem_sup_right hsum hW𝔪, ?_⟩
-      rw [add_mul, mul_add, (hcen Z hZ W (mem_of_mem_sup_right hsum hW𝔪)).eq, hWc]
+      refine mem_lieCentralizer.mpr ⟨mem_of_toSubmodule_eq_sup_right hsum hW𝔪, ?_⟩
+      rw [add_mul, mul_add, (hcen Z hZ W (mem_of_toSubmodule_eq_sup_right hsum hW𝔪)).eq, hWc]
 
 /-- `𝔥_{Z + Y₀} = 𝔷 ⊕ 𝔪_{Y₀}` for `𝔥 = 𝔷 ⊕ 𝔪` with `𝔷` central. -/
 theorem lieCentralizer_toSubmodule_of_central (hsum : 𝔥.toSubmodule = 𝔷 ⊔ 𝔪.toSubmodule)
@@ -206,19 +207,19 @@ theorem lieRank_of_central_in (hsum : 𝔥.toSubmodule = 𝔷 ⊔ 𝔪.toSubmodu
   · obtain ⟨Y₀, hY₀⟩ : lieRank 𝔪 ∈ Set.range fun X : ↥𝔪 =>
         Module.finrank F ↥(lieCentralizer 𝔪 (X : A)) := Nat.sInf_mem (Set.range_nonempty _)
     calc lieRank 𝔥 ≤ Module.finrank F ↥(lieCentralizer 𝔥
-          ((⟨Y₀, mem_of_mem_sup_right hsum Y₀.2⟩ : ↥𝔥) : A)) :=
+          ((⟨Y₀, mem_of_toSubmodule_eq_sup_right hsum Y₀.2⟩ : ↥𝔥) : A)) :=
           ciInf_le (OrderBot.bddBelow _) _
       _ = Module.finrank F ↥(lieCentralizer 𝔥 (0 + (Y₀ : A))) := by rw [zero_add]
       _ = _ := by
           rw [finrank_lieCentralizer_of_central_in hsum hdisj hcen (zero_mem 𝔷)
-            fun Z' hZ' => hcen Z' hZ' _ (mem_of_mem_sup_right hsum Y₀.2)]
+            fun Z' hZ' => hcen Z' hZ' _ (mem_of_toSubmodule_eq_sup_right hsum Y₀.2)]
           simp only at hY₀
           rw [hY₀]
   · refine le_ciInf fun Y => ?_
     have hY : (Y : A) ∈ 𝔷 ⊔ 𝔪.toSubmodule := by rw [← hsum]; exact Y.2
     obtain ⟨Z, hZ, Y₀, hY₀, hYe⟩ := Submodule.mem_sup.mp hY
     rw [← hYe, finrank_lieCentralizer_of_central_in hsum hdisj hcen hZ
-      fun Z' hZ' => hcen Z' hZ' _ (mem_of_mem_sup_right hsum hY₀)]
+      fun Z' hZ' => hcen Z' hZ' _ (mem_of_toSubmodule_eq_sup_right hsum hY₀)]
     exact Nat.add_le_add_left (ciInf_le (OrderBot.bddBelow _) (⟨Y₀, hY₀⟩ : ↥𝔪)) _
 
 /-- `rank 𝔥 = dim 𝔷 + rank 𝔪` for `𝔥 = 𝔷 ⊕ 𝔪` with `𝔷` central. -/
@@ -231,7 +232,7 @@ theorem lieRank_of_central (hsum : 𝔥.toSubmodule = 𝔷 ⊔ 𝔪.toSubmodule)
 theorem isRegularNil_iff_of_central_in (hsum : 𝔥.toSubmodule = 𝔷 ⊔ 𝔪.toSubmodule)
     (hdisj : Disjoint 𝔷 𝔪.toSubmodule) (hcen : ∀ Z ∈ 𝔷, ∀ a ∈ 𝔥, Commute Z a) {N : A}
     (hN : N ∈ 𝔪) : IsRegularNil 𝔥 N ↔ IsRegularNil 𝔪 N := by
-  have hN𝔥 : N ∈ 𝔥 := mem_of_mem_sup_right hsum hN
+  have hN𝔥 : N ∈ 𝔥 := mem_of_toSubmodule_eq_sup_right hsum hN
   have hdim := finrank_lieCentralizer_of_central_in (Y₀ := N) hsum hdisj hcen (zero_mem 𝔷)
     fun Z' hZ' => hcen Z' hZ' N hN𝔥
   rw [zero_add] at hdim
@@ -372,12 +373,12 @@ theorem measurableEmbedding_inclusion (h : 𝔪 ≤ 𝔥) :
     exact hcl.preimage continuous_subtypeVal
   exact hemb.measurableEmbedding
 
-/-- **Orbit measures across a central orthogonal summand.**  Let `𝔥 = 𝔷 ⊕ 𝔪` with `𝔷` central and
-`b(𝔷, 𝔪) = 0`, `G` preserving `𝔪`, and let the orbits `O' ⊆ 𝔪`, `O ⊆ 𝔥` be the same set.  If
-`μ` is the orbit measure of `O'` on `𝔪` (`IsOrbitMeasure`), its push-forward to `𝔥` is the orbit
-measure of `O`.  In the chart at `X ∈ O` on a complement `C` of `𝔥_X`, project `C` along `𝔷` to a
-complement `C'` of `𝔪_X`: the chart `Y ↦ e^Y X e^{-Y}` does not see the `𝔷`-component (`𝔷` is
-central), and the Kirillov form `b(·, [X, ·])` does not either (`[X, 𝔥] ⊆ 𝔪 ⊥ 𝔷`), so the
+/-- **Orbit measures across a central orthogonal summand.**  Let `𝔥 = 𝔷 ⊕ 𝔪` with `𝔷` commuting
+with `𝔥` and `b(𝔷, 𝔪) = 0`, `G` preserving `𝔪`, and let the orbits `O' ⊆ 𝔪`, `O ⊆ 𝔥` be the
+same set.  If `μ` is the orbit measure of `O'` on `𝔪` (`IsOrbitMeasure`), its push-forward to
+`𝔥` is the orbit measure of `O`.  In the chart at `X ∈ O` on a complement `C` of `𝔥_X`, project `C` along `𝔷` to a
+complement `C'` of `𝔪_X`: the chart `Y ↦ e^Y X e^{-Y}` does not see the `𝔷`-component (`𝔷`
+commutes with `𝔥`), and the Kirillov form `b(·, [X, ·])` does not either (`[X, 𝔥] ⊆ 𝔪 ⊥ 𝔷`), so the
 self-dual measures correspond (`selfDualMeasure_map`). -/
 theorem isOrbitMeasure_map_of_central_in (ψ : NontrivialAddChar F)
     (hsum : 𝔥.toSubmodule = 𝔷 ⊔ 𝔪.toSubmodule) (hdisj : Disjoint 𝔷 𝔪.toSubmodule)
@@ -627,7 +628,8 @@ variable [PAdicField F] [TopologicalSpace A] [Module.Finite F A] [IsModuleTopolo
   {G : Subgroup Aˣ} {𝔥 𝔪 : LieSubalgebra F A} {𝔷 : Submodule F A} {b : LinearMap.BilinForm F A}
 
 /-- **`ĵ` across a central orthogonal summand, at the level of the defining property.**  Let
-`𝔥 = 𝔷 ⊕ 𝔪` (`Φ : 𝔷 × 𝔪 ≃ 𝔥`, `(z, m) ↦ z + m`) with `𝔷` central and semisimple,
+`𝔥 = 𝔷 ⊕ 𝔪` (`Φ : 𝔷 × 𝔪 ≃ 𝔥`, `(z, m) ↦ z + m`) with `𝔷` semisimple and commuting
+with `𝔥`,
 `b(𝔷, 𝔪) = 0`, `b` nondegenerate on `𝔥` and on `𝔪`, and let the orbit measure of `O` on `𝔥` be the
 push-forward of that of `O'` on `𝔪`.  If `j'` represents `f' ↦ μ_{O'}(f̂')` on `𝔪` (`IsJHat`), then
 `j' ∘ pr_𝔪` represents `f ↦ μ_O(f̂)` on `𝔥`.
@@ -792,10 +794,10 @@ theorem isJHat_comp_of_central [PerfectField F] (ψ : NontrivialAddChar F) (h : 
   isJHat_comp_of_central_in ψ h horth (fun Z hZ a _ => hcen Z hZ a) hss hnd𝔥 hnd𝔪 Φ hΦ hμO hj'
 
 /-- **`ĵ(O, z + Y₀) = ĵ(O', Y₀)` across a central orthogonal summand** (Thesis §12.4; Waldspurger
-2010 §3.1).  Let `𝔥 = 𝔷 ⊕ 𝔪` with `𝔷` central and semisimple, `b(𝔷, 𝔪) = 0`, `b` nondegenerate on
-`𝔥` and `𝔪`, `G` preserving `𝔪`, orbit measures on `𝔥` unique and the regular set of `𝔥` open, and
-let the orbits `O' ⊆ 𝔪`, `O ⊆ 𝔥` be the same set.  If the orbit measure of `O'` and a function
-representing its Fourier transform exist (`IsOrbitMeasure`, `IsJHat`), then
+2010 §3.1).  Let `𝔥 = 𝔷 ⊕ 𝔪` with `𝔷` semisimple and commuting with `𝔥`, `b(𝔷, 𝔪) = 0`, `b`
+nondegenerate on `𝔥` and `𝔪`, `G` preserving `𝔪`, orbit measures on `𝔥` unique and the regular
+set of `𝔥` open, and let the orbits `O' ⊆ 𝔪`, `O ⊆ 𝔥` be the same set.  If the orbit measure
+of `O'` and a function representing its Fourier transform exist (`IsOrbitMeasure`, `IsJHat`), then
 `ĵ_𝔥(O, z + Y₀) = ĵ_𝔪(O', Y₀)` for `z ∈ 𝔷`, `Y₀ ∈ 𝔪` with `z + Y₀` regular semisimple in `𝔥`.
 
 Both `ĵ` and the orbit measures are defined by choice; the defining properties are transported

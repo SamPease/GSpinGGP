@@ -302,7 +302,7 @@ theorem exists_nilOrbitEquiv_lieSliceV_lie (hW : IsHypPlane d.QW) :
     exact d.conj_mem_lie_of_mem g hg Y hY
   have hle : lieCentralizer d.lieSliceV (((1 : ↥d.G) : d.ambientˣ) : d.ambient) ≤
       lieCentralizer d.lie (((1 : ↥d.G) : d.ambientˣ) : d.ambient) :=
-    fun W hW => mem_of_mem_sup_right hsum hW
+    fun W hW => mem_of_toSubmodule_eq_sup_right hsum hW
   have hnil : ∀ N ∈ lieCentralizer d.lie (((1 : ↥d.G) : d.ambientˣ) : d.ambient), IsNilpotent N →
       N ∈ lieCentralizer d.lieSliceV (((1 : ↥d.G) : d.ambientˣ) : d.ambient) := by
     intro N hN hn

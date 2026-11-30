@@ -3,6 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.GGP.Triple
+import GSpinGGP.TraceFormula.GermTranslate
 
 /-!
 # The atom `1` of `Γ(G,H)`
@@ -11,7 +12,8 @@ Bookkeeping at the central elements `x = c ∈ F^× = A_{G,H}(F)` of `GSpin(W)(F
 (`torusOf_eq_one_of_central`), `1 ∈ Γ(G,H)` (`isGammaElt_one`), the class `[T_1]` of `Γ(G,H)`
 (`atomClass`, `out_atomClass`, `atomClass_unique`), `|W(T_1)| = 1`, `T_1(F)/A_{G,H}(F)` is a point,
 and the integrand of `m_{geom,s}` at a central `t` is the germ `c_{θ,O_t}(t)`
-(`gammaIntegrand_central`).
+(`gammaIntegrand_central`), equal to `c_{θ,O_1}(1)` for `θ` invariant under `A_{G,H}(F)`
+(`germ_diag_central_eq_germ_one`).
 -/
 
 noncomputable section
@@ -62,9 +64,6 @@ theorem isSS_one_W (d : GGPData F) :
   show Module.End.IsSemisimple (LinearMap.mulLeft F (1 : CliffordAlgebra d.QW))
   rw [LinearMap.mulLeft_one]
   exact Module.End.isSemisimple_id
-
--- stand-ins for Main's definitions
-variable {d : GGPData F}
 
 /-- Central scalars `c ∈ GSpin(W)` are semisimple (left multiplication is `c · id`). -/
 theorem isSS_scalar (c : Fˣ) :
@@ -274,5 +273,67 @@ theorem gammaIntegrand_central (θ : ↥d.G → ℂ) (s : ℝ) (t : ↥(GSpin d.
   simp
 
 end CentralAtom
+
+namespace GGPData
+
+variable (d : GGPData F)
+
+/-- **Central translation of germs**: for `t ∈ F^× = A_{G,H}(F)` central and `θ` with
+`θ(c y) = θ(y)` for `c ∈ A_{G,H}(F)` and `y ∈ G_reg(F)`, having a local expansion at `1`,
+`c_{θ, O_t}(t) = c_{θ, O_1}(1)`: both centralizers are `G` and `𝔤`, `θ(t e^X) = θ(e^X)` for
+`X` small and regular (`e^X` is regular, `exists_nhds_isRegularSS_expA`), so the expansion at `1`
+is one at `t` (`germ_eq_germ_of_translate`), and `OrbitSpec d t = OrbitSpec d 1` as
+`W'_t = W'_1 = W`. -/
+theorem germ_diag_central_eq_germ_one {θ : ↥d.G → ℂ}
+    (hθ : ∀ c : Fˣ, ∀ y ∈ regularSet d.G d.lie, θ (d.diag (scalarGSpin d.QW c) * y) = θ y)
+    (hex : ∃ c, HasGermExpansion d.G d.lie d.bilin ψ θ (d.diag 1) c)
+    (t : ↥(GSpin d.QW)) (ht : IsCentralW d t) :
+    germ d.G d.lie d.bilin ψ θ (d.diag t) (orbitChoice d t) =
+      germ d.G d.lie d.bilin ψ θ (d.diag 1) (orbitChoice d 1) := by
+  obtain ⟨c, rfl⟩ := ht
+  set z := d.diag (scalarGSpin d.QW c) with hzdef
+  have hz : (((z : d.G) : d.ambientˣ) : d.ambient) = algebraMap F d.ambient (c : F) :=
+    GGPData.coe_diag_scalarGSpin c
+  have h1 : (((d.diag 1 : d.G) : d.ambientˣ) : d.ambient) = 1 := by rw [map_one]; rfl
+  have hzc : ∀ a : d.ambient, (((z : d.G) : d.ambientˣ) : d.ambient) * a =
+      a * (((z : d.G) : d.ambientˣ) : d.ambient) := fun a => by
+    rw [hz]; exact Algebra.commutes _ _
+  have h1c : ∀ a : d.ambient, (((d.diag 1 : d.G) : d.ambientˣ) : d.ambient) * a =
+      a * (((d.diag 1 : d.G) : d.ambientˣ) : d.ambient) := fun a => by
+    rw [h1, one_mul, mul_one]
+  have hH : grpCentralizer d.G (z : d.ambientˣ) = grpCentralizer d.G (d.diag 1 : d.ambientˣ) := by
+    rw [grpCentralizer_eq_of_central _ hzc, grpCentralizer_eq_of_central _ h1c]
+  have hLz : lieCentralizer d.lie (((z : d.G) : d.ambientˣ) : d.ambient) = d.lie :=
+    lieCentralizer_eq_of_central _ hzc
+  have h𝔥 : lieCentralizer d.lie (((z : d.G) : d.ambientˣ) : d.ambient) =
+      lieCentralizer d.lie (((d.diag 1 : d.G) : d.ambientˣ) : d.ambient) := by
+    rw [hLz, lieCentralizer_eq_of_central _ h1c]
+  have hssz : IsSS F (((z : d.G) : d.ambientˣ) : d.ambient) := by
+    rw [hz]; exact isSS_algebraMap _
+  have hss1 : IsSS F (((d.diag 1 : d.G) : d.ambientˣ) : d.ambient) := by
+    rw [h1, ← map_one (algebraMap F d.ambient)]; exact isSS_algebraMap _
+  have hP : OrbitSpec d (scalarGSpin d.QW c) = OrbitSpec d 1 := by
+    funext X
+    unfold OrbitSpec
+    rw [fixedSub_scalar, fixedSub_one_eq_top]
+  refine germ_eq_germ_of_translate ψ θ _ _ hssz hss1 hH h𝔥 ?_ hex _ _ ?_
+  · obtain ⟨ω, hω, hreg⟩ := exists_nhds_isRegularSS_expA F d.lie
+    refine ⟨ω, hω, fun X hX _ hXr y hy => ⟨z⁻¹ * y, ?_, ?_⟩⟩
+    · have : (((z⁻¹ * y : d.G) : d.ambientˣ) : d.ambient) = expA F X := by
+        rw [Subgroup.coe_mul, Units.val_mul, hy, ← mul_assoc, InvMemClass.coe_inv,
+          Units.inv_mul, one_mul]
+      rw [this, h1, one_mul]
+    · have hy' : z⁻¹ * y ∈ regularSet d.G d.lie := by
+        show IsRegularSS d.lie (((z⁻¹ * y : d.G) : d.ambientˣ) : d.ambient)
+        rw [Subgroup.coe_mul, Units.val_mul, hy, ← mul_assoc, InvMemClass.coe_inv,
+          Units.inv_mul, one_mul]
+        exact hreg X hX (hLz ▸ hXr)
+      have := hθ c _ hy'
+      rw [← hzdef, mul_inv_cancel_left] at this
+      exact this
+  · rw [orbitChoice_eq_pickNilOrbit, orbitChoice_eq_pickNilOrbit]
+    exact heq_pickNilOrbit _ _ _ _ hH h𝔥 _ _ hP
+
+end GGPData
 
 end GSpinGGP
