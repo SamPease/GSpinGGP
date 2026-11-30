@@ -39,8 +39,9 @@ Each of the four is stated in the form "there is a neighbourhood `ω₀` of `0` 
 holds for every descent neighbourhood `ω ⊆ ω₀^{G(F)}`", so that the smallness conditions of the
 slices can be intersected.
 
-The existence of `θ_F` for every `F ∈ S_scusp(𝔤⁰(F))`, needed by the last slice, is
-`exists_isThetaFLie` (`TraceFormula/LuoClass.lean`, from Luo Thm 7.3.3).
+For the last slice, `θ_F = θ_f ∘ exp` on the regular points of `ω` is `thetaFLie_liftLie_eq`
+(`TraceFormula/ThetaExp.lean`), and the local expansions of `θ_F` are
+`exists_hasGermExpansionLie_thetaFLie` (`TraceFormula/TorusSliceGerm.lean`, from Luo Thm 7.3.3).
 -/
 
 noncomputable section
