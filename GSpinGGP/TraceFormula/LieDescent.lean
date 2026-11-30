@@ -6,6 +6,7 @@ import GSpinGGP.TraceFormula.LieScuspIntegral
 import GSpinGGP.TraceFormula.MeasH0Conj
 import GSpinGGP.TraceFormula.LogAG
 import GSpinGGP.Foundations.IntegralImage
+import GSpinGGP.TraceFormula.TorusSliceAssembly
 
 /-!
 # Descent from `G` to `𝔤⁰` near `1`: the slices of Thesis Prop 12.4.1(i) and Prop 12.1.1(iv)
@@ -265,7 +266,147 @@ theorem torusIntegral_eq_torusIntegralLie_liftLie (hW : ¬ IsHypPlane d.QW)
         ∀ (c : GammaClass d) (s : ℝ), 0 < s →
           torusIntegral ψ d (thetaF d f) (Quot.out c).1 s =
             d.torusIntegralLie ψ (d.thetaFLie ψ (d.liftLie ω f)) (Quot.out c).1 s := by
-  sorry
+  classical
+  obtain ⟨ωm, hωm, hmeas⟩ :=
+    d.measurableSet_image_and_measLieTorus_eq_probHaar_image_of_diagLie_conj_small
+  obtain ⟨ωi, hωi, hinj⟩ := d.exists_nhds_eq_of_expA_eq_mul_scalarsIn
+  obtain ⟨ωs, hωs, hlog⟩ := d.exists_nhds_exists_mem_lieTorus_of_diag_mem_AG_mul hW hV
+  obtain ⟨ωp, hωp, hpt⟩ := d.exists_nhds_gammaIntegrand_eq_gammaIntegrandLie ψ hW hV χ
+  obtain ⟨ωt, hωt, htheta⟩ := d.thetaFLie_liftLie_eq ψ χ
+  obtain ⟨ωc, hωc, hscusp⟩ := d.isLieScusp_liftLie hW hV χ
+  have hfst : Continuous (Prod.fst : d.ambient → CliffordAlgebra d.QW) :=
+    IsModuleTopology.continuous_of_linearMap
+      (LinearMap.fst F (CliffordAlgebra d.QW) (CliffordAlgebra d.QV))
+  have hωi' : Prod.fst ⁻¹' ωi ∈ 𝓝 (0 : d.ambient) :=
+    hfst.continuousAt.preimage_mem_nhds (by simpa using hωi)
+  refine ⟨ωm ∩ Prod.fst ⁻¹' ωi ∩ ωs ∩ ωp ∩ ωt ∩ ωc,
+    inter_mem (inter_mem (inter_mem (inter_mem (inter_mem hωm hωi') hωs) hωp) hωt) hωc,
+    fun ω Ω₀ hω hsmall f hf hsupp c s _ => ?_⟩
+  have hsub : ∀ {U : Set d.ambient}, ωm ∩ Prod.fst ⁻¹' ωi ∩ ωs ∩ ωp ∩ ωt ∩ ωc ⊆ U →
+      d.IsConjSmall U ω := fun hU Z hZ => by
+    obtain ⟨g, Y, hY, e⟩ := hsmall Z hZ
+    exact ⟨g, Y, hU hY, e⟩
+  set T : d.GammaTorus := Quot.out c with hTdef
+  obtain ⟨x, -, hxT⟩ := T.2
+  have hθ'eq := htheta ω Ω₀ hω (hsub fun _ h => h.1.2) f hf
+  have hFs := hscusp ω Ω₀ hω (hsub fun _ h => h.2) f hf hsupp
+  have hpt' := hpt ω Ω₀ hω (hsub fun _ h => h.1.1.2) f hf hsupp hFs T s
+  obtain ⟨eh, heh⟩ := hω.exp_homeo
+  -- `X ↦ (X, X)` from `𝔱⁰(F)` to `𝔤⁰(F)`, and `S = {X ∈ 𝔱⁰(F) | (X, X) ∈ ω}`
+  let ι : ↥(d.lieTorus T.1) → ↥d.lieZero := fun X =>
+    ⟨d.diagLie (X : CliffordAlgebra d.QW), d.diagLie_mem_lieZero X.2.1⟩
+  have hdl : Continuous fun X : CliffordAlgebra d.QW => d.diagLie X :=
+    continuous_id.prodMk (IsModuleTopology.continuous_of_linearMap
+      (CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ)).toLinearMap)
+  have hιc : Continuous ι := (hdl.comp continuous_subtypeVal).subtype_mk _
+  set S : Set ↥(d.lieTorus T.1) := {X | ι X ∈ ω} with hSdef
+  have hSm : MeasurableSet S := (hω.isOpen.preimage hιc).measurableSet
+  -- `X ↦ e^X ∈ T(F)` on `S`
+  let w : ↥S → ↥d.G := fun X => ((eh ⟨ι X.val, X.property⟩ : ↥Ω₀) : ↥d.G)
+  have hw : ∀ X : ↥S, ((w X : d.ambientˣ) : d.ambient) =
+      expA F (d.diagLie ((X.val : ↥(d.lieTorus T.1)) : CliffordAlgebra d.QW)) := fun X => heh _
+  have htv : ∀ X : ↥S, (((d.fst (w X) : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) :
+      CliffordAlgebra d.QW) = expA F ((X.val : ↥(d.lieTorus T.1)) : CliffordAlgebra d.QW) := by
+    intro X
+    rw [← val_fst, hw X]
+    exact map_expA_of_ne_zero F (LinearMap.fst F (CliffordAlgebra d.QW) (CliffordAlgebra d.QV))
+      (fun n => Prod.pow_fst _ n) (hw X ▸ Units.ne_zero _)
+  have htT : ∀ X : ↥S, d.fst (w X) ∈ T.1 := by
+    intro X
+    have hm : ((X.val : ↥(d.lieTorus T.1)) : CliffordAlgebra d.QW) ∈
+        d.lieTorus (d.torusOf x) := by
+      rw [hxT]; exact X.val.2
+    rw [← hxT]
+    exact d.mem_torusOf_of_expA hm (htv X)
+  let tS : ↥S → ↥T.1 := fun X => ⟨d.fst (w X), htT X⟩
+  have htS : ∀ (X : ↥S) (t : ↥T.1), (((t : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) :
+      CliffordAlgebra d.QW) = expA F ((X.val : ↥(d.lieTorus T.1)) : CliffordAlgebra d.QW) →
+      tS X = t := fun X t ht => Subtype.ext (Subtype.ext (Units.ext ((htv X).trans ht.symm)))
+  let _ : MeasurableSpace (d.TorusQuot T.1) := borel _
+  have _ : BorelSpace (d.TorusQuot T.1) := ⟨rfl⟩
+  let e : ↥S → d.TorusQuot T.1 := fun X => ((tS X : ↥T.1) : d.TorusQuot T.1)
+  have hec : Continuous e := by
+    refine QuotientGroup.continuous_mk.comp (Continuous.subtype_mk ?_ _)
+    exact d.continuous_fst.comp (continuous_subtypeVal.comp (eh.continuous.comp
+      ((hιc.comp continuous_subtypeVal).subtype_mk _)))
+  have himg : ∀ R : Set ↥S, e '' R = {q : d.TorusQuot T.1 | ∃ X ∈ Subtype.val '' R,
+      ∃ t : ↥T.1, (((t : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) =
+        expA F (X : CliffordAlgebra d.QW) ∧ q = (t : d.TorusQuot T.1)} := by
+    intro R
+    ext q
+    constructor
+    · rintro ⟨X, hX, rfl⟩
+      exact ⟨X.val, ⟨X, hX, rfl⟩, tS X, htv X, rfl⟩
+    · rintro ⟨_, ⟨X, hX, rfl⟩, t, ht, rfl⟩
+      exact ⟨X, hX, by simp only [e, htS X t ht]⟩
+  have hconjT : ∀ R : Set ↥S, ∀ X ∈ Subtype.val '' R, ∃ g : ↥d.G, ∃ Y ∈ ωm,
+      d.diagLie (X : CliffordAlgebra d.QW) =
+        ((g : d.ambientˣ) : d.ambient) * Y * ((g⁻¹ : d.ambientˣ) : d.ambient) := by
+    rintro R _ ⟨X, -, rfl⟩
+    exact hsub (fun _ h => h.1.1.1.1.1) _ X.property
+  have heinj : Function.Injective e := by
+    intro X X' hXX
+    have hci : ∀ Z : ↥S, ∃ g : ↥(GSpin d.QW), ∃ Y ∈ ωi,
+        ((Z.val : ↥(d.lieTorus T.1)) : CliffordAlgebra d.QW) =
+          ((g : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) * Y *
+            (((g : (CliffordAlgebra d.QW)ˣ)⁻¹ : (CliffordAlgebra d.QW)ˣ) :
+              CliffordAlgebra d.QW) := fun Z => by
+      obtain ⟨g, Y, hY, hZY⟩ := hsub (fun _ h => h.1.1.1.1.2) _ Z.property
+      refine ⟨d.fst g, Y.1, hY, ?_⟩
+      have e := congrArg Prod.fst hZY
+      rw [show (d.diagLie ((Z.val : ↥(d.lieTorus T.1)) : CliffordAlgebra d.QW)).1 =
+        ((Z.val : ↥(d.lieTorus T.1)) : CliffordAlgebra d.QW) from rfl] at e
+      rw [e, Prod.fst_mul, Prod.fst_mul, val_fst]
+      congr 1
+    exact Subtype.ext (Subtype.ext (hinj T.1 _ _ X.val.2.1 X'.val.2.1 (hci X) (hci X')
+      (tS X) (tS X') (htv X) (htv X') hXX))
+  have he : MeasurableEmbedding e :=
+    { injective := heinj
+      measurable := hec.measurable
+      measurableSet_image' := fun R hR => by
+        rw [himg]
+        exact (hmeas T _ (hSm.subtype_image hR) (hconjT R)).1 }
+  have hμ : ∀ R : Set ↥S, MeasurableSet R →
+      probHaar (d.TorusQuot T.1) (e '' R) = d.measLieTorus T.1 (Subtype.val '' R) := by
+    intro R hR
+    rw [himg]
+    exact (hmeas T _ (hSm.subtype_image hR) (hconjT R)).2.symm
+  -- the group integrand vanishes off `e(S)`
+  have hg : ∀ q ∉ Set.range e,
+      gammaIntegrand ψ d (thetaF d f) T.1 s ((Quotient.out q : ↥T.1) : ↥(GSpin d.QW)) = 0 := by
+    intro q hq
+    obtain ⟨t, rfl⟩ := QuotientGroup.mk_surjective q
+    rw [gammaIntegrand_out_mk_of_mem_QC ψ d (thetaF_mem_QC d χ hf) T.1 s t]
+    refine d.gammaIntegrand_thetaF_eq_zero_of_diag_notMem ψ χ hf hω.isInvariantClopen hsupp
+      T.1 s _ fun hΩ => hq ?_
+    obtain ⟨a, ha, w', hw', haw⟩ := hΩ
+    obtain ⟨Y, hY⟩ := eh.surjective ⟨w', hw'⟩
+    have hwY : ((w' : d.ambientˣ) : d.ambient) = expA F ((Y : ↥d.lieZero) : d.ambient) := by
+      rw [← heh Y, hY]
+    obtain ⟨g₀, Y₀, hY₀, hYY₀⟩ := hsmall _ Y.property
+    obtain ⟨X, hXT, hdiag, t', ht', hq'⟩ := hlog T ((Y : ↥d.lieZero) : d.ambient)
+      (Y : ↥d.lieZero).2 ⟨g₀, Y₀, hY₀.1.1.1.2, hYY₀⟩ a ha w' hwY t haw
+    have hXS : (⟨X, hXT⟩ : ↥(d.lieTorus T.1)) ∈ S := by
+      change ι ⟨X, hXT⟩ ∈ ω
+      have : ι ⟨X, hXT⟩ = Y.val := Subtype.ext hdiag
+      rw [this]; exact Y.property
+    refine ⟨⟨⟨X, hXT⟩, hXS⟩, ?_⟩
+    change ((tS ⟨⟨X, hXT⟩, hXS⟩ : ↥T.1) : d.TorusQuot T.1) = (t : d.TorusQuot T.1)
+    rw [htS ⟨⟨X, hXT⟩, hXS⟩ t' ht', hq']
+  -- the Lie integrand vanishes off `S`
+  have hφ : ∀ X ∉ S, d.gammaIntegrandLie ψ (d.thetaFLie ψ (d.liftLie ω f)) T.1 s X = 0 :=
+    fun X hX => d.gammaIntegrandLie_eq_zero_of_notMem ψ hW hV hω.isClosed
+      (fun Z hZ hZr => by rw [hθ'eq Z hZr, d.liftLie_of_notMem _ hZ]) T s X.2.1 hX
+  -- the integrands agree along `e`
+  have hgφ : ∀ X : ↥S, gammaIntegrand ψ d (thetaF d f) T.1 s
+      ((Quotient.out (e X) : ↥T.1) : ↥(GSpin d.QW)) =
+        d.gammaIntegrandLie ψ (d.thetaFLie ψ (d.liftLie ω f)) T.1 s X.val := by
+    intro X
+    rw [show e X = ((tS X : ↥T.1) : d.TorusQuot T.1) from rfl,
+      gammaIntegrand_out_mk_of_mem_QC ψ d (thetaF_mem_QC d χ hf) T.1 s (tS X)]
+    exact hpt' _ X.val.2 X.property _ (htv X)
+  unfold torusIntegral torusIntegralLie
+  exact integral_eq_integral_of_measure_image_eq hSm he hμ hg hφ hgφ
 
 /-! ## 3. Consequences of the slices -/
 
