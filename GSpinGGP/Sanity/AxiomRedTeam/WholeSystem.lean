@@ -340,7 +340,7 @@ theorem toyD_exists_lie_descent (ψ : NontrivialAddChar F) (χ : CentralCharOn (
         (fun t => by simp only [Pi.smul_apply, toyD_apply_diag χ hf.2.1])]
     rfl
 
-/-! ## `bp_scusp_surj_ell` and its two `sorry` statements at `toyD` -/
+/-! ## `bp_scusp_surj_ell` and its two statements at `toyD` -/
 
 /-- On `toyD` every quasi-character is locally constant. -/
 theorem toyD_isLocallyConstant_of_isQC (ψ : NontrivialAddChar F) {θ : ↥(𝕋).G → ℂ}
@@ -432,7 +432,7 @@ theorem toyD_exists_isCompact_ellRegSet_modConjAG :
     rw [toyD_ellRegSet]; trivial
   exact subset_closure he
 
-/-- The two `sorry` statements behind `bp_scusp_surj_ell` are no stronger than that theorem
+/-- The two statements behind `bp_scusp_surj_ell` are no stronger than that theorem
 (whose statement is unchanged): its conclusion implies `exists_scuspSurjOn_nhd_ell` (take
 `U = Ω`, closed, so it contains the closure of the elliptic set). -/
 example (d : GGPData F) (h : type_of% (LitTF.bp_scusp_surj_ell d)) {g : ↥d.G}

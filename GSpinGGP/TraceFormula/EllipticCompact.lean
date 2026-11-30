@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.TraceFormula.RegularSetAG
 import GSpinGGP.TraceFormula.RegularCentralizer
 import GSpinGGP.GGP.TorusCount
+import TauCeti.Topology.Compactness.LocallyCompact
 
 /-!
 # Elliptic regular elements are conjugate into a compact set modulo `A_G(F)`
@@ -29,10 +30,10 @@ the elliptic regular set of `G(F) = GSpin(W)(F) × GSpin(V)(F)` is compact modul
 * `GGPData.exists_isCompact_fst_ellRegSet`, `GGPData.exists_isCompact_snd_ellRegSet`: the
   components `g_W`, `g_V` are conjugate into a fixed compact set modulo `A_{GSpin(U)}(F)`.  For a
   hyperbolic plane `U`, `A_{GSpin(U)} = GSpin(U)` and there is nothing to prove.  The `V` factor is
-  transported (`GSpin.map` of an isometry `F^n ≅ V`, `GSpin.map_symm_map`) to the `W` factor of an auxiliary GGP datum
-  `d'` with `W' ≅ V`, to which `finite_gammaClass d'` applies; Borel–Serre's theorem behind it
-  holds for every linear algebraic group, so no statement beyond `finite_H1_normalizerBar` (for
-  `d'`) is used.
+  transported (`GSpin.map` of an isometry `F^n ≅ V`, `GSpin.map_symm_map`) to the `W` factor of
+  an auxiliary GGP datum `d'` with `W' ≅ V`, to which `finite_gammaClass d'` applies;
+  Borel–Serre's theorem behind it holds for every linear algebraic group, so no statement beyond
+  `finite_H1_normalizerBar` (for `d'`) is used.
 -/
 
 noncomputable section
@@ -44,21 +45,16 @@ namespace GSpinGGP
 /-! ## Compact lifts through quotient maps -/
 
 /-- **Compact lift**: in a locally compact group `H`, a set `s` whose image in `H ⧸ N` is compact
-lies in `K * N` for a compact `K`. -/
+lies in `K * N` for a compact `K` (from Tau Ceti's `IsOpenMap.exists_isCompact_subset_image`). -/
 theorem exists_isCompact_subset_mul_of_isCompact_image_mk {H : Type*} [Group H]
     [TopologicalSpace H] [IsTopologicalGroup H] [LocallyCompactSpace H] (N : Subgroup H)
     {s : Set H} (hs : IsCompact (QuotientGroup.mk '' s : Set (H ⧸ N))) :
     ∃ K : Set H, IsCompact K ∧ ∀ y ∈ s, ∃ k ∈ K, ∃ n ∈ N, y = k * n := by
-  choose C hC hCn using fun h : H => exists_compact_mem_nhds h
-  obtain ⟨t, -, htf, hcov⟩ := hs.elim_finite_subcover_image
-    (b := s) (c := fun h => (QuotientGroup.mk '' interior (C h) : Set (H ⧸ N)))
-    (fun h _ => QuotientGroup.isOpenMap_coe _ isOpen_interior) (by
-      rintro _ ⟨y, hy, rfl⟩
-      exact Set.mem_iUnion₂.2 ⟨y, hy, y, mem_interior_iff_mem_nhds.2 (hCn y), rfl⟩)
-  refine ⟨⋃ h ∈ t, C h, htf.isCompact_biUnion fun h _ => hC h, fun y hy => ?_⟩
-  obtain ⟨h, hh, z, hz, hzy⟩ := Set.mem_iUnion₂.1 (hcov ⟨y, hy, rfl⟩)
-  exact ⟨z, Set.mem_iUnion₂.2 ⟨h, hh, interior_subset hz⟩, z⁻¹ * y,
-    QuotientGroup.eq.1 hzy, by group⟩
+  obtain ⟨L, hL, hsL⟩ := (QuotientGroup.isOpenMap_coe (N := N)).exists_isCompact_subset_image hs
+    (fun _ _ => QuotientGroup.mk_surjective _)
+  refine ⟨L, hL, fun y hy => ?_⟩
+  obtain ⟨k, hk, hky⟩ := hsL ⟨y, hy, rfl⟩
+  exact ⟨k, hk, k⁻¹ * y, QuotientGroup.eq.1 hky, by group⟩
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 
