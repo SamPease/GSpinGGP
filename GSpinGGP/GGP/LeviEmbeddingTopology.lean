@@ -30,15 +30,6 @@ variable {V₁ V₂ : Type*} [AddCommGroup V₁] [Module F V₁] [FiniteDimensio
   [AddCommGroup V₂] [Module F V₂] [FiniteDimensional F V₂]
   {Q₁ : QuadraticForm F V₁} {Q₂ : QuadraticForm F V₂}
 
-omit [FiniteDimensional F V₁] [FiniteDimensional F V₂] in
-/-- An isometry out of a nondegenerate quadratic space is injective. -/
-theorem injective_of_isNondeg (f : Q₁ →qᵢ Q₂) (hf : IsNondeg Q₁) : Function.Injective f := by
-  intro x y hxy
-  rw [← sub_eq_zero]
-  apply hf.1
-  intro z
-  rw [← bform_isometry f, map_sub, hxy, sub_self]; simp
-
 /-- **`GSpin.map` along an isometric embedding is a closed embedding**: it is the restriction of
 the injective algebra map `C(V₁) → C(V₂)`, a closed embedding of finite-dimensional spaces, to the
 closed subgroups `GSpin`. -/
@@ -50,7 +41,7 @@ theorem GSpin.isClosedEmbedding_map (f : Q₁ →qᵢ Q₂) (hf : IsNondeg Q₁)
   have : IsTopologicalRing (CliffordAlgebra Q₂) := isTopologicalRing_of_moduleTopology F _
   have hΦ : IsClosedEmbedding (CliffordAlgebra.map f) :=
     LinearMap.isClosedEmbedding_of_injective (f := (CliffordAlgebra.map f).toLinearMap)
-      (LinearMap.ker_eq_bot.2 (map_injective_of_injective f (injective_of_isNondeg f hf)))
+      (LinearMap.ker_eq_bot.2 (map_injective_of_injective f (isometry_injective f hf)))
   have hU : IsClosedEmbedding (Units.map (CliffordAlgebra.map f).toMonoidHom) :=
     hΦ.units_map
   have h1 := (isClosed_GSpin Q₁).isClosedEmbedding_subtypeVal
