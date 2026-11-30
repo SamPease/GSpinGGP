@@ -41,6 +41,7 @@ import GSpinGGP.Foundations.Representations
 import GSpinGGP.Foundations.RegularRestriction
 import GSpinGGP.Foundations.IrreducibleSubrep
 import GSpinGGP.Foundations.OrthDecomp
+import GSpinGGP.Foundations.FiniteLengthFixed
 import GSpinGGP.Foundations.DenseSmoothVectors
 import GSpinGGP.Foundations.RepresentationTwist
 import GSpinGGP.Foundations.SmoothRepresentations
