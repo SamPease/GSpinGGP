@@ -9,7 +9,23 @@ import GSpinGGP.TraceFormula.NilRegGammaFinite
 import GSpinGGP.TraceFormula.MGeom
 
 /-!
-# Regular germs of stable quasi-characters at `Γ(G,H)` (skeleton)
+# Regular germs of stable quasi-characters at `Γ(G,H)`
+
+For `x ∈ Γ(G,H)` and a quasi-character `θ` on `G(F)` that is stable (constant on the stable classes
+of regular elements, `GGPData.StablyConj`), the regular germs `c_{θ,O}(x)` do not depend on the
+regular nilpotent orbit `O` of `𝔤_x(F)` (`GGPData.germ_eq_germ_of_stable_diag`). This is the
+statement `germ_eq_germ_of_stable` (`GGP/Germs.lean`) at the elements `diag x`, `x ∈ Γ(G,H)`, which
+are the only points where `local_ggp` uses it.
+
+Proof. Exactly one of `W'_x`, `V'_x` has even dimension (`finrank_fixedSub_incl`); if it has
+dimension `≥ 4`, regular nilpotent orbits are classified by the class `O_ν` of their component on
+it (`exists_conj_of_isRegularNil_diag`), and otherwise there is only one regular orbit. For
+`Y ∈ O_ν` and `Y' ∈ O_{ν'}` on the even factor `U`, a proper similitude `s` of `U` of factor
+`ν'/ν` carries `O_ν` to `O_{ν'}` (`exists_similitude_isInOrbitNu`); `μ⁻¹ s ⊕ 1`, `μ² = ν'/ν`,
+lifts to `g ∈ GSpin` over `F̄` commuting with `x̄`, with `Ad(g)` defined over `F` on the centralizer
+(`exists_ratAt_lift_of_similitude`), and `germ_eq_germ_of_ratAt_conj` gives `c_{θ,O_Y} = c_{θ,O_{Y'}}`.
+
+`bp_germ_transfer_gamma` is `bp_germ_transfer` at `Γ`-elements, proved from this.
 -/
 
 open Topology Filter Module
@@ -30,10 +46,14 @@ variable {F : Type} [NontriviallyNormedField F] [LocalField F] [IsUltrametricDis
 variable (d : GGPData F)
 
 /-- `dim V'_x = dim W'_x + 2r + 1`. -/
-theorem finrank_fixedSub_incl' (x : ↥(GSpin d.QW)) :
+theorem finrank_fixedSub_incl (x : ↥(GSpin d.QW)) :
     finrank F (fixedSub (d.incl x)) = finrank F (fixedSub x) + (2 * d.r + 1) := by
   rw [← (d.QVfixIso x).toLinearEquiv.finrank_eq, Module.finrank_prod, Module.finrank_fin_fun]
 
+/-- **Regular germs of a stable quasi-character at `Γ(G,H)` are equal**: for `x ∈ Γ(G,H)` and `θ`
+stable, `c_{θ,O}(diag x) = c_{θ,O'}(diag x)` for all regular nilpotent orbits `O, O'` of
+`𝔤_{diag x}(F)` (`germ_eq_germ_of_stable` at `Γ`-elements; for any `GGPData`, so also for the
+inner forms). -/
 theorem germ_eq_germ_of_stable_diag (ψ : NontrivialAddChar F) (θ : ↥d.G → ℂ)
     (hθ : IsQuasiCharacter d.G d.lie d.bilin ψ θ)
     (hstab : ∀ x ∈ regularSet d.G d.lie, ∀ x' ∈ regularSet d.G d.lie,
@@ -54,7 +74,7 @@ theorem germ_eq_germ_of_stable_diag (ψ : NontrivialAddChar F) (θ : ↥d.G → 
   symm
   have hcW := d.isCompl_fixedSub_W hx
   have hcV := d.isCompl_fixedSub_V hx
-  have hpar := d.finrank_fixedSub_incl' x
+  have hpar := d.finrank_fixedSub_incl x
   obtain ⟨hY1, hY2, -, -, -, -⟩ := d.isRegularNil_diag_factors x hY
   obtain ⟨hgW, hgV⟩ := d.exists_isInOrbitNu_of_isRegularNil_diag hx hY
   obtain ⟨hgW', hgV'⟩ := d.exists_isInOrbitNu_of_isRegularNil_diag hx hY'
@@ -145,7 +165,8 @@ end GGPData
 
 variable {F : Type} [NontriviallyNormedField F] [LocalField F] [IsUltrametricDist F]
 
-/-- `bp_germ_transfer` at `Γ`-elements (skeleton). -/
+/-- `bp_germ_transfer` at `Γ`-elements, using `germ_eq_germ_of_stable_diag` in place of
+`germ_eq_germ_of_stable`. -/
 theorem bp_germ_transfer_gamma (d : GGPData F) (hqs : d.IsQuasiSplit) (ψ : NontrivialAddChar F)
     (τ : InnerTwist d.QW) (θ : ↥d.G → ℂ) (θ' : ↥(d.twist τ).G → ℂ)
     (hθ : IsQuasiCharacter d.G d.lie d.bilin ψ θ)
