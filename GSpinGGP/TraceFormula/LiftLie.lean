@@ -79,19 +79,20 @@ theorem IsLieDescentNbhd.isLocallyConstant_liftLie {ω : Set ↥d.lieZero} {Ω�
   · refine ⟨ωᶜ, hω.isClosed.isOpen_compl, hX, fun X' hX' => ?_⟩
     rw [d.liftLie_of_notMem f hX', d.liftLie_of_notMem f hX]
 
-/-- **`f_ω` is a test function** (locally constant and compactly supported) for `f` locally
-constant and compactly supported modulo `A_G(F)`, when `ω` is a descent neighbourhood inside
-`ω₀^{G(F)}` for a small `ω₀`.  Choose `ω₀` inside a neighbourhood `O` with `O ∩ 𝔤 ⊆ ω₁` for a good
+/-- **`f_ω` is compactly supported** for `f` compactly supported modulo `A_G(F)`, when `ω` is
+closed in `𝔤⁰(F)`, `exp` is a homeomorphism of `ω` onto some `Ω₀ ⊆ G(F)`, and `ω ⊆ ω₀^{G(F)}` for
+a small `ω₀` (no openness of `ω` is needed).  Choose `ω₀` inside a neighbourhood `O` with `O ∩ 𝔤 ⊆ ω₁` for a good
 neighbourhood `ω₁` (`waldspurger_goodNbhd_one`), so that `ω ⊆ ω₁` and `Ω₀ = exp(ω)` is closed in
 `G(F)` (a closed subset of `ω₁` carried by the homeomorphism onto the closed `exp(ω₁)`), and with
 `H_G(e^Y) = 0` for `Y ∈ ω₀`.  If `e^X = a c` with `X ∈ ω`, `a ∈ A_G(F)` and `c` in a compact `C`, then
 `H_G(a) = −H_G(c)` takes finitely many values, so `a` lies in a compact set
 (`isCompact_AG_inter_hcG_mem`) and `e^X` in a compact subset of the closed set `Ω₀`. -/
-theorem exists_isTestFn_liftLie :
-    ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ (ω : Set ↥d.lieZero) (Ω₀ : Set ↥d.G),
-      d.IsLieDescentNbhd ω Ω₀ → d.IsConjSmall ω₀ ω →
-        ∀ f : ↥d.G → ℂ, IsLocallyConstant f → HasCompactSupportModAG d f →
-          IsTestFn (d.liftLie ω f) := by
+theorem exists_hasCompactSupport_liftLie :
+    ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ (ω : Set ↥d.lieZero) (Ω₀ : Set ↥d.G), IsClosed ω →
+      (∃ e : ↥ω ≃ₜ ↥Ω₀, ∀ X : ↥ω,
+        ((((e X : ↥Ω₀) : ↥d.G) : d.ambientˣ) : d.ambient) =
+          expA F ((X : ↥d.lieZero) : d.ambient)) → d.IsConjSmall ω₀ ω →
+        ∀ f : ↥d.G → ℂ, HasCompactSupportModAG d f → HasCompactSupport (d.liftLie ω f) := by
   have := t2Space_of_moduleTopology F d.ambient
   obtain ⟨ω₁, Ω₁, -, h0ω₁, hω₁o, -, hω₁inv, -, -, hΩ₁c, -, ⟨e₁, he₁⟩, -⟩ :=
     waldspurger_goodNbhd_one d Filter.univ_mem
@@ -100,9 +101,8 @@ theorem exists_isTestFn_liftLie :
     (d.isLocallyConstant_hcG.isOpen_fiber (d.hcG 1)) rfl
   refine ⟨O ∩ {Y | ∀ y : ↥d.G, ((y : d.ambientˣ) : d.ambient) =
       (((1 : ↥d.G) : d.ambientˣ) : d.ambient) * expA F Y → d.hcG y = d.hcG 1},
-    inter_mem hO hH, fun ω Ω₀ hω hsmall f hf hfC =>
-      ⟨IsLieDescentNbhd.isLocallyConstant_liftLie d hω hf, ?_⟩⟩
-  obtain ⟨e, he⟩ := hω.exp_homeo
+    inter_mem hO hH, fun ω Ω₀ hωc hexp hsmall f hfC => ?_⟩
+  obtain ⟨e, he⟩ := hexp
   have hval : ∀ (X : ↥ω) (g : ↥d.G), ((g : d.ambientˣ) : d.ambient) =
       expA F ((X : ↥d.lieZero) : d.ambient) → g = (e X : ↥d.G) :=
     fun X g hg => Subtype.ext (Units.ext (hg.trans (he X).symm))
@@ -140,7 +140,7 @@ theorem exists_isTestFn_liftLie :
   have hΩ₀c : IsClosed Ω₀ := by
     set L : Set d.ambient := Subtype.val '' ω
     have hL : IsClosed L :=
-      d.isClosed_lieZero.isClosedEmbedding_subtypeVal.isClosedMap ω hω.isClosed
+      d.isClosed_lieZero.isClosedEmbedding_subtypeVal.isClosedMap ω hωc
     have heq : Ω₀ = Subtype.val '' (e₁ '' {Y : ↥ω₁ | (Y : d.ambient) ∈ L}) := by
       ext g
       constructor
@@ -174,6 +174,20 @@ theorem exists_isTestFn_liftLie :
     rw [← hac, map_mul, map_one] at h1
     exact (eq_inv_of_mul_eq_one_left h1).symm
   · exact hne (d.liftLie_of_notMem f hXω)
+
+/-- **`f_ω` is a test function** (locally constant and compactly supported) for `f` locally
+constant and compactly supported modulo `A_G(F)`, when `ω` is a descent neighbourhood inside
+`ω₀^{G(F)}` for a small `ω₀`: `IsLieDescentNbhd.isLocallyConstant_liftLie` and
+`exists_hasCompactSupport_liftLie`. -/
+theorem exists_isTestFn_liftLie :
+    ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ (ω : Set ↥d.lieZero) (Ω₀ : Set ↥d.G),
+      d.IsLieDescentNbhd ω Ω₀ → d.IsConjSmall ω₀ ω →
+        ∀ f : ↥d.G → ℂ, IsLocallyConstant f → HasCompactSupportModAG d f →
+          IsTestFn (d.liftLie ω f) := by
+  obtain ⟨ω₀, hω₀, h⟩ := d.exists_hasCompactSupport_liftLie
+  exact ⟨ω₀, hω₀, fun ω Ω₀ hω hsmall f hf hfC =>
+    ⟨IsLieDescentNbhd.isLocallyConstant_liftLie d hω hf,
+      h ω Ω₀ hω.isClosed hω.exp_homeo hsmall f hfC⟩⟩
 
 end GGPData
 
