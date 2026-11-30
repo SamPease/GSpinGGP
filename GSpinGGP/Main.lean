@@ -3,6 +3,7 @@ import GSpinGGP.GGP.CentralAtom
 import GSpinGGP.TraceFormula.Spine
 import GSpinGGP.GGP.Germs
 import GSpinGGP.GGP.GermTransfer
+import GSpinGGP.GGP.GermStableGamma
 import GSpinGGP.GGP.Centralizers
 import GSpinGGP.GGP.RegularNilpotentConverse
 import GSpinGGP.GGP.KottwitzSign
@@ -1566,6 +1567,68 @@ theorem packetGermTransfer_holds (hqs : d.IsQuasiSplit) (P : TemperedPacketFamil
     PacketGermTransfer ψ P :=
   packet_germ_transfer ψ hqs P
 
+/-- `packet_germ_transfer` at `Γ`-elements: from `bp_germ_transfer_gamma`, which needs the
+independence of the regular germs of a stable quasi-character only at `Γ`-elements
+(`GGPData.germ_eq_germ_of_stable_diag`). -/
+theorem packet_germ_transfer_gamma (hqs : d.IsQuasiSplit) (P : TemperedPacketFamily d IF)
+    (α : IF.Idx) (x : ↥(GSpin d.QW)) (y : ↥(GSpin (IF.data α).QW))
+    (hx : d.IsGammaElt x) (hy : (IF.data α).IsGammaElt y)
+    (hxy : d.StronglyStablyConjW (IF.twist α) x y)
+    (O) (hO : O ∈ NilReg (grpCentralizer d.G (d.diag x))
+        (lieCentralizer d.lie (((d.diag x : ↥d.G) : d.ambientˣ) : d.ambient)))
+    (O') (hO' : O' ∈ NilReg (grpCentralizer (IF.data α).G ((IF.data α).diag y))
+        (lieCentralizer (IF.data α).lie
+          ((((IF.data α).diag y : ↥(IF.data α).G) : (IF.data α).ambientˣ) :
+            (IF.data α).ambient))) :
+    germ (IF.data α).G (IF.data α).lie (IF.data α).bilin ψ (P.packetChar α)
+        ((IF.data α).diag y) O' =
+      (kottwitzSign d (IF.twist α) : ℂ) * germ d.G d.lie d.bilin ψ P.baseChar (d.diag x) O := by
+  set e : ℂ := (kottwitzSign d (IF.twist α) : ℂ)
+  have hθ : IsQuasiCharacter d.G d.lie d.bilin ψ (e • P.baseChar) :=
+    isQuasiCharacter_smul d ψ e (P.baseChar_isQuasiCharacter ψ)
+  have hstab : ∀ x ∈ regularSet d.G d.lie, ∀ x' ∈ regularSet d.G d.lie,
+      d.StablyConj x x' → (e • P.baseChar) x = (e • P.baseChar) x' := by
+    intro x hx x' hx' hc
+    simp only [Pi.smul_apply, smul_eq_mul]
+    have hS := P.baseChar_isStableFn
+    rw [hS x x' hx hx' hc]
+  have htrans : ∀ x ∈ regularSet d.G d.lie,
+      ∀ y ∈ regularSet (d.twist (IF.twist α)).G (d.twist (IF.twist α)).lie,
+      d.StablyConjG (IF.twist α) x y → P.packetChar α y = (e • P.baseChar) x := by
+    intro x hx y hy hc
+    simp only [Pi.smul_apply, smul_eq_mul]
+    exact P.trans α x y hx hy hc
+  have h := bp_germ_transfer_gamma d hqs ψ (IF.twist α) (e • P.baseChar) (P.packetChar α) hθ
+    (P.packetChar_isQuasiCharacter ψ α) hstab (fun y hy y' hy' hc => P.stab α y y' hy hy' hc)
+    htrans x y hx hy hxy O hO O' hO'
+  rw [h, germ_smul d ψ (isSS_diag_of_isGammaElt d hx) e
+    ((P.baseChar_isQuasiCharacter ψ).2 _ (isSS_diag_of_isGammaElt d hx)) hO]
+
+/-- The germ-transfer identity of `packet_germ_transfer` for strongly stably conjugate pairs of
+`Γ`-elements (the form used by `torusIntegral_eq_of_torusTransfer_gamma`). -/
+def PacketGermTransferGamma (P : TemperedPacketFamily d IF) : Prop :=
+  ∀ (α : IF.Idx) (x : ↥(GSpin d.QW)) (y : ↥(GSpin (IF.data α).QW)),
+    d.IsGammaElt x → (IF.data α).IsGammaElt y →
+    d.StronglyStablyConjW (IF.twist α) x y →
+    ∀ O ∈ NilReg (grpCentralizer d.G (d.diag x))
+        (lieCentralizer d.lie (((d.diag x : ↥d.G) : d.ambientˣ) : d.ambient)),
+    ∀ O' ∈ NilReg (grpCentralizer (IF.data α).G ((IF.data α).diag y))
+        (lieCentralizer (IF.data α).lie
+          ((((IF.data α).diag y : ↥(IF.data α).G) : (IF.data α).ambientˣ) :
+            (IF.data α).ambient)),
+      germ (IF.data α).G (IF.data α).lie (IF.data α).bilin ψ (P.packetChar α)
+          ((IF.data α).diag y) O' =
+        (kottwitzSign d (IF.twist α) : ℂ) * germ d.G d.lie d.bilin ψ P.baseChar (d.diag x) O
+
+theorem packetGermTransferGamma_holds (hqs : d.IsQuasiSplit) (P : TemperedPacketFamily d IF) :
+    PacketGermTransferGamma ψ P :=
+  packet_germ_transfer_gamma ψ hqs P
+
+/-- `PacketGermTransfer` restricts to `Γ`-elements. -/
+theorem PacketGermTransfer.gamma {P : TemperedPacketFamily d IF} (h : PacketGermTransfer ψ P) :
+    PacketGermTransferGamma ψ P := fun α x y hx hy hxy =>
+  h α x y (isSS_diag_of_isGammaElt d hx) (isSS_diag_of_isGammaElt (IF.data α) hy) hxy
+
 end Packets
 
 /-! ## 7. Vanishing off quasi-split classes (BP Prop. 4.5.1(i)) -/
@@ -1926,8 +1989,8 @@ non-quasi-split points both vanish (`isQdAt_iff_of_stronglyStablyConj`,
 (`orbitChoice_mem_nilReg_of_qd`), so `hgerm` applies, and `D^G`, `Δ` agree.  Then
 `torusIntegral_eq_of_mulEquiv` (the integrand on `T_y` is `A(F)`-invariant,
 `gammaIntegrand_scalar_mul_of_mem_QCfin`). -/
-theorem torusIntegral_eq_of_torusTransfer {IF : InnerFormSystem d} (P : TemperedPacketFamily d IF)
-    (hgerm : PacketGermTransfer ψ P) {α : IF.Idx} {x : ↥(GSpin d.QW)}
+theorem torusIntegral_eq_of_torusTransfer_gamma {IF : InnerFormSystem d}
+    (P : TemperedPacketFamily d IF) (hgerm : PacketGermTransferGamma ψ P) {α : IF.Idx} {x : ↥(GSpin d.QW)}
     {y : ↥(GSpin (IF.data α).QW)} (hx : d.IsGammaElt x) (hy : (IF.data α).IsGammaElt y)
     (htr : TorusTransfer IF α x y) (s : ℝ) :
     torusIntegral ψ (IF.data α) (P.packetChar α) ((IF.data α).torusOf y) s =
@@ -1960,8 +2023,7 @@ theorem torusIntegral_eq_of_torusTransfer {IF : InnerFormSystem d} (P : Tempered
       · have hq' := (isQdAt_iff_of_stronglyStablyConj IF hT.1 hxy).mp hq
         unfold gammaIntegrand
         rw [ite_eq_left hT, ite_eq_left hT', (hDΔ t).1, (hDΔ t).2,
-          hgerm α t (e t) (isSS_diag_of_isGammaElt d hT.1)
-            (isSS_diag_of_isGammaElt (IF.data α) hT'.1) hxy _
+          hgerm α t (e t) hT.1 hT'.1 hxy _
             (orbitChoice_mem_nilReg_of_qd d t hT.1 hq) _
             (orbitChoice_mem_nilReg_of_qd (IF.data α) (e t) hT'.1 hq')]
         ring
@@ -2201,9 +2263,9 @@ Proof, torus class by torus class:
 * `Σ_α e(G_α)n_α/n_1` is constant on `T_{x,♮}` and comes out of the torus integral
   (`integral_stableWeight_mul`).
 (The identity holds for every `s`; `s > 0` is where the integrals converge, Thesis Prop. 12.1.1.) -/
-theorem stable_rearrangement_pos (hqs : d.IsQuasiSplit) (IF : InnerFormSystem d)
+theorem stable_rearrangement_pos_gamma (hqs : d.IsQuasiSplit) (IF : InnerFormSystem d)
     (P : TemperedPacketFamily d IF)
-    (hgerm : PacketGermTransfer ψ P)
+    (hgerm : PacketGermTransferGamma ψ P)
     (hi : ∀ (α : IF.Idx) (y : ↥(GSpin (IF.data α).QW)), (IF.data α).IsGammaElt y →
       IsQdAt (IF.data α) y → ∃ x : ↥(GSpin d.QW), d.IsGammaElt x ∧
         d.StronglyStablyConjW (IF.twist α) x y)
@@ -2233,7 +2295,7 @@ theorem stable_rearrangement_pos (hqs : d.IsQuasiSplit) (IF : InnerFormSystem d)
     unfold stableLift
     split_ifs with h
     · obtain ⟨hx, hxy⟩ := h.choose_spec
-      rw [torusIntegral_eq_of_torusTransfer ψ P hgerm hx hy (hii α _ _ hx hy hxy) s]
+      rw [torusIntegral_eq_of_torusTransfer_gamma ψ P hgerm hx hy (hii α _ _ hx hy hxy) s]
       ring
     · have hq : ¬ IsQdAt (IF.data α) (gammaGen (IF.data α) c) := fun hq => h (hi α _ hy hq)
       rw [torusIntegral_eq_zero_of_not_qd ψ _ _ hq]
@@ -2243,8 +2305,8 @@ theorem stable_rearrangement_pos (hqs : d.IsQuasiSplit) (IF : InnerFormSystem d)
       d.StronglyStablyConjW (IF.twist β) x y → d.StronglyStablyConjW (IF.twist β) x' y →
       f (d.torusOf x) = f (d.torusOf x') := by
     intro β y x x' hy hx hx' hxy hx'y
-    have a := torusIntegral_eq_of_torusTransfer ψ P hgerm hx hy (hii β x y hx hy hxy) s
-    have b := torusIntegral_eq_of_torusTransfer ψ P hgerm hx' hy (hii β x' y hx' hy hx'y) s
+    have a := torusIntegral_eq_of_torusTransfer_gamma ψ P hgerm hx hy (hii β x y hx hy hxy) s
+    have b := torusIntegral_eq_of_torusTransfer_gamma ψ P hgerm hx' hy (hii β x' y hx' hy hx'y) s
     exact mul_left_cancel₀ (he0 β) (a.symm.trans b)
   have hf0 : ∀ x : ↥(GSpin d.QW), d.IsGammaElt x → ¬ IsQdAt d x → f (d.torusOf x) = 0 :=
     fun x _ hq => torusIntegral_eq_zero_of_not_qd ψ d _ hq s
@@ -2283,9 +2345,9 @@ harmless); TRANS gives
 `c_{θ_α}(y) = e(G_α) c_{θ_1}(x)`; and the finite sum over `α` commutes with the limit by absolute
 convergence.  These inputs are passed as hypotheses so that the dependency
 of the main theorem on them is explicit. -/
-theorem stable_rearrangement (hqs : d.IsQuasiSplit) (IF : InnerFormSystem d)
+theorem stable_rearrangement_gamma (hqs : d.IsQuasiSplit) (IF : InnerFormSystem d)
     (P : TemperedPacketFamily d IF)
-    (hgerm : PacketGermTransfer ψ P)
+    (hgerm : PacketGermTransferGamma ψ P)
     (hi : ∀ (α : IF.Idx) (y : ↥(GSpin (IF.data α).QW)), (IF.data α).IsGammaElt y →
       IsQdAt (IF.data α) y → ∃ x : ↥(GSpin d.QW), d.IsGammaElt x ∧
         d.StronglyStablyConjW (IF.twist α) x y)
@@ -2304,7 +2366,7 @@ theorem stable_rearrangement (hqs : d.IsQuasiSplit) (IF : InnerFormSystem d)
     eventually_nhdsWithin_of_forall fun s hs => by
       show ∑ α, _ = _
       rw [← finsum_eq_sum_of_fintype]
-      exact stable_rearrangement_pos ψ hqs IF P hgerm hi hii hs
+      exact stable_rearrangement_pos_gamma ψ hqs IF P hgerm hi hii hs
   rw [finsum_eq_sum_of_fintype]
   exact ((hlim.congr' heq).limUnder_eq).symm
 
@@ -2332,8 +2394,8 @@ theorem sum_mult_eq_germ_one (hqs : d.IsQuasiSplit) (IF : InnerFormSystem d)
     (P : TemperedPacketFamily d IF) :
     ∑ᶠ α : IF.Idx, ∑ i, ((mult ψ (IF.data α) (P.rep α i)).toNat : ℂ) =
       germ d.G d.lie d.bilin ψ P.baseChar (d.diag 1) (orbitChoice d 1) := by
-  rw [finsum_congr (packet_sum_mult ψ P), stable_rearrangement ψ hqs IF P
-    (packetGermTransfer_holds ψ hqs P)
+  rw [finsum_congr (packet_sum_mult ψ P), stable_rearrangement_gamma ψ hqs IF P
+    (packetGermTransferGamma_holds ψ hqs P)
     (fun α y hy hqd => prop_12_5_1_i hqs IF α y hy hqd)
     (fun α x y hx hy hxy => prop_12_5_1_ii IF α x y hx hy hxy)]
   have hsc := fun t ht hqd => signed_count hqs IF t ht hqd
@@ -2342,6 +2404,43 @@ theorem sum_mult_eq_germ_one (hqs : d.IsQuasiSplit) (IF : InnerFormSystem d)
     tendsto_const_nhds.congr' (eventually_nhdsWithin_of_forall fun s hs =>
       (mGeomStabS_eq_germ_one ψ hqs IF P hsc s hs).symm)
   exact hlim.limUnder_eq
+
+/-- `torusIntegral_eq_of_torusTransfer_gamma` with the germ transfer for all semisimple pairs. -/
+theorem torusIntegral_eq_of_torusTransfer {IF : InnerFormSystem d} (P : TemperedPacketFamily d IF)
+    (hgerm : PacketGermTransfer ψ P) {α : IF.Idx} {x : ↥(GSpin d.QW)}
+    {y : ↥(GSpin (IF.data α).QW)} (hx : d.IsGammaElt x) (hy : (IF.data α).IsGammaElt y)
+    (htr : TorusTransfer IF α x y) (s : ℝ) :
+    torusIntegral ψ (IF.data α) (P.packetChar α) ((IF.data α).torusOf y) s =
+      (kottwitzSign d (IF.twist α) : ℂ) * torusIntegral ψ d P.baseChar (d.torusOf x) s :=
+  torusIntegral_eq_of_torusTransfer_gamma ψ P hgerm.gamma hx hy htr s
+
+/-- `stable_rearrangement_pos_gamma` with the germ transfer for all semisimple pairs. -/
+theorem stable_rearrangement_pos (hqs : d.IsQuasiSplit) (IF : InnerFormSystem d)
+    (P : TemperedPacketFamily d IF)
+    (hgerm : PacketGermTransfer ψ P)
+    (hi : ∀ (α : IF.Idx) (y : ↥(GSpin (IF.data α).QW)), (IF.data α).IsGammaElt y →
+      IsQdAt (IF.data α) y → ∃ x : ↥(GSpin d.QW), d.IsGammaElt x ∧
+        d.StronglyStablyConjW (IF.twist α) x y)
+    (hii : ∀ (α : IF.Idx) (x : ↥(GSpin d.QW)) (y : ↥(GSpin (IF.data α).QW)), d.IsGammaElt x →
+      (IF.data α).IsGammaElt y → d.StronglyStablyConjW (IF.twist α) x y →
+        TorusTransfer IF α x y)
+    {s : ℝ} (hs : 0 < s) :
+    ∑ᶠ α : IF.Idx, mGeomS ψ (IF.data α) (P.packetChar α) s = mGeomStabS ψ IF P.baseChar s :=
+  stable_rearrangement_pos_gamma ψ hqs IF P hgerm.gamma hi hii hs
+
+/-- `stable_rearrangement_gamma` with the germ transfer for all semisimple pairs. -/
+theorem stable_rearrangement (hqs : d.IsQuasiSplit) (IF : InnerFormSystem d)
+    (P : TemperedPacketFamily d IF)
+    (hgerm : PacketGermTransfer ψ P)
+    (hi : ∀ (α : IF.Idx) (y : ↥(GSpin (IF.data α).QW)), (IF.data α).IsGammaElt y →
+      IsQdAt (IF.data α) y → ∃ x : ↥(GSpin d.QW), d.IsGammaElt x ∧
+        d.StronglyStablyConjW (IF.twist α) x y)
+    (hii : ∀ (α : IF.Idx) (x : ↥(GSpin d.QW)) (y : ↥(GSpin (IF.data α).QW)), d.IsGammaElt x →
+      (IF.data α).IsGammaElt y → d.StronglyStablyConjW (IF.twist α) x y →
+        TorusTransfer IF α x y) :
+    ∑ᶠ α : IF.Idx, mGeom ψ (IF.data α) (P.packetChar α) =
+      limUnder (𝓝[>] (0 : ℝ)) (mGeomStabS ψ IF P.baseChar) :=
+  stable_rearrangement_gamma ψ hqs IF P hgerm.gamma hi hii
 
 end Stable
 
