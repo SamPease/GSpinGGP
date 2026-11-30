@@ -35,8 +35,8 @@ variable {F : Type} [NontriviallyNormedField F] [LocalField F] [IsUltrametricDis
 /-- **The germs of a stable quasi-character are invariant under rational `Ad(g)`, `g ∈ G_x(F̄)`.**
 Let `θ` be a quasi-character on `G(F)` that is stable on the regular set (`hstab`), `x ∈ G(F)`
 semisimple, and `g_W ∈ GSpin(W)(F̄)`, `g_V ∈ GSpin(V)(F̄)` commuting with `x̄` (`hcW`, `hcV`)
-such that `Ad(g)` commutes with `Gal(F̄/F)` on the centralizer of `x̄` (`hrW`, `hrV`). Let `ι` be `Ad(g)` on
-`𝔤_x(F)` (`transL`, factor by factor). If `ι Y = Y'` for nilpotent `Y, Y' ∈ 𝔤_x(F)`, then
+such that `Ad(g)` commutes with `Gal(F̄/F)` on the centralizer of `x̄` (`hrW`, `hrV`). Let `ι`
+be `Ad(g)` on `𝔤_x(F)` (`transL`, factor by factor). If `ι Y = Y'` for nilpotent `Y, Y' ∈ 𝔤_x(F)`, then
 `c_{θ,O_{Y'}}(x) = c_{θ,O_Y}(x)`.
 
 Proof: `ι` underlies an isomorphism of descent data at `x` (`prodCentralizerIso`, `ψ = id`); for
@@ -115,5 +115,96 @@ theorem germ_eq_germ_of_ratAt (d : GGPData F) (ψ : NontrivialAddChar F) (θ : �
     (x₁ := x) (y₂ := x) (z := x * e) hcW hcV heS
     (by rw [Subgroup.coe_mul, Units.val_mul, he]) hy''
   exact (hstab _ hz _ hy'r ⟨⟨gW, hgW, h.1⟩, ⟨gV, hgV, h.2⟩⟩).symm
+
+/-! ### The trivial transport `g = 1` -/
+
+section Trivial
+
+variable {V : Type*} [AddCommGroup V] [Module F V]
+
+/-- `C(id) = id` on `C(V_F̄)`. -/
+
+theorem map_refl_baseChange (Q : QuadraticForm F V) :
+    CliffordAlgebra.map (QuadraticMap.IsometryEquiv.refl
+      (Q.baseChange (AlgebraicClosure F))).toIsometry = AlgHom.id _ _ :=
+  CliffordAlgebra.map_id _
+
+/-- `Ad(1) ∘ C(id) = id`. -/
+theorem psiA_refl_one (Q : QuadraticForm F V)
+    (a : CliffordAlgebra (Q.baseChange (AlgebraicClosure F))) :
+    psiA (QuadraticMap.IsometryEquiv.refl _) (1 : (CliffordAlgebra _)ˣ) a = a := by
+  simp [psiA, map_refl_baseChange]
+
+/-- `g = 1` satisfies the rationality clause. -/
+theorem ratAt_refl_one (Q : QuadraticForm F V) (y : (CliffordAlgebra Q)ˣ) :
+    RatAt (QuadraticMap.IsometryEquiv.refl _)
+      (1 : (CliffordAlgebra (Q.baseChange (AlgebraicClosure F)))ˣ) y := by
+  intro σ z _ _
+  simp [cliffUnits, map_refl_baseChange]
+
+/-- The transport for `g = 1` is the identity. -/
+theorem transL_refl_one (Q : QuadraticForm F V) (Z : CliffordAlgebra Q) :
+    transL (QuadraticMap.IsometryEquiv.refl _)
+      (1 : (CliffordAlgebra (Q.baseChange (AlgebraicClosure F)))ˣ) Z = Z := by
+  simp only [transL, LinearMap.comp_apply, psiL_apply, bcHomL_apply, psiA_refl_one]
+  exact bcRetract_bcHom Z
+
+end Trivial
+
+namespace GGPData
+
+variable (d : GGPData F)
+
+/-- **`germ_eq_germ_of_ratAt` up to `G_x(F)`-conjugacy**: if `ι Y` is `G_x(F)`-conjugate to `Y'`
+then `c_{θ,O_{Y'}}(x) = c_{θ,O_Y}(x)`. -/
+theorem germ_eq_germ_of_ratAt_conj (ψ : NontrivialAddChar F) (θ : ↥d.G → ℂ)
+    (hθ : IsQuasiCharacter d.G d.lie d.bilin ψ θ)
+    (hstab : ∀ x ∈ regularSet d.G d.lie, ∀ x' ∈ regularSet d.G d.lie,
+      d.StablyConj x x' → θ x = θ x')
+    (x : ↥d.G) (hx : IsSS F ((x : d.ambientˣ) : d.ambient))
+    {gW : (CliffordAlgebra (d.QW.baseChange (AlgebraicClosure F)))ˣ}
+    {gV : (CliffordAlgebra (d.QV.baseChange (AlgebraicClosure F)))ˣ}
+    (hgW : gW ∈ GSpin (d.QW.baseChange (AlgebraicClosure F)))
+    (hgV : gV ∈ GSpin (d.QV.baseChange (AlgebraicClosure F)))
+    (hrW : RatAt (QuadraticMap.IsometryEquiv.refl _) gW
+      ((d.fst x : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ))
+    (hrV : RatAt (QuadraticMap.IsometryEquiv.refl _) gV
+      ((d.snd x : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ))
+    (hcW : psiA (QuadraticMap.IsometryEquiv.refl _) gW (bcHom d.QW
+      (((d.fst x : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) =
+        bcHom d.QW (((d.fst x : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+    (hcV : psiA (QuadraticMap.IsometryEquiv.refl _) gV (bcHom d.QV
+      (((d.snd x : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV)) =
+        bcHom d.QV (((d.snd x : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV))
+    (Y Y' : {X : d.ambient // X ∈ lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient) ∧
+      IsNilpotent X})
+    (hYY' : ∃ γ ∈ grpCentralizer d.G (x : d.ambientˣ),
+      ((γ : d.ambientˣ) : d.ambient) * (transL (QuadraticMap.IsometryEquiv.refl _) gW).prodMap
+        (transL (QuadraticMap.IsometryEquiv.refl _) gV) Y.1 * ((γ⁻¹ : d.ambientˣ) : d.ambient) =
+          Y'.1) :
+    germ d.G d.lie d.bilin ψ θ x (Quotient.mk _ Y') =
+      germ d.G d.lie d.bilin ψ θ x (Quotient.mk _ Y) := by
+  set φW := QuadraticMap.IsometryEquiv.refl (d.QW.baseChange (AlgebraicClosure F))
+  set φV := QuadraticMap.IsometryEquiv.refl (d.QV.baseChange (AlgebraicClosure F))
+  let ι := prodCentralizerIso (d₁ := d) (d₂ := d) (φW := φW) (φV := φV) (x₁ := x) (y₂ := x)
+    hgW hgV hrW hrV hcW hcV
+  have hιlin : ι.lin = (transL φW gW).prodMap (transL φV gV) :=
+    prodCentralizerIso_lin (d₁ := d) (d₂ := d) (φW := φW) (φV := φV) (x₁ := x) (y₂ := x)
+      hgW hgV hrW hrV hcW hcV
+  have hm : (transL φW gW).prodMap (transL φV gV) Y.1 ∈
+      lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient) := by
+    rw [← hιlin]; exact ι.bijOn.mapsTo Y.2.1
+  have hn : IsNilpotent ((transL φW gW).prodMap (transL φV gV) Y.1) := by
+    rw [← hιlin]; exact (ι.isNilpotent_iff _ Y.2.1).mpr Y.2.2
+  let Y'' : {X : d.ambient // X ∈ lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient) ∧
+      IsNilpotent X} := ⟨_, hm, hn⟩
+  have h1 := GSpinGGP.germ_eq_germ_of_ratAt d ψ θ hθ hstab x hx hgW hgV hrW hrV hcW hcV Y Y'' rfl
+  have h2 : (Quotient.mk (nilSetoid _ _) Y'' : NilOrbit (grpCentralizer d.G (x : d.ambientˣ))
+      (lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient))) = Quotient.mk _ Y' := by
+    obtain ⟨γ, hγ, hγY⟩ := hYY'
+    exact Quotient.sound ⟨γ, hγ, hγY⟩
+  rw [← h2, h1]
+
+end GGPData
 
 end GSpinGGP
