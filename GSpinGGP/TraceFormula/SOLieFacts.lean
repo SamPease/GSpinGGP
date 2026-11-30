@@ -458,6 +458,15 @@ theorem weylCardOf_map_diagU (S : Subgroup ↥(SOu L.QW)) :
       have h2 := congrArg φ (Subgroup.mem_centralizer_iff.mp hu _ h1)
       rwa [map_mul, map_mul, hφι] at h2
 
+/-- `(w, 0) ∈ Z_r^⊥`. -/
+theorem inl_mem_orthogonal_flagSub (w : L.W) :
+    ((w, 0) : L.V) ∈ (bform L.QV).orthogonal (L.flagSub L.r) := by
+  rw [LinearMap.BilinForm.mem_orthogonal_iff]
+  intro v hv
+  change bform L.QV v (w, 0) = 0
+  rw [bform_prod, L.fst_eq_zero_of_mem_flagSub hv]
+  simp
+
 end Basic
 
 section Gamma
