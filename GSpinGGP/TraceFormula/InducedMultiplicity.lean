@@ -48,10 +48,12 @@ inequivalent irreducible admissible representations of G, then the functionals
 group).  For a finite family `(ρ_j)` of irreducible unitary representations of `G(F)` and
 coefficients `b_j` with `Σ_j b_j tr ρ_j(f) = 0` for every test function `f`, the coefficients add
 up to `0` on every isomorphism class of the smooth parts `ρ_j^∞`.
-This follows from Casselman's statement applied to one representative of each class, since
+It would follow from Casselman's statement applied to one representative of each class, since
 `ρ_j^∞` is irreducible admissible (`smoothRep_isIrreducible_isAdmissible`) and
-`tr ρ_j(f) = tr ρ_j^∞(f)` (`traceOf_smoothRep`).  Not assumed here: a hypothesis of
-`vMult_eq_toNat_mult_of_decomp`. -/
+`tr ρ_j(f) = tr ρ_j^∞(f)` (`traceOf_smoothRep`), together with the invariance of the trace under
+isomorphisms of smooth representations (not proved in this repository).
+Status: this property is open; it is not proved here and is not among the literature assumptions.
+It is only a hypothesis of `vMult_eq_toNat_mult_of_decomp`. -/
 def CharLinIndep (d : GGPData F) : Prop :=
   ∀ (J : Type) [Fintype J] (ρ : J → UnitaryRep ↥d.G), (∀ j, (ρ j).IsIrreducible) →
     ∀ b : J → ℂ, (∀ f ∈ testFunctions ↥d.G, ∑ j, b j * traceOf (ρ j) f = 0) →
