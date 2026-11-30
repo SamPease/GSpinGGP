@@ -403,6 +403,60 @@ theorem exists_ratAt_lift_of_similitude {Q : QuadraticForm F V} (hQ : IsNondeg Q
         huL_E _ (hwE e he), huL_B _ (hwB b hb)]
     refine (Steinberg.commute_iff_det_negFixedSub hQL uL hssu w hc).2 ?_
     exact (Steinberg.det_restrict_eq rfl (hEm1.trans hE1.symm) _ _).trans hd1
+  -- Galois conjugates of `g`
+  have hgk : ∀ w, specP _ g w = kL w := fun w => LinearMap.congr_fun hg2 w
+  have hgal : ∀ σ : GalF F, ∃ t : GSpin (Q.baseChange Kb), (t = 1 ∨ t = uL) ∧
+      ∃ c : Kbˣ, galGS Q σ g = g * t * scalarGSpin _ c := by
+    intro σ
+    have hsq : (σ μ) ^ 2 = μ ^ 2 := by
+      rw [← map_pow, hμ, AlgEquiv.commutes]
+    have hcase := sq_eq_sq_iff_eq_or_eq_neg.1 hsq
+    obtain ⟨t, htc, ht⟩ : ∃ t : GSpin (Q.baseChange Kb), (t = 1 ∨ t = uL) ∧
+        ∀ (x : Kb) (v : V), specP _ (galGS Q σ g) (x ⊗ₜ v) = specP _ (g * t) (x ⊗ₜ v) := by
+      have hL : ∀ (x : Kb) (v : V), specP _ (galGS Q σ g) (x ⊗ₜ v) =
+          ((σ μ)⁻¹ * x) ⊗ₜ s (eF.symm v).1 + x ⊗ₜ ((eF.symm v).2 : V) := by
+        intro x v
+        have hx : x ⊗ₜ[F] v = galV σ ((σ⁻¹ x) ⊗ₜ v) := by
+          rw [galV_tmul]; congr 1; exact (AlgEquiv.apply_symm_apply σ x).symm
+        have hv : v = ((eF.symm v).1 : V) + ((eF.symm v).2 : V) := by
+          conv_lhs => rw [← eF.apply_symm_apply v]
+          rfl
+        rw [hx, specP_galGS, hgk]
+        conv_lhs => rw [hv]
+        rw [TensorProduct.tmul_add, map_add, hk_left _ _ (eF.symm v).1.property,
+          hk_right _ _ (eF.symm v).2.property, map_add, galV_tmul, galV_tmul, map_mul,
+          map_inv₀]
+        congr 2
+        · rw [show σ (σ⁻¹ x) = x from AlgEquiv.apply_symm_apply σ x]
+        · exact AlgEquiv.apply_symm_apply σ x
+      have hv : ∀ v : V, v = ((eF.symm v).1 : V) + ((eF.symm v).2 : V) := fun v => by
+        conv_lhs => rw [← eF.apply_symm_apply v]
+        rfl
+      rcases hcase with hp | hn
+      · refine ⟨1, Or.inl rfl, fun x v => ?_⟩
+        rw [hL, mul_one, hgk]
+        conv_rhs => rw [hv v]
+        rw [TensorProduct.tmul_add, map_add, hk_left _ _ (eF.symm v).1.property,
+          hk_right _ _ (eF.symm v).2.property, hp]
+      · refine ⟨uL, Or.inr rfl, fun x v => ?_⟩
+        rw [hL, map_mul, mul_apply_eq_comp, hgk]
+        conv_rhs => rw [hv v]
+        rw [TensorProduct.tmul_add, map_add,
+          huL_E _ (Submodule.tmul_mem_baseChange_of_mem x (eF.symm v).1.property),
+          huL_B _ (Submodule.tmul_mem_baseChange_of_mem x (eF.symm v).2.property), map_add,
+          map_neg, hk_left _ _ (eF.symm v).1.property, hk_right _ _ (eF.symm v).2.property, hn]
+        simp [inv_neg, TensorProduct.neg_tmul]
+    refine ⟨t, htc, ?_⟩
+    have hker : (g * t)⁻¹ * galGS Q σ g ∈ (specP (Q.baseChange Kb)).ker := by
+      rw [MonoidHom.mem_ker, map_mul, map_inv, inv_mul_eq_one]
+      refine LinearEquiv.ext fun w => ?_
+      induction w using TensorProduct.induction_on with
+      | zero => simp
+      | tmul x v => exact (ht x v).symm
+      | add w w' hw hw' => rw [map_add, map_add, hw, hw']
+    rw [ker_specP hQL] at hker
+    obtain ⟨c, hc⟩ := hker
+    exact ⟨c, by rw [hc, mul_inv_cancel_left]⟩
   sorry
 
 end Lift
