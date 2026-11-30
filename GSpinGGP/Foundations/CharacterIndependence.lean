@@ -1,0 +1,605 @@
+/-
+Copyright (c) 2026 Samantha Pease. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+import GSpinGGP.Foundations.SmoothRepresentations
+import TauCeti.GroupTheory.DoubleCoset.Basic
+import TauCeti.RepresentationTheory.FunLeft
+import TauCeti.RepresentationTheory.HeckeOperator
+import TauCeti.RepresentationTheory.Smooth.Averaging
+import TauCeti.RingTheory.Semisimple.Burnside
+
+/-!
+# Linear independence of characters of irreducible admissible representations
+
+DOCSTRING_PLACEHOLDER
+-/
+
+open MeasureTheory
+open scoped Pointwise
+
+noncomputable section
+
+namespace GSpinGGP
+
+/-! ### Linear algebra -/
+
+theorem eq_zero_of_forall_sum_trace {ι : Type*} [Fintype ι] {T : ι → Type*}
+    [∀ i, AddCommGroup (T i)] [∀ i, Module ℂ (T i)] [∀ i, FiniteDimensional ℂ (T i)]
+    [∀ i, Nontrivial (T i)] (B : Subalgebra ℂ (∀ i, Module.End ℂ (T i)))
+    (hsimple : ∀ i (M : Submodule ℂ (T i)), (∀ b ∈ B, ∀ x ∈ M, b i x ∈ M) → M = ⊥ ∨ M = ⊤)
+    (hiso : ∀ i j, (∃ e : T i ≃ₗ[ℂ] T j, ∀ b ∈ B, ∀ x, e (b i x) = b j (e x)) → i = j)
+    (c : ι → ℂ) (hc : ∀ b ∈ B, ∑ i, c i * LinearMap.trace ℂ (T i) (b i) = 0) : c = 0 := by
+  classical
+  let _ (i : ι) : Module B (T i) :=
+    Module.compHom (T i) ((Pi.evalRingHom (fun i => Module.End ℂ (T i)) i).comp
+      (B.val : B →ₐ[ℂ] _).toRingHom)
+  have hsmul (i : ι) (b : B) (x : T i) : b • x = (b : ∀ i, Module.End ℂ (T i)) i x := rfl
+  have (i : ι) : IsScalarTower ℂ B (T i) :=
+    ⟨fun a b x => by simp only [hsmul]; rfl⟩
+  have (i : ι) : IsSimpleModule B (T i) := by
+    refine { exists_pair_ne := ?_, eq_bot_or_eq_top := fun N => ?_ }
+    · refine ⟨⊥, ⊤, fun h => ?_⟩
+      obtain ⟨x, hx⟩ := exists_ne (0 : T i)
+      exact hx ((Submodule.mem_bot B).1 (h ▸ Submodule.mem_top))
+    · rcases hsimple i (N.restrictScalars ℂ) (fun b hb x hx => N.smul_mem ⟨b, hb⟩ hx) with h | h
+      · left
+        exact (Submodule.restrictScalars_eq_bot_iff ℂ B (T i)).1 h
+      · right
+        exact (Submodule.restrictScalars_eq_top_iff ℂ B (T i)).1 h
+  have hT : Pairwise fun i j => IsEmpty (T i ≃ₗ[B] T j) := by
+    intro i j hij
+    refine ⟨fun e => hij (hiso i j ⟨e.restrictScalars ℂ, fun b hb x => ?_⟩)⟩
+    exact e.map_smul ⟨b, hb⟩ x
+  funext i₀
+  obtain ⟨a, ha⟩ := IsSemisimpleModule.exists_forall_lsmul_eq (k := ℂ) (A := B) hT
+    (fun i => if i = i₀ then ((Module.finrank ℂ (T i) : ℂ)⁻¹) • LinearMap.id else 0)
+  have ha' (i : ι) : (a : ∀ i, Module.End ℂ (T i)) i =
+      if i = i₀ then ((Module.finrank ℂ (T i) : ℂ)⁻¹) • LinearMap.id else 0 := by
+    rw [← ha i]
+    ext x
+    rfl
+  have := hc a a.2
+  simp only [ha'] at this
+  rw [Finset.sum_eq_single i₀ (fun i _ hi => by simp [hi]) (by simp)] at this
+  simp only [ite_true] at this
+  have hd : (Module.finrank ℂ (T i₀) : ℂ) ≠ 0 := by
+    exact_mod_cast Module.finrank_pos.ne'
+  simpa [hd] using this
+
+
+variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
+  [MeasurableSpace G] [BorelSpace G]
+
+variable {V W : Type*} [AddCommGroup V] [Module ℂ V] [AddCommGroup W] [Module ℂ W]
+
+omit [IsTopologicalGroup G] [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G] in
+omit [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G] [MeasurableSpace G]
+  [BorelSpace G] in
+private theorem equiv_apply_apply {ρ : Representation ℂ G V} {σ : Representation ℂ G W}
+    (e : ρ.Equiv σ) (g : G) (v : V) : e (ρ g v) = σ g (e v) :=
+  LinearMap.congr_fun (e.toIntertwiningMap.isIntertwining' g) v
+
+omit [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G] [MeasurableSpace G]
+  [BorelSpace G] in
+theorem _root_.Representation.Equiv.mem_invariants_comp_iff {ρ : Representation ℂ G V} {σ : Representation ℂ G W}
+    (e : ρ.Equiv σ) (K : Subgroup G) (v : V) :
+    e v ∈ Representation.invariants (σ.comp K.subtype) ↔
+      v ∈ Representation.invariants (ρ.comp K.subtype) := by
+  simp only [Representation.mem_invariants, MonoidHom.coe_comp, Function.comp_apply,
+    Subgroup.coe_subtype]
+  refine forall_congr' fun k => ?_
+  rw [← equiv_apply_apply e]
+  exact e.toLinearEquiv.injective.eq_iff
+
+theorem _root_.Representation.Equiv.heckeOp_apply {ρ : Representation ℂ G V} {σ : Representation ℂ G W}
+    (e : ρ.Equiv σ) {f : G → ℂ} (hf : f ∈ testFunctions G) {K : Subgroup G}
+    (hKo : IsOpen (K : Set G)) (v : V) :
+    e (Representation.heckeOp ρ f K v) = Representation.heckeOp σ f K (e v) := by
+  have hs := finite_setOf_out_ne_zero (K := K) hKo hf.2
+  have hfin : (Function.support fun c : G ⧸ K => f c.out • ρ c.out v).Finite :=
+    hs.subset fun c hc h0 => hc (by simp [h0])
+  rw [heckeOp_apply_of_finite ρ f K hs, heckeOp_apply_of_finite σ f K hs]
+  change (e.toLinearEquiv : V →ₗ[ℂ] W) _ = _
+  rw [LinearMap.map_smul_of_tower, map_finsum _ hfin]
+  congr 1
+  refine finsum_congr fun c => ?_
+  rw [map_smul]
+  exact congrArg _ (equiv_apply_apply e _ v)
+
+/-- A trace datum for `ρ` is one for any equivalent `σ`. -/
+theorem _root_.Representation.Equiv.traceDatum {ρ : Representation ℂ G V} {σ : Representation ℂ G W}
+    (e : ρ.Equiv σ) {f : G → ℂ} (hf : f ∈ testFunctions G) {K : Subgroup G}
+    (hK : Representation.TraceDatum ρ f K) : Representation.TraceDatum σ f K := by
+  obtain ⟨hKo, hKc, hfK, hfd, hmap⟩ := hK
+  have hmap' : Submodule.map e.toLinearEquiv.toLinearMap
+      (Representation.invariants (ρ.comp K.subtype)) =
+      Representation.invariants (σ.comp K.subtype) := by
+    ext w
+    constructor
+    · rintro ⟨v, hv, rfl⟩
+      exact (Representation.Equiv.mem_invariants_comp_iff e K v).2 hv
+    · intro hw
+      refine ⟨e.symm w, ?_, ?_⟩
+      · rw [SetLike.mem_coe, ← Representation.Equiv.mem_invariants_comp_iff e K]
+        convert hw
+        exact e.toLinearEquiv.apply_symm_apply w
+      · exact e.toLinearEquiv.apply_symm_apply w
+  refine ⟨hKo, hKc, hfK, ?_, fun w hw => ?_⟩
+  · rw [← hmap']
+    infer_instance
+  · have hv : e.symm w ∈ Representation.invariants (ρ.comp K.subtype) := by
+      rw [← Representation.Equiv.mem_invariants_comp_iff e K]
+      convert hw
+      exact e.toLinearEquiv.apply_symm_apply w
+    have := (Representation.Equiv.mem_invariants_comp_iff e K _).2 (hmap _ hv)
+    rw [Representation.Equiv.heckeOp_apply e hf hKo] at this
+    convert this
+    exact (e.toLinearEquiv.apply_symm_apply w).symm
+
+/-- `tr ρ(f)` is invariant under equivalence of representations. -/
+theorem _root_.Representation.traceOf_eq_of_equiv {ρ : Representation ℂ G V} {σ : Representation ℂ G W}
+    (e : ρ.Equiv σ) {f : G → ℂ} (hf : f ∈ testFunctions G) :
+    Representation.traceOf ρ f = Representation.traceOf σ f := by
+  by_cases h : ∃ K, Representation.TraceDatum ρ f K
+  · obtain ⟨K, hK⟩ := h
+    have hK' := Representation.Equiv.traceDatum e hf hK
+    rw [Representation.traceOf_eq ρ hf K hK, Representation.traceOf_eq σ hf K hK']
+    have := hK.2.2.2.1
+    let E : Representation.invariants (ρ.comp K.subtype) ≃ₗ[ℂ]
+        Representation.invariants (σ.comp K.subtype) :=
+      e.toLinearEquiv.ofSubmodules _ _ (by
+        ext w
+        constructor
+        · rintro ⟨v, hv, rfl⟩
+          exact (Representation.Equiv.mem_invariants_comp_iff e K v).2 hv
+        · intro hw
+          refine ⟨e.symm w, ?_, e.toLinearEquiv.apply_symm_apply w⟩
+          rw [SetLike.mem_coe, ← Representation.Equiv.mem_invariants_comp_iff e K]
+          convert hw
+          exact e.toLinearEquiv.apply_symm_apply w)
+    rw [← LinearMap.trace_conj' _ E]
+    congr 1
+    ext ⟨w, hw⟩
+    simp only [LinearEquiv.conj_apply, LinearMap.coe_comp, LinearEquiv.coe_coe,
+      Function.comp_apply, LinearMap.coe_restrict_apply]
+    change e (Representation.heckeOp ρ f K (e.symm w)) = _
+    rw [Representation.Equiv.heckeOp_apply e hf hK.1]
+    congr 1
+    exact e.toLinearEquiv.apply_symm_apply w
+  · have h' : ¬ ∃ K, Representation.TraceDatum σ f K := fun ⟨K, hK⟩ =>
+      h ⟨K, Representation.Equiv.traceDatum e.symm hf hK⟩
+    classical
+    unfold Representation.traceOf
+    simp [h, h']
+
+/-! ### Test functions from right-invariant functions -/
+
+omit [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G] in
+/-- A function invariant under right translation by an open subgroup is locally constant. -/
+theorem isLocallyConstant_of_mul_right {K : Subgroup G} (hKo : IsOpen (K : Set G)) {f : G → ℂ}
+    (hf : ∀ g, ∀ k ∈ K, f (g * k) = f g) : IsLocallyConstant f := by
+  rw [IsLocallyConstant.iff_eventually_eq]
+  intro x
+  have ho : IsOpen ((fun y => x⁻¹ * y) ⁻¹' (K : Set G)) :=
+    hKo.preimage (continuous_const.mul continuous_id)
+  have hx : x ∈ (fun y => x⁻¹ * y) ⁻¹' (K : Set G) := by simp [K.one_mem]
+  filter_upwards [ho.mem_nhds hx] with y hy
+  have := hf x (x⁻¹ * y) hy
+  rwa [mul_inv_cancel_left] at this
+
+omit [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G] in
+/-- A right `K`-invariant function (`K` open) vanishing off a compact set is a test function. -/
+theorem mem_testFunctions_of_mul_right {K : Subgroup G} (hKo : IsOpen (K : Set G)) {f : G → ℂ}
+    (hf : ∀ g, ∀ k ∈ K, f (g * k) = f g) {C : Set G} (hC : IsCompact C)
+    (hfC : ∀ x, f x ≠ 0 → x ∈ C) : f ∈ testFunctions G := by
+  have hlc := isLocallyConstant_of_mul_right hKo hf
+  refine ⟨hlc, ?_⟩
+  have hcl : IsClosed (Function.support f) := by
+    have := (hlc.isClopen_fiber 0).isOpen
+    exact this.isClosed_compl
+  unfold HasCompactSupport tsupport
+  rw [hcl.closure_eq]
+  exact hC.of_isClosed_subset hcl fun x hx => hfC x hx
+
+/-! ### Hecke operators as finite sums -/
+
+theorem heckeOp_apply_eq_sum (ρ : Representation ℂ G V) {f : G → ℂ} {K : Subgroup G}
+    (S : Finset (G ⧸ K)) (hS : ∀ c : G ⧸ K, f c.out ≠ 0 → c ∈ S) (v : V) :
+    Representation.heckeOp ρ f K v =
+      ((Measure.haar : Measure G) (K : Set G)).toReal • ∑ c ∈ S, f c.out • ρ c.out v := by
+  classical
+  have h1 : (Function.support fun c : G ⧸ K => f c.out • ρ c.out) ⊆ S := by
+    intro c hc
+    exact hS c fun h0 => hc (by simp [h0])
+  rw [Representation.heckeOp, LinearMap.smul_apply, finsum_eq_sum_of_support_subset _ h1,
+    LinearMap.sum_apply]
+  rfl
+
+theorem heckeOp_add_smul (ρ : Representation ℂ G V) {K : Subgroup G} (hKo : IsOpen (K : Set G))
+    {f f' : G → ℂ} (hf : f ∈ testFunctions G) (hf' : f' ∈ testFunctions G) (c : ℂ) (v : V) :
+    Representation.heckeOp ρ (f + c • f') K v =
+      Representation.heckeOp ρ f K v + c • Representation.heckeOp ρ f' K v := by
+  classical
+  set S := (finite_setOf_out_ne_zero (K := K) hKo hf.2).toFinset ∪
+    (finite_setOf_out_ne_zero (K := K) hKo hf'.2).toFinset
+  have h1 : ∀ c : G ⧸ K, f c.out ≠ 0 → c ∈ S := fun c hc =>
+    Finset.mem_union_left _ (by simpa using hc)
+  have h2 : ∀ c : G ⧸ K, f' c.out ≠ 0 → c ∈ S := fun c hc =>
+    Finset.mem_union_right _ (by simpa using hc)
+  have h3 : ∀ q : G ⧸ K, (f + c • f') q.out ≠ 0 → q ∈ S := by
+    intro q hq
+    by_contra hn
+    have a := mt (h1 q) hn
+    have b := mt (h2 q) hn
+    push Not at a b
+    exact hq (by simp [a, b])
+  rw [heckeOp_apply_eq_sum ρ S h1, heckeOp_apply_eq_sum ρ S h2, heckeOp_apply_eq_sum ρ S h3]
+  simp only [Finset.smul_sum, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun q _ => ?_
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, add_smul, mul_smul, smul_add]
+  rw [smul_comm c ((Measure.haar : Measure G) (K : Set G)).toReal, smul_comm c (f' q.out)]
+
+theorem haar_subgroup_toReal_ne_zero {K : Subgroup G} (hKo : IsOpen (K : Set G))
+    (hKc : IsCompact (K : Set G)) : ((Measure.haar : Measure G) (K : Set G)).toReal ≠ 0 :=
+  ENNReal.toReal_ne_zero.2 ⟨(hKo.measure_pos _ ⟨1, K.one_mem⟩).ne', hKc.measure_lt_top.ne⟩
+
+theorem heckeOp_indicator_subgroup (ρ : Representation ℂ G V) {K : Subgroup G} (hKo : IsOpen (K : Set G))
+    (hKc : IsCompact (K : Set G)) {v : V} (hv : v ∈ Representation.invariants (ρ.comp K.subtype)) :
+    Representation.heckeOp ρ
+      ((((Measure.haar : Measure G) (K : Set G)).toReal⁻¹ : ℂ) • (K : Set G).indicator 1) K v =
+      v := by
+  classical
+  have hmem : ∀ c : G ⧸ K, c.out ∈ K ↔ c = ((1 : G) : G ⧸ K) := fun c => by
+    conv_rhs => rw [← QuotientGroup.out_eq' c]
+    rw [QuotientGroup.eq, mul_one, inv_mem_iff]
+  have hS : ∀ c : G ⧸ K, ((((Measure.haar : Measure G) (K : Set G)).toReal⁻¹ : ℂ) •
+      (K : Set G).indicator (1 : G → ℂ)) c.out ≠ 0 → c ∈ ({((1 : G) : G ⧸ K)} : Finset (G ⧸ K)) := by
+    intro c hc
+    rw [Finset.mem_singleton, ← hmem]
+    by_contra hn
+    exact hc (by simp [Set.indicator_of_notMem (show c.out ∉ (K : Set G) from hn)])
+  rw [heckeOp_apply_eq_sum ρ _ hS, Finset.sum_singleton]
+  have h1 : ((1 : G) : G ⧸ K).out ∈ K := (hmem _).2 rfl
+  have hr := haar_subgroup_toReal_ne_zero hKo hKc
+  have hρ1 : ρ ((1 : G) : G ⧸ K).out v = v := (Representation.mem_invariants _ _).1 hv ⟨_, h1⟩
+  rw [Pi.smul_apply, Set.indicator_of_mem (show ((1 : G) : G ⧸ K).out ∈ (K : Set G) from h1), hρ1]
+  simp only [Pi.one_apply, smul_eq_mul, mul_one]
+  rw [← smul_assoc]
+  convert one_smul ℂ v
+  rw [Complex.real_smul]
+  exact mul_inv_cancel₀ (by exact_mod_cast hr)
+
+omit [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G] in
+theorem indicator_subgroup_mem (K : Subgroup G) (hKo : IsOpen (K : Set G)) (hKc : IsCompact (K : Set G)) (c : ℂ) :
+    c • (K : Set G).indicator (1 : G → ℂ) ∈ testFunctions G ∧
+      IsBiInvariant K (c • (K : Set G).indicator (1 : G → ℂ)) := by
+  classical
+  have hbi : IsBiInvariant K (c • (K : Set G).indicator (1 : G → ℂ)) := by
+    intro k hk g
+    simp only [Pi.smul_apply, Set.indicator_apply, SetLike.mem_coe, K.mul_mem_cancel_left hk,
+      K.mul_mem_cancel_right hk, Pi.one_apply, and_self]
+  refine ⟨mem_testFunctions_of_mul_right hKo (fun g k hk => (hbi k hk g).2) hKc ?_, hbi⟩
+  intro x hx
+  by_contra hn
+  exact hx (by simp [Set.indicator_of_notMem hn])
+
+omit [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G] in
+theorem indicator_doubleCoset_mem {K : Subgroup G} (hKo : IsOpen (K : Set G)) (hKc : IsCompact (K : Set G))
+    (g : G) (c : ℂ) : c • (DoubleCoset.doubleCoset g K K).indicator (1 : G → ℂ) ∈ testFunctions G ∧
+      IsBiInvariant K (c • (DoubleCoset.doubleCoset g K K).indicator (1 : G → ℂ)) := by
+  classical
+  have hbi : IsBiInvariant K (c • (DoubleCoset.doubleCoset g K K).indicator (1 : G → ℂ)) := by
+    intro k hk x
+    simp only [Pi.smul_apply, Set.indicator_apply, DoubleCoset.mul_mem_doubleCoset_iff hk,
+      DoubleCoset.mul_mem_doubleCoset_iff_right hk, Pi.one_apply, and_self]
+  have hC : IsCompact (DoubleCoset.doubleCoset g (K : Set G) K) :=
+    (hKc.mul isCompact_singleton).mul hKc
+  refine ⟨mem_testFunctions_of_mul_right hKo (fun x k hk => (hbi k hk x).2) hC ?_, hbi⟩
+  intro x hx
+  by_contra hn
+  exact hx (by simp [Set.indicator_of_notMem hn])
+
+theorem heckeOp_smul (ρ : Representation ℂ G V) {K : Subgroup G} (hKo : IsOpen (K : Set G))
+    {f : G → ℂ} (hf : f ∈ testFunctions G) (c : ℂ) (v : V) :
+    Representation.heckeOp ρ (c • f) K v = c • Representation.heckeOp ρ f K v := by
+  have h := heckeOp_add_smul ρ hKo (testFunctions G).zero_mem hf c v
+  have h0 : Representation.heckeOp ρ 0 K v = 0 := by
+    rw [heckeOp_apply_eq_sum ρ ∅ (fun c hc => absurd rfl hc)]
+    simp
+  rwa [zero_add, h0, zero_add] at h
+
+omit [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G] in
+theorem isOpen_subgroupOf_conj {K : Subgroup G} (hKo : IsOpen (K : Set G)) (g : G) :
+    IsOpen (((ConjAct.toConjAct g • K).subgroupOf K : Subgroup K) : Set K) := by
+  have h : ((ConjAct.toConjAct g • K : Subgroup G) : Set G) = (fun x => g⁻¹ * x * g) ⁻¹' K := by
+    ext x
+    simp only [SetLike.mem_coe, Subgroup.mem_pointwise_smul_iff_inv_smul_mem, Set.mem_preimage,
+      ← ConjAct.toConjAct_inv, ConjAct.toConjAct_smul, inv_inv]
+  have ho : IsOpen ((ConjAct.toConjAct g • K : Subgroup G) : Set G) := by
+    rw [h]
+    exact hKo.preimage ((continuous_const.mul continuous_id).mul continuous_const)
+  rw [Subgroup.coe_subgroupOf]
+  exact ho.preimage continuous_subtypeVal
+
+/-- `e_K ρ(g)` on `V^K` is the Hecke operator of a multiple of the indicator of `K g K`. -/
+theorem heckeOp_indicator_doubleCoset (ρ : Representation ℂ G V) [ρ.IsSmooth] {K : Subgroup G}
+    [CompactSpace K] (hKo : IsOpen (K : Set G)) (g : G) {v : V}
+    (hv : v ∈ Representation.invariants (ρ.comp K.subtype)) :
+    Representation.heckeOp ρ
+      ((((Measure.haar : Measure G) (K : Set G)).toReal *
+        ((ConjAct.toConjAct g • K).subgroupOf K).index : ℂ)⁻¹ •
+        (DoubleCoset.doubleCoset g K K).indicator 1) K v =
+      Representation.smoothAverage (ρ.comp K.subtype) (TauCeti.hasUnitProOrder_of_algebra ℚ)
+        (ρ g v) := by
+  have hKc : IsCompact (K : Set G) := isCompact_iff_compactSpace.2 ‹_›
+  have hr := haar_subgroup_toReal_ne_zero hKo hKc
+  set H := (ConjAct.toConjAct g • K).subgroupOf K
+  have hstab : H ≤ Representation.stabilizer (ρ.comp K.subtype) (ρ g v) := by
+    intro h hh
+    rw [Representation.mem_stabilizer]
+    have hh' : g⁻¹ * (h : G) * g ∈ K := by
+      have := Subgroup.mem_subgroupOf.1 hh
+      rw [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ← ConjAct.toConjAct_inv,
+        ConjAct.toConjAct_smul, inv_inv] at this
+      exact this
+    have hfix : ρ (g⁻¹ * (h : G) * g) v = v := (Representation.mem_invariants _ _).1 hv ⟨_, hh'⟩
+    change ρ (h : G) (ρ g v) = ρ g v
+    conv_rhs => rw [← hfix]
+    simp only [← mul_apply_eq_comp, ← map_mul]
+    congr 2
+    group
+  have hD : (DoubleCoset.doubleCoset g (K : Set G) K).indicator (1 : G → ℂ) ∈ testFunctions G := by
+    simpa using (indicator_doubleCoset_mem hKo hKc g 1).1
+  rw [Representation.smoothAverage_apply_of_le _ _ (isOpen_subgroupOf_conj hKo g) hstab,
+    heckeOp_smul ρ hKo hD, Representation.heckeOp,
+    ← Representation.heckeOperator_def, ← Representation.doubleCosetOperator_def,
+    LinearMap.smul_apply,
+    Representation.doubleCosetOperator_apply_eq_finsum g (by rwa [Representation.weightSpace_one]),
+    Ring.inverse_eq_inv, ← Complex.coe_smul, smul_smul]
+  congr 1
+  · rw [mul_inv, mul_right_comm, inv_mul_cancel₀ (by exact_mod_cast hr), one_mul]
+  · refine finsum_congr fun q => ?_
+    simp [map_mul]
+
+/-- `e_K ρ(g)` maps the Hecke-stable subspaces of `V^K` into themselves. -/
+theorem smoothAverage_apply_mem_of_heckeOp_mem (ρ : Representation ℂ G V) [ρ.IsSmooth] {K : Subgroup G}
+    [CompactSpace K] (hKo : IsOpen (K : Set G)) (M : Submodule ℂ V)
+    (hMK : M ≤ Representation.invariants (ρ.comp K.subtype))
+    (hM : ∀ f ∈ testFunctions G, IsBiInvariant K f → ∀ m ∈ M, Representation.heckeOp ρ f K m ∈ M)
+    (g : G) {m : V} (hm : m ∈ M) :
+    Representation.smoothAverage (ρ.comp K.subtype) (TauCeti.hasUnitProOrder_of_algebra ℚ)
+      (ρ g m) ∈ M := by
+  have hKc : IsCompact (K : Set G) := isCompact_iff_compactSpace.2 ‹_›
+  rw [← heckeOp_indicator_doubleCoset ρ hKo g (hMK hm)]
+  exact hM _ (indicator_doubleCoset_mem hKo hKc g _).1 (indicator_doubleCoset_mem hKo hKc g _).2 m hm
+
+/-- `V^K` is a simple module for the Hecke operators. -/
+theorem eq_bot_or_eq_of_heckeOp_mem (ρ : Representation ℂ G V) [ρ.IsSmooth] (hρ : ρ.IsIrreducible)
+    {K : Subgroup G} (hKo : IsOpen (K : Set G)) (hKc : IsCompact (K : Set G))
+    (M : Submodule ℂ V) (hMK : M ≤ Representation.invariants (ρ.comp K.subtype))
+    (hM : ∀ f ∈ testFunctions G, IsBiInvariant K f → ∀ m ∈ M, Representation.heckeOp ρ f K m ∈ M) :
+    M = ⊥ ∨ M = Representation.invariants (ρ.comp K.subtype) := by
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hKc
+  set P := Representation.smoothAverage (ρ.comp K.subtype) (TauCeti.hasUnitProOrder_of_algebra ℚ)
+  let N : Subrepresentation ρ :=
+    { toSubmodule := ⨅ g : G, M.comap (P ∘ₗ ρ g)
+      apply_mem_toSubmodule := by
+        intro h v hv
+        simp only [Submodule.mem_iInf, Submodule.mem_comap, LinearMap.coe_comp,
+          Function.comp_apply] at hv ⊢
+        intro g
+        have := hv (g * h)
+        rwa [map_mul, mul_apply_eq_comp] at this }
+  have hmemN : ∀ v, v ∈ N.toSubmodule ↔ ∀ g, P (ρ g v) ∈ M := fun v => by
+    simp [N]
+  by_cases hM0 : M = ⊥
+  · exact Or.inl hM0
+  right
+  obtain ⟨m, hm, hm0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hM0
+  have hmN : m ∈ N.toSubmodule := (hmemN m).2 fun g => smoothAverage_apply_mem_of_heckeOp_mem ρ hKo M hMK hM g hm
+  rcases hρ.eq_bot_or_eq_top N with hN | hN
+  · rw [hN] at hmN
+    exact absurd ((Submodule.mem_bot ℂ).1 hmN) hm0
+  refine le_antisymm hMK fun v hv => ?_
+  have hvN : v ∈ N.toSubmodule := by rw [hN]; exact Submodule.mem_top
+  have := (hmemN v).1 hvN 1
+  rwa [map_one, one_apply_eq_self,
+    Representation.smoothAverage_apply_of_mem_invariants _ _ hv] at this
+
+omit [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G] [MeasurableSpace G]
+  [BorelSpace G] in
+theorem toSubmodule_eq_top_of_mem {ρ : Representation ℂ G V} (hρ : ρ.IsIrreducible)
+    (N : Subrepresentation ρ) {v : V} (hv : v ∈ N.toSubmodule) (hv0 : v ≠ 0) :
+    N.toSubmodule = ⊤ := by
+  rcases hρ.eq_bot_or_eq_top N with hN | hN
+  · rw [hN] at hv
+    exact absurd ((Submodule.mem_bot ℂ).1 hv) hv0
+  · rw [hN]
+    rfl
+
+omit [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G] [MeasurableSpace G]
+  [BorelSpace G] in
+theorem toSubmodule_eq_bot_of_notMem {ρ : Representation ℂ G V} (hρ : ρ.IsIrreducible)
+    (N : Subrepresentation ρ) {v : V} (hv : v ∉ N.toSubmodule) : N.toSubmodule = ⊥ := by
+  rcases hρ.eq_bot_or_eq_top N with hN | hN
+  · rw [hN]
+    rfl
+  · rw [hN] at hv
+    exact absurd Submodule.mem_top hv
+
+/-- `V^K` determines `V`: an injective map `V^K → W^K` commuting with the Hecke operators comes from
+an equivalence `V ≃ W` (Bernstein–Zelevinsky 1976, 2.10). -/
+theorem nonempty_equiv_of_heckeOp_comm (ρ : Representation ℂ G V) (σ : Representation ℂ G W)
+    [ρ.IsSmooth] [σ.IsSmooth] (hρ : ρ.IsIrreducible) (hσ : σ.IsIrreducible)
+    {K : Subgroup G} (hKo : IsOpen (K : Set G)) (hKc : IsCompact (K : Set G)) (φ : V →ₗ[ℂ] W)
+    (hφK : ∀ v ∈ Representation.invariants (ρ.comp K.subtype),
+      φ v ∈ Representation.invariants (σ.comp K.subtype))
+    (hφinj : ∀ v ∈ Representation.invariants (ρ.comp K.subtype), φ v = 0 → v = 0)
+    (hcomm : ∀ f ∈ testFunctions G, IsBiInvariant K f →
+      ∀ v ∈ Representation.invariants (ρ.comp K.subtype),
+        φ (Representation.heckeOp ρ f K v) = Representation.heckeOp σ f K (φ v))
+    (hne : Representation.invariants (ρ.comp K.subtype) ≠ ⊥) : Nonempty (ρ.Equiv σ) := by
+  classical
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hKc
+  set P := Representation.smoothAverage (ρ.comp K.subtype) (TauCeti.hasUnitProOrder_of_algebra ℚ)
+  set Q := Representation.smoothAverage (σ.comp K.subtype) (TauCeti.hasUnitProOrder_of_algebra ℚ)
+  have hkey : ∀ v ∈ Representation.invariants (ρ.comp K.subtype), ∀ g,
+      φ (P (ρ g v)) = Q (σ g (φ v)) := by
+    intro v hv g
+    rw [← heckeOp_indicator_doubleCoset ρ hKo g hv, ← heckeOp_indicator_doubleCoset σ hKo g (hφK v hv)]
+    exact hcomm _ (indicator_doubleCoset_mem hKo hKc g _).1 (indicator_doubleCoset_mem hKo hKc g _).2 v hv
+  -- the graph `N`
+  let N : Submodule ℂ (V × W) :=
+    ⨅ g : G, LinearMap.ker (φ ∘ₗ P ∘ₗ ρ g ∘ₗ LinearMap.fst ℂ V W - Q ∘ₗ σ g ∘ₗ LinearMap.snd ℂ V W)
+  have hN : ∀ x : V × W, x ∈ N ↔ ∀ g, φ (P (ρ g x.1)) = Q (σ g x.2) := fun x => by
+    simp [N, sub_eq_zero]
+  have hNst : ∀ h (x : V × W), x ∈ N → (ρ h x.1, σ h x.2) ∈ N := by
+    intro h x hx
+    rw [hN] at hx ⊢
+    intro g
+    have := hx (g * h)
+    simpa only [map_mul, mul_apply_eq_comp] using this
+  obtain ⟨v₀, hv₀, hv₀0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne
+  have hφv₀ : φ v₀ ≠ 0 := fun h => hv₀0 (hφinj v₀ hv₀ h)
+  have hgraph : (v₀, φ v₀) ∈ N := (hN _).2 (hkey v₀ hv₀)
+  -- the four subrepresentations
+  let A : Subrepresentation σ :=
+    { toSubmodule := N.comap (LinearMap.inr ℂ V W)
+      apply_mem_toSubmodule := fun h w hw => by
+        have := hNst h _ hw
+        simpa using this }
+  let B : Subrepresentation ρ :=
+    { toSubmodule := N.comap (LinearMap.inl ℂ V W)
+      apply_mem_toSubmodule := fun h v hv => by
+        have := hNst h _ hv
+        simpa using this }
+  let C : Subrepresentation ρ :=
+    { toSubmodule := N.map (LinearMap.fst ℂ V W)
+      apply_mem_toSubmodule := fun h v hv => by
+        obtain ⟨x, hx, rfl⟩ := hv
+        exact ⟨_, hNst h x hx, rfl⟩ }
+  let D : Subrepresentation σ :=
+    { toSubmodule := N.map (LinearMap.snd ℂ V W)
+      apply_mem_toSubmodule := fun h w hw => by
+        obtain ⟨x, hx, rfl⟩ := hw
+        exact ⟨_, hNst h x hx, rfl⟩ }
+  have hA : A.toSubmodule = ⊥ := by
+    refine toSubmodule_eq_bot_of_notMem hσ A (v := φ v₀) fun h => hφv₀ ?_
+    have hQ : Q (φ v₀) = φ v₀ :=
+      Representation.smoothAverage_apply_of_mem_invariants _ _ (hφK v₀ hv₀)
+    have := ((hN _).1 h) 1
+    simpa [hQ] using this.symm
+  have hB : B.toSubmodule = ⊥ := by
+    refine toSubmodule_eq_bot_of_notMem hρ B (v := v₀) fun h => hφv₀ ?_
+    have hP : P v₀ = v₀ := Representation.smoothAverage_apply_of_mem_invariants _ _ hv₀
+    have := ((hN _).1 h) 1
+    simpa [hP] using this
+  have hC : C.toSubmodule = ⊤ := toSubmodule_eq_top_of_mem hρ C ⟨_, hgraph, rfl⟩ hv₀0
+  have hD : D.toSubmodule = ⊤ := toSubmodule_eq_top_of_mem hσ D ⟨_, hgraph, rfl⟩ hφv₀
+  have huniq : ∀ v w w', (v, w) ∈ N → (v, w') ∈ N → w = w' := by
+    intro v w w' h h'
+    have h0 : w - w' ∈ A.toSubmodule := by
+      change LinearMap.inr ℂ V W (w - w') ∈ N
+      simpa using N.sub_mem h h'
+    rw [hA] at h0
+    exact sub_eq_zero.1 ((Submodule.mem_bot ℂ).1 h0)
+  have hex : ∀ v, ∃ w, (v, w) ∈ N := by
+    intro v
+    have : v ∈ C.toSubmodule := by rw [hC]; exact Submodule.mem_top
+    obtain ⟨x, hx, rfl⟩ := this
+    exact ⟨x.2, hx⟩
+  choose Φ hΦ using hex
+  let Φl : V →ₗ[ℂ] W :=
+    { toFun := Φ
+      map_add' := fun v v' => huniq _ _ _ (hΦ (v + v')) (N.add_mem (hΦ v) (hΦ v'))
+      map_smul' := fun c v => huniq _ _ _ (hΦ (c • v)) (N.smul_mem c (hΦ v)) }
+  let I : ρ.IntertwiningMap σ :=
+    { toLinearMap := Φl
+      isIntertwining' := fun g => LinearMap.ext fun v =>
+        huniq _ _ _ (hΦ (ρ g v)) (hNst g _ (hΦ v)) }
+  refine ⟨I.ofBijective ⟨fun v v' hvv' => ?_, fun w => ?_⟩⟩
+  · have h1 : (v - v', (0 : W)) ∈ N := by
+      have := N.sub_mem (hΦ v) (hΦ v')
+      have e : Φ v - Φ v' = 0 := sub_eq_zero.2 hvv'
+      simpa [e] using this
+    have h0 : v - v' ∈ B.toSubmodule := by
+      change LinearMap.inl ℂ V W (v - v') ∈ N
+      simpa using h1
+    rw [hB] at h0
+    exact sub_eq_zero.1 ((Submodule.mem_bot ℂ).1 h0)
+  · have : w ∈ D.toSubmodule := by rw [hD]; exact Submodule.mem_top
+    obtain ⟨x, hx, rfl⟩ := this
+    exact ⟨x.1, huniq _ _ _ (hΦ x.1) hx⟩
+
+/-- Convolution: the composite of two Hecke operators on `V^K` is a Hecke operator, of a function
+not depending on the representation. -/
+theorem exists_heckeOp_comp {K : Subgroup G} (hKo : IsOpen (K : Set G)) (hKc : IsCompact (K : Set G))
+    {f f' : G → ℂ} (hf : f ∈ testFunctions G) (hfK : IsBiInvariant K f)
+    (hf' : f' ∈ testFunctions G) (hf'K : IsBiInvariant K f') :
+    ∃ F, F ∈ testFunctions G ∧ IsBiInvariant K F ∧
+      ∀ {W : Type*} [AddCommGroup W] [Module ℂ W] (ρ : Representation ℂ G W) (v : W),
+        v ∈ Representation.invariants (ρ.comp K.subtype) →
+        Representation.heckeOp ρ f K (Representation.heckeOp ρ f' K v) =
+          Representation.heckeOp ρ F K v := by
+  classical
+  set μK := ((Measure.haar : Measure G) (K : Set G)).toReal
+  have hr := haar_subgroup_toReal_ne_zero hKo hKc
+  have hSf := finite_setOf_out_ne_zero (K := K) hKo hf.2
+  set S := hSf.toFinset
+  have hS : ∀ c : G ⧸ K, f c.out ≠ 0 → c ∈ S := fun c hc => by simpa [S] using hc
+  -- the convolution `conv x = ∑_{c ∈ S} f(c) f'(c⁻¹ x)`
+  set conv : G → ℂ := fun x => ∑ c ∈ S, f c.out * f' (c.out⁻¹ * x)
+  -- it is `μ(K)⁻¹` times the Hecke operator of `f` for left translation, applied to `f'`
+  set lG := (Representation.trivial ℂ G ℂ).funLeft G
+  have hlG : Representation.heckeOp lG f K f' = (μK : ℂ) • conv := by
+    rw [heckeOp_apply_eq_sum lG S hS]
+    funext x
+    simp [conv, lG, Finset.sum_apply, smul_eq_mul, Complex.real_smul]
+    exact Or.inl rfl
+  have hf'inv : f' ∈ Representation.invariants (lG.comp K.subtype) := by
+    rw [Representation.mem_invariants]
+    intro k
+    funext x
+    simp only [lG, MonoidHom.coe_comp, Function.comp_apply, Subgroup.coe_subtype,
+      Representation.funLeft_apply, Representation.trivial_apply, smul_eq_mul]
+    exact (hf'K _ (K.inv_mem k.2) x).1
+  -- left invariance
+  have hleft := heckeOp_mem_invariants lG hKo hf.2 (fun g k hk => (hfK k hk g).2)
+    (fun l hl g => (hfK l hl g).1) hf'inv
+  rw [hlG] at hleft
+  have hconvK : IsBiInvariant K conv := by
+    intro k hk x
+    constructor
+    · have := congrFun ((Representation.mem_invariants _ _).1 hleft ⟨k⁻¹, K.inv_mem hk⟩) x
+      simp only [lG, MonoidHom.coe_comp, Function.comp_apply, Subgroup.coe_subtype,
+        Representation.funLeft_apply, Representation.trivial_apply, inv_inv, smul_eq_mul,
+        Pi.smul_apply] at this
+      exact mul_left_cancel₀ (by exact_mod_cast hr) this
+    · simp only [conv, ← mul_assoc, (hf'K k hk _).2]
+  -- compact support
+  have hCmp : IsCompact (tsupport f * tsupport f') := hf.2.mul hf'.2
+  have hconvT : conv ∈ testFunctions G := by
+    refine mem_testFunctions_of_mul_right hKo (fun g k hk => (hconvK k hk g).2) hCmp ?_
+    intro x hx
+    obtain ⟨c, -, hc⟩ := Finset.exists_ne_zero_of_sum_ne_zero hx
+    have h1 : f c.out ≠ 0 := left_ne_zero_of_mul hc
+    have h2 : f' (c.out⁻¹ * x) ≠ 0 := right_ne_zero_of_mul hc
+    exact ⟨c.out, subset_tsupport _ h1, c.out⁻¹ * x, subset_tsupport _ h2, mul_inv_cancel_left _ _⟩
+  refine ⟨(μK : ℂ) • conv, (testFunctions G).smul_mem _ hconvT, ?_, ?_⟩
+  · intro k hk x
+    simp only [Pi.smul_apply, (hconvK k hk x).1, (hconvK k hk x).2, and_self]
+  · intro W _ _ ρ v hv
+    have hHO : ∀ F : G → ℂ, Representation.heckeOp ρ F K = μK • ρ.heckeOperator K F := fun F => by
+      rw [Representation.heckeOp, Representation.heckeOperator_def]
+    have hf'fin : (Function.support fun q : G ⧸ K => f' q.out).Finite :=
+      finite_setOf_out_ne_zero (K := K) hKo hf'.2
+    have hffin : (Function.support fun q : G ⧸ K => f q.out).Finite := hSf
+    have hcomp := Representation.heckeOperator_heckeOperator (ρ := ρ) (K := K) (f := f')
+      (fun g k hk => (hf'K k hk g).2) hf'fin (by rwa [Representation.weightSpace_one]) hffin
+    have hconv' : (fun x => ∑ q ∈ hffin.toFinset, f q.out * f' (q.out⁻¹ * x)) = conv := rfl
+    rw [hconv'] at hcomp
+    rw [heckeOp_smul ρ hKo hconvT, hHO, hHO, hHO, LinearMap.smul_apply, LinearMap.smul_apply,
+      LinearMap.map_smul_of_tower, hcomp, LinearMap.smul_apply, ← Complex.coe_smul]
+
+end GSpinGGP
