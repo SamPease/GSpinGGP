@@ -57,24 +57,23 @@ theorem specP_snd_eq_one_and_specP_incl_fst_eq_one_of_mem_AG (hW : ¬ IsHypPlane
   · rw [snd_pair, ← hc₂, specP_scalarGSpin_eq_one]
   · rw [fst_pair, ← hc₁, incl_scalarGSpin, specP_scalarGSpin_eq_one]
 
-/-- **`Lie(A_G·H) = 𝔷 ⊕ 𝔥⁰` near `0`, the logarithm direction** (Thesis §5.2; without hyperbolic
-planes, `A_G(F)` is the pairs of scalars): for `W` near `0` with `e^W = a h`, `a ∈ A_G(F)`,
-`h ∈ H(F)`, `W − (t₁, t₂) ∈ 𝔥⁰` for scalars `t₁, t₂`.  As in
+/-- **The logarithm direction for `a h` with `a` acting trivially on `V`** (Thesis §5.2): for `W`
+near `0` with `e^W = a h`, `a ∈ A_G(F)` with `P(a_V) = 1` and `P(φ(a_W)) = 1`, `h ∈ H(F)`,
+`W − (t₁, t₂) ∈ 𝔥⁰` for scalars `t₁, t₂`.  As in
 `eventually_exists_sub_algebraMap_mem_lieH0`, write `W = (a₁ + S₁, a₂ + S₂)` with `aᵢ` scalars and
 `Sᵢ ∈ so`; in `End V × End V`, the pairs `(A, B)` stabilizing the flag and `Z_rᗮ` with `B − A`
 flag-raising form a subalgebra containing `(P(φ(g_W)), P(g_V)) = (e^{ad φ W₁}, e^{ad W₂})` for
-`g = a h` (scalars act trivially on `V`), hence `(ad φ W₁, ad W₂)`, so `S₂ − φ S₁ ∈ 𝔫`. -/
-theorem eventually_exists_sub_mem_lieH0_of_mul_AG (hW : ¬ IsHypPlane d.QW)
-    (hV : ¬ IsHypPlane d.QV) :
-    ∀ᶠ W in 𝓝 (0 : d.ambient), ∀ a ∈ d.AG, ∀ h ∈ d.H,
+`g = a h` (`a` acts trivially on `V`), hence `(ad φ W₁, ad W₂)`, so `S₂ − φ S₁ ∈ 𝔫`. -/
+theorem eventually_exists_sub_mem_lieH0_of_mul_of_specP :
+    ∀ᶠ W in 𝓝 (0 : d.ambient), ∀ a ∈ d.AG, specP d.QV (d.snd a) = 1 →
+      specP d.QV (d.incl (d.fst a)) = 1 → ∀ h ∈ d.H,
       (((a * h : ↥d.G) : d.ambientˣ) : d.ambient) = expA F W →
       ∃ t₁ t₂ : F, W - (algebraMap F (CliffordAlgebra d.QW) t₁,
         algebraMap F (CliffordAlgebra d.QV) t₂) ∈ d.lieH0 := by
   let φ := CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ)
   filter_upwards [d.eventually_adV_sub_mem_flagRaising, eventually_expA_ambient d,
-    eventually_mem_lie_of_expA_mem d] with W hAd h0 hlie a ha h hH hh
+    eventually_mem_lie_of_expA_mem d] with W hAd h0 hlie a ha hAs hAi h hH hh
   set g : ↥d.G := a * h with hgdef
-  obtain ⟨hAs, hAi⟩ := d.specP_snd_eq_one_and_specP_incl_fst_eq_one_of_mem_AG hW hV ha
   have hfst : (((d.fst g : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) =
       expA F W.1 := by rw [← h0.1, ← hh]; rfl
   have hsnd : (((d.snd g : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) =
@@ -119,6 +118,20 @@ theorem eventually_exists_sub_mem_lieH0_of_mul_AG (hW : ¬ IsHypPlane d.QW)
     refine ⟨sub_mem hS₂' hφS₁, fun i v hv => ?_, fun v hv => ?_⟩
     · rw [had]; exact (mem_flagRaising.1 hI).1 i v hv
     · rw [had]; exact (mem_flagRaising.1 hI).2 v hv
+
+/-- **`Lie(A_G·H) = 𝔷 ⊕ 𝔥⁰` near `0`, the logarithm direction** (Thesis §5.2; without hyperbolic
+planes, `A_G(F)` is the pairs of scalars, which act trivially on `V`):
+`eventually_exists_sub_mem_lieH0_of_mul_of_specP` with
+`specP_snd_eq_one_and_specP_incl_fst_eq_one_of_mem_AG`. -/
+theorem eventually_exists_sub_mem_lieH0_of_mul_AG (hW : ¬ IsHypPlane d.QW)
+    (hV : ¬ IsHypPlane d.QV) :
+    ∀ᶠ W in 𝓝 (0 : d.ambient), ∀ a ∈ d.AG, ∀ h ∈ d.H,
+      (((a * h : ↥d.G) : d.ambientˣ) : d.ambient) = expA F W →
+      ∃ t₁ t₂ : F, W - (algebraMap F (CliffordAlgebra d.QW) t₁,
+        algebraMap F (CliffordAlgebra d.QV) t₂) ∈ d.lieH0 := by
+  filter_upwards [d.eventually_exists_sub_mem_lieH0_of_mul_of_specP] with W hW' a ha
+  obtain ⟨hAs, hAi⟩ := d.specP_snd_eq_one_and_specP_incl_fst_eq_one_of_mem_AG hW hV ha
+  exact hW' a ha hAs hAi
 
 /-- **`e^X ∈ A_G(F)·H(F)` forces `X ∈ 𝔥⁰` for `X ∈ 𝔤⁰` conjugate to a small element** (no
 hyperbolic planes).  With `‖m‖ < 1` and `n = m^k`,
