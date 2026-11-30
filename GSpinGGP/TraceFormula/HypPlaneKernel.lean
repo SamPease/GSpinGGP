@@ -7,6 +7,7 @@ import GSpinGGP.TraceFormula.HypPlaneSliceNbhd
 import GSpinGGP.TraceFormula.MeasH0Conj
 import GSpinGGP.Foundations.IntegralImage
 import GSpinGGP.TraceFormula.CentralCharKer
+import GSpinGGP.TraceFormula.HypPlaneSoW
 
 /-!
 # The kernel identity of the descent when `W` is a hyperbolic plane
@@ -333,6 +334,79 @@ theorem _root_.GSpinGGP.LuoDatum.trace_sq_extLie_add (L : LuoDatum F) (A : Modul
     rw [LinearMap.trace_mul_comm]; exact h2
   rw [mul_add, add_mul, add_mul, map_add, map_add, map_add, h1, h2, h3, h4, add_zero, add_zero,
     add_zero]
+
+/-- **On `so(W)` for a hyperbolic plane, `tr(ad(T)²)` small forces `T` small**: in a hyperbolic
+pair `f, f'`, `ad T = diag(α, −α)` with `α = polar(ad T f, f')` (`asW_hypPair_of_mem_soW`), so
+`tr(ad(T)²) = 2α²`, and `T ↦ α` is injective and linear on `so(W)` (`eq_zero_of_mem_soW_of_polar`,
+injectivity of `ad`), hence a closed embedding. -/
+theorem exists_pos_trace_sq_lt (hW : IsHypPlane d.QW) {c : Set (CliffordAlgebra d.QW)}
+    (hc : c ∈ 𝓝 0) :
+    ∃ r : ℝ, 0 < r ∧ ∀ T ∈ soSub d.QW,
+      ‖LinearMap.trace F d.luoOf.W (adV d.QW T * adV d.QW T)‖ < r → T ∈ c := by
+  classical
+  have hWL : IsHypPlane d.luoOf.QW := hW
+  obtain ⟨f, f', hf, hf', hp⟩ := LuoDatum.exists_hypPair_W hWL
+  haveI := t2Space_of_moduleTopology F (CliffordAlgebra d.QW)
+  haveI := IsModuleTopology.toContinuousSMul F (CliffordAlgebra d.QW)
+  haveI := isTopologicalRing_of_moduleTopology F (CliffordAlgebra d.QW)
+  set p := (soSub d.QW).toSubmodule
+  -- `α : so(W) → F`
+  let ℓ : CliffordAlgebra d.QW →ₗ[F] F :=
+    (QuadraticMap.polarBilin d.QW).flip f' ∘ₗ (LinearMap.applyₗ f) ∘ₗ adV d.QW
+  have hℓ : ∀ T, ℓ T = QuadraticMap.polar d.QW (adV d.QW T f) f' := fun T => rfl
+  -- membership of `ad T` in `so(W)`
+  have hso : ∀ T ∈ soSub d.QW, (adV d.QW T : d.luoOf.EndW) ∈ d.luoOf.soW := fun T hT =>
+    adV_mem_skewAdjoint hT.1
+  -- `ad` is injective on `so(W)`
+  have hadinj : ∀ T ∈ soSub d.QW, adV d.QW T = 0 → T = 0 := by
+    intro T hT h0
+    have hmem : ((T, (0 : CliffordAlgebra d.QV)) : d.ambient) ∈ d.lieZero :=
+      ⟨hT, (soSub d.QV).zero_mem⟩
+    have := d.toSO_bijective.1 (a₁ := ⟨_, hmem⟩) (a₂ := 0) (Subtype.ext (Prod.ext (by
+      show adV d.QW T = (d.toSOLin (0 : d.ambient)).1
+      rw [h0, map_zero]; rfl) (by
+      show adV d.QV 0 = (d.toSOLin (0 : d.ambient)).2
+      rw [map_zero, map_zero]; rfl)))
+    exact congrArg (fun Z : ↥d.lieZero => (Z : d.ambient).1) this
+  have hinj : LinearMap.ker (ℓ ∘ₗ p.subtype) = ⊥ := by
+    rw [LinearMap.ker_eq_bot']
+    intro T hT
+    have h0 := LuoDatum.eq_zero_of_mem_soW_of_polar hWL hf hf' hp (hso T T.2) hT
+    exact Subtype.ext (hadinj T T.2 h0)
+  have hemb := LinearMap.isClosedEmbedding_of_injective hinj
+  -- `c ∩ so(W)` is the preimage of a neighbourhood of `0` in `F`
+  have hcp : {T : ↥p | (T : CliffordAlgebra d.QW) ∈ c} ∈ 𝓝 (0 : ↥p) :=
+    continuous_subtypeVal.continuousAt.preimage_mem_nhds (by simpa using hc)
+  rw [hemb.isInducing.nhds_eq_comap, map_zero] at hcp
+  obtain ⟨O, hO, hOc⟩ := hcp
+  obtain ⟨ε, hε, hεO⟩ := Metric.mem_nhds_iff.1 hO
+  have h2 : ‖(2 : F)‖ ≠ 0 := norm_ne_zero_iff.2 (Invertible.ne_zero 2)
+  refine ⟨‖(2 : F)‖ * ε ^ 2, mul_pos (norm_pos_iff.2 (Invertible.ne_zero 2)) (pow_pos hε 2),
+    fun T hT htr => ?_⟩
+  -- `tr(ad(T)²) = 2 α²`
+  set α := QuadraticMap.polar d.QW (adV d.QW T f) f' with hα
+  have hsq : (adV d.QW T * adV d.QW T : Module.End F d.luoOf.W) = (α ^ 2) • (1 : Module.End F d.luoOf.W) := by
+    obtain ⟨hYf, hYf'⟩ := LuoDatum.asW_hypPair_of_mem_soW hWL (hso T hT) hf hf' hp
+    refine ext_hypPair hWL.1 hf hf' hp ?_ ?_
+    · change adV d.QW T (adV d.QW T f) = (α ^ 2) • f
+      have e1 : adV d.QW T f = α • f := hYf
+      have e2 : adV d.QW T (α • f) = α • adV d.QW T f := LinearMap.map_smul _ _ _
+      rw [e1, e2, e1]
+      exact (smul_smul α α f).trans (congrArg (· • f) (sq α).symm)
+    · change adV d.QW T (adV d.QW T f') = (α ^ 2) • f'
+      have e1 : adV d.QW T f' = (-α) • f' := hYf'
+      have e2 : adV d.QW T ((-α) • f') = (-α) • adV d.QW T f' := LinearMap.map_smul _ _ _
+      rw [e1, e2, e1]
+      exact (smul_smul (-α) (-α) f').trans (congrArg (· • f') (by rw [neg_mul_neg, sq]))
+  have htr2 : LinearMap.trace F d.luoOf.W (adV d.QW T * adV d.QW T) = 2 * α ^ 2 := by
+    rw [hsq, map_smul, LinearMap.trace_one, show Module.finrank F d.luoOf.W = 2 from hWL.1]
+    simp [mul_comm]
+  rw [htr2, norm_mul, norm_pow] at htr
+  have hαε : ‖α‖ < ε := by
+    have h' : ‖α‖ ^ 2 < ε ^ 2 := lt_of_mul_lt_mul_left htr (norm_nonneg _)
+    exact lt_of_pow_lt_pow_left₀ 2 hε.le h'
+  have hαO : (ℓ ∘ₗ p.subtype) ⟨T, hT⟩ ∈ O := hεO (by simpa [hℓ] using hαε)
+  exact hOc hαO
 
 /-- For `X ∈ 𝔥⁰` whose slice part is conjugate to a small element, `X_W` is small (`W` a
 hyperbolic plane: `tr(ad(X_V)²) = tr(ad(X_W)²)`, and `so(W)` is a line on which this quadratic
