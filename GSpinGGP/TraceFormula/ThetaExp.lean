@@ -18,8 +18,9 @@ of `f_ω` on `𝔤⁰(F)`: `θ_{f_ω} = (θ_f)_ω`.
   hypotheses on the chart `(a, X) ↦ a e^X` of `A_G(F)·Ω₀` (an open embedding carrying
   `c · da dX` to `dg`).  Proof: the test function `F'(a e^X) = 1_K(a) f'(X)` on `A_G(F)·Ω₀`
   (`K ⊆ ker χ` compact open) satisfies `∫_G h F' dg = c · vol(K) · ∫_ω h(e^X) f'(X) dX` for every
-  `χ⁻¹`-equivariant `h` (`exists_testFn_integral_mul_eq`); apply it to `h = θ_f` and to
-  `h = f(x⁻¹ · x)` and use `∫_G θ_f F' = ⟨f, F'⟩`.
+  `χ⁻¹`-equivariant `h` (`exists_testFn_integral_mul_eq`, the case `κ(X) = e^X` of
+  `exists_testFn_integral_mul_eq_of_chart`, which allows any chart `(a, X) ↦ a κ(X)` of
+  `A_G(F) × P`); apply it to `h = θ_f` and to `h = f(x⁻¹ · x)` and use `∫_G θ_f F' = ⟨f, F'⟩`.
 * `isThetaFLie_liftLie_thetaF`: for small descent neighbourhoods, `(θ_f)_ω` represents the
   orbital pairing of `f_ω` (`IsThetaFLie`): local integrability and continuity on `𝔤⁰_reg(F)` are
   carried from `θ_f` by the chart, using `exp(ω ∩ 𝔤⁰_reg) ⊆ G_reg`
@@ -59,6 +60,99 @@ theorem sigmaFinite_comap_measLie0 {ω : Set ↥d.lieZero} (hω : MeasurableSet 
   exact SigmaFinite.of_map _ measurable_subtypeVal.aemeasurable
     (by rw [map_comap_subtypeVal hω]; infer_instance)
 
+/-- **The chart test function for an abstract chart** (Thesis §12.4): for an open embedding
+`Ψ(a, X) = a κ(X)` of `A_G(F) × P` into `G(F)` carrying `c · da dν` to `dg` on its range, and a
+locally constant compactly supported `f'` on `P`, there are a test function `F'` on `G(F)` and
+`r ≠ 0` with `∫_G h F' dg = r ∫_P h(κ X) f'(X) dν` for every `χ⁻¹`-equivariant `h`.  Take
+`F'(a κ(X)) = 1_K(a) f'(X)` on the range and `0` elsewhere, `K ⊆ ker χ` compact open, and
+`r = c · da(K)`. -/
+theorem exists_testFn_integral_mul_eq_of_chart (χ : CentralCharOn d) {P : Type*}
+    [TopologicalSpace P] [MeasurableSpace P] [BorelSpace P] (κ : P → ↥d.G)
+    (hopen : IsOpenEmbedding fun p : ↥d.AG × P => (p.1 : ↥d.G) * κ p.2)
+    (ν : Measure P) [SigmaFinite ν]
+    (μA : Measure ↥d.AG) [μA.IsHaarMeasure] (c : ENNReal) (hc0 : c ≠ 0) (hctop : c ≠ ⊤)
+    (hmeas : (Measure.haar : Measure ↥d.G).restrict
+        (Set.range fun p : ↥d.AG × P => (p.1 : ↥d.G) * κ p.2) =
+      c • Measure.map (fun p : ↥d.AG × P => (p.1 : ↥d.G) * κ p.2) (μA.prod ν))
+    (f' : P → ℂ) (hf' : IsLocallyConstant f') (hcs : HasCompactSupport f') :
+    ∃ F' ∈ testFunctions ↥d.G, ∃ r : ℝ, r ≠ 0 ∧ ∀ h : ↥d.G → ℂ, IsChiEquivariant d χ h →
+      ∫ g, h g * F' g ∂Measure.haar = r * ∫ X, h (κ X) * f' X ∂ν := by
+  classical
+  obtain ⟨K, hKc, hKo, hKχ⟩ := χ.exists_compact_open_le_ker
+  set Ψ : ↥d.AG × P → ↥d.G := fun p => (p.1 : ↥d.G) * κ p.2 with hΨdef
+  set φ : ↥d.AG × P → ℂ :=
+    fun p => (K : Set ↥d.AG).indicator (fun _ => (1 : ℂ)) p.1 * f' p.2 with hφdef
+  set F' : ↥d.G → ℂ := Function.extend Ψ φ 0 with hF'def
+  have hΨi : Function.Injective Ψ := hopen.injective
+  have hF'Ψ : ∀ p, F' (Ψ p) = φ p := fun p => hΨi.extend_apply φ 0 p
+  have hF'off : ∀ g, g ∉ Set.range Ψ → F' g = 0 := fun g hg => by
+    rw [hF'def, Function.extend_apply' _ _ _ (by simpa using hg)]
+    rfl
+  -- `F'` is supported in the compact set `C = Ψ (K × tsupport f')`
+  set S : Set P := tsupport f' with hSdef
+  have hS : IsCompact S := hcs
+  set C : Set ↥d.G := Ψ '' ((K : Set ↥d.AG) ×ˢ S) with hCdef
+  have hC : IsCompact C := (hKc.prod hS).image hopen.continuous
+  have hF'C : ∀ g, g ∉ C → F' g = 0 := by
+    intro g hg
+    by_cases hr : g ∈ Set.range Ψ
+    · obtain ⟨p, rfl⟩ := hr
+      rw [hF'Ψ]
+      by_contra hne
+      apply hg
+      refine ⟨p, ⟨?_, ?_⟩, rfl⟩
+      · by_contra hK
+        exact hne (by simp only [hφdef, Set.indicator_of_notMem hK, zero_mul])
+      · refine subset_tsupport f' fun h0 => hne ?_
+        simp only [hφdef, h0, mul_zero]
+    · exact hF'off g hr
+  -- `F'` is locally constant
+  have hind : IsLocallyConstant
+      fun a : ↥d.AG => (K : Set ↥d.AG).indicator (fun _ => (1 : ℂ)) a :=
+    (LocallyConstant.indicator (LocallyConstant.const _ (1 : ℂ))
+      ⟨Subgroup.isClosed_of_isOpen K hKo, hKo⟩).isLocallyConstant
+  have hφl : IsLocallyConstant φ :=
+    (hind.comp_continuous _root_.continuous_fst).mul (hf'.comp_continuous _root_.continuous_snd)
+  have hF'l : IsLocallyConstant F' := by
+    rw [IsLocallyConstant.iff_exists_open]
+    intro g
+    by_cases hr : g ∈ Set.range Ψ
+    · obtain ⟨p, rfl⟩ := hr
+      refine ⟨Ψ '' {q | φ q = φ p}, hopen.isOpenMap _ (hφl.isOpen_fiber _), ⟨p, rfl, rfl⟩, ?_⟩
+      rintro _ ⟨q, hq, rfl⟩
+      rw [hF'Ψ, hF'Ψ]
+      exact hq
+    · have hgC : g ∉ C := fun h => hr (Set.image_subset_range _ _ h)
+      refine ⟨Cᶜ, hC.isClosed.isOpen_compl, hgC, fun g' hg' => ?_⟩
+      rw [hF'C g' hg', hF'C g hgC]
+  have hF'test : F' ∈ testFunctions ↥d.G := ⟨hF'l, HasCompactSupport.intro hC hF'C⟩
+  have hΨm : MeasurableEmbedding Ψ := hopen.measurableEmbedding
+  refine ⟨F', hF'test, c.toReal * μA.real (K : Set ↥d.AG), ?_, fun h hh => ?_⟩
+  · refine mul_ne_zero (ENNReal.toReal_ne_zero.2 ⟨hc0, hctop⟩) ?_
+    rw [measureReal_def]
+    exact ENNReal.toReal_ne_zero.2
+      ⟨hKo.measure_ne_zero μA ⟨1, K.one_mem⟩, hKc.measure_ne_top⟩
+  · rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := Set.range Ψ)
+      (fun g hg => by rw [hF'off g hg, mul_zero]), hmeas, integral_smul_measure,
+      hΨm.integral_map]
+    have hpt : ∀ p : ↥d.AG × P, h (Ψ p) * F' (Ψ p) =
+        (K : Set ↥d.AG).indicator (fun _ => (1 : ℂ)) p.1 * (h (κ p.2) * f' p.2) := by
+      rintro ⟨a, X⟩
+      rw [hF'Ψ]
+      change h ((a : ↥d.G) * κ X) * φ (a, X) = _
+      rw [hh a]
+      by_cases ha : a ∈ (K : Set ↥d.AG)
+      · have h1 : χ.toHom a = 1 := hKχ ha
+        simp only [hφdef, Set.indicator_of_mem ha, h1, inv_one, Circle.coe_one]
+        ring
+      · simp only [hφdef, Set.indicator_of_notMem ha]
+        ring
+    simp_rw [hpt]
+    rw [integral_prod_mul (fun a : ↥d.AG => (K : Set ↥d.AG).indicator (fun _ => (1 : ℂ)) a)
+      (fun X : P => h (κ X) * f' X), integral_indicator_const _ hKo.measurableSet]
+    simp only [mul_one, Complex.real_smul, Complex.ofReal_mul]
+    ring
+
 /-- **The chart test function** (Thesis §12.4): for an open embedding `(a, X) ↦ a e^X` of
 `A_G(F) × ω` into `G(F)` carrying `c · da dX` to `dg` on its image `A_G(F)·Ω₀`, and a test
 function `f'` on `𝔤⁰(F)` supported in `ω`, there are a test function `F'` on `G(F)` and `r ≠ 0`
@@ -76,102 +170,33 @@ theorem exists_testFn_integral_mul_eq (χ : CentralCharOn d)
     ∃ F' ∈ testFunctions ↥d.G, ∃ r : ℝ, r ≠ 0 ∧ ∀ h : ↥d.G → ℂ, IsChiEquivariant d χ h →
       ∫ g, h g * F' g ∂Measure.haar =
         r * ∫ X : ↥ω, h (e X : ↥d.G) * f' X ∂(d.measLie0 ψ).comap Subtype.val := by
-  classical
   haveI := d.sigmaFinite_comap_measLie0 ψ hω.measurableSet
-  obtain ⟨K, hKc, hKo, hKχ⟩ := χ.exists_compact_open_le_ker
-  set Ψ : ↥d.AG × ↥ω → ↥d.G := fun p => (p.1 : ↥d.G) * ((e p.2 : ↥Ω₀) : ↥d.G) with hΨdef
-  set φ : ↥d.AG × ↥ω → ℂ :=
-    fun p => (K : Set ↥d.AG).indicator (fun _ => (1 : ℂ)) p.1 * f' p.2 with hφdef
-  set F' : ↥d.G → ℂ := Function.extend Ψ φ 0 with hF'def
-  have hΨi : Function.Injective Ψ := hopen.injective
-  have hF'Ψ : ∀ p, F' (Ψ p) = φ p := fun p => hΨi.extend_apply φ 0 p
-  have hF'off : ∀ g, g ∉ Set.range Ψ → F' g = 0 := fun g hg => by
-    rw [hF'def, Function.extend_apply' _ _ _ (by simpa using hg)]
-    rfl
-  -- `F'` is supported in the compact set `C = Ψ (K × S)`, `S = supp f'`
+  haveI := t2Space_of_moduleTopology F d.ambient
+  -- `f'|_ω` is compactly supported: `supp f'` is compact and contained in `ω`
   have hsuppc : IsCompact (Function.support f') := by
     have he : Function.support f' = {x | f' x = 0}ᶜ := by ext; simp
     have hcl : IsClosed (Function.support f') := by
       rw [he]; exact (hf'.1.isClopen_fiber 0).compl.isClosed
     exact IsCompact.of_isClosed_subset hf'.2 hcl (subset_tsupport f')
-  set S : Set ↥ω := {X | f' X ≠ 0} with hSdef
-  have hS : IsCompact S := by
+  have hS : IsCompact {X : ↥ω | f' X ≠ 0} := by
     rw [Subtype.isCompact_iff]
     convert hsuppc using 1
     ext X
     constructor
     · rintro ⟨Y, hY, rfl⟩; exact hY
     · intro hX; exact ⟨⟨X, hf'ω hX⟩, hX, rfl⟩
-  set C : Set ↥d.G := Ψ '' ((K : Set ↥d.AG) ×ˢ S) with hCdef
-  have hC : IsCompact C := (hKc.prod hS).image hopen.continuous
-  have hF'C : ∀ g, g ∉ C → F' g = 0 := by
-    intro g hg
-    by_cases hr : g ∈ Set.range Ψ
-    · obtain ⟨p, rfl⟩ := hr
-      rw [hF'Ψ]
-      by_contra hne
-      apply hg
-      refine ⟨p, ⟨?_, ?_⟩, rfl⟩
-      · by_contra hK
-        exact hne (by simp only [hφdef, Set.indicator_of_notMem hK, zero_mul])
-      · intro h0
-        exact hne (by simp only [hφdef, h0, mul_zero])
-    · exact hF'off g hr
-  -- `F'` is locally constant
-  have hind : IsLocallyConstant
-      fun a : ↥d.AG => (K : Set ↥d.AG).indicator (fun _ => (1 : ℂ)) a :=
-    (LocallyConstant.indicator (LocallyConstant.const _ (1 : ℂ))
-      ⟨Subgroup.isClosed_of_isOpen K hKo, hKo⟩).isLocallyConstant
-  have hφl : IsLocallyConstant φ :=
-    (hind.comp_continuous _root_.continuous_fst).mul
-      (hf'.1.comp_continuous (continuous_subtypeVal.comp _root_.continuous_snd))
-  have hF'l : IsLocallyConstant F' := by
-    rw [IsLocallyConstant.iff_exists_open]
-    intro g
-    by_cases hr : g ∈ Set.range Ψ
-    · obtain ⟨p, rfl⟩ := hr
-      refine ⟨Ψ '' {q | φ q = φ p}, hopen.isOpenMap _ (hφl.isOpen_fiber _), ⟨p, rfl, rfl⟩, ?_⟩
-      rintro _ ⟨q, hq, rfl⟩
-      rw [hF'Ψ, hF'Ψ]
-      exact hq
-    · have hgC : g ∉ C := fun h => hr (Set.image_subset_range _ _ h)
-      refine ⟨Cᶜ, hC.isClosed.isOpen_compl, hgC, fun g' hg' => ?_⟩
-      rw [hF'C g' hg', hF'C g hgC]
-  have hF'test : F' ∈ testFunctions ↥d.G := ⟨hF'l, HasCompactSupport.intro hC hF'C⟩
-  -- the integral
-  have hrange : Set.range Ψ = (d.AG : Set ↥d.G) * Ω₀ := by
+  have hrange : (Set.range fun p : ↥d.AG × ↥ω => (p.1 : ↥d.G) * ((e p.2 : ↥Ω₀) : ↥d.G)) =
+      (d.AG : Set ↥d.G) * Ω₀ := by
     ext g
     constructor
     · rintro ⟨⟨a, X⟩, rfl⟩
       exact ⟨a, a.property, _, (e X).property, rfl⟩
     · rintro ⟨a, ha, y, hy, rfl⟩
-      exact ⟨(⟨a, ha⟩, e.symm ⟨y, hy⟩), by simp [hΨdef]⟩
-  have hΨm : MeasurableEmbedding Ψ := hopen.measurableEmbedding
-  refine ⟨F', hF'test, c.toReal * μA.real (K : Set ↥d.AG), ?_, fun h hh => ?_⟩
-  · refine mul_ne_zero (ENNReal.toReal_ne_zero.2 ⟨hc0, hctop⟩) ?_
-    rw [measureReal_def]
-    exact ENNReal.toReal_ne_zero.2
-      ⟨hKo.measure_ne_zero μA ⟨1, K.one_mem⟩, hKc.measure_ne_top⟩
-  · rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := (d.AG : Set ↥d.G) * Ω₀)
-      (fun g hg => by rw [hF'off g (by rwa [hrange]), mul_zero]), hmeas, integral_smul_measure,
-      hΨm.integral_map]
-    have hpt : ∀ p : ↥d.AG × ↥ω, h (Ψ p) * F' (Ψ p) =
-        (K : Set ↥d.AG).indicator (fun _ => (1 : ℂ)) p.1 * (h (e p.2 : ↥d.G) * f' p.2) := by
-      rintro ⟨a, X⟩
-      rw [hF'Ψ]
-      change h ((a : ↥d.G) * ((e X : ↥Ω₀) : ↥d.G)) * φ (a, X) = _
-      rw [hh a]
-      by_cases ha : a ∈ (K : Set ↥d.AG)
-      · have h1 : χ.toHom a = 1 := hKχ ha
-        simp only [hφdef, Set.indicator_of_mem ha, h1, inv_one, Circle.coe_one]
-        ring
-      · simp only [hφdef, Set.indicator_of_notMem ha]
-        ring
-    simp_rw [hpt]
-    rw [integral_prod_mul (fun a : ↥d.AG => (K : Set ↥d.AG).indicator (fun _ => (1 : ℂ)) a)
-      (fun X : ↥ω => h (e X : ↥d.G) * f' X), integral_indicator_const _ hKo.measurableSet]
-    simp only [mul_one, Complex.real_smul, Complex.ofReal_mul]
-    ring
+      exact ⟨(⟨a, ha⟩, e.symm ⟨y, hy⟩), by simp⟩
+  exact d.exists_testFn_integral_mul_eq_of_chart χ (fun X : ↥ω => ((e X : ↥Ω₀) : ↥d.G)) hopen
+    ((d.measLie0 ψ).comap Subtype.val) μA c hc0 hctop (by rw [hrange]; exact hmeas)
+    (fun X : ↥ω => f' X) (hf'.1.comp_continuous continuous_subtypeVal)
+    (HasCompactSupport.intro hS fun X hX => by simpa using hX)
 
 /-! ## 2. The pairing identity -/
 
