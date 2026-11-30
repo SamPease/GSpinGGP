@@ -87,6 +87,16 @@ theorem exists_continuousMulEquiv_HmodAGH_UHbar (hW : IsHypPlane d.QW)
   rw [toGmodAG_mk, he]
   exact (d.toSOV_out_mk_of_hypW hW _).symm
 
+/-- The isomorphism `H(F)/A_{G,H}(F) ≅ U(F)SO(W)(F)` induced by `P` (`W` a hyperbolic plane). -/
+theorem exists_continuousMulEquiv_HmodAGH_UHbar_toSOV (hW : IsHypPlane d.QW) :
+    ∃ j : d.HmodAGH ≃ₜ* ↥d.luoOf.UHbar, ∀ h : ↥d.H,
+      ((j (QuotientGroup.mk h) : ↥d.luoOf.UHbar) : ↥d.luoOf.SOV) = d.toSOV (h : ↥d.G) := by
+  obtain ⟨eG, heG⟩ := d.exists_continuousMulEquiv_toSOV hW
+  obtain ⟨j, hj0⟩ := d.exists_continuousMulEquiv_HmodAGH_UHbar hW eG heG
+  refine ⟨j, fun h => ?_⟩
+  rw [hj0, toGmodAG_mk, heG]
+  exact d.toSOV_out_mk_of_hypW hW _
+
 /-- **A `W1Input` matched with the measures of `J` when `W` is a hyperbolic plane** (Waldspurger
 2010 §7.2; Thesis §7.1, §12.4).  There are data `I` of Waldspurger 2010 §7.2 for `d.luoOf`, an
 isomorphism of topological groups `j : H(F)/A_{G,H}(F) ≅ U(F)SO(W)(F)` induced by `toSOV`, and a

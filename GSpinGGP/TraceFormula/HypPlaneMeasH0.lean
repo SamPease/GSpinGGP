@@ -15,6 +15,8 @@ plane):
 * `LuoDatum.IsComprMul`, `LuoDatum.eventually_comprLie_expA`: the compression to `W` is
   multiplicative on endomorphisms mapping `W` into `W ⊕ Z_r` and preserving `Z_r`, and commutes
   with `exp` there.
+* `GGPData.exists_toSOV_eq_of_lmulPi_sub_one_le`: every element of `U(F)SO(W)(F)` near `1` is
+  `P(e^X)` for a small `X ∈ 𝔥⁰` (the `exp` chart of `H(F)/A_{G,H}(F)`, `exists_expA_chart_H`).
 * `GGPData.exists_rect_map_toSoWLieU_measH0`: on `R = A_s × B_s` (`lmulPi`-balls), the sets
   `{e^{Y ⊕ 0 + N}}` and `e^{B_s} e^{A_s}` coincide, so `ad_* dX(R) = (dY dN)(R)`.
 * `GGPData.map_toSoWLieU_measH0`: **`ad_* dX = dY dN`** (Haar uniqueness).
@@ -96,20 +98,25 @@ theorem W1Input.μUH_mul (I : L.W1Input ψ) (SU : Set ↥L.Ubar) (SH : Set ↥L.
 
 /-! ### The compression to `W` on the stabilizer of `W ⊕ Z_r` modulo `Z_r` -/
 
+section ComprMul
+
+variable {K : Type*} [Field K] [Invertible (2 : K)]
+
+
 /-- `M` maps `W` into `W ⊕ Z_r` with `W`-part `compr M` and preserves `Z_r`: the endomorphisms on
 which the compression to `W` is multiplicative. -/
-def IsComprMul (L : LuoDatum F) (M : Module.End F L.V) : Prop :=
+def IsComprMul (L : LuoDatum K) (M : Module.End K L.V) : Prop :=
   (∀ w : L.W, M (w, 0) - (L.comprLie M w, 0) ∈ L.flagSub L.r) ∧
     ∀ v ∈ L.flagSub L.r, M v ∈ L.flagSub L.r
 
-theorem isComprMul_one (L : LuoDatum F) : L.IsComprMul 1 := by
+theorem isComprMul_one (L : LuoDatum K) : L.IsComprMul 1 := by
   refine ⟨fun w => ?_, fun v hv => hv⟩
   have : L.comprLie 1 w = w := rfl
   rw [this, one_apply_eq_self, sub_self]
   exact zero_mem _
 
 /-- On `IsComprMul`, the compression is multiplicative and `IsComprMul` is stable. -/
-theorem IsComprMul.mul {L : LuoDatum F} {M M' : Module.End F L.V} (hM : L.IsComprMul M)
+theorem IsComprMul.mul {L : LuoDatum K} {M M' : Module.End K L.V} (hM : L.IsComprMul M)
     (hM' : L.IsComprMul M') :
     L.IsComprMul (M * M') ∧ L.comprLie (M * M') = L.comprLie M * L.comprLie M' := by
   have key : ∀ w : L.W, (M * M') (w, 0) - (L.comprLie M (L.comprLie M' w), 0) ∈ L.flagSub L.r := by
@@ -129,7 +136,7 @@ theorem IsComprMul.mul {L : LuoDatum F} {M M' : Module.End F L.V} (hM : L.IsComp
   rw [hc]
   exact key w
 
-theorem IsComprMul.pow {L : LuoDatum F} {M : Module.End F L.V} (hM : L.IsComprMul M) (n : ℕ) :
+theorem IsComprMul.pow {L : LuoDatum K} {M : Module.End K L.V} (hM : L.IsComprMul M) (n : ℕ) :
     L.IsComprMul (M ^ n) ∧ L.comprLie (M ^ n) = L.comprLie M ^ n := by
   induction n with
   | zero => exact ⟨L.isComprMul_one, rfl⟩
@@ -139,7 +146,7 @@ theorem IsComprMul.pow {L : LuoDatum F} {M : Module.End F L.V} (hM : L.IsComprMu
     exact ⟨h1, h2⟩
 
 /-- `Y ⊕ 0 + N` with `N ∈ 𝔫` satisfies `IsComprMul`, with compression `Y`. -/
-theorem isComprMul_extLie_add (L : LuoDatum F) (Y : Module.End F L.W) {N : Module.End F L.V}
+theorem isComprMul_extLie_add (L : LuoDatum K) (Y : Module.End K L.W) {N : Module.End K L.V}
     (hN : N ∈ L.lieN) : L.IsComprMul (L.extLie Y + N) := by
   have hc : L.comprLie (L.extLie Y + N) = Y := by
     rw [map_add, comprLie_extLie, L.comprLie_eq_zero_of_mem_lieN hN, add_zero]
@@ -150,6 +157,8 @@ theorem isComprMul_extLie_add (L : LuoDatum F) (Y : Module.End F L.W) {N : Modul
   · rw [LinearMap.add_apply, L.extLie_apply_of_fst_eq_zero Y (L.fst_eq_zero_of_mem_flagSub hv),
       zero_add]
     exact hN.2.2 v (L.flagSub_le_orthogonal hv)
+
+end ComprMul
 
 /-- **`compr(e^Z) = e^{compr Z}`** for `Z` near `0` with `IsComprMul Z`
 (`eventually_map_expA_of_pow`, `IsComprMul.pow`). -/
@@ -183,63 +192,31 @@ theorem eventually_toSOV_eq_expA :
   rw [show d.luoOf.sndA (expA F (d.toSOLin X)) = _ from h0] at k
   exact k
 
-/-- **Balls around `1` are a neighbourhood basis in a group of units**: if `f : X → Aˣ` is inducing
-and `f x₀ = 1`, every neighbourhood of `x₀` contains `{x : ‖f x − 1‖ ≤ s}` for some `s > 0`. -/
-theorem _root_.GSpinGGP.exists_lmulPi_sub_one_le_subset {A : Type*} [Ring A] [Algebra F A]
-    [Module.Finite F A] [TopologicalSpace A] [IsModuleTopology F A] {X : Type*}
-    [TopologicalSpace X] {f : X → Aˣ} (hf : Topology.IsInducing f) {x₀ : X} (hx₀ : f x₀ = 1)
-    {O : Set X} (hO : O ∈ 𝓝 x₀) :
-    ∃ s : ℝ, 0 < s ∧ ∀ x, ‖lmulPi F (((f x : Aˣ) : A) - 1)‖ ≤ s → x ∈ O := by
-  letI := isTopologicalRing_of_moduleTopology F A
-  rw [hf.nhds_eq_comap, hx₀, Units.isEmbedding_embedProduct.isInducing.nhds_eq_comap] at hO
-  obtain ⟨O', hO', hO'O⟩ := hO
-  obtain ⟨V', hV', hV'O⟩ := hO'
-  rw [map_one] at hV'
-  obtain ⟨V₁, hV₁, V₂, hV₂, hV⟩ := mem_nhds_prod_iff.1 hV'
-  have h₂ : (fun a : A => MulOpposite.op a) ⁻¹' V₂ ∈ 𝓝 (1 : A) :=
-    MulOpposite.continuous_op.continuousAt.preimage_mem_nhds (by simpa using hV₂)
-  have hsh : (fun a : A => a + 1) ⁻¹' (V₁ ∩ (fun a : A => MulOpposite.op a) ⁻¹' V₂) ∈
-      𝓝 (0 : A) :=
-    (continuous_id.add continuous_const :
-      Continuous fun a : A => a + 1).continuousAt.preimage_mem_nhds
-      (by show _ ∈ 𝓝 ((0 : A) + 1); rw [zero_add]; exact inter_mem hV₁ h₂)
-  obtain ⟨s, hs, hsV⟩ := exists_lmulPi_ball_subset F hsh
-  refine ⟨min s (1 / 2), lt_min hs (by norm_num), fun x hx => hO'O (hV'O (hV ⟨?_, ?_⟩))⟩
-  · have := (hsV _ (hx.trans (min_le_left _ _))).1
+/-- **Points of `U(F)SO(W)(F)` near `1` come from small elements of `𝔥⁰`**: for an isomorphism
+`j : H(F)/A_{G,H}(F) ≅ U(F)SO(W)(F)` induced by `P`, and every neighbourhood `W` of `0` in `𝔥⁰`,
+there is `s > 0` such that every `x ∈ U(F)SO(W)(F)` with `‖x − 1‖ ≤ s` is `P(h)` for some
+`h = e^X ∈ H(F)` with `X ∈ W`. -/
+theorem exists_toSOV_eq_of_lmulPi_sub_one_le (j : d.HmodAGH ≃ₜ* ↥d.luoOf.UHbar)
+    (hj : ∀ h : ↥d.H,
+      ((j (QuotientGroup.mk h) : ↥d.luoOf.UHbar) : ↥d.luoOf.SOV) = d.toSOV (h : ↥d.G))
+    {W : Set ↥d.lieH0} (hW : W ∈ 𝓝 (0 : ↥d.lieH0)) :
+    ∃ s : ℝ, 0 < s ∧ ∀ x : ↥d.luoOf.UHbar,
+      ‖lmulPi F ((((x : ↥d.luoOf.SOV) : d.luoOf.EndVˣ) : d.luoOf.EndV) - 1)‖ ≤ s →
+      ∃ X ∈ W, ∃ h : ↥d.H, (((h : ↥d.G) : d.ambientˣ) : d.ambient) = expA F (X : d.ambient) ∧
+        (x : ↥d.luoOf.SOV) = d.toSOV (h : ↥d.G) := by
+  obtain ⟨-, -, Φ, UΦ, hUΦo, hUΦ0, -, hΦn, hΦX, -⟩ := d.exists_expA_chart_H
+  have hW' : W ∩ UΦ ∈ 𝓝 (0 : ↥d.lieH0) := inter_mem hW (hUΦo.mem_nhds hUΦ0)
+  have hN1 : j '' (Φ '' (W ∩ UΦ)) ∈ 𝓝 (1 : ↥d.luoOf.UHbar) := by
+    have := j.toHomeomorph.isOpenMap.image_mem_nhds (hΦn _ hW')
     simpa using this
-  · have hx1 : ‖lmulPi F (((f x : Aˣ) : A) - 1)‖ < 1 := hx.trans_lt
-      ((min_le_right _ _).trans_lt (by norm_num))
-    have hinv := norm_lmulPi_inv_sub_one_le F (f x) hx1
-    have := (hsV _ (hinv.trans (hx.trans (min_le_left _ _)))).2
-    simpa using this
-
-/-- The `lmulPi`-ball of `End V` is compact. -/
-theorem isCompact_lmulPi_closedBall (s : ℝ) :
-    IsCompact {X : d.luoOf.EndV | ‖lmulPi F X‖ ≤ s} := by
-  have hc : Continuous fun X : d.luoOf.EndV => lmulPi F X := continuous_lmulPi F
-  haveI : ProperSpace F := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace F
-  haveI : ProperSpace ((Fin (Module.finrank F d.luoOf.EndV) → F) →L[F]
-      (Fin (Module.finrank F d.luoOf.EndV) → F)) := FiniteDimensional.proper F _
-  have hK : IsCompact ((lmulPiInv F (A := d.luoOf.EndV)) '' Metric.closedBall (0 : _) s) :=
-    (isCompact_closedBall _ _).image (lmulPiInv F).continuous
-  refine hK.of_isClosed_subset (isClosed_le (continuous_norm.comp hc) continuous_const)
-    fun X hX => ⟨lmulPi F X, by simpa using hX, lmulPiInv_lmulPi F X⟩
-
-/-- `(Y, N) ↦ (Y ⊕ 0) + N`, `so(W) × 𝔲 → End V`, is injective. -/
-theorem extLieV_add_injective {p q : ↥d.luoOf.soW × ↥d.luoOf.lieU}
-    (h : d.luoOf.extLieV (p.1 : d.luoOf.EndW) + (p.2 : d.luoOf.EndV) =
-      d.luoOf.extLieV (q.1 : d.luoOf.EndW) + (q.2 : d.luoOf.EndV)) : p = q := by
-  have key : ∀ r : ↥d.luoOf.soW × ↥d.luoOf.lieU,
-      d.luoOf.comprW (d.luoOf.extLieV (r.1 : d.luoOf.EndW) + (r.2 : d.luoOf.EndV)) = r.1 := by
-    intro r
-    rw [map_add, d.luoOf.comprW_extLieV]
-    rw [show d.luoOf.comprW (r.2 : d.luoOf.EndV) = d.luoOf.comprLie (d.luoOf.asV r.2) from rfl,
-      d.luoOf.comprLie_eq_zero_of_mem_lieN (N := d.luoOf.asV r.2) r.2.2]
-    exact add_zero _
-  have h1 : (p.1 : d.luoOf.EndW) = q.1 := by
-    have := congrArg d.luoOf.comprW h; rwa [key, key] at this
-  refine Prod.ext (Subtype.ext h1) (Subtype.ext ?_)
-  rw [h1] at h; exact add_left_cancel h
+  obtain ⟨s, hs, hsO⟩ := exists_lmulPi_sub_one_le_subset (F := F) (A := d.luoOf.EndV)
+    (f := fun x : ↥d.luoOf.UHbar => ((x : ↥d.luoOf.SOV) : d.luoOf.EndVˣ))
+    (IsInducing.subtypeVal.comp IsInducing.subtypeVal) rfl hN1
+  refine ⟨s, hs, fun x hx => ?_⟩
+  obtain ⟨_, ⟨X, hXW, rfl⟩, hxj⟩ := hsO x hx
+  obtain ⟨h, hh, hΦ⟩ := hΦX X hXW.2
+  refine ⟨X, hXW.1, h, hh, ?_⟩
+  rw [← hxj, hΦ, hj]
 
 /-- **One rectangle with equal measures** (the comparison of `exp` on `𝔥⁰` with `d(uh) = du dh`):
 there is a measurable `R ⊆ so(W) × 𝔲` with `0 < (dY dN)(R) < ∞` and `ad_* dX (R) = (dY dN)(R)`.
@@ -273,7 +250,7 @@ theorem exists_rect_map_toSoWLieU_measH0 (ψ : NontrivialAddChar F) (I : d.luoOf
     fun p => rfl
   have hTe : Topology.IsClosedEmbedding T :=
     LinearMap.isClosedEmbedding_of_injective (LinearMap.ker_eq_bot'.2 fun p hp =>
-      d.extLieV_add_injective (q := 0) (by rw [← hTapp, hp]; simp))
+      d.luoOf.extLieV_add_injective (q := 0) (by rw [← hTapp, hp]; simp))
   set A : ℝ → Set ↥d.luoOf.soW := fun s =>
     {Y | ‖lmulPi F (d.luoOf.extLieV (Y : d.luoOf.EndW))‖ ≤ s} with hA
   set B : ℝ → Set ↥d.luoOf.lieU := fun s => {N | ‖lmulPi F (N : d.luoOf.EndV)‖ ≤ s} with hB
@@ -330,7 +307,6 @@ theorem exists_rect_map_toSoWLieU_measH0 (ψ : NontrivialAddChar F) (I : d.luoOf
   obtain ⟨sU, hsU, hsUO⟩ := exists_lmulPi_sub_one_le_subset (F := F) (A := d.luoOf.EndV)
     (f := d.luoOf.ubarIncl) d.luoOf.isEmbedding_ubarIncl.isInducing (map_one _) hlogU
   -- the conditions on `X ∈ 𝔥⁰`
-  obtain ⟨-, -, Φ, UΦ, hUΦo, hUΦ0, -, hΦn, hΦX, -⟩ := d.exists_expA_chart_H
   obtain ⟨-, UH, hUH, hUS⟩ := d.isExpCompatH_measH0
   set W1 : Set d.luoOf.EndW :=
     {Y | expA F (d.luoOf.extLieV Y) = d.luoOf.ofV (d.luoOf.extGrp (expA F Y))} with hW1def
@@ -345,13 +321,13 @@ theorem exists_rect_map_toSoWLieU_measH0 (ψ : NontrivialAddChar F) (I : d.luoOf
   have hG2 : G2 ∈ 𝓝 (0 : d.ambient) := d.eventually_exists_mem_H_eq_expA
   have hκc : Continuous fun X : ↥d.lieH0 => d.toSoWLieU X := d.toSoWLieU.continuous
   have hTc : Continuous T := hTe.continuous
-  set WH : Set ↥d.lieH0 := UΦ ∩ UH ∩ {X | (X : d.ambient) ∈ G1 ∩ G2} ∩
+  set WH : Set ↥d.lieH0 := UH ∩ {X | (X : d.ambient) ∈ G1 ∩ G2} ∩
     {X | ‖lmulPi F (T (d.toSoWLieU X))‖ ≤ r ∧
       ‖lmulPi F (d.luoOf.extLieV ((d.toSoWLieU X).1 : d.luoOf.EndW))‖ ≤ r ∧
       ((d.toSoWLieU X).1 : d.luoOf.EndW) ∈ W1} with hWHdef
   have hWH : WH ∈ 𝓝 (0 : ↥d.lieH0) := by
     have hb := lmulPi_ball_mem_nhds F (A := d.luoOf.EndV) hr0
-    refine inter_mem (inter_mem (inter_mem (hUΦo.mem_nhds hUΦ0) hUH)
+    refine inter_mem (inter_mem hUH
       (continuous_subtypeVal.continuousAt.preimage_mem_nhds (inter_mem hG1 hG2))) ?_
     have hb' : ∀ᶠ a in 𝓝 (0 : d.luoOf.EndV), ‖lmulPi F a‖ ≤ r := hb
     have e1 : ∀ᶠ X in 𝓝 (0 : ↥d.lieH0), ‖lmulPi F (T (d.toSoWLieU X))‖ ≤ r :=
@@ -365,12 +341,7 @@ theorem exists_rect_map_toSoWLieU_measH0 (ψ : NontrivialAddChar F) (I : d.luoOf
     have e3 : ∀ᶠ X in 𝓝 (0 : ↥d.lieH0), ((d.toSoWLieU X).1 : d.luoOf.EndW) ∈ W1 :=
       (hf1.tendsto' 0 0 (by simp)).eventually hW1
     exact e1.and (e2.and e3)
-  have hN1 : j '' (Φ '' WH) ∈ 𝓝 (1 : ↥d.luoOf.UHbar) := by
-    have := j.toHomeomorph.isOpenMap.image_mem_nhds (hΦn WH hWH)
-    simpa using this
-  obtain ⟨sH, hsH, hsHO⟩ := exists_lmulPi_sub_one_le_subset (F := F) (A := d.luoOf.EndV)
-    (f := fun x : ↥d.luoOf.UHbar => ((x : ↥d.luoOf.SOV) : d.luoOf.EndVˣ))
-    (IsInducing.subtypeVal.comp IsInducing.subtypeVal) rfl hN1
+  obtain ⟨sH, hsH, hsHO⟩ := d.exists_toSOV_eq_of_lmulPi_sub_one_le j hj hWH
   -- the conditions on `(Y, N)`
   obtain ⟨O𝔥, hO𝔥, hO𝔥S⟩ := I.h𝔥.2
   obtain ⟨O𝔲, hO𝔲, hO𝔲S⟩ := I.h𝔲.2
@@ -423,12 +394,12 @@ theorem exists_rect_map_toSoWLieU_measH0 (ψ : NontrivialAddChar F) (I : d.luoOf
         (LinearMap.ker_eq_bot'.2 fun Y hY => Subtype.ext (by
           have := congrArg d.luoOf.comprW hY
           simpa [d.luoOf.comprW_extLieV] using this))
-    exact he.isCompact_preimage (d.isCompact_lmulPi_closedBall s)
+    exact he.isCompact_preimage (isCompact_lmulPi_ball F s)
   have hBc : IsCompact (B s) := by
     have he : Topology.IsClosedEmbedding fun N : ↥d.luoOf.lieU => (N : d.luoOf.EndV) :=
       LinearMap.isClosedEmbedding_of_injective (f := d.luoOf.lieU.subtype)
         (Submodule.ker_subtype _)
-    exact he.isCompact_preimage (d.isCompact_lmulPi_closedBall s)
+    exact he.isCompact_preimage (isCompact_lmulPi_ball F s)
   refine ⟨A s ×ˢ B s, hAm.prod hBm, ?_, ?_, ?_⟩
   · rw [Measure.prod_prod]
     exact mul_ne_zero (Measure.measure_pos_of_mem_nhds _ hAn).ne'
@@ -544,21 +515,18 @@ theorem exists_rect_map_toSoWLieU_measH0 (ψ : NontrivialAddChar F) (I : d.luoOf
         rw [hh', show d.luoOf.ofV (d.luoOf.extLie (d.luoOf.asW (Y : d.luoOf.EndW))) =
           d.luoOf.extLieV (Y : d.luoOf.EndW) from rfl, hexp1 _ (hY.trans hsr)]; exact hY
       have hx1 := hmul s hsr _ _ ha hb
-      obtain ⟨_, ⟨X, hXW, rfl⟩, hxj⟩ := hsHO (Subgroup.inclusion d.luoOf.Ubar_le_UHbar u *
+      obtain ⟨X, hXW, h, hh, hxh⟩ := hsHO (Subgroup.inclusion d.luoOf.Ubar_le_UHbar u *
         Subgroup.inclusion d.luoOf.Hbar'_le_UHbar h') (hx1.trans hsH')
-      obtain ⟨h, hh, hΦ⟩ := hΦX X hXW.1.1.1
-      refine ⟨Φ X, ⟨X, ?_, h, hh, hΦ⟩, hxj⟩
+      refine ⟨(h : d.HmodAGH), ⟨X, ?_, h, hh, rfl⟩, Subtype.ext ((hj h).trans hxh.symm)⟩
       obtain ⟨p, hpdef⟩ : ∃ p, p = d.toSoWLieU X := ⟨_, rfl⟩
       have hTp : ‖lmulPi F (T p)‖ ≤ r := hpdef ▸ hXW.2.1
       have hval : (((u : ↥d.luoOf.SOV) : d.luoOf.EndVˣ) * ((h' : ↥d.luoOf.SOV) : d.luoOf.EndVˣ) :
           d.luoOf.EndV) = expA F (T p) := by
-        have e1 := congrArg (fun x : ↥d.luoOf.UHbar =>
-          (((x : ↥d.luoOf.SOV) : d.luoOf.EndVˣ) : d.luoOf.EndV)) hxj
+        have e1 := congrArg (fun y : ↥d.luoOf.SOV => ((y : d.luoOf.EndVˣ) : d.luoOf.EndV)) hxh
         have e1' : (((u : ↥d.luoOf.SOV) : d.luoOf.EndVˣ) * ((h' : ↥d.luoOf.SOV) :
             d.luoOf.EndVˣ) : d.luoOf.EndV) =
-            ((((j (Φ X) : ↥d.luoOf.UHbar) : ↥d.luoOf.SOV) : d.luoOf.EndVˣ) : d.luoOf.EndV) :=
-          e1.symm
-        rw [e1', hΦ, hj, hpdef, hTκ]
+            (((d.toSOV (h : ↥d.G) : ↥d.luoOf.SOV) : d.luoOf.EndVˣ) : d.luoOf.EndV) := e1
+        rw [e1', hpdef, hTκ]
         exact hXW.1.2.1 (d.lie0_le_lie X.2.1) h hh
       have hTs : ‖lmulPi F (T p)‖ ≤ s := by
         rw [← hexp1 _ hTp, ← hval]; exact hx1
@@ -596,7 +564,7 @@ theorem exists_rect_map_toSoWLieU_measH0 (ψ : NontrivialAddChar F) (I : d.luoOf
   have hpre : d.toSoWLieU ⁻¹' (A s ×ˢ B s) ⊆ UH := fun X hX => by
     have := (hRV hX).1
     simp only [Set.mem_ofPred_eq, ContinuousLinearEquiv.symm_apply_apply] at this
-    exact this.1.1.2
+    exact this.1.1
   rw [Measure.map_apply hκm (hAm.prod hBm), hUS _ (hκm (hAm.prod hBm)) hpre, Measure.prod_prod,
     hO𝔥S _ hAm hAO, hO𝔲S _ hBm hBO]
   rw [mul_comm (I.μH _), ← I.μUH_mul, ← hset, hμ,

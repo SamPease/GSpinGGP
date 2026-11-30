@@ -177,15 +177,6 @@ theorem mem_UHV_iff {x : L.EndVˣ} :
 private theorem continuous_comprLie : Continuous fun X : L.EndV => L.comprLie (L.asV X) :=
   IsModuleTopology.continuous_of_linearMap L.comprLie
 
-/-- `(w, 0) ∈ Z_r^⊥`. -/
-theorem inl_mem_orthogonal_flagSub (w : L.W) :
-    ((w, 0) : L.V) ∈ (bform L.QV).orthogonal (L.flagSub L.r) := by
-  rw [LinearMap.BilinForm.mem_orthogonal_iff]
-  intro v hv
-  change bform L.QV v (w, 0) = 0
-  rw [bform_prod, L.fst_eq_zero_of_mem_flagSub hv]
-  simp
-
 /-- For `n ∈ U`, the compression of `n (A ⊕ 1)` to `W` is `A`. -/
 theorem comprLie_mul_extGrp {n : L.EndVˣ} (hn : n ∈ L.UV) (A : Module.End F L.W) :
     L.comprLie (L.asV (n : L.EndV) * L.extGrp A) = A := by

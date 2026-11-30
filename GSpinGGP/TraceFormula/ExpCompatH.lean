@@ -78,10 +78,7 @@ theorem exists_expA_chart_H :
 `0`, `X ↦ e^X` is a homeomorphism from a neighbourhood of `0` in `𝔥⁰(F)` onto a neighbourhood of
 `1` in `H(F)/A_{G,H}(F)` (`𝔥 = Lie(A_{G,H}) ⊕ 𝔥⁰`), and on a small enough lattice it carries an
 additive Haar measure to a Haar measure (the Jacobian `j^H` is `1` near `0` in the `p`-adic case).
-Proved via the isometry chart (`exists_isAddHaarMeasure_eq_expA_image`, with
-`j : H(F) → (C(W) × C(V))ˣ`, the scalars `A_{G,H}(F) ⊆ H(F)`, `exp` into `H(F)` by
-`eventually_exists_mem_H_eq_expA` and the logarithm by
-`eventually_exists_sub_algebraMap_mem_lieH0`). -/
+From the `exp` chart of `H(F)/A_{G,H}(F)` (`exists_expA_chart_H`) and `setOf_expA_eq_image`. -/
 theorem exists_isExpCompatH : ∃ μ, d.IsExpCompatH μ := by
   obtain ⟨μ, hμ, Φ, U, hUo, hU0, -, -, hΦU, hμS⟩ := d.exists_expA_chart_H
   refine ⟨μ, hμ, U, hUo.mem_nhds hU0, fun S hS hSU => ?_⟩

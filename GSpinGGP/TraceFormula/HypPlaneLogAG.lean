@@ -3,13 +3,10 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.TraceFormula.HypPlaneMeasH0
-import GSpinGGP.TraceFormula.LogAG
 
 /-!
 # `H(F) ∩ A_G(F)·exp(slice)` near `1` when `W` is a hyperbolic plane
 
-* `exists_toSOV_eq_of_lmulPi_sub_one_le`: every element of `U(F)SO(W)(F)` near `1` is `P(e^X)` for
-  a small `X ∈ 𝔥⁰` (the `exp` chart of `H(F)/A_{G,H}(F)`, `exists_expA_chart_H`).
 * `eventually_exists_lieH0_snd_eq_of_mul_AG`: for `B ∈ 𝔤⁰` near `0`, `a ∈ A_G(F)` and
   `a e^B ∈ H(F)`, `B_V` is the `V`-component of an element of `𝔥⁰` (push to `SO(V)(F)`, where
   `A_G(F)` acts trivially, and compare the two exponentials).
@@ -34,42 +31,6 @@ namespace GSpinGGP
 namespace GGPData
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F] (d : GGPData F)
-
-/-- **Points of `U(F)SO(W)(F)` near `1` come from small elements of `𝔥⁰`**: for an isomorphism
-`j : H(F)/A_{G,H}(F) ≅ U(F)SO(W)(F)` induced by `P`, and every neighbourhood `W` of `0` in `𝔥⁰`,
-there is `s > 0` such that every `x ∈ U(F)SO(W)(F)` with `‖x − 1‖ ≤ s` is `P(h)` for some
-`h = e^X ∈ H(F)` with `X ∈ W`. -/
-theorem exists_toSOV_eq_of_lmulPi_sub_one_le (j : d.HmodAGH ≃ₜ* ↥d.luoOf.UHbar)
-    (hj : ∀ h : ↥d.H,
-      ((j (QuotientGroup.mk h) : ↥d.luoOf.UHbar) : ↥d.luoOf.SOV) = d.toSOV (h : ↥d.G))
-    {W : Set ↥d.lieH0} (hW : W ∈ 𝓝 (0 : ↥d.lieH0)) :
-    ∃ s : ℝ, 0 < s ∧ ∀ x : ↥d.luoOf.UHbar,
-      ‖lmulPi F ((((x : ↥d.luoOf.SOV) : d.luoOf.EndVˣ) : d.luoOf.EndV) - 1)‖ ≤ s →
-      ∃ X ∈ W, ∃ h : ↥d.H, (((h : ↥d.G) : d.ambientˣ) : d.ambient) = expA F (X : d.ambient) ∧
-        (x : ↥d.luoOf.SOV) = d.toSOV (h : ↥d.G) := by
-  obtain ⟨-, -, Φ, UΦ, hUΦo, hUΦ0, -, hΦn, hΦX, -⟩ := d.exists_expA_chart_H
-  have hW' : W ∩ UΦ ∈ 𝓝 (0 : ↥d.lieH0) := inter_mem hW (hUΦo.mem_nhds hUΦ0)
-  have hN1 : j '' (Φ '' (W ∩ UΦ)) ∈ 𝓝 (1 : ↥d.luoOf.UHbar) := by
-    have := j.toHomeomorph.isOpenMap.image_mem_nhds (hΦn _ hW')
-    simpa using this
-  obtain ⟨s, hs, hsO⟩ := exists_lmulPi_sub_one_le_subset (F := F) (A := d.luoOf.EndV)
-    (f := fun x : ↥d.luoOf.UHbar => ((x : ↥d.luoOf.SOV) : d.luoOf.EndVˣ))
-    (IsInducing.subtypeVal.comp IsInducing.subtypeVal) rfl hN1
-  refine ⟨s, hs, fun x hx => ?_⟩
-  obtain ⟨_, ⟨X, hXW, rfl⟩, hxj⟩ := hsO x hx
-  obtain ⟨h, hh, hΦ⟩ := hΦX X hXW.2
-  refine ⟨X, hXW.1, h, hh, ?_⟩
-  rw [← hxj, hΦ, hj]
-
-/-- The isomorphism `H(F)/A_{G,H}(F) ≅ U(F)SO(W)(F)` induced by `P` (`W` a hyperbolic plane). -/
-theorem exists_continuousMulEquiv_HmodAGH_UHbar_toSOV (hW : IsHypPlane d.QW) :
-    ∃ j : d.HmodAGH ≃ₜ* ↥d.luoOf.UHbar, ∀ h : ↥d.H,
-      ((j (QuotientGroup.mk h) : ↥d.luoOf.UHbar) : ↥d.luoOf.SOV) = d.toSOV (h : ↥d.G) := by
-  obtain ⟨eG, heG⟩ := d.exists_continuousMulEquiv_toSOV hW
-  obtain ⟨j, hj0⟩ := d.exists_continuousMulEquiv_HmodAGH_UHbar hW eG heG
-  refine ⟨j, fun h => ?_⟩
-  rw [hj0, toGmodAG_mk, heG]
-  exact d.toSOV_out_mk_of_hypW hW _
 
 /-- **The logarithm of `A_G(F)·H(F)` near `1`, `V`-component** (`W` a hyperbolic plane): for
 `B ∈ 𝔤⁰` near `0`, `a ∈ A_G(F)` and `g = e^B` with `a g ∈ H(F)`, there is `X ∈ 𝔥⁰` with
