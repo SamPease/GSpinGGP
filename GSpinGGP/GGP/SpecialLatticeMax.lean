@@ -3,6 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.GGP.SpecialK
+import TauCeti.LinearAlgebra.QuadraticForm.Isometry
 
 /-!
 # A special lattice is a maximal `ϖ^c`-integral lattice
@@ -13,6 +14,9 @@ For a special lattice `S` (Waldspurger 2010, §7.1; `SpecialLattice`), with `r =
 * `SpecialLattice.mem_R_of_norm_le`: conversely, if `‖Q x‖ ≤ r` and `‖polar Q x y‖ ≤ r` for all
   `y ∈ S.R`, then `x ∈ S.R`;
 * `SpecialLattice.exists_mem_R_norm_eq`: `‖Q x‖ = r` for some `x ∈ S.R` when `V ≠ 0`.
+
+* `SpecialLattice.map`, `SpecialLattice.map_R`: the transport of a special lattice along an
+  isometry.
 
 So `S.R` is the set of `x` with `‖Q x‖ ≤ r` and `‖polar Q x S.R‖ ≤ r`, and `r = max_{S.R} ‖Q‖`:
 both are intrinsic to the set `S.R`.
@@ -201,6 +205,67 @@ theorem exists_mem_R_norm_eq (hV : ∃ x : V, x ≠ 0) : ∃ x ∈ S.R, ‖Q x�
     obtain ⟨y, hy, hQy⟩ := S.attained hVan
     refine ⟨y, ⟨0, 0, y, fun i => by simp, fun i => by simp [S.r_nonneg], hy, hQy.le, by simp⟩,
       hQy⟩
+
+/-! ## Transport along an isometry -/
+
+section Map
+
+variable {U' : Type*} [AddCommGroup U'] [Module F U'] {Q' : QuadraticForm F U'}
+  (e : Q.IsometryEquiv Q')
+
+omit [PAdicField F] in
+theorem mem_hypOrth_map_iff {x : U'} :
+    x ∈ hypOrth Q' (fun k => e (S.v k)) (fun k => e (S.v' k)) ↔ e.symm x ∈ S.Van := by
+  rw [mem_hypOrth, mem_hypOrth]
+  refine forall_congr' fun k => ?_
+  rw [← e.polar_apply (S.v k), ← e.polar_apply (S.v' k), e.apply_symm_apply]
+
+/-- **The transport of a special lattice along an isometry** `e : (V, Q) ≃ (V', Q')`: the system
+`(e v_i, e v'_i)`, the same `r`. -/
+def map : SpecialLattice Q' where
+  n := S.n
+  v k := e (S.v k)
+  v' k := e (S.v' k)
+  polar_v_v' i j := by rw [e.polar_apply]; exact S.polar_v_v' i j
+  polar_v_v i j := by rw [e.polar_apply]; exact S.polar_v_v i j
+  polar_v'_v' i j := by rw [e.polar_apply]; exact S.polar_v'_v' i j
+  aniso x hx hQ := by
+    have h := S.aniso _ ((S.mem_hypOrth_map_iff e).1 hx) (by rw [e.symm.map_app]; exact hQ)
+    rw [← e.apply_symm_apply x, h, map_zero]
+  r := S.r
+  exists_norm_eq := S.exists_norm_eq
+  attained hne := by
+    have hne' : S.Van ≠ ⊥ := fun h => hne (eq_bot_iff.2 fun x hx => by
+      have h1 := (S.mem_hypOrth_map_iff e).1 hx
+      rw [h, Submodule.mem_bot] at h1
+      rw [Submodule.mem_bot, ← e.apply_symm_apply x, h1, map_zero])
+    obtain ⟨y, hy, hQy⟩ := S.attained hne'
+    exact ⟨e y, (S.mem_hypOrth_map_iff e).2 (by rwa [e.symm_apply_apply]),
+      by rw [e.map_app]; exact hQy⟩
+
+omit [PAdicField F] in
+theorem map_v (k : Fin S.n) : (S.map e).v k = e (S.v k) := rfl
+
+omit [PAdicField F] in
+theorem map_n : (S.map e).n = S.n := rfl
+
+omit [PAdicField F] in
+theorem map_R : (S.map e).R = e '' S.R := by
+  ext x
+  constructor
+  · rintro ⟨a, b, y, ha, hb, hy, hQy, rfl⟩
+    refine ⟨∑ i, a i • S.v i + ∑ i, b i • S.v' i + e.symm y,
+      ⟨a, b, e.symm y, ha, hb, (S.mem_hypOrth_map_iff e).1 hy, by rwa [e.symm.map_app], rfl⟩, ?_⟩
+    simp only [map_add, map_sum, map_smul, e.apply_symm_apply]
+    rfl
+  · intro hx
+    obtain ⟨_, ⟨a, b, y, ha, hb, hy, hQy, rfl⟩, rfl⟩ := hx
+    refine ⟨a, b, e y, ha, hb, (S.mem_hypOrth_map_iff e).2 (by rwa [e.symm_apply_apply]),
+      by rwa [e.map_app], ?_⟩
+    simp only [map_add, map_sum, map_smul]
+    rfl
+
+end Map
 
 end SpecialLattice
 

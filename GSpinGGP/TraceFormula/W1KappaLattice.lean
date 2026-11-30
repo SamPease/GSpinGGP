@@ -42,19 +42,20 @@ section Witt
 variable {U : Type*} [AddCommGroup U] [Module F U] {Q : QuadraticForm F U}
 
 omit [PAdicField F] in
-/-- Two families with the same Gram matrix for `polar Q` have the same values of `Q` on
-combinations. -/
-theorem quadForm_sum_eq_of_polar_eq [Invertible (2 : F)] {ι : Type*} [Fintype ι] {f g : ι → U}
-    (h : ∀ i j, QuadraticMap.polar Q (f i) (f j) = QuadraticMap.polar Q (g i) (g j))
-    (c : ι → F) : Q (∑ i, c i • f i) = Q (∑ i, c i • g i) := by
+/-- Two families with the same Gram matrix for the polar forms have the same values of the
+quadratic forms on combinations. -/
+theorem quadForm_sum_eq_of_polar_eq [Invertible (2 : F)] {U' : Type*} [AddCommGroup U']
+    [Module F U'] {Q' : QuadraticForm F U'} {ι : Type*} [Fintype ι] {f : ι → U} {g : ι → U'}
+    (h : ∀ i j, QuadraticMap.polar Q (f i) (f j) = QuadraticMap.polar Q' (g i) (g j))
+    (c : ι → F) : Q (∑ i, c i • f i) = Q' (∑ i, c i • g i) := by
   have key : QuadraticMap.polar Q (∑ i, c i • f i) (∑ i, c i • f i) =
-      QuadraticMap.polar Q (∑ i, c i • g i) (∑ i, c i • g i) := by
+      QuadraticMap.polar Q' (∑ i, c i • g i) (∑ i, c i • g i) := by
     simp only [← QuadraticMap.polarBilin_apply_apply, map_sum, map_smul, LinearMap.sum_apply,
       LinearMap.smul_apply]
     simp only [QuadraticMap.polarBilin_apply_apply, h]
   rw [QuadraticMap.polar_self, QuadraticMap.polar_self, two_nsmul, two_nsmul] at key
   have h2 : (2 : F) ≠ 0 := (isUnit_of_invertible (2 : F)).ne_zero
-  have : (2 : F) * Q (∑ i, c i • f i) = 2 * Q (∑ i, c i • g i) := by
+  have : (2 : F) * Q (∑ i, c i • f i) = 2 * Q' (∑ i, c i • g i) := by
     rw [two_mul, two_mul]; exact key
   exact mul_left_cancel₀ h2 this
 
