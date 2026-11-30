@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.GGP.GammaClassFinite
 import GSpinGGP.GGP.TwistSymm
+import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 
 /-!
 # Counting elements of `Γ(G,H)` torus by torus
@@ -32,6 +33,8 @@ Ingredients of the torus-class count (`torusClass_count`, Thesis (6.7.2)–(6.7.
 * `GGPData.exists_regular_movedCent`: a regular element `Z` of the moved Lie centralizer `𝔩_x`:
   `ker (ad Z) = W'_x` and every endomorphism commuting with `ad Z` commutes with `P(x)` (eigen-frame
   over `F̄`, and `F` infinite).
+* `GGPData.torusQuotConj`, `GGPData.isGammaElt_conj`: conjugation induces
+  `T(F)/A_{G,H}(F) ≃ (gTg⁻¹)(F)/A_{G,H}(F)`, and `Γ(G,H)` is stable under conjugation.
 -/
 
 noncomputable section
@@ -875,6 +878,72 @@ theorem exists_regular_movedCent {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt x) :
     exact (commute_of_commute_baseChange this).symm
 
 end Regular
+
+section Conj
+
+attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativeAlgebra
+
+variable (d : GGPData F)
+
+/-- Conjugation by `g` as an isomorphism of topological groups `T ≃ gTg⁻¹`. -/
+def torusConjHomeomorph (T : Subgroup ↥(GSpin d.QW)) (g : ↥(GSpin d.QW)) :
+    ↥T ≃ₜ* ↥(T.map (MulAut.conj g).toMonoidHom) :=
+  ContinuousMulEquiv.subgroupMap
+    { MulAut.conj g with
+      continuous_toFun := by
+        change Continuous fun t : ↥(GSpin d.QW) => g * t * g⁻¹
+        fun_prop
+      continuous_invFun := by
+        change Continuous fun t : ↥(GSpin d.QW) => g⁻¹ * t * g⁻¹⁻¹
+        fun_prop } T
+
+@[simp] theorem coe_torusConjHomeomorph (T : Subgroup ↥(GSpin d.QW)) (g : ↥(GSpin d.QW))
+    (t : ↥T) : ((d.torusConjHomeomorph T g t : ↥(T.map (MulAut.conj g).toMonoidHom)) :
+      ↥(GSpin d.QW)) = g * t * g⁻¹ := rfl
+
+/-- Conjugation carries the scalars of `T` onto the scalars of `gTg⁻¹` (they are central). -/
+theorem map_scalarsIn_torusConjHomeomorph (T : Subgroup ↥(GSpin d.QW)) (g : ↥(GSpin d.QW)) :
+    (d.scalarsIn T).map (d.torusConjHomeomorph T g).toMulEquiv.toMonoidHom =
+      d.scalarsIn (T.map (MulAut.conj g).toMonoidHom) := by
+  have hc : ∀ c : Fˣ, g * scalarGSpin d.QW c * g⁻¹ = scalarGSpin d.QW c := fun c => by
+    rw [(scalarGSpin_commute d.QW c g).eq.symm, mul_inv_cancel_right]
+  have hmem : ∀ {T' : Subgroup ↥(GSpin d.QW)} (s : ↥T'),
+      s ∈ d.scalarsIn T' ↔ ∃ c, scalarGSpin d.QW c = (s : ↥(GSpin d.QW)) := fun _ => Iff.rfl
+  ext s'
+  constructor
+  · rintro ⟨s, hs, rfl⟩
+    obtain ⟨c, hcs⟩ := (hmem s).mp hs
+    refine (hmem _).mpr ⟨c, ?_⟩
+    change _ = g * (s : ↥(GSpin d.QW)) * g⁻¹
+    rw [← hcs, hc]
+  · intro hs'
+    obtain ⟨c, hcs⟩ : ∃ c, scalarGSpin d.QW c = (s' : ↥(GSpin d.QW)) := hs'
+    obtain ⟨_, t, ht, rfl⟩ := s'
+    have htc : t = scalarGSpin d.QW c := by
+      have h : g * t * g⁻¹ = g * scalarGSpin d.QW c * g⁻¹ := by rw [hc]; exact hcs.symm
+      exact mul_left_cancel (mul_right_cancel h)
+    subst htc
+    exact ⟨⟨_, ht⟩, (hmem _).mpr ⟨c, rfl⟩, Subtype.ext rfl⟩
+
+/-- `T(F)/A_{G,H}(F) ≃ (gTg⁻¹)(F)/A_{G,H}(F)`, induced by conjugation. -/
+def torusQuotConj (T : Subgroup ↥(GSpin d.QW)) (g : ↥(GSpin d.QW)) :
+    d.TorusQuot T ≃ₜ* d.TorusQuot (T.map (MulAut.conj g).toMonoidHom) :=
+  (d.torusConjHomeomorph T g).quotientCongr _ _ (d.map_scalarsIn_torusConjHomeomorph T g)
+
+/-- **`Γ(G,H)` is stable under conjugation**: `g x g⁻¹` is semisimple (`isSS_conj`), and
+`T_{gxg⁻¹} = g T_x g⁻¹` (`torusOf_conj`) is commutative with compact
+`T_{gxg⁻¹}(F)/A_{G,H}(F) ≃ T_x(F)/A_{G,H}(F)` (`torusQuotConj`). -/
+theorem isGammaElt_conj {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt x) (g : ↥(GSpin d.QW)) :
+    d.IsGammaElt (g * x * g⁻¹) := by
+  haveI : CompactSpace (d.TorusQuot (d.torusOf x)) := hx.2.2
+  refine ⟨(d.isSS_conj x g).mpr hx.1, ?_, ?_⟩
+  · rw [d.torusOf_conj]
+    rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩
+    exact (hx.2.1 a ha b hb).map _
+  · rw [d.torusOf_conj]
+    exact (d.torusQuotConj (d.torusOf x) g).toHomeomorph.compactSpace
+
+end Conj
 
 end GGPData
 

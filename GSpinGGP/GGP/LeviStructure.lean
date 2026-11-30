@@ -82,6 +82,50 @@ theorem injective_of_isNondeg (j : Q' →qᵢ Q) (hQ' : IsNondeg Q') : Function.
   intro z
   rw [← bform_isometry j, map_sub, hxy, sub_self]; simp
 
+omit [FiniteDimensional K V] in
+/-- `GSpin.map` along an isometric embedding of a nondegenerate space is injective (any field with
+`2` invertible): `C(j)` is injective. -/
+theorem GSpin.map_injective (j : Q' →qᵢ Q) (hQ' : IsNondeg Q') :
+    Function.Injective (GSpin.map j hQ') := fun _ _ hab =>
+  Subtype.ext (Units.ext (map_injective_of_injective j (injective_of_isNondeg j hQ')
+    (congrArg (fun g : GSpin Q => ((g : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q)) hab)))
+
+omit [FiniteDimensional K V] in
+/-- **Transporting a block of `P(g)` along `j`.**  If `P(g)` preserves `j(V')` and its block there
+has determinant one, then `P(g) ∘ j = P(GSpin.map j h) ∘ j` for some `h ∈ GSpin(Q')`: the block,
+transported by `j`, is an isometry of determinant one of `V'`, hence `P(h)`
+(`gspin_specP_surjective_SO`). -/
+theorem exists_specP_map_eq_of_mapsTo_range (hQ' : IsNondeg Q') (j : Q' →qᵢ Q) (g : GSpin Q)
+    (hgW : ∀ v ∈ LinearMap.range j.toLinearMap,
+      (specP Q g : V →ₗ[K] V) v ∈ LinearMap.range j.toLinearMap)
+    (hdet : LinearMap.det ((specP Q g : V →ₗ[K] V).restrict hgW) = 1) :
+    ∃ h : GSpin Q', ∀ y, specP Q (GSpin.map j hQ' h) (j y) = specP Q g (j y) := by
+  set A : V →ₗ[K] V := (specP Q g : V →ₗ[K] V) with hA
+  have hjinj : Function.Injective j := injective_of_isNondeg j hQ'
+  let e : V' ≃ₗ[K] LinearMap.range j.toLinearMap := LinearEquiv.ofInjective j.toLinearMap hjinj
+  have he : ∀ x, (e x : V) = j x := fun x => rfl
+  let g₀ : V' →ₗ[K] V' := e.symm.toLinearMap ∘ₗ A.restrict hgW ∘ₗ e.toLinearMap
+  have hg₀ : ∀ x, j (g₀ x) = A (j x) := fun x => by
+    rw [← he]; simp [g₀]; rfl
+  have hg₀inj : Function.Injective g₀ := fun x y hxy => by
+    apply hjinj
+    apply (specP Q g).injective
+    change A (j x) = A (j y)
+    rw [← hg₀, ← hg₀, hxy]
+  let g' : V' ≃ₗ[K] V' := LinearMap.linearEquivOfInjective g₀ hg₀inj rfl
+  have hgdet : LinearMap.det (g' : V' →ₗ[K] V') = 1 := by
+    change LinearMap.det g₀ = 1
+    have := LinearMap.det_conj (A.restrict hgW) e.symm
+    rw [← hdet, ← this]
+    rfl
+  have hgiso : ∀ x, Q' (g' x) = Q' x := fun x => by
+    change Q' (g₀ x) = Q' x
+    rw [← j.map_app, hg₀, hA, LinearEquiv.coe_coe, specP_isometry, j.map_app]
+  obtain ⟨h, hh⟩ := gspin_specP_surjective_SO Q' hQ' g' hgiso hgdet
+  refine ⟨h, fun y => ?_⟩
+  rw [specP_map_apply, hh]
+  exact hg₀ y
+
 omit [FiniteDimensional K V] [FiniteDimensional K V'] in
 /-- A flag splitting whose weight-zero space is the image of an isometric embedding `j` of a
 nondegenerate space orthogonal to the top of the flag, of complementary dimension
@@ -178,38 +222,13 @@ theorem exists_mul_map_mul_of_mem_flagStab (hQ : IsNondeg Q) (hQ' : IsNondeg Q')
     rw [hRid, LinearMap.det_id, mul_one, hWeq, det_wtBlock_zero_eq_one hQ hs hm] at h1
     exact h1.symm
   -- the block of `A` on `W̃`, transported to `V'`
-  let e : V' ≃ₗ[K] Wt := LinearEquiv.ofInjective j.toLinearMap hjinj
-  have he : ∀ x, (e x : V) = j x := fun x => rfl
-  let g₀ : V' →ₗ[K] V' := e.symm.toLinearMap ∘ₗ A.restrict hAW ∘ₗ e.toLinearMap
-  have hg₀ : ∀ x, j (g₀ x) = A (j x) := fun x => by
-    rw [← he]; simp [g₀]; rfl
-  have hg₀inj : Function.Injective g₀ := fun x y hxy => by
-    apply hjinj
-    apply (specP Q m).injective
-    change A (j x) = A (j y)
-    rw [← hg₀, ← hg₀, hxy]
-  let g : V' ≃ₗ[K] V' := LinearMap.linearEquivOfInjective g₀ hg₀inj rfl
-  have hgdet : LinearMap.det (g : V' →ₗ[K] V') = 1 := by
-    change LinearMap.det g₀ = 1
-    have := LinearMap.det_conj (A.restrict hAW) e.symm
-    rw [← hdetW, ← this]
-    rfl
-  have hgiso : ∀ x, Q' (g x) = Q' x := fun x => by
-    change Q' (g₀ x) = Q' x
-    rw [← j.map_app, hg₀, hA, LinearEquiv.coe_coe, specP_isometry, j.map_app]
-  obtain ⟨h, hh⟩ := gspin_specP_surjective_SO Q' hQ' g hgiso hgdet
-  have hmapj : ∀ y, specP Q (GSpin.map j hQ' h) (j y) = j (g₀ y) := fun y => by
-    rw [specP_map_apply, hh]; rfl
+  obtain ⟨h, hmapj⟩ := exists_specP_map_eq_of_mapsTo_range hQ' j m hAW hdetW
   refine ⟨m * (GSpin.map j hQ' h)⁻¹, (flagStab F).mul_mem (hs.flagLevi_le_flagStab hm)
     ((flagStab F).inv_mem (GSpin.map_mem_flagStab j hQ' F horth h)), h, u, hu, by group, ?_⟩
   intro w
-  obtain ⟨y, rfl⟩ : ∃ y, g y = w := g.surjective w
-  have hy : j (g y) = specP Q (GSpin.map j hQ' h) (j y) := (hmapj y).symm
-  have hinv : specP Q (GSpin.map j hQ' h)⁻¹ (specP Q (GSpin.map j hQ' h) (j y)) = j y := by
-    simp
-  rw [hy, specP_mul_apply, hinv]
-  change A (j y) = specP Q (GSpin.map j hQ' h) (j y)
-  rw [hmapj, hg₀]
+  rw [specP_mul_apply, ← map_inv, specP_map_apply, ← hmapj, specP_map_apply, ← specP_mul_apply,
+    mul_inv_cancel, map_one]
+  rfl
 
 end OneFactor
 
