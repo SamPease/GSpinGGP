@@ -228,6 +228,57 @@ theorem prodTransL_expA {a : d₁.ambient} (ha : a ∈ (ratSub φW gW).prod (rat
   have h := map_pow (restrictAlgHom S _ hone hmul) ⟨a, ha⟩ n
   rwa [restrictAlgHom_apply, restrictAlgHom_apply, SubmonoidClass.coe_pow] at h
 
+/-- **The local statement for `prodCentralizerIso`**: for `X ∈ 𝔤_{x₁}(F)` small and regular, with
+`ι = prodCentralizerIso`, the elements `x₁ e^X` and `y₂ e^{ι X}` are regular
+(`exists_nhds_isRegularSS_mul_expA`) and stably conjugate through `(φ_W, φ_V)` by the same `g`
+(`prodTransL_expA`, `prodTransL_conj`). -/
+theorem exists_nhds_stablyConjVia_prodCentralizerIso
+    (hx : IsSS F ((x₁ : d₁.ambientˣ) : d₁.ambient))
+    (hy : IsSS F ((y₂ : d₂.ambientˣ) : d₂.ambient)) :
+    ∃ ω ∈ 𝓝 (0 : d₁.ambient), ∀ X ∈ ω,
+      X ∈ lieCentralizer d₁.lie ((x₁ : d₁.ambientˣ) : d₁.ambient) →
+      IsRegularSS (lieCentralizer d₁.lie ((x₁ : d₁.ambientˣ) : d₁.ambient)) X →
+      ∀ y' : ↥d₂.G, ((y' : d₂.ambientˣ) : d₂.ambient) = ((y₂ : d₂.ambientˣ) : d₂.ambient) *
+          expA F ((prodCentralizerIso hgW hgV hrW hrV hcW hcV).lin X) →
+        ∃ z : ↥d₁.G, ((z : d₁.ambientˣ) : d₁.ambient) =
+            ((x₁ : d₁.ambientˣ) : d₁.ambient) * expA F X ∧
+          z ∈ regularSet d₁.G d₁.lie ∧ y' ∈ regularSet d₂.G d₂.lie ∧
+          StablyConjVia φW (d₁.fst z : (CliffordAlgebra d₁.QW)ˣ)
+            (d₂.fst y' : (CliffordAlgebra d₂.QW)ˣ) ∧
+          StablyConjVia φV (d₁.snd z : (CliffordAlgebra d₁.QV)ˣ)
+            (d₂.snd y' : (CliffordAlgebra d₂.QV)ˣ) := by
+  set ι := prodCentralizerIso hgW hgV hrW hrV hcW hcV
+  obtain ⟨U₁, hU₁, hreg₁⟩ := exists_nhds_isRegularSS_mul_expA F d₁.lie hx (Units.isUnit _)
+  obtain ⟨U₂, hU₂, hreg₂⟩ := exists_nhds_isRegularSS_mul_expA F d₂.lie hy (Units.isUnit _)
+  have hexpG := eventually_expA_mem_G d₁
+  set f : d₁.ambient →ₗ[F] d₂.ambient := (transL φW gW).prodMap (transL φV gV)
+  have hfc : Continuous f := IsModuleTopology.continuous_of_linearMap f
+  have hU₂' : f ⁻¹' U₂ ∈ 𝓝 (0 : d₁.ambient) :=
+    hfc.continuousAt.preimage_mem_nhds (by rw [map_zero]; exact hU₂)
+  refine ⟨U₁ ∩ f ⁻¹' U₂ ∩ {X | X ∈ d₁.lie → ∃ e : ↥d₁.G, ((e : d₁.ambientˣ) : d₁.ambient) =
+    expA F X}, inter_mem (inter_mem hU₁ hU₂') hexpG, ?_⟩
+  rintro X ⟨⟨hX₁, hX₂⟩, hX₃⟩ hXc hXr y' hy'
+  have hXS := (prodTransL_mem_lieCentralizer hgW hgV hrW hrV hcW hcV hXc).1
+  obtain ⟨e, he⟩ := hX₃ (mem_lieCentralizer.mp hXc).1
+  obtain ⟨hfexp, heS⟩ := prodTransL_expA hXS
+  have hιX : ι.lin X = f X := rfl
+  refine ⟨x₁ * e, by rw [Subgroup.coe_mul, Units.val_mul, he], ?_, ?_, ?_⟩
+  · change IsRegularSS d₁.lie _
+    rw [Subgroup.coe_mul, Units.val_mul, he]
+    exact hreg₁ X hX₁ hXc hXr
+  · change IsRegularSS d₂.lie _
+    rw [hy', hιX]
+    have hm := ι.bijOn.mapsTo hXc
+    have hr := (ι.isRegularSS_iff X hXc).mpr hXr
+    rw [hιX] at hm hr
+    exact hreg₂ (f X) hX₂ hm hr
+  · have hy'' : ((y' : d₂.ambientˣ) : d₂.ambient) =
+        ((y₂ : d₂.ambientˣ) : d₂.ambient) * f (expA F X) := by
+      rw [hy', hιX, hfexp]
+    have h := prodTransL_conj (z := x₁ * e) hcW hcV heS
+      (by rw [Subgroup.coe_mul, Units.val_mul, he]) hy''
+    exact ⟨⟨gW, hgW, h.1⟩, ⟨gV, hgV, h.2⟩⟩
+
 end ProdTransport
 
 set_option maxHeartbeats 400000 in
@@ -274,9 +325,6 @@ theorem exists_centralizerIso_of_stronglyStablyConjW (d : GGPData F) (τ : Inner
               (((d.diag x : ↥d.G) : d.ambientˣ) : d.ambient) * expA F X ∧
             z ∈ regularSet d.G d.lie ∧ y' ∈ regularSet (d.twist τ).G (d.twist τ).lie ∧
             d.StablyConjG τ z y' := by
-  obtain ⟨U₁, hU₁, hreg₁⟩ := exists_nhds_isRegularSS_mul_expA F d.lie hx (Units.isUnit _)
-  obtain ⟨U₂, hU₂, hreg₂⟩ := exists_nhds_isRegularSS_mul_expA F (d.twist τ).lie hy (Units.isUnit _)
-  have hexpG := eventually_expA_mem_G d
   obtain ⟨⟨gW, hgW, hcW, hrW⟩, ⟨gV, hgV, hcV, hrV⟩⟩ := hxy
   let d' := d.twist τ
   have hcW₀ : psiA τ.φ gW (bcHom d.QW (((d.fst (d.diag x) : GSpin d.QW) :
@@ -287,43 +335,8 @@ theorem exists_centralizerIso_of_stronglyStablyConjW (d : GGPData F) (τ : Inner
       (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV)) = bcHom d'.QV (((d'.snd (d'.diag y) :
         GSpin d'.QV) : (CliffordAlgebra d'.QV)ˣ) : CliffordAlgebra d'.QV) :=
     congrArg Units.val hcV
-  let f : d.ambient →ₗ[F] d'.ambient := (transL τ.φ gW).prodMap (transL (d.twistV τ) gV)
-  obtain ⟨ι, hιlin⟩ : ∃ ι : CentralizerIso d.G d.lie d.bilin d'.G d'.lie d'.bilin
-      ((d.diag x : ↥d.G) : d.ambientˣ) ((d'.diag y : ↥d'.G) : d'.ambientˣ), ι.lin = f :=
-    ⟨prodCentralizerIso (d₁ := d) (d₂ := d') (φW := τ.φ) (φV := d.twistV τ)
-      (x₁ := d.diag x) (y₂ := d'.diag y) hgW hgV hrW hrV hcW₀ hcV₀,
-      prodCentralizerIso_lin (d₁ := d) (d₂ := d') (φW := τ.φ) (φV := d.twistV τ)
-        (x₁ := d.diag x) (y₂ := d'.diag y) hgW hgV hrW hrV hcW₀ hcV₀⟩
-  refine ⟨ι, ?_⟩
-  -- the local statement
-  have hfc : Continuous f := IsModuleTopology.continuous_of_linearMap f
-  have hU₂' : f ⁻¹' U₂ ∈ 𝓝 (0 : d.ambient) :=
-    hfc.continuousAt.preimage_mem_nhds (by rw [map_zero]; exact hU₂)
-  refine ⟨U₁ ∩ f ⁻¹' U₂ ∩ {X | X ∈ d.lie → ∃ e : ↥d.G, ((e : d.ambientˣ) : d.ambient) = expA F X},
-    inter_mem (inter_mem hU₁ hU₂') hexpG, ?_⟩
-  rintro X ⟨⟨hX₁, hX₂⟩, hX₃⟩ hXc hXr y' hy'
-  have hXS := (prodTransL_mem_lieCentralizer (d₁ := d) (d₂ := d') (φW := τ.φ)
-    (φV := d.twistV τ) (x₁ := d.diag x) (y₂ := d'.diag y) hgW hgV hrW hrV hcW₀ hcV₀ hXc).1
-  obtain ⟨e, he⟩ := hX₃ (mem_lieCentralizer.mp hXc).1
-  obtain ⟨hfexp, heS⟩ := prodTransL_expA hXS
-  have hιX : ι.lin X = f X := by rw [hιlin]
-  refine ⟨d.diag x * e, by rw [Subgroup.coe_mul, Units.val_mul, he], ?_, ?_, ?_⟩
-  · change IsRegularSS d.lie _
-    rw [Subgroup.coe_mul, Units.val_mul, he]
-    exact hreg₁ X hX₁ hXc hXr
-  · change IsRegularSS d'.lie _
-    rw [hy', hιX]
-    have hm := ι.bijOn.mapsTo hXc
-    have hr := (ι.isRegularSS_iff X hXc).mpr hXr
-    rw [hιX] at hm hr
-    exact hreg₂ (f X) hX₂ hm hr
-  · have hy'' : ((y' : d'.ambientˣ) : d'.ambient) =
-        (((d'.diag y : ↥d'.G) : d'.ambientˣ) : d'.ambient) * f (expA F X) := by
-      rw [hy', hιX, hfexp]
-    have h := prodTransL_conj (d₁ := d) (d₂ := d') (φW := τ.φ) (φV := d.twistV τ)
-      (x₁ := d.diag x) (y₂ := d'.diag y) (z := d.diag x * e) hcW₀ hcV₀ heS
-      (by rw [Subgroup.coe_mul, Units.val_mul, he]) hy''
-    exact ⟨⟨gW, hgW, h.1⟩, ⟨gV, hgV, h.2⟩⟩
+  exact ⟨_, exists_nhds_stablyConjVia_prodCentralizerIso (d₁ := d) (d₂ := d') (φW := τ.φ)
+    (φV := d.twistV τ) (x₁ := d.diag x) (y₂ := d'.diag y) hgW hgV hrW hrV hcW₀ hcV₀ hx hy⟩
 
 set_option linter.unusedVariables false in
 /-- **Beuzart-Plessis (12.1.2), averaged form, for the inner twists of `GSpin`** (Thesis (6.1.2)).
