@@ -212,4 +212,113 @@ theorem IsSpecialLattice.exists_specialLattice {ϖ : F} (hϖ : ϖ ≠ 0) {R : Se
 
 end Converse
 
+namespace LuoDatum
+
+variable {L : LuoDatum F}
+
+/-! ## Elementary facts on `G(F)`, `K`, `A(F)`, `G₀(F)` -/
+
+section Basic
+
+theorem asV_mul (x y : L.EndVˣ) (v : L.V) :
+    L.asV ((x * y : L.EndVˣ) : L.EndV) v = L.asV (x : L.EndV) (L.asV (y : L.EndV) v) := rfl
+
+theorem asV_inv_asV (x : L.EndVˣ) (v : L.V) :
+    L.asV ((x⁻¹ : L.EndVˣ) : L.EndV) (L.asV (x : L.EndV) v) = v := by
+  rw [← asV_mul, inv_mul_cancel]; rfl
+
+theorem asV_asV_inv (x : L.EndVˣ) (v : L.V) :
+    L.asV (x : L.EndV) (L.asV ((x⁻¹ : L.EndVˣ) : L.EndV) v) = v := by
+  rw [← asV_mul, mul_inv_cancel]; rfl
+
+/-- An element of `G(F) = SO(V)(F)` preserves W1's bilinear form. -/
+theorem bform_asV_of_mem_SOV {u : L.EndVˣ} (hu : u ∈ L.SOV) (x y : L.V) :
+    bform L.QV (L.asV (u : L.EndV) x) (L.asV (u : L.EndV) y) = bform L.QV x y :=
+  bform_isometry (Q₁ := L.QV) (Q₂ := L.QV) ⟨L.asV (u : L.EndV), fun v => hu.1 v⟩ x y
+
+theorem one_mem_stabK (R : Set L.V) : (1 : L.EndVˣ) ∈ L.stabK R :=
+  ⟨L.SOV.one_mem, by simp only [Units.val_one]; exact Set.image_id' R⟩
+
+theorem mul_mem_stabK {R : Set L.V} {k k' : L.EndVˣ} (hk : k ∈ L.stabK R)
+    (hk' : k' ∈ L.stabK R) : k * k' ∈ L.stabK R := by
+  refine ⟨L.SOV.mul_mem hk.1 hk'.1, ?_⟩
+  have : (fun v => L.asV ((k * k' : L.EndVˣ) : L.EndV) v) =
+      (fun v => L.asV (k : L.EndV) v) ∘ (fun v => L.asV (k' : L.EndV) v) := rfl
+  rw [this, Set.image_comp, hk'.2, hk.2]
+
+theorem inv_mem_stabK {R : Set L.V} {k : L.EndVˣ} (hk : k ∈ L.stabK R) : k⁻¹ ∈ L.stabK R := by
+  refine ⟨L.SOV.inv_mem hk.1, ?_⟩
+  calc (fun v => L.asV ((k⁻¹ : L.EndVˣ) : L.EndV) v) '' R
+      = (fun v => L.asV ((k⁻¹ : L.EndVˣ) : L.EndV) v) '' ((fun v => L.asV (k : L.EndV) v) '' R) := by
+        rw [hk.2]
+    _ = R := by
+        rw [Set.image_image]
+        simp only [asV_inv_asV]
+        exact Set.image_id' R
+
+/-- `z_i ≠ 0` for `1 ≤ |i| ≤ r`. -/
+theorem zV_ne_zero {i : ℤ} (hi1 : 1 ≤ |i|) (hi : |i| ≤ L.r) : L.zV i ≠ 0 := by
+  intro h
+  have hne : i ≠ 0 := abs_pos.1 (by omega)
+  have := L.gram i (-i) hi (by rwa [abs_neg])
+  simp only [add_neg_cancel, ite_true, hne, ite_false] at this
+  have h' : bform L.QZ (L.z i) (L.z (-i)) = bform L.QV (L.zV i) (L.zV (-i)) := by simp [zV]
+  rw [h', h, map_zero, LinearMap.zero_apply] at this
+  exact zero_ne_one this
+
+/-- `z_0 ∈ V₀`. -/
+theorem zV_zero_mem_V0sub : L.zV 0 ∈ L.V0sub :=
+  Submodule.mem_prod.2 ⟨Submodule.mem_top, Submodule.mem_span_singleton_self _⟩
+
+/-- `(w, 0) ∈ V₀`. -/
+theorem inl_mem_V0sub (w : L.W) : ((w, 0) : L.V) ∈ L.V0sub :=
+  Submodule.mem_prod.2 ⟨Submodule.mem_top, zero_mem _⟩
+
+/-- A vector of `Z` has zero `W`-component. -/
+theorem fst_eq_zero_of_mem_Zsub {v : L.V} (hv : v ∈ L.Zsub) : v.1 = 0 :=
+  (Submodule.mem_bot F).1 (Submodule.mem_prod.1 hv).1
+
+/-- An element of `A(F)` (fixing `V₀`, with eigenvectors the `z_i`) maps `0 × (D ⊕ Z)` into
+itself. -/
+theorem fst_asV_inr_of_torus {a : L.EndVˣ} (ha0 : ∀ v ∈ L.V0sub, L.asV (a : L.EndV) v = v)
+    (ha : ∀ i : ℤ, 1 ≤ |i| → |i| ≤ L.r → ∃ t : F, L.asV (a : L.EndV) (L.zV i) = t • L.zV i)
+    (z : L.Zs) : (L.asV (a : L.EndV) (0, z)).1 = 0 := by
+  let f : L.Zs →ₗ[F] L.W :=
+    LinearMap.fst F L.W L.Zs ∘ₗ L.asV (a : L.EndV) ∘ₗ LinearMap.inr F L.W L.Zs
+  have hle : Submodule.span F {L.z 0} ⊔ Submodule.span F (L.z '' {k : ℤ | 1 ≤ |k| ∧ |k| ≤ L.r})
+      ≤ LinearMap.ker f := by
+    refine sup_le (Submodule.span_le.2 ?_) (Submodule.span_le.2 ?_)
+    · rintro _ rfl
+      change (L.asV (a : L.EndV) (L.zV 0)).1 = 0
+      rw [ha0 _ L.zV_zero_mem_V0sub]; rfl
+    · rintro _ ⟨k, hk, rfl⟩
+      obtain ⟨t, ht⟩ := ha k hk.1 hk.2
+      change (L.asV (a : L.EndV) (L.zV k)).1 = 0
+      rw [ht]; simp [zV]
+  exact hle (L.mem_span_z z)
+
+/-- **`A(F)` commutes with `H(F)`**: `h ∈ H` acts on `W` and trivially on `D ⊕ Z`, `a ∈ A`
+trivially on `V₀ = W ⊕ D` and preserves `D ⊕ Z`. -/
+theorem commute_HV_torus {h a : L.EndVˣ} (hh : h ∈ L.HV)
+    (ha0 : ∀ v ∈ L.V0sub, L.asV (a : L.EndV) v = v)
+    (ha : ∀ i : ℤ, 1 ≤ |i| → |i| ≤ L.r → ∃ t : F, L.asV (a : L.EndV) (L.zV i) = t • L.zV i) :
+    h * a = a * h := by
+  obtain ⟨-, hz, hw⟩ := L.mem_HV_iff.1 hh
+  have hinr : ∀ z : L.Zs, L.asV (a : L.EndV) (0, z) = (0, (L.asV (a : L.EndV) (0, z)).2) :=
+    fun z => Prod.ext (fst_asV_inr_of_torus ha0 ha z) rfl
+  have hhw : ∀ w : L.W, L.asV (h : L.EndV) (w, 0) = ((L.asV (h : L.EndV) (w, 0)).1, 0) :=
+    fun w => Prod.ext rfl (hw w)
+  refine Units.ext (LinearMap.ext fun v => ?_)
+  obtain ⟨w, z⟩ := v
+  have e : ((w, z) : L.V) = (w, 0) + (0, z) := by simp
+  change L.asV (h : L.EndV) (L.asV (a : L.EndV) (w, z)) =
+    L.asV (a : L.EndV) (L.asV (h : L.EndV) (w, z))
+  rw [e]
+  simp only [map_add]
+  rw [ha0 _ (L.inl_mem_V0sub w), hz z, hinr z, hz, hhw w, ha0 _ (L.inl_mem_V0sub _)]
+
+end Basic
+
+end LuoDatum
+
 end GSpinGGP
