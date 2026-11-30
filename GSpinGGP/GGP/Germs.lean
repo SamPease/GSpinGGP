@@ -350,7 +350,10 @@ orbits over `F̄`, and the regular nilpotent elements form one of them. Fix `N` 
 linear algebraic group `A` over a `p`-adic field (Borel–Serre, Comment. Math. Helv. 39 (1964),
 Thm 6.1, p. 153).
 
-**Status: `sorry`** (standard; not stated verbatim for this group in a source). -/
+**Status: `sorry`, not used by `local_ggp`.** Its consumers need less: the germ average
+(`germAvg_eq_germ_of_forall_eq'`) needs no finiteness, and at `x ∈ Γ(G,H)` finiteness is proved
+(`GGPData.finite_nilReg_diag_of_isGammaElt`). (Standard; not stated verbatim for this group in a
+source.) -/
 theorem finite_nilReg (d : GGPData F) (x : ↥d.G) (hx : IsSS F ((x : d.ambientˣ) : d.ambient)) :
     (NilReg (grpCentralizer d.G x)
       (lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient))).Finite := by
