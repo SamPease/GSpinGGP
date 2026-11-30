@@ -654,6 +654,64 @@ theorem isJHat_comp_of_central [PerfectField F] (ψ : NontrivialAddChar F) (h : 
   simp only [hf₁def, hmΦ, LinearEquiv.symm_apply_apply]
   rw [← integral_mul_const]
 
+/-- **`ĵ(O, z + Y₀) = ĵ(O', Y₀)` across a central orthogonal summand** (Thesis §12.4; Waldspurger
+2010 §3.1).  Let `𝔥 = 𝔷 ⊕ 𝔪` with `𝔷` central and semisimple, `b(𝔷, 𝔪) = 0`, `b` nondegenerate on
+`𝔥` and `𝔪`, `G` preserving `𝔪`, orbit measures on `𝔥` unique and the regular set of `𝔥` open, and
+let the orbits `O' ⊆ 𝔪`, `O ⊆ 𝔥` be the same set.  If the orbit measure of `O'` and a function
+representing its Fourier transform exist (`IsOrbitMeasure`, `IsJHat`), then
+`ĵ_𝔥(O, z + Y₀) = ĵ_𝔪(O', Y₀)` for `z ∈ 𝔷`, `Y₀ ∈ 𝔪` with `z + Y₀` regular semisimple in `𝔥`.
+
+Both `ĵ` and the orbit measures are defined by choice; the defining properties are transported
+(`isOrbitMeasure_map_of_central`, `isJHat_comp_of_central`) and the choices on `𝔥` are then pinned
+down by uniqueness (of orbit measures, and of `ĵ` on the open regular set, `eqOn_of_isJHat`). -/
+theorem jHat_eq_of_central [PerfectField F] (ψ : NontrivialAddChar F)
+    (hsum : 𝔥.toSubmodule = 𝔷 ⊔ 𝔪.toSubmodule) (hdisj : Disjoint 𝔷 𝔪.toSubmodule)
+    (hcen : ∀ Z ∈ 𝔷, ∀ a : A, Commute Z a) (hss : ∀ Z ∈ 𝔷, IsSS F Z)
+    (horth : ∀ Z ∈ 𝔷, ∀ Y ∈ 𝔪, b Z Y = 0)
+    (hnd𝔥 : (restrictForm 𝔥 b).Nondegenerate) (hnd𝔪 : (restrictForm 𝔪 b).Nondegenerate)
+    (hG𝔪 : ∀ g ∈ G, ∀ Y ∈ 𝔪, (g : A) * Y * (↑g⁻¹ : A) ∈ 𝔪)
+    (huniq : ∀ (O : NilOrbit G 𝔥) (μ ν : Measure ↥𝔥), IsOrbitMeasure G 𝔥 b ψ O μ →
+      IsOrbitMeasure G 𝔥 b ψ O ν → μ = ν)
+    (hopen : IsOpen {Y : ↥𝔥 | IsRegularSS 𝔥 (Y : A)})
+    {O' : NilOrbit G 𝔪} {O : NilOrbit G 𝔥}
+    (hOO' : (Subtype.val '' nilOrbitSet O : Set A) = Subtype.val '' nilOrbitSet O')
+    (hμ' : ∃ μ, IsOrbitMeasure G 𝔪 b ψ O' μ) (hj' : ∃ j, IsJHat G 𝔪 b ψ O' j)
+    {Z Y₀ : A} (hZ : Z ∈ 𝔷) (hY₀ : Y₀ ∈ 𝔪) (hreg : IsRegularSS 𝔥 (Z + Y₀)) :
+    jHat G 𝔥 b ψ O (Z + Y₀) = jHat G 𝔪 b ψ O' Y₀ := by
+  haveI := t2Space_of_moduleTopology F A
+  haveI := isModuleTopology_lieSubalgebra 𝔥
+  haveI := isTopologicalAddGroup_lieSubalgebra 𝔥
+  obtain ⟨_, _, _, _, _⟩ := lieSubalgebra_topology 𝔥
+  have h : 𝔪 ≤ 𝔥 := fun m hm => by
+    have : m ∈ 𝔥.toSubmodule := by rw [hsum]; exact Submodule.mem_sup_right hm
+    exact this
+  obtain ⟨Φ, hΦ⟩ := exists_linearEquiv_prod_of_isCompl hsum hdisj
+  -- the orbit measures
+  have hμO : orbitMeasure G 𝔥 b ψ O =
+      (orbitMeasure G 𝔪 b ψ O').map fun m : ↥𝔪 => (⟨m, h m.2⟩ : ↥𝔥) := by
+    have hspec : IsOrbitMeasure G 𝔪 b ψ O' (orbitMeasure G 𝔪 b ψ O') := by
+      unfold orbitMeasure; rw [dif_pos hμ']; exact hμ'.choose_spec
+    have hmap := isOrbitMeasure_map_of_central ψ hsum hdisj hcen horth hG𝔪 h hOO' hspec
+    have hex : ∃ μ, IsOrbitMeasure G 𝔥 b ψ O μ := ⟨_, hmap⟩
+    refine huniq O _ _ ?_ hmap
+    unfold orbitMeasure; rw [dif_pos hex]; exact hex.choose_spec
+  -- the functions `ĵ`
+  have hJ := isJHat_comp_of_central ψ h horth hcen hss hnd𝔥 hnd𝔪 Φ hΦ hμO hj'.choose_spec
+  have hex : ∃ j, IsJHat G 𝔥 b ψ O j := ⟨_, hJ⟩
+  have hZY : Z + Y₀ ∈ 𝔥 := 𝔥.add_mem (by
+    have : Z ∈ 𝔥.toSubmodule := by rw [hsum]; exact Submodule.mem_sup_left hZ
+    exact this) (h hY₀)
+  have hμ := isSelfDual_selfDualHaar_of_nondegenerate 𝔥 hnd𝔥 ψ
+  haveI := hμ.1
+  have heq := eqOn_of_isJHat hμ hex.choose_spec hJ hopen le_rfl
+    (show (⟨Z + Y₀, hZY⟩ : ↥𝔥) ∈ {Y : ↥𝔥 | IsRegularSS 𝔥 (Y : A)} from hreg)
+  have hP : Φ.symm ⟨Z + Y₀, hZY⟩ = (⟨Z, hZ⟩, ⟨Y₀, hY₀⟩) := by
+    rw [LinearEquiv.symm_apply_eq]
+    exact Subtype.ext (by rw [hΦ])
+  simp only [jHat, hex, hj', hZY, hY₀, ↓reduceDIte]
+  rw [heq]
+  simp only [hP]
+
 end JHat
 
 end GSpinGGP
