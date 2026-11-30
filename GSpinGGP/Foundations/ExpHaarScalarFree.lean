@@ -55,7 +55,8 @@ group `𝓗` embedded in `Aˣ` on which a linear form `ℓ` is `1`: for every Ha
 there is an additive Haar measure `μ` on `𝔤` with `μ(S) = μH(e^S)` for measurable `S` near `0`.
 Hypotheses: `𝔤` meets the scalars only in `0`, `e^X ∈ 𝓗` for `X ∈ 𝔤` near `0`, and `c · h = e^W`
 with `W` near `0` forces `W ∈ 𝔤 ⊕ F·1`.  (`exists_isAddHaarMeasure_eq_expA_image` applied to
-`Fˣ × 𝓗`.) -/
+`Fˣ × 𝓗`.)  Here the suffix `_of_dual` names the linear form `ℓ` with `ℓ ∘ j = 1`; in
+`exists_expA_chart_of_dual` it names a form `p` with `p(t·1) = t` that fixes the radius. -/
 theorem exists_isAddHaarMeasure_eq_expA_image_of_dual
     {𝓗 : Type*} [Group 𝓗] [TopologicalSpace 𝓗] [IsTopologicalGroup 𝓗] [MeasurableSpace 𝓗]
     [BorelSpace 𝓗] (j : 𝓗 →* Aˣ) (hj : IsEmbedding fun h => ((j h : Aˣ) : A))
@@ -206,7 +207,9 @@ subspace `𝔤 ⊆ ker p` such that `e^X ∈ j(𝓗)` for `X ∈ 𝔤 ∩ U₀` 
 `c ∈ F`) forces `W ∈ 𝔤 ⊕ F·1`, and every Haar measure `μH` on `𝓗`, some additive Haar measure
 `μ` on `𝔤` has `μ(S) = μH(e^S)` (and `e^S` measurable) for measurable `S` in the lattice
 `L_r = {X ∈ 𝔤 : ‖X + t‖ ≤ r for some t ∈ F}`. (`exists_expA_chart_of_dual` applied to `Fˣ × 𝓗`
-embedded by `(c, h) ↦ c · j(h)`.) -/
+embedded by `(c, h) ↦ c · j(h)`.)  The form `p` plays both roles of the suffix `_of_dual`:
+`p(t·1) = t` as in `exists_expA_chart_of_dual`, and `p ∘ j = 1` as `ℓ` in
+`exists_isAddHaarMeasure_eq_expA_image_of_dual`. -/
 theorem exists_expA_chart_of_dual_scalarFree (p : A →ₗ[F] F)
     (hp : ∀ t : F, p (algebraMap F A t) = t) {U₀ : Set A} (hU₀ : U₀ ∈ 𝓝 (0 : A)) :
     ∃ (r : ℝ) (hr : 0 < r),

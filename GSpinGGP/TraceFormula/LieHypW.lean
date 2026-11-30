@@ -148,7 +148,7 @@ theorem not_compactSpace_torusH (hW : IsHypPlane L.QW) {Y : L.EndW} (hY : Y ∈ 
   have hdim : Module.finrank F L.W = 2 := hW.1
   have hskew := polar_asW_skew hY
   obtain ⟨hYf, hYf'⟩ := asW_hypPair_of_mem_soW hW hY hf hf' hp
-  set α := polar L.QW (L.asW Y f) f' with hα
+  set α := polar L.QW (L.asW Y f) f'
   have hα0 : α ≠ 0 := by
     intro h0
     apply hY0

@@ -15,6 +15,7 @@ import GSpinGGP.Foundations.RatioNearOne
 import GSpinGGP.Foundations.ExpHaar
 import GSpinGGP.Foundations.ExpGlobal
 import GSpinGGP.Foundations.IntegralImage
+import GSpinGGP.Foundations.MeasureGluing
 import GSpinGGP.Foundations.FiltrationHaar
 import GSpinGGP.Foundations.FiltrationLinearPart
 import GSpinGGP.Foundations.WtFilLie

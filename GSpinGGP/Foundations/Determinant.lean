@@ -14,8 +14,10 @@ import GSpinGGP.Foundations.CharpolyContinuous
 * `charpoly_eq_mul_of_isCompl`, `trailingCoeff_charpoly_of_det_ne_zero`,
   `trailingCoeff_charpoly_zero`: block-diagonal characteristic polynomials and their trailing
   coefficients;
-* `trailingCoeff_charpoly_of_isCompl`: for `E = ker f ⊕ C` with `C` stable, the trailing
-  coefficient of the characteristic polynomial of `f` is `± det (f|_C)`, and `det (f|_C) ≠ 0`;
+* `trailingCoeff_charpoly_of_isCompl_of_isNilpotent`, `trailingCoeff_charpoly_of_isCompl`: for
+  `E = P ⊕ C` with both summands stable, `f` nilpotent on `P` (for example `P = ker f`) and
+  invertible on `C`, the trailing coefficient of the characteristic polynomial of `f` is
+  `± det (f|_C)`; for `P = ker f`, `det (f|_C) ≠ 0`;
 * `disjoint_ker_range_of_isSemisimple`, `isCompl_ker_range_of_isSemisimple`: `E = ker f ⊕ im f` for
   semisimple `f`;
 * `mapsTo_ker_sub_one_of_commute`, `mapsTo_range_sub_one_of_commute`: endomorphisms commuting with
@@ -77,6 +79,18 @@ theorem trailingCoeff_charpoly_zero {K E : Type*} [Field K] [AddCommGroup E] [Mo
     (0 : Module.End K E).charpoly.trailingCoeff = 1 := by
   simp [LinearMap.charpoly_zero, Polynomial.trailingCoeff_X_pow]
 
+/-- **Trailing coefficient from a nilpotent/invertible splitting**: if `E = P ⊕ R` with both
+summands `f`-stable, `f` nilpotent on `P` and invertible on `R`, the trailing coefficient of the
+characteristic polynomial of `f` is `(−1)^{dim R} det(f|_R)`. -/
+theorem trailingCoeff_charpoly_of_isCompl_of_isNilpotent {K E : Type*} [Field K] [AddCommGroup E]
+    [Module K E] [FiniteDimensional K E] {f : Module.End K E}
+    {P R : Submodule K E} (h : IsCompl P R) (hP : ∀ v ∈ P, f v ∈ P) (hR : ∀ v ∈ R, f v ∈ R)
+    (hnil : IsNilpotent (f.restrict hP)) (hdet : LinearMap.det (f.restrict hR) ≠ 0) :
+    f.charpoly.trailingCoeff = (-1) ^ Module.finrank K R * LinearMap.det (f.restrict hR) := by
+  rw [charpoly_eq_mul_of_isCompl h hP hR, Polynomial.trailingCoeff_mul,
+    hnil.charpoly_eq_X_pow_finrank, Polynomial.trailingCoeff_X_pow, one_mul,
+    trailingCoeff_charpoly_of_det_ne_zero hdet]
+
 /-- If `E = L ⊕ C` with `L = ker f` and `C` stable under `f`, then `f|_C` is invertible and the
 trailing coefficient of the characteristic polynomial of `f` is `± det (f|_C)`. -/
 theorem trailingCoeff_charpoly_of_isCompl {K E : Type*} [Field K] [AddCommGroup E] [Module K E]
@@ -103,9 +117,8 @@ theorem trailingCoeff_charpoly_of_isCompl {K E : Type*} [Field K] [AddCommGroup 
     have hX : (X : E) ∈ LinearMap.ker f := hker ▸ X.property
     rw [LinearMap.mem_ker] at hX
     simpa [LinearMap.coe_restrict_apply] using hX
-  refine ⟨hdet0, ?_⟩
-  rw [charpoly_eq_mul_of_isCompl hcompl hL hC, Polynomial.trailingCoeff_mul, hzL,
-    trailingCoeff_charpoly_zero, one_mul, trailingCoeff_charpoly_of_det_ne_zero hdet0]
+  exact ⟨hdet0, trailingCoeff_charpoly_of_isCompl_of_isNilpotent hcompl hL hC
+    (hzL ▸ IsNilpotent.zero) hdet0⟩
 
 /-- Continuity of `x ↦ det (N_x|_C)` for a family `N_x` of endomorphisms of `E` stabilizing `C`,
 when `E` embeds linearly into a finite-dimensional space `A` with its module topology and

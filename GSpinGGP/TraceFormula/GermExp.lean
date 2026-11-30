@@ -23,7 +23,8 @@ Waldspurger 2010 §3.1, `𝔤 = 𝔷 ⊕ 𝔤⁰`):
 * `χ = 1` on `e^{𝔷}` near `0`;
 * `exists_nhds_hasGermExpansion_of_lie`: the local expansion of `θ'` at `X` gives one of `θ` at
   `y`;
-* `exists_isOrbitMeasure_isJHat_of_mem_nilReg`: regular orbits of `𝔤⁰_X` carry a genuine `ĵ`;
+* `exists_isOrbitMeasure_isJHat_of_mem_nilReg`: regular orbits of `𝔤⁰_X` carry a genuine `ĵ`
+  (a consequence of the uniqueness axiom `germLie_unique_SO`, not a construction);
 * `exists_nhds_germ_eq_germLie0_of_regular`, `exists_nhds_germ_eq_germLie0`: the germs agree
   (the equivariance of `θ` is only needed at points `e^{X'}`, `X'` regular).
 -/
@@ -369,7 +370,12 @@ theorem restrictForm_lieCentralizer_lieZero_nondegenerate {D : d.ambient} (hD : 
 expansion at `D` and `O ∈ Nil_reg(𝔤⁰_D)`, the orbit measure of `O` and a function representing its
 Fourier transform exist.  Otherwise `ĵ(O, ·) = 0` on the regular set
 (`jHat_eq_zero_of_not_exists`), so changing the coefficient of `O` gives a second expansion,
-against the uniqueness of regular coefficients (`germLie0_unique`). -/
+against the uniqueness of regular coefficients (`germLie0_unique`).
+
+This existence is not a construction: it is a consequence of the uniqueness axiom
+`germLie_unique_SO` (see its docstring), which is where Harish-Chandra's orbit measures enter.
+The hypothesis on `θ'` is stated because the callers have it; it is not essential (`θ' = 0` has
+the expansion with coefficients `0`). -/
 theorem exists_isOrbitMeasure_isJHat_of_mem_nilReg (hW : ¬ IsHypPlane d.QW)
     (hV : ¬ IsHypPlane d.QV) {θ' : ↥d.lieZero → ℂ} {D : d.ambient} (hD : D ∈ d.lieZero)
     (hss : IsSS F D) {c' : NilOrbit (lieGrpCentralizer d.G D) (lieCentralizer d.lieZero D) → ℂ}

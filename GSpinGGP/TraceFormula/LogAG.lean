@@ -70,66 +70,15 @@ theorem eventually_exists_sub_mem_lieH0_of_mul_AG (hW : ¬ IsHypPlane d.QW)
       (((a * h : ↥d.G) : d.ambientˣ) : d.ambient) = expA F W →
       ∃ t₁ t₂ : F, W - (algebraMap F (CliffordAlgebra d.QW) t₁,
         algebraMap F (CliffordAlgebra d.QV) t₂) ∈ d.lieH0 := by
-  haveI : IsModuleTopology F (Module.End F d.V) := ⟨rfl⟩
-  haveI := isTopologicalRing_of_moduleTopology F (Module.End F d.V)
-  haveI : Module.Finite F (Module.End F d.V × Module.End F d.V) := inferInstance
-  haveI : IsModuleTopology F (Module.End F d.V × Module.End F d.V) := inferInstance
-  obtain ⟨U₂, hU₂, hR⟩ :=
-    exists_nhds_mem_of_expA_mem F (A := Module.End F d.V × Module.End F d.V)
-  have hp1 := eventually_map_expA (F := F) (A := Module.End F d.V × Module.End F d.V)
-    (LinearMap.fst F (Module.End F d.V) (Module.End F d.V)) (fun X n => Prod.pow_fst X n)
-  have hp2 := eventually_map_expA (F := F) (A := Module.End F d.V × Module.End F d.V)
-    (LinearMap.snd F (Module.End F d.V) (Module.End F d.V)) (fun X n => Prod.pow_snd X n)
   let φ := CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ)
-  -- the subalgebra `R ⊆ End V × End V`
-  let S := flagStabEnd d.flag
-  let R : Subalgebra F (Module.End F d.V × Module.End F d.V) :=
-    { carrier := {p | p ∈ S.prod S ∧ p.2 - p.1 ∈ flagRaising d.flag}
-      mul_mem' := by
-        rintro p q ⟨hp, hp3⟩ ⟨hq, hq3⟩
-        refine ⟨(S.prod S).mul_mem hp hq, ?_⟩
-        have e : (p * q).2 - (p * q).1 = (p.2 - p.1) * q.2 + p.1 * (q.2 - q.1) := by
-          simp only [Prod.snd_mul, Prod.fst_mul]; rw [sub_mul, mul_sub]; abel
-        rw [e]
-        exact add_mem (mul_mem_flagRaising_of_mem_flagRaising hp3 hq.2)
-          (mul_mem_flagRaising_of_mem_flagStabEnd hp.1 hq3)
-      add_mem' := by
-        rintro p q ⟨hp, hp3⟩ ⟨hq, hq3⟩
-        refine ⟨(S.prod S).add_mem hp hq, ?_⟩
-        have e : (p + q).2 - (p + q).1 = (p.2 - p.1) + (q.2 - q.1) := by
-          simp only [Prod.snd_add, Prod.fst_add]; abel
-        rw [e]; exact add_mem hp3 hq3
-      algebraMap_mem' := fun c => by
-        refine ⟨(S.prod S).algebraMap_mem c, ?_⟩
-        rw [Prod.algebraMap_apply, sub_self]; exact zero_mem _ }
-  -- the continuous linear maps `W ↦ (ad φ W₁, ad W₂)` and `W ↦ φ W₁`
-  let ψl : d.ambient →ₗ[F] Module.End F d.V × Module.End F d.V :=
-    ((adV d.QV) ∘ₗ φ.toLinearMap ∘ₗ LinearMap.fst F _ _).prod
-      ((adV d.QV) ∘ₗ LinearMap.snd F _ _)
-  have hψc : Continuous ψl := IsModuleTopology.continuous_of_linearMap _
-  let M : d.ambient →ₗ[F] CliffordAlgebra d.QV := φ.toLinearMap ∘ₗ LinearMap.fst F _ _
-  have hMc : Continuous M := IsModuleTopology.continuous_of_linearMap _
-  have e1 := (hψc.tendsto' 0 0 (map_zero _)).eventually
-    ((hp1.and hp2).and (show ∀ᶠ p in 𝓝 (0 : Module.End F d.V × Module.End F d.V), p ∈ U₂ from hU₂))
-  have hmap := eventually_map_expA (F := F) (A := CliffordAlgebra d.QW)
-    (B := CliffordAlgebra d.QV) φ.toLinearMap (fun X n => map_pow φ X n)
-  have e2 := (_root_.continuous_fst.tendsto (0 : d.ambient)).eventually hmap
-  have e3 := (hMc.tendsto' 0 0 (map_zero M)).eventually
-    (eventually_specP_eq_expA_adV (F := F) d.QV)
-  have e4 := (_root_.continuous_snd.tendsto (0 : d.ambient)).eventually
-    (eventually_specP_eq_expA_adV (F := F) d.QV)
-  filter_upwards [e1, e2, e3, e4, eventually_expA_ambient d, eventually_mem_lie_of_expA_mem d]
-    with W h1 h2 h3 h4 h0 hlie a ha h hH hh
+  filter_upwards [d.eventually_adV_sub_mem_flagRaising, eventually_expA_ambient d,
+    eventually_mem_lie_of_expA_mem d] with W hAd h0 hlie a ha h hH hh
   set g : ↥d.G := a * h with hgdef
   obtain ⟨hAs, hAi⟩ := d.specP_snd_eq_one_and_specP_incl_fst_eq_one_of_mem_AG hW hV ha
   have hfst : (((d.fst g : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) =
       expA F W.1 := by rw [← h0.1, ← hh]; rfl
   have hsnd : (((d.snd g : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) =
       expA F W.2 := by rw [← h0.2, ← hh]; rfl
-  have hincl : (((d.incl (d.fst g) : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ) :
-      CliffordAlgebra d.QV) = φ (((d.fst g : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) :
-        CliffordAlgebra d.QW) := by
-    rw [incl, GSpin.coe_map]
   -- split `Wᵢ = aᵢ + Sᵢ`
   have hW1 : W.1 ∈ Submodule.span F {(1 : CliffordAlgebra d.QW)} ⊔ (soSub d.QW).toSubmodule := by
     rw [← gspin_eq_span_one_sup_soSub]; exact (hlie g hh).1
@@ -153,24 +102,11 @@ theorem eventually_exists_sub_mem_lieH0_of_mul_AG (hW : ¬ IsHypPlane d.QW)
     rw [hgdef, map_mul, map_mul, map_mul, hAi, one_mul]
   have hPs : specP d.QV (d.snd g) = specP d.QV (d.snd h) := by
     rw [hgdef, map_mul, map_mul, hAs, one_mul]
-  have hPa : ((specP d.QV (d.incl (d.fst g)) : d.V ≃ₗ[F] d.V) : Module.End F d.V) =
-      expA F (adV d.QV (φ W.1)) := by
-    refine h3 (show φ W.1 ∈ gspin d.QV by rw [hφW1]; exact add_mem (hone c₁) hφS₁.1) _ ?_
-    rw [hincl, hfst]; exact h2
-  have hPb : ((specP d.QV (d.snd g) : d.V ≃ₗ[F] d.V) : Module.End F d.V) =
-      expA F (adV d.QV W.2) :=
-    h4 (by rw [← hW2e]; exact add_mem (hone c₂) hS₂'.1) _ hsnd
-  have hψW : ψl W = (adV d.QV (φ W.1), adV d.QV W.2) := rfl
-  have hRexp : expA F (ψl W) ∈ R := by
-    rw [show expA F (ψl W) = (expA F (ψl W).1, expA F (ψl W).2) from Prod.ext h1.1.1 h1.1.2,
-      hψW]
-    dsimp only
-    rw [← hPa, ← hPb, hPi, hPs]
-    exact ⟨⟨specP_mem_flagStabEnd (d.incl_mem_flagStab _),
-      specP_mem_flagStabEnd (d.snd_mem_flagStab hH)⟩,
-      d.specP_snd_sub_specP_incl_fst_mem_flagRaising hH⟩
-  have hI : adV d.QV W.2 - adV d.QV (φ W.1) ∈ flagRaising d.flag := by
-    have := (hR _ h1.2 R hRexp).2; rwa [hψW] at this
+  have hI : adV d.QV W.2 - adV d.QV (φ W.1) ∈ flagRaising d.flag :=
+    hAd (by rw [hφW1]; exact add_mem (hone c₁) hφS₁.1)
+      (by rw [← hW2e]; exact add_mem (hone c₂) hS₂'.1) (d.fst g) (d.snd g) hfst hsnd
+      (by rw [hPs]; exact specP_mem_flagStabEnd (d.snd_mem_flagStab hH))
+      (by rw [hPs, hPi]; exact d.specP_snd_sub_specP_incl_fst_mem_flagRaising hH)
   have had : adV d.QV (S₂ - φ S₁) = adV d.QV W.2 - adV d.QV (φ W.1) := by
     rw [hφW1, ← hW2e, map_add, map_add, adV_algebraMap, adV_algebraMap, map_sub]; abel
   refine ⟨c₁, c₂, ⟨⟨?_, ?_⟩, ?_⟩⟩

@@ -9,7 +9,7 @@ import GSpinGGP.TraceFormula.SpinorNorm
 # The regular set under conjugation and under `A_G(F)`
 
 * `conj_mem_regularSet`: `G_reg(F)` is stable under conjugation by `G(F)` (from `Ad(G)`-stability of
-  `gspin`, `conj_mem_regularSet_of_ad`).
+  `gspin`, `conj_mem_regularSet_of_ad`; on the Lie algebra side `isRegularSS_conj_of_ad`).
 * `mul_mem_regularSet_of_mem_AG`, `mul_mem_ellRegSet_of_mem_AG`, `conj_mem_ellRegSet`: `G_reg(F)`
   and `G_ell,reg(F)` are stable under `A_G(F)` (elements of `A_G(F)` are semisimple and commute
   with `𝔤`, `splitCentralGSpin_spec`), and `G_ell,reg(F)` under conjugation.
@@ -29,50 +29,48 @@ namespace GSpinGGP
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 
-/-- The regular semisimple set is stable under conjugation by `G`, provided `𝔤` is
-`Ad(G)`-stable (Thesis §2.1): `x ↦ g x g⁻¹` conjugates left multiplication (so preserves
+/-- The regular semisimple set of a Lie algebra `𝔤` is stable under conjugation by a group `G`
+normalizing `𝔤` (Thesis §2.1): `x ↦ g x g⁻¹` conjugates left multiplication (so preserves
 semisimplicity) and carries `𝔤_x` isomorphically onto `𝔤_{g x g⁻¹}`. -/
+theorem isRegularSS_conj_of_ad {A : Type*} [Ring A] [Algebra F A] (G : Subgroup Aˣ)
+    (𝔤 : LieSubalgebra F A)
+    (hAd : ∀ g : ↥G, ∀ X ∈ 𝔤, ((g : Aˣ) : A) * X * ((g⁻¹ : Aˣ) : A) ∈ 𝔤)
+    (g : ↥G) {z : A} (hz : IsRegularSS 𝔤 z) :
+    IsRegularSS 𝔤 (((g : Aˣ) : A) * z * ((g⁻¹ : Aˣ) : A)) := by
+  obtain ⟨hss, hab⟩ := hz
+  set u : Aˣ := (g : Aˣ)
+  refine ⟨(isSS_units_conj u z).2 hss, ⟨fun X Y => ?_⟩⟩
+  obtain ⟨X, hX⟩ := X
+  obtain ⟨Y, hY⟩ := Y
+  rw [mem_lieCentralizer] at hX hY
+  have hmem : ∀ W : A, W ∈ 𝔤 → (u : A) * z * ((u⁻¹ : Aˣ) : A) * W =
+      W * ((u : A) * z * ((u⁻¹ : Aˣ) : A)) →
+      ((u⁻¹ : Aˣ) : A) * W * (u : A) ∈ lieCentralizer 𝔤 z := by
+    intro W hW hWc
+    rw [mem_lieCentralizer]
+    refine ⟨?_, ?_⟩
+    · have := hAd g⁻¹ W hW
+      simpa using this
+    · have h2 := congrArg (fun T => ((u⁻¹ : Aˣ) : A) * T * (u : A)) hWc
+      simp only [mul_assoc, Units.inv_mul, mul_one, Units.inv_mul_cancel_left] at h2
+      simpa [mul_assoc] using h2
+  have h0 := hab.trivial ⟨_, hmem X hX.1 hX.2⟩ ⟨_, hmem Y hY.1 hY.2⟩
+  rw [Subtype.ext_iff, LieSubalgebra.coe_bracket] at h0
+  apply Subtype.ext
+  rw [LieSubalgebra.coe_bracket]
+  simp only [Ring.lie_def, ZeroMemClass.coe_zero] at h0 ⊢
+  have h3 := congrArg (fun T => (u : A) * T * ((u⁻¹ : Aˣ) : A)) h0
+  simp only [mul_sub, sub_mul, mul_assoc, Units.mul_inv_cancel_left, Units.mul_inv, mul_one,
+    mul_zero, zero_mul] at h3
+  simpa [mul_assoc] using h3
+
+/-- The regular semisimple set is stable under conjugation by `G`, provided `𝔤` is
+`Ad(G)`-stable (Thesis §2.1; `isRegularSS_conj_of_ad`). -/
 theorem conj_mem_regularSet_of_ad {A : Type*} [Ring A] [Algebra F A] (G : Subgroup Aˣ)
     (𝔤 : LieSubalgebra F A)
     (hAd : ∀ g : ↥G, ∀ X ∈ 𝔤, ((g : Aˣ) : A) * X * ((g⁻¹ : Aˣ) : A) ∈ 𝔤)
-    (g y : ↥G) (hy : y ∈ regularSet G 𝔤) : g * y * g⁻¹ ∈ regularSet G 𝔤 := by
-  obtain ⟨hss, hab⟩ := hy
-  set u : Aˣ := (g : Aˣ)
-  set z : A := ((y : Aˣ) : A)
-  have hc : (((g * y * g⁻¹ : ↥G) : Aˣ) : A) = (u : A) * z * ((u⁻¹ : Aˣ) : A) := rfl
-  refine ⟨?_, ?_⟩
-  · -- semisimplicity is invariant under conjugation by the linear equivalence `L_u`
-    let e : A ≃ₗ[F] A := LinearEquiv.ofLinearMap (LinearMap.mulLeft F (u : A))
-      (LinearMap.mulLeft F ((u⁻¹ : Aˣ) : A)) (by ext; simp [← mul_assoc]) (by ext; simp [← mul_assoc])
-    change IsSS F (((g * y * g⁻¹ : ↥G) : Aˣ) : A)
-    rw [hc]
-    refine (LinearEquiv.isSemisimple_iff (f := LinearMap.mulLeft F z) _ e ?_).1 hss
-    ext w
-    simp [e, mul_assoc]
-  · refine ⟨fun X Y => ?_⟩
-    obtain ⟨X, hX⟩ := X
-    obtain ⟨Y, hY⟩ := Y
-    rw [mem_lieCentralizer, hc] at hX hY
-    have hmem : ∀ W : A, W ∈ 𝔤 → (u : A) * z * ((u⁻¹ : Aˣ) : A) * W =
-        W * ((u : A) * z * ((u⁻¹ : Aˣ) : A)) →
-        ((u⁻¹ : Aˣ) : A) * W * (u : A) ∈ lieCentralizer 𝔤 z := by
-      intro W hW hWc
-      rw [mem_lieCentralizer]
-      refine ⟨?_, ?_⟩
-      · have := hAd g⁻¹ W hW
-        simpa using this
-      · have h2 := congrArg (fun T => ((u⁻¹ : Aˣ) : A) * T * (u : A)) hWc
-        simp only [mul_assoc, Units.inv_mul, mul_one, Units.inv_mul_cancel_left] at h2
-        simpa [mul_assoc] using h2
-    have h0 := hab.trivial ⟨_, hmem X hX.1 hX.2⟩ ⟨_, hmem Y hY.1 hY.2⟩
-    rw [Subtype.ext_iff, LieSubalgebra.coe_bracket] at h0
-    apply Subtype.ext
-    rw [LieSubalgebra.coe_bracket]
-    simp only [Ring.lie_def, ZeroMemClass.coe_zero] at h0 ⊢
-    have h3 := congrArg (fun T => (u : A) * T * ((u⁻¹ : Aˣ) : A)) h0
-    simp only [mul_sub, sub_mul, mul_assoc, Units.mul_inv_cancel_left, Units.mul_inv, mul_one,
-      mul_zero, zero_mul] at h3
-    simpa [mul_assoc] using h3
+    (g y : ↥G) (hy : y ∈ regularSet G 𝔤) : g * y * g⁻¹ ∈ regularSet G 𝔤 :=
+  isRegularSS_conj_of_ad G 𝔤 hAd g hy
 
 namespace GGPData
 

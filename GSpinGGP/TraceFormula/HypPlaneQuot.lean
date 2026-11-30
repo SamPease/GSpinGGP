@@ -26,7 +26,9 @@ namespace GGPData
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F] (d : GGPData F)
 
-/-- `G(F) → SO(V)(F)`, `(a, b) ↦ P(b)`: the second component of `toGbar`. -/
+/-- `G(F) → SO(V)(F)`, `(a, b) ↦ P(b)`: the second component of `toGbar`.  For `g = (t, g_V)` it
+gives the same class in `U(F)SO(W)(F)\SO(V)(F)` as the map `Φ(t, g) = t⁻¹ g` of the descent when `W`
+is a hyperbolic plane, since `P(t) ∈ SO(W)(F)`. -/
 def toSOV : ↥d.G →* ↥d.luoOf.SOV :=
   (d.luoOf.unitSnd.comp d.toGbarU).codRestrict d.luoOf.SOV fun g => (d.toGbarU_mem g).2
 
@@ -70,20 +72,19 @@ theorem toSOV_eq_one_iff (hW : IsHypPlane d.QW) {g : ↥d.G} : d.toSOV g = 1 ↔
       trivial
     · show d.snd g ∈ splitCentralGSpin d.QV
       rw [← hc]; exact scalarGSpin_mem_splitCentralGSpin d.QV c
-  · rintro ⟨⟨a, b⟩, ⟨-, hb⟩, rfl⟩
+  · intro hg
     have hV : ¬ IsHypPlane d.QV := fun h => by
       have h1 := h.1
       have h2 := hW.1
       simp only [GGPData.V, Module.finrank_prod, Module.finrank_fin_fun] at h1 h2
       omega
-    have hb' : b ∈ (scalarGSpin d.QV).range := by
-      unfold splitCentralGSpin at hb; rwa [ite_eq_right_of_eq_false _ _ (eq_false hV)] at hb
-    obtain ⟨c, rfl⟩ := hb'
     apply Subtype.ext
     apply Units.ext
     rw [toSOV_val]
-    change (specP d.QV (scalarGSpin d.QV c)).toLinearMap = 1
-    rw [specP_scalarGSpin_eq_one]
+    have h := congrArg (fun p : ↥(SOGrp d.QV) => (p : d.V ≃ₗ[F] d.V))
+      (d.Pbar_snd_eq_one_of_mem_AG hV hg)
+    change specP d.QV (d.snd g) = 1 at h
+    rw [h]
     rfl
 
 /-- `G(F) → SO(V)(F)` is onto (Hilbert 90: `Pbar_surjective`). -/
@@ -157,7 +158,7 @@ theorem map_H_toSOV : d.H.map d.toSOV = d.luoOf.UHbar := by
     rw [hgu]; exact hyu
 
 /-- `toSOV` is constant on `A_G(F)`-cosets when `W` is a hyperbolic plane. -/
-theorem toSOV_out_mk (hW : IsHypPlane d.QW) (g : ↥d.G) :
+private theorem toSOV_out_mk (hW : IsHypPlane d.QW) (g : ↥d.G) :
     d.toSOV (Quotient.out (QuotientGroup.mk g : d.GmodAG)) = d.toSOV g := by
   obtain ⟨⟨a, ha⟩, he⟩ := QuotientGroup.mk_out_eq_mul d.AG g
   rw [he, map_mul, (d.toSOV_eq_one_iff hW).2 ha, mul_one]

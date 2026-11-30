@@ -19,8 +19,8 @@ to `1`.  Closeness to `1` in an ultrametric norm makes `u` an isometry, hence an
   `|det((e^A − 1)|_{Im(e^A − 1)})|_F = |det(A|_{Im A})|_F` for `A` near `0`;
 * `eventually_absF_trailingCoeff_charpoly_one_sub_expA`: the trailing coefficients of the
   characteristic polynomials of `1 − e^A` and of `A` have the same absolute value, for `A` near `0`
-  (through the Fitting decomposition of `A`,
-  `trailingCoeff_charpoly_of_isCompl_of_isNilpotent`).
+  (through the Fitting decomposition of `A`, `trailingCoeff_charpoly_of_isCompl_of_isNilpotent` in
+  `Foundations/Determinant.lean`).
 
 This is the comparison `Δ(e^X) = Δ(X)` of the Lie algebra descent (Thesis §6.5, (6.5.9)), and the
 determinant part of `D^G(e^X) = D^G(X)` (Thesis §2.1).
@@ -98,23 +98,6 @@ theorem norm_map_eq_of_norm_sub_lt [IsUltrametricDist E] {T : E →ₗ[𝕜] E}
   rw [h, max_eq_left (hT v hv).le]
 
 end Isometry
-
-section Fitting
-
-variable {K E : Type*} [Field K] [AddCommGroup E] [Module K E] [FiniteDimensional K E]
-
-/-- **Trailing coefficient from a nilpotent/invertible splitting**: if `E = P ⊕ R` with both
-summands `f`-stable, `f` nilpotent on `P` and invertible on `R`, the trailing coefficient of the
-characteristic polynomial of `f` is `(−1)^{dim R} det(f|_R)`. -/
-theorem trailingCoeff_charpoly_of_isCompl_of_isNilpotent {f : Module.End K E}
-    {P R : Submodule K E} (h : IsCompl P R) (hP : ∀ v ∈ P, f v ∈ P) (hR : ∀ v ∈ R, f v ∈ R)
-    (hnil : IsNilpotent (f.restrict hP)) (hdet : LinearMap.det (f.restrict hR) ≠ 0) :
-    f.charpoly.trailingCoeff = (-1) ^ Module.finrank K R * LinearMap.det (f.restrict hR) := by
-  rw [charpoly_eq_mul_of_isCompl h hP hR, Polynomial.trailingCoeff_mul,
-    hnil.charpoly_eq_X_pow_finrank, Polynomial.trailingCoeff_X_pow, one_mul,
-    trailingCoeff_charpoly_of_det_ne_zero hdet]
-
-end Fitting
 
 section Uniform
 

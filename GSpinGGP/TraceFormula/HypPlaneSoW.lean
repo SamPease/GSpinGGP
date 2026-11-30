@@ -52,7 +52,7 @@ theorem soW_commute {Y Z : L.EndW} (hY : Y ∈ L.soW) (hZ : Z ∈ L.soW) : Y * Z
     rw [hZf', map_smul, hYf', map_smul, hZf', smul_comm]
 
 /-- `Y² = α² · 1` for `Y ∈ so(W)`, with `α = polar(Y f, f')`. -/
-theorem mul_self_of_mem_soW {Y : L.EndW} (hY : Y ∈ L.soW) :
+private theorem mul_self_of_mem_soW {Y : L.EndW} (hY : Y ∈ L.soW) :
     Y * Y = (polar L.QW (L.asW Y f) f' ^ 2) • (1 : L.EndW) := by
   have hdim : Module.finrank F L.W = 2 := hW.1
   obtain ⟨hYf, hYf'⟩ := asW_hypPair_of_mem_soW hW hY hf hf' hp
@@ -65,7 +65,7 @@ theorem mul_self_of_mem_soW {Y : L.EndW} (hY : Y ∈ L.soW) :
     rw [hYf', map_smul, hYf', smul_smul, _root_.sq, neg_mul_neg]
 
 /-- `Y^n f = α^n f` for `Y ∈ so(W)`. -/
-theorem pow_apply_of_mem_soW {Y : L.EndW} (hY : Y ∈ L.soW) (n : ℕ) :
+private theorem pow_apply_of_mem_soW {Y : L.EndW} (hY : Y ∈ L.soW) (n : ℕ) :
     L.asW (Y ^ n) f = polar L.QW (L.asW Y f) f' ^ n • f := by
   obtain ⟨hYf, -⟩ := asW_hypPair_of_mem_soW hW hY hf hf' hp
   set α := polar L.QW (L.asW Y f) f'
@@ -214,7 +214,7 @@ theorem nilOrbit_eq_zeroOrbit_of_le_soW (Gx : Subgroup L.EndWˣ) {𝔤 : LieSuba
 open HypVAux in
 /-- On `𝔤_X = so(W)`, `Σ_O c_O ĵ(O, Y) = c_{0}` (the zero orbit is the only one and
 `ĵ(0, ·) = 1`). -/
-theorem finsum_jHat_lieCentralizer (ψ : NontrivialAddChar F) {X : L.EndW} (hX : X ∈ L.soW)
+private theorem finsum_jHat_lieCentralizer (ψ : NontrivialAddChar F) {X : L.EndW} (hX : X ∈ L.soW)
     (c : NilOrbit (lieGrpCentralizer L.SOW X) (lieCentralizer L.soW X) → ℂ) {Y : L.EndW}
     (hY : Y ∈ lieCentralizer L.soW X) :
     ∑ᶠ O, c O * jHat (lieGrpCentralizer L.SOW X) (lieCentralizer L.soW X) L.bW ψ O Y =

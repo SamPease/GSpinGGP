@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.TraceFormula.ExpCompatT
 import GSpinGGP.TraceFormula.ExpConjSmall
 import GSpinGGP.TraceFormula.LuoTorus
+import GSpinGGP.Foundations.MeasureGluing
 
 /-!
 # `dX` on `𝔱⁰(F)` and the probability measure of `T(F)/A_{G,H}(F)` on conjugates of a small ball
@@ -15,7 +16,6 @@ For a torus `T = T_x` of `Γ(G,H)` the measure `measLieTorus T` on `𝔱⁰(F)` 
 `GSpin(W)(F)`-conjugate into a fixed neighbourhood `ω₀` of `0`, with `ω₀` independent of the torus
 (the torus analogue of `TraceFormula/MeasH0Conj.lean`):
 
-* `mem_torusOf_of_expA`: `e^X ∈ T_x` as soon as `e^X ∈ GSpin(W)(F)`, for `X ∈ 𝔱⁰`;
 * `exists_nhds_exists_mem_torusOf_eq_expA_conj`, `exists_nhds_exists_conj_sub_mem_lieTorus`:
   the `exp` and `log` directions between `g⁻¹ 𝔱⁰ g` and `g⁻¹ T g` near `0`, uniformly in `g` and
   in the torus;
@@ -25,7 +25,8 @@ For a torus `T = T_x` of `Γ(G,H)` the measure `measLieTorus T` on `𝔱⁰(F)` 
   the ball by one `g` (the explicit-radius chart `exists_expA_chart_of_dual` for `T(F)` embedded
   by `t ↦ g⁻¹ t g`, and uniqueness of Haar measures);
 * `measurableSet_image_and_measLieTorus_eq_probHaar_image_of_conj_small`: the identity for every
-  `S` conjugate into the ball element by element (countable gluing);
+  `S` conjugate into the ball element by element (countable gluing,
+  `measurableSet_and_measure_eq_of_subset_iUnion`);
 * `measurableSet_image_and_measLieTorus_eq_probHaar_image_of_diagLie_conj_small`: the same for
   `S` whose elements `X` have `(X, X) ∈ 𝔤⁰(F)` conjugate into a small ball by `G(F)` (the
   smallness condition of the descent neighbourhoods of `TraceFormula/DescentNbhd.lean`).
@@ -47,39 +48,6 @@ variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 namespace GGPData
 
 variable (d : GGPData F)
-
-/-- **`e^X ∈ T_x` for `X ∈ 𝔱⁰` with `e^X ∈ GSpin(W)(F)`** (no smallness): `e^X` commutes with
-`x`, as `X` does, and fixes `W'_x`, as `X` kills it. -/
-theorem mem_torusOf_of_expA {x : ↥(GSpin d.QW)} {X : CliffordAlgebra d.QW}
-    (hX : X ∈ d.lieTorus (d.torusOf x)) {g : ↥(GSpin d.QW)}
-    (hg : ((g : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) = expA F X) :
-    g ∈ d.torusOf x := by
-  set T := d.torusOf x with hT
-  have hxT : x ∈ T := d.self_mem_torusOf x
-  have hcomm : ∀ y : CliffordAlgebra d.QW, Commute y X → Commute y (expA F X) :=
-    fun y h => commute_expA_of_commute (F := F) h
-  refine ⟨Subgroup.mem_centralizer_iff.mpr fun h hh => ?_, fun w hw => ?_⟩
-  · rw [Set.mem_singleton_iff] at hh
-    subst hh
-    apply Subtype.ext
-    apply Units.ext
-    simp only [Subgroup.coe_mul, Units.val_mul]
-    rw [hg]
-    exact (hcomm _ (hX.2.1 h hxT)).eq
-  · have hwc : w ∈ commonFixed T := by
-      refine (Submodule.mem_iInf _).mpr fun t => ?_
-      have := t.2.2 w hw
-      exact LinearMap.mem_ker.mpr (by simp [this])
-    have had := hX.2.2 w hwc
-    have hc : Commute (CliffordAlgebra.ι d.QW w) X := by
-      have := ι_adV hX.1.1 w
-      rw [had, map_zero] at this
-      exact (sub_eq_zero.mp this.symm).symm
-    apply CliffordAlgebra.ι_injective d.QW
-    have e : ((g : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) * CliffordAlgebra.ι d.QW w =
-        CliffordAlgebra.ι d.QW w * ((g : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) := by
-      rw [hg]; exact (hcomm _ hc).eq.symm
-    rw [ι_specP, e, mul_assoc, Units.mul_inv, mul_one]
 
 /-- **`e^X ∈ T_x` for `X ∈ 𝔱⁰` conjugate to a small element**, uniformly in `x`: if
 `X = g Y g⁻¹` with `g ∈ GSpin(W)(F)` and `Y` near `0`, then `Y ∈ so_Cliff(W)`, `e^Y ∈ GSpin(W)(F)`
@@ -260,20 +228,11 @@ theorem exists_nhds_measLieTorus_eq_probHaar_image_of_conj_mem :
   letI := isTopologicalRing_of_moduleTopology F (CliffordAlgebra d.QW)
   haveI := t2Space_of_moduleTopology F (CliffordAlgebra d.QW)
   -- the linear form `p` with `p(t·1) = t` vanishing on `so_Cliff(W)`
-  have hA1 : (1 : CliffordAlgebra d.QW) ∉ (soSub d.QW).toSubmodule := fun h =>
-    one_ne_zero (eq_zero_of_algebraMap_mem_soSub (a := (1 : F))
-      (by rw [RingHom.map_one]; exact h))
-  obtain ⟨f, hf1, hf0⟩ := Submodule.exists_dual_map_eq_bot_of_notMem hA1 inferInstance
-  set p : CliffordAlgebra d.QW →ₗ[F] F := (f 1)⁻¹ • f with hpdef
-  have hp0 : ∀ X ∈ soSub d.QW, p X = 0 := by
-    intro X hX
-    have : f X ∈ (soSub d.QW).toSubmodule.map f := Submodule.mem_map_of_mem hX
-    rw [hf0, Submodule.mem_bot] at this
-    simp [hpdef, this]
-  have hpt : ∀ t : F, p (algebraMap F (CliffordAlgebra d.QW) t) = t := by
-    intro t
-    rw [Algebra.algebraMap_eq_smul_one, map_smul, smul_eq_mul]
-    simp [hpdef, hf1]
+  obtain ⟨p, hpt, hp0'⟩ :=
+    exists_dual_algebraMap_eq_of_one_notMem (𝔤 := (soSub d.QW).toSubmodule) fun h =>
+      one_ne_zero (eq_zero_of_algebraMap_mem_soSub (a := (1 : F))
+        (by rw [RingHom.map_one]; exact h))
+  have hp0 : ∀ X ∈ soSub d.QW, p X = 0 := hp0'
   -- the uniform neighbourhoods and the radius
   obtain ⟨Ue, hUe, hexpT⟩ := d.exists_nhds_exists_mem_torusOf_eq_expA_conj
   obtain ⟨Ul, hUl, hlogT⟩ := d.exists_nhds_exists_conj_sub_mem_lieTorus
@@ -546,18 +505,17 @@ theorem measurableSet_image_and_measLieTorus_eq_probHaar_image_of_conj_small :
   intro S hS hSc
   obtain ⟨_, _, _, _, _⟩ := submodule_topology (d.lieTorus T.1)
   set ω := interior (ω₁ ∩ ω₂) with hωdef
-  set img : Set ↥(d.lieTorus T.1) → Set (d.TorusQuot T.1) := fun S => {q | ∃ X ∈ S, ∃ t : ↥T.1,
+  refine measurableSet_and_measure_eq_of_subset_iUnion
+    (fun (X : ↥(d.lieTorus T.1)) (q : d.TorusQuot T.1) => ∃ t : ↥T.1,
       (((t : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) =
-        expA F (X : CliffordAlgebra d.QW) ∧ q = (t : d.TorusQuot T.1)} with himgdef
-  change MeasurableSet (img S) ∧ d.measLieTorus T.1 S = probHaar (d.TorusQuot T.1) (img S)
-  -- the open pieces `O g = {X : g⁻¹ X g ∈ ω}`
-  let O : ↥(GSpin d.QW) → Set ↥(d.lieTorus T.1) := fun g =>
-    {X | (((g : (CliffordAlgebra d.QW)ˣ)⁻¹ : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) *
-      (X : CliffordAlgebra d.QW) * ((g : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) ∈ ω}
-  have hO : ∀ g, IsOpen (O g) := fun g =>
-    isOpen_interior.preimage
-      ((continuous_const.mul continuous_subtypeVal).mul continuous_const)
-  have hSO : S ⊆ ⋃ g, O g := by
+        expA F (X : CliffordAlgebra d.QW) ∧ q = (t : d.TorusQuot T.1))
+    (fun g : ↥(GSpin d.QW) => {X : ↥(d.lieTorus T.1) |
+      (((g : (CliffordAlgebra d.QW)ˣ)⁻¹ : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) *
+        (X : CliffordAlgebra d.QW) * ((g : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) ∈ ω})
+    (fun g => isOpen_interior.preimage
+      ((continuous_const.mul continuous_subtypeVal).mul continuous_const)) hS ?_
+    (fun g P hPm _ hPO => hmeas T g P hPm fun X hX => (interior_subset (hPO hX)).1) ?_
+  · -- the open pieces `{X : g⁻¹ X g ∈ ω}` cover `S`
     intro X hX
     obtain ⟨g, Y, hY, hXY⟩ := hSc X hX
     refine Set.mem_iUnion.mpr ⟨g, ?_⟩
@@ -565,72 +523,15 @@ theorem measurableSet_image_and_measLieTorus_eq_probHaar_image_of_conj_small :
       (X : CliffordAlgebra d.QW) * ((g : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) ∈ ω
     rw [hXY]
     simpa [mul_assoc] using hY
-  rcases S.eq_empty_or_nonempty with rfl | ⟨X₀, hX₀⟩
-  · have : img ∅ = ∅ := by
-      ext q; simp [himgdef]
-    rw [this, measure_empty, measure_empty]
-    exact ⟨MeasurableSet.empty, rfl⟩
-  obtain ⟨Tc, hTc, hTU⟩ := TopologicalSpace.isOpen_iUnion_countable O hO
-  have hTne : Tc.Nonempty := by
-    have := hSO hX₀
-    rw [← hTU] at this
-    obtain ⟨g, hg⟩ := Set.mem_iUnion.mp this
-    exact ⟨g, (Set.mem_iUnion.mp hg).1⟩
-  obtain ⟨gs, rfl⟩ := hTc.exists_eq_range hTne
-  have hSO' : S ⊆ ⋃ n, O (gs n) := by
-    intro X hX
-    have := hSO hX
-    rw [← hTU] at this
-    obtain ⟨g, hg⟩ := Set.mem_iUnion.mp this
-    obtain ⟨⟨n, rfl⟩, hX'⟩ := Set.mem_iUnion.mp hg
-    exact Set.mem_iUnion.mpr ⟨n, hX'⟩
-  -- disjoint measurable pieces
-  set D := disjointed fun n => O (gs n) with hDdef
-  have hDm : ∀ n, MeasurableSet (D n) :=
-    MeasurableSet.disjointed fun n => (hO (gs n)).measurableSet
-  have hDd : Pairwise (Function.onFun Disjoint D) := disjoint_disjointed _
-  set P : ℕ → Set ↥(d.lieTorus T.1) := fun n => S ∩ D n with hPdef
-  have hPm : ∀ n, MeasurableSet (P n) := fun n => hS.inter (hDm n)
-  have hPd : Pairwise (Function.onFun Disjoint P) := fun m n hmn =>
-    (hDd hmn).mono Set.inter_subset_right Set.inter_subset_right
-  have hSP : S = ⋃ n, P n := by
-    rw [← Set.inter_iUnion, hDdef, iUnion_disjointed, Set.inter_eq_left.mpr hSO']
-  have hPω : ∀ n, ∀ X ∈ P n,
-      (((gs n : (CliffordAlgebra d.QW)ˣ)⁻¹ : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) *
-        (X : CliffordAlgebra d.QW) * ((gs n : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) ∈
-        ω₁ := fun n X hX =>
-    (interior_subset (disjointed_subset _ n hX.2)).1
-  have hPimg : ∀ n, MeasurableSet (img (P n)) ∧ d.measLieTorus T.1 (P n) =
-      probHaar (d.TorusQuot T.1) (img (P n)) := fun n => hmeas T (gs n) _ (hPm n) (hPω n)
-  -- the images of the pieces are disjoint
-  have hImgd : Pairwise (Function.onFun Disjoint fun n => img (P n)) := by
-    intro m n hmn
-    rw [Function.onFun, Set.disjoint_left]
-    rintro q ⟨X, hX, t, ht, rfl⟩ ⟨X', hX', t', ht', hq⟩
+  · -- `X ↦ e^X A_{G,H}(F)` is injective on `S`
+    rintro X hX X' hX' q ⟨t, ht, rfl⟩ ⟨t', ht', hq⟩
     have hsmall : ∀ Z ∈ S, ∃ g : ↥(GSpin d.QW), ∃ Y ∈ ω₂,
         (Z : CliffordAlgebra d.QW) = ((g : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) * Y *
           (((g : (CliffordAlgebra d.QW)ˣ)⁻¹ : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) := by
       intro Z hZ
       obtain ⟨g, Y, hY, hZY⟩ := hSc Z hZ
       exact ⟨g, Y, (interior_subset hY).2, hZY⟩
-    have hXX := hinj T.1 X X' X.2.1 X'.2.1 (hsmall X hX.1) (hsmall X' hX'.1) t t' ht ht' hq
-    exact Set.disjoint_left.mp (hPd hmn) hX (by rw [Subtype.ext hXX]; exact hX')
-  have hImgU : img S = ⋃ n, img (P n) := by
-    ext q
-    simp only [himgdef, Set.mem_iUnion, Set.mem_ofPred_eq]
-    constructor
-    · rintro ⟨X, hX, t, ht, rfl⟩
-      rw [hSP] at hX
-      obtain ⟨n, hn⟩ := Set.mem_iUnion.mp hX
-      exact ⟨n, X, hn, t, ht, rfl⟩
-    · rintro ⟨n, X, hX, t, ht, rfl⟩
-      exact ⟨X, hX.1, t, ht, rfl⟩
-  rw [hImgU]
-  refine ⟨MeasurableSet.iUnion fun n => (hPimg n).1, ?_⟩
-  rw [measure_iUnion hImgd fun n => (hPimg n).1]
-  conv_lhs => rw [hSP]
-  rw [measure_iUnion hPd hPm]
-  exact tsum_congr fun n => (hPimg n).2
+    exact Subtype.ext (hinj T.1 X X' X.2.1 X'.2.1 (hsmall X hX) (hsmall X' hX') t t' ht ht' hq)
 
 /-- **The same identity for sets of `X ∈ 𝔱⁰(F)` with `(X, X) ∈ 𝔤⁰(F)` conjugate into a small
 ball by `G(F)`**: the `W`-component of `g Y g⁻¹` is `g_W Y_W g_W⁻¹`, so

@@ -133,6 +133,13 @@ As of November 2026:
   Iwasawa decomposition for the fixer of a special point, the latter stated without proof, applied
   through Waldspurger 2010 §7.1–7.2, stated without proof there, and the Bruhat–Tits
   identification of the buildings of `GSpin` and `SO`; every step is written in the docstring).
+  Two verbatim axioms say slightly more than uniqueness: `germ_unique` and `germLie_unique_SO`
+  (Harish-Chandra's linear independence of the `μ̂_O`, read as uniqueness of the germ coefficients
+  on regular nilpotent orbits) imply that each regular nilpotent orbit carries an orbit measure
+  and a function `ĵ(O, ·)` in the normalization used here, because `ĵ(O, ·)` is defined as `0`
+  when no such measure exists and the coefficients would then not be unique. This existence is
+  part of Harish-Chandra's theory (his statement presupposes `μ_O` and `μ̂_O`); it is not
+  constructed here, and `GGPData.exists_isOrbitMeasure_isJHat_of_mem_nilReg` uses it.
   The axioms on characters (Harish-Chandra, Beuzart-Plessis) and on multiplicity one (Pan Yan) are
   stated, as in their sources, for irreducible admissible smooth representations; the exception is
   `rodier_germ_one` (Rodier, Mœglin–Waldspurger), which is still stated for irreducible tempered
