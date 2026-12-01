@@ -49,7 +49,8 @@ statement to this one:
    `GSpin(W) × GSpin(V)`, and `U` is the group of `F`-points of its unipotent radical.*
    `whittB` is the preimage under `GSpin → SO` of the stabilizer of the flags in
    `SO(W) × SO(V)`, a parabolic subgroup (Thesis §5.1.2); the preimage of a parabolic subgroup
-   under this central isogeny (kernel the central `G_m`) is parabolic. `whittU` (`flagUnip`)
+   under this central surjection (kernel the central torus `G_m × G_m`) is parabolic.
+   `whittU` (`flagUnip`)
    consists of the `g ∈ P` acting trivially on the graded pieces of the flags (so `g` lies over
    the unipotent radical of the stabilizer in `SO`) with `g − 1` nilpotent in the Clifford
    algebra. The preimage in `G(F)` of the unipotent radical of the `SO`-stabilizer is
@@ -65,18 +66,21 @@ statement to this one:
    in `P` (`GGPData.FlagLeviDatum.isLevi`), and `GGPData.IsLevi.leviQuotContinuousMulEquiv`
    gives `M' ≃ₜ* P/U` (the inverse is continuous by `GGPData.IsLevi.continuous_proj`); together
    `GGPData.exists_isLevi_continuousMulEquiv`. Since `M'` is closed in `G(F)`
-   (`isClosed_flagLevi`), its subspace topology is Cartier's topology (§1.2(f)), and `P/U`
-   carries the quotient topology.
+   (`GGPData.IsLevi.isClosed`), its subspace topology is Cartier's topology (§1.2(f); for
+   `G(F)` itself this is the identification already made for
+   `cartier_smoothVectors_dense_admissible`), and `P/U` carries the quotient topology.
 3. *`M'` is the group of `F`-points of a connected reductive `F`-group, namely the centralizer
    `Z_G(A)` of a split torus `A`.* Let `S ⊆ SO(W) × SO(V)` be the split torus acting on the
    weight-`w` space of the splittings by a scalar `t_w` (`t_0 = 1`, `t_{−w} = t_w⁻¹`), and `A`
-   its preimage in `G`; `A` is a split torus (an extension of `S` by the central `G_m`, and
-   commutative, since its commutators lie in the kernel `G_m`, have spinor norm `1`, so lie in
-   `μ₂`, and `A` is connected). Its group of `F`-points is `wtScalar`, which lies in `M'`
+   its preimage in `G`; `A` is a split torus (an extension of `S` by the central
+   `G_m × G_m`, hence connected, and commutative, since its commutators lie in the kernel
+   `G_m × G_m`, have spinor norm `1` in each factor, so lie in `μ₂ × μ₂`, and `A` is connected). Its
+   group of `F`-points is `wtScalar`, which lies in `M'`
    (`wtScalar_le_flagLevi`).
    `M' ⊆ Z_G(A)(F)`: for `g ∈ M'` the image of `g a g⁻¹ a⁻¹` in `SO` is `1`, so
-   `a ↦ g a g⁻¹ a⁻¹` is a homomorphism from `A` to the central `G_m` with values in `μ₂`
-   (spinor norm), hence trivial since `A` is connected. Conversely, an element centralizing `A`
+   `a ↦ g a g⁻¹ a⁻¹` is a homomorphism from `A` to the central `G_m × G_m` with values in
+   `μ₂ × μ₂` (spinor norm), hence trivial since `A` is connected. Conversely, an element
+   centralizing `A`
    has image commuting with `S`, so it preserves the eigenspaces of `S`, which are the weight
    spaces. Cartier, p. 127: "Any parabolic subgroup `P` can be embedded into a parabolic pair",
    where a parabolic pair `(P, A)` is subject to: "If `N` is the unipotent radical of

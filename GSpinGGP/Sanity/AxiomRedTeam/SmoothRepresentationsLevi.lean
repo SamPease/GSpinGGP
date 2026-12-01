@@ -50,7 +50,8 @@ What was tried, and the outcome:
   (2026-12-01).
 
 Not covered: an infinite-dimensional irreducible unitary representation of a nonabelian Levi
-quotient (none can be built here).
+quotient (none can be built here); a concrete instance at a proper parabolic (both concrete data
+above have `P = G`; proper parabolics are covered only through the finite-dimensional lemma).
 -/
 
 open Topology GSpinGGP GSpinGGP.Sanity
