@@ -59,8 +59,8 @@ theorem prod_top_eq_fixedSub_incl (x : GSpin d.QW) :
 /-- `dim V'_x = dim (W'_x ⊕ Z)` for the descended datum. -/
 theorem finrank_restrictFix_V : finrank F (d.restrictFix x hnd).V =
     finrank F ↥((fixedSub x).prod (⊤ : Submodule F d.Z)) := by
-  rw [prod_top_eq_fixedSub_incl, d.finrank_fixedSub_incl, Module.finrank_prod,
-    Module.finrank_fin_fun, Module.finrank_fin_fun]
+  rw [prod_top_eq_fixedSub_incl, ← (d.QVfixIso x).toLinearEquiv.finrank_eq, Module.finrank_prod,
+    Module.finrank_prod, Module.finrank_fin_fun]
 
 set_option maxHeartbeats 400000 in
 /-- **Luo's orbit `O_x` exists at quasi-split points** (Luo §7.1, applied to `(G'_x, H'_x)`):

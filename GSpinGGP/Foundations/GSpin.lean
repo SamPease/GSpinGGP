@@ -4055,11 +4055,6 @@ def QVfixIso (a : GSpin d.QW) :
   right_inv _ := rfl
   map_app' _ := rfl
 
-/-- `dim V'_x = dim W'_x + 2r + 1`. -/
-theorem finrank_fixedSub_incl (x : ↥(GSpin d.QW)) :
-    Module.finrank K (fixedSub (d.incl x)) = Module.finrank K (fixedSub x) + (2 * d.r + 1) := by
-  rw [← (d.QVfixIso x).toLinearEquiv.finrank_eq, Module.finrank_prod, Module.finrank_fin_fun]
-
 /-- `z₀ ⊥ Z_r`, the top of the flag. -/
 theorem zV_zero_mem_orthogonal_top : d.zV 0 ∈ (bform d.QV).orthogonal d.flag.top :=
   d.zV_nonneg_mem_orthogonal_top le_rfl
