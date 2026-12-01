@@ -16,12 +16,13 @@ finitely many irreducible unitary representations `π_i` with `θ_τ = Σ_i θ_{
 `hc_vMult_eq_mult_parInd_of_admissible_finLength`: the conclusion of `hc_vMult_eq_mult_parInd`
 from linear independence of characters (`CharLinIndep`) and that hypothesis for `i_P^G(σ)`.
 
-For `i_P^G(σ)` the hypothesis would follow from admissibility and finite length of the smooth
-induction `i_P^G(σ^∞)` (W. Casselman, *Introduction to the theory of admissible representations of
-p-adic reductive groups*, 1995 notes, Corollary of the Corollary 6.3.8, p. 60), once the smooth
-vectors of `i_P^G(σ)` are identified with `i_P^G(σ^∞)`; neither is proved here.  Admissibility of
-`i_P^G(σ)` is open as well: its `K`-fixed vectors are smooth, so it would follow from admissibility
-of `i_P^G(σ^∞)` and the same identification of smooth vectors.
+For `i_P^G(σ)` the hypothesis follows from finite length of the smooth representation on its
+smooth vectors (`UnitaryRep.exists_fixed_of_isFiniteLength`), and admissibility of `i_P^G(σ)` from
+admissibility of `σ` (`GGPData.isAdmissible_parInd`); the assembled statement is
+`hc_vMult_eq_mult_parInd_of_isAdmissible_isFiniteLength` (`TraceFormula/ParIndFiniteLength.lean`).
+Finite length is printed for the smooth induction `i_P^G(σ^∞)` (W. Casselman, *Introduction to
+the theory of admissible representations of p-adic reductive groups*, 1995 notes, Corollary of the
+Corollary 6.3.8, p. 60), which is not identified here with the smooth vectors of `i_P^G(σ)`.
 -/
 
 noncomputable section
