@@ -562,7 +562,7 @@ theorem unramTwist_σ_ρ_leviQuotEquiv (D : d.ParIndData) (L : d.ReducedLeviDatu
 /-- `M → P/U`, `m ↦ mU`, is continuous. -/
 theorem _root_.GSpinGGP.GGPData.IsLevi.continuous_leviQuotEquiv {FW : IsotropicFlag d.QW} {FV : IsotropicFlag d.QV}
     {M : Subgroup ↥d.G} (hL : d.IsLevi FW FV M) : Continuous hL.leviQuotEquiv :=
-  continuous_quot_mk.comp (continuous_subtypeVal.subtype_mk _)
+  hL.leviQuotContinuousMulEquiv.continuous
 
 /-- **`i_P^G(σ_λ)` is induced from the `M`-side twist**: pulled back to `M` along `M ≅ P/U`, the
 inducing representation of `D.unramTwist L hL ν` is `ReducedLeviDatum.unramTwist` of the

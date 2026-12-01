@@ -3,7 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.TraceFormula.InducedDecomposition
-import GSpinGGP.TraceFormula.LeviRegular
+import GSpinGGP.TraceFormula.Spectral
 import GSpinGGP.GGP.ParIndAdmissible
 import GSpinGGP.Foundations.FiniteLengthFixed
 
@@ -18,6 +18,9 @@ import GSpinGGP.Foundations.FiniteLengthFixed
   `UnitaryRep.exists_fixed_of_isFiniteLength`; linear independence of characters is `charLinIndep`.
 * `exists_leviFactor_of_isAdmissible`: `exists_leviFactor` from the same admissibility hypothesis
   on `σ`.
+* `GGPData.IsTempIndData.isAdmissible_σ`: for a tempered induction datum, `σ` is admissible
+  (Cartier's Corollary 2.3 for the Levi quotient, the literature axiom
+  `cartier_admissible_leviQuot`).
 
 Both hypotheses come from the literature (admissibility of irreducible unitary representations of
 `M`: P. Cartier, *Representations of p-adic groups: a survey*, PSPUM 33 Part 1 (1979), Cor. 2.3,
@@ -25,19 +28,29 @@ p. 133; finite length of parabolic induction: W. Casselman, *Introduction to the
 admissible representations of p-adic reductive groups*, 1995 notes, Corollary of the
 Corollary 6.3.8, p. 60,
 for the smooth induction `i_P^G(σ^∞)`, which is identified with the smooth vectors of `i_P^G(σ)`
-in `ParIndData.smoothIndEquivParInd`; see `hc_vMult_eq_mult_parInd_of_isAdmissible_smoothInd`);
-neither is assumed here.
+in `ParIndData.smoothIndEquivParInd`; see `hc_vMult_eq_mult_parInd_of_isAdmissible_smoothInd`).
+The first is the axiom `cartier_admissible_leviQuot` (for irreducible `σ`); the second is not
+assumed here.
 -/
 
 namespace GSpinGGP
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 
+/-- **`σ` is admissible for a tempered induction datum** (`σ^K` finite-dimensional for every
+compact open `K`): `σ` is irreducible, so `σ^∞` is admissible by Cartier's Corollary 2.3 for the
+Levi quotient (`cartier_admissible_leviQuot`), and `isAdmissible_iff_isAdmissible_smoothRep`. -/
+theorem GGPData.IsTempIndData.isAdmissible_σ {d : GGPData F} {η : CentralCharOn d}
+    {D : d.ParIndData} (hD : d.IsTempIndData η D) : IsAdmissible D.σ :=
+  (isAdmissible_iff_isAdmissible_smoothRep D.σ).2
+    (cartier_admissible_leviQuot d D.FW D.FV D.σ hD.tempered.1)
+
 /-- **`hc_vMult_eq_mult_parInd` from admissibility of `σ` and finite length of `i_P^G(σ)^∞`.**
-Both hypotheses are open: `hσ` is not among the literature assumptions for the Levi, and finite
-length is printed for the smooth induction `i_P^G(σ^∞)` (identified with the smooth vectors of
-`i_P^G(σ)` in `ParIndData.smoothIndEquivParInd`).  The hypothesis that `D` is a tempered
-induction datum is not needed. -/
+For a tempered induction datum `hσ` holds by `GGPData.IsTempIndData.isAdmissible_σ` (the
+literature axiom `cartier_admissible_leviQuot`); finite length is printed for the smooth induction
+`i_P^G(σ^∞)` (identified with the smooth vectors of `i_P^G(σ)` in
+`ParIndData.smoothIndEquivParInd`) and remains a hypothesis.  The hypothesis that `D` is a
+tempered induction datum is not needed. -/
 theorem hc_vMult_eq_mult_parInd_of_isAdmissible_isFiniteLength (ψ : NontrivialAddChar F)
     (d : GGPData F) (η : CentralCharOn d) (D : d.ParIndData) (hσ : IsAdmissible D.σ)
     (hfin : IsFiniteLength (MonoidAlgebra ℂ ↥d.G) (smoothRep (d.parInd D)).asModule)

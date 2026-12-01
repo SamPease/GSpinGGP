@@ -12,6 +12,7 @@ import GSpinGGP.Sanity.AxiomRedTeam.Tits
 import GSpinGGP.Sanity.AxiomRedTeam.BPQuasiCharacter
 import GSpinGGP.Sanity.AxiomRedTeam.WaldspurgerXi
 import GSpinGGP.Sanity.AxiomRedTeam.SmoothRepresentations
+import GSpinGGP.Sanity.AxiomRedTeam.SmoothRepresentationsLevi
 import GSpinGGP.Sanity.AxiomRedTeam.WaldspurgerLie
 import GSpinGGP.Sanity.AxiomRedTeam.WeylIntegration
 import GSpinGGP.Sanity.AxiomRedTeam.BPThetaF
@@ -48,6 +49,12 @@ the axiom it tests; the computations of germs at `toyD` use `exists_isSelfDual` 
   (`toyD_mult_trivialRep`).
 * `cartier_smoothVectors_dense_admissible`: V at `toyD`, `π = 1` (`toyD_cartier_check`). Not
   covered: infinite-dimensional `π`.
+* `cartier_admissible_leviQuot` (`AxiomRedTeam/SmoothRepresentationsLevi.lean`): C, at empty flags
+  it is equivalent to the admissibility half of `cartier_smoothVectors_dense_admissible`
+  (`cartier_admissible_emptyFlag_of_old`, `cartier_old_admissible_of_new`); V for every
+  finite-dimensional `π` on every Levi quotient (`isAdmissible_smoothRep_of_finiteDimensional`),
+  at `toyD` for `π = 1` (`toyD_cartier_levi_check`) and at `hypVData`, a commutative Levi quotient,
+  for `π = 1` (`hypV_cartier_levi_check`). Not covered: infinite-dimensional `π`.
 * `flath_tensor_decomposition`: V for the trivial representation of any product
   (`flath_trivial_check`). Not covered: nontrivial representations.
 * `germ_unique`: V at `toyD`, every `θ` (`toyD_germ_unique`), nonvacuous; consequences on any datum

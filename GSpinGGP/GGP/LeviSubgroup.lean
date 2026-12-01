@@ -646,6 +646,28 @@ theorem continuous_proj (hL : d.IsLevi FW FV M) : Continuous hL.proj := by
   have : LocallyCompactSpace (d.LeviQuot FW FV) := inferInstance
   exact he.comp hL.isComplement'.continuous_proj
 
+/-- `leviQuotEquiv⁻¹` sends the class of `p ∈ P` to `proj p`. -/
+theorem leviQuotEquiv_symm_mk (hL : d.IsLevi FW FV M) (p : ↥(d.whittB FW FV)) :
+    hL.leviQuotEquiv.symm (QuotientGroup.mk p) = hL.proj p := by
+  rw [MulEquiv.symm_apply_eq, leviQuotEquiv_apply, eq_comm, QuotientGroup.eq]
+  exact hL.inv_proj_mul_mem p
+
+/-- **`M ≅ P/U` as topological groups**: `leviQuotEquiv` is continuous (`M → P → P/U`) and so is
+its inverse, which is induced by the continuous projection `P → M` (`continuous_proj`).  `M`
+carries the subspace topology of `G(F)`, `P/U` the quotient topology. -/
+def leviQuotContinuousMulEquiv (hL : d.IsLevi FW FV M) : ↥M ≃ₜ* d.LeviQuot FW FV where
+  toMulEquiv := hL.leviQuotEquiv
+  continuous_toFun := continuous_quotient_mk'.comp
+    ((continuous_subtypeVal).subtype_mk fun m : ↥M => hL.le m.property)
+  continuous_invFun := by
+    rw [(QuotientGroup.isQuotientMap_mk _).continuous_iff]
+    convert hL.continuous_proj using 1
+    funext p
+    exact hL.leviQuotEquiv_symm_mk p
+
+@[simp] theorem leviQuotContinuousMulEquiv_apply (hL : d.IsLevi FW FV M) (m : ↥M) :
+    hL.leviQuotContinuousMulEquiv m = hL.leviQuotEquiv m := rfl
+
 /-- Levi subgroups of the same parabolic are never properly nested. -/
 theorem eq_of_le (hL : d.IsLevi FW FV M) {M' : Subgroup ↥d.G} (hL' : d.IsLevi FW FV M')
     (h : M ≤ M') : M = M' := by
@@ -760,6 +782,24 @@ theorem opp_M : L.opp.M = L.M := by
   simp only [M, opp, GGPData.flagLeviG, flagLevi_neg]
 
 end FlagLeviDatum
+
+/-- **Every pair of flags has a flag Levi datum** (splittings of both weight filtrations,
+`exists_flagSplitting`). -/
+theorem exists_flagLeviDatum (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV) :
+    ∃ L : d.FlagLeviDatum, L.FW = FW ∧ L.FV = FV := by
+  obtain ⟨ιW, _, _, bW, wtW, hsW⟩ := exists_flagSplitting d.nondeg FW
+  obtain ⟨ιV, _, _, bV, wtV, hsV⟩ := exists_flagSplitting d.nondeg_QV FV
+  exact ⟨⟨FW, FV, ιW, ιV, bW, wtW, bV, wtV, hsW, hsV⟩, rfl, rfl⟩
+
+/-- **The Levi quotient `P/U` is a closed subgroup of `G(F)` up to isomorphism of topological
+groups**: for any flags, the Levi subgroup `M = flagLeviG` of a flag Levi datum satisfies
+`M ≃ₜ* P/U` (`exists_flagLeviDatum`, `FlagLeviDatum.isLevi`,
+`IsLevi.leviQuotContinuousMulEquiv`). -/
+theorem exists_isLevi_continuousMulEquiv (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV) :
+    ∃ L : d.FlagLeviDatum, L.FW = FW ∧ L.FV = FV ∧ IsClosed (L.M : Set ↥d.G) ∧
+      Nonempty (↥L.M ≃ₜ* d.LeviQuot FW FV) := by
+  obtain ⟨L, rfl, rfl⟩ := exists_flagLeviDatum FW FV
+  exact ⟨L, rfl, rfl, L.isLevi.isClosed, ⟨L.isLevi.leviQuotContinuousMulEquiv⟩⟩
 
 variable (d) in
 /-- **A reduced flag Levi datum**: the weight-`0` spaces `W̃`, `Ṽ` (complements of `Z` in `Z^⊥`,
