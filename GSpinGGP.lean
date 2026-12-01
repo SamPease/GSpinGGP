@@ -122,6 +122,7 @@ import GSpinGGP.TraceFormula.EllipticRepresentations
 import GSpinGGP.TraceFormula.InducedMultiplicity
 import GSpinGGP.TraceFormula.InducedDecomposition
 import GSpinGGP.TraceFormula.ParIndFiniteLength
+import GSpinGGP.TraceFormula.ParIndSmoothFiniteLength
 import GSpinGGP.TraceFormula.LieAlgebra
 import GSpinGGP.TraceFormula.ExpCompatT
 import GSpinGGP.TraceFormula.ExpCompatH
@@ -254,6 +255,7 @@ import GSpinGGP.GGP.GermStableGamma
 import GSpinGGP.GGP.TwistSymm
 import GSpinGGP.GGP.Levi
 import GSpinGGP.GGP.ParIndAdmissible
+import GSpinGGP.GGP.ParIndSmooth
 import GSpinGGP.GGP.LeviSubgroup
 import GSpinGGP.GGP.LeviLattice
 import GSpinGGP.GGP.Unramified
