@@ -6,7 +6,6 @@ import GSpinGGP.TraceFormula.CThetaTransport
 import GSpinGGP.TraceFormula.HypPlaneQuot
 import GSpinGGP.TraceFormula.SOVGermUnique
 import GSpinGGP.TraceFormula.HypPlaneSliceNbhd
-import GSpinGGP.TraceFormula.HypPlaneMeasH0
 
 /-!
 # The slice `0 ⊕ so_Cliff(V)` and `(SO(V), so(V))`

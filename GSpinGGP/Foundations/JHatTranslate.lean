@@ -33,33 +33,6 @@ namespace GSpinGGP
 variable {F : Type*} [NontriviallyNormedField F] [PAdicField F]
   {A : Type*} [Ring A] [Algebra F A] [TopologicalSpace A] [Module.Finite F A] [IsModuleTopology F A]
 
-/-- **Uniqueness of a function representing a distribution**, on an open set where it is
-continuous: on a totally disconnected, locally compact, σ-compact Hausdorff space, for an outer
-regular measure finite on compacts and positive on nonempty open sets, two locally integrable
-functions with the same integral against every locally constant compactly supported function agree
-on every open set on which both are continuous (they agree almost everywhere,
-`ae_eq_zero_of_integral_isLocallyConstant`, then `Measure.eqOn_open_of_ae_eq`). -/
-theorem eqOn_of_integral_mul_eq {X : Type*} [TopologicalSpace X] [T2Space X]
-    [LocallyCompactSpace X] [TotallyDisconnectedSpace X] [MeasurableSpace X] [BorelSpace X]
-    [SigmaCompactSpace X] {μ : Measure X} [IsFiniteMeasureOnCompacts μ] [μ.OuterRegular]
-    [μ.IsOpenPosMeasure] {θ θ' : X → ℂ} (hθ : LocallyIntegrable θ μ)
-    (hθ' : LocallyIntegrable θ' μ)
-    (h : ∀ f : X → ℂ, IsLocallyConstant f → HasCompactSupport f →
-      ∫ g, θ g * f g ∂μ = ∫ g, θ' g * f g ∂μ)
-    {U : Set X} (hU : IsOpen U) (hc : ContinuousOn θ U) (hc' : ContinuousOn θ' U) :
-    Set.EqOn θ θ' U := by
-  have hint : ∀ {φ : X → ℂ}, LocallyIntegrable φ μ → ∀ f : X → ℂ, IsLocallyConstant f →
-      HasCompactSupport f → Integrable (fun g => φ g * f g) μ := fun hφ f hf hcs => by
-    simpa [mul_comm] using hφ.integrable_smul_left_of_hasCompactSupport hf.continuous hcs
-  have hae : (θ - θ') =ᵐ[μ] 0 :=
-    ae_eq_zero_of_integral_isLocallyConstant (hθ.sub hθ') fun f hf hcs => by
-      simp only [Pi.sub_apply, sub_mul]
-      rw [integral_sub (hint hθ f hf hcs) (hint hθ' f hf hcs), h f hf hcs, sub_self]
-  have hae' : θ =ᵐ[μ] θ' := by
-    filter_upwards [hae] with g hg
-    exact sub_eq_zero.mp hg
-  exact Measure.eqOn_open_of_ae_eq (ae_restrict_of_ae hae') hU hc hc'
-
 /-- **Uniqueness of `ĵ(O, ·)` on the regular set**: two functions representing
 `f ↦ μ_O(f̂)` (`IsJHat`) agree on every open set of regular elements, when the self-dual measure
 on `𝔤` is a genuine Haar measure. -/

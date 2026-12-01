@@ -48,84 +48,21 @@ noncomputable abbrev subrepOrth (π : UnitaryRep G) (W : Submodule ℂ π.H)
 
 /-- **An irreducible closed invariant subspace.**  If `π^K` is finite-dimensional and every
 nonzero closed invariant subspace meets `π^K` nontrivially, and `π ≠ 0`, then some closed invariant
-`W` with `W ∩ π^K ≠ 0` carries an irreducible subrepresentation: take `W ≠ 0` minimizing
-`dim (W ∩ π^K)`; a closed invariant `U ≤ W` and `Uᗮ ∩ W` cannot both be nonzero, since their
-`K`-fixed parts are disjoint subspaces of `W ∩ π^K`. -/
+`W` with `W ∩ π^K ≠ 0` carries an irreducible subrepresentation (`exists_le_isIrreducible_subrep`
+for `W₀ = H`). -/
 theorem exists_isIrreducible_subrep (π : UnitaryRep G) (K : Subgroup G)
     (hfin : FiniteDimensional ℂ ↥(fixedSpace π K))
     (hK : ∀ W : Submodule ℂ π.H, IsClosed (W : Set π.H) → (∀ g, ∀ v ∈ W, π.ρ g v ∈ W) →
       W ≠ ⊥ → W ⊓ fixedSpace π K ≠ ⊥) [Nontrivial π.H] :
     ∃ (W : Submodule ℂ π.H) (hW : IsClosed (W : Set π.H)) (hWi : ∀ g, ∀ v ∈ W, π.ρ g v ∈ W),
       (π.subrep W hW hWi).IsIrreducible ∧ W ⊓ fixedSpace π K ≠ ⊥ := by
-  classical
-  set Fx := fixedSpace π K
-  let Adm : Submodule ℂ π.H → Prop := fun W =>
-    IsClosed (W : Set π.H) ∧ (∀ g, ∀ v ∈ W, π.ρ g v ∈ W) ∧ W ≠ ⊥
-  have hfinW : ∀ W : Submodule ℂ π.H, FiniteDimensional ℂ ↥(W ⊓ Fx) := fun W =>
-    Submodule.finiteDimensional_of_le inf_le_right
-  have hex : ∃ n, ∃ W, Adm W ∧ Module.finrank ℂ ↥(W ⊓ Fx) = n :=
-    ⟨_, ⊤, ⟨isClosed_univ, fun _ _ _ => trivial, top_ne_bot⟩, rfl⟩
-  obtain ⟨W, ⟨hWc, hWi, hW0⟩, hWn⟩ := Nat.find_spec hex
-  have hmin : ∀ W', Adm W' → Nat.find hex ≤ Module.finrank ℂ ↥(W' ⊓ Fx) :=
-    fun W' hW' => Nat.find_min' hex ⟨W', hW', rfl⟩
-  refine ⟨W, hWc, hWi, ⟨?_, ?_⟩, hK W hWc hWi hW0⟩
-  · obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hW0
-    exact ⟨⟨⟨v, hv⟩, 0, fun h => hv0 (congrArg Subtype.val h)⟩⟩
-  · intro X hXc hXi
-    set U : Submodule ℂ π.H := X.map W.subtype with hU_def
-    have hUc : IsClosed (U : Set π.H) :=
-      (hWc.isClosedEmbedding_subtypeVal).isClosedMap _ hXc
-    have hUi : ∀ g, ∀ v ∈ U, π.ρ g v ∈ U := by
-      rintro g _ ⟨x, hx, rfl⟩
-      exact ⟨_, hXi g x hx, rfl⟩
-    have hUW : U ≤ W := by
-      rintro _ ⟨x, -, rfl⟩
-      exact x.2
-    have : CompleteSpace U := hUc.completeSpace_coe
-    set U' := Uᗮ ⊓ W
-    have hU'c : IsClosed (U' : Set π.H) := (Submodule.isClosed_orthogonal U).inter hWc
-    have hU'i : ∀ g, ∀ v ∈ U', π.ρ g v ∈ U' := fun g v hv =>
-      ⟨π.isUnitary.apply_mem_orthogonal hUi g hv.1, hWi g v hv.2⟩
-    have hcase : U = ⊥ ∨ U' = ⊥ := by
-      by_contra! h
-      obtain ⟨h1, h2⟩ := h
-      have hU1 : Adm U := ⟨hUc, hUi, h1⟩
-      have hU2 : Adm U' := ⟨hU'c, hU'i, h2⟩
-      have hdisj : (U ⊓ Fx) ⊓ (U' ⊓ Fx) = ⊥ := by
-        rw [eq_bot_iff]
-        rintro v ⟨⟨hvU, -⟩, ⟨hvU', -⟩, -⟩
-        exact (Submodule.inf_orthogonal_eq_bot U).le ⟨hvU, hvU'⟩
-      have hsup : (U ⊓ Fx) ⊔ (U' ⊓ Fx) ≤ W ⊓ Fx :=
-        sup_le (inf_le_inf_right _ hUW) (inf_le_inf_right _ inf_le_right)
-      have hrank := Submodule.finrank_sup_add_finrank_inf_eq (U ⊓ Fx) (U' ⊓ Fx)
-      rw [hdisj, finrank_bot, add_zero] at hrank
-      have hle := Submodule.finrank_mono hsup
-      have hp1 := Submodule.finrank_eq_zero.not.2 (hK U hUc hUi h1)
-      have hp2 := Submodule.finrank_eq_zero.not.2 (hK U' hU'c hU'i h2)
-      have m1 := hmin U hU1
-      have m2 := hmin U' hU2
-      omega
-    rcases hcase with h | h
-    · left
-      rw [eq_bot_iff]
-      intro x hx
-      have hxU : x.1 ∈ U := ⟨x, hx, rfl⟩
-      rw [h] at hxU
-      exact (Submodule.mem_bot ℂ).2 (Subtype.ext ((Submodule.mem_bot ℂ).1 hxU))
-    · right
-      rw [eq_top_iff]
-      intro x _
-      have hPv : x.1 - U.starProjection x.1 ∈ U' :=
-        ⟨U.sub_starProjection_mem_orthogonal x.1,
-          W.sub_mem x.2 (hUW (U.starProjection_apply_mem x.1))⟩
-      rw [h, Submodule.mem_bot, sub_eq_zero] at hPv
-      have hxU : x.1 ∈ U := hPv ▸ U.starProjection_apply_mem x.1
-      obtain ⟨y, hy, hyx⟩ := hxU
-      have : y = x := Subtype.ext hyx
-      exact this ▸ hy
+  obtain ⟨W, hW, hWi, -, hirr, hne⟩ := π.exists_le_isIrreducible_subrep K ⊤ isClosed_univ
+    (fun _ _ _ => trivial) (Submodule.finiteDimensional_of_le inf_le_right)
+    (hK ⊤ isClosed_univ (fun _ _ _ => trivial) top_ne_bot)
+  exact ⟨W, hW, hWi, hirr, hne⟩
 
 /-- The inclusion `(π|_W)^K → π^K`. -/
-noncomputable def fixIncl (π : UnitaryRep G) (W : Submodule ℂ π.H)
+private noncomputable def fixIncl (π : UnitaryRep G) (W : Submodule ℂ π.H)
     (hW : IsClosed (W : Set π.H)) (hWi : ∀ g, ∀ v ∈ W, π.ρ g v ∈ W) (K : Subgroup G) :
     ↥(fixedSpace (π.subrep W hW hWi) K) →ₗ[ℂ] ↥(fixedSpace π K) :=
   LinearMap.codRestrict (fixedSpace π K)
@@ -133,14 +70,14 @@ noncomputable def fixIncl (π : UnitaryRep G) (W : Submodule ℂ π.H)
       congrArg Subtype.val (w.2 k hk)
 
 /-- `fixIncl` is injective. -/
-theorem fixIncl_injective (π : UnitaryRep G) (W : Submodule ℂ π.H)
+private theorem fixIncl_injective (π : UnitaryRep G) (W : Submodule ℂ π.H)
     (hW : IsClosed (W : Set π.H)) (hWi : ∀ g, ∀ v ∈ W, π.ρ g v ∈ W) (K : Subgroup G) :
     Function.Injective (π.fixIncl W hW hWi K) := fun a b h => by
   have h' : (a.1 : W).1 = (b.1 : W).1 := congrArg (fun x : ↥(fixedSpace π K) => (x : π.H)) h
   exact Subtype.ext (Subtype.ext h')
 
 /-- The orthogonal projection `π^K → (π|_W)^K`. -/
-noncomputable def fixProj (π : UnitaryRep G) (W : Submodule ℂ π.H)
+private noncomputable def fixProj (π : UnitaryRep G) (W : Submodule ℂ π.H)
     (hW : IsClosed (W : Set π.H)) (hWi : ∀ g, ∀ v ∈ W, π.ρ g v ∈ W) (K : Subgroup G) :
     ↥(fixedSpace π K) →ₗ[ℂ] ↥(fixedSpace (π.subrep W hW hWi) K) :=
   haveI : CompleteSpace W := hW.completeSpace_coe
@@ -216,7 +153,7 @@ section Smooth
 variable [IsTopologicalGroup G]
 
 /-- The inclusion `(π|_W)^∞ → π^∞` of smooth vectors of a subrepresentation. -/
-noncomputable def smoothIncl (π : UnitaryRep G) (W : Submodule ℂ π.H)
+private noncomputable def smoothIncl (π : UnitaryRep G) (W : Submodule ℂ π.H)
     (hW : IsClosed (W : Set π.H)) (hWi : ∀ g, ∀ v ∈ W, π.ρ g v ∈ W) :
     ↥(smoothVectors (π.subrep W hW hWi)) →ₗ[ℂ] ↥(smoothVectors π) :=
   LinearMap.codRestrict (smoothVectors π)
@@ -225,7 +162,7 @@ noncomputable def smoothIncl (π : UnitaryRep G) (W : Submodule ℂ π.H)
       exact (mem_smoothVectors_iff π).2 ⟨U, hU, fun u hu => congrArg Subtype.val (hfix u hu)⟩
 
 /-- The orthogonal projection `π^∞ → (π|_W)^∞` of smooth vectors onto a subrepresentation. -/
-noncomputable def smoothProj (π : UnitaryRep G) (W : Submodule ℂ π.H)
+private noncomputable def smoothProj (π : UnitaryRep G) (W : Submodule ℂ π.H)
     (hW : IsClosed (W : Set π.H)) (hWi : ∀ g, ∀ v ∈ W, π.ρ g v ∈ W) :
     ↥(smoothVectors π) →ₗ[ℂ] ↥(smoothVectors (π.subrep W hW hWi)) :=
   haveI : CompleteSpace W := hW.completeSpace_coe
@@ -238,14 +175,14 @@ noncomputable def smoothProj (π : UnitaryRep G) (W : Submodule ℂ π.H)
       exact (π.isUnitary.starProjection_apply_comm hWi u v).symm.trans (congrArg _ (hfix u hu))
 
 /-- `smoothIncl` is an intertwiner. -/
-theorem smoothIncl_smoothAction (π : UnitaryRep G) (W : Submodule ℂ π.H)
+private theorem smoothIncl_smoothAction (π : UnitaryRep G) (W : Submodule ℂ π.H)
     (hW : IsClosed (W : Set π.H)) (hWi : ∀ g, ∀ v ∈ W, π.ρ g v ∈ W) (g : G)
     (w : ↥(smoothVectors (π.subrep W hW hWi))) :
     π.smoothIncl W hW hWi (smoothAction _ g w) = smoothAction π g (π.smoothIncl W hW hWi w) :=
   rfl
 
 /-- `smoothProj` is an intertwiner. -/
-theorem smoothProj_smoothAction (π : UnitaryRep G) (W : Submodule ℂ π.H)
+private theorem smoothProj_smoothAction (π : UnitaryRep G) (W : Submodule ℂ π.H)
     (hW : IsClosed (W : Set π.H)) (hWi : ∀ g, ∀ v ∈ W, π.ρ g v ∈ W) (g : G)
     (v : ↥(smoothVectors π)) :
     π.smoothProj W hW hWi (smoothAction π g v) = smoothAction _ g (π.smoothProj W hW hWi v) := by

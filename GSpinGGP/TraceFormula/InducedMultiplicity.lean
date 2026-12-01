@@ -63,18 +63,20 @@ def CharLinIndep (d : GGPData F) : Prop :=
     ∀ j₀, ∑ j ∈ Finset.univ.filter
       (fun j => Nonempty (Representation.Equiv (smoothRep (ρ j)) (smoothRep (ρ j₀)))), b j = 0
 
-/-- For `π` irreducible, `charG d π` is a character of `π`: Harish-Chandra's theorem
-(`hc_character_exists_admissible`) for the irreducible admissible `π^∞`
-(`smoothRep_isIrreducible_isAdmissible`), whose characters are those of `π`. -/
+/-- For `π` irreducible, `charG d π` is a character of `π` (`hc_character_of_isIrreducible`:
+Harish-Chandra's theorem for the irreducible admissible `π^∞`, whose characters are those of
+`π`). -/
 theorem isCharacterOf_charG_of_isIrreducible (d : GGPData F) {π : UnitaryRep ↥d.G}
     (hπ : π.IsIrreducible) : IsCharacterOf π (charG d π) := by
-  have hS : {x : ↥d.G | hcDisc d x ≠ 0} = regularSet d.G d.lie :=
-    Set.ext fun x => hcDisc_ne_zero_iff_mem_regularSet d x
-  obtain ⟨hirr, hadm⟩ := smoothRep_isIrreducible_isAdmissible d hπ
-  obtain ⟨θ, hθ, hcont⟩ := hc_character_exists_admissible d (smoothRep π) hirr hadm
-  rw [isCharacterOf_smoothRep] at hθ
   rw [charG_eq_characterOn]
-  exact (characterOn_spec π _ ⟨θ, hθ, hS ▸ hcont⟩).1
+  exact (hc_character_of_isIrreducible d π hπ).1
+
+/-- For `π` irreducible, `charG d π` is continuous on `G_reg(F)` (`hc_character_of_isIrreducible`).
+-/
+theorem continuousOn_charG_of_isIrreducible (d : GGPData F) {π : UnitaryRep ↥d.G}
+    (hπ : π.IsIrreducible) : ContinuousOn (charG d π) (regularSet d.G d.lie) := by
+  rw [charG_eq_characterOn]
+  exact (hc_character_of_isIrreducible d π hπ).2
 
 /-- `m(π)` depends only on the isomorphism class of the smooth representation `π^∞`. -/
 theorem mult_eq_of_equiv_smoothRep (ψ : NontrivialAddChar F) (d : GGPData F)

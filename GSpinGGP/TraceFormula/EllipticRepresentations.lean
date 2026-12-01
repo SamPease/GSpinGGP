@@ -84,8 +84,13 @@ centre `A_M` of `M` strictly contains `A_G`, so an elliptic `x` (centralizer com
 `A_G(F)`) is conjugate to no element of `M(F)`, and `θ_{i_P^G σ}(x) = 0`.
 
 **Status: `sorry`, not a literature axiom** (the statement is not verbatim in a source). Van Dijk's
-formula for induced characters (any `p`-adic reductive group), plus the fact that a regular elliptic
-element is not conjugate into a proper Levi subgroup. -/
+formula for induced characters, plus the fact that a regular elliptic element is not conjugate into
+a proper Levi subgroup. Van Dijk works with `G` a connected reductive linear algebraic group over a
+`p`-adic field of characteristic zero; his Theorems 2 (p. 233) and 3 (p. 238) are stated for
+supercuspidal representations of `M`, and the Remark on p. 238 says that they remain true for every
+admissible representation of `M` whose character is a locally integrable function, locally constant
+on the regular set. Beuzart-Plessis, Astérisque 418, (3.4.2)–(3.4.3), p. 70, states the formula
+for tempered `σ`. -/
 theorem vanDijk_charG_parInd_ell (d : GGPData F) (η : CentralCharOn d) (D : d.ParIndData)
     (hD : d.IsTempIndData η D) : ∀ x ∈ d.ellRegSet, charG d (d.parInd D) x = 0 := by
   sorry

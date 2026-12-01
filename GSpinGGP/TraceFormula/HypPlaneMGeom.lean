@@ -18,9 +18,9 @@ central scalars: for `x ∈ Γ(G,H)` the torus `T_x` is `T_1 = F^×`
 `T_x` is Luo's `H''_X` for some `X ∈ Γ^Lie(Ḡ, H̄)`, and only `X = 0` has compact `H''_X`,
 `not_compactSpace_torusH`).  Hence `Γ(G,H)` is the single class `[T_1]` and
 `m_geom(θ) = c_{θ, O_1}(1)` (`mGeom_eq_germ_one_of_hypW`; Thesis Prop 12.1.1 for this case; the
-central translation of germs is `germ_diag_central_eq_germ_one` in `GGP/CentralAtom.lean`).  Also W1's `c_θ(0) = 1` for
-`θ = 1` (`cThetaW_one_zero_of_hypW`), and `O_1` is the regular orbit of `𝔤` (`OrbitSpec d 1` is
-vacuous, `orbitChoice_one_eq_of_hypW`).
+central translation of germs is `germ_diag_central_eq_germ_one` in `GGP/CentralAtom.lean`).
+Also W1's `c_θ(0) = 1` for `θ = 1` (`cThetaW_one_zero_of_hypW`), and `O_1` is the regular orbit
+of `𝔤` (`OrbitSpec d 1` is vacuous, `orbitChoice_one_eq_of_hypW`).
 -/
 
 noncomputable section
