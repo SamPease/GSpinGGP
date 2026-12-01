@@ -27,7 +27,10 @@ groups*, 1995 notes, §2.4, p. 25: for a closed subgroup `H` of `G` and a smooth
 * `ParIndData.smoothIndToParInd`: the intertwining map `i_P^G(σ^∞) → i_P^G(σ)^∞`, `f ↦ f`;
   `ParIndData.surjective_smoothIndToParInd`: it is surjective when `σ` is admissible (a smooth
   vector of the completion is fixed by a compact open `K₀`, hence lies in the image of the
-  finite-dimensional space of `K₀`-fixed induced functions, whose values lie in `σ^∞`).
+  finite-dimensional space of `K₀`-fixed induced functions, whose values lie in `σ^∞`);
+  `ParIndData.injective_smoothIndToParInd`: it is injective (the `L²(K)` seminorm is a norm on
+  smooth induced functions, `ParIndData.eq_zero_of_norm_eq_zero`); so
+  `ParIndData.smoothIndEquivParInd : i_P^G(σ^∞) ≅ i_P^G(σ)^∞` for admissible `σ`.
 * `GGPData.isFiniteLength_smoothRep_parInd_of_smoothInd`: finite length of `i_P^G(σ^∞)` implies
   finite length of `i_P^G(σ)^∞`.
 -/
@@ -162,6 +165,55 @@ theorem surjective_smoothIndToParInd (hσ : IsAdmissible D.σ) :
     funext g
     exact Subtype.ext (D.toFun_mul_of_mem_preFix hf g hk)
   exact ⟨⟨φ, hφ⟩, Subtype.ext rfl⟩
+
+/-- **The seminorm of `Pre` is a norm**: `∫_K ‖f(k)‖² dk = 0` for a locally constant `f` forces
+`f = 0` on `K` (Haar measure charges open sets), hence on `G = P K`. -/
+theorem eq_zero_of_norm_eq_zero {f : D.Pre} (h : ‖f‖ = 0) : f = 0 := by
+  have hc := D.continuous_of_mem_smoothSpace (D.toFun_mem f)
+  have hcK : Continuous fun k : ↥D.K => D.toFun f k := hc.comp continuous_subtypeVal
+  have h0 : RCLike.re (D.preInner f f) = 0 := by
+    rw [norm_def, Real.sqrt_eq_zero (D.preInner_re_nonneg f)] at h
+    exact h
+  unfold preInner at h0
+  rw [← integral_re (D.integrable_inner f f)] at h0
+  have hre : (fun k : ↥D.K => RCLike.re (inner ℂ (D.toFun f k) (D.toFun f k))) =
+      fun k : ↥D.K => ‖D.toFun f k‖ ^ 2 := by
+    funext k
+    exact inner_self_eq_norm_sq _
+  rw [hre] at h0
+  have hcn : Continuous fun k : ↥D.K => ‖D.toFun f k‖ ^ 2 := (hcK.norm).pow 2
+  have hint : Integrable (fun k : ↥D.K => ‖D.toFun f k‖ ^ 2) (Measure.haar : Measure ↥D.K) :=
+    integrableOn_univ.1 (hcn.continuousOn.integrableOn_compact isCompact_univ)
+  have hae := (integral_eq_zero_iff_of_nonneg (fun k => by positivity) hint).1 h0
+  have hK : ∀ k : ↥D.K, D.toFun f k = 0 := by
+    intro k
+    have := congrFun ((hcn.ae_eq_iff_eq (μ := (Measure.haar : Measure ↥D.K))
+      (continuous_const : Continuous fun _ : ↥D.K => (0 : ℝ))).1 hae) k
+    exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 this)
+  apply Subtype.ext
+  funext x
+  obtain ⟨p, hp, k, hk, rfl⟩ := D.mul_eq x
+  change D.toFun f ((⟨p, hp⟩ : ↥D.P) * k) = 0
+  rw [D.apply_mul_of_mem (D.toFun_mem f), hK ⟨k, hk⟩, map_zero, smul_zero]
+
+theorem injective_smoothIndToParInd : Function.Injective D.smoothIndToParInd := by
+  change Function.Injective D.smoothIndToParIndLin
+  rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+  intro f hf
+  have h1 : D.preToParInd (D.smoothIndToPre f) = 0 := congrArg Subtype.val hf
+  have h2 : D.smoothIndToPre f = 0 := by
+    refine D.eq_zero_of_norm_eq_zero ?_
+    rw [← UniformSpace.Completion.norm_coe]
+    exact (congrArg norm h1).trans norm_zero
+  apply Subtype.ext
+  apply Subtype.ext
+  funext g
+  exact Subtype.ext (congrFun (congrArg Subtype.val h2) g)
+
+/-- **`i_P^G(σ)^∞ ≅ i_P^G(σ^∞)`** for admissible `σ`. -/
+def smoothIndEquivParInd (hσ : IsAdmissible D.σ) :
+    D.smoothInd.Equiv (smoothRep (d.parInd D)) :=
+  D.smoothIndToParInd.ofBijective ⟨D.injective_smoothIndToParInd, D.surjective_smoothIndToParInd hσ⟩
 
 end GGPData.ParIndData
 
