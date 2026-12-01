@@ -32,14 +32,14 @@ open MeasureTheory
 
 namespace GSpinGGP
 
-section General
+section GeneralField
 
-variable {F : Type} [NontriviallyNormedField F] [LocalField F]
-variable {V₁ V₂ : Type*} [AddCommGroup V₁] [Module F V₁] [FiniteDimensional F V₁]
-  [AddCommGroup V₂] [Module F V₂] [FiniteDimensional F V₂]
-  {Q₁ : QuadraticForm F V₁} {Q₂ : QuadraticForm F V₂}
+variable {K : Type*} [Field K] [Invertible (2 : K)]
+variable {V₁ V₂ : Type*} [AddCommGroup V₁] [Module K V₁] [FiniteDimensional K V₁]
+  [AddCommGroup V₂] [Module K V₂] [FiniteDimensional K V₂]
+  {Q₁ : QuadraticForm K V₁} {Q₂ : QuadraticForm K V₂}
 
-omit [FiniteDimensional F V₂] in
+omit [FiniteDimensional K V₂] in
 /-- `W''_{μx} = j(W''_x)`: on `v = j w + u` with `u ⊥ j(W̃)`, `P(μx) v − v = j(P(x) w − w)`. -/
 theorem movedSub_map (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁) (x : GSpin Q₁) :
     movedSub (GSpin.map j hj x) = (movedSub x).map j.toLinearMap := by
@@ -57,30 +57,32 @@ theorem movedSub_map (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁) (x : GSpin Q�
     simp only [LinearMap.sub_apply, LinearMap.id_apply, LinearEquiv.coe_coe, specP_map_apply]
     exact (map_sub j.toLinearMap _ _).symm
 
-omit [FiniteDimensional F V₂] in
+omit [FiniteDimensional K V₂] in
 /-- `j(W̃)^⊥ ⊆ W'_{μx}`. -/
 theorem mem_fixedSub_map_of_orth (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁) (x : GSpin Q₁) {u : V₂}
     (hu : ∀ w, QuadraticMap.polar Q₂ (j w) u = 0) : u ∈ fixedSub (GSpin.map j hj x) := by
   rw [mem_fixedSub_iff]
   exact specP_map_apply_of_orth j hj x hu
 
+omit [FiniteDimensional K V₂] in
 /-- `j w ∈ W'_{μx} ↔ w ∈ W'_x`. -/
 theorem map_mem_fixedSub_map_iff (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁) (x : GSpin Q₁) (w : V₁) :
     j w ∈ fixedSub (GSpin.map j hj x) ↔ w ∈ fixedSub x := by
   rw [mem_fixedSub_iff, mem_fixedSub_iff, LinearEquiv.coe_coe, LinearEquiv.coe_coe,
     specP_map_apply]
-  exact (isometry_injective j hj).eq_iff
+  exact (injective_of_isNondeg j hj).eq_iff
 
+omit [FiniteDimensional K V₂] in
 /-- `det((P(μx) − 1)|_{W''_{μx}}) = det((P(x) − 1)|_{W''_x})`: the two maps are conjugate by
 `j : W''_x ≃ W''_{μx}`. -/
 theorem det_movedSub_map (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁) (x : GSpin Q₁) :
-    LinearMap.det (((specP Q₂ (GSpin.map j hj x) : V₂ →ₗ[F] V₂) - LinearMap.id).restrict
+    LinearMap.det (((specP Q₂ (GSpin.map j hj x) : V₂ →ₗ[K] V₂) - LinearMap.id).restrict
         (p := movedSub (GSpin.map j hj x)) (q := movedSub (GSpin.map j hj x))
         (fun v _ => LinearMap.mem_range_self _ v)) =
-      LinearMap.det (((specP Q₁ x : V₁ →ₗ[F] V₁) - LinearMap.id).restrict
+      LinearMap.det (((specP Q₁ x : V₁ →ₗ[K] V₁) - LinearMap.id).restrict
         (p := movedSub x) (q := movedSub x) (fun v _ => LinearMap.mem_range_self _ v)) := by
-  set e : ↥(movedSub x) ≃ₗ[F] ↥(movedSub (GSpin.map j hj x)) :=
-    (Submodule.equivMapOfInjective j.toLinearMap (isometry_injective j hj) (movedSub x)).trans
+  set e : ↥(movedSub x) ≃ₗ[K] ↥(movedSub (GSpin.map j hj x)) :=
+    (Submodule.equivMapOfInjective j.toLinearMap (injective_of_isNondeg j hj) (movedSub x)).trans
       (LinearEquiv.ofEq _ _ (movedSub_map j hj x).symm)
   have he : ∀ w, (e w : V₂) = j w := fun w => rfl
   rw [← LinearMap.det_conj _ e]
@@ -89,19 +91,19 @@ theorem det_movedSub_map (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁) (x : GSpin
   obtain ⟨w, rfl⟩ := e.surjective w
   apply Subtype.ext
   simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply, he]
-  change (((specP Q₂ (GSpin.map j hj x) : V₂ →ₗ[F] V₂) - LinearMap.id : V₂ →ₗ[F] V₂)
-      (j (w : V₁))) = j ((((specP Q₁ x : V₁ →ₗ[F] V₁) - LinearMap.id : V₁ →ₗ[F] V₁) (w : V₁)))
+  change (((specP Q₂ (GSpin.map j hj x) : V₂ →ₗ[K] V₂) - LinearMap.id : V₂ →ₗ[K] V₂)
+      (j (w : V₁))) = j ((((specP Q₁ x : V₁ →ₗ[K] V₁) - LinearMap.id : V₁ →ₗ[K] V₁) (w : V₁)))
   simp only [LinearMap.sub_apply, LinearMap.id_apply, LinearEquiv.coe_coe, specP_map_apply,
     map_sub]
 
-omit [FiniteDimensional F V₂] in
+omit [FiniteDimensional K V₂] in
 /-- `μ` maps the central scalars to the central scalars. -/
-theorem map_scalarGSpin (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁) (c : Fˣ) :
+theorem map_scalarGSpin (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁) (c : Kˣ) :
     GSpin.map j hj (scalarGSpin Q₁ c) = scalarGSpin Q₂ c := by
   apply Subtype.ext; apply Units.ext
   simp [scalarGSpin, GSpin.coe_map]
 
-omit [FiniteDimensional F V₂] in
+omit [FiniteDimensional K V₂] in
 /-- The orthogonal complement of the image of an isometric embedding of a nondegenerate space
 is a complement of the image. -/
 theorem isCompl_range_orthogonal (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁) :
@@ -122,7 +124,7 @@ theorem isCompl_range_orthogonal (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁) :
     change bform Q₂ (j w') u = 0
     have := hu w'
     rw [polar_eq_two_mul_bform] at this
-    exact (mul_eq_zero.1 this).resolve_left (Invertible.ne_zero (2 : F))
+    exact (mul_eq_zero.1 this).resolve_left (Invertible.ne_zero (2 : K))
 
 /-- **An element acting trivially on `j(W̃)^⊥` comes from `GSpin(W̃)`.** `P(g)` preserves
 `j(W̃) = (j(W̃)^⊥)^⊥`, its block there has determinant `det P(g) = 1`, so it is `P(h)` for some
@@ -135,8 +137,7 @@ theorem mem_range_map_of_fixes_orth (hQ₂ : IsNondeg Q₂) (j : Q₁ →qᵢ Q�
   set Wt := LinearMap.range j.toLinearMap with hWt
   set R := (bform Q₂).orthogonal Wt with hR
   have hc := isCompl_range_orthogonal j hj
-  have hjinj : Function.Injective j := isometry_injective j hj
-  set A : V₂ →ₗ[F] V₂ := (specP Q₂ g : V₂ →ₗ[F] V₂) with hA
+  set A : V₂ →ₗ[K] V₂ := (specP Q₂ g : V₂ →ₗ[K] V₂) with hA
   have hpolR : ∀ u ∈ R, ∀ w, QuadraticMap.polar Q₂ (j w) u = 0 := fun u hu w => by
     rw [polar_eq_two_mul_bform]
     have := (LinearMap.BilinForm.mem_orthogonal_iff).1 hu (j w) ⟨w, rfl⟩
@@ -172,39 +173,24 @@ theorem mem_range_map_of_fixes_orth (hQ₂ : IsNondeg Q₂) (j : Q₁ →qᵢ Q�
     have hdA : LinearMap.det A = 1 := det_specP g
     rw [hRid, LinearMap.det_id, mul_one, hdA] at h1
     exact h1.symm
-  let e : V₁ ≃ₗ[F] Wt := LinearEquiv.ofInjective j.toLinearMap hjinj
-  have he : ∀ x, (e x : V₂) = j x := fun x => rfl
-  let g₀ : V₁ →ₗ[F] V₁ := e.symm.toLinearMap ∘ₗ A.restrict hAW ∘ₗ e.toLinearMap
-  have hg₀ : ∀ x, j (g₀ x) = A (j x) := fun x => by
-    rw [← he]; simp [g₀]; rfl
-  have hg₀inj : Function.Injective g₀ := fun x y hxy => by
-    apply hjinj; apply (specP Q₂ g).injective
-    change A (j x) = A (j y); rw [← hg₀, ← hg₀, hxy]
-  let g' : V₁ ≃ₗ[F] V₁ := LinearMap.linearEquivOfInjective g₀ hg₀inj rfl
-  have hgdet : LinearMap.det (g' : V₁ →ₗ[F] V₁) = 1 := by
-    change LinearMap.det g₀ = 1
-    have := LinearMap.det_conj (A.restrict hAW) e.symm
-    rw [← hdetW, ← this]; rfl
-  have hgiso : ∀ x, Q₁ (g' x) = Q₁ x := fun x => by
-    change Q₁ (g₀ x) = Q₁ x
-    rw [← j.map_app, hg₀, hA, LinearEquiv.coe_coe, specP_isometry, j.map_app]
-  obtain ⟨h, hh⟩ := gspin_specP_surjective_SO Q₁ hj g' hgiso hgdet
+  obtain ⟨h, hh⟩ := exists_specP_map_eq_of_mapsTo_range hj j g hAW hdetW
   have hPeq : specP Q₂ (GSpin.map j hj h) = specP Q₂ g := by
     apply LinearEquiv.ext; intro v
     obtain ⟨w, u, rfl, hu⟩ := exists_orthogonal_decomp j hj v
-    rw [map_add, map_add, specP_map_apply, hh, specP_map_apply_of_orth j hj h hu, hg u hu]
-    congr 1
-    exact hg₀ w
+    rw [map_add, map_add, hh, specP_map_apply_of_orth j hj h hu, hg u hu]
   obtain ⟨c, hc'⟩ : g * (GSpin.map j hj h)⁻¹ ∈ (scalarGSpin Q₂).range := by
     rw [← ker_specP hQ₂, MonoidHom.mem_ker, map_mul, map_inv, hPeq, mul_inv_cancel]
   refine ⟨scalarGSpin Q₁ c * h, ?_⟩
   rw [map_mul, map_scalarGSpin, hc', inv_mul_cancel_right]
 
-/-- `GSpin.map` along an isometric embedding of a nondegenerate space is injective. -/
-theorem GSpin.map_injective (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁) :
-    Function.Injective (GSpin.map j hj) := fun _ _ hab =>
-  Subtype.ext (Units.ext (map_injective_of_injective j (isometry_injective j hj)
-    (congrArg (fun g : GSpin Q₂ => ((g : (CliffordAlgebra Q₂)ˣ) : CliffordAlgebra Q₂)) hab)))
+end GeneralField
+
+section General
+
+variable {F : Type} [NontriviallyNormedField F] [LocalField F]
+variable {V₁ V₂ : Type*} [AddCommGroup V₁] [Module F V₁] [FiniteDimensional F V₁]
+  [AddCommGroup V₂] [Module F V₂] [FiniteDimensional F V₂]
+  {Q₁ : QuadraticForm F V₁} {Q₂ : QuadraticForm F V₂}
 
 /-- **`T_{μx} = μ(T_x)`** for the tori `centralizer {x} ⊓ fixer(W'_x)` (`torusOf`): an element of
 `T_{μx}` fixes `j(W̃)^⊥ ⊆ W'_{μx}`, so it lies in the image of `μ` (`mem_range_map_of_fixes_orth`),
@@ -233,19 +219,6 @@ theorem centralizer_inf_fixerOf_map (hQ₂ : IsNondeg Q₂) (j : Q₁ →qᵢ Q�
       rwa [add_sub_cancel_right] at this
     rw [map_add, specP_map_apply, hf w ((map_mem_fixedSub_map_iff j hj x w).1 hw),
       specP_map_apply_of_orth j hj h hu]
-
-omit [LocalField F] in
-/-- In a finite-dimensional algebra, `x` is semisimple (`L_x` semisimple) iff its minimal
-polynomial is squarefree (`L : A → End A` is an injective algebra map). -/
-theorem isSS_iff_squarefree_minpoly {A : Type*} [Ring A] [Algebra F A] [FiniteDimensional F A]
-    (a : A) : IsSS F a ↔ Squarefree (minpoly F a) := by
-  have hm : minpoly F (LinearMap.mulLeft F a) = minpoly F a :=
-    minpoly.algHom_eq (Algebra.lmul F A) (Algebra.lmul_injective (R := F) (A := A)) a
-  constructor
-  · intro h; rw [← hm]; exact h.minpoly_squarefree
-  · intro h
-    refine Module.End.isSemisimple_of_squarefree_aeval_eq_zero h ?_
-    rw [← hm]; exact minpoly.aeval F _
 
 /-- `C(j)` preserves and reflects semisimplicity (same minimal polynomial). -/
 theorem isSS_map_iff (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁) (a : CliffordAlgebra Q₁) :

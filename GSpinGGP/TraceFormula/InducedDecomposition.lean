@@ -35,18 +35,6 @@ namespace GSpinGGP
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 
-/-- For `π` irreducible, `charG d π` is continuous on `G_reg(F)` (Harish-Chandra's theorem
-`hc_character_exists_admissible` for the irreducible admissible `π^∞`). -/
-theorem continuousOn_charG_of_isIrreducible (d : GGPData F) {π : UnitaryRep ↥d.G}
-    (hπ : π.IsIrreducible) : ContinuousOn (charG d π) (regularSet d.G d.lie) := by
-  have hS : {x : ↥d.G | hcDisc d x ≠ 0} = regularSet d.G d.lie :=
-    Set.ext fun x => hcDisc_ne_zero_iff_mem_regularSet d x
-  obtain ⟨hirr, hadm⟩ := smoothRep_isIrreducible_isAdmissible d hπ
-  obtain ⟨θ, hθ, hcont⟩ := hc_character_exists_admissible d (smoothRep π) hirr hadm
-  rw [isCharacterOf_smoothRep] at hθ
-  rw [charG_eq_characterOn]
-  exact (characterOn_spec π _ ⟨θ, hθ, hS ▸ hcont⟩).2
-
 /-- **Characters add on `G_reg(F)` when traces add.**  If `tr τ(f) = Σ_i tr σ_i(f)` for every
 test function and the `σ_i` are irreducible, then `θ_τ = Σ_i θ_{σ_i}` on `G_reg(F)`: the sum is a
 character of `τ` continuous on `G_reg(F)`, so `charG d τ` is one too, and two such agree on the

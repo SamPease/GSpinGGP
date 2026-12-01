@@ -224,9 +224,23 @@ theorem isCompl_ker_adV_snd {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt x) {X : Cli
 
 /-! ## Nilpotent elements of `𝔤⁰_X` vanish on `W''` -/
 
+/-- **A nilpotent skew endomorphism of `W` commuting with `P(x)` and killing `W'_x` is `0`**, for
+`x ∈ Γ(G,H)`: its lift to `so_Cliff(W)` commutes with `x` and kills `W'_x`, so it is semisimple
+(`isSS_of_commute_of_isGammaElt`). -/
+theorem eq_zero_of_isNilpotent_of_commute_specP {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt x)
+    {M : Module.End F (Fin d.m → F)} (hMs : ∀ u w, bform d.QW (M u) w = -bform d.QW u (M w))
+    (hMn : IsNilpotent M)
+    (hMX : (specP d.QW x : Module.End F (Fin d.m → F)) * M =
+      M * (specP d.QW x : Module.End F (Fin d.m → F)))
+    (hMA : ∀ a ∈ fixedSub x, M a = 0) : M = 0 := by
+  obtain ⟨Z, hZ, rfl⟩ := exists_mem_soSub_adV_eq d.nondeg M hMs
+  have hxZ := (commute_iff_adV d.nondeg x hZ.1).mpr hMX
+  have hss : IsSS F Z := d.isSS_of_commute_of_isGammaElt hx hZ.1 hxZ hMA
+  exact Module.End.eq_zero_of_isNilpotent_isSemisimple hMn (isSemisimple_adV hZ.1 hss)
+
 /-- **A nilpotent skew endomorphism of `W` commuting with `ad X` and killing `W'` is `0`**, for
-`X ∈ 𝔱⁰_♮`: its lift to `so_Cliff(W)` lies in `𝔱⁰` (`IsGammaEltLie`), so it commutes with `x` and
-is semisimple (`isSS_of_commute_of_isGammaElt`). -/
+`X ∈ 𝔱⁰_♮`: its lift to `so_Cliff(W)` lies in `𝔱⁰` (`IsGammaEltLie`), so it commutes with `x`
+(`eq_zero_of_isNilpotent_of_commute_specP`). -/
 theorem eq_zero_of_isNilpotent_of_commute {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt x)
     {X : CliffordAlgebra d.QW} (hX : d.IsGammaEltLie (d.torusOf x) X)
     {M : Module.End F (Fin d.m → F)} (hMs : ∀ u w, bform d.QW (M u) w = -bform d.QW u (M w))
@@ -236,10 +250,9 @@ theorem eq_zero_of_isNilpotent_of_commute {x : ↥(GSpin d.QW)} (hx : d.IsGammaE
   have hZX : Z * X = X * Z := commute_of_adV_commute d.nondeg hZ.1 hX.1.1.1 hMX
   have hZT : Z ∈ d.lieTorus (d.torusOf x) :=
     hX.2.2 Z hZ hZX fun w hw => hMA w (by rw [hX.2.1]; exact hw)
-  have hxZ := hZT.2.1 x (d.self_mem_torusOf x)
-  have hss : IsSS F Z := d.isSS_of_commute_of_isGammaElt hx hZ.1 hxZ
+  exact d.eq_zero_of_isNilpotent_of_commute_specP hx hMs hMn
+    ((commute_iff_adV d.nondeg x hZ.1).mp (hZT.2.1 x (d.self_mem_torusOf x)))
     fun v hv => hMA v (by rw [d.ker_adV_eq_fixedSub hX]; exact hv)
-  exact Module.End.eq_zero_of_isNilpotent_isSemisimple hMn (isSemisimple_adV hZ.1 hss)
 
 /-! ## Skew endomorphisms of `V` killing `Z` -/
 
@@ -320,12 +333,11 @@ theorem adV_fst_eq_zero_of_isNilpotent {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt 
   obtain ⟨⟨hY1, -⟩, hYc⟩ := mem_lieCentralizer.mp hY
   have hXY : X * Y.1 = Y.1 * X := congrArg Prod.fst hYc
   have hX0 : X ∈ soSub d.QW := hX.1.1
-  obtain ⟨M, hMs, hME, hMn, hMA, hMB⟩ := exists_killPart (bform_adV hX0.1) (bform_adV hY1.1)
-    (adV_commute_of_commute hY1.1 hX0.1 hXY) (d.isCompl_ker_adV hx hX)
-  have h0 := d.eq_zero_of_isNilpotent_of_commute hx hX hMs
-    (hMn (isNilpotent_adV hY1.1 (hYn.map (RingHom.fst _ _)))) hME hMA
-  intro b hb
-  rw [← hMB b hb, h0, LinearMap.zero_apply]
+  have hc := mapsTo_ker_of_skew (bform_adV hX0.1) (adV_commute_of_commute hY1.1 hX0.1 hXY)
+  exact apply_eq_zero_of_mem_orthogonal_of_killPart (d.isCompl_ker_adV hx hX) hc.1 hc.2.1
+    (bform_adV hY1.1) (adV_commute_of_commute hY1.1 hX0.1 hXY) hc.2.2
+    (isNilpotent_adV hY1.1 (hYn.map (RingHom.fst _ _))) fun M hMs hME hMn hMA =>
+      d.eq_zero_of_isNilpotent_of_commute hx hX hMs hMn hME hMA
 
 /-- A nilpotent `Y ∈ 𝔤⁰_X` kills `(W' ⊕ Z)^⊥ = W''` on `V` (through the
 `W`-part, `wPart`). -/
@@ -338,18 +350,17 @@ theorem adV_snd_eq_zero_of_isNilpotent {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt 
   have hXY : (d.diagLie X).2 * Y.2 = Y.2 * (d.diagLie X).2 := congrArg Prod.snd hYc
   have hX0 : X ∈ soSub d.QW := hX.1.1
   have hXV : (d.diagLie X).2 ∈ soSub d.QV := (d.diagLie_mem_lieZero hX0).2
-  obtain ⟨M, hMs, hME, hMn, hMA, hMB⟩ := exists_killPart (bform_adV hXV.1) (bform_adV hY2.1)
-    (adV_commute_of_commute hY2.1 hXV.1 hXY) (d.isCompl_ker_adV_snd hx hX)
+  have hc := mapsTo_ker_of_skew (bform_adV hXV.1) (adV_commute_of_commute hY2.1 hXV.1 hXY)
+  refine apply_eq_zero_of_mem_orthogonal_of_killPart (d.isCompl_ker_adV_snd hx hX) hc.1 hc.2.1
+    (bform_adV hY2.1) (adV_commute_of_commute hY2.1 hXV.1 hXY) hc.2.2
+    (isNilpotent_adV hY2.1 (hYn.map (RingHom.snd _ _))) fun M hMs hME hMn hMA => ?_
   have hMz : ∀ z : d.Z, M (0, z) = 0 := fun z => hMA _ (by
     rw [d.ker_adV_diagLie_snd hX0]; exact ⟨zero_mem _, trivial⟩)
-  have hw := d.eq_zero_of_isNilpotent_of_commute hx hX (d.wPart_skew hMs hMz)
-    (d.isNilpotent_wPart hMs hMz (hMn (isNilpotent_adV hY2.1 (hYn.map (RingHom.snd _ _)))))
-    (d.wPart_commute (d.adV_diagLie_snd hX0) hME) fun a ha => by
-      change (M (a, 0)).1 = 0
-      rw [hMA (a, 0) (by rw [d.ker_adV_diagLie_snd hX0]; exact ⟨ha, trivial⟩), Prod.fst_zero]
-  have h0 := d.eq_zero_of_wPart_eq_zero hMs hMz hw
-  intro b hb
-  rw [← hMB b hb, h0, LinearMap.zero_apply]
+  refine d.eq_zero_of_wPart_eq_zero hMs hMz (d.eq_zero_of_isNilpotent_of_commute hx hX
+    (d.wPart_skew hMs hMz) (d.isNilpotent_wPart hMs hMz hMn)
+    (d.wPart_commute (d.adV_diagLie_snd hX0) hME) fun a ha => ?_)
+  change (M (a, 0)).1 = 0
+  rw [hMA (a, 0) (by rw [d.ker_adV_diagLie_snd hX0]; exact ⟨ha, trivial⟩), Prod.fst_zero]
 
 /-! ## Regular elements of `𝔤⁰_X` are regular on each factor -/
 
@@ -450,17 +461,7 @@ theorem exists_conj_of_isometries {X : CliffordAlgebra d.QW} (hX : X ∈ soSub d
     (fun v => gV.map_app v) hgV1
   set γ : d.G := d.pair (γ₁, γ₂)
   have hXV : (d.diagLie X).2 ∈ soSub d.QV := (d.diagLie_mem_lieZero hX).2
-  have hconj : ∀ Z : d.ambient, ((γ : d.ambientˣ) : d.ambient) * Z *
-      (((γ : d.ambientˣ)⁻¹ : d.ambientˣ) : d.ambient) =
-      (((γ₁ : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) * Z.1 *
-          (((γ₁ : (CliffordAlgebra d.QW)ˣ)⁻¹ : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW),
-        ((γ₂ : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) * Z.2 *
-          (((γ₂ : (CliffordAlgebra d.QV)ˣ)⁻¹ : (CliffordAlgebra d.QV)ˣ) :
-            CliffordAlgebra d.QV)) := by
-    intro Z
-    have hi : (γ : d.ambientˣ)⁻¹ = ((d.pair (γ₁⁻¹, γ₂⁻¹) : d.G) : d.ambientˣ) := by
-      rw [← Subgroup.coe_inv, ← map_inv]; rfl
-    rw [hi]; rfl
+  have hconj : ∀ Z : d.ambient, _ := d.pair_conj γ₁ γ₂
   have hD : ((γ : d.ambientˣ) : d.ambient) * d.diagLie X *
       (((γ : d.ambientˣ)⁻¹ : d.ambientˣ) : d.ambient) = d.diagLie X := by
     rw [hconj]

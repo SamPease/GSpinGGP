@@ -3555,6 +3555,17 @@ def pair : GSpin d.QW × GSpin d.QV →* d.G :=
       show _ ∈ ((GSpin d.QW).prod (GSpin d.QV))
       simp [Subgroup.mem_prod])
 
+/-- Conjugation by `pair (γ₁, γ₂)` on `ambient` is conjugation by `γ₁` and `γ₂` componentwise. -/
+theorem pair_conj (γ₁ : GSpin d.QW) (γ₂ : GSpin d.QV) (Z : d.ambient) :
+    (((d.pair (γ₁, γ₂) : d.G) : d.ambientˣ) : d.ambient) * Z *
+      ((((d.pair (γ₁, γ₂) : d.G) : d.ambientˣ)⁻¹ : d.ambientˣ) : d.ambient) =
+      (((γ₁ : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) * Z.1 *
+          (((γ₁ : (CliffordAlgebra d.QW)ˣ)⁻¹ : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW),
+        ((γ₂ : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) * Z.2 *
+          (((γ₂ : (CliffordAlgebra d.QV)ˣ)⁻¹ : (CliffordAlgebra d.QV)ˣ) :
+            CliffordAlgebra d.QV)) :=
+  rfl
+
 /-- The embedding `GSpin(W) ⊆ GSpin(V)` induced by `W ⊆ V` (Thesis Prop. 5.1.2.1). -/
 def incl : GSpin d.QW →* GSpin d.QV :=
   GSpin.map (QuadraticMap.Isometry.inl d.QW d.QZ) d.nondeg

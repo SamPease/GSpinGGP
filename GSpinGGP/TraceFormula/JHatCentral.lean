@@ -376,10 +376,10 @@ theorem measurableEmbedding_inclusion (h : 𝔪 ≤ 𝔥) :
 /-- **Orbit measures across a central orthogonal summand.**  Let `𝔥 = 𝔷 ⊕ 𝔪` with `𝔷` commuting
 with `𝔥` and `b(𝔷, 𝔪) = 0`, `G` preserving `𝔪`, and let the orbits `O' ⊆ 𝔪`, `O ⊆ 𝔥` be the
 same set.  If `μ` is the orbit measure of `O'` on `𝔪` (`IsOrbitMeasure`), its push-forward to
-`𝔥` is the orbit measure of `O`.  In the chart at `X ∈ O` on a complement `C` of `𝔥_X`, project `C` along `𝔷` to a
-complement `C'` of `𝔪_X`: the chart `Y ↦ e^Y X e^{-Y}` does not see the `𝔷`-component (`𝔷`
-commutes with `𝔥`), and the Kirillov form `b(·, [X, ·])` does not either (`[X, 𝔥] ⊆ 𝔪 ⊥ 𝔷`), so the
-self-dual measures correspond (`selfDualMeasure_map`). -/
+`𝔥` is the orbit measure of `O`.  In the chart at `X ∈ O` on a complement `C` of `𝔥_X`, project
+`C` along `𝔷` to a complement `C'` of `𝔪_X`: the chart `Y ↦ e^Y X e^{-Y}` does not see the
+`𝔷`-component (`𝔷` commutes with `𝔥`), and the Kirillov form `b(·, [X, ·])` does not either
+(`[X, 𝔥] ⊆ 𝔪 ⊥ 𝔷`), so the self-dual measures correspond (`selfDualMeasure_map`). -/
 theorem isOrbitMeasure_map_of_central_in (ψ : NontrivialAddChar F)
     (hsum : 𝔥.toSubmodule = 𝔷 ⊔ 𝔪.toSubmodule) (hdisj : Disjoint 𝔷 𝔪.toSubmodule)
     (hcen : ∀ Z ∈ 𝔷, ∀ a ∈ 𝔥, Commute Z a) (horth : ∀ Z ∈ 𝔷, ∀ Y ∈ 𝔪, b Z Y = 0)

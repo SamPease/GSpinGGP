@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.GGP.TorusEmbed
 import GSpinGGP.GGP.TorusCount
-import GSpinGGP.TraceFormula.LuoTorusConj
+import GSpinGGP.Foundations.SubgroupTransport
 
 /-!
 # The map of torus classes for `m_geom` of an induced character

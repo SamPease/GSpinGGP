@@ -810,6 +810,18 @@ theorem isSS_algHom {A B : Type*} [Ring A] [Algebra F A] [FiniteDimensional F A]
     rw [Polynomial.aeval_algHom_apply, Polynomial.aeval_algHom_apply, h1, map_zero, map_zero]
   exact Module.End.isSemisimple_of_squarefree_aeval_eq_zero hsq h3
 
+/-- In a finite-dimensional algebra, `x` is semisimple (`L_x` semisimple) iff its minimal
+polynomial is squarefree (`L : A → End A` is an injective algebra map). -/
+theorem isSS_iff_squarefree_minpoly {A : Type*} [Ring A] [Algebra F A] [FiniteDimensional F A]
+    (a : A) : IsSS F a ↔ Squarefree (minpoly F a) := by
+  have hm : minpoly F (LinearMap.mulLeft F a) = minpoly F a :=
+    minpoly.algHom_eq (Algebra.lmul F A) (Algebra.lmul_injective (R := F) (A := A)) a
+  constructor
+  · intro h; rw [← hm]; exact h.minpoly_squarefree
+  · intro h
+    refine Module.End.isSemisimple_of_squarefree_aeval_eq_zero h ?_
+    rw [← hm]; exact minpoly.aeval F _
+
 /-- An element of `F[u]` is semisimple if `u` is. -/
 theorem isSS_of_mem_adjoin [PerfectField F] [FiniteDimensional F A] {u Y : A} (hu : IsSS F u)
     (hY : Y ∈ Algebra.adjoin F {u}) : IsSS F Y := by

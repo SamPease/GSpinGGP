@@ -32,6 +32,42 @@ open TorusTransfer HarishChandra
 
 variable {F : Type} [NontriviallyNormedField F] [LocalField F] [IsUltrametricDist F]
 
+/-! ### The trivial transport `g = 1` -/
+
+section Trivial
+
+variable {V : Type*} [AddCommGroup V] [Module F V]
+
+/-- `C(id) = id` on `C(V_F̄)`. -/
+theorem map_refl_baseChange (Q : QuadraticForm F V) :
+    CliffordAlgebra.map (QuadraticMap.IsometryEquiv.refl
+      (Q.baseChange (AlgebraicClosure F))).toIsometry = AlgHom.id _ _ :=
+  CliffordAlgebra.map_id _
+
+/-- `Ad(1) ∘ C(id) = id`. -/
+theorem psiA_refl_one (Q : QuadraticForm F V)
+    (a : CliffordAlgebra (Q.baseChange (AlgebraicClosure F))) :
+    psiA (QuadraticMap.IsometryEquiv.refl _) (1 : (CliffordAlgebra _)ˣ) a = a := by
+  simp [psiA, map_refl_baseChange]
+
+/-- `g = 1` satisfies the rationality clause. -/
+theorem ratAt_refl_one (Q : QuadraticForm F V) (y : (CliffordAlgebra Q)ˣ) :
+    RatAt (QuadraticMap.IsometryEquiv.refl _)
+      (1 : (CliffordAlgebra (Q.baseChange (AlgebraicClosure F)))ˣ) y := by
+  intro σ z _ _
+  simp [cliffUnits, map_refl_baseChange]
+
+/-- The transport for `g = 1` is the identity. -/
+theorem transL_refl_one (Q : QuadraticForm F V) (Z : CliffordAlgebra Q) :
+    transL (QuadraticMap.IsometryEquiv.refl _)
+      (1 : (CliffordAlgebra (Q.baseChange (AlgebraicClosure F)))ˣ) Z = Z := by
+  simp only [transL, LinearMap.comp_apply, psiL_apply, bcHomL_apply, psiA_refl_one]
+  exact bcRetract_bcHom Z
+
+end Trivial
+
+namespace GGPData
+
 /-- **The germs of a stable quasi-character are invariant under rational `Ad(g)`, `g ∈ G_x(F̄)`.**
 Let `θ` be a quasi-character on `G(F)` that is stable on the regular set (`hstab`), `x ∈ G(F)`
 semisimple, and `g_W ∈ GSpin(W)(F̄)`, `g_V ∈ GSpin(V)(F̄)` commuting with `x̄` (`hcW`, `hcV`)
@@ -82,76 +118,11 @@ theorem germ_eq_germ_of_ratAt (d : GGPData F) (ψ : NontrivialAddChar F) (θ : �
     exact Subtype.ext (by change ι.lin Y.1 = Y'.1; rw [hιlin]; exact hYY')
   rw [← hO]
   refine germ_eq_germ_of_centralizerIso d d ψ θ θ hθ x x hx hx ι ?_ _
-  obtain ⟨U₁, hU₁, hreg₁⟩ := exists_nhds_isRegularSS_mul_expA F d.lie hx (Units.isUnit _)
-  have hexpG := eventually_expA_mem_G d
-  set f : d.ambient →ₗ[F] d.ambient := (transL φW gW).prodMap (transL φV gV)
-  have hfc : Continuous f := IsModuleTopology.continuous_of_linearMap f
-  have hU₁' : f ⁻¹' U₁ ∈ 𝓝 (0 : d.ambient) :=
-    hfc.continuousAt.preimage_mem_nhds (by rw [map_zero]; exact hU₁)
-  refine ⟨U₁ ∩ f ⁻¹' U₁ ∩ {X | X ∈ d.lie → ∃ e : ↥d.G, ((e : d.ambientˣ) : d.ambient) = expA F X},
-    inter_mem (inter_mem hU₁ hU₁') hexpG, ?_⟩
-  rintro X ⟨⟨hX₁, hX₂⟩, hX₃⟩ hXc hXr y' hy'
-  have hXS := (prodTransL_mem_lieCentralizer (d₁ := d) (d₂ := d) (φW := φW)
-    (φV := φV) (x₁ := x) (y₂ := x) hgW hgV hrW hrV hcW hcV hXc).1
-  obtain ⟨e, he⟩ := hX₃ (mem_lieCentralizer.mp hXc).1
-  obtain ⟨hfexp, heS⟩ := prodTransL_expA hXS
-  have hιX : ι.lin X = f X := by rw [hιlin]
-  refine ⟨x * e, by rw [Subgroup.coe_mul, Units.val_mul, he], ?_⟩
-  have hz : x * e ∈ regularSet d.G d.lie := by
-    change IsRegularSS d.lie _
-    rw [Subgroup.coe_mul, Units.val_mul, he]
-    exact hreg₁ X hX₁ hXc hXr
-  have hy'r : y' ∈ regularSet d.G d.lie := by
-    change IsRegularSS d.lie _
-    rw [hy', hιX]
-    have hm := ι.bijOn.mapsTo hXc
-    have hr := (ι.isRegularSS_iff X hXc).mpr hXr
-    rw [hιX] at hm hr
-    exact hreg₁ (f X) hX₂ hm hr
-  have hy'' : ((y' : d.ambientˣ) : d.ambient) =
-      ((x : d.ambientˣ) : d.ambient) * f (expA F X) := by
-    rw [hy', hιX, hfexp]
-  have h := prodTransL_conj (d₁ := d) (d₂ := d) (φW := φW) (φV := φV)
-    (x₁ := x) (y₂ := x) (z := x * e) hcW hcV heS
-    (by rw [Subgroup.coe_mul, Units.val_mul, he]) hy''
-  exact (hstab _ hz _ hy'r ⟨⟨gW, hgW, h.1⟩, ⟨gV, hgV, h.2⟩⟩).symm
-
-/-! ### The trivial transport `g = 1` -/
-
-section Trivial
-
-variable {V : Type*} [AddCommGroup V] [Module F V]
-
-/-- `C(id) = id` on `C(V_F̄)`. -/
-
-theorem map_refl_baseChange (Q : QuadraticForm F V) :
-    CliffordAlgebra.map (QuadraticMap.IsometryEquiv.refl
-      (Q.baseChange (AlgebraicClosure F))).toIsometry = AlgHom.id _ _ :=
-  CliffordAlgebra.map_id _
-
-/-- `Ad(1) ∘ C(id) = id`. -/
-theorem psiA_refl_one (Q : QuadraticForm F V)
-    (a : CliffordAlgebra (Q.baseChange (AlgebraicClosure F))) :
-    psiA (QuadraticMap.IsometryEquiv.refl _) (1 : (CliffordAlgebra _)ˣ) a = a := by
-  simp [psiA, map_refl_baseChange]
-
-/-- `g = 1` satisfies the rationality clause. -/
-theorem ratAt_refl_one (Q : QuadraticForm F V) (y : (CliffordAlgebra Q)ˣ) :
-    RatAt (QuadraticMap.IsometryEquiv.refl _)
-      (1 : (CliffordAlgebra (Q.baseChange (AlgebraicClosure F)))ˣ) y := by
-  intro σ z _ _
-  simp [cliffUnits, map_refl_baseChange]
-
-/-- The transport for `g = 1` is the identity. -/
-theorem transL_refl_one (Q : QuadraticForm F V) (Z : CliffordAlgebra Q) :
-    transL (QuadraticMap.IsometryEquiv.refl _)
-      (1 : (CliffordAlgebra (Q.baseChange (AlgebraicClosure F)))ˣ) Z = Z := by
-  simp only [transL, LinearMap.comp_apply, psiL_apply, bcHomL_apply, psiA_refl_one]
-  exact bcRetract_bcHom Z
-
-end Trivial
-
-namespace GGPData
+  obtain ⟨ω, hω, hloc⟩ := exists_nhds_stablyConjVia_prodCentralizerIso (d₁ := d) (d₂ := d)
+    (φW := φW) (φV := φV) (x₁ := x) (y₂ := x) hgW hgV hrW hrV hcW hcV hx hx
+  refine ⟨ω, hω, fun X hX hXc hXr y' hy' => ?_⟩
+  obtain ⟨z, hz, hzr, hy'r, h⟩ := hloc X hX hXc hXr y' hy'
+  exact ⟨z, hz, (hstab _ hzr _ hy'r h).symm⟩
 
 variable (d : GGPData F)
 
@@ -198,7 +169,7 @@ theorem germ_eq_germ_of_ratAt_conj (ψ : NontrivialAddChar F) (θ : ↥d.G → �
     rw [← hιlin]; exact (ι.isNilpotent_iff _ Y.2.1).mpr Y.2.2
   let Y'' : {X : d.ambient // X ∈ lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient) ∧
       IsNilpotent X} := ⟨_, hm, hn⟩
-  have h1 := GSpinGGP.germ_eq_germ_of_ratAt d ψ θ hθ hstab x hx hgW hgV hrW hrV hcW hcV Y Y'' rfl
+  have h1 := germ_eq_germ_of_ratAt d ψ θ hθ hstab x hx hgW hgV hrW hrV hcW hcV Y Y'' rfl
   have h2 : (Quotient.mk (nilSetoid _ _) Y'' : NilOrbit (grpCentralizer d.G (x : d.ambientˣ))
       (lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient))) = Quotient.mk _ Y' := by
     obtain ⟨γ, hγ, hγY⟩ := hYY'

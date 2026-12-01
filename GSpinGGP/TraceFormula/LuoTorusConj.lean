@@ -16,7 +16,6 @@ For `g ∈ GSpin(W)(F)` and a subgroup `T`, with `T₁ = g T g⁻¹`:
 * `isGammaEltLie_conj`: it maps `𝔱⁰_♮(T)` into `𝔱⁰_♮(T₁)`;
 * `deltaLie_conj`, `weylDiscLie_diagLie_conj`: `Δ` and `D^G` are conjugation invariant;
 * `isExpCompatT_map_lieTorusConj`: conjugation carries `ν(T) dX` to `ν(gTg⁻¹) dX`;
-* `isGammaElt_conj`: `Γ(G,H)` is stable under conjugation;
 * `torusIntegralLie_conj_of`: the torus integrals over `T_x` and `g T_x g⁻¹` agree if the germs
   are conjugation invariant.
 -/
@@ -214,51 +213,6 @@ theorem weylDiscLie_diagLie_conj (g : ↥(GSpin d.QW)) {X : CliffordAlgebra d.QW
     simp only [Subgroup.coe_inv, inv_inv] at this
     exact ⟨_, this, by simp [mul_assoc]⟩
 
-/-- Conjugation by `g` as an isomorphism of topological groups `T ≃ gTg⁻¹`. -/
-def torusConjHomeomorph (T : Subgroup ↥(GSpin d.QW)) (g : ↥(GSpin d.QW)) :
-    ↥T ≃ₜ* ↥(T.map (MulAut.conj g).toMonoidHom) :=
-  ContinuousMulEquiv.subgroupMap
-    { MulAut.conj g with
-      continuous_toFun := by
-        change Continuous fun t : ↥(GSpin d.QW) => g * t * g⁻¹
-        fun_prop
-      continuous_invFun := by
-        change Continuous fun t : ↥(GSpin d.QW) => g⁻¹ * t * g⁻¹⁻¹
-        fun_prop } T
-
-@[simp] theorem coe_torusConjHomeomorph (T : Subgroup ↥(GSpin d.QW)) (g : ↥(GSpin d.QW))
-    (t : ↥T) : ((d.torusConjHomeomorph T g t : ↥(T.map (MulAut.conj g).toMonoidHom)) :
-      ↥(GSpin d.QW)) = g * t * g⁻¹ := rfl
-
-/-- Conjugation carries the scalars of `T` onto the scalars of `gTg⁻¹` (they are central). -/
-theorem map_scalarsIn_torusConjHomeomorph (T : Subgroup ↥(GSpin d.QW)) (g : ↥(GSpin d.QW)) :
-    (d.scalarsIn T).map (d.torusConjHomeomorph T g).toMulEquiv.toMonoidHom =
-      d.scalarsIn (T.map (MulAut.conj g).toMonoidHom) := by
-  have hc : ∀ c : Fˣ, g * scalarGSpin d.QW c * g⁻¹ = scalarGSpin d.QW c := fun c => by
-    rw [(scalarGSpin_commute d.QW c g).eq.symm, mul_inv_cancel_right]
-  have hmem : ∀ {T' : Subgroup ↥(GSpin d.QW)} (s : ↥T'),
-      s ∈ d.scalarsIn T' ↔ ∃ c, scalarGSpin d.QW c = (s : ↥(GSpin d.QW)) := fun _ => Iff.rfl
-  ext s'
-  constructor
-  · rintro ⟨s, hs, rfl⟩
-    obtain ⟨c, hcs⟩ := (hmem s).mp hs
-    refine (hmem _).mpr ⟨c, ?_⟩
-    change _ = g * (s : ↥(GSpin d.QW)) * g⁻¹
-    rw [← hcs, hc]
-  · intro hs'
-    obtain ⟨c, hcs⟩ : ∃ c, scalarGSpin d.QW c = (s' : ↥(GSpin d.QW)) := hs'
-    obtain ⟨_, t, ht, rfl⟩ := s'
-    have htc : t = scalarGSpin d.QW c := by
-      have h : g * t * g⁻¹ = g * scalarGSpin d.QW c * g⁻¹ := by rw [hc]; exact hcs.symm
-      exact mul_left_cancel (mul_right_cancel h)
-    subst htc
-    exact ⟨⟨_, ht⟩, (hmem _).mpr ⟨c, rfl⟩, Subtype.ext rfl⟩
-
-/-- `T(F)/A_{G,H}(F) ≃ (gTg⁻¹)(F)/A_{G,H}(F)`, induced by conjugation. -/
-def torusQuotConj (T : Subgroup ↥(GSpin d.QW)) (g : ↥(GSpin d.QW)) :
-    d.TorusQuot T ≃ₜ* d.TorusQuot (T.map (MulAut.conj g).toMonoidHom) :=
-  (d.torusConjHomeomorph T g).quotientCongr _ _ (d.map_scalarsIn_torusConjHomeomorph T g)
-
 /-- **Conjugation carries `ν(T) dX` to `ν(gTg⁻¹) dX`**: `X ↦ g X g⁻¹` maps
 `{e^X A_{G,H}(F) : X ∈ S}` onto `{e^Y A_{G,H}(F) : Y ∈ g S g⁻¹}` (`expA_units_conj`), and
 `T(F)/A_{G,H}(F) ≃ (gTg⁻¹)(F)/A_{G,H}(F)` carries probability Haar measure to probability Haar
@@ -334,19 +288,6 @@ theorem isGammaEltLie_conj_iff {T : Subgroup ↥(GSpin d.QW)} (g : ↥(GSpin d.Q
   rw [map_conj_inv_map_conj] at h'
   convert h' using 1
   simp [mul_assoc]
-
-/-- **`Γ(G,H)` is stable under conjugation**: `g x g⁻¹` is semisimple (`isSS_conj`), and
-`T_{gxg⁻¹} = g T_x g⁻¹` (`torusOf_conj`) is commutative with compact
-`T_{gxg⁻¹}(F)/A_{G,H}(F) ≃ T_x(F)/A_{G,H}(F)` (`torusQuotConj`). -/
-theorem isGammaElt_conj {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt x) (g : ↥(GSpin d.QW)) :
-    d.IsGammaElt (g * x * g⁻¹) := by
-  haveI : CompactSpace (d.TorusQuot (d.torusOf x)) := hx.2.2
-  refine ⟨(d.isSS_conj x g).mpr hx.1, ?_, ?_⟩
-  · rw [d.torusOf_conj]
-    rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩
-    exact (hx.2.1 a ha b hb).map _
-  · rw [d.torusOf_conj]
-    exact (d.torusQuotConj (d.torusOf x) g).toHomeomorph.compactSpace
 
 variable (ψ : NontrivialAddChar F)
 

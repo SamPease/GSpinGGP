@@ -232,4 +232,85 @@ theorem det_restrict_restrict {M : Module.End K V} {P : Submodule K V} (hP : ∀
 
 end Restrict
 
+/-! ## Base change of a direct sum -/
+
+noncomputable section
+
+open Module
+open scoped TensorProduct
+
+section BaseChangeSum
+
+variable {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
+variable (L : Type*) [Field L] [Algebra F L]
+variable {U B : Submodule F V} (hc : IsCompl U B)
+
+/-- `L ⊗ U × L ⊗ B ≃ L ⊗ V` for `V = U ⊕ B`. -/
+def bcProdEquiv : ((L ⊗[F] U) × (L ⊗[F] B)) ≃ₗ[L] (L ⊗[F] V) :=
+  (TensorProduct.prodRight F L L U B).symm.trans
+    ((Submodule.prodEquivOfIsCompl U B hc).baseChange F L _ _)
+
+theorem bcProdEquiv_inl (x : L) (a : U) : bcProdEquiv L hc (x ⊗ₜ a, 0) = x ⊗ₜ (a : V) := by
+  have h : ((x ⊗ₜ[F] a, 0) : (L ⊗[F] U) × (L ⊗[F] B)) = (x ⊗ₜ a, x ⊗ₜ (0 : B)) := by
+    rw [TensorProduct.tmul_zero]
+  rw [bcProdEquiv, LinearEquiv.trans_apply, h, TensorProduct.prodRight_symm_tmul,
+    LinearEquiv.baseChange_tmul, Submodule.coe_prodEquivOfIsCompl']
+  simp
+
+theorem bcProdEquiv_inr (x : L) (b : B) : bcProdEquiv L hc (0, x ⊗ₜ b) = x ⊗ₜ (b : V) := by
+  have h : ((0, x ⊗ₜ[F] b) : (L ⊗[F] U) × (L ⊗[F] B)) = (x ⊗ₜ (0 : U), x ⊗ₜ b) := by
+    rw [TensorProduct.tmul_zero]
+  rw [bcProdEquiv, LinearEquiv.trans_apply, h, TensorProduct.prodRight_symm_tmul,
+    LinearEquiv.baseChange_tmul, Submodule.coe_prodEquivOfIsCompl']
+  simp
+
+/-- The map `c` on `U_L`, `1` on `B_L`. -/
+def scaleBC (c : Lˣ) : (L ⊗[F] V) ≃ₗ[L] (L ⊗[F] V) :=
+  (bcProdEquiv L hc).symm.trans
+    (((LinearEquiv.smulOfUnit c).prodCongr (LinearEquiv.refl L _)).trans (bcProdEquiv L hc))
+
+theorem scaleBC_tmul_left (c : Lˣ) (x : L) {a : V} (ha : a ∈ U) :
+    scaleBC L hc c (x ⊗ₜ a) = (c * x : L) ⊗ₜ a := by
+  rw [scaleBC, LinearEquiv.trans_apply, ← bcProdEquiv_inl L hc x ⟨a, ha⟩,
+    LinearEquiv.symm_apply_apply, LinearEquiv.trans_apply]
+  change bcProdEquiv L hc ((c : L) • x ⊗ₜ[F] (⟨a, ha⟩ : U), 0) = _
+  rw [TensorProduct.smul_tmul', smul_eq_mul, bcProdEquiv_inl]
+
+theorem scaleBC_tmul_right (c : Lˣ) (x : L) {b : V} (hb : b ∈ B) :
+    scaleBC L hc c (x ⊗ₜ b) = x ⊗ₜ b := by
+  rw [scaleBC, LinearEquiv.trans_apply, ← bcProdEquiv_inr L hc x ⟨b, hb⟩,
+    LinearEquiv.symm_apply_apply, LinearEquiv.trans_apply]
+  congr 1
+
+theorem det_scaleBC [FiniteDimensional F V] (c : Lˣ) :
+    LinearMap.det (scaleBC L hc c : (L ⊗[F] V) →ₗ[L] (L ⊗[F] V)) = (c : L) ^ finrank F U := by
+  have : (scaleBC L hc c : (L ⊗[F] V) →ₗ[L] (L ⊗[F] V)) =
+      (bcProdEquiv L hc : ((L ⊗[F] U) × (L ⊗[F] B)) →ₗ[L] (L ⊗[F] V)) ∘ₗ
+        (((c : L) • LinearMap.id : (L ⊗[F] U) →ₗ[L] (L ⊗[F] U)).prodMap LinearMap.id) ∘ₗ
+          ((bcProdEquiv L hc).symm : (L ⊗[F] V) →ₗ[L] ((L ⊗[F] U) × (L ⊗[F] B))) := by
+    ext x
+    rfl
+  rw [this, LinearMap.det_conj, LinearMap.det_prodMap, LinearMap.det_id, mul_one,
+    LinearMap.det_smul, LinearMap.det_id, mul_one, Module.finrank_baseChange]
+
+end BaseChangeSum
+
+section BCInduction
+
+variable {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
+variable {L : Type*} [Field L] [Algebra F L]
+
+/-- Induction over the base change of a submodule. -/
+theorem mem_baseChange_induction {p : Submodule F V} {P : L ⊗[F] V → Prop}
+    (hadd : ∀ x y, P x → P y → P (x + y)) (htmul : ∀ (c : L) (v : V), v ∈ p → P (c ⊗ₜ v))
+    {w : L ⊗[F] V} (hw : w ∈ p.baseChange L) : P w := by
+  obtain ⟨x, rfl⟩ := hw
+  induction x using TensorProduct.inductionOn with
+  | tmul c v => exact htmul c v v.property
+  | add x y hx hy => rw [map_add]; exact hadd _ _ hx hy
+
+end BCInduction
+
+end
+
 end GSpinGGP

@@ -64,15 +64,23 @@ end Smooth
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 
-/-- **(b) for unitary representations.** For an irreducible tempered representation `π` of `G(F)`,
-the character `θ_π` exists and is continuous on Harish-Chandra's `G' = {D ≠ 0}`: Harish-Chandra's
-theorem (`hc_character_exists_admissible`) applied to the irreducible admissible `π^∞`, whose
-character is that of `π`. -/
-theorem hc_character_exists (d : GGPData F) (π : UnitaryRep ↥d.G) (hπ : IsTempered π) :
+/-- **(b) for irreducible unitary representations.** For an irreducible unitary representation
+`π` of `G(F)`, the character `θ_π` exists and is continuous on Harish-Chandra's `G' = {D ≠ 0}`:
+Harish-Chandra's theorem (`hc_character_exists_admissible`) applied to the irreducible admissible
+`π^∞` (`smoothRep_isIrreducible_isAdmissible`), whose character is that of `π`. -/
+theorem hc_character_exists_of_isIrreducible (d : GGPData F) (π : UnitaryRep ↥d.G)
+    (hπ : π.IsIrreducible) :
     ∃ θ : ↥d.G → ℂ, IsCharacterOf π θ ∧ ContinuousOn θ {x : ↥d.G | hcDisc d x ≠ 0} := by
-  obtain ⟨hirr, hadm⟩ := smoothRep_isIrreducible_isAdmissible d hπ.1
+  obtain ⟨hirr, hadm⟩ := smoothRep_isIrreducible_isAdmissible d hπ
   rw [← isCharacterOf_smoothRep]
   exact hc_character_exists_admissible d (smoothRep π) hirr hadm
+
+/-- **(b) for tempered representations.** For an irreducible tempered representation `π` of
+`G(F)`, the character `θ_π` exists and is continuous on Harish-Chandra's `G' = {D ≠ 0}`
+(`hc_character_exists_of_isIrreducible`). -/
+theorem hc_character_exists (d : GGPData F) (π : UnitaryRep ↥d.G) (hπ : IsTempered π) :
+    ∃ θ : ↥d.G → ℂ, IsCharacterOf π θ ∧ ContinuousOn θ {x : ↥d.G | hcDisc d x ≠ 0} :=
+  hc_character_exists_of_isIrreducible d π hπ.1
 
 /-- **(c) for unitary representations.** For `π` irreducible tempered, `θ_π` is a quasi-character
 (`hc_character_isQuasiCharacter_admissible` applied to `π^∞`). -/
