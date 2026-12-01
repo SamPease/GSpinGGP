@@ -10,7 +10,7 @@ import Mathlib.RingTheory.FiniteLength
 # Smooth parabolic induction `i_P^G(σ^∞)` and the smooth vectors of `i_P^G(σ)`
 
 W. Casselman, *Introduction to the theory of admissible representations of p-adic reductive
-groups*, 1995 notes, §2.4, p. 25: for a closed subgroup `H` of `G` and a smooth representation
+groups*, 1995 notes, §2.4, p. 26: for a closed subgroup `H` of `G` and a smooth representation
 `(σ, U)` of `H`, `Ind_H^G σ` is the space of functions `f : G → U` with (i) `f(hg) = σ(h) f(g)` and
 (ii) `R_k f = f` for `k` in some compact open subgroup, with `G` acting by right translation `R`;
 §3.1, p. 32: for a parabolic `P = MN` and `σ` smooth on `M`, `i_P^G σ = Ind_P^G(σ δ_P^{1/2})`
@@ -65,7 +65,7 @@ def normTwist {V : Type*} [AddCommGroup V] [Module ℂ V]
       Complex.ofReal_mul, QuotientGroup.mk_mul, map_mul, smul_mul_smul_comm]
 
 /-- **Normalized smooth parabolic induction** `i_P^G τ = Ind_P^G(τ δ_P^{1/2})` of a
-representation `τ` of `M = P/U` (Casselman 1995, §2.4, p. 25, and §3.1, p. 32): functions
+representation `τ` of `M = P/U` (Casselman 1995, §2.4, p. 26, and §3.1, p. 32): functions
 `f : G → V` with `f(pg) = δ_P(p)^{1/2} τ(pU) f(g)` and open stabilizer under right translation. -/
 abbrev smoothIndOf {V : Type*} [AddCommGroup V] [Module ℂ V]
     (τ : Representation ℂ (d.LeviQuot D.FW D.FV) V) :=
