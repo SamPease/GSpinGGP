@@ -14,7 +14,9 @@ induction `i_P^G(σ^∞)` (`ParIndData.smoothInd`), the representation for which
 printed (W. Casselman, *Introduction to the theory of admissible representations of p-adic
 reductive groups*, 1995 notes, Corollary of the Corollary 6.3.8, p. 60: "If σ is any admissible
 representation of M of finite length, then `i_P^G σ` has finite length"). Neither hypothesis is
-assumed here.
+assumed here.  To apply the printed statement one still needs that `σ^∞` is admissible of finite
+length (for irreducible `σ`: admissibility), and that the flag stabilizer and its quotient used
+here are a parabolic subgroup `P = MN` and its Levi quotient `M` in the sense of the source.
 -/
 
 namespace GSpinGGP

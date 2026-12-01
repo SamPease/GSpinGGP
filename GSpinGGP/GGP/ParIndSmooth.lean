@@ -66,7 +66,9 @@ def normTwist {V : Type*} [AddCommGroup V] [Module ℂ V]
 
 /-- **Normalized smooth parabolic induction** `i_P^G τ = Ind_P^G(τ δ_P^{1/2})` of a
 representation `τ` of `M = P/U` (Casselman 1995, §2.4, p. 26, and §3.1, p. 32): functions
-`f : G → V` with `f(pg) = δ_P(p)^{1/2} τ(pU) f(g)` and open stabilizer under right translation. -/
+`f : G → V` with `f(pg) = δ_P(p)^{1/2} τ(pU) f(g)` and open stabilizer under right translation.
+The twist is written out (rather than through a character twist) so that it agrees definitionally
+with the one in the unitary induction.  For `asModule`, use `smoothInd` below. -/
 abbrev smoothIndOf {V : Type*} [AddCommGroup V] [Module ℂ V]
     (τ : Representation ℂ (d.LeviQuot D.FW D.FV) V) :=
   ((D.normTwist τ).coind D.P.subtype).smoothVectors.toRepresentation
