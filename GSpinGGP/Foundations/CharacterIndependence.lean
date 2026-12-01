@@ -42,7 +42,7 @@ function whose trace is `1` on one member of the family and `0` on the others
 
 Tau Ceti's `TauCeti.RepresentationTheory.HeckeAlgebra.GelfandTrick` has a parallel Hecke-operator
 API; it is not imported here because it declares its own `Representation.heckeOp`, which clashes
-with the one of `TauCeti.RepresentationTheory.HeckeOperator` used here.
+with the one of this project (`Foundations/SmoothRepresentations.lean`).
 -/
 
 open MeasureTheory

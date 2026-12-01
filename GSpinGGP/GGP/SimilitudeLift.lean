@@ -17,8 +17,6 @@ a lift of `−1_U ⊕ 1`; since `u` commutes with every element of `GSpin(V_{F̄
 defined over `F` on the centralizer of `y` (`TorusTransfer.RatAt`), and on its Lie algebra it acts
 on `V` as `Z ↦ s Z s⁻¹`.
 
-* `exists_gspin_list_lift`: an isometry of determinant `1` preserving a nondegenerate summand
-  `U` and fixing a complement `B ⊥ U` lifts to a product of vectors of `U` in `GSpin`.
 * `exists_ratAt_lift_of_similitude`: the lift above.
 -/
 
