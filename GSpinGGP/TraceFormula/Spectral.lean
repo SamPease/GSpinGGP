@@ -9,6 +9,10 @@ import GSpinGGP.TraceFormula.EllipticRepresentations
 import GSpinGGP.TraceFormula.GammaG
 import GSpinGGP.Foundations.IrreducibleSubrep
 import GSpinGGP.GGP.LeviStructure
+import GSpinGGP.Foundations.RegularRestriction
+import GSpinGGP.GGP.LeviEmbeddingTopology
+import GSpinGGP.Foundations.DenseSmoothVectors
+import GSpinGGP.Literature.SmoothRepresentationsLevi
 
 /-!
 # The spectral side: Thesis Prop 7.4.1(ii) in elliptic form
@@ -32,7 +36,8 @@ How the two are proved here:
   (HYP), from the statement at a single induced representation, `mult_parInd_eq_mGeom` (Thesis
   Prop 7.4.1(i)), `hc_vMult_eq_mult_parInd`, and the linearity of `m_geom`
   on `QCfin` (`MGeom.lean`; `vMGeom_eq_mGeom_vChar`).  `mult_parInd_eq_mGeom` is proved from (HYP)
-  at the Levi datum and three SORRYs: the `G̃`-factor `σ̃` of `σ` (`exists_leviFactor`), Thesis
+  at the Levi datum, the `G̃`-factor `σ̃` of `σ` (`exists_leviFactor`, proved from Cartier's
+  Corollary 2.3 for the Levi, the axiom `cartier_admissible_leviQuot`), and two SORRYs: Thesis
   Cor 9.5.1(i) (`mult_parInd_eq_mult_leviFactor`) and the `m_geom` identity
   (`mGeom_charG_parInd_eq`), with the Levi embedding of `GGP/Levi.lean` (`exists_isLeviEmbedding`,
   SORRY).
@@ -87,12 +92,11 @@ theorem vMGeom_eq_mGeom_vChar {η : CentralCharOn d} (P : VirtualTemp d η) :
 `M = P/U`: Cartier's Corollary 2.3 for `M`, the decomposition `M = C · ι(G̃(F))` with `C` commuting with
 `ι(G̃(F))`, and the weak containment of the restricted regular representation.  The decomposition
 is proved (`GGPData.IsLeviEmbedding.exists_commute_mul`), giving `exists_leviFactor_of_cartier_of_reg`,
-and so is the weak containment (`GGPData.IsLeviEmbedding.weaklyContainedIn_leftRegular`, in
-`TraceFormula/LeviRegular.lean`), giving `exists_leviFactor_of_cartier`.  The density half of
-Cartier's corollary is proved too (`UnitaryRep.dense_smoothVectors`, giving
-`exists_leviFactor_of_admissible`).  The only open input is the admissibility half of Cartier's
-corollary for `M`, which is not among the literature assumptions (they state Cartier's corollary
-for `G(F)` only). -/
+and so is the weak containment (`GGPData.IsLeviEmbedding.weaklyContainedIn_leftRegular`), giving
+`exists_leviFactor_of_cartier`.  The density half of Cartier's corollary is proved too
+(`UnitaryRep.dense_smoothVectors`, giving `exists_leviFactor_of_admissible`).  The admissibility
+half for `M` is the literature axiom `cartier_admissible_leviQuot`, which closes
+`exists_leviFactor`. -/
 
 /-- **Compact open subgroups `L · ι(K̃)` of the Levi.**  Suppose every `m ∈ M` is `c · ι(g)` with
 `c` commuting with `ι(G̃(F))` (`M = C · ι(G̃)`, `C` the centralizer of `ι(G̃(F))`; this is not a
@@ -178,9 +182,9 @@ theorem exists_basis_of_commute_mul {FW : IsotropicFlag d.QW} {FV : IsotropicFla
   regular representation of `G̃(F)`.
 
 `hstr` is proved (`GGPData.IsLeviEmbedding.exists_commute_mul`), and so is `hreg`
-(`GGPData.IsLeviEmbedding.weaklyContainedIn_leftRegular`); `hcart` is not a literature
-assumption of the project (`cartier_smoothVectors_dense_admissible` is stated for `G(F)`, not for
-`M`).
+(`GGPData.IsLeviEmbedding.weaklyContainedIn_leftRegular`); `hcart` is the density theorem
+`UnitaryRep.dense_smoothVectors` together with the literature axiom `cartier_admissible_leviQuot`
+(see `exists_leviFactor`).
 
 Proof: a nonzero smooth vector `v` is fixed by an open subgroup `O`; take `L ⊔ ι(K̃) ≤ O` compact
 open with `L` commuting with `ι(G̃(F))` (`exists_basis_of_commute_mul`).  Then `σ^L` is a closed
@@ -251,6 +255,48 @@ theorem exists_leviFactor_of_cartier_of_reg {η : CentralCharOn d} {D : d.ParInd
   exists_leviFactor_of_commute_mul d hD hι hcart
     (GGPData.IsLeviEmbedding.exists_commute_mul d hι) hreg
 
+namespace GGPData
+
+/-- **Restriction of `λ_M` to `G̃(F)`**: for a Levi embedding `ι`, `λ_M ∘ ι ≺ λ_{G̃}` (the input
+`hreg` of `exists_leviFactor_of_cartier_of_reg`): `weaklyContainedIn_comap_leftRegular`, with `ι`
+proper by `IsLeviEmbedding.isProperMap` and van Dantzig for `M`
+(`GGPData.exists_compactOpenSubgroup_subset_leviQuot`). -/
+theorem IsLeviEmbedding.weaklyContainedIn_leftRegular {FW : IsotropicFlag d.QW}
+    {FV : IsotropicFlag d.QV} {d' : GGPData F} {ι : ↥d'.G →* d.LeviQuot FW FV}
+    (hι : d.IsLeviEmbedding FW FV d' ι) :
+    WeaklyContainedIn ((leftRegular (d.LeviQuot FW FV)).comap ι (IsLeviEmbedding.continuous d hι))
+      (leftRegular ↥d'.G) :=
+  weaklyContainedIn_comap_leftRegular (d.exists_compactOpenSubgroup_subset_leviQuot FW FV) ι
+    (hι.isProperMap d)
+
+end GGPData
+
+/-- **`exists_leviFactor` from Cartier's Corollary 2.3 for `σ` on `M`** (P. Cartier,
+*Representations of p-adic groups: a survey*, PSPUM 33 Part 1 (1979), §2.7, Cor. 2.3, p. 133:
+the smooth vectors of `σ` are dense and `σ^∞` is admissible); the other two inputs of
+`exists_leviFactor_of_commute_mul` are proved (`IsLeviEmbedding.exists_commute_mul`,
+`IsLeviEmbedding.weaklyContainedIn_leftRegular`). -/
+theorem exists_leviFactor_of_cartier {η : CentralCharOn d} {D : d.ParIndData}
+    (hD : d.IsTempIndData η D) {d' : GGPData F} {ι : ↥d'.G →* d.LeviQuot D.FW D.FV}
+    (hι : d.IsLeviEmbedding D.FW D.FV d' ι)
+    (hcart : Dense (smoothVectors D.σ : Set D.σ.H) ∧ (smoothRep D.σ).IsAdmissible) :
+    ∃ σ' : UnitaryRep ↥d'.G, IsTempered σ' ∧
+      ∃ T : σ'.H →ₗᵢ[ℂ] D.σ.H, ∀ g v, T (σ'.ρ g v) = D.σ.ρ (ι g) (T v) :=
+  exists_leviFactor_of_cartier_of_reg d hD hι hcart (hι.weaklyContainedIn_leftRegular d)
+
+/-- **`exists_leviFactor` from the admissibility of `σ^∞` alone**: the density half of Cartier's
+Corollary 2.3 holds in every group with small open subgroups (`UnitaryRep.dense_smoothVectors`,
+with van Dantzig for `M`, `GGPData.exists_compactOpenSubgroup_subset_leviQuot`), so only the
+admissibility of the smooth representation of `σ` on `M` remains as an input. -/
+theorem exists_leviFactor_of_admissible {η : CentralCharOn d} {D : d.ParIndData}
+    (hD : d.IsTempIndData η D) {d' : GGPData F} {ι : ↥d'.G →* d.LeviQuot D.FW D.FV}
+    (hι : d.IsLeviEmbedding D.FW D.FV d' ι) (hadm : (smoothRep D.σ).IsAdmissible) :
+    ∃ σ' : UnitaryRep ↥d'.G, IsTempered σ' ∧
+      ∃ T : σ'.H →ₗᵢ[ℂ] D.σ.H, ∀ g v, T (σ'.ρ g v) = D.σ.ρ (ι g) (T v) := by
+  refine exists_leviFactor_of_cartier d hD hι ⟨D.σ.dense_smoothVectors fun N hN => ?_, hadm⟩
+  obtain ⟨K, hKo, -, hKN⟩ := d.exists_compactOpenSubgroup_subset_leviQuot D.FW D.FV N hN
+  exact ⟨K, hKo, hKN⟩
+
 /-- **The `G̃`-factor of an irreducible tempered representation of the Levi** (Thesis §9.3
 (9.3.4)–(9.3.6): `σ = σ^{GL} ⊠ σ̃`, with `σ̃` tempered).  Let `i_P^G(σ)` be properly induced with
 `σ` irreducible tempered on `M = P/U`, and let `ι : G̃(F) → M` be a Levi embedding.  Then some
@@ -265,15 +311,16 @@ regular representation of `M(F)`.  Proved from these three inputs in
 `exists_leviFactor_of_commute_mul`; the decomposition is proved
 (`GGPData.IsLeviEmbedding.exists_commute_mul`), giving `exists_leviFactor_of_cartier_of_reg`;
 the weak containment is proved as well (`exists_leviFactor_of_cartier`), and so is the density of
-smooth vectors (`exists_leviFactor_of_admissible`), so the only open input is the admissibility
-half of Cartier's corollary for `M`, which the literature assumptions state only for `G(F)`.
-Status: SORRY. -/
+smooth vectors (`exists_leviFactor_of_admissible`).  The admissibility of `σ^∞` is Cartier's
+Corollary 2.3 for `M`, the literature axiom `cartier_admissible_leviQuot` (`σ` is irreducible,
+being tempered). -/
 theorem exists_leviFactor {η : CentralCharOn d} {D : d.ParIndData} (hD : d.IsTempIndData η D)
     {d' : GGPData F} {ι : ↥d'.G →* d.LeviQuot D.FW D.FV}
     (hι : d.IsLeviEmbedding D.FW D.FV d' ι) :
     ∃ σ' : UnitaryRep ↥d'.G, IsTempered σ' ∧
-      ∃ T : σ'.H →ₗᵢ[ℂ] D.σ.H, ∀ g v, T (σ'.ρ g v) = D.σ.ρ (ι g) (T v) := by
-  sorry
+      ∃ T : σ'.H →ₗᵢ[ℂ] D.σ.H, ∀ g v, T (σ'.ρ g v) = D.σ.ρ (ι g) (T v) :=
+  exists_leviFactor_of_admissible d hD hι
+    (cartier_admissible_leviQuot d D.FW D.FV D.σ hD.tempered.1)
 
 /-- **Thesis Cor 9.5.1(i)**: `m(i_Q^G σ) = m(σ̃)` for `σ` irreducible tempered on the Levi of a
 proper parabolic and `σ̃` its `G̃`-factor (`IsLeviFactor`), the multiplicity of `σ̃` being taken for

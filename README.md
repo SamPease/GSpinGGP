@@ -56,15 +56,15 @@ present, a single unproved step (`sorry`).
 
 As of November 2026:
 
-- The project builds with 33 declarations containing `sorry`. The main theorem `local_ggp`
-  depends on 12 of them. One is the whole case `F = ℝ, ℂ`, `local_ggp_of_not_isUltrametricDist`.
-  The other 11 are on the path of the non-archimedean case and are of two kinds: the analytic core
+- The project builds with 32 declarations containing `sorry`. The main theorem `local_ggp`
+  depends on 11 of them. One is the whole case `F = ℝ, ℂ`, `local_ggp_of_not_isUltrametricDist`.
+  The other 10 are on the path of the non-archimedean case and are of two kinds: the analytic core
   of the local trace formula (Thesis Ch. 8–12, e.g. the bound on the kernel of the distribution `J`
   and its spectral expansion), and published results that the dissertation adapts to general spin
   groups (see below), plus some smaller lemmas. A `sorry` is a step this project still owes.
 - Results from the literature are assumed as `axiom`s in `GSpinGGP/Literature/`, each with a
   docstring citing its source; they are where the formalization stops, and are not meant to be
-  proved here. `local_ggp` uses 30 of the 31. All of them enter through its non-archimedean case
+  proved here. `local_ggp` uses 31 of the 32. All of them enter through its non-archimedean case
   `local_ggp_of_isUltrametricDist`. The other one is `exists_iwasawaPair_xi_sq_integrable`
   (Waldspurger 2003, Lemme II.1.5), intended as an input of the estimates of Thesis Ch. 8 and 10.
   `waldspurger2010_lemme_6_1_exists_thetaF` (Waldspurger's `θ_f` on `so(V)`) enters through the
@@ -85,7 +85,7 @@ As of November 2026:
   stated without proof in their sources).
   A *derived* axiom is a short, explicit combination of such statements, or a printed statement
   whose hypotheses are checked for our object in the docstring only; the docstring quotes the
-  ingredients and gives the steps. 15 of the 31 are derived (`scripts/derived-axioms.txt`).
+  ingredients and gives the steps. 16 of the 32 are derived (`scripts/derived-axioms.txt`).
   They are the three on Galois cohomology (applied to groups of `F̄`-points whose description as algebraic
   groups, and for Kottwitz's lemma as a fundamental maximal torus, is argued in the docstring);
   `jantzen_finrank_soCentMat_ge` (four statements of Jantzen combined);
@@ -133,7 +133,13 @@ As of November 2026:
   `H_G = 0`, of special lattices of `W` and `V` adapted to `M`: Tits's and Waldspurger 2003's
   Iwasawa decomposition for the fixer of a special point, the latter stated without proof, applied
   through Waldspurger 2010 §7.1–7.2, stated without proof there, and the Bruhat–Tits
-  identification of the buildings of `GSpin` and `SO`; every step is written in the docstring).
+  identification of the buildings of `GSpin` and `SO`; every step is written in the docstring);
+  `cartier_admissible_leviQuot` (Cartier's corollary of Bernstein's theorem, that the smooth vectors
+  of an irreducible unitary representation form an admissible representation, for the Levi
+  quotient `P/U` of a flag stabilizer of `GSpin(W) × GSpin(V)`; that `P/U` is the group of
+  `F`-points of a connected reductive group is an identification written in the docstring:
+  `P/U` is isomorphic as a topological group to a closed Levi subgroup, proved here, which is the
+  centralizer of a split torus, argued in the docstring and not formalized).
   Two verbatim axioms say slightly more than uniqueness: `germ_unique` and `germLie_unique_SO`
   (Harish-Chandra's linear independence of the `μ̂_O`, read as uniqueness of the germ coefficients
   on regular nilpotent orbits) imply that each regular nilpotent orbit carries an orbit measure
@@ -149,7 +155,9 @@ As of November 2026:
   Bernstein's theorem (the smooth vectors of an irreducible unitary representation form a dense
   admissible representation) and Flath's tensor-product theorem, both verbatim axioms
   (`Foundations/SmoothRepresentations.lean`, `GGP/UnitaryCharacters.lean`,
-  `GGP/MultOne.lean`).
+  `GGP/MultOne.lean`). The same corollary of Cartier, admissibility only, for the Levi quotient
+  of a parabolic subgroup is the derived axiom `cartier_admissible_leviQuot`; the density of
+  smooth vectors is proved (`UnitaryRep.dense_smoothVectors`).
   No axiom states for general spin groups a result that its source states for another group.
   Where the dissertation adapts a published result (stated for orthogonal or unitary groups, groups
   with compact centre, pure inner forms, …) or combines several, the statement is a theorem with

@@ -13,3 +13,4 @@ GSpinGGP.waldspurger2010_cor_5_9
 GSpinGGP.bp_thm_5_5_1_iv
 GSpinGGP.tits_iwasawa_specialStab
 GSpinGGP.waldspurger2010_lemme_6_1_exists_thetaF
+GSpinGGP.cartier_admissible_leviQuot

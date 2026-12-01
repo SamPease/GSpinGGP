@@ -130,21 +130,8 @@ theorem isClosedEmbedding_of_levi_pair {FW : IsotropicFlag d.QW} {FV : Isotropic
   have hψM : IsClosedEmbedding ψM := by
     rw [← hL.isClosed.isClosedEmbedding_subtypeVal.of_comp_iff]
     exact hψ
-  -- `M ≅ P/U` as topological spaces
-  have hsymm : ∀ p : ↥(d.whittB FW FV),
-      hL.leviQuotEquiv.symm (QuotientGroup.mk p) = hL.proj p := by
-    intro p
-    rw [MulEquiv.symm_apply_eq, IsLevi.leviQuotEquiv_apply, eq_comm, QuotientGroup.eq]
-    exact hL.inv_proj_mul_mem p
-  let e : ↥L.M ≃ₜ d.LeviQuot FW FV :=
-    { toEquiv := hL.leviQuotEquiv.toEquiv
-      continuous_toFun := continuous_quotient_mk'.comp
-        ((continuous_subtypeVal).subtype_mk fun m : ↥L.M => hL.le m.property)
-      continuous_invFun := by
-        rw [(QuotientGroup.isQuotientMap_mk _).continuous_iff]
-        convert hL.continuous_proj using 1
-        funext p
-        exact hsymm p }
+  -- `M ≅ P/U` as topological groups
+  let e : ↥L.M ≃ₜ d.LeviQuot FW FV := hL.leviQuotContinuousMulEquiv.toHomeomorph
   have hι : (ι : ↥d'.G → d.LeviQuot FW FV) = e ∘ ψM := by
     funext g
     obtain ⟨p, hp, hιg⟩ := hg g
