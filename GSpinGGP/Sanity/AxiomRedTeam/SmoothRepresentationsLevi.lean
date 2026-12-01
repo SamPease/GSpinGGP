@@ -42,8 +42,12 @@ What was tried, and the outcome:
   hypotheses for `π ∘ e` exactly as the old axiom does (`cartier_old_admissible_of_new`). With
   `flath_tensor_decomposition`: no shared object (it is stated for a product of two groups, the
   Levi quotient is not presented as one).
-* **Automation.** `exact?` on `False`, with the axiom's instance at `toyD` (trivial representation,
-  empty flags) and with `cartier_full_leviQuot` in context, found nothing (2026-12-01).
+* **Hidden existence.** The statement contains no object defined by choice (no
+  `if h : ∃ …` normalization); its conclusion is a property of `π^∞` only, so it forces no
+  existence.
+* **Automation.** `exact?` and `aesop` on `False`, with the axiom's instance at `toyD` (trivial
+  representation, empty flags) and with `cartier_full_leviQuot` in context, found nothing
+  (2026-12-01).
 
 Not covered: an infinite-dimensional irreducible unitary representation of a nonabelian Levi
 quotient (none can be built here).

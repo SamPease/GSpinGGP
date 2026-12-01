@@ -72,17 +72,22 @@ statement to this one:
    weight-`w` space of the splittings by a scalar `t_w` (`t_0 = 1`, `t_{−w} = t_w⁻¹`), and `A`
    its preimage in `G`; `A` is a split torus (an extension of `S` by the central `G_m`, and
    commutative, since its commutators lie in the kernel `G_m`, have spinor norm `1`, so lie in
-   `μ₂`, and `A` is connected). Its `F`-points contain `wtScalar` (`wtScalar_le_flagLevi`).
+   `μ₂`, and `A` is connected). Its group of `F`-points is `wtScalar`, which lies in `M'`
+   (`wtScalar_le_flagLevi`).
    `M' ⊆ Z_G(A)(F)`: for `g ∈ M'` the image of `g a g⁻¹ a⁻¹` in `SO` is `1`, so
    `a ↦ g a g⁻¹ a⁻¹` is a homomorphism from `A` to the central `G_m` with values in `μ₂`
    (spinor norm), hence trivial since `A` is connected. Conversely, an element centralizing `A`
    has image commuting with `S`, so it preserves the eigenspaces of `S`, which are the weight
-   spaces. Cartier, p. 127, for a parabolic pair `(P, A)`: "If `N` is the unipotent radical of
+   spaces. Cartier, p. 127: "Any parabolic subgroup `P` can be embedded into a parabolic pair",
+   where a parabolic pair `(P, A)` is subject to: "If `N` is the unipotent radical of
    `P` …, there exists a connected reductive algebraic subgroup `M` of `G` such that
    `P = M·N` (semidirect product) and `A` is the largest split torus contained in the center
    of `M`. … Given `(P, A)`, the group `M` is the centralizer of `A` in `G`." Here
    `P = Z_G(A) · U`, and that `Z_G(A)` is a connected reductive group (a Levi subgroup of `P`) is
-   the identification accepted at this step; it is not formalized.
+   the identification accepted at this step; it is not formalized. (`A` can be smaller than the
+   largest split torus `A_{M'}` in the centre of `M'`, when a weight-`0` space is a hyperbolic
+   plane; then `A ⊆ A_{M'}` and `M'` centralizes `A_{M'}`, so `Z_G(A_{M'}) = Z_G(A) = M'` and
+   `(P, A_{M'})` is Cartier's parabolic pair.)
 4. *Representations.* `V_∞` is `smoothVectors π`, the vectors with open stabilizer; in `P/U`
    this is the same set, since every open subgroup contains a compact open one (van Dantzig,
    `GGPData.exists_compactOpenSubgroup_subset_leviQuot`). Stability under `M` is built into
