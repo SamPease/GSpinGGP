@@ -24,8 +24,9 @@ Both hypotheses come from the literature (admissibility of irreducible unitary r
 p. 133; finite length of parabolic induction: W. Casselman, *Introduction to the theory of
 admissible representations of p-adic reductive groups*, 1995 notes, Corollary of the
 Corollary 6.3.8, p. 60,
-for the smooth induction `i_P^G(σ^∞)`, which would still have to be identified with the smooth
-vectors of `i_P^G(σ)`); neither is assumed here.
+for the smooth induction `i_P^G(σ^∞)`, which is identified with the smooth vectors of `i_P^G(σ)`
+in `ParIndData.smoothIndEquivParInd`; see `hc_vMult_eq_mult_parInd_of_isAdmissible_smoothInd`);
+neither is assumed here.
 -/
 
 namespace GSpinGGP
@@ -34,9 +35,9 @@ variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 
 /-- **`hc_vMult_eq_mult_parInd` from admissibility of `σ` and finite length of `i_P^G(σ)^∞`.**
 Both hypotheses are open: `hσ` is not among the literature assumptions for the Levi, and finite
-length is printed for the smooth induction `i_P^G(σ^∞)`, which is not identified here with the
-smooth vectors of `i_P^G(σ)`.  The hypothesis that `D` is a tempered induction datum is not
-needed. -/
+length is printed for the smooth induction `i_P^G(σ^∞)` (identified with the smooth vectors of
+`i_P^G(σ)` in `ParIndData.smoothIndEquivParInd`).  The hypothesis that `D` is a tempered
+induction datum is not needed. -/
 theorem hc_vMult_eq_mult_parInd_of_isAdmissible_isFiniteLength (ψ : NontrivialAddChar F)
     (d : GGPData F) (η : CentralCharOn d) (D : d.ParIndData) (hσ : IsAdmissible D.σ)
     (hfin : IsFiniteLength (MonoidAlgebra ℂ ↥d.G) (smoothRep (d.parInd D)).asModule)
