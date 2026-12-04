@@ -347,7 +347,10 @@ theorem FlagLeviDatum.weylDisc_lie_pair_map_swap (L : d.FlagLeviDatum) {d' : GGP
 §2.3, Lemme (ii)): for a Levi embedding `ι`, there is a flag Levi datum with the given flags such
 that, for every `g ∈ G̃(F)`, `ι g` is the class of some `p ∈ M ⊆ P` with `D^L(p) = D^{G̃}(g)`.  No regularity is
 needed: `Ad p` is trivial on the `GL`-part of `𝔩`, whose directions lie in the kernel of `1 − Ad p`.
-(`weylDisc_lie_pair_map` and `_swap` give the same with `L` and `p` explicit.) -/
+(`weylDisc_lie_pair_map` and `_swap` give the same with `L` and `p` explicit; prefer them when
+the splitting must be shared with other statements.  For a splitting other than the one chosen
+here one would need the invariance of `D^L` under conjugation by the unipotent radical, which is
+not proved.) -/
 theorem IsLeviEmbedding.exists_flagLeviDatum_weylDisc {FW : IsotropicFlag d.QW}
     {FV : IsotropicFlag d.QV} {d' : GGPData F} {ι : ↥d'.G →* d.LeviQuot FW FV}
     (hι : d.IsLeviEmbedding FW FV d' ι) :
