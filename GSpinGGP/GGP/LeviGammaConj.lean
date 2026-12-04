@@ -508,7 +508,7 @@ theorem exists_isometryEquiv_conj_of_map_conj (hQ₁ : IsNondeg Q₁) (j : Q₁ 
   apply hinj
   rw [hfj _ hPm, ← specP_map_apply j hQ₁, hcomm hh, ← hfj _ hm, specP_map_apply j hQ₁]
 
-omit [LocalField F] in
+omit [LocalField F] [FiniteDimensional F V] in
 /-- `det(z ↦ g z)` on `C(V)` for `g ∈ GSpin(V)`: `det(g) det(g⁻¹) = 1` (helper for
 `finite_conjClasses_map`). -/
 theorem det_mulLeft_mul_inv (g : GSpin Q) :
@@ -518,6 +518,7 @@ theorem det_mulLeft_mul_inv (g : GSpin Q) :
   rw [← LinearMap.det_comp, ← LinearMap.mulLeft_mul, ← Units.val_mul, ← Subgroup.coe_mul,
     mul_inv_cancel, Subgroup.coe_one, Units.val_one, LinearMap.mulLeft_one, LinearMap.det_id]
 
+omit [LocalField F] [FiniteDimensional F V] in
 /-- `det(z ↦ y z)` on `C(V)` is a conjugation-invariant function on `GSpin(V)`. -/
 theorem det_mulLeft_conj (g y : GSpin Q) :
     LinearMap.det (LinearMap.mulLeft F (((g * y * g⁻¹ : GSpin Q) : (CliffordAlgebra Q)ˣ) :
@@ -528,7 +529,7 @@ theorem det_mulLeft_conj (g y : GSpin Q) :
   linear_combination (LinearMap.det (LinearMap.mulLeft F
     ((y : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q))) * h1
 
-omit [LocalField F] in
+omit [LocalField F] [FiniteDimensional F V] in
 /-- Under `y ↦ y c` (`c` a central scalar), `det(z ↦ y z)` on `C(V)` scales by `c^N`,
 `N = dim C(V)`. -/
 theorem det_mulLeft_mul_scalar (y : GSpin Q) (c : Fˣ) :
@@ -760,6 +761,70 @@ theorem FlagLeviDatum.exists_pair_map_of_mem_relConjClasses (L : d.FlagLeviDatum
     (g := ⟨g, hg⟩) (Subtype.ext (by simpa using hgm))
   subst hab
   exact ⟨a, b, ⟨_, hm, rfl⟩, rfl⟩
+
+/-- **`X^M((t, t))` is finite** for `t ∈ Γ(G,H)` (needed for the sum over `X^M(x)` in Waldspurger,
+arXiv 0904.0314, §2.3, Lemme (ii), p. 15, at `x = (t, t)`; used in the proof of Thesis
+Lemma 7.3.1): each class is that of `(C(jW) a, C(jV) b)`
+(`exists_pair_map_of_mem_relConjClasses`), it depends only on the classes of `a` and `b`
+(`GSpin.map_mem_flagLevi`), and these are finitely many (`finite_conjClasses_map`). -/
+theorem FlagLeviDatum.finite_relConjClasses (L : d.FlagLeviDatum) {XW XV : Type*}
+    [AddCommGroup XW] [Module F XW] [FiniteDimensional F XW] [AddCommGroup XV] [Module F XV]
+    [FiniteDimensional F XV] {QXW : QuadraticForm F XW} {QXV : QuadraticForm F XV}
+    (hXW : IsNondeg QXW) (hXV : IsNondeg QXV) (jW : QXW →qᵢ d.QW) (jV : QXV →qᵢ d.QV)
+    (hW0 : wtSpan L.bW L.wtW 0 = LinearMap.range jW.toLinearMap)
+    (hV0 : wtSpan L.bV L.wtV 0 = LinearMap.range jV.toLinearMap) {t : ↥(GSpin d.QW)}
+    (ht : d.IsGammaElt t) :
+    (relConjClasses L.Mamb d.G ((d.diag t : ↥d.G) : d.ambientˣ)).Finite := by
+  classical
+  set μW := GSpin.map jW hXW
+  set μV := GSpin.map jV hXV
+  have hssV : IsSS F (((d.incl t : ↥(GSpin d.QV)) : (CliffordAlgebra d.QV)ˣ) :
+      CliffordAlgebra d.QV) := by
+    simp only [incl, GSpin.coe_map]
+    exact (isSS_map_iff _ d.nondeg _).2 ht.1
+  have hA := finite_conjClasses_map hXW jW ht.1
+  have hB := finite_conjClasses_map hXV jV hssV
+  have hmemM : ∀ (a : GSpin QXW) (b : GSpin QXV), d.pair (μW a, μV b) ∈ L.M := fun a b =>
+    ⟨GSpin.map_mem_flagLevi jW hXW L.bW L.wtW L.hsW.orth hW0 a,
+      GSpin.map_mem_flagLevi jV hXV L.bV L.wtV L.hsV.orth hV0 b⟩
+  let Φ : ConjClasses (GSpin QXW) × ConjClasses (GSpin QXV) → ConjClasses ↥L.Mamb :=
+    fun p => ConjClasses.mk ⟨_, ⟨_, hmemM p.1.exists_rep.choose p.2.exists_rep.choose, rfl⟩⟩
+  refine ((hA.prod hB).image Φ).subset ?_
+  intro c hc
+  obtain ⟨a, b, hab, rfl⟩ :=
+    L.exists_pair_map_of_mem_relConjClasses hXW hXV jW jV hW0 hV0 ht hc
+  -- `(μW a, μV b)` is `G`-conjugate to `(t, t)`
+  have hle : L.Mamb ≤ d.G := by
+    rintro _ ⟨m, -, rfl⟩
+    exact m.2
+  obtain ⟨g, hg, hgx⟩ := (mem_relConjClasses_mk hle ⟨_, hab⟩).1 hc
+  set g' : ↥d.G := ⟨g, hg⟩
+  have hg' : g' * d.diag t * g'⁻¹ = d.pair (μW a, μV b) := Subtype.ext hgx
+  have h1 : μW a = d.fst g' * t * (d.fst g')⁻¹ := by
+    have := congrArg d.fst hg'
+    rw [map_mul, map_mul, map_inv, d.fst_diag, fst_pair] at this
+    exact this.symm
+  have h2 : μV b = d.snd g' * d.incl t * (d.snd g')⁻¹ := by
+    have := congrArg d.snd hg'
+    rw [map_mul, map_mul, map_inv, d.snd_diag, snd_pair] at this
+    exact this.symm
+  refine ⟨(ConjClasses.mk a, ConjClasses.mk b), ⟨⟨a, rfl, _, h1⟩, ⟨b, rfl, _, h2⟩⟩, ?_⟩
+  -- the representatives are conjugate to `a` and `b`
+  set a' := (ConjClasses.mk a).exists_rep.choose
+  set b' := (ConjClasses.mk b).exists_rep.choose
+  have ha' : ConjClasses.mk a' = ConjClasses.mk a := (ConjClasses.mk a).exists_rep.choose_spec
+  have hb' : ConjClasses.mk b' = ConjClasses.mk b := (ConjClasses.mk b).exists_rep.choose_spec
+  obtain ⟨k, hk⟩ := isConj_iff.1 (ConjClasses.mk_eq_mk_iff_isConj.1 ha')
+  obtain ⟨k', hk'⟩ := isConj_iff.1 (ConjClasses.mk_eq_mk_iff_isConj.1 hb')
+  change ConjClasses.mk _ = ConjClasses.mk _
+  rw [ConjClasses.mk_eq_mk_iff_isConj, isConj_iff]
+  refine ⟨⟨_, ⟨_, hmemM k k', rfl⟩⟩, Subtype.ext ?_⟩
+  simp only [Subgroup.coe_mul, Subgroup.coe_inv]
+  rw [← map_inv, ← map_mul, ← map_mul]
+  rw [Subgroup.coe_subtype]
+  refine congrArg Subtype.val ?_
+  rw [← map_inv, ← map_mul, ← map_mul, Prod.inv_mk, Prod.mk_mul_mk, Prod.mk_mul_mk, ← map_inv,
+    ← map_mul, ← map_mul, ← map_inv, ← map_mul, ← map_mul, hk, hk']
 
 end GGPData
 
