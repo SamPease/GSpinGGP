@@ -56,15 +56,15 @@ present, a single unproved step (`sorry`).
 
 As of November 2026:
 
-- The project builds with 32 declarations containing `sorry`. The main theorem `local_ggp`
-  depends on 11 of them. One is the whole case `F = ℝ, ℂ`, `local_ggp_of_not_isUltrametricDist`.
-  The other 10 are on the path of the non-archimedean case and are of two kinds: the analytic core
+- The project builds with 31 declarations containing `sorry`. The main theorem `local_ggp`
+  depends on 10 of them. One is the whole case `F = ℝ, ℂ`, `local_ggp_of_not_isUltrametricDist`.
+  The other 9 are on the path of the non-archimedean case and are of two kinds: the analytic core
   of the local trace formula (Thesis Ch. 8–12, e.g. the bound on the kernel of the distribution `J`
   and its spectral expansion), and published results that the dissertation adapts to general spin
   groups (see below), plus some smaller lemmas. A `sorry` is a step this project still owes.
 - Results from the literature are assumed as `axiom`s in `GSpinGGP/Literature/`, each with a
   docstring citing its source; they are where the formalization stops, and are not meant to be
-  proved here. `local_ggp` uses 31 of the 32. All of them enter through its non-archimedean case
+  proved here. `local_ggp` uses 32 of the 33. All of them enter through its non-archimedean case
   `local_ggp_of_isUltrametricDist`. The other one is `exists_iwasawaPair_xi_sq_integrable`
   (Waldspurger 2003, Lemme II.1.5), intended as an input of the estimates of Thesis Ch. 8 and 10.
   `waldspurger2010_lemme_6_1_exists_thetaF` (Waldspurger's `θ_f` on `so(V)`) enters through the
@@ -85,7 +85,7 @@ As of November 2026:
   stated without proof in their sources).
   A *derived* axiom is a short, explicit combination of such statements, or a printed statement
   whose hypotheses are checked for our object in the docstring only; the docstring quotes the
-  ingredients and gives the steps. 16 of the 32 are derived (`scripts/derived-axioms.txt`).
+  ingredients and gives the steps. 17 of the 33 are derived (`scripts/derived-axioms.txt`).
   They are the three on Galois cohomology (applied to groups of `F̄`-points whose description as algebraic
   groups, and for Kottwitz's lemma as a fundamental maximal torus, is argued in the docstring);
   `jantzen_finrank_soCentMat_ge` (four statements of Jantzen combined);
@@ -139,7 +139,15 @@ As of November 2026:
   quotient `P/U` of a flag stabilizer of `GSpin(W) × GSpin(V)`; that `P/U` is the group of
   `F`-points of a connected reductive group is an identification written in the docstring:
   `P/U` is isomorphic as a topological group to a closed Levi subgroup, proved here, which is the
-  centralizer of a split torus, argued in the docstring and not formalized).
+  centralizer of a split torus, argued in the docstring and not formalized);
+  `casselman_isFiniteLength_smoothInd` (Renard, VI.6.2, for an irreducible representation of a
+  Levi subgroup, and Casselman's notes, 1995, for an admissible one of finite length: its
+  normalized parabolic induction has finite length; assumed here for an irreducible admissible
+  one, applied to the smooth induction `i_P^G(σ^∞)` from the flag stabilizer `P`,
+  with the identifications of `cartier_admissible_leviQuot` for `P` and `P/U`, and the
+  identification of `ParIndData.smoothInd` with the source's normalized induction written in the
+  docstring). The irreducibility of `σ^∞` for an irreducible unitary `σ` of the Levi quotient,
+  needed to apply it, is proved.
   Two verbatim axioms say slightly more than uniqueness: `germ_unique` and `germLie_unique_SO`
   (Harish-Chandra's linear independence of the `μ̂_O`, read as uniqueness of the germ coefficients
   on regular nilpotent orbits) imply that each regular nilpotent orbit carries an orbit measure

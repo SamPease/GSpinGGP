@@ -10,7 +10,7 @@ import GSpinGGP.Foundations.CharacterIndependence
 /-!
 # The multiplicity of an induced representation from a decomposition
 
-A reduction of `hc_vMult_eq_mult_parInd` (`TraceFormula/EllipticRepresentations.lean`) to two
+A reduction of `hc_vMult_eq_mult_parInd` (`TraceFormula/ParIndSmoothFiniteLength.lean`) to two
 inputs, both stated as explicit hypotheses (the first is proved, `charLinIndep`; the reduction
 with only the second as hypothesis is `hc_vMult_eq_mult_parInd_of_decomp'`):
 
@@ -251,11 +251,13 @@ theorem vMult_eq_toNat_mult_of_decomp (ψ : NontrivialAddChar F) (d : GGPData F)
 /-- **`hc_vMult_eq_mult_parInd` from two inputs**: linear independence of characters
 (`CharLinIndep`) and a decomposition of `i_P^G(σ)` into finitely many irreducible unitary
 representations `π_i` with `θ_{i_P^G σ} = Σ_i θ_{π_i}` on `G_reg(F)` and
-`m(i_P^G σ) = Σ_i m(π_i)`.  The decomposition is not proved here.  Its route: `σ` is admissible
-(Cartier's Corollary 2.3 for `M(F)`); the smooth vectors of `i_P^G(σ)` are the smooth induction
-of `σ^∞` (not proved here either), which has finite length (Casselman 1995 notes, Corollary of the
-Corollary 6.3.8, p. 60); `i_P^G(σ)` is unitary, hence a finite orthogonal sum
-of irreducible representations, over which characters and multiplicities add.  The hypothesis
+`m(i_P^G σ) = Σ_i m(π_i)`.  The decomposition is not proved in this file.  Its route: `σ` is
+admissible (Cartier's Corollary 2.3 for `M(F)`); the smooth vectors of `i_P^G(σ)` are the smooth
+induction of `σ^∞` (`ParIndData.smoothIndEquivParInd`), which has finite length (Casselman 1995
+notes, Corollary of the Corollary 6.3.8, p. 60; the axiom `casselman_isFiniteLength_smoothInd`);
+`i_P^G(σ)` is unitary, hence a finite orthogonal sum of irreducible representations, over which
+characters and multiplicities add (`exists_decomp_of_admissible_finLength`; the assembled proof is
+`hc_vMult_eq_mult_parInd` in `TraceFormula/ParIndSmoothFiniteLength.lean`).  The hypothesis
 `IsTempIndData η D` of `hc_vMult_eq_mult_parInd` is not used here; it enters only through the
 decomposition. -/
 theorem hc_vMult_eq_mult_parInd_of_decomp (ψ : NontrivialAddChar F) (d : GGPData F)

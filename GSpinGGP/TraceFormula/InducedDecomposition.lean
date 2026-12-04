@@ -22,7 +22,9 @@ admissibility of `σ` (`GGPData.isAdmissible_parInd`); the assembled statement i
 `hc_vMult_eq_mult_parInd_of_isAdmissible_isFiniteLength` (`TraceFormula/ParIndFiniteLength.lean`).
 Finite length is printed for the smooth induction `i_P^G(σ^∞)` (W. Casselman, *Introduction to
 the theory of admissible representations of p-adic reductive groups*, 1995 notes, Corollary of the
-Corollary 6.3.8, p. 60), which is not identified here with the smooth vectors of `i_P^G(σ)`.
+Corollary 6.3.8, p. 60), which is identified with the smooth vectors of `i_P^G(σ)` in
+`ParIndData.smoothIndEquivParInd`; it is the literature axiom `casselman_isFiniteLength_smoothInd`,
+applied in `TraceFormula/ParIndSmoothFiniteLength.lean` to prove `hc_vMult_eq_mult_parInd`.
 -/
 
 noncomputable section

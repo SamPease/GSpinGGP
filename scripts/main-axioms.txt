@@ -3,6 +3,7 @@ GSpinGGP.bp_sqrt_weylDisc_mul_locallyBounded
 GSpinGGP.bp_thm_5_5_1_iv
 GSpinGGP.cartier_admissible_leviQuot
 GSpinGGP.cartier_smoothVectors_dense_admissible
+GSpinGGP.casselman_isFiniteLength_smoothInd
 GSpinGGP.exists_isSelfDual
 GSpinGGP.exists_rel_torusBar_of_fixerBar
 GSpinGGP.finite_H1_normalizerBar
