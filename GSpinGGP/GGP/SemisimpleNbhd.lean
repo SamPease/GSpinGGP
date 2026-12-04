@@ -288,8 +288,9 @@ namespace GGPData
 variable (d : GGPData F)
 
 /-- **`Δ(u) = Δ(x)` for `u ∈ T_x` near `x`** (an ingredient for Thesis (12.1.7), via
-`Δ = η⁻¹ Δ_x`, Thesis (6.5.13); BP p. 243).  For `u ∈ T_x`, `P(u) − 1` preserves `W''_x` and kills `W'_x`; its restriction to
-`W''_x` depends continuously on `u` and is invertible at `x`, hence near `x`.  There
+`Δ = η⁻¹ Δ_x`, Thesis (6.5.13); BP p. 243).  For `u ∈ T_x`, `P(u) − 1` preserves `W''_x`
+and kills `W'_x`; its restriction to `W''_x` depends continuously on `u` and is invertible at
+`x`, hence near `x`.  There
 `W''_u = W''_x` and `Δ(u) = |det (P(u) − 1)|_{W''_x}|_F`, and `|·|_F` is locally constant on
 `F^×` (`F` non-archimedean; the statement fails over `ℝ`). -/
 theorem exists_nhds_deltaGGP_eq {x : ↥(GSpin d.QW)}

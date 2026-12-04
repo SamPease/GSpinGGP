@@ -118,9 +118,10 @@ theorem exists_nhds_commute_of_mul_eq_mul {s : A}
 
 /-- **An explicit domain for `Z(y) ⊆ Z(s)`.** For `s` semisimple in a finite-dimensional algebra
 `A`, the set `S` of `y` with `ad y` injective on `range (ad s)` is open, contains `s`, is stable
-under conjugation by invertible elements commuting with `s` and under nonzero scalars, and every `y ∈ S`
-commuting with `s` has `Z(y) ⊆ Z(s)`.  Openness is the semicontinuity of the kernel dimension;
-the last clause is the proof of `exists_nhds_commute_of_mul_eq_mul` with `y = z`. -/
+under conjugation by invertible elements commuting with `s` and under nonzero scalars, and
+every `y ∈ S` commuting with `s` has `Z(y) ⊆ Z(s)`.  Openness is the semicontinuity of the
+kernel dimension; the last clause is the proof of `exists_nhds_commute_of_mul_eq_mul` with
+`y = z`. -/
 theorem exists_isOpen_centralizer_le {s : A}
     (hs : Module.End.IsSemisimple (LinearMap.mulLeft 𝕜 s)) :
     ∃ S : Set A, IsOpen S ∧ s ∈ S ∧
