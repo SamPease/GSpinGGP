@@ -550,7 +550,7 @@ theorem deltaGGP_eq_absF_det_movedSub {x t : ↥(GSpin d.QW)} (hx : d.IsGammaElt
     exact Nat.add_right_cancel this
   unfold deltaGGP
   congr 1
-  exact Steinberg.det_restrict_eq rfl heq _ _
+  exact det_restrict_congr rfl heq _ _
 
 /-! ### Continuity of the integrand on `T_♮` -/
 

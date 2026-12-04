@@ -4,6 +4,7 @@ import GSpinGGP.Foundations.ValueGroup
 import GSpinGGP.Foundations.HaarLocal
 import GSpinGGP.Foundations.RankSemicontinuity
 import GSpinGGP.Foundations.Determinant
+import GSpinGGP.Foundations.RangeAddDet
 import GSpinGGP.Foundations.CharpolyContinuous
 import GSpinGGP.Foundations.CharpolyLimit
 import GSpinGGP.Foundations.SubgroupTransport
@@ -275,6 +276,7 @@ import GSpinGGP.GGP.LeviStructure
 import GSpinGGP.GGP.LeviEmbeddingTopology
 import GSpinGGP.GGP.LeviLie
 import GSpinGGP.GGP.TorusEmbed
+import GSpinGGP.GGP.FixDescent
 import GSpinGGP.GGP.LeviDiagConj
 import GSpinGGP.GGP.LeviOpp
 import GSpinGGP.GGP.LeviPresentation
@@ -319,6 +321,7 @@ import GSpinGGP.TraceFormula.WeylIntegrationL1
 import GSpinGGP.TraceFormula.Geometric
 import GSpinGGP.TraceFormula.Lie
 import GSpinGGP.TraceFormula.MGeomInduction
+import GSpinGGP.TraceFormula.MGeomDescent
 import GSpinGGP.TraceFormula.MGeomGluing
 import GSpinGGP.TraceFormula.HypPlaneSoW
 import GSpinGGP.TraceFormula.Spine

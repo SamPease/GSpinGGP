@@ -687,12 +687,12 @@ theorem commute_of_commute_specP_of_det_fixedSub (hQ : IsNondeg Q) (x : GSpin Q)
     (Steinberg.isOrthogonal_specP x) hss (Steinberg.isOrthogonal_specP g) (Steinberg.commute_toLinearMap hc)
   have h1 : LinearMap.det ((specP Q g : V →ₗ[K] V).restrict
       (IsomCent.mapsTo_eigenspace_of_commute (Steinberg.commute_toLinearMap hc) 1)) = 1 :=
-    (Steinberg.det_restrict_eq rfl (Steinberg.fixedSub_eq_eigenspace x).symm _ _).trans hdet
+    (det_restrict_congr rfl (Steinberg.fixedSub_eq_eigenspace x).symm _ _).trans hdet
   rw [h1, one_mul, det_specP] at hdet'
   have h := (Steinberg.commute_iff hQ x hx g).mpr ⟨hc,
     ⟨mapsTo_fixedSub_of_commute hc, hdet⟩,
     ⟨mapsTo_negFixedSub_of_commute hc,
-      (Steinberg.det_restrict_eq rfl (Steinberg.negFixedSub_eq_eigenspace x) _ _).trans
+      (det_restrict_congr rfl (Steinberg.negFixedSub_eq_eigenspace x) _ _).trans
         hdet'.symm⟩⟩
   exact Subtype.ext h
 

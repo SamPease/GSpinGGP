@@ -118,11 +118,6 @@ theorem negFixedSub_eq_eigenspace (x : GSpin Q) :
   ext v
   simp [negFixedSub, Module.End.mem_eigenspace_iff, add_eq_zero_iff_eq_neg]
 
-theorem det_restrict_eq {W : Type*} [AddCommGroup W] [Module K W] {f f' : W →ₗ[K] W}
-    {E E' : Submodule K W} (hf : f = f') (hE : E = E') (h : Set.MapsTo f E E)
-    (h' : Set.MapsTo f' E' E') : LinearMap.det (f.restrict h) = LinearMap.det (f'.restrict h') := by
-  subst hf hE; rfl
-
 /-! ### Reflections in eigenvectors of `P(x)` at `±1` -/
 
 /-- `E₁ ⊥ E₋₁`. -/
@@ -462,7 +457,7 @@ theorem commute_iff [CharZero K] [FiniteDimensional K V] (hQ : IsNondeg Q) (x : 
         ((Module.End.eigenspace X (-1)).baseChange L) := by
       rw [← hE, ← specP_bcGSpin]
       exact mapsTo_eigenspace_of_commute (commute_toLinearMap (hcL hc)) (-1)
-    exact (det_restrict_eq (specP_bcGSpin Q g) hE _ hf').trans (det_restrict_baseChange σ _ hf')
+    exact (det_restrict_congr (specP_bcGSpin Q g) hE _ hf').trans (det_restrict_baseChange σ _ hf')
   have hneg : ∀ hc : Commute (specP Q g) (specP Q x),
       Commute g x ↔ LinearMap.det (σ.restrict
         (mapsTo_eigenspace_of_commute (commute_toLinearMap hc) (-1))) = 1 := by
@@ -483,11 +478,11 @@ theorem commute_iff [CharZero K] [FiniteDimensional K V] (hQ : IsNondeg Q) (x : 
       (isOrthogonal_specP g) (commute_toLinearMap hc)
     rw [hn, mul_one, det_specP] at hdet
     refine ⟨hc, ⟨mapsTo_fixedSub_of_commute hc, ?_⟩, ⟨mapsTo_negFixedSub_of_commute hc, ?_⟩⟩
-    · exact (det_restrict_eq rfl (fixedSub_eq_eigenspace x) _ _).trans hdet.symm
-    · exact (det_restrict_eq rfl (negFixedSub_eq_eigenspace x) _ _).trans hn
+    · exact (det_restrict_congr rfl (fixedSub_eq_eigenspace x) _ _).trans hdet.symm
+    · exact (det_restrict_congr rfl (negFixedSub_eq_eigenspace x) _ _).trans hn
   · rintro ⟨hc, -, hn, hdn⟩
     refine hcommG.2 ((hneg hc).2 ?_)
-    exact (det_restrict_eq rfl (negFixedSub_eq_eigenspace x).symm _ hn).trans hdn
+    exact (det_restrict_congr rfl (negFixedSub_eq_eigenspace x).symm _ hn).trans hdn
 
 /-- **Centralizers in a regular torus**: if `x` commutes with `t`, `P(x)`, `P(t)` are semisimple,
 `ker (P(x) − 1) = ker (P(t) − 1)` and the moved part of the Lie centralizer of `P(t)` is abelian,
@@ -528,7 +523,7 @@ theorem commute_of_commute_of_lieAbelian [CharZero K] [IsAlgClosed K] [FiniteDim
     have hsplit_t := det_eq_det_one_mul_det_neg_one hB hQ (isOrthogonal_specP t) htss
         (isOrthogonal_specP z) hct
     rw [det_specP, hdz, mul_one] at hsplit_t
-    exact (det_restrict_eq rfl hE _ (mapsTo_eigenspace_of_commute hct 1)).trans hsplit_t.symm
+    exact (det_restrict_congr rfl hE _ (mapsTo_eigenspace_of_commute hct 1)).trans hsplit_t.symm
   rw [det_specP, h1, one_mul] at hsplit
   exact hsplit.symm
 
