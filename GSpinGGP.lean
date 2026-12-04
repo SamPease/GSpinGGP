@@ -173,6 +173,7 @@ import GSpinGGP.TraceFormula.NilRegGammaFinite
 import GSpinGGP.TraceFormula.JHatScale
 import GSpinGGP.TraceFormula.LieQCScale
 import GSpinGGP.TraceFormula.LieTorusScale
+import GSpinGGP.TraceFormula.LieTorusDims
 import GSpinGGP.TraceFormula.CThetaTransport
 import GSpinGGP.TraceFormula.JHatCentral
 import GSpinGGP.TraceFormula.GermExp
