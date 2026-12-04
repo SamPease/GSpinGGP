@@ -65,11 +65,9 @@ theorem exists_fixed_of_covBy {ρ : Representation k G V} {A B W : Subrepresenta
 
 /-- An irreducible representation has finite length (the composition series `0 ⊂ V`). -/
 theorem IsIrreducible.isFiniteLength {ρ : Representation k G V} (h : ρ.IsIrreducible) :
-    IsFiniteLength (MonoidAlgebra k G) ρ.asModule := by
+    IsFiniteLength (MonoidAlgebra k G) ρ.asModule :=
   have := (irreducible_iff_isSimpleModule_asModule ρ).1 h
-  have : IsSimpleModule (MonoidAlgebra k G) (ρ.asModule ⧸ (⊥ : Submodule (MonoidAlgebra k G) ρ.asModule)) :=
-    IsSimpleModule.congr (Submodule.quotEquivOfEqBot ⊥ rfl)
-  exact .of_simple_quotient (N := ⊥) (.of_subsingleton)
+  isFiniteLength_iff_isNoetherian_isArtinian.2 ⟨inferInstance, inferInstance⟩
 
 variable [TopologicalSpace G]
 

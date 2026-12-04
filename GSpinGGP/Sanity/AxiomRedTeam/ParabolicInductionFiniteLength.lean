@@ -29,7 +29,9 @@ What was tried, and the outcome:
 * **Conflicts.** With `ParIndData.smoothIndEquivParInd` and `GGPData.isAdmissible_parInd`: for a
   tempered induction datum the smooth vectors of the unitary induction `i_P^G(σ)` have finite length
   (`isFiniteLength_smoothRep_parInd_of_isTempIndData`) and some compact open `K` sees every nonzero
-  closed invariant subspace (`exists_fixed_parInd_of_isTempIndData`): both true. With
+  closed invariant subspace (`exists_fixed_parInd_of_isTempIndData`): both true. These two are
+  consequences derived under the hypothesis `IsTempIndData`, which no datum in `Sanity/` inhabits;
+  they are not instantiated here, so they are an argument, not a check. With
   `cartier_admissible_leviQuot`: it supplies the admissibility hypothesis (through
   `GGPData.smoothRep_isIrreducible_isAdmissible_leviQuot`); the two talk about different objects
   (`σ^∞` on `M`, `i_P^G(σ^∞)` on `G`). With `cartier_smoothVectors_dense_admissible`,
@@ -88,8 +90,9 @@ theorem of_printForm {d : GGPData F} (D : d.ParIndData)
     IsFiniteLength (MonoidAlgebra ℂ ↥d.G) D.smoothInd.asModule :=
   hprint hadm hirr.isFiniteLength
 
-/-- **(C) With `smoothIndEquivParInd`**: the smooth vectors of `i_P^G(σ)` have finite length for
-a tempered induction datum. -/
+/-- **With `smoothIndEquivParInd`**: the smooth vectors of `i_P^G(σ)` have finite length for
+a tempered induction datum. A consequence derived under `IsTempIndData`, which no datum in
+`Sanity/` inhabits; not instantiated here (an argument, not a check). -/
 theorem isFiniteLength_smoothRep_parInd_of_isTempIndData (d : GGPData F) {η : CentralCharOn d}
     {D : d.ParIndData} (hD : d.IsTempIndData η D) :
     IsFiniteLength (MonoidAlgebra ℂ ↥d.G) (smoothRep (d.parInd D)).asModule :=
@@ -97,8 +100,9 @@ theorem isFiniteLength_smoothRep_parInd_of_isTempIndData (d : GGPData F) {η : C
     (casselman_isFiniteLength_smoothInd D hD.isIrreducible_smoothRep_σ
       (cartier_admissible_leviQuot d D.FW D.FV D.σ hD.tempered.1))
 
-/-- **(C) With `isAdmissible_parInd`**: one compact open subgroup sees every nonzero closed
-invariant subspace of `i_P^G(σ)` (true: `i_P^G(σ)` is a finite sum of irreducibles). -/
+/-- **With `isAdmissible_parInd`**: one compact open subgroup sees every nonzero closed
+invariant subspace of `i_P^G(σ)` (true: `i_P^G(σ)` is a finite sum of irreducibles). A
+consequence derived under `IsTempIndData`, not instantiated here (an argument, not a check). -/
 theorem exists_fixed_parInd_of_isTempIndData (d : GGPData F) {η : CentralCharOn d}
     {D : d.ParIndData} (hD : d.IsTempIndData η D) :
     ∃ K : Subgroup ↥d.G, IsOpen (K : Set ↥d.G) ∧ IsCompact (K : Set ↥d.G) ∧

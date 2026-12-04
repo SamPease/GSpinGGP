@@ -5,15 +5,17 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.GGP.ParIndSmooth
 
 /-!
-# Cited result: parabolic induction preserves finite length (Casselman; Renard)
+# Cited result: parabolic induction preserves finite length (Renard; Casselman)
 
-* `casselman_isFiniteLength_smoothInd` — W. Casselman, *Introduction to the theory of admissible
-  representations of p-adic reductive groups* (notes, 1995), Corollary of the Corollary 6.3.8,
-  p. 60; D. Renard, *Représentations des groupes réductifs p-adiques*, VI.6.2, Lemme: for a
-  parabolic subgroup `P = MN` and an irreducible admissible smooth representation `σ` of `M`, the
-  normalized smooth induction `i_P^G σ` has finite length. Specialized to the flag stabilizer
-  `P` of `G = GSpin(W) × GSpin(V)`, its Levi quotient `M = P/U`, and `σ = π^∞` for a unitary
-  representation `π` of `M` (`ParIndData.smoothInd`).
+* `casselman_isFiniteLength_smoothInd` — D. Renard, *Représentations des groupes réductifs
+  p-adiques*, VI.6.2, Lemme (proved; for an irreducible representation `τ` of `M`), and
+  W. Casselman, *Introduction to the theory of admissible representations of p-adic reductive
+  groups* (unpublished notes, draft of 1 May 1995), Corollary of the Corollary 6.3.8, p. 60 (for an
+  admissible representation `σ` of `M` of finite length): for a parabolic subgroup `P = MN`, the
+  normalized smooth induction `i_P^G` of such a representation has finite length. Assumed here in
+  the case where the representation of `M` is irreducible and admissible, specialized to the flag
+  stabilizer `P` of `G = GSpin(W) × GSpin(V)`, its Levi quotient `M = P/U`, and `σ = π^∞` for a
+  unitary representation `π` of `M` (`ParIndData.smoothInd`).
 
 Separate file because `ParIndData.smoothInd` (`GGP/ParIndSmooth.lean`) is defined after
 `Literature/SmoothRepresentationsLevi.lean`.
@@ -23,18 +25,21 @@ noncomputable section
 
 namespace GSpinGGP
 
-/-- **Parabolic induction of an irreducible admissible representation has finite length**
-(W. Casselman, *Introduction to the theory of admissible representations of p-adic reductive
-groups*, unpublished notes, header "DRAFT 1 May 1995", distributed on the author's web page at
-UBC; p. 60): "Corollary of the Corollary 6.3.8. Let `P` be any parabolic subgroup of `G`. If `σ`
-is any admissible representation of `M` of finite length, then `i_P^G σ` has finite length."
-The proof printed there is a reference only ("See 2.4.4 and 2.4.5": exactness of induction and
-induction in stages, p. 28), on top of Corollary 6.3.7 (p. 59, proved: finite length for `σ`
-irreducible absolutely cuspidal) and Jacquet's Theorem 5.1.2 (p. 46). Second printed source, with
-a proof: D. Renard, *Représentations des groupes réductifs p-adiques* (draft of the book, title
-page dated 31 July 2008), VI.6.2, Lemme (p. 262 of the draft): "Soit `P = MN` un sous-groupe
+/-- **Parabolic induction of an irreducible admissible representation has finite length.**
+Source with a proof: D. Renard, *Représentations des groupes réductifs p-adiques*, VI.6.2, Lemme
+(p. 262 of the draft of 31 July 2008; proved there, p. 263): "Soit `P = MN` un sous-groupe
 parabolique de `G` et soit `(τ, E)` une représentation irréductible de `M`. Alors `i_P^G(τ, E)`
-de `G` est de longueur finie."
+de `G` est de longueur finie." Original, more general formulation: W. Casselman, *Introduction to
+the theory of admissible representations of p-adic reductive groups*, unpublished notes, draft of
+1 May 1995 (by its preface a version worked over by the Séminaire Paul Sally in 1992–93, which
+"Casselman has neither approved nor disavowed"), p. 60: "Corollary of the Corollary 6.3.8. Let
+`P` be any parabolic subgroup of `G`. If `σ` is any admissible representation of `M` of finite
+length, then `i_P^G σ` has finite length." The printed proof is a reference only ("See 2.4.4 and
+2.4.5": exactness of induction and induction in stages, p. 28); the heading refers to
+Corollary 6.3.7 (p. 59, proved: finite length for `σ` irreducible absolutely cuspidal). On our
+reading, the reduction to 6.3.7 also uses Jacquet's Theorem 5.1.2 (p. 46: an irreducible
+admissible representation embeds in one induced from an absolutely cuspidal one), which is not
+cited there. The corollary is used in the proof of Theorem 6.3.10 ("by 6.3.8", p. 60).
 
 **The source's setting.** Casselman, p. 2: "Let `k` be a non-archimedean locally compact field
 and `G` the group of `k`-rational points of a reductive algebraic group defined over `k`"; §3,
@@ -50,8 +55,13 @@ on `M` is viewed on `P` via `P/N ≅ M`, `δ_P(mn) = |det Ad_𝔫(m)|`, and "`i_
 defined as `Ind_P^G(σ δ_P^{1/2})` in §2.4 … This is known as normalized induction." "Finite
 length" is used in the usual sense (a finite composition series by `G`-stable subspaces; proof of
 Cor. 6.3.7, p. 60: "`I` has a Jordan–Hölder composition series"). Renard: `G` is the group of
-`F`-points of a connected reductive group over a `p`-adic field `F` (V.2.1 and the opening of
-ch. VI), representations are smooth. A `p`-adic field (`PAdicField F`) is such a field.
+`F`-points of a connected reductive group over a `p`-adic field `F`, by which he means a finite
+extension of `ℚ_p` (V.1, p. 156; V.2.1 and the opening of ch. VI); representations are smooth.
+Renard's `i_P^G` is `Ind_P^G(τ ⊗ δ_P^{−1/2})` (VI.1.2.1, p. 199 of the draft), with a modulus
+character that his Remarque there says is the inverse of the usual one; by the twist argument of
+step 2 below the lemma applies whichever sign is meant. A `p`-adic field in the sense of
+`PAdicField F` (a non-archimedean local field) is a non-archimedean locally compact field, so
+Casselman's setting covers it; Renard's covers it when `F` has characteristic `0`.
 
 **Steps from the printed statement to this one.**
 
@@ -59,8 +69,11 @@ ch. VI), representations are smooth. A `p`-adic field (`PAdicField F`) is such a
    connected reductive group `GSpin(W) × GSpin(V)`, `whittU` is the group of `F`-points of its
    unipotent radical, and `d.LeviQuot D.FW D.FV = P/U` is, as a topological group, the group of
    `F`-points of a Levi subgroup `M` (`P/N ≅ M` is how Casselman views `σ` on `P`). These are
-   the identifications written out in steps 1–3 of `cartier_admissible_leviQuot`; as there, they
-   are not formalized (there are no algebraic groups in the repository).
+   the identifications written out in steps 1–3 of `cartier_admissible_leviQuot`. The isomorphism
+   of topological groups between `P/U` and a closed complement `M'` of `U` in `P` is proved
+   (`GGPData.exists_isLevi_continuousMulEquiv`); that `P`, `U` and `M'` are the `F`-points of a
+   parabolic subgroup, its unipotent radical and a Levi subgroup is not formalized (there are no
+   algebraic groups in the repository).
 2. *`ParIndData.smoothInd` is Casselman's `i_P^G(σ^∞)`.* `ParIndData.normTwist (smoothRep D.σ)`
    is `p ↦ δ_P(p)^{1/2} σ^∞(pU)`, i.e. `σ^∞ δ_P^{1/2}` inflated from `M` to `P`. Mathlib's
    coinduction `Representation.coind` along `P → G` is the space of `f : G → σ^∞` with

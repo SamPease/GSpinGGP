@@ -140,9 +140,10 @@ As of November 2026:
   `F`-points of a connected reductive group is an identification written in the docstring:
   `P/U` is isomorphic as a topological group to a closed Levi subgroup, proved here, which is the
   centralizer of a split torus, argued in the docstring and not formalized);
-  `casselman_isFiniteLength_smoothInd` (Casselman's notes, 1995, and Renard, VI.6.2: the
-  normalized parabolic induction of an irreducible admissible representation of a Levi subgroup
-  has finite length; applied to the smooth induction `i_P^G(σ^∞)` from the flag stabilizer `P`,
+  `casselman_isFiniteLength_smoothInd` (Renard, VI.6.2, for an irreducible representation of a
+  Levi subgroup, and Casselman's notes, 1995, for an admissible one of finite length: its
+  normalized parabolic induction has finite length; assumed here for an irreducible admissible
+  one, applied to the smooth induction `i_P^G(σ^∞)` from the flag stabilizer `P`,
   with the identifications of `cartier_admissible_leviQuot` for `P` and `P/U`, and the
   identification of `ParIndData.smoothInd` with the source's normalized induction written in the
   docstring). The irreducibility of `σ^∞` for an irreducible unitary `σ` of the Levi quotient,

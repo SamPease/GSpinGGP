@@ -61,7 +61,8 @@ the axiom it tests; the computations of germs at `toyD` use `exists_isSelfDual` 
   hypotheses hold without any axiom at `toyD`, empty flags, `σ = 1` (`toyD_hypotheses_check`), so it
   is not vacuous; V for every finite-dimensional `σ` at `P = G`, in particular there
   (`isFiniteLength_smoothInd_of_top`, `toyD_conclusion_axiomFree`); joint consequences with
-  `smoothIndEquivParInd` and `isAdmissible_parInd` are true statements. Not covered: proper
+  `smoothIndEquivParInd` and `isAdmissible_parInd`, derived under `IsTempIndData` (not inhabited in
+  `Sanity/`, so an argument, not a check), are true statements. Not covered: proper
   parabolics, infinite-dimensional `σ`.
 * `flath_tensor_decomposition`: V for the trivial representation of any product
   (`flath_trivial_check`). Not covered: nontrivial representations.
