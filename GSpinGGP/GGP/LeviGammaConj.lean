@@ -762,6 +762,48 @@ theorem FlagLeviDatum.exists_pair_map_of_mem_relConjClasses (L : d.FlagLeviDatum
   subst hab
   exact ⟨a, b, ⟨_, hm, rfl⟩, rfl⟩
 
+/-- **`X^M((t, t))` described** (Waldspurger, arXiv 0904.0314, §2.3, p. 14, at `x = (t, t)`; used
+in the proof of Thesis Lemma 7.3.1): for `t ∈ Γ(G,H)` and a flag Levi datum whose weight-zero
+spaces are `im jW`, `im jV`, the classes in `X^M((t, t))` are exactly the `M(F)`-classes of the
+elements `(C(jW) a, C(jV) b)` with `C(jW) a` conjugate to `t` in `GSpin(W)` and `C(jV) b`
+conjugate to `t` in `GSpin(V)`. -/
+theorem FlagLeviDatum.mem_relConjClasses_diag_iff (L : d.FlagLeviDatum) {XW XV : Type*}
+    [AddCommGroup XW] [Module F XW] [FiniteDimensional F XW] [AddCommGroup XV] [Module F XV]
+    [FiniteDimensional F XV] {QXW : QuadraticForm F XW} {QXV : QuadraticForm F XV}
+    (hXW : IsNondeg QXW) (hXV : IsNondeg QXV) (jW : QXW →qᵢ d.QW) (jV : QXV →qᵢ d.QV)
+    (hW0 : wtSpan L.bW L.wtW 0 = LinearMap.range jW.toLinearMap)
+    (hV0 : wtSpan L.bV L.wtV 0 = LinearMap.range jV.toLinearMap) {t : ↥(GSpin d.QW)}
+    (ht : d.IsGammaElt t) (c : ConjClasses ↥L.Mamb) :
+    c ∈ relConjClasses L.Mamb d.G ((d.diag t : ↥d.G) : d.ambientˣ) ↔
+      ∃ (a : GSpin QXW) (b : GSpin QXV) (hab : ((d.pair (GSpin.map jW hXW a,
+          GSpin.map jV hXV b) : ↥d.G) : d.ambientˣ) ∈ L.Mamb),
+        (∃ g, GSpin.map jW hXW a = g * t * g⁻¹) ∧
+        (∃ g, GSpin.map jV hXV b = g * d.incl t * g⁻¹) ∧ c = ConjClasses.mk ⟨_, hab⟩ := by
+  have hle : L.Mamb ≤ d.G := by
+    rintro _ ⟨m, -, rfl⟩
+    exact m.2
+  constructor
+  · intro hc
+    obtain ⟨a, b, hab, rfl⟩ :=
+      L.exists_pair_map_of_mem_relConjClasses hXW hXV jW jV hW0 hV0 ht hc
+    obtain ⟨g, hg, hgx⟩ := (mem_relConjClasses_mk hle ⟨_, hab⟩).1 hc
+    have hg' : (⟨g, hg⟩ : ↥d.G) * d.diag t * (⟨g, hg⟩ : ↥d.G)⁻¹ =
+        d.pair (GSpin.map jW hXW a, GSpin.map jV hXV b) := Subtype.ext hgx
+    refine ⟨a, b, hab, ⟨d.fst ⟨g, hg⟩, ?_⟩, ⟨d.snd ⟨g, hg⟩, ?_⟩, rfl⟩
+    · have := congrArg d.fst hg'
+      rw [map_mul, map_mul, map_inv, d.fst_diag, fst_pair] at this
+      exact this.symm
+    · have := congrArg d.snd hg'
+      rw [map_mul, map_mul, map_inv, d.snd_diag, snd_pair] at this
+      exact this.symm
+  · rintro ⟨a, b, hab, ⟨g₁, hg₁⟩, ⟨g₂, hg₂⟩, rfl⟩
+    refine (mem_relConjClasses_mk hle ⟨_, hab⟩).2 ⟨((d.pair (g₁, g₂) : ↥d.G) : d.ambientˣ),
+      (d.pair (g₁, g₂)).2, ?_⟩
+    rw [← Subgroup.coe_inv, ← Subgroup.coe_mul, ← Subgroup.coe_mul]
+    refine congrArg Subtype.val ?_
+    rw [← d.pair_fst_snd (d.diag t), d.fst_diag, d.snd_diag, ← map_inv, ← map_mul, ← map_mul,
+      Prod.inv_mk, Prod.mk_mul_mk, Prod.mk_mul_mk, hg₁, hg₂]
+
 /-- **`X^M((t, t))` is finite** for `t ∈ Γ(G,H)` (needed for the sum over `X^M(x)` in Waldspurger,
 arXiv 0904.0314, §2.3, Lemme (ii), p. 15, at `x = (t, t)`; used in the proof of Thesis
 Lemma 7.3.1): each class is that of `(C(jW) a, C(jV) b)`
