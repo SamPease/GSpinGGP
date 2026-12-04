@@ -380,6 +380,277 @@ theorem BddCoeff.map {V₁ : Type*} [AddCommGroup V₁] [Module F V₁] [FiniteD
 
 end Bounded
 
+/-! ## 4. Finiteness of the classes over an isometric embedding -/
+
+section Finite
+
+variable {F : Type} [NontriviallyNormedField F] [LocalField F]
+variable {V V₁ V₂ : Type*} [AddCommGroup V] [Module F V] [FiniteDimensional F V]
+  [AddCommGroup V₁] [Module F V₁] [FiniteDimensional F V₁]
+  [AddCommGroup V₂] [Module F V₂] [FiniteDimensional F V₂]
+  {Q : QuadraticForm F V} {Q₁ : QuadraticForm F V₁} {Q₂ : QuadraticForm F V₂}
+
+omit [FiniteDimensional F V] in
+/-- A vector orthogonal to `V''_x = Im(P(x) − 1)` is fixed by `P(x)`. -/
+theorem mem_fixedSub_of_forall_polar (hQ : IsNondeg Q) (x : GSpin Q) {v : V}
+    (hv : ∀ w ∈ movedSub x, QuadraticMap.polar Q v w = 0) : v ∈ fixedSub x := by
+  have h : specP Q x⁻¹ v = v := by
+    refine sub_eq_zero.1 ((isNondeg_iff Q).1 hQ _ fun y => ?_)
+    have h1 := hv _ (sub_mem_movedSub (x := x) y)
+    have h2 : QuadraticMap.polar Q (specP Q x⁻¹ v) y = QuadraticMap.polar Q v (specP Q x y) := by
+      conv_rhs => rw [← specP_inv_apply_apply x v]
+      simp only [QuadraticMap.polar, ← map_add, specP_isometry]
+    have h3 : QuadraticMap.polar Q (specP Q x⁻¹ v - v) y = 0 := by
+      rw [QuadraticMap.polar_sub_left, h2, ← QuadraticMap.polar_sub_right, h1]
+    rw [polar_eq_two_mul_bform] at h3
+    exact (mul_eq_zero.1 h3).resolve_left two_ne_zero
+  rw [mem_fixedSub_iff, LinearEquiv.coe_coe]
+  conv_lhs => rw [← h]
+  exact specP_inv_apply_apply x v
+
+omit [FiniteDimensional F V] in
+/-- `V''_x` is nondegenerate for semisimple `x` (it is orthogonal to `V'_x` and complementary to
+it). -/
+theorem isNondeg_movedSub (hQ : IsNondeg Q) (x : GSpin Q)
+    (hc : IsCompl (fixedSub x) (movedSub x)) : IsNondeg (Q.comp (movedSub x).subtype) := by
+  refine (isNondeg_iff _).2 fun m hm => Subtype.ext ((isNondeg_iff Q).1 hQ m fun v => ?_)
+  obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.1 (hc.sup_eq_top ▸ Submodule.mem_top (x := v))
+  have h1 : bform Q m a = 0 := by rw [bform_comm]; exact fixedSub_orthogonal_movedSub x a ha m m.2
+  have h2 : bform Q m b = 0 := by rw [← bform_comp_subtype Q _ m ⟨b, hb⟩]; exact hm ⟨b, hb⟩
+  rw [map_add, h1, h2, add_zero]
+
+/-- **Conjugate images have orthogonally conjugate preimages** (the Witt step of the class count;
+cf. Waldspurger, arXiv 0904.0314, §7.2, p. 119, for special orthogonal groups): if
+`C(j)(a₀)` and `C(j)(a)` are conjugate in `GSpin(V₂)` and `a₀` is semisimple, then `P(a₀)` and `P(a)` are
+conjugate by an isometry of `V₁` (an isometry of `V''_{a₀}` onto `V''_a` intertwining them is
+transported from `V₂`, and extends by Witt's theorem). -/
+theorem exists_isometryEquiv_conj_of_map_conj (hQ₁ : IsNondeg Q₁) (j : Q₁ →qᵢ Q₂)
+    {a₀ a : GSpin Q₁} (hss₀ : IsSS F ((a₀ : (CliffordAlgebra Q₁)ˣ) : CliffordAlgebra Q₁))
+    {h : GSpin Q₂}
+    (hh : h * GSpin.map j hQ₁ a₀ * h⁻¹ = GSpin.map j hQ₁ a) :
+    ∃ e : Q₁.IsometryEquiv Q₁, ∀ v, e (specP Q₁ a₀ v) = specP Q₁ a (e v) := by
+  classical
+  have hinj := isometry_injective j hQ₁
+  set μ := GSpin.map j hQ₁
+  -- `P(h) P(μ a₀) = P(μ a) P(h)`
+  have hcomm : ∀ {g y z : GSpin Q₂}, g * y * g⁻¹ = z → ∀ v, specP Q₂ g (specP Q₂ y v) =
+      specP Q₂ z (specP Q₂ g v) := fun {g y z} hgz v => by
+    rw [← hgz, specP_mul_apply, specP_mul_apply, ← specP_mul_apply g⁻¹, inv_mul_cancel, map_one]
+    rfl
+  have hh' : h⁻¹ * μ a * h⁻¹⁻¹ = μ a₀ := by rw [← hh]; group
+  -- transport of the moved spaces
+  have htr : ∀ {b₀ b : GSpin Q₁} {g : GSpin Q₂}, g * μ b₀ * g⁻¹ = μ b →
+      ∀ m ∈ movedSub b₀, ∃ m' ∈ movedSub b, j m' = specP Q₂ g (j m) := by
+    intro b₀ b g hg m hm
+    have hjm : j m ∈ movedSub (μ b₀) := by
+      rw [movedSub_map]; exact ⟨m, hm, rfl⟩
+    obtain ⟨y, hy⟩ := hjm
+    have : specP Q₂ g (j m) ∈ movedSub (μ b) := by
+      refine ⟨specP Q₂ g y, ?_⟩
+      rw [← hy]
+      simp only [LinearMap.sub_apply, LinearEquiv.coe_coe, LinearMap.id_apply, map_sub,
+        hcomm hg]
+    rw [movedSub_map] at this
+    obtain ⟨m', hm', he⟩ := this
+    exact ⟨m', hm', he⟩
+  choose! f hfM hfj using fun m => htr hh m
+  choose! f' hf'M hf'j using fun m => htr hh' m
+  set M₀ := movedSub a₀
+  set M := movedSub a
+  have hfadd : ∀ m ∈ M₀, ∀ m'' ∈ M₀, f (m + m'') = f m + f m'' := fun m hm m'' hm'' => hinj (by
+    rw [hfj _ (M₀.add_mem hm hm''), map_add, map_add, map_add, hfj _ hm, hfj _ hm''])
+  have hfsmul : ∀ (c : F), ∀ m ∈ M₀, f (c • m) = c • f m := fun c m hm => hinj (by
+    rw [hfj _ (M₀.smul_mem c hm), map_smul, map_smul, map_smul, hfj _ hm])
+  have hf'add : ∀ m ∈ M, ∀ m'' ∈ M, f' (m + m'') = f' m + f' m'' := fun m hm m'' hm'' =>
+    hinj (by rw [hf'j _ (M.add_mem hm hm''), map_add, map_add, map_add, hf'j _ hm, hf'j _ hm''])
+  have hf'smul : ∀ (c : F), ∀ m ∈ M, f' (c • m) = c • f' m := fun c m hm => hinj (by
+    rw [hf'j _ (M.smul_mem c hm), map_smul, map_smul, map_smul, hf'j _ hm])
+  let φ : M₀ →ₗ[F] M :=
+    { toFun := fun m => ⟨f m, hfM m m.2⟩
+      map_add' := fun m m'' => Subtype.ext (hfadd m m.2 m'' m''.2)
+      map_smul' := fun c m => Subtype.ext (hfsmul c m m.2) }
+  let φ' : M →ₗ[F] M₀ :=
+    { toFun := fun m => ⟨f' m, hf'M m m.2⟩
+      map_add' := fun m m'' => Subtype.ext (hf'add m m.2 m'' m''.2)
+      map_smul' := fun c m => Subtype.ext (hf'smul c m m.2) }
+  have hφφ' : ∀ m : M, φ (φ' m) = m := fun m => Subtype.ext (hinj (by
+    change j (f (f' m)) = j m
+    rw [hfj _ (hf'M m m.2), hf'j _ m.2, ← specP_mul_apply, mul_inv_cancel, map_one]; rfl))
+  have hφ'φ : ∀ m : M₀, φ' (φ m) = m := fun m => Subtype.ext (hinj (by
+    change j (f' (f m)) = j m
+    rw [hf'j _ (hfM m m.2), hfj _ m.2, ← specP_mul_apply, inv_mul_cancel, map_one]; rfl))
+  let fe : (Q₁.restrict M₀).IsometryEquiv (Q₁.restrict M) :=
+    { toLinearEquiv := LinearEquiv.ofLinearMap φ φ' (LinearMap.ext hφφ') (LinearMap.ext hφ'φ)
+      map_app' := fun m => by
+        change Q₁ (f m) = Q₁ m
+        rw [← j.map_app, hfj _ m.2, specP_isometry, j.map_app] }
+  have hc₀ := isCompl_fixedSub_movedSub a₀ (fixedSub_inf_movedSub_of_isSS a₀ hss₀)
+  have hnd : (Q₁.restrict M₀).Nondegenerate :=
+    (isNondeg_iff_nondegenerate _).1 (isNondeg_movedSub hQ₁ a₀ hc₀)
+  obtain ⟨e, he⟩ := QuadraticMap.IsometryEquiv.exists_extension fe hnd
+  have hem : ∀ m ∈ M₀, e m = f m := fun m hm => he ⟨m, hm⟩
+  refine ⟨e, fun v => ?_⟩
+  obtain ⟨u, hu, m, hm, rfl⟩ := Submodule.mem_sup.1 (hc₀.sup_eq_top ▸ Submodule.mem_top (x := v))
+  have hPm : specP Q₁ a₀ m ∈ M₀ :=
+    specP_mem_movedSub_of_commute (Commute.refl _) hm
+  have hu' : specP Q₁ a₀ u = u := by rw [mem_fixedSub_iff, LinearEquiv.coe_coe] at hu; exact hu
+  -- the fixed part goes to `V'_a`
+  have heu : e u ∈ fixedSub a := by
+    refine mem_fixedSub_of_forall_polar hQ₁ a fun w hw => ?_
+    have hw₀ : f (f' w) = w := congrArg Subtype.val (hφφ' ⟨w, hw⟩)
+    rw [← hw₀, ← hem _ (hf'M w hw)]
+    simp only [QuadraticMap.polar, ← map_add, QuadraticMap.IsometryEquiv.map_app]
+    have := fixedSub_orthogonal_movedSub a₀ u hu _ (hf'M w hw)
+    rw [← QuadraticMap.polar, polar_eq_two_mul_bform, this, mul_zero]
+  rw [mem_fixedSub_iff, LinearEquiv.coe_coe] at heu
+  rw [map_add, map_add, map_add, map_add, hu', heu, hem _ hPm, hem _ hm]
+  congr 1
+  apply hinj
+  rw [hfj _ hPm, ← specP_map_apply j hQ₁, hcomm hh, ← hfj _ hm, specP_map_apply j hQ₁]
+
+omit [LocalField F] in
+/-- `det(z ↦ g z)` on `C(V)` for `g ∈ GSpin(V)`: `det(g) det(g⁻¹) = 1` (helper for
+`finite_conjClasses_map`). -/
+theorem det_mulLeft_mul_inv (g : GSpin Q) :
+    LinearMap.det (LinearMap.mulLeft F ((g : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q)) *
+      LinearMap.det (LinearMap.mulLeft F (((g⁻¹ : GSpin Q) : (CliffordAlgebra Q)ˣ) :
+        CliffordAlgebra Q)) = 1 := by
+  rw [← LinearMap.det_comp, ← LinearMap.mulLeft_mul, ← Units.val_mul, ← Subgroup.coe_mul,
+    mul_inv_cancel, Subgroup.coe_one, Units.val_one, LinearMap.mulLeft_one, LinearMap.det_id]
+
+/-- `det(z ↦ y z)` on `C(V)` is a conjugation-invariant function on `GSpin(V)`. -/
+theorem det_mulLeft_conj (g y : GSpin Q) :
+    LinearMap.det (LinearMap.mulLeft F (((g * y * g⁻¹ : GSpin Q) : (CliffordAlgebra Q)ˣ) :
+      CliffordAlgebra Q)) =
+      LinearMap.det (LinearMap.mulLeft F ((y : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q)) := by
+  have h1 := det_mulLeft_mul_inv (F := F) g
+  simp only [Subgroup.coe_mul, Units.val_mul, LinearMap.mulLeft_mul, LinearMap.det_comp]
+  linear_combination (LinearMap.det (LinearMap.mulLeft F
+    ((y : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q))) * h1
+
+omit [LocalField F] in
+/-- Under `y ↦ y c` (`c` a central scalar), `det(z ↦ y z)` on `C(V)` scales by `c^N`,
+`N = dim C(V)`. -/
+theorem det_mulLeft_mul_scalar (y : GSpin Q) (c : Fˣ) :
+    LinearMap.det (LinearMap.mulLeft F (((y * scalarGSpin Q c : GSpin Q) : (CliffordAlgebra Q)ˣ) :
+      CliffordAlgebra Q)) = (c : F) ^ finrank F (CliffordAlgebra Q) *
+      LinearMap.det (LinearMap.mulLeft F ((y : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q)) := by
+  rw [← LinearMap.det_smul]
+  congr 1
+  ext z
+  simp [scalarGSpin, Algebra.smul_def, Algebra.commutes]
+
+/-- **Finiteness of `X^M`-type class sets over an isometric embedding**: for an isometric
+embedding `j : V₁ → V₂` of a nondegenerate space and `x₂ ∈ GSpin(V₂)` semisimple, the
+`GSpin(V₁)(F)`-classes of elements `a` with `C(j)(a)` conjugate to `x₂` are finitely many.
+Witt (`exists_isometryEquiv_conj_of_map_conj`) makes all `P(a)` conjugate under `O(V₁)`, so `a` is
+conjugate to `c a₀` or `c a₁` for two fixed elements and a scalar `c`; then
+`det(z ↦ C(j)(a) z) = det(z ↦ x₂ z)` on `C(V₂)` forces `c` to be a root of a polynomial
+`X^N − α`. -/
+theorem finite_conjClasses_map (hQ₁ : IsNondeg Q₁) (j : Q₁ →qᵢ Q₂) {x₂ : GSpin Q₂}
+    (hss : IsSS F ((x₂ : (CliffordAlgebra Q₂)ˣ) : CliffordAlgebra Q₂)) :
+    {c : ConjClasses (GSpin Q₁) |
+      ∃ a, ConjClasses.mk a = c ∧ ∃ g, GSpin.map j hQ₁ a = g * x₂ * g⁻¹}.Finite := by
+  classical
+  set μ := GSpin.map j hQ₁
+  set S := {c : ConjClasses (GSpin Q₁) | ∃ a, ConjClasses.mk a = c ∧ ∃ g, μ a = g * x₂ * g⁻¹}
+  rcases S.eq_empty_or_nonempty with hS | ⟨_, a₀, rfl, g₀, hg₀⟩
+  · rw [hS]; exact Set.finite_empty
+  have hss₀ : IsSS F ((a₀ : (CliffordAlgebra Q₁)ˣ) : CliffordAlgebra Q₁) := by
+    rw [← isSS_map_iff j hQ₁, ← GSpin.coe_map]
+    change IsSS F ((μ a₀ : (CliffordAlgebra Q₂)ˣ) : CliffordAlgebra Q₂)
+    rw [hg₀]
+    simpa using (isSS_units_conj (g₀ : (CliffordAlgebra Q₂)ˣ) _).2 hss
+  -- a second base point, for isometries of determinant `−1`
+  obtain ⟨a₁, ha₁⟩ : ∃ a₁ : GSpin Q₁, ∀ r : Q₁.IsometryEquiv Q₁,
+      LinearMap.det (r.toLinearEquiv : V₁ →ₗ[F] V₁) = -1 →
+      ∃ k : GSpin Q₁, ∀ v, specP Q₁ (k * a₁ * k⁻¹) v = r (specP Q₁ a₀ (r.symm v)) := by
+    by_cases hr : ∃ r : Q₁.IsometryEquiv Q₁, LinearMap.det (r.toLinearEquiv : V₁ →ₗ[F] V₁) = -1
+    · obtain ⟨r₀, hr₀⟩ := hr
+      obtain ⟨a₁, ha₁⟩ := gspin_specP_surjective_SO Q₁ hQ₁
+        ((r₀.toLinearEquiv.symm.trans (specP Q₁ a₀)).trans r₀.toLinearEquiv)
+        (fun v => by
+          change Q₁ (r₀ (specP Q₁ a₀ (r₀.symm v))) = Q₁ v
+          rw [r₀.map_app, specP_isometry, r₀.symm.map_app])
+        (by rw [LinearEquiv.coe_trans, LinearEquiv.coe_trans, LinearMap.det_conj, det_specP])
+      have hdet₀ : LinearMap.det (r₀.toLinearEquiv.symm : V₁ →ₗ[F] V₁) = -1 := by
+        have := LinearMap.det_comp (r₀.toLinearEquiv : V₁ →ₗ[F] V₁) r₀.toLinearEquiv.symm
+        rw [LinearEquiv.comp_coe, LinearEquiv.symm_trans_self, LinearEquiv.refl_toLinearMap,
+          LinearMap.det_id, hr₀] at this
+        linear_combination this
+      refine ⟨a₁, fun r hr => ?_⟩
+      obtain ⟨k, hk⟩ := gspin_specP_surjective_SO Q₁ hQ₁ (r₀.toLinearEquiv.symm.trans r.toLinearEquiv)
+        (fun v => by
+          change Q₁ (r (r₀.symm v)) = Q₁ v
+          rw [r.map_app, r₀.symm.map_app])
+        (by rw [LinearEquiv.coe_trans, LinearMap.det_comp, hr, hdet₀]; norm_num)
+      have hki : ∀ v, specP Q₁ k⁻¹ v = r₀ (r.symm v) := fun v => by
+        apply (specP Q₁ k).injective
+        rw [specP_inv_apply_apply, hk]
+        change v = r (r₀.symm (r₀ (r.symm v)))
+        rw [QuadraticMap.IsometryEquiv.symm_apply_apply, QuadraticMap.IsometryEquiv.apply_symm_apply]
+      refine ⟨k, fun v => ?_⟩
+      rw [specP_mul_apply, specP_mul_apply, hki, ha₁, hk]
+      change r (r₀.symm (r₀ (specP Q₁ a₀ (r₀.symm (r₀ (r.symm v)))))) = _
+      rw [QuadraticMap.IsometryEquiv.symm_apply_apply, QuadraticMap.IsometryEquiv.symm_apply_apply]
+    · exact ⟨a₀, fun r hr' => absurd ⟨r, hr'⟩ hr⟩
+  set D : GSpin Q₂ → F := fun y =>
+    LinearMap.det (LinearMap.mulLeft F ((y : (CliffordAlgebra Q₂)ˣ) : CliffordAlgebra Q₂))
+  set N := finrank F (CliffordAlgebra Q₂)
+  have hN : 0 < N := Module.finrank_pos
+  have hD0 : ∀ y, D y ≠ 0 := fun y h0 => by
+    have := det_mulLeft_mul_inv (F := F) y
+    change D y * _ = 1 at this
+    rw [h0, zero_mul] at this
+    exact zero_ne_one this
+  set sc : F → GSpin Q₁ := fun c => if h : c = 0 then 1 else scalarGSpin Q₁ (Units.mk0 c h)
+  refine Set.Finite.subset ((Set.toFinite ({a₀, a₁} : Set (GSpin Q₁))).biUnion fun b _ =>
+    (((Polynomial.nthRoots N (D x₂ * (D (μ b))⁻¹)).toFinset.finite_toSet).image
+      fun c => ConjClasses.mk (b * sc c))) ?_
+  rintro _ ⟨a, rfl, g, hg⟩
+  have hh : (g * g₀⁻¹) * μ a₀ * (g * g₀⁻¹)⁻¹ = μ a := by rw [hg₀, hg]; group
+  obtain ⟨e, he⟩ := exists_isometryEquiv_conj_of_map_conj hQ₁ j hss₀ hh
+  obtain ⟨b, hb, k, hk⟩ : ∃ b ∈ ({a₀, a₁} : Set (GSpin Q₁)), ∃ k : GSpin Q₁,
+      specP Q₁ (k * b * k⁻¹) = specP Q₁ a := by
+    rcases det_isometryEquiv_eq_one_or hQ₁ e with hd | hd
+    · obtain ⟨k, hk⟩ := gspin_specP_surjective_SO Q₁ hQ₁ e.toLinearEquiv e.map_app hd
+      have hki : ∀ v, specP Q₁ k⁻¹ v = e.symm v := fun v => by
+        apply (specP Q₁ k).injective
+        rw [specP_inv_apply_apply, hk]
+        exact (e.apply_symm_apply v).symm
+      refine ⟨a₀, Or.inl rfl, k, LinearEquiv.ext fun v => ?_⟩
+      rw [specP_mul_apply, specP_mul_apply, hki, hk]
+      change e (specP Q₁ a₀ (e.symm v)) = _
+      rw [he, e.apply_symm_apply]
+    · obtain ⟨k, hk⟩ := ha₁ e hd
+      exact ⟨a₁, Or.inr rfl, k, LinearEquiv.ext fun v => by
+        rw [hk v, he, e.apply_symm_apply]⟩
+  have hker : (k * b * k⁻¹)⁻¹ * a ∈ (specP Q₁).ker := by
+    rw [MonoidHom.mem_ker, map_mul, map_inv, hk, inv_mul_cancel]
+  rw [ker_specP hQ₁] at hker
+  obtain ⟨c, hc⟩ := hker
+  have ha : a = k * (b * scalarGSpin Q₁ c) * k⁻¹ := by
+    calc a = (k * b * k⁻¹) * ((k * b * k⁻¹)⁻¹ * a) := by group
+      _ = k * b * (k⁻¹ * scalarGSpin Q₁ c) := by rw [hc, mul_assoc]
+      _ = k * (b * scalarGSpin Q₁ c) * k⁻¹ := by
+        rw [← (scalarGSpin_commute Q₁ c k⁻¹).eq]; group
+  -- the scalar is a root of `X^N − D(x₂)/D(μ b)`
+  have hDc : D (μ a) = (c : F) ^ N * D (μ b) := by
+    rw [ha, map_mul, map_mul, map_inv]
+    refine (det_mulLeft_conj (μ k) _).trans ?_
+    change D (μ (b * scalarGSpin Q₁ c)) = _
+    rw [map_mul, map_scalarGSpin]
+    exact det_mulLeft_mul_scalar _ _
+  have hDa : D (μ a) = D x₂ := by rw [hg]; exact det_mulLeft_conj g x₂
+  refine Set.mem_biUnion hb ⟨(c : F), ?_, ?_⟩
+  · rw [Finset.mem_coe, Multiset.mem_toFinset, Polynomial.mem_nthRoots hN, ← hDa, hDc,
+      mul_inv_cancel_right₀ (hD0 _)]
+  · simp only [sc, Units.ne_zero, dite_false, Units.mk0_val]
+    rw [ConjClasses.mk_eq_mk_iff_isConj, isConj_iff]
+    exact ⟨k, ha.symm⟩
+
+end Finite
+
 namespace GGPData
 
 variable {F : Type} [NontriviallyNormedField F] [LocalField F] (d : GGPData F)
