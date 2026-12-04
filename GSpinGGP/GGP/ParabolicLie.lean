@@ -34,7 +34,7 @@ condition `[O : O_M]` of Waldspurger (arXiv 0904.0314, §2.3, pp. 14–15), used
 * `IsFlagSplitting.flagLeviLie_le_flagStabLie`, `IsFlagSplitting.flagLeviLie_inf_flagUnipLie`:
   `𝔩 ⊆ 𝔭` and `𝔩 ∩ 𝔲 = 0` for the Levi Lie algebra of a splitting.
 * `flagStabLie_of_len_eq_zero`, `flagUnipLie_of_len_eq_zero`: for the empty flag, `𝔭 = gspin(V)`
-  and `𝔲 = 0`.
+  and `𝔲 = 0`; `commutator_ι_mem_flagUnipLie`: `[ι z, ι u] ∈ 𝔲` for `z ∈ Z_top`, `u ∈ Z_topᗮ`.
 * The same statements for `GGPData.parabolicLie`, `GGPData.unipLie` and a flag Levi datum, and,
   for a Levi datum whose weight-zero spaces are the images of the embeddings of a Levi embedding,
   `GGPData.FlagLeviDatum.pairMap_mem_lie`, `GGPData.FlagLeviDatum.pairMap_mem_unipLie_iff`: the
@@ -241,6 +241,29 @@ theorem flagStabLie_of_len_eq_zero (h : F.len = 0) : flagStabLie Q F = gspin Q :
   · rw [F.flagWt_eq_top (by omega)]; trivial
   · rw [F.flagWt_eq_bot (by omega)] at hv
     rw [(Submodule.mem_bot K).1 hv, map_zero]
+    exact zero_mem _
+
+/-- **Elements of `𝔲_F`** (a nonvanishing check): for `z ∈ V_{≥1} = Z_top` and
+`u ∈ V_{≥0} = Z_topᗮ`, the commutator `[ι z, ι u]` lies in `𝔲_F`; its image is
+`v ↦ 2(polar(u,v) z − polar(z,v) u)` (`adV_ι_mul_ι`).  E.g. for `V = H ⊕ ⟨a⟩` of dimension `3`,
+the flag `0 ⊂ K e` with `e` isotropic and `u` spanning `⟨a⟩`, this element is nonzero: its image
+sends the second isotropic vector `f` of `H` to `−2 polar(e, f) u ≠ 0`. -/
+theorem commutator_ι_mem_flagUnipLie {z u : V} (hz : z ∈ flagWt F 1) (hu : u ∈ flagWt F 0) :
+    ι Q z * ι Q u - ι Q u * ι Q z ∈ flagUnipLie Q F := by
+  refine ⟨commutator_ι_mem_soSub Q z u, fun w v hv => ?_⟩
+  have hpol : ∀ {a b : ℤ} {x y : V}, 1 ≤ a + b → x ∈ flagWt F a → y ∈ flagWt F b →
+      QuadraticMap.polar Q x y = 0 := fun hab hx hy => by
+    rw [polar_eq_two_mul_bform, F.bform_flagWt hab hx hy, mul_zero]
+  rw [map_sub, LinearMap.sub_apply, adV_ι_mul_ι, adV_ι_mul_ι]
+  rcases lt_trichotomy w 0 with hw | rfl | hw
+  · have hz' : z ∈ flagWt F (w + 1) := F.flagWt_anti (by omega) hz
+    have hu' : u ∈ flagWt F (w + 1) := F.flagWt_anti (by omega) hu
+    exact sub_mem (sub_mem (Submodule.smul_mem _ _ hz') (Submodule.smul_mem _ _ hu'))
+      (sub_mem (Submodule.smul_mem _ _ hu') (Submodule.smul_mem _ _ hz'))
+  · rw [hpol (by omega) hz hv, zero_smul, zero_add]
+    exact sub_mem (sub_mem (Submodule.smul_mem _ _ hz) (zero_mem _))
+      (sub_mem (zero_mem _) (Submodule.smul_mem _ _ hz))
+  · rw [hpol (by omega) hz hv, hpol (by omega) hu hv, zero_smul, zero_smul, sub_zero, sub_zero]
     exact zero_mem _
 
 /-- For the empty flag, `𝔲 = 0` (`V` nondegenerate). -/
