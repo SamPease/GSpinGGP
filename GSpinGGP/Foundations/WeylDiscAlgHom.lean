@@ -65,7 +65,7 @@ theorem weylDisc_algHom_eq (Φ : B →ₐ[F] A) (hΦi : Function.Injective Φ)
   -- `f` maps all of `𝔩` into `W`
   have hfW : ∀ X, f X ∈ W := by
     intro X
-    obtain ⟨Y, hY, hC⟩ := hdec X X.2
+    obtain ⟨Y, hY, hC⟩ := hdec X X.property
     refine ⟨Y - conjAd F x Y, 𝔤'.toSubmodule.sub_mem hY (hx' Y hY), ?_⟩
     change Φ (Y - conjAd F x Y) = ((f X : 𝔩.toSubmodule) : A)
     rw [hfv]
@@ -84,13 +84,13 @@ theorem weylDisc_algHom_eq (Φ : B →ₐ[F] A) (hΦi : Function.Injective Φ)
     exact hfW X
   -- the restriction of `f` to `W` is `g` transported by `Φ`
   let φ : 𝔤'.toSubmodule →ₗ[F] W :=
-    { toFun := fun Y => ⟨⟨Φ Y, hΦ Y Y.2⟩, ⟨Y, Y.2, rfl⟩⟩
+    { toFun := fun Y => ⟨⟨Φ Y, hΦ Y Y.property⟩, ⟨Y, Y.property, rfl⟩⟩
       map_add' := fun Y Y' => Subtype.ext (Subtype.ext (map_add Φ _ _))
       map_smul' := fun c Y => Subtype.ext (Subtype.ext (map_smul Φ c _)) }
   have hφ : Function.Bijective φ := by
     refine ⟨fun Y Y' h => Subtype.ext (hΦi (congrArg (fun w : W => ((w : 𝔩.toSubmodule) : A)) h)),
       fun w => ?_⟩
-    obtain ⟨Y, hY, hYw⟩ := w.2
+    obtain ⟨Y, hY, hYw⟩ := w.property
     exact ⟨⟨Y, hY⟩, Subtype.ext (Subtype.ext hYw)⟩
   let e : 𝔤'.toSubmodule ≃ₗ[F] W := LinearEquiv.ofBijective φ hφ
   have hres : f.restrict hf = e.conj g := by

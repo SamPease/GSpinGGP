@@ -103,7 +103,7 @@ theorem map_mul_ι_sub_ι_mul (j : Q' →qᵢ Q) {Z : CliffordAlgebra Q'} (hZ : 
     ← map_mul, ← map_mul, ← map_sub, ← ι_adV hZ, CliffordAlgebra.map_apply_ι]
 
 /-- `C(j)` maps `gspin(V')` into `gspin(V)`. -/
-theorem map_mem_gspin (j : Q' →qᵢ Q) (hQ' : IsNondeg Q') {Z : CliffordAlgebra Q'}
+theorem map_mem_gspin_of_isNondeg (j : Q' →qᵢ Q) (hQ' : IsNondeg Q') {Z : CliffordAlgebra Q'}
     (hZ : Z ∈ gspin Q') : CliffordAlgebra.map j Z ∈ gspin Q := by
   refine ⟨?_, fun v => ?_⟩
   · have h0 : Z ∈ evenOdd Q' 0 := by rw [← even_toSubmodule]; exact hZ.1
@@ -126,7 +126,7 @@ theorem map_mem_flagLeviLie (j : Q' →qᵢ Q) (hQ' : IsNondeg Q') (b : Basis κ
     (h0 : wtSpan b wt 0 = LinearMap.range j.toLinearMap) {Z : CliffordAlgebra Q'}
     (hZ : Z ∈ gspin Q') : CliffordAlgebra.map j Z ∈ flagLeviLie Q b wt := by
   classical
-  refine ⟨map_mem_gspin j hQ' hZ, fun w => b.ext fun k => ?_⟩
+  refine ⟨map_mem_gspin_of_isNondeg j hQ' hZ, fun w => b.ext fun k => ?_⟩
   set A := adV Q (CliffordAlgebra.map j Z) with hAdef
   have hA0 : ∀ u, (∀ w', QuadraticMap.polar Q (j w') u = 0) → A u = 0 := fun u hu => by
     have := adV_map_apply j hZ 0 hu
@@ -185,7 +185,8 @@ theorem exists_commute_map_sub (j : Q' →qᵢ Q) (hQ' : IsNondeg Q') (b : Basis
     exact bform_adV hX.1 _ _
   obtain ⟨Y, hY, hYA⟩ := exists_mem_gspin_adV_eq hQ' A' hskew
   refine ⟨Y, hY, fun z => ?_⟩
-  have hC : X - CliffordAlgebra.map j Y ∈ gspin Q := (gspin Q).sub_mem hX.1 (map_mem_gspin j hQ' hY)
+  have hC : X - CliffordAlgebra.map j Y ∈ gspin Q :=
+    (gspin Q).sub_mem hX.1 (map_mem_gspin_of_isNondeg j hQ' hY)
   have hCι : ∀ x, Commute (X - CliffordAlgebra.map j Y) (ι Q (j x)) := fun x => by
     have hadV : adV Q (X - CliffordAlgebra.map j Y) (j x) = 0 := by
       have := adV_map_apply j hY x (u := 0) fun w' => by simp
@@ -342,9 +343,9 @@ theorem FlagLeviDatum.weylDisc_lie_pair_map_swap (L : d.FlagLeviDatum) {d' : GGP
   obtain ⟨YV, hYV, hcV⟩ := exists_commute_map_sub jV d'.nondeg L.bV L.wtV hV0 hX.2
   exact ⟨(YV, YW), ⟨hYV, hYW⟩, Prod.ext (hcW _).eq.symm (hcV _).eq.symm⟩
 
-/-- **`D^L(ι g) = D^{G̃}(g)`** (Thesis §7.2, via Waldspurger, arXiv 0904.0314, §2.3, Lemme (ii)):
-for a Levi embedding `ι`, there is a flag Levi datum with the given flags such that, for every
-`g ∈ G̃(F)`, `ι g` is the class of some `p ∈ M ⊆ P` with `D^L(p) = D^{G̃}(g)`.  No regularity is
+/-- **`D^L(ι g) = D^{G̃}(g)`** (an ingredient of Thesis Lemma 7.3.1; Waldspurger, arXiv 0904.0314,
+§2.3, Lemme (ii)): for a Levi embedding `ι`, there is a flag Levi datum with the given flags such
+that, for every `g ∈ G̃(F)`, `ι g` is the class of some `p ∈ M ⊆ P` with `D^L(p) = D^{G̃}(g)`.  No regularity is
 needed: `Ad p` is trivial on the `GL`-part of `𝔩`, whose directions lie in the kernel of `1 − Ad p`.
 (`weylDisc_lie_pair_map` and `_swap` give the same with `L` and `p` explicit.) -/
 theorem IsLeviEmbedding.exists_flagLeviDatum_weylDisc {FW : IsotropicFlag d.QW}
