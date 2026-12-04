@@ -109,6 +109,16 @@ theorem flagLevi_apply_basis_eq_smul (hwt : Function.Injective wt) {g : GSpin Q}
     exact mem_flagLevi_iff.1 hg j i fun h => hij (hwt h).symm
 
 omit [Fintype ι] in
+/-- A weight-diagonal endomorphism commutes with `P(g)` for `g` in the Levi subgroup. -/
+theorem commute_of_mem_flagLevi [Finite ι] {g : GSpin Q}
+    (hg : g ∈ flagLevi (Q := Q) b wt) {E : V →ₗ[K] V} {c : ℤ → K}
+    (hE : ∀ i, E (b i) = c (wt i) • b i) :
+    E ∘ₗ (specP Q g : V →ₗ[K] V) = (specP Q g : V →ₗ[K] V) ∘ₗ E := by
+  refine b.ext fun i => ?_
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, hE, map_smul]
+  exact apply_of_isHomog hE (mem_flagLevi_iff.1 hg i)
+
+omit [Fintype ι] in
 /-- The split centre `wtScalar` lies in the Levi subgroup. -/
 theorem wtScalar_le_flagLevi : wtScalar Q b wt ≤ flagLevi (Q := Q) b wt := by
   rintro g ⟨t, -, ht⟩

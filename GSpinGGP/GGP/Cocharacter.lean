@@ -502,6 +502,21 @@ theorem isHomog_apply [Finite ι] {A : V →ₗ[K] V} (hA : ∀ j, IsHomog b wt 
   · rw [hA j i (by rw [hj]; exact hi), mul_zero]
   · rw [hv j hj, zero_mul]
 
+omit [Invertible (2 : K)] [Fintype ι] in
+/-- An endomorphism acting on each basis vector by a scalar depending only on its weight acts by
+that scalar on every homogeneous vector. -/
+theorem apply_of_isHomog [Finite ι] {E : V →ₗ[K] V} {c : ℤ → K} (hE : ∀ i, E (b i) = c (wt i) • b i)
+    {v : V} {w : ℤ} (hv : IsHomog b wt v w) : E v = c w • v := by
+  classical
+  have := Fintype.ofFinite ι
+  conv_lhs => rw [← b.sum_repr v]
+  conv_rhs => rw [← b.sum_repr v]
+  rw [map_sum, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  by_cases hwi : wt i = w
+  · rw [map_smul, hE, hwi, smul_comm]
+  · rw [hv i hwi, zero_smul, map_zero, smul_zero]
+
 variable (b wt) in
 /-- The graded part of an endomorphism: `bⱼ ↦` the weight-`wtⱼ` part of `A bⱼ`. -/
 def grEnd (A : V →ₗ[K] V) : V →ₗ[K] V :=
