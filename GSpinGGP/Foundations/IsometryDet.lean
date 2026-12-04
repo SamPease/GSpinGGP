@@ -338,4 +338,49 @@ theorem isSkewAdjoint_associated_iff {K : Type*} [Field K] [Invertible (2 : K)] 
 
 end BaseChangeCommute
 
+section EvenMoved
+
+/-- **An isometry of determinant `1` without fixed vectors lives in even dimension.** If `h`
+preserves a nondegenerate bilinear form `B` on `E`, `det h = 1` and `h − 1` is injective, then
+`dim E` is even (char `≠ 2`).  With `J` the Gram matrix and `G` the matrix of `h`,
+`Gᵀ J G = J` gives `(G − 1)ᵀ J G = −J (G − 1)`, so `det (G − 1) = (−1)^{dim E} det (G − 1)`. -/
+theorem even_finrank_of_isOrthogonal {K : Type*} [Field K] (h2 : (2 : K) ≠ 0) {E : Type*}
+    [AddCommGroup E] [Module K E] [FiniteDimensional K E] {B : LinearMap.BilinForm K E}
+    (hB : B.Nondegenerate) {h : Module.End K E} (hh : ∀ u v, B (h u) (h v) = B u v)
+    (hdet : LinearMap.det h = 1) (hfix : LinearMap.ker (h - 1) = ⊥) :
+    Even (finrank K E) := by
+  classical
+  let b := Module.finBasis K E
+  set J := LinearMap.BilinForm.toMatrix b B
+  set G := LinearMap.toMatrix b b h
+  have hJ : J.det ≠ 0 := (LinearMap.BilinForm.nondegenerate_iff_det_ne_zero b).mp hB
+  have hG : G.det = 1 := by rw [LinearMap.det_toMatrix, hdet]
+  have hG1 : (G - 1).det ≠ 0 := by
+    rw [show G - 1 = LinearMap.toMatrix b b (h - 1) by simp [G], LinearMap.det_toMatrix]
+    rw [Ne, LinearMap.det_eq_zero_iff_ker_ne_bot, not_not]
+    exact hfix
+  have hiso : G.transpose * J * G = J := by
+    have : B.comp h h = B := LinearMap.ext₂ hh
+    have h' := LinearMap.BilinForm.toMatrix_comp b b B h h
+    rw [this] at h'
+    exact h'.symm
+  have key : (G - 1).transpose * J * G = -(J * (G - 1)) := by
+    rw [Matrix.transpose_sub, Matrix.transpose_one, Matrix.sub_mul, Matrix.sub_mul, hiso,
+      Matrix.one_mul, Matrix.mul_sub, Matrix.mul_one, neg_sub]
+  have hd := congrArg Matrix.det key
+  rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose, hG, mul_one, Matrix.det_neg,
+    Matrix.det_mul, Fintype.card_fin] at hd
+  have hpow : ((-1 : K) ^ finrank K E) = 1 := by
+    have hne : (G - 1).det * J.det ≠ 0 := mul_ne_zero hG1 hJ
+    have h' : (G - 1).det * J.det = (-1) ^ finrank K E * ((G - 1).det * J.det) := by
+      linear_combination hd
+    exact (mul_eq_right₀ hne).mp h'.symm
+  rcases Nat.even_or_odd (finrank K E) with he | ho
+  · exact he
+  · exfalso
+    rw [ho.neg_one_pow] at hpow
+    exact h2 (by linear_combination -hpow)
+
+end EvenMoved
+
 end GSpinGGP

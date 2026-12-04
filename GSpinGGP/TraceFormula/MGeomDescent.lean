@@ -14,6 +14,8 @@ the group-theoretic input of `GGP/FixDescent.lean`:
 
 * `mul_fixEmbed_of_mem_QC`: functions `g' ↦ θ(fixEmbed g' · v)` on the descended datum
   `d' = restrictFix x` transform under the central character `CentralCharOn.restrictFix χ`.
+* `qc_mul_diag_scalarGSpin`, `descended_mul_scalar`: such functions only depend on `v = diag(u)`
+  modulo the scalars `A_{G,H}(F)`.
 * `tendsto_mGeomS_restrictFix`: the induction hypothesis for `d'` gives the limit for every
   quasi-character of `d'` with central character `χ'`, and for every function on `d'` when
   `(W'_x, V'_x)` has a hyperbolic plane (`tendsto_mGeomS_of_isHypPlane_W`, `_V`).
@@ -41,6 +43,45 @@ theorem mul_fixEmbed_of_mem_QC (d : GGPData F) {x : ↥(GSpin d.QW)}
       ((((χ.restrictFix hx hW' hV').toHom a)⁻¹ : Circle) : ℂ) * θ (d.fixEmbed hx g' * v) := by
   rw [map_mul, mul_assoc, CentralCharOn.restrictFix_apply]
   exact hθ.2 (d.fixEmbedAG hx hW' hV' a) _ hreg
+
+/-! ## 2. Saturation by the scalars -/
+
+section Saturation
+
+namespace GGPData
+
+variable (d : GGPData F)
+
+/-- A `χ`-equivariant quasi-character is invariant under `A_{G,H}(F)` (on which `χ` is trivial,
+Thesis §5.2): `θ(g · diag(c)) = θ(g)` for `g ∈ G_reg(F)` and `c ∈ F^×`. -/
+theorem qc_mul_diag_scalarGSpin {χ : CentralCharOn d} {θ : ↥d.G → ℂ} (hθ : θ ∈ QC d χ)
+    {g : ↥d.G} (hg : g ∈ regularSet d.G d.lie) (c : Fˣ) :
+    θ (g * d.diag (scalarGSpin d.QW c)) = θ g := by
+  have hAGH : d.diag (scalarGSpin d.QW c) ∈ d.AGH := ⟨c, rfl⟩
+  have hAG := d.AGH_le_AG hAGH
+  have hcomm : g * d.diag (scalarGSpin d.QW c) = d.diag (scalarGSpin d.QW c) * g :=
+    (Subgroup.mem_center_iff.mp (d.AG_le_center hAG) g)
+  rw [hcomm]
+  have := hθ.2 ⟨_, hAG⟩ g hg
+  rw [χ.trivial_AGH _ hAGH, inv_one] at this
+  simpa using this
+
+variable {x : ↥(GSpin d.QW)} (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
+
+/-- **The descended function only depends on `u` modulo the scalars**: the integrals over
+`T(F)/A_{G,H}(F)` defining the measure on `Γ(G,H)` (Thesis §6.5) see `u ↦ θ(ι(g') · diag(u))`
+only through `u` modulo `F^×`, since `diag(c) ∈ A_{G,H}(F)` (`qc_mul_diag_scalarGSpin`). -/
+theorem descended_mul_scalar {χ : CentralCharOn d} {θ : ↥d.G → ℂ} (hθ : θ ∈ QC d χ)
+    (u : ↥(GSpin d.QW)) (c : Fˣ) (g' : ↥(d.restrictFix x hx).G)
+    (hg : d.fixEmbed hx g' * d.diag u ∈ regularSet d.G d.lie) :
+    θ (d.fixEmbed hx g' * d.diag (u * scalarGSpin d.QW c)) =
+      θ (d.fixEmbed hx g' * d.diag u) := by
+  rw [map_mul, ← mul_assoc]
+  exact d.qc_mul_diag_scalarGSpin hθ hg c
+
+end GGPData
+
+end Saturation
 
 /-! ## 3. The limit for functions on the descended datum -/
 
