@@ -1,4 +1,5 @@
 import GSpinGGP.Foundations.LocalGroups
+import GSpinGGP.Foundations.WeylDiscAlgHom
 import GSpinGGP.Foundations.ValueGroup
 import GSpinGGP.Foundations.HaarLocal
 import GSpinGGP.Foundations.RankSemicontinuity
@@ -272,6 +273,7 @@ import GSpinGGP.GGP.SpecialLatticeMax
 import GSpinGGP.GGP.WtSpan
 import GSpinGGP.GGP.LeviStructure
 import GSpinGGP.GGP.LeviEmbeddingTopology
+import GSpinGGP.GGP.LeviLie
 import GSpinGGP.GGP.TorusEmbed
 import GSpinGGP.GGP.LeviDiagConj
 import GSpinGGP.GGP.LeviOpp
