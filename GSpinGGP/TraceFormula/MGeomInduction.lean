@@ -28,10 +28,10 @@ of that induction for `p`-adic `F`.
     hypothesis for the descended datum `restrictFix x` (for all of its central characters) gives
     an invariant clopen neighbourhood `Ω` of `x` on which the limit exists for every `θ ∈ QC d χ`
     vanishing on the regular elements outside `Ω`;
-  - (S2) near the centre (Thesis (12.1.9) = BP (11.2.13), p. 243): granted the limit for every
+  - (S2) near the centre (Thesis (12.1.9) = BP (11.2.13), pp. 243–244): granted the limit for every
     `θ ∈ QC d χ` vanishing near `1` (Thesis (12.1.8) = BP (11.2.12)), there is such a good
     invariant clopen neighbourhood of `1`;
-  - (S3) gluing (the invariant partition of unity, Thesis Prop 3.1.1(ii) = BP Prop 3.1.1(ii)):
+  - (S3) gluing (the invariant partition of unity, Thesis Prop 3.5.1(ii) = BP Prop 3.1.1(ii)):
     if `θ ∈ QC d χ` vanishes on the regular elements of a set `U₀` and every semisimple
     `x ∈ GSpin(W)(F)` that is not `A_G(F)`-conjugate into the interior of `U₀` has a good invariant
     clopen neighbourhood, then the limit exists for `θ`.
@@ -141,7 +141,7 @@ regular elements outside the set.
   `Γ^Lie(G,H)` only in `0` (BP (3.4.6) for the odd-dimensional factor, which is split with a
   unique regular orbit when `G` is quasi-split), so that `m^Lie_{geom,s}(φ ĵ(O, ·))` is constant
   in `s`.
-* (S3) **gluing** (Thesis Prop 3.1.1(ii), invariant partition of unity; `Γ(G,H)` compact modulo
+* (S3) **gluing** (Thesis Prop 3.5.1(ii), invariant partition of unity; `Γ(G,H)` compact modulo
   conjugation and `A_{G,H}(F)`): if `θ ∈ QC d χ` vanishes on the regular elements of `U₀`, and
   every semisimple `x ∈ GSpin(W)(F)` that is not `A_G(F)`-conjugate into the interior of `U₀` has
   a good invariant clopen neighbourhood, then the limit exists for `θ`.  It is used with `U₀` a

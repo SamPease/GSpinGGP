@@ -18,8 +18,8 @@ saturation `⋃ g, g • K` (`IsCompact.finite_image_of_subset_iUnion_smul`).  T
 a set of elements of the form `a · x k x⁻¹`, `a ∈ A`, `k ∈ K`, i.e. a set compact modulo
 conjugation and `A` (`IsCompact.finite_image_of_subset_mul_conj`).
 
-This replaces, for `p`-adic `F`, the topological arguments of Beuzart-Plessis (Astérisque 418,
-proof of Prop. 11.2.1, pp. 242–244) by finite decompositions.
+This is meant to replace, for `p`-adic `F`, the topological arguments of Beuzart-Plessis
+(Astérisque 418, proof of Prop. 11.2.1, pp. 242–244) by finite decompositions.
 -/
 
 open Topology Filter
