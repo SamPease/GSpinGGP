@@ -17,6 +17,7 @@ import GSpinGGP.Sanity.AxiomRedTeam.WaldspurgerLie
 import GSpinGGP.Sanity.AxiomRedTeam.WeylIntegration
 import GSpinGGP.Sanity.AxiomRedTeam.BPThetaF
 import GSpinGGP.Sanity.AxiomRedTeam.SpecialKIwasawa
+import GSpinGGP.Sanity.AxiomRedTeam.ParabolicInductionFiniteLength
 
 /-!
 # Checks of the literature axioms on small instances
@@ -55,6 +56,14 @@ the axiom it tests; the computations of germs at `toyD` use `exists_isSelfDual` 
   finite-dimensional `π` on every Levi quotient (`isAdmissible_smoothRep_of_finiteDimensional`),
   at `toyD` for `π = 1` (`toyD_cartier_levi_check`) and at `hypVData`, a commutative Levi quotient,
   for `π = 1` (`hypV_cartier_levi_check`). Not covered: infinite-dimensional `π`.
+* `casselman_isFiniteLength_smoothInd` (`AxiomRedTeam/ParabolicInductionFiniteLength.lean`): C, the
+  printed form (admissible of finite length) implies the axiom's statement (`of_printForm`); its
+  hypotheses hold without any axiom at `toyD`, empty flags, `σ = 1` (`toyD_hypotheses_check`), so it
+  is not vacuous; V for every finite-dimensional `σ` at `P = G`, in particular there
+  (`isFiniteLength_smoothInd_of_top`, `toyD_conclusion_axiomFree`); joint consequences with
+  `smoothIndEquivParInd` and `isAdmissible_parInd`, derived under `IsTempIndData` (not inhabited in
+  `Sanity/`, so an argument, not a check), are true statements. Not covered: proper
+  parabolics, infinite-dimensional `σ`.
 * `flath_tensor_decomposition`: V for the trivial representation of any product
   (`flath_trivial_check`). Not covered: nontrivial representations.
 * `germ_unique`: V at `toyD`, every `θ` (`toyD_germ_unique`), nonvacuous; consequences on any datum

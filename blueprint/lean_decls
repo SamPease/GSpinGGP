@@ -148,6 +148,7 @@ GSpinGGP.multiplicityFormula_of_traceFormula
 GSpinGGP.GGPData.parInd
 GSpinGGP.GGPData.Rind
 GSpinGGP.vanDijk_charG_parInd_ell
+GSpinGGP.casselman_isFiniteLength_smoothInd
 GSpinGGP.hc_vMult_eq_mult_parInd
 GSpinGGP.arthur_mem_Rind_of_vChar_ell
 GSpinGGP.bp_exists_vChar_eq_thetaF_ell

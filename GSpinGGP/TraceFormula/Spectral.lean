@@ -13,6 +13,7 @@ import GSpinGGP.Foundations.RegularRestriction
 import GSpinGGP.GGP.LeviEmbeddingTopology
 import GSpinGGP.Foundations.DenseSmoothVectors
 import GSpinGGP.Literature.SmoothRepresentationsLevi
+import GSpinGGP.TraceFormula.ParIndSmoothFiniteLength
 
 /-!
 # The spectral side: Thesis Prop 7.4.1(ii) in elliptic form
@@ -34,7 +35,9 @@ How the two are proved here:
   (`GGPData.parInd`, `GGPData.IsTempIndData`, `GGPData.Rind`, at the level of characters).
 * **Thesis Prop 7.4.1(i)** (`defect_eq_zero_of_mem_Rind`, proved): the defect vanishes on `R_ind(G, η)` under
   (HYP), from the statement at a single induced representation, `mult_parInd_eq_mGeom` (Thesis
-  Prop 7.4.1(i)), `hc_vMult_eq_mult_parInd`, and the linearity of `m_geom`
+  Prop 7.4.1(i)), `hc_vMult_eq_mult_parInd` (proved in `TraceFormula/ParIndSmoothFiniteLength.lean`
+  from Casselman's finite length of parabolic induction, the axiom
+  `casselman_isFiniteLength_smoothInd`), and the linearity of `m_geom`
   on `QCfin` (`MGeom.lean`; `vMGeom_eq_mGeom_vChar`).  `mult_parInd_eq_mGeom` is proved from (HYP)
   at the Levi datum, the `G̃`-factor `σ̃` of `σ` (`exists_leviFactor`, proved from Cartier's
   Corollary 2.3 for the Levi, the axiom `cartier_admissible_leviQuot`), and two SORRYs: Thesis
@@ -321,6 +324,16 @@ theorem exists_leviFactor {η : CentralCharOn d} {D : d.ParIndData} (hD : d.IsTe
       ∃ T : σ'.H →ₗᵢ[ℂ] D.σ.H, ∀ g v, T (σ'.ρ g v) = D.σ.ρ (ι g) (T v) :=
   exists_leviFactor_of_admissible d hD hι
     (cartier_admissible_leviQuot d D.FW D.FV D.σ hD.tempered.1)
+
+/-- **`exists_leviFactor` from admissibility of `σ`** (in the sense of unitary representations:
+`σ^K` finite-dimensional for every compact open `K`, equivalent to admissibility of `σ^∞` by
+`isAdmissible_iff_isAdmissible_smoothRep`). -/
+theorem exists_leviFactor_of_isAdmissible {η : CentralCharOn d} {D : d.ParIndData}
+    (hD : d.IsTempIndData η D) {d' : GGPData F} {ι : ↥d'.G →* d.LeviQuot D.FW D.FV}
+    (hι : d.IsLeviEmbedding D.FW D.FV d' ι) (hσ : IsAdmissible D.σ) :
+    ∃ σ' : UnitaryRep ↥d'.G, IsTempered σ' ∧
+      ∃ T : σ'.H →ₗᵢ[ℂ] D.σ.H, ∀ g v, T (σ'.ρ g v) = D.σ.ρ (ι g) (T v) :=
+  exists_leviFactor_of_admissible d hD hι ((isAdmissible_iff_isAdmissible_smoothRep D.σ).1 hσ)
 
 /-- **Thesis Cor 9.5.1(i)**: `m(i_Q^G σ) = m(σ̃)` for `σ` irreducible tempered on the Levi of a
 proper parabolic and `σ̃` its `G̃`-factor (`IsLeviFactor`), the multiplicity of `σ̃` being taken for
