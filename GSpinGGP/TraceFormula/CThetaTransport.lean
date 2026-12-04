@@ -463,11 +463,11 @@ theorem isSS_diagLie {X : CliffordAlgebra d.QW} (hX : IsSS F X) : IsSS F (d.diag
     (isSS_algHom (CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ)) hX)
 
 /-- For semisimple `D ∈ 𝔤`, some semisimple `g ∈ G(F)` (`g = e^{tD}`, `t ≠ 0` small) has the same
-centralizer in `𝔤` as `D` (`exists_nhds_commute_of_commute_expA`). -/
-theorem exists_lieCentralizer_eq {D : d.ambient} (hD : D ∈ d.lie) (hss : IsSS F D) :
+commutant in the ambient algebra as `D` (`exists_nhds_commute_of_commute_expA`). -/
+theorem exists_commute_iff {D : d.ambient} (hD : D ∈ d.lie) (hss : IsSS F D) :
     ∃ g : ↥d.G, IsSS F ((g : d.ambientˣ) : d.ambient) ∧
-      lieCentralizer d.lie ((g : d.ambientˣ) : d.ambient) = lieCentralizer d.lie D := by
-  haveI := IsModuleTopology.toContinuousSMul F d.ambient
+      ∀ W : d.ambient, Commute W ((g : d.ambientˣ) : d.ambient) ↔ Commute W D := by
+  have := IsModuleTopology.toContinuousSMul F d.ambient
   obtain ⟨U₁, hU₁, hcomm⟩ := exists_nhds_commute_of_commute_expA F (A := d.ambient)
   obtain ⟨U₂, hU₂, hssU⟩ := exists_nhds_isSS_expA F (A := d.ambient)
   obtain ⟨U₃, hU₃, hexp⟩ := (eventually_expA_mem_G d).exists_mem
@@ -481,20 +481,27 @@ theorem exists_lieCentralizer_eq {D : d.ambient} (hD : D ∈ d.lie) (hss : IsSS 
   obtain ⟨t, htU, ht0⟩ := (hev.and self_mem_nhdsWithin).exists
   have ht0' : t ≠ 0 := ht0
   obtain ⟨⟨htU₁, htU₂⟩, htU₃⟩ := htU
-  have hsst : IsSS F (t • D) := isSS_smul t hss
   obtain ⟨g, hg⟩ := hexp _ htU₃ (d.lie.smul_mem t hD)
-  refine ⟨g, by rw [hg]; exact hssU _ htU₂ hsst, ?_⟩
-  ext Y
-  rw [mem_lieCentralizer, mem_lieCentralizer]
-  refine and_congr_right fun _ => ⟨fun h => ?_, fun h => ?_⟩
-  · have h1 : Commute Y (expA F (t • D)) := by rw [← hg]; exact h.symm
-    have h2 : Y * (t • D) = (t • D) * Y := (hcomm _ htU₁ Y h1).eq
+  refine ⟨g, by rw [hg]; exact hssU _ htU₂ (isSS_smul t hss), fun W => ⟨fun h => ?_, fun h => ?_⟩⟩
+  · have h1 : Commute W (expA F (t • D)) := by rw [← hg]; exact h
+    have h2 : W * (t • D) = (t • D) * W := (hcomm _ htU₁ W h1).eq
     rw [mul_smul_comm, smul_mul_assoc] at h2
-    exact (smul_right_injective _ ht0' h2).symm
-  · have h1 : Commute Y (t • D) := (show Commute Y D from h.symm).smul_right t
-    have h2 := (commute_expA_of_commute (F := F) h1).eq
+    exact smul_right_injective _ ht0' h2
+  · have h2 := commute_expA_of_commute (F := F) (h.smul_right t)
     rw [← hg] at h2
-    exact h2.symm
+    exact h2
+
+/-- For semisimple `D ∈ 𝔤`, some semisimple `g ∈ G(F)` (`g = e^{tD}`, `t ≠ 0` small) has the same
+centralizer in `𝔤` as `D` (`exists_commute_iff`). -/
+theorem exists_lieCentralizer_eq {D : d.ambient} (hD : D ∈ d.lie) (hss : IsSS F D) :
+    ∃ g : ↥d.G, IsSS F ((g : d.ambientˣ) : d.ambient) ∧
+      lieCentralizer d.lie ((g : d.ambientˣ) : d.ambient) = lieCentralizer d.lie D := by
+  obtain ⟨g, hgss, hg⟩ := d.exists_commute_iff hD hss
+  refine ⟨g, hgss, ?_⟩
+  ext W
+  rw [mem_lieCentralizer, mem_lieCentralizer]
+  exact and_congr_right fun _ => ⟨fun hW => ((hg W).mp (Commute.symm hW)).symm.eq,
+    fun hW => ((hg W).mpr (Commute.symm hW)).symm.eq⟩
 
 /-- Regular semisimplicity in `𝔤⁰_D` and in `𝔤_D = 𝔷 ⊕ 𝔤⁰_D` agree (the centre `𝔷` is central). -/
 theorem isRegularSS_lieCentralizer_lieZero_iff {D Z : d.ambient}

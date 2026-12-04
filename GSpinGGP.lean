@@ -35,6 +35,8 @@ import GSpinGGP.Foundations.ExpDet
 import GSpinGGP.Foundations.ExpSubOneDet
 import GSpinGGP.Foundations.WeylDiscExp
 import GSpinGGP.Foundations.TorusIntegrability
+import GSpinGGP.Foundations.CharpolyScale
+import GSpinGGP.Foundations.GaugeLimit
 import GSpinGGP.Foundations.EvaluationSpan
 import GSpinGGP.Foundations.GSpinExp
 import GSpinGGP.Foundations.GSpinExpAd
@@ -171,6 +173,8 @@ import GSpinGGP.TraceFormula.LuoJLieExp
 import GSpinGGP.TraceFormula.OrbitSpecUnique
 import GSpinGGP.TraceFormula.NilRegGammaFinite
 import GSpinGGP.TraceFormula.JHatScale
+import GSpinGGP.TraceFormula.LieQCScale
+import GSpinGGP.TraceFormula.LieTorusScale
 import GSpinGGP.TraceFormula.CThetaTransport
 import GSpinGGP.TraceFormula.JHatCentral
 import GSpinGGP.TraceFormula.GermExp
@@ -354,6 +358,7 @@ import GSpinGGP.Sanity.Witnesses
 import GSpinGGP.Sanity.NilpotentOrbit
 import GSpinGGP.Sanity.InducedOrbit
 import GSpinGGP.Sanity.LieAudit
+import GSpinGGP.Sanity.LieScaleAudit
 import GSpinGGP.Sanity.LieDescentAudit
 import GSpinGGP.Sanity.InvariantSetsAudit
 import GSpinGGP.Sanity.WeakCartanFrame

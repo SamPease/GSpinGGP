@@ -114,12 +114,6 @@ theorem finrank_lieCentralizer_le (𝔤' : LieSubalgebra F d.ambient) (X : d.amb
   Submodule.finrank_mono (show (lieCentralizer 𝔤' X).toSubmodule ≤ 𝔤'.toSubmodule from
     fun _ h => h.1)
 
-/-- The chosen representative of a nilpotent orbit lies in it. -/
-theorem out_mem_nilOrbitSet {G' : Subgroup d.ambientˣ} {𝔤' : LieSubalgebra F d.ambient}
-    (O : NilOrbit G' 𝔤') :
-    (⟨(Quotient.out O).val, (Quotient.out O).property.1⟩ : ↥𝔤') ∈ nilOrbitSet O :=
-  ⟨(Quotient.out O).property.2, Quotient.out_eq O⟩
-
 /-- Membership in `Nil_reg` transported along equal centralizers. -/
 theorem mem_nilReg_congr {G₁ G₂ : Subgroup d.ambientˣ} {𝔤₁ 𝔤₂ : LieSubalgebra F d.ambient}
     (hG : G₁ = G₂) (h𝔤 : 𝔤₁ = 𝔤₂) {O₁ : NilOrbit G₁ 𝔤₁} {O₂ : NilOrbit G₂ 𝔤₂}
@@ -595,7 +589,7 @@ theorem sqrt_weylDisc_mul_norm_sum_le (x : ↥d.G) (hx : IsSS F ((x : d.ambient�
         have : O ∈ Function.support c := Function.support_mul_subset_left _ _ hO
         exact Finset.mem_union_left _ (hfin.mem_toFinset.mpr this)), Finset.mul_sum]
       refine Finset.sum_congr rfl fun O _ => ?_
-      rw [jHat_sq_smul_lieCentralizer d ψ x hx O (out_mem_nilOrbitSet d O) ht X hX hXr, hat]
+      rw [jHat_sq_smul_lieCentralizer d ψ x hx O (out_mem_nilOrbitSet O) ht X hX hXr, hat]
       have hsplit : b ^ er = b ^ (er - e O) * b ^ e O := by
         rw [← pow_add, Nat.sub_add_cancel (he_le O)]
       have hbe : b ^ e O ≠ 0 := (pow_pos hb0 _).ne'
