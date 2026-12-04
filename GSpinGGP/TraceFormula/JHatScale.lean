@@ -45,6 +45,11 @@ section Congr
 
 variable {G G' : Subgroup Aˣ} {𝔤 𝔤' : LieSubalgebra F A}
 
+/-- The chosen representative of a nilpotent orbit lies in it. -/
+theorem out_mem_nilOrbitSet (O : NilOrbit G 𝔤) :
+    (⟨(Quotient.out O).val, (Quotient.out O).property.1⟩ : ↥𝔤) ∈ nilOrbitSet O :=
+  ⟨(Quotient.out O).property.2, Quotient.out_eq O⟩
+
 /-- For `G = G'` and `𝔤 = 𝔤'`, the identification `Nil(𝔤) ≃ Nil(𝔤')`. -/
 def nilOrbitCongr (hG : G = G') (h𝔤 : 𝔤 = 𝔤') : NilOrbit G 𝔤 ≃ NilOrbit G' 𝔤' := by
   subst hG h𝔤

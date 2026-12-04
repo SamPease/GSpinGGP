@@ -288,9 +288,13 @@ theorem scale_factor_eq {a : ℝ} (ha : 0 < a) {m n δ r : ℕ} (hmn : m + n = �
 BP Astérisque 418, §11.2, proof of (11.2.19)): for `θ` a quasi-character on `𝔤⁰`, `t ∈ F^×`
 and `T` a torus of `Γ^Lie(G,H)`, `∫_{𝔱⁰} D^{1/2} c_{M_{t²}θ,O_X} Δ^{s−1/2}` is
 `|t|^{2 dim 𝔱⁰ + 2r(s − 1/2)} ∫_{𝔱⁰} D^{1/2} c_{θ,O_X} Δ^{s−1/2}`, where
-`r = dim W − dim W' = dim W''_X` on `𝔱⁰_♮`, provided that at the `X ∈ 𝔱⁰_♮` with `O_X` regular
-the exponents satisfy `(dim 𝔤⁰ − k_X) + dim O_X = δ(G)` (for `X` semisimple, `k_X = dim 𝔤⁰_X`,
-and for `O_X` regular, `dim O_X = dim 𝔤⁰_X − rank 𝔤⁰`, so this is `dim 𝔤⁰ − rank 𝔤⁰ = δ(G)`).
+`r = dim W − dim W' = dim W''_X` on `𝔱⁰_♮`.
+
+The hypothesis `hk` is an obligation of the consumer, not proved here: at every `X ∈ 𝔱⁰_♮` with
+`O_X` regular, `weylDiscLieExp 𝔤⁰ (X, X) + dim O_X = δ(G)`.  With `D = (X, X)` it amounts to
+(a) the trailing degree of the characteristic polynomial of `ad D` on `𝔤⁰` is `dim 𝔤⁰_D`
+(`D` semisimple), and (b) `lieRank 𝔤⁰_D = lieRank 𝔤⁰`; then, `O_X` being regular,
+`dim O_X = dim 𝔤⁰_D − lieRank 𝔤⁰_D`, and the sum is `dim 𝔤⁰ − lieRank 𝔤⁰ = δ(G)`.
 With `r = 2 dim 𝔱⁰` the factor is `|t²|^{2s dim 𝔱⁰}`. -/
 theorem torusIntegralLie_lieScale_sq (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
     (T : d.GammaTorus) {t : F} (ht : t ≠ 0) {θ : ↥d.lieZero → ℂ}

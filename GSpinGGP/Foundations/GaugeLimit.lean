@@ -19,7 +19,10 @@ quantitative form for products of gauges of linear maps, in the setting of
 * `tendsto_rpow_mul_setIntegral_prod_gauge_rpow`: hence `σ^d ∫_K φ ∏ N_i(π_i v)^{α_i+σβ_i} → 0`
   as `σ → 0⁺` for `d > |s|` and `φ` bounded on `K`.
 
-For BP's forms, `N_i = |·|` on a finite extension of `F` and `α_i = −1`, `β_i = 1`.
+For the statement of B.1.2(ii) itself (`∏ |λ_i|^{s−1}`, `σ = s`), `N_i = |·|` on a finite
+extension of `F` (`e_i` the degree of the normalised absolute value extending `|·|_F`),
+`α_i = −1`, `β_i = 1`; in BP's application in §11.2 (p. 245) the exponents are `α_i = −1`,
+`β_i = 2`, with `e_i` matching the normalised absolute value.
 
 Proof: as for `locallyIntegrable_prod_gauge_rpow`, by strong induction on `s`, keeping track of
 the constants.  With trivial common kernel the function is homogeneous of degree `κ_σ` with

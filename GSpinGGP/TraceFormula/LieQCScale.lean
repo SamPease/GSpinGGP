@@ -11,7 +11,7 @@ import GSpinGGP.TraceFormula.GermHomogeneous
 For `λ ∈ F^×` and a function `θ` on `𝔤(F)`, `θ_λ(X) = θ(λ⁻¹X)` (`lieDilate`) and
 `M_λθ = |λ|^{−δ(G)/2} θ_λ` (`lieScale`), `δ(G) = dim G − rank G` (`lieDelta`): Thesis §4.3,
 first display, and Prop 4.2.1 2.(iv); BP Astérisque 418, §4.6, p. 97, and
-Prop 4.5.1 2.(iv), p. 96 (BP §1.2, p. 12: `δ(G) = dim(G) − dim(T)` for `T` a maximal torus).
+Prop 4.5.1 2.(iv), p. 97 (BP §1.2, p. 12: `δ(G) = dim(G) − dim(T)` for `T` a maximal torus).
 
 * `hasGermExpansionLie_lieDilate` (general `(G, 𝔤, b)`): a local expansion of `θ` at `D` gives one
   of `θ_λ` at `λD`, the coefficient of `O` being `|λ|^{dim O/2}` times that of `λO`
@@ -59,7 +59,7 @@ def lieDelta (𝔤 : LieSubalgebra F A) : ℕ := Module.finrank F ↥𝔤 - lieR
 
 /-- **The operator `M_λθ = |λ|^{−δ(G)/2} θ_λ`** on functions on `𝔤(F)` (Thesis §4.3, first
 display, and Prop 4.2.1 2.(iv); BP Astérisque 418, §4.6, p. 97, and Prop 4.5.1 2.(iv),
-p. 96).
+p. 97).
 Junk for `λ = 0`. -/
 def lieScale (c : F) (θ : ↥𝔤 → ℂ) : ↥𝔤 → ℂ :=
   fun X => ((absF c ^ (-(lieDelta 𝔤 : ℝ) / 2) : ℝ) : ℂ) * lieDilate c θ X
@@ -91,15 +91,11 @@ at a representative. -/
 def nilOrbitDim (O : NilOrbit G 𝔤) : ℕ :=
   Module.finrank F ↥𝔤 - Module.finrank F ↥(lieCentralizer 𝔤 (Quotient.out O).1)
 
-theorem out_mem_nilOrbitSet' (O : NilOrbit G 𝔤) :
-    (⟨(Quotient.out O).val, (Quotient.out O).property.1⟩ : ↥𝔤) ∈ nilOrbitSet O :=
-  ⟨(Quotient.out O).property.2, Quotient.out_eq O⟩
-
 theorem nilOrbitDim_eq_of_mem (hG : ∀ g ∈ G, ∀ Y ∈ 𝔤, (g : A) * Y * (↑g⁻¹ : A) ∈ 𝔤)
     {O : NilOrbit G 𝔤} {X₀ : ↥𝔤} (hX₀ : X₀ ∈ nilOrbitSet O) :
     nilOrbitDim O = Module.finrank F ↥𝔤 - Module.finrank F ↥(lieCentralizer 𝔤 (X₀ : A)) := by
   unfold nilOrbitDim
-  rw [finrank_lieCentralizer_eq_of_mem_nilOrbitSet hG (out_mem_nilOrbitSet' O) hX₀]
+  rw [finrank_lieCentralizer_eq_of_mem_nilOrbitSet hG (out_mem_nilOrbitSet O) hX₀]
 
 theorem nilOrbitDim_nilOrbitCongr {G' : Subgroup Aˣ} {𝔤' : LieSubalgebra F A} (hG : G = G')
     (h𝔤 : 𝔤 = 𝔤') (O : NilOrbit G 𝔤) : nilOrbitDim (nilOrbitCongr hG h𝔤 O) = nilOrbitDim O := by
@@ -155,7 +151,7 @@ theorem absFHalfPow_inv_inv {c : F} (n : ℕ) :
   rw [absFHalfPow_coe, absFHalfPow_coe, absF_inv, inv_pow, Real.sqrt_inv, inv_inv]
 
 /-- **Local expansions under `θ ↦ θ_λ`** (BP Astérisque 418, (1.8.5) and Prop 4.5.1 2.(iv),
-p. 34 and p. 96, per orbit).  Let `c ≠ 0`, `θ` have the local expansion `e` at `D`, and assume
+p. 34 and p. 97, per orbit).  Let `c ≠ 0`, `θ` have the local expansion `e` at `D`, and assume
 the hypotheses of `jHat_smul` on `(Z_G(D), 𝔤_D)` (`b` nondegenerate on `𝔤_D`, the regular set of
 `𝔤_D` open, orbit measures unique).  Then `θ_c` has a local expansion at `cD` whose coefficient
 at `O` is `|c|^{dim O/2} e(cO)`, where `O` is read as an orbit of `𝔤_D` (`𝔤_{cD} = 𝔤_D`):
@@ -203,7 +199,7 @@ theorem hasGermExpansionLie_lieDilate (ψ : NontrivialAddChar F) {b : LinearMap.
     rw [SetLike.val_smul, hZ, smul_add, smul_smul, inv_mul_cancel₀ hc, one_smul]
   rw [lieDilate_apply, hexp _ hYω hY' hYr' _ hZ', ← finsum_comp_equiv Φ]
   refine finsum_congr fun O => ?_
-  rw [jHat_smul_of_mem ψ (inv_ne_zero hc) hGD hnd hopen hu (Φ O) (out_mem_nilOrbitSet' (Φ O)) Y
+  rw [jHat_smul_of_mem ψ (inv_ne_zero hc) hGD hnd hopen hu (Φ O) (out_mem_nilOrbitSet (Φ O)) Y
     hY hYr]
   change e (Φ O) * (((((absFHalfPow c⁻¹ (nilOrbitDim (Φ O)) : ℝ))⁻¹ : ℝ) : ℂ) *
       jHat _ _ b ψ (nilScale (algebraMap F A c⁻¹) (Algebra.commutes c⁻¹) (algebraMap_mul_mem c⁻¹)
@@ -273,35 +269,6 @@ end General
 namespace GGPData
 
 variable (d : GGPData F) (ψ : NontrivialAddChar F)
-
-/-- For semisimple `D ∈ 𝔤`, some semisimple `g ∈ G(F)` (`g = e^{tD}`, `t ≠ 0` small) has the same
-commutant in the ambient algebra as `D` (the proof of `exists_lieCentralizer_eq`). -/
-theorem exists_commute_iff {D : d.ambient} (hD : D ∈ d.lie) (hss : IsSS F D) :
-    ∃ g : ↥d.G, IsSS F ((g : d.ambientˣ) : d.ambient) ∧
-      ∀ W : d.ambient, Commute W ((g : d.ambientˣ) : d.ambient) ↔ Commute W D := by
-  have := IsModuleTopology.toContinuousSMul F d.ambient
-  obtain ⟨U₁, hU₁, hcomm⟩ := exists_nhds_commute_of_commute_expA F (A := d.ambient)
-  obtain ⟨U₂, hU₂, hssU⟩ := exists_nhds_isSS_expA F (A := d.ambient)
-  obtain ⟨U₃, hU₃, hexp⟩ := (eventually_expA_mem_G d).exists_mem
-  have ht : Tendsto (fun t : F => t • D) (𝓝[≠] 0) (𝓝 0) := by
-    have hc : Continuous (fun t : F => t • D) := continuous_id.smul continuous_const
-    have h := hc.tendsto 0
-    simp only [zero_smul] at h
-    exact h.mono_left nhdsWithin_le_nhds
-  have hev : ∀ᶠ t in 𝓝[≠] (0 : F), t • D ∈ U₁ ∩ U₂ ∩ U₃ :=
-    ht (Filter.inter_mem (Filter.inter_mem hU₁ hU₂) hU₃)
-  obtain ⟨t, htU, ht0⟩ := (hev.and self_mem_nhdsWithin).exists
-  have ht0' : t ≠ 0 := ht0
-  obtain ⟨⟨htU₁, htU₂⟩, htU₃⟩ := htU
-  obtain ⟨g, hg⟩ := hexp _ htU₃ (d.lie.smul_mem t hD)
-  refine ⟨g, by rw [hg]; exact hssU _ htU₂ (isSS_smul t hss), fun W => ⟨fun h => ?_, fun h => ?_⟩⟩
-  · have h1 : Commute W (expA F (t • D)) := by rw [← hg]; exact h
-    have h2 : W * (t • D) = (t • D) * W := (hcomm _ htU₁ W h1).eq
-    rw [mul_smul_comm, smul_mul_assoc] at h2
-    exact smul_right_injective _ ht0' h2
-  · have h2 := commute_expA_of_commute (F := F) (h.smul_right t)
-    rw [← hg] at h2
-    exact h2
 
 /-- **Uniqueness of orbit measures on `(Z_G(D), 𝔤⁰_D)`** for semisimple `D ∈ 𝔤⁰`: push forward to
 `𝔤_D = 𝔷 ⊕ 𝔤⁰_D` (`isOrbitMeasure_map_of_central`), where orbit measures are unique
@@ -435,7 +402,7 @@ theorem germLie0_of_not_mem_nilReg {θ : ↥d.lieZero → ℂ} {D : d.ambient}
   simp [germLie0, germLie, hO]
 
 /-- **Per-orbit homogeneity of the germs under `θ ↦ θ_λ`**, `λ ∈ F^×` (BP Astérisque 418,
-Prop 4.5.1 2.(iv), p. 96, per orbit, with (1.8.5), p. 34): for `D ∈ 𝔤⁰` semisimple at which `θ`
+Prop 4.5.1 2.(iv), p. 97, per orbit, with (1.8.5), p. 34): for `D ∈ 𝔤⁰` semisimple at which `θ`
 has a local expansion, and `O` a nilpotent orbit of `𝔤⁰_{λD} = 𝔤⁰_D`,
 `c_{θ_λ, O}(λD) = |λ|^{dim O/2} c_{θ, λO}(D)`.  For `λ` not a square, `λO` may differ from `O`. -/
 theorem germLie0_lieDilate (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV) {c : F} (hc : c ≠ 0)
@@ -471,7 +438,7 @@ theorem germLie0_lieDilate (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV) {
     rw [d.germLie0_of_not_mem_nilReg ψ hO, d.germLie0_of_not_mem_nilReg ψ hO', mul_zero]
 
 /-- **Per-orbit homogeneity of the germs for `λ = t²`** (BP Astérisque 418, Prop 4.5.1 2.(iv),
-p. 96, per orbit; for `λ ∈ F^{×2}`, `λO = O`, BP §1.8, p. 34):
+p. 97, per orbit; for `λ ∈ F^{×2}`, `λO = O`, BP §1.8, p. 34):
 `c_{θ_{t²}, O}(t² D) = |t|^{dim O} c_{θ, O}(D)`, the orbit `O` of `𝔤⁰_{t²D} = 𝔤⁰_D` being read
 on both sides. -/
 theorem germLie0_lieDilate_sq (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV) {t : F}
@@ -486,7 +453,7 @@ theorem germLie0_lieDilate_sq (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV
     d.nilScale_sq_eq_lieZero (d.lieZero_le_lie hD) hss ht, absFHalfPow_pow_two]
 
 /-- **Per-orbit homogeneity of the germs of `M_{t²}θ`**: `c_{M_{t²}θ, O}(t² D) =
-|t|^{dim O − δ(G)} c_{θ, O}(D)` (BP Astérisque 418, Prop 4.5.1 2.(iv), p. 96, per orbit). -/
+|t|^{dim O − δ(G)} c_{θ, O}(D)` (BP Astérisque 418, Prop 4.5.1 2.(iv), p. 97, per orbit). -/
 theorem germLie0_lieScale_sq (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV) {t : F}
     (ht : t ≠ 0) {θ : ↥d.lieZero → ℂ} {D : d.ambient} (hD : D ∈ d.lieZero) (hss : IsSS F D)
     (hex : ∃ e, HasGermExpansionLie d.G d.lieZero d.bilin ψ θ D e)
