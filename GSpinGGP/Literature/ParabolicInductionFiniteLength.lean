@@ -59,9 +59,9 @@ Cor. 6.3.7, p. 60: "`I` has a Jordan–Hölder composition series"). Renard: `G`
 extension of `ℚ_p` (V.1, p. 156; V.2.1 and the opening of ch. VI); representations are smooth.
 Renard's `i_P^G` is `Ind_P^G(τ ⊗ δ_P^{−1/2})` (VI.1.2.1, p. 199 of the draft), with a modulus
 character that his Remarque there says is the inverse of the usual one; by the twist argument of
-step 2 below the lemma applies whichever sign is meant. A `p`-adic field in the sense of
-`PAdicField F` (a non-archimedean local field) is a non-archimedean locally compact field, so
-Casselman's setting covers it; Renard's covers it when `F` has characteristic `0`.
+step 2 below the lemma applies whichever sign is meant. A `PAdicField F` is a non-archimedean
+locally compact field of characteristic `0` (`LocalField` includes `CharZero`), classically a
+finite extension of some `ℚ_p`, so both settings cover it.
 
 **Steps from the printed statement to this one.**
 
