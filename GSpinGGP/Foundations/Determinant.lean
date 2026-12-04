@@ -216,6 +216,12 @@ theorem det_eq_det_restrict_mul_det_restrict [FiniteDimensional K V] {P R : Subm
   congr 2
   exact comp_comp_subtype_eq_restrict (Submodule.projectionOnto_apply_left h.symm) hR
 
+/-- The determinant of a restriction depends only on the map and the subspace. -/
+theorem det_restrict_congr {W : Type*} [AddCommGroup W] [Module K W] {f f' : W →ₗ[K] W}
+    {E E' : Submodule K W} (hf : f = f') (hE : E = E') (h : Set.MapsTo f E E)
+    (h' : Set.MapsTo f' E' E') : LinearMap.det (f.restrict h) = LinearMap.det (f'.restrict h') := by
+  subst hf hE; rfl
+
 /-- The determinant of a restriction to a submodule `P'` of a submodule `P` is that of the
 restriction to the image of `P'` in `V`. -/
 theorem det_restrict_restrict {M : Module.End K V} {P : Submodule K V} (hP : ∀ v ∈ P, M v ∈ P)

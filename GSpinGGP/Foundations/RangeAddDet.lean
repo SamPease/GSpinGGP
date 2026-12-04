@@ -25,12 +25,6 @@ namespace GSpinGGP
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
 
-/-- The determinant of a restriction depends only on the map and the subspace. -/
-theorem det_restrict_congr {f f' : Module.End K V} {E E' : Submodule K V} (hf : f = f')
-    (hE : E = E') (h : ∀ v ∈ E, f v ∈ E) (h' : ∀ v ∈ E', f' v ∈ E') :
-    LinearMap.det (f.restrict h) = LinearMap.det (f'.restrict h') := by
-  subst hf hE; rfl
-
 /-- `B` vanishes on `im A` when `B A = 0`. -/
 theorem apply_eq_zero_of_mem_range_of_mul_eq_zero {A B : Module.End K V} (hBA : B * A = 0)
     {v : V} (hv : v ∈ LinearMap.range A) : B v = 0 := by

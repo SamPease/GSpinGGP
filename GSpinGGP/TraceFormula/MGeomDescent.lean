@@ -25,15 +25,9 @@ the descended datum `d' = restrictFix x` of `(W'_x, V'_x)` (Thesis §6.5 (6.5.1)
 * §2 **`Δ` on the centralizer** (Thesis (6.5.9), (6.5.12), (6.5.13)): for `y' ∈ GSpin(W'_x)(F)` and
   `u ∈ T_x(F)` semisimple, `Δ(y' u) = Δ'(y') Δ(u)` (`deltaGGP_fixMap_mul`).  Thus `Δ = Δ' · η` with
   `η(y' u) = Δ(u)` depending on the torus coordinate only.
-* §3 **The descent decomposition** (`DescentDecomposition`): the form of Thesis (12.1.7)
-  (BP (11.2.11)) used by (S1), after BP's tensor decomposition of quasi-characters on
-  `G_x = G'_x · G''_x` (BP Prop 4.4.1(v), p. 92) is replaced by a finite decomposition:
-  `m_{geom,s}(θ) = Σ_i f_i(s) m'_{geom,s}(θ'_i)` for `θ` supported near `x`, finitely many
-  `θ'_i ∈ QC(G'_x(F), χ')`, and scalar functions `f_i` with a limit at `0⁺` (for `p`-adic `F`
-  the factor `η^{1/2−s}` is locally constant near `x`).
-* §4 **(S1) from the descent decomposition** (`exists_good_nhd_of_descentDecomposition`,
-  `step_S1_of_descentDecomposition`): with the induction hypothesis for `d'`, the decomposition
-  gives the good neighbourhood of (S1).
+* §3 **The induction hypothesis on the descended datum** (`tendsto_mGeomS_restrictFix`): the
+  limit for every function on `d'` that is a quasi-character with central character `χ'` (or
+  for every function, when `(W'_x, V'_x)` has a hyperbolic plane).
 -/
 
 noncomputable section
@@ -403,114 +397,29 @@ theorem mul_fixEmbed_of_mem_QC (d : GGPData F) {x : ↥(GSpin d.QW)}
   rw [map_mul, mul_assoc, CentralCharOn.restrictFix_apply]
   exact hθ.2 (d.fixEmbedAG hx hW' hV' a) _ hreg
 
-/-! ## 3. The descent decomposition -/
+/-! ## 3. The limit for functions on the descended datum -/
 
 variable (ψ : NontrivialAddChar F)
 
-/-- **The descent decomposition at `x`** (Thesis (12.1.6)–(12.1.7) = BP (11.2.10)–(11.2.11),
-pp. 242–243, in the form used for (S1)): there is an invariant clopen neighbourhood `Ω` of `x`
-such that for every `θ ∈ QC d χ` vanishing on the regular elements outside `Ω`,
-`m_{geom,s}(θ) = Σ_i f_i(s) m'_{geom,s}(θ'_i)` for all `s > 0`, for finitely many functions `θ'_i`
-on the descended datum `d' = restrictFix x` and scalar functions `f_i` with a limit at `0⁺`; when
-`(W'_x, V'_x)` has no hyperbolic plane, `θ'_i ∈ QC(G'_x(F), χ')` with
-`χ' = CentralCharOn.restrictFix χ`.  BP writes `θ` near `x` as an element of
-`QC(G'_x) ⊗̂ QC(G''_x)` (BP Prop 4.4.1(v), p. 92, printed for `F = ℝ`) and uses the continuity of
-`m_{x,geom,s}`; here the decomposition is finite (`p`-adic `F`: `θ` near `x` is locally constant
-in the torus coordinate). -/
-def DescentDecomposition (d : GGPData F) {x : ↥(GSpin d.QW)}
-    (hx : IsNondeg (d.QW.comp (fixedSub x).subtype)) (χ : CentralCharOn d) : Prop :=
-  ∃ Ω : Set ↥d.G, IsInvariantClopen d Ω ∧ d.diag x ∈ Ω ∧
-    ∀ θ ∈ QC d χ, (∀ g ∈ regularSet d.G d.lie, g ∉ Ω → θ g = 0) →
-      ∃ (n : ℕ) (θ' : Fin n → ↥(d.restrictFix x hx).G → ℂ) (f : Fin n → ℝ → ℂ),
-        (∀ (hW' : ¬ IsHypPlane (d.restrictFix x hx).QW)
-          (hV' : ¬ IsHypPlane (d.restrictFix x hx).QV) (i : Fin n),
-          θ' i ∈ QC (d.restrictFix x hx) (χ.restrictFix hx hW' hV')) ∧
-        (∀ i, ∃ L : ℂ, Tendsto (f i) (𝓝[>] (0 : ℝ)) (𝓝 L)) ∧
-        ∀ s : ℝ, 0 < s →
-          mGeomS ψ d θ s = ∑ i, f i s * mGeomS ψ (d.restrictFix x hx) (θ' i) s
-
-/-! ## 4. (S1) from the descent decomposition -/
-
-/-- **Thesis (12.1.6)–(12.1.7) ⇒ the good neighbourhood of (S1)**: given the limit for every
-quasi-character of the descended datum (the induction hypothesis), the descent decomposition at
-`x` gives an invariant clopen neighbourhood of `x` on which the limit exists.  When `W'_x` or `V'_x`
-is a hyperbolic plane the limit for `d'` holds for every function. -/
-theorem exists_good_nhd_of_descentDecomposition (d : GGPData F) {x : ↥(GSpin d.QW)}
+/-- **The induction hypothesis applied to the descended datum** (Thesis (12.1.6)): given the limit
+for every quasi-character of `d' = restrictFix x` (for all of its central characters), the limit
+exists for every function `θ'` on `d'` that lies in `QC(G'_x(F), χ')` whenever `(W'_x, V'_x)` has
+no hyperbolic plane; if `W'_x` or `V'_x` is a hyperbolic plane it exists for every function
+(`tendsto_mGeomS_of_isHypPlane_W`, `_V`). -/
+theorem tendsto_mGeomS_restrictFix (d : GGPData F) {x : ↥(GSpin d.QW)}
     (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
     (hIH : ∀ (χ' : CentralCharOn (d.restrictFix x hx)) (θ' : ↥(d.restrictFix x hx).G → ℂ),
       θ' ∈ QC (d.restrictFix x hx) χ' →
       ∃ L : ℂ, Tendsto (mGeomS ψ (d.restrictFix x hx) θ') (𝓝[>] (0 : ℝ)) (𝓝 L))
-    {χ : CentralCharOn d} (hD : DescentDecomposition ψ d hx χ) :
-    ∃ Ω : Set ↥d.G, IsInvariantClopen d Ω ∧ d.diag x ∈ Ω ∧
-      ∀ θ ∈ QC d χ, (∀ g ∈ regularSet d.G d.lie, g ∉ Ω → θ g = 0) →
-        ∃ L : ℂ, Tendsto (mGeomS ψ d θ) (𝓝[>] (0 : ℝ)) (𝓝 L) := by
-  obtain ⟨Ω, hΩ, hxΩ, hdec⟩ := hD
-  refine ⟨Ω, hΩ, hxΩ, fun θ hθ hvan => ?_⟩
-  obtain ⟨n, θ', f, hθ', hf, heq⟩ := hdec θ hθ hvan
-  have hlim : ∀ i, ∃ L : ℂ,
-      Tendsto (mGeomS ψ (d.restrictFix x hx) (θ' i)) (𝓝[>] (0 : ℝ)) (𝓝 L) := fun i => by
-    by_cases hW' : IsHypPlane (d.restrictFix x hx).QW
-    · exact tendsto_mGeomS_of_isHypPlane_W ψ _ hW' _
-    by_cases hV' : IsHypPlane (d.restrictFix x hx).QV
-    · exact tendsto_mGeomS_of_isHypPlane_V ψ _ hV' _
-    exact hIH _ _ (hθ' hW' hV' i)
-  choose Lf hLf using hf
-  choose Lm hLm using hlim
-  refine ⟨∑ i, Lf i * Lm i, ?_⟩
-  have hsum : Tendsto (fun s => ∑ i, f i s * mGeomS ψ (d.restrictFix x hx) (θ' i) s)
-      (𝓝[>] (0 : ℝ)) (𝓝 (∑ i, Lf i * Lm i)) :=
-    tendsto_finsetSum _ fun i _ => (hLf i).mul (hLm i)
-  refine hsum.congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with s hs
-  exact (heq s hs).symm
-
-/-- **Step (S1) of `tendsto_mGeomS_of_mem_QC_of_steps` from the descent decomposition**: if the
-descent decomposition holds at every semisimple `x` with `x̄ ≠ 1` (for every datum without a
-hyperbolic-plane factor and every `χ`), then (S1) holds, in exactly the form required by
-`tendsto_mGeomS_of_mem_QC_of_steps`. -/
-theorem step_S1_of_descentDecomposition
-    (hD : ∀ (d : GGPData F), ¬ IsHypPlane d.QW → ¬ IsHypPlane d.QV →
-      ∀ (x : ↥(GSpin d.QW)) (hx : IsNondeg (d.QW.comp (fixedSub x).subtype)),
-      IsSS F (((x : (CliffordAlgebra d.QW)ˣ)) : CliffordAlgebra d.QW) →
-      specP d.QW x ≠ 1 → ∀ χ : CentralCharOn d, DescentDecomposition ψ d hx χ) :
-    ∀ (d : GGPData F), ¬ IsHypPlane d.QW → ¬ IsHypPlane d.QV →
-      ∀ (x : ↥(GSpin d.QW)) (hx : IsNondeg (d.QW.comp (fixedSub x).subtype)),
-      IsSS F (((x : (CliffordAlgebra d.QW)ˣ)) : CliffordAlgebra d.QW) →
-      specP d.QW x ≠ 1 →
-      (∀ (χ' : CentralCharOn (d.restrictFix x hx)) (θ' : ↥(d.restrictFix x hx).G → ℂ),
-        θ' ∈ QC (d.restrictFix x hx) χ' →
-        ∃ L : ℂ, Tendsto (mGeomS ψ (d.restrictFix x hx) θ') (𝓝[>] (0 : ℝ)) (𝓝 L)) →
-      ∀ χ : CentralCharOn d, ∃ Ω : Set ↥d.G, IsInvariantClopen d Ω ∧ d.diag x ∈ Ω ∧
-        ∀ θ ∈ QC d χ, (∀ g ∈ regularSet d.G d.lie, g ∉ Ω → θ g = 0) →
-          ∃ L : ℂ, Tendsto (mGeomS ψ d θ) (𝓝[>] (0 : ℝ)) (𝓝 L) :=
-  fun d hW hV x hx hss h1 hIH χ =>
-    exists_good_nhd_of_descentDecomposition ψ d hx hIH (hD d hW hV x hx hss h1 χ)
-
-/-- **Thesis Prop 12.1.1(i) from the descent decomposition and (S2), (S3)**:
-`tendsto_mGeomS_of_mem_QC_of_steps` with (S1) supplied by `step_S1_of_descentDecomposition`. -/
-theorem tendsto_mGeomS_of_mem_QC_of_descent
-    (hD : ∀ (d : GGPData F), ¬ IsHypPlane d.QW → ¬ IsHypPlane d.QV →
-      ∀ (x : ↥(GSpin d.QW)) (hx : IsNondeg (d.QW.comp (fixedSub x).subtype)),
-      IsSS F (((x : (CliffordAlgebra d.QW)ˣ)) : CliffordAlgebra d.QW) →
-      specP d.QW x ≠ 1 → ∀ χ : CentralCharOn d, DescentDecomposition ψ d hx χ)
-    (S2 : ∀ (d : GGPData F), ¬ IsHypPlane d.QW → ¬ IsHypPlane d.QV →
-      ∀ χ : CentralCharOn d,
-      (∀ θ ∈ QC d χ, VanishesNearOne d θ →
-        ∃ L : ℂ, Tendsto (mGeomS ψ d θ) (𝓝[>] (0 : ℝ)) (𝓝 L)) →
-      ∃ Ω : Set ↥d.G, IsInvariantClopen d Ω ∧ (1 : ↥d.G) ∈ Ω ∧
-        ∀ θ ∈ QC d χ, (∀ g ∈ regularSet d.G d.lie, g ∉ Ω → θ g = 0) →
-          ∃ L : ℂ, Tendsto (mGeomS ψ d θ) (𝓝[>] (0 : ℝ)) (𝓝 L))
-    (S3 : ∀ (d : GGPData F), ¬ IsHypPlane d.QW → ¬ IsHypPlane d.QV →
-      ∀ (χ : CentralCharOn d), ∀ θ ∈ QC d χ, ∀ U₀ : Set ↥d.G,
-      (∀ g ∈ U₀, g ∈ regularSet d.G d.lie → θ g = 0) →
-      (∀ x : ↥(GSpin d.QW), IsSS F (((x : (CliffordAlgebra d.QW)ˣ)) : CliffordAlgebra d.QW) →
-        (¬ ∃ (a : ↥d.AG) (y : ↥d.G), U₀ ∈ 𝓝 (((a : ↥d.G))⁻¹ * (y * d.diag x * y⁻¹))) →
-        ∃ Ω : Set ↥d.G, IsInvariantClopen d Ω ∧ d.diag x ∈ Ω ∧
-          ∀ θ' ∈ QC d χ, (∀ g ∈ regularSet d.G d.lie, g ∉ Ω → θ' g = 0) →
-            ∃ L : ℂ, Tendsto (mGeomS ψ d θ') (𝓝[>] (0 : ℝ)) (𝓝 L)) →
-      ∃ L : ℂ, Tendsto (mGeomS ψ d θ) (𝓝[>] (0 : ℝ)) (𝓝 L))
-    (d : GGPData F) {χ : CentralCharOn d} {θ : ↥d.G → ℂ} (hθ : θ ∈ QC d χ) :
-    ∃ L : ℂ, Tendsto (mGeomS ψ d θ) (𝓝[>] (0 : ℝ)) (𝓝 L) :=
-  tendsto_mGeomS_of_mem_QC_of_steps ψ (step_S1_of_descentDecomposition ψ hD) S2 S3 d hθ
+    (χ : CentralCharOn d) {θ' : ↥(d.restrictFix x hx).G → ℂ}
+    (hθ' : ∀ (hW' : ¬ IsHypPlane (d.restrictFix x hx).QW)
+      (hV' : ¬ IsHypPlane (d.restrictFix x hx).QV),
+      θ' ∈ QC (d.restrictFix x hx) (χ.restrictFix hx hW' hV')) :
+    ∃ L : ℂ, Tendsto (mGeomS ψ (d.restrictFix x hx) θ') (𝓝[>] (0 : ℝ)) (𝓝 L) := by
+  by_cases hW' : IsHypPlane (d.restrictFix x hx).QW
+  · exact tendsto_mGeomS_of_isHypPlane_W ψ _ hW' _
+  by_cases hV' : IsHypPlane (d.restrictFix x hx).QV
+  · exact tendsto_mGeomS_of_isHypPlane_V ψ _ hV' _
+  exact hIH _ _ (hθ' hW' hV')
 
 end GSpinGGP

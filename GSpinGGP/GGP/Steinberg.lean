@@ -118,10 +118,7 @@ theorem negFixedSub_eq_eigenspace (x : GSpin Q) :
   ext v
   simp [negFixedSub, Module.End.mem_eigenspace_iff, add_eq_zero_iff_eq_neg]
 
-theorem det_restrict_eq {W : Type*} [AddCommGroup W] [Module K W] {f f' : W →ₗ[K] W}
-    {E E' : Submodule K W} (hf : f = f') (hE : E = E') (h : Set.MapsTo f E E)
-    (h' : Set.MapsTo f' E' E') : LinearMap.det (f.restrict h) = LinearMap.det (f'.restrict h') := by
-  subst hf hE; rfl
+alias det_restrict_eq := GSpinGGP.det_restrict_congr
 
 /-! ### Reflections in eigenvectors of `P(x)` at `±1` -/
 
