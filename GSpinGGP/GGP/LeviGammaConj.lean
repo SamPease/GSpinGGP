@@ -64,13 +64,14 @@ end Projection
 section WtDiag
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
-variable {ι : Type*} [Fintype ι] {b : Basis ι K V} {wt : ι → ℤ}
+variable {ι : Type*} [Finite ι] {b : Basis ι K V} {wt : ι → ℤ}
 
 /-- An endomorphism acting on each basis vector by a scalar depending only on its weight acts by
 that scalar on every homogeneous vector. -/
 theorem apply_of_isHomog {E : V →ₗ[K] V} {c : ℤ → K} (hE : ∀ i, E (b i) = c (wt i) • b i)
     {v : V} {w : ℤ} (hv : IsHomog b wt v w) : E v = c w • v := by
   classical
+  have := Fintype.ofFinite ι
   conv_lhs => rw [← b.sum_repr v]
   conv_rhs => rw [← b.sum_repr v]
   rw [map_sum, Finset.smul_sum]
@@ -356,7 +357,8 @@ theorem BddCoeff.map {V₁ : Type*} [AddCommGroup V₁] [Module F V₁] [FiniteD
   intro u u'
   set U := LinearMap.range j.toLinearMap
   have hc := isCompl_range_orthogonal j hj
-  obtain ⟨_, ⟨a, rfl⟩, r, hr, rfl⟩ := Submodule.mem_sup.1 (hc.sup_eq_top ▸ Submodule.mem_top (x := u))
+  obtain ⟨_, ⟨a, rfl⟩, r, hr, rfl⟩ :=
+    Submodule.mem_sup.1 (hc.sup_eq_top ▸ Submodule.mem_top (x := u))
   obtain ⟨_, ⟨a', rfl⟩, r', hr', rfl⟩ :=
     Submodule.mem_sup.1 (hc.sup_eq_top ▸ Submodule.mem_top (x := u'))
   have horth : ∀ {r : V}, r ∈ (bform Q).orthogonal U → ∀ w, QuadraticMap.polar Q (j w) r = 0 :=
@@ -371,7 +373,8 @@ theorem BddCoeff.map {V₁ : Type*} [AddCommGroup V₁] [Module F V₁] [FiniteD
   have hb := hR g₁ (Subgroup.mem_centralizer_singleton_iff.1 hg₁c) hg₁f
   have hr'' : QuadraticMap.polar Q r' (j (specP Q₁ g₁ a)) = 0 := by
     rw [QuadraticMap.polar_comm]; exact horth hr' _
-  rw [QuadraticMap.Isometry.coe_toLinearMap, map_add, specP_map_apply, specP_map_apply_of_orth j hj g₁
+  rw [QuadraticMap.Isometry.coe_toLinearMap, map_add, specP_map_apply,
+    specP_map_apply_of_orth j hj g₁
     (horth hr), QuadraticMap.polar_add_right, QuadraticMap.polar_add_left, hr'', add_zero,
     polar_isometry]
   calc _ ≤ ‖QuadraticMap.polar Q₁ a' (specP Q₁ g₁ a)‖ + ‖QuadraticMap.polar Q (j a' + r') r‖ :=
@@ -421,9 +424,9 @@ theorem isNondeg_movedSub (hQ : IsNondeg Q) (x : GSpin Q)
 
 /-- **Conjugate images have orthogonally conjugate preimages** (the Witt step of the class count;
 cf. Waldspurger, arXiv 0904.0314, §7.2, p. 119, for special orthogonal groups): if
-`C(j)(a₀)` and `C(j)(a)` are conjugate in `GSpin(V₂)` and `a₀` is semisimple, then `P(a₀)` and `P(a)` are
-conjugate by an isometry of `V₁` (an isometry of `V''_{a₀}` onto `V''_a` intertwining them is
-transported from `V₂`, and extends by Witt's theorem). -/
+`C(j)(a₀)` and `C(j)(a)` are conjugate in `GSpin(V₂)` and `a₀` is semisimple, then `P(a₀)` and
+`P(a)` are conjugate by an isometry of `V₁` (an isometry of `V''_{a₀}` onto `V''_a` intertwining
+them is transported from `V₂`, and extends by Witt's theorem). -/
 theorem exists_isometryEquiv_conj_of_map_conj (hQ₁ : IsNondeg Q₁) (j : Q₁ →qᵢ Q₂)
     {a₀ a : GSpin Q₁} (hss₀ : IsSS F ((a₀ : (CliffordAlgebra Q₁)ˣ) : CliffordAlgebra Q₁))
     {h : GSpin Q₂}
@@ -580,7 +583,8 @@ theorem finite_conjClasses_map (hQ₁ : IsNondeg Q₁) (j : Q₁ →qᵢ Q₂) {
           LinearMap.det_id, hr₀] at this
         linear_combination this
       refine ⟨a₁, fun r hr => ?_⟩
-      obtain ⟨k, hk⟩ := gspin_specP_surjective_SO Q₁ hQ₁ (r₀.toLinearEquiv.symm.trans r.toLinearEquiv)
+      obtain ⟨k, hk⟩ :=
+        gspin_specP_surjective_SO Q₁ hQ₁ (r₀.toLinearEquiv.symm.trans r.toLinearEquiv)
         (fun v => by
           change Q₁ (r (r₀.symm v)) = Q₁ v
           rw [r.map_app, r₀.symm.map_app])
@@ -589,7 +593,8 @@ theorem finite_conjClasses_map (hQ₁ : IsNondeg Q₁) (j : Q₁ →qᵢ Q₂) {
         apply (specP Q₁ k).injective
         rw [specP_inv_apply_apply, hk]
         change v = r (r₀.symm (r₀ (r.symm v)))
-        rw [QuadraticMap.IsometryEquiv.symm_apply_apply, QuadraticMap.IsometryEquiv.apply_symm_apply]
+        rw [QuadraticMap.IsometryEquiv.symm_apply_apply,
+          QuadraticMap.IsometryEquiv.apply_symm_apply]
       refine ⟨k, fun v => ?_⟩
       rw [specP_mul_apply, specP_mul_apply, hki, ha₁, hk]
       change r (r₀.symm (r₀ (specP Q₁ a₀ (r₀.symm (r₀ (r.symm v)))))) = _
