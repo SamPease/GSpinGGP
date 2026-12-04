@@ -22,7 +22,7 @@ the descended datum `d' = restrictFix x` of `(W'_x, V'_x)` (Thesis §6.5 (6.5.1)
   does not map into `A_G(F)`; no central character is induced.  The limit then exists for every
   function on the descended datum (`tendsto_mGeomS_of_isHypPlane_W`, `_V`), so no central
   character is needed there.
-* §2 **`Δ` on the centralizer** (Thesis (6.5.9), (6.5.11)): for `y' ∈ GSpin(W'_x)(F)` and
+* §2 **`Δ` on the centralizer** (Thesis (6.5.9), (6.5.12), (6.5.13)): for `y' ∈ GSpin(W'_x)(F)` and
   `u ∈ T_x(F)` semisimple, `Δ(y' u) = Δ'(y') Δ(u)` (`deltaGGP_fixMap_mul`).  Thus `Δ = Δ' · η` with
   `η(y' u) = Δ(u)` depending on the torus coordinate only.
 * §3 **The descent decomposition** (`DescentDecomposition`): the form of Thesis (12.1.7)
@@ -42,7 +42,9 @@ open MeasureTheory Topology Filter
 
 namespace GSpinGGP
 
-variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
+section LocalFieldPart
+
+variable {F : Type} [NontriviallyNormedField F] [LocalField F]
 
 /-! ## 1. Central characters of the descended datum -/
 
@@ -111,8 +113,8 @@ namespace CentralCharOn
 
 variable {d : GGPData F} {x : ↥(GSpin d.QW)} (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
 
-/-- **The central character of the descended datum** (answer to the central-character part of
-Thesis (12.1.6)–(12.1.7), where the thesis writes `χ|_{A_{G_x}(F)}`): for `(W'_x, V'_x)` without a
+/-- **The central character of the descended datum** (Thesis (12.1.6)–(12.1.7), written there
+`χ|_{A_{G_x}(F)}`): for `(W'_x, V'_x)` without a
 hyperbolic plane, `χ' = χ ∘ fixEmbed` on `A_{G'_x}(F) = {(c₁, c₂)}`, i.e.
 `χ'(c₁, c₂) = χ(c₁, c₂)`.  It is trivial on `A_{G'_x,H'_x}(F)` because `fixEmbed` maps it onto
 `A_{G,H}(F)`. -/
@@ -134,20 +136,6 @@ theorem restrictFix_apply (hW' : ¬ IsHypPlane (d.restrictFix x hx).QW)
     (χ.restrictFix hx hW' hV').toHom a = χ.toHom (d.fixEmbedAG hx hW' hV' a) := rfl
 
 end CentralCharOn
-
-/-- **Descended functions transform by `χ'`**: if `θ ∈ QC d χ`, `v ∈ G(F)` and
-`θ' (g') = θ (fixEmbed g' · v)`, then `θ'(a g') = χ'(a)⁻¹ θ'(g')` for `a ∈ A_{G'_x}(F)` whenever
-`fixEmbed g' · v` is regular. -/
-theorem mul_fixEmbed_of_mem_QC (d : GGPData F) {x : ↥(GSpin d.QW)}
-    (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
-    (hW' : ¬ IsHypPlane (d.restrictFix x hx).QW) (hV' : ¬ IsHypPlane (d.restrictFix x hx).QV)
-    {χ : CentralCharOn d} {θ : ↥d.G → ℂ} (hθ : θ ∈ QC d χ) (v : ↥d.G)
-    (a : ↥(d.restrictFix x hx).AG) (g' : ↥(d.restrictFix x hx).G)
-    (hreg : d.fixEmbed hx g' * v ∈ regularSet d.G d.lie) :
-    θ (d.fixEmbed hx ((a : ↥(d.restrictFix x hx).G) * g') * v) =
-      ((((χ.restrictFix hx hW' hV').toHom a)⁻¹ : Circle) : ℂ) * θ (d.fixEmbed hx g' * v) := by
-  rw [map_mul, mul_assoc, CentralCharOn.restrictFix_apply]
-  exact hθ.2 (d.fixEmbedAG hx hW' hV' a) _ hreg
 
 /-! ## 2. `Δ` on the centralizer -/
 
@@ -229,7 +217,7 @@ theorem polar_fixIsoW_movedSub {u : ↥(GSpin d.QW)} (hu : u ∈ d.torusOf x)
   simp only [LinearMap.sub_apply, LinearMap.id_apply, LinearEquiv.coe_coe, map_sub, h, sub_self,
     mul_zero]
 
-/-- **`Δ(y' u) = Δ'(y') Δ(u)`** (Thesis (6.5.9), (6.5.11): `Δ = Δ^{G'_x} · η` on the centralizer
+/-- **`Δ(y' u) = Δ'(y') Δ(u)`** (Thesis (6.5.9), (6.5.12), (6.5.13): `Δ = Δ^{G'_x} · η` on the centralizer
 `G'_x · T_x` of `x`, with `η(y' u) = Δ(u)`): for `y' ∈ GSpin(W'_x)(F)` and `u ∈ T_x(F)`, with
 `W'_{y'} ∩ W''_{y'} = 0` and `W'_u ∩ W''_u = 0` (e.g. `y'` and `u` semisimple). -/
 theorem deltaGGP_fixMap_mul (y' : ↥(GSpin (d.restrictFix x hx).QW)) {u : ↥(GSpin d.QW)}
@@ -338,7 +326,7 @@ theorem exists_eq_fixIsoW_of_mem_fixedSub_fixMap_mul (y' : ↥(GSpin (d.restrict
   show (specP _ y' : _ →ₗ[F] _) w - w = 0
   rw [LinearEquiv.coe_coe, hz]
 
-/-- **The torus of `y = y' u`** (Thesis §6.5, proof of Lemma 6.5.1 = BP Lemma 11.1.1, p. 236:
+/-- **The torus of `y = y' u`** (Thesis §6.5, proof of Lemma 6.5.4 = BP Lemma 11.1.1, p. 236:
 `G''_y = (G'_x)''_{y'} × (G''_x)_{y''}`): for `x` with `T_x` commutative, `y' ∈ GSpin(W'_x)(F)`
 and `u ∈ T_x(F)` with `W'_u = W'_x`, if every element commuting with `y = μ(y') u` commutes with
 `x` (`G_y ⊆ G_x`, true for `y` in a `G`-good neighbourhood of `x`), then
@@ -396,6 +384,24 @@ theorem torusOf_fixMap_mul
         exact ht.2 _ (d.fixIsoW_mem x w)
 
 end GGPData
+
+end LocalFieldPart
+
+variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
+
+/-- **Descended functions transform by `χ'`**: if `θ ∈ QC d χ`, `v ∈ G(F)` and
+`θ' (g') = θ (fixEmbed g' · v)`, then `θ'(a g') = χ'(a)⁻¹ θ'(g')` for `a ∈ A_{G'_x}(F)` whenever
+`fixEmbed g' · v` is regular. -/
+theorem mul_fixEmbed_of_mem_QC (d : GGPData F) {x : ↥(GSpin d.QW)}
+    (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
+    (hW' : ¬ IsHypPlane (d.restrictFix x hx).QW) (hV' : ¬ IsHypPlane (d.restrictFix x hx).QV)
+    {χ : CentralCharOn d} {θ : ↥d.G → ℂ} (hθ : θ ∈ QC d χ) (v : ↥d.G)
+    (a : ↥(d.restrictFix x hx).AG) (g' : ↥(d.restrictFix x hx).G)
+    (hreg : d.fixEmbed hx g' * v ∈ regularSet d.G d.lie) :
+    θ (d.fixEmbed hx ((a : ↥(d.restrictFix x hx).G) * g') * v) =
+      ((((χ.restrictFix hx hW' hV').toHom a)⁻¹ : Circle) : ℂ) * θ (d.fixEmbed hx g' * v) := by
+  rw [map_mul, mul_assoc, CentralCharOn.restrictFix_apply]
+  exact hθ.2 (d.fixEmbedAG hx hW' hV' a) _ hreg
 
 /-! ## 3. The descent decomposition -/
 
