@@ -3,6 +3,7 @@ import GSpinGGP.Foundations.WeylDiscAlgHom
 import GSpinGGP.Foundations.ValueGroup
 import GSpinGGP.Foundations.HaarLocal
 import GSpinGGP.Foundations.RankSemicontinuity
+import GSpinGGP.Foundations.NearCentralizer
 import GSpinGGP.Foundations.Determinant
 import GSpinGGP.Foundations.RangeAddDet
 import GSpinGGP.Foundations.CharpolyContinuous
@@ -277,6 +278,7 @@ import GSpinGGP.GGP.LeviEmbeddingTopology
 import GSpinGGP.GGP.LeviLie
 import GSpinGGP.GGP.TorusEmbed
 import GSpinGGP.GGP.FixDescent
+import GSpinGGP.GGP.SemisimpleNbhd
 import GSpinGGP.GGP.LeviDiagConj
 import GSpinGGP.GGP.LeviOpp
 import GSpinGGP.GGP.LeviPresentation
