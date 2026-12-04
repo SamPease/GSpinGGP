@@ -3,7 +3,6 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.GGP.ParIndSmooth
-import GSpinGGP.Foundations.FiniteLengthFixed
 
 /-!
 # Cited result: parabolic induction preserves finite length (Casselman; Renard)

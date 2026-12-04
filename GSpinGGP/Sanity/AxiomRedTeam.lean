@@ -59,8 +59,10 @@ the axiom it tests; the computations of germs at `toyD` use `exists_isSelfDual` 
 * `casselman_isFiniteLength_smoothInd` (`AxiomRedTeam/ParabolicInductionFiniteLength.lean`): C, the
   printed form (admissible of finite length) implies the axiom's statement (`of_printForm`); its
   hypotheses hold without any axiom at `toyD`, empty flags, `σ = 1` (`toyD_hypotheses_check`), so it
-  is not vacuous; joint consequences with `smoothIndEquivParInd` and `isAdmissible_parInd` are true
-  statements. Not covered: the conclusion without the axiom at any instance; proper parabolics.
+  is not vacuous; V for every finite-dimensional `σ` at `P = G`, in particular there
+  (`isFiniteLength_smoothInd_of_top`, `toyD_conclusion_axiomFree`); joint consequences with
+  `smoothIndEquivParInd` and `isAdmissible_parInd` are true statements. Not covered: proper
+  parabolics, infinite-dimensional `σ`.
 * `flath_tensor_decomposition`: V for the trivial representation of any product
   (`flath_trivial_check`). Not covered: nontrivial representations.
 * `germ_unique`: V at `toyD`, every `θ` (`toyD_germ_unique`), nonvacuous; consequences on any datum

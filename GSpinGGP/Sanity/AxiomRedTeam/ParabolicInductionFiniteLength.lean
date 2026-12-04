@@ -19,9 +19,13 @@ What was tried, and the outcome:
   exclude `σ^∞ = 0`: an irreducible representation is nonzero (`nontrivial_of_isIrreducible`).
   A `σ` whose smooth part is reducible, not admissible, or of infinite length is not covered: the
   hypotheses are exactly irreducibility and admissibility, which the use supplies.
-* **Non-vacuity.** For any GGP datum the empty flags give an induction datum (`emptyFlagData`,
-  `P = G`), and at `toyD` with `σ` the trivial representation the hypotheses hold without any axiom
-  (`toyD_hypotheses_check`), so the axiom applies there (`toyD_conclusion`, which uses it).
+* **Non-vacuity and a verified instance.** For any GGP datum the empty flags give an induction
+  datum (`emptyFlagData`, `P = G`), and at `toyD` with `σ` the trivial representation the
+  hypotheses hold without any axiom (`toyD_hypotheses_check`), so the axiom applies there
+  (`toyD_conclusion`, which uses it). Its conclusion there is also proved without the axiom
+  (`toyD_conclusion_axiomFree`): for `P = G` and finite-dimensional `σ`, `f ↦ f(1)` embeds
+  `i_P^G(σ^∞)` into `σ^∞` (`finiteDimensional_smoothIndV_of_top`), and a finite-dimensional
+  representation has finite length (`isFiniteLength_smoothInd_of_top`).
 * **Conflicts.** With `ParIndData.smoothIndEquivParInd` and `GGPData.isAdmissible_parInd`: for a
   tempered induction datum the smooth vectors of the unitary induction `i_P^G(σ)` have finite length
   (`isFiniteLength_smoothRep_parInd_of_isTempIndData`) and some compact open `K` sees every nonzero
@@ -36,9 +40,9 @@ What was tried, and the outcome:
 * **Automation.** `exact?` and `aesop` on `False`, with `toyD_conclusion` and
   `toyD_hypotheses_check` in context, found nothing (2026-12-04).
 
-Not covered: a proper parabolic subgroup with an infinite-dimensional `σ` (no such datum can be
-built here); a derivation of the conclusion without the axiom at the empty flags (there
-`i_P^G(σ^∞) ≅ σ^∞ δ^{1/2}` by `f ↦ f(1)`, which is not formalized here).
+Not covered: a proper parabolic subgroup, and an infinite-dimensional `σ` (no such datum can be
+built here); at `P = G` with infinite-dimensional `σ`, the conclusion without the axiom
+(`i_P^G(σ^∞) ≅ σ^∞ δ^{1/2}` by `f ↦ f(1)`, not formalized).
 -/
 
 open Topology GSpinGGP GSpinGGP.Sanity
@@ -161,6 +165,48 @@ theorem toyD_conclusion :
       (emptyFlagData (toyD (F := F))
         (trivialRep ((toyD (F := F)).LeviQuot (emptyFlag _) (emptyFlag _)))).smoothInd.asModule :=
   casselman_isFiniteLength_smoothInd _ toyD_hypotheses_check.1 toyD_hypotheses_check.2
+
+/-- **`P = G`: `i_P^G(σ^∞)` is finite-dimensional when `σ` is.** `f ↦ f(1)` is injective,
+since `f(g) = δ(g)^{1/2} σ(g) f(1)` for `g ∈ P = G`. -/
+theorem finiteDimensional_smoothIndV_of_top {d : GGPData F} (D : d.ParIndData) (hP : D.P = ⊤)
+    [FiniteDimensional ℂ D.σ.H] : FiniteDimensional ℂ D.SmoothIndV := by
+  let ev : D.SmoothIndV →ₗ[ℂ] ↥(smoothVectors D.σ) :=
+    (LinearMap.proj (R := ℂ) (φ := fun _ : ↥d.G => ↥(smoothVectors D.σ)) (1 : ↥d.G)).comp
+      ((Representation.coindV D.P.subtype (D.normTwist (smoothRep D.σ))).subtype.comp
+        ((D.normTwist (smoothRep D.σ)).coind D.P.subtype).smoothVectors.toSubmodule.subtype)
+  have hinj : Function.Injective ev := by
+    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+    intro f hf
+    have h1 : f.1.1 1 = 0 := hf
+    apply Subtype.ext; apply Subtype.ext
+    funext g
+    have hg : g ∈ D.P := hP ▸ Subgroup.mem_top g
+    have := (Representation.mem_coindV _ _ _).1 f.1.2 ⟨g, hg⟩ 1
+    simp only [Subgroup.coe_subtype, mul_one] at this
+    rw [this, h1, map_zero]
+    rfl
+  exact Module.Finite.of_injective ev hinj
+
+/-- **(V) The axiom's conclusion at `P = G` for finite-dimensional `σ`, without the axiom**: a
+finite-dimensional representation has finite length. -/
+theorem isFiniteLength_smoothInd_of_top {d : GGPData F} (D : d.ParIndData) (hP : D.P = ⊤)
+    [FiniteDimensional ℂ D.σ.H] :
+    IsFiniteLength (MonoidAlgebra ℂ ↥d.G) D.smoothInd.asModule := by
+  have := finiteDimensional_smoothIndV_of_top D hP
+  have : IsNoetherian ℂ D.smoothInd.asModule := inferInstanceAs (IsNoetherian ℂ D.SmoothIndV)
+  have : IsArtinian ℂ D.smoothInd.asModule := inferInstanceAs (IsArtinian ℂ D.SmoothIndV)
+  rw [isFiniteLength_iff_isNoetherian_isArtinian]
+  exact ⟨isNoetherian_of_tower ℂ inferInstance, isArtinian_of_tower ℂ inferInstance⟩
+
+/-- **(V) The axiom's instance at `toyD`, empty flags, `σ = 1`, without the axiom.** -/
+theorem toyD_conclusion_axiomFree :
+    IsFiniteLength (MonoidAlgebra ℂ ↥(toyD (F := F)).G)
+      (emptyFlagData (toyD (F := F))
+        (trivialRep ((toyD (F := F)).LeviQuot (emptyFlag _) (emptyFlag _)))).smoothInd.asModule :=
+  have : FiniteDimensional ℂ (emptyFlagData (toyD (F := F))
+      (trivialRep ((toyD (F := F)).LeviQuot (emptyFlag _) (emptyFlag _)))).σ.H :=
+    inferInstanceAs (FiniteDimensional ℂ ℂ)
+  isFiniteLength_smoothInd_of_top _ (whittB_emptyFlag _)
 
 end Levi
 
