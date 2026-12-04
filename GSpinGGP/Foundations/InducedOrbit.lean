@@ -8,8 +8,8 @@ import GSpinGGP.Foundations.LocalGroups
 # Two notions from parabolic induction of quasi-characters
 
 Waldspurger's formula for the germs of an induced quasi-character (arXiv 0904.0314, §2.3,
-pp. 14–15; used in Thesis Lemma 7.3.1) involves, for a Levi subgroup `M` of a parabolic `P = MU`
-of `G`:
+pp. 14–15; used in the proof of Thesis Lemma 7.3.1) involves, for a Levi subgroup `M` of a
+parabolic `P = MU` of `G`:
 
 * the set `X^M(x)` of `M(F)`-conjugacy classes of elements of `M(F)` that are `G(F)`-conjugate to
   `x` (Waldspurger takes a set of representatives; here the classes themselves:
@@ -41,10 +41,10 @@ section RelConjClasses
 
 variable {Γ : Type*} [Group Γ]
 
-/-- **The set `X^M(x)`** (Waldspurger, arXiv 0904.0314, §2.3, p. 14; Thesis Lemma 7.3.1): the
-`H`-conjugacy classes of elements of `H` that are conjugate to `x` by an element of `G`.
-Waldspurger fixes a set of representatives of these classes; sums over it of class functions of
-`H` are sums over this set of classes. -/
+/-- **The set `X^M(x)`** (Waldspurger, arXiv 0904.0314, §2.3, p. 14; used in the proof of Thesis
+Lemma 7.3.1): the `H`-conjugacy classes of elements of `H` that are conjugate to `x` by an
+element of `G`.  Waldspurger fixes a set of representatives of these classes; sums over it of
+class functions of `H` are sums over this set of classes. -/
 def relConjClasses (H G : Subgroup Γ) (x : Γ) : Set (ConjClasses H) :=
   {c | ∃ h : H, ConjClasses.mk h = c ∧ ∃ g ∈ G, g * x * g⁻¹ = h}
 
@@ -97,10 +97,13 @@ section IsInducedFrom
 variable {A : Type*} [TopologicalSpace A]
 
 /-- **The induced-orbit condition `[O : O_M] = 1`** (Waldspurger, arXiv 0904.0314, §2.3,
-pp. 14–15: "`O` est incluse dans l'orbite induite de `O_M`"; Thesis Lemma 7.3.1): the intersection
-`O ∩ (O_M + 𝔲)` contains a nonempty open subset of `O_M + 𝔲`, for the topology of `O_M + 𝔲`
-induced from `A`.  Here `O`, `O_M`, `𝔲` are arbitrary subsets; in the source `O ∈ Nil(𝔤)`,
-`O_M ∈ Nil(𝔪)` and `𝔲` is the Lie algebra of the unipotent radical of a parabolic `P = MU`. -/
+pp. 14–15: "`O` est incluse dans l'orbite induite de `O_M`"; used in the proof of Thesis
+Lemma 7.3.1): the intersection `O ∩ (O_M + 𝔲)` contains a nonempty open subset of `O_M + 𝔲`, for
+the topology of `O_M + 𝔲` induced from `A`.  Here `O`, `O_M`, `𝔲` are arbitrary subsets; in the
+source `O ∈ Nil(𝔤)`, `O_M ∈ Nil(𝔪)` and `𝔲` is the Lie algebra of the unipotent radical of a
+parabolic `P = MU`.  The intended topology on `A = 𝔤(F)` is that of a finite-dimensional
+`F`-vector space (the module topology, from the topology of `F`); for the discrete topology every
+singleton is open and the condition degenerates to `O ∩ (O_M + 𝔲) ≠ ∅`. -/
 def IsInducedFrom [Add A] (𝔲 O O' : Set A) : Prop :=
   ∃ U : Set A, IsOpen U ∧ (U ∩ (O' + 𝔲)).Nonempty ∧ U ∩ (O' + 𝔲) ⊆ O
 

@@ -394,6 +394,7 @@ theorem adV_mem_lieN_iff {Z : CliffordAlgebra d.QV} (hZ : Z ∈ soSub d.QV) :
     adV d.QV Z ∈ d.luoOf.lieN ↔ Z ∈ lieFlagUnip d.flag := by
   have hsub := d.mem_luoOf_flagSub_iff
   have horth := d.mem_luoOf_orthogonal_iff
+  rw [mem_lieFlagUnip]
   constructor
   · rintro ⟨-, h1, h2⟩
     refine ⟨hZ, fun i (v : d.V) hv => ?_, fun (v : d.V) hv => ?_⟩

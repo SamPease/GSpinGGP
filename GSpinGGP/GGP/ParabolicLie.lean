@@ -12,8 +12,9 @@ For an isotropic flag `F` of a quadratic space `V`, with weight filtration `V_{�
 `P_F = flagStab F` is the parabolic subgroup of `GSpin(V)` and `N_F = flagUnip F` its unipotent
 radical (Thesis §5.1.2, §5.2).  This file defines their Lie algebras inside `gspin(V)`, and the
 products `𝔭 = 𝔭_{F_W} × 𝔭_{F_V}`, `𝔲 = 𝔲_{F_W} × 𝔲_{F_V}` inside `𝔤 = d.lie` (the Lie algebras of
-`whittB` and `whittU`).  The unipotent Lie algebra `𝔲` is the one entering the induced-orbit
-condition `[O : O_M]` of Waldspurger (arXiv 0904.0314, §2.3, pp. 14–15), used in Thesis Lemma 7.3.1.
+`whittB` and `whittU`).  `𝔲` is the Lie algebra of the unipotent radical of `P`, the `𝔲` of
+Waldspurger (arXiv 0904.0314, §2.3, p. 14), whose section is used in the proof of Thesis
+Lemma 7.3.1.
 
 ## Main definitions
 
@@ -29,6 +30,8 @@ condition `[O : O_M]` of Waldspurger (arXiv 0904.0314, §2.3, pp. 14–15), used
   `mem_flagUnipLie_iff_isNilpotent`: the elements of `𝔲_F` are the `X ∈ gspin(V)` with `adV X`
   raising the filtration that are nilpotent in `C(V)` (the Lie algebra form of `flagUnip`);
   they have weight `≥ 1` for the weight filtration of `C(V)`.
+* `mem_flagStabLie_iff_sub`, `mem_flagUnipLie_iff_sub`: the same Lie algebras described by the
+  steps `Z_i` of the flag (`adV X Z_i ⊆ Z_i`; `adV X Z_{i+1} ⊆ Z_i` and `adV X Z_topᗮ ⊆ Z_top`).
 * `flagUnipLie_le_flagStabLie`, `lie_mem_flagUnipLie`: `𝔲_F` is an ideal of `𝔭_F`.
 * `conj_mem_flagStabLie`, `conj_mem_flagUnipLie`: both are stable under conjugation by `P_F`.
 * `IsFlagSplitting.flagLeviLie_le_flagStabLie`, `IsFlagSplitting.flagLeviLie_inf_flagUnipLie`:
@@ -105,6 +108,73 @@ theorem mem_flagUnipLie {F : IsotropicFlag Q} {X : CliffordAlgebra Q} :
   ⟨fun h => ⟨h.1.1, h.2, h.1.2⟩, fun h => ⟨⟨h.1, h.2.2⟩, h.2.1⟩⟩
 
 variable {F : IsotropicFlag Q} {X : CliffordAlgebra Q}
+
+omit [Module.Finite K V] in
+/-- **`𝔭_F` in terms of the steps of the flag**: `X ∈ gspin(V)` with `adV X Z_i ⊆ Z_i` for every
+`i` (the conditions on the orthogonals `Z_iᗮ` follow, `adV X` being skew, `bform_adV`). -/
+theorem mem_flagStabLie_iff_sub :
+    X ∈ flagStabLie Q F ↔ X ∈ gspin Q ∧ ∀ i, ∀ v ∈ F.sub i, adV Q X v ∈ F.sub i := by
+  refine ⟨fun h => ⟨h.1, fun i v hv => ?_⟩, fun h => ⟨h.1, fun w v hv => ?_⟩⟩
+  · rw [F.sub_eq_flagWt] at hv ⊢
+    exact h.2 _ v hv
+  · by_cases hw : 1 ≤ w
+    · rw [F.flagWt_of_pos hw] at hv ⊢
+      exact h.2 _ v hv
+    · rw [F.flagWt_of_nonpos (by omega)] at hv ⊢
+      intro t ht
+      have h1 := hv _ (h.2 _ t ht)
+      change bform Q t (adV Q X v) = 0
+      change bform Q (adV Q X t) v = 0 at h1
+      rw [← neg_eq_zero, ← bform_adV h.1]
+      exact h1
+
+/-- **`𝔲_F` in terms of the steps of the flag**: `X ∈ so(V)` with `adV X Z_{i+1} ⊆ Z_i` and
+`adV X Z_topᗮ ⊆ Z_top` (the conditions on the negative weights `V_{≥w} = V_{≥1−w}ᗮ`, `w < 0`,
+follow, `adV X` being skew, `bform_adV`). -/
+theorem mem_flagUnipLie_iff_sub :
+    X ∈ flagUnipLie Q F ↔ X ∈ soSub Q ∧
+      (∀ i : Fin F.len, ∀ v ∈ F.sub i.succ, adV Q X v ∈ F.sub i.castSucc) ∧
+      ∀ v ∈ (bform Q).orthogonal F.top, adV Q X v ∈ F.top := by
+  constructor
+  · rintro ⟨h0, h⟩
+    refine ⟨h0, fun i v hv => ?_, fun v hv => ?_⟩
+    · rw [F.sub_eq_flagWt] at hv ⊢
+      convert h _ v hv using 2
+      simp only [Fin.val_succ, Fin.val_castSucc]; push_cast; ring
+    · rw [← F.flagWt_zero] at hv
+      rw [← F.flagWt_one]
+      simpa using h _ v hv
+  · rintro ⟨h0, h1, h2⟩
+    refine ⟨h0, ?_⟩
+    have hpos : ∀ w : ℤ, 1 ≤ w → ∀ v ∈ flagWt F w, adV Q X v ∈ flagWt F (w + 1) := by
+      intro w hw v hv
+      by_cases hwl : (F.len : ℤ) < w
+      · rw [F.flagWt_eq_bot hwl, Submodule.mem_bot] at hv
+        subst hv
+        simp
+      · let i : Fin F.len := ⟨(F.len - w).toNat, by omega⟩
+        have e1 : flagWt F w = F.sub i.succ := by
+          rw [F.sub_eq_flagWt]; congr 1; simp only [i, Fin.val_succ]; omega
+        have e2 : flagWt F (w + 1) = F.sub i.castSucc := by
+          rw [F.sub_eq_flagWt]; congr 1; simp only [i, Fin.val_castSucc]; omega
+        rw [e1] at hv
+        rw [e2]
+        exact h1 i v hv
+    intro w v hv
+    rcases lt_trichotomy w 0 with hw | rfl | hw
+    · have hv' : v ∈ flagWt F (-(-w)) := by rwa [neg_neg]
+      rw [F.flagWt_neg_eq_orthogonal (by omega)] at hv'
+      rw [F.flagWt_succ_eq_orthogonal hw]
+      intro u hu
+      have h3 := hv' _ (hpos (-w) (by omega) u hu)
+      change bform Q u (adV Q X v) = 0
+      change bform Q (adV Q X u) v = 0 at h3
+      rw [← neg_eq_zero, ← bform_adV h0.1]
+      exact h3
+    · rw [F.flagWt_zero] at hv
+      rw [zero_add, F.flagWt_one]
+      exact h2 v hv
+    · exact hpos w hw v hv
 
 /-- `𝔲_F ⊆ 𝔭_F`. -/
 theorem flagUnipLie_le_flagStabLie (F : IsotropicFlag Q) : flagUnipLie Q F ≤ flagStabLie Q F :=
@@ -301,8 +371,8 @@ def parabolicLie (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV) :
       simpa [Ring.lie_def] using this
 
 /-- **The Lie algebra `𝔲` of the unipotent radical `U = N_{F_W} × N_{F_V}`** (`whittU`) of `P`
-inside `𝔤` (Thesis §5.2): the `𝔲` of the induced-orbit condition `[O : O_M]` (Waldspurger, arXiv
-0904.0314, §2.3, pp. 14–15, for `M` the Levi subgroup of `P`; Thesis Lemma 7.3.1). -/
+inside `𝔤` (Thesis §5.2): the Lie algebra of the unipotent radical of `P`, the `𝔲` of Waldspurger
+(arXiv 0904.0314, §2.3, p. 14) for `P = MU`. -/
 def unipLie (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV) : LieSubalgebra K d.ambient where
   carrier := {X | X.1 ∈ flagUnipLie d.QW FW ∧ X.2 ∈ flagUnipLie d.QV FV}
   add_mem' := fun hX hY => ⟨add_mem hX.1 hY.1, add_mem hX.2 hY.2⟩
