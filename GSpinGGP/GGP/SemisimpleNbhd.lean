@@ -4,10 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.GGP.FixDescent
 import GSpinGGP.GGP.Steinberg
-import GSpinGGP.Foundations.NearCentralizer
+import GSpinGGP.Foundations.GSpinNearSemisimple
 import GSpinGGP.Foundations.IsometryDet
 import GSpinGGP.Foundations.CharpolyLimit
-import GSpinGGP.TraceFormula.GermTranslate
 import GSpinGGP.GGP.MovedCentralizer
 import GSpinGGP.GGP.TorusCount
 
@@ -15,23 +14,20 @@ import GSpinGGP.GGP.TorusCount
 # Neighbourhoods of a semisimple element of `GSpin(W)`
 
 Group-theoretic input for the descent of `m_{geom,s}` near a semisimple `x ∈ GSpin(W)(F)` with
-`x̄ ≠ 1` (Thesis Prop 12.1.1(i), §6.5; BP Astérisque 418, §11.1–11.2, pp. 238–243).
+`x̄ ≠ 1` (Thesis Prop 12.1.1(i), §6.5; BP Astérisque 418, §11.1–11.2, pp. 233–243).
 
-* `exists_reverse_mul_eq_algebraMap`, `sq_eq_one_of_conj_eq_mul_scalarGSpin`: `ḡ g` is a scalar
-  for `g ∈ GSpin(V)` (`ḡ` the reversal), so `g u g⁻¹ = c u` with `c ∈ F^×` forces `c = ±1`.
 * `even_finrank_movedSub`: `dim W''_x` is even for semisimple `x`.
-* `exists_nhds_conj_eq_pm`: for `y, z ∈ Z(x)` near `x`, an element conjugating `y` to `z`
-  modulo scalars conjugates `x` to `± x`.
-* `exists_nhds_centralizer_diag_le`: `G_y ⊆ G_x` for `y ∈ Z(x)` near `x`, on
-  `G = GSpin(W) × GSpin(V)`.
+* `exists_nhds_conj_eq_pm`: for `y, z ∈ Z(x)` near `x` in `GSpin(W)`, an element conjugating `y`
+  to `z` modulo scalars conjugates `x` to `± x`.
+* `exists_isOpen_centralizer_diag_le`: an open set `S ∋ x`, stable under conjugation by `Z(x)`
+  and under the scalars, with `G_y ⊆ G_x` (in `G = GSpin(W) × GSpin(V)`) for `y ∈ S ∩ Z(x)`;
+  `exists_nhds_centralizer_diag_le` is the neighbourhood form.
 * `exists_nhds_deltaGGP_eq`: `Δ(u) = Δ(x)` for `u ∈ T_x` near `x` (`F` non-archimedean).
 * `torusOf_fixMap_mul_gen`: `T_y = μ(T'_{y'}) · T_u` for `y = μ(y') u` with `G_y ⊆ G_x`.
-* `descended_mul_scalar`: `θ(ι(g') · diag(u))` depends on `u` only modulo the scalars.
 
-The two neighbourhood statements are the clauses "`G_y ⊆ G_x`" and "`G`-conjugate elements of
-`Z(x)` are `Z(x)`-conjugate up to `± x`" of a `G`-good neighbourhood (Thesis Prop 12.1.1, after
-Waldspurger), proved here near `x` from the semicontinuity of the rank
-(`exists_nhds_commute_of_mul_eq_mul`).
+The centralizer statements are the clause "`G_y ⊆ G_x`" of a `G`-good neighbourhood (Thesis
+Prop 12.1.1, after Waldspurger), proved here from the semicontinuity of the rank
+(`exists_isOpen_centralizer_le`, `exists_nhds_commute_of_mul_eq_mul`).
 -/
 
 noncomputable section
@@ -40,99 +36,7 @@ open Filter Topology Module CliffordAlgebra
 
 namespace GSpinGGP
 
-/-! ## 1. The reversal norm on `GSpin(V)` -/
-
-section Norm
-
-variable {K : Type*} [Field K] [Invertible (2 : K)] {V : Type*} [AddCommGroup V] [Module K V]
-  [Module.Finite K V]
-
-/-- **`ḡ g` is a scalar** for `g ∈ GSpin(V)`, `ḡ` the reversal: it is even and commutes with
-`ι(V)`, since `g ι(v) g⁻¹ = ι(P(g) v)` and its reversal `ḡ⁻¹ ι(v) ḡ = ι(P(g) v)` give
-`ḡ g ι(v) = ḡ ι(P(g)v) g = ι(v) ḡ g`. -/
-theorem exists_reverse_mul_eq_algebraMap {Q : QuadraticForm K V} (hQ : IsNondeg Q) (g : GSpin Q) :
-    ∃ r : K, reverse ((g : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) *
-      ((g : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) = algebraMap K _ r := by
-  set a : CliffordAlgebra Q := ((g : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q)
-  set b : CliffordAlgebra Q := (((g : (CliffordAlgebra Q)ˣ)⁻¹ : (CliffordAlgebra Q)ˣ) :
-    CliffordAlgebra Q)
-  have hba : b * a = 1 := Units.inv_mul _
-  have h0 : a ∈ evenOdd Q 0 := mem_evenOdd_zero_of_mem_GSpin g
-  refine eq_algebraMap_of_commute_ι hQ ?_ fun v => ?_
-  · have := SetLike.mul_mem_graded ((reverse_mem_evenOdd_iff Q).mpr h0) h0
-    simpa using this
-  · have h1 : ι Q (specP Q g v) = a * ι Q v * b := ι_specP g v
-    have h2 : ι Q (specP Q g v) = reverse b * ι Q v * reverse a := by
-      rw [← reverse_ι, h1, reverse.map_mul, reverse.map_mul, reverse_ι, mul_assoc]
-    have h3 : a * ι Q v = ι Q (specP Q g v) * a := by
-      rw [h1, mul_assoc _ b a, hba, mul_one]
-    have hrev : reverse a * reverse b = 1 := by
-      rw [← reverse.map_mul, hba, reverse.map_one]
-    calc ι Q v * (reverse a * a) = (reverse a * reverse b) * ι Q v * (reverse a * a) := by
-          rw [hrev, one_mul]
-      _ = reverse a * (reverse b * ι Q v * reverse a) * a := by noncomm_ring
-      _ = reverse a * a * ι Q v := by rw [← h2, mul_assoc, ← h3, mul_assoc]
-
-/-- **Conjugation can only change a sign**: if `g u g⁻¹ = c u` in `GSpin(V)` with `c ∈ K^×`, then
-`c² = 1` (compare `w̄ w` on both sides: `ḡ g`, `ḡ⁻¹ g⁻¹` are inverse scalars, so
-`(g u g⁻¹)‾ (g u g⁻¹) = ū u`, while `(c u)‾ (c u) = c² ū u`, and `ū u ≠ 0`). -/
-theorem sq_eq_one_of_conj_eq_mul_scalarGSpin {Q : QuadraticForm K V} (hQ : IsNondeg Q)
-    {u g : GSpin Q} {c : Kˣ} (h : g * u * g⁻¹ = u * scalarGSpin Q c) : (c : K) ^ 2 = 1 := by
-  set a : CliffordAlgebra Q := ((g : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q)
-  set b : CliffordAlgebra Q := (((g⁻¹ : GSpin Q) : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q)
-  set U : CliffordAlgebra Q := ((u : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q)
-  have hab : a * b = 1 := by
-    show (((g * g⁻¹ : GSpin Q) : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) = 1
-    simp
-  obtain ⟨r, hr⟩ := exists_reverse_mul_eq_algebraMap hQ g
-  obtain ⟨r', hr'⟩ := exists_reverse_mul_eq_algebraMap hQ g⁻¹
-  obtain ⟨s, hs⟩ := exists_reverse_mul_eq_algebraMap hQ u
-  change reverse a * a = _ at hr
-  change reverse b * b = _ at hr'
-  change reverse U * U = _ at hs
-  have hh : a * U * b = U * algebraMap K _ (c : K) := by
-    have := congrArg (fun w : GSpin Q => ((w : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q)) h
-    simp only [Subgroup.coe_mul, Units.val_mul] at this
-    exact this
-  -- `r r' = 1`
-  have hrr : algebraMap K (CliffordAlgebra Q) (r * r') = 1 := by
-    have e : reverse (a * b) * (a * b) = 1 := by rw [hab, reverse.map_one, one_mul]
-    rw [reverse.map_mul, show reverse b * reverse a * (a * b) = reverse b * (reverse a * a) * b by
-      noncomm_ring, hr, ← Algebra.commutes, mul_assoc, hr', ← map_mul] at e
-    exact e
-  have e1 : reverse (a * U * b) * (a * U * b) = algebraMap K _ s := by
-    rw [reverse.map_mul, reverse.map_mul,
-      show reverse b * (reverse U * reverse a) * (a * U * b) =
-        reverse b * (reverse U * (reverse a * a) * U) * b by noncomm_ring, hr,
-      show reverse U * algebraMap K _ r * U = algebraMap K _ r * (reverse U * U) by
-        rw [← Algebra.commutes, mul_assoc], hs, ← map_mul, ← Algebra.commutes, mul_assoc, hr',
-      ← map_mul]
-    have hrr' : r * r' = 1 := (algebraMap K (CliffordAlgebra Q)).injective (by rw [hrr, map_one])
-    congr 1
-    linear_combination s * hrr'
-  have e2 : reverse (U * algebraMap K _ (c : K)) * (U * algebraMap K _ (c : K)) =
-      algebraMap K _ ((c : K) ^ 2 * s) := by
-    rw [reverse.map_mul, reverse.commutes,
-      show algebraMap K _ (c : K) * reverse U * (U * algebraMap K _ (c : K)) =
-        algebraMap K _ (c : K) * (reverse U * U) * algebraMap K _ (c : K) by noncomm_ring, hs,
-      ← map_mul, ← map_mul, sq]
-    ring_nf
-  rw [hh, e2] at e1
-  have hinj := (algebraMap K (CliffordAlgebra Q)).injective
-  have hs0 : s ≠ 0 := by
-    rintro rfl
-    rw [map_zero] at hs
-    have hU : reverse U = 0 := by
-      have := congrArg (· * ((u⁻¹ : GSpin Q) : (CliffordAlgebra Q)ˣ).val) hs
-      simpa [U, mul_assoc] using this
-    have : U = 0 := by rw [← reverse_reverse U, hU, map_zero]
-    exact (u : (CliffordAlgebra Q)ˣ).ne_zero this
-  have := hinj e1
-  exact (mul_eq_right₀ hs0).mp this
-
-end Norm
-
-/-! ## 2. `dim W''_x` is even -/
+/-! ## 1. `dim W''_x` is even -/
 
 section Even
 
@@ -196,7 +100,7 @@ theorem even_finrank_movedSub {V : Type*} [AddCommGroup V] [Module F V] [FiniteD
 
 end Even
 
-/-! ## 3. Conjugacy and centralizers near `x` -/
+/-! ## 2. Conjugacy and centralizers near `x` -/
 
 section Conj
 
@@ -248,27 +152,6 @@ theorem exists_nhds_conj_eq_pm_of_isSS {V : Type*} [AddCommGroup V] [Module F V]
   · right
     rw [hc', show c' = -1 from Units.ext (by simpa using h1)]
 
-/-- **Centralizers near a semisimple element of `GSpin(V)`**: for `y ∈ Z(x)` near `x`,
-`Z(y) ⊆ Z(x)` in `GSpin(V)` (`exists_nhds_commute_of_mul_eq_mul` in `C(V)` with `y = z`). -/
-theorem exists_nhds_centralizer_le_of_isSS {V : Type*} [AddCommGroup V] [Module F V]
-    [FiniteDimensional F V] {Q : QuadraticForm F V} (x : GSpin Q)
-    (hss : IsSS F ((x : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q)) :
-    ∃ U ∈ 𝓝 x, ∀ y ∈ U, y * x = x * y → ∀ g : GSpin Q, g * y = y * g → g * x = x * g := by
-  set D : GSpin Q → CliffordAlgebra Q := fun t => ((t : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q)
-    with hDdef
-  have hDc : Continuous D := Units.continuous_val.comp continuous_subtypeVal
-  obtain ⟨U₀, hU₀, hmain⟩ := exists_nhds_commute_of_mul_eq_mul (𝕜 := F) hss
-  refine ⟨D ⁻¹' U₀, hDc.continuousAt.preimage_mem_nhds hU₀, fun y hy hyx g hg => ?_⟩
-  have hcy : Commute (D y) (D x) := by
-    have := congrArg D hyx
-    simp only [hDdef, Subgroup.coe_mul, Units.val_mul] at this
-    exact this
-  have hg' : D g * D y = D y * D g := by
-    have := congrArg D hg
-    simp only [hDdef, Subgroup.coe_mul, Units.val_mul] at this
-    exact this
-  exact Subtype.ext (Units.ext (hmain (D y) hy (D y) hy hcy hcy _ hg').eq)
-
 /-- `t ↦ diag t` is continuous from `GSpin(W)(F)` to `C(W) × C(V)`. -/
 theorem continuous_coe_diag (d : GGPData F) :
     Continuous fun t : ↥(GSpin d.QW) => (((d.diag t : ↥d.G) : d.ambientˣ) : d.ambient) := by
@@ -292,9 +175,9 @@ namespace GGPData
 
 variable (d : GGPData F)
 
-/-- **Conjugacy near `x`** (the `G`-goodness clause of Thesis Prop 12.1.1 used in its proof,
-proved here near `x`): for `y, z ∈ Z(x)` near `x`, an element conjugating `y` to `z` modulo
-scalars conjugates `x` to `± x`. -/
+/-- **Conjugacy near `x` in `GSpin(W)`** (`exists_nhds_conj_eq_pm_of_isSS` for `W`): for
+`y, z ∈ Z(x)` near `x`, an element of `GSpin(W)` conjugating `y` to `z` modulo scalars conjugates
+`x` to `± x`. -/
 theorem exists_nhds_conj_eq_pm (x : ↥(GSpin d.QW))
     (hss : IsSS F (((x : (CliffordAlgebra d.QW)ˣ)) : CliffordAlgebra d.QW)) :
     ∃ U ∈ 𝓝 x, ∀ y ∈ U, ∀ z ∈ U, y * x = x * y → z * x = x * z →
@@ -302,36 +185,67 @@ theorem exists_nhds_conj_eq_pm (x : ↥(GSpin d.QW))
         g * x * g⁻¹ = x ∨ g * x * g⁻¹ = x * scalarGSpin d.QW (-1) :=
   exists_nhds_conj_eq_pm_of_isSS d.nondeg x hss
 
-/-- **`G_y ⊆ G_x` for `y ∈ Z(x)` near `x`**, on `G = GSpin(W) × GSpin(V)` (the `G`-goodness
-clause of Thesis Prop 12.1.1, proved here near `x`): `diag x` is semisimple in `C(W) × C(V)`
-componentwise (`isSS_incl`), so `exists_nhds_commute_of_mul_eq_mul` applies with `y = z` in
-`C(W)` and in `C(V)`. -/
+/-- **An explicit domain for `G_y ⊆ G_x`** on `G = GSpin(W) × GSpin(V)` (the clause "`G_y ⊆ G_x`"
+of a `G`-good neighbourhood, Thesis Prop 12.1.1): an open set `S ∋ x` of `GSpin(W)(F)`, stable
+under conjugation by `Z(x)` and under the scalars, such that `G_y ⊆ G_x` for every `y ∈ S`
+commuting with `x`.  `diag x` is semisimple in `C(W) × C(V)` componentwise (`isSS_incl`), and
+`S` is the preimage of the product of the sets of `exists_isOpen_centralizer_le` in `C(W)` and
+`C(V)`. -/
+theorem exists_isOpen_centralizer_diag_le (x : ↥(GSpin d.QW))
+    (hss : IsSS F (((x : (CliffordAlgebra d.QW)ˣ)) : CliffordAlgebra d.QW)) :
+    ∃ S : Set ↥(GSpin d.QW), IsOpen S ∧ x ∈ S ∧
+      (∀ y ∈ S, ∀ h : ↥(GSpin d.QW), h * x = x * h → h * y * h⁻¹ ∈ S) ∧
+      (∀ y ∈ S, ∀ c : Fˣ, y * scalarGSpin d.QW c ∈ S) ∧
+      ∀ y ∈ S, y * x = x * y →
+        ∀ g : ↥d.G, g * d.diag y = d.diag y * g → g * d.diag x = d.diag x * g := by
+  set D : ↥(GSpin d.QW) → d.ambient := fun t => (((d.diag t : ↥d.G) : d.ambientˣ) : d.ambient)
+    with hDdef
+  have hDmul : ∀ a b, D (a * b) = D a * D b := fun a b => by simp [hDdef, map_mul]
+  have hDone : D 1 = 1 := by simp [hDdef]
+  have hDcomm : ∀ a b, a * b = b * a → D a * D b = D b * D a := fun a b h => by
+    rw [← hDmul, ← hDmul, h]
+  have hDsc : ∀ c : Fˣ, D (scalarGSpin d.QW c) = algebraMap F d.ambient (c : F) := fun c => by
+    have e : d.diag (scalarGSpin d.QW c) = d.scalarPair c c := by
+      change d.pair (_, d.incl _) = _
+      rw [incl_scalarGSpin]; rfl
+    simp only [hDdef, e]
+    rfl
+  have hs₁ : IsSS F (D x).1 := hss
+  have hs₂ : IsSS F (D x).2 := d.isSS_incl hss
+  obtain ⟨S₁, hS₁o, hx₁, hc₁, hm₁, h₁⟩ := exists_isOpen_centralizer_le (𝕜 := F) hs₁
+  obtain ⟨S₂, hS₂o, hx₂, hc₂, hm₂, h₂⟩ := exists_isOpen_centralizer_le (𝕜 := F) hs₂
+  refine ⟨D ⁻¹' (S₁ ×ˢ S₂), (hS₁o.prod hS₂o).preimage (continuous_coe_diag d), ⟨hx₁, hx₂⟩,
+    fun y hy h hh => ?_, fun y hy c => ?_, fun y hy hyx g hg => ?_⟩
+  · have hi : D h⁻¹ * D h = 1 := by rw [← hDmul, inv_mul_cancel, hDone]
+    have hi' : D h * D h⁻¹ = 1 := by rw [← hDmul, mul_inv_cancel, hDone]
+    have hc := hDcomm h x hh
+    show D (h * y * h⁻¹) ∈ S₁ ×ˢ S₂
+    rw [hDmul, hDmul]
+    exact ⟨hc₁ _ hy.1 _ _ (congrArg Prod.fst hi) (congrArg Prod.fst hi')
+        (congrArg Prod.fst hc),
+      hc₂ _ hy.2 _ _ (congrArg Prod.snd hi) (congrArg Prod.snd hi') (congrArg Prod.snd hc)⟩
+  · show D (y * scalarGSpin d.QW c) ∈ S₁ ×ˢ S₂
+    rw [hDmul, hDsc, ← Algebra.commutes, ← Algebra.smul_def]
+    exact ⟨hm₁ _ hy.1 _ c.ne_zero, hm₂ _ hy.2 _ c.ne_zero⟩
+  · set G : d.ambient := ((g : d.ambientˣ) : d.ambient)
+    have hcy := hDcomm y x hyx
+    have hg' : G * D y = D y * G := by
+      have := congrArg (fun w : ↥d.G => ((w : d.ambientˣ) : d.ambient)) hg
+      simpa [hDdef, G] using this
+    have c₁ := h₁ (D y).1 hy.1 (congrArg Prod.fst hcy) G.1 (congrArg Prod.fst hg')
+    have c₂ := h₂ (D y).2 hy.2 (congrArg Prod.snd hcy) G.2 (congrArg Prod.snd hg')
+    refine Subtype.ext (Units.ext ?_)
+    show G * D x = D x * G
+    exact Prod.ext c₁.eq c₂.eq
+
+/-- **`G_y ⊆ G_x` for `y ∈ Z(x)` near `x`**, on `G = GSpin(W) × GSpin(V)`: the neighbourhood
+form of `exists_isOpen_centralizer_diag_le`. -/
 theorem exists_nhds_centralizer_diag_le (x : ↥(GSpin d.QW))
     (hss : IsSS F (((x : (CliffordAlgebra d.QW)ˣ)) : CliffordAlgebra d.QW)) :
     ∃ U ∈ 𝓝 x, ∀ y ∈ U, y * x = x * y →
       ∀ g : ↥d.G, g * d.diag y = d.diag y * g → g * d.diag x = d.diag x * g := by
-  set D : ↥(GSpin d.QW) → d.ambient := fun t => (((d.diag t : ↥d.G) : d.ambientˣ) : d.ambient)
-    with hDdef
-  have hDmul : ∀ a b, D (a * b) = D a * D b := fun a b => by simp [hDdef, map_mul]
-  have hs₁ : IsSS F (D x).1 := hss
-  have hs₂ : IsSS F (D x).2 := d.isSS_incl hss
-  obtain ⟨U₁, hU₁, h₁⟩ := exists_nhds_commute_of_mul_eq_mul (𝕜 := F) hs₁
-  obtain ⟨U₂, hU₂, h₂⟩ := exists_nhds_commute_of_mul_eq_mul (𝕜 := F) hs₂
-  have hU : U₁ ×ˢ U₂ ∈ 𝓝 (D x) := prod_mem_nhds hU₁ hU₂
-  refine ⟨D ⁻¹' (U₁ ×ˢ U₂), (continuous_coe_diag d).continuousAt.preimage_mem_nhds hU,
-    fun y hy hyx g hg => ?_⟩
-  set G : d.ambient := ((g : d.ambientˣ) : d.ambient)
-  have hcy : D y * D x = D x * D y := by rw [← hDmul, ← hDmul, hyx]
-  have hg' : G * D y = D y * G := by
-    have := congrArg (fun w : ↥d.G => ((w : d.ambientˣ) : d.ambient)) hg
-    simpa [hDdef, G] using this
-  have c₁ := h₁ (D y).1 hy.1 (D y).1 hy.1 (congrArg Prod.fst hcy) (congrArg Prod.fst hcy) G.1
-    (congrArg Prod.fst hg')
-  have c₂ := h₂ (D y).2 hy.2 (D y).2 hy.2 (congrArg Prod.snd hcy) (congrArg Prod.snd hcy) G.2
-    (congrArg Prod.snd hg')
-  refine Subtype.ext (Units.ext ?_)
-  show G * D x = D x * G
-  exact Prod.ext c₁.eq c₂.eq
+  obtain ⟨S, hSo, hxS, -, -, hmain⟩ := d.exists_isOpen_centralizer_diag_le x hss
+  exact ⟨S, hSo.mem_nhds hxS, hmain⟩
 
 /-- **Elements of `T_x` move only `W''_x`**: for `x` semisimple and `t ∈ T_x`,
 `W''_t ⊆ W''_x` (`P(t) = 1` on `W'_x`, `P(t)` preserves `W''_x`, and `W = W'_x ⊕ W''_x`). -/
@@ -363,7 +277,7 @@ end GGPData
 
 end Conj
 
-/-! ## 4. `Δ` is constant near `x` on `T_x` -/
+/-! ## 3. `Δ` is constant near `x` on `T_x` -/
 
 section Delta
 
@@ -373,8 +287,8 @@ namespace GGPData
 
 variable (d : GGPData F)
 
-/-- **`Δ(u) = Δ(x)` for `u ∈ T_x` near `x`** (used in Thesis Prop 12.1.1(i), (12.1.7); BP
-p. 243).  For `u ∈ T_x`, `P(u) − 1` preserves `W''_x` and kills `W'_x`; its restriction to
+/-- **`Δ(u) = Δ(x)` for `u ∈ T_x` near `x`** (an ingredient for Thesis (12.1.7), via
+`Δ = η⁻¹ Δ_x`, Thesis (6.5.13); BP p. 243).  For `u ∈ T_x`, `P(u) − 1` preserves `W''_x` and kills `W'_x`; its restriction to
 `W''_x` depends continuously on `u` and is invertible at `x`, hence near `x`.  There
 `W''_u = W''_x` and `Δ(u) = |det (P(u) − 1)|_{W''_x}|_F`, and `|·|_F` is locally constant on
 `F^×` (`F` non-archimedean; the statement fails over `ℝ`). -/
@@ -431,7 +345,7 @@ end GGPData
 
 end Delta
 
-/-! ## 5. The torus of a point `y = μ(y') u` near `x` -/
+/-! ## 4. The torus of a point `y = μ(y') u` near `x` -/
 
 section TorusGen
 
@@ -458,8 +372,9 @@ theorem exists_eq_scalarGSpin_of_fixMap_mem_torusOf (h' : ↥(GSpin (d.restrictF
   exact ⟨c, hc.symm⟩
 
 /-- **The torus of `y = μ(y') u` for general semisimple `x`** (Thesis §6.5, proof of
-Lemma 6.5.4 = BP Lemma 11.1.1, p. 236: `G''_y = (G'_x)''_{y'} × (G''_x)_{y''}`): for
-`y' ∈ GSpin(W'_x)(F)` and `u ∈ T_x(F) ∩ Γ(G,H)` with `W'_u = W'_x`, if every element commuting
+Lemma 6.5.4 = BP Lemma 11.1.1, pp. 236–237: `G''_y = (G'_x)''_{y'} × (G''_x)_{y''}`): for
+`y' ∈ GSpin(W'_x)(F)` and `u ∈ T_x(F)` semisimple with `T_u` commutative (e.g. `u ∈ Γ(G,H)`)
+and `W'_u = W'_x`, if every element commuting
 with `y = μ(y') u` commutes with `x` (`G_y ⊆ G_x`, `exists_nhds_centralizer_le_of_isSS`), then
 `T_y = μ(T'_{y'}) · T_u`.  `T_x` need not be commutative.  Proof of `⊆`: `g ∈ T_y` is
 `μ(g') t` with `t ∈ T_x` (`exists_map_mul_of_commute`); then `μ((y'g')⁻¹ g'y') = u t u⁻¹ t⁻¹`
@@ -469,7 +384,9 @@ For `⊇`, `T_u` is commutative and contains `x`, so `T_u ⊆ T_x`. -/
 theorem torusOf_fixMap_mul_gen
     (hss : IsSS F (((x : (CliffordAlgebra d.QW)ˣ)) : CliffordAlgebra d.QW))
     (y' : ↥(GSpin (d.restrictFix x hx).QW)) {u : ↥(GSpin d.QW)} (hu : u ∈ d.torusOf x)
-    (hfu : fixedSub u = fixedSub x) (huΓ : d.IsGammaElt u)
+    (hfu : fixedSub u = fixedSub x)
+    (hus : IsSS F (((u : (CliffordAlgebra d.QW)ˣ)) : CliffordAlgebra d.QW))
+    (hTuc : ∀ a ∈ d.torusOf u, ∀ b ∈ d.torusOf u, Commute a b)
     (hcent : ∀ g : ↥(GSpin d.QW),
       g * (GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg y' * u) =
         (GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg y' * u) * g → g * x = x * g) :
@@ -484,7 +401,7 @@ theorem torusOf_fixMap_mul_gen
     have hxu : x ∈ d.torusOf u := ⟨Subgroup.mem_centralizer_singleton_iff.mpr
       (Subgroup.mem_centralizer_singleton_iff.mp hu.1).symm, fun v hv => by
         rw [hfu] at hv; exact (_root_.GSpinGGP.mem_fixedSub_iff x v).mp hv⟩
-    refine ⟨Subgroup.mem_centralizer_singleton_iff.mpr (huΓ.2.1 t ht x hxu).symm.eq.symm, ?_⟩
+    refine ⟨Subgroup.mem_centralizer_singleton_iff.mpr (hTuc t ht x hxu).symm.eq.symm, ?_⟩
     rw [← hfu]
     exact ht.2
   apply le_antisymm
@@ -515,7 +432,7 @@ theorem torusOf_fixMap_mul_gen
     have hut : u * t * (t * u)⁻¹ = scalarGSpin d.QW c := by
       rw [← hk, hc, map_scalarGSpin]
     have htu : Commute t u := by
-      refine commute_of_commute_specP_of_fixes d.nondeg u huΓ.1 ?_ fun v hv => ?_
+      refine commute_of_commute_specP_of_fixes d.nondeg u hus ?_ fun v hv => ?_
       · have h' : u * t = scalarGSpin d.QW c * (t * u) := by
           rw [← hut, inv_mul_cancel_right]
         show specP d.QW t * specP d.QW u = specP d.QW u * specP d.QW t
@@ -567,46 +484,5 @@ theorem commute_of_commute_diag {y : ↥(GSpin d.QW)}
 end GGPData
 
 end TorusGen
-
-/-! ## 6. Saturation by the scalars -/
-
-section Saturation
-
-variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
-
-namespace GGPData
-
-variable (d : GGPData F)
-
-/-- A `χ`-equivariant quasi-character is invariant under `A_{G,H}(F)` (on which `χ` is trivial,
-Thesis §7.1): `θ(g · diag(c)) = θ(g)` for `g ∈ G_reg(F)` and `c ∈ F^×`. -/
-theorem qc_mul_diag_scalarGSpin {χ : CentralCharOn d} {θ : ↥d.G → ℂ} (hθ : θ ∈ QC d χ)
-    {g : ↥d.G} (hg : g ∈ regularSet d.G d.lie) (c : Fˣ) :
-    θ (g * d.diag (scalarGSpin d.QW c)) = θ g := by
-  have hAGH : d.diag (scalarGSpin d.QW c) ∈ d.AGH := ⟨c, rfl⟩
-  have hAG := d.AGH_le_AG hAGH
-  have hcomm : g * d.diag (scalarGSpin d.QW c) = d.diag (scalarGSpin d.QW c) * g :=
-    (Subgroup.mem_center_iff.mp (d.AG_le_center hAG) g)
-  rw [hcomm]
-  have := hθ.2 ⟨_, hAG⟩ g hg
-  rw [χ.trivial_AGH _ hAGH, inv_one] at this
-  simpa using this
-
-variable {x : ↥(GSpin d.QW)} (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
-
-/-- **The descended function only depends on `u` modulo the scalars** (Thesis §6.5, proof of
-Lemma 6.5.4 = BP Lemma 11.1.1, p. 236; the integral there is over `T_x(F)/A_{G,H}(F)`):
-`θ(ι(g') · diag(u c)) = θ(ι(g') · diag(u))` at regular points, since `diag(c) ∈ A_{G,H}(F)`. -/
-theorem descended_mul_scalar {χ : CentralCharOn d} {θ : ↥d.G → ℂ} (hθ : θ ∈ QC d χ)
-    (u : ↥(GSpin d.QW)) (c : Fˣ) (g' : ↥(d.restrictFix x hx).G)
-    (hg : d.fixEmbed hx g' * d.diag u ∈ regularSet d.G d.lie) :
-    θ (d.fixEmbed hx g' * d.diag (u * scalarGSpin d.QW c)) =
-      θ (d.fixEmbed hx g' * d.diag u) := by
-  rw [map_mul, ← mul_assoc]
-  exact d.qc_mul_diag_scalarGSpin hθ hg c
-
-end GGPData
-
-end Saturation
 
 end GSpinGGP

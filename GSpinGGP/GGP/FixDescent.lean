@@ -22,8 +22,8 @@ Group-theoretic input for the descent of `m_{geom,s}` near a semisimple `x ∈ G
   `u ∈ T_x(F)` semisimple, `Δ(y' u) = Δ'(y') Δ(u)` (`deltaGGP_fixMap_mul`).  In the thesis's
   notation `Δ = η⁻¹ Δ_x` with `Δ_x(y) = Δ^{G'_x}(y')`, so `η(y' u)⁻¹ = Δ(u)` depends on the torus
   coordinate only.
-* §3 **The torus of `y' u`** (`torusOf_fixMap_mul`): `T_{y' u} = μ(T'_{y'}) · T_x` when `T_x` is
-  commutative and `G_{y' u} ⊆ G_x`.
+* §3 **Points of `y' u`**: the fixed space of `y' u` and the commutation of `μ(GSpin(W'_x))`
+  with `T_x`, used for the torus of `y' u` (`torusOf_fixMap_mul_gen` in `GGP/SemisimpleNbhd`).
 -/
 
 noncomputable section
@@ -314,65 +314,6 @@ theorem exists_eq_fixIsoW_of_mem_fixedSub_fixMap_mul (y' : ↥(GSpin (d.restrict
   refine ⟨w, ?_, by rw [map_zero, add_zero]⟩
   show (specP _ y' : _ →ₗ[F] _) w - w = 0
   rw [LinearEquiv.coe_coe, hz]
-
-/-- **The torus of `y = y' u`** (Thesis §6.5, proof of Lemma 6.5.4 = BP Lemma 11.1.1, p. 236:
-`G''_y = (G'_x)''_{y'} × (G''_x)_{y''}`), in the case where the torus `T_x = d.torusOf x` of `x` is
-commutative: for `y' ∈ GSpin(W'_x)(F)` and `u ∈ T_x(F)` with `W'_u = W'_x`, if every element
-commuting with `y = μ(y') u` commutes with `x` (`G_y ⊆ G_x`, true for `y` in a `G`-good
-neighbourhood of `x`), then `T_y = μ(T'_{y'}) · T_x`.  For general semisimple `x` the second
-factor is the centralizer of `u` in `T_x` (BP Lemma 11.1.1, p. 236); that case is not treated
-here. -/
-theorem torusOf_fixMap_mul
-    (hss : IsSS F (((x : (CliffordAlgebra d.QW)ˣ)) : CliffordAlgebra d.QW))
-    (hTx : ∀ a ∈ d.torusOf x, ∀ b ∈ d.torusOf x, Commute a b)
-    (y' : ↥(GSpin (d.restrictFix x hx).QW)) {u : ↥(GSpin d.QW)} (hu : u ∈ d.torusOf x)
-    (hfu : fixedSub u = fixedSub x)
-    (hcent : ∀ g : ↥(GSpin d.QW),
-      g * (GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg y' * u) =
-        (GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg y' * u) * g → g * x = x * g) :
-    d.torusOf (GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg y' * u) =
-      ((d.restrictFix x hx).torusOf y').map (GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg)
-        ⊔ d.torusOf x := by
-  set μ := GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg
-  have hinj : Function.Injective μ := GSpin.map_injective _ _
-  apply le_antisymm
-  · rintro g ⟨hg1, hg2⟩
-    have hgy := Subgroup.mem_centralizer_singleton_iff.mp hg1
-    obtain ⟨g', t, ht, rfl⟩ := exists_map_mul_of_commute d.nondeg (d.fixIsoW x)
-      (d.restrictFix x hx).nondeg hss d.fixIsoW_range (hcent _ hgy)
-    have htc : ∀ h', Commute t (μ h') := d.commute_fixMap_of_mem_torusOf hx ht
-    have hcomm : g' * y' = y' * g' := by
-      apply hinj
-      have e : μ g' * t * (μ y' * u) = μ y' * u * (μ g' * t) := hgy
-      have htu : t * u = u * t := hTx _ ht _ hu
-      have e1 : μ g' * t * (μ y' * u) = μ g' * μ y' * (t * u) := by
-        rw [mul_assoc, ← mul_assoc t, (htc y').eq]; simp only [mul_assoc]
-      have e2 : μ y' * u * (μ g' * t) = μ y' * μ g' * (u * t) := by
-        rw [mul_assoc, ← mul_assoc u, (d.commute_fixMap_of_mem_torusOf hx hu g').eq]
-        simp only [mul_assoc]
-        rfl
-      rw [e1, e2, ← htu] at e
-      rw [map_mul, map_mul]
-      exact mul_right_cancel e
-    have hfix : g' ∈ fixerOf _ (fixedSub y') := fun w hw => by
-      have h := hg2 _ (d.fixIsoW_mem_fixedSub_fixMap_mul hx y' hu hw)
-      rw [specP_mul_apply, ht.2 _ (d.fixIsoW_mem x w), specP_map_apply] at h
-      exact d.fixIsoW_injective x h
-    exact Subgroup.mul_mem _
-      (Subgroup.mem_sup_left ⟨g', ⟨Subgroup.mem_centralizer_singleton_iff.mpr hcomm, hfix⟩, rfl⟩)
-      (Subgroup.mem_sup_right ht)
-  · refine sup_le ?_ ?_
-    · rintro _ ⟨g', ⟨hg1, hg2⟩, rfl⟩
-      have hg' := Subgroup.mem_centralizer_singleton_iff.mp hg1
-      refine ⟨Subgroup.mem_centralizer_singleton_iff.mpr ?_, fun v hv => ?_⟩
-      · exact (hg'.map μ).mul_right (d.commute_fixMap_of_mem_torusOf hx hu g').symm
-      · obtain ⟨w, hw, rfl⟩ := d.exists_eq_fixIsoW_of_mem_fixedSub_fixMap_mul hx y' hu hfu hv
-        rw [specP_map_apply, hg2 w hw]
-    · intro t ht
-      refine ⟨Subgroup.mem_centralizer_singleton_iff.mpr ?_, fun v hv => ?_⟩
-      · exact (d.commute_fixMap_of_mem_torusOf hx ht y').mul_right (hTx _ ht _ hu)
-      · obtain ⟨w, -, rfl⟩ := d.exists_eq_fixIsoW_of_mem_fixedSub_fixMap_mul hx y' hu hfu hv
-        exact ht.2 _ (d.fixIsoW_mem x w)
 
 end GGPData
 
