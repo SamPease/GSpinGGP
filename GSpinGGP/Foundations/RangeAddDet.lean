@@ -25,12 +25,6 @@ namespace GSpinGGP
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
 
-/-- `B` vanishes on `im A` when `B A = 0`. -/
-theorem apply_eq_zero_of_mem_range_of_mul_eq_zero {A B : Module.End K V} (hBA : B * A = 0)
-    {v : V} (hv : v ∈ LinearMap.range A) : B v = 0 := by
-  obtain ⟨w, rfl⟩ := hv
-  rw [← mul_apply_eq_comp, hBA, LinearMap.zero_apply]
-
 /-- `im A ∩ im B = 0` when `A` vanishes on `im B` and `ker A ∩ im A = 0`. -/
 theorem range_inf_range_eq_bot_of_mul_eq_zero {A B : Module.End K V} (hAB : A * B = 0)
     (hA : LinearMap.ker A ⊓ LinearMap.range A = ⊥) :
@@ -38,7 +32,7 @@ theorem range_inf_range_eq_bot_of_mul_eq_zero {A B : Module.End K V} (hAB : A * 
   rw [eq_bot_iff]
   rintro v ⟨hvA, hvB⟩
   rw [← hA]
-  exact ⟨LinearMap.mem_ker.mpr (apply_eq_zero_of_mem_range_of_mul_eq_zero hAB hvB), hvA⟩
+  exact ⟨LinearMap.range_le_ker_iff.mpr hAB hvB, hvA⟩
 
 /-- `im A ⊆ A(im A)` when `ker A ∩ im A = 0` (finite dimension). -/
 theorem exists_mem_range_apply_eq [FiniteDimensional K V] {A : Module.End K V}
@@ -67,11 +61,13 @@ theorem range_add_eq_sup_of_mul_eq_zero [FiniteDimensional K V] {A B : Module.En
     · intro v hv
       obtain ⟨w, hw, rfl⟩ := exists_mem_range_apply_eq hA hv
       refine ⟨w, ?_⟩
-      rw [LinearMap.add_apply, apply_eq_zero_of_mem_range_of_mul_eq_zero hBA hw, add_zero]
+      rw [LinearMap.add_apply,
+        LinearMap.mem_ker.mp (LinearMap.range_le_ker_iff.mpr hBA hw), add_zero]
     · intro v hv
       obtain ⟨w, hw, rfl⟩ := exists_mem_range_apply_eq hB hv
       refine ⟨w, ?_⟩
-      rw [LinearMap.add_apply, apply_eq_zero_of_mem_range_of_mul_eq_zero hAB hw, zero_add]
+      rw [LinearMap.add_apply,
+        LinearMap.mem_ker.mp (LinearMap.range_le_ker_iff.mpr hAB hw), zero_add]
 
 /-- The restrictions of `A + B` and `A` to `im A` agree when `B A = 0`. -/
 theorem det_restrict_add_eq_of_mul_eq_zero {A B : Module.End K V} (hBA : B * A = 0)
@@ -81,7 +77,7 @@ theorem det_restrict_add_eq_of_mul_eq_zero {A B : Module.End K V} (hBA : B * A =
         (fun u _ => LinearMap.mem_range_self A u)) := by
   congr 1
   refine LinearMap.ext fun v => Subtype.ext ?_
-  simp [apply_eq_zero_of_mem_range_of_mul_eq_zero hBA v.2]
+  simp [LinearMap.mem_ker.mp (LinearMap.range_le_ker_iff.mpr hBA v.2)]
 
 /-- The restrictions of `A + B` and `B` to `im B` agree when `A B = 0`. -/
 theorem det_restrict_add_eq_of_mul_eq_zero' {A B : Module.End K V} (hAB : A * B = 0)
@@ -89,9 +85,10 @@ theorem det_restrict_add_eq_of_mul_eq_zero' {A B : Module.End K V} (hAB : A * B 
     LinearMap.det ((A + B).restrict h₁) =
       LinearMap.det (B.restrict (p := LinearMap.range B) (q := LinearMap.range B)
         (fun u _ => LinearMap.mem_range_self B u)) := by
-  congr 1
-  refine LinearMap.ext fun v => Subtype.ext ?_
-  simp [apply_eq_zero_of_mem_range_of_mul_eq_zero hAB v.2]
+  have h₂ : ∀ v ∈ LinearMap.range B, (B + A) v ∈ LinearMap.range B := fun v hv => by
+    rw [add_comm]; exact h₁ v hv
+  exact (det_restrict_congr (add_comm A B) rfl h₁ h₂).trans
+    (det_restrict_add_eq_of_mul_eq_zero hAB h₂)
 
 /-- **`det((A + B)|_{im (A+B)}) = det(A|_{im A}) · det(B|_{im B})`** for `A B = B A = 0` and
 `ker ∩ im = 0` for both. -/
@@ -133,20 +130,24 @@ theorem det_restrict_range_add_of_mul_eq_zero [FiniteDimensional K V] {A B : Mod
         (show (⟨b, hBS hb⟩ : S) ∈ R from hb)
   have hPM : ∀ v ∈ P, M v ∈ P := fun v hv => by
     show A v + B v ∈ LinearMap.range A
-    rw [apply_eq_zero_of_mem_range_of_mul_eq_zero hBA (show (v : V) ∈ _ from hv), add_zero]
+    rw [LinearMap.mem_ker.mp
+      (LinearMap.range_le_ker_iff.mpr hBA (show (v : V) ∈ _ from hv)), add_zero]
     exact LinearMap.mem_range_self A _
   have hRM : ∀ v ∈ R, M v ∈ R := fun v hv => by
     show A v + B v ∈ LinearMap.range B
-    rw [apply_eq_zero_of_mem_range_of_mul_eq_zero hAB (show (v : V) ∈ _ from hv), zero_add]
+    rw [LinearMap.mem_ker.mp
+      (LinearMap.range_le_ker_iff.mpr hAB (show (v : V) ∈ _ from hv)), zero_add]
     exact LinearMap.mem_range_self B _
   rw [det_eq_det_restrict_mul_det_restrict hcompl hPM hRM]
   have hA' : ∀ v ∈ P.map S.subtype, (A + B) v ∈ P.map S.subtype := fun v hv => by
     rw [hPmap] at hv ⊢
-    rw [LinearMap.add_apply, apply_eq_zero_of_mem_range_of_mul_eq_zero hBA hv, add_zero]
+    rw [LinearMap.add_apply,
+      LinearMap.mem_ker.mp (LinearMap.range_le_ker_iff.mpr hBA hv), add_zero]
     exact LinearMap.mem_range_self A _
   have hB' : ∀ v ∈ R.map S.subtype, (A + B) v ∈ R.map S.subtype := fun v hv => by
     rw [hRmap] at hv ⊢
-    rw [LinearMap.add_apply, apply_eq_zero_of_mem_range_of_mul_eq_zero hAB hv, zero_add]
+    rw [LinearMap.add_apply,
+      LinearMap.mem_ker.mp (LinearMap.range_le_ker_iff.mpr hAB hv), zero_add]
     exact LinearMap.mem_range_self B _
   have hA'' : ∀ v ∈ LinearMap.range A, (A + B) v ∈ LinearMap.range A := hPmap ▸ hA'
   have hB'' : ∀ v ∈ LinearMap.range B, (A + B) v ∈ LinearMap.range B := hRmap ▸ hB'

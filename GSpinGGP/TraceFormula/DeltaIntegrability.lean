@@ -298,7 +298,7 @@ theorem exists_eventually_deltaGGP_bounds {x t₀ : ↥(GSpin d.QW)} (hx : d.IsG
         adV d.QW (X : CliffordAlgebra d.QW) v ∈ (LinearMap.ker (A - 1)).map W''.subtype := by
       rw [hKeq]; exact d.adV_mapsTo_movedSub_inf_ker ht₀ X
     rw [det_restrict_restrict hW hY hK']
-    exact congrArg absF (Steinberg.det_restrict_eq rfl hKeq _ _)
+    exact congrArg absF (det_restrict_congr rfl hKeq _ _)
   refine ⟨c, C, C', hc, ?_⟩
   have E2 := hcoe.eventually (eventually_specP_eq_expA_adV (F := F) d.QW)
   have E3 := hadT.eventually (eventually_map_expA_of_pow (F := F) (B := Module.End F ↥W'') φ)

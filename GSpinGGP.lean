@@ -276,6 +276,7 @@ import GSpinGGP.GGP.LeviStructure
 import GSpinGGP.GGP.LeviEmbeddingTopology
 import GSpinGGP.GGP.LeviLie
 import GSpinGGP.GGP.TorusEmbed
+import GSpinGGP.GGP.FixDescent
 import GSpinGGP.GGP.LeviDiagConj
 import GSpinGGP.GGP.LeviOpp
 import GSpinGGP.GGP.LeviPresentation

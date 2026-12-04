@@ -279,7 +279,7 @@ theorem exists_ratAt_lift_of_similitude {Q : QuadraticForm F V} (hQ : IsNondeg Q
       rw [map_add, map_add, map_add, map_add, huL_E e he, huL_B b hb, map_neg,
         huL_E _ (hwE e he), huL_B _ (hwB b hb)]
     refine (Steinberg.commute_iff_det_negFixedSub hQL uL hssu w hc).2 ?_
-    exact (Steinberg.det_restrict_eq rfl (hEm1.trans hE1.symm) _ _).trans hd1
+    exact (det_restrict_congr rfl (hEm1.trans hE1.symm) _ _).trans hd1
   -- Galois conjugates of `g`
   have hgk : ∀ w, specP _ g w = kL w := fun w => LinearMap.congr_fun hg2 w
   have hgal : ∀ σ : GalF F, ∃ t : GSpin (Q.baseChange Kb), (t = 1 ∨ t = uL) ∧
