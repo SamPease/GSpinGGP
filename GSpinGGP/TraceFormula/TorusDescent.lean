@@ -6,6 +6,7 @@ import GSpinGGP.TraceFormula.Interface
 import GSpinGGP.TraceFormula.GermTranslate
 import GSpinGGP.GGP.MovedCentralizer
 import GSpinGGP.Foundations.RankSemicontinuity
+import GSpinGGP.GGP.SemisimpleNbhd
 import GSpinGGP.Foundations.Determinant
 import GSpinGGP.Foundations.IsometrySemisimple
 import GSpinGGP.GGP.GSpinSemisimple
@@ -520,22 +521,8 @@ theorem deltaGGP_eq_absF_det_movedSub {x t : ↥(GSpin d.QW)} (hx : d.IsGammaElt
   set P : ↥(GSpin d.QW) → Module.End F (Fin d.m → F) :=
     fun g => (specP d.QW g : (Fin d.m → F) →ₗ[F] (Fin d.m → F)) with hPdef
   have htx : t ∈ d.torusOf x := hTt ▸ d.self_mem_torusOf t
-  have hss : Module.End.IsSemisimple (P x - 1) :=
-    Module.End.IsSemisimple.sub_of_commute (Commute.one_right _)
-      (isSemisimple_specP_of_isSS d.QW x hx.1) Module.End.isSemisimple_id
-  have hcompl : IsCompl (fixedSub x) (movedSub x) := isCompl_ker_range_of_isSemisimple hss
   have hfix : fixedSub t = fixedSub x := d.fixedSub_eq_of_torusOf_eq htx hTt
-  have hle : movedSub t ≤ movedSub x := by
-    rintro _ ⟨v, rfl⟩
-    have hv : v ∈ fixedSub x ⊔ movedSub x := hcompl.sup_eq_top ▸ Submodule.mem_top
-    obtain ⟨a, ha, u, hu, rfl⟩ := Submodule.mem_sup.mp hv
-    have ha' : (P t - 1) a = 0 := by
-      have := htx.2 a ha
-      simp only [LinearMap.sub_apply, one_apply_eq_self, sub_eq_zero]
-      exact this
-    show (P t - 1) (a + u) ∈ movedSub x
-    rw [map_add, ha', zero_add]
-    exact hmaps u hu
+  have hle : movedSub t ≤ movedSub x := d.movedSub_le_of_mem_torusOf hx.1 htx
   have heq : movedSub t = movedSub x := by
     refine Submodule.eq_of_le_of_finrank_eq hle ?_
     change Module.finrank F (LinearMap.range (P t - 1)) =
@@ -940,25 +927,6 @@ theorem exists_eq_mul_expA_nilpotent (c : ↥d.G) :
     have := d.lie.smul_mem (((m ^ k : ℕ) : F)⁻¹) hmem
     rwa [smul_smul, inv_mul_cancel₀ hne, one_smul] at this
   exact ⟨sG, hss, N, mem_lieCentralizer.mpr ⟨hNlie, hsN.eq⟩, ⟨n, hNn⟩, by rw [hexp1]; exact hau⟩
-
-/-- `t ↦ diag t` is continuous from `GSpin(W)(F)` to `C(W) × C(V)`. -/
-theorem continuous_coe_diag :
-    Continuous fun t : ↥(GSpin d.QW) => (((d.diag t : ↥d.G) : d.ambientˣ) : d.ambient) := by
-  have hval : Continuous fun t : ↥(GSpin d.QW) =>
-      ((t : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) :=
-    Units.continuous_val.comp continuous_subtypeVal
-  have hmap : Continuous (CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ)) :=
-    IsModuleTopology.continuous_of_linearMap
-      (CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ)).toLinearMap
-  exact hval.prodMk (hmap.comp hval)
-
-/-- `t ↦ diag t` is continuous from `GSpin(W)(F)` to `G(F)`. -/
-theorem continuous_diag : Continuous fun t : ↥(GSpin d.QW) => d.diag t := by
-  refine Continuous.subtype_mk (Units.continuous_iff.mpr ⟨continuous_coe_diag d, ?_⟩) _
-  have : Continuous fun t : ↥(GSpin d.QW) =>
-      (((d.diag t⁻¹ : ↥d.G) : d.ambientˣ) : d.ambient) :=
-    (continuous_coe_diag d).comp continuous_inv
-  simpa [map_inv] using this
 
 /-- **Translation by a small central semisimple `e^Y` preserves the germ** (an ingredient, not
 written out in the Thesis, of the proof of Thesis Prop 12.1.1(i)): if `diag t = diag x · e^Y`
