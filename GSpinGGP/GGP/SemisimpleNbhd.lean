@@ -25,6 +25,8 @@ Group-theoretic input for the descent of `m_{geom,s}` near a semisimple `x ∈ G
 * `exists_nhds_centralizer_diag_le`: `G_y ⊆ G_x` for `y ∈ Z(x)` near `x`, on
   `G = GSpin(W) × GSpin(V)`.
 * `exists_nhds_deltaGGP_eq`: `Δ(u) = Δ(x)` for `u ∈ T_x` near `x` (`F` non-archimedean).
+* `torusOf_fixMap_mul_gen`: `T_y = μ(T'_{y'}) · T_u` for `y = μ(y') u` with `G_y ⊆ G_x`.
+* `descended_mul_scalar`: `θ(ι(g') · diag(u))` depends on `u` only modulo the scalars.
 
 The two neighbourhood statements are the clauses "`G_y ⊆ G_x`" and "`G`-conjugate elements of
 `Z(x)` are `Z(x)`-conjugate up to `± x`" of a `G`-good neighbourhood (Thesis Prop 12.1.1, after
@@ -552,6 +554,15 @@ theorem torusOf_fixMap_mul_gen
           (Subgroup.mem_centralizer_singleton_iff.mp ht.1)
       · obtain ⟨w, -, rfl⟩ := d.exists_eq_fixIsoW_of_mem_fixedSub_fixMap_mul hx y' hu hfu hv
         exact htx.2 _ (d.fixIsoW_mem x w)
+
+/-- The condition `G_y ⊆ G_x` on `G = GSpin(W) × GSpin(V)` (along `diag`) implies it on
+`GSpin(W)`, as `torusOf_fixMap_mul_gen` takes it. -/
+theorem commute_of_commute_diag {y : ↥(GSpin d.QW)}
+    (h : ∀ g : ↥d.G, g * d.diag y = d.diag y * g → g * d.diag x = d.diag x * g)
+    (g : ↥(GSpin d.QW)) (hg : g * y = y * g) : g * x = x * g := by
+  have := h (d.diag g) (by rw [← map_mul, ← map_mul, hg])
+  rw [← map_mul, ← map_mul] at this
+  simpa [diag, fst_pair] using congrArg d.fst this
 
 end GGPData
 

@@ -24,8 +24,7 @@ Proof (a Sylvester operator): `ad s = L_s − R_s` is semisimple, so `A = ker (a
 and `z` commute with `s`, `T_{y,z}` commutes with `ad s`, so it preserves both summands; then
 `T_{y,z} g = 0` forces the `R`-component of `g` to vanish.
 
-This replaces a Newton/Hensel argument (the conjugation-equivariant limit of Newton's iteration
-for the minimal polynomial of `s`): only the semicontinuity of the rank is used.
+Only the semicontinuity of the rank is used; no Newton iteration is needed.
 -/
 
 open Filter Topology Module
