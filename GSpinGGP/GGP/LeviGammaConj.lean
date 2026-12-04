@@ -33,6 +33,11 @@ centre, while a nontrivial `GL`-part would give an unbounded one-parameter subgr
   `t ∈ Γ(G,H)`, for its image in `GSpin(V)` and for their conjugates.
 * `GGPData.conj_mem_range_map_fst`, `GGPData.conj_mem_range_map_snd`: the two factors of a
   `G(F)`-conjugate of `(t, t)` lying in a flag Levi subgroup `M` of `G`.
+* `GGPData.FlagLeviDatum.mem_relConjClasses_diag_iff`: description of `X^M((t, t))` by the classes
+  of `(C(jW) a, C(jV) b)` with `C(jW) a ~ t` and `C(jV) b ~ incl t`.
+* `exists_isometryEquiv_conj_of_map_conj` (Witt step), `finite_conjClasses_map`: finitely many
+  `GSpin(Q₁)`-classes of `a` with `C(j) a` conjugate to a given semisimple element.
+* `GGPData.FlagLeviDatum.finite_relConjClasses`: `X^M((t, t))` is finite.
 -/
 
 noncomputable section
@@ -111,7 +116,8 @@ theorem specP_mem_movedSub_of_commute {x g : GSpin Q} (h : Commute (specP Q g) (
 variable (x : GSpin Q) (hc : IsCompl (movedSub x) (fixedSub x))
 
 /-- The map equal to `P(g)` on `V''_x` and to the identity on `V'_x` (helper for
-`fixes_basis_of_mem_flagLevi`; an isometry when `P(g)` commutes with `P(x)`). -/
+`fixes_basis_of_mem_flagLevi`, whose argument follows Waldspurger, arXiv 0904.0314, §7.2, p. 119;
+an isometry when `P(g)` commutes with `P(x)`: `movedPart_isometry`; sanity: `movedPart_one`). -/
 def movedPart (g : GSpin Q) : V →ₗ[K] V :=
   (specP Q g : V →ₗ[K] V) ∘ₗ (movedSub x).projection (fixedSub x) hc +
     (LinearMap.id - (movedSub x).projection (fixedSub x) hc)
