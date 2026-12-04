@@ -156,9 +156,10 @@ def BddCoeff (x : GSpin Q) : Prop :=
     ‖QuadraticMap.polar Q u' (specP Q g u)‖ ≤ R
 
 /-- **A semisimple element with bounded torus in a flag Levi subgroup has trivial `GL`-part**:
-`P(x)` fixes every basis vector of nonzero weight of the splitting.  (This is a variant of the argument of Waldspurger, arXiv 0904.0314, §7.2, p. 119, for special orthogonal
-groups, which goes through `g⁻¹ A_L g ⊆ Z_G(t)` and the anisotropy of `T`.)  Otherwise the projection `m ≠ 0` of
-`bᵢ` to `V''_x` is homogeneous of weight `w = wtᵢ ≠ 0`, and the one-weight cocharacter `T(s)`
+`P(x)` fixes every basis vector of nonzero weight of the splitting. (This is a variant of the
+argument of Waldspurger, arXiv 0904.0314, §7.2, p. 119, for special orthogonal groups, which goes
+through `g⁻¹ A_L g ⊆ Z_G(t)` and the anisotropy of `T`.) Otherwise the projection `m ≠ 0` of `bᵢ` to
+`V''_x` is homogeneous of weight `w = wtᵢ ≠ 0`, and the one-weight cocharacter `T(s)`
 (`IsFlagSplitting.exists_oneWt_lift`), which commutes with `P(x)`, acts on it by `s`; the square of
 "`P(T(s))` on `V''_x`, identity on `V'_x`" lies in `SO(V)`, lifts to the torus of `x`
 (`gspin_specP_surjective_SO`, `commute_of_commute_specP_of_fixes`) and acts on `m` by `s²`. -/
@@ -659,9 +660,10 @@ namespace GGPData
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {d : GGPData F}
 
 /-- **The `W`-component of a conjugate of `t ∈ Γ(G,H)` in a flag Levi subgroup**: if
-`g t g⁻¹ ∈ M_{F_W}` and the weight-zero space of the splitting is `im j`, then `g t g⁻¹` lies in
-the image of `GSpin(X) → GSpin(W)` (trivial `GL`-part; a variant of the argument of Waldspurger, arXiv 0904.0314, §7.2, p. 119, for special orthogonal
-groups, which goes through `g⁻¹ A_L g ⊆ Z_G(t)` and the anisotropy of `T`). -/
+`g t g⁻¹ ∈ M_{F_W}` and the weight-zero space of the splitting is `im j`, then `g t g⁻¹` lies in the
+image of `GSpin(X) → GSpin(W)` (trivial `GL`-part; a variant of the argument of Waldspurger, arXiv 0904.0314,
+§7.2, p. 119, for special orthogonal groups, which goes through `g⁻¹ A_L g ⊆ Z_G(t)` and the
+anisotropy of `T`). -/
 theorem conj_mem_range_map_fst (L : d.FlagLeviDatum) {X : Type*} [AddCommGroup X] [Module F X]
     [FiniteDimensional F X] {QX : QuadraticForm F X} (hX : IsNondeg QX) (j : QX →qᵢ d.QW)
     (h0 : wtSpan L.bW L.wtW 0 = LinearMap.range j.toLinearMap) {t : ↥(GSpin d.QW)}
@@ -687,10 +689,11 @@ theorem conj_mem_range_map_snd (L : d.FlagLeviDatum) {X : Type*} [AddCommGroup X
     (((d.bddCoeff_of_isGammaElt ht).map d.nondeg_QV _ d.nondeg).conj g) hg
 
 /-- **Every element of `X^M((t, t))` has trivial `GL`-part** (the first step of the class analysis
-in the proof of Thesis Lemma 7.3.1; a variant of the argument of Waldspurger, arXiv 0904.0314, §7.2, p. 119, for special orthogonal
-groups, which goes through `g⁻¹ A_L g ⊆ Z_G(t)` and the anisotropy of `T`): for `t ∈ Γ(G,H)` and a flag Levi datum whose weight-zero spaces are the
-images of isometric embeddings `jW : X_W → W`, `jV : X_V → V`, every element of `M(F)` that is
-`G(F)`-conjugate to `(t, t)` is `(C(jW) a, C(jV) b)` for some `a ∈ GSpin(X_W)`, `b ∈ GSpin(X_V)`. -/
+in the proof of Thesis Lemma 7.3.1; a variant of the argument of Waldspurger, arXiv 0904.0314, §7.2,
+p. 119, for special orthogonal groups, which goes through `g⁻¹ A_L g ⊆ Z_G(t)` and the anisotropy of
+`T`): for `t ∈ Γ(G,H)` and a flag Levi datum whose weight-zero spaces are the images of isometric
+embeddings `jW : X_W → W`, `jV : X_V → V`, every element of `M(F)` that is `G(F)`-conjugate to
+`(t, t)` is `(C(jW) a, C(jV) b)` for some `a ∈ GSpin(X_W)`, `b ∈ GSpin(X_V)`. -/
 theorem FlagLeviDatum.exists_pair_map_of_conj_diag (L : d.FlagLeviDatum) {XW XV : Type*}
     [AddCommGroup XW] [Module F XW] [FiniteDimensional F XW] [AddCommGroup XV] [Module F XV]
     [FiniteDimensional F XV] {QXW : QuadraticForm F XW} {QXV : QuadraticForm F XV}
@@ -840,8 +843,6 @@ with the weight-zero spaces themselves, embedded by inclusion; nondegenerate by
 theorem FlagLeviDatum.finite_relConjClasses_of_isGammaElt (L : d.FlagLeviDatum)
     {t : ↥(GSpin d.QW)} (ht : d.IsGammaElt t) :
     (relConjClasses L.Mamb d.G ((d.diag t : ↥d.G) : d.ambientˣ)).Finite := by
-  have := L.fintypeW
-  have := L.fintypeV
   exact L.finite_relConjClasses (isNondeg_comp_wtSpan_zero d.nondeg L.hsW.orth)
     (isNondeg_comp_wtSpan_zero d.nondeg_QV L.hsV.orth)
     ⟨(wtSpan L.bW L.wtW 0).subtype, fun _ => rfl⟩ ⟨(wtSpan L.bV L.wtV 0).subtype, fun _ => rfl⟩
