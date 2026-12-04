@@ -12,11 +12,10 @@ The facts from Arthur's elliptic theory used by `TraceFormula/Spectral.lean`.  N
 verbatim in the literature (each is a composite of, or an adaptation of, published results; see
 the docstrings), so each is a `sorry` theorem naming its exact ingredients.  They are stated for the objects of `GGP/Levi.lean` §6–§7: normalized
 parabolic induction `parInd` (a real definition) and `R_ind(G, η)` (`Rind`, defined at the level of
-characters).
+characters).  The statement that a virtual representation with the character of `i_P^G(σ)` has
+the multiplicity of `i_P^G(σ)`, `hc_vMult_eq_mult_parInd`, is proved in
+`TraceFormula/ParIndSmoothFiniteLength.lean`.
 
-* `hc_vMult_eq_mult_parInd` (Harish-Chandra: finite length of `i_P^G(σ)`, linear independence of
-  characters): a virtual representation with the character of `i_P^G(σ)` has the multiplicity of
-  `i_P^G(σ)`.
 * `vanDijk_charG_parInd_ell` (van Dijk 1972; BP (3.4.3)): induced characters vanish on the elliptic
   regular set.
 * `arthur_mem_Rind_of_vChar_ell` (Arthur, Acta Math. 171 (1993); BP §2.7, (2.7.1)): a virtual
@@ -38,43 +37,6 @@ set_option linter.unusedSectionVars false
 namespace GSpinGGP
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
-
-/-- **The multiplicity of an induced representation is that of its class in `R_temp`**
-(Harish-Chandra; BP §2.2, §2.7).  Finite length of `i_P^G(σ)` for `σ` admissible of finite length:
-Casselman, *Introduction to the theory of admissible representations of `p`-adic reductive groups*
-(1995 notes), Corollary of the Corollary 6.3.8, p. 60; Renard, *Représentations des groupes
-réductifs `p`-adiques*, VI.5.4.  Linear independence of the characters of inequivalent irreducible
-admissible representations: Casselman, Prop. 2.3.1, p. 25; Renard III.1.13.  For `P` proper and `σ` tempered with central character `η`, `i_P^G(σ)` is a finite
-orthogonal sum `⊕ n_c π_c` of irreducible tempered representations, each with central character
-`η` on `A_G(F)`.  If a virtual representation `Π ∈ R_temp(G, η)` has the character of `i_P^G(σ)` on
-`G_reg(F)`, then `Π = Σ n_c [π_c]` (Harish-Chandra's linear independence of the characters of
-inequivalent irreducible admissible representations, together with the local integrability of
-characters, which makes equality on `G_reg(F)` an equality of distributions), and
-`m(Π) = Σ n_c m(π_c) = m(i_P^G(σ))` (additivity of `Hom_H(·^∞, ξ)` over finite direct sums; each
-`m(π_c) ≤ 1` by `emoryTakeda_mult_le_one`, so `m(i_P^G(σ))` is finite).
-
-Hidden second input: `vMult` takes `ℕ∞.toNat` constituent by
-constituent while the right-hand side takes it of the total, and these agree only because every
-`m(π_c)` is finite.  That finiteness is not Harish-Chandra's: it is multiplicity at most one for
-irreducible tempered representations (`emoryTakeda_mult_le_one`, a theorem from Pan Yan's cited
-Theorem 1.1, on the same path).  No hypothesis `m(i_P^G(σ)) ≠ ∞` is added, because it could not be
-discharged from `emoryTakeda_mult_le_one` (which is for irreducible `π`) without this very
-decomposition.  `K` in `ParIndData` may be any compact open subgroup with `G(F) = P(F) K`
-(`dg = dp dk` holds for each).
-
-Degenerate cases: if `G` has no proper parabolic subgroup (e.g. `toyData`) nothing is asserted.
-If `charG (parInd D)` were `0` on `G_reg(F)` (the junk value of `characterOn`), the hypothesis
-forces `Π = 0` by linear independence, and then `m(i_P^G(σ)) = 0` is what is asserted; this cannot
-occur for a genuine `i_P^G(σ) ≠ 0`, whose character is nonzero.
-
-**Status: `sorry`, not a literature axiom** (the statement is not verbatim in a source). A composite
-of Harish-Chandra's finite decomposition of `i_P^G(σ)`, the linear independence of characters, and
-`emoryTakeda_mult_le_one`, as explained above. -/
-theorem hc_vMult_eq_mult_parInd (ψ : NontrivialAddChar F) (d : GGPData F) (η : CentralCharOn d)
-    (D : d.ParIndData) (hD : d.IsTempIndData η D) (P : VirtualTemp d η)
-    (hP : Set.EqOn (vChar d P) (charG d (d.parInd D)) (regularSet d.G d.lie)) :
-    vMult ψ d P = ((mult ψ d (d.parInd D)).toNat : ℂ) := by
-  sorry
 
 /-- **Van Dijk's formula: induced characters vanish on the elliptic set** (G. van Dijk,
 *Computation of certain induced characters of `p`-adic groups*, Math. Ann. 199 (1972), 229–240;

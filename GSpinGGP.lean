@@ -76,6 +76,7 @@ import GSpinGGP.Literature.Fourier
 import GSpinGGP.Literature.HarishChandra
 import GSpinGGP.Literature.SmoothRepresentations
 import GSpinGGP.Literature.SmoothRepresentationsLevi
+import GSpinGGP.Literature.ParabolicInductionFiniteLength
 import GSpinGGP.GGP.UnitaryCharacters
 import GSpinGGP.GGP.MultOne
 import GSpinGGP.GGP.Germs

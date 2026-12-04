@@ -34,6 +34,18 @@ For $P$ proper and $\sigma$ tempered, $\theta_{i_P^G\sigma}$ vanishes on $\ellre
 Not verbatim in the literature (adapted from, or derived from, published results); not yet formalized. Ingredients: \ingredients{\cite{vD72}; \cite{BP}, (3.4.2)/(3.4.3) = Thesis (3.5.3.2)}
 \end{proof}
 
+\begin{literature}[Parabolic induction preserves finite length]
+\label{LIT-casselman_isFiniteLength_smoothInd}
+\lean{GSpinGGP.casselman_isFiniteLength_smoothInd}
+\leanok
+\uses{G, GGPData, UnitaryRep}
+For a flag stabilizer $P$ with Levi quotient $M=P/U$ and a unitary representation $\sigma$ of $M$ whose smooth
+part $\sigma^\infty$ is irreducible and admissible, the normalized smooth induction $i_P^G(\sigma^\infty)$ has
+finite length.
+
+\assumedfrom{Casselman, notes (1995), Corollary of the Corollary 6.3.8, p.~60; Renard, VI.6.2}
+\end{literature}
+
 \begin{theorem}[Multiplicity of an induced representation]
 \label{hc_vMult_eq_mult_parInd}
 \lean{GSpinGGP.hc_vMult_eq_mult_parInd}
@@ -42,7 +54,15 @@ Not verbatim in the literature (adapted from, or derived from, published results
 If a virtual representation $\Pi$ has the character of $i_P^G(\sigma)$ on $\Greg(F)$, then $m(\Pi)=m(i_P^G\sigma)$.
 \end{theorem}
 \begin{proof}
-Not verbatim in the literature (adapted from, or derived from, published results); not yet formalized. Ingredients: \ingredients{Harish-Chandra (linear independence of characters); \cite{WalPl}, \S III.4, \S VII; \cite{BP}, \S2.2, \S2.7}
+\leanok
+\uses{LIT-casselman_isFiniteLength_smoothInd, smoothRep_isIrreducible_isAdmissible}
+$\sigma^\infty$ is irreducible and admissible (Cartier, Cor.~2.3, for the Levi, and the argument for
+$\pi^\infty$ above), so $i_P^G(\sigma^\infty)$, which is the space of smooth vectors of $i_P^G(\sigma)$, has
+finite length. Hence $i_P^G(\sigma)$ is a finite orthogonal sum of irreducible representations $\pi_i$;
+$m$ and the character are additive over it, linear independence of the characters of inequivalent
+irreducible admissible representations (\cite{WalPl}, \S III.4; Casselman, Prop.~2.3.1) identifies $\Pi$ with
+$\sum_i[\pi_i]$ up to equivalence, and $m(\pi_i)\le1$ (multiplicity one) makes the $\mathbb N$-valued
+bookkeeping exact.
 \end{proof}
 
 \begin{theorem}[Vanishing elliptic character means properly induced]
