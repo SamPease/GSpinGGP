@@ -205,6 +205,23 @@ theorem wtSpan_zero_eq_of_wtSpan_eq (hQ : IsNondeg Q)
   · have := eq_zero_of_wtSpan_zero_eq hQ horth horth' hu' hne
     rw [hu', this]
 
+
+/-- The weight-zero space of a splitting basis with `b(bᵢ, bⱼ) = 0` unless `wtᵢ + wtⱼ = 0` is
+nondegenerate (it is orthogonal to the basis vectors of nonzero weight). -/
+theorem isNondeg_comp_wtSpan_zero (hQ : IsNondeg Q)
+    (horth : ∀ i j, wt i + wt j ≠ 0 → bform Q (b i) (b j) = 0) :
+    IsNondeg (Q.comp (wtSpan b wt 0).subtype) := by
+  have := Fintype.ofFinite ι
+  refine (isNondeg_iff _).2 fun m hm => Subtype.ext ((isNondeg_iff Q).1 hQ m fun v => ?_)
+  rw [← b.sum_repr v, map_sum]
+  refine Finset.sum_eq_zero fun i _ => ?_
+  rw [map_smul]
+  by_cases hi : wt i = 0
+  · have hbi : b i ∈ wtSpan b wt 0 := hi ▸ basis_mem_wtSpan i
+    rw [show bform Q m (b i) = 0 by
+      rw [← bform_comp_subtype Q _ m ⟨b i, hbi⟩]; exact hm ⟨b i, hbi⟩, smul_zero]
+  · rw [bform_eq_zero_of_mem_wtSpan horth m.2 (basis_mem_wtSpan i) (by omega), smul_zero]
+
 end WtSpanQ
 
 /-! ### Reindexing and rescaling a basis -/

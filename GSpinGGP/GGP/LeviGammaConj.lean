@@ -20,7 +20,8 @@ Lemme (ii), p. 15; used in the proof of Thesis Lemma 7.3.1) sums over the set `X
 special orthogonal groups: Waldspurger, arXiv 0904.0314, §7.2, p. 119) is that such a conjugate
 has trivial `GL`-part: it acts trivially on every nonzero weight space, hence lies in the image
 of `GSpin` of the weight-zero space.  The reason is that the torus `T_t(F)` is compact modulo the
-centre, while a nontrivial `GL`-part would give an unbounded one-parameter subgroup of it.
+centre, while a nontrivial `GL`-part would give an unbounded one-parameter subgroup of it (a
+variant of Waldspurger's argument, which goes through `g⁻¹ A_L g ⊆ Z_G(t)` instead).
 
 ## Main results
 
@@ -37,7 +38,8 @@ centre, while a nontrivial `GL`-part would give an unbounded one-parameter subgr
   of `(C(jW) a, C(jV) b)` with `C(jW) a ~ t` and `C(jV) b ~ incl t`.
 * `exists_isometryEquiv_conj_of_map_conj` (Witt step), `finite_conjClasses_map`: finitely many
   `GSpin(Q₁)`-classes of `a` with `C(j) a` conjugate to a given semisimple element.
-* `GGPData.FlagLeviDatum.finite_relConjClasses`: `X^M((t, t))` is finite.
+* `GGPData.FlagLeviDatum.finite_relConjClasses`, `..._of_isGammaElt`: `X^M((t, t))` is finite
+  (for every flag Levi datum).
 -/
 
 noncomputable section
@@ -55,46 +57,13 @@ variable {R E : Type*} [Ring R] [AddCommGroup E] [Module R E] {p q : Submodule R
 /-- The projection onto `p` along `q` commutes with an endomorphism preserving `p` and `q`. -/
 theorem projection_apply_of_mapsTo (hpq : IsCompl p q) {T : E →ₗ[R] E}
     (hp : ∀ v ∈ p, T v ∈ p) (hq : ∀ v ∈ q, T v ∈ q) (v : E) :
-    p.projection q hpq (T v) = T (p.projection q hpq v) := by
-  have h1 := Submodule.projection_apply_mem hpq v
-  have h2 := Submodule.sub_projection_mem hpq v
-  conv_lhs => rw [show v = p.projection q hpq v + (v - p.projection q hpq v) by abel]
-  rw [map_add, map_add, Submodule.projection_apply_of_mem_left hpq (hp _ h1),
-    Submodule.projection_apply_of_mem_right hpq (hq _ h2), add_zero]
+    p.projection q hpq (T v) = T (p.projection q hpq v) :=
+  LinearMap.congr_fun ((LinearMap.IsIdempotentElem.commute_iff
+    (Submodule.isIdempotentElem_projection hpq)).2
+    ⟨(Submodule.range_projection hpq).symm ▸ (Module.End.mem_invtSubmodule _).2 hp,
+      (Submodule.ker_projection hpq).symm ▸ (Module.End.mem_invtSubmodule _).2 hq⟩).eq v
 
 end Projection
-
-/-! ## 2. Weight-diagonal endomorphisms -/
-
-section WtDiag
-
-variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
-variable {ι : Type*} [Finite ι] {b : Basis ι K V} {wt : ι → ℤ}
-
-/-- An endomorphism acting on each basis vector by a scalar depending only on its weight acts by
-that scalar on every homogeneous vector. -/
-theorem apply_of_isHomog {E : V →ₗ[K] V} {c : ℤ → K} (hE : ∀ i, E (b i) = c (wt i) • b i)
-    {v : V} {w : ℤ} (hv : IsHomog b wt v w) : E v = c w • v := by
-  classical
-  have := Fintype.ofFinite ι
-  conv_lhs => rw [← b.sum_repr v]
-  conv_rhs => rw [← b.sum_repr v]
-  rw [map_sum, Finset.smul_sum]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  by_cases hwi : wt i = w
-  · rw [map_smul, hE, hwi, smul_comm]
-  · rw [hv i hwi, zero_smul, map_zero, smul_zero]
-
-/-- A weight-diagonal endomorphism commutes with `P(g)` for `g` in the Levi subgroup. -/
-theorem commute_of_mem_flagLevi [Invertible (2 : K)] {Q : QuadraticForm K V} {g : GSpin Q}
-    (hg : g ∈ flagLevi (Q := Q) b wt) {E : V →ₗ[K] V} {c : ℤ → K}
-    (hE : ∀ i, E (b i) = c (wt i) • b i) :
-    E ∘ₗ (specP Q g : V →ₗ[K] V) = (specP Q g : V →ₗ[K] V) ∘ₗ E := by
-  refine b.ext fun i => ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, hE, map_smul]
-  exact apply_of_isHomog hE (mem_flagLevi_iff.1 hg i)
-
-end WtDiag
 
 /-! ## 3. Bounded tori and the trivial `GL`-part -/
 
@@ -104,20 +73,13 @@ variable {K : Type*} [Field K] [Invertible (2 : K)]
 variable {V : Type*} [AddCommGroup V] [Module K V]
 variable {Q : QuadraticForm K V}
 
-/-- An element whose image commutes with `P(x)` preserves `V''_x = Im(P(x) − 1)`. -/
-theorem specP_mem_movedSub_of_commute {x g : GSpin Q} (h : Commute (specP Q g) (specP Q x))
-    {v : V} (hv : v ∈ movedSub x) : specP Q g v ∈ movedSub x := by
-  obtain ⟨y, rfl⟩ := hv
-  refine ⟨specP Q g y, ?_⟩
-  have := congrArg (fun e : V ≃ₗ[K] V => e y) h.eq
-  simp only [mul_apply_eq_comp] at this
-  simp only [LinearMap.sub_apply, LinearEquiv.coe_coe, LinearMap.id_apply, map_sub, this]
-
 variable (x : GSpin Q) (hc : IsCompl (movedSub x) (fixedSub x))
 
 /-- The map equal to `P(g)` on `V''_x` and to the identity on `V'_x` (helper for
 `fixes_basis_of_mem_flagLevi`, whose argument follows Waldspurger, arXiv 0904.0314, §7.2, p. 119;
-an isometry when `P(g)` commutes with `P(x)`: `movedPart_isometry`; sanity: `movedPart_one`). -/
+an isometry when `P(g)` commutes with `P(x)`: `movedPart_isometry`; sanity: `movedPart_one`).
+Not `sumEnd` of `Foundations/SoSplit`: that needs `P(g)` to preserve `V''_x`, so it would depend on
+a commutation proof, while here `g` ranges over all of `GSpin(V)` (`movedPart_movedPart`). -/
 def movedPart (g : GSpin Q) : V →ₗ[K] V :=
   (specP Q g : V →ₗ[K] V) ∘ₗ (movedSub x).projection (fixedSub x) hc +
     (LinearMap.id - (movedSub x).projection (fixedSub x) hc)
@@ -141,7 +103,8 @@ theorem movedPart_movedPart {g h : GSpin Q} (hh : Commute (specP Q h) (specP Q x
   set ρ := (movedSub x).projection (fixedSub x) hc
   have h1 : ρ (specP Q h (ρ v)) = specP Q h (ρ v) :=
     Submodule.projection_apply_of_mem_left hc
-      (specP_mem_movedSub_of_commute hh (Submodule.projection_apply_mem hc v))
+      (mapsTo_range_sub_one_of_commute (Steinberg.commute_toLinearMap hh) _
+        (Submodule.projection_apply_mem hc v))
   have h2 : ρ (v - ρ v) = 0 :=
     Submodule.projection_apply_of_mem_right hc (Submodule.sub_projection_mem hc v)
   simp only [movedPart_apply]
@@ -160,14 +123,16 @@ theorem movedPart_isometry {g : GSpin Q} (hg : Commute (specP Q g) (specP Q x)) 
   have ha : v - ρ v ∈ fixedSub x := Submodule.sub_projection_mem hc v
   have horth : ∀ m ∈ movedSub x, QuadraticMap.polar Q m (v - ρ v) = 0 := fun m hm' => by
     rw [polar_eq_two_mul_bform, bform_comm, fixedSub_orthogonal_movedSub x _ ha _ hm', mul_zero]
-  rw [movedPart_apply, QuadraticMap.map_add Q, horth _ (specP_mem_movedSub_of_commute hg hm),
+  have hgm : specP Q g (ρ v) ∈ movedSub x :=
+    mapsTo_range_sub_one_of_commute (Steinberg.commute_toLinearMap hg) _ hm
+  rw [movedPart_apply, QuadraticMap.map_add Q, horth _ hgm,
     specP_isometry]
   conv_rhs => rw [show v = ρ v + (v - ρ v) by abel, QuadraticMap.map_add Q, horth _ hm]
 
 theorem movedPart_comm {g : GSpin Q} (hg : Commute (specP Q g) (specP Q x)) (v : V) :
     movedPart x hc g (specP Q x v) = specP Q x (movedPart x hc g v) := by
   have hρ := projection_apply_of_mapsTo hc (T := (specP Q x : V →ₗ[K] V))
-    (fun v hv => specP_mem_movedSub_of_commute (Commute.refl _) hv)
+    (fun v hv => mapsTo_range_sub_one_of_commute (Commute.refl _) _ hv)
     (fun v hv => mapsTo_fixedSub_of_commute (Commute.refl _) v hv) v
   simp only [LinearEquiv.coe_coe] at hρ
   have hgx := congrArg (fun e : V ≃ₗ[K] V => e ((movedSub x).projection (fixedSub x) hc v)) hg.eq
@@ -191,8 +156,8 @@ def BddCoeff (x : GSpin Q) : Prop :=
     ‖QuadraticMap.polar Q u' (specP Q g u)‖ ≤ R
 
 /-- **A semisimple element with bounded torus in a flag Levi subgroup has trivial `GL`-part**:
-`P(x)` fixes every basis vector of nonzero weight of the splitting.  (Waldspurger, arXiv
-0904.0314, §7.2, p. 119, for special orthogonal groups.)  Otherwise the projection `m ≠ 0` of
+`P(x)` fixes every basis vector of nonzero weight of the splitting.  (This is a variant of the argument of Waldspurger, arXiv 0904.0314, §7.2, p. 119, for special orthogonal
+groups, which goes through `g⁻¹ A_L g ⊆ Z_G(t)` and the anisotropy of `T`.)  Otherwise the projection `m ≠ 0` of
 `bᵢ` to `V''_x` is homogeneous of weight `w = wtᵢ ≠ 0`, and the one-weight cocharacter `T(s)`
 (`IsFlagSplitting.exists_oneWt_lift`), which commutes with `P(x)`, acts on it by `s`; the square of
 "`P(T(s))` on `V''_x`, identity on `V'_x`" lies in `SO(V)`, lifts to the torus of `x`
@@ -417,17 +382,6 @@ theorem mem_fixedSub_of_forall_polar (hQ : IsNondeg Q) (x : GSpin Q) {v : V}
   conv_lhs => rw [← h]
   exact specP_inv_apply_apply x v
 
-omit [FiniteDimensional F V] in
-/-- `V''_x` is nondegenerate for semisimple `x` (it is orthogonal to `V'_x` and complementary to
-it). -/
-theorem isNondeg_movedSub (hQ : IsNondeg Q) (x : GSpin Q)
-    (hc : IsCompl (fixedSub x) (movedSub x)) : IsNondeg (Q.comp (movedSub x).subtype) := by
-  refine (isNondeg_iff _).2 fun m hm => Subtype.ext ((isNondeg_iff Q).1 hQ m fun v => ?_)
-  obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.1 (hc.sup_eq_top ▸ Submodule.mem_top (x := v))
-  have h1 : bform Q m a = 0 := by rw [bform_comm]; exact fixedSub_orthogonal_movedSub x a ha m m.2
-  have h2 : bform Q m b = 0 := by rw [← bform_comp_subtype Q _ m ⟨b, hb⟩]; exact hm ⟨b, hb⟩
-  rw [map_add, h1, h2, add_zero]
-
 /-- **Conjugate images have orthogonally conjugate preimages** (the Witt step of the class count;
 cf. Waldspurger, arXiv 0904.0314, §7.2, p. 119, for special orthogonal groups): if
 `C(j)(a₀)` and `C(j)(a)` are conjugate in `GSpin(V₂)` and `a₀` is semisimple, then `P(a₀)` and
@@ -495,13 +449,14 @@ theorem exists_isometryEquiv_conj_of_map_conj (hQ₁ : IsNondeg Q₁) (j : Q₁ 
         rw [← j.map_app, hfj _ m.2, specP_isometry, j.map_app] }
   have hc₀ := isCompl_fixedSub_movedSub a₀ (fixedSub_inf_movedSub_of_isSS a₀ hss₀)
   have hnd : (Q₁.restrict M₀).Nondegenerate :=
-    (isNondeg_iff_nondegenerate _).1 (isNondeg_movedSub hQ₁ a₀ hc₀)
+    (isNondeg_iff_nondegenerate _).1 (isNondeg_comp_subtype (fun u hu w hw => by
+      rw [bform_comm]; exact fixedSub_orthogonal_movedSub a₀ w hw u hu) hQ₁ hc₀.symm)
   obtain ⟨e, he⟩ := QuadraticMap.IsometryEquiv.exists_extension fe hnd
   have hem : ∀ m ∈ M₀, e m = f m := fun m hm => he ⟨m, hm⟩
   refine ⟨e, fun v => ?_⟩
   obtain ⟨u, hu, m, hm, rfl⟩ := Submodule.mem_sup.1 (hc₀.sup_eq_top ▸ Submodule.mem_top (x := v))
   have hPm : specP Q₁ a₀ m ∈ M₀ :=
-    specP_mem_movedSub_of_commute (Commute.refl _) hm
+    mapsTo_range_sub_one_of_commute (Commute.refl _) _ hm
   have hu' : specP Q₁ a₀ u = u := by rw [mem_fixedSub_iff, LinearEquiv.coe_coe] at hu; exact hu
   -- the fixed part goes to `V'_a`
   have heu : e u ∈ fixedSub a := by
@@ -705,8 +660,8 @@ variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {d : GGPData F}
 
 /-- **The `W`-component of a conjugate of `t ∈ Γ(G,H)` in a flag Levi subgroup**: if
 `g t g⁻¹ ∈ M_{F_W}` and the weight-zero space of the splitting is `im j`, then `g t g⁻¹` lies in
-the image of `GSpin(X) → GSpin(W)` (trivial `GL`-part; Waldspurger, arXiv 0904.0314, §7.2,
-p. 119, for special orthogonal groups). -/
+the image of `GSpin(X) → GSpin(W)` (trivial `GL`-part; a variant of the argument of Waldspurger, arXiv 0904.0314, §7.2, p. 119, for special orthogonal
+groups, which goes through `g⁻¹ A_L g ⊆ Z_G(t)` and the anisotropy of `T`). -/
 theorem conj_mem_range_map_fst (L : d.FlagLeviDatum) {X : Type*} [AddCommGroup X] [Module F X]
     [FiniteDimensional F X] {QX : QuadraticForm F X} (hX : IsNondeg QX) (j : QX →qᵢ d.QW)
     (h0 : wtSpan L.bW L.wtW 0 = LinearMap.range j.toLinearMap) {t : ↥(GSpin d.QW)}
@@ -732,8 +687,8 @@ theorem conj_mem_range_map_snd (L : d.FlagLeviDatum) {X : Type*} [AddCommGroup X
     (((d.bddCoeff_of_isGammaElt ht).map d.nondeg_QV _ d.nondeg).conj g) hg
 
 /-- **Every element of `X^M((t, t))` has trivial `GL`-part** (the first step of the class analysis
-in the proof of Thesis Lemma 7.3.1; Waldspurger, arXiv 0904.0314, §7.2, p. 119, for special
-orthogonal groups): for `t ∈ Γ(G,H)` and a flag Levi datum whose weight-zero spaces are the
+in the proof of Thesis Lemma 7.3.1; a variant of the argument of Waldspurger, arXiv 0904.0314, §7.2, p. 119, for special orthogonal
+groups, which goes through `g⁻¹ A_L g ⊆ Z_G(t)` and the anisotropy of `T`): for `t ∈ Γ(G,H)` and a flag Levi datum whose weight-zero spaces are the
 images of isometric embeddings `jW : X_W → W`, `jV : X_V → V`, every element of `M(F)` that is
 `G(F)`-conjugate to `(t, t)` is `(C(jW) a, C(jV) b)` for some `a ∈ GSpin(X_W)`, `b ∈ GSpin(X_V)`. -/
 theorem FlagLeviDatum.exists_pair_map_of_conj_diag (L : d.FlagLeviDatum) {XW XV : Type*}
@@ -878,6 +833,19 @@ theorem FlagLeviDatum.finite_relConjClasses (L : d.FlagLeviDatum) {XW XV : Type*
   refine congrArg Subtype.val ?_
   rw [← map_inv, ← map_mul, ← map_mul, Prod.inv_mk, Prod.mk_mul_mk, Prod.mk_mul_mk, ← map_inv,
     ← map_mul, ← map_mul, ← map_inv, ← map_mul, ← map_mul, hk, hk']
+
+/-- **`X^M((t, t))` is finite for every flag Levi datum** (`FlagLeviDatum.finite_relConjClasses`
+with the weight-zero spaces themselves, embedded by inclusion; nondegenerate by
+`isNondeg_comp_wtSpan_zero`). -/
+theorem FlagLeviDatum.finite_relConjClasses_of_isGammaElt (L : d.FlagLeviDatum)
+    {t : ↥(GSpin d.QW)} (ht : d.IsGammaElt t) :
+    (relConjClasses L.Mamb d.G ((d.diag t : ↥d.G) : d.ambientˣ)).Finite := by
+  have := L.fintypeW
+  have := L.fintypeV
+  exact L.finite_relConjClasses (isNondeg_comp_wtSpan_zero d.nondeg L.hsW.orth)
+    (isNondeg_comp_wtSpan_zero d.nondeg_QV L.hsV.orth)
+    ⟨(wtSpan L.bW L.wtW 0).subtype, fun _ => rfl⟩ ⟨(wtSpan L.bV L.wtV 0).subtype, fun _ => rfl⟩
+    (Submodule.range_subtype _).symm (Submodule.range_subtype _).symm ht
 
 end GGPData
 
