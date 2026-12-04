@@ -200,13 +200,9 @@ variable {V : Type*} [AddCommGroup V] [Module F V] [Module.Finite F V]
 /-- `𝔫_F ⊆ 𝔭⁰_F`: a flag-raising element of `so(V)` stabilizes the flag. -/
 theorem lieFlagUnip_le_lieFlagStab {Q : QuadraticForm F V} (Fl : IsotropicFlag Q) :
     lieFlagUnip Fl ≤ lieFlagStab Fl := by
-  rintro X ⟨hX0, hX1, -⟩
-  refine ⟨hX0, fun i v hv => ?_⟩
-  rcases Fin.eq_zero_or_eq_succ i with rfl | ⟨j, rfl⟩
-  · rw [Fl.sub_zero, Submodule.mem_bot] at hv
-    subst hv
-    simp
-  · exact Fl.strictMono.monotone (Fin.castSucc_le_succ j) (hX1 j v hv)
+  intro X hX
+  rw [lieFlagStab_eq]
+  exact ⟨flagUnipLie_le_flagStabLie Fl hX, hX.1⟩
 
 end FlagLie
 

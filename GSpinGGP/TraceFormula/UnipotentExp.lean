@@ -116,7 +116,7 @@ theorem log_mem_lieFlagUnip {Fl : IsotropicFlag Q} {u : GSpin Q} (hu : u ∈ fla
     exact ⟨k, by rw [LinearMap.pow_mulLeft, hk]; ext; simp⟩
   have hstabZ : ∀ i, ∀ w ∈ Fl.sub i, specP Q u w - w ∈ Fl.sub i := fun i w hw =>
     sub_mem (flagStab_mapsTo hstab i hw) hw
-  refine ⟨⟨hgspin, htr⟩, fun i v hv => ?_, fun v hv => ?_⟩
+  refine mem_lieFlagUnip.2 ⟨⟨hgspin, htr⟩, fun i v hv => ?_, fun v hv => ?_⟩
   · apply mem_of_ι_mem_map (Q := Q)
     rw [ι_adV hgspin]
     exact hcomm _ _ (h1 i) (hstabZ _) v hv

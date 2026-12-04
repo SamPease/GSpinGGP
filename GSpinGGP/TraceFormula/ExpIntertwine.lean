@@ -153,7 +153,7 @@ theorem eventually_mul_mem_flagUnipSO (Fl : IsotropicFlag Q) :
   have e4 := (hc4.tendsto' 0 0
     (by rw [Prod.fst_zero, Prod.snd_zero, add_zero, map_zero])).eventually hUI'
   filter_upwards [e1, e2, e3, e4] with p hp1 hp2 hp3 hp4 hA hAflag hN a b ha hb
-  obtain ⟨hN0, hN1, hN2⟩ := hN
+  obtain ⟨hN0, hN1, hN2⟩ := mem_lieFlagUnip.1 hN
   have hNgs : p.2 ∈ gspin Q := hN0.1
   set A := adV Q p.1 with hAdef
   set N := adV Q p.2 with hNdef
@@ -191,76 +191,11 @@ theorem eventually_mul_mem_flagUnipSO (Fl : IsotropicFlag Q) :
 
 /-- **`𝔫_F ⊆ C(V)_{≥1}`**: an element `Z` of the nilpotent radical `𝔫_F` of the parabolic
 subalgebra of an isotropic flag has positive weight for the weight filtration of `C(V)` attached
-to the flag (the Lie-algebra form of `sub_one_mem_wtFil_of_mem_flagUnip`).  For small `t ≠ 0`,
-`e^{tZ} ∈ N_F^{SO}` (`eventually_mul_mem_flagUnipSO`), so `e^{tZ}` is a scalar plus positive
-weight (`exists_sub_algebraMap_mem_wtFil_of_raisesFil`); the scalars plus positive weight form a
-subalgebra, so `tZ` is in it (`exists_nhds_mem_of_expA_mem`), and the scalar is `0` since `tZ`
-and positive-weight elements (nilpotent) are traceless on `C(V)`. -/
+to the flag (the Lie-algebra form of `sub_one_mem_wtFil_of_mem_flagUnip`); this is
+`mem_wtFil_one_of_mem_flagUnipLie`, as `lieFlagUnip Fl` is `flagUnipLie Q Fl`. -/
 theorem mem_wtFil_one_of_mem_lieFlagUnip (hQ : IsNondeg Q) {Fl : IsotropicFlag Q}
-    {Z : CliffordAlgebra Q} (hZ : Z ∈ lieFlagUnip Fl) : Z ∈ wtFil Q (flagWt Fl) 1 := by
-  -- scalars plus positive weight
-  let T : Subalgebra F (CliffordAlgebra Q) :=
-    { carrier := {x | ∃ c : F, x - algebraMap F _ c ∈ wtFil Q (flagWt Fl) 1}
-      mul_mem' := by
-        rintro x y ⟨c, hc⟩ ⟨c', hc'⟩
-        refine ⟨c * c', ?_⟩
-        have e : x * y - algebraMap F _ (c * c') =
-            (x - algebraMap F _ c) * (y - algebraMap F _ c') + c • (y - algebraMap F _ c') +
-              c' • (x - algebraMap F _ c) := by
-          simp only [map_mul, Algebra.smul_def]
-          rw [show algebraMap F (CliffordAlgebra Q) c' * (x - algebraMap F _ c) =
-            (x - algebraMap F _ c) * algebraMap F (CliffordAlgebra Q) c' from
-            Algebra.commutes _ _]
-          noncomm_ring
-        rw [e]
-        refine add_mem (add_mem (wtFil_anti (by norm_num) (mul_mem_wtFil hc hc'))
-          (Submodule.smul_mem _ _ hc')) (Submodule.smul_mem _ _ hc)
-      add_mem' := by
-        rintro x y ⟨c, hc⟩ ⟨c', hc'⟩
-        refine ⟨c + c', ?_⟩
-        rw [map_add, add_sub_add_comm]
-        exact add_mem hc hc'
-      algebraMap_mem' := fun c => ⟨c, by simp⟩ }
-  obtain ⟨U₁, hU₁, hG⟩ := MovedPart.exists_nhds_expA_mem_GSpin (F := F) Q
-  obtain ⟨U₂, hU₂, hsub⟩ := exists_nhds_mem_of_expA_mem F (A := CliffordAlgebra Q)
-  have hcZ : Continuous fun t : F => t • Z := continuous_id.smul continuous_const
-  have hcp : Continuous fun t : F => ((0 : CliffordAlgebra Q), t • Z) :=
-    continuous_const.prodMk hcZ
-  have h0 : ∀ᶠ t in 𝓝 (0 : F), t • Z ∈ U₁ ∩ U₂ ∧
-      (((0 : CliffordAlgebra Q), t • Z) : CliffordAlgebra Q × CliffordAlgebra Q) ∈
-        {p | p.1 ∈ gspin Q → (∀ i, ∀ v ∈ Fl.sub i, adV Q p.1 v ∈ Fl.sub i) →
-          p.2 ∈ lieFlagUnip Fl →
-          ∀ a b : ↥(GSpin Q), ((a : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) = expA F (-p.1) →
-            ((b : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) = expA F (p.1 + p.2) →
-            a * b ∈ flagUnipSO Fl} :=
-    ((hcZ.tendsto' 0 0 (zero_smul F Z)).eventually (inter_mem hU₁ hU₂)).and
-      ((hcp.tendsto' 0 0 (by simp)).eventually (eventually_mul_mem_flagUnipSO Fl))
-  obtain ⟨t, ⟨⟨ht1, ht2⟩, ht3⟩, ht0⟩ := Filter.Eventually.exists (f := 𝓝[≠] (0 : F))
-    ((h0.filter_mono nhdsWithin_le_nhds).and self_mem_nhdsWithin)
-  have ht0' : t ≠ 0 := ht0
-  have htZ : t • Z ∈ lieFlagUnip Fl := Submodule.smul_mem _ t hZ
-  obtain ⟨b, hb⟩ := hG _ ht1 htZ.1.1
-  have hb1 : (1 * b : ↥(GSpin Q)) ∈ flagUnipSO Fl :=
-    ht3 (zero_mem _) (fun i v _ => by simp) htZ 1 b (by simp [expA_zero_eq_one]) (by simpa using hb)
-  rw [one_mul] at hb1
-  obtain ⟨c, hc⟩ := exists_sub_algebraMap_mem_wtFil_of_raisesFil hQ (g := b)
-    (fun w v hv => by simpa using Fl.specP_sub_mem_flagWt hb1 w v hv)
-  have hmem : t • Z ∈ T := hsub _ ht2 T (by rw [← hb]; exact ⟨c, hc⟩)
-  obtain ⟨c', hc'⟩ := hmem
-  -- the scalar is `0`: traces
-  have hnil := isNilpotent_of_mem_wtFil_one Fl.isWtFil hc'
-  have htr0 : cliffTrace Q (t • Z - algebraMap F _ c') = 0 :=
-    cliffTrace_eq_zero_of_isNilpotent Q hnil
-  have hZtr : cliffTrace Q (t • Z) = 0 := (htZ.1).2
-  rw [sub_eq_add_neg, cliffTrace_add, hZtr, ← neg_one_smul F (algebraMap F _ c'),
-    cliffTrace_smul, cliffTrace_algebraMap] at htr0
-  have hc0 : c' = 0 := by
-    have hn := cast_finrank_cliffordAlgebra_ne_zero Q
-    have : c' * (finrank F (CliffordAlgebra Q) : F) = 0 := by linear_combination -htr0
-    exact (mul_eq_zero.mp this).resolve_right hn
-  rw [hc0, map_zero, sub_zero] at hc'
-  have := Submodule.smul_mem _ t⁻¹ hc'
-  rwa [smul_smul, inv_mul_cancel₀ ht0', one_smul] at this
+    {Z : CliffordAlgebra Q} (hZ : Z ∈ lieFlagUnip Fl) : Z ∈ wtFil Q (flagWt Fl) 1 :=
+  mem_wtFil_one_of_mem_flagUnipLie hQ hZ
 
 end Flag
 
@@ -654,7 +589,7 @@ theorem eventually_exists_sub_algebraMap_mem_lieH0 :
     rw [← hW2e, add_sub_cancel_left]; exact hS₂'
   · change (W.2 - algebraMap F _ c₁) - φ (W.1 - algebraMap F _ c₁) ∈ lieFlagUnip d.flag
     rw [← hW2e, ← hW1e, add_sub_cancel_left, add_sub_cancel_left]
-    refine ⟨sub_mem hS₂' hφS₁, fun i v hv => ?_, fun v hv => ?_⟩
+    refine mem_lieFlagUnip.2 ⟨sub_mem hS₂' hφS₁, fun i v hv => ?_, fun v hv => ?_⟩
     · rw [had]; exact (mem_flagRaising.1 hI).1 i v hv
     · rw [had]; exact (mem_flagRaising.1 hI).2 v hv
 

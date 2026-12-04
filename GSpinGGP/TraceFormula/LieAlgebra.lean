@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.TraceFormula.Interface
 import GSpinGGP.GGP.Descent
+import GSpinGGP.GGP.ParabolicLie
 
 /-!
 # The Lie-algebra objects and the theorems of Waldspurger 2010 and Luo
@@ -110,30 +111,18 @@ section Flag
 variable {V : Type*} [AddCommGroup V] [Module F V] [Module.Finite F V]
 
 /-- **`𝔫_F = Lie(N_F)`**, the nilpotent radical of the parabolic subalgebra stabilizing an
-isotropic flag `0 = Z_0 ⊂ Z_1 ⊂ … ⊂ Z_k` (Thesis §5.1.2, §5.2): the `X ∈ so(V)` with
+isotropic flag `0 = Z_0 ⊂ Z_1 ⊂ … ⊂ Z_k` (Thesis §5.1.2, §5.2): the Lie algebra `flagUnipLie` of
+the unipotent radical, as a submodule.  By `mem_lieFlagUnip` it consists of the `X ∈ so(V)` with
 `X Z_{i+1} ⊆ Z_i` and `X (Z_k^⊥) ⊆ Z_k` (the Lie-algebra form of `flagUnipSO`). -/
 def lieFlagUnip {Q : QuadraticForm F V} (Fl : IsotropicFlag Q) :
-    Submodule F (CliffordAlgebra Q) where
-  carrier := {X | X ∈ soSub Q ∧
-    (∀ i : Fin Fl.len, ∀ v ∈ Fl.sub i.succ, adV Q X v ∈ Fl.sub i.castSucc) ∧
-    ∀ v ∈ (bform Q).orthogonal Fl.top, adV Q X v ∈ Fl.top}
-  add_mem' := by
-    rintro X Y ⟨hX0, hX1, hX2⟩ ⟨hY0, hY1, hY2⟩
-    refine ⟨(soSub Q).add_mem hX0 hY0, fun i v hv => ?_, fun v hv => ?_⟩
-    · have e : adV Q (X + Y) v = adV Q X v + adV Q Y v := by
-        rw [map_add, LinearMap.add_apply]
-      rw [e]; exact add_mem (hX1 i v hv) (hY1 i v hv)
-    · have e : adV Q (X + Y) v = adV Q X v + adV Q Y v := by
-        rw [map_add, LinearMap.add_apply]
-      rw [e]; exact add_mem (hX2 v hv) (hY2 v hv)
-  zero_mem' := ⟨(soSub Q).zero_mem, fun i v _ => by simp, fun v _ => by simp⟩
-  smul_mem' := by
-    rintro c X ⟨hX0, hX1, hX2⟩
-    have e : ∀ v, adV Q (c • X) v = c • adV Q X v := fun v => by
-      rw [map_smul, LinearMap.smul_apply]
-    refine ⟨(soSub Q).smul_mem c hX0, fun i v hv => ?_, fun v hv => ?_⟩
-    · rw [e]; exact Submodule.smul_mem _ c (hX1 i v hv)
-    · rw [e]; exact Submodule.smul_mem _ c (hX2 v hv)
+    Submodule F (CliffordAlgebra Q) :=
+  (flagUnipLie Q Fl).toSubmodule
+
+theorem mem_lieFlagUnip {Q : QuadraticForm F V} {Fl : IsotropicFlag Q} {X : CliffordAlgebra Q} :
+    X ∈ lieFlagUnip Fl ↔ X ∈ soSub Q ∧
+      (∀ i : Fin Fl.len, ∀ v ∈ Fl.sub i.succ, adV Q X v ∈ Fl.sub i.castSucc) ∧
+      ∀ v ∈ (bform Q).orthogonal Fl.top, adV Q X v ∈ Fl.top :=
+  mem_flagUnipLie_iff_sub
 
 /-- **`𝔭⁰_F`**, the Lie algebra of the stabilizer of the flag in `SO(V)`: `X ∈ so(V)` with
 `X Z_i ⊆ Z_i` for every `i` (Thesis §5.1.2). -/
@@ -152,6 +141,14 @@ def lieFlagStab {Q : QuadraticForm F V} (Fl : IsotropicFlag Q) :
     refine ⟨(soSub Q).smul_mem c hX0, fun i v hv => ?_⟩
     have e : adV Q (c • X) v = c • adV Q X v := by rw [map_smul, LinearMap.smul_apply]
     rw [e]; exact Submodule.smul_mem _ c (hX1 i v hv)
+
+/-- `𝔭⁰_F = 𝔭_F ∩ so(V)`: `lieFlagStab` is the traceless part of `flagStabLie`. -/
+theorem lieFlagStab_eq {Q : QuadraticForm F V} (Fl : IsotropicFlag Q) :
+    lieFlagStab Fl = (flagStabLie Q Fl).toSubmodule ⊓ (soSub Q).toSubmodule := by
+  ext X
+  change (X ∈ soSub Q ∧ _) ↔ X ∈ flagStabLie Q Fl ∧ X ∈ soSub Q
+  rw [mem_flagStabLie_iff_sub]
+  exact ⟨fun h => ⟨⟨h.1.1, h.2⟩, h.1⟩, fun h => ⟨h.2, h.1.2⟩⟩
 
 end Flag
 
@@ -257,6 +254,25 @@ instance instMeasurableSpaceLieUnip (FW : IsotropicFlag d.QW) (FV : IsotropicFla
 
 theorem lieUnip_le_lie0 (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV) :
     d.lieUnip FW FV ≤ d.lie0 := inf_le_left
+
+/-- `𝔲` is the Lie algebra `unipLie` of the unipotent radical, as a submodule (its elements are
+traceless, so the intersection with `𝔤⁰` is automatic). -/
+theorem unipLie_toSubmodule (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV) :
+    (d.unipLie FW FV).toSubmodule = d.lieUnip FW FV := by
+  ext X
+  change X.1 ∈ flagUnipLie d.QW FW ∧ X.2 ∈ flagUnipLie d.QV FV ↔
+    X ∈ d.lie0 ∧ X.1 ∈ flagUnipLie d.QW FW ∧ X.2 ∈ flagUnipLie d.QV FV
+  exact ⟨fun h => ⟨⟨h.1.1, h.2.1⟩, h⟩, fun h => h.2⟩
+
+/-- `𝔭⁰ = 𝔭 ∩ 𝔤⁰`: `liePar` is the traceless part of `parabolicLie`. -/
+theorem liePar_eq (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV) :
+    d.liePar FW FV = (d.parabolicLie FW FV).toSubmodule ⊓ d.lie0 := by
+  ext X
+  change X ∈ d.lie0 ∧ X.1 ∈ lieFlagStab FW ∧ X.2 ∈ lieFlagStab FV ↔
+    (X.1 ∈ flagStabLie d.QW FW ∧ X.2 ∈ flagStabLie d.QV FV) ∧ X ∈ d.lie0
+  rw [lieFlagStab_eq, lieFlagStab_eq]
+  exact ⟨fun h => ⟨⟨h.2.1.1, h.2.2.1⟩, h.1⟩,
+    fun h => ⟨h.2, ⟨h.1.1, h.2.1⟩, ⟨h.1.2, h.2.2⟩⟩⟩
 
 /-- **`S_scusp(𝔤⁰(F))`** (Thesis §4.5; BP §5.1): Schwartz–Bruhat functions `f` on `𝔤⁰(F)` with
 `∫_{𝔲(F)} f(X + N) dN = 0` for every proper parabolic `P = MU` and every `X ∈ 𝔭⁰(F)` (as for

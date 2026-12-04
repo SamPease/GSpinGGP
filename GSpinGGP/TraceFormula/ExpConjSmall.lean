@@ -166,7 +166,7 @@ theorem adV_snd_mem_flag {X : d.ambient} (hX : X ∈ d.lieH0) {m : ℕ} (hm : m 
     exact zero_mem _
   · obtain ⟨m', rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
     rw [Nat.add_sub_cancel]
-    exact hX.2.2.1 ⟨m', by change m' < d.r; omega⟩ v hv
+    exact (mem_lieFlagUnip.1 hX.2).2.1 ⟨m', by change m' < d.r; omega⟩ v hv
 
 /-- `(ad X_V)^{k+1} z_i ∈ ⟨z_r, …, z_{i+k+1}⟩` for `X ∈ 𝔥⁰` and `0 ≤ i < r`. -/
 theorem adV_snd_pow_zV_mem {X : d.ambient} (hX : X ∈ d.lieH0) (i : Fin d.r) (k : ℕ) :
@@ -178,7 +178,8 @@ theorem adV_snd_pow_zV_mem {X : d.ambient} (hX : X ∈ d.lieH0) (i : Fin d.r) (k
     by_cases hi : (i : ℕ) = 0
     · -- `z_0 ∈ Z_rᗮ` and `ad(X_V − φ X_W)` maps `Z_rᗮ` into `Z_r`
       rw [d.adV_snd_eq_of_fst_eq_zero hX rfl, hi, Nat.sub_zero]
-      have := hX.2.2.2 _ (d.zV_nonneg_mem_orthogonal_top (s := ((0 : ℕ) : ℤ)) (by positivity))
+      have := (mem_lieFlagUnip.1 hX.2).2.2 _
+        (d.zV_nonneg_mem_orthogonal_top (s := ((0 : ℕ) : ℤ)) (by positivity))
       exact this
     · have hmem : d.zV (i : ℕ) ∈ Submodule.span F
           (Set.range fun j : Fin (d.r - i + 1) => d.zV ((d.r : ℤ) - (j : ℕ))) :=
