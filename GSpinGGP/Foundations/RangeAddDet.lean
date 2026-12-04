@@ -107,7 +107,7 @@ theorem det_restrict_range_add_of_mul_eq_zero [FiniteDimensional K V] {A B : Mod
   set S : Submodule K V := LinearMap.range A ⊔ LinearMap.range B with hSdef
   have hS : LinearMap.range (A + B) = S := range_add_eq_sup_of_mul_eq_zero hAB hBA hA hB
   have hSm : ∀ v ∈ S, (A + B) v ∈ S := fun v _ => hS ▸ LinearMap.mem_range_self (A + B) v
-  rw [det_restrict_congr rfl hS _ hSm]
+  refine (det_restrict_congr rfl hS (fun v _ => LinearMap.mem_range_self (A + B) v) hSm).trans ?_
   set M := (A + B).restrict hSm
   set P : Submodule K S := (LinearMap.range A).comap S.subtype
   set R : Submodule K S := (LinearMap.range B).comap S.subtype

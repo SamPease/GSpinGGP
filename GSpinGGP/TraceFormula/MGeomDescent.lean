@@ -211,8 +211,8 @@ theorem polar_fixIsoW_movedSub {u : ↥(GSpin d.QW)} (hu : u ∈ d.torusOf x)
   simp only [LinearMap.sub_apply, LinearMap.id_apply, LinearEquiv.coe_coe, map_sub, h, sub_self,
     mul_zero]
 
-/-- **`Δ(y' u) = Δ'(y') Δ(u)`** (Thesis (6.5.9), (6.5.12), (6.5.13): `Δ = Δ^{G'_x} · η` on the centralizer
-`G'_x · T_x` of `x`, with `η(y' u) = Δ(u)`): for `y' ∈ GSpin(W'_x)(F)` and `u ∈ T_x(F)`, with
+/-- **`Δ(y' u) = Δ'(y') Δ(u)`** (Thesis (6.5.9), (6.5.12), (6.5.13): `Δ = Δ^{G'_x} · η` on the
+centralizer `G'_x · T_x` of `x`, with `η(y' u) = Δ(u)`): for `y' ∈ GSpin(W'_x)(F)` and `u ∈ T_x(F)`, with
 `W'_{y'} ∩ W''_{y'} = 0` and `W'_u ∩ W''_u = 0` (e.g. `y'` and `u` semisimple). -/
 theorem deltaGGP_fixMap_mul (y' : ↥(GSpin (d.restrictFix x hx).QW)) {u : ↥(GSpin d.QW)}
     (hu : u ∈ d.torusOf x) (hy' : fixedSub y' ⊓ movedSub y' = ⊥)
