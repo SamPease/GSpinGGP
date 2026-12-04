@@ -3,6 +3,7 @@ import GSpinGGP.Foundations.ValueGroup
 import GSpinGGP.Foundations.HaarLocal
 import GSpinGGP.Foundations.RankSemicontinuity
 import GSpinGGP.Foundations.Determinant
+import GSpinGGP.Foundations.RangeAddDet
 import GSpinGGP.Foundations.CharpolyContinuous
 import GSpinGGP.Foundations.CharpolyLimit
 import GSpinGGP.Foundations.SubgroupTransport
@@ -316,6 +317,7 @@ import GSpinGGP.TraceFormula.WeylIntegrationL1
 import GSpinGGP.TraceFormula.Geometric
 import GSpinGGP.TraceFormula.Lie
 import GSpinGGP.TraceFormula.MGeomInduction
+import GSpinGGP.TraceFormula.MGeomDescent
 import GSpinGGP.TraceFormula.HypPlaneSoW
 import GSpinGGP.TraceFormula.Spine
 import GSpinGGP.TraceFormula
