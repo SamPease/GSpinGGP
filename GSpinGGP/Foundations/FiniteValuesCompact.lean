@@ -30,8 +30,9 @@ namespace GSpinGGP
 variable {X β : Type*} [TopologicalSpace X]
 
 /-- A function that is locally constant at every point of a compact set `K` takes finitely many
-values on `K`. -/
-theorem IsCompact.finite_image_of_eventually_eq {f : X → β} {K : Set X} (hK : IsCompact K)
+values on `K` (Tau Ceti's `IsLocallyConstant.finite_image_of_isCompact` is the case of a function
+that is locally constant everywhere). -/
+theorem _root_.IsCompact.finite_image_of_eventually_eq {f : X → β} {K : Set X} (hK : IsCompact K)
     (hloc : ∀ x ∈ K, ∀ᶠ y in 𝓝 x, f y = f x) : (f '' K).Finite := by
   have := isCompact_iff_compactSpace.1 hK
   have hlc : IsLocallyConstant (fun x : K => f x) := by
@@ -43,11 +44,11 @@ theorem IsCompact.finite_image_of_eventually_eq {f : X → β} {K : Set X} (hK :
 
 /-- **An invariant function, locally constant at the points of a compact `K`, takes finitely many
 values on every subset of `⋃ g, g • K`** (a set "compact modulo the action"). -/
-theorem IsCompact.finite_image_of_subset_iUnion_smul {G : Type*} [Group G] [MulAction G X]
+theorem _root_.IsCompact.finite_image_of_subset_iUnion_smul {G : Type*} [Group G] [MulAction G X]
     {f : X → β} {K S : Set X} (hK : IsCompact K) (hloc : ∀ x ∈ K, ∀ᶠ y in 𝓝 x, f y = f x)
     (hS : S ⊆ ⋃ g : G, g • K) (hinv : ∀ (g : G) (x : X), x ∈ K → f (g • x) = f x) :
     (f '' S).Finite := by
-  refine (IsCompact.finite_image_of_eventually_eq hK hloc).subset ?_
+  refine (hK.finite_image_of_eventually_eq hloc).subset ?_
   rintro _ ⟨y, hy, rfl⟩
   obtain ⟨g, x, hx, rfl⟩ := Set.mem_iUnion.1 (hS hy)
   exact ⟨x, hx, (hinv g x hx).symm⟩
@@ -55,13 +56,13 @@ theorem IsCompact.finite_image_of_subset_iUnion_smul {G : Type*} [Group G] [MulA
 /-- **Compact modulo conjugation and translation by `A`**: if `f : G → β` is locally constant at
 the points of a compact `K ⊆ G` and `f (a · x k x⁻¹) = f k` for `a ∈ A`, `k ∈ K`, then `f` takes
 finitely many values on every set of elements of the form `a · x k x⁻¹` with `a ∈ A`, `k ∈ K`. -/
-theorem IsCompact.finite_image_of_subset_mul_conj {G : Type*} [Group G] [TopologicalSpace G]
+theorem _root_.IsCompact.finite_image_of_subset_mul_conj {G : Type*} [Group G] [TopologicalSpace G]
     (A : Set G) {f : G → β} {K S : Set G} (hK : IsCompact K)
     (hloc : ∀ k ∈ K, ∀ᶠ y in 𝓝 k, f y = f k)
     (hS : ∀ g ∈ S, ∃ a ∈ A, ∃ x : G, ∃ k ∈ K, g = a * (x * k * x⁻¹))
     (hinv : ∀ a ∈ A, ∀ (x k : G), k ∈ K → f (a * (x * k * x⁻¹)) = f k) :
     (f '' S).Finite := by
-  refine (IsCompact.finite_image_of_eventually_eq hK hloc).subset ?_
+  refine (hK.finite_image_of_eventually_eq hloc).subset ?_
   rintro _ ⟨g, hg, rfl⟩
   obtain ⟨a, ha, x, k, hk, rfl⟩ := hS g hg
   exact ⟨k, hk, (hinv a ha x k hk).symm⟩

@@ -36,9 +36,9 @@ of that induction for `p`-adic `F`.
     `x ∈ GSpin(W)(F)` that is not `A_G(F)`-conjugate into the interior of `U₀` has a good invariant
     clopen neighbourhood, then the limit exists for `θ`.
   The skeleton derives (12.1.8) from (S1), (S3) and the induction hypothesis, then (12.1.4) from
-  (S2), (S1) and (S3).  `G_x` is a product of `GSpin(W'_x) × GSpin(V'_x)` with a torus only up to
-  the centre, so (S1) takes the induction hypothesis for all central characters of the descended
-  datum rather than a statement about a direct product.
+  (S2), (S1) and (S3).  `G_x` is the product of `GSpin(W'_x) × GSpin(V'_x)` and a factor built from
+  `H''_x` only up to the centre, so (S1) takes the induction hypothesis for all central characters
+  of the descended datum rather than a statement about a direct product.
   The points `x` in (S1) range over all of `H_ss` as in the thesis, not only over `Γ(G,H)`:
   `Γ(G,H)` is not closed in a torus `T_x`, and the covering in (S3) must reach the limit points.
 -/
@@ -127,16 +127,17 @@ regular elements outside the set.
 * (S1) **away from the centre** (Thesis (12.1.6)–(12.1.7) = BP (11.2.10)–(11.2.11), p. 242–243):
   for `x ∈ GSpin(W)(F)` semisimple with `x̄ ≠ 1`, the limit for every central character and every
   quasi-character of the descended datum `restrictFix x` gives a good invariant clopen
-  neighbourhood of `x`.  Its proof: descent to `G_x` on a small `G`-good neighbourhood (BP Lemma
-  11.1.1), `η^H_{x,G}` constant near `x` (`p`-adic), and the factorisation of `G_x` into
-  `GSpin(W'_x) × GSpin(V'_x)` and a factor built from `H''_x`, glued along the centre.
+  neighbourhood of `x`.  Proof route for the Lean proof: descent to `G_x` on a small `G`-good
+  neighbourhood (BP Lemma 11.1.1), `η^H_{x,G}` constant near `x` (`p`-adic), and the
+  factorisation of `G_x` into `GSpin(W'_x) × GSpin(V'_x)` and a factor built from `H''_x`, glued
+  along the centre.
 * (S2) **near the centre** (Thesis (12.1.9)–(12.1.19) = BP (11.2.13)–(11.2.23), p. 243–246):
   granted the limit for every `θ ∈ QC d χ` vanishing near `1` (Thesis (12.1.8)), there is a good
-  invariant clopen neighbourhood of `1`.  Its proof: descent to `𝔤⁰` near `1`
-  (Thesis (12.1.10), BP Lemma 11.1.2), the Lie-algebra limit for compactly supported
-  quasi-characters on `𝔤⁰` away from `0` (from (12.1.8)), homogeneity (BP Prop 4.6.1(i), applied
-  with the vanishing of the germs at `0` for every regular nilpotent orbit), and, at the end, for
-  each regular nilpotent orbit `O` of `𝔤⁰` a cut-off `φ ĵ(O, ·)`, whose support meets
+  invariant clopen neighbourhood of `1`.  Proof route for the Lean proof: descent to `𝔤⁰` near
+  `1` (Thesis (12.1.10), BP Lemma 11.1.2), the Lie-algebra limit for compactly supported
+  quasi-characters on `𝔤⁰` away from `0` (from (12.1.8)), homogeneity (BP Prop 4.6.1(i), whose
+  hypothesis is the vanishing of the germs at `0` for every regular nilpotent orbit), and, for
+  each regular nilpotent orbit `O` of `𝔤⁰`, a cut-off `φ ĵ(O, ·)` whose support meets
   `Γ^Lie(G,H)` only in `0` (BP (3.4.6) for the odd-dimensional factor, which is split with a
   unique regular orbit when `G` is quasi-split), so that `m^Lie_{geom,s}(φ ĵ(O, ·))` is constant
   in `s`.
