@@ -661,9 +661,9 @@ variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {d : GGPData F}
 
 /-- **The `W`-component of a conjugate of `t ∈ Γ(G,H)` in a flag Levi subgroup**: if
 `g t g⁻¹ ∈ M_{F_W}` and the weight-zero space of the splitting is `im j`, then `g t g⁻¹` lies in the
-image of `GSpin(X) → GSpin(W)` (trivial `GL`-part; a variant of the argument of Waldspurger, arXiv 0904.0314,
-§7.2, p. 119, for special orthogonal groups, which goes through `g⁻¹ A_L g ⊆ Z_G(t)` and the
-anisotropy of `T`). -/
+image of `GSpin(X) → GSpin(W)` (trivial `GL`-part; a variant of the argument of Waldspurger,
+arXiv 0904.0314, §7.2, p. 119, for special orthogonal groups, which goes through
+`g⁻¹ A_L g ⊆ Z_G(t)` and the anisotropy of `T`). -/
 theorem conj_mem_range_map_fst (L : d.FlagLeviDatum) {X : Type*} [AddCommGroup X] [Module F X]
     [FiniteDimensional F X] {QX : QuadraticForm F X} (hX : IsNondeg QX) (j : QX →qᵢ d.QW)
     (h0 : wtSpan L.bW L.wtW 0 = LinearMap.range j.toLinearMap) {t : ↥(GSpin d.QW)}
