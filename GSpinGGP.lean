@@ -13,6 +13,7 @@ import GSpinGGP.Foundations.LieEquivAd
 import GSpinGGP.Foundations.CentralizerIso
 import GSpinGGP.Foundations.ExpLocal
 import GSpinGGP.Foundations.RatioNearOne
+import GSpinGGP.Foundations.FiniteValuesCompact
 import GSpinGGP.Foundations.ExpHaar
 import GSpinGGP.Foundations.ExpGlobal
 import GSpinGGP.Foundations.IntegralImage
@@ -316,6 +317,7 @@ import GSpinGGP.TraceFormula.BPGeomExpansion
 import GSpinGGP.TraceFormula.WeylIntegrationL1
 import GSpinGGP.TraceFormula.Geometric
 import GSpinGGP.TraceFormula.Lie
+import GSpinGGP.TraceFormula.MGeomInduction
 import GSpinGGP.TraceFormula.HypPlaneSoW
 import GSpinGGP.TraceFormula.Spine
 import GSpinGGP.TraceFormula
