@@ -116,7 +116,7 @@ theorem eventually_exists_sub_mem_lieH0_of_mul_AG (hW : ¬ IsHypPlane d.QW)
     rw [← hW2e, add_sub_cancel_left]; exact hS₂'
   · change (W.2 - algebraMap F _ c₂) - φ (W.1 - algebraMap F _ c₁) ∈ lieFlagUnip d.flag
     rw [← hW2e, ← hW1e, add_sub_cancel_left, add_sub_cancel_left]
-    refine ⟨sub_mem hS₂' hφS₁, fun i v hv => ?_, fun v hv => ?_⟩
+    refine mem_lieFlagUnip.2 ⟨sub_mem hS₂' hφS₁, fun i v hv => ?_, fun v hv => ?_⟩
     · rw [had]; exact (mem_flagRaising.1 hI).1 i v hv
     · rw [had]; exact (mem_flagRaising.1 hI).2 v hv
 

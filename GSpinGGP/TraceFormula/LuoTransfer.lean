@@ -353,7 +353,8 @@ theorem mem_liePar_iff (X : ↥d.lieZero) {FW : IsotropicFlag d.QW} {FV : Isotro
 /-- `ad` carries `𝔲 = Lie(U_P)` of `𝔤⁰` onto that of `so(W) ⊕ so(V)`. -/
 theorem mem_lieUnip_iff (X : ↥d.lieZero) {FW : IsotropicFlag d.QW} {FV : IsotropicFlag d.QV} :
     (X : d.ambient) ∈ d.lieUnip FW FV ↔ d.toSOLin X ∈ d.luoOf.lieUnip FW FV :=
-  ⟨fun h => ⟨d.toSO_mem X, h.2.1.2, h.2.2.2⟩, fun h => ⟨X.2, ⟨X.2.1, h.2.1⟩, ⟨X.2.2, h.2.2⟩⟩⟩
+  ⟨fun h => ⟨d.toSO_mem X, (mem_lieFlagUnip.1 h.2.1).2, (mem_lieFlagUnip.1 h.2.2).2⟩,
+    fun h => ⟨X.2, mem_lieFlagUnip.2 ⟨X.2.1, h.2.1⟩, mem_lieFlagUnip.2 ⟨X.2.2, h.2.2⟩⟩⟩
 
 /-- `ad : 𝔲 ≃ 𝔲` between the nilpotent radicals of `𝔭⁰` and `𝔭`. -/
 def toSOUnip (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV) :
