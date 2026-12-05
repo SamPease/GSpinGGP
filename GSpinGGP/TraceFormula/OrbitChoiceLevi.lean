@@ -6,6 +6,7 @@ import GSpinGGP.TraceFormula.OrbitChoiceDescent
 import GSpinGGP.GGP.RegularNilpotentConverse
 import GSpinGGP.GGP.TorusEmbed
 import GSpinGGP.GGP.LeviDiagConj
+import GSpinGGP.Foundations.QuasiSplitClass
 
 /-!
 # The orbit `O_x` along a Levi embedding: the degenerate case
@@ -22,7 +23,7 @@ Proof: `orbitChoice d x` is regular iff `W'_x` and `V'_x` are quasi-split
 (`orbitChoice_mem_nilReg_iff`, from `exists_orbitSpec_of_quasiSplit` and
 `nilReg_centralizer_nonempty_imp`); the fixed spaces of `μ(t)` are those of `t` plus hyperbolic
 spaces (`W'_{μ t} = j(W̃'_t) ⊥ j(W̃)^⊥`, Witt cancellation for the `V`-side), and adding a
-hyperbolic space does not change quasi-splitness (`isQuasiSplitQF_prod_hypForm_iff`).
+hyperbolic space does not change quasi-splitness (`isQuasiSplitQF_iff_of_formClass_eq`).
 -/
 
 noncomputable section
@@ -32,171 +33,6 @@ open Module CliffordAlgebra TauCeti
 attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativeAlgebra
 
 namespace GSpinGGP
-
-section QuasiSplit
-
-variable {F : Type*} [Field F] [Invertible (2 : F)]
-
-/-- `Hᵐ` is nondegenerate. -/
-theorem nondegenerate_hypForm (m : ℕ) : (hypForm F m).Nondegenerate := by
-  obtain ⟨e⟩ := hypForm_equivalent_hyperbolicPresentation (K := F) m
-  exact e.nondegenerate_iff.mpr (nondegenerate_presentedForm _)
-
-/-- The class of `Hᵐ` is `m` hyperbolic planes. -/
-theorem formClass_hypForm (m : ℕ) :
-    formClass (hypForm F m) (nondegenerate_hypForm m) = m • hyperbolicClass F := by
-  rw [← mk_hyperbolicPresentation, ← formClass_presentedForm,
-    formClass_eq_iff]
-  exact hypForm_equivalent_hyperbolicPresentation m
-
-/-- **Adding a hyperbolic space does not change quasi-splitness**: `V ⊥ Hᵐ` is quasi-split iff
-`V` is (its Witt index grows by `m`, its dimension by `2m`). -/
-theorem isQuasiSplitQF_prod_hypForm_iff {V : Type*} [AddCommGroup V] [Module F V]
-    [FiniteDimensional F V] {Q : QuadraticForm F V} (hQ : Q.Nondegenerate) (m : ℕ) :
-    IsQuasiSplitQF (Q.prod (hypForm F m)) ↔ IsQuasiSplitQF Q := by
-  have hH := nondegenerate_hypForm (F := F) m
-  unfold IsQuasiSplitQF
-  rw [wittIndex_eq_regularFormClass_wittIndex _ (hQ.prod hH),
-    wittIndex_eq_regularFormClass_wittIndex _ hQ, ← rank_formClass _ (hQ.prod hH),
-    ← rank_formClass _ hQ, formClass_prod _ hQ _ hH, formClass_hypForm, add_comm,
-    RegularFormClass.wittIndex_nsmul_hyperbolicClass_add, RegularFormClass.rank_add,
-    rank_nsmul_hyperbolicClass]
-  omega
-
-/-- Quasi-splitness through form classes: if the class of `Q` is that of `R` plus `m` hyperbolic
-planes, `Q` is quasi-split iff `R` is. -/
-theorem isQuasiSplitQF_iff_of_formClass_eq {V₁ V₂ : Type*} [AddCommGroup V₁] [Module F V₁]
-    [FiniteDimensional F V₁] [AddCommGroup V₂] [Module F V₂] [FiniteDimensional F V₂]
-    {Q : QuadraticForm F V₁} {R : QuadraticForm F V₂} (hQ : Q.Nondegenerate) (hR : R.Nondegenerate)
-    {m : ℕ} (h : formClass Q hQ = m • hyperbolicClass F + formClass R hR) :
-    IsQuasiSplitQF Q ↔ IsQuasiSplitQF R := by
-  unfold IsQuasiSplitQF
-  rw [wittIndex_eq_regularFormClass_wittIndex _ hQ, wittIndex_eq_regularFormClass_wittIndex _ hR,
-    ← rank_formClass _ hQ, ← rank_formClass _ hR, h,
-    RegularFormClass.wittIndex_nsmul_hyperbolicClass_add, RegularFormClass.rank_add,
-    rank_nsmul_hyperbolicClass]
-  omega
-
-/-- Quasi-splitness only depends on the isometry class. -/
-theorem isQuasiSplitQF_congr {V₁ V₂ : Type*} [AddCommGroup V₁] [Module F V₁]
-    [FiniteDimensional F V₁] [AddCommGroup V₂] [Module F V₂] [FiniteDimensional F V₂]
-    {Q₁ : QuadraticForm F V₁} {Q₂ : QuadraticForm F V₂} (h : Q₁.Equivalent Q₂) :
-    IsQuasiSplitQF Q₁ ↔ IsQuasiSplitQF Q₂ := by
-  obtain ⟨e⟩ := h
-  exact ⟨QuadClassify.isQuasiSplitQF_of_isometryEquiv e,
-    QuadClassify.isQuasiSplitQF_of_isometryEquiv e.symm⟩
-
-end QuasiSplit
-
-section Embedding
-
-variable {K : Type*} [Field K] [Invertible (2 : K)]
-variable {V₁ V₂ : Type*} [AddCommGroup V₁] [Module K V₁] [FiniteDimensional K V₁]
-  [AddCommGroup V₂] [Module K V₂]
-  {Q₁ : QuadraticForm K V₁} {Q₂ : QuadraticForm K V₂}
-
-omit [FiniteDimensional K V₁] in
-theorem mem_orthogonal_range_iff (j : Q₁ →qᵢ Q₂) {u : V₂} :
-    u ∈ (bform Q₂).orthogonal (LinearMap.range j.toLinearMap) ↔
-      ∀ w, QuadraticMap.polar Q₂ (j w) u = 0 := by
-  rw [LinearMap.BilinForm.mem_orthogonal_iff]
-  refine ⟨fun h w => ?_, fun h n hn => ?_⟩
-  · rw [polar_eq_two_mul_bform, show bform Q₂ (j w) u = 0 from h _ ⟨w, rfl⟩, mul_zero]
-  · obtain ⟨w, rfl⟩ := hn
-    have := h w
-    rw [polar_eq_two_mul_bform] at this
-    exact (mul_eq_zero.1 this).resolve_left two_ne_zero
-
-omit [FiniteDimensional K V₁] in
-theorem fixedSub_one_top {V : Type*} [AddCommGroup V] [Module K V] (Q : QuadraticForm K V) :
-    fixedSub (1 : GSpin Q) = ⊤ := by
-  ext v
-  simp [fixedSub]
-
-/-- **`W'_{μx} = j(W̃'_x) ⊕ j(W̃)^⊥`** for `μ = GSpin.map j`. -/
-theorem fixedSub_map_eq (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁) (x : GSpin Q₁) :
-    fixedSub (GSpin.map j hj x) =
-      (fixedSub x).map j.toLinearMap ⊔ (bform Q₂).orthogonal (LinearMap.range j.toLinearMap) := by
-  apply le_antisymm
-  · intro v hv
-    obtain ⟨w, u, rfl, hu⟩ := exists_orthogonal_decomp j hj v
-    have hu' : u ∈ fixedSub (GSpin.map j hj x) := mem_fixedSub_map_of_orth j hj x hu
-    have hw : j w ∈ fixedSub (GSpin.map j hj x) := by
-      simpa using (fixedSub (GSpin.map j hj x)).sub_mem hv hu'
-    exact Submodule.add_mem_sup ⟨w, (map_mem_fixedSub_map_iff j hj x w).1 hw, rfl⟩
-      ((mem_orthogonal_range_iff j).2 hu)
-  · refine sup_le ?_ fun u hu => mem_fixedSub_map_of_orth j hj x ((mem_orthogonal_range_iff j).1 hu)
-    rintro _ ⟨w, hw, rfl⟩
-    exact (map_mem_fixedSub_map_iff j hj x w).2 hw
-
-omit [FiniteDimensional K V₁] in
-theorem disjoint_map_orthogonal_range (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁) (S : Submodule K V₁) :
-    Disjoint (S.map j.toLinearMap) ((bform Q₂).orthogonal (LinearMap.range j.toLinearMap)) := by
-  rw [Submodule.disjoint_def]
-  rintro _ ⟨w, -, rfl⟩ hu
-  have h := (mem_orthogonal_range_iff j).1 hu
-  have : w = 0 := hj.1 w fun w' => by
-    have h2 : QuadraticMap.polar Q₁ w w' = 0 := by
-      rw [QuadraticMap.polar_comm]
-      simpa [QuadraticMap.polar, ← map_add] using h w'
-    rw [polar_eq_two_mul_bform] at h2
-    exact (mul_eq_zero.1 h2).resolve_left two_ne_zero
-  simp [this]
-
-omit [FiniteDimensional K V₁] in
-theorem bform_map_orthogonal_range (j : Q₁ →qᵢ Q₂) (S : Submodule K V₁) :
-    ∀ a ∈ S.map j.toLinearMap, ∀ b ∈ (bform Q₂).orthogonal (LinearMap.range j.toLinearMap),
-      bform Q₂ a b = 0 := by
-  rintro _ ⟨w, -, rfl⟩ b hb
-  exact (LinearMap.BilinForm.mem_orthogonal_iff.1 hb) _ ⟨w, rfl⟩
-
-/-- **The fixed space of `μ x`**: `W'_{μx} ≅ W̃'_x ⊥ j(W̃)^⊥`. -/
-theorem equivalent_fixedSub_map (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁) (x : GSpin Q₁) :
-    (Q₂.comp (fixedSub (GSpin.map j hj x)).subtype).Equivalent
-      ((Q₁.comp (fixedSub x).subtype).prod
-        (Q₂.comp ((bform Q₂).orthogonal (LinearMap.range j.toLinearMap)).subtype)) :=
-  let e : (Q₁.comp (fixedSub x).subtype).IsometryEquiv
-      (Q₂.comp ((fixedSub x).map j.toLinearMap).subtype) :=
-    { toLinearEquiv := Submodule.equivMapOfInjective j.toLinearMap
-        (injective_of_isNondeg j hj) (fixedSub x)
-      map_app' := fun w => j.map_app w }
-  ⟨(isoOfEq (fixedSub_map_eq j hj x)).trans
-    ((orthSupIso (disjoint_map_orthogonal_range j hj _)
-      (bform_map_orthogonal_range j _)).symm.trans
-      (e.symm.prod (QuadraticMap.IsometryEquiv.refl _)))⟩
-
-/-- `W ≅ W̃ ⊥ j(W̃)^⊥`. -/
-theorem equivalent_prod_orthogonal_range (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁) :
-    Q₂.Equivalent (Q₁.prod
-      (Q₂.comp ((bform Q₂).orthogonal (LinearMap.range j.toLinearMap)).subtype)) := by
-  have h := equivalent_fixedSub_map j hj 1
-  rw [map_one, fixedSub_one_top, fixedSub_one_top] at h
-  have hT₁ : (Q₁.comp (⊤ : Submodule K V₁).subtype).IsometryEquiv Q₁ :=
-    { toLinearEquiv := Submodule.topEquiv, map_app' := fun _ => rfl }
-  have hT₂ : (Q₂.comp (⊤ : Submodule K V₂).subtype).IsometryEquiv Q₂ :=
-    { toLinearEquiv := Submodule.topEquiv, map_app' := fun _ => rfl }
-  exact QuadraticMap.Equivalent.trans ⟨hT₂.symm⟩
-    (h.trans ⟨hT₁.prod (QuadraticMap.IsometryEquiv.refl _)⟩)
-
-/-- **The complement of a Levi embedding is hyperbolic** (Witt cancellation, Tau Ceti
-`equivalent_of_equivalent_prod`): if `W ≅ Hᵐ ⊥ W̃` then `j(W̃)^⊥ ≅ Hᵐ`. -/
-theorem equivalent_orthogonal_range_hypForm (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁) {m : ℕ}
-    (h : Q₂.Equivalent ((hypForm K m).prod Q₁)) :
-    (Q₂.comp ((bform Q₂).orthogonal (LinearMap.range j.toLinearMap)).subtype).Equivalent
-      (hypForm K m) :=
-  equivalent_of_equivalent_prod ((isNondeg_iff_nondegenerate Q₁).1 hj)
-    ((equivalent_prod_orthogonal_range j hj).symm.trans
-      (h.trans ⟨QuadraticMap.IsometryEquiv.prodComm _ _⟩))
-
-/-- `W'_{μx} ≅ W̃'_x ⊥ Hᵐ` when `W ≅ Hᵐ ⊥ W̃`. -/
-theorem equivalent_fixedSub_map_hypForm (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁) (x : GSpin Q₁)
-    {m : ℕ} (h : Q₂.Equivalent ((hypForm K m).prod Q₁)) :
-    (Q₂.comp (fixedSub (GSpin.map j hj x)).subtype).Equivalent
-      ((Q₁.comp (fixedSub x).subtype).prod (hypForm K m)) := by
-  obtain ⟨e⟩ := equivalent_orthogonal_range_hypForm j hj h
-  exact (equivalent_fixedSub_map j hj x).trans ⟨(QuadraticMap.IsometryEquiv.refl _).prod e⟩
-
-end Embedding
 
 namespace GGPData
 
