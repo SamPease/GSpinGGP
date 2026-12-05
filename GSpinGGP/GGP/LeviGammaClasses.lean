@@ -37,6 +37,8 @@ show that this identifies `X^M((t, t))` with the product of the two sets
   set is nonempty, the factor on the larger of `X_W`, `X_V` has at most one class.  The factor on
   the smaller space can have two classes (when `V''_t` is isometric to all of it; Waldspurger,
   arXiv 0904.0314, §7.2, (9), p. 122, for special orthogonal groups).
+* `GGPData.exists_conj_incl_iff`: for `j : X → W`, `jV : X → V` with `dim X < dim W`,
+  `C(jV) b ~ t` in `GSpin(V)` iff `C(j) b ~ t` in `GSpin(W)`.
 -/
 
 noncomputable section
@@ -271,7 +273,8 @@ Thesis Lemma 7.3.1; for special orthogonal groups this is the determinant correc
 Waldspurger, arXiv 0904.0314, §7.2, p. 119 and (9), p. 122–123): if `dim X_W < dim X_V` and some
 `a ∈ GSpin(X_W)` has `C(jW) a ~ t`, then `V''_t` embeds in `X_W`, so every `b ∈ GSpin(X_V)` with
 `C(jV) b ~ t` has `dim V''_b = dim V''_t < dim X_V`, and the classes of such `b` form a subsingleton
-(`subsingleton_conjClasses_map_of_finrank_lt`).  (`dim X_W ≠ dim X_V` always, by parity.) -/
+(`subsingleton_conjClasses_map_of_finrank_lt`).  (For the weight-zero spaces of a flag Levi
+datum, `dim X_W ≠ dim X_V` by parity, so one of the two versions applies.) -/
 theorem subsingleton_snd_of_finrank_lt (d : GGPData F) {XW XV : Type*}
     [AddCommGroup XW] [Module F XW] [FiniteDimensional F XW] [AddCommGroup XV] [Module F XV]
     [FiniteDimensional F XV] {QXW : QuadraticForm F XW} {QXV : QuadraticForm F XV}
