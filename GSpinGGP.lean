@@ -101,6 +101,7 @@ import GSpinGGP.Foundations.SemisimpleRank
 import GSpinGGP.Foundations.JointCentralizer
 import GSpinGGP.GGP.JointRank
 import GSpinGGP.GGP.LieRank
+import GSpinGGP.GGP.CentralizerRank
 import GSpinGGP.GGP.RegularNilpotentConverse
 import GSpinGGP.Foundations.SingleBlock
 import GSpinGGP.Foundations.OrthogonalSum
@@ -177,6 +178,7 @@ import GSpinGGP.TraceFormula.LieQCScale
 import GSpinGGP.TraceFormula.LieTorusScale
 import GSpinGGP.TraceFormula.LieTorusDims
 import GSpinGGP.TraceFormula.LieTorusFinrank
+import GSpinGGP.TraceFormula.LieTorusRank
 import GSpinGGP.TraceFormula.CThetaTransport
 import GSpinGGP.TraceFormula.JHatCentral
 import GSpinGGP.TraceFormula.GermExp

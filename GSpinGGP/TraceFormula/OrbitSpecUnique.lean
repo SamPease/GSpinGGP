@@ -6,6 +6,7 @@ import GSpinGGP.TraceFormula.LuoTorus
 import GSpinGGP.GGP.RegularOrbitClass
 import GSpinGGP.GGP.RegularNilpotentConverse
 import GSpinGGP.GGP.MovedCentralizer
+import GSpinGGP.GGP.CentralizerRank
 
 /-!
 # At most one regular nilpotent orbit of `𝔤⁰_X` meets Luo's recipe
@@ -55,7 +56,7 @@ variable {V : Type*} [AddCommGroup V] [Module K V] [FiniteDimensional K V]
 `dim so_Cliff(V)_{X,Y} ≤ dim so_Cliff(V)_{X,Y'}` for all `Y' ∈ so_Cliff(V)_X`, then
 `dim so(A)_{adV Y|_A} = ⌊dim A/2⌋`.  Changing the `A`-part of `adV Y` to any skew `M`
 (`sumEnd`, lifted by `exists_mem_soSub_adV_eq`) changes `dim so_Cliff(V)_{X,·}` by
-`dim so(A)_M − dim so(A)_{adV Y|_A}` (`finrank_soCent_inf_eq` for `g = 1 + adV X`,
+`dim so(A)_M − dim so(A)_{adV Y|_A}` (`finrank_lieCentralizer_lieCentralizer_soSub_eq_add`,
 `soCent_inf_killSub_congr`); conclude with `exists_skew_finrank_soCent_le` and
 `le_finrank_soCent`.  The `so_Cliff` form of `isQuasiSplitQF_fixedSub_of_forall_finrank_le`. -/
 theorem finrank_soCent_ker_eq_of_forall_le {Q : QuadraticForm K V} (hQ : IsNondeg Q)
@@ -77,23 +78,13 @@ theorem finrank_soCent_ker_eq_of_forall_le {Q : QuadraticForm K V} (hQ : IsNonde
   have hEA : Set.MapsTo E A A := fun a ha => by
     simp only [SetLike.mem_coe, A, E, LinearMap.mem_ker] at ha ⊢; rw [ha, map_zero]
   have hEB := mapsTo_orthogonal_of_skew hE hEA
-  have hAg : ∀ v, v ∈ A ↔ (1 + E) v = v := fun v => by
-    simp [A, E, LinearMap.mem_ker]
-  have hgB : ∀ b ∈ B, (1 + E) b ∈ B := fun b hb => by
-    rw [LinearMap.add_apply, one_apply_eq_self]; exact add_mem hb (hEB hb)
   have hQA := isNondeg_comp_subtype_of_isCompl hc
   -- the dimension formula
   have key : ∀ Z ∈ lieCentralizer (soSub Q) Xc, ∀ hZA : ∀ a ∈ A, adV Q Z a ∈ A,
       finrank K ↥(lieCentralizer (lieCentralizer (soSub Q) Xc) Z) =
         finrank K ↥(soCent (Q.comp A.subtype) ((adV Q Z).restrict hZA)) +
-        finrank K ↥(soCent Q (1 + E) ⊓ soCent Q (adV Q Z) ⊓ killSub A) := by
-    intro Z hZ hZA
-    obtain ⟨hZs, hZX⟩ := mem_lieCentralizer.mp hZ
-    have hZE : adV Q Z * E = E * adV Q Z := adV_commute_of_commute hZs.1 hXc.1 hZX
-    have hZg : adV Q Z * (1 + E) = (1 + E) * adV Q Z := by
-      rw [mul_add, add_mul, mul_one, one_mul, hZE]
-    rw [finrank_lieCentralizer_lieCentralizer_soSub hQ hXc hZs, ← soCent_one_add Q E]
-    exact finrank_soCent_inf_eq hc hAg hgB (bform_adV hZs.1) hZg
+        finrank K ↥(soCent Q E ⊓ soCent Q (adV Q Z) ⊓ killSub A) := fun Z hZ hZA =>
+    finrank_lieCentralizer_lieCentralizer_soSub_eq_add hQ hXc hZ hc hZA
   have hYs := (mem_lieCentralizer.mp hYc).1
   have hNs : ∀ u w, bform (Q.comp A.subtype) ((adV Q Yc).restrict hYA u) w =
       -bform (Q.comp A.subtype) u ((adV Q Yc).restrict hYA w) := fun u w => by
@@ -115,7 +106,7 @@ theorem finrank_soCent_ker_eq_of_forall_le {Q : QuadraticForm K V} (hQ : IsNonde
     have h3 := hmin Z hZ'
     have hZA : ∀ a ∈ A, adV Q Z a ∈ A := fun a ha => by
       rw [hZ, show a = ((⟨a, ha⟩ : A) : V) from rfl, sumEnd_left]; exact (M ⟨a, ha⟩).2
-    have hcong := soCent_inf_killSub_congr (g := 1 + E) hc hYA hZA fun b hb => by
+    have hcong := soCent_inf_killSub_congr (g := E) hc hYA hZA fun b hb => by
       rw [hYB b hb, hZ, show b = ((⟨b, hb⟩ : B) : V) from rfl, sumEnd_right]; rfl
     have hres : (adV Q Z).restrict hZA = M := by
       ext a
