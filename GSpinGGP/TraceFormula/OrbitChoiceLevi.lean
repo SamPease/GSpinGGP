@@ -150,22 +150,20 @@ theorem bform_map_orthogonal_range (j : Q₁ →qᵢ Q₂) (S : Submodule K V₁
   rintro _ ⟨w, -, rfl⟩ b hb
   exact (LinearMap.BilinForm.mem_orthogonal_iff.1 hb) _ ⟨w, rfl⟩
 
-omit [FiniteDimensional K V₁] in
-/-- `j` restricted to `S` is an isometry onto `j(S)`. -/
-def isoMap (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁) (S : Submodule K V₁) :
-    (Q₁.comp S.subtype).IsometryEquiv (Q₂.comp (S.map j.toLinearMap).subtype) where
-  toLinearEquiv := Submodule.equivMapOfInjective j.toLinearMap (injective_of_isNondeg j hj) S
-  map_app' w := j.map_app w
-
 /-- **The fixed space of `μ x`**: `W'_{μx} ≅ W̃'_x ⊥ j(W̃)^⊥`. -/
 theorem equivalent_fixedSub_map (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁) (x : GSpin Q₁) :
     (Q₂.comp (fixedSub (GSpin.map j hj x)).subtype).Equivalent
       ((Q₁.comp (fixedSub x).subtype).prod
         (Q₂.comp ((bform Q₂).orthogonal (LinearMap.range j.toLinearMap)).subtype)) :=
+  let e : (Q₁.comp (fixedSub x).subtype).IsometryEquiv
+      (Q₂.comp ((fixedSub x).map j.toLinearMap).subtype) :=
+    { toLinearEquiv := Submodule.equivMapOfInjective j.toLinearMap
+        (injective_of_isNondeg j hj) (fixedSub x)
+      map_app' := fun w => j.map_app w }
   ⟨(isoOfEq (fixedSub_map_eq j hj x)).trans
     ((orthSupIso (disjoint_map_orthogonal_range j hj _)
       (bform_map_orthogonal_range j _)).symm.trans
-      ((isoMap j hj _).symm.prod (QuadraticMap.IsometryEquiv.refl _)))⟩
+      (e.symm.prod (QuadraticMap.IsometryEquiv.refl _)))⟩
 
 /-- `W ≅ W̃ ⊥ j(W̃)^⊥`. -/
 theorem equivalent_prod_orthogonal_range (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁) :
