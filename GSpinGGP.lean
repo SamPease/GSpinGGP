@@ -173,6 +173,7 @@ import GSpinGGP.TraceFormula.HypPlaneW1Input
 import GSpinGGP.TraceFormula.LuoJLieExp
 import GSpinGGP.TraceFormula.OrbitSpecUnique
 import GSpinGGP.TraceFormula.NilRegGammaFinite
+import GSpinGGP.TraceFormula.OrbitChoiceDescent
 import GSpinGGP.TraceFormula.JHatScale
 import GSpinGGP.TraceFormula.LieQCScale
 import GSpinGGP.TraceFormula.LieTorusScale
