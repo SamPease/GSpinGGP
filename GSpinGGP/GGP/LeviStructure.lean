@@ -214,12 +214,12 @@ theorem exists_specP_map_eq_of_mem_flagLevi (hQ : IsNondeg Q) (hQ' : IsNondeg Q'
   exact exists_specP_map_eq_of_mapsTo_range hQ' j m hAW hdetW
 
 /-- **One factor of the Levi decomposition.**  Let `j : Q' → Q` be an isometric embedding whose
-image `W̃` is orthogonal to the top `Z` of the flag and has dimension `dim V − 2 dim Z`.  Every `p` in
-the flag stabilizer is `c · GSpin.map j h · u` with `c` in the stabilizer acting trivially on `W̃`,
-`h ∈ GSpin(Q')` and `u` in the unipotent radical.  Proof: take a splitting with weight-zero space
-`W̃` (`exists_flagSplitting_wtSpan_zero`) and the Levi decomposition `p = m u`; the block of `P(m)` on
-`W̃` has determinant one (`det_wtBlock_zero_eq_one`), so, transported by `j`, it is `P(h)` for some
-`h ∈ GSpin(Q')` (`gspin_specP_surjective_SO`); put `c = m · GSpin.map j h⁻¹`. -/
+image `W̃` is orthogonal to the top `Z` of the flag and has dimension `dim V − 2 dim Z`.  Every `p`
+in the flag stabilizer is `c · GSpin.map j h · u` with `c` in the stabilizer acting trivially on
+`W̃`, `h ∈ GSpin(Q')` and `u` in the unipotent radical.  Proof: take a splitting with weight-zero
+space `W̃` (`exists_flagSplitting_wtSpan_zero_range`) and the Levi decomposition `p = m u`; the
+block of `P(m)` on `W̃` is, transported by `j`, `P(h)` for some `h ∈ GSpin(Q')`
+(`exists_specP_map_eq_of_mem_flagLevi`); put `c = m · GSpin.map j h⁻¹`. -/
 theorem exists_mul_map_mul_of_mem_flagStab (hQ : IsNondeg Q) (hQ' : IsNondeg Q')
     (F : IsotropicFlag Q) (j : Q' →qᵢ Q)
     (horth : ∀ x, ∀ z ∈ F.top, QuadraticMap.polar Q (j x) z = 0)
