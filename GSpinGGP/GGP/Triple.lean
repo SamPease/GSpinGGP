@@ -415,6 +415,29 @@ instance scalarsIn_normal (T : Subgroup ↥(GSpin d.QW)) : (d.scalarsIn T).Norma
   simp only [Subgroup.coe_mul, Subgroup.coe_inv, hc]
   rw [← hcomm.eq, mul_inv_cancel_right]
 
+variable {d} in
+/-- `T_x(F)` is closed in `GSpin(W)(F)`: a centralizer and a pointwise stabilizer (`P` is
+continuous, `continuous_specP_apply`). -/
+theorem isClosed_torusOf (x : ↥(GSpin d.QW)) : IsClosed (d.torusOf x : Set ↥(GSpin d.QW)) := by
+  have : T2Space ↥(GSpin d.QW) := subgroup_t2Space F (CliffordAlgebra d.QW) (GSpin d.QW)
+  have h1 : IsClosed ((Subgroup.centralizer {x} : Subgroup ↥(GSpin d.QW)) : Set ↥(GSpin d.QW)) :=
+    Set.isClosed_centralizer _
+  have h2 : IsClosed (fixerOf d.QW (fixedSub x) : Set ↥(GSpin d.QW)) := by
+    have e : (fixerOf d.QW (fixedSub x) : Set ↥(GSpin d.QW)) =
+        ⋂ w ∈ fixedSub x, {g : ↥(GSpin d.QW) | specP d.QW g w = w} := by
+      ext g; simp [fixerOf]
+    rw [e]
+    exact isClosed_biInter fun w _ =>
+      isClosed_eq (continuous_specP_apply continuous_id w) continuous_const
+  exact h1.inter h2
+
+variable {d} in
+/-- `T_x(F)` is σ-compact: a closed subgroup of `GSpin(W)(F)`, which is a closed subgroup of
+`C(W)^×` (`isClosed_GSpin`, `subgroup_sigmaCompactSpace_of_isClosed`). -/
+theorem sigmaCompactSpace_torusOf (x : ↥(GSpin d.QW)) : SigmaCompactSpace ↥(d.torusOf x) := by
+  have := subgroup_sigmaCompactSpace_of_isClosed F _ _ (isClosed_GSpin d.QW)
+  exact (isClosed_torusOf x).sigmaCompactSpace
+
 /-- The quotient `T(F)/A_{G,H}(F)`. -/
 abbrev TorusQuot (T : Subgroup ↥(GSpin d.QW)) : Type _ := ↥T ⧸ d.scalarsIn T
 
