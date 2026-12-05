@@ -386,13 +386,15 @@ theorem mem_fixedSub_of_forall_polar (hQ : IsNondeg Q) (x : GSpin Q) {v : V}
 /-- **Conjugate images have orthogonally conjugate preimages** (the Witt step of the class count;
 cf. Waldspurger, arXiv 0904.0314, §7.2, p. 119, for special orthogonal groups): if
 `C(j)(a₀)` and `C(j)(a)` are conjugate in `GSpin(V₂)` and `a₀` is semisimple, then `P(a₀)` and
-`P(a)` are conjugate by an isometry of `V₁` (an isometry of `V''_{a₀}` onto `V''_a` intertwining
-them is transported from `V₂`, and extends by Witt's theorem). -/
+`P(a)` are conjugate by an isometry `e` of `V₁` (an isometry of `V''_{a₀}` onto `V''_a` intertwining
+them is transported from `V₂`, and extends by Witt's theorem); on `V''_{a₀}`, `e` is the transport
+of `P(h)`. -/
 theorem exists_isometryEquiv_conj_of_map_conj (hQ₁ : IsNondeg Q₁) (j : Q₁ →qᵢ Q₂)
     {a₀ a : GSpin Q₁} (hss₀ : IsSS F ((a₀ : (CliffordAlgebra Q₁)ˣ) : CliffordAlgebra Q₁))
     {h : GSpin Q₂}
     (hh : h * GSpin.map j hQ₁ a₀ * h⁻¹ = GSpin.map j hQ₁ a) :
-    ∃ e : Q₁.IsometryEquiv Q₁, ∀ v, e (specP Q₁ a₀ v) = specP Q₁ a (e v) := by
+    ∃ e : Q₁.IsometryEquiv Q₁, (∀ v, e (specP Q₁ a₀ v) = specP Q₁ a (e v)) ∧
+      ∀ m ∈ movedSub a₀, j (e m) = specP Q₂ h (j m) := by
   classical
   have hinj := isometry_injective j hQ₁
   set μ := GSpin.map j hQ₁
@@ -454,7 +456,7 @@ theorem exists_isometryEquiv_conj_of_map_conj (hQ₁ : IsNondeg Q₁) (j : Q₁ 
       rw [bform_comm]; exact fixedSub_orthogonal_movedSub a₀ w hw u hu) hQ₁ hc₀.symm)
   obtain ⟨e, he⟩ := QuadraticMap.IsometryEquiv.exists_extension fe hnd
   have hem : ∀ m ∈ M₀, e m = f m := fun m hm => he ⟨m, hm⟩
-  refine ⟨e, fun v => ?_⟩
+  refine ⟨e, fun v => ?_, fun m hm => by rw [hem m hm, hfj m hm]⟩
   obtain ⟨u, hu, m, hm, rfl⟩ := Submodule.mem_sup.1 (hc₀.sup_eq_top ▸ Submodule.mem_top (x := v))
   have hPm : specP Q₁ a₀ m ∈ M₀ :=
     mapsTo_range_sub_one_of_commute (Commute.refl _) _ hm
@@ -577,7 +579,7 @@ theorem finite_conjClasses_map (hQ₁ : IsNondeg Q₁) (j : Q₁ →qᵢ Q₂) {
       fun c => ConjClasses.mk (b * sc c))) ?_
   rintro _ ⟨a, rfl, g, hg⟩
   have hh : (g * g₀⁻¹) * μ a₀ * (g * g₀⁻¹)⁻¹ = μ a := by rw [hg₀, hg]; group
-  obtain ⟨e, he⟩ := exists_isometryEquiv_conj_of_map_conj hQ₁ j hss₀ hh
+  obtain ⟨e, he, -⟩ := exists_isometryEquiv_conj_of_map_conj hQ₁ j hss₀ hh
   obtain ⟨b, hb, k, hk⟩ : ∃ b ∈ ({a₀, a₁} : Set (GSpin Q₁)), ∃ k : GSpin Q₁,
       specP Q₁ (k * b * k⁻¹) = specP Q₁ a := by
     rcases det_isometryEquiv_eq_one_or hQ₁ e with hd | hd

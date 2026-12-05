@@ -57,6 +57,39 @@ theorem movedSub_map (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁) (x : GSpin Q�
     simp only [LinearMap.sub_apply, LinearMap.id_apply, LinearEquiv.coe_coe, specP_map_apply]
     exact (map_sub j.toLinearMap _ _).symm
 
+omit [FiniteDimensional K V₁] [FiniteDimensional K V₂] in
+/-- `V''_{g x g⁻¹} = P(g)(V''_x)`. -/
+theorem movedSub_conj (g x : GSpin Q₁) :
+    movedSub (g * x * g⁻¹) = (movedSub x).map (specP Q₁ g : V₁ →ₗ[K] V₁) := by
+  have hgg : ∀ w, specP Q₁ g (specP Q₁ g⁻¹ w) = w := fun w => by
+    rw [← specP_mul_apply, mul_inv_cancel, map_one]; rfl
+  ext v
+  constructor
+  · rintro ⟨w, rfl⟩
+    refine ⟨specP Q₁ x (specP Q₁ g⁻¹ w) - specP Q₁ g⁻¹ w, sub_mem_movedSub _, ?_⟩
+    simp only [LinearMap.sub_apply, LinearEquiv.coe_coe, LinearMap.id_apply, map_sub,
+      specP_mul_apply, hgg]
+  · rintro ⟨_, ⟨u, rfl⟩, rfl⟩
+    refine ⟨specP Q₁ g u, ?_⟩
+    simp only [LinearMap.sub_apply, LinearEquiv.coe_coe, LinearMap.id_apply, map_sub,
+      specP_mul_apply]
+    rw [← specP_mul_apply g⁻¹, inv_mul_cancel, map_one]
+    rfl
+
+omit [FiniteDimensional K V₁] [FiniteDimensional K V₂] in
+/-- `dim V''_{g x g⁻¹} = dim V''_x`. -/
+theorem finrank_movedSub_conj (g x : GSpin Q₁) :
+    Module.finrank K (movedSub (g * x * g⁻¹)) = Module.finrank K (movedSub x) := by
+  rw [movedSub_conj]
+  exact LinearEquiv.finrank_map_eq (specP Q₁ g) _
+
+omit [FiniteDimensional K V₂] in
+/-- `dim V''_{C(j) x} = dim V''_x` (`movedSub_map`). -/
+theorem finrank_movedSub_map (hQ₁ : IsNondeg Q₁) (j : Q₁ →qᵢ Q₂) (x : GSpin Q₁) :
+    Module.finrank K (movedSub (GSpin.map j hQ₁ x)) = Module.finrank K (movedSub x) := by
+  rw [movedSub_map]
+  exact (Submodule.equivMapOfInjective _ (injective_of_isNondeg j hQ₁) _).finrank_eq.symm
+
 omit [FiniteDimensional K V₂] in
 /-- `j(W̃)^⊥ ⊆ W'_{μx}`. -/
 theorem mem_fixedSub_map_of_orth (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁) (x : GSpin Q₁) {u : V₂}
