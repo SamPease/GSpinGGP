@@ -579,6 +579,125 @@ theorem isInOrbitNu_conj_iff (σ : Q.IsometryEquiv Q) {U : Submodule F W} {ν : 
     show σ.toLinearEquiv.symm.conj (σ.toLinearEquiv.conj N) = N from by
       ext v; simp [LinearEquiv.conj_apply]] at this
 
+section Map
+
+variable {W₂ : Type*} [AddCommGroup W₂] [Module F W₂] [FiniteDimensional F W₂]
+  {Q₂ : QuadraticForm F W₂}
+
+omit [FiniteDimensional F W] [FiniteDimensional F W₂] in
+/-- An isometric embedding carries `U₁ ∩ (F e)^⊥` onto `σ U₁ ∩ (F σ e)^⊥`. -/
+theorem map_inf_orthogonal_span_singleton (σ : Q →qᵢ Q₂) (U₁ : Submodule F W) (e : W) :
+    U₁.map σ.toLinearMap ⊓ (bform Q₂).orthogonal (F ∙ σ e) =
+      (U₁ ⊓ (bform Q).orthogonal (F ∙ e)).map σ.toLinearMap := by
+  ext x
+  simp only [Submodule.mem_inf, Submodule.mem_map, mem_orthogonal_span_singleton]
+  constructor
+  · rintro ⟨⟨y, hy, rfl⟩, hx⟩
+    exact ⟨y, ⟨hy, by rwa [QuadraticMap.Isometry.coe_toLinearMap, bform_isometry] at hx⟩, rfl⟩
+  · rintro ⟨y, ⟨hy, hy'⟩, rfl⟩
+    exact ⟨⟨y, hy, rfl⟩, by rwa [QuadraticMap.Isometry.coe_toLinearMap, bform_isometry]⟩
+
+omit [FiniteDimensional F W₂] in
+/-- Splitness of the form on a subspace is preserved by an isometric embedding. -/
+theorem isSplitQF_map_iff (σ : Q →qᵢ Q₂) (hσ : Function.Injective σ) (S : Submodule F W) :
+    IsSplitQF (Q₂.comp (S.map σ.toLinearMap).subtype) ↔ IsSplitQF (Q.comp S.subtype) := by
+  let iso : (Q.comp S.subtype).IsometryEquiv (Q₂.comp (S.map σ.toLinearMap).subtype) :=
+    { toLinearEquiv := Submodule.equivMapOfInjective σ.toLinearMap hσ S
+      map_app' := fun v => σ.map_app v }
+  unfold IsSplitQF
+  rw [← LinearEquiv.finrank_eq iso.toLinearEquiv,
+    ← QuadClassify.wittIndex_eq_of_isometryEquiv iso]
+
+omit [LocalField F] [FiniteDimensional F W] [FiniteDimensional F W₂] in
+/-- Powers of intertwined endomorphisms on an invariant subspace. -/
+theorem pow_apply_of_intertwine (σ : Q →qᵢ Q₂) {U₁ : Submodule F W} {N : Module.End F W}
+    {N₂ : Module.End F W₂} (hN : ∀ u ∈ U₁, σ (N u) = N₂ (σ u)) (hU₁ : ∀ u ∈ U₁, N u ∈ U₁)
+    (k : ℕ) {v : W} (hv : v ∈ U₁) : (N₂ ^ k) (σ v) = σ ((N ^ k) v) ∧ (N ^ k) v ∈ U₁ := by
+  induction k with
+  | zero => simpa using hv
+  | succ k ih =>
+    obtain ⟨e1, e2⟩ := ih
+    rw [pow_succ', mul_apply_eq_comp, e1, ← hN _ e2, pow_succ', mul_apply_eq_comp]
+    exact ⟨rfl, hU₁ _ e2⟩
+
+omit [FiniteDimensional F W₂] in
+/-- One direction of `isInOrbitNu_map_iff`. -/
+theorem isInOrbitNu_map_of (σ : Q →qᵢ Q₂) (hσ : Function.Injective σ) {U : Submodule F W}
+    {ν : F} {N : Module.End F W} {N₂ : Module.End F W₂} (hN : ∀ u ∈ U, σ (N u) = N₂ (σ u))
+    (h : IsInOrbitNu Q U ν N) : IsInOrbitNu Q₂ (U.map σ.toLinearMap) ν N₂ := by
+  obtain ⟨d₀, U₁, h1, h2, h3, h4, h5, h6, h7, ⟨u, hu, hu'⟩, e, he, hQe, hsplit⟩ := h
+  have hN₁ : ∀ v ∈ U₁, σ (N v) = N₂ (σ v) := fun v hv => hN v (h3 hv)
+  refine ⟨σ d₀, U₁.map σ.toLinearMap, ⟨d₀, h1, rfl⟩, by rwa [σ.map_app],
+    Submodule.map_mono h3, ?_, ?_, ?_, ?_, ⟨σ u, ⟨u, hu, rfl⟩, ?_⟩, σ e, ⟨e, he, rfl⟩,
+    by rw [σ.map_app, hQe], ?_⟩
+  · rintro _ ⟨w, hw, rfl⟩
+    rw [QuadraticMap.Isometry.coe_toLinearMap, bform_isometry]
+    exact h4 w hw
+  · rw [← h5, Submodule.map_sup, Submodule.map_span, Set.image_singleton]
+    rfl
+  · rw [← hN d₀ h1, h6, map_zero]
+  · rintro _ ⟨w, hw, rfl⟩
+    rw [QuadraticMap.Isometry.coe_toLinearMap, ← hN₁ w hw]
+    exact ⟨_, h7 w hw, rfl⟩
+  · rw [← (Submodule.equivMapOfInjective σ.toLinearMap hσ U₁).finrank_eq,
+      (pow_apply_of_intertwine σ hN₁ h7 _ hu).1]
+    exact fun h0 => hu' (hσ (by rw [h0, map_zero]))
+  · rw [map_inf_orthogonal_span_singleton, isSplitQF_map_iff σ hσ]
+    exact hsplit
+
+/-- **Luo's orbit `O_ν` is transported by isometric embeddings**: for `σ : W ↪ W₂` isometric and
+`N₂ σ = σ N` on `U`, `N₂ ∈ O_ν` on `σ U` iff `N ∈ O_ν` on `U` (`IsInOrbitNu` only sees `N` and the
+form on `U`). -/
+theorem isInOrbitNu_map_iff (σ : Q →qᵢ Q₂) (hσ : Function.Injective σ) {U : Submodule F W}
+    {ν : F} {N : Module.End F W} {N₂ : Module.End F W₂} (hN : ∀ u ∈ U, σ (N u) = N₂ (σ u)) :
+    IsInOrbitNu Q₂ (U.map σ.toLinearMap) ν N₂ ↔ IsInOrbitNu Q U ν N := by
+  refine ⟨fun h => ?_, isInOrbitNu_map_of σ hσ hN⟩
+  obtain ⟨d₀', U₁', ⟨d₀, h1, rfl⟩, h2, h3, h4, h5, h6, h7, ⟨u', hu, hu'⟩, e', he, hQe, hsplit⟩ :=
+    h
+  change Q₂ (σ d₀) ≠ 0 at h2
+  change ∀ u ∈ U₁', bform Q₂ (σ d₀) u = 0 at h4
+  change N₂ (σ d₀) = 0 at h6
+  set U₁ := U₁'.comap σ.toLinearMap
+  have hU₁ : U₁.map σ.toLinearMap = U₁' :=
+    Submodule.map_comap_eq_of_le (h3.trans (LinearMap.map_le_range (f := σ.toLinearMap)))
+  have hU₁U : U₁ ≤ U := fun v hv => by
+    obtain ⟨w, hw, hwv⟩ := h3 hv
+    rwa [← hσ hwv]
+  have h7' : ∀ v ∈ U₁, N v ∈ U₁ := fun v hv => by
+    change σ (N v) ∈ U₁'
+    rw [hN v (hU₁U hv)]
+    exact h7 _ hv
+  have hN₁ : ∀ v ∈ U₁, σ (N v) = N₂ (σ v) := fun v hv => hN v (hU₁U hv)
+  rw [← hU₁] at hu he hsplit h4 hu'
+  obtain ⟨u, hu, rfl⟩ := hu
+  obtain ⟨e, he, rfl⟩ := he
+  change Q₂ (σ e) = ν at hQe
+  refine ⟨d₀, U₁, h1, by rwa [σ.map_app] at h2, hU₁U, fun w hw => ?_, ?_, ?_, h7', ⟨u, hu, ?_⟩,
+    e, he, by rwa [σ.map_app] at hQe, ?_⟩
+  · rw [← bform_isometry σ]
+    exact h4 _ ⟨w, hw, rfl⟩
+  · apply Submodule.map_injective_of_injective (f := σ.toLinearMap) hσ
+    rw [Submodule.map_sup, Submodule.map_span, Set.image_singleton, hU₁, ← h5]
+  · apply hσ
+    rw [hN d₀ h1, h6, map_zero]
+  · rw [← (Submodule.equivMapOfInjective σ.toLinearMap hσ U₁).finrank_eq] at hu'
+    change (N₂ ^ (finrank F U₁ - 1)) (σ u) ≠ 0 at hu'
+    rw [(pow_apply_of_intertwine σ hN₁ h7' _ hu).1] at hu'
+    exact fun h0 => hu' (by rw [h0, map_zero])
+  · rwa [show σ.toLinearMap e = σ e from rfl, map_inf_orthogonal_span_singleton,
+      isSplitQF_map_iff σ hσ] at hsplit
+
+end Map
+
+omit [FiniteDimensional F W] in
+/-- `IsInOrbitNu` only sees the square class of `ν`: `O_{c²ν} = O_ν` for `c ≠ 0`
+(`isInOrbitNu_mul_sq` both ways). -/
+theorem isInOrbitNu_mul_sq_iff {U : Submodule F W} {ν c : F} (hc : c ≠ 0) {N : Module.End F W} :
+    IsInOrbitNu Q U (c ^ 2 * ν) N ↔ IsInOrbitNu Q U ν N := by
+  refine ⟨fun h => ?_, isInOrbitNu_mul_sq hc⟩
+  have := isInOrbitNu_mul_sq (inv_ne_zero hc) h
+  rwa [← mul_assoc, ← mul_pow, inv_mul_cancel₀ hc, one_pow, one_mul] at this
+
 end Sub
 
 end SingleBlock
