@@ -12,11 +12,10 @@ For `X ∈ so_Cliff(V)` with `A = ker (ad X)` and `V = A ⊥ A^⊥`, and `Z ∈ 
 
 * `finrank_lieCentralizer_lieCentralizer_soSub_eq_add`:
   `dim so_Cliff(V)_{X,Z} = dim so(A)_{Z|A} + dim (so(V)_{ad X} ⊓ so(V)_{ad Z} ⊓ killSub A)`.
-* `soCent_inf_killSub_le_soCent`: if the *kill part* `so(V)_{ad X} ⊓ killSub A` is abelian, it
-  commutes with every element of `so(V)_{ad X}`.
-* `le_finrank_lieCentralizer_soSub`, `exists_finrank_lieCentralizer_soSub_le`: hence, when the
-  kill part is abelian, the minimum of `dim so_Cliff(V)_{X,Z}` over `Z ∈ so_Cliff(V)_X` is
-  `⌊dim A/2⌋ + dim (so(V)_{ad X} ⊓ killSub A)`; it is attained by a lift of `M ⊕ 0` with `M` a
+* `le_finrank_lieCentralizer_soSub`, `exists_finrank_lieCentralizer_soSub_le`: when the kill part
+  `so(V)_{ad X} ⊓ killSub A` is abelian (so that it centralizes `so(V)_{ad X}`,
+  `soCent_inf_killSub_le_soCent`), the minimum of `dim so_Cliff(V)_{X,Z}` over
+  `Z ∈ so_Cliff(V)_X` is `⌊dim A/2⌋ + dim (so(V)_{ad X} ⊓ killSub A)`; it is attained by a lift of `M ⊕ 0` with `M` a
   skew endomorphism of `A` of minimal centralizer (`exists_skew_finrank_soCent_le`).
 * `le_finrank_lieCentralizer_soSub_zero`, `exists_finrank_lieCentralizer_soSub_zero_le`: the case
   `X = 0`, `min_Z dim so_Cliff(V)_Z = ⌊dim V/2⌋`.
@@ -62,45 +61,6 @@ theorem finrank_lieCentralizer_lieCentralizer_soSub_eq_add {Q : QuadraticForm K 
     rw [mul_add, add_mul, mul_one, one_mul, hZE]
   rw [finrank_lieCentralizer_lieCentralizer_soSub hQ hXc hZs, ← soCent_one_add Q E,
     finrank_soCent_inf_eq hc hAg hgB (bform_adV hZs.1) hZg]
-
-omit [CharZero K] [FiniteDimensional K V] in
-/-- **An abelian kill part commutes with `so(V)_E`**: for `E` skew with `V = ker E ⊥ (ker E)^⊥`,
-if `so(V)_E ⊓ killSub (ker E)` is abelian then it centralizes every `N ∈ so(V)_E` (`N` agrees on
-`(ker E)^⊥` with `0 ⊕ N|_{(ker E)^⊥}`, which lies in the kill part). -/
-theorem soCent_inf_killSub_le_soCent {Q : QuadraticForm K V} {E N : Module.End K V}
-    (hE : ∀ u w, bform Q (E u) w = -bform Q u (E w))
-    (hc : IsCompl (ker E) ((bform Q).orthogonal (ker E))) (hN : N ∈ soCent Q E)
-    (hab : ∀ M ∈ soCent Q E ⊓ killSub (ker E), ∀ M' ∈ soCent Q E ⊓ killSub (ker E),
-      M * M' = M' * M) :
-    soCent Q E ⊓ killSub (ker E) ≤ soCent Q N := by
-  set A := ker E
-  set B := (bform Q).orthogonal A
-  obtain ⟨hNs, hNE⟩ := mem_soCent.1 hN
-  have horth : ∀ u ∈ A, ∀ w ∈ B, bform Q u w = 0 := fun u hu w hw => hw u hu
-  obtain ⟨hEA, hEB, hNA⟩ := mapsTo_ker_of_skew hE hNE
-  have hNB : Set.MapsTo N B B := mapsTo_orthogonal_of_skew hNs hNA
-  have h0 : (0 : Module.End K A) ∈ soCent (Q.comp A.subtype) (E.restrict hEA) := zero_mem _
-  set N' := sumEnd hc 0 (N.restrict hNB)
-  have hN'K : N' ∈ soCent Q E ⊓ killSub A := by
-    refine ⟨sumEnd_mem_soCent horth hc hEA hEB h0 (restrict_mem_soCent hEB hN hNB), fun a ha => ?_⟩
-    have := sumEnd_left hc (0 : Module.End K A) (N.restrict hNB) ⟨a, ha⟩
-    simpa using this
-  have hN'B : ∀ b ∈ B, N' b = N b := fun b hb => by
-    exact sumEnd_right hc (0 : Module.End K A) (N.restrict hNB) ⟨b, hb⟩
-  rintro M ⟨hME, hMA⟩
-  have hMs := (mem_soCent.1 hME).1
-  have hMB : ∀ v, M v ∈ B := fun v a ha => by
-    rw [bform_comm, hMs, show M a = 0 from hMA a ha, map_zero, neg_zero]
-  have hcomm := hab M ⟨hME, hMA⟩ N' hN'K
-  refine mem_soCent.2 ⟨hMs, LinearMap.ext fun v => ?_⟩
-  obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.1 (hc.sup_eq_top ▸ Submodule.mem_top (x := v))
-  have e1 : (M * N) (a + b) = (M * N') (a + b) := by
-    simp only [mul_apply_eq_comp, map_add, hMA _ (hNA ha), hN'B b hb, zero_add]
-    rw [show N' a = 0 from hN'K.2 a ha, hMA _ (zero_mem _), zero_add]
-  have e2 : (N * M) (a + b) = (N' * M) (a + b) := by
-    simp only [mul_apply_eq_comp]
-    rw [hN'B _ (hMB _)]
-  rw [e1, e2, hcomm]
 
 /-- **Lower bound for `dim so_Cliff(V)_{X,Z}`** when the kill part is abelian:
 `⌊dim A/2⌋ + dim (so(V)_{ad X} ⊓ killSub A) ≤ dim so_Cliff(V)_{X,Z}` for `Z ∈ so_Cliff(V)_X`,

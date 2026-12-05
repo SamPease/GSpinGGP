@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.TraceFormula.LieTorusFinrank
 import GSpinGGP.TraceFormula.OrbitSpecUnique
-import GSpinGGP.GGP.SemisimpleNbhd
 
 /-!
 # `rank 𝔤⁰_{(X,X)} = rank 𝔤⁰` on `𝔱⁰_♮`, and the scaling of the Lie torus integrals
@@ -18,7 +17,7 @@ For `T = T_x` (`x ∈ Γ(G,H)`) and `X ∈ 𝔱⁰_♮`, with `W' = ker X` and `
 * `lieRank_lieCentralizer_diagLie`: hence (`le_finrank_lieCentralizer_soSub`,
   `exists_finrank_lieCentralizer_soSub_le`)
   `rank 𝔤⁰_{(X,X)} = ⌊dim W'/2⌋ + ⌊dim V'/2⌋ + 2 dim 𝔱⁰ = ⌊dim W/2⌋ + ⌊dim V/2⌋ = rank 𝔤⁰`,
-  using `dim W − dim W' = 2 dim 𝔱⁰` (`sub_finrank_commonFixed_eq_two_mul'`).
+  using `dim W − dim W' = 2 dim 𝔱⁰` (`sub_finrank_commonFixed_eq_two_mul`).
 * `torusIntegralLie_lieScale_sq_eq`: the scaling identity
   `∫_{𝔱⁰} D^{1/2} c_{M_{t²}θ,O_X} Δ^{s−1/2} = |t²|^{2s dim 𝔱⁰} ∫_{𝔱⁰} D^{1/2} c_{θ,O_X} Δ^{s−1/2}`,
   without hypotheses on ranks or dimensions.
@@ -37,12 +36,6 @@ namespace GSpinGGP
 namespace GGPData
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F] (d : GGPData F)
-
-/-- **`dim W − dim W^T = 2 dim 𝔱⁰`** for a torus `T` of `𝒯` (`dim W''_x` is even,
-`even_finrank_movedSub`). -/
-theorem sub_finrank_commonFixed_eq_two_mul' (T : d.GammaTorus) :
-    d.m - finrank F ↥(commonFixed T.1) = 2 * finrank F ↥(d.lieTorus T.1) :=
-  d.sub_finrank_commonFixed_eq_two_mul T fun x hx => even_finrank_movedSub d.nondeg x hx.1
 
 /-! ## `rank 𝔤⁰_a` from the factors -/
 
@@ -236,13 +229,13 @@ theorem lieRank_lieCentralizer_diagLie_eq {x : ↥(GSpin d.QW)} (hx : d.IsGammaE
     d.finrank_killPart_fst hx hX, d.finrank_killPart_snd hx hX]
 
 /-- **`rank 𝔤⁰_{(X,X)} = rank 𝔤⁰`** for `X ∈ 𝔱⁰_♮` (Thesis §12.1, proof of (12.1.15);
-BP Astérisque 418, §11.2): both are `⌊dim W/2⌋ + ⌊dim V/2⌋`
+BP Astérisque 418, §11.2, p. 245): both are `⌊dim W/2⌋ + ⌊dim V/2⌋`
 (`lieRank_lieCentralizer_diagLie_eq`, `lieRank_lieZero`), since `dim W − dim ker X = 2 dim 𝔱⁰`
 and `ker X|_V = ker X ⊕ Z`. -/
 theorem lieRank_lieCentralizer_diagLie (T : d.GammaTorus) {X : CliffordAlgebra d.QW}
     (hX : d.IsGammaEltLie T.1 X) :
     lieRank (lieCentralizer d.lieZero (d.diagLie X)) = lieRank d.lieZero := by
-  have hdim := d.sub_finrank_commonFixed_eq_two_mul' T
+  have hdim := d.sub_finrank_commonFixed_eq_two_mul T
   obtain ⟨_, x, hx, rfl⟩ := T
   have hX' : d.IsGammaEltLie (d.torusOf x) X := hX
   have hdim' : d.m - finrank F ↥(commonFixed (d.torusOf x)) =
@@ -259,11 +252,11 @@ theorem lieRank_lieCentralizer_diagLie (T : d.GammaTorus) {X : CliffordAlgebra d
 /-! ## The scaling identity -/
 
 /-- **Homogeneity of the Lie torus integrals with the exponent `2s dim 𝔱⁰`** (Thesis §12.1,
-proof of (12.1.15); BP Astérisque 418, §11.2, proof of (11.2.19)): for `θ` a quasi-character on
-`𝔤⁰`, `t ∈ F^×` and `T` a torus of `Γ^Lie(G,H)`,
+proof of (12.1.15); BP Astérisque 418, §11.2, proof of (11.2.19), p. 245): for `θ` a
+quasi-character on `𝔤⁰`, `t ∈ F^×` and `T` a torus of `Γ^Lie(G,H)`,
 `∫_{𝔱⁰} D^{1/2} c_{M_{t²}θ,O_X} Δ^{s−1/2} = |t²|^{2s dim 𝔱⁰} ∫_{𝔱⁰} D^{1/2} c_{θ,O_X} Δ^{s−1/2}`
 (`torusIntegralLie_lieScale_sq_of_rank` with `lieRank_lieCentralizer_diagLie` and
-`sub_finrank_commonFixed_eq_two_mul'`). -/
+`sub_finrank_commonFixed_eq_two_mul`). -/
 theorem torusIntegralLie_lieScale_sq_eq (ψ : NontrivialAddChar F) (hW : ¬ IsHypPlane d.QW)
     (hV : ¬ IsHypPlane d.QV) (T : d.GammaTorus) {t : F} (ht : t ≠ 0) {θ : ↥d.lieZero → ℂ}
     (hθ : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ) (s : ℝ) :
@@ -271,7 +264,7 @@ theorem torusIntegralLie_lieScale_sq_eq (ψ : NontrivialAddChar F) (hW : ¬ IsHy
       ((absF (t ^ 2) ^ (2 * s * (finrank F ↥(d.lieTorus T.1) : ℝ)) : ℝ) : ℂ) *
         d.torusIntegralLie ψ θ T.1 s :=
   d.torusIntegralLie_lieScale_sq_of_rank ψ hW hV T ht hθ s
-    (fun _ hX => d.lieRank_lieCentralizer_diagLie T hX) (d.sub_finrank_commonFixed_eq_two_mul' T)
+    (fun _ hX => d.lieRank_lieCentralizer_diagLie T hX) (d.sub_finrank_commonFixed_eq_two_mul T)
 
 end GGPData
 

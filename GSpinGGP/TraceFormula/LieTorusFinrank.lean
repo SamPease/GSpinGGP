@@ -7,6 +7,7 @@ import GSpinGGP.TraceFormula.LuoTorusHyps
 import GSpinGGP.TraceFormula.NilRegGammaFinite
 import GSpinGGP.GGP.RegularRank
 import GSpinGGP.Foundations.SoSplit
+import GSpinGGP.GGP.SemisimpleNbhd
 
 /-!
 # The dimension of `𝔱⁰ = Lie(T_x)`
@@ -19,7 +20,7 @@ For `x ∈ Γ(G,H)`, with `W'_x` the fixed space of `P(x)` and `W''_x = (W'_x)^�
   isometry of `W''_x` of determinant `1` with abelian centralizer in `so(W''_x)`
   (`finrank_soCent_of_commute_of_charZero`, `movedPartAbelian_of_isGammaElt`).
 * `sub_finrank_fixedSub_eq_two_mul`, `sub_finrank_commonFixed_eq_two_mul`:
-  `dim W − dim W'_x = 2 dim 𝔱⁰` when `dim W''_x` is even.
+  `dim W − dim W'_x = 2 dim 𝔱⁰` (`dim W''_x` is even, `even_finrank_movedSub`).
 -/
 
 noncomputable section
@@ -140,12 +141,12 @@ theorem finrank_lieTorus_torusOf {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt x) :
     have := congrArg (fun M : Module.End F (Fin d.m → F) => M b) hcomm
     simpa only [mul_apply_eq_comp, sumEnd_right] using this
 
-/-- **`dim W − dim W'_x = 2 dim 𝔱⁰`** for `x ∈ Γ(G,H)` with `dim W''_x` even
-(`finrank_lieTorus_torusOf`; `W''_x = (P(x) − 1)W` and `(W'_x)^⊥` are both complements of
-`W'_x`). -/
-theorem sub_finrank_fixedSub_eq_two_mul {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt x)
-    (heven : Even (finrank F ↥(movedSub x))) :
+/-- **`dim W − dim W'_x = 2 dim 𝔱⁰`** for `x ∈ Γ(G,H)` (`finrank_lieTorus_torusOf`;
+`W''_x = (P(x) − 1)W` and `(W'_x)^⊥` are both complements of `W'_x`, and `dim W''_x` is even,
+`even_finrank_movedSub`). -/
+theorem sub_finrank_fixedSub_eq_two_mul {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt x) :
     d.m - finrank F ↥(fixedSub x) = 2 * finrank F ↥(d.lieTorus (d.torusOf x)) := by
+  have heven := even_finrank_movedSub d.nondeg x hx.1
   rw [d.finrank_lieTorus_torusOf hx]
   have h1 := Submodule.finrank_add_eq_of_isCompl (d.isCompl_fixedSub_W hx)
   have h2 := Submodule.finrank_add_eq_of_isCompl
@@ -156,12 +157,11 @@ theorem sub_finrank_fixedSub_eq_two_mul {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt
 
 /-- `sub_finrank_fixedSub_eq_two_mul` for a torus `T = T_x` of `𝒯`: `dim W − dim W^T = 2 dim 𝔱⁰`,
 the hypothesis `hdim` of `torusIntegralLie_lieScale_sq_of_rank`. -/
-theorem sub_finrank_commonFixed_eq_two_mul (T : d.GammaTorus)
-    (heven : ∀ x, d.IsGammaElt x → Even (finrank F ↥(movedSub x))) :
+theorem sub_finrank_commonFixed_eq_two_mul (T : d.GammaTorus) :
     d.m - finrank F ↥(commonFixed T.1) = 2 * finrank F ↥(d.lieTorus T.1) := by
   obtain ⟨_, x, hx, rfl⟩ := T
   rw [d.commonFixed_torusOf x]
-  exact d.sub_finrank_fixedSub_eq_two_mul hx (heven x hx)
+  exact d.sub_finrank_fixedSub_eq_two_mul hx
 
 end GGPData
 
