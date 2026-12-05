@@ -35,6 +35,7 @@ import GSpinGGP.Foundations.ExpDet
 import GSpinGGP.Foundations.ExpSubOneDet
 import GSpinGGP.Foundations.WeylDiscExp
 import GSpinGGP.Foundations.WeylDiscLieRay
+import GSpinGGP.Foundations.CharpolyProper
 import GSpinGGP.Foundations.TorusIntegrability
 import GSpinGGP.Foundations.CharpolyScale
 import GSpinGGP.Foundations.GaugeLimit

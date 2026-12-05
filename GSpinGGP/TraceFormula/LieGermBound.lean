@@ -7,6 +7,8 @@ import GSpinGGP.TraceFormula.LieQCScale
 import GSpinGGP.TraceFormula.CThetaTransport
 import GSpinGGP.TraceFormula.OrbitSpecUnique
 import GSpinGGP.Foundations.WeylDiscLieRay
+import GSpinGGP.Foundations.CharpolyProper
+import GSpinGGP.TraceFormula.TorusSliceGerm
 
 /-!
 # The bound on `(D^G)^{1/2} c_{θ,O}` for quasi-characters on `𝔤⁰`
@@ -318,6 +320,97 @@ theorem sqrt_weylDiscLie_mul_norm_coeff_le {D : d.ambient} (hD : D ∈ d.lieZero
     _ = C * (B / m) := by field_simp
 
 end Point
+
+/-! ## 4. Support -/
+
+/-- Elements of `𝔱⁰(F)`, `T = T_x`, `x ∈ Γ(G,H)`, are semisimple (`isSS_of_commute_of_isGammaElt`). -/
+theorem isSS_of_mem_lieTorus_torusOf {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt x)
+    {X : CliffordAlgebra d.QW} (hX : X ∈ d.lieTorus (d.torusOf x)) : IsSS F X := by
+  refine d.isSS_of_commute_of_isGammaElt hx hX.1.1 (hX.2.1 x (d.self_mem_torusOf x))
+    fun v hv => hX.2.2 v ?_
+  rw [d.commonFixed_torusOf]
+  exact hv
+
+omit [PAdicField F] in
+/-- The characteristic polynomial of `L_Y` is invariant under conjugation of `Y` by a unit. -/
+theorem charpoly_mulLeft_units_conj {A : Type*} [Ring A] [Algebra F A] [FiniteDimensional F A]
+    (g : Aˣ) (Y : A) :
+    (LinearMap.mulLeft F ((g : A) * Y * ((g⁻¹ : Aˣ) : A))).charpoly =
+      (LinearMap.mulLeft F Y).charpoly := by
+  let e : A ≃ₗ[F] A :=
+    { LinearMap.mulLeft F (g : A) with
+      invFun := fun v => ((g⁻¹ : Aˣ) : A) * v
+      left_inv := fun v => by simp [← mul_assoc]
+      right_inv := fun v => by simp [← mul_assoc] }
+  rw [← LinearEquiv.charpoly_conj e (LinearMap.mulLeft F Y)]
+  congr 1
+  refine LinearMap.ext fun v => ?_
+  simp [e, LinearEquiv.conj_apply, mul_assoc]
+
+/-- **`D^G(X)^{1/2} c_{θ,O_X}(X) Δ(X)^{s−1/2}` vanishes off a compact subset of `𝔱⁰(F)`** for `θ`
+with support compact modulo conjugation (`HasCompactSupportModConjLie`), `T = T_x`, `x ∈ Γ(G,H)`,
+neither `W` nor `V` a hyperbolic plane. With `C` the compact set of the support condition and `R`
+a bound on `∑_{i < dim} |a_i(Z)|` on `C` (`a_i(Z)` the coefficients of the characteristic
+polynomial of `L_Z`, a conjugation-invariant continuous function), `θ` vanishes at the regular
+points of the open set where this sum exceeds `R`, hence so do the germs there
+(`germLie0_eq_zero_of_eqOn_zero_of_mem`). The `X ∈ 𝔱⁰(F)` where the sum at `(X, X)` is `≤ R` form
+a compact set (`isCompact_setOf_charpoly_coeff_le`: elements of `𝔱⁰(F)` are semisimple). -/
+theorem exists_isCompact_gammaIntegrandLie_eq_zero (hW : ¬ IsHypPlane d.QW)
+    (hV : ¬ IsHypPlane d.QV) {θ : ↥d.lieZero → ℂ} (hsupp : d.HasCompactSupportModConjLie θ)
+    {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt x) :
+    ∃ K : Set ↥(d.lieTorus (d.torusOf x)), IsCompact K ∧
+      ∀ s : ℝ, ∀ X ∉ K, d.gammaIntegrandLie ψ θ (d.torusOf x) s X = 0 := by
+  classical
+  have := isTopologicalRing_of_moduleTopology F d.ambient
+  have : ProperSpace F := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace F
+  obtain ⟨C, hC, hCθ⟩ := hsupp
+  set N := Module.finrank F d.ambient
+  let g : d.ambient → ℝ := fun Z =>
+    ∑ i ∈ Finset.range N, ‖(LinearMap.mulLeft F Z).charpoly.coeff i‖
+  have hg : Continuous g := continuous_finsetSum _ fun i _ =>
+    (continuous_charpoly_coeff_of_continuous (LinearMap.id : d.ambient →ₗ[F] d.ambient)
+      Function.injective_id (fun Z => LinearMap.mulLeft F Z)
+      (fun v => continuous_id.mul continuous_const) i).norm
+  obtain ⟨R, hR⟩ := (hC.image (hg.comp continuous_subtypeVal)).bddAbove
+  set U : Set d.ambient := {Z | R < g Z}
+  have hU : IsOpen U := isOpen_lt continuous_const hg
+  have h0 : ∀ Z : ↥d.lieZero, (Z : d.ambient) ∈ U → IsRegularSS d.lieZero (Z : d.ambient) →
+      θ Z = 0 := by
+    intro Z hZU hZr
+    by_contra hθ
+    obtain ⟨h, Y, hY, rfl⟩ := hCθ Z hZr hθ
+    have hgY : g (d.adLie0 h Y : d.ambient) = g (Y : d.ambient) := by
+      simp only [g, coe_adLie0, charpoly_mulLeft_units_conj]
+    have hZU' : R < g (d.adLie0 h Y : d.ambient) := hZU
+    rw [hgY] at hZU'
+    exact absurd (hR ⟨Y, hY, rfl⟩) (not_le.mpr hZU')
+  let φ : CliffordAlgebra d.QW →ₗ[F] d.ambient := LinearMap.prod LinearMap.id
+    (CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ)).toLinearMap
+  have hφ : ∀ X, φ X = d.diagLie X := fun X => rfl
+  have hK' := isCompact_setOf_charpoly_coeff_le (d.lieTorus (d.torusOf x)) φ
+    (fun X _ h => congrArg Prod.fst h)
+    (fun X hX => d.isSS_diagLie (d.isSS_of_mem_lieTorus_torusOf hx hX)) R
+  refine ⟨Subtype.val ⁻¹' {X | X ∈ d.lieTorus (d.torusOf x) ∧ ∀ i < N,
+    ‖(LinearMap.mulLeft F (φ X)).charpoly.coeff i‖ ≤ R}, ?_, fun s X hX => ?_⟩
+  · rw [Subtype.isCompact_iff, Set.image_preimage_eq_inter_range, Subtype.range_coe]
+    convert hK' using 1
+    ext X
+    simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, SetLike.mem_coe]
+    tauto
+  · unfold gammaIntegrandLie
+    split_ifs with hG
+    · have hD : d.diagLie (X : CliffordAlgebra d.QW) ∈ d.lieZero :=
+        d.diagLie_mem_lieZero X.property.1
+      have hDU : d.diagLie (X : CliffordAlgebra d.QW) ∈ U := by
+        by_contra hnU
+        refine hX ⟨X.property, fun i hi => ?_⟩
+        rw [hφ]
+        exact le_trans (Finset.single_le_sum (f := fun j =>
+          ‖(LinearMap.mulLeft F (d.diagLie (X : CliffordAlgebra d.QW))).charpoly.coeff j‖)
+          (fun j _ => norm_nonneg _) (Finset.mem_range.mpr hi)) (not_lt.mp hnU)
+      rw [d.germLie0_eq_zero_of_eqOn_zero_of_mem ψ hW hV hU h0 hD hDU
+        (d.isSS_diagLie (d.isSS_of_mem_lieTorus_torusOf hx X.property)), mul_zero, zero_mul]
+    · rfl
 
 end GGPData
 
