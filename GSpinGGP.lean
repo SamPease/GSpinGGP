@@ -84,6 +84,8 @@ import GSpinGGP.Literature.HarishChandra
 import GSpinGGP.Literature.SmoothRepresentations
 import GSpinGGP.Literature.SmoothRepresentationsLevi
 import GSpinGGP.Literature.ParabolicInductionFiniteLength
+import GSpinGGP.Literature.HarishChandraLevi
+import GSpinGGP.Literature.GermUniqueLevi
 import GSpinGGP.GGP.UnitaryCharacters
 import GSpinGGP.GGP.MultOne
 import GSpinGGP.GGP.Germs
