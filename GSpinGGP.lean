@@ -159,6 +159,7 @@ import GSpinGGP.TraceFormula.LuoTorusExp
 import GSpinGGP.TraceFormula.LuoTorusIntegral
 import GSpinGGP.TraceFormula.LuoTorusConj
 import GSpinGGP.TraceFormula.ParIndClass
+import GSpinGGP.TraceFormula.LeviGammaCount
 import GSpinGGP.TraceFormula.LeviDiagClass
 import GSpinGGP.TraceFormula.LuoTorusHyps
 import GSpinGGP.TraceFormula.ExpIntertwine
@@ -285,6 +286,7 @@ import GSpinGGP.GGP.LeviStructure
 import GSpinGGP.GGP.LeviEmbeddingTopology
 import GSpinGGP.GGP.LeviLie
 import GSpinGGP.GGP.LeviGammaConj
+import GSpinGGP.GGP.LeviGammaClasses
 import GSpinGGP.GGP.ParabolicLie
 import GSpinGGP.GGP.TorusEmbed
 import GSpinGGP.GGP.FixDescent

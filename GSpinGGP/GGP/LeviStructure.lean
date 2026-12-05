@@ -150,32 +150,22 @@ theorem exists_flagSplitting_wtSpan_zero_range {V : Type u} [AddCommGroup V] [Mo
     simp [this]
   · rw [LinearMap.finrank_range_of_inj (injective_of_isNondeg j hQ')]; exact hdim
 
-/-- **One factor of the Levi decomposition.**  Let `j : Q' → Q` be an isometric embedding whose
-image `W̃` is orthogonal to the top `Z` of the flag and has dimension `dim V − 2 dim Z`.  Every `p` in
-the flag stabilizer is `c · GSpin.map j h · u` with `c` in the stabilizer acting trivially on `W̃`,
-`h ∈ GSpin(Q')` and `u` in the unipotent radical.  Proof: take a splitting with weight-zero space
-`W̃` (`exists_flagSplitting_wtSpan_zero`) and the Levi decomposition `p = m u`; the block of `P(m)` on
-`W̃` has determinant one (`det_wtBlock_zero_eq_one`), so, transported by `j`, it is `P(h)` for some
-`h ∈ GSpin(Q')` (`gspin_specP_surjective_SO`); put `c = m · GSpin.map j h⁻¹`. -/
-theorem exists_mul_map_mul_of_mem_flagStab (hQ : IsNondeg Q) (hQ' : IsNondeg Q')
-    (F : IsotropicFlag Q) (j : Q' →qᵢ Q)
-    (horth : ∀ x, ∀ z ∈ F.top, QuadraticMap.polar Q (j x) z = 0)
-    (hdim : finrank K V' + 2 * finrank K F.top = finrank K V) {p : GSpin Q}
-    (hp : p ∈ flagStab F) :
-    ∃ c ∈ flagStab F, ∃ h : GSpin Q', ∃ u ∈ flagUnip F,
-      p = c * GSpin.map j hQ' h * u ∧ ∀ w, specP Q c (j w) = j w := by
+/-- **The weight-zero block of an element of a flag Levi subgroup comes from `GSpin(Q')`.**  If the
+weight-zero space of a flag splitting is the image of an isometric embedding `j` of a nondegenerate
+space, then for `m ∈ flagLevi b wt` the restriction of `P(m)` to `im j` is, transported by `j`,
+`P(h)` for some `h ∈ GSpin(Q')`: `P(m)` preserves `im j`, its block there has determinant one
+(`det_wtBlock_zero_eq_one`), and `exists_specP_map_eq_of_mapsTo_range` applies. -/
+theorem exists_specP_map_eq_of_mem_flagLevi (hQ : IsNondeg Q) (hQ' : IsNondeg Q')
+    {F : IsotropicFlag Q} {ι : Type*} [Fintype ι] {b : Basis ι K V} {wt : ι → ℤ}
+    (hs : IsFlagSplitting F b wt) (j : Q' →qᵢ Q)
+    (hW0 : wtSpan b wt 0 = LinearMap.range j.toLinearMap) {m : GSpin Q}
+    (hm : m ∈ flagLevi (Q := Q) b wt) :
+    ∃ h : GSpin Q', ∀ y, specP Q (GSpin.map j hQ' h) (j y) = specP Q m (j y) := by
   classical
-  have h2 : (2 : K) ≠ 0 := two_ne_zero' K
-  have hsymm : ∀ x y : V, bform Q x y = bform Q y x := bform_comm Q
-  have hQ'n : ∀ x, (∀ y, bform Q' x y = 0) → x = 0 := fun x hx => hQ'.1 x hx
-  set Wt := LinearMap.range j.toLinearMap with hWt
-  have hjinj : Function.Injective j := injective_of_isNondeg j hQ'
-  obtain ⟨ι, _, _, b, wt, hs, hW0⟩ :=
-    exists_flagSplitting_wtSpan_zero_range hQ hQ' F j horth hdim
-  obtain ⟨m, hm, u, hu, rfl⟩ := hs.exists_mem_flagLevi_mul hQ hp
   set A : V →ₗ[K] V := (specP Q m : V →ₗ[K] V) with hA
+  set Wt := LinearMap.range j.toLinearMap with hWt
   have hmemW : ∀ {v}, v ∈ Wt ↔ wtProj b wt 0 v = v := fun {v} => by
-    rw [hWt, ← hW0, ← isHomog_iff_mem_wtSpan, isHomog_iff_wtProj]
+    rw [← hW0, ← isHomog_iff_mem_wtSpan, isHomog_iff_wtProj]
   have hAW : ∀ v ∈ Wt, A v ∈ Wt := fun v hv => by
     rw [hmemW] at hv ⊢
     have := congr($(hm 0) v)
@@ -221,8 +211,27 @@ theorem exists_mul_map_mul_of_mem_flagStab (hQ : IsNondeg Q) (hQ' : IsNondeg Q')
       exact hmemW.1 (hAW v hv)
     rw [hRid, LinearMap.det_id, mul_one, hWeq, det_wtBlock_zero_eq_one hQ hs hm] at h1
     exact h1.symm
-  -- the block of `A` on `W̃`, transported to `V'`
-  obtain ⟨h, hmapj⟩ := exists_specP_map_eq_of_mapsTo_range hQ' j m hAW hdetW
+  exact exists_specP_map_eq_of_mapsTo_range hQ' j m hAW hdetW
+
+/-- **One factor of the Levi decomposition.**  Let `j : Q' → Q` be an isometric embedding whose
+image `W̃` is orthogonal to the top `Z` of the flag and has dimension `dim V − 2 dim Z`.  Every `p` in
+the flag stabilizer is `c · GSpin.map j h · u` with `c` in the stabilizer acting trivially on `W̃`,
+`h ∈ GSpin(Q')` and `u` in the unipotent radical.  Proof: take a splitting with weight-zero space
+`W̃` (`exists_flagSplitting_wtSpan_zero`) and the Levi decomposition `p = m u`; the block of `P(m)` on
+`W̃` has determinant one (`det_wtBlock_zero_eq_one`), so, transported by `j`, it is `P(h)` for some
+`h ∈ GSpin(Q')` (`gspin_specP_surjective_SO`); put `c = m · GSpin.map j h⁻¹`. -/
+theorem exists_mul_map_mul_of_mem_flagStab (hQ : IsNondeg Q) (hQ' : IsNondeg Q')
+    (F : IsotropicFlag Q) (j : Q' →qᵢ Q)
+    (horth : ∀ x, ∀ z ∈ F.top, QuadraticMap.polar Q (j x) z = 0)
+    (hdim : finrank K V' + 2 * finrank K F.top = finrank K V) {p : GSpin Q}
+    (hp : p ∈ flagStab F) :
+    ∃ c ∈ flagStab F, ∃ h : GSpin Q', ∃ u ∈ flagUnip F,
+      p = c * GSpin.map j hQ' h * u ∧ ∀ w, specP Q c (j w) = j w := by
+  classical
+  obtain ⟨ι, _, _, b, wt, hs, hW0⟩ :=
+    exists_flagSplitting_wtSpan_zero_range hQ hQ' F j horth hdim
+  obtain ⟨m, hm, u, hu, rfl⟩ := hs.exists_mem_flagLevi_mul hQ hp
+  obtain ⟨h, hmapj⟩ := exists_specP_map_eq_of_mem_flagLevi hQ hQ' hs j hW0 hm
   refine ⟨m * (GSpin.map j hQ' h)⁻¹, (flagStab F).mul_mem (hs.flagLevi_le_flagStab hm)
     ((flagStab F).inv_mem (GSpin.map_mem_flagStab j hQ' F horth h)), h, u, hu, by group, ?_⟩
   intro w
