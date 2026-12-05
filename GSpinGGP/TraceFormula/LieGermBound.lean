@@ -280,6 +280,43 @@ theorem sqrt_weylDiscLie_mul_norm_sum_le {D : d.ambient} (hD : D ∈ d.lieZero) 
       _ ≤ B := hBy
   exact le_of_tendsto ((tendsto_const_nhds.mul hf.norm)) hbound
 
+/-- **Each regular coefficient is bounded by finitely many directions**, Lie-algebra case: with
+`X_1, …, X_n ∈ 𝔤⁰_D` regular semisimple separating the regular `ĵ(O, ·)` (constant `C`, as given by
+`exists_finset_bound_nilReg_coeff_lieZero`) and `0 < m ≤ D^{G_D}(X_j)^{1/2}`,
+`D^G(D)^{1/2} |c_{O₀}| ≤ C B / m` (`sqrt_weylDiscLie_mul_norm_sum_le` at each `X_j`). -/
+theorem sqrt_weylDiscLie_mul_norm_coeff_le {D : d.ambient} (hD : D ∈ d.lieZero) (hss : IsSS F D)
+    {c : NilOrbit (lieGrpCentralizer d.G D) (lieCentralizer d.lieZero D) → ℂ}
+    (hc : HasGermExpansionLie d.G d.lieZero d.bilin ψ θ D c)
+    (s : Finset (NilOrbit (lieGrpCentralizer d.G D) (lieCentralizer d.lieZero D)))
+    (hs : ∀ O, O ∈ s ↔ O ∈ NilReg (lieGrpCentralizer d.G D) (lieCentralizer d.lieZero D))
+    (O₀ : NilOrbit (lieGrpCentralizer d.G D) (lieCentralizer d.lieZero D))
+    {σ : Finset d.ambient} {C : ℝ}
+    (hσ : ∀ X ∈ σ, X ∈ lieCentralizer d.lieZero D ∧ IsRegularSS (lieCentralizer d.lieZero D) X)
+    (hlin : ∀ (a : NilOrbit (lieGrpCentralizer d.G D) (lieCentralizer d.lieZero D) → ℂ) (M : ℝ),
+      (∀ X ∈ σ, ‖∑ O ∈ s, a O * jHat (lieGrpCentralizer d.G D) (lieCentralizer d.lieZero D)
+        d.bilin ψ O X‖ ≤ M) → ‖a O₀‖ ≤ C * M)
+    {m : ℝ} (hm : 0 < m)
+    (hmX : ∀ X ∈ σ, m ≤ Real.sqrt (weylDiscLie (lieCentralizer d.lieZero D) X))
+    {U : Set ↥d.lieZero} (hU : U ∈ 𝓝 (⟨D, hD⟩ : ↥d.lieZero)) {B : ℝ}
+    (hB : ∀ Z ∈ U, (Z : d.ambient) ∈ regularSetLie d.lieZero →
+      Real.sqrt (weylDiscLie d.lieZero (Z : d.ambient)) * ‖θ Z‖ ≤ B) :
+    Real.sqrt (weylDiscLie d.lieZero D) * ‖c O₀‖ ≤ C * (B / m) := by
+  have hD0 : 0 < Real.sqrt (weylDiscLie d.lieZero D) :=
+    Real.sqrt_pos.mpr (weylDiscLie_pos d d.lieZero hD)
+  have hM := hlin c (B / (Real.sqrt (weylDiscLie d.lieZero D) * m)) fun X hX => by
+    have h := d.sqrt_weylDiscLie_mul_norm_sum_le ψ hD hss hc s hs (hσ X hX).1 (hσ X hX).2 hU hB
+    have hmX' := hmX X hX
+    have hDX : 0 < Real.sqrt (weylDiscLie (lieCentralizer d.lieZero D) X) := hm.trans_le hmX'
+    rw [le_div_iff₀ (by positivity)]
+    calc ‖_‖ * (Real.sqrt (weylDiscLie d.lieZero D) * m)
+        ≤ ‖_‖ * (Real.sqrt (weylDiscLie d.lieZero D) *
+          Real.sqrt (weylDiscLie (lieCentralizer d.lieZero D) X)) := by gcongr
+      _ ≤ B := by linarith
+  calc Real.sqrt (weylDiscLie d.lieZero D) * ‖c O₀‖
+      ≤ Real.sqrt (weylDiscLie d.lieZero D) *
+        (C * (B / (Real.sqrt (weylDiscLie d.lieZero D) * m))) := by gcongr
+    _ = C * (B / m) := by field_simp
+
 end Point
 
 end GGPData
