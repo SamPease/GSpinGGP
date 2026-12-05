@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.GGP.TorusIntegral
 import GSpinGGP.GGP.LeviEmbeddingTopology
+import GSpinGGP.Foundations.OrthogonalSum
 
 /-!
 # Tori of `Γ(G,H)` along an isometric embedding
@@ -22,6 +23,8 @@ carries the data attached to an element `x ∈ GSpin(W̃)` (Thesis §6.5) to tho
 * `GGPData.torusMapEquiv`, `GGPData.isGammaElt_map_iff`, `GGPData.gammaCond_map_iff`: `T ≃ μ(T)` as
   topological groups, matching the scalars, so `x ∈ Γ(G̃,H̃) ↔ μ x ∈ Γ(G,H)`.
 * `GGPData.gammaClassMap`: the induced map of torus classes `Γ(G̃,H̃)/conj → Γ(G,H)/conj`.
+* `fixedSub_map_eq`, `equivalent_fixedSub_map_hypForm`: `W'_{μx} = j(W̃'_x) ⊕ j(W̃)^⊥`, and
+  `W'_{μx} ≅ W̃'_x ⊥ Hᵐ` when `W ≅ Hᵐ ⊥ W̃` (the complement is hyperbolic by Witt cancellation).
 
 Intended for `m_geom` of an induced character (Thesis Prop 7.4.1(i), Lemma 7.3.1): for a Levi
 embedding `ι`, `j` is the embedding of the first space of the smaller datum into `W` (directly, or through
@@ -184,6 +187,116 @@ theorem mem_range_map_of_fixes_orth (hQ₂ : IsNondeg Q₂) (j : Q₁ →qᵢ Q�
   rw [map_mul, map_scalarGSpin, hc', inv_mul_cancel_right]
 
 end GeneralField
+
+section OrthogonalComplement
+
+variable {K : Type*} [Field K] [Invertible (2 : K)]
+variable {V₁ V₂ : Type*} [AddCommGroup V₁] [Module K V₁] [FiniteDimensional K V₁]
+  [AddCommGroup V₂] [Module K V₂]
+  {Q₁ : QuadraticForm K V₁} {Q₂ : QuadraticForm K V₂}
+
+omit [FiniteDimensional K V₁] in
+theorem mem_orthogonal_range_iff (j : Q₁ →qᵢ Q₂) {u : V₂} :
+    u ∈ (bform Q₂).orthogonal (LinearMap.range j.toLinearMap) ↔
+      ∀ w, QuadraticMap.polar Q₂ (j w) u = 0 := by
+  rw [LinearMap.BilinForm.mem_orthogonal_iff]
+  refine ⟨fun h w => ?_, fun h n hn => ?_⟩
+  · rw [polar_eq_two_mul_bform, show bform Q₂ (j w) u = 0 from h _ ⟨w, rfl⟩, mul_zero]
+  · obtain ⟨w, rfl⟩ := hn
+    have := h w
+    rw [polar_eq_two_mul_bform] at this
+    exact (mul_eq_zero.1 this).resolve_left two_ne_zero
+
+omit [FiniteDimensional K V₁] in
+theorem fixedSub_one_top {V : Type*} [AddCommGroup V] [Module K V] (Q : QuadraticForm K V) :
+    fixedSub (1 : GSpin Q) = ⊤ := by
+  ext v
+  simp [fixedSub]
+
+/-- **`W'_{μx} = j(W̃'_x) ⊕ j(W̃)^⊥`** for `μ = GSpin.map j`. -/
+theorem fixedSub_map_eq (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁) (x : GSpin Q₁) :
+    fixedSub (GSpin.map j hj x) =
+      (fixedSub x).map j.toLinearMap ⊔ (bform Q₂).orthogonal (LinearMap.range j.toLinearMap) := by
+  apply le_antisymm
+  · intro v hv
+    obtain ⟨w, u, rfl, hu⟩ := exists_orthogonal_decomp j hj v
+    have hu' : u ∈ fixedSub (GSpin.map j hj x) := mem_fixedSub_map_of_orth j hj x hu
+    have hw : j w ∈ fixedSub (GSpin.map j hj x) := by
+      simpa using (fixedSub (GSpin.map j hj x)).sub_mem hv hu'
+    exact Submodule.add_mem_sup ⟨w, (map_mem_fixedSub_map_iff j hj x w).1 hw, rfl⟩
+      ((mem_orthogonal_range_iff j).2 hu)
+  · refine sup_le ?_ fun u hu => mem_fixedSub_map_of_orth j hj x ((mem_orthogonal_range_iff j).1 hu)
+    rintro _ ⟨w, hw, rfl⟩
+    exact (map_mem_fixedSub_map_iff j hj x w).2 hw
+
+omit [FiniteDimensional K V₁] in
+theorem disjoint_map_orthogonal_range (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁) (S : Submodule K V₁) :
+    Disjoint (S.map j.toLinearMap) ((bform Q₂).orthogonal (LinearMap.range j.toLinearMap)) := by
+  rw [Submodule.disjoint_def]
+  rintro _ ⟨w, -, rfl⟩ hu
+  have h := (mem_orthogonal_range_iff j).1 hu
+  have : w = 0 := hj.1 w fun w' => by
+    have h2 : QuadraticMap.polar Q₁ w w' = 0 := by
+      rw [QuadraticMap.polar_comm]
+      simpa [QuadraticMap.polar, ← map_add] using h w'
+    rw [polar_eq_two_mul_bform] at h2
+    exact (mul_eq_zero.1 h2).resolve_left two_ne_zero
+  simp [this]
+
+omit [FiniteDimensional K V₁] in
+theorem bform_map_orthogonal_range (j : Q₁ →qᵢ Q₂) (S : Submodule K V₁) :
+    ∀ a ∈ S.map j.toLinearMap, ∀ b ∈ (bform Q₂).orthogonal (LinearMap.range j.toLinearMap),
+      bform Q₂ a b = 0 := by
+  rintro _ ⟨w, -, rfl⟩ b hb
+  exact (LinearMap.BilinForm.mem_orthogonal_iff.1 hb) _ ⟨w, rfl⟩
+
+/-- **The fixed space of `μ x`**: `W'_{μx} ≅ W̃'_x ⊥ j(W̃)^⊥`. -/
+theorem equivalent_fixedSub_map (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁) (x : GSpin Q₁) :
+    (Q₂.comp (fixedSub (GSpin.map j hj x)).subtype).Equivalent
+      ((Q₁.comp (fixedSub x).subtype).prod
+        (Q₂.comp ((bform Q₂).orthogonal (LinearMap.range j.toLinearMap)).subtype)) :=
+  let e : (Q₁.comp (fixedSub x).subtype).IsometryEquiv
+      (Q₂.comp ((fixedSub x).map j.toLinearMap).subtype) :=
+    { toLinearEquiv := Submodule.equivMapOfInjective j.toLinearMap
+        (injective_of_isNondeg j hj) (fixedSub x)
+      map_app' := fun w => j.map_app w }
+  ⟨(isoOfEq (fixedSub_map_eq j hj x)).trans
+    ((orthSupIso (disjoint_map_orthogonal_range j hj _)
+      (bform_map_orthogonal_range j _)).symm.trans
+      (e.symm.prod (QuadraticMap.IsometryEquiv.refl _)))⟩
+
+/-- `W ≅ W̃ ⊥ j(W̃)^⊥`. -/
+theorem equivalent_prod_orthogonal_range (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁) :
+    Q₂.Equivalent (Q₁.prod
+      (Q₂.comp ((bform Q₂).orthogonal (LinearMap.range j.toLinearMap)).subtype)) := by
+  have h := equivalent_fixedSub_map j hj 1
+  rw [map_one, fixedSub_one_top, fixedSub_one_top] at h
+  have hT₁ : (Q₁.comp (⊤ : Submodule K V₁).subtype).IsometryEquiv Q₁ :=
+    { toLinearEquiv := Submodule.topEquiv, map_app' := fun _ => rfl }
+  have hT₂ : (Q₂.comp (⊤ : Submodule K V₂).subtype).IsometryEquiv Q₂ :=
+    { toLinearEquiv := Submodule.topEquiv, map_app' := fun _ => rfl }
+  exact QuadraticMap.Equivalent.trans ⟨hT₂.symm⟩
+    (h.trans ⟨hT₁.prod (QuadraticMap.IsometryEquiv.refl _)⟩)
+
+/-- **The complement of a Levi embedding is hyperbolic** (Witt cancellation, Tau Ceti
+`equivalent_of_equivalent_prod`): if `W ≅ Hᵐ ⊥ W̃` then `j(W̃)^⊥ ≅ Hᵐ`. -/
+theorem equivalent_orthogonal_range_hypForm (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁) {m : ℕ}
+    (h : Q₂.Equivalent ((hypForm K m).prod Q₁)) :
+    (Q₂.comp ((bform Q₂).orthogonal (LinearMap.range j.toLinearMap)).subtype).Equivalent
+      (hypForm K m) :=
+  TauCeti.equivalent_of_equivalent_prod ((isNondeg_iff_nondegenerate Q₁).1 hj)
+    ((equivalent_prod_orthogonal_range j hj).symm.trans
+      (h.trans ⟨QuadraticMap.IsometryEquiv.prodComm _ _⟩))
+
+/-- `W'_{μx} ≅ W̃'_x ⊥ Hᵐ` when `W ≅ Hᵐ ⊥ W̃`. -/
+theorem equivalent_fixedSub_map_hypForm (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁) (x : GSpin Q₁)
+    {m : ℕ} (h : Q₂.Equivalent ((hypForm K m).prod Q₁)) :
+    (Q₂.comp (fixedSub (GSpin.map j hj x)).subtype).Equivalent
+      ((Q₁.comp (fixedSub x).subtype).prod (hypForm K m)) := by
+  obtain ⟨e⟩ := equivalent_orthogonal_range_hypForm j hj h
+  exact (equivalent_fixedSub_map j hj x).trans ⟨(QuadraticMap.IsometryEquiv.refl _).prod e⟩
+
+end OrthogonalComplement
 
 section General
 
