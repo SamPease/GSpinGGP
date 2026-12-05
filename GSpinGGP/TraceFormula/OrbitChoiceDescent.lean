@@ -570,6 +570,178 @@ theorem map_mem_lieCentralizer_fixMap_mul (y' : ↥(GSpin (d.restrictFix x hx).Q
     rw [map_mul, Subgroup.coe_mul, Units.val_mul]
     exact (hμ.mul_left (d.commute_map_fixIsoV_of_mem_torusOf hx hu Y'.2)).eq
 
+/-- `Φ` preserves nilpotency. -/
+theorem isNilpotent_map_pair {Y' : (d').ambient} (hn : IsNilpotent Y') : IsNilpotent (Φ Y') := by
+  obtain ⟨k, hk⟩ := hn
+  refine ⟨k, Prod.ext ?_ ?_⟩
+  · rw [Prod.pow_fst, ← map_pow, ← Prod.pow_fst, hk]
+    simp
+  · rw [Prod.pow_snd, ← map_pow, ← Prod.pow_snd, hk]
+    simp
+
+/-- A pair of nilpotent elements is nilpotent. -/
+theorem isNilpotent_pair {A B : Type*} [Ring A] [Ring B] {a : A} {b : B} (ha : IsNilpotent a)
+    (hb : IsNilpotent b) : IsNilpotent (a, b) := by
+  obtain ⟨n, hn⟩ := ha
+  obtain ⟨k, hk⟩ := hb
+  refine ⟨n + k, ?_⟩
+  rw [Prod.pow_mk, pow_eq_zero_of_le (Nat.le_add_right n k) hn,
+    pow_eq_zero_of_le (Nat.le_add_left k n) hk]
+  rfl
+
+/-- `V'_{μ(y') u} = fixIsoV(V'_{y'})` (as fixed spaces of `incl`). -/
+theorem fixedSub_incl_fixMap_mul_eq_map (y' : ↥(GSpin (d.restrictFix x hx).QW))
+    {u : ↥(GSpin d.QW)} (hu : u ∈ d.torusOf x) (hfu : fixedSub u = fixedSub x) :
+    fixedSub (d.incl (μ y' * u)) = (fixedSub ((d').incl y')).map (d.fixIsoV hx).toLinearMap := by
+  rw [← prod_top_eq_fixedSub_incl d, d.prod_top_fixedSub_fixMap_mul_eq_map hx y' hu hfu]
+  congr 1
+  exact prod_top_eq_fixedSub_incl (d') y'
+
+/-- **Regularity is transported by the descent**: for a nilpotent `Y' ∈ 𝔤'_{y'}`, `y' ∈ Γ'` and
+`μ(y') u ∈ Γ`, `Φ Y'` is regular in `𝔤_{μ(y') u}` iff `Y'` is regular in `𝔤'_{y'}`
+(`isRegularNil_diag_iff` on both sides; the fixed spaces correspond by `fixIsoW`, `fixIsoV`,
+`finrank_soCent_restrict_eq`). -/
+theorem isRegularNil_map_iff (y' : ↥(GSpin (d.restrictFix x hx).QW)) (hy' : (d').IsGammaElt y')
+    {u : ↥(GSpin d.QW)} (hu : u ∈ d.torusOf x) (hfu : fixedSub u = fixedSub x)
+    (hyΓ : d.IsGammaElt (μ y' * u)) {Y' : (d').ambient}
+    (hY' : Y' ∈ lieCentralizer (d').lie ((((d').diag y' : (d').G) : (d').ambientˣ) :
+      (d').ambient)) (hn : IsNilpotent Y') :
+    IsRegularNil (lieCentralizer d.lie (((d.diag (μ y' * u) : d.G) : d.ambientˣ) : d.ambient))
+      (Φ Y') ↔
+    IsRegularNil (lieCentralizer (d').lie ((((d').diag y' : (d').G) : (d').ambientˣ) :
+      (d').ambient)) Y' := by
+  have hY := d.map_mem_lieCentralizer_fixMap_mul hx y' hu hY'
+  have hnY := d.isNilpotent_map_pair hx hn
+  obtain ⟨⟨h1, h2⟩, hc⟩ := mem_lieCentralizer.mp hY'
+  have hY'1 : Y'.1 ∈ lieCentralizer (gspin (d').QW)
+      ((y' : (CliffordAlgebra (d').QW)ˣ) : CliffordAlgebra (d').QW) :=
+    mem_lieCentralizer.mpr ⟨h1, congrArg Prod.fst hc⟩
+  have hY'2 : Y'.2 ∈ lieCentralizer (gspin (d').QV)
+      (((d').incl y' : (CliffordAlgebra (d').QV)ˣ) : CliffordAlgebra (d').QV) :=
+    mem_lieCentralizer.mpr ⟨h2, congrArg Prod.snd hc⟩
+  obtain ⟨hA', -⟩ := finrank_lieCentralizer_fixed (d').nondeg y' ((d').isCompl_fixedSub_W hy') hY'1
+  obtain ⟨hAV', -⟩ := finrank_lieCentralizer_fixed (d').nondeg_QV ((d').incl y')
+    ((d').isCompl_fixedSub_V hy') hY'2
+  obtain ⟨⟨k1, k2⟩, kc⟩ := mem_lieCentralizer.mp hY
+  have hY1 : (Φ Y').1 ∈ lieCentralizer (gspin d.QW)
+      (((μ y' * u : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) :=
+    mem_lieCentralizer.mpr ⟨k1, congrArg Prod.fst kc⟩
+  have hY2 : (Φ Y').2 ∈ lieCentralizer (gspin d.QV)
+      ((d.incl (μ y' * u) : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) :=
+    mem_lieCentralizer.mpr ⟨k2, congrArg Prod.snd kc⟩
+  obtain ⟨hA, -⟩ := finrank_lieCentralizer_fixed d.nondeg _ (d.isCompl_fixedSub_W hyΓ) hY1
+  obtain ⟨hAV, -⟩ := finrank_lieCentralizer_fixed d.nondeg_QV _ (d.isCompl_fixedSub_V hyΓ) hY2
+  have hWeq := d.fixedSub_fixMap_mul_eq_map hx y' hu hfu
+  have hVeq := d.fixedSub_incl_fixMap_mul_eq_map hx y' hu hfu
+  rw [d.isRegularNil_diag_iff hyΓ hY hnY hA hAV, (d').isRegularNil_diag_iff hy' hY' hn hA' hAV',
+    finrank_soCent_restrict_eq (d.fixIsoW x) (d.fixIsoW_injective x) hWeq hA' hA
+      (fun a _ => adV_map_apply_isometry _ h1 a),
+    finrank_soCent_restrict_eq (d.fixIsoV hx) (d.fixIsoV_injective hx) hVeq hAV' hAV
+      (fun a _ => adV_map_apply_isometry _ h2 a)]
+  have e1 : finrank F ↥(fixedSub (μ y' * u)) = finrank F ↥(fixedSub y') := by
+    rw [hWeq]; exact (Submodule.equivMapOfInjective _ (d.fixIsoW_injective x) _).finrank_eq.symm
+  have e2 : finrank F ↥(fixedSub (d.incl (μ y' * u))) = finrank F ↥(fixedSub ((d').incl y')) := by
+    rw [hVeq]; exact (Submodule.equivMapOfInjective _ (d.fixIsoV_injective hx) _).finrank_eq.symm
+  rw [e1, e2]
+
+/-- **Nilpotent elements of `𝔤_{μ(y') u}` come from `𝔤'_{y'}`**, for `μ(y') u ∈ Γ(G,H)`: they
+kill `W''_{μ(y')u}` and `V''_{μ(y')u}` (`adV_fst_eq_zero_of_isNilpotent_diag`,
+`adV_snd_eq_zero_of_isNilpotent_diag`), so they lift (`exists_lift_factor`). -/
+theorem exists_lift_of_isNilpotent (y' : ↥(GSpin (d.restrictFix x hx).QW)) {u : ↥(GSpin d.QW)}
+    (hu : u ∈ d.torusOf x) (hfu : fixedSub u = fixedSub x) (hyΓ : d.IsGammaElt (μ y' * u))
+    {Y : d.ambient}
+    (hY : Y ∈ lieCentralizer d.lie (((d.diag (μ y' * u) : d.G) : d.ambientˣ) : d.ambient))
+    (hn : IsNilpotent Y) :
+    ∃ Y' : (d').ambient, Y' ∈ lieCentralizer (d').lie ((((d').diag y' : (d').G) :
+      (d').ambientˣ) : (d').ambient) ∧ IsNilpotent Y' ∧ Φ Y' = Y := by
+  obtain ⟨⟨h1, h2⟩, hc⟩ := mem_lieCentralizer.mp hY
+  have hY1 : Y.1 ∈ lieCentralizer (gspin d.QW)
+      (((μ y' * u : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) :=
+    mem_lieCentralizer.mpr ⟨h1, congrArg Prod.fst hc⟩
+  have hY2 : Y.2 ∈ lieCentralizer (gspin d.QV)
+      ((d.incl (μ y' * u) : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) :=
+    mem_lieCentralizer.mpr ⟨h2, congrArg Prod.snd hc⟩
+  have hn1 := hn.map (RingHom.fst _ _)
+  have hn2 := hn.map (RingHom.snd _ _)
+  have hWeq := d.fixedSub_fixMap_mul_eq_map hx y' hu hfu
+  have hVeq := d.fixedSub_incl_fixMap_mul_eq_map hx y' hu hfu
+  obtain ⟨Z1, hZ1, hZ1n, hZ1e⟩ := exists_lift_factor (d.fixIsoW x) (d').nondeg d.nondeg y'
+    (μ y' * u) (d.specP_fixMap_mul_fixIsoW hx y' hu) (d.isCompl_fixedSub_W hyΓ)
+    (by rw [hWeq]; exact LinearMap.map_le_range) hY1 hn1
+    (d.adV_fst_eq_zero_of_isNilpotent_diag hyΓ hY1 hn1)
+  obtain ⟨Z2, hZ2, hZ2n, hZ2e⟩ := exists_lift_factor (d.fixIsoV hx) (d').nondeg_QV d.nondeg_QV
+    ((d').incl y') (d.incl (μ y' * u)) (d.specP_incl_fixMap_mul_fixIsoV hx y' hu)
+    (d.isCompl_fixedSub_V hyΓ) (by rw [hVeq]; exact LinearMap.map_le_range) hY2 hn2
+    (d.adV_snd_eq_zero_of_isNilpotent_diag hyΓ hY2 hn2)
+  obtain ⟨hZ1g, hZ1c⟩ := mem_lieCentralizer.mp hZ1
+  obtain ⟨hZ2g, hZ2c⟩ := mem_lieCentralizer.mp hZ2
+  exact ⟨(Z1, Z2), mem_lieCentralizer.mpr ⟨⟨hZ1g, hZ2g⟩, Prod.ext hZ1c hZ2c⟩,
+    isNilpotent_pair hZ1n hZ2n, Prod.ext hZ1e hZ2e⟩
+
+/-- `Φ` intertwines conjugation by `g' ∈ G'` and by `fixEmbed g'`. -/
+theorem map_conj_fixEmbed (g' : (d').G) (Y' : (d').ambient) :
+    Φ (((g' : (d').ambientˣ) : (d').ambient) * Y' *
+        (((g' : (d').ambientˣ)⁻¹ : (d').ambientˣ) : (d').ambient)) =
+      (((d.fixEmbed hx g' : d.G) : d.ambientˣ) : d.ambient) * Φ Y' *
+        ((((d.fixEmbed hx g' : d.G) : d.ambientˣ)⁻¹ : d.ambientˣ) : d.ambient) := by
+  have hi : ((d.fixEmbed hx g' : d.G) : d.ambientˣ)⁻¹ =
+      ((d.fixEmbed hx g'⁻¹ : d.G) : d.ambientˣ) := by
+    rw [map_inv, Subgroup.coe_inv]
+  have hi' : ((g' : (d').ambientˣ)⁻¹ : (d').ambientˣ) = ((g'⁻¹ : (d').G) : (d').ambientˣ) :=
+    (Subgroup.coe_inv _ g').symm
+  rw [hi, hi']
+  refine Prod.ext ?_ ?_
+  · change CliffordAlgebra.map (d.fixIsoW x) (_ * Y'.1 * _) = _
+    rw [map_mul, map_mul]
+    rfl
+  · change CliffordAlgebra.map (d.fixIsoV hx) (_ * Y'.2 * _) = _
+    rw [map_mul, map_mul]
+    rfl
+
+/-- `fixEmbed` maps `G'_{y'}` into `G_{μ(y') u}` for `u ∈ T_x`. -/
+theorem fixEmbed_mem_grpCentralizer (y' : ↥(GSpin (d.restrictFix x hx).QW)) {u : ↥(GSpin d.QW)}
+    (hu : u ∈ d.torusOf x) {g' : (d').G}
+    (hg' : (g' : (d').ambientˣ) ∈ grpCentralizer (d').G (((d').diag y' : (d').G) :
+      (d').ambientˣ)) :
+    ((d.fixEmbed hx g' : d.G) : d.ambientˣ) ∈
+      grpCentralizer d.G ((d.diag (μ y' * u) : d.G) : d.ambientˣ) := by
+  refine ⟨(d.fixEmbed hx g').2, Subgroup.mem_centralizer_singleton_iff.mpr ?_⟩
+  have hc := Subgroup.mem_centralizer_singleton_iff.mp hg'.2
+  have hc1 : (((g' : (d').ambientˣ) : (d').ambient)).1 *
+      ((y' : (CliffordAlgebra (d').QW)ˣ) : CliffordAlgebra (d').QW) =
+      ((y' : (CliffordAlgebra (d').QW)ˣ) : CliffordAlgebra (d').QW) *
+        (((g' : (d').ambientˣ) : (d').ambient)).1 :=
+    congrArg (fun v : (d').ambientˣ => (v : (d').ambient).1) hc
+  have hc2 : (((g' : (d').ambientˣ) : (d').ambient)).2 *
+      (((d').incl y' : (CliffordAlgebra (d').QV)ˣ) : CliffordAlgebra (d').QV) =
+      (((d').incl y' : (CliffordAlgebra (d').QV)ˣ) : CliffordAlgebra (d').QV) *
+        (((g' : (d').ambientˣ) : (d').ambient)).2 :=
+    congrArg (fun v : (d').ambientˣ => (v : (d').ambient).2) hc
+  refine Units.ext (Prod.ext ?_ ?_)
+  · change CliffordAlgebra.map (d.fixIsoW x) (((g' : (d').ambientˣ) : (d').ambient)).1 *
+        (((μ y' * u : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) =
+      (((μ y' * u : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) *
+        CliffordAlgebra.map (d.fixIsoW x) (((g' : (d').ambientˣ) : (d').ambient)).1
+    have hμ : Commute (((μ y' : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)
+        (CliffordAlgebra.map (d.fixIsoW x) (((g' : (d').ambientˣ) : (d').ambient)).1) := by
+      rw [GSpin.coe_map]
+      show _ * _ = _ * _
+      rw [← map_mul, ← map_mul, hc1]
+    rw [Subgroup.coe_mul, Units.val_mul]
+    exact ((hμ.mul_left (d.commute_map_fixIsoW_of_mem_torusOf hx hu _)).eq).symm
+  · change CliffordAlgebra.map (d.fixIsoV hx) (((g' : (d').ambientˣ) : (d').ambient)).2 *
+        (((d.incl (μ y' * u) : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) =
+      (((d.incl (μ y' * u) : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) *
+        CliffordAlgebra.map (d.fixIsoV hx) (((g' : (d').ambientˣ) : (d').ambient)).2
+    have hμ : Commute (((d.incl (μ y') : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ) :
+        CliffordAlgebra d.QV)
+        (CliffordAlgebra.map (d.fixIsoV hx) (((g' : (d').ambientˣ) : (d').ambient)).2) := by
+      rw [d.incl_map_fixIsoW hx, GSpin.coe_map]
+      show _ * _ = _ * _
+      rw [← map_mul, ← map_mul, hc2]
+    rw [map_mul, Subgroup.coe_mul, Units.val_mul]
+    exact ((hμ.mul_left (d.commute_map_fixIsoV_of_mem_torusOf hx hu _)).eq).symm
+
 end FixDescent
 
 end GGPData
