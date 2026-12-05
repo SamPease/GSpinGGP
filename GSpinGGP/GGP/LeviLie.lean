@@ -159,21 +159,14 @@ theorem map_mem_flagLeviLie (j : Q' →qᵢ Q) (hQ' : IsNondeg Q') (b : Basis κ
     rw [hbk0, map_zero]
     split_ifs <;> simp [hbk0]
 
-/-- **`Lie(M) = 𝔠 + C(j)(gspin(W̃))`**: every `X ∈ flagLeviLie` is `C + C(j) Y` with `Y ∈ gspin(V')`
-and `C` commuting with the image of `C(j)` (the `GL`-part together with the centre). -/
-theorem exists_commute_map_sub (j : Q' →qᵢ Q) (hQ' : IsNondeg Q') (b : Basis κ K V)
-    (wt : κ → ℤ) (h0 : wtSpan b wt 0 = LinearMap.range j.toLinearMap)
-    {X : CliffordAlgebra Q} (hX : X ∈ flagLeviLie Q b wt) :
+/-- **`X = C + C(j) Y` when `ad_V X` preserves `j(V')`**: for `X ∈ gspin(V)` whose action `ad_V X`
+on `V` preserves the image of an isometric embedding `j : V' → V` (`V'` nondegenerate), there is
+`Y ∈ gspin(V')` with `X − C(j) Y` commuting with the image of `C(j)`. -/
+theorem exists_commute_map_sub_of_adV_mem_range (j : Q' →qᵢ Q) (hQ' : IsNondeg Q')
+    {X : CliffordAlgebra Q} (hX : X ∈ gspin Q)
+    (hAR : ∀ v ∈ LinearMap.range j.toLinearMap, adV Q X v ∈ LinearMap.range j.toLinearMap) :
     ∃ Y ∈ gspin Q', ∀ z, Commute (X - CliffordAlgebra.map j Y) (CliffordAlgebra.map j z) := by
   set A := adV Q X with hAdef
-  have hRmem : ∀ v, v ∈ LinearMap.range j.toLinearMap ↔ wtProj b wt 0 v = v := fun v => by
-    rw [← h0, ← isHomog_iff_mem_wtSpan, isHomog_iff_wtProj]
-  have hAR : ∀ v ∈ LinearMap.range j.toLinearMap, A v ∈ LinearMap.range j.toLinearMap :=
-      fun v hv => by
-    rw [hRmem] at hv ⊢
-    have := congr($(hX.2 0) v)
-    simp only [LinearMap.comp_apply] at this
-    rw [← this, hv]
   have hjinj : Function.Injective j := injective_of_isNondeg j hQ'
   let e : V' ≃ₗ[K] LinearMap.range j.toLinearMap := LinearEquiv.ofInjective j.toLinearMap hjinj
   have he : ∀ x, (e x : V) = j x := fun x => rfl
@@ -182,11 +175,11 @@ theorem exists_commute_map_sub (j : Q' →qᵢ Q) (hQ' : IsNondeg Q') (b : Basis
     rw [← he]; simp [A']; rfl
   have hskew : ∀ u w, bform Q' (A' u) w = -bform Q' u (A' w) := fun u w => by
     rw [← bform_isometry j, ← bform_isometry j u, hA', hA']
-    exact bform_adV hX.1 _ _
+    exact bform_adV hX _ _
   obtain ⟨Y, hY, hYA⟩ := exists_mem_gspin_adV_eq hQ' A' hskew
   refine ⟨Y, hY, fun z => ?_⟩
   have hC : X - CliffordAlgebra.map j Y ∈ gspin Q :=
-    (gspin Q).sub_mem hX.1 (map_mem_gspin_of_isNondeg j hQ' hY)
+    (gspin Q).sub_mem hX (map_mem_gspin_of_isNondeg j hQ' hY)
   have hCι : ∀ x, Commute (X - CliffordAlgebra.map j Y) (ι Q (j x)) := fun x => by
     have hadV : adV Q (X - CliffordAlgebra.map j Y) (j x) = 0 := by
       have := adV_map_apply j hY x (u := 0) fun w' => by simp
@@ -200,6 +193,20 @@ theorem exists_commute_map_sub (j : Q' →qᵢ Q) (hQ' : IsNondeg Q') (b : Basis
   | ι x => rw [CliffordAlgebra.map_apply_ι]; exact hCι x
   | mul a c ha hc => rw [map_mul]; exact ha.mul_right hc
   | add a c ha hc => rw [map_add]; exact ha.add_right hc
+
+/-- **`Lie(M) = 𝔠 + C(j)(gspin(W̃))`**: every `X ∈ flagLeviLie` is `C + C(j) Y` with `Y ∈ gspin(V')`
+and `C` commuting with the image of `C(j)` (the `GL`-part together with the centre). -/
+theorem exists_commute_map_sub (j : Q' →qᵢ Q) (hQ' : IsNondeg Q') (b : Basis κ K V)
+    (wt : κ → ℤ) (h0 : wtSpan b wt 0 = LinearMap.range j.toLinearMap)
+    {X : CliffordAlgebra Q} (hX : X ∈ flagLeviLie Q b wt) :
+    ∃ Y ∈ gspin Q', ∀ z, Commute (X - CliffordAlgebra.map j Y) (CliffordAlgebra.map j z) := by
+  have hRmem : ∀ v, v ∈ LinearMap.range j.toLinearMap ↔ wtProj b wt 0 v = v := fun v => by
+    rw [← h0, ← isHomog_iff_mem_wtSpan, isHomog_iff_wtProj]
+  refine exists_commute_map_sub_of_adV_mem_range j hQ' hX.1 fun v hv => ?_
+  rw [hRmem] at hv ⊢
+  have := congr($(hX.2 0) v)
+  simp only [LinearMap.comp_apply] at this
+  rw [← this, hv]
 
 /-- **`𝔠 ∩ C(j)(gspin(V')) = K`**: an element of `C(j)(gspin(V'))` commuting with `ι(j(V'))` (in
 particular one commuting with all of `C(j)(C(V'))`, as the `𝔠`-part in `exists_commute_map_sub`

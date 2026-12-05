@@ -106,4 +106,130 @@ theorem weylDisc_algHom_eq (Φ : B →ₐ[F] A) (hΦi : Function.Injective Φ)
   rw [hres, LinearEquiv.charpoly_conj, hQ0, LinearMap.charpoly_zero,
     Polynomial.trailingCoeff_mul, Polynomial.trailingCoeff_X_pow, mul_one]
 
+omit [LocalField F] in
+/-- **`1 − Ad(Φ(x') t)` on an invariant subspace `K` of `𝔤`**, for an injective algebra map
+`Φ : B → A` with `Φ(𝔤') ⊆ K`, `t` commuting with `Φ(B)`, and every element of `K` congruent modulo
+`Φ(𝔤')` to an element commuting with `Φ(B)`: the trailing coefficient of the characteristic
+polynomial of `1 − Ad(Φ(x') t)` on `K` is that of `1 − Ad x'` on `𝔤'` times that of `1 − Ad t` on
+`K`.  Both maps preserve `W = K ∩ Φ(𝔤')`; on `W` they are `1 − Ad x'` (transported by `Φ`) and `0`,
+and they induce the same map on `K/W` (Tau Ceti's
+`LinearMap.charpoly_eq_charpoly_restrict_mul_charpoly_mapQ`). -/
+theorem trailingCoeff_charpoly_restrict_algHom_mul (Φ : B →ₐ[F] A)
+    (hΦi : Function.Injective Φ) (𝔤' : LieSubalgebra F B) (𝔤 : LieSubalgebra F A) (x' : Bˣ)
+    (t : Aˣ) (hx' : ∀ Y ∈ 𝔤'.toSubmodule, conjAd F x' Y ∈ 𝔤'.toSubmodule)
+    (hy : ∀ X ∈ 𝔤.toSubmodule,
+      conjAd F (Units.map Φ.toMonoidHom x' * t) X ∈ 𝔤.toSubmodule)
+    (ht : ∀ X ∈ 𝔤.toSubmodule, conjAd F t X ∈ 𝔤.toSubmodule)
+    (K : Submodule F 𝔤.toSubmodule)
+    (hyK : ∀ v ∈ K,
+      (1 - (conjAd F (Units.map Φ.toMonoidHom x' * t)).toLinearEquiv.toLinearMap.restrict hy) v ∈ K)
+    (htK : ∀ v ∈ K, (1 - (conjAd F t).toLinearEquiv.toLinearMap.restrict ht) v ∈ K)
+    (hΦK : ∀ Y ∈ 𝔤', ∃ hY : Φ Y ∈ 𝔤, (⟨Φ Y, hY⟩ : 𝔤.toSubmodule) ∈ K)
+    (htΦ : ∀ b, Commute (t : A) (Φ b))
+    (hdec : ∀ v ∈ K, ∃ Y ∈ 𝔤', ∀ b, Commute ((v : A) - Φ Y) (Φ b)) :
+    ((1 - (conjAd F (Units.map Φ.toMonoidHom x' * t)).toLinearEquiv.toLinearMap.restrict
+        hy).restrict hyK).charpoly.trailingCoeff =
+      (1 - (conjAd F x').toLinearEquiv.toLinearMap.restrict hx').charpoly.trailingCoeff *
+        ((1 - (conjAd F t).toLinearEquiv.toLinearMap.restrict ht).restrict
+          htK).charpoly.trailingCoeff := by
+  set y : Aˣ := Units.map Φ.toMonoidHom x' * t with hydef
+  set f := (1 - (conjAd F y).toLinearEquiv.toLinearMap.restrict hy).restrict hyK with hfdef
+  set h := (1 - (conjAd F t).toLinearEquiv.toLinearMap.restrict ht).restrict htK with hhdef
+  set g := 1 - (conjAd F x').toLinearEquiv.toLinearMap.restrict hx' with hgdef
+  have hfv : ∀ v : K, (((f v : K) : 𝔤.toSubmodule) : A) =
+      (v : A) - (y : A) * v * ((y⁻¹ : Aˣ) : A) := fun v => rfl
+  have hhv : ∀ v : K, (((h v : K) : 𝔤.toSubmodule) : A) =
+      (v : A) - (t : A) * v * ((t⁻¹ : Aˣ) : A) := fun v => rfl
+  have hgv : ∀ Y : 𝔤'.toSubmodule, ((g Y : 𝔤'.toSubmodule) : B) =
+      (Y : B) - (x' : B) * Y * ((x'⁻¹ : Bˣ) : B) := fun Y => rfl
+  have hyv : (y : A) = Φ x' * t := rfl
+  have hyiv : ((y⁻¹ : Aˣ) : A) = ((t⁻¹ : Aˣ) : A) * Φ ((x'⁻¹ : Bˣ) : B) := by
+    rw [hydef, mul_inv_rev, Units.val_mul]; rfl
+  have htiΦ : ∀ b, Commute ((t⁻¹ : Aˣ) : A) (Φ b) := fun b => (htΦ b).units_inv_left
+  -- conjugating an element commuting with `Φ(B)`, and an element of `Φ(B)`
+  have hconjC : ∀ C : A, (∀ b, Commute C (Φ b)) →
+      (y : A) * C * ((y⁻¹ : Aˣ) : A) = (t : A) * C * ((t⁻¹ : Aˣ) : A) := by
+    intro C hC
+    have hC' : Commute ((t : A) * C * ((t⁻¹ : Aˣ) : A)) (Φ x') :=
+      ((htΦ x').mul_left (hC x')).mul_left (htiΦ x')
+    rw [hyv, hyiv]
+    calc Φ x' * t * C * (((t⁻¹ : Aˣ) : A) * Φ ((x'⁻¹ : Bˣ) : B))
+        = Φ x' * ((t : A) * C * ((t⁻¹ : Aˣ) : A)) * Φ ((x'⁻¹ : Bˣ) : B) := by
+          simp only [mul_assoc]
+      _ = (t : A) * C * ((t⁻¹ : Aˣ) : A) * (Φ x' * Φ ((x'⁻¹ : Bˣ) : B)) := by
+          rw [← hC'.eq]; simp only [mul_assoc]
+      _ = _ := by rw [← map_mul, Units.mul_inv, map_one, mul_one]
+  have hconjΦ : ∀ Y : B, (y : A) * Φ Y * ((y⁻¹ : Aˣ) : A) =
+      Φ ((x' : B) * Y * ((x'⁻¹ : Bˣ) : B)) := by
+    intro Y
+    rw [hyv, hyiv, map_mul, map_mul]
+    calc Φ x' * t * Φ Y * (((t⁻¹ : Aˣ) : A) * Φ ((x'⁻¹ : Bˣ) : B))
+        = Φ x' * Φ Y * ((t : A) * ((t⁻¹ : Aˣ) : A)) * Φ ((x'⁻¹ : Bˣ) : B) := by
+          rw [mul_assoc (Φ x') (t : A), (htΦ Y).eq]; simp only [mul_assoc]
+      _ = _ := by rw [Units.mul_inv, mul_one]
+  have htconjΦ : ∀ Y : B, (t : A) * Φ Y * ((t⁻¹ : Aˣ) : A) = Φ Y := fun Y => by
+    rw [(htΦ Y).eq, mul_assoc, Units.mul_inv, mul_one]
+  -- `W = K ∩ Φ(𝔤')`
+  set W : Submodule F K :=
+    ((𝔤'.toSubmodule.map Φ.toLinearMap).comap 𝔤.toSubmodule.subtype).comap K.subtype with hWdef
+  have : Module.Free F W := Module.Free.of_divisionRing F W
+  have : Module.Free F (K ⧸ W) := Module.Free.of_divisionRing F _
+  have hmemW : ∀ v : K, v ∈ W ↔ ∃ Y ∈ 𝔤', Φ Y = (v : A) := fun v => Iff.rfl
+  have hfW : W ≤ W.comap f := by
+    intro v hv
+    obtain ⟨Y, hY, hYv⟩ := (hmemW v).mp hv
+    refine (hmemW _).mpr ⟨(g ⟨Y, hY⟩ : B), (g ⟨Y, hY⟩).property, ?_⟩
+    rw [hfv, hgv, map_sub, ← hYv, hconjΦ]
+  have hhW : W ≤ W.comap h := by
+    intro v hv
+    obtain ⟨Y, hY, hYv⟩ := (hmemW v).mp hv
+    refine (hmemW _).mpr ⟨0, 𝔤'.zero_mem, ?_⟩
+    rw [hhv, ← hYv, htconjΦ, sub_self, map_zero]
+  have hh0 : h.restrict (p := W) (q := W) hhW = 0 := by
+    refine LinearMap.ext fun v => Subtype.ext (Subtype.ext (Subtype.ext ?_))
+    obtain ⟨Y, hY, hYv⟩ := (hmemW v).mp v.property
+    change (((h v : K) : 𝔤.toSubmodule) : A) = 0
+    rw [hhv, ← hYv, htconjΦ, sub_self]
+  -- `f` and `h` agree modulo `W`
+  have hfh : ∀ v : K, f v - h v ∈ W := by
+    intro v
+    obtain ⟨Y, hY, hC⟩ := hdec v v.property
+    refine (hmemW _).mpr ⟨(g ⟨Y, hY⟩ : B), (g ⟨Y, hY⟩).property, ?_⟩
+    have hve : (v : A) = ((v : A) - Φ Y) + Φ Y := by abel
+    change _ = (((f v : K) : 𝔤.toSubmodule) : A) - (((h v : K) : 𝔤.toSubmodule) : A)
+    rw [hfv, hhv, hgv, map_sub]
+    conv_rhs => rw [hve]
+    rw [mul_add, add_mul, mul_add, add_mul, hconjC _ hC, hconjΦ, htconjΦ]
+    abel
+  have hQ : W.mapQ W f hfW = W.mapQ W h hhW := by
+    refine LinearMap.ext fun q => ?_
+    obtain ⟨v, rfl⟩ := Submodule.mkQ_surjective W q
+    rw [Submodule.mkQ_apply, Submodule.mapQ_apply, Submodule.mapQ_apply,
+      Submodule.Quotient.eq]
+    exact hfh v
+  -- the restriction of `f` to `W` is `g` transported by `Φ`
+  let φ : 𝔤'.toSubmodule →ₗ[F] W :=
+    { toFun := fun Y => ⟨⟨⟨Φ Y, (hΦK Y Y.property).1⟩, (hΦK Y Y.property).2⟩, ⟨Y, Y.property, rfl⟩⟩
+      map_add' := fun Y Y' => Subtype.ext (Subtype.ext (Subtype.ext (map_add Φ _ _)))
+      map_smul' := fun c Y => Subtype.ext (Subtype.ext (Subtype.ext (map_smul Φ c _))) }
+  have hφ : Function.Bijective φ := by
+    refine ⟨fun Y Y' hYY => Subtype.ext (hΦi (congrArg
+      (fun w : W => (((w : K) : 𝔤.toSubmodule) : A)) hYY)), fun w => ?_⟩
+    obtain ⟨Y, hY, hYw⟩ := w.property
+    exact ⟨⟨Y, hY⟩, Subtype.ext (Subtype.ext (Subtype.ext hYw))⟩
+  let e : 𝔤'.toSubmodule ≃ₗ[F] W := LinearEquiv.ofBijective φ hφ
+  have hres : f.restrict (p := W) (q := W) hfW = e.conj g := by
+    refine LinearMap.ext fun w => ?_
+    obtain ⟨Y, rfl⟩ := e.surjective w
+    rw [LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply]
+    apply Subtype.ext; apply Subtype.ext; apply Subtype.ext
+    change (((f (e Y : K) : K) : 𝔤.toSubmodule) : A) = Φ ((g Y : 𝔤'.toSubmodule) : B)
+    rw [hfv, hgv, map_sub]
+    change Φ Y - (y : A) * Φ Y * ((y⁻¹ : Aˣ) : A) = _
+    rw [hconjΦ]
+  rw [LinearMap.charpoly_eq_charpoly_restrict_mul_charpoly_mapQ W f hfW,
+    LinearMap.charpoly_eq_charpoly_restrict_mul_charpoly_mapQ W h hhW, hres,
+    LinearEquiv.charpoly_conj, hh0, hQ, LinearMap.charpoly_zero, Polynomial.trailingCoeff_mul,
+    Polynomial.trailingCoeff_mul, Polynomial.trailingCoeff_X_pow, one_mul]
+
 end GSpinGGP
