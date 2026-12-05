@@ -246,6 +246,18 @@ theorem lie_le : L.lie ≤ d.lie := fun _ hX => ⟨hX.1.1, hX.2.1⟩
 `M = flagLeviG ≤ G` under `G ≤ (C(W) × C(V))ˣ`). -/
 def Mamb : Subgroup d.ambientˣ := L.M.map d.G.subtype
 
+/-- `M` is closed in the units of `C(W) × C(V)`: `M` is closed in `G` (`isLevi`) and `G` is closed
+(`isClosed_G`). -/
+theorem isClosed_Mamb : IsClosed (L.Mamb : Set d.ambientˣ) := by
+  have h : (L.Mamb : Set d.ambientˣ) = Subtype.val '' (L.M : Set ↥d.G) := by
+    ext x; simp [Mamb]
+  rw [h]
+  exact d.isClosed_G.isClosedEmbedding_subtypeVal.isClosedMap _ L.isLevi.isClosed
+
+/-- `M(F)` is locally compact (a closed subgroup of `(C(W) × C(V))ˣ`). -/
+instance locallyCompactSpace_Mamb : LocallyCompactSpace ↥L.Mamb :=
+  subgroup_locallyCompactSpace_of_isClosed F d.ambient L.Mamb L.isClosed_Mamb
+
 /-- `𝔩` is stable under conjugation by `M`. -/
 theorem conj_mem_lie {m : d.ambientˣ} (hm : m ∈ L.Mamb) {X : d.ambient} (hX : X ∈ L.lie) :
     (m : d.ambient) * X * ((m⁻¹ : d.ambientˣ) : d.ambient) ∈ L.lie := by
