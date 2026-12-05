@@ -147,6 +147,50 @@ theorem isInducedFrom_nilOrbit_zero_iff {F : Type*} [NontriviallyNormedField F] 
     induction O using Quotient.inductionOn with
     | h X => exact ⟨X.1, ⟨⟨X.1, X.2.1⟩, ⟨X.2.2, rfl⟩, rfl⟩⟩
 
+section Witness
+
+variable {F : Type*} [NontriviallyNormedField F] [Ring A] [Algebra F A]
+  {M : Subgroup Aˣ} {𝔪 : LieSubalgebra F A} {𝔲 O : Set A}
+
+omit [TopologicalSpace A] in
+/-- **One witness pins the inducing orbit**, given the uniqueness step of Waldspurger
+(arXiv 0904.0314, §2.3, proof of Lemme (ii), p. 17: "Soient `Y, Y′ ∈ m(F)`, `N, N′ ∈ u(F)`,
+supposons que `Y + N` et `Y′ + N′` appartiennent à `O` … `Y` et `Y′` sont dans la même orbite";
+hypothesis `hU`, for the regular orbit `O`).  If `Y₀ + N₀ ∈ O` with `Y₀` in the orbit `O₀` and
+`N₀ ∈ 𝔲`, then every orbit `O'` of `𝔪` with `O ∩ (O' + 𝔲) ≠ ∅` is `O₀`. -/
+theorem eq_of_inter_add_nonempty
+    (hU : ∀ Y ∈ 𝔪, ∀ Y' ∈ 𝔪, ∀ N ∈ 𝔲, ∀ N' ∈ 𝔲, Y + N ∈ O → Y' + N' ∈ O →
+      ∃ m ∈ M, (m : A) * Y * ((m⁻¹ : Aˣ) : A) = Y')
+    {O₀ : NilOrbit M 𝔪} {Y₀ N₀ : A} (hY₀ : Y₀ ∈ Subtype.val '' nilOrbitSet O₀) (hN₀ : N₀ ∈ 𝔲)
+    (hO₀ : Y₀ + N₀ ∈ O) {O' : NilOrbit M 𝔪}
+    (h : (O ∩ (Subtype.val '' nilOrbitSet O' + 𝔲)).Nonempty) : O' = O₀ := by
+  obtain ⟨-, hZ, Y', ⟨Y'', ⟨hn', rfl⟩, rfl⟩, N', hN', rfl⟩ := h
+  obtain ⟨Y₁, ⟨hn₀, rfl⟩, rfl⟩ := hY₀
+  obtain ⟨m, hm, hmY⟩ := hU _ Y''.property _ Y₁.property _ hN' _ hN₀ hZ hO₀
+  exact Quotient.sound ⟨m, hm, hmY⟩
+
+/-- **The induced-orbit indicator from one witness** (Waldspurger, arXiv 0904.0314, §2.3, p. 17:
+"Toute orbite nilpotente régulière `O` de `g(F)` apparaît dans l'orbite induite d'une unique orbite
+nilpotente régulière `O_M` de `m(F)`").  Hypotheses: `hE`, the existence half of that sentence
+(some regular orbit `O₁` of `𝔪` with `[O : O₁] = 1`), and `hU`, the uniqueness step of its proof
+(`eq_of_inter_add_nonempty`).  Then for a witness `Y₀ + N₀ ∈ O` (`Y₀ ∈ O₀`, `N₀ ∈ 𝔲`): `O₀` is
+regular and `[O : O'] = 1` iff `O' = O₀`.  The open sets in the definition of `[O : O']` enter only
+through `hE`. -/
+theorem isInducedFrom_iff_eq_of_witness
+    (hE : ∃ O₁ ∈ NilReg M 𝔪, IsInducedFrom 𝔲 O (Subtype.val '' nilOrbitSet O₁))
+    (hU : ∀ Y ∈ 𝔪, ∀ Y' ∈ 𝔪, ∀ N ∈ 𝔲, ∀ N' ∈ 𝔲, Y + N ∈ O → Y' + N' ∈ O →
+      ∃ m ∈ M, (m : A) * Y * ((m⁻¹ : Aˣ) : A) = Y')
+    {O₀ : NilOrbit M 𝔪} {Y₀ N₀ : A} (hY₀ : Y₀ ∈ Subtype.val '' nilOrbitSet O₀) (hN₀ : N₀ ∈ 𝔲)
+    (hO₀ : Y₀ + N₀ ∈ O) :
+    O₀ ∈ NilReg M 𝔪 ∧
+      ∀ O' : NilOrbit M 𝔪, IsInducedFrom 𝔲 O (Subtype.val '' nilOrbitSet O') ↔ O' = O₀ := by
+  obtain ⟨O₁, hO₁, hind⟩ := hE
+  have h₁ : O₁ = O₀ := eq_of_inter_add_nonempty hU hY₀ hN₀ hO₀ hind.nonempty_inter
+  refine ⟨h₁ ▸ hO₁, fun O' => ⟨fun h => ?_, fun h => h ▸ h₁ ▸ hind⟩⟩
+  exact eq_of_inter_add_nonempty hU hY₀ hN₀ hO₀ h.nonempty_inter
+
+end Witness
+
 end IsInducedFrom
 
 end GSpinGGP

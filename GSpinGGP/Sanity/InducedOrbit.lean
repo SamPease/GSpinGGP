@@ -20,6 +20,8 @@ field; for the discrete topology both would hold.
 
 open scoped Pointwise
 
+attribute [local instance 100] LieRing.ofAssociativeRing
+
 namespace GSpinGGP.InducedOrbitSanity
 
 theorem singleton_zero_add_univ : ({0} : Set ℝ) + Set.univ = Set.univ := by
@@ -43,5 +45,23 @@ theorem isInducedFrom_univ_ne_zero :
   · rw [singleton_zero_add_univ, Set.inter_univ]
     exact one_ne_zero
   · rw [singleton_zero_add_univ, Set.inter_univ]
+
+/-- **The trivial flag satisfies the two hypotheses of `isInducedFrom_iff_eq_of_witness`**
+(`M = G`, `𝔪 = 𝔤`, `𝔲 = 0`, `O` a regular orbit): existence with `O₁ = O`, and uniqueness since two
+elements of one `G`-orbit are `G`-conjugate.  So that theorem is not vacuous; there it returns
+`[O : O'] = 1 ↔ O' = O`, as `isInducedFrom_nilOrbit_zero_iff` does directly. -/
+theorem witness_hypotheses_trivial_flag {F A : Type*} [NontriviallyNormedField F]
+    [TopologicalSpace A] [Ring A] [Algebra F A] {G : Subgroup Aˣ} {𝔤 : LieSubalgebra F A}
+    {O₀ : NilOrbit G 𝔤} (hO₀ : O₀ ∈ NilReg G 𝔤) :
+    (∃ O₁ ∈ NilReg G 𝔤, IsInducedFrom {0} (Subtype.val '' nilOrbitSet O₀)
+      (Subtype.val '' nilOrbitSet O₁)) ∧
+    (∀ Y ∈ 𝔤, ∀ Y' ∈ 𝔤, ∀ N ∈ ({0} : Set A), ∀ N' ∈ ({0} : Set A),
+      Y + N ∈ Subtype.val '' nilOrbitSet O₀ → Y' + N' ∈ Subtype.val '' nilOrbitSet O₀ →
+      ∃ m ∈ G, (m : A) * Y * ((m⁻¹ : Aˣ) : A) = Y') := by
+  refine ⟨⟨O₀, hO₀, (isInducedFrom_nilOrbit_zero_iff O₀ O₀).2 rfl⟩, ?_⟩
+  rintro Y - Y' - N rfl N' rfl ⟨Z, ⟨hn, hZ⟩, hZY⟩ ⟨Z', ⟨hn', hZ'⟩, hZY'⟩
+  rw [add_zero] at hZY hZY'
+  obtain ⟨m, hm, hmZ⟩ := Quotient.exact (hZ.trans hZ'.symm)
+  exact ⟨m, hm, by rw [← hZY, ← hZY']; exact hmZ⟩
 
 end GSpinGGP.InducedOrbitSanity
