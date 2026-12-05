@@ -10,6 +10,7 @@ import GSpinGGP.Foundations.WeylDiscLieRay
 import GSpinGGP.Foundations.CharpolyProper
 import GSpinGGP.TraceFormula.TorusSliceGerm
 import GSpinGGP.TraceFormula.LieTorusScale
+import GSpinGGP.TraceFormula.LieTorusIntegrability
 
 /-!
 # The bound on `(D^G)^{1/2} c_{θ,O}` for quasi-characters on `𝔤⁰`
@@ -324,7 +325,8 @@ end Point
 
 /-! ## 4. Support -/
 
-/-- Elements of `𝔱⁰(F)`, `T = T_x`, `x ∈ Γ(G,H)`, are semisimple (`isSS_of_commute_of_isGammaElt`). -/
+/-- Elements of `𝔱⁰(F)`, `T = T_x`, `x ∈ Γ(G,H)`, are semisimple
+(`isSS_of_commute_of_isGammaElt`). -/
 theorem isSS_of_mem_lieTorus_torusOf {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt x)
     {X : CliffordAlgebra d.QW} (hX : X ∈ d.lieTorus (d.torusOf x)) : IsSS F X := by
   refine d.isSS_of_commute_of_isGammaElt hx hX.1.1 (hX.2.1 x (d.self_mem_torusOf x))
@@ -641,6 +643,80 @@ theorem exists_uniform_germLie0_bound (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPl
     obtain ⟨hG, h𝔤, hO⟩ := hdata X hX
     rw [d.germLie0_of_not_mem_nilReg ψ (fun h => hO₀ ((mem_nilReg_congr d hG h𝔤 hO).mp h))]
     simp
+
+/-! ## 6. The bound on `𝔱⁰(F)` and Thesis (12.1.16) -/
+
+/-- **`D^G(X)^{1/2} |c_{θ,O_X}(X)|` is bounded on `𝔱⁰(F)`** (`0` off `𝔱⁰_♮(F)`), for a
+quasi-character `θ` on `𝔤⁰(F)` with support compact modulo conjugation, `T = T_x`, `x ∈ Γ(G,H)`,
+neither `W` nor `V` a hyperbolic plane (the Lie-algebra form of Thesis Prop 12.1.1(i), (12.1.2)).
+Near each point of `𝔱⁰(F)`, BP Prop 4.1.1(ii) (`bp_sqrt_weylDiscLie_mul_locallyBounded`) bounds
+`(D^G)^{1/2}|θ|` on the regular points of a neighbourhood of `(X, X)`, which
+`exists_uniform_germLie0_bound` turns into a bound on `𝔱⁰_♮(F)` nearby; finitely many such
+neighbourhoods cover the compact set off which the function vanishes
+(`exists_isCompact_gammaIntegrandLie_eq_zero`). -/
+theorem exists_bound_gammaIntegrandLie (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
+    (hθ : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ) (hsupp : d.HasCompactSupportModConjLie θ)
+    {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt x) :
+    ∃ C : ℝ, ∀ X : ↥(d.lieTorus (d.torusOf x)),
+      ‖d.gammaIntegrandLie ψ θ (d.torusOf x) (1 / 2) X‖ ≤ C := by
+  classical
+  obtain ⟨K, hK, hK0⟩ := d.exists_isCompact_gammaIntegrandLie_eq_zero ψ hW hV hsupp hx
+  obtain ⟨κ, hκ0, hκ⟩ := d.exists_uniform_germLie0_bound ψ hW hV hθ hx
+  let φ : CliffordAlgebra d.QW →ₗ[F] d.ambient := LinearMap.prod LinearMap.id
+    (CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ)).toLinearMap
+  let ι : ↥(d.lieTorus (d.torusOf x)) → ↥d.lieZero := fun X =>
+    ⟨d.diagLie X, d.diagLie_mem_lieZero X.property.1⟩
+  have hι : Continuous ι :=
+    ((IsModuleTopology.continuous_of_linearMap φ).comp continuous_subtypeVal).subtype_mk _
+  have hloc : ∀ Y : ↥(d.lieTorus (d.torusOf x)), ∃ V ∈ 𝓝 Y, ∃ B : ℝ, 0 ≤ B ∧
+      ∀ X ∈ V, ‖d.gammaIntegrandLie ψ θ (d.torusOf x) (1 / 2) X‖ ≤ κ * B := by
+    intro Y
+    obtain ⟨U, hU, B, hB⟩ := bp_sqrt_weylDiscLie_mul_locallyBounded d ψ hθ (ι Y)
+    refine ⟨ι ⁻¹' interior U, hι.continuousAt.preimage_mem_nhds (interior_mem_nhds.mpr hU),
+      max B 0, le_max_right _ _, fun X hX => ?_⟩
+    unfold gammaIntegrandLie
+    split_ifs with hG
+    · rw [sub_self, Real.rpow_zero, Complex.ofReal_one, mul_one]
+      exact hκ X hG _ (interior U) (isOpen_interior.mem_nhds hX) (max B 0) (le_max_right _ _)
+        fun Z hZ hZr => (hB Z (interior_subset hZ) hZr).trans (le_max_left _ _)
+    · rw [norm_zero]
+      exact mul_nonneg hκ0 (le_max_right _ _)
+  choose V hV B hB0 hVB using hloc
+  obtain ⟨t, -, hcover⟩ := hK.elim_nhds_subcover V fun Y _ => hV Y
+  refine ⟨κ * ∑ y ∈ t, B y, fun X => ?_⟩
+  by_cases hXK : X ∈ K
+  · obtain ⟨y, hy, hXy⟩ := Set.mem_iUnion₂.mp (hcover hXK)
+    exact (hVB y X hXy).trans
+      (mul_le_mul_of_nonneg_left (Finset.single_le_sum (fun i _ => hB0 i) hy) hκ0)
+  · rw [hK0 _ X hXK, norm_zero]
+    exact mul_nonneg hκ0 (Finset.sum_nonneg fun i _ => hB0 i)
+
+/-- **Thesis (12.1.16) on one torus, Lie-algebra case**: for a quasi-character `θ` on `𝔤⁰(F)` with
+support compact modulo conjugation (neither `W` nor `V` a hyperbolic plane), `T = T_x`,
+`x ∈ Γ(G,H)`, and `e > dim W`, `s^e ∫_{𝔱⁰(F)} D^G(X)^{1/2} c_{θ,O_X}(X) Δ(X)^{s−1/2} dX → 0` as
+`s → 0⁺` (`tendsto_rpow_mul_torusIntegralLie_of_bound` with `exists_bound_gammaIntegrandLie` and
+`exists_isCompact_gammaIntegrandLie_eq_zero`). -/
+theorem tendsto_rpow_mul_torusIntegralLie (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
+    {e : ℝ} (he : (d.m : ℝ) < e) {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt x)
+    (hθ : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ)
+    (hsupp : d.HasCompactSupportModConjLie θ) :
+    Tendsto (fun s : ℝ => ((s ^ e : ℝ) : ℂ) * d.torusIntegralLie ψ θ (d.torusOf x) s)
+      (𝓝[>] 0) (𝓝 0) := by
+  obtain ⟨K, hK, hK0⟩ := d.exists_isCompact_gammaIntegrandLie_eq_zero ψ hW hV hsupp hx
+  obtain ⟨C, hC⟩ := d.exists_bound_gammaIntegrandLie ψ hW hV hθ hsupp hx
+  exact d.tendsto_rpow_mul_torusIntegralLie_of_bound ψ he hx hK hC (hK0 (1 / 2))
+
+/-- **Thesis (12.1.16) for `m^Lie_{geom,s}`**: for a quasi-character `θ` on `𝔤⁰(F)` with support
+compact modulo conjugation (neither `W` nor `V` a hyperbolic plane) and `e > dim W`,
+`s^e m^Lie_{geom,s}(θ) → 0` as `s → 0⁺` (`tendsto_rpow_mul_mGeomLieS_of_bound`). -/
+theorem tendsto_rpow_mul_mGeomLieS (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
+    {e : ℝ} (he : (d.m : ℝ) < e) (hθ : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ)
+    (hsupp : d.HasCompactSupportModConjLie θ) :
+    Tendsto (fun s : ℝ => ((s ^ e : ℝ) : ℂ) * d.mGeomLieS ψ θ s) (𝓝[>] 0) (𝓝 0) :=
+  d.tendsto_rpow_mul_mGeomLieS_of_bound ψ he fun x hx => by
+    obtain ⟨K, hK, hK0⟩ := d.exists_isCompact_gammaIntegrandLie_eq_zero ψ hW hV hsupp hx
+    obtain ⟨C, hC⟩ := d.exists_bound_gammaIntegrandLie ψ hW hV hθ hsupp hx
+    exact ⟨K, hK, C, hC, hK0 (1 / 2)⟩
 
 end GGPData
 
