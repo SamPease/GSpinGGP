@@ -34,6 +34,7 @@ import GSpinGGP.Foundations.ExpHaarScalarFree
 import GSpinGGP.Foundations.ExpDet
 import GSpinGGP.Foundations.ExpSubOneDet
 import GSpinGGP.Foundations.WeylDiscExp
+import GSpinGGP.Foundations.WeylDiscLieRay
 import GSpinGGP.Foundations.TorusIntegrability
 import GSpinGGP.Foundations.CharpolyScale
 import GSpinGGP.Foundations.GaugeLimit
@@ -178,6 +179,7 @@ import GSpinGGP.TraceFormula.LieTorusScale
 import GSpinGGP.TraceFormula.LieTorusDims
 import GSpinGGP.TraceFormula.LieTorusFinrank
 import GSpinGGP.TraceFormula.LieTorusIntegrability
+import GSpinGGP.TraceFormula.LieGermBound
 import GSpinGGP.TraceFormula.CThetaTransport
 import GSpinGGP.TraceFormula.JHatCentral
 import GSpinGGP.TraceFormula.GermExp
