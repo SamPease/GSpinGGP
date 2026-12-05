@@ -25,6 +25,7 @@ and the only axioms used are `gspin_specP_surjective_SO` and
 * `GGPData.restrictFix`, `fixEmbed`, `fixEmbed_H`, `fixEmbed_xi`, `dimG_restrictFix_lt`: the
   smaller GGP datum `(W'_x, V'_x)` and the embedding `(G'_x, H'_x, ξ'_x) → (G, H, ξ)` (Thesis
   §6.5 (6.5.1)).
+* `isSS_diag_of_isSS`: `x` semisimple in `GSpin(W)(F)` ⇒ `diag x` semisimple in `C(W) × C(V)`.
 * `centralizer_eq_map_sup`, `centralizer_diag_eq`, `torusV_eq_map_torusOf`,
   `centralizer_diag_eq_of_isSS`: `Z_G(x) = G'_x · (T_x × T_x)`.
 -/
@@ -1430,5 +1431,42 @@ theorem GSpin.commute_map_of_specP_eq (f : Q₁ →qᵢ Q₂) (hf : IsNondeg Q�
   simpa [Commute, SemiconjBy, GSpin.coe_map] using hc
 
 end Commute
+
+section DiagSS
+
+variable {F : Type*} [NontriviallyNormedField F] [LocalField F] (d : GGPData F)
+
+/-- **`x ∈ GSpin(W)(F)` semisimple ⇒ `diag x = (x, x)` semisimple in `C(W) × C(V)`**: the
+squarefree minimal polynomial `p` of `x` kills `x` in `C(W)`, hence its image under the algebra
+map `C(W) → C(V)`, hence the pair. -/
+theorem isSS_diag_of_isSS {t : ↥(GSpin d.QW)}
+    (ht : IsSS F (((t : (CliffordAlgebra d.QW)ˣ)) : CliffordAlgebra d.QW)) :
+    IsSS F (((d.diag t : ↥d.G) : d.ambientˣ) : d.ambient) := by
+  set a : CliffordAlgebra d.QW := ((t : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)
+  set p := minpoly F (LinearMap.mulLeft F a)
+  have hsq : Squarefree p := Module.End.IsSemisimple.minpoly_squarefree ht
+  have h0 : Polynomial.aeval (Algebra.lmul F (CliffordAlgebra d.QW) a) p = 0 := minpoly.aeval F _
+  rw [Polynomial.aeval_algHom_apply] at h0
+  have h1 : Polynomial.aeval a p = 0 :=
+    Algebra.lmul_injective (R := F) (h0.trans (map_zero _).symm)
+  set φ := CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ)
+  have hcoe : (((d.diag t : ↥d.G) : d.ambientˣ) : d.ambient) = (a, φ a) := rfl
+  have h2 : Polynomial.aeval (((d.diag t : ↥d.G) : d.ambientˣ) : d.ambient) p = 0 := by
+    rw [hcoe]
+    refine Prod.ext ?_ ?_
+    · have := Polynomial.aeval_algHom_apply (AlgHom.fst F (CliffordAlgebra d.QW)
+        (CliffordAlgebra d.QV)) (a, φ a) p
+      simp only [AlgHom.fst_apply] at this
+      rw [Prod.fst_zero, ← this, h1]
+    · have := Polynomial.aeval_algHom_apply (AlgHom.snd F (CliffordAlgebra d.QW)
+        (CliffordAlgebra d.QV)) (a, φ a) p
+      simp only [AlgHom.snd_apply] at this
+      rw [Prod.snd_zero, ← this, Polynomial.aeval_algHom_apply, h1, map_zero]
+  have h3 : Polynomial.aeval (Algebra.lmul F d.ambient
+      (((d.diag t : ↥d.G) : d.ambientˣ) : d.ambient)) p = 0 := by
+    rw [Polynomial.aeval_algHom_apply, h2, map_zero]
+  exact Module.End.isSemisimple_of_squarefree_aeval_eq_zero hsq h3
+
+end DiagSS
 
 end GSpinGGP

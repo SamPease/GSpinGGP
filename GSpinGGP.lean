@@ -291,6 +291,7 @@ import GSpinGGP.GGP.TorusEmbed
 import GSpinGGP.GGP.FixDescent
 import GSpinGGP.GGP.SemisimpleNbhd
 import GSpinGGP.GGP.FixMulTorus
+import GSpinGGP.GGP.FixWeylDisc
 import GSpinGGP.GGP.LeviDiagConj
 import GSpinGGP.GGP.LeviOpp
 import GSpinGGP.GGP.LeviPresentation
