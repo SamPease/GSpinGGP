@@ -83,11 +83,12 @@ theorem finrank_movedSub_conj (g x : GSpin Q₁) :
   rw [movedSub_conj]
   exact LinearEquiv.finrank_map_eq (specP Q₁ g) _
 
+omit [FiniteDimensional K V₂] in
 /-- `dim V''_{C(j) x} = dim V''_x` (`movedSub_map`). -/
 theorem finrank_movedSub_map (hQ₁ : IsNondeg Q₁) (j : Q₁ →qᵢ Q₂) (x : GSpin Q₁) :
     Module.finrank K (movedSub (GSpin.map j hQ₁ x)) = Module.finrank K (movedSub x) := by
   rw [movedSub_map]
-  exact (Submodule.equivMapOfInjective _ (isometry_injective j hQ₁) _).finrank_eq.symm
+  exact (Submodule.equivMapOfInjective _ (injective_of_isNondeg j hQ₁) _).finrank_eq.symm
 
 omit [FiniteDimensional K V₂] in
 /-- `j(W̃)^⊥ ⊆ W'_{μx}`. -/
