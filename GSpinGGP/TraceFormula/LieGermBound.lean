@@ -9,6 +9,7 @@ import GSpinGGP.TraceFormula.OrbitSpecUnique
 import GSpinGGP.Foundations.WeylDiscLieRay
 import GSpinGGP.Foundations.CharpolyProper
 import GSpinGGP.TraceFormula.TorusSliceGerm
+import GSpinGGP.TraceFormula.LieTorusScale
 
 /-!
 # The bound on `(D^G)^{1/2} c_{θ,O}` for quasi-characters on `𝔤⁰`
@@ -411,6 +412,235 @@ theorem exists_isCompact_gammaIntegrandLie_eq_zero (hW : ¬ IsHypPlane d.QW)
       rw [d.germLie0_eq_zero_of_eqOn_zero_of_mem ψ hW hV hU h0 hD hDU
         (d.isSS_diagLie (d.isSS_of_mem_lieTorus_torusOf hx X.property)), mul_zero, zero_mul]
     · rfl
+
+/-! ## 5. Uniformity on `𝔱⁰_♮` -/
+
+/-- `Nil_reg(𝔤⁰_x)` is finite at `x ∈ Γ(G,H)`: the nilpotent orbits of `𝔤⁰_x` and `𝔤_x = 𝔷 ⊕ 𝔤⁰_x`
+correspond, regular to regular (`exists_nilOrbitEquiv_of_le`, `nilOrbitEquiv_mem_nilReg_iff`), and
+`Nil_reg(𝔤_x)` is finite (`finite_nilReg_diag_of_isGammaElt`). -/
+theorem finite_nilReg_lieZero_diag_of_isGammaElt {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt x) :
+    (NilReg (grpCentralizer d.G ((d.diag x : ↥d.G) : d.ambientˣ))
+      (lieCentralizer d.lieZero (((d.diag x : ↥d.G) : d.ambientˣ) : d.ambient))).Finite := by
+  classical
+  set y : ↥d.G := d.diag x
+  have hsum := d.lieCentralizer_lie_eq_lieCenter_sup ((y : d.ambientˣ) : d.ambient)
+  have hdisj := d.disjoint_lieCenter_lieCentralizer_lieZero ((y : d.ambientˣ) : d.ambient)
+  have hcen : ∀ Z ∈ d.lieCenter, ∀ a : d.ambient, Commute Z a :=
+    fun Z hZ a => d.commute_of_mem_lieCenter hZ a
+  have hG𝔪 : ∀ g ∈ grpCentralizer d.G (y : d.ambientˣ),
+      ∀ Y ∈ lieCentralizer d.lieZero ((y : d.ambientˣ) : d.ambient),
+      (g : d.ambient) * Y * (↑g⁻¹ : d.ambient) ∈
+        lieCentralizer d.lieZero ((y : d.ambientˣ) : d.ambient) :=
+    fun g hg Y hY => conj_mem_lieCentralizer (fun g hg Y hY => d.conj_mem_lie0 ⟨g, hg⟩ hY) hg hY
+  have hG𝔥 : ∀ g ∈ grpCentralizer d.G (y : d.ambientˣ),
+      ∀ Y ∈ lieCentralizer d.lie ((y : d.ambientˣ) : d.ambient),
+      (g : d.ambient) * Y * (↑g⁻¹ : d.ambient) ∈
+        lieCentralizer d.lie ((y : d.ambientˣ) : d.ambient) :=
+    fun g hg Y hY => conj_mem_lieCentralizer d.conj_mem_lie_of_mem hg hY
+  have hle : lieCentralizer d.lieZero ((y : d.ambientˣ) : d.ambient) ≤
+      lieCentralizer d.lie ((y : d.ambientˣ) : d.ambient) := fun W hW => by
+    have : W ∈ (lieCentralizer d.lie ((y : d.ambientˣ) : d.ambient)).toSubmodule := by
+      rw [hsum]; exact Submodule.mem_sup_right hW
+    exact this
+  have hnil : ∀ N ∈ lieCentralizer d.lie ((y : d.ambientˣ) : d.ambient), IsNilpotent N →
+      N ∈ lieCentralizer d.lieZero ((y : d.ambientˣ) : d.ambient) := fun N hN hn => by
+    obtain ⟨hNl, hNy⟩ := mem_lieCentralizer.mp hN
+    exact mem_lieCentralizer.mpr ⟨d.mem_lie0_of_isNilpotent hNl hn, hNy⟩
+  obtain ⟨E, hE⟩ := exists_nilOrbitEquiv_of_le (G := grpCentralizer d.G (y : d.ambientˣ)) hle hnil
+  refine ((d.finite_nilReg_diag_of_isGammaElt hx).preimage E.injective.injOn).subset
+    fun O hO => ?_
+  exact (nilOrbitEquiv_mem_nilReg_iff hsum hdisj hcen hG𝔪 hG𝔥 E hE O).mpr hO
+
+/-- **`(X, X)` has the commutant of some `t ∈ T_♮`**, for `X ∈ 𝔱⁰_♮(F)`, `T = T_x`,
+`x ∈ Γ(G,H)`: with `c ≠ 0` small, `t = e^{cX} ∈ T(F)` lies in `T_♮`
+(`exists_nhds_isGammaElt_expA_iff_of_diagLie_conj`) and `e^{c(X,X)} = diag(t)` has the commutant of
+`c(X, X)` (`exists_nhds_commute_expA_conj_iff`), which is that of `(X, X)`. -/
+theorem exists_isGammaElt_commute_iff_diagLie {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt x)
+    {X : CliffordAlgebra d.QW} (hX : d.IsGammaEltLie (d.torusOf x) X) :
+    ∃ t : ↥(GSpin d.QW), d.IsGammaElt t ∧ t ∈ d.torusOf x ∧ d.torusOf t = d.torusOf x ∧
+      ∀ W : d.ambient, Commute W (d.diagLie X) ↔
+        Commute W (((d.diag t : ↥d.G) : d.ambientˣ) : d.ambient) := by
+  have := IsModuleTopology.toContinuousSMul F d.ambient
+  have := IsModuleTopology.toContinuousSMul F (CliffordAlgebra d.QW)
+  obtain ⟨ω₀, hω₀, hγ⟩ := d.exists_nhds_isGammaElt_expA_iff_of_diagLie_conj
+  obtain ⟨U₁, hU₁, hcomm⟩ := exists_nhds_commute_expA_conj_iff F (A := d.ambient)
+  have hU₂ := d.eventually_exists_mem_torusOf_eq_expA x
+  have hc1 : Tendsto (fun c : F => c • d.diagLie X) (𝓝[≠] 0) (𝓝 0) := by
+    have h : Continuous fun c : F => c • d.diagLie X := continuous_id.smul continuous_const
+    simpa using (h.tendsto 0).mono_left nhdsWithin_le_nhds
+  have hc2 : Tendsto (fun c : F => c • X) (𝓝[≠] 0) (𝓝 0) := by
+    have h : Continuous fun c : F => c • X := continuous_id.smul continuous_const
+    simpa using (h.tendsto 0).mono_left nhdsWithin_le_nhds
+  obtain ⟨c, ⟨hcω, hcU⟩, hcT, hc0⟩ := ((hc1.eventually (inter_mem hω₀ hU₁)).and
+    ((hc2.eventually hU₂).and self_mem_nhdsWithin)).exists
+  have hc0 : c ≠ 0 := hc0
+  have hdl : d.diagLie (c • X) = c • d.diagLie X := by
+    simp only [diagLie, map_smul, Prod.smul_mk]
+  have hXc : c • X ∈ d.lieTorus (d.torusOf x) := (d.lieTorus _).smul_mem c hX.1
+  obtain ⟨t, ht⟩ := hcT hXc
+  have hγc : d.IsGammaEltLie (d.torusOf x) (c • X) :=
+    (d.isGammaEltLie_smul_iff _ hc0 X).mpr hX
+  obtain ⟨htΓ, htT⟩ := (hγ ⟨d.torusOf x, x, hx, rfl⟩ (c • X) hXc
+    ⟨1, d.diagLie (c • X), by rw [hdl]; exact hcω, by simp⟩ (t : ↥(GSpin d.QW)) ht).mpr hγc
+  refine ⟨t, htΓ, t.property, htT, fun W => ?_⟩
+  have hexp0 : expA F (c • X) ≠ 0 := by rw [← ht]; exact Units.ne_zero _
+  have hdiag : (((d.diag (t : ↥(GSpin d.QW)) : ↥d.G) : d.ambientˣ) : d.ambient) =
+      expA F (c • d.diagLie X) := by
+    rw [coe_diag_eq_diagLie, ht, ← d.expA_diagLie hexp0, hdl]
+  have h1 := hcomm 1 (c • d.diagLie X) hcU W
+  simp only [Units.val_one, inv_one, one_mul, mul_one] at h1
+  rw [hdiag, h1]
+  constructor
+  · exact fun h => h.smul_right c
+  · intro h
+    have := h.smul_right c⁻¹
+    rwa [smul_smul, inv_mul_cancel₀ hc0, one_smul] at this
+
+/-- **The centralizers of `(X, X)` are constant on `𝔱⁰_♮(F)`**: for `X ∈ 𝔱⁰_♮(F)`, `T = T_x`,
+`Z_G((X,X)) = G_x` and `𝔤⁰_{(X,X)} = 𝔤⁰_x` (`exists_isGammaElt_commute_iff_diagLie`, then
+`grpCentralizer_diag_eq_of_torusOf_eq`, `lieCentralizer_diag_eq_of_torusOf_eq`). -/
+theorem centralizers_diagLie_eq_of_isGammaEltLie {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt x)
+    {X : CliffordAlgebra d.QW} (hX : d.IsGammaEltLie (d.torusOf x) X) :
+    lieGrpCentralizer d.G (d.diagLie X) = grpCentralizer d.G ((d.diag x : ↥d.G) : d.ambientˣ) ∧
+      lieCentralizer d.lieZero (d.diagLie X) =
+        lieCentralizer d.lieZero (((d.diag x : ↥d.G) : d.ambientˣ) : d.ambient) := by
+  obtain ⟨t, htΓ, htx, htT, hcomm⟩ := d.exists_isGammaElt_commute_iff_diagLie hx hX
+  refine ⟨(grpCentralizer_eq_lieGrpCentralizer fun W => (hcomm W).symm).symm.trans
+    (grpCentralizer_diag_eq_of_torusOf_eq d hx htΓ htx htT), ?_⟩
+  rw [lieCentralizer_eq_of_commute_iff hcomm]
+  have hlie := lieCentralizer_diag_eq_of_torusOf_eq d hx htΓ htx htT
+  refine LieSubalgebra.ext _ _ fun Y => ?_
+  rw [mem_lieCentralizer, mem_lieCentralizer]
+  constructor
+  · rintro ⟨h0, hc⟩
+    have : Y ∈ lieCentralizer d.lie (((d.diag t : ↥d.G) : d.ambientˣ) : d.ambient) :=
+      mem_lieCentralizer.mpr ⟨d.lieZero_le_lie h0, hc⟩
+    rw [hlie] at this
+    exact ⟨h0, (mem_lieCentralizer.mp this).2⟩
+  · rintro ⟨h0, hc⟩
+    have : Y ∈ lieCentralizer d.lie (((d.diag x : ↥d.G) : d.ambientˣ) : d.ambient) :=
+      mem_lieCentralizer.mpr ⟨d.lieZero_le_lie h0, hc⟩
+    rw [← hlie] at this
+    exact ⟨h0, (mem_lieCentralizer.mp this).2⟩
+
+/-- `nilOrbitCongr` is the identity up to `HEq`. -/
+theorem heq_nilOrbitCongr {G G' : Subgroup d.ambientˣ} {𝔤 𝔤' : LieSubalgebra F d.ambient}
+    (hG : G = G') (h𝔤 : 𝔤 = 𝔤') (O : NilOrbit G 𝔤) : HEq (nilOrbitCongr hG h𝔤 O) O := by
+  subst hG h𝔤
+  rfl
+
+/-- **The chosen orbits agree on `𝔱⁰_♮(F)`**: `O_X` and `O_{X'}` correspond for
+`X, X' ∈ 𝔱⁰_♮(F)` (equal centralizers, and `OrbitSpecAt` only depends on `ker X = W'_T`). -/
+theorem orbitChoiceLie_heq_of_isGammaEltLie {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt x)
+    {X X' : CliffordAlgebra d.QW} (hX : d.IsGammaEltLie (d.torusOf x) X)
+    (hX' : d.IsGammaEltLie (d.torusOf x) X') :
+    HEq (d.orbitChoiceLie X) (d.orbitChoiceLie X') := by
+  classical
+  have key : ∀ {X : CliffordAlgebra d.QW}, d.IsGammaEltLie (d.torusOf x) X →
+      HEq (d.orbitChoiceLie X)
+        (if h : ∃ O ∈ NilReg (grpCentralizer d.G ((d.diag x : ↥d.G) : d.ambientˣ))
+            (lieCentralizer d.lieZero (((d.diag x : ↥d.G) : d.ambientˣ) : d.ambient)),
+            ∃ Y ∈ nilOrbitSet O, d.OrbitSpecAt (commonFixed (d.torusOf x)) (Y : d.ambient)
+          then h.choose
+          else Quotient.mk (nilSetoid _ _) ⟨0, LieSubalgebra.zero_mem _, IsNilpotent.zero⟩) := by
+    intro X hX
+    obtain ⟨hG, h𝔤⟩ := d.centralizers_diagLie_eq_of_isGammaEltLie hx hX
+    unfold orbitChoiceLie
+    rw [hX.2.1, dite_nilReg_choice_congr hG.symm h𝔤.symm]
+    exact heq_nilOrbitCongr d _ _ _
+  exact (key hX).trans (key hX').symm
+
+variable {θ : ↥d.lieZero → ℂ}
+
+/-- The bound of `sqrt_weylDiscLie_mul_norm_coeff_le` stated for data indexed by abstract `G'`,
+`𝔤'` equal to the centralizers of `D` (so that one choice of data serves several `D`). -/
+theorem norm_sqrt_weylDiscLie_mul_germLie0_le_of_eq (hW : ¬ IsHypPlane d.QW)
+    (hV : ¬ IsHypPlane d.QV) (hθ : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ)
+    {D : d.ambient} (hD : D ∈ d.lieZero) (hss : IsSS F D)
+    {G' : Subgroup d.ambientˣ} {𝔤' : LieSubalgebra F d.ambient}
+    (hG : lieGrpCentralizer d.G D = G') (h𝔤 : lieCentralizer d.lieZero D = 𝔤')
+    (s : Finset (NilOrbit G' 𝔤')) (hs : ∀ O, O ∈ s ↔ O ∈ NilReg G' 𝔤')
+    {O₀ : NilOrbit G' 𝔤'} (hO₀ : O₀ ∈ NilReg G' 𝔤')
+    {σ : Finset d.ambient} {C : ℝ} (hσ : ∀ X ∈ σ, X ∈ 𝔤' ∧ IsRegularSS 𝔤' X)
+    (hlin : ∀ (a : NilOrbit G' 𝔤' → ℂ) (M : ℝ),
+      (∀ X ∈ σ, ‖∑ O ∈ s, a O * jHat G' 𝔤' d.bilin ψ O X‖ ≤ M) → ‖a O₀‖ ≤ C * M)
+    {m : ℝ} (hm : 0 < m) (hmX : ∀ X ∈ σ, m ≤ Real.sqrt (weylDiscLie 𝔤' X))
+    {U : Set ↥d.lieZero} (hU : U ∈ 𝓝 (⟨D, hD⟩ : ↥d.lieZero)) {B : ℝ}
+    (hB : ∀ Z ∈ U, (Z : d.ambient) ∈ regularSetLie d.lieZero →
+      Real.sqrt (weylDiscLie d.lieZero (Z : d.ambient)) * ‖θ Z‖ ≤ B)
+    (O : NilOrbit (lieGrpCentralizer d.G D) (lieCentralizer d.lieZero D)) (hO : HEq O O₀) :
+    ‖(Real.sqrt (weylDiscLie d.lieZero D) : ℂ) * d.germLie0 ψ θ D O‖ ≤ C * (B / m) := by
+  subst hG h𝔤
+  cases hO
+  obtain ⟨c, hc⟩ := hθ.2 ⟨D, hD⟩ hss
+  rw [d.germLie0_eq_of_hasGermExpansionLie ψ hW hV hD hss hc hO₀, norm_mul, Complex.norm_real,
+    Real.norm_of_nonneg (Real.sqrt_nonneg _)]
+  exact d.sqrt_weylDiscLie_mul_norm_coeff_le ψ hD hss hc s hs O hσ hlin hm hmX hU hB
+
+/-- **A bound on `𝔱⁰_♮(F)` uniform in the point**: for `T = T_x`, `x ∈ Γ(G,H)`, there is `K ≥ 0`
+such that for every `X ∈ 𝔱⁰_♮(F)`, every neighbourhood `U` of `(X, X)` in `𝔤⁰(F)` and every
+`B ≥ 0` bounding `(D^G)^{1/2}|θ|` on the regular points of `U`,
+`D^G(X)^{1/2} |c_{θ,O_X}(X)| ≤ K B`. The centralizers of `(X, X)` and `O_X` do not depend on
+`X ∈ 𝔱⁰_♮(F)` (`centralizers_diagLie_eq_of_isGammaEltLie`, `orbitChoiceLie_heq_of_isGammaEltLie`)
+and `Nil_reg` is finite there (`finite_nilReg_lieZero_diag_of_isGammaElt`), so the directions and
+constants of `exists_finset_bound_nilReg_coeff_lieZero` at one point serve every point. -/
+theorem exists_uniform_germLie0_bound (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
+    (hθ : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ) {x : ↥(GSpin d.QW)}
+    (hx : d.IsGammaElt x) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ X : CliffordAlgebra d.QW, d.IsGammaEltLie (d.torusOf x) X →
+      ∀ (hXm : d.diagLie X ∈ d.lieZero), ∀ U ∈ 𝓝 (⟨d.diagLie X, hXm⟩ : ↥d.lieZero),
+      ∀ B : ℝ, 0 ≤ B →
+      (∀ Z ∈ U, (Z : d.ambient) ∈ regularSetLie d.lieZero →
+        Real.sqrt (weylDiscLie d.lieZero (Z : d.ambient)) * ‖θ Z‖ ≤ B) →
+      ‖(Real.sqrt (weylDiscLie d.lieZero (d.diagLie X)) : ℂ) *
+        d.germLie0 ψ θ (d.diagLie X) (d.orbitChoiceLie X)‖ ≤ K * B := by
+  classical
+  by_cases hne : ∃ X₀, d.IsGammaEltLie (d.torusOf x) X₀
+  swap
+  · exact ⟨0, le_rfl, fun X hX => (hne ⟨X, hX⟩).elim⟩
+  obtain ⟨X₀, hX₀⟩ := hne
+  have hD₀ : d.diagLie X₀ ∈ d.lieZero := d.diagLie_mem_lieZero hX₀.1.1
+  have hss : ∀ {X : CliffordAlgebra d.QW}, d.IsGammaEltLie (d.torusOf x) X →
+      IsSS F (d.diagLie X) := fun hX => d.isSS_diagLie (d.isSS_of_mem_lieTorus_torusOf hx hX.1)
+  have hdata : ∀ X : CliffordAlgebra d.QW, d.IsGammaEltLie (d.torusOf x) X →
+      lieGrpCentralizer d.G (d.diagLie X) = lieGrpCentralizer d.G (d.diagLie X₀) ∧
+      lieCentralizer d.lieZero (d.diagLie X) = lieCentralizer d.lieZero (d.diagLie X₀) ∧
+      HEq (d.orbitChoiceLie X) (d.orbitChoiceLie X₀) := fun X hX =>
+    ⟨(d.centralizers_diagLie_eq_of_isGammaEltLie hx hX).1.trans
+        (d.centralizers_diagLie_eq_of_isGammaEltLie hx hX₀).1.symm,
+      (d.centralizers_diagLie_eq_of_isGammaEltLie hx hX).2.trans
+        (d.centralizers_diagLie_eq_of_isGammaEltLie hx hX₀).2.symm,
+      d.orbitChoiceLie_heq_of_isGammaEltLie hx hX hX₀⟩
+  by_cases hO₀ : d.orbitChoiceLie X₀ ∈ NilReg (lieGrpCentralizer d.G (d.diagLie X₀))
+      (lieCentralizer d.lieZero (d.diagLie X₀))
+  · have hfin : (NilReg (lieGrpCentralizer d.G (d.diagLie X₀))
+        (lieCentralizer d.lieZero (d.diagLie X₀))).Finite := by
+      obtain ⟨hG, h𝔤⟩ := d.centralizers_diagLie_eq_of_isGammaEltLie hx hX₀
+      rw [hG, h𝔤]
+      exact d.finite_nilReg_lieZero_diag_of_isGammaElt hx
+    set s := hfin.toFinset
+    have hs : ∀ O, O ∈ s ↔ O ∈ NilReg (lieGrpCentralizer d.G (d.diagLie X₀))
+        (lieCentralizer d.lieZero (d.diagLie X₀)) := fun O => Set.Finite.mem_toFinset _
+    obtain ⟨σ, C, hC, hσ, hlin⟩ := d.exists_finset_bound_nilReg_coeff_lieZero ψ hW hV hD₀
+      (hss hX₀) s Filter.univ_mem hO₀ ((hs _).mpr hO₀)
+    obtain ⟨m, hm, hmX⟩ : ∃ m : ℝ, 0 < m ∧ ∀ X ∈ σ, m ≤ Real.sqrt (weylDiscLie
+        (lieCentralizer d.lieZero (d.diagLie X₀)) X) := by
+      by_cases hσe : σ.Nonempty
+      · refine ⟨σ.inf' hσe fun X => Real.sqrt (weylDiscLie
+          (lieCentralizer d.lieZero (d.diagLie X₀)) X), ?_, fun X hX => Finset.inf'_le _ hX⟩
+        rw [Finset.lt_inf'_iff]
+        exact fun X hX => Real.sqrt_pos.mpr (weylDiscLie_pos d _ (hσ X hX).2.1)
+      · exact ⟨1, one_pos, fun X hX => (hσe ⟨X, hX⟩).elim⟩
+    refine ⟨C / m, div_nonneg hC hm.le, fun X hX hXm U hU B _ hB => ?_⟩
+    obtain ⟨hG, h𝔤, hO⟩ := hdata X hX
+    have := d.norm_sqrt_weylDiscLie_mul_germLie0_le_of_eq ψ hW hV hθ hXm (hss hX) hG h𝔤 s hs
+      hO₀ (fun X hX => ⟨(hσ X hX).2.1, (hσ X hX).2.2⟩) hlin hm hmX hU hB _ hO
+    calc _ ≤ C * (B / m) := this
+      _ = C / m * B := by ring
+  · refine ⟨0, le_rfl, fun X hX _ U _ B _ _ => ?_⟩
+    obtain ⟨hG, h𝔤, hO⟩ := hdata X hX
+    rw [d.germLie0_of_not_mem_nilReg ψ (fun h => hO₀ ((mem_nilReg_congr d hG h𝔤 hO).mp h))]
+    simp
 
 end GGPData
 
