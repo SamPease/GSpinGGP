@@ -16,6 +16,17 @@ satisfying Luo's recipe `OrbitSpec d x` (Luo §7.1), so `orbitChoice d x` is tha
 one exists (`orbitSpec_orbit_unique_of_isGammaElt`, `orbitChoice_eq_of_orbitSpec`), and the zero
 orbit otherwise (`orbitChoice_eq_of_not_exists`).  This is the group form of
 `orbitSpecAt_orbit_unique`; it follows from `exists_conj_of_isRegularNil_diag`.
+
+# Compatibility with the descent to the fixed space
+
+For a `Γ`-element `y'` of the datum `d' = d.restrictFix x hx` on the fixed spaces of `x`, and
+`u ∈ T_x` with `W'_u = W'_x` such that `μ(y') u ∈ Γ(G,H)` (`μ = GSpin.map (fixIsoW x)`), the map
+`Φ = C(fixIsoW) × C(fixIsoV)` carries the elements of `orbitChoice d' y'` onto those of
+`orbitChoice d (μ(y') u)` (`image_orbitChoice_fixMap_mul`).  Ingredients: nilpotent elements of
+`𝔤_{μ(y')u}` lift along `Φ` (`exists_lift_of_isNilpotent`), regularity is read off the
+`so`-centralizers of the two fixed-space blocks (`isRegularNil_diag_iff`, `isRegularNil_map_iff`),
+and the recipe transfers along isometric embeddings (`SingleBlock.isInOrbitNu_map_iff`,
+`orbitSpec_fixMap_mul_iff`).
 -/
 
 noncomputable section
@@ -119,7 +130,8 @@ theorem orbitChoice_eq_of_not_exists (x : ↥(GSpin d.QW))
     (h : ¬ ∃ O ∈ NilReg (grpCentralizer d.G ((d.diag x : d.G) : d.ambientˣ))
       (lieCentralizer d.lie (((d.diag x : d.G) : d.ambientˣ) : d.ambient)),
       ∃ X ∈ nilOrbitSet O, OrbitSpec d x (X : d.ambient)) :
-    orbitChoice d x = Quotient.mk (nilSetoid _ _) ⟨0, LieSubalgebra.zero_mem _, IsNilpotent.zero⟩ := by
+    orbitChoice d x =
+      Quotient.mk (nilSetoid _ _) ⟨0, LieSubalgebra.zero_mem _, IsNilpotent.zero⟩ := by
   unfold orbitChoice
   exact dite_eq_right_of_eq_false (eq_false h)
 
@@ -275,7 +287,8 @@ theorem exists_lift_factor (j : Q' →qᵢ Q) (hQ' : IsNondeg Q') (hQ : IsNondeg
   obtain ⟨Z', hZ's, rfl, hint⟩ := exists_map_eq_of_adV j hinj hQ' hQ hZs hker hrange
   -- `Z'` commutes with `g'`
   have hPc := (commute_iff_adV hQ g hZg).mp hZc
-  have hc' : (specP Q' g' : Module.End F V') * adV Q' Z' = adV Q' Z' * (specP Q' g' : Module.End F V') := by
+  have hc' : (specP Q' g' : Module.End F V') * adV Q' Z' =
+      adV Q' Z' * (specP Q' g' : Module.End F V') := by
     refine LinearMap.ext fun w => hinj ?_
     have e := LinearMap.congr_fun hPc (j w)
     simp only [mul_apply_eq_comp, LinearEquiv.coe_coe] at e ⊢
@@ -353,7 +366,8 @@ theorem isInOrbitNu_adV_conj {V : Type*} [AddCommGroup V] [Module F V] [FiniteDi
     · change specP Q g (specP Q g⁻¹ v) = v
       rw [← specP_mul_apply, mul_inv_cancel, map_one]
       rfl
-  have := SingleBlock.isInOrbitNu_map_of (specPIso g).toIsometry (specPIso g).toLinearEquiv.injective
+  have := SingleBlock.isInOrbitNu_map_of (specPIso g).toIsometry
+    (specPIso g).toLinearEquiv.injective
     (N₂ := adV Q (((g : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) * Z *
       (((g : (CliffordAlgebra Q)ˣ)⁻¹ : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q)))
     (fun u _ => by
@@ -374,7 +388,8 @@ theorem specP_mem_fixedSub_of_commute {V : Type*} [AddCommGroup V] [Module F V]
 `g ∈ G_x(F)` and `Z ∈ 𝔤` (`P(g)` preserves `W'_x` and `V'_x`; `isInOrbitNu_adV_conj`). -/
 theorem orbitSpec_conj (x : ↥(GSpin d.QW)) {g : d.ambientˣ}
     (hg : g ∈ grpCentralizer d.G ((d.diag x : d.G) : d.ambientˣ)) {Z : d.ambient}
-    (hZ : Z ∈ d.lie) (h : OrbitSpec d x Z) : OrbitSpec d x ((g : d.ambient) * Z * (↑g⁻¹ : d.ambient)) := by
+    (hZ : Z ∈ d.lie) (h : OrbitSpec d x Z) :
+    OrbitSpec d x ((g : d.ambient) * Z * (↑g⁻¹ : d.ambient)) := by
   set γ : d.G := ⟨g, hg.1⟩
   have hcomm : g * ((d.diag x : d.G) : d.ambientˣ) = ((d.diag x : d.G) : d.ambientˣ) * g :=
     Subgroup.mem_centralizer_singleton_iff.mp hg.2
@@ -741,6 +756,107 @@ theorem fixEmbed_mem_grpCentralizer (y' : ↥(GSpin (d.restrictFix x hx).QW)) {u
       rw [← map_mul, ← map_mul, hc2]
     rw [map_mul, Subgroup.coe_mul, Units.val_mul]
     exact ((hμ.mul_left (d.commute_map_fixIsoV_of_mem_torusOf hx hu _)).eq).symm
+
+/-- If Luo's recipe is met by a regular nilpotent orbit of `𝔤_{μ(y') u}`, it is met by one of
+`𝔤'_{y'}` (lift a representative, `exists_lift_of_isNilpotent`). -/
+theorem exists_orbitSpec_of_fixMap_mul (y' : ↥(GSpin (d.restrictFix x hx).QW))
+    (hy' : (d').IsGammaElt y') {u : ↥(GSpin d.QW)} (hu : u ∈ d.torusOf x)
+    (hfu : fixedSub u = fixedSub x) (hyΓ : d.IsGammaElt (μ y' * u))
+    (h : ∃ O ∈ NilReg (grpCentralizer d.G ((d.diag (μ y' * u) : d.G) : d.ambientˣ))
+        (lieCentralizer d.lie (((d.diag (μ y' * u) : d.G) : d.ambientˣ) : d.ambient)),
+        ∃ X ∈ nilOrbitSet O, OrbitSpec d (μ y' * u) (X : d.ambient)) :
+    ∃ O' ∈ NilReg (grpCentralizer (d').G (((d').diag y' : (d').G) : (d').ambientˣ))
+      (lieCentralizer (d').lie ((((d').diag y' : (d').G) : (d').ambientˣ) : (d').ambient)),
+      ∃ X' ∈ nilOrbitSet O', OrbitSpec (d') y' (X' : (d').ambient) := by
+  obtain ⟨O, hO, Z, hZO, hZs⟩ := h
+  have hZreg := d.isRegularNil_of_mem_nilOrbitSet_diag _ hO hZO
+  obtain ⟨Z', hZ'm, hZ'n, hZ'e⟩ := d.exists_lift_of_isNilpotent hx y' hu hfu hyΓ Z.2 hZO.1
+  exact ⟨_, mk_mem_nilReg_of_isRegularNil _ _
+      (fun g hg Z hZ => (d').conj_mem_lieCentralizer_diag _ hg hZ) ⟨Z', hZ'm, hZ'n⟩
+      ((d.isRegularNil_map_iff hx y' hy' hu hfu hyΓ hZ'm hZ'n).1 (by rw [hZ'e]; exact hZreg)),
+    ⟨Z', hZ'm⟩, ⟨hZ'n, rfl⟩,
+    (d.orbitSpec_fixMap_mul_iff hx y' hu hfu (mem_lieCentralizer.mp hZ'm).1).1
+      (by rw [hZ'e]; exact hZs)⟩
+
+set_option maxHeartbeats 800000 in
+/-- **Orbit choices correspond along the fixed-space descent** (Luo §7.1 applied to `(G'_x, H'_x)`
+and to `(G'_y, H'_y)`, `y = μ(y') u`): for `y' ∈ Γ(G'_x, H'_x)`, `u ∈ T_x` with `W'_u = W'_x`,
+and `μ(y') u ∈ Γ(G,H)`, the map `Φ = C(fixIsoW) × C(fixIsoV)` carries the elements of
+`orbitChoice d' y'` onto those of `orbitChoice d (μ(y') u)`.
+
+Proof: nilpotent elements of `𝔤_{μ(y')u}` are the `Φ`-images of nilpotent elements of `𝔤'_{y'}`
+(`exists_lift_of_isNilpotent`), with the same regularity (`isRegularNil_map_iff`) and the same
+recipe (`orbitSpec_fixMap_mul_iff`); `Φ` intertwines `G'_{y'}` with `fixEmbed(G'_{y'}) ⊆ G_y`
+(`map_conj_fixEmbed`), and the recipe is `G_y`-invariant (`orbitSpec_conj`).  If an orbit meets
+the recipe on one side it does on the other, and both choices are that unique orbit
+(`orbitChoice_eq_of_orbitSpec`); otherwise both are the zero orbit. -/
+theorem image_orbitChoice_fixMap_mul (y' : ↥(GSpin (d.restrictFix x hx).QW))
+    (hy' : (d').IsGammaElt y') {u : ↥(GSpin d.QW)} (hu : u ∈ d.torusOf x)
+    (hfu : fixedSub u = fixedSub x) (hyΓ : d.IsGammaElt (μ y' * u)) :
+    (Φ) '' (Subtype.val '' nilOrbitSet (orbitChoice (d') y')) =
+      Subtype.val '' nilOrbitSet (orbitChoice d (μ y' * u)) := by
+  have hG : ∀ g ∈ grpCentralizer d.G ((d.diag (μ y' * u) : d.G) : d.ambientˣ),
+      ∀ Z ∈ lieCentralizer d.lie (((d.diag (μ y' * u) : d.G) : d.ambientˣ) : d.ambient),
+      (g : d.ambient) * Z * (↑g⁻¹ : d.ambient) ∈
+        lieCentralizer d.lie (((d.diag (μ y' * u) : d.G) : d.ambientˣ) : d.ambient) :=
+    fun g hg Z hZ => d.conj_mem_lieCentralizer_diag _ hg hZ
+  have hG' : ∀ g ∈ grpCentralizer (d').G (((d').diag y' : (d').G) : (d').ambientˣ),
+      ∀ Z ∈ lieCentralizer (d').lie ((((d').diag y' : (d').G) : (d').ambientˣ) : (d').ambient),
+      (g : (d').ambient) * Z * (↑g⁻¹ : (d').ambient) ∈
+        lieCentralizer (d').lie ((((d').diag y' : (d').G) : (d').ambientˣ) : (d').ambient) :=
+    fun g hg Z hZ => (d').conj_mem_lieCentralizer_diag _ hg hZ
+  by_cases hex : ∃ O' ∈ NilReg (grpCentralizer (d').G (((d').diag y' : (d').G) : (d').ambientˣ))
+      (lieCentralizer (d').lie ((((d').diag y' : (d').G) : (d').ambientˣ) : (d').ambient)),
+      ∃ X' ∈ nilOrbitSet O', OrbitSpec (d') y' (X' : (d').ambient)
+  · obtain ⟨O', hO', X', hX'O, hX's⟩ := hex
+    have hX'reg := (d').isRegularNil_of_mem_nilOrbitSet_diag y' hO' hX'O
+    obtain ⟨hX'n, hX'eq⟩ := hX'O
+    have hX'l : (X' : (d').ambient) ∈ (d').lie := (mem_lieCentralizer.mp X'.2).1
+    have hΦX := d.map_mem_lieCentralizer_fixMap_mul hx y' hu X'.2
+    have hΦXn := d.isNilpotent_map_pair hx hX'n
+    have hΦXreg := (d.isRegularNil_map_iff hx y' hy' hu hfu hyΓ X'.2 hX'n).2 hX'reg
+    have hΦXs := (d.orbitSpec_fixMap_mul_iff hx y' hu hfu hX'l).2 hX's
+    have hO := mk_mem_nilReg_of_isRegularNil _ _ hG ⟨Φ (X' : (d').ambient), hΦX, hΦXn⟩ hΦXreg
+    have e' : orbitChoice (d') y' = O' :=
+      (d').orbitChoice_eq_of_orbitSpec hy' hO' ⟨X', ⟨hX'n, hX'eq⟩, hX's⟩
+    have e := d.orbitChoice_eq_of_orbitSpec hyΓ hO ⟨⟨_, hΦX⟩, ⟨hΦXn, rfl⟩, hΦXs⟩
+    have hOc := e ▸ hO
+    have hXO : Quotient.mk _ ⟨Φ (X' : (d').ambient), hΦX, hΦXn⟩ = orbitChoice d (μ y' * u) :=
+      e.symm
+    rw [e']
+    generalize orbitChoice d (μ y' * u) = O at hOc hXO
+    clear e hO
+    ext Z
+    constructor
+    · rintro ⟨_, ⟨Z'', ⟨hZ''n, hZ''O⟩, rfl⟩, rfl⟩
+      obtain ⟨g', hg', hg'e⟩ := Quotient.exact (hX'eq.trans hZ''O.symm)
+      refine ⟨⟨_, d.map_mem_lieCentralizer_fixMap_mul hx y' hu Z''.2⟩,
+        ⟨d.isNilpotent_map_pair hx hZ''n, ?_⟩, rfl⟩
+      refine (Quotient.sound ?_).symm.trans hXO
+      refine ⟨_, d.fixEmbed_mem_grpCentralizer hx y' hu (g' := ⟨g', hg'.1⟩) hg', ?_⟩
+      change _ = Φ (Z'' : (d').ambient)
+      rw [← hg'e]
+      exact (d.map_conj_fixEmbed hx ⟨g', hg'.1⟩ _).symm
+    · rintro ⟨Z, hZmem, rfl⟩
+      have hZreg := d.isRegularNil_of_mem_nilOrbitSet_diag (μ y' * u) hOc hZmem
+      obtain ⟨hZn, hZO⟩ := hZmem
+      obtain ⟨Z', hZ'm, hZ'n, hZ'e⟩ := d.exists_lift_of_isNilpotent hx y' hu hfu hyΓ Z.2 hZn
+      have hZ'reg := (d.isRegularNil_map_iff hx y' hy' hu hfu hyΓ hZ'm hZ'n).1
+        (by rw [hZ'e]; exact hZreg)
+      obtain ⟨g, hg, hge⟩ := Quotient.exact (hXO.trans hZO.symm)
+      have hZs : OrbitSpec d (μ y' * u) (Z : d.ambient) := by
+        rw [← hge]
+        exact d.orbitSpec_conj _ hg (mem_lieCentralizer.mp hΦX).1 hΦXs
+      have hZ's := (d.orbitSpec_fixMap_mul_iff hx y' hu hfu (mem_lieCentralizer.mp hZ'm).1).1
+        (by rw [hZ'e]; exact hZs)
+      have e'' := (d').orbitChoice_eq_of_orbitSpec hy'
+        (mk_mem_nilReg_of_isRegularNil _ _ hG' ⟨Z', hZ'm, hZ'n⟩ hZ'reg)
+        ⟨⟨Z', hZ'm⟩, ⟨hZ'n, rfl⟩, hZ's⟩
+      exact ⟨Z', ⟨⟨Z', hZ'm⟩, ⟨hZ'n, (e'.symm.trans e'').symm⟩, rfl⟩, hZ'e⟩
+  · have hex' := mt (d.exists_orbitSpec_of_fixMap_mul hx y' hy' hu hfu hyΓ) hex
+    rw [(d').orbitChoice_eq_of_not_exists y' hex, d.orbitChoice_eq_of_not_exists _ hex',
+      (d').image_val_nilOrbitSet_zero, d.image_val_nilOrbitSet_zero, Set.image_singleton]
+    simp
 
 end FixDescent
 
