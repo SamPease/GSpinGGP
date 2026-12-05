@@ -1415,16 +1415,20 @@ variable {K : Type*} [Field K] [Invertible (2 : K)]
 variable {V₁ V₂ : Type*} [AddCommGroup V₁] [Module K V₁] [Module.Finite K V₁]
   [AddCommGroup V₂] [Module K V₂] {Q₁ : QuadraticForm K V₁} {Q₂ : QuadraticForm K V₂}
 
+/-- An element of `GSpin(Q₂)` fixing `f(V₁)` pointwise commutes with `C(f)(C(V₁))`. -/
+theorem commute_cliffordMap_of_specP_eq (f : Q₁ →qᵢ Q₂) {g : GSpin Q₂}
+    (hg : ∀ w, specP Q₂ g (f w) = f w) (b : CliffordAlgebra Q₁) :
+    Commute ((g : (CliffordAlgebra Q₂)ˣ) : CliffordAlgebra Q₂) (CliffordAlgebra.map f b) := by
+  refine commute_algHom_of_commute_ι (CliffordAlgebra.map f) (fun w => ?_) b
+  rw [CliffordAlgebra.map_apply_ι]
+  have h1 := mul_ι_eq_ι_specP_mul g (f w)
+  rw [LinearEquiv.coe_coe, hg w] at h1
+  exact h1
+
 /-- An element of `GSpin(V₂)` fixing `f(V₁)` pointwise commutes with `GSpin.map f (GSpin(V₁))`. -/
 theorem GSpin.commute_map_of_specP_eq (f : Q₁ →qᵢ Q₂) (hf : IsNondeg Q₁) {g : GSpin Q₂}
     (hg : ∀ w, specP Q₂ g (f w) = f w) (h : GSpin Q₁) : Commute g (GSpin.map f hf h) := by
-  have hι : ∀ w, Commute ((g : (CliffordAlgebra Q₂)ˣ) : CliffordAlgebra Q₂)
-      (CliffordAlgebra.map f (ι Q₁ w)) := fun w => by
-    rw [CliffordAlgebra.map_apply_ι]
-    have h1 := mul_ι_eq_ι_specP_mul g (f w)
-    rw [LinearEquiv.coe_coe, hg w] at h1
-    exact h1
-  have hc := commute_algHom_of_commute_ι (CliffordAlgebra.map f) hι
+  have hc := commute_cliffordMap_of_specP_eq f hg
     (((h : GSpin Q₁) : (CliffordAlgebra Q₁)ˣ) : CliffordAlgebra Q₁)
   apply Subtype.ext
   apply Units.ext

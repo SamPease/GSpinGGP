@@ -32,32 +32,22 @@ namespace GGPData
 variable {F : Type} [NontriviallyNormedField F] [LocalField F]
 variable (d : GGPData F) {x : ↥(GSpin d.QW)} (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
 
+set_option quotPrecheck false in
 /-- The algebra map `C(W'_x) × C(V'_x) → C(W) × C(V)` induced by `W'_x ↪ W`, `V'_x ↪ V`. -/
-abbrev fixAmb : (d.restrictFix x hx).ambient →ₐ[F] d.ambient :=
-  (CliffordAlgebra.map (d.fixIsoW x)).prodMap (CliffordAlgebra.map (d.fixIsoV hx))
+local notation "Φ" =>
+  (CliffordAlgebra.map (GGPData.fixIsoW _ x)).prodMap (CliffordAlgebra.map (GGPData.fixIsoV _ hx))
 
-theorem fixAmb_injective : Function.Injective (d.fixAmb hx) := fun _ _ h =>
+/-- `Φ` is injective (`W'_x`, `V'_x` nondegenerate). -/
+theorem fixAmb_injective : Function.Injective Φ := fun _ _ h =>
   Prod.ext (map_injective_of_injective _ (injective_of_isNondeg _ (d.restrictFix x hx).nondeg)
       congr($h.1))
     (map_injective_of_injective _ (injective_of_isNondeg _ (d.restrictFix x hx).nondeg_QV)
       congr($h.2))
 
-/-- An element of `GSpin(Q₂)` fixing `f(V₁)` pointwise commutes with `C(f)(C(V₁))`. -/
-theorem commute_cliffordMap_of_specP_eq {V₁ V₂ : Type*} [AddCommGroup V₁] [Module F V₁]
-    [Module.Finite F V₁] [AddCommGroup V₂] [Module F V₂] {Q₁ : QuadraticForm F V₁}
-    {Q₂ : QuadraticForm F V₂}
-    (f : Q₁ →qᵢ Q₂) {g : GSpin Q₂} (hg : ∀ w, specP Q₂ g (f w) = f w) (b : CliffordAlgebra Q₁) :
-    Commute ((g : (CliffordAlgebra Q₂)ˣ) : CliffordAlgebra Q₂) (CliffordAlgebra.map f b) := by
-  refine commute_algHom_of_commute_ι (CliffordAlgebra.map f) (fun w => ?_) b
-  rw [CliffordAlgebra.map_apply_ι]
-  have h1 := mul_ι_eq_ι_specP_mul g (f w)
-  rw [LinearEquiv.coe_coe, hg w] at h1
-  exact h1
-
 /-- `diag g` commutes with the image of `C(W'_x) × C(V'_x)` when `g` fixes `W'_x` pointwise. -/
 theorem commute_fixAmb_of_fixedSub_le {g : ↥(GSpin d.QW)} (hg : fixedSub x ≤ fixedSub g)
     (b : (d.restrictFix x hx).ambient) :
-    Commute (((d.diag g : ↥d.G) : d.ambientˣ) : d.ambient) (d.fixAmb hx b) := by
+    Commute (((d.diag g : ↥d.G) : d.ambientˣ) : d.ambient) (Φ b) := by
   have hfix : ∀ w, specP d.QW g (d.fixIsoW x w) = d.fixIsoW x w := fun w => by
     have := hg (d.fixIsoW_mem x w)
     simpa [fixedSub, sub_eq_zero] using this
@@ -67,20 +57,6 @@ theorem commute_fixAmb_of_fixedSub_le {g : ↥(GSpin d.QW)} (hg : fixedSub x ≤
     (d.mem_fixedSub_incl_iff g _ _).mpr (hg (d.fixIsoW_mem x v.1))
   simpa [fixedSub, sub_eq_zero] using hmem
 
-/-- `adV X` preserves `fixedSub g` when `X ∈ gspin` commutes with `g`. -/
-theorem adV_mem_fixedSub_of_commute {V : Type*} [AddCommGroup V] [Module F V]
-    [FiniteDimensional F V] {Q : QuadraticForm F V} (hQ : IsNondeg Q) (g : GSpin Q)
-    {X : CliffordAlgebra Q} (hX : X ∈ gspin Q)
-    (hc : ((g : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) * X =
-      X * ((g : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q)) {v : V} (hv : v ∈ fixedSub g) :
-    adV Q X v ∈ fixedSub g := by
-  have hPA := congr($((commute_iff_adV hQ g hX).mp hc) v)
-  have hv' : specP Q g v = v := by simpa [fixedSub, sub_eq_zero] using hv
-  simp only [mul_apply_eq_comp] at hPA
-  change (specP Q g : V →ₗ[F] V) v = v at hv'
-  rw [hv'] at hPA
-  simpa [fixedSub, sub_eq_zero] using hPA
-
 /-- **`𝔤_x = Φ(𝔤'_x) + 𝔠`**: an element of `𝔤` commuting with `diag x` is `Φ(Y) + C` with
 `Y ∈ 𝔤'_x` and `C` commuting with the image `Φ(C(W'_x) × C(V'_x))`.  `ad_V X_W` commutes with
 `P(x)`, so preserves `W'_x = im(W'_x ↪ W)`; likewise for `V'_x`
@@ -88,7 +64,7 @@ theorem adV_mem_fixedSub_of_commute {V : Type*} [AddCommGroup V] [Module F V]
 theorem exists_commute_fixAmb_sub {X : d.ambient} (hX : X ∈ d.lie)
     (hc : (((d.diag x : ↥d.G) : d.ambientˣ) : d.ambient) * X =
       X * (((d.diag x : ↥d.G) : d.ambientˣ) : d.ambient)) :
-    ∃ Y ∈ (d.restrictFix x hx).lie, ∀ b, Commute (X - d.fixAmb hx Y) (d.fixAmb hx b) := by
+    ∃ Y ∈ (d.restrictFix x hx).lie, ∀ b, Commute (X - Φ Y) (Φ b) := by
   have hcW : ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) * X.1 =
       X.1 * ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) := congr($hc.1)
   have hcV : ((d.incl x : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) * X.2 =
@@ -120,7 +96,7 @@ theorem exists_commute_fixAmb_sub {X : d.ambient} (hX : X ∈ d.lie)
 theorem coe_diag_fixMap_mul (y' : ↥(GSpin (d.restrictFix x hx).QW)) (u : ↥(GSpin d.QW)) :
     ((d.diag (GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg y' * u) : ↥d.G) :
         d.ambientˣ) =
-      Units.map (d.fixAmb hx).toMonoidHom
+      Units.map (Φ).toMonoidHom
           (((d.restrictFix x hx).diag y' : ↥(d.restrictFix x hx).G) :
             (d.restrictFix x hx).ambientˣ) *
         ((d.diag u : ↥d.G) : d.ambientˣ) := by
@@ -145,7 +121,7 @@ theorem exists_nhds_weylDisc_fixMap_mul [IsUltrametricDist F]
           weylDisc (d.restrictFix x hx).lie (((d.restrictFix x hx).diag y' :
               ↥(d.restrictFix x hx).G) : (d.restrictFix x hx).ambientˣ) *
             weylDisc d.lie ((d.diag u : ↥d.G) : d.ambientˣ) := by
-  obtain ⟨U, hU, hUprop⟩ := exists_nhds_weylDisc_algHom_mul (d.fixAmb hx) (d.fixAmb_injective hx)
+  obtain ⟨U, hU, hUprop⟩ := exists_nhds_weylDisc_algHom_mul Φ (d.fixAmb_injective hx)
     (d.restrictFix x hx).lie d.lie ((d.diag x : ↥d.G) : d.ambientˣ) (isSS_diag_of_isSS d hss)
     (fun X hX => d.conj_mem_lie (d.diag x) hX)
     (d.commute_fixAmb_of_fixedSub_le hx le_rfl)
