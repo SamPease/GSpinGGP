@@ -72,10 +72,11 @@ the axiom it tests; the computations of germs at `toyD` use `exists_isSelfDual` 
   (`false_of_orbitMeasure_eq`, `germ_unique_forces_jHat_ne_zero`). Not covered: several orbits.
 * `hc_exists_isOrbitMeasure_isJHat` (`AxiomRedTeam/OrbitMeasure.lean`): V for the zero orbit on
   any datum (`exists_isOrbitMeasure_isJHat_zeroOrbit`) and for every orbit at `toyD`
-  (`toyD_exists_isOrbitMeasure_isJHat`), with C (`toyD_hc_exists_isOrbitMeasure_isJHat_check`);
-  C, on regular orbits it follows from `germ_unique` (`exists_isOrbitMeasure_isJHat_of_mem_nilReg_
-  germ_unique`); P, `ĵ(O, ·)` is the value of any representative on the regular set
-  (`jHat_eq_of_isJHat`). Not covered: nonzero non-regular orbits.
+  (`toyD_exists_isOrbitMeasure_isJHat`), with P, the supplied measure there is `δ_0`
+  (`toyD_hc_exists_isOrbitMeasure_isJHat_pinned`); C, on regular orbits it follows from
+  `germ_unique` (`exists_isOrbitMeasure_isJHat_of_mem_nilReg_germ_unique`); P, `orbitMeasure` and
+  `jHat` satisfy their defining predicates (`isOrbitMeasure_orbitMeasure`, `isJHat_jHat`). Not
+  covered: nonzero non-regular orbits.
 * `rodier_germ_one`: V at `toyD`, `π = 1` (`toyD_rodier_trivialRep`); C
   (`toyD_charG_trivialRep_one`). Not covered: `π` without models.
 * `waldspurger_goodNbhd`: C, smoke tests (`toyD_goodNbhd_smoke`, and `toyD_goodNbhd_exp_clopen`
