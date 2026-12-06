@@ -156,6 +156,7 @@ import GSpinGGP.TraceFormula.DescentDomain
 import GSpinGGP.TraceFormula.DescentDomainTorus
 import GSpinGGP.TraceFormula.DescentTwist
 import GSpinGGP.TraceFormula.DescentDomainCore
+import GSpinGGP.TraceFormula.DescentCovering
 import GSpinGGP.TraceFormula.DescentNbhd
 import GSpinGGP.TraceFormula.LiftLie
 import GSpinGGP.TraceFormula.LieDescent
