@@ -25,8 +25,8 @@ The dissertation derives both from "the fact that for all `θ ∈ QC_c(𝔤⁰(F
 `(D^G)^{1/2} c_{θ,O_X}` is locally bounded and compactly supported modulo conjugation" (the Lie
 algebra case of BP Prop 4.1.1(ii), Prop 4.5.1) and BP Lemma B.1.2(ii).  Here that fact enters as
 explicit hypotheses on the function `X ↦ D^G(X)^{1/2} c_{θ,O_X}(X)` on `𝔱⁰(F)` (`0` off
-`𝔱⁰_♮(F)`), which is `gammaIntegrandLie ψ θ T (1/2)` (`Δ^0 = 1`): it is a.e.-strongly
-measurable, bounded, and zero off a compact set.
+`𝔱⁰_♮(F)`), which is `gammaIntegrandLie ψ θ T (1/2)` (`Δ^0 = 1`): it is bounded and zero off a
+compact set, and, for `integrable_gammaIntegrandLie_of_bound` only, a.e.-strongly measurable.
 
 The input on `Δ` is proved: on `𝔱⁰_♮(F)` the image of `X` on `W` is `W''_x`
 (`range_adV_eq_movedSub`), so `Δ(X) = |det(ad X|_{W''_x})|_F` (`deltaLie_eq_absF_det`), and
@@ -42,13 +42,6 @@ open MeasureTheory Topology Filter
 set_option linter.style.haveILetI false
 
 namespace GSpinGGP
-
-/-- Determinants of the restrictions of an endomorphism to two equal invariant subspaces agree. -/
-theorem det_restrict_eq_of_eq {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
-    (f : Module.End K V) {p q : Submodule K V} (h : p = q) (hp : ∀ v ∈ p, f v ∈ p)
-    (hq : ∀ v ∈ q, f v ∈ q) : LinearMap.det (f.restrict hp) = LinearMap.det (f.restrict hq) := by
-  subst h
-  rfl
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 
@@ -159,7 +152,7 @@ theorem deltaLie_eq_absF_det {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt x)
       ext v; simp
     rw [h1, LinearMap.ker_zero, inf_top_eq]
   unfold deltaLie
-  rw [det_restrict_eq_of_eq _ hK]
+  exact congrArg absF (det_restrict_congr rfl hK _ _)
 
 /-- The integrand of `m^Lie_{geom,s}` on `𝔱⁰(F)` is the `s = 1/2` integrand
 `D^G(X)^{1/2} c_{θ,O_X}(X) 1_{𝔱⁰_♮}(X)` times `|det(ad X|_{W''_x})|_F^{s−1/2}`. -/
@@ -175,13 +168,6 @@ theorem gammaIntegrandLie_eq_mul {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt x)
   · rw [zero_mul]
 
 /-! ## 3. Convergence and the limit (Thesis (12.1.10), (12.1.16)) -/
-
-/-- The measure on `𝔱⁰(F)` for `T = T_x`, `x ∈ Γ(G,H)`, is an additive Haar measure. -/
-theorem isAddHaarMeasure_measLieTorus {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt x) :
-    (d.measLieTorus (d.torusOf x)).IsAddHaarMeasure := by
-  obtain ⟨μ, hμ⟩ := d.exists_isExpCompatT ⟨d.torusOf x, x, hx, rfl⟩
-  rw [d.measLieTorus_eq hμ]
-  exact hμ.1
 
 /-- **Absolute convergence of `m^Lie_{geom,s}` torus by torus** (Thesis Prop 12.1.1(i), proof,
 (12.1.10); BP Astérisque 418, (11.2.14), p. 244): for `x ∈ Γ(G,H)`, `T = T_x`, and `θ` such that
@@ -220,8 +206,8 @@ theorem integrable_gammaIntegrandLie_of_bound {x : ↥(GSpin d.QW)} (hx : d.IsGa
 
 /-- **Thesis (12.1.16)** (BP Astérisque 418, (11.2.20), p. 245, from Lemma B.1.2(ii)): for every
 `e > dim W`, every `x ∈ Γ(G,H)` (`T = T_x`) and every `θ` such that
-`X ↦ D^G(X)^{1/2} c_{θ,O_X}(X) 1_{𝔱⁰_♮}(X)` (`gammaIntegrandLie ψ θ T (1/2)`) is a.e.-strongly
-measurable, bounded and zero off a compact subset of `𝔱⁰(F)`,
+`X ↦ D^G(X)^{1/2} c_{θ,O_X}(X) 1_{𝔱⁰_♮}(X)` (`gammaIntegrandLie ψ θ T (1/2)`) is bounded and
+zero off a compact subset of `𝔱⁰(F)`,
 `s^e ∫_{𝔱⁰(F)} D^G(X)^{1/2} c_{θ,O_X}(X) Δ(X)^{s−1/2} dX → 0` as `s → 0⁺`.
 The dissertation asks for some `d` for each `T`; here one exponent serves every `T` and `θ`.
 (It cannot be `0`: for `𝔱⁰ = 0` the integral is constant in `s`.) -/

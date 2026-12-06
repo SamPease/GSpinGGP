@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.TraceFormula.LuoGamma
 import GSpinGGP.Foundations.HaarLocal
+import GSpinGGP.TraceFormula.ExpCompatT
 
 /-!
 # The Lie algebras of the tori of `Γ(G,H)` and of Luo's `𝒯`
@@ -234,6 +235,13 @@ theorem measLieTorus_eq {T : Subgroup ↥(GSpin d.QW)} {μ : Measure ↥(d.lieTo
   have h : ∃ μ, d.IsExpCompatT T μ := ⟨μ, hμ⟩
   rw [measLieTorus, dite_eq_left h]
   exact IsExpCompatT.unique d h.choose_spec hμ
+
+/-- The measure on `𝔱⁰(F)` for `T = T_x`, `x ∈ Γ(G,H)`, is an additive Haar measure. -/
+theorem isAddHaarMeasure_measLieTorus {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt x) :
+    (d.measLieTorus (d.torusOf x)).IsAddHaarMeasure := by
+  obtain ⟨μ, hμ⟩ := d.exists_isExpCompatT ⟨d.torusOf x, x, hx, rfl⟩
+  rw [d.measLieTorus_eq hμ]
+  exact hμ.1
 
 /-! ### Reducing the `H̄(F)`-conjugator to `GSpin(W)(F)` -/
 

@@ -30,7 +30,9 @@ Unless said otherwise, each conclusion is verified *without* the axiom at the to
 * `rodier_germ_one`: the trivial representation has a model for every Whittaker datum of `toyD`,
   and its germ at `1` is `1` (`toyD_rodier_trivialRep`).
 * `waldspurger_goodNbhd`: smoke test only (`toyD_goodNbhd_smoke`): its output is consistent with
-  the abelian toy group; the exponential-homeomorphism clause is not checked.
+  the abelian toy group; the exponential-homeomorphism clause is not checked. The clause that
+  `exp(ω)` is open and closed in `Z_G(x)(F)` gives, at `toyD`, an open and closed `E ∋ 1` inside
+  `exp(𝔤)` (`toyD_goodNbhd_exp_clopen`), again consistent with the toy group.
 
 Not covered: nonzero nilpotent orbits and nonabelian `G` (only the zero orbit occurs in `toyD`).
 -/
@@ -220,7 +222,7 @@ theorem toyD_goodNbhd_smoke (x : ↥(𝕋).G) (hx : IsSS F ((x : (𝕋).ambient�
     ∃ Ω : Set ↥(𝕋).G, x ∈ Ω ∧ IsOpen Ω ∧ IsCompact Ω ∧
       ∀ g ∈ Ω, ∃ X : (𝕋).ambient, ((g : (𝕋).ambientˣ) : (𝕋).ambient) =
         ((x : (𝕋).ambientˣ) : (𝕋).ambient) * expA F X := by
-  obtain ⟨ω, E, Ω, -, h0, -, -, -, -, hEx, ⟨e, he⟩, hΩo, hΩc, -, hΩeq, ⟨K, hK, hΩK⟩, -⟩ :=
+  obtain ⟨ω, E, Ω, -, h0, -, -, -, -, hEx, -, -, ⟨e, he⟩, hΩo, hΩc, -, hΩeq, ⟨K, hK, hΩK⟩, -⟩ :=
     waldspurger_goodNbhd (𝕋) x hx hω₀
   have h1E : (1 : ↥(𝕋).G) ∈ E := by
     have hv := he ⟨0, h0⟩
@@ -239,6 +241,32 @@ theorem toyD_goodNbhd_smoke (x : ↥(𝕋).G) (hx : IsSS F ((x : (𝕋).ambient�
     refine ⟨X, ?_⟩
     rw [toyD_G_comm y, mul_assoc, mul_inv_cancel, mul_one, Subgroup.coe_mul, Units.val_mul,
       ← he X, hX]
+
+/-- **The `G_x`-domain clause of `waldspurger_goodNbhd` at `toyD`**: there `Z_G(x)(F) = G(F)` (the
+toy group is abelian), so the clause says that `E = exp(ω)` is open and closed in `G(F)`; with
+`1 ∈ E` and `E ⊆ exp(𝔤)` this is true in the toy group (e.g. `exp` of a small lattice), and nothing
+false follows. -/
+theorem toyD_goodNbhd_exp_clopen (x : ↥(𝕋).G) (hx : IsSS F ((x : (𝕋).ambientˣ) : (𝕋).ambient))
+    {ω₀ : Set (𝕋).ambient} (hω₀ : ω₀ ∈ 𝓝 (0 : (𝕋).ambient)) :
+    ∃ E : Set ↥(𝕋).G, (1 : ↥(𝕋).G) ∈ E ∧ IsOpen E ∧ IsClosed E ∧
+      ∀ g ∈ E, ∃ X : (𝕋).ambient, ((g : (𝕋).ambientˣ) : (𝕋).ambient) = expA F X := by
+  obtain ⟨ω, E, Ω, -, h0, -, -, -, -, hEx, hEo, hEc, ⟨e, he⟩, -⟩ :=
+    waldspurger_goodNbhd (𝕋) x hx hω₀
+  have hs : {g : ↥(𝕋).G | g * x = x * g} = Set.univ :=
+    Set.eq_univ_of_forall fun g => toyD_G_comm g x
+  have hsO : IsOpen {g : ↥(𝕋).G | g * x = x * g} := by rw [hs]; exact isOpen_univ
+  have hsC : IsClosed {g : ↥(𝕋).G | g * x = x * g} := by rw [hs]; exact isClosed_univ
+  have himg : Subtype.val '' (Subtype.val ⁻¹' E : Set ↥{g : ↥(𝕋).G | g * x = x * g}) = E := by
+    rw [Subtype.image_preimage_coe, Set.inter_eq_right]
+    exact fun y hy => hEx y hy
+  refine ⟨E, ?_, by rw [← himg]; exact hsO.isOpenMap_subtype_val _ hEo,
+    by rw [← himg]; exact hsC.isClosedMap_subtype_val _ hEc, fun g hg => ?_⟩
+  · have hv := he ⟨0, h0⟩
+    rw [expA_zero] at hv
+    have : ((e ⟨0, h0⟩ : ↥E) : ↥(𝕋).G) = 1 := Subtype.ext (Units.ext hv)
+    rw [← this]; exact (e ⟨0, h0⟩).2
+  · obtain ⟨X, hX⟩ := e.surjective ⟨g, hg⟩
+    exact ⟨X, by rw [← he X, hX]⟩
 
 end Toy
 
