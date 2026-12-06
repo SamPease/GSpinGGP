@@ -25,6 +25,9 @@ Checks of `hc_character_exists_admissible_levi`, `hc_character_isQuasiCharacter_
   `restrictForm_lieCentralizer_nondegenerate`).
 * **θ = 0.** With `germ_unique_levi`, the germs of the zero function on `M(F)` vanish
   (`germ_levi_zero`); without uniqueness `germ` on `M(F)` would read an arbitrary expansion of `0`.
+* **Existence content.** `germ_unique_levi` forces `ĵ(O, ·) ≠ 0` near `0` for every regular `O`
+  (`levi_jHat_ne_zero`), i.e. that an orbit measure of `O` exists: the axiom asserts this, as
+  `germ_unique` does for `G` (`germ_unique_forces_jHat_ne_zero`).
 
 Not covered: proper Levi subgroups (the nondegeneracy hypothesis is not proved there), nonzero
 nilpotent orbits.
@@ -136,7 +139,9 @@ theorem hc_character_exists_admissible_of_eq {G' : Subgroup d.ambientˣ}
   rwa [hset] at hcont
 
 /-- **(C)** The instance of `hc_character_exists_admissible_levi` at a datum with empty flags,
-proved from `hc_character_exists_admissible`. -/
+proved from `hc_character_exists_admissible`.  The axiom for `G` is stated on `{hcDisc ≠ 0}`, so
+the reduction goes through `hcDisc_ne_zero_iff_mem_regularSet` and hence uses
+`jantzen_finrank_soCentMat_ge`. -/
 theorem hc_character_exists_admissible_levi_of_len_eq_zero (L : d.FlagLeviDatum)
     (hW : L.FW.len = 0) (hV : L.FV.len = 0) {V : Type*} [AddCommGroup V] [Module ℂ V]
     (ρ : Representation ℂ ↥L.Mamb V) (hirr : ρ.IsIrreducible) (hadm : ρ.IsAdmissible) :
@@ -212,5 +217,36 @@ theorem germ_levi_zero (L : d.FlagLeviDatum) (ψ : NontrivialAddChar F) (x : ↥
       (lieCentralizer L.lie ((x : d.ambientˣ) : d.ambient))
   · exact germ_levi_eq_of_hasGermExpansion L ψ hx hnd (hasGermExpansion_levi_zero L ψ x) hO
   · simp [germ, hO]
+
+/-! ## Existence content -/
+
+/-- Under `germ_unique_levi`, for `O` regular, `ĵ(O, ·)` on `𝔪_x` is not eventually `0` near `0`
+on the regular semisimple elements of `𝔪_x` (otherwise `0` and `δ_O` are two expansions of
+`θ = 0`).  Since `ĵ(O, ·)` is `0` when no orbit measure of `O` exists, the axiom asserts that one
+exists; this is part of Harish-Chandra's theory (as for `germ_unique_forces_jHat_ne_zero`). -/
+theorem levi_jHat_ne_zero (L : d.FlagLeviDatum) (ψ : NontrivialAddChar F) (x : ↥L.Mamb)
+    (hx : IsSS F ((x : d.ambientˣ) : d.ambient))
+    (hnd : (restrictForm (lieCentralizer L.lie ((x : d.ambientˣ) : d.ambient)) d.bilin).Nondegenerate)
+    (O : NilOrbit (grpCentralizer L.Mamb x) (lieCentralizer L.lie ((x : d.ambientˣ) : d.ambient)))
+    (hO : O ∈ NilReg (grpCentralizer L.Mamb x)
+      (lieCentralizer L.lie ((x : d.ambientˣ) : d.ambient))) :
+    ∀ ω ∈ 𝓝 (0 : d.ambient), ∃ X ∈ ω, X ∈ lieCentralizer L.lie ((x : d.ambientˣ) : d.ambient) ∧
+      IsRegularSS (lieCentralizer L.lie ((x : d.ambientˣ) : d.ambient)) X ∧
+      jHat (grpCentralizer L.Mamb x) (lieCentralizer L.lie ((x : d.ambientˣ) : d.ambient))
+        d.bilin ψ O X ≠ 0 := by
+  classical
+  intro ω hω
+  by_contra hcon
+  push Not at hcon
+  have h0 : HasGermExpansion L.Mamb L.lie d.bilin ψ 0 x 0 :=
+    ⟨by simp, ω, hω, fun X _ _ _ y _ => by simp⟩
+  have h1 : HasGermExpansion L.Mamb L.lie d.bilin ψ 0 x (Pi.single O 1) := by
+    refine ⟨(Set.finite_singleton O).subset fun O' hO' => ?_, ω, hω, fun X hXω hXc hXr y _ => ?_⟩
+    · by_contra h; exact hO' (Pi.single_eq_of_ne h _)
+    · rw [finsum_eq_single _ O (fun O' hO' => by rw [Pi.single_eq_of_ne hO', zero_mul]),
+        Pi.single_eq_same, one_mul, hcon X hXω hXc hXr]
+      rfl
+  have := germ_unique_levi d L ψ 0 x hx hnd 0 (Pi.single O 1) h0 h1 O hO
+  simp at this
 
 end GSpinGGP.AxiomRedTeam

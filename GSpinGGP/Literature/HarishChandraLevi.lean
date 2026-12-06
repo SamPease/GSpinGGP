@@ -40,11 +40,17 @@ quotient `P/U` transported to `M` along `IsLevi.leviQuotContinuousMulEquiv`.
    elements of `M(F)`: for a connected reductive group in characteristic `0`, `D_M(x) ≠ 0` iff the
    centralizer `𝔪_x` of `x` is a Cartan subalgebra, iff `x` is semisimple with `𝔪_x` abelian, which
    is `regularSet L.Mamb L.lie`.  (For `G` this is proved, `hcDisc_ne_zero_iff_mem_regularSet`.)
+   Only the inclusion `regularSet L.Mamb L.lie ⊆ M'` is used (a semisimple `x` with `𝔪_x` abelian
+   has `𝔪_x` a Cartan subalgebra, so `D_M(x) ≠ 0`); this identification is not proved for `M` in
+   Lean.
 4. *Normalization of `ĵ`.* `ĵ(O, ·)` on `𝔪_x = lieCentralizer L.lie x` is normalized by the
    restriction of `d.bilin` (the trace form of `C(W) × C(V)`) and by `ψ`, as for `G`
    (Waldspurger, Compositio 146 (2010), §1.2: a nondegenerate symmetric `G(F)`-invariant form on
-   `𝔤(F)`, the self-dual measure, and on a reductive subgroup "le même procédé").  A different
-   invariant form rescales and permutes the `ĵ(O, ·)`, which the coefficients absorb.
+   `𝔤(F)`, the self-dual measure, and on a reductive subgroup "le même procédé").  Harish-Chandra's
+   Part I is stated for an arbitrary form: "Fix a symmetric, nondegenerate, G-invariant bilinear
+   form B on g" (1999, Introduction, p. 2).  `d.bilin` restricted to `𝔪_x` is symmetric, invariant
+   under conjugation by `M_x(F)`, and nondegenerate under `hnd`, so his results apply with
+   `B = d.bilin|𝔪_x` and the self-dual measure, with no change of normalization.
 
 **The nondegeneracy hypothesis of `hc_character_isQuasiCharacter_admissible_levi`.**  The source's
 normalization uses a *nondegenerate* invariant form.  `jHat` is defined from the self-dual measure of
@@ -91,10 +97,15 @@ invariant on the regular set, and at every semisimple `x ∈ M(F)` there are fin
 coefficients `c_{θ_ρ,O}(x)`, `O ∈ Nil(𝔪_x)`, with `θ_ρ(x e^X) = ∑_O c_{θ_ρ,O}(x) ĵ(O, X)` for
 `X ∈ 𝔪_x(F)` regular and close to `0`.
 
-Sources: Harish-Chandra 1999 (op. cit.), Thm 16.2 (pp. 74–75; Theorems 5 and 20): for `γ`
-semisimple, with `M_γ`, `𝔪_γ` its centralizers, "there exist unique complex numbers `c_ξ` such
-that `Θ(γ exp Y) = Σ c_ξ μ̂_ξ(Y)` for `Y` sufficiently close to zero in `𝔪_γ`", `ξ` running over
-the nilpotent `M_γ`-orbits in `𝔪_γ`; BP, Astérisque 418, Prop 4.1.1(i), p. 74: "for every
+Sources: Harish-Chandra 1999 (op. cit.), Thm 16.2 (pp. 74–75; Theorems 5 and 20): for a
+`G`-invariant distribution `Θ` on an open `G`-invariant set that is `G`-admissible at the
+semisimple `γ` (the conditions of Thm 16.1), with `M`, `𝔪` the centralizers of `γ` in `G`, `𝔤`,
+"there exist unique complex numbers `c_ξ` such that `Θ(γ exp Y) = Σ_ξ c_ξ ν̂_ξ(Y)` for `Y`
+sufficiently close to zero in `𝔪`. Here `ξ` runs over all nilpotent `M`-orbits in `𝔪`, `ν_ξ` is
+the `M`-invariant measure on `𝔪` corresponding to `ξ`, and `ν̂_ξ` is the Fourier transform of `ν_ξ`
+on `𝔪`."  It applies to `Θ_ρ`: the character of an irreducible admissible representation is
+admissible at every point (§15, p. 74: "it is easy to verify that `Θ_π` is `(G, K₀)`-admissible
+at every point"); the Introduction states Thm 16.2 for characters directly (p. 3).  BP, Astérisque 418, Prop 4.1.1(i), p. 74: "for every
 irreducible admissible representation `π` of `G(F)`, the character `θ_π` is a quasi-character on
 `G(F)`"; both for any connected reductive group over a `p`-adic field of characteristic `0`.
 Specialized to `M(F) = L.Mamb` with Lie algebra `L.lie` (identifications 1–4 of the module

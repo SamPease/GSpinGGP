@@ -39,8 +39,9 @@ Source: Harish-Chandra, *Admissible invariant distributions on reductive p-adic 
 Cor 5.10 (Part I, p. 36; and Thm 5.11 = Theorem 4): for the Lie algebra `𝔤` of a connected
 reductive group over a `p`-adic field of characteristic `0` and an open neighbourhood `V` of `0`,
 "the functions `μ̂_O`, indexed by `O ∈ 𝒪(0)`, are linearly independent on `V ∩ 𝔤'`"; BP,
-Astérisque 418, §4.5, p. 96 ("by homogeneity and linear independence the `c_{θ,O}(x)`,
-`O ∈ Nil_reg(𝔤_x)`, are uniquely defined").  Applied to `𝔪_x = lieCentralizer L.lie x`, the Lie
+Astérisque 418, §4.5, p. 96: "It follows from the homogeneity property of the functions
+`ĵ(O, .)` and their linear independence that the coefficients `c_θ,O(x)`, `O ∈ Nil_reg(g_x)`, are
+uniquely defined".  Applied to `𝔪_x = lieCentralizer L.lie x`, the Lie
 algebra of the centralizer `Z_M(x)` of the semisimple `x` in the connected reductive `M` (the
 identifications 1, 2 and 4 of `Literature/HarishChandraLevi.lean`: `L.Mamb` is `M(F)`, `L.lie` is
 `Lie(M)`, `ĵ` normalized by `d.bilin`).  `Z_M(x)` is connected reductive: it is the centralizer of
@@ -49,8 +50,10 @@ the split centre `A_M` of `M` in `Z_G(x)` (Waldspurger, arXiv 0904.0314, p. 16: 
 connected because the derived group `Spin(W) × Spin(V)` of `G` is simply connected (Steinberg,
 Mem. AMS 80 (1968), Thm 8.1; `steinberg_centralizer_connected'`); so the nilpotent orbits of
 `grpCentralizer L.Mamb x` are those of `M_x(F)`.  For small `X ∈ 𝔪_x(F)`, `x e^X` lies in
-`M(F)` (`e^X` preserves the weight spaces of the grading; not formalized), so an expansion determines `θ` on a
-neighbourhood of `x` in the regular set; as for `G`, homogeneity reduces linear independence near
+`M(F)` (`e^X` preserves the weight spaces of the grading; not formalized), so an expansion
+determines `θ` on a neighbourhood of `x` in the regular set.  The consistency of the axiom depends
+on this fact: if `x e^X ∉ M(F)` for small regular `X`, `HasGermExpansion` would be vacuous, every
+`c` an expansion, and the axiom inconsistent; as for `G`, homogeneity reduces linear independence near
 `0` to Harish-Chandra's.
 
 **The hypothesis `hnd`.**  The source's `μ̂_O` are normalized by a nondegenerate invariant form.
