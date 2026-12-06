@@ -131,12 +131,6 @@ theorem isClosed_of_subset_lieSubalgebra (𝔥 : LieSubalgebra F d.ambient) {ω 
   · intro hX; exact ⟨⟨X, hωlie hX⟩, hX, rfl⟩
   · rintro ⟨Y, hY, rfl⟩; exact hY
 
-/-- A subset of `𝔤(F)` closed in `𝔤(F)` is closed in the ambient algebra
-(`isClosed_of_subset_lieSubalgebra`). -/
-theorem isClosed_of_subset_lie {ω : Set d.ambient} (hωlie : ω ⊆ d.lie)
-    (hωc : IsClosed (Subtype.val ⁻¹' ω : Set ↥d.lie)) : IsClosed ω :=
-  isClosed_of_subset_lieSubalgebra d d.lie hωlie hωc
-
 /-- `expA` intertwines conjugation by `G(F)`. -/
 theorem expA_conj_G (h : ↥d.G) (X : d.ambient) :
     expA F (((h : d.ambientˣ) : d.ambient) * X * ((h⁻¹ : d.ambientˣ) : d.ambient)) =
@@ -157,7 +151,7 @@ theorem exists_compact_conj_of_expHomeo (hωlie : ω ⊆ d.lie)
     (hωΓ : ∀ X ∈ ω, ∃ g : ↥d.G, ∃ Y ∈ Γ,
       X = ((g : d.ambientˣ) : d.ambient) * Y * ((g⁻¹ : d.ambientˣ) : d.ambient)) :
     ∃ K : Set ↥d.G, IsCompact K ∧ ∀ g ∈ Ω, ∃ (x k : ↥d.G), k ∈ K ∧ g = x * k * x⁻¹ := by
-  have hωcl : IsClosed ω := isClosed_of_subset_lie d hωlie hωc
+  have hωcl : IsClosed ω := isClosed_of_subset_lieSubalgebra d d.lie hωlie hωc
   refine ⟨Subtype.val '' (e '' {X : ↥ω | (X : d.ambient) ∈ Γ}),
     ((hωcl.isClosedEmbedding_subtypeVal.isCompact_preimage hΓ).image e.continuous).image
       continuous_subtypeVal, fun g hg => ?_⟩

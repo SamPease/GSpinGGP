@@ -157,8 +157,9 @@ theorem exists_fst_eq_scalarGSpin_of_mem_AG (hW : ¬ IsHypPlane d.QW) {a : ↥d.
   obtain ⟨c, hc⟩ := ha'
   exact ⟨c, hc.symm⟩
 
-/-- **Covering by the descent data** (Thesis Prop 12.1.1(i); BP Astérisque 418, §11.2, p. 242,
-from the good neighbourhoods of Waldspurger 2010, §3.1). Given `U ∋ x` open in `T_x` and `ω' ∋ 1`
+/-- **Covering by the descent data** (Thesis (6.5.2) and Lemma 6.5.4; BP Astérisque 418, (11.1.2)
+and Lemma 11.1.1, p. 236, and §11.2, (11.2.11) p. 243, (11.2.12) pp. 243–244; from the good
+neighbourhoods of Waldspurger 2010, §3.1). Given `U ∋ x` open in `T_x` and `ω' ∋ 1`
 open in `G'_x`, there is an invariant clopen `Ω ∋ diag x` such that every `t` with `diag t ∈ Ω`
 is conjugate, up to a scalar, to `ι(y') u` with `diag y' ∈ ω'` and `u ∈ U ∩ T_x`. -/
 theorem exists_invariantClopen_covering
@@ -268,25 +269,39 @@ theorem exists_invariantClopen_covering
         _ = sc * B := by group
         _ = B * sc := hcB
 
-/-- **Descent domain at a semisimple `x`** (Thesis Prop 12.1.1(i); BP Astérisque 418, §11.2,
-p. 242, from the good neighbourhoods of Waldspurger 2010, §3.1), for `W` and `W'_x` not hyperbolic
-planes. There are an invariant clopen `ω' ∋ 1` of `G'_x`, a closed `U ∋ x`, open in `Z(x)` and in
-`T_x`, stable under scalars and under conjugation by every `g` with `g x g⁻¹ = ± x`, and an invariant
-clopen `Ω ∋ diag x` of `G`, such that:
+/-- **Descent domain at a semisimple `x`** (Thesis Prop 12.1.1(i), (6.5.2) and Lemma 6.5.4;
+BP Astérisque 418, (11.1.2) and Lemma 11.1.1, p. 236, and §11.2, (11.2.11) p. 243, (11.2.12)
+pp. 243–244; from the good neighbourhoods of Waldspurger 2010, §3.1). For neighbourhoods `N` of
+`x` and `N'` of `1` there are an invariant clopen `ω' ∋ 1` of `G'_x`, a closed `U ∋ x` contained in
+`Z(x)`, open in `Z(x)` and in `T_x`, stable under scalars and under conjugation by every `g` with
+`g x g⁻¹ = ± x`, and an invariant clopen `Ω ∋ diag x` of `G`, such that:
 * on `U ∩ T_x`, `W'_u = W'_x` and `Δ(u) = Δ(x)`;
 * (covering) every `t` with `diag t ∈ Ω` is conjugate, up to a scalar, to `ι(y') u` with
   `diag y' ∈ ω'` and `u ∈ U ∩ T_x`;
 * (rigidity) a conjugation between two such elements, up to a scalar, maps `x` to `± x`;
 * `ω'` is stable under the twists by those `g` with `g x g⁻¹ = ± x`;
 * (transport) the centralizer of `ι(y') u` lies in `Z(x)`, and
-  `D^G(ι(y') u) = D^{G'_x}(y') D^G(u)`.
+  `D^G(ι(y') u) = D^{G'_x}(y') D^G(u)`;
+* (smallness) every `u ∈ U` is `h k h⁻¹ c` with `h ∈ Z(x)`, `k ∈ N ∩ Z(x)` and `c` a scalar, and
+  every `z ∈ ω'` is conjugate into `N'` modulo `A_{G'_x}`.
 
-The stability under `N^±(x)` is stated for conjugation by every `g` with `g x g⁻¹ = ± x` (not only
-for reflections), and `U` is open in `Z(x)` and in `T_x` rather than a neighbourhood of `x` in
-`GSpin(W)`, which it cannot be when `x` is not regular. -/
+Only one direction of the covering is asserted (the part of `Ω` on `diag(GSpin(W))` lies in the
+conjugates of the domain); this suffices because the integrand is cut off by the indicator
+functions of `ω'` and `U ∩ T_x`.
+
+Differences from the printed statement:
+* printed: `Ω_x ⊆ G_x(F)` open; here `U ⊆ Z(x)` and `U ∩ Z(x)` is open in `Z(x) ⊇ G_x(F)`;
+* printed: `Ω_x` completely `Z_G(x)(F)`-invariant; here `U` is `F^×`-stable and invariant under
+  `{g : g x g⁻¹ = ± x}`, since classes are taken modulo scalars;
+* `W` is not a hyperbolic plane: that case is treated separately
+  (`tendsto_mGeomS_of_isHypPlane_W`);
+* `W'_x` is not a hyperbolic plane: a restriction, to be removed (it occurs, e.g. for `W` a
+  hyperbolic plane plus an anisotropic plane `E` and `x` a nontrivial rotation of `E`). -/
 theorem exists_descentDomain
     (hss : IsSS F (((x : (CliffordAlgebra d.QW)ˣ)) : CliffordAlgebra d.QW))
-    (hW : ¬ IsHypPlane d.QW) (hW' : ¬ IsHypPlane (d.restrictFix x hx).QW) :
+    (hW : ¬ IsHypPlane d.QW) (hW' : ¬ IsHypPlane (d.restrictFix x hx).QW)
+    {N : Set ↥(GSpin d.QW)} (hN : N ∈ 𝓝 x) {N' : Set ↥(d.restrictFix x hx).G}
+    (hN' : N' ∈ 𝓝 (1 : ↥(d.restrictFix x hx).G)) :
     ∃ (ω' : Set ↥(d.restrictFix x hx).G) (U : Set ↥(GSpin d.QW)) (Ω : Set ↥d.G),
       IsInvariantClopen (d.restrictFix x hx) ω' ∧ (1 : ↥(d.restrictFix x hx).G) ∈ ω' ∧
       x ∈ U ∧ IsClosed U ∧ IsOpen (Subtype.val ⁻¹' U : Set ↥(Subgroup.centralizer {x})) ∧
@@ -327,12 +342,18 @@ theorem exists_descentDomain
             ↥d.G) : d.ambientˣ) =
           weylDisc (d.restrictFix x hx).lie (((d.restrictFix x hx).diag y' :
               ↥(d.restrictFix x hx).G) : (d.restrictFix x hx).ambientˣ) *
-            weylDisc d.lie ((d.diag u : ↥d.G) : d.ambientˣ)) := by
-  obtain ⟨ω', U, hω', h1ω', hxU, hUcl, hUo, hUoT, hUsc, hUpm, hUfix, hrig, htw, htr⟩ :=
-    d.exists_descentDomain_core hx hss hW hW'
+            weylDisc d.lie ((d.diag u : ↥d.G) : d.ambientˣ)) ∧
+      -- smallness
+      (∀ u ∈ U, u * x = x * u) ∧
+      (∀ u ∈ U, ∃ (h k : ↥(GSpin d.QW)) (c : Fˣ), h * x = x * h ∧ k ∈ N ∧ k * x = x * k ∧
+        (u ∈ d.torusOf x → k ∈ d.torusOf x) ∧ u = h * k * h⁻¹ * scalarGSpin d.QW c) ∧
+      (∀ z ∈ ω', ∃ (a : ↥(d.restrictFix x hx).AG) (b : ↥(d.restrictFix x hx).G),
+        (a : ↥(d.restrictFix x hx).G)⁻¹ * (b * z * b⁻¹) ∈ N') := by
+  obtain ⟨ω', U, hω', h1ω', hxU, hUcl, hUo, hUoT, hUsc, hUpm, hUfix, hrig, htw, htr, hUZ, hUred,
+    hsm⟩ := d.exists_descentDomain_core hx hss hW hW' hN hN'
   obtain ⟨Ω, hΩ, hxΩ, hcov⟩ := d.exists_invariantClopen_covering hx hss hW hxU hUoT hω'.1 h1ω'
   exact ⟨ω', U, Ω, hω', h1ω', hxU, hUcl, hUo, hUoT, hUsc, hUpm, hΩ, hxΩ, hUfix, hcov, hrig, htw,
-    htr⟩
+    htr, hUZ, hUred, hsm⟩
 
 end GGPData
 

@@ -524,7 +524,7 @@ theorem exists_sliceNbhd_of_hypW (hW : IsHypPlane d.QW) {ω₀ : Set d.ambient}
       · rintro ⟨w, hw, hX⟩; exact ⟨(⟨w, hw⟩, X), hX, rfl⟩
       · rintro ⟨⟨w, X'⟩, hX', rfl⟩; exact ⟨w, w.2, hX'⟩
     rw [e]
-    exact isClosedMap_snd_of_compactSpace _ ((isClosed_of_subset_lie d hω₂lie hω₂c).preimage
+    exact isClosedMap_snd_of_compactSpace _ ((isClosed_of_subset_lieSubalgebra d d.lie hω₂lie hω₂c).preimage
       (((d.continuous_aL.comp continuous_subtypeVal).comp _root_.continuous_fst).add
         (continuous_subtypeVal.comp _root_.continuous_snd)))
   have hslice_c : IsClosed {X : ↥d.lieZero | ((X : ↥d.lieZero) : d.ambient).1 = 0} :=

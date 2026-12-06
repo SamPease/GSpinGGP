@@ -80,7 +80,9 @@ set_option maxHeartbeats 400000 in
 theorem exists_descentDomain_core {x : ↥(GSpin d.QW)}
     (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
     (hss : IsSS F (((x : (CliffordAlgebra d.QW)ˣ)) : CliffordAlgebra d.QW))
-    (hW : ¬ IsHypPlane d.QW) (hW' : ¬ IsHypPlane (d.restrictFix x hx).QW) :
+    (hW : ¬ IsHypPlane d.QW) (hW' : ¬ IsHypPlane (d.restrictFix x hx).QW)
+    {N : Set ↥(GSpin d.QW)} (hN : N ∈ 𝓝 x) {N' : Set ↥(d.restrictFix x hx).G}
+    (hN' : N' ∈ 𝓝 (1 : ↥(d.restrictFix x hx).G)) :
     ∃ (ω' : Set ↥(d.restrictFix x hx).G) (U : Set ↥(GSpin d.QW)),
       IsInvariantClopen (d.restrictFix x hx) ω' ∧ (1 : ↥(d.restrictFix x hx).G) ∈ ω' ∧
       x ∈ U ∧ IsClosed U ∧ IsOpen (Subtype.val ⁻¹' U : Set ↥(Subgroup.centralizer {x})) ∧
@@ -114,7 +116,13 @@ theorem exists_descentDomain_core {x : ↥(GSpin d.QW)}
             ↥d.G) : d.ambientˣ) =
           weylDisc (d.restrictFix x hx).lie (((d.restrictFix x hx).diag y' :
               ↥(d.restrictFix x hx).G) : (d.restrictFix x hx).ambientˣ) *
-            weylDisc d.lie ((d.diag u : ↥d.G) : d.ambientˣ)) := by
+            weylDisc d.lie ((d.diag u : ↥d.G) : d.ambientˣ)) ∧
+      -- smallness
+      (∀ u ∈ U, u * x = x * u) ∧
+      (∀ u ∈ U, ∃ (h k : ↥(GSpin d.QW)) (c : Fˣ), h * x = x * h ∧ k ∈ N ∧ k * x = x * k ∧
+        (u ∈ d.torusOf x → k ∈ d.torusOf x) ∧ u = h * k * h⁻¹ * scalarGSpin d.QW c) ∧
+      (∀ z ∈ ω', ∃ (a : ↥(d.restrictFix x hx).AG) (b : ↥(d.restrictFix x hx).G),
+        (a : ↥(d.restrictFix x hx).G)⁻¹ * (b * z * b⁻¹) ∈ N') := by
   classical
   set μ := GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg with hμ
   have hcent : ∀ (c : Fˣ) (g : ↥(GSpin d.QW)), scalarGSpin d.QW c * g = g * scalarGSpin d.QW c :=
@@ -131,13 +139,17 @@ theorem exists_descentDomain_core {x : ↥(GSpin d.QW)}
       ((GSpin.continuous_map _ _).comp _root_.continuous_fst).mul _root_.continuous_snd
     have h1 : μ 1 * x = x := by rw [map_one, one_mul]
     exact hc.continuousAt.preimage_mem_nhds (by rw [h1]; exact inter_mem hN₀ hN₁)
-  obtain ⟨A, hA, B, hB, hAB⟩ := mem_nhds_prod_iff.1 hprod
+  obtain ⟨A, hA, B₁, hB₁, hAB₁⟩ := mem_nhds_prod_iff.1 hprod
+  obtain ⟨B, hB, hBB₁, hBN⟩ : ∃ B ∈ 𝓝 x, B ⊆ B₁ ∧ B ⊆ N :=
+    ⟨_, inter_mem hB₁ hN, Set.inter_subset_left, Set.inter_subset_right⟩
+  have hAB : A ×ˢ B ⊆ _ := fun p hp => hAB₁ ⟨hp.1, hBB₁ hp.2⟩
   obtain ⟨U, hxU, hUcl, hUo, hUoT, hUsc, hUW1, hUfix, hUred⟩ :=
     d.exists_isClosed_centralizerDomain_torusOf hss hW (inter_mem hB hUw)
-  have hN' : (d.restrictFix x hx).fst ⁻¹' (A ∩ U'w) ∈ 𝓝 (1 : ↥(d.restrictFix x hx).G) :=
+  have hN'c : (d.restrictFix x hx).fst ⁻¹' (A ∩ U'w) ∈ 𝓝 (1 : ↥(d.restrictFix x hx).G) :=
     (d.restrictFix x hx).continuous_fst.continuousAt.preimage_mem_nhds
       (by rw [map_one]; exact inter_mem hA hU'w)
-  obtain ⟨ω', hω'cl, h1ω', hsmall, htw⟩ := d.exists_twistStable_invariantClopen hx hN'
+  obtain ⟨ω', hω'cl, h1ω', hsmall, htw⟩ :=
+    d.exists_twistStable_invariantClopen hx (inter_mem hN'c hN')
   -- elements of `ω'` on the diagonal: `y' = b (c z) b⁻¹` with `z` near `1`
   have hRω : ∀ y', (d.restrictFix x hx).diag y' ∈ ω' → ∃ (b z : ↥(GSpin (d.restrictFix x hx).QW))
       (c : Fˣ), z ∈ A ∩ U'w ∧ y' = b * (scalarGSpin _ c * z) * b⁻¹ := by
@@ -150,7 +162,7 @@ theorem exists_descentDomain_core {x : ↥(GSpin d.QW)}
     obtain ⟨c, rfl⟩ := hp₁
     have hz : (scalarGSpin _ c)⁻¹ * ((d.restrictFix x hx).fst b₀ * y' *
         ((d.restrictFix x hx).fst b₀)⁻¹) ∈ A ∩ U'w := by
-      have h := hab
+      have h := hab.1
       simp only [Set.mem_preimage, map_mul, map_inv] at h
       exact h
     refine ⟨((d.restrictFix x hx).fst b₀)⁻¹, _, c, hz, ?_⟩
@@ -237,7 +249,8 @@ theorem exists_descentDomain_core {x : ↥(GSpin d.QW)}
     rw [e1, map_mul, map_mul, map_inv, GGPData.weylDisc_conj, weylDisc_diag_scalar_mul,
       hweyl z hz.2 k hk.2 hkT, e2, GGPData.weylDisc_conj, weylDisc_diag_scalar_mul]
   have hxBU : x ∈ B ∩ Uw := ⟨mem_of_mem_nhds hB, mem_of_mem_nhds hUw⟩
-  refine ⟨ω', U, hω'cl, h1ω', hxU, hUcl, hUo, hUoT, hUsc, hUW1, hUfix, ?_, ?_, ?_⟩
+  refine ⟨ω', U, hω'cl, h1ω', hxU, hUcl, hUo, hUoT, hUsc, hUW1, hUfix, ?_, ?_, ?_, ?_,
+    fun u hu => ?_, fun z hz => ?_⟩
   · -- rigidity
     intro y₁ y₂ u₁ u₂ hu₁ hu₁T hy₁ hu₂ hu₂T hy₂ g c hg
     obtain ⟨m₁, z₁, k₁, c₁, hm₁, hz₁, hk₁, hk₁T, he₁⟩ := hR u₁ hu₁ hu₁T y₁ hy₁
@@ -329,6 +342,21 @@ theorem exists_descentDomain_core {x : ↥(GSpin d.QW)}
         rw [ex, hDconj, h2] at h1
         exact mul_right_cancel₀ (weylDisc_pos d (d.diag x)).ne' h1
       rw [e1, hDconj, hF0 y'' hy''ω k hkN hkT, hD'', hu', hDconj]
+  · -- `U ⊆ Z(x)`
+    intro u hu
+    obtain ⟨h, k, c, hh, -, hk, -, rfl⟩ := hUred u hu
+    have hhi : h⁻¹ * x = x * h⁻¹ := by
+      rw [inv_mul_eq_iff_eq_mul, ← mul_assoc, hh, mul_assoc, mul_inv_cancel, mul_one]
+    calc h * k * h⁻¹ * scalarGSpin d.QW c * x = h * k * h⁻¹ * (scalarGSpin d.QW c * x) := by
+          group
+      _ = h * k * (h⁻¹ * x) * scalarGSpin d.QW c := by rw [hcent]; group
+      _ = h * (k * x) * h⁻¹ * scalarGSpin d.QW c := by rw [hhi]; group
+      _ = (h * x) * k * h⁻¹ * scalarGSpin d.QW c := by rw [hk]; group
+      _ = x * (h * k * h⁻¹ * scalarGSpin d.QW c) := by rw [hh]; group
+  · obtain ⟨h, k, c, hh, hkN, hk, hkT, hu'⟩ := hUred u hu
+    exact ⟨h, k, c, hh, hBN hkN.1, hk, hkT, hu'⟩
+  · obtain ⟨a, b, hab⟩ := hsmall z hz
+    exact ⟨a, b, hab.2⟩
 
 end GGPData
 
