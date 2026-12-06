@@ -1,0 +1,335 @@
+/-
+Copyright (c) 2026 Samantha Pease. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+import GSpinGGP.TraceFormula.DescentTwist
+import GSpinGGP.GGP.FixWeylDisc
+import GSpinGGP.TraceFormula.WeightedOrbital
+
+/-!
+# Rigidity and transport on the descent domain
+
+For `x ∈ GSpin(W)` semisimple, the domains `U ⊆ GSpin(W)` (`exists_isClosed_centralizerDomain_torusOf`)
+and `ω' ⊆ G'_x` (`exists_twistStable_invariantClopen`) can be chosen so that for `u ∈ U ∩ T_x` and
+`diag'(y') ∈ ω'`: the conjugates of `μ(y') u` that are again of this form modulo scalars arise from
+`g` with `g x g⁻¹ = ± x`; the centralizer of `μ(y') u` lies in that of `x`; and
+`D^G(μ(y') u) = D^{G'_x}(y') D^G(u)`.  Thesis Prop 12.1.1(i), (12.1.6)–(12.1.7); BP Astérisque 418,
+§11.2, (11.2.10)–(11.2.11), pp. 242–243.
+-/
+
+noncomputable section
+
+open Filter Topology
+
+namespace GSpinGGP
+
+namespace GGPData
+
+variable {F : Type} [NontriviallyNormedField F] [LocalField F]
+variable (d : GGPData F)
+
+/-- **No element centralizing `t` near `x` sends `x` to `-x`.**  With `s = x⁻¹ t` and
+`τ(a) = tr(left multiplication by a on C(W))`: `g s g⁻¹ = -s` would give `τ(s) = -τ(s)`, while
+`τ(s)` is near `τ(1) = dim C(W) ≠ 0`. -/
+theorem exists_nhds_not_conj_neg (x : ↥(GSpin d.QW)) :
+    ∃ N ∈ 𝓝 x, ∀ t ∈ N, ∀ g : ↥(GSpin d.QW), g * t * g⁻¹ = t →
+      g * x * g⁻¹ ≠ x * scalarGSpin d.QW (-1) := by
+  set L : CliffordAlgebra d.QW →ₗ[F] F :=
+    (LinearMap.trace F (CliffordAlgebra d.QW)) ∘ₗ (LinearMap.mul F (CliffordAlgebra d.QW)) with hL
+  have hLc : Continuous L := IsModuleTopology.continuous_of_linearMap L
+  have hmul : ∀ a : CliffordAlgebra d.QW, L a =
+      LinearMap.trace F (CliffordAlgebra d.QW) (LinearMap.mulLeft F a) := fun _ => rfl
+  have hLcomm : ∀ a b : CliffordAlgebra d.QW, L (a * b) = L (b * a) := fun a b => by
+    rw [hmul, hmul, LinearMap.mulLeft_mul, LinearMap.mulLeft_mul]
+    exact LinearMap.trace_mul_comm _ _ _
+  set f : ↥(GSpin d.QW) → F := fun t =>
+    L (((x⁻¹ * t : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) with hf
+  have hfc : Continuous f :=
+    hLc.comp (Units.continuous_val.comp (continuous_subtypeVal.comp
+      (continuous_const.mul continuous_id)))
+  have hfx : f x ≠ 0 := by
+    simp only [hf, inv_mul_cancel, OneMemClass.coe_one, Units.val_one]
+    rw [hmul, LinearMap.mulLeft_one, LinearMap.trace_id]
+    exact cast_finrank_cliffordAlgebra_ne_zero d.QW
+  refine ⟨f ⁻¹' {0}ᶜ, hfc.continuousAt.preimage_mem_nhds (isOpen_compl_singleton.mem_nhds hfx),
+    fun t ht g hgt hgx => ht ?_⟩
+  set s := x⁻¹ * t with hsdef
+  have hs : g * s * g⁻¹ = scalarGSpin d.QW (-1) * s := by
+    have e : g * s * g⁻¹ = (g * x * g⁻¹)⁻¹ * (g * t * g⁻¹) := by rw [hsdef]; group
+    rw [e, hgt, hgx, mul_inv_rev, ← map_inv]
+    simp [hsdef, mul_assoc]
+  have h1 : L (((g * s * g⁻¹ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) =
+      L (((s : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) := by
+    simp only [Subgroup.coe_mul, Subgroup.coe_inv, Units.val_mul]
+    rw [hLcomm, ← mul_assoc, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_mul]
+  have h2 : L (((scalarGSpin d.QW (-1) * s : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) :
+      CliffordAlgebra d.QW) =
+      - L (((s : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) := by
+    simp only [Subgroup.coe_mul, Units.val_mul, scalarGSpin, MonoidHom.coe_mk, OneHom.coe_mk,
+      Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, Units.val_neg, Units.val_one,
+      map_neg, map_one, neg_mul, one_mul, map_neg]
+  rw [hs, h2] at h1
+  change L (((s : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) = 0
+  exact self_eq_neg.mp h1.symm |> fun h => by simpa using h
+
+variable [IsUltrametricDist F]
+
+-- one proof assembling the reductions below (many `group` identities); it needs about twice the
+-- default budget
+set_option maxHeartbeats 400000 in
+theorem exists_descentDomain_core {x : ↥(GSpin d.QW)}
+    (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
+    (hss : IsSS F (((x : (CliffordAlgebra d.QW)ˣ)) : CliffordAlgebra d.QW))
+    (hW : ¬ IsHypPlane d.QW) (hW' : ¬ IsHypPlane (d.restrictFix x hx).QW) :
+    ∃ (ω' : Set ↥(d.restrictFix x hx).G) (U : Set ↥(GSpin d.QW)),
+      IsInvariantClopen (d.restrictFix x hx) ω' ∧ (1 : ↥(d.restrictFix x hx).G) ∈ ω' ∧
+      x ∈ U ∧ IsClosed U ∧ IsOpen (Subtype.val ⁻¹' U : Set ↥(Subgroup.centralizer {x})) ∧
+      IsOpen (Subtype.val ⁻¹' U : Set ↥(d.torusOf x)) ∧
+      (∀ u ∈ U, ∀ c : Fˣ, u * scalarGSpin d.QW c ∈ U) ∧
+      (∀ g : ↥(GSpin d.QW), (g * x * g⁻¹ = x ∨ g * x * g⁻¹ = x * scalarGSpin d.QW (-1)) →
+        ∀ u ∈ U, g * u * g⁻¹ ∈ U) ∧
+      (∀ u ∈ U, u ∈ d.torusOf x → fixedSub u = fixedSub x ∧ deltaGGP d u = deltaGGP d x) ∧
+      -- rigidity
+      (∀ (y'₁ y'₂ : ↥(GSpin (d.restrictFix x hx).QW)) (u₁ u₂ : ↥(GSpin d.QW)),
+        u₁ ∈ U → u₁ ∈ d.torusOf x → (d.restrictFix x hx).diag y'₁ ∈ ω' →
+        u₂ ∈ U → u₂ ∈ d.torusOf x → (d.restrictFix x hx).diag y'₂ ∈ ω' →
+        ∀ (g : ↥(GSpin d.QW)) (c : Fˣ),
+          g * (GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg y'₁ * u₁) * g⁻¹ =
+            GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg y'₂ * u₂ * scalarGSpin d.QW c →
+          g * x * g⁻¹ = x ∨ g * x * g⁻¹ = x * scalarGSpin d.QW (-1)) ∧
+      -- twist stability of ω'
+      (∀ g : ↥(GSpin d.QW), (g * x * g⁻¹ = x ∨ g * x * g⁻¹ = x * scalarGSpin d.QW (-1)) →
+        ∀ y'₁ y'₂ : ↥(GSpin (d.restrictFix x hx).QW),
+          g * GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg y'₁ * g⁻¹ =
+            GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg y'₂ →
+          (d.restrictFix x hx).diag y'₁ ∈ ω' → (d.restrictFix x hx).diag y'₂ ∈ ω') ∧
+      -- transport
+      (∀ (y' : ↥(GSpin (d.restrictFix x hx).QW)) (u : ↥(GSpin d.QW)), u ∈ U → u ∈ d.torusOf x →
+        (d.restrictFix x hx).diag y' ∈ ω' →
+        (∀ g : ↥(GSpin d.QW),
+          g * (GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg y' * u) =
+            (GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg y' * u) * g →
+          g * x = x * g) ∧
+        weylDisc d.lie ((d.diag (GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg y' * u) :
+            ↥d.G) : d.ambientˣ) =
+          weylDisc (d.restrictFix x hx).lie (((d.restrictFix x hx).diag y' :
+              ↥(d.restrictFix x hx).G) : (d.restrictFix x hx).ambientˣ) *
+            weylDisc d.lie ((d.diag u : ↥d.G) : d.ambientˣ)) := by
+  classical
+  set μ := GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg with hμ
+  have hcent : ∀ (c : Fˣ) (g : ↥(GSpin d.QW)), scalarGSpin d.QW c * g = g * scalarGSpin d.QW c :=
+    fun c g => (scalarGSpin_commute d.QW c g).eq
+  have hxT : x ∈ d.torusOf x := d.self_mem_torusOf x
+  have hμs : ∀ c : Fˣ, μ (scalarGSpin _ c) = scalarGSpin d.QW c := fun c => map_scalarGSpin _ _ c
+  have hμx : ∀ y, μ y * x = x * μ y := fun y => (d.commute_fixMap_of_mem_torusOf hx hxT y).eq.symm
+  -- neighbourhoods of `x`
+  obtain ⟨N₀, hN₀, hrig⟩ := d.exists_nhds_conj_eq_pm x hss
+  obtain ⟨N₁, hN₁, hneg⟩ := d.exists_nhds_not_conj_neg x
+  obtain ⟨U'w, hU'w, Uw, hUw, hweyl⟩ := d.exists_nhds_weylDisc_fixMap_mul hx hss
+  have hprod : ∀ᶠ p in 𝓝 ((1 : ↥(GSpin (d.restrictFix x hx).QW)), x), μ p.1 * p.2 ∈ N₀ ∩ N₁ := by
+    have hc : Continuous fun p : ↥(GSpin (d.restrictFix x hx).QW) × ↥(GSpin d.QW) => μ p.1 * p.2 :=
+      ((GSpin.continuous_map _ _).comp _root_.continuous_fst).mul _root_.continuous_snd
+    have h1 : μ 1 * x = x := by rw [map_one, one_mul]
+    exact hc.continuousAt.preimage_mem_nhds (by rw [h1]; exact inter_mem hN₀ hN₁)
+  obtain ⟨A, hA, B, hB, hAB⟩ := mem_nhds_prod_iff.1 hprod
+  obtain ⟨U, hxU, hUcl, hUo, hUoT, hUsc, hUW1, hUfix, hUred⟩ :=
+    d.exists_isClosed_centralizerDomain_torusOf hss hW (inter_mem hB hUw)
+  have hN' : (d.restrictFix x hx).fst ⁻¹' (A ∩ U'w) ∈ 𝓝 (1 : ↥(d.restrictFix x hx).G) :=
+    (d.restrictFix x hx).continuous_fst.continuousAt.preimage_mem_nhds
+      (by rw [map_one]; exact inter_mem hA hU'w)
+  obtain ⟨ω', hω'cl, h1ω', hsmall, htw⟩ := d.exists_twistStable_invariantClopen hx hN'
+  -- elements of `ω'` on the diagonal: `y' = b (c z) b⁻¹` with `z` near `1`
+  have hRω : ∀ y', (d.restrictFix x hx).diag y' ∈ ω' → ∃ (b z : ↥(GSpin (d.restrictFix x hx).QW))
+      (c : Fˣ), z ∈ A ∩ U'w ∧ y' = b * (scalarGSpin _ c * z) * b⁻¹ := by
+    intro y' hy'
+    obtain ⟨⟨a, ha⟩, b₀, hab⟩ := hsmall _ hy'
+    obtain ⟨⟨p₁, p₂⟩, ⟨hp₁, -⟩, rfl⟩ := Subgroup.mem_map.1 ha
+    change p₁ ∈ splitCentralGSpin _ at hp₁
+    unfold splitCentralGSpin at hp₁
+    simp only [hW', ↓reduceIte] at hp₁
+    obtain ⟨c, rfl⟩ := hp₁
+    have hz : (scalarGSpin _ c)⁻¹ * ((d.restrictFix x hx).fst b₀ * y' *
+        ((d.restrictFix x hx).fst b₀)⁻¹) ∈ A ∩ U'w := by
+      have h := hab
+      simp only [Set.mem_preimage, map_mul, map_inv] at h
+      exact h
+    refine ⟨((d.restrictFix x hx).fst b₀)⁻¹, _, c, hz, ?_⟩
+    rw [← mul_assoc (scalarGSpin _ c), mul_inv_cancel, one_mul]
+    group
+  -- twisting by elements of `Z(x)`
+  have hcommZ : ∀ h : ↥(GSpin d.QW), h * x = x * h → Commute (specP d.QW h) (specP d.QW x) :=
+    fun h hh => by
+      change specP d.QW h * specP d.QW x = specP d.QW x * specP d.QW h
+      rw [← map_mul, ← map_mul, hh]
+  have htwist : ∀ h : ↥(GSpin d.QW), h * x = x * h → ∀ y', (d.restrictFix x hx).diag y' ∈ ω' →
+      ∃ y'', h * μ y' * h⁻¹ = μ y'' ∧ (d.restrictFix x hx).diag y'' ∈ ω' := by
+    intro h hh y' hy'
+    have hc := hcommZ h hh
+    obtain ⟨y'', hy''⟩ := GSpin.exists_conj_map_eq d.nondeg (d.fixIsoW x)
+      (d.restrictFix x hx).nondeg (g := h) (fun w => by
+        obtain ⟨w', hw'⟩ := d.fixIsoW_surj x (mapsTo_fixedSub_of_commute hc _ (d.fixIsoW_mem x w))
+        exact ⟨w', hw'.symm⟩) y'
+    refine ⟨y'', hy'', htw h hc _ _ ?_ hy'⟩
+    rw [d.fixEmbed_diag_eq hx, d.fixEmbed_diag_eq hx, ← hy'']
+    simp only [map_mul, map_inv]
+  -- reduction of `μ(y') u` to a point near `x`
+  have hR : ∀ u ∈ U, u ∈ d.torusOf x → ∀ y', (d.restrictFix x hx).diag y' ∈ ω' →
+      ∃ (m : ↥(GSpin d.QW)) (z : ↥(GSpin (d.restrictFix x hx).QW)) (k : ↥(GSpin d.QW)) (c : Fˣ),
+        m * x = x * m ∧ z ∈ A ∩ U'w ∧ k ∈ B ∩ Uw ∧ k ∈ d.torusOf x ∧
+        μ y' * u = m * (μ z * k) * m⁻¹ * scalarGSpin d.QW c := by
+    intro u hu huT y' hy'
+    obtain ⟨h, k, c₁, hh, hkN, -, hkT, hu'⟩ := hUred u hu
+    have hkT := hkT huT
+    have hhi : h⁻¹ * x = x * h⁻¹ := by
+      rw [inv_mul_eq_iff_eq_mul, ← mul_assoc, hh, mul_assoc, mul_inv_cancel, mul_one]
+    obtain ⟨y'', hy'', hy''ω⟩ := htwist h⁻¹ hhi y' hy'
+    obtain ⟨b, z, c₂, hz, hyeq⟩ := hRω y'' hy''ω
+    have hkb : (μ b)⁻¹ * k = k * (μ b)⁻¹ :=
+      ((d.commute_fixMap_of_mem_torusOf hx hkT b).inv_right).eq.symm
+    have hμy' : μ y' = h * (μ b * (scalarGSpin d.QW c₂ * μ z) * (μ b)⁻¹) * h⁻¹ := by
+      have e : μ y' = h * (h⁻¹ * μ y' * h⁻¹⁻¹) * h⁻¹ := by group
+      rw [e, hy'', hyeq, map_mul, map_mul, map_mul, map_inv, hμs]
+    refine ⟨h * μ b, z, k, c₂ * c₁, ?_, hz, hkN, hkT, ?_⟩
+    · rw [mul_assoc, hμx, ← mul_assoc, hh, mul_assoc]
+    · rw [hμy', hu', map_mul]
+      calc h * (μ b * (scalarGSpin d.QW c₂ * μ z) * (μ b)⁻¹) * h⁻¹ *
+            (h * k * h⁻¹ * scalarGSpin d.QW c₁)
+          = h * μ b * scalarGSpin d.QW c₂ * μ z * ((μ b)⁻¹ * k) * h⁻¹ * scalarGSpin d.QW c₁ := by
+            group
+        _ = h * μ b * (scalarGSpin d.QW c₂ * (μ z * k * (μ b)⁻¹ * h⁻¹)) *
+              scalarGSpin d.QW c₁ := by rw [hkb]; group
+        _ = h * μ b * ((μ z * k * (μ b)⁻¹ * h⁻¹) * scalarGSpin d.QW c₂) *
+              scalarGSpin d.QW c₁ := by rw [hcent]
+        _ = _ := by group
+  -- the points `μ(z) k` near `x`
+  have hnear : ∀ z k, z ∈ A ∩ U'w → k ∈ B ∩ Uw → k ∈ d.torusOf x →
+      μ z * k ∈ N₀ ∩ N₁ ∧ (μ z * k) * x = x * (μ z * k) := fun z k hz hk hkT => by
+    refine ⟨hAB (Set.mk_mem_prod hz.1 hk.1), ?_⟩
+    have hkx : k * x = x * k := Subgroup.mem_centralizer_singleton_iff.mp hkT.1
+    rw [mul_assoc, hkx, ← mul_assoc, hμx, mul_assoc]
+  have hcommPM : ∀ g : ↥(GSpin d.QW),
+      (g * x * g⁻¹ = x ∨ g * x * g⁻¹ = x * scalarGSpin d.QW (-1)) →
+      Commute (specP d.QW g) (specP d.QW x) := fun g hg => by
+    have hP : specP d.QW (g * x * g⁻¹) = specP d.QW x := by
+      rcases hg with hg | hg <;> rw [hg]
+      rw [map_mul, specP_scalarGSpin_eq_one, mul_one]
+    rw [map_mul, map_mul, map_inv] at hP
+    change specP d.QW g * specP d.QW x = specP d.QW x * specP d.QW g
+    calc specP d.QW g * specP d.QW x
+        = specP d.QW g * specP d.QW x * (specP d.QW g)⁻¹ * specP d.QW g := by group
+      _ = specP d.QW x * specP d.QW g := by rw [hP]
+  -- the Weyl discriminant at `μ(y') k`, `k` near `x`
+  have hF0 : ∀ y', (d.restrictFix x hx).diag y' ∈ ω' → ∀ k ∈ B ∩ Uw, k ∈ d.torusOf x →
+      weylDisc d.lie ((d.diag (μ y' * k) : ↥d.G) : d.ambientˣ) =
+        weylDisc (d.restrictFix x hx).lie (((d.restrictFix x hx).diag y' :
+            ↥(d.restrictFix x hx).G) : (d.restrictFix x hx).ambientˣ) *
+          weylDisc d.lie ((d.diag k : ↥d.G) : d.ambientˣ) := by
+    intro y' hy' k hk hkT
+    obtain ⟨b, z, c, hz, hyeq⟩ := hRω y' hy'
+    have hkb : (μ b)⁻¹ * k = k * (μ b)⁻¹ :=
+      ((d.commute_fixMap_of_mem_torusOf hx hkT b).inv_right).eq.symm
+    have e1 : μ y' * k = μ b * (scalarGSpin d.QW c * (μ z * k)) * (μ b)⁻¹ := by
+      rw [hyeq, map_mul, map_mul, map_mul, map_inv, hμs, mul_assoc (μ b * _), hkb]
+      group
+    have e2 : (d.restrictFix x hx).diag y' = (d.restrictFix x hx).diag b *
+        (d.restrictFix x hx).diag (scalarGSpin _ c * z) * ((d.restrictFix x hx).diag b)⁻¹ := by
+      rw [hyeq, map_mul, map_mul, map_inv]
+    rw [e1, map_mul, map_mul, map_inv, GGPData.weylDisc_conj, weylDisc_diag_scalar_mul,
+      hweyl z hz.2 k hk.2 hkT, e2, GGPData.weylDisc_conj, weylDisc_diag_scalar_mul]
+  have hxBU : x ∈ B ∩ Uw := ⟨mem_of_mem_nhds hB, mem_of_mem_nhds hUw⟩
+  refine ⟨ω', U, hω'cl, h1ω', hxU, hUcl, hUo, hUoT, hUsc, hUW1, hUfix, ?_, ?_, ?_⟩
+  · -- rigidity
+    intro y₁ y₂ u₁ u₂ hu₁ hu₁T hy₁ hu₂ hu₂T hy₂ g c hg
+    obtain ⟨m₁, z₁, k₁, c₁, hm₁, hz₁, hk₁, hk₁T, he₁⟩ := hR u₁ hu₁ hu₁T y₁ hy₁
+    obtain ⟨m₂, z₂, k₂, c₂, hm₂, hz₂, hk₂, hk₂T, he₂⟩ := hR u₂ hu₂ hu₂T y₂ hy₂
+    obtain ⟨ht₁, hc₁⟩ := hnear z₁ k₁ hz₁ hk₁ hk₁T
+    obtain ⟨ht₂, hc₂⟩ := hnear z₂ k₂ hz₂ hk₂ hk₂T
+    set t₁ := μ z₁ * k₁
+    set t₂ := μ z₂ * k₂
+    have key : m₁ * t₁ * m₁⁻¹ = μ y₁ * u₁ * scalarGSpin d.QW c₁⁻¹ := by
+      rw [he₁, map_inv]; group
+    have hG : (m₂⁻¹ * g * m₁) * t₁ * (m₂⁻¹ * g * m₁)⁻¹ = t₂ * scalarGSpin d.QW (c₂ * c * c₁⁻¹) := by
+      calc (m₂⁻¹ * g * m₁) * t₁ * (m₂⁻¹ * g * m₁)⁻¹
+          = m₂⁻¹ * (g * (m₁ * t₁ * m₁⁻¹) * g⁻¹) * m₂ := by group
+        _ = m₂⁻¹ * (g * (μ y₁ * u₁) * (scalarGSpin d.QW c₁⁻¹ * g⁻¹)) * m₂ := by rw [key]; group
+        _ = m₂⁻¹ * (g * (μ y₁ * u₁) * g⁻¹) * (scalarGSpin d.QW c₁⁻¹ * m₂) := by
+            rw [hcent]; group
+        _ = m₂⁻¹ * (g * (μ y₁ * u₁) * g⁻¹) * (m₂ * scalarGSpin d.QW c₁⁻¹) := by rw [hcent]
+        _ = t₂ * (m₂⁻¹ * (scalarGSpin d.QW (c₂ * c) * m₂)) * scalarGSpin d.QW c₁⁻¹ := by
+            rw [hg, he₂, map_mul]; group
+        _ = t₂ * scalarGSpin d.QW (c₂ * c * c₁⁻¹) := by
+            rw [hcent, map_mul (scalarGSpin d.QW) (c₂ * c)]; group
+    have hm₁' : m₁ * x * m₁⁻¹ = x := by rw [hm₁, mul_assoc, mul_inv_cancel, mul_one]
+    have hm₂' : m₂ * x * m₂⁻¹ = x := by rw [hm₂, mul_assoc, mul_inv_cancel, mul_one]
+    have hgx : g * x * g⁻¹ = m₂ * ((m₂⁻¹ * g * m₁) * x * (m₂⁻¹ * g * m₁)⁻¹) * m₂⁻¹ := by
+      calc g * x * g⁻¹ = m₂ * (m₂⁻¹ * g * (m₁ * x * m₁⁻¹) * g⁻¹ * m₂) * m₂⁻¹ := by
+            rw [hm₁']; group
+        _ = _ := by group
+    rcases hrig t₁ ht₁.1 t₂ ht₂.1 hc₁ hc₂ _ _ hG with h | h
+    · left; rw [hgx, h, hm₂']
+    · right
+      rw [hgx, h]
+      calc m₂ * (x * scalarGSpin d.QW (-1)) * m₂⁻¹
+          = m₂ * x * (scalarGSpin d.QW (-1) * m₂⁻¹) := by group
+        _ = m₂ * x * m₂⁻¹ * scalarGSpin d.QW (-1) := by rw [hcent]; group
+        _ = x * scalarGSpin d.QW (-1) := by rw [hm₂']
+  · -- twist stability
+    intro g hg y₁ y₂ hy hy₁
+    refine htw g (hcommPM g hg) _ _ ?_ hy₁
+    rw [d.fixEmbed_diag_eq hx, d.fixEmbed_diag_eq hx, ← hy, map_mul, map_mul, map_inv]
+  · -- transport
+    intro y' u hu huT hy'
+    refine ⟨fun g hgc => ?_, ?_⟩
+    · obtain ⟨m, z, k, c, hm, hz, hk, hkT, he⟩ := hR u hu huT y' hy'
+      obtain ⟨ht, hc⟩ := hnear z k hz hk hkT
+      set t := μ z * k
+      have key : m * t * m⁻¹ = μ y' * u * scalarGSpin d.QW c⁻¹ := by rw [he, map_inv]; group
+      have hgX : g * (μ y' * u) * g⁻¹ = μ y' * u := by rw [hgc]; group
+      have hgs : g * scalarGSpin d.QW c⁻¹ * g⁻¹ = scalarGSpin d.QW c⁻¹ := by
+        rw [← hcent]; group
+      have hGt : (m⁻¹ * g * m) * t * (m⁻¹ * g * m)⁻¹ = t := by
+        calc (m⁻¹ * g * m) * t * (m⁻¹ * g * m)⁻¹ = m⁻¹ * (g * (m * t * m⁻¹) * g⁻¹) * m := by
+              group
+          _ = m⁻¹ * ((g * (μ y' * u) * g⁻¹) * (g * scalarGSpin d.QW c⁻¹ * g⁻¹)) * m := by
+              rw [key]; group
+          _ = m⁻¹ * (m * t * m⁻¹) * m := by rw [hgX, hgs, key]
+          _ = t := by group
+      have hm' : m * x * m⁻¹ = x := by rw [hm, mul_assoc, mul_inv_cancel, mul_one]
+      rcases hrig t ht.1 t ht.1 hc hc _ 1 (by rw [map_one, mul_one]; exact hGt) with h | h
+      · have : g * x * g⁻¹ = x := by
+          calc g * x * g⁻¹ = m * ((m⁻¹ * g * m) * x * (m⁻¹ * g * m)⁻¹) * m⁻¹ := by
+                rw [show (m⁻¹ * g * m) * x * (m⁻¹ * g * m)⁻¹ =
+                  m⁻¹ * g * (m * x * m⁻¹) * g⁻¹ * m by group, hm']; group
+            _ = x := by rw [h, hm']
+        calc g * x = g * x * g⁻¹ * g := by group
+          _ = x * g := by rw [this]
+      · exact absurd h (hneg t ht.2 _ hGt)
+    · obtain ⟨h, k, c₁, hh, hkN, -, hkT, hu'⟩ := hUred u hu
+      have hkT := hkT huT
+      have hhi : h⁻¹ * x = x * h⁻¹ := by
+        rw [inv_mul_eq_iff_eq_mul, ← mul_assoc, hh, mul_assoc, mul_inv_cancel, mul_one]
+      obtain ⟨y'', hy'', hy''ω⟩ := htwist h⁻¹ hhi y' hy'
+      have hμy' : μ y' = h * μ y'' * h⁻¹ := by rw [← hy'']; group
+      have e1 : μ y' * u = h * (μ y'' * k) * h⁻¹ * scalarGSpin d.QW c₁ := by
+        rw [hμy', hu']; group
+      have hDconj : ∀ (a b : ↥(GSpin d.QW)) (c : Fˣ),
+          weylDisc d.lie ((d.diag (a * b * a⁻¹ * scalarGSpin d.QW c) : ↥d.G) : d.ambientˣ) =
+            weylDisc d.lie ((d.diag b : ↥d.G) : d.ambientˣ) := fun a b c => by
+        rw [← hcent, weylDisc_diag_scalar_mul, map_mul, map_mul, map_inv, GGPData.weylDisc_conj]
+      have hD'' : weylDisc (d.restrictFix x hx).lie (((d.restrictFix x hx).diag y'' :
+            ↥(d.restrictFix x hx).G) : (d.restrictFix x hx).ambientˣ) =
+          weylDisc (d.restrictFix x hx).lie (((d.restrictFix x hx).diag y' :
+            ↥(d.restrictFix x hx).G) : (d.restrictFix x hx).ambientˣ) := by
+        have ex : μ y' * x = h * (μ y'' * x) * h⁻¹ * scalarGSpin d.QW 1 := by
+          rw [map_one, mul_one, hμy']
+          calc h * μ y'' * h⁻¹ * x = h * μ y'' * (h⁻¹ * x) := by group
+            _ = h * (μ y'' * x) * h⁻¹ := by rw [hhi]; group
+        have h1 := hF0 y' hy' x hxBU hxT
+        have h2 := hF0 y'' hy''ω x hxBU hxT
+        rw [ex, hDconj, h2] at h1
+        exact mul_right_cancel₀ (weylDisc_pos d (d.diag x)).ne' h1
+      rw [e1, hDconj, hF0 y'' hy''ω k hkN hkT, hD'', hu', hDconj]
+
+end GGPData
+
+end GSpinGGP
