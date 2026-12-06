@@ -40,6 +40,7 @@ GSpinGGP.jHat
 GSpinGGP.IsQuasiCharacter
 GSpinGGP.germ
 GSpinGGP.germ_unique
+GSpinGGP.hc_exists_isOrbitMeasure_isJHat
 GSpinGGP.hc_character_isQuasiCharacter
 GSpinGGP.rodier_germ_one
 GSpinGGP.exists_isSelfDual
