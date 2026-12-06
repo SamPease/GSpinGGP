@@ -160,19 +160,21 @@ theorem integral_prod_gammaIntegrand_fixMap_mul_sup (ψ : NontrivialAddChar F)
     haveI : BorelSpace ((d').TorusQuot T') := ⟨rfl⟩
     haveI : BorelSpace (d.TorusQuot S) := ⟨rfl⟩
     ∫ pq : (d').TorusQuot T' × d.TorusQuot S,
-      (if (d').diag (Quotient.out pq.1 : ↥T') ∈ ω' ∧ (Quotient.out pq.2 : ↥S).1 ∈ U ∧
-          d.IsGammaElt (Quotient.out pq.2 : ↥S) ∧ d.torusOf (Quotient.out pq.2 : ↥S) = S then
+      (if (d').diag (Quotient.out pq.fst : ↥T') ∈ ω' ∧
+          ((Quotient.out pq.snd : ↥S) : ↥(GSpin d.QW)) ∈ U ∧
+          d.IsGammaElt (Quotient.out pq.snd : ↥S) ∧ d.torusOf (Quotient.out pq.snd : ↥S) = S then
         gammaIntegrand ψ d θ (T'.map μ ⊔ S) s
-          (μ (Quotient.out pq.1 : ↥T') * (Quotient.out pq.2 : ↥S))
+          (μ (Quotient.out pq.fst : ↥T') * (Quotient.out pq.snd : ↥S))
         else 0)
       ∂((probHaar ((d').TorusQuot T')).prod (probHaar (d.TorusQuot S))) =
     ∫ pq : (d').TorusQuot T' × d.TorusQuot S,
-      (if (Quotient.out pq.2 : ↥S).1 ∈ U ∧ d.IsGammaElt (Quotient.out pq.2 : ↥S) ∧
-          d.torusOf (Quotient.out pq.2 : ↥S) = S then
-        ((Real.sqrt (weylDisc d.lie ((d.diag (Quotient.out pq.2 : ↥S) : ↥d.G) : d.ambientˣ)) *
-          deltaGGP d (Quotient.out pq.2 : ↥S) ^ (s - 1 / 2) : ℝ) : ℂ) else 0) *
+      (if ((Quotient.out pq.snd : ↥S) : ↥(GSpin d.QW)) ∈ U ∧
+          d.IsGammaElt (Quotient.out pq.snd : ↥S) ∧
+          d.torusOf (Quotient.out pq.snd : ↥S) = S then
+        ((Real.sqrt (weylDisc d.lie ((d.diag (Quotient.out pq.snd : ↥S) : ↥d.G) : d.ambientˣ)) *
+          deltaGGP d (Quotient.out pq.snd : ↥S) ^ (s - 1 / 2) : ℝ) : ℂ) else 0) *
         gammaIntegrand ψ (d') (ω'.indicator fun g' =>
-          θ (d.fixEmbed hx g' * d.diag (Quotient.out pq.2 : ↥S))) T' s (Quotient.out pq.1 : ↥T')
+          θ (d.fixEmbed hx g' * d.diag (Quotient.out pq.snd : ↥S))) T' s (Quotient.out pq.fst : ↥T')
       ∂((probHaar ((d').TorusQuot T')).prod (probHaar (d.TorusQuot S))) := by
   have key : ∀ (a : ↥(GSpin (d').QW)) (b : ↥S),
       (if (d').diag a ∈ ω' ∧ (b : ↥(GSpin d.QW)) ∈ U ∧ d.IsGammaElt (b : ↥(GSpin d.QW)) ∧
@@ -186,8 +188,8 @@ theorem integral_prod_gammaIntegrand_fixMap_mul_sup (ψ : NontrivialAddChar F)
     intro a b
     by_cases hb : (b : ↥(GSpin d.QW)) ∈ U ∧ d.IsGammaElt (b : ↥(GSpin d.QW)) ∧
         d.torusOf (b : ↥(GSpin d.QW)) = S
-    · have hbT := hS b.2
-      have h := d.gammaIntegrand_fixMap_mul_sup hx ψ hxss hθ ω' hω'o hω'c hT' hS a b.2
+    · have hbT := hS b.prop
+      have h := d.gammaIntegrand_fixMap_mul_sup hx ψ hxss hθ ω' hω'o hω'c hT' hS a b.prop
         (hfU _ hb.1 hbT) hb.2.1 hb.2.2 (hdom a b hb.1 hbT) s
       simp only [hb, and_true, ite_true]
       exact h
@@ -208,21 +210,23 @@ theorem integral_prod_eq_integral_torusIntegral (ψ : NontrivialAddChar F) {θ :
     haveI : BorelSpace ((d').TorusQuot T') := ⟨rfl⟩
     haveI : BorelSpace (d.TorusQuot S) := ⟨rfl⟩
     Integrable (fun pq : (d').TorusQuot T' × d.TorusQuot S =>
-        (if (Quotient.out pq.2 : ↥S).1 ∈ U ∧ d.IsGammaElt (Quotient.out pq.2 : ↥S) ∧
-          d.torusOf (Quotient.out pq.2 : ↥S) = S then
-        ((Real.sqrt (weylDisc d.lie ((d.diag (Quotient.out pq.2 : ↥S) : ↥d.G) : d.ambientˣ)) *
-          deltaGGP d (Quotient.out pq.2 : ↥S) ^ (s - 1 / 2) : ℝ) : ℂ) else 0) *
+        (if ((Quotient.out pq.snd : ↥S) : ↥(GSpin d.QW)) ∈ U ∧
+          d.IsGammaElt (Quotient.out pq.snd : ↥S) ∧
+          d.torusOf (Quotient.out pq.snd : ↥S) = S then
+        ((Real.sqrt (weylDisc d.lie ((d.diag (Quotient.out pq.snd : ↥S) : ↥d.G) : d.ambientˣ)) *
+          deltaGGP d (Quotient.out pq.snd : ↥S) ^ (s - 1 / 2) : ℝ) : ℂ) else 0) *
         gammaIntegrand ψ (d') (ω'.indicator fun g' =>
-          θ (d.fixEmbed hx g' * d.diag (Quotient.out pq.2 : ↥S))) T' s (Quotient.out pq.1 : ↥T'))
+          θ (d.fixEmbed hx g' * d.diag (Quotient.out pq.snd : ↥S)))
+          T' s (Quotient.out pq.fst : ↥T'))
       ((probHaar ((d').TorusQuot T')).prod (probHaar (d.TorusQuot S))) →
-    ∫ pq : (d').TorusQuot T' × d.TorusQuot S, (if (Quotient.out pq.2 : ↥S).1 ∈ U ∧
-          d.IsGammaElt (Quotient.out pq.2 : ↥S) ∧ d.torusOf (Quotient.out pq.2 : ↥S) = S then
-        ((Real.sqrt (weylDisc d.lie ((d.diag (Quotient.out pq.2 : ↥S) : ↥d.G) : d.ambientˣ)) *
-          deltaGGP d (Quotient.out pq.2 : ↥S) ^ (s - 1 / 2) : ℝ) : ℂ) else 0) *
+    ∫ pq : (d').TorusQuot T' × d.TorusQuot S, (if ((Quotient.out pq.snd : ↥S) : ↥(GSpin d.QW)) ∈ U ∧
+          d.IsGammaElt (Quotient.out pq.snd : ↥S) ∧ d.torusOf (Quotient.out pq.snd : ↥S) = S then
+        ((Real.sqrt (weylDisc d.lie ((d.diag (Quotient.out pq.snd : ↥S) : ↥d.G) : d.ambientˣ)) *
+          deltaGGP d (Quotient.out pq.snd : ↥S) ^ (s - 1 / 2) : ℝ) : ℂ) else 0) *
         gammaIntegrand ψ (d') (ω'.indicator fun g' =>
-          θ (d.fixEmbed hx g' * d.diag (Quotient.out pq.2 : ↥S))) T' s (Quotient.out pq.1 : ↥T')
+          θ (d.fixEmbed hx g' * d.diag (Quotient.out pq.snd : ↥S))) T' s (Quotient.out pq.fst : ↥T')
       ∂((probHaar ((d').TorusQuot T')).prod (probHaar (d.TorusQuot S))) =
-    ∫ q : d.TorusQuot S, (if (Quotient.out q : ↥S).1 ∈ U ∧
+    ∫ q : d.TorusQuot S, (if ((Quotient.out q : ↥S) : ↥(GSpin d.QW)) ∈ U ∧
           d.IsGammaElt (Quotient.out q : ↥S) ∧ d.torusOf (Quotient.out q : ↥S) = S then
         ((Real.sqrt (weylDisc d.lie ((d.diag (Quotient.out q : ↥S) : ↥d.G) : d.ambientˣ)) *
           deltaGGP d (Quotient.out q : ↥S) ^ (s - 1 / 2) : ℝ) : ℂ) else 0) *
