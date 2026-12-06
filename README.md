@@ -64,9 +64,11 @@ As of November 2026:
   groups (see below), plus some smaller lemmas. A `sorry` is a step this project still owes.
 - Results from the literature are assumed as `axiom`s in `GSpinGGP/Literature/`, each with a
   docstring citing its source; they are where the formalization stops, and are not meant to be
-  proved here. `local_ggp` uses 32 of the 33. All of them enter through its non-archimedean case
-  `local_ggp_of_isUltrametricDist`. The other one is `exists_iwasawaPair_xi_sq_integrable`
-  (Waldspurger 2003, Lemme II.1.5), intended as an input of the estimates of Thesis Ch. 8 and 10.
+  proved here. `local_ggp` uses 32 of the 34. All of them enter through its non-archimedean case
+  `local_ggp_of_isUltrametricDist`. The other two are `exists_iwasawaPair_xi_sq_integrable`
+  (Waldspurger 2003, Lemme II.1.5), intended as an input of the estimates of Thesis Ch. 8 and 10,
+  and `bp_sqrt_weylDiscLie_mul_locallyBounded` (Beuzart-Plessis, Prop 4.1.1(ii), Lie-algebra half),
+  an input of the Lie-algebra step of Thesis Prop 12.1.1(i).
   `waldspurger2010_lemme_6_1_exists_thetaF` (Waldspurger's `θ_f` on `so(V)`) enters through the
   descent when `W` is a hyperbolic plane (`exists_isThetaFW1_of_hypW`, `exists_hypW_descent`).
   `tits_iwasawa_specialStab` (the Iwasawa decomposition for a special maximal compact subgroup
@@ -85,7 +87,7 @@ As of November 2026:
   stated without proof in their sources).
   A *derived* axiom is a short, explicit combination of such statements, or a printed statement
   whose hypotheses are checked for our object in the docstring only; the docstring quotes the
-  ingredients and gives the steps. 17 of the 33 are derived (`scripts/derived-axioms.txt`).
+  ingredients and gives the steps. 18 of the 34 are derived (`scripts/derived-axioms.txt`).
   They are the three on Galois cohomology (applied to groups of `F̄`-points whose description as algebraic
   groups, and for Kottwitz's lemma as a fundamental maximal torus, is argued in the docstring);
   `jantzen_finrank_soCentMat_ge` (four statements of Jantzen combined);
@@ -107,6 +109,10 @@ As of November 2026:
   `bp_sqrt_weylDisc_mul_locallyBounded` (BP's local boundedness of `(D^G)^{1/2} θ`, stated for
   connected reductive groups; that a quasi-character in our sense is one in BP's is checked in
   the docstring);
+  `bp_sqrt_weylDiscLie_mul_locallyBounded` (the Lie-algebra half of the same statement, for
+  `𝔤 = gspin(W) × gspin(V)`, applied to a quasi-character on `𝔤⁰ = so(W) ⊕ so(V)` extended to
+  `𝔤 = 𝔷 ⊕ 𝔤⁰` invariantly under the centre `𝔷`; that the extension is a quasi-character in BP's
+  sense, and the identification of `D^G` on `𝔤⁰`, are checked in the docstring);
   `weyl_integration_exists` (the Weyl integration formula as printed by Beuzart-Plessis, without
   proof, for connected reductive groups, for some Haar measures on the maximal tori, together with
   the finiteness of each torus term of its right side for `|f|`, which is the formula for `|f|`
