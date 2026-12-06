@@ -394,6 +394,33 @@ theorem isJHat_comp_iff (ψ : NontrivialAddChar F)
   · rw [hint, hint2]
     exact h3 _ (htest f hf)
 
+/-- **Orbit measures and `ĵ` exist on both sides or on neither**, when orbit measures on `𝔤'_y`
+are unique: `isOrbitMeasure_map_iff` transports the orbit measures (in both directions, through
+`ι` and `ι⁻¹`), and `isJHat_comp_iff` the representatives (`j' ↦ j' ∘ ι`, `j ↦ j ∘ ι⁻¹`). -/
+theorem exists_isOrbitMeasure_isJHat_iff (ψ : NontrivialAddChar F)
+    (hu' : ∀ O' μ ν, IsOrbitMeasure (grpCentralizer G' y) (lieCentralizer 𝔤' (y : A')) b' ψ O' μ →
+      IsOrbitMeasure (grpCentralizer G' y) (lieCentralizer 𝔤' (y : A')) b' ψ O' ν → μ = ν)
+    (O : NilOrbit (grpCentralizer G x) (lieCentralizer 𝔤 (x : A))) :
+    ((∃ μ, IsOrbitMeasure (grpCentralizer G' y) (lieCentralizer 𝔤' (y : A')) b' ψ
+        (ι.nilOrbitEquiv hG O) μ) ∧
+      ∃ j, IsJHat (grpCentralizer G' y) (lieCentralizer 𝔤' (y : A')) b' ψ
+        (ι.nilOrbitEquiv hG O) j) ↔
+    ((∃ μ, IsOrbitMeasure (grpCentralizer G x) (lieCentralizer 𝔤 (x : A)) b ψ O μ) ∧
+      ∃ j, IsJHat (grpCentralizer G x) (lieCentralizer 𝔤 (x : A)) b ψ O j) := by
+  have key := ι.isOrbitMeasure_map_iff hG ψ O
+  have hJ := ι.isJHat_comp_iff hG ψ O (ι.orbitMeasure_map hG ψ hu' O) (ι.selfDualHaar_map ψ)
+  constructor
+  · rintro ⟨⟨μ', hμ'⟩, ⟨j', hj'⟩⟩
+    refine ⟨⟨μ'.map ι.linEquiv.symm, (key _).mp ?_⟩, ⟨_, (hJ j').mp hj'⟩⟩
+    rw [Measure.map_map ι.continuous_linEquiv.measurable ι.continuous_linEquiv_symm.measurable,
+      show (⇑ι.linEquiv ∘ ⇑ι.linEquiv.symm) = id from funext ι.linEquiv.apply_symm_apply,
+      Measure.map_id]
+    exact hμ'
+  · rintro ⟨⟨μ, hμ⟩, ⟨j, hj⟩⟩
+    refine ⟨⟨_, (key μ).mpr hμ⟩, ⟨j ∘ ι.linEquiv.symm, (hJ _).mpr ?_⟩⟩
+    have e : (j ∘ ι.linEquiv.symm) ∘ ι.linEquiv = j := funext fun Z => by simp
+    rwa [e]
+
 /-- **`ĵ(ι O, ι X) = ĵ(O, X)`** for `X ∈ 𝔤_x` regular semisimple, when `b'` is nondegenerate on
 `𝔤'_y`, the regular semisimple set of `𝔤'_y` is open, and orbit measures on `𝔤'_y` are unique:
 the chosen measures correspond (`selfDualHaar_map`, `orbitMeasure_map`), so representatives

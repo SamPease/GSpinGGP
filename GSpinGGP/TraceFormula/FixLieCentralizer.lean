@@ -23,6 +23,8 @@ descended datum, `Φ : C(W'_x) × C(V'_x) → C(W) × C(V)` the algebra map indu
 * `exists_mem_lieCentralizer_fixAmb_sub`: `𝔤_g = Φ(𝔤'_{h'}) + 𝔠_g` when `G_g ⊆ G_x`.
 * `exists_snd_eq_map_inl_add`, `commute_of_commute_fixAmb`: for `u ∈ Γ(G,H)` with `W'_u = W'_x`,
   the elements of `𝔤` commuting with the image of `Φ` and with `diag u` commute pairwise.
+* `bilin_fixAmb`: the trace form along `Φ` is `2^k` times the trace form of `d'`,
+  `k = dim W - dim W'_x`.
 * `isSS_fixEmbed_mul`, `isRegularSS_fixEmbed_mul`, `isRegularSS_lieCentralizer_fixAmb`: under
   these hypotheses, `h'` regular semisimple in `G'_x` gives `g` regular semisimple in `G`, and
   `Y'` regular semisimple in `𝔤'_{h'}` gives `Φ(Y')` regular semisimple in `𝔤_g`.
@@ -165,6 +167,26 @@ theorem exists_lieCentralizer_fixAmb_mul_sub (h' : ↥(d').G) {u : ↥(GSpin d.Q
       _ = Y * a := by rw [← mul_assoc, ← mul_assoc, haai, one_mul]
   · rw [hw0, map_zero, zero_mul] at hwe
     exact (sub_eq_zero.mp hwe.symm).symm
+
+/-- **The trace form along `Φ`**: `b(Φ X, Φ Y) = 2^k b'(X, Y)` with `k = dim W - dim W'_x`
+(`= dim V - dim V'_x`). Both traces are `2^{dim}` times the scalar trace
+(`trace_mulLeft_eq_two_pow_mul_scalarTrace`), which `Φ` preserves (`scalarTrace_map`). -/
+theorem bilin_fixAmb (X Y : (d').ambient) :
+    d.bilin (Φ X) (Φ Y) = 2 ^ (d.m - d.fixDim x) * (d').bilin X Y := by
+  have hle : d.fixDim x ≤ d.m := by
+    simpa using Submodule.finrank_le (fixedSub x)
+  rw [bilin_apply, bilin_apply, trace_mulLeft_prod, trace_mulLeft_prod, ← map_mul]
+  simp only [Prod.fst_mul, Prod.snd_mul, trace_mulLeft_eq_two_pow_mul_scalarTrace,
+    Module.finrank_fin_fun, Module.finrank_prod]
+  have e1 : (Φ (X * Y)).1 = CliffordAlgebra.map (d.fixIsoW x) (X.1 * Y.1) := rfl
+  have e2 : (Φ (X * Y)).2 = CliffordAlgebra.map (d.fixIsoV hx) (X.2 * Y.2) := rfl
+  rw [e1, e2, scalarTrace_map, scalarTrace_map]
+  have h1 : (2 : F) ^ d.m = 2 ^ (d.m - d.fixDim x) * 2 ^ d.fixDim x := by
+    rw [← pow_add, Nat.sub_add_cancel hle]
+  have h2 : (2 : F) ^ (d.m + (2 * d.r + 1)) =
+      2 ^ (d.m - d.fixDim x) * 2 ^ (d.fixDim x + (2 * d.r + 1)) := by
+    rw [← pow_add]; congr 1; omega
+  rw [h1, h2]; ring
 
 end Decomposition
 
