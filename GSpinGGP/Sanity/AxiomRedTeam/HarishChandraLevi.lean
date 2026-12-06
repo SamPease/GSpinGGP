@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.Literature.HarishChandraLevi
 import GSpinGGP.Literature.GermUniqueLevi
 import GSpinGGP.GGP.Germs
+import GSpinGGP.GGP.LeviNondeg
 import GSpinGGP.Sanity.AxiomRedTeam.SmoothRepresentations
 
 /-!
@@ -29,8 +30,11 @@ Checks of `hc_character_exists_admissible_levi`, `hc_character_isQuasiCharacter_
   (`levi_jHat_ne_zero`), i.e. that an orbit measure of `O` exists: the axiom asserts this, as
   `germ_unique` does for `G` (`germ_unique_forces_jHat_ne_zero`).
 
-Not covered: proper Levi subgroups (the nondegeneracy hypothesis is not proved there), nonzero
-nilpotent orbits.
+* **(V) `hnd` on every Levi.** The nondegeneracy hypothesis holds for every flag Levi datum
+  (`hnd_holds`, from `FlagLeviDatum.restrictForm_lieCentralizer_nondegenerate`), so the two Levi
+  axioms that carry it are not weakened to vacuity on proper Levi subgroups.
+
+Not covered: the conclusions on proper Levi subgroups, nonzero nilpotent orbits.
 -/
 
 open MeasureTheory Topology GSpinGGP
@@ -197,6 +201,12 @@ example (L : d.FlagLeviDatum) (ψ : NontrivialAddChar F) (hW : L.FW.len = 0) (hV
   ⟨hc_character_exists_admissible_levi d L _ trivial_isIrreducible trivial_isAdmissible,
     hc_character_isQuasiCharacter_admissible_levi d L ψ _ trivial_isIrreducible
       trivial_isAdmissible (nondegenerate_of_len_eq_zero L hW hV)⟩
+
+/-- **(V)** The hypothesis `hnd` of the Levi axioms holds for every flag Levi datum. -/
+theorem hnd_holds (L : d.FlagLeviDatum) :
+    ∀ x : ↥L.Mamb, IsSS F ((x : d.ambientˣ) : d.ambient) →
+      (restrictForm (lieCentralizer L.lie ((x : d.ambientˣ) : d.ambient)) d.bilin).Nondegenerate :=
+  L.restrictForm_lieCentralizer_nondegenerate
 
 /-! ## θ = 0 -/
 

@@ -50,18 +50,19 @@ the split centre `A_M` of `M` in `Z_G(x)` (Waldspurger, arXiv 0904.0314, p. 16: 
 connected because the derived group `Spin(W) × Spin(V)` of `G` is simply connected (Steinberg,
 Mem. AMS 80 (1968), Thm 8.1; `steinberg_centralizer_connected'`); so the nilpotent orbits of
 `grpCentralizer L.Mamb x` are those of `M_x(F)`.  For small `X ∈ 𝔪_x(F)`, `x e^X` lies in
-`M(F)` (`e^X` preserves the weight spaces of the grading; not formalized), so an expansion
+`M(F)` (`GGPData.FlagLeviDatum.eventually_mul_expA_mem_Mamb`, `GGP/LeviExp.lean`), so an expansion
 determines `θ` on a neighbourhood of `x` in the regular set.  The consistency of the axiom depends
 on this fact: if `x e^X ∉ M(F)` for small regular `X`, `HasGermExpansion` would be vacuous, every
-`c` an expansion, and the axiom inconsistent; as for `G`, homogeneity reduces linear independence near
-`0` to Harish-Chandra's.
+`c` an expansion, and the axiom inconsistent.  As for `G`, homogeneity reduces linear independence
+near `0` to Harish-Chandra's.
 
 **The hypothesis `hnd`.**  The source's `μ̂_O` are normalized by a nondegenerate invariant form.
 `jHat` is defined from the self-dual measure of the restricted form; for a degenerate restriction
 that measure is `0`, `IsJHat` holds for every continuous function, and `jHat` is an arbitrary
 choice, for which uniqueness can fail.  So the nondegeneracy of `d.bilin` on `𝔪_x` is assumed.  It
-holds (see the module docstring of `Literature/HarishChandraLevi.lean`); for `G` it is the theorem
-`restrictForm_lieCentralizer_nondegenerate`, which is why `germ_unique` has no such hypothesis.
+holds: `GGPData.FlagLeviDatum.restrictForm_lieCentralizer_nondegenerate` (`GGP/LeviNondeg.lean`);
+for `G` it is the theorem `restrictForm_lieCentralizer_nondegenerate`, which is why
+`germ_unique` has no such hypothesis.
 
 Only uniqueness on `Nil_reg(𝔪_x)` is asserted (that is all `germ` reads).  As for `germ_unique`,
 the axiom implies that `ĵ(O, ·)` is not eventually `0` near `0` for regular `O`, i.e. that an orbit

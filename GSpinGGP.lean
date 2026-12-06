@@ -298,6 +298,8 @@ import GSpinGGP.GGP.WtSpan
 import GSpinGGP.GGP.LeviStructure
 import GSpinGGP.GGP.LeviEmbeddingTopology
 import GSpinGGP.GGP.LeviLie
+import GSpinGGP.GGP.LeviExp
+import GSpinGGP.GGP.LeviNondeg
 import GSpinGGP.GGP.LeviGammaConj
 import GSpinGGP.GGP.LeviGammaClasses
 import GSpinGGP.GGP.ParabolicLie

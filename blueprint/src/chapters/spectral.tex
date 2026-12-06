@@ -191,6 +191,24 @@ $c_{\theta,\mathcal O}(x)$, $\mathcal O\in\mathrm{Nil}_{\mathrm{reg}}(\mathfrak 
 \assumedfrom{\cite{HC99}, Cor.~5.10; \cite{BP}, \S4.5}
 \end{literature}
 
+\begin{lemma}[The exponential and the trace form on a Levi subgroup]
+\label{levi_exp_nondeg}
+\lean{GSpinGGP.GGPData.FlagLeviDatum.eventually_mul_expA_mem_Mamb, GSpinGGP.GGPData.FlagLeviDatum.restrictForm_lieCentralizer_nondegenerate}
+\leanok
+\uses{G, GGPData, gspin}
+For $x\in M(F)$ and $X\in\mathfrak m$ near $0$, $x e^X\in M(F)$. For semisimple $x\in M(F)$ the trace form
+is nondegenerate on $\mathfrak m_x$; in particular the nondegeneracy hypothesis of
+the two literature statements above always holds.
+\end{lemma}
+
+\begin{proof}
+\leanok
+$e^X$ preserves the weight spaces of the grading because $\mathrm{ad}\,X$ does. $\mathfrak m$ is the
+centralizer in $\mathfrak g$ of a semisimple lift $s\in G(F)$ of the cocharacter $\lambda(2)$, so the trace form
+is nondegenerate on $\mathfrak m$; $x$ normalizes $\mathfrak m$ and $\mathfrak m=\mathfrak m_x\oplus
+\operatorname{im}(1-\mathrm{Ad}\,x)$.
+\end{proof}
+
 \begin{theorem}[$\mgeom$ of an induced character]
 \label{mGeom_charG_parInd_eq}
 \lean{GSpinGGP.mGeom_charG_parInd_eq}
