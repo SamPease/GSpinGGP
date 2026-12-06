@@ -157,6 +157,17 @@ theorem diagLie_smul (c : F) (X : CliffordAlgebra d.QW) :
     d.diagLie (c • X) = c • d.diagLie X := by
   simp [diagLie, map_smul]
 
+/-- `(X − X', X − X')` is `(X, X) − (X', X')`. -/
+theorem diagLie_sub (X X' : CliffordAlgebra d.QW) :
+    d.diagLie (X - X') = d.diagLie X - d.diagLie X' := by
+  simp [diagLie, map_sub]
+
+/-- `X ↦ (X, X)` preserves commutation. -/
+theorem commute_diagLie {X X' : CliffordAlgebra d.QW} (h : Commute X X') :
+    Commute (d.diagLie X) (d.diagLie X') := by
+  change d.diagLie X * d.diagLie X' = d.diagLie X' * d.diagLie X
+  simp only [diagLie, Prod.mk_mul_mk, ← map_mul, h.eq]
+
 theorem ker_adV_smul {c : F} (hc : c ≠ 0) (X : CliffordAlgebra d.QW) :
     LinearMap.ker (adV d.QW (c • X)) = LinearMap.ker (adV d.QW X) := by
   rw [map_smul, LinearMap.ker_smul _ _ hc]

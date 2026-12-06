@@ -491,10 +491,10 @@ theorem exists_mem_lieTorus_adV_eq {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt x)
   exact ⟨Z, d.mem_lieTorus_of_commute_specP hx hZ (by rw [hadZ]; exact hSP)
     (fun w hw => by rw [hadZ]; exact hS0 w hw), hadZ⟩
 
-/-- For `x ∈ Γ(G,H)`, the maps `ad X`, `X ∈ 𝔱⁰`, commute (`movedPartAbelian_of_isGammaElt`). -/
-theorem commute_adV_of_mem_lieTorus {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt x)
+/-- For `x ∈ Γ(G,H)`, the elements of `𝔱⁰ = Lie(T_x)` commute (`movedPartAbelian_of_isGammaElt`). -/
+theorem commute_of_mem_lieTorus_torusOf {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt x)
     {X X' : CliffordAlgebra d.QW} (hX : X ∈ d.lieTorus (d.torusOf x))
-    (hX' : X' ∈ d.lieTorus (d.torusOf x)) : Commute (adV d.QW X) (adV d.QW X') := by
+    (hX' : X' ∈ d.lieTorus (d.torusOf x)) : Commute X X' := by
   have hcent : ∀ {Y}, Y ∈ d.lieTorus (d.torusOf x) →
       Y ∈ lieCentralizer (gspin d.QW) ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) :=
     fun hY => mem_lieCentralizer.2 ⟨hY.1.1, hY.2.1 x (d.self_mem_torusOf x)⟩
@@ -503,7 +503,13 @@ theorem commute_adV_of_mem_lieTorus {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt x)
     rw [Ring.lie_def, ← ι_adV hY.1.1, hY.2.2 v (by rw [d.commonFixed_torusOf]; exact hv), map_zero]
   have h := movedPartAbelian_of_isGammaElt d x hx X (hcent hX) X' (hcent hX') (hkill hX) (hkill hX')
   rw [Ring.lie_def, sub_eq_zero] at h
-  exact adV_commute_of_commute hX.1.1 hX'.1.1 h.symm
+  exact h
+
+/-- For `x ∈ Γ(G,H)`, the maps `ad X`, `X ∈ 𝔱⁰`, commute (`commute_of_mem_lieTorus_torusOf`). -/
+theorem commute_adV_of_mem_lieTorus {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt x)
+    {X X' : CliffordAlgebra d.QW} (hX : X ∈ d.lieTorus (d.torusOf x))
+    (hX' : X' ∈ d.lieTorus (d.torusOf x)) : Commute (adV d.QW X) (adV d.QW X') :=
+  adV_commute_of_commute hX.1.1 hX'.1.1 (d.commute_of_mem_lieTorus_torusOf hx hX' hX).eq
 
 /-- **Regularity in `𝔱⁰` is a squarefree characteristic polynomial** (the third clause of
 `IsGammaEltLie` vs that of Luo's `IsNat`): for `x ∈ Γ(G,H)`, `X ∈ 𝔱⁰(T_x)` with `ker X = W'`,

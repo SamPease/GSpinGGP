@@ -33,7 +33,7 @@ constant times any bound `B` for `(D^G)^{1/2}|θ|` on the regular points of a ne
 
 noncomputable section
 
-open Topology Filter
+open Topology Filter MeasureTheory
 
 set_option linter.unusedSectionVars false
 
@@ -717,6 +717,263 @@ theorem tendsto_rpow_mul_mGeomLieS (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane
     obtain ⟨K, hK, hK0⟩ := d.exists_isCompact_gammaIntegrandLie_eq_zero ψ hW hV hsupp hx
     obtain ⟨C, hC⟩ := d.exists_bound_gammaIntegrandLie ψ hW hV hθ hsupp hx
     exact ⟨K, hK, C, hC, hK0 (1 / 2)⟩
+
+/-! ## 7. Measurability and absolute convergence (Thesis (12.1.10)) -/
+
+/-- **`𝔱⁰_♮(F)` is open in `𝔱⁰(F)`**, `T = T_x`, `x ∈ Γ(G,H)` (Lie form of `isOpen_torusNat`).
+Near `X₀ ∈ 𝔱⁰_♮(F)`: `ker X ⊇ W'` for every `X ∈ 𝔱⁰`, so `ker X = W'` by upper semicontinuity of
+the kernel dimension (`eventually_ker_eq_of_le`); likewise, among the `Y ∈ so(W)` killing `W'`,
+those commuting with `X ∈ 𝔱⁰` contain those commuting with `X₀` (these lie in `𝔱⁰`, which is
+abelian, `commute_of_mem_lieTorus_torusOf`), so the two sets agree near `X₀`. -/
+theorem isOpen_isGammaEltLie {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt x) :
+    IsOpen {X : ↥(d.lieTorus (d.torusOf x)) | d.IsGammaEltLie (d.torusOf x) X} := by
+  set T := d.torusOf x with hT
+  rw [isOpen_iff_mem_nhds]
+  intro X₀ hX₀
+  have hval : Continuous fun X : ↥(d.lieTorus T) => (X : CliffordAlgebra d.QW) :=
+    continuous_subtypeVal
+  -- `ker X = W'` near `X₀`
+  let f : ↥(d.lieTorus T) → (Fin d.m → F) →ₗ[F] (Fin d.m → F) := fun X => adV d.QW X
+  have hfc : ∀ v, Continuous fun X => f X v := fun v =>
+    (IsModuleTopology.continuous_of_linearMap ((LinearMap.applyₗ v) ∘ₗ adV d.QW)).comp hval
+  have hE1 := eventually_ker_eq_of_le f hfc X₀ (Eventually.of_forall fun X v hv => by
+    have hv' : v ∈ LinearMap.ker (adV d.QW (X₀ : CliffordAlgebra d.QW)) := hv
+    rw [hX₀.2.1] at hv'
+    exact LinearMap.mem_ker.mpr (X.property.2.2 v hv'))
+  -- the commutant clause near `X₀`
+  obtain ⟨M, hM⟩ : ∃ M : Submodule F (CliffordAlgebra d.QW), ∀ Y, Y ∈ M ↔
+      Y ∈ soSub d.QW ∧ ∀ w ∈ commonFixed T, adV d.QW Y w = 0 :=
+    ⟨(soSub d.QW).toSubmodule ⊓ ⨅ w : ↥(commonFixed T),
+      LinearMap.ker ((LinearMap.applyₗ (w : Fin d.m → F)) ∘ₗ adV d.QW),
+      fun Y => by simp [Submodule.mem_iInf]⟩
+  let g : ↥(d.lieTorus T) → ↥M →ₗ[F] CliffordAlgebra d.QW := fun X =>
+    (LinearMap.mulLeft F (X : CliffordAlgebra d.QW) -
+      LinearMap.mulRight F (X : CliffordAlgebra d.QW)) ∘ₗ M.subtype
+  have hgker : ∀ X (Y : ↥M), Y ∈ LinearMap.ker (g X) ↔
+      (Y : CliffordAlgebra d.QW) * X = X * Y := fun X Y => by
+    simp only [LinearMap.mem_ker, g, LinearMap.comp_apply, LinearMap.sub_apply,
+      LinearMap.mulLeft_apply, LinearMap.mulRight_apply, Submodule.subtype_apply, sub_eq_zero]
+    exact eq_comm
+  have hgc : ∀ Y, Continuous fun X => g X Y := fun Y =>
+    (hval.mul continuous_const).sub (continuous_const.mul hval)
+  have hE2 := eventually_ker_eq_of_le g hgc X₀ (Eventually.of_forall fun X Y hY => by
+    rw [hgker] at hY ⊢
+    have hYT : (Y : CliffordAlgebra d.QW) ∈ d.lieTorus T :=
+      hX₀.2.2 Y ((hM Y).mp Y.property).1 hY ((hM Y).mp Y.property).2
+    exact (d.commute_of_mem_lieTorus_torusOf hx hYT X.property).eq)
+  filter_upwards [hE1, hE2] with X h1 h2
+  refine ⟨X.property, h1.trans hX₀.2.1, fun Y hY hYX hYk => ?_⟩
+  have hYM : Y ∈ M := (hM Y).mpr ⟨hY, hYk⟩
+  have hk : (⟨Y, hYM⟩ : ↥M) ∈ LinearMap.ker (g X) := (hgker X _).mpr hYX
+  rw [h2] at hk
+  exact hX₀.2.2 Y hY ((hgker X₀ _).mp hk) hYk
+
+/-- `X ↦ (X, X)` is continuous on `𝔱⁰(F)`. -/
+theorem continuous_diagLie_lieTorus (T : Subgroup ↥(GSpin d.QW)) :
+    Continuous fun X : ↥(d.lieTorus T) => d.diagLie (X : CliffordAlgebra d.QW) :=
+  (IsModuleTopology.continuous_of_linearMap (LinearMap.prod LinearMap.id
+    (CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ)).toLinearMap)).comp
+    continuous_subtypeVal
+
+/-- **`D^G((X, X))` is continuous on `𝔱⁰_♮(F)`**, `T = T_x`, `x ∈ Γ(G,H)`: the elements `(X, X)`
+commute, and their centralizer in `𝔤⁰` is `𝔤⁰_x` on `𝔱⁰_♮(F)`
+(`centralizers_diagLie_eq_of_isGammaEltLie`), so `continuousAt_weylDiscLie_comp` applies (Lie form
+of `continuousOn_weylDisc_torusNat`). -/
+theorem continuousOn_weylDiscLie_isGammaEltLie {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt x) :
+    ContinuousOn (fun X : ↥(d.lieTorus (d.torusOf x)) =>
+        weylDiscLie d.lieZero (d.diagLie (X : CliffordAlgebra d.QW)))
+      {X | d.IsGammaEltLie (d.torusOf x) X} := by
+  rw [(d.isOpen_isGammaEltLie hx).continuousOn_iff]
+  intro X₀ hX₀
+  refine continuousAt_weylDiscLie_comp d.lieZero (d.continuous_diagLie_lieTorus _)
+    (fun X => d.diagLie_mem_lieZero X.property.1)
+    (d.isSS_diagLie (d.isSS_of_mem_lieTorus_torusOf hx X₀.property))
+    (fun X => d.commute_diagLie (d.commute_of_mem_lieTorus_torusOf hx X.property X₀.property)) ?_
+  filter_upwards [(d.isOpen_isGammaEltLie hx).mem_nhds hX₀] with X hX W hW
+  have key : ∀ Z : d.ambient, Commute W Z ↔ W ∈ lieCentralizer d.lieZero Z := fun Z =>
+    ⟨fun h => mem_lieCentralizer.mpr ⟨hW, h.symm.eq⟩,
+      fun h => (show Commute Z W from (mem_lieCentralizer.mp h).2).symm⟩
+  rw [key, key, (d.centralizers_diagLie_eq_of_isGammaEltLie hx hX).2,
+    (d.centralizers_diagLie_eq_of_isGammaEltLie hx hX₀).2]
+
+/-- **Translation by a small central semisimple element preserves the germs**, Lie-algebra case:
+for a quasi-character `θ` on `𝔤⁰(F)` (neither `W` nor `V` a hyperbolic plane) and `D₀ ∈ 𝔤⁰`
+semisimple, there is a neighbourhood `N` of `0` such that for `Y ∈ N ∩ 𝔤⁰_{D₀}` semisimple and
+central in `𝔤⁰_{D₀}`, and `D = D₀ + Y` with the same centralizers as `D₀`,
+`c_{θ,O}(D) = c_{θ,O}(D₀)`. For `Z ∈ 𝔤⁰_D = 𝔤⁰_{D₀}` small and regular,
+`θ(D + Z) = θ(D₀ + Y + Z) = ∑ c_O ĵ(O, Y + Z) = ∑ c_O ĵ(O, Z)` (`jHat_add_eq_of_nondegenerate`),
+so a local expansion at `D₀` is one at `D` (Lie form of `exists_nhds_germ_eq_of_central`). -/
+theorem exists_nhds_germLie0_eq_of_central (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
+    (hθ : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ) {D₀ : d.ambient} (hD₀ : D₀ ∈ d.lieZero)
+    (hss : IsSS F D₀) :
+    ∃ N ∈ 𝓝 (0 : d.ambient), ∀ Y ∈ N, Y ∈ lieCentralizer d.lieZero D₀ →
+      (∀ W ∈ lieCentralizer d.lieZero D₀, Commute W Y) → IsSS F Y →
+      ∀ {D : d.ambient}, D = D₀ + Y →
+      ∀ (hG : lieGrpCentralizer d.G D = lieGrpCentralizer d.G D₀)
+        (h𝔤 : lieCentralizer d.lieZero D = lieCentralizer d.lieZero D₀)
+        (O : NilOrbit (lieGrpCentralizer d.G D) (lieCentralizer d.lieZero D)),
+      d.germLie0 ψ θ D O = d.germLie0 ψ θ D₀ (nilOrbitCongr hG h𝔤 O) := by
+  obtain ⟨c, hc⟩ := hθ.2 ⟨D₀, hD₀⟩ hss
+  obtain ⟨hfin, ω, hω, hexp⟩ := id hc
+  obtain ⟨ω₁, hω₁, hhalf⟩ := exists_nhds_zero_half hω
+  have hnd := d.restrictForm_lieCentralizer_lieZero_nondegenerate hD₀ hss
+  have hopen := d.isOpen_setOf_isRegularSS_lieCentralizer_lieZero hD₀ hss
+  refine ⟨ω₁, hω₁, fun Y hYN hY hYc hYss D hDY hG h𝔤 O => ?_⟩
+  subst hDY
+  obtain ⟨hYl, hD₀Y⟩ := mem_lieCentralizer.mp hY
+  have hD : D₀ + Y ∈ d.lieZero := d.lieZero.add_mem hD₀ hYl
+  have hssD : IsSS F (D₀ + Y) := isSS_add_of_commute hD₀Y hss hYss
+  set E := nilOrbitCongr hG h𝔤
+  have hc' : HasGermExpansionLie d.G d.lieZero d.bilin ψ θ (D₀ + Y) (c ∘ E) := by
+    refine ⟨hfin.preimage E.injective.injOn, ω₁, hω₁, fun Z hZ hZc hZr Z' hZ' => ?_⟩
+    rw [h𝔤] at hZc hZr
+    have hZYc : Z + Y ∈ lieCentralizer d.lieZero D₀ := (lieCentralizer d.lieZero D₀).add_mem hZc hY
+    have hZYr : IsRegularSS (lieCentralizer d.lieZero D₀) (Z + Y) :=
+      (isRegularSS_add_iff_of_central hYss hYc hZc).mpr hZr
+    rw [hexp (Z + Y) (hhalf Z hZ Y hYN) hZYc hZYr Z' (by rw [hZ']; abel)]
+    rw [← finsum_comp_equiv E.symm]
+    refine finsum_congr fun O' => ?_
+    simp only [Function.comp_apply, Equiv.apply_symm_apply]
+    rw [← jHat_nilOrbitCongr hG h𝔤 d.bilin ψ (E.symm O') Z]
+    simp only [E, Equiv.apply_symm_apply]
+    congr 1
+    exact jHat_add_eq_of_nondegenerate (X := ⟨Z, hZc⟩) O' hnd ⟨Y, hY⟩
+      (fun N hN => bilin_eq_zero_of_commute_of_isNilpotent d (hYc N N.property).symm hN)
+      (fun Z => isRegularSS_add_iff_of_central hYss hYc Z.property) hopen subset_rfl hZr
+  by_cases hO : O ∈ NilReg _ _
+  · rw [d.germLie0_eq_of_hasGermExpansionLie ψ hW hV hD hssD hc' hO,
+      d.germLie0_eq_of_hasGermExpansionLie ψ hW hV hD₀ hss hc
+        ((nilOrbitCongr_mem_nilReg_iff hG h𝔤 O).mpr hO)]
+    rfl
+  · rw [d.germLie0_of_not_mem_nilReg ψ hO, d.germLie0_of_not_mem_nilReg ψ
+      (fun h => hO ((nilOrbitCongr_mem_nilReg_iff hG h𝔤 O).mp h))]
+
+/-- **The germ term is locally constant on `𝔱⁰_♮(F)`**, `T = T_x`, `x ∈ Γ(G,H)`, for a
+quasi-character `θ` on `𝔤⁰(F)` (neither `W` nor `V` a hyperbolic plane): for `X, X₀ ∈ 𝔱⁰_♮(F)`
+with `X` near `X₀`, `Y = (X − X₀, X − X₀)` is small, semisimple and central in
+`𝔤⁰_{(X₀,X₀)} = 𝔤⁰_{(X,X)}`, and `O_X = O_{X₀}` (`orbitChoiceLie_heq_of_isGammaEltLie`), so
+`exists_nhds_germLie0_eq_of_central` applies (Lie form of `continuousOn_germ_of_mem_QC`). -/
+theorem continuousOn_germLie0_isGammaEltLie (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
+    (hθ : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ) {x : ↥(GSpin d.QW)}
+    (hx : d.IsGammaElt x) :
+    ContinuousOn (fun X : ↥(d.lieTorus (d.torusOf x)) =>
+        d.germLie0 ψ θ (d.diagLie (X : CliffordAlgebra d.QW)) (d.orbitChoiceLie X))
+      {X | d.IsGammaEltLie (d.torusOf x) X} := by
+  rw [(d.isOpen_isGammaEltLie hx).continuousOn_iff]
+  intro X₀ hX₀
+  have hD₀ : d.diagLie (X₀ : CliffordAlgebra d.QW) ∈ d.lieZero := d.diagLie_mem_lieZero X₀.property.1
+  obtain ⟨N, hN, hgerm⟩ := d.exists_nhds_germLie0_eq_of_central ψ hW hV hθ hD₀
+    (d.isSS_diagLie (d.isSS_of_mem_lieTorus_torusOf hx X₀.property))
+  have hY : Tendsto (fun X : ↥(d.lieTorus (d.torusOf x)) =>
+      d.diagLie (X : CliffordAlgebra d.QW) - d.diagLie (X₀ : CliffordAlgebra d.QW)) (𝓝 X₀)
+      (𝓝 0) := by
+    have hc : Continuous fun X : ↥(d.lieTorus (d.torusOf x)) =>
+        d.diagLie (X : CliffordAlgebra d.QW) - d.diagLie (X₀ : CliffordAlgebra d.QW) :=
+      (d.continuous_diagLie_lieTorus _).sub continuous_const
+    exact hc.tendsto' X₀ 0 (sub_self _)
+  refine tendsto_nhds_of_eventually_eq ?_
+  filter_upwards [(d.isOpen_isGammaEltLie hx).mem_nhds hX₀, hY.eventually hN] with X hX hXN
+  have hX' : d.IsGammaEltLie (d.torusOf x) X := hX
+  obtain ⟨hG, h𝔤⟩ := d.centralizers_diagLie_eq_of_isGammaEltLie hx hX'
+  obtain ⟨hG₀, h𝔤₀⟩ := d.centralizers_diagLie_eq_of_isGammaEltLie hx hX₀
+  have hsub : d.diagLie (X : CliffordAlgebra d.QW) - d.diagLie (X₀ : CliffordAlgebra d.QW) =
+      d.diagLie ((X : CliffordAlgebra d.QW) - X₀) := (d.diagLie_sub _ _).symm
+  have hcomm : Commute (d.diagLie (X : CliffordAlgebra d.QW))
+      (d.diagLie (X₀ : CliffordAlgebra d.QW)) :=
+    d.commute_diagLie (d.commute_of_mem_lieTorus_torusOf hx X.property X₀.property)
+  have hYc : d.diagLie (X : CliffordAlgebra d.QW) - d.diagLie (X₀ : CliffordAlgebra d.QW) ∈
+      lieCentralizer d.lieZero (d.diagLie (X₀ : CliffordAlgebra d.QW)) :=
+    mem_lieCentralizer.mpr ⟨d.lieZero.sub_mem (d.diagLie_mem_lieZero X.property.1) hD₀,
+      (hcomm.symm.sub_right (Commute.refl _)).eq⟩
+  have hcen : ∀ W ∈ lieCentralizer d.lieZero (d.diagLie (X₀ : CliffordAlgebra d.QW)),
+      Commute W (d.diagLie (X : CliffordAlgebra d.QW) -
+        d.diagLie (X₀ : CliffordAlgebra d.QW)) := fun W hW => by
+    have h1 : Commute (d.diagLie (X₀ : CliffordAlgebra d.QW)) W := (mem_lieCentralizer.mp hW).2
+    have hW' : W ∈ lieCentralizer d.lieZero (d.diagLie (X : CliffordAlgebra d.QW)) := by
+      rw [h𝔤, ← h𝔤₀]; exact hW
+    have h2 : Commute (d.diagLie (X : CliffordAlgebra d.QW)) W := (mem_lieCentralizer.mp hW').2
+    exact h2.symm.sub_right h1.symm
+  have hYss : IsSS F (d.diagLie (X : CliffordAlgebra d.QW) -
+      d.diagLie (X₀ : CliffordAlgebra d.QW)) := by
+    rw [hsub]
+    exact d.isSS_diagLie (d.isSS_of_mem_lieTorus_torusOf hx
+      (Submodule.sub_mem _ X.property X₀.property))
+  have h := hgerm _ hXN hYc hcen hYss (D := d.diagLie (X : CliffordAlgebra d.QW)) (by abel)
+    (hG.trans hG₀.symm) (h𝔤.trans h𝔤₀.symm) (d.orbitChoiceLie X)
+  rw [h]
+  congr 1
+  exact eq_of_heq ((heq_nilOrbitCongr d _ _ _).trans
+    (d.orbitChoiceLie_heq_of_isGammaEltLie hx hX' hX₀))
+
+/-- **The integrand of `m^Lie_{geom,s}` is a.e.-strongly measurable on `𝔱⁰(F)`**, `T = T_x`,
+`x ∈ Γ(G,H)`, for a quasi-character `θ` on `𝔤⁰(F)` (neither `W` nor `V` a hyperbolic plane). At
+`s = 1/2` it is the extension by `0` of a function continuous on the open set `𝔱⁰_♮(F)`
+(`isOpen_isGammaEltLie`, `continuousOn_weylDiscLie_isGammaEltLie`,
+`continuousOn_germLie0_isGammaEltLie`); in general it is that function times
+`|det(ad X|_{W''_x})|_F^{s−1/2}` (`gammaIntegrandLie_eq_mul`), a continuous function to a power. -/
+theorem aestronglyMeasurable_gammaIntegrandLie (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
+    (hθ : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ) {x : ↥(GSpin d.QW)}
+    (hx : d.IsGammaElt x) (s : ℝ) :
+    AEStronglyMeasurable (fun X : ↥(d.lieTorus (d.torusOf x)) =>
+      d.gammaIntegrandLie ψ θ (d.torusOf x) s X) (d.measLieTorus (d.torusOf x)) := by
+  classical
+  set U := {X : ↥(d.lieTorus (d.torusOf x)) | d.IsGammaEltLie (d.torusOf x) X}
+  have hU : IsOpen U := d.isOpen_isGammaEltLie hx
+  have h12 : AEStronglyMeasurable (fun X : ↥(d.lieTorus (d.torusOf x)) =>
+      d.gammaIntegrandLie ψ θ (d.torusOf x) (1 / 2) X) (d.measLieTorus (d.torusOf x)) := by
+    have hind : (fun X : ↥(d.lieTorus (d.torusOf x)) =>
+        d.gammaIntegrandLie ψ θ (d.torusOf x) (1 / 2) X) = U.indicator (fun X =>
+          (Real.sqrt (weylDiscLie d.lieZero (d.diagLie (X : CliffordAlgebra d.QW))) : ℂ) *
+            d.germLie0 ψ θ (d.diagLie (X : CliffordAlgebra d.QW)) (d.orbitChoiceLie X)) := by
+      funext X
+      by_cases hX : X ∈ U
+      · have hX' : d.IsGammaEltLie (d.torusOf x) X := hX
+        rw [Set.indicator_of_mem hX]
+        simp only [gammaIntegrandLie, hX', ↓reduceIte, sub_self, Real.rpow_zero,
+          Complex.ofReal_one, mul_one]
+      · have hX' : ¬ d.IsGammaEltLie (d.torusOf x) X := hX
+        rw [Set.indicator_of_notMem hX]
+        simp only [gammaIntegrandLie, hX', ↓reduceIte]
+    rw [hind, aestronglyMeasurable_indicator_iff hU.measurableSet]
+    exact ((Complex.continuous_ofReal.comp_continuousOn (Real.continuous_sqrt.comp_continuousOn
+      (d.continuousOn_weylDiscLie_isGammaEltLie hx))).mul
+      (d.continuousOn_germLie0_isGammaEltLie ψ hW hV hθ hx)).aestronglyMeasurable
+      hU.measurableSet
+  -- the factor `|det(ad X|_{W''_x})|_F^{s−1/2}`
+  set K := movedSub x ⊓ LinearMap.ker ((specP d.QW (1 : ↥(GSpin d.QW)) :
+    (Fin d.m → F) →ₗ[F] (Fin d.m → F)) - 1)
+  have hdet : Continuous fun X : ↥(d.lieTorus (d.torusOf x)) =>
+      LinearMap.det ((adV d.QW (X : CliffordAlgebra d.QW)).restrict
+        (d.adV_mapsTo_movedSub_inf_ker (d.torusOf x).one_mem X)) :=
+    continuous_det_restrict_of_continuous (K := F) LinearMap.id Function.injective_id
+      (fun X : ↥(d.lieTorus (d.torusOf x)) => adV d.QW (X : CliffordAlgebra d.QW))
+      (fun v => (IsModuleTopology.continuous_of_linearMap
+        ((LinearMap.applyₗ v) ∘ₗ adV d.QW)).comp continuous_subtypeVal) K
+      (fun X => d.adV_mapsTo_movedSub_inf_ker (d.torusOf x).one_mem X)
+  have hfac : AEStronglyMeasurable (fun X : ↥(d.lieTorus (d.torusOf x)) =>
+      ((absF (LinearMap.det ((adV d.QW (X : CliffordAlgebra d.QW)).restrict
+        (d.adV_mapsTo_movedSub_inf_ker (d.torusOf x).one_mem X))) ^ (s - 1 / 2) : ℝ) : ℂ))
+      (d.measLieTorus (d.torusOf x)) :=
+    (Complex.measurable_ofReal.comp
+      ((continuous_absF.comp hdet).measurable.pow_const _)).aestronglyMeasurable
+  exact (h12.mul hfac).congr (Eventually.of_forall fun X =>
+    (d.gammaIntegrandLie_eq_mul ψ hx θ s X).symm)
+
+/-- **Absolute convergence of `m^Lie_{geom,s}` torus by torus** (Thesis Prop 12.1.1(i), proof,
+(12.1.10); BP Astérisque 418, (11.2.14), p. 244): for a quasi-character `θ` on `𝔤⁰(F)` with support
+compact modulo conjugation (neither `W` nor `V` a hyperbolic plane), `T = T_x`, `x ∈ Γ(G,H)` and
+`s > 0`, `X ↦ D^G(X)^{1/2} c_{θ,O_X}(X) Δ(X)^{s−1/2}` is integrable on `𝔱⁰(F)`
+(`integrable_gammaIntegrandLie_of_bound` with `aestronglyMeasurable_gammaIntegrandLie`,
+`exists_bound_gammaIntegrandLie` and `exists_isCompact_gammaIntegrandLie_eq_zero`). -/
+theorem integrable_gammaIntegrandLie (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
+    (hθ : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ) (hsupp : d.HasCompactSupportModConjLie θ)
+    {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt x) {s : ℝ} (hs : 0 < s) :
+    Integrable (fun X : ↥(d.lieTorus (d.torusOf x)) =>
+      d.gammaIntegrandLie ψ θ (d.torusOf x) s X) (d.measLieTorus (d.torusOf x)) := by
+  obtain ⟨K, hK, hK0⟩ := d.exists_isCompact_gammaIntegrandLie_eq_zero ψ hW hV hsupp hx
+  obtain ⟨C, hC⟩ := d.exists_bound_gammaIntegrandLie ψ hW hV hθ hsupp hx
+  exact d.integrable_gammaIntegrandLie_of_bound ψ hx hK
+    (d.aestronglyMeasurable_gammaIntegrandLie ψ hW hV hθ hx (1 / 2)) hC (hK0 (1 / 2)) hs
 
 end GGPData
 
