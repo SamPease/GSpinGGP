@@ -1,3 +1,11 @@
+/-
+Copyright (c) 2026 Samantha Pease. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+import GSpinGGP.TraceFormula.DescentDomainCore
+import GSpinGGP.Foundations.GSpinExp
+import GSpinGGP.GGP.LeviLie
+
 /-!
 # The descent domain at a semisimple `x`
 
@@ -10,22 +18,6 @@
   (from a good neighbourhood at `diag x`, Waldspurger 2010, §3.1, `waldspurger_goodNbhd`);
 * `exists_descentDomain`: the descent domain of Thesis Prop 12.1.1(i) (BP Astérisque 418, §11.2,
   p. 242), assembled from `exists_descentDomain_core` and the covering.
--//-
-Copyright (c) 2026 Samantha Pease. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
--/
-import GSpinGGP.TraceFormula.DescentDomainCore
-import GSpinGGP.Foundations.GSpinExp
-import GSpinGGP.GGP.LeviLie
-
-/-!
-# Splitting `x e^Y` near a semisimple `x`
-
-For `Y ∈ 𝔤_x` near `0`, `diag(x) e^Y = ι(y'') · diag(x) e` with `y'' ∈ G'_x` near `1` and `e`
-near `1` commuting with `diag x` and with the image of `C(W'_x) × C(V'_x)`
-(`eventually_exists_fixEmbed_mul_eq`): write `Y = Φ(Y') + Z` linearly in `Y`
-(`exists_commute_fixAmb_sub`, `𝔤_x = Φ(𝔤'_x) + 𝔠`), then `e^Y = Φ(e^{Y'}) e^Z`.  Ingredient
-for the covering in Thesis Prop 12.1.1(i) (BP Astérisque 418, §11.2, p. 242).
 -/
 
 noncomputable section

@@ -94,7 +94,7 @@ theorem exists_isClosed_centralizerDomain_torusOf {x : ↥(GSpin d.QW)}
             group
         _ = _ := rfl
     rw [hk]
-    exact mul_mem h1 (inv_mem (d.scalar_mem_torusOf' x c))
+    exact mul_mem h1 (inv_mem (d.scalar_mem_torusOf x c))
   refine ⟨U, hxU, hcl, hop, ?_, hsc, hW1, ?_, ?_⟩
   · exact hop.preimage (Continuous.subtype_mk continuous_subtypeVal fun t => t.2.1)
   · intro u hu huT
