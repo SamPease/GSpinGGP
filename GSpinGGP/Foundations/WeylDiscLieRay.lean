@@ -189,4 +189,57 @@ theorem eventually_weylDiscLie_add_smul (𝔤 : LieSubalgebra F A) {X Y : A} (hX
   rw [weylDiscLie_eq_adOn 𝔤 (hcY c), weylDiscLie_eq_adOn 𝔤 hX, hwl, ← hdim1, ← hdim2]
   exact hc
 
+/-- **`D^𝔤` is continuous along a commuting family with constant centralizer**: let `D : X → A` be
+continuous with values in `𝔤`, `D x₀` semisimple, every `D x` commuting with `D x₀`, and
+`𝔤_{D x} = 𝔤_{D x₀}` for `x` near `x₀`. Then `x ↦ D^𝔤(D x)` is continuous at `x₀`. With
+`L = ker ad(D x₀)` and `C = im ad(D x₀)`, `𝔤 = L ⊕ C`, `C` is `ad(D x)`-stable and `ker ad(D x) = L`
+near `x₀`, so `D^𝔤(D x) = |det(ad(D x)|_C)|_F` there (`trailingCoeff_charpoly_of_isCompl`), a
+continuous function of `x`, nonzero at `x₀`. (Lie-algebra form of `continuousOn_weylDisc_torusNat`.) -/
+theorem continuousAt_weylDiscLie_comp {X : Type*} [TopologicalSpace X] (𝔤 : LieSubalgebra F A)
+    {D : X → A} (hD : Continuous D) (hD𝔤 : ∀ x, D x ∈ 𝔤) {x₀ : X} (hss : IsSS F (D x₀))
+    (hcomm : ∀ x, Commute (D x) (D x₀))
+    (hcent : ∀ᶠ x in 𝓝 x₀, ∀ W ∈ 𝔤, Commute W (D x) ↔ Commute W (D x₀)) :
+    ContinuousAt (fun x => weylDiscLie 𝔤 (D x)) x₀ := by
+  classical
+  have := isTopologicalRing_of_moduleTopology F A
+  set V := 𝔤.toSubmodule
+  set N : X → Module.End F V := fun x => adOn 𝔤 (hD𝔤 x) with hNdef
+  have hS : (N x₀).IsSemisimple := isSemisimple_adOn 𝔤 (hD𝔤 x₀) hss
+  have hcommN : ∀ x, Commute (N x) (N x₀) := fun x => by
+    refine LinearMap.ext fun v => Subtype.ext ?_
+    have e : D x * D x₀ = D x₀ * D x := (hcomm x).eq
+    change D x * (D x₀ * (v : A) - v * D x₀) - (D x₀ * v - v * D x₀) * D x =
+      D x₀ * (D x * (v : A) - v * D x) - (D x * v - v * D x) * D x₀
+    calc D x * (D x₀ * (v : A) - v * D x₀) - (D x₀ * v - v * D x₀) * D x =
+          D x * D x₀ * v - D x * v * D x₀ - D x₀ * v * D x + v * (D x₀ * D x) := by noncomm_ring
+      _ = D x₀ * D x * v - D x * v * D x₀ - D x₀ * v * D x + v * (D x * D x₀) := by rw [e]
+      _ = D x₀ * (D x * (v : A) - v * D x) - (D x * v - v * D x) * D x₀ := by noncomm_ring
+  set L := LinearMap.ker (N x₀)
+  set C := LinearMap.range (N x₀)
+  have hcompl : IsCompl L C := isCompl_ker_range_of_isSemisimple hS
+  have hC : ∀ x, ∀ v ∈ C, N x v ∈ C := by
+    rintro x _ ⟨w, rfl⟩
+    exact ⟨N x w, (LinearMap.congr_fun (hcommN x).eq w).symm⟩
+  have hzero : ∀ x (v : V), N x v = 0 ↔ Commute (v : A) (D x) := fun x v => by
+    rw [← Subtype.coe_inj, coe_adOn, Submodule.coe_zero, sub_eq_zero]
+    exact ⟨fun h => h.symm, fun h => h.eq.symm⟩
+  have hker : ∀ᶠ x in 𝓝 x₀, LinearMap.ker (N x) = L := by
+    filter_upwards [hcent] with x hx
+    ext v
+    rw [LinearMap.mem_ker, LinearMap.mem_ker, hzero, hzero]
+    exact hx v v.property
+  have hdet : Continuous fun x => LinearMap.det ((N x).restrict (hC x)) := by
+    refine continuous_det_restrict_of_continuous V.subtype V.injective_subtype N (fun v => ?_) C hC
+    change Continuous fun x => D x * (v : A) - v * D x
+    exact (hD.mul continuous_const).sub (continuous_const.mul hD)
+  have hkey : ∀ x, LinearMap.ker (N x) = L → LinearMap.det ((N x).restrict (hC x)) ≠ 0 ∧
+      (LinearMap.charpoly (N x)).trailingCoeff =
+        (-1) ^ Module.finrank F C * LinearMap.det ((N x).restrict (hC x)) :=
+    fun x hx => trailingCoeff_charpoly_of_isCompl hcompl hx (hC x)
+  refine continuousAt_of_eventually_eq_absF hdet.continuousAt (hkey x₀ rfl).1 ?_
+  filter_upwards [hker] with x hx
+  rw [weylDiscLie_eq_adOn 𝔤 (hD𝔤 x)]
+  change absF _ = absF (LinearMap.charpoly (N x)).trailingCoeff
+  rw [(hkey x hx).2, absF_neg_one_pow_mul]
+
 end GSpinGGP
