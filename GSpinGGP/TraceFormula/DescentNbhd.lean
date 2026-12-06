@@ -506,7 +506,7 @@ theorem exists_isLieDescentNbhd (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.
     have hι : Topology.IsEmbedding ι := (Topology.IsEmbedding.subtypeVal.of_comp_iff).1 h2
     exact Topology.IsEmbedding.subtypeVal.comp (e₁.isEmbedding.comp hι)
   refine ⟨ω, Set.range f, ⟨d.isOpen_projLie0 K hω₂o,
-    d.isClosed_projLie0 hK (isClosed_of_subset_lie d hω₂lie hω₂c),
+    d.isClosed_projLie0 hK (isClosed_of_subset_lieSubalgebra d d.lie hω₂lie hω₂c),
     ⟨0, mem_of_mem_nhds hK0, by
       show d.cenAlg 0 + ((0 : ↥d.lieZero) : d.ambient) ∈ ω₂
       rw [map_zero, zero_add]; exact h0ω₂⟩,
