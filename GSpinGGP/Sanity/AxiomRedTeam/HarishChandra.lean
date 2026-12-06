@@ -244,8 +244,8 @@ theorem toyD_goodNbhd_smoke (x : ↥(𝕋).G) (hx : IsSS F ((x : (𝕋).ambient�
 
 /-- **The `G_x`-domain clause of `waldspurger_goodNbhd` at `toyD`**: there `Z_G(x)(F) = G(F)` (the
 toy group is abelian), so the clause says that `E = exp(ω)` is open and closed in `G(F)`; with
-`1 ∈ E` and `E ⊆ exp(𝔤)` this is true in the toy group (e.g. `exp` of a small lattice), and nothing
-false follows. -/
+`1 ∈ E` and `E ⊆ exp(𝔤)` this is consistent with the toy group (e.g. `exp` of a small lattice);
+it is derived from the axiom, not verified without it. -/
 theorem toyD_goodNbhd_exp_clopen (x : ↥(𝕋).G) (hx : IsSS F ((x : (𝕋).ambientˣ) : (𝕋).ambient))
     {ω₀ : Set (𝕋).ambient} (hω₀ : ω₀ ∈ 𝓝 (0 : (𝕋).ambient)) :
     ∃ E : Set ↥(𝕋).G, (1 : ↥(𝕋).G) ∈ E ∧ IsOpen E ∧ IsClosed E ∧
