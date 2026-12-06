@@ -15,3 +15,4 @@ GSpinGGP.tits_iwasawa_specialStab
 GSpinGGP.waldspurger2010_lemme_6_1_exists_thetaF
 GSpinGGP.cartier_admissible_leviQuot
 GSpinGGP.casselman_isFiniteLength_smoothInd
+GSpinGGP.bp_sqrt_weylDiscLie_mul_locallyBounded

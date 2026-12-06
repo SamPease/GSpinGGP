@@ -72,37 +72,26 @@ theorem adV_mapsTo_movedSub_inf_ker {x t₀ : ↥(GSpin d.QW)} (ht₀ : t₀ ∈
   exact ⟨d.mapsTo_movedSub_of_commute (commute_specP_adV d.QW hXg (X.2.2.1 x hxT)) v hv1,
     mapsTo_ker_sub_one_of_commute (commute_specP_adV d.QW hXg (X.2.2.1 t₀ ht₀)) v hv2⟩
 
--- the elaboration of the many restricted endomorphisms of `K` and the transport to `F^n` is slow
+-- the elaboration of the many restricted endomorphisms of `K` is slow
 set_option maxHeartbeats 800000 in
-/-- **The Lie-algebra estimate at `t₀ ∈ T_x`** (own work: the Lie-algebra step behind Thesis
-Prop 12.1.1(i), whose proof of (12.1.2) cites BP Astérisque 418, Lemma B.1.2(i)): for `x ∈ Γ(G,H)`,
-`t₀ ∈ T_x` and `a > −1/2`, the function `X ↦ |det(ad X |_{K})|_F^a` on `𝔱⁰(F) = Lie(T_x)`, where
-`K = W''_x ∩ ker(P(t₀) − 1)`, is locally integrable for an additive Haar measure.
-
-Informal argument (over `F̄`, in the spirit of BP Lemma B.1.2(ii); not the route formalized):
-`W''_x` has a basis `e_i, f_i` (`1 ≤ i ≤ n = dim W''_x/2`) on which `𝔱⁰` acts by
-`ad X e_i = μ_i(X) e_i`, `ad X f_i = −μ_i(X) f_i` with `μ_1, …, μ_n` linearly independent, and
-`K ⊗ F̄` is spanned by the `e_i, f_i` with `λ_i(t₀) = 1`; so `det(ad X|_K) = ∏_{i ∈ I} (−μ_i(X)²)`
-and the claim is B.1.2(ii) for the forms `μ_i`, `i ∈ I`, at `s′ = 2a + 1 > 0` (each `μ_i` counted
-twice).  The linear independence of the `μ_i` (maximality of `T_x` in `GSpin(W''_x)`) comes from
-the commutativity conjunct of `IsGammaElt`, which is essential: for `W''_x` split of dimension `4`
-and `P(x)` with eigenvalues `λ, λ, λ⁻¹, λ⁻¹`, the analogous `𝔱⁰` would be `1`-dimensional and the
-integrand `|μ|^{4a}`, not locally integrable for `a ∈ (−1/2, −1/4]`.  The bound `a > −1/2` is sharp
-(an anisotropic plane gives `|μ|^{2a}`).
-
-Proof formalized here (over `F`, without eigencharacters): there is `Z ∈ 𝔱⁰` with `ker (ad Z) =
-W'_x` whose commutant commutes with `P(x)` (`exists_regular_movedCent`, lifted to `𝔱⁰` by
-`exists_mem_lieTorus_adV_eq`).  Then `Y = ad Z` is semisimple and injective on `K`; its commutant on
-`W''_x = im Y` is commutative (`commClause_iff_squarefree`: `𝔱⁰` is abelian), hence so is its
-commutant on `K` (`commute_restrict_of_commute`); every `ad X`, `X ∈ 𝔱⁰`, commutes with `Y`; and the
-odd powers `Y^{2k+1}` are skew, commute with `P(x)` and kill `W'_x`, so they are `ad` of elements of
-`𝔱⁰`.  `locallyIntegrable_absF_det_rpow_of_odd_pow` applies (after transporting `𝔱⁰` to `F^n`). -/
-theorem locallyIntegrable_absF_det_adV_rpow {x t₀ : ↥(GSpin d.QW)} (hx : d.IsGammaElt x)
-    (ht₀ : t₀ ∈ d.torusOf x) {a : ℝ} (ha : -(1 / 2) < a)
-    (μ : Measure ↥(d.lieTorus (d.torusOf x))) [μ.IsAddHaarMeasure] :
-    LocallyIntegrable (fun X : ↥(d.lieTorus (d.torusOf x)) =>
-      absF (LinearMap.det ((adV d.QW (X : CliffordAlgebra d.QW)).restrict
-        (d.adV_mapsTo_movedSub_inf_ker ht₀ X))) ^ a) μ := by
+/-- **The odd-power structure of `𝔱⁰` on `K = W''_x ∩ ker(P(t₀) − 1)`** (the input of
+`locallyIntegrable_absF_det_rpow_of_odd_pow` in `locallyIntegrable_absF_det_adV_rpow`): for
+`x ∈ Γ(G,H)` and `t₀ ∈ T_x` there is a semisimple injective endomorphism `A` of `K` with
+commutative commutant, commuting with every `ad X|_K`, `X ∈ 𝔱⁰(F)`, whose odd powers are of the
+form `ad X|_K`.  `A = ad Z|_K` for a regular `Z ∈ 𝔱⁰` (see
+`locallyIntegrable_absF_det_adV_rpow`). -/
+theorem exists_oddPow_adV_restrict {x t₀ : ↥(GSpin d.QW)} (hx : d.IsGammaElt x)
+    (ht₀ : t₀ ∈ d.torusOf x) :
+    ∃ A : Module.End F ↥(movedSub x ⊓
+        LinearMap.ker ((specP d.QW t₀ : (Fin d.m → F) →ₗ[F] (Fin d.m → F)) - 1)),
+      A.IsSemisimple ∧ Function.Injective A ∧
+      (∀ g g' : Module.End F _, Commute A g → Commute A g' → Commute g g') ∧
+      (∀ X : ↥(d.lieTorus (d.torusOf x)),
+        Commute A ((adV d.QW (X : CliffordAlgebra d.QW)).restrict
+          (d.adV_mapsTo_movedSub_inf_ker ht₀ X))) ∧
+      ∀ k : ℕ, ∃ X : ↥(d.lieTorus (d.torusOf x)),
+        (adV d.QW (X : CliffordAlgebra d.QW)).restrict (d.adV_mapsTo_movedSub_inf_ker ht₀ X) =
+          A ^ (2 * k + 1) := by
   classical
   set K := movedSub x ⊓ LinearMap.ker ((specP d.QW t₀ : (Fin d.m → F) →ₗ[F] (Fin d.m → F)) - 1)
   set Px : Module.End F (Fin d.m → F) := (specP d.QW x : (Fin d.m → F) →ₗ[F] (Fin d.m → F))
@@ -149,11 +138,6 @@ theorem locallyIntegrable_absF_det_adV_rpow {x t₀ : ↥(GSpin d.QW)} (hx : d.I
     omega
   -- the family on `K`
   have hKY : ∀ v ∈ K, Y v ∈ K := hYdef ▸ d.adV_mapsTo_movedSub_inf_ker ht₀ ⟨Z, hZT⟩
-  let ρ : ↥(d.lieTorus (d.torusOf x)) →ₗ[F] Module.End F K :=
-    { toFun := fun X => (adV d.QW (X : CliffordAlgebra d.QW)).restrict
-        (d.adV_mapsTo_movedSub_inf_ker ht₀ X)
-      map_add' := fun X X' => LinearMap.ext fun u => Subtype.ext (by simp)
-      map_smul' := fun c X => LinearMap.ext fun u => Subtype.ext (by simp) }
   set A := Y.restrict hKY
   have hAss : Module.End.IsSemisimple A := hYss.restrict (fun v hv => hKY v hv)
   have hAinj : Function.Injective A := by
@@ -180,17 +164,52 @@ theorem locallyIntegrable_absF_det_adV_rpow {x t₀ : ↥(GSpin d.QW)} (hx : d.I
       commute_of_squarefree_charpoly hsq hg hg'
     exact fun g g' hg hg' => commute_restrict_of_commute hYss hU hKY
       (fun v hv => hrange ▸ hv.1) hUc hg hg'
-  have hρA : ∀ X, Commute A (ρ X) := by
-    intro X
-    have h := d.commute_adV_of_mem_lieTorus hx hZT X.2
+  refine ⟨A, hAss, hAinj, hAc, fun X => ?_, fun k => ?_⟩
+  · have h := d.commute_adV_of_mem_lieTorus hx hZT X.2
     rw [← hYdef] at h
     exact LinearMap.restrict_commute h hKY (d.adV_mapsTo_movedSub_inf_ker ht₀ X)
-  have hρodd : ∀ k : ℕ, A ^ (2 * k + 1) ∈ LinearMap.range ρ := by
-    intro k
-    obtain ⟨X, hX, hXad⟩ := hodd k
+  · obtain ⟨X, hX, hXad⟩ := hodd k
     refine ⟨⟨X, hX⟩, LinearMap.ext fun u => Subtype.ext ?_⟩
     change adV d.QW X u = ((A ^ (2 * k + 1)) u : Fin d.m → F)
     rw [hXad, Module.End.pow_restrict, LinearMap.coe_restrict_apply]
+
+/-- **The Lie-algebra estimate at `t₀ ∈ T_x`** (own work: the Lie-algebra step behind Thesis
+Prop 12.1.1(i), whose proof of (12.1.2) cites BP Astérisque 418, Lemma B.1.2(i)): for `x ∈ Γ(G,H)`,
+`t₀ ∈ T_x` and `a > −1/2`, the function `X ↦ |det(ad X |_{K})|_F^a` on `𝔱⁰(F) = Lie(T_x)`, where
+`K = W''_x ∩ ker(P(t₀) − 1)`, is locally integrable for an additive Haar measure.
+
+Informal argument (over `F̄`, in the spirit of BP Lemma B.1.2(ii); not the route formalized):
+`W''_x` has a basis `e_i, f_i` (`1 ≤ i ≤ n = dim W''_x/2`) on which `𝔱⁰` acts by
+`ad X e_i = μ_i(X) e_i`, `ad X f_i = −μ_i(X) f_i` with `μ_1, …, μ_n` linearly independent, and
+`K ⊗ F̄` is spanned by the `e_i, f_i` with `λ_i(t₀) = 1`; so `det(ad X|_K) = ∏_{i ∈ I} (−μ_i(X)²)`
+and the claim is B.1.2(ii) for the forms `μ_i`, `i ∈ I`, at `s′ = 2a + 1 > 0` (each `μ_i` counted
+twice).  The linear independence of the `μ_i` (maximality of `T_x` in `GSpin(W''_x)`) comes from
+the commutativity conjunct of `IsGammaElt`, which is essential: for `W''_x` split of dimension `4`
+and `P(x)` with eigenvalues `λ, λ, λ⁻¹, λ⁻¹`, the analogous `𝔱⁰` would be `1`-dimensional and the
+integrand `|μ|^{4a}`, not locally integrable for `a ∈ (−1/2, −1/4]`.  The bound `a > −1/2` is sharp
+(an anisotropic plane gives `|μ|^{2a}`).
+
+Proof formalized here (over `F`, without eigencharacters): there is `Z ∈ 𝔱⁰` with `ker (ad Z) =
+W'_x` whose commutant commutes with `P(x)` (`exists_regular_movedCent`, lifted to `𝔱⁰` by
+`exists_mem_lieTorus_adV_eq`).  Then `Y = ad Z` is semisimple and injective on `K`; its commutant on
+`W''_x = im Y` is commutative (`commClause_iff_squarefree`: `𝔱⁰` is abelian), hence so is its
+commutant on `K` (`commute_restrict_of_commute`); every `ad X`, `X ∈ 𝔱⁰`, commutes with `Y`; and the
+odd powers `Y^{2k+1}` are skew, commute with `P(x)` and kill `W'_x`, so they are `ad` of elements of
+`𝔱⁰`.  `locallyIntegrable_absF_det_rpow_of_odd_pow` applies (after transporting `𝔱⁰` to `F^n`). -/
+theorem locallyIntegrable_absF_det_adV_rpow {x t₀ : ↥(GSpin d.QW)} (hx : d.IsGammaElt x)
+    (ht₀ : t₀ ∈ d.torusOf x) {a : ℝ} (ha : -(1 / 2) < a)
+    (μ : Measure ↥(d.lieTorus (d.torusOf x))) [μ.IsAddHaarMeasure] :
+    LocallyIntegrable (fun X : ↥(d.lieTorus (d.torusOf x)) =>
+      absF (LinearMap.det ((adV d.QW (X : CliffordAlgebra d.QW)).restrict
+        (d.adV_mapsTo_movedSub_inf_ker ht₀ X))) ^ a) μ := by
+  classical
+  obtain ⟨A, hAss, hAinj, hAc, hρA, hρodd⟩ := d.exists_oddPow_adV_restrict hx ht₀
+  set K := movedSub x ⊓ LinearMap.ker ((specP d.QW t₀ : (Fin d.m → F) →ₗ[F] (Fin d.m → F)) - 1)
+  let ρ : ↥(d.lieTorus (d.torusOf x)) →ₗ[F] Module.End F K :=
+    { toFun := fun X => (adV d.QW (X : CliffordAlgebra d.QW)).restrict
+        (d.adV_mapsTo_movedSub_inf_ker ht₀ X)
+      map_add' := fun X X' => LinearMap.ext fun u => Subtype.ext (by simp)
+      map_smul' := fun c X => LinearMap.ext fun u => Subtype.ext (by simp) }
   -- transport to `F^n`
   letI := isTopologicalRing_of_moduleTopology F (CliffordAlgebra d.QW)
   haveI := t2Space_of_moduleTopology F (CliffordAlgebra d.QW)
@@ -210,7 +229,7 @@ theorem locallyIntegrable_absF_det_adV_rpow {x t₀ : ↥(GSpin d.QW)} (hx : d.I
     (ρ ∘ₗ e.symm.toLinearMap) hAss hAinj hAc (fun w => hρA _)
     (fun k => by
       obtain ⟨X, hX⟩ := hρodd k
-      exact ⟨e X, by simpa using hX⟩) ha
+      exact ⟨e X, by simpa [ρ] using hX⟩) ha
   have := (locallyIntegrable_map_homeomorph e.toHomeomorph).mp key
   simpa [Function.comp_def, ρ] using this
 

@@ -34,6 +34,8 @@ import GSpinGGP.Foundations.ExpHaarScalarFree
 import GSpinGGP.Foundations.ExpDet
 import GSpinGGP.Foundations.ExpSubOneDet
 import GSpinGGP.Foundations.WeylDiscExp
+import GSpinGGP.Foundations.WeylDiscLieRay
+import GSpinGGP.Foundations.CharpolyProper
 import GSpinGGP.Foundations.WeylDiscNear
 import GSpinGGP.Foundations.TorusIntegrability
 import GSpinGGP.Foundations.CharpolyScale
@@ -150,6 +152,7 @@ import GSpinGGP.TraceFormula.LuoTransfer
 import GSpinGGP.TraceFormula.LuoGamma
 import GSpinGGP.TraceFormula.LuoWeyl
 import GSpinGGP.TraceFormula.LuoClass
+import GSpinGGP.TraceFormula.DescentDomain
 import GSpinGGP.TraceFormula.DescentNbhd
 import GSpinGGP.TraceFormula.LiftLie
 import GSpinGGP.TraceFormula.LieDescent
@@ -181,6 +184,8 @@ import GSpinGGP.TraceFormula.LieQCScale
 import GSpinGGP.TraceFormula.LieTorusScale
 import GSpinGGP.TraceFormula.LieTorusDims
 import GSpinGGP.TraceFormula.LieTorusFinrank
+import GSpinGGP.TraceFormula.LieTorusIntegrability
+import GSpinGGP.TraceFormula.LieGermBound
 import GSpinGGP.TraceFormula.LieTorusRank
 import GSpinGGP.TraceFormula.CThetaTransport
 import GSpinGGP.TraceFormula.JHatCentral
@@ -370,6 +375,7 @@ import GSpinGGP.Sanity.Witnesses
 import GSpinGGP.Sanity.NilpotentOrbit
 import GSpinGGP.Sanity.InducedOrbit
 import GSpinGGP.Sanity.LieAudit
+import GSpinGGP.Sanity.LieGermBoundAudit
 import GSpinGGP.Sanity.LieScaleAudit
 import GSpinGGP.Sanity.LieDescentAudit
 import GSpinGGP.Sanity.InvariantSetsAudit
