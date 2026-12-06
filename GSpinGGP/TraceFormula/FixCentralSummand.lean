@@ -36,6 +36,11 @@ Let `x ∈ GSpin(W)(F)` be semisimple with `W'_x` nondegenerate, `d' = d.restric
 * `exists_isOrbitMeasure_isJHat_map_fixAmb`: orbit measures and `ĵ` exist on `(G_g, 𝔪)`, through a
   `CentralizerIso` with `(G'_x, 𝔤'_x)` at `h'`; `jHat_eq_of_central_fixAmb'` is then unconditional.
 * `exists_isOrbitMeasure_isJHat_smul`: existence passes from `b` to `c b`.
+* `exists_centralizerIso_fixAmb`: a `CentralizerIso` from `(G_g, 𝔪)` (at `1`) to `(G'_{h'}, 𝔤'_{h'})`
+  for the forms `b` and `2^k b'`, inverse to `Φ` on `𝔪`.
+* `jHat_eq_jHat_fixAmb`: the chain `ĵ_{𝔥, b}(O, Z + Φ(Y')) = ĵ_{𝔤'_{h'}, b'}(2^k E O', Y')
+  = |2^k|_F^{δ/2} ĵ_{𝔤'_{h'}, b'}(E O', 2^k Y')` for `Z ∈ 𝔥 ∩ 𝔪^⊥`, with `E` the orbit bijection
+  induced by `Φ⁻¹` and `δ` the dimension of `E O'`.
 
 With `toSubmodule_eq_inf_orthogonal_sup`, these are the hypotheses `hsum`, `hdisj`, `horth`, `hcen`,
 `hss` and `hnd𝔪` of `jHat_eq_of_central_in` for `𝔷 = 𝔥 ∩ 𝔪^⊥` (Thesis §6.5 and Prop 12.1.1(i);
@@ -628,36 +633,33 @@ theorem exists_units_of_mem_grpCentralizer_fixEmbed_mul
     (((s : ↥d.G) : d.ambientˣ) : d.ambient), ?_, hs⟩
   exact congrArg (fun q : ↥d.G => ((q : d.ambientˣ) : d.ambient)) e
 
+
 set_option maxHeartbeats 400000 in
 -- the heartbeats are spent on one anonymous `CentralizerIso` instance (two ambient algebras)
 open Classical in
-/-- **Orbit measures and `ĵ` exist on `(G_g, Φ(𝔤'_{h'}))`** at `g = fixEmbed(h') · diag u`, for the
-trace form of `d`. `(G_g, Φ(𝔤'_{h'}))` at `1` and `(G'_x, 𝔤'_x)` at `h'` are isomorphic descent data
-for the forms `b` and `2^k b'` (`CentralizerIso`): on Lie algebras a linear left inverse of `Φ`
-(`bilin_fixAmb`, `map_expA_of_leftInverse`); on groups `g ↦ a'`, with `g = fixEmbed(a') · s` as in
-`exists_fixEmbed_mul_of_commute_fixEmbed_mul` (any such choice: conjugation by `g` on `Φ(𝔤'_{h'})`
-is conjugation by `a'`), taking `a'` itself on `fixEmbed(G'_{h'})`. Existence at `(d', h')` is
-`hc_exists_isOrbitMeasure_isJHat`; it passes to `2^k b'` (`exists_isOrbitMeasure_isJHat_smul`) and
-then across the isomorphism (`CentralizerIso.exists_isOrbitMeasure_isJHat_iff`). -/
-theorem exists_isOrbitMeasure_isJHat_map_fixAmb (ψ : NontrivialAddChar F)
+/-- **The descent data `(G_g, Φ(𝔤'_{h'}))` at `1` and `(G'_x, 𝔤'_x)` at `h'` are isomorphic**, for
+the forms `b` and `2^k b'` (`k = dim W − dim W'_x`): a `CentralizerIso` whose linear map is a left
+inverse of `Φ`. On Lie algebras `bilin_fixAmb`, `map_expA_of_leftInverse`; on groups `g ↦ a'`, with
+`g = fixEmbed(a') · s` as in `exists_fixEmbed_mul_of_commute_fixEmbed_mul` (any such choice:
+conjugation by `g` on `Φ(𝔤'_{h'})` is conjugation by `a'`), taking `a'` itself on
+`fixEmbed(G'_{h'})`. -/
+theorem exists_centralizerIso_fixAmb
     (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) (h' : ↥(d').G)
     {u : ↥(GSpin d.QW)} (hfu : fixedSub u = fixedSub x) (huΓ : d.IsGammaElt u)
     (hcent : ∀ g : ↥d.G, g * (d.fixEmbed hx h' * d.diag u) = (d.fixEmbed hx h' * d.diag u) * g →
-      g * d.diag x = d.diag x * g)
-    (hss : IsSS F (((h' : ↥(d').G) : (d').ambientˣ) : (d').ambient))
-    (O : NilOrbit (grpCentralizer d.G ((d.fixEmbed hx h' * d.diag u : ↥d.G) : d.ambientˣ))
-      ((lieCentralizer (d').lie (((h' : ↥(d').G) : (d').ambientˣ) :
-        (d').ambient)).map (Φ).toLieHom)) :
-    (∃ μ, IsOrbitMeasure _ _ d.bilin ψ O μ) ∧ ∃ j, IsJHat _ _ d.bilin ψ O j := by
-  revert O
+      g * d.diag x = d.diag x * g) :
+    ∃ ι : CentralizerIso
+        (grpCentralizer d.G ((d.fixEmbed hx h' * d.diag u : ↥d.G) : d.ambientˣ))
+        ((lieCentralizer (d').lie (((h' : ↥(d').G) : (d').ambientˣ) :
+          (d').ambient)).map (Φ).toLieHom) d.bilin (d').G (d').lie
+        (((2 : F) ^ (d.m - d.fixDim x)) • (d').bilin) 1 ((h' : ↥(d').G) : (d').ambientˣ),
+      ∀ Y, ι.lin (Φ Y) = Y := by
   set G₀ := grpCentralizer d.G ((d.fixEmbed hx h' * d.diag u : ↥d.G) : d.ambientˣ) with hG₀
   set H : (d').ambientˣ := ((h' : ↥(d').G) : (d').ambientˣ) with hH
   set 𝔫 := lieCentralizer (d').lie (H : (d').ambient) with h𝔫
   set 𝔪 := 𝔫.map (Φ).toLieHom with h𝔪
   set c : F := 2 ^ (d.m - d.fixDim x) with hc
   have hc0 : c ≠ 0 := pow_ne_zero _ two_ne_zero
-  have hG𝔪 : ∀ g ∈ G₀, ∀ Y ∈ 𝔪, (g : d.ambient) * Y * (↑g⁻¹ : d.ambient) ∈ 𝔪 :=
-    fun g hg Y hY => d.conj_mem_map_lieCentralizer_fixAmb hx hxss h' hfu hcent hg hY
   have hinj := d.fixAmb_injective hx
   obtain ⟨r, hr⟩ := (Φ).toLinearMap.exists_leftInverse_of_injective
     (LinearMap.ker_eq_bot.mpr hinj)
@@ -702,7 +704,7 @@ theorem exists_isOrbitMeasure_isJHat_map_fixAmb (ψ : NontrivialAddChar F)
       rw [hs, mul_assoc (Φ a) s, (hsc Y).eq, ← mul_assoc (Φ a), ← map_mul,
         ← mul_assoc (Φ (a * Y * ai)) (Φ a) s, e2]
     rw [hkey, mul_assoc, Units.mul_inv, mul_one]
-  have ι : CentralizerIso G₀ 𝔪 d.bilin (d').G (d').lie (c • (d').bilin) 1 H :=
+  refine ⟨
     { lin := r
       bijOn := by
         refine ⟨fun X hX => ?_, fun X hX X' hX' e => ?_, fun Y hY => ?_⟩
@@ -783,7 +785,39 @@ theorem exists_isOrbitMeasure_isJHat_map_fixAmb (ψ : NontrivialAddChar F)
         obtain ⟨Y, -, rfl⟩ := hex hX
         change r ((g : d.ambient) * Φ Y * (↑g⁻¹ : d.ambient)) =
           (grp g : (d').ambient) * r (Φ Y) * (↑(grp g)⁻¹ : (d').ambient)
-        rw [hconj g hg Y, hrΦ, hrΦ] }
+        rw [hconj g hg Y, hrΦ, hrΦ] }, hrΦ⟩
+
+set_option maxHeartbeats 400000 in
+-- the heartbeats are spent on one anonymous `CentralizerIso` instance (two ambient algebras)
+open Classical in
+/-- **Orbit measures and `ĵ` exist on `(G_g, Φ(𝔤'_{h'}))`** at `g = fixEmbed(h') · diag u`, for the
+trace form of `d`. `(G_g, Φ(𝔤'_{h'}))` at `1` and `(G'_x, 𝔤'_x)` at `h'` are isomorphic descent data
+for the forms `b` and `2^k b'` (`CentralizerIso`): on Lie algebras a linear left inverse of `Φ`
+(`bilin_fixAmb`, `map_expA_of_leftInverse`); on groups `g ↦ a'`, with `g = fixEmbed(a') · s` as in
+`exists_fixEmbed_mul_of_commute_fixEmbed_mul` (any such choice: conjugation by `g` on `Φ(𝔤'_{h'})`
+is conjugation by `a'`), taking `a'` itself on `fixEmbed(G'_{h'})`. Existence at `(d', h')` is
+`hc_exists_isOrbitMeasure_isJHat`; it passes to `2^k b'` (`exists_isOrbitMeasure_isJHat_smul`) and
+then across the isomorphism (`CentralizerIso.exists_isOrbitMeasure_isJHat_iff`). -/
+theorem exists_isOrbitMeasure_isJHat_map_fixAmb (ψ : NontrivialAddChar F)
+    (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) (h' : ↥(d').G)
+    {u : ↥(GSpin d.QW)} (hfu : fixedSub u = fixedSub x) (huΓ : d.IsGammaElt u)
+    (hcent : ∀ g : ↥d.G, g * (d.fixEmbed hx h' * d.diag u) = (d.fixEmbed hx h' * d.diag u) * g →
+      g * d.diag x = d.diag x * g)
+    (hss : IsSS F (((h' : ↥(d').G) : (d').ambientˣ) : (d').ambient))
+    (O : NilOrbit (grpCentralizer d.G ((d.fixEmbed hx h' * d.diag u : ↥d.G) : d.ambientˣ))
+      ((lieCentralizer (d').lie (((h' : ↥(d').G) : (d').ambientˣ) :
+        (d').ambient)).map (Φ).toLieHom)) :
+    (∃ μ, IsOrbitMeasure _ _ d.bilin ψ O μ) ∧ ∃ j, IsJHat _ _ d.bilin ψ O j := by
+  revert O
+  set G₀ := grpCentralizer d.G ((d.fixEmbed hx h' * d.diag u : ↥d.G) : d.ambientˣ) with hG₀
+  set H : (d').ambientˣ := ((h' : ↥(d').G) : (d').ambientˣ) with hH
+  set 𝔫 := lieCentralizer (d').lie (H : (d').ambient) with h𝔫
+  set 𝔪 := 𝔫.map (Φ).toLieHom with h𝔪
+  set c : F := 2 ^ (d.m - d.fixDim x) with hc
+  have hc0 : c ≠ 0 := pow_ne_zero _ two_ne_zero
+  have hG𝔪 : ∀ g ∈ G₀, ∀ Y ∈ 𝔪, (g : d.ambient) * Y * (↑g⁻¹ : d.ambient) ∈ 𝔪 :=
+    fun g hg Y hY => d.conj_mem_map_lieCentralizer_fixAmb hx hxss h' hfu hcent hg hY
+  obtain ⟨ι, -⟩ := d.exists_centralizerIso_fixAmb hx hxss h' hfu huΓ hcent
   -- existence at `(d', h')`, for `2^k b'`
   have hGd' : ∀ g ∈ (d').G, ∀ Y ∈ (d').lie, (g : (d').ambient) * Y * (↑g⁻¹ : (d').ambient) ∈
       (d').lie := (d').conj_mem_lie_of_mem
@@ -804,7 +838,7 @@ theorem exists_isOrbitMeasure_isJHat_map_fixAmb (ψ : NontrivialAddChar F)
   intro O
   have hG1 : grpCentralizer G₀ 1 = G₀ := grpCentralizer_one G₀
   have h𝔪1 : lieCentralizer 𝔪 ((1 : d.ambientˣ) : d.ambient) = 𝔪 := by
-    ext X; exact h1 X
+    ext X; exact mem_lieCentralizer_units_one
   set O₁ := (nilOrbitCongr hG1 h𝔪1).symm O with hO₁
   have hsrc := (ι.exists_isOrbitMeasure_isJHat_iff hG𝔪 ψ hu' O₁).mp (hex' _)
   have := (exists_isOrbitMeasure_nilOrbitCongr_iff hG1 h𝔪1 d.bilin ψ O₁).mpr hsrc
@@ -840,6 +874,149 @@ theorem jHat_eq_of_central_fixAmb' (ψ : NontrivialAddChar F)
     jHat _ _ d.bilin ψ O (Z + Y₀) = jHat _ _ d.bilin ψ O' Y₀ := by
   obtain ⟨hμ', hj'⟩ := d.exists_isOrbitMeasure_isJHat_map_fixAmb hx ψ hxss h' hfu huΓ hcent hss O'
   exact d.jHat_eq_of_central_fixAmb hx ψ hxss h' hu hfu huΓ hcent hss hOO' hμ' hj' hZ hY₀ hreg
+
+set_option maxHeartbeats 800000 in
+-- the statement and the chain unify several large centralizer types of the two ambient algebras
+/-- **The `ĵ` chain at `g = fixEmbed(h') · diag u`**: with `𝔥 = 𝔤_g`, `𝔪 = Φ(𝔤'_{h'})`,
+`𝔷 = 𝔥 ∩ 𝔪^⊥` and `c = 2^k`, `k = dim W − dim W'_x` (so `b(Φ X, Φ Y) = c b'(X, Y)`), there is a
+bijection `E : Nil(G_g, 𝔪) ≃ Nil(G'_{h'}, 𝔤'_{h'})` with `Y ∈ E O'` whenever `Φ(Y) ∈ O'`, such
+that for `Y' ∈ 𝔤'_{h'}` regular semisimple, `Z ∈ 𝔷` with `Z + Φ(Y')` regular semisimple in `𝔥`,
+and orbits `O ⊆ 𝔥`, `O' ⊆ 𝔪` with the same elements:
+* `ĵ_{𝔥, b}(O, Z + Φ(Y')) = ĵ_{𝔤'_{h'}, b'}(c E O', Y')`;
+* `ĵ_{𝔥, b}(O, Z + Φ(Y')) = |c|_F^{δ/2} ĵ_{𝔤'_{h'}, b'}(E O', c Y')`, where
+  `δ = dim 𝔤'_{h'} − dim (𝔤'_{h'})_{X₀}` for any `X₀ ∈ E O'` (BP (1.8.5), `jHat_smul_of_mem`).
+Chain: `jHat_eq_of_central_fixAmb'`; `CentralizerIso.jHat_map` for `exists_centralizerIso_fixAmb`
+(forms `b` and `c b'`); `jHat_scale` from `c b'` to `b'`. -/
+theorem jHat_eq_jHat_fixAmb (ψ : NontrivialAddChar F)
+    (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) (h' : ↥(d').G)
+    {u : ↥(GSpin d.QW)} (hu : u ∈ d.torusOf x) (hfu : fixedSub u = fixedSub x)
+    (huΓ : d.IsGammaElt u)
+    (hcent : ∀ g : ↥d.G, g * (d.fixEmbed hx h' * d.diag u) = (d.fixEmbed hx h' * d.diag u) * g →
+      g * d.diag x = d.diag x * g)
+    (hss : IsSS F (((h' : ↥(d').G) : (d').ambientˣ) : (d').ambient)) :
+    ∃ E : NilOrbit (grpCentralizer d.G ((d.fixEmbed hx h' * d.diag u : ↥d.G) : d.ambientˣ))
+        ((lieCentralizer (d').lie (((h' : ↥(d').G) : (d').ambientˣ) :
+          (d').ambient)).map (Φ).toLieHom) ≃
+      NilOrbit (grpCentralizer (d').G ((h' : ↥(d').G) : (d').ambientˣ))
+        (lieCentralizer (d').lie (((h' : ↥(d').G) : (d').ambientˣ) : (d').ambient)),
+      (∀ O' (Y : (d').ambient), Y ∈ lieCentralizer (d').lie
+          (((h' : ↥(d').G) : (d').ambientˣ) : (d').ambient) →
+        Φ Y ∈ (Subtype.val '' nilOrbitSet O' : Set d.ambient) →
+        Y ∈ (Subtype.val '' nilOrbitSet (E O') : Set _)) ∧
+      ∀ (O : NilOrbit (grpCentralizer d.G ((d.fixEmbed hx h' * d.diag u : ↥d.G) : d.ambientˣ))
+          (lieCentralizer d.lie (((d.fixEmbed hx h' * d.diag u : ↥d.G) : d.ambientˣ) :
+            d.ambient))) O',
+        (Subtype.val '' nilOrbitSet O : Set d.ambient) = Subtype.val '' nilOrbitSet O' →
+        ∀ {Z Y' : _},
+        Z ∈ (lieCentralizer d.lie
+            (((d.fixEmbed hx h' * d.diag u : ↥d.G) : d.ambientˣ) : d.ambient)).toSubmodule ⊓
+          d.bilin.orthogonal ((lieCentralizer (d').lie (((h' : ↥(d').G) : (d').ambientˣ) :
+            (d').ambient)).map (Φ).toLieHom).toSubmodule →
+        Y' ∈ lieCentralizer (d').lie (((h' : ↥(d').G) : (d').ambientˣ) : (d').ambient) →
+        IsRegularSS (lieCentralizer (d').lie
+          (((h' : ↥(d').G) : (d').ambientˣ) : (d').ambient)) Y' →
+        IsRegularSS (lieCentralizer d.lie
+          (((d.fixEmbed hx h' * d.diag u : ↥d.G) : d.ambientˣ) : d.ambient)) (Z + Φ Y') →
+        jHat _ _ d.bilin ψ O (Z + Φ Y') =
+          jHat _ _ (d').bilin ψ (nilScale (algebraMap F (d').ambient ((2 : F) ^ (d.m - d.fixDim x)))
+            (Algebra.commutes _) (fun Y hY => by
+              rw [← Algebra.smul_def]; exact LieSubalgebra.smul_mem _ _ hY) (E O')) Y' ∧
+        ∀ X₀ ∈ nilOrbitSet (E O'),
+          jHat _ _ d.bilin ψ O (Z + Φ Y') =
+            ((absFHalfPow ((2 : F) ^ (d.m - d.fixDim x))
+              (Module.finrank F ↥(lieCentralizer (d').lie
+                (((h' : ↥(d').G) : (d').ambientˣ) : (d').ambient)) -
+               Module.finrank F ↥(lieCentralizer (lieCentralizer (d').lie
+                (((h' : ↥(d').G) : (d').ambientˣ) : (d').ambient)) (X₀ : (d').ambient))) : ℝ) : ℂ) *
+            jHat _ _ (d').bilin ψ (E O') (((2 : F) ^ (d.m - d.fixDim x)) • Y') := by
+  set G₀ := grpCentralizer d.G ((d.fixEmbed hx h' * d.diag u : ↥d.G) : d.ambientˣ) with hG₀
+  set H : (d').ambientˣ := ((h' : ↥(d').G) : (d').ambientˣ) with hH
+  set 𝔫 := lieCentralizer (d').lie (H : (d').ambient) with h𝔫
+  set 𝔪 := 𝔫.map (Φ).toLieHom with h𝔪
+  set c : F := 2 ^ (d.m - d.fixDim x) with hc
+  have hc0 : c ≠ 0 := pow_ne_zero _ two_ne_zero
+  have hG𝔪 : ∀ g ∈ G₀, ∀ Y ∈ 𝔪, (g : d.ambient) * Y * (↑g⁻¹ : d.ambient) ∈ 𝔪 :=
+    fun g hg Y hY => d.conj_mem_map_lieCentralizer_fixAmb hx hxss h' hfu hcent hg hY
+  obtain ⟨ι, hι⟩ := d.exists_centralizerIso_fixAmb hx hxss h' hfu huΓ hcent
+  have hΦ𝔪 : ∀ Y ∈ 𝔫, Φ Y ∈ 𝔪 := fun Y hY => (LieSubalgebra.mem_map _ _ _).mpr ⟨Y, hY, rfl⟩
+  have hG1 : grpCentralizer G₀ 1 = G₀ := grpCentralizer_one G₀
+  have h𝔪1 : lieCentralizer 𝔪 ((1 : d.ambientˣ) : d.ambient) = 𝔪 := by
+    ext X; exact mem_lieCentralizer_units_one
+  -- the scalar unit `c` of `C(W'_x) × C(V'_x)`
+  let v : (d').ambientˣ := Units.map (algebraMap F (d').ambient).toMonoidHom (Units.mk0 c hc0)
+  have hv1 : (v : (d').ambient) = algebraMap F _ c := rfl
+  have hv2 : ((v⁻¹ : (d').ambientˣ) : (d').ambient) = algebraMap F _ c⁻¹ := rfl
+  have hvc : ∀ a : (d').ambient, (v : (d').ambient) * a = a * v := fun a => Algebra.commutes c a
+  have hv𝔫 : ∀ Y ∈ 𝔫, (v : (d').ambient) * Y ∈ 𝔫 := fun Y hY => by
+    rw [hv1, ← Algebra.smul_def]; exact 𝔫.smul_mem c hY
+  have hv𝔫' : ∀ Y ∈ 𝔫, ((v⁻¹ : (d').ambientˣ) : (d').ambient) * Y ∈ 𝔫 := fun Y hY => by
+    rw [hv2, ← Algebra.smul_def]; exact 𝔫.smul_mem c⁻¹ hY
+  have hform : scaleForm (d').bilin (v : (d').ambient) = c • (d').bilin :=
+    LinearMap.ext₂ fun Y Z => by
+      rw [scaleForm_apply, hv1, ← Algebra.smul_def, map_smul, LinearMap.smul_apply]
+      rfl
+  have hGd' : ∀ g ∈ (d').G, ∀ Y ∈ (d').lie, (g : (d').ambient) * Y * (↑g⁻¹ : (d').ambient) ∈
+      (d').lie := (d').conj_mem_lie_of_mem
+  have hG𝔫 : ∀ g ∈ grpCentralizer (d').G H, ∀ Y ∈ 𝔫,
+      (g : (d').ambient) * Y * (↑g⁻¹ : (d').ambient) ∈ 𝔫 :=
+    fun _ hg _ hY => conj_mem_lieCentralizer hGd' hg hY
+  have hnd := restrictForm_lieCentralizer_nondegenerate (d') h' hss
+  have hopen := isOpen_setOf_isRegularSS_lieCentralizer (d') h' hss
+  have hu1 : ∀ O₂ μ ν, IsOrbitMeasure (grpCentralizer (d').G H) 𝔫 (d').bilin ψ O₂ μ →
+      IsOrbitMeasure (grpCentralizer (d').G H) 𝔫 (d').bilin ψ O₂ ν → μ = ν :=
+    fun O₂ μ ν => isOrbitMeasure_unique (d') ψ h' hss O₂ μ ν
+  refine ⟨(nilOrbitCongr hG1 h𝔪1).symm.trans (ι.nilOrbitEquiv hG𝔪), ?_, ?_⟩
+  · -- the orbit correspondence
+    rintro O' Y hY ⟨⟨X, hX⟩, ⟨hXn, hXO⟩, hXv⟩
+    change X = Φ Y at hXv
+    subst hXv hXO
+    have hX1 : Φ Y ∈ lieCentralizer 𝔪 ((1 : d.ambientˣ) : d.ambient) := by rw [h𝔪1]; exact hX
+    have e1 : (nilOrbitCongr hG1 h𝔪1).symm (Quotient.mk _ ⟨Φ Y, hX, hXn⟩) =
+        Quotient.mk _ ⟨Φ Y, hX1, hXn⟩ :=
+      (Equiv.symm_apply_eq _).mpr (nilOrbitCongr_mk hG1 h𝔪1 ⟨Φ Y, hX1, hXn⟩).symm
+    have hYn : IsNilpotent Y := (IsNilpotent.map_iff (d.fixAmb_injective hx)).mp hXn
+    refine ⟨⟨Y, hY⟩, ⟨hYn, ?_⟩, rfl⟩
+    refine Eq.trans ?_ (congrArg (ι.nilOrbitEquiv hG𝔪) e1).symm
+    change _ = ι.nilOrbitMap (Quotient.mk _ ⟨Φ Y, hX1, hXn⟩)
+    rw [CentralizerIso.nilOrbitMap_mk]
+    refine congrArg (Quotient.mk _) (Subtype.ext ?_)
+    change Y = ι.lin (Φ Y)
+    rw [hι]
+  · intro O O' hOO' Z Y' hZ hY' hreg' hreg
+    have hchain : jHat _ _ d.bilin ψ O (Z + Φ Y') = jHat _ _ (d').bilin ψ
+        (nilScale (v : (d').ambient) hvc hv𝔫
+          (((nilOrbitCongr hG1 h𝔪1).symm.trans (ι.nilOrbitEquiv hG𝔪)) O')) Y' := by
+      -- `ĵ_𝔥(O, Z + Φ Y') = ĵ_𝔪(O', Φ Y')`
+      rw [d.jHat_eq_of_central_fixAmb' hx ψ hxss h' hu hfu huΓ hcent hss hOO' hZ (hΦ𝔪 Y' hY')
+        hreg]
+      -- `𝔪` at `1`
+      set O₁ := (nilOrbitCongr hG1 h𝔪1).symm O' with hO₁
+      have e2 : O' = nilOrbitCongr hG1 h𝔪1 O₁ := by rw [hO₁, Equiv.apply_symm_apply]
+      rw [e2, jHat_nilOrbitCongr hG1 h𝔪1]
+      -- across the isomorphism
+      have hX1 : Φ Y' ∈ lieCentralizer 𝔪 ((1 : d.ambientˣ) : d.ambient) := by
+        rw [h𝔪1]; exact hΦ𝔪 Y' hY'
+      have hXr : IsRegularSS (lieCentralizer 𝔪 ((1 : d.ambientˣ) : d.ambient)) (Φ Y') :=
+        (ι.isRegularSS_iff _ hX1).mp (by rw [hι]; exact hreg')
+      have hnd' : (restrictForm 𝔫 (c • (d').bilin)).Nondegenerate :=
+        hform ▸ restrictForm_scaleForm_nondegenerate v hv𝔫 hv𝔫' hnd
+      have hu' : ∀ O₂ μ ν, IsOrbitMeasure (grpCentralizer (d').G H) 𝔫 (c • (d').bilin) ψ O₂ μ →
+          IsOrbitMeasure (grpCentralizer (d').G H) 𝔫 (c • (d').bilin) ψ O₂ ν → μ = ν :=
+        fun O₂ μ ν hμ hν => isOrbitMeasure_unique_smul_of_conj ψ hc0 hG𝔫 O₂
+          (fun μ ν => hu1 O₂ μ ν) μ ν hμ hν
+      rw [← ι.jHat_map hG𝔪 ψ hnd' hopen hu' O₁ (Φ Y') hX1 hXr, hι]
+      -- from `c b'` to `b'`
+      have hscale := jHat_scale (G := grpCentralizer (d').G H) ψ v hvc hv𝔫 hv𝔫'
+        (fun Y Z => by rw [hv1, ← Algebra.smul_def, ← Algebra.smul_def, map_smul, map_smul,
+          LinearMap.smul_apply]) hnd hopen hu1 (ι.nilOrbitEquiv hG𝔪 O₁) Y' hY' hreg'
+      rw [hform] at hscale
+      rw [hscale]
+      simp only [Equiv.trans_apply, Equiv.symm_apply_apply]
+      rfl
+    refine ⟨hchain, fun X₀ hX₀ => ?_⟩
+    rw [hchain, jHat_smul_of_mem ψ hc0 hG𝔫 hnd hopen hu1 _ hX₀ Y' hY' hreg', ← mul_assoc,
+      Complex.ofReal_inv, mul_inv_cancel₀ (by exact_mod_cast absFHalfPow_ne_zero hc0 _), one_mul]
+    rfl
 
 end GGPData
 
