@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import TauCeti.LinearAlgebra.CliffordAlgebra.OrthogonalBasis
 import Mathlib.LinearAlgebra.CliffordAlgebra.Conjugation
+import Mathlib.LinearAlgebra.QuadraticForm.Basic
 
 /-!
 # The scalar trace on the commutant of a sub-Clifford algebra
@@ -109,5 +110,17 @@ theorem scalarTrace_mul_map_of_commute (f : Q' →qᵢ Q) {b : Module.Basis I R 
     · rw [key s hs, ← basis_repr_empty b (basis Q' b s), Module.Basis.repr_self,
         Finsupp.single_eq_of_ne (Finset.ne_empty_iff_nonempty.mpr hs).symm, mul_zero]
   exact congr($hL w)
+
+/-- `scalarTrace_mul_map_of_commute` over a field of characteristic not `2`, for `M'`
+finite-dimensional: an orthogonal basis of `M'` exists (`LinearMap.BilinForm.exists_orthogonal_basis`). -/
+theorem scalarTrace_mul_map_of_commute_of_finiteDimensional {K V V' : Type*} [Field K]
+    [Invertible (2 : K)] [AddCommGroup V] [Module K V] [AddCommGroup V'] [Module K V']
+    [FiniteDimensional K V'] {Q : QuadraticForm K V} {Q' : QuadraticForm K V'} (f : Q' →qᵢ Q)
+    {X : CliffordAlgebra Q} (hX : X ∈ evenOdd Q 0) (hc : ∀ m', Commute X (ι Q (f m')))
+    (w : CliffordAlgebra Q') :
+    scalarTrace Q (X * map f w) = scalarTrace Q X * scalarTrace Q' w := by
+  obtain ⟨b, hb⟩ := LinearMap.BilinForm.exists_orthogonal_basis
+    (QuadraticForm.associated_isSymm (S := K) Q')
+  exact scalarTrace_mul_map_of_commute f hb hX hc w
 
 end CliffordAlgebra

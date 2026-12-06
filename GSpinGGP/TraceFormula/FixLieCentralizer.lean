@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.GGP.FixWeylDisc
 import GSpinGGP.TraceFormula.OrbitChoiceDescent
 import TauCeti.LinearAlgebra.CliffordAlgebra.ScalarTrace.Basic
+import GSpinGGP.Foundations.ScalarTraceCommutant
 
 /-!
 # Lie centralizers at `μ(y') u` near a semisimple `x`
@@ -30,6 +31,8 @@ descended datum, `Φ : C(W'_x) × C(V'_x) → C(W) × C(V)` the algebra map indu
   is (converse of `isSS_algHom`).
 * `bilin_fixAmb`: the trace form along `Φ` is `2^k` times the trace form of `d'`,
   `k = dim W - dim W'_x`.
+* `bilin_fixAmb_of_commute`: for `C` commuting with the image of `Φ`, `b(C, Φ Y) = 2^k b'(c, Y)`
+  with `c` the pair of scalar traces of `C`.
 * `isSS_fixEmbed_mul`, `isRegularSS_fixEmbed_mul`, `isRegularSS_lieCentralizer_fixAmb`: under
   these hypotheses, `h'` regular semisimple in `G'_x` gives `g` regular semisimple in `G`, and
   `Y'` regular semisimple in `𝔤'_{h'}` gives `Φ(Y')` regular semisimple in `𝔤_g`.
@@ -193,6 +196,47 @@ theorem bilin_fixAmb (X Y : (d').ambient) :
   have e1 : (Φ (X * Y)).1 = CliffordAlgebra.map (d.fixIsoW x) (X.1 * Y.1) := rfl
   have e2 : (Φ (X * Y)).2 = CliffordAlgebra.map (d.fixIsoV hx) (X.2 * Y.2) := rfl
   rw [e1, e2, scalarTrace_map, scalarTrace_map]
+  have h1 : (2 : F) ^ d.m = 2 ^ (d.m - d.fixDim x) * 2 ^ d.fixDim x := by
+    rw [← pow_add, Nat.sub_add_cancel hle]
+  have h2 : (2 : F) ^ (d.m + (2 * d.r + 1)) =
+      2 ^ (d.m - d.fixDim x) * 2 ^ (d.fixDim x + (2 * d.r + 1)) := by
+    rw [← pow_add]; congr 1; omega
+  rw [h1, h2]; ring
+
+/-- **The trace form against the image of `Φ`, on the commutant**: for `C ∈ 𝔤` commuting with the
+image of `Φ`, `b(C, Φ Y) = 2^k b'(c, Y)` with `c = (τ(C₁), τ(C₂))` the pair of scalar traces.
+The scalar trace factors on the commutant (`scalarTrace_mul_map_of_commute_of_finiteDimensional`,
+`C` is even). -/
+theorem bilin_fixAmb_of_commute {C : d.ambient} (hC : C ∈ d.lie) (hCb : ∀ b, Commute C (Φ b))
+    (Y : (d').ambient) :
+    d.bilin C (Φ Y) = 2 ^ (d.m - d.fixDim x) * (d').bilin
+      (algebraMap F _ (scalarTrace d.QW C.1), algebraMap F _ (scalarTrace d.QV C.2)) Y := by
+  have hle : d.fixDim x ≤ d.m := by
+    simpa using Submodule.finrank_le (fixedSub x)
+  have hW : ∀ w, Commute C.1 (ι d.QW (d.fixIsoW x w)) := fun w => by
+    have h := congrArg Prod.fst (hCb (ι _ w, 0)).eq
+    simp only [Prod.fst_mul] at h
+    change C.1 * CliffordAlgebra.map (d.fixIsoW x) (ι _ w) =
+      CliffordAlgebra.map (d.fixIsoW x) (ι _ w) * C.1 at h
+    rw [CliffordAlgebra.map_apply_ι] at h
+    exact h
+  have hV : ∀ v, Commute C.2 (ι d.QV (d.fixIsoV hx v)) := fun v => by
+    have h := congrArg Prod.snd (hCb (0, ι _ v)).eq
+    simp only [Prod.snd_mul] at h
+    change C.2 * CliffordAlgebra.map (d.fixIsoV hx) (ι _ v) =
+      CliffordAlgebra.map (d.fixIsoV hx) (ι _ v) * C.2 at h
+    rw [CliffordAlgebra.map_apply_ι] at h
+    exact h
+  have hW0 : C.1 ∈ evenOdd d.QW 0 := by rw [← even_toSubmodule]; exact hC.1.1
+  have hV0 : C.2 ∈ evenOdd d.QV 0 := by rw [← even_toSubmodule]; exact hC.2.1
+  rw [bilin_apply, bilin_apply, trace_mulLeft_prod, trace_mulLeft_prod]
+  simp only [Prod.fst_mul, Prod.snd_mul, trace_mulLeft_eq_two_pow_mul_scalarTrace,
+    Module.finrank_fin_fun, Module.finrank_prod]
+  have e1 : (Φ Y).1 = CliffordAlgebra.map (d.fixIsoW x) Y.1 := rfl
+  have e2 : (Φ Y).2 = CliffordAlgebra.map (d.fixIsoV hx) Y.2 := rfl
+  rw [e1, e2, scalarTrace_mul_map_of_commute_of_finiteDimensional _ hW0 hW,
+    scalarTrace_mul_map_of_commute_of_finiteDimensional _ hV0 hV, ← Algebra.smul_def,
+    ← Algebra.smul_def, map_smul, map_smul, smul_eq_mul, smul_eq_mul]
   have h1 : (2 : F) ^ d.m = 2 ^ (d.m - d.fixDim x) * 2 ^ d.fixDim x := by
     rw [← pow_add, Nat.sub_add_cancel hle]
   have h2 : (2 : F) ^ (d.m + (2 * d.r + 1)) =
