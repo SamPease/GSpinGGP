@@ -24,7 +24,8 @@ For an open `ω' ∋ diag' y'` of `G'_x(F)`, put `θ'_u = 1_{ω'} · θ(fixEmbed
   `ĵ_{𝔤_ĝ, b}(O, Φ Y') = ĵ_{𝔤'_{y'}, b'}(E O, Y')` (`jHat_eq_jHat_fixAmb` at `Z = 0`).
 * `hasGermExpansion_fixEmbed_diag`: a local expansion of `θ` at `ĝ` gives one of `θ'_u` at
   `diag' y'` with the coefficients carried by `E`.
-* `germ_fixEmbed_mul_diag`: `c_{θ'_u, E O}(diag' y') = c_{θ, O}(ĝ)`.
+* `germ_fixEmbed_mul_diag`: `c ∘ E⁻¹` is a local expansion of `θ'_u` at `diag' y'` and
+  `c_{θ'_u, E O}(diag' y') = c_{θ, O}(ĝ)`.
 -/
 
 open CliffordAlgebra Filter Topology
@@ -327,17 +328,20 @@ theorem hasGermExpansion_fixEmbed_diag (ψ : NontrivialAddChar F) {θ : ↥d.G �
 
 set_option maxHeartbeats 400000 in
 -- the statement unifies several large centralizer types of the two ambient algebras
-/-- **Germs at `fixEmbed(diag' y') · diag u` and at `diag' y'`** (Thesis Prop 4.5.1(iv) and
-Prop 12.1.1(i); Beuzart-Plessis, Astérisque 418, §4.5 and Prop 11.2.1). Let `θ` be a
+/-- **Germs at `fixEmbed(diag' y') · diag u` and at `diag' y'`** (Thesis Prop 4.2.1, part 1(iv),
+and Prop 12.1.1; Beuzart-Plessis, Astérisque 418, Prop 4.5.1(iv) and Prop 11.2.1). Let `θ` be a
 quasi-character of `G(F)`, `ω' ∋ diag' y'` open in `G'_x(F)` and
 `θ'_u = 1_{ω'} · θ(fixEmbed(·) · diag u)`. There is a bijection
 `E : Nil(𝔤_ĝ) ≃ Nil(𝔤'_{y'})`, `ĝ = fixEmbed(diag' y') · diag u`, preserving regular orbits and
-sending the orbit of `Φ(Y)` to that of `Y`, with `c_{θ'_u, E O}(diag' y') = c_{θ, O}(ĝ)` for
-every `O`. Germs here are the coefficients of the expansion of `θ` itself, without the
-normalization by `D^G(x)^{1/2}`, so no discriminant factor appears. Proof: the expansion of `θ`
-at `ĝ` restricted to `Φ(𝔤'_{y'})` is an expansion of `θ'_u` at `diag' y'`
-(`hasGermExpansion_fixEmbed_diag`, `exists_nilOrbitEquiv_fixEmbed_diag`), and germs are the
-coefficients of any expansion (`germ_eq_of_hasGermExpansion` on both sides). -/
+sending the orbit of `Φ(Y)` to that of `Y`, such that every local expansion `c` of `θ` at `ĝ`
+gives the local expansion `c ∘ E⁻¹` of `θ'_u` at `diag' y'`, and
+`c_{θ'_u, E O}(diag' y') = c_{θ, O}(ĝ)` for every `O`. Here `θ'_u` is `θ` restricted along
+`g' ↦ Φ(g') · diag u` without the factor `(η_x^G)^{1/2}` of BP §4.4
+(`η_x^G = D^G / D^{G_x}` near `x`), which is why no discriminant ratio appears; the factor
+`D^G(·)^{1/2}` enters where the germ is used. Proof: the expansion of `θ` at `ĝ` restricted to
+`Φ(𝔤'_{y'})` is an expansion of `θ'_u` at `diag' y'` (`hasGermExpansion_fixEmbed_diag`,
+`exists_nilOrbitEquiv_fixEmbed_diag`), and germs are the coefficients of any expansion
+(`germ_eq_of_hasGermExpansion` on both sides). -/
 theorem germ_fixEmbed_mul_diag (ψ : NontrivialAddChar F)
     (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
     {θ : ↥d.G → ℂ} (hθ : IsQuasiCharacter d.G d.lie d.bilin ψ θ)
@@ -361,17 +365,25 @@ theorem germ_fixEmbed_mul_diag (ψ : NontrivialAddChar F)
           (d').ambientˣ) : (d').ambient)) →
         Φ Y ∈ (Subtype.val '' nilOrbitSet O : Set d.ambient) →
         Y ∈ (Subtype.val '' nilOrbitSet (E O) : Set (d').ambient)) ∧
+      (∀ c, HasGermExpansion d.G d.lie d.bilin ψ θ (d.fixEmbed hx ((d').diag y') * d.diag u) c →
+        HasGermExpansion (d').G (d').lie (d').bilin ψ
+          (ω'.indicator fun g' => θ (d.fixEmbed hx g' * d.diag u)) ((d').diag y') (c ∘ E.symm)) ∧
       ∀ O, germ (d').G (d').lie (d').bilin ψ
           (ω'.indicator fun g' => θ (d.fixEmbed hx g' * d.diag u)) ((d').diag y') (E O) =
         germ d.G d.lie d.bilin ψ θ (d.fixEmbed hx ((d').diag y') * d.diag u) O := by
   obtain ⟨E, hreg, hmem, hj⟩ :=
     d.exists_nilOrbitEquiv_fixEmbed_diag hx ψ hxss y' hu hfu huΓ hyΓ hcent hss
-  refine ⟨E, hreg, hmem, fun O => ?_⟩
+  have hexp : ∀ c, HasGermExpansion d.G d.lie d.bilin ψ θ
+      (d.fixEmbed hx ((d').diag y') * d.diag u) c →
+      HasGermExpansion (d').G (d').lie (d').bilin ψ
+        (ω'.indicator fun g' => θ (d.fixEmbed hx g' * d.diag u)) ((d').diag y') (c ∘ E.symm) :=
+    fun c hc => d.hasGermExpansion_fixEmbed_diag hx ψ ω' hω' y' hy'ω hfu E
+      (fun O _ hY' hr => hj O hY' hr)
+      (fun hr => d.isRegularSS_lieCentralizer_fixAmb hx _ hu hfu huΓ hcent hr) hc
+  refine ⟨E, hreg, hmem, hexp, fun O => ?_⟩
   have hgss := d.isSS_fixEmbed_mul hx _ hfu huΓ hss
   obtain ⟨c, hc⟩ := hθ.2 _ hgss
-  have hc' := d.hasGermExpansion_fixEmbed_diag hx ψ ω' hω' y' hy'ω hfu E
-    (fun O _ hY' hr => hj O hY' hr)
-    (fun hr => d.isRegularSS_lieCentralizer_fixAmb hx _ hu hfu huΓ hcent hr) hc
+  have hc' := hexp c hc
   by_cases hO : O ∈ NilReg _ _
   · rw [germ_eq_of_hasGermExpansion (d') ψ hss hc' ((hreg O).mpr hO),
       germ_eq_of_hasGermExpansion d ψ hgss hc hO]
