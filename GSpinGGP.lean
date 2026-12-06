@@ -36,6 +36,7 @@ import GSpinGGP.Foundations.ExpSubOneDet
 import GSpinGGP.Foundations.WeylDiscExp
 import GSpinGGP.Foundations.WeylDiscLieRay
 import GSpinGGP.Foundations.CharpolyProper
+import GSpinGGP.Foundations.WeylDiscNear
 import GSpinGGP.Foundations.TorusIntegrability
 import GSpinGGP.Foundations.CharpolyScale
 import GSpinGGP.Foundations.GaugeLimit
@@ -298,6 +299,8 @@ import GSpinGGP.GGP.ParabolicLie
 import GSpinGGP.GGP.TorusEmbed
 import GSpinGGP.GGP.FixDescent
 import GSpinGGP.GGP.SemisimpleNbhd
+import GSpinGGP.GGP.FixMulTorus
+import GSpinGGP.GGP.FixWeylDisc
 import GSpinGGP.GGP.LeviDiagConj
 import GSpinGGP.GGP.LeviOpp
 import GSpinGGP.GGP.LeviPresentation

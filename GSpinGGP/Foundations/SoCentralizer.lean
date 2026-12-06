@@ -405,6 +405,19 @@ theorem commute_iff_adV {Q : QuadraticForm K V} (hQ : IsNondeg Q) (g : GSpin Q)
   · intro h
     exact commute_of_lift hQ g h hA fun v => (ι_adV hA v).symm
 
+/-- `adV X` preserves `fixedSub g` when `X ∈ gspin` commutes with `g`. -/
+theorem adV_mem_fixedSub_of_commute {Q : QuadraticForm K V} (hQ : IsNondeg Q) (g : GSpin Q)
+    {X : CliffordAlgebra Q} (hX : X ∈ gspin Q)
+    (hc : ((g : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) * X =
+      X * ((g : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q)) {v : V} (hv : v ∈ fixedSub g) :
+    adV Q X v ∈ fixedSub g := by
+  have hPA := congr($((commute_iff_adV hQ g hX).mp hc) v)
+  have hv' : specP Q g v = v := by simpa [fixedSub, sub_eq_zero] using hv
+  simp only [mul_apply_eq_comp] at hPA
+  change (specP Q g : V →ₗ[K] V) v = v at hv'
+  rw [hv'] at hPA
+  simpa [fixedSub, sub_eq_zero] using hPA
+
 /-- `adV` maps `gspin(V)_{g,Y}` into `so(V)_{P(g)} ⊓ so(V)_{adV Y}`. -/
 theorem adV_mem_soCent_inf {Q : QuadraticForm K V} (hQ : IsNondeg Q) (g : GSpin Q)
     {Y : CliffordAlgebra Q} (hYg : Y ∈ gspin Q) {Z : CliffordAlgebra Q}
