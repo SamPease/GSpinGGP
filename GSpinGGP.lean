@@ -185,6 +185,7 @@ import GSpinGGP.TraceFormula.LieTorusDims
 import GSpinGGP.TraceFormula.LieTorusFinrank
 import GSpinGGP.TraceFormula.LieTorusIntegrability
 import GSpinGGP.TraceFormula.LieGermBound
+import GSpinGGP.TraceFormula.LieLimit
 import GSpinGGP.TraceFormula.LieTorusRank
 import GSpinGGP.TraceFormula.CThetaTransport
 import GSpinGGP.TraceFormula.JHatCentral
