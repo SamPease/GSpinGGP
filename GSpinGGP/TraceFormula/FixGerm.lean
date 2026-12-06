@@ -445,9 +445,8 @@ theorem germ_orbitChoice_fixMap_mul (ψ : NontrivialAddChar F)
 (6.5.13) and Prop 12.1.1; Beuzart-Plessis, Astérisque 418, (11.2.11) and Prop 11.2.1): for
 `y' ∈ Γ(G'_x, H'_x)`, `u ∈ T_x ∩ Γ(G,H)` with `W'_u = W'_x`, `y = μ(y') u ∈ Γ(G,H)`,
 `G_{diag y} ⊆ G_x` (on `G = GSpin(W) × GSpin(V)`) and
-`D^G(diag y) = D^{G'_x}(diag' y') D^G(diag u)` (the factorization is the transport clause of
-`exists_descentDomain`, which states the centralizer condition only on `GSpin(W)`, the weaker form
-by `commute_of_commute_diag`),
+`D^G(diag y) = D^{G'_x}(diag' y') D^G(diag u)` (both supplied on the descent domain by the
+transport clause of `exists_descentDomain`),
 `D^G(y)^{1/2} c_{θ,O_y}(y) Δ(y)^{s−1/2} =
   D^G(u)^{1/2} Δ(u)^{s−1/2} · D^{G'_x}(y')^{1/2} c_{θ'_u,O'_{y'}}(y') Δ'(y')^{s−1/2}`,
 stated with the tori `T_y` of `d` and `T'_{y'}` of `d'`, at which both integrands are not cut off.

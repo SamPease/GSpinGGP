@@ -12,7 +12,7 @@ import GSpinGGP.TraceFormula.WeightedOrbital
 For `x ∈ GSpin(W)` semisimple, the domains `U ⊆ GSpin(W)` (`exists_isClosed_centralizerDomain_torusOf`)
 and `ω' ⊆ G'_x` (`exists_twistStable_invariantClopen`) can be chosen so that for `u ∈ U ∩ T_x` and
 `diag'(y') ∈ ω'`: the conjugates of `μ(y') u` that are again of this form modulo scalars arise from
-`g` with `g x g⁻¹ = ± x`; the centralizer of `μ(y') u` lies in that of `x`; and
+`g` with `g x g⁻¹ = ± x`; the centralizer of `diag(μ(y') u)` in `G` lies in that of `diag x`; and
 `D^G(μ(y') u) = D^{G'_x}(y') D^G(u)`.  Thesis Prop 12.1.1(i), (12.1.6)–(12.1.7); BP Astérisque 418,
 §11.2, (11.2.10)–(11.2.11), pp. 242–243.
 
@@ -276,10 +276,10 @@ theorem exists_descentDomain_core {x : ↥(GSpin d.QW)}
       -- transport
       (∀ (y' : ↥(GSpin (d.restrictFix x hx).QW)) (u : ↥(GSpin d.QW)), u ∈ U → u ∈ d.torusOf x →
         (d.restrictFix x hx).diag y' ∈ ω' →
-        (∀ g : ↥(GSpin d.QW),
-          g * (GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg y' * u) =
-            (GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg y' * u) * g →
-          g * x = x * g) ∧
+        (∀ g : ↥d.G,
+          g * d.diag (GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg y' * u) =
+            d.diag (GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg y' * u) * g →
+          g * d.diag x = d.diag x * g) ∧
         weylDisc d.lie ((d.diag (GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg y' * u) :
             ↥d.G) : d.ambientˣ) =
           weylDisc (d.restrictFix x hx).lie (((d.restrictFix x hx).diag y' :
@@ -302,11 +302,13 @@ theorem exists_descentDomain_core {x : ↥(GSpin d.QW)}
   obtain ⟨N₀, hN₀, hrig⟩ := d.exists_nhds_conj_eq_pm x hss
   obtain ⟨N₁, hN₁, hneg⟩ := d.exists_nhds_not_conj_neg x
   obtain ⟨U'w, hU'w, Uw, hUw, hweyl⟩ := d.exists_nhds_weylDisc_fixMap_mul hx hss
-  have hprod : ∀ᶠ p in 𝓝 ((1 : ↥(GSpin (d.restrictFix x hx).QW)), x), μ p.1 * p.2 ∈ N₀ ∩ N₁ := by
+  obtain ⟨N₂, hN₂, hG₂⟩ := d.exists_nhds_centralizer_diag_le x hss
+  have hprod : ∀ᶠ p in 𝓝 ((1 : ↥(GSpin (d.restrictFix x hx).QW)), x),
+      μ p.1 * p.2 ∈ (N₀ ∩ N₁) ∩ N₂ := by
     have hc : Continuous fun p : ↥(GSpin (d.restrictFix x hx).QW) × ↥(GSpin d.QW) => μ p.1 * p.2 :=
       ((GSpin.continuous_map _ _).comp _root_.continuous_fst).mul _root_.continuous_snd
     have h1 : μ 1 * x = x := by rw [map_one, one_mul]
-    exact hc.continuousAt.preimage_mem_nhds (by rw [h1]; exact inter_mem hN₀ hN₁)
+    exact hc.continuousAt.preimage_mem_nhds (by rw [h1]; exact inter_mem (inter_mem hN₀ hN₁) hN₂)
   obtain ⟨A, hA, B₁, hB₁, hAB₁⟩ := mem_nhds_prod_iff.1 hprod
   obtain ⟨B, hB, hBB₁, hBN⟩ : ∃ B ∈ 𝓝 x, B ⊆ B₁ ∧ B ⊆ N :=
     ⟨_, inter_mem hB₁ hN, Set.inter_subset_left, Set.inter_subset_right⟩
@@ -415,9 +417,11 @@ theorem exists_descentDomain_core {x : ↥(GSpin d.QW)}
   -- the points `μ(z) k` near `x`
   have hnear : ∀ z k, z ∈ A ∩ U'w → k ∈ B ∩ Uw → k ∈ d.torusOf x →
       μ z * k ∈ N₀ ∩ N₁ ∧ (μ z * k) * x = x * (μ z * k) := fun z k hz hk hkT => by
-    refine ⟨hAB (Set.mk_mem_prod hz.1 hk.1), ?_⟩
+    refine ⟨(hAB (Set.mk_mem_prod hz.1 hk.1)).1, ?_⟩
     have hkx : k * x = x * k := Subgroup.mem_centralizer_singleton_iff.mp hkT.1
     rw [mul_assoc, hkx, ← mul_assoc, hμx, mul_assoc]
+  have hnear₂ : ∀ z k, z ∈ A ∩ U'w → k ∈ B ∩ Uw → μ z * k ∈ N₂ := fun z k hz hk =>
+    (hAB (Set.mk_mem_prod hz.1 hk.1)).2
   have hcommPM : ∀ g : ↥(GSpin d.QW),
       (g * x * g⁻¹ = x ∨ g * x * g⁻¹ = x * scalarGSpin d.QW (-1)) →
       Commute (specP d.QW g) (specP d.QW x) := fun g hg => by
@@ -495,27 +499,33 @@ theorem exists_descentDomain_core {x : ↥(GSpin d.QW)}
     · obtain ⟨m, z, k, c, hm, hz, hk, hkT, he⟩ := hR u hu huT y' hy'
       obtain ⟨ht, hc⟩ := hnear z k hz hk hkT
       set t := μ z * k
-      have key : m * t * m⁻¹ = μ y' * u * scalarGSpin d.QW c⁻¹ := by rw [he, map_inv]; group
-      have hgX : g * (μ y' * u) * g⁻¹ = μ y' * u := by rw [hgc]; group
-      have hgs : g * scalarGSpin d.QW c⁻¹ * g⁻¹ = scalarGSpin d.QW c⁻¹ := by
-        rw [← hcent]; group
-      have hGt : (m⁻¹ * g * m) * t * (m⁻¹ * g * m)⁻¹ = t := by
-        calc (m⁻¹ * g * m) * t * (m⁻¹ * g * m)⁻¹ = m⁻¹ * (g * (m * t * m⁻¹) * g⁻¹) * m := by
-              group
-          _ = m⁻¹ * ((g * (μ y' * u) * g⁻¹) * (g * scalarGSpin d.QW c⁻¹ * g⁻¹)) * m := by
-              rw [key]; group
-          _ = m⁻¹ * (m * t * m⁻¹) * m := by rw [hgX, hgs, key]
-          _ = t := by group
-      have hm' : m * x * m⁻¹ = x := by rw [hm, mul_assoc, mul_inv_cancel, mul_one]
-      rcases hrig t ht.1 t ht.1 hc hc _ 1 (by rw [map_one, mul_one]; exact hGt) with h | h
-      · have : g * x * g⁻¹ = x := by
-          calc g * x * g⁻¹ = m * ((m⁻¹ * g * m) * x * (m⁻¹ * g * m)⁻¹) * m⁻¹ := by
-                rw [show (m⁻¹ * g * m) * x * (m⁻¹ * g * m)⁻¹ =
-                  m⁻¹ * g * (m * x * m⁻¹) * g⁻¹ * m by group, hm']; group
-            _ = x := by rw [h, hm']
-        calc g * x = g * x * g⁻¹ * g := by group
-          _ = x * g := by rw [this]
-      · exact absurd h (hneg t ht.2 _ hGt)
+      have key : t = m⁻¹ * (μ y' * u * scalarGSpin d.QW c⁻¹) * m := by
+        rw [he, map_inv]; group
+      have hsc : ∀ h : ↥d.G, h * d.diag (scalarGSpin d.QW c⁻¹) =
+          d.diag (scalarGSpin d.QW c⁻¹) * h := fun h =>
+        Subgroup.mem_center_iff.mp (d.AG_le_center (d.AGH_le_AG ⟨c⁻¹, rfl⟩)) h
+      have hX : d.diag m * d.diag x * (d.diag m)⁻¹ = d.diag x := by
+        rw [← map_inv, ← map_mul, ← map_mul, hm, mul_assoc, mul_inv_cancel, mul_one]
+      have hgc' : g * (d.diag (μ y') * d.diag u) = d.diag (μ y') * d.diag u * g := by
+        simpa only [map_mul] using hgc
+      have ht : d.diag t = (d.diag m)⁻¹ * (d.diag (μ y') * d.diag u *
+          d.diag (scalarGSpin d.QW c⁻¹)) * d.diag m := by
+        rw [key, map_mul, map_mul, map_inv, map_mul (d.diag) (μ y' * u), map_mul (d.diag) (μ y') u]
+      generalize d.diag m = D at hX ht
+      generalize d.diag (μ y') * d.diag u = P at hgc' ht
+      generalize d.diag (scalarGSpin d.QW c⁻¹) = C at hsc ht
+      have hg' : (D⁻¹ * g * D) * d.diag t = d.diag t * (D⁻¹ * g * D) := by
+        rw [ht]
+        calc D⁻¹ * g * D * (D⁻¹ * (P * C) * D) = D⁻¹ * (g * P) * C * D := by group
+          _ = D⁻¹ * P * (g * C) * D := by rw [hgc']; group
+          _ = _ := by rw [hsc]; group
+      have h2 := hG₂ t (hnear₂ z k hz hk) hc _ hg'
+      calc g * d.diag x = (D * (D⁻¹ * g * D) * D⁻¹) * (D * d.diag x * D⁻¹) := by
+            rw [hX]; group
+        _ = D * ((D⁻¹ * g * D) * d.diag x) * D⁻¹ := by group
+        _ = D * (d.diag x * (D⁻¹ * g * D)) * D⁻¹ := by rw [h2]
+        _ = (D * d.diag x * D⁻¹) * (D * (D⁻¹ * g * D) * D⁻¹) := by group
+        _ = d.diag x * g := by rw [hX]; group
     · obtain ⟨h, k, c₁, hh, hkN, -, hkT, hu'⟩ := hUred u hu
       have hkT := hkT huT
       have hhi : h⁻¹ * x = x * h⁻¹ := by
