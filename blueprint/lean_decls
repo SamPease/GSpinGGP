@@ -231,3 +231,6 @@ GSpinGGP.hc_character_exists_admissible
 GSpinGGP.hc_character_isQuasiCharacter_admissible
 GSpinGGP.flath_tensor_decomposition
 GSpinGGP.panYan_mult_le_one
+GSpinGGP.bp_sqrt_weylDiscLie_mul_locallyBounded
+GSpinGGP.GGPData.exists_bound_gammaIntegrandLie
+GSpinGGP.GGPData.tendsto_rpow_mul_mGeomLieS
