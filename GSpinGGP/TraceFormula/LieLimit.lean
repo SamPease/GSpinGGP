@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.TraceFormula.LieGermBound
 import GSpinGGP.TraceFormula.LieTorusRank
 import GSpinGGP.TraceFormula.LuoTransfer
+import GSpinGGP.TraceFormula.LiftLie
 
 /-!
 # The limit `s → 0⁺` of `m^Lie_{geom,s}`: reduction steps (Thesis §12.1, BP §11.2)
@@ -23,6 +24,9 @@ Lie algebra `𝔤⁰(F)`, for quasi-characters with support compact modulo conju
   (`exists_tendsto_mGeomLieS_of_eqOn_zero_nhds`).
 * Thesis (12.1.17) (BP (11.2.21)) from (12.1.14) and BP Prop 4.6.1(i)
   (`exists_tendsto_mGeomLieS_of_germLie0_eq_zero`).
+* The lift `f_ω` of a function on `G(F)` to a descent neighbourhood `ω` has support compact
+  modulo conjugation (`IsLieDescentNbhd.hasCompactSupportModConjLie_liftLie`), as needed to apply
+  the above to `θ_ω` in Thesis (12.1.10).
 
 The inputs that are not proved here appear as explicit hypotheses.
 -/
@@ -310,6 +314,18 @@ theorem exists_tendsto_mGeomLieS_of_germLie0_eq_zero (hW : ¬ IsHypPlane d.QW)
   filter_upwards [self_mem_nhdsWithin] with s (hs : 0 < s)
   rw [← d.mGeomLieS_add ψ hW hV hit.1 (q2 ψ) hit.2 c2 hs]
   exact d.mGeomLieS_congr_regularSet ψ (fun X hX => (heq X hX).symm) s
+
+/-- **`f_ω` has support compact modulo conjugation** on `𝔤⁰(F)` for every function `f` on `G(F)`,
+when `ω` is a descent neighbourhood (Thesis §12.1, (12.1.10), BP Astérisque 418, p. 244): `f_ω`
+vanishes off `ω`, and `ω` is contained in the `G(F)`-conjugates of a compact set
+(`IsLieDescentNbhd.compact_mod_conj`). -/
+theorem IsLieDescentNbhd.hasCompactSupportModConjLie_liftLie {ω : Set ↥d.lieZero}
+    {Ω₀ : Set ↥d.G} (hω : d.IsLieDescentNbhd ω Ω₀) (f : ↥d.G → ℂ) :
+    d.HasCompactSupportModConjLie (d.liftLie ω f) := by
+  obtain ⟨Γ, hΓ, hωΓ⟩ := hω.compact_mod_conj
+  refine ⟨Γ, hΓ, fun X _ hX0 => hωΓ X ?_⟩
+  by_contra hX
+  exact hX0 (d.liftLie_of_notMem f hX)
 
 end GGPData
 
