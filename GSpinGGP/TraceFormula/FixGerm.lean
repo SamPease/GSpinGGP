@@ -29,6 +29,8 @@ For an open `ω' ∋ diag' y'` of `G'_x(F)`, put `θ'_u = 1_{ω'} · θ(fixEmbed
 * `germ_orbitChoice_fixMap_mul`: for `y' ∈ Γ(G'_x, H'_x)`, the germ of `θ` at
   `diag(μ(y') u)` and `orbitChoice d (μ(y') u)` equals the germ of `θ'_u` at `diag' y'` and
   `orbitChoice d' y'`.
+* `gammaIntegrand_fixMap_mul`: the integrand of `m_{geom,s}` at `μ(y') u` is
+  `D^G(u)^{1/2} Δ(u)^{s−1/2}` times the integrand for `d'` and `θ'_u` at `y'`.
 -/
 
 open CliffordAlgebra Filter Topology
@@ -438,6 +440,47 @@ theorem germ_orbitChoice_fixMap_mul (ψ : NontrivialAddChar F)
     congr 1
     exact Subtype.ext hZY
   rw [← hEO, hgerm]
+
+/-- **The integrand of `m_{geom,s}` along the fixed-space descent** (Thesis (6.5.9), (6.5.12),
+(6.5.13) and Prop 12.1.1; Beuzart-Plessis, Astérisque 418, (11.2.11) and Prop 11.2.1): for
+`y' ∈ Γ(G'_x, H'_x)`, `u ∈ T_x ∩ Γ(G,H)` with `W'_u = W'_x`, `y = μ(y') u ∈ Γ(G,H)`,
+`G_{diag y} ⊆ G_x` and `D^G(diag y) = D^{G'_x}(diag' y') D^G(diag u)` (both supplied on the
+descent domain by the transport clause of `exists_descentDomain`),
+`D^G(y)^{1/2} c_{θ,O_y}(y) Δ(y)^{s−1/2} =
+  D^G(u)^{1/2} Δ(u)^{s−1/2} · D^{G'_x}(y')^{1/2} c_{θ'_u,O'_{y'}}(y') Δ'(y')^{s−1/2}`,
+stated with the tori `T_y` of `d` and `T'_{y'}` of `d'`, at which both integrands are not cut off.
+Ingredients: `germ_orbitChoice_fixMap_mul` and `Δ(y) = Δ'(y') Δ(u)` (`deltaGGP_fixMap_mul`). -/
+theorem gammaIntegrand_fixMap_mul (ψ : NontrivialAddChar F)
+    (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+    {θ : ↥d.G → ℂ} (hθ : IsQuasiCharacter d.G d.lie d.bilin ψ θ)
+    (ω' : Set ↥(d').G) (hω' : IsOpen ω') (y' : ↥(GSpin (d').QW)) (hy'ω : (d').diag y' ∈ ω')
+    (hy' : (d').IsGammaElt y') {u : ↥(GSpin d.QW)} (hu : u ∈ d.torusOf x)
+    (hfu : fixedSub u = fixedSub x) (huΓ : d.IsGammaElt u)
+    (hyΓ : d.IsGammaElt (GSpin.map (d.fixIsoW x) (d').nondeg y' * u))
+    (hcent : ∀ g : ↥d.G, g * d.diag (GSpin.map (d.fixIsoW x) (d').nondeg y' * u) =
+      d.diag (GSpin.map (d.fixIsoW x) (d').nondeg y' * u) * g → g * d.diag x = d.diag x * g)
+    (hD : weylDisc d.lie ((d.diag (GSpin.map (d.fixIsoW x) (d').nondeg y' * u) : ↥d.G) :
+        d.ambientˣ) = weylDisc (d').lie ((((d').diag y' : ↥(d').G)) : (d').ambientˣ) *
+        weylDisc d.lie ((d.diag u : ↥d.G) : d.ambientˣ))
+    (s : ℝ) :
+    gammaIntegrand ψ d θ (d.torusOf (GSpin.map (d.fixIsoW x) (d').nondeg y' * u)) s
+        (GSpin.map (d.fixIsoW x) (d').nondeg y' * u) =
+      ((Real.sqrt (weylDisc d.lie ((d.diag u : ↥d.G) : d.ambientˣ)) *
+          deltaGGP d u ^ (s - 1 / 2) : ℝ) : ℂ) *
+        gammaIntegrand ψ (d') (ω'.indicator fun g' => θ (d.fixEmbed hx g' * d.diag u))
+          ((d').torusOf y') s y' := by
+  have hss := isSS_diag_of_isSS (d') hy'.1
+  have hgerm := d.germ_orbitChoice_fixMap_mul hx ψ hxss hθ ω' hω' y' hy'ω hy' hu hfu huΓ hyΓ
+    hcent hss
+  have hΔ := d.deltaGGP_fixMap_mul hx y' hu (fixedSub_inf_movedSub_of_isSS _ hy'.1)
+    (fixedSub_inf_movedSub_of_isSS _ huΓ.1)
+  unfold gammaIntegrand
+  simp only [hyΓ, hy', and_self, ↓reduceIte]
+  rw [hgerm, hD, hΔ,
+    Real.sqrt_mul (by unfold weylDisc; split_ifs <;> simp [absF_nonneg]),
+    Real.mul_rpow (deltaGGP_nonneg _ _) (deltaGGP_nonneg _ _)]
+  push_cast
+  ring
 
 end GGPData
 
