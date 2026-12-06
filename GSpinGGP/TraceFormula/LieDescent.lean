@@ -35,6 +35,12 @@ case `j_G^H = 1` on a small enough `ω`, so `(j_G^H)^{1/2} f_ω = f_ω`.)  It th
   `m_geom(θ_f) = m^Lie_geom(θ_F)` (`mGeom_eq_mGeomLie_of_torusIntegral`, proved: no convergence is needed,
   the two functions of `s` agree on `s > 0`).
 
+The torus slice is proved in the generality of Thesis (12.1.13): for any `θ ∈ QC(G(F), χ)`
+vanishing on the regular set off `A_G(F)·Ω₀` and any `θ'` on `𝔤⁰(F)` with `θ' = θ ∘ exp` on the
+regular points of `ω`, `θ' = 0` on those off `ω`, and local expansions on `ω`
+(`exists_nhds_torusIntegral_eq_torusIntegralLie_of_eqOn`, `exists_nhds_mGeomS_eq_mGeomLieS_of_eqOn`,
+`exists_nhds_mGeomS_eq_mGeomLieS_liftLie`).
+
 Each of the four is stated in the form "there is a neighbourhood `ω₀` of `0` such that the claim
 holds for every descent neighbourhood `ω ⊆ ω₀^{G(F)}`", so that the smallness conditions of the
 slices can be intersected.
@@ -240,62 +246,61 @@ theorem isLieScusp_liftLie (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
     fun _ _ hω _ _ hf _ _ _ hP _ hXω hX μ _ =>
       d.integral_liftLie_eq_zero hω hf.1.continuous hf.2.2.2 hP hXω hX μ⟩
 
-/-- **(12.1.10) torus by torus** (Thesis Prop 12.1.1(iv), with `j_G^H = 1` on a small `ω`): for a
-small descent neighbourhood `ω`, `f ∈ 𝒞_scusp` supported in `Ω = A_G(F)·Ω₀`, every torus class
-`c` and every `s > 0`,
-`∫_{T(F)/A_{G,H}(F)} D^G(t)^{1/2} c_{θ_f,O_t}(t) Δ(t)^{s−1/2} dt
-  = ∫_{𝔱⁰(F)} D^G(X)^{1/2} c_{θ_F,O_X}(X) Δ(X)^{s−1/2} dX` with `F = f_ω`.
+/-- **Thesis (12.1.13) torus by torus**, for a general quasi-character (with `j_G^H = 1` on a small
+`ω`): for a small descent neighbourhood `ω`, `θ ∈ QC(G(F), χ)` vanishing on the regular set off
+`A_G(F)·Ω₀`, and `θ'` on `𝔤⁰(F)` with `θ' = θ ∘ exp` on the regular points of `ω`, `θ' = 0` on
+the regular points off `ω`, and a local expansion of `θ'` at every semisimple point of `ω`, for
+every torus class `c` and every `s`,
+`∫_{T(F)/A_{G,H}(F)} D^G(t)^{1/2} c_{θ,O_t}(t) Δ(t)^{s−1/2} dt
+  = ∫_{𝔱⁰(F)} D^G(X)^{1/2} c_{θ',O_X}(X) Δ(X)^{s−1/2} dX`.
 
 Proof: write `S = {X ∈ 𝔱⁰(F) | (X, X) ∈ ω}` and `e(X) = e^X A_{G,H}(F)` on `S`.  `e` is a
 measurable embedding (continuous through the homeomorphism `ω ≃ Ω₀`, injective by
 `exists_nhds_eq_of_expA_eq_mul_scalarsIn`) carrying the measure of `𝔱⁰(F)` to the probability
 measure of `T(F)/A_{G,H}(F)`
-(`measurableSet_image_and_measLieTorus_eq_probHaar_image_of_diagLie_conj_small`),
-so `integral_eq_integral_of_measure_image_eq` applies:
-* the group integrand vanishes off `e(S)`: if `(t, t) ∉ A_G(F)·Ω₀`, `θ_f` vanishes on the regular
-  elements near it, so its germ does (`gammaIntegrand_thetaF_eq_zero_of_diag_notMem`); otherwise the
-  coset of `t` is `e(X)` for some `X ∈ S` (`exists_nhds_exists_mem_lieTorus_of_diag_mem_AG_mul`);
-  the integrand does not depend on the coset representative (`gammaIntegrand_out_mk_of_mem_QC`);
-* the Lie integrand vanishes off `S`: `θ_F = θ_f ∘ exp` on the regular points of `ω` and `θ_F = 0`
-  on the regular points off `ω` (`thetaFLie_liftLie_eq`), `ω` is closed
-  (`gammaIntegrandLie_eq_zero_of_notMem`);
-* the integrands agree at `e^X` and `X ∈ S` (`exists_nhds_gammaIntegrand_eq_gammaIntegrandLie`:
-  the conditions `T_♮`, `𝔱⁰_♮`, the discriminants, `Δ`, the orbits `O_{e^X}` and `O_X`, and the
-  germs,
-  through the local expansion of `θ_F` from Luo's quasi-character on `so(W) ⊕ so(V)`). -/
-theorem torusIntegral_eq_torusIntegralLie_liftLie (hW : ¬ IsHypPlane d.QW)
+(`measurableSet_image_and_measLieTorus_eq_probHaar_image_of_diagLie_conj_small`; this is where
+`j_G^H = 1` enters), so `integral_eq_integral_of_measure_image_eq` applies:
+* the group integrand vanishes off `e(S)`: if `(t, t) ∉ A_G(F)·Ω₀`, its germ vanishes
+  (`gammaIntegrand_eq_zero_of_diag_notMem`); otherwise the coset of `t` is `e(X)` for some `X ∈ S`
+  (`exists_nhds_exists_mem_lieTorus_of_diag_mem_AG_mul`); the integrand does not depend on the
+  coset representative (`gammaIntegrand_out_mk_of_mem_QC`);
+* the Lie integrand vanishes off `S` (`gammaIntegrandLie_eq_zero_of_notMem`, `ω` is closed);
+* the integrands agree at `e^X` and `X ∈ S`
+  (`exists_nhds_gammaIntegrand_eq_gammaIntegrandLie_of_eqOn`). -/
+theorem exists_nhds_torusIntegral_eq_torusIntegralLie_of_eqOn (hW : ¬ IsHypPlane d.QW)
     (hV : ¬ IsHypPlane d.QV) (χ : CentralCharOn d) :
     ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ (ω : Set ↥d.lieZero) (Ω₀ : Set ↥d.G),
       d.IsLieDescentNbhd ω Ω₀ → d.IsConjSmall ω₀ ω →
-      ∀ f ∈ ScuspTestFn d χ, Function.support f ⊆ (d.AG : Set ↥d.G) * Ω₀ →
-        ∀ (c : GammaClass d) (s : ℝ), 0 < s →
-          torusIntegral ψ d (thetaF d f) (Quot.out c).1 s =
-            d.torusIntegralLie ψ (d.thetaFLie ψ (d.liftLie ω f)) (Quot.out c).1 s := by
+      ∀ θ ∈ QC d χ, (∀ g ∈ regularSet d.G d.lie, g ∉ (d.AG : Set ↥d.G) * Ω₀ → θ g = 0) →
+      ∀ θ' : ↥d.lieZero → ℂ,
+        (∀ X ∈ ω, IsRegularSS d.lieZero (X : d.ambient) → ∀ g : ↥d.G,
+          ((g : d.ambientˣ) : d.ambient) = expA F ((X : ↥d.lieZero) : d.ambient) → θ g = θ' X) →
+        (∀ X : ↥d.lieZero, X ∉ ω → IsRegularSS d.lieZero (X : d.ambient) → θ' X = 0) →
+        (∀ X ∈ ω, IsSS F ((X : ↥d.lieZero) : d.ambient) →
+          ∃ c, HasGermExpansionLie d.G d.lieZero d.bilin ψ θ' (X : d.ambient) c) →
+        ∀ (c : GammaClass d) (s : ℝ),
+          torusIntegral ψ d θ (Quot.out c).1 s = d.torusIntegralLie ψ θ' (Quot.out c).1 s := by
   classical
   obtain ⟨ωm, hωm, hmeas⟩ :=
     d.measurableSet_image_and_measLieTorus_eq_probHaar_image_of_diagLie_conj_small
   obtain ⟨ωi, hωi, hinj⟩ := d.exists_nhds_eq_of_expA_eq_mul_scalarsIn
   obtain ⟨ωs, hωs, hlog⟩ := d.exists_nhds_exists_mem_lieTorus_of_diag_mem_AG_mul hW hV
-  obtain ⟨ωp, hωp, hpt⟩ := d.exists_nhds_gammaIntegrand_eq_gammaIntegrandLie ψ hW hV χ
-  obtain ⟨ωt, hωt, htheta⟩ := d.thetaFLie_liftLie_eq ψ χ
-  obtain ⟨ωc, hωc, hscusp⟩ := d.isLieScusp_liftLie hW hV χ
+  obtain ⟨ωp, hωp, hpt⟩ := d.exists_nhds_gammaIntegrand_eq_gammaIntegrandLie_of_eqOn ψ hW hV χ
   have hfst : Continuous (Prod.fst : d.ambient → CliffordAlgebra d.QW) :=
     IsModuleTopology.continuous_of_linearMap
       (LinearMap.fst F (CliffordAlgebra d.QW) (CliffordAlgebra d.QV))
   have hωi' : Prod.fst ⁻¹' ωi ∈ 𝓝 (0 : d.ambient) :=
     hfst.continuousAt.preimage_mem_nhds (by simpa using hωi)
-  refine ⟨ωm ∩ Prod.fst ⁻¹' ωi ∩ ωs ∩ ωp ∩ ωt ∩ ωc,
-    inter_mem (inter_mem (inter_mem (inter_mem (inter_mem hωm hωi') hωs) hωp) hωt) hωc,
-    fun ω Ω₀ hω hsmall f hf hsupp c s _ => ?_⟩
-  have hsub : ∀ {U : Set d.ambient}, ωm ∩ Prod.fst ⁻¹' ωi ∩ ωs ∩ ωp ∩ ωt ∩ ωc ⊆ U →
+  refine ⟨ωm ∩ Prod.fst ⁻¹' ωi ∩ ωs ∩ ωp,
+    inter_mem (inter_mem (inter_mem hωm hωi') hωs) hωp,
+    fun ω Ω₀ hω hsmall θ hθ h0 θ' hθθ' hoff hexp c s => ?_⟩
+  have hsub : ∀ {U : Set d.ambient}, ωm ∩ Prod.fst ⁻¹' ωi ∩ ωs ∩ ωp ⊆ U →
       d.IsConjSmall U ω := fun hU Z hZ => by
     obtain ⟨g, Y, hY, e⟩ := hsmall Z hZ
     exact ⟨g, Y, hU hY, e⟩
   set T : d.GammaTorus := Quot.out c with hTdef
   obtain ⟨x, -, hxT⟩ := T.2
-  have hθ'eq := htheta ω Ω₀ hω (hsub fun _ h => h.1.2) f hf
-  have hFs := hscusp ω Ω₀ hω (hsub fun _ h => h.2) f hf hsupp
-  have hpt' := hpt ω Ω₀ hω (hsub fun _ h => h.1.1.2) f hf hsupp hFs T s
+  have hpt' := hpt ω hω.isOpen (hsub fun _ h => h.2) θ hθ θ' hθθ' hexp T s
   obtain ⟨eh, heh⟩ := hω.exp_homeo
   -- `X ↦ (X, X)` from `𝔱⁰(F)` to `𝔤⁰(F)`, and `S = {X ∈ 𝔱⁰(F) | (X, X) ∈ ω}`
   let ι : ↥(d.lieTorus T.1) → ↥d.lieZero := fun X =>
@@ -348,7 +353,7 @@ theorem torusIntegral_eq_torusIntegralLie_liftLie (hW : ¬ IsHypPlane d.QW)
       d.diagLie (X : CliffordAlgebra d.QW) =
         ((g : d.ambientˣ) : d.ambient) * Y * ((g⁻¹ : d.ambientˣ) : d.ambient) := by
     rintro R _ ⟨X, -, rfl⟩
-    exact hsub (fun _ h => h.1.1.1.1.1) _ X.property
+    exact hsub (fun _ h => h.1.1.1) _ X.property
   have heinj : Function.Injective e := by
     intro X X' hXX
     have hci : ∀ Z : ↥S, ∃ g : ↥(GSpin d.QW), ∃ Y ∈ ωi,
@@ -356,7 +361,7 @@ theorem torusIntegral_eq_torusIntegralLie_liftLie (hW : ¬ IsHypPlane d.QW)
           ((g : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) * Y *
             (((g : (CliffordAlgebra d.QW)ˣ)⁻¹ : (CliffordAlgebra d.QW)ˣ) :
               CliffordAlgebra d.QW) := fun Z => by
-      obtain ⟨g, Y, hY, hZY⟩ := hsub (fun _ h => h.1.1.1.1.2) _ Z.property
+      obtain ⟨g, Y, hY, hZY⟩ := hsub (fun _ h => h.1.1.2) _ Z.property
       refine ⟨d.fst g, Y.1, hY, ?_⟩
       have e := congrArg Prod.fst hZY
       rw [show (d.diagLie ((Z.val : ↥(d.lieTorus T.1)) : CliffordAlgebra d.QW)).1 =
@@ -378,11 +383,11 @@ theorem torusIntegral_eq_torusIntegralLie_liftLie (hW : ¬ IsHypPlane d.QW)
     exact (hmeas T _ (hSm.subtype_image hR) (hconjT R)).2.symm
   -- the group integrand vanishes off `e(S)`
   have hg : ∀ q ∉ Set.range e,
-      gammaIntegrand ψ d (thetaF d f) T.1 s ((Quotient.out q : ↥T.1) : ↥(GSpin d.QW)) = 0 := by
+      gammaIntegrand ψ d θ T.1 s ((Quotient.out q : ↥T.1) : ↥(GSpin d.QW)) = 0 := by
     intro q hq
     obtain ⟨t, rfl⟩ := QuotientGroup.mk_surjective q
-    rw [gammaIntegrand_out_mk_of_mem_QC ψ d (thetaF_mem_QC d χ hf) T.1 s t]
-    refine d.gammaIntegrand_thetaF_eq_zero_of_diag_notMem ψ χ hf hω.isInvariantClopen hsupp
+    rw [gammaIntegrand_out_mk_of_mem_QC ψ d hθ T.1 s t]
+    refine d.gammaIntegrand_eq_zero_of_diag_notMem ψ hω.isInvariantClopen h0
       T.1 s _ fun hΩ => hq ?_
     obtain ⟨a, ha, w', hw', haw⟩ := hΩ
     obtain ⟨Y, hY⟩ := eh.surjective ⟨w', hw'⟩
@@ -390,7 +395,7 @@ theorem torusIntegral_eq_torusIntegralLie_liftLie (hW : ¬ IsHypPlane d.QW)
       rw [← heh Y, hY]
     obtain ⟨g₀, Y₀, hY₀, hYY₀⟩ := hsmall _ Y.property
     obtain ⟨X, hXT, hdiag, t', ht', hq'⟩ := hlog T ((Y : ↥d.lieZero) : d.ambient)
-      (Y : ↥d.lieZero).2 ⟨g₀, Y₀, hY₀.1.1.1.2, hYY₀⟩ a ha w' hwY t haw
+      (Y : ↥d.lieZero).2 ⟨g₀, Y₀, hY₀.1.2, hYY₀⟩ a ha w' hwY t haw
     have hXS : (⟨X, hXT⟩ : ↥(d.lieTorus T.1)) ∈ S := by
       change ι ⟨X, hXT⟩ ∈ ω
       have : ι ⟨X, hXT⟩ = Y.val := Subtype.ext hdiag
@@ -399,19 +404,52 @@ theorem torusIntegral_eq_torusIntegralLie_liftLie (hW : ¬ IsHypPlane d.QW)
     change ((tS ⟨⟨X, hXT⟩, hXS⟩ : ↥T.1) : d.TorusQuot T.1) = (t : d.TorusQuot T.1)
     rw [htS ⟨⟨X, hXT⟩, hXS⟩ t' ht', hq']
   -- the Lie integrand vanishes off `S`
-  have hφ : ∀ X ∉ S, d.gammaIntegrandLie ψ (d.thetaFLie ψ (d.liftLie ω f)) T.1 s X = 0 :=
-    fun X hX => d.gammaIntegrandLie_eq_zero_of_notMem ψ hW hV hω.isClosed
-      (fun Z hZ hZr => by rw [hθ'eq Z hZr, d.liftLie_of_notMem _ hZ]) T s X.2.1 hX
+  have hφ : ∀ X ∉ S, d.gammaIntegrandLie ψ θ' T.1 s X = 0 :=
+    fun X hX => d.gammaIntegrandLie_eq_zero_of_notMem ψ hW hV hω.isClosed hoff T s X.2.1 hX
   -- the integrands agree along `e`
-  have hgφ : ∀ X : ↥S, gammaIntegrand ψ d (thetaF d f) T.1 s
+  have hgφ : ∀ X : ↥S, gammaIntegrand ψ d θ T.1 s
       ((Quotient.out (e X) : ↥T.1) : ↥(GSpin d.QW)) =
-        d.gammaIntegrandLie ψ (d.thetaFLie ψ (d.liftLie ω f)) T.1 s X.val := by
+        d.gammaIntegrandLie ψ θ' T.1 s X.val := by
     intro X
     rw [show e X = ((tS X : ↥T.1) : d.TorusQuot T.1) from rfl,
-      gammaIntegrand_out_mk_of_mem_QC ψ d (thetaF_mem_QC d χ hf) T.1 s (tS X)]
+      gammaIntegrand_out_mk_of_mem_QC ψ d hθ T.1 s (tS X)]
     exact hpt' _ X.val.2 X.property _ (htv X)
   unfold torusIntegral torusIntegralLie
   exact integral_eq_integral_of_measure_image_eq hSm he hμ hg hφ hgφ
+
+
+/-- **(12.1.10) torus by torus** (Thesis Prop 12.1.1(iv), with `j_G^H = 1` on a small `ω`): for a
+small descent neighbourhood `ω`, `f ∈ 𝒞_scusp` supported in `Ω = A_G(F)·Ω₀`, every torus class
+`c` and every `s > 0`,
+`∫_{T(F)/A_{G,H}(F)} D^G(t)^{1/2} c_{θ_f,O_t}(t) Δ(t)^{s−1/2} dt
+  = ∫_{𝔱⁰(F)} D^G(X)^{1/2} c_{θ_F,O_X}(X) Δ(X)^{s−1/2} dX` with `F = f_ω`.
+
+The case `θ = θ_f`, `θ' = θ_F` of `exists_nhds_torusIntegral_eq_torusIntegralLie_of_eqOn`:
+`θ_f ∈ QC(G(F), χ)` (`thetaF_mem_QC`) vanishes on the regular set off `A_G(F)·Ω₀`
+(`thetaF_eq_zero_of_support_subset`); `θ_F = θ_f ∘ exp` on the regular points of `ω` and `θ_F = 0`
+on the regular points off `ω` (`thetaFLie_liftLie_eq`); `θ_F` has a local expansion at every
+semisimple point (`exists_hasGermExpansionLie_thetaFLie`, `F` being strongly cuspidal by
+`isLieScusp_liftLie`). -/
+theorem torusIntegral_eq_torusIntegralLie_liftLie (hW : ¬ IsHypPlane d.QW)
+    (hV : ¬ IsHypPlane d.QV) (χ : CentralCharOn d) :
+    ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ (ω : Set ↥d.lieZero) (Ω₀ : Set ↥d.G),
+      d.IsLieDescentNbhd ω Ω₀ → d.IsConjSmall ω₀ ω →
+      ∀ f ∈ ScuspTestFn d χ, Function.support f ⊆ (d.AG : Set ↥d.G) * Ω₀ →
+        ∀ (c : GammaClass d) (s : ℝ), 0 < s →
+          torusIntegral ψ d (thetaF d f) (Quot.out c).1 s =
+            d.torusIntegralLie ψ (d.thetaFLie ψ (d.liftLie ω f)) (Quot.out c).1 s := by
+  obtain ⟨ωg, hωg, hgen⟩ := d.exists_nhds_torusIntegral_eq_torusIntegralLie_of_eqOn ψ hW hV χ
+  obtain ⟨ωt, hωt, htheta⟩ := d.thetaFLie_liftLie_eq ψ χ
+  obtain ⟨ωc, hωc, hscusp⟩ := d.isLieScusp_liftLie hW hV χ
+  refine ⟨ωg ∩ ωt ∩ ωc, inter_mem (inter_mem hωg hωt) hωc,
+    fun ω Ω₀ hω hsmall f hf hsupp c s _ => ?_⟩
+  have hθ'eq := htheta ω Ω₀ hω (hsmall.mono d fun _ h => h.1.2) f hf
+  have hFs := hscusp ω Ω₀ hω (hsmall.mono d fun _ h => h.2) f hf hsupp
+  exact hgen ω Ω₀ hω (hsmall.mono d fun _ h => h.1.1) (thetaF d f) (thetaF_mem_QC d χ hf)
+    (thetaF_eq_zero_of_support_subset d χ hf hω.isInvariantClopen hsupp) _
+    (fun Z hZ hZr g hg => by rw [hθ'eq Z hZr, d.liftLie_eq _ hZ hg])
+    (fun Z hZ hZr => by rw [hθ'eq Z hZr, d.liftLie_of_notMem _ hZ])
+    (fun Z _ hZss => d.exists_hasGermExpansionLie_thetaFLie ψ hW hV hFs Z.2 hZss) c s
 
 /-! ## 3. Consequences of the slices -/
 
@@ -436,6 +474,50 @@ theorem mGeom_eq_mGeomLie_of_torusIntegral {θ : ↥d.G → ℂ} {θ' : ↥d.lie
     rw [h c s hs]
   unfold mGeom mGeomLie limUnder
   rw [Filter.map_congr hev]
+
+/-- **Thesis (12.1.13)** (BP Prop 11.2.1, proof, pp. 243–245), for a general quasi-character: for a
+small descent neighbourhood `ω`, `θ ∈ QC(G(F), χ)` vanishing on the regular set off `A_G(F)·Ω₀`,
+and `θ'` on `𝔤⁰(F)` with `θ' = θ ∘ exp` on the regular points of `ω`, `θ' = 0` on the regular
+points off `ω`, and a local expansion of `θ'` at every semisimple point of `ω`,
+`m_{geom,s}(θ) = m^Lie_{geom,s}(θ')` for every `s`.  The thesis writes
+`m_{geom,s}(θ) = m^Lie_{geom,s}((j_G^H)^{1/2−s} θ_ω)`; here `j_G^H = 1` on the small `ω` (it is
+absorbed in the measure identity behind `exists_nhds_torusIntegral_eq_torusIntegralLie_of_eqOn`),
+and `θ'` is any function with the properties of `θ_ω` used in the proof. -/
+theorem exists_nhds_mGeomS_eq_mGeomLieS_of_eqOn (hW : ¬ IsHypPlane d.QW)
+    (hV : ¬ IsHypPlane d.QV) (χ : CentralCharOn d) :
+    ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ (ω : Set ↥d.lieZero) (Ω₀ : Set ↥d.G),
+      d.IsLieDescentNbhd ω Ω₀ → d.IsConjSmall ω₀ ω →
+      ∀ θ ∈ QC d χ, (∀ g ∈ regularSet d.G d.lie, g ∉ (d.AG : Set ↥d.G) * Ω₀ → θ g = 0) →
+      ∀ θ' : ↥d.lieZero → ℂ,
+        (∀ X ∈ ω, IsRegularSS d.lieZero (X : d.ambient) → ∀ g : ↥d.G,
+          ((g : d.ambientˣ) : d.ambient) = expA F ((X : ↥d.lieZero) : d.ambient) → θ g = θ' X) →
+        (∀ X : ↥d.lieZero, X ∉ ω → IsRegularSS d.lieZero (X : d.ambient) → θ' X = 0) →
+        (∀ X ∈ ω, IsSS F ((X : ↥d.lieZero) : d.ambient) →
+          ∃ c, HasGermExpansionLie d.G d.lieZero d.bilin ψ θ' (X : d.ambient) c) →
+        ∀ s : ℝ, mGeomS ψ d θ s = d.mGeomLieS ψ θ' s := by
+  obtain ⟨ω₀, hω₀, h⟩ := d.exists_nhds_torusIntegral_eq_torusIntegralLie_of_eqOn ψ hW hV χ
+  refine ⟨ω₀, hω₀, fun ω Ω₀ hω hsmall θ hθ h0 θ' hθθ' hoff hexp s => ?_⟩
+  unfold mGeomS mGeomLieS
+  congr 1
+  funext c
+  rw [h ω Ω₀ hω hsmall θ hθ h0 θ' hθθ' hoff hexp c s]
+
+/-- **Thesis (12.1.13)** for `θ_ω = liftLie ω θ` (`θ_ω(X) = θ(e^X)` on `ω`, `0` off `ω`):
+`m_{geom,s}(θ) = m^Lie_{geom,s}(θ_ω)` for `θ ∈ QC(G(F), χ)` vanishing on the regular set off
+`A_G(F)·Ω₀`, assuming that `θ_ω` has a local expansion at every semisimple point of `ω` (which holds
+for a quasi-character `θ_ω`; `j_G^H = 1` on the small `ω`). -/
+theorem exists_nhds_mGeomS_eq_mGeomLieS_liftLie (hW : ¬ IsHypPlane d.QW)
+    (hV : ¬ IsHypPlane d.QV) (χ : CentralCharOn d) :
+    ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ (ω : Set ↥d.lieZero) (Ω₀ : Set ↥d.G),
+      d.IsLieDescentNbhd ω Ω₀ → d.IsConjSmall ω₀ ω →
+      ∀ θ ∈ QC d χ, (∀ g ∈ regularSet d.G d.lie, g ∉ (d.AG : Set ↥d.G) * Ω₀ → θ g = 0) →
+        (∀ X ∈ ω, IsSS F ((X : ↥d.lieZero) : d.ambient) →
+          ∃ c, HasGermExpansionLie d.G d.lieZero d.bilin ψ (d.liftLie ω θ) (X : d.ambient) c) →
+        ∀ s : ℝ, mGeomS ψ d θ s = d.mGeomLieS ψ (d.liftLie ω θ) s := by
+  obtain ⟨ω₀, hω₀, h⟩ := d.exists_nhds_mGeomS_eq_mGeomLieS_of_eqOn ψ hW hV χ
+  exact ⟨ω₀, hω₀, fun ω Ω₀ hω hsmall θ hθ h0 hexp => h ω Ω₀ hω hsmall θ hθ h0 _
+    (fun _ hX _ _ hg => (d.liftLie_eq θ hX hg).symm) (fun _ hX _ => d.liftLie_of_notMem θ hX)
+    hexp⟩
 
 /-- **Descent to the Lie algebra near `1`** (Thesis Prop 12.4.1(i), Prop 12.1.1(iv)), assembled from
 the slices: `Ω = A_G(F)·exp(ω)` for a small descent neighbourhood `ω` and `F = f_ω`.  This is the
