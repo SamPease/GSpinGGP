@@ -11,13 +11,13 @@ import GSpinGGP.Foundations.QuasiSplitClass
 /-!
 # The orbit `O_x` along a Levi embedding: the degenerate case
 
-A step towards Thesis Lemma 7.3.1.  For a Levi datum `d'` of `d` (`LeviSpec`: `W ≅ H^a ⊥ W̃`,
-`V ≅ H^b ⊥ Ṽ`, or the same with the two factors of `d'` exchanged) and an isometric embedding
-`j : W̃ → W` (resp. `Ṽ → W`) whose image has a hyperbolic complement, the regular nilpotent orbit
-`orbitChoice` exists at a `Γ`-element `t` of `d'` iff it exists at its image `μ(t)`,
-`μ = GSpin.map j` (`orbitChoice_mem_nilReg_iff_of_leviSpec`,
-`orbitChoice_mem_nilReg_iff_of_leviSpec_swap`).  So `orbitChoice d (μ t)` is the zero orbit
-exactly when `orbitChoice d' t` is.
+A step towards Thesis Lemma 7.3.1.  Suppose `W ≅ Hᵃ ⊥ W̃` and `V ≅ Hᵇ ⊥ Ṽ` (the first disjunct of
+`LeviSpec`), or the same with the two spaces of `d'` exchanged (the second disjunct), and let
+`j : W̃ → W` (resp. `Ṽ → W`) be any isometric embedding; its image then has a hyperbolic
+orthogonal complement (`equivalent_orthogonal_range_hypForm`, proved by Witt cancellation).  For a
+`Γ`-element `t` of `d'` and `μ = GSpin.map j`, `orbitChoice d' t` is regular iff
+`orbitChoice d (μ t)` is (`orbitChoice_mem_nilReg_iff_map`, `orbitChoice_mem_nilReg_iff_map_swap`).
+So the non-regular value of `orbitChoice` occurs for both or for neither.
 
 Proof: `orbitChoice d x` is regular iff `W'_x` and `V'_x` are quasi-split
 (`orbitChoice_mem_nilReg_iff`, from `exists_orbitSpec_of_quasiSplit` and
@@ -38,14 +38,12 @@ namespace GGPData
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F] (d : GGPData F)
 
+/-- `W'_x` is nondegenerate for semisimple `x`, in Mathlib's sense `QuadraticMap.Nondegenerate`
+(`isNondeg_fixedSub_of_isSS`). -/
 theorem nondegenerate_QWfix {x : GSpin d.QW}
     (hx : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) :
     (d.QWfix x).Nondegenerate :=
-  (isNondeg_iff_nondegenerate _).1 (isNondeg_comp_subtype_of_isCompl
-    (isCompl_fixedSub_orthogonal d.nondeg x (fixedSub_inf_movedSub_of_isSS x hx)))
-
-theorem nondegenerate_QZ : d.QZ.Nondegenerate :=
-  (isNondeg_iff_nondegenerate _).1 (isNondeg_splitOddForm d.r d.ν.ne_zero)
+  (isNondeg_iff_nondegenerate _).1 (isNondeg_fixedSub_of_isSS d.nondeg x hx)
 
 /-- **`O_x` is a genuine regular orbit iff `W'_x` and `V'_x` are quasi-split**, for
 `x ∈ Γ(G,H)` (`exists_orbitSpec_of_quasiSplit`, `orbitChoice_eq_of_orbitSpec`; conversely
@@ -60,12 +58,12 @@ theorem orbitChoice_mem_nilReg_iff {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt x) :
   exact hO
 
 /-- **The degenerate case of the orbit choice along a Levi embedding** (a step towards Thesis
-Lemma 7.3.1): for `W ≅ Hᵃ ⊥ W̃`, `V ≅ Hᵇ ⊥ Ṽ` (first disjunct of `LeviSpec`), an isometric
-embedding `j : W̃ → W` and `t ∈ Γ(G̃,H̃)`, `orbitChoice d' t` is regular iff
+Lemma 7.3.1): for `W ≅ Hᵃ ⊥ W̃`, `V ≅ Hᵇ ⊥ Ṽ` (as in the first disjunct of `LeviSpec`), any
+isometric embedding `j : W̃ → W` and `t ∈ Γ(G̃,H̃)`, `orbitChoice d' t` is regular iff
 `orbitChoice d (μ t)` is, `μ = GSpin.map j`.  Here `W'_{μt} ≅ W̃'_t ⊥ Hᵃ`
 (`equivalent_fixedSub_map_hypForm`) and `V'_{μt} ≅ Ṽ'_t ⊥ Hᵇ` (Witt cancellation of `W̃` in
 `Hᵃ ⊥ W̃ ⊥ Z ≅ V ≅ Hᵇ ⊥ W̃ ⊥ Z̃`). -/
-theorem orbitChoice_mem_nilReg_iff_of_leviSpec {d' : GGPData F} {a b : ℕ}
+theorem orbitChoice_mem_nilReg_iff_map {d' : GGPData F} {a b : ℕ}
     (hW : Nonempty (d.QW.IsometryEquiv ((hypForm F a).prod d'.QW)))
     (hV : Nonempty (d.QV.IsometryEquiv ((hypForm F b).prod d'.QV)))
     (j : d'.QW →qᵢ d.QW) {t : ↥(GSpin d'.QW)} (ht : d'.IsGammaElt t) :
@@ -107,10 +105,10 @@ theorem orbitChoice_mem_nilReg_iff_of_leviSpec {d' : GGPData F} {a b : ℕ}
     (isQuasiSplitQF_iff_of_formClass_eq _ _ cV).symm
 
 /-- **The degenerate case of the orbit choice along a swapped Levi embedding**: as
-`orbitChoice_mem_nilReg_iff_of_leviSpec`, for the second disjunct of `LeviSpec`
+`orbitChoice_mem_nilReg_iff_map`, under the decompositions of the second disjunct of `LeviSpec`
 (`W ≅ Hᵃ ⊥ Ṽ`, `V ≅ Hᵇ ⊥ W̃`), `j : Ṽ → W` and `μ = GSpin.map (j ∘ (W̃ ⊆ Ṽ))`.  Here
 `W'_{μt} ≅ Ṽ'_t ⊥ Hᵃ` and `V'_{μt} ≅ W̃'_t ⊥ Hᵇ`. -/
-theorem orbitChoice_mem_nilReg_iff_of_leviSpec_swap {d' : GGPData F} {a b : ℕ}
+theorem orbitChoice_mem_nilReg_iff_map_swap {d' : GGPData F} {a b : ℕ}
     (hW : Nonempty (d.QW.IsometryEquiv ((hypForm F a).prod d'.QV)))
     (hV : Nonempty (d.QV.IsometryEquiv ((hypForm F b).prod d'.QW)))
     (j : d'.QV →qᵢ d.QW) {t : ↥(GSpin d'.QW)} (ht : d'.IsGammaElt t) :

@@ -153,11 +153,12 @@ variable {F : Type*} [NontriviallyNormedField F] [Ring A] [Algebra F A]
   {M : Subgroup Aˣ} {𝔪 : LieSubalgebra F A} {𝔲 O : Set A}
 
 omit [TopologicalSpace A] in
-/-- **One witness pins the inducing orbit**, given the uniqueness step of Waldspurger
-(arXiv 0904.0314, §2.3, proof of Lemme (ii), p. 17: "Soient `Y, Y′ ∈ m(F)`, `N, N′ ∈ u(F)`,
-supposons que `Y + N` et `Y′ + N′` appartiennent à `O` … `Y` et `Y′` sont dans la même orbite";
-hypothesis `hU`, for the regular orbit `O`).  If `Y₀ + N₀ ∈ O` with `Y₀` in the orbit `O₀` and
-`N₀ ∈ 𝔲`, then every orbit `O'` of `𝔪` with `O ∩ (O' + 𝔲) ≠ ∅` is `O₀`. -/
+/-- **One witness pins the inducing orbit.**  The hypothesis `hU` is the uniqueness step in the
+proof of Waldspurger, arXiv 0904.0314, §2.3, Lemme (ii), p. 17 ("Soient `Y, Y′ ∈ m(F)`,
+`N, N′ ∈ u(F)`, supposons que `Y + N` et `Y′ + N′` appartiennent à `O` … `Y` et `Y′` sont dans la
+même orbite"), argued there via Borel subalgebras for a regular orbit `O` and quasi-split connected
+`G`, `M`; it is taken as a hypothesis and not proved here.  If `Y₀ + N₀ ∈ O` with `Y₀` in the
+orbit `O₀` and `N₀ ∈ 𝔲`, then every orbit `O'` of `𝔪` with `O ∩ (O' + 𝔲) ≠ ∅` is `O₀`. -/
 theorem eq_of_inter_add_nonempty
     (hU : ∀ Y ∈ 𝔪, ∀ Y' ∈ 𝔪, ∀ N ∈ 𝔲, ∀ N' ∈ 𝔲, Y + N ∈ O → Y' + N' ∈ O →
       ∃ m ∈ M, (m : A) * Y * ((m⁻¹ : Aˣ) : A) = Y')
@@ -169,10 +170,12 @@ theorem eq_of_inter_add_nonempty
   obtain ⟨m, hm, hmY⟩ := hU _ Y''.property _ Y₁.property _ hN' _ hN₀ hZ hO₀
   exact Quotient.sound ⟨m, hm, hmY⟩
 
-/-- **The induced-orbit indicator from one witness** (Waldspurger, arXiv 0904.0314, §2.3, p. 17:
-"Toute orbite nilpotente régulière `O` de `g(F)` apparaît dans l'orbite induite d'une unique orbite
-nilpotente régulière `O_M` de `m(F)`").  Hypotheses: `hE`, the existence half of that sentence
-(some regular orbit `O₁` of `𝔪` with `[O : O₁] = 1`), and `hU`, the uniqueness step of its proof
+/-- **The induced-orbit indicator from one witness.**  The hypotheses `hE` and `hU` are taken
+from Waldspurger, arXiv 0904.0314, §2.3, proof of Lemme (ii), p. 17, and are not proved here:
+`hE` is the existence half of the sentence "Toute orbite nilpotente régulière `O` de `g(F)`
+apparaît dans l'orbite induite d'une unique orbite nilpotente régulière `O_M` de `m(F)`" (some
+regular orbit `O₁` of `𝔪` with `[O : O₁] = 1`), which is stated there; `hU` is the uniqueness
+step, argued there via Borel subalgebras for quasi-split connected `G`, `M`
 (`eq_of_inter_add_nonempty`).  Then for a witness `Y₀ + N₀ ∈ O` (`Y₀ ∈ O₀`, `N₀ ∈ 𝔲`): `O₀` is
 regular and `[O : O'] = 1` iff `O' = O₀`.  The open sets in the definition of `[O : O']` enter only
 through `hE`. -/

@@ -139,29 +139,6 @@ theorem map_scalarGSpin (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁) (c : Kˣ) :
   apply Subtype.ext; apply Units.ext
   simp [scalarGSpin, GSpin.coe_map]
 
-omit [FiniteDimensional K V₂] in
-/-- The orthogonal complement of the image of an isometric embedding of a nondegenerate space
-is a complement of the image. -/
-theorem isCompl_range_orthogonal (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁) :
-    IsCompl (LinearMap.range j.toLinearMap)
-      ((bform Q₂).orthogonal (LinearMap.range j.toLinearMap)) := by
-  refine ⟨?_, ?_⟩
-  · rw [Submodule.disjoint_def]
-    rintro _ ⟨w, rfl⟩ hw
-    have : w = 0 := (isNondeg_iff Q₁).1 hj w fun w' => by
-      have := (LinearMap.BilinForm.mem_orthogonal_iff).1 hw (j w') ⟨w', rfl⟩
-      rw [bform_comm, ← bform_isometry j w' w]; exact this
-    simp [this]
-  · rw [codisjoint_iff, eq_top_iff]
-    intro v _
-    obtain ⟨w, u, rfl, hu⟩ := exists_orthogonal_decomp j hj v
-    refine Submodule.add_mem_sup ⟨w, rfl⟩ ?_
-    rintro _ ⟨w', rfl⟩
-    change bform Q₂ (j w') u = 0
-    have := hu w'
-    rw [polar_eq_two_mul_bform] at this
-    exact (mul_eq_zero.1 this).resolve_left (Invertible.ne_zero (2 : K))
-
 /-- **An element acting trivially on `j(W̃)^⊥` comes from `GSpin(W̃)`.** `P(g)` preserves
 `j(W̃) = (j(W̃)^⊥)^⊥`, its block there has determinant `det P(g) = 1`, so it is `P(h)` for some
 `h ∈ GSpin(W̃)` (`gspin_specP_surjective_SO`); then `P(g) = P(μ h)` and `g (μ h)⁻¹` is a scalar
@@ -228,24 +205,6 @@ variable {V₁ V₂ : Type*} [AddCommGroup V₁] [Module K V₁] [FiniteDimensio
   [AddCommGroup V₂] [Module K V₂]
   {Q₁ : QuadraticForm K V₁} {Q₂ : QuadraticForm K V₂}
 
-omit [FiniteDimensional K V₁] in
-theorem mem_orthogonal_range_iff (j : Q₁ →qᵢ Q₂) {u : V₂} :
-    u ∈ (bform Q₂).orthogonal (LinearMap.range j.toLinearMap) ↔
-      ∀ w, QuadraticMap.polar Q₂ (j w) u = 0 := by
-  rw [LinearMap.BilinForm.mem_orthogonal_iff]
-  refine ⟨fun h w => ?_, fun h n hn => ?_⟩
-  · rw [polar_eq_two_mul_bform, show bform Q₂ (j w) u = 0 from h _ ⟨w, rfl⟩, mul_zero]
-  · obtain ⟨w, rfl⟩ := hn
-    have := h w
-    rw [polar_eq_two_mul_bform] at this
-    exact (mul_eq_zero.1 this).resolve_left two_ne_zero
-
-omit [FiniteDimensional K V₁] in
-theorem fixedSub_one_top {V : Type*} [AddCommGroup V] [Module K V] (Q : QuadraticForm K V) :
-    fixedSub (1 : GSpin Q) = ⊤ := by
-  ext v
-  simp [fixedSub]
-
 /-- **`W'_{μx} = j(W̃'_x) ⊕ j(W̃)^⊥`** for `μ = GSpin.map j`. -/
 theorem fixedSub_map_eq (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁) (x : GSpin Q₁) :
     fixedSub (GSpin.map j hj x) =
@@ -262,27 +221,6 @@ theorem fixedSub_map_eq (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁) (x : GSpin 
     rintro _ ⟨w, hw, rfl⟩
     exact (map_mem_fixedSub_map_iff j hj x w).2 hw
 
-omit [FiniteDimensional K V₁] in
-theorem disjoint_map_orthogonal_range (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁) (S : Submodule K V₁) :
-    Disjoint (S.map j.toLinearMap) ((bform Q₂).orthogonal (LinearMap.range j.toLinearMap)) := by
-  rw [Submodule.disjoint_def]
-  rintro _ ⟨w, -, rfl⟩ hu
-  have h := (mem_orthogonal_range_iff j).1 hu
-  have : w = 0 := hj.1 w fun w' => by
-    have h2 : QuadraticMap.polar Q₁ w w' = 0 := by
-      rw [QuadraticMap.polar_comm]
-      simpa [QuadraticMap.polar, ← map_add] using h w'
-    rw [polar_eq_two_mul_bform] at h2
-    exact (mul_eq_zero.1 h2).resolve_left two_ne_zero
-  simp [this]
-
-omit [FiniteDimensional K V₁] in
-theorem bform_map_orthogonal_range (j : Q₁ →qᵢ Q₂) (S : Submodule K V₁) :
-    ∀ a ∈ S.map j.toLinearMap, ∀ b ∈ (bform Q₂).orthogonal (LinearMap.range j.toLinearMap),
-      bform Q₂ a b = 0 := by
-  rintro _ ⟨w, -, rfl⟩ b hb
-  exact (LinearMap.BilinForm.mem_orthogonal_iff.1 hb) _ ⟨w, rfl⟩
-
 /-- **The fixed space of `μ x`**: `W'_{μx} ≅ W̃'_x ⊥ j(W̃)^⊥`. -/
 theorem equivalent_fixedSub_map (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁) (x : GSpin Q₁) :
     (Q₂.comp (fixedSub (GSpin.map j hj x)).subtype).Equivalent
@@ -297,29 +235,6 @@ theorem equivalent_fixedSub_map (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁) (x 
     ((orthSupIso (disjoint_map_orthogonal_range j hj _)
       (bform_map_orthogonal_range j _)).symm.trans
       (e.symm.prod (QuadraticMap.IsometryEquiv.refl _)))⟩
-
-/-- `W ≅ W̃ ⊥ j(W̃)^⊥`. -/
-theorem equivalent_prod_orthogonal_range (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁) :
-    Q₂.Equivalent (Q₁.prod
-      (Q₂.comp ((bform Q₂).orthogonal (LinearMap.range j.toLinearMap)).subtype)) := by
-  have h := equivalent_fixedSub_map j hj 1
-  rw [map_one, fixedSub_one_top, fixedSub_one_top] at h
-  have hT₁ : (Q₁.comp (⊤ : Submodule K V₁).subtype).IsometryEquiv Q₁ :=
-    { toLinearEquiv := Submodule.topEquiv, map_app' := fun _ => rfl }
-  have hT₂ : (Q₂.comp (⊤ : Submodule K V₂).subtype).IsometryEquiv Q₂ :=
-    { toLinearEquiv := Submodule.topEquiv, map_app' := fun _ => rfl }
-  exact QuadraticMap.Equivalent.trans ⟨hT₂.symm⟩
-    (h.trans ⟨hT₁.prod (QuadraticMap.IsometryEquiv.refl _)⟩)
-
-/-- **The complement of a Levi embedding is hyperbolic** (Witt cancellation, Tau Ceti
-`equivalent_of_equivalent_prod`): if `W ≅ Hᵐ ⊥ W̃` then `j(W̃)^⊥ ≅ Hᵐ`. -/
-theorem equivalent_orthogonal_range_hypForm (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁) {m : ℕ}
-    (h : Q₂.Equivalent ((hypForm K m).prod Q₁)) :
-    (Q₂.comp ((bform Q₂).orthogonal (LinearMap.range j.toLinearMap)).subtype).Equivalent
-      (hypForm K m) :=
-  TauCeti.equivalent_of_equivalent_prod ((isNondeg_iff_nondegenerate Q₁).1 hj)
-    ((equivalent_prod_orthogonal_range j hj).symm.trans
-      (h.trans ⟨QuadraticMap.IsometryEquiv.prodComm _ _⟩))
 
 /-- `W'_{μx} ≅ W̃'_x ⊥ Hᵐ` when `W ≅ Hᵐ ⊥ W̃`. -/
 theorem equivalent_fixedSub_map_hypForm (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁) (x : GSpin Q₁)

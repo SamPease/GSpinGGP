@@ -8,8 +8,8 @@ import GSpinGGP.Foundations.QuadraticForms
 # Quasi-splitness through form classes
 
 `GSpin(V)` is quasi-split iff `dim V ≤ 2 w(V) + 2` (`IsQuasiSplitQF`).  In terms of Tau Ceti's
-monoid of isometry classes of regular forms: adding `m` hyperbolic planes raises the Witt index by
-`m` and the dimension by `2m`, so it does not change quasi-splitness
+monoid of isometry classes of nondegenerate forms: adding `m` hyperbolic planes raises the Witt
+index by `m` and the dimension by `2m`, so it does not change quasi-splitness
 (`isQuasiSplitQF_iff_of_formClass_eq`).
 Also: the class of our hyperbolic space `Hᵐ` is `m` hyperbolic planes (`formClass_hypForm`).
 -/
