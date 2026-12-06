@@ -115,21 +115,27 @@ section ExpDomain
 variable (d : GGPData F)
 
 attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativeAlgebra in
-/-- A subset of `𝔤(F)` closed in `𝔤(F)` is closed in the ambient algebra (`𝔤(F)` is a
-finite-dimensional, hence closed, subspace). -/
-theorem isClosed_of_subset_lie {ω : Set d.ambient} (hωlie : ω ⊆ d.lie)
-    (hωc : IsClosed (Subtype.val ⁻¹' ω : Set ↥d.lie)) : IsClosed ω := by
+/-- A subset of a Lie subalgebra `𝔥` of the ambient algebra, closed in `𝔥`, is closed in the ambient
+algebra (`𝔥` is a finite-dimensional, hence closed, subspace). -/
+theorem isClosed_of_subset_lieSubalgebra (𝔥 : LieSubalgebra F d.ambient) {ω : Set d.ambient}
+    (hωlie : ω ⊆ 𝔥) (hωc : IsClosed (Subtype.val ⁻¹' ω : Set ↥𝔥)) : IsClosed ω := by
   haveI := t2Space_of_moduleTopology F d.ambient
   haveI := isTopologicalRing_of_moduleTopology F d.ambient
   haveI : ContinuousSMul F d.ambient := IsModuleTopology.toContinuousSMul F d.ambient
-  have hlie : IsClosed (d.lie : Set d.ambient) :=
-    Submodule.isClosed_of_finiteDimensional (LieSubalgebra.toSubmodule d.lie)
+  have hlie : IsClosed (𝔥 : Set d.ambient) :=
+    Submodule.isClosed_of_finiteDimensional (LieSubalgebra.toSubmodule 𝔥)
   have := hωc.trans hlie
   convert this using 1
   ext X
   constructor
   · intro hX; exact ⟨⟨X, hωlie hX⟩, hX, rfl⟩
   · rintro ⟨Y, hY, rfl⟩; exact hY
+
+/-- A subset of `𝔤(F)` closed in `𝔤(F)` is closed in the ambient algebra
+(`isClosed_of_subset_lieSubalgebra`). -/
+theorem isClosed_of_subset_lie {ω : Set d.ambient} (hωlie : ω ⊆ d.lie)
+    (hωc : IsClosed (Subtype.val ⁻¹' ω : Set ↥d.lie)) : IsClosed ω :=
+  isClosed_of_subset_lieSubalgebra d d.lie hωlie hωc
 
 /-- `expA` intertwines conjugation by `G(F)`. -/
 theorem expA_conj_G (h : ↥d.G) (X : d.ambient) :
