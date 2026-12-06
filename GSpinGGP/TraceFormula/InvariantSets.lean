@@ -115,15 +115,15 @@ section ExpDomain
 variable (d : GGPData F)
 
 attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativeAlgebra in
-/-- A subset of `𝔤(F)` closed in `𝔤(F)` is closed in the ambient algebra (`𝔤(F)` is a
-finite-dimensional, hence closed, subspace). -/
-theorem isClosed_of_subset_lie {ω : Set d.ambient} (hωlie : ω ⊆ d.lie)
-    (hωc : IsClosed (Subtype.val ⁻¹' ω : Set ↥d.lie)) : IsClosed ω := by
+/-- A subset of a Lie subalgebra `𝔥` of the ambient algebra, closed in `𝔥`, is closed in the ambient
+algebra (`𝔥` is a finite-dimensional, hence closed, subspace). -/
+theorem isClosed_of_subset_lieSubalgebra (𝔥 : LieSubalgebra F d.ambient) {ω : Set d.ambient}
+    (hωlie : ω ⊆ 𝔥) (hωc : IsClosed (Subtype.val ⁻¹' ω : Set ↥𝔥)) : IsClosed ω := by
   haveI := t2Space_of_moduleTopology F d.ambient
   haveI := isTopologicalRing_of_moduleTopology F d.ambient
   haveI : ContinuousSMul F d.ambient := IsModuleTopology.toContinuousSMul F d.ambient
-  have hlie : IsClosed (d.lie : Set d.ambient) :=
-    Submodule.isClosed_of_finiteDimensional (LieSubalgebra.toSubmodule d.lie)
+  have hlie : IsClosed (𝔥 : Set d.ambient) :=
+    Submodule.isClosed_of_finiteDimensional (LieSubalgebra.toSubmodule 𝔥)
   have := hωc.trans hlie
   convert this using 1
   ext X
@@ -151,7 +151,7 @@ theorem exists_compact_conj_of_expHomeo (hωlie : ω ⊆ d.lie)
     (hωΓ : ∀ X ∈ ω, ∃ g : ↥d.G, ∃ Y ∈ Γ,
       X = ((g : d.ambientˣ) : d.ambient) * Y * ((g⁻¹ : d.ambientˣ) : d.ambient)) :
     ∃ K : Set ↥d.G, IsCompact K ∧ ∀ g ∈ Ω, ∃ (x k : ↥d.G), k ∈ K ∧ g = x * k * x⁻¹ := by
-  have hωcl : IsClosed ω := isClosed_of_subset_lie d hωlie hωc
+  have hωcl : IsClosed ω := isClosed_of_subset_lieSubalgebra d d.lie hωlie hωc
   refine ⟨Subtype.val '' (e '' {X : ↥ω | (X : d.ambient) ∈ Γ}),
     ((hωcl.isClosedEmbedding_subtypeVal.isCompact_preimage hΓ).image e.continuous).image
       continuous_subtypeVal, fun g hg => ?_⟩
