@@ -65,6 +65,7 @@ import GSpinGGP.Foundations.LogNormCompact
 import GSpinGGP.Foundations.SoCentralizer
 import GSpinGGP.Foundations.RegularNilpotent
 import GSpinGGP.Foundations.QuadraticForms
+import GSpinGGP.Foundations.QuasiSplitClass
 import GSpinGGP.Foundations.ReflectionCharacter
 import GSpinGGP.Foundations.GSpinLipschitz
 import GSpinGGP.GGP.CentralizerSign
@@ -179,6 +180,7 @@ import GSpinGGP.TraceFormula.LuoJLieExp
 import GSpinGGP.TraceFormula.OrbitSpecUnique
 import GSpinGGP.TraceFormula.NilRegGammaFinite
 import GSpinGGP.TraceFormula.OrbitChoiceDescent
+import GSpinGGP.TraceFormula.OrbitChoiceLevi
 import GSpinGGP.TraceFormula.JHatScale
 import GSpinGGP.TraceFormula.LieQCScale
 import GSpinGGP.TraceFormula.LieTorusScale
