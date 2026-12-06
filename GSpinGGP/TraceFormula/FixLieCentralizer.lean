@@ -23,6 +23,8 @@ descended datum, `Φ : C(W'_x) × C(V'_x) → C(W) × C(V)` the algebra map indu
 * `exists_mem_lieCentralizer_fixAmb_sub`: `𝔤_g = Φ(𝔤'_{h'}) + 𝔠_g` when `G_g ⊆ G_x`.
 * `exists_snd_eq_map_inl_add`, `commute_of_commute_fixAmb`: for `u ∈ Γ(G,H)` with `W'_u = W'_x`,
   the elements of `𝔤` commuting with the image of `Φ` and with `diag u` commute pairwise.
+* `isSS_of_isSS_algHom`: for an injective algebra homomorphism `φ`, `a` is semisimple when `φ a`
+  is (converse of `isSS_algHom`).
 * `bilin_fixAmb`: the trace form along `Φ` is `2^k` times the trace form of `d'`,
   `k = dim W - dim W'_x`.
 * `isSS_fixEmbed_mul`, `isRegularSS_fixEmbed_mul`, `isRegularSS_lieCentralizer_fixAmb`: under
@@ -471,5 +473,28 @@ theorem isRegularSS_lieCentralizer_fixAmb (h' : ↥(d.restrictFix x hx).G) {u : 
 end Abelian
 
 end GGPData
+
+section Semisimple
+
+variable {F : Type} [NontriviallyNormedField F]
+
+/-- A semisimple image under an injective algebra homomorphism comes from a semisimple element:
+the converse of `isSS_algHom` for injective `φ`. -/
+theorem isSS_of_isSS_algHom {A B : Type*} [Ring A] [Algebra F A] [Ring B] [Algebra F B]
+    [FiniteDimensional F B] (φ : A →ₐ[F] B) (hφ : Function.Injective φ) {a : A}
+    (ha : IsSS F (φ a)) : IsSS F a := by
+  set p := minpoly F (LinearMap.mulLeft F (φ a))
+  have hsq : Squarefree p := Module.End.IsSemisimple.minpoly_squarefree ha
+  have h0 : Polynomial.aeval (Algebra.lmul F B (φ a)) p = 0 := minpoly.aeval F _
+  rw [Polynomial.aeval_algHom_apply] at h0
+  have h1 : Polynomial.aeval (φ a) p = 0 :=
+    Algebra.lmul_injective (R := F) (h0.trans (map_zero _).symm)
+  have h2 : Polynomial.aeval a p = 0 :=
+    hφ (by rw [← Polynomial.aeval_algHom_apply, h1, map_zero])
+  have h3 : Polynomial.aeval (Algebra.lmul F A a) p = 0 := by
+    rw [Polynomial.aeval_algHom_apply, h2, map_zero]
+  exact Module.End.isSemisimple_of_squarefree_aeval_eq_zero hsq h3
+
+end Semisimple
 
 end GSpinGGP
