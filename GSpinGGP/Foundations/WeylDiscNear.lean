@@ -11,9 +11,10 @@ import GSpinGGP.Foundations.CharpolyLimit
 `exists_nhds_weylDisc_algHom_mul`: for an injective algebra map `Φ : B → A`, a semisimple unit `a`
 of `A` commuting with `Φ(B)`, and `𝔤_a = Φ(𝔤') + (elements commuting with Φ(B))`,
 `D^𝔤(Φ(x') t) = D^{𝔤'}(x') D^𝔤(t)` for `t` commuting with `a` and `Φ(B)`, near `a`
-(`F` non-archimedean).  This is the shape of the factorization of `D^G` near a semisimple `x`
-in the descent to the centralizer of `x`; ingredient for Thesis §6.5, (6.5.9)–(6.5.13), and
-BP Astérisque 418, §11.2, (11.2.10)–(11.2.11), pp. 242–243.
+(`F` non-archimedean).  The non-archimedean hypothesis is essential: `|det(1 − Ad)|` on the
+complement is locally constant only for ultrametric `F`.  This is the shape of the factorization of
+`D^G` near a semisimple `x` in the descent to the centralizer of `x`; ingredient for
+`D^{G_x}(y) = D^{G'_x}(y')·D^{G''_x}(y'')` and `η_{x,G}`, Thesis (6.5.12)–(6.5.13); BP (11.2.11).
 -/
 
 noncomputable section
