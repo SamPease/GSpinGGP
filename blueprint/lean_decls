@@ -158,6 +158,11 @@ GSpinGGP.GGPData.IsLeviFactor
 GSpinGGP.GGPData.IsLeviFactor.isTrivialOn_AGH
 GSpinGGP.exists_leviFactor
 GSpinGGP.mult_parInd_eq_mult_leviFactor
+GSpinGGP.hc_character_exists_admissible_levi
+GSpinGGP.hc_character_isQuasiCharacter_admissible_levi
+GSpinGGP.germ_unique_levi
+GSpinGGP.GGPData.FlagLeviDatum.eventually_mul_expA_mem_Mamb
+GSpinGGP.GGPData.FlagLeviDatum.restrictForm_lieCentralizer_nondegenerate
 GSpinGGP.mGeom_charG_parInd_eq
 GSpinGGP.mult_parInd_eq_mGeom
 GSpinGGP.defect_eq_zero_of_mem_Rind

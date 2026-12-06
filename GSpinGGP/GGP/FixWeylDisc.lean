@@ -12,8 +12,9 @@ import GSpinGGP.Foundations.WeylDiscNear
 For a semisimple `x ∈ GSpin(W)(F)` with `W'_x` nondegenerate, write `μ : GSpin(W'_x) → GSpin(W)`
 for the embedding induced by `W'_x ↪ W`.  Near `(1, x)`, for `u ∈ T_x`,
 `D^G(diag(μ(y') u)) = D^{G'_x}(diag' y') · D^G(diag u)` (`exists_nhds_weylDisc_fixMap_mul`;
-`F` non-archimedean).  Ingredient for Thesis §6.5, (6.5.9)–(6.5.13), and BP Astérisque 418,
-§11.2, (11.2.10)–(11.2.11), pp. 242–243.
+`F` non-archimedean).  The non-archimedean hypothesis is essential: `|det(1 − Ad)|` on the
+complement is locally constant only for ultrametric `F`.  Ingredient for
+`D^{G_x}(y) = D^{G'_x}(y')·D^{G''_x}(y'')` and `η_{x,G}`, Thesis (6.5.12)–(6.5.13); BP (11.2.11).
 
 * `commute_fixAmb_of_fixedSub_le`: `diag g` commutes with the image of
   `C(W'_x) × C(V'_x) → C(W) × C(V)` when `g` fixes `W'_x` pointwise;
@@ -110,8 +111,9 @@ theorem coe_diag_fixMap_mul (y' : ↥(GSpin (d.restrictFix x hx).QW)) (u : ↥(G
 (`F` non-archimedean, `x` semisimple).  `diag(μ(y') u) = Φ(diag' y') · diag u`
 (`coe_diag_fixMap_mul`), `diag u` commutes with `diag x` and with `Φ(C(W'_x) × C(V'_x))`
 (`commute_fixAmb_of_fixedSub_le`), and `𝔤_x = Φ(𝔤'_x) + 𝔠` (`exists_commute_fixAmb_sub`); then
-`exists_nhds_weylDisc_algHom_mul` at `a = diag x`.  Ingredient for Thesis §6.5, (6.5.12)–(6.5.13),
-and BP Astérisque 418, §11.2, (11.2.11), p. 243. -/
+`exists_nhds_weylDisc_algHom_mul` at `a = diag x`.  The non-archimedean hypothesis is essential:
+`|det(1 − Ad)|` on the complement is locally constant only for ultrametric `F`.  Ingredient for
+`D^{G_x}(y) = D^{G'_x}(y')·D^{G''_x}(y'')` and `η_{x,G}`, Thesis (6.5.12)–(6.5.13); BP (11.2.11). -/
 theorem exists_nhds_weylDisc_fixMap_mul [IsUltrametricDist F]
     (hss : IsSS F (((x : (CliffordAlgebra d.QW)ˣ)) : CliffordAlgebra d.QW)) :
     ∃ U' ∈ 𝓝 (1 : ↥(GSpin (d.restrictFix x hx).QW)), ∃ U ∈ 𝓝 x,

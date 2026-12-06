@@ -38,13 +38,6 @@ atom `1` of `Γ(G,H)`. -/
 def IsCentralW (d : GGPData F) (x : ↥(GSpin d.QW)) : Prop :=
   x ∈ (scalarGSpin d.QW).range
 
-/-- `W'_1 = W`: the identity fixes everything. -/
-theorem fixedSub_one_eq_top {V : Type*} [AddCommGroup V] [Module F V] (Q : QuadraticForm F V) :
-    fixedSub (1 : GSpin Q) = ⊤ := by
-  rw [fixedSub, map_one]
-  ext v
-  simp
-
 /-- `W'_x = W` when `P(x) = 1`. -/
 theorem fixedSub_eq_top_of {V : Type*} [AddCommGroup V] [Module F V] {Q : QuadraticForm F V}
     (x : GSpin Q) (h : specP Q x = 1) : fixedSub x = ⊤ := by
