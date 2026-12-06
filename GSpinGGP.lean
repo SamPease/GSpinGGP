@@ -201,6 +201,7 @@ import GSpinGGP.TraceFormula.CThetaTransport
 import GSpinGGP.TraceFormula.JHatCentral
 import GSpinGGP.TraceFormula.JHatCentralRestrict
 import GSpinGGP.TraceFormula.GermExp
+import GSpinGGP.TraceFormula.JHatLieZeroExists
 import GSpinGGP.TraceFormula.CentralCharKer
 import GSpinGGP.TraceFormula.CentreLie
 import GSpinGGP.Literature.Kottwitz
