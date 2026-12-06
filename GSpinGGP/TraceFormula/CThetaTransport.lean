@@ -34,6 +34,8 @@ which turns `bilin` into `B` (`scaleForm_traceForm_toSOLin`).
 * `germLie0_unique`: that uniqueness, at any semisimple `D ∈ 𝔤⁰`, transported along `ad` from the
   literature axiom `germLie_unique_SO` on `so(W) ⊕ so(V)` (Harish-Chandra 1999 Cor 5.10).
 * `cTheta_toSO` (L6, L7): proved from the two previous items.
+* `isSS_of_isGammaEltLie`: elements of `𝔱⁰_♮` are semisimple; hence `m^Lie_{geom,s}(θ)` depends
+  only on `θ` on `𝔤⁰_reg(F)` (`mGeomLieS_congr_regularSet`).
 -/
 
 noncomputable section
@@ -461,6 +463,18 @@ theorem isSS_of_isGammaEltLie (T : d.GammaTorus) {X : CliffordAlgebra d.QW}
 theorem isSS_diagLie {X : CliffordAlgebra d.QW} (hX : IsSS F X) : IsSS F (d.diagLie X) :=
   isSS_prod (Y := d.diagLie X) hX
     (isSS_algHom (CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ)) hX)
+
+variable (ψ : NontrivialAddChar F) in
+/-- `m^Lie_{geom,s}(θ)` depends only on `θ|_{𝔤⁰_reg(F)}` (`gammaIntegrandLie_congr_regularSet`). -/
+theorem mGeomLieS_congr_regularSet {θ θ' : ↥d.lieZero → ℂ}
+    (he : ∀ X : ↥d.lieZero, IsRegularSS d.lieZero (X : d.ambient) → θ X = θ' X) (s : ℝ) :
+    d.mGeomLieS ψ θ s = d.mGeomLieS ψ θ' s := by
+  unfold mGeomLieS torusIntegralLie
+  refine tsum_congr fun c => ?_
+  congr 2
+  funext X
+  exact d.gammaIntegrandLie_congr_regularSet ψ he _ s X fun hX =>
+    d.isSS_diagLie (d.isSS_of_isGammaEltLie (Quot.out c) hX)
 
 /-- For semisimple `D ∈ 𝔤`, some semisimple `g ∈ G(F)` (`g = e^{tD}`, `t ≠ 0` small) has the same
 commutant in the ambient algebra as `D` (`exists_nhds_commute_of_commute_expA`). -/

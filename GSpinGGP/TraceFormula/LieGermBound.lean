@@ -29,6 +29,9 @@ constant times any bound `B` for `(D^G)^{1/2}|θ|` on the regular points of a ne
   `D^G(D)^{1/2} D^{G_D}(X)^{1/2} |∑_{O ∈ Nil_reg(𝔤⁰_D)} c_O ĵ(O, X)| ≤ B`
   (`eventually_weylDiscLie_add_smul`).
 * `sqrt_weylDiscLie_mul_norm_coeff_le`: the bound on one regular coefficient.
+* `integrable_gammaIntegrandLie`: absolute convergence of `m^Lie_{geom,s}` torus by torus; hence
+  the torus integrals and `m^Lie_{geom,s}`, `s > 0`, are linear on quasi-characters with support
+  compact modulo conjugation (`torusIntegralLie_add`, `mGeomLieS_add`, `mGeomLieS_sub`).
 -/
 
 noncomputable section
@@ -974,6 +977,82 @@ theorem integrable_gammaIntegrandLie (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPla
   obtain ⟨C, hC⟩ := d.exists_bound_gammaIntegrandLie ψ hW hV hθ hsupp hx
   exact d.integrable_gammaIntegrandLie_of_bound ψ hx hK
     (d.aestronglyMeasurable_gammaIntegrandLie ψ hW hV hθ hx (1 / 2)) hC (hK0 (1 / 2)) hs
+
+end GGPData
+
+namespace GGPData
+
+variable (d : GGPData F) (ψ : NontrivialAddChar F)
+
+/-! ## Linearity of the torus integrals and of `m^Lie_{geom,s}`, `s > 0` -/
+
+/-- `integrable_gammaIntegrandLie` for a torus `T ∈ Γ^Lie(G,H)` given as an element of
+`GammaTorus`: for `θ` a quasi-character on `𝔤⁰(F)` with support compact modulo conjugation and
+`s > 0`, `X ↦ D^G(X)^{1/2} c_{θ,O_X}(X) Δ(X)^{s−1/2}` is integrable on `𝔱⁰(F)`. -/
+theorem integrable_gammaIntegrandLie_of_gammaTorus (hW : ¬ IsHypPlane d.QW)
+    (hV : ¬ IsHypPlane d.QV) {θ : ↥d.lieZero → ℂ}
+    (hθ : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ) (hc : d.HasCompactSupportModConjLie θ)
+    (T : d.GammaTorus) {s : ℝ} (hs : 0 < s) :
+    Integrable (fun X : ↥(d.lieTorus T.1) => d.gammaIntegrandLie ψ θ T.1 s X)
+      (d.measLieTorus T.1) := by
+  obtain ⟨T, x, hx, rfl⟩ := T
+  exact d.integrable_gammaIntegrandLie ψ hW hV hθ hc hx hs
+
+/-- `∫_{𝔱⁰} D^{1/2} c_{θ,O_X} Δ^{s−1/2}` is additive on quasi-characters with support compact
+modulo conjugation, `s > 0` (`integrable_gammaIntegrandLie`). -/
+theorem torusIntegralLie_add (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
+    {θ₁ θ₂ : ↥d.lieZero → ℂ} (h₁ : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ₁)
+    (h₂ : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ₂)
+    (hc₁ : d.HasCompactSupportModConjLie θ₁) (hc₂ : d.HasCompactSupportModConjLie θ₂)
+    (T : d.GammaTorus) {s : ℝ} (hs : 0 < s) :
+    d.torusIntegralLie ψ (θ₁ + θ₂) T.1 s =
+      d.torusIntegralLie ψ θ₁ T.1 s + d.torusIntegralLie ψ θ₂ T.1 s := by
+  unfold torusIntegralLie
+  simp_rw [d.gammaIntegrandLie_add ψ hW hV h₁ h₂ T s]
+  exact integral_add (d.integrable_gammaIntegrandLie_of_gammaTorus ψ hW hV h₁ hc₁ T hs)
+    (d.integrable_gammaIntegrandLie_of_gammaTorus ψ hW hV h₂ hc₂ T hs)
+
+/-- `∫_{𝔱⁰} D^{1/2} c_{θ,O_X} Δ^{s−1/2}` is additive on quasi-characters with support compact
+modulo conjugation, `s > 0`: differences. -/
+theorem torusIntegralLie_sub (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
+    {θ₁ θ₂ : ↥d.lieZero → ℂ} (h₁ : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ₁)
+    (h₂ : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ₂)
+    (hc₁ : d.HasCompactSupportModConjLie θ₁) (hc₂ : d.HasCompactSupportModConjLie θ₂)
+    (T : d.GammaTorus) {s : ℝ} (hs : 0 < s) :
+    d.torusIntegralLie ψ (θ₁ - θ₂) T.1 s =
+      d.torusIntegralLie ψ θ₁ T.1 s - d.torusIntegralLie ψ θ₂ T.1 s := by
+  have : θ₁ - θ₂ = θ₁ + fun Z => (-1 : ℂ) * θ₂ Z := funext fun Z => by simp [sub_eq_add_neg]
+  rw [this, d.torusIntegralLie_add ψ hW hV h₁ (h₂.const_mul _) hc₁ (hc₂.const_mul d _) T hs,
+    d.torusIntegralLie_const_mul ψ hW hV h₂ _ T s]
+  ring
+
+/-- `m^Lie_{geom,s}` is additive on quasi-characters with support compact modulo conjugation,
+`s > 0`: differences. -/
+theorem mGeomLieS_sub (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
+    {θ₁ θ₂ : ↥d.lieZero → ℂ} (h₁ : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ₁)
+    (h₂ : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ₂)
+    (hc₁ : d.HasCompactSupportModConjLie θ₁) (hc₂ : d.HasCompactSupportModConjLie θ₂)
+    {s : ℝ} (hs : 0 < s) :
+    d.mGeomLieS ψ (θ₁ - θ₂) s = d.mGeomLieS ψ θ₁ s - d.mGeomLieS ψ θ₂ s := by
+  have : Finite (GammaClass d) := finite_gammaClass d
+  have := Fintype.ofFinite (GammaClass d)
+  simp only [mGeomLieS, tsum_fintype, ← Finset.sum_sub_distrib, ← mul_sub]
+  exact Finset.sum_congr rfl fun c _ => by
+    rw [d.torusIntegralLie_sub ψ hW hV h₁ h₂ hc₁ hc₂ (Quot.out c) hs]
+
+/-- `m^Lie_{geom,s}` is additive on quasi-characters with support compact modulo conjugation,
+`s > 0`. -/
+theorem mGeomLieS_add (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
+    {θ₁ θ₂ : ↥d.lieZero → ℂ} (h₁ : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ₁)
+    (h₂ : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ₂)
+    (hc₁ : d.HasCompactSupportModConjLie θ₁) (hc₂ : d.HasCompactSupportModConjLie θ₂)
+    {s : ℝ} (hs : 0 < s) :
+    d.mGeomLieS ψ (θ₁ + θ₂) s = d.mGeomLieS ψ θ₁ s + d.mGeomLieS ψ θ₂ s := by
+  have : Finite (GammaClass d) := finite_gammaClass d
+  have := Fintype.ofFinite (GammaClass d)
+  simp only [mGeomLieS, tsum_fintype, ← Finset.sum_add_distrib, ← mul_add]
+  exact Finset.sum_congr rfl fun c _ => by
+    rw [d.torusIntegralLie_add ψ hW hV h₁ h₂ hc₁ hc₂ (Quot.out c) hs]
 
 end GGPData
 
