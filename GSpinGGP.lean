@@ -1,4 +1,5 @@
 import GSpinGGP.Foundations.LocalGroups
+import GSpinGGP.Foundations.ScalarTraceCommutant
 import GSpinGGP.Foundations.WeylDiscAlgHom
 import GSpinGGP.Foundations.ValueGroup
 import GSpinGGP.Foundations.HaarLocal
