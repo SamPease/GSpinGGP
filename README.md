@@ -69,8 +69,8 @@ As of November 2026:
   (Waldspurger 2003, Lemme II.1.5), intended as an input of the estimates of Thesis Ch. 8 and 10,
   `bp_sqrt_weylDiscLie_mul_locallyBounded` (Beuzart-Plessis, Prop 4.1.1(ii), Lie-algebra half),
   an input of the Lie-algebra step of Thesis Prop 12.1.1(i), and `hc_exists_isOrbitMeasure_isJHat`
-  (existence of the orbit measures and of the functions `ĵ(O, ·)`, below), an input of the
-  semisimple descent step of Thesis Prop 12.1.1(i).
+  (existence of the orbit measures and of the functions `ĵ(O, ·)`, below), intended as an input
+  of the semisimple descent step of Thesis Prop 12.1.1(i).
   `waldspurger2010_lemme_6_1_exists_thetaF` (Waldspurger's `θ_f` on `so(V)`) enters through the
   descent when `W` is a hyperbolic plane (`exists_isThetaFW1_of_hypW`, `exists_hypW_descent`).
   `tits_iwasawa_specialStab` (the Iwasawa decomposition for a special maximal compact subgroup

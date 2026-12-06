@@ -238,15 +238,25 @@ Sources (printed statements):
   locally integrable on `g(F)` such that `J_O(f̂) = ∫ ĵ(O, X) f(X) dX`".
 
 Steps from print to this statement (identifications):
-1. *The group.* `G_x = Z_G(x)` is connected (Steinberg; `steinberg_centralizer_connected'`,
-   since the derived group of `GSpin(W) × GSpin(V)` is simply connected) and reductive (centralizer
-   of a semisimple element); `grpCentralizer d.G x` is its group of `F`-points and
+1. *The group.* `G_x = Z_G(x)` is connected: Steinberg, *Endomorphisms of linear algebraic
+   groups* (Mem. AMS 80, 1968), Thm 8.1, the centralizer of a semisimple element in a connected
+   reductive group with simply connected derived group is connected (also Humphreys,
+   *Conjugacy classes in semisimple algebraic groups*, 1995, §2.11); the derived group
+   `Spin(W) × Spin(V)` of `GSpin(W) × GSpin(V)` is simply connected. (The explicit description of
+   `G_x` proved in `steinberg_centralizer_connected'` agrees with this.) `G_x` is reductive
+   (centralizer of a semisimple element); `grpCentralizer d.G x` is its group of `F`-points and
    `lieCentralizer d.lie x` its Lie algebra (`d.G`, `d.lie` are `GSpin(W) × GSpin(V)` and its Lie
-   algebra). `F` has characteristic `0` (`LocalField`). The form `d.bilin` (trace form) is
-   symmetric, `G_x(F)`-invariant, and nondegenerate on `𝔤_x` (`restrictForm_lieCentralizer_
+   algebra). `F` is `p`-adic of characteristic `0` (`PAdicField`: an ultrametric `LocalField`,
+   which has characteristic `0`), as in Harish-Chandra's "char Ω = 0". The form `d.bilin` (trace
+   form) is symmetric (BP does not ask `B` to be symmetric, Harish-Chandra does; the trace form
+   is), `G_x(F)`-invariant, and nondegenerate on `𝔤_x` (`restrictForm_lieCentralizer_
    nondegenerate`, `GGP/Germs.lean`). Nilpotency in `C(W) × C(V)` is nilpotency of left
    multiplication, a faithful representation, so `NilOrbit` lists HC's nilpotent `G_x(F)`-orbits.
-2. *The measure.* BP's autodual measure on `O` is a nonzero `G_x(F)`-invariant measure on `O`,
+2. *The measure.* BP's "natural 'autodual' measure" is read as the measure `|ω^n / n!|` of the
+   symplectic form `ω` (`2n = dim O`), with `dt` on `F` autodual for `ψ` (measures defined by
+   differential forms on `p`-adic analytic manifolds: Igusa, *An introduction to the theory of
+   local zeta functions* (AMS/IP 14, 2000), §7.4, p. 108); at each `Z ∈ O` it is the self-dual
+   measure of `ψ ∘ ω_Z` on `T_Z O`. It is a nonzero `G_x(F)`-invariant measure on `O`,
    which is homeomorphic to `G_x(F)/C(X₀)`; so it is a positive multiple of HC's `μ_O`, hence a
    positive Radon measure on `𝔤_x(F)` carried by `O`: the first two clauses of `IsOrbitMeasure`.
    For the third clause: `Y ↦ e^Y X e^{-Y}` restricted to a complement `C` of `𝔤_X` is a local
@@ -254,13 +264,14 @@ Steps from print to this statement (identifications):
    back, the symplectic form at `Y` is an analytic family of nondegenerate alternating forms on `C`
    equal at `0` to `ω_X(Y, Z) = B(Y, [X, Z])` restricted to `C` (`kirillovForm`). The autodual
    measure of such a form is `|Pf(ω_Y)/Pf(ω_0)|` times that of `ω_0`; this factor is continuous,
-   equal to `1` at `0`, with values in `q^ℤ`, so it is `1` near `0`: in the chart the measure
-   equals the self-dual measure of `ψ ∘ ω_X|_C` on a neighbourhood of `0`.
+   equal to `1` at `0`, and `|a| = 1` for `a ∈ F` near `1`, so it is `1` near `0`: in the chart
+   the measure equals the self-dual measure of `ψ ∘ ω_X|_C` on a neighbourhood of `0`.
 3. *The function.* With `ω = {X₀}` (compact), `μ_O ∈ J(ω)` since `supp μ_O = cl O = cl ω^G`;
    Thm 4.4 gives `F`. The orbit measure `orbitMeasure` (chosen) is BP's measure because
    `IsOrbitMeasure` has at most one solution (`isOrbitMeasure_unique`, `GGP/Germs.lean`). HC's
    Fourier transform is the one of `fourierLie` (`B` symmetric); a different Haar measure `dX`
-   rescales `f̂` and `dX` alike, so `F` also represents `f ↦ μ_O(f̂)` for the self-dual measure.
+   rescales `f̂` and `dX` by the same factor, so `F` also represents `f ↦ μ_O(f̂)` for the
+   self-dual measure.
    `μ_O` is Radon and `f̂` is a test function, so `∫ f̂ dμ_O` is the Lebesgue integral of
    `IsJHat`. HC's `𝔤'` (`η ≠ 0`) is the set of regular semisimple elements, open, which is the set
    `IsRegularSS` (semisimple with abelian centralizer); locally constant there implies continuous
