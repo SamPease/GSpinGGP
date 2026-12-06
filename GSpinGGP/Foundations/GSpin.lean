@@ -1665,6 +1665,11 @@ theorem GSpin.map_symm_map {V₁ V₂ : Type*} [AddCommGroup V₁] [Module K V�
 def fixedSub {Q : QuadraticForm K V} (x : GSpin Q) : Submodule K V :=
   LinearMap.ker ((specP Q x : V →ₗ[K] V) - LinearMap.id)
 
+/-- `W'_1 = W`: the identity fixes everything. -/
+@[simp] theorem fixedSub_one_eq_top (Q : QuadraticForm K V) : fixedSub (1 : GSpin Q) = ⊤ := by
+  ext v
+  simp [fixedSub]
+
 /-- `W''_x = Im(P(x) − 1)`. -/
 def movedSub {Q : QuadraticForm K V} (x : GSpin Q) : Submodule K V :=
   LinearMap.range ((specP Q x : V →ₗ[K] V) - LinearMap.id)
@@ -3905,6 +3910,11 @@ theorem xi_mul (ψ : AddChar K Circle) (h h' : d.H) : d.xi ψ (h * h') = d.xi ψ
 /-- `V = W ⊕^⊥ Z` is nondegenerate (Thesis §5.2). -/
 theorem nondeg_QV : IsNondeg d.QV :=
   isNondeg_prod d.nondeg (isNondeg_splitOddForm d.r d.ν.ne_zero)
+
+/-- `Z` is nondegenerate, in Mathlib's sense `QuadraticMap.Nondegenerate`. -/
+theorem nondegenerate_QZ : d.QZ.Nondegenerate :=
+  (QuadraticMap.nondegenerate_associated_iff (Q := d.QZ)).1
+    (isNondeg_splitOddForm d.r d.ν.ne_zero)
 
 /-- `G(K)` is closed in `(C(W) × C(V))^×`. -/
 theorem isClosed_G [TopologicalSpace K] [IsTopologicalRing K] [T2Space K] :

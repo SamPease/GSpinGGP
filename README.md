@@ -64,11 +64,14 @@ As of November 2026:
   groups (see below), plus some smaller lemmas. A `sorry` is a step this project still owes.
 - Results from the literature are assumed as `axiom`s in `GSpinGGP/Literature/`, each with a
   docstring citing its source; they are where the formalization stops, and are not meant to be
-  proved here. `local_ggp` uses 32 of the 34. All of them enter through its non-archimedean case
-  `local_ggp_of_isUltrametricDist`. The other two are `exists_iwasawaPair_xi_sq_integrable`
-  (Waldspurger 2003, Lemme II.1.5), intended as an input of the estimates of Thesis Ch. 8 and 10,
-  and `bp_sqrt_weylDiscLie_mul_locallyBounded` (Beuzart-Plessis, Prop 4.1.1(ii), Lie-algebra half),
-  an input of the Lie-algebra step of Thesis Prop 12.1.1(i).
+  proved here. `local_ggp` uses 32 of the 37. All of them enter through its non-archimedean case
+  `local_ggp_of_isUltrametricDist`. The other five are `exists_iwasawaPair_xi_sq_integrable`
+  (Waldspurger 2003, Lemme II.1.5), intended as an input of the estimates of Thesis Ch. 8 and 10;
+  `bp_sqrt_weylDiscLie_mul_locallyBounded` (Beuzart-Plessis, Prop 4.1.1(ii), Lie-algebra half),
+  an input of the Lie-algebra step of Thesis Prop 12.1.1(i); and
+  `hc_character_exists_admissible_levi`, `hc_character_isQuasiCharacter_admissible_levi` and
+  `germ_unique_levi` (Harish-Chandra's character theorems and uniqueness of germs for a Levi
+  subgroup of `G`), intended as inputs of Thesis Lemma 7.3.1.
   `waldspurger2010_lemme_6_1_exists_thetaF` (Waldspurger's `θ_f` on `so(V)`) enters through the
   descent when `W` is a hyperbolic plane (`exists_isThetaFW1_of_hypW`, `exists_hypW_descent`).
   `tits_iwasawa_specialStab` (the Iwasawa decomposition for a special maximal compact subgroup
@@ -87,7 +90,7 @@ As of November 2026:
   stated without proof in their sources).
   A *derived* axiom is a short, explicit combination of such statements, or a printed statement
   whose hypotheses are checked for our object in the docstring only; the docstring quotes the
-  ingredients and gives the steps. 18 of the 34 are derived (`scripts/derived-axioms.txt`).
+  ingredients and gives the steps. 21 of the 37 are derived (`scripts/derived-axioms.txt`).
   They are the three on Galois cohomology (applied to groups of `F̄`-points whose description as algebraic
   groups, and for Kottwitz's lemma as a fundamental maximal torus, is argued in the docstring);
   `jantzen_finrank_soCentMat_ge` (four statements of Jantzen combined);
@@ -153,10 +156,21 @@ As of November 2026:
   with the identifications of `cartier_admissible_leviQuot` for `P` and `P/U`, and the
   identification of `ParIndData.smoothInd` with the source's normalized induction written in the
   docstring). The irreducibility of `σ^∞` for an irreducible unitary `σ` of the Levi quotient,
-  needed to apply it, is proved.
+  needed to apply it, is proved;
+  `hc_character_exists_admissible_levi`, `hc_character_isQuasiCharacter_admissible_levi` and
+  `germ_unique_levi` (Harish-Chandra's regularity theorem, local character expansion and linear
+  independence of the `μ̂_O`, printed for connected reductive groups, stated for the Levi subgroup
+  `M` of a flag stabilizer in the same form as `hc_character_exists_admissible`,
+  `hc_character_isQuasiCharacter_admissible` and `germ_unique` for `G`; that `M` is the group of
+  `F`-points of a connected reductive group with Lie algebra the weight-zero part of `𝔤`, and that
+  its regular set is Harish-Chandra's, are identifications written in the docstrings; the second
+  and third assume that the trace form is nondegenerate on the centralizers `𝔪_x`, the standing
+  hypothesis on the normalizing form, which holds for every flag Levi datum:
+  `FlagLeviDatum.restrictForm_lieCentralizer_nondegenerate`).
   Two verbatim axioms say slightly more than uniqueness: `germ_unique` and `germLie_unique_SO`
   (Harish-Chandra's linear independence of the `μ̂_O`, read as uniqueness of the germ coefficients
-  on regular nilpotent orbits) imply that each regular nilpotent orbit carries an orbit measure
+  on regular nilpotent orbits), and likewise the derived `germ_unique_levi` for a Levi subgroup,
+  imply that each regular nilpotent orbit carries an orbit measure
   and a function `ĵ(O, ·)` in the normalization used here, because `ĵ(O, ·)` is defined as `0`
   when no such measure exists and the coefficients would then not be unique. This existence is
   part of Harish-Chandra's theory (his statement presupposes `μ_O` and `μ̂_O`); it is not
