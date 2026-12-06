@@ -28,6 +28,9 @@ Let `x ∈ GSpin(W)(F)` be semisimple with `W'_x` nondegenerate, `d' = d.restric
   `fixEmbed(a') · s` with `s` commuting with the image of `Φ`.
 * `conj_mem_map_lieCentralizer_fixAmb`: `G_g` preserves `𝔪` (the hypothesis `hG𝔪`).
 * `jHat_eq_of_central_fixAmb`: `jHat_eq_of_central_in` at `g`, all hypotheses discharged.
+* `exists_fixEmbed_mul_of_commute_fixEmbed_mul`: every element of `G_g` is `fixEmbed(a') · s` with
+  `a' ∈ G'_{h'}` and `s` commuting with the image of `Φ` and with `diag u`.
+* `commute_specP_of_mul_eq_algebraMap_mul`, `specP_apply_eq_of_commute_ι`: two facts on `P`.
 
 With `toSubmodule_eq_inf_orthogonal_sup`, these are the hypotheses `hsum`, `hdisj`, `horth`, `hcen`,
 `hss` and `hnd𝔪` of `jHat_eq_of_central_in` for `𝔷 = 𝔥 ∩ 𝔪^⊥` (Thesis §6.5 and Prop 12.1.1(i);
@@ -37,6 +40,47 @@ Beuzart-Plessis, Astérisque 418, §11.2).
 open CliffordAlgebra
 
 namespace GSpinGGP
+
+section Generic
+
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+
+/-- If `y t = r · t y` in `C(V)` for a scalar `r`, then `P(y)` and `P(t)` commute. -/
+theorem commute_specP_of_mul_eq_algebraMap_mul [Invertible (2 : K)] {Q : QuadraticForm K V}
+    {t y : ↥(GSpin Q)} {r : K}
+    (h : ((y : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) * ((t : (CliffordAlgebra Q)ˣ) :
+      CliffordAlgebra Q) = algebraMap K _ r * (((t : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) *
+        ((y : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q))) :
+    Commute (specP Q y) (specP Q t) := by
+  refine LinearEquiv.ext fun v => ?_
+  change specP Q y (specP Q t v) = specP Q t (specP Q y v)
+  apply ι_injective Q
+  have hy := fun w => (mul_ι_eq_ι_specP_mul y w).trans (by rw [LinearEquiv.coe_coe])
+  have ht := fun w => (mul_ι_eq_ι_specP_mul t w).trans (by rw [LinearEquiv.coe_coe])
+  generalize hY : ((y : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) = Y at h hy
+  generalize hT : ((t : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) = T at h ht
+  have e1 : ι Q (specP Q y (specP Q t v)) * (Y * T) = (Y * T) * ι Q v := by
+    symm; rw [mul_assoc, ht, ← mul_assoc, hy, mul_assoc]
+  have e2 : ι Q (specP Q t (specP Q y v)) * (T * Y) = (T * Y) * ι Q v := by
+    symm; rw [mul_assoc, hy, ← mul_assoc, ht, mul_assoc]
+  have e3 : ι Q (specP Q t (specP Q y v)) * (Y * T) = (Y * T) * ι Q v := by
+    rw [h, ← mul_assoc, ← Algebra.commutes, mul_assoc, e2, ← mul_assoc]
+  subst hY hT
+  exact (Units.mul_left_inj ((y : (CliffordAlgebra Q)ˣ) * (t : (CliffordAlgebra Q)ˣ))).mp
+    (by rw [Units.val_mul]; exact e1.trans e3.symm)
+
+/-- If `g ∈ GSpin(V)` commutes with `ι(v)`, then `P(g)` fixes `v`. -/
+theorem specP_apply_eq_of_commute_ι [Invertible (2 : K)] {Q : QuadraticForm K V}
+    {g : ↥(GSpin Q)} {v : V}
+    (h : ((g : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) * ι Q v =
+      ι Q v * ((g : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q)) :
+    specP Q g v = v := by
+  apply ι_injective Q
+  have := mul_ι_eq_ι_specP_mul g v
+  rw [h, LinearEquiv.coe_coe] at this
+  exact ((Units.mul_left_inj (g : (CliffordAlgebra Q)ˣ)).mp this).symm
+
+end Generic
 
 namespace GGPData
 
@@ -380,6 +424,128 @@ theorem jHat_eq_of_central_fixAmb (ψ : NontrivialAddChar F)
     (fun g hg Y hY => d.conj_mem_map_lieCentralizer_fixAmb hx hxss h' hfu hcent hg hY)
     (fun O μ ν hμ hν => isOrbitMeasure_unique d ψ _ hgss O μ ν hμ hν)
     (isOpen_setOf_isRegularSS_lieCentralizer d _ hgss) hOO' hμ' hj' hZ hY₀ hreg
+
+/-- **The group splitting at `g = fixEmbed(h') · diag u`**: for semisimple `x`, `u ∈ Γ(G,H)` with
+`W'_u = W'_x` and `G_g ⊆ G_x`, every element of `G_g` is `fixEmbed(a') · s` with `a'` commuting with
+`h'` and `s` commuting with the image of `Φ` and with `diag u`.
+
+Write the element as `fixEmbed(a') · s` (`exists_fixEmbed_mul_of_commute_diag`). Commuting with `g`
+gives `Φ(k) · s · diag u = diag u · s` for `k = (h' a')⁻¹ (a' h')`; so `Φ(k)` commutes with the
+image of `Φ`, and `k = (r₁, r₂)` is a pair of scalars (`eq_algebraMap_of_commute_ι`). On `W` this
+reads `u s₁ = r₁ s₁ u`: `P(s₁)` commutes with `P(u)` and fixes `W^u = W'_x` pointwise, so `s₁`
+commutes with `u` (`commute_of_commute_specP_of_fixes`, the sign `det P(s₁)|_{W^{-u}}` is `1`
+because `det P(s₁) = 1`); likewise on `V` with `incl u`. Hence `s` commutes with `diag u`,
+`Φ(k) = 1` and `a'` commutes with `h'`. -/
+theorem exists_fixEmbed_mul_of_commute_fixEmbed_mul
+    (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) (h' : ↥(d').G)
+    {u : ↥(GSpin d.QW)} (hfu : fixedSub u = fixedSub x) (huΓ : d.IsGammaElt u)
+    (hcent : ∀ g : ↥d.G, g * (d.fixEmbed hx h' * d.diag u) = (d.fixEmbed hx h' * d.diag u) * g →
+      g * d.diag x = d.diag x * g)
+    {g : ↥d.G} (hg : g * (d.fixEmbed hx h' * d.diag u) = (d.fixEmbed hx h' * d.diag u) * g) :
+    ∃ a' : ↥(d').G, a' * h' = h' * a' ∧ ∃ s : ↥d.G, g = d.fixEmbed hx a' * s ∧
+      (∀ b, Commute (((s : ↥d.G) : d.ambientˣ) : d.ambient) (Φ b)) ∧
+        s * d.diag u = d.diag u * s := by
+  obtain ⟨a', s, rfl, hs⟩ := d.exists_fixEmbed_mul_of_commute_diag hx hxss (hcent _ hg)
+  have hDΦ := d.commute_fixAmb_of_fixedSub_le hx hfu.ge
+  have hsH : s * d.fixEmbed hx h' = d.fixEmbed hx h' * s :=
+    Subtype.ext (Units.ext (hs (((h' : ↥(d').G) : (d').ambientˣ) : (d').ambient)).eq)
+  have hDA : d.diag u * d.fixEmbed hx a' = d.fixEmbed hx a' * d.diag u :=
+    Subtype.ext (Units.ext (hDΦ (((a' : ↥(d').G) : (d').ambientˣ) : (d').ambient)).eq)
+  have e : d.fixEmbed hx (a' * h') * (s * d.diag u) =
+      d.fixEmbed hx (h' * a') * (d.diag u * s) := by
+    rw [map_mul, map_mul]
+    simp only [mul_assoc] at hg ⊢
+    rw [← mul_assoc (d.fixEmbed hx h') s, ← hsH, mul_assoc s, hg, ← mul_assoc (d.diag u), hDA,
+      mul_assoc]
+  set k : ↥(d').G := (h' * a')⁻¹ * (a' * h') with hk
+  have hkey : d.fixEmbed hx k * (s * d.diag u) = d.diag u * s := by
+    rw [hk, map_mul, map_inv, mul_assoc, e, ← mul_assoc, inv_mul_cancel, one_mul]
+  set K : (d').ambient := (((k : ↥(d').G) : (d').ambientˣ) : (d').ambient) with hK
+  set S : d.ambient := (((s : ↥d.G) : d.ambientˣ) : d.ambient) with hS
+  set D : d.ambient := (((d.diag u : ↥d.G) : d.ambientˣ) : d.ambient) with hD
+  have hkey' : Φ K * (S * D) = D * S :=
+    congrArg (fun q : ↥d.G => ((q : d.ambientˣ) : d.ambient)) hkey
+  have hSD : IsUnit (S * D) := ((s * d.diag u : ↥d.G) : d.ambientˣ).isUnit
+  have hKc : ∀ b, Commute (Φ K) (Φ b) := fun b => by
+    have hbSD : Φ b * (S * D) = S * D * Φ b := by
+      rw [← mul_assoc, ← (hs b).eq, mul_assoc, ← (hDΦ b).eq, ← mul_assoc]
+    have hbDS : Φ b * (D * S) = D * S * Φ b := by
+      rw [← mul_assoc, ← (hDΦ b).eq, mul_assoc, ← (hs b).eq, ← mul_assoc]
+    refine hSD.mul_right_cancel ?_
+    rw [mul_assoc, hbSD, ← mul_assoc, hkey', ← hbDS, ← hkey', mul_assoc]
+  -- `k` is a pair of scalars
+  have hinjW := map_injective_of_injective _ (injective_of_isNondeg (d.fixIsoW x) (d').nondeg)
+  have hinjV := map_injective_of_injective _ (injective_of_isNondeg (d.fixIsoV hx) (d').nondeg_QV)
+  have hK₁ : K.1 ∈ evenOdd (d').QW 0 := mem_evenOdd_zero_of_mem_GSpin ((d').fst k)
+  have hK₂ : K.2 ∈ evenOdd (d').QV 0 := mem_evenOdd_zero_of_mem_GSpin ((d').snd k)
+  obtain ⟨r₁, h₁⟩ := eq_algebraMap_of_commute_ι (d').nondeg hK₁ fun v => hinjW <| by
+      have := congrArg Prod.fst (hKc (ι _ v, 0)).eq
+      change CliffordAlgebra.map (d.fixIsoW x) K.1 * CliffordAlgebra.map (d.fixIsoW x) (ι _ v) =
+        CliffordAlgebra.map (d.fixIsoW x) (ι _ v) * CliffordAlgebra.map (d.fixIsoW x) K.1 at this
+      rw [map_mul, map_mul]
+      exact this.symm
+  obtain ⟨r₂, h₂⟩ := eq_algebraMap_of_commute_ι (d').nondeg_QV hK₂ fun v => hinjV <| by
+      have := congrArg Prod.snd (hKc (0, ι _ v)).eq
+      change CliffordAlgebra.map (d.fixIsoV hx) K.2 * CliffordAlgebra.map (d.fixIsoV hx) (ι _ v) =
+        CliffordAlgebra.map (d.fixIsoV hx) (ι _ v) * CliffordAlgebra.map (d.fixIsoV hx) K.2 at this
+      rw [map_mul, map_mul]
+      exact this.symm
+  -- the `W` component
+  have hW : ((u : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) *
+      ((d.fst s : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) = algebraMap F _ r₁ *
+        (((d.fst s : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) *
+          ((u : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) := by
+    have := congrArg Prod.fst hkey'
+    change CliffordAlgebra.map (d.fixIsoW x) K.1 * (S.1 * D.1) = D.1 * S.1 at this
+    change (K.1 = _) at h₁
+    rw [h₁, AlgHom.commutes] at this
+    exact this.symm
+  have hcW : Commute (d.fst s) u := by
+    refine commute_of_commute_specP_of_fixes d.nondeg u huΓ.1
+      (commute_specP_of_mul_eq_algebraMap_mul hW).symm fun v hv => ?_
+    obtain ⟨w, rfl⟩ := d.fixIsoW_surj x (hfu ▸ hv)
+    refine specP_apply_eq_of_commute_ι ?_
+    have h := congrArg Prod.fst (hs (ι _ w, 0)).eq
+    simp only [Prod.fst_mul] at h
+    change S.1 * CliffordAlgebra.map (d.fixIsoW x) (ι _ w) =
+      CliffordAlgebra.map (d.fixIsoW x) (ι _ w) * S.1 at h
+    rw [CliffordAlgebra.map_apply_ι] at h
+    exact h
+  -- the `V` component
+  have hV : ((d.incl u : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) *
+      ((d.snd s : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) = algebraMap F _ r₂ *
+        (((d.snd s : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) *
+          ((d.incl u : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV)) := by
+    have := congrArg Prod.snd hkey'
+    change CliffordAlgebra.map (d.fixIsoV hx) K.2 * (S.2 * D.2) = D.2 * S.2 at this
+    change (K.2 = _) at h₂
+    rw [h₂, AlgHom.commutes] at this
+    exact this.symm
+  have hcV : Commute (d.snd s) (d.incl u) := by
+    refine commute_of_commute_specP_of_fixes d.nondeg_QV (d.incl u) (d.isSS_incl huΓ.1)
+      (commute_specP_of_mul_eq_algebraMap_mul hV).symm fun v hv => ?_
+    obtain ⟨w, z⟩ := v
+    have hw : w ∈ fixedSub x := hfu ▸ (d.mem_fixedSub_incl_iff u w z).mp hv
+    obtain ⟨w', rfl⟩ := d.fixIsoW_surj x hw
+    have e' : ((d.fixIsoW x w', z) : d.V) = d.fixIsoV hx (w', z) := rfl
+    rw [e']
+    refine specP_apply_eq_of_commute_ι ?_
+    have h := congrArg Prod.snd (hs (0, ι _ (w', z))).eq
+    simp only [Prod.snd_mul] at h
+    change S.2 * CliffordAlgebra.map (d.fixIsoV hx) (ι _ (w', z)) =
+      CliffordAlgebra.map (d.fixIsoV hx) (ι _ (w', z)) * S.2 at h
+    rw [CliffordAlgebra.map_apply_ι] at h
+    exact h
+  have hSDc : S * D = D * S := Prod.ext (congrArg Units.val (congrArg Subtype.val hcW.eq))
+    (congrArg Units.val (congrArg Subtype.val hcV.eq))
+  -- conclusion
+  have hK1 : Φ K = 1 := by
+    rw [← hSDc] at hkey'
+    exact hSD.mul_right_cancel (hkey'.trans (one_mul _).symm)
+  have hk1 : k = 1 := Subtype.ext (Units.ext ((d.fixAmb_injective hx) (hK1.trans (map_one _).symm)))
+  refine ⟨a', ?_, s, rfl, hs, Subtype.ext (Units.ext hSDc)⟩
+  rw [hk, inv_mul_eq_one] at hk1
+  exact hk1.symm
 
 end GGPData
 
