@@ -21,8 +21,10 @@ For `x ∈ G_ss(F)`, Waldspurger writes `G_x = Z_G(x)⁰` (§1.1, p. 6) and `�
 `𝔤_x(F)` is `lieCentralizer d.lie x = {X ∈ 𝔤(F) : xX = Xx}`: for semisimple `x` the Lie algebra of
 `Z_G(x)` is the fixed space of `Ad x` (Humphreys, *Conjugacy classes in semisimple algebraic groups*,
 1995, §1.10, Proposition), and `Z_G(x)⁰` has the same Lie algebra. The group `G_x(F)` is not formalized;
-it occurs only in conclusions of the form "conjugate by an element of `G_x(F)`" and in "`exp(ω) ⊆ G_x(F)`",
-which we weaken to `Z_G(x)(F)`, the elements of `G(F)` commuting with `x`. "Semisimple" is `IsSS`,
+it occurs in conclusions of the form "conjugate by an element of `G_x(F)`" and in "`exp(ω) ⊆ G_x(F)`",
+which we weaken to `Z_G(x)(F)`, the elements of `G(F)` commuting with `x`, and in "`exp(ω)` is open and
+closed in `G_x(F)`", which we state for `Z_G(x)(F)` (the axiom's docstring says why this follows from
+print). "Semisimple" is `IsSS`,
 semisimplicity in the faithful representation `G ⊆ (C(W) × C(V))^×`, which detects the Jordan
 decomposition (Borel, *Linear Algebraic Groups*, I.4.4).
 
@@ -55,9 +57,18 @@ compact modulo conjugaison." Conditions (3)–(7) are not stated.
 
 Weakenings and identifications (see the module docstring): `𝔤_x(F)` is `lieCentralizer d.lie x`;
 conjugation by `G_x(F)` in "compact modulo conjugation" and in `ω ⊂ ω₀^{G_x}` is weakened to conjugation
-by elements of `G(F)` commuting with `x`; of "`exp(ω)` a `G_x`-domain of `G_x(F)`" only
-`exp(ω) ⊆ Z_G(x)(F)` is kept; `ω₀` is a neighbourhood of `0` in the ambient algebra (apply the source
-to `ω₀ ∩ U ∩ 𝔤_x(F)`); `exp` is `expA`. Semisimple is `IsSS` in the faithful representation. -/
+by elements of `G(F)` commuting with `x`; `ω₀` is a neighbourhood of `0` in the ambient algebra
+(apply the source to `ω₀ ∩ U ∩ 𝔤_x(F)`); `exp` is `expA`. Semisimple is `IsSS` in the faithful representation.
+
+The clause of (2) "de `ω` sur un `G_x`-domaine `exp(ω)` de `G_x(F)`" (p. 13), where a `G_x`-domain
+is "ouvert, fermé et invariant par conjugaison" (§1.2, p. 6), is stated as: `E = exp(ω)` lies in
+`Z_G(x)(F) = {g ∈ G(F) : g x = x g}` and is open and closed in it (subspace topology). This follows
+from the printed clause without connectedness of `Z_G(x)`: `G_x(F)` is a closed subgroup of finite
+index of `Z_G(x)(F)` (`Z_G(x)(F)/G_x(F)` embeds in the finite group `(Z_G(x)/G_x)(F)`), hence also
+open in it, so a subset open and closed in `G_x(F)` is open and closed in `Z_G(x)(F)`. The
+invariance of `E` under conjugation by `Z_G(x)(F)` is not stated separately: it follows from that
+of `ω` and the equivariance of `exp` (`expA_units_conj`). Nothing is said about elements `g` with
+`g x g⁻¹ ≠ x` (for instance `g x g⁻¹ = -x`). -/
 axiom waldspurger_goodNbhd (d : GGPData F) (x : ↥d.G) (hx : IsSS F ((x : d.ambientˣ) : d.ambient))
     {ω₀ : Set d.ambient} (hω₀ : ω₀ ∈ 𝓝 (0 : d.ambient)) :
     ∃ (ω : Set d.ambient) (E Ω : Set ↥d.G),
@@ -70,6 +81,8 @@ axiom waldspurger_goodNbhd (d : GGPData F) (x : ↥d.G) (hx : IsSS F ((x : d.amb
         ∀ X ∈ ω, ∃ g : ↥d.G, g * x = x * g ∧ ∃ Y ∈ Γ,
           X = ((g : d.ambientˣ) : d.ambient) * Y * ((g⁻¹ : d.ambientˣ) : d.ambient)) ∧
       (∀ y ∈ E, y * x = x * y) ∧
+      IsOpen (Subtype.val ⁻¹' E : Set ↥{g : ↥d.G | g * x = x * g}) ∧
+      IsClosed (Subtype.val ⁻¹' E : Set ↥{g : ↥d.G | g * x = x * g}) ∧
       (∃ e : ↥ω ≃ₜ ↥E, ∀ X : ↥ω,
         ((((e X : ↥E) : ↥d.G) : d.ambientˣ) : d.ambient) = expA F (X : d.ambient)) ∧
       IsOpen Ω ∧ IsClosed Ω ∧ (∀ y g : ↥d.G, g ∈ Ω → y * g * y⁻¹ ∈ Ω) ∧
@@ -102,8 +115,8 @@ theorem waldspurger_goodNbhd_one (d : GGPData F) {ω₀ : Set d.ambient}
     unfold IsSS
     simp only [OneMemClass.coe_one, Units.val_one, LinearMap.mulLeft_one]
     exact Module.End.isSemisimple_id
-  obtain ⟨ω, E, Ω, hωlie, h0, hωo, hωc, hωinv, ⟨Γ, hΓlie, hΓ, hωΓ⟩, -, ⟨e, he⟩, hΩo, hΩc,
-    hΩinv, hΩeq, -, hsmall⟩ := waldspurger_goodNbhd d 1 hss hω₀
+  obtain ⟨ω, E, Ω, hωlie, h0, hωo, hωc, hωinv, ⟨Γ, hΓlie, hΓ, hωΓ⟩, -, -, -, ⟨e, he⟩,
+    hΩo, hΩc, hΩinv, hΩeq, -, hsmall⟩ := waldspurger_goodNbhd d 1 hss hω₀
   have hL : lieCentralizer d.lie (((1 : ↥d.G) : d.ambientˣ) : d.ambient) = d.lie := by
     refine LieSubalgebra.ext _ _ fun X => ?_
     simp [mem_lieCentralizer]

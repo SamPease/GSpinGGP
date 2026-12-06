@@ -2,7 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import GSpinGGP.Foundations.TorusIntegrability
+import GSpinGGP.Foundations.GaugeLimit
 import GSpinGGP.Foundations.CyclicCommutant
 
 /-!
@@ -32,7 +32,7 @@ replaced by a rank count over `F`, without eigencharacters:
 
 noncomputable section
 
-open Module Polynomial MeasureTheory
+open Module Polynomial MeasureTheory Filter Topology
 
 set_option linter.style.haveILetI false
 
@@ -44,27 +44,35 @@ universe u
 
 variable {F : Type*} [NontriviallyNormedField F] [LocallyCompactSpace F]
 
-/-- **Local integrability of `|det|^a` on a commutative family with odd powers** (the Lie-algebra
-form of BP Astérisque 418, Lemma B.1.2, for a torus whose characters come in pairs `±μ_i`).
-Let `A` be a semisimple injective endomorphism of `K` whose commutant is commutative, and
-`ρ : V → End(K)` linear with `ρ(v)` commuting with `A` and `A^{2k+1} ∈ ρ(V)` for all `k`.  Then
-`v ↦ |det ρ(v)|_F^a` is locally integrable for every `a > −1/2`.
+/-- **`|det|` on a commutative family with odd powers as a product of gauges** (the block
+decomposition behind BP Astérisque 418, Lemma B.1.2, for a torus whose characters come in pairs
+`±μ_i`).  Let `A` be a semisimple injective endomorphism of `K` whose commutant is commutative,
+and `ρ : V → End(K)` linear with `ρ(v)` commuting with `A` and `A^{2k+1} ∈ ρ(V)` for all `k`.
+Then there are finitely many blocks `i` (at most `dim K` of them), linear maps `π_i : V → C_i`
+and continuous gauges `N_i` on `C_i` of degree `e_i > 0` with `|det ρ(v)|_F = ∏_i N_i(π_i v)`
+and `∑_{j∈J} e_j ≤ 2 · rank (π_j)_{j∈J}` for every nonempty set `J` of blocks.
 
-Proof: `K = ⊕_j K_j` with `K_j` minimal `A`-invariant; `ρ(v)` preserves each `K_j` and is `0` or
-invertible there, so `N_j(v) = |det ρ(v)|_{K_j}|` is a gauge of degree `dim K_j` on a complement of
-its kernel; for `M = ⊕_{j∈J} K_j`, the restrictions `ρ(V)|_M` contain the odd powers of `A|_M`,
-whose minimal polynomial has degree `dim M`, so `2 · rank ≥ ∑_{j∈J} dim K_j`
-(`finrank_le_two_mul_of_odd_pow_mem`) and `locallyIntegrable_prod_gauge_rpow` applies. -/
-theorem locallyIntegrable_absF_det_rpow_of_odd_pow [IsUltrametricDist F] [PerfectField F]
+Proof: `K = ⊕_i K_i` with `K_i` minimal `A`-invariant; `ρ(v)` preserves each `K_i` and is `0` or
+invertible there, so `N_i(v) = |det ρ(v)|_{K_i}|` is a gauge of degree `e_i = dim K_i` on a
+complement `C_i` of its kernel; for `M = ⊕_{j∈J} K_j`, the restrictions `ρ(V)|_M` contain the odd
+powers of `A|_M`, whose minimal polynomial has degree `dim M`, so `∑_{j∈J} dim K_j ≤ 2 · rank`
+(`finrank_le_two_mul_of_odd_pow_mem`). -/
+theorem exists_prod_gauge_absF_det_of_odd_pow [IsUltrametricDist F] [PerfectField F]
     {V : Type u} [NormedAddCommGroup V] [NormedSpace F V] [FiniteDimensional F V]
-    [MeasurableSpace V] [BorelSpace V] (μ : Measure V) [μ.IsAddHaarMeasure]
     {K : Type*} [AddCommGroup K] [Module F K] [FiniteDimensional F K]
     (ρ : V →ₗ[F] Module.End F K) {A : Module.End F K} (hA : A.IsSemisimple)
     (hAinj : Function.Injective A)
     (hcomm : ∀ g g' : Module.End F K, Commute A g → Commute A g' → Commute g g')
-    (hρ : ∀ v, Commute A (ρ v)) (hodd : ∀ k : ℕ, A ^ (2 * k + 1) ∈ LinearMap.range ρ)
-    {a : ℝ} (ha : -(1 / 2) < a) :
-    LocallyIntegrable (fun v => absF (LinearMap.det (ρ v)) ^ a) μ := by
+    (hρ : ∀ v, Commute A (ρ v)) (hodd : ∀ k : ℕ, A ^ (2 * k + 1) ∈ LinearMap.range ρ) :
+    ∃ (s : Finset (Submodule F K)) (C : ↥s → Submodule F V) (π : ∀ i, V →ₗ[F] ↥(C i))
+      (N : ∀ i, ↥(C i) → ℝ) (e : ↥s → ℝ),
+      (∀ i, Continuous (N i)) ∧ (∀ i y, y ≠ 0 → 0 < N i y) ∧ (∀ i, 0 < e i) ∧
+      (∀ i (c : F) y, N i (c • y) = absF c ^ e i * N i y) ∧
+      (∀ v, absF (LinearMap.det (ρ v)) = ∏ i, N i (π i v)) ∧
+      (∀ J : Finset ↥s, J.Nonempty →
+        ∑ j ∈ J, e j ≤
+          2 * (Module.finrank F (LinearMap.range (LinearMap.pi fun j : J => π j)) : ℝ)) ∧
+      s.card ≤ Module.finrank F K := by
   classical
   haveI : ProperSpace F := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace F
   haveI : CompleteSpace F := complete_of_proper
@@ -176,17 +184,22 @@ theorem locallyIntegrable_absF_det_rpow_of_odd_pow [IsUltrametricDist F] [Perfec
     haveI := Submodule.nontrivial_iff_ne_bot.mpr (hB0 i)
     exact_mod_cast Module.finrank_pos (R := F) (M := B i)
   -- the function is the gauge product
-  have hfun : (fun v => absF (LinearMap.det (ρ v)) ^ a) =
-      fun v => ∏ i, N i (π i v) ^ a := by
-    funext v
-    rw [IsomCent.det_eq_prod_det_restrict hint (ρ v) (fun i => hmaps v i), absF_prod,
-      ← Real.finsetProd_rpow _ _ (fun i _ => absF_nonneg _)]
+  have hfun : ∀ v, absF (LinearMap.det (ρ v)) = ∏ i, N i (π i v) := by
+    intro v
+    rw [IsomCent.det_eq_prod_det_restrict hint (ρ v) (fun i => hmaps v i), absF_prod]
     refine Finset.prod_congr rfl fun i _ => ?_
     simp only [N, hπρ]
     rfl
-  rw [hfun]
-  refine locallyIntegrable_prod_gauge_rpow N hNc hNpos (fun i => (finrank F (B i) : ℝ)) he hNhom
-    (fun _ => a) Finset.univ μ π fun J _ hJ => ?_
+  have hcard : s.card ≤ Module.finrank F K := by
+    have hsum : ∑ i, Module.finrank F (B i) = Module.finrank F K := by
+      rw [← TauCeti.finrank_iSup_eq_sum_finrank_of_iSupIndep hBi, hBtop, finrank_top]
+    calc s.card = ∑ _i : ↥s, 1 := by simp
+      _ ≤ ∑ i, Module.finrank F (B i) := Finset.sum_le_sum fun i _ => by
+          haveI := Submodule.nontrivial_iff_ne_bot.mpr (hB0 i)
+          exact Module.finrank_pos
+      _ = _ := hsum
+  refine ⟨s, Cv, π, N, fun i => (finrank F (B i) : ℝ), hNc, hNpos, he, hNhom,
+    hfun, fun J hJ => ?_, hcard⟩
   -- the rank condition
   set MJ : Submodule F K := ⨆ j ∈ J, B j
   have hMA : ∀ w ∈ MJ, A w ∈ MJ := by
@@ -243,13 +256,93 @@ theorem locallyIntegrable_absF_det_rpow_of_odd_pow [IsUltrametricDist F] [Perfec
     rw [hv, Module.End.pow_restrict, LinearMap.coe_restrict_apply]
   have hMdim := finrank_le_two_mul_of_odd_pow_mem hAMinj hAMdeg _ hAModd
   have hD := finrank_biSup_eq_sum hBi J
-  have hDpos : (0 : ℝ) < ∑ j ∈ J, (finrank F (B j) : ℝ) :=
-    Finset.sum_pos (fun j _ => he j) hJ
-  rw [hrank, ← Finset.sum_mul]
-  have hD' : (∑ j ∈ J, (finrank F (B j) : ℝ)) ≤ 2 * (finrank F (LinearMap.range R) : ℝ) := by
-    have : ∑ j ∈ J, finrank F (B j) ≤ 2 * finrank F (LinearMap.range R) := hD ▸ hMdim
-    exact_mod_cast this
+  have : ∑ j ∈ J, finrank F (B j) ≤ 2 * finrank F (LinearMap.range R) := hD ▸ hMdim
+  rw [hrank]
+  show ∑ j ∈ J, ((finrank F (B j) : ℕ) : ℝ) ≤ _
+  exact_mod_cast this
+
+/-- **Local integrability of `|det|^a` on a commutative family with odd powers** (the Lie-algebra
+form of BP Astérisque 418, Lemma B.1.2, for a torus whose characters come in pairs `±μ_i`).
+Let `A` be a semisimple injective endomorphism of `K` whose commutant is commutative, and
+`ρ : V → End(K)` linear with `ρ(v)` commuting with `A` and `A^{2k+1} ∈ ρ(V)` for all `k`.  Then
+`v ↦ |det ρ(v)|_F^a` is locally integrable for every `a > −1/2`: by
+`exists_prod_gauge_absF_det_of_odd_pow` it is a product of powers of gauges, and the rank
+condition `∑_{j∈J} e_j ≤ 2 · rank` is what `locallyIntegrable_prod_gauge_rpow` needs. -/
+theorem locallyIntegrable_absF_det_rpow_of_odd_pow [IsUltrametricDist F] [PerfectField F]
+    {V : Type u} [NormedAddCommGroup V] [NormedSpace F V] [FiniteDimensional F V]
+    [MeasurableSpace V] [BorelSpace V] (μ : Measure V) [μ.IsAddHaarMeasure]
+    {K : Type*} [AddCommGroup K] [Module F K] [FiniteDimensional F K]
+    (ρ : V →ₗ[F] Module.End F K) {A : Module.End F K} (hA : A.IsSemisimple)
+    (hAinj : Function.Injective A)
+    (hcomm : ∀ g g' : Module.End F K, Commute A g → Commute A g' → Commute g g')
+    (hρ : ∀ v, Commute A (ρ v)) (hodd : ∀ k : ℕ, A ^ (2 * k + 1) ∈ LinearMap.range ρ)
+    {a : ℝ} (ha : -(1 / 2) < a) :
+    LocallyIntegrable (fun v => absF (LinearMap.det (ρ v)) ^ a) μ := by
+  classical
+  obtain ⟨s, C, π, N, e, hNc, hNpos, he, hNhom, hdet, hrk, -⟩ :=
+    exists_prod_gauge_absF_det_of_odd_pow ρ hA hAinj hcomm hρ hodd
+  have hfun : (fun v => absF (LinearMap.det (ρ v)) ^ a) = fun v => ∏ i, N i (π i v) ^ a := by
+    funext v
+    rw [hdet, ← Real.finsetProd_rpow _ _ fun i _ => ?_]
+    by_cases hy : π i v = 0
+    · rw [hy, show N i 0 = 0 by
+        have h0 := hNhom i 0 0
+        rwa [zero_smul, absF_zero, Real.zero_rpow (he i).ne', zero_mul] at h0]
+    · exact (hNpos i _ hy).le
+  rw [hfun]
+  refine locallyIntegrable_prod_gauge_rpow N hNc hNpos e he hNhom (fun _ => a) Finset.univ μ π
+    fun J _ hJ => ?_
+  have hDpos : (0 : ℝ) < ∑ j ∈ J, e j := Finset.sum_pos (fun j _ => he j) hJ
+  have := hrk J hJ
+  rw [← Finset.sum_mul]
   nlinarith
+
+/-- **BP Astérisque 418, Lemma B.1.2(ii), limit form, for `|det|` on a commutative family with
+odd powers** (p. 281; in BP's application in §11.2, p. 245, the forms come in pairs `±μ_i`).
+In the setting of `locallyIntegrable_absF_det_rpow_of_odd_pow`, for a compact `S ⊆ V`, `φ` bounded
+on `S` and `d > dim K`,
+`σ^d ∫_S φ(v) |det ρ(v)|_F^{σ − 1/2} dμ(v) → 0` as `σ → 0⁺`.  The exponent `−1/2` is critical:
+`exists_prod_gauge_absF_det_of_odd_pow` writes `|det ρ|` as a product of at most `dim K` gauges
+with `∑_{j∈J} e_j · (−1/2) ≥ −rank`, and `tendsto_rpow_mul_setIntegral_prod_gauge_rpow` applies
+with `α_j = −1/2`, `β_j = 1`. -/
+theorem tendsto_rpow_mul_setIntegral_absF_det_rpow_of_odd_pow [IsUltrametricDist F]
+    [PerfectField F] {V : Type u} [NormedAddCommGroup V] [NormedSpace F V] [FiniteDimensional F V]
+    [MeasurableSpace V] [BorelSpace V] (μ : Measure V) [μ.IsAddHaarMeasure]
+    {K : Type*} [AddCommGroup K] [Module F K] [FiniteDimensional F K]
+    (ρ : V →ₗ[F] Module.End F K) {A : Module.End F K} (hA : A.IsSemisimple)
+    (hAinj : Function.Injective A)
+    (hcomm : ∀ g g' : Module.End F K, Commute A g → Commute A g' → Commute g g')
+    (hρ : ∀ v, Commute A (ρ v)) (hodd : ∀ k : ℕ, A ^ (2 * k + 1) ∈ LinearMap.range ρ)
+    {S : Set V} (hS : IsCompact S) {φ : V → ℂ} {B : ℝ} (hφ : ∀ v ∈ S, ‖φ v‖ ≤ B) {d : ℝ}
+    (hd : (Module.finrank F K : ℝ) < d) :
+    Tendsto (fun σ : ℝ => ((σ ^ d : ℝ) : ℂ) *
+        ∫ v in S, φ v * ((absF (LinearMap.det (ρ v)) ^ (σ - 1 / 2) : ℝ) : ℂ) ∂μ)
+      (𝓝[>] 0) (𝓝 0) := by
+  classical
+  obtain ⟨s, C, π, N, e, hNc, hNpos, he, hNhom, hdet, hrk, hcard⟩ :=
+    exists_prod_gauge_absF_det_of_odd_pow ρ hA hAinj hcomm hρ hodd
+  have hN0 : ∀ i y, 0 ≤ N i y := fun i y => by
+    by_cases hy : y = 0
+    · rw [hy, show N i 0 = 0 by
+        have h0 := hNhom i 0 0
+        rwa [zero_smul, absF_zero, Real.zero_rpow (he i).ne', zero_mul] at h0]
+    · exact (hNpos i _ hy).le
+  have key := tendsto_rpow_mul_setIntegral_prod_gauge_rpow N hNc hNpos e he hNhom
+    (fun _ => -(1 / 2)) (fun _ => 1) (fun _ => one_pos) Finset.univ μ π
+    (fun J _ hJ => by
+      have := hrk J hJ
+      rw [← Finset.sum_mul]
+      linarith)
+    hS hφ (d := d) (by
+      rw [Finset.card_univ, Fintype.card_coe]
+      exact lt_of_le_of_lt (by exact_mod_cast hcard) hd)
+  refine key.congr fun σ => ?_
+  congr 2
+  funext v
+  rw [hdet, ← Real.finsetProd_rpow _ _ fun i _ => hN0 i _]
+  congr 3
+  funext i
+  ring_nf
 
 end Integrability
 
