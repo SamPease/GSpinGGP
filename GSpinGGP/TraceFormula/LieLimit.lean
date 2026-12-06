@@ -18,7 +18,7 @@ Lie algebra `𝔤⁰(F)`, for quasi-characters with support compact modulo conju
   `mGeomLieS_add`, `mGeomLieS_sub`); `m^Lie_{geom,s}` only sees `𝔤⁰_reg(F)`
   (`mGeomLieS_congr_regularSet`).
 * Thesis (12.1.15) (BP (11.2.19)): `lim_{s→0⁺} m^Lie_{geom,s}((M_{t²} − 1)^k θ) = 0` for
-  `k > dim W` (`tendsto_mGeomLieS_iterate_lieScale_sub`).
+  `k > dim W` (`tendsto_mGeomLieS_iterate_lieScale_sub`); only the scalars `λ = t²` are treated.
 * Thesis (12.1.14) (BP (11.2.18)) from the case of quasi-characters supported near `0`
   (`exists_tendsto_mGeomLieS_of_eqOn_zero_nhds`).
 * Thesis (12.1.17) (BP (11.2.21)) from (12.1.14) and BP Prop 4.6.1(i)
@@ -363,7 +363,9 @@ in a small neighbourhood (Thesis (12.1.12)–(12.1.13), BP (11.2.16)–(11.2.17)
 for every quasi-character `θ'` vanishing on the regular elements off `ω` and near `0` (`hsmall`).
 Then the limit exists for every quasi-character `θ` with support compact modulo conjugation that
 vanishes near `0`.  Here quasi-characters are taken for every nontrivial character `ψ'`
-of `F` (as on the group, `QC`), the functional being that for `ψ`.
+of `F` (as on the group, `QC`), the functional being that for `ψ`.  Since `hsmall` only asks
+for vanishing on the regular elements off `ω`, it is meant to be applied with `ω` closed (hence
+open and closed), so that such `θ'` are supported in `ω`.
 
 For `t ∈ F^×` small, `M_{t^{2i}}θ`, `i ≥ 1`, satisfies the hypotheses of `hsmall`; writing
 `(M_{t²} − 1)^{j+1}θ = (M_{t²} − 1)^j M_{t²}θ − (M_{t²} − 1)^j θ`, the limit for
@@ -509,7 +511,9 @@ vanishing on the regular elements of a neighbourhood of `0`): if `θ` is a quasi
 `𝔤⁰(F)` with support compact modulo conjugation and `c_{θ,O}(0) = 0` for every
 `O ∈ Nil_reg(𝔤⁰)`, then `lim_{s→0⁺} m^Lie_{geom,s}(θ)` exists.  As in
 `exists_tendsto_mGeomLieS_of_eqOn_zero_nhds`, quasi-characters are taken for every nontrivial
-character `ψ'` of `F`; germs and the functional are those for `ψ`.
+character `ψ'` of `F`; germs and the functional are those for `ψ`.  In particular `hdecomp` asks
+that `θ₁`, `θ₂` be quasi-characters for every `ψ'`; BP's statement gives this because the notion
+of quasi-character does not depend on the choice of `ψ`.
 
 With `λ = t²`, `|t| < 1`, and `k = dim W + 1`: `θ = (M_{t²} − 1)^k θ₁ + θ₂` on `𝔤⁰_reg(F)`; the
 first term contributes `0` in the limit (`tendsto_mGeomLieS_iterate_lieScale_sub`), the second
