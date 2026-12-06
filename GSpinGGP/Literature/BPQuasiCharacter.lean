@@ -3,6 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Literature.HarishChandra
+import GSpinGGP.TraceFormula.LieAlgebra
 
 /-!
 # Local boundedness of quasi-characters (cited: Beuzart-Plessis, Astérisque 418, Prop 4.1.1(ii))
@@ -49,6 +50,63 @@ of `0` in `𝔤_x(F)` and coefficients `c_{θ,O}(x)`, `O ∈ Nil(𝔤_x)`, with
   open set `𝔤_{x,reg}` is determined there. A zero `jHat` only removes terms from the expansion, so
   the Lean class is contained in BP's in either case. The normalization of `ĵ` (choice of `b`, `ψ`)
   rescales the `ĵ(O, ·)` and does not affect the class.
+
+**The Lie-algebra half** (`bp_sqrt_weylDiscLie_mul_locallyBounded`). BP's definition
+(§4.1, pp. 73–74):
+for `ω ⊆ 𝔤(F)` completely `G(F)`-invariant and open, a quasi-character on `ω` is a `G(F)`-invariant
+smooth function `θ : ω_reg → ℂ` such that for all `X ∈ ω_ss` there are a `G`-good open
+neighbourhood `ω_X ⊆ 𝔤_X(F)` of `X` with `ω_X^G ⊆ ω` and coefficients `c_{θ,O}(X)`,
+`O ∈ Nil(𝔤_X)`, with `θ(Y) = ∑_{O ∈ Nil(𝔤_X)} c_{θ,O}(X) ĵ(O, Y)` for all `Y ∈ ω_{X,reg}`.
+We apply it with `ω = 𝔤(F)`, `G = GSpin(W) × GSpin(V)` as above, `𝔤 = d.lie`, and BP's fixed
+choices (§1.6, p. 29: "We fix once and for all a (unitary) continuous non-trivial additive character
+ψ", "Fix a G(F)-invariant nondegenerate bilinear form B on g(F)") taken to be our `ψ` and
+`B = d.bilin` (`G`-invariant, `bilin_conj`; nondegenerate on `𝔤`, `bilin_nondegenerate_lie`;
+symmetric, a trace form). BP's results hold for every such choice, so no comparison of
+normalizations is needed; `ψ` is the one in the hypothesis.
+
+The Lean statement is about functions on `𝔤⁰ = so(W) ⊕ so(V)` (`d.lieZero`), with
+`𝔤 = 𝔷 ⊕ 𝔤⁰`, `𝔷 = F(1,0) ⊕ F(0,1)` central (`lie_eq_center_sup_lie0`,
+`disjoint_lieCenter_lie0`) and `𝔷 ⊥ 𝔤⁰` for `B` (`bilin_lie0_lieCenter`). Given a Lean
+quasi-character `θ` on `𝔤⁰` (`IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ`), let
+`θ̃(z + X) = θ(X)` (`z ∈ 𝔷`, `X ∈ 𝔤⁰`) on `𝔤(F)`. **`θ̃|_{𝔤_reg(F)}` is in BP's `QC(𝔤(F))`:**
+* Regular sets. For `X ∈ 𝔤⁰` and `z ∈ 𝔷`, `𝔤_{z+X} = 𝔷 ⊕ 𝔤⁰_X` (`𝔷` is central), so `z + X` is
+  regular semisimple in `𝔤` iff `X` is regular semisimple in `𝔤⁰` (the semisimplicity of `z + X`
+  and of `X` in the faithful representation on `C(W) × C(V)`, `IsSS`, agree as `z` is a central semisimple element
+  commuting with `X`; for `GSpin` this is semisimplicity in `𝔤`).
+* Invariance. `g(z + X)g⁻¹ = z + gXg⁻¹` for `g ∈ G(F)`, and Lean's `θ` is invariant on
+  `𝔤⁰_reg(F)`, so `θ̃` is `G(F)`-invariant on `𝔤_reg(F)`.
+* Expansion. Let `X̃ = z + X ∈ 𝔤(F)` be semisimple, so `X ∈ 𝔤⁰` is semisimple, and let `c'` be the
+  Lean expansion of `θ` at `X`, valid for `Y₀ ∈ 𝔤⁰_X` regular in `𝔤⁰_X` in a neighbourhood of `0`.
+  `Z_G(X̃) = Z_G(X)` (`lieGrpCentralizer d.G X`), which is connected (BP p. 13: "if X ∈ g is
+  semi-simple then Z_G(X) = G_X"), so its orbits on the nilpotent cone of `𝔤_{X̃} = 𝔷 ⊕ 𝔤⁰_X` are
+  BP's `Nil(𝔤_{X̃})`; the nilpotent elements lie in `𝔤⁰_X`, so these are the Lean orbits on
+  `𝔤⁰_X`, with the same elements (`exists_nilOrbitEquiv_of_le`). For a regular `Y = z' + Y₀ ∈
+  𝔤_{X̃}`, BP's `ĵ_{𝔤_{X̃}}(O, Y) = ĵ_{𝔤⁰_X}(O, Y₀)`: the Fourier transform of the orbit measure
+  on the orthogonal sum `𝔷 ⊕ 𝔤⁰_X` does not see the `𝔷`-coordinate, the orbit measure (Kirillov
+  form `B(·, [N, ·])`) being the same in both (`jHat_eq_of_central`). The Lean `jHat` is BP's `ĵ`
+  on the regular set when the orbit measure and a representative exist, and `0` there otherwise
+  (`jHat_eq_zero_of_not_exists`), which only drops terms; the self-dual measure on `𝔤⁰_X` is a
+  genuine Haar measure, the form being nondegenerate there
+  (`GGPData.restrictForm_lieCentralizer_lieZero_nondegenerate`). So, with `c_{θ̃,O}(X̃) = c'_O` for
+  orbits with a genuine `ĵ` and `0` otherwise,
+  `θ̃(X̃ + Y) = θ(X + Y₀) = ∑_O c_{θ̃,O}(X̃) ĵ(O, Y)` for `Y ∈ 𝔤_{X̃}` regular in `𝔤_{X̃}` near `0`.
+  BP writes the expansion as `θ(Y') = ∑ c ĵ(O, Y')` for `Y'` in a `G`-good neighbourhood `ω_{X̃}`
+  of `X̃` in `𝔤_{X̃}(F)`; as `X̃` is central in `𝔤_{X̃}` and orthogonal to its nilpotent elements,
+  `ĵ(O, X̃ + Y) = ĵ(O, Y)` (`jHat_add_eq`), so this is the same expansion with `Y' = X̃ + Y`. The
+  `G`-good open neighbourhoods of `X̃` give a basis of neighbourhoods of `X̃` for the invariant
+  topology (BP §3.2, p. 62); the reduction from Lean's "some neighbourhood of `0` in `𝔤_{X̃}`" to a
+  `G`-good one is the argument written above for the group (shrink to a neighbourhood on which
+  `Z_G(X̃ + Y) ⊆ Z_G(X̃)`, saturate under `G_{X̃}(F)`, use the invariance of `θ̃` and of the `ĵ`).
+* Smoothness on `𝔤_reg(F)`: at a regular `X̃`, `Nil(𝔤_{X̃}) = {0}` and `ĵ(0, ·) = 1`, so `θ̃` is
+  constant on a neighbourhood of `X̃` in `𝔤_{X̃}`, hence (conjugation, `G`-good sets) locally
+  constant.
+
+BP's conclusion for `θ̃`, read on `𝔤⁰`: `D^G(z + X) = |det(ad(z + X))|_{𝔤/𝔤_{z+X}}|_F =
+|det(ad X)|_{𝔤⁰/𝔤⁰_X}|_F` (`ad X` kills `𝔷` and preserves `𝔤⁰`), which is `weylDiscLie d.lieZero X`
+(the absolute value of the trailing coefficient of the characteristic polynomial of `ad X` on `𝔤⁰`,
+equal to the determinant on `𝔤⁰/𝔤⁰_X` for `X` semisimple); a neighbourhood of `X ∈ 𝔤⁰` in `𝔤(F)`
+meets `𝔤⁰(F)` in a neighbourhood of `X` there, and its points regular in `𝔤` that lie in `𝔤⁰` are
+those regular in `𝔤⁰`. The values of `θ` off `𝔤⁰_reg(F)` play no role.
 -/
 
 open Topology
@@ -61,8 +119,9 @@ variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 `θ ∈ QC(G(F))` (resp. `θ ∈ QC(𝔤(F))`) the function `(D^G)^{1/2} θ` is locally bounded."
 A *derived* axiom: BP's printed statement for connected reductive groups, applied to `GSpin`;
 that a Lean quasi-character is one of BP's is our step, argued in the module docstring.
-Only the group half is assumed. Here `F` is `p`-adic and `G = GSpin(W) × GSpin(V)` is connected
-reductive; a Lean quasi-character is one of BP's (module docstring), and `D^G = weylDisc d.lie`
+The Lie-algebra half is `bp_sqrt_weylDiscLie_mul_locallyBounded`.
+Here `F` is `p`-adic and `G = GSpin(W) × GSpin(V)` is connected reductive; a Lean
+quasi-character is one of BP's (module docstring), and `D^G = weylDisc d.lie`
 (`|det(1 − Ad z)|_{𝔤/𝔤_z}|_F` at semisimple `z`; `absF` is the normalized absolute value (the
 modulus), as in BP). "Locally bounded on `G(F)`" for a function on `G_reg(F)`: every point of `G(F)`
 has a neighbourhood on whose regular points the function is bounded. (BP's proof: the functions
@@ -72,5 +131,19 @@ axiom bp_sqrt_weylDisc_mul_locallyBounded (d : GGPData F) (ψ : NontrivialAddCha
     {θ : ↥d.G → ℂ} (hθ : IsQuasiCharacter d.G d.lie d.bilin ψ θ) (y : ↥d.G) :
     ∃ U ∈ 𝓝 y, ∃ C : ℝ, ∀ z ∈ U, z ∈ regularSet d.G d.lie →
       Real.sqrt (weylDisc d.lie (z : d.ambientˣ)) * ‖θ z‖ ≤ C
+
+/-- **BP Astérisque 418, Proposition 4.1.1(ii), Lie-algebra half** (p. 74; arXiv:1506.01452,
+p. 81): "For all `θ ∈ QC(G(F))` (resp. `θ ∈ QC(𝔤(F))`) the function `(D^G)^{1/2} θ` is locally
+bounded." A *derived* axiom: BP's printed statement for connected reductive groups, applied to
+`G = GSpin(W) × GSpin(V)` over `p`-adic `F` and to `θ̃(z + X) = θ(X)` on `𝔤 = 𝔷 ⊕ 𝔤⁰`, then read
+on `𝔤⁰`; that `θ̃` is one of BP's quasi-characters on `𝔤(F)` and that `D^G(z + X)` is
+`weylDiscLie d.lieZero X` are our steps, written out in the module docstring. "Locally bounded on
+`𝔤⁰(F)`" for a function on `𝔤⁰_reg(F)`: every point of `𝔤⁰(F)` has a neighbourhood on whose regular
+points the function is bounded. (BP's proof: the functions `(D^G)^{1/2} ĵ(O, ·)` are locally
+bounded, Harish-Chandra, quoted in BP §1.8.) -/
+axiom bp_sqrt_weylDiscLie_mul_locallyBounded (d : GGPData F) (ψ : NontrivialAddChar F)
+    {θ : ↥d.lieZero → ℂ} (hθ : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ) (Y : ↥d.lieZero) :
+    ∃ U ∈ 𝓝 Y, ∃ C : ℝ, ∀ Z ∈ U, (Z : d.ambient) ∈ regularSetLie d.lieZero →
+      Real.sqrt (weylDiscLie d.lieZero (Z : d.ambient)) * ‖θ Z‖ ≤ C
 
 end GSpinGGP
