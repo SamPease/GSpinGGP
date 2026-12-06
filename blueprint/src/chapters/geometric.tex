@@ -156,6 +156,43 @@ For $f\in\mathcal S_{\mathrm{scusp}}(\mathfrak g^0(F))$, the quasi-character $\t
 $m^{\mathrm{Lie}}_{\mathrm{geom}}(\theta)=\lim_{s\to0^+}m^{\mathrm{Lie}}_{\mathrm{geom},s}(\theta)$ (Thesis Prop.~12.1.1(iii)).
 \end{definition}
 
+\begin{theorem}[Local boundedness of $(D^G)^{1/2}\theta$ on $\mathfrak g^0$]
+\label{bp_sqrt_weylDiscLie_mul_locallyBounded}
+\lean{GSpinGGP.bp_sqrt_weylDiscLie_mul_locallyBounded}
+\leanok
+\uses{GGPData, weylDisc}
+For a quasi-character $\theta$ on $\mathfrak g^0(F)$, $(D^G)^{1/2}|\theta|$ is bounded on the regular points of a neighbourhood of every point.
+\end{theorem}
+\begin{proof}
+Not verbatim in the literature (adapted from, or derived from, published results); not yet formalized. Ingredients: \ingredients{\cite{BP}, Prop.~4.1.1(ii), Lie-algebra half, applied to $\mathfrak g=\mathfrak z\oplus\mathfrak g^0$}
+\end{proof}
+
+\begin{lemma}[Bounded germs on $\mathfrak t^0$]
+\label{exists_bound_gammaIntegrandLie}
+\lean{GSpinGGP.GGPData.exists_bound_gammaIntegrandLie}
+\leanok
+\uses{GGPData, IsGammaElt, jHat, weylDisc}
+For a quasi-character $\theta$ on $\mathfrak g^0(F)$ with support compact modulo conjugation (neither $W$ nor $V$ a hyperbolic plane) and $T=T_x$, $x\in\Gamma(G,H)$, $D^G(X)^{1/2}c_{\theta,\mathcal O_X}(X)$ is bounded on $\mathfrak t^0_\natural(F)$ and vanishes off a compact subset of $\mathfrak t^0(F)$.
+\end{lemma}
+\begin{proof}
+\leanok
+\uses{bp_sqrt_weylDiscLie_mul_locallyBounded}
+Along rays $D+\varpi^{2k}X$ the local expansion, the homogeneity of $\hat\jmath$ and $D^G(D+\lambda X)=D^G(D)|\lambda|^{\delta}D^{G_D}(X)$ bound each regular germ by finitely many values of $(D^G)^{1/2}\theta$; the centralizers are constant on $\mathfrak t^0_\natural(F)$, so the constants are uniform. The support: bounded characteristic polynomials on $\mathfrak t^0(F)$ form a compact set.
+\end{proof}
+
+\begin{lemma}[Thesis (12.1.16), Lie-algebra case]
+\label{tendsto_rpow_mul_mGeomLieS}
+\lean{GSpinGGP.GGPData.tendsto_rpow_mul_mGeomLieS}
+\leanok
+\uses{GGPData, mGeomLie}
+For $\theta$ as above and $e>\dim W$, $s^e m^{\mathrm{Lie}}_{\mathrm{geom},s}(\theta)\to0$ as $s\to0^+$.
+\end{lemma}
+\begin{proof}
+\leanok
+\uses{exists_bound_gammaIntegrandLie}
+A bounded, compactly supported integrand against $\Delta^{s-1/2}$, torus by torus.
+\end{proof}
+
 \begin{lemma}[Descent to the Lie algebra near $1$]
 \label{exists_lie_descent}
 \lean{GSpinGGP.exists_lie_descent}
