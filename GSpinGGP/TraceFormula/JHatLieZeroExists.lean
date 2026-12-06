@@ -41,17 +41,10 @@ theorem GGPData.exists_isOrbitMeasure_isJHat_lieGrpCentralizer_lieZero (d : GGPD
       ∃ j, IsJHat (lieGrpCentralizer d.G X) (lieCentralizer d.lieZero X) d.bilin ψ O' j := by
   have hXl : X ∈ d.lie := d.lieZero_le_lie hX
   obtain ⟨g, hgss, hcomm⟩ := d.exists_commute_iff hXl hss
-  have hG : lieGrpCentralizer d.G X = grpCentralizer d.G (g : d.ambientˣ) := by
-    ext u
-    change (u ∈ d.G ∧ (u : d.ambient) * X = X * u) ↔ u ∈ d.G ∧ u ∈ Subgroup.centralizer _
-    rw [Subgroup.mem_centralizer_singleton_iff, ← Commute.units_val_iff]
-    exact and_congr_right fun _ => (hcomm u).symm
-  have h𝔤 : lieCentralizer d.lie X = lieCentralizer d.lie ((g : d.ambientˣ) : d.ambient) := by
-    ext W
-    rw [mem_lieCentralizer, mem_lieCentralizer]
-    exact and_congr_right fun _ => by
-      rw [eq_comm (a := X * W), eq_comm (a := ((g : d.ambientˣ) : d.ambient) * W)]
-      exact (hcomm W).symm
+  have hG : lieGrpCentralizer d.G X = grpCentralizer d.G (g : d.ambientˣ) :=
+    (grpCentralizer_eq_lieGrpCentralizer hcomm).symm
+  have h𝔤 : lieCentralizer d.lie X = lieCentralizer d.lie ((g : d.ambientˣ) : d.ambient) :=
+    (lieCentralizer_eq_of_commute_iff hcomm).symm
   have hsum := d.lieCentralizer_lie_eq_lieCenter_sup X
   have hdisj := d.disjoint_lieCenter_lieCentralizer_lieZero X
   have hcen : ∀ Z ∈ d.lieCenter, ∀ a ∈ lieCentralizer d.lie X, Commute Z a :=
