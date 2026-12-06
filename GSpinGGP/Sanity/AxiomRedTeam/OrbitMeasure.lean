@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.Sanity.AxiomRedTeam.HarishChandra
 import GSpinGGP.TraceFormula.JHatCentral
 import GSpinGGP.GGP.LieRegular
+import GSpinGGP.TraceFormula.CThetaTransport
 
 /-!
 # Checks of `hc_exists_isOrbitMeasure_isJHat`
@@ -28,6 +29,10 @@ The axiom gives, for every `d : GGPData F`, every semisimple `x ∈ G(F)` and ev
 No lemma of the project proves the nonexistence of an orbit measure or of `ĵ(O, ·)` for any orbit:
 the only statements with `¬ ∃ μ, IsOrbitMeasure …` or `¬ ∃ j, IsJHat …` are case splits
 (`jHat_eq_zero_of_not_exists` and the transport lemmas, which take the negation as a hypothesis).
+
+Coverage of the Lie-side pairs: for semisimple `X ∈ 𝔤`, the pair `(Z_G(X), 𝔤_X)` is the pair
+`(G_g, 𝔤_g)` of a semisimple `g ∈ G(F)` with the same commutant (`exists_commute_iff`), so it
+is an instance of the axiom (`exists_isOrbitMeasure_isJHat_lieGrpCentralizer`).
 
 Not covered: nonzero non-regular nilpotent orbits (they do not occur in `toyD`).
 -/
@@ -120,7 +125,7 @@ theorem isOrbitMeasure_orbitMeasure (d : GGPData F) (ψ : NontrivialAddChar F) (
         (lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient)) d.bilin ψ O) := by
   have h := (hc_exists_isOrbitMeasure_isJHat d ψ x hx O).1
   unfold orbitMeasure
-  rw [dif_pos h]
+  rw [dite_eq_left h]
   exact h.choose_spec
 
 /-- (P) With the axiom, `ĵ(O, ·)` itself (restricted to `𝔤_x`) represents `f ↦ μ_O(f̂)`: the junk
@@ -139,6 +144,29 @@ theorem isJHat_jHat (d : GGPData F) (ψ : NontrivialAddChar F) (x : ↥d.G)
     simp only [jHat, h, X.property, ↓reduceDIte]
   rw [e]
   exact h.choose_spec
+
+/-- (C) **Coverage of the Lie-side pairs.** For semisimple `X ∈ 𝔤` the pair `(Z_G(X), 𝔤_X)` is a
+group-centralizer pair: some semisimple `g ∈ G(F)` has the same commutant as `X`
+(`exists_commute_iff`), so `Z_G(X) = G_g` and `𝔤_X = 𝔤_g`, and the axiom applies. -/
+theorem exists_isOrbitMeasure_isJHat_lieGrpCentralizer (d : GGPData F) (ψ : NontrivialAddChar F)
+    {X : d.ambient} (hX : X ∈ d.lie) (hss : IsSS F X)
+    (O : NilOrbit (lieGrpCentralizer d.G X) (lieCentralizer d.lie X)) :
+    (∃ μ, IsOrbitMeasure (lieGrpCentralizer d.G X) (lieCentralizer d.lie X) d.bilin ψ O μ) ∧
+      ∃ j, IsJHat (lieGrpCentralizer d.G X) (lieCentralizer d.lie X) d.bilin ψ O j := by
+  obtain ⟨g, hg, hcomm⟩ := d.exists_commute_iff hX hss
+  have hG : lieGrpCentralizer d.G X = grpCentralizer d.G (g : d.ambientˣ) := by
+    ext u
+    change (u ∈ d.G ∧ (u : d.ambient) * X = X * u) ↔ u ∈ d.G ∧ u ∈ Subgroup.centralizer _
+    rw [Subgroup.mem_centralizer_singleton_iff, ← Commute.units_val_iff]
+    exact and_congr_right fun _ => (hcomm u).symm
+  have h𝔤 : lieCentralizer d.lie X = lieCentralizer d.lie ((g : d.ambientˣ) : d.ambient) := by
+    ext W
+    rw [mem_lieCentralizer, mem_lieCentralizer]
+    exact and_congr_right fun _ => by
+      rw [eq_comm (a := X * W), eq_comm (a := ((g : d.ambientˣ) : d.ambient) * W)]
+      exact (hcomm W).symm
+  exact (exists_isOrbitMeasure_nilOrbitCongr_iff hG h𝔤 d.bilin ψ O).mp
+    (hc_exists_isOrbitMeasure_isJHat d ψ g hg _)
 
 end General
 
