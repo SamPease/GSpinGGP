@@ -25,6 +25,9 @@ algebra, `𝔪` a Lie subalgebra, and `𝔷 ⊥ 𝔪` for the form `b`; suppose 
 * `jHat_eq_of_central`: `ĵ_𝔥(O, z + Y₀) = ĵ_𝔪(O, Y₀)` at regular points, for orbits whose orbit
   measure and `ĵ` exist on `𝔪`; `jHat_eq_zero_of_not_exists`: otherwise `ĵ_𝔪(O, ·) = 0` on the
   regular set.
+* `toSubmodule_eq_inf_orthogonal_sup`: for `b` nondegenerate on `𝔪 ≤ 𝔥`, `𝔥 ∩ 𝔪^⊥` is an
+  orthogonal complement of `𝔪` in `𝔥`; `commute_of_mem_inf_orthogonal`: it commutes with `𝔥`
+  when `[𝔥, 𝔥] ⊆ 𝔪` and `b` is invariant.
 
 The versions with suffix `_in` only ask `𝔷` to commute with `𝔥` (not with the whole ambient
 algebra); every use of centrality in the proofs is a commutation with an element of `𝔥`.  This is
@@ -346,6 +349,36 @@ theorem exists_linearEquiv_prod_of_isCompl (hsum : 𝔥.toSubmodule = 𝔷 ⊔ �
     obtain ⟨z, hz, m, hm, hzm⟩ := Submodule.mem_sup.mp hY
     exact ⟨(⟨z, hz⟩, ⟨m, hm⟩), Subtype.ext hzm⟩
   exact ⟨LinearEquiv.ofBijective f ⟨hinj, hsurj⟩, fun p => rfl⟩
+
+/-- **The orthogonal complement as the central summand**: for `𝔪 ≤ 𝔥` and a reflexive form `b`
+nondegenerate on `𝔪`, `𝔷 = 𝔥 ∩ 𝔪^⊥` is a complement of `𝔪` in `𝔥` orthogonal to `𝔪`. These are
+the hypotheses `hsum`, `hdisj`, `horth` of `jHat_eq_of_central_in` for this choice of `𝔷`. -/
+theorem toSubmodule_eq_inf_orthogonal_sup [FiniteDimensional F A] {b : LinearMap.BilinForm F A}
+    (hb : b.IsRefl) (h : 𝔪 ≤ 𝔥) (hnd : (restrictForm 𝔪 b).Nondegenerate) :
+    𝔥.toSubmodule = 𝔥.toSubmodule ⊓ b.orthogonal 𝔪.toSubmodule ⊔ 𝔪.toSubmodule ∧
+      Disjoint (𝔥.toSubmodule ⊓ b.orthogonal 𝔪.toSubmodule) 𝔪.toSubmodule ∧
+      ∀ Z ∈ 𝔥.toSubmodule ⊓ b.orthogonal 𝔪.toSubmodule, ∀ Y ∈ 𝔪, b Z Y = 0 := by
+  have hc : IsCompl 𝔪.toSubmodule (b.orthogonal 𝔪.toSubmodule) :=
+    b.isCompl_orthogonal_of_restrict_nondegenerate hb hnd
+  have hle : 𝔪.toSubmodule ≤ 𝔥.toSubmodule := fun _ hm => h hm
+  refine ⟨?_, hc.disjoint.symm.mono_left inf_le_right, fun Z hZ Y hY => hb _ _ (hZ.2 Y hY)⟩
+  rw [sup_comm, inf_comm, ← sup_inf_assoc_of_le _ hle, hc.sup_eq_top, top_inf_eq]
+
+/-- **The orthogonal complement is central** when `[𝔥, 𝔥] ⊆ 𝔪`: for an invariant reflexive form
+`b` nondegenerate on `𝔪 ≤ 𝔥`, every `Z ∈ 𝔥 ∩ 𝔪^⊥` commutes with `𝔥`. Indeed `[Z, a] ∈ 𝔪` and
+`b([Z, a], m) = b(Z, [a, m]) = 0` for `m ∈ 𝔪`. This is the hypothesis `hcen` of
+`jHat_eq_of_central_in` for `𝔷 = 𝔥 ∩ 𝔪^⊥`. -/
+theorem commute_of_mem_inf_orthogonal {b : LinearMap.BilinForm F A} (hb : b.IsRefl)
+    (hinv : ∀ X Y W : A, b (X * Y - Y * X) W = b X (Y * W - W * Y)) (h : 𝔪 ≤ 𝔥)
+    (hnd : (restrictForm 𝔪 b).Nondegenerate) (hbr : ∀ a ∈ 𝔥, ∀ a' ∈ 𝔥, a * a' - a' * a ∈ 𝔪)
+    {Z : A} (hZ : Z ∈ 𝔥.toSubmodule ⊓ b.orthogonal 𝔪.toSubmodule) {a : A} (ha : a ∈ 𝔥) :
+    Commute Z a := by
+  have hc : Z * a - a * Z ∈ 𝔪 := hbr Z hZ.1 a ha
+  have h0 : (⟨Z * a - a * Z, hc⟩ : ↥𝔪) = 0 := hnd.1 _ fun m => by
+    change b (Z * a - a * Z) (m : A) = 0
+    rw [hinv]
+    exact hb _ _ (hZ.2 _ (hbr a ha _ (h m.property)))
+  exact sub_eq_zero.mp (congrArg Subtype.val h0)
 
 end Decomp
 

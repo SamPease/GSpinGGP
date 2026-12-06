@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.GGP.FixWeylDisc
 import GSpinGGP.TraceFormula.OrbitChoiceDescent
 import TauCeti.LinearAlgebra.CliffordAlgebra.ScalarTrace.Basic
+import GSpinGGP.Foundations.ScalarTraceCommutant
 
 /-!
 # Lie centralizers at `μ(y') u` near a semisimple `x`
@@ -23,10 +24,15 @@ descended datum, `Φ : C(W'_x) × C(V'_x) → C(W) × C(V)` the algebra map indu
 * `exists_mem_lieCentralizer_fixAmb_sub`: `𝔤_g = Φ(𝔤'_{h'}) + 𝔠_g` when `G_g ⊆ G_x`.
 * `exists_snd_eq_map_inl_add`, `commute_of_commute_fixAmb`: for `u ∈ Γ(G,H)` with `W'_u = W'_x`,
   the elements of `𝔤` commuting with the image of `Φ` and with `diag u` commute pairwise.
+* `map_mem_lieCentralizer_fixEmbed_mul`: `Φ(𝔤'_{h'}) ⊆ 𝔤_g` at `g = fixEmbed(h') · diag u`.
+* `commutator_add_add_of_commute`: `[a + c, a' + c'] = [a, a']` for commuting corrections.
+* `exists_commutator_eq_fixAmb`: `[𝔤_g, 𝔤_g] ⊆ Φ(𝔤'_{h'})` at `g = fixEmbed(h') · diag u`.
 * `isSS_of_isSS_algHom`: for an injective algebra homomorphism `φ`, `a` is semisimple when `φ a`
   is (converse of `isSS_algHom`).
 * `bilin_fixAmb`: the trace form along `Φ` is `2^k` times the trace form of `d'`,
   `k = dim W - dim W'_x`.
+* `bilin_fixAmb_of_commute`: for `C` commuting with the image of `Φ`, `b(C, Φ Y) = 2^k b'(c, Y)`
+  with `c` the pair of scalar traces of `C`.
 * `isSS_fixEmbed_mul`, `isRegularSS_fixEmbed_mul`, `isRegularSS_lieCentralizer_fixAmb`: under
   these hypotheses, `h'` regular semisimple in `G'_x` gives `g` regular semisimple in `G`, and
   `Y'` regular semisimple in `𝔤'_{h'}` gives `Φ(Y')` regular semisimple in `𝔤_g`.
@@ -42,6 +48,13 @@ open Filter Topology CliffordAlgebra
 attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativeAlgebra
 
 namespace GSpinGGP
+
+/-- `[a + c, a' + c'] = [a, a']` when `c` commutes with `a'` and `c'`, and `a` with `c'`. -/
+theorem commutator_add_add_of_commute {R : Type*} [Ring R] {a a' c c' : R} (h1 : c * a' = a' * c)
+    (h2 : a * c' = c' * a) (h3 : c * c' = c' * c) :
+    (a + c) * (a' + c') - (a' + c') * (a + c) = a * a' - a' * a := by
+  rw [mul_add, add_mul, add_mul, mul_add, add_mul, add_mul, h1, h2, h3]
+  abel
 
 namespace GGPData
 
@@ -183,6 +196,47 @@ theorem bilin_fixAmb (X Y : (d').ambient) :
   have e1 : (Φ (X * Y)).1 = CliffordAlgebra.map (d.fixIsoW x) (X.1 * Y.1) := rfl
   have e2 : (Φ (X * Y)).2 = CliffordAlgebra.map (d.fixIsoV hx) (X.2 * Y.2) := rfl
   rw [e1, e2, scalarTrace_map, scalarTrace_map]
+  have h1 : (2 : F) ^ d.m = 2 ^ (d.m - d.fixDim x) * 2 ^ d.fixDim x := by
+    rw [← pow_add, Nat.sub_add_cancel hle]
+  have h2 : (2 : F) ^ (d.m + (2 * d.r + 1)) =
+      2 ^ (d.m - d.fixDim x) * 2 ^ (d.fixDim x + (2 * d.r + 1)) := by
+    rw [← pow_add]; congr 1; omega
+  rw [h1, h2]; ring
+
+/-- **The trace form against the image of `Φ`, on the commutant**: for `C ∈ 𝔤` commuting with the
+image of `Φ`, `b(C, Φ Y) = 2^k b'(c, Y)` with `c = (τ(C₁), τ(C₂))` the pair of scalar traces.
+The scalar trace factors on the commutant (`scalarTrace_mul_map_of_commute_of_finiteDimensional`,
+`C` is even). -/
+theorem bilin_fixAmb_of_commute {C : d.ambient} (hC : C ∈ d.lie) (hCb : ∀ b, Commute C (Φ b))
+    (Y : (d').ambient) :
+    d.bilin C (Φ Y) = 2 ^ (d.m - d.fixDim x) * (d').bilin
+      (algebraMap F _ (scalarTrace d.QW C.1), algebraMap F _ (scalarTrace d.QV C.2)) Y := by
+  have hle : d.fixDim x ≤ d.m := by
+    simpa using Submodule.finrank_le (fixedSub x)
+  have hW : ∀ w, Commute C.1 (ι d.QW (d.fixIsoW x w)) := fun w => by
+    have h := congrArg Prod.fst (hCb (ι _ w, 0)).eq
+    simp only [Prod.fst_mul] at h
+    change C.1 * CliffordAlgebra.map (d.fixIsoW x) (ι _ w) =
+      CliffordAlgebra.map (d.fixIsoW x) (ι _ w) * C.1 at h
+    rw [CliffordAlgebra.map_apply_ι] at h
+    exact h
+  have hV : ∀ v, Commute C.2 (ι d.QV (d.fixIsoV hx v)) := fun v => by
+    have h := congrArg Prod.snd (hCb (0, ι _ v)).eq
+    simp only [Prod.snd_mul] at h
+    change C.2 * CliffordAlgebra.map (d.fixIsoV hx) (ι _ v) =
+      CliffordAlgebra.map (d.fixIsoV hx) (ι _ v) * C.2 at h
+    rw [CliffordAlgebra.map_apply_ι] at h
+    exact h
+  have hW0 : C.1 ∈ evenOdd d.QW 0 := by rw [← even_toSubmodule]; exact hC.1.1
+  have hV0 : C.2 ∈ evenOdd d.QV 0 := by rw [← even_toSubmodule]; exact hC.2.1
+  rw [bilin_apply, bilin_apply, trace_mulLeft_prod, trace_mulLeft_prod]
+  simp only [Prod.fst_mul, Prod.snd_mul, trace_mulLeft_eq_two_pow_mul_scalarTrace,
+    Module.finrank_fin_fun, Module.finrank_prod]
+  have e1 : (Φ Y).1 = CliffordAlgebra.map (d.fixIsoW x) Y.1 := rfl
+  have e2 : (Φ Y).2 = CliffordAlgebra.map (d.fixIsoV hx) Y.2 := rfl
+  rw [e1, e2, scalarTrace_mul_map_of_commute_of_finiteDimensional _ hW0 hW,
+    scalarTrace_mul_map_of_commute_of_finiteDimensional _ hV0 hV, ← Algebra.smul_def,
+    ← Algebra.smul_def, map_smul, map_smul, smul_eq_mul, smul_eq_mul]
   have h1 : (2 : F) ^ d.m = 2 ^ (d.m - d.fixDim x) * 2 ^ d.fixDim x := by
     rw [← pow_add, Nat.sub_add_cancel hle]
   have h2 : (2 : F) ^ (d.m + (2 * d.r + 1)) =
@@ -469,6 +523,65 @@ theorem isRegularSS_lieCentralizer_fixAmb (h' : ↥(d.restrictFix x hx).G) {u : 
     ((hZZ.add_right (hCb' Z).symm)).add_left ((hCb Z').add_right hCC)
   rw [add_sub_cancel, add_sub_cancel] at key
   exact key.eq
+
+/-- **`Φ(𝔤'_{h'}) ⊆ 𝔤_g`** at `g = fixEmbed(h') · diag u` with `W'_u = W'_x`: `Φ` maps `𝔤'` into
+`𝔤`, `fixEmbed(h') = Φ(h')`, and `diag u` commutes with the image of `Φ`. -/
+theorem map_mem_lieCentralizer_fixEmbed_mul (h' : ↥(d.restrictFix x hx).G) {u : ↥(GSpin d.QW)}
+    (hfu : fixedSub u = fixedSub x) {Y : (d.restrictFix x hx).ambient}
+    (hY : Y ∈ lieCentralizer (d.restrictFix x hx).lie
+      (((h' : ↥(d.restrictFix x hx).G) : (d.restrictFix x hx).ambientˣ) :
+        (d.restrictFix x hx).ambient)) :
+    Φ Y ∈ lieCentralizer d.lie
+      (((d.fixEmbed hx h' * d.diag u : ↥d.G) : d.ambientˣ) : d.ambient) := by
+  obtain ⟨⟨h1, h2⟩, hc⟩ := mem_lieCentralizer.mp hY
+  refine mem_lieCentralizer.mpr ⟨⟨map_mem_gspin_of_isNondeg _ (d.restrictFix x hx).nondeg h1,
+    map_mem_gspin_of_isNondeg _ (d.restrictFix x hx).nondeg_QV h2⟩, ?_⟩
+  have hcoe : (((d.fixEmbed hx h' * d.diag u : ↥d.G) : d.ambientˣ) : d.ambient) =
+      Φ (((h' : ↥(d.restrictFix x hx).G) : (d.restrictFix x hx).ambientˣ) :
+        (d.restrictFix x hx).ambient) * (((d.diag u : ↥d.G) : d.ambientˣ) : d.ambient) := by
+    rw [Subgroup.coe_mul, Units.val_mul]; rfl
+  have hu : Commute (((d.diag u : ↥d.G) : d.ambientˣ) : d.ambient) (Φ Y) :=
+    d.commute_fixAmb_of_fixedSub_le hx hfu.ge Y
+  have hh : Commute (Φ (((h' : ↥(d.restrictFix x hx).G) : (d.restrictFix x hx).ambientˣ) :
+      (d.restrictFix x hx).ambient)) (Φ Y) := by
+    change Commute _ _ at hc
+    exact hc.map Φ
+  rw [hcoe]
+  exact (hh.mul_left hu).eq
+
+set_option maxHeartbeats 400000 in
+-- the defeq checks between the instances on `d.ambient` and its product form are slow
+/-- **`[𝔤_g, 𝔤_g] ⊆ Φ(𝔤'_{h'})`** at `g = fixEmbed(h') · diag u`, under the hypotheses of
+`isRegularSS_fixEmbed_mul`: writing `X = Φ(Y) + C`, `X' = Φ(Y') + C'`
+(`exists_mem_lieCentralizer_fixAmb_sub`), the `C` commute with the image of `Φ` and with each other
+(`commute_of_commute_fixAmb`), so `[X, X'] = Φ([Y, Y'])`. -/
+theorem exists_commutator_eq_fixAmb (h' : ↥(d.restrictFix x hx).G) {u : ↥(GSpin d.QW)}
+    (hu : u ∈ d.torusOf x) (hfu : fixedSub u = fixedSub x) (huΓ : d.IsGammaElt u)
+    (hcent : ∀ g : ↥d.G, g * (d.fixEmbed hx h' * d.diag u) = (d.fixEmbed hx h' * d.diag u) * g →
+      g * d.diag x = d.diag x * g)
+    {X X' : d.ambient}
+    (hX : X ∈ lieCentralizer d.lie
+      (((d.fixEmbed hx h' * d.diag u : ↥d.G) : d.ambientˣ) : d.ambient))
+    (hX' : X' ∈ lieCentralizer d.lie
+      (((d.fixEmbed hx h' * d.diag u : ↥d.G) : d.ambientˣ) : d.ambient)) :
+    ∃ Y ∈ lieCentralizer (d.restrictFix x hx).lie
+        (((h' : ↥(d.restrictFix x hx).G) : (d.restrictFix x hx).ambientˣ) :
+          (d.restrictFix x hx).ambient),
+      X * X' - X' * X = Φ Y := by
+  obtain ⟨Y, hY, hCl, hCb, hCu⟩ := d.exists_mem_lieCentralizer_fixAmb_sub hx h' hu hcent hX
+  obtain ⟨Y', hY', hCl', hCb', hCu'⟩ := d.exists_mem_lieCentralizer_fixAmb_sub hx h' hu hcent hX'
+  have hCC := d.commute_of_commute_fixAmb hx hfu huΓ hCl hCl' hCb hCb' hCu hCu'
+  refine ⟨Y * Y' - Y' * Y, ?_, ?_⟩
+  · have hm := (lieCentralizer (d.restrictFix x hx).lie
+      (((h' : ↥(d.restrictFix x hx).G) : (d.restrictFix x hx).ambientˣ) :
+        (d.restrictFix x hx).ambient)).lie_mem hY hY'
+    rwa [Ring.lie_def] at hm
+  have e1 : (X - Φ Y) * Φ Y' = Φ Y' * (X - Φ Y) := (hCb Y').eq
+  have e2 : Φ Y * (X' - Φ Y') = (X' - Φ Y') * Φ Y := (hCb' Y).eq.symm
+  have e3 : (X - Φ Y) * (X' - Φ Y') = (X' - Φ Y') * (X - Φ Y) := hCC.eq
+  have key := commutator_add_add_of_commute e1 e2 e3
+  rw [add_sub_cancel (Φ Y) X, add_sub_cancel (Φ Y') X'] at key
+  rw [key, map_sub, map_mul, map_mul]
 
 end Abelian
 

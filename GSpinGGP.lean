@@ -1,4 +1,5 @@
 import GSpinGGP.Foundations.LocalGroups
+import GSpinGGP.Foundations.ScalarTraceCommutant
 import GSpinGGP.Foundations.WeylDiscAlgHom
 import GSpinGGP.Foundations.ValueGroup
 import GSpinGGP.Foundations.HaarLocal
@@ -328,6 +329,8 @@ import GSpinGGP.TraceFormula.ThetaFBPIndep
 import GSpinGGP.TraceFormula.WeightedOrbital
 import GSpinGGP.TraceFormula.RegularCentralizer
 import GSpinGGP.TraceFormula.Analytic
+import GSpinGGP.TraceFormula.FixCentralSummand
+import GSpinGGP.TraceFormula.FixGerm
 import GSpinGGP.TraceFormula.FixLieCentralizer
 import GSpinGGP.TraceFormula.FlagLevi
 import GSpinGGP.TraceFormula.GoodParabolic
