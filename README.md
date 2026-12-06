@@ -159,7 +159,8 @@ As of November 2026:
   `F`-points of a connected reductive group with Lie algebra the weight-zero part of `𝔤`, and that
   its regular set is Harish-Chandra's, are identifications written in the docstrings; the second
   and third assume that the trace form is nondegenerate on the centralizers `𝔪_x`, the standing
-  hypothesis on the normalizing form, which is true but not yet proved for `M`).
+  hypothesis on the normalizing form, which holds for every flag Levi datum:
+  `FlagLeviDatum.restrictForm_lieCentralizer_nondegenerate`).
   Two verbatim axioms say slightly more than uniqueness: `germ_unique` and `germLie_unique_SO`
   (Harish-Chandra's linear independence of the `μ̂_O`, read as uniqueness of the germ coefficients
   on regular nilpotent orbits), and likewise the derived `germ_unique_levi` for a Levi subgroup,

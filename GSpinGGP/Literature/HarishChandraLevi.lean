@@ -56,11 +56,10 @@ quotient `P/U` transported to `M` along `IsLevi.leviQuotContinuousMulEquiv`.
 normalization uses a *nondegenerate* invariant form.  `jHat` is defined from the self-dual measure of
 the restricted form, which is `0` for a degenerate form; then `IsJHat` holds for every continuous
 function and `jHat` is an arbitrary choice.  So the axiom assumes, at every semisimple `x ∈ M(F)`,
-that `d.bilin` is nondegenerate on `𝔪_x`.  This is true (the restriction of the trace form to the
-weight-zero part of a grading is nondegenerate, and the argument of
-`restrictForm_lieCentralizer_nondegenerate` passes to centralizers of semisimple elements), and is
-proved for `G` in that theorem; it is a hypothesis here, which makes the statement weaker than the
-printed one, not stronger.
+that `d.bilin` is nondegenerate on `𝔪_x`.  This is true: for `G` it is
+`restrictForm_lieCentralizer_nondegenerate`, and for every flag Levi datum it is
+`GGPData.FlagLeviDatum.restrictForm_lieCentralizer_nondegenerate` (`GGP/LeviNondeg.lean`); as a
+hypothesis it makes the statement weaker than the printed one, not stronger.
 -/
 
 open MeasureTheory Topology
