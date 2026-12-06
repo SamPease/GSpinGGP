@@ -356,7 +356,8 @@ Lemma 6.5.4, and Prop 12.1.1; BP Astérisque 418, Lemma 11.1.1 and (11.2.11)):
   ∫_{T'/A' × S/A} 1_{U, Γ, T_b = S}(b) D^G(b)^{1/2} Δ(b)^{s−1/2} I_{θ'_b, T', s}(a)`,
 `θ'_b = 1_{ω'} θ(fixEmbed(·) · diag b)`, under the hypotheses of
 `integral_torusQuot_gammaIntegrand_fixMap_mul_sup` and
-`integral_prod_gammaIntegrand_fixMap_mul_sup`. With integrability, `integral_prod_eq_integral_torusIntegral` gives the iterated form. -/
+`integral_prod_gammaIntegrand_fixMap_mul_sup`. With integrability,
+`integral_prod_eq_integral_torusIntegral` gives the iterated form. -/
 theorem integral_torusQuot_gammaIntegrand_fixMap_mul_sup_eq (ψ : NontrivialAddChar F)
     (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
     {χ : CentralCharOn d} {θ : ↥d.G → ℂ} (hθ : θ ∈ QC d χ) (ω' : Set ↥(d').G)
