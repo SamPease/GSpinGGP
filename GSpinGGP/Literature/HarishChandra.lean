@@ -238,29 +238,54 @@ Sources (printed statements):
   locally integrable on `g(F)` such that `J_O(f̂) = ∫ ĵ(O, X) f(X) dX`".
 
 Steps from print to this statement (identifications):
-1. *The group.* `G_x = Z_G(x)` is connected (Steinberg; `steinberg_centralizer_connected'`,
-   since the derived group of `GSpin(W) × GSpin(V)` is simply connected) and reductive (centralizer
-   of a semisimple element); `grpCentralizer d.G x` is its group of `F`-points and
+1. *The group.* `G_x = Z_G(x)` is connected: Steinberg, *Endomorphisms of linear algebraic
+   groups* (Mem. AMS 80, 1968), Thm 8.1, the centralizer of a semisimple element in a connected
+   reductive group with simply connected derived group is connected (Humphreys, *Conjugacy
+   classes in semisimple algebraic groups*, 1995, §2.11, p. 33, prints the case of a simply
+   connected semisimple group: "the centralizer of any semisimple element of G is connected");
+   the derived group
+   `Spin(W) × Spin(V)` of `GSpin(W) × GSpin(V)` is simply connected. (The explicit description of
+   `G_x` proved in `steinberg_centralizer_connected'` agrees with this.) `G_x` is reductive
+   (centralizer of a semisimple element); `grpCentralizer d.G x` is its group of `F`-points and
    `lieCentralizer d.lie x` its Lie algebra (`d.G`, `d.lie` are `GSpin(W) × GSpin(V)` and its Lie
-   algebra). `F` has characteristic `0` (`LocalField`). The form `d.bilin` (trace form) is
-   symmetric, `G_x(F)`-invariant, and nondegenerate on `𝔤_x` (`restrictForm_lieCentralizer_
+   algebra). `F` is `p`-adic of characteristic `0` (`PAdicField`: an ultrametric `LocalField`,
+   which has characteristic `0`), as in Harish-Chandra's "char Ω = 0". The form `d.bilin` (trace
+   form) is symmetric (BP does not ask `B` to be symmetric, Harish-Chandra does; the trace form
+   is), `G_x(F)`-invariant, and nondegenerate on `𝔤_x` (`restrictForm_lieCentralizer_
    nondegenerate`, `GGP/Germs.lean`). Nilpotency in `C(W) × C(V)` is nilpotency of left
    multiplication, a faithful representation, so `NilOrbit` lists HC's nilpotent `G_x(F)`-orbits.
-2. *The measure.* BP's autodual measure on `O` is a nonzero `G_x(F)`-invariant measure on `O`,
-   which is homeomorphic to `G_x(F)/C(X₀)`; so it is a positive multiple of HC's `μ_O`, hence a
-   positive Radon measure on `𝔤_x(F)` carried by `O`: the first two clauses of `IsOrbitMeasure`.
-   For the third clause: `Y ↦ e^Y X e^{-Y}` restricted to a complement `C` of `𝔤_X` is a local
-   analytic isomorphism at `0` onto an open piece of `O`, with differential `Y ↦ [Y, X]`; pulled
-   back, the symplectic form at `Y` is an analytic family of nondegenerate alternating forms on `C`
-   equal at `0` to `ω_X(Y, Z) = B(Y, [X, Z])` restricted to `C` (`kirillovForm`). The autodual
-   measure of such a form is `|Pf(ω_Y)/Pf(ω_0)|` times that of `ω_0`; this factor is continuous,
-   equal to `1` at `0`, with values in `q^ℤ`, so it is `1` near `0`: in the chart the measure
-   equals the self-dual measure of `ψ ∘ ω_X|_C` on a neighbourhood of `0`.
+2. *The measure.* BP's "natural 'autodual' measure" is read as the measure `|ω^n / n!|` of the
+   symplectic form `ω` (`2n = dim O`), with `dt` on `F` autodual for `ψ` (measures defined by
+   differential forms on `p`-adic analytic manifolds: Igusa, *An introduction to the theory of
+   local zeta functions* (AMS/IP 14, 2000), §7.4, pp. 108–112: the measure `|α|_K` of an
+   analytic form `α` of top degree, well defined by the change of variables formula,
+   Prop. 7.4.1); at each `Z ∈ O` it is the self-dual measure of `ψ ∘ ω_Z` on `T_Z O`. It is a
+   nonzero `G_x(F)`-invariant measure on `O`, which is homeomorphic to `G_x(F)/C(X₀)`; so it is
+   a positive multiple of HC's `μ_O`, hence a positive Radon measure on `𝔤_x(F)` carried by `O`:
+   the first two clauses of `IsOrbitMeasure`. The third clause (chart normalization), in steps:
+   (i) Let `C` be a complement of `𝔤_X = ker ad X` in `𝔤_x`. The map `φ : Y ↦ e^Y X e^{-Y}` on
+   `C` is analytic near `0` with differential `Y ↦ [Y, X]` at `0`, injective on `C` with image
+   `T_X O = [𝔤_x, X]`; by the implicit function theorem over a complete field (Igusa, §2.1,
+   p. 15, and §2.2) it is an analytic isomorphism from a neighbourhood of `0` in `C` onto an open
+   neighbourhood of `X` in `O`.
+   (ii) Pulled back by `φ`, `ω^n/n!` is the top form `α_Y = Pf(ω_Y) · ε` on `C`, where `ε` is a
+   fixed top form on `C`, `ω_Y` is the pulled-back symplectic form at `Y` (an analytic family of
+   nondegenerate alternating forms on `C`) and `Pf` is the Pfaffian relative to `ε`; at `Y = 0`,
+   `ω_0(Y, Z) = B(Y, [X, Z])` restricted to `C` (`kirillovForm`).
+   (iii) By Igusa §7.4 the pulled-back measure is `|α_Y|_K = |Pf(ω_Y)| · |ε|`, and the self-dual
+   measure of `ψ ∘ ω_0` on `C` is `|Pf(ω_0)| · |ε|` (for the autodual `dt`). So the density of
+   the pulled-back measure relative to the self-dual measure of `ψ ∘ ω_0` is
+   `h(Y) = |Pf(ω_Y) / Pf(ω_0)|`.
+   (iv) `Y ↦ Pf(ω_Y) / Pf(ω_0)` is analytic, with values in `F^×` near `0`, and equals `1` at
+   `0`; since `|a| = 1` for all `a ∈ F` close to `1` (ultrametric), `h = 1` on a neighbourhood
+   of `0`. Hence in the chart the measure equals the self-dual measure of `ψ ∘ ω_X|_C` near `0`,
+   which is the third clause.
 3. *The function.* With `ω = {X₀}` (compact), `μ_O ∈ J(ω)` since `supp μ_O = cl O = cl ω^G`;
    Thm 4.4 gives `F`. The orbit measure `orbitMeasure` (chosen) is BP's measure because
    `IsOrbitMeasure` has at most one solution (`isOrbitMeasure_unique`, `GGP/Germs.lean`). HC's
    Fourier transform is the one of `fourierLie` (`B` symmetric); a different Haar measure `dX`
-   rescales `f̂` and `dX` alike, so `F` also represents `f ↦ μ_O(f̂)` for the self-dual measure.
+   rescales `f̂` and `dX` by the same factor, so `F` also represents `f ↦ μ_O(f̂)` for the
+   self-dual measure.
    `μ_O` is Radon and `f̂` is a test function, so `∫ f̂ dμ_O` is the Lebesgue integral of
    `IsJHat`. HC's `𝔤'` (`η ≠ 0`) is the set of regular semisimple elements, open, which is the set
    `IsRegularSS` (semisimple with abelian centralizer); locally constant there implies continuous
@@ -271,7 +296,8 @@ weaker than the printed ones (continuity instead of local constancy; HC's local 
 `|η|^{1/2} F` is not used). The pairs `(G, 𝔤)` covered are the centralizers of semisimple elements
 of every `d : GGPData F` (with `x = 1`: `(d.G, d.lie)`), in particular those of the descended data
 `d.restrictFix x hx`. For regular `O` the conclusion already follows from `germ_unique`
-(`Sanity/AxiomRedTeam/HarishChandra.lean`). -/
+(`Sanity/AxiomRedTeam/OrbitMeasure.lean`, from the ingredient
+`germ_unique_forces_jHat_ne_zero` in `Sanity/AxiomRedTeam/HarishChandra.lean`). -/
 axiom hc_exists_isOrbitMeasure_isJHat (d : GGPData F) (ψ : NontrivialAddChar F) (x : ↥d.G)
     (hx : IsSS F ((x : d.ambientˣ) : d.ambient))
     (O : NilOrbit (grpCentralizer d.G x) (lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient))) :
