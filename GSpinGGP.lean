@@ -326,6 +326,7 @@ import GSpinGGP.TraceFormula.WeightedOrbital
 import GSpinGGP.TraceFormula.RegularCentralizer
 import GSpinGGP.TraceFormula.Analytic
 import GSpinGGP.TraceFormula.FixCentralSummand
+import GSpinGGP.TraceFormula.FixGerm
 import GSpinGGP.TraceFormula.FixLieCentralizer
 import GSpinGGP.TraceFormula.FlagLevi
 import GSpinGGP.TraceFormula.GoodParabolic
