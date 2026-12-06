@@ -26,6 +26,9 @@ For an open `ω' ∋ diag' y'` of `G'_x(F)`, put `θ'_u = 1_{ω'} · θ(fixEmbed
   `diag' y'` with the coefficients carried by `E`.
 * `germ_fixEmbed_mul_diag`: `c ∘ E⁻¹` is a local expansion of `θ'_u` at `diag' y'` and
   `c_{θ'_u, E O}(diag' y') = c_{θ, O}(ĝ)`.
+* `germ_orbitChoice_fixMap_mul`: for `y' ∈ Γ(G'_x, H'_x)`, the germ of `θ` at
+  `diag(μ(y') u)` and `orbitChoice d (μ(y') u)` equals the germ of `θ'_u` at `diag' y'` and
+  `orbitChoice d' y'`.
 -/
 
 open CliffordAlgebra Filter Topology
@@ -389,6 +392,52 @@ theorem germ_fixEmbed_mul_diag (ψ : NontrivialAddChar F)
       germ_eq_of_hasGermExpansion d ψ hgss hc hO]
     simp
   · rw [germ_of_not_mem hO, germ_of_not_mem fun h => hO ((hreg O).mp h)]
+
+/-- **The germ at the chosen orbit descends** (Thesis Prop 4.2.1, part 1(iv), and Prop 12.1.1;
+Beuzart-Plessis, Astérisque 418, Prop 4.5.1(iv) and Prop 11.2.1), in the form consumed by
+`gammaIntegrand`: for `y' ∈ Γ(G'_x, H'_x)`, `u ∈ T_x ∩ Γ(G,H)` with `W'_u = W'_x` and
+`y = μ(y') u ∈ Γ(G,H)` (`μ = GSpin.map (fixIsoW x)`),
+`c_{θ, O_y}(diag y) = c_{θ'_u, O'_{y'}}(diag' y')` with `O_y = orbitChoice d y`,
+`O'_{y'} = orbitChoice d' y'` and `θ'_u = 1_{ω'} · θ(fixEmbed(·) · diag u)`.
+Proof: `diag y = fixEmbed(diag' y') · diag u` (`fixEmbed_diag`); with the bijection `E` of
+`germ_fixEmbed_mul_diag`, a representative `Y` of `O'_{y'}` has `Φ(Y) ∈ O_y`
+(`image_orbitChoice_fixMap_mul`), hence `Y ∈ E(O_y)`, so `E(O_y) = O'_{y'}`. No case
+distinction on regularity is needed. -/
+theorem germ_orbitChoice_fixMap_mul (ψ : NontrivialAddChar F)
+    (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+    {θ : ↥d.G → ℂ} (hθ : IsQuasiCharacter d.G d.lie d.bilin ψ θ)
+    (ω' : Set ↥(d').G) (hω' : IsOpen ω') (y' : ↥(GSpin (d').QW)) (hy'ω : (d').diag y' ∈ ω')
+    (hy' : (d').IsGammaElt y') {u : ↥(GSpin d.QW)} (hu : u ∈ d.torusOf x)
+    (hfu : fixedSub u = fixedSub x) (huΓ : d.IsGammaElt u)
+    (hyΓ : d.IsGammaElt (GSpin.map (d.fixIsoW x) (d').nondeg y' * u))
+    (hcent : ∀ g : ↥d.G, g * d.diag (GSpin.map (d.fixIsoW x) (d').nondeg y' * u) =
+      d.diag (GSpin.map (d.fixIsoW x) (d').nondeg y' * u) * g → g * d.diag x = d.diag x * g)
+    (hss : IsSS F ((((d').diag y' : ↥(d').G) : (d').ambientˣ) : (d').ambient)) :
+    germ d.G d.lie d.bilin ψ θ (d.diag (GSpin.map (d.fixIsoW x) (d').nondeg y' * u))
+        (orbitChoice d (GSpin.map (d.fixIsoW x) (d').nondeg y' * u)) =
+      germ (d').G (d').lie (d').bilin ψ
+        (ω'.indicator fun g' => θ (d.fixEmbed hx g' * d.diag u)) ((d').diag y')
+        (orbitChoice (d') y') := by
+  have hg : d.fixEmbed hx ((d').diag y') * d.diag u =
+      d.diag (GSpin.map (d.fixIsoW x) (d').nondeg y' * u) := by
+    rw [d.fixEmbed_diag hx y', map_mul]
+  have H := d.germ_fixEmbed_mul_diag hx ψ hxss hθ ω' hω' y' hy'ω hu hfu huΓ hyΓ
+    (by rw [hg]; exact hcent) hss
+  rw [hg] at H
+  obtain ⟨E, -, hmem, -, hgerm⟩ := H
+  have himg := d.image_orbitChoice_fixMap_mul hx y' hy' hu hfu hyΓ
+  have hout := out_mem_nilOrbitSet (orbitChoice (d') y')
+  have hΦ : _ ∈ Subtype.val '' nilOrbitSet
+      (orbitChoice d (GSpin.map (d.fixIsoW x) (d').nondeg y' * u)) :=
+    himg ▸ Set.mem_image_of_mem _ (Set.mem_image_of_mem Subtype.val hout)
+  obtain ⟨Z, ⟨hZn, hZO⟩, hZY⟩ :=
+    hmem _ _ (Quotient.out (orbitChoice (d') y')).property.1 hΦ
+  have hEO : E (orbitChoice d (GSpin.map (d.fixIsoW x) (d').nondeg y' * u)) =
+      orbitChoice (d') y' := by
+    rw [← hZO, ← hout.2]
+    congr 1
+    exact Subtype.ext hZY
+  rw [← hEO, hgerm]
 
 end GGPData
 
