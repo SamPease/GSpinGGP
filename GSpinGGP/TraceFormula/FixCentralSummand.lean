@@ -44,6 +44,8 @@ Let `x ∈ GSpin(W)(F)` be semisimple with `W'_x` nondegenerate, `d' = d.restric
 * `jHat_eq_jHat_fixAmb`: the chain `ĵ_{𝔥, b}(O, Z + Φ(Y')) = ĵ_{𝔤'_{h'}, b'}(2^k E O', Y')
   = |2^k|_F^{δ/2} ĵ_{𝔤'_{h'}, b'}(E O', 2^k Y')` for `Z ∈ 𝔥 ∩ 𝔪^⊥`, with `E` the orbit bijection
   induced by `Φ⁻¹` and `δ` the dimension of `E O'`.
+* `fixEmbed_diag`, `mem_map_of_isNilpotent_fixAmb`, `even_m_sub_fixDim`: at `h' = diag' y'`,
+  `g = diag(μ(y') u)` and the nilpotent elements of `𝔥` lie in `𝔪`; `k` is even.
 
 With `toSubmodule_eq_inf_orthogonal_sup`, these are the hypotheses `hsum`, `hdisj`, `horth`, `hcen`,
 `hss` and `hnd𝔪` of `jHat_eq_of_central_in` for `𝔷 = 𝔥 ∩ 𝔪^⊥` (Thesis §6.5 and Prop 12.1.1(i);
@@ -1085,6 +1087,43 @@ theorem jHat_eq_jHat_fixAmb (ψ : NontrivialAddChar F)
     (isOpen_setOf_isRegularSS_lieCentralizer (d') h' hss)
     (fun O₂ μ ν => isOrbitMeasure_unique (d') ψ h' hss O₂ μ ν) _ hX₀ Y' hY' hreg', ← mul_assoc,
     Complex.ofReal_inv, mul_inv_cancel₀ (by exact_mod_cast absFHalfPow_ne_zero hc0 _), one_mul]
+
+/-- `fixEmbed(diag' y') = diag(μ(y'))` for `y' ∈ GSpin(W'_x)`, `μ = GSpin.map (fixIsoW x)`
+(`incl_map_fixIsoW`). -/
+theorem fixEmbed_diag (y' : ↥(GSpin (d').QW)) :
+    d.fixEmbed hx ((d').diag y') = d.diag (GSpin.map (d.fixIsoW x) (d').nondeg y') := by
+  change d.pair (_, _) = d.pair (_, d.incl _)
+  rw [incl_map_fixIsoW]
+  rfl
+
+/-- **Nilpotent elements of `𝔤_g` lie in `Φ(𝔤'_{h'})`** at `g = fixEmbed(diag' y') · diag u` with
+`μ(y') u ∈ Γ(G,H)` (`exists_lift_of_isNilpotent`): the hypothesis `hnil` of
+`exists_nilOrbitEquiv_of_le`. -/
+theorem mem_map_of_isNilpotent_fixAmb (y' : ↥(GSpin (d').QW)) {u : ↥(GSpin d.QW)}
+    (hu : u ∈ d.torusOf x) (hfu : fixedSub u = fixedSub x)
+    (hyΓ : d.IsGammaElt (GSpin.map (d.fixIsoW x) (d').nondeg y' * u)) {N : d.ambient}
+    (hN : N ∈ lieCentralizer d.lie
+      (((d.fixEmbed hx ((d').diag y') * d.diag u : ↥d.G) : d.ambientˣ) : d.ambient))
+    (hn : IsNilpotent N) :
+    N ∈ (lieCentralizer (d').lie ((((d').diag y' : ↥(d').G) : (d').ambientˣ) :
+      (d').ambient)).map (Φ).toLieHom := by
+  rw [d.fixEmbed_diag hx y', ← map_mul] at hN
+  obtain ⟨Y', hY', -, hΦ⟩ := d.exists_lift_of_isNilpotent hx y' hu hfu hyΓ hN hn
+  exact (LieSubalgebra.mem_map _ _ _).mpr ⟨Y', hY', hΦ⟩
+
+/-- **`k = dim W − dim W'_x` is even** for semisimple `x` (`even_finrank_movedSub`:
+`W = W'_x ⊕ W''_x`), so the scaling `c = 2^k` of `jHat_eq_jHat_fixAmb` is a square. -/
+theorem even_m_sub_fixDim
+    (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) :
+    Even (d.m - d.fixDim x) := by
+  have hc := isCompl_fixedSub_movedSub x (fixedSub_inf_movedSub_of_isSS x hxss)
+  have h := Submodule.finrank_add_eq_of_isCompl hc
+  rw [Module.finrank_fin_fun] at h
+  have he := even_finrank_movedSub d.nondeg x hxss
+  change Even (d.m - Module.finrank F ↥(fixedSub x))
+  have e : d.m - Module.finrank F ↥(fixedSub x) = Module.finrank F ↥(movedSub x) := by omega
+  rw [e]
+  exact he
 
 end GGPData
 
