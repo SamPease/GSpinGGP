@@ -256,7 +256,7 @@ theorem exists_goodDomain_mem (c : ↥d.G) :
   obtain ⟨sG, hss, N, hNs, ⟨n, hNn⟩, hcN⟩ := exists_eq_mul_expA_nilpotent d c
   set s : d.ambient := ((sG : d.ambientˣ) : d.ambient) with hsd
   -- Waldspurger at `s`
-  obtain ⟨ω, E, Ω, -, h0, hωo, -, -, -, -, ⟨e, he⟩, hΩo, hΩc, hΩinv, hΩeq, ⟨K, hK, hKsub⟩, -⟩ :=
+  obtain ⟨ω, E, Ω, -, h0, hωo, -, -, -, -, -, -, ⟨e, he⟩, hΩo, hΩc, hΩinv, hΩeq, ⟨K, hK, hKsub⟩, -⟩ :=
     waldspurger_goodNbhd d sG hss Filter.univ_mem
   -- a small `α ≠ 0` with `α²N ∈ ω`
   obtain ⟨U, hUo, hUω⟩ := isOpen_induced_iff.1 hωo
