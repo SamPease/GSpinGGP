@@ -19,6 +19,7 @@ import GSpinGGP.Sanity.AxiomRedTeam.WeylIntegration
 import GSpinGGP.Sanity.AxiomRedTeam.BPThetaF
 import GSpinGGP.Sanity.AxiomRedTeam.SpecialKIwasawa
 import GSpinGGP.Sanity.AxiomRedTeam.ParabolicInductionFiniteLength
+import GSpinGGP.Sanity.AxiomRedTeam.HarishChandraLevi
 import GSpinGGP.Sanity.AxiomRedTeam.OrbitMeasure
 
 /-!
@@ -66,6 +67,15 @@ the axiom it tests; the computations of germs at `toyD` use `exists_isSelfDual` 
   `smoothIndEquivParInd` and `isAdmissible_parInd`, derived under `IsTempIndData` (not inhabited in
   `Sanity/`, so an argument, not a check), are true statements. Not covered: proper
   parabolics, infinite-dimensional `σ`.
+* `hc_character_exists_admissible_levi`, `hc_character_isQuasiCharacter_admissible_levi`,
+  `germ_unique_levi` (`AxiomRedTeam/HarishChandraLevi.lean`): C at empty flags (`M = G`), where the
+  three instances are proved from `hc_character_exists_admissible`,
+  `hc_character_isQuasiCharacter_admissible` and `germ_unique`
+  (`hc_character_exists_admissible_levi_of_len_eq_zero`,
+  `hc_character_isQuasiCharacter_admissible_levi_of_len_eq_zero`, `germ_unique_levi_of_len_eq_zero`);
+  hypotheses satisfiable on every datum for the trivial representation, and the nondegeneracy
+  hypothesis at empty flags (`nondegenerate_of_len_eq_zero`); θ = 0 has zero germs on `M(F)`
+  (`germ_levi_zero`). Not covered: proper Levi subgroups, nonzero nilpotent orbits.
 * `flath_tensor_decomposition`: V for the trivial representation of any product
   (`flath_trivial_check`). Not covered: nontrivial representations.
 * `germ_unique`: V at `toyD`, every `θ` (`toyD_germ_unique`), nonvacuous; consequences on any datum

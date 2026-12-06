@@ -167,6 +167,48 @@ $\tilde\sigma$ its $\tilde G$-factor.
 Not yet formalized (Thesis Ch.~9: Thm.~9.2.1, Prop.~9.3.7, Lemma~9.2.3; \cite{Wal12} \S7.7 for SO).
 \end{proof}
 
+\begin{literature}[Harish-Chandra's character theorems on a Levi subgroup]
+\label{LIT-hc_character_levi}
+\lean{GSpinGGP.hc_character_exists_admissible_levi, GSpinGGP.hc_character_isQuasiCharacter_admissible_levi}
+\leanok
+\uses{G, GGPData, gspin, IsQuasiCharacter}
+For the Levi subgroup $M$ of a flag stabilizer and an irreducible admissible smooth representation $\rho$ of
+$M(F)$, the character of $\rho$ is given by a locally integrable function, continuous on the regular set of
+$M(F)$, and (if the trace form is nondegenerate on the centralizers $\mathfrak m_x$ of semisimple $x$) it is a
+quasi-character of $M(F)$.
+
+\assumedfrom{\cite{HC99}, Thm.~16.2, 16.3; \cite{BP}, Prop.~4.1.1(i)}
+\end{literature}
+
+\begin{literature}[Uniqueness of germs on a Levi subgroup]
+\label{LIT-germ_unique_levi}
+\lean{GSpinGGP.germ_unique_levi}
+\leanok
+\uses{G, GGPData, germ, jHat}
+At a semisimple $x\in M(F)$ at which the trace form is nondegenerate on $\mathfrak m_x$, the coefficients
+$c_{\theta,\mathcal O}(x)$, $\mathcal O\in\mathrm{Nil}_{\mathrm{reg}}(\mathfrak m_x)$, of a local expansion are unique.
+
+\assumedfrom{\cite{HC99}, Cor.~5.10; \cite{BP}, \S4.5}
+\end{literature}
+
+\begin{lemma}[The exponential and the trace form on a Levi subgroup]
+\label{levi_exp_nondeg}
+\lean{GSpinGGP.GGPData.FlagLeviDatum.eventually_mul_expA_mem_Mamb, GSpinGGP.GGPData.FlagLeviDatum.restrictForm_lieCentralizer_nondegenerate}
+\leanok
+\uses{G, GGPData, gspin}
+For $x\in M(F)$ and $X\in\mathfrak m$ near $0$, $x e^X\in M(F)$. For semisimple $x\in M(F)$ the trace form
+is nondegenerate on $\mathfrak m_x$; in particular the nondegeneracy hypothesis of
+the two literature statements above always holds.
+\end{lemma}
+
+\begin{proof}
+\leanok
+$e^X$ preserves the weight spaces of the grading because $\mathrm{ad}\,X$ does. $\mathfrak m$ is the
+centralizer in $\mathfrak g$ of a semisimple lift $s\in G(F)$ of the cocharacter $\lambda(2)$, so the trace form
+is nondegenerate on $\mathfrak m$; $x$ normalizes $\mathfrak m$ and $\mathfrak m=\mathfrak m_x\oplus
+\operatorname{im}(1-\mathrm{Ad}\,x)$.
+\end{proof}
+
 \begin{theorem}[$\mgeom$ of an induced character]
 \label{mGeom_charG_parInd_eq}
 \lean{GSpinGGP.mGeom_charG_parInd_eq}

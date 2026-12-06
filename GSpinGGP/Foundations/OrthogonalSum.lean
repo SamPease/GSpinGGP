@@ -16,6 +16,9 @@ import TauCeti.LinearAlgebra.BilinearForm.Isometry
   isometric.
 * `span_sup_inf_orthogonal`: `U = K e ⊥ (U ∩ e^⊥)` for `e ∈ U` anisotropic.
 * `isNondeg_comp_of_sup`, `skew_restrict`, `finrank_sup_of_disjoint`: restriction lemmas.
+* `isCompl_range_orthogonal`, `equivalent_prod_orthogonal_range`,
+  `equivalent_orthogonal_range_hypForm`: for an isometric embedding `j` of a nondegenerate
+  space, `V₂ = j(V₁) ⊕ j(V₁)^⊥`, `V₂ ≅ V₁ ⊥ j(V₁)^⊥`, and `j(V₁)^⊥ ≅ Hᵐ` when `V₂ ≅ Hᵐ ⊥ V₁`.
 -/
 
 noncomputable section
@@ -209,5 +212,90 @@ def topIso (Q : QuadraticForm F W) : (Q.comp (⊤ : Submodule F W).subtype).Isom
   map_app' _ := rfl
 
 end Similitude
+
+section RangeOrthogonal
+
+variable {V₁ V₂ : Type*} [AddCommGroup V₁] [Module K V₁] [AddCommGroup V₂] [Module K V₂]
+  {Q₁ : QuadraticForm K V₁} {Q₂ : QuadraticForm K V₂}
+
+/-- `u ⊥ j(V₁)` in terms of the polar form. -/
+theorem mem_orthogonal_range_iff (j : Q₁ →qᵢ Q₂) {u : V₂} :
+    u ∈ (bform Q₂).orthogonal (LinearMap.range j.toLinearMap) ↔
+      ∀ w, QuadraticMap.polar Q₂ (j w) u = 0 := by
+  rw [LinearMap.BilinForm.mem_orthogonal_iff]
+  refine ⟨fun h w => ?_, fun h n hn => ?_⟩
+  · rw [polar_eq_two_mul_bform, show bform Q₂ (j w) u = 0 from h _ ⟨w, rfl⟩, mul_zero]
+  · obtain ⟨w, rfl⟩ := hn
+    have := h w
+    rw [polar_eq_two_mul_bform] at this
+    exact (mul_eq_zero.1 this).resolve_left two_ne_zero
+
+/-- The image of a subspace under `j` is orthogonal to `j(V₁)^⊥`. -/
+theorem bform_map_orthogonal_range (j : Q₁ →qᵢ Q₂) (S : Submodule K V₁) :
+    ∀ a ∈ S.map j.toLinearMap, ∀ b ∈ (bform Q₂).orthogonal (LinearMap.range j.toLinearMap),
+      bform Q₂ a b = 0 := by
+  rintro _ ⟨w, -, rfl⟩ b hb
+  exact (LinearMap.BilinForm.mem_orthogonal_iff.1 hb) _ ⟨w, rfl⟩
+
+variable [FiniteDimensional K V₁]
+
+/-- The orthogonal complement of the image of an isometric embedding of a nondegenerate space
+is a complement of the image. -/
+theorem isCompl_range_orthogonal (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁) :
+    IsCompl (LinearMap.range j.toLinearMap)
+      ((bform Q₂).orthogonal (LinearMap.range j.toLinearMap)) := by
+  refine ⟨?_, ?_⟩
+  · rw [Submodule.disjoint_def]
+    rintro _ ⟨w, rfl⟩ hw
+    have : w = 0 := (isNondeg_iff Q₁).1 hj w fun w' => by
+      have := (LinearMap.BilinForm.mem_orthogonal_iff).1 hw (j w') ⟨w', rfl⟩
+      rw [bform_comm, ← bform_isometry j w' w]; exact this
+    simp [this]
+  · rw [codisjoint_iff, eq_top_iff]
+    intro v _
+    obtain ⟨w, u, rfl, hu⟩ := exists_orthogonal_decomp j hj v
+    refine Submodule.add_mem_sup ⟨w, rfl⟩ ?_
+    rintro _ ⟨w', rfl⟩
+    change bform Q₂ (j w') u = 0
+    have := hu w'
+    rw [polar_eq_two_mul_bform] at this
+    exact (mul_eq_zero.1 this).resolve_left (Invertible.ne_zero (2 : K))
+
+/-- The image of a subspace under `j` meets `j(V₁)^⊥` trivially. -/
+theorem disjoint_map_orthogonal_range (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁) (S : Submodule K V₁) :
+    Disjoint (S.map j.toLinearMap) ((bform Q₂).orthogonal (LinearMap.range j.toLinearMap)) :=
+  (isCompl_range_orthogonal j hj).disjoint.mono_left (LinearMap.map_le_range)
+
+/-- `V₂ ≅ V₁ ⊥ j(V₁)^⊥` for an isometric embedding `j` of a nondegenerate `V₁`. -/
+theorem equivalent_prod_orthogonal_range (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁) :
+    Q₂.Equivalent (Q₁.prod
+      (Q₂.comp ((bform Q₂).orthogonal (LinearMap.range j.toLinearMap)).subtype)) := by
+  have hc := isCompl_range_orthogonal j hj
+  have hinj : Function.Injective j.toLinearMap := by
+    refine (injective_iff_map_eq_zero _).2 fun w hw => (isNondeg_iff Q₁).1 hj w fun w' => ?_
+    rw [← bform_isometry j w w']
+    change bform Q₂ (j.toLinearMap w) (j w') = 0
+    rw [hw, map_zero, LinearMap.zero_apply]
+  let e : Q₁.IsometryEquiv (Q₂.comp (LinearMap.range j.toLinearMap).subtype) :=
+    { toLinearEquiv := LinearEquiv.ofInjective j.toLinearMap hinj
+      map_app' := fun w => j.map_app w }
+  let eT : (Q₂.comp (⊤ : Submodule K V₂).subtype).IsometryEquiv Q₂ :=
+    { toLinearEquiv := Submodule.topEquiv, map_app' := fun _ => rfl }
+  exact ⟨eT.symm.trans ((isoOfEq hc.sup_eq_top.symm).trans ((orthSupIso hc.disjoint
+    fun a ha b hb => LinearMap.BilinForm.mem_orthogonal_iff.1 hb a ha).symm.trans
+      (e.symm.prod (QuadraticMap.IsometryEquiv.refl _))))⟩
+
+/-- **The complement of an embedding with hyperbolic cokernel is hyperbolic** (Witt
+cancellation, Tau Ceti `equivalent_of_equivalent_prod`): if `V₂ ≅ Hᵐ ⊥ V₁` then
+`j(V₁)^⊥ ≅ Hᵐ`. -/
+theorem equivalent_orthogonal_range_hypForm (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁) {m : ℕ}
+    (h : Q₂.Equivalent ((hypForm K m).prod Q₁)) :
+    (Q₂.comp ((bform Q₂).orthogonal (LinearMap.range j.toLinearMap)).subtype).Equivalent
+      (hypForm K m) :=
+  TauCeti.equivalent_of_equivalent_prod ((isNondeg_iff_nondegenerate Q₁).1 hj)
+    ((equivalent_prod_orthogonal_range j hj).symm.trans
+      (h.trans ⟨QuadraticMap.IsometryEquiv.prodComm _ _⟩))
+
+end RangeOrthogonal
 
 end GSpinGGP
