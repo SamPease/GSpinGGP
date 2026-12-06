@@ -16,6 +16,11 @@ Prop 4.5.1 2.(iv), p. 97 (BP §1.2, p. 12: `δ(G) = dim(G) − dim(T)` for `T` a
 * `hasGermExpansionLie_lieDilate` (general `(G, 𝔤, b)`): a local expansion of `θ` at `D` gives one
   of `θ_λ` at `λD`, the coefficient of `O` being `|λ|^{dim O/2}` times that of `λO`
   (BP (1.8.5), `jHat_smul_of_mem`), under the hypotheses of `jHat_smul` on `(Z_G(D), 𝔤_D)`.
+* Linearity: quasi-characters on `𝔤(F)` form a vector space (`IsLieQuasiCharacter.add`,
+  `IsLieQuasiCharacter.const_mul`, `IsLieQuasiCharacter.sub`), and so do those on `𝔤⁰(F)` with
+  support compact modulo conjugation; the germs `c_{θ,O}` on `𝔤⁰`, the integrand of
+  `m^Lie_{geom,s}` and its torus integrals are linear in `θ` (`germLie0_add`,
+  `gammaIntegrandLie_add`, `torusIntegralLie_const_mul`).
 -/
 
 noncomputable section
@@ -220,6 +225,21 @@ theorem hasGermExpansionLie_const_mul {ψ : NontrivialAddChar F} {b : LinearMap.
   rw [hexp Y hYω hY hYr Z hZ, mul_finsum]
   exact finsum_congr fun O => by ring
 
+/-- Local expansions add. -/
+theorem hasGermExpansionLie_add {ψ : NontrivialAddChar F} {b : LinearMap.BilinForm F A}
+    {θ₁ θ₂ : ↥𝔤 → ℂ} {X : A} {e₁ e₂ : NilOrbit (lieGrpCentralizer G X) (lieCentralizer 𝔤 X) → ℂ}
+    (h₁ : HasGermExpansionLie G 𝔤 b ψ θ₁ X e₁) (h₂ : HasGermExpansionLie G 𝔤 b ψ θ₂ X e₂) :
+    HasGermExpansionLie G 𝔤 b ψ (θ₁ + θ₂) X (e₁ + e₂) := by
+  obtain ⟨hfin₁, ω₁, hω₁, hexp₁⟩ := h₁
+  obtain ⟨hfin₂, ω₂, hω₂, hexp₂⟩ := h₂
+  refine ⟨(hfin₁.union hfin₂).subset (Function.support_add _ _), ω₁ ∩ ω₂, inter_mem hω₁ hω₂,
+    fun Y hY hYc hYr Z hZ => ?_⟩
+  rw [Pi.add_apply, hexp₁ Y hY.1 hYc hYr Z hZ, hexp₂ Y hY.2 hYc hYr Z hZ,
+    ← finsum_add_distrib]
+  · exact finsum_congr fun O => by simp [add_mul]
+  · exact hfin₁.subset fun O hO h0 => hO (by simp [h0])
+  · exact hfin₂.subset fun O hO h0 => hO (by simp [h0])
+
 /-- `λO` is regular iff `O` is. -/
 theorem nilScale_algebraMap_mem_nilReg_iff
     (hG : ∀ g ∈ G, ∀ Y ∈ 𝔤, (g : A) * Y * (↑g⁻¹ : A) ∈ 𝔤) {c : F} (hc : c ≠ 0)
@@ -261,6 +281,54 @@ theorem IsLieQuasiCharacter.lieScale {ψ : NontrivialAddChar F} {b : LinearMap.B
       rintro _ rfl; exact ⟨_, h⟩
     obtain ⟨e', he'⟩ := key _ hcD
     exact ⟨_, hasGermExpansionLie_const_mul he' _⟩
+
+/-- Quasi-characters on `𝔤(F)` form a vector space: sums. -/
+theorem IsLieQuasiCharacter.add {ψ : NontrivialAddChar F} {b : LinearMap.BilinForm F A}
+    {θ₁ θ₂ : ↥𝔤 → ℂ} (h₁ : IsLieQuasiCharacter G 𝔤 b ψ θ₁)
+    (h₂ : IsLieQuasiCharacter G 𝔤 b ψ θ₂) : IsLieQuasiCharacter G 𝔤 b ψ (θ₁ + θ₂) := by
+  refine ⟨fun g hg Y Z hY hZ => ?_, fun X hX => ?_⟩
+  · simp only [Pi.add_apply, h₁.1 g hg Y Z hY hZ, h₂.1 g hg Y Z hY hZ]
+  · obtain ⟨e₁, he₁⟩ := h₁.2 X hX
+    obtain ⟨e₂, he₂⟩ := h₂.2 X hX
+    exact ⟨_, hasGermExpansionLie_add he₁ he₂⟩
+
+/-- Quasi-characters on `𝔤(F)` form a vector space: scalar multiples. -/
+theorem IsLieQuasiCharacter.const_mul {ψ : NontrivialAddChar F} {b : LinearMap.BilinForm F A}
+    {θ : ↥𝔤 → ℂ} (h : IsLieQuasiCharacter G 𝔤 b ψ θ) (a : ℂ) :
+    IsLieQuasiCharacter G 𝔤 b ψ (fun Z => a * θ Z) := by
+  refine ⟨fun g hg Y Z hY hZ => ?_, fun X hX => ?_⟩
+  · simp only [h.1 g hg Y Z hY hZ]
+  · obtain ⟨e, he⟩ := h.2 X hX
+    exact ⟨_, hasGermExpansionLie_const_mul he a⟩
+
+/-- Quasi-characters on `𝔤(F)` form a vector space: differences. -/
+theorem IsLieQuasiCharacter.sub {ψ : NontrivialAddChar F} {b : LinearMap.BilinForm F A}
+    {θ₁ θ₂ : ↥𝔤 → ℂ} (h₁ : IsLieQuasiCharacter G 𝔤 b ψ θ₁)
+    (h₂ : IsLieQuasiCharacter G 𝔤 b ψ θ₂) : IsLieQuasiCharacter G 𝔤 b ψ (θ₁ - θ₂) := by
+  have : θ₁ - θ₂ = θ₁ + fun Z => (-1 : ℂ) * θ₂ Z := funext fun Z => by simp [sub_eq_add_neg]
+  rw [this]
+  exact h₁.add (h₂.const_mul _)
+
+/-- `M_c` is additive. -/
+theorem lieScale_sub (c : F) (θ₁ θ₂ : ↥𝔤 → ℂ) :
+    lieScale c (θ₁ - θ₂) = lieScale c θ₁ - lieScale c θ₂ := by
+  funext X; simp [mul_sub]
+
+/-- `M_c` is additive. -/
+theorem lieScale_add (c : F) (θ₁ θ₂ : ↥𝔤 → ℂ) :
+    lieScale c (θ₁ + θ₂) = lieScale c θ₁ + lieScale c θ₂ := by
+  funext X; simp [mul_add]
+
+/-- `(M_c − 1)^k` is additive. -/
+theorem iterate_lieScale_sub_sub (c : F) (k : ℕ) (θ₁ θ₂ : ↥𝔤 → ℂ) :
+    (fun φ => GSpinGGP.lieScale c φ - φ)^[k] (θ₁ - θ₂) =
+      (fun φ => GSpinGGP.lieScale c φ - φ)^[k] θ₁ -
+        (fun φ => GSpinGGP.lieScale c φ - φ)^[k] θ₂ := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    simp only [Function.iterate_succ_apply', ih, lieScale_sub]
+    abel
 
 end General
 
@@ -396,10 +464,117 @@ theorem germLie0_eq_of_hasGermExpansionLie (hW : ¬ IsHypPlane d.QW) (hV : ¬ Is
   simp only [germLie0, germLie, hO, hex, ↓reduceIte, ↓reduceDIte]
   exact d.germLie0_unique ψ hW hV θ hD hss _ _ hex.choose_spec he O hO
 
+/-- `c_{θ,O}(D) = 0` for `O ∉ Nil_reg(𝔤⁰_D)` (the convention of `germLie`). -/
 theorem germLie0_of_not_mem_nilReg {θ : ↥d.lieZero → ℂ} {D : d.ambient}
     {O : NilOrbit (lieGrpCentralizer d.G D) (lieCentralizer d.lieZero D)}
     (hO : O ∉ NilReg _ _) : d.germLie0 ψ θ D O = 0 := by
   simp [germLie0, germLie, hO]
+
+/-- `c_{θ₁+θ₂,O}(D) = c_{θ₁,O}(D) + c_{θ₂,O}(D)` for quasi-characters on `𝔤⁰(F)`. -/
+theorem germLie0_add (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV) {θ₁ θ₂ : ↥d.lieZero → ℂ}
+    (h₁ : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ₁)
+    (h₂ : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ₂) {D : d.ambient} (hD : D ∈ d.lieZero)
+    (hss : IsSS F D) (O : NilOrbit (lieGrpCentralizer d.G D) (lieCentralizer d.lieZero D)) :
+    d.germLie0 ψ (θ₁ + θ₂) D O = d.germLie0 ψ θ₁ D O + d.germLie0 ψ θ₂ D O := by
+  by_cases hO : O ∈ NilReg _ _
+  · obtain ⟨e₁, he₁⟩ := h₁.2 ⟨D, hD⟩ hss
+    obtain ⟨e₂, he₂⟩ := h₂.2 ⟨D, hD⟩ hss
+    rw [d.germLie0_eq_of_hasGermExpansionLie ψ hW hV hD hss he₁ hO,
+      d.germLie0_eq_of_hasGermExpansionLie ψ hW hV hD hss he₂ hO,
+      d.germLie0_eq_of_hasGermExpansionLie ψ hW hV hD hss (hasGermExpansionLie_add he₁ he₂) hO]
+    rfl
+  · simp [d.germLie0_of_not_mem_nilReg ψ hO]
+
+/-- `c_{aθ,O}(D) = a c_{θ,O}(D)` for a quasi-character on `𝔤⁰(F)`. -/
+theorem germLie0_const_mul (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV) {θ : ↥d.lieZero → ℂ}
+    (h : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ) (a : ℂ) {D : d.ambient}
+    (hD : D ∈ d.lieZero) (hss : IsSS F D)
+    (O : NilOrbit (lieGrpCentralizer d.G D) (lieCentralizer d.lieZero D)) :
+    d.germLie0 ψ (fun Z => a * θ Z) D O = a * d.germLie0 ψ θ D O := by
+  by_cases hO : O ∈ NilReg _ _
+  · obtain ⟨e, he⟩ := h.2 ⟨D, hD⟩ hss
+    rw [d.germLie0_eq_of_hasGermExpansionLie ψ hW hV hD hss he hO,
+      d.germLie0_eq_of_hasGermExpansionLie ψ hW hV hD hss (hasGermExpansionLie_const_mul he a) hO]
+  · simp [d.germLie0_of_not_mem_nilReg ψ hO]
+
+/-- Support compact modulo conjugation is preserved by sums (the union of the compact sets). -/
+theorem HasCompactSupportModConjLie.add {θ₁ θ₂ : ↥d.lieZero → ℂ}
+    (h₁ : d.HasCompactSupportModConjLie θ₁) (h₂ : d.HasCompactSupportModConjLie θ₂) :
+    d.HasCompactSupportModConjLie (θ₁ + θ₂) := by
+  obtain ⟨C₁, hC₁, hs₁⟩ := h₁
+  obtain ⟨C₂, hC₂, hs₂⟩ := h₂
+  refine ⟨C₁ ∪ C₂, hC₁.union hC₂, fun X hX h0 => ?_⟩
+  by_cases h : θ₁ X = 0
+  · have h2 : θ₂ X ≠ 0 := by simpa [h] using h0
+    obtain ⟨g, Y, hY, rfl⟩ := hs₂ X hX h2
+    exact ⟨g, Y, Or.inr hY, rfl⟩
+  · obtain ⟨g, Y, hY, rfl⟩ := hs₁ X hX h
+    exact ⟨g, Y, Or.inl hY, rfl⟩
+
+/-- Support compact modulo conjugation is preserved by scalar multiples. -/
+theorem HasCompactSupportModConjLie.const_mul {θ : ↥d.lieZero → ℂ}
+    (h : d.HasCompactSupportModConjLie θ) (a : ℂ) :
+    d.HasCompactSupportModConjLie (fun Z => a * θ Z) := by
+  obtain ⟨C, hC, hs⟩ := h
+  exact ⟨C, hC, fun X hX h0 => hs X hX (right_ne_zero_of_mul h0)⟩
+
+/-- Support compact modulo conjugation is preserved by differences. -/
+theorem HasCompactSupportModConjLie.sub {θ₁ θ₂ : ↥d.lieZero → ℂ}
+    (h₁ : d.HasCompactSupportModConjLie θ₁) (h₂ : d.HasCompactSupportModConjLie θ₂) :
+    d.HasCompactSupportModConjLie (θ₁ - θ₂) := by
+  have : θ₁ - θ₂ = θ₁ + fun Z => (-1 : ℂ) * θ₂ Z := funext fun Z => by simp [sub_eq_add_neg]
+  rw [this]
+  exact h₁.add d (h₂.const_mul d _)
+
+/-- `(M_c − 1)^k θ` is a quasi-character with support compact modulo conjugation if `θ` is,
+`c ∈ F^×`. -/
+theorem isLieQuasiCharacter_iterate_lieScale_sub {θ : ↥d.lieZero → ℂ}
+    (hθ : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ) (hc : d.HasCompactSupportModConjLie θ)
+    {c : F} (hc0 : c ≠ 0) (k : ℕ) :
+    IsLieQuasiCharacter d.G d.lieZero d.bilin ψ
+        ((fun φ => GSpinGGP.lieScale c φ - φ)^[k] θ) ∧
+      d.HasCompactSupportModConjLie ((fun φ => GSpinGGP.lieScale c φ - φ)^[k] θ) := by
+  induction k with
+  | zero => exact ⟨hθ, hc⟩
+  | succ k ih =>
+    rw [Function.iterate_succ_apply']
+    exact ⟨(d.isLieQuasiCharacter_lieScale ψ ih.1 hc0).sub ih.1,
+      (ih.2.lieScale d hc0).sub d ih.2⟩
+
+/-- The integrand of `m^Lie_{geom,s}` is additive in `θ`. -/
+theorem gammaIntegrandLie_add (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
+    {θ₁ θ₂ : ↥d.lieZero → ℂ} (h₁ : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ₁)
+    (h₂ : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ₂) (T : d.GammaTorus) (s : ℝ)
+    (X : CliffordAlgebra d.QW) :
+    d.gammaIntegrandLie ψ (θ₁ + θ₂) T.1 s X =
+      d.gammaIntegrandLie ψ θ₁ T.1 s X + d.gammaIntegrandLie ψ θ₂ T.1 s X := by
+  unfold gammaIntegrandLie
+  split_ifs with h
+  · rw [d.germLie0_add ψ hW hV h₁ h₂ (d.diagLie_mem_lieZero h.1.1)
+      (d.isSS_diagLie (d.isSS_of_isGammaEltLie T h))]
+    ring
+  · simp
+
+/-- The integrand of `m^Lie_{geom,s}` is homogeneous in `θ`. -/
+theorem gammaIntegrandLie_const_mul (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
+    {θ : ↥d.lieZero → ℂ} (h : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ) (a : ℂ)
+    (T : d.GammaTorus) (s : ℝ) (X : CliffordAlgebra d.QW) :
+    d.gammaIntegrandLie ψ (fun Z => a * θ Z) T.1 s X = a * d.gammaIntegrandLie ψ θ T.1 s X := by
+  unfold gammaIntegrandLie
+  split_ifs with h'
+  · rw [d.germLie0_const_mul ψ hW hV h a (d.diagLie_mem_lieZero h'.1.1)
+      (d.isSS_diagLie (d.isSS_of_isGammaEltLie T h'))]
+    ring
+  · simp
+
+/-- `∫_{𝔱⁰} D^{1/2} c_{θ,O_X} Δ^{s−1/2}` is homogeneous in the quasi-character `θ`. -/
+theorem torusIntegralLie_const_mul (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
+    {θ : ↥d.lieZero → ℂ} (h : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ) (a : ℂ)
+    (T : d.GammaTorus) (s : ℝ) :
+    d.torusIntegralLie ψ (fun Z => a * θ Z) T.1 s = a * d.torusIntegralLie ψ θ T.1 s := by
+  unfold torusIntegralLie
+  simp_rw [d.gammaIntegrandLie_const_mul ψ hW hV h a T s]
+  exact integral_const_mul a _
 
 /-- **Per-orbit homogeneity of the germs under `θ ↦ θ_λ`**, `λ ∈ F^×` (BP Astérisque 418,
 Prop 4.5.1 2.(iv), p. 97, per orbit, with (1.8.5), p. 34): for `D ∈ 𝔤⁰` semisimple at which `θ`

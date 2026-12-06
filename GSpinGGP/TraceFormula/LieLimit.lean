@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.TraceFormula.LieGermBound
 import GSpinGGP.TraceFormula.LieTorusRank
 import GSpinGGP.TraceFormula.LuoTransfer
+import GSpinGGP.TraceFormula.LiftLie
 
 /-!
 # The limit `s → 0⁺` of `m^Lie_{geom,s}`: reduction steps (Thesis §12.1, BP §11.2)
@@ -12,17 +13,20 @@ import GSpinGGP.TraceFormula.LuoTransfer
 Steps of the proof of Thesis Prop 12.1.1(i) (BP Astérisque 418, Prop 11.2.1, pp. 244–246) on the
 Lie algebra `𝔤⁰(F)`, for quasi-characters with support compact modulo conjugation.
 
-* Linearity: quasi-characters on `𝔤(F)` form a vector space (`IsLieQuasiCharacter.add`,
-  `IsLieQuasiCharacter.const_mul`); germs, the integrands, the torus integrals and
-  `m^Lie_{geom,s}` (`s > 0`) are linear (`germLie0_add`, `torusIntegralLie_add`,
-  `mGeomLieS_add`, `mGeomLieS_sub`); `m^Lie_{geom,s}` only sees `𝔤⁰_reg(F)`
-  (`mGeomLieS_congr_regularSet`).
+* Linearity, used throughout: quasi-characters on `𝔤(F)` form a vector space and the germs
+  are linear (`IsLieQuasiCharacter.add`, `germLie0_add`, `TraceFormula/LieQCScale.lean`);
+  the torus integrals and `m^Lie_{geom,s}` (`s > 0`) are linear (`torusIntegralLie_add`,
+  `mGeomLieS_add`, `mGeomLieS_sub`, `TraceFormula/LieGermBound.lean`); `m^Lie_{geom,s}` only
+  sees `𝔤⁰_reg(F)` (`mGeomLieS_congr_regularSet`, `TraceFormula/CThetaTransport.lean`).
 * Thesis (12.1.15) (BP (11.2.19)): `lim_{s→0⁺} m^Lie_{geom,s}((M_{t²} − 1)^k θ) = 0` for
   `k > dim W` (`tendsto_mGeomLieS_iterate_lieScale_sub`); only the scalars `λ = t²` are treated.
 * Thesis (12.1.14) (BP (11.2.18)) from the case of quasi-characters supported near `0`
   (`exists_tendsto_mGeomLieS_of_eqOn_zero_nhds`).
 * Thesis (12.1.17) (BP (11.2.21)) from (12.1.14) and BP Prop 4.6.1(i)
   (`exists_tendsto_mGeomLieS_of_germLie0_eq_zero`).
+* The lift `f_ω` of a function on `G(F)` to a descent neighbourhood `ω` has support compact
+  modulo conjugation (`IsLieDescentNbhd.hasCompactSupportModConjLie_liftLie`), as needed to apply
+  the above to `θ_ω` in Thesis (12.1.10).
 
 The inputs that are not proved here appear as explicit hypotheses.
 -/
@@ -38,77 +42,6 @@ set_option linter.unusedSectionVars false
 namespace GSpinGGP
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
-
-section General
-
-variable {A : Type*} [Ring A] [Algebra F A] [TopologicalSpace A] [Module.Finite F A]
-  [IsModuleTopology F A]
-variable {G : Subgroup Aˣ} {𝔤 : LieSubalgebra F A}
-
-/-- Local expansions add. -/
-theorem hasGermExpansionLie_add {ψ : NontrivialAddChar F} {b : LinearMap.BilinForm F A}
-    {θ₁ θ₂ : ↥𝔤 → ℂ} {X : A} {e₁ e₂ : NilOrbit (lieGrpCentralizer G X) (lieCentralizer 𝔤 X) → ℂ}
-    (h₁ : HasGermExpansionLie G 𝔤 b ψ θ₁ X e₁) (h₂ : HasGermExpansionLie G 𝔤 b ψ θ₂ X e₂) :
-    HasGermExpansionLie G 𝔤 b ψ (θ₁ + θ₂) X (e₁ + e₂) := by
-  obtain ⟨hfin₁, ω₁, hω₁, hexp₁⟩ := h₁
-  obtain ⟨hfin₂, ω₂, hω₂, hexp₂⟩ := h₂
-  refine ⟨(hfin₁.union hfin₂).subset (Function.support_add _ _), ω₁ ∩ ω₂, inter_mem hω₁ hω₂,
-    fun Y hY hYc hYr Z hZ => ?_⟩
-  rw [Pi.add_apply, hexp₁ Y hY.1 hYc hYr Z hZ, hexp₂ Y hY.2 hYc hYr Z hZ,
-    ← finsum_add_distrib]
-  · exact finsum_congr fun O => by simp [add_mul]
-  · exact hfin₁.subset fun O hO h0 => hO (by simp [h0])
-  · exact hfin₂.subset fun O hO h0 => hO (by simp [h0])
-
-/-- Quasi-characters on `𝔤(F)` form a vector space: sums. -/
-theorem IsLieQuasiCharacter.add {ψ : NontrivialAddChar F} {b : LinearMap.BilinForm F A}
-    {θ₁ θ₂ : ↥𝔤 → ℂ} (h₁ : IsLieQuasiCharacter G 𝔤 b ψ θ₁)
-    (h₂ : IsLieQuasiCharacter G 𝔤 b ψ θ₂) : IsLieQuasiCharacter G 𝔤 b ψ (θ₁ + θ₂) := by
-  refine ⟨fun g hg Y Z hY hZ => ?_, fun X hX => ?_⟩
-  · simp only [Pi.add_apply, h₁.1 g hg Y Z hY hZ, h₂.1 g hg Y Z hY hZ]
-  · obtain ⟨e₁, he₁⟩ := h₁.2 X hX
-    obtain ⟨e₂, he₂⟩ := h₂.2 X hX
-    exact ⟨_, hasGermExpansionLie_add he₁ he₂⟩
-
-/-- Quasi-characters on `𝔤(F)` form a vector space: scalar multiples. -/
-theorem IsLieQuasiCharacter.const_mul {ψ : NontrivialAddChar F} {b : LinearMap.BilinForm F A}
-    {θ : ↥𝔤 → ℂ} (h : IsLieQuasiCharacter G 𝔤 b ψ θ) (a : ℂ) :
-    IsLieQuasiCharacter G 𝔤 b ψ (fun Z => a * θ Z) := by
-  refine ⟨fun g hg Y Z hY hZ => ?_, fun X hX => ?_⟩
-  · simp only [h.1 g hg Y Z hY hZ]
-  · obtain ⟨e, he⟩ := h.2 X hX
-    exact ⟨_, hasGermExpansionLie_const_mul he a⟩
-
-/-- Quasi-characters on `𝔤(F)` form a vector space: differences. -/
-theorem IsLieQuasiCharacter.sub {ψ : NontrivialAddChar F} {b : LinearMap.BilinForm F A}
-    {θ₁ θ₂ : ↥𝔤 → ℂ} (h₁ : IsLieQuasiCharacter G 𝔤 b ψ θ₁)
-    (h₂ : IsLieQuasiCharacter G 𝔤 b ψ θ₂) : IsLieQuasiCharacter G 𝔤 b ψ (θ₁ - θ₂) := by
-  have : θ₁ - θ₂ = θ₁ + fun Z => (-1 : ℂ) * θ₂ Z := funext fun Z => by simp [sub_eq_add_neg]
-  rw [this]
-  exact h₁.add (h₂.const_mul _)
-
-/-- `M_c` is additive. -/
-theorem lieScale_sub (c : F) (θ₁ θ₂ : ↥𝔤 → ℂ) :
-    lieScale c (θ₁ - θ₂) = lieScale c θ₁ - lieScale c θ₂ := by
-  funext X; simp [mul_sub]
-
-/-- `M_c` is additive. -/
-theorem lieScale_add (c : F) (θ₁ θ₂ : ↥𝔤 → ℂ) :
-    lieScale c (θ₁ + θ₂) = lieScale c θ₁ + lieScale c θ₂ := by
-  funext X; simp [mul_add]
-
-/-- `(M_c − 1)^k` is additive. -/
-theorem iterate_lieScale_sub_sub (c : F) (k : ℕ) (θ₁ θ₂ : ↥𝔤 → ℂ) :
-    (fun φ => GSpinGGP.lieScale c φ - φ)^[k] (θ₁ - θ₂) =
-      (fun φ => GSpinGGP.lieScale c φ - φ)^[k] θ₁ -
-        (fun φ => GSpinGGP.lieScale c φ - φ)^[k] θ₂ := by
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    simp only [Function.iterate_succ_apply', ih, lieScale_sub]
-    abel
-
-end General
 
 /-- If `r > 0` and `s^k I(s) → 0` as `s → 0⁺`, then `(r^s − 1)^k I(s) → 0`, since
 `(r^s − 1)/s → log r` (used for Thesis (12.1.15)). -/
@@ -133,143 +66,6 @@ theorem tendsto_rpow_sub_one_pow_mul_of_tendsto {r : ℝ} (hr : 0 < r) {k : ℕ}
 namespace GGPData
 
 variable (d : GGPData F) (ψ : NontrivialAddChar F)
-
-/-- `c_{θ₁+θ₂,O}(D) = c_{θ₁,O}(D) + c_{θ₂,O}(D)` for quasi-characters on `𝔤⁰(F)`. -/
-theorem germLie0_add (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV) {θ₁ θ₂ : ↥d.lieZero → ℂ}
-    (h₁ : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ₁)
-    (h₂ : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ₂) {D : d.ambient} (hD : D ∈ d.lieZero)
-    (hss : IsSS F D) (O : NilOrbit (lieGrpCentralizer d.G D) (lieCentralizer d.lieZero D)) :
-    d.germLie0 ψ (θ₁ + θ₂) D O = d.germLie0 ψ θ₁ D O + d.germLie0 ψ θ₂ D O := by
-  by_cases hO : O ∈ NilReg _ _
-  · obtain ⟨e₁, he₁⟩ := h₁.2 ⟨D, hD⟩ hss
-    obtain ⟨e₂, he₂⟩ := h₂.2 ⟨D, hD⟩ hss
-    rw [d.germLie0_eq_of_hasGermExpansionLie ψ hW hV hD hss he₁ hO,
-      d.germLie0_eq_of_hasGermExpansionLie ψ hW hV hD hss he₂ hO,
-      d.germLie0_eq_of_hasGermExpansionLie ψ hW hV hD hss (hasGermExpansionLie_add he₁ he₂) hO]
-    rfl
-  · simp [d.germLie0_of_not_mem_nilReg ψ hO]
-
-/-- `c_{aθ,O}(D) = a c_{θ,O}(D)` for a quasi-character on `𝔤⁰(F)`. -/
-theorem germLie0_const_mul (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV) {θ : ↥d.lieZero → ℂ}
-    (h : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ) (a : ℂ) {D : d.ambient}
-    (hD : D ∈ d.lieZero) (hss : IsSS F D)
-    (O : NilOrbit (lieGrpCentralizer d.G D) (lieCentralizer d.lieZero D)) :
-    d.germLie0 ψ (fun Z => a * θ Z) D O = a * d.germLie0 ψ θ D O := by
-  by_cases hO : O ∈ NilReg _ _
-  · obtain ⟨e, he⟩ := h.2 ⟨D, hD⟩ hss
-    rw [d.germLie0_eq_of_hasGermExpansionLie ψ hW hV hD hss he hO,
-      d.germLie0_eq_of_hasGermExpansionLie ψ hW hV hD hss (hasGermExpansionLie_const_mul he a) hO]
-  · simp [d.germLie0_of_not_mem_nilReg ψ hO]
-
-theorem HasCompactSupportModConjLie.add {θ₁ θ₂ : ↥d.lieZero → ℂ}
-    (h₁ : d.HasCompactSupportModConjLie θ₁) (h₂ : d.HasCompactSupportModConjLie θ₂) :
-    d.HasCompactSupportModConjLie (θ₁ + θ₂) := by
-  obtain ⟨C₁, hC₁, hs₁⟩ := h₁
-  obtain ⟨C₂, hC₂, hs₂⟩ := h₂
-  refine ⟨C₁ ∪ C₂, hC₁.union hC₂, fun X hX h0 => ?_⟩
-  by_cases h : θ₁ X = 0
-  · have h2 : θ₂ X ≠ 0 := by simpa [h] using h0
-    obtain ⟨g, Y, hY, rfl⟩ := hs₂ X hX h2
-    exact ⟨g, Y, Or.inr hY, rfl⟩
-  · obtain ⟨g, Y, hY, rfl⟩ := hs₁ X hX h
-    exact ⟨g, Y, Or.inl hY, rfl⟩
-
-theorem HasCompactSupportModConjLie.const_mul {θ : ↥d.lieZero → ℂ}
-    (h : d.HasCompactSupportModConjLie θ) (a : ℂ) :
-    d.HasCompactSupportModConjLie (fun Z => a * θ Z) := by
-  obtain ⟨C, hC, hs⟩ := h
-  exact ⟨C, hC, fun X hX h0 => hs X hX (right_ne_zero_of_mul h0)⟩
-
-theorem HasCompactSupportModConjLie.sub {θ₁ θ₂ : ↥d.lieZero → ℂ}
-    (h₁ : d.HasCompactSupportModConjLie θ₁) (h₂ : d.HasCompactSupportModConjLie θ₂) :
-    d.HasCompactSupportModConjLie (θ₁ - θ₂) := by
-  have : θ₁ - θ₂ = θ₁ + fun Z => (-1 : ℂ) * θ₂ Z := funext fun Z => by simp [sub_eq_add_neg]
-  rw [this]
-  exact h₁.add d (h₂.const_mul d _)
-
-/-- The integrand of `m^Lie_{geom,s}` is additive in `θ`. -/
-theorem gammaIntegrandLie_add (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
-    {θ₁ θ₂ : ↥d.lieZero → ℂ} (h₁ : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ₁)
-    (h₂ : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ₂) (T : d.GammaTorus) (s : ℝ)
-    (X : CliffordAlgebra d.QW) :
-    d.gammaIntegrandLie ψ (θ₁ + θ₂) T.1 s X =
-      d.gammaIntegrandLie ψ θ₁ T.1 s X + d.gammaIntegrandLie ψ θ₂ T.1 s X := by
-  unfold gammaIntegrandLie
-  split_ifs with h
-  · rw [d.germLie0_add ψ hW hV h₁ h₂ (d.diagLie_mem_lieZero h.1.1)
-      (d.isSS_diagLie (d.isSS_of_isGammaEltLie T h))]
-    ring
-  · simp
-
-/-- The integrand of `m^Lie_{geom,s}` is homogeneous in `θ`. -/
-theorem gammaIntegrandLie_const_mul (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
-    {θ : ↥d.lieZero → ℂ} (h : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ) (a : ℂ)
-    (T : d.GammaTorus) (s : ℝ) (X : CliffordAlgebra d.QW) :
-    d.gammaIntegrandLie ψ (fun Z => a * θ Z) T.1 s X = a * d.gammaIntegrandLie ψ θ T.1 s X := by
-  unfold gammaIntegrandLie
-  split_ifs with h'
-  · rw [d.germLie0_const_mul ψ hW hV h a (d.diagLie_mem_lieZero h'.1.1)
-      (d.isSS_diagLie (d.isSS_of_isGammaEltLie T h'))]
-    ring
-  · simp
-
-theorem integrable_gammaIntegrandLie_of_gammaTorus (hW : ¬ IsHypPlane d.QW)
-    (hV : ¬ IsHypPlane d.QV) {θ : ↥d.lieZero → ℂ}
-    (hθ : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ) (hc : d.HasCompactSupportModConjLie θ)
-    (T : d.GammaTorus) {s : ℝ} (hs : 0 < s) :
-    Integrable (fun X : ↥(d.lieTorus T.1) => d.gammaIntegrandLie ψ θ T.1 s X)
-      (d.measLieTorus T.1) := by
-  obtain ⟨T, x, hx, rfl⟩ := T
-  exact d.integrable_gammaIntegrandLie ψ hW hV hθ hc hx hs
-
-/-- `∫_{𝔱⁰} D^{1/2} c_{θ,O_X} Δ^{s−1/2}` is additive on quasi-characters with support compact
-modulo conjugation, `s > 0` (`integrable_gammaIntegrandLie`). -/
-theorem torusIntegralLie_add (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
-    {θ₁ θ₂ : ↥d.lieZero → ℂ} (h₁ : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ₁)
-    (h₂ : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ₂)
-    (hc₁ : d.HasCompactSupportModConjLie θ₁) (hc₂ : d.HasCompactSupportModConjLie θ₂)
-    (T : d.GammaTorus) {s : ℝ} (hs : 0 < s) :
-    d.torusIntegralLie ψ (θ₁ + θ₂) T.1 s =
-      d.torusIntegralLie ψ θ₁ T.1 s + d.torusIntegralLie ψ θ₂ T.1 s := by
-  unfold torusIntegralLie
-  simp_rw [d.gammaIntegrandLie_add ψ hW hV h₁ h₂ T s]
-  exact integral_add (d.integrable_gammaIntegrandLie_of_gammaTorus ψ hW hV h₁ hc₁ T hs)
-    (d.integrable_gammaIntegrandLie_of_gammaTorus ψ hW hV h₂ hc₂ T hs)
-
-theorem torusIntegralLie_const_mul (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
-    {θ : ↥d.lieZero → ℂ} (h : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ) (a : ℂ)
-    (T : d.GammaTorus) (s : ℝ) :
-    d.torusIntegralLie ψ (fun Z => a * θ Z) T.1 s = a * d.torusIntegralLie ψ θ T.1 s := by
-  unfold torusIntegralLie
-  simp_rw [d.gammaIntegrandLie_const_mul ψ hW hV h a T s]
-  exact integral_const_mul a _
-
-theorem torusIntegralLie_sub (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
-    {θ₁ θ₂ : ↥d.lieZero → ℂ} (h₁ : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ₁)
-    (h₂ : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ₂)
-    (hc₁ : d.HasCompactSupportModConjLie θ₁) (hc₂ : d.HasCompactSupportModConjLie θ₂)
-    (T : d.GammaTorus) {s : ℝ} (hs : 0 < s) :
-    d.torusIntegralLie ψ (θ₁ - θ₂) T.1 s =
-      d.torusIntegralLie ψ θ₁ T.1 s - d.torusIntegralLie ψ θ₂ T.1 s := by
-  have : θ₁ - θ₂ = θ₁ + fun Z => (-1 : ℂ) * θ₂ Z := funext fun Z => by simp [sub_eq_add_neg]
-  rw [this, d.torusIntegralLie_add ψ hW hV h₁ (h₂.const_mul _) hc₁ (hc₂.const_mul d _) T hs,
-    d.torusIntegralLie_const_mul ψ hW hV h₂ _ T s]
-  ring
-
-/-- `(M_c − 1)^k θ` is a quasi-character with support compact modulo conjugation if `θ` is,
-`c ∈ F^×`. -/
-theorem isLieQuasiCharacter_iterate_lieScale_sub {θ : ↥d.lieZero → ℂ}
-    (hθ : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ) (hc : d.HasCompactSupportModConjLie θ)
-    {c : F} (hc0 : c ≠ 0) (k : ℕ) :
-    IsLieQuasiCharacter d.G d.lieZero d.bilin ψ
-        ((fun φ => GSpinGGP.lieScale c φ - φ)^[k] θ) ∧
-      d.HasCompactSupportModConjLie ((fun φ => GSpinGGP.lieScale c φ - φ)^[k] θ) := by
-  induction k with
-  | zero => exact ⟨hθ, hc⟩
-  | succ k ih =>
-    rw [Function.iterate_succ_apply']
-    exact ⟨(d.isLieQuasiCharacter_lieScale ψ ih.1 hc0).sub ih.1,
-      (ih.2.lieScale d hc0).sub d ih.2⟩
 
 /-- **The finite difference on one torus** (proof of Thesis (12.1.15); BP (11.2.19), p. 245):
 `∫_{𝔱⁰} D^{1/2} c_{(M_{t²} − 1)^k θ, O_X} Δ^{s−1/2} = (|t²|^{2s dim 𝔱⁰} − 1)^k
@@ -327,20 +123,6 @@ theorem tendsto_mGeomLieS_iterate_lieScale_sub (hW : ¬ IsHypPlane d.QW) (hV : �
   rw [Finset.sum_const_zero] at hsum
   refine hsum.congr fun s => ?_
   rw [mGeomLieS, tsum_fintype]
-
-/-- `m^Lie_{geom,s}` is additive on quasi-characters with support compact modulo conjugation,
-`s > 0`: differences. -/
-theorem mGeomLieS_sub (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
-    {θ₁ θ₂ : ↥d.lieZero → ℂ} (h₁ : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ₁)
-    (h₂ : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ₂)
-    (hc₁ : d.HasCompactSupportModConjLie θ₁) (hc₂ : d.HasCompactSupportModConjLie θ₂)
-    {s : ℝ} (hs : 0 < s) :
-    d.mGeomLieS ψ (θ₁ - θ₂) s = d.mGeomLieS ψ θ₁ s - d.mGeomLieS ψ θ₂ s := by
-  have : Finite (GammaClass d) := finite_gammaClass d
-  have := Fintype.ofFinite (GammaClass d)
-  simp only [mGeomLieS, tsum_fintype, ← Finset.sum_sub_distrib, ← mul_sub]
-  exact Finset.sum_congr rfl fun c _ => by
-    rw [d.torusIntegralLie_sub ψ hW hV h₁ h₂ hc₁ hc₂ (Quot.out c) hs]
 
 /-- If `m^Lie_{geom,s}(θ₁)` and `m^Lie_{geom,s}(θ₂)` have limits as `s → 0⁺`, so does
 `m^Lie_{geom,s}(θ₁ − θ₂)` (`mGeomLieS_sub`). -/
@@ -479,31 +261,6 @@ theorem exists_tendsto_mGeomLieS_of_eqOn_zero_nhds (hW : ¬ IsHypPlane d.QW)
       exact ih (by omega)
   simpa using hQ (d.m + 1) le_rfl
 
-/-- `m^Lie_{geom,s}` is additive on quasi-characters with support compact modulo conjugation,
-`s > 0`. -/
-theorem mGeomLieS_add (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
-    {θ₁ θ₂ : ↥d.lieZero → ℂ} (h₁ : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ₁)
-    (h₂ : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ₂)
-    (hc₁ : d.HasCompactSupportModConjLie θ₁) (hc₂ : d.HasCompactSupportModConjLie θ₂)
-    {s : ℝ} (hs : 0 < s) :
-    d.mGeomLieS ψ (θ₁ + θ₂) s = d.mGeomLieS ψ θ₁ s + d.mGeomLieS ψ θ₂ s := by
-  have : Finite (GammaClass d) := finite_gammaClass d
-  have := Fintype.ofFinite (GammaClass d)
-  simp only [mGeomLieS, tsum_fintype, ← Finset.sum_add_distrib, ← mul_add]
-  exact Finset.sum_congr rfl fun c _ => by
-    rw [d.torusIntegralLie_add ψ hW hV h₁ h₂ hc₁ hc₂ (Quot.out c) hs]
-
-/-- `m^Lie_{geom,s}(θ)` depends only on `θ|_{𝔤⁰_reg(F)}` (`gammaIntegrandLie_congr_regularSet`). -/
-theorem mGeomLieS_congr_regularSet {θ θ' : ↥d.lieZero → ℂ}
-    (he : ∀ X : ↥d.lieZero, IsRegularSS d.lieZero (X : d.ambient) → θ X = θ' X) (s : ℝ) :
-    d.mGeomLieS ψ θ s = d.mGeomLieS ψ θ' s := by
-  unfold mGeomLieS torusIntegralLie
-  refine tsum_congr fun c => ?_
-  congr 2
-  funext X
-  exact d.gammaIntegrandLie_congr_regularSet ψ he _ s X fun hX =>
-    d.isSS_diagLie (d.isSS_of_isGammaEltLie (Quot.out c) hX)
-
 /-- **Thesis (12.1.17)** (BP (11.2.21), p. 245), granted Thesis (12.1.14) (`hvan`, see
 `exists_tendsto_mGeomLieS_of_eqOn_zero_nhds`) and BP Prop 4.6.1(i), p. 97–98 (`hdecomp`, stated for
 `G(F)` acting on `𝔤⁰(F)`; quasi-characters are compared on `𝔤⁰_reg(F)`, and `0 ∉ Supp(θ₂)` is
@@ -557,6 +314,18 @@ theorem exists_tendsto_mGeomLieS_of_germLie0_eq_zero (hW : ¬ IsHypPlane d.QW)
   filter_upwards [self_mem_nhdsWithin] with s (hs : 0 < s)
   rw [← d.mGeomLieS_add ψ hW hV hit.1 (q2 ψ) hit.2 c2 hs]
   exact d.mGeomLieS_congr_regularSet ψ (fun X hX => (heq X hX).symm) s
+
+/-- **`f_ω` has support compact modulo conjugation** on `𝔤⁰(F)` for every function `f` on `G(F)`,
+when `ω` is a descent neighbourhood (Thesis §12.1, (12.1.10), BP Astérisque 418, p. 244): `f_ω`
+vanishes off `ω`, and `ω` is contained in the `G(F)`-conjugates of a compact set
+(`IsLieDescentNbhd.compact_mod_conj`). -/
+theorem IsLieDescentNbhd.hasCompactSupportModConjLie_liftLie {ω : Set ↥d.lieZero}
+    {Ω₀ : Set ↥d.G} (hω : d.IsLieDescentNbhd ω Ω₀) (f : ↥d.G → ℂ) :
+    d.HasCompactSupportModConjLie (d.liftLie ω f) := by
+  obtain ⟨Γ, hΓ, hωΓ⟩ := hω.compact_mod_conj
+  refine ⟨Γ, hΓ, fun X _ hX0 => hωΓ X ?_⟩
+  by_contra hX
+  exact hX0 (d.liftLie_of_notMem f hX)
 
 end GGPData
 
