@@ -9,6 +9,7 @@ import Mathlib.Algebra.Order.Group.Int
 import Mathlib.Data.Fintype.Sum
 import Mathlib.Data.Int.Interval
 import Mathlib.Topology.Order
+import Mathlib.Tactic.Group
 
 /-!
 # Small generic lemmas
@@ -19,6 +20,8 @@ import Mathlib.Topology.Order
   `f(a) f(−a) = 1` for `a ≠ 0` is `f(0)`.
 * `mem_iff_of_tendsto_of_isClopen`: an open, closed set invariant under maps `φ k` contains `x` iff
   it contains `y` when `φ k x` and `φ k y` have the same limit.
+* `inv_conj_eq_mul_of_conj_eq_mul`, `commute_inv_mul_of_conj_eq_mul`,
+  `commute_inv_conj_of_conj_eq_mul`: group identities for `n x n⁻¹ = x s`, `s` a central involution.
 -/
 
 open Filter Topology
@@ -86,5 +89,52 @@ theorem mem_iff_of_tendsto_of_isClopen {X : Type*} [TopologicalSpace X] {S : Set
     obtain ⟨k, hk⟩ := (hy.eventually (ho.mem_nhds hL)).exists
     exact (hφ k y).1 hk
   exact ⟨key hx hy, key hy hx⟩
+
+section SignConj
+
+variable {G : Type*} [Group G] {s x : G}
+
+/-- If `n x n⁻¹ = x s` with `s` central of order dividing `2`, then `n⁻¹ x n = x s`. -/
+theorem inv_conj_eq_mul_of_conj_eq_mul (hs : ∀ g, s * g = g * s) (hs2 : s * s = 1) {n : G}
+    (h : n * x * n⁻¹ = x * s) : n⁻¹ * x * n = x * s := by
+  have h1 : n⁻¹ * x * n * s = x := by
+    calc n⁻¹ * x * n * s = n⁻¹ * x * (s * n) := by rw [hs n]; group
+      _ = n⁻¹ * (x * s) * n := by group
+      _ = n⁻¹ * (n * x * n⁻¹) * n := by rw [h]
+      _ = x := by group
+  calc n⁻¹ * x * n = n⁻¹ * x * n * (s * s) := by rw [hs2, mul_one]
+    _ = (n⁻¹ * x * n * s) * s := by group
+    _ = x * s := by rw [h1]
+
+/-- Two elements conjugating `x` to `x s` differ by an element commuting with `x`. -/
+theorem commute_inv_mul_of_conj_eq_mul (hs : ∀ g, s * g = g * s) (hs2 : s * s = 1) {n m : G}
+    (hn : n * x * n⁻¹ = x * s) (hm : m * x * m⁻¹ = x * s) :
+    n⁻¹ * m * x = x * (n⁻¹ * m) := by
+  have hn' := inv_conj_eq_mul_of_conj_eq_mul hs hs2 hn
+  have hsgs : ∀ g, s * g * s = g := fun g => by rw [hs g, mul_assoc, hs2, mul_one]
+  calc n⁻¹ * m * x = n⁻¹ * (m * x * m⁻¹) * m := by group
+    _ = n⁻¹ * (x * s) * m := by rw [hm]
+    _ = (n⁻¹ * x * n) * (n⁻¹ * s * m) := by group
+    _ = (x * s) * (n⁻¹ * s * m) := by rw [hn']
+    _ = x * ((s * n⁻¹ * s) * m) := by group
+    _ = x * (n⁻¹ * m) := by rw [hsgs]
+
+/-- Conjugating an element of the centralizer of `x` by an `n` with `n x n⁻¹ = x s` stays in the
+centralizer. -/
+theorem commute_inv_conj_of_conj_eq_mul (hs : ∀ g, s * g = g * s) (hs2 : s * s = 1) {n g : G}
+    (hn : n * x * n⁻¹ = x * s) (hg : g * x = x * g) :
+    n⁻¹ * g * n * x = x * (n⁻¹ * g * n) := by
+  have hn' := inv_conj_eq_mul_of_conj_eq_mul hs hs2 hn
+  have hsgs : ∀ g, s * g * s = g := fun g => by rw [hs g, mul_assoc, hs2, mul_one]
+  calc n⁻¹ * g * n * x = n⁻¹ * g * (n * x * n⁻¹) * n := by group
+    _ = n⁻¹ * g * (x * s) * n := by rw [hn]
+    _ = n⁻¹ * (g * x) * s * n := by group
+    _ = n⁻¹ * (x * g) * s * n := by rw [hg]
+    _ = (n⁻¹ * x * n) * (n⁻¹ * g * s * n) := by group
+    _ = (x * s) * (n⁻¹ * g * s * n) := by rw [hn']
+    _ = x * (s * (n⁻¹ * g) * s * n) := by group
+    _ = x * (n⁻¹ * g * n) := by rw [hsgs]
+
+end SignConj
 
 end GSpinGGP

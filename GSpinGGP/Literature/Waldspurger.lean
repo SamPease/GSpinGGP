@@ -24,7 +24,7 @@ For `x ∈ G_ss(F)`, Waldspurger writes `G_x = Z_G(x)⁰` (§1.1, p. 6) and `�
 it occurs in conclusions of the form "conjugate by an element of `G_x(F)`" and in "`exp(ω) ⊆ G_x(F)`",
 which we weaken to `Z_G(x)(F)`, the elements of `G(F)` commuting with `x`, and in "`exp(ω)` is open and
 closed in `G_x(F)`", which we state for `Z_G(x)(F)` (the axiom's docstring says why this follows from
-print). "Semisimple" is `IsSS`,
+the printed clause). "Semisimple" is `IsSS`,
 semisimplicity in the faithful representation `G ⊆ (C(W) × C(V))^×`, which detects the Jordan
 decomposition (Borel, *Linear Algebraic Groups*, I.4.4).
 
@@ -67,8 +67,8 @@ from the printed clause without connectedness of `Z_G(x)`: `G_x(F)` is a closed 
 index of `Z_G(x)(F)` (`Z_G(x)(F)/G_x(F)` embeds in the finite group `(Z_G(x)/G_x)(F)`), hence also
 open in it, so a subset open and closed in `G_x(F)` is open and closed in `Z_G(x)(F)`. The
 invariance of `E` under conjugation by `Z_G(x)(F)` is not stated separately: it follows from that
-of `ω` and the equivariance of `exp` (`expA_units_conj`). Nothing is said about elements `g` with
-`g x g⁻¹ ≠ x` (for instance `g x g⁻¹ = -x`). -/
+of `ω` and the equivariance of `exp` (`expA_units_conj`). Nothing is said about invariance of `ω` or
+`E` under elements `g` with `g x g⁻¹ ≠ x` (for instance `g x g⁻¹ = -x`). -/
 axiom waldspurger_goodNbhd (d : GGPData F) (x : ↥d.G) (hx : IsSS F ((x : d.ambientˣ) : d.ambient))
     {ω₀ : Set d.ambient} (hω₀ : ω₀ ∈ 𝓝 (0 : d.ambient)) :
     ∃ (ω : Set d.ambient) (E Ω : Set ↥d.G),

@@ -23,8 +23,6 @@ Ingredients for the semisimple descent of Thesis Prop 12.1.1(i) (BP Astérisque 
   `Z(x)`, stable under the scalars and under conjugation by every `g` with `g x g⁻¹ = ± x`, whose
   points are `Z(x)`-conjugate, modulo scalars, to points of a given neighbourhood of `x` in `Z(x)`
   (from the good neighbourhoods of Waldspurger 2010, §3.1, `waldspurger_goodNbhd`).
-* `inv_conj_eq_mul_of_conj_eq_mul`, `commute_inv_mul_of_conj_eq_mul`,
-  `commute_inv_conj_of_conj_eq_mul`: group identities for `n x n⁻¹ = x s`, `s` a central involution.
 -/
 
 noncomputable section
@@ -178,53 +176,6 @@ theorem isGammaElt_of_conj_fixMap_mul
 
 /-! ### A closed domain in the centralizer, stable under `N^±(x)` -/
 
-section SignConj
-
-variable {G : Type*} [Group G] {s x : G}
-
-/-- If `n x n⁻¹ = x s` with `s` central of order dividing `2`, then `n⁻¹ x n = x s`. -/
-theorem inv_conj_eq_mul_of_conj_eq_mul (hs : ∀ g, s * g = g * s) (hs2 : s * s = 1) {n : G}
-    (h : n * x * n⁻¹ = x * s) : n⁻¹ * x * n = x * s := by
-  have h1 : n⁻¹ * x * n * s = x := by
-    calc n⁻¹ * x * n * s = n⁻¹ * x * (s * n) := by rw [hs n]; group
-      _ = n⁻¹ * (x * s) * n := by group
-      _ = n⁻¹ * (n * x * n⁻¹) * n := by rw [h]
-      _ = x := by group
-  calc n⁻¹ * x * n = n⁻¹ * x * n * (s * s) := by rw [hs2, mul_one]
-    _ = (n⁻¹ * x * n * s) * s := by group
-    _ = x * s := by rw [h1]
-
-/-- Two elements conjugating `x` to `x s` differ by an element commuting with `x`. -/
-theorem commute_inv_mul_of_conj_eq_mul (hs : ∀ g, s * g = g * s) (hs2 : s * s = 1) {n m : G}
-    (hn : n * x * n⁻¹ = x * s) (hm : m * x * m⁻¹ = x * s) :
-    n⁻¹ * m * x = x * (n⁻¹ * m) := by
-  have hn' := inv_conj_eq_mul_of_conj_eq_mul hs hs2 hn
-  have hsgs : ∀ g, s * g * s = g := fun g => by rw [hs g, mul_assoc, hs2, mul_one]
-  calc n⁻¹ * m * x = n⁻¹ * (m * x * m⁻¹) * m := by group
-    _ = n⁻¹ * (x * s) * m := by rw [hm]
-    _ = (n⁻¹ * x * n) * (n⁻¹ * s * m) := by group
-    _ = (x * s) * (n⁻¹ * s * m) := by rw [hn']
-    _ = x * ((s * n⁻¹ * s) * m) := by group
-    _ = x * (n⁻¹ * m) := by rw [hsgs]
-
-/-- Conjugating an element of the centralizer of `x` by an `n` with `n x n⁻¹ = x s` stays in the
-centralizer. -/
-theorem commute_inv_conj_of_conj_eq_mul (hs : ∀ g, s * g = g * s) (hs2 : s * s = 1) {n g : G}
-    (hn : n * x * n⁻¹ = x * s) (hg : g * x = x * g) :
-    n⁻¹ * g * n * x = x * (n⁻¹ * g * n) := by
-  have hn' := inv_conj_eq_mul_of_conj_eq_mul hs hs2 hn
-  have hsgs : ∀ g, s * g * s = g := fun g => by rw [hs g, mul_assoc, hs2, mul_one]
-  calc n⁻¹ * g * n * x = n⁻¹ * g * (n * x * n⁻¹) * n := by group
-    _ = n⁻¹ * g * (x * s) * n := by rw [hn]
-    _ = n⁻¹ * (g * x) * s * n := by group
-    _ = n⁻¹ * (x * g) * s * n := by rw [hg]
-    _ = (n⁻¹ * x * n) * (n⁻¹ * g * s * n) := by group
-    _ = (x * s) * (n⁻¹ * g * s * n) := by rw [hn']
-    _ = x * (s * (n⁻¹ * g) * s * n) := by group
-    _ = x * (n⁻¹ * g * n) := by rw [hsgs]
-
-end SignConj
-
 /-- Conjugation by `Z_G(x)(F)` preserves `E = exp(ω)` when `ω` is `Z_G(x)(F)`-invariant and
 `exp : ω ≃ E` is the exponential (equivariance of `exp`, `expA_conj_G`). -/
 theorem conj_mem_of_expHomeo {x : ↥d.G} {ω : Set d.ambient} {E : Set ↥d.G} (e : ↥ω ≃ₜ ↥E)
@@ -304,16 +255,7 @@ theorem exists_isClosed_centralizerDomain_aux {x : ↥(GSpin d.QW)}
   -- (3) `Ω₁ = diag x · E`, closed and compact modulo conjugation
   set Ω₁ : Set ↥d.G := {g | dx⁻¹ * g ∈ E} with hΩ₁
   have hΩ₁c : IsClosed Ω₁ := hEcl.preimage (continuous_const.mul continuous_id)
-  have hLc : IsClosed ((lieCentralizer d.lie ((dx : d.ambientˣ) : d.ambient) :
-      LieSubalgebra F d.ambient) : Set d.ambient) :=
-    Submodule.isClosed_of_finiteDimensional (LieSubalgebra.toSubmodule _)
-  have hωcl : IsClosed ω := by
-    have := hωc.trans hLc
-    convert this using 1
-    ext X
-    constructor
-    · intro hX; exact ⟨⟨X, hωlie hX⟩, hX, rfl⟩
-    · rintro ⟨Y, hY, rfl⟩; exact hY
+  have hωcl : IsClosed ω := isClosed_of_subset_lieSubalgebra d _ hωlie hωc
   have hK : IsCompact ((fun Y : ↥ω => dx * (e Y : ↥d.G)) '' {Y : ↥ω | (Y : d.ambient) ∈ Γ}) :=
     (hωcl.isClosedEmbedding_subtypeVal.isCompact_preimage hΓ).image
       (continuous_const.mul (continuous_subtypeVal.comp e.continuous))
