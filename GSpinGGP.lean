@@ -321,6 +321,7 @@ import GSpinGGP.TraceFormula.ThetaFBPIndep
 import GSpinGGP.TraceFormula.WeightedOrbital
 import GSpinGGP.TraceFormula.RegularCentralizer
 import GSpinGGP.TraceFormula.Analytic
+import GSpinGGP.TraceFormula.FixLieCentralizer
 import GSpinGGP.TraceFormula.FlagLevi
 import GSpinGGP.TraceFormula.GoodParabolic
 import GSpinGGP.TraceFormula.WeakCartan

@@ -41,16 +41,10 @@ namespace GGPData
 variable {F : Type} [NontriviallyNormedField F] [LocalField F]
 variable (d : GGPData F) {x : ↥(GSpin d.QW)} (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
 
-/-- `scalarsIn_normal` for the descended datum `restrictFix` (a reducible definition, which instance
-search does not see through to `scalarsIn_normal`). -/
+/-- `scalarsIn_normal` specialized to `restrictFix`. -/
 instance scalarsIn_restrictFix_normal (T' : Subgroup ↥(GSpin (d.restrictFix x hx).QW)) :
     ((d.restrictFix x hx).scalarsIn T').Normal :=
   scalarsIn_normal _ T'
-
-/-- `T_x` contains the central scalars (`GGPData.scalar_mem_torusOf` without its field binder). -/
-theorem scalar_mem_torusOf' (x : ↥(GSpin d.QW)) (c : Fˣ) : scalarGSpin d.QW c ∈ d.torusOf x :=
-  ⟨Subgroup.mem_centralizer_singleton_iff.mpr (scalarGSpin_commute d.QW c x),
-    fun v _ => by rw [specP_scalarGSpin_eq_one]; rfl⟩
 
 /-- **Elements of `μ(T') ⊔ S`** for `S ≤ T_x`: `μ(T')` centralizes `S`
 (`commute_fixMap_of_mem_torusOf`), so `μ(T') ⊔ S = μ(T') · S`. -/
@@ -139,7 +133,7 @@ theorem exists_torusQuotHom_fixMap_sup (T' : Subgroup ↥(GSpin (d.restrictFix x
       rw [hc, mul_inv_cancel_right]
     have hmem : μ a ∈ d.torusOf x := by
       rw [hμa]
-      exact Subgroup.mul_mem _ (d.scalar_mem_torusOf' x c) (Subgroup.inv_mem _ (hS b.2))
+      exact Subgroup.mul_mem _ (d.scalar_mem_torusOf x c) (Subgroup.inv_mem _ (hS b.2))
     obtain ⟨c', hc'⟩ := d.exists_eq_scalarGSpin_of_fixMap_mem_torusOf hx a hmem
     have hb : (b : ↥(GSpin d.QW)) = scalarGSpin d.QW (c'⁻¹ * c) := by
       have : (b : ↥(GSpin d.QW)) = (μ a)⁻¹ * scalarGSpin d.QW c := by
@@ -324,7 +318,8 @@ with `y = μ(y') u` commutes with `x` (`G_y ⊆ G_x`), then `y ∈ Γ(G,H)` iff 
 `T_y` is commutative iff `T'_{y'}` is; `T_y(F)/A(F)` is compact iff `T'_{y'}(F)/A'(F)` is
 (`compactSpace_torusQuot_fixMap_sup_iff`, `T_u(F)/A(F)` being compact); and `μ(y') u` is
 semisimple iff `μ(y')` is (`u` semisimple, commuting with `μ(y')`), iff `y'` is
-(`isSS_map_iff`). -/
+(`isSS_map_iff`).  The condition `u ∈ Γ(G,H)` is a hypothesis; the converse direction for `u` is
+not covered here. -/
 theorem isGammaElt_fixMap_mul_iff
     (hss : IsSS F (((x : (CliffordAlgebra d.QW)ˣ)) : CliffordAlgebra d.QW))
     (y' : ↥(GSpin (d.restrictFix x hx).QW)) {u : ↥(GSpin d.QW)} (hu : u ∈ d.torusOf x)

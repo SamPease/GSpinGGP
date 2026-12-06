@@ -1057,6 +1057,8 @@ theorem deltaGGP_pos (d : GGPData F) (x : ↥(GSpin d.QW))
     rw [LinearMap.sub_apply, LinearMap.mulLeft_apply, LinearMap.mulRight_apply, mul_assoc _ b a,
       hba, mul_one, ← mul_assoc, ← hιPw, ← map_sub, hPw]
 
+omit [PAdicField F] in
+variable [LocalField F] in
 /-- `T_x` contains the central scalars `A_{G,H}(F)`. -/
 theorem GGPData.scalar_mem_torusOf (d : GGPData F) (x : ↥(GSpin d.QW)) (c : Fˣ) :
     scalarGSpin d.QW c ∈ d.torusOf x := by
