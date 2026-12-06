@@ -19,3 +19,4 @@ GSpinGGP.hc_character_exists_admissible_levi
 GSpinGGP.hc_character_isQuasiCharacter_admissible_levi
 GSpinGGP.germ_unique_levi
 GSpinGGP.bp_sqrt_weylDiscLie_mul_locallyBounded
+GSpinGGP.hc_exists_isOrbitMeasure_isJHat
