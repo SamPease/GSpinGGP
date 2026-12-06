@@ -23,6 +23,8 @@ Here it is proved from the definitions (`jHat_smul`), for any `(G, 𝔤, b)` wit
 * `isJHat_smul`: if `j` represents `f ↦ μ_O(f̂)` for `b`, then `|c|_F^{k/2} j(c ·)` represents it
   for `c b` (change of variables `X ↦ c X`; the Haar constants `|c|^{±n}` cancel).
 * `jHat_smul`: with `jHat_scale` (`ĵ_{c b}(O, ·) = ĵ_b(c O, ·)`) this gives (1.8.5).
+* `isOrbitMeasure_unique_smul_of_conj`, `exists_isOrbitMeasure_isJHat_smul`: uniqueness and
+  existence of orbit measures and `ĵ` pass from `b` to `c b` when `G` preserves `𝔤`.
 -/
 
 noncomputable section
@@ -381,6 +383,47 @@ theorem jHat_smul_of_mem (ψ : NontrivialAddChar F) {c : F} (hc : c ≠ 0)
     Submodule.finrank_mono (show (lieCentralizer 𝔤 (X₀ : A)).toSubmodule ≤ 𝔤.toSubmodule from
       fun Z hZ => (mem_lieCentralizer.mp hZ).1)
   omega
+
+omit [TopologicalSpace A] [IsModuleTopology F A] in
+/-- **The orbit dimension is constant on a nilpotent orbit** when `G` preserves `𝔤`
+(`finrank_lieCentralizer_eq_of_mem_nilOrbitSet`), in the form of the hypothesis `hk`. -/
+theorem exists_finrank_add_eq_of_mem_nilOrbitSet
+    (hG : ∀ g ∈ G, ∀ Y ∈ 𝔤, (g : A) * Y * (↑g⁻¹ : A) ∈ 𝔤) (O : NilOrbit G 𝔤) :
+    ∃ k : ℕ, ∀ X ∈ nilOrbitSet O,
+      Module.finrank F ↥(lieCentralizer 𝔤 (X : A)) + k = Module.finrank F ↥𝔤 := by
+  have hle : ∀ X : A, Module.finrank F ↥(lieCentralizer 𝔤 X) ≤ Module.finrank F ↥𝔤 := fun X =>
+    Submodule.finrank_mono (show (lieCentralizer 𝔤 X).toSubmodule ≤ 𝔤.toSubmodule from
+      fun Z hZ => (mem_lieCentralizer.mp hZ).1)
+  rcases (nilOrbitSet O).eq_empty_or_nonempty with h | ⟨X₀, hX₀⟩
+  · exact ⟨0, fun X hX => by rw [h] at hX; exact hX.elim⟩
+  refine ⟨Module.finrank F ↥𝔤 - Module.finrank F ↥(lieCentralizer 𝔤 (X₀ : A)), fun X hX => ?_⟩
+  rw [finrank_lieCentralizer_eq_of_mem_nilOrbitSet hG hX hX₀]
+  have := hle X₀
+  omega
+
+/-- Uniqueness of orbit measures passes from `b` to `c b` when `G` preserves `𝔤`
+(`isOrbitMeasure_unique_smul`). -/
+theorem isOrbitMeasure_unique_smul_of_conj (ψ : NontrivialAddChar F) {c : F} (hc : c ≠ 0)
+    (hG : ∀ g ∈ G, ∀ Y ∈ 𝔤, (g : A) * Y * (↑g⁻¹ : A) ∈ 𝔤) (O : NilOrbit G 𝔤)
+    (hu : ∀ μ ν, IsOrbitMeasure G 𝔤 b ψ O μ → IsOrbitMeasure G 𝔤 b ψ O ν → μ = ν)
+    (μ ν : Measure ↥𝔤) (hμ : IsOrbitMeasure G 𝔤 (c • b) ψ O μ)
+    (hν : IsOrbitMeasure G 𝔤 (c • b) ψ O ν) : μ = ν := by
+  obtain ⟨k, hk⟩ := exists_finrank_add_eq_of_mem_nilOrbitSet hG O
+  exact isOrbitMeasure_unique_smul ψ hc O hu k hk μ ν hμ hν
+
+/-- **Orbit measures and `ĵ` for `c b` from those for `b`** (`isOrbitMeasure_smul_iff`,
+`isJHat_smul`), when `G` preserves `𝔤`, `b` is nondegenerate on `𝔤` and orbit measures of `O`
+for `b` are unique. -/
+theorem exists_isOrbitMeasure_isJHat_smul (ψ : NontrivialAddChar F) {c : F} (hc : c ≠ 0)
+    (hG : ∀ g ∈ G, ∀ Y ∈ 𝔤, (g : A) * Y * (↑g⁻¹ : A) ∈ 𝔤)
+    (hnd : (restrictForm 𝔤 b).Nondegenerate) (O : NilOrbit G 𝔤)
+    (hu : ∀ μ ν, IsOrbitMeasure G 𝔤 b ψ O μ → IsOrbitMeasure G 𝔤 b ψ O ν → μ = ν)
+    (h : (∃ μ, IsOrbitMeasure G 𝔤 b ψ O μ) ∧ ∃ j, IsJHat G 𝔤 b ψ O j) :
+    (∃ μ, IsOrbitMeasure G 𝔤 (c • b) ψ O μ) ∧ ∃ j, IsJHat G 𝔤 (c • b) ψ O j := by
+  obtain ⟨⟨μ, hμ⟩, ⟨j, hj⟩⟩ := h
+  obtain ⟨k, hk⟩ := exists_finrank_add_eq_of_mem_nilOrbitSet hG O
+  exact ⟨⟨_, (isOrbitMeasure_smul_iff ψ hc O k hk μ).mpr hμ⟩,
+    ⟨_, isJHat_smul ψ hc hnd O hu k hk hj⟩⟩
 
 end OrbitScale
 

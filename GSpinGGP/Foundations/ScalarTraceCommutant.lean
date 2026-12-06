@@ -2,6 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import TauCeti.LinearAlgebra.CliffordAlgebra.Functoriality
 import TauCeti.LinearAlgebra.CliffordAlgebra.OrthogonalBasis
 import Mathlib.LinearAlgebra.CliffordAlgebra.Conjugation
 import Mathlib.LinearAlgebra.QuadraticForm.Basic
@@ -27,15 +28,6 @@ namespace CliffordAlgebra
 variable {R : Type*} {M M' : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup M']
   [Module R M'] [Invertible (2 : R)] {Q : QuadraticForm R M} {Q' : QuadraticForm R M'}
   {I : Type*} [LinearOrder I]
-
-omit [Invertible (2 : R)] in
-/-- The grade involution commutes with the map induced by an isometry. -/
-theorem involute_map (f : Q' →qᵢ Q) (w : CliffordAlgebra Q') :
-    involute (map f w) = map f (involute w) := by
-  have h : (involute : CliffordAlgebra Q →ₐ[R] _).comp (map f) =
-      (map f).comp (involute : CliffordAlgebra Q' →ₐ[R] _) :=
-    hom_ext (LinearMap.ext fun m => by simp)
-  exact congr($h w)
 
 /-- **The scalar trace factors on the commutant of `C(f)(C(Q'))`**: for an isometry
 `f : Q' → Q`, an orthogonal basis `b` of `M'`, and an even `X ∈ C(Q)` commuting with every
@@ -91,7 +83,7 @@ theorem scalarTrace_mul_map_of_commute (f : Q' →qᵢ Q) {b : Module.Basis I R 
       exact h2
     · -- odd `|s|`: the grade involution negates `X · C(f)(e_s)`
       have hinv : involute (X * map f (basis Q' b s)) = -(X * map f (basis Q' b s)) := by
-        rw [map_mul, involute_eq_of_mem_even hX, involute_map, involute_basis hb, ho.neg_one_pow,
+        rw [map_mul, involute_eq_of_mem_even hX, ← map_involute, involute_basis hb, ho.neg_one_pow,
           neg_one_smul, map_neg, mul_neg]
       have h1 := scalarTrace_involute (Q := Q) (X * map f (basis Q' b s))
       rw [hinv, map_neg] at h1
@@ -112,7 +104,8 @@ theorem scalarTrace_mul_map_of_commute (f : Q' →qᵢ Q) {b : Module.Basis I R 
   exact congr($hL w)
 
 /-- `scalarTrace_mul_map_of_commute` over a field of characteristic not `2`, for `M'`
-finite-dimensional: an orthogonal basis of `M'` exists (`LinearMap.BilinForm.exists_orthogonal_basis`). -/
+finite-dimensional: an orthogonal basis of `M'` exists
+(`LinearMap.BilinForm.exists_orthogonal_basis`). -/
 theorem scalarTrace_mul_map_of_commute_of_finiteDimensional {K V V' : Type*} [Field K]
     [Invertible (2 : K)] [AddCommGroup V] [Module K V] [AddCommGroup V'] [Module K V']
     [FiniteDimensional K V'] {Q : QuadraticForm K V} {Q' : QuadraticForm K V'} (f : Q' →qᵢ Q)

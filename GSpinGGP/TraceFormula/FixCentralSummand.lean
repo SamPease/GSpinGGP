@@ -35,7 +35,6 @@ Let `x ∈ GSpin(W)(F)` be semisimple with `W'_x` nondegenerate, `d' = d.restric
 * `commute_specP_of_mul_eq_algebraMap_mul`, `specP_apply_eq_of_commute_ι`: two facts on `P`.
 * `exists_isOrbitMeasure_isJHat_map_fixAmb`: orbit measures and `ĵ` exist on `(G_g, 𝔪)`, through a
   `CentralizerIso` with `(G'_x, 𝔤'_x)` at `h'`; `jHat_eq_of_central_fixAmb'` is then unconditional.
-* `exists_isOrbitMeasure_isJHat_smul`: existence passes from `b` to `c b`.
 * `exists_centralizerIso_fixAmb`: a `CentralizerIso` from `(G_g, 𝔪)` (at `1`) to `(G'_{h'}, 𝔤'_{h'})`
   for the forms `b` and `2^k b'`, inverse to `Φ` on `𝔪`.
 * `jHat_eq_jHat_fixAmb`: the chain `ĵ_{𝔥, b}(O, Z + Φ(Y')) = ĵ_{𝔤'_{h'}, b'}(2^k E O', Y')
@@ -92,61 +91,6 @@ theorem specP_apply_eq_of_commute_ι [Invertible (2 : K)] {Q : QuadraticForm K V
 
 end Generic
 
-section Scale
-
-attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativeAlgebra
-
-variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {A : Type*} [Ring A] [Algebra F A]
-  [TopologicalSpace A] [Module.Finite F A] [IsModuleTopology F A]
-  {G : Subgroup Aˣ} {𝔤 : LieSubalgebra F A} {b : LinearMap.BilinForm F A}
-
-omit [PAdicField F] [TopologicalSpace A] [IsModuleTopology F A] in
-/-- **The orbit dimension is constant on a nilpotent orbit** when `G` preserves `𝔤`
-(`finrank_lieCentralizer_conj`). -/
-theorem exists_finrank_add_eq_of_mem_nilOrbitSet
-    (hG : ∀ g ∈ G, ∀ Y ∈ 𝔤, (g : A) * Y * (↑g⁻¹ : A) ∈ 𝔤) (O : NilOrbit G 𝔤) :
-    ∃ k : ℕ, ∀ X ∈ nilOrbitSet O,
-      Module.finrank F ↥(lieCentralizer 𝔤 (X : A)) + k = Module.finrank F ↥𝔤 := by
-  set X₀ : A := (Quotient.out O).val
-  have hle : ∀ X : A, Module.finrank F ↥(lieCentralizer 𝔤 X) ≤ Module.finrank F ↥𝔤 := fun X =>
-    Submodule.finrank_mono (show (lieCentralizer 𝔤 X).toSubmodule ≤ 𝔤.toSubmodule from
-      fun Z hZ => (mem_lieCentralizer.mp hZ).1)
-  refine ⟨Module.finrank F ↥𝔤 - Module.finrank F ↥(lieCentralizer 𝔤 X₀), ?_⟩
-  rintro X ⟨hXn, hXO⟩
-  have hX₀ : Module.finrank F ↥(lieCentralizer 𝔤 (X : A)) =
-      Module.finrank F ↥(lieCentralizer 𝔤 X₀) := by
-    obtain ⟨g, hg, e⟩ := Quotient.exact (hXO.trans (Quotient.out_eq O).symm)
-    change (g : A) * (X : A) * (↑g⁻¹ : A) = X₀ at e
-    rw [← e, finrank_lieCentralizer_conj 𝔤 g (hG g hg) (fun Y hY => by
-      simpa using hG g⁻¹ (G.inv_mem hg) Y hY)]
-  have := hle X₀
-  omega
-
-/-- Uniqueness of orbit measures passes from `b` to `c b` (`isOrbitMeasure_unique_smul`). -/
-theorem isOrbitMeasure_unique_smul_of_conj (ψ : NontrivialAddChar F) {c : F} (hc : c ≠ 0)
-    (hG : ∀ g ∈ G, ∀ Y ∈ 𝔤, (g : A) * Y * (↑g⁻¹ : A) ∈ 𝔤) (O : NilOrbit G 𝔤)
-    (hu : ∀ μ ν, IsOrbitMeasure G 𝔤 b ψ O μ → IsOrbitMeasure G 𝔤 b ψ O ν → μ = ν)
-    (μ ν : MeasureTheory.Measure ↥𝔤) (hμ : IsOrbitMeasure G 𝔤 (c • b) ψ O μ)
-    (hν : IsOrbitMeasure G 𝔤 (c • b) ψ O ν) : μ = ν := by
-  obtain ⟨k, hk⟩ := exists_finrank_add_eq_of_mem_nilOrbitSet hG O
-  exact isOrbitMeasure_unique_smul ψ hc O hu k hk μ ν hμ hν
-
-/-- **Orbit measures and `ĵ` for `c b` from those for `b`** (`isOrbitMeasure_smul_iff`,
-`isJHat_smul`), when `G` preserves `𝔤`, `b` is nondegenerate on `𝔤` and orbit measures of `O`
-for `b` are unique. -/
-theorem exists_isOrbitMeasure_isJHat_smul (ψ : NontrivialAddChar F) {c : F} (hc : c ≠ 0)
-    (hG : ∀ g ∈ G, ∀ Y ∈ 𝔤, (g : A) * Y * (↑g⁻¹ : A) ∈ 𝔤)
-    (hnd : (restrictForm 𝔤 b).Nondegenerate) (O : NilOrbit G 𝔤)
-    (hu : ∀ μ ν, IsOrbitMeasure G 𝔤 b ψ O μ → IsOrbitMeasure G 𝔤 b ψ O ν → μ = ν)
-    (h : (∃ μ, IsOrbitMeasure G 𝔤 b ψ O μ) ∧ ∃ j, IsJHat G 𝔤 b ψ O j) :
-    (∃ μ, IsOrbitMeasure G 𝔤 (c • b) ψ O μ) ∧ ∃ j, IsJHat G 𝔤 (c • b) ψ O j := by
-  obtain ⟨⟨μ, hμ⟩, ⟨j, hj⟩⟩ := h
-  obtain ⟨k, hk⟩ := exists_finrank_add_eq_of_mem_nilOrbitSet hG O
-  exact ⟨⟨_, (isOrbitMeasure_smul_iff ψ hc O k hk μ).mpr hμ⟩,
-    ⟨_, isJHat_smul ψ hc hnd O hu k hk hj⟩⟩
-
-end Scale
-
 namespace GGPData
 
 attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativeAlgebra
@@ -171,9 +115,7 @@ theorem restrictForm_map_fixAmb_nondegenerate (h' : ↥(d').G)
     (restrictForm ((lieCentralizer (d').lie (((h' : ↥(d').G) : (d').ambientˣ) :
       (d').ambient)).map (Φ).toLieHom) d.bilin).Nondegenerate := by
   have hrefl : (restrictForm ((lieCentralizer (d').lie (((h' : ↥(d').G) : (d').ambientˣ) :
-      (d').ambient)).map (Φ).toLieHom) d.bilin).IsRefl := fun X Y h => by
-    change d.bilin _ _ = 0
-    rw [ggp_bilin_symm]; exact h
+      (d').ambient)).map (Φ).toLieHom) d.bilin).IsRefl := fun X Y h => d.bilin_isRefl _ _ h
   refine (LinearMap.IsRefl.nondegenerate_iff_separatingLeft hrefl).mpr ?_
   rintro ⟨m, hm⟩ hzero
   obtain ⟨Y, hY, rfl⟩ := (LieSubalgebra.mem_map _ _ _).mp hm
