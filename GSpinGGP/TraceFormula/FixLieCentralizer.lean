@@ -23,6 +23,8 @@ descended datum, `Φ : C(W'_x) × C(V'_x) → C(W) × C(V)` the algebra map indu
 * `exists_mem_lieCentralizer_fixAmb_sub`: `𝔤_g = Φ(𝔤'_{h'}) + 𝔠_g` when `G_g ⊆ G_x`.
 * `exists_snd_eq_map_inl_add`, `commute_of_commute_fixAmb`: for `u ∈ Γ(G,H)` with `W'_u = W'_x`,
   the elements of `𝔤` commuting with the image of `Φ` and with `diag u` commute pairwise.
+* `commutator_add_add_of_commute`: `[a + c, a' + c'] = [a, a']` for commuting corrections.
+* `exists_commutator_eq_fixAmb`: `[𝔤_g, 𝔤_g] ⊆ Φ(𝔤'_{h'})` at `g = fixEmbed(h') · diag u`.
 * `isSS_of_isSS_algHom`: for an injective algebra homomorphism `φ`, `a` is semisimple when `φ a`
   is (converse of `isSS_algHom`).
 * `bilin_fixAmb`: the trace form along `Φ` is `2^k` times the trace form of `d'`,
@@ -42,6 +44,13 @@ open Filter Topology CliffordAlgebra
 attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativeAlgebra
 
 namespace GSpinGGP
+
+/-- `[a + c, a' + c'] = [a, a']` when `c` commutes with `a'` and `c'`, and `a` with `c'`. -/
+theorem commutator_add_add_of_commute {R : Type*} [Ring R] {a a' c c' : R} (h1 : c * a' = a' * c)
+    (h2 : a * c' = c' * a) (h3 : c * c' = c' * c) :
+    (a + c) * (a' + c') - (a' + c') * (a + c) = a * a' - a' * a := by
+  rw [mul_add, add_mul, add_mul, mul_add, add_mul, add_mul, h1, h2, h3]
+  abel
 
 namespace GGPData
 
@@ -469,6 +478,40 @@ theorem isRegularSS_lieCentralizer_fixAmb (h' : ↥(d.restrictFix x hx).G) {u : 
     ((hZZ.add_right (hCb' Z).symm)).add_left ((hCb Z').add_right hCC)
   rw [add_sub_cancel, add_sub_cancel] at key
   exact key.eq
+
+set_option maxHeartbeats 400000 in
+-- the defeq checks between the instances on `d.ambient` and its product form are slow
+/-- **`[𝔤_g, 𝔤_g] ⊆ Φ(𝔤'_{h'})`** at `g = fixEmbed(h') · diag u`, under the hypotheses of
+`isRegularSS_fixEmbed_mul`: writing `X = Φ(Y) + C`, `X' = Φ(Y') + C'`
+(`exists_mem_lieCentralizer_fixAmb_sub`), the `C` commute with the image of `Φ` and with each other
+(`commute_of_commute_fixAmb`), so `[X, X'] = Φ([Y, Y'])`. -/
+theorem exists_commutator_eq_fixAmb (h' : ↥(d.restrictFix x hx).G) {u : ↥(GSpin d.QW)}
+    (hu : u ∈ d.torusOf x) (hfu : fixedSub u = fixedSub x) (huΓ : d.IsGammaElt u)
+    (hcent : ∀ g : ↥d.G, g * (d.fixEmbed hx h' * d.diag u) = (d.fixEmbed hx h' * d.diag u) * g →
+      g * d.diag x = d.diag x * g)
+    {X X' : d.ambient}
+    (hX : X ∈ lieCentralizer d.lie
+      (((d.fixEmbed hx h' * d.diag u : ↥d.G) : d.ambientˣ) : d.ambient))
+    (hX' : X' ∈ lieCentralizer d.lie
+      (((d.fixEmbed hx h' * d.diag u : ↥d.G) : d.ambientˣ) : d.ambient)) :
+    ∃ Y ∈ lieCentralizer (d.restrictFix x hx).lie
+        (((h' : ↥(d.restrictFix x hx).G) : (d.restrictFix x hx).ambientˣ) :
+          (d.restrictFix x hx).ambient),
+      X * X' - X' * X = Φ Y := by
+  obtain ⟨Y, hY, hCl, hCb, hCu⟩ := d.exists_mem_lieCentralizer_fixAmb_sub hx h' hu hcent hX
+  obtain ⟨Y', hY', hCl', hCb', hCu'⟩ := d.exists_mem_lieCentralizer_fixAmb_sub hx h' hu hcent hX'
+  have hCC := d.commute_of_commute_fixAmb hx hfu huΓ hCl hCl' hCb hCb' hCu hCu'
+  refine ⟨Y * Y' - Y' * Y, ?_, ?_⟩
+  · have hm := (lieCentralizer (d.restrictFix x hx).lie
+      (((h' : ↥(d.restrictFix x hx).G) : (d.restrictFix x hx).ambientˣ) :
+        (d.restrictFix x hx).ambient)).lie_mem hY hY'
+    rwa [Ring.lie_def] at hm
+  have e1 : (X - Φ Y) * Φ Y' = Φ Y' * (X - Φ Y) := (hCb Y').eq
+  have e2 : Φ Y * (X' - Φ Y') = (X' - Φ Y') * Φ Y := (hCb' Y).eq.symm
+  have e3 : (X - Φ Y) * (X' - Φ Y') = (X' - Φ Y') * (X - Φ Y) := hCC.eq
+  have key := commutator_add_add_of_commute e1 e2 e3
+  rw [add_sub_cancel (Φ Y) X, add_sub_cancel (Φ Y') X'] at key
+  rw [key, map_sub, map_mul, map_mul]
 
 end Abelian
 
