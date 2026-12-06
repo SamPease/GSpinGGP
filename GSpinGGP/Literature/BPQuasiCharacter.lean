@@ -70,8 +70,8 @@ The Lean statement is about functions on `𝔤⁰ = so(W) ⊕ so(V)` (`d.lieZero
 quasi-character `θ` on `𝔤⁰` (`IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ`), let
 `θ̃(z + X) = θ(X)` (`z ∈ 𝔷`, `X ∈ 𝔤⁰`) on `𝔤(F)`. **`θ̃|_{𝔤_reg(F)}` is in BP's `QC(𝔤(F))`:**
 * Regular sets. For `X ∈ 𝔤⁰` and `z ∈ 𝔷`, `𝔤_{z+X} = 𝔷 ⊕ 𝔤⁰_X` (`𝔷` is central), so `z + X` is
-  regular semisimple in `𝔤` iff `X` is in `𝔤⁰` (the semisimplicity of `z + X` and of `X` in the
-  faithful representation on `C(W) × C(V)`, `IsSS`, agree as `z` is a central semisimple element
+  regular semisimple in `𝔤` iff `X` is regular semisimple in `𝔤⁰` (the semisimplicity of `z + X`
+  and of `X` in the faithful representation on `C(W) × C(V)`, `IsSS`, agree as `z` is a central semisimple element
   commuting with `X`; for `GSpin` this is semisimplicity in `𝔤`).
 * Invariance. `g(z + X)g⁻¹ = z + gXg⁻¹` for `g ∈ G(F)`, and Lean's `θ` is invariant on
   `𝔤⁰_reg(F)`, so `θ̃` is `G(F)`-invariant on `𝔤_reg(F)`.
@@ -85,7 +85,9 @@ quasi-character `θ` on `𝔤⁰` (`IsLieQuasiCharacter d.G d.lieZero d.bilin ψ
   on the orthogonal sum `𝔷 ⊕ 𝔤⁰_X` does not see the `𝔷`-coordinate, the orbit measure (Kirillov
   form `B(·, [N, ·])`) being the same in both (`jHat_eq_of_central`). The Lean `jHat` is BP's `ĵ`
   on the regular set when the orbit measure and a representative exist, and `0` there otherwise
-  (`jHat_eq_zero_of_not_exists`), which only drops terms. So, with `c_{θ̃,O}(X̃) = c'_O` for
+  (`jHat_eq_zero_of_not_exists`), which only drops terms; the self-dual measure on `𝔤⁰_X` is a
+  genuine Haar measure, the form being nondegenerate there
+  (`GGPData.restrictForm_lieCentralizer_lieZero_nondegenerate`). So, with `c_{θ̃,O}(X̃) = c'_O` for
   orbits with a genuine `ĵ` and `0` otherwise,
   `θ̃(X̃ + Y) = θ(X + Y₀) = ∑_O c_{θ̃,O}(X̃) ĵ(O, Y)` for `Y ∈ 𝔤_{X̃}` regular in `𝔤_{X̃}` near `0`.
   BP writes the expansion as `θ(Y') = ∑ c ĵ(O, Y')` for `Y'` in a `G`-good neighbourhood `ω_{X̃}`

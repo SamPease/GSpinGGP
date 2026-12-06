@@ -11,8 +11,8 @@ import GSpinGGP.Foundations.JordanAlgebra
 
 For a Lie subalgebra `𝔤` of a finite-dimensional `F`-algebra (`F` `p`-adic), `X ∈ 𝔤` semisimple and
 `Y ∈ 𝔤_X` semisimple, `D^𝔤(X + cY) = D^𝔤(X) |c|^{δ} D^{𝔤_X}(Y)` for small `c ≠ 0`, with
-`δ = dim 𝔤_X − dim 𝔤_{X,Y}` (`eventually_weylDiscLie_add_smul`; the Lie-algebra form of BP
-Astérisque 418, §3.3, (3.3.1), Harish-Chandra). This is `eventually_absF_trailingCoeff_charpoly`
+`δ = dim 𝔤_X − dim 𝔤_{X,Y}` (`eventually_weylDiscLie_add_smul`; elementary, from the
+eigenvalues of `ad(X + cY)`; cf. the factor `η^G_X` of BP Astérisque 418, §3.2, p. 62). This is `eventually_absF_trailingCoeff_charpoly`
 with `S = ad X`, `D = −ad Y` and `N_c = ad(X + cY)` on `𝔤`.
 -/
 
@@ -63,8 +63,8 @@ private theorem isSemisimple_adOn (𝔤 : LieSubalgebra F A) {Z : A} (hZ : Z ∈
     rwa [LieAlgebra.ad_eq_lmul_left_sub_lmul_right] at this
   exact hAd.restrict _
 
-/-- **`D^𝔤(X + cY) = D^𝔤(X) |c|^{δ} D^{𝔤_X}(Y)` for small `c ≠ 0`** (the Lie-algebra form of BP
-Astérisque 418, §3.3, (3.3.1)), for `X ∈ 𝔤` semisimple and `Y ∈ 𝔤_X` semisimple, with
+/-- **`D^𝔤(X + cY) = D^𝔤(X) |c|^{δ} D^{𝔤_X}(Y)` for small `c ≠ 0`** (elementary, from the eigenvalues of
+`ad(X + cY)`; cf. the factor `η^G_X` of BP Astérisque 418, §3.2, p. 62), for `X ∈ 𝔤` semisimple and `Y ∈ 𝔤_X` semisimple, with
 `δ = dim 𝔤_X − dim 𝔤_{X,Y}`. -/
 theorem eventually_weylDiscLie_add_smul (𝔤 : LieSubalgebra F A) {X Y : A} (hX : X ∈ 𝔤)
     (hXs : IsSS F X) (hY : Y ∈ lieCentralizer 𝔤 X) (hYs : IsSS F Y) :

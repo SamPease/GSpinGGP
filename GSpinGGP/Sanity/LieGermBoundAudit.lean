@@ -19,6 +19,9 @@ no hyperbolic-plane factor) are satisfied by a nonzero function:
 * they are preserved by `θ ↦ θ_{t²}` (`isLieQuasiCharacter_lieScale`,
   `HasCompactSupportModConjLie.lieScale`), so the theorems apply to the scaled functions used in
   the Lie-algebra step of Thesis Prop 12.1.1.
+
+The nonzero example is at `toyD` only, where `𝔤⁰ = 0`; no nonzero example on a datum with
+`𝔤⁰ ≠ 0` is constructed here.
 -/
 
 noncomputable section
