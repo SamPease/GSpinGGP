@@ -15,11 +15,15 @@ and `ω' ⊆ G'_x` (`exists_twistStable_invariantClopen`) can be chosen so that 
 `g` with `g x g⁻¹ = ± x`; the centralizer of `μ(y') u` lies in that of `x`; and
 `D^G(μ(y') u) = D^{G'_x}(y') D^G(u)`.  Thesis Prop 12.1.1(i), (12.1.6)–(12.1.7); BP Astérisque 418,
 §11.2, (11.2.10)–(11.2.11), pp. 242–243.
+
+When `W'_x` is a hyperbolic plane, `A_{G'_x}` contains all of `GSpin(W'_x)`, so the condition
+`diag'(y') ∈ ω'` constrains `y'` only through its image in `GSpin(V'_x)`; there `y'` is recovered
+modulo scalars from `tr P_{V'_x}(y')` (`exists_nhds_incl_conj_of_isHypPlane`).
 -/
 
 noncomputable section
 
-open Filter Topology
+open Filter Topology CliffordAlgebra
 
 namespace GSpinGGP
 
@@ -72,7 +76,171 @@ theorem exists_nhds_not_conj_neg (x : ↥(GSpin d.QW)) :
   change L (((s : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) = 0
   exact self_eq_neg.mp h1.symm |> fun h => by simpa using h
 
+/-- `tr P_V(incl y) = tr P_W(y) + dim Z`: `incl y` acts by `P(y)` on `W` and trivially on `Z`. -/
+theorem trace_specP_incl (y : ↥(GSpin d.QW)) :
+    LinearMap.trace F d.V (specP d.QV (d.incl y) : d.V →ₗ[F] d.V) =
+      LinearMap.trace F (Fin d.m → F) (specP d.QW y : (Fin d.m → F) →ₗ[F] (Fin d.m → F)) +
+        Module.finrank F d.Z := by
+  have e : (specP d.QV (d.incl y) : d.V →ₗ[F] d.V) =
+      (specP d.QW y : (Fin d.m → F) →ₗ[F] (Fin d.m → F)).prodMap LinearMap.id := by
+    apply LinearMap.ext
+    rintro ⟨w, z⟩
+    have h : ((w, z) : d.V) = (w, 0) + (0, z) := by simp
+    rw [LinearEquiv.coe_coe, h, map_add, specP_incl_inl, specP_incl_inr]
+    simp
+  rw [e, LinearMap.trace_prodMap', LinearMap.trace_id]
+
 variable [IsUltrametricDist F]
+
+omit [LocalField F] in
+/-- Ultrametric estimate: `‖t + t⁻¹ - 2‖ < min 1 δ²` forces `‖t - 1‖ < δ`, since
+`(t - 1)² = t (t + t⁻¹ - 2)` and `‖t‖ ≠ 1` would give `‖t + t⁻¹ - 2‖ > 1`. -/
+theorem norm_sub_one_lt_of_norm_add_inv_sub_two_lt {t : F} (ht : t ≠ 0)
+    {δ : ℝ} (hδ : 0 < δ) (h : ‖t + t⁻¹ - 2‖ < min 1 (δ ^ 2)) : ‖t - 1‖ < δ := by
+  set ε := t + t⁻¹ - 2 with hε
+  have key : (t - 1) ^ 2 = t * ε := by
+    rw [hε]; field_simp; ring
+  have hn : ‖t - 1‖ ^ 2 = ‖t‖ * ‖ε‖ := by rw [← norm_pow, key, norm_mul]
+  have h1 : ‖ε‖ < 1 := lt_of_lt_of_le h (min_le_left _ _)
+  have h2 : ‖ε‖ < δ ^ 2 := lt_of_lt_of_le h (min_le_right _ _)
+  have htn : ‖t‖ = 1 := by
+    by_contra hne
+    have hm : ‖t - 1‖ = max ‖t‖ 1 := by
+      have := IsUltrametricDist.norm_sub_eq_max_of_norm_sub_ne_norm_sub t 0 1
+        (by simpa using hne)
+      simpa using this
+    have htpos : 0 < ‖t‖ := norm_pos_iff.2 ht
+    rcases lt_or_gt_of_ne hne with hlt | hgt
+    · rw [max_eq_right hlt.le] at hm
+      rw [hm] at hn
+      nlinarith [norm_nonneg ε]
+    · rw [max_eq_left hgt.le] at hm
+      rw [hm] at hn
+      nlinarith [norm_nonneg ε]
+  rw [htn, one_mul] at hn
+  have : ‖t - 1‖ ^ 2 < δ ^ 2 := by rw [hn]; exact h2
+  exact lt_of_pow_lt_pow_left₀ 2 hδ.le this
+
+/-- **`GSpin` of a hyperbolic plane modulo scalars, seen from `GSpin(V)`.**  For `W` a hyperbolic
+plane and `A` a neighbourhood of `1` in `GSpin(W)` there is a neighbourhood `M` of `1` in
+`GSpin(V)` such that if `incl y` is conjugate into `F^× M`, then `y ∈ F^× A`.  Proof:
+`y` acts on a hyperbolic pair `f, f'` of `W` by `t⁻¹, t`, so `y = c h(t)` with
+`h(t) = f f' + t f' f` (`hypGSpin`, `ker_specP`); `tr P_V(incl y) = t + t⁻¹ + dim Z` is invariant
+under conjugation and scalars, and `t + t⁻¹` near `2` forces `t` near `1`. -/
+theorem exists_nhds_incl_conj_of_isHypPlane (hW : IsHypPlane d.QW)
+    {A : Set ↥(GSpin d.QW)} (hA : A ∈ 𝓝 (1 : ↥(GSpin d.QW))) :
+    ∃ M ∈ 𝓝 (1 : ↥(GSpin d.QV)), ∀ (y : ↥(GSpin d.QW)) (c : Fˣ) (b : ↥(GSpin d.QV)),
+      (scalarGSpin d.QV c)⁻¹ * (b * d.incl y * b⁻¹) ∈ M →
+        ∃ (c' : Fˣ) (z : ↥(GSpin d.QW)), z ∈ A ∧ y = scalarGSpin d.QW c' * z := by
+  classical
+  -- a hyperbolic pair `f, f'` of `W`
+  obtain ⟨U, hU, hdim⟩ := exists_wittIndex d.QW
+  rw [hW.2.2] at hdim
+  obtain ⟨f, hfU, hf0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot (p := U) fun h => by
+    rw [h, finrank_bot] at hdim; exact zero_ne_one hdim
+  have hf : d.QW f = 0 := hU f hfU
+  obtain ⟨f', hf', hp⟩ := exists_hyperbolicPair_of_isotropic d.nondeg hf0 hf
+  have hp' : QuadraticMap.polar d.QW f' f = 1 := by rw [QuadraticMap.polar_comm]; exact hp
+  have hff : QuadraticMap.polar d.QW f f = 0 := by
+    rw [QuadraticMap.polar_self, hf, smul_zero]
+  have hff' : QuadraticMap.polar d.QW f' f' = 0 := by
+    rw [QuadraticMap.polar_self, hf', smul_zero]
+  have hli := linearIndependent_hyperbolicPair hf hf' hp
+  let bW := basisOfLinearIndependentOfCardEqFinrank hli (by simp [hW.1])
+  have hb0 : bW 0 = f := by simp [bW]
+  have hb1 : bW 1 = f' := by simp [bW]
+  -- the torus `h(t)`
+  set h := hypGSpin hf hf' hp with hh
+  have hhc : Continuous h := by
+    apply Continuous.subtype_mk
+    rw [Units.continuous_iff]
+    constructor
+    · exact continuous_const.add ((Units.continuous_val : Continuous fun u : Fˣ => (u : F)).smul
+        (continuous_const (y := ι d.QW f' * ι d.QW f)))
+    · change Continuous fun t : Fˣ =>
+        ι d.QW f * ι d.QW f' + ((t⁻¹ : Fˣ) : F) • (ι d.QW f' * ι d.QW f)
+      exact continuous_const.add
+        ((Units.continuous_coe_inv : Continuous fun u : Fˣ => ((u⁻¹ : Fˣ) : F)).smul
+          (continuous_const (y := ι d.QW f' * ι d.QW f)))
+  have hh1 : h 1 = 1 := by
+    apply Subtype.ext; apply Units.ext
+    change ι d.QW f * ι d.QW f' + ((1 : Fˣ) : F) • (ι d.QW f' * ι d.QW f) = 1
+    rw [Units.val_one, one_smul]
+    exact (ι_hyperbolicPair_idempotents hf hf' hp).1
+  have hS : h ⁻¹' A ∈ 𝓝 (1 : Fˣ) := hhc.continuousAt.preimage_mem_nhds (by rw [hh1]; exact hA)
+  rw [Units.isEmbedding_val₀.nhds_eq_comap, Units.val_one] at hS
+  obtain ⟨T, hT, hTS⟩ := hS
+  obtain ⟨δ, hδ, hδT⟩ := Metric.mem_nhds_iff.1 hT
+  -- the trace of `P_V`
+  set τ : ↥(GSpin d.QV) → F := fun n => LinearMap.trace F d.V (specP d.QV n : d.V →ₗ[F] d.V)
+    with hτ
+  have hτc : Continuous τ := by
+    let bV := Module.finBasis F d.V
+    have e : τ = fun n => ∑ i, bV.coord i (specP d.QV n (bV i)) := by
+      funext n
+      rw [hτ]
+      simp only [LinearMap.trace_eq_matrix_trace F bV, Matrix.trace, Matrix.diag,
+        LinearMap.toMatrix_apply, Module.Basis.coord_apply, LinearEquiv.coe_coe]
+    rw [e]
+    exact continuous_finsetSum _ fun i _ =>
+      (IsModuleTopology.continuous_of_linearMap (bV.coord i)).comp
+        (continuous_specP_apply continuous_id _)
+  have hτinv : ∀ (n : ↥(GSpin d.QV)) (c : Fˣ) (b : ↥(GSpin d.QV)),
+      τ ((scalarGSpin d.QV c)⁻¹ * (b * n * b⁻¹)) = τ n := by
+    intro n c b
+    simp only [hτ, map_mul, map_inv, specP_scalarGSpin_eq_one, inv_one, one_mul]
+    rw [LinearEquiv.coe_toLinearMap_mul, LinearEquiv.coe_toLinearMap_mul,
+      LinearMap.trace_mul_comm, ← mul_assoc, ← LinearEquiv.coe_toLinearMap_mul,
+      inv_mul_cancel]
+    simp [← Module.End.one_eq_id]
+  set r : ℝ := min 1 (δ ^ 2) with hr
+  have hr0 : 0 < r := lt_min one_pos (pow_pos hδ 2)
+  refine ⟨{n | ‖τ n - τ 1‖ < r},
+    (isOpen_lt (continuous_norm.comp (hτc.sub continuous_const)) continuous_const).mem_nhds
+      (by change ‖τ 1 - τ 1‖ < r; rw [sub_self, norm_zero]; exact hr0), fun y c b hyM => ?_⟩
+  -- `y` acts on `f, f'` by `t⁻¹, t`
+  have hdimW : Module.finrank F (Fin d.m → F) = 2 := hW.1
+  obtain ⟨t, ht1, ht2⟩ := exists_smul_of_isometry_det_one hdimW hf hf' hp
+    (specP d.QW y : (Fin d.m → F) →ₗ[F] (Fin d.m → F)) (specP_isometry y) (det_specP y)
+  -- `y = c' h(t)`
+  have hPy : specP d.QW y = specP d.QW (h t) := by
+    apply LinearEquiv.toLinearMap_injective
+    apply bW.ext
+    intro i
+    fin_cases i
+    · simp only [Fin.zero_eta, hb0, LinearEquiv.coe_coe]
+      rw [show specP d.QW y f = _ from ht1, hh, specP_hypGSpin, hp', hff]
+      simp only [one_smul, zero_smul, smul_zero, add_zero]
+      module
+    · simp only [Fin.mk_one, hb1, LinearEquiv.coe_coe]
+      rw [show specP d.QW y f' = _ from ht2, hh, specP_hypGSpin, hff', hp]
+      simp only [one_smul, zero_smul, smul_zero, add_zero]
+      module
+  have hker : y * (h t)⁻¹ ∈ (scalarGSpin d.QW).range := by
+    rw [← ker_specP d.nondeg, MonoidHom.mem_ker, map_mul, map_inv, hPy, mul_inv_cancel]
+  obtain ⟨c', hc'⟩ := hker
+  refine ⟨c', h t, hTS (hδT ?_), ?_⟩
+  · -- `t` is near `1`
+    have htr : τ (d.incl y) - τ 1 = (t : F) + ((t : F))⁻¹ - 2 := by
+      have e1 : τ (d.incl y) = ((t⁻¹ : Fˣ) : F) + (t : F) + Module.finrank F d.Z := by
+        rw [hτ]
+        simp only
+        rw [trace_specP_incl, LinearMap.trace_eq_matrix_trace F bW, Matrix.trace_fin_two]
+        simp only [LinearMap.toMatrix_apply, hb0, hb1, ht1, ht2,
+          map_smul]
+        rw [show f = bW 0 from hb0.symm, show f' = bW 1 from hb1.symm]
+        simp [Module.Basis.repr_self]
+      have e2 : τ 1 = 2 + Module.finrank F d.Z := by
+        have e3 : Module.finrank F d.V = Module.finrank F (Fin d.m → F) + Module.finrank F d.Z :=
+          Module.finrank_prod
+        simp [hτ, ← Module.End.one_eq_id, e3, hdimW]
+      rw [e1, e2, Units.val_inv_eq_inv_val]; ring
+    have hlt : ‖(t : F) + ((t : F))⁻¹ - 2‖ < r := by
+      rw [← htr, ← hτinv (d.incl y) c b]; exact hyM
+    rw [Metric.mem_ball, dist_eq_norm]
+    exact norm_sub_one_lt_of_norm_add_inv_sub_two_lt t.ne_zero hδ hlt
+  · rw [hc', mul_assoc, inv_mul_cancel, mul_one]
+
 
 -- one proof assembling the reductions below (many `group` identities); it needs about twice the
 -- default budget
@@ -80,7 +248,7 @@ set_option maxHeartbeats 400000 in
 theorem exists_descentDomain_core {x : ↥(GSpin d.QW)}
     (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
     (hss : IsSS F (((x : (CliffordAlgebra d.QW)ˣ)) : CliffordAlgebra d.QW))
-    (hW : ¬ IsHypPlane d.QW) (hW' : ¬ IsHypPlane (d.restrictFix x hx).QW)
+    (hW : ¬ IsHypPlane d.QW)
     {N : Set ↥(GSpin d.QW)} (hN : N ∈ 𝓝 x) {N' : Set ↥(d.restrictFix x hx).G}
     (hN' : N' ∈ 𝓝 (1 : ↥(d.restrictFix x hx).G)) :
     ∃ (ω' : Set ↥(d.restrictFix x hx).G) (U : Set ↥(GSpin d.QW)),
@@ -145,9 +313,24 @@ theorem exists_descentDomain_core {x : ↥(GSpin d.QW)}
   have hAB : A ×ˢ B ⊆ _ := fun p hp => hAB₁ ⟨hp.1, hBB₁ hp.2⟩
   obtain ⟨U, hxU, hUcl, hUo, hUoT, hUsc, hUW1, hUfix, hUred⟩ :=
     d.exists_isClosed_centralizerDomain_torusOf hss hW (inter_mem hB hUw)
-  have hN'c : (d.restrictFix x hx).fst ⁻¹' (A ∩ U'w) ∈ 𝓝 (1 : ↥(d.restrictFix x hx).G) :=
-    (d.restrictFix x hx).continuous_fst.continuousAt.preimage_mem_nhds
-      (by rw [map_one]; exact inter_mem hA hU'w)
+  -- when `W'_x` is a hyperbolic plane, the `GSpin(V'_x)` component controls `y'` modulo scalars
+  obtain ⟨M, hM, hMp⟩ : ∃ M ∈ 𝓝 (1 : ↥(GSpin (d.restrictFix x hx).QV)),
+      IsHypPlane (d.restrictFix x hx).QW → ∀ (y : ↥(GSpin (d.restrictFix x hx).QW)) (c : Fˣ)
+        (b : ↥(GSpin (d.restrictFix x hx).QV)),
+        (scalarGSpin _ c)⁻¹ * (b * (d.restrictFix x hx).incl y * b⁻¹) ∈ M →
+          ∃ (c' : Fˣ) (z : ↥(GSpin (d.restrictFix x hx).QW)), z ∈ A ∩ U'w ∧
+            y = scalarGSpin _ c' * z := by
+    by_cases hW' : IsHypPlane (d.restrictFix x hx).QW
+    · obtain ⟨M, hM, h⟩ :=
+        (d.restrictFix x hx).exists_nhds_incl_conj_of_isHypPlane hW' (inter_mem hA hU'w)
+      exact ⟨M, hM, fun _ => h⟩
+    · exact ⟨Set.univ, univ_mem, fun h => absurd h hW'⟩
+  have hN'c : (d.restrictFix x hx).fst ⁻¹' (A ∩ U'w) ∩ (d.restrictFix x hx).snd ⁻¹' M ∈
+      𝓝 (1 : ↥(d.restrictFix x hx).G) :=
+    inter_mem ((d.restrictFix x hx).continuous_fst.continuousAt.preimage_mem_nhds
+      (by rw [map_one]; exact inter_mem hA hU'w))
+      ((d.restrictFix x hx).continuous_snd.continuousAt.preimage_mem_nhds
+      (by rw [map_one]; exact hM))
   obtain ⟨ω', hω'cl, h1ω', hsmall, htw⟩ :=
     d.exists_twistStable_invariantClopen hx (inter_mem hN'c hN')
   -- elements of `ω'` on the diagonal: `y' = b (c z) b⁻¹` with `z` near `1`
@@ -155,14 +338,30 @@ theorem exists_descentDomain_core {x : ↥(GSpin d.QW)}
       (c : Fˣ), z ∈ A ∩ U'w ∧ y' = b * (scalarGSpin _ c * z) * b⁻¹ := by
     intro y' hy'
     obtain ⟨⟨a, ha⟩, b₀, hab⟩ := hsmall _ hy'
-    obtain ⟨⟨p₁, p₂⟩, ⟨hp₁, -⟩, rfl⟩ := Subgroup.mem_map.1 ha
+    obtain ⟨⟨p₁, p₂⟩, ⟨hp₁, hp₂⟩, rfl⟩ := Subgroup.mem_map.1 ha
+    by_cases hW' : IsHypPlane (d.restrictFix x hx).QW
+    · -- `W'_x` a hyperbolic plane: read `y'` off the `GSpin(V'_x)` component, `V'_x` not being
+      -- a hyperbolic plane (`dim V'_x = 2 + dim Z ≥ 3`)
+      have hV' : ¬ IsHypPlane (d.restrictFix x hx).QV := fun h => by
+        have h1 := h.1
+        have h2 := hW'.1
+        simp only [GGPData.V, Module.finrank_prod, Module.finrank_fin_fun] at h1 h2
+        omega
+      change p₂ ∈ splitCentralGSpin _ at hp₂
+      unfold splitCentralGSpin at hp₂
+      simp only [hV', ↓reduceIte] at hp₂
+      obtain ⟨c, rfl⟩ := hp₂
+      have h := hab.1.2
+      simp only [Set.mem_preimage, map_mul, map_inv] at h
+      obtain ⟨c', z, hz, rfl⟩ := hMp hW' y' c _ h
+      exact ⟨1, z, c', hz, by group⟩
     change p₁ ∈ splitCentralGSpin _ at hp₁
     unfold splitCentralGSpin at hp₁
     simp only [hW', ↓reduceIte] at hp₁
     obtain ⟨c, rfl⟩ := hp₁
     have hz : (scalarGSpin _ c)⁻¹ * ((d.restrictFix x hx).fst b₀ * y' *
         ((d.restrictFix x hx).fst b₀)⁻¹) ∈ A ∩ U'w := by
-      have h := hab.1
+      have h := hab.1.1
       simp only [Set.mem_preimage, map_mul, map_inv] at h
       exact h
     refine ⟨((d.restrictFix x hx).fst b₀)⁻¹, _, c, hz, ?_⟩

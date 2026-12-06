@@ -294,12 +294,10 @@ Differences from the printed statement:
 * printed: `Ω_x` completely `Z_G(x)(F)`-invariant; here `U` is `F^×`-stable and invariant under
   `{g : g x g⁻¹ = ± x}`, since classes are taken modulo scalars;
 * `W` is not a hyperbolic plane: that case is treated separately
-  (`tendsto_mGeomS_of_isHypPlane_W`);
-* `W'_x` is not a hyperbolic plane: a restriction, to be removed (it occurs, e.g. for `W` a
-  hyperbolic plane plus an anisotropic plane `E` and `x` a nontrivial rotation of `E`). -/
+  (`tendsto_mGeomS_of_isHypPlane_W`). -/
 theorem exists_descentDomain
     (hss : IsSS F (((x : (CliffordAlgebra d.QW)ˣ)) : CliffordAlgebra d.QW))
-    (hW : ¬ IsHypPlane d.QW) (hW' : ¬ IsHypPlane (d.restrictFix x hx).QW)
+    (hW : ¬ IsHypPlane d.QW)
     {N : Set ↥(GSpin d.QW)} (hN : N ∈ 𝓝 x) {N' : Set ↥(d.restrictFix x hx).G}
     (hN' : N' ∈ 𝓝 (1 : ↥(d.restrictFix x hx).G)) :
     ∃ (ω' : Set ↥(d.restrictFix x hx).G) (U : Set ↥(GSpin d.QW)) (Ω : Set ↥d.G),
@@ -350,7 +348,7 @@ theorem exists_descentDomain
       (∀ z ∈ ω', ∃ (a : ↥(d.restrictFix x hx).AG) (b : ↥(d.restrictFix x hx).G),
         (a : ↥(d.restrictFix x hx).G)⁻¹ * (b * z * b⁻¹) ∈ N') := by
   obtain ⟨ω', U, hω', h1ω', hxU, hUcl, hUo, hUoT, hUsc, hUpm, hUfix, hrig, htw, htr, hUZ, hUred,
-    hsm⟩ := d.exists_descentDomain_core hx hss hW hW' hN hN'
+    hsm⟩ := d.exists_descentDomain_core hx hss hW hN hN'
   obtain ⟨Ω, hΩ, hxΩ, hcov⟩ := d.exists_invariantClopen_covering hx hss hW hxU hUoT hω'.1 h1ω'
   exact ⟨ω', U, Ω, hω', h1ω', hxU, hUcl, hUo, hUoT, hUsc, hUpm, hΩ, hxΩ, hUfix, hcov, hrig, htw,
     htr, hUZ, hUred, hsm⟩
