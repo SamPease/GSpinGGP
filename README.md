@@ -64,9 +64,13 @@ As of November 2026:
   groups (see below), plus some smaller lemmas. A `sorry` is a step this project still owes.
 - Results from the literature are assumed as `axiom`s in `GSpinGGP/Literature/`, each with a
   docstring citing its source; they are where the formalization stops, and are not meant to be
-  proved here. `local_ggp` uses 32 of the 33. All of them enter through its non-archimedean case
-  `local_ggp_of_isUltrametricDist`. The other one is `exists_iwasawaPair_xi_sq_integrable`
-  (Waldspurger 2003, Lemme II.1.5), intended as an input of the estimates of Thesis Ch. 8 and 10.
+  proved here. `local_ggp` uses 32 of the 35. All of them enter through its non-archimedean case
+  `local_ggp_of_isUltrametricDist`. The other three are `exists_iwasawaPair_xi_sq_integrable`
+  (Waldspurger 2003, Lemme II.1.5), intended as an input of the estimates of Thesis Ch. 8 and 10,
+  `bp_sqrt_weylDiscLie_mul_locallyBounded` (Beuzart-Plessis, Prop 4.1.1(ii), Lie-algebra half),
+  an input of the Lie-algebra step of Thesis Prop 12.1.1(i), and `hc_exists_isOrbitMeasure_isJHat`
+  (existence of the orbit measures and of the functions `ĵ(O, ·)`, below), an input of the
+  semisimple descent step of Thesis Prop 12.1.1(i).
   `waldspurger2010_lemme_6_1_exists_thetaF` (Waldspurger's `θ_f` on `so(V)`) enters through the
   descent when `W` is a hyperbolic plane (`exists_isThetaFW1_of_hypW`, `exists_hypW_descent`).
   `tits_iwasawa_specialStab` (the Iwasawa decomposition for a special maximal compact subgroup
@@ -85,7 +89,7 @@ As of November 2026:
   stated without proof in their sources).
   A *derived* axiom is a short, explicit combination of such statements, or a printed statement
   whose hypotheses are checked for our object in the docstring only; the docstring quotes the
-  ingredients and gives the steps. 17 of the 33 are derived (`scripts/derived-axioms.txt`).
+  ingredients and gives the steps. 19 of the 35 are derived (`scripts/derived-axioms.txt`).
   They are the three on Galois cohomology (applied to groups of `F̄`-points whose description as algebraic
   groups, and for Kottwitz's lemma as a fundamental maximal torus, is argued in the docstring);
   `jantzen_finrank_soCentMat_ge` (four statements of Jantzen combined);
@@ -107,6 +111,10 @@ As of November 2026:
   `bp_sqrt_weylDisc_mul_locallyBounded` (BP's local boundedness of `(D^G)^{1/2} θ`, stated for
   connected reductive groups; that a quasi-character in our sense is one in BP's is checked in
   the docstring);
+  `bp_sqrt_weylDiscLie_mul_locallyBounded` (the Lie-algebra half of the same statement, for
+  `𝔤 = gspin(W) × gspin(V)`, applied to a quasi-character on `𝔤⁰ = so(W) ⊕ so(V)` extended to
+  `𝔤 = 𝔷 ⊕ 𝔤⁰` invariantly under the centre `𝔷`; that the extension is a quasi-character in BP's
+  sense, and the identification of `D^G` on `𝔤⁰`, are checked in the docstring);
   `weyl_integration_exists` (the Weyl integration formula as printed by Beuzart-Plessis, without
   proof, for connected reductive groups, for some Haar measures on the maximal tori, together with
   the finiteness of each torus term of its right side for `|f|`, which is the formula for `|f|`
@@ -147,14 +155,22 @@ As of November 2026:
   with the identifications of `cartier_admissible_leviQuot` for `P` and `P/U`, and the
   identification of `ParIndData.smoothInd` with the source's normalized induction written in the
   docstring). The irreducibility of `σ^∞` for an irreducible unitary `σ` of the Levi quotient,
-  needed to apply it, is proved.
+  needed to apply it, is proved;
+  `hc_exists_isOrbitMeasure_isJHat` (for every nilpotent orbit of the centralizer `𝔤_x` of a
+  semisimple `x`, the Kirillov-normalized orbit measure of Beuzart-Plessis §1.6 exists, and its
+  Fourier transform is a locally integrable function, continuous on the regular set: Ranga Rao's
+  and Deligne's theorem as quoted by Harish-Chandra, 1999, p. 3, with Harish-Chandra's Thm 4.4;
+  that Beuzart-Plessis's measure satisfies the chart normalization of `IsOrbitMeasure`, and that
+  `G_x` is connected reductive, are identifications written in the docstring).
   Two verbatim axioms say slightly more than uniqueness: `germ_unique` and `germLie_unique_SO`
   (Harish-Chandra's linear independence of the `μ̂_O`, read as uniqueness of the germ coefficients
   on regular nilpotent orbits) imply that each regular nilpotent orbit carries an orbit measure
   and a function `ĵ(O, ·)` in the normalization used here, because `ĵ(O, ·)` is defined as `0`
   when no such measure exists and the coefficients would then not be unique. This existence is
   part of Harish-Chandra's theory (his statement presupposes `μ_O` and `μ̂_O`); it is not
-  constructed here, and `GGPData.exists_isOrbitMeasure_isJHat_of_mem_nilReg` uses it.
+  constructed here, and `GGPData.exists_isOrbitMeasure_isJHat_of_mem_nilReg` uses it. For the
+  group centralizers `G_x` and all nilpotent orbits, existence is the derived axiom
+  `hc_exists_isOrbitMeasure_isJHat`.
   The axioms on characters (Harish-Chandra, Beuzart-Plessis) and on multiplicity one (Pan Yan) are
   stated, as in their sources, for irreducible admissible smooth representations; the exception is
   `rodier_germ_one` (Rodier, Mœglin–Waldspurger), which is still stated for irreducible tempered
