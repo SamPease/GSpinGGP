@@ -51,11 +51,13 @@ Let `c` be the expansion of `θ` at `y`.  Write `𝔤_y = 𝔷 ⊕ 𝔤⁰_y`; n
 (`isRegularSS_central_add_of_isRegularSS_in`) and `ĵ_{𝔤_y}(T O', Y) = ĵ_{𝔤⁰_X}(O', Y)`
 (`jHat_eq_of_central`, with orbit measures and `ĵ` on `𝔤⁰_X` from
 `exists_isOrbitMeasure_isJHat_lieGrpCentralizer_lieZero`).  Hence
-`θ_ω(X + Y) = θ(y e^Y) = Σ_O c_O ĵ_{𝔤_y}(O, Y) = Σ_{O'} c_{T O'} ĵ_{𝔤⁰_X}(O', Y)`. -/
-theorem exists_nhds_hasGermExpansionLie_liftLie :
+`θ_ω(X + Y) = θ(y e^Y) = Σ_O c_O ĵ_{𝔤_y}(O, Y) = Σ_{O'} c_{T O'} ĵ_{𝔤⁰_X}(O', Y)`.
+
+The neighbourhood `ω₀` does not depend on the character `ψ`. -/
+theorem exists_nhds_forall_hasGermExpansionLie_liftLie :
     ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ (ω : Set ↥d.lieZero) (Ω₀ : Set ↥d.G),
       d.IsLieDescentNbhd ω Ω₀ → d.IsConjSmall ω₀ ω →
-      ∀ θ : ↥d.G → ℂ, IsQuasiCharacter d.G d.lie d.bilin ψ θ →
+      ∀ (ψ : NontrivialAddChar F) (θ : ↥d.G → ℂ), IsQuasiCharacter d.G d.lie d.bilin ψ θ →
       ∀ X ∈ ω, IsSS F ((X : ↥d.lieZero) : d.ambient) →
         ∃ c, HasGermExpansionLie d.G d.lieZero d.bilin ψ (d.liftLie ω θ) (X : d.ambient) c := by
   classical
@@ -64,7 +66,7 @@ theorem exists_nhds_hasGermExpansionLie_liftLie :
   obtain ⟨Ua, hUa, hadd⟩ := expA_add_of_commute F (A := d.ambient)
   obtain ⟨Us, hUs, hssexp⟩ := exists_nhds_isSS_expA F (A := d.ambient)
   refine ⟨Uc ∩ Ua ∩ Us, inter_mem (inter_mem hUc hUa) hUs,
-    fun ω Ω₀ hω hsmall θ hθ X hXω hXss => ?_⟩
+    fun ω Ω₀ hω hsmall ψ θ hθ X hXω hXss => ?_⟩
   obtain ⟨eh, heh⟩ := hω.exp_homeo
   obtain ⟨g₀, X₁, hX₁, hXg⟩ := hsmall X hXω
   set u : d.ambientˣ := (g₀ : d.ambientˣ)
@@ -193,6 +195,18 @@ theorem exists_nhds_hasGermExpansionLie_liftLie :
   rw [h0Y] at key
   rw [show T O' = E (C O') from rfl, key]
   exact jHat_nilOrbitCongr hG.symm h𝔪 d.bilin ψ O' _
+
+/-- **Local expansions of `θ_ω` at semisimple points of `ω`** for a fixed character `ψ`
+(`exists_nhds_forall_hasGermExpansionLie_liftLie`; Thesis Prop 12.1.1, BP Astérisque 418,
+Prop 11.2.1, proof). -/
+theorem exists_nhds_hasGermExpansionLie_liftLie :
+    ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ (ω : Set ↥d.lieZero) (Ω₀ : Set ↥d.G),
+      d.IsLieDescentNbhd ω Ω₀ → d.IsConjSmall ω₀ ω →
+      ∀ θ : ↥d.G → ℂ, IsQuasiCharacter d.G d.lie d.bilin ψ θ →
+      ∀ X ∈ ω, IsSS F ((X : ↥d.lieZero) : d.ambient) →
+        ∃ c, HasGermExpansionLie d.G d.lieZero d.bilin ψ (d.liftLie ω θ) (X : d.ambient) c := by
+  obtain ⟨ω₀, hω₀, h⟩ := d.exists_nhds_forall_hasGermExpansionLie_liftLie
+  exact ⟨ω₀, hω₀, fun ω Ω₀ hω hsmall θ hθ => h ω Ω₀ hω hsmall ψ θ hθ⟩
 
 /-- **Thesis (12.1.13)** for `θ_ω = liftLie ω θ`, unconditionally: for a small descent
 neighbourhood `ω` and `θ ∈ QC(G(F), χ)` vanishing on the regular set off `A_G(F)·Ω₀`,
