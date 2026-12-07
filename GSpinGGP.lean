@@ -203,6 +203,7 @@ import GSpinGGP.TraceFormula.JHatCentralRestrict
 import GSpinGGP.TraceFormula.GermExp
 import GSpinGGP.TraceFormula.JHatLieZeroExists
 import GSpinGGP.TraceFormula.LieGermLift
+import GSpinGGP.TraceFormula.LieTransfer
 import GSpinGGP.TraceFormula.LieStepAssembly
 import GSpinGGP.TraceFormula.CentralCharKer
 import GSpinGGP.TraceFormula.CentreLie
