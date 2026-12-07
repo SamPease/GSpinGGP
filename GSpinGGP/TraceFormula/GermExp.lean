@@ -176,21 +176,19 @@ theorem eventually_centralChar_expA_cenAlg (χ : CentralCharOn d) :
       (((a : ↥d.G) : d.ambientˣ) : d.ambient) = expA F (d.cenAlg w) → χ.toHom a = 1 :=
   (d.continuous_cenAlg.tendsto' 0 0 (map_zero _)).eventually (d.eventually_centralChar_expA χ)
 
-variable (ψ : NontrivialAddChar F)
-
 /-- **Transport of local expansions from `X ∈ 𝔤⁰` to `y = e^X ∈ G`** (Thesis §12.4; BP §4.1).
-There is a neighbourhood `ω₀` of `0` such that: let `θ` on `G(F)` be `χ`-equivariant under
-`A_G(F)`, `θ'` on `𝔤⁰(F)` with `θ(g) = θ'(X')` whenever `X' ∈ ω` is regular and `g = e^{X'}`
-(`ω ⊆ 𝔤⁰(F)` open), `X ∈ ω` semisimple and conjugate to an element of `ω₀`, `c'` a local
-expansion of `θ'` at `X`, and `y = e^X`.  Then any `c` on `Nil(𝔤_y)` with finite support whose
-expansion agrees with that of `c'` under `Y ↦ Y₀ = Y − z(Y)` (`z(Y)` the `𝔷`-component) is a local
-expansion of `θ` at `y`.
+There is a neighbourhood `ω₀` of `0` (independent of the additive character `ψ`) such that: let `θ`
+on `G(F)` be `χ`-equivariant under `A_G(F)`, `θ'` on `𝔤⁰(F)` with `θ(g) = θ'(X')` whenever `X' ∈ ω`
+is regular and `g = e^{X'}` (`ω ⊆ 𝔤⁰(F)` open), `X ∈ ω` semisimple and conjugate to an element of
+`ω₀`, `c'` a local expansion of `θ'` at `X`, and `y = e^X`.  Then any `c` on `Nil(𝔤_y)` with finite
+support whose expansion agrees with that of `c'` under `Y ↦ Y₀ = Y − z(Y)` (`z(Y)` the
+`𝔷`-component) is a local expansion of `θ` at `y`.
 
 For `Y ∈ 𝔤_y` small and regular, `Y = z + Y₀` with `z ∈ 𝔷`, `Y₀ ∈ 𝔤⁰_X` regular in `𝔤⁰_X`;
 `y e^Y = e^z e^{X + Y₀}` with `e^z ∈ A_G(F)` and `χ(e^z) = 1`, and `X + Y₀ ∈ ω` is regular in
 `𝔤⁰`, so `θ(y e^Y) = θ'(X + Y₀) = Σ c'_{O'} ĵ(O', Y₀)`. -/
-theorem exists_nhds_hasGermExpansion_of_lie (χ : CentralCharOn d) :
-    ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ (ω : Set ↥d.lieZero), IsOpen ω →
+theorem exists_nhds_forall_hasGermExpansion_of_lie (χ : CentralCharOn d) :
+    ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ (ψ : NontrivialAddChar F) (ω : Set ↥d.lieZero), IsOpen ω →
       ∀ (θ : ↥d.G → ℂ) (θ' : ↥d.lieZero → ℂ),
         (∀ X ∈ ω, IsRegularSS d.lieZero (X : d.ambient) → ∀ (a : ↥d.AG) (g : ↥d.G),
           ((g : d.ambientˣ) : d.ambient) = expA F ((X : ↥d.lieZero) : d.ambient) →
@@ -216,7 +214,7 @@ theorem exists_nhds_hasGermExpansion_of_lie (χ : CentralCharOn d) :
   letI := isTopologicalRing_of_moduleTopology F d.ambient
   obtain ⟨Uc, hUc, hcomm⟩ := exists_nhds_commute_expA_conj_iff F (A := d.ambient)
   obtain ⟨Ua, hUa, hadd⟩ := expA_add_of_commute F (A := d.ambient)
-  refine ⟨Uc ∩ Ua, inter_mem hUc hUa, fun ω hω θ θ' hθχ hθθ' X hXω hXss u X₁ hX₁ hXu c' hc' y hy
+  refine ⟨Uc ∩ Ua, inter_mem hUc hUa, fun ψ ω hω θ θ' hθχ hθθ' X hXω hXss u X₁ hX₁ hXu c' hc' y hy
     c hcfin hmatch => ?_⟩
   set Xa : d.ambient := ((X : ↥d.lieZero) : d.ambient) with hXa
   set ya : d.ambient := ((y : d.ambientˣ) : d.ambient) with hya
@@ -332,6 +330,37 @@ theorem exists_nhds_hasGermExpansion_of_lie (χ : CentralCharOn d) :
     hθθ' ⟨Xa + Y₀, hXY0⟩ (hNω hXY0) hXY0reg g' hg',
     hexp' Y₀ hNω' hY0m hY0reg ⟨Xa + Y₀, hXY0⟩ rfl]
   exact (hmatch Y hY hYreg).symm
+
+variable (ψ : NontrivialAddChar F)
+
+/-- **Transport of local expansions from `X ∈ 𝔤⁰` to `y = e^X ∈ G`** for a fixed additive character
+`ψ` (`exists_nhds_forall_hasGermExpansion_of_lie`; Thesis §12.4; BP §4.1). -/
+theorem exists_nhds_hasGermExpansion_of_lie (χ : CentralCharOn d) :
+    ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ (ω : Set ↥d.lieZero), IsOpen ω →
+      ∀ (θ : ↥d.G → ℂ) (θ' : ↥d.lieZero → ℂ),
+        (∀ X ∈ ω, IsRegularSS d.lieZero (X : d.ambient) → ∀ (a : ↥d.AG) (g : ↥d.G),
+          ((g : d.ambientˣ) : d.ambient) = expA F ((X : ↥d.lieZero) : d.ambient) →
+          θ ((a : ↥d.G) * g) = (((χ.toHom a)⁻¹ : Circle) : ℂ) * θ g) →
+        (∀ X ∈ ω, IsRegularSS d.lieZero (X : d.ambient) → ∀ g : ↥d.G,
+          ((g : d.ambientˣ) : d.ambient) = expA F ((X : ↥d.lieZero) : d.ambient) → θ g = θ' X) →
+        ∀ X ∈ ω, IsSS F ((X : ↥d.lieZero) : d.ambient) →
+        ∀ (u : d.ambientˣ), ∀ X₁ ∈ ω₀,
+          ((X : ↥d.lieZero) : d.ambient) = (u : d.ambient) * X₁ * ((u⁻¹ : d.ambientˣ) : d.ambient) →
+        ∀ c', HasGermExpansionLie d.G d.lieZero d.bilin ψ θ' (X : d.ambient) c' →
+        ∀ y : ↥d.G, ((y : d.ambientˣ) : d.ambient) = expA F ((X : ↥d.lieZero) : d.ambient) →
+        ∀ c : NilOrbit (grpCentralizer d.G y)
+            (lieCentralizer d.lie ((y : d.ambientˣ) : d.ambient)) → ℂ,
+          (Function.support c).Finite →
+          (∀ Y ∈ lieCentralizer d.lie ((y : d.ambientˣ) : d.ambient),
+            IsRegularSS (lieCentralizer d.lie ((y : d.ambientˣ) : d.ambient)) Y →
+            ∑ᶠ O, c O * jHat (grpCentralizer d.G y)
+                (lieCentralizer d.lie ((y : d.ambientˣ) : d.ambient)) d.bilin ψ O Y =
+              ∑ᶠ O', c' O' * jHat (lieGrpCentralizer d.G (X : d.ambient))
+                (lieCentralizer d.lieZero (X : d.ambient)) d.bilin ψ O'
+                (Y - d.cenAlg (d.cenCoord Y))) →
+          HasGermExpansion d.G d.lie d.bilin ψ θ y c := by
+  obtain ⟨ω₀, hω₀, h⟩ := d.exists_nhds_forall_hasGermExpansion_of_lie χ
+  exact ⟨ω₀, hω₀, h ψ⟩
 
 
 omit ψ in
