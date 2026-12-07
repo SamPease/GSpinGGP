@@ -23,7 +23,8 @@ of `torusOf_fixMap_mul_gen`.
   `(μ(T') ⊔ S)(F)/A(F)` is compact iff `T'(F)/A'(F)` is (open mapping theorem).
 * `exists_continuousMulEquiv_torusQuot_fixMap_sup`: if both factors are compact, the map is an
   isomorphism of topological groups carrying the product of the probability Haar measures to the
-  probability Haar measure; `integral_torusQuot_fixMap_sup` is the integral form.
+  probability Haar measure; `integral_torusQuot_fixMap_sup` and
+  `integrable_torusQuot_fixMap_sup_iff` are the integral and integrability forms.
 * `isGammaElt_fixMap_mul_iff`: `μ(y') u ∈ Γ(G,H)` iff `y' ∈ Γ(G'_x,H'_x)`, for `u ∈ Γ(G,H) ∩ T_x`
   with `W'_u = W'_x` and `G_{μ(y')u} ⊆ G_x`.
 
@@ -298,6 +299,64 @@ theorem integral_torusQuot_fixMap_sup (T' : Subgroup ↥(GSpin (d.restrictFix x 
   obtain ⟨p, q⟩ := pq
   set k : ↥K := ⟨GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg (Quotient.out p : ↥T') *
     (Quotient.out q : ↥S), Subgroup.mul_mem_sup ⟨_, (Quotient.out p).2, rfl⟩ (Quotient.out q).2⟩
+  have hk : e (p, q) = (k : d.TorusQuot K) := by
+    conv_lhs => rw [← QuotientGroup.out_eq' p, ← QuotientGroup.out_eq' q]
+    exact he _ _
+  have h := QuotientGroup.leftRel_apply.mp
+    (Quotient.exact (hk.symm.trans (QuotientGroup.out_eq' (e (p, q))).symm))
+  obtain ⟨c, hc⟩ := Subgroup.mem_subgroupOf.mp h
+  have hout : ((Quotient.out (e (p, q)) : ↥K) : ↥(GSpin d.QW)) =
+      (k : ↥(GSpin d.QW)) * scalarGSpin d.QW c := by
+    rw [hc]
+    simp only [Subgroup.coe_mul, Subgroup.coe_inv, mul_inv_cancel_left]
+  change f ((Quotient.out (e (p, q)) : ↥K) : ↥(GSpin d.QW)) = f (k : ↥(GSpin d.QW))
+  rw [hout, hf]
+
+/-- **Integrability on `(μ(T') ⊔ S)(F)/A(F)` iff on `T'(F)/A'(F) × S(F)/A(F)`** (both compact,
+`S ≤ T_x`), for a scalar-invariant function `f`: transport along the homeomorphism and measure
+equivalence `exists_continuousMulEquiv_torusQuot_fixMap_sup`
+(`MeasurableEmbedding.integrable_map_iff`). -/
+theorem integrable_torusQuot_fixMap_sup_iff (T' : Subgroup ↥(GSpin (d.restrictFix x hx).QW))
+    {S : Subgroup ↥(GSpin d.QW)} (hS : S ≤ d.torusOf x)
+    [CompactSpace ((d.restrictFix x hx).TorusQuot T')] [CompactSpace (d.TorusQuot S)]
+    {E : Type*} [NormedAddCommGroup E] (f : ↥(GSpin d.QW) → E)
+    (hf : ∀ g (c : Fˣ), f (g * scalarGSpin d.QW c) = f g) :
+    letI : MeasurableSpace ((d.restrictFix x hx).TorusQuot T') := borel _
+    letI : MeasurableSpace (d.TorusQuot S) := borel _
+    letI : MeasurableSpace
+        (d.TorusQuot (T'.map (GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg) ⊔ S)) :=
+      borel _
+    haveI : BorelSpace ((d.restrictFix x hx).TorusQuot T') := ⟨rfl⟩
+    haveI : BorelSpace (d.TorusQuot S) := ⟨rfl⟩
+    haveI : BorelSpace
+        (d.TorusQuot (T'.map (GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg) ⊔ S)) := ⟨rfl⟩
+    Integrable (fun q => f (Quotient.out q :
+        ↥(T'.map (GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg) ⊔ S)))
+      (probHaar
+        (d.TorusQuot (T'.map (GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg) ⊔ S))) ↔
+      Integrable (fun pq => f (GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg
+          (Quotient.out pq.1 : ↥T') * (Quotient.out pq.2 : ↥S)))
+        ((probHaar ((d.restrictFix x hx).TorusQuot T')).prod (probHaar (d.TorusQuot S))) := by
+  set K := T'.map (GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg) ⊔ S
+  let _ : MeasurableSpace ((d.restrictFix x hx).TorusQuot T') := borel _
+  have _ : BorelSpace ((d.restrictFix x hx).TorusQuot T') := ⟨rfl⟩
+  let _ : MeasurableSpace (d.TorusQuot S) := borel _
+  have _ : BorelSpace (d.TorusQuot S) := ⟨rfl⟩
+  let _ : MeasurableSpace (d.TorusQuot K) := borel _
+  have _ : BorelSpace (d.TorusQuot K) := ⟨rfl⟩
+  have := subgroup_secondCountableTopology F (CliffordAlgebra d.QW) (GSpin d.QW)
+  have := subgroup_secondCountableTopology F (CliffordAlgebra (d.restrictFix x hx).QW)
+    (GSpin (d.restrictFix x hx).QW)
+  have : SecondCountableTopology ↥T' := IsEmbedding.subtypeVal.secondCountableTopology
+  have : SecondCountableTopology ↥S := IsEmbedding.subtypeVal.secondCountableTopology
+  obtain ⟨e, he, hmap⟩ := d.exists_continuousMulEquiv_torusQuot_fixMap_sup hx T' hS
+  have hme : MeasurableEmbedding e := e.toHomeomorph.measurableEmbedding
+  rw [← hmap, hme.integrable_map_iff]
+  refine integrable_congr (Filter.Eventually.of_forall fun pq => ?_)
+  obtain ⟨p, q⟩ := pq
+  set k : ↥K := ⟨GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg (Quotient.out p : ↥T') *
+    (Quotient.out q : ↥S),
+    Subgroup.mul_mem_sup ⟨_, (Quotient.out p).property, rfl⟩ (Quotient.out q).property⟩
   have hk : e (p, q) = (k : d.TorusQuot K) := by
     conv_lhs => rw [← QuotientGroup.out_eq' p, ← QuotientGroup.out_eq' q]
     exact he _ _
