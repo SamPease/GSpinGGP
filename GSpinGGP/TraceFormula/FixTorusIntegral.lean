@@ -33,6 +33,12 @@ Lemma 6.5.4 and Prop 12.1.1; BP Astérisque 418, Lemma 11.1.1 and (11.2.11)).
   integrand is integrable (by transporting `isTorusIntegrable_of_mem_QC` along the quotient
   isomorphism and cutting off to an open product set), giving the iterated integral identity without
   an `Integrable` hypothesis.
+* `isGammaElt_and_torusOf_eq_of_isGammaElt_fixMap_mul_sup`,
+  `gammaIntegrand_fixMap_mul_sup_eq_zero_of_not`, `ite_cutoff_gammaIntegrand_fixMap_mul_sup_eq`,
+  `integral_torusQuot_domain_gammaIntegrand_fixMap_mul_sup_eq_torusIntegral`,
+  `integral_torusQuot_descentDomain_gammaIntegrand_fixMap_mul_sup_eq_torusIntegral`: the `d`-side
+  integrand on `μ(T') ⊔ S` vanishes off `{b ∈ Γ(G,H), T_b = S}`, removing that condition from the
+  `d`-side cut-off.
 -/
 
 noncomputable section
@@ -568,6 +574,172 @@ theorem integral_torusQuot_gammaIntegrand_fixMap_mul_sup_eq_torusIntegral
   exact d.integral_prod_eq_integral_torusIntegral hx ψ ω' T' S U s
     (d.integrable_prod_gammaIntegrand_fixMap_mul_sup hx ψ hxss hθ ω' hω'o hω'c hω' T' hT' S hS
       U hUoT hU hfU hdomU hs)
+
+/-- **`b ∈ Γ(G,H)` and `T_b = S` whenever `μ(a) b ∈ Γ(G,H)` with `T_{μ(a) b} = μ(T') ⊔ S`**,
+for `S ≤ T_x` containing the scalars and `b ∈ S` with `W'_b = W'_x` (Thesis §6.5, proof of
+Lemma 6.5.4; BP Astérisque 418, Lemma 11.1.1, pp. 236–237): `T_b = S`
+(`torusOf_eq_of_torusOf_fixMap_mul_eq`), `b` is semisimple (`isSS_of_mem_torusOf`),
+`T_b ≤ T_{μ(a) b}` is commutative, and `T_b(F)/A(F)` is compact
+(`compactSpace_torusQuot_of_le`). -/
+theorem isGammaElt_and_torusOf_eq_of_isGammaElt_fixMap_mul_sup
+    (T' : Subgroup ↥(GSpin (d').QW)) {S : Subgroup ↥(GSpin d.QW)} (hS : S ≤ d.torusOf x)
+    (hSsc : ∀ c : Fˣ, scalarGSpin d.QW c ∈ S) (a : ↥(GSpin (d').QW))
+    {b : ↥(GSpin d.QW)} (hb : b ∈ S) (hfb : fixedSub b = fixedSub x)
+    (hyΓ : d.IsGammaElt (μ a * b)) (hTy : d.torusOf (μ a * b) = T'.map μ ⊔ S) :
+    d.IsGammaElt b ∧ d.torusOf b = S := by
+  have hTb : d.torusOf b = S :=
+    d.torusOf_eq_of_torusOf_fixMap_mul_eq hx T' hS hSsc a hb hfb hyΓ.2.1 hTy
+  have hle : d.torusOf b ≤ d.torusOf (μ a * b) :=
+    d.torusOf_le_torusOf_fixMap_mul hx a (hS hb) hfb
+  have : CompactSpace (d.TorusQuot (d.torusOf (μ a * b))) := hyΓ.2.2
+  refine ⟨⟨isSS_of_mem_torusOf d hyΓ (hTy ▸ Subgroup.mem_sup_right hb),
+    fun g hg h hh => hyΓ.2.1 g (hle hg) h (hle hh),
+    d.compactSpace_torusQuot_of_le hle (d.isClosed_torusOf b) (d.scalar_mem_torusOf b)⟩, hTb⟩
+
+/-- **Vanishing of the `d`-side integrand off `{b ∈ Γ(G,H), T_b = S}`**: for `S ≤ T_x` containing
+the scalars and `b ∈ S` with `W'_b = W'_x`, if `¬ (b ∈ Γ(G,H) ∧ T_b = S)` then
+`gammaIntegrand ψ d θ (μ(T') ⊔ S) s (μ(a) b) = 0`
+(`isGammaElt_and_torusOf_eq_of_isGammaElt_fixMap_mul_sup`). -/
+theorem gammaIntegrand_fixMap_mul_sup_eq_zero_of_not (ψ : NontrivialAddChar F) (θ : ↥d.G → ℂ)
+    (T' : Subgroup ↥(GSpin (d').QW)) {S : Subgroup ↥(GSpin d.QW)} (hS : S ≤ d.torusOf x)
+    (hSsc : ∀ c : Fˣ, scalarGSpin d.QW c ∈ S) (a : ↥(GSpin (d').QW))
+    {b : ↥(GSpin d.QW)} (hb : b ∈ S) (hfb : fixedSub b = fixedSub x)
+    (hnot : ¬ (d.IsGammaElt b ∧ d.torusOf b = S)) (s : ℝ) :
+    gammaIntegrand ψ d θ (T'.map μ ⊔ S) s (μ a * b) = 0 := by
+  unfold gammaIntegrand
+  rw [ite_eq_right]
+  rintro ⟨hyΓ, hTy⟩
+  exact hnot
+    (d.isGammaElt_and_torusOf_eq_of_isGammaElt_fixMap_mul_sup hx T' hS hSsc a hb hfb hyΓ hTy)
+
+open Classical in
+/-- **Dropping `b ∈ Γ(G,H) ∧ T_b = S` from the `d`-side cut-off** on `μ(T') ⊔ S`: pointwise in `y`,
+`gammaIntegrand ψ d θ (μ(T') ⊔ S) s y` vanishes unless `y ∈ Γ(G,H)` and `T_y = μ(T') ⊔ S`, which
+forces `b ∈ Γ(G,H)` and `T_b = S` for any `b ∈ S ∩ U` with `μ(a) b = y`
+(`isGammaElt_and_torusOf_eq_of_isGammaElt_fixMap_mul_sup`). -/
+theorem ite_cutoff_gammaIntegrand_fixMap_mul_sup_eq (ψ : NontrivialAddChar F) (θ : ↥d.G → ℂ)
+    (ω' : Set ↥(d').G) (T' : Subgroup ↥(GSpin (d').QW))
+    {S : Subgroup ↥(GSpin d.QW)} (hS : S ≤ d.torusOf x)
+    (hSsc : ∀ c : Fˣ, scalarGSpin d.QW c ∈ S) (U : Set ↥(GSpin d.QW))
+    (hfU : ∀ b ∈ U, b ∈ d.torusOf x → fixedSub b = fixedSub x) (s : ℝ) (y : ↥(GSpin d.QW)) :
+    (if ∃ a ∈ T', ∃ b ∈ S, μ a * b = y ∧ (d').diag a ∈ ω' ∧ b ∈ U then
+      gammaIntegrand ψ d θ (T'.map μ ⊔ S) s y else 0) =
+    (if ∃ a ∈ T', ∃ b ∈ S, μ a * b = y ∧ (d').diag a ∈ ω' ∧ b ∈ U ∧
+        d.IsGammaElt b ∧ d.torusOf b = S then
+      gammaIntegrand ψ d θ (T'.map μ ⊔ S) s y else 0) := by
+  by_cases hy : d.IsGammaElt y ∧ d.torusOf y = T'.map μ ⊔ S
+  · congr 1
+    refine propext ⟨?_, ?_⟩
+    · rintro ⟨a, ha, b, hb, rfl, haω, hbU⟩
+      exact ⟨a, ha, b, hb, rfl, haω, hbU,
+        d.isGammaElt_and_torusOf_eq_of_isGammaElt_fixMap_mul_sup hx T' hS hSsc a hb
+          (hfU _ hbU (hS hb)) hy.1 hy.2⟩
+    · rintro ⟨a, ha, b, hb, rfl, haω, hbU, -, -⟩
+      exact ⟨a, ha, b, hb, rfl, haω, hbU⟩
+  · have h0 : gammaIntegrand ψ d θ (T'.map μ ⊔ S) s y = 0 := by
+      unfold gammaIntegrand; rw [ite_eq_right hy]
+    simp [h0]
+
+open Classical in
+/-- **Iterated torus integral cut off to `μ(T' ∩ ω') · (S ∩ U)`** for `s > 0` (Thesis §6.5,
+Lemma 6.5.4, and Prop 12.1.1; BP Astérisque 418, Lemma 11.1.1 and (11.2.11)): drops the
+`b ∈ Γ(G,H) ∧ T_b = S` clause from the left-hand side of
+`integral_torusQuot_gammaIntegrand_fixMap_mul_sup_eq_torusIntegral` using
+`ite_cutoff_gammaIntegrand_fixMap_mul_sup_eq`. -/
+theorem integral_torusQuot_domain_gammaIntegrand_fixMap_mul_sup_eq_torusIntegral
+    (ψ : NontrivialAddChar F)
+    (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+    {χ : CentralCharOn d} {θ : ↥d.G → ℂ} (hθ : θ ∈ QC d χ) (ω' : Set ↥(d').G)
+    (hω'o : IsOpen ω') (hω'c : IsClosed ω')
+    (hω' : ∀ (c : Fˣ) (g : ↥(d').G), g ∈ ω' → g * (d').diag (scalarGSpin (d').QW c) ∈ ω')
+    (T' : Subgroup ↥(GSpin (d').QW)) (hT' : ∀ c : Fˣ, scalarGSpin (d').QW c ∈ T')
+    (S : Subgroup ↥(GSpin d.QW)) (hS : S ≤ d.torusOf x)
+    (hSsc : ∀ c : Fˣ, scalarGSpin d.QW c ∈ S)
+    [CompactSpace ((d').TorusQuot T')] [CompactSpace (d.TorusQuot S)]
+    (U : Set ↥(GSpin d.QW)) (hUoT : IsOpen (Subtype.val ⁻¹' U : Set ↥(d.torusOf x)))
+    (hU : ∀ u ∈ U, ∀ c : Fˣ, u * scalarGSpin d.QW c ∈ U)
+    (hfU : ∀ b ∈ U, b ∈ d.torusOf x → fixedSub b = fixedSub x)
+    (hdomU : ∀ (a : ↥(GSpin (d').QW)) (b : ↥(GSpin d.QW)), b ∈ U → b ∈ d.torusOf x →
+      (d').diag a ∈ ω' →
+      (∀ g : ↥d.G, g * d.diag (μ a * b) = d.diag (μ a * b) * g → g * d.diag x = d.diag x * g) ∧
+      weylDisc d.lie ((d.diag (μ a * b) : ↥d.G) : d.ambientˣ) =
+        weylDisc (d').lie ((((d').diag a : ↥(d').G)) : (d').ambientˣ) *
+          weylDisc d.lie ((d.diag b : ↥d.G) : d.ambientˣ))
+    {s : ℝ} (hs : 0 < s) :
+    letI : MeasurableSpace (d.TorusQuot S) := borel _
+    letI : MeasurableSpace (d.TorusQuot (T'.map μ ⊔ S)) := borel _
+    haveI : BorelSpace (d.TorusQuot S) := ⟨rfl⟩
+    haveI : BorelSpace (d.TorusQuot (T'.map μ ⊔ S)) := ⟨rfl⟩
+    ∫ q : d.TorusQuot (T'.map μ ⊔ S),
+      (if ∃ a ∈ T', ∃ b ∈ S, μ a * b = ((Quotient.out q : ↥(T'.map μ ⊔ S)) : ↥(GSpin d.QW)) ∧
+          (d').diag a ∈ ω' ∧ b ∈ U then
+        gammaIntegrand ψ d θ (T'.map μ ⊔ S) s (Quotient.out q : ↥(T'.map μ ⊔ S)) else 0)
+      ∂(probHaar (d.TorusQuot (T'.map μ ⊔ S))) =
+    ∫ q : d.TorusQuot S, (if ((Quotient.out q : ↥S) : ↥(GSpin d.QW)) ∈ U ∧
+          d.IsGammaElt (Quotient.out q : ↥S) ∧ d.torusOf (Quotient.out q : ↥S) = S then
+        ((Real.sqrt (weylDisc d.lie ((d.diag (Quotient.out q : ↥S) : ↥d.G) : d.ambientˣ)) *
+          deltaGGP d (Quotient.out q : ↥S) ^ (s - 1 / 2) : ℝ) : ℂ) else 0) *
+        torusIntegral ψ (d') (ω'.indicator fun g' =>
+          θ (d.fixEmbed hx g' * d.diag (Quotient.out q : ↥S))) T' s
+      ∂(probHaar (d.TorusQuot S)) := by
+  rw [← d.integral_torusQuot_gammaIntegrand_fixMap_mul_sup_eq_torusIntegral hx ψ hxss hθ ω'
+    hω'o hω'c hω' T' hT' S hS hSsc U hUoT hU hfU hdomU hs]
+  exact integral_congr_ae (Filter.Eventually.of_forall fun q =>
+    d.ite_cutoff_gammaIntegrand_fixMap_mul_sup_eq hx ψ θ ω' T' hS hSsc U hfU s _)
+
+open Classical in
+/-- **Iterated torus integral cut off to the descent domain `μ(ω') · (T_x ∩ U)`** for `s > 0`
+(Thesis §6.5, Lemma 6.5.4, and Prop 12.1.1; BP Astérisque 418, Lemma 11.1.1 and (11.2.11)):
+for `y ∈ μ(T') ⊔ S`, a factorization `y = μ(a) b` with `b ∈ T_x` automatically has `a ∈ T'` and
+`b ∈ S` (`mem_of_fixMap_mul_mem_sup`). -/
+theorem integral_torusQuot_descentDomain_gammaIntegrand_fixMap_mul_sup_eq_torusIntegral
+    (ψ : NontrivialAddChar F)
+    (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+    {χ : CentralCharOn d} {θ : ↥d.G → ℂ} (hθ : θ ∈ QC d χ) (ω' : Set ↥(d').G)
+    (hω'o : IsOpen ω') (hω'c : IsClosed ω')
+    (hω' : ∀ (c : Fˣ) (g : ↥(d').G), g ∈ ω' → g * (d').diag (scalarGSpin (d').QW c) ∈ ω')
+    (T' : Subgroup ↥(GSpin (d').QW)) (hT' : ∀ c : Fˣ, scalarGSpin (d').QW c ∈ T')
+    (S : Subgroup ↥(GSpin d.QW)) (hS : S ≤ d.torusOf x)
+    (hSsc : ∀ c : Fˣ, scalarGSpin d.QW c ∈ S)
+    [CompactSpace ((d').TorusQuot T')] [CompactSpace (d.TorusQuot S)]
+    (U : Set ↥(GSpin d.QW)) (hUoT : IsOpen (Subtype.val ⁻¹' U : Set ↥(d.torusOf x)))
+    (hU : ∀ u ∈ U, ∀ c : Fˣ, u * scalarGSpin d.QW c ∈ U)
+    (hfU : ∀ b ∈ U, b ∈ d.torusOf x → fixedSub b = fixedSub x)
+    (hdomU : ∀ (a : ↥(GSpin (d').QW)) (b : ↥(GSpin d.QW)), b ∈ U → b ∈ d.torusOf x →
+      (d').diag a ∈ ω' →
+      (∀ g : ↥d.G, g * d.diag (μ a * b) = d.diag (μ a * b) * g → g * d.diag x = d.diag x * g) ∧
+      weylDisc d.lie ((d.diag (μ a * b) : ↥d.G) : d.ambientˣ) =
+        weylDisc (d').lie ((((d').diag a : ↥(d').G)) : (d').ambientˣ) *
+          weylDisc d.lie ((d.diag b : ↥d.G) : d.ambientˣ))
+    {s : ℝ} (hs : 0 < s) :
+    letI : MeasurableSpace (d.TorusQuot S) := borel _
+    letI : MeasurableSpace (d.TorusQuot (T'.map μ ⊔ S)) := borel _
+    haveI : BorelSpace (d.TorusQuot S) := ⟨rfl⟩
+    haveI : BorelSpace (d.TorusQuot (T'.map μ ⊔ S)) := ⟨rfl⟩
+    ∫ q : d.TorusQuot (T'.map μ ⊔ S),
+      (if ∃ (a : ↥(GSpin (d').QW)) (b : ↥(GSpin d.QW)), b ∈ d.torusOf x ∧
+          μ a * b = ((Quotient.out q : ↥(T'.map μ ⊔ S)) : ↥(GSpin d.QW)) ∧
+          (d').diag a ∈ ω' ∧ b ∈ U then
+        gammaIntegrand ψ d θ (T'.map μ ⊔ S) s (Quotient.out q : ↥(T'.map μ ⊔ S)) else 0)
+      ∂(probHaar (d.TorusQuot (T'.map μ ⊔ S))) =
+    ∫ q : d.TorusQuot S, (if ((Quotient.out q : ↥S) : ↥(GSpin d.QW)) ∈ U ∧
+          d.IsGammaElt (Quotient.out q : ↥S) ∧ d.torusOf (Quotient.out q : ↥S) = S then
+        ((Real.sqrt (weylDisc d.lie ((d.diag (Quotient.out q : ↥S) : ↥d.G) : d.ambientˣ)) *
+          deltaGGP d (Quotient.out q : ↥S) ^ (s - 1 / 2) : ℝ) : ℂ) else 0) *
+        torusIntegral ψ (d') (ω'.indicator fun g' =>
+          θ (d.fixEmbed hx g' * d.diag (Quotient.out q : ↥S))) T' s
+      ∂(probHaar (d.TorusQuot S)) := by
+  rw [← d.integral_torusQuot_domain_gammaIntegrand_fixMap_mul_sup_eq_torusIntegral hx ψ hxss hθ ω'
+    hω'o hω'c hω' T' hT' S hS hSsc U hUoT hU hfU hdomU hs]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun q => ?_)
+  dsimp only
+  congr 1
+  refine propext ⟨?_, ?_⟩
+  · rintro ⟨a, b, hb, he, haω, hbU⟩
+    have hmem := d.mem_of_fixMap_mul_mem_sup hx hT' hS hSsc hb (he ▸ (Quotient.out q).property)
+    exact ⟨a, hmem.1, b, hmem.2, he, haω, hbU⟩
+  · rintro ⟨a, -, b, hb, he, haω, hbU⟩
+    exact ⟨a, b, hS hb, he, haω, hbU⟩
 
 end GGPData
 end GSpinGGP
