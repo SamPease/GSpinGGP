@@ -203,6 +203,7 @@ import GSpinGGP.TraceFormula.JHatCentralRestrict
 import GSpinGGP.TraceFormula.GermExp
 import GSpinGGP.TraceFormula.JHatLieZeroExists
 import GSpinGGP.TraceFormula.LieGermLift
+import GSpinGGP.TraceFormula.LieStepAssembly
 import GSpinGGP.TraceFormula.CentralCharKer
 import GSpinGGP.TraceFormula.CentreLie
 import GSpinGGP.Literature.Kottwitz
@@ -334,6 +335,7 @@ import GSpinGGP.TraceFormula.RegularCentralizer
 import GSpinGGP.TraceFormula.Analytic
 import GSpinGGP.TraceFormula.FixCentralSummand
 import GSpinGGP.TraceFormula.FixGerm
+import GSpinGGP.TraceFormula.FixTorusIntegral
 import GSpinGGP.TraceFormula.FixLieCentralizer
 import GSpinGGP.TraceFormula.FlagLevi
 import GSpinGGP.TraceFormula.GoodParabolic

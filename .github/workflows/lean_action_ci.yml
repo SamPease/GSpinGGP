@@ -21,9 +21,13 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+      # lean-action's own cache of `.lake` is switched off: the next step fetches the prebuilt Mathlib and Tau Ceti
+      # in under two minutes anyway, and that cache (about 2.8 GB per branch) filled the repository's 10 GB limit
+      # and pushed out the compiled project saved from `main`, so that pull requests compiled everything again.
       - uses: leanprover/lean-action@v1
         with:
           build: false
+          use-github-cache: false
       # Prebuilt Mathlib and Tau Ceti outputs; without them Tau Ceti would be compiled from source.
       - name: Fetch build caches
         run: PATH="$HOME/.elan/bin:$PATH" bash scripts/get-cache.sh
