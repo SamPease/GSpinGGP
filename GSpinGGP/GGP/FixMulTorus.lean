@@ -18,12 +18,18 @@ This is the decomposition `T_y = μ(T'_{y'}) × T_u` modulo the centre of Thesis
 Lemma 6.5.4) and BP Astérisque 418, Lemma 11.1.1 (p. 236), for the points `y = μ(y') u` near `x`
 of `torusOf_fixMap_mul_gen`.
 
-* `exists_fixMap_mul_eq_of_mem_sup`: every element of `μ(T') ⊔ S` is `μ(a) b`, `a ∈ T'`, `b ∈ S`.
-* `compactSpace_torusQuot_fixMap_sup_iff`: for `S(F)/A(F)` compact and `T'`, `S` σ-compact,
+* `exists_fixMap_mul_eq_of_mem_sup`, `mem_of_fixMap_mul_mem_sup`: every element of `μ(T') ⊔ S`
+  is `μ(a) b`, `a ∈ T'`, `b ∈ S`, and conversely if `μ(a) b ∈ μ(T') ⊔ S` with `b ∈ T_x` (and both
+  contain the scalars) then `a ∈ T'` and `b ∈ S`.
+* `compactSpace_torusQuot_of_le`, `compactSpace_torusQuot_fixMap_sup_iff`: compactness passes to
+  closed subgroups containing the scalars; for `S(F)/A(F)` compact and `T'`, `S` σ-compact,
   `(μ(T') ⊔ S)(F)/A(F)` is compact iff `T'(F)/A'(F)` is (open mapping theorem).
+* `torusOf_le_torusOf_fixMap_mul`, `torusOf_eq_of_torusOf_fixMap_mul_eq`: for `b ∈ S ≤ T_x` with
+  `W'_b = W'_x`, `T_b ≤ T_{μ(a) b}`, and `T_{μ(a) b} = μ(T') ⊔ S` commutative forces `T_b = S`.
 * `exists_continuousMulEquiv_torusQuot_fixMap_sup`: if both factors are compact, the map is an
   isomorphism of topological groups carrying the product of the probability Haar measures to the
-  probability Haar measure; `integral_torusQuot_fixMap_sup` is the integral form.
+  probability Haar measure; `integral_torusQuot_fixMap_sup` and
+  `integrable_torusQuot_fixMap_sup_iff` are the integral and integrability forms.
 * `isGammaElt_fixMap_mul_iff`: `μ(y') u ∈ Γ(G,H)` iff `y' ∈ Γ(G'_x,H'_x)`, for `u ∈ Γ(G,H) ∩ T_x`
   with `W'_u = W'_x` and `G_{μ(y')u} ⊆ G_x`.
 
@@ -63,6 +69,34 @@ theorem exists_fixMap_mul_eq_of_mem_sup (T' : Subgroup ↥(GSpin (d.restrictFix 
   rw [Subgroup.coe_mul_of_left_le_normalizer_right _ _ hLE] at hg'
   obtain ⟨_, ⟨a, ha, rfl⟩, b, hb, rfl⟩ := hg'
   exact ⟨a, ha, b, hb, rfl⟩
+
+/-- **Membership of the factors in `μ(T') ⊔ S`**: if `T'` and `S ≤ T_x` contain the scalars,
+`b ∈ T_x`, and `μ(a) b ∈ μ(T') ⊔ S`, then `a ∈ T'` and `b ∈ S`.  Comparing with a decomposition
+`μ(a₁) b₁` (`a₁ ∈ T'`, `b₁ ∈ S`) puts `μ(a₁⁻¹ a) = b₁ b⁻¹ ∈ T_x`, so `a₁⁻¹ a` is a scalar
+(`exists_eq_scalarGSpin_of_fixMap_mem_torusOf`). -/
+theorem mem_of_fixMap_mul_mem_sup {T' : Subgroup ↥(GSpin (d.restrictFix x hx).QW)}
+    (hT' : ∀ c : Fˣ, scalarGSpin (d.restrictFix x hx).QW c ∈ T')
+    {S : Subgroup ↥(GSpin d.QW)} (hS : S ≤ d.torusOf x)
+    (hSsc : ∀ c : Fˣ, scalarGSpin d.QW c ∈ S) {a : ↥(GSpin (d.restrictFix x hx).QW)}
+    {b : ↥(GSpin d.QW)} (hb : b ∈ d.torusOf x)
+    (h : GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg a * b ∈
+      T'.map (GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg) ⊔ S) :
+    a ∈ T' ∧ b ∈ S := by
+  set μ := GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg with hμ
+  obtain ⟨a₁, ha₁, b₁, hb₁, he⟩ := d.exists_fixMap_mul_eq_of_mem_sup hx T' hS h
+  have hmem : μ (a₁⁻¹ * a) ∈ d.torusOf x := by
+    have : μ (a₁⁻¹ * a) = b₁ * b⁻¹ := by
+      rw [map_mul, map_inv, inv_mul_eq_iff_eq_mul, ← mul_assoc, he, mul_inv_cancel_right]
+    rw [this]
+    exact (d.torusOf x).mul_mem (hS hb₁) ((d.torusOf x).inv_mem hb)
+  obtain ⟨c, hc⟩ := d.exists_eq_scalarGSpin_of_fixMap_mem_torusOf hx _ hmem
+  have ha : a = a₁ * scalarGSpin (d.restrictFix x hx).QW c := by rw [← hc, mul_inv_cancel_left]
+  have hbb : b = scalarGSpin d.QW c⁻¹ * b₁ := by
+    have h2 : μ a = μ a₁ * scalarGSpin d.QW c := by rw [ha, map_mul, hμ, map_scalarGSpin]
+    rw [h2, mul_assoc] at he
+    have h3 := mul_left_cancel he
+    rw [h3, ← mul_assoc, ← map_mul, inv_mul_cancel, map_one, one_mul]
+  exact ⟨ha ▸ T'.mul_mem ha₁ (hT' c), hbb ▸ S.mul_mem (hSsc c⁻¹) hb₁⟩
 
 /-- **The multiplication map on quotients** `T'(F)/A'(F) × S(F)/A(F) → (μ(T') ⊔ S)(F)/A(F)`,
 `(a, b) ↦ μ(a) b`, for `S ≤ T_x`: a continuous bijective homomorphism.  Injectivity:
@@ -157,6 +191,56 @@ theorem t2Space_torusQuot (T : Subgroup ↥(GSpin d.QW)) : T2Space (d.TorusQuot 
   have : IsClosed (d.scalarsIn T : Set ↥T) :=
     (isClosed_range_scalarGSpin d.QW).preimage continuous_subtypeVal
   infer_instance
+
+/-- **Compactness of `B(F)/A(F)` for a closed subgroup `B ≤ K` containing the scalars**, when
+`K(F)/A(F)` is compact: the induced homomorphism `B/A → K/A` is a continuous injective closed map,
+hence a closed embedding (`Topology.IsClosedEmbedding.compactSpace`). -/
+theorem compactSpace_torusQuot_of_le {B K : Subgroup ↥(GSpin d.QW)} (hBK : B ≤ K)
+    (hBcl : IsClosed (B : Set ↥(GSpin d.QW))) (hBsc : ∀ c : Fˣ, scalarGSpin d.QW c ∈ B)
+    [CompactSpace (d.TorusQuot K)] : CompactSpace (d.TorusQuot B) := by
+  let ι : ↥B →* ↥K := Subgroup.inclusion hBK
+  have hle : d.scalarsIn B ≤ (d.scalarsIn K).comap ι := fun _ h => h
+  let f : d.TorusQuot B →* d.TorusQuot K := QuotientGroup.map (d.scalarsIn B) (d.scalarsIn K) ι hle
+  have hfc : Continuous f :=
+    (QuotientGroup.isQuotientMap_mk _).continuous_iff.mpr
+      (QuotientGroup.continuous_mk.comp (continuous_subtypeVal.subtype_mk _))
+  have hfi : Function.Injective f := (injective_iff_map_eq_one f).mpr fun q h => by
+    induction q using QuotientGroup.induction_on with | H b =>
+    rw [QuotientGroup.map_mk, QuotientGroup.eq_one_iff] at h
+    exact (QuotientGroup.eq_one_iff _).mpr h
+  have hfcl : IsClosedMap f := by
+    intro C hC
+    rw [← (QuotientGroup.isQuotientMap_mk (d.scalarsIn K)).isClosed_preimage]
+    set C₀ : Set ↥B := (QuotientGroup.mk : ↥B → d.TorusQuot B) ⁻¹' C
+    have hC₀ : IsClosed C₀ := hC.preimage QuotientGroup.continuous_mk
+    have hpre : (QuotientGroup.mk : ↥K → d.TorusQuot K) ⁻¹' (f '' C) =
+        (Subtype.val : ↥K → ↥(GSpin d.QW)) ⁻¹' ((Subtype.val : ↥B → ↥(GSpin d.QW)) '' C₀) := by
+      ext k
+      constructor
+      · rintro ⟨q, hq, hfq⟩
+        induction q using QuotientGroup.induction_on with | H b =>
+        rw [QuotientGroup.map_mk] at hfq
+        have hrel := QuotientGroup.leftRel_apply.mp (Quotient.exact hfq)
+        obtain ⟨c, hc⟩ := Subgroup.mem_subgroupOf.mp hrel
+        have hkc : (k : ↥(GSpin d.QW)) = (b : ↥(GSpin d.QW)) * scalarGSpin d.QW c := by
+          change scalarGSpin d.QW c = (b : ↥(GSpin d.QW))⁻¹ * (k : ↥(GSpin d.QW)) at hc
+          rw [hc, mul_inv_cancel_left]
+        refine ⟨b * ⟨scalarGSpin d.QW c, hBsc c⟩, ?_, hkc.symm⟩
+        change QuotientGroup.mk (b * ⟨scalarGSpin d.QW c, hBsc c⟩ : ↥B) ∈ C
+        have heq : (QuotientGroup.mk (b * ⟨scalarGSpin d.QW c, hBsc c⟩ : ↥B) : d.TorusQuot B) =
+            QuotientGroup.mk b := by
+          rw [QuotientGroup.eq]
+          refine Subgroup.mem_subgroupOf.mpr ⟨c⁻¹, ?_⟩
+          change scalarGSpin d.QW c⁻¹ = (b * scalarGSpin d.QW c)⁻¹ * b
+          simp [map_inv]
+        rwa [heq]
+      · rintro ⟨b, hb, hbk⟩
+        refine ⟨QuotientGroup.mk b, hb, ?_⟩
+        rw [QuotientGroup.map_mk]
+        exact congrArg QuotientGroup.mk (Subtype.ext hbk)
+    rw [hpre]
+    exact (hBcl.isClosedMap_subtypeVal _ hC₀).preimage continuous_subtypeVal
+  exact (Topology.IsClosedEmbedding.of_continuous_injective_isClosedMap hfc hfi hfcl).compactSpace
 
 /-- **Compactness of `(μ(T') ⊔ S)(F)/A(F)`** for `S ≤ T_x` with `S(F)/A(F)` compact and `T'`, `S`
 σ-compact (e.g. closed): it is compact iff `T'(F)/A'(F)` is.  `⇐`: continuous image of the
@@ -311,6 +395,64 @@ theorem integral_torusQuot_fixMap_sup (T' : Subgroup ↥(GSpin (d.restrictFix x 
   change f ((Quotient.out (e (p, q)) : ↥K) : ↥(GSpin d.QW)) = f (k : ↥(GSpin d.QW))
   rw [hout, hf]
 
+/-- **Integrability on `(μ(T') ⊔ S)(F)/A(F)` iff on `T'(F)/A'(F) × S(F)/A(F)`** (both compact,
+`S ≤ T_x`), for a scalar-invariant function `f`: transport along the homeomorphism and measure
+equivalence `exists_continuousMulEquiv_torusQuot_fixMap_sup`
+(`MeasurableEmbedding.integrable_map_iff`). -/
+theorem integrable_torusQuot_fixMap_sup_iff (T' : Subgroup ↥(GSpin (d.restrictFix x hx).QW))
+    {S : Subgroup ↥(GSpin d.QW)} (hS : S ≤ d.torusOf x)
+    [CompactSpace ((d.restrictFix x hx).TorusQuot T')] [CompactSpace (d.TorusQuot S)]
+    {E : Type*} [NormedAddCommGroup E] (f : ↥(GSpin d.QW) → E)
+    (hf : ∀ g (c : Fˣ), f (g * scalarGSpin d.QW c) = f g) :
+    letI : MeasurableSpace ((d.restrictFix x hx).TorusQuot T') := borel _
+    letI : MeasurableSpace (d.TorusQuot S) := borel _
+    letI : MeasurableSpace
+        (d.TorusQuot (T'.map (GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg) ⊔ S)) :=
+      borel _
+    haveI : BorelSpace ((d.restrictFix x hx).TorusQuot T') := ⟨rfl⟩
+    haveI : BorelSpace (d.TorusQuot S) := ⟨rfl⟩
+    haveI : BorelSpace
+        (d.TorusQuot (T'.map (GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg) ⊔ S)) := ⟨rfl⟩
+    Integrable (fun q => f (Quotient.out q :
+        ↥(T'.map (GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg) ⊔ S)))
+      (probHaar
+        (d.TorusQuot (T'.map (GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg) ⊔ S))) ↔
+      Integrable (fun pq => f (GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg
+          (Quotient.out pq.1 : ↥T') * (Quotient.out pq.2 : ↥S)))
+        ((probHaar ((d.restrictFix x hx).TorusQuot T')).prod (probHaar (d.TorusQuot S))) := by
+  set K := T'.map (GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg) ⊔ S
+  let _ : MeasurableSpace ((d.restrictFix x hx).TorusQuot T') := borel _
+  have _ : BorelSpace ((d.restrictFix x hx).TorusQuot T') := ⟨rfl⟩
+  let _ : MeasurableSpace (d.TorusQuot S) := borel _
+  have _ : BorelSpace (d.TorusQuot S) := ⟨rfl⟩
+  let _ : MeasurableSpace (d.TorusQuot K) := borel _
+  have _ : BorelSpace (d.TorusQuot K) := ⟨rfl⟩
+  have := subgroup_secondCountableTopology F (CliffordAlgebra d.QW) (GSpin d.QW)
+  have := subgroup_secondCountableTopology F (CliffordAlgebra (d.restrictFix x hx).QW)
+    (GSpin (d.restrictFix x hx).QW)
+  have : SecondCountableTopology ↥T' := IsEmbedding.subtypeVal.secondCountableTopology
+  have : SecondCountableTopology ↥S := IsEmbedding.subtypeVal.secondCountableTopology
+  obtain ⟨e, he, hmap⟩ := d.exists_continuousMulEquiv_torusQuot_fixMap_sup hx T' hS
+  have hme : MeasurableEmbedding e := e.toHomeomorph.measurableEmbedding
+  rw [← hmap, hme.integrable_map_iff]
+  refine integrable_congr (Filter.Eventually.of_forall fun pq => ?_)
+  obtain ⟨p, q⟩ := pq
+  set k : ↥K := ⟨GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg (Quotient.out p : ↥T') *
+    (Quotient.out q : ↥S),
+    Subgroup.mul_mem_sup ⟨_, (Quotient.out p).property, rfl⟩ (Quotient.out q).property⟩
+  have hk : e (p, q) = (k : d.TorusQuot K) := by
+    conv_lhs => rw [← QuotientGroup.out_eq' p, ← QuotientGroup.out_eq' q]
+    exact he _ _
+  have h := QuotientGroup.leftRel_apply.mp
+    (Quotient.exact (hk.symm.trans (QuotientGroup.out_eq' (e (p, q))).symm))
+  obtain ⟨c, hc⟩ := Subgroup.mem_subgroupOf.mp h
+  have hout : ((Quotient.out (e (p, q)) : ↥K) : ↥(GSpin d.QW)) =
+      (k : ↥(GSpin d.QW)) * scalarGSpin d.QW c := by
+    rw [hc]
+    simp only [Subgroup.coe_mul, Subgroup.coe_inv, mul_inv_cancel_left]
+  change f ((Quotient.out (e (p, q)) : ↥K) : ↥(GSpin d.QW)) = f (k : ↥(GSpin d.QW))
+  rw [hout, hf]
+
 /-- **`Γ(G,H)` at the points `y = μ(y') u` near `x`** (Thesis §6.5, proof of Lemma 6.5.4; BP
 Lemma 11.1.1, pp. 236–237): for `u ∈ Γ(G,H) ∩ T_x` with `W'_u = W'_x`, if every element commuting
 with `y = μ(y') u` commutes with `x` (`G_y ⊆ G_x`), then `y ∈ Γ(G,H)` iff `y' ∈ Γ(G'_x,H'_x)`.
@@ -389,6 +531,55 @@ theorem isGammaElt_fixMap_mul_iff
   have : SigmaCompactSpace ↥(d.torusOf u) := sigmaCompactSpace_torusOf u
   unfold IsGammaElt
   rw [hT, hss_iff, hcomm_iff, d.compactSpace_torusQuot_fixMap_sup_iff hx _ hTu]
+
+/-- **`T_b ⊆ T_{μ(a) b}`** for `b ∈ T_x` with `W'_b = W'_x`: every element of `T_b` fixes
+`W'_b = W'_x`, so it commutes with `μ(a)` (`GSpin.commute_map_of_specP_eq`), commutes with `b`,
+and fixes `W'_{μ(a) b} ⊆ W'_x` (`exists_eq_fixIsoW_of_mem_fixedSub_fixMap_mul`). -/
+theorem torusOf_le_torusOf_fixMap_mul (a : ↥(GSpin (d.restrictFix x hx).QW))
+    {b : ↥(GSpin d.QW)} (hb : b ∈ d.torusOf x) (hfb : fixedSub b = fixedSub x) :
+    d.torusOf b ≤ d.torusOf (GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg a * b) := by
+  intro s hs
+  have hsfix : ∀ v ∈ fixedSub x, specP d.QW s v = v := fun v hv => hs.2 v (hfb ▸ hv)
+  have hsμ : Commute s (GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg a) :=
+    GSpin.commute_map_of_specP_eq _ _ (fun w => hsfix _ (d.fixIsoW_mem x w)) a
+  have hsb : Commute s b := Subgroup.mem_centralizer_singleton_iff.mp hs.1
+  refine ⟨Subgroup.mem_centralizer_singleton_iff.mpr (hsμ.mul_right hsb), fun v hv => ?_⟩
+  obtain ⟨w, -, rfl⟩ := d.exists_eq_fixIsoW_of_mem_fixedSub_fixMap_mul hx a hb hfb hv
+  exact hsfix _ (d.fixIsoW_mem x w)
+
+/-- **`T_b = S` whenever `T_{μ(a) b} = μ(T') ⊔ S` is commutative**, for `S ≤ T_x` containing the
+scalars and `b ∈ S` with `W'_b = W'_x`: `S ≤ T_b` by commutativity of `T_{μ(a) b}` and
+`W'_b = W'_x`; conversely, `t ∈ T_b ≤ T_{μ(a) b} = μ(T') · S` writes `t = μ(a') s`, where
+`P(μ(a')) = P(t) P(s)⁻¹` fixes `W'_x`, so `a'` is a scalar (`ker_specP`) and `t ∈ S`. -/
+theorem torusOf_eq_of_torusOf_fixMap_mul_eq (T' : Subgroup ↥(GSpin (d.restrictFix x hx).QW))
+    {S : Subgroup ↥(GSpin d.QW)} (hS : S ≤ d.torusOf x)
+    (hSsc : ∀ c : Fˣ, scalarGSpin d.QW c ∈ S) (a : ↥(GSpin (d.restrictFix x hx).QW))
+    {b : ↥(GSpin d.QW)} (hb : b ∈ S) (hfb : fixedSub b = fixedSub x)
+    (hcomm : ∀ g ∈ d.torusOf (GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg a * b),
+      ∀ h ∈ d.torusOf (GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg a * b), Commute g h)
+    (hTy : d.torusOf (GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg a * b) =
+      T'.map (GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg) ⊔ S) :
+    d.torusOf b = S := by
+  set μ := GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg with hμ
+  apply le_antisymm
+  · intro t ht
+    have htT : t ∈ T'.map μ ⊔ S := hTy ▸ d.torusOf_le_torusOf_fixMap_mul hx a (hS hb) hfb ht
+    obtain ⟨a', -, s, hs, rfl⟩ := d.exists_fixMap_mul_eq_of_mem_sup hx T' hS htT
+    have hspec : specP (d.restrictFix x hx).QW a' = 1 := by
+      refine LinearEquiv.ext fun w => d.fixIsoW_injective x ?_
+      have hvx : d.fixIsoW x w ∈ fixedSub x := d.fixIsoW_mem x w
+      have h1 : specP d.QW (μ a' * s) (d.fixIsoW x w) = d.fixIsoW x w := ht.2 _ (hfb ▸ hvx)
+      rw [specP_mul_apply, (hS hs).2 _ hvx, hμ, specP_map_apply] at h1
+      exact h1
+    have hker : a' ∈ (specP (d.restrictFix x hx).QW).ker := hspec
+    rw [ker_specP (d.restrictFix x hx).nondeg] at hker
+    obtain ⟨c, rfl⟩ := hker
+    rw [map_scalarGSpin]
+    exact S.mul_mem (hSsc c) hs
+  · intro s hs
+    refine ⟨Subgroup.mem_centralizer_singleton_iff.mpr
+      (hcomm s (hTy ▸ Subgroup.mem_sup_right hs) b (hTy ▸ Subgroup.mem_sup_right hb)).eq,
+      fun v hv => (hS hs).2 v (hfb ▸ hv)⟩
 
 end GGPData
 
