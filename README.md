@@ -56,7 +56,7 @@ present, a single unproved step (`sorry`).
 
 As of November 2026:
 
-- The project builds with 31 declarations containing `sorry`. The main theorem `local_ggp`
+- The project builds with 28 declarations containing `sorry`. The main theorem `local_ggp`
   depends on 10 of them. One is the whole case `F = ℝ, ℂ`, `local_ggp_of_not_isUltrametricDist`.
   The other 9 are on the path of the non-archimedean case and are of two kinds: the analytic core
   of the local trace formula (Thesis Ch. 8–12, e.g. the bound on the kernel of the distribution `J`
