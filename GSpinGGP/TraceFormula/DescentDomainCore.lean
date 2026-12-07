@@ -242,6 +242,38 @@ theorem exists_nhds_incl_conj_of_isHypPlane (hW : IsHypPlane d.QW)
   · rw [hc', mul_assoc, inv_mul_cancel, mul_one]
 
 
+omit [IsUltrametricDist F] in
+/-- **`G_y ⊆ G_x` is transported by conjugation by `Z(x)` and the scalars**: if
+`t = m⁻¹ (y c⁻¹) m` with `m x = x m`, and every `g ∈ G` commuting with `diag t` commutes with
+`diag x`, then every `g ∈ G` commuting with `diag y` commutes with `diag x` (`diag c` is central). -/
+theorem commute_diag_of_conj {x m t y : ↥(GSpin d.QW)} {c : Fˣ} (hm : m * x = x * m)
+    (key : t = m⁻¹ * (y * scalarGSpin d.QW c⁻¹) * m)
+    (ht : ∀ g : ↥d.G, g * d.diag t = d.diag t * g → g * d.diag x = d.diag x * g)
+    (g : ↥d.G) (hg : g * d.diag y = d.diag y * g) : g * d.diag x = d.diag x * g := by
+  have hsc : ∀ h : ↥d.G, h * d.diag (scalarGSpin d.QW c⁻¹) =
+      d.diag (scalarGSpin d.QW c⁻¹) * h := fun h =>
+    Subgroup.mem_center_iff.mp (d.AG_le_center (d.AGH_le_AG ⟨c⁻¹, rfl⟩)) h
+  have hX : d.diag m * d.diag x * (d.diag m)⁻¹ = d.diag x := by
+    rw [← map_inv, ← map_mul, ← map_mul, hm, mul_assoc, mul_inv_cancel, mul_one]
+  have htD : d.diag t =
+      (d.diag m)⁻¹ * (d.diag y * d.diag (scalarGSpin d.QW c⁻¹)) * d.diag m := by
+    rw [key, map_mul, map_mul, map_inv, map_mul (d.diag) y]
+  generalize d.diag m = D at hX htD
+  generalize d.diag y = P at hg htD
+  generalize d.diag (scalarGSpin d.QW c⁻¹) = C at hsc htD
+  have hg' : (D⁻¹ * g * D) * d.diag t = d.diag t * (D⁻¹ * g * D) := by
+    rw [htD]
+    calc D⁻¹ * g * D * (D⁻¹ * (P * C) * D) = D⁻¹ * (g * P) * C * D := by group
+      _ = D⁻¹ * P * (g * C) * D := by rw [hg]; group
+      _ = _ := by rw [hsc]; group
+  have h2 := ht _ hg'
+  calc g * d.diag x = (D * (D⁻¹ * g * D) * D⁻¹) * (D * d.diag x * D⁻¹) := by
+        rw [hX]; group
+    _ = D * ((D⁻¹ * g * D) * d.diag x) * D⁻¹ := by group
+    _ = D * (d.diag x * (D⁻¹ * g * D)) * D⁻¹ := by rw [h2]
+    _ = (D * d.diag x * D⁻¹) * (D * (D⁻¹ * g * D) * D⁻¹) := by group
+    _ = d.diag x * g := by rw [hX]; group
+
 -- one proof assembling the reductions below (many `group` identities); it needs about twice the
 -- default budget
 set_option maxHeartbeats 400000 in
@@ -501,31 +533,7 @@ theorem exists_descentDomain_core {x : ↥(GSpin d.QW)}
       set t := μ z * k
       have key : t = m⁻¹ * (μ y' * u * scalarGSpin d.QW c⁻¹) * m := by
         rw [he, map_inv]; group
-      have hsc : ∀ h : ↥d.G, h * d.diag (scalarGSpin d.QW c⁻¹) =
-          d.diag (scalarGSpin d.QW c⁻¹) * h := fun h =>
-        Subgroup.mem_center_iff.mp (d.AG_le_center (d.AGH_le_AG ⟨c⁻¹, rfl⟩)) h
-      have hX : d.diag m * d.diag x * (d.diag m)⁻¹ = d.diag x := by
-        rw [← map_inv, ← map_mul, ← map_mul, hm, mul_assoc, mul_inv_cancel, mul_one]
-      have hgc' : g * (d.diag (μ y') * d.diag u) = d.diag (μ y') * d.diag u * g := by
-        simpa only [map_mul] using hgc
-      have ht : d.diag t = (d.diag m)⁻¹ * (d.diag (μ y') * d.diag u *
-          d.diag (scalarGSpin d.QW c⁻¹)) * d.diag m := by
-        rw [key, map_mul, map_mul, map_inv, map_mul (d.diag) (μ y' * u), map_mul (d.diag) (μ y') u]
-      generalize d.diag m = D at hX ht
-      generalize d.diag (μ y') * d.diag u = P at hgc' ht
-      generalize d.diag (scalarGSpin d.QW c⁻¹) = C at hsc ht
-      have hg' : (D⁻¹ * g * D) * d.diag t = d.diag t * (D⁻¹ * g * D) := by
-        rw [ht]
-        calc D⁻¹ * g * D * (D⁻¹ * (P * C) * D) = D⁻¹ * (g * P) * C * D := by group
-          _ = D⁻¹ * P * (g * C) * D := by rw [hgc']; group
-          _ = _ := by rw [hsc]; group
-      have h2 := hG₂ t (hnear₂ z k hz hk) hc _ hg'
-      calc g * d.diag x = (D * (D⁻¹ * g * D) * D⁻¹) * (D * d.diag x * D⁻¹) := by
-            rw [hX]; group
-        _ = D * ((D⁻¹ * g * D) * d.diag x) * D⁻¹ := by group
-        _ = D * (d.diag x * (D⁻¹ * g * D)) * D⁻¹ := by rw [h2]
-        _ = (D * d.diag x * D⁻¹) * (D * (D⁻¹ * g * D) * D⁻¹) := by group
-        _ = d.diag x * g := by rw [hX]; group
+      exact d.commute_diag_of_conj hm key (hG₂ t (hnear₂ z k hz hk) hc) g hgc
     · obtain ⟨h, k, c₁, hh, hkN, -, hkT, hu'⟩ := hUred u hu
       have hkT := hkT huT
       have hhi : h⁻¹ * x = x * h⁻¹ := by

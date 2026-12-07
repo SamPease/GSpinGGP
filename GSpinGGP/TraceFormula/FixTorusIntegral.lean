@@ -24,7 +24,7 @@ Lemma 6.5.4 and Prop 12.1.1; BP Astérisque 418, Lemma 11.1.1 and (11.2.11)).
   probability Haar measure of `(μ(T') ⊔ S)(F)/A(F)` (`integral_torusQuot_fixMap_sup`).
 * `integral_prod_eq_integral_torusIntegral`: for an integrable integrand, the iterated form
   `∫_{S/A} D^G(b)^{1/2} Δ(b)^{s−1/2} · torusIntegral ψ d' θ'_b T' s db`.
-* `exists_fixMap_mul_iff`, `integral_torusQuot_gammaIntegrand_fixMap_mul_sup`,
+* `cutoff_of_fixMap_mul_eq`, `integral_torusQuot_gammaIntegrand_fixMap_mul_sup`,
   `integral_torusQuot_gammaIntegrand_fixMap_mul_sup_eq`: the integral over `(μ(T') ⊔ S)(F)/A(F)`
   of the integrand cut off to the descent domain, for `θ ∈ QC(G, χ)`.
 -/
@@ -251,7 +251,7 @@ theorem integral_prod_eq_integral_torusIntegral (ψ : NontrivialAddChar F) {θ :
 `μ(a) b = μ(a₁) b₁` with `a₁ ∈ T'`, `b, b₁ ∈ S ≤ T_x`, `diag' a₁ ∈ ω'`, `b₁ ∈ U ∩ Γ(G,H)`,
 `T_{b₁} = S`, then the same holds for `(a, b)`, provided `ω'` and `U` are stable under the scalars:
 `(a, b) = (a₁ c, c⁻¹ b₁)` for a scalar `c` (`exists_eq_scalarGSpin_of_fixMap_mem_torusOf`). -/
-theorem exists_fixMap_mul_iff (ω' : Set ↥(d').G)
+theorem cutoff_of_fixMap_mul_eq (ω' : Set ↥(d').G)
     (hω' : ∀ (c : Fˣ) (g : ↥(d').G), g ∈ ω' → g * (d').diag (scalarGSpin (d').QW c) ∈ ω')
     {T' : Subgroup ↥(GSpin (d').QW)} {S : Subgroup ↥(GSpin d.QW)} (hS : S ≤ d.torusOf x)
     (U : Set ↥(GSpin d.QW)) (hU : ∀ u ∈ U, ∀ c : Fˣ, u * scalarGSpin d.QW c ∈ U)
@@ -285,7 +285,7 @@ open Classical in
 descent domain** `{μ(a) b : a ∈ T', diag' a ∈ ω', b ∈ S ∩ U ∩ Γ(G,H), T_b = S}` is the integral
 over `T'(F)/A'(F) × S(F)/A(F)` of the cut-off integrand at `μ(a) b`, for `θ ∈ QC(G, χ)`, `S`
 containing the scalars and `ω'`, `U` stable under them (`integral_torusQuot_fixMap_sup`;
-the cut-off is well defined by `exists_fixMap_mul_iff`, the integrand is scalar-invariant by
+the cut-off is well defined by `cutoff_of_fixMap_mul_eq`, the integrand is scalar-invariant by
 `gammaIntegrand_scalar_mul_of_mem_QC`). -/
 theorem integral_torusQuot_gammaIntegrand_fixMap_mul_sup (ψ : NontrivialAddChar F)
     {χ : CentralCharOn d} {θ : ↥d.G → ℂ} (hθ : θ ∈ QC d χ) (ω' : Set ↥(d').G)
@@ -345,7 +345,7 @@ theorem integral_torusQuot_gammaIntegrand_fixMap_mul_sup (ψ : NontrivialAddChar
     intro a b
     simp only [hf]
     congr 1
-    exact propext ⟨fun h => d.exists_fixMap_mul_iff hx ω' hω' hS U hU h b.prop,
+    exact propext ⟨fun h => d.cutoff_of_fixMap_mul_eq hx ω' hω' hS U hU h b.prop,
       fun h => ⟨a, a.prop, b, b.prop, rfl, h⟩⟩
   exact integral_congr_ae (Filter.Eventually.of_forall fun pq => key _ _)
 
