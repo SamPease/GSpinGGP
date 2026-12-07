@@ -79,7 +79,8 @@ theorem exists_nhds_isLieQuasiCharacter_liftLie :
         simp
       have hyreg : y ∈ regularSet d.G d.lie := by
         obtain ⟨u, Y₁, hY₁, hYu⟩ := (hsmall.mono _ Set.inter_subset_right) Y hYω
-        exact hreg _ (d.lieZero_le_lie Y.2) (d.isRegularSS_lieZero_iff.mp hY.2) ⟨u, Y₁, hY₁, hYu⟩ y hy
+        exact hreg _ (d.lieZero_le_lie Y.property) (d.isRegularSS_lieZero_iff.mp hY.2)
+          ⟨u, Y₁, hY₁, hYu⟩ y hy
       rw [d.liftLie_eq θ hZω hzy, d.liftLie_eq θ hYω hy, hθ.1 g' y hyreg]
     · have hZω : Z ∉ ω := by rw [hZY, hω.adLie0_mem_iff]; exact hYω
       rw [d.liftLie_of_notMem θ hZω, d.liftLie_of_notMem θ hYω]
@@ -223,7 +224,8 @@ theorem S2_of_transfer_of_decomp_of_end
   have hC4 := fun θ' => d.exists_tendsto_mGeomLieS_of_germLie0_eq_zero ψ hW hV
     (hdecomp d hW hV) (fun θ'' h1 h2 h3 => hC3 θ'' h1 h2 h3) (θ := θ')
   obtain ⟨L, hL⟩ := hend d hW hV (fun θ' h1 h2 h3 => hC4 θ' h1 h2 h3) (d.liftLie ω θ)
-    (fun ψ' => hA1 ω Ω₀ hω hs1 ψ' θ (hθ.1 ψ')) (IsLieDescentNbhd.hasCompactSupportModConjLie_liftLie d hω θ)
+    (fun ψ' => hA1 ω Ω₀ hω hs1 ψ' θ (hθ.1 ψ'))
+    (IsLieDescentNbhd.hasCompactSupportModConjLie_liftLie d hω θ)
   exact ⟨L, hL.congr fun s => (hA3 ω Ω₀ hω hs2 θ hθ hvan s).symm⟩
 
 end GGPData
