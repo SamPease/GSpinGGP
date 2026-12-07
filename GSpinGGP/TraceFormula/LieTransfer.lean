@@ -120,8 +120,8 @@ theorem exists_nhds_isRegularSS_lieZero_of_expA_conj :
   exact ⟨hXss, isLieAbelian_of_le hle hyreg.2⟩
 
 /-- **Local expansions of `θ` at `y = e^X` from local expansions of `θ'` at `X ∈ ω`** (converse of
-`LieGermLift.exists_nhds_forall_hasGermExpansionLie_liftLie`; Thesis Prop 12.1.1, BP Astérisque 418,
-Prop 11.2.1 and §4.4–4.6).  There is a neighbourhood `ω₀` of `0` (independent of `ψ`) such that if
+`GGPData.exists_nhds_forall_hasGermExpansionLie_liftLie`; Thesis Prop 12.1.1, BP Astérisque 418,
+Prop 11.2.1 and §4.1).  There is a neighbourhood `ω₀` of `0` (independent of `ψ`) such that if
 `ω ⊆ 𝔤⁰(F)` is open and conjugation-small for `ω₀`, `θ` is `χ`-equivariant on `e^{ω ∩ 𝔤⁰_reg}` and
 agrees with `θ'` there, then a local expansion of `θ'` at a semisimple `X ∈ ω` transports to a local
 expansion of `θ` at `y = e^X`.
