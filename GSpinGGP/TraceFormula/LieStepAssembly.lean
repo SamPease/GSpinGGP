@@ -3,6 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.TraceFormula.LieGermLift
+import GSpinGGP.TraceFormula.LieTransfer
 import GSpinGGP.TraceFormula.LieLimit
 import GSpinGGP.TraceFormula.MGeomGluing
 
@@ -25,6 +26,8 @@ quasi-characters vanishing near `1`.
   `exists_tendsto_mGeomLieS_of_germLie0_eq_zero`), and the end step Thesis (12.1.18)–(12.1.19)
   (BP (11.2.22)–(11.2.23)): the limit for every quasi-character on `𝔤⁰(F)` with support compact
   modulo conjugation, granted it for those whose regular germs at `0` vanish (`hend`).
+* `exists_nhds_tendsto_mGeomLieS_of_vanishesNearOne`, `S2_of_decomp_of_end`: the same with
+  `htransfer` discharged by `exists_nhds_transfer_lieQC` (`TraceFormula/LieTransfer.lean`).
 -/
 
 noncomputable section
@@ -227,6 +230,60 @@ theorem S2_of_transfer_of_decomp_of_end
     (fun ψ' => hA1 ω Ω₀ hω hs1 ψ' θ (hθ.1 ψ'))
     (IsLieDescentNbhd.hasCompactSupportModConjLie_liftLie d hω θ)
   exact ⟨L, hL.congr fun s => (hA3 ω Ω₀ hω hs2 θ hθ hvan s).symm⟩
+
+/-- **Thesis (12.1.12)–(12.1.13)** (BP (11.2.16)–(11.2.17), p. 244), unconditionally in the
+transfer: from `exists_nhds_tendsto_mGeomLieS_of_transfer` and `exists_nhds_transfer_lieQC`. -/
+theorem exists_nhds_tendsto_mGeomLieS_of_vanishesNearOne (hW : ¬ IsHypPlane d.QW)
+    (hV : ¬ IsHypPlane d.QV) (χ : CentralCharOn d)
+    (Hnear : ∀ θ ∈ QC d χ, VanishesNearOne d θ →
+      ∃ L : ℂ, Tendsto (mGeomS ψ d θ) (𝓝[>] (0 : ℝ)) (𝓝 L)) :
+    ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ (ω : Set ↥d.lieZero) (Ω₀ : Set ↥d.G),
+      d.IsLieDescentNbhd ω Ω₀ → d.IsConjSmall ω₀ ω →
+      ∀ θ' : ↥d.lieZero → ℂ,
+        (∀ ψ' : NontrivialAddChar F, IsLieQuasiCharacter d.G d.lieZero d.bilin ψ' θ') →
+        d.HasCompactSupportModConjLie θ' →
+        (∀ X : ↥d.lieZero, X ∉ ω → IsRegularSS d.lieZero (X : d.ambient) → θ' X = 0) →
+        (∃ U ∈ 𝓝 (0 : ↥d.lieZero), ∀ X ∈ U, IsRegularSS d.lieZero (X : d.ambient) → θ' X = 0) →
+        ∃ L : ℂ, Tendsto (d.mGeomLieS ψ θ') (𝓝[>] (0 : ℝ)) (𝓝 L) :=
+  d.exists_nhds_tendsto_mGeomLieS_of_transfer ψ hW hV χ Hnear (d.exists_nhds_transfer_lieQC χ)
+
+/-- **Step (S2) of Thesis Prop 12.1.1(i)** (BP Astérisque 418, Prop 11.2.1, §11.2 pp. 244–246),
+from BP Prop 4.6.1(i) on `𝔤⁰` (`hdecomp`) and the end step (`hend`), with the transfer discharged
+by `exists_nhds_transfer_lieQC`. -/
+theorem S2_of_decomp_of_end
+    (hdecomp : ∀ (d : GGPData F), ¬ IsHypPlane d.QW → ¬ IsHypPlane d.QV →
+      ∀ c : F, c ≠ 0 → absF c ≠ 1 → ∀ k : ℕ, 1 ≤ k → ∀ θ' : ↥d.lieZero → ℂ,
+      (∀ ψ' : NontrivialAddChar F, IsLieQuasiCharacter d.G d.lieZero d.bilin ψ' θ') →
+      d.HasCompactSupportModConjLie θ' →
+      (∀ O ∈ NilReg (lieGrpCentralizer d.G 0) (lieCentralizer d.lieZero 0),
+        d.germLie0 ψ θ' 0 O = 0) →
+      ∃ θ₁ θ₂ : ↥d.lieZero → ℂ,
+        (∀ ψ' : NontrivialAddChar F, IsLieQuasiCharacter d.G d.lieZero d.bilin ψ' θ₁) ∧
+        d.HasCompactSupportModConjLie θ₁ ∧
+        (∀ ψ' : NontrivialAddChar F, IsLieQuasiCharacter d.G d.lieZero d.bilin ψ' θ₂) ∧
+        d.HasCompactSupportModConjLie θ₂ ∧
+        (∀ X : ↥d.lieZero, IsRegularSS d.lieZero (X : d.ambient) →
+          θ' X = ((fun φ => GSpinGGP.lieScale c φ - φ)^[k] θ₁) X + θ₂ X) ∧
+        ∃ U ∈ 𝓝 (0 : ↥d.lieZero), ∀ X ∈ U, IsRegularSS d.lieZero (X : d.ambient) → θ₂ X = 0)
+    (hend : ∀ (d : GGPData F), ¬ IsHypPlane d.QW → ¬ IsHypPlane d.QV →
+      (∀ θ' : ↥d.lieZero → ℂ,
+        (∀ ψ' : NontrivialAddChar F, IsLieQuasiCharacter d.G d.lieZero d.bilin ψ' θ') →
+        d.HasCompactSupportModConjLie θ' →
+        (∀ O ∈ NilReg (lieGrpCentralizer d.G 0) (lieCentralizer d.lieZero 0),
+          d.germLie0 ψ θ' 0 O = 0) →
+        ∃ L : ℂ, Tendsto (d.mGeomLieS ψ θ') (𝓝[>] (0 : ℝ)) (𝓝 L)) →
+      ∀ θ' : ↥d.lieZero → ℂ,
+        (∀ ψ' : NontrivialAddChar F, IsLieQuasiCharacter d.G d.lieZero d.bilin ψ' θ') →
+        d.HasCompactSupportModConjLie θ' →
+        ∃ L : ℂ, Tendsto (d.mGeomLieS ψ θ') (𝓝[>] (0 : ℝ)) (𝓝 L)) :
+    ∀ (d : GGPData F), ¬ IsHypPlane d.QW → ¬ IsHypPlane d.QV →
+      ∀ χ : CentralCharOn d,
+      (∀ θ ∈ QC d χ, VanishesNearOne d θ →
+        ∃ L : ℂ, Tendsto (mGeomS ψ d θ) (𝓝[>] (0 : ℝ)) (𝓝 L)) →
+      ∃ Ω : Set ↥d.G, IsInvariantClopen d Ω ∧ (1 : ↥d.G) ∈ Ω ∧
+        ∀ θ ∈ QC d χ, (∀ g ∈ regularSet d.G d.lie, g ∉ Ω → θ g = 0) →
+          ∃ L : ℂ, Tendsto (mGeomS ψ d θ) (𝓝[>] (0 : ℝ)) (𝓝 L) :=
+  S2_of_transfer_of_decomp_of_end ψ (fun d _ _ χ => d.exists_nhds_transfer_lieQC χ) hdecomp hend
 
 end GGPData
 
