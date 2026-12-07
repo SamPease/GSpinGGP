@@ -280,7 +280,7 @@ pp. 243–244; from the good neighbourhoods of Waldspurger 2010, §3.1). For nei
   `diag y' ∈ ω'` and `u ∈ U ∩ T_x`;
 * (rigidity) a conjugation between two such elements, up to a scalar, maps `x` to `± x`;
 * `ω'` is stable under the twists by those `g` with `g x g⁻¹ = ± x`;
-* (transport) the centralizer of `ι(y') u` lies in `Z(x)`, and
+* (transport) the centralizer of `diag(ι(y') u)` in `G` lies in that of `diag x`, and
   `D^G(ι(y') u) = D^{G'_x}(y') D^G(u)`;
 * (smallness) every `u ∈ U` is `h k h⁻¹ c` with `h ∈ Z(x)`, `k ∈ N ∩ Z(x)` and `c` a scalar, and
   every `z ∈ ω'` is conjugate into `N'` modulo `A_{G'_x}`.
@@ -332,10 +332,10 @@ theorem exists_descentDomain
       -- transport
       (∀ (y' : ↥(GSpin (d.restrictFix x hx).QW)) (u : ↥(GSpin d.QW)), u ∈ U → u ∈ d.torusOf x →
         (d.restrictFix x hx).diag y' ∈ ω' →
-        (∀ g : ↥(GSpin d.QW),
-          g * (GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg y' * u) =
-            (GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg y' * u) * g →
-          g * x = x * g) ∧
+        (∀ g : ↥d.G,
+          g * d.diag (GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg y' * u) =
+            d.diag (GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg y' * u) * g →
+          g * d.diag x = d.diag x * g) ∧
         weylDisc d.lie ((d.diag (GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg y' * u) :
             ↥d.G) : d.ambientˣ) =
           weylDisc (d.restrictFix x hx).lie (((d.restrictFix x hx).diag y' :
