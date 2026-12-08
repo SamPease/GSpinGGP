@@ -10,7 +10,7 @@ import GSpinGGP.Foundations.GSpin
 For `g ∈ GSpin(Q)`, `P(g) : V ≃ V` viewed as a unit of `Module.End K V` (`specPUnit`), with the
 elementary identities used when conjugating by `P(k)` inside `Module.End K V`, and two facts on
 conjugation: a polynomial killing `u X u⁻¹` kills `X` (`aeval_eq_zero_of_aeval_conj`), and an
-element commuting with `x` preserves `ker(P(x) − 1)` (`specP_mem_fixedSub_of_commute`).
+element commuting with `t` preserves `ker(P(t) − 1)` (`specP_mem_fixedSub_of_commute`).
 -/
 
 namespace GSpinGGP
@@ -54,14 +54,12 @@ theorem specPUnit_inv_apply (Q : QuadraticForm K V) (g : GSpin Q) (v : V) :
       ((specPUnit Q g : (Module.End K V)ˣ) : Module.End K V) = 1 := Units.inv_mul _
   exact LinearMap.congr_fun h v
 
-/-- An element commuting with `x` preserves the fixed space `ker(P(x) − 1)`. -/
-theorem specP_mem_fixedSub_of_commute {Q : QuadraticForm K V} {x y : GSpin Q}
-    (hxy : y * x = x * y) {u : V} (hu : u ∈ fixedSub x) : specP Q y u ∈ fixedSub x := by
-  simp only [fixedSub, LinearMap.mem_ker, LinearMap.sub_apply, LinearMap.id_apply,
-    sub_eq_zero] at hu ⊢
-  change specP Q x (specP Q y u) = specP Q y u
-  rw [← mul_apply_eq_comp, ← map_mul, ← hxy, map_mul, mul_apply_eq_comp]
-  rw [show specP Q x u = u from hu]
+/-- `P(a)` preserves `W'_t = ker(P(t) − 1)` when `a` commutes with `t`. -/
+theorem specP_mem_fixedSub_of_commute {Q : QuadraticForm K V} {a t : GSpin Q}
+    (hat : Commute a t) {v : V} (hv : v ∈ fixedSub t) : specP Q a v ∈ fixedSub t := by
+  have hv' : specP Q t v = v := by simpa [fixedSub, sub_eq_zero] using hv
+  change (specP Q t : V →ₗ[K] V) (specP Q a v) - specP Q a v = 0
+  rw [LinearEquiv.coe_coe, ← specP_mul_apply, ← hat.eq, specP_mul_apply, hv', sub_self]
 
 end SpecPUnit
 

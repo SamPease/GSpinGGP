@@ -7,6 +7,7 @@ import GSpinGGP.TraceFormula.LuoTransfer
 import GSpinGGP.GGP.OrbitSpecQd
 import GSpinGGP.GGP.FixDescent
 import GSpinGGP.GGP.LeviLie
+import GSpinGGP.Foundations.SpecPUnit
 
 /-!
 # The orbit `O_x` at `Γ`-elements: uniqueness
@@ -375,14 +376,6 @@ theorem isInOrbitNu_adV_conj {V : Type*} [AddCommGroup V] [Module F V] [FiniteDi
       rw [adV_conj g hZ, ← specP_mul_apply, inv_mul_cancel, map_one]
       rfl) h
   rwa [hU] at this
-
-/-- `P(a)` preserves `W'_t` when `a` commutes with `t`. -/
-theorem specP_mem_fixedSub_of_commute {V : Type*} [AddCommGroup V] [Module F V]
-    {Q : QuadraticForm F V} {a t : GSpin Q} (hat : Commute a t) {v : V} (hv : v ∈ fixedSub t) :
-    specP Q a v ∈ fixedSub t := by
-  have hv' : specP Q t v = v := by simpa [fixedSub, sub_eq_zero] using hv
-  show (specP Q t : V →ₗ[F] V) (specP Q a v) - specP Q a v = 0
-  rw [LinearEquiv.coe_coe, ← specP_mul_apply, ← hat.eq, specP_mul_apply, hv', sub_self]
 
 /-- **Luo's recipe is invariant under `G_x(F)`**: `OrbitSpec d x Z → OrbitSpec d x (g Z g⁻¹)` for
 `g ∈ G_x(F)` and `Z ∈ 𝔤` (`P(g)` preserves `W'_x` and `V'_x`; `isInOrbitNu_adV_conj`). -/
