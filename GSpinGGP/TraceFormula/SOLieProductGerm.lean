@@ -650,6 +650,153 @@ theorem jHat_nilOrbitV (ψ : NontrivialAddChar F) {X : L.Amb} (hX : X ∈ L.lie)
 
 end Orbits
 
+/-! ## The product formula for `ĵ` on `𝔤_X` -/
+
+section Product
+
+theorem isRegularSS_centW_iff {X Y : L.Amb} (hY : Y ∈ L.centW X) :
+    IsRegularSS (L.centW X) Y ↔
+      IsRegularSS (lieCentralizer L.soW (L.compW X)) (L.ofW (L.fstA Y)) := by
+  have := (L.centralizerIsoW X).isRegularSS_iff Y (mem_lieCentralizer_units_one.mpr hY)
+  rw [Units.val_one, lieCentralizer_one, Units.val_one, lieCentralizer_one] at this
+  exact this.symm
+
+theorem isRegularSS_centV_iff {X Y : L.Amb} (hY : Y ∈ L.centV X) :
+    IsRegularSS (L.centV X) Y ↔
+      IsRegularSS (lieCentralizer L.soV (L.compV X)) (L.ofV (L.sndA Y)) := by
+  have := (L.centralizerIsoV X).isRegularSS_iff Y (mem_lieCentralizer_units_one.mpr hY)
+  rw [Units.val_one, lieCentralizer_one, Units.val_one, lieCentralizer_one] at this
+  exact this.symm
+
+/-- The summands of `𝔤_X` are orthogonal for the trace form. -/
+theorem traceForm_centW_centV {X : L.Amb} :
+    ∀ a ∈ L.centW X, ∀ c ∈ L.centV X, L.traceForm a c = 0 ∧ L.traceForm c a = 0 := by
+  intro a ha c hc
+  rw [L.eq_pair_of_mem_centW ha, L.eq_pair_of_mem_centV hc, traceForm_pair, traceForm_pair]
+  change L.bW _ 0 + L.bV 0 _ = 0 ∧ L.bW 0 _ + L.bV _ 0 = 0
+  simp only [map_zero, LinearMap.zero_apply, add_zero, and_self]
+
+/-- Semisimplicity passes to the summands of `𝔤_X`. -/
+theorem isSS_of_isSS_add_centW_centV {X : L.Amb} :
+    ∀ a ∈ L.centW X, ∀ c ∈ L.centV X, IsSS F (a + c) → IsSS F a ∧ IsSS F c := by
+  intro a ha c hc hac
+  have h1 : IsSS F (L.fstA a) := by
+    have := isSS_algHom L.fstA hac
+    rwa [map_add, show L.fstA c = 0 from hc.2, add_zero] at this
+  have h2 : IsSS F (L.sndA c) := by
+    have := isSS_algHom L.sndA hac
+    rwa [map_add, show L.sndA a = 0 from ha.2, zero_add] at this
+  refine ⟨isSS_prod (Y := (L.fstA a, L.sndA a)) h1 ?_, isSS_prod (Y := (L.fstA c, L.sndA c)) ?_ h2⟩
+  · rw [show L.sndA a = 0 from ha.2]; exact isSS_zero F
+  · rw [show L.fstA c = 0 from hc.2]; exact isSS_zero F
+
+/-- The trace form is nondegenerate on `𝔤_X` for `X` semisimple. -/
+theorem restrictForm_lieCentralizer_lie_nondegenerate {X : L.Amb} (hX : X ∈ L.lie)
+    (hss : IsSS F X) : (restrictForm (lieCentralizer L.lie X) L.traceForm).Nondegenerate :=
+  restrictForm_lieCentralizer_nondegenerate_of_isSS
+    (L.restrictForm_lie_traceForm_nondegenerate L.isNondeg_QV) L.traceForm_invariant hX
+    (LieAlgebra.ad_isSemisimple_of_isSemisimple_mulLeft hss)
+
+/-- **The regular semisimple set of `𝔤_X` is open** when those of `so(W)_{X_W}` and `so(V)_{X_V}`
+are: it is the product of the regular semisimple sets of the summands
+(`IsIdealSum.isRegularSS_sumEquiv_iff`). -/
+theorem isOpen_setOf_isRegularSS_lieCentralizer_lie {X : L.Amb}
+    (hopenW : IsOpen {Z : ↥(lieCentralizer L.soW (L.compW X)) |
+      IsRegularSS (lieCentralizer L.soW (L.compW X)) (Z : L.EndW)})
+    (hopenV : IsOpen {Z : ↥(lieCentralizer L.soV (L.compV X)) |
+      IsRegularSS (lieCentralizer L.soV (L.compV X)) (Z : L.EndV)}) :
+    IsOpen {Z : ↥(lieCentralizer L.lie X) | IsRegularSS (lieCentralizer L.lie X) (Z : L.Amb)} := by
+  set h := L.isIdealSum_lieCentralizer X
+  have hcf : Continuous (L.fstA.toLinearMap : L.Amb →ₗ[F] L.EndW) :=
+    IsModuleTopology.continuous_of_linearMap _
+  have hcs : Continuous (L.sndA.toLinearMap : L.Amb →ₗ[F] L.EndV) :=
+    IsModuleTopology.continuous_of_linearMap _
+  let gW : ↥(L.centW X) → ↥(lieCentralizer L.soW (L.compW X)) :=
+    fun Y => ⟨L.ofW (L.fstA Y), L.fstA_mem_of_mem_centW Y.2⟩
+  let gV : ↥(L.centV X) → ↥(lieCentralizer L.soV (L.compV X)) :=
+    fun Y => ⟨L.ofV (L.sndA Y), L.sndA_mem_of_mem_centV Y.2⟩
+  have cW : Continuous gW := (hcf.comp continuous_subtypeVal).subtype_mk _
+  have cV : Continuous gV := (hcs.comp continuous_subtypeVal).subtype_mk _
+  have e : {Z : ↥(lieCentralizer L.lie X) | IsRegularSS (lieCentralizer L.lie X) (Z : L.Amb)} =
+      h.sumHomeomorph.symm ⁻¹' ((gW ⁻¹' {Z | IsRegularSS (lieCentralizer L.soW (L.compW X))
+        (Z : L.EndW)}) ×ˢ (gV ⁻¹' {Z | IsRegularSS (lieCentralizer L.soV (L.compV X))
+          (Z : L.EndV)})) := by
+    ext Z
+    obtain ⟨q, rfl⟩ := h.sumEquiv.surjective Z
+    have hq : h.sumHomeomorph.symm (h.sumEquiv q) = q := h.sumEquiv.symm_apply_apply q
+    simp only [Set.mem_ofPred_eq, Set.mem_preimage, hq, Set.mem_prod]
+    rw [h.isRegularSS_sumEquiv_iff L.isSS_of_isSS_add_centW_centV,
+      L.isRegularSS_centW_iff q.1.2, L.isRegularSS_centV_iff q.2.2]
+  rw [e]
+  exact ((hopenW.preimage cW).prod (hopenV.preimage cV)).preimage h.sumHomeomorph.symm.continuous
+
+/-- `Nil(so(W)_{X_W}) × Nil(so(V)_{X_V}) ≃ Nil(𝔤_X)`, `(O_W, O_V) ↦ O_W + O_V`. -/
+def nilOrbitSum (X : L.Amb) :
+    NilOrbit (lieGrpCentralizer L.SOW (L.compW X)) (lieCentralizer L.soW (L.compW X)) ×
+        NilOrbit (lieGrpCentralizer L.SOV (L.compV X)) (lieCentralizer L.soV (L.compV X)) ≃
+      NilOrbit (lieGrpCentralizer L.Gbar X) (lieCentralizer L.lie X) :=
+  ((L.nilOrbitW X).prodCongr (L.nilOrbitV X)).symm.trans
+    (L.isIdealSum_lieCentralizer X).nilOrbitEquiv
+
+theorem nilOrbitSum_mem_nilReg_iff (X : L.Amb)
+    (O : NilOrbit (lieGrpCentralizer L.SOW (L.compW X)) (lieCentralizer L.soW (L.compW X)) ×
+        NilOrbit (lieGrpCentralizer L.SOV (L.compV X)) (lieCentralizer L.soV (L.compV X))) :
+    L.nilOrbitSum X O ∈ NilReg _ _ ↔ O.1 ∈ NilReg _ _ ∧ O.2 ∈ NilReg _ _ := by
+  change (L.isIdealSum_lieCentralizer X).nilOrbitEquiv
+    ((L.nilOrbitW X).symm O.1, (L.nilOrbitV X).symm O.2) ∈ _ ↔ _
+  rw [IsIdealSum.nilOrbitEquiv_mem_nilReg_iff, ← L.nilOrbitW_mem_nilReg_iff,
+    ← L.nilOrbitV_mem_nilReg_iff, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+
+/-- **The product formula for `ĵ` on `𝔤_X`** (Beuzart-Plessis, Astérisque 418, §4.1:
+`ĵ(O_W + O_V, Y_W + Y_V) = ĵ(O_W, Y_W) ĵ(O_V, Y_V)` for the product of descent data): for
+`X ∈ 𝔤(F)` semisimple, nilpotent orbits `O_W` of `so(W)_{X_W}` and `O_V` of `so(V)_{X_V}`, and
+`Y ∈ 𝔤_X` regular semisimple. The hypotheses are that the regular semisimple sets of
+`so(W)_{X_W}` and `so(V)_{X_V}` are open and that every nilpotent orbit of `𝔤_X` carries an orbit
+measure and a representative of `f ↦ μ_O(f̂)` (`IsIdealSum.jHat_sumEquiv_of_forall`). -/
+theorem jHat_nilOrbitSum (ψ : NontrivialAddChar F) {X : L.Amb} (hX : X ∈ L.lie)
+    (hss : IsSS F X)
+    (hopenW : IsOpen {Z : ↥(lieCentralizer L.soW (L.compW X)) |
+      IsRegularSS (lieCentralizer L.soW (L.compW X)) (Z : L.EndW)})
+    (hopenV : IsOpen {Z : ↥(lieCentralizer L.soV (L.compV X)) |
+      IsRegularSS (lieCentralizer L.soV (L.compV X)) (Z : L.EndV)})
+    (hJ : ∀ O : NilOrbit (lieGrpCentralizer L.Gbar X) (lieCentralizer L.lie X),
+      (∃ μ, IsOrbitMeasure (lieGrpCentralizer L.Gbar X) (lieCentralizer L.lie X) L.traceForm ψ O
+        μ) ∧ ∃ j, IsJHat (lieGrpCentralizer L.Gbar X) (lieCentralizer L.lie X) L.traceForm ψ O j)
+    (O : NilOrbit (lieGrpCentralizer L.SOW (L.compW X)) (lieCentralizer L.soW (L.compW X)) ×
+        NilOrbit (lieGrpCentralizer L.SOV (L.compV X)) (lieCentralizer L.soV (L.compV X)))
+    {Y : L.Amb} (hY : Y ∈ lieCentralizer L.lie X)
+    (hYr : IsRegularSS (lieCentralizer L.lie X) Y) :
+    jHat (lieGrpCentralizer L.Gbar X) (lieCentralizer L.lie X) L.traceForm ψ (L.nilOrbitSum X O) Y =
+      jHat (lieGrpCentralizer L.SOW (L.compW X)) (lieCentralizer L.soW (L.compW X)) L.bW ψ O.1
+          (L.ofW (L.fstA Y)) *
+        jHat (lieGrpCentralizer L.SOV (L.compV X)) (lieCentralizer L.soV (L.compV X)) L.bV ψ O.2
+          (L.ofV (L.sndA Y)) := by
+  set h := L.isIdealSum_lieCentralizer X
+  have hYp : L.pair (L.fstA Y) (L.sndA Y) ∈ lieCentralizer L.lie X := hY
+  rw [pair_mem_lieCentralizer_iff] at hYp
+  let p : ↥(L.centW X) × ↥(L.centV X) :=
+    (⟨L.pair (L.fstA Y) 0, (L.pair_zero_mem_centW_iff _).mpr hYp.1⟩,
+      ⟨L.pair 0 (L.sndA Y), (L.zero_pair_mem_centV_iff _).mpr hYp.2⟩)
+  have hpY : ((p.1 : L.Amb) + p.2) = Y := amb_ext L
+    (show L.fstA (L.pair (L.fstA Y) 0 + L.pair 0 (L.sndA Y)) = L.fstA Y by simp)
+    (show L.sndA (L.pair (L.fstA Y) 0 + L.pair 0 (L.sndA Y)) = L.sndA Y by simp)
+  have hp : IsRegularSS (lieCentralizer L.lie X) (h.sumEquiv p : L.Amb) := by
+    rw [IsIdealSum.coe_sumEquiv_apply, hpY]; exact hYr
+  have hreg := (h.isRegularSS_sumEquiv_iff L.isSS_of_isSS_add_centW_centV p).mp hp
+  have key := h.jHat_sumEquiv_of_forall (b := L.traceForm) (ψ := ψ) L.traceForm_centW_centV
+    L.traceForm_invariant (L.restrictForm_lieCentralizer_lie_nondegenerate hX hss)
+    (L.eventually_conj_eq_orbitMap_lieCentralizer X) L.isSS_of_isSS_add_centW_centV
+    (L.isOpen_setOf_isRegularSS_lieCentralizer_lie hopenW hopenV) hJ
+    (O₁ := (L.nilOrbitW X).symm O.1) (O₂ := (L.nilOrbitV X).symm O.2) p hp
+  rw [hpY] at key
+  change jHat _ _ _ ψ (h.nilOrbitEquiv ((L.nilOrbitW X).symm O.1, (L.nilOrbitV X).symm O.2)) Y = _
+  rw [key, ← L.jHat_nilOrbitW ψ hX hss hopenW _ p.1.2 hreg.1,
+    ← L.jHat_nilOrbitV ψ hX hss hopenV _ p.2.2 hreg.2, Equiv.apply_symm_apply,
+    Equiv.apply_symm_apply]
+  rfl
+
+end Product
+
 end LuoDatum
 
 end GSpinGGP
