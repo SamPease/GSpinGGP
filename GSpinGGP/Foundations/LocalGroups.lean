@@ -382,24 +382,53 @@ end TotallyDisconnected
 
 section SubmoduleTopology
 
-variable [LocalField F] {A : Type*} [Ring A] [Algebra F A] [Module.Finite F A]
-  [TopologicalSpace A] [IsModuleTopology F A]
+variable [LocalField F]
 
-/-- A subspace of the ambient algebra is a topological additive group. -/
-theorem submodule_isTopologicalAddGroup (p : Submodule F A) : IsTopologicalAddGroup ↥p :=
-  haveI := isTopologicalRing_of_moduleTopology F A
+/-- A subspace of a finite-dimensional module with the module topology is a topological additive
+group. -/
+theorem submodule_isTopologicalAddGroup {E : Type*} [AddCommGroup E] [Module F E]
+    [TopologicalSpace E] [IsModuleTopology F E] (p : Submodule F E) :
+    IsTopologicalAddGroup ↥p :=
+  haveI := IsModuleTopology.isTopologicalAddGroup F E
   IsInducing.subtypeVal.isTopologicalAddGroup p.subtype
 
-/-- A subspace `p ≅ F^n` of the ambient algebra carries the module topology. -/
-theorem submodule_isModuleTopology (p : Submodule F A) : IsModuleTopology F ↥p := by
-  haveI := t2Space_of_moduleTopology F A
-  haveI := isTopologicalRing_of_moduleTopology F A
-  have hind : IsInducing (p.subtype : ↥p → A) := IsInducing.subtypeVal
+/-- A subspace `p ≅ F^n` of a finite-dimensional module with the module topology carries the module
+topology. -/
+theorem submodule_isModuleTopology {E : Type*} [AddCommGroup E] [Module F E] [Module.Finite F E]
+    [TopologicalSpace E] [IsModuleTopology F E] (p : Submodule F E) : IsModuleTopology F ↥p := by
+  haveI : IsTopologicalAddGroup E := IsModuleTopology.isTopologicalAddGroup F E
+  haveI : ContinuousSMul F E := IsModuleTopology.toContinuousSMul F E
+  let e : E ≃L[F] (Fin (Module.finrank F E) → F) :=
+    { (Module.finBasis F E).equivFun with
+      continuous_toFun := IsModuleTopology.continuous_of_linearMap
+        (Module.finBasis F E).equivFun.toLinearMap
+      continuous_invFun := IsModuleTopology.continuous_of_linearMap
+        (Module.finBasis F E).equivFun.symm.toLinearMap }
+  haveI : T2Space E := e.toHomeomorph.symm.t2Space
+  have hind : IsInducing (p.subtype : ↥p → E) := IsInducing.subtypeVal
   haveI : IsTopologicalAddGroup ↥p := hind.isTopologicalAddGroup p.subtype
   haveI : ContinuousSMul F ↥p :=
     hind.continuousSMul continuous_id (fun {c x} => p.subtype.map_smul c x)
   haveI : T2Space ↥p := (IsEmbedding.mk hind Subtype.val_injective).t2Space
   exact isModuleTopologyOfFiniteDimensional (𝕜 := F) (E := ↥p)
+
+variable {A : Type*} [Ring A] [Algebra F A] [Module.Finite F A]
+  [TopologicalSpace A] [IsModuleTopology F A]
+
+/-- A Lie subalgebra of the ambient algebra is a topological additive group. -/
+theorem isTopologicalAddGroup_lieSubalgebra (𝔤 : LieSubalgebra F A) : IsTopologicalAddGroup ↥𝔤 :=
+  submodule_isTopologicalAddGroup 𝔤.toSubmodule
+
+/-- `𝔤 ≅ F^n` gives `𝔤` the instances needed for self-dual measures and for
+`eqOn_of_isJHat` (`submodule_isModuleTopology`). -/
+theorem isModuleTopology_lieSubalgebra (𝔤 : LieSubalgebra F A) : IsModuleTopology F ↥𝔤 :=
+  submodule_isModuleTopology 𝔤.toSubmodule
+
+/-- A subspace of a Lie subalgebra carries the module topology. -/
+theorem isModuleTopology_submodule_lieSubalgebra (𝔤 : LieSubalgebra F A) (C : Submodule F ↥𝔤) :
+    IsModuleTopology F ↥C := by
+  haveI := isModuleTopology_lieSubalgebra 𝔤
+  exact submodule_isModuleTopology C
 
 end SubmoduleTopology
 
@@ -424,6 +453,13 @@ theorem submodule_topology (p : Submodule F A) :
     e.toHomeomorph.isClosedEmbedding.sigmaCompactSpace,
     e.toHomeomorph.isEmbedding.secondCountableTopology,
     e.toHomeomorph.isEmbedding.pseudoMetrizableSpace⟩
+
+/-- The topological properties of a Lie subalgebra `𝔤 ≅ F^n` used for Haar measures and
+`eqOn_of_isJHat` (`submodule_topology`). -/
+theorem lieSubalgebra_topology (𝔤 : LieSubalgebra F A) :
+    LocallyCompactSpace ↥𝔤 ∧ TotallyDisconnectedSpace ↥𝔤 ∧ SigmaCompactSpace ↥𝔤 ∧
+      SecondCountableTopology ↥𝔤 ∧ TopologicalSpace.PseudoMetrizableSpace ↥𝔤 :=
+  submodule_topology 𝔤.toSubmodule
 
 end SubmoduleTopologyPAdic
 
@@ -692,6 +728,17 @@ theorem isRegularSS_smul_iff {𝔤 : LieSubalgebra F A} {c : F} (hc : c ≠ 0) (
   unfold IsRegularSS IsSS
   rw [hml, Module.End.IsSemisimple_smul_iff hc, hcent]
 
+/-- `Ad(u x) = Ad(x)` for a central unit `u`. -/
+theorem conjAd_central_mul (u x : Aˣ) (hu : ∀ a : A, (u : A) * a = a * u) :
+    conjAd F (u * x) = conjAd F x := by
+  refine AlgEquiv.ext fun X => ?_
+  show ((u * x : Aˣ) : A) * X * (((u * x)⁻¹ : Aˣ) : A) = (x : A) * X * ((x⁻¹ : Aˣ) : A)
+  rw [mul_inv_rev, Units.val_mul, Units.val_mul]
+  calc (u : A) * x * X * (↑x⁻¹ * ↑u⁻¹) = (u : A) * (x * X * ↑x⁻¹) * ↑u⁻¹ := by
+        simp only [mul_assoc]
+    _ = (x * X * ↑x⁻¹) * u * ↑u⁻¹ := by rw [hu]
+    _ = (x : A) * X * ↑x⁻¹ := by rw [mul_assoc _ (u : A), Units.mul_inv, mul_one]
+
 variable [LocalField F] [Module.Finite F A]
 
 /-- The Weyl discriminant `D^G(x) = |det(1 - Ad x)|_{𝔤/𝔤_x}|_F` (Thesis §2.1), computed as the
@@ -778,7 +825,77 @@ theorem weylDisc_units_conj (𝔤 : LieSubalgebra F A) (u : Aˣ)
       hx fun X hX => by rw [hc']; exact hu' _ (h _ (hu _ hX))
     rw [dite_eq_right_of_eq_false (eq_false hx), dite_eq_right_of_eq_false (eq_false hx')]
 
+/-- `D^G(u x) = D^G(x)` for a unit `u` central in the ambient algebra (`Ad(u x) = Ad x`). -/
+theorem weylDisc_units_central_mul (𝔤 : LieSubalgebra F A) (u x : Aˣ)
+    (hu : ∀ a : A, (u : A) * a = a * u) :
+    weylDisc 𝔤 (u * x) = weylDisc 𝔤 x := by
+  unfold weylDisc
+  rw [conjAd_central_mul u x hu]
+
 end Algebraic
+
+section LinearDecomp
+
+/-- `𝔥 = 𝔷 ⊕ 𝔪` (internal direct sum) as a linear isomorphism `𝔷 × 𝔪 ≃ 𝔥`, `(z, m) ↦ z + m`. -/
+theorem exists_linearEquiv_prod_of_isCompl {F : Type*} [Field F] {A : Type*} [Ring A]
+    [Algebra F A] {𝔥 𝔪 : LieSubalgebra F A} {𝔷 : Submodule F A}
+    (hsum : 𝔥.toSubmodule = 𝔷 ⊔ 𝔪.toSubmodule) (hdisj : Disjoint 𝔷 𝔪.toSubmodule) :
+    ∃ Φ : (↥𝔷 × ↥𝔪) ≃ₗ[F] ↥𝔥, ∀ p, (Φ p : A) = (p.1 : A) + (p.2 : A) := by
+  have h𝔷 : ∀ z ∈ 𝔷, z ∈ 𝔥.toSubmodule := fun z hz => by rw [hsum]; exact Submodule.mem_sup_left hz
+  have h𝔪 : ∀ m ∈ 𝔪, m ∈ 𝔥.toSubmodule := fun m hm => by
+    rw [hsum]; exact Submodule.mem_sup_right hm
+  let f : (↥𝔷 × ↥𝔪) →ₗ[F] ↥𝔥 :=
+    { toFun := fun p => ⟨(p.1 : A) + (p.2 : A), 𝔥.add_mem (h𝔷 _ p.1.2) (h𝔪 _ p.2.2)⟩
+      map_add' := fun p q => Subtype.ext (by
+        change (p.1 : A) + q.1 + (p.2 + q.2) = (p.1 + p.2) + (q.1 + q.2)
+        abel)
+      map_smul' := fun c p => Subtype.ext (by simp [smul_add]) }
+  have hinj : Function.Injective f := by
+    intro p q hpq
+    have h : (p.1 : A) - (q.1 : A) = (q.2 : A) - (p.2 : A) := by
+      have := congrArg Subtype.val hpq
+      simp only [f, LinearMap.coe_mk, AddHom.coe_mk] at this
+      rw [sub_eq_sub_iff_add_eq_add, this, add_comm]
+    have h0 : (p.1 : A) - (q.1 : A) = 0 :=
+      Submodule.disjoint_def.mp hdisj _ (sub_mem p.1.2 q.1.2) (h ▸ sub_mem q.2.2 p.2.2)
+    have h1 : p.1 = q.1 := Subtype.ext (sub_eq_zero.mp h0)
+    have h2 : p.2 = q.2 := Subtype.ext (by rw [h0] at h; exact (sub_eq_zero.mp h.symm).symm)
+    exact Prod.ext h1 h2
+  have hsurj : Function.Surjective f := by
+    intro Y
+    have hY : (Y : A) ∈ 𝔷 ⊔ 𝔪.toSubmodule := by rw [← hsum]; exact Y.2
+    obtain ⟨z, hz, m, hm, hzm⟩ := Submodule.mem_sup.mp hY
+    exact ⟨(⟨z, hz⟩, ⟨m, hm⟩), Subtype.ext hzm⟩
+  exact ⟨LinearEquiv.ofBijective f ⟨hinj, hsurj⟩, fun p => rfl⟩
+
+/-- **Nilpotent elements avoid a central orthogonal summand**: let `b` be a symmetric form on `A`
+with `b(X, N) = 0` whenever `X` commutes with the nilpotent element `N` (true for a trace form),
+and let `𝔥 = 𝔷 ⊕ 𝔪` with `𝔷` commuting with `𝔥`, `b(𝔷, 𝔪) = 0` and `b` nondegenerate on `𝔥`.
+Then every nilpotent `N ∈ 𝔥` lies in `𝔪`: writing `N = Z + M`, `b(Z, Z') = b(Z', N) = 0` for
+`Z' ∈ 𝔷` and `b(Z, 𝔪) = 0`, so `Z = 0`. -/
+theorem mem_of_isNilpotent_of_central_sup {F : Type*} [CommRing F] {A : Type*} [Ring A]
+    [Algebra F A] {b : LinearMap.BilinForm F A}
+    (hb : ∀ X Y : A, b X Y = b Y X)
+    (hnil : ∀ X Y : A, Commute X Y → IsNilpotent Y → b X Y = 0)
+    {𝔥 𝔷 𝔪 : Submodule F A} (hsum : 𝔥 = 𝔷 ⊔ 𝔪) (hcen : ∀ Z ∈ 𝔷, ∀ a ∈ 𝔥, Commute Z a)
+    (horth : ∀ Z ∈ 𝔷, ∀ Y ∈ 𝔪, b Z Y = 0)
+    (hnd : ∀ Z ∈ 𝔥, (∀ X ∈ 𝔥, b Z X = 0) → Z = 0)
+    {N : A} (hN : N ∈ 𝔥) (hn : IsNilpotent N) : N ∈ 𝔪 := by
+  have hN' := hN
+  rw [hsum] at hN'
+  obtain ⟨Z, hZ, M, hM, rfl⟩ := Submodule.mem_sup.mp hN'
+  have hZ𝔥 : Z ∈ 𝔥 := hsum ▸ Submodule.mem_sup_left hZ
+  have hZ0 : Z = 0 := by
+    refine hnd Z hZ𝔥 fun X hX => ?_
+    rw [hsum] at hX
+    obtain ⟨Z', hZ', M', hM', rfl⟩ := Submodule.mem_sup.mp hX
+    have h1 : b Z' (Z + M) = 0 := hnil _ _ (hcen Z' hZ' _ hN) hn
+    rw [map_add, horth Z' hZ' M hM, add_zero] at h1
+    rw [map_add, horth Z hZ M' hM', add_zero, hb, h1]
+  rw [hZ0, zero_add]
+  exact hM
+
+end LinearDecomp
 
 /-! ### Semisimplicity of inverses, products and sums -/
 
@@ -2062,6 +2179,13 @@ def orbitMeasure (G : Subgroup Aˣ) (𝔤 : LieSubalgebra F A) (b : LinearMap.Bi
     (ψ : NontrivialAddChar F) (O : NilOrbit G 𝔤) : Measure ↥𝔤 :=
   if h : ∃ μ, IsOrbitMeasure G 𝔤 b ψ O μ then h.choose else 0
 
+/-- The chosen orbit measure is an orbit measure when one exists. -/
+theorem isOrbitMeasure_orbitMeasure_of_exists {G : Subgroup Aˣ} {𝔤 : LieSubalgebra F A}
+    {b : LinearMap.BilinForm F A} {ψ : NontrivialAddChar F} {O : NilOrbit G 𝔤}
+    (hμ : ∃ μ, IsOrbitMeasure G 𝔤 b ψ O μ) :
+    IsOrbitMeasure G 𝔤 b ψ O (orbitMeasure G 𝔤 b ψ O) := by
+  unfold orbitMeasure; rw [dite_eq_left hμ]; exact hμ.choose_spec
+
 /-- `j` represents the Fourier transform of `μ_O`: `μ_O(f̂) = ∫_𝔤 f(X) j(X) dX` for all test
 functions, `j` locally integrable and continuous on `𝔤_reg` (BP §1.8, §4.1; Thesis §4.1.1). -/
 def IsJHat (G : Subgroup Aˣ) (𝔤 : LieSubalgebra F A) (b : LinearMap.BilinForm F A)
@@ -2078,6 +2202,15 @@ def jHat (G : Subgroup Aˣ) (𝔤 : LieSubalgebra F A) (b : LinearMap.BilinForm 
   if h : ∃ j, IsJHat G 𝔤 b ψ O j then
     (if hX : X ∈ 𝔤 then h.choose ⟨X, hX⟩ else 0)
   else 0
+
+/-- The chosen representative of `f ↦ μ_O(f̂)` represents it when one exists. -/
+theorem isJHat_choose_of_exists {G : Subgroup Aˣ} {𝔤 : LieSubalgebra F A}
+    {b : LinearMap.BilinForm F A} {ψ : NontrivialAddChar F} {O : NilOrbit G 𝔤}
+    (hj : ∃ j, IsJHat G 𝔤 b ψ O j) :
+    IsJHat G 𝔤 b ψ O (fun X : ↥𝔤 => jHat G 𝔤 b ψ O (X : A)) := by
+  have e : (fun X : ↥𝔤 => jHat G 𝔤 b ψ O (X : A)) = hj.choose := funext fun X => by
+    simp only [jHat, dite_eq_left hj, X.2, ↓reduceDIte]
+  rw [e]; exact hj.choose_spec
 
 end Fourier
 
