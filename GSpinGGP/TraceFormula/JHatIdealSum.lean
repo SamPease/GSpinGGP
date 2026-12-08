@@ -26,8 +26,9 @@ functions `ĵ(O, ·)` (Beuzart-Plessis, Astérisque 418, §1.8, p. 34; Thesis §
 * `IsIdealSum.eqOn_zero_of_factor`, `IsIdealSum.jHat_eq_zero_of_factor`: if the distribution
   `f₂ ↦ μ_{O₂}(f̂₂)` vanishes on test functions supported in `Ω₂`, then `ĵ(O₁ + O₂, ·)` vanishes
   on every open set of regular elements whose `𝔪₂`-components lie in `Ω₂`;
-* `IsIdealSum.exists_isJHat_right`: a representative of `f₂ ↦ μ_{O₂}(f̂₂)` on `𝔪₂`, obtained by
-  averaging one of `f ↦ μ_{0+O₂}(f̂)` on `𝔥` over a compact open set of regular elements of `𝔪₁`.
+* `IsIdealSum.exists_isJHat_right` (in `TraceFormula/JHatIdealSumFactor.lean`): a representative
+  of `f₂ ↦ μ_{O₂}(f̂₂)` on `𝔪₂`, obtained by averaging one of `f ↦ μ_{0+O₂}(f̂)` on `𝔥` over a
+  compact open set of regular elements of `𝔪₁`.
 -/
 
 noncomputable section
