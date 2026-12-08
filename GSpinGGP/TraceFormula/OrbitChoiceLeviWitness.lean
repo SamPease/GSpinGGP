@@ -486,4 +486,159 @@ theorem exists_side_pair (hQ : IsNondeg Q) (hj : IsNondeg Q') (hs : IsFlagSplitt
 
 end SidePair
 
+/-! ## The discriminant `ν` along a Levi embedding -/
+
+section Nu
+
+variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
+
+theorem nondegenerate_splitOddForm_zero {ν : F} (hν : ν ≠ 0) :
+    (splitOddForm 0 ν).Nondegenerate :=
+  (QuadraticMap.nondegenerate_associated_iff (Q := splitOddForm 0 ν)).1
+    (isNondeg_splitOddForm 0 hν)
+
+/-- `[Z_{r,ν}] = r [H] + [⟨ν⟩]` (`splitOddIso`). -/
+theorem formClass_splitOddForm (r : ℕ) {ν : F} (hν : ν ≠ 0) :
+    formClass (splitOddForm r ν)
+        ((QuadraticMap.nondegenerate_associated_iff (Q := splitOddForm r ν)).1
+          (isNondeg_splitOddForm r hν)) =
+      r • hyperbolicClass F +
+        formClass (splitOddForm 0 ν) (nondegenerate_splitOddForm_zero hν) := by
+  rw [← formClass_hypForm, ← formClass_prod _ (nondegenerate_hypForm r), eq_comm, formClass_eq_iff]
+  exact ⟨LeviAux.splitOddIso r hν⟩
+
+/-- `⟨a⟩ ≅ ⟨b⟩` forces `a = c² b`. -/
+theorem exists_sq_mul_of_formClass_eq {a b : F} (ha : a ≠ 0) (hb : b ≠ 0)
+    (h : formClass (splitOddForm 0 a) (nondegenerate_splitOddForm_zero ha) =
+      formClass (splitOddForm 0 b) (nondegenerate_splitOddForm_zero hb)) :
+    ∃ c : F, c ≠ 0 ∧ a = c ^ 2 * b := by
+  obtain ⟨e⟩ := (formClass_eq_iff _ _ _ _).1 h
+  have hv := e.symm.map_app (fun _ => 1)
+  rw [LeviAux.splitOddForm_zero_apply', LeviAux.splitOddForm_zero_apply', mul_one, mul_one] at hv
+  generalize e.symm (fun _ => 1) 0 = t at hv
+  have ht : t ≠ 0 := fun h0 => hb (by rw [← hv, h0]; ring)
+  exact ⟨t⁻¹, inv_ne_zero ht, by rw [← hv]; field_simp⟩
+
+/-- `⟨a⟩ ⊥ ⟨b⟩ ≅ H` forces `a = −c² b`. -/
+theorem exists_sq_mul_neg_of_formClass_eq {a b : F} (ha : a ≠ 0) (hb : b ≠ 0)
+    (h : formClass ((splitOddForm 0 a).prod (splitOddForm 0 b))
+        ((nondegenerate_splitOddForm_zero ha).prod (nondegenerate_splitOddForm_zero hb)) =
+      1 • hyperbolicClass F) :
+    ∃ c : F, c ≠ 0 ∧ a = c ^ 2 * -b := by
+  rw [← formClass_hypForm, formClass_eq_iff] at h
+  obtain ⟨e⟩ := h
+  set u : Fin (2 * 1) → F := Pi.single 0 1
+  have hu : u ≠ 0 := fun h0 => by simpa [u] using congrFun h0 0
+  obtain ⟨v, hvdef⟩ : ∃ v, v = e.symm u := ⟨_, rfl⟩
+  have hv := e.symm.map_app u
+  rw [← hvdef] at hv
+  have hu1 : u 1 = 0 := by simp [u]
+  have hv' : a * (v.1 0 * v.1 0) + b * (v.2 0 * v.2 0) = 0 := by
+    have h' := hv
+    simp only [QuadraticMap.prod_apply, LeviAux.splitOddForm_zero_apply',
+      LeviAux.hypForm_one_apply] at h'
+    rw [h', hu1]
+    simp
+  have hv0 : v ≠ 0 := fun h0 => hu (e.symm.injective (by
+    change e.symm u = e.symm 0
+    rw [← hvdef, h0, map_zero]))
+  have h1 : v.1 0 ≠ 0 := by
+    intro h1
+    have h2 : v.2 0 = 0 := by
+      have : b * (v.2 0 * v.2 0) = 0 := by rw [h1] at hv'; linear_combination hv'
+      rcases mul_eq_zero.1 this with h | h
+      · exact absurd h hb
+      · exact mul_self_eq_zero.1 h
+    exact hv0 (Prod.ext (funext fun i => by rw [Fin.fin_one_eq_zero i]; exact h1)
+      (funext fun i => by rw [Fin.fin_one_eq_zero i]; exact h2))
+  have h2 : v.2 0 ≠ 0 := by
+    intro h2
+    have : a * (v.1 0 * v.1 0) = 0 := by rw [h2] at hv'; linear_combination hv'
+    rcases mul_eq_zero.1 this with h | h
+    · exact ha h
+    · exact h1 (mul_self_eq_zero.1 h)
+  refine ⟨v.2 0 / v.1 0, div_ne_zero h2 h1, ?_⟩
+  field_simp
+  linear_combination hv'
+
+end Nu
+
+namespace GGPData
+
+variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {d : GGPData F}
+
+theorem formClass_QV (d : GGPData F) :
+    formClass d.QV ((isNondeg_iff_nondegenerate _).1 d.nondeg_QV) =
+      formClass d.QW ((isNondeg_iff_nondegenerate _).1 d.nondeg) +
+        formClass d.QZ d.nondegenerate_QZ :=
+  formClass_prod _ _ _ _
+
+theorem formClass_QZ (d : GGPData F) :
+    formClass d.QZ d.nondegenerate_QZ = d.r • hyperbolicClass F +
+      formClass (splitOddForm 0 (d.ν : F)) (nondegenerate_splitOddForm_zero d.ν.ne_zero) :=
+  formClass_splitOddForm d.r d.ν.ne_zero
+
+/-- **`ν` along a Levi embedding** (first disjunct of `LeviSpec`): if the weight-zero spaces of a
+flag Levi datum are `im j_W`, `im j_V` (`j_W : W̃ → W`, `j_V : Ṽ → V`), then `ν ≡ ν̃` modulo
+squares.  Indeed `W ≅ H^a ⊥ W̃`, `V ≅ H^b ⊥ Ṽ` (`formClass_eq_of_wtSpan_zero`), so
+`H^a ⊥ Z ≅ H^b ⊥ Z̃` by cancellation of `W̃`; with `Z ≅ H^r ⊥ ⟨ν⟩` and dimensions,
+`⟨ν⟩ ≅ ⟨ν̃⟩`. -/
+theorem exists_nu_eq_sq_mul (L : d.FlagLeviDatum) {d' : GGPData F} (jW : d'.QW →qᵢ d.QW)
+    (jV : d'.QV →qᵢ d.QV) (hW0 : wtSpan L.bW L.wtW 0 = LinearMap.range jW.toLinearMap)
+    (hV0 : wtSpan L.bV L.wtV 0 = LinearMap.range jV.toLinearMap) :
+    ∃ c : F, c ≠ 0 ∧ (d.ν : F) = c ^ 2 * d'.ν := by
+  have cW := formClass_eq_of_wtSpan_zero d.nondeg L.hsW.orth jW d'.nondeg hW0
+  have cV := formClass_eq_of_wtSpan_zero d.nondeg_QV L.hsV.orth jV d'.nondeg_QV hV0
+  rw [formClass_QV, formClass_QV] at cV
+  set nW := Fintype.card {i // 0 < L.wtW i}
+  set nV := Fintype.card {i // 0 < L.wtV i}
+  have key : (nW + d.r) • hyperbolicClass F +
+        formClass (splitOddForm 0 (d.ν : F)) (nondegenerate_splitOddForm_zero d.ν.ne_zero) =
+      (nV + d'.r) • hyperbolicClass F +
+        formClass (splitOddForm 0 (d'.ν : F)) (nondegenerate_splitOddForm_zero d'.ν.ne_zero) := by
+    rw [add_nsmul, add_nsmul, add_assoc, add_assoc, ← formClass_QZ, ← formClass_QZ]
+    apply add_left_cancel (a := formClass d'.QW ((isNondeg_iff_nondegenerate _).1 d'.nondeg))
+    rw [show formClass d'.QW ((isNondeg_iff_nondegenerate _).1 d'.nondeg) +
+        (nW • hyperbolicClass F + formClass d.QZ d.nondegenerate_QZ) =
+      formClass d.QW ((isNondeg_iff_nondegenerate _).1 d.nondeg) +
+        formClass d.QZ d.nondegenerate_QZ by rw [cW]; abel, cV]
+    abel
+  have hr := congrArg RegularFormClass.rank key
+  simp only [RegularFormClass.rank_add, rank_nsmul_hyperbolicClass, rank_formClass,
+    Module.finrank_fin_fun] at hr
+  rw [show nV + d'.r = nW + d.r by omega] at key
+  exact exists_sq_mul_of_formClass_eq d.ν.ne_zero d'.ν.ne_zero (add_left_cancel key)
+
+/-- **`ν` along a swapped Levi embedding** (second disjunct of `LeviSpec`, `j_W : Ṽ → W`,
+`j_V : W̃ → V`): `ν ≡ −ν̃` modulo squares (Waldspurger's `ν₀ = −ν̃₀`).  Here
+`H^a ⊥ Z̃ ⊥ Z ≅ H^b`, so `⟨ν⟩ ⊥ ⟨ν̃⟩ ≅ H`. -/
+theorem exists_nu_eq_sq_mul_neg (L : d.FlagLeviDatum) {d' : GGPData F} (jW : d'.QV →qᵢ d.QW)
+    (jV : d'.QW →qᵢ d.QV) (hW0 : wtSpan L.bW L.wtW 0 = LinearMap.range jW.toLinearMap)
+    (hV0 : wtSpan L.bV L.wtV 0 = LinearMap.range jV.toLinearMap) :
+    ∃ c : F, c ≠ 0 ∧ (d.ν : F) = c ^ 2 * -(d'.ν : F) := by
+  have cW := formClass_eq_of_wtSpan_zero d.nondeg L.hsW.orth jW d'.nondeg_QV hW0
+  have cV := formClass_eq_of_wtSpan_zero d.nondeg_QV L.hsV.orth jV d'.nondeg hV0
+  rw [formClass_QV] at cV cW
+  set nW := Fintype.card {i // 0 < L.wtW i}
+  set nV := Fintype.card {i // 0 < L.wtV i}
+  have key : (nW + d.r + d'.r) • hyperbolicClass F +
+      (formClass (splitOddForm 0 (d.ν : F)) (nondegenerate_splitOddForm_zero d.ν.ne_zero) +
+        formClass (splitOddForm 0 (d'.ν : F)) (nondegenerate_splitOddForm_zero d'.ν.ne_zero)) =
+      nV • hyperbolicClass F := by
+    apply add_left_cancel (a := formClass d'.QW ((isNondeg_iff_nondegenerate _).1 d'.nondeg))
+    calc _ = formClass d.QW ((isNondeg_iff_nondegenerate _).1 d.nondeg) +
+          formClass d.QZ d.nondegenerate_QZ := by
+          rw [cW, formClass_QZ, formClass_QZ, add_nsmul, add_nsmul]; abel
+      _ = _ := by rw [cV]; abel
+  have hr := congrArg RegularFormClass.rank key
+  simp only [RegularFormClass.rank_add, rank_nsmul_hyperbolicClass, rank_formClass,
+    Module.finrank_fin_fun] at hr
+  rw [show nV = (nW + d.r + d'.r) + 1 by omega,
+    add_nsmul (hyperbolicClass F) (nW + d.r + d'.r) 1] at key
+  have key' := add_left_cancel key
+  rw [← formClass_prod] at key'
+  exact exists_sq_mul_neg_of_formClass_eq d.ν.ne_zero d'.ν.ne_zero key'
+
+end GGPData
+
 end GSpinGGP
