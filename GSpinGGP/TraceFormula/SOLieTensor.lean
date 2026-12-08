@@ -18,9 +18,10 @@ For a Luo datum `L` (an admissible pair `V = W ⊕ D ⊕ Z`), the Lie algebra `�
 * `exists_eq_sum_pureTensorLie`: a test function on `𝔤` is a finite sum of tensors of test
   functions.
 * `traceForm_pair`, `restrictForm_lie_soProdEquiv`, `restrictForm_bW_nondegenerate`,
-  `restrictForm_bV_nondegenerate`, `measLie_eq_map_prod`: the trace form `B = ½(tr_W + tr_V)` is the orthogonal sum of W1's forms
-  `⟨X, Y⟩ = ½ tr(XY)` on the factors (Waldspurger 2010 §7.1, p. 1211), both nondegenerate, and the
-  self-dual measure of `𝔤` is the product of the self-dual measures of `so(W)` and `so(V)`.
+  `restrictForm_bV_nondegenerate`, `measLie_eq_map_prod`: the trace form `B = ½(tr_W + tr_V)` is
+  the orthogonal sum of W1's forms `⟨X, Y⟩ = ½ tr(XY)` on the factors (Waldspurger 2010 §7.1,
+  p. 1211), both nondegenerate, and the self-dual measure of `𝔤` is the product of the self-dual
+  measures of `so(W)` and `so(V)`.
 * `IsVeryCuspidalW`: very cuspidal functions on `so(W)` (Waldspurger 2010 §6.1 (1), p. 1204), the
   twin on `so(W)` of `IsVeryCuspidal` on `so(V)`.
 * `isScusp_iff_exists_sum`: **`f` is strongly cuspidal on `𝔤` iff it is a finite sum of tensors
