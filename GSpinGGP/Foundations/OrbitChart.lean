@@ -68,7 +68,7 @@ in `A`, there is a compact neighbourhood `K ⊆ W` of `0` such that the chart im
 image of a measurable subset of `C ∩ K`. -/
 theorem exists_orbitMap_chartPiece {𝔤 : LieSubalgebra F A} (X₀ : ↥𝔤) (C : Submodule F ↥𝔤)
     {W : Set A} (hW : W ∈ 𝓝 (0 : A)) :
-    ∃ K ∈ 𝓝 (0 : A), K ⊆ W ∧
+    ∃ K ∈ 𝓝 (0 : A), K ⊆ W ∧ IsCompact K ∧
       IsCompact (orbitMap F (X₀ : A) '' ((C.map 𝔤.incl.toLinearMap : Set A) ∩ K)) ∧
       ∀ T : Set ↥𝔤, MeasurableSet T →
         T ⊆ Subtype.val ⁻¹' (orbitMap F (X₀ : A) '' ((C.map 𝔤.incl.toLinearMap : Set A) ∩ K)) →
@@ -94,7 +94,7 @@ theorem exists_orbitMap_chartPiece {𝔤 : LieSubalgebra F A} (X₀ : ↥𝔤) (
   have hVAc : IsCompact VA :=
     (hKc.inter_left hCAc).image_of_continuousOn
       (hcont.mono fun Y hY => (hKW hY.2).1.2)
-  refine ⟨K, hK, fun Y hY => (hKW hY).1.1, hVAc, ?_⟩
+  refine ⟨K, hK, fun Y hY => (hKW hY).1.1, hKc, hVAc, ?_⟩
   intro T hT hTV
   -- the chart with values in `𝔤`
   set φ : ↥C → ↥𝔤 := fun Y =>
@@ -294,7 +294,7 @@ theorem IsOrbitMeasure.eq_of_eventually_conj_eq_orbitMap {G : Subgroup Aˣ}
   obtain ⟨C, hC⟩ := Submodule.exists_isCompl (LinearMap.ker (LieAlgebra.ad F ↥𝔤 X₀))
   obtain ⟨Uμ, hUμ, hμC⟩ := hμ.2.2 X₀ hX₀O C hC.symm
   obtain ⟨Uν, hUν, hνC⟩ := hν.2.2 X₀ hX₀O C hC.symm
-  obtain ⟨K, hK, hKW, hVc, hpiece⟩ := exists_orbitMap_chartPiece F X₀ C (inter_mem hUμ hUν)
+  obtain ⟨K, hK, hKW, -, hVc, hpiece⟩ := exists_orbitMap_chartPiece F X₀ C (inter_mem hUμ hUν)
   set VA : Set A := orbitMap F (X₀ : A) '' ((C.map 𝔤.incl.toLinearMap : Set A) ∩ K)
   have hVm : MeasurableSet (Subtype.val ⁻¹' VA : Set ↥𝔤) :=
     (hVc.isClosed.preimage continuous_subtypeVal).measurableSet
