@@ -547,4 +547,55 @@ theorem exists_nilOrbit_image_val_eq_of_le {G : Subgroup Aˣ} {𝔪 𝔥 : LieSu
     obtain ⟨g, hg, e⟩ := Quotient.exact hZ
     exact ⟨⟨Z, hle Z.2⟩, ⟨hn, Quotient.sound ⟨g, hg, e⟩⟩, rfl⟩
 
+/-- **Complements of centralizers along `𝔥 = 𝔷 + 𝔪`.** If `𝔷` commutes with `X ∈ 𝔪`, a
+complement `C'` of `𝔪_X = ker (ad X)` in `𝔪` is, through the inclusion, a complement of
+`𝔥_X = ker (ad X)` in `𝔥`: an element of `𝔥` is `z + c + k` with `z ∈ 𝔷`, `c ∈ C'`, `k ∈ 𝔪_X`,
+and `z + k ∈ 𝔥_X`. -/
+theorem isCompl_map_inclusion_ker_ad {F : Type*} [Field F] {A : Type*} [Ring A] [Algebra F A]
+    {𝔥 𝔪 : LieSubalgebra F A} {𝔷 : Submodule F A}
+    (hsum : 𝔥.toSubmodule = 𝔷 ⊔ 𝔪.toSubmodule) (h : 𝔪 ≤ 𝔥)
+    {X' : ↥𝔪} (hcen : ∀ Z ∈ 𝔷, Commute Z (X' : A)) {C' : Submodule F ↥𝔪}
+    (hC' : IsCompl C' (LinearMap.ker (LieAlgebra.ad F ↥𝔪 X'))) :
+    IsCompl (C'.map (LieSubalgebra.inclusion h).toLinearMap)
+      (LinearMap.ker (LieAlgebra.ad F ↥𝔥 (LieSubalgebra.inclusion h X'))) := by
+  set ιₗ : ↥𝔪 →ₗ[F] ↥𝔥 := (LieSubalgebra.inclusion h).toLinearMap
+  set X : ↥𝔥 := LieSubalgebra.inclusion h X'
+  have had : ∀ m : ↥𝔪, ((LieAlgebra.ad F ↥𝔥 X (ιₗ m) : ↥𝔥) : A) =
+      ((LieAlgebra.ad F ↥𝔪 X' m : ↥𝔪) : A) := fun m => by
+    simp only [LieAlgebra.ad_apply, LieSubalgebra.coe_bracket, Ring.lie_def]; rfl
+  set C : Submodule F ↥𝔥 := C'.map ιₗ
+  change IsCompl C (LinearMap.ker (LieAlgebra.ad F ↥𝔥 X))
+  constructor
+  · rw [Submodule.disjoint_def]
+    rintro v ⟨c, hc, rfl⟩ hv
+    have hk : c ∈ LinearMap.ker (LieAlgebra.ad F ↥𝔪 X') := by
+      rw [LinearMap.mem_ker]
+      refine Subtype.ext ?_
+      rw [← had]
+      exact congrArg Subtype.val (LinearMap.mem_ker.mp hv)
+    rw [(Submodule.disjoint_def.mp hC'.1) c hc hk, map_zero]
+  · rw [codisjoint_iff, eq_top_iff]
+    intro Y _
+    have hY : (Y : A) ∈ 𝔷 ⊔ 𝔪.toSubmodule := by rw [← hsum]; exact Y.2
+    obtain ⟨z, hz, m, hm, hzm⟩ := Submodule.mem_sup.mp hY
+    obtain ⟨c, hc, k, hk, hck⟩ := Submodule.mem_sup.mp
+      (hC'.2.eq_top ▸ Submodule.mem_top : (⟨m, hm⟩ : ↥𝔪) ∈ C' ⊔ LinearMap.ker
+        (LieAlgebra.ad F ↥𝔪 X'))
+    refine Submodule.mem_sup.mpr ⟨ιₗ c, ⟨c, hc, rfl⟩, Y - ιₗ c, ?_, add_sub_cancel _ _⟩
+    rw [LinearMap.mem_ker]
+    refine Subtype.ext ?_
+    have hk0 : (X' : A) * k - k * X' = 0 := by
+      have := congrArg Subtype.val (LinearMap.mem_ker.mp hk)
+      simpa [LieAlgebra.ad_apply, Ring.lie_def] using this
+    have hYe : ((Y - ιₗ c : ↥𝔥) : A) = z + k := by
+      have hm' : m = (c : A) + k := congrArg Subtype.val hck.symm
+      change (Y : A) - c = z + k
+      rw [← hzm, hm']; abel
+    have hzX : Commute z (X' : A) := hcen z hz
+    simp only [LieAlgebra.ad_apply, LieSubalgebra.coe_bracket, Ring.lie_def,
+      ZeroMemClass.coe_zero]
+    change (X' : A) * ((Y - ιₗ c : ↥𝔥) : A) - ((Y - ιₗ c : ↥𝔥) : A) * X' = 0
+    rw [hYe, mul_add, add_mul, hzX.eq]
+    rw [show (X' : A) * z + X' * k - (X' * z + k * X') = X' * k - k * X' by abel, hk0]
+
 end GSpinGGP

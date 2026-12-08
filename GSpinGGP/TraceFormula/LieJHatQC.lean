@@ -41,14 +41,7 @@ namespace GSpinGGP
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 
-/-! ## 1. Congruence on the regular set and `Z_G(0) = G` -/
-
-/-- `Z_G(0) = G`: every unit commutes with `0`. -/
-theorem lieGrpCentralizer_zero {A : Type*} [Ring A] (G : Subgroup Aˣ) :
-    lieGrpCentralizer G (0 : A) = G := by
-  ext u
-  change u ∈ G ∧ (u : A) * 0 = 0 * u ↔ u ∈ G
-  simp
+/-! ## 1. Congruence on the regular set -/
 
 /-- **`IsLieQuasiCharacter` depends only on values on `IsRegularSS 𝔤`**: conjugation preserves
 `IsRegularSS 𝔤` (`isRegularSS_conj_of_ad`), and in a local expansion at semisimple `X`, shrinking

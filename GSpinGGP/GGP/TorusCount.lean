@@ -111,34 +111,34 @@ theorem exists_pow_eq_one_of_conj_of_specP_eq {x t t₀ : ↥(GSpin d.QW)}
   rw [← htc, ← hg, ← hg₀]
   group
 
--- elaborating the frame-scalar bookkeeping over `F̄` exceeds the default budget
-set_option maxHeartbeats 400000 in
-/-- **Finitely many conjugates of `x` in `T_x(F)`**: for `x ∈ Γ(G,H)`, only finitely many
-`t ∈ T_x(F)` are `GSpin(W)(F̄)`-conjugate to `x`. Over `F̄`, `P(t)` acts on an eigen-frame of
-`P(x)` by eigenvalues of `P(x)` (roots of its minimal polynomial), so takes finitely many values;
-and two such `t` with the same `P(t)` differ by a scalar `c` with `c ^ N = 1`
-(`pow_finrank_eq_one_of_conj_eq_smul`). -/
-theorem finite_conj_torusOf {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt x) :
-    {t : ↥(GSpin d.QW) | t ∈ d.torusOf x ∧ ∃ g : ↥(GSpin (d.QW.baseChange Kb)),
+/-- **Finitely many conjugates of `x` in `T_{u₀}`** for any `u₀ ∈ Γ(G,H)` and arbitrary
+`x ∈ GSpin(W)(F)`: over `F̄`, `P(t)` acts on an eigen-frame of `P(u₀)` by eigenvalues of `P(x)`
+(roots of its minimal polynomial), so takes finitely many values; and two such `t` with the same
+`P(t)` differ by a scalar `c` with `c ^ N = 1` (`exists_pow_eq_one_of_conj_of_specP_eq`). -/
+theorem finite_conj_in_torusOf (d : GGPData F) {u₀ : ↥(GSpin d.QW)} (hu₀ : d.IsGammaElt u₀)
+    (x : ↥(GSpin d.QW)) :
+    {t : ↥(GSpin d.QW) | t ∈ d.torusOf u₀ ∧ ∃ g : ↥(GSpin (d.QW.baseChange Kb)),
       g * bcGSpin d.QW x * g⁻¹ = bcGSpin d.QW t}.Finite := by
   classical
-  set S := {t : ↥(GSpin d.QW) | t ∈ d.torusOf x ∧ ∃ g : ↥(GSpin (d.QW.baseChange Kb)),
+  set S := {t : ↥(GSpin d.QW) | t ∈ d.torusOf u₀ ∧ ∃ g : ↥(GSpin (d.QW.baseChange Kb)),
       g * bcGSpin d.QW x * g⁻¹ = bcGSpin d.QW t}
-  obtain ⟨n, e, f, hF, heq⟩ := exists_hypFrame_torusFbar x hx
+  obtain ⟨n, e, f, hF, heq⟩ := exists_hypFrame_torusFbar u₀ hu₀
+  set U₀ : Module.End Kb (Kb ⊗[F] (Fin d.m → F)) :=
+    (specP _ (bcGSpin d.QW u₀) : Kb ⊗[F] (Fin d.m → F) →ₗ[Kb] Kb ⊗[F] (Fin d.m → F))
   set X : Module.End Kb (Kb ⊗[F] (Fin d.m → F)) :=
-    (specP _ (bcGSpin d.QW x) : Kb ⊗[F] (Fin d.m → F) →ₗ[Kb]
-      Kb ⊗[F] (Fin d.m → F))
+    (specP _ (bcGSpin d.QW x) : Kb ⊗[F] (Fin d.m → F) →ₗ[Kb] Kb ⊗[F] (Fin d.m → F))
   set R : Set Kbˣ := {c | (minpoly Kb X).IsRoot (c : Kb)}
-  have hR : R.Finite := ((Polynomial.finite_setOfPred_isRoot
-    (minpoly.ne_zero (Algebra.IsIntegral.isIntegral X))).preimage Units.val_injective.injOn)
+  have hR : R.Finite :=
+    (Polynomial.finite_setOfPred_isRoot
+      (minpoly.ne_zero (Algebra.IsIntegral.isIntegral X))).preimage
+      Units.val_injective.injOn
   have : Finite R := hR.to_subtype
-  -- the frame scalars of `P(t)` are eigenvalues of `X`
-  have hscal : ∀ t ∈ S, ∃ τ : Fin n → R, (∀ w ∈ Module.End.eigenspace X 1,
-      specP _ (bcGSpin d.QW t) w = w) ∧
-        ∀ i, specP _ (bcGSpin d.QW t) (e i) = ((τ i : Kbˣ) : Kb) • e i ∧
+  have hscal : ∀ t ∈ S, ∃ τ : Fin n → R,
+      (∀ w ∈ Module.End.eigenspace U₀ 1, specP _ (bcGSpin d.QW t) w = w) ∧
+      ∀ i, specP _ (bcGSpin d.QW t) (e i) = ((τ i : Kbˣ) : Kb) • e i ∧
         specP _ (bcGSpin d.QW t) (f i) = ((((τ i : Kbˣ))⁻¹ : Kbˣ) : Kb) • f i := by
     rintro t ⟨ht, g, hg⟩
-    obtain ⟨hW, τ, hτ⟩ : specP _ (bcGSpin d.QW t) ∈ hypTorus (Module.End.eigenspace X 1) e f :=
+    obtain ⟨hW, τ, hτ⟩ : specP _ (bcGSpin d.QW t) ∈ hypTorus (Module.End.eigenspace U₀ 1) e f :=
       heq ▸ Subgroup.mem_map_of_mem _ (bcGSpin_mem_torusFbar ht)
     have hmem : ∀ i, τ i ∈ R := fun i => by
       have he : e i ≠ 0 := fun h0 => by
@@ -155,10 +155,9 @@ theorem finite_conj_torusOf {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt x) :
         have h2 := congrArg (fun φ => φ (e i)) h1
         simp only [mul_apply_eq_comp, (hτ i).1, map_smul] at h2
         exact h2.symm
-      exact (Module.End.hasEigenvalue_iff_isRoot).1
-        (Module.End.hasEigenvalue_of_hasEigenvector ⟨Module.End.mem_eigenspace_iff.2 hXv, hv⟩)
+      exact Module.End.hasEigenvalue_iff_isRoot.mp
+        (Module.End.hasEigenvalue_of_hasEigenvector ⟨Module.End.mem_eigenspace_iff.mpr hXv, hv⟩)
     exact ⟨fun i => ⟨τ i, hmem i⟩, hW, hτ⟩
-  -- bucket the images `bc t` by their frame scalars
   set N := Module.finrank Kb (CliffordAlgebra (d.QW.baseChange Kb))
   have hN : 0 < N := Module.finrank_pos
   have hroots : {c : Kbˣ | (c : Kb) ^ N = 1}.Finite :=
@@ -166,29 +165,34 @@ theorem finite_conj_torusOf {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt x) :
       Units.val_injective.injOn).subset fun c (hc : (c : Kb) ^ N = 1) => by
         simp [Polynomial.IsRoot.def, hc]
   let fib : (Fin n → R) → Set ↥(GSpin (d.QW.baseChange Kb)) := fun τ =>
-    {u | ∃ t ∈ S, u = bcGSpin d.QW t ∧ ∀ i, specP _ u (e i) = ((τ i : Kbˣ) :
-      Kb) • e i ∧ specP _ u (f i) =
-        ((((τ i : Kbˣ))⁻¹ : Kbˣ) : Kb) • f i}
+    {u | ∃ t ∈ S, u = bcGSpin d.QW t ∧
+      ∀ i, specP _ u (e i) = ((τ i : Kbˣ) : Kb) • e i ∧
+        specP _ u (f i) = ((((τ i : Kbˣ))⁻¹ : Kbˣ) : Kb) • f i}
   have hfib : ∀ τ, (fib τ).Finite := by
     intro τ
-    rcases (fib τ).eq_empty_or_nonempty with h0 | ⟨u₀, t₀, ht₀, rfl, hτ₀⟩
+    rcases (fib τ).eq_empty_or_nonempty with h0 | ⟨u₀', t₀, ht₀, rfl, hτ₀⟩
     · rw [h0]; exact Set.finite_empty
     refine (hroots.image fun c => bcGSpin d.QW t₀ * scalarGSpin _ c).subset ?_
     rintro _ ⟨t, ht, rfl, hτ⟩
     obtain ⟨-, hW₀, -⟩ := hscal t₀ ht₀
     obtain ⟨-, hW, -⟩ := hscal t ht
-    -- same `P`, so they differ by a scalar
     have hP : specP _ (bcGSpin d.QW t) = specP _ (bcGSpin d.QW t₀) :=
       LinearEquiv.toLinearMap_injective (hF.eq_of_scale (t := fun i => (τ i : Kbˣ))
         (fun w hw => hW w hw) hτ (fun w hw => hW₀ w hw) hτ₀)
     obtain ⟨c, hc, htc⟩ := exists_pow_eq_one_of_conj_of_specP_eq (x := x) ht.2 ht₀.2 hP
     exact ⟨c, hc, htc⟩
-  -- conclude
   refine Set.Finite.of_finite_image ?_ (bcGSpin_injective d.QW).injOn
   refine (Set.finite_iUnion hfib).subset ?_
   rintro _ ⟨t, ht, rfl⟩
   obtain ⟨τ, -, hτ⟩ := hscal t ht
-  exact Set.mem_iUnion.2 ⟨τ, t, ht, rfl, hτ⟩
+  exact Set.mem_iUnion.mpr ⟨τ, t, ht, rfl, hτ⟩
+
+/-- **Finitely many conjugates of `x` in `T_x(F)`**: for `x ∈ Γ(G,H)`, only finitely many
+`t ∈ T_x(F)` are `GSpin(W)(F̄)`-conjugate to `x` (`finite_conj_in_torusOf`). -/
+theorem finite_conj_torusOf {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt x) :
+    {t : ↥(GSpin d.QW) | t ∈ d.torusOf x ∧ ∃ g : ↥(GSpin (d.QW.baseChange Kb)),
+      g * bcGSpin d.QW x * g⁻¹ = bcGSpin d.QW t}.Finite :=
+  d.finite_conj_in_torusOf hx x
 
 /-- **`W(T_x)` is finite**, for `x ∈ Γ(G,H)`: `n ↦ n x n⁻¹` is injective on `N(T_x)/Z(T_x)`
 (`commute_torusOf_of_commute`) with values in the finite set of `finite_conj_torusOf`. -/
