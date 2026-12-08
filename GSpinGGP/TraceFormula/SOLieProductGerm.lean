@@ -531,14 +531,16 @@ def nilOrbitV (X : L.Amb) :
     (((L.centralizerIsoV X).nilOrbitEquiv (L.isIdealSum_lieCentralizer X).conj₂).trans
       (nilOrbitCongr (grpCentralizer_one _) (by rw [Units.val_one, lieCentralizer_one])))
 
-theorem nilOrbitW_mem_nilReg_iff (X : L.Amb) (O : NilOrbit (lieGrpCentralizer L.Gbar X) (L.centW X)) :
+theorem nilOrbitW_mem_nilReg_iff (X : L.Amb)
+    (O : NilOrbit (lieGrpCentralizer L.Gbar X) (L.centW X)) :
     L.nilOrbitW X O ∈ NilReg _ _ ↔ O ∈ NilReg _ _ :=
   (nilOrbitCongr_mem_nilReg_iff _ _ _).trans
     (((L.centralizerIsoW X).nilOrbitEquiv_mem_nilReg_iff (L.isIdealSum_lieCentralizer X).conj₁
       (L.conj_mem_soW_centralizer _) _).trans
       (nilOrbitCongr_mem_nilReg_iff _ _ _))
 
-theorem nilOrbitV_mem_nilReg_iff (X : L.Amb) (O : NilOrbit (lieGrpCentralizer L.Gbar X) (L.centV X)) :
+theorem nilOrbitV_mem_nilReg_iff (X : L.Amb)
+    (O : NilOrbit (lieGrpCentralizer L.Gbar X) (L.centV X)) :
     L.nilOrbitV X O ∈ NilReg _ _ ↔ O ∈ NilReg _ _ :=
   (nilOrbitCongr_mem_nilReg_iff _ _ _).trans
     (((L.centralizerIsoV X).nilOrbitEquiv_mem_nilReg_iff (L.isIdealSum_lieCentralizer X).conj₂
