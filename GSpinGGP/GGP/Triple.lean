@@ -465,6 +465,12 @@ end GGPData
 `x ∈ Γ(G,H)`. (Finite for `p`-adic `F`.) -/
 def GammaClass (d : GGPData F) : Type _ := Quot d.TorusConj
 
+/-- The Weyl group `W(T) = N_{GSpin(W)}(T) / Z_{GSpin(W)}(T)`. -/
+abbrev GGPData.WeylQuot (d : GGPData F) (T : Subgroup ↥(GSpin d.QW)) : Type _ :=
+  ↥(Subgroup.normalizer (T : Set ↥(GSpin d.QW))) ⧸
+    (Subgroup.centralizer (T : Set ↥(GSpin d.QW))).subgroupOf
+      (Subgroup.normalizer (T : Set ↥(GSpin d.QW)))
+
 /-- `|W(T)|` for `T = T_x`: the group `W(T) = N_{H(F)}(T)/Z_H(T)(F) = N_{GSpin(W)(F)}(T)/Z_{GSpin(W)(F)}(T)`
 acting on the fibres of `A\T_♮(F) → Γ(G,H)` (Waldspurger 2010
 §7.3, `W(H,T)`).  Normalizer and centralizer are taken in all of `GSpin(W)(F)`; the unipotent radical

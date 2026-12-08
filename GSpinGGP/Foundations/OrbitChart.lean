@@ -3,6 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.ExpLocal
+import GSpinGGP.Foundations.LieIdealSum
 
 /-!
 # Orbit charts and uniqueness of orbit measures
@@ -42,94 +43,11 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 
 namespace GSpinGGP
 
-variable {F : Type*} [NontriviallyNormedField F] [PAdicField F]
+section LocalField
+
+variable {F : Type*} [NontriviallyNormedField F] [LocalField F]
   {A : Type*} [Ring A] [Algebra F A] [Module.Finite F A] [TopologicalSpace A]
   [IsModuleTopology F A]
-
-variable (F) in
-/-- The chart `Y ↦ e^Y X e^{-Y}` is continuous on a neighbourhood of `0`. -/
-lemma exists_nhds_continuousOn_orbitMap (X : A) :
-    ∃ U ∈ 𝓝 (0 : A), ContinuousOn (orbitMap F X) U := by
-  letI := isTopologicalRing_of_moduleTopology F A
-  obtain ⟨U, hU, -, hc⟩ := exists_nhds_continuousOn_expA F (A := A)
-  have hneg : (fun Y : A => -Y) ⁻¹' U ∈ 𝓝 (0 : A) :=
-    continuous_neg.continuousAt.preimage_mem_nhds (by rwa [neg_zero])
-  refine ⟨U ∩ (fun Y : A => -Y) ⁻¹' U, inter_mem hU hneg, ?_⟩
-  have h1 : ContinuousOn (expA F : A → A) (U ∩ (fun Y : A => -Y) ⁻¹' U) :=
-    hc.mono Set.inter_subset_left
-  have h2 : ContinuousOn (fun Y : A => expA F (-Y)) (U ∩ (fun Y : A => -Y) ⁻¹' U) :=
-    hc.comp continuous_neg.continuousOn fun Y hY => hY.2
-  exact (h1.mul continuousOn_const).mul h2
-
-variable (F) in
-/-- **A compact chart piece.** For `X₀ ∈ 𝔤`, a subspace `C ⊆ 𝔤` and a neighbourhood `W` of `0`
-in `A`, there is a compact neighbourhood `K ⊆ W` of `0` such that the chart image
-`V = e^{C ∩ K} X₀ e^{-(C ∩ K)}` is compact and every measurable subset of `V ∩ 𝔤` is the chart
-image of a measurable subset of `C ∩ K`. -/
-theorem exists_orbitMap_chartPiece {𝔤 : LieSubalgebra F A} (X₀ : ↥𝔤) (C : Submodule F ↥𝔤)
-    {W : Set A} (hW : W ∈ 𝓝 (0 : A)) :
-    ∃ K ∈ 𝓝 (0 : A), K ⊆ W ∧ IsCompact K ∧
-      IsCompact (orbitMap F (X₀ : A) '' ((C.map 𝔤.incl.toLinearMap : Set A) ∩ K)) ∧
-      ∀ T : Set ↥𝔤, MeasurableSet T →
-        T ⊆ Subtype.val ⁻¹' (orbitMap F (X₀ : A) '' ((C.map 𝔤.incl.toLinearMap : Set A) ∩ K)) →
-        ∃ S : Set ↥C, MeasurableSet S ∧ (∀ Y ∈ S, ((Y : ↥𝔤) : A) ∈ K) ∧
-          Subtype.val ⁻¹' ((fun Y : ↥C ↦ orbitMap F (X₀ : A) ((Y : ↥𝔤) : A)) '' S) = T := by
-  letI := isTopologicalRing_of_moduleTopology F A
-  haveI := t2Space_of_moduleTopology F A
-  haveI := locallyCompactSpace_of_moduleTopology F A
-  haveI : ContinuousSMul F A := IsModuleTopology.toContinuousSMul F A
-  obtain ⟨Uc, hUc, hcont⟩ := exists_nhds_continuousOn_orbitMap F (X₀ : A)
-  obtain ⟨Um, hUm, hmem⟩ := exists_nhds_expA_conj_mem (F := F) (A := A)
-  obtain ⟨K, hK, hKW, hKc⟩ := local_compact_nhds (inter_mem (inter_mem hW hUc) hUm)
-  -- the chart is `𝔤`-valued on `𝔤 ∩ K`
-  have hmemK : ∀ Y ∈ 𝔤, Y ∈ K → orbitMap F (X₀ : A) Y ∈ 𝔤 := by
-    intro Y hY hYK
-    refine hmem Y (hKW hYK).2 𝔤.toSubmodule (fun r hr => ?_) _ X₀.2
-    have := 𝔤.lie_mem hY hr
-    rwa [Ring.lie_def] at this
-  -- the compact chart image `VA`
-  set CA : Submodule F A := C.map 𝔤.incl.toLinearMap with hCA
-  have hCAc : IsClosed (CA : Set A) := CA.isClosed_of_finiteDimensional
-  set VA : Set A := orbitMap F (X₀ : A) '' ((CA : Set A) ∩ K) with hVA
-  have hVAc : IsCompact VA :=
-    (hKc.inter_left hCAc).image_of_continuousOn
-      (hcont.mono fun Y hY => (hKW hY.2).1.2)
-  refine ⟨K, hK, fun Y hY => (hKW hY).1.1, hKc, hVAc, ?_⟩
-  intro T hT hTV
-  -- the chart with values in `𝔤`
-  set φ : ↥C → ↥𝔤 := fun Y =>
-    if h : orbitMap F (X₀ : A) ((Y : ↥𝔤) : A) ∈ 𝔤 then ⟨_, h⟩ else 0 with hφ
-  set CK : Set ↥C := {Y | ((Y : ↥𝔤) : A) ∈ K} with hCK
-  have hι : Continuous fun Y : ↥C => ((Y : ↥𝔤) : A) :=
-    continuous_subtypeVal.comp continuous_subtypeVal
-  have hCKm : MeasurableSet CK := (hKc.isClosed.preimage hι).measurableSet
-  have hφK : ∀ Y ∈ CK, ((φ Y : ↥𝔤) : A) = orbitMap F (X₀ : A) ((Y : ↥𝔤) : A) := by
-    intro Y hY
-    simp [hφ, hmemK _ (Y : ↥𝔤).2 hY]
-  have hφc : ContinuousOn φ CK := by
-    rw [Topology.IsInducing.subtypeVal.continuousOn_iff]
-    refine ContinuousOn.congr ?_ fun Y hY => hφK Y hY
-    exact (hcont.mono fun Y hY => (hKW hY).1.2).comp hι.continuousOn fun Y hY => hY
-  set S : Set ↥C := CK ∩ (CK.piecewise φ fun _ => 0) ⁻¹' T with hS
-  have hSm : MeasurableSet S :=
-    hCKm.inter ((hφc.measurable_piecewise continuousOn_const hCKm) hT)
-  refine ⟨S, hSm, fun Y hY => hY.1, ?_⟩
-  ext Z
-  constructor
-  · rintro ⟨Y, ⟨hYK, hYT⟩, hYZ⟩
-    have hpw : (CK.piecewise φ fun _ => 0) Y = φ Y := Set.piecewise_eq_of_mem _ _ _ hYK
-    have : φ Y = Z := Subtype.ext ((hφK Y hYK).trans hYZ)
-    rw [Set.mem_preimage, hpw, this] at hYT
-    exact hYT
-  · intro hZ
-    obtain ⟨y, ⟨hyC, hyK⟩, hyZ⟩ := hTV hZ
-    obtain ⟨c, hc, rfl⟩ := Submodule.mem_map.mp hyC
-    refine ⟨⟨c, hc⟩, ⟨hyK, ?_⟩, hyZ⟩
-    have hpw : (CK.piecewise φ fun _ => 0) ⟨c, hc⟩ = φ ⟨c, hc⟩ :=
-      Set.piecewise_eq_of_mem _ _ _ hyK
-    have : φ ⟨c, hc⟩ = Z := Subtype.ext ((hφK _ hyK).trans hyZ)
-    rw [Set.mem_preimage, hpw, this]
-    exact hZ
 
 /-- **Countably many translates of a neighbourhood of one point cover the orbit.** If `X₀ ∈ O`
 and `k X₀ k⁻¹ ∈ V` for all `k ∈ G` near `1`, then there is a countable `D ⊆ G` such that every
@@ -270,6 +188,124 @@ theorem sigmaFinite_of_conj_invariant {G : Subgroup Aˣ} {𝔤 : LieSubalgebra F
       exact Set.mem_sUnion.mpr ⟨P g, Set.mem_insert_of_mem _ ⟨g, hgD, rfl⟩, hgZ⟩
     · exact Set.mem_sUnion.mpr ⟨_, Set.mem_insert _ _, hZ⟩
 
+/-- **Invariant measures are invariant under the conjugation maps**: in the form of
+`IsOrbitMeasure`, `G`-invariance of `μ` says `μ ∘ Ad(g)⁻¹ = μ`. -/
+theorem map_conj_eq_of_conj_invariant {G : Subgroup Aˣ} {𝔤 : LieSubalgebra F A}
+    (hG : ∀ g ∈ G, ∀ Y ∈ 𝔤, (g : A) * Y * (↑g⁻¹ : A) ∈ 𝔤) {μ : Measure ↥𝔤}
+    (hμG : ∀ g ∈ G, ∀ S : Set ↥𝔤, MeasurableSet S →
+      μ (Subtype.val ⁻¹' (conjAd F g ⁻¹' (Subtype.val '' S))) = μ S) {g : Aˣ} (hg : g ∈ G) :
+    μ.map (fun Z : ↥𝔤 => (⟨(g : A) * Z * (↑g⁻¹ : A), hG g hg Z Z.2⟩ : ↥𝔤)) = μ := by
+  letI := isTopologicalRing_of_moduleTopology F A
+  have hc : Continuous (fun Z : ↥𝔤 => (⟨(g : A) * Z * (↑g⁻¹ : A), hG g hg Z Z.2⟩ : ↥𝔤)) :=
+    Continuous.subtype_mk ((continuous_const.mul continuous_subtypeVal).mul continuous_const) _
+  ext S hS
+  rw [Measure.map_apply hc.measurable hS, ← hμG g hg S hS]
+  congr 1
+  ext Z
+  simp only [Set.mem_preimage, conjAd_apply, Set.mem_image]
+  constructor
+  · intro hZ
+    exact ⟨_, hZ, rfl⟩
+  · rintro ⟨W, hW, hWZ⟩
+    rwa [show (⟨_, hG g hg Z Z.2⟩ : ↥𝔤) = W from Subtype.ext hWZ.symm]
+
+end LocalField
+
+variable {F : Type*} [NontriviallyNormedField F] [PAdicField F]
+  {A : Type*} [Ring A] [Algebra F A] [Module.Finite F A] [TopologicalSpace A]
+  [IsModuleTopology F A]
+
+variable (F) in
+/-- The chart `Y ↦ e^Y X e^{-Y}` maps `𝔤` to `𝔤` near `0`, uniformly in `𝔤`. -/
+theorem exists_nhds_orbitMap_mem :
+    ∃ U ∈ 𝓝 (0 : A), ∀ 𝔤 : LieSubalgebra F A, ∀ X ∈ 𝔤, ∀ Y ∈ 𝔤, Y ∈ U → orbitMap F X Y ∈ 𝔤 := by
+  obtain ⟨Um, hUm, hmem⟩ := exists_nhds_expA_conj_mem (F := F) (A := A)
+  refine ⟨Um, hUm, fun 𝔤 X hX Y hY hYU => hmem Y hYU 𝔤.toSubmodule (fun r hr => ?_) X hX⟩
+  have := 𝔤.lie_mem hY hr
+  rwa [Ring.lie_def] at this
+
+variable (F) in
+/-- The chart `Y ↦ e^Y X e^{-Y}` is continuous on a neighbourhood of `0`. -/
+lemma exists_nhds_continuousOn_orbitMap (X : A) :
+    ∃ U ∈ 𝓝 (0 : A), ContinuousOn (orbitMap F X) U := by
+  letI := isTopologicalRing_of_moduleTopology F A
+  obtain ⟨U, hU, -, hc⟩ := exists_nhds_continuousOn_expA F (A := A)
+  have hneg : (fun Y : A => -Y) ⁻¹' U ∈ 𝓝 (0 : A) :=
+    continuous_neg.continuousAt.preimage_mem_nhds (by rwa [neg_zero])
+  refine ⟨U ∩ (fun Y : A => -Y) ⁻¹' U, inter_mem hU hneg, ?_⟩
+  have h1 : ContinuousOn (expA F : A → A) (U ∩ (fun Y : A => -Y) ⁻¹' U) :=
+    hc.mono Set.inter_subset_left
+  have h2 : ContinuousOn (fun Y : A => expA F (-Y)) (U ∩ (fun Y : A => -Y) ⁻¹' U) :=
+    hc.comp continuous_neg.continuousOn fun Y hY => hY.2
+  exact (h1.mul continuousOn_const).mul h2
+
+variable (F) in
+/-- **A compact chart piece.** For `X₀ ∈ 𝔤`, a subspace `C ⊆ 𝔤` and a neighbourhood `W` of `0`
+in `A`, there is a compact neighbourhood `K ⊆ W` of `0` such that the chart image
+`V = e^{C ∩ K} X₀ e^{-(C ∩ K)}` is compact and every measurable subset of `V ∩ 𝔤` is the chart
+image of a measurable subset of `C ∩ K`. -/
+theorem exists_orbitMap_chartPiece {𝔤 : LieSubalgebra F A} (X₀ : ↥𝔤) (C : Submodule F ↥𝔤)
+    {W : Set A} (hW : W ∈ 𝓝 (0 : A)) :
+    ∃ K ∈ 𝓝 (0 : A), K ⊆ W ∧ IsCompact K ∧
+      IsCompact (orbitMap F (X₀ : A) '' ((C.map 𝔤.incl.toLinearMap : Set A) ∩ K)) ∧
+      ∀ T : Set ↥𝔤, MeasurableSet T →
+        T ⊆ Subtype.val ⁻¹' (orbitMap F (X₀ : A) '' ((C.map 𝔤.incl.toLinearMap : Set A) ∩ K)) →
+        ∃ S : Set ↥C, MeasurableSet S ∧ (∀ Y ∈ S, ((Y : ↥𝔤) : A) ∈ K) ∧
+          Subtype.val ⁻¹' ((fun Y : ↥C ↦ orbitMap F (X₀ : A) ((Y : ↥𝔤) : A)) '' S) = T := by
+  letI := isTopologicalRing_of_moduleTopology F A
+  haveI := t2Space_of_moduleTopology F A
+  haveI := locallyCompactSpace_of_moduleTopology F A
+  haveI : ContinuousSMul F A := IsModuleTopology.toContinuousSMul F A
+  obtain ⟨Uc, hUc, hcont⟩ := exists_nhds_continuousOn_orbitMap F (X₀ : A)
+  obtain ⟨Um, hUm, hmem⟩ := exists_nhds_orbitMap_mem F (A := A)
+  obtain ⟨K, hK, hKW, hKc⟩ := local_compact_nhds (inter_mem (inter_mem hW hUc) hUm)
+  -- the chart is `𝔤`-valued on `𝔤 ∩ K`
+  have hmemK : ∀ Y ∈ 𝔤, Y ∈ K → orbitMap F (X₀ : A) Y ∈ 𝔤 :=
+    fun Y hY hYK => hmem 𝔤 _ X₀.2 Y hY (hKW hYK).2
+  -- the compact chart image `VA`
+  set CA : Submodule F A := C.map 𝔤.incl.toLinearMap with hCA
+  have hCAc : IsClosed (CA : Set A) := CA.isClosed_of_finiteDimensional
+  set VA : Set A := orbitMap F (X₀ : A) '' ((CA : Set A) ∩ K) with hVA
+  have hVAc : IsCompact VA :=
+    (hKc.inter_left hCAc).image_of_continuousOn
+      (hcont.mono fun Y hY => (hKW hY.2).1.2)
+  refine ⟨K, hK, fun Y hY => (hKW hY).1.1, hKc, hVAc, ?_⟩
+  intro T hT hTV
+  -- the chart with values in `𝔤`
+  set φ : ↥C → ↥𝔤 := fun Y =>
+    if h : orbitMap F (X₀ : A) ((Y : ↥𝔤) : A) ∈ 𝔤 then ⟨_, h⟩ else 0 with hφ
+  set CK : Set ↥C := {Y | ((Y : ↥𝔤) : A) ∈ K} with hCK
+  have hι : Continuous fun Y : ↥C => ((Y : ↥𝔤) : A) :=
+    continuous_subtypeVal.comp continuous_subtypeVal
+  have hCKm : MeasurableSet CK := (hKc.isClosed.preimage hι).measurableSet
+  have hφK : ∀ Y ∈ CK, ((φ Y : ↥𝔤) : A) = orbitMap F (X₀ : A) ((Y : ↥𝔤) : A) := by
+    intro Y hY
+    simp [hφ, hmemK _ (Y : ↥𝔤).2 hY]
+  have hφc : ContinuousOn φ CK := by
+    rw [Topology.IsInducing.subtypeVal.continuousOn_iff]
+    refine ContinuousOn.congr ?_ fun Y hY => hφK Y hY
+    exact (hcont.mono fun Y hY => (hKW hY).1.2).comp hι.continuousOn fun Y hY => hY
+  set S : Set ↥C := CK ∩ (CK.piecewise φ fun _ => 0) ⁻¹' T with hS
+  have hSm : MeasurableSet S :=
+    hCKm.inter ((hφc.measurable_piecewise continuousOn_const hCKm) hT)
+  refine ⟨S, hSm, fun Y hY => hY.1, ?_⟩
+  ext Z
+  constructor
+  · rintro ⟨Y, ⟨hYK, hYT⟩, hYZ⟩
+    have hpw : (CK.piecewise φ fun _ => 0) Y = φ Y := Set.piecewise_eq_of_mem _ _ _ hYK
+    have : φ Y = Z := Subtype.ext ((hφK Y hYK).trans hYZ)
+    rw [Set.mem_preimage, hpw, this] at hYT
+    exact hYT
+  · intro hZ
+    obtain ⟨y, ⟨hyC, hyK⟩, hyZ⟩ := hTV hZ
+    obtain ⟨c, hc, rfl⟩ := Submodule.mem_map.mp hyC
+    refine ⟨⟨c, hc⟩, ⟨hyK, ?_⟩, hyZ⟩
+    have hpw : (CK.piecewise φ fun _ => 0) ⟨c, hc⟩ = φ ⟨c, hc⟩ :=
+      Set.piecewise_eq_of_mem _ _ _ hyK
+    have : φ ⟨c, hc⟩ = Z := Subtype.ext ((hφK _ hyK).trans hyZ)
+    rw [Set.mem_preimage, hpw, this]
+    exact hZ
+
 /-- **Uniqueness of the orbit measure, given local surjectivity of the charts.** Let `G ⊆ Aˣ`
 normalize `𝔤`, and suppose that for every `X` in the nilpotent orbit `O`, every complement `C` of
 `𝔤_X` and every neighbourhood `U` of `0`, the conjugates `k X k⁻¹` for `k ∈ G` near `1` are of the
@@ -306,35 +342,25 @@ theorem IsOrbitMeasure.eq_of_eventually_conj_eq_orbitMap {G : Subgroup Aˣ}
   obtain ⟨S, hSm, hSK, rfl⟩ := hpiece T hT hTV
   rw [hμC S hSm fun Y hY => (hKW (hSK Y hY)).1, hνC S hSm fun Y hY => (hKW (hSK Y hY)).2]
 
-variable (F) in
-/-- The chart `Y ↦ e^Y X e^{-Y}` maps `𝔤` to `𝔤` near `0`, uniformly in `𝔤`. -/
-theorem exists_nhds_orbitMap_mem :
-    ∃ U ∈ 𝓝 (0 : A), ∀ 𝔤 : LieSubalgebra F A, ∀ X ∈ 𝔤, ∀ Y ∈ 𝔤, Y ∈ U → orbitMap F X Y ∈ 𝔤 := by
-  obtain ⟨Um, hUm, hmem⟩ := exists_nhds_expA_conj_mem (F := F) (A := A)
-  refine ⟨Um, hUm, fun 𝔤 X hX Y hY hYU => hmem Y hYU 𝔤.toSubmodule (fun r hr => ?_) X hX⟩
-  have := 𝔤.lie_mem hY hr
-  rwa [Ring.lie_def] at this
-
-/-- **Invariant measures are invariant under the conjugation maps**: in the form of
-`IsOrbitMeasure`, `G`-invariance of `μ` says `μ ∘ Ad(g)⁻¹ = μ`. -/
-theorem map_conj_eq_of_conj_invariant {G : Subgroup Aˣ} {𝔤 : LieSubalgebra F A}
-    (hG : ∀ g ∈ G, ∀ Y ∈ 𝔤, (g : A) * Y * (↑g⁻¹ : A) ∈ 𝔤) {μ : Measure ↥𝔤}
-    (hμG : ∀ g ∈ G, ∀ S : Set ↥𝔤, MeasurableSet S →
-      μ (Subtype.val ⁻¹' (conjAd F g ⁻¹' (Subtype.val '' S))) = μ S) {g : Aˣ} (hg : g ∈ G) :
-    μ.map (fun Z : ↥𝔤 => (⟨(g : A) * Z * (↑g⁻¹ : A), hG g hg Z Z.2⟩ : ↥𝔤)) = μ := by
-  letI := isTopologicalRing_of_moduleTopology F A
-  have hc : Continuous (fun Z : ↥𝔤 => (⟨(g : A) * Z * (↑g⁻¹ : A), hG g hg Z Z.2⟩ : ↥𝔤)) :=
-    Continuous.subtype_mk ((continuous_const.mul continuous_subtypeVal).mul continuous_const) _
-  ext S hS
-  rw [Measure.map_apply hc.measurable hS, ← hμG g hg S hS]
-  congr 1
-  ext Z
-  simp only [Set.mem_preimage, conjAd_apply, Set.mem_image]
-  constructor
-  · intro hZ
-    exact ⟨_, hZ, rfl⟩
-  · rintro ⟨W, hW, hWZ⟩
-    rwa [show (⟨_, hG g hg Z Z.2⟩ : ↥𝔤) = W from Subtype.ext hWZ.symm]
+/-- **Local surjectivity of the orbit charts passes from `𝔥 = 𝔷 + 𝔪` to `𝔪`** when `𝔷` commutes
+with `𝔪`: for `X ∈ 𝔪` and a complement `C'` of `𝔪_X`, the inclusion of `C'` is a complement of
+`𝔥_X` (`isCompl_map_inclusion_ker_ad`), and the charts of `𝔪` and `𝔥` at `X` agree on it. -/
+theorem eventually_conj_eq_orbitMap_of_commute_in {G : Subgroup Aˣ} {𝔥 𝔪 : LieSubalgebra F A}
+    {𝔷 : Submodule F A} (hsum : 𝔥.toSubmodule = 𝔷 ⊔ 𝔪.toSubmodule)
+    (hcen : ∀ Z ∈ 𝔷, ∀ a ∈ 𝔪, Commute Z a) (h : 𝔪 ≤ 𝔥)
+    (hsurj : ∀ X : ↥𝔥, ∀ C : Submodule F ↥𝔥,
+      IsCompl C (LinearMap.ker (LieAlgebra.ad F ↥𝔥 X)) → ∀ U ∈ 𝓝 (0 : A),
+      ∀ᶠ k : ↥G in 𝓝 1, ∃ Y : ↥C, ((Y : ↥𝔥) : A) ∈ U ∧
+        ((k : Aˣ) : A) * (X : A) * (((k : Aˣ)⁻¹ : Aˣ) : A) = orbitMap F (X : A) ((Y : ↥𝔥) : A))
+    (X : ↥𝔪) (C : Submodule F ↥𝔪) (hC : IsCompl C (LinearMap.ker (LieAlgebra.ad F ↥𝔪 X)))
+    {U : Set A} (hU : U ∈ 𝓝 (0 : A)) :
+    ∀ᶠ k : ↥G in 𝓝 1, ∃ Y : ↥C, ((Y : ↥𝔪) : A) ∈ U ∧
+      ((k : Aˣ) : A) * (X : A) * (((k : Aˣ)⁻¹ : Aˣ) : A) = orbitMap F (X : A) ((Y : ↥𝔪) : A) := by
+  filter_upwards [hsurj _ _ (isCompl_map_inclusion_ker_ad hsum h (fun z hz => hcen z hz _ X.2) hC)
+    U hU] with k ⟨Y, hYU, hk⟩
+  obtain ⟨c, hc, hcY⟩ := Submodule.mem_map.mp Y.2
+  have hval : ((Y : ↥𝔥) : A) = ((c : ↥𝔪) : A) := by rw [← hcY]; rfl
+  exact ⟨⟨c, hc⟩, hval ▸ hYU, by rw [← hval]; exact hk⟩
 
 /-- **Orbit measures are σ-finite** (given local surjectivity of one chart at one point): the orbit
 is covered by countably many translates of a compact chart image, of finite measure

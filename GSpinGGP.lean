@@ -62,6 +62,8 @@ import GSpinGGP.Foundations.SmoothRepresentations
 import GSpinGGP.Foundations.CharacterIndependence
 import GSpinGGP.Foundations.UnitarySchur
 import GSpinGGP.Foundations.GSpin
+import GSpinGGP.Foundations.IsometryConj
+import GSpinGGP.Foundations.IsotropicFlagMap
 import GSpinGGP.Foundations.HypPlane
 import GSpinGGP.Foundations.HypFrame
 import GSpinGGP.Foundations.HypTorusNorm
@@ -102,6 +104,7 @@ import GSpinGGP.Literature.SmoothRepresentationsLevi
 import GSpinGGP.Literature.ParabolicInductionFiniteLength
 import GSpinGGP.Literature.HarishChandraLevi
 import GSpinGGP.Literature.GermUniqueLevi
+import GSpinGGP.Literature.InducedOrbit
 import GSpinGGP.GGP.UnitaryCharacters
 import GSpinGGP.GGP.MultOne
 import GSpinGGP.GGP.Germs
@@ -117,7 +120,6 @@ import GSpinGGP.Foundations.JordanAlgebra
 import GSpinGGP.Foundations.JordanSum
 import GSpinGGP.Foundations.InducedOrbit
 import GSpinGGP.Foundations.NilOrbitConj
-import GSpinGGP.Foundations.IsotropicFlagMap
 import GSpinGGP.Foundations.SemisimpleRank
 import GSpinGGP.Foundations.JointCentralizer
 import GSpinGGP.GGP.JointRank
@@ -141,6 +143,7 @@ import GSpinGGP.GGP.OrbitSpecQd
 import GSpinGGP.GGP.RegularRank
 import GSpinGGP.GGP.RegularCentralizer
 import GSpinGGP.GGP.JointRankDescent
+import GSpinGGP.GGP.SkewRegularOpen
 import GSpinGGP.GGP.LieRegular
 import GSpinGGP.GGP.Centralizers
 import GSpinGGP.Literature.TraceFormula
@@ -167,6 +170,10 @@ import GSpinGGP.TraceFormula.ZeroOrbitAux
 import GSpinGGP.TraceFormula.SOLie
 import GSpinGGP.TraceFormula.SOLieTensor
 import GSpinGGP.TraceFormula.SOLieProductGerm
+import GSpinGGP.TraceFormula.SOLieRegularOpen
+import GSpinGGP.TraceFormula.AlgEquivTransport
+import GSpinGGP.TraceFormula.SOLieThetaW
+import GSpinGGP.TraceFormula.LuoJHatExists
 import GSpinGGP.TraceFormula.SOLieFacts
 import GSpinGGP.TraceFormula.LuoTransfer
 import GSpinGGP.TraceFormula.LuoGamma
@@ -206,6 +213,8 @@ import GSpinGGP.TraceFormula.OrbitChoiceDescent
 import GSpinGGP.TraceFormula.OrbitChoiceLevi
 import GSpinGGP.TraceFormula.OrbitChoiceLeviWitness
 import GSpinGGP.TraceFormula.OrbitChoiceLeviTransport
+import GSpinGGP.TraceFormula.OrbitChoiceConj
+import GSpinGGP.TraceFormula.OrbitChoiceLeviInduced
 import GSpinGGP.TraceFormula.JHatScale
 import GSpinGGP.TraceFormula.LieQCScale
 import GSpinGGP.TraceFormula.LieQCAddChar

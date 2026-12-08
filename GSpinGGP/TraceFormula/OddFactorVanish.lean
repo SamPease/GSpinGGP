@@ -45,17 +45,17 @@ namespace GSpinGGP
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 
-/-! ## 1. Uniqueness of orbit measures on `(GSpin Q, gspin Q)` -/
+/-! ## 1. Uniqueness of orbit measures on `(GSpin Q, gspin Q)` and `(GSpin Q, soSub Q)` -/
 
-/-- **Uniqueness of the Kirillov-normalized orbit measure on `(GSpin Q, gspin Q)`**, proved from
-the local exponential correspondence (`MovedPart.exists_nhds_expA_mem_GSpin`,
-`eventually_mem_gspin_of_expA_mem`) and `IsOrbitMeasure.eq_of_eventually_conj_eq_orbitMap`. -/
-theorem isOrbitMeasure_unique_gspin (ψ : NontrivialAddChar F)
-    {U : Type*} [AddCommGroup U] [Module F U] [FiniteDimensional F U]
-    {Q : QuadraticForm F U} (O : NilOrbit (GSpin Q) (gspin Q))
-    {μ ν : Measure ↥(gspin Q)}
-    (hμ : IsOrbitMeasure (GSpin Q) (gspin Q) (cliffTraceBilin Q) ψ O μ)
-    (hν : IsOrbitMeasure (GSpin Q) (gspin Q) (cliffTraceBilin Q) ψ O ν) : μ = ν := by
+private theorem eventually_conj_eq_orbitMap_gspin
+    {U : Type*} [AddCommGroup U] [Module F U] [FiniteDimensional F U] (Q : QuadraticForm F U)
+    (X : ↥(gspin Q)) (C : Submodule F ↥(gspin Q))
+    (hC : IsCompl C (LinearMap.ker (LieAlgebra.ad F ↥(gspin Q) X))) {U' : Set (CliffordAlgebra Q)}
+    (hU' : U' ∈ 𝓝 (0 : CliffordAlgebra Q)) :
+    ∀ᶠ k : ↥(GSpin Q) in 𝓝 1, ∃ Y : ↥C, ((Y : ↥(gspin Q)) : CliffordAlgebra Q) ∈ U' ∧
+      ((k : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) * (X : CliffordAlgebra Q) *
+        (((k : (CliffordAlgebra Q)ˣ)⁻¹ : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) =
+          orbitMap F (X : CliffordAlgebra Q) ((Y : ↥(gspin Q)) : CliffordAlgebra Q) := by
   have hexp : ∀ᶠ Y in 𝓝 (0 : CliffordAlgebra Q), Y ∈ gspin Q →
       ∃ g ∈ GSpin Q, (g : CliffordAlgebra Q) = expA F Y := by
     obtain ⟨V, hV, hVG⟩ := MovedPart.exists_nhds_expA_mem_GSpin (F := F) Q
@@ -66,9 +66,20 @@ theorem isOrbitMeasure_unique_gspin (ψ : NontrivialAddChar F)
       (g : CliffordAlgebra Q) = expA F Y → Y ∈ gspin Q := by
     filter_upwards [eventually_mem_gspin_of_expA_mem (F := F) Q] with Y hY g hg hgY
     exact hY ⟨g, hg⟩ hgY
-  refine IsOrbitMeasure.eq_of_eventually_conj_eq_orbitMap
+  exact eventually_conj_eq_orbitMap F hexp hlog X C hC hU'
+
+/-- **Uniqueness of the Kirillov-normalized orbit measure on `(GSpin Q, gspin Q)`**, proved from
+the local exponential correspondence (`MovedPart.exists_nhds_expA_mem_GSpin`,
+`eventually_mem_gspin_of_expA_mem`) and `IsOrbitMeasure.eq_of_eventually_conj_eq_orbitMap`. -/
+theorem isOrbitMeasure_unique_gspin (ψ : NontrivialAddChar F)
+    {U : Type*} [AddCommGroup U] [Module F U] [FiniteDimensional F U]
+    {Q : QuadraticForm F U} (O : NilOrbit (GSpin Q) (gspin Q))
+    {μ ν : Measure ↥(gspin Q)}
+    (hμ : IsOrbitMeasure (GSpin Q) (gspin Q) (cliffTraceBilin Q) ψ O μ)
+    (hν : IsOrbitMeasure (GSpin Q) (gspin Q) (cliffTraceBilin Q) ψ O ν) : μ = ν :=
+  IsOrbitMeasure.eq_of_eventually_conj_eq_orbitMap
     (fun g hg Y hY => conj_mem_gspin Q ⟨g, hg⟩ hY)
-    (fun X _ C hC U' hU' => eventually_conj_eq_orbitMap F hexp hlog X C hC hU') hμ hν
+    (fun X _ C hC _ hU' => eventually_conj_eq_orbitMap_gspin Q X C hC hU') hμ hν
 
 /-! ## 2. Central descent of orbits, `NilReg`, and `orbitMeasure` from `gspin Q` to `soSub Q` -/
 
@@ -79,6 +90,22 @@ private theorem span_one_central {U : Type*} [AddCommGroup U] [Module F U]
   obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hZ
   change (c • (1 : CliffordAlgebra Q)) * a = a * (c • (1 : CliffordAlgebra Q))
   simp [Algebra.smul_mul_assoc, Algebra.mul_smul_comm]
+
+/-- **Orbit measures on `(GSpin(Q), so(Q))` are unique**: `gspin Q = F · 1 ⊕ soSub Q` with the
+centre acting trivially, so the orbit charts of `soSub Q` are locally onto
+(`eventually_conj_eq_orbitMap_of_commute_in`), and `IsOrbitMeasure.eq_of_eventually_conj_eq_orbitMap`
+applies. -/
+theorem isOrbitMeasure_unique_soSub (ψ : NontrivialAddChar F)
+    {U : Type*} [AddCommGroup U] [Module F U] [FiniteDimensional F U]
+    {Q : QuadraticForm F U} (O : NilOrbit (GSpin Q) (soSub Q))
+    {μ ν : Measure ↥(soSub Q)}
+    (hμ : IsOrbitMeasure (GSpin Q) (soSub Q) (cliffTraceBilin Q) ψ O μ)
+    (hν : IsOrbitMeasure (GSpin Q) (soSub Q) (cliffTraceBilin Q) ψ O ν) : μ = ν :=
+  IsOrbitMeasure.eq_of_eventually_conj_eq_orbitMap
+    (fun g hg Y hY => conj_mem_soSub ⟨g, hg⟩ hY)
+    (fun X _ C hC _ hU => eventually_conj_eq_orbitMap_of_commute_in
+      (gspin_eq_span_one_sup_soSub Q) (fun Z hZ a _ => span_one_central Q Z hZ a) (fun _ h => h.1)
+      (fun X C hC _ hU => eventually_conj_eq_orbitMap_gspin Q X C hC hU) X C hC hU) hμ hν
 
 private theorem span_one_isSS {U : Type*} [AddCommGroup U] [Module F U]
     (Q : QuadraticForm F U) :

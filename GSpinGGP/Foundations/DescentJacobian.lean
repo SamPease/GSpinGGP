@@ -209,8 +209,12 @@ after (3.2.3) and its three-condition criterion): a subset `Ω` of `Z_G(x)(F)`, 
 invariance, the last clause is BP's "`g⁻¹ Ω_x g ∩ Ω_x` is nonempty if and only if
 `g ∈ Z_G(x)(F)`" for nonempty `Ω`.  BP asks `Ω` to be open and completely `Z_G(x)(F)`-invariant;
 here it is open, closed and invariant, which implies completely invariant (BP §1.7, p. 31:
-"Closed invariant subsets are automatically completely invariant"). -/
-structure IsGoodDomain (G : Subgroup Aˣ) (𝔤 : LieSubalgebra F A) (x : ↥G) (Ω : Set ↥G) :
+"Closed invariant subsets are automatically completely invariant").  This closed form is the
+non-archimedean one, hence the `IsUltrametricDist` binder: over `ℝ` or `ℂ` a nonempty open and
+closed subset of a connected `Z_G(x)(F)` contains `1`, where `η_x^G` vanishes for non-central
+`x`. -/
+structure IsGoodDomain [IsUltrametricDist F] (G : Subgroup Aˣ) (𝔤 : LieSubalgebra F A)
+    (x : ↥G) (Ω : Set ↥G) :
     Prop where
   commute : ∀ y ∈ Ω, y * x = x * y
   isOpen : IsOpen (Subtype.val ⁻¹' Ω : Set ↥(Subgroup.centralizer {x}))
@@ -222,7 +226,8 @@ structure IsGoodDomain (G : Subgroup Aˣ) (𝔤 : LieSubalgebra F A) (x : ↥G) 
 omit [FiniteDimensional F A] [IsModuleTopology F A] in
 /-- An invariant subset of a good domain that is open and closed in `Z_G(x)(F)` is a good
 domain (rigidity and `η ≠ 0` pass to subsets). -/
-theorem IsGoodDomain.mono {G : Subgroup Aˣ} {𝔤 : LieSubalgebra F A} {x : ↥G} {Ω Ω' : Set ↥G}
+theorem IsGoodDomain.mono [IsUltrametricDist F] {G : Subgroup Aˣ} {𝔤 : LieSubalgebra F A}
+    {x : ↥G} {Ω Ω' : Set ↥G}
     (hΩ : IsGoodDomain G 𝔤 x Ω) (hsub : Ω' ⊆ Ω)
     (ho : IsOpen (Subtype.val ⁻¹' Ω' : Set ↥(Subgroup.centralizer {x})))
     (hc : IsClosed (Subtype.val ⁻¹' Ω' : Set ↥(Subgroup.centralizer {x})))
