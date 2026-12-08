@@ -35,7 +35,7 @@ Two inputs on the functions `ĵ(O, ·)`, `O ∈ Nil_reg(𝔤⁰)`, appear as exp
   nontrivial character (the notion of quasi-character does not depend on it, as for `hdecomp` in
   `exists_tendsto_mGeomLieS_of_germLie0_eq_zero`);
 * `GGPData.JHatVanish`: `ĵ(O, Y) = 0` for regular `Y ∈ 𝔤⁰(F)` whose odd-dimensional component has a
-  non-split characteristic polynomial.
+  non-split characteristic polynomial (not proved here; see its docstring for the expected route).
 -/
 
 noncomputable section
@@ -60,8 +60,8 @@ variable (d : GGPData F) (ψ : NontrivialAddChar F)
 theorem deltaLie_eq_one_of_adV_eq_zero {X : CliffordAlgebra d.QW} (h0 : adV d.QW X = 0) :
     d.deltaLie X = 1 := by
   have : Subsingleton ↥(LinearMap.range (adV d.QW X)) := ⟨fun a b => Subtype.ext (by
-    obtain ⟨v, hv⟩ := a.2
-    obtain ⟨w, hw⟩ := b.2
+    obtain ⟨v, hv⟩ := a.property
+    obtain ⟨w, hw⟩ := b.property
     rw [← hv, ← hw, h0, LinearMap.zero_apply, LinearMap.zero_apply])⟩
   unfold deltaLie
   rw [LinearMap.det_eq_one_of_subsingleton, absF_one]
@@ -71,11 +71,11 @@ elements near `(X, X)` for every `X ∈ 𝔱⁰_♮` with `ad X ≠ 0`: there th
 (`germLie0_eq_zero_of_eqOn_zero_of_mem`), and `Δ(X) = 1` where `ad X = 0`. -/
 theorem gammaIntegrandLie_eq_of_eqOn_zero_near_gammaLie (hW : ¬ IsHypPlane d.QW)
     (hV : ¬ IsHypPlane d.QV) {θ : ↥d.lieZero → ℂ} (T : d.GammaTorus)
-    (hvan : ∀ X : CliffordAlgebra d.QW, d.IsGammaEltLie T.1 X → adV d.QW X ≠ 0 →
+    (hvan : ∀ X : CliffordAlgebra d.QW, d.IsGammaEltLie T.val X → adV d.QW X ≠ 0 →
       ∃ U : Set d.ambient, IsOpen U ∧ d.diagLie X ∈ U ∧
         ∀ Z : ↥d.lieZero, (Z : d.ambient) ∈ U → IsRegularSS d.lieZero (Z : d.ambient) → θ Z = 0)
     (s s' : ℝ) (X : CliffordAlgebra d.QW) :
-    d.gammaIntegrandLie ψ θ T.1 s X = d.gammaIntegrandLie ψ θ T.1 s' X := by
+    d.gammaIntegrandLie ψ θ T.val s X = d.gammaIntegrandLie ψ θ T.val s' X := by
   unfold gammaIntegrandLie
   split_ifs with hX
   · by_cases hN : adV d.QW X = 0
@@ -89,7 +89,7 @@ theorem gammaIntegrandLie_eq_of_eqOn_zero_near_gammaLie (hW : ¬ IsHypPlane d.QW
 `(X, X)` for every `X ∈ 𝔱⁰_♮(T)`, `T ∈ 𝒯`, with `ad X ≠ 0`. -/
 theorem mGeomLieS_eq_of_eqOn_zero_near_gammaLie (hW : ¬ IsHypPlane d.QW)
     (hV : ¬ IsHypPlane d.QV) {θ : ↥d.lieZero → ℂ}
-    (hvan : ∀ (T : d.GammaTorus) (X : CliffordAlgebra d.QW), d.IsGammaEltLie T.1 X →
+    (hvan : ∀ (T : d.GammaTorus) (X : CliffordAlgebra d.QW), d.IsGammaEltLie T.val X →
       adV d.QW X ≠ 0 → ∃ U : Set d.ambient, IsOpen U ∧ d.diagLie X ∈ U ∧
         ∀ Z : ↥d.lieZero, (Z : d.ambient) ∈ U → IsRegularSS d.lieZero (Z : d.ambient) → θ Z = 0)
     (s s' : ℝ) : d.mGeomLieS ψ θ s = d.mGeomLieS ψ θ s' := by
@@ -256,12 +256,17 @@ def JHatQC : Prop :=
         (Y : d.ambient))
 
 /-- **`ĵ(O, Y) = 0` if the odd-dimensional component of `Y` has a non-split characteristic
-polynomial**, for regular nilpotent `O` and regular semisimple `Y ∈ 𝔤⁰(F)`. On
-`𝔤⁰ = so(W) ⊕ so(V)` the function `ĵ(O_W × O_V, ·)` is the product of the functions `ĵ` of the
-two factors; if `Nil_reg(𝔤⁰) ≠ ∅` the odd-dimensional factor is split, its regular nilpotent
-elements form one orbit, and by BP Astérisque 418, (3.4.6), p. 71, its `ĵ` vanishes at regular
-elements not conjugate into a split Cartan subalgebra, in particular at elements with non-split
-characteristic polynomial. An input taken as a hypothesis. -/
+polynomial**, for regular nilpotent `O` and regular semisimple `Y ∈ 𝔤⁰(F)`. An input taken as a
+hypothesis; it is not proved in this development, and it is not a printed statement in this
+per-orbit form. The expected route has three ingredients:
+* a product formula: on `𝔤⁰ = so(W) ⊕ so(V)`, `ĵ(O_W × O_V, ·)` is the product of the functions
+  `ĵ` of the two factors (not proved here);
+* if `Nil_reg(𝔤⁰) ≠ ∅`, the odd-dimensional factor is split and its regular nilpotent elements form
+  a single orbit (not proved here);
+* BP Astérisque 418, (3.4.6), p. 71 (printed, for a quasi-split group): the sum of `ĵ(O, ·)` over
+  the regular nilpotent orbits vanishes at regular elements not conjugate into the Lie algebra of a
+  maximal torus of a Borel subgroup; for the split odd-dimensional factor such a Cartan subalgebra
+  is split, so its elements have split characteristic polynomial. -/
 def JHatVanish : Prop :=
   ∀ O ∈ NilReg (lieGrpCentralizer d.G 0) (lieCentralizer d.lieZero 0),
     ∀ Y : ↥d.lieZero, IsRegularSS d.lieZero (Y : d.ambient) →
@@ -362,7 +367,7 @@ contains `(X, X)` (`not_splits_oddCharpoly_diagLie`). -/
 theorem jHatModel_eq_zero_near_gammaLie (hvan : d.JHatVanish ψ) (ω : Set ↥d.lieZero)
     {O : NilOrbit (lieGrpCentralizer d.G 0) (lieCentralizer d.lieZero 0)}
     (hO : O ∈ NilReg (lieGrpCentralizer d.G 0) (lieCentralizer d.lieZero 0))
-    (T : d.GammaTorus) (X : CliffordAlgebra d.QW) (hX : d.IsGammaEltLie T.1 X)
+    (T : d.GammaTorus) (X : CliffordAlgebra d.QW) (hX : d.IsGammaEltLie T.val X)
     (hN : adV d.QW X ≠ 0) :
     ∃ U : Set d.ambient, IsOpen U ∧ d.diagLie X ∈ U ∧
       ∀ Z : ↥d.lieZero, (Z : d.ambient) ∈ U → IsRegularSS d.lieZero (Z : d.ambient) →
@@ -390,7 +395,8 @@ theorem exists_tendsto_mGeomLieS_of_jHat (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHy
     (hq : ∀ ψ' : NontrivialAddChar F, IsLieQuasiCharacter d.G d.lieZero d.bilin ψ' θ)
     (hc : d.HasCompactSupportModConjLie θ) :
     ∃ L : ℂ, Tendsto (d.mGeomLieS ψ θ) (𝓝[>] (0 : ℝ)) (𝓝 L) := by
-  obtain ⟨ω, Ω₀, hω, -⟩ := d.exists_isLieDescentNbhd hW hV (Filter.univ_mem (f := 𝓝 (0 : d.ambient)))
+  obtain ⟨ω, Ω₀, hω, -⟩ :=
+    d.exists_isLieDescentNbhd hW hV (Filter.univ_mem (f := 𝓝 (0 : d.ambient)))
   exact d.exists_tendsto_mGeomLieS_of_models ψ hW hV (d.jHatModel ψ ω)
     (fun O hO ψ' => d.isLieQuasiCharacter_jHatModel ψ hω ψ' (hqc O hO ψ'))
     (fun O _ => d.hasCompactSupportModConjLie_jHatModel ψ hω O)

@@ -12,8 +12,8 @@ import Mathlib.Analysis.Normed.Module.Basic
 # Splitting is a closed condition on monic polynomials of fixed degree
 
 Over a proper nontrivially normed field `K` (for instance a non-archimedean local field), let
-`x ↦ p x` be a family of monic polynomials of fixed degree `n` whose coefficients depend continuously
-on `x`. Then the set of parameters `x` for which `p x` splits over `K` is closed
+`x ↦ p x` be a family of monic polynomials of fixed degree `n` whose coefficients depend
+continuously on `x`. Then the set of parameters `x` for which `p x` splits over `K` is closed
 (`GSpinGGP.isClosed_setOf_splits`).
 
 Proof: near a point `x₀` the coefficients are bounded, so by Cauchy's bound the roots of every split

@@ -259,7 +259,8 @@ theorem isSemisimple_adV_of_isGammaEltLie {x : ↥(GSpin d.QW)} (hx : d.IsGammaE
 
 /-- **The characteristic polynomial of `ad X`, `X ∈ 𝔱⁰_♮(T_x)`, does not split unless `ad X = 0`**:
 its roots in `F` are eigenvalues, hence `0` (`eq_zero_of_adV_eq_smul_of_isGammaEltLie`); a split
-characteristic polynomial with only the root `0` makes `ad X` nilpotent, and `ad X` is semisimple. -/
+characteristic polynomial with only the root `0` makes `ad X` nilpotent, and `ad X` is
+semisimple. -/
 theorem not_splits_charpoly_adV_of_isGammaElt {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt x)
     {X : CliffordAlgebra d.QW} (hX : d.IsGammaEltLie (d.torusOf x) X) (hN : adV d.QW X ≠ 0) :
     ¬ (adV d.QW X).charpoly.Splits := by
@@ -284,7 +285,7 @@ theorem not_splits_charpoly_adV_of_isGammaElt {x : ↥(GSpin d.QW)} (hx : d.IsGa
 
 /-- `ad X`, `X ∈ 𝔱⁰_♮(T)`, `T ∈ 𝒯`, has no eigenvalue in `F^×`. -/
 theorem eq_zero_of_isGammaEltLie_of_adV_eq_smul (T : d.GammaTorus) {X : CliffordAlgebra d.QW}
-    (hX : d.IsGammaEltLie T.1 X) {μ : F} (hμ : μ ≠ 0) {u : Fin d.m → F}
+    (hX : d.IsGammaEltLie T.val X) {μ : F} (hμ : μ ≠ 0) {u : Fin d.m → F}
     (hu : adV d.QW X u = μ • u) : u = 0 := by
   obtain ⟨_, x, hx, rfl⟩ := T
   exact d.eq_zero_of_adV_eq_smul_of_isGammaEltLie hx hX hμ hu
@@ -292,7 +293,7 @@ theorem eq_zero_of_isGammaEltLie_of_adV_eq_smul (T : d.GammaTorus) {X : Clifford
 /-- The characteristic polynomial of `ad X`, `X ∈ 𝔱⁰_♮(T)`, `T ∈ 𝒯`, does not split unless
 `ad X = 0`. -/
 theorem not_splits_charpoly_adV_of_isGammaEltLie (T : d.GammaTorus) {X : CliffordAlgebra d.QW}
-    (hX : d.IsGammaEltLie T.1 X) (hN : adV d.QW X ≠ 0) :
+    (hX : d.IsGammaEltLie T.val X) (hN : adV d.QW X ≠ 0) :
     ¬ (adV d.QW X).charpoly.Splits := by
   obtain ⟨_, x, hx, rfl⟩ := T
   exact d.not_splits_charpoly_adV_of_isGammaElt hx hX hN
@@ -326,7 +327,7 @@ theorem isOpen_setOf_not_splits_oddCharpoly :
 /-- **For `X ∈ 𝔱⁰_♮(T)` with `ad X ≠ 0`, the odd-dimensional component of `(X, X)` has a non-split
 characteristic polynomial**: on `V = W ⊕ Z`, `ad (X, X)` is `ad X ⊕ 0`. -/
 theorem not_splits_oddCharpoly_diagLie (T : d.GammaTorus) {X : CliffordAlgebra d.QW}
-    (hX : d.IsGammaEltLie T.1 X) (hN : adV d.QW X ≠ 0) :
+    (hX : d.IsGammaEltLie T.val X) (hN : adV d.QW X ≠ 0) :
     ¬ (d.oddCharpoly (d.diagLie X)).Splits := by
   have h1 := d.not_splits_charpoly_adV_of_isGammaEltLie T hX hN
   have hXg : X ∈ gspin d.QW := hX.1.1.1
