@@ -21,8 +21,8 @@ Let `x ∈ GSpin(W)(F)` be semisimple with `W'_x` nondegenerate, `d' = d.restric
 * `exists_hasGermExpansion_fixEmbed_mul`: a quasi-character `θ` gives a local expansion of
   `θ'_u = 1_{ω'} θ(ι(·) diag u)` at every semisimple `h' ∈ ω'` (`exists_nilOrbitEquiv_fixEmbed_mul`,
   `hasGermExpansion_fixEmbed_mul`).
-* `descended_mem_QC`: `θ'_u ∈ QC(G'_x, χ')` (Thesis §4.1.1, Prop 4.2.1, part 1(iv), and their
-  use in Prop 12.1.1; Beuzart-Plessis, Astérisque 418, §4.1, Prop 4.5.1(iv) and Prop 11.2.1).
+* `descended_mem_QC`: `θ'_u ∈ QC(G'_x, χ')` (the descent of quasi-characters of Thesis §4.1.1 =
+  Beuzart-Plessis, Astérisque 418, Prop 4.1.1(vi), as used in Thesis Prop 12.1.1 = BP Prop 11.2.1).
 -/
 
 noncomputable section
@@ -334,7 +334,7 @@ theorem IsDescentDomain.mono {N N₂ : Set ↥(GSpin d.QW)} {N' N'₂ : Set ↥(
 /-! ## 2. Descent of quasi-characters -/
 
 /-- **A local expansion of `θ'_u = 1_{ω'} θ(ι(·) diag u)` at every semisimple `h' ∈ ω'`**
-(Thesis Prop 4.2.1, part 1(iv), and Prop 12.1.1; BP Astérisque 418, Prop 4.5.1(iv) and
+(Thesis §4.1.1 and Prop 12.1.1; BP Astérisque 418, Prop 4.1.1(vi), p. 75, and
 Prop 11.2.1): `ĝ = ι(h') diag u` is semisimple (`isSS_fixEmbed_mul`), `θ` has an expansion at
 `ĝ`, and
 `hasGermExpansion_fixEmbed_mul` with the bijection of `exists_nilOrbitEquiv_fixEmbed_mul`
@@ -357,8 +357,9 @@ theorem exists_hasGermExpansion_fixEmbed_mul (ψ : NontrivialAddChar F)
   exact ⟨c ∘ E.symm, key E (fun O _ hY' hr => hE O hY' hr)
     (fun hr => d.isRegularSS_lieCentralizer_fixAmb hx _ hu hfu huΓ hcent hr) hc⟩
 
-/-- **Descent of quasi-characters** (Thesis §4.1.1, Prop 4.2.1, part 1(iv), and their use in Prop
-12.1.1, (12.1.6); BP Astérisque 418, §4.1, p. 74, Prop 4.5.1(iv) and Prop 11.2.1, p. 242): let `x`
+/-- **Descent of quasi-characters** (Thesis §4.1.1, the proposition recalled from BP
+Prop 4.1.1, item (vi), and its use in Prop 12.1.1, (12.1.6); BP Astérisque 418, §4.1, Prop
+4.1.1(vi), p. 75, and Prop 11.2.1, p. 242): let `x`
 be semisimple, neither `W'_x` nor `V'_x` a hyperbolic plane, `θ ∈ QC(G(F), χ⁻¹)`, `b ∈ Γ(G,H) ∩ T_x`
 with `W'_b = W'_x`, and `ω' ⊆ G'_x(F)` an invariant clopen set with `G_{ι(g') diag b} ⊆ G_x` for all
 `g' ∈ ω'`. Then `θ'_b = 1_{ω'} θ(ι(·) diag b) ∈ QC(G'_x(F), χ'⁻¹)`, `χ' = χ ∘ ι` on `A_{G'_x}(F)`.
@@ -366,7 +367,7 @@ Invariance on `G'_{x,reg}(F)`: `ι(g') diag b` is regular for regular `g' ∈ ω
 (`isRegularSS_fixEmbed_mul`) and `ι(k')` commutes with `diag b`; equivariance:
 `mul_fixEmbed_of_mem_QC`; expansions: `exists_hasGermExpansion_fixEmbed_mul` on `ω'`, the zero
 expansion off the closed set `ω'`. Here `θ'_b` is `θ` restricted along `g' ↦ ι(g') diag b` without
-the factor `(η_x^G)^{1/2}` of BP §4.4, as in `germ_fixEmbed_mul_diag`. -/
+the factor `(η_x^G)^{1/2}` of BP §3.2, as in `germ_fixEmbed_mul_diag`. -/
 theorem descended_mem_QC
     (hxss : IsSS F (((x : (CliffordAlgebra d.QW)ˣ)) : CliffordAlgebra d.QW))
     (hW' : ¬ IsHypPlane (d').QW) (hV' : ¬ IsHypPlane (d').QV)
