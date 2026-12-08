@@ -16,7 +16,8 @@ Waldspurger, Compos. Math. 146 (2010), §5.3) sets
 where `M(x)` is the centralizer of `A_{G_x}`, the maximal split central torus of the torus `G_x`
 (the minimal Levi subgroup containing `x`), and `ν(G_x)` is defined by `d_c t = ν(G_x) dt`
 (Beuzart-Plessis §1.6, p. 30).  This file defines that function, `thetaFBP`, for a given Levi datum
-`L` with `L.M = M(x)` and a good compact subgroup `K`; `thetaF` (`TraceFormula/ThetaFGlobal.lean`)
+`L` with `L.M = M(x)` and a compact subgroup `K` with `G = P K` for `P ∈ 𝒫(M)` (an `IwasawaK`;
+a `GoodK` coerces to one); `thetaF` (`TraceFormula/ThetaFGlobal.lean`)
 evaluates it at every regular `x` for a chosen special presentation of `M(x)`.  At the toy datum
 see `toyD_thetaF_eq_thetaFBP` (`Sanity/ToyThetaF.lean`).
 

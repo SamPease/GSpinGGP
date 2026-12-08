@@ -8,8 +8,9 @@ import GSpinGGP.HarmonicAnalysis.HullVolume
 /-!
 # Arthur's weight `v_M(g)`
 
-For a Levi subgroup `M` of `G = GSpin(W) × GSpin(V)` and a compact open subgroup `K` with
-`G = P K` for every `P ∈ 𝒫(M)`, the points `H_P(g)`, `P ∈ 𝒫(M)`, of `a_M` define the weight
+For a Levi subgroup `M` of `G = GSpin(W) × GSpin(V)` and a compact subgroup `K` with
+`G = P K` for every `P ∈ 𝒫(M)` (`IwasawaK`; openness is not required to define `H_P` or `v_M`,
+only for `continuous_vM` via `GoodK`), the points `H_P(g)`, `P ∈ 𝒫(M)`, of `a_M` define the weight
 `v_M(g)`: the volume in `a_M^G = a_M / a_G` of their convex hull (Thesis §2.6; Beuzart-Plessis,
 Astérisque 418, §1.10, p. 36; Waldspurger, Compos. Math. 146 (2010), §2.3).  The Haar measure on
 `a_M^G` is the one of Waldspurger 2010, §1.2: the quotient of `a_M^G` by the projection of
