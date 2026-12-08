@@ -446,3 +446,5 @@ import GSpinGGP.TraceFormula.LieEndStep
 import GSpinGGP.TraceFormula.LieZeroFactors
 import GSpinGGP.TraceFormula.OrbitMeasureProd
 import GSpinGGP.TraceFormula.LieZeroFactorMeasures
+import GSpinGGP.Literature.BPJHatQuasiCharacter
+import GSpinGGP.TraceFormula.LieJHatQC
