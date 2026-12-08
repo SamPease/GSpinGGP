@@ -94,9 +94,7 @@ end OddRegular
 
 namespace GGPData
 
-section LocalField
-
-variable {F : Type} [NontriviallyNormedField F] [LocalField F] (d : GGPData F)
+variable {F : Type} [NontriviallyNormedField F] [PAdicField F] (d : GGPData F)
 
 /-! ## The two factors -/
 
@@ -229,12 +227,6 @@ theorem lieRank_lieSoV : lieRank d.lieSoV = finrank F d.V / 2 := by
 
 /-! ## The regular nilpotent orbit of the odd factor -/
 
-end LocalField
-
-section PAdic
-
-variable {F : Type} [NontriviallyNormedField F] [PAdicField F] (d : GGPData F)
-
 /-- **`𝔤⁰ = so(W) × 0 ⊕ 0 × so(V)`**, a sum of two ideals annihilating each other in
 `C(W) × C(V)`, on which `G = GSpin(W) × GSpin(V)` acts independently (Thesis §5.2). -/
 theorem isIdealSum_lieSoW_lieSoV : IsIdealSum d.G d.lieZero d.lieSoW d.lieSoV :=
@@ -342,8 +334,6 @@ theorem nilReg_lieOdd_subsingleton_zero :
     (NilReg (lieGrpCentralizer d.G 0) d.lieOdd).Subsingleton := by
   rw [lieGrpCentralizer_zero_eq]
   exact d.nilReg_lieOdd_subsingleton
-
-end PAdic
 
 end GGPData
 

@@ -138,7 +138,8 @@ private lemma map_conj_mul_normalizer_eq {G : Type*} [Group G] (T : Subgroup G) 
       = (T.map (MulAut.conj n.val).toMonoidHom).map (MulAut.conj g).toMonoidHom := by
         rw [Subgroup.map_map]; congr 1; apply MonoidHom.ext; intro a
         change (g * n.val) * a * (g * n.val)⁻¹ = g * (n.val * a * n.val⁻¹) * g⁻¹; group
-    _ = T.map (MulAut.conj g).toMonoidHom := by rw [map_conj_normalizer_eq T n]
+    _ = T.map (MulAut.conj g).toMonoidHom :=
+        congrArg (Subgroup.map _) (Subgroup.mem_normalizer_iff_map_conj_eq.mp n.property)
 
 /-- **Change of variables for a single piece `P(g, w)`**: conjugating `T` by `g * out w` moves the
 integral over `q ∈ P(g, w)` on `T/A` to the integral over `descentDomain hx ω' U` on

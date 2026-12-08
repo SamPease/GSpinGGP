@@ -36,9 +36,9 @@ namespace GSpinGGP
 
 variable {F : Type*} [NontriviallyNormedField F] {A : Type*} [Ring A] [Algebra F A]
 
-section LocalField
+section OrbitMeasure
 
-variable [LocalField F] [Module.Finite F A] [TopologicalSpace A] [IsModuleTopology F A]
+variable [PAdicField F] [Module.Finite F A] [TopologicalSpace A] [IsModuleTopology F A]
 
 namespace IsIdealSum
 
@@ -140,19 +140,6 @@ theorem map_prod_conj_invariant {μ₁ : Measure ↥𝔪₁} {μ₂ : Measure �
     h.coe_sumMeasurableEquiv, hset, ← Measure.map_apply (hc₁m.prodMap hc₂m) hSm,
     ← Measure.map_prod_map μ₁ μ₂ hc₁m hc₂m, map_conj_eq_of_conj_invariant h.conj₁ hμ₁ hg,
     map_conj_eq_of_conj_invariant h.conj₂ hμ₂ hg]
-
-end IsIdealSum
-
-end LocalField
-
-section OrbitMeasure
-
-variable [PAdicField F] [Module.Finite F A] [TopologicalSpace A] [IsModuleTopology F A]
-
-namespace IsIdealSum
-
-variable {G : Subgroup Aˣ} {𝔥 𝔪₁ 𝔪₂ : LieSubalgebra F A} (h : IsIdealSum G 𝔥 𝔪₁ 𝔪₂)
-include h
 
 /-- **Orbit measures on the first summand are σ-finite** (`IsOrbitMeasure.sigmaFinite`), given the
 local surjectivity of the orbit charts on `𝔥` (which passes to `𝔪₁`,

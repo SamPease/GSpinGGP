@@ -481,7 +481,9 @@ that is smaller by a factor 2 on some components with `W' ≠ 0`, since
 an element of determinant `−1` on `W''`, compensated by a reflection of `W'`, also conjugates
 points of `T_♮`. -/
 def weylCardOf (d : GGPData F) (T : Subgroup ↥(GSpin d.QW)) : ℕ :=
-  Nat.card (d.WeylQuot T)
+  Nat.card (↥(Subgroup.normalizer (T : Set ↥(GSpin d.QW))) ⧸
+    (Subgroup.centralizer (T : Set ↥(GSpin d.QW))).subgroupOf
+      (Subgroup.normalizer (T : Set ↥(GSpin d.QW))))
 
 /-- `|W(T)|` for a class in `Γ(G,H)` (computed on a representative). -/
 def weylCard (d : GGPData F) (c : GammaClass d) : ℕ :=

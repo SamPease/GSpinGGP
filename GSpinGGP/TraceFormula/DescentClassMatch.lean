@@ -1415,18 +1415,6 @@ private lemma exists_pmNormalizer_map_sup {d : GGPData F} {x : ↥(GSpin d.QW)}
     rw [hstep1, map_conj_fixMap_mul_sup hx _ _ hS₁le a_r t_r.property, ← ha_r, ← ht_r]
     rfl
 
-theorem map_conj_normalizer_eq {G : Type*} [Group G] (H : Subgroup G)
-    (n : ↥(Subgroup.normalizer (H : Set G))) :
-    H.map (MulAut.conj n.val).toMonoidHom = H := by
-  ext y
-  simp only [Subgroup.mem_map, MulEquiv.coe_toMonoidHom, MulAut.conj_apply]
-  refine ⟨fun ⟨a, ha, hae⟩ => hae ▸ (n.property a).mp ha, fun hy => ?_⟩
-  refine ⟨n.val⁻¹ * y * n.val, ?_, by group⟩
-  have h1 := (n.property (n.val⁻¹ * y * n.val)).mpr
-  have heq : n.val * (n.val⁻¹ * y * n.val) * n.val⁻¹ = y := by group
-  rw [heq] at h1
-  exact h1 hy
-
 private lemma descentTorus_map_conj_mul {d : GGPData F} {x : ↥(GSpin d.QW)}
     (hx : IsNondeg (d.QW.comp (fixedSub x).subtype)) {U : Set ↥(GSpin d.QW)}
     (p₁ : GammaClass (d.restrictFix x hx) × d.TxGammaClass x U)
@@ -1437,9 +1425,10 @@ private lemma descentTorus_map_conj_mul {d : GGPData F} {x : ↥(GSpin d.QW)}
           m_x.val)).toMonoidHom =
       descentTorus hx p₁ := by
   unfold descentTorus
-  rw [map_conj_fixMap_mul_sup hx _ _ (Quot.out p₁.2).property.1 m'.val m_x.property.1,
-    map_conj_normalizer_eq _ m',
-    map_conj_normalizer_eq _ ⟨m_x.val, m_x.property.2⟩]
+  rw [map_conj_fixMap_mul_sup hx _ _ (Quot.out p₁.2).property.1 m'.val m_x.property.1]
+  congr 1
+  · exact congrArg (Subgroup.map _) (Subgroup.mem_normalizer_iff_map_conj_eq.mp m'.property)
+  · exact Subgroup.mem_normalizer_iff_map_conj_eq.mp m_x.property.2
 
 private lemma mem_normalizer_of_map_conj_eq {G : Type*} [Group G] {H : Subgroup G} {n : G}
     (hmap : H.map (MulAut.conj n).toMonoidHom = H) :
@@ -1869,8 +1858,9 @@ theorem equiv_pmQuot_prod_weyl_of_mem_descentPiece
           change (gOf p * (Quotient.out w).val) * a * (gOf p * (Quotient.out w).val)⁻¹ =
             gOf p * ((Quotient.out w).val * a * (Quotient.out w).val⁻¹) * (gOf p)⁻¹
           group
-      _ = T.map (MulAut.conj (gOf p)).toMonoidHom := by
-          rw [map_conj_normalizer_eq T (Quotient.out w)]
+      _ = T.map (MulAut.conj (gOf p)).toMonoidHom :=
+          congrArg (Subgroup.map _)
+            (Subgroup.mem_normalizer_iff_map_conj_eq.mp (Quotient.out w).property)
       _ = descentTorus hx p.val := hgOf' p
   have hmem_iff : ∀ (p₂ : Fc) (w₂ : d.WeylQuot T),
       q ∈ d.descentPiece hx ω' U T (gOf p₂) w₂ ↔
