@@ -23,7 +23,8 @@ antidiagonal `F^× × F^×`.
 
 * `commute_incl_fixMapV_of_mem_torusOf`, `commute_fixEmbed_pair_incl`: the factors commute.
 * `centProd`, `centProd_apply`.
-* `range_centProd`: `centProd` is onto `Z_G(diag x)(F)`.
+* `range_centProd`, `grpCentralizer_diag_eq_map_range_centProd`: `centProd` is onto
+  `Z_G(diag x)(F)`.
 * `exists_eq_scalarGSpin_of_fixMapV_mem_incl_torusOf`: `μ_V(GSpin(V'_x)) ∩ incl(T_x)` is the
   scalars.
 * `centProd_eq_one_iff`: the kernel.
@@ -111,6 +112,22 @@ theorem range_centProd (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordA
     (d.centProd hx).range = Subgroup.centralizer {d.diag x} := by
   rw [centProd, MonoidHom.noncommCoprod_range, range_torusPairHom,
     d.centralizer_diag_eq_of_isSS hx hss, sup_assoc]
+
+/-- `range_centProd` for the generic centralizer `grpCentralizer d.G (diag x)` of
+`Foundations/LocalGroups` (the group `G_x(F) = Z_G(x)(F)` used with `lieCentralizer d.lie (diag x)`
+for quasi-characters and good neighbourhoods at `diag x`). -/
+theorem grpCentralizer_diag_eq_map_range_centProd
+    (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) :
+    grpCentralizer d.G ((d.diag x : ↥d.G) : d.ambientˣ) = (d.centProd hx).range.map d.G.subtype := by
+  rw [d.range_centProd hx hss]
+  ext g
+  constructor
+  · rintro ⟨hgG, hgc⟩
+    refine ⟨⟨g, hgG⟩, Subgroup.mem_centralizer_singleton_iff.mpr
+      (Subtype.ext (Subgroup.mem_centralizer_singleton_iff.mp hgc)), rfl⟩
+  · rintro ⟨g', hg', rfl⟩
+    exact ⟨g'.property, Subgroup.mem_centralizer_singleton_iff.mpr
+      (congrArg Subtype.val (Subgroup.mem_centralizer_singleton_iff.mp hg'))⟩
 
 /-- `μ_V(GSpin(V'_x)) ∩ incl(T_x)` is the scalars: an element of `μ_V(GSpin(V'_x))` that
 fixes `V'_x` pointwise comes from a scalar (`ker_specP`). -/
