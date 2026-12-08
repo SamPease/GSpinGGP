@@ -346,6 +346,7 @@ import GSpinGGP.TraceFormula.RegularCentralizer
 import GSpinGGP.TraceFormula.Analytic
 import GSpinGGP.TraceFormula.FixCentralSummand
 import GSpinGGP.TraceFormula.FixCentralizerProduct
+import GSpinGGP.TraceFormula.DescentSplit
 import GSpinGGP.TraceFormula.FixGerm
 import GSpinGGP.TraceFormula.FixTorusIntegral
 import GSpinGGP.TraceFormula.FixLieCentralizer

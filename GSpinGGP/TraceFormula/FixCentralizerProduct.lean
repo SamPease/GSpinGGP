@@ -98,16 +98,15 @@ theorem exists_jordan_lie (d : GGPData F) {X : d.ambient} (hX : X ∈ d.lie) :
   rw [hsX]
   exact hy.sub_left (hcn y hy)
 
-/-- **`𝔤_x` has a regular semisimple element** for `x ∈ G(F)` semisimple: by density of `G_reg(F)`
-(`hc_regular_open_dense_conull`) some `y (x e^X) y⁻¹` with `X` in a good neighbourhood
-(`waldspurger_goodNbhd`) is regular; then `X` is semisimple (it is conjugate to a small element
-and `e^X = x⁻¹ · x e^X` is semisimple, `exists_nhds_isSS_of_isSS_expA_conj`), and
-`(𝔤_x)_X ⊆ 𝔤_{x e^X}` is abelian. -/
-theorem exists_isRegularSS_lieCentralizer (d : GGPData F) (x : ↥d.G)
-    (hx : IsSS F ((x : d.ambientˣ) : d.ambient)) :
-    ∃ Y ∈ lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient),
-      IsRegularSS (lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient)) Y := by
-  obtain ⟨ω₀, hω₀, hss₀⟩ := exists_nhds_isSS_of_isSS_expA_conj F (A := d.ambient)
+/-- **A neighbourhood of a semisimple `x` made of conjugates of `x e^Y`** (`waldspurger_goodNbhd`):
+for `ω₀ ∈ 𝓝 0` there is an open `Ω ∋ x` in `G(F)` each of whose elements is `k (x z) k⁻¹` with `z`
+commuting with `x` and `z = e^Y` for some `Y ∈ ω₀ ∩ 𝔤_x`. -/
+theorem exists_isOpen_forall_eq_conj_mul_expA (d : GGPData F) (x : ↥d.G)
+    (hx : IsSS F ((x : d.ambientˣ) : d.ambient)) {ω₀ : Set d.ambient}
+    (hω₀ : ω₀ ∈ 𝓝 (0 : d.ambient)) :
+    ∃ Ω : Set ↥d.G, IsOpen Ω ∧ x ∈ Ω ∧ ∀ r ∈ Ω, ∃ k z : ↥d.G, z * x = x * z ∧
+      r = k * (x * z) * k⁻¹ ∧ ∃ Y ∈ ω₀, Y ∈ lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient) ∧
+        ((z : d.ambientˣ) : d.ambient) = expA F Y := by
   obtain ⟨ω, E, Ω, hωlie, h0, -, -, -, -, hEc, -, -, ⟨e, he⟩, hΩo, -, -, hΩeq, -, hsmall⟩ :=
     waldspurger_goodNbhd d x hx hω₀
   have h1E : (1 : ↥d.G) ∈ E := by
@@ -115,22 +114,61 @@ theorem exists_isRegularSS_lieCentralizer (d : GGPData F) (x : ↥d.G)
     rw [expA_zero_eq_one] at hv
     have h1 : ((e ⟨0, h0⟩ : ↥E) : ↥d.G) = 1 := Subtype.ext (Units.ext hv)
     exact h1 ▸ (e ⟨0, h0⟩).property
-  have hxΩ : x ∈ Ω := by
-    rw [hΩeq]
-    exact ⟨1, 1, h1E, by group⟩
+  refine ⟨Ω, hΩo, by rw [hΩeq]; exact ⟨1, 1, h1E, by group⟩, fun r hr => ?_⟩
+  rw [hΩeq] at hr
+  obtain ⟨y, z', hz'E, rfl⟩ := hr
+  obtain ⟨X, hX⟩ := e.surjective ⟨z', hz'E⟩
+  have hz'X : ((z' : d.ambientˣ) : d.ambient) = expA F (X : d.ambient) := by rw [← he X, hX]
+  obtain ⟨h, hhx, Y, hY, hXeq⟩ := hsmall X X.property
+  have hz'x : z' * x = x * z' := hEc z' hz'E
+  have hxh : h * x * h⁻¹ = x := by rw [hhx, mul_assoc, mul_inv_cancel, mul_one]
+  have hhx' : h⁻¹ * x = x * h⁻¹ := by
+    rw [inv_mul_eq_iff_eq_mul, ← mul_assoc, hxh]
+  refine ⟨y * h, h⁻¹ * z' * h, ?_, ?_, Y, hY, ?_, ?_⟩
+  · calc h⁻¹ * z' * h * x = h⁻¹ * z' * x * h := by rw [mul_assoc (h⁻¹ * z'), hhx, ← mul_assoc]
+      _ = h⁻¹ * x * z' * h := by rw [mul_assoc h⁻¹, hz'x, ← mul_assoc]
+      _ = x * h⁻¹ * z' * h := by rw [hhx']
+      _ = x * (h⁻¹ * z' * h) := by simp only [mul_assoc]
+  · calc y * (x * z') * y⁻¹ = y * (h * x * h⁻¹ * z') * y⁻¹ := by rw [hxh]
+      _ = y * h * (x * (h⁻¹ * z' * h)) * (y * h)⁻¹ := by group
+  · have hmem : ((h⁻¹ : ↥d.G) : d.ambientˣ) ∈ grpCentralizer d.G ((x : d.ambientˣ)) :=
+      Subgroup.mem_inf.mpr ⟨(h⁻¹).property, Subgroup.mem_centralizer_singleton_iff.mpr
+        (congrArg (fun k : ↥d.G => (k : d.ambientˣ)) hhx')⟩
+    have := conj_mem_lieCentralizer (fun k hk Z hZ => d.conj_mem_lie ⟨k, hk⟩ hZ) hmem
+      (hωlie X.property)
+    rwa [hXeq, show (((h⁻¹ : ↥d.G) : d.ambientˣ) : d.ambient) *
+        ((((h : ↥d.G) : d.ambientˣ) : d.ambient) * Y *
+          ((((h : ↥d.G) : d.ambientˣ)⁻¹ : d.ambientˣ) : d.ambient)) *
+        ((((h⁻¹ : ↥d.G) : d.ambientˣ)⁻¹ : d.ambientˣ) : d.ambient) = Y by
+      simp only [InvMemClass.coe_inv, inv_inv, ← mul_assoc, Units.inv_mul, one_mul]
+      rw [mul_assoc, Units.inv_mul, mul_one]] at this
+  · have hv : (((h⁻¹ * z' * h : ↥d.G) : d.ambientˣ) : d.ambient) =
+        ((((h : ↥d.G) : d.ambientˣ)⁻¹ : d.ambientˣ) : d.ambient) *
+          (((z' : ↥d.G) : d.ambientˣ) : d.ambient) * (((h : ↥d.G) : d.ambientˣ) : d.ambient) := by
+      simp only [Subgroup.coe_mul, InvMemClass.coe_inv, Units.val_mul]
+    rw [hv, hz'X, hXeq, expA_units_conj]
+    simp only [← mul_assoc, Units.inv_mul, one_mul]
+    rw [mul_assoc, Units.inv_mul, mul_one]
+
+/-- **`𝔤_x` has a regular semisimple element** for `x ∈ G(F)` semisimple: by density of `G_reg(F)`
+(`hc_regular_open_dense_conull`) some `k (x e^X) k⁻¹` with `X ∈ 𝔤_x` small
+(`exists_isOpen_forall_eq_conj_mul_expA`) is regular; then `X` is semisimple (`e^X = x⁻¹ · x e^X`
+is semisimple, `exists_nhds_isSS_of_isSS_expA`), and `(𝔤_x)_X ⊆ 𝔤_{x e^X}` is abelian. -/
+theorem exists_isRegularSS_lieCentralizer (d : GGPData F) (x : ↥d.G)
+    (hx : IsSS F ((x : d.ambientˣ) : d.ambient)) :
+    ∃ Y ∈ lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient),
+      IsRegularSS (lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient)) Y := by
+  obtain ⟨ω₀, hω₀, hss₀⟩ := exists_nhds_isSS_of_isSS_expA F (A := d.ambient)
+  obtain ⟨Ω, hΩo, hxΩ, hΩ⟩ := d.exists_isOpen_forall_eq_conj_mul_expA x hx hω₀
   obtain ⟨r, hrΩ, hr⟩ := (hc_regular_open_dense_conull d).2.1.inter_open_nonempty Ω hΩo ⟨x, hxΩ⟩
   have hr' : r ∈ regularSet d.G d.lie := (hcDisc_ne_zero_iff_mem_regularSet d r).mp hr
-  rw [hΩeq] at hrΩ
-  obtain ⟨y, z, hzE, rfl⟩ := hrΩ
+  obtain ⟨y, z, hzx', rfl, X, hXω, hXl, hzX⟩ := hΩ r hrΩ
   have hreg : x * z ∈ regularSet d.G d.lie := by
     have := conj_mem_regularSet d y⁻¹ _ hr'
     rwa [show y⁻¹ * (y * (x * z) * y⁻¹) * y⁻¹⁻¹ = x * z by group] at this
-  obtain ⟨X, hX⟩ := e.surjective ⟨z, hzE⟩
-  have hzX : (((z : ↥d.G) : d.ambientˣ) : d.ambient) = expA F (X : d.ambient) := by
-    rw [← he X, hX]
   have hzx : (((z : ↥d.G) : d.ambientˣ) : d.ambient) * ((x : d.ambientˣ) : d.ambient) =
       ((x : d.ambientˣ) : d.ambient) * (((z : ↥d.G) : d.ambientˣ) : d.ambient) :=
-    congrArg (fun k : ↥d.G => ((k : d.ambientˣ) : d.ambient)) (hEc z hzE)
+    congrArg (fun k : ↥d.G => ((k : d.ambientˣ) : d.ambient)) hzx'
   have hxz : (((x * z : ↥d.G) : d.ambientˣ) : d.ambient) =
       ((x : d.ambientˣ) : d.ambient) * (((z : ↥d.G) : d.ambientˣ) : d.ambient) := rfl
   -- `e^X = x⁻¹ · (x z)` is semisimple
@@ -142,11 +180,8 @@ theorem exists_isRegularSS_lieCentralizer (d : GGPData F) (x : ↥d.G)
       ((Commute.refl _).mul_right hzx.symm).units_inv_left
     have := isSS_mul_of_commute hc (isSS_coe_inv hx) hxzss
     rwa [← mul_assoc, Units.inv_mul, one_mul] at this
-  have hXss : IsSS F (X : d.ambient) := by
-    obtain ⟨g, -, Y, hY, hXeq⟩ := hsmall X X.property
-    rw [hXeq] at hzX ⊢
-    exact hss₀ (g : d.ambientˣ) Y hY (hzX ▸ hzss)
-  refine ⟨X, hωlie X.property, hXss, ?_⟩
+  have hXss : IsSS F X := hss₀ X hXω (hzX ▸ hzss)
+  refine ⟨X, hXl, hXss, ?_⟩
   -- `(𝔤_x)_X ⊆ 𝔤_{x e^X}`, which is abelian
   have hab := hreg.2
   have hsub : ∀ Z ∈ lieCentralizer (lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient))
