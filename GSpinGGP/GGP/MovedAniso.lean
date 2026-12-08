@@ -13,6 +13,8 @@ For `x ∈ GSpin(V)` with `V = V'_x ⊕ V''_x`, `V''_x = (V'_x)^⊥` (`V'_x = ke
 * `finrank_orthogonal_fixedSub_ne_one`: `V''_x` is not a line (on a line `P(x)` would be the
   reflection in it, of determinant `−1`, while `det P(x) = 1`, `det_specP`).
 * `exists_eigen_hypPair`: on a plane `V''_x` with hyperbolic pair `f, f'`, `P(x)` is diagonal.
+* `GGPData.exists_bound_polar_specP_torusOf`: for `x ∈ Γ(G,H)`, `t ↦ polar(a, P(t) b)` is bounded
+  on `T_x(F)` (continuous on the compact `T_x(F)/A(F)`).
 * `anisotropic_orthogonal_fixedSub_of_isGammaElt`: for `x ∈ Γ(G,H)`, a plane `W''_x` is anisotropic
   (its hyperbolic torus would lie in the compact-mod-centre `T_x(F)`).
 -/
@@ -201,6 +203,35 @@ section Gamma
 
 variable {F : Type} [NontriviallyNormedField F] [LocalField F]
 
+/-- For `x ∈ Γ(G,H)` and vectors `a, b` of `W`, `t ↦ polar(a, P(t) b)` is bounded on `T_x(F)`:
+it is continuous and factors through the compact `T_x(F)/A(F)`. -/
+theorem GGPData.exists_bound_polar_specP_torusOf (d : GGPData F) {x : ↥(GSpin d.QW)}
+    (hx : d.IsGammaElt x) (a b : Fin d.m → F) :
+    ∃ R : ℝ, ∀ t ∈ d.torusOf x, ‖QuadraticMap.polar d.QW a (specP d.QW t b)‖ ≤ R := by
+  have : CompactSpace (d.TorusQuot (d.torusOf x)) := hx.2.2
+  let φ : ↥(d.torusOf x) → F := fun t =>
+    QuadraticMap.polar d.QW a (specP d.QW (t : ↥(GSpin d.QW)) b)
+  have hPc : Continuous fun t : ↥(d.torusOf x) => specP d.QW (t : ↥(GSpin d.QW)) b := by
+    have hn : Continuous fun t : ↥(d.torusOf x) =>
+        ((t : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) :=
+      continuous_subtypeVal.comp continuous_subtypeVal
+    simp only [specP_apply_eq]
+    exact (IsModuleTopology.continuous_of_linearMap (CliffordAlgebra.ιInv d.QW)).comp
+      ((Units.continuous_val.comp hn).mul (continuous_const.mul (Units.continuous_coe_inv.comp hn)))
+  have hφc : Continuous φ :=
+    (LinearMap.continuous_of_finiteDimensional (QuadraticMap.polarBilin d.QW a)).comp hPc
+  have hφinv : ∀ a' b' : ↥(d.torusOf x),
+      (QuotientGroup.leftRel (d.scalarsIn (d.torusOf x))) a' b' → φ a' = φ b' := by
+    intro a' b' hab
+    obtain ⟨c, hc⟩ := (Subgroup.mem_subgroupOf).1 (QuotientGroup.leftRel_apply.1 hab)
+    have hb : (b' : ↥(GSpin d.QW)) = (a' : ↥(GSpin d.QW)) * scalarGSpin d.QW c := by
+      rw [hc]; simp
+    simp only [φ, hb, map_mul, specP_scalarGSpin_eq_one, mul_one]
+  let ψ : d.TorusQuot (d.torusOf x) → F := Quotient.lift φ hφinv
+  have hψc : Continuous ψ := (QuotientGroup.isQuotientMap_mk _).continuous_iff.mpr hφc
+  obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn hψc.continuousOn
+  exact ⟨C, fun t ht => hC (QuotientGroup.mk ⟨t, ht⟩) (Set.mem_univ _)⟩
+
 /-- **For `x ∈ Γ(G,H)`, a plane `W''_x` is anisotropic**: otherwise, with a hyperbolic pair `f, f'`
 of `W''_x`, `P(x)` is diagonal on `f, f'` (`exists_eigen_hypPair`), so the lifts `h(s)` of the
 hyperbolic torus (`hypGSpin`: `P(h(s)) = s` on `f`, `s⁻¹` on `f'`, `1` on `W'_x`) commute with `x`
@@ -254,33 +285,7 @@ theorem anisotropic_orthogonal_fixedSub_of_isGammaElt (d : GGPData F) (x : ↥(G
       simp only [inv_inv, one_smul]
       module
   -- boundedness on the compact `T_x(F)/A(F)`
-  obtain ⟨R, hR⟩ : ∃ R : ℝ, ∀ t ∈ d.torusOf x,
-      ‖QuadraticMap.polar d.QW (f'' : Fin d.m → F) (specP d.QW t (u : Fin d.m → F))‖ ≤ R := by
-    have : CompactSpace (d.TorusQuot (d.torusOf x)) := hx.2.2
-    let φ : ↥(d.torusOf x) → F := fun t =>
-      QuadraticMap.polar d.QW (f'' : Fin d.m → F) (specP d.QW (t : ↥(GSpin d.QW)) (u : Fin d.m → F))
-    have hPc : Continuous fun t : ↥(d.torusOf x) =>
-        specP d.QW (t : ↥(GSpin d.QW)) (u : Fin d.m → F) := by
-      have hn : Continuous fun t : ↥(d.torusOf x) =>
-          ((t : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) :=
-        continuous_subtypeVal.comp continuous_subtypeVal
-      simp only [specP_apply_eq]
-      exact (IsModuleTopology.continuous_of_linearMap (CliffordAlgebra.ιInv d.QW)).comp
-        ((Units.continuous_val.comp hn).mul (continuous_const.mul (Units.continuous_coe_inv.comp hn)))
-    have hφc : Continuous φ :=
-      (LinearMap.continuous_of_finiteDimensional
-        (QuadraticMap.polarBilin d.QW (f'' : Fin d.m → F))).comp hPc
-    have hφinv : ∀ a b : ↥(d.torusOf x),
-        (QuotientGroup.leftRel (d.scalarsIn (d.torusOf x))) a b → φ a = φ b := by
-      intro a b hab
-      obtain ⟨c, hc⟩ := (Subgroup.mem_subgroupOf).1 (QuotientGroup.leftRel_apply.1 hab)
-      have hb : (b : ↥(GSpin d.QW)) = (a : ↥(GSpin d.QW)) * scalarGSpin d.QW c := by
-        rw [hc]; simp
-      simp only [φ, hb, map_mul, specP_scalarGSpin_eq_one, mul_one]
-    let ψ : d.TorusQuot (d.torusOf x) → F := Quotient.lift φ hφinv
-    have hψc : Continuous ψ := (QuotientGroup.isQuotientMap_mk _).continuous_iff.mpr hφc
-    obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn hψc.continuousOn
-    exact ⟨C, fun t ht => hC (QuotientGroup.mk ⟨t, ht⟩) (Set.mem_univ _)⟩
+  obtain ⟨R, hR⟩ := d.exists_bound_polar_specP_torusOf hx (f'' : Fin d.m → F) (u : Fin d.m → F)
   obtain ⟨s, hs⟩ := NormedField.exists_lt_norm F (max R 1)
   have hs0 : s ≠ 0 := by
     rintro rfl
