@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.TraceFormula.DescentLocalSpan
 import GSpinGGP.TraceFormula.DescentSplit
 import GSpinGGP.TraceFormula.MGeomGluing
+import GSpinGGP.TraceFormula.LieS2
 
 /-!
 # Gluing the local finite decompositions of descended quasi-characters
@@ -116,8 +117,8 @@ local notation "d'" => d.restrictFix x hx
 open `V₀ ∋ q₀` and the finite decomposition of `exists_local_finite_span_fixEmbed_mul` on the
 regular points of `Ω'₀ ∩ ω'`, for `out q ∈ U ∩ Γ(G,H)`, `q ∈ V₀`.  When `h' ∉ ω'` or
 `out q₀ ∉ U` the decomposition is empty (`Ω'₀ = G'_x ∖ ω'`, resp. `V₀` misses `U`). -/
-theorem exists_local_data_fixEmbed_mul (ψ : NontrivialAddChar F) (hxss : IsSS F (((x : (CliffordAlgebra d.QW)ˣ)) :
-      CliffordAlgebra d.QW))
+theorem exists_local_data_fixEmbed_mul (ψ : NontrivialAddChar F)
+    (hxss : IsSS F (((x : (CliffordAlgebra d.QW)ˣ)) : CliffordAlgebra d.QW))
     (hW' : ¬ IsHypPlane (d').QW) (hV' : ¬ IsHypPlane (d').QV)
     {χ : CentralCharOn d} {θ : ↥d.G → ℂ} (hθ : θ ∈ QC d χ)
     {ω' : Set ↥(d').G} (hω' : IsInvariantClopen (d') ω')
@@ -171,7 +172,8 @@ theorem exists_local_data_fixEmbed_mul (ψ : NontrivialAddChar F) (hxss : IsSS F
       rw [e]
       exact hUsc _ hqU c
   · exact ⟨ω'ᶜ, Set.univ, 0, Fin.elim0, Fin.elim0, Fin.elim0, hω'.compl, hh', isOpen_univ,
-      Set.mem_univ _, fun j => j.elim0, fun j => j.elim0, fun q _ _ _ g' hg' hg'ω _ => absurd hg'ω hg'⟩
+      Set.mem_univ _, fun j => j.elim0, fun j => j.elim0,
+      fun q _ _ _ g' hg' hg'ω _ => absurd hg'ω hg'⟩
 
 open Classical in
 /-- **Gluing the local decompositions** (Thesis Prop 12.1.1(i), proof of (12.1.6)–(12.1.7);
@@ -430,8 +432,49 @@ theorem exists_global_germ_split (ψ : NontrivialAddChar F)
       · rw [Set.indicator_of_mem hgA, Set.indicator_of_notMem hg]
       · rw [Set.indicator_of_notMem hgA]
 
+/-- **The finite-span hypothesis `DescentMGeomSplit` holds** (Thesis Prop 12.1.1(i),
+(12.1.6)–(12.1.7); BP Astérisque 418, proof of Prop 11.2.1, (11.2.10)), for every `χ`, whenever
+neither `W'_x` nor `V'_x` is a hyperbolic plane: `exists_global_germ_split` and
+`mGeomS_eq_sum_of_germ_eq_rep`. -/
+theorem descentMGeomSplit (ψ : NontrivialAddChar F)
+    (hW' : ¬ IsHypPlane (d').QW) (hV' : ¬ IsHypPlane (d').QV)
+    (χ : CentralCharOn d) : d.DescentMGeomSplit ψ hx χ := by
+  intro hxss
+  obtain ⟨N, hN, N', hN', hdom⟩ := d.exists_nhds_hcent_weylDisc_fixEmbed_mul hx hxss hW' hV'
+  refine ⟨N, hN, N', hN', fun ω' U Ω hD θ hθ _ cl => ?_⟩
+  obtain ⟨hω', -, -, hUcl, -, hUoT, hUsc, -, -, -, hUfix, -⟩ := id hD
+  obtain ⟨n, θ', a, hQC, hint, hgerm⟩ :=
+    d.exists_global_germ_split hx ψ hxss hW' hV' hθ hω' hUcl hUoT hUsc
+      (fun u hu huT => (hUfix u hu huT).1) (hdom ω' U Ω hD) (Quot.out cl)
+  exact ⟨n, fun _ => χ.restrictFix hx hW' hV', θ', a, hQC, hint,
+    fun q hqU hqΓ _ s hs =>
+      mGeomS_eq_sum_of_germ_eq_rep ψ (d') hQC (fun i => a i q) (hgerm q hqU hqΓ) hs⟩
+
 end Glue
 
 end GGPData
+
+/-- **Step (S1) of Thesis Prop 12.1.1(i)** (descent away from `1`, (12.1.6)–(12.1.8)), with the
+finite-span hypothesis of `S1_of_descentMGeomSplit` discharged by `GGPData.descentMGeomSplit`. -/
+theorem S1_proved (ψ : NontrivialAddChar F) :
+    ∀ (d : GGPData F), ¬ IsHypPlane d.QW → ¬ IsHypPlane d.QV →
+      ∀ (x : ↥(GSpin d.QW)) (hx : IsNondeg (d.QW.comp (fixedSub x).subtype)),
+      IsSS F (((x : (CliffordAlgebra d.QW)ˣ)) : CliffordAlgebra d.QW) →
+      specP d.QW x ≠ 1 →
+      (∀ (χ' : CentralCharOn (d.restrictFix x hx)) (θ' : ↥(d.restrictFix x hx).G → ℂ),
+        θ' ∈ QC (d.restrictFix x hx) χ' →
+        ∃ L : ℂ, Tendsto (mGeomS ψ (d.restrictFix x hx) θ') (𝓝[>] (0 : ℝ)) (𝓝 L)) →
+      ∀ χ : CentralCharOn d, ∃ Ω : Set ↥d.G, IsInvariantClopen d Ω ∧ d.diag x ∈ Ω ∧
+        ∀ θ ∈ QC d χ, (∀ g ∈ regularSet d.G d.lie, g ∉ Ω → θ g = 0) →
+          ∃ L : ℂ, Tendsto (mGeomS ψ d θ) (𝓝[>] (0 : ℝ)) (𝓝 L) :=
+  S1_of_descentMGeomSplit ψ fun d _ _ _ hx _ hW' hV' χ => d.descentMGeomSplit hx ψ hW' hV' χ
+
+/-- **Thesis Prop 12.1.1(i), (12.1.4)**: `lim_{s → 0⁺} m_{geom,s}(θ)` exists for `θ ∈ QC(G(F), χ)`
+(`tendsto_mGeomS_of_mem_QC_of_descentMGeomSplit` with `GGPData.descentMGeomSplit`). -/
+theorem tendsto_mGeomS_of_mem_QC_of_descent (d : GGPData F) {χ : CentralCharOn d}
+    {θ : ↥d.G → ℂ} (hθ : θ ∈ QC d χ) :
+    ∃ L : ℂ, Tendsto (mGeomS ψ d θ) (𝓝[>] (0 : ℝ)) (𝓝 L) :=
+  tendsto_mGeomS_of_mem_QC_of_descentMGeomSplit ψ
+    (fun d _ _ _ hx _ hW' hV' χ => d.descentMGeomSplit hx ψ hW' hV' χ) d hθ
 
 end GSpinGGP
