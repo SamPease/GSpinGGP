@@ -425,6 +425,7 @@ import GSpinGGP.Main
 import GSpinGGP.Sanity.Witnesses
 import GSpinGGP.Sanity.NilpotentOrbit
 import GSpinGGP.Sanity.InducedOrbit
+import GSpinGGP.Sanity.LeviTransportInst
 import GSpinGGP.Sanity.LieAudit
 import GSpinGGP.Sanity.LieGermBoundAudit
 import GSpinGGP.Sanity.LieScaleAudit
