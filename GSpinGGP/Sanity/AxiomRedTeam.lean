@@ -13,6 +13,7 @@ import GSpinGGP.Sanity.AxiomRedTeam.BPQuasiCharacter
 import GSpinGGP.Sanity.AxiomRedTeam.BPQuasiCharacterLie
 import GSpinGGP.Sanity.AxiomRedTeam.BPQuasiCharacterDecomp
 import GSpinGGP.Sanity.AxiomRedTeam.BPQuasiCharacterDecompSl2
+import GSpinGGP.Sanity.AxiomRedTeam.BPJHatQuasiCharacter
 import GSpinGGP.Sanity.AxiomRedTeam.WaldspurgerXi
 import GSpinGGP.Sanity.AxiomRedTeam.SmoothRepresentations
 import GSpinGGP.Sanity.AxiomRedTeam.SmoothRepresentationsLevi
@@ -152,6 +153,16 @@ the axiom it tests; the computations of germs at `toyD` use `exists_isSelfDual` 
   (`AxiomRedTeam/BPQuasiCharacterDecompSl2.lean`) `lieDelta 𝔰𝔩₂ = 2` and `M_c` fixes `ĵ(O_reg, ·)`
   on the split torus (`lieScale_jHat_regOrbit_split`). Not covered: a nonabelian `GGPData`,
   nontrivial non-regular nilpotent orbits.
+* `bp_prop_4_1_1_i_jHat` (`AxiomRedTeam/BPJHatQuasiCharacter.lean`): V for `zeroOrbit` on every
+  datum (`isLieQuasiCharacter_jHat_zeroOrbit_check`, using only `exists_isSelfDual`), and at
+  `toyD` for every nilpotent orbit (`toyD_bp_prop_4_1_1_i_jHat_check`, `toyD_jHatQC_check`);
+  junk values when no `IsJHat` exists (`isLieQuasiCharacter_jHat_of_not_exists`); V on the
+  nonabelian `𝔰𝔩₂` model for the nonzero regular nilpotent orbit `regOrbit`
+  (`jHat_conj_eq_of_isOrbitMeasure`, `sl2_jHat_regOrbit_locallyConstant`,
+  `sl2_isLieQuasiCharacter_jHat_regOrbit`, proved without `bp_prop_4_1_1_i_jHat` or
+  `hc_exists_isOrbitMeasure_isJHat`); type-checks of `GGPData.jHatQC` with `GGPData.end_step_of_jHat`
+  and `bp_sqrt_weylDiscLie_mul_locallyBounded`. Not covered on a `GGPData`: nonzero non-regular
+  nilpotent orbits.
 * `bp_integrable_kernel_scusp`: V when `A_G = G` (`bp_conclusion_of_AG_eq_top`, hyperbolic `V`,
   `toyD`). Not covered: `G/A_G` noncompact.
 * `weyl_integration_exists`: V at `toyD`, the whole statement including the `[0, ∞]` convergence
