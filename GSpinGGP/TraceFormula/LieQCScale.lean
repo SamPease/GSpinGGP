@@ -441,7 +441,7 @@ theorem hasCompactSupportModConjLie_iff (θ : ↥d.lieZero → ℂ) :
     forall_congr' fun X => imp_congr_right fun _ => imp_congr_right fun _ => ?_
   constructor
   · rintro ⟨g, Y, hY, rfl⟩
-    exact ⟨(g : d.ambientˣ), g.2, Y, hY, rfl⟩
+    exact ⟨(g : d.ambientˣ), g.property, Y, hY, rfl⟩
   · rintro ⟨g, hg, Y, hY, hXY⟩
     exact ⟨⟨g, hg⟩, Y, hY, Subtype.ext hXY⟩
 

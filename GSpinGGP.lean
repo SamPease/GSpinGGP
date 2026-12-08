@@ -193,6 +193,7 @@ import GSpinGGP.TraceFormula.OrbitChoiceDescent
 import GSpinGGP.TraceFormula.OrbitChoiceLevi
 import GSpinGGP.TraceFormula.JHatScale
 import GSpinGGP.TraceFormula.LieQCScale
+import GSpinGGP.TraceFormula.LieQCAddChar
 import GSpinGGP.TraceFormula.LieTorusScale
 import GSpinGGP.TraceFormula.LieTorusDims
 import GSpinGGP.TraceFormula.LieTorusFinrank
@@ -207,6 +208,8 @@ import GSpinGGP.TraceFormula.GermExp
 import GSpinGGP.TraceFormula.JHatLieZeroExists
 import GSpinGGP.TraceFormula.LieGermLift
 import GSpinGGP.TraceFormula.LieTransfer
+import GSpinGGP.Literature.BPQuasiCharacterDecomp
+import GSpinGGP.TraceFormula.LieDecomp
 import GSpinGGP.TraceFormula.LieStepAssembly
 import GSpinGGP.TraceFormula.CentralCharKer
 import GSpinGGP.TraceFormula.CentreLie
