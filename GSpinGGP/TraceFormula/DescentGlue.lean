@@ -18,6 +18,15 @@ Prop 11.2.1, (11.2.10).
   `c_{θ,O}(x) = ∑ a_i c_{θ_i,O}(x)` (uniqueness of the local expansion).
 * `mGeomS_eq_sum_of_germ_eq_rep`: `m_{geom,s}` is determined by the germs at the points `t` whose
   torus is the chosen representative of its class.
+* `GGPData.exists_local_data_fixEmbed_mul`: the finite decomposition of
+  `exists_local_finite_span_fixEmbed_mul` near one point `(h', q₀)`, `h'` semisimple.
+* `GGPData.exists_global_germ_split`: finitely many `θ'_i ∈ QC(G'_x(F), χ')` and integrable
+  `w_S a_i` with the germs of `1_{ω'} θ(ι(·) diag b)` equal to `∑ a_i(q) c_{θ'_i}` (compactness of
+  `T'(F)/A'(F) × S(F)/A(F)` and a refinement into atoms).
+* `GGPData.descentMGeomSplit`: the finite-span hypothesis `DescentMGeomSplit` holds.
+* `S1_proved`: step (S1) of Thesis Prop 12.1.1(i).
+* `tendsto_mGeomS_of_mem_QC_of_descent`: Thesis Prop 12.1.1(i), (12.1.4), the limit
+  `lim_{s → 0⁺} m_{geom,s}(θ)` exists for `θ ∈ QC(G(F), χ)`.
 -/
 
 noncomputable section
