@@ -217,7 +217,8 @@ lemma lieCentralizer_conj_E (g : (M2 F)ˣ) :
   · intro hY
     rw [mem_lieCentralizer, mem_sl2] at hY
     obtain ⟨htr, hc⟩ := hY
-    have hmem : (↑g⁻¹ : M2 F) * Y * (g : M2 F) ∈ lieCentralizer (sl2 : LieSubalgebra F (M2 F)) E := by
+    have hmem : (↑g⁻¹ : M2 F) * Y * (g : M2 F) ∈
+        lieCentralizer (sl2 : LieSubalgebra F (M2 F)) E := by
       rw [mem_lieCentralizer, mem_sl2, Matrix.trace_units_conj']
       refine ⟨htr, ?_⟩
       have h1 : (↑g⁻¹ : M2 F) * ((g : M2 F) * E * (↑g⁻¹ : M2 F) * Y) * (g : M2 F) =
@@ -287,11 +288,13 @@ abbrev GL2 (F : Type*) [Field F] : Subgroup (M2 F)ˣ := ⊤
 def regOrbit : NilOrbit (GL2 F) (sl2 : LieSubalgebra F (M2 F)) :=
   Quotient.mk (nilSetoid _ _) ⟨E, E_mem, isNilpotent_E⟩
 
-lemma E_mem_regOrbit : (⟨E, E_mem⟩ : ↥(sl2 : LieSubalgebra F (M2 F))) ∈ nilOrbitSet (regOrbit (F := F)) :=
+lemma E_mem_regOrbit :
+    (⟨E, E_mem⟩ : ↥(sl2 : LieSubalgebra F (M2 F))) ∈ nilOrbitSet (regOrbit (F := F)) :=
   ⟨isNilpotent_E, rfl⟩
 
 /-- `O_reg ∈ Nil_reg(𝔰𝔩₂)`. -/
-theorem regOrbit_mem_nilReg : regOrbit (F := F) ∈ NilReg (GL2 F) (sl2 : LieSubalgebra F (M2 F)) := by
+theorem regOrbit_mem_nilReg :
+    regOrbit (F := F) ∈ NilReg (GL2 F) (sl2 : LieSubalgebra F (M2 F)) := by
   show IsRegularNil _ (Quotient.out (regOrbit (F := F))).1
   obtain ⟨g, -, hg⟩ := Quotient.exact (Quotient.out_eq (regOrbit (F := F))).symm
   obtain ⟨hmem, hnil⟩ := (Quotient.out (regOrbit (F := F))).2
@@ -361,7 +364,8 @@ lemma kirillov_E_antisymm (Y Z : ↥(sl2 : LieSubalgebra F (M2 F))) :
 lemma mem_ker_ad_E_iff (Y : ↥(sl2 : LieSubalgebra F (M2 F))) :
     Y ∈ LinearMap.ker (LieAlgebra.ad F ↥(sl2 : LieSubalgebra F (M2 F)) sE) ↔
       (Y : M2 F) 1 0 = 0 ∧ (Y : M2 F) 0 0 = (Y : M2 F) 1 1 := by
-  have hc : ((⁅sE (F := F), Y⁆ : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) = E * (Y : M2 F) - (Y : M2 F) * E := by
+  have hc : ((⁅sE (F := F), Y⁆ : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) =
+      E * (Y : M2 F) - (Y : M2 F) * E := by
     rw [LieSubalgebra.coe_bracket, Ring.lie_def]; rfl
   rw [LinearMap.mem_ker, LieAlgebra.ad_apply]
   constructor
@@ -387,10 +391,14 @@ lemma kirillov_E_compl_nondegenerate (C : Submodule F ↥(sl2 : LieSubalgebra F 
   have hrad : ∀ Y k, k ∈ K → kirillovForm sl2 trForm sE Y k = 0 := fun Y k hk => by
     obtain ⟨h1, h2⟩ := (mem_ker_ad_E_iff k).mp hk
     rw [kirillov_E_formula, h1, h2]; ring
-  have hL : ∀ Y : ↥C, (∀ Z : ↥C, kirillovForm sl2 trForm sE (Y : ↥(sl2 : LieSubalgebra F (M2 F))) (Z : ↥(sl2 : LieSubalgebra F (M2 F))) = 0) →
+  have hL : ∀ Y : ↥C,
+      (∀ Z : ↥C,
+        kirillovForm sl2 trForm sE (Y : ↥(sl2 : LieSubalgebra F (M2 F)))
+          (Z : ↥(sl2 : LieSubalgebra F (M2 F))) = 0) →
       Y = 0 := by
     intro Y hY
-    have hall : ∀ Z, kirillovForm sl2 trForm sE (Y : ↥(sl2 : LieSubalgebra F (M2 F))) Z = 0 := fun Z => by
+    have hall : ∀ Z,
+        kirillovForm sl2 trForm sE (Y : ↥(sl2 : LieSubalgebra F (M2 F))) Z = 0 := fun Z => by
       have hZ : Z ∈ C ⊔ K := by rw [hC.sup_eq_top]; exact Submodule.mem_top
       obtain ⟨c, hc, k, hk, rfl⟩ := Submodule.mem_sup.mp hZ
       rw [map_add, hY ⟨c, hc⟩, hrad _ k hk, add_zero]
@@ -758,8 +766,10 @@ private theorem conjSL2_one (X : ↥(sl2 : LieSubalgebra F (M2 F))) : conjSL2 1 
 private def gl2Diag {a d : F} (ha : a ≠ 0) (hd : d ≠ 0) : (M2 F)ˣ where
   val := !![a, 0; 0, d]
   inv := !![a⁻¹, 0; 0, d⁻¹]
-  val_inv := by ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two, ha, hd]
-  inv_val := by ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two, ha, hd]
+  val_inv := by
+    ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two, ha, hd]
+  inv_val := by
+    ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two, ha, hd]
 
 private def gl2Lower (y : F) : (M2 F)ˣ where
   val := !![1, 0; y, 1]
@@ -773,140 +783,159 @@ private def gl2Weyl : (M2 F)ˣ where
   val_inv := by ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two]
   inv_val := by ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two]
 
-private theorem regOrbitMeasure_map_conjSL2 (ψ : NontrivialAddChar F) (g : (M2 F)ˣ) :
-    (regOrbitMeasure ψ).map (conjSL2 g) = regOrbitMeasure ψ := by
+private theorem regOrbitMeasure_map_conjSL2_mul (ψ : NontrivialAddChar F) (g₁ g₂ : (M2 F)ˣ)
+    (h₁ : (regOrbitMeasure ψ).map (conjSL2 g₁) = regOrbitMeasure ψ)
+    (h₂ : (regOrbitMeasure ψ).map (conjSL2 g₂) = regOrbitMeasure ψ) :
+    (regOrbitMeasure ψ).map (conjSL2 (g₁ * g₂)) = regOrbitMeasure ψ := by
+  have hcomp : (conjSL2 (g₁ * g₂) : ↥sl2 → ↥sl2) = conjSL2 g₁ ∘ conjSL2 g₂ :=
+    funext (conjSL2_mul g₁ g₂)
+  rw [hcomp, ← Measure.map_map (continuous_conjSL2 g₁).measurable
+    (continuous_conjSL2 g₂).measurable, h₂, h₁]
+
+private theorem regOrbitMeasure_map_conjSL2_diag (ψ : NontrivialAddChar F)
+    {a d : F} (ha : a ≠ 0) (hd : d ≠ 0) :
+    (regOrbitMeasure ψ).map (conjSL2 (gl2Diag ha hd)) = regOrbitMeasure ψ := by
   letI : MeasurableSpace F := borel F
   haveI : BorelSpace F := ⟨rfl⟩
   haveI : ProperSpace F := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace F
   have hsd := isSelfDual_selfDualField (F := F) ψ
   set μF := selfDualField (F := F) ψ
   haveI : μF.IsAddHaarMeasure := hsd.1
-  have hmul : ∀ g₁ g₂ : (M2 F)ˣ,
-      (regOrbitMeasure ψ).map (conjSL2 g₁) = regOrbitMeasure ψ →
-      (regOrbitMeasure ψ).map (conjSL2 g₂) = regOrbitMeasure ψ →
-      (regOrbitMeasure ψ).map (conjSL2 (g₁ * g₂)) = regOrbitMeasure ψ := by
-    intro g₁ g₂ h₁ h₂
-    have hcomp : (conjSL2 (g₁ * g₂) : ↥sl2 → ↥sl2) = conjSL2 g₁ ∘ conjSL2 g₂ :=
-      funext (conjSL2_mul g₁ g₂)
-    rw [hcomp, ← Measure.map_map (continuous_conjSL2 g₁).measurable
-      (continuous_conjSL2 g₂).measurable, h₂, h₁]
-  -- 1. Diagonal matrices
+  set α : F := a * d⁻¹
+  have hα : α ≠ 0 := mul_ne_zero ha (inv_ne_zero hd)
+  have hact : (conjSL2 (gl2Diag ha hd) : ↥sl2 → ↥sl2) ∘ regOrbitParam =
+      regOrbitParam ∘ Prod.map (fun t => α⁻¹ • t) (fun b => α • b) := by
+    funext ⟨t, b⟩
+    apply Subtype.ext
+    have hgval : (gl2Diag ha hd : M2 F) = !![a, 0; 0, d] := rfl
+    have hginv : (↑(gl2Diag ha hd)⁻¹ : M2 F) = !![a⁻¹, 0; 0, d⁻¹] := rfl
+    change (gl2Diag ha hd : M2 F) * (regOrbitParam (t, b) : M2 F) * (↑(gl2Diag ha hd)⁻¹ : M2 F) =
+      (regOrbitParam (α⁻¹ • t, α • b) : M2 F)
+    rw [hgval, hginv]
+    ext i j; fin_cases i <;> fin_cases j <;>
+      simp [regOrbitParam, Matrix.mul_apply, Fin.sum_univ_two, α] <;>
+      field_simp [ha, hd] <;> ring
+  rw [regOrbitMeasure_eq, Measure.map_map (continuous_conjSL2 _).measurable
+    continuous_regOrbitParam.measurable, hact,
+    ← Measure.map_map continuous_regOrbitParam.measurable (by fun_prop),
+    ← Measure.map_prod_map _ _ (by fun_prop) (by fun_prop),
+    map_addHaar_smul_absF μF (inv_ne_zero hα), map_addHaar_smul_absF μF hα]
+  simp only [Module.finrank_self, pow_one, absF_inv, inv_inv]
+  rw [Measure.prod_smul_left, Measure.prod_smul_right, smul_smul]
+  have h1 : Real.toNNReal (absF α) * Real.toNNReal (absF α)⁻¹ = 1 := by
+    ext
+    simp only [NNReal.coe_mul, NNReal.coe_one, Real.coe_toNNReal _ (absF_nonneg _),
+      Real.coe_toNNReal _ (inv_nonneg.mpr (absF_nonneg _)),
+      mul_inv_cancel₀ (absF_pos hα).ne']
+  rw [h1, one_smul]
+
+private theorem regOrbitMeasure_map_conjSL2_lower (ψ : NontrivialAddChar F) (y : F) :
+    (regOrbitMeasure ψ).map (conjSL2 (gl2Lower y)) = regOrbitMeasure ψ := by
+  letI : MeasurableSpace F := borel F
+  haveI : BorelSpace F := ⟨rfl⟩
+  haveI : ProperSpace F := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace F
+  have hsd := isSelfDual_selfDualField (F := F) ψ
+  set μF := selfDualField (F := F) ψ
+  haveI : μF.IsAddHaarMeasure := hsd.1
+  have hact : (conjSL2 (gl2Lower y) : ↥sl2 → ↥sl2) ∘ regOrbitParam =
+      regOrbitParam ∘ Prod.map (fun t => t - y) id := by
+    funext ⟨t, b⟩
+    apply Subtype.ext
+    have hgval : (gl2Lower y : M2 F) = !![1, 0; y, 1] := rfl
+    have hginv : (↑(gl2Lower y)⁻¹ : M2 F) = !![1, 0; -y, 1] := rfl
+    change (gl2Lower y : M2 F) * (regOrbitParam (t, b) : M2 F) * (↑(gl2Lower y)⁻¹ : M2 F) =
+      (regOrbitParam (t - y, b) : M2 F)
+    rw [hgval, hginv]
+    ext i j; fin_cases i <;> fin_cases j <;>
+      simp [regOrbitParam, Matrix.mul_apply, Fin.sum_univ_two] <;>
+      ring
+  rw [regOrbitMeasure_eq, Measure.map_map (continuous_conjSL2 _).measurable
+    continuous_regOrbitParam.measurable, hact,
+    ← Measure.map_map continuous_regOrbitParam.measurable (by fun_prop),
+    ← Measure.map_prod_map _ _ (by fun_prop) measurable_id,
+    (measurePreserving_sub_right μF y).map_eq, Measure.map_id]
+
+private theorem regOrbitMeasure_map_conjSL2_weyl (ψ : NontrivialAddChar F) :
+    (regOrbitMeasure ψ).map (conjSL2 (gl2Weyl (F := F))) = regOrbitMeasure ψ := by
+  letI : MeasurableSpace F := borel F
+  haveI : BorelSpace F := ⟨rfl⟩
+  haveI : ProperSpace F := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace F
+  have hsd := isSelfDual_selfDualField (F := F) ψ
+  set μF := selfDualField (F := F) ψ
+  haveI : μF.IsAddHaarMeasure := hsd.1
+  set ψw : F × F → F × F := fun p => (p.1⁻¹, -(p.2 * p.1 ^ 2))
+  have hψw_meas : Measurable ψw :=
+    (measurable_inv.comp measurable_fst).prodMk
+      ((measurable_snd.mul (measurable_fst.pow_const 2)).neg)
+  have hae : (conjSL2 (gl2Weyl (F := F)) : ↥sl2 → ↥sl2) ∘ regOrbitParam =ᵐ[μF.prod μF]
+      regOrbitParam ∘ ψw := by
+    have hne : ∀ᵐ p : F × F ∂(μF.prod μF), p.1 ≠ 0 := by
+      rw [ae_iff]
+      have hset : {p : F × F | ¬ p.1 ≠ 0} = ({0} : Set F) ×ˢ Set.univ := by ext p; simp
+      rw [hset, Measure.prod_prod, measure_singleton 0, zero_mul]
+    filter_upwards [hne] with ⟨t, b⟩ ht
+    apply Subtype.ext
+    have hgval : (gl2Weyl (F := F) : M2 F) = !![0, 1; 1, 0] := rfl
+    have hginv : (↑(gl2Weyl (F := F))⁻¹ : M2 F) = !![0, 1; 1, 0] := rfl
+    change (gl2Weyl (F := F) : M2 F) * (regOrbitParam (t, b) : M2 F) *
+        (↑(gl2Weyl (F := F))⁻¹ : M2 F) = (regOrbitParam (ψw (t, b)) : M2 F)
+    rw [hgval, hginv]
+    ext i j; fin_cases i <;> fin_cases j <;>
+      simp [regOrbitParam, ψw, Matrix.mul_apply, Fin.sum_univ_two] <;>
+      field_simp [ht] <;> ring
+  have hψw_pres : (μF.prod μF).map ψw = μF.prod μF := by
+    ext S hS
+    rw [Measure.map_apply hψw_meas hS]
+    have h1 : (μF.prod μF) (ψw ⁻¹' S) = ∫⁻ p, S.indicator 1 (ψw p) ∂(μF.prod μF) := by
+      rw [← lintegral_indicator_one (hψw_meas hS)]
+      refine lintegral_congr fun p => ?_
+      by_cases hp : ψw p ∈ S <;> simp [hp]
+    have h2 : (μF.prod μF) S = ∫⁻ p, S.indicator 1 p ∂(μF.prod μF) :=
+      (lintegral_indicator_one hS).symm
+    rw [h1, h2,
+      lintegral_prod (fun p => S.indicator 1 (ψw p))
+        ((measurable_one.indicator hS).comp hψw_meas).aemeasurable,
+      lintegral_prod (fun p => S.indicator 1 p) (measurable_one.indicator hS).aemeasurable]
+    have hinner : ∀ t : F, t ≠ 0 →
+        ∫⁻ b, S.indicator 1 (ψw (t, b)) ∂μF =
+          ENNReal.ofReal (absF t ^ 2)⁻¹ * ∫⁻ b, S.indicator 1 (t⁻¹, b) ∂μF := by
+      intro t ht
+      set c : F := -(t ^ 2)
+      have hc : c ≠ 0 := neg_ne_zero.mpr (pow_ne_zero 2 ht)
+      have habsc : absF c = absF t ^ 2 := by
+        have : c = (-1 : F) * t ^ 2 := by ring
+        rw [this, absF_mul, absF_eq_one_of_norm_eq_one (by simp), one_mul, absF_pow]
+      have hmap := lintegral_map (μ := μF)
+        (f := fun b => S.indicator (1 : F × F → ℝ≥0∞) (t⁻¹, b)) (g := fun b : F => c • b)
+        ((measurable_one.indicator hS).comp (measurable_const.prodMk measurable_id))
+        (continuous_const_smul c).measurable
+      rw [map_addHaar_smul_absF μF hc, Module.finrank_self, pow_one, habsc,
+        lintegral_smul_measure] at hmap
+      have hfun : (fun b : F => S.indicator (1 : F × F → ℝ≥0∞) (t⁻¹, c • b)) =
+          fun b => S.indicator (1 : F × F → ℝ≥0∞) (ψw (t, b)) := by
+        funext b; congr 1; ext <;> simp [ψw, c, smul_eq_mul]; ring
+      rw [hfun] at hmap
+      rw [← hmap]
+      rfl
+    have hne0 : ∀ᵐ t ∂μF, t ≠ 0 := μF.ae_ne 0
+    calc ∫⁻ t, (∫⁻ b, S.indicator 1 (ψw (t, b)) ∂μF) ∂μF
+        = ∫⁻ t, ENNReal.ofReal (absF t ^ 2)⁻¹ * (∫⁻ b, S.indicator 1 (t⁻¹, b) ∂μF) ∂μF :=
+          lintegral_congr_ae (hne0.mono fun t ht => hinner t ht)
+      _ = ∫⁻ t, (∫⁻ b, S.indicator 1 (t, b) ∂μF) ∂μF :=
+          lintegral_inv_mul_absF_sq_inv μF
+            (Measurable.lintegral_prod_right' (measurable_one.indicator hS))
+  rw [regOrbitMeasure_eq, Measure.map_map (continuous_conjSL2 _).measurable
+    continuous_regOrbitParam.measurable, Measure.map_congr hae,
+    ← Measure.map_map continuous_regOrbitParam.measurable hψw_meas, hψw_pres]
+
+private theorem regOrbitMeasure_map_conjSL2 (ψ : NontrivialAddChar F) (g : (M2 F)ˣ) :
+    (regOrbitMeasure ψ).map (conjSL2 g) = regOrbitMeasure ψ := by
+  have hmul := regOrbitMeasure_map_conjSL2_mul ψ
   have hdiag : ∀ {a d : F} (ha : a ≠ 0) (hd : d ≠ 0),
-      (regOrbitMeasure ψ).map (conjSL2 (gl2Diag ha hd)) = regOrbitMeasure ψ := by
-    intro a d ha hd
-    set α : F := a * d⁻¹
-    have hα : α ≠ 0 := mul_ne_zero ha (inv_ne_zero hd)
-    have hact : (conjSL2 (gl2Diag ha hd) : ↥sl2 → ↥sl2) ∘ regOrbitParam =
-        regOrbitParam ∘ Prod.map (fun t => α⁻¹ • t) (fun b => α • b) := by
-      funext ⟨t, b⟩
-      apply Subtype.ext
-      have hgval : (gl2Diag ha hd : M2 F) = !![a, 0; 0, d] := rfl
-      have hginv : (↑(gl2Diag ha hd)⁻¹ : M2 F) = !![a⁻¹, 0; 0, d⁻¹] := rfl
-      change (gl2Diag ha hd : M2 F) * (regOrbitParam (t, b) : M2 F) * (↑(gl2Diag ha hd)⁻¹ : M2 F) =
-        (regOrbitParam (α⁻¹ • t, α • b) : M2 F)
-      rw [hgval, hginv]
-      ext i j; fin_cases i <;> fin_cases j <;>
-        simp [regOrbitParam, Matrix.mul_apply, Fin.sum_univ_two, α] <;>
-        field_simp [ha, hd] <;> ring
-    rw [regOrbitMeasure_eq, Measure.map_map (continuous_conjSL2 _).measurable
-      continuous_regOrbitParam.measurable, hact,
-      ← Measure.map_map continuous_regOrbitParam.measurable (by fun_prop),
-      ← Measure.map_prod_map _ _ (by fun_prop) (by fun_prop),
-      map_addHaar_smul_absF μF (inv_ne_zero hα), map_addHaar_smul_absF μF hα]
-    simp only [Module.finrank_self, pow_one, absF_inv, inv_inv]
-    rw [Measure.prod_smul_left, Measure.prod_smul_right, smul_smul]
-    have h1 : Real.toNNReal (absF α) * Real.toNNReal (absF α)⁻¹ = 1 := by
-      ext
-      simp only [NNReal.coe_mul, NNReal.coe_one, Real.coe_toNNReal _ (absF_nonneg _),
-        Real.coe_toNNReal _ (inv_nonneg.mpr (absF_nonneg _)),
-        mul_inv_cancel₀ (absF_pos hα).ne']
-    rw [h1, one_smul]
-  -- 2. Lower triangular unipotent matrices
-  have hlow : ∀ y : F, (regOrbitMeasure ψ).map (conjSL2 (gl2Lower y)) = regOrbitMeasure ψ := by
-    intro y
-    have hact : (conjSL2 (gl2Lower y) : ↥sl2 → ↥sl2) ∘ regOrbitParam =
-        regOrbitParam ∘ Prod.map (fun t => t - y) id := by
-      funext ⟨t, b⟩
-      apply Subtype.ext
-      have hgval : (gl2Lower y : M2 F) = !![1, 0; y, 1] := rfl
-      have hginv : (↑(gl2Lower y)⁻¹ : M2 F) = !![1, 0; -y, 1] := rfl
-      change (gl2Lower y : M2 F) * (regOrbitParam (t, b) : M2 F) * (↑(gl2Lower y)⁻¹ : M2 F) =
-        (regOrbitParam (t - y, b) : M2 F)
-      rw [hgval, hginv]
-      ext i j; fin_cases i <;> fin_cases j <;>
-        simp [regOrbitParam, Matrix.mul_apply, Fin.sum_univ_two] <;>
-        ring
-    rw [regOrbitMeasure_eq, Measure.map_map (continuous_conjSL2 _).measurable
-      continuous_regOrbitParam.measurable, hact,
-      ← Measure.map_map continuous_regOrbitParam.measurable (by fun_prop),
-      ← Measure.map_prod_map _ _ (by fun_prop) measurable_id,
-      (measurePreserving_sub_right μF y).map_eq, Measure.map_id]
-  -- 3. The Weyl element `w = [[0, 1], [1, 0]]`
-  have hweyl : (regOrbitMeasure ψ).map (conjSL2 (gl2Weyl (F := F))) = regOrbitMeasure ψ := by
-    set ψw : F × F → F × F := fun p => (p.1⁻¹, -(p.2 * p.1 ^ 2))
-    have hψw_meas : Measurable ψw :=
-      (measurable_inv.comp measurable_fst).prodMk
-        ((measurable_snd.mul (measurable_fst.pow_const 2)).neg)
-    have hae : (conjSL2 (gl2Weyl (F := F)) : ↥sl2 → ↥sl2) ∘ regOrbitParam =ᵐ[μF.prod μF]
-        regOrbitParam ∘ ψw := by
-      have hne : ∀ᵐ p : F × F ∂(μF.prod μF), p.1 ≠ 0 := by
-        rw [ae_iff]
-        have hset : {p : F × F | ¬ p.1 ≠ 0} = ({0} : Set F) ×ˢ Set.univ := by ext p; simp
-        rw [hset, Measure.prod_prod, measure_singleton 0, zero_mul]
-      filter_upwards [hne] with ⟨t, b⟩ ht
-      apply Subtype.ext
-      have hgval : (gl2Weyl (F := F) : M2 F) = !![0, 1; 1, 0] := rfl
-      have hginv : (↑(gl2Weyl (F := F))⁻¹ : M2 F) = !![0, 1; 1, 0] := rfl
-      change (gl2Weyl (F := F) : M2 F) * (regOrbitParam (t, b) : M2 F) *
-          (↑(gl2Weyl (F := F))⁻¹ : M2 F) = (regOrbitParam (ψw (t, b)) : M2 F)
-      rw [hgval, hginv]
-      ext i j; fin_cases i <;> fin_cases j <;>
-        simp [regOrbitParam, ψw, Matrix.mul_apply, Fin.sum_univ_two] <;>
-        field_simp [ht] <;> ring
-    have hψw_pres : (μF.prod μF).map ψw = μF.prod μF := by
-      ext S hS
-      rw [Measure.map_apply hψw_meas hS]
-      have h1 : (μF.prod μF) (ψw ⁻¹' S) = ∫⁻ p, S.indicator 1 (ψw p) ∂(μF.prod μF) := by
-        rw [← lintegral_indicator_one (hψw_meas hS)]
-        refine lintegral_congr fun p => ?_
-        by_cases hp : ψw p ∈ S <;> simp [hp]
-      have h2 : (μF.prod μF) S = ∫⁻ p, S.indicator 1 p ∂(μF.prod μF) :=
-        (lintegral_indicator_one hS).symm
-      rw [h1, h2,
-        lintegral_prod (fun p => S.indicator 1 (ψw p))
-          ((measurable_one.indicator hS).comp hψw_meas).aemeasurable,
-        lintegral_prod (fun p => S.indicator 1 p) (measurable_one.indicator hS).aemeasurable]
-      have hinner : ∀ t : F, t ≠ 0 →
-          ∫⁻ b, S.indicator 1 (ψw (t, b)) ∂μF =
-            ENNReal.ofReal (absF t ^ 2)⁻¹ * ∫⁻ b, S.indicator 1 (t⁻¹, b) ∂μF := by
-        intro t ht
-        set c : F := -(t ^ 2)
-        have hc : c ≠ 0 := neg_ne_zero.mpr (pow_ne_zero 2 ht)
-        have habsc : absF c = absF t ^ 2 := by
-          have : c = (-1 : F) * t ^ 2 := by ring
-          rw [this, absF_mul, absF_eq_one_of_norm_eq_one (by simp), one_mul, absF_pow]
-        have hmap := lintegral_map (μ := μF)
-          (f := fun b => S.indicator (1 : F × F → ℝ≥0∞) (t⁻¹, b)) (g := fun b : F => c • b)
-          ((measurable_one.indicator hS).comp (measurable_const.prodMk measurable_id))
-          (continuous_const_smul c).measurable
-        rw [map_addHaar_smul_absF μF hc, Module.finrank_self, pow_one, habsc,
-          lintegral_smul_measure] at hmap
-        have hfun : (fun b : F => S.indicator (1 : F × F → ℝ≥0∞) (t⁻¹, c • b)) =
-            fun b => S.indicator (1 : F × F → ℝ≥0∞) (ψw (t, b)) := by
-          funext b; congr 1; ext <;> simp [ψw, c, smul_eq_mul]; ring
-        rw [hfun] at hmap
-        rw [← hmap]
-        rfl
-      have hne0 : ∀ᵐ t ∂μF, t ≠ 0 := μF.ae_ne 0
-      calc ∫⁻ t, (∫⁻ b, S.indicator 1 (ψw (t, b)) ∂μF) ∂μF
-          = ∫⁻ t, ENNReal.ofReal (absF t ^ 2)⁻¹ * (∫⁻ b, S.indicator 1 (t⁻¹, b) ∂μF) ∂μF :=
-            lintegral_congr_ae (hne0.mono fun t ht => hinner t ht)
-        _ = ∫⁻ t, (∫⁻ b, S.indicator 1 (t, b) ∂μF) ∂μF :=
-            lintegral_inv_mul_absF_sq_inv μF (Measurable.lintegral_prod_right' (measurable_one.indicator hS))
-    rw [regOrbitMeasure_eq, Measure.map_map (continuous_conjSL2 _).measurable
-      continuous_regOrbitParam.measurable, Measure.map_congr hae,
-      ← Measure.map_map continuous_regOrbitParam.measurable hψw_meas, hψw_pres]
-  -- 4. Factor arbitrary `g = !![a, b; c, d] ∈ GL₂(F)` via Bruhat decomposition
+      (regOrbitMeasure ψ).map (conjSL2 (gl2Diag ha hd)) = regOrbitMeasure ψ :=
+    fun ha hd => regOrbitMeasure_map_conjSL2_diag ψ ha hd
+  have hlow := regOrbitMeasure_map_conjSL2_lower ψ
+  have hweyl := regOrbitMeasure_map_conjSL2_weyl ψ
   have hcase_a : ∀ g : (M2 F)ˣ, (g : M2 F) 0 0 ≠ 0 →
       (regOrbitMeasure ψ).map (conjSL2 g) = regOrbitMeasure ψ := by
     intro g ha
@@ -942,7 +971,8 @@ private theorem regOrbitMeasure_map_conjSL2 (ψ : NontrivialAddChar F) (g : (M2 
       intro hc0
       have hdet0 : (g : M2 F).det = 0 := by
         rw [Matrix.det_fin_two, ha, hc0]; ring
-      exact (Matrix.isUnit_det_of_left_inverse (B := (↑g⁻¹ : M2 F)) (Units.inv_mul g)).ne_zero hdet0
+      exact (Matrix.isUnit_det_of_left_inverse (B := (↑g⁻¹ : M2 F))
+        (Units.inv_mul g)).ne_zero hdet0
     have hwg : ((gl2Weyl * g : (M2 F)ˣ) : M2 F) 0 0 ≠ 0 := by
       simpa [gl2Weyl, Matrix.mul_apply, Fin.sum_univ_two] using hc
     have hww : gl2Weyl * (gl2Weyl * g) = g := by
@@ -972,32 +1002,12 @@ private theorem regOrbitMeasure_conj_invariant (ψ : NontrivialAddChar F) (g : (
   rw [hpre, ← Measure.map_apply (continuous_conjSL2 g).measurable hS,
     regOrbitMeasure_map_conjSL2 ψ g]
 
-/-- Clause 3 of `IsOrbitMeasure` at the basepoint `X = E`, for any complement `C` of `ker ad E`. -/
-private theorem regOrbitMeasure_chart_at_E (ψ : NontrivialAddChar F)
-    (C : Submodule F ↥(sl2 : LieSubalgebra F (M2 F)))
+/-- Coordinate linear equivalence `(F × F) ≃ₗ[F] ↥C` for a complement `C` of `ker (ad E)` via
+the `(0, 0)` and `(1, 0)` matrix entries. -/
+private noncomputable def complEquivProd
+    {C : Submodule F ↥(sl2 : LieSubalgebra F (M2 F))}
     (hC : IsCompl C (LinearMap.ker (LieAlgebra.ad F ↥(sl2 : LieSubalgebra F (M2 F)) sE))) :
-    ∃ U ∈ 𝓝 (0 : M2 F), ∀ S : Set ↥C, MeasurableSet S →
-      (∀ Y ∈ S, ((Y : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) ∈ U) →
-      regOrbitMeasure ψ
-          (Subtype.val ⁻¹' ((fun Y : ↥C => orbitMap F ((sE : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F)
-            ((Y : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F)) '' S)) =
-        selfDualMeasure ((kirillovForm sl2 trForm sE).compl₁₂ C.subtype C.subtype) ψ S := by
-  letI : MeasurableSpace F := borel F
-  haveI : BorelSpace F := ⟨rfl⟩
-  haveI : ProperSpace F := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace F
-  letI := isTopologicalRing_of_moduleTopology F (M2 F)
-  haveI := t2Space_of_moduleTopology F (M2 F)
-  haveI := isModuleTopology_lieSubalgebra (sl2 : LieSubalgebra F (M2 F))
-  haveI := isTopologicalAddGroup_lieSubalgebra (sl2 : LieSubalgebra F (M2 F))
-  haveI : IsTopologicalAddGroup ↥C := IsInducing.subtypeVal.isTopologicalAddGroup C.subtype
-  haveI : ContinuousSMul F ↥C :=
-    IsInducing.subtypeVal.continuousSMul continuous_id (fun {c x} => C.subtype.map_smul c x)
-  haveI : T2Space ↥C := IsEmbedding.subtypeVal.t2Space
-  haveI : IsModuleTopology F ↥C := isModuleTopologyOfFiniteDimensional (𝕜 := F) (E := ↥C)
-  have hsdF := isSelfDual_selfDualField (F := F) ψ
-  set μF := selfDualField (F := F) ψ
-  haveI : μF.IsAddHaarMeasure := hsdF.1
-  -- Linear equivalence `eC : F × F ≃ₗ[F] ↥C` via `(Y 0 0, Y 1 0)`
+    (F × F) ≃ₗ[F] ↥C := by
   let πC : ↥C →ₗ[F] (F × F) :=
     { toFun := fun Y => (((Y : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) 0 0,
         ((Y : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) 1 0)
@@ -1041,49 +1051,141 @@ private theorem regOrbitMeasure_chart_at_E (ψ : NontrivialAddChar F)
           congrFun (congrFun (congrArg Subtype.val hck) 1) 0
         change (c : M2 F) 1 0 = f
         simpa [Z, sH, sF, H, Fm, hk10] using h10
-  let eC : (F × F) ≃ₗ[F] ↥C := (LinearEquiv.ofBijective πC hπC_bij).symm
-  have heC_00 : ∀ p : F × F, ((eC p : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) 0 0 = p.1 := fun p =>
-    congrArg Prod.fst ((LinearEquiv.ofBijective πC hπC_bij).apply_symm_apply p)
-  have heC_10 : ∀ p : F × F, ((eC p : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) 1 0 = p.2 := fun p =>
-    congrArg Prod.snd ((LinearEquiv.ofBijective πC hπC_bij).apply_symm_apply p)
-  have heC_11 : ∀ p : F × F, ((eC p : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) 1 1 = -p.1 := by
-    intro p
-    have htr : ((eC p : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) 0 0 +
-        ((eC p : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) 1 1 = 0 := by
-      have := (eC p : ↥(sl2 : LieSubalgebra F (M2 F))).property
-      rwa [mem_sl2, Matrix.trace_fin_two] at this
-    rw [heC_00 p] at htr
-    exact eq_neg_of_add_eq_zero_right htr
-  have heC_cont : Continuous eC := IsModuleTopology.continuous_of_linearMap eC.toLinearMap
-  have heC_symm_cont : Continuous eC.symm :=
-    IsModuleTopology.continuous_of_linearMap eC.symm.toLinearMap
-  -- Identify `selfDualMeasure (ω_E|_C) ψ` via `eC` and `isSelfDual_symp2`
+  exact (LinearEquiv.ofBijective πC hπC_bij).symm
+
+private theorem complEquivProd_00 {C : Submodule F ↥(sl2 : LieSubalgebra F (M2 F))}
+    (hC : IsCompl C (LinearMap.ker (LieAlgebra.ad F ↥(sl2 : LieSubalgebra F (M2 F)) sE)))
+    (p : F × F) :
+    ((complEquivProd hC p : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) 0 0 = p.1 := by
+  have h := congrArg Prod.fst ((complEquivProd hC).symm_apply_apply p)
+  exact h
+
+private theorem complEquivProd_10 {C : Submodule F ↥(sl2 : LieSubalgebra F (M2 F))}
+    (hC : IsCompl C (LinearMap.ker (LieAlgebra.ad F ↥(sl2 : LieSubalgebra F (M2 F)) sE)))
+    (p : F × F) :
+    ((complEquivProd hC p : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) 1 0 = p.2 := by
+  have h := congrArg Prod.snd ((complEquivProd hC).symm_apply_apply p)
+  exact h
+
+private theorem complEquivProd_11 {C : Submodule F ↥(sl2 : LieSubalgebra F (M2 F))}
+    (hC : IsCompl C (LinearMap.ker (LieAlgebra.ad F ↥(sl2 : LieSubalgebra F (M2 F)) sE)))
+    (p : F × F) :
+    ((complEquivProd hC p : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) 1 1 = -p.1 := by
+  have htr : ((complEquivProd hC p : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) 0 0 +
+      ((complEquivProd hC p : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) 1 1 = 0 := by
+    have := (complEquivProd hC p : ↥(sl2 : LieSubalgebra F (M2 F))).property
+    rwa [mem_sl2, Matrix.trace_fin_two] at this
+  rw [complEquivProd_00 hC p] at htr
+  exact eq_neg_of_add_eq_zero_right htr
+
+private theorem selfDualMeasure_kirillov_E_compl [MeasurableSpace F] [BorelSpace F]
+    (ψ : NontrivialAddChar F) {C : Submodule F ↥(sl2 : LieSubalgebra F (M2 F))}
+    (hC : IsCompl C (LinearMap.ker (LieAlgebra.ad F ↥(sl2 : LieSubalgebra F (M2 F)) sE))) :
+    selfDualMeasure ((kirillovForm sl2 trForm sE).compl₁₂ C.subtype C.subtype) ψ =
+      (Real.toNNReal (absF (2 : F)) •
+        ((selfDualField ψ).prod (selfDualField ψ))).map (complEquivProd hC) := by
+  haveI : ProperSpace F := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace F
+  haveI := t2Space_of_moduleTopology F (M2 F)
+  haveI := isModuleTopology_lieSubalgebra (sl2 : LieSubalgebra F (M2 F))
+  haveI := isTopologicalAddGroup_lieSubalgebra (sl2 : LieSubalgebra F (M2 F))
+  haveI : IsTopologicalAddGroup ↥C := IsInducing.subtypeVal.isTopologicalAddGroup C.subtype
+  haveI : ContinuousSMul F ↥C :=
+    IsInducing.subtypeVal.continuousSMul continuous_id (fun {c x} => C.subtype.map_smul c x)
+  haveI : T2Space ↥C := IsEmbedding.subtypeVal.t2Space
+  haveI : IsModuleTopology F ↥C := isModuleTopologyOfFiniteDimensional (𝕜 := F) (E := ↥C)
+  have hsdF := isSelfDual_selfDualField (F := F) ψ
+  have heC_cont : Continuous (complEquivProd hC) :=
+    IsModuleTopology.continuous_of_linearMap (complEquivProd hC).toLinearMap
+  have heC_symm_cont : Continuous (complEquivProd hC).symm :=
+    IsModuleTopology.continuous_of_linearMap (complEquivProd hC).symm.toLinearMap
   have hkir : ∀ p q : F × F,
-      ((kirillovForm sl2 trForm sE).compl₁₂ C.subtype C.subtype) (eC p) (eC q) =
-        symp2Form p q := fun p q => by
+      ((kirillovForm sl2 trForm sE).compl₁₂ C.subtype C.subtype)
+          (complEquivProd hC p) (complEquivProd hC q) = symp2Form p q := fun p q => by
     simp only [LinearMap.compl₁₂_apply, Submodule.coe_subtype, kirillov_E_formula,
-      heC_00, heC_10, heC_11, symp2Form_apply]
+      complEquivProd_00, complEquivProd_10, complEquivProd_11, symp2Form_apply]
     ring
-  have hsdC : selfDualMeasure ((kirillovForm sl2 trForm sE).compl₁₂ C.subtype C.subtype) ψ =
-      (Real.toNNReal (absF (2 : F)) • (μF.prod μF)).map eC := by
-    have h1 := selfDualMeasure_map eC heC_cont heC_symm_cont hkir ψ
-    have h2 : selfDualMeasure symp2Form ψ = Real.toNNReal (absF (2 : F)) • (μF.prod μF) := by
-      have hex : ∃ μ, IsSelfDual μ symp2Form ψ := ⟨_, isSelfDual_symp2 hsdF⟩
-      unfold selfDualMeasure
-      rw [dite_eq_left hex]
-      exact isSelfDual_unique hex.choose_spec (isSelfDual_symp2 hsdF)
-    rw [h1, h2]
-  -- Strict Fréchet derivative of `p ↦ orbitMap F E (eC p)` at `(0, 0)`
-  let jₗ : (F × F) →ₗ[F] M2 F := (sl2 : LieSubalgebra F (M2 F)).incl.toLinearMap ∘ₗ
-    C.subtype ∘ₗ eC.toLinearMap
+  have h1 := selfDualMeasure_map (complEquivProd hC) heC_cont heC_symm_cont hkir ψ
+  have h2 : selfDualMeasure symp2Form ψ =
+      Real.toNNReal (absF (2 : F)) • ((selfDualField ψ).prod (selfDualField ψ)) := by
+    have hex : ∃ μ, IsSelfDual μ symp2Form ψ := ⟨_, isSelfDual_symp2 hsdF⟩
+    unfold selfDualMeasure
+    rw [dite_eq_left hex]
+    exact isSelfDual_unique hex.choose_spec (isSelfDual_symp2 hsdF)
+  rw [h1, h2]
+
+/-- A traceless `2 × 2` matrix of determinant `0` with `(0, 1)` entry nonzero lies on the
+parameterization `regOrbitParam`. -/
+private theorem eq_regOrbitParam_of_trace_det_zero {X : M2 F}
+    (htr : X.trace = 0) (hdet : X.det = 0) (h01 : X 0 1 ≠ 0) :
+    X = (regOrbitParam (X 0 0 * (X 0 1)⁻¹, X 0 1) : M2 F) := by
+  rw [Matrix.trace_fin_two] at htr
+  have h11 : X 1 1 = -(X 0 0) := eq_neg_of_add_eq_zero_right htr
+  rw [Matrix.det_fin_two, h11] at hdet
+  have h10 : X 1 0 = -(X 0 1 * (X 0 0 * (X 0 1)⁻¹) ^ 2) := by
+    have hmul : X 0 1 * X 1 0 = -(X 0 0) ^ 2 := by linear_combination -hdet
+    calc X 1 0 = (X 0 1)⁻¹ * (X 0 1 * X 1 0) := by
+          rw [← mul_assoc, inv_mul_cancel₀ h01, one_mul]
+      _ = (X 0 1)⁻¹ * (-(X 0 0) ^ 2) := by rw [hmul]
+      _ = -(X 0 1 * (X 0 0 * (X 0 1)⁻¹) ^ 2) := by field_simp [h01]
+  ext i j
+  match i, j with
+  | 0, 0 => simp only [regOrbitParam_apply_00]; field_simp [h01]
+  | 0, 1 => rfl
+  | 1, 0 => simpa only [regOrbitParam_apply_10] using h10
+  | 1, 1 => simp only [regOrbitParam_apply_11, h11]; field_simp [h01]
+
+/-- Linear part `L(h, f) = (-f, 2h)` of the orbit chart at `E`. -/
+private def chartLinearEquiv : (F × F) ≃L[F] (F × F) where
+  toFun := fun p => (-p.2, (2 : F) * p.1)
+  invFun := fun q => ((2 : F)⁻¹ * q.2, -q.1)
+  map_add' := fun p q => Prod.ext (by simp; ring) (by simp; ring)
+  map_smul' := fun c p => Prod.ext (by simp) (by simp [mul_left_comm])
+  left_inv := fun p => Prod.ext (by field_simp) (by ring)
+  right_inv := fun q => Prod.ext (by ring) (by field_simp)
+  continuous_toFun := by fun_prop
+  continuous_invFun := by fun_prop
+
+private theorem map_chartLinearEquiv_symm [MeasurableSpace F] [BorelSpace F]
+    (μF : Measure F) [μF.IsAddHaarMeasure] :
+    (μF.prod μF).map (chartLinearEquiv (F := F)).symm =
+      Real.toNNReal (absF (2 : F)) • (μF.prod μF) := by
+  haveI : ProperSpace F := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace F
+  have h2i : (2 : F)⁻¹ ≠ 0 := inv_ne_zero two_ne_zero
+  have hn1 : (-1 : F) ≠ 0 := neg_ne_zero.mpr one_ne_zero
+  have hcomp : ((chartLinearEquiv (F := F)).symm : F × F → F × F) =
+      Prod.map (fun x : F => (2 : F)⁻¹ • x) (fun x : F => (-1 : F) • x) ∘ Prod.swap := by
+    funext q
+    change ((2 : F)⁻¹ * q.2, -q.1) = ((2 : F)⁻¹ • q.2, (-1 : F) • q.1)
+    ext <;> simp [smul_eq_mul]
+  rw [hcomp, ← Measure.map_map (by fun_prop) measurable_swap, Measure.prod_swap,
+    ← Measure.map_prod_map _ _ (by fun_prop) (by fun_prop),
+    map_addHaar_smul_absF μF h2i, map_addHaar_smul_absF μF hn1]
+  simp only [Module.finrank_self, pow_one, absF_inv, inv_inv,
+    absF_eq_one_of_norm_eq_one (by simp : ‖(-1 : F)‖ = 1), inv_one]
+  rw [Measure.prod_smul_left, Measure.prod_smul_right, Real.toNNReal_one, one_smul]
+
+/-- Strict Fréchet derivative at `0` of the `(0, 1)` entry and coordinate chart
+`Φ(p) = (M p 0 0 / M p 0 1, M p 0 1)` for `M p = orbitMap F E (complEquivProd hC p)`. -/
+private theorem hasStrictFDerivAt_orbitMap_E_coords
+    {C : Submodule F ↥(sl2 : LieSubalgebra F (M2 F))}
+    (hC : IsCompl C (LinearMap.ker (LieAlgebra.ad F ↥(sl2 : LieSubalgebra F (M2 F)) sE))) :
+    let jₗ : (F × F) →ₗ[F] M2 F :=
+      (sl2 : LieSubalgebra F (M2 F)).incl.toLinearMap ∘ₗ C.subtype ∘ₗ
+        (complEquivProd hC).toLinearMap
+    let M : (F × F) → M2 F := fun p => orbitMap F (E : M2 F) (jₗ p)
+    HasStrictFDerivAt (fun p : F × F => M p 0 1)
+        ((2 : F) • ContinuousLinearMap.fst F F F) 0 ∧
+      HasStrictFDerivAt (fun p : F × F => (M p 0 0 * (M p 0 1)⁻¹, M p 0 1))
+        (chartLinearEquiv (F := F)).toContinuousLinearMap 0 := by
+  intro jₗ M
+  letI := isTopologicalRing_of_moduleTopology F (M2 F)
+  haveI := t2Space_of_moduleTopology F (M2 F)
   have hjc : Continuous jₗ := IsModuleTopology.continuous_of_linearMap jₗ
   set VA := Fin (Module.finrank F (M2 F)) → F
   let L_op : (F × F) →L[F] (VA →L[F] VA) :=
     ⟨lmulPiₗ F ∘ₗ jₗ, (continuous_lmulPi F).comp hjc⟩
   have hL_op : ∀ p, L_op p = lmulPi F (jₗ p) := fun _ => rfl
   obtain ⟨Uaux, hUaux, hUaux_neg, haux⟩ := expA_aux F (A := M2 F)
-  obtain ⟨Uinv, hUinv, hinv⟩ := expA_mul_expA_neg F (A := M2 F)
-  let M : (F × F) → M2 F := fun p => orbitMap F (E : M2 F) (jₗ p)
   let M_op : (F × F) → M2 F := fun p =>
     lmulPiInv F (NormedSpace.exp (L_op p) * lmulPi F (E : M2 F) * NormedSpace.exp (L_op (-p)))
   have hM_ev : M =ᶠ[𝓝 (0 : F × F)] M_op := by
@@ -1118,7 +1220,8 @@ private theorem regOrbitMeasure_chart_at_E (ψ : NontrivialAddChar F)
        map_smul' := fun c p => by ext x; simp [smul_sub] },
       (L_op.continuous.mul continuous_const).sub (continuous_const.mul L_op.continuous)⟩
   have hd_prod : HasStrictFDerivAt
-      (fun p : F × F => NormedSpace.exp (L_op p) * lmulPi F (E : M2 F) * NormedSpace.exp (L_op (-p)))
+      (fun p : F × F =>
+        NormedSpace.exp (L_op p) * lmulPi F (E : M2 F) * NormedSpace.exp (L_op (-p)))
       dProd 0 := by
     refine ((hd_pos.mul' (hasStrictFDerivAt_const (lmulPi F (E : M2 F)) (0 : F × F))).mul'
       hd_neg).congr_fderiv ?_
@@ -1133,59 +1236,52 @@ private theorem regOrbitMeasure_chart_at_E (ψ : NontrivialAddChar F)
       one_mul, mul_one, zero_mul, mul_zero, add_zero, zero_add, dProd,
       ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk]
     rw [add_comm, sub_eq_add_neg]
-    congr 1
-    ext x
-    simp
-  have hlmul_dProd : ∀ p : F × F, lmulPiInv F (dProd p) = jₗ p * (E : M2 F) - (E : M2 F) * jₗ p := by
+    congr 1; ext x; simp
+  have hlmul_dProd : ∀ p : F × F,
+      lmulPiInv F (dProd p) = jₗ p * (E : M2 F) - (E : M2 F) * jₗ p := by
     intro p
     have hdP : dProd p = L_op p * lmulPi F (E : M2 F) - lmulPi F (E : M2 F) * L_op p := rfl
     rw [hdP, map_sub, hL_op, ← lmulPi_mul, ← lmulPi_mul, lmulPiInv_lmulPi, lmulPiInv_lmulPi]
-  -- Coordinate projections `(0, 0)` and `(0, 1)`
   let coord00 : M2 F →L[F] F :=
-    ⟨{ toFun := fun X => X 0 0
-       map_add' := fun _ _ => rfl
-       map_smul' := fun _ _ => rfl },
+    ⟨{ toFun := fun X => X 0 0, map_add' := fun _ _ => rfl, map_smul' := fun _ _ => rfl },
       IsModuleTopology.continuous_of_linearMap _⟩
   let coord01 : M2 F →L[F] F :=
-    ⟨{ toFun := fun X => X 0 1
-       map_add' := fun _ _ => rfl
-       map_smul' := fun _ _ => rfl },
+    ⟨{ toFun := fun X => X 0 1, map_add' := fun _ _ => rfl, map_smul' := fun _ _ => rfl },
       IsModuleTopology.continuous_of_linearMap _⟩
-  have hM0 : M 0 = E := by
-    simp [M, orbitMap, expA_zero_eq_one]
+  have hM0 : M 0 = E := by simp [M, orbitMap, expA_zero_eq_one]
   have hd_M00 : HasStrictFDerivAt (fun p : F × F => M p 0 0)
       (-ContinuousLinearMap.snd F F F) 0 := by
     have h00_op : HasStrictFDerivAt (fun p : F × F => M_op p 0 0)
         (-ContinuousLinearMap.snd F F F) 0 := by
-      refine ((coord00.comp (lmulPiInv F)).hasStrictFDerivAt.comp (0 : F × F) hd_prod).congr_fderiv ?_
+      refine ((coord00.comp (lmulPiInv F)).hasStrictFDerivAt.comp (0 : F × F)
+        hd_prod).congr_fderiv ?_
       apply ContinuousLinearMap.ext; intro p
       change coord00 (lmulPiInv F (dProd p)) = -p.2
       rw [hlmul_dProd p]
       change (jₗ p * (E : M2 F) - (E : M2 F) * jₗ p) 0 0 = -p.2
       simp only [Matrix.sub_apply, Matrix.mul_apply, Fin.sum_univ_two, E, Matrix.of_apply,
         Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
-      have h10 : jₗ p 1 0 = p.2 := heC_10 p
+      have h10 : jₗ p 1 0 = p.2 := complEquivProd_10 hC p
       rw [h10]; ring
     exact h00_op.congr_of_eventuallyEq (hM_ev.symm.mono fun p hp => congrFun (congrFun hp 0) 0)
   have hd_M01 : HasStrictFDerivAt (fun p : F × F => M p 0 1)
       ((2 : F) • ContinuousLinearMap.fst F F F) 0 := by
     have h01_op : HasStrictFDerivAt (fun p : F × F => M_op p 0 1)
         ((2 : F) • ContinuousLinearMap.fst F F F) 0 := by
-      refine ((coord01.comp (lmulPiInv F)).hasStrictFDerivAt.comp (0 : F × F) hd_prod).congr_fderiv ?_
+      refine ((coord01.comp (lmulPiInv F)).hasStrictFDerivAt.comp (0 : F × F)
+        hd_prod).congr_fderiv ?_
       apply ContinuousLinearMap.ext; intro p
       change coord01 (lmulPiInv F (dProd p)) = (2 : F) * p.1
       rw [hlmul_dProd p]
       change (jₗ p * (E : M2 F) - (E : M2 F) * jₗ p) 0 1 = (2 : F) * p.1
       simp only [Matrix.sub_apply, Matrix.mul_apply, Fin.sum_univ_two, E, Matrix.of_apply,
         Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
-      have h00 : jₗ p 0 0 = p.1 := heC_00 p
-      have h11 : jₗ p 1 1 = -p.1 := heC_11 p
+      have h00 : jₗ p 0 0 = p.1 := complEquivProd_00 hC p
+      have h11 : jₗ p 1 1 = -p.1 := complEquivProd_11 hC p
       rw [h00, h11]; ring
     exact h01_op.congr_of_eventuallyEq (hM_ev.symm.mono fun p hp => congrFun (congrFun hp 0) 1)
   have hM00_0 : M 0 0 0 = 0 := by rw [hM0]; rfl
   have hM01_0 : M 0 0 1 = 1 := by rw [hM0]; rfl
-  -- Strict derivative of `Φ(h, f) = (M(h, f) 0 0 / M(h, f) 0 1, M(h, f) 0 1)` is `L(h, f) = (-f, 2h)`
-  set Φ : F × F → F × F := fun p => (M p 0 0 * (M p 0 1)⁻¹, M p 0 1)
   have hd_inv01 : HasStrictFDerivAt (fun p : F × F => (M p 0 1)⁻¹)
       ((-ContinuousLinearMap.mulLeftRight F F (1 : F)⁻¹ (1 : F)⁻¹).comp
         ((2 : F) • ContinuousLinearMap.fst F F F)) 0 := by
@@ -1198,34 +1294,158 @@ private theorem regOrbitMeasure_chart_at_E (ψ : NontrivialAddChar F)
     refine (hd_M00.mul hd_inv01).congr_fderiv ?_
     apply ContinuousLinearMap.ext; intro p
     simp [hM00_0, hM01_0]
-  let L : (F × F) ≃L[F] (F × F) :=
-    { toFun := fun p => (-p.2, (2 : F) * p.1)
-      invFun := fun q => ((2 : F)⁻¹ * q.2, -q.1)
-      map_add' := fun p q => Prod.ext (by simp; ring) (by simp; ring)
-      map_smul' := fun c p => Prod.ext (by simp) (by simp [mul_left_comm])
-      left_inv := fun p => Prod.ext (by field_simp) (by ring)
-      right_inv := fun q => Prod.ext (by ring) (by field_simp)
-      continuous_toFun := by fun_prop
-      continuous_invFun := by fun_prop }
-  have hd_Φ : HasStrictFDerivAt Φ L.toContinuousLinearMap 0 := by
-    refine (hd_t.prodMk hd_M01).congr_fderiv ?_
-    apply ContinuousLinearMap.ext; intro p
-    simp [L]
+  refine ⟨hd_M01, (hd_t.prodMk hd_M01).congr_fderiv ?_⟩
+  apply ContinuousLinearMap.ext; intro p
+  simp [chartLinearEquiv]
+
+/-- Preimage under `regOrbitParam` and measurability of the orbit-map image
+of a small set in `C`. -/
+private theorem regOrbitParam_preimage_and_measurableSet_orbitMap_E
+    [MeasurableSpace F] [BorelSpace F]
+    {C : Submodule F ↥(sl2 : LieSubalgebra F (M2 F))}
+    (hC : IsCompl C (LinearMap.ker (LieAlgebra.ad F ↥(sl2 : LieSubalgebra F (M2 F)) sE)))
+    {S : Set ↥C} {Φ : F × F → F × F}
+    (hΦS'_meas : MeasurableSet (Φ '' (complEquivProd hC ⁻¹' S)))
+    (hM_eq : ∀ p ∈ complEquivProd hC ⁻¹' S,
+      orbitMap F ((sE : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F)
+        (((complEquivProd hC p : ↥C) : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) =
+        (regOrbitParam (Φ p) : M2 F))
+    (hΦ2 : ∀ p ∈ complEquivProd hC ⁻¹' S, (Φ p).2 ≠ 0) :
+    let A : Set ↥(sl2 : LieSubalgebra F (M2 F)) :=
+      Subtype.val ⁻¹' ((fun Y : ↥C =>
+        orbitMap F ((sE : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F)
+          ((Y : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F)) '' S)
+    regOrbitParam ⁻¹' A = Φ '' (complEquivProd hC ⁻¹' S) ∧ MeasurableSet A := by
+  intro A
+  haveI : ProperSpace F := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace F
+  letI := isTopologicalRing_of_moduleTopology F (M2 F)
+  haveI := t2Space_of_moduleTopology F (M2 F)
+  haveI := isModuleTopology_lieSubalgebra (sl2 : LieSubalgebra F (M2 F))
+  set eC : (F × F) ≃ₗ[F] ↥C := complEquivProd hC
+  set S' : Set (F × F) := eC ⁻¹' S
+  have hpreA : regOrbitParam ⁻¹' A = Φ '' S' := by
+    ext q
+    simp only [Set.mem_preimage, A, Set.mem_image]
+    constructor
+    · rintro ⟨Y, hYS, hYq⟩
+      set p := eC.symm Y
+      have hpS' : p ∈ S' := by simpa [S', p] using hYS
+      have hMp := hM_eq p hpS'
+      have hYeq : orbitMap F ((sE : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F)
+          ((Y : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) =
+          orbitMap F ((sE : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F)
+            (((eC p : ↥C) : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) := by
+        simp [p]
+      have hparam : regOrbitParam (Φ p) = regOrbitParam q :=
+        Subtype.ext (by rw [← hMp, ← hYeq, hYq])
+      exact ⟨p, hpS', regOrbitParam_injOn (hΦ2 p hpS') hparam⟩
+    · rintro ⟨p, hpS', rfl⟩
+      exact ⟨eC p, hpS', hM_eq p hpS'⟩
+  let invParam : ↥(sl2 : LieSubalgebra F (M2 F)) → F × F := fun X =>
+    ((X : M2 F) 0 0 * ((X : M2 F) 0 1)⁻¹, (X : M2 F) 0 1)
+  have h01 : Continuous (fun X : ↥(sl2 : LieSubalgebra F (M2 F)) => (X : M2 F) 0 1) :=
+    (continuous_apply 1).comp ((continuous_apply 0).comp continuous_subtypeVal)
+  have hinvParam_meas : Measurable invParam := by
+    have h00 : Continuous (fun X : ↥(sl2 : LieSubalgebra F (M2 F)) => (X : M2 F) 0 0) :=
+      (continuous_apply 0).comp ((continuous_apply 0).comp continuous_subtypeVal)
+    exact (h00.measurable.mul h01.measurable.inv).prodMk h01.measurable
+  have hA_eq : A = {X : ↥(sl2 : LieSubalgebra F (M2 F)) | (X : M2 F) 0 1 ≠ 0} ∩
+      {X : ↥(sl2 : LieSubalgebra F (M2 F)) | (X : M2 F).det = 0} ∩
+      invParam ⁻¹' (Φ '' S') := by
+    ext X
+    simp only [Set.mem_inter_iff, Set.mem_setOf_eq, Set.mem_preimage]
+    constructor
+    · rintro ⟨Y, hYS, hYX⟩
+      dsimp only at hYX
+      set p := eC.symm Y
+      have hpS' : p ∈ S' := by simpa [S', p] using hYS
+      have hMp := hM_eq p hpS'
+      have hYeq : orbitMap F ((sE : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F)
+          ((Y : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) =
+          orbitMap F ((sE : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F)
+            (((eC p : ↥C) : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) := by
+        simp [p]
+      have hX_param : X = regOrbitParam (Φ p) := Subtype.ext (by rw [← hYX, hYeq, hMp])
+      have hΦ2p : (Φ p).2 ≠ 0 := hΦ2 p hpS'
+      refine ⟨⟨?_, ?_⟩, ?_⟩
+      · rw [hX_param, regOrbitParam_apply_01]; exact hΦ2p
+      · rw [hX_param]; simp [regOrbitParam, Matrix.det_fin_two]; ring
+      · have hinv_eq : invParam X = Φ p := by
+          rw [hX_param]
+          ext
+          · simp only [invParam, regOrbitParam_apply_00, regOrbitParam_apply_01]
+            field_simp [hΦ2p]
+          · rfl
+        rw [hinv_eq]; exact ⟨p, hpS', rfl⟩
+    · rintro ⟨⟨h01X, hdet⟩, ⟨p, hpS', hinv_eq⟩⟩
+      have hX_param : (X : M2 F) = (regOrbitParam (invParam X) : M2 F) :=
+        eq_regOrbitParam_of_trace_det_zero X.property hdet h01X
+      refine ⟨eC p, hpS', ?_⟩
+      dsimp only
+      rw [hM_eq p hpS', hinv_eq, ← hX_param]
+  refine ⟨hpreA, ?_⟩
+  rw [hA_eq]
+  have h1 : IsOpen {X : ↥(sl2 : LieSubalgebra F (M2 F)) | (X : M2 F) 0 1 ≠ 0} :=
+    isClosed_singleton.isOpen_compl.preimage h01
+  have h2 : IsClosed {X : ↥(sl2 : LieSubalgebra F (M2 F)) | (X : M2 F).det = 0} :=
+    isClosed_singleton.preimage continuous_subtypeVal.matrix_det
+  exact (h1.measurableSet.inter h2.measurableSet).inter (hinvParam_meas hΦS'_meas)
+
+/-- Clause 3 of `IsOrbitMeasure` at the basepoint `X = E`, for any complement `C` of `ker ad E`. -/
+private theorem regOrbitMeasure_chart_at_E (ψ : NontrivialAddChar F)
+    (C : Submodule F ↥(sl2 : LieSubalgebra F (M2 F)))
+    (hC : IsCompl C (LinearMap.ker (LieAlgebra.ad F ↥(sl2 : LieSubalgebra F (M2 F)) sE))) :
+    ∃ U ∈ 𝓝 (0 : M2 F), ∀ S : Set ↥C, MeasurableSet S →
+      (∀ Y ∈ S, ((Y : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) ∈ U) →
+      regOrbitMeasure ψ
+          (Subtype.val ⁻¹' ((fun Y : ↥C =>
+            orbitMap F ((sE : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F)
+              ((Y : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F)) '' S)) =
+        selfDualMeasure ((kirillovForm sl2 trForm sE).compl₁₂ C.subtype C.subtype) ψ S := by
+  letI : MeasurableSpace F := borel F
+  haveI : BorelSpace F := ⟨rfl⟩
+  haveI : ProperSpace F := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace F
+  letI := isTopologicalRing_of_moduleTopology F (M2 F)
+  haveI := t2Space_of_moduleTopology F (M2 F)
+  haveI := isModuleTopology_lieSubalgebra (sl2 : LieSubalgebra F (M2 F))
+  haveI := isTopologicalAddGroup_lieSubalgebra (sl2 : LieSubalgebra F (M2 F))
+  haveI : IsTopologicalAddGroup ↥C := IsInducing.subtypeVal.isTopologicalAddGroup C.subtype
+  haveI : ContinuousSMul F ↥C :=
+    IsInducing.subtypeVal.continuousSMul continuous_id (fun {c x} => C.subtype.map_smul c x)
+  haveI : T2Space ↥C := IsEmbedding.subtypeVal.t2Space
+  haveI : IsModuleTopology F ↥C := isModuleTopologyOfFiniteDimensional (𝕜 := F) (E := ↥C)
+  have hsdF := isSelfDual_selfDualField (F := F) ψ
+  set μF := selfDualField (F := F) ψ
+  haveI : μF.IsAddHaarMeasure := hsdF.1
+  set eC : (F × F) ≃ₗ[F] ↥C := complEquivProd hC
+  have heC_cont : Continuous eC := IsModuleTopology.continuous_of_linearMap eC.toLinearMap
+  have heC_symm_cont : Continuous eC.symm :=
+    IsModuleTopology.continuous_of_linearMap eC.symm.toLinearMap
+  have hsdC := selfDualMeasure_kirillov_E_compl ψ hC
+  let jₗ : (F × F) →ₗ[F] M2 F :=
+    (sl2 : LieSubalgebra F (M2 F)).incl.toLinearMap ∘ₗ C.subtype ∘ₗ eC.toLinearMap
+  have hjc : Continuous jₗ := IsModuleTopology.continuous_of_linearMap jₗ
+  let M : (F × F) → M2 F := fun p => orbitMap F (E : M2 F) (jₗ p)
+  have hM0 : M 0 = E := by simp [M, orbitMap, expA_zero_eq_one]
+  have hM00_0 : M 0 0 0 = 0 := by rw [hM0]; rfl
+  have hM01_0 : M 0 0 1 = 1 := by rw [hM0]; rfl
+  set L : (F × F) ≃L[F] (F × F) := chartLinearEquiv
+  set Φ : F × F → F × F := fun p => (M p 0 0 * (M p 0 1)⁻¹, M p 0 1)
+  obtain ⟨hd_M01, hd_Φ⟩ := hasStrictFDerivAt_orbitMap_E_coords hC
+  change HasStrictFDerivAt (fun p : F × F => M p 0 1)
+    ((2 : F) • ContinuousLinearMap.fst F F F) 0 at hd_M01
+  change HasStrictFDerivAt Φ L.toContinuousLinearMap 0 at hd_Φ
   set T : F × F → F × F := fun p => L.symm (Φ p - ((0 : F), (1 : F)))
-  have hT0 : T 0 = 0 := by
-    simp [T, Φ, hM00_0, hM01_0, L]
+  have hT0 : T 0 = 0 := by simp [T, Φ, hM00_0, hM01_0, L, chartLinearEquiv]
   have hd_T : HasStrictFDerivAt T (ContinuousLinearMap.id F (F × F)) 0 := by
     have h1 := L.symm.toContinuousLinearMap.hasStrictFDerivAt.comp (0 : F × F)
       (hd_Φ.sub_const ((0 : F), (1 : F)))
     refine h1.congr_fderiv ?_
-    apply ContinuousLinearMap.ext; intro p
-    simp
-  -- Apply our ultrametric local isometry theorem to `T`!
+    apply ContinuousLinearMap.ext; intro p; simp
   obtain ⟨r₁, hr₁, -, -, hT_meas⟩ := ultrametric_strictFDeriv_measure_image (μF.prod μF) hT0 hd_T
-  -- Shrink to a ball where `e^Y e^{-Y} = 1`, `e^{-Y} e^Y = 1`, and `M p 0 1 ≠ 0`
-  have hM01_cont : ContinuousAt (fun p : F × F => M p 0 1) 0 := hd_M01.continuousAt
+  obtain ⟨Uinv, hUinv, hinv⟩ := expA_mul_expA_neg F (A := M2 F)
   have hM01_ne : ∀ᶠ p in 𝓝 (0 : F × F), M p 0 1 ≠ 0 :=
-    hM01_cont.eventually_ne (by rw [hM01_0]; exact one_ne_zero)
+    hd_M01.continuousAt.eventually_ne (by rw [hM01_0]; exact one_ne_zero)
   have hUinv_pre : jₗ ⁻¹' Uinv ∈ 𝓝 (0 : F × F) :=
     hjc.continuousAt.preimage_mem_nhds (by simpa using hUinv)
   have hUinv_neg_pre : (fun p => -jₗ p) ⁻¹' Uinv ∈ 𝓝 (0 : F × F) :=
@@ -1246,192 +1466,63 @@ private theorem regOrbitMeasure_chart_at_E (ψ : NontrivialAddChar F)
         ((min_le_right _ _).trans_lt (half_lt_self hr₂))
     obtain ⟨⟨hm01, huinv, hnuinv⟩, -⟩ := hr₂_sub h2
     exact ⟨h1, hm01, huinv, hnuinv⟩
-  -- For `p ∈ closedBall 0 r`, `M p = regOrbitParam (Φ p)`!
   have hM_eq_param : ∀ p ∈ Metric.closedBall (0 : F × F) r,
       M p = (regOrbitParam (Φ p) : M2 F) := by
     intro p hp
     obtain ⟨-, hm01, huinv, hnuinv⟩ := hr_sub p hp
     set u : (M2 F)ˣ :=
-      { val := expA F (jₗ p)
-        inv := expA F (-jₗ p)
-        val_inv := hinv _ huinv
-        inv_val := by simpa using hinv (-jₗ p) hnuinv }
+      { val := expA F (jₗ p), inv := expA F (-jₗ p)
+        val_inv := hinv _ huinv, inv_val := by simpa using hinv (-jₗ p) hnuinv }
     have hMu : M p = (u : M2 F) * E * (↑u⁻¹ : M2 F) := rfl
-    have htr : (M p).trace = 0 := by
-      rw [hMu, Matrix.trace_units_conj]; exact E_mem
+    have htr : (M p).trace = 0 := by rw [hMu, Matrix.trace_units_conj]; exact E_mem
     have hdet : (M p).det = 0 := by
       rw [hMu, Matrix.det_mul, Matrix.det_mul]
       have : (E : M2 F).det = 0 := by simp [E, Matrix.det_fin_two]
       rw [this, mul_zero, zero_mul]
-    rw [Matrix.trace_fin_two] at htr
-    have h11 : M p 1 1 = -(M p 0 0) := eq_neg_of_add_eq_zero_right htr
-    rw [Matrix.det_fin_two, h11] at hdet
-    have h10 : M p 1 0 = -(M p 0 1 * (M p 0 0 * (M p 0 1)⁻¹) ^ 2) := by
-      have hmul : M p 0 1 * M p 1 0 = -(M p 0 0) ^ 2 := by linear_combination -hdet
-      calc M p 1 0 = (M p 0 1)⁻¹ * (M p 0 1 * M p 1 0) := by
-            rw [← mul_assoc, inv_mul_cancel₀ hm01, one_mul]
-        _ = (M p 0 1)⁻¹ * (-(M p 0 0) ^ 2) := by rw [hmul]
-        _ = -(M p 0 1 * (M p 0 0 * (M p 0 1)⁻¹) ^ 2) := by field_simp [hm01]
-    ext i j
-    match i, j with
-    | 0, 0 => simp only [regOrbitParam_apply_00, Φ]; field_simp [hm01]
-    | 0, 1 => rfl
-    | 1, 0 => simpa only [regOrbitParam_apply_10, Φ] using h10
-    | 1, 1 => simp only [regOrbitParam_apply_11, Φ, h11]; field_simp [hm01]
-  -- Pull back `closedBall 0 r` to a neighbourhood `U` of `0` in `M2 F`
+    exact eq_regOrbitParam_of_trace_det_zero htr hdet hm01
   have hpre_ball : eC.symm ⁻¹' Metric.closedBall (0 : F × F) r ∈ 𝓝 (0 : ↥C) :=
     heC_symm_cont.continuousAt.preimage_mem_nhds
       (by rw [map_zero]; exact Metric.closedBall_mem_nhds (0 : F × F) hr)
-  have hind : Topology.IsInducing (fun Y : ↥C => ((Y : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F)) :=
+  have hind : Topology.IsInducing
+      (fun Y : ↥C => ((Y : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F)) :=
     Topology.IsInducing.subtypeVal.comp Topology.IsInducing.subtypeVal
   rw [hind.nhds_eq_comap, Filter.mem_comap] at hpre_ball
   obtain ⟨U, hU, hUsub⟩ := hpre_ball
   refine ⟨U, by simpa using hU, fun S hS hSU => ?_⟩
   set S' : Set (F × F) := eC ⁻¹' S
   have hS'_meas : MeasurableSet S' := hS.preimage heC_cont.measurable
-  have hS'_sub : S' ⊆ Metric.closedBall (0 : F × F) r := by
-    intro p hp
-    have hYU : ((eC p : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) ∈ U := hSU (eC p) hp
-    have := hUsub hYU
-    simpa using this
+  have hS'_sub : S' ⊆ Metric.closedBall (0 : F × F) r := fun p hp => by
+    simpa using hUsub (hSU (eC p) hp)
   have hS'_sub1 : S' ⊆ Metric.closedBall (0 : F × F) r₁ :=
     hS'_sub.trans (Metric.closedBall_subset_closedBall (min_le_left _ _))
-  -- Compute preimage of the chart image under `regOrbitParam`
-  set A : Set ↥(sl2 : LieSubalgebra F (M2 F)) :=
-    Subtype.val ⁻¹' ((fun Y : ↥C => orbitMap F ((sE : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F)
-      ((Y : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F)) '' S)
-  have hpreA : regOrbitParam ⁻¹' A = Φ '' S' := by
-    ext q
-    simp only [Set.mem_preimage, A, Set.mem_image]
-    constructor
-    · rintro ⟨Y, hYS, hYq⟩
-      set p := eC.symm Y
-      have hpS' : p ∈ S' := by simpa [S', p] using hYS
-      have hMp : M p = (regOrbitParam (Φ p) : M2 F) := hM_eq_param p (hS'_sub hpS')
-      have hYeq : orbitMap F ((sE : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) ((Y : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) = M p := by
-        simp [M, jₗ, p]; rfl
-      have hparam : regOrbitParam (Φ p) = regOrbitParam q := Subtype.ext (by
-        rw [← hMp, ← hYeq, hYq])
-      have hΦp2 : (Φ p).2 ≠ 0 := (hr_sub p (hS'_sub hpS')).2.1
-      exact ⟨p, hpS', regOrbitParam_injOn hΦp2 hparam⟩
-    · rintro ⟨p, hpS', rfl⟩
-      refine ⟨eC p, hpS', ?_⟩
-      change M p = (regOrbitParam (Φ p) : M2 F)
-      exact hM_eq_param p (hS'_sub hpS')
-  -- `Φ '' S' = (0, 1) +ᵥ (L '' (T '' S'))`
   have hΦ_eq : Φ '' S' = ((0 : F), (1 : F)) +ᵥ (L '' (T '' S')) := by
     ext q
     simp only [Set.mem_image, mem_leftAddCoset_iff, exists_exists_and_eq_and]
     constructor
     · rintro ⟨p, hp, rfl⟩
       refine ⟨p, hp, ?_⟩
-      simp only [T, L.apply_symm_apply]
-      abel
+      simp only [T, L.apply_symm_apply]; abel
     · rintro ⟨p, hp, hq⟩
       refine ⟨p, hp, ?_⟩
       simp only [T, L.apply_symm_apply] at hq
       have h1 : Φ p = ((0 : F), (1 : F)) + (Φ p - ((0 : F), (1 : F))) := by abel
       rw [h1, hq]; abel
-  -- `L '' B` scales `μF × μF` by `|2|_F`
-  have hL_map : (μF.prod μF).map L.symm = Real.toNNReal (absF (2 : F)) • (μF.prod μF) := by
-    have h2 : (2 : F) ≠ 0 := two_ne_zero
-    have h2i : (2 : F)⁻¹ ≠ 0 := inv_ne_zero h2
-    have hn1 : (-1 : F) ≠ 0 := neg_ne_zero.mpr one_ne_zero
-    have hcomp : (L.symm : F × F → F × F) =
-        Prod.map (fun x : F => (2 : F)⁻¹ • x) (fun x : F => (-1 : F) • x) ∘ Prod.swap := by
-      funext q
-      change ((2 : F)⁻¹ * q.2, -q.1) = ((2 : F)⁻¹ • q.2, (-1 : F) • q.1)
-      ext <;> simp [smul_eq_mul]
-    rw [hcomp, ← Measure.map_map (by fun_prop) measurable_swap, Measure.prod_swap,
-      ← Measure.map_prod_map _ _ (by fun_prop) (by fun_prop),
-      map_addHaar_smul_absF μF h2i, map_addHaar_smul_absF μF hn1]
-    simp only [Module.finrank_self, pow_one, absF_inv, inv_inv,
-      absF_eq_one_of_norm_eq_one (by simp : ‖(-1 : F)‖ = 1), inv_one]
-    rw [Measure.prod_smul_left, Measure.prod_smul_right, Real.toNNReal_one, one_smul]
   have hL_meas : ∀ B : Set (F × F), MeasurableSet B →
       (μF.prod μF) (L '' B) = ENNReal.ofReal (absF (2 : F)) * (μF.prod μF) B := by
     intro B hB
-    have himg : L '' B = L.symm ⁻¹' B := L.toEquiv.image_eq_preimage_symm B
-    rw [himg, ← Measure.map_apply L.symm.continuous.measurable hB, hL_map, smul_apply,
-      ENNReal.smul_def, smul_eq_mul, ENNReal.ofReal]
-  -- Measurability of `T '' S'`, `Φ '' S'`, and `A`
+    have hBimg : L '' B = L.symm ⁻¹' B :=
+      congrFun (Set.image_eq_preimage_of_inverse L.left_inv L.right_inv) B
+    rw [hBimg, ← Measure.map_apply L.symm.continuous.measurable hB,
+      map_chartLinearEquiv_symm μF, smul_apply, ENNReal.smul_def, smul_eq_mul, ENNReal.ofReal]
   have hT_res := hT_meas S' hS'_sub1 hS'_meas
   have hTS'_meas : MeasurableSet (T '' S') := hT_res.1
   have hLTS'_meas : MeasurableSet (L '' (T '' S')) :=
     L.toHomeomorph.measurableEmbedding.measurableSet_image.mpr hTS'_meas
   have hΦS'_meas : MeasurableSet (Φ '' S') := by
-    rw [hΦ_eq]
-    exact hLTS'_meas.const_vadd ((0 : F), (1 : F))
-  -- `A = {X : ↥sl2 | X 0 1 ≠ 0 ∧ det X = 0 ∧ invParam X ∈ Φ '' S'}` is measurable
-  let invParam : ↥(sl2 : LieSubalgebra F (M2 F)) → F × F := fun X =>
-    ((X : M2 F) 0 0 * ((X : M2 F) 0 1)⁻¹, (X : M2 F) 0 1)
-  have hinvParam_meas : Measurable invParam := by
-    have h00 : Continuous (fun X : ↥(sl2 : LieSubalgebra F (M2 F)) => (X : M2 F) 0 0) :=
-      (continuous_apply 0).comp ((continuous_apply 0).comp continuous_subtypeVal)
-    have h01 : Continuous (fun X : ↥(sl2 : LieSubalgebra F (M2 F)) => (X : M2 F) 0 1) :=
-      (continuous_apply 1).comp ((continuous_apply 0).comp continuous_subtypeVal)
-    exact (h00.measurable.mul h01.measurable.inv).prodMk h01.measurable
-  have hA_eq : A = {X : ↥(sl2 : LieSubalgebra F (M2 F)) | (X : M2 F) 0 1 ≠ 0} ∩
-      {X : ↥(sl2 : LieSubalgebra F (M2 F)) | (X : M2 F).det = 0} ∩
-      invParam ⁻¹' (Φ '' S') := by
-    ext X
-    simp only [Set.mem_inter_iff, Set.mem_setOf_eq, Set.mem_preimage]
-    constructor
-    · intro hXA
-      obtain ⟨Y, hYS, hYX⟩ := hXA
-      dsimp only at hYX
-      set p := eC.symm Y
-      have hpS' : p ∈ S' := by simpa [S', p] using hYS
-      have hMp : M p = (regOrbitParam (Φ p) : M2 F) := hM_eq_param p (hS'_sub hpS')
-      have hYeq : orbitMap F ((sE : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) ((Y : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) = M p := by
-        simp [M, jₗ, p]; rfl
-      have hX_param : X = regOrbitParam (Φ p) := Subtype.ext (by rw [← hYX, hYeq, hMp])
-      have hΦ2 : (Φ p).2 ≠ 0 := (hr_sub p (hS'_sub hpS')).2.1
-      refine ⟨⟨?_, ?_⟩, ?_⟩
-      · rw [hX_param, regOrbitParam_apply_01]; exact hΦ2
-      · rw [hX_param]; simp [regOrbitParam, Matrix.det_fin_two]; ring
-      · have hinv_eq : invParam X = Φ p := by
-          rw [hX_param]
-          ext
-          · simp only [invParam, regOrbitParam_apply_00, regOrbitParam_apply_01]
-            field_simp [hΦ2]
-          · rfl
-        rw [hinv_eq]
-        exact ⟨p, hpS', rfl⟩
-    · rintro ⟨⟨h01, hdet⟩, ⟨p, hpS', hinv_eq⟩⟩
-      have htr : (X : M2 F) 0 0 + (X : M2 F) 1 1 = 0 := by
-        have := X.property; rwa [mem_sl2, Matrix.trace_fin_two] at this
-      have h11 : (X : M2 F) 1 1 = -(X : M2 F) 0 0 := eq_neg_of_add_eq_zero_right htr
-      have h10 : (X : M2 F) 1 0 = -((X : M2 F) 0 1 * ((X : M2 F) 0 0 * ((X : M2 F) 0 1)⁻¹) ^ 2) := by
-        rw [Matrix.det_fin_two, h11] at hdet
-        have hmul : (X : M2 F) 0 1 * (X : M2 F) 1 0 = -((X : M2 F) 0 0) ^ 2 := by
-          linear_combination -hdet
-        calc (X : M2 F) 1 0 = ((X : M2 F) 0 1)⁻¹ * ((X : M2 F) 0 1 * (X : M2 F) 1 0) := by
-              rw [← mul_assoc, inv_mul_cancel₀ h01, one_mul]
-          _ = ((X : M2 F) 0 1)⁻¹ * (-((X : M2 F) 0 0) ^ 2) := by rw [hmul]
-          _ = -((X : M2 F) 0 1 * ((X : M2 F) 0 0 * ((X : M2 F) 0 1)⁻¹) ^ 2) := by
-              field_simp [h01]
-      have hX_param : X = regOrbitParam (invParam X) := by
-        apply Subtype.ext
-        ext i j
-        match i, j with
-        | 0, 0 => simp only [regOrbitParam_apply_00, invParam]; field_simp [h01]
-        | 0, 1 => rfl
-        | 1, 0 => simpa only [regOrbitParam_apply_10, invParam] using h10
-        | 1, 1 => simp only [regOrbitParam_apply_11, invParam, h11]; field_simp [h01]
-      have hX_eq : (X : M2 F) = M p := by
-        rw [hM_eq_param p (hS'_sub hpS'), hinv_eq, ← hX_param]
-      exact ⟨eC p, hpS', hX_eq.symm⟩
-  have hA_meas : MeasurableSet A := by
-    rw [hA_eq]
-    have h01 : Continuous (fun X : ↥(sl2 : LieSubalgebra F (M2 F)) => (X : M2 F) 0 1) :=
-      (continuous_apply 1).comp ((continuous_apply 0).comp continuous_subtypeVal)
-    have h1 : IsOpen {X : ↥(sl2 : LieSubalgebra F (M2 F)) | (X : M2 F) 0 1 ≠ 0} :=
-      isClosed_singleton.isOpen_compl.preimage h01
-    have h2 : IsClosed {X : ↥(sl2 : LieSubalgebra F (M2 F)) | (X : M2 F).det = 0} :=
-      isClosed_singleton.preimage continuous_subtypeVal.matrix_det
-    exact (h1.measurableSet.inter h2.measurableSet).inter (hinvParam_meas hΦS'_meas)
-  -- Final chain of measure equalities
+    rw [hΦ_eq]; exact hLTS'_meas.const_vadd ((0 : F), (1 : F))
+  obtain ⟨hpreA, hA_meas⟩ := regOrbitParam_preimage_and_measurableSet_orbitMap_E hC hΦS'_meas
+    (fun p hp => hM_eq_param p (hS'_sub hp))
+    (fun p hp => (hr_sub p (hS'_sub hp)).2.1)
   rw [regOrbitMeasure_eq, Measure.map_apply continuous_regOrbitParam.measurable hA_meas,
     hpreA, hΦ_eq, measure_vadd, hL_meas (T '' S') hTS'_meas, hT_res.2,
     hsdC, Measure.map_apply heC_cont.measurable hS, smul_apply, ENNReal.smul_def,
@@ -1508,15 +1599,18 @@ private theorem regOrbitMeasure_chart (ψ : NontrivialAddChar F)
     simp only [LinearMap.compl₁₂_apply, Submodule.coe_subtype, kirillovForm, LinearMap.compl₂_apply,
       LieAlgebra.ad_apply, restrictForm]
     change (((φ Y.1 : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) *
-        ((⁅(sE : ↥(sl2 : LieSubalgebra F (M2 F))), φ Z.1⁆ : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F)).trace =
+        ((⁅(sE : ↥(sl2 : LieSubalgebra F (M2 F))), φ Z.1⁆ :
+          ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F)).trace =
       (((Y.1 : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) *
         ((⁅X, Z.1⁆ : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F)).trace
     rw [← hgX, ← hφ_lie X Z.1]
     change (((g : M2 F) * (Y.1 : M2 F) * (↑g⁻¹ : M2 F)) *
-        ((g : M2 F) * ((⁅X, Z.1⁆ : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) * (↑g⁻¹ : M2 F))).trace = _
+        ((g : M2 F) * ((⁅X, Z.1⁆ : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) *
+          (↑g⁻¹ : M2 F))).trace = _
     have hmul : ((g : M2 F) * (Y.1 : M2 F) * (↑g⁻¹ : M2 F)) *
           ((g : M2 F) * ((⁅X, Z.1⁆ : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) * (↑g⁻¹ : M2 F)) =
-        (g : M2 F) * ((Y.1 : M2 F) * ((⁅X, Z.1⁆ : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F)) * (↑g⁻¹ : M2 F) := by
+        (g : M2 F) * ((Y.1 : M2 F) * ((⁅X, Z.1⁆ : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F)) *
+          (↑g⁻¹ : M2 F) := by
       simp only [mul_assoc, Units.inv_mul_cancel_left]
     rw [hmul, Matrix.trace_units_conj]
   have hsd_eq : selfDualMeasure ((kirillovForm sl2 trForm sE).compl₁₂ C'.subtype C'.subtype) ψ S' =
@@ -1535,12 +1629,14 @@ private theorem regOrbitMeasure_chart (ψ : NontrivialAddChar F)
     constructor
     · rintro ⟨Y, hYS, hYeq⟩
       refine ⟨Y, hYS, ?_⟩
-      have horb : orbitMap F ((sE : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) ((eCC' Y : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) =
+      have horb : orbitMap F ((sE : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F)
+            ((eCC' Y : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) =
           (g : M2 F) * orbitMap F (X : M2 F) ((Y : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) *
             (↑g⁻¹ : M2 F) := by
         have hgE : (g : M2 F) * (X : M2 F) * (↑g⁻¹ : M2 F) =
             ((sE : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) := hg
-        change expA F ((g : M2 F) * (Y : M2 F) * (↑g⁻¹ : M2 F)) * ((sE : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) *
+        change expA F ((g : M2 F) * (Y : M2 F) * (↑g⁻¹ : M2 F)) *
+            ((sE : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) *
             expA F (-((g : M2 F) * (Y : M2 F) * (↑g⁻¹ : M2 F))) = _
         have hneg : -((g : M2 F) * (Y : M2 F) * (↑g⁻¹ : M2 F)) =
             (g : M2 F) * (-(Y : M2 F)) * (↑g⁻¹ : M2 F) := by simp
@@ -1553,7 +1649,8 @@ private theorem regOrbitMeasure_chart (ψ : NontrivialAddChar F)
       refine ⟨Y, hYS, ?_⟩
       have hgE : (g : M2 F) * (X : M2 F) * (↑g⁻¹ : M2 F) =
           ((sE : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) := hg
-      change expA F ((g : M2 F) * (Y : M2 F) * (↑g⁻¹ : M2 F)) * ((sE : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) *
+      change expA F ((g : M2 F) * (Y : M2 F) * (↑g⁻¹ : M2 F)) *
+          ((sE : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) *
           expA F (-((g : M2 F) * (Y : M2 F) * (↑g⁻¹ : M2 F))) =
         (g : M2 F) * (Z : M2 F) * (↑g⁻¹ : M2 F)
       have hneg : -((g : M2 F) * (Y : M2 F) * (↑g⁻¹ : M2 F)) =
@@ -1670,7 +1767,8 @@ private theorem isOrbitMeasure_regOrbit_unique (ψ : NontrivialAddChar F)
         field_simp [h2]
         ring
       let W0 : ↥(sl2 : LieSubalgebra F (M2 F)) := ⟨(W : M2 F) - t • (1 : M2 F), hW0_mem⟩
-      have hW0_sup : W0 ∈ C ⊔ LinearMap.ker (LieAlgebra.ad F ↥(sl2 : LieSubalgebra F (M2 F)) X) := by
+      have hW0_sup :
+          W0 ∈ C ⊔ LinearMap.ker (LieAlgebra.ad F ↥(sl2 : LieSubalgebra F (M2 F)) X) := by
         rw [hC.sup_eq_top]; exact Submodule.mem_top
       obtain ⟨c, hcC, k, hkK, hck⟩ := Submodule.mem_sup.mp hW0_sup
       have hc_mem : ι c ∈ Ctop := ⟨c, hcC, rfl⟩
@@ -1877,7 +1975,8 @@ private theorem isRegularSS_sl2_iff_det_ne_zero (X : ↥(sl2 : LieSubalgebra F (
                 simp only [map_mul, map_sub]; ring
           _ = 1 := by
                 have h1 : d⁻¹ * d = 1 := inv_mul_cancel₀ hd
-                have h2 : ((2 : F) * d)⁻¹ * (2 : F) - d⁻¹ = 0 := by field_simp [two_ne_zero, hd]; ring
+                have h2 : ((2 : F) * d)⁻¹ * (2 : F) - d⁻¹ = 0 := by
+                  field_simp [two_ne_zero, hd]; ring
                 rw [h1, h2, map_one, map_zero, zero_mul, add_zero]
       refine isSS_of_aeval_eq_zero hp_sep.squarefree ?_
       simp [p, pow_two, hsq, Algebra.algebraMap_eq_smul_one]
@@ -1885,7 +1984,8 @@ private theorem isRegularSS_sl2_iff_det_ne_zero (X : ↥(sl2 : LieSubalgebra F (
       have hspan : ∀ Y ∈ lieCentralizer sl2 (X : M2 F), ∃ c : F, Y = c • (X : M2 F) := by
         intro Y hY
         obtain ⟨hYsl, hcomm⟩ := mem_lieCentralizer.mp hY
-        have hY11 : Y 1 1 = -Y 0 0 := eq_neg_of_add_eq_zero_right (by rwa [mem_sl2, Matrix.trace_fin_two] at hYsl)
+        have hY11 : Y 1 1 = -Y 0 0 :=
+          eq_neg_of_add_eq_zero_right (by rwa [mem_sl2, Matrix.trace_fin_two] at hYsl)
         have h00 := congrFun (congrFun hcomm 0) 0
         have h01 := congrFun (congrFun hcomm 0) 1
         have h10 := congrFun (congrFun hcomm 1) 0
@@ -2003,7 +2103,8 @@ private theorem lintegral_quadratic_box_lt_top [MeasurableSpace F] [BorelSpace F
               setLIntegral_le_lintegral _ _
           _ = μF ((fun y : F => y * t ^ 2 - 2 * x * t) ⁻¹' B) := by
               rw [← lintegral_indicator_one
-                (hB_meas.preimage (by fun_prop : Continuous fun y : F => y * t ^ 2 - 2 * x * t).measurable)]
+                (hB_meas.preimage
+                  (by fun_prop : Continuous fun y : F => y * t ^ 2 - 2 * x * t).measurable)]
               refine lintegral_congr fun y => ?_
               by_cases hy : y * t ^ 2 - 2 * x * t ∈ B <;> simp [hy]
           _ = μF ((2 * x * t⁻¹) +ᵥ ((t ^ 2)⁻¹ • B)) := by
@@ -2032,7 +2133,8 @@ private theorem lintegral_quadratic_box_lt_top [MeasurableSpace F] [BorelSpace F
       ((continuous_absF.measurable.pow_const 2).inv).ennreal_ofReal
     calc ∫⁻ t in B1ᶜ, G t ∂μF
         ≤ ∫⁻ t in B1ᶜ, ENNReal.ofReal (absF t ^ 2)⁻¹ * (μF B * μF B) ∂μF :=
-          setLIntegral_mono_ae (hm_abs.mul_const _).aemeasurable (Filter.Eventually.of_forall hle_out)
+          setLIntegral_mono_ae (hm_abs.mul_const _).aemeasurable
+            (Filter.Eventually.of_forall hle_out)
       _ = (∫⁻ t in B1ᶜ, ENNReal.ofReal (absF t ^ 2)⁻¹ ∂μF) * (μF B * μF B) :=
           lintegral_mul_const (μF B * μF B) hm_abs
       _ ≤ μF B1 * (μF B * μF B) := by gcongr
@@ -2070,7 +2172,8 @@ private theorem integrableOn_jReg_box [MeasurableSpace F] [BorelSpace F]
     have hcont_poly : Continuous (fun p : F × (F × F) => p.1 ^ 2 + p.2.1 * p.2.2) := by fun_prop
     show Measurable (fun p : F × (F × F) => ((sqDensity (-(eSL2 p : M2 F).det) : ℝ) : ℂ))
     simp_rw [hdet_eq]
-    exact Complex.continuous_ofReal.measurable.comp (measurable_sqDensity.comp hcont_poly.measurable)
+    exact Complex.continuous_ofReal.measurable.comp
+      (measurable_sqDensity.comp hcont_poly.measurable)
   refine ⟨hj_meas.aestronglyMeasurable, ?_⟩
   rw [HasFiniteIntegral]
   -- Evaluate the `lintegral` via Tonelli + `lintegral_comp_sq` + `lintegral_quadratic_box_lt_top`
@@ -2098,14 +2201,17 @@ private theorem integrableOn_jReg_box [MeasurableSpace F] [BorelSpace F]
         ∫⁻ t : F, B.indicator (1 : F → ℝ≥0∞) (y * t ^ 2 - 2 * x * t) ∂μF := by
     intro x y hy
     have h1 : ∫⁻ z in B, ENNReal.ofReal (sqDensity (x ^ 2 + y * z)) ∂μF =
-        ∫⁻ z : F, ENNReal.ofReal (sqDensity (x ^ 2 + y * z)) * B.indicator (1 : F → ℝ≥0∞) z ∂μF := by
+        ∫⁻ z : F,
+          ENNReal.ofReal (sqDensity (x ^ 2 + y * z)) * B.indicator (1 : F → ℝ≥0∞) z ∂μF := by
       rw [← lintegral_indicator hB_meas]
       refine lintegral_congr fun z => ?_
       by_cases hz : z ∈ B <;> simp [hz]
     -- Change of variables `w = x² + y z`, i.e., `z = (w - x²) y⁻¹`
-    have h2 : ∫⁻ z : F, ENNReal.ofReal (sqDensity (x ^ 2 + y * z)) * B.indicator (1 : F → ℝ≥0∞) z ∂μF =
+    have h2 : ∫⁻ z : F,
+          ENNReal.ofReal (sqDensity (x ^ 2 + y * z)) * B.indicator (1 : F → ℝ≥0∞) z ∂μF =
         ENNReal.ofReal (absF y)⁻¹ *
-          ∫⁻ w : F, ENNReal.ofReal (sqDensity w) * B.indicator (1 : F → ℝ≥0∞) ((w - x ^ 2) * y⁻¹) ∂μF := by
+          ∫⁻ w : F,
+            ENNReal.ofReal (sqDensity w) * B.indicator (1 : F → ℝ≥0∞) ((w - x ^ 2) * y⁻¹) ∂μF := by
       set g : F → ℝ≥0∞ := fun w =>
         ENNReal.ofReal (sqDensity w) * B.indicator (1 : F → ℝ≥0∞) ((w - x ^ 2) * y⁻¹)
       have hg_meas : Measurable g :=
@@ -2127,7 +2233,8 @@ private theorem integrableOn_jReg_box [MeasurableSpace F] [BorelSpace F]
             field_simp [hy]; ring
         _ = ENNReal.ofReal (absF y)⁻¹ * ∫⁻ w : F, g w ∂μF := hmap.symm
     -- Apply `lintegral_comp_sq` to turn `w` into `s²`
-    have h3 : ∫⁻ w : F, ENNReal.ofReal (sqDensity w) * B.indicator (1 : F → ℝ≥0∞) ((w - x ^ 2) * y⁻¹) ∂μF =
+    have h3 : ∫⁻ w : F,
+          ENNReal.ofReal (sqDensity w) * B.indicator (1 : F → ℝ≥0∞) ((w - x ^ 2) * y⁻¹) ∂μF =
         ∫⁻ s : F, B.indicator (1 : F → ℝ≥0∞) ((s ^ 2 - x ^ 2) * y⁻¹) ∂μF :=
       (lintegral_comp_sq μF (g := fun w => B.indicator (1 : F → ℝ≥0∞) ((w - x ^ 2) * y⁻¹))
         ((measurable_one.indicator hB_meas).comp
@@ -2214,7 +2321,8 @@ private theorem locallyIntegrable_jReg (ψ : NontrivialAddChar F) :
   set R' : ℝ := max R 1
   have hR' : 0 < R' := lt_of_lt_of_le zero_lt_one (le_max_right R 1)
   have hsub_box : h ⁻¹' K ⊆
-      Metric.closedBall (0 : F) R' ×ˢ (Metric.closedBall (0 : F) R' ×ˢ Metric.closedBall (0 : F) R') := by
+      Metric.closedBall (0 : F) R' ×ˢ
+        (Metric.closedBall (0 : F) R' ×ˢ Metric.closedBall (0 : F) R') := by
     intro p hp
     have hnorm : ‖p‖ ≤ R' :=
       (mem_closedBall_zero_iff.mp (hRsub hp)).trans (le_max_left R 1)
@@ -2231,16 +2339,116 @@ private theorem locallyIntegrable_jReg (ψ : NontrivialAddChar F) :
   rw [IntegrableOn] at hint_box ⊢
   have hme : MeasurableEmbedding (eSL2 : F × (F × F) → ↥(sl2 : LieSubalgebra F (M2 F))) :=
     h.measurableEmbedding
-  have hres : ((Real.toNNReal (Real.sqrt (absF (2 : F))) • (μF.prod (μF.prod μF))).map eSL2).restrict K =
-      ((Real.toNNReal (Real.sqrt (absF (2 : F))) • (μF.prod (μF.prod μF))).restrict (h ⁻¹' K)).map eSL2 := by
+  have hres :
+      ((Real.toNNReal (Real.sqrt (absF (2 : F))) •
+        (μF.prod (μF.prod μF))).map eSL2).restrict K =
+      ((Real.toNNReal (Real.sqrt (absF (2 : F))) •
+        (μF.prod (μF.prod μF))).restrict (h ⁻¹' K)).map eSL2 := by
     ext A hA
-    rw [Measure.restrict_apply hA, Measure.map_apply hme.measurable (hA.inter hK.isClosed.measurableSet),
+    rw [Measure.restrict_apply hA,
+      Measure.map_apply hme.measurable (hA.inter hK.isClosed.measurableSet),
       Measure.map_apply hme.measurable hA, Measure.restrict_apply (hme.measurable hA)]
     rfl
   rw [hres]
   exact hme.integrable_map_iff.mpr hint_box
 
-/-- `f̂ ∘ regOrbitParam` is integrable on `(F × F, μ_F × μ_F)` for any test function `f` on `𝔰𝔩₂`. -/
+/-- `trForm` restricted to `𝔰𝔩₂` is nondegenerate. -/
+private theorem restrictForm_sl2_nondegenerate :
+    (restrictForm (sl2 : LieSubalgebra F (M2 F)) (trForm (F := F))).Nondegenerate := by
+  refine ⟨fun X hX => ?_, fun Y hY => ?_⟩
+  · have h0 : sl2ProdForm (eSL2.symm X) = 0 := by
+      apply LinearMap.ext; intro v
+      have := hX (eSL2 v)
+      rw [← LinearEquiv.apply_symm_apply eSL2 X, restrictForm_eSL2] at this
+      exact this
+    have hsymm0 : eSL2.symm X = 0 := by
+      have h1 : sl2ProdForm (eSL2.symm X) (1, (0, 0)) = 0 := by rw [h0]; rfl
+      have h2 : sl2ProdForm (eSL2.symm X) (0, (0, 1)) = 0 := by rw [h0]; rfl
+      have h3 : sl2ProdForm (eSL2.symm X) (0, (1, 0)) = 0 := by rw [h0]; rfl
+      simp only [sl2ProdForm_apply, mul_one, mul_zero, add_zero, zero_add] at h1 h2 h3
+      ext
+      · exact (mul_eq_zero.mp h1).resolve_left two_ne_zero
+      · exact h2
+      · exact h3
+    exact eSL2.symm.injective (hsymm0.trans (map_zero _).symm)
+  · have hsymm0 : eSL2.symm Y = 0 := by
+      have h1 := hY (eSL2 (1, (0, 0)))
+      have h2 := hY (eSL2 (0, (0, 1)))
+      have h3 := hY (eSL2 (0, (1, 0)))
+      rw [← LinearEquiv.apply_symm_apply eSL2 Y, restrictForm_eSL2] at h1 h2 h3
+      simp only [sl2ProdForm_apply, mul_zero, one_mul, zero_mul, add_zero, zero_add] at h1 h2 h3
+      ext
+      · exact (mul_eq_zero.mp h1).resolve_left two_ne_zero
+      · exact h2
+      · exact h3
+    exact eSL2.symm.injective (hsymm0.trans (map_zero _).symm)
+
+/-- The parameter-space region `{(t, b) : ‖b‖ ≤ R ∧ ‖b t²‖ ≤ R}` has finite product Haar measure. -/
+private theorem prod_measure_regOrbit_region_lt_top [MeasurableSpace F] [BorelSpace F]
+    (μF : Measure F) [μF.IsAddHaarMeasure] (R : ℝ) :
+    (μF.prod μF) {p : F × F | ‖p.2‖ ≤ R ∧ ‖p.2 * p.1 ^ 2‖ ≤ R} < ∞ := by
+  haveI : ProperSpace F := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace F
+  set SR : Set (F × F) := {p : F × F | ‖p.2‖ ≤ R ∧ ‖p.2 * p.1 ^ 2‖ ≤ R}
+  have hSR_meas : MeasurableSet SR :=
+    (isClosed_le (continuous_snd.norm) continuous_const).measurableSet.inter
+      (isClosed_le (continuous_snd.mul (continuous_fst.pow 2)).norm continuous_const).measurableSet
+  set B : Set F := Metric.closedBall (0 : F) R
+  set B1 : Set F := Metric.closedBall (0 : F) 1
+  have hB_fin : μF B < ∞ := (isCompact_closedBall (0 : F) R).measure_lt_top
+  have hB1_fin : μF B1 < ∞ := (isCompact_closedBall (0 : F) 1).measure_lt_top
+  have hB1_meas : MeasurableSet B1 := isClosed_closedBall.measurableSet
+  rw [← lintegral_indicator_one hSR_meas,
+    lintegral_prod _ (measurable_one.indicator hSR_meas).aemeasurable,
+    ← lintegral_add_compl _ hB1_meas]
+  refine ENNReal.add_lt_top.mpr ⟨?_, ?_⟩
+  · calc ∫⁻ t in B1, ∫⁻ b : F, SR.indicator (1 : F × F → ℝ≥0∞) (t, b) ∂μF ∂μF
+        ≤ ∫⁻ _ in B1, μF B ∂μF := by
+          refine setLIntegral_mono_ae (by fun_prop) (Filter.Eventually.of_forall fun t _ => ?_)
+          calc ∫⁻ b : F, SR.indicator (1 : F × F → ℝ≥0∞) (t, b) ∂μF
+              ≤ ∫⁻ b : F, B.indicator (1 : F → ℝ≥0∞) b ∂μF := by
+                refine lintegral_mono fun b => ?_
+                by_cases h : (t, b) ∈ SR
+                · have hb : b ∈ B := mem_closedBall_zero_iff.mpr h.1
+                  simp [h, hb]
+                · simp [h]
+            _ = μF B := lintegral_indicator_one isClosed_closedBall.measurableSet
+      _ = μF B * μF B1 := by rw [setLIntegral_const]
+      _ < ∞ := ENNReal.mul_lt_top hB_fin hB1_fin
+  · have hle_out : ∀ t ∈ B1ᶜ,
+        ∫⁻ b : F, SR.indicator (1 : F × F → ℝ≥0∞) (t, b) ∂μF ≤
+          ENNReal.ofReal (absF t ^ 2)⁻¹ * μF B := by
+      intro t ht
+      have ht_gt : 1 < ‖t‖ := by simpa [B1, Set.mem_compl_iff, mem_closedBall_zero_iff] using ht
+      have ht0 : t ≠ 0 := norm_ne_zero_iff.mp (lt_trans zero_lt_one ht_gt).ne'
+      have ht2 : t ^ 2 ≠ 0 := pow_ne_zero 2 ht0
+      calc ∫⁻ b : F, SR.indicator (1 : F × F → ℝ≥0∞) (t, b) ∂μF
+          ≤ ∫⁻ b : F, ((t ^ 2)⁻¹ • B).indicator (1 : F → ℝ≥0∞) b ∂μF := by
+            refine lintegral_mono fun b => ?_
+            by_cases h : (t, b) ∈ SR
+            · have hb : b ∈ (t ^ 2)⁻¹ • B := by
+                refine ⟨b * t ^ 2, mem_closedBall_zero_iff.mpr h.2, ?_⟩
+                simp only [smul_eq_mul]; field_simp [ht0]
+              simp [h, hb]
+            · simp [h]
+        _ = μF ((t ^ 2)⁻¹ • B) :=
+            lintegral_indicator_one ((isClosed_closedBall.smul₀ _).measurableSet)
+        _ = ENNReal.ofReal (absF t ^ 2)⁻¹ * μF B := by
+            rw [absF_haar μF (inv_ne_zero ht2), absF_inv, absF_pow]
+    have hinv_int : ∫⁻ t in B1ᶜ, ENNReal.ofReal (absF t ^ 2)⁻¹ ∂μF ≤ μF B1 :=
+      lintegral_inv_absF_sq_compl_unitBall_le μF
+    have hm_abs : Measurable (fun t : F => ENNReal.ofReal (absF t ^ 2)⁻¹) :=
+      ((continuous_absF.measurable.pow_const 2).inv).ennreal_ofReal
+    calc ∫⁻ t in B1ᶜ, ∫⁻ b : F, SR.indicator (1 : F × F → ℝ≥0∞) (t, b) ∂μF ∂μF
+        ≤ ∫⁻ t in B1ᶜ, ENNReal.ofReal (absF t ^ 2)⁻¹ * μF B ∂μF :=
+          setLIntegral_mono_ae (hm_abs.mul_const _).aemeasurable
+            (Filter.Eventually.of_forall hle_out)
+      _ = (∫⁻ t in B1ᶜ, ENNReal.ofReal (absF t ^ 2)⁻¹ ∂μF) * μF B :=
+          lintegral_mul_const (μF B) hm_abs
+      _ ≤ μF B1 * μF B := by gcongr
+      _ < ∞ := ENNReal.mul_lt_top hB1_fin hB_fin
+
+/-- `f̂ ∘ regOrbitParam` is integrable on `(F × F, μ_F × μ_F)` for any test function `f`
+on `𝔰𝔩₂`. -/
 private theorem integrable_fourierLie_comp_regOrbitParam [MeasurableSpace F] [BorelSpace F]
     (ψ : NontrivialAddChar F) {f : ↥(sl2 : LieSubalgebra F (M2 F)) → ℂ} (hf : IsTestFn f) :
     Integrable (fun p : F × F => fourierLie sl2 trForm ψ f (regOrbitParam p))
@@ -2255,34 +2463,7 @@ private theorem integrable_fourierLie_comp_regOrbitParam [MeasurableSpace F] [Bo
   haveI : μF.IsAddHaarMeasure := hsd.1
   have hsd_sl2 := isSelfDual_selfDualHaar_sl2 (F := F) ψ
   haveI : (selfDualHaar sl2 trForm ψ).IsAddHaarMeasure := hsd_sl2.1
-  have hnd : (restrictForm (sl2 : LieSubalgebra F (M2 F)) (trForm (F := F))).Nondegenerate := by
-    refine ⟨fun X hX => ?_, fun Y hY => ?_⟩
-    · have h0 : sl2ProdForm (eSL2.symm X) = 0 := by
-        apply LinearMap.ext; intro v
-        have := hX (eSL2 v)
-        rw [← LinearEquiv.apply_symm_apply eSL2 X, restrictForm_eSL2] at this
-        exact this
-      have hsymm0 : eSL2.symm X = 0 := by
-        have h1 : sl2ProdForm (eSL2.symm X) (1, (0, 0)) = 0 := by rw [h0]; rfl
-        have h2 : sl2ProdForm (eSL2.symm X) (0, (0, 1)) = 0 := by rw [h0]; rfl
-        have h3 : sl2ProdForm (eSL2.symm X) (0, (1, 0)) = 0 := by rw [h0]; rfl
-        simp only [sl2ProdForm_apply, mul_one, mul_zero, one_mul, zero_mul, add_zero, zero_add] at h1 h2 h3
-        ext
-        · exact (mul_eq_zero.mp h1).resolve_left two_ne_zero
-        · exact h2
-        · exact h3
-      exact eSL2.symm.injective (hsymm0.trans (map_zero _).symm)
-    · have hsymm0 : eSL2.symm Y = 0 := by
-        have h1 := hY (eSL2 (1, (0, 0)))
-        have h2 := hY (eSL2 (0, (0, 1)))
-        have h3 := hY (eSL2 (0, (1, 0)))
-        rw [← LinearEquiv.apply_symm_apply eSL2 Y, restrictForm_eSL2] at h1 h2 h3
-        simp only [sl2ProdForm_apply, mul_one, mul_zero, one_mul, zero_mul, add_zero, zero_add] at h1 h2 h3
-        ext
-        · exact (mul_eq_zero.mp h1).resolve_left two_ne_zero
-        · exact h2
-        · exact h3
-      exact eSL2.symm.injective (hsymm0.trans (map_zero _).symm)
+  have hnd := restrictForm_sl2_nondegenerate (F := F)
   set fhat : ↥(sl2 : LieSubalgebra F (M2 F)) → ℂ := fourierLie sl2 trForm ψ f
   have hfhat_cont : Continuous fhat :=
     continuous_fourierWRT (μ := selfDualHaar sl2 trForm ψ) (restrictForm sl2 trForm) ψ hf
@@ -2290,18 +2471,18 @@ private theorem integrable_fourierLie_comp_regOrbitParam [MeasurableSpace F] [Bo
     hasCompactSupport_fourierWRT (μ := selfDualHaar sl2 trForm ψ) hnd ψ hf
   obtain ⟨M, hM⟩ := hfhat_cont.bounded_above_of_compact_support hfhat_cs
   set M' : ℝ := max M 0
-  have hM' : 0 ≤ M' := le_max_right M 0
   have hK : IsCompact (tsupport fhat) := hfhat_cs.isCompact
   have h01_cont : Continuous (fun X : ↥(sl2 : LieSubalgebra F (M2 F)) => ‖(X : M2 F) 0 1‖) := by
-    have hval : Continuous (fun X : ↥(sl2 : LieSubalgebra F (M2 F)) => (X : M2 F)) := continuous_subtypeVal
+    have hval : Continuous (fun X : ↥(sl2 : LieSubalgebra F (M2 F)) => (X : M2 F)) :=
+      continuous_subtypeVal
     exact ((continuous_apply 1).comp ((continuous_apply 0).comp hval)).norm
   have h10_cont : Continuous (fun X : ↥(sl2 : LieSubalgebra F (M2 F)) => ‖(X : M2 F) 1 0‖) := by
-    have hval : Continuous (fun X : ↥(sl2 : LieSubalgebra F (M2 F)) => (X : M2 F)) := continuous_subtypeVal
+    have hval : Continuous (fun X : ↥(sl2 : LieSubalgebra F (M2 F)) => (X : M2 F)) :=
+      continuous_subtypeVal
     exact ((continuous_apply 0).comp ((continuous_apply 1).comp hval)).norm
   obtain ⟨R₁, hR₁⟩ := (hK.image h01_cont).isBounded.subset_closedBall (0 : ℝ)
   obtain ⟨R₂, hR₂⟩ := (hK.image h10_cont).isBounded.subset_closedBall (0 : ℝ)
   set R : ℝ := max (max R₁ R₂) 1
-  have hR : 0 < R := lt_of_lt_of_le zero_lt_one (le_max_right _ _)
   set SR : Set (F × F) := {p : F × F | ‖p.2‖ ≤ R ∧ ‖p.2 * p.1 ^ 2‖ ≤ R}
   have hSR_meas : MeasurableSet SR :=
     (isClosed_le (continuous_snd.norm) continuous_const).measurableSet.inter
@@ -2321,60 +2502,7 @@ private theorem integrable_fourierLie_comp_regOrbitParam [MeasurableSpace F] [Bo
     rw [regOrbitParam_apply_10, norm_neg] at h2
     exact ⟨h1.trans ((le_max_left R₁ R₂).trans (le_max_left _ _)),
       h2.trans ((le_max_right R₁ R₂).trans (le_max_left _ _))⟩
-  -- Bound `(μF.prod μF) SR < ∞`
-  have hSR_fin : (μF.prod μF) SR < ∞ := by
-    set B : Set F := Metric.closedBall (0 : F) R
-    set B1 : Set F := Metric.closedBall (0 : F) 1
-    have hB_fin : μF B < ∞ := (isCompact_closedBall (0 : F) R).measure_lt_top
-    have hB1_fin : μF B1 < ∞ := (isCompact_closedBall (0 : F) 1).measure_lt_top
-    have hB1_meas : MeasurableSet B1 := isClosed_closedBall.measurableSet
-    rw [← lintegral_indicator_one hSR_meas, lintegral_prod _ (measurable_one.indicator hSR_meas).aemeasurable]
-    rw [← lintegral_add_compl _ hB1_meas]
-    refine ENNReal.add_lt_top.mpr ⟨?_, ?_⟩
-    · calc ∫⁻ t in B1, ∫⁻ b : F, SR.indicator (1 : F × F → ℝ≥0∞) (t, b) ∂μF ∂μF
-          ≤ ∫⁻ _ in B1, μF B ∂μF := by
-            refine setLIntegral_mono_ae (by fun_prop) (Filter.Eventually.of_forall fun t _ => ?_)
-            calc ∫⁻ b : F, SR.indicator (1 : F × F → ℝ≥0∞) (t, b) ∂μF
-                ≤ ∫⁻ b : F, B.indicator (1 : F → ℝ≥0∞) b ∂μF := by
-                  refine lintegral_mono fun b => ?_
-                  by_cases h : (t, b) ∈ SR
-                  · have hb : b ∈ B := mem_closedBall_zero_iff.mpr h.1
-                    simp [h, hb]
-                  · simp [h]
-              _ = μF B := lintegral_indicator_one isClosed_closedBall.measurableSet
-        _ = μF B * μF B1 := by rw [setLIntegral_const]
-        _ < ∞ := ENNReal.mul_lt_top hB_fin hB1_fin
-    · have hle_out : ∀ t ∈ B1ᶜ,
-          ∫⁻ b : F, SR.indicator (1 : F × F → ℝ≥0∞) (t, b) ∂μF ≤
-            ENNReal.ofReal (absF t ^ 2)⁻¹ * μF B := by
-        intro t ht
-        have ht_gt : 1 < ‖t‖ := by simpa [B1, Set.mem_compl_iff, mem_closedBall_zero_iff] using ht
-        have ht0 : t ≠ 0 := norm_ne_zero_iff.mp (lt_trans zero_lt_one ht_gt).ne'
-        have ht2 : t ^ 2 ≠ 0 := pow_ne_zero 2 ht0
-        calc ∫⁻ b : F, SR.indicator (1 : F × F → ℝ≥0∞) (t, b) ∂μF
-            ≤ ∫⁻ b : F, ((t ^ 2)⁻¹ • B).indicator (1 : F → ℝ≥0∞) b ∂μF := by
-              refine lintegral_mono fun b => ?_
-              by_cases h : (t, b) ∈ SR
-              · have hb : b ∈ (t ^ 2)⁻¹ • B := by
-                  refine ⟨b * t ^ 2, mem_closedBall_zero_iff.mpr h.2, ?_⟩
-                  simp only [smul_eq_mul]; field_simp [ht0]
-                simp [h, hb]
-              · simp [h]
-          _ = μF ((t ^ 2)⁻¹ • B) :=
-              lintegral_indicator_one ((isClosed_closedBall.smul₀ _).measurableSet)
-          _ = ENNReal.ofReal (absF t ^ 2)⁻¹ * μF B := by
-              rw [absF_haar μF (inv_ne_zero ht2), absF_inv, absF_pow]
-      have hinv_int : ∫⁻ t in B1ᶜ, ENNReal.ofReal (absF t ^ 2)⁻¹ ∂μF ≤ μF B1 :=
-        lintegral_inv_absF_sq_compl_unitBall_le μF
-      have hm_abs : Measurable (fun t : F => ENNReal.ofReal (absF t ^ 2)⁻¹) :=
-        ((continuous_absF.measurable.pow_const 2).inv).ennreal_ofReal
-      calc ∫⁻ t in B1ᶜ, ∫⁻ b : F, SR.indicator (1 : F × F → ℝ≥0∞) (t, b) ∂μF ∂μF
-          ≤ ∫⁻ t in B1ᶜ, ENNReal.ofReal (absF t ^ 2)⁻¹ * μF B ∂μF :=
-            setLIntegral_mono_ae (hm_abs.mul_const _).aemeasurable (Filter.Eventually.of_forall hle_out)
-        _ = (∫⁻ t in B1ᶜ, ENNReal.ofReal (absF t ^ 2)⁻¹ ∂μF) * μF B :=
-            lintegral_mul_const (μF B) hm_abs
-        _ ≤ μF B1 * μF B := by gcongr
-        _ < ∞ := ENNReal.mul_lt_top hB1_fin hB_fin
+  have hSR_fin : (μF.prod μF) SR < ∞ := prod_measure_regOrbit_region_lt_top μF R
   refine ⟨(hfhat_cont.comp continuous_regOrbitParam).aestronglyMeasurable, ?_⟩
   rw [HasFiniteIntegral]
   calc ∫⁻ p : F × F, ‖fhat (regOrbitParam p)‖ₑ ∂(μF.prod μF)
@@ -2390,6 +2518,395 @@ private theorem integrable_fourierLie_comp_regOrbitParam [MeasurableSpace F] [Bo
     _ = ENNReal.ofReal M' * (μF.prod μF) SR := by
         rw [lintegral_indicator hSR_meas, setLIntegral_const]
     _ < ∞ := ENNReal.mul_lt_top ENNReal.ofReal_lt_top hSR_fin
+
+/-- Step 2 of `integral_fourierLie_regOrbitMeasure`: unwrap `fourierLie` at `regOrbitParam (t, b)`
+in `eSL2`-coordinates and split off the inner `z`-integral. -/
+private theorem fourierLie_regOrbitParam_eq [MeasurableSpace F] [BorelSpace F]
+    (ψ : NontrivialAddChar F) {f : ↥(sl2 : LieSubalgebra F (M2 F)) → ℂ} (hf : IsTestFn f)
+    (t b : F) :
+    fourierLie sl2 trForm ψ f (regOrbitParam (t, b)) =
+      ((Real.sqrt (absF (2 : F)) : ℝ) : ℂ) *
+        ∫ p : F × F,
+          (∫ z : F, (f ∘ eSL2) (p.1, (p.2, z)) *
+            (ψ (b * (z + 2 * p.1 * t - p.2 * t ^ 2)) : ℂ) ∂(selfDualField ψ))
+        ∂((selfDualField ψ).prod (selfDualField ψ)) := by
+  haveI : ProperSpace F := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace F
+  obtain ⟨_, _, _, _, _⟩ := lieSubalgebra_topology (sl2 : LieSubalgebra F (M2 F))
+  haveI := t2Space_of_moduleTopology F (M2 F)
+  haveI := isModuleTopology_lieSubalgebra (sl2 : LieSubalgebra F (M2 F))
+  haveI := isTopologicalAddGroup_lieSubalgebra (sl2 : LieSubalgebra F (M2 F))
+  have hsdF := isSelfDual_selfDualField (F := F) ψ
+  set μF := selfDualField (F := F) ψ
+  haveI : μF.IsAddHaarMeasure := hsdF.1
+  let h : (F × (F × F)) ≃ₜ ↥(sl2 : LieSubalgebra F (M2 F)) :=
+    ⟨eSL2.toEquiv, continuous_eSL2, continuous_eSL2_symm⟩
+  let em : (F × (F × F)) ≃ᵐ ↥(sl2 : LieSubalgebra F (M2 F)) := h.toMeasurableEquiv
+  have hem : (em : F × (F × F) → ↥(sl2 : LieSubalgebra F (M2 F))) = eSL2 := rfl
+  set f₀ : F × (F × F) → ℂ := f ∘ eSL2
+  have hf₀ : IsTestFn f₀ := ⟨hf.1.comp_continuous continuous_eSL2, hf.2.comp_homeomorph h⟩
+  have hf₀_cont : Continuous f₀ := hf₀.1.continuous
+  unfold fourierLie fourierWRT
+  rw [selfDualHaar_sl2_eq ψ, ← hem, integral_map_equiv em]
+  simp only [hem, trForm_eSL2_regOrbitParam]
+  rw [integral_smul_nnreal_measure, NNReal.smul_def, Real.coe_toNNReal _ (Real.sqrt_nonneg _),
+    Complex.real_smul]
+  congr 1
+  have hswap : ∫ p : F × (F × F),
+        f₀ p * (ψ (b * (p.2.2 + 2 * p.1 * t - p.2.1 * t ^ 2)) : ℂ) ∂(μF.prod (μF.prod μF)) =
+      ∫ q : (F × F) × F,
+        f₀ (q.1.1, (q.1.2, q.2)) * (ψ (b * (q.2 + 2 * q.1.1 * t - q.1.2 * t ^ 2)) : ℂ)
+        ∂((μF.prod μF).prod μF) := by
+    rw [← Measure.prodAssoc_prod,
+      integral_map_equiv (MeasurableEquiv.prodAssoc (α := F) (β := F) (γ := F))]
+    rfl
+  change ∫ p : F × (F × F),
+    f₀ p * (ψ (b * (p.2.2 + 2 * p.1 * t - p.2.1 * t ^ 2)) : ℂ) ∂(μF.prod (μF.prod μF)) = _
+  rw [hswap]
+  have hint_q : Integrable (fun q : (F × F) × F =>
+      f₀ (q.1.1, (q.1.2, q.2)) * (ψ (b * (q.2 + 2 * q.1.1 * t - q.1.2 * t ^ 2)) : ℂ))
+      ((μF.prod μF).prod μF) := by
+    have hcont_q : Continuous (fun q : (F × F) × F =>
+        f₀ (q.1.1, (q.1.2, q.2)) * (ψ (b * (q.2 + 2 * q.1.1 * t - q.1.2 * t ^ 2)) : ℂ)) :=
+      (hf₀_cont.comp (by fun_prop)).mul (ψ.continuous_val.comp (by fun_prop))
+    have hcs_q : HasCompactSupport (fun q : (F × F) × F =>
+        f₀ (q.1.1, (q.1.2, q.2)) * (ψ (b * (q.2 + 2 * q.1.1 * t - q.1.2 * t ^ 2)) : ℂ)) :=
+      (hf₀.2.comp_homeomorph (Homeomorph.prodAssoc F F F)).mul_right
+    exact hcont_q.integrable_of_hasCompactSupport hcs_q
+  rw [integral_prod _ hint_q]
+
+/-- Cutoff lemma for the inner `z`-Fourier integral: if `f₀` is `z`-invariant on `‖h‖ < δ`,
+then the inner `z`-integral vanishes whenever `‖b‖ > ‖a₀‖ / (δ / 2) + 1`. -/
+private theorem inner_z_fourier_vanishes_outside [MeasurableSpace F] [BorelSpace F]
+    (ψ : NontrivialAddChar F) {f₀ : F × (F × F) → ℂ} {δ : ℝ} (hδ_pos : 0 < δ)
+    (hf₀_per : ∀ h : F, ‖h‖ < δ → ∀ x y z : F, f₀ (x, (y, z + h)) = f₀ (x, (y, z)))
+    {a₀ : F} (ha₀ : ψ a₀ ≠ 1) (t x y b : F)
+    (hb : b ∉ Metric.closedBall (0 : F) (‖a₀‖ / (δ / 2) + 1)) :
+    ∫ z : F, f₀ (x, (y, z)) * (ψ (b * (z + 2 * x * t - y * t ^ 2)) : ℂ)
+      ∂(selfDualField ψ) = 0 := by
+  haveI : ProperSpace F := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace F
+  have hsdF := isSelfDual_selfDualField (F := F) ψ
+  set μF := selfDualField (F := F) ψ
+  haveI : μF.IsAddHaarMeasure := hsdF.1
+  set Rb : ℝ := ‖a₀‖ / (δ / 2) + 1
+  have hRb_pos : 0 < Rb := by positivity
+  have hb_gt : Rb < ‖b‖ := by simpa [Rb, mem_closedBall_zero_iff] using hb
+  have hb0 : b ≠ 0 := norm_ne_zero_iff.mp (lt_trans hRb_pos hb_gt).ne'
+  set h₀ : F := a₀ * b⁻¹
+  have hh₀_lt : ‖h₀‖ < δ := by
+    rw [norm_mul, norm_inv]
+    have hpos : 0 < ‖b‖ := norm_pos_iff.mpr hb0
+    have h1 : ‖a₀‖ / (δ / 2) < ‖b‖ := lt_of_le_of_lt (by simp only [Rb]; linarith) hb_gt
+    have h2 : ‖a₀‖ < ‖b‖ * (δ / 2) := (div_lt_iff₀ (half_pos hδ_pos)).mp h1
+    calc ‖a₀‖ * ‖b‖⁻¹ < (‖b‖ * (δ / 2)) * ‖b‖⁻¹ :=
+          mul_lt_mul_of_pos_right h2 (inv_pos.mpr hpos)
+      _ = δ / 2 := by field_simp [hpos.ne']
+      _ < δ := half_lt_self hδ_pos
+  set I := ∫ z : F, f₀ (x, (y, z)) * (ψ (b * (z + 2 * x * t - y * t ^ 2)) : ℂ) ∂μF
+  have hshift : I = (ψ (b * h₀) : ℂ) * I := by
+    calc I
+        = ∫ z : F, f₀ (x, (y, z + h₀)) *
+            (ψ (b * ((z + h₀) + 2 * x * t - y * t ^ 2)) : ℂ) ∂μF :=
+          (integral_add_right_eq_self
+            (fun z : F => f₀ (x, (y, z)) * (ψ (b * (z + 2 * x * t - y * t ^ 2)) : ℂ)) h₀).symm
+      _ = ∫ z : F, (ψ (b * h₀) : ℂ) *
+            (f₀ (x, (y, z)) * (ψ (b * (z + 2 * x * t - y * t ^ 2)) : ℂ)) ∂μF := by
+          refine integral_congr_ae (Filter.Eventually.of_forall fun z => ?_)
+          dsimp only
+          rw [hf₀_per h₀ hh₀_lt x y z]
+          have harg : b * ((z + h₀) + 2 * x * t - y * t ^ 2) =
+              b * h₀ + b * (z + 2 * x * t - y * t ^ 2) := by ring
+          rw [harg, NontrivialAddChar.map_add]
+          ring
+      _ = (ψ (b * h₀) : ℂ) * I := integral_const_mul _ _
+  have hψ_ne : (ψ (b * h₀) : ℂ) ≠ 1 := by
+    have hbh : b * h₀ = a₀ := by simp only [h₀]; field_simp [hb0]
+    rw [hbh]
+    exact ha₀
+  have hmul0 : (1 - (ψ (b * h₀) : ℂ)) * I = 0 := by linear_combination hshift
+  exact (mul_eq_zero.mp hmul0).resolve_left (sub_ne_zero.mpr hψ_ne.symm)
+
+/-- Step 3 of `integral_fourierLie_regOrbitMeasure`: for fixed `t`, swap `∫ b` with `∫ (x, y)`
+and apply 1D Fourier inversion in `(b, z)`. -/
+private theorem integral_b_inner_z_fourier [MeasurableSpace F] [BorelSpace F]
+    (ψ : NontrivialAddChar F) {f₀ : F × (F × F) → ℂ} (hf₀ : IsTestFn f₀)
+    {R M' : ℝ} (hM : ∀ p, ‖f₀ p‖ ≤ M')
+    (hf₀_zero : ∀ x y z : F,
+      ¬ (x ∈ Metric.closedBall (0 : F) R ∧ y ∈ Metric.closedBall (0 : F) R ∧
+        z ∈ Metric.closedBall (0 : F) R) → f₀ (x, (y, z)) = 0)
+    (t : F) :
+    ∫ b : F, (∫ p : F × F,
+        (∫ z : F, f₀ (p.1, (p.2, z)) * (ψ (b * (z + 2 * p.1 * t - p.2 * t ^ 2)) : ℂ)
+          ∂(selfDualField ψ))
+        ∂((selfDualField ψ).prod (selfDualField ψ))) ∂(selfDualField ψ) =
+      ∫ p : F × F, f₀ (p.1, (p.2, p.2 * t ^ 2 - 2 * p.1 * t))
+        ∂((selfDualField ψ).prod (selfDualField ψ)) := by
+  haveI : ProperSpace F := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace F
+  have hsdF := isSelfDual_selfDualField (F := F) ψ
+  set μF := selfDualField (F := F) ψ
+  haveI : μF.IsAddHaarMeasure := hsdF.1
+  have hf₀_cont : Continuous f₀ := hf₀.1.continuous
+  set B : Set F := Metric.closedBall (0 : F) R
+  have hB_meas : MeasurableSet B := isClosed_closedBall.measurableSet
+  have hB_fin : μF B < ∞ := (isCompact_closedBall (0 : F) R).measure_lt_top
+  have hstab_open := TauCeti.isOpen_addRightTranslationStabilizer_of_hasCompactSupport hf₀.1 hf₀.2
+  have hstab_nhds : ((TauCeti.addRightTranslationStabilizer f₀ : AddSubgroup (F × (F × F))) :
+      Set (F × (F × F))) ∈ 𝓝 (0 : F × (F × F)) :=
+    hstab_open.mem_nhds (zero_mem _)
+  have hinj_z : Continuous (fun h : F => ((0 : F), ((0 : F), h))) := by fun_prop
+  have hz_nhds : (fun h : F => ((0 : F), ((0 : F), h))) ⁻¹'
+      ((TauCeti.addRightTranslationStabilizer f₀ : AddSubgroup (F × (F × F))) :
+        Set (F × (F × F))) ∈ 𝓝 (0 : F) :=
+    hinj_z.continuousAt.preimage_mem_nhds hstab_nhds
+  obtain ⟨δ, hδ_pos, hδ_sub⟩ := Metric.mem_nhds_iff.mp hz_nhds
+  have hf₀_per : ∀ h : F, ‖h‖ < δ → ∀ x y z : F, f₀ (x, (y, z + h)) = f₀ (x, (y, z)) := by
+    intro h hh x y z
+    have hmem : ((0 : F), ((0 : F), h)) ∈ TauCeti.addRightTranslationStabilizer f₀ :=
+      hδ_sub (by simpa [Metric.mem_ball, dist_zero_right] using hh)
+    simpa using TauCeti.mem_addRightTranslationStabilizer.mp hmem (x, (y, z))
+  have ⟨a₀, ha₀⟩ : ∃ a₀ : F, ψ a₀ ≠ 1 := by
+    by_contra h; push Not at h; exact ψ.ne_one (by ext x; exact h x)
+  set Bb : Set F := Metric.closedBall (0 : F) (‖a₀‖ / (δ / 2) + 1)
+  have hBb_meas : MeasurableSet Bb := isClosed_closedBall.measurableSet
+  have hBb_fin : μF Bb < ∞ := (isCompact_closedBall (0 : F) _).measure_lt_top
+  set Iz : F → F → F → ℂ := fun x y b =>
+    ∫ z : F, f₀ (x, (y, z)) * (ψ (b * (z + 2 * x * t - y * t ^ 2)) : ℂ) ∂μF
+  have hIz_zero_xy : ∀ x y b : F, ¬ (x ∈ B ∧ y ∈ B) → Iz x y b = 0 := by
+    intro x y b hnot
+    have h0 : (fun z : F => f₀ (x, (y, z)) * (ψ (b * (z + 2 * x * t - y * t ^ 2)) : ℂ)) =
+        fun _ => 0 := by
+      funext z; rw [hf₀_zero x y z (fun h => hnot ⟨h.1, h.2.1⟩), zero_mul]
+    show ∫ z : F, f₀ (x, (y, z)) * (ψ (b * (z + 2 * x * t - y * t ^ 2)) : ℂ) ∂μF = 0
+    rw [h0, integral_zero]
+  have hIz_bound : ∀ x y b : F, ‖Iz x y b‖ ≤ M' * (μF B).toReal := by
+    intro x y b
+    calc ‖Iz x y b‖
+        ≤ ∫ z : F, ‖f₀ (x, (y, z)) * (ψ (b * (z + 2 * x * t - y * t ^ 2)) : ℂ)‖ ∂μF :=
+          norm_integral_le_integral_norm _
+      _ ≤ ∫ z : F, B.indicator (fun _ => M') z ∂μF := by
+          refine integral_mono_of_nonneg (Filter.Eventually.of_forall fun _ => norm_nonneg _)
+            ((integrable_indicator_iff hB_meas).mpr (integrableOn_const hB_fin.ne)) ?_
+          filter_upwards with z
+          rw [norm_mul, NontrivialAddChar.norm_apply, mul_one]
+          by_cases hz : z ∈ B
+          · rw [Set.indicator_of_mem hz]; exact hM (x, (y, z))
+          · rw [Set.indicator_of_notMem hz, hf₀_zero x y z (fun h => hz h.2.2), norm_zero]
+      _ = M' * (μF B).toReal := by
+          rw [integral_indicator_const _ hB_meas, smul_eq_mul, mul_comm, Measure.real]
+  have hsm_all : StronglyMeasurable (fun q : (F × (F × F)) × F =>
+      f₀ (q.1.2.1, (q.1.2.2, q.2)) *
+        (ψ (q.1.1 * (q.2 + 2 * q.1.2.1 * t - q.1.2.2 * t ^ 2)) : ℂ)) :=
+    ((hf₀_cont.comp (by fun_prop)).mul (ψ.continuous_val.comp (by fun_prop))).stronglyMeasurable
+  have hint_Iz : Integrable (fun q : F × (F × F) => Iz q.2.1 q.2.2 q.1)
+      (μF.prod (μF.prod μF)) := by
+    refine ⟨hsm_all.integral_prod_right'.aestronglyMeasurable, ?_⟩
+    rw [HasFiniteIntegral]
+    set box : Set (F × (F × F)) := Bb ×ˢ (B ×ˢ B)
+    have hbox_meas : MeasurableSet box := hBb_meas.prod (hB_meas.prod hB_meas)
+    have hbox_fin : (μF.prod (μF.prod μF)) box < ∞ := by
+      rw [Measure.prod_prod, Measure.prod_prod]
+      exact ENNReal.mul_lt_top hBb_fin (ENNReal.mul_lt_top hB_fin hB_fin)
+    calc ∫⁻ q : F × (F × F), ‖Iz q.2.1 q.2.2 q.1‖ₑ ∂(μF.prod (μF.prod μF))
+        ≤ ∫⁻ q : F × (F × F), box.indicator (fun _ => ENNReal.ofReal (M' * (μF B).toReal)) q
+            ∂(μF.prod (μF.prod μF)) := by
+          refine lintegral_mono fun ⟨b, x, y⟩ => ?_
+          by_cases hq : (b, (x, y)) ∈ box
+          · rw [Set.indicator_of_mem hq, ← ofReal_norm]
+            exact ENNReal.ofReal_le_ofReal (hIz_bound x y b)
+          · have h0 : Iz x y b = 0 := by
+              by_cases hb : b ∈ Bb
+              · exact hIz_zero_xy x y b (fun hxy => hq ⟨hb, hxy.1, hxy.2⟩)
+              · exact inner_z_fourier_vanishes_outside ψ hδ_pos hf₀_per ha₀ t x y b hb
+            simp [hq, h0]
+      _ = ENNReal.ofReal (M' * (μF B).toReal) * (μF.prod (μF.prod μF)) box := by
+          rw [lintegral_indicator hbox_meas, setLIntegral_const]
+      _ < ∞ := ENNReal.mul_lt_top ENNReal.ofReal_lt_top hbox_fin
+  rw [integral_integral_swap hint_Iz]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun ⟨x, y⟩ => ?_)
+  set g : F → ℂ := fun z => f₀ (x, (y, z))
+  have hg_test : IsTestFn g := by
+    have hinj : Continuous (fun z : F => (x, (y, z))) := by fun_prop
+    refine ⟨hf₀.1.comp_continuous hinj, HasCompactSupport.of_support_subset_isCompact
+      (isCompact_closedBall (0 : F) R) fun z hz => ?_⟩
+    by_contra hnot
+    exact hz (hf₀_zero x y z (fun h => hnot h.2.2))
+  have hinv1 := hsdF.2 g hg_test (y * t ^ 2 - 2 * x * t)
+  have hIz_eq_four : ∀ b : F, Iz x y b =
+      fourierWRT μF (LinearMap.mul F F) ψ g b *
+        (ψ (-((LinearMap.mul F F) (y * t ^ 2 - 2 * x * t) b)) : ℂ) := fun b => by
+    unfold fourierWRT
+    rw [← integral_mul_const]
+    refine integral_congr_ae (Filter.Eventually.of_forall fun z => ?_)
+    dsimp only [g, LinearMap.mul_apply']
+    rw [mul_assoc (f₀ (x, (y, z))), ← NontrivialAddChar.map_add]
+    congr 2; ring
+  change ∫ b : F, Iz x y b ∂μF = _
+  simp_rw [hIz_eq_four]
+  exact hinv1
+
+/-- Step 4 of `integral_fourierLie_regOrbitMeasure`:
+integrability of `(t, (x, y)) ↦ f₀(x, (y, y t² - 2 x t))`. -/
+private theorem integrable_testFn_quadratic_slice [MeasurableSpace F] [BorelSpace F]
+    (μF : Measure F) [μF.IsAddHaarMeasure]
+    {f₀ : F × (F × F) → ℂ} (hf₀_cont : Continuous f₀)
+    {R M' : ℝ} (hR : 0 < R) (hM : ∀ p, ‖f₀ p‖ ≤ M')
+    (hf₀_zero : ∀ x y z : F,
+      ¬ (x ∈ Metric.closedBall (0 : F) R ∧ y ∈ Metric.closedBall (0 : F) R ∧
+        z ∈ Metric.closedBall (0 : F) R) → f₀ (x, (y, z)) = 0) :
+    Integrable
+      (fun q : F × (F × F) => f₀ (q.2.1, (q.2.2, q.2.2 * q.1 ^ 2 - 2 * q.2.1 * q.1)))
+      (μF.prod (μF.prod μF)) := by
+  haveI : ProperSpace F := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace F
+  set B : Set F := Metric.closedBall (0 : F) R
+  have hB_meas : MeasurableSet B := isClosed_closedBall.measurableSet
+  have hcont_txy : Continuous
+      (fun q : F × (F × F) => f₀ (q.2.1, (q.2.2, q.2.2 * q.1 ^ 2 - 2 * q.2.1 * q.1))) :=
+    hf₀_cont.comp (by fun_prop)
+  refine ⟨hcont_txy.aestronglyMeasurable, ?_⟩
+  rw [HasFiniteIntegral]
+  set ind3 : F × (F × F) → ℝ≥0∞ := fun q =>
+    B.indicator (1 : F → ℝ≥0∞) q.2.1 *
+      (B.indicator (1 : F → ℝ≥0∞) q.2.2 *
+        B.indicator (1 : F → ℝ≥0∞) (q.2.2 * q.1 ^ 2 - 2 * q.2.1 * q.1))
+  have hmeas_ind : Measurable ind3 := by
+    refine ((measurable_one.indicator hB_meas).comp (measurable_fst.comp measurable_snd)).mul
+      (((measurable_one.indicator hB_meas).comp (measurable_snd.comp measurable_snd)).mul
+        ((measurable_one.indicator hB_meas).comp
+          (by fun_prop : Continuous fun q : F × (F × F) =>
+            q.2.2 * q.1 ^ 2 - 2 * q.2.1 * q.1).measurable))
+  calc ∫⁻ q : F × (F × F), ‖f₀ (q.2.1, (q.2.2, q.2.2 * q.1 ^ 2 - 2 * q.2.1 * q.1))‖ₑ
+        ∂(μF.prod (μF.prod μF))
+      ≤ ∫⁻ q : F × (F × F), ENNReal.ofReal M' * ind3 q ∂(μF.prod (μF.prod μF)) := by
+        refine lintegral_mono fun ⟨t, x, y⟩ => ?_
+        by_cases hmem : x ∈ B ∧ y ∈ B ∧ y * t ^ 2 - 2 * x * t ∈ B
+        · simp only [ind3, Set.indicator_of_mem hmem.1, Set.indicator_of_mem hmem.2.1,
+            Set.indicator_of_mem hmem.2.2, Pi.one_apply, mul_one, ← ofReal_norm]
+          exact ENNReal.ofReal_le_ofReal (hM _)
+        · rw [hf₀_zero x y (y * t ^ 2 - 2 * x * t) hmem, eNorm_zero]
+          exact bot_le
+    _ = ENNReal.ofReal M' * ∫⁻ q : F × (F × F), ind3 q ∂(μF.prod (μF.prod μF)) :=
+        lintegral_const_mul _ hmeas_ind
+    _ = ENNReal.ofReal M' * ∫⁻ t : F, (∫⁻ x in B, ∫⁻ y in B,
+          B.indicator (1 : F → ℝ≥0∞) (y * t ^ 2 - 2 * x * t) ∂μF ∂μF) ∂μF := by
+        congr 1
+        rw [lintegral_prod _ hmeas_ind.aemeasurable]
+        refine lintegral_congr fun t => ?_
+        rw [lintegral_prod (fun p : F × F => ind3 (t, p))
+            (hmeas_ind.comp (measurable_const.prodMk measurable_id)).aemeasurable,
+          ← lintegral_indicator hB_meas]
+        refine lintegral_congr fun x => ?_
+        by_cases hx : x ∈ B
+        · simp only [ind3, Set.indicator_of_mem hx, Pi.one_apply, one_mul,
+            ← lintegral_indicator hB_meas]
+          refine lintegral_congr fun y => ?_
+          by_cases hy : y ∈ B <;> simp [hy]
+        · simp [ind3, hx]
+    _ < ∞ := ENNReal.mul_lt_top ENNReal.ofReal_lt_top (lintegral_quadratic_box_lt_top μF hR)
+
+/-- Step 5 of `integral_fourierLie_regOrbitMeasure`: for fixed `x` and `y ≠ 0`, evaluate the
+quadratic `t`-integral as `∫ z, f₀(x, (y, z)) * jReg(eSL2(x, (y, z))) dz`. -/
+private theorem integral_quadratic_slice_eq_jReg [MeasurableSpace F] [BorelSpace F]
+    (μF : Measure F) [μF.IsAddHaarMeasure]
+    {f₀ : F × (F × F) → ℂ} (hf₀_cont : Continuous f₀) (x y : F) (hy : y ≠ 0) :
+    ∫ t : F, f₀ (x, (y, y * t ^ 2 - 2 * x * t)) ∂μF =
+      ∫ z : F, f₀ (x, (y, z)) * jReg (eSL2 (x, (y, z))) ∂μF := by
+  have hcomplete : (fun t : F => f₀ (x, (y, y * t ^ 2 - 2 * x * t))) =
+      fun t => f₀ (x, (y, ((y * (t - x * y⁻¹)) ^ 2 - x ^ 2) * y⁻¹)) := by
+    funext t; congr 3; field_simp [hy]; ring
+  rw [hcomplete, integral_sub_right_eq_self
+    (fun u : F => f₀ (x, (y, ((y * u) ^ 2 - x ^ 2) * y⁻¹))) (x * y⁻¹)]
+  have hsmul1 := integral_comp_smul_absF μF hy
+    (fun s : F => f₀ (x, (y, (s ^ 2 - x ^ 2) * y⁻¹)))
+  simp only [Module.finrank_self, pow_one, smul_eq_mul] at hsmul1
+  rw [hsmul1]
+  have hg_cont : Continuous (fun w : F => f₀ (x, (y, (w - x ^ 2) * y⁻¹))) :=
+    hf₀_cont.comp (by fun_prop)
+  rw [integral_comp_sq μF hg_cont]
+  have hsmul2 := integral_comp_smul_absF μF hy
+    (fun u : F => ((sqDensity (u + x ^ 2) : ℝ) : ℂ) * f₀ (x, (y, ((u + x ^ 2) - x ^ 2) * y⁻¹)))
+  simp only [Module.finrank_self, pow_one, smul_eq_mul] at hsmul2
+  rw [← integral_add_right_eq_self
+    (fun w : F => ((sqDensity w : ℝ) : ℂ) * f₀ (x, (y, (w - x ^ 2) * y⁻¹))) (x ^ 2),
+    ← hsmul2]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun z => ?_)
+  dsimp only
+  have harg : (y * z + x ^ 2 - x ^ 2) * y⁻¹ = z := by field_simp [hy]; ring
+  rw [harg, mul_comm]
+  simp only [jReg, eSL2_det, neg_neg, add_comm]
+
+/-- Step 6 of `integral_fourierLie_regOrbitMeasure`: unwrap `∫ X, f X * jReg X` on `𝔰𝔩₂` into an
+iterated `(x, y)` and `z` integral in `eSL2`-coordinates. -/
+private theorem integral_sl2_mul_jReg_eq [MeasurableSpace F] [BorelSpace F]
+    (ψ : NontrivialAddChar F) {f : ↥(sl2 : LieSubalgebra F (M2 F)) → ℂ} (hf : IsTestFn f)
+    {R M' : ℝ} (hR : 0 < R) (hM : ∀ p, ‖(f ∘ eSL2) p‖ ≤ M')
+    (hf₀_zero : ∀ x y z : F,
+      ¬ (x ∈ Metric.closedBall (0 : F) R ∧ y ∈ Metric.closedBall (0 : F) R ∧
+        z ∈ Metric.closedBall (0 : F) R) → (f ∘ eSL2) (x, (y, z)) = 0) :
+    ∫ X, f X * jReg X ∂(selfDualHaar sl2 trForm ψ) =
+      ((Real.sqrt (absF (2 : F)) : ℝ) : ℂ) *
+        ∫ p : F × F,
+          (∫ z : F, (f ∘ eSL2) (p.1, (p.2, z)) * jReg (eSL2 (p.1, (p.2, z)))
+            ∂(selfDualField ψ))
+        ∂((selfDualField ψ).prod (selfDualField ψ)) := by
+  haveI : ProperSpace F := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace F
+  obtain ⟨_, _, _, _, _⟩ := lieSubalgebra_topology (sl2 : LieSubalgebra F (M2 F))
+  haveI := t2Space_of_moduleTopology F (M2 F)
+  haveI := isModuleTopology_lieSubalgebra (sl2 : LieSubalgebra F (M2 F))
+  haveI := isTopologicalAddGroup_lieSubalgebra (sl2 : LieSubalgebra F (M2 F))
+  have hsdF := isSelfDual_selfDualField (F := F) ψ
+  set μF := selfDualField (F := F) ψ
+  haveI : μF.IsAddHaarMeasure := hsdF.1
+  let h : (F × (F × F)) ≃ₜ ↥(sl2 : LieSubalgebra F (M2 F)) :=
+    ⟨eSL2.toEquiv, continuous_eSL2, continuous_eSL2_symm⟩
+  let em : (F × (F × F)) ≃ᵐ ↥(sl2 : LieSubalgebra F (M2 F)) := h.toMeasurableEquiv
+  have hem : (em : F × (F × F) → ↥(sl2 : LieSubalgebra F (M2 F))) = eSL2 := rfl
+  set f₀ : F × (F × F) → ℂ := f ∘ eSL2
+  have hf₀_cont : Continuous f₀ := hf.1.continuous.comp continuous_eSL2
+  set B : Set F := Metric.closedBall (0 : F) R
+  have hB_meas : MeasurableSet B := isClosed_closedBall.measurableSet
+  rw [selfDualHaar_sl2_eq ψ, ← hem, integral_map_equiv em]
+  simp only [hem]
+  rw [integral_smul_nnreal_measure, NNReal.smul_def, Real.coe_toNNReal _ (Real.sqrt_nonneg _),
+    Complex.real_smul]
+  congr 1
+  have hint_fj : Integrable (fun p : F × (F × F) => f₀ p * jReg (eSL2 p))
+      (μF.prod (μF.prod μF)) := by
+    have hbox_int := integrableOn_jReg_box μF hR
+    have hbd : Integrable (fun p : F × (F × F) =>
+        (B ×ˢ (B ×ˢ B)).indicator (fun p => M' • ‖jReg (eSL2 p)‖) p)
+        (μF.prod (μF.prod μF)) := by
+      rw [integrable_indicator_iff (hB_meas.prod (hB_meas.prod hB_meas))]
+      exact Integrable.smul M' hbox_int.norm
+    refine hbd.mono' ?_ (Filter.Eventually.of_forall fun p => ?_)
+    · have hj_meas : Measurable (fun p : F × (F × F) => jReg (eSL2 p)) := by
+        have hdet_eq : ∀ p : F × (F × F), -(eSL2 p : M2 F).det = p.1 ^ 2 + p.2.1 * p.2.2 :=
+          fun p => by rw [eSL2_det, neg_neg]
+        show Measurable (fun p : F × (F × F) => ((sqDensity (-(eSL2 p : M2 F).det) : ℝ) : ℂ))
+        simp_rw [hdet_eq]
+        exact Complex.continuous_ofReal.measurable.comp
+          (measurable_sqDensity.comp (by fun_prop : Continuous fun p : F × (F × F) =>
+            p.1 ^ 2 + p.2.1 * p.2.2).measurable)
+      exact (hf₀_cont.aestronglyMeasurable.mul hj_meas.aestronglyMeasurable)
+    · by_cases hp : p ∈ B ×ˢ (B ×ˢ B)
+      · rw [Set.indicator_of_mem hp, norm_mul, smul_eq_mul]
+        exact mul_le_mul_of_nonneg_right (hM p) (norm_nonneg _)
+      · have hf0 : f₀ p = 0 := hf₀_zero p.1 p.2.1 p.2.2 (fun h => hp ⟨h.1, h.2.1, h.2.2⟩)
+        rw [Set.indicator_of_notMem hp, hf0, zero_mul, norm_zero]
+  have hswap : ∫ p : F × (F × F), f₀ p * jReg (eSL2 p) ∂(μF.prod (μF.prod μF)) =
+      ∫ q : (F × F) × F, f₀ (q.1.1, (q.1.2, q.2)) * jReg (eSL2 (q.1.1, (q.1.2, q.2)))
+        ∂((μF.prod μF).prod μF) := by
+    rw [← Measure.prodAssoc_prod,
+      integral_map_equiv (MeasurableEquiv.prodAssoc (α := F) (β := F) (γ := F))]
+    rfl
+  change ∫ p : F × (F × F), f₀ p * jReg (eSL2 p) ∂(μF.prod (μF.prod μF)) = _
+  rw [hswap]
+  have hint_q : Integrable (fun q : (F × F) × F =>
+      f₀ (q.1.1, (q.1.2, q.2)) * jReg (eSL2 (q.1.1, (q.1.2, q.2))))
+      ((μF.prod μF).prod μF) := by
+    have := (MeasureTheory.measurePreserving_prodAssoc μF μF μF).integrable_comp_emb
+      (MeasurableEquiv.prodAssoc (α := F) (β := F) (γ := F)).measurableEmbedding
+      (g := fun p : F × (F × F) => f₀ p * jReg (eSL2 p))
+    exact this.mpr hint_fj
+  rw [integral_prod _ hint_q]
 
 /-- Clause (iii) of `IsJHat`: explicit Fourier transform computation
 `∫ N, f̂(N) d(regOrbitMeasure ψ)(N) = ∫ X, f(X) * jReg(X) d(selfDualHaar sl2 trForm ψ)(X)`. -/
@@ -2411,23 +2928,16 @@ private theorem integral_fourierLie_regOrbitMeasure (ψ : NontrivialAddChar F)
   haveI : (selfDualHaar sl2 trForm ψ).IsAddHaarMeasure := hsd_sl2.1
   let h : (F × (F × F)) ≃ₜ ↥(sl2 : LieSubalgebra F (M2 F)) :=
     ⟨eSL2.toEquiv, continuous_eSL2, continuous_eSL2_symm⟩
-  let em : (F × (F × F)) ≃ᵐ ↥(sl2 : LieSubalgebra F (M2 F)) := h.toMeasurableEquiv
-  have hem : (em : F × (F × F) → ↥(sl2 : LieSubalgebra F (M2 F))) = eSL2 := rfl
   set f₀ : F × (F × F) → ℂ := f ∘ eSL2
   have hf₀ : IsTestFn f₀ := ⟨hf.1.comp_continuous continuous_eSL2, hf.2.comp_homeomorph h⟩
   have hf₀_cont : Continuous f₀ := hf₀.1.continuous
-  set c₂ : ℝ := Real.sqrt (absF (2 : F))
-  have hc₂_nonneg : 0 ≤ c₂ := Real.sqrt_nonneg _
-  -- Bound `f₀` on a compact box `B × (B × B)` and extract a uniform `z`-period `δ > 0`
   obtain ⟨M, hM⟩ := hf₀_cont.bounded_above_of_compact_support hf₀.2
   set M' : ℝ := max M 0
-  have hM' : 0 ≤ M' := le_max_right M 0
+  have hM_le : ∀ p, ‖f₀ p‖ ≤ M' := fun p => (hM p).trans (le_max_left M 0)
   obtain ⟨R₀, hR₀⟩ := hf₀.2.isCompact.isBounded.subset_closedBall (0 : F × (F × F))
   set R : ℝ := max R₀ 1
   have hR : 0 < R := lt_of_lt_of_le zero_lt_one (le_max_right R₀ 1)
   set B : Set F := Metric.closedBall (0 : F) R
-  have hB_meas : MeasurableSet B := isClosed_closedBall.measurableSet
-  have hB_fin : μF B < ∞ := (isCompact_closedBall (0 : F) R).measure_lt_top
   have htsupp_box : tsupport f₀ ⊆ B ×ˢ (B ×ˢ B) := by
     intro p hp
     have hnorm : ‖p‖ ≤ R := (mem_closedBall_zero_iff.mp (hR₀ hp)).trans (le_max_left R₀ 1)
@@ -2436,340 +2946,41 @@ private theorem integral_fourierLie_regOrbitMeasure (ψ : NontrivialAddChar F)
     exact ⟨mem_closedBall_zero_iff.mpr h1,
       mem_closedBall_zero_iff.mpr ((norm_fst_le p.2).trans h2),
       mem_closedBall_zero_iff.mpr ((norm_snd_le p.2).trans h2)⟩
-  have hf₀_zero_of_notMem : ∀ x y z : F, ¬ (x ∈ B ∧ y ∈ B ∧ z ∈ B) → f₀ (x, (y, z)) = 0 := by
+  have hf₀_zero : ∀ x y z : F, ¬ (x ∈ B ∧ y ∈ B ∧ z ∈ B) → f₀ (x, (y, z)) = 0 := by
     intro x y z hnot
     by_contra hne
     have := htsupp_box (subset_tsupport f₀ hne)
     exact hnot ⟨this.1, this.2.1, this.2.2⟩
-  -- Uniform `z`-periodicity of `f₀` from `TauCeti.isOpen_addRightTranslationStabilizer_of_hasCompactSupport`
-  have hstab_open := TauCeti.isOpen_addRightTranslationStabilizer_of_hasCompactSupport hf₀.1 hf₀.2
-  have hstab_nhds : ((TauCeti.addRightTranslationStabilizer f₀ : AddSubgroup (F × (F × F))) :
-      Set (F × (F × F))) ∈ 𝓝 (0 : F × (F × F)) :=
-    hstab_open.mem_nhds (zero_mem _)
-  have hinj_z : Continuous (fun h : F => ((0 : F), ((0 : F), h))) := by fun_prop
-  have hz_nhds : (fun h : F => ((0 : F), ((0 : F), h))) ⁻¹'
-      ((TauCeti.addRightTranslationStabilizer f₀ : AddSubgroup (F × (F × F))) : Set (F × (F × F))) ∈
-      𝓝 (0 : F) :=
-    hinj_z.continuousAt.preimage_mem_nhds hstab_nhds
-  obtain ⟨δ, hδ_pos, hδ_sub⟩ := Metric.mem_nhds_iff.mp hz_nhds
-  have hf₀_per : ∀ h : F, ‖h‖ < δ → ∀ x y z : F, f₀ (x, (y, z + h)) = f₀ (x, (y, z)) := by
-    intro h hh x y z
-    have hmem : ((0 : F), ((0 : F), h)) ∈ TauCeti.addRightTranslationStabilizer f₀ :=
-      hδ_sub (by simpa [Metric.mem_ball, dist_zero_right] using hh)
-    have hact := TauCeti.mem_addRightTranslationStabilizer.mp hmem (x, (y, z))
-    simpa using hact
-  -- Cutoff radius `Rb` in `b` beyond which all `z`-Fourier integrals vanish
-  have ⟨a₀, ha₀⟩ : ∃ a₀ : F, ψ a₀ ≠ 1 := by
-    by_contra h
-    push Not at h
-    exact ψ.ne_one (by ext x; exact h x)
-  have ha₀_ne : a₀ ≠ 0 := by
-    intro h0; rw [h0] at ha₀
-    exact ha₀ ψ.map_zero
-  set Rb : ℝ := ‖a₀‖ / (δ / 2) + 1
-  have hRb_pos : 0 < Rb := by positivity
-  set Bb : Set F := Metric.closedBall (0 : F) Rb
-  have hBb_meas : MeasurableSet Bb := isClosed_closedBall.measurableSet
-  have hBb_fin : μF Bb < ∞ := (isCompact_closedBall (0 : F) Rb).measure_lt_top
-  -- Step 1: Unwrap LHS along `regOrbitParam` into `∫ t, ∫ b, ...`
-  have hfhat_int := integrable_fourierLie_comp_regOrbitParam ψ hf
   have hLHS1 : ∫ N, fourierLie sl2 trForm ψ f N ∂(regOrbitMeasure ψ) =
       ∫ t : F, ∫ b : F, fourierLie sl2 trForm ψ f (regOrbitParam (t, b)) ∂μF ∂μF := by
     have hcont_fl : Continuous (fourierLie sl2 trForm ψ f) :=
       continuous_fourierWRT (μ := selfDualHaar sl2 trForm ψ) (restrictForm sl2 trForm) ψ hf
     rw [regOrbitMeasure_eq,
       integral_map continuous_regOrbitParam.measurable.aemeasurable hcont_fl.aestronglyMeasurable,
-      integral_prod _ hfhat_int]
-  -- Step 2: Unwrap `fourierLie` at `regOrbitParam (t, b)` using `selfDualHaar_sl2_eq`
-  set Iz : F → F → F → F → ℂ := fun t x y b =>
-    ∫ z : F, f₀ (x, (y, z)) * (ψ (b * (z + 2 * x * t - y * t ^ 2)) : ℂ) ∂μF
-  have hfourier_eq : ∀ t b : F,
-      fourierLie sl2 trForm ψ f (regOrbitParam (t, b)) =
-        (c₂ : ℂ) * ∫ p : F × F, Iz t p.1 p.2 b ∂(μF.prod μF) := by
-    intro t b
-    unfold fourierLie fourierWRT
-    rw [selfDualHaar_sl2_eq ψ, ← hem, integral_map_equiv em]
-    simp only [hem, trForm_eSL2_regOrbitParam]
-    rw [integral_smul_nnreal_measure, NNReal.smul_def, Real.coe_toNNReal _ hc₂_nonneg,
-      Complex.real_smul]
-    congr 1
-    -- Reassociate `(x, (y, z))` to `((x, y), z)` via `MeasurableEquiv.prodAssoc`
-    have hswap : ∫ p : F × (F × F),
-          f₀ p * (ψ (b * (p.2.2 + 2 * p.1 * t - p.2.1 * t ^ 2)) : ℂ) ∂(μF.prod (μF.prod μF)) =
-        ∫ q : (F × F) × F,
-          f₀ (q.1.1, (q.1.2, q.2)) * (ψ (b * (q.2 + 2 * q.1.1 * t - q.1.2 * t ^ 2)) : ℂ)
-          ∂((μF.prod μF).prod μF) := by
-      rw [← Measure.prodAssoc_prod,
-        integral_map_equiv (MeasurableEquiv.prodAssoc (α := F) (β := F) (γ := F))]
-      rfl
-    change ∫ p : F × (F × F),
-      f₀ p * (ψ (b * (p.2.2 + 2 * p.1 * t - p.2.1 * t ^ 2)) : ℂ) ∂(μF.prod (μF.prod μF)) = _
-    rw [hswap]
-    have hint_q : Integrable (fun q : (F × F) × F =>
-        f₀ (q.1.1, (q.1.2, q.2)) * (ψ (b * (q.2 + 2 * q.1.1 * t - q.1.2 * t ^ 2)) : ℂ))
-        ((μF.prod μF).prod μF) := by
-      have hcont_q : Continuous (fun q : (F × F) × F =>
-          f₀ (q.1.1, (q.1.2, q.2)) * (ψ (b * (q.2 + 2 * q.1.1 * t - q.1.2 * t ^ 2)) : ℂ)) :=
-        (hf₀_cont.comp (by fun_prop)).mul (ψ.continuous_val.comp (by fun_prop))
-      have hcs_q : HasCompactSupport (fun q : (F × F) × F =>
-          f₀ (q.1.1, (q.1.2, q.2)) * (ψ (b * (q.2 + 2 * q.1.1 * t - q.1.2 * t ^ 2)) : ℂ)) :=
-        (hf₀.2.comp_homeomorph (Homeomorph.prodAssoc F F F)).mul_right
-      exact hcont_q.integrable_of_hasCompactSupport hcs_q
-    rw [integral_prod _ hint_q]
-  -- Step 3: For fixed `t`, swap `∫ b` with `∫ (x, y)` and apply 1D Fourier inversion in `(b, z)`
-  have hIz_zero_b : ∀ t x y b : F, b ∉ Bb → Iz t x y b = 0 := by
-    intro t x y b hb
-    have hb_gt : Rb < ‖b‖ := by simpa [Bb, mem_closedBall_zero_iff] using hb
-    have hb0 : b ≠ 0 := norm_ne_zero_iff.mp (lt_trans hRb_pos hb_gt).ne'
-    set h₀ : F := a₀ * b⁻¹
-    have hh₀_lt : ‖h₀‖ < δ := by
-      rw [norm_mul, norm_inv]
-      have hpos : 0 < ‖b‖ := norm_pos_iff.mpr hb0
-      have h1 : ‖a₀‖ / (δ / 2) < ‖b‖ := lt_of_le_of_lt (by simp only [Rb]; linarith) hb_gt
-      have h2 : ‖a₀‖ < ‖b‖ * (δ / 2) := (div_lt_iff₀ (half_pos hδ_pos)).mp h1
-      calc ‖a₀‖ * ‖b‖⁻¹ < (‖b‖ * (δ / 2)) * ‖b‖⁻¹ :=
-            mul_lt_mul_of_pos_right h2 (inv_pos.mpr hpos)
-        _ = δ / 2 := by field_simp [hpos.ne']
-        _ < δ := half_lt_self hδ_pos
-    have hshift : Iz t x y b = (ψ (b * h₀) : ℂ) * Iz t x y b := by
-      calc Iz t x y b
-          = ∫ z : F, f₀ (x, (y, z + h₀)) *
-              (ψ (b * ((z + h₀) + 2 * x * t - y * t ^ 2)) : ℂ) ∂μF :=
-            (integral_add_right_eq_self
-              (fun z : F => f₀ (x, (y, z)) * (ψ (b * (z + 2 * x * t - y * t ^ 2)) : ℂ)) h₀).symm
-        _ = ∫ z : F, (ψ (b * h₀) : ℂ) *
-              (f₀ (x, (y, z)) * (ψ (b * (z + 2 * x * t - y * t ^ 2)) : ℂ)) ∂μF := by
-            refine integral_congr_ae (Filter.Eventually.of_forall fun z => ?_)
-            dsimp only
-            rw [hf₀_per h₀ hh₀_lt x y z]
-            have harg : b * ((z + h₀) + 2 * x * t - y * t ^ 2) =
-                b * h₀ + b * (z + 2 * x * t - y * t ^ 2) := by ring
-            rw [harg, NontrivialAddChar.map_add]
-            ring
-        _ = (ψ (b * h₀) : ℂ) * Iz t x y b := integral_const_mul _ _
-    have hψ_ne : (ψ (b * h₀) : ℂ) ≠ 1 := by
-      have hbh : b * h₀ = a₀ := by simp only [h₀]; field_simp [hb0]
-      rw [hbh]
-      exact ha₀
-    have hmul0 : (1 - (ψ (b * h₀) : ℂ)) * Iz t x y b = 0 := by linear_combination hshift
-    exact (mul_eq_zero.mp hmul0).resolve_left (sub_ne_zero.mpr hψ_ne.symm)
-  have hIz_zero_xy : ∀ t x y b : F, ¬ (x ∈ B ∧ y ∈ B) → Iz t x y b = 0 := by
-    intro t x y b hnot
-    have h0 : (fun z : F => f₀ (x, (y, z)) * (ψ (b * (z + 2 * x * t - y * t ^ 2)) : ℂ)) =
-        fun _ => 0 := by
-      funext z
-      rw [hf₀_zero_of_notMem x y z (fun h => hnot ⟨h.1, h.2.1⟩), zero_mul]
-    show ∫ z : F, f₀ (x, (y, z)) * (ψ (b * (z + 2 * x * t - y * t ^ 2)) : ℂ) ∂μF = 0
-    rw [h0, integral_zero]
-  have hIz_bound : ∀ t x y b : F, ‖Iz t x y b‖ ≤ M' * (μF B).toReal := by
-    intro t x y b
-    calc ‖Iz t x y b‖
-        ≤ ∫ z : F, ‖f₀ (x, (y, z)) * (ψ (b * (z + 2 * x * t - y * t ^ 2)) : ℂ)‖ ∂μF :=
-          norm_integral_le_integral_norm _
-      _ ≤ ∫ z : F, B.indicator (fun _ => M') z ∂μF := by
-          refine integral_mono_of_nonneg (Filter.Eventually.of_forall fun _ => norm_nonneg _)
-            ((integrable_indicator_iff hB_meas).mpr (integrableOn_const hB_fin.ne)) ?_
-          filter_upwards with z
-          rw [norm_mul, NontrivialAddChar.norm_apply, mul_one]
-          by_cases hz : z ∈ B
-          · rw [Set.indicator_of_mem hz]
-            exact (hM (x, (y, z))).trans (le_max_left M 0)
-          · rw [Set.indicator_of_notMem hz,
-              hf₀_zero_of_notMem x y z (fun h => hz h.2.2), norm_zero]
-      _ = M' * (μF B).toReal := by
-          rw [integral_indicator_const _ hB_meas, smul_eq_mul, mul_comm, Measure.real]
-  have hstep3 : ∀ t : F,
-      ∫ b : F, (∫ p : F × F, Iz t p.1 p.2 b ∂(μF.prod μF)) ∂μF =
-        ∫ p : F × F, f₀ (p.1, (p.2, p.2 * t ^ 2 - 2 * p.1 * t)) ∂(μF.prod μF) := by
-    intro t
-    have hsm_all : StronglyMeasurable (fun q : (F × (F × F)) × F =>
-        f₀ (q.1.2.1, (q.1.2.2, q.2)) *
-          (ψ (q.1.1 * (q.2 + 2 * q.1.2.1 * t - q.1.2.2 * t ^ 2)) : ℂ)) :=
-      ((hf₀_cont.comp (by fun_prop)).mul (ψ.continuous_val.comp (by fun_prop))).stronglyMeasurable
-    have hsm_Iz : StronglyMeasurable (fun q : F × (F × F) => Iz t q.2.1 q.2.2 q.1) :=
-      hsm_all.integral_prod_right'
-    have hint_Iz : Integrable (fun q : F × (F × F) => Iz t q.2.1 q.2.2 q.1)
-        (μF.prod (μF.prod μF)) := by
-      refine ⟨hsm_Iz.aestronglyMeasurable, ?_⟩
-      rw [HasFiniteIntegral]
-      set box : Set (F × (F × F)) := Bb ×ˢ (B ×ˢ B)
-      have hbox_meas : MeasurableSet box := hBb_meas.prod (hB_meas.prod hB_meas)
-      have hbox_fin : (μF.prod (μF.prod μF)) box < ∞ := by
-        rw [Measure.prod_prod, Measure.prod_prod]
-        exact ENNReal.mul_lt_top hBb_fin (ENNReal.mul_lt_top hB_fin hB_fin)
-      calc ∫⁻ q : F × (F × F), ‖Iz t q.2.1 q.2.2 q.1‖ₑ ∂(μF.prod (μF.prod μF))
-          ≤ ∫⁻ q : F × (F × F), box.indicator (fun _ => ENNReal.ofReal (M' * (μF B).toReal)) q
-              ∂(μF.prod (μF.prod μF)) := by
-            refine lintegral_mono fun ⟨b, x, y⟩ => ?_
-            by_cases hq : (b, (x, y)) ∈ box
-            · rw [Set.indicator_of_mem hq, ← ofReal_norm]
-              exact ENNReal.ofReal_le_ofReal (hIz_bound t x y b)
-            · have h0 : Iz t x y b = 0 := by
-                by_cases hb : b ∈ Bb
-                · exact hIz_zero_xy t x y b (fun hxy => hq ⟨hb, hxy.1, hxy.2⟩)
-                · exact hIz_zero_b t x y b hb
-              simp [hq, h0]
-        _ = ENNReal.ofReal (M' * (μF B).toReal) * (μF.prod (μF.prod μF)) box := by
-            rw [lintegral_indicator hbox_meas, setLIntegral_const]
-        _ < ∞ := ENNReal.mul_lt_top ENNReal.ofReal_lt_top hbox_fin
-    rw [integral_integral_swap hint_Iz]
-    refine integral_congr_ae (Filter.Eventually.of_forall fun ⟨x, y⟩ => ?_)
-    -- Apply 1D Fourier inversion for `g z = f₀ (x, (y, z))`
-    set g : F → ℂ := fun z => f₀ (x, (y, z))
-    have hg_test : IsTestFn g := by
-      have hinj : Continuous (fun z : F => (x, (y, z))) := by fun_prop
-      refine ⟨hf₀.1.comp_continuous hinj, HasCompactSupport.of_support_subset_isCompact
-        (isCompact_closedBall (0 : F) R) fun z hz => ?_⟩
-      by_contra hnot
-      exact hz (hf₀_zero_of_notMem x y z (fun h => hnot h.2.2))
-    have hinv1 := hsdF.2 g hg_test (y * t ^ 2 - 2 * x * t)
-    have hIz_eq_four : ∀ b : F, Iz t x y b =
-        fourierWRT μF (LinearMap.mul F F) ψ g b *
-          (ψ (-((LinearMap.mul F F) (y * t ^ 2 - 2 * x * t) b)) : ℂ) := fun b => by
-      unfold fourierWRT
-      rw [← integral_mul_const]
-      refine integral_congr_ae (Filter.Eventually.of_forall fun z => ?_)
-      dsimp only [g, LinearMap.mul_apply']
-      rw [mul_assoc (f₀ (x, (y, z))), ← NontrivialAddChar.map_add]
-      congr 2
-      ring
-    simp_rw [hIz_eq_four]
-    exact hinv1
-  -- Step 4: Swap `∫ t` with `∫ (x, y)` using `lintegral_quadratic_box_lt_top`
-  have hint_txy : Integrable
-      (fun q : F × (F × F) => f₀ (q.2.1, (q.2.2, q.2.2 * q.1 ^ 2 - 2 * q.2.1 * q.1)))
-      (μF.prod (μF.prod μF)) := by
-    have hcont_txy : Continuous
-        (fun q : F × (F × F) => f₀ (q.2.1, (q.2.2, q.2.2 * q.1 ^ 2 - 2 * q.2.1 * q.1))) :=
-      hf₀_cont.comp (by fun_prop)
-    refine ⟨hcont_txy.aestronglyMeasurable, ?_⟩
-    rw [HasFiniteIntegral]
-    set ind3 : F × (F × F) → ℝ≥0∞ := fun q =>
-      B.indicator (1 : F → ℝ≥0∞) q.2.1 *
-        (B.indicator (1 : F → ℝ≥0∞) q.2.2 *
-          B.indicator (1 : F → ℝ≥0∞) (q.2.2 * q.1 ^ 2 - 2 * q.2.1 * q.1))
-    have hmeas_ind : Measurable ind3 := by
-      refine ((measurable_one.indicator hB_meas).comp (measurable_fst.comp measurable_snd)).mul
-        (((measurable_one.indicator hB_meas).comp (measurable_snd.comp measurable_snd)).mul
-          ((measurable_one.indicator hB_meas).comp
-            (by fun_prop : Continuous fun q : F × (F × F) =>
-              q.2.2 * q.1 ^ 2 - 2 * q.2.1 * q.1).measurable))
-    calc ∫⁻ q : F × (F × F), ‖f₀ (q.2.1, (q.2.2, q.2.2 * q.1 ^ 2 - 2 * q.2.1 * q.1))‖ₑ
-          ∂(μF.prod (μF.prod μF))
-        ≤ ∫⁻ q : F × (F × F), ENNReal.ofReal M' * ind3 q ∂(μF.prod (μF.prod μF)) := by
-          refine lintegral_mono fun ⟨t, x, y⟩ => ?_
-          by_cases hmem : x ∈ B ∧ y ∈ B ∧ y * t ^ 2 - 2 * x * t ∈ B
-          · simp only [ind3, Set.indicator_of_mem hmem.1, Set.indicator_of_mem hmem.2.1,
-              Set.indicator_of_mem hmem.2.2, Pi.one_apply, mul_one, ← ofReal_norm]
-            exact ENNReal.ofReal_le_ofReal ((hM _).trans (le_max_left M 0))
-          · rw [hf₀_zero_of_notMem x y (y * t ^ 2 - 2 * x * t) hmem, eNorm_zero]
-            exact bot_le
-      _ = ENNReal.ofReal M' * ∫⁻ q : F × (F × F), ind3 q ∂(μF.prod (μF.prod μF)) :=
-          lintegral_const_mul _ hmeas_ind
-      _ = ENNReal.ofReal M' * ∫⁻ t : F, (∫⁻ x in B, ∫⁻ y in B,
-            B.indicator (1 : F → ℝ≥0∞) (y * t ^ 2 - 2 * x * t) ∂μF ∂μF) ∂μF := by
-          congr 1
-          rw [lintegral_prod _ hmeas_ind.aemeasurable]
-          refine lintegral_congr fun t => ?_
-          rw [lintegral_prod (fun p : F × F => ind3 (t, p))
-              (hmeas_ind.comp (measurable_const.prodMk measurable_id)).aemeasurable,
-            ← lintegral_indicator hB_meas]
-          refine lintegral_congr fun x => ?_
-          by_cases hx : x ∈ B
-          · simp only [ind3, Set.indicator_of_mem hx, Pi.one_apply, one_mul,
-              ← lintegral_indicator hB_meas]
-            refine lintegral_congr fun y => ?_
-            by_cases hy : y ∈ B <;> simp [hy]
-          · simp [ind3, hx]
-      _ < ∞ := ENNReal.mul_lt_top ENNReal.ofReal_lt_top (lintegral_quadratic_box_lt_top μF hR)
-  -- Step 5: For fixed `x` and `y ≠ 0`, compute `∫ t, f₀ (x, (y, y t² - 2 x t)) dt`
-  have hstep5 : ∀ x y : F, y ≠ 0 →
-      ∫ t : F, f₀ (x, (y, y * t ^ 2 - 2 * x * t)) ∂μF =
-        ∫ z : F, f₀ (x, (y, z)) * jReg (eSL2 (x, (y, z))) ∂μF := by
-    intro x y hy
-    have hcomplete : (fun t : F => f₀ (x, (y, y * t ^ 2 - 2 * x * t))) =
-        fun t => f₀ (x, (y, ((y * (t - x * y⁻¹)) ^ 2 - x ^ 2) * y⁻¹)) := by
-      funext t; congr 3; field_simp [hy]; ring
-    rw [hcomplete, integral_sub_right_eq_self (fun u : F => f₀ (x, (y, ((y * u) ^ 2 - x ^ 2) * y⁻¹)))
-      (x * y⁻¹)]
-    have hsmul1 := integral_comp_smul_absF μF hy
-      (fun s : F => f₀ (x, (y, (s ^ 2 - x ^ 2) * y⁻¹)))
-    simp only [Module.finrank_self, pow_one, smul_eq_mul] at hsmul1
-    rw [hsmul1]
-    have hg_cont : Continuous (fun w : F => f₀ (x, (y, (w - x ^ 2) * y⁻¹))) :=
-      hf₀_cont.comp (by fun_prop)
-    rw [integral_comp_sq μF hg_cont]
-    -- Substitute `w = y z + x²` via `integral_add_right_eq_self` and `integral_comp_smul_absF`
-    have hsmul2 := integral_comp_smul_absF μF hy
-      (fun u : F => ((sqDensity (u + x ^ 2) : ℝ) : ℂ) * f₀ (x, (y, ((u + x ^ 2) - x ^ 2) * y⁻¹)))
-    simp only [Module.finrank_self, pow_one, smul_eq_mul] at hsmul2
-    rw [← integral_add_right_eq_self
-      (fun w : F => ((sqDensity w : ℝ) : ℂ) * f₀ (x, (y, (w - x ^ 2) * y⁻¹))) (x ^ 2),
-      ← hsmul2]
-    refine integral_congr_ae (Filter.Eventually.of_forall fun z => ?_)
-    dsimp only
-    have harg : (y * z + x ^ 2 - x ^ 2) * y⁻¹ = z := by field_simp [hy]; ring
-    rw [harg, mul_comm]
-    simp only [jReg, eSL2_det, neg_neg, add_comm]
-  -- Step 6: Assemble the full chain from LHS to RHS
-  have hRHS : ∫ X, f X * jReg X ∂(selfDualHaar sl2 trForm ψ) =
-      (c₂ : ℂ) * ∫ p : F × F, (∫ z : F, f₀ (p.1, (p.2, z)) * jReg (eSL2 (p.1, (p.2, z))) ∂μF)
-        ∂(μF.prod μF) := by
-    rw [selfDualHaar_sl2_eq ψ, ← hem, integral_map_equiv em]
-    simp only [hem]
-    rw [integral_smul_nnreal_measure, NNReal.smul_def, Real.coe_toNNReal _ hc₂_nonneg,
-      Complex.real_smul]
-    congr 1
-    have hint_fj : Integrable (fun p : F × (F × F) => f₀ p * jReg (eSL2 p))
-        (μF.prod (μF.prod μF)) := by
-      have hbox_int := integrableOn_jReg_box μF hR
-      have hbd : Integrable (fun p : F × (F × F) =>
-          (B ×ˢ (B ×ˢ B)).indicator (fun p => M' • ‖jReg (eSL2 p)‖) p)
-          (μF.prod (μF.prod μF)) := by
-        rw [integrable_indicator_iff (hB_meas.prod (hB_meas.prod hB_meas))]
-        exact Integrable.smul M' hbox_int.norm
-      refine hbd.mono' ?_ (Filter.Eventually.of_forall fun p => ?_)
-      · have hj_meas : Measurable (fun p : F × (F × F) => jReg (eSL2 p)) := by
-          have hdet_eq : ∀ p : F × (F × F), -(eSL2 p : M2 F).det = p.1 ^ 2 + p.2.1 * p.2.2 := fun p => by
-            rw [eSL2_det, neg_neg]
-          show Measurable (fun p : F × (F × F) => ((sqDensity (-(eSL2 p : M2 F).det) : ℝ) : ℂ))
-          simp_rw [hdet_eq]
-          exact Complex.continuous_ofReal.measurable.comp
-            (measurable_sqDensity.comp (by fun_prop : Continuous fun p : F × (F × F) =>
-              p.1 ^ 2 + p.2.1 * p.2.2).measurable)
-        exact (hf₀_cont.aestronglyMeasurable.mul hj_meas.aestronglyMeasurable)
-      · by_cases hp : p ∈ B ×ˢ (B ×ˢ B)
-        · rw [Set.indicator_of_mem hp, norm_mul, smul_eq_mul]
-          exact mul_le_mul_of_nonneg_right ((hM p).trans (le_max_left M 0)) (norm_nonneg _)
-        · have hf0 : f₀ p = 0 := hf₀_zero_of_notMem p.1 p.2.1 p.2.2 (fun h => hp ⟨h.1, h.2.1, h.2.2⟩)
-          rw [Set.indicator_of_notMem hp, hf0, zero_mul, norm_zero]
-    have hswap : ∫ p : F × (F × F), f₀ p * jReg (eSL2 p) ∂(μF.prod (μF.prod μF)) =
-        ∫ q : (F × F) × F, f₀ (q.1.1, (q.1.2, q.2)) * jReg (eSL2 (q.1.1, (q.1.2, q.2)))
-          ∂((μF.prod μF).prod μF) := by
-      rw [← Measure.prodAssoc_prod,
-        integral_map_equiv (MeasurableEquiv.prodAssoc (α := F) (β := F) (γ := F))]
-      rfl
-    change ∫ p : F × (F × F), f₀ p * jReg (eSL2 p) ∂(μF.prod (μF.prod μF)) = _
-    rw [hswap]
-    have hint_q : Integrable (fun q : (F × F) × F =>
-        f₀ (q.1.1, (q.1.2, q.2)) * jReg (eSL2 (q.1.1, (q.1.2, q.2))))
-        ((μF.prod μF).prod μF) := by
-      have := (MeasureTheory.measurePreserving_prodAssoc μF μF μF).integrable_comp_emb
-        (MeasurableEquiv.prodAssoc (α := F) (β := F) (γ := F)).measurableEmbedding
-        (g := fun p : F × (F × F) => f₀ p * jReg (eSL2 p))
-      exact this.mpr hint_fj
-    rw [integral_prod _ hint_q]
+      integral_prod _ (integrable_fourierLie_comp_regOrbitParam ψ hf)]
+  have hint_txy := integrable_testFn_quadratic_slice μF hf₀_cont hR hM_le hf₀_zero
   have hne0_prod : ∀ᵐ p : F × F ∂(μF.prod μF), p.2 ≠ 0 := by
     rw [ae_iff]
     have hset : {p : F × F | ¬ p.2 ≠ 0} = Set.univ ×ˢ ({0} : Set F) := by ext p; simp
     rw [hset, Measure.prod_prod, measure_singleton 0, mul_zero]
-  rw [hLHS1, hRHS]
-  simp_rw [hfourier_eq, integral_const_mul, hstep3]
-  rw [integral_integral_swap hint_txy]
+  rw [hLHS1, integral_sl2_mul_jReg_eq ψ hf hR hM_le hf₀_zero]
+  simp_rw [fourierLie_regOrbitParam_eq ψ hf, integral_const_mul]
   congr 1
-  exact integral_congr_ae (hne0_prod.mono fun ⟨x, y⟩ hy => hstep5 x y hy)
+  calc ∫ t : F, ∫ b : F, (∫ p : F × F,
+          (∫ z : F, (f ∘ eSL2) (p.1, (p.2, z)) *
+            (ψ (b * (z + 2 * p.1 * t - p.2 * t ^ 2)) : ℂ) ∂(selfDualField ψ))
+          ∂((selfDualField ψ).prod (selfDualField ψ))) ∂μF ∂μF
+      = ∫ t : F, ∫ p : F × F, f₀ (p.1, (p.2, p.2 * t ^ 2 - 2 * p.1 * t)) ∂(μF.prod μF) ∂μF :=
+        integral_congr_ae (Filter.Eventually.of_forall fun t =>
+          integral_b_inner_z_fourier ψ hf₀ hM_le hf₀_zero t)
+    _ = ∫ p : F × F, ∫ t : F, f₀ (p.1, (p.2, p.2 * t ^ 2 - 2 * p.1 * t)) ∂μF ∂(μF.prod μF) :=
+        integral_integral_swap hint_txy
+    _ = ∫ p : F × F, ∫ z : F, f₀ (p.1, (p.2, z)) * jReg (eSL2 (p.1, (p.2, z))) ∂μF ∂(μF.prod μF) :=
+        integral_congr_ae (hne0_prod.mono fun ⟨x, y⟩ hy =>
+          integral_quadratic_slice_eq_jReg μF hf₀_cont x y hy)
 
-/-- **`jReg` satisfies `IsJHat` for `O_reg`**, proved directly without `hc_exists_isOrbitMeasure_isJHat`. -/
+/-- **`jReg` satisfies `IsJHat` for `O_reg`**, proved directly without
+`hc_exists_isOrbitMeasure_isJHat`. -/
 private theorem isJHat_regOrbit_jReg (ψ : NontrivialAddChar F) :
     IsJHat (GL2 F) sl2 trForm ψ regOrbit jReg := by
   refine ⟨continuousOn_jReg, locallyIntegrable_jReg ψ, fun f hf => ?_⟩
