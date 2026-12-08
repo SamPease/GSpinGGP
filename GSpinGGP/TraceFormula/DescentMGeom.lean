@@ -11,8 +11,8 @@ Assembling the conjugation invariance (`TraceFormula/DescentConjugation.lean`), 
 integrand factorization (`TraceFormula/FixTorusIntegral.lean`), and class matching with exact
 overlap weights (`TraceFormula/DescentClassMatch.lean`), we prove the semisimple descent identity
 for `m_{geom,s}(θ)` at a semisimple `x ∈ GSpin(W)(F)` with `W'_x` nondegenerate (Thesis
-Prop. 12.1.1(i), semisimple-descent part; BP Astérisque 418, §11.2, (11.2.10)–(11.2.11);
-Waldspurger 2010, §§7–8):
+Prop. 12.1.1(i), (12.1.7); BP Astérisque 418, §11.2, (11.2.11);
+Waldspurger 2010, §8.3, Lemme 8.3):
 
 For `θ ∈ QC(G, χ⁻¹)` vanishing on regular elements off the invariant clopen `Ω` of
 `exists_descentDomain`, and `s > 0`,
@@ -134,19 +134,11 @@ theorem gammaIntegrand_eq_sum_descentPiece (ψ : NontrivialAddChar F)
 private lemma map_conj_mul_normalizer_eq {G : Type*} [Group G] (T : Subgroup G) (g : G)
     (n : ↥(Subgroup.normalizer (T : Set G))) :
     T.map (MulAut.conj (g * n.val)).toMonoidHom = T.map (MulAut.conj g).toMonoidHom := by
-  have hn : T.map (MulAut.conj n.val).toMonoidHom = T := by
-    ext y
-    simp only [Subgroup.mem_map, MulEquiv.coe_toMonoidHom, MulAut.conj_apply]
-    refine ⟨fun ⟨a, ha, hae⟩ => hae ▸ (n.property a).mp ha, fun hy => ?_⟩
-    refine ⟨n.val⁻¹ * y * n.val, ?_, by group⟩
-    have h1 := (n.property (n.val⁻¹ * y * n.val)).mpr
-    have heq : n.val * (n.val⁻¹ * y * n.val) * n.val⁻¹ = y := by group
-    rw [heq] at h1; exact h1 hy
   calc T.map (MulAut.conj (g * n.val)).toMonoidHom
       = (T.map (MulAut.conj n.val).toMonoidHom).map (MulAut.conj g).toMonoidHom := by
         rw [Subgroup.map_map]; congr 1; apply MonoidHom.ext; intro a
         change (g * n.val) * a * (g * n.val)⁻¹ = g * (n.val * a * n.val⁻¹) * g⁻¹; group
-    _ = T.map (MulAut.conj g).toMonoidHom := by rw [hn]
+    _ = T.map (MulAut.conj g).toMonoidHom := by rw [map_conj_normalizer_eq T n]
 
 /-- **Change of variables for a single piece `P(g, w)`**: conjugating `T` by `g * out w` moves the
 integral over `q ∈ P(g, w)` on `T/A` to the integral over `descentDomain hx ω' U` on
@@ -755,16 +747,18 @@ private theorem mGeomS_eq_sum_txGammaClass_sum_descentDomain (ψ : NontrivialAdd
   rw [hcoll, Fintype.sum_prod_type_right]
 
 open Classical in
-/-- **Semisimple descent identity for `m_{geom,s}`** (Thesis Prop. 12.1.1(i); BP Astérisque 418,
-(11.2.10)–(11.2.11); Waldspurger 2010, §§7–8): for `x ∈ GSpin(W)(F)` semisimple with `W'_x`
-nondegenerate, a descent domain `(ω', U, Ω)` around `x`, `θ ∈ QC(G, χ⁻¹)` vanishing on regular
-elements off `Ω`, and `s > 0`,
+/-- **Semisimple descent identity for `m_{geom,s}`** (Thesis Prop. 12.1.1(i), (12.1.7);
+BP Astérisque 418, §11.2, (11.2.11); Waldspurger 2010, §8.3, Lemme 8.3): for `x ∈ GSpin(W)(F)`
+semisimple with `W'_x` nondegenerate, a descent domain `(ω', U, Ω)` around `x`, `θ ∈ QC(G, χ⁻¹)`
+vanishing on regular elements off `Ω`, and `s > 0`,
 ```
 m_{geom,s}(θ) = |C_x|⁻¹ ∑'_{[S] ∈ TxGammaClass(x, U)} |W_{T_x}(S)|⁻¹
   ∫_{b ∈ S/A} 1_{b ∈ U ∩ S_♮} D^G(b)^{1/2} Δ(b)^{s − 1/2} m'_{geom,s}(θ'_b) db,
 ```
 where `|C_x| = Nat.card (d.pmQuot x) ∈ {1, 2}` and
-`θ'_b = ω'.indicator (fun g' => θ (fixEmbed g' * diag b))`. -/
+`θ'_b = ω'.indicator (fun g' => θ (fixEmbed g' * diag b))`.
+The printed (12.1.7) has no factor `|C_x|⁻¹`: it accounts for the elements of `GSpin(W)(F)`
+conjugating `x` to `−x` modulo `A_{G,H}(F)`, and equals `1` when there is none. -/
 theorem mGeomS_eq_sum_txGammaClass_integral (ψ : NontrivialAddChar F)
     {χ : CentralCharOn d} {θ : ↥d.G → ℂ} (hθ : θ ∈ QC d χ)
     {ω' : Set ↥(d.restrictFix x hx).G} (hω'o : IsOpen ω') (hω'c : IsClosed ω')

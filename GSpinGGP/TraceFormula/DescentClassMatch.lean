@@ -10,8 +10,8 @@ import GSpinGGP.TraceFormula.ParIndClass
 # Class matching and exact weight identity for semisimple descent
 
 Group-theoretic matching of `Γ`-torus classes and Weyl weights for the semisimple descent of
-`m_{geom,s}` (Thesis Prop 12.1.1(i); BP Astérisque 418, §11.2, (11.2.10)–(11.2.11);
-Waldspurger 2010, §§7–8):
+`m_{geom,s}` (Thesis Prop 12.1.1(i), (12.1.7); BP Astérisque 418, §11.2, (11.2.11);
+Waldspurger 2010, §8.3, Lemme 8.3):
 
 * **Uniqueness and density near `1`**: `eq_and_eq_of_map_fixMap_sup_eq` recovers `(T', S)` from
   `μ(T') ⊔ S`; `exists_isGammaElt_torusOf_eq_mem_nhds_one` shows every `Γ`-torus meets every
@@ -24,7 +24,7 @@ Waldspurger 2010, §§7–8):
   action `pmAct` of `C_x = N^±(x)/Z(x)` preserving fibres and Weyl cardinalities.
 * **Exact weight identity**: for every `c ∈ GammaClass d` and `q ∈ T/A` with `out q ∈ T_♮` and
   `diag (out q) ∈ Ω`, an explicit bijection
-  `C_x × W'(T'_1) × W_{T_x}(S_1) ≃ {(p, w) ∈ F_c × W(T) | q ∈ P(w, p)}`
+  `C_x × W'(T'_1) × W_{T_x}(S_1) ≃ {(p, w) ∈ F_c × W(T) | q ∈ P(g_p, w)}`
   (`equiv_pmQuot_prod_weyl_of_mem_descentPiece`), yielding the pointwise partition-of-unity identity
   `sum_weight_descentPiece_eq_one` with exact constant `|C_x|⁻¹`.
 -/
@@ -201,82 +201,6 @@ section TxClasses
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F] (d : GGPData F)
 
-/-- **Finitely many conjugates of `x` in `T_{u₀}`** for any `u₀ ∈ Γ(G,H)` and arbitrary
-`x ∈ GSpin(W)(F)` (generalizing `finite_conj_torusOf` by decoupling the torus generator `u₀`
-from the element `x` being conjugated). -/
-theorem finite_conj_in_torusOf {u₀ : ↥(GSpin d.QW)} (hu₀ : d.IsGammaElt u₀)
-    (x : ↥(GSpin d.QW)) :
-    {t : ↥(GSpin d.QW) | t ∈ d.torusOf u₀ ∧ ∃ g : ↥(GSpin (d.QW.baseChange (AlgebraicClosure F))),
-      g * bcGSpin d.QW x * g⁻¹ = bcGSpin d.QW t}.Finite := by
-  classical
-  set Kb := AlgebraicClosure F
-  set S := {t : ↥(GSpin d.QW) | t ∈ d.torusOf u₀ ∧
-    ∃ g : ↥(GSpin (d.QW.baseChange Kb)), g * bcGSpin d.QW x * g⁻¹ = bcGSpin d.QW t}
-  obtain ⟨n, e, f, hF, heq⟩ := exists_hypFrame_torusFbar u₀ hu₀
-  set U₀ : Module.End Kb (Kb ⊗[F] (Fin d.m → F)) :=
-    (specP _ (bcGSpin d.QW u₀) : Kb ⊗[F] (Fin d.m → F) →ₗ[Kb] Kb ⊗[F] (Fin d.m → F))
-  set X : Module.End Kb (Kb ⊗[F] (Fin d.m → F)) :=
-    (specP _ (bcGSpin d.QW x) : Kb ⊗[F] (Fin d.m → F) →ₗ[Kb] Kb ⊗[F] (Fin d.m → F))
-  set R : Set Kbˣ := {c | (minpoly Kb X).IsRoot (c : Kb)}
-  have hR : R.Finite :=
-    (Polynomial.finite_setOfPred_isRoot
-      (minpoly.ne_zero (Algebra.IsIntegral.isIntegral X))).preimage
-      Units.val_injective.injOn
-  have : Finite R := hR.to_subtype
-  have hscal : ∀ t ∈ S, ∃ τ : Fin n → R,
-      (∀ w ∈ Module.End.eigenspace U₀ 1, specP _ (bcGSpin d.QW t) w = w) ∧
-      ∀ i, specP _ (bcGSpin d.QW t) (e i) = ((τ i : Kbˣ) : Kb) • e i ∧
-        specP _ (bcGSpin d.QW t) (f i) = ((((τ i : Kbˣ))⁻¹ : Kbˣ) : Kb) • f i := by
-    rintro t ⟨ht, g, hg⟩
-    obtain ⟨hW, τ, hτ⟩ : specP _ (bcGSpin d.QW t) ∈ hypTorus (Module.End.eigenspace U₀ 1) e f :=
-      heq ▸ Subgroup.mem_map_of_mem _ (bcGSpin_mem_torusFbar ht)
-    have hmem : ∀ i, τ i ∈ R := fun i => by
-      have he : e i ≠ 0 := fun h0 => by
-        have := hF.polar_ef_self i; rw [h0, polar_zero_left] at this; exact zero_ne_one this
-      set v := specP _ g⁻¹ (e i)
-      have hv : v ≠ 0 := fun h0 => he (by
-        have := congrArg (specP _ g) h0
-        rw [map_zero, ← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one] at this
-        exact this)
-      have hXv : X v = ((τ i : Kbˣ) : Kb) • v := by
-        have h1 : specP _ g⁻¹ * specP _ (bcGSpin d.QW t) =
-            specP _ (bcGSpin d.QW x) * specP _ g⁻¹ := by
-          rw [← map_mul, ← map_mul, ← hg]; congr 1; group
-        have h2 := congrArg (fun φ => φ (e i)) h1
-        simp only [mul_apply_eq_comp, (hτ i).1, map_smul] at h2
-        exact h2.symm
-      exact Module.End.hasEigenvalue_iff_isRoot.mp
-        (Module.End.hasEigenvalue_of_hasEigenvector ⟨Module.End.mem_eigenspace_iff.mpr hXv, hv⟩)
-    exact ⟨fun i => ⟨τ i, hmem i⟩, hW, hτ⟩
-  set N := Module.finrank Kb (CliffordAlgebra (d.QW.baseChange Kb))
-  have hN : 0 < N := Module.finrank_pos
-  have hroots : {c : Kbˣ | (c : Kb) ^ N = 1}.Finite :=
-    ((Polynomial.finite_setOfPred_isRoot (Polynomial.X_pow_sub_C_ne_zero hN 1)).preimage
-      Units.val_injective.injOn).subset fun c (hc : (c : Kb) ^ N = 1) => by
-        simp [Polynomial.IsRoot.def, hc]
-  let fib : (Fin n → R) → Set ↥(GSpin (d.QW.baseChange Kb)) := fun τ =>
-    {u | ∃ t ∈ S, u = bcGSpin d.QW t ∧
-      ∀ i, specP _ u (e i) = ((τ i : Kbˣ) : Kb) • e i ∧
-        specP _ u (f i) = ((((τ i : Kbˣ))⁻¹ : Kbˣ) : Kb) • f i}
-  have hfib : ∀ τ, (fib τ).Finite := by
-    intro τ
-    rcases (fib τ).eq_empty_or_nonempty with h0 | ⟨u₀', t₀, ht₀, rfl, hτ₀⟩
-    · rw [h0]; exact Set.finite_empty
-    refine (hroots.image fun c => bcGSpin d.QW t₀ * scalarGSpin _ c).subset ?_
-    rintro _ ⟨t, ht, rfl, hτ⟩
-    obtain ⟨-, hW₀, -⟩ := hscal t₀ ht₀
-    obtain ⟨-, hW, -⟩ := hscal t ht
-    have hP : specP _ (bcGSpin d.QW t) = specP _ (bcGSpin d.QW t₀) :=
-      LinearEquiv.toLinearMap_injective (hF.eq_of_scale (t := fun i => (τ i : Kbˣ))
-        (fun w hw => hW w hw) hτ (fun w hw => hW₀ w hw) hτ₀)
-    obtain ⟨c, hc, htc⟩ := exists_pow_eq_one_of_conj_of_specP_eq (x := x) ht.2 ht₀.2 hP
-    exact ⟨c, hc, htc⟩
-  refine Set.Finite.of_finite_image ?_ (bcGSpin_injective d.QW).injOn
-  refine (Set.finite_iUnion hfib).subset ?_
-  rintro _ ⟨t, ht, rfl⟩
-  obtain ⟨τ, -, hτ⟩ := hscal t ht
-  exact Set.mem_iUnion.mpr ⟨τ, t, ht, rfl, hτ⟩
-
 /-- The `Γ`-tori `S ≤ T_x` that meet `U` in their regular set `S_♮`. -/
 def TxGammaTorus (x : ↥(GSpin d.QW)) (U : Set ↥(GSpin d.QW)) : Type _ :=
   {S : Subgroup ↥(GSpin d.QW) // S ≤ d.torusOf x ∧ ∃ u ∈ U, d.IsGammaElt u ∧ d.torusOf u = S}
@@ -381,12 +305,6 @@ def txWeylCardOf (x : ↥(GSpin d.QW)) (S : Subgroup ↥(GSpin d.QW)) : ℕ :=
 /-- `|W_{T_x}(S)|` for a class in `TxGammaClass d x U`. -/
 def txWeylCard (x : ↥(GSpin d.QW)) (U : Set ↥(GSpin d.QW)) (cl : d.TxGammaClass x U) : ℕ :=
   d.txWeylCardOf x (Quot.out cl).val
-
-/-- The Weyl group `W(T) = N_{GSpin(W)}(T) / Z_{GSpin(W)}(T)`. -/
-abbrev WeylQuot (T : Subgroup ↥(GSpin d.QW)) : Type _ :=
-  ↥(Subgroup.normalizer (T : Set ↥(GSpin d.QW))) ⧸
-    (Subgroup.centralizer (T : Set ↥(GSpin d.QW))).subgroupOf
-      (Subgroup.normalizer (T : Set ↥(GSpin d.QW)))
 
 /-- `W_{T_x}(S)` injects into `W(S)`. -/
 theorem txWeylQuot_injective (x : ↥(GSpin d.QW)) (S : Subgroup ↥(GSpin d.QW)) :
@@ -621,9 +539,9 @@ end TxClasses
 
 /-! ## 3. The class map `descentClassMap`, `pmTwist`, and the `C_x`-action -/
 
-section ClassMapAndPmAction
+section PmTwistLocal
 
-variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
+variable {F : Type} [NontriviallyNormedField F] [LocalField F]
 variable (d : GGPData F) {x : ↥(GSpin d.QW)} (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
 
 private theorem pmNormalizer_pres_fixIsoW (g : ↥(d.pmNormalizer x))
@@ -669,6 +587,20 @@ theorem pmTwist_mul (k₁ k₂ : ↥(d.pmNormalizer x)) (a : ↥(GSpin (d.restri
     d.pmTwist hx (k₁ * k₂) a = d.pmTwist hx k₁ (d.pmTwist hx k₂ a) :=
   GSpin.map_injective _ _ (by
     rw [d.map_pmTwist, d.map_pmTwist, d.map_pmTwist]; simp [Subgroup.coe_mul]; group)
+
+/-- Conjugating a `d'`-torus by `k ∈ N^±(x)` via `pmTwist` preserves `|W'(T')|`. -/
+theorem weylCardOf_map_pmTwist (k : ↥(d.pmNormalizer x))
+    (T' : Subgroup ↥(GSpin (d.restrictFix x hx).QW)) :
+    weylCardOf (d.restrictFix x hx) (T'.map (d.pmTwist hx k).toMonoidHom) =
+      weylCardOf (d.restrictFix x hx) T' :=
+  Subgroup.relIndex_centralizer_normalizer_map_equiv T' (d.pmTwist hx k)
+
+end PmTwistLocal
+
+section ClassMapAndPmAction
+
+variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
+variable (d : GGPData F) {x : ↥(GSpin d.QW)} (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
 
 theorem isGammaElt_pmTwist_iff (k : ↥(d.pmNormalizer x))
     (y' : ↥(GSpin (d.restrictFix x hx).QW)) :
@@ -716,13 +648,6 @@ theorem exists_pmTwist_eq_conj_of_mem_centralizer
           GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg y' *
           (GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg a')⁻¹ := by
         rw [hcomm, mul_inv_cancel_right]
-
-/-- Conjugating a `d'`-torus by `k ∈ N^±(x)` commutes with `μ` and preserves `|W'(T')|`. -/
-theorem weylCardOf_map_pmTwist (k : ↥(d.pmNormalizer x))
-    (T' : Subgroup ↥(GSpin (d.restrictFix x hx).QW)) :
-    weylCardOf (d.restrictFix x hx) (T'.map (d.pmTwist hx k).toMonoidHom) =
-      weylCardOf (d.restrictFix x hx) T' :=
-  Subgroup.relIndex_centralizer_normalizer_map_equiv T' (d.pmTwist hx k)
 
 /-- **The descent class map `Φ : GammaClass d' × TxGammaClass d x U → GammaClass d`**,
 sending `([T'], [S])` to `[μ(T') ⊔ S]`. -/
@@ -1490,7 +1415,7 @@ private lemma exists_pmNormalizer_map_sup {d : GGPData F} {x : ↥(GSpin d.QW)}
     rw [hstep1, map_conj_fixMap_mul_sup hx _ _ hS₁le a_r t_r.property, ← ha_r, ← ht_r]
     rfl
 
-private lemma map_conj_normalizer_eq {G : Type*} [Group G] (H : Subgroup G)
+theorem map_conj_normalizer_eq {G : Type*} [Group G] (H : Subgroup G)
     (n : ↥(Subgroup.normalizer (H : Set G))) :
     H.map (MulAut.conj n.val).toMonoidHom = H := by
   ext y
