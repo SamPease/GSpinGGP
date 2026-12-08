@@ -31,6 +31,9 @@ Here `u` need not be regular in its torus (`u ∉ Γ(G,H)` is allowed). Put `�
 * `isSS_comp_fixAmb`: semisimplicity splits along `𝔪₁ ⊕ 𝔪₂` (`isSS_of_isSS_add_of_jordan`).
 * `bilin_orth_fixAmb`, `restrictForm_lieOrthFixAmb_nondegenerate`: `𝔪₁ ⊥ 𝔪₂`, and the trace form is
   nondegenerate on `𝔪₂`.
+* `forall_bilin_orth_fixAmb`, `forall_isSS_comp_fixAmb`,
+  `exists_isOrbitMeasure_isJHat_lieMapFixAmb`, `eventually_conj_eq_orbitMap_lieCentralizer`: the inputs of the orbit-measure and `ĵ` product
+  formulas for `IsIdealSum`, stated for `lieMapFixAmb`.
 
 For `u ∈ Γ(G,H)` the summand `𝔪₂` is central in `𝔥` (`centralSummand_fixAmb`); for general
 semisimple `u` it is a Lie algebra in its own right, acting on `(W'_x)^⊥` (Thesis §12.1;
@@ -38,7 +41,7 @@ Beuzart-Plessis, Astérisque 418, §11.2: the centralizer of a semisimple elemen
 group is a product).
 -/
 
-open CliffordAlgebra
+open CliffordAlgebra Topology
 
 namespace GSpinGGP
 
@@ -158,6 +161,31 @@ theorem exists_isRegularSS_lieCentralizer (d : GGPData F) (x : ↥d.G)
   have := congrArg Subtype.val
     (hab.trivial (⟨a, hsub a a.property⟩ : ↥(lieCentralizer d.lie _)) ⟨b, hsub b b.property⟩)
   exact this
+
+/-- **Conjugates near `1` are chart points in `𝔤_g`** (`eventually_conj_eq_orbitMap` for
+`(G_g, 𝔤_g)`), in the form of the hypothesis `hsurj` of the orbit-measure product formulas. -/
+theorem eventually_conj_eq_orbitMap_lieCentralizer (d : GGPData F) (g : d.ambientˣ) :
+    ∀ X : ↥(lieCentralizer d.lie (g : d.ambient)), ∀ C : Submodule F
+      ↥(lieCentralizer d.lie (g : d.ambient)),
+      IsCompl C (LinearMap.ker (LieAlgebra.ad F ↥(lieCentralizer d.lie (g : d.ambient)) X)) →
+      ∀ U ∈ 𝓝 (0 : d.ambient), ∀ᶠ k : ↥(grpCentralizer d.G g) in 𝓝 1, ∃ Y : ↥C,
+        ((Y : ↥(lieCentralizer d.lie (g : d.ambient))) : d.ambient) ∈ U ∧
+        ((k : d.ambientˣ) : d.ambient) * (X : d.ambient) *
+            (((k : d.ambientˣ)⁻¹ : d.ambientˣ) : d.ambient) =
+          orbitMap F (X : d.ambient)
+            ((Y : ↥(lieCentralizer d.lie (g : d.ambient))) : d.ambient) := by
+  have hexpG : ∀ᶠ Y in 𝓝 (0 : d.ambient), Y ∈ d.lie →
+      ∃ g ∈ d.G, (g : d.ambient) = expA F Y := by
+    filter_upwards [eventually_expA_mem_G d] with Y hY hYl
+    obtain ⟨g, hg⟩ := hY hYl
+    exact ⟨g, g.property, hg⟩
+  have hlogG : ∀ᶠ Y in 𝓝 (0 : d.ambient), ∀ g ∈ d.G,
+      (g : d.ambient) = expA F Y → Y ∈ d.lie := by
+    filter_upwards [eventually_mem_lie_of_expA_mem d] with Y hY g hg hgY
+    exact hY ⟨g, hg⟩ hgY
+  exact fun X C hC U hU => eventually_conj_eq_orbitMap F
+    (eventually_expA_mem_grpCentralizer hexpG g)
+    (eventually_mem_lieCentralizer_of_expA_mem hlogG g) X C hC hU
 
 variable (d : GGPData F) {x : ↥(GSpin d.QW)} (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
 
@@ -556,6 +584,40 @@ theorem restrictForm_lieOrthFixAmb_nondegenerate
   (d.isIdealSum_fixAmb hx hxss h' hu hfu huss hcent hss).restrictForm_nondegenerate_right
     (fun _ ha _ hc => d.bilin_orth_fixAmb hx h' u ha hc)
     (restrictForm_lieCentralizer_nondegenerate d _ (d.isSS_fixEmbed_mul_of_isSS hx h' hfu huss hss))
+
+/-- `𝔪₁ ⊥ 𝔪₂` (`bilin_orth_fixAmb`) in the form of the hypothesis `horth` of the product
+formulas. -/
+theorem forall_bilin_orth_fixAmb (h' : ↥(d').G) (u : ↥(GSpin d.QW)) :
+    ∀ a ∈ d.lieMapFixAmb hx h', ∀ c ∈ d.lieOrthFixAmb hx h' u,
+      d.bilin a c = 0 ∧ d.bilin c a = 0 :=
+  fun _ ha _ hc => d.bilin_orth_fixAmb hx h' u ha hc
+
+/-- `isSS_comp_fixAmb` in the form of the hypothesis `hss` of the product formulas. -/
+theorem forall_isSS_comp_fixAmb (h' : ↥(d').G) {u : ↥(GSpin d.QW)} (hu : u ∈ d.torusOf x)
+    (hfu : fixedSub u = fixedSub x)
+    (hcent : ∀ g : ↥d.G, g * (d.fixEmbed hx h' * d.diag u) = (d.fixEmbed hx h' * d.diag u) * g →
+      g * d.diag x = d.diag x * g)
+    (hss : IsSS F (((h' : ↥(d').G) : (d').ambientˣ) : (d').ambient)) :
+    ∀ a ∈ d.lieMapFixAmb hx h', ∀ c ∈ d.lieOrthFixAmb hx h' u, IsSS F (a + c) →
+      IsSS F a ∧ IsSS F c :=
+  fun _ ha _ hc hac => d.isSS_comp_fixAmb hx h' hu hfu hcent hss ha hc hac
+
+/-- **Orbit measures and `ĵ` on `𝔪₁`** (`exists_isOrbitMeasure_isJHat_map_fixAmb_of_isSS`, for
+`lieMapFixAmb`). -/
+theorem exists_isOrbitMeasure_isJHat_lieMapFixAmb (ψ : NontrivialAddChar F)
+    (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) (h' : ↥(d').G)
+    {u : ↥(GSpin d.QW)} (hfu : fixedSub u = fixedSub x)
+    (huss : IsSS F ((u : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+    (hcent : ∀ g : ↥d.G, g * (d.fixEmbed hx h' * d.diag u) = (d.fixEmbed hx h' * d.diag u) * g →
+      g * d.diag x = d.diag x * g)
+    (hss : IsSS F (((h' : ↥(d').G) : (d').ambientˣ) : (d').ambient))
+    (O : NilOrbit (grpCentralizer d.G ((d.fixEmbed hx h' * d.diag u : ↥d.G) : d.ambientˣ))
+      (d.lieMapFixAmb hx h')) :
+    (∃ μ, IsOrbitMeasure (grpCentralizer d.G ((d.fixEmbed hx h' * d.diag u : ↥d.G) : d.ambientˣ))
+        (d.lieMapFixAmb hx h') d.bilin ψ O μ) ∧
+      ∃ j, IsJHat (grpCentralizer d.G ((d.fixEmbed hx h' * d.diag u : ↥d.G) : d.ambientˣ))
+        (d.lieMapFixAmb hx h') d.bilin ψ O j :=
+  d.exists_isOrbitMeasure_isJHat_map_fixAmb_of_isSS hx ψ hxss h' hfu huss hcent hss O
 
 end GGPData
 
