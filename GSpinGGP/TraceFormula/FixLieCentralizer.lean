@@ -434,10 +434,11 @@ theorem exists_mem_lieCentralizer_fixAmb_sub (h' : ↥(d.restrictFix x hx).G) {u
       map_mem_gspin_of_isNondeg _ (d.restrictFix x hx).nondeg_QV (mem_lieCentralizer.mp hY).1.2⟩
   exact ⟨Y, hY, d.lie.sub_mem hXl hΦY, hYb, hYu⟩
 
-/-- `fixEmbed(h') · diag u = Φ(h') · diag u` is semisimple for semisimple `h'` and `u ∈ Γ(G,H)`
+/-- `fixEmbed(h') · diag u = Φ(h') · diag u` is semisimple for semisimple `h'` and semisimple `u`
 fixing `W'_x` pointwise: a product of commuting semisimple elements. -/
-theorem isSS_fixEmbed_mul (h' : ↥(d.restrictFix x hx).G) {u : ↥(GSpin d.QW)}
-    (hfu : fixedSub u = fixedSub x) (huΓ : d.IsGammaElt u)
+theorem isSS_fixEmbed_mul_of_isSS (h' : ↥(d.restrictFix x hx).G) {u : ↥(GSpin d.QW)}
+    (hfu : fixedSub u = fixedSub x)
+    (huss : IsSS F ((u : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
     (hss' : IsSS F (((h' : ↥(d.restrictFix x hx).G) : (d.restrictFix x hx).ambientˣ) :
       (d.restrictFix x hx).ambient)) :
     IsSS F (((d.fixEmbed hx h' * d.diag u : ↥d.G) : d.ambientˣ) : d.ambient) := by
@@ -448,7 +449,15 @@ theorem isSS_fixEmbed_mul (h' : ↥(d.restrictFix x hx).G) {u : ↥(GSpin d.QW)}
     rw [Subgroup.coe_mul, Units.val_mul]; rfl
   have hcu : Commute (Φ a) uu := (d.commute_fixAmb_of_fixedSub_le hx hfu.ge a).symm
   rw [hcoe]
-  exact isSS_mul_of_commute hcu (isSS_algHom Φ hss') (isSS_diag_of_isSS d huΓ.1)
+  exact isSS_mul_of_commute hcu (isSS_algHom Φ hss') (isSS_diag_of_isSS d huss)
+
+/-- `isSS_fixEmbed_mul_of_isSS` for `u ∈ Γ(G,H)`. -/
+theorem isSS_fixEmbed_mul (h' : ↥(d.restrictFix x hx).G) {u : ↥(GSpin d.QW)}
+    (hfu : fixedSub u = fixedSub x) (huΓ : d.IsGammaElt u)
+    (hss' : IsSS F (((h' : ↥(d.restrictFix x hx).G) : (d.restrictFix x hx).ambientˣ) :
+      (d.restrictFix x hx).ambient)) :
+    IsSS F (((d.fixEmbed hx h' * d.diag u : ↥d.G) : d.ambientˣ) : d.ambient) :=
+  d.isSS_fixEmbed_mul_of_isSS hx h' hfu huΓ.1 hss'
 
 /-- **Regularity transfers from `G'_x` to `G` at `fixEmbed(h') · diag u`**: for `u ∈ Γ(G,H) ∩ T_x`
 with `W'_u = W'_x`, if `G_g ⊆ G_x` at `g = fixEmbed(h') · diag u` and `h'` is regular semisimple

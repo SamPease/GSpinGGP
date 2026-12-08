@@ -109,6 +109,7 @@ import GSpinGGP.Foundations.CommutantSquarefree
 import GSpinGGP.Foundations.CyclicCommutant
 import GSpinGGP.Foundations.DetIntegrability
 import GSpinGGP.Foundations.JordanAlgebra
+import GSpinGGP.Foundations.JordanSum
 import GSpinGGP.Foundations.InducedOrbit
 import GSpinGGP.Foundations.SemisimpleRank
 import GSpinGGP.Foundations.JointCentralizer
@@ -347,6 +348,8 @@ import GSpinGGP.TraceFormula.WeightedOrbital
 import GSpinGGP.TraceFormula.RegularCentralizer
 import GSpinGGP.TraceFormula.Analytic
 import GSpinGGP.TraceFormula.FixCentralSummand
+import GSpinGGP.TraceFormula.FixCentralizerProduct
+import GSpinGGP.TraceFormula.DescentSplit
 import GSpinGGP.TraceFormula.FixGerm
 import GSpinGGP.TraceFormula.FixTorusIntegral
 import GSpinGGP.TraceFormula.FixLieCentralizer
