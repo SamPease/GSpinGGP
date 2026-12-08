@@ -64,13 +64,15 @@ As of November 2026:
   groups (see below), plus some smaller lemmas. A `sorry` is a step this project still owes.
 - Results from the literature are assumed as `axiom`s in `GSpinGGP/Literature/`, each with a
   docstring citing its source; they are where the formalization stops, and are not meant to be
-  proved here. `local_ggp` uses 32 of the 40. All of them enter through its non-archimedean case
-  `local_ggp_of_isUltrametricDist`. The other eight are `exists_iwasawaPair_xi_sq_integrable`
+  proved here. `local_ggp` uses 32 of the 41. All of them enter through its non-archimedean case
+  `local_ggp_of_isUltrametricDist`. The other nine are `exists_iwasawaPair_xi_sq_integrable`
   (Waldspurger 2003, Lemme II.1.5), intended as an input of the estimates of Thesis Ch. 8 and 10;
   `bp_sqrt_weylDiscLie_mul_locallyBounded` (Beuzart-Plessis, Prop 4.1.1(ii), Lie-algebra half),
   `bp_prop_4_6_1_i` (Beuzart-Plessis, Prop 4.6.1(i), scaling decomposition of Lie
-  quasi-characters), and `bp_prop_4_1_1_i_jHat` (Beuzart-Plessis, Prop 4.1.1(i), that `ĵ(O, ·)`
-  is a quasi-character on `𝔤(F)`), inputs of the Lie-algebra step of Thesis Prop 12.1.1(i);
+  quasi-characters), `bp_prop_4_1_1_i_jHat` (Beuzart-Plessis, Prop 4.1.1(i), that `ĵ(O, ·)`
+  is a quasi-character on `𝔤(F)`), and `bp_eq_3_4_6_gspin` (Beuzart-Plessis, (3.4.6), vanishing of
+  the regular nilpotent Fourier transform sum off the quasi-split Cartan, stated without proof in
+  its source), inputs of the Lie-algebra step of Thesis Prop 12.1.1(i);
   `hc_character_exists_admissible_levi`, `hc_character_isQuasiCharacter_admissible_levi` and
   `germ_unique_levi` (Harish-Chandra's character theorems and uniqueness of germs for a Levi
   subgroup of `G`), intended as inputs of Thesis Lemma 7.3.1; and `hc_exists_isOrbitMeasure_isJHat`
@@ -94,7 +96,7 @@ As of November 2026:
   stated without proof in their sources).
   A *derived* axiom is a short, explicit combination of such statements, or a printed statement
   whose hypotheses are checked for our object in the docstring only; the docstring quotes the
-  ingredients and gives the steps. 24 of the 40 are derived (`scripts/derived-axioms.txt`).
+  ingredients and gives the steps. 25 of the 41 are derived (`scripts/derived-axioms.txt`).
   They are the three on Galois cohomology (applied to groups of `F̄`-points whose description as algebraic
   groups, and for Kottwitz's lemma as a fundamental maximal torus, is argued in the docstring);
   `jantzen_finrank_soCentMat_ge` (four statements of Jantzen combined);
@@ -129,6 +131,12 @@ As of November 2026:
   to `𝔤 = gspin(W) × gspin(V)` for one fixed additive character `ψ`; the identifications between
   BP's `ĵ(O, ·)` / `QC(𝔤(F))` and our `jHat` / `IsLieQuasiCharacter` are checked in the docstring;
   restriction to `𝔤⁰` and independence of `ψ` are proved in `TraceFormula/LieJHatQC.lean`);
+  `bp_eq_3_4_6_gspin` (BP's (3.4.6), second branch, stated without proof and without citation in
+  BP §3.4 via `i_{T_qd}^G(1) = ∑_{O ∈ Nil_reg(𝔤)} ĵ(O, ·)`, integrated against a test function via
+  BP §1.8 and specialized to a split odd `GSpin(U, Q)` on `gspin Q` with split Cartan
+  `splitCartanGSpin Q w k`; descent to `soSub Q`, the characteristic-polynomial non-splitting
+  criterion, and the deduction of a split family from `(NilReg ...).Nonempty` are proved in
+  `GGP/SplitCartanOdd.lean` and `TraceFormula/OddFactorVanish.lean`);
   `weyl_integration_exists` (the Weyl integration formula as printed by Beuzart-Plessis, without
   proof, for connected reductive groups, for some Haar measures on the maximal tori, together with
   the finiteness of each torus term of its right side for `|f|`, which is the formula for `|f|`

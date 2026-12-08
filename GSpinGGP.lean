@@ -444,3 +444,6 @@ import GSpinGGP.TraceFormula.LieTorusSplit
 import GSpinGGP.TraceFormula.LieEndStep
 import GSpinGGP.Literature.BPJHatQuasiCharacter
 import GSpinGGP.TraceFormula.LieJHatQC
+import GSpinGGP.GGP.SplitCartanOdd
+import GSpinGGP.Literature.BPRegNilVanish
+import GSpinGGP.TraceFormula.OddFactorVanish
