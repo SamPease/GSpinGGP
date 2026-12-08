@@ -15,7 +15,7 @@ embeddings `j_W`, `j_V` of an arbitrary Levi embedding (`IsLeviEmbedding`,
 `exists_flagLeviDatum_ncard_relConjClasses`) the two isometric embeddings `j_V ∘ (W̃ ⊆ Ṽ)` and
 `(W ⊆ V) ∘ j_W` of `W̃` into `V` differ by `P(v)`, `v ∈ GSpin(V)` (`exists_specPIso_comp_eq`); the
 flag Levi datum `L.conjV v` is then normalized, and conjugation by `(1, v⁻¹)` carries its
-witness back to `L` at the point `p = (C(j_W) t, C(j_V)(t))` (the representative of `ι(diag' t)`
+witness back to `L` at the point `p = (C(j_W) t, C(j_V)(incl' t))` (the representative of `ι(diag' t)`
 in `M`).  The statement is then for any representative `m p m⁻¹` (`m ∈ M`) of the `M(F)`-class of
 `p` and any `g ∈ G(F)` with `g · diag(μ t) · g⁻¹ = m p m⁻¹`: the set `g O_{μ t} g⁻¹` does not depend
 on `g` (`conjAd_image_nilOrbitSet_eq_of_conj_eq`), as in Waldspurger, arXiv 0904.0314, §2.3, p. 15.
@@ -126,7 +126,9 @@ pp. 15–17).  Here `μ = C(j_W)`, `Φ(X) = (C(j_W) X_W, C(j_V) X_V)`, `p = Φ(d
 representative of `ι(diag' t)` in `M`, `y = m p m⁻¹` with `m ∈ M`, and `g ∈ G(F)` is any element
 with `g · diag(μ t) · g⁻¹ = y`.  The facts `hE` (some regular orbit of `𝔩_y` induces
 `g O_{μ t} g⁻¹`) and `hU` (the `𝔩_y`-parts of two elements of `g O_{μ t} g⁻¹ ∩ (𝔩_y + 𝔲_y)` are
-`M_y`-conjugate) are those of Waldspurger, p. 17, taken as hypotheses.
+`M_y`-conjugate) are those of Waldspurger, p. 17, taken as hypotheses; there `hE` is stated
+without proof and `hU` is proved.  They follow from the same statements for every regular orbit
+of `𝔤_y` (`conjAd_image_nilOrbitSet_of_forall_nilReg`).
 
 Proof: `j_V ∘ (W̃ ⊆ Ṽ) = P(v)⁻¹ ∘ (W ⊆ V) ∘ j_W` for some `v ∈ GSpin(V)`
 (`exists_specPIso_comp_eq`); `orbitChoice_levi_witness` applies to the normalized datum

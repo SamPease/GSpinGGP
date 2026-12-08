@@ -1832,6 +1832,19 @@ theorem exists_isFull [FiniteDimensional K V] (Q : QuadraticForm K V) :
     fun u hu => hUi u ((Submodule.span_le.mpr (by rintro _ ⟨j, rfl⟩; exact (b j).2)) hu)
   exact ⟨ofFamily _ hv hiso, isFull_ofFamily rfl⟩
 
+/-- The trivial isotropic flag `0` (`len = 0`); its stabilizer is the whole group. -/
+def bot (Q : QuadraticForm K V) : IsotropicFlag Q where
+  len := 0
+  sub _ := ⊥
+  sub_zero := rfl
+  strictMono i j h := by
+    have hi := i.2
+    have hj := j.2
+    rw [Fin.lt_def] at h
+    omega
+  isotropic _ u hu := by
+    rw [(Submodule.mem_bot K).1 hu]; exact map_zero _
+
 end IsotropicFlag
 
 /-- The parabolic subgroup `P_F ⊆ GSpin(V)`: the stabilizer of every member of the flag
