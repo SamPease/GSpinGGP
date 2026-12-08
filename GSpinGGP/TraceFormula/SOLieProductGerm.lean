@@ -7,6 +7,7 @@ import GSpinGGP.TraceFormula.JHatIdealSumFactor
 import GSpinGGP.TraceFormula.SOVGermUnique
 import GSpinGGP.TraceFormula.CThetaTransport
 import GSpinGGP.TraceFormula.W1InputLie
+import TauCeti.Algebra.BigOperators.Finprod
 
 /-!
 # Local expansions of tensor products on `so(W) ⊕ so(V)`
@@ -39,57 +40,6 @@ attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativ
 set_option linter.style.haveILetI false
 
 namespace GSpinGGP
-
-
-/-! ## The zero orbit on an abelian Lie algebra -/
-
-section ZeroOrbit
-
-variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {A : Type*} [Ring A] [Algebra F A]
-  [TopologicalSpace A] [Module.Finite F A] [IsModuleTopology F A]
-
-/-- **`ĵ(0, X) = 1` at regular semisimple `X`**, when `b|_𝔤` is nondegenerate and `𝔤_reg` is
-open: the constant `1` represents `f ↦ f̂(0)` (`isJHat_zeroOrbit_one`), and two representatives
-agree on the open regular set (`eqOn_of_isJHat`). -/
-theorem jHat_zeroOrbit_eq_one_of_isRegularSS_of_isOpen (G : Subgroup Aˣ) (𝔤 : LieSubalgebra F A)
-    (b : LinearMap.BilinForm F A) (ψ : NontrivialAddChar F)
-    (hnd : (restrictForm 𝔤 b).Nondegenerate) (hopen : IsOpen {Y : ↥𝔤 | IsRegularSS 𝔤 (Y : A)})
-    {X : A} (hX : X ∈ 𝔤) (hXr : IsRegularSS 𝔤 X) :
-    jHat G 𝔤 b ψ (HypVAux.zeroOrbit G 𝔤) X = 1 := by
-  obtain ⟨_, _, _, _, _⟩ := lieSubalgebra_topology 𝔤
-  haveI := isModuleTopology_lieSubalgebra 𝔤
-  haveI := t2Space_of_moduleTopology F A
-  haveI := isTopologicalAddGroup_lieSubalgebra 𝔤
-  have hsd := isSelfDual_selfDualHaar_of_nondegenerate 𝔤 hnd ψ
-  haveI := hsd.1
-  have hj1 : IsJHat G 𝔤 b ψ (HypVAux.zeroOrbit G 𝔤) (fun _ => 1) :=
-    HypVAux.isJHat_zeroOrbit_one G 𝔤 b ψ
-  have hex : ∃ j, IsJHat G 𝔤 b ψ (HypVAux.zeroOrbit G 𝔤) j := ⟨_, hj1⟩
-  unfold jHat
-  rw [dite_eq_left hex, dite_eq_left hX]
-  exact eqOn_of_isJHat hsd hex.choose_spec hj1 hopen le_rfl
-    (show (⟨X, hX⟩ : ↥𝔤) ∈ {Y : ↥𝔤 | IsRegularSS 𝔤 (Y : A)} from hXr)
-
-omit [PAdicField F] [TopologicalSpace A] [Module.Finite F A] [IsModuleTopology F A] in
-/-- **On an abelian `𝔤` the zero orbit is regular**: every centralizer is `𝔤`, so
-`rank 𝔤 = dim 𝔤 = dim 𝔤_0`. -/
-theorem zeroOrbit_mem_nilReg_of_isLieAbelian {G : Subgroup Aˣ} {𝔤 : LieSubalgebra F A}
-    (hG : ∀ g ∈ G, ∀ Y ∈ 𝔤, (g : A) * Y * (↑g⁻¹ : A) ∈ 𝔤) (hab : IsLieAbelian 𝔤) :
-    HypVAux.zeroOrbit G 𝔤 ∈ NilReg G 𝔤 := by
-  refine (mk_mem_nilReg_iff hG _).mpr ?_
-  have hc : ∀ X : ↥𝔤, lieCentralizer 𝔤 (X : A) = 𝔤 := fun X => by
-    ext Y
-    rw [mem_lieCentralizer]
-    exact ⟨fun h => h.1, fun h => ⟨h, isLieAbelian_iff_forall_commute.mp hab _ X.2 _ h⟩⟩
-  refine ⟨zero_mem _, IsNilpotent.zero, ?_⟩
-  have hr : lieRank 𝔤 = Module.finrank F ↥𝔤 := by
-    have hf : ∀ X : ↥𝔤, Module.finrank F ↥(lieCentralizer 𝔤 (X : A)) = Module.finrank F ↥𝔤 :=
-      fun X => by rw [hc X]
-    unfold lieRank
-    simp only [hf, ciInf_const]
-  rw [hr, lieCentralizer_zero]
-
-end ZeroOrbit
 
 namespace LuoDatum
 
@@ -876,17 +826,6 @@ theorem isRegularSS_comp_of_isRegularSS {X Y : L.Amb} (hY : Y ∈ lieCentralizer
   have hreg := (h.isRegularSS_sumEquiv_iff L.isSS_of_isSS_add_centW_centV p).mp hp
   exact ⟨(L.isRegularSS_centW_iff p.1.2).mp hreg.1, (L.isRegularSS_centV_iff p.2.2).mp hreg.2⟩
 
-/-- `(∑ᶠ a, f a) (∑ᶠ b, g b) = ∑ᶠ (a, b), f a g b` for finitely supported `f`, `g`. -/
-theorem finsum_mul_finsum_prod {α β : Type*} {f : α → ℂ} {g : β → ℂ}
-    (hf : (Function.support f).Finite) (hg : (Function.support g).Finite) :
-    (∑ᶠ a, f a) * (∑ᶠ b, g b) = ∑ᶠ ab : α × β, f ab.1 * g ab.2 := by
-  have hfg : (Function.support fun ab : α × β => f ab.1 * g ab.2).Finite := by
-    refine (hf.prod hg).subset fun ab hab => ?_
-    simp only [Function.mem_support, ne_eq, mul_eq_zero, not_or] at hab
-    exact ⟨hab.1, hab.2⟩
-  rw [finsum_curry _ hfg, finsum_mul]
-  exact finsum_congr fun a => mul_finsum _ _
-
 /-- **Local expansion of a tensor** (Beuzart-Plessis, Astérisque 418, §4.1, for the product of
 the descent data of `so(W)` and `so(V)`): if `c_W` gives the local expansion of `θ_W` at `X_W`
 and `c_V` that of `θ_V` at `X_V`, then `(O_W + O_V) ↦ c_W(O_W) c_V(O_V)` gives the local
@@ -928,18 +867,8 @@ theorem hasGermExpansionLie_pureTensorLie (ψ : NontrivialAddChar F) (θW : ↥L
     rw [soProdEquiv_symm_fst, hZ, map_add]; rfl)
   have eV := expV (L.ofV (L.sndA Y)) hYω.2 hYp.2 hreg.2 (L.soProdEquiv.symm Z).2 (by
     rw [soProdEquiv_symm_snd, hZ, map_add]; rfl)
-  have sW : (Function.support fun O => cW O * jHat (lieGrpCentralizer L.SOW (L.compW X))
-      (lieCentralizer L.soW (L.compW X)) L.bW ψ O (L.ofW (L.fstA Y))).Finite :=
-    finW.subset fun O hO => by
-      simp only [Function.mem_support, ne_eq, mul_eq_zero, not_or] at hO
-      exact hO.1
-  have sV : (Function.support fun O => cV O * jHat (lieGrpCentralizer L.SOV (L.compV X))
-      (lieCentralizer L.soV (L.compV X)) L.bV ψ O (L.ofV (L.sndA Y))).Finite :=
-    finV.subset fun O hO => by
-      simp only [Function.mem_support, ne_eq, mul_eq_zero, not_or] at hO
-      exact hO.1
   change θW (L.soProdEquiv.symm Z).1 * θV (L.soProdEquiv.symm Z).2 = _
-  rw [eW, eV, finsum_mul_finsum_prod sW sV, ← finsum_comp_equiv (L.nilOrbitSum X)]
+  rw [eW, eV, TauCeti.finsum_mul_finsum, ← finsum_comp_equiv (L.nilOrbitSum X)]
   refine finsum_congr fun O => ?_
   dsimp only
   rw [Equiv.symm_apply_apply, L.jHat_nilOrbitSum ψ hX hss hopenW hopenV hJ O hY hYr]

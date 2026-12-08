@@ -37,8 +37,9 @@ the path of the main theorem meet the definitions in one instance.
   `locallyIntegrable_absF_det_adV_rpow` at `a = 0` for every `d` (`locallyIntegrable_det_adV_rpow_zero`;
   the conclusion of `bp_integrable_deltaGGP_rpow`, now proved from it, is also checked at `toyD`:
   `toyD_bp_integrable`); `exists_lie_descent` with `Ω = G` (`toyD_exists_lie_descent`).
-  `exists_good_nhd_of_not_nearCentral` and `mult_parInd_eq_mGeom` are vacuous there
-  (`toyD_isNearCentral`, `toyD_not_isTempIndData`).
+  `exists_good_nhd_of_diag_ell` and `mult_parInd_eq_mGeom` are vacuous there
+  (`toyD_specP_eq_one`: `x̄ = 1` for every `x`; `toyD_not_isTempIndData`), and so is the theorem
+  `exists_good_nhd_of_not_nearCentral` reduced to the former (`toyD_isNearCentral`).
   The conclusion of `prop_6_7_1_iii` (now proved) is also checked
   there (`toyD_prop_6_7_1_iii`).
   `LitTF.exists_isCompact_ellRegSet_modConjAG` (now proved) and `LitTF.exists_scuspSurjOn_nhd_ell`
@@ -260,6 +261,12 @@ theorem toyD_isNearCentral (c : ↥(𝕋).G) : IsNearCentral (𝕋) c := by
   intro U hU
   refine ⟨⟨c, by rw [toyD_AG_eq_top]; trivial⟩, 1, ?_⟩
   simpa using mem_of_mem_nhds hU
+
+/-- `exists_good_nhd_of_diag_ell` is vacuous at `toyD`: `GSpin(W)` is the scalars, so
+`x̄ = P(x) = 1` for every `x`. -/
+theorem toyD_specP_eq_one (x : ↥(GSpin (𝕋).QW)) : specP (𝕋).QW x = 1 := by
+  obtain ⟨c, rfl⟩ := toy_gspinW_mem_range x
+  exact specP_scalarGSpin_eq_one c
 
 /-- `mult_parInd_eq_mGeom` is vacuous at `toyD`: there is no proper parabolic. -/
 theorem toyD_not_isTempIndData (η : CentralCharOn (𝕋)) (D : (𝕋).ParIndData) :
