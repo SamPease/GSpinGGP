@@ -38,6 +38,56 @@ set_option linter.style.haveILetI false
 
 namespace GSpinGGP
 
+
+/-! ## The zero orbit on an abelian Lie algebra -/
+
+section ZeroOrbit
+
+variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {A : Type*} [Ring A] [Algebra F A]
+  [TopologicalSpace A] [Module.Finite F A] [IsModuleTopology F A]
+
+/-- **`ĵ(0, X) = 1` at regular semisimple `X`**, when `b|_𝔤` is nondegenerate and `𝔤_reg` is
+open: the constant `1` represents `f ↦ f̂(0)` (`isJHat_zeroOrbit_one`), and two representatives
+agree on the open regular set (`eqOn_of_isJHat`). -/
+theorem jHat_zeroOrbit_eq_one_of_isRegularSS_of_isOpen (G : Subgroup Aˣ) (𝔤 : LieSubalgebra F A)
+    (b : LinearMap.BilinForm F A) (ψ : NontrivialAddChar F)
+    (hnd : (restrictForm 𝔤 b).Nondegenerate) (hopen : IsOpen {Y : ↥𝔤 | IsRegularSS 𝔤 (Y : A)})
+    {X : A} (hX : X ∈ 𝔤) (hXr : IsRegularSS 𝔤 X) :
+    jHat G 𝔤 b ψ (HypVAux.zeroOrbit G 𝔤) X = 1 := by
+  obtain ⟨_, _, _, _, _⟩ := lieSubalgebra_topology 𝔤
+  haveI := isModuleTopology_lieSubalgebra 𝔤
+  haveI := t2Space_of_moduleTopology F A
+  haveI := isTopologicalAddGroup_lieSubalgebra 𝔤
+  have hsd := isSelfDual_selfDualHaar_of_nondegenerate 𝔤 hnd ψ
+  haveI := hsd.1
+  have hj1 : IsJHat G 𝔤 b ψ (HypVAux.zeroOrbit G 𝔤) (fun _ => 1) := HypVAux.isJHat_zeroOrbit_one G 𝔤 b ψ
+  have hex : ∃ j, IsJHat G 𝔤 b ψ (HypVAux.zeroOrbit G 𝔤) j := ⟨_, hj1⟩
+  unfold jHat
+  rw [dite_eq_left hex, dite_eq_left hX]
+  exact eqOn_of_isJHat hsd hex.choose_spec hj1 hopen le_rfl
+    (show (⟨X, hX⟩ : ↥𝔤) ∈ {Y : ↥𝔤 | IsRegularSS 𝔤 (Y : A)} from hXr)
+
+omit [PAdicField F] [TopologicalSpace A] [Module.Finite F A] [IsModuleTopology F A] in
+/-- **On an abelian `𝔤` the zero orbit is regular**: every centralizer is `𝔤`, so
+`rank 𝔤 = dim 𝔤 = dim 𝔤_0`. -/
+theorem zeroOrbit_mem_nilReg_of_isLieAbelian {G : Subgroup Aˣ} {𝔤 : LieSubalgebra F A}
+    (hG : ∀ g ∈ G, ∀ Y ∈ 𝔤, (g : A) * Y * (↑g⁻¹ : A) ∈ 𝔤) (hab : IsLieAbelian 𝔤) :
+    HypVAux.zeroOrbit G 𝔤 ∈ NilReg G 𝔤 := by
+  refine (mk_mem_nilReg_iff hG _).mpr ?_
+  have hc : ∀ X : ↥𝔤, lieCentralizer 𝔤 (X : A) = 𝔤 := fun X => by
+    ext Y
+    rw [mem_lieCentralizer]
+    exact ⟨fun h => h.1, fun h => ⟨h, isLieAbelian_iff_forall_commute.mp hab _ X.2 _ h⟩⟩
+  refine ⟨zero_mem _, IsNilpotent.zero, ?_⟩
+  have hr : lieRank 𝔤 = Module.finrank F ↥𝔤 := by
+    have hf : ∀ X : ↥𝔤, Module.finrank F ↥(lieCentralizer 𝔤 (X : A)) = Module.finrank F ↥𝔤 :=
+      fun X => by rw [hc X]
+    unfold lieRank
+    simp only [hf, ciInf_const]
+  rw [hr, lieCentralizer_zero]
+
+end ZeroOrbit
+
 namespace LuoDatum
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F] (L : LuoDatum F)
@@ -982,6 +1032,114 @@ theorem germLie_pureTensorLie (ψ : NontrivialAddChar F) (θW : ↥L.soW → ℂ
     dite_eq_left hexV, hu, Equiv.symm_apply_apply]
 
 end QuasiCharacter
+
+/-! ## Uniqueness of regular germs on `so(W)` and `so(V)` -/
+
+section Unique
+
+/-- The constant `1` on `so(W)` has the local expansion `ĵ(0, ·)` at a regular semisimple `X_W`
+(its centralizer `𝔱` is abelian and `ĵ(0, ·) = 1` on `𝔱_reg`). -/
+theorem hasGermExpansionLie_one_soW (ψ : NontrivialAddChar F) {Y : L.EndW} (hY : Y ∈ L.soW)
+    (hYr : IsRegularSS L.soW Y)
+    (hopen : IsOpen {Z : ↥(lieCentralizer L.soW Y) |
+      IsRegularSS (lieCentralizer L.soW Y) (Z : L.EndW)}) :
+    open Classical in
+    HasGermExpansionLie L.SOW L.soW L.bW ψ (fun _ => 1) Y
+      (fun O => if O = HypVAux.zeroOrbit _ _ then 1 else 0) := by
+  refine ⟨(Set.finite_singleton (HypVAux.zeroOrbit (lieGrpCentralizer L.SOW Y)
+      (lieCentralizer L.soW Y))).subset fun O hO => by
+        by_contra hne; exact hO (by simp [show O ≠ HypVAux.zeroOrbit _ _ from hne]),
+    Set.univ, Filter.univ_mem, fun Z _ hZc hZr _ _ => ?_⟩
+  rw [finsum_eq_single _ (HypVAux.zeroOrbit _ _) (fun O hO => by simp [hO])]
+  simp only [↓reduceIte, one_mul]
+  exact (jHat_zeroOrbit_eq_one_of_isRegularSS_of_isOpen _ _ _ ψ
+      (L.restrictForm_lieCentralizer_soW_nondegenerate hY hYr.1) hopen hZc hZr).symm
+
+/-- The constant `1` on `so(V)` has the local expansion `ĵ(0, ·)` at a regular semisimple `X_V`. -/
+theorem hasGermExpansionLie_one_soV (ψ : NontrivialAddChar F) {Y : L.EndV} (hY : Y ∈ L.soV)
+    (hYr : IsRegularSS L.soV Y)
+    (hopen : IsOpen {Z : ↥(lieCentralizer L.soV Y) |
+      IsRegularSS (lieCentralizer L.soV Y) (Z : L.EndV)}) :
+    open Classical in
+    HasGermExpansionLie L.SOV L.soV L.bV ψ (fun _ => 1) Y
+      (fun O => if O = HypVAux.zeroOrbit _ _ then 1 else 0) := by
+  refine ⟨(Set.finite_singleton (HypVAux.zeroOrbit (lieGrpCentralizer L.SOV Y)
+      (lieCentralizer L.soV Y))).subset fun O hO => by
+        by_contra hne; exact hO (by simp [show O ≠ HypVAux.zeroOrbit _ _ from hne]),
+    Set.univ, Filter.univ_mem, fun Z _ hZc hZr _ _ => ?_⟩
+  rw [finsum_eq_single _ (HypVAux.zeroOrbit _ _) (fun O hO => by simp [hO])]
+  simp only [↓reduceIte, one_mul]
+  exact (jHat_zeroOrbit_eq_one_of_isRegularSS_of_isOpen _ _ _ ψ
+      (L.restrictForm_lieCentralizer_soV_nondegenerate' hY hYr.1) hopen hZc hZr).symm
+
+/-- **Uniqueness of the regular coefficients of local expansions on `(SO(V), so(V), bV)`**, for
+every Luo datum, at the `V`-component `X_V` of a semisimple `X ∈ 𝔤` whose `W`-component `X_W` is
+regular semisimple in `so(W)`: two local expansions of `τ` at `X_V` agree on the regular
+nilpotent orbits. From Harish-Chandra's uniqueness on `𝔤` (`germLie_unique_SO`) for `1 ⊗ τ` at
+`X`, whose local expansions are `ĵ(0, ·) ⊗ c` (`hasGermExpansionLie_pureTensorLie`,
+`hasGermExpansionLie_one_soW`); the zero orbit of the abelian `so(W)_{X_W}` is regular.
+Hypotheses as for `jHat_nilOrbitSum`. -/
+theorem germLie_unique_SOV_of_isRegularSS (ψ : NontrivialAddChar F) (τ : ↥L.soV → ℂ)
+    {X : L.Amb} (hX : X ∈ L.lie) (hss : IsSS F X) (hXW : IsRegularSS L.soW (L.compW X))
+    (hopenW : IsOpen {Z : ↥(lieCentralizer L.soW (L.compW X)) |
+      IsRegularSS (lieCentralizer L.soW (L.compW X)) (Z : L.EndW)})
+    (hopenV : IsOpen {Z : ↥(lieCentralizer L.soV (L.compV X)) |
+      IsRegularSS (lieCentralizer L.soV (L.compV X)) (Z : L.EndV)})
+    (hJ : ∀ O : NilOrbit (lieGrpCentralizer L.Gbar X) (lieCentralizer L.lie X),
+      (∃ μ, IsOrbitMeasure (lieGrpCentralizer L.Gbar X) (lieCentralizer L.lie X) L.traceForm ψ O
+        μ) ∧ ∃ j, IsJHat (lieGrpCentralizer L.Gbar X) (lieCentralizer L.lie X) L.traceForm ψ O j)
+    (c c' : NilOrbit (lieGrpCentralizer L.SOV (L.compV X)) (lieCentralizer L.soV (L.compV X)) → ℂ)
+    (hc : HasGermExpansionLie L.SOV L.soV L.bV ψ τ (L.compV X) c)
+    (hc' : HasGermExpansionLie L.SOV L.soV L.bV ψ τ (L.compV X) c') :
+    ∀ O ∈ NilReg (lieGrpCentralizer L.SOV (L.compV X)) (lieCentralizer L.soV (L.compV X)),
+      c O = c' O := by
+  classical
+  have h₀ : HasGermExpansionLie L.SOW L.soW L.bW ψ (fun _ => 1) (L.compW X)
+      (fun O => if O = HypVAux.zeroOrbit (lieGrpCentralizer L.SOW (L.compW X))
+        (lieCentralizer L.soW (L.compW X)) then 1 else 0) :=
+    L.hasGermExpansionLie_one_soW ψ hX.1 hXW hopenW
+  have hC := L.hasGermExpansionLie_pureTensorLie ψ _ τ hX hss hopenW hopenV hJ h₀ hc
+  have hC' := L.hasGermExpansionLie_pureTensorLie ψ _ τ hX hss hopenW hopenV hJ h₀ hc'
+  intro O hO
+  have hz := zeroOrbit_mem_nilReg_of_isLieAbelian (L.conj_mem_soW_centralizer (L.compW X)) hXW.2
+  have hreg : L.nilOrbitSum X (HypVAux.zeroOrbit _ _, O) ∈ NilReg _ _ :=
+    (L.nilOrbitSum_mem_nilReg_iff X _).mpr ⟨hz, hO⟩
+  have h := germLie_unique_SO L L.isNondeg_QV ψ _ X hX hss _ _ hC hC' _ hreg
+  simpa only [Equiv.symm_apply_apply, ↓reduceIte, one_mul] using h
+
+/-- **Uniqueness of the regular coefficients of local expansions on `(SO(W), so(W), bW)`**, for
+every Luo datum, at the `W`-component of a semisimple `X ∈ 𝔤` whose `V`-component is regular
+semisimple in `so(V)` (`germLie_unique_SOV_of_isRegularSS` with the factors exchanged:
+`τ ⊗ 1`). -/
+theorem germLie_unique_SOW_of_isRegularSS (ψ : NontrivialAddChar F) (τ : ↥L.soW → ℂ)
+    {X : L.Amb} (hX : X ∈ L.lie) (hss : IsSS F X) (hXV : IsRegularSS L.soV (L.compV X))
+    (hopenW : IsOpen {Z : ↥(lieCentralizer L.soW (L.compW X)) |
+      IsRegularSS (lieCentralizer L.soW (L.compW X)) (Z : L.EndW)})
+    (hopenV : IsOpen {Z : ↥(lieCentralizer L.soV (L.compV X)) |
+      IsRegularSS (lieCentralizer L.soV (L.compV X)) (Z : L.EndV)})
+    (hJ : ∀ O : NilOrbit (lieGrpCentralizer L.Gbar X) (lieCentralizer L.lie X),
+      (∃ μ, IsOrbitMeasure (lieGrpCentralizer L.Gbar X) (lieCentralizer L.lie X) L.traceForm ψ O
+        μ) ∧ ∃ j, IsJHat (lieGrpCentralizer L.Gbar X) (lieCentralizer L.lie X) L.traceForm ψ O j)
+    (c c' : NilOrbit (lieGrpCentralizer L.SOW (L.compW X)) (lieCentralizer L.soW (L.compW X)) → ℂ)
+    (hc : HasGermExpansionLie L.SOW L.soW L.bW ψ τ (L.compW X) c)
+    (hc' : HasGermExpansionLie L.SOW L.soW L.bW ψ τ (L.compW X) c') :
+    ∀ O ∈ NilReg (lieGrpCentralizer L.SOW (L.compW X)) (lieCentralizer L.soW (L.compW X)),
+      c O = c' O := by
+  classical
+  have h₀ : HasGermExpansionLie L.SOV L.soV L.bV ψ (fun _ => 1) (L.compV X)
+      (fun O => if O = HypVAux.zeroOrbit (lieGrpCentralizer L.SOV (L.compV X))
+        (lieCentralizer L.soV (L.compV X)) then 1 else 0) :=
+    L.hasGermExpansionLie_one_soV ψ hX.2 hXV hopenV
+  have hC := L.hasGermExpansionLie_pureTensorLie ψ τ _ hX hss hopenW hopenV hJ hc h₀
+  have hC' := L.hasGermExpansionLie_pureTensorLie ψ τ _ hX hss hopenW hopenV hJ hc' h₀
+  intro O hO
+  have hz := zeroOrbit_mem_nilReg_of_isLieAbelian (L.conj_mem_soV_centralizer (L.compV X)) hXV.2
+  have hreg : L.nilOrbitSum X (O, HypVAux.zeroOrbit _ _) ∈ NilReg _ _ :=
+    (L.nilOrbitSum_mem_nilReg_iff X _).mpr ⟨hO, hz⟩
+  have h := germLie_unique_SO L L.isNondeg_QV ψ _ X hX hss _ _ hC hC' _ hreg
+  simpa only [Equiv.symm_apply_apply, ↓reduceIte, mul_one] using h
+
+end Unique
 
 end LuoDatum
 
