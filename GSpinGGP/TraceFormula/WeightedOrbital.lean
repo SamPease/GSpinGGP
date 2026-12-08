@@ -13,7 +13,9 @@ For `x ∈ G(F)` with centralizer `G_x(F)`, and `f : G(F) → ℂ`,
 
 * the (normalized) orbital integral (Beuzart-Plessis, Astérisque 418, §1.8, p. 33)
   `J_G(x, f) = D^G(x)^{1/2} ∫_{G_x(F)\G(F)} f(g⁻¹ x g) dg`;
-* for a Levi subgroup `M ∋ x` and a good compact subgroup `K`, the weighted orbital integral
+* for a Levi subgroup `M ∋ x` and a compact subgroup `K` with `G = P K` for `P ∈ 𝒫(M)`
+  (`IwasawaK`; `GoodK` is only required for `integrable_weightedIntegrand`, and the sources take
+  `K` special maximal compact), the weighted orbital integral
   (Beuzart-Plessis §1.10, p. 36; Waldspurger, Compos. Math. 146 (2010), §2.3; Thesis §2.6)
   `J_M(x, f) = D^G(x)^{1/2} ∫_{G_x(F)\G(F)} f(g⁻¹ x g) v_M(g) dg`, with `v_M` of
   `GGP/WeightVM.lean`.
