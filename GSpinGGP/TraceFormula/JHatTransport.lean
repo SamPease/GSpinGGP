@@ -358,6 +358,82 @@ theorem jHat_map (ψ : NontrivialAddChar F)
       fun ⟨j', hj'⟩ => h ⟨_, (key j').mp hj'⟩
     rw [dite_eq_right h, dite_eq_right h']
 
+/-- **Change of variables in `μ_O(f̂)`**: `μ_{ι O}(f̂') = μ_O((f' ∘ ι)^)`, when orbit measures on
+`𝔤'_y` are unique (`orbitMeasure_map`, `selfDualHaar_map`). -/
+theorem integral_fourierLie_orbitMeasure_nilOrbitEquiv (ψ : NontrivialAddChar F)
+    (hu' : ∀ O' μ ν, IsOrbitMeasure (grpCentralizer G' y) (lieCentralizer 𝔤' (y : A')) b' ψ O' μ →
+      IsOrbitMeasure (grpCentralizer G' y) (lieCentralizer 𝔤' (y : A')) b' ψ O' ν → μ = ν)
+    (O : NilOrbit (grpCentralizer G x) (lieCentralizer 𝔤 (x : A)))
+    (f' : ↥(lieCentralizer 𝔤' (y : A')) → ℂ) :
+    ∫ X, fourierLie (lieCentralizer 𝔤' (y : A')) b' ψ f' X ∂(orbitMeasure
+        (grpCentralizer G' y) (lieCentralizer 𝔤' (y : A')) b' ψ (ι.nilOrbitEquiv hG O)) =
+      ∫ X, fourierLie (lieCentralizer 𝔤 (x : A)) b ψ (f' ∘ ι.linEquiv) X ∂(orbitMeasure
+        (grpCentralizer G x) (lieCentralizer 𝔤 (x : A)) b ψ O) := by
+  have hc := ι.continuous_linEquiv
+  have hc' := ι.continuous_linEquiv_symm
+  let h : ↥(lieCentralizer 𝔤 (x : A)) ≃ₜ ↥(lieCentralizer 𝔤' (y : A')) :=
+    ⟨ι.linEquiv.toEquiv, hc, hc'⟩
+  let em := h.toMeasurableEquiv
+  have hem : (em : ↥(lieCentralizer 𝔤 (x : A)) → ↥(lieCentralizer 𝔤' (y : A'))) = ι.linEquiv :=
+    rfl
+  have hfour : ∀ Y, fourierLie (lieCentralizer 𝔤' (y : A')) b' ψ f' (ι.linEquiv Y) =
+      fourierLie (lieCentralizer 𝔤 (x : A)) b ψ (f' ∘ ι.linEquiv) Y := fun Y => by
+    unfold fourierLie fourierWRT
+    rw [ι.selfDualHaar_map ψ, ← hem, integral_map_equiv em]
+    simp only [hem, Function.comp_apply, ι.restrictForm_linEquiv]
+  rw [ι.orbitMeasure_map hG ψ hu' O, ← hem, integral_map_equiv em]
+  simp only [hem, hfour]
+
+include hG in
+/-- **Transport of a vanishing statement for the regular nilpotent orbital integrals.** If
+`∑_{O' ∈ Nil_reg(𝔤'_y)} μ_{O'}(f̂') = 0` for every test function `f'` vanishing off `Ω'`, `ι`
+maps `Ω` into `Ω'`, and `𝔤_x` has at most one regular nilpotent orbit, then `μ_O(f̂) = 0` for the
+regular nilpotent orbit `O` of `𝔤_x` and every test function `f` vanishing off `Ω`: the regular
+nilpotent orbits correspond (`nilOrbitEquiv_mem_nilReg_iff`), so the sum for `f' = f ∘ ι⁻¹` has the
+single term `μ_{ι O}(f̂') = μ_O(f̂)` (`integral_fourierLie_orbitMeasure_nilOrbitEquiv`). -/
+theorem integral_fourierLie_orbitMeasure_eq_zero_of_finsum (ψ : NontrivialAddChar F)
+    (hG' : ∀ g ∈ G', ∀ Y ∈ 𝔤', (g : A') * Y * (↑g⁻¹ : A') ∈ 𝔤')
+    (hu' : ∀ O' μ ν, IsOrbitMeasure (grpCentralizer G' y) (lieCentralizer 𝔤' (y : A')) b' ψ O' μ →
+      IsOrbitMeasure (grpCentralizer G' y) (lieCentralizer 𝔤' (y : A')) b' ψ O' ν → μ = ν)
+    {Ω : Set A} {Ω' : Set A'} (hΩ : ∀ X ∈ lieCentralizer 𝔤 (x : A), X ∈ Ω → ι.lin X ∈ Ω')
+    (hsub : (NilReg (grpCentralizer G x) (lieCentralizer 𝔤 (x : A))).Subsingleton)
+    (H' : ∀ f' : ↥(lieCentralizer 𝔤' (y : A')) → ℂ, IsTestFn f' →
+      (∀ Y, f' Y ≠ 0 → (Y : A') ∈ Ω') →
+      ∑ᶠ O' ∈ NilReg (grpCentralizer G' y) (lieCentralizer 𝔤' (y : A')),
+        ∫ X, fourierLie (lieCentralizer 𝔤' (y : A')) b' ψ f' X ∂(orbitMeasure
+          (grpCentralizer G' y) (lieCentralizer 𝔤' (y : A')) b' ψ O') = 0)
+    {O : NilOrbit (grpCentralizer G x) (lieCentralizer 𝔤 (x : A))}
+    (hO : O ∈ NilReg (grpCentralizer G x) (lieCentralizer 𝔤 (x : A)))
+    (f : ↥(lieCentralizer 𝔤 (x : A)) → ℂ) (hf : IsTestFn f)
+    (hfΩ : ∀ X, f X ≠ 0 → (X : A) ∈ Ω) :
+    ∫ X, fourierLie (lieCentralizer 𝔤 (x : A)) b ψ f X ∂(orbitMeasure
+      (grpCentralizer G x) (lieCentralizer 𝔤 (x : A)) b ψ O) = 0 := by
+  have hc := ι.continuous_linEquiv
+  have hc' := ι.continuous_linEquiv_symm
+  let h : ↥(lieCentralizer 𝔤 (x : A)) ≃ₜ ↥(lieCentralizer 𝔤' (y : A')) :=
+    ⟨ι.linEquiv.toEquiv, hc, hc'⟩
+  have hf' : IsTestFn (f ∘ ι.linEquiv.symm) :=
+    ⟨hf.1.comp_continuous hc', hf.2.comp_homeomorph h.symm⟩
+  have hf'Ω : ∀ Y, (f ∘ ι.linEquiv.symm) Y ≠ 0 → ((Y : ↥(lieCentralizer 𝔤' (y : A'))) : A') ∈ Ω' :=
+    fun Y hY => by
+      have e : ((ι.linEquiv (ι.linEquiv.symm Y) : ↥(lieCentralizer 𝔤' (y : A'))) : A') = Y :=
+        congrArg Subtype.val (ι.linEquiv.apply_symm_apply Y)
+      rw [← e]
+      exact hΩ _ (ι.linEquiv.symm Y).2 (hfΩ _ hY)
+  have hmem : ι.nilOrbitEquiv hG O ∈ NilReg (grpCentralizer G' y) (lieCentralizer 𝔤' (y : A')) :=
+    (ι.nilOrbitEquiv_mem_nilReg_iff hG hG' O).mpr hO
+  have hsub' : (NilReg (grpCentralizer G' y) (lieCentralizer 𝔤' (y : A'))).Subsingleton := by
+    intro O₁ h₁ O₂ h₂
+    obtain ⟨P₁, rfl⟩ := (ι.nilOrbitEquiv hG).surjective O₁
+    obtain ⟨P₂, rfl⟩ := (ι.nilOrbitEquiv hG).surjective O₂
+    rw [ι.nilOrbitEquiv_mem_nilReg_iff hG hG'] at h₁ h₂
+    rw [hsub h₁ h₂]
+  have := H' _ hf' hf'Ω
+  rw [hsub'.eq_singleton_of_mem hmem, finsum_mem_singleton,
+    ι.integral_fourierLie_orbitMeasure_nilOrbitEquiv hG ψ hu' O] at this
+  have hff : (f ∘ ι.linEquiv.symm) ∘ ι.linEquiv = f := funext fun Z => by simp
+  rwa [hff] at this
+
 end CentralizerIso
 
 end GSpinGGP

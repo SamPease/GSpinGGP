@@ -103,40 +103,6 @@ theorem nilScale_congr {G : Subgroup Aˣ} {𝔤 : LieSubalgebra F A} {c c' : A} 
 
 end OpenNbhd
 
-/-! ## Nilpotent elements of a centralizer with a central summand -/
-
-section CentralSup
-
-variable {F : Type*} [Field F] {A : Type*} [Ring A] [Algebra F A]
-
-/-- **Nilpotent elements avoid a central orthogonal summand**: let `b` be a symmetric form on `A`
-with `b(X, N) = 0` whenever `X` commutes with the nilpotent element `N` (true for a trace form),
-and let `𝔥 = 𝔷 ⊕ 𝔪` with `𝔷` commuting with `𝔥`, `b(𝔷, 𝔪) = 0` and `b` nondegenerate on `𝔥`.
-Then every nilpotent `N ∈ 𝔥` lies in `𝔪`: writing `N = Z + M`, `b(Z, Z') = b(Z', N) = 0` for
-`Z' ∈ 𝔷` and `b(Z, 𝔪) = 0`, so `Z = 0`. -/
-theorem mem_of_isNilpotent_of_central_sup {b : LinearMap.BilinForm F A}
-    (hb : ∀ X Y : A, b X Y = b Y X)
-    (hnil : ∀ X Y : A, Commute X Y → IsNilpotent Y → b X Y = 0)
-    {𝔥 𝔷 𝔪 : Submodule F A} (hsum : 𝔥 = 𝔷 ⊔ 𝔪) (hcen : ∀ Z ∈ 𝔷, ∀ a ∈ 𝔥, Commute Z a)
-    (horth : ∀ Z ∈ 𝔷, ∀ Y ∈ 𝔪, b Z Y = 0)
-    (hnd : ∀ Z ∈ 𝔥, (∀ X ∈ 𝔥, b Z X = 0) → Z = 0)
-    {N : A} (hN : N ∈ 𝔥) (hn : IsNilpotent N) : N ∈ 𝔪 := by
-  have hN' := hN
-  rw [hsum] at hN'
-  obtain ⟨Z, hZ, M, hM, rfl⟩ := Submodule.mem_sup.mp hN'
-  have hZ𝔥 : Z ∈ 𝔥 := hsum ▸ Submodule.mem_sup_left hZ
-  have hZ0 : Z = 0 := by
-    refine hnd Z hZ𝔥 fun X hX => ?_
-    rw [hsum] at hX
-    obtain ⟨Z', hZ', M', hM', rfl⟩ := Submodule.mem_sup.mp hX
-    have h1 : b Z' (Z + M) = 0 := hnil _ _ (hcen Z' hZ' _ hN) hn
-    rw [map_add, horth Z' hZ' M hM, add_zero] at h1
-    rw [map_add, horth Z hZ M' hM', add_zero, hb, h1]
-  rw [hZ0, zero_add]
-  exact hM
-
-end CentralSup
-
 namespace GGPData
 
 attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativeAlgebra
