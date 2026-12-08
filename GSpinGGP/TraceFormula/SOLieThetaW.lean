@@ -45,33 +45,11 @@ variable {K : Type*} [Field K] [Invertible (2 : K)]
   {U U' : Type*} [AddCommGroup U] [Module K U] [AddCommGroup U'] [Module K U']
   {Q : QuadraticForm K U} {Q' : QuadraticForm K U'} (e : Q.IsometryEquiv Q')
 
-theorem LuoDatum.mem_SOu_iff {u : (Module.End K U)ˣ} :
-    u ∈ LuoDatum.SOu Q ↔
-      (∀ x, Q ((u : Module.End K U) x) = Q x) ∧ LinearMap.det (u : Module.End K U) = 1 :=
-  Iff.rfl
-
-/-- Conjugation by an isometry `e : (U, Q) ≅ (U', Q')` matches `SO(Q)` with `SO(Q')`. -/
-theorem conjAlgEquiv_mem_SOu_iff [FiniteDimensional K U]
-    {u : (Module.End K U)ˣ} {v : (Module.End K U')ˣ}
-    (h : (v : Module.End K U') = e.toLinearEquiv.conjAlgEquiv K (u : Module.End K U)) :
-    v ∈ LuoDatum.SOu Q' ↔ u ∈ LuoDatum.SOu Q := by
-  rw [LuoDatum.mem_SOu_iff, LuoDatum.mem_SOu_iff, h, LinearEquiv.conjAlgEquiv_apply,
-    LinearMap.det_conj]
-  refine and_congr_left fun _ => ⟨fun H x => ?_, fun H y => ?_⟩
-  · have := H (e x)
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at this
-    rwa [show e.toLinearEquiv.symm (e x) = x from e.symm_apply_apply x,
-      show Q' (e.toLinearEquiv _) = Q _ from e.map_app _, e.map_app] at this
-  · simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
-    rw [show Q' (e.toLinearEquiv _) = Q _ from e.map_app _, H]
-    conv_rhs => rw [← e.apply_symm_apply y]
-    exact (e.map_app _).symm
-
 /-- Conjugation by an isometry matches the stabilizers of a flag and of its image. -/
 theorem conjAlgEquiv_mem_endFlagStab_iff (Fl : IsotropicFlag Q) (X : Module.End K U) :
     e.toLinearEquiv.conjAlgEquiv K X ∈ LuoDatum.endFlagStab (Fl.map e) ↔
       X ∈ LuoDatum.endFlagStab Fl :=
-  forall_congr' fun _ => forall_mem_map_conjAlgEquiv_iff e _ _ X
+  forall_congr' fun _ => forall_mem_map_conjAlgEquiv_iff e.toLinearEquiv _ _ X
 
 /-- Conjugation by an isometry matches the nilpotent radicals of the stabilizers of a flag and
 of its image. -/
@@ -81,8 +59,8 @@ theorem conjAlgEquiv_mem_endFlagUnip_iff (Fl : IsotropicFlag Q) (X : Module.End 
   change (∀ i : Fin Fl.len, _) ∧ (∀ v ∈ (bform Q').orthogonal (Fl.map e).top, _) ↔
     (∀ i : Fin Fl.len, _) ∧ _
   rw [IsotropicFlag.map_top, orthogonal_map_isometryEquiv]
-  exact and_congr (forall_congr' fun _ => forall_mem_map_conjAlgEquiv_iff e _ _ X)
-    (forall_mem_map_conjAlgEquiv_iff e _ _ X)
+  exact and_congr (forall_congr' fun _ => forall_mem_map_conjAlgEquiv_iff e.toLinearEquiv _ _ X)
+    (forall_mem_map_conjAlgEquiv_iff e.toLinearEquiv _ _ X)
 
 end Isometry
 
@@ -221,7 +199,7 @@ def isometryAlgEquivData (e : L'.QV.IsometryEquiv L.QW) :
     change ⅟(2 : F) • LinearMap.trace F L.W (e.toLinearEquiv.conjAlgEquiv F (L'.asV Y) *
       e.toLinearEquiv.conjAlgEquiv F (L'.asV Z)) =
         ⅟(2 : F) • LinearMap.trace F L'.V (L'.asV Y * L'.asV Z)
-    rw [trace_conjAlgEquiv_mul e]
+    rw [trace_conjAlgEquiv_mul e.toLinearEquiv]
 
 theorem isometryAlgEquivData_Ψ (e : L'.QV.IsometryEquiv L.QW) (Y : L'.EndV) :
     (isometryAlgEquivData e).Ψ Y = e.toLinearEquiv.conjAlgEquiv F Y := rfl
@@ -245,7 +223,7 @@ theorem isProperFlagW_map {FV : IsotropicFlag L'.QV} (hFV : L'.IsProperFlagV FV)
   obtain ⟨g, hg, hng⟩ := hFV
   refine ⟨Units.map (isometryAlgEquivData e).Ψ.toAlgHom.toMonoidHom g,
     ((isometryAlgEquivData e).mem_G_iff g _ rfl).mpr hg, fun H => hng fun i => ?_⟩
-  exact (map_le_map_conjAlgEquiv_iff e (FV.sub i) (L'.asV g)).mp (H i)
+  exact (map_le_map_conjAlgEquiv_iff e.toLinearEquiv (FV.sub i) (L'.asV g)).mp (H i)
 
 /-- `Ψ : 𝔲_{P'}(F) ≅ 𝔲_P(F)` for the image `P` of the parabolic subgroup `P'` of `SO(V')`. -/
 def isometryLieUnipEquiv (FV : IsotropicFlag L'.QV) :

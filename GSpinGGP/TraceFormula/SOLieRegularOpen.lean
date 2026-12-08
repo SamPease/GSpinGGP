@@ -22,6 +22,36 @@ attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativ
 
 namespace GSpinGGP
 
+section Isometry
+
+variable {K : Type*} [Field K] [Invertible (2 : K)]
+  {U U' : Type*} [AddCommGroup U] [Module K U] [AddCommGroup U'] [Module K U']
+  {Q : QuadraticForm K U} {Q' : QuadraticForm K U'} (e : Q.IsometryEquiv Q')
+
+theorem LuoDatum.mem_SOu_iff {u : (Module.End K U)ˣ} :
+    u ∈ LuoDatum.SOu Q ↔
+      (∀ x, Q ((u : Module.End K U) x) = Q x) ∧ LinearMap.det (u : Module.End K U) = 1 :=
+  Iff.rfl
+
+/-- Conjugation by an isometry `e : (U, Q) ≅ (U', Q')` matches `SO(Q)` with `SO(Q')`. -/
+theorem conjAlgEquiv_mem_SOu_iff [FiniteDimensional K U]
+    {u : (Module.End K U)ˣ} {v : (Module.End K U')ˣ}
+    (h : (v : Module.End K U') = e.toLinearEquiv.conjAlgEquiv K (u : Module.End K U)) :
+    v ∈ LuoDatum.SOu Q' ↔ u ∈ LuoDatum.SOu Q := by
+  rw [LuoDatum.mem_SOu_iff, LuoDatum.mem_SOu_iff, h, LinearEquiv.conjAlgEquiv_apply,
+    LinearMap.det_conj]
+  refine and_congr_left fun _ => ⟨fun H x => ?_, fun H y => ?_⟩
+  · have := H (e x)
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at this
+    rwa [show e.toLinearEquiv.symm (e x) = x from e.symm_apply_apply x,
+      show Q' (e.toLinearEquiv _) = Q _ from e.map_app _, e.map_app] at this
+  · simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+    rw [show Q' (e.toLinearEquiv _) = Q _ from e.map_app _, H]
+    conv_rhs => rw [← e.apply_symm_apply y]
+    exact (e.map_app _).symm
+
+end Isometry
+
 namespace LuoDatum
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F] (L : LuoDatum F)

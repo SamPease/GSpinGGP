@@ -32,61 +32,6 @@ attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativ
 
 namespace GSpinGGP
 
-/-! ## A Cayley transform with the same commutant -/
-
-section Cayley
-
-variable {K : Type*} [Field K] [Invertible (2 : K)] {V : Type*} [AddCommGroup V] [Module K V]
-
-/-- **A Cayley transform with the same commutant.**  Over an infinite field, a `B`-skew
-endomorphism `X` has a Cayley transform `s = (μ + X)(μ − X)⁻¹`: a `B`-isometry in `K[X]` without
-eigenvector of eigenvalue `−1`, such that an endomorphism commutes with `s` iff it commutes with `X`
-(`(s + 1) X = μ (s − 1)` and `s + 1` is injective). -/
-theorem _root_.LinearMap.BilinForm.exists_cayley_commute_iff [Infinite K] [FiniteDimensional K V]
-    {B : LinearMap.BilinForm K V} {X : Module.End K V} (hX : B.IsSkewAdjoint X) :
-    ∃ s : Module.End K V, B.IsOrthogonal s ∧ s ∈ Algebra.adjoin K {X} ∧
-      (∀ v, s v = -v → v = 0) ∧ ∀ h : Module.End K V, Commute h s ↔ Commute h X := by
-  obtain ⟨μ, hμ⟩ := ((Module.End.finite_hasEigenvalue X).union
-    (Set.finite_singleton (0 : K))).infinite_compl.nonempty
-  simp only [Set.mem_compl_iff, Set.mem_union, Set.mem_ofPred_eq, Set.mem_singleton_iff,
-    not_or] at hμ
-  have hu : IsUnit (algebraMap K (Module.End K V) μ - X) :=
-    spectrum.notMem_iff.mp fun h => hμ.1 (Module.End.hasEigenvalue_iff_mem_spectrum.mpr h)
-  obtain ⟨hso, hadj, -, hneg⟩ := LinearMap.BilinForm.cayley_spec hX hμ.2 hu
-  set m : Module.End K V := algebraMap K (Module.End K V) μ with hm
-  set s : Module.End K V := (m + X) * Ring.inverse (m - X) with hs
-  refine ⟨s, hso, hadj, hneg, fun h => ⟨fun hcs => ?_, fun hcx =>
-    Algebra.commute_of_mem_adjoin_singleton_of_commute hadj hcx⟩⟩
-  have hsu : s * (m - X) = m + X := by
-    rw [hs, mul_assoc, Ring.inverse_mul_cancel _ hu, mul_one]
-  have hms : s * m = m * s := (Algebra.commutes μ s).symm
-  have key : (s + 1) * X = m * (s - 1) := by
-    have h1 : s * m - s * X = m + X := by rw [← mul_sub, hsu]
-    rw [hms] at h1
-    calc (s + 1) * X = s * X + X := by rw [add_mul, one_mul]
-      _ = (m * s - (m * s - s * X)) + X := by abel
-      _ = (m * s - (m + X)) + X := by rw [h1]
-      _ = m * (s - 1) := by rw [mul_sub, mul_one]; abel
-  have hinj : Function.Injective ⇑(s + 1 : Module.End K V) := fun v w hvw => by
-    have h0 : s (v - w) = -(v - w) := by
-      simp only [LinearMap.add_apply, one_apply_eq_self] at hvw
-      rw [map_sub]
-      linear_combination (norm := module) hvw
-    exact sub_eq_zero.mp (hneg _ h0)
-  have hc1 : Commute h (s + 1) := hcs.add_right (Commute.one_right h)
-  have hc2 : Commute h (m * (s - 1)) :=
-    (Algebra.commute_algebraMap_right μ h).mul_right (hcs.sub_right (Commute.one_right h))
-  have e : (s + 1) * (h * X) = (s + 1) * (X * h) := by
-    calc (s + 1) * (h * X) = h * ((s + 1) * X) := by
-          rw [← mul_assoc, ← hc1.eq, mul_assoc]
-      _ = (m * (s - 1)) * h := by rw [key, hc2.eq]
-      _ = (s + 1) * (X * h) := by rw [← key, mul_assoc]
-  refine LinearMap.ext fun v => hinj ?_
-  have := congrArg (fun f : Module.End K V => f v) e
-  simpa only [mul_apply_eq_comp] using this
-
-end Cayley
-
 /-! ## The clauses and the openness -/
 
 section Open

@@ -2,9 +2,13 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.Foundations.IsometryConj
+import GSpinGGP.GGP.QuadClassify
+import GSpinGGP.TraceFormula.AlgEquivTransport
 import GSpinGGP.TraceFormula.CThetaTransport
 import GSpinGGP.TraceFormula.JHatLieZeroExists
-import GSpinGGP.TraceFormula.SOLieThetaW
+import GSpinGGP.TraceFormula.SOLieProductGerm
+import GSpinGGP.TraceFormula.SOLieRegularOpen
 import GSpinGGP.TraceFormula.W1KappaDecomp
 
 /-!
@@ -203,7 +207,7 @@ def toGGPAlgEquivData : AlgEquivData L.toGGP.luoOf.Gbar L.toGGP.luoOf.lie
       ⅟(2 : F) * (LinearMap.trace F L.toGGP.luoOf.W (L.toGGP.luoOf.fstA Y * L.toGGP.luoOf.fstA Z) +
         LinearMap.trace F L.toGGP.luoOf.V (L.toGGP.luoOf.sndA Y * L.toGGP.luoOf.sndA Z))
     congr 2
-    exact trace_conjAlgEquiv_mul L.toGGPIso.symm _ _
+    exact trace_conjAlgEquiv_mul L.toGGPIso.symm.toLinearEquiv _ _
 
 theorem not_isHypPlane_toGGP_QV (hV : ¬ IsHypPlane L.QV) : ¬ IsHypPlane L.toGGP.QV := fun h =>
   hV ⟨by rw [L.toGGPIso.toLinearEquiv.finrank_eq]; exact h.1,
