@@ -103,6 +103,7 @@ import GSpinGGP.Literature.SmoothRepresentationsLevi
 import GSpinGGP.Literature.ParabolicInductionFiniteLength
 import GSpinGGP.Literature.HarishChandraLevi
 import GSpinGGP.Literature.GermUniqueLevi
+import GSpinGGP.Literature.InducedOrbit
 import GSpinGGP.GGP.UnitaryCharacters
 import GSpinGGP.GGP.MultOne
 import GSpinGGP.GGP.Germs
@@ -212,6 +213,7 @@ import GSpinGGP.TraceFormula.OrbitChoiceLevi
 import GSpinGGP.TraceFormula.OrbitChoiceLeviWitness
 import GSpinGGP.TraceFormula.OrbitChoiceLeviTransport
 import GSpinGGP.TraceFormula.OrbitChoiceConj
+import GSpinGGP.TraceFormula.OrbitChoiceLeviInduced
 import GSpinGGP.TraceFormula.JHatScale
 import GSpinGGP.TraceFormula.LieQCScale
 import GSpinGGP.TraceFormula.LieQCAddChar
