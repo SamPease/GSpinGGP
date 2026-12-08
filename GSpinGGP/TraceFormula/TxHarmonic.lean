@@ -19,7 +19,8 @@ of `T_x` only.  This file defines them by their printed formulas.
 
 ## Parabolic subgroups of `T_x`
 
-The proper parabolic subgroups of `T_x` are the groups `T_x ∩ P_Fl`, `Fl` an isotropic flag of `W`
+Let `x` be semisimple (the case of Thesis Prop 12.3.1; only then is `T_x` reductive).  The proper
+parabolic subgroups of `T_x` are the groups `T_x ∩ P_Fl`, `Fl` an isotropic flag of `W`
 with `x ∈ P_Fl` (`IsXStableFlag`) and `T_x ⊄ P_Fl` (`IsTxProperFlag`), with unipotent radical
 `T_x ∩ N_Fl` (`txParabolic`, `txUnip`).  Both directions, in terms of `F`-rational cocharacters
 (`P_G(λ) = {g | lim_{t→0} λ(t) g λ(t)⁻¹ exists}`, `N_G(λ)`: the limit is `1`; every
@@ -108,7 +109,8 @@ def txUnip (Fl : IsotropicFlag d.QW) : Subgroup ↥(d.torusOf x) :=
   (flagUnip Fl).subgroupOf (d.torusOf x)
 
 /-- `Fl` gives a **proper** parabolic subgroup of `T_x`: it is `x`-stable and `T_x ⊄ P_Fl`
-(module docstring: these flags give exactly the proper parabolic subgroups of `T_x`). -/
+(module docstring: for `x` semisimple these flags give exactly the proper parabolic subgroups of
+`T_x`). -/
 def IsTxProperFlag (Fl : IsotropicFlag d.QW) : Prop :=
   d.IsXStableFlag x Fl ∧ ¬ d.torusOf x ≤ flagStab Fl
 
@@ -333,6 +335,47 @@ theorem algebraMap_mem_lieTx (c : F) : algebraMap F (CliffordAlgebra d.QW) c ∈
 
 variable (d x)
 
+/-- **`𝔰_x = 𝔱_x ∩ so(W)`**, the traceless part of `𝔱_x`: the Lie algebra of the image of `T_x`
+in `SO(W)` (`gspin(W) = F ⊕ so(W)`, Thesis Prop. 5.1.3.1; `lieTx_eq_span_one_sup_lieTxTraceless`).
+The invariant form on `𝔱_x` is the trace form `cliffTraceBilin` of `C(W)`. -/
+def lieTxTraceless : LieSubalgebra F (CliffordAlgebra d.QW) := d.lieTx x ⊓ soSub d.QW
+
+variable {d x}
+
+theorem mem_lieTxTraceless {X : CliffordAlgebra d.QW} :
+    X ∈ d.lieTxTraceless x ↔ X ∈ d.lieTx x ∧ X ∈ soSub d.QW := Iff.rfl
+
+theorem lieTxTraceless_le_lieTx : d.lieTxTraceless x ≤ d.lieTx x := inf_le_left
+
+variable (d x)
+
+/-- **`𝔱_x = F · 1 ⊕ 𝔰_x`** (sum part; `disjoint_span_one_lieTxTraceless` is the directness): the
+splitting `gspin(W) = F ⊕ so(W)` (Thesis Prop. 5.1.3.1) restricted to `𝔱_x ∋ 1`. -/
+theorem lieTx_eq_span_one_sup_lieTxTraceless :
+    (d.lieTx x).toSubmodule =
+      Submodule.span F {(1 : CliffordAlgebra d.QW)} ⊔ (d.lieTxTraceless x).toSubmodule := by
+  have h1 : (1 : CliffordAlgebra d.QW) ∈ d.lieTx x := by
+    simpa using algebraMap_mem_lieTx (d := d) (x := x) 1
+  apply le_antisymm
+  · intro X hX
+    have hX' : X ∈ (gspin d.QW).toSubmodule := (mem_lieTx.1 hX).1
+    rw [gspin_eq_span_one_sup_soSub, Submodule.mem_sup] at hX'
+    obtain ⟨y, hy, z, hz, rfl⟩ := hX'
+    have hyT : y ∈ d.lieTx x := by
+      obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hy
+      exact (d.lieTx x).smul_mem c h1
+    have hzT : z ∈ d.lieTx x := by
+      simpa using (d.lieTx x).sub_mem hX hyT
+    exact Submodule.add_mem_sup hy ⟨hzT, hz⟩
+  · refine sup_le ?_ fun X hX => hX.1
+    rw [Submodule.span_le, Set.singleton_subset_iff]
+    exact h1
+
+/-- `F · 1 ∩ 𝔰_x = 0`. -/
+theorem disjoint_span_one_lieTxTraceless :
+    Disjoint (Submodule.span F {(1 : CliffordAlgebra d.QW)}) (d.lieTxTraceless x).toSubmodule :=
+  (disjoint_span_one_soSub d.QW).mono_right fun _ hX => hX.2
+
 /-- `T_x(F)` as a subgroup of `C(W)^×` (the setting of `regularSet`, `ellipticRegularSet` and the
 quasi-character API of `Foundations/LocalGroups`). -/
 def txAmb : Subgroup (CliffordAlgebra d.QW)ˣ := (d.torusOf x).map (GSpin d.QW).subtype
@@ -353,8 +396,8 @@ for `𝔱_x` whose centralizer in `T_x(F)` is compact modulo `F^×` (`ellipticRe
 BP's elliptic regular set of `T_x` is defined with `A_{T_x}`, the maximal split central torus of
 `T_x`; it contains `F^×` (the scalars, `G_m`).  At a point of this set,
 `A_{T_x}(F)/F^× ⊆ (T_x)_t(F)/F^×` is compact, so the split torus `A_{T_x}/G_m` is trivial:
-`A_{T_x}(F) = F^×`, and the set is BP's `T_x(F)_ell ∩ T_{x,reg}(F)`.  If `A_{T_x} ≠ G_m` (`diag x` not elliptic in `G`), the set is
-empty. -/
+`A_{T_x}(F) = F^×`, and the set is BP's `T_x(F)_ell ∩ T_{x,reg}(F)`.  If `A_{T_x} ≠ G_m` (then
+`diag x` is not elliptic in `G`), the set is empty. -/
 def txEllRegSet : Set ↥(d.torusOf x) :=
   d.txAmbEquiv x ⁻¹' ellipticRegularSet (d.txAmb x) (d.lieTx x) (d.txAmbScalars x)
 
