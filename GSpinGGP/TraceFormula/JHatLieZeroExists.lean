@@ -8,7 +8,12 @@ import GSpinGGP.Literature.HarishChandra
 import GSpinGGP.GGP.Germs
 
 /-!
-# Orbit measures and `ĵ` on `(Z_G(X), 𝔤⁰_X)`
+# Orbit measures and `ĵ` on `(Z_G(X), 𝔤_X)` and `(Z_G(X), 𝔤⁰_X)`
+
+For `X ∈ 𝔤(F)` semisimple, every nilpotent orbit of `𝔤_X` under `Z_G(X)` carries an orbit measure
+and a function `ĵ` (`GGPData.exists_isOrbitMeasure_isJHat_lieGrpCentralizer`): a semisimple
+`g ∈ G(F)` with the same commutant as `X` (`exists_commute_iff`) has `Z_G(X) = G_g` and
+`𝔤_X = 𝔤_g`, so Harish-Chandra's existence statement (`hc_exists_isOrbitMeasure_isJHat`) applies.
 
 For `X ∈ 𝔤⁰(F)` semisimple, every nilpotent orbit of `𝔤⁰_X` under `Z_G(X)` carries an orbit
 measure and a function `ĵ` (`GGPData.exists_isOrbitMeasure_isJHat_lieGrpCentralizer_lieZero`):
@@ -26,6 +31,21 @@ attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativ
 namespace GSpinGGP
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
+
+/-- Orbit measures and `ĵ` exist on `(Z_G(X), 𝔤_X)` for `X ∈ 𝔤(F)` semisimple: Harish-Chandra's
+existence statement at a semisimple `g ∈ G(F)` with the same commutant (`exists_commute_iff`). -/
+theorem GGPData.exists_isOrbitMeasure_isJHat_lieGrpCentralizer (d : GGPData F)
+    (ψ : NontrivialAddChar F) {X : d.ambient} (hX : X ∈ d.lie) (hss : IsSS F X)
+    (O : NilOrbit (lieGrpCentralizer d.G X) (lieCentralizer d.lie X)) :
+    (∃ μ, IsOrbitMeasure (lieGrpCentralizer d.G X) (lieCentralizer d.lie X) d.bilin ψ O μ) ∧
+      ∃ j, IsJHat (lieGrpCentralizer d.G X) (lieCentralizer d.lie X) d.bilin ψ O j := by
+  obtain ⟨g, hgss, hcomm⟩ := d.exists_commute_iff hX hss
+  have hG : lieGrpCentralizer d.G X = grpCentralizer d.G (g : d.ambientˣ) :=
+    (grpCentralizer_eq_lieGrpCentralizer hcomm).symm
+  have h𝔤 : lieCentralizer d.lie X = lieCentralizer d.lie ((g : d.ambientˣ) : d.ambient) :=
+    (lieCentralizer_eq_of_commute_iff hcomm).symm
+  exact (exists_isOrbitMeasure_nilOrbitCongr_iff hG h𝔤 d.bilin ψ O).mp
+    (hc_exists_isOrbitMeasure_isJHat d ψ g hgss _)
 
 /-- **Orbit measures and `ĵ` exist on `(Z_G(X), 𝔤⁰_X)`**, for `X ∈ 𝔤⁰(F)` semisimple and every
 nilpotent orbit `O'` of `𝔤⁰_X`.  For a semisimple `g ∈ G` with the same commutant as `X`

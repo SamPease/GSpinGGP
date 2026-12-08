@@ -64,11 +64,12 @@ As of November 2026:
   groups (see below), plus some smaller lemmas. A `sorry` is a step this project still owes.
 - Results from the literature are assumed as `axiom`s in `GSpinGGP/Literature/`, each with a
   docstring citing its source; they are where the formalization stops, and are not meant to be
-  proved here. `local_ggp` uses 32 of the 38. All of them enter through its non-archimedean case
-  `local_ggp_of_isUltrametricDist`. The other six are `exists_iwasawaPair_xi_sq_integrable`
+  proved here. `local_ggp` uses 32 of the 39. All of them enter through its non-archimedean case
+  `local_ggp_of_isUltrametricDist`. The other seven are `exists_iwasawaPair_xi_sq_integrable`
   (Waldspurger 2003, Lemme II.1.5), intended as an input of the estimates of Thesis Ch. 8 and 10;
-  `bp_sqrt_weylDiscLie_mul_locallyBounded` (Beuzart-Plessis, Prop 4.1.1(ii), Lie-algebra half),
-  an input of the Lie-algebra step of Thesis Prop 12.1.1(i);
+  `bp_sqrt_weylDiscLie_mul_locallyBounded` (Beuzart-Plessis, Prop 4.1.1(ii), Lie-algebra half) and
+  `bp_prop_4_6_1_i` (Beuzart-Plessis, Prop 4.6.1(i), scaling decomposition of Lie
+  quasi-characters), inputs of the Lie-algebra step of Thesis Prop 12.1.1(i);
   `hc_character_exists_admissible_levi`, `hc_character_isQuasiCharacter_admissible_levi` and
   `germ_unique_levi` (Harish-Chandra's character theorems and uniqueness of germs for a Levi
   subgroup of `G`), intended as inputs of Thesis Lemma 7.3.1; and `hc_exists_isOrbitMeasure_isJHat`
@@ -92,7 +93,7 @@ As of November 2026:
   stated without proof in their sources).
   A *derived* axiom is a short, explicit combination of such statements, or a printed statement
   whose hypotheses are checked for our object in the docstring only; the docstring quotes the
-  ingredients and gives the steps. 22 of the 38 are derived (`scripts/derived-axioms.txt`).
+  ingredients and gives the steps. 23 of the 39 are derived (`scripts/derived-axioms.txt`).
   They are the three on Galois cohomology (applied to groups of `F̄`-points whose description as algebraic
   groups, and for Kottwitz's lemma as a fundamental maximal torus, is argued in the docstring);
   `jantzen_finrank_soCentMat_ge` (four statements of Jantzen combined);
@@ -118,6 +119,10 @@ As of November 2026:
   `𝔤 = gspin(W) × gspin(V)`, applied to a quasi-character on `𝔤⁰ = so(W) ⊕ so(V)` extended to
   `𝔤 = 𝔷 ⊕ 𝔤⁰` invariantly under the centre `𝔷`; that the extension is a quasi-character in BP's
   sense, and the identification of `D^G` on `𝔤⁰`, are checked in the docstring);
+  `bp_prop_4_6_1_i` (BP's Prop 4.6.1(i), scaling decomposition of Lie quasi-characters with
+  vanishing regular nilpotent germs at `0`, stated for connected reductive groups and specialized
+  to `𝔤 = gspin(W) × gspin(V)`; the identifications between BP's `QC_c(𝔤(F))` and our
+  `IsLieQuasiCharacter` / `HasCompactSupportModConj` are checked in the docstring);
   `weyl_integration_exists` (the Weyl integration formula as printed by Beuzart-Plessis, without
   proof, for connected reductive groups, for some Haar measures on the maximal tori, together with
   the finiteness of each torus term of its right side for `|f|`, which is the formula for `|f|`
