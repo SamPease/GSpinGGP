@@ -8,6 +8,8 @@ import GSpinGGP.Sanity.AxiomRedTeam.HarishChandraLevi
 import GSpinGGP.Sanity.AxiomRedTeam.Common
 import GSpinGGP.Sanity.WeightAudit
 import GSpinGGP.Sanity.GL2IsMx
+import GSpinGGP.Literature.KottwitzClay
+import GSpinGGP.Literature.Waldspurger
 
 /-!
 # Red-team checks: induction of regular nilpotent orbits from a Levi subgroup
@@ -39,10 +41,11 @@ except the last two is proved without the axiom.
   (`TraceFormula/OrbitChoiceLeviInduced.lean`) apply the axiom to discharge the hypotheses `hE`,
   `hU` of `orbitChoice_isInducedFrom_iff_of_conj` and its twin: the axiom's form fits them with
   no further hypothesis.
-* **Automation.** With the axiom's instance and the other axioms on nilpotent orbits and on Levi
-  subgroups in context, `tauto`, `contradiction` and `omega` do not prove `False`
-  (`automation_probe`); `simp_all`, `aesop` and `grind` also fail (scratch file, not kept: a failing
-  search does not compile).
+* **Automation.** With the axiom's instance and the other axioms on nilpotent orbits
+  (`jantzen_*`, `kottwitz_nilpotent_sq_smul`, `waldspurger_goodNbhd`) and on Levi subgroups in
+  context, `tauto`, `contradiction` and `omega` do not prove `False` (`automation_probe`); in a
+  scratch file (not kept), `grind` fails and `simp_all`, `aesop` reach the heartbeat limit without
+  proving it.
 
 Not covered: a Levi with several rational regular nilpotent orbits of `𝔤` over one orbit of `𝔪`
 (e.g. split `GSpin(4)` with its Siegel Levi), and a non-central semisimple `y` with `𝔲_y ≠ 0`.
@@ -1194,6 +1197,8 @@ theorem automation_probe {F : Type} [NontriviallyNormedField F] [PAdicField F]
   have h4 := @germ_unique_levi
   have h5 := @hc_character_exists_admissible_levi.{0}
   have h6 := @hc_character_isQuasiCharacter_admissible_levi.{0}
+  have h7 := @kottwitz_nilpotent_sq_smul
+  have h8 := @waldspurger_goodNbhd
   fail_if_success (exfalso; tauto)
   fail_if_success (exfalso; contradiction)
   fail_if_success (exfalso; omega)
