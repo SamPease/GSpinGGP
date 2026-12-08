@@ -81,17 +81,17 @@ the axiom it tests; the computations of germs at `toyD` use `exists_isSelfDual` 
   hypotheses satisfiable on every datum for the trivial representation, and the nondegeneracy
   hypothesis at empty flags (`nondegenerate_of_len_eq_zero`); θ = 0 has zero germs on `M(F)`
   (`germ_levi_zero`). Not covered: proper Levi subgroups, nonzero nilpotent orbits.
-* `waldspurger_regular_isInducedFrom` (`AxiomRedTeam/InducedOrbit.lean`): V at empty flags
-  (`M = G`) on any datum, every `y` and regular `O` (`check_empty_flags`); V, hypotheses
-  satisfiable, at `toyD` over `ℚ_[2]` (`check_toyD_q2`) and at `hypVData` with a nonempty flag,
-  but `𝔲 = 0` (`GSpin` of a hyperbolic plane is a torus) (`check_hypVData`); V on `gl2Data` with
-  the proper torus Levi `gl2Levi`, `y = 1`, a nonzero regular orbit induced through the open set `{0}ᶜ` (`check_gl2Data_properLevi`), and at a
-  non-central semisimple `y` (`check_gl2Data_noncentral_ss`); the module topology is not discrete
-  (`ambient_not_discrete`); no regular orbit when `W` is not quasi-split
-  (`check_non_quasiSplit_nilReg_empty`); automation probe (`automation_probe`). Not covered in
-  Lean: the second conjunct with a nonzero `𝔪`-part (every check with `𝔲_y ≠ 0` has abelian `𝔪`),
-  several rational regular orbits of `𝔤_y` over one of `𝔪_y` (split `GSpin(4)`), non-central `y`
-  with `𝔲_y ≠ 0`; these are checked by hand (see the file header).
+* `waldspurger_regular_isInducedFrom` (`AxiomRedTeam/InducedOrbit.lean`): V at empty flags (`M = G`)
+  on any datum, every `y` and regular `O` (`check_empty_flags`); V, hypotheses satisfiable, at
+  `toyD` over `ℚ_[2]` (`check_toyD_q2`) and at `hypVData` with a nonempty flag, but `𝔲 = 0` (`GSpin`
+  of a hyperbolic plane is a torus) (`check_hypVData`); V on `gl2Data` with the proper torus Levi
+  `gl2Levi`, `y = 1`, a nonzero regular orbit induced through the open set `{0}ᶜ`
+  (`check_gl2Data_properLevi`), and at a non-central semisimple `y` (`check_gl2Data_noncentral_ss`);
+  the module topology is not discrete (`ambient_not_discrete`); no regular orbit when `W` is not
+  quasi-split (`check_non_quasiSplit_nilReg_empty`); automation probe (`automation_probe`). Not
+  covered in Lean: the second conjunct with a nonzero `𝔪`-part (every check with `𝔲_y ≠ 0` has
+  abelian `𝔪`), several rational regular orbits of `𝔤_y` over one of `𝔪_y` (split `GSpin(4)`),
+  non-central `y` with `𝔲_y ≠ 0`; these are checked by hand (see the file header).
 * `flath_tensor_decomposition`: V for the trivial representation of any product
   (`flath_trivial_check`). Not covered: nontrivial representations.
 * `germ_unique`: V at `toyD`, every `θ` (`toyD_germ_unique`), nonvacuous; consequences on any datum

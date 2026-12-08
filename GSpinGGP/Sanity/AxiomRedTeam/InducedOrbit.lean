@@ -53,13 +53,13 @@ Not covered in Lean:
 * several rational regular nilpotent orbits of `𝔤_y` over one orbit of `𝔪_y`, and a non-central
   semisimple `y` with `𝔲_y ≠ 0`.
 
-These are checked by hand only, on `G = GL₁ × GSpin(5)` (`W = 0`, `V = H² ⊥ ⟨ν⟩`) at the
-non-central semisimple `y = (1, u₁u₂u₃u₄)`, where `u₁, …, u₄` is an orthogonal basis of `H²` with
+These are checked by hand only, on `G = GL₁ × GSpin(5)` (`W = 0`, `V = H² ⊥ ⟨ν⟩`) at the non-central
+semisimple `y = (1, u₁u₂u₃u₄)`, where `u₁, …, u₄` is an orthogonal basis of `H²` with
 `Q(u₁), …, Q(u₄) = 1, −1, 1, −1`: `y² = 1`, `y` acts by `−1` on `H²` and by `1` on `⟨ν⟩`, and
-`G_y = GL₁ × GSpin(H²)` (split `GSpin(4)`, connected), whose rational regular nilpotent orbits are indexed by
-`F^×/F^×²`. For the Siegel Levi (the flag `(Z)`, `Z ⊂ H²` a Lagrangian), `M_y = M` is not abelian,
-`𝔲_y` is one-dimensional, and all `|F^×/F^×²|` regular orbits of `𝔤_y` are induced from the single
-regular orbit of `𝔪_y`, with the second conjunct holding for nonzero `𝔪`-parts. For the flag
+`G_y = GL₁ × GSpin(H²)` (split `GSpin(4)`, connected), whose rational regular nilpotent orbits are
+indexed by `F^×/F^×²`. For the Siegel Levi (the flag `(Z)`, `Z ⊂ H²` a Lagrangian), `M_y = M` is not
+abelian, `𝔲_y` is one-dimensional, and all `|F^×/F^×²|` regular orbits of `𝔤_y` are induced from the
+single regular orbit of `𝔪_y`, with the second conjunct holding for nonzero `𝔪`-parts. For the flag
 `(⟨e₁⟩)`, `e₁ ∈ H²` isotropic, `M_y` is a maximal torus, `𝔲_y` is two-dimensional, and each regular
 orbit of `𝔤_y` meets `𝔲_y` in a nonempty open set that is not dense (the other square classes are
 open in `𝔲_y`).

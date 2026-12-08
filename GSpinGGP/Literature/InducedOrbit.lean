@@ -71,9 +71,10 @@ normalizes `𝔲`), and the regular nilpotent orbit `𝒪̄` is Zariski-open in 
 `Ω ⊂ 𝔤(F̄)`, and since a Zariski-open subset of `𝔤(F̄)` meets `𝔤(F)` in a `p`-adic open set,
 `𝒪̄ ∩ (𝒪^M + 𝔲(F))` is open in `𝒪^M + 𝔲(F)`; it contains `X'`.  (For induced orbits in general:
 Collingwood–McGovern, *Nilpotent Orbits in Semisimple Lie Algebras*, 1993, Thm. 7.1.1, p. 105,
-Prop. 7.1.4, p. 108, Cor. 7.1.7, p. 110, over `ℂ` for semisimple Lie algebras; the construction
-is Lusztig–Spaltenstein's, *Induced unipotent classes*, J. London Math. Soc. (2) 19 (1979), cited
-for it over `F̄` by Mœglin–Waldspurger, Math. Z. 196 (1987), p. 443.)
+Prop. 7.1.4, p. 108, Cor. 7.1.7, p. 110, over `ℂ` for semisimple Lie algebras, taken there
+(p. 105) from Lusztig–Spaltenstein, *Induced unipotent classes*, J. London Math. Soc. (2) 19
+(1979); Mœglin–Waldspurger, Math. Z. 196 (1987), p. 443, use the induced orbit over `F̄`, citing
+Spaltenstein, *Classes unipotentes et sous-groupes de Borel*, LNM 946.)
 (c) `p`-adic openness of `𝒪` in `𝒪̄(F) := 𝒪̄ ∩ 𝔤(F)`.  In characteristic `0` the truncated
 exponential (a finite sum on nilpotent elements of the faithful representation) is a
 `G`-equivariant isomorphism from the nilpotent variety of `𝔤` onto the unipotent variety of `G`,
