@@ -18,11 +18,9 @@ Let `x ∈ GSpin(W)(F)` be semisimple with `W'_x` nondegenerate, `d' = d.restric
   `(N, N')`, the same two facts at **every** `g' ∈ ω'` and every `u ∈ U ∩ T_x` (no regularity of
   `u`, no diagonality of `g'`): the smallness clauses of `IsDescentDomain` conjugate
   `ι(g') diag u` to a central multiple of some `ι(n') diag k` as above.
-* `mem_of_isNilpotent_of_central_sup`, `mem_map_of_isNilpotent_fixEmbed_mul`: at
-  `ĝ = ι(h') diag u`, `h'` semisimple and `u ∈ Γ(G,H) ∩ T_x`, every nilpotent element of `𝔤_ĝ`
-  lies in `Φ(𝔤'_{h'})`.
-* `hasGermExpansion_fixEmbed_mul`: a local expansion of a quasi-character `θ` at `ĝ` gives one of
-  `θ'_u = 1_{ω'} θ(ι(·) diag u)` at every semisimple `h' ∈ ω'`.
+* `exists_hasGermExpansion_fixEmbed_mul`: a quasi-character `θ` gives a local expansion of
+  `θ'_u = 1_{ω'} θ(ι(·) diag u)` at every semisimple `h' ∈ ω'` (`exists_nilOrbitEquiv_fixEmbed_mul`,
+  `hasGermExpansion_fixEmbed_mul`).
 * `descended_mem_QC`: `θ'_u ∈ QC(G'_x, χ')` (Thesis Prop 4.5.1 and its use in Prop 12.1.1;
   Beuzart-Plessis, Astérisque 418, §4.1 and Prop 11.2.1).
 -/
@@ -33,54 +31,11 @@ open CliffordAlgebra Filter Topology
 
 namespace GSpinGGP
 
-/-! ## 1. Nilpotent elements of a centralizer with a central summand -/
-
-section CentralSup
-
-variable {F : Type*} [Field F] {A : Type*} [Ring A] [Algebra F A]
-
-/-- **Nilpotent elements avoid a central orthogonal summand**: let `b` be a symmetric form on `A`
-with `b(X, N) = 0` whenever `X` commutes with the nilpotent element `N` (true for a trace form),
-and let `𝔥 = 𝔷 ⊕ 𝔪` with `𝔷` commuting with `𝔥`, `b(𝔷, 𝔪) = 0` and `b` nondegenerate on `𝔥`.
-Then every nilpotent `N ∈ 𝔥` lies in `𝔪`: writing `N = Z + M`, `b(Z, Z') = b(Z', N) = 0` for
-`Z' ∈ 𝔷` and `b(Z, 𝔪) = 0`, so `Z = 0`. -/
-theorem mem_of_isNilpotent_of_central_sup {b : LinearMap.BilinForm F A}
-    (hb : ∀ X Y : A, b X Y = b Y X)
-    (hnil : ∀ X Y : A, Commute X Y → IsNilpotent Y → b X Y = 0)
-    {𝔥 𝔷 𝔪 : Submodule F A} (hsum : 𝔥 = 𝔷 ⊔ 𝔪) (hcen : ∀ Z ∈ 𝔷, ∀ a ∈ 𝔥, Commute Z a)
-    (horth : ∀ Z ∈ 𝔷, ∀ Y ∈ 𝔪, b Z Y = 0)
-    (hnd : ∀ Z ∈ 𝔥, (∀ X ∈ 𝔥, b Z X = 0) → Z = 0)
-    {N : A} (hN : N ∈ 𝔥) (hn : IsNilpotent N) : N ∈ 𝔪 := by
-  have hN' := hN
-  rw [hsum] at hN'
-  obtain ⟨Z, hZ, M, hM, rfl⟩ := Submodule.mem_sup.mp hN'
-  have hZ𝔥 : Z ∈ 𝔥 := hsum ▸ Submodule.mem_sup_left hZ
-  have hZ0 : Z = 0 := by
-    refine hnd Z hZ𝔥 fun X hX => ?_
-    rw [hsum] at hX
-    obtain ⟨Z', hZ', M', hM', rfl⟩ := Submodule.mem_sup.mp hX
-    have h1 : b Z' (Z + M) = 0 := hnil _ _ (hcen Z' hZ' _ hN) hn
-    rw [map_add, horth Z' hZ' M hM, add_zero] at h1
-    rw [map_add, horth Z hZ M' hM', add_zero, hb, h1]
-  rw [hZ0, zero_add]
-  exact hM
-
-end CentralSup
-
 namespace GGPData
 
 attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativeAlgebra
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
-
-/-- **The trace form kills commuting nilpotents**: `b(X, N) = tr(L_{XN}) = 0` when `X` commutes
-with the nilpotent element `N` (`XN` is nilpotent). -/
-theorem bilin_eq_zero_of_commute_of_isNilpotent (d : GGPData F) {X N : d.ambient}
-    (h : Commute X N) (hN : IsNilpotent N) : d.bilin X N = 0 := by
-  rw [bilin_apply]
-  have h1 : IsNilpotent (X * N) := h.isNilpotent_mul_left hN
-  have h2 : IsNilpotent (LinearMap.mulLeft F (X * N)) := h1.map (Algebra.lmul F d.ambient)
-  exact (LinearMap.isNilpotent_trace_of_isNilpotent h2).eq_zero
 
 variable (d : GGPData F) {x : ↥(GSpin d.QW)} (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
 
@@ -90,7 +45,7 @@ set_option quotPrecheck false in
 local notation "Φ" =>
   (CliffordAlgebra.map (GGPData.fixIsoW _ x)).prodMap (CliffordAlgebra.map (GGPData.fixIsoV _ hx))
 
-/-! ## 2. Centralizers and Weyl discriminants at `ι(g') · diag u` -/
+/-! ## 1. Centralizers and Weyl discriminants at `ι(g') · diag u` -/
 
 /-- **`G_{ι(n') diag k} ⊆ G_x` and `D^G(ι(n') diag k) = D^{G'_x}(n') D^G(diag k)` near `(1, x)`**
 (`F` non-archimedean, `x` semisimple), for `k ∈ T_x`: `P = ι(n') diag k` commutes with `diag x`
@@ -377,172 +332,7 @@ theorem IsDescentDomain.mono {N N₂ : Set ↥(GSpin d.QW)} {N' N'₂ : Set ↥(
     exact ⟨a, b, hN' hab⟩
 
 
-/-! ## 3. Descent of quasi-characters -/
-
-/-- **Nilpotent elements of `𝔤_ĝ` lie in `Φ(𝔤'_{h'})`** at `ĝ = ι(h') diag u` for any semisimple
-`h' ∈ G'_x(F)` and `u ∈ Γ(G,H) ∩ T_x` with `W'_u = W'_x` and `G_ĝ ⊆ G_x`: `𝔤_ĝ = 𝔷 ⊕ Φ(𝔤'_{h'})`
-with `𝔷` central and orthogonal to `Φ(𝔤'_{h'})` (`centralSummand_fixAmb`), the trace form is
-nondegenerate on `𝔤_ĝ` (`ĝ` is semisimple, `isSS_fixEmbed_mul`) and kills commuting nilpotents
-(`bilin_eq_zero_of_commute_of_isNilpotent`), so `mem_of_isNilpotent_of_central_sup` applies.
-(`mem_map_of_isNilpotent_fixAmb` is the case `h' = diag' y'` with `μ(y') u ∈ Γ(G,H)`.) -/
-theorem mem_map_of_isNilpotent_fixEmbed_mul (h' : ↥(d').G) {u : ↥(GSpin d.QW)}
-    (hu : u ∈ d.torusOf x) (hfu : fixedSub u = fixedSub x) (huΓ : d.IsGammaElt u)
-    (hcent : ∀ g : ↥d.G, g * (d.fixEmbed hx h' * d.diag u) = (d.fixEmbed hx h' * d.diag u) * g →
-      g * d.diag x = d.diag x * g)
-    (hss : IsSS F (((h' : ↥(d').G) : (d').ambientˣ) : (d').ambient)) {N : d.ambient}
-    (hN : N ∈ lieCentralizer d.lie
-      (((d.fixEmbed hx h' * d.diag u : ↥d.G) : d.ambientˣ) : d.ambient))
-    (hn : IsNilpotent N) :
-    N ∈ (lieCentralizer (d').lie (((h' : ↥(d').G) : (d').ambientˣ) :
-      (d').ambient)).map (Φ).toLieHom := by
-  obtain ⟨hsum, -, hcen, -, horth, -⟩ := d.centralSummand_fixAmb hx h' hu hfu huΓ hcent hss
-  have hnd := restrictForm_lieCentralizer_nondegenerate d _
-    (d.isSS_fixEmbed_mul hx h' hfu huΓ hss)
-  refine mem_of_isNilpotent_of_central_sup (ggp_bilin_symm d)
-    (fun X Y h hY => d.bilin_eq_zero_of_commute_of_isNilpotent h hY) hsum hcen horth
-    (fun Z hZ h => congrArg Subtype.val (hnd.1 ⟨Z, hZ⟩ fun X => h X X.2)) hN hn
-
-/-- **The orbit bijection at `ĝ = ι(h') diag u`, `h'` semisimple**: there is
-`E : Nil(G_ĝ, 𝔤_ĝ) ≃ Nil(G'_{h'}, 𝔤'_{h'})` preserving regular orbits, sending the orbit of `Φ(Y)`
-to that of `Y`, with `ĵ_{𝔤_ĝ, b}(O, Φ Y') = ĵ_{𝔤'_{h'}, b'}(E O, Y')` for `Y'` regular
-semisimple (`exists_nilOrbitEquiv_fixEmbed_diag` at any semisimple `h'`, with
-`mem_map_of_isNilpotent_fixEmbed_mul` for the nilpotent elements). -/
-theorem exists_nilOrbitEquiv_fixEmbed_mul (ψ : NontrivialAddChar F)
-    (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
-    (h' : ↥(d').G) {u : ↥(GSpin d.QW)} (hu : u ∈ d.torusOf x)
-    (hfu : fixedSub u = fixedSub x) (huΓ : d.IsGammaElt u)
-    (hcent : ∀ g : ↥d.G, g * (d.fixEmbed hx h' * d.diag u) =
-      (d.fixEmbed hx h' * d.diag u) * g → g * d.diag x = d.diag x * g)
-    (hss : IsSS F (((h' : ↥(d').G) : (d').ambientˣ) : (d').ambient)) :
-    ∃ E : NilOrbit (grpCentralizer d.G ((d.fixEmbed hx h' * d.diag u : ↥d.G) :
-        d.ambientˣ)) (lieCentralizer d.lie (((d.fixEmbed hx h' * d.diag u : ↥d.G) :
-        d.ambientˣ) : d.ambient)) ≃ NilOrbit (grpCentralizer (d').G ((h' : ↥(d').G) :
-        (d').ambientˣ)) (lieCentralizer (d').lie (((h' : ↥(d').G) : (d').ambientˣ) :
-        (d').ambient)),
-      (∀ O, E O ∈ NilReg (grpCentralizer (d').G ((h' : ↥(d').G) : (d').ambientˣ))
-          (lieCentralizer (d').lie (((h' : ↥(d').G) : (d').ambientˣ) : (d').ambient)) ↔
-          O ∈ NilReg (grpCentralizer d.G ((d.fixEmbed hx h' * d.diag u : ↥d.G) :
-          d.ambientˣ)) (lieCentralizer d.lie (((d.fixEmbed hx h' * d.diag u : ↥d.G) :
-          d.ambientˣ) : d.ambient))) ∧
-      (∀ O (Y : (d').ambient), Y ∈ (lieCentralizer (d').lie (((h' : ↥(d').G) :
-          (d').ambientˣ) : (d').ambient)) →
-        Φ Y ∈ (Subtype.val '' nilOrbitSet O : Set d.ambient) →
-        Y ∈ (Subtype.val '' nilOrbitSet (E O) : Set (d').ambient)) ∧
-      ∀ O {Y' : (d').ambient}, Y' ∈ (lieCentralizer (d').lie (((h' : ↥(d').G) :
-          (d').ambientˣ) : (d').ambient)) → IsRegularSS (lieCentralizer (d').lie (((h' :
-          ↥(d').G) : (d').ambientˣ) : (d').ambient)) Y' →
-        jHat (grpCentralizer d.G ((d.fixEmbed hx h' * d.diag u : ↥d.G) : d.ambientˣ))
-            (lieCentralizer d.lie (((d.fixEmbed hx h' * d.diag u : ↥d.G) : d.ambientˣ)
-            : d.ambient)) d.bilin ψ O (Φ Y') = jHat (grpCentralizer (d').G ((h' :
-            ↥(d').G) : (d').ambientˣ)) (lieCentralizer (d').lie (((h' : ↥(d').G) :
-            (d').ambientˣ) : (d').ambient)) (d').bilin ψ (E O) Y' := by
-  have hG𝔪 := fun g hg Y hY => d.conj_mem_map_lieCentralizer_fixAmb hx hxss h' hfu hcent
-    (g := g) (Y := Y) hg hY
-  have hιex := d.exists_centralizerIso_fixAmb hx hxss h' hfu huΓ hcent
-  obtain ⟨ι, hι⟩ := hιex
-  have hG1 := grpCentralizer_one (grpCentralizer d.G ((d.fixEmbed hx h' * d.diag u :
-      ↥d.G) : d.ambientˣ))
-  have h𝔪1 : lieCentralizer ((lieCentralizer (d').lie (((h' : ↥(d').G) : (d').ambientˣ) :
-      (d').ambient)).map (Φ).toLieHom) ((1 : d.ambientˣ) : d.ambient) = ((lieCentralizer (d').lie
-      (((h' : ↥(d').G) : (d').ambientˣ) : (d').ambient)).map (Φ).toLieHom) := by
-    ext X; exact mem_lieCentralizer_units_one
-  have hle : ((lieCentralizer (d').lie (((h' : ↥(d').G) : (d').ambientˣ) :
-      (d').ambient)).map (Φ).toLieHom) ≤ (lieCentralizer d.lie (((d.fixEmbed hx h' *
-      d.diag u : ↥d.G) : d.ambientˣ) : d.ambient)) := fun m hm => by
-    obtain ⟨Y, hY, rfl⟩ := (LieSubalgebra.mem_map _ _ _).mp hm
-    exact d.map_mem_lieCentralizer_fixEmbed_mul hx h' hfu hY
-  obtain ⟨E₀, hE₀⟩ := exists_nilOrbitEquiv_of_le (G := (grpCentralizer d.G ((d.fixEmbed hx
-      h' * d.diag u : ↥d.G) : d.ambientˣ))) hle
-    (fun N hN hn => d.mem_map_of_isNilpotent_fixEmbed_mul hx h' hu hfu huΓ hcent hss hN hn)
-  have hcs := d.centralSummand_fixAmb hx h' hu hfu huΓ hcent hss
-  obtain ⟨hsum, hdisj, hcen, -, -, -⟩ := hcs
-  have hGd : ∀ g ∈ d.G, ∀ Y ∈ d.lie, (g : d.ambient) * Y * (↑g⁻¹ : d.ambient) ∈ d.lie :=
-    d.conj_mem_lie_of_mem
-  have hG𝔥 : ∀ g ∈ (grpCentralizer d.G ((d.fixEmbed hx h' * d.diag u : ↥d.G) :
-      d.ambientˣ)), ∀ Y ∈ (lieCentralizer d.lie (((d.fixEmbed hx h' * d.diag u : ↥d.G)
-      : d.ambientˣ) : d.ambient)), (g : d.ambient) * Y * (↑g⁻¹ : d.ambient) ∈ (lieCentralizer d.lie
-      (((d.fixEmbed hx h' * d.diag u : ↥d.G) : d.ambientˣ) : d.ambient)) :=
-    fun _ hg _ hY => conj_mem_lieCentralizer hGd hg hY
-  have hGd' : ∀ g ∈ (d').G, ∀ Y ∈ (d').lie, (g : (d').ambient) * Y * (↑g⁻¹ : (d').ambient) ∈
-      (d').lie := (d').conj_mem_lie_of_mem
-  have hE₀' : ∀ O, (Subtype.val '' nilOrbitSet (E₀.symm O) : Set d.ambient) =
-      Subtype.val '' nilOrbitSet O := fun O => by
-    have := hE₀ (E₀.symm O)
-    rw [Equiv.apply_symm_apply] at this
-    exact this.symm
-  refine ⟨E₀.symm.trans ((nilOrbitCongr hG1 h𝔪1).symm.trans (ι.nilOrbitEquiv hG𝔪)),
-    fun O => ?_, fun O Y hY hYO => ?_, fun O Y' hY' hreg' => ?_⟩
-  · have h1 := ι.nilOrbitEquiv_mem_nilReg_iff hG𝔪 hGd' ((nilOrbitCongr hG1 h𝔪1).symm (E₀.symm O))
-    have h2 := nilOrbitCongr_mem_nilReg_iff hG1 h𝔪1 ((nilOrbitCongr hG1 h𝔪1).symm (E₀.symm O))
-    rw [Equiv.apply_symm_apply] at h2
-    have h3 := nilOrbitEquiv_mem_nilReg_iff_in hsum hdisj hcen hG𝔪 hG𝔥 E₀ hE₀ (E₀.symm O)
-    rw [Equiv.apply_symm_apply] at h3
-    exact h1.trans (h2.symm.trans h3.symm)
-  · have L := d.mem_nilOrbitSet_centralizerIso_fixAmb hx (h' := h') (u := u)
-    exact L ι hι hG𝔪 hG1 h𝔪1 (E₀.symm O) Y hY (by rw [hE₀']; exact hYO)
-  · have L := d.jHat_eq_jHat_of_centralizerIso_fixAmb hx ψ hxss h' hu hfu huΓ hcent hss
-    have hr := d.isRegularSS_lieCentralizer_fixAmb hx h' (u := u)
-    exact L ι hι hG𝔪 hG1 h𝔪1 (hE₀' O).symm hY' hreg' (hr hu hfu huΓ hcent hreg')
-
-/-- **Transport of a local expansion at a semisimple `h' ∈ ω'`**: if
-`θ(ĝ e^X) = ∑_O c(O) ĵ(O, X)` near `0`, `ĝ = ι(h') diag u`, then
-`θ'_u(h' e^{Y'}) = ∑_{O'} c(E⁻¹ O') ĵ(O', Y')` near `0`, for any bijection `E` carrying
-`ĵ(O, Φ ·)` to `ĵ(E O, ·)` on regular elements (`hasGermExpansion_fixEmbed_diag` at any `h'`). -/
-theorem hasGermExpansion_fixEmbed_mul (ψ : NontrivialAddChar F) {θ : ↥d.G → ℂ}
-    (ω' : Set ↥(d').G) (hω' : IsOpen ω') (h' : ↥(d').G) (hh'ω : h' ∈ ω')
-    {u : ↥(GSpin d.QW)} (hfu : fixedSub u = fixedSub x)
-    (E : NilOrbit (grpCentralizer d.G ((d.fixEmbed hx h' * d.diag u : ↥d.G) :
-        d.ambientˣ)) (lieCentralizer d.lie (((d.fixEmbed hx h' * d.diag u : ↥d.G) :
-        d.ambientˣ) : d.ambient)) ≃ NilOrbit (grpCentralizer (d').G ((h' : ↥(d').G) :
-        (d').ambientˣ)) (lieCentralizer (d').lie (((h' : ↥(d').G) : (d').ambientˣ) :
-        (d').ambient)))
-    (hE : ∀ O {Y' : (d').ambient}, Y' ∈ (lieCentralizer (d').lie (((h' : ↥(d').G) :
-        (d').ambientˣ) : (d').ambient)) → IsRegularSS (lieCentralizer (d').lie (((h' :
-        ↥(d').G) : (d').ambientˣ) : (d').ambient)) Y' →
-      jHat (grpCentralizer d.G ((d.fixEmbed hx h' * d.diag u : ↥d.G) : d.ambientˣ))
-          (lieCentralizer d.lie (((d.fixEmbed hx h' * d.diag u : ↥d.G) : d.ambientˣ) :
-          d.ambient)) d.bilin ψ O (Φ Y') = jHat (grpCentralizer (d').G ((h' : ↥(d').G) :
-          (d').ambientˣ)) (lieCentralizer (d').lie (((h' : ↥(d').G) : (d').ambientˣ) :
-          (d').ambient)) (d').bilin ψ (E O) Y')
-    (hreg : ∀ {Y' : (d').ambient}, IsRegularSS (lieCentralizer (d').lie (((h' : ↥(d').G)
-        : (d').ambientˣ) : (d').ambient)) Y' → IsRegularSS (lieCentralizer d.lie (((d.fixEmbed hx
-        h' * d.diag u : ↥d.G) : d.ambientˣ) : d.ambient)) (Φ Y'))
-    {c : NilOrbit (grpCentralizer d.G ((d.fixEmbed hx h' * d.diag u : ↥d.G) :
-        d.ambientˣ)) (lieCentralizer d.lie (((d.fixEmbed hx h' * d.diag u : ↥d.G) :
-        d.ambientˣ) : d.ambient)) → ℂ}
-    (hc : HasGermExpansion d.G d.lie d.bilin ψ θ (d.fixEmbed hx h' * d.diag u) c) :
-    HasGermExpansion (d').G (d').lie (d').bilin ψ
-      (ω'.indicator fun g' => θ (d.fixEmbed hx g' * d.diag u)) h' (c ∘ E.symm) := by
-  obtain ⟨hcfin, ω₂, hω₂, hc⟩ := hc
-  have hinj := d.fixAmb_injective hx
-  obtain ⟨r, hr⟩ := (Φ).toLinearMap.exists_leftInverse_of_injective
-    (LinearMap.ker_eq_bot.mpr hinj)
-  have hrΦ : ∀ Y, r (Φ Y) = Y := fun Y => LinearMap.congr_fun hr Y
-  have hexp : ∀ Z, Φ (expA F Z) = expA F (Φ Z) := fun Z =>
-    map_expA_of_leftInverse (Φ).toLinearMap r (fun n => map_pow Φ _ n) (fun n => hrΦ _)
-  have hΦc : Continuous (Φ) := IsModuleTopology.continuous_of_linearMap (Φ).toLinearMap
-  have hω₂' : (Φ) ⁻¹' ω₂ ∈ 𝓝 (0 : (d').ambient) :=
-    hΦc.continuousAt.preimage_mem_nhds (by rw [map_zero]; exact hω₂)
-  have hω₃ := eventually_mem_of_isOpen_mul_expA (F := F) hω' hh'ω
-  refine ⟨hcfin.preimage E.symm.injective.injOn, _, Filter.inter_mem hω₂' hω₃,
-    fun Y' hY'ω hY' hY'r y hy => ?_⟩
-  obtain ⟨hY'2, hY'3⟩ := hY'ω
-  rw [Set.indicator_of_mem (hY'3 y hy)]
-  have hcu : Commute (((d.diag u : ↥d.G) : d.ambientˣ) : d.ambient) (expA F (Φ Y')) :=
-    hexp Y' ▸ d.commute_fixAmb_of_fixedSub_le hx hfu.ge (expA F Y')
-  have hz : (((d.fixEmbed hx y * d.diag u : ↥d.G) : d.ambientˣ) : d.ambient) =
-      (((d.fixEmbed hx h' * d.diag u : ↥d.G) : d.ambientˣ) : d.ambient) * expA F (Φ Y')
-          := by
-    rw [Subgroup.coe_mul, Units.val_mul, Subgroup.coe_mul, Units.val_mul]
-    change Φ ((y : (d').ambientˣ) : (d').ambient) * _ =
-      Φ (((h' : ↥(d').G) : (d').ambientˣ) : (d').ambient) * _ * _
-    rw [hy, map_mul, hexp, mul_assoc, mul_assoc, hcu.eq]
-  have hΦY : Φ Y' ∈ (lieCentralizer d.lie (((d.fixEmbed hx h' * d.diag u : ↥d.G) :
-      d.ambientˣ) : d.ambient)) := d.map_mem_lieCentralizer_fixEmbed_mul hx _ hfu hY'
-  rw [hc (Φ Y') hY'2 hΦY (hreg hY'r) _ hz, ← finsum_comp_equiv E]
-  refine finsum_congr fun O => ?_
-  simp only [Function.comp_apply, Equiv.symm_apply_apply]
-  rw [hE O hY' hY'r]
+/-! ## 2. Descent of quasi-characters -/
 
 /-- **A local expansion of `θ'_u = 1_{ω'} θ(ι(·) diag u)` at every semisimple `h' ∈ ω'`**
 (Thesis Prop 4.5.1 and Prop 12.1.1; BP Astérisque 418, §4.1 and Prop 11.2.1): `ĝ = ι(h') diag u`
