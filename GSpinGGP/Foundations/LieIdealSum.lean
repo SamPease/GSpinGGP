@@ -5,12 +5,13 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.Foundations.LocalGroups
 
 /-!
-# Sums of two annihilating ideals: centralizers, rank and nilpotent orbits
+# Sums of two commuting ideals: centralizers, rank and nilpotent orbits
 
-Let `𝔥 = 𝔪₁ ⊕ 𝔪₂` be a Lie subalgebra of an associative algebra `A`, with `𝔪₁ 𝔪₂ = 𝔪₂ 𝔪₁ = 0`
-in `A`, and let `G ⊆ Aˣ` preserve both summands and act on them independently (`IsIdealSum`).
-This is the situation of `𝔤⁰ = so(W) ⊕ so(V)` inside `C(W) × C(V)` under
-`G = GSpin(W) × GSpin(V)` (Thesis §5.2).
+Let `𝔥 = 𝔪₁ ⊕ 𝔪₂` be a Lie subalgebra of an associative algebra `A`, with `𝔪₁` and `𝔪₂` commuting
+in `A` and `Y₁ + Y₂` nilpotent only if both summands are, and let `G ⊆ Aˣ` preserve both summands
+and act on them independently (`IsIdealSum`). This is the situation of `𝔤⁰ = so(W) ⊕ so(V)` inside
+`C(W) × C(V)` under `G = GSpin(W) × GSpin(V)` (Thesis §5.2), where `𝔪₁ 𝔪₂ = 𝔪₂ 𝔪₁ = 0`
+(`IsIdealSum.of_mul_eq_zero`).
 
 * `IsIdealSum.sumEquiv`: `𝔪₁ × 𝔪₂ ≃ 𝔥`, `(Y₁, Y₂) ↦ Y₁ + Y₂`;
 * `IsIdealSum.isNilpotent_add_iff`: `Y₁ + Y₂` is nilpotent iff both summands are;
@@ -34,14 +35,15 @@ namespace GSpinGGP
 
 variable {F : Type*} [NontriviallyNormedField F] {A : Type*} [Ring A] [Algebra F A]
 
-/-- `𝔥 = 𝔪₁ ⊕ 𝔪₂` with `𝔪₁ 𝔪₂ = 𝔪₂ 𝔪₁ = 0` in `A`, both summands stable under conjugation by
-`G`, and `G` acting independently on them: for `g₁, g₂ ∈ G` some `g ∈ G` acts as `g₁` on `𝔪₁` and
-as `g₂` on `𝔪₂` (for `G = G₁ × G₂` acting factorwise). -/
+/-- `𝔥 = 𝔪₁ ⊕ 𝔪₂` with `𝔪₁` and `𝔪₂` commuting in `A`, a sum `Y₁ + Y₂` nilpotent only if both
+summands are, both summands stable under conjugation by `G`, and `G` acting independently on them:
+for `g₁, g₂ ∈ G` some `g ∈ G` acts as `g₁` on `𝔪₁` and as `g₂` on `𝔪₂` (for `G = G₁ × G₂` acting
+factorwise). -/
 structure IsIdealSum (G : Subgroup Aˣ) (𝔥 𝔪₁ 𝔪₂ : LieSubalgebra F A) : Prop where
   sum : 𝔥.toSubmodule = 𝔪₁.toSubmodule ⊔ 𝔪₂.toSubmodule
   disj : Disjoint 𝔪₁.toSubmodule 𝔪₂.toSubmodule
-  mul₁₂ : ∀ a ∈ 𝔪₁, ∀ c ∈ 𝔪₂, a * c = 0
-  mul₂₁ : ∀ a ∈ 𝔪₁, ∀ c ∈ 𝔪₂, c * a = 0
+  comm : ∀ a ∈ 𝔪₁, ∀ c ∈ 𝔪₂, Commute a c
+  nil_comp : ∀ a ∈ 𝔪₁, ∀ c ∈ 𝔪₂, IsNilpotent (a + c) → IsNilpotent a ∧ IsNilpotent c
   conj₁ : ∀ g ∈ G, ∀ Y ∈ 𝔪₁, (g : A) * Y * (↑g⁻¹ : A) ∈ 𝔪₁
   conj₂ : ∀ g ∈ G, ∀ Y ∈ 𝔪₂, (g : A) * Y * (↑g⁻¹ : A) ∈ 𝔪₂
   indep : ∀ g₁ ∈ G, ∀ g₂ ∈ G, ∃ g ∈ G,
@@ -52,12 +54,44 @@ namespace IsIdealSum
 
 variable {G : Subgroup Aˣ} {𝔥 𝔪₁ 𝔪₂ : LieSubalgebra F A}
 
+/-- `a (a + c)ⁿ = aⁿ⁺¹` when `a c = 0`. -/
+private theorem mul_add_pow_of_mul_eq_zero {a c : A} (hac : a * c = 0) (n : ℕ) :
+    a * (a + c) ^ n = a ^ (n + 1) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have h0 : a ^ (n + 1) * c = 0 := by rw [pow_succ, mul_assoc, hac, mul_zero]
+    rw [pow_succ, ← mul_assoc, ih, mul_add, h0, add_zero, ← pow_succ]
+
+/-- **Annihilating summands**: if `𝔪₁ 𝔪₂ = 𝔪₂ 𝔪₁ = 0` in `A`, the summands commute, and `a + c`
+nilpotent forces `a`, `c` nilpotent (`a (a + c)ⁿ = aⁿ⁺¹`). -/
+theorem of_mul_eq_zero (sum : 𝔥.toSubmodule = 𝔪₁.toSubmodule ⊔ 𝔪₂.toSubmodule)
+    (disj : Disjoint 𝔪₁.toSubmodule 𝔪₂.toSubmodule)
+    (mul₁₂ : ∀ a ∈ 𝔪₁, ∀ c ∈ 𝔪₂, a * c = 0) (mul₂₁ : ∀ a ∈ 𝔪₁, ∀ c ∈ 𝔪₂, c * a = 0)
+    (conj₁ : ∀ g ∈ G, ∀ Y ∈ 𝔪₁, (g : A) * Y * (↑g⁻¹ : A) ∈ 𝔪₁)
+    (conj₂ : ∀ g ∈ G, ∀ Y ∈ 𝔪₂, (g : A) * Y * (↑g⁻¹ : A) ∈ 𝔪₂)
+    (indep : ∀ g₁ ∈ G, ∀ g₂ ∈ G, ∃ g ∈ G,
+      (∀ Y ∈ 𝔪₁, (g : A) * Y * (↑g⁻¹ : A) = (g₁ : A) * Y * (↑g₁⁻¹ : A)) ∧
+      (∀ Y ∈ 𝔪₂, (g : A) * Y * (↑g⁻¹ : A) = (g₂ : A) * Y * (↑g₂⁻¹ : A))) :
+    IsIdealSum G 𝔥 𝔪₁ 𝔪₂ where
+  sum := sum
+  disj := disj
+  comm a ha c hc := by
+    change a * c = c * a
+    rw [mul₁₂ a ha c hc, mul₂₁ a ha c hc]
+  nil_comp a ha c hc := fun ⟨n, hn⟩ =>
+    ⟨⟨n + 1, by rw [← mul_add_pow_of_mul_eq_zero (mul₁₂ a ha c hc), hn, mul_zero]⟩,
+     ⟨n + 1, by rw [← mul_add_pow_of_mul_eq_zero (mul₂₁ a ha c hc), add_comm, hn, mul_zero]⟩⟩
+  conj₁ := conj₁
+  conj₂ := conj₂
+  indep := indep
+
 /-- The summands may be exchanged. -/
 theorem symm (h : IsIdealSum G 𝔥 𝔪₁ 𝔪₂) : IsIdealSum G 𝔥 𝔪₂ 𝔪₁ where
   sum := by rw [h.sum, sup_comm]
   disj := h.disj.symm
-  mul₁₂ a ha c hc := h.mul₂₁ c hc a ha
-  mul₂₁ a ha c hc := h.mul₁₂ c hc a ha
+  comm a ha c hc := (h.comm c hc a ha).symm
+  nil_comp a ha c hc hn := (h.nil_comp c hc a ha (by rwa [add_comm])).symm
   conj₁ := h.conj₂
   conj₂ := h.conj₁
   indep g₁ hg₁ g₂ hg₂ := by
@@ -74,10 +108,8 @@ theorem le₁ : 𝔪₁ ≤ 𝔥 := fun Y hY => by
 
 theorem le₂ : 𝔪₂ ≤ 𝔥 := h.symm.le₁
 
-/-- Elements of the two summands commute (both products are `0`). -/
-theorem commute₁₂ {a c : A} (ha : a ∈ 𝔪₁) (hc : c ∈ 𝔪₂) : Commute a c := by
-  change a * c = c * a
-  rw [h.mul₁₂ a ha c hc, h.mul₂₁ a ha c hc]
+/-- Elements of the two summands commute. -/
+theorem commute₁₂ {a c : A} (ha : a ∈ 𝔪₁) (hc : c ∈ 𝔪₂) : Commute a c := h.comm a ha c hc
 
 theorem exists_add {Z : A} (hZ : Z ∈ 𝔥) : ∃ Z₁ ∈ 𝔪₁, ∃ Z₂ ∈ 𝔪₂, Z₁ + Z₂ = Z := by
   have : Z ∈ 𝔥.toSubmodule := hZ
@@ -125,30 +157,17 @@ theorem conj_mem {g : Aˣ} (hg : g ∈ G) {Y : A} (hY : Y ∈ 𝔥) : (g : A) * 
 
 /-! ### Nilpotency and centralizers -/
 
-/-- `Y₁ (Y₁ + Y₂)ⁿ = Y₁ⁿ⁺¹` (`Y₁ Y₂ = 0`). -/
-theorem mul_add_pow {Y₁ Y₂ : A} (h₁ : Y₁ ∈ 𝔪₁) (h₂ : Y₂ ∈ 𝔪₂) (n : ℕ) :
-    Y₁ * (Y₁ + Y₂) ^ n = Y₁ ^ (n + 1) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have h0 : Y₁ ^ (n + 1) * Y₂ = 0 := by rw [pow_succ, mul_assoc, h.mul₁₂ _ h₁ _ h₂, mul_zero]
-    rw [pow_succ, ← mul_assoc, ih, mul_add, h0, add_zero, ← pow_succ]
-
 /-- `Y₁ + Y₂` is nilpotent iff `Y₁` and `Y₂` are. -/
 theorem isNilpotent_add_iff {Y₁ Y₂ : A} (h₁ : Y₁ ∈ 𝔪₁) (h₂ : Y₂ ∈ 𝔪₂) :
-    IsNilpotent (Y₁ + Y₂) ↔ IsNilpotent Y₁ ∧ IsNilpotent Y₂ := by
-  refine ⟨fun ⟨n, hn⟩ => ⟨⟨n + 1, ?_⟩, ⟨n + 1, ?_⟩⟩,
-    fun ⟨n₁, n₂⟩ => (h.commute₁₂ h₁ h₂).isNilpotent_add n₁ n₂⟩
-  · rw [← h.mul_add_pow h₁ h₂, hn, mul_zero]
-  · rw [← h.symm.mul_add_pow h₂ h₁, add_comm, hn, mul_zero]
+    IsNilpotent (Y₁ + Y₂) ↔ IsNilpotent Y₁ ∧ IsNilpotent Y₂ :=
+  ⟨h.nil_comp _ h₁ _ h₂, fun ⟨n₁, n₂⟩ => (h.commute₁₂ h₁ h₂).isNilpotent_add n₁ n₂⟩
 
-/-- `[Y₁ + Y₂, W₁ + W₂] = [Y₁, W₁] + [Y₂, W₂]` (the cross products vanish). -/
+/-- `[Y₁ + Y₂, W₁ + W₂] = [Y₁, W₁] + [Y₂, W₂]` (the cross commutators vanish). -/
 theorem commutator_add {Y₁ Y₂ W₁ W₂ : A} (hY₁ : Y₁ ∈ 𝔪₁) (hY₂ : Y₂ ∈ 𝔪₂) (hW₁ : W₁ ∈ 𝔪₁)
     (hW₂ : W₂ ∈ 𝔪₂) :
     (Y₁ + Y₂) * (W₁ + W₂) - (W₁ + W₂) * (Y₁ + Y₂) =
       (Y₁ * W₁ - W₁ * Y₁) + (Y₂ * W₂ - W₂ * Y₂) := by
-  simp only [mul_add, add_mul, h.mul₁₂ _ hY₁ _ hW₂, h.mul₂₁ _ hW₁ _ hY₂, h.mul₁₂ _ hW₁ _ hY₂,
-    h.mul₂₁ _ hY₁ _ hW₂, add_zero, zero_add]
+  simp only [mul_add, add_mul, (h.commute₁₂ hY₁ hW₂).eq, (h.commute₁₂ hW₁ hY₂).eq]
   abel
 
 /-- **Centralizers split**: `W₁ + W₂ ∈ 𝔥_{Y₁ + Y₂}` iff `W₁ ∈ (𝔪₁)_{Y₁}` and `W₂ ∈ (𝔪₂)_{Y₂}`. -/
