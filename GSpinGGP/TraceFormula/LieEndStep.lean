@@ -35,7 +35,7 @@ Two inputs on the functions `ĵ(O, ·)`, `O ∈ Nil_reg(𝔤⁰)`, appear as exp
   nontrivial character (the notion of quasi-character does not depend on it, as for `hdecomp` in
   `exists_tendsto_mGeomLieS_of_germLie0_eq_zero`);
 * `GGPData.JHatVanish`: `ĵ(O, Y) = 0` for regular `Y ∈ 𝔤⁰(F)` whose odd-dimensional component has a
-  non-split characteristic polynomial (not proved here; see its docstring for the expected route).
+  non-split characteristic polynomial (proved as `GGPData.jHatVanish` in `JHatVanishProof.lean`).
 -/
 
 noncomputable section
@@ -247,8 +247,8 @@ theorem jHatModel_of_notMem {ω : Set ↥d.lieZero}
 
 /-- **`ĵ(O, ·)` is a quasi-character on `𝔤⁰(F)`** for every regular nilpotent orbit `O` and every
 nontrivial character `ψ'` (BP Astérisque 418, Prop 4.1.1(i), p. 74: `ĵ(O, ·)` is a quasi-character
-on `𝔤(F)`; the notion of quasi-character does not depend on the character). An input taken as a
-hypothesis. -/
+on `𝔤(F)`; the notion of quasi-character does not depend on the character). A hypothesis of the
+end step, discharged as `GGPData.jHatQC` (`LieJHatQC.lean`). -/
 def JHatQC : Prop :=
   ∀ O ∈ NilReg (lieGrpCentralizer d.G 0) (lieCentralizer d.lieZero 0),
     ∀ ψ' : NontrivialAddChar F, IsLieQuasiCharacter d.G d.lieZero d.bilin ψ'
@@ -256,13 +256,13 @@ def JHatQC : Prop :=
         (Y : d.ambient))
 
 /-- **`ĵ(O, Y) = 0` if the odd-dimensional component of `Y` has a non-split characteristic
-polynomial**, for regular nilpotent `O` and regular semisimple `Y ∈ 𝔤⁰(F)`. An input taken as a
-hypothesis; it is not proved in this development, and it is not a printed statement in this
-per-orbit form. The expected route has three ingredients:
-* a product formula: on `𝔤⁰ = so(W) ⊕ so(V)`, `ĵ(O_W × O_V, ·)` is the product of the functions
-  `ĵ` of the two factors (not proved here);
-* if `Nil_reg(𝔤⁰) ≠ ∅`, the odd-dimensional factor is split and its regular nilpotent elements form
-  a single orbit (not proved here);
+polynomial**, for regular nilpotent `O` and regular semisimple `Y ∈ 𝔤⁰(F)`. Stated here as a
+hypothesis of the end step; it is proved as `GGPData.jHatVanish` (`JHatVanishProof.lean`) from
+three ingredients:
+* a product formula: on `𝔤⁰ = so(W) ⊕ so(V)`, `ĵ(O_W × O_V, ·)` vanishes wherever the factor
+  orbital integral of `O_odd` vanishes distributionally (`IsIdealSum.jHat_eq_zero_of_factor`);
+* the odd-dimensional factor has at most one regular nilpotent orbit
+  (`nilReg_lieOdd_subsingleton`);
 * BP Astérisque 418, (3.4.6), p. 71 (printed, for a quasi-split group): the sum of `ĵ(O, ·)` over
   the regular nilpotent orbits vanishes at regular elements not conjugate into the Lie algebra of a
   maximal torus of a Borel subgroup; for the split odd-dimensional factor such a Cartan subalgebra
