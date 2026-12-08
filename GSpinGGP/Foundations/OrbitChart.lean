@@ -12,6 +12,12 @@ For a nilpotent `X ∈ 𝔤` and a complement `C` of `𝔤_X = ker(ad X)`, the c
 prescribe the orbit measure. This file shows that the prescription determines the measure.
 
 * `exists_nhds_continuousOn_orbitMap`: the chart is continuous on a neighbourhood of `0`;
+* `exists_orbitMap_chartPiece`: a compact chart image `V`, every measurable subset of which is the
+  chart image of a measurable subset of `C`;
+* `eq_of_conj_invariant_of_eqOn_piece`: two `G`-invariant measures carried by `O` that agree on the
+  measurable subsets of one set `V` containing `k X₀ k⁻¹` for `k` near `1` are equal (countably
+  many translates of `V` cover `O`); `sigmaFinite_of_conj_invariant`: such a measure with
+  `μ(V) < ∞` is σ-finite;
 * `IsOrbitMeasure.eq_of_eventually_conj_eq_orbitMap`: if, near `1 ∈ G(F)`, conjugates `k X k⁻¹`
   lie in chart images of arbitrarily small parts of `C`, then two measures satisfying
   `IsOrbitMeasure` are equal. (The orbit is covered by the `G(F)`-translates, by a countable dense
@@ -55,41 +61,26 @@ lemma exists_nhds_continuousOn_orbitMap (X : A) :
     hc.comp continuous_neg.continuousOn fun Y hY => hY.2
   exact (h1.mul continuousOn_const).mul h2
 
-/-- **Uniqueness of the orbit measure, given local surjectivity of the charts.** Let `G ⊆ Aˣ`
-normalize `𝔤`, and suppose that for every `X` in the nilpotent orbit `O`, every complement `C` of
-`𝔤_X` and every neighbourhood `U` of `0`, the conjugates `k X k⁻¹` for `k ∈ G` near `1` are of the
-form `e^Y X e^{-Y}` with `Y ∈ C ∩ U`. Then at most one measure satisfies `IsOrbitMeasure`.
-
-Proof: fix `X₀ ∈ O`, a complement `C`, and a compact neighbourhood `K` of `0` on which both
-measures are prescribed in the chart. Both measures agree on measurable subsets of the compact
-chart image `V = e^{C ∩ K} X₀ e^{-(C ∩ K)}`, hence (invariance) on measurable subsets of each
-`g⁻¹ V g`. By the hypothesis and density of a countable `D ⊆ G` (`G` is second countable), the
-`g⁻¹ V g`, `g ∈ D`, cover `O`; and both measures vanish off `O`. -/
-theorem IsOrbitMeasure.eq_of_eventually_conj_eq_orbitMap {G : Subgroup Aˣ}
-    {𝔤 : LieSubalgebra F A} (hG : ∀ g ∈ G, ∀ Y ∈ 𝔤, (g : A) * Y * (↑g⁻¹ : A) ∈ 𝔤)
-    {b : LinearMap.BilinForm F A} {ψ : NontrivialAddChar F} {O : NilOrbit G 𝔤}
-    (hsurj : ∀ X ∈ nilOrbitSet O, ∀ C : Submodule F ↥𝔤,
-      IsCompl C (LinearMap.ker (LieAlgebra.ad F ↥𝔤 X)) → ∀ U ∈ 𝓝 (0 : A),
-      ∀ᶠ k : ↥G in 𝓝 1, ∃ Y : ↥C, ((Y : ↥𝔤) : A) ∈ U ∧
-        ((k : Aˣ) : A) * (X : A) * (((k : Aˣ)⁻¹ : Aˣ) : A) = orbitMap F (X : A) ((Y : ↥𝔤) : A))
-    {μ ν : Measure ↥𝔤} (hμ : IsOrbitMeasure G 𝔤 b ψ O μ) (hν : IsOrbitMeasure G 𝔤 b ψ O ν) :
-    μ = ν := by
+variable (F) in
+/-- **A compact chart piece.** For `X₀ ∈ 𝔤`, a subspace `C ⊆ 𝔤` and a neighbourhood `W` of `0`
+in `A`, there is a compact neighbourhood `K ⊆ W` of `0` such that the chart image
+`V = e^{C ∩ K} X₀ e^{-(C ∩ K)}` is compact and every measurable subset of `V ∩ 𝔤` is the chart
+image of a measurable subset of `C ∩ K`. -/
+theorem exists_orbitMap_chartPiece {𝔤 : LieSubalgebra F A} (X₀ : ↥𝔤) (C : Submodule F ↥𝔤)
+    {W : Set A} (hW : W ∈ 𝓝 (0 : A)) :
+    ∃ K ∈ 𝓝 (0 : A), K ⊆ W ∧
+      IsCompact (orbitMap F (X₀ : A) '' ((C.map 𝔤.incl.toLinearMap : Set A) ∩ K)) ∧
+      ∀ T : Set ↥𝔤, MeasurableSet T →
+        T ⊆ Subtype.val ⁻¹' (orbitMap F (X₀ : A) '' ((C.map 𝔤.incl.toLinearMap : Set A) ∩ K)) →
+        ∃ S : Set ↥C, MeasurableSet S ∧ (∀ Y ∈ S, ((Y : ↥𝔤) : A) ∈ K) ∧
+          Subtype.val ⁻¹' ((fun Y : ↥C ↦ orbitMap F (X₀ : A) ((Y : ↥𝔤) : A)) '' S) = T := by
   letI := isTopologicalRing_of_moduleTopology F A
   haveI := t2Space_of_moduleTopology F A
   haveI := locallyCompactSpace_of_moduleTopology F A
-  haveI := subgroup_secondCountableTopology F A G
-  haveI := subgroup_isTopologicalGroup F A G
   haveI : ContinuousSMul F A := IsModuleTopology.toContinuousSMul F A
-  -- base point, complement, neighbourhoods
-  set X₀ : ↥𝔤 := ⟨(Quotient.out O).1, (Quotient.out O).2.1⟩ with hX₀
-  have hX₀O : X₀ ∈ nilOrbitSet O := ⟨(Quotient.out O).2.2, Quotient.out_eq O⟩
-  obtain ⟨C, hC⟩ := Submodule.exists_isCompl (LinearMap.ker (LieAlgebra.ad F ↥𝔤 X₀))
-  obtain ⟨Uμ, hUμ, hμC⟩ := hμ.2.2 X₀ hX₀O C hC.symm
-  obtain ⟨Uν, hUν, hνC⟩ := hν.2.2 X₀ hX₀O C hC.symm
   obtain ⟨Uc, hUc, hcont⟩ := exists_nhds_continuousOn_orbitMap F (X₀ : A)
   obtain ⟨Um, hUm, hmem⟩ := exists_nhds_expA_conj_mem (F := F) (A := A)
-  obtain ⟨K, hK, hKW, hKc⟩ := local_compact_nhds
-    (inter_mem (inter_mem (inter_mem hUμ hUν) hUc) hUm)
+  obtain ⟨K, hK, hKW, hKc⟩ := local_compact_nhds (inter_mem (inter_mem hW hUc) hUm)
   -- the chart is `𝔤`-valued on `𝔤 ∩ K`
   have hmemK : ∀ Y ∈ 𝔤, Y ∈ K → orbitMap F (X₀ : A) Y ∈ 𝔤 := by
     intro Y hY hYK
@@ -103,8 +94,8 @@ theorem IsOrbitMeasure.eq_of_eventually_conj_eq_orbitMap {G : Subgroup Aˣ}
   have hVAc : IsCompact VA :=
     (hKc.inter_left hCAc).image_of_continuousOn
       (hcont.mono fun Y hY => (hKW hY.2).1.2)
-  set V : Set ↥𝔤 := Subtype.val ⁻¹' VA with hV
-  have hVm : MeasurableSet V := (hVAc.isClosed.preimage continuous_subtypeVal).measurableSet
+  refine ⟨K, hK, fun Y hY => (hKW hY).1.1, hVAc, ?_⟩
+  intro T hT hTV
   -- the chart with values in `𝔤`
   set φ : ↥C → ↥𝔤 := fun Y =>
     if h : orbitMap F (X₀ : A) ((Y : ↥𝔤) : A) ∈ 𝔤 then ⟨_, h⟩ else 0 with hφ
@@ -119,91 +110,122 @@ theorem IsOrbitMeasure.eq_of_eventually_conj_eq_orbitMap {G : Subgroup Aˣ}
     rw [Topology.IsInducing.subtypeVal.continuousOn_iff]
     refine ContinuousOn.congr ?_ fun Y hY => hφK Y hY
     exact (hcont.mono fun Y hY => (hKW hY).1.2).comp hι.continuousOn fun Y hY => hY
-  -- both measures agree on measurable subsets of `V`
-  have hkey : ∀ T : Set ↥𝔤, MeasurableSet T → T ⊆ V → μ T = ν T := by
-    intro T hT hTV
-    set S : Set ↥C := CK ∩ (CK.piecewise φ fun _ => 0) ⁻¹' T with hS
-    have hSm : MeasurableSet S :=
-      hCKm.inter ((hφc.measurable_piecewise continuousOn_const hCKm) hT)
-    have hSU : ∀ Y ∈ S, ((Y : ↥𝔤) : A) ∈ K := fun Y hY => hY.1
-    have himg : Subtype.val ⁻¹'
-        ((fun Y : ↥C ↦ orbitMap F (X₀ : A) ((Y : ↥𝔤) : A)) '' S) = T := by
-      ext Z
-      constructor
-      · rintro ⟨Y, ⟨hYK, hYT⟩, hYZ⟩
-        have hpw : (CK.piecewise φ fun _ => 0) Y = φ Y := Set.piecewise_eq_of_mem _ _ _ hYK
-        have : φ Y = Z := Subtype.ext ((hφK Y hYK).trans hYZ)
-        rw [Set.mem_preimage, hpw, this] at hYT
-        exact hYT
-      · intro hZ
-        obtain ⟨y, ⟨hyC, hyK⟩, hyZ⟩ := hTV hZ
-        obtain ⟨c, hc, rfl⟩ := Submodule.mem_map.mp hyC
-        refine ⟨⟨c, hc⟩, ⟨hyK, ?_⟩, hyZ⟩
-        have hpw : (CK.piecewise φ fun _ => 0) ⟨c, hc⟩ = φ ⟨c, hc⟩ :=
-          Set.piecewise_eq_of_mem _ _ _ hyK
-        have : φ ⟨c, hc⟩ = Z := Subtype.ext ((hφK _ hyK).trans hyZ)
-        rw [Set.mem_preimage, hpw, this]
-        exact hZ
-    rw [← himg, hμC S hSm fun Y hY => (hKW (hSU Y hY)).1.1.1,
-      hνC S hSm fun Y hY => (hKW (hSU Y hY)).1.1.2]
-  -- translates of `V`
+  set S : Set ↥C := CK ∩ (CK.piecewise φ fun _ => 0) ⁻¹' T with hS
+  have hSm : MeasurableSet S :=
+    hCKm.inter ((hφc.measurable_piecewise continuousOn_const hCKm) hT)
+  refine ⟨S, hSm, fun Y hY => hY.1, ?_⟩
+  ext Z
+  constructor
+  · rintro ⟨Y, ⟨hYK, hYT⟩, hYZ⟩
+    have hpw : (CK.piecewise φ fun _ => 0) Y = φ Y := Set.piecewise_eq_of_mem _ _ _ hYK
+    have : φ Y = Z := Subtype.ext ((hφK Y hYK).trans hYZ)
+    rw [Set.mem_preimage, hpw, this] at hYT
+    exact hYT
+  · intro hZ
+    obtain ⟨y, ⟨hyC, hyK⟩, hyZ⟩ := hTV hZ
+    obtain ⟨c, hc, rfl⟩ := Submodule.mem_map.mp hyC
+    refine ⟨⟨c, hc⟩, ⟨hyK, ?_⟩, hyZ⟩
+    have hpw : (CK.piecewise φ fun _ => 0) ⟨c, hc⟩ = φ ⟨c, hc⟩ :=
+      Set.piecewise_eq_of_mem _ _ _ hyK
+    have : φ ⟨c, hc⟩ = Z := Subtype.ext ((hφK _ hyK).trans hyZ)
+    rw [Set.mem_preimage, hpw, this]
+    exact hZ
+
+/-- **Countably many translates of a neighbourhood of one point cover the orbit.** If `X₀ ∈ O`
+and `k X₀ k⁻¹ ∈ V` for all `k ∈ G` near `1`, then there is a countable `D ⊆ G` such that every
+`Z ∈ O` has `g Z g⁻¹ ∈ V` for some `g ∈ D` (`G` is second countable). -/
+theorem exists_countable_conj_mem_of_mem_nilOrbitSet {G : Subgroup Aˣ}
+    {𝔤 : LieSubalgebra F A} {O : NilOrbit G 𝔤} {X₀ : ↥𝔤} (hX₀ : X₀ ∈ nilOrbitSet O)
+    {V : Set A}
+    (hN : ∀ᶠ k : ↥G in 𝓝 1, ((k : Aˣ) : A) * (X₀ : A) * (((k : Aˣ)⁻¹ : Aˣ) : A) ∈ V) :
+    ∃ D : Set ↥G, D.Countable ∧ ∀ Z ∈ nilOrbitSet O, ∃ g ∈ D,
+      ((g : Aˣ) : A) * (Z : A) * (((g : Aˣ)⁻¹ : Aˣ) : A) ∈ V := by
+  letI := isTopologicalRing_of_moduleTopology F A
+  haveI := subgroup_secondCountableTopology F A G
+  haveI := subgroup_isTopologicalGroup F A G
+  obtain ⟨D, hDc, hD⟩ := TopologicalSpace.exists_countable_dense ↥G
+  refine ⟨D, hDc, ?_⟩
+  obtain ⟨hn₀, hX₀'⟩ := hX₀
+  rintro Z ⟨hn, hZ⟩
+  obtain ⟨h, hh, hhZ⟩ := Quotient.exact (hZ.trans hX₀'.symm)
+  set h' : ↥G := ⟨h, hh⟩
+  have hnb : {g : ↥G | g * h'⁻¹ ∈ {k : ↥G |
+      ((k : Aˣ) : A) * (X₀ : A) * (((k : Aˣ)⁻¹ : Aˣ) : A) ∈ V}} ∈ 𝓝 h' :=
+    (continuous_mul_const h'⁻¹).continuousAt.preimage_mem_nhds (by rwa [mul_inv_cancel])
+  obtain ⟨g, hgN, hgD⟩ := mem_closure_iff_nhds.mp (hD h') _ hnb
+  refine ⟨g, hgD, ?_⟩
+  have hZ' : (Z : A) = (((h : Aˣ)⁻¹ : Aˣ) : A) * (X₀ : A) * (h : A) := by
+    rw [← show (h : A) * (Z : A) * (↑h⁻¹ : A) = (X₀ : A) from hhZ]
+    simp [mul_assoc]
+  have hgN' : ((g * h'⁻¹ : ↥G) : A) * (X₀ : A) * ((((g * h'⁻¹ : ↥G) : Aˣ)⁻¹ : Aˣ) : A) ∈ V :=
+    hgN
+  convert hgN' using 1
+  rw [hZ']
+  simp [h', mul_assoc]
+
+/-- **Translating a piece.** For `g ∈ G` (normalizing `𝔤`) and `T ⊆ 𝔤`, the part of `T` that
+`g` conjugates into `V` is `g⁻¹ S' g` for a part `S'` of `V ∩ 𝔤`, measurable if `T` and `V ∩ 𝔤`
+are. -/
+theorem exists_preimage_conjAd_eq_inter {G : Subgroup Aˣ} {𝔤 : LieSubalgebra F A}
+    (hG : ∀ g ∈ G, ∀ Y ∈ 𝔤, (g : A) * Y * (↑g⁻¹ : A) ∈ 𝔤) {V : Set A}
+    (hVm : MeasurableSet (Subtype.val ⁻¹' V : Set ↥𝔤)) (g : ↥G) {T : Set ↥𝔤}
+    (hT : MeasurableSet T) :
+    ∃ S' : Set ↥𝔤, MeasurableSet S' ∧ S' ⊆ Subtype.val ⁻¹' V ∧
+      Subtype.val ⁻¹' (conjAd F (g : Aˣ) ⁻¹' (Subtype.val '' S')) =
+        T ∩ {Z : ↥𝔤 | ((g : Aˣ) : A) * (Z : A) * (((g : Aˣ)⁻¹ : Aˣ) : A) ∈ V} := by
+  letI := isTopologicalRing_of_moduleTopology F A
+  set ρ : ↥𝔤 → ↥𝔤 := fun W =>
+    ⟨((((g : Aˣ)⁻¹ : Aˣ)) : A) * (W : A) * ((((g : Aˣ)⁻¹)⁻¹ : Aˣ) : A),
+      hG _ (G.inv_mem g.2) _ W.2⟩ with hρ
+  have hρc : Continuous ρ :=
+    Continuous.subtype_mk ((continuous_const.mul continuous_subtypeVal).mul continuous_const) _
+  refine ⟨Subtype.val ⁻¹' V ∩ ρ ⁻¹' T, hVm.inter (hρc.measurable hT), Set.inter_subset_left, ?_⟩
+  ext Z
+  simp only [Set.mem_preimage, conjAd_apply, Set.mem_image, Set.mem_inter_iff,
+    Set.mem_ofPred_eq]
+  constructor
+  · rintro ⟨W, ⟨hWV, hWT⟩, hWZ⟩
+    have hρW : ρ W = Z := by
+      apply Subtype.ext
+      simp only [hρ, hWZ, inv_inv]
+      simp [mul_assoc]
+    rw [hρW] at hWT
+    exact ⟨hWT, hWZ ▸ hWV⟩
+  · rintro ⟨hZT, hZV⟩
+    refine ⟨⟨_, hG _ g.2 _ Z.2⟩, ⟨hZV, ?_⟩, rfl⟩
+    have hρW : ρ ⟨_, hG _ g.2 _ Z.2⟩ = Z := by
+      apply Subtype.ext
+      simp [hρ, mul_assoc]
+    rw [hρW]
+    exact hZT
+
+/-- **Invariant measures on an orbit agreeing on one piece are equal.** Let `G` normalize `𝔤`,
+`X₀ ∈ O`, and `V ⊆ A` with `V ∩ 𝔤` measurable and `k X₀ k⁻¹ ∈ V` for `k ∈ G` near `1`. Two
+`G`-invariant measures on `𝔤` carried by `O` that agree on the measurable subsets of `V ∩ 𝔤` are
+equal: countably many translates of `V` cover `O` (`exists_countable_conj_mem_of_mem_nilOrbitSet`),
+and both measures agree on each translate by invariance. -/
+theorem eq_of_conj_invariant_of_eqOn_piece {G : Subgroup Aˣ} {𝔤 : LieSubalgebra F A}
+    (hG : ∀ g ∈ G, ∀ Y ∈ 𝔤, (g : A) * Y * (↑g⁻¹ : A) ∈ 𝔤) {O : NilOrbit G 𝔤} {X₀ : ↥𝔤}
+    (hX₀ : X₀ ∈ nilOrbitSet O) {V : Set A} (hVm : MeasurableSet (Subtype.val ⁻¹' V : Set ↥𝔤))
+    (hN : ∀ᶠ k : ↥G in 𝓝 1, ((k : Aˣ) : A) * (X₀ : A) * (((k : Aˣ)⁻¹ : Aˣ) : A) ∈ V)
+    {μ ν : Measure ↥𝔤} (hμO : μ (nilOrbitSet O)ᶜ = 0) (hνO : ν (nilOrbitSet O)ᶜ = 0)
+    (hμG : ∀ g ∈ G, ∀ S : Set ↥𝔤, MeasurableSet S →
+      μ (Subtype.val ⁻¹' (conjAd F g ⁻¹' (Subtype.val '' S))) = μ S)
+    (hνG : ∀ g ∈ G, ∀ S : Set ↥𝔤, MeasurableSet S →
+      ν (Subtype.val ⁻¹' (conjAd F g ⁻¹' (Subtype.val '' S))) = ν S)
+    (hkey : ∀ T : Set ↥𝔤, MeasurableSet T → T ⊆ Subtype.val ⁻¹' V → μ T = ν T) :
+    μ = ν := by
   set P : ↥G → Set ↥𝔤 := fun g =>
-    {Z | ((g : Aˣ) : A) * (Z : A) * (((g : Aˣ)⁻¹ : Aˣ) : A) ∈ VA} with hP
+    {Z | ((g : Aˣ) : A) * (Z : A) * (((g : Aˣ)⁻¹ : Aˣ) : A) ∈ V} with hP
   have hPeq : ∀ g : ↥G, μ.restrict (P g) = ν.restrict (P g) := by
     intro g
     ext T hT
     rw [Measure.restrict_apply hT, Measure.restrict_apply hT]
-    set ρ : ↥𝔤 → ↥𝔤 := fun W =>
-      ⟨((((g : Aˣ)⁻¹ : Aˣ)) : A) * (W : A) * ((((g : Aˣ)⁻¹)⁻¹ : Aˣ) : A),
-        hG _ (G.inv_mem g.2) _ W.2⟩ with hρ
-    have hρc : Continuous ρ :=
-      Continuous.subtype_mk ((continuous_const.mul continuous_subtypeVal).mul continuous_const) _
-    set S' : Set ↥𝔤 := V ∩ ρ ⁻¹' T with hS'
-    have hS'm : MeasurableSet S' := hVm.inter (hρc.measurable hT)
-    have hset : Subtype.val ⁻¹' (conjAd F (g : Aˣ) ⁻¹' (Subtype.val '' S')) = T ∩ P g := by
-      ext Z
-      simp only [Set.mem_preimage, conjAd_apply, Set.mem_image, Set.mem_inter_iff, hS', hV, hP,
-        Set.mem_ofPred_eq]
-      constructor
-      · rintro ⟨W, ⟨hWV, hWT⟩, hWZ⟩
-        have hρW : ρ W = Z := by
-          apply Subtype.ext
-          simp only [hρ, hWZ, inv_inv]
-          simp [mul_assoc]
-        rw [hρW] at hWT
-        exact ⟨hWT, hWZ ▸ hWV⟩
-      · rintro ⟨hZT, hZV⟩
-        refine ⟨⟨_, hG _ g.2 _ Z.2⟩, ⟨hZV, ?_⟩, rfl⟩
-        have hρW : ρ ⟨_, hG _ g.2 _ Z.2⟩ = Z := by
-          apply Subtype.ext
-          simp [hρ, mul_assoc]
-        rw [hρW]
-        exact hZT
-    rw [← hset, hμ.2.1 _ g.2 S' hS'm, hν.2.1 _ g.2 S' hS'm]
-    exact hkey S' hS'm Set.inter_subset_left
-  -- a countable dense subset of `G`, and the covering
-  obtain ⟨D, hDc, hD⟩ := TopologicalSpace.exists_countable_dense ↥G
+    obtain ⟨S', hS'm, hS'V, hset⟩ := exists_preimage_conjAd_eq_inter hG hVm g hT
+    rw [← hset, hμG _ g.2 S' hS'm, hνG _ g.2 S' hS'm]
+    exact hkey S' hS'm hS'V
+  obtain ⟨D, hDc, hcover⟩ := exists_countable_conj_mem_of_mem_nilOrbitSet hX₀ hN
   haveI : Countable ↥D := hDc.to_subtype
-  have hN := hsurj X₀ hX₀O C hC.symm K hK
-  have hcover : ∀ Z ∈ nilOrbitSet O, ∃ g ∈ D, Z ∈ P g := by
-    rintro Z ⟨hn, hZ⟩
-    obtain ⟨h, hh, hhZ⟩ := Quotient.exact (hZ.trans (Quotient.out_eq O).symm)
-    set h' : ↥G := ⟨h, hh⟩
-    have hnb : {g : ↥G | g * h'⁻¹ ∈ {k : ↥G | ∃ Y : ↥C, ((Y : ↥𝔤) : A) ∈ K ∧
-        ((k : Aˣ) : A) * (X₀ : A) * (((k : Aˣ)⁻¹ : Aˣ) : A) =
-          orbitMap F (X₀ : A) ((Y : ↥𝔤) : A)}} ∈ 𝓝 h' :=
-      (continuous_mul_const h'⁻¹).continuousAt.preimage_mem_nhds (by rwa [mul_inv_cancel])
-    obtain ⟨g, hgN, hgD⟩ := mem_closure_iff_nhds.mp (hD h') _ hnb
-    obtain ⟨Y, hYK, hYeq⟩ := hgN
-    refine ⟨g, hgD, ?_⟩
-    show ((g : Aˣ) : A) * (Z : A) * (((g : Aˣ)⁻¹ : Aˣ) : A) ∈ VA
-    have hZ' : (Z : A) = (((h : Aˣ)⁻¹ : Aˣ) : A) * (X₀ : A) * (h : A) := by
-      rw [← show (h : A) * (Z : A) * (↑h⁻¹ : A) = (X₀ : A) from hhZ]
-      simp [mul_assoc]
-    refine ⟨((Y : ↥𝔤) : A), ⟨Submodule.mem_map.mpr ⟨Y, Y.2, rfl⟩, hYK⟩, ?_⟩
-    rw [← hYeq, hZ']
-    simp [h', mul_assoc]
-  -- conclusion
   set s : Option ↥D → Set ↥𝔤 := fun i => i.elim (nilOrbitSet O)ᶜ fun g => P g with hs
   have hU : ⋃ i, s i = Set.univ := by
     refine Set.eq_univ_of_forall fun Z => ?_
@@ -214,9 +236,75 @@ theorem IsOrbitMeasure.eq_of_eventually_conj_eq_orbitMap {G : Subgroup Aˣ}
   refine (Measure.ext_iff_of_iUnion_eq_univ hU).mpr fun i => ?_
   cases i with
   | none =>
-    show μ.restrict (nilOrbitSet O)ᶜ = ν.restrict (nilOrbitSet O)ᶜ
-    rw [Measure.restrict_eq_zero.mpr hμ.1, Measure.restrict_eq_zero.mpr hν.1]
+    change μ.restrict (nilOrbitSet O)ᶜ = ν.restrict (nilOrbitSet O)ᶜ
+    rw [Measure.restrict_eq_zero.mpr hμO, Measure.restrict_eq_zero.mpr hνO]
   | some g => exact hPeq g
+
+/-- **Invariant measures on an orbit with one piece of finite measure are σ-finite.** Under the
+hypotheses of `eq_of_conj_invariant_of_eqOn_piece` on `V`, a `G`-invariant measure carried by `O`
+with `μ(V ∩ 𝔤) < ∞` is σ-finite: `𝔤` is covered by `𝔤 ∖ O` and countably many translates of
+`V ∩ 𝔤`, each of measure `μ(V ∩ 𝔤)`. -/
+theorem sigmaFinite_of_conj_invariant {G : Subgroup Aˣ} {𝔤 : LieSubalgebra F A}
+    (hG : ∀ g ∈ G, ∀ Y ∈ 𝔤, (g : A) * Y * (↑g⁻¹ : A) ∈ 𝔤) {O : NilOrbit G 𝔤} {X₀ : ↥𝔤}
+    (hX₀ : X₀ ∈ nilOrbitSet O) {V : Set A} (hVm : MeasurableSet (Subtype.val ⁻¹' V : Set ↥𝔤))
+    (hN : ∀ᶠ k : ↥G in 𝓝 1, ((k : Aˣ) : A) * (X₀ : A) * (((k : Aˣ)⁻¹ : Aˣ) : A) ∈ V)
+    {μ : Measure ↥𝔤} (hμO : μ (nilOrbitSet O)ᶜ = 0)
+    (hμG : ∀ g ∈ G, ∀ S : Set ↥𝔤, MeasurableSet S →
+      μ (Subtype.val ⁻¹' (conjAd F g ⁻¹' (Subtype.val '' S))) = μ S)
+    (hμV : μ (Subtype.val ⁻¹' V) ≠ ⊤) : SigmaFinite μ := by
+  set P : ↥G → Set ↥𝔤 := fun g =>
+    {Z | ((g : Aˣ) : A) * (Z : A) * (((g : Aˣ)⁻¹ : Aˣ) : A) ∈ V} with hP
+  obtain ⟨D, hDc, hcover⟩ := exists_countable_conj_mem_of_mem_nilOrbitSet hX₀ hN
+  refine Measure.sigmaFinite_of_countable (S := insert (nilOrbitSet O)ᶜ (P '' D))
+    ((hDc.image P).insert _) ?_ ?_
+  · rintro s (rfl | ⟨g, -, rfl⟩)
+    · rw [hμO]
+      exact ENNReal.zero_lt_top
+    · obtain ⟨S', hS'm, hS'V, hset⟩ := exists_preimage_conjAd_eq_inter hG hVm g MeasurableSet.univ
+      rw [Set.univ_inter] at hset
+      rw [show P g = _ from hset.symm, hμG _ g.2 S' hS'm]
+      exact (measure_mono hS'V).trans_lt hμV.lt_top
+  · refine Set.eq_univ_of_forall fun Z => ?_
+    by_cases hZ : Z ∈ nilOrbitSet O
+    · obtain ⟨g, hgD, hgZ⟩ := hcover Z hZ
+      exact Set.mem_sUnion.mpr ⟨P g, Set.mem_insert_of_mem _ ⟨g, hgD, rfl⟩, hgZ⟩
+    · exact Set.mem_sUnion.mpr ⟨_, Set.mem_insert _ _, hZ⟩
+
+/-- **Uniqueness of the orbit measure, given local surjectivity of the charts.** Let `G ⊆ Aˣ`
+normalize `𝔤`, and suppose that for every `X` in the nilpotent orbit `O`, every complement `C` of
+`𝔤_X` and every neighbourhood `U` of `0`, the conjugates `k X k⁻¹` for `k ∈ G` near `1` are of the
+form `e^Y X e^{-Y}` with `Y ∈ C ∩ U`. Then at most one measure satisfies `IsOrbitMeasure`.
+
+Proof: fix `X₀ ∈ O`, a complement `C`, and a compact neighbourhood `K` of `0` on which both
+measures are prescribed in the chart. Both measures agree on measurable subsets of the compact
+chart image `V = e^{C ∩ K} X₀ e^{-(C ∩ K)}` (`exists_orbitMap_chartPiece`), hence are equal
+(`eq_of_conj_invariant_of_eqOn_piece`). -/
+theorem IsOrbitMeasure.eq_of_eventually_conj_eq_orbitMap {G : Subgroup Aˣ}
+    {𝔤 : LieSubalgebra F A} (hG : ∀ g ∈ G, ∀ Y ∈ 𝔤, (g : A) * Y * (↑g⁻¹ : A) ∈ 𝔤)
+    {b : LinearMap.BilinForm F A} {ψ : NontrivialAddChar F} {O : NilOrbit G 𝔤}
+    (hsurj : ∀ X ∈ nilOrbitSet O, ∀ C : Submodule F ↥𝔤,
+      IsCompl C (LinearMap.ker (LieAlgebra.ad F ↥𝔤 X)) → ∀ U ∈ 𝓝 (0 : A),
+      ∀ᶠ k : ↥G in 𝓝 1, ∃ Y : ↥C, ((Y : ↥𝔤) : A) ∈ U ∧
+        ((k : Aˣ) : A) * (X : A) * (((k : Aˣ)⁻¹ : Aˣ) : A) = orbitMap F (X : A) ((Y : ↥𝔤) : A))
+    {μ ν : Measure ↥𝔤} (hμ : IsOrbitMeasure G 𝔤 b ψ O μ) (hν : IsOrbitMeasure G 𝔤 b ψ O ν) :
+    μ = ν := by
+  haveI := t2Space_of_moduleTopology F A
+  set X₀ : ↥𝔤 := ⟨(Quotient.out O).1, (Quotient.out O).2.1⟩ with hX₀
+  have hX₀O : X₀ ∈ nilOrbitSet O := ⟨(Quotient.out O).2.2, Quotient.out_eq O⟩
+  obtain ⟨C, hC⟩ := Submodule.exists_isCompl (LinearMap.ker (LieAlgebra.ad F ↥𝔤 X₀))
+  obtain ⟨Uμ, hUμ, hμC⟩ := hμ.2.2 X₀ hX₀O C hC.symm
+  obtain ⟨Uν, hUν, hνC⟩ := hν.2.2 X₀ hX₀O C hC.symm
+  obtain ⟨K, hK, hKW, hVc, hpiece⟩ := exists_orbitMap_chartPiece F X₀ C (inter_mem hUμ hUν)
+  set VA : Set A := orbitMap F (X₀ : A) '' ((C.map 𝔤.incl.toLinearMap : Set A) ∩ K)
+  have hVm : MeasurableSet (Subtype.val ⁻¹' VA : Set ↥𝔤) :=
+    (hVc.isClosed.preimage continuous_subtypeVal).measurableSet
+  have hN : ∀ᶠ k : ↥G in 𝓝 1, ((k : Aˣ) : A) * (X₀ : A) * (((k : Aˣ)⁻¹ : Aˣ) : A) ∈ VA := by
+    filter_upwards [hsurj X₀ hX₀O C hC.symm K hK] with k ⟨Y, hYK, hYeq⟩
+    exact ⟨((Y : ↥𝔤) : A), ⟨Submodule.mem_map.mpr ⟨Y, Y.2, rfl⟩, hYK⟩, hYeq.symm⟩
+  refine eq_of_conj_invariant_of_eqOn_piece hG hX₀O hVm hN hμ.1 hν.1 hμ.2.1 hν.2.1 ?_
+  intro T hT hTV
+  obtain ⟨S, hSm, hSK, rfl⟩ := hpiece T hT hTV
+  rw [hμC S hSm fun Y hY => (hKW (hSK Y hY)).1, hνC S hSm fun Y hY => (hKW (hSK Y hY)).2]
 
 section Factorization
 
