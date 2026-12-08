@@ -3,9 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.GGP.ParabolicLie
-import GSpinGGP.GGP.Descent
 import GSpinGGP.Foundations.IsotropicFlagMap
-import GSpinGGP.GGP.LeviDiagConj
 
 /-!
 # Conjugating a flag Levi datum
@@ -23,9 +21,6 @@ position.
   isometry.
 * `conj_mem_flagLeviLie_map_iff`, `conj_mem_flagUnipLie_map_iff`: `g X g⁻¹` lies in the Lie
   algebra of the conjugated Levi (resp. unipotent radical) iff `X` lies in the original one.
-* `exists_specPIso_comp_eq`: two isometric embeddings into a larger nondegenerate space differ by
-  `P(v)`, `v ∈ GSpin`; `map_specPIso_comp`, `GSpin.map_specPIso_comp`: then `C(P(v) ∘ f)` is
-  conjugation by `v` after `C(f)`.
 * `GGPData.FlagLeviDatum.conjV`, `mem_lie_conjV_iff`, `mem_unipLie_conjV_iff`.
 -/
 
@@ -58,8 +53,7 @@ theorem IsFlagSplitting.map {Fl : IsotropicFlag Q} {b : Basis ι K V} {wt : ι �
   orth i j h := by
     rw [Basis.map_apply, Basis.map_apply]
     change bform Q' (e (b i)) (e (b j)) = 0
-    rw [bform_map]
-    exact hs.orth i j h
+    exact (bform_isometry e.toIsometry (b i) (b j)).trans (hs.orth i j h)
   sum_wt := hs.sum_wt
 
 omit [Invertible (2 : K)] [Fintype ι] in
@@ -143,42 +137,6 @@ theorem conj_mem_flagUnipLie_map_iff (g : GSpin Q) {Fl : IsotropicFlag Q}
 
 end General
 
-section Normalize
-
-variable {K : Type*} [Field K] [Invertible (2 : K)]
-variable {V₁ V₂ : Type*} [AddCommGroup V₁] [Module K V₁] [AddCommGroup V₂] [Module K V₂]
-  {Q₁ : QuadraticForm K V₁} {Q₂ : QuadraticForm K V₂}
-
-/-- `C(P(v) ∘ f)` is `C(f)` followed by conjugation by `v`. -/
-theorem map_specPIso_comp (v : GSpin Q₂) (f : Q₁ →qᵢ Q₂) (z : CliffordAlgebra Q₁) :
-    CliffordAlgebra.map ((specPIso v).toIsometry.comp f) z =
-      ((v : (CliffordAlgebra Q₂)ˣ) : CliffordAlgebra Q₂) * CliffordAlgebra.map f z *
-        (((v : (CliffordAlgebra Q₂)ˣ)⁻¹ : (CliffordAlgebra Q₂)ˣ) : CliffordAlgebra Q₂) := by
-  rw [← map_specPIso_apply]
-  exact (AlgHom.congr_fun (CliffordAlgebra.map_comp_map _ _) z).symm
-
-variable [Module.Finite K V₁] [Module.Finite K V₂]
-
-/-- `GSpin.map (P(v) ∘ f)` is `GSpin.map f` followed by conjugation by `v`. -/
-theorem GSpin.map_specPIso_comp (v : GSpin Q₂) (f : Q₁ →qᵢ Q₂) (h₁ : IsNondeg Q₁)
-    (x : GSpin Q₁) :
-    GSpin.map ((specPIso v).toIsometry.comp f) h₁ x = v * GSpin.map f h₁ x * v⁻¹ :=
-  Subtype.ext (Units.ext (GSpinGGP.map_specPIso_comp v f _))
-
-/-- **Two isometric embeddings into a larger nondegenerate space differ by `P(v)`**,
-`v ∈ GSpin(Q₂)` (`exists_det_one_comp_eq`, `gspin_specP_surjective_SO`). -/
-theorem exists_specPIso_comp_eq (hQ₁ : IsNondeg Q₁) (hQ₂ : IsNondeg Q₂) (a b : Q₁ →qᵢ Q₂)
-    (hlt : finrank K V₁ < finrank K V₂) :
-    ∃ v : GSpin Q₂, (specPIso v).toIsometry.comp a = b := by
-  obtain ⟨g, hgQ, hgdet, hab⟩ := exists_det_one_comp_eq hQ₁ hQ₂ a b hlt
-  obtain ⟨v, hv⟩ := gspin_specP_surjective_SO Q₂ hQ₂ g hgQ hgdet
-  refine ⟨v, ?_⟩
-  ext w
-  change specP Q₂ v (a w) = b w
-  rw [hv, hab]
-
-end Normalize
-
 section Levi
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {d : GGPData F}
@@ -241,7 +199,7 @@ theorem conj_inr_inv_mem_unipLie_iff (v : GSpin d.QV) (Y : d.ambient) :
   rw [← L.mem_unipLie_conjV_iff v, conj_inr_apply, conj_inr_apply]
   simp [mul_assoc]
 
-/-- The weight-zero space of the `V`-side of `L.conjV v` is `P(v)` of that of `L`. -/
+/-- The weight-`w` space of the `V`-side of `L.conjV v` is `P(v)` of that of `L`. -/
 theorem wtSpan_conjV (v : GSpin d.QV) (w : ℤ) :
     wtSpan (L.conjV v).bV (L.conjV v).wtV w =
       (wtSpan L.bV L.wtV w).map (specP d.QV v : d.V →ₗ[F] d.V) :=
