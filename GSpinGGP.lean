@@ -430,3 +430,5 @@ import GSpinGGP.Sanity.StatementInvariance
 import GSpinGGP.TraceFormula.AGExpChart
 import GSpinGGP.TraceFormula.AGExpHaar
 import GSpinGGP.TraceFormula.ThetaExp
+import GSpinGGP.Foundations.PolynomialSplitsClosed
+import GSpinGGP.TraceFormula.LieTorusSplit
