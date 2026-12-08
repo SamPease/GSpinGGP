@@ -32,8 +32,9 @@ Here `u` need not be regular in its torus (`u ∉ Γ(G,H)` is allowed). Put `�
 * `bilin_orth_fixAmb`, `restrictForm_lieOrthFixAmb_nondegenerate`: `𝔪₁ ⊥ 𝔪₂`, and the trace form is
   nondegenerate on `𝔪₂`.
 * `forall_bilin_orth_fixAmb`, `forall_isSS_comp_fixAmb`,
-  `exists_isOrbitMeasure_isJHat_lieMapFixAmb`, `eventually_conj_eq_orbitMap_lieCentralizer`: the inputs of the orbit-measure and `ĵ` product
-  formulas for `IsIdealSum`, stated for `lieMapFixAmb`.
+  `exists_isOrbitMeasure_isJHat_lieMapFixAmb`, `eventually_conj_eq_orbitMap_lieCentralizer`: the
+  inputs of the orbit-measure and `ĵ` product formulas for `IsIdealSum`, stated for
+  `lieMapFixAmb`.
 
 For `u ∈ Γ(G,H)` the summand `𝔪₂` is central in `𝔥` (`centralSummand_fixAmb`); for general
 semisimple `u` it is a Lie algebra in its own right, acting on `(W'_x)^⊥` (Thesis §12.1;
