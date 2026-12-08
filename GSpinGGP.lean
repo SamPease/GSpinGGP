@@ -61,6 +61,7 @@ import GSpinGGP.Foundations.SmoothRepresentations
 import GSpinGGP.Foundations.CharacterIndependence
 import GSpinGGP.Foundations.UnitarySchur
 import GSpinGGP.Foundations.GSpin
+import GSpinGGP.Foundations.IsometryConj
 import GSpinGGP.Foundations.IsotropicFlagMap
 import GSpinGGP.Foundations.HypPlane
 import GSpinGGP.Foundations.HypFrame
@@ -166,6 +167,7 @@ import GSpinGGP.TraceFormula.SOLieProductGerm
 import GSpinGGP.TraceFormula.SOLieRegularOpen
 import GSpinGGP.TraceFormula.AlgEquivTransport
 import GSpinGGP.TraceFormula.SOLieThetaW
+import GSpinGGP.TraceFormula.LuoJHatExists
 import GSpinGGP.TraceFormula.SOLieFacts
 import GSpinGGP.TraceFormula.LuoTransfer
 import GSpinGGP.TraceFormula.LuoGamma
