@@ -263,15 +263,14 @@ theorem isSS_of_commute_fixAmb {u : ↥(GSpin d.QW)} (hfu : fixedSub u = fixedSu
     exact isSS_add_of_commute (Algebra.commute_algebraMap_right r _)
       (isSS_algHom _ hYss) (isSS_algebraMap r)
 
-/-- **`hss` at `g = fixEmbed(h') · diag u`**: every element `Z` of `𝔤_g ∩ Φ(𝔤'_{h'})^⊥` is
-semisimple. Write `Z = Φ Y + C` with `Y ∈ 𝔤'_{h'}` and `C ∈ 𝔤` commuting with the image of `Φ` and
-with `diag u` (`exists_mem_lieCentralizer_fixAmb_sub`). The scalar pair `c` of `C` lies in
-`𝔤'_{h'}`, and `b(Z, Φ Y') = 2^k b'(Y + c, Y')` for all `Y'` (`bilin_fixAmb`,
-`bilin_fixAmb_of_commute`), so `Y = -c` by nondegeneracy on `𝔤'_{h'}`
-(`restrictForm_lieCentralizer_nondegenerate`). Hence `Z = C - Φ c` is a sum of commuting
-semisimple elements (`isSS_of_commute_fixAmb`). -/
-theorem isSS_of_mem_inf_orthogonal_fixAmb (h' : ↥(d').G) {u : ↥(GSpin d.QW)}
-    (hu : u ∈ d.torusOf x) (hfu : fixedSub u = fixedSub x) (huΓ : d.IsGammaElt u)
+/-- **The shape of `𝔤_g ∩ Φ(𝔤'_{h'})^⊥`** at `g = fixEmbed(h') · diag u`, `u ∈ T_x`, `G_g ⊆ G_x`,
+`h'` semisimple: every such `Z` is `Φ c + C` with `c` a pair of scalars and `C ∈ 𝔤` commuting with
+the image of `Φ` and with `diag u`. Write `Z = Φ Y + C` (`exists_mem_lieCentralizer_fixAmb_sub`).
+The scalar pair `c₀` of `C` lies in `𝔤'_{h'}`, and `b(Z, Φ Y') = 2^k b'(Y + c₀, Y')` for all `Y'`
+(`bilin_fixAmb`, `bilin_fixAmb_of_commute`), so `Y = -c₀` by nondegeneracy on `𝔤'_{h'}`
+(`restrictForm_lieCentralizer_nondegenerate`). No hypothesis on `u` beyond `u ∈ T_x` is used. -/
+theorem exists_eq_add_of_mem_inf_orthogonal_fixAmb (h' : ↥(d').G) {u : ↥(GSpin d.QW)}
+    (hu : u ∈ d.torusOf x)
     (hcent : ∀ g : ↥d.G, g * (d.fixEmbed hx h' * d.diag u) = (d.fixEmbed hx h' * d.diag u) * g →
       g * d.diag x = d.diag x * g)
     (hss : IsSS F (((h' : ↥(d').G) : (d').ambientˣ) : (d').ambient)) {Z : d.ambient}
@@ -279,7 +278,9 @@ theorem isSS_of_mem_inf_orthogonal_fixAmb (h' : ↥(d').G) {u : ↥(GSpin d.QW)}
         (((d.fixEmbed hx h' * d.diag u : ↥d.G) : d.ambientˣ) : d.ambient)).toSubmodule ⊓
       d.bilin.orthogonal ((lieCentralizer (d').lie (((h' : ↥(d').G) : (d').ambientˣ) :
         (d').ambient)).map (Φ).toLieHom).toSubmodule) :
-    IsSS F Z := by
+    ∃ r₁ r₂ : F, ∃ C : d.ambient, C ∈ d.lie ∧ (∀ b, Commute C (Φ b)) ∧
+      Commute C (((d.diag u : ↥d.G) : d.ambientˣ) : d.ambient) ∧
+      Z = Φ (algebraMap F _ r₁, algebraMap F _ r₂) + C := by
   obtain ⟨Y, hY, hC, hCb, hCu⟩ := d.exists_mem_lieCentralizer_fixAmb_sub hx h' hu hcent hZ.1
   set C := Z - Φ Y with hCdef
   set c : (d').ambient :=
@@ -305,12 +306,48 @@ theorem isSS_of_mem_inf_orthogonal_fixAmb (h' : ↥(d').G) {u : ↥(GSpin d.QW)}
         ← LinearMap.add_apply, ← map_add] at h0
       exact (mul_eq_zero.mp h0).resolve_left h2
   have hYeq : Y = -c := eq_neg_of_add_eq_zero_left (congrArg Subtype.val hzero)
-  have hZeq : Z = Φ Y + C := by rw [hCdef, add_sub_cancel]
-  have hcss : IsSS F c := isSS_prod (isSS_algebraMap _) (isSS_algebraMap _)
-  have hYss : IsSS F Y := by
-    rw [hYeq, ← neg_one_smul F c]; exact isSS_smul _ hcss
-  rw [hZeq]
-  exact isSS_add_of_commute (hCb Y).symm (isSS_algHom _ hYss)
+  refine ⟨-scalarTrace d.QW C.1, -scalarTrace d.QV C.2, C, hC, hCb, hCu, ?_⟩
+  rw [map_neg, map_neg, ← Prod.neg_mk, ← hcdef, ← hYeq, hCdef, add_sub_cancel]
+
+/-- Every element of `𝔤_g ∩ Φ(𝔤'_{h'})^⊥` commutes with the image of `Φ`
+(`exists_eq_add_of_mem_inf_orthogonal_fixAmb`: a central scalar pair plus an element commuting with
+the image). -/
+theorem commute_fixAmb_of_mem_inf_orthogonal (h' : ↥(d').G) {u : ↥(GSpin d.QW)}
+    (hu : u ∈ d.torusOf x)
+    (hcent : ∀ g : ↥d.G, g * (d.fixEmbed hx h' * d.diag u) = (d.fixEmbed hx h' * d.diag u) * g →
+      g * d.diag x = d.diag x * g)
+    (hss : IsSS F (((h' : ↥(d').G) : (d').ambientˣ) : (d').ambient)) {Z : d.ambient}
+    (hZ : Z ∈ (lieCentralizer d.lie
+        (((d.fixEmbed hx h' * d.diag u : ↥d.G) : d.ambientˣ) : d.ambient)).toSubmodule ⊓
+      d.bilin.orthogonal ((lieCentralizer (d').lie (((h' : ↥(d').G) : (d').ambientˣ) :
+        (d').ambient)).map (Φ).toLieHom).toSubmodule) (b : (d').ambient) :
+    Commute Z (Φ b) := by
+  obtain ⟨r₁, r₂, C, -, hCb, -, rfl⟩ :=
+    d.exists_eq_add_of_mem_inf_orthogonal_fixAmb hx h' hu hcent hss hZ
+  refine Commute.add_left ?_ (hCb b)
+  refine Commute.map ?_ Φ
+  exact Prod.ext (Algebra.commute_algebraMap_left r₁ b.1).eq
+    (Algebra.commute_algebraMap_left r₂ b.2).eq
+
+/-- **`hss` at `g = fixEmbed(h') · diag u`**: every element `Z` of `𝔤_g ∩ Φ(𝔤'_{h'})^⊥` is
+semisimple, for `u ∈ Γ(G,H)`: `Z = Φ c + C` with `c` a scalar pair and `C ∈ 𝔤` commuting with the
+image of `Φ` and with `diag u` (`exists_eq_add_of_mem_inf_orthogonal_fixAmb`), a sum of commuting
+semisimple elements (`isSS_of_commute_fixAmb`). -/
+theorem isSS_of_mem_inf_orthogonal_fixAmb (h' : ↥(d').G) {u : ↥(GSpin d.QW)}
+    (hu : u ∈ d.torusOf x) (hfu : fixedSub u = fixedSub x) (huΓ : d.IsGammaElt u)
+    (hcent : ∀ g : ↥d.G, g * (d.fixEmbed hx h' * d.diag u) = (d.fixEmbed hx h' * d.diag u) * g →
+      g * d.diag x = d.diag x * g)
+    (hss : IsSS F (((h' : ↥(d').G) : (d').ambientˣ) : (d').ambient)) {Z : d.ambient}
+    (hZ : Z ∈ (lieCentralizer d.lie
+        (((d.fixEmbed hx h' * d.diag u : ↥d.G) : d.ambientˣ) : d.ambient)).toSubmodule ⊓
+      d.bilin.orthogonal ((lieCentralizer (d').lie (((h' : ↥(d').G) : (d').ambientˣ) :
+        (d').ambient)).map (Φ).toLieHom).toSubmodule) :
+    IsSS F Z := by
+  obtain ⟨r₁, r₂, C, hC, hCb, hCu, rfl⟩ :=
+    d.exists_eq_add_of_mem_inf_orthogonal_fixAmb hx h' hu hcent hss hZ
+  have hcss : IsSS F ((algebraMap F _ r₁, algebraMap F _ r₂) : (d').ambient) :=
+    isSS_prod (isSS_algebraMap _) (isSS_algebraMap _)
+  exact isSS_add_of_commute (hCb _).symm (isSS_algHom _ hcss)
     (d.isSS_of_commute_fixAmb hx hfu huΓ hC hCb hCu)
 
 /-- **The central summand at `g = fixEmbed(h') · diag u`**, packaged: for `𝔥 = 𝔤_g`,
