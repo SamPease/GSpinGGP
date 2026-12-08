@@ -16,6 +16,7 @@ import GSpinGGP.Sanity.AxiomRedTeam.BPQuasiCharacterDecompSl2
 import GSpinGGP.Sanity.AxiomRedTeam.BPJHatQuasiCharacter
 import GSpinGGP.Sanity.AxiomRedTeam.BPRegNilVanish
 import GSpinGGP.Sanity.AxiomRedTeam.WaldspurgerXi
+import GSpinGGP.Sanity.AxiomRedTeam.HarishChandraXi
 import GSpinGGP.Sanity.AxiomRedTeam.SmoothRepresentations
 import GSpinGGP.Sanity.AxiomRedTeam.SmoothRepresentationsLevi
 import GSpinGGP.Sanity.AxiomRedTeam.WaldspurgerLie
@@ -129,6 +130,23 @@ the axiom it tests; the computations of germs at `toyD` use `exists_isSelfDual` 
 * `exists_iwasawaPair_xi_sq_integrable`: V at `toyD` (`toyD_exists_iwasawaPair_xi_sq_integrable`;
   hypotheses `toyD_xi_sq_integrable_hyps`): `Ξ ≡ 1` and `σ^{-4}` integrable by polynomial growth of
   `F^× × F^×`. Not covered: nonabelian `G`, proper `P₀`.
+* `exists_iwasawaPair_xi_le_sqrt_rho`, `exists_iwasawaPair_integral_oppU_xi_le`
+  (`AxiomRedTeam/HarishChandraXi.lean`): for Axiom 1, V at `toyD`
+  (`toyD_exists_iwasawaPair_xi_le_sqrt_rho`, `C = 1`, `D = 0`) and on any anisotropic datum
+  (`exists_iwasawaPair_xi_le_sqrt_rho_of_anisotropic`), both axiom-free; `I.xi g ≤ 1` on unimodular
+  `G` (`xi_le_one_check`) and transfer across `(J, b')` with `J.P = I.P`
+  (`xi_le_sqrt_rho_transfer_check`), both using `integral_eq_mul_integral_compact_integral`;
+  non-vacuity at `gl2Data` with proper Borel `gl2Levi.P` (`gl2_xi_le_sqrt_rho_hyps`, axiom-free).
+  For Axiom 2, V for `L.M = ⊤` on any datum (`exists_iwasawaPair_integral_oppU_xi_le_of_M_eq_top`,
+  `D' = D`, `C = 1`) and at `toyD` (`toyD_exists_iwasawaPair_integral_oppU_xi_le`), both axiom-free;
+  non-vacuity at `gl2Data` with `hP0 = le_rfl` and `gl2Levi.opp.U ≠ ⊥`
+  (`gl2_integral_oppU_hyps_and_noncompact_oppU`, axiom-free); existence of Axiom 2's Levi Iwasawa
+  pair `IM` for every `(d, L, hP0)` (`exists_iwasawaPair_levi_check`, from
+  `FlagLeviDatum.exists_iwasawaPair_of_le`, using `tits_iwasawa_specialStab`). C: one witness at
+  `toyD` satisfies all three `Ξ` axioms simultaneously (`toyD_joint_all_three_xi_axioms`,
+  axiom-free). The `GL₂` opposite-unipotent integral (sign of `δ_P(m)^{-1/2}` and convergence
+  threshold `D' ≥ max(3, D + 2)`) is verified by hand, not in Lean. Not covered in Lean: non-constant
+  `Ξ`, non-trivial `δ_P`, and non-compact `Ū` in the conclusions.
 * `kottwitz_nilpotent_sq_smul`: V for `N = 0` and on `toyData` (`kottwitz_sq_smul_toy`). Not
   covered: `N ≠ 0`.
 * `exists_isSelfDual`: hypothesis needed (`not_isSelfDual_zero`); P on the zero space. Not covered:
@@ -139,6 +157,11 @@ the axiom it tests; the computations of germs at `toyD` use `exists_isSelfDual` 
   Not covered: proper `P`.
 * `bp_sqrt_weylDisc_mul_locallyBounded`: V at `toyD`, every quasi-character
   (`toyD_locallyBounded`); nonvacuous for `θ = 1`. Not covered: nonzero nilpotent orbits.
+* `bp_sqrt_weylDiscLie_mul_locallyBounded` (`AxiomRedTeam/BPQuasiCharacterLie.lean`): V at `toyD`,
+  every function (`toyD_lie_locallyBounded`, `𝔤⁰ = 0`, `D^G ≡ 1`); non-vacuity for `θ = 0` on every
+  datum (`isLieQuasiCharacter_zero`) and `θ = 1` at `toyD` (`toyD_isLieQuasiCharacter_one`);
+  restriction to `𝔤⁰_reg` needed (off `𝔤⁰_reg` junk values are unconstrained). Not covered:
+  `𝔤⁰ ≠ 0`, nonzero nilpotent orbits.
 * `bp_prop_4_6_1_i` (`AxiomRedTeam/BPQuasiCharacterDecomp.lean`): V for `θ = 0` on every datum
   (`zero_decomp_check`, axiom-free) and at `toyD` for every `θ` satisfying the hypotheses
   (`toyD_decomp_check`), with a nontrivial `θ ≠ 0` satisfying all hypotheses
