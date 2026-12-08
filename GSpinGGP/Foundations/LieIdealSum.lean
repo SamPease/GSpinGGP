@@ -304,7 +304,8 @@ theorem nilAdd_rel {a a' : {X : A // X ∈ 𝔪₁ ∧ IsNilpotent X}}
 
 omit [Module.Finite F A] in
 theorem nilFst_rel {Z Z' : {X : A // X ∈ 𝔥 ∧ IsNilpotent X}} (hZ : (nilSetoid G 𝔥).r Z Z') :
-    (nilSetoid G 𝔪₁).r (h.nilFst Z) (h.nilFst Z') ∧ (nilSetoid G 𝔪₂).r (h.nilSnd Z) (h.nilSnd Z') := by
+    (nilSetoid G 𝔪₁).r (h.nilFst Z) (h.nilFst Z') ∧
+      (nilSetoid G 𝔪₂).r (h.nilSnd Z) (h.nilSnd Z') := by
   obtain ⟨g, hg, e⟩ := hZ
   have e' : (g : A) * ((h.nilFst Z).1 + (h.nilSnd Z).1) * (↑g⁻¹ : A) =
       (h.nilFst Z').1 + (h.nilSnd Z').1 := by
