@@ -79,6 +79,7 @@ import GSpinGGP.GGP.Steinberg
 import GSpinGGP.Foundations.LocalFieldBridge
 import GSpinGGP.Foundations.UltrametricInverse
 import GSpinGGP.Foundations.FourierSelfDual
+import GSpinGGP.Foundations.TestFnProd
 import GSpinGGP.Foundations.SquarePushforward
 import GSpinGGP.Foundations.RealEmbedding
 import GSpinGGP.Foundations.RealEmbeddingClassification
@@ -194,6 +195,7 @@ import GSpinGGP.TraceFormula.OrbitChoiceDescent
 import GSpinGGP.TraceFormula.OrbitChoiceLevi
 import GSpinGGP.TraceFormula.JHatScale
 import GSpinGGP.TraceFormula.LieQCScale
+import GSpinGGP.TraceFormula.LieQCAddChar
 import GSpinGGP.TraceFormula.LieTorusScale
 import GSpinGGP.TraceFormula.LieTorusDims
 import GSpinGGP.TraceFormula.LieTorusFinrank
@@ -204,10 +206,13 @@ import GSpinGGP.TraceFormula.LieTorusRank
 import GSpinGGP.TraceFormula.CThetaTransport
 import GSpinGGP.TraceFormula.JHatCentral
 import GSpinGGP.TraceFormula.JHatCentralRestrict
+import GSpinGGP.TraceFormula.SelfDualProd
 import GSpinGGP.TraceFormula.GermExp
 import GSpinGGP.TraceFormula.JHatLieZeroExists
 import GSpinGGP.TraceFormula.LieGermLift
 import GSpinGGP.TraceFormula.LieTransfer
+import GSpinGGP.Literature.BPQuasiCharacterDecomp
+import GSpinGGP.TraceFormula.LieDecomp
 import GSpinGGP.TraceFormula.LieStepAssembly
 import GSpinGGP.TraceFormula.CentralCharKer
 import GSpinGGP.TraceFormula.CentreLie
@@ -376,6 +381,7 @@ import GSpinGGP.TraceFormula.DescentConjugation
 import GSpinGGP.TraceFormula.DescentClassMatch
 import GSpinGGP.TraceFormula.DescentMGeom
 import GSpinGGP.TraceFormula.MGeomGluing
+import GSpinGGP.TraceFormula.DescentLimit
 import GSpinGGP.TraceFormula.HypPlaneSoW
 import GSpinGGP.TraceFormula.Spine
 import GSpinGGP.TraceFormula

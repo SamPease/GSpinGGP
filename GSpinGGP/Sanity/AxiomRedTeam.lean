@@ -11,6 +11,8 @@ import GSpinGGP.Sanity.AxiomRedTeam.WholeSystem
 import GSpinGGP.Sanity.AxiomRedTeam.Tits
 import GSpinGGP.Sanity.AxiomRedTeam.BPQuasiCharacter
 import GSpinGGP.Sanity.AxiomRedTeam.BPQuasiCharacterLie
+import GSpinGGP.Sanity.AxiomRedTeam.BPQuasiCharacterDecomp
+import GSpinGGP.Sanity.AxiomRedTeam.BPQuasiCharacterDecompSl2
 import GSpinGGP.Sanity.AxiomRedTeam.WaldspurgerXi
 import GSpinGGP.Sanity.AxiomRedTeam.SmoothRepresentations
 import GSpinGGP.Sanity.AxiomRedTeam.SmoothRepresentationsLevi
@@ -135,6 +137,21 @@ the axiom it tests; the computations of germs at `toyD` use `exists_isSelfDual` 
   Not covered: proper `P`.
 * `bp_sqrt_weylDisc_mul_locallyBounded`: V at `toyD`, every quasi-character
   (`toyD_locallyBounded`); nonvacuous for `θ = 1`. Not covered: nonzero nilpotent orbits.
+* `bp_prop_4_6_1_i` (`AxiomRedTeam/BPQuasiCharacterDecomp.lean`): V for `θ = 0` on every datum
+  (`zero_decomp_check`, axiom-free) and at `toyD` for every `θ` satisfying the hypotheses
+  (`toyD_decomp_check`), with a nontrivial `θ ≠ 0` satisfying all hypotheses
+  (`toyD_exists_nontrivial_hyps`); necessity of `h0` for every `k ≥ 1`
+  (`toyD_not_decomp_of_germ_ne_zero`); `|c| ≠ 1` conditionally on `θ₁` being constant near `0`
+  (`iterate_lieScale_sub_eq_zero_near_zero_of_absF_eq_one`); junk values off `𝔤_reg`
+  (`hasCompactSupportModConj_congr_regularSet`, `iterate_lieScale_sub_congr_regularSet`); C for
+  `exists_decomp_lieZero` at `toyD` (`toyD_lieZero_decomp_check`), plus a type-check (not a
+  consistency check) of its joint use with `bp_sqrt_weylDiscLie_mul_locallyBounded`. The factor
+  `|c|^{−δ/2}` when `δ > 0`: `δ > 0` for noncommutative `𝔤` (`lieDelta_pos_of_not_comm`),
+  `(M_c − 1)^k` of a function constant near `0` (`iterate_lieScale_sub_const_near_zero`),
+  `|c|^{−δ/2} ≠ 1` (`absF_rpow_neg_lieDelta_ne_one`); and on the `𝔰𝔩₂` model
+  (`AxiomRedTeam/BPQuasiCharacterDecompSl2.lean`) `lieDelta 𝔰𝔩₂ = 2` and `M_c` fixes `ĵ(O_reg, ·)`
+  on the split torus (`lieScale_jHat_regOrbit_split`). Not covered: a nonabelian `GGPData`,
+  nontrivial non-regular nilpotent orbits.
 * `bp_integrable_kernel_scusp`: V when `A_G = G` (`bp_conclusion_of_AG_eq_top`, hyperbolic `V`,
   `toyD`). Not covered: `G/A_G` noncompact.
 * `weyl_integration_exists`: V at `toyD`, the whole statement including the `[0, ∞]` convergence
