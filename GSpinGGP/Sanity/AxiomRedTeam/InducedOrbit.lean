@@ -24,8 +24,9 @@ except the last two is proved without the axiom.
   every `y` and every regular orbit `O`, with `O₁ = O` (`check_empty_flags`).
 * **(V) residue characteristic `2`.** At `toyD` over `ℚ_[2]`, empty flags, `y = 1`, the zero orbit
   is regular and both conjuncts hold (`check_toyD_q2`): the hypotheses are satisfiable.
-* **(V) nonempty flag.** At `hypVData` (`V` a hyperbolic plane), a flag Levi datum with
-  `0 < L.FV.len`, `y = 1`, the zero orbit: both conjuncts hold (`check_hypVData`).
+* **(V) nonempty flag, but `𝔲 = 0`.** At `hypVData` (`V` a hyperbolic plane, so `GSpin(V)` is a
+  torus), a flag Levi datum with `0 < L.FV.len`, `y = 1`, the zero orbit: both conjuncts hold
+  (`check_hypVData`). No proper parabolic subalgebra is tested here.
 * **(V) nonabelian group, proper Levi, nonzero regular orbit.** At `gl2Data`
   (`G ≅ GL₁ × GL₂`) with the torus Levi `gl2Levi` (`M ≠ G`), `y = 1`: the orbit `O` of
   `(0, ι(f₂) ι(f₁))` (`f = gl2Basis`) is regular and nonzero, it is induced from the zero orbit of `𝔪` through the
@@ -41,14 +42,27 @@ except the last two is proved without the axiom.
   (`TraceFormula/OrbitChoiceLeviInduced.lean`) apply the axiom to discharge the hypotheses `hE`,
   `hU` of `orbitChoice_isInducedFrom_iff_of_conj` and its twin: the axiom's form fits them with
   no further hypothesis.
-* **Automation.** With the axiom's instance and the other axioms on nilpotent orbits
-  (`jantzen_*`, `kottwitz_nilpotent_sq_smul`, `waldspurger_goodNbhd`) and on Levi subgroups in
-  context, `tauto`, `contradiction` and `omega` do not prove `False` (`automation_probe`); in a
-  scratch file (not kept), `grind` fails and `simp_all`, `aesop` reach the heartbeat limit without
-  proving it.
+* **Automation.** `automation_probe`: with the axiom applied at the `gl2Data` instance and its
+  conjuncts in context, `grind` and `simp_all` do not prove `False`; `aesop` times out (no
+  conclusion).
 
-Not covered: a Levi with several rational regular nilpotent orbits of `𝔤` over one orbit of `𝔪`
-(e.g. split `GSpin(4)` with its Siegel Levi), and a non-central semisimple `y` with `𝔲_y ≠ 0`.
+Not covered in Lean:
+* the second conjunct with a nonzero `𝔪`-part: in every check above with `𝔲_y ≠ 0`
+  (`check_gl2Data_properLevi`) the Levi algebra `𝔪` is abelian (`gl2_levi_lie_comm`), so the
+  second conjunct is only tested at `Y = Y' = 0`;
+* several rational regular nilpotent orbits of `𝔤_y` over one orbit of `𝔪_y`, and a non-central
+  semisimple `y` with `𝔲_y ≠ 0`.
+
+These are checked by hand only, on `G = GL₁ × GSpin(5)` (`W = 0`, `V = H² ⊥ ⟨ν⟩`) at the
+non-central semisimple `y = (1, u₁u₂u₃u₄)`, where `u₁, …, u₄` is an orthogonal basis of `H²` with
+`Q(u₁), …, Q(u₄) = 1, −1, 1, −1`: `y² = 1`, `y` acts by `−1` on `H²` and by `1` on `⟨ν⟩`, and
+`G_y = GL₁ × GSpin(H²)` (split `GSpin(4)`, connected), whose rational regular nilpotent orbits are indexed by
+`F^×/F^×²`. For the Siegel Levi (the flag `(Z)`, `Z ⊂ H²` a Lagrangian), `M_y = M` is not abelian,
+`𝔲_y` is one-dimensional, and all `|F^×/F^×²|` regular orbits of `𝔤_y` are induced from the single
+regular orbit of `𝔪_y`, with the second conjunct holding for nonzero `𝔪`-parts. For the flag
+`(⟨e₁⟩)`, `e₁ ∈ H²` isotropic, `M_y` is a maximal torus, `𝔲_y` is two-dimensional, and each regular
+orbit of `𝔤_y` meets `𝔲_y` in a nonempty open set that is not dense (the other square classes are
+open in `𝔲_y`).
 -/
 
 attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativeAlgebra
@@ -1184,24 +1198,19 @@ theorem check_non_quasiSplit_nilReg_empty {F : Type} [NontriviallyNormedField F]
 
 /-! ## Automation probe -/
 
-/-- With the axiom's instance and the other axioms on nilpotent orbits and Levi subgroups in
-context, simple automation does not prove `False`. -/
-theorem automation_probe {F : Type} [NontriviallyNormedField F] [PAdicField F]
-    (d : GGPData F) (L : d.FlagLeviDatum) (y : d.ambientˣ) (hy : y ∈ L.Mamb)
-    (hss : IsSS F (y : d.ambient))
-    (O : NilOrbit (grpCentralizer d.G y) (lieCentralizer d.lie (y : d.ambient)))
-    (hO : O ∈ NilReg _ _) : True := by
-  have h1 := waldspurger_regular_isInducedFrom d L y hy hss O hO
-  have h2 := @jantzen_finrank_soCentMat_ge.{0}
-  have h3 := @jantzen_regularNil_partition.{0}
-  have h4 := @germ_unique_levi
-  have h5 := @hc_character_exists_admissible_levi.{0}
-  have h6 := @hc_character_isQuasiCharacter_admissible_levi.{0}
-  have h7 := @kottwitz_nilpotent_sq_smul
-  have h8 := @waldspurger_goodNbhd
-  fail_if_success (exfalso; tauto)
-  fail_if_success (exfalso; contradiction)
-  fail_if_success (exfalso; omega)
+set_option maxHeartbeats 400000 in
+/-- **Automation probe on the instantiated axiom.** `waldspurger_regular_isInducedFrom` applied at
+`gl2Data`, `gl2Levi`, `y = 1` and the nonzero regular orbit of `check_gl2Data_properLevi`, with
+both conjuncts destructured and the second one specialized at `Y = Y' = N = N' = 0`: `grind` and
+`simp_all` do not prove `False`.  (Axioms left unapplied in context would make such a probe
+pass whatever they say; these tactics do not instantiate universally quantified hypotheses.) -/
+theorem automation_probe {F : Type} [NontriviallyNormedField F] [PAdicField F] : True := by
+  obtain ⟨hMne, h1M, h1ss, O, hne, hO, -⟩ := check_gl2Data_properLevi (F := F)
+  obtain ⟨⟨O₁, hO₁, U, hU, ⟨X, hXU, hX⟩, hsub⟩, hconj⟩ :=
+    waldspurger_regular_isInducedFrom _ _ 1 h1M h1ss O hO
+  have h0 := hconj 0 (zero_mem _) 0 (zero_mem _) 0 (zero_mem _) 0 (zero_mem _)
+  fail_if_success (exfalso; grind)
+  fail_if_success (exfalso; simp_all; done)
   trivial
 
 end GSpinGGP.AxiomRedTeam.InducedOrbitCheck
