@@ -35,7 +35,8 @@ Galois cohomology `H¹` is **not** modelled.
   `nilReg_centralizer_nonempty_imp` (unconditional, one direction; proved) and
   `nilReg_centralizer_nonempty_iff` (both directions, under a torus hypothesis on the moved part:
   the statement without that hypothesis is false, see the docstring).
-  Existence of Luo's orbit `O_ν` for a GGP datum — `exists_regularNil_inOrbitNu`, also a theorem
+  Existence of the regular nilpotent orbit `O_ν` (Waldspurger, *Compositio Math.* 146 (2010),
+  §7.1, p. 1211; Luo §2.1) for a GGP datum — `exists_regularNil_inOrbitNu`, also a theorem
   (`GGP/RegularNilpotent`).
 * (f) Multiplicity at most one for irreducible admissible representations (Pan Yan; Emory–Takeda)
   — `panYan_mult_le_one`. Its form for tempered unitary `π`, `emoryTakeda_mult_le_one`, is a
