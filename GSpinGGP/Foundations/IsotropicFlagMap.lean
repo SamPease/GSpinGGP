@@ -15,7 +15,7 @@ conjugate parabolic `g P g⁻¹` (used for Levi subgroups in the proof of Thesis
 ## Main results
 
 * `IsotropicFlag.map`: the image flag.
-* `bform_map`, `orthogonal_map`: an isometry preserves the polar form and orthogonals.
+* `orthogonal_map`: an isometry preserves orthogonals.
 * `flagWt_map`: `V′_{≥w} = e(V_{≥w})` for the image flag.
 -/
 
@@ -27,14 +27,11 @@ variable {K : Type*} [Field K] [Invertible (2 : K)]
 variable {V V' : Type*} [AddCommGroup V] [Module K V] [AddCommGroup V'] [Module K V']
 variable {Q : QuadraticForm K V} {Q' : QuadraticForm K V'}
 
-/-- An isometry preserves the symmetric bilinear form `b` of `Q`. -/
-theorem bform_map (e : Q.IsometryEquiv Q') (x y : V) : bform Q' (e x) (e y) = bform Q x y := by
-  simp only [bform, QuadraticMap.associated_apply, ← map_add, e.map_app]
-
 /-- An isometry carries the orthogonal of `S` onto the orthogonal of `e(S)`. -/
 theorem orthogonal_map (e : Q.IsometryEquiv Q') (S : Submodule K V) :
     (bform Q').orthogonal (S.map (e.toLinearEquiv : V →ₗ[K] V')) =
       ((bform Q).orthogonal S).map (e.toLinearEquiv : V →ₗ[K] V') := by
+  have hb : ∀ x y, bform Q' (e x) (e y) = bform Q x y := bform_isometry e.toIsometry
   ext v
   simp only [LinearMap.BilinForm.mem_orthogonal_iff, Submodule.mem_map,
     LinearEquiv.coe_coe, forall_exists_index, and_imp,
@@ -44,10 +41,10 @@ theorem orthogonal_map (e : Q.IsometryEquiv Q') (S : Submodule K V) :
     refine ⟨e.symm v, fun n hn => ?_, e.apply_symm_apply v⟩
     have := h n hn
     change bform Q' (e n) v = 0 at this
-    rwa [← e.apply_symm_apply v, bform_map] at this
+    rwa [← e.apply_symm_apply v, hb] at this
   · rintro ⟨u, hu, rfl⟩ n hn
     change bform Q' (e n) (e u) = 0
-    rw [bform_map]
+    rw [hb]
     exact hu n hn
 
 namespace IsotropicFlag
