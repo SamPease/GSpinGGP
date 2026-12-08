@@ -371,6 +371,9 @@ import GSpinGGP.TraceFormula.Geometric
 import GSpinGGP.TraceFormula.Lie
 import GSpinGGP.TraceFormula.MGeomInduction
 import GSpinGGP.TraceFormula.MGeomDescent
+import GSpinGGP.TraceFormula.DescentConjugation
+import GSpinGGP.TraceFormula.DescentClassMatch
+import GSpinGGP.TraceFormula.DescentMGeom
 import GSpinGGP.TraceFormula.MGeomGluing
 import GSpinGGP.TraceFormula.HypPlaneSoW
 import GSpinGGP.TraceFormula.Spine
