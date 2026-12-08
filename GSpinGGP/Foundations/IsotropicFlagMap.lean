@@ -5,49 +5,94 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.Foundations.GSpin
 
 /-!
-# Isotropic flags along an isometry
+# Transporting an isotropic flag along an isometry
 
-`IsotropicFlag.map`: the image of an isotropic flag of `(V, Q)` under an isometry
-`(V, Q) ≃ (V', Q')`, with its members (`mem_map_sub`) and largest member (`map_top`).
+An isometry `e : (V, Q) ≅ (V′, Q′)` carries an isotropic flag `Z₁ ⊂ ⋯ ⊂ Z_r` of `V` to the
+isotropic flag `e(Z₁) ⊂ ⋯ ⊂ e(Z_r)` of `V′`, and the weight filtration of the image is the image
+of the weight filtration (`flagWt_map`).  For `V = V′` and `e = P(g)`, `g ∈ GSpin(V)`, this is the
+conjugate parabolic `g P g⁻¹` (used for Levi subgroups in the proof of Thesis Lemma 7.3.1).
+
+## Main results
+
+* `IsotropicFlag.map`: the image flag.
+* `bform_map`, `orthogonal_map`: an isometry preserves the polar form and orthogonals.
+* `flagWt_map`: `V′_{≥w} = e(V_{≥w})` for the image flag.
 -/
+
+open Module
 
 namespace GSpinGGP
 
-variable {K : Type*} [Field K]
-  {V V' : Type*} [AddCommGroup V] [Module K V] [AddCommGroup V'] [Module K V']
-  {Q : QuadraticForm K V} {Q' : QuadraticForm K V'}
+variable {K : Type*} [Field K] [Invertible (2 : K)]
+variable {V V' : Type*} [AddCommGroup V] [Module K V] [AddCommGroup V'] [Module K V']
+variable {Q : QuadraticForm K V} {Q' : QuadraticForm K V'}
+
+/-- An isometry preserves the symmetric bilinear form `b` of `Q`. -/
+theorem bform_map (e : Q.IsometryEquiv Q') (x y : V) : bform Q' (e x) (e y) = bform Q x y := by
+  simp only [bform, QuadraticMap.associated_apply, ← map_add, e.map_app]
+
+/-- An isometry carries the orthogonal of `S` onto the orthogonal of `e(S)`. -/
+theorem orthogonal_map (e : Q.IsometryEquiv Q') (S : Submodule K V) :
+    (bform Q').orthogonal (S.map (e.toLinearEquiv : V →ₗ[K] V')) =
+      ((bform Q).orthogonal S).map (e.toLinearEquiv : V →ₗ[K] V') := by
+  ext v
+  simp only [LinearMap.BilinForm.mem_orthogonal_iff, Submodule.mem_map,
+    LinearEquiv.coe_coe, forall_exists_index, and_imp,
+    forall_apply_eq_imp_iff₂]
+  constructor
+  · intro h
+    refine ⟨e.symm v, fun n hn => ?_, e.apply_symm_apply v⟩
+    have := h n hn
+    change bform Q' (e n) v = 0 at this
+    rwa [← e.apply_symm_apply v, bform_map] at this
+  · rintro ⟨u, hu, rfl⟩ n hn
+    change bform Q' (e n) (e u) = 0
+    rw [bform_map]
+    exact hu n hn
 
 namespace IsotropicFlag
 
-/-- **The image of an isotropic flag under an isometry** `e : (V, Q) ≃ (V', Q')`:
-`e Z_0 ⊂ e Z_1 ⊂ ⋯ ⊂ e Z_len`. -/
+/-- **The image of an isotropic flag under an isometry**: `e(Z₁) ⊂ ⋯ ⊂ e(Z_r)`. -/
 def map (Fl : IsotropicFlag Q) (e : Q.IsometryEquiv Q') : IsotropicFlag Q' where
   len := Fl.len
   sub i := (Fl.sub i).map (e.toLinearEquiv : V →ₗ[K] V')
   sub_zero := by rw [Fl.sub_zero, Submodule.map_bot]
-  strictMono _ _ hij := Submodule.map_strictMono_of_injective e.toLinearEquiv.injective
-    (Fl.strictMono hij)
+  strictMono := (Submodule.map_strictMono_of_injective e.toLinearEquiv.injective).comp
+    Fl.strictMono
   isotropic i := by
     rintro _ ⟨u, hu, rfl⟩
     change Q' (e u) = 0
     rw [e.map_app]
     exact Fl.isotropic i u hu
 
-@[simp] theorem map_len (Fl : IsotropicFlag Q) (e : Q.IsometryEquiv Q') : (Fl.map e).len = Fl.len :=
-  rfl
+omit [Invertible (2 : K)] in
+@[simp]
+theorem map_len (Fl : IsotropicFlag Q) (e : Q.IsometryEquiv Q') : (Fl.map e).len = Fl.len := rfl
 
-theorem map_sub (Fl : IsotropicFlag Q) (e : Q.IsometryEquiv Q') (i : Fin ((Fl.map e).len + 1)) :
+omit [Invertible (2 : K)] in
+theorem map_sub (Fl : IsotropicFlag Q) (e : Q.IsometryEquiv Q') (i : Fin (Fl.len + 1)) :
     (Fl.map e).sub i = (Fl.sub i).map (e.toLinearEquiv : V →ₗ[K] V') := rfl
 
+omit [Invertible (2 : K)] in
 theorem mem_map_sub {Fl : IsotropicFlag Q} {e : Q.IsometryEquiv Q'} {i : Fin (Fl.len + 1)}
     {v : V'} : v ∈ (Fl.map e).sub i ↔ e.symm v ∈ Fl.sub i := by
   change v ∈ (Fl.sub i).map (e.toLinearEquiv : V →ₗ[K] V') ↔ _
   rw [Submodule.mem_map_equiv]
   rfl
 
+omit [Invertible (2 : K)] in
 theorem map_top (Fl : IsotropicFlag Q) (e : Q.IsometryEquiv Q') :
     (Fl.map e).top = Fl.top.map (e.toLinearEquiv : V →ₗ[K] V') := rfl
 
 end IsotropicFlag
+
+/-- **The weight filtration of an image flag is the image of the weight filtration.** -/
+theorem flagWt_map (Fl : IsotropicFlag Q) (e : Q.IsometryEquiv Q') (w : ℤ) :
+    flagWt (Fl.map e) w = (flagWt Fl w).map (e.toLinearEquiv : V →ₗ[K] V') := by
+  by_cases hw : 1 ≤ w
+  · simp only [flagWt, hw, ↓reduceIte]
+    rfl
+  · simp only [flagWt, hw, ↓reduceIte]
+    exact orthogonal_map e _
 
 end GSpinGGP
