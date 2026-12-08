@@ -432,3 +432,4 @@ import GSpinGGP.TraceFormula.AGExpHaar
 import GSpinGGP.TraceFormula.ThetaExp
 import GSpinGGP.Foundations.PolynomialSplitsClosed
 import GSpinGGP.TraceFormula.LieTorusSplit
+import GSpinGGP.TraceFormula.LieEndStep
