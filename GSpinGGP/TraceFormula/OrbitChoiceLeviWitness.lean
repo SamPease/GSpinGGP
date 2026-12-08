@@ -7,6 +7,8 @@ import GSpinGGP.GGP.OrbitSpecQd
 import GSpinGGP.GGP.LeviLieWeights
 import GSpinGGP.GGP.LeviLie
 import GSpinGGP.Foundations.InducedOrbit
+import GSpinGGP.GGP.GermStableGamma
+import GSpinGGP.TraceFormula.LuoTransfer
 
 /-!
 # The orbit `O_x` along a Levi embedding: a witness
@@ -748,14 +750,6 @@ theorem mem_orbitChoice_of_sides (d : GGPData F) {x : GSpin d.QW} (hx : d.IsGamm
   rw [d.orbitChoice_eq_of_orbitSpec hx hO ⟨X, hX, by rw [hXe]; exact hs⟩]
   exact ⟨X, hX, hXe⟩
 
-theorem isNilpotent_prod {A₁ A₂ : Type*} [Ring A₁] [Ring A₂] {a : A₁} {b : A₂}
-    (ha : IsNilpotent a) (hb : IsNilpotent b) : IsNilpotent ((a, b) : A₁ × A₂) := by
-  obtain ⟨n, hn⟩ := ha
-  obtain ⟨m, hm⟩ := hb
-  refine ⟨n + m, Prod.ext ?_ ?_⟩
-  · simp [pow_add, hn]
-  · simp [pow_add, hm]
-
 /-- **The witness from the two sides of `μ t`**: if `Y = (Y_W, Y_V)` is a regular element of
 `𝔤_x` satisfying Luo's recipe and `Y_W − A_W`, `Y_V − A_V` lie in `leviUnipSum` (with `A` in
 `𝔩_x`), then `Y = C + A + N` with `C ∈ 𝔩` commuting with the images of `j_W`, `j_V`,
@@ -791,20 +785,15 @@ theorem levi_witness_of_sides (L : d.FlagLeviDatum) {x : GSpin d.QW} (hx : d.IsG
   · rw [mem_lieCentralizer, hdx]
     exact ⟨⟨add_mem hCW hAW, add_mem hCV hAV⟩,
       Prod.ext (hCWx.add_right hcW).eq (hCVx.add_right hcV).eq⟩
-  · refine isNilpotent_prod
-      (isNilpotent_of_add_mem_flagUnipLie d.nondeg
-        (L.hsW.flagLeviLie_le_flagStabLie (add_mem hCW hAW)) hNW (eW ▸ hYW.2.1))
-      (isNilpotent_of_add_mem_flagUnipLie d.nondeg_QV
-        (L.hsV.flagLeviLie_le_flagStabLie (add_mem hCV hAV)) hNV (eV ▸ hYV.2.1))
+  · exact isNilpotent_prod_iff.2
+      ⟨isNilpotent_of_add_mem_flagUnipLie d.nondeg
+        (L.hsW.flagLeviLie_le_flagStabLie (add_mem hCW hAW)) hNW (eW ▸ hYW.2.1),
+      isNilpotent_of_add_mem_flagUnipLie d.nondeg_QV
+        (L.hsV.flagLeviLie_le_flagStabLie (add_mem hCV hAV)) hNV (eV ▸ hYV.2.1)⟩
   · rw [mem_lieCentralizer, hdx]
     exact ⟨⟨hNW, hNV⟩, Prod.ext hNWx.eq hNVx.eq⟩
   · have := d.mem_orbitChoice_of_sides hx hYW hYV hs
     rwa [eW, eV] at this
-
-/-- `dim V'_x = dim W'_x + dim Z`. -/
-theorem finrank_fixedSub_incl (d : GGPData F) (x : GSpin d.QW) :
-    finrank F (fixedSub (d.incl x)) = finrank F (fixedSub x) + (2 * d.r + 1) := by
-  rw [← (d.QVfixIso x).toLinearEquiv.finrank_eq, Module.finrank_prod, Module.finrank_fin_fun]
 
 /-- `OrbitSpec` with `V'_x` written as `fixedSub (incl x)`. -/
 theorem orbitSpec_iff (d : GGPData F) (x : GSpin d.QW) (X : d.ambient) :
@@ -1154,7 +1143,7 @@ theorem exists_levi_sides_swap (L : d.FlagLeviDatum) {d' : GGPData F}
     · rw [ite_eq_right hVc, ite_eq_right hWc]; trivial
 
 /-- **Luo's orbit `O_{μ t}` contains `C + Φ(X) + N`, swapped Levi embedding** (Thesis
-Lemma 7.3.1; Waldspurger, *Compositio Math.* 146 (2010), p. 123, `ν₀ = −ν̃₀`): as
+Lemma 7.3.1; Waldspurger, arXiv 0904.0314, §7.2, p. 123, `ν₀ = −ν̃₀`): as
 `orbitChoice_levi_witness` for `j_W : Ṽ → W`, `j_V : W̃ → V` normalized by
 `j_V = (W ⊆ V) ∘ j_W ∘ (W̃ ⊆ Ṽ)`, `μ = C(j_W ∘ (W̃ ⊆ Ṽ))` and
 `Φ(X) = (C(j_W) X_V, C(j_V) X_W)`. -/
