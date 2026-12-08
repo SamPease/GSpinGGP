@@ -283,6 +283,43 @@ def IsVeryCuspidalW (f : ↥L.soW → ℂ) : Prop :=
             f ⟨(X : L.EndW) + N, L.soW.add_mem X.2 (Submodule.mem_inf.1 N.2).1⟩ ∂μ
             = 0
 
+instance instMeasurableSpaceSOW : MeasurableSpace ↥L.SOW := borel _
+instance instBorelSpaceSOW : BorelSpace ↥L.SOW := ⟨rfl⟩
+
+/-- `H(F) = SO(W)(F)` is closed in `GL(W)`: the preimage of the closed `SO(W)`
+(`isClosed_SOGrp`) under the homeomorphism `GL(W) ≅ Aut(W)`. -/
+theorem isClosed_SOW : IsClosed (L.SOW : Set L.EndWˣ) := by
+  have hW : Continuous fun u : L.EndWˣ =>
+      LinearMap.GeneralLinearGroup.generalLinearEquiv F L.W u := by
+    rw [TauCeti.continuous_linearEquiv_iff]
+    exact ⟨Units.continuous_val, Units.continuous_coe_inv⟩
+  exact (isClosed_SOGrp L.QW).preimage hW
+
+instance instLocallyCompactSpaceSOW : LocallyCompactSpace ↥L.SOW :=
+  subgroup_locallyCompactSpace_of_isClosed F L.EndW L.SOW L.isClosed_SOW
+
+instance instT2SpaceSOW : T2Space ↥L.SOW := subgroup_t2Space F L.EndW L.SOW
+
+/-- A function on `so(W)(F)`, extended by `0` to `End W` (the twin of `extV`). -/
+def extW (f : ↥L.soW → ℂ) (X : L.EndW) : ℂ :=
+  open Classical in if h : X ∈ L.soW then f ⟨X, h⟩ else 0
+
+/-- **`τ` is `θ_f` on `so(W)`** (Waldspurger 2010 §6.1, pp. 1204–1205, for the group
+`H = SO(W)`): the exact twin of `IsThetaFW1` with `(SO(V), so(V))` replaced by
+`(SO(W), so(W))`. `τ` is a quasi-character on `𝔥(F)`, locally integrable, continuous on
+`𝔥_reg(F)`, and represents the orbital pairing of `f`:
+`∫_{𝔥(F)} τ f' dY = ∫_{H(F)} ∫_{𝔥(F)} f(h⁻¹ Y h) f'(Y) dY dh` for every test function `f'`,
+with the self-dual measure `dY` for `ψ ∘ ⟨·,·⟩` and the Haar measure `μH` on `H(F)`. -/
+def IsThetaFW1W (ψ : NontrivialAddChar F) (μH : Measure ↥L.SOW) (f τ : ↥L.soW → ℂ) : Prop :=
+  IsLieQuasiCharacter L.SOW L.soW L.bW ψ τ ∧
+    LocallyIntegrable τ (selfDualHaar L.soW L.bW ψ) ∧
+    ContinuousOn τ {Y : ↥L.soW | IsRegularSS L.soW (Y : L.EndW)} ∧
+    ∀ f' : ↥L.soW → ℂ, IsTestFn f' →
+      ∫ Y, τ Y * f' Y ∂selfDualHaar L.soW L.bW ψ =
+        ∫ h : ↥L.SOW, (∫ Y : ↥L.soW, L.extW f ((((h⁻¹ : ↥L.SOW) : L.EndWˣ) : L.EndW) *
+          (Y : L.EndW) * (((h : ↥L.SOW) : L.EndWˣ) : L.EndW)) * f' Y
+            ∂selfDualHaar L.soW L.bW ψ) ∂μH
+
 end VeryCuspidalW
 
 /-! ## Flag pairs and unipotent radicals of `Ḡ = SO(W) × SO(V)` -/
@@ -309,6 +346,54 @@ theorem unitPair_mem_Gbar {a : L.EndWˣ} {b : L.EndVˣ} (ha : a ∈ L.SOW) (hb :
     rw [unitFst_unitPair]; exact ha
   · change L.unitSnd (L.unitPair a b) ∈ SOu L.QV
     rw [unitSnd_unitPair]; exact hb
+
+/-- The identity `End W × End V → End W × End V`, as an `F`-linear map from the product of the
+type synonyms to `End W × End V` (used for continuity). -/
+def pairLin : (L.EndW × L.EndV) →ₗ[F] L.Amb := LinearMap.id
+
+theorem continuous_pairLin : Continuous L.pairLin :=
+  IsModuleTopology.continuous_of_linearMap L.pairLin
+
+/-- **`Ḡ(F) = SO(W)(F) × SO(V)(F)`** as topological groups (Luo §2.1; Waldspurger 2010 §1.2,
+p. 1185, `G = SO(W) × SO(V)` for the Lie-algebra trace formula): `(g_W, g_V) ↦ (g_W, g_V)`. -/
+def gbarProdEquiv : (↥L.SOW × ↥L.SOV) ≃ₜ* ↥L.Gbar where
+  toFun p := ⟨L.unitPair p.1 p.2, L.unitPair_mem_Gbar p.1.2 p.2.2⟩
+  invFun g := (⟨L.unitFst g, g.2.1⟩, ⟨L.unitSnd g, g.2.2⟩)
+  left_inv p := rfl
+  right_inv g := Subtype.ext (Units.ext rfl)
+  map_mul' p q := Subtype.ext (Units.ext rfl)
+  continuous_toFun := by
+    refine Continuous.subtype_mk ?_ _
+    have hval : Continuous fun p : ↥L.SOW × ↥L.SOV =>
+        (((p.1 : L.EndWˣ) : L.EndW), ((p.2 : L.EndVˣ) : L.EndV)) :=
+      (Units.continuous_val.comp (continuous_subtypeVal.comp continuous_fst)).prodMk
+        (Units.continuous_val.comp (continuous_subtypeVal.comp continuous_snd))
+    have hinv : Continuous fun p : ↥L.SOW × ↥L.SOV =>
+        ((((p.1 : L.EndWˣ)⁻¹ : L.EndWˣ) : L.EndW), (((p.2 : L.EndVˣ)⁻¹ : L.EndVˣ) : L.EndV)) :=
+      (Units.continuous_coe_inv.comp (continuous_subtypeVal.comp continuous_fst)).prodMk
+        (Units.continuous_coe_inv.comp (continuous_subtypeVal.comp continuous_snd))
+    exact Units.continuous_iff.2 ⟨L.continuous_pairLin.comp hval, L.continuous_pairLin.comp hinv⟩
+  continuous_invFun := by
+    have hW : Continuous (L.fstA.toLinearMap : L.Amb →ₗ[F] L.EndW) :=
+      IsModuleTopology.continuous_of_linearMap _
+    have hV : Continuous (L.sndA.toLinearMap : L.Amb →ₗ[F] L.EndV) :=
+      IsModuleTopology.continuous_of_linearMap _
+    refine Continuous.prodMk (Continuous.subtype_mk ?_ _) (Continuous.subtype_mk ?_ _)
+    · exact (Units.continuous_iff (M := L.EndW)).2
+        ⟨hW.comp (Units.continuous_val.comp continuous_subtypeVal),
+          hW.comp (Units.continuous_coe_inv.comp continuous_subtypeVal)⟩
+    · exact (Units.continuous_iff (M := L.EndV)).2
+        ⟨hV.comp (Units.continuous_val.comp continuous_subtypeVal),
+          hV.comp (Units.continuous_coe_inv.comp continuous_subtypeVal)⟩
+
+@[simp] theorem gbarProdEquiv_apply_coe (p : ↥L.SOW × ↥L.SOV) :
+    ((L.gbarProdEquiv p : ↥L.Gbar) : L.Ambˣ) = L.unitPair p.1 p.2 := rfl
+
+@[simp] theorem gbarProdEquiv_symm_fst (g : ↥L.Gbar) :
+    ((L.gbarProdEquiv.symm g).1 : L.EndWˣ) = L.unitFst g := rfl
+
+@[simp] theorem gbarProdEquiv_symm_snd (g : ↥L.Gbar) :
+    ((L.gbarProdEquiv.symm g).2 : L.EndVˣ) = L.unitSnd g := rfl
 
 /-- **A proper parabolic of `Ḡ` is proper on one factor**: if `g = (g_W, g_V) ∈ Ḡ(F)` does not
 stabilize the pair of flags, `g_W` or `g_V` does not stabilize its flag. -/
