@@ -239,7 +239,8 @@ variable (d : GGPData F)
 
 omit [LocalField F] in
 /-- `GSpin(W)`-sign of a conjugation: `g x g⁻¹ = x` or `-x` as `g x g⁻¹ = x · c`, `c = ±1`. -/
-theorem exists_sq_eq_one_of_pm {V : Type*} [AddCommGroup V] [Module F V] {Q : QuadraticForm F V}
+private theorem exists_sq_eq_one_of_pm {V : Type*} [AddCommGroup V] [Module F V]
+    {Q : QuadraticForm F V}
     {g x : GSpin Q} (h : g * x * g⁻¹ = x ∨ g * x * g⁻¹ = x * scalarGSpin Q (-1)) :
     ∃ c : Fˣ, c ^ 2 = 1 ∧ g * x * g⁻¹ = x * scalarGSpin Q c := by
   rcases h with h | h
@@ -294,13 +295,6 @@ section DiagQuot
 variable {F : Type} [NontriviallyNormedField F] [LocalField F]
 variable (d : GGPData F)
 
-omit [LocalField F] in
-theorem units_eq_one_or_eq_neg_one_of_sq {c : Fˣ} (h : (c : F) ^ 2 = 1) : c = 1 ∨ c = -1 := by
-  rw [sq] at h
-  rcases mul_self_eq_one_iff.mp h with h | h
-  · exact Or.inl (Units.ext h)
-  · exact Or.inr (Units.ext (by simpa using h))
-
 /-- **`Z̃_G(diag x)` acts on `diag x` by signs** (no hyperbolic planes): `g ∈ Z̃_G(diag x)` gives
 `g (diag x) g⁻¹ = (ε₁, ε₂) diag x` with `ε_i = ±1` (`A_G(F)` is the pairs of scalars, and a
 conjugate of `u ∈ GSpin` equal to `c u` has `c² = 1`, `sq_eq_one_of_conj_eq_mul_scalarGSpin`). -/
@@ -318,8 +312,10 @@ theorem exists_sign_of_mem_centralizerModAG (hW : ¬ IsHypPlane d.QW) (hV : ¬ I
   rw [(scalarGSpin_commute d.QW c₁ _).eq] at hf
   rw [(scalarGSpin_commute d.QV c₂ _).eq] at hs
   exact ⟨c₁, c₂,
-    units_eq_one_or_eq_neg_one_of_sq (sq_eq_one_of_conj_eq_mul_scalarGSpin d.nondeg hf),
-    units_eq_one_or_eq_neg_one_of_sq (sq_eq_one_of_conj_eq_mul_scalarGSpin d.nondeg_QV hs), h⟩
+    (sq_eq_one_iff.mp (sq_eq_one_of_conj_eq_mul_scalarGSpin d.nondeg hf)).imp Units.ext
+      fun e => Units.ext (by simpa using e),
+    (sq_eq_one_iff.mp (sq_eq_one_of_conj_eq_mul_scalarGSpin d.nondeg_QV hs)).imp Units.ext
+      fun e => Units.ext (by simpa using e), h⟩
 
 /-- **`D_x = Z̃_G(diag x)/G_x` has at most four elements** (no hyperbolic planes): the coset of
 `g` is determined by `g (diag x) g⁻¹ ∈ {(±1, ±1) diag x}`.  (`D_x` is the group of signs of
