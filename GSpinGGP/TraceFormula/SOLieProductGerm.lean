@@ -60,7 +60,8 @@ theorem jHat_zeroOrbit_eq_one_of_isRegularSS_of_isOpen (G : Subgroup Aˣ) (𝔤 
   haveI := isTopologicalAddGroup_lieSubalgebra 𝔤
   have hsd := isSelfDual_selfDualHaar_of_nondegenerate 𝔤 hnd ψ
   haveI := hsd.1
-  have hj1 : IsJHat G 𝔤 b ψ (HypVAux.zeroOrbit G 𝔤) (fun _ => 1) := HypVAux.isJHat_zeroOrbit_one G 𝔤 b ψ
+  have hj1 : IsJHat G 𝔤 b ψ (HypVAux.zeroOrbit G 𝔤) (fun _ => 1) :=
+    HypVAux.isJHat_zeroOrbit_one G 𝔤 b ψ
   have hex : ∃ j, IsJHat G 𝔤 b ψ (HypVAux.zeroOrbit G 𝔤) j := ⟨_, hj1⟩
   unfold jHat
   rw [dite_eq_left hex, dite_eq_left hX]
