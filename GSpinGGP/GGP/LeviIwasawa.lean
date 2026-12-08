@@ -3,6 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.GGP.SpecialK
+import GSpinGGP.GGP.SpecialLatticeMax
 import GSpinGGP.GGP.WtSpan
 import GSpinGGP.HarmonicAnalysis.HarishChandraXi
 
@@ -31,12 +32,13 @@ For a flag Levi datum `L : d.FlagLeviDatum` and full isotropic flags `FW0, FV0` 
    `flagStab F₀' = flagStab F₀` (using `det_wtBlock_zero_eq_one` on the hyperbolic plane
    `span {e₁, f₁}`) such that every member of `F` is a member of `F₀'`.
 3. **Unipotent inclusion and refined splitting**:
-   * `flagUnip_le_flagStab_of_flagStab_le`: `flagUnip F ≤ flagStab F₀`.
+   * `flagUnip_le_flagStab_of_sub_mem` / `GGPData.FlagLeviDatum.U_le_whittB_of_le`:
+     `flagUnip F ≤ flagStab F₀`.
    * `exists_flagSplitting_refining`: a splitting `(b', wt')` of `F₀'` whose basis vectors lie in
      weight spaces of `(b, wt)` and whose weight-`0` vectors lie in `wtSpan b wt 0`.
 4. **Lattice compatibility and Levi Iwasawa decomposition**:
-   * `SpecialLattice.mem_latticeStab_levi`: for `S` adapted to `(b, wt)`, `S.R` is preserved by
-     `wtProj b wt w` (`SpecialLattice.exists_basis_R_eq`), so `p = m u ∈ P ∩ Stab(S.R)` forces
+   * `SpecialLattice.mem_latticeStab_levi_of_mul`: for `S` adapted to `(b, wt)`, `S.R` is preserved
+     by `wtProj b wt w` (`SpecialLattice.exists_basis_R_eq`), so `p = m u ∈ P ∩ Stab(S.R)` forces
      `m, u ∈ Stab(S.R)`.
    * Combining `tits_iwasawa_specialStab` for `(b', wt')` with `L.U ≤ P₀` and
      `L.P ∩ K = (L.M ∩ K)(L.U ∩ K)` yields `L.M = (P₀ ∩ L.M)(K ∩ L.M)`.
@@ -400,7 +402,7 @@ theorem IsFlagSplitting.wtSpan_zero_anisotropic {F₀ : IsotropicFlag Q} {ι : T
 omit [FiniteDimensional K V] in
 /-- For a full isotropic flag `F₀` with splitting `(b₀, wt₀)`, each positive weight `w ∈ [1, len]`
 has a unique basis vector `i` with `wt₀ i = w`. -/
-theorem IsFlagSplitting.card_wt_eq_one_of_isFull (_ : IsNondeg Q) {F₀ : IsotropicFlag Q}
+theorem IsFlagSplitting.card_wt_eq_one_of_isFull {F₀ : IsotropicFlag Q}
     {ι : Type*} [Fintype ι] {b₀ : Basis ι K V} {wt₀ : ι → ℤ} (h₀ : F₀.IsFull)
     (hs₀ : IsFlagSplitting F₀ b₀ wt₀) {w : ℤ} (hw1 : 1 ≤ w) (hw2 : w ≤ F₀.len) :
     Fintype.card {i // wt₀ i = w} = 1 := by
@@ -472,12 +474,12 @@ theorem IsFlagSplitting.eq_of_wt_eq_of_isFull (hQ : IsNondeg Q) {F₀ : Isotropi
     (hi : wt₀ i = w) (hj : wt₀ j = w) : i = j := by
   have hcard : Fintype.card {k // wt₀ k = w} = 1 := by
     by_cases hpos : 1 ≤ w
-    · exact hs₀.card_wt_eq_one_of_isFull hQ h₀ hpos (hi ▸ hs₀.wt_le i)
+    · exact hs₀.card_wt_eq_one_of_isFull h₀ hpos (hi ▸ hs₀.wt_le i)
     · have hneg : 1 ≤ -w := by omega
       have hneg_le : -w ≤ F₀.len := by have := hs₀.neg_len_le i; omega
       have hcn := hs₀.card_wt_neg hQ (-w)
       simp only [neg_neg] at hcn
-      exact hcn.trans (hs₀.card_wt_eq_one_of_isFull hQ h₀ hneg hneg_le)
+      exact hcn.trans (hs₀.card_wt_eq_one_of_isFull h₀ hneg hneg_le)
   have : Subsingleton {k // wt₀ k = w} := Fintype.card_le_one_iff_subsingleton.1 hcard.le
   exact congrArg Subtype.val (Subsingleton.elim (⟨i, hi⟩ : {k // wt₀ k = w}) ⟨j, hj⟩)
 
@@ -1894,7 +1896,7 @@ theorem exists_flagSplitting_refining (hQ : IsNondeg Q) {F F₀' : IsotropicFlag
           Fintype.card {x : rawIdx // rawWt x = w} = 1 := by
         intro w hw1 hw2
         by_cases hwm : w ≤ mRes
-        · have h1 := hs_res.card_wt_eq_one_of_isFull hQ₀ hres_full hw1 hwm
+        · have h1 := hs_res.card_wt_eq_one_of_isFull hres_full hw1 hwm
           refine (Fintype.card_congr
             { toFun := fun ⟨x, hx⟩ => match x with
                 | Sum.inl (Sum.inl j) => absurd hx (by simp only [rawWt]; have := j.2; omega)
@@ -1976,9 +1978,9 @@ section LeviIwasawa
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 
 /-- If `S : SpecialLattice Q` is adapted to `(b, wt)`, then `S.R` is closed under every weight
-projection `wtProj b wt w`, and under addition. -/
+projection `wtProj b wt w`. -/
 theorem SpecialLattice.wtProj_mem_R {V : Type*} [AddCommGroup V] [Module F V] [Module.Finite F V]
-    {Q : QuadraticForm F V} {ι : Type*} [Fintype ι] {b : Basis ι F V} {wt : ι → ℤ}
+    {Q : QuadraticForm F V} {ι : Type*} {b : Basis ι F V} {wt : ι → ℤ}
     {S : SpecialLattice Q} (hS : S.IsAdapted b wt) {x : V} (hx : x ∈ S.R) (w : ℤ) :
     wtProj b wt w x ∈ S.R := by
   obtain ⟨k, e, he, hR⟩ := S.exists_basis_R_eq hS
@@ -2012,17 +2014,6 @@ theorem SpecialLattice.wtProj_mem_R {V : Type*} [AddCommGroup V] [Module F V] [M
   · exact hx i
   · simp
 
-/-- If `S : SpecialLattice Q` is adapted to `(b, wt)`, then `S.R` is closed under finite sums. -/
-theorem SpecialLattice.finset_sum_mem_R {V : Type*} [AddCommGroup V] [Module F V]
-    [Module.Finite F V] {Q : QuadraticForm F V} {ι : Type*} [Fintype ι] {b : Basis ι F V}
-    {wt : ι → ℤ} {S : SpecialLattice Q} (hS : S.IsAdapted b wt) {α : Type*} (s : Finset α)
-    (f : α → V) (hf : ∀ a ∈ s, f a ∈ S.R) : ∑ a ∈ s, f a ∈ S.R := by
-  obtain ⟨k, e, _, hR⟩ := S.exists_basis_R_eq hS
-  rw [hR] at hf ⊢
-  intro i
-  rw [map_sum, Finsupp.coe_finsetSum, Finset.sum_apply]
-  exact IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg zero_le_one fun a ha => hf a ha i
-
 /-- **Lattice compatibility for a single factor**: if `S` is adapted to `(b, wt)` (splitting `Fl`),
 `k = m * u` with `m ∈ flagLevi b wt`, `u ∈ flagUnip Fl`, and `k ∈ latticeStab Q S.R`, then
 `m ∈ latticeStab Q S.R`. -/
@@ -2043,7 +2034,7 @@ theorem SpecialLattice.mem_latticeStab_levi_of_mul {V : Type*} [AddCommGroup V] 
       · intro w _ hw; rw [repr_wtProj, ite_eq_right hw.symm]
       · intro hi; exact (hi (Finset.mem_image_of_mem wt (Finset.mem_univ i))).elim
     rw [hsum_x, map_sum]
-    refine S.finset_sum_mem_R hS _ _ fun w _ => ?_
+    refine S.sum_mem_R _ fun w _ => ?_
     set xw := wtProj b wt w x
     have hxw_R : xw ∈ S.R := S.wtProj_mem_R hS hx w
     have hxw_wt : xw ∈ wtSpan b wt w :=
@@ -2202,15 +2193,6 @@ theorem FlagLeviDatum.exists_iwasawaPair_of_le (L : d.FlagLeviDatum)
   obtain ⟨SV, hSV0⟩ := SpecialLattice.exists_isAdapted d.nondeg_QV bV' wtV' hsV'.orth
   -- Transfer `IsAdapted` from `(bW', wtW')` to `(L.bW, L.wtW)` (and likewise for `V`).
   have hSW : SW.IsAdapted L.bW L.wtW := by
-    have htrans : ∀ {w' : ℤ} {x : Fin d.m → F}, x ∈ wtSpan bW' wtW' w' →
-        (∃ w, ∀ i, wtW' i = w' → bW' i ∈ wtSpan L.bW L.wtW w) →
-        ∃ w, x ∈ wtSpan L.bW L.wtW w := by
-      intro w' x hx ⟨w, hw⟩
-      refine ⟨w, ?_⟩
-      refine Submodule.span_induction (p := fun y _ => y ∈ wtSpan L.bW L.wtW w)
-        (by rintro _ ⟨i, hi, rfl⟩; exact hw i hi) (Submodule.zero_mem _)
-        (fun _ _ _ _ ha hb => Submodule.add_mem _ ha hb)
-        (fun c _ _ ha => Submodule.smul_mem _ c ha) hx
     -- Each `SW.v i` lies in `wtSpan bW' wtW' w'` for some `w'`:
     -- if `w' ≠ 0`, `wtSpan bW' wtW' w'` is 1-dimensional (since `FW0'` is full);
     -- if `w' = 0`, `wtSpan bW' wtW' 0 ≤ wtSpan L.bW L.wtW 0` by `hbW'_0`.
@@ -2288,7 +2270,7 @@ theorem FlagLeviDatum.exists_iwasawaPair_of_le (L : d.FlagLeviDatum)
           rwa [hmk, inv_mul_cancel_left] at this
         obtain ⟨mk', hmk'M, uk', huk'U, hkinv⟩ :=
           L.isLevi.exists_mul (L.P.inv_mem hkP)
-        have ⟨hmk'K, huk'K⟩ := L.mem_specialStab_of_mul hSW hSV hmk'M huk'U
+        have ⟨hmk'K, _⟩ := L.mem_specialStab_of_mul hSW hSV hmk'M huk'U
           (hkinv ▸ (d.specialStab SW SV).inv_mem hk)
         -- `k = uk'⁻¹ * mk'⁻¹`, so `m = (p0 * uk'⁻¹) * mk'⁻¹`.
         have hku : k = uk'⁻¹ * mk'⁻¹ := by

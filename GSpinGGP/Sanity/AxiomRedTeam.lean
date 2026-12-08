@@ -140,7 +140,7 @@ the axiom it tests; the computations of germs at `toyD` use `exists_isSelfDual` 
   For Axiom 2, V for `L.M = ⊤` on any datum (`exists_iwasawaPair_integral_oppU_xi_le_of_M_eq_top`,
   `D' = D`, `C = 1`) and at `toyD` (`toyD_exists_iwasawaPair_integral_oppU_xi_le`), both axiom-free;
   non-vacuity at `gl2Data` with `hP0 = le_rfl` and `gl2Levi.opp.U ≠ ⊥`
-  (`gl2_integral_oppU_hyps_and_noncompact_oppU`, axiom-free); existence of Axiom 2's Levi Iwasawa
+  (`gl2_integral_oppU_hyps_and_oppU_ne_bot`, axiom-free); existence of Axiom 2's Levi Iwasawa
   pair `IM` for every `(d, L, hP0)` (`exists_iwasawaPair_levi_check`, from
   `FlagLeviDatum.exists_iwasawaPair_of_le`, using `tits_iwasawa_specialStab`). C: one witness at
   `toyD` satisfies all three `Ξ` axioms simultaneously (`toyD_joint_all_three_xi_axioms`,

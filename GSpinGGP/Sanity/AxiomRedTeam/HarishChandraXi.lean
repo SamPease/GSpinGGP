@@ -45,7 +45,7 @@ Checks for the two literature axioms in `Literature/HarishChandraXi.lean`:
 5. **(V) Axiom 2 at `toyD`** (`toyD_exists_iwasawaPair_integral_oppU_xi_le`): the hypotheses hold
    for every `L : toyD.FlagLeviDatum` and the conclusion holds with `D' = D`, `C = 1`, without any
    literature axiom.
-6. **Non-vacuity of Axiom 2 at `gl2Data`** (`gl2_integral_oppU_hyps_and_noncompact_oppU`): the
+6. **Non-vacuity of Axiom 2 at `gl2Data`** (`gl2_integral_oppU_hyps_and_oppU_ne_bot`): the
    hypotheses of Axiom 2 hold at `gl2Data` for the proper Levi `gl2Levi` with `hP0 = le_rfl`,
    together with `gl2Levi.toFlagLeviDatum.opp.U ≠ ⊥` (witnessed by `gl2Nbar 1`).
 7. **(C) Joint witness for all three `Ξ` axioms at `toyD`** (`toyD_joint_all_three_xi_axioms`):
@@ -95,40 +95,12 @@ private local instance locallyCompactSpace_top_subgroup (G : Type*) [Group G]
     LocallyCompactSpace ↥(⊤ : Subgroup G) :=
   isClosed_univ.locallyCompactSpace
 
-/-- Pushing a Haar measure along a topological group isomorphism produces a Haar measure. -/
-private theorem isHaarMeasure_map_continuousMulEquiv [MeasurableSpace G₁] [BorelSpace G₁]
-    [MeasurableSpace G₂] [BorelSpace G₂] (e : G₁ ≃ₜ* G₂) (μ : Measure G₁) [μ.IsHaarMeasure] :
-    (Measure.map e μ).IsHaarMeasure := by
-  have hmeas : Measurable e := e.continuous.measurable
-  have hmul : (Measure.map e μ).IsMulLeftInvariant :=
-    ⟨fun g => by
-      rw [Measure.map_map (measurable_const_mul g) hmeas]
-      have hcomp : (fun x : G₁ => g * e x) = (e ∘ fun x => e.symm g * x) := by
-        ext x; simp
-      change Measure.map (fun x : G₁ => g * e x) μ = Measure.map e μ
-      rw [hcomp, ← Measure.map_map hmeas (measurable_const_mul (e.symm g)),
-        map_mul_left_eq_self]⟩
-  have hopen : (Measure.map e μ).IsOpenPosMeasure :=
-    ⟨fun U hU hUne => by
-      rw [Measure.map_apply hmeas hU.measurableSet]
-      have hpre : (e ⁻¹' U).Nonempty := by
-        obtain ⟨y, hy⟩ := hUne
-        exact ⟨e.symm y, by simpa using hy⟩
-      exact (hU.preimage e.continuous).measure_ne_zero μ hpre⟩
-  have hfin : IsFiniteMeasureOnCompacts (Measure.map e μ) :=
-    ⟨fun K hK => by
-      have heq : Measure.map e μ K = μ (e ⁻¹' K) :=
-        MeasurableEquiv.map_apply e.toHomeomorph.toMeasurableEquiv K
-      exact heq.le.trans_lt (e.toHomeomorph.isCompact_preimage.2 hK).measure_lt_top⟩
-  exact ⟨⟩
-
 /-- The modular character is invariant under topological group isomorphisms. -/
 theorem modularCharacter_map_continuousMulEquiv (e : G₁ ≃ₜ* G₂) (g : G₁) :
     Measure.modularCharacter g = Measure.modularCharacter (e g) := by
   borelize G₁ G₂
   set μ₂ : Measure G₂ := Measure.haar
-  have : (Measure.map e.symm μ₂).IsHaarMeasure :=
-    isHaarMeasure_map_continuousMulEquiv e.symm μ₂
+  have : (Measure.map e.symm μ₂).IsHaarMeasure := e.symm.isHaarMeasure_map μ₂
   obtain ⟨f, hfc, hfn, hf1⟩ := exists_continuous_nonneg_pos (1 : G₂)
   have hfi : ∫ y, f y ∂μ₂ ≠ 0 :=
     (f.continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero hfc hfn hf1).ne'
@@ -226,7 +198,7 @@ theorem iwasawaPairComapEquiv_xi [MeasurableSpace G₁] [BorelSpace G₁]
   set μK₂ : Measure ↥I.K := Measure.haar
   set μK₁ : Measure ↥J.K := Measure.haar
   set ν : Measure ↥J.K := Measure.map (⇑eK.symm) μK₂
-  have : ν.IsHaarMeasure := isHaarMeasure_map_continuousMulEquiv eK.symm μK₂
+  have : ν.IsHaarMeasure := eK.symm.isHaarMeasure_map μK₂
   have heKs : Measurable (⇑eK.symm) := eK.symm.continuous.measurable
   have hfun : (fun k : ↥J.K => Real.sqrt (J.rho ((k : G₁) * g))) =
       fun k : ↥J.K => Real.sqrt (I.rho ((eK k : G₂) * e g)) := by
@@ -428,7 +400,7 @@ theorem gl2_xi_le_sqrt_rho_hyps :
 given any `I : IwasawaPair ↥d.G` with `I.P = d.whittB FW0 FV0`, the pulled-back pair `IM` on `L.M`
 satisfies the integral bound with `D' = D`, `C = 1`. -/
 theorem exists_iwasawaPair_integral_oppU_xi_le_of_M_eq_top (d : GGPData F) (L : d.FlagLeviDatum)
-    (hM : L.M = ⊤) (hUopp : L.opp.U = ⊥)
+    (hM : L.M = ⊤)
     (FW0 : IsotropicFlag d.QW) (FV0 : IsotropicFlag d.QV)
     (I : IwasawaPair ↥d.G) (hIP : I.P = d.whittB FW0 FV0) :
     ∃ (I' : IwasawaPair ↥d.G) (_ : I'.P = d.whittB FW0 FV0)
@@ -446,6 +418,9 @@ theorem exists_iwasawaPair_integral_oppU_xi_le_of_M_eq_top (d : GGPData F) (L : 
               ((1 + Real.log (entryMaxNorm b d.G ((m : ↥d.G) * (u : ↥d.G)))) ^ D')⁻¹
             ∂(Measure.haar : Measure ↥L.opp.U) ≤
           C * IM.xi m * ((1 + Real.log (entryMaxNorm b d.G (m : ↥d.G))) ^ D)⁻¹ := by
+  have hUopp : L.opp.U = ⊥ := by
+    have hinf := L.opp.isLevi.inf_eq_bot
+    rwa [L.opp_M, hM, top_inf_eq] at hinf
   let eM : ↥L.M ≃ₜ* ↥d.G :=
     { toFun := Subtype.val
       invFun := fun g => ⟨g, hM.symm ▸ trivial⟩
@@ -563,14 +538,14 @@ theorem toyD_exists_iwasawaPair_integral_oppU_xi_le (L : (𝕋).FlagLeviDatum)
                 ((1 + Real.log (entryMaxNorm b (𝕋).G ((m : ↥(𝕋).G) * (u : ↥(𝕋).G)))) ^ D')⁻¹
               ∂(Measure.haar : Measure ↥L.opp.U) ≤
             C * IM.xi m * ((1 + Real.log (entryMaxNorm b (𝕋).G (m : ↥(𝕋).G))) ^ D)⁻¹ := by
-  obtain ⟨hM, hUopp⟩ := toyD_flagLevi_M_eq_top_and_oppU_eq_bot L
+  obtain ⟨hM, _⟩ := toyD_flagLevi_M_eq_top_and_oppU_eq_bot L
   exact ⟨toyD_xi_sq_integrable_hyps.1, toyD_xi_sq_integrable_hyps.2.1,
-    exists_iwasawaPair_integral_oppU_xi_le_of_M_eq_top (𝕋) L hM hUopp _ _
+    exists_iwasawaPair_integral_oppU_xi_le_of_M_eq_top (𝕋) L hM _ _
       toyXiPair toyD_xi_sq_integrable_hyps.2.2.symm⟩
 
 /-- **(6) Hypotheses of Axiom 2 at `gl2Data`** for the proper Levi `gl2Levi` with `hP0 = le_rfl`,
 together with `gl2Levi.opp.U ≠ ⊥` (witnessed by `gl2Nbar 1`, completely axiom-free). -/
-theorem gl2_integral_oppU_hyps_and_noncompact_oppU :
+theorem gl2_integral_oppU_hyps_and_oppU_ne_bot :
     (𝕃).FW.IsFull ∧ (𝕃).FV.IsFull ∧
       (𝔾).whittB (𝕃).FW (𝕃).FV ≤ (𝕃).toFlagLeviDatum.P ∧
       (𝕃).toFlagLeviDatum.opp.U ≠ ⊥ := by
