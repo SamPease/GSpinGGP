@@ -2,6 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.Foundations.GSpinLipschitz
 import GSpinGGP.GGP.SpecialK
 import GSpinGGP.GGP.SpecialLatticeMax
 import GSpinGGP.GGP.WtSpan
@@ -18,10 +19,10 @@ For a flag Levi datum `L : d.FlagLeviDatum` and full isotropic flags `FW0, FV0` 
 
 ## Outline of the proof
 
-1. **Siegel transvections in `GSpin(V)`** (`siegelGSpin`): for `u, v ∈ V` with `Q u = 0` and
-   `bform Q u v = 0`, `1 + ι(u) ι(v)` lies in `GSpin(V)` with inverse `1 - ι(u) ι(v)` and acts by
-   `w ↦ w + 2 b(v, w) u - 2 b(u, w) v - 2 Q(v) b(u, w) u`.  When `u` and `v` lie in weight spaces
-   of a flag splitting with `w₁ ≥ 1` and `w₁ + w₂ ≥ 1`, this element lies in `flagStab F₀`.
+1. **Siegel transvections in `GSpin(V)`** (`gspinTransvection`, via Tau Ceti's
+   `CliffordAlgebra.spinTransvection` in `Foundations/GSpinLipschitz.lean`): when `u` and `v` lie
+   in weight spaces of a flag splitting with `w₁ ≥ 1` and `w₁ + w₂ ≥ 1`, `gspinTransvection` lies
+   in `flagStab F₀` (`gspinTransvection_mem_flagStab`).
 2. **Flag containment from `flagStab F₀ ≤ flagStab F`** (`exists_isFull_flagStab_eq_sub_mem`):
    for a full flag `F₀` with splitting `(b₀, wt₀)`, a regular cocharacter in `flagStab F₀`
    splits every `flagStab F₀`-invariant subspace `Z` into weight spaces of `(b₀, wt₀)`.  The
@@ -50,7 +51,7 @@ open CliffordAlgebra Module
 
 namespace GSpinGGP
 
-/-! ## 1. Siegel transvections in `GSpin(V)` -/
+/-! ## 1. Siegel transvections in `flagStab` -/
 
 section SiegelTransvection
 
@@ -58,186 +59,50 @@ variable {K : Type*} [Field K] [Invertible (2 : K)]
 variable {V : Type*} [AddCommGroup V] [Module K V]
 variable {Q : QuadraticForm K V}
 
-/-- `ι(u) ι(v) + ι(v) ι(u) = 2 bform Q u v`. -/
-theorem ι_mul_add_ι_mul_eq_two_bform (u v : V) :
-    ι Q u * ι Q v + ι Q v * ι Q u = algebraMap K (CliffordAlgebra Q) (2 * bform Q u v) := by
-  rw [ι_mul_ι_add_swap, polar_eq_two_mul_bform]
-
-/-- If `bform Q u v = 0`, then `ι(u)` and `ι(v)` anticommute. -/
-theorem ι_mul_eq_neg_ι_mul {u v : V} (huv : bform Q u v = 0) :
-    ι Q u * ι Q v = -(ι Q v * ι Q u) := by
-  have h := ι_mul_add_ι_mul_eq_two_bform (Q := Q) u v
-  rw [huv, mul_zero, map_zero] at h
-  exact eq_neg_of_add_eq_zero_left h
-
-/-- If `Q u = 0` and `bform Q u v = 0`, then `(ι(u) ι(v))² = 0`. -/
-theorem ι_mul_ι_sq_eq_zero {u v : V} (hu : Q u = 0) (huv : bform Q u v = 0) :
-    (ι Q u * ι Q v) * (ι Q u * ι Q v) = 0 := by
-  have hanti := ι_mul_eq_neg_ι_mul (Q := Q) (bform_comm Q u v ▸ huv)
-  calc (ι Q u * ι Q v) * (ι Q u * ι Q v)
-      = ι Q u * (ι Q v * ι Q u) * ι Q v := by simp only [mul_assoc]
-    _ = ι Q u * (-(ι Q u * ι Q v)) * ι Q v := by rw [hanti]
-    _ = -((ι Q u * ι Q u) * ι Q v * ι Q v) := by simp only [mul_neg, neg_mul, mul_assoc]
-    _ = 0 := by rw [ι_sq_scalar, hu, map_zero, zero_mul, zero_mul, neg_zero]
-
-/-- Conjugation formula for `1 + ι(u) ι(v)` on `ι(w)` when `Q u = 0` and `bform Q u v = 0`. -/
-theorem siegel_conj_ι {u v : V} (hu : Q u = 0) (huv : bform Q u v = 0) (w : V) :
-    (1 + ι Q u * ι Q v) * ι Q w * (1 - ι Q u * ι Q v) =
-      ι Q (w + (2 * bform Q v w) • u - (2 * bform Q u w) • v -
-        (2 * Q v * bform Q u w) • u) := by
-  have hu2 : ι Q u * ι Q u = 0 := by rw [ι_sq_scalar, hu, map_zero]
-  have hvu : ι Q v * ι Q u = -(ι Q u * ι Q v) :=
-    ι_mul_eq_neg_ι_mul (bform_comm Q u v ▸ huv)
-  have hvw : ι Q v * ι Q w = algebraMap K _ (2 * bform Q v w) - ι Q w * ι Q v :=
-    eq_sub_of_add_eq (ι_mul_add_ι_mul_eq_two_bform v w)
-  have hwu : ι Q w * ι Q u = algebraMap K _ (2 * bform Q u w) - ι Q u * ι Q w := by
-    rw [bform_comm Q u w]
-    exact eq_sub_of_add_eq (ι_mul_add_ι_mul_eq_two_bform w u)
-  have hcomm : ι Q u * ι Q v * ι Q w - ι Q w * (ι Q u * ι Q v) =
-      (2 * bform Q v w) • ι Q u - (2 * bform Q u w) • ι Q v := by
-    calc ι Q u * ι Q v * ι Q w - ι Q w * (ι Q u * ι Q v)
-        = ι Q u * (ι Q v * ι Q w) - (ι Q w * ι Q u) * ι Q v := by simp only [mul_assoc]
-      _ = ι Q u * (algebraMap K _ (2 * bform Q v w) - ι Q w * ι Q v) -
-            (algebraMap K _ (2 * bform Q u w) - ι Q u * ι Q w) * ι Q v := by rw [hvw, hwu]
-      _ = ι Q u * algebraMap K _ (2 * bform Q v w) - algebraMap K _ (2 * bform Q u w) * ι Q v := by
-            noncomm_ring
-      _ = (2 * bform Q v w) • ι Q u - (2 * bform Q u w) • ι Q v := by
-            rw [← Algebra.commutes, Algebra.smul_def, Algebra.smul_def]
-  have hquad : ι Q u * ι Q v * ι Q w * (ι Q u * ι Q v) =
-      (2 * Q v * bform Q u w) • ι Q u := by
-    have huwu : ι Q u * ι Q w * ι Q u = (2 * bform Q u w) • ι Q u := by
-      calc ι Q u * ι Q w * ι Q u
-          = ι Q u * (ι Q w * ι Q u) := by simp only [mul_assoc]
-        _ = ι Q u * (algebraMap K _ (2 * bform Q u w) - ι Q u * ι Q w) := by rw [hwu]
-        _ = ι Q u * algebraMap K _ (2 * bform Q u w) - (ι Q u * ι Q u) * ι Q w := by
-              noncomm_ring
-        _ = (2 * bform Q u w) • ι Q u := by
-              rw [hu2, zero_mul, sub_zero, ← Algebra.commutes, Algebra.smul_def]
-    calc ι Q u * ι Q v * ι Q w * (ι Q u * ι Q v)
-        = ι Q u * (ι Q v * ι Q w) * ι Q u * ι Q v := by simp only [mul_assoc]
-      _ = ι Q u * (algebraMap K _ (2 * bform Q v w) - ι Q w * ι Q v) * ι Q u * ι Q v := by
-            rw [hvw]
-      _ = algebraMap K _ (2 * bform Q v w) * (ι Q u * ι Q u) * ι Q v -
-            ι Q u * ι Q w * (ι Q v * ι Q u) * ι Q v := by
-            rw [mul_sub, sub_mul, sub_mul, ← Algebra.commutes]
-            simp only [mul_assoc]
-      _ = ι Q u * ι Q w * ι Q u * (ι Q v * ι Q v) := by
-            rw [hu2, mul_zero, zero_mul, zero_sub, hvu]
-            simp only [mul_neg, neg_mul, neg_neg, mul_assoc]
-      _ = (2 * bform Q u w) • ι Q u * algebraMap K _ (Q v) := by
-            rw [huwu, ι_sq_scalar]
-      _ = (2 * Q v * bform Q u w) • ι Q u := by
-            rw [smul_mul_assoc, ← Algebra.commutes, ← Algebra.smul_def, smul_smul]
-            congr 1; ring
-  have hexp : (1 + ι Q u * ι Q v) * ι Q w * (1 - ι Q u * ι Q v) =
-      ι Q w + (ι Q u * ι Q v * ι Q w - ι Q w * (ι Q u * ι Q v)) -
-        ι Q u * ι Q v * ι Q w * (ι Q u * ι Q v) := by
-    noncomm_ring
-  rw [hexp, hcomm, hquad]
-  simp only [map_sub, map_add, map_smul]
-  abel
-
-/-- **Siegel transvection `1 + ι(u) ι(v)` as an element of `GSpin(V)`**, when `Q u = 0` and
-`bform Q u v = 0`. -/
-def siegelGSpin (Q : QuadraticForm K V) {u v : V} (hu : Q u = 0) (huv : bform Q u v = 0) :
-    GSpin Q :=
-  let a : (CliffordAlgebra Q)ˣ :=
-    { val := 1 + ι Q u * ι Q v
-      inv := 1 - ι Q u * ι Q v
-      val_inv := by
-        have hsq := ι_mul_ι_sq_eq_zero (Q := Q) hu huv
-        calc (1 + ι Q u * ι Q v) * (1 - ι Q u * ι Q v)
-            = 1 - (ι Q u * ι Q v) * (ι Q u * ι Q v) := by noncomm_ring
-          _ = 1 := by rw [hsq, sub_zero]
-      inv_val := by
-        have hsq := ι_mul_ι_sq_eq_zero (Q := Q) hu huv
-        calc (1 - ι Q u * ι Q v) * (1 + ι Q u * ι Q v)
-            = 1 - (ι Q u * ι Q v) * (ι Q u * ι Q v) := by noncomm_ring
-          _ = 1 := by rw [hsq, sub_zero] }
-  ⟨a, by
-    refine ⟨?_, fun w => ?_, fun w => ?_⟩
-    · change 1 + ι Q u * ι Q v ∈ even Q
-      rw [← Subalgebra.mem_toSubmodule, even_toSubmodule]
-      refine Submodule.add_mem _ (SetLike.one_mem_graded (evenOdd Q)) ?_
-      have h1 : ι Q u ∈ evenOdd Q 1 := ι_mem_evenOdd_one Q u
-      have h2 : ι Q v ∈ evenOdd Q 1 := ι_mem_evenOdd_one Q v
-      have h12 := SetLike.mul_mem_graded h1 h2
-      have h0 : (1 + 1 : ZMod 2) = 0 := by decide
-      rwa [h0] at h12
-    · exact ⟨_, (siegel_conj_ι hu huv w).symm⟩
-    · have huv' : bform Q u (-v) = 0 := by rw [map_neg, huv, neg_zero]
-      have h := siegel_conj_ι (Q := Q) hu huv' w
-      refine ⟨w + (2 * bform Q (-v) w) • u - (2 * bform Q u w) • (-v) -
-          (2 * Q (-v) * bform Q u w) • u, ?_⟩
-      change _ = (1 - ι Q u * ι Q v) * ι Q w * (1 + ι Q u * ι Q v)
-      simpa [map_neg, mul_neg, sub_eq_add_neg] using h.symm⟩
-
-/-- Action of `siegelGSpin` on vectors via `specP`. -/
-theorem specP_siegelGSpin {u v : V} (hu : Q u = 0) (huv : bform Q u v = 0) (w : V) :
-    specP Q (siegelGSpin Q hu huv) w =
-      w + (2 * bform Q v w) • u - (2 * bform Q u w) • v -
-        (2 * Q v * bform Q u w) • u := by
-  apply ι_injective Q
-  rw [ι_specP]
-  exact siegel_conj_ι hu huv w
-
-/-- The inverse of `siegelGSpin Q hu huv` is `siegelGSpin Q hu (v := -v)`. -/
-theorem siegelGSpin_inv {u v : V} (hu : Q u = 0) (huv : bform Q u v = 0) :
-    (siegelGSpin Q hu huv)⁻¹ =
-      siegelGSpin Q hu (show bform Q u (-v) = 0 by rw [map_neg, huv, neg_zero]) := by
-  apply Subtype.ext
-  apply Units.ext
-  change 1 - ι Q u * ι Q v = 1 + ι Q u * ι Q (-v)
-  rw [map_neg, mul_neg, sub_eq_add_neg]
-
-/-- A Siegel transvection with `u ∈ wtSpan w₁` (`w₁ ≥ 1`) and `v ∈ wtSpan w₂` (`w₁ + w₂ ≥ 1`)
-lies in `flagStab F₀`. -/
-theorem siegelGSpin_mem_flagStab [FiniteDimensional K V] {F₀ : IsotropicFlag Q} {ι : Type*} [Fintype ι]
-    {b₀ : Basis ι K V} {wt₀ : ι → ℤ} (hs₀ : IsFlagSplitting F₀ b₀ wt₀)
-    {w₁ w₂ : ℤ} {u v : V} (hu_wt : u ∈ wtSpan b₀ wt₀ w₁) (hv_wt : v ∈ wtSpan b₀ wt₀ w₂)
-    (hw₁ : 1 ≤ w₁) (hw₁₂ : 1 ≤ w₁ + w₂) (hu : Q u = 0) (huv : bform Q u v = 0) :
-    siegelGSpin Q hu huv ∈ flagStab F₀ := by
-  have hmaps : ∀ {v' : V} (hv'_wt : v' ∈ wtSpan b₀ wt₀ w₂) (huv' : bform Q u v' = 0),
-      ∀ k : Fin (F₀.len + 1), ∀ x ∈ F₀.sub k,
-        specP Q (siegelGSpin Q hu huv') x ∈ F₀.sub k := by
-    intro v' hv'_wt huv' k x hx
-    rw [specP_siegelGSpin]
-    by_cases hk : (k : ℕ) = 0
-    · rw [show k = 0 from Fin.ext hk, F₀.sub_zero, Submodule.mem_bot] at hx ⊢
-      subst hx; simp
-    · rw [F₀.sub_eq_flagWt] at hx ⊢
-      set w : ℤ := (F₀.len : ℤ) + 1 - k
-      have hw1 : 1 ≤ w := by have := k.isLt; omega
-      have hux : bform Q u x = 0 := by
+/-- An Eichler/Siegel transvection `gspinTransvection` with `u ∈ wtSpan w₁` (`w₁ ≥ 1`) and
+`v ∈ wtSpan w₂` (`w₁ + w₂ ≥ 1`) lies in `flagStab F₀`. -/
+theorem gspinTransvection_mem_flagStab [FiniteDimensional K V] (hQ : IsNondeg Q)
+    {F₀ : IsotropicFlag Q} {ι : Type*} [Fintype ι] {b₀ : Basis ι K V} {wt₀ : ι → ℤ}
+    (hs₀ : IsFlagSplitting F₀ b₀ wt₀) {w₁ w₂ : ℤ} {u v : V} (hu_wt : u ∈ wtSpan b₀ wt₀ w₁)
+    (hv_wt : v ∈ wtSpan b₀ wt₀ w₂) (hw₁ : 1 ≤ w₁) (hw₁₂ : 1 ≤ w₁ + w₂) (hu : Q u = 0)
+    (huv : bform Q u v = 0) :
+    gspinTransvection hQ hu huv ∈ flagStab F₀ := by
+  rw [mem_flagStab_iff]
+  intro k x hx
+  rw [specP_gspinTransvection]
+  by_cases hk : (k : ℕ) = 0
+  · rw [show k = 0 from Fin.ext hk, F₀.sub_zero, Submodule.mem_bot] at hx ⊢
+    subst hx; simp
+  · rw [F₀.sub_eq_flagWt] at hx ⊢
+    set w : ℤ := (F₀.len : ℤ) + 1 - k
+    have hw1 : 1 ≤ w := by have := k.isLt; omega
+    have hux : bform Q u x = 0 := by
+      rw [← b₀.sum_repr x, map_sum]
+      refine Finset.sum_eq_zero fun j _ => ?_
+      rw [map_smul, smul_eq_mul]
+      by_cases hj : wt₀ j < w
+      · rw [hs₀.repr_eq_zero w x hx j hj, zero_mul]
+      · rw [bform_eq_zero_of_mem_wtSpan hs₀.orth hu_wt (basis_mem_wtSpan j) (by omega), mul_zero]
+    rw [hux, mul_zero, zero_smul, add_zero, mul_zero, zero_smul, sub_zero]
+    by_cases hvx : bform Q v x = 0
+    · rw [hvx, mul_zero, zero_smul, sub_zero]; exact hx
+    · have hle : w ≤ w₁ := by
+        by_contra hlt
+        push Not at hlt
+        apply hvx
         rw [← b₀.sum_repr x, map_sum]
         refine Finset.sum_eq_zero fun j _ => ?_
         rw [map_smul, smul_eq_mul]
         by_cases hj : wt₀ j < w
         · rw [hs₀.repr_eq_zero w x hx j hj, zero_mul]
-        · rw [bform_eq_zero_of_mem_wtSpan hs₀.orth hu_wt (basis_mem_wtSpan j) (by omega), mul_zero]
-      rw [hux, mul_zero, zero_smul, sub_zero, mul_zero, zero_smul, sub_zero]
-      by_cases hvx : bform Q v' x = 0
-      · rw [hvx, mul_zero, zero_smul, add_zero]; exact hx
-      · have hle : w ≤ w₁ := by
-          by_contra hlt
-          push Not at hlt
-          apply hvx
-          rw [← b₀.sum_repr x, map_sum]
-          refine Finset.sum_eq_zero fun j _ => ?_
-          rw [map_smul, smul_eq_mul]
-          by_cases hj : wt₀ j < w
-          · rw [hs₀.repr_eq_zero w x hx j hj, zero_mul]
-          · rw [bform_eq_zero_of_mem_wtSpan hs₀.orth hv'_wt (basis_mem_wtSpan j) (by omega),
-              mul_zero]
-        have hu_mem : u ∈ flagWt F₀ w := by
-          refine F₀.flagWt_anti hle ?_
-          rw [hs₀.mem_flagWt_iff]
-          intro j hj
-          exact isHomog_of_mem_wtSpan hu_wt j (by omega)
-        exact Submodule.add_mem _ hx (Submodule.smul_mem _ _ hu_mem)
-  rw [mem_flagStab_iff]
-  intro k x hx
-  exact hmaps hv_wt huv k x hx
+        · rw [bform_eq_zero_of_mem_wtSpan hs₀.orth hv_wt (basis_mem_wtSpan j) (by omega),
+            mul_zero]
+      have hu_mem : u ∈ flagWt F₀ w := by
+        refine F₀.flagWt_anti hle ?_
+        rw [hs₀.mem_flagWt_iff]
+        intro j hj
+        exact isHomog_of_mem_wtSpan hu_wt j (by omega)
+      exact Submodule.sub_mem _ hx (Submodule.smul_mem _ _ hu_mem)
 
 end SiegelTransvection
 
@@ -582,14 +447,14 @@ theorem mem_isFull_or_swap_of_flagStab_mapsTo (hQ : IsNondeg Q) {F₀ : Isotropi
       rw [← QuadraticMap.associated_eq_self_apply K Q]
       exact hs₀.orth i i (by omega)
     have huv : bform Q (b₀ i) (b₀ k) = 0 := hs₀.orth i k (by omega)
-    have hg := siegelGSpin_mem_flagStab hs₀ (basis_mem_wtSpan i) (basis_mem_wtSpan k)
+    have hg := gspinTransvection_mem_flagStab hQ hs₀ (basis_mem_wtSpan i) (basis_mem_wtSpan k)
       (by omega) (by omega) huQ huv
     have hact := hZstab _ hg _ hjZ
-    rw [specP_siegelGSpin] at hact
+    rw [specP_gspinTransvection] at hact
     have hij0 : bform Q (b₀ i) (b₀ j) = 0 := hs₀.orth i j (by omega)
-    rw [hij0, mul_zero, zero_smul, sub_zero, mul_zero, zero_smul, sub_zero] at hact
+    rw [hij0, mul_zero, zero_smul, add_zero, mul_zero, zero_smul, sub_zero] at hact
     have hsmul : (2 * bform Q (b₀ k) (b₀ j)) • b₀ i ∈ Z := by
-      have := Z.sub_mem hact hjZ
+      have := Z.sub_mem hjZ hact
       simpa using this
     have hc0 : 2 * bform Q (b₀ k) (b₀ j) ≠ 0 :=
       mul_ne_zero (two_ne_zero' K) (by rw [bform_comm]; exact hjk)
@@ -603,16 +468,16 @@ theorem mem_isFull_or_swap_of_flagStab_mapsTo (hQ : IsNondeg Q) {F₀ : Isotropi
       rw [← QuadraticMap.associated_eq_self_apply K Q]
       exact hs₀.orth k k (by omega)
     have huv : bform Q (b₀ k) (b₀ j) = 0 := hs₀.orth k j (by omega)
-    have hg := siegelGSpin_mem_flagStab hs₀ (basis_mem_wtSpan k) (basis_mem_wtSpan j)
+    have hg := gspinTransvection_mem_flagStab hQ hs₀ (basis_mem_wtSpan k) (basis_mem_wtSpan j)
       (by omega) (by omega) huQ huv
     have hact := hZstab _ hg _ hiZ
-    rw [specP_siegelGSpin] at hact
+    rw [specP_gspinTransvection] at hact
     have hji0 : bform Q (b₀ j) (b₀ i) = 0 := hs₀.orth j i (by omega)
     have hQbj : Q (b₀ j) = 0 := by
       rw [← QuadraticMap.associated_eq_self_apply K Q]; exact hs₀.orth j j (by omega)
-    rw [hji0, mul_zero, zero_smul, add_zero, hQbj, mul_zero, zero_mul, zero_smul, sub_zero] at hact
+    rw [hji0, mul_zero, zero_smul, sub_zero, hQbj, mul_zero, zero_mul, zero_smul, sub_zero] at hact
     have hsmul : (2 * bform Q (b₀ k) (b₀ i)) • b₀ j ∈ Z := by
-      have := Z.sub_mem hiZ hact
+      have := Z.sub_mem hact hiZ
       simpa using this
     have hc0 : 2 * bform Q (b₀ k) (b₀ i) ≠ 0 :=
       mul_ne_zero (two_ne_zero' K) (by rw [bform_comm]; exact hik)
@@ -626,14 +491,14 @@ theorem mem_isFull_or_swap_of_flagStab_mapsTo (hQ : IsNondeg Q) {F₀ : Isotropi
     have huQ : Q (b₀ i) = 0 := by
       rw [← QuadraticMap.associated_eq_self_apply K Q]; exact hs₀.orth i i (by omega)
     have huv : bform Q (b₀ i) (b₀ k) = 0 := hs₀.orth i k (by omega)
-    have hg := siegelGSpin_mem_flagStab hs₀ (basis_mem_wtSpan i) (basis_mem_wtSpan k)
+    have hg := gspinTransvection_mem_flagStab hQ hs₀ (basis_mem_wtSpan i) (basis_mem_wtSpan k)
       hi1 (by omega) huQ huv
     have hact := hZstab _ hg _ hjZ
-    rw [specP_siegelGSpin] at hact
+    rw [specP_gspinTransvection] at hact
     have hij0 : bform Q (b₀ i) (b₀ j) = 0 := hs₀.orth i j hij
-    rw [hij0, mul_zero, zero_smul, sub_zero, mul_zero, zero_smul, sub_zero] at hact
+    rw [hij0, mul_zero, zero_smul, add_zero, mul_zero, zero_smul, sub_zero] at hact
     have hsmul : (2 * bform Q (b₀ k) (b₀ j)) • b₀ i ∈ Z := by
-      have := Z.sub_mem hact hjZ
+      have := Z.sub_mem hjZ hact
       simpa using this
     have hc0 : 2 * bform Q (b₀ k) (b₀ j) ≠ 0 :=
       mul_ne_zero (two_ne_zero' K) (by rw [bform_comm]; exact hjk)
@@ -650,17 +515,18 @@ theorem mem_isFull_or_swap_of_flagStab_mapsTo (hQ : IsNondeg Q) {F₀ : Isotropi
       rw [← QuadraticMap.associated_eq_self_apply K Q]; exact hs₀.orth k k (by omega)
     have huv : bform Q (b₀ k) v = 0 :=
       bform_eq_zero_of_mem_wtSpan hs₀.orth (basis_mem_wtSpan k) hv (by omega)
-    have hg := siegelGSpin_mem_flagStab hs₀ (basis_mem_wtSpan k) hv (by omega) (by omega) huQ huv
+    have hg := gspinTransvection_mem_flagStab hQ hs₀ (basis_mem_wtSpan k) hv
+      (by omega) (by omega) huQ huv
     have hact := hZstab _ hg _ hjZ
     have hp0 := hZ0 _ hact
-    rw [specP_siegelGSpin] at hp0
+    rw [specP_gspinTransvection] at hp0
     have hvj : bform Q v (b₀ j) = 0 :=
       bform_eq_zero_of_mem_wtSpan hs₀.orth hv (basis_mem_wtSpan j) (by omega)
-    rw [hvj, mul_zero, zero_smul, add_zero, map_sub, map_sub, map_smul, map_smul,
+    rw [hvj, mul_zero, zero_smul, sub_zero, map_sub, map_add, map_smul, map_smul,
       wtProj_apply_of_mem_wtSpan (basis_mem_wtSpan j) 0, ite_eq_right (by omega),
       wtProj_apply_of_mem_wtSpan hv 0, ite_eq_left rfl,
       wtProj_apply_of_mem_wtSpan (basis_mem_wtSpan k) 0, ite_eq_right (by omega),
-      smul_zero, sub_zero, zero_sub, neg_eq_zero, smul_eq_zero] at hp0
+      smul_zero, sub_zero, zero_add, smul_eq_zero] at hp0
     have hc0 : 2 * bform Q (b₀ k) (b₀ j) ≠ 0 :=
       mul_ne_zero (two_ne_zero' K) (by rw [bform_comm]; exact hjk)
     exact hp0.resolve_left hc0
