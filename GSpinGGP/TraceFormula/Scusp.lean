@@ -517,7 +517,7 @@ Proof: `supp f ⊆ A_G(F)·C` with `C` compact; Harish-Chandra's compactness lem
 (`hc_exists_invariantClopen_superset`) gives an invariant clopen `Ω ⊇ C`, `A_G(F)`-stable, hence
 `⊇ supp f`, with `Ω ⊆ A_G(F)·C'^{G(F)}` for a compact `C'`.  Then `1_Ω f = f`, so
 `θ_f = θ_{1_Ω f} = 1_Ω θ_f` on `G_reg(F)` (`isThetaF_indicator`, uniqueness `eqOn_thetaF`): `θ_f`
-vanishes on `G_reg(F) ∖ Ω`.  Used by `geomAt_away` (`Geometric.lean`). -/
+vanishes on `G_reg(F) ∖ Ω`.  Used by `geomAt_away` (`MGeomLinear.lean`). -/
 theorem thetaF_hasCompactSupportModConjAG {f : ↥d.G → ℂ} (hf : f ∈ ScuspTestFn d χ) :
     HasCompactSupportModConjAG d (thetaF d f) := by
   obtain ⟨C, hC, hs⟩ := hf.2.2.1
