@@ -37,8 +37,8 @@ stabilizers (M. Asgari, *Local L-functions for split spinor groups*, Canad. J. M
 * `GGPData.ReducedLeviDatum`: a flag Levi datum whose weight-`0` spaces are not hyperbolic
   planes; the space `a_M = Coord → ℝ` and `H_M : M → a_M`.  `ReducedLeviDatum.ofGrading`: the
   reduced datum of two gradings.
-* `GGPData.hP`: `H_P(g) = H_M(m)` for `g = m u k`, any `P ∈ 𝒫(M)` and any compact open `K`
-  with `G = P K`.
+* `GGPData.ReducedLeviDatum.hP`: `H_P(g) = H_M(m)` for `g = m u k`, any `P ∈ 𝒫(M)` and any
+  compact subgroup `K` with `G = P K` (via `IwasawaDecomp`; openness is not assumed).
 
 ## Main results
 
