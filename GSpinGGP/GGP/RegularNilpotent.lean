@@ -820,8 +820,8 @@ theorem exists_orbitNu_family_W {F : Type*} [NontriviallyNormedField F] [PAdicFi
   · rw [map_smul, LinearMap.smul_apply, hsymmW, hdh _ (by rw [abs_le] at h1; omega), smul_zero]
   · rw [hsymmW, hdh _ (by rw [abs_le] at h1; omega)]
 
-/-- **Luo's orbit `O_ν` exists in the GGP situation** (Waldspurger, *Compositio* 146 (2010),
-§7.1; Luo, *A local trace formula for the local Gan–Gross–Prasad conjecture for special
+/-- **Luo's orbit `O_ν` exists in the GGP situation** (Waldspurger, *Compositio Math.* 146 (2010),
+§7.1, p. 1211; Luo, *A local trace formula for the local Gan–Gross–Prasad conjecture for special
 orthogonal groups*, §2.1 and §7.1; classification of regular nilpotent orbits: Waldspurger,
 *Astérisque* 269 (2001), Ch. I; Thesis §5.1.4 "Regular Nilpotent Orbits").
 
