@@ -141,39 +141,6 @@ theorem mul_eq_zero_of_mem_lieSoW_of_mem_lieSoV {a c : d.ambient} (ha : a ∈ d.
     (hc : c ∈ d.lieSoV) : a * c = 0 ∧ c * a = 0 :=
   ⟨Prod.ext (by simp [hc.1]) (by simp [ha.2]), Prod.ext (by simp [hc.1]) (by simp [ha.2])⟩
 
-/-- **`𝔤⁰ = so(W) × 0 ⊕ 0 × so(V)`**, a sum of two ideals annihilating each other in
-`C(W) × C(V)`, on which `G = GSpin(W) × GSpin(V)` acts independently (Thesis §5.2). -/
-theorem isIdealSum_lieSoW_lieSoV : IsIdealSum d.G d.lieZero d.lieSoW d.lieSoV :=
-  IsIdealSum.of_mul_eq_zero
-  (sum := by
-    ext X
-    change X ∈ d.lie0 ↔ _
-    rw [Submodule.mem_sup]
-    constructor
-    · rintro ⟨h₁, h₂⟩
-      exact ⟨(X.1, 0), ⟨h₁, rfl⟩, (0, X.2), ⟨rfl, h₂⟩, by simp⟩
-    · rintro ⟨Y, ⟨h₁, e₁⟩, Z, ⟨e₂, h₂⟩, rfl⟩
-      exact ⟨by simpa [e₂] using h₁, by simpa [e₁] using h₂⟩)
-  (disj := by
-    rw [Submodule.disjoint_def]
-    rintro X ⟨-, e₂⟩ ⟨e₁, -⟩
-    exact Prod.ext e₁ e₂)
-  (mul₁₂ := fun _ ha _ hc => (d.mul_eq_zero_of_mem_lieSoW_of_mem_lieSoV ha hc).1)
-  (mul₂₁ := fun _ ha _ hc => (d.mul_eq_zero_of_mem_lieSoW_of_mem_lieSoV ha hc).2)
-  (conj₁ := fun g hg Y hY => by
-    rw [d.conj_eq_prod ⟨g, hg⟩]
-    exact ⟨conj_mem_soSub _ hY.1, by simp [hY.2]⟩)
-  (conj₂ := fun g hg Y hY => by
-    rw [d.conj_eq_prod ⟨g, hg⟩]
-    exact ⟨by simp [hY.1], conj_mem_soSub _ hY.2⟩)
-  (indep := fun g₁ hg₁ g₂ hg₂ => by
-    refine ⟨((d.pair (d.fst ⟨g₁, hg₁⟩, d.snd ⟨g₂, hg₂⟩) : ↥d.G) : d.ambientˣ),
-      (d.pair _).2, fun Y hY => ?_, fun Y hY => ?_⟩
-    · rw [d.pair_conj, d.conj_eq_prod ⟨g₁, hg₁⟩]
-      exact Prod.ext rfl (by simp [hY.2])
-    · rw [d.pair_conj, d.conj_eq_prod ⟨g₂, hg₂⟩]
-      exact Prod.ext (by simp [hY.1]) rfl)
-
 open Classical in
 /-- The factor of `𝔤⁰` of odd dimension: `so(W) × 0` if `dim W` is odd, `0 × so(V)` otherwise
 (`dim V = dim W + 2r + 1`). -/
@@ -195,20 +162,6 @@ theorem lieEven_of_odd (h : Odd d.m) : d.lieEven = d.lieSoV := by
 
 theorem lieEven_of_not_odd (h : ¬ Odd d.m) : d.lieEven = d.lieSoW := by
   classical exact ite_eq_right h
-
-/-- `𝔤⁰ = 𝔪_even ⊕ 𝔪_odd`. -/
-theorem isIdealSum_lieEven_lieOdd : IsIdealSum d.G d.lieZero d.lieEven d.lieOdd := by
-  by_cases h : Odd d.m
-  · rw [d.lieEven_of_odd h, d.lieOdd_of_odd h]
-    exact d.isIdealSum_lieSoW_lieSoV.symm
-  · rw [d.lieEven_of_not_odd h, d.lieOdd_of_not_odd h]
-    exact d.isIdealSum_lieSoW_lieSoV
-
-/-- `𝔤⁰_0 = 𝔪_even ⊕ 𝔪_odd` under `Z_G(0)`. -/
-theorem isIdealSum_lieEven_lieOdd_zero :
-    IsIdealSum (lieGrpCentralizer d.G 0) (lieCentralizer d.lieZero 0) d.lieEven d.lieOdd := by
-  rw [lieGrpCentralizer_zero_eq, lieCentralizer_zero]
-  exact d.isIdealSum_lieEven_lieOdd
 
 /-! ## Centralizers and rank in the factors -/
 
@@ -281,6 +234,53 @@ end LocalField
 section PAdic
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F] (d : GGPData F)
+
+/-- **`𝔤⁰ = so(W) × 0 ⊕ 0 × so(V)`**, a sum of two ideals annihilating each other in
+`C(W) × C(V)`, on which `G = GSpin(W) × GSpin(V)` acts independently (Thesis §5.2). -/
+theorem isIdealSum_lieSoW_lieSoV : IsIdealSum d.G d.lieZero d.lieSoW d.lieSoV :=
+  IsIdealSum.of_mul_eq_zero
+  (sum := by
+    ext X
+    change X ∈ d.lie0 ↔ _
+    rw [Submodule.mem_sup]
+    constructor
+    · rintro ⟨h₁, h₂⟩
+      exact ⟨(X.1, 0), ⟨h₁, rfl⟩, (0, X.2), ⟨rfl, h₂⟩, by simp⟩
+    · rintro ⟨Y, ⟨h₁, e₁⟩, Z, ⟨e₂, h₂⟩, rfl⟩
+      exact ⟨by simpa [e₂] using h₁, by simpa [e₁] using h₂⟩)
+  (disj := by
+    rw [Submodule.disjoint_def]
+    rintro X ⟨-, e₂⟩ ⟨e₁, -⟩
+    exact Prod.ext e₁ e₂)
+  (mul₁₂ := fun _ ha _ hc => (d.mul_eq_zero_of_mem_lieSoW_of_mem_lieSoV ha hc).1)
+  (mul₂₁ := fun _ ha _ hc => (d.mul_eq_zero_of_mem_lieSoW_of_mem_lieSoV ha hc).2)
+  (conj₁ := fun g hg Y hY => by
+    rw [d.conj_eq_prod ⟨g, hg⟩]
+    exact ⟨conj_mem_soSub _ hY.1, by simp [hY.2]⟩)
+  (conj₂ := fun g hg Y hY => by
+    rw [d.conj_eq_prod ⟨g, hg⟩]
+    exact ⟨by simp [hY.1], conj_mem_soSub _ hY.2⟩)
+  (indep := fun g₁ hg₁ g₂ hg₂ => by
+    refine ⟨((d.pair (d.fst ⟨g₁, hg₁⟩, d.snd ⟨g₂, hg₂⟩) : ↥d.G) : d.ambientˣ),
+      (d.pair _).2, fun Y hY => ?_, fun Y hY => ?_⟩
+    · rw [d.pair_conj, d.conj_eq_prod ⟨g₁, hg₁⟩]
+      exact Prod.ext rfl (by simp [hY.2])
+    · rw [d.pair_conj, d.conj_eq_prod ⟨g₂, hg₂⟩]
+      exact Prod.ext (by simp [hY.1]) rfl)
+
+/-- `𝔤⁰ = 𝔪_even ⊕ 𝔪_odd`. -/
+theorem isIdealSum_lieEven_lieOdd : IsIdealSum d.G d.lieZero d.lieEven d.lieOdd := by
+  by_cases h : Odd d.m
+  · rw [d.lieEven_of_odd h, d.lieOdd_of_odd h]
+    exact d.isIdealSum_lieSoW_lieSoV.symm
+  · rw [d.lieEven_of_not_odd h, d.lieOdd_of_not_odd h]
+    exact d.isIdealSum_lieSoW_lieSoV
+
+/-- `𝔤⁰_0 = 𝔪_even ⊕ 𝔪_odd` under `Z_G(0)`. -/
+theorem isIdealSum_lieEven_lieOdd_zero :
+    IsIdealSum (lieGrpCentralizer d.G 0) (lieCentralizer d.lieZero 0) d.lieEven d.lieOdd := by
+  rw [lieGrpCentralizer_zero_eq, lieCentralizer_zero]
+  exact d.isIdealSum_lieEven_lieOdd
 
 /-- At most one regular nilpotent `G(F)`-orbit in `so(W) × 0` when `dim W` is odd. -/
 theorem nilReg_lieSoW_subsingleton (hodd : Odd d.m) : (NilReg d.G d.lieSoW).Subsingleton := by

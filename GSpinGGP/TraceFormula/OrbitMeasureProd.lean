@@ -67,6 +67,7 @@ def sumHomeomorph : (↥𝔪₁ × ↥𝔪₂) ≃ₜ ↥𝔥 where
 @[simp] theorem coe_sumHomeomorph_symm :
     (h.sumHomeomorph.symm : ↥𝔥 → ↥𝔪₁ × ↥𝔪₂) = h.sumEquiv.symm := rfl
 
+omit h in
 private theorem secondCountableTopology_lieSubalgebra (𝔤 : LieSubalgebra F A) :
     SecondCountableTopology ↥𝔤 := by
   haveI := isTopologicalAddGroup_lieSubalgebra 𝔤
