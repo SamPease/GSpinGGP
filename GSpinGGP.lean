@@ -448,3 +448,6 @@ import GSpinGGP.TraceFormula.OrbitMeasureProd
 import GSpinGGP.TraceFormula.LieZeroFactorMeasures
 import GSpinGGP.Literature.BPJHatQuasiCharacter
 import GSpinGGP.TraceFormula.LieJHatQC
+import GSpinGGP.GGP.SplitCartanOdd
+import GSpinGGP.Literature.BPRegNilVanish
+import GSpinGGP.TraceFormula.OddFactorVanish
