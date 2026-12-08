@@ -68,6 +68,8 @@ import GSpinGGP.Foundations.LogNormCompact
 import GSpinGGP.Foundations.SoCentralizer
 import GSpinGGP.Foundations.RegularNilpotent
 import GSpinGGP.Foundations.QuadraticForms
+import GSpinGGP.Foundations.HypPairEigen
+import GSpinGGP.Foundations.SemisimpleTaylor
 import GSpinGGP.Foundations.QuasiSplitClass
 import GSpinGGP.Foundations.ReflectionCharacter
 import GSpinGGP.Foundations.GSpinLipschitz
@@ -392,6 +394,7 @@ import GSpinGGP.TraceFormula.MGeomGluing
 import GSpinGGP.TraceFormula.DescentLimit
 import GSpinGGP.TraceFormula.DescentQC
 import GSpinGGP.TraceFormula.DescentLocalSpan
+import GSpinGGP.TraceFormula.GoodNhdNonEll
 import GSpinGGP.TraceFormula.DescentGlue
 import GSpinGGP.TraceFormula.MGeomLinear
 import GSpinGGP.TraceFormula.HypPlaneSoW
