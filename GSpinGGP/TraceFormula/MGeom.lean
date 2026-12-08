@@ -29,7 +29,8 @@ induction in `TraceFormula/DescentGlue.lean`; it and the statements built on it 
   `locallyIntegrable_absF_det_adV_rpow`), `aestronglyMeasurable_torusFn_of_mem_QC` from
   inputs in `TraceFormula/TorusDescent.lean`, `germ_bound_of_mem_QC` in
   `TraceFormula/GermBoundTorus.lean` (from BP Prop 4.1.1(ii)), `tendsto_mGeomS_of_mem_QC` in
-  `TraceFormula/DescentGlue.lean`; `finite_gammaClass` is SORRY.
+  `TraceFormula/MGeomLinear.lean` (from `tendsto_mGeomS_of_mem_QC_of_descent` in
+  `TraceFormula/DescentGlue.lean`), `finite_gammaClass` in `GGP/GammaClassFinite.lean`.
   `mGeomS_smul` needs no input.
 * `mGeom_congr_regularSet`: `m_geom(θ)` depends only on `θ|_{G_reg}` (germs only see the regular
   set, by `exists_nhds_mul_expA_mem_regularSet`).
@@ -196,7 +197,7 @@ combination is proved
 * `integrable_delta_rpow`: `∫_{T(F)/A_{G,H}(F)} 1_{T_♮} Δ^{s - 1/2} < ∞` for `s > 0`
   (BP Lemma B.1.2(i), applied to the eigencharacters of `t` on `W''`).
 Together with `finite_gammaClass` (`Γ(G,H)` meets finitely many tori up to conjugacy;
-SORRY, resting on Borel–Serre 1964, Cor. 6.5) this gives
+proved in `GGP/GammaClassFinite.lean`, resting on Borel–Serre 1964, Cor. 6.5) this gives
 additivity of `m_{geom,s}` on `QCfin d`.  The existence of the limit for one `χ`
 (`tendsto_mGeomS_of_mem_QC`, Thesis (12.1.4)) is the thesis's inductive argument, proved in
 `TraceFormula/DescentGlue.lean`; the `QCfin` forms are then proved by linearity (submodule
