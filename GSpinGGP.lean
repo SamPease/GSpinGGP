@@ -45,6 +45,7 @@ import GSpinGGP.Foundations.EvaluationSpan
 import GSpinGGP.Foundations.GSpinExp
 import GSpinGGP.Foundations.GSpinExpAd
 import GSpinGGP.Foundations.OrbitChart
+import GSpinGGP.Foundations.LieIdealSum
 import GSpinGGP.Foundations.ModuleTopologyPAdic
 import GSpinGGP.TraceFormula.JHatSelfDual
 import GSpinGGP.TraceFormula.JHatTransport
@@ -442,6 +443,9 @@ import GSpinGGP.TraceFormula.ThetaExp
 import GSpinGGP.Foundations.PolynomialSplitsClosed
 import GSpinGGP.TraceFormula.LieTorusSplit
 import GSpinGGP.TraceFormula.LieEndStep
+import GSpinGGP.TraceFormula.LieZeroFactors
+import GSpinGGP.TraceFormula.OrbitMeasureProd
+import GSpinGGP.TraceFormula.LieZeroFactorMeasures
 import GSpinGGP.Literature.BPJHatQuasiCharacter
 import GSpinGGP.TraceFormula.LieJHatQC
 import GSpinGGP.GGP.SplitCartanOdd

@@ -87,24 +87,6 @@ theorem lieRank_lieCentralizer_soV_zero {X : L.EndV} (hX : X = 0) :
     rw [L.finrank_lieCentralizer_soV_zero hX]
     exact le_finrank_soCent L.isNondeg_QV (hskew Y)
 
-/-- `dim so(⊤)_{N|⊤} = dim so(V)_N`. -/
-private theorem finrank_soCent_top {U : Type*} [AddCommGroup U] [Module F U] [FiniteDimensional F U]
-    {Q : QuadraticForm F U} (N : Module.End F U)
-    (hNU : ∀ u ∈ (⊤ : Submodule F U), N u ∈ (⊤ : Submodule F U)) :
-    finrank F ↥(soCent (Q.comp (⊤ : Submodule F U).subtype) (N.restrict hNU)) =
-      finrank F ↥(soCent Q N) := by
-  have horth : ∀ u ∈ (⊤ : Submodule F U), ∀ w ∈ (⊥ : Submodule F U), bform Q u w = 0 :=
-    fun u _ w hw => by rw [(Submodule.mem_bot F).mp hw, map_zero]
-  have h := finrank_soCent_eq_add horth isCompl_top_bot (X := N) (fun u _ => trivial)
-    (fun u hu => by rw [(Submodule.mem_bot F).mp hu, map_zero]; exact zero_mem _)
-    (fun _ _ u _ => trivial)
-    (fun M _ u hu => by rw [(Submodule.mem_bot F).mp hu, map_zero]; exact zero_mem _)
-  have h0 : finrank F ↥(soCent (Q.comp (⊥ : Submodule F U).subtype)
-      (N.restrict (fun u hu => by rw [(Submodule.mem_bot F).mp hu, map_zero]; exact zero_mem _ :
-        ∀ u ∈ (⊥ : Submodule F U), N u ∈ (⊥ : Submodule F U)))) = 0 :=
-    finrank_zero_of_subsingleton
-  rw [h, h0, add_zero]
-
 /-- **At most one regular nilpotent `SO(V)(F)`-orbit in `so(V)` when `dim V` is odd.** -/
 theorem nilReg_soV_subsingleton (hodd : Odd (finrank F L.V)) {X : L.EndV} (hX : X = 0) :
     (NilReg (lieGrpCentralizer L.SOV X) (lieCentralizer L.soV X)).Subsingleton := by
