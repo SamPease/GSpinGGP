@@ -344,6 +344,7 @@ import GSpinGGP.GGP.FixMulTorus
 import GSpinGGP.GGP.DiagCentralizer
 import GSpinGGP.TraceFormula.DiagGoodNbhd
 import GSpinGGP.TraceFormula.TxHarmonic
+import GSpinGGP.TraceFormula.CentProdFn
 import GSpinGGP.GGP.FixWeylDisc
 import GSpinGGP.GGP.LeviDiagConj
 import GSpinGGP.GGP.LeviTransport
@@ -480,6 +481,7 @@ import GSpinGGP.GGP.SplitCartanOdd
 import GSpinGGP.Literature.BPRegNilVanish
 import GSpinGGP.TraceFormula.OddFactorVanish
 import GSpinGGP.Foundations.LocalIntegral
+import GSpinGGP.Foundations.LocallyConstantQuotient
 import GSpinGGP.Foundations.SliceIntegral
 import GSpinGGP.TraceFormula.JHatIdealSum
 import GSpinGGP.TraceFormula.JHatIdealSumFactor
