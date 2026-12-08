@@ -183,6 +183,322 @@ theorem isIdealSum_lieCentralizer (X : L.Amb) :
 
 end Summands
 
+/-! ## The exponential near `0` and local surjectivity of the orbit charts -/
+
+section ExpLog
+
+/-- **`e^Y ∈ Ḡ(F)` for `Y ∈ so(W) ⊕ so(V)` near `0`**: on each factor `e^{Y_W} ∈ SO(W)(F)`,
+`e^{Y_V} ∈ SO(V)(F)` (`eventually_exists_SOW_eq_expA`, `eventually_exists_SOV_eq_expA`), and the
+exponential of `End W × End V` is computed factorwise (`eventually_map_expA`). -/
+theorem eventually_exists_Gbar_eq_expA :
+    ∀ᶠ Y in 𝓝 (0 : L.Amb), Y ∈ L.lie → ∃ g ∈ L.Gbar, ((g : L.Ambˣ) : L.Amb) = expA F Y := by
+  have hcf : Continuous (L.fstA.toLinearMap : L.Amb →ₗ[F] L.EndW) :=
+    IsModuleTopology.continuous_of_linearMap _
+  have hcs : Continuous (L.sndA.toLinearMap : L.Amb →ₗ[F] L.EndV) :=
+    IsModuleTopology.continuous_of_linearMap _
+  have e1 := (hcf.tendsto' 0 0 (map_zero _)).eventually L.eventually_exists_SOW_eq_expA
+  have e2 := (hcs.tendsto' 0 0 (map_zero _)).eventually L.eventually_exists_SOV_eq_expA
+  letI : TopologicalSpace (Module.End F L.W) := L.instTopologicalSpaceEndW
+  letI : TopologicalSpace (Module.End F L.V) := L.instTopologicalSpaceEndV
+  haveI : IsModuleTopology F (Module.End F L.W) := ⟨rfl⟩
+  haveI : IsModuleTopology F (Module.End F L.V) := ⟨rfl⟩
+  have hf := eventually_map_expA (F := F) (A := L.Amb) L.fstA.toLinearMap
+    (fun X n => map_pow L.fstA X n)
+  have hs := eventually_map_expA (F := F) (A := L.Amb) L.sndA.toLinearMap
+    (fun X n => map_pow L.sndA X n)
+  filter_upwards [hf, hs, e1, e2] with Y h1 h2 k1 k2 hY
+  obtain ⟨a, ha, hae⟩ := k1 hY.1
+  obtain ⟨b, hb, hbe⟩ := k2 hY.2
+  refine ⟨L.unitPair a b, L.unitPair_mem_Gbar ha hb, amb_ext L ?_ ?_⟩
+  · change ((a : L.EndWˣ) : L.EndW) = L.fstA (expA F Y)
+    have := h1
+    simp only [AlgHom.toLinearMap_apply] at this
+    rw [this]
+    exact hae
+  · change ((b : L.EndVˣ) : L.EndV) = L.sndA (expA F Y)
+    have := h2
+    simp only [AlgHom.toLinearMap_apply] at this
+    rw [this]
+    exact hbe
+
+/-- **The orbit charts of `𝔤_X` are locally onto** (`eventually_conj_eq_orbitMap`, with the
+exponential and logarithm of `Ḡ_X` near `1`). -/
+theorem eventually_conj_eq_orbitMap_lieCentralizer (X : L.Amb) :
+    ∀ Z : ↥(lieCentralizer L.lie X), ∀ C : Submodule F ↥(lieCentralizer L.lie X),
+      IsCompl C (LinearMap.ker (LieAlgebra.ad F ↥(lieCentralizer L.lie X) Z)) →
+      ∀ U ∈ 𝓝 (0 : L.Amb),
+      ∀ᶠ k : ↥(lieGrpCentralizer L.Gbar X) in 𝓝 1, ∃ Y : ↥C,
+        ((Y : ↥(lieCentralizer L.lie X)) : L.Amb) ∈ U ∧
+        ((k : L.Ambˣ) : L.Amb) * (Z : L.Amb) * (((k : L.Ambˣ)⁻¹ : L.Ambˣ) : L.Amb) =
+          orbitMap F (Z : L.Amb) ((Y : ↥(lieCentralizer L.lie X)) : L.Amb) :=
+  fun Z C hC _ hU => eventually_conj_eq_orbitMap F
+    (eventually_expA_mem_lieGrpCentralizer L.eventually_exists_Gbar_eq_expA X)
+    (eventually_mem_lieCentralizer_of_expA_mem_lieGrpCentralizer L.eventually_mem_lie_of_expA_mem X)
+    Z C hC hU
+
+/-- **The logarithm of `SO(W)(F)` near `1` lies in `so(W)`** (the twin of
+`eventually_mem_soV_of_expA_mem`). -/
+theorem eventually_mem_soW_of_expA_mem :
+    ∀ᶠ Y in 𝓝 (0 : L.EndW), ∀ g ∈ L.SOW, ((g : L.EndWˣ) : L.EndW) = expA F Y → Y ∈ L.soW := by
+  letI : TopologicalSpace (Module.End F L.W) := L.instTopologicalSpaceEndW
+  haveI : IsModuleTopology F (Module.End F L.W) := ⟨rfl⟩
+  have hsk := eventually_isAdjointPair_neg_of_isOrthogonal_expA (F := F) (U := L.W) (bform L.QW)
+  filter_upwards [hsk] with Y hY g hg hgY
+  change L.asW Y ∈ (bform L.QW).skewAdjointSubmodule
+  rw [LinearMap.mem_skewAdjointSubmodule]
+  refine hY ?_
+  have := isOrthogonal_of_mem_SOu hg
+  change (bform L.QW).IsOrthogonal (L.asW (expA F Y))
+  rw [← hgY]
+  exact this
+
+/-- Conjugation by `SO(W)(F)` preserves `so(W)` (the twin of `conj_mem_soV`). -/
+theorem conj_mem_soW : ∀ g ∈ L.SOW, ∀ Y ∈ L.soW,
+    ((g : L.EndWˣ) : L.EndW) * Y * ((g⁻¹ : L.EndWˣ) : L.EndW) ∈ L.soW := by
+  intro g hg Y hY
+  have h := conj_mem_skewAdjoint (u := g⁻¹) (inv_mem hg) hY
+  have e : ((g⁻¹⁻¹ : L.EndWˣ) : L.EndW) = (g : L.EndW) := congrArg Units.val (inv_inv g)
+  change ((g⁻¹⁻¹ : L.EndWˣ) : L.EndW) * Y * ((g⁻¹ : L.EndWˣ) : L.EndW) ∈ L.soW at h
+  rwa [e] at h
+
+/-- **Orbit measures on centralizers in `so(W)` are unique** (the twin of
+`isOrbitMeasure_unique_soV`). -/
+theorem isOrbitMeasure_unique_soW (X : L.EndW) {b : LinearMap.BilinForm F L.EndW}
+    {ψ : NontrivialAddChar F}
+    {O : NilOrbit (lieGrpCentralizer L.SOW X) (lieCentralizer L.soW X)}
+    {μ ν : Measure ↥(lieCentralizer L.soW X)}
+    (hμ : IsOrbitMeasure (lieGrpCentralizer L.SOW X) (lieCentralizer L.soW X) b ψ O μ)
+    (hν : IsOrbitMeasure (lieGrpCentralizer L.SOW X) (lieCentralizer L.soW X) b ψ O ν) :
+    μ = ν :=
+  isOrbitMeasure_unique_lieCentralizer L.conj_mem_soW L.eventually_exists_SOW_eq_expA
+    L.eventually_mem_soW_of_expA_mem X hμ hν
+
+end ExpLog
+
+/-! ## The summands as centralizers in `so(W)` and `so(V)` -/
+
+section Iso
+
+/-- `X_W ∈ End W`, the `W`-component of `X`. -/
+abbrev compW (X : L.Amb) : L.EndW := L.ofW (L.fstA X)
+
+/-- `X_V ∈ End V`, the `V`-component of `X`. -/
+abbrev compV (X : L.Amb) : L.EndV := L.ofV (L.sndA X)
+
+theorem fstA_mem_of_mem_centW {X Y : L.Amb} (hY : Y ∈ L.centW X) :
+    L.ofW (L.fstA Y) ∈ lieCentralizer L.soW (L.compW X) :=
+  ((L.pair_mem_lieCentralizer_iff (L.fstA Y) (L.sndA Y)).mp hY.1).1
+
+theorem sndA_mem_of_mem_centV {X Y : L.Amb} (hY : Y ∈ L.centV X) :
+    L.ofV (L.sndA Y) ∈ lieCentralizer L.soV (L.compV X) :=
+  ((L.pair_mem_lieCentralizer_iff (L.fstA Y) (L.sndA Y)).mp hY.1).2
+
+/-- `fstA(e^Y) = e^{fstA Y}` and `fstA(e^{-Y}) = e^{-fstA Y}` for `Y` near `0`. -/
+theorem eventually_fstA_expA :
+    ∀ᶠ Y in 𝓝 (0 : L.Amb), L.ofW (L.fstA (expA F Y)) = expA F (L.ofW (L.fstA Y)) ∧
+      L.ofW (L.fstA (expA F (-Y))) = expA F (-L.ofW (L.fstA Y)) := by
+  letI : TopologicalSpace (Module.End F L.W) := L.instTopologicalSpaceEndW
+  haveI : IsModuleTopology F (Module.End F L.W) := ⟨rfl⟩
+  have hf := eventually_map_expA (F := F) (A := L.Amb) L.fstA.toLinearMap
+    (fun X n => map_pow L.fstA X n)
+  have hneg := (continuous_neg.tendsto' (0 : L.Amb) 0 neg_zero).eventually hf
+  filter_upwards [hf, hneg] with Y h1 h2
+  refine ⟨h1, ?_⟩
+  have e := h2
+  simp only [AlgHom.toLinearMap_apply, map_neg] at e
+  exact e
+
+/-- `sndA(e^Y) = e^{sndA Y}` and `sndA(e^{-Y}) = e^{-sndA Y}` for `Y` near `0`. -/
+theorem eventually_sndA_expA :
+    ∀ᶠ Y in 𝓝 (0 : L.Amb), L.ofV (L.sndA (expA F Y)) = expA F (L.ofV (L.sndA Y)) ∧
+      L.ofV (L.sndA (expA F (-Y))) = expA F (-L.ofV (L.sndA Y)) := by
+  letI : TopologicalSpace (Module.End F L.V) := L.instTopologicalSpaceEndV
+  haveI : IsModuleTopology F (Module.End F L.V) := ⟨rfl⟩
+  have hf := eventually_map_expA (F := F) (A := L.Amb) L.sndA.toLinearMap
+    (fun X n => map_pow L.sndA X n)
+  have hneg := (continuous_neg.tendsto' (0 : L.Amb) 0 neg_zero).eventually hf
+  filter_upwards [hf, hneg] with Y h1 h2
+  refine ⟨h1, ?_⟩
+  have e := h2
+  simp only [AlgHom.toLinearMap_apply, map_neg] at e
+  exact e
+
+/-- **The summand `so(W)_{X_W} ⊕ 0` of `𝔤_X` is `so(W)_{X_W}`, as descent data**: the projection
+`(Y_W, 0) ↦ Y_W` with `Ḡ_X → SO(W)_{X_W}`, `(g_W, g_V) ↦ g_W` (onto, `(h, 1) ↦ h`). -/
+def centralizerIsoW (X : L.Amb) :
+    CentralizerIso (lieGrpCentralizer L.Gbar X) (L.centW X) L.traceForm
+      (lieGrpCentralizer L.SOW (L.compW X)) (lieCentralizer L.soW (L.compW X)) L.bW 1 1 where
+  lin := (L.fstA.toLinearMap : L.Amb →ₗ[F] L.EndW)
+  bijOn := by
+    refine ⟨fun Y hY => ?_, fun Y hY Z hZ h => ?_, fun a ha => ?_⟩
+    · exact mem_lieCentralizer_units_one.mpr
+        (L.fstA_mem_of_mem_centW (mem_lieCentralizer_units_one.mp hY))
+    · exact amb_ext L h ((mem_lieCentralizer_units_one.mp hY).2.trans
+        (mem_lieCentralizer_units_one.mp hZ).2.symm)
+    · exact ⟨L.pair a 0, mem_lieCentralizer_units_one.mpr
+        ((L.pair_zero_mem_centW_iff a).mpr (mem_lieCentralizer_units_one.mp ha)), rfl⟩
+  map_commutator := fun Y _ Z _ => by
+    change L.fstA (Y * Z - Z * Y) = L.fstA Y * L.fstA Z - L.fstA Z * L.fstA Y
+    rw [map_sub, map_mul, map_mul]
+  map_bilin := fun Y hY Z hZ => by
+    rw [mem_lieCentralizer_units_one] at hY hZ
+    change L.bW (L.ofW (L.fstA Y)) (L.ofW (L.fstA Z)) = L.traceForm Y Z
+    rw [L.eq_pair_of_mem_centW hY, L.eq_pair_of_mem_centW hZ, traceForm_pair]
+    simp only [fstA_pair]
+    change _ = _ + L.bV 0 0
+    rw [LinearMap.map_zero₂, add_zero]
+  isNilpotent_iff := fun Y hY => by
+    rw [mem_lieCentralizer_units_one] at hY
+    constructor
+    · rintro ⟨n, hn⟩
+      have hn' : L.fstA Y ^ n = 0 := hn
+      refine ⟨n + 1, amb_ext L ?_ ?_⟩
+      · change L.fstA (Y ^ (n + 1)) = 0
+        rw [map_pow, pow_succ, hn', zero_mul]
+      · rw [map_pow, show L.sndA Y = 0 from hY.2, zero_pow n.succ_ne_zero, map_zero]
+    · exact fun h => h.map L.fstA
+  isRegularSS_iff := fun Y hY => by
+    rw [mem_lieCentralizer_units_one] at hY
+    rw [Units.val_one, lieCentralizer_one, Units.val_one, lieCentralizer_one]
+    unfold IsRegularSS
+    refine and_congr ⟨fun h => ?_, fun h => isSS_algHom L.fstA h⟩ ?_
+    · have h2 : IsSS F (L.sndA Y) := by rw [show L.sndA Y = 0 from hY.2]; exact isSS_zero F
+      exact isSS_prod (Y := (L.fstA Y, L.sndA Y)) h h2
+    · rw [isLieAbelian_iff_forall_commute, isLieAbelian_iff_forall_commute]
+      have m1 : ∀ Z ∈ lieCentralizer (L.centW X) Y,
+          L.ofW (L.fstA Z) ∈ lieCentralizer (lieCentralizer L.soW (L.compW X)) (L.ofW (L.fstA Y)) :=
+        fun Z hZ => mem_lieCentralizer.mpr ⟨L.fstA_mem_of_mem_centW (mem_lieCentralizer.mp hZ).1,
+          by have := congrArg L.fstA (mem_lieCentralizer.mp hZ).2; rw [map_mul, map_mul] at this
+             exact this⟩
+      have m2 : ∀ c, c ∈ lieCentralizer (lieCentralizer L.soW (L.compW X)) (L.ofW (L.fstA Y)) →
+          L.pair c 0 ∈ lieCentralizer (L.centW X) Y := by
+        intro c hc
+        obtain ⟨hc1, hc2⟩ := mem_lieCentralizer.mp hc
+        refine mem_lieCentralizer.mpr ⟨(L.pair_zero_mem_centW_iff c).mpr hc1, ?_⟩
+        refine amb_ext L ?_ ?_
+        · simp only [map_mul]; exact hc2
+        · simp only [map_mul, show L.sndA Y = 0 from hY.2, mul_zero, zero_mul]
+      constructor
+      · intro h Z₁ h₁ Z₂ h₂
+        refine amb_ext L ?_ ?_
+        · simp only [map_mul]; exact h _ (m1 Z₁ h₁) _ (m1 Z₂ h₂)
+        · simp only [map_mul, show L.sndA Z₁ = 0 from (mem_lieCentralizer.mp h₁).1.2, zero_mul,
+            mul_zero]
+      · intro h c₁ h₁ c₂ h₂
+        have := congrArg L.fstA (h _ (m2 c₁ h₁) _ (m2 c₂ h₂))
+        rw [map_mul, map_mul] at this
+        exact this
+  map_orbitMap := by
+    refine ⟨_, L.eventually_fstA_expA, fun Z _ Y _ hY => ?_⟩
+    change L.ofW (L.fstA (expA F Y * Z * expA F (-Y))) =
+      expA F (L.ofW (L.fstA Y)) * L.ofW (L.fstA Z) * expA F (-L.ofW (L.fstA Y))
+    rw [← hY.1, ← hY.2, map_mul, map_mul]
+    rfl
+  grp := fun g => L.unitFst g
+  grp_mapsTo := fun g hg => by
+    rw [grpCentralizer_one] at hg ⊢
+    exact ⟨hg.1.1, by have := congrArg L.fstA hg.2; rw [map_mul, map_mul] at this; exact this⟩
+  grp_surjOn := fun h hh => by
+    rw [grpCentralizer_one] at hh
+    refine ⟨L.unitPair h 1, ?_, L.unitFst_unitPair h 1⟩
+    rw [grpCentralizer_one]
+    refine ⟨L.unitPair_mem_Gbar hh.1 (one_mem _), amb_ext L ?_ ?_⟩
+    · simp only [map_mul]; exact hh.2
+    · simp only [map_mul]; change 1 * L.sndA X = L.sndA X * 1; rw [one_mul, mul_one]
+  map_conj := fun g _ Y _ => by
+    change L.fstA (_ * Y * _) = _
+    rw [map_mul, map_mul]
+    rfl
+
+/-- **The summand `0 ⊕ so(V)_{X_V}` of `𝔤_X` is `so(V)_{X_V}`, as descent data**: the projection
+`(0, Y_V) ↦ Y_V` with `Ḡ_X → SO(V)_{X_V}`, `(g_W, g_V) ↦ g_V` (onto, `(1, h) ↦ h`). -/
+def centralizerIsoV (X : L.Amb) :
+    CentralizerIso (lieGrpCentralizer L.Gbar X) (L.centV X) L.traceForm
+      (lieGrpCentralizer L.SOV (L.compV X)) (lieCentralizer L.soV (L.compV X)) L.bV 1 1 where
+  lin := (L.sndA.toLinearMap : L.Amb →ₗ[F] L.EndV)
+  bijOn := by
+    refine ⟨fun Y hY => ?_, fun Y hY Z hZ h => ?_, fun a ha => ?_⟩
+    · exact mem_lieCentralizer_units_one.mpr
+        (L.sndA_mem_of_mem_centV (mem_lieCentralizer_units_one.mp hY))
+    · exact amb_ext L ((mem_lieCentralizer_units_one.mp hY).2.trans
+        (mem_lieCentralizer_units_one.mp hZ).2.symm) h
+    · exact ⟨L.pair 0 a, mem_lieCentralizer_units_one.mpr
+        ((L.zero_pair_mem_centV_iff a).mpr (mem_lieCentralizer_units_one.mp ha)), rfl⟩
+  map_commutator := fun Y _ Z _ => by
+    change L.sndA (Y * Z - Z * Y) = L.sndA Y * L.sndA Z - L.sndA Z * L.sndA Y
+    rw [map_sub, map_mul, map_mul]
+  map_bilin := fun Y hY Z hZ => by
+    rw [mem_lieCentralizer_units_one] at hY hZ
+    change L.bV (L.ofV (L.sndA Y)) (L.ofV (L.sndA Z)) = L.traceForm Y Z
+    rw [L.eq_pair_of_mem_centV hY, L.eq_pair_of_mem_centV hZ, traceForm_pair]
+    simp only [sndA_pair]
+    change _ = L.bW 0 0 + _
+    rw [LinearMap.map_zero₂, zero_add]
+  isNilpotent_iff := fun Y hY => by
+    rw [mem_lieCentralizer_units_one] at hY
+    constructor
+    · rintro ⟨n, hn⟩
+      have hn' : L.sndA Y ^ n = 0 := hn
+      refine ⟨n + 1, amb_ext L ?_ ?_⟩
+      · rw [map_pow, show L.fstA Y = 0 from hY.2, zero_pow n.succ_ne_zero, map_zero]
+      · change L.sndA (Y ^ (n + 1)) = 0
+        rw [map_pow, pow_succ, hn', zero_mul]
+    · exact fun h => h.map L.sndA
+  isRegularSS_iff := fun Y hY => by
+    rw [mem_lieCentralizer_units_one] at hY
+    rw [Units.val_one, lieCentralizer_one, Units.val_one, lieCentralizer_one]
+    unfold IsRegularSS
+    refine and_congr ⟨fun h => ?_, fun h => isSS_algHom L.sndA h⟩ ?_
+    · have h1 : IsSS F (L.fstA Y) := by rw [show L.fstA Y = 0 from hY.2]; exact isSS_zero F
+      exact isSS_prod (Y := (L.fstA Y, L.sndA Y)) h1 h
+    · rw [isLieAbelian_iff_forall_commute, isLieAbelian_iff_forall_commute]
+      have m1 : ∀ Z ∈ lieCentralizer (L.centV X) Y,
+          L.ofV (L.sndA Z) ∈ lieCentralizer (lieCentralizer L.soV (L.compV X)) (L.ofV (L.sndA Y)) :=
+        fun Z hZ => mem_lieCentralizer.mpr ⟨L.sndA_mem_of_mem_centV (mem_lieCentralizer.mp hZ).1,
+          by have := congrArg L.sndA (mem_lieCentralizer.mp hZ).2; rw [map_mul, map_mul] at this
+             exact this⟩
+      have m2 : ∀ c, c ∈ lieCentralizer (lieCentralizer L.soV (L.compV X)) (L.ofV (L.sndA Y)) →
+          L.pair 0 c ∈ lieCentralizer (L.centV X) Y := by
+        intro c hc
+        obtain ⟨hc1, hc2⟩ := mem_lieCentralizer.mp hc
+        refine mem_lieCentralizer.mpr ⟨(L.zero_pair_mem_centV_iff c).mpr hc1, ?_⟩
+        refine amb_ext L ?_ ?_
+        · simp only [map_mul, show L.fstA Y = 0 from hY.2, mul_zero, zero_mul]
+        · simp only [map_mul]; exact hc2
+      constructor
+      · intro h Z₁ h₁ Z₂ h₂
+        refine amb_ext L ?_ ?_
+        · simp only [map_mul, show L.fstA Z₁ = 0 from (mem_lieCentralizer.mp h₁).1.2, zero_mul,
+            mul_zero]
+        · simp only [map_mul]; exact h _ (m1 Z₁ h₁) _ (m1 Z₂ h₂)
+      · intro h c₁ h₁ c₂ h₂
+        have := congrArg L.sndA (h _ (m2 c₁ h₁) _ (m2 c₂ h₂))
+        rw [map_mul, map_mul] at this
+        exact this
+  map_orbitMap := by
+    refine ⟨_, L.eventually_sndA_expA, fun Z _ Y _ hY => ?_⟩
+    change L.ofV (L.sndA (expA F Y * Z * expA F (-Y))) =
+      expA F (L.ofV (L.sndA Y)) * L.ofV (L.sndA Z) * expA F (-L.ofV (L.sndA Y))
+    rw [← hY.1, ← hY.2, map_mul, map_mul]
+    rfl
+  grp := fun g => L.unitSnd g
+  grp_mapsTo := fun g hg => by
+    rw [grpCentralizer_one] at hg ⊢
+    exact ⟨hg.1.2, by have := congrArg L.sndA hg.2; rw [map_mul, map_mul] at this; exact this⟩
+  grp_surjOn := fun h hh => by
+    rw [grpCentralizer_one] at hh
+    refine ⟨L.unitPair 1 h, ?_, L.unitSnd_unitPair 1 h⟩
+    rw [grpCentralizer_one]
+    refine ⟨L.unitPair_mem_Gbar (one_mem _) hh.1, amb_ext L ?_ ?_⟩
+    · simp only [map_mul]; change 1 * L.fstA X = L.fstA X * 1; rw [one_mul, mul_one]
+    · simp only [map_mul]; exact hh.2
+  map_conj := fun g _ Y _ => by
+    change L.sndA (_ * Y * _) = _
+    rw [map_mul, map_mul]
+    rfl
+
+end Iso
+
 end LuoDatum
 
 end GSpinGGP
