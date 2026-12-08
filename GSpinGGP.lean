@@ -115,6 +115,8 @@ import GSpinGGP.Foundations.DetIntegrability
 import GSpinGGP.Foundations.JordanAlgebra
 import GSpinGGP.Foundations.JordanSum
 import GSpinGGP.Foundations.InducedOrbit
+import GSpinGGP.Foundations.NilOrbitConj
+import GSpinGGP.Foundations.IsotropicFlagMap
 import GSpinGGP.Foundations.SemisimpleRank
 import GSpinGGP.Foundations.JointCentralizer
 import GSpinGGP.GGP.JointRank
@@ -201,6 +203,8 @@ import GSpinGGP.TraceFormula.OrbitSpecUnique
 import GSpinGGP.TraceFormula.NilRegGammaFinite
 import GSpinGGP.TraceFormula.OrbitChoiceDescent
 import GSpinGGP.TraceFormula.OrbitChoiceLevi
+import GSpinGGP.TraceFormula.OrbitChoiceLeviWitness
+import GSpinGGP.TraceFormula.OrbitChoiceLeviTransport
 import GSpinGGP.TraceFormula.JHatScale
 import GSpinGGP.TraceFormula.LieQCScale
 import GSpinGGP.TraceFormula.LieQCAddChar
@@ -326,6 +330,7 @@ import GSpinGGP.GGP.WtSpan
 import GSpinGGP.GGP.LeviStructure
 import GSpinGGP.GGP.LeviEmbeddingTopology
 import GSpinGGP.GGP.LeviLie
+import GSpinGGP.GGP.LeviLieWeights
 import GSpinGGP.GGP.LeviExp
 import GSpinGGP.GGP.LeviNondeg
 import GSpinGGP.GGP.LeviGammaConj
@@ -337,6 +342,7 @@ import GSpinGGP.GGP.SemisimpleNbhd
 import GSpinGGP.GGP.FixMulTorus
 import GSpinGGP.GGP.FixWeylDisc
 import GSpinGGP.GGP.LeviDiagConj
+import GSpinGGP.GGP.LeviTransport
 import GSpinGGP.GGP.LeviOpp
 import GSpinGGP.GGP.LeviPresentation
 import GSpinGGP.TraceFormula.Basic
@@ -424,6 +430,7 @@ import GSpinGGP.Main
 import GSpinGGP.Sanity.Witnesses
 import GSpinGGP.Sanity.NilpotentOrbit
 import GSpinGGP.Sanity.InducedOrbit
+import GSpinGGP.Sanity.LeviTransportInst
 import GSpinGGP.Sanity.LieAudit
 import GSpinGGP.Sanity.LieGermBoundAudit
 import GSpinGGP.Sanity.LieScaleAudit
