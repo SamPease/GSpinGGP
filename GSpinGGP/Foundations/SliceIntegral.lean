@@ -15,7 +15,7 @@ compact. This file studies `y ↦ ∫_{x ∈ K} Φ(x, y) dμ(x)`:
 * `LocallyIntegrable.setIntegral_prod_right`: it is locally integrable (Fubini on `K × N` for
   compact `N`);
 * `LocallyIntegrable.integral_mul_setIntegral_prod_right`: for a continuous compactly supported
-  `g` and clopen `K`, `∫ g(y) ∫_K Φ(x, y) dμ(x) dν(y) = ∫ 1_K(x) g(y) Φ(x, y) d(μ × ν)`;
+  `g` and measurable `K`, `∫ g(y) ∫_K Φ(x, y) dμ(x) dν(y) = ∫ 1_K(x) g(y) Φ(x, y) d(μ × ν)`;
 * `continuousAt_setIntegral_prod_right`: it is continuous at `y₀` when `Φ` is continuous on an
   open set containing `K × {y₀}` (tube lemma and dominated convergence).
 -/
@@ -24,56 +24,56 @@ open MeasureTheory Topology Filter Set
 
 namespace GSpinGGP
 
-variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] [MeasurableSpace X]
-  [MeasurableSpace Y] {μ : Measure X} {ν : Measure Y}
+variable {X Y E : Type*} [TopologicalSpace X] [TopologicalSpace Y] [MeasurableSpace X]
+  [MeasurableSpace Y] [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure X} {ν : Measure Y}
 
 /-- **Slices of a locally integrable function over a compact set are locally integrable**: near
 `y₀` take a compact neighbourhood `N`; `Φ` is integrable on `K × N`, and Fubini
 (`Integrable.integral_prod_right`) gives the integrability of `y ↦ ∫_K Φ(x, y)` on `N`. -/
-theorem _root_.MeasureTheory.LocallyIntegrable.setIntegral_prod_right [LocallyCompactSpace Y]
-    [T2Space Y] [OpensMeasurableSpace Y] [SFinite μ] [SFinite ν] {Φ : X × Y → ℂ}
-    (hΦ : LocallyIntegrable Φ (μ.prod ν)) {K : Set X} (hK : IsCompact K) (hKm : MeasurableSet K) :
+theorem _root_.MeasureTheory.LocallyIntegrable.setIntegral_prod_right
+    [WeaklyLocallyCompactSpace Y] [SFinite μ] [SFinite ν] {Φ : X × Y → E}
+    (hΦ : LocallyIntegrable Φ (μ.prod ν)) {K : Set X} (hK : IsCompact K) :
     LocallyIntegrable (fun y => ∫ x in K, Φ (x, y) ∂μ) ν := by
   intro y₀
-  obtain ⟨N, hN, hy₀N, -⟩ := exists_compact_subset isOpen_univ (mem_univ y₀)
-  refine ⟨N, mem_interior_iff_mem_nhds.mp hy₀N, ?_⟩
-  have hint : Integrable ((K ×ˢ N).indicator Φ) (μ.prod ν) :=
-    (integrable_indicator_iff (hKm.prod hN.isClosed.measurableSet)).mpr
-      (hΦ.integrableOn_isCompact (hK.prod hN))
-  refine (hint.integral_prod_right.integrableOn).congr_fun (fun y hy => ?_)
-    hN.isClosed.measurableSet
-  simp only
-  rw [← integral_indicator hKm]
-  congr 1
-  funext x
-  by_cases hx : x ∈ K <;> simp [hx, hy]
+  obtain ⟨N, hN, hy₀N⟩ := exists_compact_mem_nhds y₀
+  refine ⟨N, hy₀N, ?_⟩
+  have hint : Integrable Φ ((μ.restrict K).prod (ν.restrict N)) := by
+    rw [Measure.prod_restrict]
+    exact hΦ.integrableOn_isCompact (hK.prod hN)
+  exact hint.integral_prod_right
 
-/-- **Pairing a slice integral with a test function**: for `K` clopen and compact and `g`
+/-- **Pairing a slice integral with a test function**: for `K` compact and measurable and `g`
 continuous with compact support, `∫ g(y) (∫_K Φ(x, y) dμ) dν = ∫ 1_K(x) g(y) Φ(x, y) d(μ × ν)`.
-The right side is integrable since `(x, y) ↦ 1_K(x) g(y)` is continuous with compact support
-(`LocallyIntegrable.integrable_smul_left_of_hasCompactSupport`); conclude by Fubini
+The right side is integrable since `Φ` is integrable on the compact set `K × supp g` and
+`(x, y) ↦ 1_K(x) g(y)` is bounded and vanishes off it (`Integrable.bdd_mul`); conclude by Fubini
 (`integral_prod_symm`). -/
-theorem _root_.MeasureTheory.LocallyIntegrable.integral_mul_setIntegral_prod_right [T2Space X]
-    [T2Space Y] [OpensMeasurableSpace X] [OpensMeasurableSpace (X × Y)] [SFinite μ] [SFinite ν]
-    {Φ : X × Y → ℂ} (hΦ : LocallyIntegrable Φ (μ.prod ν)) {K : Set X} (hKc : IsClopen K)
-    (hK : IsCompact K) {g : Y → ℂ} (hg : Continuous g) (hgc : HasCompactSupport g) :
+theorem _root_.MeasureTheory.LocallyIntegrable.integral_mul_setIntegral_prod_right
+    [OpensMeasurableSpace Y] [SFinite μ] [SFinite ν]
+    {Φ : X × Y → ℂ} (hΦ : LocallyIntegrable Φ (μ.prod ν)) {K : Set X} (hK : IsCompact K)
+    (hKm : MeasurableSet K) {g : Y → ℂ} (hg : Continuous g) (hgc : HasCompactSupport g) :
     ∫ y, g y * ∫ x in K, Φ (x, y) ∂μ ∂ν =
       ∫ p, (K.indicator 1 p.1 * g p.2) * Φ p ∂(μ.prod ν) := by
-  have hk : Continuous fun p : X × Y => K.indicator (1 : X → ℂ) p.1 * g p.2 :=
-    ((hKc.continuous_indicator continuous_const).comp continuous_fst).mul
-      (hg.comp continuous_snd)
-  have hkc : HasCompactSupport fun p : X × Y => K.indicator (1 : X → ℂ) p.1 * g p.2 :=
-    HasCompactSupport.intro (hK.prod hgc) fun p hp => by
-      by_cases h1 : p.1 ∈ K
-      · have h2 : p.2 ∉ tsupport g := fun h2 => hp ⟨h1, h2⟩
-        simp [image_eq_zero_of_notMem_tsupport h2]
+  have hTm : MeasurableSet (K ×ˢ tsupport g) := hKm.prod (isClosed_tsupport g).measurableSet
+  have hΦT : Integrable ((K ×ˢ tsupport g).indicator Φ) (μ.prod ν) :=
+    (integrable_indicator_iff hTm).mpr (hΦ.integrableOn_isCompact (hK.prod hgc))
+  obtain ⟨C, hC⟩ := hg.bounded_above_of_compact_support hgc
+  have hkm : Measurable fun p : X × Y => K.indicator (1 : X → ℂ) p.1 * g p.2 :=
+    ((measurable_const.indicator hKm).comp measurable_fst).mul (hg.measurable.comp measurable_snd)
+  have hint : Integrable (fun p : X × Y => (K.indicator 1 p.1 * g p.2) * Φ p) (μ.prod ν) := by
+    refine (hΦT.bdd_mul (c := C) hkm.aestronglyMeasurable (Eventually.of_forall fun p => ?_)).congr
+      (Eventually.of_forall fun p => ?_)
+    · by_cases h1 : p.1 ∈ K
+      · simpa [h1] using hC p.2
+      · simpa [h1] using (norm_nonneg _).trans (hC p.2)
+    · by_cases h1 : p.1 ∈ K
+      · by_cases h2 : p.2 ∈ tsupport g
+        · simp [h1, h2]
+        · simp [h1, h2, image_eq_zero_of_notMem_tsupport h2]
       · simp [h1]
-  have hint := hΦ.integrable_smul_left_of_hasCompactSupport hk hkc
-  simp only [smul_eq_mul] at hint
   rw [integral_prod_symm _ hint]
   congr 1
   funext y
-  rw [← integral_indicator hKc.isClosed.measurableSet, ← integral_const_mul]
+  rw [← integral_indicator hKm, ← integral_const_mul]
   congr 1
   funext x
   by_cases hx : x ∈ K <;> simp [hx]

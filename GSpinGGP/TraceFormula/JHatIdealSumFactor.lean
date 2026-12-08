@@ -40,11 +40,14 @@ namespace GSpinGGP
 
 open HypVAux
 
-variable {F : Type} [NontriviallyNormedField F] {A : Type*} [Ring A] [Algebra F A]
+variable {A : Type*} [Ring A]
 
 namespace IsIdealSum
 
-variable {G : Subgroup Aˣ} {𝔥 𝔪₁ 𝔪₂ : LieSubalgebra F A} (h : IsIdealSum G 𝔥 𝔪₁ 𝔪₂)
+section General
+
+variable {F : Type*} [NontriviallyNormedField F] [Algebra F A] {G : Subgroup Aˣ}
+  {𝔥 𝔪₁ 𝔪₂ : LieSubalgebra F A} (h : IsIdealSum G 𝔥 𝔪₁ 𝔪₂)
 include h
 
 /-- **A sum of regular semisimple elements of the summands is regular semisimple** in `𝔥` (the
@@ -65,10 +68,40 @@ theorem symm_nilOrbitEquiv (O₁ : NilOrbit G 𝔪₁) (O₂ : NilOrbit G 𝔪�
   rw [nilOrbitEquiv_mk, nilOrbitEquiv_mk]
   exact congrArg (Quotient.mk _) (Subtype.ext (add_comm _ _))
 
+end General
+
+/-! The rest of the file uses `zeroOrbit`, which is stated for `F : Type`. -/
+
 section Fourier
+
+variable {F : Type} [NontriviallyNormedField F] [Algebra F A] {G : Subgroup Aˣ}
+  {𝔥 𝔪₁ 𝔪₂ : LieSubalgebra F A} (h : IsIdealSum G 𝔥 𝔪₁ 𝔪₂)
+include h
 
 variable [PAdicField F] [Module.Finite F A] [TopologicalSpace A] [IsModuleTopology F A]
   {b : LinearMap.BilinForm F A} {ψ : NontrivialAddChar F}
+
+/-- **Orbit measures on the second summand from the sum**: an orbit measure of `0 + O₂` on `𝔥`
+restricts to an orbit measure of `O₂` on `𝔪₂` (`isOrbitMeasure_comap_of_commute_in`, `𝔪₁`
+commuting with `𝔪₂`), the two orbits being the same set. -/
+theorem exists_isOrbitMeasure_right {O₂ : NilOrbit G 𝔪₂}
+    (hμ : ∃ μ, IsOrbitMeasure G 𝔥 b ψ (h.nilOrbitEquiv (zeroOrbit G 𝔪₁, O₂)) μ) :
+    ∃ μ₂, IsOrbitMeasure G 𝔪₂ b ψ O₂ μ₂ := by
+  obtain ⟨μ, hμ⟩ := hμ
+  have hOO : (Subtype.val '' nilOrbitSet (h.nilOrbitEquiv (zeroOrbit G 𝔪₁, O₂)) : Set A) =
+      Subtype.val '' nilOrbitSet O₂ := by
+    rw [h.image_val_nilOrbitSet_nilOrbitEquiv, nilOrbitSet_zeroOrbit]
+    ext x; simp
+  exact ⟨_, isOrbitMeasure_comap_of_commute_in ψ h.sum
+    (fun _ hZ _ ha => h.commute₁₂ hZ ha) h.le₂ hOO hμ⟩
+
+/-- **Orbit measures on the first summand from the sum** (`exists_isOrbitMeasure_right` for the
+swapped sum). -/
+theorem exists_isOrbitMeasure_left {O₁ : NilOrbit G 𝔪₁}
+    (hμ : ∃ μ, IsOrbitMeasure G 𝔥 b ψ (h.nilOrbitEquiv (O₁, zeroOrbit G 𝔪₂)) μ) :
+    ∃ μ₁, IsOrbitMeasure G 𝔪₁ b ψ O₁ μ₁ := by
+  rw [← h.symm_nilOrbitEquiv] at hμ
+  exact h.symm.exists_isOrbitMeasure_right hμ
 
 /-- **`ĵ` on the second summand from `ĵ` on the sum**: if `f ↦ μ_{0+O₂}(f̂)` on `𝔥` is
 represented by a function (`hj`) and the regular semisimple set of `𝔥` is open (`hopen`), then
@@ -92,9 +125,9 @@ theorem exists_isJHat_right
     {V₁ : Set ↥𝔪₁} (hV₁ : IsOpen V₁) (hV₁ne : V₁.Nonempty)
     (hV₁reg : V₁ ⊆ {Y | IsRegularSS 𝔪₁ (Y : A)}) {O₂ : NilOrbit G 𝔪₂}
     (hμ : ∃ μ, IsOrbitMeasure G 𝔥 b ψ (h.nilOrbitEquiv (zeroOrbit G 𝔪₁, O₂)) μ)
-    (hμ₂ : ∃ μ₂, IsOrbitMeasure G 𝔪₂ b ψ O₂ μ₂)
     (hj : ∃ j, IsJHat G 𝔥 b ψ (h.nilOrbitEquiv (zeroOrbit G 𝔪₁, O₂)) j) :
     ∃ j₂, IsJHat G 𝔪₂ b ψ O₂ j₂ := by
+  have hμ₂ := h.exists_isOrbitMeasure_right hμ
   haveI := t2Space_of_moduleTopology F A
   haveI := isTopologicalAddGroup_lieSubalgebra 𝔥
   obtain ⟨_, _, _, _, _⟩ := lieSubalgebra_topology 𝔥
@@ -137,7 +170,7 @@ theorem exists_isJHat_right
     rw [h.coe_sumEquiv_apply]
     exact h.isRegularSS_add x.property y₀.property (hV₁reg (hKV hx)) hy₀
   · -- local integrability
-    exact (hΦ.setIntegral_prod_right hKk hKm).smul c
+    exact (hΦ.setIntegral_prod_right hKk).smul c
   · -- the defining identity
     have hcK : c * (sd₁.real K : ℂ) = 1 := inv_mul_cancel₀ (by exact_mod_cast hK0)
     set f₁ : ↥𝔪₁ → ℂ := K.indicator fun _ => c
@@ -157,7 +190,7 @@ theorem exists_isJHat_right
     have hJ := hj.2.2 F (h.isTestFn_tensor hf₁ hf₂)
     have hg : Continuous fun y => c * f₂ y := continuous_const.mul hf₂.1.continuous
     have hgc : HasCompactSupport fun y => c * f₂ y := hf₂.2.mul_left
-    have e2 := hΦ.integral_mul_setIntegral_prod_right hKc hKk hg hgc
+    have e2 := hΦ.integral_mul_setIntegral_prod_right hKk hKm hg hgc
     rw [hμ₀, one_mul] at hT
     rw [← hT, hJ, hsd, ← h.sumHomeomorph.toMeasurableEquiv_coe, integral_map_equiv]
     simp only [mul_left_comm (f₂ _) c, ← mul_assoc]
@@ -181,17 +214,17 @@ theorem exists_isJHat_left
     {V₂ : Set ↥𝔪₂} (hV₂ : IsOpen V₂) (hV₂ne : V₂.Nonempty)
     (hV₂reg : V₂ ⊆ {Y | IsRegularSS 𝔪₂ (Y : A)}) {O₁ : NilOrbit G 𝔪₁}
     (hμ : ∃ μ, IsOrbitMeasure G 𝔥 b ψ (h.nilOrbitEquiv (O₁, zeroOrbit G 𝔪₂)) μ)
-    (hμ₁ : ∃ μ₁, IsOrbitMeasure G 𝔪₁ b ψ O₁ μ₁)
     (hj : ∃ j, IsJHat G 𝔥 b ψ (h.nilOrbitEquiv (O₁, zeroOrbit G 𝔪₂)) j) :
     ∃ j₁, IsJHat G 𝔪₁ b ψ O₁ j₁ := by
   rw [← h.symm_nilOrbitEquiv] at hμ hj
   exact h.symm.exists_isJHat_right (fun a ha c hc => (horth c hc a ha).symm) hinv hnd hsurj
-    hopen hV₂ hV₂ne hV₂reg hμ hμ₁ hj
+    hopen hV₂ hV₂ne hV₂reg hμ hj
 
 /-- **The product formula `ĵ(O₁ + O₂, Y₁ + Y₂) = ĵ(O₁, Y₁) ĵ(O₂, Y₂)` from `ĵ` on `𝔥` alone**:
 `jHat_sumEquiv`, with the representatives on the summands supplied by `exists_isJHat_left` and
-`exists_isJHat_right` from those of `O₁ + 0` and `0 + O₂` on `𝔥` (`hJ`). The open sets of regular
-elements they need are slices of the regular set of `𝔥` through `Y₁ + Y₂`. -/
+`exists_isJHat_right` from those of `O₁ + 0` and `0 + O₂` on `𝔥` (`hJ`), and the orbit measures
+on the summands by `exists_isOrbitMeasure_left` and `exists_isOrbitMeasure_right`. The open sets
+of regular elements they need are slices of the regular set of `𝔥` through `Y₁ + Y₂`. -/
 theorem jHat_sumEquiv_of_forall
     (horth : ∀ a ∈ 𝔪₁, ∀ c ∈ 𝔪₂, b a c = 0 ∧ b c a = 0)
     (hinv : ∀ X Y Z : A, b (X * Y - Y * X) Z = b X (Y * Z - Z * Y))
@@ -204,21 +237,22 @@ theorem jHat_sumEquiv_of_forall
     (hopen : IsOpen {Z : ↥𝔥 | IsRegularSS 𝔥 (Z : A)})
     (hJ : ∀ O : NilOrbit G 𝔥, (∃ μ, IsOrbitMeasure G 𝔥 b ψ O μ) ∧ ∃ j, IsJHat G 𝔥 b ψ O j)
     {O₁ : NilOrbit G 𝔪₁} {O₂ : NilOrbit G 𝔪₂}
-    (hμ₁ : ∃ μ₁, IsOrbitMeasure G 𝔪₁ b ψ O₁ μ₁) (hμ₂ : ∃ μ₂, IsOrbitMeasure G 𝔪₂ b ψ O₂ μ₂)
     (p : ↥𝔪₁ × ↥𝔪₂) (hp : IsRegularSS 𝔥 (h.sumEquiv p : A)) :
     jHat G 𝔥 b ψ (h.nilOrbitEquiv (O₁, O₂)) ((p.1 : A) + p.2) =
       jHat G 𝔪₁ b ψ O₁ (p.1 : A) * jHat G 𝔪₂ b ψ O₂ (p.2 : A) := by
   have hreg := fun q => (h.isRegularSS_sumEquiv_iff hss q).mp
+  have hμ₁ := h.exists_isOrbitMeasure_left (hJ (h.nilOrbitEquiv (O₁, zeroOrbit G 𝔪₂))).1
+  have hμ₂ := h.exists_isOrbitMeasure_right (hJ (h.nilOrbitEquiv (zeroOrbit G 𝔪₁, O₂))).1
   have hj₁ : ∃ j₁, IsJHat G 𝔪₁ b ψ O₁ j₁ :=
     h.exists_isJHat_left horth hinv hnd hsurj hopen
       (V₂ := {Y | IsRegularSS 𝔥 (h.sumEquiv (p.1, Y) : A)})
       (hopen.preimage (h.sumHomeomorph.continuous.comp (Continuous.prodMk_right p.1)))
-      ⟨p.2, hp⟩ (fun Y hY => (hreg _ hY).2) (hJ _).1 hμ₁ (hJ _).2
+      ⟨p.2, hp⟩ (fun Y hY => (hreg _ hY).2) (hJ _).1 (hJ _).2
   have hj₂ : ∃ j₂, IsJHat G 𝔪₂ b ψ O₂ j₂ :=
     h.exists_isJHat_right horth hinv hnd hsurj hopen
       (V₁ := {Y | IsRegularSS 𝔥 (h.sumEquiv (Y, p.2) : A)})
       (hopen.preimage (h.sumHomeomorph.continuous.comp (Continuous.prodMk_left p.2)))
-      ⟨p.1, hp⟩ (fun Y hY => (hreg _ hY).1) (hJ _).1 hμ₂ (hJ _).2
+      ⟨p.1, hp⟩ (fun Y hY => (hreg _ hY).1) (hJ _).1 (hJ _).2
   exact h.jHat_sumEquiv horth hinv hnd hsurj hss hopen (hJ _).1 hμ₁ hμ₂ (hJ _).2 hj₁ hj₂ p hp
 
 end Fourier
