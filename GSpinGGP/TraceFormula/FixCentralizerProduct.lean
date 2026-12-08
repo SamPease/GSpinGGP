@@ -139,10 +139,10 @@ theorem exists_isRegularSS_lieCentralizer (d : GGPData F) (x : ↥d.G)
     have := isSS_mul_of_commute hc (isSS_coe_inv hx) hxzss
     rwa [← mul_assoc, Units.inv_mul, one_mul] at this
   have hXss : IsSS F (X : d.ambient) := by
-    obtain ⟨g, -, Y, hY, hXeq⟩ := hsmall X X.2
+    obtain ⟨g, -, Y, hY, hXeq⟩ := hsmall X X.property
     rw [hXeq] at hzX ⊢
     exact hss₀ (g : d.ambientˣ) Y hY (hzX ▸ hzss)
-  refine ⟨X, hωlie X.2, hXss, ?_⟩
+  refine ⟨X, hωlie X.property, hXss, ?_⟩
   -- `(𝔤_x)_X ⊆ 𝔤_{x e^X}`, which is abelian
   have hab := hreg.2
   have hsub : ∀ Z ∈ lieCentralizer (lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient))
@@ -156,7 +156,7 @@ theorem exists_isRegularSS_lieCentralizer (d : GGPData F) (x : ↥d.G)
     rw [hxz, mul_assoc, ← hcz.eq, ← mul_assoc, hxZ, mul_assoc]
   refine ⟨fun a b => Subtype.ext ?_⟩
   have := congrArg Subtype.val
-    (hab.trivial (⟨a, hsub a a.2⟩ : ↥(lieCentralizer d.lie _)) ⟨b, hsub b b.2⟩)
+    (hab.trivial (⟨a, hsub a a.property⟩ : ↥(lieCentralizer d.lie _)) ⟨b, hsub b b.property⟩)
   exact this
 
 variable (d : GGPData F) {x : ↥(GSpin d.QW)} (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
