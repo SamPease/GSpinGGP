@@ -456,6 +456,8 @@ import GSpinGGP.GGP.SplitCartanOdd
 import GSpinGGP.Literature.BPRegNilVanish
 import GSpinGGP.TraceFormula.OddFactorVanish
 import GSpinGGP.Foundations.LocalIntegral
+import GSpinGGP.Foundations.SliceIntegral
 import GSpinGGP.TraceFormula.JHatIdealSum
+import GSpinGGP.TraceFormula.JHatIdealSumFactor
 import GSpinGGP.TraceFormula.JHatVanishProof
 import GSpinGGP.TraceFormula.LieS2
