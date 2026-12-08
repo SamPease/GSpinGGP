@@ -423,10 +423,36 @@ instance t2Space_torusQuot_torusOf : T2Space (d.TorusQuot (d.torusOf x)) :=
 
 /-- The Borel σ-algebra on `T_x(F)/F^×` (the same as the local instance of `torusIntegral`, and as
 the `G(F)/A_G(F)` precedent `instMeasurableSpaceGmodAG`). -/
-instance instMeasurableSpaceTorusQuotTorusOf : MeasurableSpace (d.TorusQuot (d.torusOf x)) :=
+instance (priority := 1100) instMeasurableSpaceTorusQuotTorusOf :
+    MeasurableSpace (d.TorusQuot (d.torusOf x)) :=
   borel _
 
 instance instBorelSpaceTorusQuotTorusOf : BorelSpace (d.TorusQuot (d.torusOf x)) := ⟨rfl⟩
+
+/-- The integrand `y ↦ f(y⁻¹ t y)` of the orbital integral of `f` at `t`, as a function on
+`T_x(F)/F^×` (the scalars are central). -/
+def txOrbitFn (f : ↥(d.torusOf x) → ℂ) (t : ↥(d.torusOf x)) :
+    d.TorusQuot (d.torusOf x) → ℂ :=
+  fun q => Quotient.liftOn' q (fun y => f (y⁻¹ * t * y)) fun y y' h => by
+    rw [QuotientGroup.leftRel_apply] at h
+    have hy' : y' = y * (y⁻¹ * y') := by rw [mul_inv_cancel_left]
+    generalize y⁻¹ * y' = z at h hy'
+    obtain ⟨c, hc⟩ := Subgroup.mem_subgroupOf.1 h
+    have hz : ∀ w : ↥(d.torusOf x), z * w = w * z := fun w => by
+      refine Subtype.ext ?_
+      rw [Subgroup.coe_mul, Subgroup.coe_mul, ← hc]
+      exact (scalarGSpin_commute d.QW c w).eq
+    change f (y⁻¹ * t * y) = f (y'⁻¹ * t * y')
+    rw [hy', show (y * z)⁻¹ * t * (y * z) = z⁻¹ * ((y⁻¹ * t * y) * z) by group, ← hz,
+      inv_mul_cancel_left]
+
+variable {d x} in
+@[simp] theorem txOrbitFn_mk (f : ↥(d.torusOf x) → ℂ) (t y : ↥(d.torusOf x)) :
+    d.txOrbitFn x f t (QuotientGroup.mk y) = f (y⁻¹ * t * y) := rfl
+
+section Ultrametric
+
+variable [IsUltrametricDist F]
 
 /-- **`d_c a` on `F^× ⊆ T_x(F)`** (Beuzart-Plessis §1.6, p. 30, `p`-adic case: "the unique Haar
 measure such that the maximal compact subgroup of `A_T(F)` is of measure 1"; the same rule as
@@ -449,7 +475,8 @@ def IsTxDcQuotient (m : Measure (d.TorusQuot (d.torusOf x))) : Prop :=
 
 open scoped Classical in
 /-- The constant `c ∈ (0, ∞)` with `c • Measure.haar` the quotient of `dt` by `d_c a`
-(`IsTxDcQuotient`), chosen by the epsilon pattern (as `dcScaleAG`); fallback `1`. -/
+(`IsTxDcQuotient`), chosen by the epsilon pattern (as `dcScaleAG`); fallback `1`.  That such a constant exists is not
+proved in this file; until it is, nothing here shows that the fallback is not taken. -/
 def txDcScale : ENNReal :=
   if h : ∃ c : ENNReal, c ≠ 0 ∧ c ≠ ⊤ ∧ d.IsTxDcQuotient x (c • Measure.haar) then h.choose
   else 1
@@ -484,30 +511,6 @@ theorem txQuotMeasure_spec_of_exists
   exact h.choose_spec.2.2
 
 /-! ## `θ_f` on `T_x` at elliptic regular points -/
-
-/-- The integrand `y ↦ f(y⁻¹ t y)` of the orbital integral of `f` at `t`, as a function on
-`T_x(F)/F^×` (the scalars are central). -/
-def txOrbitFn (f : ↥(d.torusOf x) → ℂ) (t : ↥(d.torusOf x)) :
-    d.TorusQuot (d.torusOf x) → ℂ :=
-  fun q => Quotient.liftOn' q (fun y => f (y⁻¹ * t * y)) fun y y' h => by
-    rw [QuotientGroup.leftRel_apply] at h
-    have hy' : y' = y * (y⁻¹ * y') := by rw [mul_inv_cancel_left]
-    generalize y⁻¹ * y' = z at h hy'
-    obtain ⟨c, hc⟩ := Subgroup.mem_subgroupOf.1 h
-    have hz : ∀ w : ↥(d.torusOf x), z * w = w * z := fun w => by
-      refine Subtype.ext ?_
-      rw [Subgroup.coe_mul, Subgroup.coe_mul, ← hc]
-      exact (scalarGSpin_commute d.QW c w).eq
-    change f (y⁻¹ * t * y) = f (y'⁻¹ * t * y')
-    rw [hy', show (y * z)⁻¹ * t * (y * z) = z⁻¹ * ((y⁻¹ * t * y) * z) by group, ← hz,
-      inv_mul_cancel_left]
-
-variable {d x}
-
-@[simp] theorem txOrbitFn_mk (f : ↥(d.torusOf x) → ℂ) (t y : ↥(d.torusOf x)) :
-    d.txOrbitFn x f t (QuotientGroup.mk y) = f (y⁻¹ * t * y) := rfl
-
-variable (d x)
 
 /-- **Beuzart-Plessis' `θ_f` on `T_x(F)` at elliptic regular points** (Astérisque 418, §5.2,
 p. 109, for the group `T_x`):
@@ -577,6 +580,7 @@ theorem txThetaEll_txScalar_mul {χW : Fˣ →* Circle} {f : ↥(d.torusOf x) �
     Subtype.ext (scalarGSpin_commute d.QW c _).eq
   rw [← mul_assoc, ← hc.eq, mul_assoc, mul_assoc, mul_assoc]
 
+end Ultrametric
 
 end GGPData
 
