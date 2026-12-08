@@ -21,6 +21,7 @@ b(𝔪₂, 𝔪₁) = 0` and `b` nondegenerate on `𝔪₁` and on `𝔪₂`, wr
 * `selfDualHaar_eq_map_prod`: `dY = s_*(dY₁ × dY₂)` for the self-dual measures;
 * `fourierLie_eq_mul_of_sup_eq`: if `f(Y₁ + Y₂) = f₁(Y₁) f₂(Y₂)`, then
   `f̂(Y₁ + Y₂) = f̂₁(Y₁) f̂₂(Y₂)`;
+* `fourierLie_eq_sum_mul_of_sup_eq`: the same for a finite sum of tensors of test functions;
 * `exists_sum_tensor_of_sup_eq`: a test function on `𝔥` vanishing off `𝔪₁ + Ω₂` is a finite sum of
   products `f₁(Y₁) f₂(Y₂)` of test functions with every `f₂` vanishing off `Ω₂`.
 -/
@@ -161,6 +162,51 @@ theorem fourierLie_eq_mul_of_sup_eq (horth : ∀ a ∈ 𝔪₁, ∀ c ∈ 𝔪�
   exact fourierWRT_map_prod_mul _ _ em
     (fun x y => restrictForm_add_of_orthogonal horth (hem ▸ hs x) (hem ▸ hs y)) ψ
     (fun x => hem ▸ hf x) p
+
+/-- **The Fourier transform of a finite sum of tensors on an orthogonal direct sum**: under the
+hypotheses of `fourierLie_eq_mul_of_sup_eq`, if `f(Y₁ + Y₂) = ∑ᵢ f₁ᵢ(Y₁) f₂ᵢ(Y₂)` with test
+functions `f₁ᵢ`, `f₂ᵢ`, then `f̂(Y₁ + Y₂) = ∑ᵢ f̂₁ᵢ(Y₁) f̂₂ᵢ(Y₂)`. -/
+theorem fourierLie_eq_sum_mul_of_sup_eq (horth : ∀ a ∈ 𝔪₁, ∀ c ∈ 𝔪₂, b a c = 0 ∧ b c a = 0)
+    (hnd₁ : (restrictForm 𝔪₁ b).Nondegenerate) (hnd₂ : (restrictForm 𝔪₂ b).Nondegenerate)
+    (ψ : NontrivialAddChar F) {ι : Type*} (t : Finset ι) {f : ↥𝔥 → ℂ}
+    {f₁ : ι → ↥𝔪₁ → ℂ} {f₂ : ι → ↥𝔪₂ → ℂ} (hf₁ : ∀ i ∈ t, IsTestFn (f₁ i))
+    (hf₂ : ∀ i ∈ t, IsTestFn (f₂ i)) (hf : ∀ p, f (s p) = ∑ i ∈ t, f₁ i p.1 * f₂ i p.2)
+    (p : ↥𝔪₁ × ↥𝔪₂) :
+    fourierLie 𝔥 b ψ f (s p) =
+      ∑ i ∈ t, fourierLie 𝔪₁ b ψ (f₁ i) p.1 * fourierLie 𝔪₂ b ψ (f₂ i) p.2 := by
+  have hmeas := selfDualHaar_eq_map_prod hsum hdisj hs horth hnd₁ hnd₂ ψ
+  obtain ⟨e, he⟩ := exists_continuousLinearEquiv_prod_of_sup_eq hsum hdisj
+  have hse : s = e := funext fun p => Subtype.ext ((hs p).trans (he p).symm)
+  haveI := isModuleTopology_lieSubalgebra 𝔪₁
+  haveI := isModuleTopology_lieSubalgebra 𝔪₂
+  haveI := isModuleTopology_lieSubalgebra 𝔥
+  haveI := isTopologicalAddGroup_lieSubalgebra 𝔪₁
+  haveI := isTopologicalAddGroup_lieSubalgebra 𝔪₂
+  haveI := isTopologicalAddGroup_lieSubalgebra 𝔥
+  obtain ⟨-, -, -, h₃, -⟩ := lieSubalgebra_topology 𝔥
+  obtain ⟨hl₁, -, -, h₁, -⟩ := lieSubalgebra_topology 𝔪₁
+  obtain ⟨hl₂, -, -, h₂, -⟩ := lieSubalgebra_topology 𝔪₂
+  haveI : (selfDualHaar 𝔪₁ b ψ).IsAddHaarMeasure :=
+    (isSelfDual_selfDualHaar_of_nondegenerate 𝔪₁ hnd₁ ψ).1
+  haveI : (selfDualHaar 𝔪₂ b ψ).IsAddHaarMeasure :=
+    (isSelfDual_selfDualHaar_of_nondegenerate 𝔪₂ hnd₂ ψ).1
+  haveI : (selfDualHaar 𝔥 b ψ).IsAddHaarMeasure := by
+    rw [hmeas, hse]
+    exact e.toLinearEquiv.toAddEquiv.isAddHaarMeasure_map _ e.continuous e.symm.continuous
+  let g : ι → ↥𝔥 → ℂ := fun i Y => f₁ i (e.symm Y).1 * f₂ i (e.symm Y).2
+  have hg : ∀ i q, g i (s q) = f₁ i q.1 * f₂ i q.2 := fun i q => by
+    simp only [g, hse, ContinuousLinearEquiv.symm_apply_apply]
+  have hgt : ∀ i ∈ t, IsTestFn (g i) := fun i hi =>
+    have h := (hf₁ i hi).mul_prod (hf₂ i hi)
+    ⟨h.1.comp_continuous e.symm.continuous, h.2.comp_homeomorph e.symm.toHomeomorph⟩
+  have hfg : f = ∑ i ∈ t, g i := funext fun Y => by
+    obtain ⟨q, rfl⟩ : ∃ q, s q = Y := ⟨e.symm Y, by rw [hse]; exact e.apply_symm_apply Y⟩
+    rw [hf, Finset.sum_apply]
+    exact Finset.sum_congr rfl fun i _ => (hg i q).symm
+  unfold fourierLie
+  rw [hfg, fourierWRT_sum_of_isTestFn _ _ _ t hgt]
+  exact Finset.sum_congr rfl fun i _ =>
+    fourierLie_eq_mul_of_sup_eq hsum hdisj hs horth hnd₁ hnd₂ ψ (hg i) p
 
 /-- **Test functions on an orthogonal direct sum are sums of tensors**: if `𝔥 = 𝔪₁ ⊕ 𝔪₂` and a
 test function `f` on `𝔥` vanishes at `Y₁ + Y₂` unless `Y₂ ∈ Ω₂`, then

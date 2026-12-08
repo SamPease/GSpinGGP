@@ -245,6 +245,21 @@ theorem fourierWRT_map_prod_mul {V₁ V₂ V : Type*} [AddCommGroup V₁] [Modul
   refine integral_congr_ae (Eventually.of_forall fun x => ?_)
   simp only [hf, hB, LinearMap.BilinForm.prod_apply]
 
+/-- The Fourier transform is additive on finite sums of test functions, for a measure finite on
+compacts on a space with its module topology. -/
+theorem fourierWRT_sum_of_isTestFn {V : Type*} [AddCommGroup V] [Module F V] [TopologicalSpace V]
+    [IsModuleTopology F V] [MeasurableSpace V] [OpensMeasurableSpace V] (μ : Measure V)
+    [IsFiniteMeasureOnCompacts μ] (B : LinearMap.BilinForm F V) (ψ : NontrivialAddChar F)
+    {ι : Type*} (t : Finset ι) {g : ι → V → ℂ} (hg : ∀ i ∈ t, IsTestFn (g i)) (Y : V) :
+    fourierWRT μ B ψ (∑ i ∈ t, g i) Y = ∑ i ∈ t, fourierWRT μ B ψ (g i) Y := by
+  have hBY : Continuous fun X : V => B X Y :=
+    IsModuleTopology.continuous_of_linearMap (B.flip Y)
+  unfold fourierWRT
+  simp only [Finset.sum_apply, Finset.sum_mul]
+  exact integral_finsetSum t fun i hi =>
+    ((hg i hi).1.continuous.mul (ψ.continuous_val.comp hBY)).integrable_of_hasCompactSupport
+      (hg i hi).2.mul_right
+
 /-- Transport `IsSelfDual` to a new bilinear form `B'` related to `B` by a homeomorphism `e` in the
 second slot: if `B' u v = B u (e v)` and `e_* μ = (c ^ 2)⁻¹ • μ` with `c ≠ 0`, then `c • μ` is
 self-dual for `(B', ψ)`. -/
