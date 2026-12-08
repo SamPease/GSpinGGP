@@ -232,22 +232,27 @@ def HasCompactSupportModTxScalars (f : ↥(d.torusOf x) → ℂ) : Prop :=
   ∃ C : Set ↥(d.torusOf x), IsCompact C ∧
     Function.support f ⊆ ((d.txScalar x).range : Set ↥(d.torusOf x)) * C
 
+section Ultrametric
+
+/-! The test-function space is the `p`-adic one (locally constant functions), as `ScuspTestFn`. -/
+
 /-- **The strongly cuspidal test functions on `T_x(F)` with central character `χ_W`**: locally
 constant, `χ_W`-equivariant under `F^×`, compactly supported modulo `F^×` and strongly cuspidal
 (the `T_x` analogue of `ScuspTestFn`; for `χ_W` trivial on a compact open subgroup these are the
 functions `chiProj φ` of `φ ∈ C_c^∞(T_x(F))` strongly cuspidal). -/
-def TxScuspTestFn (χW : Fˣ →* Circle) : Set (↥(d.torusOf x) → ℂ) :=
+def TxScuspTestFn [IsUltrametricDist F] (χW : Fˣ →* Circle) : Set (↥(d.torusOf x) → ℂ) :=
   {f | IsLocallyConstant f ∧ d.IsTxChiEquivariant x χW f ∧ d.HasCompactSupportModTxScalars x f ∧
     d.IsTxStronglyCuspidal x f}
 
 variable {d x}
 
-theorem zero_mem_txScuspTestFn (χW : Fˣ →* Circle) : (0 : ↥(d.torusOf x) → ℂ) ∈
+theorem zero_mem_txScuspTestFn [IsUltrametricDist F] (χW : Fˣ →* Circle) :
+    (0 : ↥(d.torusOf x) → ℂ) ∈
     d.TxScuspTestFn x χW :=
   ⟨IsLocallyConstant.const 0, fun _ _ => by simp, ⟨∅, isCompact_empty, by simp⟩,
     isTxStronglyCuspidal_zero⟩
 
-theorem add_mem_txScuspTestFn {χW : Fˣ →* Circle} {f g : ↥(d.torusOf x) → ℂ}
+theorem add_mem_txScuspTestFn [IsUltrametricDist F] {χW : Fˣ →* Circle} {f g : ↥(d.torusOf x) → ℂ}
     (hf : f ∈ d.TxScuspTestFn x χW) (hg : g ∈ d.TxScuspTestFn x χW) :
     f + g ∈ d.TxScuspTestFn x χW := by
   obtain ⟨hf1, hf2, ⟨C₁, hC₁, hs₁⟩, hf4⟩ := hf
@@ -258,7 +263,7 @@ theorem add_mem_txScuspTestFn {χW : Fˣ →* Circle} {f g : ↥(d.torusOf x) �
     · exact Set.mul_subset_mul_left Set.subset_union_left (hs₁ h)
     · exact Set.mul_subset_mul_left Set.subset_union_right (hs₂ h)
 
-theorem smul_mem_txScuspTestFn {χW : Fˣ →* Circle} {f : ↥(d.torusOf x) → ℂ}
+theorem smul_mem_txScuspTestFn [IsUltrametricDist F] {χW : Fˣ →* Circle} {f : ↥(d.torusOf x) → ℂ}
     (hf : f ∈ d.TxScuspTestFn x χW) (c : ℂ) : c • f ∈ d.TxScuspTestFn x χW := by
   obtain ⟨hf1, hf2, ⟨C, hC, hs⟩, hf4⟩ := hf
   refine ⟨hf1.comp (c • ·), fun a t => ?_,
@@ -268,15 +273,16 @@ theorem smul_mem_txScuspTestFn {χW : Fˣ →* Circle} {f : ↥(d.torusOf x) →
 
 variable (d x) in
 /-- `TxScuspTestFn` as a complex vector space. -/
-def txScuspTestFnSubmodule (χW : Fˣ →* Circle) : Submodule ℂ (↥(d.torusOf x) → ℂ) where
+def txScuspTestFnSubmodule [IsUltrametricDist F] (χW : Fˣ →* Circle) :
+    Submodule ℂ (↥(d.torusOf x) → ℂ) where
   carrier := d.TxScuspTestFn x χW
   zero_mem' := zero_mem_txScuspTestFn χW
   add_mem' := add_mem_txScuspTestFn
   smul_mem' c _ hf := smul_mem_txScuspTestFn hf c
 
-/-! ## The Lie algebra `𝔱_x` and `T_x` as a subgroup of `C(W)^×` -/
+end Ultrametric
 
-variable (d x)
+/-! ## The Lie algebra `𝔱_x` and `T_x` as a subgroup of `C(W)^×` -/
 
 /-- **`𝔱_x = Lie(T_x)`**: the `X ∈ gspin(W)` commuting with `x` and killing `W'_x`
 (`T_x = Z_{GSpin(W)}(x) ∩ Fix(W'_x)`, and in characteristic `0` the Lie algebra of an intersection
