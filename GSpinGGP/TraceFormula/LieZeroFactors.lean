@@ -136,8 +136,9 @@ theorem conj_eq_prod (g : ↥d.G) (Z : d.ambient) :
 
 /-- **`𝔤⁰ = so(W) × 0 ⊕ 0 × so(V)`**, a sum of two ideals annihilating each other in
 `C(W) × C(V)`, on which `G = GSpin(W) × GSpin(V)` acts independently (Thesis §5.2). -/
-theorem isIdealSum_lieSoW_lieSoV : IsIdealSum d.G d.lieZero d.lieSoW d.lieSoV where
-  sum := by
+theorem isIdealSum_lieSoW_lieSoV : IsIdealSum d.G d.lieZero d.lieSoW d.lieSoV :=
+  IsIdealSum.of_mul_eq_zero
+  (sum := by
     ext X
     change X ∈ d.lie0 ↔ _
     rw [Submodule.mem_sup]
@@ -145,26 +146,26 @@ theorem isIdealSum_lieSoW_lieSoV : IsIdealSum d.G d.lieZero d.lieSoW d.lieSoV wh
     · rintro ⟨h₁, h₂⟩
       exact ⟨(X.1, 0), ⟨h₁, rfl⟩, (0, X.2), ⟨rfl, h₂⟩, by simp⟩
     · rintro ⟨Y, ⟨h₁, e₁⟩, Z, ⟨e₂, h₂⟩, rfl⟩
-      exact ⟨by simpa [e₂] using h₁, by simpa [e₁] using h₂⟩
-  disj := by
+      exact ⟨by simpa [e₂] using h₁, by simpa [e₁] using h₂⟩)
+  (disj := by
     rw [Submodule.disjoint_def]
     rintro X ⟨-, e₂⟩ ⟨e₁, -⟩
-    exact Prod.ext e₁ e₂
-  mul₁₂ a ha c hc := Prod.ext (by simp [hc.1]) (by simp [ha.2])
-  mul₂₁ a ha c hc := Prod.ext (by simp [hc.1]) (by simp [ha.2])
-  conj₁ g hg Y hY := by
+    exact Prod.ext e₁ e₂)
+  (mul₁₂ := fun a ha c hc => Prod.ext (by simp [hc.1]) (by simp [ha.2]))
+  (mul₂₁ := fun a ha c hc => Prod.ext (by simp [hc.1]) (by simp [ha.2]))
+  (conj₁ := fun g hg Y hY => by
     rw [d.conj_eq_prod ⟨g, hg⟩]
-    exact ⟨conj_mem_soSub _ hY.1, by simp [hY.2]⟩
-  conj₂ g hg Y hY := by
+    exact ⟨conj_mem_soSub _ hY.1, by simp [hY.2]⟩)
+  (conj₂ := fun g hg Y hY => by
     rw [d.conj_eq_prod ⟨g, hg⟩]
-    exact ⟨by simp [hY.1], conj_mem_soSub _ hY.2⟩
-  indep g₁ hg₁ g₂ hg₂ := by
+    exact ⟨by simp [hY.1], conj_mem_soSub _ hY.2⟩)
+  (indep := fun g₁ hg₁ g₂ hg₂ => by
     refine ⟨((d.pair (d.fst ⟨g₁, hg₁⟩, d.snd ⟨g₂, hg₂⟩) : ↥d.G) : d.ambientˣ),
       (d.pair _).2, fun Y hY => ?_, fun Y hY => ?_⟩
     · rw [d.pair_conj, d.conj_eq_prod ⟨g₁, hg₁⟩]
       exact Prod.ext rfl (by simp [hY.2])
     · rw [d.pair_conj, d.conj_eq_prod ⟨g₂, hg₂⟩]
-      exact Prod.ext (by simp [hY.1]) rfl
+      exact Prod.ext (by simp [hY.1]) rfl)
 
 open Classical in
 /-- The factor of `𝔤⁰` of odd dimension: `so(W) × 0` if `dim W` is odd, `0 × so(V)` otherwise
