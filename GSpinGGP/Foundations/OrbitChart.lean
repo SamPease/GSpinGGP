@@ -17,7 +17,7 @@ prescribe the orbit measure. This file shows that the prescription determines th
 * `eq_of_conj_invariant_of_eqOn_piece`: two `G`-invariant measures carried by `O` that agree on the
   measurable subsets of one set `V` containing `k X₀ k⁻¹` for `k` near `1` are equal (countably
   many translates of `V` cover `O`); `sigmaFinite_of_conj_invariant`: such a measure with
-  `μ(V) < ∞` is σ-finite;
+  `μ(V) < ∞` is σ-finite; `IsOrbitMeasure.sigmaFinite`: orbit measures are σ-finite;
 * `IsOrbitMeasure.eq_of_eventually_conj_eq_orbitMap`: if, near `1 ∈ G(F)`, conjugates `k X k⁻¹`
   lie in chart images of arbitrarily small parts of `C`, then two measures satisfying
   `IsOrbitMeasure` are equal. (The orbit is covered by the `G(F)`-translates, by a countable dense
@@ -305,6 +305,82 @@ theorem IsOrbitMeasure.eq_of_eventually_conj_eq_orbitMap {G : Subgroup Aˣ}
   intro T hT hTV
   obtain ⟨S, hSm, hSK, rfl⟩ := hpiece T hT hTV
   rw [hμC S hSm fun Y hY => (hKW (hSK Y hY)).1, hνC S hSm fun Y hY => (hKW (hSK Y hY)).2]
+
+variable (F) in
+/-- The chart `Y ↦ e^Y X e^{-Y}` maps `𝔤` to `𝔤` near `0`, uniformly in `𝔤`. -/
+theorem exists_nhds_orbitMap_mem :
+    ∃ U ∈ 𝓝 (0 : A), ∀ 𝔤 : LieSubalgebra F A, ∀ X ∈ 𝔤, ∀ Y ∈ 𝔤, Y ∈ U → orbitMap F X Y ∈ 𝔤 := by
+  obtain ⟨Um, hUm, hmem⟩ := exists_nhds_expA_conj_mem (F := F) (A := A)
+  refine ⟨Um, hUm, fun 𝔤 X hX Y hY hYU => hmem Y hYU 𝔤.toSubmodule (fun r hr => ?_) X hX⟩
+  have := 𝔤.lie_mem hY hr
+  rwa [Ring.lie_def] at this
+
+/-- **Invariant measures are invariant under the conjugation maps**: in the form of
+`IsOrbitMeasure`, `G`-invariance of `μ` says `μ ∘ Ad(g)⁻¹ = μ`. -/
+theorem map_conj_eq_of_conj_invariant {G : Subgroup Aˣ} {𝔤 : LieSubalgebra F A}
+    (hG : ∀ g ∈ G, ∀ Y ∈ 𝔤, (g : A) * Y * (↑g⁻¹ : A) ∈ 𝔤) {μ : Measure ↥𝔤}
+    (hμG : ∀ g ∈ G, ∀ S : Set ↥𝔤, MeasurableSet S →
+      μ (Subtype.val ⁻¹' (conjAd F g ⁻¹' (Subtype.val '' S))) = μ S) {g : Aˣ} (hg : g ∈ G) :
+    μ.map (fun Z : ↥𝔤 => (⟨(g : A) * Z * (↑g⁻¹ : A), hG g hg Z Z.2⟩ : ↥𝔤)) = μ := by
+  letI := isTopologicalRing_of_moduleTopology F A
+  have hc : Continuous (fun Z : ↥𝔤 => (⟨(g : A) * Z * (↑g⁻¹ : A), hG g hg Z Z.2⟩ : ↥𝔤)) :=
+    Continuous.subtype_mk ((continuous_const.mul continuous_subtypeVal).mul continuous_const) _
+  ext S hS
+  rw [Measure.map_apply hc.measurable hS, ← hμG g hg S hS]
+  congr 1
+  ext Z
+  simp only [Set.mem_preimage, conjAd_apply, Set.mem_image]
+  constructor
+  · intro hZ
+    exact ⟨_, hZ, rfl⟩
+  · rintro ⟨W, hW, hWZ⟩
+    rwa [show (⟨_, hG g hg Z Z.2⟩ : ↥𝔤) = W from Subtype.ext hWZ.symm]
+
+/-- **Orbit measures are σ-finite** (given local surjectivity of one chart at one point): the orbit
+is covered by countably many translates of a compact chart image, of finite measure
+(`sigmaFinite_of_conj_invariant`). -/
+theorem IsOrbitMeasure.sigmaFinite {G : Subgroup Aˣ} {𝔤 : LieSubalgebra F A}
+    (hG : ∀ g ∈ G, ∀ Y ∈ 𝔤, (g : A) * Y * (↑g⁻¹ : A) ∈ 𝔤) {b : LinearMap.BilinForm F A}
+    {ψ : NontrivialAddChar F} {O : NilOrbit G 𝔤} {X₀ : ↥𝔤} (hX₀ : X₀ ∈ nilOrbitSet O)
+    {C : Submodule F ↥𝔤} (hC : IsCompl C (LinearMap.ker (LieAlgebra.ad F ↥𝔤 X₀)))
+    (hsurj : ∀ U ∈ 𝓝 (0 : A), ∀ᶠ k : ↥G in 𝓝 1, ∃ Y : ↥C, ((Y : ↥𝔤) : A) ∈ U ∧
+      ((k : Aˣ) : A) * (X₀ : A) * (((k : Aˣ)⁻¹ : Aˣ) : A) = orbitMap F (X₀ : A) ((Y : ↥𝔤) : A))
+    {μ : Measure ↥𝔤} (hμ : IsOrbitMeasure G 𝔤 b ψ O μ) : SigmaFinite μ := by
+  haveI := t2Space_of_moduleTopology F A
+  letI := isTopologicalRing_of_moduleTopology F A
+  haveI : ContinuousSMul F A := IsModuleTopology.toContinuousSMul F A
+  obtain ⟨U, hU, hμC⟩ := hμ.2.2 X₀ hX₀ C hC
+  obtain ⟨K, hK, hKU, hKc, hVc, hpiece⟩ := exists_orbitMap_chartPiece F X₀ C hU
+  set VA : Set A := orbitMap F (X₀ : A) '' ((C.map 𝔤.incl.toLinearMap : Set A) ∩ K)
+  have hVm : MeasurableSet (Subtype.val ⁻¹' VA : Set ↥𝔤) :=
+    (hVc.isClosed.preimage continuous_subtypeVal).measurableSet
+  have hN : ∀ᶠ k : ↥G in 𝓝 1, ((k : Aˣ) : A) * (X₀ : A) * (((k : Aˣ)⁻¹ : Aˣ) : A) ∈ VA := by
+    filter_upwards [hsurj K hK] with k ⟨Y, hYK, hYeq⟩
+    exact ⟨((Y : ↥𝔤) : A), ⟨Submodule.mem_map.mpr ⟨Y, Y.2, rfl⟩, hYK⟩, hYeq.symm⟩
+  refine sigmaFinite_of_conj_invariant hG hX₀ hVm hN hμ.1 hμ.2.1 ?_
+  obtain ⟨S, hSm, hSK, hSeq⟩ := hpiece _ hVm subset_rfl
+  rw [← hSeq, hμC S hSm fun Y hY => hKU (hSK Y hY)]
+  -- `S` lies in the compact set `C ∩ K`
+  set ι : ↥C → A := fun Y => ((Y : ↥𝔤) : A) with hι
+  have hind : IsInducing ι := IsInducing.subtypeVal.comp IsInducing.subtypeVal
+  have hrange : Set.range ι = (C.map 𝔤.incl.toLinearMap : Set A) := by
+    ext x
+    constructor
+    · rintro ⟨Y, rfl⟩
+      exact Submodule.mem_map.mpr ⟨Y, Y.2, rfl⟩
+    · intro hx
+      obtain ⟨c, hc, rfl⟩ := Submodule.mem_map.mp hx
+      exact ⟨⟨c, hc⟩, rfl⟩
+  have hCK : IsCompact (ι ⁻¹' K) :=
+    hind.isCompact_preimage (hrange ▸ Submodule.isClosed_of_finiteDimensional _) hKc
+  haveI : IsFiniteMeasureOnCompacts
+      (selfDualMeasure ((kirillovForm 𝔤 b X₀).compl₁₂ C.subtype C.subtype) ψ) := by
+    unfold selfDualMeasure
+    split_ifs with hsd
+    · haveI := hsd.choose_spec.1
+      infer_instance
+    · infer_instance
+  exact ((measure_mono fun Y hY => hSK Y hY).trans_lt hCK.measure_lt_top).ne
 
 section Factorization
 

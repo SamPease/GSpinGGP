@@ -24,7 +24,8 @@ For the factors `𝔪_even`, `𝔪_odd` of `𝔤⁰ = so(W) ⊕ so(V)` (`GGPData
 * `GGPData.isOrbitMeasure_lieZero_eq_map_prod`: the orbit measure of `O₁ + O₂ ⊆ 𝔤⁰` is the image
   of the product of the orbit measures of `O₁ ⊆ 𝔪_even` and `O₂ ⊆ 𝔪_odd`
   (`IsIdealSum.isOrbitMeasure_eq_map_prod`; the factors annihilate each other, so the trace form
-  makes them orthogonal).
+  makes them orthogonal); `GGPData.isOrbitMeasure_lieCentralizer_zero_eq_map_prod`: the same for
+  `Z_G(0)` acting on `𝔤⁰_0`.
 -/
 
 noncomputable section
@@ -163,6 +164,33 @@ theorem isOrbitMeasure_lieZero_eq_map_prod (ψ : NontrivialAddChar F)
     (fun _ ha _ hc => d.bilin_eq_zero_of_mem_lieEven_of_mem_lieOdd ha hc) d.bilin_lie_invariant
     d.restrictForm_lieZero_nondegenerate
     (fun X C hC _ hU => d.eventually_conj_eq_orbitMap_lieZero X C hC hU) hμ hμ₁ hμ₂
+
+/-- `isOrbitMeasure_lieZero_eq_map_prod` for `Z_G(0)` acting on `𝔤⁰_0 = 𝔪_even ⊕ 𝔪_odd`
+(`isIdealSum_lieEven_lieOdd_zero`), the form in which the descent to `X = 0` meets it. -/
+theorem isOrbitMeasure_lieCentralizer_zero_eq_map_prod (ψ : NontrivialAddChar F)
+    {O₁ : NilOrbit (lieGrpCentralizer d.G 0) d.lieEven}
+    {O₂ : NilOrbit (lieGrpCentralizer d.G 0) d.lieOdd} {μ : Measure ↥(lieCentralizer d.lieZero 0)}
+    {μ₁ : Measure ↥d.lieEven} {μ₂ : Measure ↥d.lieOdd}
+    (hμ : IsOrbitMeasure (lieGrpCentralizer d.G 0) (lieCentralizer d.lieZero 0) d.bilin ψ
+      (d.isIdealSum_lieEven_lieOdd_zero.nilOrbitEquiv (O₁, O₂)) μ)
+    (hμ₁ : IsOrbitMeasure (lieGrpCentralizer d.G 0) d.lieEven d.bilin ψ O₁ μ₁)
+    (hμ₂ : IsOrbitMeasure (lieGrpCentralizer d.G 0) d.lieOdd d.bilin ψ O₂ μ₂) :
+    μ = (μ₁.prod μ₂).map d.isIdealSum_lieEven_lieOdd_zero.sumEquiv := by
+  have key : ∀ (G' : Subgroup d.ambientˣ) (𝔥 : LieSubalgebra F d.ambient), G' = d.G →
+      𝔥 = d.lieZero → (restrictForm 𝔥 d.bilin).Nondegenerate ∧
+      ∀ X : ↥𝔥, ∀ C : Submodule F ↥𝔥,
+        IsCompl C (LinearMap.ker (LieAlgebra.ad F ↥𝔥 X)) → ∀ U ∈ 𝓝 (0 : d.ambient),
+        ∀ᶠ k : ↥G' in 𝓝 1, ∃ Y : ↥C, ((Y : ↥𝔥) : d.ambient) ∈ U ∧
+          ((k : d.ambientˣ) : d.ambient) * (X : d.ambient) *
+            (((k : d.ambientˣ)⁻¹ : d.ambientˣ) : d.ambient) =
+              orbitMap F (X : d.ambient) ((Y : ↥𝔥) : d.ambient) := by
+    rintro _ _ rfl rfl
+    exact ⟨d.restrictForm_lieZero_nondegenerate,
+      fun X C hC _ hU => d.eventually_conj_eq_orbitMap_lieZero X C hC hU⟩
+  obtain ⟨hnd, hsurj⟩ := key _ _ (lieGrpCentralizer_zero_eq _) (lieCentralizer_zero _)
+  exact d.isIdealSum_lieEven_lieOdd_zero.isOrbitMeasure_eq_map_prod
+    (fun _ ha _ hc => d.bilin_eq_zero_of_mem_lieEven_of_mem_lieOdd ha hc) d.bilin_lie_invariant
+    hnd hsurj hμ hμ₁ hμ₂
 
 end GGPData
 
