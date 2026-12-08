@@ -61,6 +61,8 @@ import GSpinGGP.Foundations.SmoothRepresentations
 import GSpinGGP.Foundations.CharacterIndependence
 import GSpinGGP.Foundations.UnitarySchur
 import GSpinGGP.Foundations.GSpin
+import GSpinGGP.Foundations.IsometryConj
+import GSpinGGP.Foundations.IsotropicFlagMap
 import GSpinGGP.Foundations.HypPlane
 import GSpinGGP.Foundations.HypFrame
 import GSpinGGP.Foundations.HypTorusNorm
@@ -116,7 +118,6 @@ import GSpinGGP.Foundations.JordanAlgebra
 import GSpinGGP.Foundations.JordanSum
 import GSpinGGP.Foundations.InducedOrbit
 import GSpinGGP.Foundations.NilOrbitConj
-import GSpinGGP.Foundations.IsotropicFlagMap
 import GSpinGGP.Foundations.SemisimpleRank
 import GSpinGGP.Foundations.JointCentralizer
 import GSpinGGP.GGP.JointRank
@@ -140,6 +141,7 @@ import GSpinGGP.GGP.OrbitSpecQd
 import GSpinGGP.GGP.RegularRank
 import GSpinGGP.GGP.RegularCentralizer
 import GSpinGGP.GGP.JointRankDescent
+import GSpinGGP.GGP.SkewRegularOpen
 import GSpinGGP.GGP.LieRegular
 import GSpinGGP.GGP.Centralizers
 import GSpinGGP.Literature.TraceFormula
@@ -166,6 +168,10 @@ import GSpinGGP.TraceFormula.ZeroOrbitAux
 import GSpinGGP.TraceFormula.SOLie
 import GSpinGGP.TraceFormula.SOLieTensor
 import GSpinGGP.TraceFormula.SOLieProductGerm
+import GSpinGGP.TraceFormula.SOLieRegularOpen
+import GSpinGGP.TraceFormula.AlgEquivTransport
+import GSpinGGP.TraceFormula.SOLieThetaW
+import GSpinGGP.TraceFormula.LuoJHatExists
 import GSpinGGP.TraceFormula.SOLieFacts
 import GSpinGGP.TraceFormula.LuoTransfer
 import GSpinGGP.TraceFormula.LuoGamma

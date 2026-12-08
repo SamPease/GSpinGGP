@@ -73,6 +73,17 @@ omit [Invertible (2 : K)] in
 theorem map_sub (Fl : IsotropicFlag Q) (e : Q.IsometryEquiv Q') (i : Fin (Fl.len + 1)) :
     (Fl.map e).sub i = (Fl.sub i).map (e.toLinearEquiv : V →ₗ[K] V') := rfl
 
+omit [Invertible (2 : K)] in
+theorem mem_map_sub {Fl : IsotropicFlag Q} {e : Q.IsometryEquiv Q'} {i : Fin (Fl.len + 1)}
+    {v : V'} : v ∈ (Fl.map e).sub i ↔ e.symm v ∈ Fl.sub i := by
+  change v ∈ (Fl.sub i).map (e.toLinearEquiv : V →ₗ[K] V') ↔ _
+  rw [Submodule.mem_map_equiv]
+  rfl
+
+omit [Invertible (2 : K)] in
+theorem map_top (Fl : IsotropicFlag Q) (e : Q.IsometryEquiv Q') :
+    (Fl.map e).top = Fl.top.map (e.toLinearEquiv : V →ₗ[K] V') := rfl
+
 end IsotropicFlag
 
 /-- **The weight filtration of an image flag is the image of the weight filtration.** -/
