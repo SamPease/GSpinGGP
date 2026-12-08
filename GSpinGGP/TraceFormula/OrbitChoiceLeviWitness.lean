@@ -639,6 +639,263 @@ theorem exists_nu_eq_sq_mul_neg (L : d.FlagLeviDatum) {d' : GGPData F} (jW : d'.
   rw [← formClass_prod] at key'
   exact exists_sq_mul_neg_of_formClass_eq d.ν.ne_zero d'.ν.ne_zero key'
 
+/-! ## Split families of the fixed spaces in Luo's orbits -/
+
+/-- `exists_orbitNu_family_W` for `dim W ≥ 2` (same proof: `exists_wittData_W` with
+`dim W = 2s + 2`, `s ≥ 0`). -/
+theorem exists_orbitNu_family_W_of_two_le (d : GGPData F) (hqs : d.IsQuasiSplit) (hev : Even d.m)
+    (h2 : 2 ≤ d.m) :
+    ∃ (w : ℤ → Fin d.m → F) (k : ℕ) (d₀ : Fin d.m → F), IsSplitFamily d.QW w (-(d.ν : F)) k ∧
+      d.QW d₀ ≠ 0 ∧ (∀ j : ℤ, |j| ≤ k → bform d.QW (w j) d₀ = 0) ∧
+      finrank F (Fin d.m → F) = 2 * k + 2 := by
+  have hsymmW : ∀ x y, bform d.QW x y = bform d.QW y x :=
+    fun x y => QuadraticMap.associated_isSymm F d.QW x y
+  have hQbW : ∀ x, bform d.QW x x = d.QW x := fun x =>
+    QuadraticMap.associated_eq_self_apply F d.QW x
+  obtain ⟨s, hs⟩ : ∃ s, d.m = 2 * s + 2 := by
+    obtain ⟨t, ht⟩ := hev; exact ⟨t - 1, by omega⟩
+  obtain ⟨h, u, d₀, hh, hu, hd₀, hud, huh, hdh⟩ := exists_wittData_W d hqs s hs
+  have hw : IsSplitFamily d.QW (extFamily (fun _ => u) h (-(d.ν : F)) 0 s) (-(d.ν : F)) (0 + s) :=
+    isSplitFamily_extFamily (fun i j hi hj => by
+      have hi0 : i = 0 := by rw [abs_le] at hi; omega
+      have hj0 : j = 0 := by rw [abs_le] at hj; omega
+      subst hi0 hj0; simp [hQbW, hu]) hh (fun j _ b hb => huh b hb)
+  have hdim : finrank F (Fin d.m → F) = 2 * (0 + s) + 2 := by rw [Module.finrank_fin_fun]; omega
+  refine ⟨_, 0 + s, d₀, hw, hd₀, fun j hj => ?_, hdim⟩
+  have hj' := abs_le.mp hj
+  push_cast at hj'
+  simp only [extFamily]
+  split_ifs with h1 h2
+  · exact hud
+  · rw [map_smul, LinearMap.smul_apply, hsymmW, hdh _ (by rw [abs_le] at h1; omega), smul_zero]
+  · rw [hsymmW, hdh _ (by rw [abs_le] at h1; omega)]
+
+/-- **A split family of `W'_x` in `O_{−ν}`** for semisimple `x` with `W'_x`, `V'_x` quasi-split
+and `dim W'_x ≥ 2` even (`exists_orbitNu_family_W_of_two_le` for the descended datum). -/
+theorem exists_orbitNu_family_fixW (d : GGPData F) {x : GSpin d.QW}
+    (hx : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+    (hW : IsQuasiSplitQF (d.QWfix x)) (hV : IsQuasiSplitQF (d.QVfix x))
+    (hev : Even (finrank F (fixedSub x))) (h2 : 2 ≤ finrank F (fixedSub x)) :
+    ∃ (w : ℤ → Fin d.m → F) (k : ℕ) (d₀ : Fin d.m → F), IsSplitFamily d.QW w (-(d.ν : F)) k ∧
+      (∀ i, w i ∈ fixedSub x) ∧ d₀ ∈ fixedSub x ∧ d.QW d₀ ≠ 0 ∧
+      (∀ i : ℤ, |i| ≤ k → bform d.QW (w i) d₀ = 0) ∧ finrank F (fixedSub x) = 2 * k + 2 := by
+  have hcW := isCompl_fixedSub_orthogonal d.nondeg x (fixedSub_inf_movedSub_of_isSS x hx)
+  have hnd : IsNondeg (d.QW.comp (fixedSub x).subtype) := isNondeg_comp_subtype_of_isCompl hcW
+  obtain ⟨w, k, d₀, hw, hd₀, hd₀w, hdim⟩ := exists_orbitNu_family_W_of_two_le
+    (d.restrictFix x hnd) (d.isQuasiSplit_restrictFix hnd hW hV)
+    (show Even (d.fixDim x) from hev) (show 2 ≤ d.fixDim x from h2)
+  exact ⟨fun i => d.fixIsoW x (w i), k, d.fixIsoW x d₀, hw.map_isometry (d.fixIsoW x),
+    fun i => d.fixIsoW_mem x _, d.fixIsoW_mem x _,
+    by rw [(d.fixIsoW x).map_app]; exact hd₀, fun i hi => (bform_isometry _ _ _).trans (hd₀w i hi),
+    by rw [← finrank_restrictFix_W d hnd, hdim]⟩
+
+/-- **A split family of `V'_x` in `O_ν`** for semisimple `x` with `W'_x`, `V'_x` quasi-split and
+`dim V'_x` even (`exists_orbitNu_family_V` for the descended datum). -/
+theorem exists_orbitNu_family_fixV (d : GGPData F) {x : GSpin d.QW}
+    (hx : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+    (hW : IsQuasiSplitQF (d.QWfix x)) (hV : IsQuasiSplitQF (d.QVfix x))
+    (hev : Even (finrank F (fixedSub (d.incl x)))) :
+    ∃ (w : ℤ → d.V) (k : ℕ) (d₀ : d.V), IsSplitFamily d.QV w (d.ν : F) k ∧
+      (∀ i, w i ∈ fixedSub (d.incl x)) ∧ d₀ ∈ fixedSub (d.incl x) ∧ d.QV d₀ ≠ 0 ∧
+      (∀ i : ℤ, |i| ≤ k → bform d.QV (w i) d₀ = 0) ∧
+      finrank F (fixedSub (d.incl x)) = 2 * k + 2 := by
+  have hcW := isCompl_fixedSub_orthogonal d.nondeg x (fixedSub_inf_movedSub_of_isSS x hx)
+  have hnd : IsNondeg (d.QW.comp (fixedSub x).subtype) := isNondeg_comp_subtype_of_isCompl hcW
+  have hUe := prod_top_eq_fixedSub_incl d x
+  obtain ⟨w, k, d₀, hw, hd₀, hd₀w, hdim⟩ := exists_orbitNu_family_V (d.restrictFix x hnd)
+    (d.isQuasiSplit_restrictFix hnd hW hV).1 (by rw [finrank_restrictFix_V, hUe]; exact hev)
+  have hmem : ∀ v, d.fixIsoV hnd v ∈ fixedSub (d.incl x) := fun v => by
+    rw [fixIsoV_apply, d.mem_fixedSub_incl_iff]; exact d.fixIsoW_mem x _
+  exact ⟨fun i => d.fixIsoV hnd (w i), k, d.fixIsoV hnd d₀, hw.map_isometry (d.fixIsoV hnd),
+    fun i => hmem _, hmem _, by rw [(d.fixIsoV hnd).map_app]; exact hd₀,
+    fun i hi => (bform_isometry _ _ _).trans (hd₀w i hi),
+    by rw [← hUe, ← finrank_restrictFix_V d hnd, hdim]⟩
+
+/-! ## Assembly -/
+
+/-- **Membership in `O_x` from regular elements of the two sides** satisfying Luo's recipe
+(`exists_nilReg_of_sides`, `orbitChoice_eq_of_orbitSpec`). -/
+theorem mem_orbitChoice_of_sides (d : GGPData F) {x : GSpin d.QW} (hx : d.IsGammaElt x)
+    {XW : CliffordAlgebra d.QW} {XV : CliffordAlgebra d.QV} (hW : IsSideRegNil d.QW x XW)
+    (hV : IsSideRegNil d.QV (d.incl x) XV) (hs : OrbitSpec d x (XW, XV)) :
+    ((XW, XV) : d.ambient) ∈ Subtype.val '' nilOrbitSet (orbitChoice d x) := by
+  obtain ⟨O, hO, X, hX, hXe⟩ := exists_nilReg_of_sides d x hx.1
+    (movedPartAbelian_of_isGammaElt d x hx) hW.1 hW.2.1 hW.2.2 hV.1 hV.2.1 hV.2.2
+  rw [d.orbitChoice_eq_of_orbitSpec hx hO ⟨X, hX, by rw [hXe]; exact hs⟩]
+  exact ⟨X, hX, hXe⟩
+
+theorem isNilpotent_prod {A₁ A₂ : Type*} [Ring A₁] [Ring A₂] {a : A₁} {b : A₂}
+    (ha : IsNilpotent a) (hb : IsNilpotent b) : IsNilpotent ((a, b) : A₁ × A₂) := by
+  obtain ⟨n, hn⟩ := ha
+  obtain ⟨m, hm⟩ := hb
+  refine ⟨n + m, Prod.ext ?_ ?_⟩
+  · simp [pow_add, hn]
+  · simp [pow_add, hm]
+
+/-- **The witness from the two sides of `μ t`**: if `Y = (Y_W, Y_V)` is a regular element of
+`𝔤_x` satisfying Luo's recipe and `Y_W − A_W`, `Y_V − A_V` lie in `leviUnipSum` (with `A` in
+`𝔩_x`), then `Y = C + A + N` with `C ∈ 𝔩` commuting with the images of `j_W`, `j_V`,
+`C + A ∈ 𝔩_x` nilpotent, `N ∈ 𝔲_x` and `Y ∈ O_x`. -/
+theorem levi_witness_of_sides (L : d.FlagLeviDatum) {x : GSpin d.QW} (hx : d.IsGammaElt x)
+    {VW VV : Type*} [AddCommGroup VW] [Module F VW] [AddCommGroup VV] [Module F VV]
+    {QW' : QuadraticForm F VW} {QV' : QuadraticForm F VV} (jW : QW' →qᵢ d.QW)
+    (jV : QV' →qᵢ d.QV) {YW AW : CliffordAlgebra d.QW} {YV AV : CliffordAlgebra d.QV}
+    (hYW : IsSideRegNil d.QW x YW) (hYV : IsSideRegNil d.QV (d.incl x) YV)
+    (hs : OrbitSpec d x (YW, YV)) (hAW : AW ∈ flagLeviLie d.QW L.bW L.wtW)
+    (hAV : AV ∈ flagLeviLie d.QV L.bV L.wtV)
+    (hcW : Commute ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) AW)
+    (hcV : Commute ((d.incl x : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) AV)
+    (hrW : YW - AW ∈ leviUnipSum jW L.bW L.wtW L.FW
+      ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+    (hrV : YV - AV ∈ leviUnipSum jV L.bV L.wtV L.FV
+      ((d.incl x : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV)) :
+    ∃ C ∈ L.lie, (∀ z, Commute C.1 (CliffordAlgebra.map jW z)) ∧
+      (∀ z, Commute C.2 (CliffordAlgebra.map jV z)) ∧
+      C + ((AW, AV) : d.ambient) ∈
+        lieCentralizer L.lie (((d.diag x : d.G) : d.ambientˣ) : d.ambient) ∧
+      IsNilpotent (C + ((AW, AV) : d.ambient)) ∧
+      ∃ N ∈ lieCentralizer (d.unipLie L.FW L.FV) (((d.diag x : d.G) : d.ambientˣ) : d.ambient),
+        C + ((AW, AV) : d.ambient) + N ∈ Subtype.val '' nilOrbitSet (orbitChoice d x) := by
+  obtain ⟨CW, NW, hW, hCW, hCWj, hCWx, hNW, hNWx⟩ := exists_of_mem_leviUnipSum hrW
+  obtain ⟨CV, NV, hV, hCV, hCVj, hCVx, hNV, hNVx⟩ := exists_of_mem_leviUnipSum hrV
+  have eW : YW = CW + AW + NW := by rw [add_right_comm, ← hW]; abel
+  have eV : YV = CV + AV + NV := by rw [add_right_comm, ← hV]; abel
+  have hdx : (((d.diag x : d.G) : d.ambientˣ) : d.ambient) =
+      (((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW),
+        ((d.incl x : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV)) := rfl
+  refine ⟨(CW, CV), ⟨hCW, hCV⟩, hCWj, hCVj, ?_, ?_, (NW, NV), ?_, ?_⟩
+  · rw [mem_lieCentralizer, hdx]
+    exact ⟨⟨add_mem hCW hAW, add_mem hCV hAV⟩,
+      Prod.ext (hCWx.add_right hcW).eq (hCVx.add_right hcV).eq⟩
+  · refine isNilpotent_prod
+      (isNilpotent_of_add_mem_flagUnipLie d.nondeg
+        (L.hsW.flagLeviLie_le_flagStabLie (add_mem hCW hAW)) hNW (eW ▸ hYW.2.1))
+      (isNilpotent_of_add_mem_flagUnipLie d.nondeg_QV
+        (L.hsV.flagLeviLie_le_flagStabLie (add_mem hCV hAV)) hNV (eV ▸ hYV.2.1))
+  · rw [mem_lieCentralizer, hdx]
+    exact ⟨⟨hNW, hNV⟩, Prod.ext hNWx.eq hNVx.eq⟩
+  · have := d.mem_orbitChoice_of_sides hx hYW hYV hs
+    rwa [eW, eV] at this
+
+/-- `dim V'_x = dim W'_x + dim Z`. -/
+theorem finrank_fixedSub_incl (d : GGPData F) (x : GSpin d.QW) :
+    finrank F (fixedSub (d.incl x)) = finrank F (fixedSub x) + (2 * d.r + 1) := by
+  rw [← (d.QVfixIso x).toLinearEquiv.finrank_eq, Module.finrank_prod, Module.finrank_fin_fun]
+
+/-- `OrbitSpec` with `V'_x` written as `fixedSub (incl x)`. -/
+theorem orbitSpec_iff (d : GGPData F) (x : GSpin d.QW) (X : d.ambient) :
+    OrbitSpec d x X ↔
+      if Even (finrank F (fixedSub (d.incl x))) ∧ 4 ≤ finrank F (fixedSub (d.incl x)) then
+        IsInOrbitNu d.QV (fixedSub (d.incl x)) (d.ν : F) (adV d.QV X.2)
+      else if Even (finrank F ↥(fixedSub x)) ∧ 4 ≤ finrank F ↥(fixedSub x) then
+        IsInOrbitNu d.QW (fixedSub x) (-(d.ν : F)) (adV d.QW X.1)
+      else True := by
+  unfold OrbitSpec
+  rw [prod_top_eq_fixedSub_incl]
+
+/-- **Regular elements of the sides of `t` and of `μ t` satisfying Luo's recipe** (Thesis
+Lemma 7.3.1, non-swapped Levi embedding, `j_V ∘ (W̃ ⊆ Ṽ) = (W ⊆ V) ∘ j_W`): the side tested by
+`OrbitSpec d (μ t)` is built from Luo's family of the same side of `t`
+(`exists_orbitNu_family_fixV`, `exists_orbitNu_family_fixW`; when that side of `t` is too small for
+`OrbitSpec d' t` to test it, the family still exists, or the side is `0` and
+`exists_side_pair_zero` applies), with `ν ≡ ν̃` (`exists_nu_eq_sq_mul`, `isInOrbitNu_mul_sq`). -/
+theorem exists_levi_sides (L : d.FlagLeviDatum) {d' : GGPData F}
+    (jW : d'.QW →qᵢ d.QW) (jV : d'.QV →qᵢ d.QV)
+    (hW0 : wtSpan L.bW L.wtW 0 = LinearMap.range jW.toLinearMap)
+    (hV0 : wtSpan L.bV L.wtV 0 = LinearMap.range jV.toLinearMap)
+    (hnorm : jV.comp (QuadraticMap.Isometry.inl d'.QW d'.QZ) =
+      (QuadraticMap.Isometry.inl d.QW d.QZ).comp jW)
+    (t : ↥(GSpin d'.QW)) (ht : d'.IsGammaElt t) (hreg : orbitChoice d' t ∈ NilReg _ _) :
+    ∃ XW' XV' YW YV, IsSideRegNil d'.QW t XW' ∧ IsSideRegNil d'.QV (d'.incl t) XV' ∧
+      IsSideRegNil d.QW (GSpin.map jW d'.nondeg t) YW ∧
+      IsSideRegNil d.QV (d.incl (GSpin.map jW d'.nondeg t)) YV ∧
+      YW - CliffordAlgebra.map jW XW' ∈ leviUnipSum jW L.bW L.wtW L.FW
+        ((GSpin.map jW d'.nondeg t : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) ∧
+      YV - CliffordAlgebra.map jV XV' ∈ leviUnipSum jV L.bV L.wtV L.FV
+        ((d.incl (GSpin.map jW d'.nondeg t) : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) ∧
+      OrbitSpec d' t (XW', XV') ∧ OrbitSpec d (GSpin.map jW d'.nondeg t) (YW, YV) := by
+  set x := GSpin.map jW d'.nondeg t with hxdef
+  have hμ : d.IsGammaElt x := (isGammaElt_map_iff jW t).2 ht
+  have hVx : GSpin.map jV d'.nondeg_QV (d'.incl t) = d.incl x := by
+    change GSpin.map jV _ (GSpin.map (QuadraticMap.Isometry.inl d'.QW d'.QZ) d'.nondeg t) =
+      GSpin.map (QuadraticMap.Isometry.inl d.QW d.QZ) d.nondeg (GSpin.map jW d'.nondeg t)
+    rw [← GSpin.map_comp, ← GSpin.map_comp, hnorm]
+  have hdis' := fixedSub_inf_movedSub_of_isSS t ht.1
+  have hc'W := isCompl_fixedSub_orthogonal d'.nondeg t hdis'
+  have hc'V := isCompl_fixedSub_orthogonal d'.nondeg_QV (d'.incl t)
+    (fixedSub_inf_movedSub_incl d' t hdis')
+  have hdis := fixedSub_inf_movedSub_of_isSS x hμ.1
+  have hcW := isCompl_fixedSub_orthogonal d.nondeg x hdis
+  have hcV := isCompl_fixedSub_orthogonal d.nondeg_QV (d.incl x)
+    (fixedSub_inf_movedSub_incl d x hdis)
+  obtain ⟨hqW, hqV⟩ := (d'.orbitChoice_mem_nilReg_iff ht).1 hreg
+  have hqV' : IsQuasiSplitQF (d'.QV.comp (fixedSub (d'.incl t)).subtype) :=
+    QuadClassify.isQuasiSplitQF_of_isometryEquiv (d'.QVfixIso t) hqV
+  have hfW : finrank F (fixedSub x) =
+      finrank F (fixedSub t) + 2 * Fintype.card {i // 0 < L.wtW i} := by
+    rw [hxdef, finrank_fixedSub_map d'.nondeg t,
+      finrank_orthogonal_range_of_wtSpan_zero d.nondeg L.hsW.orth jW d'.nondeg hW0]
+  have hfV : finrank F (fixedSub (d.incl x)) =
+      finrank F (fixedSub (d'.incl t)) + 2 * Fintype.card {i // 0 < L.wtV i} := by
+    rw [← hVx, finrank_fixedSub_map d'.nondeg_QV (d'.incl t),
+      finrank_orthogonal_range_of_wtSpan_zero d.nondeg_QV L.hsV.orth jV d'.nondeg_QV hV0]
+  have hZ := d.finrank_fixedSub_incl x
+  have hZ' := d'.finrank_fixedSub_incl t
+  obtain ⟨c, hc0, hνc⟩ := exists_nu_eq_sq_mul L jW jV hW0 hV0
+  simp only [orbitSpec_iff]
+  by_cases hVc : Even (finrank F (fixedSub (d.incl x))) ∧ 4 ≤ finrank F (fixedSub (d.incl x))
+  · -- `O_ν` on `V'_{μ t}`, from Luo's family of `Ṽ'_t`
+    obtain ⟨w, k, d₀, hw, hwy, hd, hQd, hdw, hdim⟩ := d'.exists_orbitNu_family_fixV ht.1 hqW hqV
+      (by obtain ⟨m, hm⟩ := hVc.1; exact ⟨m - Fintype.card {i // 0 < L.wtV i}, by omega⟩)
+    obtain ⟨XV', YV, hXV', hYV, hrV, hoV', hoV⟩ := exists_side_pair_orbit d.nondeg_QV
+      d'.nondeg_QV L.hsV hV0 hVx hc'V hcV d'.ν.ne_zero hw hwy hd hQd hdw hdim
+    obtain ⟨XW', YW, hXW', hYW, hrW⟩ :=
+      exists_side_pair d.nondeg d'.nondeg L.hsW hW0 rfl hc'W hcW hqW
+    refine ⟨XW', XV', YW, YV, hXW', hXV', hYW, hYV, hrW, hrV, ?_, ?_⟩
+    · split_ifs with h1 h2
+      · exact hoV'
+      · exfalso; obtain ⟨m, hm⟩ := hVc.1; obtain ⟨m', hm'⟩ := h2.1; omega
+    · rw [ite_eq_left hVc, hνc]
+      exact isInOrbitNu_mul_sq hc0 hoV
+  by_cases hWc : Even (finrank F (fixedSub x)) ∧ 4 ≤ finrank F (fixedSub x)
+  · -- `O_{−ν}` on `W'_{μ t}`, from Luo's family of `W̃'_t` (or from `j(W̃)^⊥` if `W̃'_t = 0`)
+    obtain ⟨XV', YV, hXV', hYV, hrV⟩ :=
+      exists_side_pair d.nondeg_QV d'.nondeg_QV L.hsV hV0 hVx hc'V hcV hqV'
+    have hev : Even (finrank F (fixedSub t)) := by
+      obtain ⟨m, hm⟩ := hWc.1; exact ⟨m - Fintype.card {i // 0 < L.wtW i}, by omega⟩
+    have hnV : ¬ (Even (finrank F (fixedSub (d'.incl t))) ∧
+        4 ≤ finrank F (fixedSub (d'.incl t))) := fun h1 => by
+      obtain ⟨m, hm⟩ := h1.1; obtain ⟨m', hm'⟩ := hev; omega
+    rcases Nat.lt_or_ge (finrank F (fixedSub t)) 2 with hlt | hge
+    · have h0 : finrank F (fixedSub t) = 0 := by obtain ⟨m, hm⟩ := hev; omega
+      obtain ⟨XW', YW, hXW', hYW, hrW, hoW⟩ := exists_side_pair_zero d.nondeg d'.nondeg L.hsW
+        hW0 rfl hc'W hcW h0 (neg_ne_zero.2 d.ν.ne_zero)
+      refine ⟨XW', XV', YW, YV, hXW', hXV', hYW, hYV, hrW, hrV, ?_, ?_⟩
+      · rw [ite_eq_right hnV, ite_eq_right (by omega)]; trivial
+      · rw [ite_eq_right hVc, ite_eq_left hWc]; exact hoW (lt_of_lt_of_le (by norm_num) hWc.2)
+    · obtain ⟨w, k, d₀, hw, hwy, hd, hQd, hdw, hdim⟩ :=
+        d'.exists_orbitNu_family_fixW ht.1 hqW hqV hev hge
+      obtain ⟨XW', YW, hXW', hYW, hrW, hoW', hoW⟩ := exists_side_pair_orbit d.nondeg d'.nondeg
+        L.hsW hW0 rfl hc'W hcW (neg_ne_zero.2 d'.ν.ne_zero) hw hwy hd hQd hdw hdim
+      refine ⟨XW', XV', YW, YV, hXW', hXV', hYW, hYV, hrW, hrV, ?_, ?_⟩
+      · rw [ite_eq_right hnV]
+        split_ifs
+        · exact hoW'
+      · rw [ite_eq_right hVc, ite_eq_left hWc, show -(d.ν : F) = c ^ 2 * -(d'.ν : F) by rw [hνc]; ring]
+        exact isInOrbitNu_mul_sq hc0 hoW
+  · -- no condition for `d`, hence none for `d'`
+    obtain ⟨XV', YV, hXV', hYV, hrV⟩ :=
+      exists_side_pair d.nondeg_QV d'.nondeg_QV L.hsV hV0 hVx hc'V hcV hqV'
+    obtain ⟨XW', YW, hXW', hYW, hrW⟩ :=
+      exists_side_pair d.nondeg d'.nondeg L.hsW hW0 rfl hc'W hcW hqW
+    refine ⟨XW', XV', YW, YV, hXW', hXV', hYW, hYV, hrW, hrV, ?_, ?_⟩
+    · split_ifs with h1 h2
+      · exfalso; obtain ⟨m, hm⟩ := h1.1
+        exact hVc ⟨⟨m + Fintype.card {i // 0 < L.wtV i}, by omega⟩, by omega⟩
+      · exfalso; obtain ⟨m, hm⟩ := h2.1
+        exact hWc ⟨⟨m + Fintype.card {i // 0 < L.wtW i}, by omega⟩, by omega⟩
+    · rw [ite_eq_right hVc, ite_eq_right hWc]; trivial
+
 end GGPData
 
 end GSpinGGP
