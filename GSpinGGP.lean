@@ -453,3 +453,4 @@ import GSpinGGP.Literature.BPRegNilVanish
 import GSpinGGP.TraceFormula.OddFactorVanish
 import GSpinGGP.Foundations.LocalIntegral
 import GSpinGGP.TraceFormula.JHatIdealSum
+import GSpinGGP.TraceFormula.JHatVanishProof
