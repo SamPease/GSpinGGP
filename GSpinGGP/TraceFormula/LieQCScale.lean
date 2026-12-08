@@ -330,6 +330,17 @@ theorem iterate_lieScale_sub_sub (c : F) (k : ℕ) (θ₁ θ₂ : ↥𝔤 → �
     simp only [Function.iterate_succ_apply', ih, lieScale_sub]
     abel
 
+/-- **`θ` has support compact modulo conjugation** on `𝔤(F)`: the regular `X` with `θ(X) ≠ 0`
+are `G(F)`-conjugates of elements of a fixed compact set (BP Astérisque 418, §1.7, §4.1,
+`QC_c(𝔤(F))`). -/
+def HasCompactSupportModConj (G : Subgroup Aˣ) (𝔤 : LieSubalgebra F A) (θ : ↥𝔤 → ℂ) : Prop :=
+  ∃ C : Set ↥𝔤, IsCompact C ∧ ∀ X : ↥𝔤, IsRegularSS 𝔤 (X : A) →
+    θ X ≠ 0 → ∃ g ∈ G, ∃ Y ∈ C, (X : A) = (g : A) * (Y : A) * ((g⁻¹ : Aˣ) : A)
+
+theorem hasCompactSupportModConj_zero (G : Subgroup Aˣ) (𝔤 : LieSubalgebra F A) :
+    HasCompactSupportModConj G 𝔤 (0 : ↥𝔤 → ℂ) :=
+  ⟨∅, isCompact_empty, fun _ _ h => (h rfl).elim⟩
+
 end General
 
 /-! ## 2. The Lie algebra `𝔤⁰` of a GGP datum -/
@@ -423,6 +434,16 @@ are `G(F)`-conjugates of elements of a fixed compact set (Thesis §4.1, `QC_c(ω
 def HasCompactSupportModConjLie (θ : ↥d.lieZero → ℂ) : Prop :=
   ∃ C : Set ↥d.lieZero, IsCompact C ∧ ∀ X : ↥d.lieZero, IsRegularSS d.lieZero (X : d.ambient) →
     θ X ≠ 0 → ∃ g : ↥d.G, ∃ Y ∈ C, X = d.adLie0 g Y
+
+theorem hasCompactSupportModConjLie_iff (θ : ↥d.lieZero → ℂ) :
+    d.HasCompactSupportModConjLie θ ↔ HasCompactSupportModConj d.G d.lieZero θ := by
+  refine exists_congr fun C => and_congr_right fun _ =>
+    forall_congr' fun X => imp_congr_right fun _ => imp_congr_right fun _ => ?_
+  constructor
+  · rintro ⟨g, Y, hY, rfl⟩
+    exact ⟨(g : d.ambientˣ), g.property, Y, hY, rfl⟩
+  · rintro ⟨g, hg, Y, hY, hXY⟩
+    exact ⟨⟨g, hg⟩, Y, hY, Subtype.ext hXY⟩
 
 /-- **`M_λ` preserves compact support modulo conjugation** (BP Astérisque 418, §4.6, p. 97,
 `M_λ` on `QC_c(𝔤(F))`): the compact set `C` becomes `λC`. -/
