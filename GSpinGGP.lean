@@ -165,6 +165,7 @@ import GSpinGGP.TraceFormula.SOLieTensor
 import GSpinGGP.TraceFormula.SOLieProductGerm
 import GSpinGGP.TraceFormula.SOLieRegularOpen
 import GSpinGGP.TraceFormula.AlgEquivTransport
+import GSpinGGP.TraceFormula.SOLieThetaW
 import GSpinGGP.TraceFormula.SOLieFacts
 import GSpinGGP.TraceFormula.LuoTransfer
 import GSpinGGP.TraceFormula.LuoGamma

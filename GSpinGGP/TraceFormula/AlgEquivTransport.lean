@@ -11,15 +11,16 @@ Let `Ψ : A ≃ A'` be an isomorphism of `F`-algebras matching the groups `G ⊆
 Lie algebras `𝔤 ⊆ A`, `𝔤' ⊆ A'` and the forms `b`, `b'` (for instance conjugation by an isometry
 of quadratic spaces, on `SO`, `so` and `½ tr`).  Then:
 
-* `algEquivCentralizerIso`: at every `X ∈ A`, `Ψ⁻¹` is an isomorphism of descent data from
+* `AlgEquivData.centralizerIso`: at every `X ∈ A`, `Ψ⁻¹` is an isomorphism of descent data from
   `(Z_{G'}(Ψ X), 𝔤'_{Ψ X})` to `(Z_G(X), 𝔤_X)` (`CentralizerIso.ofSubalgebra`);
-* `isRegularSS_algEquiv_iff`: regular semisimplicity is preserved;
-* `HasGermExpansionLie.algEquiv`: a local expansion of `θ` at `X` gives one of `θ ∘ Ψ⁻¹` at `Ψ X`,
-  when `b` is nondegenerate on `𝔤_X`, the regular set of `𝔤_X` is open and orbit measures on
-  `𝔤_X` are unique (`CentralizerIso.jHat_map`);
-* `IsLieQuasiCharacter.algEquiv`: hence quasi-characters correspond;
-* `isOpen_setOf_isRegularSS_algEquiv`, `exists_isOrbitMeasure_isJHat_algEquiv`: openness of the
-  regular set of `𝔤_X` and existence of orbit measures and `ĵ` on `𝔤_X` correspond.
+* `AlgEquivData.isRegularSS_iff`: regular semisimplicity is preserved;
+* `AlgEquivData.hasGermExpansionLie`: a local expansion of `θ` at `X` gives one of `θ ∘ Ψ⁻¹` at
+  `Ψ X`, when `b` is nondegenerate on `𝔤_X`, the regular set of `𝔤_X` is open and orbit measures
+  on `𝔤_X` are unique (`CentralizerIso.jHat_map`);
+* `AlgEquivData.isLieQuasiCharacter`: hence quasi-characters correspond;
+* `AlgEquivData.isOpen_setOf_isRegularSS`: openness of the regular set of `𝔤_X` corresponds;
+* `AlgEquivData.selfDualHaar_map`, `AlgEquivData.grpEquiv`: the self-dual measures and the groups
+  correspond.
 -/
 
 noncomputable section
@@ -267,7 +268,6 @@ theorem hasGermExpansionLie (ψ : NontrivialAddChar F) {θ : ↥𝔤 → ℂ} {X
   show θ (D.toG Z) = _
   rw [hexp _ hYω hYm hYr' _ hZ', ← finsum_comp_equiv (D.nilOrbitEquiv hconj' X)]
   refine finsum_congr fun O => ?_
-  simp only [Function.comp_apply]
   rw [D.jHat_nilOrbitEquiv hconj' ψ hnd hopen hu O hY hYr]
 
 include hconj' in
@@ -280,7 +280,8 @@ theorem isLieQuasiCharacter (ψ : NontrivialAddChar F) {θ : ↥𝔤 → ℂ}
       IsOpen {Z : ↥(lieCentralizer 𝔤 X) | IsRegularSS (lieCentralizer 𝔤 X) (Z : A)} ∧
       ∀ O μ ν, IsOrbitMeasure (lieGrpCentralizer G X) (lieCentralizer 𝔤 X) b ψ O μ →
         IsOrbitMeasure (lieGrpCentralizer G X) (lieCentralizer 𝔤 X) b ψ O ν → μ = ν)
-    (hθ : IsLieQuasiCharacter G 𝔤 b ψ θ) : IsLieQuasiCharacter G' 𝔤' b' ψ (fun Z => θ (D.toG Z)) := by
+    (hθ : IsLieQuasiCharacter G 𝔤 b ψ θ) :
+    IsLieQuasiCharacter G' 𝔤' b' ψ (fun Z => θ (D.toG Z)) := by
   obtain ⟨hinv, hloc⟩ := hθ
   refine ⟨fun g hg Y Z hY hZ => ?_, fun X' hX' => ?_⟩
   · set u : Aˣ := Units.map D.Ψ.symm.toAlgHom.toMonoidHom g
@@ -331,8 +332,8 @@ def lieEquiv : ↥𝔤 ≃ₗ[F] ↥𝔤' where
   invFun Y := D.toG Y
   map_add' _ _ := Subtype.ext (map_add D.Ψ _ _)
   map_smul' _ _ := Subtype.ext (map_smul D.Ψ _ _)
-  left_inv Y := Subtype.ext (D.Ψ.symm_apply_apply _)
-  right_inv Y := Subtype.ext (D.Ψ.apply_symm_apply _)
+  left_inv _ := Subtype.ext (D.Ψ.symm_apply_apply _)
+  right_inv _ := Subtype.ext (D.Ψ.apply_symm_apply _)
 
 @[simp] theorem coe_lieEquiv (Y : ↥𝔤) : ((D.lieEquiv Y : ↥𝔤') : A') = D.Ψ Y := rfl
 
@@ -356,10 +357,10 @@ def lieHomeomorph : ↥𝔤 ≃ₜ ↥𝔤' where
 to `b'`). -/
 theorem selfDualHaar_map (ψ : NontrivialAddChar F) :
     selfDualHaar 𝔤' b' ψ = (selfDualHaar 𝔤 b ψ).map D.lieEquiv := by
-  haveI := isModuleTopology_lieSubalgebra 𝔤
-  haveI := isModuleTopology_lieSubalgebra 𝔤'
-  haveI := isTopologicalAddGroup_lieSubalgebra 𝔤
-  haveI := isTopologicalAddGroup_lieSubalgebra 𝔤'
+  have := isModuleTopology_lieSubalgebra 𝔤
+  have := isModuleTopology_lieSubalgebra 𝔤'
+  have := isTopologicalAddGroup_lieSubalgebra 𝔤
+  have := isTopologicalAddGroup_lieSubalgebra 𝔤'
   exact selfDualMeasure_map D.lieEquiv D.continuous_lieEquiv D.continuous_toG
     (fun u v => D.map_b u v) ψ
 
