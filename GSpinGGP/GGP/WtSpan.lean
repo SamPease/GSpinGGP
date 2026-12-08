@@ -111,6 +111,16 @@ theorem wtBlock_eq_id_of_forall_ne {w : ℤ} (h : ∀ j, wt j ≠ w) (A : V →�
     wtBlock b wt w A = LinearMap.id := by
   simp [wtBlock, wtProj_eq_zero_of_forall_ne h]
 
+/-- Every vector is the sum of its weight projections. -/
+theorem sum_wtProj_eq_self [Fintype ι] (x : V) :
+    ∑ w ∈ Finset.univ.image wt, wtProj b wt w x = x := by
+  apply b.repr.injective
+  ext i
+  rw [map_sum, Finsupp.coe_finsetSum, Finset.sum_apply, Finset.sum_eq_single (wt i)]
+  · rw [repr_wtProj, ite_eq_left rfl]
+  · intro u _ hu; rw [repr_wtProj, ite_eq_right hu.symm]
+  · intro hi; exact (hi (Finset.mem_image_of_mem wt (Finset.mem_univ i))).elim
+
 open Polynomial in
 /-- If `A` acts on `b i` by `c (wt i)` with `c` injective, then any `A`-invariant submodule `Z`
 is closed under every weight projection `wtProj b wt w`. -/
@@ -464,6 +474,71 @@ end DetDuality
 /-! ## 3. Weights of a splitting -/
 
 section Weights
+
+/-- The weight filtration space `flagWt Fl u` is spanned by the basis vectors of weight `≥ u`. -/
+theorem IsFlagSplitting.flagWt_eq_span {K V : Type*} [Field K] [Invertible (2 : K)]
+    [AddCommGroup V] [Module K V] {Q : QuadraticForm K V} {Fl : IsotropicFlag Q}
+    {ι : Type*} [Fintype ι] {b : Basis ι K V} {wt : ι → ℤ}
+    (hs : IsFlagSplitting Fl b wt) (u : ℤ) :
+    flagWt Fl u = Submodule.span K (b '' {i | u ≤ wt i}) := by
+  ext v
+  rw [hs.mem_flagWt_iff]
+  constructor
+  · intro hv
+    rw [← b.sum_repr v]
+    refine Submodule.sum_mem _ fun i _ => ?_
+    by_cases hi : wt i < u
+    · rw [hv i hi, zero_smul]; exact Submodule.zero_mem _
+    · exact Submodule.smul_mem _ _
+        (Submodule.subset_span ⟨i, show u ≤ wt i by omega, rfl⟩)
+  · intro hv
+    refine Submodule.span_induction (p := fun v _ => ∀ i, wt i < u → b.repr v i = 0) ?_ ?_ ?_ ?_ hv
+    · rintro _ ⟨j, hj, rfl⟩ i hi
+      have hji : j ≠ i := fun h => by subst h; simp only [Set.mem_ofPred_eq] at hj; omega
+      simp [b.repr_self, hji]
+    · intro i _; simp
+    · intro x y _ _ hx hy i hi; simp [hx i hi, hy i hi]
+    · intro c x _ hx i hi; simp [hx i hi]
+
+/-- The dimension of `flagWt Fl u` equals the number of basis vectors of weight `≥ u`. -/
+theorem IsFlagSplitting.finrank_flagWt_eq_card {K V : Type*} [Field K] [Invertible (2 : K)]
+    [AddCommGroup V] [Module K V] {Q : QuadraticForm K V} {Fl : IsotropicFlag Q}
+    {ι : Type*} [Fintype ι] {b : Basis ι K V} {wt : ι → ℤ}
+    (hs : IsFlagSplitting Fl b wt) (u : ℤ) :
+    Module.finrank K (flagWt Fl u) = Fintype.card {i // u ≤ wt i} := by
+  have heq : flagWt Fl u =
+      Submodule.span K (Set.range (b ∘ (Subtype.val : {i // u ≤ wt i} → ι))) := by
+    rw [hs.flagWt_eq_span]; congr 1; ext v; simp
+  rw [heq, finrank_span_eq_card (b.linearIndependent.comp _ Subtype.val_injective)]
+
+/-- The number of positive-weight basis vectors equals the number of negative-weight ones. -/
+theorem IsFlagSplitting.card_wt_pos_eq_neg {K V : Type*} [Field K] [Invertible (2 : K)]
+    [AddCommGroup V] [Module K V] {Q : QuadraticForm K V} {Fl : IsotropicFlag Q}
+    {ι : Type*} [Fintype ι] {b : Basis ι K V} {wt : ι → ℤ} (hQ : IsNondeg Q)
+    (hs : IsFlagSplitting Fl b wt) :
+    Fintype.card {i // 1 ≤ wt i} = Fintype.card {i // wt i ≤ -1} := by
+  classical
+  have hp : Fintype.card {i // 1 ≤ wt i} =
+      ∑ w ∈ Finset.Icc (1 : ℤ) Fl.len, Fintype.card {i // wt i = w} := by
+    simp_rw [Fintype.card_subtype]
+    rw [← Finset.card_biUnion]
+    · congr 1; ext i
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_biUnion, Finset.mem_Icc]
+      exact ⟨fun h => ⟨wt i, ⟨h, hs.wt_le i⟩, rfl⟩, fun ⟨_, hw, heq⟩ => heq ▸ hw.1⟩
+    · intro a _ b _ hab
+      exact Finset.disjoint_filter.2 fun i _ ha hb => hab (ha.symm.trans hb)
+  have hn : Fintype.card {i // wt i ≤ -1} =
+      ∑ w ∈ Finset.Icc (1 : ℤ) Fl.len, Fintype.card {i // wt i = -w} := by
+    simp_rw [Fintype.card_subtype]
+    rw [← Finset.card_biUnion]
+    · congr 1; ext i
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_biUnion, Finset.mem_Icc]
+      exact ⟨fun h => ⟨-wt i, ⟨by omega, by have := hs.neg_len_le i; omega⟩, by omega⟩,
+        fun ⟨_, hw, heq⟩ => by omega⟩
+    · intro a _ b _ hab
+      exact Finset.disjoint_filter.2 fun i _ ha hb => hab (by omega)
+  rw [hp, hn]
+  exact Finset.sum_congr rfl fun w _ => (hs.card_wt_neg hQ w).symm
 
 /-- A weight `w` of a flag splitting either does not occur, or is `±(i + 1)` for some
 `i < len`, or is `0`. -/
