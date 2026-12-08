@@ -152,15 +152,6 @@ theorem coe_specP_mul_conj {U : Type*} [AddCommGroup U] [Module F U] {Q : Quadra
     coe_specP_mul, coe_specP_mul]
   rfl
 
-/-- A polynomial vanishing at a conjugate `u X u⁻¹` vanishes at `X`. -/
-theorem aeval_eq_zero_of_aeval_conj {A : Type*} [Ring A] [Algebra F A] (u : Aˣ) {X : A}
-    {q : Polynomial F} (h : Polynomial.aeval ((u : A) * X * ((u⁻¹ : Aˣ) : A)) q = 0) :
-    Polynomial.aeval X q = 0 := by
-  have e := Polynomial.aeval_algHom_apply (conjAd F u).toAlgHom X q
-  have e' : (conjAd F u).toAlgHom X = (u : A) * X * ((u⁻¹ : Aˣ) : A) := rfl
-  rw [e', h] at e
-  exact (conjAd F u).injective (by rw [map_zero]; exact e.symm)
-
 /-- **The Taylor step on one factor.**  Let `π : G(F) → GSpin(U)` be continuous with `P ∘ π`
 trivial on `A_G(F)`, `s ∈ G(F)` with `P(π s)` semisimple, and `y = a k (s z) k⁻¹` with `y`
 semisimple on this factor.  If such representations exist with `z` (commuting with `s`)
@@ -311,14 +302,6 @@ theorem exists_isInvariantClopen_disjoint_H_or (hW : ¬ IsHypPlane d.QW)
     · rw [← hc₂]; exact scalarGSpin_mem_splitCentralGSpin _ c₂
   refine ⟨a⁻¹ * z⁻¹, d.AG.mul_mem (d.AG.inv_mem ha) (d.AG.inv_mem hzAG), k⁻¹, ?_⟩
   exact eq_mul_conj_of_eq_mul_conj_mul d (d.AG_le_center ha) (d.AG_le_center hzAG) hdeq
-
-/-- `P(g)⁻¹ (P(g) v) = v` for the unit `specPUnit`. -/
-theorem specPUnit_inv_apply {U : Type*} [AddCommGroup U] [Module F U] (Q : QuadraticForm F U)
-    (g : GSpin Q) (v : U) :
-    (((specPUnit Q g)⁻¹ : (Module.End F U)ˣ) : Module.End F U) (specP Q g v) = v := by
-  have h : (((specPUnit Q g)⁻¹ : (Module.End F U)ˣ) : Module.End F U) *
-      ((specPUnit Q g : (Module.End F U)ˣ) : Module.End F U) = 1 := Units.inv_mul _
-  exact LinearMap.congr_fun h v
 
 /-- `W ⊕ 0 ⊆ V`, the subspace moved by `P_V(incl t)`. -/
 abbrev Wsub : Submodule F d.V := LinearMap.range (LinearMap.inl F (Fin d.m → F) d.Z)

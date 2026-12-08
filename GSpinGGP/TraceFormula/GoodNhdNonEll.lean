@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.SemisimpleTaylor
 import GSpinGGP.Foundations.HypPairEigen
+import GSpinGGP.Foundations.SpecPUnit
 import GSpinGGP.Foundations.HypPlane
 import GSpinGGP.TraceFormula.DescentLocalSpan
 import GSpinGGP.TraceFormula.FixCentralizerProduct
@@ -138,20 +139,6 @@ theorem isNearCentral_of_semisimplePart_mem_AG {c s : ↥d.G} {N : d.ambient}
       _ = h * (s⁻¹ * c) * h⁻¹ := by group
   change s⁻¹ * (h * c * h⁻¹) ∈ U
   rw [e]; exact hh
-
-/-- `P(g)` as an element of the endomorphism algebra, a unit with inverse `P(g⁻¹)`. -/
-def specPUnit {U : Type*} [AddCommGroup U] [Module F U] (Q : QuadraticForm F U) (g : GSpin Q) :
-    (Module.End F U)ˣ where
-  val := (specP Q g : U →ₗ[F] U)
-  inv := (specP Q g⁻¹ : U →ₗ[F] U)
-  val_inv := by ext v; simp
-  inv_val := by ext v; simp
-
-theorem coe_specP_mul {U : Type*} [AddCommGroup U] [Module F U] (Q : QuadraticForm F U)
-    (g h : GSpin Q) :
-    ((specP Q (g * h) : U ≃ₗ[F] U) : Module.End F U) =
-      (specP Q g : Module.End F U) * (specP Q h : Module.End F U) := by
-  ext v; simp
 
 /-- **A semisimple endomorphism with conjugates arbitrarily close to `1` is `1`**: its minimal
 polynomial `q` is squarefree and kills those conjugates, so `q(1) = 0` and, by the Taylor
@@ -416,16 +403,6 @@ theorem not_mem_closure_ellRegSet_of_hypPair {U : Type*} [AddCommGroup U] [Modul
     Subtype.ext (Units.ext hc.eq.symm)
   exact (hι _ _ hy).symm
 
-/-- An element commuting with `x` preserves the fixed space `ker(P(x) − 1)`. -/
-theorem specP_mem_fixedSub_of_commute {U : Type*} [AddCommGroup U] [Module F U]
-    {Q : QuadraticForm F U} {x y : GSpin Q} (hxy : y * x = x * y) {u : U}
-    (hu : u ∈ fixedSub x) : specP Q y u ∈ fixedSub x := by
-  simp only [fixedSub, LinearMap.mem_ker, LinearMap.sub_apply, LinearMap.id_apply,
-    sub_eq_zero] at hu ⊢
-  change specP Q x (specP Q y u) = specP Q y u
-  rw [← mul_apply_eq_comp, ← map_mul, ← hxy, map_mul, mul_apply_eq_comp]
-  rw [show specP Q x u = u from hu]
-
 /-- **`W`-side instance of `not_mem_closure_ellRegSet_of_hypPair`** (`π = fst`, section
 `y ↦ (y, 1)`; needs `W` not a hyperbolic plane, so that `A_G(F)` acts trivially through `P_W`). -/
 theorem not_mem_closure_ellRegSet_of_hypPair_W (hW : ¬ IsHypPlane d.QW) {s : ↥d.G}
@@ -460,7 +437,7 @@ theorem not_mem_closure_ellRegSet_of_hypPair_V (hV : ¬ IsHypPlane d.QV) {s : �
     (fun a ha => congrArg Subtype.val (d.Pbar_snd_eq_one_of_mem_AG hV ha)) hs hU₀ hfU hf'U hf hf'
     hp hsf hsf' hinv
 
-/-- **Case 2 entry, `W'_x`** (Thesis Prop. 12.3.1): if `W` is not a hyperbolic plane and
+/-- **Entry to the elliptic diagonal case, `W'_x`** (Thesis Prop. 12.3.1): if `W` is not a hyperbolic plane and
 `diag x ∈ closure G(F)_{ell,reg}` for semisimple `x`, then `W'_x = ker(P(x) − 1)` is not a
 hyperbolic plane: otherwise a hyperbolic pair of `W'_x` is fixed by `P(x)`, and every element
 commuting with `diag x` preserves `W'_x`, so `not_mem_closure_ellRegSet_of_hypPair_W` applies. -/
@@ -491,7 +468,7 @@ theorem not_isHypPlane_restrictFix_QW_of_mem_closure_ellRegSet (hW : ¬ IsHypPla
     rw [map_mul, map_mul] at h
     exact specP_mem_fixedSub_of_commute h hu
 
-/-- **Case 2 entry, `V'_x`** (Thesis Prop. 12.3.1): if `V` is not a hyperbolic plane and
+/-- **Entry to the elliptic diagonal case, `V'_x`** (Thesis Prop. 12.3.1): if `V` is not a hyperbolic plane and
 `diag x ∈ closure G(F)_{ell,reg}` for semisimple `x`, then `V'_x = W'_x ⊕ Z = ker(P(x) − 1)` on
 `V` is not a hyperbolic plane (as for `W'_x`, with `not_mem_closure_ellRegSet_of_hypPair_V`). -/
 theorem not_isHypPlane_restrictFix_QV_of_mem_closure_ellRegSet (hV : ¬ IsHypPlane d.QV)
@@ -526,7 +503,7 @@ theorem not_isHypPlane_restrictFix_QV_of_mem_closure_ellRegSet (hV : ¬ IsHypPla
     rw [map_mul, map_mul] at h
     exact specP_mem_fixedSub_of_commute h hu
 
-/-- **Case 2 entry** (Thesis Prop. 12.3.1): for `W`, `V` not hyperbolic planes and semisimple `x`
+/-- **Entry to the elliptic diagonal case** (Thesis Prop. 12.3.1): for `W`, `V` not hyperbolic planes and semisimple `x`
 with `diag x ∈ closure G(F)_{ell,reg}`, neither space of the descended datum
 `(W'_x, V'_x)` is a hyperbolic plane. -/
 theorem not_isHypPlane_restrictFix_of_mem_closure_ellRegSet (hW : ¬ IsHypPlane d.QW)

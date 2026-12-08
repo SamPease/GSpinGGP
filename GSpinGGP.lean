@@ -70,6 +70,7 @@ import GSpinGGP.Foundations.RegularNilpotent
 import GSpinGGP.Foundations.QuadraticForms
 import GSpinGGP.Foundations.HypPairEigen
 import GSpinGGP.Foundations.SemisimpleTaylor
+import GSpinGGP.Foundations.SpecPUnit
 import GSpinGGP.Foundations.QuasiSplitClass
 import GSpinGGP.Foundations.ReflectionCharacter
 import GSpinGGP.Foundations.GSpinLipschitz
