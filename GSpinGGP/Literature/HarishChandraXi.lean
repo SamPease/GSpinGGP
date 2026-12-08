@@ -17,7 +17,7 @@ import GSpinGGP.TraceFormula.Basic
 * **axiom** `exists_iwasawaPair_integral_oppU_xi_le` (*derived*, identification steps only):
   `δ_P(m)^{-1/2} ∫_Ū Ξ(m ū) (1 + σ(m ū))^{-D'} dū ≤ C Ξ^M(m) (1 + σ(m))^{-D}` for a standard
   parabolic `P = M U` and its opposite unipotent radical `Ū` (Waldspurger 2003, Prop. II.4.5,
-  pp. 262–263; equivalently Beuzart-Plessis, Prop. 1.5.1(iv), p. 25).
+  pp. 262–263; cf. Beuzart-Plessis, Prop. 1.5.1(iv), p. 25, applied to `P̄`).
 
 The forms for an arbitrary Iwasawa datum and the log-norm `σ_G = logNormG` of the project are
 theorems in `TraceFormula/XiG.lean`.  Checks: `Sanity/AxiomRedTeam/HarishChandraXi.lean`.
@@ -82,31 +82,44 @@ steps below.
     "Il existe `C > 0` tel que pour tous `m ∈ M̄₀⁺`, `g ∈ K m K`, on ait l'inégalité
     `δ₀(m) ⩽ C δ₀(m₀(g))`."
   For any `g ∈ G`, choosing `h ∈ M̄₀⁺` with `g ∈ K h K` gives
-  `Ξ(g) = Ξ(h) ⩽ C₂ δ₀(h)^{1/2} (1 + σ(h))^d ⩽ C₂ C^{1/2} δ₀(m₀(g))^{1/2} (1 + σ(g))^d`.
+  `Ξ(g) = Ξ(h) ⩽ C₂ δ₀(h)^{1/2} (1 + σ(h))^d ⩽ C₂ C^{1/2} δ₀(m₀(g))^{1/2} (1 + σ(g))^d`
+  (`σ(h) = σ(g)`, since `‖k₁ g k₂‖ = ‖g‖`, p. 242).
 
 **Steps (identifications).**
 (a) *Group, minimal parabolic, and special `K_s`.* `F` (`PAdicField`) is a `p`-adic field (a
   finite extension of `ℚ_p`, non-archimedean local of characteristic `0` with finite residue field);
   `G = GSpin(W) × GSpin(V)` is connected reductive over `F`.  For full isotropic flags `F_W, F_V`,
-  `P₀ = whittB F_W F_V` is a minimal parabolic subgroup containing the maximal split torus `A₀` of
-  an adapted Witt basis (`tits_iwasawa`, step 2).  The fixer `K_s` of a special point in the
-  apartment of `A₀` is compact open with `G = P₀ K_s` (Beuzart-Plessis §1.5 p. 24; Waldspurger
-  2003 p. 240), giving an `IwasawaPair` `I` with `I.P = whittB F_W F_V`.
+  `P₀ = whittB F_W F_V` is the group of `F`-points of `π⁻¹(P_W) × π⁻¹(P_V)`, where `P_U ⊆ SO(U)` is
+  the stabilizer of the flag; this is a parabolic subgroup (`tits_iwasawa_specialStab`, step 5).
+  It is minimal.  Choose hyperbolic pairs `(e_i, f_i)` with `F_{U,i} = ⟨e_1, …, e_i⟩` and let
+  `U_an = ⟨e_i, f_i⟩^⊥`.  Since the flag has length the Witt index, `U_an` is anisotropic, so the
+  torus `A_U` (`e_i ↦ t_i e_i`, `f_i ↦ t_i⁻¹ f_i`) is a maximal `F`-split torus of `SO(U)`.  The
+  Levi factor of `P_U` preserving `F e_i`, `F f_i` and `U_an` is `Z_{SO(U)}(A_U) = A_U × SO(U_an)`,
+  whose derived group is anisotropic.  A parabolic subgroup whose Levi factor is the centralizer of
+  a maximal split torus is minimal (Milne, *Algebraic Groups*, v2.00 notes, 2015, §22.142, §22.145,
+  pp. 424–425; Silberger, *Introduction to Harmonic Analysis on Reductive `p`-adic Groups*,
+  Princeton Univ. Press, 1979, §0.3, pp. 6–7: the standard parabolic subgroups contained in `P`
+  correspond to those of its Levi factor).  `π` has central kernel `G_m`, so `P₀` is a minimal
+  parabolic subgroup of `G`.  It contains the maximal split torus `A₀`, the identity component of
+  the preimage of `A_W × A_V`.  The fixer `K_s` of a special point in the apartment of `A₀` is
+  compact open with `G = P₀ K_s` (Beuzart-Plessis §1.5 p. 24; Waldspurger 2003 p. 240), giving an
+  `IwasawaPair` `I` with `I.P = whittB F_W F_V`.
 (b) *`τ₀`, `b`, and log-norm.* As in `exists_iwasawaPair_xi_sq_integrable`, `τ₀(g) = L_g` on
   `A = C(W) × C(V)` is a closed algebraic embedding `G ↪ GL(A)`, so the matrix entries of `L_g`
-  and `L_{g⁻¹}` in any basis `b` generate `𝒪(G)` (Beuzart-Plessis §1.2, p. 15).  Choosing `b` to
-  be an `𝒪_F`-basis of a `K_s`-stable lattice gives `τ₀(K_s) ⊆ GL_n(𝒪_F)` and
-  `entryMaxNorm b d.G g = ‖g‖_W^c` for the fixed `c > 0` relating Mathlib's `‖·‖` to the
-  normalized absolute value `|·|_F` (since `‖g‖_W ≥ 1`).  Hence
-  `1 + log (entryMaxNorm b d.G g) = 1 + c σ_W(g)` is equivalent to Beuzart-Plessis's log-norm
-  `σ_G(g) = 1 + log (max{1, |f_i(g)|}) = 1 + σ_W(g) ≥ 1`, with
-  `1 + σ_W(g) ≤ max(1, c⁻¹) (1 + c σ_W(g))`; raising to `D ∈ ℕ` (`D ≥ d`) absorbs the constant
-  `max(1, c⁻¹)^D` into `C > 0`.
+  and `L_{g⁻¹}` in any basis `b` generate `𝒪(G)` (since `G` is closed in `GL(A)` and
+  `det(L_g)⁻¹ = det(L_{g⁻¹})`).  Choosing `b` to be an `𝒪_F`-basis of a `K_s`-stable lattice gives
+  `τ₀(K_s) ⊆ GL_n(𝒪_F)` and `entryMaxNorm b d.G g = ‖g‖_W^κ` for the fixed `κ > 0` relating
+  Mathlib's `‖·‖` to the normalized absolute value `|·|_F` (since `‖g‖_W ≥ 1`).  Hence
+  `1 + log (entryMaxNorm b d.G g) = 1 + κ σ_W(g)` is equivalent to Beuzart-Plessis's log-norm
+  `σ_G(g) = 1 + log (max{1, |f_i(g)|}) = 1 + σ_W(g) ≥ 1` (Beuzart-Plessis §1.2, p. 15), with
+  `1 + σ_W(g) ≤ max(1, κ⁻¹) (1 + κ σ_W(g))`; raising to `D ∈ ℕ` (`D ≥ d`) absorbs the constant
+  `max(1, κ⁻¹)^D` into `C > 0`.
 (c) *`δ₀`, `I.rho`, and `I.xi`.* Beuzart-Plessis's `δ_{P_min}` (§1.1, p. 11:
-  `d_L(gg'^{-1}) = δ(g') d_L g`) and Waldspurger's `δ₀ = δ_{P₀}` (p. 240, p. 253) both match
-  Mathlib's `Measure.modularCharacter` (`IwasawaPair.delta`), using the intrinsic normalized
-  absolute value `|·|_F`.  Since `δ_{P₀}` is trivial on `U₀` (a union of compact subgroups) and
-  `M₀` normalizes `U₀`, writing `g = u₀(g) m₀(g) k₀(g) ∈ m₀(g) U₀ K_s` gives
+  `d_L(gg'^{-1}) = δ(g') d_L g`) and Waldspurger's `δ₀ = δ_{P₀}` (p. 240: `δ_H` the module of `H`;
+  p. 241: `δ₀ = δ_{P₀}`; p. 253: `δ_P(m) = |det Ad(m)|_{𝔲}|_F`) both match Mathlib's
+  `Measure.modularCharacter` (`IwasawaPair.delta`), using the intrinsic normalized absolute value
+  `|·|_F`.  Since `δ_{P₀}` is trivial on `U₀` (a union of compact subgroups) and `M₀` normalizes
+  `U₀`, writing `g = u₀(g) m₀(g) k₀(g) ∈ m₀(g) U₀ K_s` gives
   `δ₀(m₀(g)) = δ_{P₀}(u₀(g) m₀(g)) = I.rho g`.  With probability Haar measure on `K_s`, `I.xi`
   equals Waldspurger's `Ξ` (and is a positive constant multiple of Beuzart-Plessis's `Ξ^G`).
 (d) *All-`g` inequality.* Apply Beuzart-Plessis Prop. 1.5.1(ii) (equivalently Waldspurger 2003's
@@ -119,9 +132,11 @@ axiom exists_iwasawaPair_xi_le_sqrt_rho (d : GGPData F) (FW : IsotropicFlag d.QW
         I.xi g ≤ C * Real.sqrt (I.rho g) * (1 + Real.log (entryMaxNorm b d.G g)) ^ D
 
 /-- **Integral of `Ξ` over an opposite unipotent radical** (Waldspurger 2003, Proposition II.4.5,
-pp. 262–263; equivalently Beuzart-Plessis, Astérisque 418, Proposition 1.5.1(iv), p. 25).  A
-*derived* axiom (identification steps only): a printed statement proved for connected reductive
-`p`-adic groups whose hypotheses and notation are matched with ours in the steps below.
+pp. 262–263).  Beuzart-Plessis, Astérisque 418, Proposition 1.5.1(iv), p. 25, prints the same
+estimate as `δ_P(m)^{1/2} ∫_U` for an arbitrary parabolic `P`; applied to `P̄`, with
+`δ_{P̄} = δ_P^{-1}` on `M`, it gives this form.  A *derived* axiom (identification steps only): a
+printed statement proved for connected reductive `p`-adic groups whose hypotheses and notation are
+matched with ours in the steps below.
 
 **Ingredient (printed).** J.-L. Waldspurger, *La formule de Plancherel pour les groupes
 `p`-adiques, d'après Harish-Chandra*, J. Inst. Math. Jussieu 2 (2003), 235–333.
@@ -129,8 +144,9 @@ pp. 262–263; equivalently Beuzart-Plessis, Astérisque 418, Proposition 1.5.1(
   reductive; `A₀` maximal split torus, `M₀ = Z_G(A₀)`, `P₀` minimal parabolic with Levi `M₀`;
   `P = M U` standard (`P ⊃ P₀`, `M ⊃ A₀`), `P̄ = M Ū` the opposite parabolic with Levi `M`;
   `K` fixer of a special point in the apartment of `A₀`, with `G = P₀ K` and `M ∩ K` satisfying
-  the same properties in `M` (so `M = (P₀ ∩ M)(M ∩ K)`); Haar measures with `mes(H ∩ K) = 1`;
-  `τ : G → GL_n(F)` algebraic embedding with `τ(K) ⊂ GL_n(𝒪_F)` and `σ(g) = log ‖g‖`.
+  the same properties in `M` (so `M = (P₀ ∩ M)(M ∩ K)`; both **recalled without proof** on p. 240
+  as standard Bruhat–Tits facts); Haar measures with `mes(H ∩ K) = 1`; `τ : G → GL_n(F)` algebraic
+  embedding with `τ(K) ⊂ GL_n(𝒪_F)` and `σ(g) = log ‖g‖`.
 * §II.1, pp. 250–252: `Ξ(g) = ∫_K δ₀(m₀(kg))^{1/2} dk`, and `Ξ^M` defined analogously on `M`
   (with `P₀ ∩ M` and `M ∩ K`).
 * §II.4, p. 259 ("Soit `P = M U` un sous-groupe parabolique standard de `G`") and
@@ -151,14 +167,15 @@ pp. 262–263; equivalently Beuzart-Plessis, Astérisque 418, Proposition 1.5.1(
   `L.opp.M = L.M` (`FlagLeviDatum.opp_M`) and `P ∩ P̄ = M` (Silberger, *Introduction to Harmonic
   Analysis on Reductive `p`-adic Groups*, Princeton Univ. Press, 1979, §0.3, p. 6; Milne,
   *Algebraic Groups*, v2.00 notes, 2015, §22.149, p. 425).  For full isotropic flags `FW0, FV0`,
-  `P₀ = whittB FW0 FV0` is the `F`-points of a minimal `F`-parabolic subgroup of `G`.  Since `F`
-  is infinite and perfect (char `0`), `P₀(F)` is Zariski dense in `P₀` (Silberger §0.4, p. 8;
-  Milne §3.26, §3.30, p. 61), so `hP0 : d.whittB FW0 FV0 ≤ L.P` implies `P₀ ⊆ P` as algebraic
-  `F`-groups.  Hence `U = R_u(P) ⊆ P₀`, `P₀ = (P₀ ∩ M) ⋉ U`, and `P₀ ∩ M` is a minimal
-  `F`-parabolic subgroup of the connected reductive group `M`; choosing a maximal `F`-split torus
-  `A₀ ⊆ P₀ ∩ M` of `M`, `A₀` is maximal `F`-split in `G` and `M` is the unique Levi subgroup of
-  `P` containing `A₀` (Silberger §0.3, pp. 5–7; Milne §22.145–22.148, p. 425).  Thus `P = M U`
-  is standard relative to `(A₀, P₀)`.
+  `P₀ = whittB FW0 FV0` is the `F`-points of a minimal `F`-parabolic subgroup of `G`
+  (`exists_iwasawaPair_xi_le_sqrt_rho`, step (a)).  Since `F` is infinite and perfect (char `0`),
+  `P₀(F)` is Zariski dense in `P₀` (Silberger §0.4, p. 8; Milne §3.26, §3.30, p. 61), so
+  `hP0 : d.whittB FW0 FV0 ≤ L.P` implies `P₀ ⊆ P` as algebraic `F`-groups.  Hence
+  `U = R_u(P) ⊆ P₀`, `P₀ = (P₀ ∩ M) ⋉ U`, and `P₀ ∩ M` is a minimal `F`-parabolic subgroup of the
+  connected reductive group `M`; choosing a maximal `F`-split torus `A₀ ⊆ P₀ ∩ M` of `M`, `A₀` is
+  maximal `F`-split in `G` and `M` is the unique Levi subgroup of `P` containing `A₀` (Waldspurger
+  2003, p. 238; Silberger §0.3, pp. 5–7; Milne §22.145–22.148, p. 425).  Thus `P = M U` is standard
+  relative to `(A₀, P₀)`.
 (b) *Special `K_s`, `I`, and `IM`.* Take `K_s` to be the fixer of a special point in the apartment
   of `A₀` (Waldspurger 2003, p. 240).  Then `K_s` is compact open with `G = P₀ K_s` (giving
   `I : IwasawaPair ↥d.G` with `I.P = d.whittB FW0 FV0`), and `M ∩ K_s` is compact open in `M` with
@@ -169,19 +186,23 @@ pp. 262–263; equivalently Beuzart-Plessis, Astérisque 418, Proposition 1.5.1(
 (c) *`τ₀`, `b`, and norm scaling.* As in `exists_iwasawaPair_xi_sq_integrable`, `τ₀(g) = L_g` on
   `A = C(W) × C(V)` is a closed algebraic embedding; an `𝒪_F`-basis `b` of a `K_s`-stable lattice
   has `τ₀(K_s) ⊆ GL_n(𝒪_F)` (hence `τ₀(M ∩ K_s) ⊆ GL_n(𝒪_F)`), and
-  `1 + log (entryMaxNorm b d.G g) = 1 + c σ(g)` for the fixed `c > 0` relating `‖·‖` to `|·|_F`.
-  With `min(1, c) (1 + σ) ≤ 1 + c σ ≤ max(1, c) (1 + σ)`, passing from `1 + σ` to `1 + c σ` on
-  both sides multiplies the constant `c` by `min(1, c)^{-D'} max(1, c)^D > 0`, leaving `D'`
-  unchanged.
+  `1 + log (entryMaxNorm b d.G g) = 1 + κ σ(g)` for the fixed `κ > 0` relating `‖·‖` to `|·|_F`.
+  With `min(1, κ) (1 + σ) ≤ 1 + κ σ ≤ max(1, κ) (1 + σ)`, passing from `1 + σ` to `1 + κ σ` on
+  both sides multiplies Waldspurger's constant `c` by `min(1, κ)^{-D'} max(1, κ)^D > 0`, leaving
+  `D'` unchanged.
 (d) *`δ_P`, `Ξ`, `Ξ^M`, and Haar measures.* `Measure.modularCharacter` on `↥L.P` agrees with
   Waldspurger's `δ_P` (intrinsic normalized `|·|_F`, left Haar convention); `I.xi` and `IM.xi`
   equal Waldspurger's `Ξ` and `Ξ^M` (exact constant `1`); `(Measure.haar : Measure ↥L.opp.U)` is
   a positive multiple of Waldspurger's `dū`, absorbed into `C > 0` without affecting integrability.
-(e) *Integrability.* In Waldspurger's proof (pp. 262–263), bi-`(K ∩ M)`-invariance of both sides
-  reduces to `m ∈ M̄₀^{M+}`, where the integral over `Ū` is bounded for every `m` by a constant
-  times `Ξ^M(m) (1 + σ(m))^{(D - d')/2} ∫_Ū δ₀(m₀(ū))^{1/2} (1 + σ(ū))^{(D - d')/2} dū`, which
-  is finite for `d'` large enough by Lemme II.4.2 (p. 261).  Since the integrand on `↥L.opp.U` is
-  continuous and positive, finiteness of its integral for every `m ∈ M` gives `Integrable`. -/
+(e) *Integrability.* For every `m ∈ M`, Waldspurger's inequality bounds the integral of the
+  nonnegative function `ū ↦ Ξ(m ū) (1 + σ(m ū))^{-d'}` by a finite quantity, so the integral is
+  finite.  In the proof (pp. 262–263) the statement is reduced to `m ∈ M̄₀^{M+}` through
+  `M = (K ∩ M) M̄₀^{M+} (K ∩ M)`: both sides are bi-`(K ∩ M)`-invariant, and conjugation by
+  `K ∩ M` preserves `dū`.  For such `m` the left-hand side `X(m)` is bounded by
+  `C₄ Ξ^M(m) (1 + σ(m))^{(D_W - d')/2} ∫_Ū δ₀(m₀(ū))^{1/2} (1 + σ(ū))^{(D_W - d')/2} dū`, which
+  is finite for `d'` large by Lemme II.4.2 (p. 261).  Here `D_W` is the exponent of Lemme II.4.4,
+  not the Lean `D`.  Since `1 + κ σ ≥ min(1, κ) (1 + σ)`, the Lean integrand is dominated by a
+  constant times Waldspurger's.  It is continuous, so it is `Integrable`. -/
 axiom exists_iwasawaPair_integral_oppU_xi_le (d : GGPData F) (L : d.FlagLeviDatum)
     (FW0 : IsotropicFlag d.QW) (FV0 : IsotropicFlag d.QV)
     (hW0 : FW0.IsFull) (hV0 : FV0.IsFull) (hP0 : d.whittB FW0 FV0 ≤ L.P) :

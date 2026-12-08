@@ -68,7 +68,7 @@ As of December 2026:
   `local_ggp_of_isUltrametricDist`. The other six are `exists_iwasawaPair_xi_sq_integrable`
   (Waldspurger 2003, Lemme II.1.5), `exists_iwasawaPair_xi_le_sqrt_rho` (Beuzart-Plessis, Prop
   1.5.1(ii); Waldspurger 2003, Lemme II.4.4) and `exists_iwasawaPair_integral_oppU_xi_le`
-  (Waldspurger 2003, Prop II.4.5; Beuzart-Plessis, Prop 1.5.1(iv)), intended as inputs of the
+  (Waldspurger 2003, Prop II.4.5; cf. Beuzart-Plessis, Prop 1.5.1(iv)), intended as inputs of the
   estimates of Thesis Ch. 8 and 10; and `hc_character_exists_admissible_levi`,
   `hc_character_isQuasiCharacter_admissible_levi` and `germ_unique_levi` (Harish-Chandra's
   character theorems and uniqueness of germs for a Levi subgroup of `G`), intended as inputs of
@@ -153,11 +153,12 @@ As of December 2026:
   reductive groups; the identification of his special maximal compact subgroup, `Ξ`, and `σ` for a
   lattice basis of `C(W) × C(V)` with ours is written in the docstring);
   `exists_iwasawaPair_xi_le_sqrt_rho` (Beuzart-Plessis, Prop 1.5.1(ii), all-`g` bound
-  `Ξ(g) ≤ C δ₀(m₀(g))^{1/2} (1 + σ(g))^D`, whose printed reference Waldspurger 2003 Lemme II.4.4
-  proves the same all-`g` bound via Lemme II.3.2; the identification of the minimal parabolic,
-  special compact subgroup, `δ₀`, `Ξ`, and lattice-basis `σ` is written in the docstring);
-  `exists_iwasawaPair_integral_oppU_xi_le` (Waldspurger 2003, Prop II.4.5, equivalently
-  Beuzart-Plessis, Prop 1.5.1(iv), integrability and upper bound of
+  `Ξ(g) ≤ C δ₀(m₀(g))^{1/2} (1 + σ(g))^D`, whose `p`-adic reference, Waldspurger 2003 Lemme II.4.4,
+  states it for `g = m ū`; its printed proof gives it for all `g` via Lemme II.3.2; the
+  identification of the minimal parabolic, special compact subgroup, `δ₀`, `Ξ`, and lattice-basis
+  `σ` is written in the docstring);
+  `exists_iwasawaPair_integral_oppU_xi_le` (Waldspurger 2003, Prop II.4.5; cf. Beuzart-Plessis,
+  Prop 1.5.1(iv), integrability and upper bound of
   `δ_P(m)^{-1/2} ∫_Ū Ξ(m ū) (1 + σ(m ū))^{-D'} dū ≤ C Ξ^M(m) (1 + σ(m))^{-D}` for a standard
   parabolic `P = M U`; the identification of `L.P`, `L.M`, `L.opp.U`, `P₀ ⊆ P`, `M ∩ K_s`, `δ_P`,
   `Ξ`, `Ξ^M`, and `σ` is written in the docstring, and existence of the Levi Iwasawa pair `IM` is
