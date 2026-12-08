@@ -4,6 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.GGP.ParabolicLie
 import GSpinGGP.GGP.WtSpan
+import GSpinGGP.Foundations.QuasiSplitClass
+import GSpinGGP.Foundations.OrthogonalSum
 
 /-!
 # Products of two weight vectors in the Lie algebras of a parabolic subgroup
@@ -18,7 +20,7 @@ subalgebra is nilpotent (`isNilpotent_of_add_mem_flagUnipLie`).
 
 noncomputable section
 
-open Module CliffordAlgebra
+open Module CliffordAlgebra TauCeti
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
@@ -299,5 +301,112 @@ theorem exists_hypWtData (hQ : IsNondeg Q)
     exact hmono (show (⟨a, by omega⟩ : Fin n) ≤ ⟨c, hc⟩ from hac)
 
 end DualWeights
+
+section HypComplement
+
+variable {κ : Type*} [Fintype κ] {b : Basis κ K V} {wt : κ → ℤ}
+variable {V' : Type*} [AddCommGroup V'] [Module K V'] [FiniteDimensional K V']
+  {Q' : QuadraticForm K V'}
+
+omit [Invertible (2 : K)] [FiniteDimensional K V'] in
+theorem card_eq_card_zero_add_card_neg_add_card_pos :
+    Fintype.card κ = Fintype.card {i // wt i = 0} + Fintype.card {i // wt i < 0} +
+      Fintype.card {i // 0 < wt i} := by
+  classical
+  simp only [Fintype.card_subtype, Finset.card_filter, ← Finset.sum_add_distrib]
+  rw [← Finset.card_univ, Finset.card_eq_sum_ones]
+  exact Finset.sum_congr rfl fun i _ => by split_ifs <;> omega
+
+omit [Invertible (2 : K)] [FiniteDimensional K V'] in
+theorem finrank_wtSpan (w : ℤ) : finrank K (wtSpan b wt w) = Fintype.card {i // wt i = w} := by
+  have e : wtSpan b wt w = Submodule.span K (Set.range fun i : {i // wt i = w} => b i) := by
+    show Submodule.span K (b '' {j | wt j = w}) = _
+    rw [Set.image_eq_range]; rfl
+  rw [e]
+  exact finrank_span_eq_card (b.linearIndependent.comp (Subtype.val : {i // wt i = w} → κ)
+    Subtype.val_injective)
+
+/-- **The complement of the weight-zero space has dimension `2n`**, `n` the number of basis
+vectors of positive weight. -/
+theorem finrank_orthogonal_range_of_wtSpan_zero (hQ : IsNondeg Q)
+    (horth : ∀ i j, wt i + wt j ≠ 0 → bform Q (b i) (b j) = 0) (j : Q' →qᵢ Q) (hj : IsNondeg Q')
+    (h0 : wtSpan b wt 0 = LinearMap.range j.toLinearMap) :
+    finrank K ((bform Q).orthogonal (LinearMap.range j.toLinearMap)) =
+      2 * Fintype.card {i // 0 < wt i} := by
+  classical
+  have := Module.Finite.of_basis b
+  have hc := Submodule.finrank_add_eq_of_isCompl (isCompl_range_orthogonal j hj)
+  rw [← h0, finrank_wtSpan, Module.finrank_eq_card_basis b,
+    card_eq_card_zero_add_card_neg_add_card_pos (wt := wt), card_neg_eq_card_pos hQ horth] at hc
+  rw [← h0]
+  omega
+
+/-- **`V ≅ Hⁿ ⊥ V'`** for a splitting whose weight-zero space is the image of `j : V' → V`, in
+the monoid of classes of nondegenerate forms: `n` is the number of basis vectors of positive
+weight.  The positive-weight vectors span a totally isotropic subspace of dimension `n` of the
+`2n`-dimensional complement `j(V')^⊥`, which is therefore hyperbolic (Witt decomposition). -/
+theorem formClass_eq_of_wtSpan_zero (hQ : IsNondeg Q)
+    (horth : ∀ i j, wt i + wt j ≠ 0 → bform Q (b i) (b j) = 0) (j : Q' →qᵢ Q) (hj : IsNondeg Q')
+    (h0 : wtSpan b wt 0 = LinearMap.range j.toLinearMap) [FiniteDimensional K V] :
+    formClass Q ((isNondeg_iff_nondegenerate Q).1 hQ) =
+      Fintype.card {i // 0 < wt i} • hyperbolicClass K +
+        formClass Q' ((isNondeg_iff_nondegenerate Q').1 hj) := by
+  classical
+  set S := (bform Q).orthogonal (LinearMap.range j.toLinearMap)
+  set n := Fintype.card {i // 0 < wt i}
+  obtain ⟨E⟩ := equivalent_prod_orthogonal_range j hj
+  have hnS : IsNondeg (Q.comp S.subtype) :=
+    LeviAux.isNondeg_prod_right (LeviAux.isNondeg_of_isometryEquiv E hQ)
+  obtain ⟨ka, Qa, -, ⟨I⟩, hdim⟩ := witt_decomposition (Q.comp S.subtype) hnS
+  -- the span of the positive-weight vectors is totally isotropic and lies in `S`
+  set P := Submodule.span K (Set.range fun k : {k // 0 < wt k} => b k)
+  have hP1 : ∀ x ∈ P, ∀ k : {k // 0 < wt k}, bform Q x (b k) = 0 := by
+    intro x hx k
+    induction hx using Submodule.span_induction with
+    | mem y hy =>
+      obtain ⟨l, rfl⟩ := hy
+      exact horth _ _ (by have := k.2; have := l.2; omega)
+    | zero => simp
+    | add x y _ _ hx hy => rw [map_add, LinearMap.add_apply, hx, hy, add_zero]
+    | smul c x _ hx => rw [map_smul, LinearMap.smul_apply, hx, smul_zero]
+  have hP2 : ∀ x ∈ P, ∀ y ∈ P, bform Q x y = 0 := by
+    intro x hx y hy
+    induction hy using Submodule.span_induction with
+    | mem z hz => obtain ⟨l, rfl⟩ := hz; exact hP1 x hx l
+    | zero => simp
+    | add y z _ _ hy hz => rw [map_add, hy, hz, add_zero]
+    | smul c y _ hy => rw [map_smul, hy, smul_zero]
+  have hPS : P ≤ S := by
+    rw [Submodule.span_le]
+    rintro _ ⟨k, rfl⟩
+    rintro _ ⟨v, rfl⟩
+    have hv : j v ∈ wtSpan b wt 0 := by rw [h0]; exact ⟨v, rfl⟩
+    exact bform_eq_zero_of_mem_wtSpan horth hv (basis_mem_wtSpan k.1) (by have := k.2; omega)
+  have hPn : finrank K P = n :=
+    finrank_span_eq_card (b.linearIndependent.comp Subtype.val Subtype.val_injective)
+  set U := P.comap S.subtype
+  have hU : finrank K U = n := by
+    rw [(Submodule.comapSubtypeEquivOfLe hPS).finrank_eq, hPn]
+  have hiso : IsTotallyIsotropic (Q.comp S.subtype) U := by
+    intro u hu
+    change Q (u : V) = 0
+    rw [← QuadraticMap.associated_eq_self_apply K Q]
+    exact hP2 _ hu _ hu
+  have hw := LeviAux.finrank_le_wittIndex _ U hiso
+  have hSd : finrank K S = 2 * n := finrank_orthogonal_range_of_wtSpan_zero hQ horth j hj h0
+  have hka : ka = 0 := by omega
+  have hwn : wittIndex (Q.comp S.subtype) = n := by omega
+  subst hka
+  have nQa : IsNondeg Qa := LeviAux.isNondeg_prod_right (LeviAux.isNondeg_of_isometryEquiv I hnS)
+  have nS := (isNondeg_iff_nondegenerate _).1 hnS
+  have cS : formClass (Q.comp S.subtype) nS = n • hyperbolicClass K := by
+    rw [← hwn, ← formClass_hypForm, ← add_zero (formClass (hypForm K _) _),
+      ← (formClass_eq_zero_iff Qa ((isNondeg_iff_nondegenerate _).1 nQa)).2 (by simp),
+      ← formClass_prod, formClass_eq_iff]
+    exact ⟨I⟩
+  rw [add_comm, ← cS, ← formClass_prod, formClass_eq_iff]
+  exact ⟨E⟩
+
+end HypComplement
 
 end GSpinGGP
