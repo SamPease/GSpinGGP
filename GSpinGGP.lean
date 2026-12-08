@@ -76,6 +76,9 @@ import GSpinGGP.Foundations.IsometryGradingBound
 import GSpinGGP.GGP.PairBlock
 import GSpinGGP.GGP.Steinberg
 import GSpinGGP.Foundations.LocalFieldBridge
+import GSpinGGP.Foundations.UltrametricInverse
+import GSpinGGP.Foundations.FourierSelfDual
+import GSpinGGP.Foundations.SquarePushforward
 import GSpinGGP.Foundations.RealEmbedding
 import GSpinGGP.Foundations.RealEmbeddingClassification
 import GSpinGGP.Foundations.RealLieGroup
