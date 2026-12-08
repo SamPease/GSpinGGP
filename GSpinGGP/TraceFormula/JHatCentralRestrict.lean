@@ -84,7 +84,7 @@ theorem isCompl_map_inclusion_ker_ad (hsum : 𝔥.toSubmodule = 𝔷 ⊔ 𝔪.to
       ((LieAlgebra.ad F ↥𝔪 X' m : ↥𝔪) : A) := fun m => by
     simp only [LieAlgebra.ad_apply, LieSubalgebra.coe_bracket, Ring.lie_def]; rfl
   set C : Submodule F ↥𝔥 := C'.map ιₗ
-  show IsCompl C (LinearMap.ker (LieAlgebra.ad F ↥𝔥 X))
+  change IsCompl C (LinearMap.ker (LieAlgebra.ad F ↥𝔥 X))
   constructor
   · rw [Submodule.disjoint_def]
     rintro v ⟨c, hc, rfl⟩ hv
