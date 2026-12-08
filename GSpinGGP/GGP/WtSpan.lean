@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.GGP.LeviLattice
 import GSpinGGP.Foundations.Misc
+import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 
 /-!
 # Weight spaces of a splitting
@@ -109,6 +110,48 @@ theorem wtBlock_eq_of_wtSpan_eq (h : ∀ u, ∃ u', wtSpan b wt u = wtSpan b' wt
 theorem wtBlock_eq_id_of_forall_ne {w : ℤ} (h : ∀ j, wt j ≠ w) (A : V →ₗ[K] V) :
     wtBlock b wt w A = LinearMap.id := by
   simp [wtBlock, wtProj_eq_zero_of_forall_ne h]
+
+open Polynomial in
+/-- If `A` acts on `b i` by `c (wt i)` with `c` injective, then any `A`-invariant submodule `Z`
+is closed under every weight projection `wtProj b wt w`. -/
+theorem wtProj_mem_of_mapsTo [Finite ι] {A : V →ₗ[K] V} {c : ℤ → K} (hc : Function.Injective c)
+    (hA : ∀ i, A (b i) = c (wt i) • b i) {Z : Submodule K V} (hZ : ∀ z ∈ Z, A z ∈ Z) {z : V}
+    (hz : z ∈ Z) (w : ℤ) : wtProj b wt w z ∈ Z := by
+  classical
+  have := Fintype.ofFinite ι
+  let q : K[X] := ∏ u ∈ (Finset.univ.image wt).erase w, C (c w - c u)⁻¹ * (X - C (c u))
+  have hq : aeval A q z = wtProj b wt w z := by
+    apply b.repr.injective
+    ext i
+    rw [b.repr_aeval_apply_of_apply_basis hA q z i, repr_wtProj]
+    by_cases hw : wt i = w
+    · rw [ite_eq_left hw]
+      have heval : q.eval (c (wt i)) = 1 := by
+        rw [hw, eval_prod]
+        refine Finset.prod_eq_one fun u hu => ?_
+        have hne : c w - c u ≠ 0 := sub_ne_zero.2 fun h => (Finset.mem_erase.1 hu).1 (hc h).symm
+        simp [inv_mul_cancel₀ hne]
+      rw [heval, one_mul]
+    · rw [ite_eq_right hw]
+      have hmem : wt i ∈ (Finset.univ.image wt).erase w :=
+        Finset.mem_erase.2 ⟨hw, Finset.mem_image_of_mem wt (Finset.mem_univ i)⟩
+      have heval : q.eval (c (wt i)) = 0 := by
+        rw [eval_prod]
+        exact Finset.prod_eq_zero hmem (by simp)
+      rw [heval, zero_mul]
+  rw [← hq]
+  induction q using Polynomial.induction_on' with
+  | add p₁ p₂ hp₁ hp₂ =>
+    rw [map_add, LinearMap.add_apply]
+    exact Z.add_mem hp₁ hp₂
+  | monomial n a =>
+    rw [aeval_monomial, Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul,
+      LinearMap.smul_apply]
+    refine Z.smul_mem a ?_
+    clear a
+    induction n with
+    | zero => simpa using hz
+    | succ n ih => rw [pow_succ', mul_apply_eq_comp]; exact hZ _ ih
 
 end WtSpan
 
