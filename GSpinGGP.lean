@@ -42,6 +42,7 @@ import GSpinGGP.Foundations.TorusIntegrability
 import GSpinGGP.Foundations.CharpolyScale
 import GSpinGGP.Foundations.GaugeLimit
 import GSpinGGP.Foundations.EvaluationSpan
+import GSpinGGP.Foundations.EvaluationBasis
 import GSpinGGP.Foundations.GSpinExp
 import GSpinGGP.Foundations.GSpinExpAd
 import GSpinGGP.Foundations.OrbitChart
@@ -346,6 +347,7 @@ import GSpinGGP.TraceFormula.RegularCentralizer
 import GSpinGGP.TraceFormula.Analytic
 import GSpinGGP.TraceFormula.FixCentralSummand
 import GSpinGGP.TraceFormula.FixCentralizerProduct
+import GSpinGGP.TraceFormula.FixCentralizerJHat
 import GSpinGGP.TraceFormula.DescentSplit
 import GSpinGGP.TraceFormula.FixGerm
 import GSpinGGP.TraceFormula.FixTorusIntegral
@@ -386,6 +388,8 @@ import GSpinGGP.TraceFormula.DescentMGeom
 import GSpinGGP.TraceFormula.MGeomGluing
 import GSpinGGP.TraceFormula.DescentLimit
 import GSpinGGP.TraceFormula.DescentQC
+import GSpinGGP.TraceFormula.DescentLocalSpan
+import GSpinGGP.TraceFormula.DescentGlue
 import GSpinGGP.TraceFormula.HypPlaneSoW
 import GSpinGGP.TraceFormula.Spine
 import GSpinGGP.TraceFormula
