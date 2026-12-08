@@ -156,7 +156,8 @@ Bounded germs times the integrable $\Delta^{s-1/2}$.
 For $\theta\in\QC(G(F),\chi)$, $\lim_{s\to0^+}m_{\mathrm{geom},s}(\theta)$ exists (Thesis Prop.~12.1.1(i), (12.1.4)).
 \end{lemma}
 \begin{proof}
-Not yet formalized. Induction on $\dim G$: semisimple descent away from $1$, descent to the Lie algebra and homogeneity near $1$.
+\leanok
+Induction on $\dim G$: semisimple descent away from $1$, descent to the Lie algebra and homogeneity near $1$ (Lean: \texttt{tendsto\_mGeomS\_of\_mem\_QC\_of\_descent}, \texttt{TraceFormula/DescentGlue.lean}; the statement and its consumers are in \texttt{TraceFormula/MGeomLinear.lean}).
 Alternative (proved reduction, \texttt{tendsto\_mGeomS\_of\_mem\_QC\_of\_integrable\_zero}): the limit exists, with value $m_{\mathrm{geom},0}(\theta)$, as soon as $D^G(t)^{1/2}c_{\theta,\mathcal{O}_t}(t)\Delta(t)^{-1/2}$ is integrable on each $T(F)/A_{G,H}(F)$ (for $\mathrm{SO}$ and tensor products: Waldspurger 2010, Prop.~7.3(ii)); this does not follow from the bound on $(D^G)^{1/2}c_{\theta}$, since $\Delta^{-1/2}$ is not integrable near $1$.
 \end{proof}
 

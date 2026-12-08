@@ -19,7 +19,9 @@ import GSpinGGP.TraceFormula.ParIndSmoothFiniteLength
 # The spectral side: Thesis Prop 7.4.1(ii) in elliptic form
 
 The two statements below are the interface consumed by
-`Spine.lean`, which proves `prop_11_5_1_ii_ell` from them:
+`Spine.lean`, which proves `prop_11_5_1_ii_ell` from them (the second, which uses the linearity
+of `m_geom` and hence the limit of Thesis Prop 12.1.1(i), is stated and proved in
+`TraceFormula/MGeomLinear.lean`, with `defect_eq_zero_of_mem_Rind` and `vMGeom_eq_mGeom_vChar`):
 `defect(P) = defect(P_f) + defect(P − P_f)`, where `P_f` comes from
 `exists_virtual_spectral_ell` and `θ_{P − P_f} = 0` on `G_ell,reg(F)`.
 
@@ -33,12 +35,12 @@ How the two are proved here:
 
 * **Parabolic induction and `R_ind`** are real definitions in `GGP/Levi.lean` §6–§7
   (`GGPData.parInd`, `GGPData.IsTempIndData`, `GGPData.Rind`, at the level of characters).
-* **Thesis Prop 7.4.1(i)** (`defect_eq_zero_of_mem_Rind`, proved): the defect vanishes on `R_ind(G, η)` under
+* **Thesis Prop 7.4.1(i)** (`defect_eq_zero_of_mem_Rind`, proved in `MGeomLinear.lean`): the defect vanishes on `R_ind(G, η)` under
   (HYP), from the statement at a single induced representation, `mult_parInd_eq_mGeom` (Thesis
   Prop 7.4.1(i)), `hc_vMult_eq_mult_parInd` (proved in `TraceFormula/ParIndSmoothFiniteLength.lean`
   from Casselman's finite length of parabolic induction, the axiom
   `casselman_isFiniteLength_smoothInd`), and the linearity of `m_geom`
-  on `QCfin` (`MGeom.lean`; `vMGeom_eq_mGeom_vChar`).  `mult_parInd_eq_mGeom` is proved from (HYP)
+  on `QCfin` (`MGeomLinear.lean`; `vMGeom_eq_mGeom_vChar`).  `mult_parInd_eq_mGeom` is proved from (HYP)
   at the Levi datum, the `G̃`-factor `σ̃` of `σ` (`exists_leviFactor`, proved from Cartier's
   Corollary 2.3 for the Levi, the axiom `cartier_admissible_leviQuot`), and two SORRYs: Thesis
   Cor 9.5.1(i) (`mult_parInd_eq_mult_leviFactor`) and the `m_geom` identity
@@ -65,27 +67,6 @@ namespace GSpinGGP
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 variable (ψ : NontrivialAddChar F) (d : GGPData F)
-
-/-! ## 1. `m_geom` of a virtual representation is `m_geom` of its character -/
-
-/-- `vMGeom(Π) = m_geom(θ_Π)` (Thesis §7.2, "`m_geom(π) = m_geom(θ_π)` for all
-`π ∈ R_temp(G,χ)`"): the linear extension of `π ↦ m_geom(θ_π)` agrees with `m_geom` of the
-character, by the linearity of `m_geom` on `QCfin` (Thesis Prop 12.1.1(i); `mGeom_add`,
-`mGeom_smul`) and `θ_π ∈ QC(G, η⁻¹)` (`charG_mem_QC`). -/
-theorem vMGeom_eq_mGeom_vChar {η : CentralCharOn d} (P : VirtualTemp d η) :
-    vMGeom ψ d P = mGeom ψ d (vChar d P) := by
-  induction P using Finsupp.induction_linear with
-  | zero =>
-    rw [map_zero, map_zero]
-    have := mGeom_smul ψ d 0 (Submodule.zero_mem (QCfin d))
-    rw [zero_smul, zero_mul] at this
-    exact this.symm
-  | add P Q hP hQ =>
-    rw [map_add, map_add, hP, hQ, mGeom_add ψ d (mem_QCfin_of_mem_QC d (vChar_mem_QC d P))
-      (mem_QCfin_of_mem_QC d (vChar_mem_QC d Q))]
-  | single c a =>
-    rw [vMGeom_single, vChar_single,
-      mGeom_smul ψ d a (mem_QCfin_of_mem_QC d (charG_mem_QC d c.isTempCC_rep))]
 
 /-! ## 2. The defect vanishes on `R_ind(G, η)` (Thesis Prop 7.4.1(i)) -/
 
@@ -468,23 +449,6 @@ theorem mult_parInd_eq_mGeom (h : HYP ψ d) (η : CentralCharOn d) (D : d.ParInd
     (GGPData.IsLeviFactor.isTrivialOn_AGH d hD hf)
   rw [mult_parInd_eq_mult_leviFactor ψ d hD hσ' hf, hmult, mGeom_charG_parInd_eq ψ d hD hσ' hf]
 
-/-- **The defect vanishes on properly induced virtual representations** (Thesis
-Prop 7.4.1(i), extended linearly).  On a generator `Π` with
-`θ_Π = θ_{i_Q^G σ}` on `G_reg(F)`: `m(Π) = m(i_Q^G σ)` (`hc_vMult_eq_mult_parInd`),
-`m_geom(Π) = m_geom(θ_Π) = m_geom(θ_{i_Q^G σ})` (`vMGeom_eq_mGeom_vChar`,
-`mGeom_congr_regularSet`), and the two agree by `mult_parInd_eq_mGeom`. -/
-theorem defect_eq_zero_of_mem_Rind (h : HYP ψ d) (η : CentralCharOn d) {P : VirtualTemp d η}
-    (hP : P ∈ d.Rind η) : defect ψ d P = 0 := by
-  induction hP using Submodule.span_induction with
-  | mem P hP =>
-    obtain ⟨D, hD, hPD⟩ := hP
-    rw [defect, LinearMap.sub_apply, hc_vMult_eq_mult_parInd ψ d η D hD P hPD,
-      vMGeom_eq_mGeom_vChar, mGeom_congr_regularSet ψ d hPD, mult_parInd_eq_mGeom ψ d h η D hD,
-      sub_self]
-  | zero => exact map_zero _
-  | add P Q _ _ hP hQ => rw [map_add, hP, hQ, add_zero]
-  | smul a P _ hP => rw [map_smul, hP, smul_zero]
-
 /-! ## 3. `R_ind(G, η)` is the space of virtual representations with vanishing elliptic
 character -/
 
@@ -663,20 +627,5 @@ theorem exists_virtual_spectral_ell (h : HYP ψ d) (η : CentralCharOn d) {f : �
     ∃ P : VirtualTemp d η, (∀ x ∈ d.ellRegSet, vChar d P x = thetaF d f x) ∧
       distribJ d ψ f - mGeom ψ d (thetaF d f) = defect ψ d P :=
   ⟨ellVirtual d η f, ellVirtual_spec d η hf, thm_9_1_1_ell ψ d h η hf⟩
-
-/-- **The defect vanishes on `R_ind(G, χ)`, characterized on the elliptic set** (Thesis
-Prop 7.4.1(i); Arthur, Acta Math. 171 (1993); BP §2.7, (2.7.1); van Dijk's
-formula, BP (3.4.2)/(3.4.3)).  Assume (HYP).  If `θ_P = 0` on `G_ell,reg(F)`, then
-`m(P) = m_geom(P)`.
-
-Derivation: `R_ind(G,χ) = {P : θ_P = 0 on G_ell,reg(F)}` ("⊆" van Dijk, "⊇" linear independence
-of the elliptic characters, A93), and the defect vanishes on `R_ind(G,χ)` by Thesis Prop 7.4.1(i)
-(Thesis Cor 9.5.1, Thesis Lemma 7.3.1 = Luo Lemma 7.2.2 for GSpin, BP (3.4.3),
-BP Prop 4.8.1(i), Zelevinsky 1980 Thm 9.7, and (HYP) for the Levi datum).
-Status: **proved** from `arthur_mem_Rind_of_vChar_ell` (ASSUME) and
-`defect_eq_zero_of_mem_Rind` (proved here from the sorries of §2). -/
-theorem defect_eq_zero_of_vChar_eq_zero_ell (h : HYP ψ d) (η : CentralCharOn d)
-    (P : VirtualTemp d η) (hP : ∀ x ∈ d.ellRegSet, vChar d P x = 0) : defect ψ d P = 0 :=
-  defect_eq_zero_of_mem_Rind ψ d h η (arthur_mem_Rind_of_vChar_ell d η P hP)
 
 end GSpinGGP

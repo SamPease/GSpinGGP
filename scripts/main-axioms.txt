@@ -1,4 +1,8 @@
 GSpinGGP.LitTF.bp_integrable_kernel_scusp
+GSpinGGP.bp_eq_3_4_6_gspin
+GSpinGGP.bp_prop_4_1_1_i_jHat
+GSpinGGP.bp_prop_4_6_1_i
+GSpinGGP.bp_sqrt_weylDiscLie_mul_locallyBounded
 GSpinGGP.bp_sqrt_weylDisc_mul_locallyBounded
 GSpinGGP.bp_thm_5_5_1_iv
 GSpinGGP.cartier_admissible_leviQuot
@@ -13,6 +17,7 @@ GSpinGGP.germLie_unique_SO
 GSpinGGP.germ_unique
 GSpinGGP.hc_character_exists_admissible
 GSpinGGP.hc_character_isQuasiCharacter_admissible
+GSpinGGP.hc_exists_isOrbitMeasure_isJHat
 GSpinGGP.hc_regular_open_dense_conull
 GSpinGGP.integral_eq_mul_integral_compact_integral
 GSpinGGP.jantzen_finrank_soCentMat_ge

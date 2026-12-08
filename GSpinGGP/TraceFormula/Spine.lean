@@ -10,6 +10,7 @@ import GSpinGGP.TraceFormula.MGeom
 import GSpinGGP.TraceFormula.Scusp
 import GSpinGGP.TraceFormula.Spectral
 import GSpinGGP.TraceFormula.Geometric
+import GSpinGGP.TraceFormula.MGeomLinear
 import GSpinGGP.TraceFormula.Lie
 import GSpinGGP.GGP.Triple
 import GSpinGGP.GGP.Germs
@@ -30,10 +31,11 @@ precisely stated statements of the dissertation's own analytic work, by the stro
 * The three analytic statements, the whole analytic content of Thesis Ch. 8–12, are **proved here
   from the interface statements** of the other `TraceFormula/` files:
   - `geomAt_of_hyp` (Thesis Thm 12.2.1 under (HYP)) from `geomAt_near` (`Lie.lean`),
-    `geomAt_away` (`Geometric.lean`), `exists_scusp_cut` (`Scusp.lean`), `mGeom_add` and
-    `mGeom_congr_regularSet` (`MGeom.lean`);
+    `geomAt_away` (`MGeomLinear.lean`), `exists_scusp_cut` (`Scusp.lean`), `mGeom_add`
+    (`MGeomLinear.lean`) and `mGeom_congr_regularSet` (`MGeom.lean`);
   - `prop_11_5_1_ii_ell` (Thesis Prop 7.4.1(ii), restricted to the elliptic set) from
-    `exists_virtual_spectral_ell` and `defect_eq_zero_of_vChar_eq_zero_ell` (`Spectral.lean`);
+    `exists_virtual_spectral_ell` (`Spectral.lean`) and `defect_eq_zero_of_vChar_eq_zero_ell`
+    (`MGeomLinear.lean`);
   - `exists_scusp_ell` (elliptic isolation, BP Cor 5.7.2(i) in χ-equivariant form) from
     `exists_scusp_ell_bp` (`Scusp.lean`).
 * Proved: `centralCharOf` (the central character of a tempered `π` on `A_G(F)`, from Schur),
