@@ -320,6 +320,170 @@ theorem exists_orthFamily_side [FiniteDimensional K V] (hQ : IsNondeg Q) (hj : I
       exact ι_mul_ι_mem_leviUnipSum hs h0 _ (α := γ (a + 1)) (β := γ (2 * n - 1 - a))
         (by rw [ge]; omega) (fun _ => by omega) (hγ _ (by omega)) (hγ _ (by omega)) (hy _) (hy _)
 
+/-- **`dim W'_{μ y'} = dim W̃'_{y'} + dim j(W̃)^⊥`** (`fixedSub_map_eq`; the two summands are
+disjoint as `im j ∩ (im j)^⊥ = 0`). -/
+theorem finrank_fixedSub_map [FiniteDimensional K V] [FiniteDimensional K V'] (hj : IsNondeg Q')
+    (y' : GSpin Q') :
+    finrank K (fixedSub (GSpin.map j hj y')) = finrank K (fixedSub y') +
+      finrank K ((bform Q).orthogonal (LinearMap.range j.toLinearMap)) := by
+  have hd : Disjoint ((fixedSub y').map j.toLinearMap)
+      ((bform Q).orthogonal (LinearMap.range j.toLinearMap)) :=
+    (isCompl_range_orthogonal j hj).disjoint.mono_left (LinearMap.map_le_range)
+  have h := Submodule.finrank_sup_add_finrank_inf_eq ((fixedSub y').map j.toLinearMap)
+    ((bform Q).orthogonal (LinearMap.range j.toLinearMap))
+  rw [disjoint_iff.1 hd, finrank_bot, add_zero,
+    ← (Submodule.equivMapOfInjective _ (injective_of_isNondeg j hj) _).finrank_eq] at h
+  rw [fixedSub_map_eq j hj y', h]
+
+/-- `X` is a nilpotent element of `gspin(V)_y` whose centralizer has at most the minimal dimension
+(the output of `side_regNil_bound`, the input of `exists_nilReg_of_sides`). -/
+abbrev IsSideRegNil [FiniteDimensional K V] (Q : QuadraticForm K V) (y : GSpin Q)
+    (X : CliffordAlgebra Q) : Prop :=
+  X ∈ lieCentralizer (gspin Q) ((y : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) ∧
+    IsNilpotent X ∧
+    finrank K (lieCentralizer (lieCentralizer (gspin Q) ((y : (CliffordAlgebra Q)ˣ) :
+      CliffordAlgebra Q)) X) ≤ finrank K (fixedSub y) / 2 +
+        finrank K ↥(soCent Q (specP Q y : Module.End K V) ⊓ killSub (fixedSub y)) + 1
+
+/-- `side_regNil_bound` for a family of `V` with values in `V'_y`. -/
+theorem side_regNil_bound' [CharZero K] [FiniteDimensional K V] (hQ : IsNondeg Q) (y : GSpin Q)
+    (hc : IsCompl (fixedSub y) ((bform Q).orthogonal (fixedSub y))) {w : ℤ → V} {ν : K} {k : ℕ}
+    (hν : ν ≠ 0) (hw : IsSplitFamily Q w ν k) (hwy : ∀ i, w i ∈ fixedSub y)
+    (hdim : finrank K (fixedSub y) ≤ 2 * k + 2) : IsSideRegNil Q y (regNil Q w ν k) :=
+  side_regNil_bound hQ y hc (w := fun i => ⟨w i, hwy i⟩) hν
+    (fun i i' hi hi' => by rw [bform_comp_subtype]; exact hw i i' hi hi') hdim
+
+/-- `0` is a regular element of a side with `V'_y = 0` (the second case of
+`exists_side_regNil`). -/
+theorem side_zero_bound [CharZero K] [FiniteDimensional K V] (hQ : IsNondeg Q) (y : GSpin Q)
+    (hc : IsCompl (fixedSub y) ((bform Q).orthogonal (fixedSub y)))
+    (h0 : finrank K (fixedSub y) = 0) : IsSideRegNil Q y 0 := by
+  have hXm : (0 : CliffordAlgebra Q) ∈
+      lieCentralizer (gspin Q) ((y : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) :=
+    Submodule.zero_mem (lieCentralizer (gspin Q) _).toSubmodule
+  have h : ∀ a ∈ (fixedSub y), adV Q 0 a ∈ (fixedSub y) := fun a _ => by
+    rw [map_zero]; exact Submodule.zero_mem _
+  have h1 := finrank_lieCentralizer_fixed_le hQ y hc hXm h
+  have h2 := Submodule.finrank_le (soCent (Q.comp (fixedSub y).subtype) ((adV Q 0).restrict h))
+  rw [Module.finrank_linearMap, h0, mul_zero] at h2
+  exact ⟨hXm, IsNilpotent.zero, by omega⟩
+
 end Side
+
+/-! ## A side of `μ t` from a side of `t` -/
+
+section SidePair
+
+variable {F : Type*} [NontriviallyNormedField F] [PAdicField F]
+variable {V : Type*} [AddCommGroup V] [Module F V] [FiniteDimensional F V] {Q : QuadraticForm F V}
+variable {V' : Type*} [AddCommGroup V'] [Module F V'] [FiniteDimensional F V']
+  {Q' : QuadraticForm F V'}
+variable {κ : Type*} [Fintype κ] {b : Basis κ F V} {wt : κ → ℤ} {Fl : IsotropicFlag Q}
+  {j : Q' →qᵢ Q}
+
+/-- **The side of `μ y'` built from a split family of `V'_{y'}`** (`exists_extFamily_side`): a
+regular element `Y` of `gspin(V)_{μ y'}` with `Y − C(j)(regNil w) ∈ leviUnipSum`, in Luo's orbit
+`O_ν` on `V'_{μ y'}` whenever `regNil w` is in `O_ν` on `V'_{y'}` via an anisotropic `d₀`. -/
+theorem exists_side_lift (hQ : IsNondeg Q) (hj : IsNondeg Q') (hs : IsFlagSplitting Fl b wt)
+    (h0 : wtSpan b wt 0 = LinearMap.range j.toLinearMap) {y' : GSpin Q'} {y : GSpin Q}
+    (hy : GSpin.map j hj y' = y) (hc : IsCompl (fixedSub y) ((bform Q).orthogonal (fixedSub y)))
+    {w : ℤ → V'} {ν : F} {k : ℕ} (hν : ν ≠ 0) (hw : IsSplitFamily Q' w ν k)
+    (hwy : ∀ i, w i ∈ fixedSub y') (hdim : finrank F (fixedSub y') ≤ 2 * k + 2) :
+    ∃ Y, IsSideRegNil Q y Y ∧
+      Y - CliffordAlgebra.map j (regNil Q' w ν k) ∈
+        leviUnipSum j b wt Fl ((y : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) ∧
+      ∀ d₀ ∈ fixedSub y', Q' d₀ ≠ 0 → (∀ i : ℤ, |i| ≤ k → bform Q' (w i) d₀ = 0) →
+        finrank F (fixedSub y') = 2 * k + 2 → IsInOrbitNu Q (fixedSub y) ν (adV Q Y) := by
+  subst hy
+  obtain ⟨w₂, hw₂, hmem, heq, hort, hrest⟩ :=
+    exists_extFamily_side (Fl := Fl) hQ hj hs h0 y' hw hwy
+  have hfd : finrank F (fixedSub (GSpin.map j hj y')) =
+      finrank F (fixedSub y') + 2 * Fintype.card {i // 0 < wt i} := by
+    rw [finrank_fixedSub_map hj y', finrank_orthogonal_range_of_wtSpan_zero hQ hs.orth j hj h0]
+  refine ⟨_, side_regNil_bound' hQ _ hc hν hw₂ hmem (by omega), hrest,
+    fun d₀ hd hQd hdw hdim' => ?_⟩
+  refine isInOrbitNu_regNil_of_le hw₂ hν (d₀ := j d₀) (by rw [j.map_app]; exact hQd)
+    (fun i hi => ?_) ((map_mem_fixedSub_map_iff j hj y' d₀).2 hd) (fun i _ => hmem i) (by omega)
+  by_cases hik : |i| ≤ k
+  · rw [heq i hik, bform_isometry]; exact hdw i hik
+  · rw [bform_comm, hort i hik]
+
+/-- **The side of `μ y'` when `V'_{y'} = 0`** (`exists_orthFamily_side`, or `0` if also
+`V'_{μ y'} = 0`). -/
+theorem exists_side_lift_zero (hQ : IsNondeg Q) (hj : IsNondeg Q') (hs : IsFlagSplitting Fl b wt)
+    (h0 : wtSpan b wt 0 = LinearMap.range j.toLinearMap) {y' : GSpin Q'} {y : GSpin Q}
+    (hy : GSpin.map j hj y' = y) (hc : IsCompl (fixedSub y) ((bform Q).orthogonal (fixedSub y)))
+    (hy0 : finrank F (fixedSub y') = 0) {ν : F} (hν : ν ≠ 0) :
+    ∃ Y, IsSideRegNil Q y Y ∧
+      Y ∈ leviUnipSum j b wt Fl ((y : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) ∧
+      (0 < finrank F (fixedSub y) → IsInOrbitNu Q (fixedSub y) ν (adV Q Y)) := by
+  subst hy
+  have hfd : finrank F (fixedSub (GSpin.map j hj y')) = 2 * Fintype.card {i // 0 < wt i} := by
+    rw [finrank_fixedSub_map hj y', finrank_orthogonal_range_of_wtSpan_zero hQ hs.orth j hj h0,
+      hy0, zero_add]
+  rcases Nat.eq_zero_or_pos (Fintype.card {i // 0 < wt i}) with hn | hn
+  · exact ⟨0, side_zero_bound hQ _ hc (by omega), Submodule.zero_mem _, fun h => by omega⟩
+  · obtain ⟨w₂, d₀, hw₂, hmem, hd, hQd, hdw, hrest⟩ :=
+      exists_orthFamily_side (Fl := Fl) hQ hj hs h0 y' hν hn
+    exact ⟨_, side_regNil_bound' hQ _ hc hν hw₂ hmem (by omega), hrest, fun _ =>
+      isInOrbitNu_regNil_of_le hw₂ hν hQd hdw hd (fun i _ => hmem i) (by omega)⟩
+
+/-- **Regular elements of a side of `t` and of `μ t`, in Luo's orbits**: from a split family of
+`V'_{y'}` in `O_ν` (via `d₀`). -/
+theorem exists_side_pair_orbit (hQ : IsNondeg Q) (hj : IsNondeg Q') (hs : IsFlagSplitting Fl b wt)
+    (h0 : wtSpan b wt 0 = LinearMap.range j.toLinearMap) {y' : GSpin Q'} {y : GSpin Q}
+    (hy : GSpin.map j hj y' = y)
+    (hc' : IsCompl (fixedSub y') ((bform Q').orthogonal (fixedSub y')))
+    (hc : IsCompl (fixedSub y) ((bform Q).orthogonal (fixedSub y)))
+    {w : ℤ → V'} {ν : F} {k : ℕ} (hν : ν ≠ 0) (hw : IsSplitFamily Q' w ν k)
+    (hwy : ∀ i, w i ∈ fixedSub y') {d₀ : V'} (hd : d₀ ∈ fixedSub y') (hQd : Q' d₀ ≠ 0)
+    (hdw : ∀ i : ℤ, |i| ≤ k → bform Q' (w i) d₀ = 0)
+    (hdim : finrank F (fixedSub y') = 2 * k + 2) :
+    ∃ X' Y, IsSideRegNil Q' y' X' ∧ IsSideRegNil Q y Y ∧
+      Y - CliffordAlgebra.map j X' ∈
+        leviUnipSum j b wt Fl ((y : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) ∧
+      IsInOrbitNu Q' (fixedSub y') ν (adV Q' X') ∧ IsInOrbitNu Q (fixedSub y) ν (adV Q Y) := by
+  obtain ⟨Y, hY, hYr, hYo⟩ := exists_side_lift hQ hj hs h0 hy hc hν hw hwy hdim.le
+  exact ⟨_, Y, side_regNil_bound' hj y' hc' hν hw hwy hdim.le, hY, hYr,
+    isInOrbitNu_regNil_of_le hw hν hQd hdw hd (fun i _ => hwy i) hdim, hYo d₀ hd hQd hdw hdim⟩
+
+/-- **Regular elements of a side of `t` and of `μ t`, when `V'_{y'} = 0`**, the second in Luo's
+orbit `O_ν` (any `ν ≠ 0`) if `V'_{μ y'} ≠ 0`. -/
+theorem exists_side_pair_zero (hQ : IsNondeg Q) (hj : IsNondeg Q') (hs : IsFlagSplitting Fl b wt)
+    (h0 : wtSpan b wt 0 = LinearMap.range j.toLinearMap) {y' : GSpin Q'} {y : GSpin Q}
+    (hy : GSpin.map j hj y' = y)
+    (hc' : IsCompl (fixedSub y') ((bform Q').orthogonal (fixedSub y')))
+    (hc : IsCompl (fixedSub y) ((bform Q).orthogonal (fixedSub y)))
+    (hy0 : finrank F (fixedSub y') = 0) {ν : F} (hν : ν ≠ 0) :
+    ∃ X' Y, IsSideRegNil Q' y' X' ∧ IsSideRegNil Q y Y ∧
+      Y - CliffordAlgebra.map j X' ∈
+        leviUnipSum j b wt Fl ((y : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) ∧
+      (0 < finrank F (fixedSub y) → IsInOrbitNu Q (fixedSub y) ν (adV Q Y)) := by
+  obtain ⟨Y, hY, hYr, hYo⟩ := exists_side_lift_zero hQ hj hs h0 hy hc hy0 hν
+  exact ⟨0, Y, side_zero_bound hj y' hc' hy0, hY, by rwa [map_zero, sub_zero], hYo⟩
+
+/-- **Regular elements of a side of `t` and of `μ t`** for `V'_{y'}` quasi-split
+(`exists_isSplitFamily_of_quasiSplit`, `exists_side_pair_zero`). -/
+theorem exists_side_pair (hQ : IsNondeg Q) (hj : IsNondeg Q') (hs : IsFlagSplitting Fl b wt)
+    (h0 : wtSpan b wt 0 = LinearMap.range j.toLinearMap) {y' : GSpin Q'} {y : GSpin Q}
+    (hy : GSpin.map j hj y' = y)
+    (hc' : IsCompl (fixedSub y') ((bform Q').orthogonal (fixedSub y')))
+    (hc : IsCompl (fixedSub y) ((bform Q).orthogonal (fixedSub y)))
+    (hqs : IsQuasiSplitQF (Q'.comp (fixedSub y').subtype)) :
+    ∃ X' Y, IsSideRegNil Q' y' X' ∧ IsSideRegNil Q y Y ∧
+      Y - CliffordAlgebra.map j X' ∈
+        leviUnipSum j b wt Fl ((y : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) := by
+  have hQA : IsNondeg (Q'.comp (fixedSub y').subtype) := isNondeg_comp_subtype_of_isCompl hc'
+  by_cases hpos : 0 < finrank F (fixedSub y')
+  · obtain ⟨w, ν, k, hν, hw, hdim⟩ := exists_isSplitFamily_of_quasiSplit hQA hqs hpos
+    have hw' : IsSplitFamily Q' (fun i => (w i : V')) ν k := fun i i' hi hi' =>
+      (bform_comp_subtype _ _ _ _).symm.trans (hw i i' hi hi')
+    obtain ⟨Y, hY, hYr, -⟩ := exists_side_lift hQ hj hs h0 hy hc hν hw' (fun i => (w i).property) hdim
+    exact ⟨_, Y, side_regNil_bound' hj y' hc' hν hw' (fun i => (w i).property) hdim, hY, hYr⟩
+  · obtain ⟨X', Y, h1, h2, h3, -⟩ :=
+      exists_side_pair_zero hQ hj hs h0 hy hc' hc (by omega) (one_ne_zero (α := F))
+    exact ⟨X', Y, h1, h2, h3⟩
+
+end SidePair
 
 end GSpinGGP
