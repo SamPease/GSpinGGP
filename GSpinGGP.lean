@@ -382,6 +382,7 @@ import GSpinGGP.TraceFormula.DescentClassMatch
 import GSpinGGP.TraceFormula.DescentMGeom
 import GSpinGGP.TraceFormula.MGeomGluing
 import GSpinGGP.TraceFormula.DescentLimit
+import GSpinGGP.TraceFormula.DescentQC
 import GSpinGGP.TraceFormula.HypPlaneSoW
 import GSpinGGP.TraceFormula.Spine
 import GSpinGGP.TraceFormula
