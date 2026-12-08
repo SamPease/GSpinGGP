@@ -466,6 +466,7 @@ import GSpinGGP.Sanity.HilbertTraceAudit
 import GSpinGGP.Sanity.LieRepresentationsAudit
 import GSpinGGP.Sanity.LocalAnalysisAudit
 import GSpinGGP.Sanity.StatementInvariance
+import GSpinGGP.Sanity.TxHarmonicAudit
 import GSpinGGP.TraceFormula.AGExpChart
 import GSpinGGP.TraceFormula.AGExpHaar
 import GSpinGGP.TraceFormula.ThetaExp
