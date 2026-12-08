@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.Foundations.FourierSelfDual
 import GSpinGGP.Foundations.LieIdealSum
 import GSpinGGP.TraceFormula.JHatCentralRestrict
+import GSpinGGP.TraceFormula.SelfDualProd
 
 /-!
 # Orbit measures on a sum of two commuting ideals
@@ -17,7 +18,6 @@ measure of `O₁ + O₂` is the image of the product of the orbit measures of `O
 
 * `kirillovForm_compl₁₂_nondegenerate`: the Kirillov form `b(·, [X, ·])` of an invariant
   nondegenerate form is nondegenerate on a complement of `𝔤_X`;
-* `selfDualMeasure_eq_map_prod`: self-dual measures of an orthogonal sum are products;
 * `IsOrbitMeasure.sigmaFinite`: orbit measures are σ-finite;
 * `IsIdealSum.exists_nhds_orbitMap_add`: `e^{Y₁+Y₂}(X₁+X₂)e^{-(Y₁+Y₂)} =
   e^{Y₁}X₁e^{-Y₁} + e^{Y₂}X₂e^{-Y₂}` for `Yᵢ` near `0`;
@@ -91,66 +91,6 @@ theorem kirillovForm_compl₁₂_nondegenerate {𝔤 : LieSubalgebra F A}
     exact hC0 Z (congrArg Subtype.val (hnd.2 _ hall))
 
 end Kirillov
-
-section SelfDualProd
-
-variable [PAdicField F]
-
-/-- For a nondegenerate form, `selfDualMeasure` is self-dual (it exists, `exists_isSelfDual`). -/
-theorem isSelfDual_selfDualMeasure {V : Type*} [AddCommGroup V] [Module F V]
-    [FiniteDimensional F V] [TopologicalSpace V] [IsModuleTopology F V] [MeasurableSpace V]
-    [BorelSpace V] {B : LinearMap.BilinForm F V} (hB : B.Nondegenerate) (ψ : NontrivialAddChar F) :
-    IsSelfDual (selfDualMeasure B ψ) B ψ := by
-  have h := exists_isSelfDual B hB ψ
-  unfold selfDualMeasure
-  rw [dite_eq_left_of_eq_true (eq_true h)]
-  exact h.choose_spec
-
-/-- **Self-dual measures of an orthogonal sum**: if `e : V₁ × V₂ ≃ V` carries `B₁ ⊕ B₂` to `B`,
-with `B₁`, `B₂` nondegenerate, the self-dual measure of `B` is the image of the product of those
-of `B₁` and `B₂` (`isSelfDual_prod`, uniqueness `isSelfDual_unique`). -/
-theorem selfDualMeasure_eq_map_prod {V₁ V₂ V : Type*}
-    [AddCommGroup V₁] [Module F V₁] [FiniteDimensional F V₁] [TopologicalSpace V₁]
-    [IsModuleTopology F V₁] [MeasurableSpace V₁] [BorelSpace V₁]
-    [AddCommGroup V₂] [Module F V₂] [FiniteDimensional F V₂] [TopologicalSpace V₂]
-    [IsModuleTopology F V₂] [MeasurableSpace V₂] [BorelSpace V₂]
-    [AddCommGroup V] [Module F V] [FiniteDimensional F V] [TopologicalSpace V]
-    [IsModuleTopology F V] [MeasurableSpace V] [BorelSpace V]
-    (e : (V₁ × V₂) ≃ₗ[F] V) {B₁ : LinearMap.BilinForm F V₁} {B₂ : LinearMap.BilinForm F V₂}
-    {B : LinearMap.BilinForm F V} (hB : ∀ u v, B (e u) (e v) = B₁ u.1 v.1 + B₂ u.2 v.2)
-    (hB₁ : B₁.Nondegenerate) (hB₂ : B₂.Nondegenerate) (ψ : NontrivialAddChar F) :
-    selfDualMeasure B ψ = ((selfDualMeasure B₁ ψ).prod (selfDualMeasure B₂ ψ)).map e := by
-  haveI := secondCountableTopology_of_finiteDimensional F V₁
-  haveI := secondCountableTopology_of_finiteDimensional F V₂
-  haveI := IsModuleTopology.isTopologicalAddGroup F V₁
-  haveI := IsModuleTopology.isTopologicalAddGroup F V₂
-  haveI := IsModuleTopology.isTopologicalAddGroup F V
-  have hprod := isSelfDual_prod hB₁ hB₂ (isSelfDual_selfDualMeasure hB₁ ψ)
-    (isSelfDual_selfDualMeasure hB₂ ψ)
-  have hc : Continuous e := IsModuleTopology.continuous_of_linearMap e.toLinearMap
-  have hc' : Continuous e.symm := IsModuleTopology.continuous_of_linearMap e.symm.toLinearMap
-  have hmap := IsSelfDual.map e hc hc' (B := LinearMap.BilinForm.prod B₁ B₂) (B' := B)
-    (fun u v => by rw [hB, LinearMap.BilinForm.prod_apply]) hprod
-  have hB' : B.Nondegenerate := by
-    have hpnd : (LinearMap.BilinForm.prod B₁ B₂).Nondegenerate := by
-      refine ⟨fun u hu => Prod.ext (hB₁.1 _ fun y => ?_) (hB₂.1 _ fun y => ?_),
-        fun v hv => Prod.ext (hB₁.2 _ fun x => ?_) (hB₂.2 _ fun x => ?_)⟩
-      · simpa [LinearMap.BilinForm.prod_apply] using hu (y, 0)
-      · simpa [LinearMap.BilinForm.prod_apply] using hu (0, y)
-      · simpa [LinearMap.BilinForm.prod_apply] using hv (x, 0)
-      · simpa [LinearMap.BilinForm.prod_apply] using hv (0, x)
-    refine ⟨fun x hx => ?_, fun y hy => ?_⟩
-    · have := hpnd.1 (e.symm x) fun v => by
-        rw [LinearMap.BilinForm.prod_apply, ← hB, LinearEquiv.apply_symm_apply]
-        exact hx _
-      simpa using congrArg e this
-    · have := hpnd.2 (e.symm y) fun u => by
-        rw [LinearMap.BilinForm.prod_apply, ← hB, LinearEquiv.apply_symm_apply]
-        exact hy _
-      simpa using congrArg e this
-  exact isSelfDual_unique (isSelfDual_selfDualMeasure hB' ψ) hmap
-
-end SelfDualProd
 
 section OrbitMeasure
 
@@ -520,13 +460,11 @@ theorem exists_nhds_measure_image_prod {b : LinearMap.BilinForm F A} {ψ : Nontr
     hinv X.1 hC₁
   have hnd₂ := kirillovForm_compl₁₂_nondegenerate (h.restrictForm_nondegenerate_right horth hnd)
     hinv X.2 hC₂
-  have hsd := selfDualMeasure_eq_map_prod eC
-    (B₁ := (kirillovForm 𝔪₁ b X.1).compl₁₂ C₁.subtype C₁.subtype)
-    (B₂ := (kirillovForm 𝔪₂ b X.2).compl₁₂ C₂.subtype C₂.subtype)
+  have hsd := selfDualMeasure_eq_map_prod hnd₁ hnd₂ eC heCc heCc'
     (B := (kirillovForm 𝔥 b (h.sumEquiv X)).compl₁₂ C₀.subtype C₀.subtype)
     (fun u v => h.kirillovForm_sumEquiv horth X ((u.1 : ↥𝔪₁), (u.2 : ↥𝔪₂))
-      ((v.1 : ↥𝔪₁), (v.2 : ↥𝔪₂))) hnd₁ hnd₂ ψ
-  haveI := (isSelfDual_selfDualMeasure hnd₂ ψ).1
+      ((v.1 : ↥𝔪₁), (v.2 : ↥𝔪₂))) ψ
+  haveI := (isSelfDual_selfDualMeasure (exists_isSelfDual _ hnd₂ ψ)).1
   -- the product chart
   have hset : h.sumEquiv ''
       ((Subtype.val ⁻¹' ((fun Y : ↥C₁ ↦ orbitMap F (X.1 : A) ((Y : ↥𝔪₁) : A)) '' S₁)) ×ˢ
