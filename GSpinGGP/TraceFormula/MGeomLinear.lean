@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.TraceFormula.DescentGlue
 import GSpinGGP.TraceFormula.Geometric
+import GSpinGGP.TraceFormula.GoodNhdAwayH
 
 /-!
 # The limit `m_geom` and its linearity, and what rests on them
