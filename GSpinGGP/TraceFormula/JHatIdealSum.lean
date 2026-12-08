@@ -133,48 +133,20 @@ variable [PAdicField F] [Module.Finite F A] [TopologicalSpace A] [IsModuleTopolo
   {b : LinearMap.BilinForm F A} {ψ : NontrivialAddChar F}
 
 omit h in
-/-- The chosen orbit measure is an orbit measure when one exists. -/
+/-- The chosen orbit measure is an orbit measure when one exists
+(alias for `GSpinGGP.isOrbitMeasure_orbitMeasure_of_exists`). -/
 theorem isOrbitMeasure_orbitMeasure_of_exists {G : Subgroup Aˣ} {𝔤 : LieSubalgebra F A}
     {O : NilOrbit G 𝔤} (hμ : ∃ μ, IsOrbitMeasure G 𝔤 b ψ O μ) :
-    IsOrbitMeasure G 𝔤 b ψ O (orbitMeasure G 𝔤 b ψ O) := by
-  unfold orbitMeasure; rw [dite_eq_left hμ]; exact hμ.choose_spec
+    IsOrbitMeasure G 𝔤 b ψ O (orbitMeasure G 𝔤 b ψ O) :=
+  GSpinGGP.isOrbitMeasure_orbitMeasure_of_exists hμ
 
 omit h in
-/-- The chosen representative of `f ↦ μ_O(f̂)` represents it when one exists. -/
+/-- The chosen representative of `f ↦ μ_O(f̂)` represents it when one exists
+(alias for `GSpinGGP.isJHat_choose_of_exists`). -/
 theorem isJHat_choose_of_exists {G : Subgroup Aˣ} {𝔤 : LieSubalgebra F A}
     {O : NilOrbit G 𝔤} (hj : ∃ j, IsJHat G 𝔤 b ψ O j) :
-    IsJHat G 𝔤 b ψ O (fun X : ↥𝔤 => jHat G 𝔤 b ψ O (X : A)) := by
-  have e : (fun X : ↥𝔤 => jHat G 𝔤 b ψ O (X : A)) = hj.choose := funext fun X => by
-    simp only [jHat, dite_eq_left hj, X.2, ↓reduceDIte]
-  rw [e]; exact hj.choose_spec
-
-/-- **Orbit measures on the first summand are σ-finite** (`IsOrbitMeasure.sigmaFinite`), given the
-local surjectivity of the orbit charts on `𝔥` (which passes to `𝔪₁`,
-`eventually_conj_eq_orbitMap_of_commute_in`). -/
-theorem sigmaFinite_of_isOrbitMeasure_left
-    (hsurj : ∀ X : ↥𝔥, ∀ C : Submodule F ↥𝔥,
-      IsCompl C (LinearMap.ker (LieAlgebra.ad F ↥𝔥 X)) → ∀ U ∈ 𝓝 (0 : A),
-      ∀ᶠ k : ↥G in 𝓝 1, ∃ Y : ↥C, ((Y : ↥𝔥) : A) ∈ U ∧
-        ((k : Aˣ) : A) * (X : A) * (((k : Aˣ)⁻¹ : Aˣ) : A) = orbitMap F (X : A) ((Y : ↥𝔥) : A))
-    {O₁ : NilOrbit G 𝔪₁} {μ₁ : Measure ↥𝔪₁} (hμ₁ : IsOrbitMeasure G 𝔪₁ b ψ O₁ μ₁) :
-    SigmaFinite μ₁ := by
-  haveI := t2Space_of_moduleTopology F A
-  set X₁ : ↥𝔪₁ := ⟨(Quotient.out O₁).1, (Quotient.out O₁).2.1⟩
-  have hX₁ : X₁ ∈ nilOrbitSet O₁ := ⟨(Quotient.out O₁).2.2, Quotient.out_eq O₁⟩
-  obtain ⟨C₁, hC₁⟩ := Submodule.exists_isCompl (LinearMap.ker (LieAlgebra.ad F ↥𝔪₁ X₁))
-  exact IsOrbitMeasure.sigmaFinite h.conj₁ hX₁ hC₁.symm (fun U hU =>
-    eventually_conj_eq_orbitMap_of_commute_in (𝔷 := 𝔪₂.toSubmodule) (by rw [h.sum, sup_comm])
-      (fun Z hZ a ha => (h.commute₁₂ ha hZ).symm) h.le₁ hsurj X₁ C₁ hC₁.symm hU) hμ₁
-
-/-- `sigmaFinite_of_isOrbitMeasure_left` for the second summand. -/
-theorem sigmaFinite_of_isOrbitMeasure_right
-    (hsurj : ∀ X : ↥𝔥, ∀ C : Submodule F ↥𝔥,
-      IsCompl C (LinearMap.ker (LieAlgebra.ad F ↥𝔥 X)) → ∀ U ∈ 𝓝 (0 : A),
-      ∀ᶠ k : ↥G in 𝓝 1, ∃ Y : ↥C, ((Y : ↥𝔥) : A) ∈ U ∧
-        ((k : Aˣ) : A) * (X : A) * (((k : Aˣ)⁻¹ : Aˣ) : A) = orbitMap F (X : A) ((Y : ↥𝔥) : A))
-    {O₂ : NilOrbit G 𝔪₂} {μ₂ : Measure ↥𝔪₂} (hμ₂ : IsOrbitMeasure G 𝔪₂ b ψ O₂ μ₂) :
-    SigmaFinite μ₂ :=
-  h.symm.sigmaFinite_of_isOrbitMeasure_left hsurj hμ₂
+    IsJHat G 𝔤 b ψ O (fun X : ↥𝔤 => jHat G 𝔤 b ψ O (X : A)) :=
+  GSpinGGP.isJHat_choose_of_exists hj
 
 /-- **`μ_{O₁+O₂}((f₁ ⊗ f₂)^) = μ_{O₁}(f̂₁) μ_{O₂}(f̂₂)`**: the orbit measure of `O₁ + O₂` is the
 image of the product of those of `O₁` and `O₂` (`isOrbitMeasure_eq_map_prod`), and the Fourier
@@ -208,36 +180,6 @@ theorem integral_fourierLie_orbitMeasure_tensor
   exact fourierLie_eq_mul_of_sup_eq h.sum h.disj (h.coe_sumEquiv_apply) horth
     (h.restrictForm_nondegenerate_left horth hnd) (h.restrictForm_nondegenerate_right horth hnd)
     ψ hf p
-
-/-- `(Y₁, Y₂) ↦ Y₁ + Y₂` as a homeomorphism `𝔪₁ × 𝔪₂ ≃ 𝔥`. -/
-def sumHomeomorph : (↥𝔪₁ × ↥𝔪₂) ≃ₜ ↥𝔥 where
-  toEquiv := h.sumEquiv.toEquiv
-  continuous_toFun := by
-    haveI := t2Space_of_moduleTopology F A
-    haveI := isTopologicalRing_of_moduleTopology F A
-    haveI := isModuleTopology_lieSubalgebra 𝔪₁
-    haveI := isModuleTopology_lieSubalgebra 𝔪₂
-    haveI := isModuleTopology_lieSubalgebra 𝔥
-    haveI := isTopologicalAddGroup_lieSubalgebra 𝔥
-    obtain ⟨_, _, _, _, _⟩ := lieSubalgebra_topology 𝔪₁
-    obtain ⟨_, _, _, _, _⟩ := lieSubalgebra_topology 𝔪₂
-    exact IsModuleTopology.continuous_of_linearMap h.sumEquiv.toLinearMap
-  continuous_invFun := by
-    haveI := t2Space_of_moduleTopology F A
-    haveI := isTopologicalRing_of_moduleTopology F A
-    haveI := isModuleTopology_lieSubalgebra 𝔪₁
-    haveI := isModuleTopology_lieSubalgebra 𝔪₂
-    haveI := isModuleTopology_lieSubalgebra 𝔥
-    haveI := isTopologicalAddGroup_lieSubalgebra 𝔪₁
-    haveI := isTopologicalAddGroup_lieSubalgebra 𝔪₂
-    obtain ⟨_, _, _, _, _⟩ := lieSubalgebra_topology 𝔪₁
-    obtain ⟨_, _, _, _, _⟩ := lieSubalgebra_topology 𝔪₂
-    exact IsModuleTopology.continuous_of_linearMap h.sumEquiv.symm.toLinearMap
-
-@[simp] theorem coe_sumHomeomorph : (h.sumHomeomorph : ↥𝔪₁ × ↥𝔪₂ → ↥𝔥) = h.sumEquiv := rfl
-
-@[simp] theorem coe_sumHomeomorph_symm :
-    (h.sumHomeomorph.symm : ↥𝔥 → ↥𝔪₁ × ↥𝔪₂) = h.sumEquiv.symm := rfl
 
 /-- `Y₁ + Y₂ ↦ f₁(Y₁) f₂(Y₂)` is a test function on `𝔥` if `f₁` and `f₂` are. -/
 theorem isTestFn_tensor {f₁ : ↥𝔪₁ → ℂ} {f₂ : ↥𝔪₂ → ℂ} (hf₁ : IsTestFn f₁) (hf₂ : IsTestFn f₂) :

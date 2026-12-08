@@ -188,6 +188,25 @@ theorem commute_of_restrict (h : IsCompl U U') (hXU : Set.MapsTo X U U)
 
 end Split
 
+/-- `dim so(⊤)_{N|⊤} = dim so(V)_N`. -/
+theorem finrank_soCent_top {K : Type*} [Field K] [Invertible (2 : K)]
+    {U : Type*} [AddCommGroup U] [Module K U] [FiniteDimensional K U]
+    {Q : QuadraticForm K U} (N : Module.End K U)
+    (hNU : ∀ u ∈ (⊤ : Submodule K U), N u ∈ (⊤ : Submodule K U)) :
+    finrank K ↥(soCent (Q.comp (⊤ : Submodule K U).subtype) (N.restrict hNU)) =
+      finrank K ↥(soCent Q N) := by
+  have horth : ∀ u ∈ (⊤ : Submodule K U), ∀ w ∈ (⊥ : Submodule K U), bform Q u w = 0 :=
+    fun u _ w hw => by rw [(Submodule.mem_bot K).mp hw, map_zero]
+  have h := finrank_soCent_eq_add horth isCompl_top_bot (X := N) (fun u _ => trivial)
+    (fun u hu => by rw [(Submodule.mem_bot K).mp hu, map_zero]; exact zero_mem _)
+    (fun _ _ u _ => trivial)
+    (fun M _ u hu => by rw [(Submodule.mem_bot K).mp hu, map_zero]; exact zero_mem _)
+  have h0 : finrank K ↥(soCent (Q.comp (⊥ : Submodule K U).subtype)
+      (N.restrict (fun u hu => by rw [(Submodule.mem_bot K).mp hu, map_zero]; exact zero_mem _ :
+        ∀ u ∈ (⊥ : Submodule K U), N u ∈ (⊥ : Submodule K U)))) = 0 :=
+    finrank_zero_of_subsingleton
+  rw [h, h0, add_zero]
+
 section Small
 
 variable {K : Type*} [Field K] [Invertible (2 : K)]

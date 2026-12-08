@@ -6,6 +6,7 @@ import GSpinGGP.TraceFormula.CThetaTransport
 import GSpinGGP.TraceFormula.HypPlaneQuot
 import GSpinGGP.TraceFormula.SOVGermUnique
 import GSpinGGP.TraceFormula.HypPlaneSliceNbhd
+import GSpinGGP.TraceFormula.LieZeroFactors
 
 /-!
 # The slice `0 ⊕ so_Cliff(V)` and `(SO(V), so(V))`
@@ -44,6 +45,12 @@ def lieSliceV : LieSubalgebra F d.ambient where
     rw [Ring.lie_def]; show X.1 * Y.1 - Y.1 * X.1 = 0; rw [hX.2, hY.2, mul_zero, sub_self]⟩
 
 theorem mem_lieSliceV {Y : d.ambient} : Y ∈ d.lieSliceV ↔ Y ∈ d.lieZero ∧ Y.1 = 0 := Iff.rfl
+
+/-- `d.lieSliceV` and `d.lieSoV` are extensionally equal Lie subalgebras of `d.ambient`. -/
+theorem lieSliceV_eq_lieSoV : d.lieSliceV = d.lieSoV := by
+  ext Y
+  simp only [mem_lieSliceV, mem_lieSoV]
+  exact ⟨fun ⟨h0, h1⟩ => ⟨h1, h0.2⟩, fun ⟨h1, h2⟩ => ⟨⟨h1 ▸ zero_mem _, h2⟩, h1⟩⟩
 
 theorem lieSliceV_le_lieZero : d.lieSliceV ≤ d.lieZero := fun _ h => h.1
 

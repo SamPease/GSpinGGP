@@ -18,8 +18,8 @@ import GSpinGGP.GGP.CentralizerRank
 
 * `lieGrpCentralizer_zero_eq`: `Z_G(0) = G`;
 * `exists_gspin_conj_of_finrank_lieCentralizer_soSub_eq`: for `dim V` odd, two regular nilpotent
-  elements of `so(V)` are conjugate under `GSpin(V)(F)` (one Jordan block, Witt's theorem, and
-  `GSpin(V)(F) → SO(V)(F)` onto);
+  elements of `so(V)` are conjugate under `GSpin(V)(F)` (one Jordan block, chain-basis Gram
+  determinant, and `GSpin(V)(F) → SO(V)(F)` onto);
 * `GGPData.lieRank_lieSoW`, `GGPData.lieRank_lieSoV`: `rank so(U) = ⌊dim U/2⌋`;
 * `GGPData.nilReg_lieOdd_subsingleton`: the odd factor has at most one regular nilpotent
   `G(F)`-orbit.
@@ -35,20 +35,17 @@ set_option linter.unusedSectionVars false
 
 namespace GSpinGGP
 
-/-- `Z_G(0) = G`. -/
-@[simp] theorem lieGrpCentralizer_zero_eq {A : Type*} [Ring A] (G : Subgroup Aˣ) :
-    lieGrpCentralizer G (0 : A) = G := by
-  ext u
-  exact ⟨fun h => h.1, fun h => ⟨h, by rw [mul_zero, zero_mul]⟩⟩
+/-- `Z_G(0) = G` (alias for `lieGrpCentralizer_zero`). -/
+theorem lieGrpCentralizer_zero_eq {A : Type*} [Ring A] (G : Subgroup Aˣ) :
+    lieGrpCentralizer G (0 : A) = G :=
+  lieGrpCentralizer_zero G
 
 section OddRegular
 
-variable {F : Type*} [NontriviallyNormedField F] [PAdicField F]
-  {V : Type*} [AddCommGroup V] [Module F V] [FiniteDimensional F V]
-
 /-- `dim so(V)_{adV N} = dim so_Cliff(V)_N` for `N ∈ so_Cliff(V)`
 (`finrank_lieCentralizer_lieCentralizer_soSub` at `X = 0`). -/
-theorem finrank_soCent_adV_eq_finrank_lieCentralizer_soSub {Q : QuadraticForm F V}
+theorem finrank_soCent_adV_eq_finrank_lieCentralizer_soSub {F : Type*} [Field F] [Invertible (2 : F)]
+    {V : Type*} [AddCommGroup V] [Module F V] [FiniteDimensional F V] {Q : QuadraticForm F V}
     (hQ : IsNondeg Q) {N : CliffordAlgebra Q} (hN : N ∈ soSub Q) :
     finrank F ↥(soCent Q (adV Q N)) = finrank F ↥(lieCentralizer (soSub Q) N) := by
   have h := finrank_lieCentralizer_lieCentralizer_soSub hQ (zero_mem (soSub Q)) hN
@@ -57,6 +54,9 @@ theorem finrank_soCent_adV_eq_finrank_lieCentralizer_soSub {Q : QuadraticForm F 
   intro M hM
   rw [mem_soCent] at hM ⊢
   exact ⟨hM.1, by rw [map_zero, mul_zero, zero_mul]⟩
+
+variable {F : Type*} [NontriviallyNormedField F] [PAdicField F]
+  {V : Type*} [AddCommGroup V] [Module F V] [FiniteDimensional F V]
 
 /-- **Two regular nilpotent elements of `so(V)`, `dim V` odd, are `GSpin(V)(F)`-conjugate**:
 a nilpotent `N ∈ so(V)` with `dim so(V)_N = ⌊dim V/2⌋` is a single Jordan block, two such are
@@ -94,7 +94,9 @@ end OddRegular
 
 namespace GGPData
 
-variable {F : Type} [NontriviallyNormedField F] [PAdicField F] (d : GGPData F)
+section LocalField
+
+variable {F : Type} [NontriviallyNormedField F] [LocalField F] (d : GGPData F)
 
 /-! ## The two factors -/
 
@@ -134,6 +136,11 @@ theorem conj_eq_prod (g : ↥d.G) (Z : d.ambient) :
   conv_lhs => rw [← d.pair_fst_snd g]
   exact d.pair_conj _ _ Z
 
+/-- `so(W) × 0` and `0 × so(V)` annihilate each other in `C(W) × C(V)`. -/
+theorem mul_eq_zero_of_mem_lieSoW_of_mem_lieSoV {a c : d.ambient} (ha : a ∈ d.lieSoW)
+    (hc : c ∈ d.lieSoV) : a * c = 0 ∧ c * a = 0 :=
+  ⟨Prod.ext (by simp [hc.1]) (by simp [ha.2]), Prod.ext (by simp [hc.1]) (by simp [ha.2])⟩
+
 /-- **`𝔤⁰ = so(W) × 0 ⊕ 0 × so(V)`**, a sum of two ideals annihilating each other in
 `C(W) × C(V)`, on which `G = GSpin(W) × GSpin(V)` acts independently (Thesis §5.2). -/
 theorem isIdealSum_lieSoW_lieSoV : IsIdealSum d.G d.lieZero d.lieSoW d.lieSoV :=
@@ -151,8 +158,8 @@ theorem isIdealSum_lieSoW_lieSoV : IsIdealSum d.G d.lieZero d.lieSoW d.lieSoV :=
     rw [Submodule.disjoint_def]
     rintro X ⟨-, e₂⟩ ⟨e₁, -⟩
     exact Prod.ext e₁ e₂)
-  (mul₁₂ := fun a ha c hc => Prod.ext (by simp [hc.1]) (by simp [ha.2]))
-  (mul₂₁ := fun a ha c hc => Prod.ext (by simp [hc.1]) (by simp [ha.2]))
+  (mul₁₂ := fun _ ha _ hc => (d.mul_eq_zero_of_mem_lieSoW_of_mem_lieSoV ha hc).1)
+  (mul₂₁ := fun _ ha _ hc => (d.mul_eq_zero_of_mem_lieSoW_of_mem_lieSoV ha hc).2)
   (conj₁ := fun g hg Y hY => by
     rw [d.conj_eq_prod ⟨g, hg⟩]
     exact ⟨conj_mem_soSub _ hY.1, by simp [hY.2]⟩)
@@ -269,6 +276,12 @@ theorem lieRank_lieSoV : lieRank d.lieSoV = finrank F d.V / 2 := by
 
 /-! ## The regular nilpotent orbit of the odd factor -/
 
+end LocalField
+
+section PAdic
+
+variable {F : Type} [NontriviallyNormedField F] [PAdicField F] (d : GGPData F)
+
 /-- At most one regular nilpotent `G(F)`-orbit in `so(W) × 0` when `dim W` is odd. -/
 theorem nilReg_lieSoW_subsingleton (hodd : Odd d.m) : (NilReg d.G d.lieSoW).Subsingleton := by
   intro O₁ h₁ O₂ h₂
@@ -329,6 +342,8 @@ theorem nilReg_lieOdd_subsingleton_zero :
     (NilReg (lieGrpCentralizer d.G 0) d.lieOdd).Subsingleton := by
   rw [lieGrpCentralizer_zero_eq]
   exact d.nilReg_lieOdd_subsingleton
+
+end PAdic
 
 end GGPData
 
