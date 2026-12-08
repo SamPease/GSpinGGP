@@ -133,9 +133,9 @@ theorem exists_isJHat_right
       hj.1.comp h.sumHomeomorph.continuous.continuousOn fun _ hp => hp
     refine (continuousAt_const.mul (continuousAt_setIntegral_prod_right hR hΦc hKk hKm
       fun x hx => ?_)).continuousWithinAt
-    show IsRegularSS 𝔥 ((h.sumEquiv (x, y₀) : ↥𝔥) : A)
+    change IsRegularSS 𝔥 ((h.sumEquiv (x, y₀) : ↥𝔥) : A)
     rw [h.coe_sumEquiv_apply]
-    exact h.isRegularSS_add x.2 y₀.2 (hV₁reg (hKV hx)) hy₀
+    exact h.isRegularSS_add x.property y₀.property (hV₁reg (hKV hx)) hy₀
   · -- local integrability
     exact (hΦ.setIntegral_prod_right hKk hKm).smul c
   · -- the defining identity
