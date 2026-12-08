@@ -892,6 +892,95 @@ theorem hasGermExpansionLie_pureTensorLie (ψ : NontrivialAddChar F) (θW : ↥L
 
 end Expansion
 
+/-! ## Tensors of quasi-characters and their germs -/
+
+section QuasiCharacter
+
+/-- The components of a regular semisimple element of `𝔤` are regular semisimple in `so(W)` and
+`so(V)` (`isRegularSS_comp_of_isRegularSS` at `X = 0`). -/
+theorem isRegularSS_comp_of_mem_regularSetLie {Y : L.Amb} (hY : Y ∈ regularSetLie L.lie) :
+    L.ofW (L.fstA Y) ∈ regularSetLie L.soW ∧ L.ofV (L.sndA Y) ∈ regularSetLie L.soV := by
+  have hY0 : Y ∈ lieCentralizer L.lie 0 := by rw [lieCentralizer_zero]; exact hY.1
+  have hYr0 : IsRegularSS (lieCentralizer L.lie 0) Y := by rw [lieCentralizer_zero]; exact hY.2
+  have h := L.isRegularSS_comp_of_isRegularSS hY0 hYr0
+  have eW : L.compW 0 = 0 := map_zero L.fstA
+  have eV : L.compV 0 = 0 := map_zero L.sndA
+  rw [eW, lieCentralizer_zero, eV, lieCentralizer_zero] at h
+  exact ⟨⟨hY.1.1, h.1⟩, ⟨hY.1.2, h.2⟩⟩
+
+/-- **`θ_W ⊗ θ_V` is a quasi-character on `𝔤(F)`** when `θ_W` and `θ_V` are quasi-characters on
+`so(W)(F)` and `so(V)(F)` (Beuzart-Plessis, Astérisque 418, §4.1, for the product
+`Ḡ = SO(W) × SO(V)`): invariance is checked factorwise and the local expansions are
+`hasGermExpansionLie_pureTensorLie`. Hypotheses: at every semisimple `X ∈ 𝔤(F)`, the regular
+semisimple sets of `so(W)_{X_W}` and `so(V)_{X_V}` are open and every nilpotent orbit of `𝔤_X`
+carries an orbit measure and a representative of `f ↦ μ_O(f̂)`. -/
+theorem isLieQuasiCharacter_pureTensorLie (ψ : NontrivialAddChar F) {θW : ↥L.soW → ℂ}
+    {θV : ↥L.soV → ℂ} (hθW : IsLieQuasiCharacter L.SOW L.soW L.bW ψ θW)
+    (hθV : IsLieQuasiCharacter L.SOV L.soV L.bV ψ θV)
+    (hopenW : ∀ Y : L.EndW, Y ∈ L.soW → IsSS F Y →
+      IsOpen {Z : ↥(lieCentralizer L.soW Y) | IsRegularSS (lieCentralizer L.soW Y) (Z : L.EndW)})
+    (hopenV : ∀ Y : L.EndV, Y ∈ L.soV → IsSS F Y →
+      IsOpen {Z : ↥(lieCentralizer L.soV Y) | IsRegularSS (lieCentralizer L.soV Y) (Z : L.EndV)})
+    (hJ : ∀ X : L.Amb, X ∈ L.lie → IsSS F X →
+      ∀ O : NilOrbit (lieGrpCentralizer L.Gbar X) (lieCentralizer L.lie X),
+      (∃ μ, IsOrbitMeasure (lieGrpCentralizer L.Gbar X) (lieCentralizer L.lie X) L.traceForm ψ O
+        μ) ∧ ∃ j, IsJHat (lieGrpCentralizer L.Gbar X) (lieCentralizer L.lie X) L.traceForm ψ O j) :
+    IsLieQuasiCharacter L.Gbar L.lie L.traceForm ψ (L.pureTensorLie θW θV) := by
+  refine ⟨fun g hg Y Z hY hZ => ?_, fun X hX => ?_⟩
+  · have hreg := L.isRegularSS_comp_of_mem_regularSetLie hY
+    change θW (L.soProdEquiv.symm Z).1 * θV (L.soProdEquiv.symm Z).2 =
+      θW (L.soProdEquiv.symm Y).1 * θV (L.soProdEquiv.symm Y).2
+    congr 1
+    · refine hθW.1 (L.unitFst g) hg.1 _ _ hreg.1 ?_
+      rw [soProdEquiv_symm_fst, soProdEquiv_symm_fst, hZ]
+      change L.fstA (_ * _ * _) = _
+      rw [map_mul, map_mul]
+      rfl
+    · refine hθV.1 (L.unitSnd g) hg.2 _ _ hreg.2 ?_
+      rw [soProdEquiv_symm_snd, soProdEquiv_symm_snd, hZ]
+      change L.sndA (_ * _ * _) = _
+      rw [map_mul, map_mul]
+      rfl
+  · have hXW := isSS_algHom L.fstA hX
+    have hXV := isSS_algHom L.sndA hX
+    obtain ⟨cW, hcW⟩ := hθW.2 (L.soProdEquiv.symm X).1 hXW
+    obtain ⟨cV, hcV⟩ := hθV.2 (L.soProdEquiv.symm X).2 hXV
+    exact ⟨_, L.hasGermExpansionLie_pureTensorLie ψ θW θV X.2 hX
+      (hopenW _ X.2.1 hXW) (hopenV _ X.2.2 hXV) (hJ _ X.2 hX) hcW hcV⟩
+
+/-- **The regular germs of `θ_W ⊗ θ_V` are the products of those of `θ_W` and `θ_V`**:
+`c_{θ_W ⊗ θ_V, O_W + O_V}(X) = c_{θ_W, O_W}(X_W) c_{θ_V, O_V}(X_V)` for regular nilpotent orbits
+`O_W`, `O_V` (the regular coefficients of local expansions are unique, `germLie_unique_SO`). -/
+theorem germLie_pureTensorLie (ψ : NontrivialAddChar F) (θW : ↥L.soW → ℂ) (θV : ↥L.soV → ℂ)
+    {X : L.Amb} (hX : X ∈ L.lie) (hss : IsSS F X)
+    (hopenW : IsOpen {Z : ↥(lieCentralizer L.soW (L.compW X)) |
+      IsRegularSS (lieCentralizer L.soW (L.compW X)) (Z : L.EndW)})
+    (hopenV : IsOpen {Z : ↥(lieCentralizer L.soV (L.compV X)) |
+      IsRegularSS (lieCentralizer L.soV (L.compV X)) (Z : L.EndV)})
+    (hJ : ∀ O : NilOrbit (lieGrpCentralizer L.Gbar X) (lieCentralizer L.lie X),
+      (∃ μ, IsOrbitMeasure (lieGrpCentralizer L.Gbar X) (lieCentralizer L.lie X) L.traceForm ψ O
+        μ) ∧ ∃ j, IsJHat (lieGrpCentralizer L.Gbar X) (lieCentralizer L.lie X) L.traceForm ψ O j)
+    (hexW : ∃ c, HasGermExpansionLie L.SOW L.soW L.bW ψ θW (L.compW X) c)
+    (hexV : ∃ c, HasGermExpansionLie L.SOV L.soV L.bV ψ θV (L.compV X) c)
+    (O : NilOrbit (lieGrpCentralizer L.SOW (L.compW X)) (lieCentralizer L.soW (L.compW X)) ×
+        NilOrbit (lieGrpCentralizer L.SOV (L.compV X)) (lieCentralizer L.soV (L.compV X)))
+    (hO : O.1 ∈ NilReg _ _ ∧ O.2 ∈ NilReg _ _) :
+    germLie L.Gbar L.lie L.traceForm ψ (L.pureTensorLie θW θV) X (L.nilOrbitSum X O) =
+      germLie L.SOW L.soW L.bW ψ θW (L.compW X) O.1 *
+        germLie L.SOV L.soV L.bV ψ θV (L.compV X) O.2 := by
+  have hC := L.hasGermExpansionLie_pureTensorLie ψ θW θV hX hss hopenW hopenV hJ
+    hexW.choose_spec hexV.choose_spec
+  have hex : ∃ c, HasGermExpansionLie L.Gbar L.lie L.traceForm ψ (L.pureTensorLie θW θV) X c :=
+    ⟨_, hC⟩
+  have hreg : L.nilOrbitSum X O ∈ NilReg _ _ := (L.nilOrbitSum_mem_nilReg_iff X O).mpr hO
+  have hu := germLie_unique_SO L L.isNondeg_QV ψ (L.pureTensorLie θW θV) X hX hss _ _
+    hex.choose_spec hC _ hreg
+  unfold germLie
+  rw [ite_eq_left hreg, dite_eq_left hex, ite_eq_left hO.1, dite_eq_left hexW, ite_eq_left hO.2,
+    dite_eq_left hexV, hu, Equiv.symm_apply_apply]
+
+end QuasiCharacter
+
 end LuoDatum
 
 end GSpinGGP
