@@ -16,8 +16,8 @@ every regular nilpotent orbit of `𝔤_y`: `g O_{μ t} g⁻¹` is such an orbit
 (`conjAd_image_nilOrbitSet_of_forall_nilReg`) because `O_{μ t}` is regular
 (`orbitChoice_mem_nilReg_iff_map`, from the regularity of `O_t` and the decompositions
 `W ≅ H^a ⊥ W̃`, `V ≅ H^b ⊥ Ṽ`), `y = m p m⁻¹` lies in `M(F)` (`GSpin.map_mem_flagLevi`) and `y` is
-semisimple (it is conjugate to `diag(μ t)`, `t ∈ Γ(G,H)`).  Used in the proof of Thesis
-Lemma 7.3.1.
+semisimple (it is conjugate to `diag(μ t)` with `t ∈ Γ(G̃,H̃)`, so `μ t ∈ Γ(G,H)`).  Used in the
+proof of Thesis Lemma 7.3.1.
 
 ## Main results
 

@@ -45,36 +45,68 @@ même orbite."
 
 The uniqueness half (the second conjunct, giving uniqueness of `𝒪^M` as well as `M(F)`-conjugacy
 of the `𝔪`-parts of any two elements of `𝒪 ∩ (𝔪(F) + 𝔲(F))`) is proved on p. 17.  The existence
-half (the first conjunct) is stated without proof in Waldspurger; its proof combines:
-(a) Lusztig–Spaltenstein induction over `F̄` (Collingwood–McGovern, *Nilpotent Orbits in Semisimple
-Lie Algebras*, 1993, Thm. 7.1.1, Prop. 7.1.4(i)–(ii), Cor. 7.1.7, pp. 105–110): there is a unique
-geometric orbit `ind̃_M^G(𝒪̄^M)` meeting `𝒪̄^M + 𝔲(F̄)` in a dense Zariski-open `P(F̄)`-orbit, and
-`codim_𝔤 ind̃_M^G(𝒪̄^M) = codim_𝔪 𝒪̄^M`, so the regular orbit of `𝔪` induces the regular orbit of
-`𝔤`;
-(b) rational Borel reduction (Jantzen, *Nilpotent Orbits in Representation Theory*, 2004, §6.7,
-Prop. (a) and eq. (1), p. 68): a regular nilpotent `X ∈ 𝔤(F)` lies in a unique Borel subalgebra
-`𝔟_X`, which is therefore defined over `F` and `G(F)`-conjugate into an `F`-Borel `B ⊂ P`, giving
-`g X g⁻¹ = Y + N ∈ (𝔲_B ∩ 𝔪)(F) ⊕ 𝔲(F)` with `Y` regular nilpotent in `𝔪(F)`; and
-(c) `p`-adic openness (Mœglin–Waldspurger, *Modèles de Whittaker dégénérés pour des groupes
-p-adiques*, Math. Z. 196 (1987), §II.1.3, p. 443; Kottwitz, Clay Math. Proc. 4 (2005), §3.2,
-p. 406): in characteristic `0`, any `G(F)`-orbit in `ind̃_M^G(𝒪̄^M)` meeting `𝒪^M + 𝔲(F)` meets it
-in a nonempty `p`-adic open subset.
+half (the first conjunct) is **printed without proof in Waldspurger**: the "En effet" argument
+quoted above proves uniqueness only.  It is used here as a printed ingredient stated without
+proof, in the generality of §1.1 (any `F` of characteristic `0`, including residue
+characteristic `2`, any connected reductive `G`).  What follows is its standard justification,
+not a proof printed in the source; `F̄` is an algebraic closure of `F`.
+(a) Rational Borel reduction.  Let `X ∈ 𝒪`.  Over `F̄`, a regular nilpotent element lies in
+exactly one Borel subalgebra (Jantzen, *Nilpotent Orbits in Representation Theory*, 2004, §6.8,
+Corollary, p. 69, from §6.7, Prop. (a) and eq. (1), p. 68; `G` connected reductive over an
+algebraically closed field).  So the Borel subgroup `B_X` with `X ∈ Lie(B_X)` is stable under
+`Gal(F̄/F)`, hence defined over `F` since `F` is perfect, and `G` is quasi-split.  The
+`F`-parabolic `P` contains a minimal `F`-parabolic subgroup, which is then an `F`-Borel `B ⊂ P`,
+and minimal `F`-parabolic subgroups are `G(F)`-conjugate (Borel–Tits, *Groupes réductifs*, Publ.
+Math. IHÉS 27 (1965), Thm. 4.13(b), p. 90), so `g B_X g⁻¹ = B` for some `g ∈ G(F)`.  As the
+nilpotent elements of a Borel subalgebra are those of its nilradical (Jantzen, §6.2, p. 63),
+`X' := Ad(g) X ∈ 𝒪 ∩ 𝔲_B(F)`; decompose it along
+`𝔲_B = (𝔲_B ∩ 𝔪) ⊕ 𝔲` as `X' = Y + N`.  For a maximal torus of `B ∩ M`, the simple roots of `M`
+for `B ∩ M` are simple roots of `G` for `B` with root spaces in `𝔪`, so the simple-root criterion
+(Jantzen, §6.7, eq. (1), p. 68), applied to `X'` in `G` and then to `Y` in `M`, shows that `Y` is
+regular nilpotent in `𝔪(F)`.  Put `𝒪^M := Ad(M(F)) Y ∈ Nil_reg(𝔪)`.
+(b) Zariski openness over `F̄`.  Let `𝒪̄^M := Ad(M(F̄)) Y` and `𝒪̄ := Ad(G(F̄)) X'`.  Every element
+of `𝒪̄^M + 𝔲(F̄)` is nilpotent (it lies in `Ad(m)(𝔲_B ∩ 𝔪 + 𝔲)` for some `m ∈ M(F̄)`, since `M`
+normalizes `𝔲`), and the regular nilpotent orbit `𝒪̄` is Zariski-open in the nilpotent cone of
+`𝔤(F̄)` (Jantzen, §6.3, p. 64).  So `𝒪̄ ∩ (𝒪̄^M + 𝔲(F̄)) = Ω ∩ (𝒪̄^M + 𝔲(F̄))` for a Zariski-open
+`Ω ⊂ 𝔤(F̄)`, and since a Zariski-open subset of `𝔤(F̄)` meets `𝔤(F)` in a `p`-adic open set,
+`𝒪̄ ∩ (𝒪^M + 𝔲(F))` is open in `𝒪^M + 𝔲(F)`; it contains `X'`.  (For induced orbits in general:
+Collingwood–McGovern, *Nilpotent Orbits in Semisimple Lie Algebras*, 1993, Thm. 7.1.1, p. 105,
+Prop. 7.1.4, p. 108, Cor. 7.1.7, p. 110, over `ℂ` for semisimple Lie algebras; the construction
+is Lusztig–Spaltenstein's, *Induced unipotent classes*, J. London Math. Soc. (2) 19 (1979), cited
+for it over `F̄` by Mœglin–Waldspurger, Math. Z. 196 (1987), p. 443.)
+(c) `p`-adic openness of `𝒪` in `𝒪̄(F) := 𝒪̄ ∩ 𝔤(F)`.  In characteristic `0` the truncated
+exponential (a finite sum on nilpotent elements of the faithful representation) is a
+`G`-equivariant isomorphism from the nilpotent variety of `𝔤` onto the unipotent variety of `G`,
+defined over `F`; it maps `𝒪̄(F)` homeomorphically onto `O(γ)(F)`, `γ := exp X'`, and `G(F)`-orbits
+onto `G(F)`-orbits.  Each `G(F)`-orbit in `O(γ)(F)` is open in `O(γ)(F)` (Kottwitz, *Harmonic
+analysis on reductive p-adic groups and Lie algebras*, Clay Math. Proc. 4 (2005), §3.2, p. 406,
+for any connected reductive `G` over a `p`-adic field, from the theory of `p`-adic manifolds in
+Serre, *Lie Algebras and Lie Groups*; the same submersion argument applies directly to the orbit
+map of `X'`).  So `𝒪` is open in `𝒪̄(F)`, and with (b), `𝒪 ∩ (𝒪^M + 𝔲(F))` is a nonempty open
+subset of `𝒪^M + 𝔲(F)`, i.e. `[𝒪 : 𝒪^M] = 1`.  (The same openness statement for a general
+induced orbit is asserted, without proof, inside the proof of Prop. II.1.3 of Mœglin–Waldspurger,
+Math. Z. 196 (1987), p. 443, under that paper's standing assumption of residue characteristic
+`≠ 2` (p. 427), in a section on split groups.)
 
 Identifications from the printed statement to Lean (applied to the pair `(G_y, M_y)` for semisimple
 `y ∈ L.Mamb`):
 1. `G_y = Z_G(y)` is connected reductive, so `grpCentralizer d.G y = G_y(F)` and
    `lieCentralizer d.lie y = 𝔤_y(F)`.  `G = GSpin(W) × GSpin(V)` is connected reductive with simply
    connected derived subgroup `Spin(W) × Spin(V)` (trivial in dimension `≤ 2`), so `Z_G(y)` is
-   connected (Steinberg, Mem. AMS 80 (1968), Thm. 8.1; concrete description proved without
-   literature axioms in `steinberg_centralizer_connected'`, `GGP/Centralizers.lean`).  `IsSS` is
-   semisimplicity in the faithful linear representation `G ⊆ (C(W) × C(V))ˣ` (Borel, *Linear
-   Algebraic Groups*, I.4.4).
+   connected (Steinberg's theorem: Malle–Testerman, *Linear Algebraic Groups and Finite Groups of
+   Lie Type*, 2011, Thm. 14.16(a), p. 117, over an algebraically closed field; the concrete
+   description is proved without literature axioms in `steinberg_centralizer_connected'`,
+   `GGP/Centralizers.lean`).  `IsSS` is semisimplicity in the faithful linear representation
+   `G ⊆ (C(W) × C(V))ˣ`, which is algebraic semisimplicity (Jordan decomposition; Borel, *Linear
+   Algebraic Groups*).
 2. `M_y = Z_M(y)` is a connected reductive `F`-Levi subgroup of `G_y`, so
    `grpCentralizer L.Mamb y = M_y(F)` and `lieCentralizer L.lie y = 𝔪_y(F)`.  The flag splitting of
-   `L` defines a `1`-dimensional split torus `S ⊂ A_M ⊂ G` with `L.Mamb = Z_G(S)(F)` and
-   `L.lie = Lie(Z_G(S))(F)`.  Since `y ∈ L.Mamb`, `S ⊂ Z_G(y) = G_y`, hence `Z_M(y) = Z_{G_y}(S)`
-   is connected reductive (Borel, Cor. 13.17; cf. Waldspurger, p. 16:
-   `Z_M(x') ∩ G_{x'} = M_{x'}`).
+   `L` defines a split torus `S ⊂ A_M ⊂ G` (trivial if both flags are empty, `1`-dimensional
+   otherwise) with `L.Mamb = Z_G(S)(F)` and `L.lie = Lie(Z_G(S))(F)`.  Since `y ∈ L.Mamb`,
+   `S ⊂ Z_G(y) = G_y`, hence `Z_M(y) = Z_{G_y}(S)` is connected reductive and a Levi subgroup of
+   `G_y` (over `F̄`: Malle–Testerman, Cor. 8.13(a), p. 57, and Prop. 12.10, p. 100, over an
+   algebraically closed field; cf. Waldspurger, p. 16: `Z_M(x') ∩ G_{x'} = M_{x'}`).  It is an
+   `F`-Levi subgroup because `S` is `F`-split and `M_y` is the Levi factor of `P_y` in step 3.
 3. `P_y = P ∩ G_y` is an `F`-parabolic subgroup of `G_y` with Levi `M_y` and unipotent radical
    `U_y = U ∩ G_y` whose Lie algebra is `lieCentralizer (d.unipLie L.FW L.FV) y`.  Both `P` and
    `P_y` are the parabolic subgroups associated to the same cocharacter into `S ⊂ G_y`, so

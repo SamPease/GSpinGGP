@@ -201,11 +201,11 @@ As of December 2026:
   `waldspurger_regular_isInducedFrom` (Waldspurger, arXiv 0904.0314, §2.3, p. 17, printed for
   connected reductive groups: every regular nilpotent orbit of `𝔤(F)` is induced from a regular
   nilpotent orbit of a Levi subalgebra `𝔪(F)`, and the `𝔪`-parts of two elements of
-  `O ∩ (𝔪 + 𝔲)` are `M(F)`-conjugate; the existence half is stated without proof there, and the
-  docstring cites its published proof (Collingwood–McGovern, Jantzen, Mœglin–Waldspurger,
-  Kottwitz); applied to the centralizers `G_y`, `M_y` of a semisimple `y` in a Levi subgroup `M`,
-  that these are connected reductive with `M_y` a Levi subgroup of `G_y`, and the other
-  identifications, are written in the docstring).
+  `O ∩ (𝔪 + 𝔲)` are `M(F)`-conjugate; the uniqueness half is proved there and the existence half
+  is stated without proof, with its standard justification from Jantzen, Borel–Tits, Kottwitz and
+  Serre written in the docstring; applied to the centralizers `G_y`, `M_y` of a semisimple `y` in a
+  Levi subgroup `M`, that these are connected reductive with `M_y` a Levi subgroup of `G_y`, and
+  the other identifications, are written in the docstring).
   Two verbatim axioms say slightly more than uniqueness: `germ_unique` and `germLie_unique_SO`
   (Harish-Chandra's linear independence of the `μ̂_O`, read as uniqueness of the germ coefficients
   on regular nilpotent orbits), and likewise the derived `germ_unique_levi` for a Levi subgroup,
