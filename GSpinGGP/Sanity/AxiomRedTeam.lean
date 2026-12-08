@@ -11,6 +11,7 @@ import GSpinGGP.Sanity.AxiomRedTeam.WholeSystem
 import GSpinGGP.Sanity.AxiomRedTeam.Tits
 import GSpinGGP.Sanity.AxiomRedTeam.BPQuasiCharacter
 import GSpinGGP.Sanity.AxiomRedTeam.BPQuasiCharacterLie
+import GSpinGGP.Sanity.AxiomRedTeam.BPQuasiCharacterDecomp
 import GSpinGGP.Sanity.AxiomRedTeam.WaldspurgerXi
 import GSpinGGP.Sanity.AxiomRedTeam.SmoothRepresentations
 import GSpinGGP.Sanity.AxiomRedTeam.SmoothRepresentationsLevi
@@ -135,6 +136,15 @@ the axiom it tests; the computations of germs at `toyD` use `exists_isSelfDual` 
   Not covered: proper `P`.
 * `bp_sqrt_weylDisc_mul_locallyBounded`: V at `toyD`, every quasi-character
   (`toyD_locallyBounded`); nonvacuous for `θ = 1`. Not covered: nonzero nilpotent orbits.
+* `bp_prop_4_6_1_i` (`AxiomRedTeam/BPQuasiCharacterDecomp.lean`): V for `θ = 0` on every datum
+  (`zero_decomp_check`, axiom-free) and at `toyD` for every `θ` satisfying the hypotheses
+  (`toyD_decomp_check`), with a nontrivial `θ ≠ 0` satisfying all hypotheses
+  (`toyD_exists_nontrivial_hyps`); necessity of `h0` and `1 ≤ k` (`toyD_not_decomp_of_germ_ne_zero`)
+  and of `|c| ≠ 1` (`iterate_lieScale_sub_eq_zero_near_zero_of_absF_eq_one`); junk values off
+  `𝔤_reg` (`hasCompactSupportModConj_congr_regularSet`, `iterate_lieScale_sub_congr_regularSet`);
+  C for `exists_decomp_lieZero` at `toyD` (`toyD_lieZero_decomp_check`) and jointly with
+  `bp_sqrt_weylDiscLie_mul_locallyBounded`. Not covered: nonabelian `G` with nontrivial non-regular
+  nilpotent orbits.
 * `bp_integrable_kernel_scusp`: V when `A_G = G` (`bp_conclusion_of_AG_eq_top`, hyperbolic `V`,
   `toyD`). Not covered: `G/A_G` noncompact.
 * `weyl_integration_exists`: V at `toyD`, the whole statement including the `[0, ∞]` convergence
