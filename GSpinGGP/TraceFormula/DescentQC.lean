@@ -190,7 +190,7 @@ theorem hcent_weylDisc_fixEmbed_mul_of_conj
   obtain ⟨ac, b', hn'⟩ := hω'N g'' hg''ω
   set n' : ↥(d').G := (ac : ↥(d').G)⁻¹ * (b' * g'' * b'⁻¹) with hn'def
   obtain ⟨hcN, hwN⟩ := hNN n' hn' k hkN hkT'
-  obtain ⟨c₁, c₂, hac⟩ := (d').exists_eq_scalarPair_of_mem_AG hW' hV' ac.2
+  obtain ⟨c₁, c₂, hac⟩ := (d').exists_eq_scalarPair_of_mem_AG hW' hV' ac.property
   -- notation for the group elements
   set D := d.diag with hD
   set ι := d.fixEmbed hx with hι
@@ -252,8 +252,7 @@ theorem hcent_weylDisc_fixEmbed_mul_of_conj
   -- `m` commutes with `diag x`
   have hmx : Commute m (D x) := by
     have h1 : Commute (D (GSpin.map (d.fixIsoW x) (d').nondeg a' * t)) (D x) := by
-      show _ * _ = _ * _
-      rw [← map_mul, ← map_mul, hhx]
+      rw [Commute, SemiconjBy, ← map_mul, ← map_mul, hhx]
     exact h1.mul_left (d.commute_fixEmbed_diag hx le_rfl b').inv_left
   refine ⟨fun g hg => ?_, ?_⟩
   · rw [hX] at hg

@@ -252,7 +252,7 @@ theorem mem_map_of_isNilpotent_fixEmbed_mul (h' : ↥(d').G) {u : ↥(GSpin d.QW
     (d.isSS_fixEmbed_mul hx h' hfu huΓ hss)
   refine mem_of_isNilpotent_of_central_sup (ggp_bilin_symm d)
     (fun X Y h hY => d.bilin_eq_zero_of_commute_of_isNilpotent h hY) hsum hcen horth
-    (fun Z hZ h => congrArg Subtype.val (hnd.1 ⟨Z, hZ⟩ fun X => h X X.2)) hN hn
+    (fun Z hZ h => congrArg Subtype.val (hnd.1 ⟨Z, hZ⟩ fun X => h X X.property)) hN hn
 
 /-- **The orbit bijection at `ĝ = ι(h') diag u`, `h'` semisimple**: there is
 `E : Nil(G_ĝ, 𝔤_ĝ) ≃ Nil(G'_{h'}, 𝔤'_{h'})` preserving regular orbits, sending the orbit of `Φ(Y)`
