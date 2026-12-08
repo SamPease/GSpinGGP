@@ -29,6 +29,7 @@ parameter.
   conjugate of `x` lies in `M`, and the single class when `M = G`.
 * `IsInducedFrom.mono`, `IsInducedFrom.nonempty_inter`, `isInducedFrom_zero_iff`,
   `isInducedFrom_nilOrbit_zero_iff`: for `𝔲 = 0` and `M = G`, `[O : O'] = 1` iff `O = O'`.
+* `isInducedFrom_image_iff`: `[O : O'] = 1` is transported by an additive homeomorphism.
 -/
 
 open scoped Pointwise
@@ -119,6 +120,30 @@ theorem IsInducedFrom.nonempty_inter [Add A] (h : IsInducedFrom 𝔲 O O') :
     (O ∩ (O' + 𝔲)).Nonempty :=
   let ⟨_, _, ⟨X, hXU, hX⟩, hsub⟩ := h
   ⟨X, hsub ⟨hXU, hX⟩, hX⟩
+
+/-- `[φ O : φ O'] = 1` (for `φ 𝔲`) implies `[O : O'] = 1` (for `𝔲`), for a continuous additive
+bijection `φ`. -/
+theorem IsInducedFrom.of_image [AddCommMonoid A] (φ : A ≃+ A) (hφ : Continuous φ)
+    (h : IsInducedFrom (φ '' 𝔲) (φ '' O) (φ '' O')) : IsInducedFrom 𝔲 O O' := by
+  obtain ⟨U, hU, ⟨_, hZU, a, ha, b, hb, rfl⟩, hsub⟩ := h
+  have himg : ∀ X, φ X ∈ φ '' O' + φ '' 𝔲 ↔ X ∈ O' + 𝔲 := fun X => by
+    rw [← Set.image_add φ]
+    exact φ.injective.mem_set_image
+  refine ⟨φ ⁻¹' U, hU.preimage hφ, ?_, fun X ⟨hXU, hX⟩ => ?_⟩
+  · obtain ⟨a, ha', rfl⟩ := ha
+    obtain ⟨b, hb', rfl⟩ := hb
+    exact ⟨a + b, by simpa using hZU, Set.add_mem_add ha' hb'⟩
+  · obtain ⟨Y, hY, e⟩ := hsub ⟨hXU, (himg X).2 hX⟩
+    exact φ.injective e ▸ hY
+
+/-- **`[O : O'] = 1` is transported by an additive homeomorphism**: for a continuous additive
+bijection `φ` with continuous inverse, `[φ O : φ O'] = 1` (for `φ 𝔲`) iff `[O : O'] = 1` (for
+`𝔲`). -/
+theorem isInducedFrom_image_iff [AddCommMonoid A] (φ : A ≃+ A) (hφ : Continuous φ)
+    (hφ' : Continuous φ.symm) :
+    IsInducedFrom (φ '' 𝔲) (φ '' O) (φ '' O') ↔ IsInducedFrom 𝔲 O O' := by
+  refine ⟨IsInducedFrom.of_image φ hφ, fun h => IsInducedFrom.of_image φ.symm hφ' ?_⟩
+  simpa only [← Set.image_comp, AddEquiv.symm_comp_self, Set.image_id] using h
 
 /-- For `𝔲 = 0`: `[O : O'] = 1` iff `O ∩ O'` contains a nonempty open subset of `O'`. -/
 theorem isInducedFrom_zero_iff [AddZeroClass A] :

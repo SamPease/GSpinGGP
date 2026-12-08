@@ -61,6 +61,8 @@ import GSpinGGP.Foundations.SmoothRepresentations
 import GSpinGGP.Foundations.CharacterIndependence
 import GSpinGGP.Foundations.UnitarySchur
 import GSpinGGP.Foundations.GSpin
+import GSpinGGP.Foundations.IsometryConj
+import GSpinGGP.Foundations.IsotropicFlagMap
 import GSpinGGP.Foundations.HypPlane
 import GSpinGGP.Foundations.HypFrame
 import GSpinGGP.Foundations.HypTorusNorm
@@ -68,6 +70,9 @@ import GSpinGGP.Foundations.LogNormCompact
 import GSpinGGP.Foundations.SoCentralizer
 import GSpinGGP.Foundations.RegularNilpotent
 import GSpinGGP.Foundations.QuadraticForms
+import GSpinGGP.Foundations.HypPairEigen
+import GSpinGGP.Foundations.SemisimpleTaylor
+import GSpinGGP.Foundations.SpecPUnit
 import GSpinGGP.Foundations.QuasiSplitClass
 import GSpinGGP.Foundations.ReflectionCharacter
 import GSpinGGP.Foundations.GSpinLipschitz
@@ -98,6 +103,7 @@ import GSpinGGP.Literature.SmoothRepresentationsLevi
 import GSpinGGP.Literature.ParabolicInductionFiniteLength
 import GSpinGGP.Literature.HarishChandraLevi
 import GSpinGGP.Literature.GermUniqueLevi
+import GSpinGGP.Literature.InducedOrbit
 import GSpinGGP.GGP.UnitaryCharacters
 import GSpinGGP.GGP.MultOne
 import GSpinGGP.GGP.Germs
@@ -112,6 +118,7 @@ import GSpinGGP.Foundations.DetIntegrability
 import GSpinGGP.Foundations.JordanAlgebra
 import GSpinGGP.Foundations.JordanSum
 import GSpinGGP.Foundations.InducedOrbit
+import GSpinGGP.Foundations.NilOrbitConj
 import GSpinGGP.Foundations.SemisimpleRank
 import GSpinGGP.Foundations.JointCentralizer
 import GSpinGGP.GGP.JointRank
@@ -135,6 +142,7 @@ import GSpinGGP.GGP.OrbitSpecQd
 import GSpinGGP.GGP.RegularRank
 import GSpinGGP.GGP.RegularCentralizer
 import GSpinGGP.GGP.JointRankDescent
+import GSpinGGP.GGP.SkewRegularOpen
 import GSpinGGP.GGP.LieRegular
 import GSpinGGP.GGP.Centralizers
 import GSpinGGP.Literature.TraceFormula
@@ -161,6 +169,10 @@ import GSpinGGP.TraceFormula.ZeroOrbitAux
 import GSpinGGP.TraceFormula.SOLie
 import GSpinGGP.TraceFormula.SOLieTensor
 import GSpinGGP.TraceFormula.SOLieProductGerm
+import GSpinGGP.TraceFormula.SOLieRegularOpen
+import GSpinGGP.TraceFormula.AlgEquivTransport
+import GSpinGGP.TraceFormula.SOLieThetaW
+import GSpinGGP.TraceFormula.LuoJHatExists
 import GSpinGGP.TraceFormula.SOLieFacts
 import GSpinGGP.TraceFormula.LuoTransfer
 import GSpinGGP.TraceFormula.LuoGamma
@@ -198,6 +210,10 @@ import GSpinGGP.TraceFormula.OrbitSpecUnique
 import GSpinGGP.TraceFormula.NilRegGammaFinite
 import GSpinGGP.TraceFormula.OrbitChoiceDescent
 import GSpinGGP.TraceFormula.OrbitChoiceLevi
+import GSpinGGP.TraceFormula.OrbitChoiceLeviWitness
+import GSpinGGP.TraceFormula.OrbitChoiceLeviTransport
+import GSpinGGP.TraceFormula.OrbitChoiceConj
+import GSpinGGP.TraceFormula.OrbitChoiceLeviInduced
 import GSpinGGP.TraceFormula.JHatScale
 import GSpinGGP.TraceFormula.LieQCScale
 import GSpinGGP.TraceFormula.LieQCAddChar
@@ -323,6 +339,7 @@ import GSpinGGP.GGP.WtSpan
 import GSpinGGP.GGP.LeviStructure
 import GSpinGGP.GGP.LeviEmbeddingTopology
 import GSpinGGP.GGP.LeviLie
+import GSpinGGP.GGP.LeviLieWeights
 import GSpinGGP.GGP.LeviExp
 import GSpinGGP.GGP.LeviNondeg
 import GSpinGGP.GGP.LeviGammaConj
@@ -334,6 +351,7 @@ import GSpinGGP.GGP.SemisimpleNbhd
 import GSpinGGP.GGP.FixMulTorus
 import GSpinGGP.GGP.FixWeylDisc
 import GSpinGGP.GGP.LeviDiagConj
+import GSpinGGP.GGP.LeviTransport
 import GSpinGGP.GGP.LeviOpp
 import GSpinGGP.GGP.LeviPresentation
 import GSpinGGP.TraceFormula.Basic
@@ -392,6 +410,8 @@ import GSpinGGP.TraceFormula.MGeomGluing
 import GSpinGGP.TraceFormula.DescentLimit
 import GSpinGGP.TraceFormula.DescentQC
 import GSpinGGP.TraceFormula.DescentLocalSpan
+import GSpinGGP.TraceFormula.GoodNhdNonEll
+import GSpinGGP.TraceFormula.GoodNhdAwayH
 import GSpinGGP.TraceFormula.DescentGlue
 import GSpinGGP.TraceFormula.MGeomLinear
 import GSpinGGP.TraceFormula.HypPlaneSoW
@@ -419,6 +439,7 @@ import GSpinGGP.Main
 import GSpinGGP.Sanity.Witnesses
 import GSpinGGP.Sanity.NilpotentOrbit
 import GSpinGGP.Sanity.InducedOrbit
+import GSpinGGP.Sanity.LeviTransportInst
 import GSpinGGP.Sanity.LieAudit
 import GSpinGGP.Sanity.LieGermBoundAudit
 import GSpinGGP.Sanity.LieScaleAudit

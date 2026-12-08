@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.TraceFormula.SelfDual
 import GSpinGGP.Foundations.VanDantzig
+import GSpinGGP.TraceFormula.JHatSelfDual
 
 /-!
 # The zero nilpotent orbit and measures on a point
@@ -13,6 +14,10 @@ semisimple: self-dual measures on the zero space, the orbit measure and `ĵ` of 
 (`ĵ(0, ·) = 1`, `jHat_zeroOrbit_eq_one`), Haar measures on a point, local constancy along
 `x e^X`, and the even Clifford algebra of a line or a plane (`even_comm_of_finrank_two`).  They are used for the triples with a hyperbolic-plane factor
 (`TraceFormula/Lie.lean`, `TraceFormula/HypPlaneSoW.lean`).
+
+In namespace `GSpinGGP`: `ĵ(0, X) = 1` at regular semisimple `X` when the form is nondegenerate on
+`𝔤` and `𝔤_reg` is open (`jHat_zeroOrbit_eq_one_of_isRegularSS_of_isOpen`), and on an abelian `𝔤`
+the zero orbit is regular (`zeroOrbit_mem_nilReg_of_isLieAbelian`).
 -/
 
 noncomputable section
@@ -476,5 +481,57 @@ theorem omega_sq {V : Type*} [AddCommGroup V] [Module K V] {Q : QuadraticForm K 
 end Plane
 
 end HypVAux
+
+/-! ## The zero orbit on an abelian Lie algebra -/
+
+section ZeroOrbit
+
+attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativeAlgebra
+
+variable {A : Type*} [Ring A] [Algebra F A]
+  [TopologicalSpace A] [Module.Finite F A] [IsModuleTopology F A]
+
+/-- **`ĵ(0, X) = 1` at regular semisimple `X`**, when `b|_𝔤` is nondegenerate and `𝔤_reg` is
+open: the constant `1` represents `f ↦ f̂(0)` (`isJHat_zeroOrbit_one`), and two representatives
+agree on the open regular set (`eqOn_of_isJHat`). -/
+theorem jHat_zeroOrbit_eq_one_of_isRegularSS_of_isOpen (G : Subgroup Aˣ) (𝔤 : LieSubalgebra F A)
+    (b : LinearMap.BilinForm F A) (ψ : NontrivialAddChar F)
+    (hnd : (restrictForm 𝔤 b).Nondegenerate) (hopen : IsOpen {Y : ↥𝔤 | IsRegularSS 𝔤 (Y : A)})
+    {X : A} (hX : X ∈ 𝔤) (hXr : IsRegularSS 𝔤 X) :
+    jHat G 𝔤 b ψ (HypVAux.zeroOrbit G 𝔤) X = 1 := by
+  obtain ⟨_, _, _, _, _⟩ := lieSubalgebra_topology 𝔤
+  have := isModuleTopology_lieSubalgebra 𝔤
+  have := t2Space_of_moduleTopology F A
+  have := isTopologicalAddGroup_lieSubalgebra 𝔤
+  have hsd := isSelfDual_selfDualHaar_of_nondegenerate 𝔤 hnd ψ
+  have := hsd.1
+  have hj1 : IsJHat G 𝔤 b ψ (HypVAux.zeroOrbit G 𝔤) (fun _ => 1) :=
+    HypVAux.isJHat_zeroOrbit_one G 𝔤 b ψ
+  have hex : ∃ j, IsJHat G 𝔤 b ψ (HypVAux.zeroOrbit G 𝔤) j := ⟨_, hj1⟩
+  unfold jHat
+  rw [dite_eq_left hex, dite_eq_left hX]
+  exact eqOn_of_isJHat hsd hex.choose_spec hj1 hopen le_rfl
+    (show (⟨X, hX⟩ : ↥𝔤) ∈ {Y : ↥𝔤 | IsRegularSS 𝔤 (Y : A)} from hXr)
+
+omit [PAdicField F] [TopologicalSpace A] [Module.Finite F A] [IsModuleTopology F A] in
+/-- **On an abelian `𝔤` the zero orbit is regular**: every centralizer is `𝔤`, so
+`rank 𝔤 = dim 𝔤 = dim 𝔤_0`. -/
+theorem zeroOrbit_mem_nilReg_of_isLieAbelian {G : Subgroup Aˣ} {𝔤 : LieSubalgebra F A}
+    (hG : ∀ g ∈ G, ∀ Y ∈ 𝔤, (g : A) * Y * (↑g⁻¹ : A) ∈ 𝔤) (hab : IsLieAbelian 𝔤) :
+    HypVAux.zeroOrbit G 𝔤 ∈ NilReg G 𝔤 := by
+  refine (mk_mem_nilReg_iff hG _).mpr ?_
+  have hc : ∀ X : ↥𝔤, lieCentralizer 𝔤 (X : A) = 𝔤 := fun X => by
+    ext Y
+    rw [mem_lieCentralizer]
+    exact ⟨fun h => h.1, fun h => ⟨h, isLieAbelian_iff_forall_commute.mp hab _ X.2 _ h⟩⟩
+  refine ⟨zero_mem _, IsNilpotent.zero, ?_⟩
+  have hr : lieRank 𝔤 = Module.finrank F ↥𝔤 := by
+    have hf : ∀ X : ↥𝔤, Module.finrank F ↥(lieCentralizer 𝔤 (X : A)) = Module.finrank F ↥𝔤 :=
+      fun X => by rw [hc X]
+    unfold lieRank
+    simp only [hf, ciInf_const]
+  rw [hr, lieCentralizer_zero]
+
+end ZeroOrbit
 
 end GSpinGGP
