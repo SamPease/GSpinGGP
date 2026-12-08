@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.TraceFormula.FixCentralSummand
 import GSpinGGP.Foundations.JordanSum
 import GSpinGGP.Foundations.LieIdealSum
+import GSpinGGP.TraceFormula.LieTransfer
 
 /-!
 # The centralizer at `g = fixEmbed(h') · diag u` as a sum of two commuting ideals
@@ -19,6 +20,8 @@ Here `u` need not be regular in its torus (`u ∉ Γ(G,H)` is allowed). Put `�
 * `lieOrthFixAmb`: the Lie subalgebra of elements of `𝔥 ∩ 𝔪₁^⊥` commuting with the image of `Φ`;
   `mem_lieOrthFixAmb_iff`: under the hypotheses above it is all of `𝔥 ∩ 𝔪₁^⊥`
   (`commute_fixAmb_of_mem_inf_orthogonal`).
+* `exists_isRegularSS_lieCentralizer`, `nonempty_isRegularSS_lieCentralizer`: `𝔤_x` has a regular
+  semisimple element for every semisimple `x`.
 * `exists_jordan_lie`: Jordan decomposition inside `𝔤 = gspin(W) × gspin(V)`, with parts commuting
   with everything the element commutes with.
 * `isIdealSum_fixAmb`: `(G_g, 𝔥, 𝔪₁, 𝔪₂)` is an `IsIdealSum`: `𝔥 = 𝔪₁ ⊕ 𝔪₂`, the summands
@@ -91,6 +94,71 @@ theorem exists_jordan_lie (d : GGPData F) {X : d.ambient} (hX : X ∈ d.lie) :
   rw [hsX]
   exact hy.sub_left (hcn y hy)
 
+/-- **`𝔤_x` has a regular semisimple element** for `x ∈ G(F)` semisimple: by density of `G_reg(F)`
+(`hc_regular_open_dense_conull`) some `y (x e^X) y⁻¹` with `X` in a good neighbourhood
+(`waldspurger_goodNbhd`) is regular; then `X` is semisimple (it is conjugate to a small element
+and `e^X = x⁻¹ · x e^X` is semisimple, `exists_nhds_isSS_of_isSS_expA_conj`), and
+`(𝔤_x)_X ⊆ 𝔤_{x e^X}` is abelian. -/
+theorem exists_isRegularSS_lieCentralizer (d : GGPData F) (x : ↥d.G)
+    (hx : IsSS F ((x : d.ambientˣ) : d.ambient)) :
+    ∃ Y ∈ lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient),
+      IsRegularSS (lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient)) Y := by
+  obtain ⟨ω₀, hω₀, hss₀⟩ := exists_nhds_isSS_of_isSS_expA_conj F (A := d.ambient)
+  obtain ⟨ω, E, Ω, hωlie, h0, -, -, -, -, hEc, -, -, ⟨e, he⟩, hΩo, -, -, hΩeq, -, hsmall⟩ :=
+    waldspurger_goodNbhd d x hx hω₀
+  have h1E : (1 : ↥d.G) ∈ E := by
+    have hv := he ⟨0, h0⟩
+    rw [expA_zero_eq_one] at hv
+    have h1 : ((e ⟨0, h0⟩ : ↥E) : ↥d.G) = 1 := Subtype.ext (Units.ext hv)
+    exact h1 ▸ (e ⟨0, h0⟩).property
+  have hxΩ : x ∈ Ω := by
+    rw [hΩeq]
+    exact ⟨1, 1, h1E, by group⟩
+  obtain ⟨r, hrΩ, hr⟩ := (hc_regular_open_dense_conull d).2.1.inter_open_nonempty Ω hΩo ⟨x, hxΩ⟩
+  have hr' : r ∈ regularSet d.G d.lie := (hcDisc_ne_zero_iff_mem_regularSet d r).mp hr
+  rw [hΩeq] at hrΩ
+  obtain ⟨y, z, hzE, rfl⟩ := hrΩ
+  have hreg : x * z ∈ regularSet d.G d.lie := by
+    have := conj_mem_regularSet d y⁻¹ _ hr'
+    rwa [show y⁻¹ * (y * (x * z) * y⁻¹) * y⁻¹⁻¹ = x * z by group] at this
+  obtain ⟨X, hX⟩ := e.surjective ⟨z, hzE⟩
+  have hzX : (((z : ↥d.G) : d.ambientˣ) : d.ambient) = expA F (X : d.ambient) := by
+    rw [← he X, hX]
+  have hzx : (((z : ↥d.G) : d.ambientˣ) : d.ambient) * ((x : d.ambientˣ) : d.ambient) =
+      ((x : d.ambientˣ) : d.ambient) * (((z : ↥d.G) : d.ambientˣ) : d.ambient) :=
+    congrArg (fun k : ↥d.G => ((k : d.ambientˣ) : d.ambient)) (hEc z hzE)
+  have hxz : (((x * z : ↥d.G) : d.ambientˣ) : d.ambient) =
+      ((x : d.ambientˣ) : d.ambient) * (((z : ↥d.G) : d.ambientˣ) : d.ambient) := rfl
+  -- `e^X = x⁻¹ · (x z)` is semisimple
+  have hzss : IsSS F (((z : ↥d.G) : d.ambientˣ) : d.ambient) := by
+    have hxzss : IsSS F (((x * z : ↥d.G) : d.ambientˣ) : d.ambient) := hreg.1
+    rw [hxz] at hxzss
+    have hc : Commute (((x : d.ambientˣ)⁻¹ : d.ambientˣ) : d.ambient)
+        (((x : d.ambientˣ) : d.ambient) * (((z : ↥d.G) : d.ambientˣ) : d.ambient)) :=
+      ((Commute.refl _).mul_right hzx.symm).units_inv_left
+    have := isSS_mul_of_commute hc (isSS_coe_inv hx) hxzss
+    rwa [← mul_assoc, Units.inv_mul, one_mul] at this
+  have hXss : IsSS F (X : d.ambient) := by
+    obtain ⟨g, -, Y, hY, hXeq⟩ := hsmall X X.2
+    rw [hXeq] at hzX ⊢
+    exact hss₀ (g : d.ambientˣ) Y hY (hzX ▸ hzss)
+  refine ⟨X, hωlie X.2, hXss, ?_⟩
+  -- `(𝔤_x)_X ⊆ 𝔤_{x e^X}`, which is abelian
+  have hab := hreg.2
+  have hsub : ∀ Z ∈ lieCentralizer (lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient))
+      (X : d.ambient), Z ∈ lieCentralizer d.lie (((x * z : ↥d.G) : d.ambientˣ) : d.ambient) := by
+    intro Z hZ
+    obtain ⟨hZx, hZX⟩ := mem_lieCentralizer.mp hZ
+    obtain ⟨hZl, hxZ⟩ := mem_lieCentralizer.mp hZx
+    have hcz : Commute Z (((z : ↥d.G) : d.ambientˣ) : d.ambient) := by
+      rw [hzX]; exact commute_expA_of_commute (show Commute (X : d.ambient) Z from hZX).symm
+    refine mem_lieCentralizer.mpr ⟨hZl, ?_⟩
+    rw [hxz, mul_assoc, ← hcz.eq, ← mul_assoc, hxZ, mul_assoc]
+  refine ⟨fun a b => Subtype.ext ?_⟩
+  have := congrArg Subtype.val
+    (hab.trivial (⟨a, hsub a a.2⟩ : ↥(lieCentralizer d.lie _)) ⟨b, hsub b b.2⟩)
+  exact this
+
 variable (d : GGPData F) {x : ↥(GSpin d.QW)} (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
 
 local notation "d'" => d.restrictFix x hx
@@ -126,6 +194,15 @@ theorem conj_mem_lieMapFixAmb
     {Y : d.ambient} (hY : Y ∈ d.lieMapFixAmb hx h') :
     (g : d.ambient) * Y * (↑g⁻¹ : d.ambient) ∈ d.lieMapFixAmb hx h' :=
   d.conj_mem_map_lieCentralizer_fixAmb hx hxss h' (u := u) hfu hcent hg hY
+
+/-- **`𝔤'_{h'}` has a regular semisimple element** (`exists_isRegularSS_lieCentralizer` in `d'`). -/
+theorem nonempty_isRegularSS_lieCentralizer (h' : ↥(d').G)
+    (hss : IsSS F (((h' : ↥(d').G) : (d').ambientˣ) : (d').ambient)) :
+    ({Y' : ↥(lieCentralizer (d').lie (((h' : ↥(d').G) : (d').ambientˣ) : (d').ambient)) |
+      IsRegularSS (lieCentralizer (d').lie
+        (((h' : ↥(d').G) : (d').ambientˣ) : (d').ambient)) (Y' : (d').ambient)}).Nonempty := by
+  obtain ⟨Y, hY, hreg⟩ := exists_isRegularSS_lieCentralizer (d') h' hss
+  exact ⟨⟨Y, hY⟩, hreg⟩
 
 /-- **The second summand `𝔪₂`** at `g = fixEmbed(h') · diag u`: the elements of
 `𝔤_g ∩ Φ(𝔤'_{h'})^⊥` (trace form) that commute with the image of `Φ`. Under the hypotheses of
