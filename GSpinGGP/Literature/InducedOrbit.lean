@@ -85,7 +85,7 @@ Serre, *Lie Algebras and Lie Groups*; the same submersion argument applies direc
 map of `X'`).  So `𝒪` is open in `𝒪̄(F)`, and with (b), `𝒪 ∩ (𝒪^M + 𝔲(F))` is a nonempty open
 subset of `𝒪^M + 𝔲(F)`, i.e. `[𝒪 : 𝒪^M] = 1`.  (The same openness statement for a general
 induced orbit is asserted, without proof, inside the proof of Prop. II.1.3 of Mœglin–Waldspurger,
-Math. Z. 196 (1987), p. 443, under that paper's standing assumption of residue characteristic
+Math. Z. 196 (1987), p. 443, under the standing assumption there of residue characteristic
 `≠ 2` (p. 427), in a section on split groups.)
 
 Identifications from the printed statement to Lean (applied to the pair `(G_y, M_y)` for semisimple
