@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.TraceFormula.JHatLieZeroExists
 import GSpinGGP.TraceFormula.LieZeroFactors
+import GSpinGGP.TraceFormula.OrbitMeasureProd
 
 /-!
 # Orbit charts and orbit measures on the factors of `𝔤⁰`
@@ -19,7 +20,11 @@ For the factors `𝔪_even`, `𝔪_odd` of `𝔤⁰ = so(W) ⊕ so(V)` (`GGPData
   nilpotent orbit of `𝔤⁰` (`exists_nilOrbit_image_val_eq_of_le`), whose orbit measure exists
   (`GGPData.exists_isOrbitMeasure_isJHat_lieGrpCentralizer_lieZero`); `𝔪_even` commutes with
   `𝔪_odd`, so its restriction to `𝔪_odd` is an orbit measure there
-  (`isOrbitMeasure_comap_of_commute_in`).
+  (`isOrbitMeasure_comap_of_commute_in`);
+* `GGPData.isOrbitMeasure_lieZero_eq_map_prod`: the orbit measure of `O₁ + O₂ ⊆ 𝔤⁰` is the image
+  of the product of the orbit measures of `O₁ ⊆ 𝔪_even` and `O₂ ⊆ 𝔪_odd`
+  (`IsIdealSum.isOrbitMeasure_eq_map_prod`; the factors annihilate each other, so the trace form
+  makes them orthogonal).
 -/
 
 noncomputable section
@@ -123,6 +128,41 @@ theorem exists_isOrbitMeasure_lieEven (ψ : NontrivialAddChar F) (O : NilOrbit d
       (fun _ hZ _ ha => h.commute₁₂ hZ ha) h.le₂ hO' hμ⟩
   rw [lieGrpCentralizer_zero_eq] at key
   exact key O
+
+
+/-- `so(W) × 0` and `0 × so(V)` annihilate each other in `C(W) × C(V)`. -/
+theorem mul_eq_zero_of_mem_lieSoW_of_mem_lieSoV {a c : d.ambient} (ha : a ∈ d.lieSoW)
+    (hc : c ∈ d.lieSoV) : a * c = 0 ∧ c * a = 0 :=
+  ⟨Prod.ext (by simp [hc.1]) (by simp [ha.2]), Prod.ext (by simp [hc.1]) (by simp [ha.2])⟩
+
+/-- The trace form makes the two factors of `𝔤⁰` orthogonal. -/
+theorem bilin_eq_zero_of_mem_lieEven_of_mem_lieOdd {a c : d.ambient} (ha : a ∈ d.lieEven)
+    (hc : c ∈ d.lieOdd) : d.bilin a c = 0 ∧ d.bilin c a = 0 := by
+  have key : a * c = 0 ∧ c * a = 0 := by
+    by_cases hm : Odd d.m
+    · rw [d.lieEven_of_odd hm] at ha
+      rw [d.lieOdd_of_odd hm] at hc
+      exact (d.mul_eq_zero_of_mem_lieSoW_of_mem_lieSoV hc ha).symm
+    · rw [d.lieEven_of_not_odd hm] at ha
+      rw [d.lieOdd_of_not_odd hm] at hc
+      exact d.mul_eq_zero_of_mem_lieSoW_of_mem_lieSoV ha hc
+  simp [GGPData.bilin_apply, key.1, key.2]
+
+/-- **Orbit measures of `𝔤⁰` are products** (Thesis §5.2): the orbit measure of
+`O₁ + O₂ ⊆ 𝔤⁰ = 𝔪_even ⊕ 𝔪_odd` is the image under `(Y₁, Y₂) ↦ Y₁ + Y₂` of the product of the orbit
+measures of `O₁ ⊆ 𝔪_even` and `O₂ ⊆ 𝔪_odd`. -/
+theorem isOrbitMeasure_lieZero_eq_map_prod (ψ : NontrivialAddChar F)
+    {O₁ : NilOrbit d.G d.lieEven} {O₂ : NilOrbit d.G d.lieOdd} {μ : Measure ↥d.lieZero}
+    {μ₁ : Measure ↥d.lieEven} {μ₂ : Measure ↥d.lieOdd}
+    (hμ : IsOrbitMeasure d.G d.lieZero d.bilin ψ
+      (d.isIdealSum_lieEven_lieOdd.nilOrbitEquiv (O₁, O₂)) μ)
+    (hμ₁ : IsOrbitMeasure d.G d.lieEven d.bilin ψ O₁ μ₁)
+    (hμ₂ : IsOrbitMeasure d.G d.lieOdd d.bilin ψ O₂ μ₂) :
+    μ = (μ₁.prod μ₂).map d.isIdealSum_lieEven_lieOdd.sumEquiv :=
+  d.isIdealSum_lieEven_lieOdd.isOrbitMeasure_eq_map_prod
+    (fun _ ha _ hc => d.bilin_eq_zero_of_mem_lieEven_of_mem_lieOdd ha hc) d.bilin_lie_invariant
+    d.restrictForm_lieZero_nondegenerate
+    (fun X C hC _ hU => d.eventually_conj_eq_orbitMap_lieZero X C hC hU) hμ hμ₁ hμ₂
 
 end GGPData
 

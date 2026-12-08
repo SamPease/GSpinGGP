@@ -564,6 +564,118 @@ theorem exists_nhds_measure_image_prod {b : LinearMap.BilinForm F A} {ψ : Nontr
     Set.preimage_image_eq _ eCm.injective, Measure.prod_prod,
     hμ₁C S₁ hS₁ fun Y hY => (hS₁W Y hY).1.1.1.2, hμ₂C S₂ hS₂ fun Y hY => (hS₂W Y hY).1.1.2]
 
+
+/-- **The orbit measure of `O₁ + O₂` is the product of the orbit measures** (BP §1.6; for
+`𝔤⁰ = so(W) ⊕ so(V)`, Thesis §5.2): let `𝔥 = 𝔪₁ ⊕ 𝔪₂` be a sum of commuting ideals with
+independent `G`-action (`IsIdealSum`), `b` invariant and nondegenerate on `𝔥` with `𝔪₁ ⊥ 𝔪₂`, and
+let the charts of `𝔥` be locally surjective (as in `IsOrbitMeasure.eq_of_eventually_conj_eq_orbitMap`).
+If `μ`, `μ₁`, `μ₂` are orbit measures of `O₁ + O₂`, `O₁`, `O₂`, then `μ` is the image of
+`μ₁ × μ₂` under `(Y₁, Y₂) ↦ Y₁ + Y₂`.
+
+Proof: the factor measures are σ-finite (`IsOrbitMeasure.sigmaFinite`); the image measure is
+carried by `O₁ + O₂` and `G`-invariant; both measures agree on products of chart pieces
+(`exists_nhds_measure_image_prod`), hence (`Measure.prod_eq`) on the product `V₁ + V₂` of two
+compact chart pieces, which contains `k (X₁ + X₂) k⁻¹` for `k` near `1`; so they are equal
+(`eq_of_conj_invariant_of_eqOn_piece`). -/
+theorem isOrbitMeasure_eq_map_prod {b : LinearMap.BilinForm F A} {ψ : NontrivialAddChar F}
+    (horth : ∀ a ∈ 𝔪₁, ∀ c ∈ 𝔪₂, b a c = 0 ∧ b c a = 0)
+    (hinv : ∀ X Y Z : A, b (X * Y - Y * X) Z = b X (Y * Z - Z * Y))
+    (hnd : (restrictForm 𝔥 b).Nondegenerate)
+    (hsurj : ∀ X : ↥𝔥, ∀ C : Submodule F ↥𝔥,
+      IsCompl C (LinearMap.ker (LieAlgebra.ad F ↥𝔥 X)) → ∀ U ∈ 𝓝 (0 : A),
+      ∀ᶠ k : ↥G in 𝓝 1, ∃ Y : ↥C, ((Y : ↥𝔥) : A) ∈ U ∧
+        ((k : Aˣ) : A) * (X : A) * (((k : Aˣ)⁻¹ : Aˣ) : A) = orbitMap F (X : A) ((Y : ↥𝔥) : A))
+    {O₁ : NilOrbit G 𝔪₁} {O₂ : NilOrbit G 𝔪₂} {μ : Measure ↥𝔥} {μ₁ : Measure ↥𝔪₁}
+    {μ₂ : Measure ↥𝔪₂} (hμ : IsOrbitMeasure G 𝔥 b ψ (h.nilOrbitEquiv (O₁, O₂)) μ)
+    (hμ₁ : IsOrbitMeasure G 𝔪₁ b ψ O₁ μ₁) (hμ₂ : IsOrbitMeasure G 𝔪₂ b ψ O₂ μ₂) :
+    μ = (μ₁.prod μ₂).map h.sumEquiv := by
+  haveI := t2Space_of_moduleTopology F A
+  -- local surjectivity of the charts of the summands
+  have hsurj₁ := fun (X : ↥𝔪₁) (C : Submodule F ↥𝔪₁)
+      (hC : IsCompl C (LinearMap.ker (LieAlgebra.ad F ↥𝔪₁ X))) (U : Set A)
+      (hU : U ∈ 𝓝 (0 : A)) =>
+    eventually_conj_eq_orbitMap_of_commute_in (𝔷 := 𝔪₂.toSubmodule) (by rw [h.sum, sup_comm])
+      (fun Z hZ a ha => (h.commute₁₂ ha hZ).symm) h.le₁ hsurj X C hC hU
+  have hsurj₂ := fun (X : ↥𝔪₂) (C : Submodule F ↥𝔪₂)
+      (hC : IsCompl C (LinearMap.ker (LieAlgebra.ad F ↥𝔪₂ X))) (U : Set A)
+      (hU : U ∈ 𝓝 (0 : A)) =>
+    eventually_conj_eq_orbitMap_of_commute_in (𝔷 := 𝔪₁.toSubmodule) h.sum
+      (fun Z hZ a ha => h.commute₁₂ hZ ha) h.le₂ hsurj X C hC hU
+  -- base points and complements
+  set X₁ : ↥𝔪₁ := ⟨(Quotient.out O₁).1, (Quotient.out O₁).2.1⟩
+  have hX₁ : X₁ ∈ nilOrbitSet O₁ := ⟨(Quotient.out O₁).2.2, Quotient.out_eq O₁⟩
+  set X₂ : ↥𝔪₂ := ⟨(Quotient.out O₂).1, (Quotient.out O₂).2.1⟩
+  have hX₂ : X₂ ∈ nilOrbitSet O₂ := ⟨(Quotient.out O₂).2.2, Quotient.out_eq O₂⟩
+  obtain ⟨C₁, hC₁⟩ := Submodule.exists_isCompl (LinearMap.ker (LieAlgebra.ad F ↥𝔪₁ X₁))
+  obtain ⟨C₂, hC₂⟩ := Submodule.exists_isCompl (LinearMap.ker (LieAlgebra.ad F ↥𝔪₂ X₂))
+  haveI : SigmaFinite μ₁ := IsOrbitMeasure.sigmaFinite h.conj₁ hX₁ hC₁.symm
+    (fun U hU => hsurj₁ X₁ C₁ hC₁.symm U hU) hμ₁
+  haveI : SigmaFinite μ₂ := IsOrbitMeasure.sigmaFinite h.conj₂ hX₂ hC₂.symm
+    (fun U hU => hsurj₂ X₂ C₂ hC₂.symm U hU) hμ₂
+  -- compact chart pieces `V₁`, `V₂` inside the neighbourhood of `exists_nhds_measure_image_prod`
+  obtain ⟨W, hW, hrect⟩ := h.exists_nhds_measure_image_prod horth hinv hnd hμ hμ₁ hμ₂
+    (X := (X₁, X₂)) hX₁ hX₂ hC₁.symm hC₂.symm
+  obtain ⟨K₁, hK₁, hK₁W, -, hV₁c, hpiece₁⟩ := exists_orbitMap_chartPiece F X₁ C₁ hW
+  obtain ⟨K₂, hK₂, hK₂W, -, hV₂c, hpiece₂⟩ := exists_orbitMap_chartPiece F X₂ C₂ hW
+  set VA₁ : Set A := orbitMap F (X₁ : A) '' ((C₁.map 𝔪₁.incl.toLinearMap : Set A) ∩ K₁)
+  set VA₂ : Set A := orbitMap F (X₂ : A) '' ((C₂.map 𝔪₂.incl.toLinearMap : Set A) ∩ K₂)
+  set V₁ : Set ↥𝔪₁ := Subtype.val ⁻¹' VA₁
+  set V₂ : Set ↥𝔪₂ := Subtype.val ⁻¹' VA₂
+  have hV₁m : MeasurableSet V₁ := (hV₁c.isClosed.preimage continuous_subtypeVal).measurableSet
+  have hV₂m : MeasurableSet V₂ := (hV₂c.isClosed.preimage continuous_subtypeVal).measurableSet
+  have hR : ∀ T₁ : Set ↥𝔪₁, ∀ T₂ : Set ↥𝔪₂, MeasurableSet T₁ → MeasurableSet T₂ → T₁ ⊆ V₁ →
+      T₂ ⊆ V₂ → μ (h.sumEquiv '' (T₁ ×ˢ T₂)) = μ₁ T₁ * μ₂ T₂ := by
+    intro T₁ T₂ hT₁ hT₂ hT₁V hT₂V
+    obtain ⟨S₁, hS₁m, hS₁K, rfl⟩ := hpiece₁ T₁ hT₁ hT₁V
+    obtain ⟨S₂, hS₂m, hS₂K, rfl⟩ := hpiece₂ T₂ hT₂ hT₂V
+    exact hrect S₁ S₂ hS₁m hS₂m (fun Y hY => hK₁W (hS₁K Y hY)) (fun Y hY => hK₂W (hS₂K Y hY))
+  -- transport to `𝔪₁ × 𝔪₂`
+  set em := h.sumMeasurableEquiv
+  have hem : (em : ↥𝔪₁ × ↥𝔪₂ → ↥𝔥) = h.sumEquiv := rfl
+  set μ' : Measure (↥𝔪₁ × ↥𝔪₂) := μ.map em.symm with hμ'
+  have hμ'res : μ'.restrict (V₁ ×ˢ V₂) = (μ₁.restrict V₁).prod (μ₂.restrict V₂) := by
+    refine (Measure.prod_eq fun s t hs ht => ?_).symm
+    rw [Measure.restrict_apply (hs.prod ht), Set.prod_inter_prod, hμ', em.symm.map_apply,
+      ← em.image_eq_preimage_symm, hem, Measure.restrict_apply hs, Measure.restrict_apply ht]
+    exact hR _ _ (hs.inter hV₁m) (ht.inter hV₂m) Set.inter_subset_right Set.inter_subset_right
+  have hμe : ∀ T : Set ↥𝔥, μ T = μ' (h.sumEquiv ⁻¹' T) := fun T => by
+    rw [hμ', em.symm.map_apply, ← hem, em.symm_preimage_preimage]
+  have hνe : ∀ T : Set ↥𝔥, ((μ₁.prod μ₂).map h.sumEquiv) T = (μ₁.prod μ₂) (h.sumEquiv ⁻¹' T) :=
+    fun T => by rw [← hem, em.map_apply]
+  -- the piece `V₁ + V₂` of `𝔥`
+  set X₀ : ↥𝔥 := h.sumEquiv (X₁, X₂)
+  have hX₀ : X₀ ∈ nilOrbitSet (h.nilOrbitEquiv (O₁, O₂)) := by
+    have : (X₁, X₂) ∈ h.sumEquiv ⁻¹' nilOrbitSet (h.nilOrbitEquiv (O₁, O₂)) := by
+      rw [h.preimage_sumEquiv_nilOrbitSet]
+      exact ⟨hX₁, hX₂⟩
+    exact this
+  set VA : Set A := Subtype.val '' (h.sumEquiv '' (V₁ ×ˢ V₂))
+  have hVpre : (Subtype.val ⁻¹' VA : Set ↥𝔥) = h.sumEquiv '' (V₁ ×ˢ V₂) :=
+    Set.preimage_image_eq _ Subtype.val_injective
+  have hVm : MeasurableSet (Subtype.val ⁻¹' VA : Set ↥𝔥) := by
+    rw [hVpre, ← hem, em.image_eq_preimage_symm]
+    exact (hV₁m.prod hV₂m).preimage em.symm.measurable
+  have hN : ∀ᶠ k : ↥G in 𝓝 1, ((k : Aˣ) : A) * (X₀ : A) * (((k : Aˣ)⁻¹ : Aˣ) : A) ∈ VA := by
+    filter_upwards [hsurj₁ X₁ C₁ hC₁.symm K₁ hK₁, hsurj₂ X₂ C₂ hC₂.symm K₂ hK₂] with k
+      ⟨y₁, hy₁K, hy₁⟩ ⟨y₂, hy₂K, hy₂⟩
+    refine ⟨h.sumEquiv (⟨_, h.conj₁ _ k.2 _ X₁.2⟩, ⟨_, h.conj₂ _ k.2 _ X₂.2⟩),
+      ⟨_, ⟨?_, ?_⟩, rfl⟩, ?_⟩
+    · exact ⟨((y₁ : ↥𝔪₁) : A), ⟨Submodule.mem_map.mpr ⟨y₁, y₁.2, rfl⟩, hy₁K⟩, hy₁.symm⟩
+    · exact ⟨((y₂ : ↥𝔪₂) : A), ⟨Submodule.mem_map.mpr ⟨y₂, y₂.2, rfl⟩, hy₂K⟩, hy₂.symm⟩
+    · simp only [X₀, coe_sumEquiv_apply, mul_add, add_mul]
+  have hkey : ∀ T : Set ↥𝔥, MeasurableSet T → T ⊆ Subtype.val ⁻¹' VA →
+      μ T = ((μ₁.prod μ₂).map h.sumEquiv) T := by
+    intro T hT hTV
+    rw [hVpre] at hTV
+    have hsub : h.sumEquiv ⁻¹' T ⊆ V₁ ×ˢ V₂ := fun p hp => by
+      obtain ⟨q, hq, hqp⟩ := hTV hp
+      rwa [← h.sumEquiv.injective hqp]
+    rw [hμe, hνe, ← Measure.restrict_eq_self μ' hsub, hμ'res, Measure.prod_restrict,
+      Measure.restrict_eq_self _ hsub]
+  exact eq_of_conj_invariant_of_eqOn_piece (fun g hg Y hY => h.conj_mem hg hY) hX₀ hVm hN hμ.1
+    (h.map_prod_nilOrbitSet_compl hμ₁.1 hμ₂.1) hμ.2.1 (h.map_prod_conj_invariant hμ₁.2.1 hμ₂.2.1)
+    hkey
+
 end IsIdealSum
 
 end OrbitMeasure
