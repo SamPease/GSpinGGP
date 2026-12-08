@@ -198,6 +198,7 @@ import GSpinGGP.TraceFormula.OrbitSpecUnique
 import GSpinGGP.TraceFormula.NilRegGammaFinite
 import GSpinGGP.TraceFormula.OrbitChoiceDescent
 import GSpinGGP.TraceFormula.OrbitChoiceLevi
+import GSpinGGP.TraceFormula.OrbitChoiceLeviWitness
 import GSpinGGP.TraceFormula.JHatScale
 import GSpinGGP.TraceFormula.LieQCScale
 import GSpinGGP.TraceFormula.LieQCAddChar
@@ -323,6 +324,7 @@ import GSpinGGP.GGP.WtSpan
 import GSpinGGP.GGP.LeviStructure
 import GSpinGGP.GGP.LeviEmbeddingTopology
 import GSpinGGP.GGP.LeviLie
+import GSpinGGP.GGP.LeviLieWeights
 import GSpinGGP.GGP.LeviExp
 import GSpinGGP.GGP.LeviNondeg
 import GSpinGGP.GGP.LeviGammaConj
