@@ -887,7 +887,10 @@ theorem mGeomS_eq_delta_mul_sum_txGammaClass_integral (ψ : NontrivialAddChar F)
   rw [hint_eq]
   ring
 
-/-- Helper: an `IsInvariantClopen` subset of `G'(F)` is stable under right multiplication by
+end GGPData
+
+variable {F : Type} [NontriviallyNormedField F] [PAdicField F] in
+/-- An `IsInvariantClopen` subset of `G'(F)` is stable under right multiplication by
 `d'.diag (scalarGSpin d'.QW c)`. -/
 theorem IsInvariantClopen.mul_diag_scalarGSpin {d' : GGPData F} {ω' : Set ↥d'.G}
     (hω' : IsInvariantClopen d' ω') (c : Fˣ) (g : ↥d'.G) (hg : g ∈ ω') :
@@ -897,6 +900,11 @@ theorem IsInvariantClopen.mul_diag_scalarGSpin {d' : GGPData F} {ω' : Set ↥d'
     Subgroup.mem_center_iff.mp (d'.AG_le_center hmem) g
   rw [hcomm]
   exact hω'.2.2.2 ⟨_, hmem⟩ g hg
+
+namespace GGPData
+
+variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
+variable (d : GGPData F) {x : ↥(GSpin d.QW)} (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
 
 open Classical in
 /-- **Direct wrapper for `exists_descentDomain`**: given any `(ω', U, Ω)` satisfying the clauses
@@ -976,7 +984,7 @@ theorem mGeomS_descent_of_exists_descentDomain (ψ : NontrivialAddChar F)
       hcov := hcov
       hcent := fun y' u huU huT hy'ω => (htr y' u huU huT hy'ω).1 }
   exact d.mGeomS_eq_delta_mul_sum_txGammaClass_integral hx ψ hθ hω'.1 hω'.2.1 h1ω'
-    (IsInvariantClopen.mul_diag_scalarGSpin hω') hUoT hΩc hθ0 hD
+    hω'.mul_diag_scalarGSpin hUoT hΩc hθ0 hD
     (fun u huU huT => (hUfix u huU huT).2)
     (fun a b hbU hbT haω => (htr a b hbU hbT haω).2) hs
 
