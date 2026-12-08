@@ -475,8 +475,9 @@ def IsTxDcQuotient (m : Measure (d.TorusQuot (d.torusOf x))) : Prop :=
 
 open scoped Classical in
 /-- The constant `c ∈ (0, ∞)` with `c • Measure.haar` the quotient of `dt` by `d_c a`
-(`IsTxDcQuotient`), chosen by the epsilon pattern (as `dcScaleAG`); fallback `1`.  That such a constant exists is not
-proved in this file; until it is, nothing here shows that the fallback is not taken. -/
+(`IsTxDcQuotient`), chosen by the epsilon pattern (as `dcScaleAG`); fallback `1`.  That such
+a constant exists is not proved in this file; until it is, nothing here shows that the fallback
+is not taken. -/
 def txDcScale : ENNReal :=
   if h : ∃ c : ENNReal, c ≠ 0 ∧ c ≠ ⊤ ∧ d.IsTxDcQuotient x (c • Measure.haar) then h.choose
   else 1
