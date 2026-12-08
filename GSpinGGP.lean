@@ -438,3 +438,4 @@ import GSpinGGP.Foundations.PolynomialSplitsClosed
 import GSpinGGP.TraceFormula.LieTorusSplit
 import GSpinGGP.TraceFormula.LieEndStep
 import GSpinGGP.TraceFormula.LieZeroFactors
+import GSpinGGP.TraceFormula.LieZeroFactorMeasures
