@@ -3,6 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.GGP.JointRankDescent
+import GSpinGGP.GGP.LieRank
 import GSpinGGP.Foundations.CayleyTransform
 import GSpinGGP.Foundations.JordanAlgebra
 import GSpinGGP.Foundations.RankSemicontinuity
@@ -206,6 +207,52 @@ theorem isOpen_setOf_isRegularSS_lieCentralizer_of_skew {Q : QuadraticForm F U} 
   change IsRegularSS 𝔩 (Z : A)
   rw [hZsn, hn0, add_zero]
   exact ⟨hss, hcl.2.1.mp heq⟩
+
+/-- **A regular semisimple element exists in `𝔤 ≅ so(Q)`**, for every nondegenerate quadratic
+space `(U, Q)` over a local field of characteristic `0`: `exists_isSemisimple_skew_finrank_soCent_le`
+gives a semisimple skew endomorphism `Z₀` with `dim so(Q)_{Z₀} ≤ ⌊dim U / 2⌋`, and
+`lieCentralizer_clauses_of_skew` at `X = 0` gives equality and an abelian centralizer. -/
+theorem exists_isRegularSS_of_skew {Q : QuadraticForm F U} (hQ : IsNondeg Q)
+    (e : A ≃ₐ[F] Module.End F U) {𝔤 : LieSubalgebra F A}
+    (h𝔤 : ∀ Y, Y ∈ 𝔤 ↔ (bform Q).IsSkewAdjoint (e Y)) :
+    ∃ Z ∈ 𝔤, IsRegularSS 𝔤 Z := by
+  obtain ⟨Z₀, hZ₀so, hZ₀ss, hZ₀dim⟩ := exists_isSemisimple_skew_finrank_soCent_le _ Q rfl hQ
+  set Z : A := e.symm Z₀
+  have hZskew : (bform Q).IsSkewAdjoint Z₀ := by
+    intro u w
+    rw [Pi.neg_apply, map_neg]
+    exact (mem_soCent.mp hZ₀so).1 u w
+  have hZ : Z ∈ 𝔤 := (h𝔤 Z).mpr (by simpa [Z] using hZskew)
+  have hZss : IsSS F Z := isSS_algHom e.symm.toAlgHom (isSS_iff_isSemisimple.mpr hZ₀ss)
+  have h0 : lieCentralizer 𝔤 (0 : A) = 𝔤 := by
+    ext Y
+    simp
+  have hcl := lieCentralizer_clauses_of_skew hQ e h𝔤 (zero_mem 𝔤) (isSS_zero F)
+    (by rw [h0]; exact hZ) hZss
+  have hmem : ∀ M : A, M ∈ lieCentralizer (lieCentralizer 𝔤 0) Z ↔ e M ∈ soCent Q Z₀ := fun M => by
+    have hcomm : ∀ h : Module.End F U, Commute h (1 : Module.End F U) ↔ Commute h (e 0) :=
+      fun h => by simp [Commute.one_right, Commute.zero_right]
+    rw [mem_lieCentralizer_lieCentralizer_iff_soCent e h𝔤 hcomm M, Submodule.mem_inf,
+      AlgEquiv.apply_symm_apply]
+    exact and_iff_right_of_imp fun h =>
+      mem_soCent.mpr ⟨(mem_soCent.mp h).1, by rw [mul_one, one_mul]⟩
+  have hdim : finrank F ↥(lieCentralizer (lieCentralizer 𝔤 0) Z) = finrank F ↥(soCent Q Z₀) := by
+    have hmap : (lieCentralizer (lieCentralizer 𝔤 0) Z).toSubmodule.map e.toLinearEquiv.toLinearMap
+        = soCent Q Z₀ := by
+      ext Y
+      simp only [Submodule.mem_map, LieSubalgebra.mem_toSubmodule, LinearEquiv.coe_toLinearMap]
+      constructor
+      · rintro ⟨M, hM, rfl⟩; exact (hmem M).mp hM
+      · intro hY; exact ⟨e.symm Y, (hmem _).mpr (by simpa using hY), e.apply_symm_apply Y⟩
+    change finrank F ↥(lieCentralizer (lieCentralizer 𝔤 0) Z).toSubmodule = finrank F ↥(soCent Q Z₀)
+    rw [← LinearEquiv.finrank_map_eq e.toLinearEquiv
+      (lieCentralizer (lieCentralizer 𝔤 0) Z).toSubmodule, hmap]
+  have heq : finrank F ↥(lieCentralizer (lieCentralizer 𝔤 0) Z) = finrank F U / 2 :=
+    le_antisymm (hdim ▸ hZ₀dim) hcl.1
+  have hab : IsLieAbelian ↥(lieCentralizer 𝔤 Z) := by
+    have := hcl.2.1.mp heq
+    rwa [h0] at this
+  exact ⟨Z, hZ, hZss, hab⟩
 
 end Open
 

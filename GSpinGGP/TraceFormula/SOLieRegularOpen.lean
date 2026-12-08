@@ -90,6 +90,14 @@ theorem isOpen_setOf_isRegularSS_lieCentralizer_soV {X : L.EndV} (hX : X ∈ L.s
   isOpen_setOf_isRegularSS_lieCentralizer_of_skew L.isNondeg_QV L.endVAlgEquiv
     L.mem_soV_iff_isSkewAdjoint hX hss
 
+/-- **A regular semisimple element exists in `so(W)`** (`exists_isRegularSS_of_skew`). -/
+theorem exists_isRegularSS_soW : ∃ X ∈ L.soW, IsRegularSS L.soW X :=
+  exists_isRegularSS_of_skew L.nondeg L.endWAlgEquiv L.mem_soW_iff_isSkewAdjoint
+
+/-- **A regular semisimple element exists in `so(V)`** (`exists_isRegularSS_of_skew`). -/
+theorem exists_isRegularSS_soV : ∃ X ∈ L.soV, IsRegularSS L.soV X :=
+  exists_isRegularSS_of_skew L.isNondeg_QV L.endVAlgEquiv L.mem_soV_iff_isSkewAdjoint
+
 end LuoDatum
 
 end GSpinGGP

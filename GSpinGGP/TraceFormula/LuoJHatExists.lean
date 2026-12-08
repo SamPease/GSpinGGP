@@ -29,9 +29,10 @@ orbit of `𝔤_X` under `Ḡ_X` carries an orbit measure and a function `ĵ` for
 * `LuoDatum.jHat_nilOrbitSum_of_not_isHypPlane`,
   `isLieQuasiCharacter_pureTensorLie_of_not_isHypPlane`,
   `germLie_pureTensorLie_of_not_isHypPlane`, `germLie_unique_SOV_of_isRegularSS_of_not_isHypPlane`,
-  `germLie_unique_SOW_of_isRegularSS_of_not_isHypPlane`: the product formulas of
-  `SOLieProductGerm` with their hypotheses on openness (`SOLieRegularOpen`) and on orbit measures
-  and `ĵ` discharged.
+  `germLie_unique_SOW_of_isRegularSS_of_not_isHypPlane`,
+  `germLie_unique_SOV_of_not_isHypPlane`, `germLie_unique_SOW_of_not_isHypPlane`: the product
+  formulas of `SOLieProductGerm` with their hypotheses on openness (`SOLieRegularOpen`), on orbit
+  measures and `ĵ`, and (for the last two) on the regular semisimple partner discharged.
 -/
 
 noncomputable section
@@ -344,6 +345,36 @@ theorem germLie_unique_SOW_of_isRegularSS_of_not_isHypPlane (hW : ¬ IsHypPlane 
     (L.isOpen_setOf_isRegularSS_lieCentralizer_soW hX.1 (isSS_algHom L.fstA hss))
     (L.isOpen_setOf_isRegularSS_lieCentralizer_soV hX.2 (isSS_algHom L.sndA hss))
     (L.exists_isOrbitMeasure_isJHat_lie ψ hW hV hX hss) c c' hc hc'
+
+/-- **Uniqueness of regular germs on `so(V)`** at any semisimple `X_V ∈ so(V)`, for every Luo
+datum (neither `W` nor `V` a hyperbolic plane): pair `X_V` with a regular semisimple element of
+`so(W)` (`exists_isRegularSS_soW`) and apply
+`germLie_unique_SOV_of_isRegularSS_of_not_isHypPlane`. -/
+theorem germLie_unique_SOV_of_not_isHypPlane (hW : ¬ IsHypPlane L.QW) (hV : ¬ IsHypPlane L.QV)
+    (τ : ↥L.soV → ℂ) {XV : L.EndV} (hXV : XV ∈ L.soV) (hss : IsSS F XV)
+    (c c' : NilOrbit (lieGrpCentralizer L.SOV XV) (lieCentralizer L.soV XV) → ℂ)
+    (hc : HasGermExpansionLie L.SOV L.soV L.bV ψ τ XV c)
+    (hc' : HasGermExpansionLie L.SOV L.soV L.bV ψ τ XV c') :
+    ∀ O ∈ NilReg (lieGrpCentralizer L.SOV XV) (lieCentralizer L.soV XV), c O = c' O := by
+  obtain ⟨XW, hXW, hregW⟩ := L.exists_isRegularSS_soW
+  have hX : L.pair XW XV ∈ L.lie := ⟨hXW, hXV⟩
+  have hssX : IsSS F (L.pair XW XV) := isSS_prod hregW.1 hss
+  exact L.germLie_unique_SOV_of_isRegularSS_of_not_isHypPlane ψ hW hV τ hX hssX hregW c c' hc hc'
+
+/-- **Uniqueness of regular germs on `so(W)`** at any semisimple `X_W ∈ so(W)`, for every Luo
+datum (neither `W` nor `V` a hyperbolic plane): pair `X_W` with a regular semisimple element of
+`so(V)` (`exists_isRegularSS_soV`) and apply
+`germLie_unique_SOW_of_isRegularSS_of_not_isHypPlane`. -/
+theorem germLie_unique_SOW_of_not_isHypPlane (hW : ¬ IsHypPlane L.QW) (hV : ¬ IsHypPlane L.QV)
+    (τ : ↥L.soW → ℂ) {XW : L.EndW} (hXW : XW ∈ L.soW) (hss : IsSS F XW)
+    (c c' : NilOrbit (lieGrpCentralizer L.SOW XW) (lieCentralizer L.soW XW) → ℂ)
+    (hc : HasGermExpansionLie L.SOW L.soW L.bW ψ τ XW c)
+    (hc' : HasGermExpansionLie L.SOW L.soW L.bW ψ τ XW c') :
+    ∀ O ∈ NilReg (lieGrpCentralizer L.SOW XW) (lieCentralizer L.soW XW), c O = c' O := by
+  obtain ⟨XV, hXV, hregV⟩ := L.exists_isRegularSS_soV
+  have hX : L.pair XW XV ∈ L.lie := ⟨hXW, hXV⟩
+  have hssX : IsSS F (L.pair XW XV) := isSS_prod hss hregV.1
+  exact L.germLie_unique_SOW_of_isRegularSS_of_not_isHypPlane ψ hW hV τ hX hssX hregV c c' hc hc'
 
 end Corollaries
 
