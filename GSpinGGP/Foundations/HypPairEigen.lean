@@ -3,6 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.QuadraticForms
+import GSpinGGP.Foundations.Determinant
 
 /-!
 # Hyperbolic pairs as eigenvectors of isometries
@@ -13,7 +14,10 @@ For a hyperbolic pair `f, f'` (`Q f = Q f' = 0`, `polar f f' = 1`) spanning a pl
 * `apply_smul_add_smul_hypPair`: `Q(a f + b f') = a b`, so the isotropic vectors of `U₀` lie on the
   two lines `K f` and `K f'`;
 * `exists_smul_of_isometry_of_not_mem_span`: an isometry `R` preserving `U₀` with `R f ∉ K f'` and
-  `R f' ∉ K f` scales `f` and `f'` by inverse scalars.
+  `R f' ∉ K f` scales `f` and `f'` by inverse scalars;
+* `exists_smul_of_range_sub_one_le`: a semisimple isometry `M` of determinant `1`, `M ≠ 1`, with
+  `im(M − 1)` inside a plane containing a hyperbolic pair, has `im(M − 1)` equal to that plane and
+  scales the pair by inverse scalars.
 -/
 
 open QuadraticMap
@@ -82,5 +86,64 @@ theorem exists_smul_of_isometry_of_not_mem_span [Invertible (2 : K)] {U₀ : Sub
     exact h
   refine ⟨Units.mk0 a ha, hRf, ?_⟩
   rw [hRf', Units.val_inv_eq_inv_val, Units.val_mk0, eq_inv_of_mul_eq_one_right hab1]
+
+/-- **A semisimple isometry of determinant `1` moving only a hyperbolic plane is diagonal on it.**
+Let `M ≠ 1` be a semisimple isometry with `det M = 1`, and suppose `S = im(M − 1)` lies in a plane
+`P` containing a hyperbolic pair `f, f'`.  Then `S = P` and `M f = μ f`, `M f' = μ⁻¹ f'`.
+`V = ker(M − 1) ⊕ S` (`M` semisimple), so `det M|_S = 1`.  `S ≠ 0` as `M ≠ 1`; if `dim S = 1`,
+`M|_S` is a scalar of determinant `1`, hence `1`, so `S ⊆ ker(M − 1)`, impossible; so `S = P` and
+`exists_smul_of_det_restrict_eq_one` applies. -/
+theorem exists_smul_of_range_sub_one_le [Invertible (2 : K)] [FiniteDimensional K V]
+    {M : Module.End K V} (hM : ∀ v, Q (M v) = Q v) (hss : M.IsSemisimple)
+    (hdet : LinearMap.det M = 1) (hM1 : M ≠ 1) {P : Submodule K V}
+    (hP : Module.finrank K P = 2) {f f' : V} (hfP : f ∈ P) (hf'P : f' ∈ P) (hf : Q f = 0)
+    (hf' : Q f' = 0) (hp : polar Q f f' = 1) (hle : LinearMap.range (M - 1) ≤ P) :
+    LinearMap.range (M - 1) = P ∧
+      ∃ μ : Kˣ, M f = (μ : K) • f ∧ M f' = ((μ⁻¹ : Kˣ) : K) • f' := by
+  classical
+  have hT : (M - 1).IsSemisimple := by
+    have := (Module.End.isSemisimple_sub_algebraMap_iff (μ := (1 : K))).mpr hss
+    rwa [map_one] at this
+  have hdisj := disjoint_ker_range_of_isSemisimple hT
+  have hcompl := isCompl_ker_range_of_isSemisimple hT
+  set S := LinearMap.range (M - 1) with hSdef
+  have hMS : ∀ v ∈ S, M v ∈ S := mapsTo_range_sub_one_of_commute (Commute.refl M)
+  have hMK : ∀ v ∈ LinearMap.ker (M - 1), M v ∈ LinearMap.ker (M - 1) :=
+    mapsTo_ker_sub_one_of_commute (Commute.refl M)
+  have hdetK : LinearMap.det (M.restrict hMK) = 1 := by
+    have e : M.restrict hMK = LinearMap.id := LinearMap.ext fun ⟨v, hv⟩ => Subtype.ext (by
+      have : (M - 1) v = 0 := hv
+      rw [LinearMap.sub_apply, one_apply_eq_self, sub_eq_zero] at this
+      simpa [LinearMap.coe_restrict_apply] using this)
+    rw [e, LinearMap.det_id]
+  have hdetS : LinearMap.det (M.restrict hMS) = 1 := by
+    have h := det_eq_det_restrict_mul_det_restrict hcompl hMK hMS
+    rw [hdetK, one_mul] at h
+    rw [← h, hdet]
+  have hS0 : (∀ v ∈ S, M v = v) → S = ⊥ := fun h => by
+    refine eq_bot_iff.mpr fun v hv => ?_
+    have hk : v ∈ LinearMap.ker (M - 1) := by
+      rw [LinearMap.mem_ker, LinearMap.sub_apply, one_apply_eq_self, h v hv, sub_self]
+    exact hdisj.le_bot ⟨hk, hv⟩
+  have hSne : S ≠ ⊥ := fun hS => hM1 (sub_eq_zero.mp (LinearMap.range_eq_bot.mp hS))
+  have hS2 : Module.finrank K S ≤ 2 := hP ▸ Submodule.finrank_mono hle
+  have hSpos : 0 < Module.finrank K S :=
+    Nat.pos_of_ne_zero fun h => hSne (Submodule.finrank_eq_zero.mp h)
+  interval_cases hd : Module.finrank K S
+  · obtain ⟨c, hc⟩ :=
+      (LinearMap.existsUnique_eq_smul_id_of_finrank_eq_one hd (M.restrict hMS)).exists
+    have hc1 : c = 1 := by
+      have := hdetS
+      rw [hc, LinearMap.det_smul, LinearMap.det_id, hd, pow_one, mul_one] at this
+      exact this
+    exact absurd (hS0 fun v hv => by
+      have := congrArg Subtype.val (LinearMap.congr_fun hc ⟨v, hv⟩)
+      simpa [LinearMap.coe_restrict_apply, hc1] using this) hSne
+  · have hSP : S = P := Submodule.eq_of_le_of_finrank_eq hle (hd.trans hP.symm)
+    refine ⟨hSP, ?_⟩
+    have hdetP : LinearMap.det (M.restrict (hSP ▸ hMS : ∀ v ∈ P, M v ∈ P)) = 1 := by
+      rw [← hdetS]
+      exact det_restrict_congr rfl hSP.symm _ _
+    exact exists_smul_of_det_restrict_eq_one hM hP _ hfP hf'P hf hf' hp hdetP
 
 end GSpinGGP

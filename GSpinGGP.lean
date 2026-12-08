@@ -395,6 +395,7 @@ import GSpinGGP.TraceFormula.DescentLimit
 import GSpinGGP.TraceFormula.DescentQC
 import GSpinGGP.TraceFormula.DescentLocalSpan
 import GSpinGGP.TraceFormula.GoodNhdNonEll
+import GSpinGGP.TraceFormula.GoodNhdAwayH
 import GSpinGGP.TraceFormula.DescentGlue
 import GSpinGGP.TraceFormula.MGeomLinear
 import GSpinGGP.TraceFormula.HypPlaneSoW

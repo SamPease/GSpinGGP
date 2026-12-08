@@ -10,6 +10,7 @@ import Mathlib.Topology.Algebra.Module.ModuleTopology
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Topology.Instances.Matrix
 import Mathlib.Topology.Algebra.Polynomial
+import GSpinGGP.Foundations.Determinant
 
 /-!
 # A Taylor argument at a root of a separable polynomial
@@ -174,5 +175,59 @@ theorem eventually_eq_one_of_frequently {q : F[X]} (hq : Squarefree q) {M : A} (
     (isUnit_aeval_derivative_of_squarefree hq hM0)
 
 end Frequently
+
+section RangeNear
+
+variable {K V : Type*} [Field K] [TopologicalSpace K] [IsTopologicalRing K] [T1Space K]
+  [AddCommGroup V] [Module K V] [FiniteDimensional K V] [TopologicalSpace (Module.End K V)]
+  [IsModuleTopology K (Module.End K V)]
+
+/-- **The image of `M − 1` does not shrink under small commuting perturbations**: if
+`ker(M − 1) ∩ im(M − 1) = 0` (e.g. `M` semisimple), then for `N` near `1` commuting with `M`,
+`im(M − 1) ⊆ im(M N − 1)`.  With `S = im(M − 1)` and `π` the projection onto `S` along
+`ker(M − 1)`, `det(π (M N − 1)|_S)` is continuous in `N` and nonzero at `N = 1`; for `N`
+commuting with `M` it is the determinant of `(M N − 1)|_S`, which is then onto `S`. -/
+theorem eventually_range_sub_one_le_range_mul_sub_one {M : Module.End K V}
+    (hM : Disjoint (LinearMap.ker (M - 1)) (LinearMap.range (M - 1))) :
+    ∀ᶠ N in 𝓝 (1 : Module.End K V), Commute M N →
+      LinearMap.range (M - 1) ≤ LinearMap.range (M * N - 1) := by
+  classical
+  have := IsModuleTopology.isTopologicalAddGroup K (Module.End K V)
+  have hc : IsCompl (LinearMap.range (M - 1)) (LinearMap.ker (M - 1)) := by
+    refine ((Submodule.isCompl_iff_disjoint _ _ ?_).2 hM).symm
+    have := LinearMap.finrank_range_add_finrank_ker (M - 1)
+    omega
+  set S := LinearMap.range (M - 1)
+  set π := Submodule.projectionOnto S (LinearMap.ker (M - 1)) hc
+  have hπ : ∀ w : S, π w = w := Submodule.projectionOnto_apply_left hc
+  have hcont : Continuous fun N : Module.End K V =>
+      LinearMap.det (π ∘ₗ (M * N - 1) ∘ₗ S.subtype) :=
+    (continuous_det_comp_comp_subtype S π).comp
+      ((IsModuleTopology.continuous_of_linearMap (LinearMap.mulLeft K M)).sub continuous_const)
+  have hmaps : ∀ {N : Module.End K V}, Commute M N → ∀ v ∈ S, (M * N - 1) v ∈ S := fun hN =>
+    mapsTo_range_sub_one_of_commute ((Commute.mul_right (Commute.refl M) hN).sub_right
+      (Commute.one_right M))
+  have h1 : LinearMap.det (π ∘ₗ (M * 1 - 1) ∘ₗ S.subtype) ≠ 0 := by
+    rw [comp_comp_subtype_eq_restrict hπ (hmaps (Commute.one_right M)), Ne,
+      LinearMap.det_eq_zero_iff_ker_ne_bot, not_not, eq_bot_iff]
+    intro w hw
+    rw [LinearMap.mem_ker] at hw
+    have hw' : (M - 1) (w : V) = 0 := by
+      have := congrArg Subtype.val hw
+      simpa [LinearMap.coe_restrict_apply] using this
+    have : (w : V) ∈ LinearMap.ker (M - 1) ⊓ S := ⟨LinearMap.mem_ker.mpr hw', w.property⟩
+    rw [hM.eq_bot, Submodule.mem_bot] at this
+    exact (Submodule.mem_bot K).mpr (Subtype.ext this)
+  filter_upwards [hcont.continuousAt.eventually_ne h1] with N hN hcomm
+  rw [comp_comp_subtype_eq_restrict hπ (hmaps hcomm)] at hN
+  have hsurj : Function.Surjective ((M * N - 1).restrict (hmaps hcomm)) :=
+    (LinearMap.injective_iff_surjective).mp (LinearMap.ker_eq_bot.mp (by
+      by_contra hne
+      exact hN (LinearMap.det_eq_zero_iff_ker_ne_bot.mpr hne)))
+  intro v hv
+  obtain ⟨u, hu⟩ := hsurj ⟨v, hv⟩
+  exact ⟨u, congrArg Subtype.val hu⟩
+
+end RangeNear
 
 end GSpinGGP

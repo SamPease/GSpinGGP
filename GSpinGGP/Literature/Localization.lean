@@ -18,5 +18,5 @@ Status: empty, on purpose.  The topology of `QC` is a definition
 is compact support, so BP Prop 4.4.1, Cor 5.7.2(ii), Prop 4.8.1(ii) and (2.7.2) are not needed for
 `exists_isJqc`.  The descent inputs (BP (3.2.5), (11.1.2), Prop 5.7.1, Lemmas 11.1.1–11.1.2,
 Prop 4.4.1(v), Arthur's local trace formula) are used only inside the SORRY
-`exists_good_nhd_of_not_nearCentral`; they become axioms here when that statement is split.
+`exists_good_nhd_of_diag_ell`; they become axioms here when that statement is split.
 -/
