@@ -8,7 +8,8 @@ import GSpinGGP.TraceFormula.LieQCScale
 # Scaling decomposition of Lie quasi-characters (BP, Astérisque 418, Prop 4.6.1(i))
 
 R. Beuzart-Plessis, *A local trace formula for the Gan–Gross–Prasad conjecture for unitary groups:
-the Archimedean case*, Astérisque 418 (2020), §4.6, Proposition 4.6.1(i), pp. 97–98.
+the Archimedean case*, Astérisque 418 (2020), §4.6, Proposition 4.6.1(i), p. 97 (proof
+pp. 98–99, the `p`-adic case first).
 
 **Printed setting (§1.1, pp. 11–13; §1.6–1.8, pp. 29–34; §4.1, pp. 73–74; §4.5, p. 96; §4.6,
 p. 97).** Let `F` be a `p`-adic field (a finite extension of `ℚ_p`) with normalized absolute value
@@ -26,7 +27,7 @@ all `Y ∈ ω_{X,reg}`. The subspace `QC_c(𝔤(F))` consists of the quasi-chara
 By homogeneity and linear independence of the `ĵ(O, ·)`, the regular coefficients `c_{θ,O}(0)` for
 `O ∈ Nil_reg(𝔤)` are uniquely defined (§4.5, p. 96).
 
-**Printed statement (Proposition 4.6.1(i), pp. 97–98).**
+**Printed statement (Proposition 4.6.1(i), p. 97; proof pp. 98–99).**
 "Let `λ ∈ F^×` be such that `|λ| ≠ 1`. Then, we have the following:
 (i) For all `θ ∈ QC_c(𝔤(F))` (resp. `θ ∈ SQC(𝔤(F))`) such that `c_{θ,O}(0) = 0` for all
 `O ∈ Nil_reg(𝔤)` and for any integer `d ≥ 1`, there exist `θ₁, θ₂ ∈ QC_c(𝔤(F))` (resp.
@@ -45,8 +46,11 @@ additive character `ψ`, and invariant nondegenerate bilinear form `B = d.bilin`
      G_X(F)` since centralizers of semisimple Lie-algebra elements are connected (BP §1.1, p. 13);
      a Lean local expansion `θ(X + Y) = ∑_O c_O ĵ(O, Y)` for `Y ∈ 𝔤_{X,reg}` near `0` upgrades to
      BP's expansion on a `G`-good open neighbourhood `ω_X ⊆ 𝔤_X(F)` of `X` by saturation in the
-     invariant topology (BP §3.2, p. 62) together with `ĵ(O, X + Y) = ĵ(O, Y)` (`jHat_add_eq`),
-     using `G(F)`-invariance of `θ` and `G_X(F)`-invariance of `ĵ(O, ·)`; local constancy on
+     invariant topology: the set of `Y ∈ 𝔤_X(F)` whose semisimple part is `G_X(F)`-conjugate into
+     `X + ω` is open and completely `G_X(F)`-invariant (BP §1.7) and contains a `G`-good open
+     neighbourhood of `X` (BP §3.2, p. 62); on its regular part the expansion holds by
+     `ĵ(O, X + Y) = ĵ(O, Y)` (`jHat_add_eq`), `G(F)`-invariance of `θ` and `G_X(F)`-invariance
+     of `ĵ(O, ·)`; local constancy on
      `𝔤_reg(F)` follows from the expansion at regular `X` (where `Nil(𝔤_X) = {0}` and
      `ĵ(0, ·) = 1`). Values of `θ` off `regularSetLie d.lie` play no role.
    - Backward (for the outputs `θ₁, θ₂`): extend a BP quasi-character from `𝔤_reg(F)` to `↥d.lie`
@@ -56,21 +60,26 @@ additive character `ψ`, and invariant nondegenerate bilinear form `B = d.bilin`
      is regular in `𝔤_X` and `ĵ(O, X + Y) = ĵ(O, Y)`. That Lean's `jHat` coincides with BP's
      `ĵ(O, ·)` (rather than the default `0`) rests on existence of the self-dual measure on `𝔤_X`
      (`exists_isSelfDual`, `restrictForm_lieCentralizer_nondegenerate`) and of the orbit measure
-     and `ĵ(O, ·)` for every nilpotent orbit of `𝔤_X` (`hc_exists_isOrbitMeasure_isJHat`,
+     and `ĵ(O, ·)` for every nilpotent orbit of `𝔤_X`
+     (`GGPData.exists_isOrbitMeasure_isJHat_lieGrpCentralizer`: `hc_exists_isOrbitMeasure_isJHat`
      transported from `G_g` to `Z_G(X)` via `exists_commute_iff`).
 2. *Compact support modulo conjugation (`HasCompactSupportModConj d.G d.lie` ↔ BP's `QC_c(𝔤(F))`).*
    If `{X ∈ 𝔤_reg(F) : θ(X) ≠ 0} ⊆ C^{G(F)}` with `C ⊆ 𝔤(F)` compact, then the image `π(C)` under
    the continuous projection `π : 𝔤(F) → Γ(𝔤)` is compact in the Hausdorff space `Γ(𝔤)` (BP §1.7,
-   p. 31), hence closed; thus `Supp(θ) = cl{X ∈ 𝔤_reg(F) : θ(X) ≠ 0} ⊆ π⁻¹(π(C))` is closed,
-   completely invariant, and compact modulo conjugation (BP §1.7, p. 32). Conversely, if
+   p. 31), hence closed; so `π⁻¹(π(C))` is closed and completely invariant, with compact
+   intersection with every `t(F)` (the maps `Γ(T) → Γ(G)` are proper, BP §1.7, p. 31), hence
+   compact modulo conjugation (BP §1.7, p. 32). `Supp(θ) = cl{X ∈ 𝔤_reg(F) : θ(X) ≠ 0}` is a closed
+   invariant subset of `π⁻¹(π(C))`, hence also compact modulo conjugation. Conversely, if
    `Supp(θ) = 𝒦^{G(F)}` for a compact `𝒦 ⊆ 𝔤(F)`, then `C = 𝒦` witnesses
    `HasCompactSupportModConj d.G d.lie θ`.
 3. *Regular nilpotent orbits and germs at `0`.* `lieGrpCentralizer d.G 0 = d.G` and
    `lieCentralizer d.lie 0 = d.lie`, and `lieRank d.lie` is the rank of `G` (`GGP/Germs.lean`),
-   so `NilReg (lieGrpCentralizer d.G 0) (lieCentralizer d.lie 0)` is BP's `Nil_reg(𝔤)`. By BP §4.5
-   (p. 96), all local expansions of `θ` at `0` have the same coefficients `c_{θ,O}(0)` on
-   `Nil_reg(𝔤)`, so giving a local expansion `e` at `0` with `e O = 0` for all `O ∈ Nil_reg(𝔤)`
-   is BP's condition `c_{θ,O}(0) = 0` for all `O ∈ Nil_reg(𝔤)`.
+   so `NilReg (lieGrpCentralizer d.G 0) (lieCentralizer d.lie 0)` is BP's `Nil_reg(𝔤)`. Only one
+   direction is used: a local expansion `e` of `θ` at `0` with `e O = 0` for all `O ∈ Nil_reg(𝔤)`
+   certifies BP's condition `c_{θ,O}(0) = 0` for all `O ∈ Nil_reg(𝔤)`, because on `𝔤_reg(F)`
+   Lean's `jHat(O, ·)` is BP's `ĵ(O, ·)` or `0`, so near `0` the function `θ` is a combination of
+   BP's `ĵ(O, ·)` with `O ∉ Nil_reg(𝔤)`, and BP's `ĵ(O, ·)` are linearly independent near `0`
+   (BP §4.5, p. 96).
 4. *Scaling operator.* `lieDelta d.lie = dim 𝔤 − rank 𝔤 = δ(G)` and `absF` is the normalized
    absolute value on `F`, so `lieScale c` is BP's `M_c`, and `(fun φ => lieScale c φ - φ)^[k]` is
    `(M_c − 1)^k`. Since `c ≠ 0` preserves `regularSetLie d.lie`, its values on `regularSetLie d.lie`
@@ -91,8 +100,8 @@ namespace GSpinGGP
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 
-/-- **BP Astérisque 418, Proposition 4.6.1(i)** (pp. 97–98): for `λ ∈ F^×` with `|λ| ≠ 1`,
-`k ≥ 1`, and `θ ∈ QC_c(𝔤(F))` whose regular nilpotent germs at `0` vanish, there exist
+/-- **BP Astérisque 418, Proposition 4.6.1(i)** (p. 97; proof pp. 98–99): for `λ ∈ F^×` with
+`|λ| ≠ 1`, `k ≥ 1`, and `θ ∈ QC_c(𝔤(F))` whose regular nilpotent germs at `0` vanish, there exist
 `θ₁, θ₂ ∈ QC_c(𝔤(F))` with `θ = (M_λ − 1)^k θ₁ + θ₂` on `𝔤_reg(F)` and `0 ∉ Supp(θ₂)`.
 
 A *derived* axiom: BP's printed statement for connected reductive groups over a `p`-adic field,

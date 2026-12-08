@@ -19,24 +19,40 @@ import GSpinGGP.TraceFormula.LieDecomp
 * **Non-vacuity on a nontrivial `θ ≠ 0` at `toyD`** (`toyD_exists_nontrivial_hyps`): the indicator
   of a compact open annulus `B₁ \ B₀` around `0` in `𝔤 ≅ F × F` is nonzero and satisfies every
   hypothesis of `bp_prop_4_6_1_i`.
-* **Necessity of `h0` and `1 ≤ k`** (`toyD_not_decomp_of_germ_ne_zero`): on `toyD`, `δ(𝔤) = 0`, so
-  `(M_c − 1)^k θ₁` vanishes at `0 ∈ 𝔤_reg` for every `k ≥ 1`; the indicator `1_{cenBox}` satisfies
-  every hypothesis of `bp_prop_4_6_1_i` except `h0` (its germ at `0` is `1`), and admits no
-  decomposition `1_{cenBox} = (M_c − 1)^k θ₁ + θ₂` with `θ₂` vanishing near `0`.
-* **Necessity of `|c| ≠ 1`** (`iterate_lieScale_sub_eq_zero_near_zero_of_absF_eq_one`): when
+* **Necessity of `h0`, for every `k ≥ 1`** (`toyD_not_decomp_of_germ_ne_zero`): on `toyD`,
+  `δ(𝔤) = 0`, so `(M_c − 1)^k θ₁` vanishes at `0 ∈ 𝔤_reg` for every `k ≥ 1`; the indicator
+  `1_{cenBox}` satisfies every hypothesis of `bp_prop_4_6_1_i` except `h0` (its germ at `0` is
+  `1`), and admits no decomposition `1_{cenBox} = (M_c − 1)^k θ₁ + θ₂` with `θ₂` vanishing near
+  `0`. (The hypothesis `1 ≤ k` is not necessary: for `k = 0` the conclusion holds trivially with
+  `θ₁ = θ`, `θ₂ = 0`.)
+* **`|c| ≠ 1`, conditional check** (`iterate_lieScale_sub_eq_zero_near_zero_of_absF_eq_one`): when
   `|c| = 1`, `M_c = θ_c` fixes functions constant near `0`, so `(M_c − 1)^k θ₁` vanishes near `0`
-  whenever `θ₁` is constant near `0` (as occurs for every quasi-character when `Nil(𝔤) = {0}` and
-  `Nil_reg(𝔤) = ∅`, e.g. anisotropic nonabelian `G`).
+  whenever `θ₁` is constant near `0`. This shows necessity of `|c| ≠ 1` only under that extra
+  condition on `θ₁` (which holds for every quasi-character when `Nil(𝔤) = {0}` and
+  `Nil_reg(𝔤) = ∅`, e.g. anisotropic nonabelian `G`; no such datum is built here).
 * **Junk values off `𝔤_reg(F)`** (`hasCompactSupportModConj_congr_regularSet`,
   `iterate_lieScale_sub_congr_regularSet`): `HasCompactSupportModConj`, `(M_c − 1)^k` on `𝔤_reg`,
   and the vanishing condition near `0` see only values on `𝔤_reg(F)`, so arbitrary values off
   `𝔤_reg` cannot break the statement.
 * **C for `exists_decomp_lieZero` on `toyD`** (`toyD_lieZero_decomp_check`): on `toyD`, `𝔤⁰ = 0`
-  and `h0` forces `θ' = 0`, consistent with `θ₁ = θ₂ = 0` and with
-  `bp_sqrt_weylDiscLie_mul_locallyBounded`.
+  and `h0` forces `θ' = 0`, consistent with `θ₁ = θ₂ = 0`. A final `example` only type-checks the
+  joint use of `exists_decomp_lieZero` and `bp_sqrt_weylDiscLie_mul_locallyBounded` at `toyD` (it
+  invokes both axioms, so it is not a consistency check).
+* **The normalization `|c|^{−δ/2}` when `δ > 0`** (section 6): `δ(𝔤) > 0` whenever `𝔤` is not
+  commutative (`lieDelta_pos_of_not_comm`, any `(A, 𝔤)`); if `θ₁ = a` on `𝔤_reg` near `0`, then
+  `(M_c − 1)^k θ₁ = (|c|^{−δ/2} − 1)^k a` on `𝔤_reg` near `0`
+  (`iterate_lieScale_sub_const_near_zero`); and `|c|^{−δ/2} ≠ 1` when `|c| ≠ 1` and `δ > 0`
+  (`absF_rpow_neg_lieDelta_ne_one`). So on nonabelian `d.lie` a function constant near `0` (it
+  satisfies `h0`, the zero orbit not being regular) is, near `0`, `(M_c − 1)^k` of a function
+  constant near `0`; with `δ = 0` (as on `toyD`) the constant germ is never reached
+  (`toyD_not_decomp_of_germ_ne_zero`). The exponent `δ` itself is pinned on the `𝔰𝔩₂` model in
+  `AxiomRedTeam/BPQuasiCharacterDecompSl2.lean`: there `δ = 2` and `M_c` fixes `ĵ(O_reg, ·)` on
+  the split torus, as the homogeneity `ĵ(O, λX) = |λ|^{−dim O/2} ĵ(λO, X)` (BP (1.8.5)) requires
+  for a regular orbit (`dim O_reg = δ`).
 
-Not covered: nonabelian `G` with `δ(G) > 0` and nontrivial non-regular nilpotent orbits (where
-`θ₁` must be genuinely nonzero to absorb the non-regular terms near `0`).
+Not covered: a nonabelian `GGPData` (no two noncommuting elements of `d.lie` are exhibited here);
+nontrivial non-regular nilpotent orbits (where `θ₁` must absorb the non-regular terms near `0`);
+non-square `c` permuting several regular orbits.
 -/
 
 open MeasureTheory Topology Filter GSpinGGP GSpinGGP.Sanity
@@ -296,7 +312,7 @@ theorem toyD_exists_nontrivial_hyps (ψ : NontrivialAddChar F) :
     simp [θ, S, hZB₀]
   exact ⟨θ, hne, toyD_isLieQuasiCharacter_of_isLocallyConstant ψ hloc, hsupp, hexp⟩
 
-/-! ## 3. Necessity of hypotheses `h0`, `1 ≤ k`, and `|c| ≠ 1` -/
+/-! ## 3. Necessity of `h0`; `|c| ≠ 1` under a condition on `θ₁` -/
 
 /-- On `toyD`, `(M_c − 1)^k φ` vanishes at `0` for every `k ≥ 1`, `c : F`, and `φ : ↥(𝕋).lie → ℂ`
 (since `δ(𝔤) = 0`, `M_c φ 0 = φ 0`). -/
@@ -309,10 +325,11 @@ theorem toyD_iterate_lieScale_sub_zero_eval (c : F) {k : ℕ} (hk : 1 ≤ k) (φ
   rw [lieScale_apply, toyD_lieDelta_eq_zero]
   simp
 
-/-- **Necessity of the vanishing-germ hypothesis `h0` (and of `1 ≤ k`)**: on `toyD`, `1_{cenBox}`
-satisfies every hypothesis of `bp_prop_4_6_1_i` except `h0` (its germ at `0` is `1`), and for every
-`k ≥ 1` and `c : F` admits NO decomposition `1_{cenBox} = (M_c − 1)^k θ₁ + θ₂` on `𝔤_reg` with
-`θ₂` vanishing near `0`. -/
+/-- **Necessity of the vanishing-germ hypothesis `h0`, for every `k ≥ 1`**: on `toyD`,
+`1_{cenBox}` satisfies every hypothesis of `bp_prop_4_6_1_i` except `h0` (its germ at `0` is `1`),
+and for every `k ≥ 1` and `c : F` admits NO decomposition `1_{cenBox} = (M_c − 1)^k θ₁ + θ₂` on
+`𝔤_reg` with `θ₂` vanishing near `0`. (The hypothesis `hk : 1 ≤ k` only excludes the trivial case
+`k = 0`, where `θ₁ = θ`, `θ₂ = 0` always works.) -/
 theorem toyD_not_decomp_of_germ_ne_zero (c : F) {k : ℕ} (hk : 1 ≤ k) :
     ¬ ∃ θ₁ θ₂ : ↥(𝕋).lie → ℂ,
       (∀ X : ↥(𝕋).lie, IsRegularSS (𝕋).lie (X : (𝕋).ambient) →
@@ -326,11 +343,12 @@ theorem toyD_not_decomp_of_germ_ne_zero (c : F) {k : ℕ} (hk : 1 ≤ k) :
     hU0 0 (mem_of_mem_nhds hU) h0reg, zero_add] at h1
   exact one_ne_zero h1
 
-/-- **Necessity of `|c| ≠ 1`**: when `|c| = 1`, `M_c = θ_c` has no scaling factor; if `θ₁` is
-constant on `𝔤_reg` near `0`, then `(M_c − 1)^k θ₁` vanishes on `𝔤_reg` near `0` for every
+/-- **`|c| ≠ 1`, conditional check**: when `|c| = 1`, `M_c = θ_c` has no scaling factor; if `θ₁`
+is constant on `𝔤_reg` near `0`, then `(M_c − 1)^k θ₁` vanishes on `𝔤_reg` near `0` for every
 `k ≥ 1`. Consequently a function constant `1` near `0` (which has `h0` vacuously whenever
 `0 ∉ Nil_reg(𝔤)`, e.g. on a nonabelian anisotropic group) cannot be written as `(M_c − 1)^k θ₁ + θ₂`
-with `θ₁` constant near `0` and `θ₂` vanishing near `0`. -/
+with `θ₁` constant near `0` and `θ₂` vanishing near `0`. This is necessity of `|c| ≠ 1` only
+under the extra condition that `θ₁` be constant near `0`; it names no datum. -/
 theorem iterate_lieScale_sub_eq_zero_near_zero_of_absF_eq_one (d : GGPData F) {c : F}
     (hc : c ≠ 0) (habs : absF c = 1) {k : ℕ} (hk : 1 ≤ k) {θ₁ : ↥d.lie → ℂ} {a : ℂ}
     {V : Set ↥d.lie} (hV : V ∈ 𝓝 (0 : ↥d.lie))
@@ -386,7 +404,7 @@ theorem iterate_lieScale_sub_congr_regularSet (d : GGPData F) {c : F} (hc : c �
     rw [lieScale_apply, lieScale_apply, ih X hX,
       ih (c⁻¹ • X) ((isRegularSS_smul_iff (inv_ne_zero hc) (X : d.ambient)).mpr hX)]
 
-/-! ## 5. Consistency of `exists_decomp_lieZero` and joint check at `toyD` -/
+/-! ## 5. Consistency of `exists_decomp_lieZero` at `toyD`; joint use (type-check) -/
 
 /-- **Consistency of `exists_decomp_lieZero` on `toyD`**, proved without `bp_prop_4_6_1_i`:
 since `𝔤⁰ = 0` on `toyD`, `d.germLie0 ψ θ' 0 O = θ' 0` (`toyD_germLie0`), so vanishing of regular
@@ -416,8 +434,10 @@ theorem toyD_lieZero_decomp_check (ψ : NontrivialAddChar F) (c : F) (k : ℕ)
   rw [hX, hθ'0, iterate_lieScale_sub_zero]
   simp
 
-/-- Joint consistency at `toyD` of `exists_decomp_lieZero` (which invokes `bp_prop_4_6_1_i`) with
-`bp_sqrt_weylDiscLie_mul_locallyBounded` (verified without either axiom on the output). -/
+/-- Type-check of the joint use at `toyD` of `exists_decomp_lieZero` (which invokes
+`bp_prop_4_6_1_i`, `exists_isSelfDual` and `hc_exists_isOrbitMeasure_isJHat`) and
+`bp_sqrt_weylDiscLie_mul_locallyBounded`, applied to its outputs. The proof uses both axioms, so it
+only shows that the two statements compose; it is not a consistency check. -/
 example (ψ : NontrivialAddChar F) {c : F} (hc : c ≠ 0) (habs : absF c ≠ 1) {k : ℕ} (hk : 1 ≤ k) :
     ∃ θ₁ θ₂ : ↥(𝕋).lieZero → ℂ,
       (∀ Y : ↥(𝕋).lieZero, ∃ U ∈ 𝓝 Y, ∃ C : ℝ, ∀ Z ∈ U,
@@ -436,5 +456,72 @@ example (ψ : NontrivialAddChar F) {c : F} (hc : c ≠ 0) (habs : absF c ≠ 1) 
       h0
   exact ⟨θ₁, θ₂, fun Y => bp_sqrt_weylDiscLie_mul_locallyBounded (𝕋) ψ (hq₁ ψ) Y,
     fun Y => bp_sqrt_weylDiscLie_mul_locallyBounded (𝕋) ψ (hq₂ ψ) Y⟩
+
+/-! ## 6. The normalization `|c|^{−δ/2}` when `δ > 0` -/
+
+section General
+
+variable {A : Type*} [Ring A] [Algebra F A] [TopologicalSpace A] [Module.Finite F A]
+  [IsModuleTopology F A]
+
+/-- `δ(𝔤) = dim 𝔤 − rank 𝔤 > 0` as soon as `𝔤` contains two noncommuting elements: the centralizer
+of one of them is a proper subspace of `𝔤`, so `rank 𝔤 < dim 𝔤`. -/
+theorem lieDelta_pos_of_not_comm {𝔤 : LieSubalgebra F A} {X Y : A} (hX : X ∈ 𝔤) (hY : Y ∈ 𝔤)
+    (hXY : X * Y ≠ Y * X) : 0 < lieDelta 𝔤 := by
+  unfold lieDelta
+  have h1 : lieRank 𝔤 ≤ Module.finrank F ↥(lieCentralizer 𝔤 X) :=
+    ciInf_le (OrderBot.bddBelow _) (⟨X, hX⟩ : ↥𝔤)
+  have hle : (lieCentralizer 𝔤 X).toSubmodule < 𝔤.toSubmodule := by
+    refine lt_of_le_of_ne (fun Z hZ => (mem_lieCentralizer.mp hZ).1) fun heq => hXY ?_
+    have : Y ∈ (lieCentralizer 𝔤 X).toSubmodule := by rw [heq]; exact hY
+    exact (mem_lieCentralizer.mp this).2
+  have h2 := Submodule.finrank_lt_finrank_of_lt hle
+  change Module.finrank F ↥(lieCentralizer 𝔤 X).toSubmodule < Module.finrank F ↥𝔤.toSubmodule at h2
+  have : Module.finrank F ↥(lieCentralizer 𝔤 X) < Module.finrank F ↥𝔤 := h2
+  omega
+
+end General
+
+/-- **`(M_c − 1)^k` on a function constant near `0`**: if `θ₁ = a` on `𝔤_reg` near `0`, then
+`(M_c − 1)^k θ₁ = (|c|^{−δ/2} − 1)^k a` on `𝔤_reg` near `0`. This checks the bookkeeping of the
+factor `|c|^{−δ(G)/2}` in `lieScale` (for `|c| = 1` it recovers
+`iterate_lieScale_sub_eq_zero_near_zero_of_absF_eq_one`). -/
+theorem iterate_lieScale_sub_const_near_zero (d : GGPData F) {c : F} (hc : c ≠ 0) (k : ℕ)
+    {θ₁ : ↥d.lie → ℂ} {a : ℂ} {V : Set ↥d.lie} (hV : V ∈ 𝓝 (0 : ↥d.lie))
+    (hconst : ∀ X ∈ V, IsRegularSS d.lie (X : d.ambient) → θ₁ X = a) :
+    ∃ W ∈ 𝓝 (0 : ↥d.lie), ∀ X ∈ W, IsRegularSS d.lie (X : d.ambient) →
+      ((fun φ => GSpinGGP.lieScale c φ - φ)^[k] θ₁) X =
+        (((absF c ^ (-(lieDelta d.lie : ℝ) / 2) : ℝ) : ℂ) - 1) ^ k * a := by
+  haveI : IsModuleTopology F ↥d.lie := isModuleTopology_lieSubalgebra d.lie
+  haveI : ContinuousSMul F ↥d.lie := IsModuleTopology.toContinuousSMul F _
+  induction k with
+  | zero => exact ⟨V, hV, fun X hX hXr => by simpa using hconst X hX hXr⟩
+  | succ k ih =>
+    obtain ⟨W, hW, hW0⟩ := ih
+    have hcont : Continuous fun X : ↥d.lie => c⁻¹ • X := continuous_const_smul c⁻¹
+    refine ⟨W ∩ (fun X : ↥d.lie => c⁻¹ • X) ⁻¹' W,
+      inter_mem hW (hcont.continuousAt.preimage_mem_nhds (by simpa using hW)),
+      fun X hX hXr => ?_⟩
+    rw [Function.iterate_succ_apply', Pi.sub_apply, lieScale_apply,
+      hW0 (c⁻¹ • X) hX.2 ((isRegularSS_smul_iff (inv_ne_zero hc) (X : d.ambient)).mpr hXr),
+      hW0 X hX.1 hXr, pow_succ]
+    ring
+
+/-- **`|c|^{−δ/2} ≠ 1` when `|c| ≠ 1` and `δ > 0`.** With `iterate_lieScale_sub_const_near_zero`
+and `lieDelta_pos_of_not_comm`: on nonabelian `d.lie`, a function equal to `a` on `𝔤_reg` near `0`
+agrees near `0` with `(M_c − 1)^k θ₁` for `θ₁ = (|c|^{−δ/2} − 1)^{−k} a` near `0`; on `toyD`
+(`δ = 0`) no decomposition exists (`toyD_not_decomp_of_germ_ne_zero`). -/
+theorem absF_rpow_neg_lieDelta_ne_one (d : GGPData F) {c : F} (hc : c ≠ 0) (habs : absF c ≠ 1)
+    (hδ : 0 < lieDelta d.lie) :
+    (absF c ^ (-(lieDelta d.lie : ℝ) / 2) : ℝ) ≠ 1 := by
+  have hpos : 0 < absF c := absF_pos hc
+  intro h
+  have hexp : (-(lieDelta d.lie : ℝ) / 2) ≠ 0 := by
+    have : (0 : ℝ) < lieDelta d.lie := by exact_mod_cast hδ
+    linarith
+  apply habs
+  have := Real.rpow_rpow_inv hpos.le hexp
+  rw [h, Real.one_rpow] at this
+  exact this.symm
 
 end GSpinGGP.AxiomRedTeam
