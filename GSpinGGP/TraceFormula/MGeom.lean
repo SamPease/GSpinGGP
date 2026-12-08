@@ -13,9 +13,12 @@ import GSpinGGP.TraceFormula.GermBoundTorus
 # `m_geom` on quasi-characters: Thesis Prop 12.1.1
 
 The statements in §1 are the interface consumed by
-`Spine.lean` and `Main.lean`; all five are proved here from §0.  §2 is proved from §1.
+`Spine.lean` and `Main.lean`; they are proved here from §0, except `tendsto_mGeomS`, which rests
+on the existence of the limit for one `χ` (`tendsto_mGeomS_of_mem_QC`), proved by the thesis's
+induction in `TraceFormula/DescentGlue.lean`; it and the statements built on it are in
+`TraceFormula/MGeomLinear.lean`.
 
-* `tendsto_mGeomS`, `mGeomS_add`, `mGeomS_smul` (Thesis Prop 12.1.1(i)):
+* `tendsto_mGeomS` (`MGeomLinear.lean`), `mGeomS_add`, `mGeomS_smul` (Thesis Prop 12.1.1(i)):
   for `θ` in the span `QCfin d` of the `QC(G, χ)`, the integrals `m_{geom,s}(θ)` converge
   absolutely for `s > 0` (hence are linear in `θ`), and the limit `s → 0⁺` exists.  §0b proves
   these from the precisely stated inputs `finite_gammaClass`, `germ_bound_of_mem_QC` (BP Prop
@@ -25,14 +28,16 @@ The statements in §1 are the interface consumed by
   consequence of B.1.2(i), proved through the `exp` chart from its Lie-algebra form
   `locallyIntegrable_absF_det_adV_rpow`), `aestronglyMeasurable_torusFn_of_mem_QC` from
   inputs in `TraceFormula/TorusDescent.lean`, `germ_bound_of_mem_QC` in
-  `TraceFormula/GermBoundTorus.lean` (from BP Prop 4.1.1(ii)); the others are SORRY.
+  `TraceFormula/GermBoundTorus.lean` (from BP Prop 4.1.1(ii)), `tendsto_mGeomS_of_mem_QC` in
+  `TraceFormula/MGeomLinear.lean` (from `tendsto_mGeomS_of_mem_QC_of_descent` in
+  `TraceFormula/DescentGlue.lean`), `finite_gammaClass` in `GGP/GammaClassFinite.lean`.
   `mGeomS_smul` needs no input.
 * `mGeom_congr_regularSet`: `m_geom(θ)` depends only on `θ|_{G_reg}` (germs only see the regular
   set, by `exists_nhds_mul_expA_mem_regularSet`).
 * `charG_mem_QC`: `θ_π ∈ QC(G, η⁻¹)`-in-Lean-convention, i.e. `charG d π ∈ QC d η.inv`, for `π`
   tempered with central character `η` on `A_G(F)` (generalize `Main.charG_diag_scalar_mul`).
-* Proved here: `tendsto_mGeomS_mGeom`, `mGeom_add`, `mGeom_smul`, `mGeom_finset_sum_of_mem`,
-  `vChar_mem_QC`.
+* Proved here: `vChar_mem_QC`; in `MGeomLinear.lean`: `tendsto_mGeomS_mGeom`, `mGeom_add`,
+  `mGeom_smul`, `mGeom_finset_sum_of_mem`.
 -/
 
 noncomputable section
@@ -192,10 +197,11 @@ combination is proved
 * `integrable_delta_rpow`: `∫_{T(F)/A_{G,H}(F)} 1_{T_♮} Δ^{s - 1/2} < ∞` for `s > 0`
   (BP Lemma B.1.2(i), applied to the eigencharacters of `t` on `W''`).
 Together with `finite_gammaClass` (`Γ(G,H)` meets finitely many tori up to conjugacy;
-SORRY, resting on Borel–Serre 1964, Cor. 6.5) this gives
+proved in `GGP/GammaClassFinite.lean`, resting on Borel–Serre 1964, Cor. 6.5) this gives
 additivity of `m_{geom,s}` on `QCfin d`.  The existence of the limit for one `χ`
-(`tendsto_mGeomS_of_mem_QC`, Thesis (12.1.4)) is the thesis's inductive argument and stays a
-SORRY; the `QCfin` forms are then proved by linearity (submodules `qcGood`, `qcLim`). -/
+(`tendsto_mGeomS_of_mem_QC`, Thesis (12.1.4)) is the thesis's inductive argument, proved in
+`TraceFormula/DescentGlue.lean`; the `QCfin` forms are then proved by linearity (submodule
+`qcGood` here, submodule `qcLim` in `TraceFormula/MGeomLinear.lean`). -/
 
 section Convergence
 
@@ -317,16 +323,6 @@ theorem integrable_delta_rpow_torusOf_one (s : ℝ) :
   rw [hf]
   exact integrable_const _
 
-/-- **Thesis Prop 12.1.1(i), (12.1.4): the limit `lim_{s → 0⁺} m_{geom,s}(θ)` exists for
-`θ ∈ QC(G(F), χ)`** (BP Astérisque 418, Prop 11.2.1(i)).  The thesis's proof
-is an induction on `dim G`: away from `1` by semisimple descent to `G_x = G'_x × G''_x`
-((12.1.6)–(12.1.8), BP Lemma 11.1.1, BP Prop 4.4.1(v), the uniform boundedness principle,
-BP Appendix A), near `1` by descent to the Lie algebra and homogeneity ((12.1.9)–(12.1.15), BP
-Lemma 11.1.2 and Lemma B.1.2(ii)).  Status: SORRY (own work, the thesis's induction). -/
-theorem tendsto_mGeomS_of_mem_QC {χ : CentralCharOn d} {θ : ↥d.G → ℂ} (hθ : θ ∈ QC d χ) :
-    ∃ L : ℂ, Tendsto (mGeomS ψ d θ) (𝓝[>] (0 : ℝ)) (𝓝 L) := by
-  sorry
-
 /-- The integrand of `m_{geom,s}` is integrable on `T(F)/A_{G,H}(F)` (for the measure used by
 `torusIntegral`). -/
 def IsTorusIntegrable (θ : ↥d.G → ℂ) (T : Subgroup ↥(GSpin d.QW)) (s : ℝ) : Prop :=
@@ -429,28 +425,6 @@ theorem mGeomS_add_of_mem_qcGood {θ₁ θ₂ : ↥d.G → ℂ} (h₁ : θ₁ �
   rw [← Summable.tsum_add Summable.of_finite Summable.of_finite]
   refine tsum_congr fun c => ?_
   rw [torusIntegral_add ψ d h₁.1 h₂.1 (h₁.2 _ s hs) (h₂.2 _ s hs), mul_add]
-
-/-- The elements of `QCfin d` for which `lim_{s → 0⁺} m_{geom,s}` exists: a submodule (by
-`mGeomS_add_of_mem_qcGood`, `mGeomS_smul_of_isQuasiCharacter`) containing every `QC d χ`
-(`tendsto_mGeomS_of_mem_QC`), hence equal to `QCfin d`. -/
-def qcLim : Submodule ℂ (↥d.G → ℂ) where
-  carrier := {θ | θ ∈ QCfin d ∧ ∃ L : ℂ, Tendsto (mGeomS ψ d θ) (𝓝[>] (0 : ℝ)) (𝓝 L)}
-  add_mem' := fun {θ₁ θ₂} h₁ h₂ => by
-    obtain ⟨h₁, L₁, hL₁⟩ := h₁
-    obtain ⟨h₂, L₂, hL₂⟩ := h₂
-    refine ⟨add_mem h₁ h₂, L₁ + L₂, (hL₁.add hL₂).congr' ?_⟩
-    exact eventually_nhdsWithin_of_forall fun s hs => (mGeomS_add_of_mem_qcGood ψ d
-      (QCfin_le_qcGood ψ d h₁) (QCfin_le_qcGood ψ d h₂) hs).symm
-  zero_mem' := ⟨zero_mem _, 0, tendsto_const_nhds.congr' (Eventually.of_forall fun s =>
-    (mGeomS_zero ψ d s).symm)⟩
-  smul_mem' := fun c θ h => by
-    obtain ⟨h, L, hL⟩ := h
-    refine ⟨Submodule.smul_mem _ c h, c * L, (hL.const_mul c).congr' ?_⟩
-    exact Eventually.of_forall fun s => (mGeomS_smul_of_isQuasiCharacter ψ d c
-      (isQuasiCharacter_of_mem_QCfin d h ψ) s).symm
-
-theorem QCfin_le_qcLim : QCfin d ≤ qcLim ψ d :=
-  iSup_le fun _ _ hθ => ⟨mem_QCfin_of_mem_QC d hθ, tendsto_mGeomS_of_mem_QC ψ d hθ⟩
 
 end Convergence
 
@@ -618,15 +592,6 @@ theorem charG_mul_AG {η : CentralCharOn d} {π : UnitaryRep ↥d.G} (hπ : IsTe
 
 /-! ## 1. Interface statements -/
 
-/-- **Thesis Prop 12.1.1(i), existence of the limit** (BP Prop 11.2.1,
-Lemma B.1.2): for `θ ∈ QCfin d` the limit `m_geom(θ) = lim_{s → 0⁺} m_{geom,s}(θ)` exists.
-(The thesis states it for `θ ∈ QC(G(F), χ)`; for finite sums over central characters it follows
-from `mGeomS_add`.)  Status: proved from the single-`χ` limit `tendsto_mGeomS_of_mem_QC`
-and the additivity below, via the submodule `qcLim`. -/
-theorem tendsto_mGeomS {θ : ↥d.G → ℂ} (hθ : θ ∈ QCfin d) :
-    ∃ L : ℂ, Tendsto (mGeomS ψ d θ) (𝓝[>] (0 : ℝ)) (𝓝 L) := by
-  exact (QCfin_le_qcLim ψ d hθ).2
-
 /-- **`m_{geom,s}` is additive for `s > 0`** (Thesis Prop 12.1.1(i): the integrals converge
 absolutely, and germs are additive, `germ_add`).  Status: proved from the four §0b inputs
 `finite_gammaClass`, `germ_bound_of_mem_QC`, `aestronglyMeasurable_torusFn_of_mem_QC`,
@@ -664,45 +629,6 @@ theorem charG_mem_QC {η : CentralCharOn d} {π : UnitaryRep ↥d.G} (hπ : IsTe
   exact charG_mul_AG d hπ a hg
 
 /-! ## 2. Consequences (proved) -/
-
-/-- `m_{geom,s}(θ) → m_geom(θ)` as `s → 0⁺`, for `θ ∈ QCfin d`. -/
-theorem tendsto_mGeomS_mGeom {θ : ↥d.G → ℂ} (hθ : θ ∈ QCfin d) :
-    Tendsto (mGeomS ψ d θ) (𝓝[>] (0 : ℝ)) (𝓝 (mGeom ψ d θ)) := by
-  obtain ⟨L, hL⟩ := tendsto_mGeomS ψ d hθ
-  rwa [mGeom, hL.limUnder_eq]
-
-/-- **`m_geom` is additive on `QCfin d`** (Thesis Prop 12.1.1(i), "`m_geom` is a linear form"). -/
-theorem mGeom_add {θ₁ θ₂ : ↥d.G → ℂ} (h₁ : θ₁ ∈ QCfin d) (h₂ : θ₂ ∈ QCfin d) :
-    mGeom ψ d (θ₁ + θ₂) = mGeom ψ d θ₁ + mGeom ψ d θ₂ := by
-  have hsum := (tendsto_mGeomS_mGeom ψ d h₁).add (tendsto_mGeomS_mGeom ψ d h₂)
-  have heq : (fun s => mGeomS ψ d θ₁ s + mGeomS ψ d θ₂ s) =ᶠ[𝓝[>] (0 : ℝ)]
-      mGeomS ψ d (θ₁ + θ₂) :=
-    eventually_nhdsWithin_of_forall fun s hs => (mGeomS_add ψ d h₁ h₂ hs).symm
-  exact tendsto_nhds_unique (tendsto_mGeomS_mGeom ψ d (add_mem h₁ h₂)) (hsum.congr' heq)
-
-/-- **`m_geom` is homogeneous on `QCfin d`.** -/
-theorem mGeom_smul (c : ℂ) {θ : ↥d.G → ℂ} (hθ : θ ∈ QCfin d) :
-    mGeom ψ d (c • θ) = c * mGeom ψ d θ := by
-  have hlim := (tendsto_mGeomS_mGeom ψ d hθ).const_mul c
-  have heq : (fun s => c * mGeomS ψ d θ s) =ᶠ[𝓝[>] (0 : ℝ)] mGeomS ψ d (c • θ) :=
-    eventually_nhdsWithin_of_forall fun s hs => (mGeomS_smul ψ d c hθ hs).symm
-  exact tendsto_nhds_unique (tendsto_mGeomS_mGeom ψ d (Submodule.smul_mem _ c hθ))
-    (hlim.congr' heq)
-
-/-- **`m_geom` of a finite sum** of elements of `QCfin d`. -/
-theorem mGeom_finset_sum_of_mem {ι : Type*} (s : Finset ι) (θ : ι → ↥d.G → ℂ)
-    (h : ∀ i ∈ s, θ i ∈ QCfin d) :
-    mGeom ψ d (∑ i ∈ s, θ i) = ∑ i ∈ s, mGeom ψ d (θ i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-    simp only [Finset.sum_empty]
-    simpa using mGeom_smul ψ d 0 (Submodule.zero_mem (QCfin d))
-  | insert i s hi ih =>
-    rw [Finset.sum_insert hi, Finset.sum_insert hi,
-      mGeom_add ψ d (h i (Finset.mem_insert_self i s))
-        (Submodule.sum_mem _ fun j hj => h j (Finset.mem_insert_of_mem hj)),
-      ih fun j hj => h j (Finset.mem_insert_of_mem hj)]
 
 /-- **The character of a virtual tempered representation with central character `η` lies in
 `QC d η.inv`** (from `charG_mem_QC` by linearity). -/

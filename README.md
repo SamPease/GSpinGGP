@@ -54,30 +54,32 @@ present, a single unproved step (`sorry`).
 
 ## Status
 
-As of November 2026:
+As of December 2026:
 
-- The project builds with 28 declarations containing `sorry`. The main theorem `local_ggp`
-  depends on 10 of them. One is the whole case `F = ℝ, ℂ`, `local_ggp_of_not_isUltrametricDist`.
-  The other 9 are on the path of the non-archimedean case and are of two kinds: the analytic core
+- The project builds with 27 declarations containing `sorry`. The main theorem `local_ggp`
+  depends on 9 of them. One is the whole case `F = ℝ, ℂ`, `local_ggp_of_not_isUltrametricDist`.
+  The other 8 are on the path of the non-archimedean case and are of two kinds: the analytic core
   of the local trace formula (Thesis Ch. 8–12, e.g. the bound on the kernel of the distribution `J`
   and its spectral expansion), and published results that the dissertation adapts to general spin
   groups (see below), plus some smaller lemmas. A `sorry` is a step this project still owes.
 - Results from the literature are assumed as `axiom`s in `GSpinGGP/Literature/`, each with a
   docstring citing its source; they are where the formalization stops, and are not meant to be
-  proved here. `local_ggp` uses 32 of the 41. All of them enter through its non-archimedean case
-  `local_ggp_of_isUltrametricDist`. The other nine are `exists_iwasawaPair_xi_sq_integrable`
+  proved here. `local_ggp` uses 37 of the 41. All of them enter through its non-archimedean case
+  `local_ggp_of_isUltrametricDist`. The other four are `exists_iwasawaPair_xi_sq_integrable`
   (Waldspurger 2003, Lemme II.1.5), intended as an input of the estimates of Thesis Ch. 8 and 10;
+  and `hc_character_exists_admissible_levi`, `hc_character_isQuasiCharacter_admissible_levi` and
+  `germ_unique_levi` (Harish-Chandra's character theorems and uniqueness of germs for a Levi
+  subgroup of `G`), intended as inputs of Thesis Lemma 7.3.1.
+  Five enter through the existence of `lim_{s → 0⁺} m_{geom,s}(θ)` (Thesis Prop 12.1.1(i),
+  `tendsto_mGeomS_of_mem_QC`, proved by the thesis's induction on `dim G`):
   `bp_sqrt_weylDiscLie_mul_locallyBounded` (Beuzart-Plessis, Prop 4.1.1(ii), Lie-algebra half),
   `bp_prop_4_6_1_i` (Beuzart-Plessis, Prop 4.6.1(i), scaling decomposition of Lie
   quasi-characters), `bp_prop_4_1_1_i_jHat` (Beuzart-Plessis, Prop 4.1.1(i), that `ĵ(O, ·)`
-  is a quasi-character on `𝔤(F)`), and `bp_eq_3_4_6_gspin` (Beuzart-Plessis, (3.4.6), vanishing of
+  is a quasi-character on `𝔤(F)`) and `bp_eq_3_4_6_gspin` (Beuzart-Plessis, (3.4.6), vanishing of
   the regular nilpotent Fourier transform sum off the quasi-split Cartan, stated without proof in
-  its source), inputs of the Lie-algebra step of Thesis Prop 12.1.1(i);
-  `hc_character_exists_admissible_levi`, `hc_character_isQuasiCharacter_admissible_levi` and
-  `germ_unique_levi` (Harish-Chandra's character theorems and uniqueness of germs for a Levi
-  subgroup of `G`), intended as inputs of Thesis Lemma 7.3.1; and `hc_exists_isOrbitMeasure_isJHat`
-  (existence of the orbit measures and of the functions `ĵ(O, ·)`, below), intended as an input
-  of the semisimple descent step of Thesis Prop 12.1.1(i).
+  its source), in the Lie-algebra step; and `hc_exists_isOrbitMeasure_isJHat`
+  (existence of the orbit measures and of the functions `ĵ(O, ·)`, below), in the semisimple
+  descent step.
   `waldspurger2010_lemme_6_1_exists_thetaF` (Waldspurger's `θ_f` on `so(V)`) enters through the
   descent when `W` is a hyperbolic plane (`exists_isThetaFW1_of_hypW`, `exists_hypW_descent`).
   `tits_iwasawa_specialStab` (the Iwasawa decomposition for a special maximal compact subgroup
