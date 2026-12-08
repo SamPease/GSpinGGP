@@ -20,6 +20,9 @@ the form `diag y`.  It is `G(F)`-conjugate to `diag (GSpin.map j x)` for a fixed
 * `exists_det_one_comp_eq`: two isometric embeddings `a b : Q₁ → Q₂` of a nondegenerate space into a
   nondegenerate space of larger dimension differ by an isometry of determinant one of `Q₂` (Witt's
   extension theorem, corrected by a reflection in `(range b)^⊥`).
+* `exists_specPIso_comp_eq`: hence `b = P(v) ∘ a` for some `v ∈ GSpin(Q₂)`;
+  `map_specPIso_comp`, `GSpin.map_specPIso_comp`: `C(P(v) ∘ f)` is `C(f)` followed by
+  conjugation by `v`.
 * `exists_conj_map_eq_map`: hence `GSpin.map a` and `GSpin.map b` are conjugate by an element of
   `GSpin(Q₂)`.
 * `GGPData.IsLeviEmbedding.exists_conj_diag`: `ι(diag' x) = [p]` with `p` conjugate in `G(F)` to
@@ -43,6 +46,20 @@ theorem GSpin.map_comp [Module.Finite K V₁] [Module.Finite K V₂] (f : Q₂ �
     GSpin.map (f.comp g) h₁ x = GSpin.map f h₂ (GSpin.map g h₁ x) :=
   Subtype.ext (Units.ext (AlgHom.congr_fun (CliffordAlgebra.map_comp_map f g)
     ((x : (CliffordAlgebra Q₁)ˣ) : CliffordAlgebra Q₁)).symm)
+
+/-- `C(P(v) ∘ f)` is `C(f)` followed by conjugation by `v`. -/
+theorem map_specPIso_comp (v : GSpin Q₂) (f : Q₁ →qᵢ Q₂) (z : CliffordAlgebra Q₁) :
+    CliffordAlgebra.map ((specPIso v).toIsometry.comp f) z =
+      ((v : (CliffordAlgebra Q₂)ˣ) : CliffordAlgebra Q₂) * CliffordAlgebra.map f z *
+        (((v : (CliffordAlgebra Q₂)ˣ)⁻¹ : (CliffordAlgebra Q₂)ˣ) : CliffordAlgebra Q₂) := by
+  rw [← map_specPIso_apply]
+  exact (AlgHom.congr_fun (CliffordAlgebra.map_comp_map _ _) z).symm
+
+/-- `GSpin.map (P(v) ∘ f)` is `GSpin.map f` followed by conjugation by `v`. -/
+theorem GSpin.map_specPIso_comp [Module.Finite K V₁] [Module.Finite K V₂] (v : GSpin Q₂)
+    (f : Q₁ →qᵢ Q₂) (h₁ : IsNondeg Q₁) (x : GSpin Q₁) :
+    GSpin.map ((specPIso v).toIsometry.comp f) h₁ x = v * GSpin.map f h₁ x * v⁻¹ :=
+  Subtype.ext (Units.ext (GSpinGGP.map_specPIso_comp v f _))
 
 variable [FiniteDimensional K V₁] [FiniteDimensional K V₂]
 
@@ -133,24 +150,26 @@ theorem exists_det_one_comp_eq (hQ₁ : IsNondeg Q₁) (hQ₂ : IsNondeg Q₂) (
   · change r (e (a w)) = b w
     rw [hea', hr, hAorth _ u.property, mul_zero, zero_smul, sub_zero]
 
+omit [FiniteDimensional K V₁] [FiniteDimensional K V₂] in
+/-- **Two isometric embeddings into a larger nondegenerate space differ by `P(v)`**,
+`v ∈ GSpin(Q₂)` (`exists_det_one_comp_eq`, `gspin_specP_surjective_SO`). -/
+theorem exists_specPIso_comp_eq [Module.Finite K V₁] [Module.Finite K V₂] (hQ₁ : IsNondeg Q₁)
+    (hQ₂ : IsNondeg Q₂) (a b : Q₁ →qᵢ Q₂) (hlt : finrank K V₁ < finrank K V₂) :
+    ∃ v : GSpin Q₂, (specPIso v).toIsometry.comp a = b := by
+  obtain ⟨g, hgQ, hgdet, hab⟩ := exists_det_one_comp_eq hQ₁ hQ₂ a b hlt
+  obtain ⟨v, hv⟩ := gspin_specP_surjective_SO Q₂ hQ₂ g hgQ hgdet
+  refine ⟨v, ?_⟩
+  ext w
+  change specP Q₂ v (a w) = b w
+  rw [hv, hab]
+
 /-- Under the hypotheses of `exists_det_one_comp_eq`, `GSpin.map a` and `GSpin.map b` are conjugate
 by an element of `GSpin(Q₂)`. -/
 theorem exists_conj_map_eq_map (hQ₁ : IsNondeg Q₁) (hQ₂ : IsNondeg Q₂) (a b : Q₁ →qᵢ Q₂)
     (hlt : finrank K V₁ < finrank K V₂) :
     ∃ v : GSpin Q₂, ∀ x : GSpin Q₁, v * GSpin.map a hQ₁ x * v⁻¹ = GSpin.map b hQ₁ x := by
-  obtain ⟨g, hgQ, hgdet, hab⟩ := exists_det_one_comp_eq hQ₁ hQ₂ a b hlt
-  obtain ⟨v, hv⟩ := gspin_specP_surjective_SO Q₂ hQ₂ g hgQ hgdet
-  have hcomp : (specPIso v).toIsometry.comp a = b := by
-    ext w
-    change specP Q₂ v (a w) = b w
-    rw [hv, hab]
-  refine ⟨v, fun x => Subtype.ext (Units.ext ?_)⟩
-  change ((v : (CliffordAlgebra Q₂)ˣ) : CliffordAlgebra Q₂) *
-      CliffordAlgebra.map a ((x : (CliffordAlgebra Q₁)ˣ) : CliffordAlgebra Q₁) *
-      (((v : (CliffordAlgebra Q₂)ˣ)⁻¹ : (CliffordAlgebra Q₂)ˣ) : CliffordAlgebra Q₂) =
-    CliffordAlgebra.map b ((x : (CliffordAlgebra Q₁)ˣ) : CliffordAlgebra Q₁)
-  rw [← map_specPIso_apply, ← hcomp]
-  exact AlgHom.congr_fun (CliffordAlgebra.map_comp_map _ a) _
+  obtain ⟨v, hv⟩ := exists_specPIso_comp_eq hQ₁ hQ₂ a b hlt
+  exact ⟨v, fun x => by rw [← GSpin.map_specPIso_comp v a hQ₁ x, hv]⟩
 
 end General
 

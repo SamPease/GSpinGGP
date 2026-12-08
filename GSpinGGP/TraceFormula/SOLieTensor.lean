@@ -47,19 +47,6 @@ section Bot
 
 variable {K : Type*} [Field K] [Invertible (2 : K)] {V : Type*} [AddCommGroup V] [Module K V]
 
-/-- The trivial isotropic flag `0` (`len = 0`); its stabilizer is the whole group. -/
-def IsotropicFlag.bot (Q : QuadraticForm K V) : IsotropicFlag Q where
-  len := 0
-  sub _ := ⊥
-  sub_zero := rfl
-  strictMono i j h := by
-    have hi := i.2
-    have hj := j.2
-    rw [Fin.lt_def] at h
-    omega
-  isotropic _ u hu := by
-    rw [(Submodule.mem_bot K).1 hu]; exact map_zero _
-
 /-- Every endomorphism stabilizes the trivial flag. -/
 theorem mem_endFlagStab_bot (Q : QuadraticForm K V) (X : Module.End K V) :
     X ∈ LuoDatum.endFlagStab (IsotropicFlag.bot Q) := fun _ v hv => by
@@ -187,7 +174,7 @@ theorem bW_comm (X Y : L.EndW) : L.bW X Y = L.bW Y X := by
     ⅟(2 : F) • LinearMap.trace F L.W (L.asW Y * L.asW X)
   rw [LinearMap.trace_mul_comm]
 
-theorem bV_comm' (X Y : L.EndV) : L.bV X Y = L.bV Y X := by
+private theorem bV_comm' (X Y : L.EndV) : L.bV X Y = L.bV Y X := by
   change ⅟(2 : F) • LinearMap.trace F L.V (L.asV X * L.asV Y) =
     ⅟(2 : F) • LinearMap.trace F L.V (L.asV Y * L.asV X)
   rw [LinearMap.trace_mul_comm]

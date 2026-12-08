@@ -64,15 +64,16 @@ As of December 2026:
   groups (see below), plus some smaller lemmas. A `sorry` is a step this project still owes.
 - Results from the literature are assumed as `axiom`s in `GSpinGGP/Literature/`, each with a
   docstring citing its source; they are where the formalization stops, and are not meant to be
-  proved here. `local_ggp` uses 37 of the 43. All of them enter through its non-archimedean case
-  `local_ggp_of_isUltrametricDist`. The other six are `exists_iwasawaPair_xi_sq_integrable`
+  proved here. `local_ggp` uses 37 of the 44. All of them enter through its non-archimedean case
+  `local_ggp_of_isUltrametricDist`. The other seven are `exists_iwasawaPair_xi_sq_integrable`
   (Waldspurger 2003, Lemme II.1.5), `exists_iwasawaPair_xi_le_sqrt_rho` (Beuzart-Plessis, Prop
   1.5.1(ii); Waldspurger 2003, Lemme II.4.4) and `exists_iwasawaPair_integral_oppU_xi_le`
   (Waldspurger 2003, Prop II.4.5; cf. Beuzart-Plessis, Prop 1.5.1(iv)), intended as inputs of the
-  estimates of Thesis Ch. 8 and 10; and `hc_character_exists_admissible_levi`,
+  estimates of Thesis Ch. 8 and 10; `hc_character_exists_admissible_levi`,
   `hc_character_isQuasiCharacter_admissible_levi` and `germ_unique_levi` (Harish-Chandra's
-  character theorems and uniqueness of germs for a Levi subgroup of `G`), intended as inputs of
-  Thesis Lemma 7.3.1.
+  character theorems and uniqueness of germs for a Levi subgroup of `G`); and
+  `waldspurger_regular_isInducedFrom` (Waldspurger's induction of regular nilpotent orbits from a
+  Levi subgroup); the last four are intended as inputs of Thesis Lemma 7.3.1.
   Five enter through the existence of `lim_{s → 0⁺} m_{geom,s}(θ)` (Thesis Prop 12.1.1(i),
   `tendsto_mGeomS_of_mem_QC`, proved by the thesis's induction on `dim G`):
   `bp_sqrt_weylDiscLie_mul_locallyBounded` (Beuzart-Plessis, Prop 4.1.1(ii), Lie-algebra half),
@@ -101,7 +102,7 @@ As of December 2026:
   stated without proof in their sources).
   A *derived* axiom is a short, explicit combination of such statements, or a printed statement
   whose hypotheses are checked for our object in the docstring only; the docstring quotes the
-  ingredients and gives the steps. 27 of the 43 are derived (`scripts/derived-axioms.txt`).
+  ingredients and gives the steps. 28 of the 44 are derived (`scripts/derived-axioms.txt`).
   They are the three on Galois cohomology (applied to groups of `F̄`-points whose description as algebraic
   groups, and for Kottwitz's lemma as a fundamental maximal torus, is argued in the docstring);
   `jantzen_finrank_soCentMat_ge` (four statements of Jantzen combined);
@@ -209,7 +210,15 @@ As of December 2026:
   Fourier transform is a locally integrable function, continuous on the regular set: Ranga Rao's
   and Deligne's theorem as quoted by Harish-Chandra, 1999, p. 3, with Harish-Chandra's Thm 4.4;
   that Beuzart-Plessis's measure satisfies the chart normalization of `IsOrbitMeasure`, and that
-  `G_x` is connected reductive, are identifications written in the docstrings).
+  `G_x` is connected reductive, are identifications written in the docstrings);
+  `waldspurger_regular_isInducedFrom` (Waldspurger, arXiv 0904.0314, §2.3, p. 17, printed for
+  connected reductive groups: every regular nilpotent orbit of `𝔤(F)` is induced from a regular
+  nilpotent orbit of a Levi subalgebra `𝔪(F)`, and the `𝔪`-parts of two elements of
+  `O ∩ (𝔪 + 𝔲)` are `M(F)`-conjugate; the uniqueness half is proved there and the existence half
+  is stated without proof, with its standard justification from Jantzen, Borel–Tits, Kottwitz and
+  Serre written in the docstring; applied to the centralizers `G_y`, `M_y` of a semisimple `y` in a
+  Levi subgroup `M`, that these are connected reductive with `M_y` a Levi subgroup of `G_y`, and
+  the other identifications, are written in the docstring).
   Two verbatim axioms say slightly more than uniqueness: `germ_unique` and `germLie_unique_SO`
   (Harish-Chandra's linear independence of the `μ̂_O`, read as uniqueness of the germ coefficients
   on regular nilpotent orbits), and likewise the derived `germ_unique_levi` for a Levi subgroup,
