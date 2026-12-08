@@ -217,7 +217,8 @@ lemma lieCentralizer_conj_E (g : (M2 F)ˣ) :
   · intro hY
     rw [mem_lieCentralizer, mem_sl2] at hY
     obtain ⟨htr, hc⟩ := hY
-    have hmem : (↑g⁻¹ : M2 F) * Y * (g : M2 F) ∈ lieCentralizer (sl2 : LieSubalgebra F (M2 F)) E := by
+    have hmem : (↑g⁻¹ : M2 F) * Y * (g : M2 F) ∈
+        lieCentralizer (sl2 : LieSubalgebra F (M2 F)) E := by
       rw [mem_lieCentralizer, mem_sl2, Matrix.trace_units_conj']
       refine ⟨htr, ?_⟩
       have h1 : (↑g⁻¹ : M2 F) * ((g : M2 F) * E * (↑g⁻¹ : M2 F) * Y) * (g : M2 F) =
@@ -287,11 +288,13 @@ abbrev GL2 (F : Type*) [Field F] : Subgroup (M2 F)ˣ := ⊤
 def regOrbit : NilOrbit (GL2 F) (sl2 : LieSubalgebra F (M2 F)) :=
   Quotient.mk (nilSetoid _ _) ⟨E, E_mem, isNilpotent_E⟩
 
-lemma E_mem_regOrbit : (⟨E, E_mem⟩ : ↥(sl2 : LieSubalgebra F (M2 F))) ∈ nilOrbitSet (regOrbit (F := F)) :=
+lemma E_mem_regOrbit :
+    (⟨E, E_mem⟩ : ↥(sl2 : LieSubalgebra F (M2 F))) ∈ nilOrbitSet (regOrbit (F := F)) :=
   ⟨isNilpotent_E, rfl⟩
 
 /-- `O_reg ∈ Nil_reg(𝔰𝔩₂)`. -/
-theorem regOrbit_mem_nilReg : regOrbit (F := F) ∈ NilReg (GL2 F) (sl2 : LieSubalgebra F (M2 F)) := by
+theorem regOrbit_mem_nilReg :
+    regOrbit (F := F) ∈ NilReg (GL2 F) (sl2 : LieSubalgebra F (M2 F)) := by
   show IsRegularNil _ (Quotient.out (regOrbit (F := F))).1
   obtain ⟨g, -, hg⟩ := Quotient.exact (Quotient.out_eq (regOrbit (F := F))).symm
   obtain ⟨hmem, hnil⟩ := (Quotient.out (regOrbit (F := F))).2
@@ -361,7 +364,8 @@ lemma kirillov_E_antisymm (Y Z : ↥(sl2 : LieSubalgebra F (M2 F))) :
 lemma mem_ker_ad_E_iff (Y : ↥(sl2 : LieSubalgebra F (M2 F))) :
     Y ∈ LinearMap.ker (LieAlgebra.ad F ↥(sl2 : LieSubalgebra F (M2 F)) sE) ↔
       (Y : M2 F) 1 0 = 0 ∧ (Y : M2 F) 0 0 = (Y : M2 F) 1 1 := by
-  have hc : ((⁅sE (F := F), Y⁆ : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) = E * (Y : M2 F) - (Y : M2 F) * E := by
+  have hc : ((⁅sE (F := F), Y⁆ : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) =
+      E * (Y : M2 F) - (Y : M2 F) * E := by
     rw [LieSubalgebra.coe_bracket, Ring.lie_def]; rfl
   rw [LinearMap.mem_ker, LieAlgebra.ad_apply]
   constructor
@@ -387,10 +391,14 @@ lemma kirillov_E_compl_nondegenerate (C : Submodule F ↥(sl2 : LieSubalgebra F 
   have hrad : ∀ Y k, k ∈ K → kirillovForm sl2 trForm sE Y k = 0 := fun Y k hk => by
     obtain ⟨h1, h2⟩ := (mem_ker_ad_E_iff k).mp hk
     rw [kirillov_E_formula, h1, h2]; ring
-  have hL : ∀ Y : ↥C, (∀ Z : ↥C, kirillovForm sl2 trForm sE (Y : ↥(sl2 : LieSubalgebra F (M2 F))) (Z : ↥(sl2 : LieSubalgebra F (M2 F))) = 0) →
+  have hL : ∀ Y : ↥C,
+      (∀ Z : ↥C,
+        kirillovForm sl2 trForm sE (Y : ↥(sl2 : LieSubalgebra F (M2 F)))
+          (Z : ↥(sl2 : LieSubalgebra F (M2 F))) = 0) →
       Y = 0 := by
     intro Y hY
-    have hall : ∀ Z, kirillovForm sl2 trForm sE (Y : ↥(sl2 : LieSubalgebra F (M2 F))) Z = 0 := fun Z => by
+    have hall : ∀ Z,
+        kirillovForm sl2 trForm sE (Y : ↥(sl2 : LieSubalgebra F (M2 F))) Z = 0 := fun Z => by
       have hZ : Z ∈ C ⊔ K := by rw [hC.sup_eq_top]; exact Submodule.mem_top
       obtain ⟨c, hc, k, hk, rfl⟩ := Submodule.mem_sup.mp hZ
       rw [map_add, hY ⟨c, hc⟩, hrad _ k hk, add_zero]
@@ -758,8 +766,10 @@ private theorem conjSL2_one (X : ↥(sl2 : LieSubalgebra F (M2 F))) : conjSL2 1 
 private def gl2Diag {a d : F} (ha : a ≠ 0) (hd : d ≠ 0) : (M2 F)ˣ where
   val := !![a, 0; 0, d]
   inv := !![a⁻¹, 0; 0, d⁻¹]
-  val_inv := by ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two, ha, hd]
-  inv_val := by ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two, ha, hd]
+  val_inv := by
+    ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two, ha, hd]
+  inv_val := by
+    ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two, ha, hd]
 
 private def gl2Lower (y : F) : (M2 F)ˣ where
   val := !![1, 0; y, 1]
@@ -1288,7 +1298,8 @@ private theorem hasStrictFDerivAt_orbitMap_E_coords
   apply ContinuousLinearMap.ext; intro p
   simp [chartLinearEquiv]
 
-/-- Preimage under `regOrbitParam` and measurability of the orbit-map image of a small set in `C`. -/
+/-- Preimage under `regOrbitParam` and measurability of the orbit-map image
+of a small set in `C`. -/
 private theorem regOrbitParam_preimage_and_measurableSet_orbitMap_E
     [MeasurableSpace F] [BorelSpace F]
     {C : Submodule F ↥(sl2 : LieSubalgebra F (M2 F))}
@@ -1588,15 +1599,18 @@ private theorem regOrbitMeasure_chart (ψ : NontrivialAddChar F)
     simp only [LinearMap.compl₁₂_apply, Submodule.coe_subtype, kirillovForm, LinearMap.compl₂_apply,
       LieAlgebra.ad_apply, restrictForm]
     change (((φ Y.1 : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) *
-        ((⁅(sE : ↥(sl2 : LieSubalgebra F (M2 F))), φ Z.1⁆ : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F)).trace =
+        ((⁅(sE : ↥(sl2 : LieSubalgebra F (M2 F))), φ Z.1⁆ :
+          ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F)).trace =
       (((Y.1 : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) *
         ((⁅X, Z.1⁆ : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F)).trace
     rw [← hgX, ← hφ_lie X Z.1]
     change (((g : M2 F) * (Y.1 : M2 F) * (↑g⁻¹ : M2 F)) *
-        ((g : M2 F) * ((⁅X, Z.1⁆ : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) * (↑g⁻¹ : M2 F))).trace = _
+        ((g : M2 F) * ((⁅X, Z.1⁆ : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) *
+          (↑g⁻¹ : M2 F))).trace = _
     have hmul : ((g : M2 F) * (Y.1 : M2 F) * (↑g⁻¹ : M2 F)) *
           ((g : M2 F) * ((⁅X, Z.1⁆ : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) * (↑g⁻¹ : M2 F)) =
-        (g : M2 F) * ((Y.1 : M2 F) * ((⁅X, Z.1⁆ : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F)) * (↑g⁻¹ : M2 F) := by
+        (g : M2 F) * ((Y.1 : M2 F) * ((⁅X, Z.1⁆ : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F)) *
+          (↑g⁻¹ : M2 F) := by
       simp only [mul_assoc, Units.inv_mul_cancel_left]
     rw [hmul, Matrix.trace_units_conj]
   have hsd_eq : selfDualMeasure ((kirillovForm sl2 trForm sE).compl₁₂ C'.subtype C'.subtype) ψ S' =
@@ -1615,12 +1629,14 @@ private theorem regOrbitMeasure_chart (ψ : NontrivialAddChar F)
     constructor
     · rintro ⟨Y, hYS, hYeq⟩
       refine ⟨Y, hYS, ?_⟩
-      have horb : orbitMap F ((sE : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) ((eCC' Y : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) =
+      have horb : orbitMap F ((sE : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F)
+            ((eCC' Y : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) =
           (g : M2 F) * orbitMap F (X : M2 F) ((Y : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) *
             (↑g⁻¹ : M2 F) := by
         have hgE : (g : M2 F) * (X : M2 F) * (↑g⁻¹ : M2 F) =
             ((sE : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) := hg
-        change expA F ((g : M2 F) * (Y : M2 F) * (↑g⁻¹ : M2 F)) * ((sE : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) *
+        change expA F ((g : M2 F) * (Y : M2 F) * (↑g⁻¹ : M2 F)) *
+            ((sE : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) *
             expA F (-((g : M2 F) * (Y : M2 F) * (↑g⁻¹ : M2 F))) = _
         have hneg : -((g : M2 F) * (Y : M2 F) * (↑g⁻¹ : M2 F)) =
             (g : M2 F) * (-(Y : M2 F)) * (↑g⁻¹ : M2 F) := by simp
@@ -1633,7 +1649,8 @@ private theorem regOrbitMeasure_chart (ψ : NontrivialAddChar F)
       refine ⟨Y, hYS, ?_⟩
       have hgE : (g : M2 F) * (X : M2 F) * (↑g⁻¹ : M2 F) =
           ((sE : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) := hg
-      change expA F ((g : M2 F) * (Y : M2 F) * (↑g⁻¹ : M2 F)) * ((sE : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) *
+      change expA F ((g : M2 F) * (Y : M2 F) * (↑g⁻¹ : M2 F)) *
+          ((sE : ↥(sl2 : LieSubalgebra F (M2 F))) : M2 F) *
           expA F (-((g : M2 F) * (Y : M2 F) * (↑g⁻¹ : M2 F))) =
         (g : M2 F) * (Z : M2 F) * (↑g⁻¹ : M2 F)
       have hneg : -((g : M2 F) * (Y : M2 F) * (↑g⁻¹ : M2 F)) =
@@ -1750,7 +1767,8 @@ private theorem isOrbitMeasure_regOrbit_unique (ψ : NontrivialAddChar F)
         field_simp [h2]
         ring
       let W0 : ↥(sl2 : LieSubalgebra F (M2 F)) := ⟨(W : M2 F) - t • (1 : M2 F), hW0_mem⟩
-      have hW0_sup : W0 ∈ C ⊔ LinearMap.ker (LieAlgebra.ad F ↥(sl2 : LieSubalgebra F (M2 F)) X) := by
+      have hW0_sup :
+          W0 ∈ C ⊔ LinearMap.ker (LieAlgebra.ad F ↥(sl2 : LieSubalgebra F (M2 F)) X) := by
         rw [hC.sup_eq_top]; exact Submodule.mem_top
       obtain ⟨c, hcC, k, hkK, hck⟩ := Submodule.mem_sup.mp hW0_sup
       have hc_mem : ι c ∈ Ctop := ⟨c, hcC, rfl⟩
@@ -1957,7 +1975,8 @@ private theorem isRegularSS_sl2_iff_det_ne_zero (X : ↥(sl2 : LieSubalgebra F (
                 simp only [map_mul, map_sub]; ring
           _ = 1 := by
                 have h1 : d⁻¹ * d = 1 := inv_mul_cancel₀ hd
-                have h2 : ((2 : F) * d)⁻¹ * (2 : F) - d⁻¹ = 0 := by field_simp [two_ne_zero, hd]; ring
+                have h2 : ((2 : F) * d)⁻¹ * (2 : F) - d⁻¹ = 0 := by
+                  field_simp [two_ne_zero, hd]; ring
                 rw [h1, h2, map_one, map_zero, zero_mul, add_zero]
       refine isSS_of_aeval_eq_zero hp_sep.squarefree ?_
       simp [p, pow_two, hsq, Algebra.algebraMap_eq_smul_one]
@@ -1965,7 +1984,8 @@ private theorem isRegularSS_sl2_iff_det_ne_zero (X : ↥(sl2 : LieSubalgebra F (
       have hspan : ∀ Y ∈ lieCentralizer sl2 (X : M2 F), ∃ c : F, Y = c • (X : M2 F) := by
         intro Y hY
         obtain ⟨hYsl, hcomm⟩ := mem_lieCentralizer.mp hY
-        have hY11 : Y 1 1 = -Y 0 0 := eq_neg_of_add_eq_zero_right (by rwa [mem_sl2, Matrix.trace_fin_two] at hYsl)
+        have hY11 : Y 1 1 = -Y 0 0 :=
+          eq_neg_of_add_eq_zero_right (by rwa [mem_sl2, Matrix.trace_fin_two] at hYsl)
         have h00 := congrFun (congrFun hcomm 0) 0
         have h01 := congrFun (congrFun hcomm 0) 1
         have h10 := congrFun (congrFun hcomm 1) 0
@@ -2083,7 +2103,8 @@ private theorem lintegral_quadratic_box_lt_top [MeasurableSpace F] [BorelSpace F
               setLIntegral_le_lintegral _ _
           _ = μF ((fun y : F => y * t ^ 2 - 2 * x * t) ⁻¹' B) := by
               rw [← lintegral_indicator_one
-                (hB_meas.preimage (by fun_prop : Continuous fun y : F => y * t ^ 2 - 2 * x * t).measurable)]
+                (hB_meas.preimage
+                  (by fun_prop : Continuous fun y : F => y * t ^ 2 - 2 * x * t).measurable)]
               refine lintegral_congr fun y => ?_
               by_cases hy : y * t ^ 2 - 2 * x * t ∈ B <;> simp [hy]
           _ = μF ((2 * x * t⁻¹) +ᵥ ((t ^ 2)⁻¹ • B)) := by
@@ -2112,7 +2133,8 @@ private theorem lintegral_quadratic_box_lt_top [MeasurableSpace F] [BorelSpace F
       ((continuous_absF.measurable.pow_const 2).inv).ennreal_ofReal
     calc ∫⁻ t in B1ᶜ, G t ∂μF
         ≤ ∫⁻ t in B1ᶜ, ENNReal.ofReal (absF t ^ 2)⁻¹ * (μF B * μF B) ∂μF :=
-          setLIntegral_mono_ae (hm_abs.mul_const _).aemeasurable (Filter.Eventually.of_forall hle_out)
+          setLIntegral_mono_ae (hm_abs.mul_const _).aemeasurable
+            (Filter.Eventually.of_forall hle_out)
       _ = (∫⁻ t in B1ᶜ, ENNReal.ofReal (absF t ^ 2)⁻¹ ∂μF) * (μF B * μF B) :=
           lintegral_mul_const (μF B * μF B) hm_abs
       _ ≤ μF B1 * (μF B * μF B) := by gcongr
@@ -2150,7 +2172,8 @@ private theorem integrableOn_jReg_box [MeasurableSpace F] [BorelSpace F]
     have hcont_poly : Continuous (fun p : F × (F × F) => p.1 ^ 2 + p.2.1 * p.2.2) := by fun_prop
     show Measurable (fun p : F × (F × F) => ((sqDensity (-(eSL2 p : M2 F).det) : ℝ) : ℂ))
     simp_rw [hdet_eq]
-    exact Complex.continuous_ofReal.measurable.comp (measurable_sqDensity.comp hcont_poly.measurable)
+    exact Complex.continuous_ofReal.measurable.comp
+      (measurable_sqDensity.comp hcont_poly.measurable)
   refine ⟨hj_meas.aestronglyMeasurable, ?_⟩
   rw [HasFiniteIntegral]
   -- Evaluate the `lintegral` via Tonelli + `lintegral_comp_sq` + `lintegral_quadratic_box_lt_top`
@@ -2178,14 +2201,17 @@ private theorem integrableOn_jReg_box [MeasurableSpace F] [BorelSpace F]
         ∫⁻ t : F, B.indicator (1 : F → ℝ≥0∞) (y * t ^ 2 - 2 * x * t) ∂μF := by
     intro x y hy
     have h1 : ∫⁻ z in B, ENNReal.ofReal (sqDensity (x ^ 2 + y * z)) ∂μF =
-        ∫⁻ z : F, ENNReal.ofReal (sqDensity (x ^ 2 + y * z)) * B.indicator (1 : F → ℝ≥0∞) z ∂μF := by
+        ∫⁻ z : F,
+          ENNReal.ofReal (sqDensity (x ^ 2 + y * z)) * B.indicator (1 : F → ℝ≥0∞) z ∂μF := by
       rw [← lintegral_indicator hB_meas]
       refine lintegral_congr fun z => ?_
       by_cases hz : z ∈ B <;> simp [hz]
     -- Change of variables `w = x² + y z`, i.e., `z = (w - x²) y⁻¹`
-    have h2 : ∫⁻ z : F, ENNReal.ofReal (sqDensity (x ^ 2 + y * z)) * B.indicator (1 : F → ℝ≥0∞) z ∂μF =
+    have h2 : ∫⁻ z : F,
+          ENNReal.ofReal (sqDensity (x ^ 2 + y * z)) * B.indicator (1 : F → ℝ≥0∞) z ∂μF =
         ENNReal.ofReal (absF y)⁻¹ *
-          ∫⁻ w : F, ENNReal.ofReal (sqDensity w) * B.indicator (1 : F → ℝ≥0∞) ((w - x ^ 2) * y⁻¹) ∂μF := by
+          ∫⁻ w : F,
+            ENNReal.ofReal (sqDensity w) * B.indicator (1 : F → ℝ≥0∞) ((w - x ^ 2) * y⁻¹) ∂μF := by
       set g : F → ℝ≥0∞ := fun w =>
         ENNReal.ofReal (sqDensity w) * B.indicator (1 : F → ℝ≥0∞) ((w - x ^ 2) * y⁻¹)
       have hg_meas : Measurable g :=
@@ -2207,7 +2233,8 @@ private theorem integrableOn_jReg_box [MeasurableSpace F] [BorelSpace F]
             field_simp [hy]; ring
         _ = ENNReal.ofReal (absF y)⁻¹ * ∫⁻ w : F, g w ∂μF := hmap.symm
     -- Apply `lintegral_comp_sq` to turn `w` into `s²`
-    have h3 : ∫⁻ w : F, ENNReal.ofReal (sqDensity w) * B.indicator (1 : F → ℝ≥0∞) ((w - x ^ 2) * y⁻¹) ∂μF =
+    have h3 : ∫⁻ w : F,
+          ENNReal.ofReal (sqDensity w) * B.indicator (1 : F → ℝ≥0∞) ((w - x ^ 2) * y⁻¹) ∂μF =
         ∫⁻ s : F, B.indicator (1 : F → ℝ≥0∞) ((s ^ 2 - x ^ 2) * y⁻¹) ∂μF :=
       (lintegral_comp_sq μF (g := fun w => B.indicator (1 : F → ℝ≥0∞) ((w - x ^ 2) * y⁻¹))
         ((measurable_one.indicator hB_meas).comp
@@ -2294,7 +2321,8 @@ private theorem locallyIntegrable_jReg (ψ : NontrivialAddChar F) :
   set R' : ℝ := max R 1
   have hR' : 0 < R' := lt_of_lt_of_le zero_lt_one (le_max_right R 1)
   have hsub_box : h ⁻¹' K ⊆
-      Metric.closedBall (0 : F) R' ×ˢ (Metric.closedBall (0 : F) R' ×ˢ Metric.closedBall (0 : F) R') := by
+      Metric.closedBall (0 : F) R' ×ˢ
+        (Metric.closedBall (0 : F) R' ×ˢ Metric.closedBall (0 : F) R') := by
     intro p hp
     have hnorm : ‖p‖ ≤ R' :=
       (mem_closedBall_zero_iff.mp (hRsub hp)).trans (le_max_left R 1)
@@ -2311,10 +2339,14 @@ private theorem locallyIntegrable_jReg (ψ : NontrivialAddChar F) :
   rw [IntegrableOn] at hint_box ⊢
   have hme : MeasurableEmbedding (eSL2 : F × (F × F) → ↥(sl2 : LieSubalgebra F (M2 F))) :=
     h.measurableEmbedding
-  have hres : ((Real.toNNReal (Real.sqrt (absF (2 : F))) • (μF.prod (μF.prod μF))).map eSL2).restrict K =
-      ((Real.toNNReal (Real.sqrt (absF (2 : F))) • (μF.prod (μF.prod μF))).restrict (h ⁻¹' K)).map eSL2 := by
+  have hres :
+      ((Real.toNNReal (Real.sqrt (absF (2 : F))) •
+        (μF.prod (μF.prod μF))).map eSL2).restrict K =
+      ((Real.toNNReal (Real.sqrt (absF (2 : F))) •
+        (μF.prod (μF.prod μF))).restrict (h ⁻¹' K)).map eSL2 := by
     ext A hA
-    rw [Measure.restrict_apply hA, Measure.map_apply hme.measurable (hA.inter hK.isClosed.measurableSet),
+    rw [Measure.restrict_apply hA,
+      Measure.map_apply hme.measurable (hA.inter hK.isClosed.measurableSet),
       Measure.map_apply hme.measurable hA, Measure.restrict_apply (hme.measurable hA)]
     rfl
   rw [hres]
@@ -2415,7 +2447,8 @@ private theorem prod_measure_regOrbit_region_lt_top [MeasurableSpace F] [BorelSp
       _ ≤ μF B1 * μF B := by gcongr
       _ < ∞ := ENNReal.mul_lt_top hB1_fin hB_fin
 
-/-- `f̂ ∘ regOrbitParam` is integrable on `(F × F, μ_F × μ_F)` for any test function `f` on `𝔰𝔩₂`. -/
+/-- `f̂ ∘ regOrbitParam` is integrable on `(F × F, μ_F × μ_F)` for any test function `f`
+on `𝔰𝔩₂`. -/
 private theorem integrable_fourierLie_comp_regOrbitParam [MeasurableSpace F] [BorelSpace F]
     (ψ : NontrivialAddChar F) {f : ↥(sl2 : LieSubalgebra F (M2 F)) → ℂ} (hf : IsTestFn f) :
     Integrable (fun p : F × F => fourierLie sl2 trForm ψ f (regOrbitParam p))
@@ -2710,7 +2743,8 @@ private theorem integral_b_inner_z_fourier [MeasurableSpace F] [BorelSpace F]
   simp_rw [hIz_eq_four]
   exact hinv1
 
-/-- Step 4 of `integral_fourierLie_regOrbitMeasure`: integrability of `(t, (x, y)) ↦ f₀(x, (y, y t² - 2 x t))`. -/
+/-- Step 4 of `integral_fourierLie_regOrbitMeasure`:
+integrability of `(t, (x, y)) ↦ f₀(x, (y, y t² - 2 x t))`. -/
 private theorem integrable_testFn_quadratic_slice [MeasurableSpace F] [BorelSpace F]
     (μF : Measure F) [μF.IsAddHaarMeasure]
     {f₀ : F × (F × F) → ℂ} (hf₀_cont : Continuous f₀)
@@ -2945,7 +2979,8 @@ private theorem integral_fourierLie_regOrbitMeasure (ψ : NontrivialAddChar F)
         integral_congr_ae (hne0_prod.mono fun ⟨x, y⟩ hy =>
           integral_quadratic_slice_eq_jReg μF hf₀_cont x y hy)
 
-/-- **`jReg` satisfies `IsJHat` for `O_reg`**, proved directly without `hc_exists_isOrbitMeasure_isJHat`. -/
+/-- **`jReg` satisfies `IsJHat` for `O_reg`**, proved directly without
+`hc_exists_isOrbitMeasure_isJHat`. -/
 private theorem isJHat_regOrbit_jReg (ψ : NontrivialAddChar F) :
     IsJHat (GL2 F) sl2 trForm ψ regOrbit jReg := by
   refine ⟨continuousOn_jReg, locallyIntegrable_jReg ψ, fun f hf => ?_⟩
