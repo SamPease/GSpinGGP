@@ -343,6 +343,7 @@ import GSpinGGP.GGP.SemisimpleNbhd
 import GSpinGGP.GGP.FixMulTorus
 import GSpinGGP.GGP.DiagCentralizer
 import GSpinGGP.TraceFormula.DiagGoodNbhd
+import GSpinGGP.TraceFormula.TxHarmonic
 import GSpinGGP.GGP.FixWeylDisc
 import GSpinGGP.GGP.LeviDiagConj
 import GSpinGGP.GGP.LeviTransport
