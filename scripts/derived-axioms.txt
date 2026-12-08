@@ -21,3 +21,5 @@ GSpinGGP.germ_unique_levi
 GSpinGGP.bp_sqrt_weylDiscLie_mul_locallyBounded
 GSpinGGP.hc_exists_isOrbitMeasure_isJHat
 GSpinGGP.bp_prop_4_6_1_i
+GSpinGGP.bp_prop_4_1_1_i_jHat
+GSpinGGP.bp_eq_3_4_6_gspin

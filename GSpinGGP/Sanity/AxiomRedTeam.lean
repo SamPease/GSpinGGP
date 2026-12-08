@@ -13,6 +13,8 @@ import GSpinGGP.Sanity.AxiomRedTeam.BPQuasiCharacter
 import GSpinGGP.Sanity.AxiomRedTeam.BPQuasiCharacterLie
 import GSpinGGP.Sanity.AxiomRedTeam.BPQuasiCharacterDecomp
 import GSpinGGP.Sanity.AxiomRedTeam.BPQuasiCharacterDecompSl2
+import GSpinGGP.Sanity.AxiomRedTeam.BPJHatQuasiCharacter
+import GSpinGGP.Sanity.AxiomRedTeam.BPRegNilVanish
 import GSpinGGP.Sanity.AxiomRedTeam.WaldspurgerXi
 import GSpinGGP.Sanity.AxiomRedTeam.SmoothRepresentations
 import GSpinGGP.Sanity.AxiomRedTeam.SmoothRepresentationsLevi
@@ -152,6 +154,29 @@ the axiom it tests; the computations of germs at `toyD` use `exists_isSelfDual` 
   (`AxiomRedTeam/BPQuasiCharacterDecompSl2.lean`) `lieDelta 𝔰𝔩₂ = 2` and `M_c` fixes `ĵ(O_reg, ·)`
   on the split torus (`lieScale_jHat_regOrbit_split`). Not covered: a nonabelian `GGPData`,
   nontrivial non-regular nilpotent orbits.
+* `bp_prop_4_1_1_i_jHat` (`AxiomRedTeam/BPJHatQuasiCharacter.lean`): V for `zeroOrbit` on every
+  datum (`isLieQuasiCharacter_jHat_zeroOrbit_check`, using only `exists_isSelfDual`), and at
+  `toyD` for every nilpotent orbit (`toyD_bp_prop_4_1_1_i_jHat_check`, `toyD_jHatQC_check`);
+  junk values when no `IsJHat` exists (`isLieQuasiCharacter_jHat_of_not_exists`); V on the
+  nonabelian `𝔰𝔩₂` model for the nonzero regular nilpotent orbit `regOrbit`
+  (`jHat_conj_eq_of_isOrbitMeasure`, `sl2_jHat_regOrbit_locallyConstant`,
+  `sl2_isLieQuasiCharacter_jHat_regOrbit`, proved without `bp_prop_4_1_1_i_jHat` or
+  `hc_exists_isOrbitMeasure_isJHat`); type-checks of `GGPData.jHatQC` with `GGPData.end_step_of_jHat`
+  and `bp_sqrt_weylDiscLie_mul_locallyBounded`. Not covered on a `GGPData`: nonzero non-regular
+  nilpotent orbits.
+* `bp_eq_3_4_6_gspin` (`AxiomRedTeam/BPRegNilVanish.lean`): V for `f = 0` on every split odd space
+  (`bp_eq_3_4_6_gspin_zero_check`, axiom-free), in dimension `1` (`bp_eq_3_4_6_gspin_dim_one_check`,
+  where `splitCartanGSpin Q w 0 = gspin Q` forces `f = 0`), for empty `NilReg` on `soSub Q`
+  (`sum_regNil_soSub_empty_check`), and for junk `orbitMeasure = 0`
+  (`bp_eq_3_4_6_gspin_junk_zero_measure`); non-vacuity in dimension `3` (`splitOddForm 1 1`) with
+  a nonzero test function supported around an explicit regular elliptic element
+  (`splitOdd3_exists_nontrivial_hyps`) and nonempty `NilReg` (`splitOdd3_nilReg_nonempty`); V and
+  sharpness on the nonabelian `𝔰𝔩₂` model (`sl2_regNil_orbitMeasure_fourier_eq_zero_elliptic` for
+  all test functions vanishing off regular elliptic elements, and
+  `sl2_regNil_orbitMeasure_fourier_ne_zero_split` showing that on the `𝔰𝔩₂` model the exclusion of
+  the split Cartan cannot be dropped,
+  both proved without `bp_eq_3_4_6_gspin` or `hc_exists_isOrbitMeasure_isJHat`). Not covered:
+  explicit computation of `∫ f̂ dμ_O` in dimension `≥ 5`.
 * `bp_integrable_kernel_scusp`: V when `A_G = G` (`bp_conclusion_of_AG_eq_top`, hyperbolic `V`,
   `toyD`). Not covered: `G/A_G` noncompact.
 * `weyl_integration_exists`: V at `toyD`, the whole statement including the `[0, ∞]` convergence
