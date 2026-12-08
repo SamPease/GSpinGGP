@@ -76,7 +76,7 @@ theorem commute_ι_of_mem_fixedSub (y : GSpin Q) {v : V} (hv : v ∈ fixedSub y)
     simpa [sub_eq_zero] using this
   have e := ι_specP y v
   rw [hfix] at e
-  show _ * _ = _ * _
+  change _ * _ = _ * _
   calc ((y : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) * ι Q v
       = ((y : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) * ι Q v *
         ((((y : (CliffordAlgebra Q)ˣ))⁻¹ : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) *
@@ -100,7 +100,7 @@ theorem commute_ι_mul_ι_map {V' : Type*} [AddCommGroup V'] [Module K V']
     rw [CliffordAlgebra.map_apply_ι]
     have h1 := ι_mul_ι_eq_neg_of_bform_eq_zero (Q := Q) (hx w)
     have h2 := ι_mul_ι_eq_neg_of_bform_eq_zero (Q := Q) (hz w)
-    show _ * _ = _ * _
+    change _ * _ = _ * _
     rw [mul_assoc, ← neg_neg (ι Q z * ι Q (j w)), ← h2, mul_neg, ← mul_assoc,
       ← neg_neg (ι Q x * ι Q (j w)), ← h1, neg_mul, neg_neg, mul_assoc]
   | mul a c ha hc => rw [map_mul]; exact ha.mul_right hc
@@ -155,7 +155,7 @@ theorem bform_wtProj (horth : ∀ i j, wt i + wt j ≠ 0 → bform Q (b i) (b j)
       refine Finset.sum_eq_zero fun i _ => ?_
       rw [map_smul, map_sub, Finsupp.sub_apply, repr_wtProj]
       by_cases hi : wt i = w
-      · rw [if_pos hi, sub_self, zero_smul]
+      · rw [ite_eq_left hi, sub_self, zero_smul]
       · rw [bform_eq_zero_of_mem_wtSpan horth hy (basis_mem_wtSpan i) (by omega), smul_zero]
     rw [map_sub, sub_eq_zero] at hd
     exact hd.symm
@@ -198,11 +198,11 @@ theorem dualBasis_mem_wtSpan (hQ : IsNondeg Q)
     refine Finset.sum_eq_zero fun j _ => ?_
     rw [map_smul, bform_comm, bform_wtProj horth (basis_mem_wtSpan j)]
     split_ifs with hjk
-    · rw [bform_comm, hD, if_neg, smul_zero]
+    · rw [bform_comm, hD, ite_eq_right, smul_zero]
       rintro rfl; omega
     · rw [smul_zero]
   have := congrArg (fun x => b.repr x k) hP
-  simp only [repr_wtProj, if_pos rfl, map_zero, Finsupp.coe_zero, Pi.zero_apply] at this
+  simp only [repr_wtProj, map_zero, Finsupp.coe_zero, Pi.zero_apply] at this
   exact this
 
 /-- At most as many basis vectors of negative weight as of positive weight. -/
@@ -217,7 +217,7 @@ theorem card_neg_le_card_pos (hQ : IsNondeg Q)
     unfold wtSpan at h0
     refine Submodule.span_mono ?_ h0
     rintro _ ⟨k, hk, rfl⟩
-    exact ⟨⟨k, by simp only [Set.mem_setOf_eq] at hk; have := i.2; omega⟩, rfl⟩
+    exact ⟨⟨k, by simp only [Set.mem_ofPred_eq] at hk; have := i.2; omega⟩, rfl⟩
   let g : {i // wt i < 0} → P := fun i => ⟨_, hmem i⟩
   have hg : LinearIndependent K g := by
     refine LinearIndependent.of_comp P.subtype ?_
@@ -267,37 +267,38 @@ theorem exists_hypWtData (hQ : IsNondeg Q)
   have hγmem : ∀ a, a < 2 * n → h a ∈ wtSpan b wt (γ a) := by
     intro a ha
     by_cases h1 : a < n
-    · simp only [h, γ, dif_pos h1]; exact basis_mem_wtSpan _
-    · simp only [h, γ, dif_neg h1, dif_pos ha]; exact dualBasis_mem_wtSpan hQ horth _
+    · simp only [h, γ, dite_eq_left h1]; exact basis_mem_wtSpan _
+    · simp only [h, γ, dite_eq_right h1, dite_eq_left ha]; exact dualBasis_mem_wtSpan hQ horth _
   refine ⟨n, h, γ, rfl, card_neg_eq_card_pos hQ horth, fun a c ha hc => ?_, hγmem,
-    fun a ha => by simp only [h, dif_neg (show ¬ a < n by omega), dif_neg (show ¬ a < 2 * n by omega)],
-    fun a ha => by simp only [γ, dif_pos ha]; exact hpos _,
+    fun a ha => by
+      simp only [h, dite_eq_right (show ¬ a < n by omega), dite_eq_right (show ¬ a < 2 * n by omega)],
+    fun a ha => by simp only [γ, dite_eq_left ha]; exact hpos _,
     fun a ha => ?_, fun a c hac hc => ?_⟩
   · by_cases h1 : a < n <;> by_cases h2 : c < n
-    · rw [if_neg (by omega)]
-      simp only [h, dif_pos h1, dif_pos h2]
+    · rw [ite_eq_right (by omega)]
+      simp only [h, dite_eq_left h1, dite_eq_left h2]
       exact horth _ _ (by have := hpos ⟨a, h1⟩; have := hpos ⟨c, h2⟩; omega)
-    · simp only [h, dif_pos h1, dif_neg h2, dif_pos hc]
+    · simp only [h, dite_eq_left h1, dite_eq_right h2, dite_eq_left hc]
       rw [bform_comm, hD]
       by_cases hac : a + c + 1 = 2 * n
-      · rw [if_pos (congrArg idx (Fin.ext (by simp; omega))), if_pos hac]
-      · rw [if_neg (fun he => hac (by have := congrArg Fin.val (hinj he); simp at this; omega)),
-          if_neg hac]
-    · simp only [h, dif_neg h1, dif_pos ha, dif_pos h2]
+      · rw [ite_eq_left (congrArg idx (Fin.ext (by simp; omega))), ite_eq_left hac]
+      · rw [ite_eq_right (fun he => hac (by have := congrArg Fin.val (hinj he); simp at this; omega)),
+          ite_eq_right hac]
+    · simp only [h, dite_eq_right h1, dite_eq_left ha, dite_eq_left h2]
       rw [hD]
       by_cases hac : a + c + 1 = 2 * n
-      · rw [if_pos (congrArg idx (Fin.ext (by simp; omega))), if_pos hac]
-      · rw [if_neg (fun he => hac (by have := congrArg Fin.val (hinj he); simp at this; omega)),
-          if_neg hac]
-    · rw [if_neg (by omega)]
+      · rw [ite_eq_left (congrArg idx (Fin.ext (by simp; omega))), ite_eq_left hac]
+      · rw [ite_eq_right (fun he => hac (by have := congrArg Fin.val (hinj he); simp at this; omega)),
+          ite_eq_right hac]
+    · rw [ite_eq_right (by omega)]
       refine bform_eq_zero_of_mem_wtSpan horth (hγmem a ha) (hγmem c hc) ?_
-      simp only [γ, dif_neg h1, dif_pos ha, dif_neg h2, dif_pos hc]
+      simp only [γ, dite_eq_right h1, dite_eq_left ha, dite_eq_right h2, dite_eq_left hc]
       have := hpos ⟨2 * n - 1 - a, by omega⟩; have := hpos ⟨2 * n - 1 - c, by omega⟩; omega
-  · simp only [γ, dif_pos ha, dif_neg (show ¬ 2 * n - 1 - a < n by omega),
-      dif_pos (show 2 * n - 1 - a < 2 * n by omega)]
+  · simp only [γ, dite_eq_left ha, dite_eq_right (show ¬ 2 * n - 1 - a < n by omega),
+      dite_eq_left (show 2 * n - 1 - a < 2 * n by omega)]
     congr 3
     ext; simp; omega
-  · simp only [γ, dif_pos hc, dif_pos (lt_of_le_of_lt hac hc)]
+  · simp only [γ, dite_eq_left hc, dite_eq_left (lt_of_le_of_lt hac hc)]
     exact hmono (show (⟨a, by omega⟩ : Fin n) ≤ ⟨c, hc⟩ from hac)
 
 end DualWeights
@@ -320,7 +321,7 @@ theorem card_eq_card_zero_add_card_neg_add_card_pos :
 omit [Invertible (2 : K)] [FiniteDimensional K V'] in
 theorem finrank_wtSpan (w : ℤ) : finrank K (wtSpan b wt w) = Fintype.card {i // wt i = w} := by
   have e : wtSpan b wt w = Submodule.span K (Set.range fun i : {i // wt i = w} => b i) := by
-    show Submodule.span K (b '' {j | wt j = w}) = _
+    change Submodule.span K (b '' {j | wt j = w}) = _
     rw [Set.image_eq_range]; rfl
   rw [e]
   exact finrank_span_eq_card (b.linearIndependent.comp (Subtype.val : {i // wt i = w} → κ)

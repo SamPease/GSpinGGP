@@ -11,7 +11,28 @@ import GSpinGGP.Foundations.InducedOrbit
 /-!
 # The orbit `O_x` along a Levi embedding: a witness
 
-A step towards Thesis Lemma 7.3.1.
+Thesis Lemma 7.3.1 (and Prop. 7.4.1(i), geometric half), after Waldspurger (*Compositio Math.*
+146 (2010), §7.1; arXiv 0904.0314, p. 17).  Let `L` be a flag Levi datum of `G` whose weight-zero
+spaces are the images of isometric embeddings `j_W`, `j_V` of the spaces of a smaller GGP datum
+`d'` (a Levi embedding, normalized so that `μ = C(j_W)` and `p = diag(μ t)`).  For `t ∈ Γ(G̃, H̃)`
+with `O_t` regular:
+
+* `orbitChoice_levi_witness`: some `X ∈ O_t`, `C ∈ 𝔩` commuting with `Φ = C(j_W) × C(j_V)` and
+  `N ∈ 𝔲_p` satisfy `C + Φ(X) ∈ 𝔩_p` nilpotent and `C + Φ(X) + N ∈ O_{μ t}`;
+* `orbitChoice_isInducedFrom_iff`: given Waldspurger's existence (`hE`) and uniqueness (`hU`)
+  statements for induction at `p`, `O_{μ t}` is induced exactly from the regular orbit `O₀` of
+  `𝔩_p` containing `C + Φ(O_t)`;
+* `orbitChoice_levi_witness_swap`, `orbitChoice_isInducedFrom_iff_swap`: the same for the
+  swapped embedding `j_W : Ṽ → W`, `j_V : W̃ → V`.
+
+Construction (`exists_levi_sides`, `exists_levi_sides_swap`): on each side, a split family of the
+fixed space of `t` (Luo's family on the side tested by `OrbitSpec`) is extended across the nonzero
+weights of the flag splitting (`exists_extFamily_side`, `exists_orthFamily_side`); every new term
+`ι(w_{i+1}) ι(w_{−i})` of `regNil` has weight `≥ 0`, so lies in `Lie(M)` (weight `0`) or in
+`Lie(N)` (weight `≥ 1`) (`ι_mul_ι_mem_leviUnipSum`).  Regularity is `side_regNil_bound` with
+`exists_nilReg_of_sides`; Luo's recipe transfers because `ν ≡ ν̃` (resp. `ν ≡ −ν̃`) modulo squares
+(`exists_nu_eq_sq_mul`, `exists_nu_eq_sq_mul_neg`, by Witt cancellation in the monoid of form
+classes).
 -/
 
 noncomputable section
@@ -152,7 +173,8 @@ theorem exists_extFamily_side [FiniteDimensional K V] (hQ : IsNondeg Q)
     refine Finset.sum_congr rfl fun i hi => ?_
     have hi := Finset.mem_range.1 hi
     simp only [extFamily]
-    rw [ite_eq_left (by rw [abs_le]; constructor <;> omega), ite_eq_left (by rw [abs_le]; constructor <;> omega),
+    rw [ite_eq_left (by rw [abs_le]; constructor <;> omega),
+      ite_eq_left (by rw [abs_le]; constructor <;> omega),
       map_smul, map_mul, map_apply_ι, map_apply_ι]
   rw [regNil, Finset.sum_range_add, hfirst, add_sub_cancel_left]
   refine Submodule.sum_mem _ fun a ha => ?_
@@ -223,7 +245,8 @@ theorem exists_orthFamily_side [FiniteDimensional K V] (hQ : IsNondeg Q) (hj : I
   set c : K := ν / 2 with hc
   have h2c : 2 * c = ν := by rw [hc]; field_simp
   set e := h (2 * n - 1)
-  have b00 : bform Q (h 0) (h 0) = 0 := by rw [hh 0 0 (by omega) (by omega), ite_eq_right (by omega)]
+  have b00 : bform Q (h 0) (h 0) = 0 := by
+    rw [hh 0 0 (by omega) (by omega), ite_eq_right (by omega)]
   have bee : bform Q e e = 0 := by rw [hh _ _ (by omega) (by omega), ite_eq_right (by omega)]
   have b0e : bform Q (h 0) e = 1 := by rw [hh _ _ (by omega) (by omega), ite_eq_left (by omega)]
   have be0 : bform Q e (h 0) = 1 := by rw [bform_comm, b0e]
@@ -478,7 +501,8 @@ theorem exists_side_pair (hQ : IsNondeg Q) (hj : IsNondeg Q') (hs : IsFlagSplitt
   · obtain ⟨w, ν, k, hν, hw, hdim⟩ := exists_isSplitFamily_of_quasiSplit hQA hqs hpos
     have hw' : IsSplitFamily Q' (fun i => (w i : V')) ν k := fun i i' hi hi' =>
       (bform_comp_subtype _ _ _ _).symm.trans (hw i i' hi hi')
-    obtain ⟨Y, hY, hYr, -⟩ := exists_side_lift hQ hj hs h0 hy hc hν hw' (fun i => (w i).property) hdim
+    obtain ⟨Y, hY, hYr, -⟩ :=
+      exists_side_lift hQ hj hs h0 hy hc hν hw' (fun i => (w i).property) hdim
     exact ⟨_, Y, side_regNil_bound' hj y' hc' hν hw' (fun i => (w i).property) hdim, hY, hYr⟩
   · obtain ⟨X', Y, h1, h2, h3, -⟩ :=
       exists_side_pair_zero hQ hj hs h0 hy hc' hc (by omega) (one_ne_zero (α := F))
@@ -1128,6 +1152,128 @@ theorem exists_levi_sides_swap (L : d.FlagLeviDatum) {d' : GGPData F}
       · exfalso; obtain ⟨m, hm⟩ := h2.1
         exact hVc ⟨⟨m + Fintype.card {i // 0 < L.wtV i}, by omega⟩, by omega⟩
     · rw [ite_eq_right hVc, ite_eq_right hWc]; trivial
+
+/-- **Luo's orbit `O_{μ t}` contains `C + Φ(X) + N`, swapped Levi embedding** (Thesis
+Lemma 7.3.1; Waldspurger, *Compositio Math.* 146 (2010), p. 123, `ν₀ = −ν̃₀`): as
+`orbitChoice_levi_witness` for `j_W : Ṽ → W`, `j_V : W̃ → V` normalized by
+`j_V = (W ⊆ V) ∘ j_W ∘ (W̃ ⊆ Ṽ)`, `μ = C(j_W ∘ (W̃ ⊆ Ṽ))` and
+`Φ(X) = (C(j_W) X_V, C(j_V) X_W)`. -/
+theorem orbitChoice_levi_witness_swap (L : d.FlagLeviDatum) {d' : GGPData F}
+    (jW : d'.QV →qᵢ d.QW) (jV : d'.QW →qᵢ d.QV)
+    (hW0 : wtSpan L.bW L.wtW 0 = LinearMap.range jW.toLinearMap)
+    (hV0 : wtSpan L.bV L.wtV 0 = LinearMap.range jV.toLinearMap)
+    (hnorm : jV = (QuadraticMap.Isometry.inl d.QW d.QZ).comp
+      (jW.comp (QuadraticMap.Isometry.inl d'.QW d'.QZ)))
+    (t : ↥(GSpin d'.QW)) (ht : d'.IsGammaElt t) (hreg : orbitChoice d' t ∈ NilReg _ _) :
+    ∃ X ∈ Subtype.val '' nilOrbitSet (orbitChoice d' t), ∃ C ∈ L.lie,
+      (∀ z : d'.ambient,
+        Commute C ((CliffordAlgebra.map jW z.2, CliffordAlgebra.map jV z.1) : d.ambient)) ∧
+      C + ((CliffordAlgebra.map jW X.2, CliffordAlgebra.map jV X.1) : d.ambient) ∈
+        lieCentralizer L.lie (((d.diag (GSpin.map (jW.comp
+          (QuadraticMap.Isometry.inl d'.QW d'.QZ)) d'.nondeg t) : d.G) : d.ambientˣ) :
+            d.ambient) ∧
+      IsNilpotent (C + ((CliffordAlgebra.map jW X.2, CliffordAlgebra.map jV X.1) : d.ambient)) ∧
+      ∃ N ∈ lieCentralizer (d.unipLie L.FW L.FV) (((d.diag (GSpin.map (jW.comp
+          (QuadraticMap.Isometry.inl d'.QW d'.QZ)) d'.nondeg t) : d.G) : d.ambientˣ) :
+            d.ambient),
+        C + ((CliffordAlgebra.map jW X.2, CliffordAlgebra.map jV X.1) : d.ambient) + N ∈
+          Subtype.val '' nilOrbitSet (orbitChoice d (GSpin.map (jW.comp
+            (QuadraticMap.Isometry.inl d'.QW d'.QZ)) d'.nondeg t)) := by
+  obtain ⟨XW', XV', YW, YV, hXW', hXV', hYW, hYV, hrW, hrV, hs', hs⟩ :=
+    exists_levi_sides_swap L jW jV hW0 hV0 hnorm t ht hreg
+  have hμ : d.IsGammaElt (GSpin.map (jW.comp (QuadraticMap.Isometry.inl d'.QW d'.QZ))
+      d'.nondeg t) := (isGammaElt_map_iff _ t).2 ht
+  have hAW := map_mem_flagLeviLie jW d'.nondeg_QV L.bW L.wtW L.hsW.orth hW0
+    (mem_lieCentralizer.1 hXV'.1).1
+  have hAV := map_mem_flagLeviLie jV d'.nondeg L.bV L.wtV L.hsV.orth hV0
+    (mem_lieCentralizer.1 hXW'.1).1
+  have hcW : Commute (((GSpin.map (jW.comp (QuadraticMap.Isometry.inl d'.QW d'.QZ)) d'.nondeg t :
+      GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)
+      (CliffordAlgebra.map jW XV') := by
+    rw [GSpin.map_comp jW _ d'.nondeg d'.nondeg_QV t]
+    have h := congrArg (CliffordAlgebra.map jW) (mem_lieCentralizer.1 hXV'.1).2
+    rw [map_mul, map_mul] at h
+    exact h
+  have hcV : Commute (((d.incl (GSpin.map (jW.comp (QuadraticMap.Isometry.inl d'.QW d'.QZ))
+      d'.nondeg t) : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV)
+      (CliffordAlgebra.map jV XW') := by
+    rw [← map_eq_incl_map_swap jW jV hnorm t]
+    have h := congrArg (CliffordAlgebra.map jV) (mem_lieCentralizer.1 hXW'.1).2
+    rw [map_mul, map_mul] at h
+    exact h
+  obtain ⟨C, hC, hCW, hCV, hCA, hnil, N, hN, hO⟩ :=
+    d.levi_witness_of_sides L hμ jW jV hYW hYV hs hAW hAV hcW hcV hrW hrV
+  exact ⟨(XW', XV'), d'.mem_orbitChoice_of_sides ht hXW' hXV' hs', C, hC,
+    fun z => Prod.ext (hCW z.2).eq (hCV z.1).eq, hCA, hnil, N, hN, hO⟩
+
+/-- **`O_{μ t}` is induced from a unique regular orbit `O₀` of `𝔩_p`, which contains
+`C + Φ(O_t)`, swapped Levi embedding** (`orbitChoice_isInducedFrom_iff` with
+`orbitChoice_levi_witness_swap`). -/
+theorem orbitChoice_isInducedFrom_iff_swap (L : d.FlagLeviDatum) {d' : GGPData F}
+    (jW : d'.QV →qᵢ d.QW) (jV : d'.QW →qᵢ d.QV)
+    (hW0 : wtSpan L.bW L.wtW 0 = LinearMap.range jW.toLinearMap)
+    (hV0 : wtSpan L.bV L.wtV 0 = LinearMap.range jV.toLinearMap)
+    (hnorm : jV = (QuadraticMap.Isometry.inl d.QW d.QZ).comp
+      (jW.comp (QuadraticMap.Isometry.inl d'.QW d'.QZ)))
+    (t : ↥(GSpin d'.QW)) (ht : d'.IsGammaElt t) (hreg : orbitChoice d' t ∈ NilReg _ _)
+    (hE : ∃ O₁ ∈ NilReg (grpCentralizer L.Mamb ((d.diag (GSpin.map (jW.comp
+          (QuadraticMap.Isometry.inl d'.QW d'.QZ)) d'.nondeg t) : d.G) : d.ambientˣ))
+        (lieCentralizer L.lie (((d.diag (GSpin.map (jW.comp
+          (QuadraticMap.Isometry.inl d'.QW d'.QZ)) d'.nondeg t) : d.G) : d.ambientˣ) :
+            d.ambient)),
+      IsInducedFrom (lieCentralizer (d.unipLie L.FW L.FV) (((d.diag (GSpin.map (jW.comp
+          (QuadraticMap.Isometry.inl d'.QW d'.QZ)) d'.nondeg t) : d.G) : d.ambientˣ) :
+            d.ambient) : Set d.ambient)
+        (Subtype.val '' nilOrbitSet (orbitChoice d (GSpin.map (jW.comp
+          (QuadraticMap.Isometry.inl d'.QW d'.QZ)) d'.nondeg t)))
+        (Subtype.val '' nilOrbitSet O₁))
+    (hU : ∀ Y ∈ lieCentralizer L.lie (((d.diag (GSpin.map (jW.comp
+          (QuadraticMap.Isometry.inl d'.QW d'.QZ)) d'.nondeg t) : d.G) : d.ambientˣ) :
+            d.ambient),
+        ∀ Y' ∈ lieCentralizer L.lie (((d.diag (GSpin.map (jW.comp
+          (QuadraticMap.Isometry.inl d'.QW d'.QZ)) d'.nondeg t) : d.G) : d.ambientˣ) :
+            d.ambient),
+        ∀ N ∈ lieCentralizer (d.unipLie L.FW L.FV) (((d.diag (GSpin.map (jW.comp
+          (QuadraticMap.Isometry.inl d'.QW d'.QZ)) d'.nondeg t) : d.G) : d.ambientˣ) :
+            d.ambient),
+        ∀ N' ∈ lieCentralizer (d.unipLie L.FW L.FV) (((d.diag (GSpin.map (jW.comp
+          (QuadraticMap.Isometry.inl d'.QW d'.QZ)) d'.nondeg t) : d.G) : d.ambientˣ) :
+            d.ambient),
+        Y + N ∈ Subtype.val '' nilOrbitSet (orbitChoice d (GSpin.map (jW.comp
+          (QuadraticMap.Isometry.inl d'.QW d'.QZ)) d'.nondeg t)) →
+        Y' + N' ∈ Subtype.val '' nilOrbitSet (orbitChoice d (GSpin.map (jW.comp
+          (QuadraticMap.Isometry.inl d'.QW d'.QZ)) d'.nondeg t)) →
+        ∃ m ∈ grpCentralizer L.Mamb ((d.diag (GSpin.map (jW.comp
+          (QuadraticMap.Isometry.inl d'.QW d'.QZ)) d'.nondeg t) : d.G) : d.ambientˣ),
+          (m : d.ambient) * Y * ((m⁻¹ : d.ambientˣ) : d.ambient) = Y') :
+    ∃ O₀ ∈ NilReg (grpCentralizer L.Mamb ((d.diag (GSpin.map (jW.comp
+          (QuadraticMap.Isometry.inl d'.QW d'.QZ)) d'.nondeg t) : d.G) : d.ambientˣ))
+        (lieCentralizer L.lie (((d.diag (GSpin.map (jW.comp
+          (QuadraticMap.Isometry.inl d'.QW d'.QZ)) d'.nondeg t) : d.G) : d.ambientˣ) :
+            d.ambient)),
+      (∃ X ∈ Subtype.val '' nilOrbitSet (orbitChoice d' t), ∃ C ∈ L.lie,
+        (∀ z : d'.ambient,
+          Commute C ((CliffordAlgebra.map jW z.2, CliffordAlgebra.map jV z.1) : d.ambient)) ∧
+        C + ((CliffordAlgebra.map jW X.2, CliffordAlgebra.map jV X.1) : d.ambient) ∈
+          Subtype.val '' nilOrbitSet O₀) ∧
+      ∀ O', IsInducedFrom (lieCentralizer (d.unipLie L.FW L.FV) (((d.diag (GSpin.map (jW.comp
+          (QuadraticMap.Isometry.inl d'.QW d'.QZ)) d'.nondeg t) : d.G) : d.ambientˣ) :
+            d.ambient) : Set d.ambient)
+        (Subtype.val '' nilOrbitSet (orbitChoice d (GSpin.map (jW.comp
+          (QuadraticMap.Isometry.inl d'.QW d'.QZ)) d'.nondeg t)))
+        (Subtype.val '' nilOrbitSet O') ↔ O' = O₀ := by
+  obtain ⟨X, hX, C, hC, hcomm, hCA, hnil, N, hN, hO⟩ :=
+    orbitChoice_levi_witness_swap L jW jV hW0 hV0 hnorm t ht hreg
+  let O₀ : NilOrbit (grpCentralizer L.Mamb ((d.diag (GSpin.map (jW.comp
+      (QuadraticMap.Isometry.inl d'.QW d'.QZ)) d'.nondeg t) : d.G) : d.ambientˣ))
+      (lieCentralizer L.lie (((d.diag (GSpin.map (jW.comp
+        (QuadraticMap.Isometry.inl d'.QW d'.QZ)) d'.nondeg t) : d.G) : d.ambientˣ) :
+          d.ambient)) :=
+    Quotient.mk _ ⟨_, hCA, hnil⟩
+  have hY₀ : C + ((CliffordAlgebra.map jW X.2, CliffordAlgebra.map jV X.1) : d.ambient) ∈
+      Subtype.val '' nilOrbitSet O₀ := ⟨⟨_, hCA⟩, ⟨hnil, rfl⟩, rfl⟩
+  obtain ⟨hreg₀, hiff⟩ := isInducedFrom_iff_eq_of_witness hE hU hY₀ hN hO
+  exact ⟨O₀, hreg₀, ⟨X, hX, C, hC, hcomm, hY₀⟩, hiff⟩
 
 end GGPData
 
