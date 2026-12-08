@@ -47,6 +47,11 @@ Let `x ∈ GSpin(W)(F)` be semisimple with `W'_x` nondegenerate, `d' = d.restric
 * `fixEmbed_diag`, `mem_map_of_isNilpotent_fixAmb`, `even_m_sub_fixDim`: at `h' = diag' y'`,
   `g = diag(μ(y') u)` and the nilpotent elements of `𝔥` lie in `𝔪`; `k` is even.
 
+The group splitting, the `CentralizerIso` and the existence of orbit measures and `ĵ` on
+`(G_g, Φ(𝔤'_{h'}))` use only the semisimplicity of `u`, not `u ∈ Γ(G,H)`; they are stated for
+semisimple `u` (`…_of_isSS`), with the `Γ(G,H)` forms as corollaries. The other statements above
+use `u ∈ Γ(G,H)`: for singular `u` the summand `𝔥 ∩ 𝔪^⊥` need not be central or semisimple.
+
 With `toSubmodule_eq_inf_orthogonal_sup`, these are the hypotheses `hsum`, `hdisj`, `horth`, `hcen`,
 `hss` and `hnd𝔪` of `jHat_eq_of_central_in` for `𝔷 = 𝔥 ∩ 𝔪^⊥` (Thesis §6.5 and Prop 12.1.1(i);
 Beuzart-Plessis, Astérisque 418, §11.2).
@@ -499,7 +504,7 @@ theorem jHat_eq_of_central_fixAmb (ψ : NontrivialAddChar F)
     (fun O μ ν hμ hν => isOrbitMeasure_unique d ψ _ hgss O μ ν hμ hν)
     (isOpen_setOf_isRegularSS_lieCentralizer d _ hgss) hOO' hμ' hj' hZ hY₀ hreg
 
-/-- **The group splitting at `g = fixEmbed(h') · diag u`**: for semisimple `x`, `u ∈ Γ(G,H)` with
+/-- **The group splitting at `g = fixEmbed(h') · diag u`**: for semisimple `x`, semisimple `u` with
 `W'_u = W'_x` and `G_g ⊆ G_x`, every element of `G_g` is `fixEmbed(a') · s` with `a'` commuting with
 `h'` and `s` commuting with the image of `Φ` and with `diag u`.
 
@@ -510,9 +515,10 @@ reads `u s₁ = r₁ s₁ u`: `P(s₁)` commutes with `P(u)` and fixes `W^u = W'
 commutes with `u` (`commute_of_commute_specP_of_fixes`, the sign `det P(s₁)|_{W^{-u}}` is `1`
 because `det P(s₁) = 1`); likewise on `V` with `incl u`. Hence `s` commutes with `diag u`,
 `Φ(k) = 1` and `a'` commutes with `h'`. -/
-theorem exists_fixEmbed_mul_of_commute_fixEmbed_mul
+theorem exists_fixEmbed_mul_of_commute_fixEmbed_mul_of_isSS
     (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) (h' : ↥(d').G)
-    {u : ↥(GSpin d.QW)} (hfu : fixedSub u = fixedSub x) (huΓ : d.IsGammaElt u)
+    {u : ↥(GSpin d.QW)} (hfu : fixedSub u = fixedSub x)
+    (huss : IsSS F ((u : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
     (hcent : ∀ g : ↥d.G, g * (d.fixEmbed hx h' * d.diag u) = (d.fixEmbed hx h' * d.diag u) * g →
       g * d.diag x = d.diag x * g)
     {g : ↥d.G} (hg : g * (d.fixEmbed hx h' * d.diag u) = (d.fixEmbed hx h' * d.diag u) * g) :
@@ -575,7 +581,7 @@ theorem exists_fixEmbed_mul_of_commute_fixEmbed_mul
     rw [h₁, AlgHom.commutes] at this
     exact this.symm
   have hcW : Commute (d.fst s) u := by
-    refine commute_of_commute_specP_of_fixes d.nondeg u huΓ.1
+    refine commute_of_commute_specP_of_fixes d.nondeg u huss
       (commute_specP_of_mul_eq_algebraMap_mul hW).symm fun v hv => ?_
     obtain ⟨w, rfl⟩ := d.fixIsoW_surj x (hfu ▸ hv)
     refine specP_apply_eq_of_commute_ι ?_
@@ -596,7 +602,7 @@ theorem exists_fixEmbed_mul_of_commute_fixEmbed_mul
     rw [h₂, AlgHom.commutes] at this
     exact this.symm
   have hcV : Commute (d.snd s) (d.incl u) := by
-    refine commute_of_commute_specP_of_fixes d.nondeg_QV (d.incl u) (d.isSS_incl huΓ.1)
+    refine commute_of_commute_specP_of_fixes d.nondeg_QV (d.incl u) (d.isSS_incl huss)
       (commute_specP_of_mul_eq_algebraMap_mul hV).symm fun v hv => ?_
     obtain ⟨w, z⟩ := v
     have hw : w ∈ fixedSub x := hfu ▸ (d.mem_fixedSub_incl_iff u w z).mp hv
@@ -621,10 +627,24 @@ theorem exists_fixEmbed_mul_of_commute_fixEmbed_mul
   rw [hk, inv_mul_eq_one] at hk1
   exact hk1.symm
 
-/-- `exists_fixEmbed_mul_of_commute_fixEmbed_mul` for `g ∈ G_g` as a unit of the ambient algebra. -/
-theorem exists_units_of_mem_grpCentralizer_fixEmbed_mul
+/-- `exists_fixEmbed_mul_of_commute_fixEmbed_mul_of_isSS` for `u ∈ Γ(G,H)`. -/
+theorem exists_fixEmbed_mul_of_commute_fixEmbed_mul
     (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) (h' : ↥(d').G)
     {u : ↥(GSpin d.QW)} (hfu : fixedSub u = fixedSub x) (huΓ : d.IsGammaElt u)
+    (hcent : ∀ g : ↥d.G, g * (d.fixEmbed hx h' * d.diag u) = (d.fixEmbed hx h' * d.diag u) * g →
+      g * d.diag x = d.diag x * g)
+    {g : ↥d.G} (hg : g * (d.fixEmbed hx h' * d.diag u) = (d.fixEmbed hx h' * d.diag u) * g) :
+    ∃ a' : ↥(d').G, a' * h' = h' * a' ∧ ∃ s : ↥d.G, g = d.fixEmbed hx a' * s ∧
+      (∀ b, Commute (((s : ↥d.G) : d.ambientˣ) : d.ambient) (Φ b)) ∧
+        s * d.diag u = d.diag u * s :=
+  d.exists_fixEmbed_mul_of_commute_fixEmbed_mul_of_isSS hx hxss h' hfu huΓ.1 hcent hg
+
+/-- `exists_fixEmbed_mul_of_commute_fixEmbed_mul_of_isSS` for `g ∈ G_g` as a unit of the ambient
+algebra. -/
+theorem exists_units_of_mem_grpCentralizer_fixEmbed_mul_of_isSS
+    (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) (h' : ↥(d').G)
+    {u : ↥(GSpin d.QW)} (hfu : fixedSub u = fixedSub x)
+    (huss : IsSS F ((u : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
     (hcent : ∀ g : ↥d.G, g * (d.fixEmbed hx h' * d.diag u) = (d.fixEmbed hx h' * d.diag u) * g →
       g * d.diag x = d.diag x * g)
     {g : d.ambientˣ} (hg : g ∈ grpCentralizer d.G
@@ -636,12 +656,24 @@ theorem exists_units_of_mem_grpCentralizer_fixEmbed_mul
       (d.fixEmbed hx h' * d.diag u) * ⟨g, hgG⟩ :=
     Subtype.ext (Subgroup.mem_centralizer_singleton_iff.mp hgc).eq
   obtain ⟨a', ha', s, e, hs, -⟩ :=
-    d.exists_fixEmbed_mul_of_commute_fixEmbed_mul hx hxss h' hfu huΓ hcent hg'
+    d.exists_fixEmbed_mul_of_commute_fixEmbed_mul_of_isSS hx hxss h' hfu huss hcent hg'
   refine ⟨(a' : (d').ambientˣ), Subgroup.mem_inf.mpr ⟨a'.property,
     Subgroup.mem_centralizer_singleton_iff.mpr (congrArg Subtype.val ha')⟩,
     (((s : ↥d.G) : d.ambientˣ) : d.ambient), ?_, hs⟩
   exact congrArg (fun q : ↥d.G => ((q : d.ambientˣ) : d.ambient)) e
 
+
+/-- `exists_units_of_mem_grpCentralizer_fixEmbed_mul_of_isSS` for `u ∈ Γ(G,H)`. -/
+theorem exists_units_of_mem_grpCentralizer_fixEmbed_mul
+    (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) (h' : ↥(d').G)
+    {u : ↥(GSpin d.QW)} (hfu : fixedSub u = fixedSub x) (huΓ : d.IsGammaElt u)
+    (hcent : ∀ g : ↥d.G, g * (d.fixEmbed hx h' * d.diag u) = (d.fixEmbed hx h' * d.diag u) * g →
+      g * d.diag x = d.diag x * g)
+    {g : d.ambientˣ} (hg : g ∈ grpCentralizer d.G
+      ((d.fixEmbed hx h' * d.diag u : ↥d.G) : d.ambientˣ)) :
+    ∃ a : (d').ambientˣ, a ∈ grpCentralizer (d').G ((h' : ↥(d').G) : (d').ambientˣ) ∧
+      ∃ s : d.ambient, (g : d.ambient) = Φ (a : (d').ambient) * s ∧ ∀ b, Commute s (Φ b) :=
+  d.exists_units_of_mem_grpCentralizer_fixEmbed_mul_of_isSS hx hxss h' hfu huΓ.1 hcent hg
 
 set_option maxHeartbeats 400000 in
 -- the heartbeats are spent on one anonymous `CentralizerIso` instance (two ambient algebras)
@@ -652,9 +684,10 @@ inverse of `Φ`. On Lie algebras `bilin_fixAmb`, `map_expA_of_leftInverse`; on g
 `g = fixEmbed(a') · s` as in `exists_fixEmbed_mul_of_commute_fixEmbed_mul` (any such choice:
 conjugation by `g` on `Φ(𝔤'_{h'})` is conjugation by `a'`), taking `a'` itself on
 `fixEmbed(G'_{h'})`. -/
-theorem exists_centralizerIso_fixAmb
+theorem exists_centralizerIso_fixAmb_of_isSS
     (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) (h' : ↥(d').G)
-    {u : ↥(GSpin d.QW)} (hfu : fixedSub u = fixedSub x) (huΓ : d.IsGammaElt u)
+    {u : ↥(GSpin d.QW)} (hfu : fixedSub u = fixedSub x)
+    (huss : IsSS F ((u : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
     (hcent : ∀ g : ↥d.G, g * (d.fixEmbed hx h' * d.diag u) = (d.fixEmbed hx h' * d.diag u) * g →
       g * d.diag x = d.diag x * g) :
     ∃ ι : CentralizerIso
@@ -683,7 +716,7 @@ theorem exists_centralizerIso_fixAmb
   have hD : ∀ b, Commute (((d.diag u : ↥d.G) : d.ambientˣ) : d.ambient) (Φ b) :=
     d.commute_fixAmb_of_fixedSub_le hx hfu.ge
   have hL1 := fun g hg =>
-    d.exists_units_of_mem_grpCentralizer_fixEmbed_mul hx hxss h' hfu huΓ hcent (g := g) hg
+    d.exists_units_of_mem_grpCentralizer_fixEmbed_mul_of_isSS hx hxss h' hfu huss hcent (g := g) hg
   let grp : d.ambientˣ → (d').ambientˣ := fun g =>
     if h₁ : ∃ a : (d').ambientˣ, a ∈ grpCentralizer (d').G H ∧
         (g : d.ambient) = Φ (a : (d').ambient) then h₁.choose
@@ -796,6 +829,20 @@ theorem exists_centralizerIso_fixAmb
           (grp g : (d').ambient) * r (Φ Y) * (↑(grp g)⁻¹ : (d').ambient)
         rw [hconj g hg Y, hrΦ, hrΦ] }, hrΦ⟩
 
+/-- `exists_centralizerIso_fixAmb_of_isSS` for `u ∈ Γ(G,H)`. -/
+theorem exists_centralizerIso_fixAmb
+    (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) (h' : ↥(d').G)
+    {u : ↥(GSpin d.QW)} (hfu : fixedSub u = fixedSub x) (huΓ : d.IsGammaElt u)
+    (hcent : ∀ g : ↥d.G, g * (d.fixEmbed hx h' * d.diag u) = (d.fixEmbed hx h' * d.diag u) * g →
+      g * d.diag x = d.diag x * g) :
+    ∃ ι : CentralizerIso
+        (grpCentralizer d.G ((d.fixEmbed hx h' * d.diag u : ↥d.G) : d.ambientˣ))
+        ((lieCentralizer (d').lie (((h' : ↥(d').G) : (d').ambientˣ) :
+          (d').ambient)).map (Φ).toLieHom) d.bilin (d').G (d').lie
+        (((2 : F) ^ (d.m - d.fixDim x)) • (d').bilin) 1 ((h' : ↥(d').G) : (d').ambientˣ),
+      ∀ Y, ι.lin (Φ Y) = Y :=
+  d.exists_centralizerIso_fixAmb_of_isSS hx hxss h' hfu huΓ.1 hcent
+
 set_option maxHeartbeats 400000 in
 -- the heartbeats are spent on one anonymous `CentralizerIso` instance (two ambient algebras)
 open Classical in
@@ -807,9 +854,10 @@ for the forms `b` and `2^k b'` (`CentralizerIso`): on Lie algebras a linear left
 is conjugation by `a'`), taking `a'` itself on `fixEmbed(G'_{h'})`. Existence at `(d', h')` is
 `hc_exists_isOrbitMeasure_isJHat`; it passes to `2^k b'` (`exists_isOrbitMeasure_isJHat_smul`) and
 then across the isomorphism (`CentralizerIso.exists_isOrbitMeasure_isJHat_iff`). -/
-theorem exists_isOrbitMeasure_isJHat_map_fixAmb (ψ : NontrivialAddChar F)
+theorem exists_isOrbitMeasure_isJHat_map_fixAmb_of_isSS (ψ : NontrivialAddChar F)
     (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) (h' : ↥(d').G)
-    {u : ↥(GSpin d.QW)} (hfu : fixedSub u = fixedSub x) (huΓ : d.IsGammaElt u)
+    {u : ↥(GSpin d.QW)} (hfu : fixedSub u = fixedSub x)
+    (huss : IsSS F ((u : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
     (hcent : ∀ g : ↥d.G, g * (d.fixEmbed hx h' * d.diag u) = (d.fixEmbed hx h' * d.diag u) * g →
       g * d.diag x = d.diag x * g)
     (hss : IsSS F (((h' : ↥(d').G) : (d').ambientˣ) : (d').ambient))
@@ -826,7 +874,7 @@ theorem exists_isOrbitMeasure_isJHat_map_fixAmb (ψ : NontrivialAddChar F)
   have hc0 : c ≠ 0 := pow_ne_zero _ two_ne_zero
   have hG𝔪 : ∀ g ∈ G₀, ∀ Y ∈ 𝔪, (g : d.ambient) * Y * (↑g⁻¹ : d.ambient) ∈ 𝔪 :=
     fun g hg Y hY => d.conj_mem_map_lieCentralizer_fixAmb hx hxss h' hfu hcent hg hY
-  obtain ⟨ι, -⟩ := d.exists_centralizerIso_fixAmb hx hxss h' hfu huΓ hcent
+  obtain ⟨ι, -⟩ := d.exists_centralizerIso_fixAmb_of_isSS hx hxss h' hfu huss hcent
   -- existence at `(d', h')`, for `2^k b'`
   have hGd' : ∀ g ∈ (d').G, ∀ Y ∈ (d').lie, (g : (d').ambient) * Y * (↑g⁻¹ : (d').ambient) ∈
       (d').lie := (d').conj_mem_lie_of_mem
@@ -852,6 +900,19 @@ theorem exists_isOrbitMeasure_isJHat_map_fixAmb (ψ : NontrivialAddChar F)
   have hsrc := (ι.exists_isOrbitMeasure_isJHat_iff hG𝔪 ψ hu' O₁).mp (hex' _)
   have := (exists_isOrbitMeasure_nilOrbitCongr_iff hG1 h𝔪1 d.bilin ψ O₁).mpr hsrc
   rwa [hO₁, Equiv.apply_symm_apply] at this
+
+/-- `exists_isOrbitMeasure_isJHat_map_fixAmb_of_isSS` for `u ∈ Γ(G,H)`. -/
+theorem exists_isOrbitMeasure_isJHat_map_fixAmb (ψ : NontrivialAddChar F)
+    (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) (h' : ↥(d').G)
+    {u : ↥(GSpin d.QW)} (hfu : fixedSub u = fixedSub x) (huΓ : d.IsGammaElt u)
+    (hcent : ∀ g : ↥d.G, g * (d.fixEmbed hx h' * d.diag u) = (d.fixEmbed hx h' * d.diag u) * g →
+      g * d.diag x = d.diag x * g)
+    (hss : IsSS F (((h' : ↥(d').G) : (d').ambientˣ) : (d').ambient))
+    (O : NilOrbit (grpCentralizer d.G ((d.fixEmbed hx h' * d.diag u : ↥d.G) : d.ambientˣ))
+      ((lieCentralizer (d').lie (((h' : ↥(d').G) : (d').ambientˣ) :
+        (d').ambient)).map (Φ).toLieHom)) :
+    (∃ μ, IsOrbitMeasure _ _ d.bilin ψ O μ) ∧ ∃ j, IsJHat _ _ d.bilin ψ O j :=
+  d.exists_isOrbitMeasure_isJHat_map_fixAmb_of_isSS hx ψ hxss h' hfu huΓ.1 hcent hss O
 
 set_option maxHeartbeats 400000 in
 -- matching the existence statement against the hypotheses of `jHat_eq_of_central_fixAmb`
