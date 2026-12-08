@@ -81,6 +81,7 @@ import GSpinGGP.Foundations.LocalFieldBridge
 import GSpinGGP.Foundations.UltrametricInverse
 import GSpinGGP.Foundations.FourierSelfDual
 import GSpinGGP.Foundations.TestFnProd
+import GSpinGGP.Foundations.TestFnTensor
 import GSpinGGP.Foundations.SquarePushforward
 import GSpinGGP.Foundations.RealEmbedding
 import GSpinGGP.Foundations.RealEmbeddingClassification
@@ -158,6 +159,8 @@ import GSpinGGP.TraceFormula.LogAG
 import GSpinGGP.TraceFormula.SelfDual
 import GSpinGGP.TraceFormula.ZeroOrbitAux
 import GSpinGGP.TraceFormula.SOLie
+import GSpinGGP.TraceFormula.SOLieTensor
+import GSpinGGP.TraceFormula.SOLieProductGerm
 import GSpinGGP.TraceFormula.SOLieFacts
 import GSpinGGP.TraceFormula.LuoTransfer
 import GSpinGGP.TraceFormula.LuoGamma
