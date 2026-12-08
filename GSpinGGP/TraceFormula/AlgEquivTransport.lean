@@ -265,7 +265,7 @@ theorem hasGermExpansionLie (ψ : NontrivialAddChar F) {θ : ↥𝔤 → ℂ} {X
     (D.isRegularSS_iff X _).mp (by rwa [AlgEquiv.apply_symm_apply])
   have hZ' : ((D.toG Z : ↥𝔤) : A) = X + D.Ψ.symm Y := by
     rw [coe_toG, hZ, map_add, AlgEquiv.symm_apply_apply]
-  show θ (D.toG Z) = _
+  change θ (D.toG Z) = _
   rw [hexp _ hYω hYm hYr' _ hZ', ← finsum_comp_equiv (D.nilOrbitEquiv hconj' X)]
   refine finsum_congr fun O => ?_
   rw [D.jHat_nilOrbitEquiv hconj' ψ hnd hopen hu O hY hYr]
