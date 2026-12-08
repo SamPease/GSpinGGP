@@ -58,26 +58,16 @@ local notation "𝕋" => (toyD (F := F))
 
 /-- On any `(G, 𝔤, b, ψ)` with `b|_𝔤` nondegenerate and `𝔤_reg` open, `ĵ(0, X) = 1` for every
 regular semisimple `X ∈ 𝔤`. Proved without `bp_prop_4_1_1_i_jHat` or
-`hc_exists_isOrbitMeasure_isJHat`. -/
+`hc_exists_isOrbitMeasure_isJHat`: the shared lemma `jHat_zeroOrbit_eq_one_of_isRegularSS_of_isOpen`
+(`TraceFormula/ZeroOrbitAux.lean`), stated here for this file's `zeroOrbit`. -/
 theorem jHat_zeroOrbit_eq_one_of_isRegularSS {A : Type*} [Ring A] [Algebra F A]
     [TopologicalSpace A] [Module.Finite F A] [IsModuleTopology F A]
     (G : Subgroup Aˣ) (𝔤 : LieSubalgebra F A) (b : LinearMap.BilinForm F A)
     (ψ : NontrivialAddChar F) (hnd : (restrictForm 𝔤 b).Nondegenerate)
     (hopen : IsOpen {Y : ↥𝔤 | IsRegularSS 𝔤 (Y : A)})
     {X : A} (hX : X ∈ 𝔤) (hXr : IsRegularSS 𝔤 X) :
-    jHat G 𝔤 b ψ (zeroOrbit G 𝔤) X = 1 := by
-  obtain ⟨_, _, _, _, _⟩ := lieSubalgebra_topology 𝔤
-  haveI := isModuleTopology_lieSubalgebra 𝔤
-  haveI := t2Space_of_moduleTopology F A
-  haveI := isTopologicalAddGroup_lieSubalgebra 𝔤
-  have hsd := isSelfDual_selfDualHaar_of_nondegenerate 𝔤 hnd ψ
-  haveI := hsd.1
-  have hj1 : IsJHat G 𝔤 b ψ (zeroOrbit G 𝔤) (fun _ => 1) := isJHat_zeroOrbit_one G 𝔤 b ψ
-  have hex : ∃ j, IsJHat G 𝔤 b ψ (zeroOrbit G 𝔤) j := ⟨_, hj1⟩
-  unfold jHat
-  rw [dite_eq_left hex, dite_eq_left hX]
-  exact eqOn_of_isJHat hsd hex.choose_spec hj1 hopen le_rfl
-    (show (⟨X, hX⟩ : ↥𝔤) ∈ {Y : ↥𝔤 | IsRegularSS 𝔤 (Y : A)} from hXr)
+    jHat G 𝔤 b ψ (zeroOrbit G 𝔤) X = 1 :=
+  jHat_zeroOrbit_eq_one_of_isRegularSS_of_isOpen G 𝔤 b ψ hnd hopen hX hXr
 
 /-- **(V) The conclusion of `bp_prop_4_1_1_i_jHat` for `zeroOrbit` on every datum `d`**, proved
 without `bp_prop_4_1_1_i_jHat` or `hc_exists_isOrbitMeasure_isJHat` (uses only `exists_isSelfDual`

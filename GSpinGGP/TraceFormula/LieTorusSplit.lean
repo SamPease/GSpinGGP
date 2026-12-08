@@ -18,9 +18,10 @@ For `x ∈ Γ(G,H)` with torus `T = T_x` and `X ∈ 𝔱⁰_♮(T)` (`IsGammaElt
 not split over `F` unless `N = 0` (`GGPData.not_splits_charpoly_adV_of_isGammaEltLie`), and the
 same holds for the component of `(X, X) ∈ 𝔤⁰` on the odd-dimensional one of `W`, `V`
 (`GGPData.not_splits_oddCharpoly_diagLie`). Since splitting is a closed condition
-(`isClosed_setOf_splits`), the elements of `𝔤⁰` whose odd-dimensional component has a non-split
-characteristic polynomial form an open set (`GGPData.isOpen_setOf_not_splits_oddCharpoly`), which
-contains `(X, X)` for every `X ∈ 𝔱⁰_♮` with `ad X ≠ 0`.
+(`isClosed_setOf_splits`), the elements of the ambient algebra (and hence of `𝔤⁰`) whose
+odd-dimensional component has a non-split characteristic polynomial form an open set
+(`GGPData.isOpen_setOf_not_splits_oddCharpoly`), which contains `(X, X)` for every `X ∈ 𝔱⁰_♮`
+with `ad X ≠ 0`.
 
 These are the facts on `𝔱⁰_♮` used in the end step of Thesis Prop 12.1.1(i), (12.1.18)–(12.1.19)
 (compare BP Astérisque 418, §11.2, pp. 244–246, and (3.4.6), p. 71: the regular elements of `𝔱⁰_♮`
@@ -42,40 +43,47 @@ attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativ
 
 namespace GSpinGGP
 
-variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
-
 namespace GGPData
 
-variable (d : GGPData F)
+section OddCharpoly
 
-/-- For `x ∈ Γ(G,H)` and vectors `a, b` of `W`, `t ↦ polar(a, P(t) b)` is bounded on `T_x(F)`:
-it is continuous and factors through the compact `T_x(F)/A(F)`. -/
-theorem exists_bound_polar_specP_torusOf {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt x)
-    (a b : Fin d.m → F) :
-    ∃ R : ℝ, ∀ t ∈ d.torusOf x, ‖QuadraticMap.polar d.QW a (specP d.QW t b)‖ ≤ R := by
-  have : CompactSpace (d.TorusQuot (d.torusOf x)) := hx.2.2
-  let φ : ↥(d.torusOf x) → F := fun t =>
-    QuadraticMap.polar d.QW a (specP d.QW (t : ↥(GSpin d.QW)) b)
-  have hPc : Continuous fun t : ↥(d.torusOf x) => specP d.QW (t : ↥(GSpin d.QW)) b := by
-    have hn : Continuous fun t : ↥(d.torusOf x) =>
-        ((t : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) :=
-      continuous_subtypeVal.comp continuous_subtypeVal
-    simp only [specP_apply_eq]
-    exact (IsModuleTopology.continuous_of_linearMap (CliffordAlgebra.ιInv d.QW)).comp
-      ((Units.continuous_val.comp hn).mul (continuous_const.mul (Units.continuous_coe_inv.comp hn)))
-  have hφc : Continuous φ :=
-    (LinearMap.continuous_of_finiteDimensional (QuadraticMap.polarBilin d.QW a)).comp hPc
-  have hφinv : ∀ a' b' : ↥(d.torusOf x),
-      (QuotientGroup.leftRel (d.scalarsIn (d.torusOf x))) a' b' → φ a' = φ b' := by
-    intro a' b' hab
-    obtain ⟨c, hc⟩ := (Subgroup.mem_subgroupOf).1 (QuotientGroup.leftRel_apply.1 hab)
-    have hb : (b' : ↥(GSpin d.QW)) = (a' : ↥(GSpin d.QW)) * scalarGSpin d.QW c := by
-      rw [hc]; simp
-    simp only [φ, hb, map_mul, specP_scalarGSpin_eq_one, mul_one]
-  let ψ : d.TorusQuot (d.torusOf x) → F := Quotient.lift φ hφinv
-  have hψc : Continuous ψ := (QuotientGroup.isQuotientMap_mk _).continuous_iff.mpr hφc
-  obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn hψc.continuousOn
-  exact ⟨C, fun t ht => hC (QuotientGroup.mk ⟨t, ht⟩) (Set.mem_univ _)⟩
+variable {F : Type} [Field F] [Invertible (2 : F)] (d : GGPData F)
+
+/-- The characteristic polynomial of the component of `Y ∈ 𝔤⁰` on the odd-dimensional one of
+`W`, `V` (`dim V = dim W + 2r + 1`). -/
+def oddCharpoly (Y : d.ambient) : F[X] :=
+  if Odd d.m then (adV d.QW Y.1).charpoly else (adV d.QV Y.2).charpoly
+
+end OddCharpoly
+
+section LocalField
+
+variable {F : Type} [NontriviallyNormedField F] [LocalField F] (d : GGPData F)
+
+/-- **The elements of the ambient algebra (and hence of `𝔤⁰`) whose odd-dimensional component has
+a non-split characteristic polynomial form an open set** (`isClosed_setOf_splits`). -/
+theorem isOpen_setOf_not_splits_oddCharpoly :
+    IsOpen {Y : d.ambient | ¬ (d.oddCharpoly Y).Splits} := by
+  have : ProperSpace F := ProperSpace.of_locallyCompactSpace F
+  suffices hc : IsClosed {Y : d.ambient | (d.oddCharpoly Y).Splits} from hc.isOpen_compl
+  unfold oddCharpoly
+  split_ifs with hm
+  · refine isClosed_setOf_splits (fun Y => LinearMap.charpoly_monic _)
+      (fun Y => LinearMap.charpoly_natDegree _) fun k => ?_
+    exact continuous_charpoly_coeff_of_continuous LinearMap.id Function.injective_id
+      (fun Y : d.ambient => adV d.QW Y.1) (fun v =>
+        (IsModuleTopology.continuous_of_linearMap
+          ((LinearMap.applyₗ v).comp (adV d.QW))).comp _root_.continuous_fst) k
+  · refine isClosed_setOf_splits (fun Y => LinearMap.charpoly_monic _)
+      (fun Y => LinearMap.charpoly_natDegree _) fun k => ?_
+    exact continuous_charpoly_coeff_of_continuous LinearMap.id Function.injective_id
+      (fun Y : d.ambient => adV d.QV Y.2) (fun v =>
+        (IsModuleTopology.continuous_of_linearMap
+          ((LinearMap.applyₗ v).comp (adV d.QV))).comp _root_.continuous_snd) k
+
+end LocalField
+
+variable {F : Type} [NontriviallyNormedField F] [PAdicField F] (d : GGPData F)
 
 /-- **`ad X`, `X ∈ 𝔱⁰_♮(T_x)`, has no eigenvalue in `F^×`**: for `x ∈ Γ(G,H)`, `X ∈ 𝔱⁰_♮(T_x)`,
 `μ ≠ 0` and `ad X u = μ u`, `u = 0`. -/
@@ -297,32 +305,6 @@ theorem not_splits_charpoly_adV_of_isGammaEltLie (T : d.GammaTorus) {X : Cliffor
     ¬ (adV d.QW X).charpoly.Splits := by
   obtain ⟨_, x, hx, rfl⟩ := T
   exact d.not_splits_charpoly_adV_of_isGammaElt hx hX hN
-
-/-- The characteristic polynomial of the component of `Y ∈ 𝔤⁰` on the odd-dimensional one of
-`W`, `V` (`dim V = dim W + 2r + 1`). -/
-def oddCharpoly (Y : d.ambient) : F[X] :=
-  if Odd d.m then (adV d.QW Y.1).charpoly else (adV d.QV Y.2).charpoly
-
-/-- **The elements of `𝔤⁰` whose odd-dimensional component has a non-split characteristic
-polynomial form an open set** (`isClosed_setOf_splits`). -/
-theorem isOpen_setOf_not_splits_oddCharpoly :
-    IsOpen {Y : d.ambient | ¬ (d.oddCharpoly Y).Splits} := by
-  have : ProperSpace F := ProperSpace.of_locallyCompactSpace F
-  suffices hc : IsClosed {Y : d.ambient | (d.oddCharpoly Y).Splits} from hc.isOpen_compl
-  unfold oddCharpoly
-  split_ifs with hm
-  · refine isClosed_setOf_splits (fun Y => LinearMap.charpoly_monic _)
-      (fun Y => LinearMap.charpoly_natDegree _) fun k => ?_
-    exact continuous_charpoly_coeff_of_continuous LinearMap.id Function.injective_id
-      (fun Y : d.ambient => adV d.QW Y.1) (fun v =>
-        (IsModuleTopology.continuous_of_linearMap
-          ((LinearMap.applyₗ v).comp (adV d.QW))).comp _root_.continuous_fst) k
-  · refine isClosed_setOf_splits (fun Y => LinearMap.charpoly_monic _)
-      (fun Y => LinearMap.charpoly_natDegree _) fun k => ?_
-    exact continuous_charpoly_coeff_of_continuous LinearMap.id Function.injective_id
-      (fun Y : d.ambient => adV d.QV Y.2) (fun v =>
-        (IsModuleTopology.continuous_of_linearMap
-          ((LinearMap.applyₗ v).comp (adV d.QV))).comp _root_.continuous_snd) k
 
 /-- **For `X ∈ 𝔱⁰_♮(T)` with `ad X ≠ 0`, the odd-dimensional component of `(X, X)` has a non-split
 characteristic polynomial**: on `V = W ⊕ Z`, `ad (X, X)` is `ad X ⊕ 0`. -/

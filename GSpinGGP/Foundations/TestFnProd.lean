@@ -202,15 +202,18 @@ theorem _root_.IsLocallyConstant.exists_eq_sum_indicator_prod {f : X × Y → M}
   ext p
   by_cases hp : p ∈ U i ×ˢ V i <;> simp [indicator_of_mem, indicator_of_notMem, hp]
 
-omit [LocallyCompactSpace X] [ZeroDimensionalSpace X] in
+end Decomposition
+
+section TestFn
+
+variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+
 /-- The indicator of a compact clopen set, times a constant, is a test function. -/
 theorem isTestFn_indicator_const {W : Set X} (c : ℂ) (hW : IsClopen W) (hWc : IsCompact W) :
     IsTestFn (W.indicator fun _ => c) :=
   ⟨(LocallyConstant.indicator (LocallyConstant.const _ c) hW).isLocallyConstant,
     HasCompactSupport.intro' hWc hW.isClosed fun _ hx => indicator_of_notMem hx _⟩
 
-omit [LocallyCompactSpace X] [ZeroDimensionalSpace X] [LocallyCompactSpace Y]
-  [ZeroDimensionalSpace Y] [AddCommGroup M] in
 /-- The tensor product `(x, y) ↦ f₁(x) f₂(y)` of two test functions is a test function. -/
 theorem IsTestFn.mul_prod {f₁ : X → ℂ} {f₂ : Y → ℂ} (hf₁ : IsTestFn f₁) (hf₂ : IsTestFn f₂) :
     IsTestFn fun p : X × Y => f₁ p.1 * f₂ p.2 := by
@@ -221,12 +224,12 @@ theorem IsTestFn.mul_prod {f₁ : X → ℂ} {f₂ : Y → ℂ} (hf₁ : IsTestF
   · rw [image_eq_zero_of_notMem_tsupport h, zero_mul]
   · rw [image_eq_zero_of_notMem_tsupport h, mul_zero]
 
-omit [AddCommGroup M] in
 /-- **A test function on `X × Y` is a finite sum of products of test functions**, each factor
 supported in the projection of the support of `f`: `f(x, y) = ∑ᵢ f₁ᵢ(x) f₂ᵢ(y)` with
 `f₁ᵢ(x) f₂ᵢ(y) ≠ 0 ⇒ f(x, y) ≠ 0`, and every point where `f₁ᵢ` (resp. `f₂ᵢ`) does not vanish is the
 first (resp. second) coordinate of a point where `f` does not vanish. -/
-theorem IsTestFn.exists_eq_sum_mul {f : X × Y → ℂ} (hf : IsTestFn f) :
+theorem IsTestFn.exists_eq_sum_mul [LocallyCompactSpace X] [ZeroDimensionalSpace X]
+    [LocallyCompactSpace Y] [ZeroDimensionalSpace Y] {f : X × Y → ℂ} (hf : IsTestFn f) :
     ∃ (n : ℕ) (f₁ : Fin n → X → ℂ) (f₂ : Fin n → Y → ℂ),
       (∀ i, IsTestFn (f₁ i)) ∧ (∀ i, IsTestFn (f₂ i)) ∧
       (∀ i x y, f₁ i x ≠ 0 → f₂ i y ≠ 0 → f (x, y) ≠ 0) ∧
@@ -249,6 +252,6 @@ theorem IsTestFn.exists_eq_sum_mul {f : X × Y → ℂ} (hf : IsTestFn f) :
     by_cases h1 : p.1 ∈ U i <;> by_cases h2 : p.2 ∈ V i <;>
       simp [mem_prod, h1, h2]
 
-end Decomposition
+end TestFn
 
 end GSpinGGP

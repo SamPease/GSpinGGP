@@ -172,6 +172,19 @@ lemma eventually_map_expA {B : Type*} [Ring B] [Algebra F B] [Module.Finite F B]
     ∀ᶠ X in 𝓝 (0 : A), φ (expA F X) = expA F (φ X) :=
   (eventually_map_expA_of_pow φ).mono fun X h => h (hφ X)
 
+/-- **Algebra maps commute with the orbit charts near `0`**: `φ(e^Y X e^{-Y}) = e^{φ Y} φ(X)
+e^{-φ Y}` for `Y` near `0` (`eventually_map_expA`). -/
+theorem exists_nhds_map_orbitMap {B : Type*} [Ring B] [Algebra F B] [Module.Finite F B]
+    [TopologicalSpace B] [IsModuleTopology F B] (φ : A →ₐ[F] B) :
+    ∃ U ∈ 𝓝 (0 : A), ∀ X Y : A, Y ∈ U → φ (orbitMap F X Y) = orbitMap F (φ X) (φ Y) := by
+  letI := isTopologicalRing_of_moduleTopology F A
+  have h1 := eventually_map_expA (F := F) φ.toLinearMap (fun X n => map_pow φ X n)
+  have h2 := (continuous_neg.tendsto' (0 : A) 0 neg_zero).eventually h1
+  exact ⟨_, h1.and h2, fun X Y hY => by
+    simp only [orbitMap, map_mul, map_neg]
+    rw [show φ (expA F Y) = expA F (φ Y) from hY.1,
+      show φ (expA F (-Y)) = expA F (-φ Y) by simpa [map_neg] using hY.2]⟩
+
 /-- **`e^Y − e^X ∈ I` near `0`** when `Yⁿ − Xⁿ ∈ I` for every `n`: the difference of the two
 convergent exponential series has its partial sums in `I`, which is closed (finite-dimensional). -/
 lemma exists_nhds_expA_sub_expA_mem (I : Submodule F A) :

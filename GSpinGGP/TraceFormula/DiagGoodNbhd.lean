@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.DescentJacobian
 import GSpinGGP.TraceFormula.DescentDomain
-import GSpinGGP.GGP.DiagCentralizer
 import GSpinGGP.GGP.SemisimpleNbhd
 
 /-!

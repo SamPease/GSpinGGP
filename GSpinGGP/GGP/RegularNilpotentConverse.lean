@@ -263,24 +263,6 @@ section FactorConj
 variable {F : Type*} [NontriviallyNormedField F] [PAdicField F]
 variable {W : Type*} [AddCommGroup W] [Module F W] [FiniteDimensional F W]
 
-/-- `dim so(⊤)_{N|⊤} = dim so(V)_N`. -/
-theorem finrank_soCent_top {U : Type*} [AddCommGroup U] [Module F U] [FiniteDimensional F U]
-    {Q : QuadraticForm F U} (N : Module.End F U)
-    (hNU : ∀ u ∈ (⊤ : Submodule F U), N u ∈ (⊤ : Submodule F U)) :
-    finrank F ↥(soCent (Q.comp (⊤ : Submodule F U).subtype) (N.restrict hNU)) =
-      finrank F ↥(soCent Q N) := by
-  have horth : ∀ u ∈ (⊤ : Submodule F U), ∀ w ∈ (⊥ : Submodule F U), bform Q u w = 0 :=
-    fun u _ w hw => by rw [(Submodule.mem_bot F).mp hw, map_zero]
-  have h := finrank_soCent_eq_add horth isCompl_top_bot (X := N) (fun u _ => trivial)
-    (fun u hu => by rw [(Submodule.mem_bot F).mp hu, map_zero]; exact zero_mem _)
-    (fun _ _ u _ => trivial)
-    (fun M _ u hu => by rw [(Submodule.mem_bot F).mp hu, map_zero]; exact zero_mem _)
-  have h0 : finrank F ↥(soCent (Q.comp (⊥ : Submodule F U).subtype)
-      (N.restrict (fun u hu => by rw [(Submodule.mem_bot F).mp hu, map_zero]; exact zero_mem _ :
-        ∀ u ∈ (⊥ : Submodule F U), N u ∈ (⊥ : Submodule F U)))) = 0 :=
-    finrank_zero_of_subsingleton
-  rw [h, h0, add_zero]
-
 /-- **The factor classification**: on a nondegenerate `U ⊆ W` with `W = U ⊥ U^⊥`, two nilpotent
 skew `N, N'` preserving `U` with minimal centralizer on `U` (`dim so(U)_{N|_U} = ⌊dim U/2⌋`), and,
 when `dim U` is even and `≥ 4`, both in `O_ν(U)`, are conjugate on `U` by some `g ∈ SO(W)` fixing

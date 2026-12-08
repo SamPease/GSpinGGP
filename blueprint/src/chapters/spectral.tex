@@ -209,6 +209,37 @@ is nondegenerate on $\mathfrak m$; $x$ normalizes $\mathfrak m$ and $\mathfrak m
 \operatorname{im}(1-\mathrm{Ad}\,x)$.
 \end{proof}
 
+\begin{literature}[Induction of regular nilpotent orbits from a Levi subgroup]
+\label{LIT-waldspurger_regular_isInducedFrom}
+\lean{GSpinGGP.waldspurger_regular_isInducedFrom}
+\leanok
+\uses{G, GGPData, gspin}
+For a semisimple $y\in M(F)$ and a regular nilpotent orbit $\mathcal O$ of $\mathfrak g_y(F)$, some regular
+nilpotent orbit $\mathcal O_1$ of $\mathfrak m_y(F)$ induces $\mathcal O$ ($\mathcal O\cap(\mathcal O_1+\mathfrak u_y)$
+contains a nonempty open subset of $\mathcal O_1+\mathfrak u_y$), and the $\mathfrak m_y$-parts of two elements of
+$\mathcal O\cap(\mathfrak m_y+\mathfrak u_y)$ are $M_y(F)$-conjugate. The existence half is stated without proof in
+the source; the identification of $G_y$, $M_y$, $P\cap G_y$ with a connected reductive group, a Levi subgroup and a
+parabolic subgroup is written in the docstring.
+
+\assumedfrom{\cite{Wal12}, \S2.3 (arXiv p.~17, in the proof of the Lemme)}
+\end{literature}
+
+\begin{lemma}[The induced orbit of $\mathcal O_{\mu t}$, Thesis Lemma~7.3.1]
+\label{orbitChoice_isInducedFrom_iff_of_conj}
+\lean{GSpinGGP.GGPData.orbitChoice_isInducedFrom_iff_of_conj', GSpinGGP.GGPData.orbitChoice_isInducedFrom_iff_of_conj_swap'}
+\leanok
+\uses{LIT-waldspurger_regular_isInducedFrom}
+For a Levi embedding, $g\,\mathcal O_{\mu t}\,g^{-1}$ is induced from exactly one orbit of $\mathfrak m_y$, which is
+regular and contains $m(C+\Phi(X))m^{-1}$ for some $X\in\mathcal O_t$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+A Levi witness for the normalized embedding, transported along $(1,v^{-1})$; uniqueness and existence of the
+inducing orbit by the literature statement above, applied to the regular orbit $g\,\mathcal O_{\mu t}\,g^{-1}$ of
+$\mathfrak g_y$.
+\end{proof}
+
 \begin{theorem}[$\mgeom$ of an induced character]
 \label{mGeom_charG_parInd_eq}
 \lean{GSpinGGP.mGeom_charG_parInd_eq}
