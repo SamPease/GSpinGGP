@@ -269,8 +269,9 @@ theorem kirillovForm_sumEquiv {b : LinearMap.BilinForm F A}
     (horth _ (LieAlgebra.ad F ↥𝔪₁ X.1 v.1).2 _ u.2.2).2, add_zero, zero_add]
 
 /-- **The product chart**: for `Yᵢ ∈ 𝔪ᵢ` near `0`,
-`e^{Y₁+Y₂} (X₁ + X₂) e^{-(Y₁+Y₂)} = e^{Y₁} X₁ e^{-Y₁} + e^{Y₂} X₂ e^{-Y₂}` (the summands commute,
-so `e^{Y₁+Y₂} = e^{Y₁} e^{Y₂}`, `e^{Y₂}` fixes `X₁`, and `e^{Y₁}` fixes `e^{Y₂} X₂ e^{-Y₂} ∈ 𝔪₂`). -/
+`e^{Y₁+Y₂} (X₁ + X₂) e^{-(Y₁+Y₂)} = e^{Y₁} X₁ e^{-Y₁} + e^{Y₂} X₂ e^{-Y₂}` (the summands
+commute, so `e^{Y₁+Y₂} = e^{Y₁} e^{Y₂}`, `e^{Y₂}` fixes `X₁`, and `e^{Y₁}` fixes
+`e^{Y₂} X₂ e^{-Y₂} ∈ 𝔪₂`). -/
 theorem exists_nhds_orbitMap_add :
     ∃ U ∈ 𝓝 (0 : A), ∀ X₁ ∈ 𝔪₁, ∀ X₂ ∈ 𝔪₂, ∀ Y₁ ∈ 𝔪₁, ∀ Y₂ ∈ 𝔪₂, Y₁ ∈ U → Y₂ ∈ U →
       orbitMap F (X₁ + X₂) (Y₁ + Y₂) = orbitMap F X₁ Y₁ + orbitMap F X₂ Y₂ := by
@@ -506,9 +507,9 @@ theorem exists_nhds_measure_image_prod {b : LinearMap.BilinForm F A} {ψ : Nontr
 /-- **The orbit measure of `O₁ + O₂` is the product of the orbit measures** (BP §1.6; for
 `𝔤⁰ = so(W) ⊕ so(V)`, Thesis §5.2): let `𝔥 = 𝔪₁ ⊕ 𝔪₂` be a sum of commuting ideals with
 independent `G`-action (`IsIdealSum`), `b` invariant and nondegenerate on `𝔥` with `𝔪₁ ⊥ 𝔪₂`, and
-let the charts of `𝔥` be locally surjective (as in `IsOrbitMeasure.eq_of_eventually_conj_eq_orbitMap`).
-If `μ`, `μ₁`, `μ₂` are orbit measures of `O₁ + O₂`, `O₁`, `O₂`, then `μ` is the image of
-`μ₁ × μ₂` under `(Y₁, Y₂) ↦ Y₁ + Y₂`.
+let the charts of `𝔥` be locally surjective (as in
+`IsOrbitMeasure.eq_of_eventually_conj_eq_orbitMap`). If `μ`, `μ₁`, `μ₂` are orbit measures of
+`O₁ + O₂`, `O₁`, `O₂`, then `μ` is the image of `μ₁ × μ₂` under `(Y₁, Y₂) ↦ Y₁ + Y₂`.
 
 Proof: the factor measures are σ-finite (`IsOrbitMeasure.sigmaFinite`); the image measure is
 carried by `O₁ + O₂` and `G`-invariant; both measures agree on products of chart pieces
