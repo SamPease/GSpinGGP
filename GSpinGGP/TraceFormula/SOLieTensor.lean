@@ -354,8 +354,8 @@ def pairLin : (L.EndW × L.EndV) →ₗ[F] L.Amb := LinearMap.id
 theorem continuous_pairLin : Continuous L.pairLin :=
   IsModuleTopology.continuous_of_linearMap L.pairLin
 
-/-- **`Ḡ(F) = SO(W)(F) × SO(V)(F)`** as topological groups (Luo §2.1; Waldspurger 2010 §1.2,
-p. 1185, `G = SO(W) × SO(V)` for the Lie-algebra trace formula): `(g_W, g_V) ↦ (g_W, g_V)`. -/
+/-- **`Ḡ(F) = SO(W)(F) × SO(V)(F)`** as topological groups (Luo §2.1, `Ḡ = SO(W) × SO(V)`):
+`(g_W, g_V) ↦ (g_W, g_V)`. -/
 def gbarProdEquiv : (↥L.SOW × ↥L.SOV) ≃ₜ* ↥L.Gbar where
   toFun p := ⟨L.unitPair p.1 p.2, L.unitPair_mem_Gbar p.1.2 p.2.2⟩
   invFun g := (⟨L.unitFst g, g.2.1⟩, ⟨L.unitSnd g, g.2.2⟩)
