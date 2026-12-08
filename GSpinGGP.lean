@@ -493,3 +493,4 @@ import GSpinGGP.TraceFormula.JHatIdealSum
 import GSpinGGP.TraceFormula.JHatIdealSumFactor
 import GSpinGGP.TraceFormula.JHatVanishProof
 import GSpinGGP.TraceFormula.LieS2
+import GSpinGGP.TraceFormula.SOLieCThetaSupport
