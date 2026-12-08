@@ -499,6 +499,157 @@ def centralizerIsoV (X : L.Amb) :
 
 end Iso
 
+/-! ## Nilpotent orbits and `ĵ` on the summands -/
+
+section Orbits
+
+theorem conj_mem_soW_centralizer (Y : L.EndW) :
+    ∀ g ∈ lieGrpCentralizer L.SOW Y, ∀ Z ∈ lieCentralizer L.soW Y,
+      (g : L.EndW) * Z * (↑g⁻¹ : L.EndW) ∈ lieCentralizer L.soW Y :=
+  conj_mem_lieCentralizer_of_mem_lieGrpCentralizer L.conj_mem_soW Y
+
+theorem conj_mem_soV_centralizer (Y : L.EndV) :
+    ∀ g ∈ lieGrpCentralizer L.SOV Y, ∀ Z ∈ lieCentralizer L.soV Y,
+      (g : L.EndV) * Z * (↑g⁻¹ : L.EndV) ∈ lieCentralizer L.soV Y :=
+  conj_mem_lieCentralizer_of_mem_lieGrpCentralizer L.conj_mem_soV Y
+
+/-- `Nil(so(W)_{X_W} ⊕ 0) ≃ Nil(so(W)_{X_W})` (`centralizerIsoW`). -/
+def nilOrbitW (X : L.Amb) :
+    NilOrbit (lieGrpCentralizer L.Gbar X) (L.centW X) ≃
+      NilOrbit (lieGrpCentralizer L.SOW (L.compW X)) (lieCentralizer L.soW (L.compW X)) :=
+  (nilOrbitCongr (grpCentralizer_one _).symm
+      (by rw [Units.val_one, lieCentralizer_one])).trans
+    (((L.centralizerIsoW X).nilOrbitEquiv (L.isIdealSum_lieCentralizer X).conj₁).trans
+      (nilOrbitCongr (grpCentralizer_one _) (by rw [Units.val_one, lieCentralizer_one])))
+
+/-- `Nil(0 ⊕ so(V)_{X_V}) ≃ Nil(so(V)_{X_V})` (`centralizerIsoV`). -/
+def nilOrbitV (X : L.Amb) :
+    NilOrbit (lieGrpCentralizer L.Gbar X) (L.centV X) ≃
+      NilOrbit (lieGrpCentralizer L.SOV (L.compV X)) (lieCentralizer L.soV (L.compV X)) :=
+  (nilOrbitCongr (grpCentralizer_one _).symm
+      (by rw [Units.val_one, lieCentralizer_one])).trans
+    (((L.centralizerIsoV X).nilOrbitEquiv (L.isIdealSum_lieCentralizer X).conj₂).trans
+      (nilOrbitCongr (grpCentralizer_one _) (by rw [Units.val_one, lieCentralizer_one])))
+
+theorem nilOrbitW_mem_nilReg_iff (X : L.Amb) (O : NilOrbit (lieGrpCentralizer L.Gbar X) (L.centW X)) :
+    L.nilOrbitW X O ∈ NilReg _ _ ↔ O ∈ NilReg _ _ :=
+  (nilOrbitCongr_mem_nilReg_iff _ _ _).trans
+    (((L.centralizerIsoW X).nilOrbitEquiv_mem_nilReg_iff (L.isIdealSum_lieCentralizer X).conj₁
+      (L.conj_mem_soW_centralizer _) _).trans
+      (nilOrbitCongr_mem_nilReg_iff _ _ _))
+
+theorem nilOrbitV_mem_nilReg_iff (X : L.Amb) (O : NilOrbit (lieGrpCentralizer L.Gbar X) (L.centV X)) :
+    L.nilOrbitV X O ∈ NilReg _ _ ↔ O ∈ NilReg _ _ :=
+  (nilOrbitCongr_mem_nilReg_iff _ _ _).trans
+    (((L.centralizerIsoV X).nilOrbitEquiv_mem_nilReg_iff (L.isIdealSum_lieCentralizer X).conj₂
+      (L.conj_mem_soV_centralizer _) _).trans
+      (nilOrbitCongr_mem_nilReg_iff _ _ _))
+
+/-- `bW` is invariant: `bW([X, Y], Z) = bW(X, [Y, Z])` (the twin of `bV_invariant`). -/
+theorem bW_invariant (X Y Z : L.EndW) : L.bW (X * Y - Y * X) Z = L.bW X (Y * Z - Z * Y) := by
+  have e : LinearMap.trace F L.W (L.asW Y * (L.asW X * L.asW Z)) =
+      LinearMap.trace F L.W (L.asW X * (L.asW Z * L.asW Y)) := by
+    rw [LinearMap.trace_mul_comm, mul_assoc]
+  change ⅟(2 : F) • LinearMap.trace F L.W ((L.asW X * L.asW Y - L.asW Y * L.asW X) * L.asW Z) =
+    ⅟(2 : F) • LinearMap.trace F L.W (L.asW X * (L.asW Y * L.asW Z - L.asW Z * L.asW Y))
+  rw [sub_mul, mul_sub, map_sub, map_sub, mul_assoc, mul_assoc, e, ← mul_assoc]
+
+/-- `bW` is nondegenerate on `so(W)_{X_W}` for `X_W` semisimple. -/
+theorem restrictForm_lieCentralizer_soW_nondegenerate {Y : L.EndW} (hY : Y ∈ L.soW)
+    (hss : IsSS F Y) : (restrictForm (lieCentralizer L.soW Y) L.bW).Nondegenerate :=
+  restrictForm_lieCentralizer_nondegenerate_of_isSS L.restrictForm_bW_nondegenerate
+    L.bW_invariant hY (LieAlgebra.ad_isSemisimple_of_isSemisimple_mulLeft hss)
+
+/-- `bV` is nondegenerate on `so(V)_{X_V}` for `X_V` semisimple (for every Luo datum). -/
+theorem restrictForm_lieCentralizer_soV_nondegenerate' {Y : L.EndV} (hY : Y ∈ L.soV)
+    (hss : IsSS F Y) : (restrictForm (lieCentralizer L.soV Y) L.bV).Nondegenerate :=
+  restrictForm_lieCentralizer_nondegenerate_of_isSS L.restrictForm_bV_nondegenerate
+    L.bV_invariant hY (LieAlgebra.ad_isSemisimple_of_isSemisimple_mulLeft hss)
+
+/-- **`ĵ` on the summand `so(W)_{X_W} ⊕ 0` is `ĵ` on `so(W)_{X_W}`** (`CentralizerIso.jHat_map`
+for `centralizerIsoW`), at regular semisimple points, given that the regular semisimple set of
+`so(W)_{X_W}` is open. -/
+theorem jHat_nilOrbitW (ψ : NontrivialAddChar F) {X : L.Amb} (hX : X ∈ L.lie) (hss : IsSS F X)
+    (hopenW : IsOpen {Z : ↥(lieCentralizer L.soW (L.compW X)) |
+      IsRegularSS (lieCentralizer L.soW (L.compW X)) (Z : L.EndW)})
+    (O : NilOrbit (lieGrpCentralizer L.Gbar X) (L.centW X)) {Y : L.Amb} (hY : Y ∈ L.centW X)
+    (hYr : IsRegularSS (L.centW X) Y) :
+    jHat (lieGrpCentralizer L.SOW (L.compW X)) (lieCentralizer L.soW (L.compW X)) L.bW ψ
+        (L.nilOrbitW X O) (L.ofW (L.fstA Y)) =
+      jHat (lieGrpCentralizer L.Gbar X) (L.centW X) L.traceForm ψ O Y := by
+  let ι := L.centralizerIsoW X
+  have e𝔤₀ : lieCentralizer (L.centW X) ((1 : L.Ambˣ) : L.Amb) = L.centW X := by
+    rw [Units.val_one, lieCentralizer_one]
+  have e𝔤₁ : lieCentralizer (lieCentralizer L.soW (L.compW X)) ((1 : L.EndWˣ) : L.EndW) =
+      lieCentralizer L.soW (L.compW X) := by rw [Units.val_one, lieCentralizer_one]
+  have eG₀ := grpCentralizer_one (lieGrpCentralizer L.Gbar X)
+  have eG₁ := grpCentralizer_one (lieGrpCentralizer L.SOW (L.compW X))
+  have hnd' : (restrictForm (lieCentralizer (lieCentralizer L.soW (L.compW X))
+      ((1 : L.EndWˣ) : L.EndW)) L.bW).Nondegenerate := by
+    rw [e𝔤₁]
+    exact L.restrictForm_lieCentralizer_soW_nondegenerate hX.1 (isSS_algHom L.fstA hss)
+  have hopen' : IsOpen {Z : ↥(lieCentralizer (lieCentralizer L.soW (L.compW X))
+      ((1 : L.EndWˣ) : L.EndW)) | IsRegularSS (lieCentralizer (lieCentralizer L.soW (L.compW X))
+        ((1 : L.EndWˣ) : L.EndW)) (Z : L.EndW)} := by
+    rw [e𝔤₁]; exact hopenW
+  have hu' : ∀ O' μ ν, IsOrbitMeasure (grpCentralizer (lieGrpCentralizer L.SOW (L.compW X)) 1)
+      (lieCentralizer (lieCentralizer L.soW (L.compW X)) ((1 : L.EndWˣ) : L.EndW)) L.bW ψ O' μ →
+      IsOrbitMeasure (grpCentralizer (lieGrpCentralizer L.SOW (L.compW X)) 1)
+      (lieCentralizer (lieCentralizer L.soW (L.compW X)) ((1 : L.EndWˣ) : L.EndW)) L.bW ψ O' ν →
+      μ = ν := by
+    rw [eG₁, e𝔤₁]
+    exact fun _ _ _ h1 h2 => L.isOrbitMeasure_unique_soW _ h1 h2
+  have hY' : Y ∈ lieCentralizer (L.centW X) ((1 : L.Ambˣ) : L.Amb) :=
+    mem_lieCentralizer_units_one.mpr hY
+  have hYr' : IsRegularSS (lieCentralizer (L.centW X) ((1 : L.Ambˣ) : L.Amb)) Y := by
+    rw [e𝔤₀]; exact hYr
+  change jHat _ _ L.bW ψ (nilOrbitCongr eG₁ e𝔤₁ (ι.nilOrbitEquiv _
+    (nilOrbitCongr eG₀.symm e𝔤₀.symm O))) (ι.lin Y) = _
+  rw [jHat_nilOrbitCongr eG₁ e𝔤₁, ← jHat_nilOrbitCongr eG₀.symm e𝔤₀.symm _ ψ O Y]
+  exact ι.jHat_map _ ψ hnd' hopen' hu' _ Y hY' hYr'
+
+/-- **`ĵ` on the summand `0 ⊕ so(V)_{X_V}` is `ĵ` on `so(V)_{X_V}`** (`jHat_nilOrbitW` for `V`). -/
+theorem jHat_nilOrbitV (ψ : NontrivialAddChar F) {X : L.Amb} (hX : X ∈ L.lie) (hss : IsSS F X)
+    (hopenV : IsOpen {Z : ↥(lieCentralizer L.soV (L.compV X)) |
+      IsRegularSS (lieCentralizer L.soV (L.compV X)) (Z : L.EndV)})
+    (O : NilOrbit (lieGrpCentralizer L.Gbar X) (L.centV X)) {Y : L.Amb} (hY : Y ∈ L.centV X)
+    (hYr : IsRegularSS (L.centV X) Y) :
+    jHat (lieGrpCentralizer L.SOV (L.compV X)) (lieCentralizer L.soV (L.compV X)) L.bV ψ
+        (L.nilOrbitV X O) (L.ofV (L.sndA Y)) =
+      jHat (lieGrpCentralizer L.Gbar X) (L.centV X) L.traceForm ψ O Y := by
+  let ι := L.centralizerIsoV X
+  have e𝔤₀ : lieCentralizer (L.centV X) ((1 : L.Ambˣ) : L.Amb) = L.centV X := by
+    rw [Units.val_one, lieCentralizer_one]
+  have e𝔤₁ : lieCentralizer (lieCentralizer L.soV (L.compV X)) ((1 : L.EndVˣ) : L.EndV) =
+      lieCentralizer L.soV (L.compV X) := by rw [Units.val_one, lieCentralizer_one]
+  have eG₀ := grpCentralizer_one (lieGrpCentralizer L.Gbar X)
+  have eG₁ := grpCentralizer_one (lieGrpCentralizer L.SOV (L.compV X))
+  have hnd' : (restrictForm (lieCentralizer (lieCentralizer L.soV (L.compV X))
+      ((1 : L.EndVˣ) : L.EndV)) L.bV).Nondegenerate := by
+    rw [e𝔤₁]
+    exact L.restrictForm_lieCentralizer_soV_nondegenerate' hX.2 (isSS_algHom L.sndA hss)
+  have hopen' : IsOpen {Z : ↥(lieCentralizer (lieCentralizer L.soV (L.compV X))
+      ((1 : L.EndVˣ) : L.EndV)) | IsRegularSS (lieCentralizer (lieCentralizer L.soV (L.compV X))
+        ((1 : L.EndVˣ) : L.EndV)) (Z : L.EndV)} := by
+    rw [e𝔤₁]; exact hopenV
+  have hu' : ∀ O' μ ν, IsOrbitMeasure (grpCentralizer (lieGrpCentralizer L.SOV (L.compV X)) 1)
+      (lieCentralizer (lieCentralizer L.soV (L.compV X)) ((1 : L.EndVˣ) : L.EndV)) L.bV ψ O' μ →
+      IsOrbitMeasure (grpCentralizer (lieGrpCentralizer L.SOV (L.compV X)) 1)
+      (lieCentralizer (lieCentralizer L.soV (L.compV X)) ((1 : L.EndVˣ) : L.EndV)) L.bV ψ O' ν →
+      μ = ν := by
+    rw [eG₁, e𝔤₁]
+    exact fun _ _ _ h1 h2 => L.isOrbitMeasure_unique_soV _ h1 h2
+  have hY' : Y ∈ lieCentralizer (L.centV X) ((1 : L.Ambˣ) : L.Amb) :=
+    mem_lieCentralizer_units_one.mpr hY
+  have hYr' : IsRegularSS (lieCentralizer (L.centV X) ((1 : L.Ambˣ) : L.Amb)) Y := by
+    rw [e𝔤₀]; exact hYr
+  change jHat _ _ L.bV ψ (nilOrbitCongr eG₁ e𝔤₁ (ι.nilOrbitEquiv _
+    (nilOrbitCongr eG₀.symm e𝔤₀.symm O))) (ι.lin Y) = _
+  rw [jHat_nilOrbitCongr eG₁ e𝔤₁, ← jHat_nilOrbitCongr eG₀.symm e𝔤₀.symm _ ψ O Y]
+  exact ι.jHat_map _ ψ hnd' hopen' hu' _ Y hY' hYr'
+
+end Orbits
+
 end LuoDatum
 
 end GSpinGGP
