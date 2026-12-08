@@ -797,6 +797,101 @@ theorem jHat_nilOrbitSum (ψ : NontrivialAddChar F) {X : L.Amb} (hX : X ∈ L.li
 
 end Product
 
+/-! ## Local expansions of tensors -/
+
+section Expansion
+
+/-- The components of a regular semisimple element of `𝔤_X` are regular semisimple in
+`so(W)_{X_W}` and `so(V)_{X_V}`. -/
+theorem isRegularSS_comp_of_isRegularSS {X Y : L.Amb} (hY : Y ∈ lieCentralizer L.lie X)
+    (hYr : IsRegularSS (lieCentralizer L.lie X) Y) :
+    IsRegularSS (lieCentralizer L.soW (L.compW X)) (L.ofW (L.fstA Y)) ∧
+      IsRegularSS (lieCentralizer L.soV (L.compV X)) (L.ofV (L.sndA Y)) := by
+  set h := L.isIdealSum_lieCentralizer X
+  have hYp : L.pair (L.fstA Y) (L.sndA Y) ∈ lieCentralizer L.lie X := hY
+  rw [pair_mem_lieCentralizer_iff] at hYp
+  let p : ↥(L.centW X) × ↥(L.centV X) :=
+    (⟨L.pair (L.fstA Y) 0, (L.pair_zero_mem_centW_iff _).mpr hYp.1⟩,
+      ⟨L.pair 0 (L.sndA Y), (L.zero_pair_mem_centV_iff _).mpr hYp.2⟩)
+  have hpY : ((p.1 : L.Amb) + p.2) = Y := amb_ext L
+    (show L.fstA (L.pair (L.fstA Y) 0 + L.pair 0 (L.sndA Y)) = L.fstA Y by simp)
+    (show L.sndA (L.pair (L.fstA Y) 0 + L.pair 0 (L.sndA Y)) = L.sndA Y by simp)
+  have hp : IsRegularSS (lieCentralizer L.lie X) (h.sumEquiv p : L.Amb) := by
+    rw [IsIdealSum.coe_sumEquiv_apply, hpY]; exact hYr
+  have hreg := (h.isRegularSS_sumEquiv_iff L.isSS_of_isSS_add_centW_centV p).mp hp
+  exact ⟨(L.isRegularSS_centW_iff p.1.2).mp hreg.1, (L.isRegularSS_centV_iff p.2.2).mp hreg.2⟩
+
+/-- `(∑ᶠ a, f a) (∑ᶠ b, g b) = ∑ᶠ (a, b), f a g b` for finitely supported `f`, `g`. -/
+theorem finsum_mul_finsum_prod {α β : Type*} {f : α → ℂ} {g : β → ℂ}
+    (hf : (Function.support f).Finite) (hg : (Function.support g).Finite) :
+    (∑ᶠ a, f a) * (∑ᶠ b, g b) = ∑ᶠ ab : α × β, f ab.1 * g ab.2 := by
+  have hfg : (Function.support fun ab : α × β => f ab.1 * g ab.2).Finite := by
+    refine (hf.prod hg).subset fun ab hab => ?_
+    simp only [Function.mem_support, ne_eq, mul_eq_zero, not_or] at hab
+    exact ⟨hab.1, hab.2⟩
+  rw [finsum_curry _ hfg, finsum_mul]
+  exact finsum_congr fun a => mul_finsum _ _
+
+/-- **Local expansion of a tensor** (Beuzart-Plessis, Astérisque 418, §4.1, for the product of
+the descent data of `so(W)` and `so(V)`): if `c_W` gives the local expansion of `θ_W` at `X_W`
+and `c_V` that of `θ_V` at `X_V`, then `(O_W + O_V) ↦ c_W(O_W) c_V(O_V)` gives the local
+expansion of `θ_W ⊗ θ_V` at `X = (X_W, X_V)`. Hypotheses as for `jHat_nilOrbitSum`. -/
+theorem hasGermExpansionLie_pureTensorLie (ψ : NontrivialAddChar F) (θW : ↥L.soW → ℂ)
+    (θV : ↥L.soV → ℂ) {X : L.Amb} (hX : X ∈ L.lie) (hss : IsSS F X)
+    (hopenW : IsOpen {Z : ↥(lieCentralizer L.soW (L.compW X)) |
+      IsRegularSS (lieCentralizer L.soW (L.compW X)) (Z : L.EndW)})
+    (hopenV : IsOpen {Z : ↥(lieCentralizer L.soV (L.compV X)) |
+      IsRegularSS (lieCentralizer L.soV (L.compV X)) (Z : L.EndV)})
+    (hJ : ∀ O : NilOrbit (lieGrpCentralizer L.Gbar X) (lieCentralizer L.lie X),
+      (∃ μ, IsOrbitMeasure (lieGrpCentralizer L.Gbar X) (lieCentralizer L.lie X) L.traceForm ψ O
+        μ) ∧ ∃ j, IsJHat (lieGrpCentralizer L.Gbar X) (lieCentralizer L.lie X) L.traceForm ψ O j)
+    {cW : NilOrbit (lieGrpCentralizer L.SOW (L.compW X)) (lieCentralizer L.soW (L.compW X)) → ℂ}
+    {cV : NilOrbit (lieGrpCentralizer L.SOV (L.compV X)) (lieCentralizer L.soV (L.compV X)) → ℂ}
+    (hcW : HasGermExpansionLie L.SOW L.soW L.bW ψ θW (L.compW X) cW)
+    (hcV : HasGermExpansionLie L.SOV L.soV L.bV ψ θV (L.compV X) cV) :
+    HasGermExpansionLie L.Gbar L.lie L.traceForm ψ (L.pureTensorLie θW θV) X
+      (fun O => cW ((L.nilOrbitSum X).symm O).1 * cV ((L.nilOrbitSum X).symm O).2) := by
+  obtain ⟨finW, ωW, hωW, expW⟩ := hcW
+  obtain ⟨finV, ωV, hωV, expV⟩ := hcV
+  have hcf : Continuous (L.fstA.toLinearMap : L.Amb →ₗ[F] L.EndW) :=
+    IsModuleTopology.continuous_of_linearMap _
+  have hcs : Continuous (L.sndA.toLinearMap : L.Amb →ₗ[F] L.EndV) :=
+    IsModuleTopology.continuous_of_linearMap _
+  refine ⟨?_, (L.fstA.toLinearMap : L.Amb →ₗ[F] L.EndW) ⁻¹' ωW ∩
+      (L.sndA.toLinearMap : L.Amb →ₗ[F] L.EndV) ⁻¹' ωV,
+    inter_mem (hcf.continuousAt.preimage_mem_nhds (by rw [map_zero]; exact hωW))
+      (hcs.continuousAt.preimage_mem_nhds (by rw [map_zero]; exact hωV)), ?_⟩
+  · refine ((finW.prod finV).preimage (L.nilOrbitSum X).symm.injective.injOn).subset
+      fun O hO => ?_
+    simp only [Function.mem_support, ne_eq, mul_eq_zero, not_or] at hO
+    exact ⟨hO.1, hO.2⟩
+  intro Y hYω hY hYr Z hZ
+  have hYp : L.pair (L.fstA Y) (L.sndA Y) ∈ lieCentralizer L.lie X := hY
+  rw [pair_mem_lieCentralizer_iff] at hYp
+  have hreg := L.isRegularSS_comp_of_isRegularSS hY hYr
+  have eW := expW (L.ofW (L.fstA Y)) hYω.1 hYp.1 hreg.1 (L.soProdEquiv.symm Z).1 (by
+    rw [soProdEquiv_symm_fst, hZ, map_add]; rfl)
+  have eV := expV (L.ofV (L.sndA Y)) hYω.2 hYp.2 hreg.2 (L.soProdEquiv.symm Z).2 (by
+    rw [soProdEquiv_symm_snd, hZ, map_add]; rfl)
+  have sW : (Function.support fun O => cW O * jHat (lieGrpCentralizer L.SOW (L.compW X))
+      (lieCentralizer L.soW (L.compW X)) L.bW ψ O (L.ofW (L.fstA Y))).Finite :=
+    finW.subset fun O hO => by
+      simp only [Function.mem_support, ne_eq, mul_eq_zero, not_or] at hO
+      exact hO.1
+  have sV : (Function.support fun O => cV O * jHat (lieGrpCentralizer L.SOV (L.compV X))
+      (lieCentralizer L.soV (L.compV X)) L.bV ψ O (L.ofV (L.sndA Y))).Finite :=
+    finV.subset fun O hO => by
+      simp only [Function.mem_support, ne_eq, mul_eq_zero, not_or] at hO
+      exact hO.1
+  change θW (L.soProdEquiv.symm Z).1 * θV (L.soProdEquiv.symm Z).2 = _
+  rw [eW, eV, finsum_mul_finsum_prod sW sV, ← finsum_comp_equiv (L.nilOrbitSum X)]
+  refine finsum_congr fun O => ?_
+  dsimp only
+  rw [Equiv.symm_apply_apply, L.jHat_nilOrbitSum ψ hX hss hopenW hopenV hJ O hY hYr]
+  ring
+
+end Expansion
+
 end LuoDatum
 
 end GSpinGGP
