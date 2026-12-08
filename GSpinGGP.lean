@@ -202,6 +202,7 @@ import GSpinGGP.TraceFormula.OrbitChoiceDescent
 import GSpinGGP.TraceFormula.OrbitChoiceLevi
 import GSpinGGP.TraceFormula.OrbitChoiceLeviWitness
 import GSpinGGP.TraceFormula.OrbitChoiceLeviTransport
+import GSpinGGP.TraceFormula.OrbitChoiceConj
 import GSpinGGP.TraceFormula.JHatScale
 import GSpinGGP.TraceFormula.LieQCScale
 import GSpinGGP.TraceFormula.LieQCAddChar
