@@ -16,13 +16,15 @@ For a Luo datum `L` and a semisimple `X = (X_W, X_V) ∈ 𝔤 = so(W) ⊕ so(V)`
 (`isIdealSum_lieCentralizer`), and each summand is identified with the centralizer in `so(W)`,
 resp. `so(V)`, by an isomorphism of descent data (`centralizerIsoW`, `centralizerIsoV`).
 
-* `jHat_lieCentralizer_eq_mul`: `ĵ(O_W + O_V, Y_W + Y_V) = ĵ(O_W, Y_W) ĵ(O_V, Y_V)` on regular
+* `jHat_nilOrbitSum`: `ĵ(O_W + O_V, Y_W + Y_V) = ĵ(O_W, Y_W) ĵ(O_V, Y_V)` on regular
   semisimple elements of `𝔤_X` (Beuzart-Plessis, Astérisque 418, §4.1; the product formula
   `IsIdealSum.jHat_sumEquiv_of_forall`);
 * `hasGermExpansionLie_pureTensorLie`: local expansions of `θ_W` at `X_W` and of `θ_V` at `X_V`
   give the local expansion of `θ_W ⊗ θ_V` at `X` with coefficients `c_W(O_W) c_V(O_V)`;
 * `isLieQuasiCharacter_pureTensorLie`: `θ_W ⊗ θ_V` is a quasi-character on `𝔤(F)`;
 * `germLie_pureTensorLie`: its regular germs are the products of the regular germs of the factors.
+* `germLie_unique_SOV_of_isRegularSS`, `germLie_unique_SOW_of_isRegularSS`: uniqueness of the
+  regular germ in one factor when the other component is regular semisimple.
 
 The existence of orbit measures and of the representatives `ĵ` on the nilpotent orbits of `𝔤_X`
 and the openness of the regular semisimple sets of the centralizers are hypotheses.

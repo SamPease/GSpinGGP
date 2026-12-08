@@ -17,8 +17,8 @@ For a Luo datum `L` (an admissible pair `V = W ⊕ D ⊕ Z`), the Lie algebra `�
 * `soProdEquiv`: `so(W) × so(V) ≃ 𝔤`; `pureTensorLie f_W f_V`: `(X, Y) ↦ f_W(X) f_V(Y)`.
 * `exists_eq_sum_pureTensorLie`: a test function on `𝔤` is a finite sum of tensors of test
   functions.
-* `traceForm_soProdEquiv`, `restrictForm_bW_nondegenerate`, `restrictForm_bV_nondegenerate`,
-  `measLie_eq_map_prod`: the trace form `B = ½(tr_W + tr_V)` is the orthogonal sum of W1's forms
+* `traceForm_pair`, `restrictForm_lie_soProdEquiv`, `restrictForm_bW_nondegenerate`,
+  `restrictForm_bV_nondegenerate`, `measLie_eq_map_prod`: the trace form `B = ½(tr_W + tr_V)` is the orthogonal sum of W1's forms
   `⟨X, Y⟩ = ½ tr(XY)` on the factors (Waldspurger 2010 §7.1, p. 1211), both nondegenerate, and the
   self-dual measure of `𝔤` is the product of the self-dual measures of `so(W)` and `so(V)`.
 * `IsVeryCuspidalW`: very cuspidal functions on `so(W)` (Waldspurger 2010 §6.1 (1), p. 1204), the
@@ -243,11 +243,13 @@ end Form
 
 section VeryCuspidalW
 
-/-- `𝔭 = Lie(P_{F_W}) ∩ so(W)` for an isotropic flag of `W`. -/
+/-- `𝔭 = Lie(P_{F_W}) ∩ so(W)` for an isotropic flag of `W` (Waldspurger 2010 §6.1,
+p. 1204). -/
 def lieParW (FW : IsotropicFlag L.QW) : Submodule F L.EndW :=
   L.soW.toSubmodule ⊓ (endFlagStab FW : Submodule F (Module.End F L.W))
 
-/-- `𝔲_P = Lie(U_P) ∩ so(W)`, the nilpotent radical of `𝔭`. -/
+/-- `𝔲_P = Lie(U_P) ∩ so(W)`, the nilpotent radical of `𝔭` (Waldspurger 2010 §6.1,
+p. 1204). -/
 def lieUnipW (FW : IsotropicFlag L.QW) : Submodule F L.EndW :=
   L.soW.toSubmodule ⊓ (endFlagUnip FW : Submodule F (Module.End F L.W))
 
@@ -264,7 +266,7 @@ instance instBorelSpaceLieUnip (FW : IsotropicFlag L.QW) (FV : IsotropicFlag L.Q
     BorelSpace ↥(L.lieUnip FW FV) := ⟨rfl⟩
 
 /-- The stabilizer of the flag is a proper parabolic subgroup of `H = SO(W)`: some `h ∈ H(F)`
-does not stabilize it. -/
+does not stabilize it (the proper parabolic subgroups of Waldspurger 2010 §6.1, p. 1204). -/
 def IsProperFlagW (FW : IsotropicFlag L.QW) : Prop :=
   ∃ g ∈ L.SOW, ¬ ∀ i, (FW.sub i).map (L.asW ((g : L.EndWˣ) : L.EndW)) ≤ FW.sub i
 
