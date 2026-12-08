@@ -173,7 +173,8 @@ the axiom it tests; the computations of germs at `toyD` use `exists_isSelfDual` 
   (`splitOdd3_exists_nontrivial_hyps`) and nonempty `NilReg` (`splitOdd3_nilReg_nonempty`); V and
   sharpness on the nonabelian `𝔰𝔩₂` model (`sl2_regNil_orbitMeasure_fourier_eq_zero_elliptic` for
   all test functions vanishing off regular elliptic elements, and
-  `sl2_regNil_orbitMeasure_fourier_ne_zero_split` showing the Cartan exclusion cannot be dropped,
+  `sl2_regNil_orbitMeasure_fourier_ne_zero_split` showing that on the `𝔰𝔩₂` model the exclusion of
+  the split Cartan cannot be dropped,
   both proved without `bp_eq_3_4_6_gspin` or `hc_exists_isOrbitMeasure_isJHat`). Not covered:
   explicit computation of `∫ f̂ dμ_O` in dimension `≥ 5`.
 * `bp_integrable_kernel_scusp`: V when `A_G = G` (`bp_conclusion_of_AG_eq_top`, hyperbolic `V`,

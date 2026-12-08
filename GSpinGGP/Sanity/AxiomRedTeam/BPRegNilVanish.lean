@@ -31,11 +31,16 @@ import GSpinGGP.TraceFormula.OddFactorVanish
   - `sl2_regNil_orbitMeasure_fourier_eq_zero_elliptic` **(V)**: for every test function `f` on
     `𝔰𝔩₂(F)` vanishing off regular elliptic elements (`det Y ≠ 0 ∧ ¬ IsSquare (-det Y)`),
     `∫ f̂ dμ_{O_reg} = 0`;
-  - `sl2_regNil_orbitMeasure_fourier_ne_zero_split` **(Sharpness)**: dropping the Cartan exclusion
-    breaks the conclusion — there is a test function `f` supported inside `𝔰𝔩₂_reg(F)` around the
+  - `sl2_regNil_orbitMeasure_fourier_ne_zero_split` **(Sharpness, on the `𝔰𝔩₂` model)**: without
+    the exclusion of the split Cartan the analogous conclusion on `𝔰𝔩₂` fails — there is a test function `f` supported inside `𝔰𝔩₂_reg(F)` around the
     split Cartan element `H` with `∫ f̂ dμ_{O_reg} ≠ 0`.
 
-Not covered: explicit computation of `∫ f̂ dμ_O` for `k ≥ 2` (`dim U ≥ 5`).
+Not covered: explicit computation of `∫ f̂ dμ_O` for `k ≥ 2` (`dim U ≥ 5`). The `𝔰𝔩₂` lemmas are
+statements about the model `(GL₂, 𝔰𝔩₂)`, not instances of the axiom on a `gspin Q`. No instance of
+`gspin Q` with an existing orbit measure of a regular nilpotent orbit is exhibited here, so
+non-vacuity of the conclusion (a nonzero `orbitMeasure`) is not covered; nor is the converse
+"regular with split characteristic polynomial ⇒ conjugate into `splitCartanGSpin`".
+`splitOdd3_nilReg_nonempty` uses `jantzen_finrank_soCentMat_ge` and `jantzen_regularNil_partition`.
 -/
 
 open MeasureTheory Topology Filter Module Polynomial GSpinGGP GSpinGGP.Sanity

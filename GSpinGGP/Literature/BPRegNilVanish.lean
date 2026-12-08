@@ -68,14 +68,13 @@ family `w_{-k..k}` (`IsSplitFamily Q w ν k`, `ν ≠ 0`):
    measures (`orbitMeasure`, unique by `isOrbitMeasure_unique_gspin` in
    `TraceFormula/OddFactorVanish.lean`).
 4. *Integrated form.* For any test function `f ∈ C_c^∞(𝔤(F))` (`IsTestFn f`) vanishing off
-   `𝔤_reg(F) \ 𝔱_{qd,reg}(F)^G`, `Nil_reg(𝔤)` is finite (in fact a singleton for split
-   `GSpin(2k + 1)`), and summing Harish-Chandra's defining identity `J_O(f̂) = ∫ ĵ(O, Y) f(Y) dY`
+   `𝔤_reg(F) \ 𝔱_{qd,reg}(F)^G`, `Nil_reg(𝔤)` is finite, and summing Harish-Chandra's defining identity `J_O(f̂) = ∫ ĵ(O, Y) f(Y) dY`
    (BP §1.8, p. 34) over `O ∈ Nil_reg(𝔤)` yields
    `∑_{O ∈ Nil_reg(𝔤)} ∫ f̂ dμ_O = ∫ f(Y) (∑_{O ∈ Nil_reg(𝔤)} ĵ(O, Y)) dY = 0`,
    since for every `Y` with `f(Y) ≠ 0`, `Y ∈ 𝔤_reg(F) \ 𝔱_{qd,reg}(F)^G`, so `D^G(Y)^{1/2} > 0`
    and (3.4.6) gives `∑_{O ∈ Nil_reg(𝔤)} ĵ(O, Y) = 0` pointwise (no null-set argument is needed).
-   If for some `O` no `IsOrbitMeasure` exists in Lean, `orbitMeasure` defaults to `0` and its
-   integral is `0`, so the axiom encodes no hidden existence assumption.
+   Every nilpotent orbit carries an invariant measure (Ranga Rao; BP §1.6), so `orbitMeasure` is
+   BP's `μ_O` for every `O ∈ Nil_reg(𝔤)` and each term of the sum is the printed one.
 
 The passage from `gspin Q` to `soSub Q`, the implication from non-splitting of `(adV Q Y).charpoly`
 to non-conjugacy into `splitCartanGSpin Q w k`, and the deduction of a split family from
