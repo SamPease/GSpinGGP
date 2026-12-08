@@ -23,6 +23,10 @@ m_{geom,s}(θ) = |C_x|⁻¹ ∑_{[S] ∈ TxGammaClass(x, U)} |W_{T_x}(S)|⁻¹
 where `C_x = N^±(x)/Z(x)` (`|C_x| ∈ {1, 2}`), `d' = d.restrictFix x hx`, and
 `θ'_b(g') = 1_{ω'}(g') θ(fixEmbed(g') · diag b)`.
 
+The factor `|C_x|⁻¹` does not appear in the printed (12.1.7): it accounts for the elements of
+`GSpin(W)(F)` that conjugate `x` to `−x` (`N^±(x) ⊋ Z(x)`), which identify tori classes and enter
+the Weyl groups taken in the full normalizer; `|C_x| = 1` when there is no such element.
+
 * `gammaIntegrand_eq_sum_descentPiece`: pointwise partition-of-unity expansion of `gammaIntegrand`
   on `T/A`.
 * `integral_descentPiece_eq_descentDomain`: change of variables on `T/A` identifying each piece
@@ -897,8 +901,10 @@ theorem IsInvariantClopen.mul_diag_scalarGSpin {d' : GGPData F} {ω' : Set ↥d'
 open Classical in
 /-- **Direct wrapper for `exists_descentDomain`**: given any `(ω', U, Ω)` satisfying the clauses
 of `exists_descentDomain`, every `θ ∈ QC(G, χ⁻¹)` vanishing on regular elements off `Ω` obeys the
-semisimple descent identity for `m_{geom,s}` at every `s > 0`, with constant
-`|C_x|⁻¹ ∈ {1, 1/2}` and `Δ(x)^{s−1/2}` factored out. -/
+semisimple descent identity for `m_{geom,s}` at every `s > 0` (Thesis (12.1.7); BP Astérisque
+418, (11.2.11)), with constant `|C_x|⁻¹ ∈ {1, 1/2}` and `Δ(x)^{s−1/2}` factored out.  The printed
+(12.1.7) has no factor `|C_x|⁻¹`, `C_x = N^±(x)/Z(x)`: it accounts for the elements of
+`GSpin(W)(F)` conjugating `x` to `−x`, and is `1` when there is none. -/
 theorem mGeomS_descent_of_exists_descentDomain (ψ : NontrivialAddChar F)
     (hxss : IsSS F (((x : (CliffordAlgebra d.QW)ˣ)) : CliffordAlgebra d.QW))
     {χ : CentralCharOn d} {θ : ↥d.G → ℂ} (hθ : θ ∈ QC d χ)

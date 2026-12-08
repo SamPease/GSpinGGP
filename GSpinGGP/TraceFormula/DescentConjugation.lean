@@ -40,9 +40,10 @@ section ConjInvariance
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F] (d : GGPData F)
 
-/-- Conjugation by `u ∈ G(F)` as an algebra automorphism of the ambient algebra `C(W) × C(V)`. -/
-def ambConj (u : ↥d.G) : d.ambient ≃ₐ[F] d.ambient :=
-  MulSemiringAction.toAlgEquiv F d.ambient (ConjAct.toConjAct (u : d.ambientˣ))
+/-- Conjugation by `u ∈ G(F)` as an algebra automorphism of the ambient algebra `C(W) × C(V)`:
+`unitConj` at the unit underlying `u`. -/
+abbrev ambConj (u : ↥d.G) : d.ambient ≃ₐ[F] d.ambient :=
+  unitConj F (u : d.ambientˣ)
 
 theorem ambConj_apply (u : ↥d.G) (a : d.ambient) :
     d.ambConj u a = ((u : d.ambientˣ) : d.ambient) * a * ((((u : d.ambientˣ)⁻¹ : d.ambientˣ) :
@@ -460,21 +461,9 @@ theorem germ_eq_zero_of_notMem_closed (ψ : NontrivialAddChar F) {Ω : Set ↥d.
     {θ : ↥d.G → ℂ} (hθ0 : ∀ g ∈ regularSet d.G d.lie, g ∉ Ω → θ g = 0)
     {x : ↥d.G} (hx : IsSS F ((x : d.ambientˣ) : d.ambient)) (hxΩ : x ∉ Ω)
     (O : NilOrbit (grpCentralizer d.G x) (lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient))) :
-    germ d.G d.lie d.bilin ψ θ x O = 0 := by
-  by_cases hO : O ∈ NilReg (grpCentralizer d.G x)
-      (lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient))
-  · obtain ⟨ω₁, hω₁, hreg⟩ := exists_nhds_mul_expA_mem_regularSet d x hx
-    have hω₂ : ∀ᶠ X in 𝓝 (0 : d.ambient), ∀ y : ↥d.G,
-        ((y : d.ambientˣ) : d.ambient) = ((x : d.ambientˣ) : d.ambient) * expA F X → y ∉ Ω :=
-      eventually_mem_of_isOpen_mul_expA hΩc.isOpen_compl hxΩ
-    have hc : HasGermExpansion d.G d.lie d.bilin ψ θ x (fun _ => 0) := by
-      refine ⟨by simp, ω₁ ∩ {X | ∀ y : ↥d.G, ((y : d.ambientˣ) : d.ambient) =
-        ((x : d.ambientˣ) : d.ambient) * expA F X → y ∉ Ω},
-        Filter.inter_mem hω₁ hω₂, fun X hX hXc hXr y hy => ?_⟩
-      simp only [zero_mul, finsum_zero]
-      exact hθ0 y (hreg X hX.1 hXc hXr y hy) (hX.2 y hy)
-    exact germ_eq_of_hasGermExpansion d ψ hx hc hO
-  · exact germ_of_not_mem hO
+    germ d.G d.lie d.bilin ψ θ x O = 0 :=
+  germ_eq_zero_of_eqOn_zero_of_mem ψ d hΩc.isOpen_compl
+    (fun g hg => hθ0 g hg.2 hg.1) hxΩ hx O
 
 /-- If `Ω ⊆ G(F)` is closed and `θ` vanishes on regular elements off `Ω`, then
 `gammaIntegrand ψ d θ T s t = 0` whenever `diag t ∉ Ω`. -/
