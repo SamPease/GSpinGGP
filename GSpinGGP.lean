@@ -7,6 +7,7 @@ import GSpinGGP.Foundations.RankSemicontinuity
 import GSpinGGP.Foundations.NearCentralizer
 import GSpinGGP.Foundations.GSpinNearSemisimple
 import GSpinGGP.Foundations.Determinant
+import GSpinGGP.Foundations.DescentJacobian
 import GSpinGGP.Foundations.RangeAddDet
 import GSpinGGP.Foundations.CharpolyContinuous
 import GSpinGGP.Foundations.CharpolyLimit
@@ -341,6 +342,7 @@ import GSpinGGP.GGP.FixDescent
 import GSpinGGP.GGP.SemisimpleNbhd
 import GSpinGGP.GGP.FixMulTorus
 import GSpinGGP.GGP.DiagCentralizer
+import GSpinGGP.TraceFormula.DiagGoodNbhd
 import GSpinGGP.GGP.FixWeylDisc
 import GSpinGGP.GGP.LeviDiagConj
 import GSpinGGP.GGP.LeviTransport
