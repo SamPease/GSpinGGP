@@ -23,7 +23,7 @@ is not near-central, reduced to the case of an elliptic semisimple part `diag x`
   (`exists_isInvariantClopen_disjoint_H_or`, for `W`, `V` not hyperbolic planes; the case of a
   hyperbolic plane `W` is `exists_isInvariantClopen_disjoint_H_of_isHypPlane_QW`).
 * §4 **Reduction** of `exists_good_nhd_of_not_nearCentral` to the elliptic diagonal case
-  `exists_good_nhd_of_diag_ell` (`exists_good_nhd_of_not_nearCentral_of_case2`).
+  `exists_good_nhd_of_diag_ell` (`exists_good_nhd_of_not_nearCentral_of_diag_ell`).
 -/
 
 noncomputable section
@@ -442,8 +442,8 @@ disjoint from `H(F)`, which is good (`isGeomGood_of_disjoint_H`), or `W` is not 
 and `s = a k (diag x) k⁻¹`, `x = s_W`, `a ∈ A_G(F)`; then `x̄ ≠ 1`, `diag x` is in the closure of
 `G(F)_{ell,reg}`, and `W'_x`, `V'_x` are not hyperbolic planes
 (`not_isHypPlane_restrictFix_of_mem_closure_ellRegSet`). -/
-theorem exists_good_nhd_of_not_nearCentral_of_case2
-    (hcase2 : ∀ (_ : ¬ IsHypPlane d.QW) (_ : ¬ IsHypPlane d.QV) {x : ↥(GSpin d.QW)}
+theorem exists_good_nhd_of_not_nearCentral_of_diag_ell
+    (hdiag : ∀ (_ : ¬ IsHypPlane d.QW) (_ : ¬ IsHypPlane d.QV) {x : ↥(GSpin d.QW)}
       (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)),
       specP d.QW x ≠ 1 → d.diag x ∈ closure d.ellRegSet →
       ¬ IsHypPlane (d.restrictFix x (isNondeg_fixedSub_of_isSS d.nondeg x hxss)).QW →
@@ -490,7 +490,7 @@ theorem exists_good_nhd_of_not_nearCentral_of_case2
     rw [hsk, hcd k, mul_inv_cancel_right]
     exact d.AG.mul_mem ha hdAG
   obtain ⟨hW', hV'⟩ := not_isHypPlane_restrictFix_of_mem_closure_ellRegSet d hW hV hxss' hdell
-  obtain ⟨Ω, hΩ, hxΩ, hgood⟩ := hcase2 hW hV hxss' hx1 hdell hW' hV'
+  obtain ⟨Ω, hΩ, hxΩ, hgood⟩ := hdiag hW hV hxss' hx1 hdell hW' hV'
   have hsΩ : s ∈ Ω := by rw [hsk]; exact (hΩ.mul_conj_mem_iff d ha k _).mpr hxΩ
   exact ⟨Ω, hΩ, hcΩ hΩ hsΩ, Or.inr hgood⟩
 
@@ -499,10 +499,10 @@ Assume (HYP).  Every `c` whose semisimple part is not in `A_G(F)` has an invaria
 neighbourhood `Ω` that either contains no elliptic regular element (the semisimple part is not
 in the closure of `G(F)_{ell,reg}`, handled by `isGeomGood_of_disjoint_ell`) or on which the
 geometric expansion holds.  Proved from the elliptic diagonal case `exists_good_nhd_of_diag_ell`
-by `exists_good_nhd_of_not_nearCentral_of_case2` (BP (11.1.2) and the reduction to `diag x`). -/
+by `exists_good_nhd_of_not_nearCentral_of_diag_ell` (BP (11.1.2) and the reduction to `diag x`). -/
 theorem exists_good_nhd_of_not_nearCentral (h : HYP ψ d) {c : ↥d.G} (hc : ¬ IsNearCentral d c) :
     ∃ Ω, IsInvariantClopen d Ω ∧ c ∈ Ω ∧ ((∀ g ∈ Ω, g ∉ d.ellRegSet) ∨ IsGeomGood ψ d χ Ω) :=
-  exists_good_nhd_of_not_nearCentral_of_case2 ψ d χ
+  exists_good_nhd_of_not_nearCentral_of_diag_ell ψ d χ
     (fun hW hV _ hxss hx1 hell hW' hV' =>
       exists_good_nhd_of_diag_ell ψ d χ h hW hV hxss hx1 hell hW' hV') hc
 
