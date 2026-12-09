@@ -49,6 +49,7 @@ import GSpinGGP.Foundations.GSpinExp
 import GSpinGGP.Foundations.GSpinExpAd
 import GSpinGGP.Foundations.OrbitChart
 import GSpinGGP.Foundations.ConjLocalSurj
+import GSpinGGP.Foundations.ClosedMulLocal
 import GSpinGGP.Foundations.LieIdealSum
 import GSpinGGP.Foundations.ModuleTopologyPAdic
 import GSpinGGP.TraceFormula.JHatSelfDual
@@ -423,6 +424,7 @@ import GSpinGGP.TraceFormula.DescentClassMatch
 import GSpinGGP.TraceFormula.DescentMGeom
 import GSpinGGP.TraceFormula.MGeomGluing
 import GSpinGGP.TraceFormula.DescentLimit
+import GSpinGGP.TraceFormula.DiagNbhdProduct
 import GSpinGGP.TraceFormula.DescentQC
 import GSpinGGP.TraceFormula.DescentLocalSpan
 import GSpinGGP.TraceFormula.GoodNhdNonEll
