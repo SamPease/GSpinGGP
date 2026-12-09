@@ -25,7 +25,9 @@ For `x ∈ GSpin(W)(F)` semisimple, `s = diag x ∈ H(F)`, and a product good do
   `TraceFormula/DiagNbhdLevi.lean`), and `AG_mul_conjSat_inter_H_eq_of_r_eq_zero`: the equality
   `Ω ∩ H(F) = (A_{G,H}(F) · (Ω_x ∩ H(F)))^{H(F)}` when `N = 1` (`r = 0`).
   For `r > 0` the reverse inclusion on elements `diag(w) n` with `n ≠ 1` is Beuzart-Plessis's
-  (11.1.2) for `GSpin` (with the Jordan decomposition in `H(F)`) and is not proved here.
+  (11.1.2) for `GSpin` (with the Jordan decomposition in `H(F)`) and is not proved here;
+* `index_centralizer_inf_H`: `[Z̃_G(diag x) ∩ H(F) : Z_G(diag x)(F) ∩ H(F)] = |C_x|`, the index
+  in Beuzart-Plessis's (3.2.5) at `H/A_{G,H}`.
 -/
 
 noncomputable section
@@ -208,6 +210,82 @@ theorem AG_mul_conjSat_inter_H_eq_of_r_eq_zero (hr : d.r = 0) (hW : ¬ IsHypPlan
     exact diag_mem_AG_mul_conjSat hW hP hg
   · rintro ⟨h, hh, c, hc, y, hy, rfl⟩
     exact conj_mul_mem_AG_mul_conjSat_inter_H hh hc hy
+
+variable (x) in
+/-- The `W`-component of `h ∈ Z̃_G(diag x)` lies in the `±`-normalizer `N^±(x)` of `x`. -/
+private theorem fst_mem_pmNormalizer {h : ↥d.G} (hh : h ∈ d.centralizerModAG (d.diag x)) :
+    d.fst h ∈ d.pmNormalizer x := by
+  obtain ⟨ε₁, ε₂, h₁, -, hε⟩ := d.exists_sign_of_mem_centralizerModAG_diag hh
+  have hf : d.fst h * x * (d.fst h)⁻¹ = scalarGSpin d.QW ε₁ * x := by
+    have := congrArg d.fst hε
+    simp only [map_mul, map_inv] at this
+    exact this
+  rcases h₁ with rfl | rfl
+  · left; rw [hf, map_one, one_mul]
+  · right; rw [hf]; exact (scalarGSpin_commute d.QW (-1) x).eq
+
+variable (x) in
+/-- `h ↦ [h_W]` from `Z̃_G(diag x) ∩ H(F)` to `C_x = N^±(x)/Z(x)`. -/
+private def toPmQuot : ↥(d.centralizerModAG (d.diag x) ⊓ d.H) →* d.pmQuot x :=
+  (QuotientGroup.mk' _).comp
+    { toFun := fun h => ⟨d.fst (h : ↥d.G), fst_mem_pmNormalizer x h.2.1⟩
+      map_one' := Subtype.ext (map_one d.fst)
+      map_mul' := fun a b => Subtype.ext (map_mul d.fst (a : ↥d.G) b) }
+
+/-- **`[Z̃_H(diag x) : H_x] = |C_x|`**: the index of `Z_G(diag x)(F) ∩ H(F)` in
+`Z̃_G(diag x) ∩ H(F)` (the elements of `H(F)` centralizing `diag x` modulo `A_G(F)`) is the order of
+`C_x = N^±(x)/Z(x)` (`pmQuot`).  This is the index `[Z_{H̄}(x̄)(F) : H̄_{x̄}(F)]` of
+Beuzart-Plessis's (3.2.5) (Astérisque 418, p. 63) at the group `H̄ = H/A_{G,H}` (non-reductive,
+p. 66 Remark), where for `U(W)` (BP p. 251) it is `1`.  The map is `h ↦ [h_W]`: its kernel is
+`H_x` (the sign of `h` is diagonal, `sign_eq_of_mem_H`, so `h_W ∈ Z(x)` forces
+`h (diag x) h⁻¹ = diag x`), and it is onto (`diag g` for `g ∈ N^±(x)`). -/
+theorem index_centralizer_inf_H (x : ↥(GSpin d.QW)) :
+    ((Subgroup.centralizer {d.diag x} ⊓ d.H).subgroupOf
+      (d.centralizerModAG (d.diag x) ⊓ d.H)).index = Nat.card (d.pmQuot x) := by
+  have hker : (toPmQuot x).ker = (Subgroup.centralizer {d.diag x} ⊓ d.H).subgroupOf
+      (d.centralizerModAG (d.diag x) ⊓ d.H) := by
+    ext ⟨h, hZ, hH⟩
+    rw [MonoidHom.mem_ker, toPmQuot, MonoidHom.comp_apply, QuotientGroup.mk'_apply,
+      QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf, Subgroup.mem_subgroupOf,
+      Subgroup.mem_inf, Subgroup.mem_centralizer_singleton_iff,
+      Subgroup.mem_centralizer_singleton_iff]
+    change d.fst h * x = x * d.fst h ↔ h * d.diag x = d.diag x * h ∧ h ∈ d.H
+    constructor
+    · intro hc
+      refine ⟨?_, hH⟩
+      obtain ⟨ε₁, ε₂, -, -, hε⟩ := d.exists_sign_of_mem_centralizerModAG_diag hZ
+      have hf : d.fst h * x * (d.fst h)⁻¹ = scalarGSpin d.QW ε₁ * x := by
+        have := congrArg d.fst hε
+        simp only [map_mul, map_inv] at this
+        exact this
+      rw [hc, mul_inv_cancel_right] at hf
+      have h1 : ε₁ = 1 := scalarGSpin_injective d.QW (by
+        rw [map_one]; exact (mul_eq_right.mp hf.symm))
+      have h2 : ε₂ = 1 := (sign_eq_of_mem_H x hH hε).symm.trans h1
+      rw [h1, h2] at hε
+      have hs : d.scalarPair 1 1 = 1 := by
+        rw [scalarPair, map_one, map_one]; exact map_one d.pair
+      rw [hs, one_mul] at hε
+      calc h * d.diag x = h * d.diag x * h⁻¹ * h := by group
+        _ = d.diag x * h := by rw [hε]
+    · rintro ⟨hc, -⟩
+      have := congrArg d.fst hc
+      simp only [map_mul] at this
+      exact this
+  have hsurj : Function.Surjective (toPmQuot x) := by
+    intro q
+    induction q using QuotientGroup.induction_on with | H g => ?_
+    have hgZ : d.diag (g : ↥(GSpin d.QW)) ∈ d.centralizerModAG (d.diag x) := by
+      rw [mem_centralizerModAG_iff]
+      rcases g.2 with hg | hg
+      · exact ⟨1, d.AG.one_mem, by rw [← map_inv, ← map_mul, ← map_mul, hg, one_mul]⟩
+      · refine ⟨d.scalarPair (-1) (-1), d.scalarPair_mem_AG _ _, ?_⟩
+        rw [← map_inv, ← map_mul, ← map_mul, hg, map_mul,
+          (Subgroup.mem_center_iff.mp (d.AG_le_center (d.scalarPair_mem_AG (-1) (-1))) _).symm]
+        congr 1
+    exact ⟨⟨_, hgZ, diag_mem_H_aux d _⟩, rfl⟩
+  rw [← hker, Subgroup.index_ker, MonoidHom.range_eq_top.mpr hsurj]
+  exact Nat.card_congr (Equiv.Set.univ _)
 
 end Inter
 
