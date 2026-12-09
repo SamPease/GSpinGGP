@@ -16,8 +16,9 @@ integrand.
 
 * `TxEllTorus x`: the subgroups `T_x(F) ∩ Z(t)`, `t ∈ txEllRegSet x`, i.e. the `F`-points of the
   centralizers in `T_x` of the elliptic regular elements (these centralizers are the elliptic
-  maximal tori of `T_x` when `x` is semisimple: the centralizer of a regular semisimple element is
-  a maximal torus, connected because the derived group of `T_x` is simply connected).
+  maximal tori of `T_x` when `x` is semisimple and `A_{T_x} = G_m`, i.e. `txEllRegSet x` is
+  nonempty: the centralizer of a regular semisimple element is a maximal torus, connected because
+  the derived group of `T_x` is simply connected).
 * `TxEllTorusConj`, `TxEllTorusClass`: `T_x(F)`-conjugacy and its classes.
 * `txExt`: extension by zero from `T_x(F)` to `GSpin(W)(F)`.
 * `txEllIntegrand f₁ f₂`: `t ↦ D^{T_x}(t) θ_{f₁}(t) θ_{f₂}(t)` (`weylDisc` for `𝔱_x`,

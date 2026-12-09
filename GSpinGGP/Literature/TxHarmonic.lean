@@ -169,7 +169,7 @@ class `c` of elliptic maximal tori with representative `S = Quot.out c`,
    `t ∈ T(F)` has `A_{(T_x)_t} = A_T ≠ A_{T_x}`, so `t ∉ T_x(F)_ell` and `J_{T_x}(t, f₂) = 0` by
    Lemma 5.2.1(iii) (`f₂` strongly cuspidal); the singular part of `T(F)` is null.  So only the
    elliptic maximal tori contribute.  For semisimple `x` the derived group of `T_x` is simply
-   connected (over `F̄`, `Spin(W''_{-1}) × ∏ SU × ∏ SL`, the factors acting on orthogonal
+   connected (over `F̄`, `Spin(W''_{-1}) × ∏ SL`, the factors acting on orthogonal
    subspaces of `W''_x`), so centralizers of semisimple elements of `T_x` are connected
    (Steinberg); an elliptic maximal torus `S` is the centralizer of any regular `t ∈ S(F)`
    (such `t` exist, `S_reg(F)` being dense), and `t` is then in `txEllRegSet x`.  So the elliptic
@@ -249,8 +249,8 @@ nondegenerate symmetric `G(F)`-invariant bilinear form on `𝔤(F)` and a charac
   `0` existent, aussi petits que l'on veut en ce sens que, si `ω_0` est un voisinage de `0` dans
   `𝔤_x(F)`, il existe un bon voisinage `ω` de `0` tel que `ω ⊂ ω_0^{G_x}`."  **Stated without
   proof.**  Same page: "La condition (4) entraîne que, pour `X ∈ ω`,
-  `Z_G(x exp(X))(F) ⊂ Z_G(x)(F)` et `G_{x exp(X)} = (G_x)_X`."  A `G`-domaine is an open, closed,
-  conjugation-invariant subset (§1.2, p. 1186).
+  `Z_G(x exp(X))(F) ⊂ Z_G(x)(F)` et `G_{x exp(X)} = (G_x)_X ⊂ G_x`."  A `G`-domaine is an open,
+  closed, conjugation-invariant subset (§1.2, p. 1186).
 * §4.2, p. 1194: `θ` on `𝔤(F)` is a quasi-character if for every `X ∈ 𝔤_ss(F)` there are a
   `G_X`-domaine `ω` in `𝔤_X(F)` containing `0` and coefficients with
   `θ(X + Y) = Σ_{O ∈ Nil(𝔤_X)} c_{θ,O}(X) ĵ(O, Y)` "presque partout pour `Y ∈ ω`".
@@ -258,9 +258,10 @@ nondegenerate symmetric `G(F)`-invariant bilinear form on `𝔤(F)` and a charac
   modulo conjugaison.  Alors il existe une fonction `f ∈ C_c^∞(𝔤(F))` très cuspidale telle que
   `θ = θ_f`."
 * §5.1, p. 1195: "Si `Ω` est un `G`-domaine dans `G(F)` et si `f` est très cuspidale, alors
-  `f 1_Ω` est très cuspidale"; §6.1, p. 1205, for `𝔤(F)`: "Les propriétés énoncées dans les
-  §§ 5.1 et 5.2 restent vraies", and `θ_f` on `𝔤_reg(F)` "a des propriétés similaires à celles
-  énoncées au lemme 5.3" (§5.3 Lemme, p. 1197: "localement constante sur `G_reg(F)`").
+  `f 1_Ω` est très cuspidale"; §6.1, p. 1205, for `𝔤(F)` (**asserted without written proof** by
+  analogy with the group case): "Les propriétés énoncées dans les §§ 5.1 et 5.2 restent vraies",
+  and `θ_f` on `𝔤_reg(F)` "a des propriétés similaires à celles énoncées au lemme 5.3" (§5.3
+  Lemme, p. 1197: "localement constante sur `G_reg(F)`").
 * Lemme 6.2, p. 1205 (proved there): "Soient `x ∈ G_ss(F)`, `ω` un bon voisinage de `0` dans
   `𝔤_x(F)` et `ϕ ∈ C_c^∞(𝔤_x(F))`.  On suppose `ϕ` très cuspidale et à support dans `ω`.  On
   suppose que `θ_ϕ` est invariant par `Z_G(x)(F)` et que `x` est elliptique, c'est-à-dire que
@@ -289,21 +290,28 @@ both exponentials are equivariant (`expA_units_conj`), so they agree on `ω`.
    is open in `𝔱_x(F)` and contains `0` (first conjunct), it is invariant under `T_x(F)` (second
    conjunct), and it lies in `𝔱_x` with every element `T_x(F)`-conjugate into `ω₀` (third
    conjunct; `Y = g⁻¹ Y' g` with `Y' ∈ ω₀`, `g ∈ T_x(F)`).
-4. **`b` is a quasi-character in W1's sense, with support compact modulo conjugation.**  For
-   every `ψ`, `IsLieQuasiCharacter (txAmb x) (lieTx x) (cliffTraceBilin d.QW) ψ b` gives
-   invariance of `b` on `𝔱_{x,reg}(F)` and, at each semisimple `X`, the expansion pointwise at
-   the `Y` regular in `𝔱_{x,X}` in a neighbourhood of `0`.  Both sides are invariant under
-   `(T_x)_X(F)` (`b` on the regular set, and `ĵ(O, ·)`), so the expansion holds on the
-   `(T_x)_X(F)`-saturation of that neighbourhood, which contains a `(T_x)_X`-domaine containing
-   `0` (the preimage of a small ball under the Chevalley map `𝔱_{x,X} → 𝔱_{x,X} // (T_x)_X`);
-   the regular set is conull.  This is W1's definition (§4.2) for the fixed form and `ψ`; the
-   identification of `jHat` with W1's `ĵ(O, ·)`, and of `NilOrbit` with `Nil(𝔤_X)`, is the one
-   in step 1 of the docstring of `waldspurger2010_lemme_6_1_exists_thetaF`.  `b` vanishes off
-   `ω`, which is closed and compact modulo conjugation (W1 §3.1 (1)).
+4. **`b` is a quasi-character in W1's sense, with support compact modulo conjugation.**  Fix any
+   `ψ : NontrivialAddChar F` (which exists for every `p`-adic `F`).
+   `IsLieQuasiCharacter (txAmb x) (lieTx x) (cliffTraceBilin d.QW) ψ b` gives invariance of `b` on
+   `𝔱_{x,reg}(F)` and, at each semisimple `X ∈ 𝔱_x(F)`, the expansion pointwise at the `Y` regular
+   in `𝔱_{x,X}` in a neighbourhood of `0`.  Shrinking that neighbourhood so that `Y` regular in
+   `𝔱_{x,X}` implies `X + Y ∈ 𝔱_{x,reg}(F)`, both sides are invariant under `(T_x)_X(F)` (`b` on
+   `𝔱_{x,reg}(F)`, and `ĵ(O, ·)`), so the expansion holds on its `(T_x)_X(F)`-saturation, which
+   contains a `(T_x)_X`-domaine containing `0` (W1 §3.1 at `1` for `(T_x)_X`); the regular set is
+   conull.  Here `Z_{T_x}(X) = (T_x)_X` is connected (BP §1.1, p. 13; W1 §6.4, p. 1209) and
+   `cliffTraceBilin d.QW` stays nondegenerate on `𝔱_{x,X}`
+   (`restrictForm_lieCentralizer_nondegenerate_of_isSS`), so `NilOrbit` is `Nil(𝔱_{x,X})`.  Because
+   `IsLieQuasiCharacter` is a hypothesis, each `jHat` is either W1's `ĵ(O, ·)` (up to a positive
+   scalar absorbed into `c_O`) or the fallback `0` (giving `c_O = 0`), so no existence of
+   `orbitMeasure`/`jHat` on nonzero orbits is assumed; at `O = {0}`, `δ_0` and `1` witness them
+   directly.  Thus `b` satisfies W1 §4.2 for the fixed form and `ψ`, and vanishes off `ω`, which is
+   closed and compact modulo conjugation (W1 §3.1 (1)).
 5. **Lift.**  Prop. 6.4 gives `ϕ₀ ∈ C_c^∞(𝔱_x(F))` very cuspidal with `θ_{ϕ₀} = b`.  Both are
-   locally constant on the open set `𝔱_{x,reg}(F)` (for `b`, by the expansion at regular `X`,
-   where `Nil(𝔤_X) = {0}` and `ĵ({0}, ·)` is constant, W1 p. 1209: "La fonction `ĵ({0}, .)` est
-   constante de valeur 1"; for `θ_{ϕ₀}`, §6.1 with §5.3 Lemme), so the a.e. equality holds at
+   locally constant on the open set `𝔱_{x,reg}(F)` (for `b`, at regular `X`, `Nil(𝔱_{x,X}) = {0}`
+   and `ĵ({0}, ·) ≡ 1`, W1 p. 1209: "La fonction `ĵ({0}, .)` est constante de valeur 1", making `b`
+   constant near `X` on `𝔱_{x,X}`, and `T_x(F)`-conjugation invariance upgrades this to an open
+   neighbourhood of `X` in `𝔱_{x,reg}(F)` since conjugation `T_x(F) × 𝔱_{x,X} → 𝔱_x(F)` is a
+   submersion at `(1, X)`; for `θ_{ϕ₀}`, §6.1 with §5.3 Lemme), so the a.e. equality holds at
    every regular point.  `ϕ = ϕ₀ 1_ω` is very cuspidal (§5.1 via §6.1; `ω` is a `T_x`-domaine),
    supported in `ω`, and `θ_ϕ = 1_ω θ_{ϕ₀} = b` on `𝔱_{x,reg}(F)` (orbital integrals of `ϕ₀ 1_ω`
    at `Y` are `1_ω(Y)` times those of `ϕ₀`).  Lemme 6.2 at the central point `x` gives `f₀`

@@ -227,7 +227,9 @@ set_option synthInstance.maxHeartbeats 200000 in
 /-- **Automation probe on `bp_thm_5_5_1_ii_tx` and `bp_thm_5_5_1_iv_tx_ell`**, applied at the toy
 datum, `x = 1`, `f = f' = f₁ = f₂ = 0`, with the conclusions destructured.  The Borel structures on
 `T_x(F)/F^×`-type quotients used in the statement are put in context so that `simp_all` can
-rewrite under the integrals. -/
+rewrite under the integrals.  At `f = 0` the conclusions of both axioms are provable without them,
+so this probe tests only that the instantiated statements are stable under `simp_all`; it cannot
+detect a false assertion of the axioms at nonzero `f`. -/
 theorem automation_probe_kernel {F : Type} [NontriviallyNormedField F] [PAdicField F] :
     True := by
   have hss := isSS_one_W (Sanity.toyD (F := F))
