@@ -480,6 +480,8 @@ import GSpinGGP.HarmonicAnalysis.LeviComplement
 import GSpinGGP.HarmonicAnalysis.HullVolume
 import GSpinGGP.Foundations.CosetSpaceTranslate
 import GSpinGGP.Foundations.CosetSpaceTopology
+import GSpinGGP.Foundations.CosetSpaceMeasurable
+import GSpinGGP.Foundations.WeilBind
 import GSpinGGP.Foundations.NormDescent
 import GSpinGGP.Foundations.NuclearTraceHilbert
 import GSpinGGP.Foundations.HilbertTrace
