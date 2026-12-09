@@ -7,7 +7,6 @@ import GSpinGGP.TraceFormula.LuoTransfer
 import GSpinGGP.GGP.OrbitSpecQd
 import GSpinGGP.GGP.FixDescent
 import GSpinGGP.GGP.LeviLie
-import GSpinGGP.Foundations.SpecPUnit
 
 /-!
 # The orbit `O_x` at `Γ`-elements: uniqueness

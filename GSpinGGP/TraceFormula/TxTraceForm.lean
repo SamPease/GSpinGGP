@@ -43,49 +43,6 @@ attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativ
 
 namespace GSpinGGP
 
-section ConjVector
-
-variable {K : Type*} [Field K] [Invertible (2 : K)] {V : Type*} [AddCommGroup V] [Module K V]
-
-/-- **Conjugation by an anisotropic vector preserves `gspin(V)`** (it preserves `GSpin(V)`,
-`conj_ιUnit_mem_GSpin`): `w X w⁻¹` is even, and `[w X w⁻¹, v] = w [X, w⁻¹ v w] w⁻¹` is a vector
-since `w⁻¹ v w` is (`ιUnit_inv_conj_ι`, `ιUnit_conj_ι`). -/
-theorem conj_ιUnit_mem_gspin {Q : QuadraticForm K V} {w : V} (hw : Q w ≠ 0)
-    {X : CliffordAlgebra Q} (hX : X ∈ gspin Q) :
-    ι Q w * X * (((ιUnit Q hw)⁻¹ : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) ∈ gspin Q := by
-  obtain ⟨hX0, hX1⟩ := hX
-  refine ⟨?_, fun v => ?_⟩
-  · rw [← Subalgebra.mem_toSubmodule, even_toSubmodule] at hX0 ⊢
-    have := SetLike.mul_mem_graded (SetLike.mul_mem_graded (ι_mem_evenOdd_one Q w) hX0)
-      (Submodule.smul_mem _ (Q w)⁻¹ (ι_mem_evenOdd_one Q w))
-    rw [show (1 : ZMod 2) + 0 + 1 = 0 from rfl] at this
-    rw [coe_ιUnit_inv]
-    exact this
-  · obtain ⟨t, ht⟩ := hX1 ((Q w)⁻¹ • (QuadraticMap.polar Q w v • w - Q w • v))
-    refine ⟨(Q w)⁻¹ • (QuadraticMap.polar Q w t • w - Q w • t), ?_⟩
-    rw [← ιUnit_conj_ι hw t, ht, ← ιUnit_inv_conj_ι hw v, Ring.lie_def, Ring.lie_def,
-      ← coe_ιUnit Q hw]
-    simp only [mul_sub, sub_mul, mul_assoc, Units.mul_inv_cancel_left, Units.mul_inv, mul_one]
-
-end ConjVector
-
-section AnisotropicSS
-
-variable {F : Type*} [NontriviallyNormedField F] [Invertible (2 : F)] {V : Type*}
-  [AddCommGroup V] [Module F V]
-
-/-- **An anisotropic vector is semisimple in `C(V)`**: `(ι w)² = q(w) ≠ 0`, so `L_{ι w}` is
-annihilated by the separable polynomial `X² − q(w)`. -/
-theorem isSS_ι {Q : QuadraticForm F V} {w : V} (hw : Q w ≠ 0) : IsSS F (ι Q w) := by
-  unfold IsSS
-  refine Module.End.isSemisimple_of_squarefree_aeval_eq_zero (p := X ^ 2 - C (Q w))
-    (Polynomial.separable_X_pow_sub_C (Q w)
-      (by exact_mod_cast Invertible.ne_zero (2 : F)) hw).squarefree ?_
-  ext y
-  simp [pow_two, ← mul_assoc, ι_sq_scalar, Algebra.smul_def]
-
-end AnisotropicSS
-
 section Commutant
 
 variable {F : Type} [NontriviallyNormedField F] [LocalField F] [IsUltrametricDist F]

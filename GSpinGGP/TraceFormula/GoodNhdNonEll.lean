@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.SemisimpleTaylor
 import GSpinGGP.Foundations.HypPairEigen
-import GSpinGGP.Foundations.SpecPUnit
 import GSpinGGP.Foundations.HypPlane
 import GSpinGGP.TraceFormula.DescentLocalSpan
 import GSpinGGP.TraceFormula.FixCentralizerProduct
@@ -47,6 +46,7 @@ The file binds `[PAdicField F]` because the `G`-domains it uses (`waldspurger_go
 noncomputable section
 
 open Topology Filter
+open LinearMap (GeneralLinearGroup)
 
 set_option linter.unusedSectionVars false
 
@@ -140,38 +140,6 @@ theorem isNearCentral_of_semisimplePart_mem_AG {c s : ↥d.G} {N : d.ambient}
   change s⁻¹ * (h * c * h⁻¹) ∈ U
   rw [e]; exact hh
 
-/-- **A semisimple endomorphism with conjugates arbitrarily close to `1` is `1`**: its minimal
-polynomial `q` is squarefree and kills those conjugates, so `q(1) = 0` and, by the Taylor
-argument at the simple root `1` (`eventually_eq_one_of_frequently`), a conjugate close enough to
-`1` is `1`. -/
-theorem eq_one_of_isSemisimple_of_conj_near_one {U : Type*} [AddCommGroup U] [Module F U]
-    [FiniteDimensional F U] {M : Module.End F U} (hM : M.IsSemisimple)
-    (hnear : ∀ 𝒩 ∈ 𝓝 (1 : Module.End F U), ∃ u : (Module.End F U)ˣ,
-      (u : Module.End F U) * M * ((u⁻¹ : (Module.End F U)ˣ) : Module.End F U) ∈ 𝒩) :
-    M = 1 := by
-  have : IsModuleTopology F (Module.End F U) := ⟨rfl⟩
-  have : ContinuousSMul F (Module.End F U) := IsModuleTopology.toContinuousSMul F _
-  set q := minpoly F M
-  have hq : Squarefree q := hM.minpoly_squarefree
-  have hconj : ∀ u : (Module.End F U)ˣ,
-      Polynomial.aeval ((u : Module.End F U) * M * ((u⁻¹ : (Module.End F U)ˣ) : Module.End F U))
-        q = 0 := fun u => by
-    have := Polynomial.aeval_algHom_apply (conjAd F u).toAlgHom M q
-    rw [minpoly.aeval, map_zero] at this
-    exact this
-  have hfreq : ∃ᶠ N in 𝓝 (1 : Module.End F U), Commute 1 N ∧ Polynomial.aeval (1 * N) q = 0 := by
-    rw [Filter.frequently_iff]
-    intro 𝒩 h𝒩
-    obtain ⟨u, hu⟩ := hnear 𝒩 h𝒩
-    exact ⟨_, hu, Commute.one_left _, by rw [one_mul]; exact hconj u⟩
-  have hev := eventually_eq_one_of_frequently hq isUnit_one hfreq
-  obtain ⟨u, hu⟩ := hnear _ hev
-  have h1 := hu (Commute.one_left _) (by rw [one_mul]; exact hconj u)
-  calc M = ((u⁻¹ : (Module.End F U)ˣ) : Module.End F U) *
-        ((u : Module.End F U) * M * ((u⁻¹ : (Module.End F U)ˣ) : Module.End F U)) *
-        (u : Module.End F U) := by simp [mul_assoc]
-    _ = 1 := by rw [h1]; simp
-
 /-- **One side of a near-central semisimple element**: if `π : G → GSpin(U)` is continuous, kills
 `A_G(F)` under `P`, and `s` is semisimple with `1` in the closure of `A_G(F) s^{G(F)}`, then
 `P(π s) = 1`. -/
@@ -193,13 +161,14 @@ theorem specP_eq_one_of_nearCentral_side {U : Type*} [AddCommGroup U] [Module F 
         rw [map_one, map_one]; rfl
       exact hc.continuousAt.preimage_mem_nhds (h1 ▸ h𝒩)
     obtain ⟨a, x, hax⟩ := hnc _ hV
-    refine ⟨specPUnit Q (π x), ?_⟩
+    set u : (Module.End F U)ˣ := GeneralLinearGroup.ofLinearEquiv (specP Q (π x))
+    refine ⟨u, ?_⟩
     have e : ((specP Q (π (((a : ↥d.G))⁻¹ * (x * s * x⁻¹))) : U ≃ₗ[F] U) : Module.End F U) =
-        ((specPUnit Q (π x) : (Module.End F U)ˣ) : Module.End F U) *
-          (specP Q (π s) : Module.End F U) *
-          (((specPUnit Q (π x))⁻¹ : (Module.End F U)ˣ) : Module.End F U) := by
+        (u : Module.End F U) * (specP Q (π s) : Module.End F U) *
+          ((u⁻¹ : (Module.End F U)ˣ) : Module.End F U) := by
       rw [map_mul π, map_inv π, map_mul (specP Q), map_inv (specP Q), hAG a a.property, inv_one,
-        one_mul, map_mul π, map_mul π, map_inv π, coe_specP_mul, coe_specP_mul]
+        one_mul, map_mul π, map_mul π, map_inv π, map_mul (specP Q), map_mul (specP Q),
+        LinearEquiv.coe_toLinearMap_mul, LinearEquiv.coe_toLinearMap_mul]
       rfl
     rw [← e]; exact hax
   exact LinearEquiv.ext fun v => LinearMap.congr_fun key v

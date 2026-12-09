@@ -21,8 +21,8 @@ has no eigenvector with eigenvalue `−1`.
 * `LinearMap.BilinForm.exists_cayley_commute_iff`: the Cayley transform has the same commutant as
   `X`.
 * `LinearMap.BilinForm.det_cayley_eq_one` and
-  `LinearMap.BilinForm.exists_cayley_det_one_commute_iff`: for nondegenerate symmetric `B`, the
-  Cayley transform also has determinant `1`.
+  `LinearMap.BilinForm.exists_cayley_det_one_commute_iff`: for nondegenerate `B`, the Cayley
+  transform also has determinant `1`.
 -/
 
 namespace GSpinGGP

@@ -29,6 +29,7 @@ is not near-central, reduced to the case of an elliptic semisimple part `diag x`
 noncomputable section
 
 open Topology Filter
+open LinearMap (GeneralLinearGroup)
 
 set_option linter.unusedSectionVars false
 
@@ -145,11 +146,13 @@ theorem coe_specP_mul_conj {U : Type*} [AddCommGroup U] [Module F U] {Q : Quadra
     (π : ↥d.G →* GSpin Q) (hAG : ∀ a ∈ d.AG, specP Q (π a) = 1) {a : ↥d.G} (ha : a ∈ d.AG)
     (k g : ↥d.G) :
     ((specP Q (π (a * (k * g * k⁻¹))) : U ≃ₗ[F] U) : Module.End F U) =
-      ((specPUnit Q (π k) : (Module.End F U)ˣ) : Module.End F U) *
-        (specP Q (π g) : Module.End F U) *
-        (((specPUnit Q (π k))⁻¹ : (Module.End F U)ˣ) : Module.End F U) := by
+      ((GeneralLinearGroup.ofLinearEquiv (specP Q (π k)) : (Module.End F U)ˣ) :
+          Module.End F U) * (specP Q (π g) : Module.End F U) *
+        (((GeneralLinearGroup.ofLinearEquiv (specP Q (π k)))⁻¹ : (Module.End F U)ˣ) :
+          Module.End F U) := by
   rw [map_mul π, map_mul (specP Q), hAG a ha, one_mul, map_mul π, map_mul π, map_inv π,
-    coe_specP_mul, coe_specP_mul]
+    map_mul (specP Q), map_mul (specP Q), LinearEquiv.coe_toLinearMap_mul,
+    LinearEquiv.coe_toLinearMap_mul]
   rfl
 
 /-- **The Taylor step on one factor.**  Let `π : G(F) → GSpin(U)` be continuous with `P ∘ π`
@@ -182,15 +185,16 @@ theorem eventually_specP_eq_one_of_conj {U : Type*} [AddCommGroup U] [Module F U
     obtain ⟨hzs, a, ha, k, hyk⟩ := hR z hz
     refine ⟨?_, ?_⟩
     · have := congrArg (fun g => ((specP Q (π g) : U ≃ₗ[F] U) : Module.End F U)) hzs
-      simp only [map_mul π, coe_specP_mul] at this
+      simp only [map_mul π, map_mul (specP Q), LinearEquiv.coe_toLinearMap_mul] at this
       exact this.symm
     · have e := coe_specP_mul_conj d π hAG ha k (s * z)
-      rw [← hyk, map_mul π, coe_specP_mul] at e
-      refine aeval_eq_zero_of_aeval_conj (specPUnit Q (π k)) ?_
+      rw [← hyk, map_mul π, map_mul (specP Q), LinearEquiv.coe_toLinearMap_mul] at e
+      refine aeval_eq_zero_of_aeval_conj (GeneralLinearGroup.ofLinearEquiv (specP Q (π k))) ?_
       rw [← e]
       exact minpoly.aeval F _
   have hev := eventually_eq_one_of_frequently hq
-    (specPUnit Q (π s)).isUnit (Filter.frequently_iff.mpr fun {𝒩} h𝒩 => by
+    (GeneralLinearGroup.ofLinearEquiv (specP Q (π s))).isUnit
+    (Filter.frequently_iff.mpr fun {𝒩} h𝒩 => by
       obtain ⟨z, hz, hRz⟩ := hfreq _ (hc.continuousAt.preimage_mem_nhds (hc1 ▸ h𝒩))
       exact ⟨_, hz, hkey z hRz⟩)
   filter_upwards [hc.continuousAt.preimage_mem_nhds (hc1 ▸ hev)] with z hz hRz
@@ -319,13 +323,14 @@ theorem range_mul_sub_one_le_of_diag_eq (hV : ¬ IsHypPlane d.QV) {t : ↥(GSpin
     congrArg Subtype.val (d.Pbar_snd_eq_one_of_mem_AG hV ha)
   set U := specP d.QV (d.snd k)
   have e := coe_specP_mul_conj d d.snd hAGV ha k (s * z)
-  rw [← hdeq, map_mul d.snd, coe_specP_mul] at e
+  rw [← hdeq, map_mul d.snd, map_mul (specP d.QV), LinearEquiv.coe_toLinearMap_mul] at e
   have he : ∀ v, specP d.QV (d.incl t) (U v) =
       U (((specP d.QV (d.snd s) : Module.End F d.V) *
         (specP d.QV (d.snd z) : Module.End F d.V)) v) := fun v => by
     refine (LinearMap.congr_fun e (U v)).trans ?_
     simp only [mul_apply_eq_comp]
-    rw [specPUnit_inv_apply]
+    rw [show ∀ v, (((GeneralLinearGroup.ofLinearEquiv U)⁻¹ : (Module.End F d.V)ˣ) :
+        Module.End F d.V) (U v) = v from U.symm_apply_apply]
     rfl
   rintro _ ⟨v, rfl⟩
   refine ⟨specP d.QV (d.incl t) (U v) - U v, ?_, ?_⟩
@@ -351,7 +356,7 @@ theorem exists_hypPair_map_Wsub (hW : IsHypPlane d.QW) (k : ↥d.G) :
     ⟨(e₂, 0), ⟨e₂, rfl⟩, rfl⟩, ?_, ?_, ?_⟩
   · rw [hQU]; simp [QuadraticMap.prod_apply, he₁]
   · rw [hQU]; simp [QuadraticMap.prod_apply, he₂]
-  · refine (polar_apply_of_isometry (Q := d.QV) (U.symm : d.V →ₗ[F] d.V) hQU _ _).trans ?_
+  · refine (polar_isometry ⟨(U.symm : d.V →ₗ[F] d.V), hQU⟩ _ _).trans ?_
     simpa [QuadraticMap.polar, QuadraticMap.prod_apply] using hp
 
 /-- **BP (11.1.2) when `W` is a hyperbolic plane** (and `V` is not).  A semisimple `s ∉ A_G(F)` in
@@ -401,7 +406,7 @@ theorem exists_isInvariantClopen_disjoint_H_of_isHypPlane_QW (hW : IsHypPlane d.
   have hcomm : ∀ {z' : ↥d.G}, z' * s = s * z' →
       Commute M (specP d.QV (d.snd z') : Module.End F d.V) := fun {z'} hz' => by
     have := congrArg (fun g => ((specP d.QV (d.snd g) : d.V ≃ₗ[F] d.V) : Module.End F d.V)) hz'
-    simp only [map_mul d.snd, coe_specP_mul] at this
+    simp only [map_mul d.snd, map_mul (specP d.QV), LinearEquiv.coe_toLinearMap_mul] at this
     exact this.symm
   have hSle : LinearMap.range (M - 1) ≤ _ :=
     ((hc1 ▸ hY z (by simp [hz])) (hcomm hzs)).trans (range_mul_sub_one_le_of_diag_eq d hV ha hdeq)

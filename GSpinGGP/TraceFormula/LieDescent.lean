@@ -69,7 +69,17 @@ variable (d : GGPData F)
 /-! ## 2. The slices (Thesis Prop 12.4.1(i), Prop 12.1.1(iv)) -/
 
 /-- **The kernels agree near `1`**, uniformly in `ψ` (Thesis Prop 12.4.1(i), BP (3.3.2) on `H`):
-the smallness neighbourhood `ω₀` does not depend on the additive character `ψ`. -/
+the smallness neighbourhood `ω₀` does not depend on the additive character `ψ`.
+
+Proof: `x⁻¹hx ∈ Ω` iff `h ∈ Ω`, and `H(F) ∩ A_G(F)·exp(ω) = A_{G,H}(F)·exp(ω ∩ 𝔥⁰(F))`
+(`exists_nhds_mem_H_of_mul_AG_of_conj`: if `h = a e^X ∈ H(F)` with `a ∈ A_G(F)`, then
+`e^{m^k X} ∈ A_G(F) H(F)` with `m^k X → 0`, so `m^k X ∈ 𝔥⁰ + 𝔷` by the logarithm near `1`,
+`eventually_exists_sub_mem_lieH0_of_mul_AG`, and `X ∈ 𝔥⁰` as `X ∈ 𝔤⁰`; `A_G ∩ H = A_{G,H}`);
+`f(x⁻¹ a e^X x) = f_ω(x⁻¹Xx)` for `a ∈ A_{G,H}(F)` (`χ` is trivial there); `ξ(e^X) = ψ(λ(X))`
+(`xi_eq_xiLie_of_expA`); and `X ↦ e^X A_{G,H}(F)` is a measurable embedding of `ω ∩ 𝔥⁰(F)` into
+`H(F)/A_{G,H}(F)` carrying `dX` to `dh` (`exists_nhds_eq_of_expA_eq_mul_AGH`,
+`measurableSet_image_and_measH0_eq_haar_image_of_conj_small`), so the two integrals agree
+(`integral_eq_integral_of_measure_image_eq`). -/
 theorem kernelK_eq_kernelLie_liftLie_forall (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
     (χ : CentralCharOn d) :
     ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ (ω : Set ↥d.lieZero) (Ω₀ : Set ↥d.G),

@@ -8,9 +8,9 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.RingTheory.Norm.Basic
 import Mathlib.Topology.Algebra.Module.ModuleTopology
 import Mathlib.Topology.Algebra.Module.FiniteDimension
-import Mathlib.Topology.Instances.Matrix
 import Mathlib.Topology.Algebra.Polynomial
 import GSpinGGP.Foundations.Determinant
+import TauCeti.Topology.Algebra.Algebra.Norm
 
 /-!
 # A Taylor argument at a root of a separable polynomial
@@ -29,7 +29,9 @@ minimal polynomial of a semisimple element.
 
 This is the uniqueness step used to show that two semisimple elements of a `G`-domain
 `(x exp ω)^{G(F)}` with the same minimal polynomial are conjugate (Beuzart-Plessis, Astérisque 418,
-§11.1, closedness of `Γ(H) → Γ(G)`).
+§11.1, closedness of `Γ(H) → Γ(G)`).  Two consequences on conjugation: a polynomial killing
+`u X u⁻¹` kills `X` (`aeval_eq_zero_of_aeval_conj`), and a semisimple endomorphism with conjugates
+arbitrarily close to `1` is `1` (`eq_one_of_isSemisimple_of_conj_near_one`).
 -/
 
 open Polynomial Topology Filter
@@ -37,6 +39,22 @@ open Polynomial Topology Filter
 set_option linter.unusedSectionVars false
 
 namespace GSpinGGP
+
+section Conj
+
+variable {K : Type*} [Field K] {A : Type*} [Ring A] [Algebra K A]
+
+/-- A polynomial vanishing at a conjugate `u X u⁻¹` vanishes at `X`. -/
+theorem aeval_eq_zero_of_aeval_conj (u : Aˣ) {X : A} {q : Polynomial K}
+    (h : Polynomial.aeval ((u : A) * X * ((u⁻¹ : Aˣ) : A)) q = 0) :
+    Polynomial.aeval X q = 0 := by
+  let c : A ≃ₐ[K] A := MulSemiringAction.toAlgEquiv K A (ConjAct.toConjAct u)
+  have e := Polynomial.aeval_algHom_apply c.toAlgHom X q
+  have e' : c.toAlgHom X = (u : A) * X * ((u⁻¹ : Aˣ) : A) := rfl
+  rw [e', h] at e
+  exact c.injective (by rw [map_zero]; exact e.symm)
+
+end Conj
 
 section Taylor
 
@@ -77,16 +95,6 @@ theorem continuous_divDiff (p : F[X]) (s : A) : Continuous (divDiff p s) := by
 
 variable [Module.Finite F A] [IsModuleTopology F A]
 
-/-- `x ↦ N_{A/F}(x) = det(L_x)` is continuous. -/
-theorem continuous_algebraNorm : Continuous (Algebra.norm F : A → F) := by
-  classical
-  set b := Module.finBasis F A
-  have key : (Algebra.norm F : A → F) = fun x => (Algebra.leftMulMatrix b x).det := by
-    funext x; exact Algebra.norm_eq_matrix_det b x
-  rw [key]
-  exact Continuous.matrix_det
-    (IsModuleTopology.continuous_of_linearMap (Algebra.leftMulMatrix b).toLinearMap)
-
 /-- An element with nonzero norm is not a left zero divisor. -/
 theorem eq_zero_of_mul_eq_zero_of_norm_ne_zero {x h : A} (hx : Algebra.norm F x ≠ 0)
     (hxh : x * h = 0) : h = 0 := by
@@ -106,7 +114,8 @@ theorem eventually_eq_zero_of_aeval_add_eq_zero (p : F[X]) {s : A} (hp : aeval s
   have h0 : Algebra.norm F (divDiff p s 0) ≠ 0 := by
     rw [divDiff_zero]; exact (hp'.map (Algebra.norm F)).ne_zero
   have hev : ∀ᶠ h in 𝓝 (0 : A), Algebra.norm F (divDiff p s h) ≠ 0 :=
-    ((continuous_algebraNorm.comp (continuous_divDiff p s)).continuousAt).eventually_ne h0
+    ((TauCeti.continuous_algebraNorm F A).comp
+      (continuous_divDiff p s)).continuousAt.eventually_ne h0
   filter_upwards [hev] with h hh hsh hroot
   refine eq_zero_of_mul_eq_zero_of_norm_ne_zero hh ?_
   rw [divDiff_mul p hsh, hroot, hp, sub_zero]
@@ -175,6 +184,46 @@ theorem eventually_eq_one_of_frequently {q : F[X]} (hq : Squarefree q) {M : A} (
     (isUnit_aeval_derivative_of_squarefree hq hM0)
 
 end Frequently
+
+section ConjNearOne
+
+/-- **A semisimple endomorphism with conjugates arbitrarily close to `1` is `1`**: its minimal
+polynomial `q` is squarefree and kills those conjugates, so `q(1) = 0` and, by the Taylor
+argument at the simple root `1` (`eventually_eq_one_of_frequently`), a conjugate close enough to
+`1` is `1`. -/
+theorem eq_one_of_isSemisimple_of_conj_near_one {F : Type*} [Field F] [CharZero F]
+    [TopologicalSpace F] [IsTopologicalRing F] [T1Space F] {U : Type*} [AddCommGroup U]
+    [Module F U] [FiniteDimensional F U] [TopologicalSpace (Module.End F U)]
+    [IsModuleTopology F (Module.End F U)] [T2Space (Module.End F U)]
+    {M : Module.End F U} (hM : M.IsSemisimple)
+    (hnear : ∀ 𝒩 ∈ 𝓝 (1 : Module.End F U), ∃ u : (Module.End F U)ˣ,
+      (u : Module.End F U) * M * ((u⁻¹ : (Module.End F U)ˣ) : Module.End F U) ∈ 𝒩) :
+    M = 1 := by
+  have : IsTopologicalRing (Module.End F U) := IsModuleTopology.isTopologicalRing F _
+  have : ContinuousSMul F (Module.End F U) := IsModuleTopology.toContinuousSMul F _
+  set q := minpoly F M
+  have hq : Squarefree q := hM.minpoly_squarefree
+  have hconj : ∀ u : (Module.End F U)ˣ,
+      Polynomial.aeval ((u : Module.End F U) * M * ((u⁻¹ : (Module.End F U)ˣ) : Module.End F U))
+        q = 0 := fun u => by
+    have := Polynomial.aeval_algHom_apply
+      (MulSemiringAction.toAlgEquiv F (Module.End F U) (ConjAct.toConjAct u)).toAlgHom M q
+    rw [minpoly.aeval, map_zero] at this
+    exact this
+  have hfreq : ∃ᶠ N in 𝓝 (1 : Module.End F U), Commute 1 N ∧ Polynomial.aeval (1 * N) q = 0 := by
+    rw [Filter.frequently_iff]
+    intro 𝒩 h𝒩
+    obtain ⟨u, hu⟩ := hnear 𝒩 h𝒩
+    exact ⟨_, hu, Commute.one_left _, by rw [one_mul]; exact hconj u⟩
+  have hev := eventually_eq_one_of_frequently hq isUnit_one hfreq
+  obtain ⟨u, hu⟩ := hnear _ hev
+  have h1 := hu (Commute.one_left _) (by rw [one_mul]; exact hconj u)
+  calc M = ((u⁻¹ : (Module.End F U)ˣ) : Module.End F U) *
+        ((u : Module.End F U) * M * ((u⁻¹ : (Module.End F U)ˣ) : Module.End F U)) *
+        (u : Module.End F U) := by simp [mul_assoc]
+    _ = 1 := by rw [h1]; simp
+
+end ConjNearOne
 
 section RangeNear
 

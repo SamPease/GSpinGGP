@@ -7,7 +7,6 @@ import GSpinGGP.GGP.OrbitSpecQd
 import GSpinGGP.GGP.LeviLieWeights
 import GSpinGGP.GGP.LeviLie
 import GSpinGGP.Foundations.InducedOrbit
-import GSpinGGP.GGP.GermStableGamma
 import GSpinGGP.TraceFormula.LuoTransfer
 
 /-!
@@ -360,16 +359,6 @@ theorem finrank_fixedSub_map [FiniteDimensional K V] [FiniteDimensional K V'] (h
     ← (Submodule.equivMapOfInjective _ (injective_of_isNondeg j hj) _).finrank_eq] at h
   rw [fixedSub_map_eq j hj y', h]
 
-/-- `X` is a nilpotent element of `gspin(V)_y` whose centralizer has at most the minimal dimension
-(the output of `side_regNil_bound`, the input of `exists_nilReg_of_sides`). -/
-abbrev IsSideRegNil [FiniteDimensional K V] (Q : QuadraticForm K V) (y : GSpin Q)
-    (X : CliffordAlgebra Q) : Prop :=
-  X ∈ lieCentralizer (gspin Q) ((y : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) ∧
-    IsNilpotent X ∧
-    finrank K (lieCentralizer (lieCentralizer (gspin Q) ((y : (CliffordAlgebra Q)ˣ) :
-      CliffordAlgebra Q)) X) ≤ finrank K (fixedSub y) / 2 +
-        finrank K ↥(soCent Q (specP Q y : Module.End K V) ⊓ killSub (fixedSub y)) + 1
-
 /-- `side_regNil_bound` for a family of `V` with values in `V'_y`. -/
 theorem side_regNil_bound' [CharZero K] [FiniteDimensional K V] (hQ : IsNondeg Q) (y : GSpin Q)
     (hc : IsCompl (fixedSub y) ((bform Q).orthogonal (fixedSub y))) {w : ℤ → V} {ν : K} {k : ℕ}
@@ -377,21 +366,6 @@ theorem side_regNil_bound' [CharZero K] [FiniteDimensional K V] (hQ : IsNondeg Q
     (hdim : finrank K (fixedSub y) ≤ 2 * k + 2) : IsSideRegNil Q y (regNil Q w ν k) :=
   side_regNil_bound hQ y hc (w := fun i => ⟨w i, hwy i⟩) hν
     (fun i i' hi hi' => by rw [bform_comp_subtype]; exact hw i i' hi hi') hdim
-
-/-- `0` is a regular element of a side with `V'_y = 0` (the second case of
-`exists_side_regNil`). -/
-theorem side_zero_bound [CharZero K] [FiniteDimensional K V] (hQ : IsNondeg Q) (y : GSpin Q)
-    (hc : IsCompl (fixedSub y) ((bform Q).orthogonal (fixedSub y)))
-    (h0 : finrank K (fixedSub y) = 0) : IsSideRegNil Q y 0 := by
-  have hXm : (0 : CliffordAlgebra Q) ∈
-      lieCentralizer (gspin Q) ((y : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) :=
-    Submodule.zero_mem (lieCentralizer (gspin Q) _).toSubmodule
-  have h : ∀ a ∈ (fixedSub y), adV Q 0 a ∈ (fixedSub y) := fun a _ => by
-    rw [map_zero]; exact Submodule.zero_mem _
-  have h1 := finrank_lieCentralizer_fixed_le hQ y hc hXm h
-  have h2 := Submodule.finrank_le (soCent (Q.comp (fixedSub y).subtype) ((adV Q 0).restrict h))
-  rw [Module.finrank_linearMap, h0, mul_zero] at h2
-  exact ⟨hXm, IsNilpotent.zero, by omega⟩
 
 end Side
 
@@ -516,7 +490,7 @@ end SidePair
 
 section Nu
 
-variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
+variable {F : Type*} [Field F] [Invertible (2 : F)]
 
 theorem nondegenerate_splitOddForm_zero {ν : F} (hν : ν ≠ 0) :
     (splitOddForm 0 ν).Nondegenerate :=
@@ -667,37 +641,8 @@ theorem exists_nu_eq_sq_mul_neg (L : d.FlagLeviDatum) {d' : GGPData F} (jW : d'.
 
 /-! ## Split families of the fixed spaces in Luo's orbits -/
 
-/-- `exists_orbitNu_family_W` for `dim W ≥ 2` (same proof: `exists_wittData_W` with
-`dim W = 2s + 2`, `s ≥ 0`). -/
-theorem exists_orbitNu_family_W_of_two_le (d : GGPData F) (hqs : d.IsQuasiSplit) (hev : Even d.m)
-    (h2 : 2 ≤ d.m) :
-    ∃ (w : ℤ → Fin d.m → F) (k : ℕ) (d₀ : Fin d.m → F), IsSplitFamily d.QW w (-(d.ν : F)) k ∧
-      d.QW d₀ ≠ 0 ∧ (∀ j : ℤ, |j| ≤ k → bform d.QW (w j) d₀ = 0) ∧
-      finrank F (Fin d.m → F) = 2 * k + 2 := by
-  have hsymmW : ∀ x y, bform d.QW x y = bform d.QW y x :=
-    fun x y => QuadraticMap.associated_isSymm F d.QW x y
-  have hQbW : ∀ x, bform d.QW x x = d.QW x := fun x =>
-    QuadraticMap.associated_eq_self_apply F d.QW x
-  obtain ⟨s, hs⟩ : ∃ s, d.m = 2 * s + 2 := by
-    obtain ⟨t, ht⟩ := hev; exact ⟨t - 1, by omega⟩
-  obtain ⟨h, u, d₀, hh, hu, hd₀, hud, huh, hdh⟩ := exists_wittData_W d hqs s hs
-  have hw : IsSplitFamily d.QW (extFamily (fun _ => u) h (-(d.ν : F)) 0 s) (-(d.ν : F)) (0 + s) :=
-    isSplitFamily_extFamily (fun i j hi hj => by
-      have hi0 : i = 0 := by rw [abs_le] at hi; omega
-      have hj0 : j = 0 := by rw [abs_le] at hj; omega
-      subst hi0 hj0; simp [hQbW, hu]) hh (fun j _ b hb => huh b hb)
-  have hdim : finrank F (Fin d.m → F) = 2 * (0 + s) + 2 := by rw [Module.finrank_fin_fun]; omega
-  refine ⟨_, 0 + s, d₀, hw, hd₀, fun j hj => ?_, hdim⟩
-  have hj' := abs_le.mp hj
-  push_cast at hj'
-  simp only [extFamily]
-  split_ifs with h1 h2
-  · exact hud
-  · rw [map_smul, LinearMap.smul_apply, hsymmW, hdh _ (by rw [abs_le] at h1; omega), smul_zero]
-  · rw [hsymmW, hdh _ (by rw [abs_le] at h1; omega)]
-
 /-- **A split family of `W'_x` in `O_{−ν}`** for semisimple `x` with `W'_x`, `V'_x` quasi-split
-and `dim W'_x ≥ 2` even (`exists_orbitNu_family_W_of_two_le` for the descended datum). -/
+and `dim W'_x ≥ 2` even (`exists_orbitNu_family_W` for the descended datum). -/
 theorem exists_orbitNu_family_fixW (d : GGPData F) {x : GSpin d.QW}
     (hx : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
     (hW : IsQuasiSplitQF (d.QWfix x)) (hV : IsQuasiSplitQF (d.QVfix x))
@@ -707,7 +652,7 @@ theorem exists_orbitNu_family_fixW (d : GGPData F) {x : GSpin d.QW}
       (∀ i : ℤ, |i| ≤ k → bform d.QW (w i) d₀ = 0) ∧ finrank F (fixedSub x) = 2 * k + 2 := by
   have hcW := isCompl_fixedSub_orthogonal d.nondeg x (fixedSub_inf_movedSub_of_isSS x hx)
   have hnd : IsNondeg (d.QW.comp (fixedSub x).subtype) := isNondeg_comp_subtype_of_isCompl hcW
-  obtain ⟨w, k, d₀, hw, hd₀, hd₀w, hdim⟩ := exists_orbitNu_family_W_of_two_le
+  obtain ⟨w, k, d₀, hw, hd₀, hd₀w, hdim⟩ := exists_orbitNu_family_W
     (d.restrictFix x hnd) (d.isQuasiSplit_restrictFix hnd hW hV)
     (show Even (d.fixDim x) from hev) (show 2 ≤ d.fixDim x from h2)
   exact ⟨fun i => d.fixIsoW x (w i), k, d.fixIsoW x d₀, hw.map_isometry (d.fixIsoW x),

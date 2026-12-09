@@ -58,6 +58,7 @@ private theorem mem_soV_iff_skew (X : L.EndV) :
   rw [L.mem_soV_iff_isSkewAdjoint, LinearMap.isSkewAdjoint_iff]
   rfl
 
+/-- `ker(Y ⊕ 0) = V''(Y) = ker Y ⊕ Z`. -/
 theorem ker_extLie (Y : L.EndW) :
     LinearMap.ker (L.asV (L.extLie Y)) = L.V2sub Y := by
   ext ⟨w, z⟩
@@ -65,9 +66,11 @@ theorem ker_extLie (Y : L.EndW) :
   rw [L.extLie_apply]
   simp [V2sub]
 
+/-- `Y ⊕ 0` lies in `so(V)` for `Y ∈ so(W)`. -/
 theorem extLie_mem_soV {Y : L.EndW} (hY : Y ∈ L.soW) : L.extLie Y ∈ L.soV :=
   L.extLie_mem_skewAdjoint hY
 
+/-- `Y ⊕ 0` is semisimple when `Y` is. -/
 theorem isSS_extLie {Y : L.EndW} (hss : IsSS F Y) : IsSS F (L.extLie Y) := by
   have hYss : (L.asW Y).IsSemisimple := isSS_iff_isSemisimple.mp hss
   refine isSS_iff_isSemisimple.mpr ?_
@@ -128,17 +131,21 @@ theorem isSS_extLie {Y : L.EndW} (hss : IsSS F Y) : IsSS F (L.extLie Y) := by
       LinearMap.zero_apply]
     rfl
 
+/-- `dim V''(Y) = dim ker Y + 2r + 1`. -/
 theorem finrank_V2sub (Y : L.EndW) :
     finrank F ↥(L.V2sub Y) = finrank F ↥(LinearMap.ker (L.asW Y)) + (2 * L.r + 1) := by
   unfold V2sub
   rw [(Submodule.prodEquiv _ _).finrank_eq, Module.finrank_prod, finrank_top]
   simp [LuoDatum.Zs]
 
+/-- `dim V = dim W + 2r + 1`. -/
 theorem finrank_V_eq : finrank F L.V = finrank F L.W + (2 * L.r + 1) := by
   change finrank F (L.W × L.Zs) = _
   rw [Module.finrank_prod]
   simp [LuoDatum.Zs]
 
+/-- For `Y ∈ so(W)` semisimple, `dim V''(Y)` and `dim V` have the same parity (`dim range Y` is
+even). -/
 theorem even_finrank_V2sub_iff {Y : L.EndW} (hY : Y ∈ L.soW) (hss : IsSS F Y) :
     Even (finrank F ↥(L.V2sub Y)) ↔ Even (finrank F L.V) := by
   have hYsk := (L.mem_soW_iff_skew Y).mp hY
@@ -151,6 +158,7 @@ theorem even_finrank_V2sub_iff {Y : L.EndW} (hY : Y ∈ L.soW) (hss : IsSS F Y) 
   · exact ⟨j + k, by omega⟩
   · exact ⟨j - k, by omega⟩
 
+/-- For `Y ∈ so(W)` semisimple, `dim ker Y` is even exactly when `dim V` is odd. -/
 theorem even_finrank_ker_iff {Y : L.EndW} (hY : Y ∈ L.soW) (hss : IsSS F Y) :
     Even (finrank F ↥(LinearMap.ker (L.asW Y))) ↔ ¬ Even (finrank F L.V) := by
   have h1 := L.even_finrank_V2sub_iff hY hss

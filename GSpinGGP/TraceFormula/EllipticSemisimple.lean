@@ -48,6 +48,11 @@ variable {d}
 theorem IsEllipticSS.isSS {x : ↥d.G} (hx : d.IsEllipticSS x) :
     IsSS F ((x : d.ambientˣ) : d.ambient) := hx.1
 
+/-- An elliptic regular element is elliptic. -/
+theorem isEllipticSS_of_mem_ellipticRegularSet {y : ↥d.G}
+    (hy : y ∈ ellipticRegularSet d.G d.lie d.AG) : d.IsEllipticSS y :=
+  ⟨hy.1.1, y, hy, rfl⟩
+
 end Def
 
 variable {F : Type} [NontriviallyNormedField F] [LocalField F] [IsUltrametricDist F]
@@ -55,7 +60,7 @@ variable (d : GGPData F)
 
 /-- An elliptic regular element is elliptic. -/
 theorem isEllipticSS_of_mem_ellRegSet {y : ↥d.G} (hy : y ∈ d.ellRegSet) : d.IsEllipticSS y :=
-  ⟨(d.ellRegSet_subset_regularSet hy).1, y, hy, rfl⟩
+  isEllipticSS_of_mem_ellipticRegularSet hy
 
 /-- **Conjugates of `x e^N` lie in a neighbourhood of `x e^N` made of conjugates of `x z`**, `z`
 commuting with `x`: for `x` semisimple and `N ∈ 𝔤_x` nilpotent, the `G`-domain

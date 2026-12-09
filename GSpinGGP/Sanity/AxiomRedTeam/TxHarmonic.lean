@@ -28,6 +28,9 @@ The three axioms of `Literature/TxHarmonic.lean`, on the centralizer `T_x = toru
   `x = 1` on the toy datum, with all hypotheses discharged and the conclusions destructured and
   specialized; `simp_all` does not prove `False`, and would with one planted false fact.
 
+* **Constants of (iv) at `x = 1`**: `txWeylCardOf_one`, `txEllTorusClass_one_subsingleton`,
+  `weylDisc_lieTx_one`, and `expA_eq_zero_of_not_summable` (the junk value of `expA`).
+
 Not covered: `T_x` nonabelian or with `T_x(F)/F^×` not a point (where the content of all three
 axioms lies: elliptic maximal tori other than `T_x`, nonzero nilpotent orbits of `𝔱_x`, proper
 parabolic subgroups of `T_x`), and any nonzero `b` in the third axiom.
@@ -264,5 +267,83 @@ theorem automation_probe_lift {F : Type} [NontriviallyNormedField F] [PAdicField
     (one_mem_txEllRegSet_one _)
   fail_if_success (exfalso; simp_all; done)
   trivial
+
+/-! ## Constants of (iv) at `x = 1`
+
+At `x = 1` the constants entering `bp_thm_5_5_1_iv_tx_ell` take their true values rather than
+junk ones: the Weyl group of `T_1` in `T_1` is trivial, there is one class of elliptic tori, the
+discriminant factor `D^{T_1}` is `1`, and (for `waldspurger2010_lift_tx_ell`) `expA` is `0` off the
+domain of its series. -/
+
+/-- `T_1` is commutative. -/
+theorem torusOf_one_comm (d : GGPData F) (s t : ↥(GSpin d.QW)) (hs : s ∈ d.torusOf 1)
+    (ht : t ∈ d.torusOf 1) : s * t = t * s := by
+  have h1 : (⟨s, hs⟩ : ↥(d.torusOf 1)) ∈ d.scalarsIn (d.torusOf 1) := by
+    rw [scalarsIn_torusOf_one_eq_top]; trivial
+  obtain ⟨c, hc⟩ := Subgroup.mem_subgroupOf.1 h1
+  have := (scalarGSpin_commute d.QW c t).eq
+  simpa [hc] using this
+
+/-- The Weyl group of `T_1` in `T_1` has one element (not the junk value `0`). -/
+theorem txWeylCardOf_one (d : GGPData F) : d.txWeylCardOf 1 (d.torusOf 1) = 1 := by
+  unfold txWeylCardOf
+  rw [Nat.card_eq_one_iff_unique]
+  refine ⟨⟨fun a b => ?_⟩, inferInstance⟩
+  induction a using QuotientGroup.induction_on with | H n => ?_
+  induction b using QuotientGroup.induction_on with | H m => ?_
+  rw [QuotientGroup.eq, Subgroup.mem_subgroupOf]
+  refine ⟨(n⁻¹ * m).property.1, ?_⟩
+  change _ ∈ Subgroup.centralizer _
+  rw [Subgroup.mem_centralizer_iff]
+  intro s hs
+  exact torusOf_one_comm d _ _ hs (n⁻¹ * m).property.1
+
+/-- Every elliptic torus of `T_1` is `T_1` itself. -/
+theorem txEllTorus_one_val (d : GGPData F) (S : d.TxEllTorus 1) : S.val = d.torusOf 1 := by
+  obtain ⟨t, -, h⟩ := S.property
+  rw [h]
+  refine le_antisymm inf_le_left fun s hs => ⟨hs, ?_⟩
+  change _ ∈ Subgroup.centralizer _
+  rw [Subgroup.mem_centralizer_singleton_iff]
+  exact torusOf_one_comm d _ _ hs (t : ↥(d.torusOf 1)).property
+
+/-- There is at most one class of elliptic tori of `T_1` (exactly one, by `hell_one`). -/
+theorem txEllTorusClass_one_subsingleton (d : GGPData F) :
+    Subsingleton (d.TxEllTorusClass 1) := by
+  refine ⟨fun a b => ?_⟩
+  induction a using Quot.ind with | mk S₁ => ?_
+  induction b using Quot.ind with | mk S₂ => ?_
+  have e : S₁ = S₂ :=
+    Subtype.ext ((txEllTorus_one_val d S₁).trans (txEllTorus_one_val d S₂).symm)
+  rw [e]
+
+/-- `D^{T_1} ≡ 1`: the discriminant factor is not a junk zero at `x = 1`. -/
+theorem weylDisc_lieTx_one (d : GGPData F) (u : (CliffordAlgebra d.QW)ˣ) :
+    weylDisc (d.lieTx 1) u = 1 := by
+  unfold weylDisc
+  have hfix : ∀ X ∈ (d.lieTx 1).toSubmodule, conjAd F u X = X := fun X hX => by
+    show (u : CliffordAlgebra d.QW) * X * ((u⁻¹ : (CliffordAlgebra d.QW)ˣ) : _) = X
+    rw [← commute_of_mem_lieTx_one d hX (u : CliffordAlgebra d.QW), mul_assoc, Units.mul_inv,
+      mul_one]
+  have h : ∀ X ∈ (d.lieTx 1).toSubmodule, conjAd F u X ∈ (d.lieTx 1).toSubmodule :=
+    fun X hX => by rw [hfix X hX]; exact hX
+  rw [dite_eq_left_of_eq_true (eq_true h)]
+  have h0 : (1 - (conjAd F u).toLinearEquiv.toLinearMap.restrict h) = 0 := by
+    ext X
+    simp only [LinearMap.sub_apply, Module.End.one_apply, LinearMap.zero_apply,
+      Submodule.coe_sub, ZeroMemClass.coe_zero]
+    rw [sub_eq_zero]
+    exact (hfix X X.property).symm
+  rw [h0, LinearMap.charpoly_zero, Polynomial.trailingCoeff_X_pow, absF_one]
+
+/-- `expA` off the convergence domain of the series is the junk value `0`. -/
+theorem expA_eq_zero_of_not_summable {A : Type*} [Ring A] [Algebra F A] [Module.Finite F A]
+    [TopologicalSpace A] [IsModuleTopology F A] (X : A)
+    (h : letI := isTopologicalRing_of_moduleTopology F A
+      ¬ Summable (fun n : ℕ => ((n.factorial : F)⁻¹) • X ^ n)) : expA F X = 0 := by
+  letI := isTopologicalRing_of_moduleTopology F A
+  unfold expA
+  rw [NormedSpace.exp_eq_tsum F]
+  exact tsum_eq_zero_of_not_summable h
 
 end GSpinGGP.AxiomRedTeam.TxHarmonicCheck
