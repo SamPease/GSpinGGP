@@ -12,16 +12,20 @@ import GSpinGGP.GGP.Contraction
 For `x ∈ GSpin(W)(F)`, a `G`-good domain `Ω_x` at `diag x` stable under `y ↦ diag(y_W)` and
 `Ω = A_G(F) · Ω_x^{G(F)}`, `AG_mul_conjSat_inter_H_eq` proves the identity
 `Ω ∩ H(F) = (A_{G,H}(F) · (Ω_x ∩ H(F)))^{H(F)}` of Beuzart-Plessis, Astérisque 418, p. 251 (stated
-there for `Ω_x` small, "by 11.1.2", (11.1.2) being on p. 234), when `W` is not a hyperbolic plane.
-The proof here differs from BP's (which passes through the spaces of semisimple classes and the
-complete invariance of `Ω ∩ H(F)`): it contracts `H(F)` onto its diagonal with a cocharacter of the
-flag `Z_•` lying in `G_x(F)`.
+there for `Ω_x` small, "by 11.1.2", (11.1.2) being on p. 234), when `W` is not a hyperbolic plane;
+`AG_mul_conjSat_inter_H_eq_centProdSet` is the case of the product domains of
+`exists_isDiagProductDomain_isDiagSignDomain_isDiagScalarDomain_diag`.  BP deduces the identity from
+(11.1.2), a statement on semisimple classes, with the principle of p. 32 (an invariant open subset
+of a completely invariant open set that contains its semisimple elements is all of it).  The proof
+here instead contracts `H(F)` onto its diagonal with a cocharacter of the flag `Z_•` lying in
+`G_x(F)`.
 
 * `lieH`: `𝔥 = Lie(H) = 𝔥⁰ ⊕ F·(1, 1)`, with the exponential and logarithm of `H(F)` near `1`
   (`eventually_expA_mem_H_of_mem_lieH`, `eventually_mem_lieH_of_expA_mem`), `Ad H(F)`-stable
   (`conj_mem_lieH`), and `η^H ≠ 0` where `η^G ≠ 0` (`descentJac_lieH_ne_zero`);
 * `eventually_mem_conjSat_inter_H`: `(Ω_x ∩ H(F))^{H(F)}` is a neighbourhood in `H(F)` of
-  `Ω_x ∩ H(F)` (the submersion (3.2.3)–(3.2.4) of BP p. 63 for `H`), and
+  `Ω_x ∩ H(F)` (the analogue for `H` of the submersion (3.2.3)–(3.2.4) that BP p. 63 states for
+  `G`), and
   `eventually_mem_AGH_mul_conjSat_inter_H`: `(A_{G,H}(F) (Ω_x ∩ H(F)))^{H(F)}` is open in `H(F)`;
 * `exists_cochar_commute_incl`: `T ∈ P_V` commuting with `GSpin(W)` with `T^k u T^{-k} → 1` on
   `N`; so `t_k = (1, T^k) ∈ G_x(F)` normalizes `H(F)` (`inr_conj_mem_H`) and
@@ -171,8 +175,9 @@ variable {F : Type} [NontriviallyNormedField F] [LocalField F] [IsUltrametricDis
 variable {d : GGPData F}
 
 /-- **`(Ω ∩ H(F))^{H(F)}` is a neighbourhood in `H(F)` of each point of `Ω ∩ H(F)`**, for a
-`G`-good domain `Ω` at `s` (Beuzart-Plessis, Astérisque 418, (3.2.3)–(3.2.4), p. 63, for the
-group `H`): every `g ∈ H(F)` near `y₀ ∈ Ω ∩ H(F)` is `e^Q (y₀ e^Y) e^{−Q}` with `Q ∈ 𝔥`,
+`G`-good domain `Ω` at `s` (the analogue for `H` of Beuzart-Plessis, Astérisque 418,
+(3.2.3)–(3.2.4), p. 63, stated there for `G`): every `g ∈ H(F)` near `y₀ ∈ Ω ∩ H(F)` is
+`e^Q (y₀ e^Y) e^{−Q}` with `Q ∈ 𝔥`,
 `Y ∈ 𝔥_s` small (`eventually_eq_expA_mul_expA_conj` for `H(F)` and `𝔥 = lieH`, where
 `η_s^H(y₀) ≠ 0` by `descentJac_lieH_ne_zero`), and `y₀ e^Y ∈ Ω ∩ H(F)`. -/
 theorem eventually_mem_conjSat_inter_H {s : ↥d.G} {Ω : Set ↥d.G}
@@ -254,8 +259,8 @@ section Cochar
 variable {F : Type} [NontriviallyNormedField F] [LocalField F] (d : GGPData F)
 
 /-- **A cocharacter of the flag commuting with `GSpin(W)`** (Thesis §5.2: `GSpin(W)` lies in the
-Levi subgroup of `P_V`, whose split centre contracts `N`): there is `T ∈ P_V` commuting with
-`GSpin(W)` such that `T^k u T^{-k} → 1` for every `u ∈ N`.  `T` lifts the cocharacter
+Levi component `M` of `P_V`, `N` is the unipotent radical of `P_V`): there is `T ∈ P_V`
+commuting with `GSpin(W)` such that `T^k u T^{-k} → 1` for every `u ∈ N`.  `T` lifts the cocharacter
 `λ(τ) : bᵢ ↦ τ^{wtᵢ} bᵢ` (`0 < |τ| < 1`) of a splitting of the flag `Z_•` in which `W` has weight
 `0` (`exists_flagSplitting_of_orth`); `P(T)` fixes `W`, so conjugation by `T` fixes the image of
 `C(W)` in `C(V)`, which contains `GSpin(W)`. -/
@@ -515,6 +520,39 @@ theorem mul_mem_of_fst_eq_one {x : ↥(GSpin d.QW)} {Ωx : Set ↥d.G}
     exact hP y hy.1
 
 end Unipotent
+
+section ProductDomain
+
+variable {F : Type} [NontriviallyNormedField F] [LocalField F] [IsUltrametricDist F]
+variable {d : GGPData F} {x : ↥(GSpin d.QW)} {hx : IsNondeg (d.QW.comp (fixedSub x).subtype)}
+
+/-- **`Ω ∩ H(F) = (A_{G,H}(F) (Ω_x ∩ H(F)))^{H(F)}` for the product domains**
+`Ω_x = centProdSet Ω' Ω''` of `exists_isDiagProductDomain_isDiagSignDomain_isDiagScalarDomain_diag`
+(Beuzart-Plessis, Astérisque 418, p. 251): `AG_mul_conjSat_inter_H_eq`, with the `G`-goodness from
+`IsDiagProductDomain.isGoodDomain` and the stability under `y ↦ diag(y_W)` from
+`diag_fst_mem_centProdSet`. -/
+theorem AG_mul_conjSat_inter_H_eq_centProdSet (hW : ¬ IsHypPlane d.QW) {N : Set ↥d.G}
+    {N' : Set ↥(d.restrictFix x hx).G} {N'' : Set ↥(d.torusOf x)}
+    {Ω' : Set ↥(d.restrictFix x hx).G} {Ω'' : Set ↥(d.torusOf x)}
+    (h : d.IsDiagProductDomain hx N N' N'' Ω' Ω'')
+    (hP : ∀ g' ∈ Ω', (d.restrictFix x hx).diag ((d.restrictFix x hx).fst g') ∈ Ω') :
+    ((d.AG : Set ↥d.G) * d.conjSat (d.centProdSet hx Ω' Ω'')) ∩ (d.H : Set ↥d.G) =
+      {g | ∃ h ∈ d.H, ∃ c ∈ d.AGH, ∃ y ∈ d.centProdSet hx Ω' Ω'' ∩ (d.H : Set ↥d.G),
+        g = h * (c * y) * h⁻¹} :=
+  AG_mul_conjSat_inter_H_eq hW h.isGoodDomain fun _ hy => diag_fst_mem_centProdSet hP hy
+
+/-- **Unipotent translation invariance for the product domains** `Ω_x = centProdSet Ω' Ω''`
+(`mul_mem_of_fst_eq_one`). -/
+theorem mul_mem_centProdSet_of_fst_eq_one {N : Set ↥d.G}
+    {N' : Set ↥(d.restrictFix x hx).G} {N'' : Set ↥(d.torusOf x)}
+    {Ω' : Set ↥(d.restrictFix x hx).G} {Ω'' : Set ↥(d.torusOf x)}
+    (h : d.IsDiagProductDomain hx N N' N'' Ω' Ω'')
+    (hP : ∀ g' ∈ Ω', (d.restrictFix x hx).diag ((d.restrictFix x hx).fst g') ∈ Ω')
+    {y n : ↥d.G} (hy : y ∈ d.centProdSet hx Ω' Ω'' ∩ (d.H : Set ↥d.G)) (hn : n ∈ d.H)
+    (hnx : n * d.diag x = d.diag x * n) (hn1 : d.fst n = 1) : y * n ∈ d.centProdSet hx Ω' Ω'' :=
+  mul_mem_of_fst_eq_one h.isGoodDomain (fun _ hy' => diag_fst_mem_centProdSet hP hy') hy hn hnx hn1
+
+end ProductDomain
 
 end GGPData
 
