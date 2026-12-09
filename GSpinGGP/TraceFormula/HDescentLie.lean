@@ -96,11 +96,6 @@ theorem map_inl_mem_flagStabLie {X : CliffordAlgebra d.QW} (hX : X ∈ gspin d.Q
   rw [this]
   exact zero_mem _
 
-/-- The `V`-component of `diagLie X` is in `𝔭_F` for `X ∈ gspin(W)`. -/
-theorem diagLie_snd_mem_flagStabLie {X : CliffordAlgebra d.QW} (hX : X ∈ gspin d.QW) :
-    (d.diagLie X).2 ∈ flagStabLie d.QV d.flag :=
-  d.map_inl_mem_flagStabLie hX
-
 /-- **`𝔥⁰ = so(W) ⊕ 𝔫` is a Lie subalgebra** (Thesis §5.2): the carrier is `lieH0`.  For
 `X_V = φ X_W + n_X`, `Y_V = φ Y_W + n_Y` (`φ : C(W) → C(V)`, `n_X, n_Y ∈ 𝔫`),
 `[X, Y]_V − φ [X, Y]_W = [φ X_W, n_Y] − [φ Y_W, n_X] + [n_X, n_Y] ∈ 𝔫`, as `𝔫` is an ideal of
@@ -255,15 +250,6 @@ theorem conjAd_mem_lieH (h : ↥d.H) :
   rw [map_add, map_smul, map_one]
   exact Submodule.add_mem_sup (d.conjAd_mem_lieHZero h X0 hX0)
     (Submodule.smul_mem _ a (Submodule.mem_span_singleton_self _))
-
-/-- The `W`-component of `g ∈ G(F)` in `C(W) × C(V)`. -/
-theorem coe_fst_eq (g : ↥d.G) :
-    ((g : d.ambientˣ) : d.ambient).1 = ((d.fst g : (CliffordAlgebra d.QW)ˣ) :
-      CliffordAlgebra d.QW) := rfl
-
-theorem coe_inv_fst_eq (g : ↥d.G) :
-    (((g : d.ambientˣ)⁻¹ : d.ambientˣ) : d.ambient).1 =
-      (((d.fst g)⁻¹ : ↥(GSpin d.QW)) : CliffordAlgebra d.QW) := rfl
 
 /-- The scalar `(t, t)` of `A_{G,H}(F)` is central in `C(W) × C(V)`. -/
 theorem diag_scalarGSpin_commute (t : Fˣ) (a : d.ambient) :
