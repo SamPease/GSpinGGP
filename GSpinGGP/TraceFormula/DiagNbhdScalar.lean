@@ -375,7 +375,7 @@ theorem exists_isDiagProductDomain_isDiagSignDomain_isDiagScalarDomain
   set r := min (min r₁ r₂) ‖(2 : F)‖ with hr
   have hr0 : 0 < r := lt_min (lt_min hr₁ hr₂) h2
   have hr1 : r ≤ 1 := (min_le_right _ _).trans h21
-  set C := unitsBall F r hr0 hr1 with hC
+  set C := TauCeti.unitsBallSubgroup F hr0 hr1 with hC
   have hCr₁ : ∀ c ∈ C, c ∈ U₁ ∩ U₂ := fun c hc =>
     hr₁U c (lt_of_lt_of_le hc ((min_le_left _ _).trans (min_le_left _ _)))
   have hCr₂ : ∀ c ∈ C, d.txScalar x c * xT ∈ Ω''₀ := fun c hc =>
@@ -383,8 +383,9 @@ theorem exists_isDiagProductDomain_isDiagSignDomain_isDiagScalarDomain
   have hCsp : ∀ c ∈ (C : Set Fˣ) ×ˢ (C : Set Fˣ), (d.restrictFix x hx).scalarPair c.1 c.2 ∈ Ω'₀ :=
     fun c hc => hUU ⟨(hCr₁ c.1 hc.1).1, (hCr₁ c.2 hc.2).2⟩
   have hCK : IsCompact (C : Set Fˣ) :=
-    (isCompact_unitSphere (F := F)).of_isClosed_subset isClosed_unitsBall fun c hc =>
-      norm_eq_one_of_norm_sub_one_lt_one (lt_of_lt_of_le hc hr1)
+    (isCompact_unitSphere (F := F)).of_isClosed_subset isClosed_unitsBallSubgroup fun c hc =>
+      TauCeti.norm_eq_one_of_norm_one_sub_lt_one
+        (norm_sub_rev (c : F) 1 ▸ lt_of_lt_of_le hc hr1)
   -- the factors
   set R' : Set ↥(d.restrictFix x hx).G :=
     {g' | (d.restrictFix x hx).fst g' ∈ gspinTraceBall (d.restrictFix x hx).QW 1 r ∧
@@ -497,7 +498,7 @@ theorem exists_isDiagProductDomain_isDiagSignDomain_isDiagScalarDomain
   have hsc'' : ∀ c ∈ (C : Set Fˣ), ∀ t ∈ R'' ∩ S'', d.txScalar x c * t ∈ R'' ∩ S'' :=
     fun c hc t ht => ⟨hR''sc c hc t ht.1, hS''sc c hc t ht.2⟩
   refine ⟨C, _, _, h₁.signCore hx hss, isDiagSignDomain_signCore hx _ _,
-    ⟨isOpen_unitsBall, hCK, neg_one_notMem_unitsBall (min_le_right _ _),
+    ⟨isOpen_unitsBallSubgroup, hCK, neg_one_notMem_unitsBallSubgroup (min_le_right _ _),
       fun c₁ h₁ c₂ h₂ g' hg' => scalarPair_mul_mem_signCoreLeft hx hsc' h₁ h₂ hg',
       fun c hc t ht => txScalar_mul_mem_signCoreRight hsc'' hc ht,
       fun c₁ c₂ g' hg' hcg' => hR'rig c₁ c₂ g' (signCoreLeft_subset hx _ hg').1
