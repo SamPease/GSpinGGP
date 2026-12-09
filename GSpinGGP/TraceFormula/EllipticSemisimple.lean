@@ -37,7 +37,8 @@ element `y` (`ellipticRegularSet d.G d.lie d.AG`, i.e. `ellRegSet`).  This is BP
 group of `GSpin(W) × GSpin(V)` is simply connected), and `T_y` is elliptic exactly when
 `Z_G(y)(F)/A_G(F)` is compact, i.e. when `y ∈ ellRegSet`; conversely an elliptic maximal torus `T`
 contains a regular element of `T(F)` (the regular elements form a dense open subset of `T`, and
-`T(F)` is dense in `T`), which is then elliptic regular and commutes with `x ∈ T(F)`. -/
+`T(F)` is dense in `T`), which is then elliptic regular and commutes with `x ∈ T(F)`.  This equivalence with BP's definition
+is background that is not formalized here. -/
 def IsEllipticSS (x : ↥d.G) : Prop :=
   IsSS F ((x : d.ambientˣ) : d.ambient) ∧
     ∃ y ∈ ellipticRegularSet d.G d.lie d.AG, x * y = y * x
@@ -73,7 +74,8 @@ theorem exists_isOpen_mem_forall_eq_conj_mul {g x : ↥d.G}
   exact ⟨Ω, hΩo, hg, hΩeq⟩
 
 /-- **The semisimple part of a point of the closure of the elliptic regular set is elliptic**
-(BP Astérisque 418, §1.1, p. 13): if
+(BP Astérisque 418, §1.7, pp. 31–32, where the set of elliptic conjugacy classes is closed; the
+definition of elliptic is §1.1, p. 13): if
 `g = x e^N` is the Jordan decomposition of `g ∈ cl(G(F)_ell,reg)` (`x` semisimple, `N ∈ 𝔤_x`
 nilpotent), then `x` is elliptic.  The open set of `exists_isOpen_mem_forall_eq_conj_mul` contains
 `g`, hence an elliptic regular `y = k (x z) k⁻¹` with `z` commuting with `x`; then
