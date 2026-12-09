@@ -246,8 +246,9 @@ Write `P ∩ G_x = M_x U_x` with `M_x` the centralizer of a cocharacter `λ` of 
 `λ(t) p λ(t)⁻¹` and `λ(t) (p u) λ(t)⁻¹` tend to `m`; a closed invariant set containing `p` or
 `p u` contains `m`, and an open invariant set containing `m` contains `p` and `p u`.  This is the
 fact of BP p. 108 that multiplication by an invariant function preserves strong cuspidality, read
-there off the form `∫ f(u⁻¹ m u) du` of `f^P`.  Here `hsat` is a hypothesis; it is not derived in
-this file. -/
+there off the form `∫ f(u⁻¹ m u) du` of `f^P`.  Here `hsat` is a hypothesis; it is derived for
+every good domain in `TraceFormula/GxSaturation.lean`
+(`isGxStronglyCuspidal_indicator_prodFn_of_isGoodDomain`). -/
 theorem isGxStronglyCuspidal_indicator_prodFn (d : GGPData F) {x : ↥(GSpin d.QW)}
     (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
     (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))

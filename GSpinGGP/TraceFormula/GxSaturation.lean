@@ -256,6 +256,32 @@ theorem _root_.GSpinGGP.IsGoodDomain.mul_mem_iff_of_mem_whittU [IsUltrametricDis
 
 end Saturation
 
+/-! ## 5. Strong cuspidality of `1_{Ω_x} · (f' ⊗ f₁ ⊗ f₂)` for good domains -/
+
+section Corollary
+
+variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
+
+/-- **`1_{Ω_x} · (f' ⊗ f₁ ⊗ f₂)` is strongly cuspidal on `G_x(F)` for every good domain `Ω_x`**
+at `diag x`: `isGxStronglyCuspidal_indicator_prodFn` with its saturation hypothesis supplied by
+`IsGoodDomain.mul_mem_iff_of_mem_whittU`. -/
+theorem isGxStronglyCuspidal_indicator_prodFn_of_isGoodDomain (d : GGPData F)
+    {x : ↥(GSpin d.QW)} (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
+    (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+    {Ωx : Set ↥d.G} (hgood : IsGoodDomain d.G d.lie (d.diag x) Ωx)
+    {χ' : CentralCharOn (d.restrictFix x hx)} {χW χV : Fˣ →* Circle}
+    (hχ : ∀ c₁ c₂ : Fˣ, χ'.toHom ⟨(d.restrictFix x hx).scalarPair c₁ c₂,
+      (d.restrictFix x hx).scalarPair_mem_AG c₁ c₂⟩ = χW c₁ * χV c₂)
+    {f' : ↥(d.restrictFix x hx).G → ℂ} {f₁ f₂ : ↥(d.torusOf x) → ℂ}
+    (hf' : f' ∈ ScuspTestFn (d.restrictFix x hx) χ') (h₁ : f₁ ∈ d.TxScuspTestFn x χW)
+    (h₂ : f₂ ∈ d.TxScuspTestFn x χV)
+    (hφc : HasCompactSupport (Ωx.indicator (d.prodFn hx f' f₁ f₂))) :
+    d.IsGxStronglyCuspidal x (Ωx.indicator (d.prodFn hx f' f₁ f₂)) :=
+  isGxStronglyCuspidal_indicator_prodFn d hx hxss hgood
+    (hgood.mul_mem_iff_of_mem_whittU hx hxss) hχ hf' h₁ h₂ hφc
+
+end Corollary
+
 end GGPData
 
 end GSpinGGP
