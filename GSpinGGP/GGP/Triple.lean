@@ -919,20 +919,24 @@ theorem detIm_zero {K : Type*} [Field K] [Module K V] : detIm (0 : V →ₗ[K] V
   exact LinearMap.det_eq_one_of_subsingleton _
 
 omit [NontriviallyNormedField F] [PAdicField F] in
+/-- `e(Im f) = Im(e f e⁻¹)` for a linear automorphism `e`. -/
+theorem range_conj_eq_map {K : Type*} [Field K] [Module K V] (f : V →ₗ[K] V) (e : V ≃ₗ[K] V) :
+    (LinearMap.range f).map (e : V →ₗ[K] V) =
+      LinearMap.range ((e : V →ₗ[K] V) ∘ₗ f ∘ₗ (e.symm : V →ₗ[K] V)) := by
+  ext u
+  simp only [Submodule.mem_map, LinearMap.mem_range, LinearMap.coe_comp, LinearEquiv.coe_coe,
+    Function.comp_apply]
+  constructor
+  · rintro ⟨_, ⟨w, rfl⟩, rfl⟩
+    exact ⟨e w, by simp⟩
+  · rintro ⟨w, rfl⟩
+    exact ⟨_, ⟨e.symm w, rfl⟩, rfl⟩
+
+omit [NontriviallyNormedField F] [PAdicField F] in
 /-- `detIm` is invariant under conjugation by a linear automorphism. -/
 theorem detIm_conj {K : Type*} [Field K] [Module K V] (f : V →ₗ[K] V) (e : V ≃ₗ[K] V) :
     detIm ((e : V →ₗ[K] V) ∘ₗ f ∘ₗ (e.symm : V →ₗ[K] V)) = detIm f := by
-  have hr : (LinearMap.range f).map (e : V →ₗ[K] V) =
-      LinearMap.range ((e : V →ₗ[K] V) ∘ₗ f ∘ₗ (e.symm : V →ₗ[K] V)) := by
-    ext u
-    simp only [Submodule.mem_map, LinearMap.mem_range, LinearMap.coe_comp, LinearEquiv.coe_coe,
-      Function.comp_apply]
-    constructor
-    · rintro ⟨_, ⟨w, rfl⟩, rfl⟩
-      exact ⟨e w, by simp⟩
-    · rintro ⟨w, rfl⟩
-      exact ⟨_, ⟨e.symm w, rfl⟩, rfl⟩
-  let φ := e.ofSubmodules _ _ hr
+  let φ := e.ofSubmodules _ _ (range_conj_eq_map f e)
   unfold detIm
   rw [← LinearMap.det_conj _ φ]
   congr 1

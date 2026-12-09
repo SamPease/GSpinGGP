@@ -7,6 +7,7 @@ import Mathlib
 /-!
 # Transport of centralizers and normalizers along group isomorphisms
 
+* `Subgroup.map_conj_inv_map_conj`: `g⁻¹ (g T g⁻¹) g = T`;
 * `Subgroup.map_equiv_centralizer_eq`: the image of a centralizer under an isomorphism is the
   centralizer of the image (the centralizer analogue of `Subgroup.map_equiv_normalizer_eq`);
 * `Subgroup.relIndex_centralizer_normalizer_map_equiv`: the index `|N_G(S) : Z_G(S)|` is invariant
@@ -22,6 +23,14 @@ import Mathlib
 namespace GSpinGGP
 
 variable {G G' : Type*} [Group G] [Group G']
+
+/-- `g⁻¹ (g T g⁻¹) g = T`. -/
+theorem _root_.Subgroup.map_conj_inv_map_conj (T : Subgroup G) (g : G) :
+    (T.map (MulAut.conj g).toMonoidHom).map (MulAut.conj g⁻¹).toMonoidHom = T := by
+  rw [Subgroup.map_map]
+  convert Subgroup.map_id T
+  ext t
+  simp [mul_assoc]
 
 /-- The image of the centralizer under an isomorphism is the centralizer of the image. -/
 theorem _root_.Subgroup.map_equiv_centralizer_eq (s : Set G) (e : G ≃* G') :

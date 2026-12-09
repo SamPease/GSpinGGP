@@ -70,6 +70,8 @@ import GSpinGGP.Foundations.SmoothRepresentations
 import GSpinGGP.Foundations.CharacterIndependence
 import GSpinGGP.Foundations.UnitarySchur
 import GSpinGGP.Foundations.GSpin
+import GSpinGGP.Foundations.WittIndexBound
+import GSpinGGP.Foundations.SoProdCharpoly
 import GSpinGGP.Foundations.IsometryConj
 import GSpinGGP.Foundations.IsotropicFlagMap
 import GSpinGGP.Foundations.HypPlane
@@ -550,3 +552,6 @@ import GSpinGGP.Foundations.IsotropicChain
 import GSpinGGP.GGP.FlagBlock
 import GSpinGGP.TraceFormula.GxParabolic
 import GSpinGGP.TraceFormula.GxScuspProdFn
+import GSpinGGP.TraceFormula.SOLieGeomCompare
+import GSpinGGP.TraceFormula.SOLieGeomLimit
+import GSpinGGP.TraceFormula.SOLieGeomSum
