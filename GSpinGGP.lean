@@ -447,6 +447,7 @@ import GSpinGGP.TraceFormula.DiagNbhdSupport
 import GSpinGGP.TraceFormula.DiagNbhdLevi
 import GSpinGGP.TraceFormula.HDescent
 import GSpinGGP.TraceFormula.HDescentLie
+import GSpinGGP.TraceFormula.HDescentTop
 import GSpinGGP.TraceFormula.DiagNbhdScalar
 import GSpinGGP.TraceFormula.DiagNbhdSign
 import GSpinGGP.TraceFormula.DiagNbhdSignCore
