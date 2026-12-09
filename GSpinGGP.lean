@@ -14,6 +14,7 @@ import GSpinGGP.Foundations.CharpolyContinuous
 import GSpinGGP.Foundations.CharpolyLimit
 import GSpinGGP.Foundations.SubgroupTransport
 import GSpinGGP.Foundations.CayleyTransform
+import GSpinGGP.Foundations.SkewSemisimple
 import GSpinGGP.Foundations.JHatTranslate
 import GSpinGGP.Foundations.LieEquivAd
 import GSpinGGP.Foundations.CentralizerIso
