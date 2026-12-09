@@ -22,6 +22,37 @@ attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativ
 
 namespace GSpinGGP
 
+section Isometry
+
+variable {K : Type*} [Field K] [Invertible (2 : K)]
+  {U U' : Type*} [AddCommGroup U] [Module K U] [AddCommGroup U'] [Module K U']
+  {Q : QuadraticForm K U} {Q' : QuadraticForm K U'} (e : Q.IsometryEquiv Q')
+
+omit [Invertible (2 : K)] in
+theorem LuoDatum.mem_SOu_iff {u : (Module.End K U)ˣ} :
+    u ∈ LuoDatum.SOu Q ↔
+      (∀ x, Q ((u : Module.End K U) x) = Q x) ∧ LinearMap.det (u : Module.End K U) = 1 :=
+  Iff.rfl
+
+/-- Conjugation by an isometry `e : (U, Q) ≅ (U', Q')` matches `SO(Q)` with `SO(Q')`. -/
+theorem conjAlgEquiv_mem_SOu_iff [FiniteDimensional K U]
+    {u : (Module.End K U)ˣ} {v : (Module.End K U')ˣ}
+    (h : (v : Module.End K U') = e.toLinearEquiv.conjAlgEquiv K (u : Module.End K U)) :
+    v ∈ LuoDatum.SOu Q' ↔ u ∈ LuoDatum.SOu Q := by
+  rw [LuoDatum.mem_SOu_iff, LuoDatum.mem_SOu_iff, h, LinearEquiv.conjAlgEquiv_apply,
+    LinearMap.det_conj]
+  refine and_congr_left fun _ => ⟨fun H x => ?_, fun H y => ?_⟩
+  · have := H (e x)
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at this
+    rwa [show e.toLinearEquiv.symm (e x) = x from e.symm_apply_apply x,
+      show Q' (e.toLinearEquiv _) = Q _ from e.map_app _, e.map_app] at this
+  · simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+    rw [show Q' (e.toLinearEquiv _) = Q _ from e.map_app _, H]
+    conv_rhs => rw [← e.apply_symm_apply y]
+    exact (e.map_app _).symm
+
+end Isometry
+
 namespace LuoDatum
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F] (L : LuoDatum F)
@@ -59,6 +90,14 @@ theorem isOpen_setOf_isRegularSS_lieCentralizer_soV {X : L.EndV} (hX : X ∈ L.s
     IsOpen {Z : ↥(lieCentralizer L.soV X) | IsRegularSS (lieCentralizer L.soV X) (Z : L.EndV)} :=
   isOpen_setOf_isRegularSS_lieCentralizer_of_skew L.isNondeg_QV L.endVAlgEquiv
     L.mem_soV_iff_isSkewAdjoint hX hss
+
+/-- **A regular semisimple element exists in `so(W)`** (`exists_isRegularSS_of_skew`). -/
+theorem exists_isRegularSS_soW : ∃ X ∈ L.soW, IsRegularSS L.soW X :=
+  exists_isRegularSS_of_skew L.nondeg L.endWAlgEquiv L.mem_soW_iff_isSkewAdjoint
+
+/-- **A regular semisimple element exists in `so(V)`** (`exists_isRegularSS_of_skew`). -/
+theorem exists_isRegularSS_soV : ∃ X ∈ L.soV, IsRegularSS L.soV X :=
+  exists_isRegularSS_of_skew L.isNondeg_QV L.endVAlgEquiv L.mem_soV_iff_isSkewAdjoint
 
 end LuoDatum
 

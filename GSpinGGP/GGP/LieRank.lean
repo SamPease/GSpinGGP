@@ -2,6 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import Mathlib.LinearAlgebra.Semisimple
 import GSpinGGP.Foundations.SemisimpleRank
 import GSpinGGP.Literature.NilpotentOrbits
 
@@ -119,16 +120,73 @@ end LowerBound
 
 variable {K : Type*} [Field K] [Invertible (2 : K)] [CharZero K]
 
-/-- **A skew endomorphism with small centralizer**: every nondegenerate `V` of dimension `n` has
-a `b`-skew `Z` (i.e. `Z ∈ so(V) = soCent Q 1`) with `dim so(V)_Z ≤ ⌊n/2⌋`. -/
-theorem exists_skew_finrank_soCent_le (n : ℕ) : ∀ {V : Type u} [AddCommGroup V] [Module K V]
-    [FiniteDimensional K V] (Q : QuadraticForm K V), finrank K V = n → IsNondeg Q →
-    ∃ Z : Module.End K V, Z ∈ soCent Q 1 ∧ finrank K (soCent Q Z) ≤ n / 2 := by
+/-- An endomorphism that is semisimple on two invariant subspaces whose join is `⊤` is
+semisimple. -/
+private theorem isSemisimple_of_sup_eq_top {K : Type*} [Field K] {V : Type*} [AddCommGroup V]
+    [Module K V] {f : Module.End K V} {P P' : Submodule K V}
+    (hP : ∀ x ∈ P, f x ∈ P) (hP' : ∀ x ∈ P', f x ∈ P')
+    (htop : P ⊔ P' = ⊤) (hfP : Module.End.IsSemisimple (f.restrict hP))
+    (hfP' : Module.End.IsSemisimple (f.restrict hP')) : f.IsSemisimple := by
+  open Polynomial in
+  have hPi : P ∈ Module.End.invtSubmodule ((Algebra.lsmul K K V) f) :=
+    (Module.End.mem_invtSubmodule _).mpr hP
+  have hP'i : P' ∈ Module.End.invtSubmodule ((Algebra.lsmul K K V) f) :=
+    (Module.End.mem_invtSubmodule _).mpr hP'
+  have : IsSemisimpleModule K[X] (Module.AEval K (↥P)
+      (LinearMap.restrict ((Algebra.lsmul K K V) f) hPi)) := hfP
+  have : IsSemisimpleModule K[X] (Module.AEval K (↥P')
+      (LinearMap.restrict ((Algebra.lsmul K K V) f) hP'i)) := hfP'
+  have h1 : IsSemisimpleModule K[X] (Module.AEval.mapSubmodule K V f ⟨P, hPi⟩) :=
+    IsSemisimpleModule.congr (Module.AEval.restrict_equiv_mapSubmodule f P hPi).symm
+  have h2 : IsSemisimpleModule K[X] (Module.AEval.mapSubmodule K V f ⟨P', hP'i⟩) :=
+    IsSemisimpleModule.congr (Module.AEval.restrict_equiv_mapSubmodule f P' hP'i).symm
+  have hsup : IsSemisimpleModule K[X]
+      ↥(Module.AEval.mapSubmodule K V f ⟨P, hPi⟩ ⊔ Module.AEval.mapSubmodule K V f ⟨P', hP'i⟩) :=
+    IsSemisimpleModule.sup h1 h2
+  have heq : Module.AEval.mapSubmodule K V f ⟨P, hPi⟩ ⊔
+      Module.AEval.mapSubmodule K V f ⟨P', hP'i⟩ = ⊤ := by
+    rw [← map_sup]
+    have : (⟨P, hPi⟩ ⊔ ⟨P', hP'i⟩ : Module.End.invtSubmodule ((Algebra.lsmul K K V) f)) = ⊤ :=
+      Subtype.ext htop
+    rw [this, map_top]
+  rw [heq] at hsup
+  exact IsSemisimpleModule.congr (M := ↥(⊤ : Submodule K[X] (Module.AEval' f)))
+    Submodule.topEquiv.symm
+
+/-- An endomorphism whose square is a nonzero scalar is semisimple in characteristic `≠ 2`
+(`X² − d` is separable). -/
+private theorem isSemisimple_of_sq_eq_smul {K : Type*} [Field K] [Invertible (2 : K)]
+    {V : Type*} [AddCommGroup V] [Module K V] {f : Module.End K V} {d : K} (hd : d ≠ 0)
+    (hf : ∀ v, f (f v) = d • v) : f.IsSemisimple := by
+  open Polynomial in
+  refine Module.End.isSemisimple_of_squarefree_aeval_eq_zero (p := X ^ 2 - C d) ?_ ?_
+  · refine Polynomial.Separable.squarefree ?_
+    rw [Polynomial.Separable]
+    have hderiv : Polynomial.derivative (X ^ 2 - C d) = C (2 : K) * X := by
+      simp [show (2 : K) = 1 + 1 from one_add_one_eq_two.symm]
+    rw [hderiv]
+    refine ⟨C (-d⁻¹), C ((2 * d)⁻¹) * X, ?_⟩
+    have h2 : (2 : K) ≠ 0 := Invertible.ne_zero (2 : K)
+    calc C (-d⁻¹) * (X ^ 2 - C d) + C ((2 * d)⁻¹) * X * (C (2 : K) * X)
+        = C (-d⁻¹ + (2 * d)⁻¹ * 2) * X ^ 2 + C (d⁻¹ * d) := by
+            simp only [map_add, map_mul, map_neg]; ring
+      _ = 1 := by
+            rw [show -d⁻¹ + (2 * d)⁻¹ * 2 = 0 by field_simp; ring,
+              inv_mul_cancel₀ hd, map_zero, zero_mul, zero_add, map_one]
+  · refine LinearMap.ext fun v => ?_
+    simp [map_sub, Polynomial.aeval_X, Polynomial.aeval_C, sq, mul_apply_eq_comp, hf v]
+
+/-- **A semisimple skew endomorphism with small centralizer**: every nondegenerate `V` of
+dimension `n` has a semisimple `b`-skew `Z` (i.e. `Z ∈ so(V) = soCent Q 1`) with
+`dim so(V)_Z ≤ ⌊n/2⌋`. -/
+theorem exists_isSemisimple_skew_finrank_soCent_le (n : ℕ) : ∀ {V : Type u} [AddCommGroup V]
+    [Module K V] [FiniteDimensional K V] (Q : QuadraticForm K V), finrank K V = n → IsNondeg Q →
+    ∃ Z : Module.End K V, Z ∈ soCent Q 1 ∧ Z.IsSemisimple ∧ finrank K (soCent Q Z) ≤ n / 2 := by
   induction n using Nat.strong_induction_on with
   | _ n ih =>
   intro V _ _ _ Q hn hQ
   by_cases hn2 : n < 2
-  · refine ⟨0, zero_mem _, ?_⟩
+  · refine ⟨0, zero_mem _, Module.End.isSemisimple_zero, ?_⟩
     rw [soCent_of_scalar (c := 0) fun v => by simp, finrank_soCent_one_of_le_two hQ (by omega),
       hn]
   push Not at hn2
@@ -174,7 +232,7 @@ theorem exists_skew_finrank_soCent_le (n : ℕ) : ∀ {V : Type u} [AddCommGroup
     rwa [Matrix.range_cons_cons_empty a b ![], Fintype.card_fin] at this
   have hd := Submodule.finrank_add_eq_of_isCompl hcompl
   -- `Z'` on `P^⊥` by induction
-  obtain ⟨Z', hZ'so, hZ'⟩ := ih (finrank K P') (by omega) (Q.comp P'.subtype) rfl
+  obtain ⟨Z', hZ'so, hZ'ss, hZ'⟩ := ih (finrank K P') (by omega) (Q.comp P'.subtype) rfl
     (isNondeg_comp_subtype horth' hQ hcompl.symm)
   -- `J = wedge(a, b)`, with `J² = κ` on `P`
   set J := IsomCent.wedge (bform Q) a b
@@ -206,6 +264,9 @@ theorem exists_skew_finrank_soCent_le (n : ℕ) : ∀ {V : Type u} [AddCommGroup
       (Module.End.finite_hasEigenvalue (Z' * Z')).toFinset
     exact ⟨m, by simpa using hm⟩
   set c : K := (m : K) + 1
+  have hc0 : c ≠ 0 := by
+    have : ((m + 1 : ℕ) : K) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero m)
+    simpa [c] using this
   have hcJP : Set.MapsTo (c • J) P P := fun x hx => P.smul_mem c (hJP x hx)
   set Z := sumEnd hcompl ((c • J).restrict hcJP) Z'
   have hZP : ∀ x : P, Z x = c • J x := fun x => sumEnd_left hcompl _ _ x
@@ -218,7 +279,6 @@ theorem exists_skew_finrank_soCent_le (n : ℕ) : ∀ {V : Type u} [AddCommGroup
     have : (1 : Module.End K V).restrict h1P' = 1 := LinearMap.ext fun _ => rfl
     rw [this]
     exact hZ'so
-  refine ⟨Z, hZso, ?_⟩
   have hXU : Set.MapsTo Z P P := fun x hx => by
     rw [hZP ⟨x, hx⟩]; exact P.smul_mem c (hJP x hx)
   have hXU' : Set.MapsTo Z P' P' := fun x hx => by rw [hZP' ⟨x, hx⟩]; exact (Z' ⟨x, hx⟩).2
@@ -227,6 +287,14 @@ theorem exists_skew_finrank_soCent_le (n : ℕ) : ∀ {V : Type u} [AddCommGroup
     rw [hZP ⟨y, hy⟩, hZP ⟨_, P.smul_mem c (hJP y hy)⟩]
     simp only [map_smul, hJJ y hy, smul_smul]
     ring_nf
+  have hres : Z.restrict hXU' = Z' := LinearMap.ext fun x => Subtype.ext (hZP' x)
+  have hZss : Z.IsSemisimple := by
+    refine isSemisimple_of_sup_eq_top hXU hXU' hcompl.sup_eq_top ?_ ?_
+    · refine isSemisimple_of_sq_eq_smul (mul_ne_zero (pow_ne_zero 2 hc0) hκ) fun v => ?_
+      exact Subtype.ext (hZZ v.val v.property)
+    · rw [hres]
+      exact hZ'ss
+  refine ⟨Z, hZso, hZss, ?_⟩
   have hM : ∀ M ∈ soCent Q Z, Set.MapsTo M P P := by
     intro M hM x hx
     have hc : ∀ y, Z (M y) = M (Z y) := fun y =>
@@ -249,9 +317,16 @@ theorem exists_skew_finrank_soCent_le (n : ℕ) : ∀ {V : Type u} [AddCommGroup
           mem_soCent.2 ⟨(mem_soCent.1 hN).1, by rw [mul_one, one_mul]⟩
       _ = 1 := by
           rw [finrank_soCent_one_of_le_two (isNondeg_comp_subtype horth hQ hcompl) (by omega), hP2]
-  have hres : Z.restrict hXU' = Z' := LinearMap.ext fun x => Subtype.ext (hZP' x)
   rw [hres]
   omega
+
+/-- **A skew endomorphism with small centralizer**: every nondegenerate `V` of dimension `n` has
+a `b`-skew `Z` (i.e. `Z ∈ so(V) = soCent Q 1`) with `dim so(V)_Z ≤ ⌊n/2⌋`. -/
+theorem exists_skew_finrank_soCent_le (n : ℕ) : ∀ {V : Type u} [AddCommGroup V] [Module K V]
+    [FiniteDimensional K V] (Q : QuadraticForm K V), finrank K V = n → IsNondeg Q →
+    ∃ Z : Module.End K V, Z ∈ soCent Q 1 ∧ finrank K (soCent Q Z) ≤ n / 2 := fun Q hn hQ => by
+  obtain ⟨Z, hZ, -, hle⟩ := exists_isSemisimple_skew_finrank_soCent_le n Q hn hQ
+  exact ⟨Z, hZ, hle⟩
 
 section Rank
 
