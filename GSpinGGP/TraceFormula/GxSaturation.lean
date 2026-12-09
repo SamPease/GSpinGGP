@@ -240,7 +240,91 @@ theorem exists_tendsto_conj_whittB (d : GGPData F) (FW : IsotropicFlag d.QW)
 
 end Whitt
 
-/-! ## 5. Saturation in `G_x` -/
+/-! ## 5. Contraction of the parabolic subgroups of `T_x` -/
+
+section TxContraction
+
+variable {F : Type} [NontriviallyNormedField F] [LocalField F]
+variable {d : GGPData F} {x : ↥(GSpin d.QW)}
+
+/-- **A contractor of `T_x ∩ P_{F_W}` inside `T_x`**, for `x` semisimple and `F_W` an `x`-stable
+flag: some `c ∈ T_x(F)` has, for every `t ∈ (T_x ∩ P_{F_W})(F)`, `c^k (t v) c^{-k} → L` for all
+`v ∈ (T_x ∩ N_{F_W})(F)`, with `L` independent of `v`.  With `F''` the flag of the members
+`F_W ∩ W''_x` (elements of `T_x` are trivial on `W'_x`, so `T_x ∩ P_{F_W} ⊆ P_{F''}` and
+`T_x ∩ N_{F_W} ⊆ N_{F''}`), take a splitting of `F''` in which `W'_x` has weight `0` and `P(x)`
+preserves the weights (`hsplit`), the lift `T` of its cocharacter, and `c = T ^ dim C(W)`: `P(T)`
+commutes with `P(x)`, so `T x T⁻¹ = s x` with `s ^ dim C(W) = 1`, and `c` commutes with `x` and
+fixes `W'_x`. -/
+theorem exists_tendsto_conj_txParabolic
+    (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+    (hsplit : ∀ G : IsotropicFlag d.QW, x ∈ flagStab G →
+      (∀ w ∈ fixedSub x, ∀ z ∈ G.top, bform d.QW w z = 0) →
+      ∃ (ι : Type) (_ : Fintype ι) (_ : DecidableEq ι) (b : Basis ι F (Fin d.m → F))
+        (wt : ι → ℤ), IsFlagSplitting G b wt ∧ (∀ w ∈ fixedSub x, ∀ i, wt i ≠ 0 → b.repr w i = 0) ∧
+          ∀ i j, wt i ≠ wt j → b.repr (specP d.QW x (b j)) i = 0)
+    (Fl : IsotropicFlag d.QW) (hFl : x ∈ flagStab Fl) :
+    ∃ c : ↥(d.torusOf x), ∀ t ∈ d.txParabolic x Fl, ∃ L : ↥(d.torusOf x),
+      ∀ v ∈ d.txUnip x Fl, Tendsto (fun k : ℕ => c ^ k * (t * v) * (c ^ k)⁻¹) atTop (𝓝 L) := by
+  classical
+  -- the flag `F'' = F_W ∩ W''_x`
+  set s : Fin (Fl.len + 1) → Submodule F (Fin d.m → F) := fun i => Fl.sub i ⊓ movedSub x
+  have hs : Monotone s := fun _ _ h => inf_le_inf_right _ (Fl.strictMono.monotone h)
+  have h0 : s 0 = ⊥ := by simp [s, Fl.sub_zero]
+  have hiso : ∀ i, IsTotallyIsotropic d.QW (s i) := fun i v hv => Fl.isotropic i v hv.1
+  set G := IsotropicFlag.ofChain hs h0 hiso
+  have hMN := isCompl_fixedSub_movedSub_of_isSS x hss
+  have hsplitFl := flag_sub_split x hss hFl
+  have horthMN := fixedSub_orthogonal_movedSub x
+  have hstab : ∀ t ∈ d.torusOf x, t ∈ flagStab Fl → t ∈ flagStab G := fun t ht htF =>
+    (IsotropicFlag.mem_flagStab_ofChain_iff hs h0 hiso).2 fun i v hv =>
+      ⟨flagStab_mapsTo htF i hv.1, d.specP_mem_movedSub ht hv.2⟩
+  have hunip : ∀ v ∈ d.torusOf x, v ∈ flagUnip Fl → v ∈ flagUnip G := by
+    intro v hv hvF
+    have hbM : ∀ w ∈ fixedSub x, specP d.QW v w = w := fun w hw => hv.2 w hw
+    have hbN : ∀ w ∈ movedSub x, specP d.QW v w ∈ movedSub x := fun w hw =>
+      d.specP_mem_movedSub hv hw
+    have h1 := (mem_flagUnipSO_iff_of_fixes hMN hbM hbN horthMN hsplitFl).1
+      (flagUnip_le_flagUnipSO _ hvF)
+    have h2 := (isChainUnip_iff_of_fixes hMN hbM horthMN (fun _ => inf_le_right)
+      (le_top : movedSub x ≤ ⊤)).2 h1
+    refine (IsotropicFlag.mem_flagUnip_ofChain_iff hs h0 hiso).2
+      ⟨h2.1, h2.2.1, fun w hw => h2.2.2 w trivial fun y hy => ?_,
+        (mem_flagUnip_iff_flagUnipSO.1 hvF).2⟩
+    rw [bform_comm]; exact hw y hy
+  -- the splitting and the contractor `c = T ^ dim C(W)`
+  have hxG : x ∈ flagStab G := hstab x (d.self_mem_torusOf x) hFl
+  have hGtop : ∀ w ∈ fixedSub x, ∀ z ∈ G.top, bform d.QW w z = 0 := fun w hw z hz => by
+    rw [IsotropicFlag.ofChain_top] at hz
+    exact horthMN w hw z hz.2
+  obtain ⟨ι, _, _, b, wt, hsp, hW0, hhom⟩ := hsplit G hxG hGtop
+  obtain ⟨τ, hτ0, hτ1⟩ := NormedField.exists_norm_lt_one F
+  have hτ : τ ≠ 0 := norm_pos_iff.1 hτ0
+  obtain ⟨T, hT⟩ := hsp.exists_cochar_lift d.nondeg hτ
+  obtain ⟨σ, hσ⟩ := exists_mul_eq_scalarGSpin_mul_of_isHomog d.nondeg hT
+    (fun j i hij => hhom i j hij)
+  set N := finrank F (CliffordAlgebra d.QW)
+  have hcomm : T ^ N * x = x * T ^ N := pow_finrank_mul_eq_of_mul_eq_scalarGSpin_mul hσ
+  have hfix : ∀ w ∈ fixedSub x, specP d.QW (T ^ N) w = w := fun w hw => by
+    have := apply_of_isHomog (b := b) (wt := wt)
+      (E := (specP d.QW (T ^ N) : (Fin d.m → F) →ₗ[F] (Fin d.m → F)))
+      (c := fun k : ℤ => (τ ^ k) ^ N) (fun i => specP_pow_basis b hT N i)
+      (fun i hi => hW0 w hw i hi)
+    simpa using this
+  have hcT : T ^ N ∈ d.torusOf x :=
+    ⟨Subgroup.mem_centralizer_singleton_iff.2 hcomm, hfix⟩
+  refine ⟨⟨T ^ N, hcT⟩, fun t ht => ?_⟩
+  obtain ⟨L, hL⟩ := hsp.exists_tendsto_conj_pow d.nondeg hτ hτ1 hT
+    (hstab t t.property (mem_txParabolic.1 ht))
+  have hLT : L ∈ d.torusOf x := (isClosed_torusOf x).mem_of_tendsto (hL 1 (flagUnip G).one_mem)
+    (Eventually.of_forall fun k => by
+      have := ((⟨T ^ N, hcT⟩ : ↥(d.torusOf x)) ^ k * (t * 1) * (⟨T ^ N, hcT⟩ ^ k)⁻¹).property
+      simpa using this)
+  refine ⟨⟨L, hLT⟩, fun v hv => tendsto_subtype_rng.2 ?_⟩
+  simpa using hL v (hunip v v.property hv)
+
+end TxContraction
+
+/-! ## 6. Saturation in `G_x` -/
 
 section Saturation
 
