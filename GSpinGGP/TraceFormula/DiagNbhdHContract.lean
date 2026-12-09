@@ -7,9 +7,29 @@ import GSpinGGP.TraceFormula.ExpIntertwine
 import GSpinGGP.GGP.Contraction
 
 /-!
-# `Ω ∩ H(F) = (A_{G,H}(F) · (Ω_x ∩ H(F)))^{H(F)}` by contraction
+# `Ω ∩ H(F) = (A_{G,H}(F) · (Ω_x ∩ H(F)))^{H(F)}`
 
-(module docstring to be written)
+For `x ∈ GSpin(W)(F)`, a `G`-good domain `Ω_x` at `diag x` stable under `y ↦ diag(y_W)` and
+`Ω = A_G(F) · Ω_x^{G(F)}`, `AG_mul_conjSat_inter_H_eq` proves the identity
+`Ω ∩ H(F) = (A_{G,H}(F) · (Ω_x ∩ H(F)))^{H(F)}` of Beuzart-Plessis, Astérisque 418, p. 251 (stated
+there for `Ω_x` small, "by 11.1.2", (11.1.2) being on p. 234), when `W` is not a hyperbolic plane.
+The proof here differs from BP's (which passes through the spaces of semisimple classes and the
+complete invariance of `Ω ∩ H(F)`): it contracts `H(F)` onto its diagonal with a cocharacter of the
+flag `Z_•` lying in `G_x(F)`.
+
+* `lieH`: `𝔥 = Lie(H) = 𝔥⁰ ⊕ F·(1, 1)`, with the exponential and logarithm of `H(F)` near `1`
+  (`eventually_expA_mem_H_of_mem_lieH`, `eventually_mem_lieH_of_expA_mem`), `Ad H(F)`-stable
+  (`conj_mem_lieH`), and `η^H ≠ 0` where `η^G ≠ 0` (`descentJac_lieH_ne_zero`);
+* `eventually_mem_conjSat_inter_H`: `(Ω_x ∩ H(F))^{H(F)}` is a neighbourhood in `H(F)` of
+  `Ω_x ∩ H(F)` (the submersion (3.2.3)–(3.2.4) of BP p. 63 for `H`), and
+  `eventually_mem_AGH_mul_conjSat_inter_H`: `(A_{G,H}(F) (Ω_x ∩ H(F)))^{H(F)}` is open in `H(F)`;
+* `exists_cochar_commute_incl`: `T ∈ P_V` commuting with `GSpin(W)` with `T^k u T^{-k} → 1` on
+  `N`; so `t_k = (1, T^k) ∈ G_x(F)` normalizes `H(F)` (`inr_conj_mem_H`) and
+  `t_k g t_k⁻¹ → diag(g_W)` for `g ∈ H(F)` (`tendsto_inr_pow_conj`);
+* `AG_mul_conjSat_inter_H_eq`: the identity, for every `r`;
+* `mem_of_diag_fst_mem`: an element `g` of `H_x(F)` lies in `Ω_x` when `diag(g_W)` does, and
+  `mul_mem_of_fst_eq_one`: `Ω_x ∩ H(F)` is stable under right translation by the elements of
+  `H_x(F)` with trivial `W`-component.
 -/
 
 noncomputable section
@@ -96,7 +116,8 @@ theorem algebraMap_mem_lie (t : F) : algebraMap F d.ambient t ∈ d.lie := by
 
 variable [IsUltrametricDist F]
 
-/-- **`exp` maps `𝔥` near `0` into `H(F)`** (`eventually_expA_mem_G`, `mem_H_of_expA_of_sub_mem`). -/
+/-- **`exp` maps `𝔥` near `0` into `H(F)`** (`eventually_expA_mem_G`,
+`mem_H_of_expA_of_sub_mem`). -/
 theorem eventually_expA_mem_H_of_mem_lieH :
     ∀ᶠ Y in 𝓝 (0 : d.ambient), Y ∈ d.lieH →
       ∃ g ∈ d.H.map d.G.subtype, (g : d.ambient) = expA F Y := by
