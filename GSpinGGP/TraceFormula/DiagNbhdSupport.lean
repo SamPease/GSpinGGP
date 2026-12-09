@@ -92,16 +92,6 @@ private theorem centProd_scalarPair_mul (a₁ a₂ b₁ b₂ : Fˣ) (c' : ↥(d.
       group
   rw [e, map_mul, centProd_centProdKer, one_mul]
 
-/-- The first component of `centProd(g', t₁, t₂)` is `ι(g')_W t₁`. -/
-private theorem fst_centProd (g' : ↥(d.restrictFix x hx).G) (t₁ t₂ : ↥(d.torusOf x)) :
-    d.fst (d.centProd hx (g', (t₁, t₂))) = d.fst (d.fixEmbed hx g') * t₁ := by
-  rw [centProd_apply, map_mul, fst_pair]
-
-/-- The second component of `centProd(g', t₁, t₂)` is `ι(g')_V incl(t₂)`. -/
-private theorem snd_centProd (g' : ↥(d.restrictFix x hx).G) (t₁ t₂ : ↥(d.torusOf x)) :
-    d.snd (d.centProd hx (g', (t₁, t₂))) = d.snd (d.fixEmbed hx g') * d.incl t₂ := by
-  rw [centProd_apply, map_mul, snd_pair]
-
 section Support
 
 variable [IsUltrametricDist F] {N : Set ↥d.G} {N' : Set ↥(d.restrictFix x hx).G}
@@ -233,7 +223,7 @@ theorem IsDiagProductDomain.hasCompactSupport_indicator_prodFn
     have e : ‖((ψW' q' : Fˣ) : F)‖ * ‖((ψW'' u₁ : Fˣ) : F)‖ =
         ‖((ψW' c' : Fˣ) : F)‖ * ‖((a₁ * b₁ : Fˣ) : F)‖ ^ nW * ‖((ψW'' k₁ : Fˣ) : F)‖ := by
       refine eW.trans ?_
-      simp only [ψW', ψW'', MonoidHom.comp_apply, Subgroup.coe_subtype]
+      simp only [ψW', ψW'', MonoidHom.comp_apply, Subgroup.coe_subtype, fst_fixEmbed]
       ring
     exact bound_of_mul_eq (npos _) (npos _) (npos _) (npos _) e
       (le l1 u1) (le l3 v1) (le' l5 w2) (le' l7 z2) (le' l1 u2) (le' l3 v2) (le l5 w1)
@@ -249,7 +239,7 @@ theorem IsDiagProductDomain.hasCompactSupport_indicator_prodFn
     have e : ‖((ψV' q' : Fˣ) : F)‖ * ‖((ψV'' u₂ : Fˣ) : F)‖ =
         ‖((ψV' c' : Fˣ) : F)‖ * ‖((a₂ * b₂ : Fˣ) : F)‖ ^ nV * ‖((ψV'' k₂ : Fˣ) : F)‖ := by
       refine eV.trans ?_
-      simp only [ψV', ψV'', MonoidHom.comp_apply, Subgroup.coe_subtype]
+      simp only [ψV', ψV'', MonoidHom.comp_apply, Subgroup.coe_subtype, snd_fixEmbed]
       ring
     exact bound_of_mul_eq (npos _) (npos _) (npos _) (npos _) e
       (le l2 u1) (le l4 v1) (le' l6 w2) (le' l8 z2) (le' l2 u2) (le' l4 v2) (le l6 w1)

@@ -61,12 +61,6 @@ theorem add_mem_iff_of_split {Z : Submodule K V} (hZ : Z = (Z ⊓ M) ⊔ (Z ⊓ 
     have := hab; rw [add_right_inj] at this; exact this.symm
   exact ⟨ha.1, h2 ▸ hb.1⟩
 
-omit [Invertible (2 : K)] in
-include hMN in
-theorem exists_add_of_isCompl (v : V) : ∃ m ∈ M, ∃ n ∈ N, v = m + n := by
-  obtain ⟨m, hm, n, hn, h⟩ := Submodule.mem_sup.1 (hMN.sup_eq_top ▸ Submodule.mem_top (x := v))
-  exact ⟨m, hm, n, hn, h.symm⟩
-
 variable {a b : GSpin Q}
   (haM : ∀ v ∈ M, specP Q a v ∈ M) (haN : ∀ v ∈ N, specP Q a v = v)
   (hbM : ∀ v ∈ M, specP Q b v = v) (hbN : ∀ v ∈ N, specP Q b v ∈ N)
@@ -94,7 +88,7 @@ theorem mul_mem_flagStab_iff_of_block {Fl : IsotropicFlag Q}
     · rw [← specP_mul_of_mem_left hbM hv.2]; exact h i v hv.1
     · rw [← specP_mul_of_mem_right haN hbN hv.2]; exact h i v hv.1
   · rintro ⟨hA, hB⟩ i v hv
-    obtain ⟨m, hm, n, hn, rfl⟩ := exists_add_of_isCompl hMN v
+    obtain ⟨m, n, hm, hn, rfl⟩ := Submodule.codisjoint_iff_exists_add_eq.1 hMN.codisjoint v
     obtain ⟨hmZ, hnZ⟩ := (add_mem_iff_of_split hMN (hsplit i) hm hn).1 hv
     rw [map_add, specP_mul_of_mem_left hbM hm, specP_mul_of_mem_right haN hbN hn]
     exact add_mem (hA i m ⟨hmZ, hm⟩).1 (hB i n ⟨hnZ, hn⟩).1
@@ -118,7 +112,7 @@ theorem mul_mem_flagUnipSO_iff_of_block (horth : ∀ u ∈ M, ∀ w ∈ N, bform
     · rw [← specP_mul_of_mem_left hbM hv.2]; exact hgr i v hv.1
     · rw [← specP_mul_of_mem_left hbM hv]
       refine hor v fun y hy => ?_
-      obtain ⟨m, hm, n, hn, rfl⟩ := exists_add_of_isCompl hMN y
+      obtain ⟨m, n, hm, hn, rfl⟩ := Submodule.codisjoint_iff_exists_add_eq.1 hMN.codisjoint y
       obtain ⟨hmZ, -⟩ := (add_mem_iff_of_split hMN (hsplit _) hm hn).1 hy
       change bform Q (m + n) v = 0
       rw [map_add, LinearMap.add_apply, hsym m, hsym n, hvo m ⟨hmZ, hm⟩, horth v hv n hn,
@@ -126,19 +120,19 @@ theorem mul_mem_flagUnipSO_iff_of_block (horth : ∀ u ∈ M, ∀ w ∈ N, bform
     · rw [← specP_mul_of_mem_right haN hbN hv.2]; exact hgr i v hv.1
     · rw [← specP_mul_of_mem_right haN hbN hv]
       refine hor v fun y hy => ?_
-      obtain ⟨m, hm, n, hn, rfl⟩ := exists_add_of_isCompl hMN y
+      obtain ⟨m, n, hm, hn, rfl⟩ := Submodule.codisjoint_iff_exists_add_eq.1 hMN.codisjoint y
       obtain ⟨-, hnZ⟩ := (add_mem_iff_of_split hMN (hsplit _) hm hn).1 hy
       change bform Q (m + n) v = 0
       rw [map_add, LinearMap.add_apply, hsym m, hsym n, hvo n ⟨hnZ, hn⟩, hsym v,
         horth m hm v hv, zero_add]
   · rintro ⟨⟨hA, hgA, hoA⟩, ⟨hB, hgB, hoB⟩⟩
     refine ⟨⟨hA, hB⟩, fun i v hv => ?_, fun v hv => ?_⟩
-    · obtain ⟨m, hm, n, hn, rfl⟩ := exists_add_of_isCompl hMN v
+    · obtain ⟨m, n, hm, hn, rfl⟩ := Submodule.codisjoint_iff_exists_add_eq.1 hMN.codisjoint v
       obtain ⟨hmZ, hnZ⟩ := (add_mem_iff_of_split hMN (hsplit _) hm hn).1 hv
       rw [map_add, specP_mul_of_mem_left hbM hm, specP_mul_of_mem_right haN hbN hn,
         add_sub_add_comm]
       exact add_mem (hgA i m ⟨hmZ, hm⟩).1 (hgB i n ⟨hnZ, hn⟩).1
-    · obtain ⟨m, hm, n, hn, rfl⟩ := exists_add_of_isCompl hMN v
+    · obtain ⟨m, n, hm, hn, rfl⟩ := Submodule.codisjoint_iff_exists_add_eq.1 hMN.codisjoint v
       have hvo : ∀ y ∈ Fl.top, bform Q y (m + n) = 0 := fun y hy => hv y hy
       rw [map_add, specP_mul_of_mem_left hbM hm, specP_mul_of_mem_right haN hbN hn,
         add_sub_add_comm]
@@ -182,7 +176,7 @@ theorem isChainUnip_iff_of_fixes (horth : ∀ u ∈ M, ∀ w ∈ N, bform Q u w 
     IsChainUnip b S Y ↔ IsChainUnip b N Y := by
   refine and_congr_right fun _ => and_congr_right fun _ => ⟨fun h v hv hvo => h v (hNS hv) hvo,
     fun h v _ hvo => ?_⟩
-  obtain ⟨m, hm, n', hn', rfl⟩ := exists_add_of_isCompl hMN v
+  obtain ⟨m, n', hm, hn', rfl⟩ := Submodule.codisjoint_iff_exists_add_eq.1 hMN.codisjoint v
   have hn'o : ∀ y ∈ Y (Fin.last n), bform Q n' y = 0 := fun y hy => by
     have := hvo y hy
     rwa [map_add, LinearMap.add_apply, horth m hm y (hYN _ hy), zero_add] at this

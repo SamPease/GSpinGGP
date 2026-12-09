@@ -120,22 +120,8 @@ private theorem self_mem_torusOf_aux : x ∈ d.torusOf x :=
 /-- `W = W'_x ⊕ W''_x` for semisimple `x`. -/
 theorem isCompl_fixedSub_movedSub
     (hxss : IsSS F (((x : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) :
-    IsCompl (fixedSub x) (movedSub x) := by
-  have hxP := isSemisimple_specP_of_isSS d.QW x hxss
-  refine isCompl_ker_range_of_isSemisimple ?_
-  rw [← Module.End.one_eq_id, ← map_one (algebraMap F (Module.End F (Fin d.m → F)))]
-  exact Module.End.isSemisimple_sub_algebraMap_iff.2 hxP
-
-/-- `P(t)` preserves `W''_x = Im(P(x) − 1)` for `t ∈ T_x` (`t` commutes with `x`). -/
-theorem specP_mem_movedSub {t : ↥(GSpin d.QW)} (ht : t ∈ d.torusOf x) {v : Fin d.m → F}
-    (hv : v ∈ movedSub x) : specP d.QW t v ∈ movedSub x := by
-  obtain ⟨w, rfl⟩ := hv
-  refine ⟨specP d.QW t w, ?_⟩
-  have hc : specP d.QW t (specP d.QW x w) = specP d.QW x (specP d.QW t w) := by
-    have := congrArg (fun g => specP d.QW g w) (Subgroup.mem_centralizer_singleton_iff.1 ht.1)
-    simpa only [map_mul, mul_apply_eq_comp] using this
-  simp only [LinearMap.sub_apply, LinearMap.id_apply, LinearEquiv.coe_coe, map_sub]
-  rw [hc]
+    IsCompl (fixedSub x) (movedSub x) :=
+  isCompl_fixedSub_movedSub_of_isSS x hxss
 
 /-- **`t ∈ T_x` is semisimple once `P(t)` is semisimple on `W''_x`**, for semisimple `x`: `P(t)` is
 the identity on `W'_x`, and `W = W'_x ⊕ W''_x`. -/
@@ -160,23 +146,7 @@ theorem isSS_of_isSemisimple_restrict_movedSub
   exact isSS_of_isSemisimple_specP_baseChange d.nondeg _
     (IsomCent.isSemisimple_baseChange_algebraicClosure hEss)
 
-/-! ## The components of `centProd` -/
-
 variable (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
-
-/-- The `W`-component of `centProd (g', t₁, t₂)` is `μ_W(g'_W) · t₁`. -/
-theorem fst_centProd (g' : ↥(d.restrictFix x hx).G) (t₁ t₂ : ↥(d.torusOf x)) :
-    d.fst (d.centProd hx (g', (t₁, t₂))) =
-      GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg ((d.restrictFix x hx).fst g') *
-        (t₁ : ↥(GSpin d.QW)) := by
-  rw [centProd_apply, map_mul, fst_fixEmbed, fst_pair]
-
-/-- The `V`-component of `centProd (g', t₁, t₂)` is `μ_V(g'_V) · incl t₂`. -/
-theorem snd_centProd (g' : ↥(d.restrictFix x hx).G) (t₁ t₂ : ↥(d.torusOf x)) :
-    d.snd (d.centProd hx (g', (t₁, t₂))) =
-      GSpin.map (d.fixIsoV hx) (d.restrictFix x hx).nondeg_QV ((d.restrictFix x hx).snd g') *
-        d.incl (t₂ : ↥(GSpin d.QW)) := by
-  rw [centProd_apply, map_mul, snd_fixEmbed, snd_pair]
 
 /-! ## The `V`-torus component -/
 

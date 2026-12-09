@@ -33,6 +33,7 @@ example (d : GGPData F) {x : ↥(GSpin d.QW)}
     (hrc : ∃ K : Set ↥d.G, IsCompact K ∧ ∀ y ∈ Ωx, ∃ g : ↥d.G, g * d.diag x = d.diag x * g ∧
         ∃ k ∈ K, y = g * k * g⁻¹)
     (hsat : ∀ (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV), d.diag x ∈ d.whittB FW FV →
+      ¬ Subgroup.centralizer {d.diag x} ≤ d.whittB FW FV →
       ∀ p ∈ d.whittB FW FV ⊓ Subgroup.centralizer {d.diag x},
         ∀ u ∈ d.whittU FW FV ⊓ Subgroup.centralizer {d.diag x}, p * u ∈ Ωx ↔ p ∈ Ωx)
     {χ' : CentralCharOn (d.restrictFix x hx)} {χW χV : Fˣ →* Circle}

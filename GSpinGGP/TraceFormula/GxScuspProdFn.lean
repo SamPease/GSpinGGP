@@ -238,12 +238,22 @@ variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 group `G_x`), for `f' ∈ 𝒞_scusp(G'_x)`, `f₁`, `f₂` strongly cuspidal on `T_x(F)` with matching
 central characters, `Ω_x` a good domain at `diag x` and `1_{Ω_x} · prodFn f' f₁ f₂` compactly
 supported, provided `Ω_x` is saturated along the unipotent radicals (`hsat`).  This is the
-`hφsc` hypothesis of `bp_prop_5_7_1_diag` for `φ = 1_{Ω_x} · prodFn f' f₁ f₂`. -/
+`hφsc` hypothesis of `bp_prop_5_7_1_diag` for `φ = 1_{Ω_x} · prodFn f' f₁ f₂`.
+
+The saturation `hsat` holds for every good domain; open, closed and `G_x(F)`-invariant suffice.
+Write `P ∩ G_x = M_x U_x` with `M_x` the centralizer of a cocharacter `λ` of `G_x` contracting
+`U_x = U ∩ G_x`, and `p = m n` (`m ∈ M_x(F)`, `n ∈ U_x(F)`).  As `|t| → 0`, both
+`λ(t) p λ(t)⁻¹` and `λ(t) (p u) λ(t)⁻¹` tend to `m`; a closed invariant set containing `p` or
+`p u` contains `m`, and an open invariant set containing `m` contains `p` and `p u`.  This is the
+fact of BP p. 108 that multiplication by an invariant function preserves strong cuspidality, read
+there off the form `∫ f(u⁻¹ m u) du` of `f^P`.  Here `hsat` is a hypothesis; it is not derived in
+this file. -/
 theorem isGxStronglyCuspidal_indicator_prodFn (d : GGPData F) {x : ↥(GSpin d.QW)}
     (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
     (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
     {Ωx : Set ↥d.G} (hgood : IsGoodDomain d.G d.lie (d.diag x) Ωx)
     (hsat : ∀ (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV), d.diag x ∈ d.whittB FW FV →
+      ¬ Subgroup.centralizer {d.diag x} ≤ d.whittB FW FV →
       ∀ p ∈ d.whittB FW FV ⊓ Subgroup.centralizer {d.diag x},
         ∀ u ∈ d.whittU FW FV ⊓ Subgroup.centralizer {d.diag x}, p * u ∈ Ωx ↔ p ∈ Ωx)
     {χ' : CentralCharOn (d.restrictFix x hx)} {χW χV : Fˣ →* Circle}
@@ -259,7 +269,7 @@ theorem isGxStronglyCuspidal_indicator_prodFn (d : GGPData F) {x : ↥(GSpin d.Q
       (isLocallyConstant_indicator_prodFn_centralizer hxss hgood.isOpen hgood.isClosed hf'.2.1
         h₁.2.1 h₂.2.1 hχ hf'.1 h₁.1 h₂.1) hφc FW FV hp.2,
     integral_indicator_prodFn_eq_zero hxss hχ hf'.2.1 h₁.2.1 h₂.2.1 hf'.2.2.2 h₁.2.2.2 h₂.2.2.2
-      hP hnot hp (hsat FW FV hP p hp)⟩
+      hP hnot hp (hsat FW FV hP hnot p hp)⟩
 
 end Main
 
