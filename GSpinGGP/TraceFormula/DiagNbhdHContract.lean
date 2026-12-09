@@ -228,6 +228,138 @@ theorem eventually_mem_conjSat_inter_H {s : ↥d.G} {Ω : Set ↥d.G}
 
 end Open
 
+section Cochar
+
+variable {F : Type} [NontriviallyNormedField F] [LocalField F] (d : GGPData F)
+
+/-- **A cocharacter of the flag commuting with `GSpin(W)`** (Thesis §5.2: `GSpin(W)` lies in the
+Levi subgroup of `P_V`, whose split centre contracts `N`): there is `T ∈ P_V` commuting with
+`GSpin(W)` such that `T^k u T^{-k} → 1` for every `u ∈ N`.  `T` lifts the cocharacter
+`λ(τ) : bᵢ ↦ τ^{wtᵢ} bᵢ` (`0 < |τ| < 1`) of a splitting of the flag `Z_•` in which `W` has weight
+`0` (`exists_flagSplitting_of_orth`); `P(T)` fixes `W`, so conjugation by `T` fixes the image of
+`C(W)` in `C(V)`, which contains `GSpin(W)`. -/
+theorem exists_cochar_commute_incl :
+    ∃ T : GSpin d.QV, T ∈ flagStab d.flag ∧ (∀ a : GSpin d.QW, T * d.incl a = d.incl a * T) ∧
+      ∀ u ∈ d.N, Tendsto (fun k : ℕ => T ^ k * u * (T ^ k)⁻¹) atTop (𝓝 1) := by
+  classical
+  set Wt : Submodule F d.V := LinearMap.range (LinearMap.inl F (Fin d.m → F) d.Z) with hWtdef
+  have hWt : ∀ w ∈ Wt, w.2 = 0 := by rintro _ ⟨w, rfl⟩; rfl
+  have horth : ∀ w ∈ Wt, ∀ z ∈ d.flag.top, bform d.QV w z = 0 := by
+    intro w hw z hz
+    have hz1 : z.1 = 0 := (d.span_flag_le _ hz).1
+    simp [hz1, hWt w hw]
+  have hnd : ∀ w ∈ Wt, (∀ w' ∈ Wt, bform d.QV w w' = 0) → w = 0 := by
+    rintro _ ⟨w, rfl⟩ h
+    have hw : w = 0 := (isNondeg_iff d.QW).1 d.nondeg w fun w' => by
+      have := h _ ⟨w', rfl⟩
+      simpa [bform_prod] using this
+    simp [hw]
+  obtain ⟨n, _, _, b, wt, hs, hW0, -⟩ :=
+    exists_flagSplitting_of_orth d.nondeg_QV d.flag Wt horth hnd
+  obtain ⟨τ, hτ0, hτ1⟩ := NormedField.exists_norm_lt_one F
+  have hτ : τ ≠ 0 := norm_pos_iff.1 hτ0
+  obtain ⟨T, hT⟩ := hs.exists_cochar_lift d.nondeg_QV hτ
+  have hTc : (specP d.QV T : d.V →ₗ[F] d.V) = cochar b wt τ :=
+    b.ext fun i => by rw [cochar_basis]; exact hT i
+  have hrepr : ∀ v i, b.repr (specP d.QV T v) i = τ ^ wt i * b.repr v i := fun v i => by
+    have e : specP d.QV T v = cochar b wt τ v := congrArg (fun f : d.V →ₗ[F] d.V => f v) hTc
+    rw [e]
+    exact repr_cochar τ v i
+  -- `P(T)` fixes `W`
+  have hfix : ∀ w : Fin d.m → F, specP d.QV T (QuadraticMap.Isometry.inl d.QW d.QZ w) =
+      QuadraticMap.Isometry.inl d.QW d.QZ w := by
+    intro w
+    apply b.repr.injective
+    ext i
+    rw [hrepr]
+    by_cases hi : wt i = 0
+    · rw [hi, zpow_zero, one_mul]
+    · rw [show b.repr (QuadraticMap.Isometry.inl d.QW d.QZ w) i = 0 from hW0 _ ⟨w, rfl⟩ i hi,
+        mul_zero]
+  -- conjugation by `T` fixes the image of `C(W)`
+  have hconj : ∀ x : CliffordAlgebra d.QW,
+      gConj T (CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ) x) =
+        CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ) x := by
+    intro x
+    induction x using CliffordAlgebra.induction with
+    | algebraMap r => rw [AlgHom.commutes, gConj_algebraMap]
+    | ι w => rw [CliffordAlgebra.map_apply_ι, gConj_ι, hfix]
+    | mul x y hx hy => rw [map_mul, gConj_mul, hx, hy]
+    | add x y hx hy => rw [map_add, gConj_add, hx, hy]
+  refine ⟨T, ?_, fun a => ?_, fun u hu =>
+    tendsto_conj_pow_of_mem_flagUnip d.nondeg_QV hs hτ hτ1 hT hu⟩
+  · refine mem_flagStab_iff.2 fun i v hv => ?_
+    rw [d.flag.sub_eq_flagWt, hs.mem_flagWt_iff] at hv ⊢
+    intro j hj
+    rw [hrepr, hv j hj, mul_zero]
+  · have h := hconj ((a : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)
+    have e : (((d.incl a : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) =
+        CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ)
+          ((a : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) := by
+      rw [incl, GSpin.coe_map]
+    rw [← e] at h
+    apply Subtype.ext; apply Units.ext
+    simp only [Subgroup.coe_mul, Units.val_mul]
+    calc (((T : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) *
+          (((d.incl a : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV)
+        = gConj T (((d.incl a : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) *
+          (((T : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) := by
+          simp [gConj, mul_assoc]
+      _ = _ := by rw [h]
+
+/-- `g = diag(g_W) · (1, n)` with `n = nPart g` (Thesis §5.2). -/
+theorem diag_fst_mul_inr_nPart (g : ↥d.G) : d.diag (d.fst g) * d.inr (d.nPart g) = g := by
+  apply d.G_ext
+  · rw [map_mul, fst_diag]
+    exact mul_one _
+  · rw [map_mul, snd_diag, snd_inr, nPart, mul_inv_cancel_left]
+
+/-- `(1, S)` commutes with `diag(GSpin(W))` when `S` commutes with `GSpin(W)`. -/
+theorem inr_mul_diag {S : GSpin d.QV} (hS : ∀ a, S * d.incl a = d.incl a * S) (a : GSpin d.QW) :
+    d.inr S * d.diag a = d.diag a * d.inr S := by
+  apply d.G_ext
+  · rw [map_mul, map_mul, fst_diag]
+    exact (one_mul a).trans (mul_one a).symm
+  · rw [map_mul, map_mul, snd_diag, snd_inr]
+    exact hS a
+
+/-- Conjugation by `(1, S)`, for `S` commuting with `GSpin(W)`, fixes `g_W` and conjugates the
+`N`-part: `(1, S) g (1, S)⁻¹ = diag(g_W) · (1, S n S⁻¹)`. -/
+theorem inr_conj_eq {S : GSpin d.QV} (hS : ∀ a, S * d.incl a = d.incl a * S) (g : ↥d.G) :
+    d.inr S * g * (d.inr S)⁻¹ = d.diag (d.fst g) * d.inr (S * d.nPart g * S⁻¹) := by
+  conv_lhs => rw [← d.diag_fst_mul_inr_nPart g]
+  rw [← mul_assoc, d.inr_mul_diag hS, map_mul, map_mul, map_inv]
+  group
+
+/-- `(1, S)` normalizes `H(F)` for `S ∈ P_V` commuting with `GSpin(W)`. -/
+theorem inr_conj_mem_H {S : GSpin d.QV} (hSP : S ∈ flagStab d.flag)
+    (hS : ∀ a, S * d.incl a = d.incl a * S) {g : ↥d.G} (hg : g ∈ d.H) :
+    d.inr S * g * (d.inr S)⁻¹ ∈ d.H := by
+  rw [d.inr_conj_eq hS]
+  refine d.H.mul_mem (d.diag_mem_H _) ?_
+  show (d.incl 1)⁻¹ * (S * d.nPart g * S⁻¹) ∈ d.N
+  rw [map_one, inv_one, one_mul]
+  exact flagUnip_conj hSP hg
+
+/-- **Contraction of `H(F)` onto the diagonal**: for `T` as in `exists_cochar_commute_incl` and
+`g ∈ H(F)`, `(1, T^k) g (1, T^k)⁻¹ → diag(g_W)`. -/
+theorem tendsto_inr_pow_conj {T : GSpin d.QV} (hT : ∀ a, T * d.incl a = d.incl a * T)
+    (hN : ∀ u ∈ d.N, Tendsto (fun k : ℕ => T ^ k * u * (T ^ k)⁻¹) atTop (𝓝 1)) {g : ↥d.G}
+    (hg : g ∈ d.H) :
+    Tendsto (fun k : ℕ => d.inr (T ^ k) * g * (d.inr (T ^ k))⁻¹) atTop
+      (𝓝 (d.diag (d.fst g))) := by
+  have hTk : ∀ k : ℕ, ∀ a, T ^ k * d.incl a = d.incl a * T ^ k :=
+    fun k a => ((Commute.pow_left (hT a) k)).eq
+  simp_rw [d.inr_conj_eq (hTk _)]
+  have hc : Continuous fun y : GSpin d.QV => d.pair (1, y) :=
+    d.continuous_pair.comp (continuous_const.prodMk continuous_id)
+  have := ((hc.tendsto 1).comp (hN _ hg)).const_mul (d.diag (d.fst g))
+  have e : d.pair ((1 : GSpin d.QW), (1 : GSpin d.QV)) = 1 := map_one d.pair
+  rw [e, mul_one] at this
+  exact this
+
+end Cochar
+
 end GGPData
 
 end GSpinGGP

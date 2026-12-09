@@ -315,6 +315,28 @@ theorem exists_tendsto_conj_flagStab (hQ : IsNondeg Q) (F : IsotropicFlag Q) :
   subst this
   exact tendsto_subtype_rng.2 hTL
 
+/-- **`N_F` contracts to `1`**: if `T ∈ GSpin(V)` acts on a splitting basis of the flag by
+`bᵢ ↦ τ^{wtᵢ} bᵢ` with `0 < |τ| < 1`, then `T^k u T^{-k} → 1` in `GSpin(V)` for every `u ∈ N_F`
+(`u − 1` and `u⁻¹ − 1` have weight `≥ 1`, `sub_one_mem_wtFil_of_mem_flagUnip`). -/
+theorem tendsto_conj_pow_of_mem_flagUnip (hQ : IsNondeg Q) {F : IsotropicFlag Q} {n : Type*}
+    [Fintype n] {b : Basis n K V} {wt : n → ℤ} (hs : IsFlagSplitting F b wt) {τ : K}
+    (hτ0 : τ ≠ 0) (hτ : ‖τ‖ < 1) {T : GSpin Q} (hT : ∀ i, specP Q T (b i) = τ ^ wt i • b i)
+    {u : GSpin Q} (hu : u ∈ flagUnip F) :
+    Tendsto (fun k : ℕ => T ^ k * u * (T ^ k)⁻¹) atTop (𝓝 1) := by
+  set C := CliffordAlgebra Q
+  have : T2Space C := TauCeti.ModuleTopology.t2Space (Module.finBasis K C)
+  have hA := tendsto_gConj_pow_of_sub_mem_wtFil hs hτ0 hτ hT (c := 1)
+    (by simpa using sub_one_mem_wtFil_of_mem_flagUnip hQ hu)
+  have hB := tendsto_gConj_pow_of_sub_mem_wtFil hs hτ0 hτ hT (c := 1)
+    (by simpa using sub_one_mem_wtFil_of_mem_flagUnip hQ ((flagUnip F).inv_mem hu))
+  obtain ⟨L, hL, hTL⟩ := Units.exists_tendsto_of_tendsto_val_of_tendsto_inv
+    (f := fun k : ℕ => ((T ^ k * u * (T ^ k)⁻¹ : GSpin Q) : Cˣ)) (b := algebraMap K C 1)
+    (hA.congr fun k => by simp [gConj, mul_assoc])
+    (hB.congr fun k => by simp [gConj, mul_assoc])
+  have hL1 : L = 1 := Units.ext (by rw [hL, map_one]; rfl)
+  subst hL1
+  exact tendsto_subtype_rng.2 hTL
+
 end Limit
 
 end GSpinGGP
