@@ -206,7 +206,7 @@ as `s → 0⁺`.  The integrand is locally integrable (Waldspurger 2010 §7.9, p
 (`hasCompactSupport_cThetaW_lieTorusW`); `Δ` is bounded on its support, where it agrees with the
 continuous `|det(Y|_{(W''_T)^⊥})|_F`. -/
 theorem tendsto_integral_geomIntegrand_mul_deltaW_rpow (hW : ¬ IsHypPlane L.QW)
-    (hV : IsNondeg L.QV) (hV2 : ¬ IsHypPlane L.QV)
+    (hV2 : ¬ IsHypPlane L.QV)
     {μH : Measure ↥L.SOW} {fW θW : ↥L.soW → ℂ} (hfW : IsTestFn fW)
     (hθW : L.IsThetaFW1W ψ μH fW θW)
     {fV : ↥L.soV → ℂ} (hfV : L.IsVeryCuspidal fV) {μG : Measure ↥L.SOV}
@@ -217,7 +217,7 @@ theorem tendsto_integral_geomIntegrand_mul_deltaW_rpow (hW : ¬ IsHypPlane L.QW)
       (𝓝[>] 0) (𝓝 (∫ Y : ↥(L.lieTorusW T.1), L.geomIntegrand ψ θW θV T.1 Y ∂μ)) := by
   set g : ↥(L.lieTorusW T.1) → ℂ := fun Y => L.geomIntegrand ψ θW θV T.1 Y with hg
   have hloc : LocallyIntegrable g μ :=
-    waldspurger2010_7_9_locallyIntegrable L hV hV2 ψ θW hθW.1 fV hfV μG hμG θV hθV T μ
+    waldspurger2010_7_9_locallyIntegrable L L.isNondeg_QV hV2 ψ θW hθW.1 fV hfV μG hμG θV hθV T μ
   have hcs : HasCompactSupport g :=
     (L.hasCompactSupport_cThetaW_lieTorusW ψ hW hV2 hfW hθW T).mono fun Y hY h0 =>
       hY (by simp [hg, geomIntegrand, h0])
@@ -379,7 +379,7 @@ Waldspurger's `𝒯`, measures `ν(T) dY` on `𝔱_W(F)` and `ν((T, T ⊕ 1)) d
 `∫_{𝔱(F)} D^Ḡ(X)^{1/2} c_{θ_W ⊗ θ_V}(X) Δ(X)^{s − 1/2} dX →
 ∫_{𝔱_W(F)} c_{θ_W}(Y) c_{θ_V}(Y) D^H(Y) Δ(Y)^r dY` as `s → 0⁺`. -/
 theorem tendsto_integral_gammaIntegrand_diagU (hW : ¬ IsHypPlane L.QW)
-    (hV : IsNondeg L.QV) (hV2 : ¬ IsHypPlane L.QV)
+    (hV2 : ¬ IsHypPlane L.QV)
     {μH : Measure ↥L.SOW} {fW θW : ↥L.soW → ℂ} (hfW : IsTestFn fW)
     (hθW : L.IsThetaFW1W ψ μH fW θW)
     {fV : ↥L.soV → ℂ} (hfV : L.IsVeryCuspidal fV) {μG : Measure ↥L.SOV}
@@ -410,7 +410,7 @@ theorem tendsto_integral_gammaIntegrand_diagU (hW : ¬ IsHypPlane L.QW)
     exact integral_congr_ae (Eventually.of_forall fun Y =>
       L.gammaIntegrand_diagLie ψ hW hV2 hθW.1 hθV.1 T s Y)
   simp only [hint]
-  exact L.tendsto_integral_geomIntegrand_mul_deltaW_rpow ψ hW hV hV2 hfW hθW hfV hμG hθV T μW
+  exact L.tendsto_integral_geomIntegrand_mul_deltaW_rpow ψ hW hV2 hfW hθW hfV hμG hθV T μW
 
 end LuoLimit
 
