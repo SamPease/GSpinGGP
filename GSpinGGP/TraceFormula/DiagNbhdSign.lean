@@ -21,6 +21,9 @@ form of it and is auxiliary.
   `w ι(Ω') w⁻¹ ⊆ ι(Ω')`, and `ε v incl(Ω'') v⁻¹ ⊆ incl(Ω'')` for `v ∈ GSpin(V)(F)` with
   `v incl(x) v⁻¹ = ε incl(x)`.  `IsDiagSignDomain.isDiagSignStable`: then `centProdSet Ω' Ω''` is
   sign stable (for `w = (w₁, w₂)` the `W`-factor map is the one of `v = incl(w₁)`).
+* `IsDiagProductDomain.exists_isCompact`, `IsDiagProductDomain.finite_image_hcG(_left)`: `Ω_x` is
+  relatively compact modulo `G_x(F)`-conjugation, and `H_G` (resp. `H_{G'_x}` on `Ω'`) takes
+  finitely many values.
 * `IsDiagProductDomain.of_subset`: shrinking the factors of a product good domain to smaller
   invariant open and closed sets containing `1`, `x` gives a product good domain.
 
@@ -205,6 +208,61 @@ theorem IsDiagProductDomain.of_subset
   group
 
 end Shrink
+
+section Compact
+
+variable {F : Type} [NontriviallyNormedField F] [LocalField F] [IsUltrametricDist F]
+variable {d : GGPData F} {x : ↥(GSpin d.QW)} {hx : IsNondeg (d.QW.comp (fixedSub x).subtype)}
+variable {N : Set ↥d.G} {N' : Set ↥(d.restrictFix x hx).G} {N'' : Set ↥(d.torusOf x)}
+variable {Ω' : Set ↥(d.restrictFix x hx).G} {Ω'' : Set ↥(d.torusOf x)}
+
+/-- **`Ω_x` is relatively compact modulo `G_x(F)`-conjugation** (Beuzart-Plessis, Astérisque
+418, proof of Prop 11.6.1, p. 250): there is a compact `K ⊆ Ω_x` such that every point of `Ω_x`
+is conjugate into `K` by an element of the centralizer of `diag x`; `K` is the image of the
+compact sets of the factors. -/
+theorem IsDiagProductDomain.exists_isCompact
+    (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+    (h : d.IsDiagProductDomain hx N N' N'' Ω' Ω'') :
+    ∃ K ⊆ d.centProdSet hx Ω' Ω'', IsCompact K ∧ ∀ y ∈ d.centProdSet hx Ω' Ω'',
+      ∃ g : ↥d.G, g * d.diag x = d.diag x * g ∧ ∃ k ∈ K, y = g * k * g⁻¹ := by
+  obtain ⟨K', hK's, hK', hK'c⟩ := h.exists_isCompact_left
+  obtain ⟨K'', hK''s, hK'', hK''c⟩ := h.exists_isCompact_right
+  refine ⟨d.centProd hx '' (K' ×ˢ (K'' ×ˢ K'')),
+    image_mono (prod_mono hK's (prod_mono hK''s hK''s)),
+    (hK'.prod (hK''.prod hK'')).image (d.continuous_centProd hx), ?_⟩
+  rintro _ ⟨⟨g', t₁, t₂⟩, ⟨hg', ht₁, ht₂⟩, rfl⟩
+  obtain ⟨a, k', hk', e'⟩ := hK'c g' hg'
+  obtain ⟨s₁, k₁, hk₁, e₁⟩ := hK''c t₁ ht₁
+  obtain ⟨s₂, k₂, hk₂, e₂⟩ := hK''c t₂ ht₂
+  refine ⟨d.centProd hx (a, (s₁, s₂)), Subgroup.mem_centralizer_singleton_iff.mp
+      (by rw [← d.range_centProd hx hss]; exact ⟨_, rfl⟩),
+    d.centProd hx (k', (k₁, k₂)), ⟨_, ⟨hk', hk₁, hk₂⟩, rfl⟩, ?_⟩
+  have ep : ((g', (t₁, t₂)) : ↥(d.restrictFix x hx).G × (↥(d.torusOf x) × ↥(d.torusOf x))) =
+      (a, (s₁, s₂)) * (k', (k₁, k₂)) * (a, (s₁, s₂))⁻¹ := Prod.ext e' (Prod.ext e₁ e₂)
+  rw [ep, map_mul, map_mul, map_inv]
+
+/-- The invariant `H_{G'_x}` takes finitely many values on `Ω'` (it is conjugation invariant
+and locally constant, and `Ω'` is compact modulo conjugation). -/
+theorem IsDiagProductDomain.finite_image_hcG_left
+    (h : d.IsDiagProductDomain hx N N' N'' Ω' Ω'') : ((d.restrictFix x hx).hcG '' Ω').Finite := by
+  obtain ⟨K', -, hK', hK'c⟩ := h.exists_isCompact_left
+  refine ((d.restrictFix x hx).finite_image_hcG hK').subset ?_
+  rintro _ ⟨z, hz, rfl⟩
+  obtain ⟨g, k, hk, rfl⟩ := hK'c z hz
+  exact ⟨k, hk, by rw [map_mul, map_mul, map_inv, mul_inv_cancel_comm]⟩
+
+/-- The invariant `H_G` takes finitely many values on `Ω_x`. -/
+theorem IsDiagProductDomain.finite_image_hcG
+    (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+    (h : d.IsDiagProductDomain hx N N' N'' Ω' Ω'') :
+    (d.hcG '' d.centProdSet hx Ω' Ω'').Finite := by
+  obtain ⟨K, -, hK, hKc⟩ := h.exists_isCompact hss
+  refine (d.finite_image_hcG hK).subset ?_
+  rintro _ ⟨y, hy, rfl⟩
+  obtain ⟨g, -, k, hk, rfl⟩ := hKc y hy
+  exact ⟨k, hk, by rw [map_mul, map_mul, map_inv, mul_inv_cancel_comm]⟩
+
+end Compact
 
 section Stable
 
