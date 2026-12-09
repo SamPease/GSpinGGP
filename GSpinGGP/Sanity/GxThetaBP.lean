@@ -16,7 +16,9 @@ for `K` special and `φ ∈ C_c^∞(G(F))` strongly cuspidal it is `thetaF d φ 
 (`thetaGxBP_one_eq_thetaF`).  The proof transports the Weil measure `μ / d_c t` on `G_y(F)\G_1(F)`
 to `G_y(F)\G(F)` (`IsWeilMeasure.map`), where it is `orbQuotMeasure` (uniqueness), and compares
 the weights (`vMGx_eq_vM`).  So the definitions reduce to the ones of `G` where `G_x = G`, with
-the same sign, weight, measure and integrand.
+the same sign, weight, measure and integrand.  Strong cuspidality on `G_1` is strong cuspidality on
+`G` (`isGxStronglyCuspidal_one_iff`): `G_1 ⊄ whittB FW FV` is `IsProperFlagPair FW FV`, and
+`(U ∩ G_1)(F) ≅ U(F)` carries Haar measure to a positive multiple of Haar measure.
 
 The value is not vacuous there: `IsMx` presentations exist at every regular `y` (`exists_isMx`),
 and special `GoodK` exist for them (`exists_specialK`).

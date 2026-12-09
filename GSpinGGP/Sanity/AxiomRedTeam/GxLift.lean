@@ -57,7 +57,9 @@ an axiom), so they can only interact through `thetaF`, which the probe puts in o
 
 Not covered: `diag x` not central (the content of the axiom: a lift from a proper subgroup
 `G_x`, and the existence of `α` on the non-trivial quotient `G_x(F)\G(F)`); `IsSpecialVia` for the
-`K_x` of `GxThetaBPCheck.gxIwasawaKOne` on a datum with `M ≠ G`.
+`K_x` of `GxThetaBPCheck.gxIwasawaKOne` on a datum with `M ≠ G`; and (i) at `x = 1` for `K_x`
+other than those of `GxThetaBPCheck.gxIwasawaKOne` on a datum with `M ≠ G` (on the toy datum
+`M = G`, the weight is `1` and `η_1^G ≡ 1`, so every `K_x` gives the same value).
 -/
 
 noncomputable section
