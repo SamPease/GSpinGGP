@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.TraceFormula.TxHarmonic
 import GSpinGGP.TraceFormula.SpinorNorm
 import GSpinGGP.Foundations.HaarNormalQuotient
+import TauCeti.Topology.Bases
 
 /-!
 # The measure `dt / d_c a` on `T_x(F)/F^×` exists and is unique
@@ -59,10 +60,6 @@ theorem continuous_txScalarsMk : Continuous (d.txScalarsMk x) :=
 
 theorem finrank_cliffordAlgebra_ne_zero : Module.finrank F (CliffordAlgebra d.QW) ≠ 0 := by
   rw [finrank_cliffordAlgebra]; positivity
-
-instance secondCountableTopology_scalarsIn_torusOf :
-    SecondCountableTopology ↥(d.scalarsIn (d.torusOf x)) :=
-  Topology.IsEmbedding.subtypeVal.secondCountableTopology
 
 section Ultrametric
 
@@ -194,10 +191,10 @@ theorem isTxDcQuotient_txQuotMeasure : d.IsTxDcQuotient x (d.txQuotMeasure x) :=
 theorem txDcScale_spec : d.IsTxDcQuotient x (d.txDcScale x • Measure.haar) :=
   d.isTxDcQuotient_txQuotMeasure x
 
-/-- **Uniqueness of the constant**: if `c • Measure.haar` (`c ≠ ∞`) is the quotient of `dt` by
+/-- **Uniqueness of the constant**: if `c • Measure.haar` is the quotient of `dt` by
 `d_c a`, then `c = txDcScale`.  (`d_c a` is unique, and a test function `φ ≥ 0` with
 `∫ φ dt > 0` pins the constant.) -/
-theorem txDcScale_eq {c : ℝ≥0∞} (hc : c ≠ ⊤) (h : d.IsTxDcQuotient x (c • Measure.haar)) :
+theorem txDcScale_eq {c : ℝ≥0∞} (h : d.IsTxDcQuotient x (c • Measure.haar)) :
     d.txDcScale x = c := by
   obtain ⟨μ, hμ, hW⟩ := d.isTxDcQuotient_txQuotMeasure x
   obtain ⟨μ', hμ', hW'⟩ := h
@@ -216,6 +213,9 @@ theorem txDcScale_eq {c : ℝ≥0∞} (hc : c ≠ ⊤) (h : d.IsTxDcQuotient x (
     have := h1.symm.trans h2
     simp only [smul_eq_mul] at this
     exact mul_right_cancel₀ hI this
+  have hc : c ≠ ⊤ :=
+    (ENNReal.toReal_ne_zero.1
+      (e ▸ ENNReal.toReal_ne_zero.2 ⟨d.txDcScale_ne_zero x, d.txDcScale_ne_top x⟩)).2
   exact (ENNReal.toReal_eq_toReal_iff' (d.txDcScale_ne_top x) hc).1 e
 
 /-- **`txQuotMeasure` is the only Haar measure on `T_x(F)/F^×` that is the quotient of `dt` by
@@ -228,7 +228,7 @@ theorem txQuotMeasure_eq_of_isTxDcQuotient (m : Measure (d.TorusQuot (d.torusOf 
   set c : ℝ≥0∞ := (Measure.haarScalarFactor m Measure.haar : ℝ≥0∞)
   have e' : m = c • Measure.haar := by rw [e, ENNReal.smul_def]
   rw [e'] at h ⊢
-  rw [txQuotMeasure, d.txDcScale_eq x ENNReal.coe_ne_top h]
+  rw [txQuotMeasure, d.txDcScale_eq x h]
 
 end Ultrametric
 
