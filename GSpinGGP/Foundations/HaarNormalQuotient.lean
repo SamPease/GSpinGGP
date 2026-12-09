@@ -45,7 +45,7 @@ theorem _root_.TopologicalGroup.IsSES.ofIsOpenQuotientMap {B C : Type*} [Group B
     TopologicalGroup.IsSES N.subtype ψ where
   isClosedEmbedding := ⟨⟨Topology.IsInducing.subtypeVal, N.subtype_injective⟩, by simpa⟩
   isOpenQuotientMap := hψ
-  mulExact y := ⟨fun h => ⟨⟨y, (hker y).1 h⟩, rfl⟩, by rintro ⟨k, rfl⟩; exact (hker _).2 k.2⟩
+  mulExact y := ⟨fun h => ⟨⟨y, (hker y).1 h⟩, rfl⟩, by rintro ⟨k, rfl⟩; exact (hker _).2 k.prop⟩
 
 /-- **Weil's formula for a short exact sequence** `1 → A → B → C → 1` of locally compact groups:
 for Haar measures `μA` on `A` and `μB` on `B`, there is `c ∈ (0, ∞)` such that
