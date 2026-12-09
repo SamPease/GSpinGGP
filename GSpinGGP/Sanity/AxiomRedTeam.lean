@@ -20,6 +20,7 @@ import GSpinGGP.Sanity.AxiomRedTeam.HarishChandraXi
 import GSpinGGP.Sanity.AxiomRedTeam.SmoothRepresentations
 import GSpinGGP.Sanity.AxiomRedTeam.SmoothRepresentationsLevi
 import GSpinGGP.Sanity.AxiomRedTeam.WaldspurgerLie
+import GSpinGGP.Sanity.AxiomRedTeam.WaldspurgerLieLocInt
 import GSpinGGP.Sanity.AxiomRedTeam.WeylIntegration
 import GSpinGGP.Sanity.AxiomRedTeam.BPThetaF
 import GSpinGGP.Sanity.AxiomRedTeam.SpecialKIwasawa
@@ -128,6 +129,13 @@ the axiom it tests; the computations of germs at `toyD` use `exists_isSelfDual` 
   (`exists_thetaF_zero`); V for `dim V = 2`, every `μG` and test function `f`, witness
   `τ = μ_G(G) f`, given a self-dual measure on `so(V)` (`exists_thetaF_conclusion_aniso2`).
   Not covered: `dim V ≥ 3`.
+* `waldspurger2010_7_9_locallyIntegrable` (`AxiomRedTeam/WaldspurgerLieLocInt.lean`): V when
+  `𝔱(F)` is a point, every integrand (`locallyIntegrable_of_subsingleton_lieTorusW`); V for `f = 0`
+  and every `τ` representing the zero pairing, and for `θ = 0`, neither `W` nor `V` a hyperbolic
+  plane (`locallyIntegrable_geomIntegrand_f_zero`, `locallyIntegrable_geomIntegrand_theta_zero`);
+  C with `waldspurger2010_lemme_6_1_exists_thetaF` and `waldspurger2010_thm_7_9` at the smallest
+  Luo datum (`locallyIntegrable_with_thm_7_9_L0`); automation probe, shown live
+  (`automation_probe_locallyIntegrable`). Not covered: a nonzero torus with nonzero `θ` and `f`.
 * `jantzen_finrank_soCentMat_ge`: V for `n = 3` (`jantzen_ge_three`). Not covered: `n ≥ 4`.
 * `jantzen_regularNil_partition`: V for `n = 3`, `Φ` antidiagonal (`jantzen_partition_three`); C
   at `n = 4` with the previous axiom (`partition_four_via_axioms`). Not covered: `n ≥ 5`.
