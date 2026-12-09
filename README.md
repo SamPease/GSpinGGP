@@ -99,7 +99,9 @@ As of December 2026:
   formula for `θ_f`.
   That these axioms say what the sources say rests in part on two `sorry`s that are not on the path:
   `finite_parabolics` (so that the weight `v_M` in `θ_f` is not a junk value) and
-  `exists_isCompact_conj_mem` (convergence of the orbital integrals).
+  `exists_isCompact_conj_mem` (convergence of the orbital integrals). The same holds for
+  `bp_prop_5_7_1_diag`, not used by `local_ggp`, whose `thetaGxBP` uses the same weight and orbital
+  integrals.
   There are two classes.
   A *verbatim* axiom is a statement printed in its source, for the group the source treats,
   specialized (`bp_integrable_kernel_scusp`, `bp_thm_5_5_1_iv` and `weyl_integration_exists` are

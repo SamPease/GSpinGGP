@@ -272,8 +272,9 @@ the axiom it tests; the computations of germs at `toyD` use `exists_isSelfDual` 
   `T_x` nonabelian or `T_x(F)/F^×` not a point, nonzero `b`.
 * `bp_prop_5_7_1_diag` (`AxiomRedTeam/GxLift.lean`, lifts from `G_x = Z_G(diag x)` to `G`): the
   hypotheses hold together at `toyD`, `x = 1`, `Ω_x` a compact open subgroup, `φ = 0`
-  (`toyD_hyps`), so it is not vacuous; V at `x = 1`, `φ = 0` on every datum for every right
-  invariant Haar `μ`, the axiom's instance exactly (`bp_prop_5_7_1_diag_check_one_zero`); the
+  (`toyD_hyps`), so it is not vacuous; V at `diag x` central, `φ = 0` on every datum for every
+  right invariant Haar `μ`, the axiom's instance exactly (`bp_prop_5_7_1_diag_check_central_zero`,
+  `bp_prop_5_7_1_diag_check_one_zero`); the
   conclusion for `μ` gives it for `c μ` (`bp_prop_5_7_1_diag_smul_measure`); automation probes at
   `toyD`, alone and with the three axioms on `T_x` (`automation_probe`,
   `automation_probe_with_siblings`, live). Not covered: `x` not central, non-vacuity of the

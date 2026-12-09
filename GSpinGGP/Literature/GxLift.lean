@@ -54,7 +54,7 @@ conjugation.  Set `Ω = Ω_x^G`.  Then, there exists a linear map `S_scusp(Ω_x)
 * p. 63: "an open subset `Ω_x ⊆ G_x(F)` is `G`-good if and only if the following conditions are
   satisfied • `Ω_x` is completely `Z_G(x)(F)`-invariant; • for all `y ∈ Ω_x`, we have
   `η_x^G(y) ≠ 0`; • for all `g ∈ G(F)`, the intersection `g⁻¹ Ω_x g ∩ Ω_x` is nonempty if and only
-  if `g ∈ Z_G(x)(F)`", with (3.2.4) `η_x^G(y) = det(1 − Ad(y))|_{𝔤/𝔤_x}`, and "For every function
+  if `g ∈ Z_G(x)(F)`", with (3.2.4) `η_x^G(y) = |det(1 − Ad(y))|_{𝔤/𝔤_x}|`, and "For every function
   `f` on `Ω`, we will denote by `f_{x,Ω_x}` the function on `Ω_x` defined by
   `f_{x,Ω_x}(y) = η_x^G(y)^{1/2} f(y)`."
 * p. 31: "Closed invariant subsets are automatically completely `H(F)`-invariant."  P. 32: an
@@ -151,7 +151,7 @@ conjugation.  Set `Ω = Ω_x^G`.  Then, there exists a linear map `S_scusp(Ω_x)
    (p. 109) computed with `dg = Measure.haar` (`thetaF`, `thetaF_eq_thetaFBP`,
    `waldspurger2010_lemme_5_3`); `IsStronglyCuspidal d ft` is BP's strong cuspidality for
    `ft ∈ C_c^∞(G(F))` (`isStronglyCuspidal_iff_inline`).  `descentJac d.lie (diag x) y` is
-   `|η_x^G(y)|_F` (`descentJac`), so `√(descentJac) · thetaF d ft` is `(θ_{f̃})_{x,Ω_x}`.
+   `η_x^G(y)` (`descentJac`), so `√(descentJac) · thetaF d ft` is `(θ_{f̃})_{x,Ω_x}`.
 5. **`θ^{G_x}_φ = thetaGxBP L Kx μ φ`** at `y ∈ Ω_x ∩ G_reg(F)` with `L.IsMx y` (`L.M = M(y)`):
    * `G_y ⊆ G_x` (`hgood.commute_of_conj_mem`; also since `G_y` is abelian and contains
      `diag x`), and `y` is regular in `G_x`.

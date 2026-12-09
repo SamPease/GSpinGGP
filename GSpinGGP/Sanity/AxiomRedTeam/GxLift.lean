@@ -15,12 +15,12 @@ The axiom of `Literature/GxLift.lean` (Beuzart-Plessis Prop. 5.7.1 at `diag x`).
 * **`φ = 0`**: `0` is strongly cuspidal on `G_x` (`isGxStronglyCuspidal_zero`) and
   `θ^{G_x}_0 = 0` (`thetaGxBP_zero`), so `f̃ = 0` satisfies every clause on `f̃`; the only content
   left at `φ = 0` is the function `α` on `G_x(F)\G(F)` with `∫ α = 1`.
-* **(V) at `x = 1`, `φ = 0`, on every datum and for every Haar measure `μ`**
-  (`bp_prop_5_7_1_diag_check_one_zero`): `G_1 = G` (`centralizer_diag_one`), the quotient
-  `G_1(F)\G(F)` is a point, and `α` is the constant `1 / m(pt)` for the Weil measure `m` of
-  `Measure.haar` and `μ`.  The statement is the axiom's instance (`type_of%`), proved without the
-  axiom, under the extra hypothesis that `μ` is right invariant (true, as `G` is unimodular, but
-  not formalized for `G_x`).
+* **(V) at `diag x` central (e.g. `x = 1`), `φ = 0`, on every datum and for every Haar measure
+  `μ`** (`bp_prop_5_7_1_diag_check_central_zero`, `bp_prop_5_7_1_diag_check_one_zero`):
+  `G_x = G`, the quotient `G_x(F)\G(F)` is a point, and `α` is the constant `1 / m(pt)` for the
+  Weil measure `m` of `Measure.haar` and `μ`.  The statement is the axiom's instance
+  (`type_of%`), proved without the axiom, under the extra hypothesis that `μ` is right invariant
+  (true, as `G_x = G` is unimodular, but not formalized for `G_x`).
 * **`x = 1`, `φ ≠ 0`**: at the presentations `K_x = K` coming from an Iwasawa subgroup of `G`
   and `μ` the Haar measure of `G(F)` carried to `G_1(F)`, the right side of (i) is `θ_φ`
   (`GxThetaBPCheck.thetaGxBP_one_eq_thetaF`, in `Sanity/GxThetaBP.lean`).
@@ -43,11 +43,12 @@ Consistency with the axioms of `Literature/TxHarmonic.lean`: they concern the fa
 data of `G`; no statement links the two (the comparison of `thetaGxBP` with `gxThetaRead` is not
 an axiom), so they can only interact through `thetaF`, which the probe puts in one context.
 
-Not covered: `x` not central (the content of the axiom: a lift from a proper subgroup `G_x`, and
-the existence of `α` on the non-trivial quotient `G_x(F)\G(F)`); non-vacuity of the hypotheses of
-(i) (a regular `y` with `L.IsMx y` and a `K_x` with `IsSpecialVia`), in particular
-`IsSpecialVia` for the `K_x` of `GxThetaBPCheck.gxIwasawaKOne`; and (i) at `x = 1` for `K_x` other
-than those of `GxThetaBPCheck.gxIwasawaKOne`.
+Not covered: `diag x` not central (the content of the axiom: a lift from a proper subgroup
+`G_x`, and the existence of `α` on the non-trivial quotient `G_x(F)\G(F)`); non-vacuity of the
+hypotheses of (i) (a regular `y` with `L.IsMx y` and a `K_x` with `IsSpecialVia`; no instance is
+exhibited, which needs a reduced Levi datum and a special compact subgroup for `restrictFix`), in
+particular `IsSpecialVia` for the `K_x` of `GxThetaBPCheck.gxIwasawaKOne`; and (i) at `x = 1` for
+`K_x` other than those of `GxThetaBPCheck.gxIwasawaKOne`.
 -/
 
 noncomputable section
@@ -100,36 +101,46 @@ theorem isNondeg_fixedSub_one (d : GGPData F) :
 
 /-! ## (V) at `x = 1`, `φ = 0`, on every datum -/
 
-/-- The coset space `G_1(F)\G(F)` is a point. -/
-theorem subsingleton_cosetSpace_one (d : GGPData F) :
-    Subsingleton (CosetSpace (Subgroup.centralizer {d.diag 1}).subtype) := by
+/-- For `diag x` central, `G_x = G`. -/
+theorem mem_centralizer_of_central {d : GGPData F} {x : ↥(GSpin d.QW)}
+    (hcen : ∀ g : ↥d.G, g * d.diag x = d.diag x * g) (g : ↥d.G) :
+    g ∈ Subgroup.centralizer {d.diag x} := by
+  rw [Subgroup.mem_centralizer_singleton_iff]
+  exact hcen g
+
+/-- For `diag x` central, the coset space `G_x(F)\G(F)` is a point. -/
+theorem subsingleton_cosetSpace_of_central {d : GGPData F} {x : ↥(GSpin d.QW)}
+    (hcen : ∀ g : ↥d.G, g * d.diag x = d.diag x * g) :
+    Subsingleton (CosetSpace (Subgroup.centralizer {d.diag x}).subtype) := by
   refine ⟨fun a b => ?_⟩
   induction a using CosetSpace.ind with | h g => ?_
   induction b using CosetSpace.ind with | h g' => ?_
   rw [CosetSpace.mk_eq_mk_iff, CosetSpace.rel_iff]
-  exact ⟨⟨g' * g⁻¹, GxThetaBPCheck.mem_centralizer_diag_one d _⟩, by simp⟩
+  exact ⟨⟨g' * g⁻¹, mem_centralizer_of_central hcen _⟩, by simp⟩
 
-/-- **(V) for `bp_prop_5_7_1_diag` at `x = 1` and `φ = 0`**, on every datum, for every `Ω_x`
-satisfying the hypotheses and every right invariant Haar measure `μ` on `G_1(F)`: the statement
-is the axiom's instance, proved without the axiom (`f̃ = 0`, `α` the constant `1 / m(pt)`). -/
-theorem bp_prop_5_7_1_diag_check_one_zero (d : GGPData F)
-    (hx : IsNondeg (d.QW.comp (fixedSub (1 : ↥(GSpin d.QW))).subtype))
+/-- **(V) for `bp_prop_5_7_1_diag` at `diag x` central and `φ = 0`** (e.g. `x = 1`,
+`GxThetaBPCheck.centralizer_diag_one`), on every datum, for every `Ω_x` satisfying the hypotheses
+and every right invariant Haar measure `μ` on `G_x(F)`: the statement is the axiom's instance,
+proved without the axiom (`f̃ = 0`, `α` the constant `1 / m(pt)`). -/
+theorem bp_prop_5_7_1_diag_check_central_zero (d : GGPData F) {x : ↥(GSpin d.QW)}
+    (hcen : ∀ g : ↥d.G, g * d.diag x = d.diag x * g)
+    (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
     (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
-    (hxss : IsSS F (((1 : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
-    (hell : d.diag 1 ∈ closure d.ellRegSet)
-    {Ωx : Set ↥d.G} (hgood : IsGoodDomain d.G d.lie (d.diag 1) Ωx) (hxΩ : d.diag 1 ∈ Ωx)
-    (hrc : ∃ K : Set ↥d.G, IsCompact K ∧ ∀ y ∈ Ωx, ∃ g : ↥d.G, g * d.diag 1 = d.diag 1 * g ∧
+    (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+    (hell : d.diag x ∈ closure d.ellRegSet)
+    {Ωx : Set ↥d.G} (hgood : IsGoodDomain d.G d.lie (d.diag x) Ωx) (hxΩ : d.diag x ∈ Ωx)
+    (hrc : ∃ K : Set ↥d.G, IsCompact K ∧ ∀ y ∈ Ωx, ∃ g : ↥d.G, g * d.diag x = d.diag x * g ∧
         ∃ k ∈ K, y = g * k * g⁻¹)
-    (μ : Measure ↥(Subgroup.centralizer {d.diag 1})) [μ.IsHaarMeasure] [μ.IsMulRightInvariant] :
+    (μ : Measure ↥(Subgroup.centralizer {d.diag x})) [μ.IsHaarMeasure] [μ.IsMulRightInvariant] :
     type_of% (bp_prop_5_7_1_diag d hx hW hV hxss hell hgood hxΩ hrc (φ := 0)
       (fun _ h => (h rfl).elim) HasCompactSupport.zero
       (by simp only [Pi.zero_apply]; exact IsLocallyConstant.const (0 : ℂ))
-      (isGxStronglyCuspidal_zero d 1) μ) := by
-  set ι := (Subgroup.centralizer {d.diag 1}).subtype
+      (isGxStronglyCuspidal_zero d x) μ) := by
+  set ι := (Subgroup.centralizer {d.diag x}).subtype
   have hcl : IsClosedEmbedding ι :=
-    (Set.isClosed_centralizer {d.diag 1}).isClosedEmbedding_subtypeVal
+    (Set.isClosed_centralizer {d.diag x}).isClosedEmbedding_subtypeVal
   obtain ⟨m₀, hm₀, -⟩ := weil_quotient ι continuous_subtypeVal hcl Measure.haar μ
-  have := subsingleton_cosetSpace_one d
+  have := subsingleton_cosetSpace_of_central hcen
   have hfin : IsFiniteMeasureOnCompacts m₀ :=
     hm₀.isFiniteMeasureOnCompacts continuous_subtypeVal hcl
   have hlt : m₀ Set.univ < ⊤ := (Set.subsingleton_of_subsingleton).isCompact.measure_lt_top
@@ -137,7 +148,7 @@ theorem bp_prop_5_7_1_diag_check_one_zero (d : GGPData F)
   have hr : (m₀ Set.univ).toReal ≠ 0 := ENNReal.toReal_ne_zero.2 ⟨hne, hlt.ne⟩
   refine ⟨0, zero_mem _, isStronglyCuspidal_zero d, fun _ h => (h rfl).elim, ?_,
     fun _ => (((m₀ Set.univ).toReal)⁻¹ : ℂ), IsLocallyConstant.const _, fun _ _ _ => rfl,
-    ⟨{1}, isCompact_singleton, fun g _ => ⟨g, GxThetaBPCheck.mem_centralizer_diag_one d g, 1,
+    ⟨{1}, isCompact_singleton, fun g _ => ⟨g, mem_centralizer_of_central hcen g, 1,
       rfl, mul_one g⟩⟩, ?_, fun g => ⟨1, one_mem _, fun y _ => by simp⟩⟩
   · intro y _ _ L Kx _ _
     rw [thetaF_zero_fun, thetaGxBP_zero]
@@ -146,6 +157,21 @@ theorem bp_prop_5_7_1_diag_check_one_zero (d : GGPData F)
     rw [IsWeilMeasure.unique continuous_subtypeVal hcl hm hm₀, integral_const, measureReal_def,
       Complex.real_smul, ← Complex.ofReal_inv, ← Complex.ofReal_mul, mul_inv_cancel₀ hr,
       Complex.ofReal_one]
+
+/-- The instance at `x = 1`. -/
+theorem bp_prop_5_7_1_diag_check_one_zero (d : GGPData F)
+    (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
+    (hell : d.diag 1 ∈ closure d.ellRegSet)
+    {Ωx : Set ↥d.G} (hgood : IsGoodDomain d.G d.lie (d.diag 1) Ωx) (hxΩ : d.diag 1 ∈ Ωx)
+    (hrc : ∃ K : Set ↥d.G, IsCompact K ∧ ∀ y ∈ Ωx, ∃ g : ↥d.G, g * d.diag 1 = d.diag 1 * g ∧
+        ∃ k ∈ K, y = g * k * g⁻¹)
+    (μ : Measure ↥(Subgroup.centralizer {d.diag 1})) [μ.IsHaarMeasure] [μ.IsMulRightInvariant] :
+    type_of% (bp_prop_5_7_1_diag d (isNondeg_fixedSub_one d) hW hV (isSS_one_W d) hell hgood
+      hxΩ hrc (φ := 0) (fun _ h => (h rfl).elim) HasCompactSupport.zero
+      (by simp only [Pi.zero_apply]; exact IsLocallyConstant.const (0 : ℂ))
+      (isGxStronglyCuspidal_zero d 1) μ) :=
+  bp_prop_5_7_1_diag_check_central_zero d (fun g => by rw [map_one, one_mul, mul_one])
+    (isNondeg_fixedSub_one d) hW hV (isSS_one_W d) hell hgood hxΩ hrc μ
 
 /-! ## Measure scaling -/
 
