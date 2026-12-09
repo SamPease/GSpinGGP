@@ -49,11 +49,6 @@ theorem apply_smul_add_smul_hypPair (hf : Q f = 0) (hf' : Q f' = 0) (hp : polar 
   simp only [smul_eq_mul, mul_one, mul_zero, sub_zero] at hpol
   linear_combination -hpol
 
-/-- An isometry preserves the polar form. -/
-theorem polar_apply_of_isometry (R : V →ₗ[K] V) (hR : ∀ v, Q (R v) = Q v) (u v : V) :
-    polar Q (R u) (R v) = polar Q u v := by
-  simp only [polar, ← map_add, hR]
-
 /-- **An isometry preserving the plane of a hyperbolic pair, and moving neither `f` onto the line
 of `f'` nor `f'` onto the line of `f`, is diagonal in `f, f'`**: `R f = a f`, `R f' = a⁻¹ f'`. -/
 theorem exists_smul_of_isometry_of_not_mem_span [Invertible (2 : K)] {U₀ : Submodule K V}
@@ -80,7 +75,7 @@ theorem exists_smul_of_isometry_of_not_mem_span [Invertible (2 : K)] {U₀ : Sub
   have hRf : R f = a • f := by rw [hab, hb, zero_smul, add_zero]
   have hRf' : R f' = b' • f' := by rw [hab', ha', zero_smul, zero_add]
   have hab1 : a * b' = 1 := by
-    have h := polar_apply_of_isometry R hR f f'
+    have h : polar Q (R f) (R f') = polar Q f f' := polar_isometry ⟨R, hR⟩ f f'
     rw [hRf, hRf', polar_smul_left, polar_smul_right, hp, smul_eq_mul, smul_eq_mul,
       mul_one] at h
     exact h
