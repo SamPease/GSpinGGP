@@ -360,6 +360,94 @@ theorem tendsto_inr_pow_conj {T : GSpin d.QV} (hT : ∀ a, T * d.incl a = d.incl
 
 end Cochar
 
+section Assembly
+
+variable {F : Type} [NontriviallyNormedField F] [LocalField F] {d : GGPData F}
+
+/-- **`(A_{G,H}(F) (Ω_x ∩ H(F)))^{H(F)}` is stable under conjugation by `t ∈ G_x(F)` normalizing
+`H(F)`**, for `Ω_x` invariant under `G_x(F)` (`A_{G,H}(F)` is central). -/
+theorem conj_mem_AGH_mul_conjSat_inter_H [IsUltrametricDist F] {s : ↥d.G} {Ωx : Set ↥d.G}
+    (hΩ : IsGoodDomain d.G d.lie s Ωx) {t : ↥d.G} (hts : t * s = s * t)
+    (htH : ∀ g ∈ d.H, t * g * t⁻¹ ∈ d.H) {g : ↥d.G}
+    (hg : ∃ h ∈ d.H, ∃ c ∈ d.AGH, ∃ y ∈ Ωx ∩ (d.H : Set ↥d.G), g = h * (c * y) * h⁻¹) :
+    ∃ h ∈ d.H, ∃ c ∈ d.AGH, ∃ y ∈ Ωx ∩ (d.H : Set ↥d.G), t * g * t⁻¹ = h * (c * y) * h⁻¹ := by
+  obtain ⟨h, hh, c, hc, y, hy, rfl⟩ := hg
+  have hcz : ∀ k : ↥d.G, k * c = c * k :=
+    fun k => Subgroup.mem_center_iff.mp (d.AG_le_center (d.AGH_le_AG hc)) k
+  refine ⟨t * h * t⁻¹, htH h hh, c, hc, t * y * t⁻¹,
+    ⟨hΩ.conj_mem t hts y hy.1, htH y hy.2⟩, ?_⟩
+  calc t * (h * (c * y) * h⁻¹) * t⁻¹ = t * h * (c * y) * h⁻¹ * t⁻¹ := by group
+    _ = t * h * (t⁻¹ * (t * c) * y) * h⁻¹ * t⁻¹ := by group
+    _ = t * h * t⁻¹ * (c * (t * y * t⁻¹)) * (t * h * t⁻¹)⁻¹ := by rw [hcz t]; group
+
+/-- **`(A_{G,H}(F) (Ω_x ∩ H(F)))^{H(F)}` is open in `H(F)`**, for a `G`-good domain `Ω_x`
+(`eventually_mem_conjSat_inter_H`, translated by the central `A_{G,H}(F)` and conjugated by
+`H(F)`): it is a neighbourhood in `H(F)` of each of its points. -/
+theorem eventually_mem_AGH_mul_conjSat_inter_H [IsUltrametricDist F] {s : ↥d.G}
+    {Ωx : Set ↥d.G} (hΩ : IsGoodDomain d.G d.lie s Ωx) {g₀ : ↥d.G}
+    (hg₀ : ∃ h ∈ d.H, ∃ c ∈ d.AGH, ∃ y ∈ Ωx ∩ (d.H : Set ↥d.G), g₀ = h * (c * y) * h⁻¹) :
+    ∀ᶠ g in 𝓝 g₀, g ∈ d.H →
+      ∃ h ∈ d.H, ∃ c ∈ d.AGH, ∃ y ∈ Ωx ∩ (d.H : Set ↥d.G), g = h * (c * y) * h⁻¹ := by
+  obtain ⟨h, hh, c, hc, y, hy, rfl⟩ := hg₀
+  have hcz : ∀ k : ↥d.G, k * c = c * k :=
+    fun k => Subgroup.mem_center_iff.mp (d.AG_le_center (d.AGH_le_AG hc)) k
+  have hcH : c ∈ d.H := d.AGH_le_H hc
+  set ψ : ↥d.G → ↥d.G := fun g => c⁻¹ * (h⁻¹ * g * h) with hψ
+  have hψc : Continuous ψ := continuous_const.mul ((continuous_const.mul continuous_id).mul
+    continuous_const)
+  have hψ0 : ψ (h * (c * y) * h⁻¹) = y := by simp only [hψ]; group
+  have hev := (hψc.tendsto (h * (c * y) * h⁻¹)).eventually
+    (hψ0 ▸ eventually_mem_conjSat_inter_H hΩ hy)
+  filter_upwards [hev] with g hg hgH
+  obtain ⟨k, hk, y', hy', e⟩ := hg (d.H.mul_mem (d.H.inv_mem hcH)
+    (d.H.mul_mem (d.H.mul_mem (d.H.inv_mem hh) hgH) hh))
+  refine ⟨h * k, d.H.mul_mem hh hk, c, hc, y', hy', ?_⟩
+  have e' : g = h * (c * (k * y' * k⁻¹)) * h⁻¹ := by
+    rw [← e]; simp only [hψ]; group
+  rw [e']
+  calc h * (c * (k * y' * k⁻¹)) * h⁻¹ = h * ((c * k) * y') * k⁻¹ * h⁻¹ := by group
+    _ = h * k * (c * y') * (h * k)⁻¹ := by rw [← hcz k]; group
+
+/-- **`Ω ∩ H(F) = (A_{G,H}(F) (Ω_x ∩ H(F)))^{H(F)}`** (Beuzart-Plessis, Astérisque 418, p. 251,
+"by 11.1.2", for `Ω = A_G(F) Ω_x^{G(F)}` with `A_G(F)` for `GSpin`), when `W` is not a hyperbolic
+plane and `Ω_x` is a `G`-good domain at `diag x` stable under `y ↦ diag(y_W)`.  Both hypotheses
+on `Ω_x` hold for `Ω_x = centProdSet Ω' Ω''` from
+`exists_isDiagProductDomain_isDiagSignDomain_isDiagScalarDomain_diag`
+(`IsDiagProductDomain.isGoodDomain` and `diag_fst_mem_centProdSet`).  `⊇` is
+`conj_mul_mem_AG_mul_conjSat_inter_H`.  The proof of `⊆` here is by contraction, not by the Jordan
+decomposition: for `g ∈ Ω ∩ H(F)` and `T` as in `exists_cochar_commute_incl`, `t_k = (1, T^k)`
+lies in `G_x(F)` and normalizes `H(F)`, and `t_k g t_k⁻¹ → diag(g_W)`
+(`tendsto_inr_pow_conj`); `diag(g_W)` lies in the right side `S` (`diag_fst_mem_AG_mul_conjSat`),
+`S` is open in `H(F)` (`eventually_mem_AGH_mul_conjSat_inter_H`) and stable under `t_k^{±1}`
+(`conj_mem_AGH_mul_conjSat_inter_H`), so `g ∈ S`. -/
+theorem AG_mul_conjSat_inter_H_eq [IsUltrametricDist F] (hW : ¬ IsHypPlane d.QW)
+    {x : ↥(GSpin d.QW)} {Ωx : Set ↥d.G} (hΩ : IsGoodDomain d.G d.lie (d.diag x) Ωx)
+    (hP : ∀ y ∈ Ωx, d.diag (d.fst y) ∈ Ωx) :
+    ((d.AG : Set ↥d.G) * d.conjSat Ωx) ∩ (d.H : Set ↥d.G) =
+      {g | ∃ h ∈ d.H, ∃ c ∈ d.AGH, ∃ y ∈ Ωx ∩ (d.H : Set ↥d.G), g = h * (c * y) * h⁻¹} := by
+  ext g
+  constructor
+  · rintro ⟨hg, hgH⟩
+    obtain ⟨T, hTP, hTc, hTN⟩ := d.exists_cochar_commute_incl
+    have hev := (d.tendsto_inr_pow_conj hTc hTN hgH).eventually
+      (eventually_mem_AGH_mul_conjSat_inter_H hΩ (diag_fst_mem_AG_mul_conjSat hW hP hg))
+    obtain ⟨k, hk⟩ := hev.exists
+    have hTk : ∀ a, T ^ k * d.incl a = d.incl a * T ^ k :=
+      fun a => (Commute.pow_left (hTc a) k).eq
+    have hTk' : ∀ a, (T ^ k)⁻¹ * d.incl a = d.incl a * (T ^ k)⁻¹ :=
+      fun a => ((Commute.pow_left (hTc a) k).inv_left).eq
+    have hS := hk (d.inr_conj_mem_H ((flagStab d.flag).pow_mem hTP k) hTk hgH)
+    have hS' := conj_mem_AGH_mul_conjSat_inter_H hΩ (t := d.inr (T ^ k)⁻¹)
+      (d.inr_mul_diag hTk' x)
+      (fun g' hg' => d.inr_conj_mem_H ((flagStab d.flag).inv_mem
+        ((flagStab d.flag).pow_mem hTP k)) hTk' hg') hS
+    simp only [map_inv, inv_inv] at hS'
+    simpa [mul_assoc] using hS'
+  · rintro ⟨h, hh, c, hc, y, hy, rfl⟩
+    exact conj_mul_mem_AG_mul_conjSat_inter_H hh hc hy
+
+end Assembly
+
 end GGPData
 
 end GSpinGGP
