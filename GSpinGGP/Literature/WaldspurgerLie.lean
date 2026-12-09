@@ -5,14 +5,16 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.TraceFormula.W1Lie
 
 /-!
-# Waldspurger 2010, §6.1 and Théorème 7.9: `θ_f` and the integral formula on the Lie algebra
+# Waldspurger 2010, §6.1, §7.9 and Théorème 7.9: `θ_f` and the integral formula on the Lie algebra
 
-Two literature axioms, both derived (composites with Beuzart-Plessis Thm 5.5.2 and the Weyl
+Three literature axioms, all derived (composites with Beuzart-Plessis Thm 5.5.2 and the Weyl
 integration formula, which pin down Waldspurger's `θ_f` through the orbital pairing):
 * `waldspurger2010_lemme_6_1_exists_thetaF`: for a very cuspidal `f` on `so(V)(F)`, a function
   with the properties `IsThetaFW1` exists (Waldspurger's `θ_f`, W1 §6.1);
 * `waldspurger2010_thm_7_9`: Waldspurger's Lie-algebra integral formula for the pair
-  `(SO(V), SO(W))`, with his truncated integrals `I_N(θ, f)`.
+  `(SO(V), SO(W))`, with his truncated integrals `I_N(θ, f)`;
+* `waldspurger2010_7_9_locallyIntegrable`: the integrand of `I(θ, f)` is locally integrable on
+  each `𝔱(F)` (W1 §7.9, by analogy with W1 Prop 7.3).
 The objects are those of `TraceFormula/W1Lie.lean`, defined on the quadratic spaces of a
 `LuoDatum`.
 -/
@@ -248,5 +250,104 @@ axiom waldspurger2010_thm_7_9 {F : Type} [NontriviallyNormedField F] [PAdicField
     (f : ↥L.soV → ℂ) (hf : L.IsVeryCuspidal f)
     (τ : ↥L.soV → ℂ) (hτ : L.IsThetaFW1 ψ I.μG f τ) :
     Tendsto (I.IN θ f) atTop (𝓝 (I.Igeom θ τ))
+
+/-- **Waldspurger 2010, §7.9: the integrand of `I(θ, f)` is locally integrable on `𝔱(F)`**
+(derived axiom: W1 §7.9 with Prop 7.3, `θ_f` pinned down through Beuzart-Plessis Thm 5.5.2(ii) and
+the Weyl integration formula, as for `waldspurger2010_thm_7_9`; listed in
+`scripts/derived-axioms.txt`).  For `H = SO(W) ⊂ G = SO(V)` (`V` nondegenerate, not a hyperbolic
+plane), a quasi-character `θ` on `𝔥(F)`, a very cuspidal `f ∈ C_c^∞(𝔤(F))`, any `τ` with
+`IsThetaFW1` for `f` and a Haar measure `μG` on `G(F)`, and every torus `T ∈ 𝒯`, the function
+`Y ↦ c_θ(Y) c_f(Y) D^H(Y) Δ(Y)^r` (`0` off `𝔱_♮(F)`) is locally integrable on `𝔱(F)` for any
+Haar measure.
+
+Sources (printed page numbers).
+* **W1**: J.-L. Waldspurger, *Une formule intégrale reliée à la conjecture locale de
+  Gross–Prasad*, Compositio Math. 146 (2010) 1180–1290.
+* **BP**: R. Beuzart-Plessis, *A local trace formula for the Gan–Gross–Prasad conjecture for
+  unitary groups: the archimedean case*, Astérisque 418 (2020).
+
+**The printed statements.**
+* W1 §7.9, p. 1219 (the Lie algebra): "Soient `θ` un quasi-caractère sur `h(F)` et
+  `f ∈ C_c^∞(g(F))`. Les définitions posées pour les groupes dans les paragraphes précédents se
+  descendent aux algèbres de Lie. […] Supposons `f` très cuspidale. On définit les fonctions `c_θ`
+  et `c_f = c_{θ_f}` sur `t_♮(F)`. On pose `I(θ, f) = Σ_{T ∈ 𝒯} |W(H, T)|⁻¹ ν(T) ∫_{t(F)} c_θ(Y)
+  c_f(Y) D^H(Y) Δ(Y)^r dY`. Une analogue de la proposition 7.3 entraîne l'absolue convergence de
+  cette expression."
+* W1 §7.3, Proposition, p. 1214 (the group), for "`θ`, respectivement `τ`, un quasi-caractère de
+  `H(F)`, respectivement `G(F)`" (p. 1213): "(i) Les fonctions `c_θ` et `c_τ` sont localement
+  constantes sur `T_♮(F)`. (ii) La fonction `t ↦ c_θ(t) c_τ(t) D^H(t) Δ(t)^r` est localement
+  intégrable sur `T(F)`."  Proved in §§7.4–7.7, pp. 1214–1218.
+* W1 §7.8, p. 1218 (the group): "D'après la proposition 7.3, cette expression est absolument
+  convergente."
+* **Stated without proof in its source**: §7.9 asserts the convergence on the Lie algebra by
+  analogy with Prop 7.3; no Lie-algebra version of Prop 7.3 or of its proof (§§7.4–7.7, written
+  for the group) is printed.
+* Only local integrability is asserted here.  Absolute convergence of the integral over `𝔱(F)`
+  gives integrability, hence local integrability, of the integrand.  (On the group, `T(F)` is
+  compact, `A_T = 1`, so local integrability and integrability coincide; `𝔱(F)` is not compact,
+  and integrability on it also uses that `c_f` vanishes off a compact set, from "à support
+  compact modulo conjugaison", W1 §5.3 Lemme, p. 1197, transferred to `𝔤` by "Elle a des
+  propriétés similaires à celles énoncées au lemme 5.3", §6.1, p. 1205.  That step is not used.)
+
+**Composite: from W1's `θ_f` to every `τ` with `IsThetaFW1`.**  W1's `θ_f` is defined on
+`𝔤_reg(F)` by weighted orbital integrals,
+`θ_f(X) = (−1)^{a_{M(X)} − a_G} ν(G_X)⁻¹ D^G(X)^{−1/2} J_{M(X)}(X, f)` (§6.1, p. 1205), which are
+not formalized.  The steps, as for `waldspurger2010_thm_7_9`:
+1. W1 §7.9 (above) for `θ`, `f`, W1's `θ_f` and W1's measures.
+2. BP Thm 5.5.2(ii), p. 117, for `G = SO(V)`: "`J^A(f, f') = ∫_{Γ(g)} D^G(X)^{1/2} θ_f(X)
+   J_G(X, f') dX`" for `f ∈ S_scusp(g(F))`, `f' ∈ S(g(F))`, "the integral above being absolutely
+   convergent", with `J^A(f, f') = ∫_{A_G(F)\G(F)} ∫_{g(F)} f(x⁻¹Xx) f'(X) dX dx` (Thm 5.5.2(i)
+   and BP §5.5, pp. 116–117).  **Announced without proof in its source**: "The proof of these two
+   theorems will appear elsewhere" (p. 116).  Here `A_G = 1`, because `V` is not a hyperbolic
+   plane (`hV2`): `SO(V)` is semisimple for `dim V ≥ 3`, an anisotropic torus for an anisotropic
+   plane, trivial for a line.  BP's `θ_f` (§5.2, p. 109) is W1's (BP follows W1, p. 107).
+3. Weyl integration formula on `𝔤` (BP §1.7, p. 32, printed for `f ∈ S(g(F))`; **recalled without
+   proof**), applied to `θ_f f'`: `θ_f` is invariant, so `J_G(X, θ_f f') = θ_f(X) J_G(X, f')`, and
+   2 becomes `∫ θ_f f' dX = J^A(f, f')`.  So W1's `θ_f` has `IsThetaFW1` for `μG = dg`.  (Extending
+   the formula from `S(𝔤(F))` to the integrable function `θ_f f'` is the step written out in
+   `waldspurger2010_lemme_6_1_exists_thetaF`, clause 4(c); W1 §6.1, proof of (2), p. 1205, uses
+   it for this function.)
+4. `τ = c · θ_f` on `𝔤_reg(F)` when `μG = c · dg`: both are locally integrable with the same
+   integrals against all test functions, hence equal almost everywhere, and both are continuous
+   on the open set `𝔤_reg(F)`, of full measure; so they agree there.
+5. The germs `c_f(Y) = c_{τ, O}(Y ⊕ 0)` read `τ` only at regular elements near `Y ⊕ 0` (the
+   expansion is evaluated at `X + Y'` with `Y'` small and regular in `𝔤_X`, which is regular in
+   `𝔤`), so `c_f` computed from `τ` is `c` times `c_f` computed from `θ_f`.
+6. Local integrability is unchanged by the factor `c > 0` and by the choice of Haar measure `μT`
+   on `𝔱(F)` (W1's measure is `ν(T) dY`, deduced through `exp` from `d_c t`, §1.2, p. 1186).
+Steps 4–6 are identifications.
+
+**Identifications of the objects** (as for `waldspurger2010_thm_7_9`).
+* `F`: W1 §1.1, p. 1184: "un corps local non archimédien de caractéristique nulle", no condition
+  on the residue characteristic (`PAdicField`, any `p`, as for `waldspurger2010_thm_7_9`).
+* `L : LuoDatum F` is W1's `V = W ⊕ D ⊕ Z` of §7.2 (p. 1212), `H = SO(W)`, `G = SO(V)`, with the
+  form `⟨X, Y⟩ = ½ trace(XY)` (§7.1, p. 1211).  `hV` repeats `LuoDatum.isNondeg_QV`.
+* `θ` with `IsLieQuasiCharacter L.SOW L.soW L.bW ψ`: W1 §4.2, p. 1194, with the existence caveat
+  on `jHat`/`orbitMeasure` recorded for `waldspurger2010_thm_7_9` (both defined by choice, `0` if
+  none exists).  `f` with `IsVeryCuspidal`: W1 §6.1 (1), p. 1204.
+* `T : L.W1Torus` is a torus of W1's `𝒯` (§7.3, p. 1213, conditions (1)–(4)), parameterized as in
+  `waldspurger2010_thm_7_9`; every `T ∈ 𝒯` lies in some set of representatives of the
+  `H(F)`-classes, so the printed sum covers every `T`.  `lieTorusW T.1` is `𝔱(F)`.
+* `geomIntegrand ψ θ τ T.1` is the printed integrand on `𝔱_♮(F)` and `0` elsewhere: `IsNatW`
+  is W1's `t_♮` (for skew `Y` with distinct eigenvalues on the even-dimensional `W'`, `0` is not an
+  eigenvalue on `W'`, so `ker Y = W''`); `cThetaW`, `cFW` follow the orbit recipes of §7.3
+  (pp. 1213–1214) at `Y ∈ 𝔱_♮(F)` (§7.9); `weylDiscLie` is `D^H`; `deltaW` is `Δ`.
+* Measurability, part of `LocallyIntegrable`, is the Lie analogue of Prop 7.3 (i) (`c_θ`, `c_f`
+  locally constant on `𝔱_♮(F)`).  The pieces chosen in the definitions are pinned where they
+  matter: when `𝔱 ≠ 0`, neither `W` nor `V` is a hyperbolic plane, the regular germs are unique
+  (`germLie_unique_SO`), and the orbits `orbitH`, `orbitG` are unique since `T_Y` is commutative;
+  when `𝔱 = 0`, the domain is a point and the statement is empty.
+
+**`hV2 : ¬ IsHypPlane L.QV`** is a restriction (W1 §7.9 has none), so it weakens the statement.  It
+is needed in step 2 (`A_G = 1`); for `V` a hyperbolic plane, `dim W = 1`, so `𝔥 = 0` and `𝔱 = 0`,
+and nothing is lost. -/
+axiom waldspurger2010_7_9_locallyIntegrable {F : Type} [NontriviallyNormedField F] [PAdicField F]
+    (L : LuoDatum F) (hV : IsNondeg L.QV) (hV2 : ¬ IsHypPlane L.QV) (ψ : NontrivialAddChar F)
+    (θ : ↥L.soW → ℂ) (hθ : IsLieQuasiCharacter L.SOW L.soW L.bW ψ θ)
+    (f : ↥L.soV → ℂ) (hf : L.IsVeryCuspidal f)
+    (μG : Measure ↥L.SOV) (hμG : μG.IsHaarMeasure)
+    (τ : ↥L.soV → ℂ) (hτ : L.IsThetaFW1 ψ μG f τ)
+    (T : L.W1Torus) (μT : Measure ↥(L.lieTorusW T.1)) [μT.IsAddHaarMeasure] :
+    LocallyIntegrable (fun Y : ↥(L.lieTorusW T.1) => L.geomIntegrand ψ θ τ T.1 (Y : L.EndW)) μT
 
 end GSpinGGP

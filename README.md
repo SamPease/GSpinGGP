@@ -64,8 +64,8 @@ As of December 2026:
   groups (see below), plus some smaller lemmas. A `sorry` is a step this project still owes.
 - Results from the literature are assumed as `axiom`s in `GSpinGGP/Literature/`, each with a
   docstring citing its source; they are where the formalization stops, and are not meant to be
-  proved here. `local_ggp` uses 37 of the 47. All of them enter through its non-archimedean case
-  `local_ggp_of_isUltrametricDist`. The other ten are `exists_iwasawaPair_xi_sq_integrable`
+  proved here. `local_ggp` uses 37 of the 48. All of them enter through its non-archimedean case
+  `local_ggp_of_isUltrametricDist`. The other eleven are `exists_iwasawaPair_xi_sq_integrable`
   (Waldspurger 2003, Lemme II.1.5), `exists_iwasawaPair_xi_le_sqrt_rho` (Beuzart-Plessis, Prop
   1.5.1(ii); Waldspurger 2003, Lemme II.4.4) and `exists_iwasawaPair_integral_oppU_xi_le`
   (Waldspurger 2003, Prop II.4.5; cf. Beuzart-Plessis, Prop 1.5.1(iv)), intended as inputs of the
@@ -77,7 +77,9 @@ As of December 2026:
   `bp_thm_5_5_1_ii_tx`, `bp_thm_5_5_1_iv_tx_ell` (Beuzart-Plessis, Thm 5.5.1(ii) and (iv), for
   the centralizer `T_x`) and `waldspurger2010_lift_tx_ell` (Waldspurger 2010, §3.1, Prop 6.4 and
   Lemme 6.2, for `T_x`), intended as inputs of the geometric expansion near elliptic semisimple
-  points (Thesis Ch. 12).
+  points (Thesis Ch. 12); and `waldspurger2010_7_9_locallyIntegrable` (Waldspurger 2010, §7.9:
+  local integrability of the integrand of the geometric side `I(θ, f)` on each `𝔱(F)`), intended as
+  an input of the Lie-algebra integral formula for `(SO(V), SO(W))`.
   Five enter through the existence of `lim_{s → 0⁺} m_{geom,s}(θ)` (Thesis Prop 12.1.1(i),
   `tendsto_mGeomS_of_mem_QC`, proved by the thesis's induction on `dim G`):
   `bp_sqrt_weylDiscLie_mul_locallyBounded` (Beuzart-Plessis, Prop 4.1.1(ii), Lie-algebra half),
@@ -106,7 +108,7 @@ As of December 2026:
   stated without proof in their sources).
   A *derived* axiom is a short, explicit combination of such statements, or a printed statement
   whose hypotheses are checked for our object in the docstring only; the docstring quotes the
-  ingredients and gives the steps. 31 of the 47 are derived (`scripts/derived-axioms.txt`).
+  ingredients and gives the steps. 32 of the 48 are derived (`scripts/derived-axioms.txt`).
   They are the three on Galois cohomology (applied to groups of `F̄`-points whose description as algebraic
   groups, and for Kottwitz's lemma as a fundamental maximal torus, is argued in the docstring);
   `jantzen_finrank_soCentMat_ge` (four statements of Jantzen combined);
@@ -122,6 +124,11 @@ As of December 2026:
   with his `θ_f`, which is not formalized, replaced by any function representing the orbital pairing
   of `f`; the link uses Beuzart-Plessis's expansion of the kernel, stated without proof in its
   source, and the Weyl integration formula);
+  `waldspurger2010_7_9_locallyIntegrable` (local integrability of the integrand of Waldspurger's
+  `I(θ, f)` on each `𝔱(F)`, for `V` not a hyperbolic plane, with `θ_f` replaced as in
+  `waldspurger2010_thm_7_9`; Waldspurger 2010 §7.9 asserts the absolute convergence of `I(θ, f)`
+  by analogy with his Prop 7.3, proved for the group, without writing the proof, and the link to
+  `θ_f` uses Beuzart-Plessis's expansion of the kernel, stated without proof in its source);
   `tits_iwasawa` (the Iwasawa decomposition as stated by Tits, from the valuation of the root
   datum of Bruhat–Tits; the identification of Tits's `Z(F)U⁺(F)` with a stabilizer of full isotropic
   flags is our own step);
