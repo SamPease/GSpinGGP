@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.TraceFormula.SOLieCThetaTensor
 import GSpinGGP.TraceFormula.LuoClass
 import GSpinGGP.GGP.GammaClassFinite
+import GSpinGGP.Foundations.SoProdCharpoly
 
 /-!
 # Luo's tori `𝒯` and Waldspurger's tori `𝒯`
@@ -17,13 +18,16 @@ index sets.
 
 * `LuoDatum.torusConj_iff`: `H̄(F) = SO(W) ⋉ N` conjugates diagonal tori through its `SO(W)`-part
   only, so `H̄(F)`-conjugacy of Luo's tori is `SO(W)(F)`-conjugacy of their `W`-parts.
-* `LuoDatum.isGammaElt_iff`: `X ∈ Γ^Lie(Ḡ, H̄)` with condition (4) is exactly Waldspurger's
+* `LuoDatum.isW1Elt_iff`: `X ∈ Γ^Lie(Ḡ, H̄)` with condition (4) is exactly Waldspurger's
   `IsW1Elt`.
 * `LuoDatum.exists_w1Class_embedding`: `T ↦ (T, T ⊕ 1)` induces an injection
   `W1Class → GammaClass` whose image consists of the classes of tori satisfying condition (4),
   with `|W(H̄, (T, T ⊕ 1))| = |W(H, T)|`.
 * `LuoDatum.finite_gammaClass`, `LuoDatum.finite_w1Class`: both index sets are finite (from
   `finite_gammaClass` for the general spin datum `L.toGGP`).
+* `LuoDatum.weylDiscLie_lie_diagLie`, `LuoDatum.sqrt_weylDiscLie_mul_delta_rpow`: at
+  `X = (Y, Y ⊕ 0)`, `D^Ḡ(X) = D^{SO(W)}(Y)² Δ(Y)^{2r+1}`, so
+  `D^Ḡ(X)^{1/2} Δ(X)^{s − 1/2} = D^{SO(W)}(Y) Δ(Y)^r Δ(Y)^s`.
 -/
 
 noncomputable section
@@ -338,6 +342,156 @@ theorem finite_w1Class : Finite L.W1Class := by
   exact Finite.of_injective ι hι
 
 end Classes
+
+
+/-! ## The discriminant identity
+
+Waldspurger's integrand carries `D^H(Y) Δ(Y)^r` (2010 §7.9, p. 1219) and Luo's carries
+`D^Ḡ(X)^{1/2} Δ(X)^{s − 1/2}` (Luo §7.1); at `X = (Y, Y ⊕ 0)` they are related by
+`D^Ḡ(X) = D^{SO(W)}(Y)² Δ(Y)^{2r+1}` (`weylDiscLie_lie_diagLie`), computed here (it is not
+printed in either source): `𝔤 = so(W) ⊕ so(V)`, and on `so(V) = so(W ⊕ (D ⊕ Z))`,
+`ad (Y ⊕ 0)` has characteristic polynomial `charpoly (ad Y) · X^k · (charpoly Y)^{2r+1}`
+(`charpoly_ad_prodMap_zero`). -/
+
+section Disc
+
+private theorem ad_mem {A : Type*} [Ring A] [Algebra F A] (𝔤 : LieSubalgebra F A) {X : A}
+    (hX : X ∈ 𝔤) : ∀ Z ∈ 𝔤.toSubmodule,
+      (LinearMap.mulLeft F X - LinearMap.mulRight F X) Z ∈ 𝔤.toSubmodule := fun Z hZ => by
+  have := 𝔤.lie_mem hX hZ
+  rwa [Ring.lie_def] at this
+
+private theorem weylDiscLie_eq {A : Type*} [Ring A] [Algebra F A] [FiniteDimensional F A]
+    (𝔤 : LieSubalgebra F A) {X : A} (hX : X ∈ 𝔤) : weylDiscLie 𝔤 X =
+      absF ((LinearMap.mulLeft F X - LinearMap.mulRight F X).restrict
+        (ad_mem 𝔤 hX)).charpoly.trailingCoeff := by
+  unfold weylDiscLie
+  exact dite_eq_left_of_eq_true (eq_true (ad_mem 𝔤 hX))
+
+private theorem trailingCoeff_pow' (p : Polynomial F) (n : ℕ) :
+    (p ^ n).trailingCoeff = p.trailingCoeff ^ n := by
+  induction n with
+  | zero => rw [pow_zero, pow_zero, ← pow_zero (Polynomial.X : Polynomial F),
+      Polynomial.trailingCoeff_X_pow]
+  | succ n ih => rw [pow_succ, Polynomial.trailingCoeff_mul, ih, pow_succ]
+
+/-- `|trailing coefficient of charpoly Y| = Δ(Y)` for semisimple `Y` (`W = ker Y ⊕ Y(W)`). -/
+theorem absF_trailingCoeff_charpoly_eq_deltaW {Y : L.EndW} (hss : IsSS F Y) :
+    absF (LinearMap.charpoly (L.asW Y)).trailingCoeff = L.deltaW Y := by
+  have hc := isCompl_ker_range_of_isSemisimple (isSS_iff_isSemisimple.mp hss)
+  obtain ⟨-, h⟩ := trailingCoeff_charpoly_of_isCompl hc rfl
+    (fun v _ => LinearMap.mem_range_self (L.asW Y) v)
+  have h' := congrArg absF h
+  rw [absF_neg_one_pow_mul] at h'
+  exact h'
+
+/-- `Δ(Y) > 0` for semisimple `Y`. -/
+theorem deltaW_pos {Y : L.EndW} (hss : IsSS F Y) : 0 < L.deltaW Y := by
+  have hc := isCompl_ker_range_of_isSemisimple (isSS_iff_isSemisimple.mp hss)
+  exact absF_pos (trailingCoeff_charpoly_of_isCompl hc rfl
+    (fun v _ => LinearMap.mem_range_self (L.asW Y) v)).1
+
+/-- `so(V)` of `L` is `so` of `QW ⊕ QZ`. -/
+private def soVSkewEquiv :
+    ↥L.soV.toSubmodule ≃ₗ[F] ↥(skewAdjointLieSubalgebra (bform (L.QW.prod L.QZ))) where
+  toFun x := ⟨L.asV x.1, x.2⟩
+  invFun x := ⟨L.ofV x.1, x.2⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+/-- `so(W)` of `L` is `so` of `QW`. -/
+private def soWSkewEquiv : ↥L.soW.toSubmodule ≃ₗ[F] ↥(skewAdjointLieSubalgebra (bform L.QW)) where
+  toFun x := ⟨L.asW x.1, x.2⟩
+  invFun x := ⟨L.ofW x.1, x.2⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+/-- **`D^{SO(V)}(Y ⊕ 0) = D^{SO(W)}(Y) · |c|^{2r+1}`**, `c` the trailing coefficient of the
+characteristic polynomial of `Y` (`charpoly_ad_prodMap_zero` for `V = W ⊕ (D ⊕ Z)`). -/
+theorem weylDiscLie_soV_extLie {Y : L.EndW} (hY : Y ∈ L.soW) :
+    weylDiscLie L.soV (L.extLie Y) = weylDiscLie L.soW Y *
+      absF (LinearMap.charpoly (L.asW Y)).trailingCoeff ^ (2 * L.r + 1) := by
+  have h1 := ad_mem L.soW hY
+  have h2 := ad_mem L.soV (L.extLie_mem_soV hY)
+  rw [weylDiscLie_eq L.soW hY, weylDiscLie_eq L.soV (L.extLie_mem_soV hY)]
+  have key := charpoly_ad_prodMap_zero (Q₁ := L.QW) (Q₂ := L.QZ) L.isNondeg_QZ (Y := L.asW Y)
+    ((L.soVSkewEquiv).conj ((LinearMap.mulLeft F (L.extLie Y) -
+      LinearMap.mulRight F (L.extLie Y)).restrict h2)) (fun M => rfl)
+    ((L.soWSkewEquiv).conj ((LinearMap.mulLeft F Y - LinearMap.mulRight F Y).restrict h1))
+    (fun A => rfl)
+  have kV := (LinearEquiv.charpoly_conj L.soVSkewEquiv _).symm.trans key
+  have kW := LinearEquiv.charpoly_conj L.soWSkewEquiv
+    ((LinearMap.mulLeft F Y - LinearMap.mulRight F Y).restrict h1)
+  refine (congrArg (fun p : Polynomial F => absF p.trailingCoeff) kV).trans ?_
+  rw [kW, Polynomial.trailingCoeff_mul, Polynomial.trailingCoeff_mul,
+    Polynomial.trailingCoeff_X_pow, mul_one, trailingCoeff_pow', absF_mul, absF_pow,
+    Module.finrank_fin_fun]
+
+/-- `𝔤 = so(W) ⊕ so(V)`. -/
+private def lieProdEquiv : ↥L.lie.toSubmodule ≃ₗ[F] ↥L.soW.toSubmodule × ↥L.soV.toSubmodule where
+  toFun X := (⟨L.ofW (L.fstA X.1), X.2.1⟩, ⟨L.ofV (L.sndA X.1), X.2.2⟩)
+  invFun p := ⟨L.pair (L.asW p.1.1) (L.asV p.2.1), p.1.2, p.2.2⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+/-- **`D^Ḡ(A, B) = D^{SO(W)}(A) D^{SO(V)}(B)`** (`𝔤 = so(W) ⊕ so(V)`, `ad` acting factorwise). -/
+theorem weylDiscLie_lie_pair {A : L.EndW} (hA : A ∈ L.soW) {B : L.EndV} (hB : B ∈ L.soV) :
+    weylDiscLie L.lie (L.pair (L.asW A) (L.asV B)) = weylDiscLie L.soW A * weylDiscLie L.soV B := by
+  have hX : L.pair (L.asW A) (L.asV B) ∈ L.lie := ⟨hA, hB⟩
+  have h0 := ad_mem L.lie hX
+  have h1 := ad_mem L.soW hA
+  have h2 := ad_mem L.soV hB
+  rw [weylDiscLie_eq L.lie hX, weylDiscLie_eq L.soW hA, weylDiscLie_eq L.soV hB,
+    ← LinearEquiv.charpoly_conj L.lieProdEquiv]
+  have hconj : L.lieProdEquiv.conj ((LinearMap.mulLeft F (L.pair (L.asW A) (L.asV B)) -
+      LinearMap.mulRight F (L.pair (L.asW A) (L.asV B))).restrict h0) =
+      ((LinearMap.mulLeft F A - LinearMap.mulRight F A).restrict h1).prodMap
+        ((LinearMap.mulLeft F B - LinearMap.mulRight F B).restrict h2) := by
+    refine LinearMap.ext fun p => Prod.ext (Subtype.ext ?_) (Subtype.ext ?_) <;> rfl
+  rw [hconj, LinearMap.charpoly_prodMap, Polynomial.trailingCoeff_mul, absF_mul]
+
+/-- **`D^Ḡ(Y, Y ⊕ 0) = D^{SO(W)}(Y)² Δ(Y)^{2r+1}`** for semisimple `Y ∈ so(W)`
+(`weylDiscLie_lie_pair`, `weylDiscLie_soV_extLie`, `absF_trailingCoeff_charpoly_eq_deltaW`). -/
+theorem weylDiscLie_lie_diagLie {Y : L.EndW} (hY : Y ∈ L.soW) (hss : IsSS F Y) :
+    weylDiscLie L.lie (L.pair (L.asW Y) (L.extLie (L.asW Y))) =
+      weylDiscLie L.soW Y ^ 2 * L.deltaW Y ^ (2 * L.r + 1) := by
+  rw [show L.extLie (L.asW Y) = L.asV (L.extLie Y) from rfl,
+    L.weylDiscLie_lie_pair hY (L.extLie_mem_soV hY), L.weylDiscLie_soV_extLie hY,
+    L.absF_trailingCoeff_charpoly_eq_deltaW hss]
+  ring
+
+/-- `Δ(Y, Y ⊕ 0) = Δ(Y)`. -/
+theorem delta_diagLie (Y : L.EndW) : L.delta (L.pair (L.asW Y) (L.extLie (L.asW Y))) = L.deltaW Y :=
+  rfl
+
+/-- **`D^Ḡ(X)^{1/2} Δ(X)^{s − 1/2} = D^{SO(W)}(Y) Δ(Y)^r Δ(Y)^s`** at `X = (Y, Y ⊕ 0)`, for
+semisimple `Y ∈ so(W)` and every real `s`: the factor of Luo's integrand (Luo §7.1) against that
+of Waldspurger's (2010 §7.9, p. 1219), times `Δ(Y)^s`. -/
+theorem sqrt_weylDiscLie_mul_delta_rpow {Y : L.EndW} (hY : Y ∈ L.soW) (hss : IsSS F Y) (s : ℝ) :
+    Real.sqrt (weylDiscLie L.lie (L.pair (L.asW Y) (L.extLie (L.asW Y)))) *
+        L.delta (L.pair (L.asW Y) (L.extLie (L.asW Y))) ^ (s - 1 / 2) =
+      weylDiscLie L.soW Y * L.deltaW Y ^ L.r * L.deltaW Y ^ s := by
+  have hΔ := L.deltaW_pos hss
+  have hD : 0 ≤ weylDiscLie L.soW Y := by
+    unfold weylDiscLie; split_ifs
+    · exact absF_nonneg _
+    · exact le_rfl
+  rw [L.weylDiscLie_lie_diagLie hY hss, L.delta_diagLie, Real.sqrt_eq_rpow,
+    Real.mul_rpow (pow_nonneg hD 2) (pow_nonneg hΔ.le _), ← Real.rpow_natCast,
+    ← Real.rpow_mul hD, ← Real.rpow_natCast (L.deltaW Y) (2 * L.r + 1), ← Real.rpow_mul hΔ.le,
+    mul_assoc, ← Real.rpow_add hΔ]
+  have e1 : ((2 : ℕ) : ℝ) * (1 / 2) = 1 := by norm_num
+  have e2 : ((2 * L.r + 1 : ℕ) : ℝ) * (1 / 2) + (s - 1 / 2) = (L.r : ℝ) + s := by
+    push_cast; ring
+  rw [e1, Real.rpow_one, e2, Real.rpow_add hΔ, Real.rpow_natCast, mul_assoc]
+
+end Disc
 
 end LuoDatum
 
