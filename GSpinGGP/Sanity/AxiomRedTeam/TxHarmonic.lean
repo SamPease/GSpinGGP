@@ -221,8 +221,8 @@ false fact (`¬ Integrable 0` for the first, `θ_f(1) = 1` for the second) lets 
 `False` (checked outside the library).  `grind` is not used: it fails on these contexts even with
 a planted contradiction, so a `grind` probe could not fail. -/
 
--- `simp_all` works through the integral hypotheses of the instantiated axioms.
 set_option maxHeartbeats 1000000 in
+-- `simp_all` works through the integral hypotheses of the instantiated axioms.
 set_option synthInstance.maxHeartbeats 200000 in
 /-- **Automation probe on `bp_thm_5_5_1_ii_tx` and `bp_thm_5_5_1_iv_tx_ell`**, applied at the toy
 datum, `x = 1`, `f = f' = f₁ = f₂ = 0`, with the conclusions destructured.  The Borel structures on
@@ -243,8 +243,8 @@ theorem automation_probe_kernel {F : Type} [NontriviallyNormedField F] [PAdicFie
   fail_if_success (exfalso; simp_all; done)
   trivial
 
--- elaborating the instantiated axiom and its quasi-character hypothesis.
 set_option maxHeartbeats 400000 in
+-- elaborating the instantiated axiom and its quasi-character hypothesis.
 /-- **Automation probe on `waldspurger2010_lift_tx_ell`**, applied at the toy datum, `x = 1`,
 `ω₀ = univ`, with the conclusion destructured, specialized at `b = 0`, and the value clause at
 `Y = 0`, `t = 1` with its premises discharged, so that the value `θ_f(1) = 0` of the lift `f`
