@@ -13,8 +13,8 @@ subspace orthogonal to a `P(g)`-stable subspace.
 
 * `specP_conj_eq_of_eq_scalarGSpin_mul`, `specP_inv_conj_eq_of_specP_conj`;
 * `specP_mem_fixedSub_of_specP_conj`: `P(g) V'_y ⊆ V'_y`;
-* `polar_specP`, `polar_specP_eq_zero_of_forall`: `P(g)` preserves the polar form, hence
-  orthogonality to a `P(g⁻¹)`-stable set.
+* `polar_specP_eq_zero_of_forall`: `P(g)` preserves the polar form, hence orthogonality to a
+  `P(g⁻¹)`-stable set.
 -/
 
 namespace GSpinGGP
@@ -50,11 +50,6 @@ theorem specP_mem_fixedSub_of_specP_conj {g y : GSpin Q}
   rw [h, hv'] at e
   exact e
 
-/-- `P(g)` preserves the polar form of `Q`. -/
-theorem polar_specP (g : GSpin Q) (u v : V) :
-    QuadraticMap.polar Q (specP Q g u) (specP Q g v) = QuadraticMap.polar Q u v := by
-  simp only [QuadraticMap.polar, ← map_add, specP_isometry]
-
 /-- If `P(g⁻¹)` maps a set `S` into the vectors orthogonal to `u`, then `P(g) u` is orthogonal
 to `S`. -/
 theorem polar_specP_eq_zero_of_forall (g : GSpin Q) {S : Set V} {u : V}
@@ -64,7 +59,7 @@ theorem polar_specP_eq_zero_of_forall (g : GSpin Q) {S : Set V} {u : V}
   calc QuadraticMap.polar Q w (specP Q g u) =
       QuadraticMap.polar Q (specP Q g (specP Q g⁻¹ w)) (specP Q g u) := by
         rw [specP_inv_apply_apply]
-    _ = 0 := (polar_specP g _ _).trans (hu w hw)
+    _ = 0 := (polar_isometry (specPIso g).toIsometry _ _).trans (hu w hw)
 
 end Conj
 
