@@ -19,9 +19,13 @@ For `x ∈ GSpin(W)(F)` semisimple, `s = diag x ∈ H(F)`, and a product good do
 * `sign_eq_of_mem_H`: the sign `(ε₁, ε₂)` of `w ∈ Z̃_G(s) ∩ H(F)` is diagonal, and
   `IsDiagSignStable.inter_H`: twisted stability passes to `Ω_x ∩ H(F)` for such `w`;
 * `conj_mul_mem_AG_mul_conjSat_inter_H`: `(A_{G,H}(F) · (Ω_x ∩ H(F)))^{H(F)} ⊆ Ω ∩ H(F)` for
-  `Ω = A_G(F) · Ω_x^{G(F)}`.  The reverse inclusion is Beuzart-Plessis's (11.1.2) for `GSpin`
-  (`Γ(H) → Γ(G)` is a closed embedding and the square with `Γ(H_x) ∩ Ω_x` is Cartesian) and is
-  not proved here.
+  `Ω = A_G(F) · Ω_x^{G(F)}`;
+* `diag_mem_AG_mul_conjSat`: the reverse inclusion on the diagonal elements `diag w` of `H(F)`,
+  for `Ω_x` stable under `y ↦ diag(y_W)` (`diag_fst_mem_centProdSet`; such product domains exist,
+  `TraceFormula/DiagNbhdLevi.lean`), and `AG_mul_conjSat_inter_H_eq_of_r_eq_zero`: the equality
+  `Ω ∩ H(F) = (A_{G,H}(F) · (Ω_x ∩ H(F)))^{H(F)}` when `N = 1` (`r = 0`).
+  For `r > 0` the reverse inclusion on elements `diag(w) n` with `n ≠ 1` is Beuzart-Plessis's
+  (11.1.2) for `GSpin` (with the Jordan decomposition in `H(F)`) and is not proved here.
 -/
 
 noncomputable section
@@ -131,6 +135,79 @@ theorem conj_mul_mem_AG_mul_conjSat_inter_H {Ωx : Set ↥d.G} {h c y : ↥d.G} 
   · rw [e]; exact Set.mul_mem_mul (d.AGH_le_AG hc) ⟨h, y, hy.1, rfl⟩
   · have hcH : c ∈ d.H := by obtain ⟨c', rfl⟩ := hc; exact diag_mem_H_aux d _
     exact d.H.mul_mem (d.H.mul_mem hh (d.H.mul_mem hcH hy.2)) (d.H.inv_mem hh)
+
+/-- **Diagonal stability passes from `Ω'` to `Ω_x`**: if `g' ∈ Ω'` implies
+`diag'(g'_W) ∈ Ω'` (`g'_W` the `GSpin(W'_x)`-component), then `y ∈ Ω_x = centProdSet Ω' Ω''`
+implies `diag(y_W) ∈ Ω_x`: for `y = ι(g') (t₁, incl t₂)`, `diag(y_W) = ι(diag'(g'_W)) diag(t₁)`
+(`fixEmbed_diag_eq`). -/
+theorem diag_fst_mem_centProdSet {Ω' : Set ↥(d.restrictFix x hx).G} {Ω'' : Set ↥(d.torusOf x)}
+    (hP : ∀ g' ∈ Ω', (d.restrictFix x hx).diag ((d.restrictFix x hx).fst g') ∈ Ω')
+    {y : ↥d.G} (hy : y ∈ d.centProdSet hx Ω' Ω'') : d.diag (d.fst y) ∈ d.centProdSet hx Ω' Ω'' := by
+  obtain ⟨⟨g', t₁, t₂⟩, ⟨hg', ht₁, -⟩, rfl⟩ := hy
+  refine ⟨((d.restrictFix x hx).diag ((d.restrictFix x hx).fst g'), (t₁, t₁)),
+    ⟨hP g' hg', ht₁, ht₁⟩, ?_⟩
+  rw [centProd_apply, centProd_apply, map_mul, map_mul, fst_pair, fixEmbed_diag_eq,
+    fst_fixEmbed]
+  rfl
+
+/-- **Diagonal elements of `Ω ∩ H(F)`** (the case `n = 1` of the inclusion
+`Ω ∩ H(F) ⊆ (A_{G,H}(F) (Ω_x ∩ H(F)))^{H(F)}`, Beuzart-Plessis, Astérisque 418, p. 251 "by
+11.1.2", for `Ω = A_G(F) Ω_x^{G(F)}`): if `Ω_x` is stable under `y ↦ diag(y_W)` and `W` is not a
+hyperbolic plane, every `diag w ∈ A_G(F) Ω_x^{G(F)}` is `H(F)`-conjugate to `c y` with
+`c ∈ A_{G,H}(F)` and `y ∈ Ω_x ∩ H(F)`.  From `diag w = a g y g⁻¹` the `W`-component gives
+`w = a_W g_W y_W g_W⁻¹` with `a_W` scalar, so `diag w` is the conjugate of `diag(a_W) diag(y_W)`
+by `diag(g_W) ∈ H(F)`.  For `GSpin` this replaces BP's argument through the closed embedding
+`Γ(H) → Γ(G)` on these elements: two diagonal elements conjugate in `G(F)` are conjugate by a
+diagonal element (their `W`-components are conjugate). -/
+theorem diag_mem_AG_mul_conjSat (hW : ¬ IsHypPlane d.QW) {Ωx : Set ↥d.G}
+    (hP : ∀ y ∈ Ωx, d.diag (d.fst y) ∈ Ωx) {w : ↥(GSpin d.QW)}
+    (hw : d.diag w ∈ (d.AG : Set ↥d.G) * d.conjSat Ωx) :
+    ∃ h ∈ d.H, ∃ c ∈ d.AGH, ∃ y ∈ Ωx ∩ (d.H : Set ↥d.G), d.diag w = h * (c * y) * h⁻¹ := by
+  obtain ⟨a, ⟨⟨u, v⟩, ⟨hu, -⟩, rfl⟩, _, ⟨g, y, hy, rfl⟩, e⟩ := hw
+  have hu' : u ∈ (scalarGSpin d.QW).range := by
+    unfold splitCentralGSpin at hu; rwa [ite_eq_right_of_eq_false _ _ (eq_false hW)] at hu
+  obtain ⟨c, rfl⟩ := hu'
+  have ew := congrArg d.fst e
+  simp only [map_mul, map_inv, fst_pair] at ew
+  refine ⟨d.diag (d.fst g), diag_mem_H_aux d _, d.diag (scalarGSpin d.QW c), ⟨c, rfl⟩,
+    d.diag (d.fst y), ⟨hP y hy, diag_mem_H_aux d _⟩, ?_⟩
+  have hz : ∀ k : ↥(GSpin d.QW), scalarGSpin d.QW c * k = k * scalarGSpin d.QW c :=
+    fun k => (Subgroup.mem_center_iff.mp (scalarGSpin_mem_center d.QW c) k).symm
+  have ew' : w = scalarGSpin d.QW c * (d.fst g * d.fst y * (d.fst g)⁻¹) := ew.symm
+  have e2 : scalarGSpin d.QW c * (d.fst g * d.fst y * (d.fst g)⁻¹) =
+      d.fst g * (scalarGSpin d.QW c * d.fst y) * (d.fst g)⁻¹ := by
+    rw [← mul_assoc (scalarGSpin d.QW c), ← mul_assoc (scalarGSpin d.QW c), hz]
+    group
+  rw [ew', e2, map_mul, map_mul, map_inv, map_mul]
+
+/-- For `r = 0` (`N = 1`, the codimension-one case) every element of `H(F)` is diagonal:
+`h = diag(h_W)`. -/
+theorem eq_diag_fst_of_r_eq_zero (hr : d.r = 0) {h : ↥d.G} (hh : h ∈ d.H) :
+    h = d.diag (d.fst h) := by
+  have hn : d.nPart h = 1 :=
+    eq_one_of_specP_eq_one d.nondeg_QV (d.specP_eq_one_of_mem_N hr hh) hh.2.2.2
+  refine d.G_ext rfl ?_
+  change d.snd h = d.incl (d.fst h)
+  have e : d.snd h = d.incl (d.fst h) * d.nPart h := by simp [nPart]
+  rw [e, hn, mul_one]
+
+/-- **`Ω ∩ H(F) = (A_{G,H}(F) (Ω_x ∩ H(F)))^{H(F)}` in the codimension-one case** (`r = 0`;
+Beuzart-Plessis, Astérisque 418, p. 251, "by 11.1.2", for `Ω = A_G(F) Ω_x^{G(F)}` with `A_G(F)`
+for `GSpin`), when `W` is not a hyperbolic plane and `Ω_x` is stable under `y ↦ diag(y_W)`
+(which `exists_isDiagProductDomain_isDiagSignDomain_isDiagScalarDomain_diag` provides): `⊆` is
+`diag_mem_AG_mul_conjSat` (all elements of `H(F)` are diagonal), `⊇` is
+`conj_mul_mem_AG_mul_conjSat_inter_H`. -/
+theorem AG_mul_conjSat_inter_H_eq_of_r_eq_zero (hr : d.r = 0) (hW : ¬ IsHypPlane d.QW)
+    {Ωx : Set ↥d.G} (hP : ∀ y ∈ Ωx, d.diag (d.fst y) ∈ Ωx) :
+    ((d.AG : Set ↥d.G) * d.conjSat Ωx) ∩ (d.H : Set ↥d.G) =
+      {g | ∃ h ∈ d.H, ∃ c ∈ d.AGH, ∃ y ∈ Ωx ∩ (d.H : Set ↥d.G), g = h * (c * y) * h⁻¹} := by
+  ext g
+  constructor
+  · rintro ⟨hg, hgH⟩
+    rw [eq_diag_fst_of_r_eq_zero hr hgH] at hg ⊢
+    exact diag_mem_AG_mul_conjSat hW hP hg
+  · rintro ⟨h, hh, c, hc, y, hy, rfl⟩
+    exact conj_mul_mem_AG_mul_conjSat_inter_H hh hc hy
 
 end Inter
 

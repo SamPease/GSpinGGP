@@ -439,6 +439,7 @@ import GSpinGGP.TraceFormula.DescentLimit
 import GSpinGGP.TraceFormula.DiagNbhdProduct
 import GSpinGGP.TraceFormula.DiagNbhdH
 import GSpinGGP.TraceFormula.DiagNbhdSupport
+import GSpinGGP.TraceFormula.DiagNbhdLevi
 import GSpinGGP.TraceFormula.DiagNbhdScalar
 import GSpinGGP.TraceFormula.DiagNbhdSign
 import GSpinGGP.TraceFormula.DiagNbhdSignCore
