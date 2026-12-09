@@ -71,7 +71,7 @@ theorem continuous_toHxb : Continuous (d.toHxb x) :=
 /-- `diag : T_x(F) → H_x(F)`. -/
 def torusToHx (d : GGPData F) (x : ↥(GSpin d.QW)) : ↥(d.torusOf x) →* ↥(d.HxSub x) :=
   (d.diagToH.comp (d.torusOf x).subtype).codRestrict (d.HxSub x) fun t =>
-    mem_HxSub_iff.mpr ((Subgroup.mem_centralizer_singleton_iff.mp t.2.1).map d.diag).eq
+    mem_HxSub_iff.mpr ((Subgroup.mem_centralizer_singleton_iff.mp t.property.1).map d.diag).eq
 
 /-- `diag : T_x(F) → H̄_x̄(F)`. -/
 def torusToHxb (d : GGPData F) (x : ↥(GSpin d.QW)) : ↥(d.torusOf x) →* ↥(d.HxbSub x) :=
@@ -183,7 +183,7 @@ theorem conjιH_mem_HxSub {w : Fin d.m → F} (hw : d.QW w ≠ 0) (hwx : specP d
 def conjιHxb {w : Fin d.m → F} (hw : d.QW w ≠ 0) (hwx : specP d.QW x w = w) :
     ↥(d.HxbSub x) →* ↥(d.HxbSub x) :=
   ((conjιHmod hw).comp (d.HxbSub x).subtype).codRestrict (d.HxbSub x) fun q => by
-    obtain ⟨h, hh, e⟩ := q.2
+    obtain ⟨h, hh, e⟩ := q.property
     refine ⟨conjιH hw h, conjιH_mem_HxSub hw hwx hh, ?_⟩
     show _ = conjιHmod hw q
     rw [← e]
@@ -302,7 +302,7 @@ theorem modularCharacter_toHxb_eq_one
     · rintro _ ⟨t, ht, rfl⟩
       exact memK (d.torusToHx x ⟨t, ht⟩) (hT ⟨t, ht⟩)
   have hg : ((h : ↥d.H) : ↥d.G) ∈ Subgroup.centralizer {d.diag x} ⊓ d.H :=
-    ⟨Subgroup.mem_centralizer_singleton_iff.mpr (mem_HxSub_iff.mp h.2), (h : ↥d.H).2⟩
+    ⟨Subgroup.mem_centralizer_singleton_iff.mpr (mem_HxSub_iff.mp h.property), (h : ↥d.H).property⟩
   obtain ⟨_, ⟨h₁, hh₁, rfl⟩, e⟩ := hle hg
   have : h₁ = h := Subtype.ext (Subtype.ext e)
   rw [← this]
