@@ -70,7 +70,7 @@ instance secondCountableTopology_centralizer (d : GGPData F) (s : Set ↥d.G) :
 
 variable (d : GGPData F) {x : ↥(GSpin d.QW)} (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
 
-/- Instance search does not find the instances on `↥d.G` for `d.restrictFix x hx` (an `abbrev`
+/-- Instance search does not find the instances on `↥d.G` for `d.restrictFix x hx` (an `abbrev`
 whose structure-literal unfolding changes the discrimination-tree key), so we restate them. -/
 instance instT2SpaceRestrictFixG : T2Space ↥(d.restrictFix x hx).G :=
   instT2SpaceG (d.restrictFix x hx)
@@ -258,7 +258,7 @@ def kerUnitsPC : TopologicalSpace.PositiveCompacts ↥(d.kerCentProd hx) :=
 /-- **`d_c k` on the kernel is a Haar measure giving the maximal compact subgroup measure `1`**
 (the convention of Beuzart-Plessis, Astérisque 418, §1.6, p. 30, for the split torus `A_T(F)`,
 applied to the split torus `F^× × F^×` forming the kernel). -/
-def IsKerDcMeasure (μK : Measure ↥(d.kerCentProd hx)) : Prop :=
+def IsKerDcMeasure [IsUltrametricDist F] (μK : Measure ↥(d.kerCentProd hx)) : Prop :=
   μK.IsHaarMeasure ∧ ∃ K : Subgroup ↥(d.kerCentProd hx),
     IsCompact (K : Set ↥(d.kerCentProd hx)) ∧
     (∀ K' : Subgroup ↥(d.kerCentProd hx), IsCompact (K' : Set ↥(d.kerCentProd hx)) → K' ≤ K) ∧
@@ -309,7 +309,8 @@ holds for every continuous compactly supported `φ` on `G'_x(F) × T_x(F) × T_x
 section `s` of `centProdCent` (the inner integral does not depend on `s`, `d_c k` being
 invariant).  `G'_x(F) × T_x(F) × T_x(F)` is the total space and `G_x(F)` the quotient.  Such a `μ`
 exists (`exists_isGxFactorMeasure`) and is unique (`IsGxFactorMeasure.unique`). -/
-def IsGxFactorMeasure (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+def IsGxFactorMeasure [IsUltrametricDist F]
+    (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
     (μ : Measure ↥(Subgroup.centralizer {d.diag x})) : Prop :=
   μ.IsHaarMeasure ∧ ∃ μK : Measure ↥(d.kerCentProd hx), d.IsKerDcMeasure hx μK ∧
     ∀ s : ↥(Subgroup.centralizer {d.diag x}) → d.CentProdDom hx,
