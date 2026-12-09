@@ -27,6 +27,7 @@ import GSpinGGP.Sanity.AxiomRedTeam.ParabolicInductionFiniteLength
 import GSpinGGP.Sanity.AxiomRedTeam.HarishChandraLevi
 import GSpinGGP.Sanity.AxiomRedTeam.OrbitMeasure
 import GSpinGGP.Sanity.AxiomRedTeam.InducedOrbit
+import GSpinGGP.Sanity.AxiomRedTeam.TxHarmonic
 
 /-!
 # Checks of the literature axioms on small instances
@@ -260,6 +261,14 @@ the axiom it tests; the computations of germs at `toyD` use `exists_isSelfDual` 
   applicable to the Iwahori lattice, excluded by `attained`
   (`gl2_tits_iwasawa_specialStab_not_iwahori`, nonvacuous: `gl2_iwahori_exclusion_nonvacuous`).
   Not covered: `d_an ∈ {2, 3, 4}`, Witt index `≥ 2`, a hyperbolic-plane factor.
+* `bp_thm_5_5_1_ii_tx`, `bp_thm_5_5_1_iv_tx_ell`, `waldspurger2010_lift_tx_ell`
+  (`AxiomRedTeam/TxHarmonic.lean`, on the centralizer `T_x = torusOf x`): the hypotheses hold on
+  every datum at `x = 1` (`T_1 = F^×`, `one_mem_txEllRegSet_one`, `hell_one`), so none is vacuous;
+  V at `x = 1` on every datum (`bp_thm_5_5_1_ii_tx_check_one`), V for `f₁ = 0` on every datum and
+  every `x`, the axiom's instance exactly (`bp_thm_5_5_1_iv_tx_ell_check_zero`), V for `b = 0` on
+  every datum and every `x` (`waldspurger2010_lift_tx_ell_check_zero`); automation probe at
+  `toyD`, `x = 1`, with all three applied and destructured (`automation_probe`). Not covered:
+  `T_x` nonabelian or `T_x(F)/F^×` not a point, nonzero `b`.
 
 `WholeSystem.lean` also proves, at `toyD`, the conclusions of several `sorry` statements on the
 path of the main theorem and the multiplicity formula for the trivial representation, with both
