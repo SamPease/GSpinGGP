@@ -24,3 +24,5 @@ GSpinGGP.bp_prop_4_6_1_i
 GSpinGGP.bp_prop_4_1_1_i_jHat
 GSpinGGP.bp_eq_3_4_6_gspin
 GSpinGGP.waldspurger_regular_isInducedFrom
+GSpinGGP.exists_iwasawaPair_xi_le_sqrt_rho
+GSpinGGP.exists_iwasawaPair_integral_oppU_xi_le

@@ -53,7 +53,8 @@ pairs of `M` and `H` (not built here).
   determined by its values on the compact `K`), and the proportionality of the `K`- and
   `K'`-integrals on `δ_P`-equivariant functions (`exists_integral_K_eq_mul`).
 * `IwasawaPair.integral_K_mul_right`: for continuous `φ` with `φ(p x) = δ_P(p) φ(x)` and `G`
-  unimodular, `∫_K φ(k g) dk = ∫_K φ(k) dk`.
+  unimodular, `∫_K φ(k g) dk = ∫_K φ(k) dk`, and its corollary `IwasawaPair.xi_le_one`
+  (`Ξ(g) ≤ 1`).
 
 The last two use the integration formula for `G = P K` (Bourbaki, the literature axiom
 `integral_eq_mul_integral_compact_integral`, `Literature/Parabolic.lean`), hence assume `G`
@@ -551,6 +552,43 @@ theorem integral_K_mul_right [T2Space G] [SecondCountableTopology G]
       = (c : ℂ) * (mS * ∫ k : ↥I.K, φ ((k : G) * g) ∂(Measure.haar : Measure ↥I.K)) := by ring
     _ = (c : ℂ) * (mS * ∫ k : ↥I.K, φ k ∂(Measure.haar : Measure ↥I.K)) := h1.symm.trans h2
     _ = (c : ℂ) * mS * ∫ k : ↥I.K, φ k ∂(Measure.haar : Measure ↥I.K) := by ring
+
+/-- **`Ξ(g) ≤ 1`** for any Iwasawa pair on a unimodular T2 second-countable group:
+`2 √(ρ(kg)) ≤ ρ(kg) + 1`, and `∫_K ρ(kg) dk = ∫_K ρ(k) dk = μ_K(K)` by
+`IwasawaPair.integral_K_mul_right` (which uses `integral_eq_mul_integral_compact_integral`). -/
+theorem xi_le_one [T2Space G] [SecondCountableTopology G]
+    [(Measure.haar : Measure G).IsMulRightInvariant] (g : G) :
+    I.xi g ≤ 1 := by
+  set μ : Measure ↥I.K := Measure.haar
+  have hρ_int : ∫ k : ↥I.K, I.rho ((k : G) * g) ∂μ = (μ Set.univ).toReal := by
+    have hC := I.integral_K_mul_right (φ := fun x : G => (I.rho x : ℂ))
+      (Complex.continuous_ofReal.comp I.continuous_rho)
+      (fun p x => by rw [I.rho_mul_left, Complex.ofReal_mul]) g
+    have hL : (∫ k : ↥I.K, (I.rho ((k : G) * g) : ℂ) ∂μ) =
+        ((∫ k : ↥I.K, I.rho ((k : G) * g) ∂μ : ℝ) : ℂ) := integral_ofReal
+    have hR : (∫ k : ↥I.K, (I.rho (k : G) : ℂ) ∂μ) = (((μ Set.univ).toReal : ℝ) : ℂ) := by
+      have h1 : ∀ k : ↥I.K, (I.rho (k : G) : ℂ) = 1 := fun k => by
+        rw [I.rho_eq_one_of_mem k.property, Complex.ofReal_one]
+      simp_rw [h1]
+      rw [integral_const, Complex.real_smul, mul_one, Measure.real]
+    rw [hL, hR] at hC
+    exact Complex.ofReal_injective hC
+  have hint_rho : Integrable (fun k : ↥I.K => I.rho ((k : G) * g)) μ :=
+    (I.continuous_rho.comp
+      (continuous_subtypeVal.mul continuous_const)).integrable_of_hasCompactSupport
+      (HasCompactSupport.of_compactSpace _)
+  have hle : ∫ k : ↥I.K, (2 * Real.sqrt (I.rho ((k : G) * g))) ∂μ ≤
+      ∫ k : ↥I.K, (I.rho ((k : G) * g) + 1) ∂μ := by
+    refine integral_mono ((I.integrable_sqrt_rho_mul g).const_mul 2)
+      (hint_rho.add (integrable_const 1)) fun k => ?_
+    have h0 : 0 ≤ I.rho ((k : G) * g) := (I.rho_pos _).le
+    nlinarith [Real.sq_sqrt h0, sq_nonneg (Real.sqrt (I.rho ((k : G) * g)) - 1)]
+  rw [integral_const_mul, integral_add hint_rho (integrable_const 1), hρ_int, integral_const,
+    smul_eq_mul, mul_one, Measure.real] at hle
+  have hμ := I.haar_K_toReal_pos
+  unfold IwasawaPair.xi
+  rw [inv_mul_le_iff₀ hμ, mul_one]
+  linarith
 
 /-- **The `K`- and `K'`-integrals are proportional on `δ_P`-equivariant functions.** For two
 Iwasawa pairs `(P, K)`, `(P, K')` with the same `P` there is `c > 0` with
