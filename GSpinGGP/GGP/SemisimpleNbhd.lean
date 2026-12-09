@@ -360,17 +360,9 @@ variable (d : GGPData F) {x : ↥(GSpin d.QW)} (hx : IsNondeg (d.QW.comp (fixedS
 is a scalar (`ker_specP`). -/
 theorem exists_eq_scalarGSpin_of_fixMap_mem_torusOf (h' : ↥(GSpin (d.restrictFix x hx).QW))
     (h : GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg h' ∈ d.torusOf x) :
-    ∃ c : Fˣ, h' = scalarGSpin _ c := by
-  have h1 : specP _ h' = 1 := by
-    refine LinearEquiv.ext fun w => ?_
-    apply d.fixIsoW_injective x
-    have := h.2 _ (d.fixIsoW_mem x w)
-    rw [specP_map_apply] at this
-    exact this
-  have hk : h' ∈ (specP _).ker := h1
-  rw [ker_specP (d.restrictFix x hx).nondeg] at hk
-  obtain ⟨c, hc⟩ := hk
-  exact ⟨c, hc.symm⟩
+    ∃ c : Fˣ, h' = scalarGSpin _ c :=
+  GSpin.exists_eq_scalarGSpin_of_specP_map_eq (d.fixIsoW x) (d.restrictFix x hx).nondeg h'
+    fun w => h.2 _ (d.fixIsoW_mem x w)
 
 /-- **The torus of `y = μ(y') u` for general semisimple `x`** (Thesis §6.5, proof of
 Lemma 6.5.4 = BP Lemma 11.1.1, pp. 236–237: `G''_y = (G'_x)''_{y'} × (G''_x)_{y''}`): for
