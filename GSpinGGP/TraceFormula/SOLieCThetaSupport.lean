@@ -496,7 +496,7 @@ theorem eq_zero_of_isThetaFW1W_of_not_mem_closure_conj {μH : Measure ↥L.SOW}
       hVc.measure_lt_top.ne) (half_pos hφ0)
   linarith
 
-/-- **Compact support modulo conjugation of `cThetaW` (and every germ of `θ_f`)**
+/-- **Compact support modulo conjugation of `cThetaW`**
 (Waldspurger 2010 §5.3 Lemme, p. 1197; §6.1, p. 1205): for `W` and `V` not hyperbolic planes, if
 `τ` satisfies `L.IsThetaFW1W ψ μH f τ`, then `cThetaW ψ τ Y = 0` for every semisimple `Y ∈ so(W)`
 outside `closure ((tsupport f)^{SO(W)})`. -/

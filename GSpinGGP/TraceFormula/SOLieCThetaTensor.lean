@@ -995,7 +995,10 @@ private theorem zeroOrbit_not_mem_nilReg_of_right {X : L.Amb}
 
 /-- **`cTheta` of a pure tensor `θ_W ⊗ θ_V`** at `X = (Y, Y ⊕ 0)` for any semisimple `Y ∈ so(W)`
 whose moved centralizer `T_Y = torusH Y` is commutative (neither `W` nor `V` a hyperbolic plane),
-assuming `θ_W` and `θ_V` have local germ expansions at `Y` and `Y ⊕ 0`. -/
+assuming `θ_W` and `θ_V` have local germ expansions at `Y` and `Y ⊕ 0`.  If no regular nilpotent
+orbit satisfies the orbit recipe on one factor, both sides are `0` (the selected orbit is the
+non-regular zero orbit on both sides).  Under condition (4) of Waldspurger 2010 §7.3
+(pp. 1213–1214) the orbits exist, so this does not happen for `IsW1Elt` or `IsNatW`. -/
 theorem cTheta_pureTensorLie_of_commute_torusH (hW : ¬ IsHypPlane L.QW) (hV : ¬ IsHypPlane L.QV)
     (θW : ↥L.soW → ℂ) (θV : ↥L.soV → ℂ) {Y : L.EndW} (hY : Y ∈ L.soW) (hss : IsSS F Y)
     (hcomm : ∀ a ∈ L.torusH Y, ∀ b ∈ L.torusH Y, Commute a b)
@@ -1092,10 +1095,12 @@ theorem cTheta_pureTensorLie_of_commute_torusH (hW : ¬ IsHypPlane L.QW) (hV : �
     rw [germLie_eq_zero_of_not_mem_nilReg ψ horbX,
       germLie_eq_zero_of_not_mem_nilReg ψ horbH, zero_mul]
 
-/-- **`cTheta` of a pure tensor `θ_W ⊗ θ_V` at `Y` with `L.IsW1Elt Y`** (Waldspurger 2010
-§§7.3, 7.9, pp. 1213–1214, 1219): for quasi-characters `θ_W` on `so(W)` and `θ_V` on `so(V)`
-(neither `W` nor `V` a hyperbolic plane),
-`c_{θ_W ⊗ θ_V}(Y, Y ⊕ 0) = c_{θ_W}(Y) c_{θ_V}(Y)`. -/
+/-- **`cTheta` of a pure tensor `θ_W ⊗ θ_V` at `Y` with `L.IsW1Elt Y`** for
+quasi-characters `θ_W` on `so(W)` and `θ_V` on `so(V)` (neither `W` nor `V` a hyperbolic plane),
+`c_{θ_W ⊗ θ_V}(Y, Y ⊕ 0) = c_{θ_W}(Y) c_{θ_V}(Y)`.  The orbit choices are those of Luo §7.1
+(pp. 41–42) for `c_θ` and of Waldspurger 2010 §7.3 (pp. 1213–1214, descended to the Lie algebra in
+§7.9, p. 1219) for `c_{θ_W}` and `c_{θ_V}`; the identity itself is not printed there: it follows
+from the product formula for germs and the matching of the two recipes (`orbitChoice_unique`). -/
 theorem cTheta_pureTensorLie (hW : ¬ IsHypPlane L.QW) (hV : ¬ IsHypPlane L.QV)
     {θW : ↥L.soW → ℂ} {θV : ↥L.soV → ℂ}
     (hθW : IsLieQuasiCharacter L.SOW L.soW L.bW ψ θW)
@@ -1143,7 +1148,8 @@ theorem commute_torusH_of_isNatW (T : L.W1Torus) {Y : L.EndW} (hY : L.IsNatW T.v
   simp only [map_add, hak, hbk, hcommr]
 
 /-- **`cTheta` of a pure tensor `θ_W ⊗ θ_V` at `Y ∈ 𝔱_♮(F)`** (`T : L.W1Torus`), for
-quasi-characters `θ_W` on `so(W)` and `θ_V` on `so(V)` (neither `W` nor `V` a hyperbolic plane). -/
+quasi-characters `θ_W` on `so(W)` and `θ_V` on `so(V)` (neither `W` nor `V` a hyperbolic plane);
+see `cTheta_pureTensorLie` for the sources of the orbit choices. -/
 theorem cTheta_pureTensorLie_of_isNatW (hW : ¬ IsHypPlane L.QW) (hV : ¬ IsHypPlane L.QV)
     {θW : ↥L.soW → ℂ} {θV : ↥L.soV → ℂ}
     (hθW : IsLieQuasiCharacter L.SOW L.soW L.bW ψ θW)
