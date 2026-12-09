@@ -362,30 +362,6 @@ def conjOrbitSetW (K : Set ↥L.soW) : Set ↥L.soW :=
   {Y : ↥L.soW | ∃ h : ↥L.SOW, ∃ Z ∈ K,
     (Y : L.EndW) = ((h : L.EndWˣ) : L.EndW) * (Z : L.EndW) * (((h⁻¹ : ↥L.SOW) : L.EndWˣ) : L.EndW)}
 
-/-- The regular semisimple set of `so(W)` is open in `so(W)`. -/
-theorem isOpen_setOf_isRegularSS_soW :
-    IsOpen {Y : ↥L.soW | IsRegularSS L.soW (Y : L.EndW)} := by
-  have h0 : lieCentralizer L.soW (0 : L.EndW) = L.soW := by
-    ext Y; simp
-  have hop := L.isOpen_setOf_isRegularSS_lieCentralizer_soW (zero_mem L.soW) (isSS_zero F)
-  let e : ↥L.soW ≃ₜ ↥(lieCentralizer L.soW (0 : L.EndW)) :=
-    { toFun := fun Y => ⟨Y.val, by rw [h0]; exact Y.property⟩
-      invFun := fun Y => ⟨Y.val, (mem_lieCentralizer.mp Y.property).1⟩
-      left_inv := fun _ => rfl
-      right_inv := fun _ => rfl
-      continuous_toFun := continuous_subtypeVal.subtype_mk (fun x => by rw [h0]; exact x.property)
-      continuous_invFun := continuous_subtypeVal.subtype_mk
-        (fun x => (mem_lieCentralizer.mp x.property).1) }
-  have hpre : {Y : ↥L.soW | IsRegularSS L.soW (Y : L.EndW)} =
-      e ⁻¹' {Z : ↥(lieCentralizer L.soW (0 : L.EndW)) |
-        IsRegularSS (lieCentralizer L.soW (0 : L.EndW)) (Z : L.EndW)} := by
-    ext Y
-    change IsRegularSS L.soW (Y : L.EndW) ↔
-      IsRegularSS (lieCentralizer L.soW (0 : L.EndW)) (Y : L.EndW)
-    rw [h0]
-  rw [hpre]
-  exact hop.preimage e.continuous
-
 /-- **`θ_f` vanishes on regular semisimple elements outside `closure ((tsupport f)^{SO(W)})`**
 (Waldspurger 2010 §5.3 Lemme, p. 1197; §6.1, p. 1205).  For any test function `f'` supported off
 that closure, the orbital pairing vanishes identically, so `∫ τ f' = 0`; continuity of `τ` on the
