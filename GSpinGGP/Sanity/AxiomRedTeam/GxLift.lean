@@ -6,6 +6,7 @@ import GSpinGGP.Literature.GxLift
 import GSpinGGP.Sanity.GxThetaBP
 import GSpinGGP.Sanity.LieAudit
 import GSpinGGP.Sanity.AxiomRedTeam.TxHarmonic
+import GSpinGGP.Sanity.AxiomRedTeam.BPThetaF
 
 /-!
 # Checks of `bp_prop_5_7_1_diag`
@@ -27,13 +28,18 @@ The axiom of `Literature/GxLift.lean` (Beuzart-Plessis Prop. 5.7.1 at `diag x`).
 * **Hypotheses satisfiable** (`toyD_hyps`): on the toy datum (`G ≅ F^× × F^×`), at `x = 1` with
   `Ω_x` a compact open subgroup of `G(F)`, every hypothesis of the axiom holds, with `φ = 0`.  So
   the axiom is not vacuous.
+* **Presentations in (i)** (`toyD_exists_isMx_isSpecialVia`): on the toy datum, at `x = y = 1`, a
+  reduced Levi datum `L` with `L.IsMx 1` and a `K_x` with `IsSpecialVia` (the image of a special
+  `K'` of `G'_1` built without the Iwasawa axiom, `exists_specialK_of_eq_top`), axiom-free.  So
+  the hypotheses of (i) are satisfiable.
 * **Measure scaling** (`bp_prop_5_7_1_diag_smul_measure`): if `(f̃, α)` witness the conclusion
   for `μ`, then `(c f̃, c α)` witness it for `c μ` (`0 < c < ∞`), for `μ` right invariant.  So
   the statement for one Haar measure `μ` gives it for all, and is homogeneous of the right
   degree: `θ^{G_x}` is linear in `μ` and the Weil measure of `Measure.haar` and `c μ` is
   `c⁻¹` times that of `μ`.
 * **Automation probes** (`automation_probe`, `automation_probe_with_siblings`): the axiom applied
-  on the toy datum at `x = 1`, `φ = 0`, with the conclusion destructured and specialized, alone
+  on the toy datum at `x = 1`, `φ = 0`, with the conclusion destructured and specialized ((i) at
+  the presentation of `toyD_exists_isMx_isSpecialVia`, (ii), and `∫ α = 1`), alone
   and together with the three axioms of `Literature/TxHarmonic.lean` applied at `x = 1`;
   `simp_all` does not prove `False`, and does with one planted false fact (checked outside the
   library).
@@ -44,11 +50,8 @@ data of `G`; no statement links the two (the comparison of `thetaGxBP` with `gxT
 an axiom), so they can only interact through `thetaF`, which the probe puts in one context.
 
 Not covered: `diag x` not central (the content of the axiom: a lift from a proper subgroup
-`G_x`, and the existence of `α` on the non-trivial quotient `G_x(F)\G(F)`); non-vacuity of the
-hypotheses of (i) (a regular `y` with `L.IsMx y` and a `K_x` with `IsSpecialVia`; no instance is
-exhibited, which needs a reduced Levi datum and a special compact subgroup for `restrictFix`), in
-particular `IsSpecialVia` for the `K_x` of `GxThetaBPCheck.gxIwasawaKOne`; and (i) at `x = 1` for
-`K_x` other than those of `GxThetaBPCheck.gxIwasawaKOne`.
+`G_x`, and the existence of `α` on the non-trivial quotient `G_x(F)\G(F)`); `IsSpecialVia` for the
+`K_x` of `GxThetaBPCheck.gxIwasawaKOne` on a datum with `M ≠ G`.
 -/
 
 noncomputable section
@@ -244,6 +247,90 @@ theorem bp_prop_5_7_1_diag_smul_measure (d : GGPData F) {x : ↥(GSpin d.QW)}
     rw [mul_left_comm, hzy y hy]
     ring
 
+/-! ## Presentations `(L, K_x)` in (i) -/
+
+/-- **A special `GoodK` for the empty flags, on every datum, without the Iwasawa axiom**: for the
+flag Levi datum of the empty flags (`M = G`), the stabilizer of special lattices adapted to its
+weight bases (`SpecialLattice.exists_isAdapted`) is open, compact and in good position
+(as in `exists_goodK_eq_specialStab`), and `G = P K` is trivial (`GoodK.ofEqTop`). -/
+theorem exists_specialK_of_eq_top (d : GGPData F) :
+    ∃ (L : d.FlagLeviDatum) (K : d.GoodK L), K.IsSpecial ∧ L.M = ⊤ := by
+  obtain ⟨L, hFW, hFV⟩ := d.exists_flagLeviDatum (IsotropicFlag.bot d.QW) (IsotropicFlag.bot d.QV)
+  have hW0 (j : L.ιW) : L.wtW j = 0 := by
+    have h1 := L.hsW.wt_le j
+    have h2 := L.hsW.neg_len_le j
+    rw [hFW] at h1 h2
+    change L.wtW j ≤ ((0 : ℕ) : ℤ) at h1
+    change -((0 : ℕ) : ℤ) ≤ L.wtW j at h2
+    omega
+  have hV0 (j : L.ιV) : L.wtV j = 0 := by
+    have h1 := L.hsV.wt_le j
+    have h2 := L.hsV.neg_len_le j
+    rw [hFV] at h1 h2
+    change L.wtV j ≤ ((0 : ℕ) : ℤ) at h1
+    change -((0 : ℕ) : ℤ) ≤ L.wtV j at h2
+    omega
+  have hM : L.M = ⊤ := eq_top_iff.2 fun g _ => ⟨mem_flagLevi_iff.2 fun j i hi => ?_,
+      mem_flagLevi_iff.2 fun j i hi => ?_⟩
+  rotate_left
+  · exact absurd (by rw [hW0 i, hW0 j]) hi
+  · exact absurd (by rw [hV0 i, hV0 j]) hi
+  obtain ⟨SW, hSW⟩ := SpecialLattice.exists_isAdapted d.nondeg L.bW L.wtW L.hsW.orth
+  obtain ⟨SV, hSV⟩ := SpecialLattice.exists_isAdapted d.nondeg_QV L.bV L.wtV L.hsV.orth
+  obtain ⟨nW, eW, heW, hRW⟩ := SW.exists_basis_R_eq hSW
+  obtain ⟨nV, eV, heV, hRV⟩ := SV.exists_basis_R_eq hSV
+  refine ⟨L, GoodK.ofEqTop hM (d.specialStab SW SV) (d.isOpen_specialStab eW eV SW SV hRW hRV)
+    (d.isCompact_specialStab eW eV SW SV hRW hRV) ⟨Fin nW, inferInstance, eW, heW, ?_⟩
+    ⟨Fin nV, inferInstance, eV, heV, ?_⟩, ⟨SW, SV, hSW, hSV, rfl⟩, hM⟩
+  · rintro _ ⟨g, hg, rfl⟩
+    have h := (d.mem_specialStab.1 hg).2.1
+    rw [hRW, mem_latticeStab_coord] at h
+    exact h.1
+  · rintro _ ⟨g, hg, rfl⟩
+    have h := (d.mem_specialStab.1 hg).2.2
+    rw [hRV, mem_latticeStab_coord] at h
+    exact h.1
+
+/-- The image `fixEmbed(K')` of a compact `K'` of `G'_1(F)`, as a `GxIwasawaK` at `x = 1` for a
+reduced Levi datum `L` with `L.M = G` (then `G = P K_x` is trivial). -/
+def gxIwasawaKOfEqTop (d : GGPData F) {L : d.ReducedLeviDatum} (hM : L.M = ⊤)
+    (K' : Subgroup ↥(d.restrictFix 1 (isNondeg_fixedSub_one d)).G)
+    (hK' : IsCompact (K' : Set ↥(d.restrictFix 1 (isNondeg_fixedSub_one d)).G)) :
+    d.GxIwasawaK 1 L.M where
+  K := K'.map (d.fixEmbed (isNondeg_fixedSub_one d))
+  le_centralizer g _ := GxThetaBPCheck.mem_centralizer_diag_one d g
+  isCompact := by
+    rw [Subgroup.coe_map]
+    exact hK'.image (d.continuous_fixEmbed _)
+  mul_eq P hP g _ := by
+    obtain ⟨FW, FV, rfl, hL⟩ := hP
+    exact ⟨g, hL.le (hM ▸ Subgroup.mem_top g), 1, Subgroup.one_mem _, (mul_one g).symm⟩
+
+/-- **The hypotheses of (i) are satisfiable**: on the toy datum, at `x = 1` and `y = 1`, a
+reduced Levi datum `L` with `L.IsMx 1` and a `K_x` with `IsSpecialVia` (the image of a special
+`K'` of `G'_1`), without any axiom. -/
+theorem toyD_exists_isMx_isSpecialVia :
+    ∃ (L : (Sanity.toyD (F := F)).ReducedLeviDatum)
+      (Kx : (Sanity.toyD (F := F)).GxIwasawaK 1 L.M),
+      L.IsMx 1 ∧ Kx.IsSpecialVia (isNondeg_fixedSub_one _) := by
+  obtain ⟨L0, -, -⟩ := (Sanity.toyD (F := F)).exists_flagLeviDatum
+    (IsotropicFlag.bot _) (IsotropicFlag.bot _)
+  have hW1 : Module.finrank F (Fin (Sanity.toyD (F := F)).m → F) ≤ 1 := by
+    rw [Module.finrank_fin_fun]; simp [Sanity.toyD]
+  have hV1 : Module.finrank F (Sanity.toyD (F := F)).V ≤ 1 := by
+    simp only [GGPData.V]
+    rw [Module.finrank_prod, Module.finrank_fin_fun, Module.finrank_fin_fun]; simp [Sanity.toyD]
+  let L : (Sanity.toyD (F := F)).ReducedLeviDatum :=
+    { L0 with
+      reducedW := not_isHypPlane_comp_of_finrank_le _ _ hW1
+      reducedV := not_isHypPlane_comp_of_finrank_le _ _ hV1 }
+  obtain ⟨L', K', hK', -⟩ := exists_specialK_of_eq_top
+    ((Sanity.toyD (F := F)).restrictFix 1 (isNondeg_fixedSub_one _))
+  refine ⟨L, gxIwasawaKOfEqTop _ (toyD_M_eq_top L) K'.K K'.isCompact, toyD_isMx_all L 1,
+    L', K', hK', ?_, le_rfl⟩
+  rw [toyD_M_eq_top L]
+  exact le_top
+
 /-! ## The hypotheses hold on the toy datum -/
 
 section Toy
@@ -307,21 +394,34 @@ theorem toyD_hyps :
       ∃ Ωx : Set ↥(𝕋).G, IsGoodDomain (𝕋).G (𝕋).lie ((𝕋).diag 1) Ωx ∧ (𝕋).diag 1 ∈ Ωx ∧
         (∃ K : Set ↥(𝕋).G, IsCompact K ∧ ∀ y ∈ Ωx, ∃ g : ↥(𝕋).G,
           g * (𝕋).diag 1 = (𝕋).diag 1 * g ∧ ∃ k ∈ K, y = g * k * g⁻¹) ∧
-        (∀ g, (0 : ↥(𝕋).G → ℂ) g ≠ 0 → g ∈ Ωx) ∧ (𝕋).IsGxStronglyCuspidal 1 0 := by
+        (∀ g, (0 : ↥(𝕋).G → ℂ) g ≠ 0 → g ∈ Ωx) ∧ HasCompactSupport (0 : ↥(𝕋).G → ℂ) ∧
+        IsLocallyConstant (fun z : ↥(Subgroup.centralizer {(𝕋).diag 1}) => (0 : ↥(𝕋).G → ℂ) z) ∧
+        (𝕋).IsGxStronglyCuspidal 1 0 := by
   obtain ⟨U, hUo, hUc⟩ := toyD_exists_compactOpen (F := F)
   exact ⟨isNondeg_fixedSub_one _, Sanity.toyD_not_isHypPlane_QW, Sanity.toyD_not_isHypPlane_QV,
     isSS_one_W _, toyD_hell, U, toyD_isGoodDomain U hUo, toyD_one_mem U, toyD_hrc U hUc,
-    fun _ h => (h rfl).elim, isGxStronglyCuspidal_zero _ 1⟩
+    fun _ h => (h rfl).elim, HasCompactSupport.zero, isLocallyConstant_zero _ 1,
+    isGxStronglyCuspidal_zero _ 1⟩
+
+/-- Haar measure on the toy `G_1(F)` is right invariant (`G` is commutative). -/
+theorem toyD_haar_isMulRightInvariant :
+    (Measure.haar : Measure ↥(Subgroup.centralizer {(𝕋).diag 1})).IsMulRightInvariant := by
+  refine ⟨fun g => ?_⟩
+  rw [show (fun x => x * g) = (fun x => g * x) from
+    funext fun x => Subtype.ext (Sanity.toyD_G_comm _ _)]
+  exact map_mul_left_eq_self _ g
 
 end Toy
 
 /-! ## Automation probes
 
 Each probe instantiates the axiom on the toy datum at `x = 1`, `Ω_x` a compact open subgroup,
-`φ = 0`, `μ = Measure.haar`, destructures the conclusion, specializes (ii) at `g = 1` and `y = 1`,
-and checks that `simp_all` does not prove `False`.  Both probes are live: the same context plus
-one planted false fact (`¬ IsStronglyCuspidal d f̃` for the lift `f̃` the axiom provides) lets
-`simp_all` prove `False` (checked outside the library). -/
+`φ = 0`, `μ = Measure.haar`, destructures the conclusion, specializes (i) at `y = 1` and the
+presentation `(L, K_x)` of `toyD_exists_isMx_isSpecialVia`, (ii) at `g = 1` and `y = 1`, and
+`∫ α = 1` at a Weil measure (`weil_quotient`), and checks that `simp_all` does not prove
+`False`.  Both probes are live: the same context plus one planted false fact
+(`¬ IsStronglyCuspidal d f̃` for the lift `f̃` the axiom provides) lets `simp_all` prove `False`
+(checked outside the library). -/
 
 set_option maxHeartbeats 400000 in
 -- elaborating the instantiated axiom.
@@ -336,6 +436,13 @@ theorem automation_probe {F : Type} [NontriviallyNormedField F] [PAdicField F] :
       (isGxStronglyCuspidal_zero _ 1) Measure.haar
   obtain ⟨z, hz, hzy⟩ := hii 1
   have h1 := hzy 1 U.one_mem
+  obtain ⟨L, Kx, hMx, hsp⟩ := toyD_exists_isMx_isSpecialVia (F := F)
+  have hi1 := hi 1 U.one_mem (by rw [Sanity.toy_regularSet_eq_univ]; trivial) L Kx hMx hsp
+  have := toyD_haar_isMulRightInvariant (F := F)
+  obtain ⟨m₀, hm₀, -⟩ := weil_quotient
+    (Subgroup.centralizer {(Sanity.toyD (F := F)).diag 1}).subtype continuous_subtypeVal
+    (Set.isClosed_centralizer _).isClosedEmbedding_subtypeVal Measure.haar Measure.haar
+  have hα1 := hαint m₀ hm₀
   fail_if_success (exfalso; simp_all; done)
   trivial
 
@@ -355,6 +462,13 @@ theorem automation_probe_with_siblings {F : Type} [NontriviallyNormedField F] [P
       (isGxStronglyCuspidal_zero _ 1) Measure.haar
   obtain ⟨z, hz, hzy⟩ := hii 1
   have h1 := hzy 1 U.one_mem
+  obtain ⟨L, Kx, hMx, hsp⟩ := toyD_exists_isMx_isSpecialVia (F := F)
+  have hi1 := hi 1 U.one_mem (by rw [Sanity.toy_regularSet_eq_univ]; trivial) L Kx hMx hsp
+  have := toyD_haar_isMulRightInvariant (F := F)
+  obtain ⟨m₀, hm₀, -⟩ := weil_quotient
+    (Subgroup.centralizer {(Sanity.toyD (F := F)).diag 1}).subtype continuous_subtypeVal
+    (Set.isClosed_centralizer _).isClosedEmbedding_subtypeVal Measure.haar Measure.haar
+  have hα1 := hαint m₀ hm₀
   have hss := isSS_one_W (Sanity.toyD (F := F))
   have hell := TxHarmonicCheck.hell_one (Sanity.toyD (F := F))
   have h2 := bp_thm_5_5_1_ii_tx (Sanity.toyD (F := F)) 1 hss hell 0 0 (zero_mem _) (zero_mem _)

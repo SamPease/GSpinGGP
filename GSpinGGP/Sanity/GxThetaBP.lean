@@ -124,4 +124,53 @@ theorem thetaGxBP_one_eq_thetaF {φ : ↥d.G → ℂ} (hφ : φ ∈ testFunction
   rw [thetaGxBP_one_eq_thetaFBP d L K.toIwasawaK φ hy,
     thetaF_eq_thetaFBP hφ hcusp hy.regular hy hK]
 
+/-- `(U ∩ G_1)(F) ≅ U(F)` as topological groups (`G_1 = G`). -/
+def whittUOneEquiv (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV) :
+    ↥(d.whittU FW FV ⊓ Subgroup.centralizer {d.diag 1}) ≃ₜ* ↥(d.whittU FW FV) where
+  toFun u := ⟨u, u.2.1⟩
+  invFun u := ⟨u, u.2, mem_centralizer_diag_one d u⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_mul' _ _ := rfl
+  continuous_toFun := continuous_subtypeVal.subtype_mk _
+  continuous_invFun := continuous_subtypeVal.subtype_mk _
+
+/-- On `(U ∩ G_1)(F)` and on `U(F)`, `u ↦ φ(p u)` is integrable with integral `0` together. -/
+theorem integrable_integral_one_iff (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV)
+    [LocallyCompactSpace ↥(d.whittU FW FV ⊓ Subgroup.centralizer {d.diag 1})]
+    (φ : ↥d.G → ℂ) (p : ↥d.G) :
+    (Integrable (fun u : ↥(d.whittU FW FV ⊓ Subgroup.centralizer {d.diag 1}) => φ (p * u))
+        Measure.haar ∧
+      ∫ u : ↥(d.whittU FW FV ⊓ Subgroup.centralizer {d.diag 1}), φ (p * u) ∂Measure.haar = 0) ↔
+    (Integrable (fun u : ↥(d.parabolicU FW FV) => φ (p * u)) Measure.haar ∧
+      ∫ u : ↥(d.parabolicU FW FV), φ (p * u) ∂Measure.haar = 0) := by
+  set e := whittUOneEquiv d FW FV
+  have h1 := integrable_comp_cme_iff e (fun v : ↥(d.whittU FW FV) => φ (p * v))
+  have h2 := integral_comp_cme e (fun v : ↥(d.whittU FW FV) => φ (p * v))
+  have hc : (haarFactor e : ℝ) ≠ 0 := by exact_mod_cast (haarFactor_pos e).ne'
+  change Integrable (fun u => φ (p * ((e u : ↥(d.whittU FW FV)) : ↥d.G))) Measure.haar ∧
+      ∫ u, φ (p * ((e u : ↥(d.whittU FW FV)) : ↥d.G)) ∂Measure.haar = 0 ↔ _
+  rw [h2, smul_eq_zero, or_iff_right hc]
+  exact and_congr_left' h1
+
+/-- **At `x = 1`, `IsGxStronglyCuspidal` is `IsStronglyCuspidal`**: `diag 1 = 1` lies in every
+`whittB FW FV`, `G_1 ⊄ whittB FW FV` is `IsProperFlagPair FW FV`, and `(U ∩ G_1)(F) ≅ U(F)`
+carries Haar measure to a positive multiple of Haar measure (`integral_comp_cme`). -/
+theorem isGxStronglyCuspidal_one_iff (φ : ↥d.G → ℂ) :
+    d.IsGxStronglyCuspidal 1 φ ↔ IsStronglyCuspidal d φ := by
+  have hlc (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV) :
+      LocallyCompactSpace ↥(d.whittU FW FV ⊓ Subgroup.centralizer {d.diag 1}) :=
+    ((d.isClosed_whittU FW FV).inter (Set.isClosed_centralizer _)).locallyCompactSpace
+  constructor
+  · intro h FW FV hprop p hp
+    have := hlc FW FV
+    have := h FW FV (by rw [map_one]; exact (d.whittB FW FV).one_mem)
+      (fun hle => hprop (top_le_iff.1 (centralizer_diag_one d ▸ hle)))
+      p ⟨hp, mem_centralizer_diag_one d p⟩
+    exact (integrable_integral_one_iff d FW FV φ p).1 this
+  · intro h FW FV _ hnle p hp
+    have := hlc FW FV
+    exact (integrable_integral_one_iff d FW FV φ p).2
+      (h FW FV (fun htop => hnle (htop ▸ le_top)) p hp.1)
+
 end GSpinGGP.GxThetaBPCheck
