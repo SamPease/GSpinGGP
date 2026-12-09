@@ -58,7 +58,8 @@ adapted to a Levi datum `L'` with `fixEmbed(L'.M) ⊆ M`.
 
 * `hParGx_mul`, `hParGx_eq_hPar`, `vMGx_eq_vM`: `H_{P ∩ G_x}` is `H_M` of the `P`-part of any
   decomposition `g = p k`, and agrees with `hPar` for a larger `IwasawaK` of `G`.
-* `vMGx_mul_right`: `v^{G_x}_{M_x}` is right `K_x`-invariant.
+* `vMGx_mul_right`, `vMGx_mul_left`: `v^{G_x}_{M_x}` is right `K_x`-invariant and left
+  `(M ∩ G_x)(F)`-invariant (`hParGx_mul_left`).
 * `gxOrbQuot_smul`, `thetaGxBP_smul_measure`: `θ^{G_x}_φ` is linear in `μ`.
 * `thetaGxBP_of_not_le`: the value `0` when `G_y ⊄ G_x`.
 -/
@@ -84,13 +85,15 @@ the group `G_x = Z_G(diag x)`): for every pair of isotropic flags whose stabiliz
 `P = whittB FW FV` contains `diag x` but not `G_x`, and every `p ∈ (P ∩ G_x)(F)`,
 `u ↦ φ(p u)` is integrable on `(U ∩ G_x)(F)` (`U = whittU FW FV`) and
 `∫_{(U ∩ G_x)(F)} φ(p u) du = 0`.  The parabolic subgroups of `G_x` are the `P ∩ G_x` for such
-pairs, with unipotent radical `U ∩ G_x`: every parabolic subgroup of the connected reductive
+pairs, with unipotent radical `U ∩ G_x`: every parabolic subgroup `Q` of the connected reductive
 group `G_x` defined over `F` is `P_{G_x}(λ)`, with unipotent radical `U_{G_x}(λ)`, for an
-`F`-cocharacter `λ` of `G_x` (Milne, *Algebraic Groups* (2015 notes), 22.86, p. 408, from Thm
-22.83, p. 407, printed for split groups with the proof referred to Springer 1998, 8.4.3 and
-15.1.2); `P_{G_x}(λ) = P_G(λ) ∩ G_x` and `U_{G_x}(λ) = U_G(λ) ∩ G_x` (Milne, proof of Thm 21.13,
-p. 363, for a closed subgroup of `GL_V`, applied to `G_x ⊆ GL_V` and to `G ⊆ GL_V`); and `P_G(λ)`
-is the stabilizer of the isotropic flags of the positive-weight spaces of `λ` on `W` and `V`.
+`F`-cocharacter `λ` of a maximal `F`-split torus of the radical of `Q` (Borel–Tits, Publ. Math.
+IHÉS 27 (1965), Thm 4.15(b) p. 91, Prop 3.12 p. 78, Thm 3.13(b) p. 79, §4.3 p. 86; Milne,
+*Algebraic Groups* (2015 notes), Thm 21.13 p. 362, Prop 12.13 p. 187; the steps are written out
+in the docstring of `bp_prop_5_7_1_diag`); `P_{G_x}(λ) = P_G(λ) ∩ G_x` and
+`U_{G_x}(λ) = U_G(λ) ∩ G_x` (Milne, proof of Thm 21.13, p. 363, for a closed subgroup of `GL_V`,
+applied to `G_x ⊆ GL_V` and to `G ⊆ GL_V`); and `P_G(λ)` is the stabilizer of the isotropic
+flags of the positive-weight spaces of `λ` on `W` and `V`.
 Pairs whose intersection repeats a parabolic subgroup only repeat a condition.  The integrability
 clause holds for every locally constant `φ` with compact support on `G_x(F)`. -/
 def IsGxStronglyCuspidal (φ : ↥d.G → ℂ) : Prop :=
@@ -297,6 +300,41 @@ theorem vMGx_mul_right (Kx : d.GxIwasawaK x L.M) {g k : ↥d.G}
   rw [mul_assoc,
     show p = ((⟨p, hpB⟩ : ↥(d.whittB P.2.choose P.2.choose_spec.choose)) : ↥d.G) from rfl,
     hParGx_mul Kx P ⟨p, hpB⟩ (Kx.K.mul_mem hk₀ hk), hParGx_mul Kx P ⟨p, hpB⟩ hk₀]
+
+/-- **`H_{P ∩ G_x}(m g) = H_M(m) + H_{P ∩ G_x}(g)`** for `m ∈ M` and `g ∈ G_x(F)`: with
+`g = p k`, `m g = (m p) k` and `proj (m p) = m · proj p` (`hParGx_mul`). -/
+theorem hParGx_mul_left (Kx : d.GxIwasawaK x L.M) (P : ↥(d.parabolics L.M)) {m g : ↥d.G}
+    (hm : m ∈ L.M) (hg : g ∈ Subgroup.centralizer {d.diag x}) :
+    L.hParGx Kx P (m * g) = L.HM ⟨m, hm⟩ + L.hParGx Kx P g := by
+  set hL := P.2.choose_spec.choose_spec.2
+  obtain ⟨p, hp, k, hk, rfl⟩ := Kx.mul_eq P P.2 g hg
+  have hpB : p ∈ d.whittB P.2.choose P.2.choose_spec.choose :=
+    P.2.choose_spec.choose_spec.1 ▸ hp
+  have hmB : m ∈ d.whittB P.2.choose P.2.choose_spec.choose := hL.le hm
+  have hmp : hL.proj ⟨m, hmB⟩ = ⟨m, hm⟩ := by
+    have := hL.proj_mul ⟨m, hm⟩ (d.whittU _ _).one_mem
+    simp only [mul_one] at this
+    exact this
+  have h1 : L.hParGx Kx P (m * p * k) = L.HM (hL.proj (⟨m, hmB⟩ * ⟨p, hpB⟩)) :=
+    hParGx_mul Kx P (⟨m, hmB⟩ * ⟨p, hpB⟩) hk
+  have h2 : L.hParGx Kx P (p * k) = L.HM (hL.proj ⟨p, hpB⟩) := hParGx_mul Kx P ⟨p, hpB⟩ hk
+  rw [← mul_assoc, h1, h2, map_mul, HM_mul, hmp]
+
+open Pointwise in
+/-- **`v^{G_x}_{M_x}` is left `(M ∩ G_x)(F)`-invariant** on `G_x(F)` (shifting every
+`H_{P ∩ G_x}` by `H_M(m)` translates the convex hull without changing its volume). -/
+theorem vMGx_mul_left (Kx : d.GxIwasawaK x L.M) {m g : ↥d.G} (hm : m ∈ L.M)
+    (hg : g ∈ Subgroup.centralizer {d.diag x}) :
+    L.vMGx Kx (m * g) = L.vMGx Kx g := by
+  have : (Set.range fun P : ↥(d.parabolics L.M) => L.aG.mkQ (L.hParGx Kx P (m * g))) =
+      L.aG.mkQ (L.HM ⟨m, hm⟩) +ᵥ
+        Set.range fun P : ↥(d.parabolics L.M) => L.aG.mkQ (L.hParGx Kx P g) := by
+    rw [Set.vadd_set_range]
+    congr 1
+    funext P
+    simp [hParGx_mul_left Kx P hm hg, vadd_eq_add]
+  rw [vMGx, this, Measure.hullVolume_vadd]
+  rfl
 
 theorem thetaGxBP_of_not_le (Kx : d.GxIwasawaK x L.M)
     (μ : Measure ↥(Subgroup.centralizer {d.diag x})) (φ : ↥d.G → ℂ) {y : ↥d.G}

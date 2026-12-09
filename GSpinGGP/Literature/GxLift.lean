@@ -24,6 +24,7 @@ Sources.
   (1984), page numbers of the article.
 * **Tits**: J. Tits, *Reductive groups over local fields*, Proc. Sympos. Pure Math. 33, Part 1
   (1979), 29–69.
+* **BT65**: A. Borel, J. Tits, *Groupes réductifs*, Publ. Math. IHÉS 27 (1965), 55–150.
 * **Milne**: J. S. Milne, *Algebraic Groups* (course notes, v2.00, 2015).
 -/
 
@@ -48,7 +49,7 @@ conjugation.  Set `Ω = Ω_x^G`.  Then, there exists a linear map `S_scusp(Ω_x)
 `(θ_{f̃})_{x,Ω_x} = Σ_{z ∈ Z_G(x)(F)/G_x(F)} ᶻθ_f`.  (ii) There exists a function
 `α ∈ C_c^∞(Z_G(x)(F)\G(F))` satisfying `∫_{Z_G(x)(F)\G(F)} α(g) dg = 1` and such that for all
 `f ∈ S_scusp(Ω_x)` and all `g ∈ G(F)`, there exists `z ∈ Z_G(x)(F)` such that
-`(ᶻᵍf̃)_{x,Ω_x} = α(g) f`."  The proof is printed there (pp. 121–125).
+`(ᶻᵍf̃)_{x,Ω_x} = α(g) f`."  The proof is printed there (pp. 122–125).
 
 **Printed definitions used** (BP unless stated).
 * p. 63: "an open subset `Ω_x ⊆ G_x(F)` is `G`-good if and only if the following conditions are
@@ -83,7 +84,7 @@ conjugation.  Set `Ω = Ω_x^G`.  Then, there exists a linear map `S_scusp(Ω_x)
 * §1.6, p. 30: `meas(𝒜_M/𝒜̃_{M,F}) = 1`; `d_c a` gives the maximal compact subgroup of `A_T(F)`
   measure `1`, "`d_c t` is the unique Haar measure on `T(F)` such that the quotient measure
   `d_c t/d_c a` gives `T(F)/A_T(F)` the measure 1", "`d_c t = ν(T) dt`".  W1 §1.2, p. 1186: "On
-  munit `𝒜_M^G` de la mesure pour laquelle le quotient `𝒜_M^G/proj_M^G(H_M(A_M(F)))` est de
+  munit `A_M^G` de la mesure pour laquelle le quotient `𝒜_M^G/proj_M^G(H_M(A_M(F)))` est de
   volume 1."
 * Proof of 5.7.1, p. 124: "Let `y ∈ Ω_{x,reg}`.  Set `M(y) = Z_G(A_{G_y})` and
   `M(y)_x = Z_{G_x}(A_{G_y})`", and (5.7.9):
@@ -131,17 +132,33 @@ conjugation.  Set `Ω = Ω_x^G`.  Then, there exists a linear map `S_scusp(Ω_x)
    `hgood.conj_mem`.  Strong cuspidality (BP p. 108) is `IsGxStronglyCuspidal`, which tests all
    pairs of isotropic flags with `diag x ∈ whittB FW FV` and `G_x ⊄ whittB FW FV`, through
    `∫_{(whittU FW FV ∩ G_x)(F)} φ(p u) du = 0` for `p ∈ (whittB FW FV ∩ G_x)(F)`.  Every proper
-   parabolic subgroup `Q` of `G_x` is reached, so the hypothesis is not weaker than BP's: `G_x` is
-   connected reductive, so `Q = P_{G_x}(λ)` with unipotent radical `U_{G_x}(λ)` for an
-   `F`-cocharacter `λ` of `G_x` (Milne 22.86, p. 408, from Thm 22.83, p. 407, which is printed
-   for split groups with the proof referred to Springer, *Linear algebraic groups*, 1998, 8.4.3
-   and 15.1.2); `P_G(λ) ∩ G_x = P_{G_x}(λ)` and `U_G(λ) ∩ G_x = U_{G_x}(λ)` (Milne, proof of Thm
+   parabolic subgroup `Q` of `G_x` is reached, so the hypothesis is not weaker than BP's.  `G_x` is
+   connected reductive.  Let `S` be a maximal `F`-split torus of the radical `R(Q)`.
+   (a) There is a total order on `X^*(S)` with positive roots `Φ^+ ⊂ Φ(S, G_x)` such that
+   `Q = (G_x)_{Φ^+}` (BT65 Thm 4.15(b), p. 91: "il existe un ordre dans `Φ(S, G)` tel que
+   `P = G_{Φ^+}`"); its unipotent radical is `U_{Φ^+}` (BT65 Thm 3.13(b), pp. 78–79); the weights
+   of `S` on `Q` are `Φ^+ ∪ {0}` and on `R_u(Q)` are `Φ^+` (BT65 §3.8(ii),(iv), pp. 76–77).
+   (b) The elements of `Φ^+` are `> 0` for an order on `X^*(S)` compatible with addition (BT65
+   §3.1, p. 71), so no non-trivial combination of them with coefficients `≥ 0` is `0`; by the
+   theorem of the alternative for finitely many vectors of `X^*(S) ⊗ ℚ`, there is a linear form
+   positive on `Φ^+`, and a multiple of it is an `F`-cocharacter `λ` of `S` (`S` is `F`-split,
+   `X_*(S) = Hom(X^*(S), ℤ)`) with `⟨α, λ⟩ > 0` for all `α ∈ Φ^+`.  As `Φ(S, G_x) = Φ^+ ∪ −Φ^+`,
+   the weights `α` of `S` with `⟨α, λ⟩ > 0` (resp. `= 0`) are exactly `Φ^+` (resp. `0`).
+   (c) `P_{G_x}(λ)`, `U_{G_x}(λ)` are smooth connected `F`-subgroups, normalized by
+   `S ⊆ Z_{G_x}(λ)`, with Lie algebras `𝔤_x^0(λ) ⊕ 𝔤_x^+(λ)` and `𝔤_x^+(λ)` (Milne Thm 21.13(a)–(c),
+   (e), p. 362), so the weights of `S` on them lie in `Φ^+ ∪ {0}` and `Φ^+` (BT65 §3.2, p. 72).
+   `Φ^+` is convex, so `P_{G_x}(λ) ⊆ (G_x)_{Φ^+} = Q` and `U_{G_x}(λ) ⊆ U_{Φ^+} = R_u(Q)` (BT65
+   Prop 3.12, p. 78).  Both sides of each inclusion have the Lie algebra spanned by the weight
+   spaces of `Φ^+ ∪ {0}` (resp. `Φ^+`), and `Q`, `R_u(Q)` are connected (BT65 §4.3, p. 86; Thm
+   3.13, p. 79), so `P_{G_x}(λ) = Q` and `U_{G_x}(λ) = R_u(Q)` (Milne Prop 12.13, p. 187).
+   (d) `P_G(λ) ∩ G_x = P_{G_x}(λ)` and `U_G(λ) ∩ G_x = U_{G_x}(λ)` (Milne, proof of Thm
    21.13, p. 363: "`P_G(λ) = P_H(λ) ∩ G`, `U_G(λ) = U_H(λ) ∩ G` … because this is true for the
    functors they define", for `G ⊆ H = GL_V`, applied to `G_x ⊆ GL_V` and to `G ⊆ GL_V`);
    `diag x ∈ Z_G(λ)(F) ⊆ P_G(λ)(F)`; `G_x(F) ⊄ P_G(λ)(F)`: by Milne Thm 21.13(d), p. 362 ("The
    multiplication map `U(−λ) × P(λ) → G` is an open immersion"), applied to `G_x`, `Q` proper
    forces `U_{G_x}(−λ) ≠ 1` (an open subgroup of the connected `G_x` is `G_x`), so
-   `U_{G_x}(−λ)(F) ≠ 1` (a unipotent group in characteristic `0`), and applied to `G`,
+   `U_{G_x}(−λ)(F) ≠ 1` (Milne Prop 15.31, p. 258: `exp` is an isomorphism of schemes from
+   `Lie(U)` onto a unipotent `U` in characteristic `0`), and applied to `G`,
    `U_G(−λ) ∩ P_G(λ) = 1`; and the isotropic flags of the positive-weight spaces of `λ` on `W`
    and `V` give `P_G(λ)(F) = whittB FW FV`, `U_G(λ)(F) = whittU FW FV`, in every dimension.
    (Conversely, for `diag x ∈ P(F)`, `P ∩ G_x` is a parabolic subgroup of `G_x` with unipotent
@@ -158,9 +175,12 @@ conjugation.  Set `Ω = Ω_x^G`.  Then, there exists a linear map `S_scusp(Ω_x)
    * `M(y)_x = Z_{G_x}(A_{G_y}) = M(y) ∩ G_x`, `A_{M(y)_x} = A_{M(y)}`, `diag x ∈ M(y)(F)`, and for
      every `P = M(y) U ∈ 𝒫^G(M(y))`, `P_x = P ∩ G_x = M(y)_x U_x ∈ 𝒫^{G_x}(M(y)_x)` with
      `U_x = U ∩ G_x` (W1 §3.2, p. 1193, applied to `R = M(y)_x`, whose `R̄ = Z_G(A_R)` is `M(y)`).
-   * `A_{G_x} = A_G` (step 1), so `𝒜^{G_x}_{M(y)_x} = 𝒜^G_{M(y)} = L.aMG` with the same lattice
-     `L.latticeMG` (W1 §1.2, p. 1186; BP §1.6, p. 30, `X_*(A_G)` being saturated in `X_*(A_M)`) and
-     the same sign `(−1)^{a_{G_x} − a_{M(y)_x}} = (−1)^{dim a_M^G}`.
+   * `A_{G_x} = A_G` (step 1) and `A_{M(y)_x} = A_{M(y)}`, so restriction identifies
+     `X^*(M(y)) ⊗ ℚ ≅ X^*(M(y)_x) ⊗ ℚ`, `H_{M(y)}|_{M(y)_x(F)} = H_{M(y)_x}`, and
+     `𝒜^{G_x}_{M(y)_x} = 𝒜^G_{M(y)} = L.aMG` with the same lattice `L.latticeMG` (W1 §1.2,
+     p. 1186; BP §1.6, p. 30, `X_*(A_G)` being saturated in `X_*(A_M)`; the norm scale between
+     `‖·‖` and `absF` cancels between `hParGx` and `L.latticeMG`) and the same sign
+     `(−1)^{a_{G_x} − a_{M(y)_x}} = (−1)^{dim a_M^G}`.
    * The map `P ↦ P ∩ G_x` from `𝒫^G(M(y))` to `𝒫^{G_x}(M(y)_x)` is surjective (every chamber of
      `A_{M(y)_x} = A_{M(y)}` for `G_x` contains a chamber for `G`), and it can be many-to-one.
      Repetitions do not change the weight: for `g ∈ G_x(F)` and `diag x ∈ L.M`, `g = p k` with
@@ -178,10 +198,10 @@ conjugation.  Set `Ω = Ω_x^G`.  Then, there exists a linear map `S_scusp(Ω_x)
    * BT II 4.2.15, pp. 93–94: "L'immeuble de `G` est invariant par épimorphisme central : soit
      `G'` un autre groupe algébrique défini sur `K` et soit `j : G → G'` un homomorphisme surjectif
      de noyau central", with an isomorphism of the buildings compatible with the actions of
-     `G(K)` and `G'(K)`; BT II 5.1.20, Remarques (i), p. 154 (after the theorem of p. 153):
+     `G(K)` and `G'(K)`; BT II 5.1.20, Remarques 1), p. 154 (after the theorem of p. 153):
      "le théorème précédent reste vrai même si l'on supprime cette hypothèse : il suffit de
      considérer le morphisme canonique de `G` dans le groupe adjoint `ad G` (cf. 4.2.14 et 15).
-     Il en est de même des résultats ci-dessous concernant l'immeuble (5.1.21 à 28), qui est le
+     Il en est de même des résultats ci-dessous concernant l'immeuble ℐ (5.1.21 à 28), qui est le
      même pour `G` et `ad G`"; BT II 5.1.28–5.1.29, p. 157 (the building of `G(K^♮)` as the
      Galois-fixed points, and the enlarged building `ℐ¹` with stabilizer
      `G(K^♮)¹ = G¹ ∩ G(K^♮)`); BT II 4.2.16, pp. 94–95: the enlarged building `ℐ¹ = ℐ × V¹`, `G¹`,
@@ -223,13 +243,15 @@ conjugation.  Set `Ω = Ω_x^G`.  Then, there exists a linear map `S_scusp(Ω_x)
       `K_x` is BP's `v^{G_x}_{M(y)_x}` for `K_x^{sp}`, and `thetaGxBP` is BP's `θ^{G_x}_φ`, which
       does not depend on `K_x^{sp}` (BP Lemma 5.2.1(ii), p. 109; W1 §5.2 Lemme (i), p. 1195; `φ`
       is strongly cuspidal by step 3).
-7. **Measures.**  BP fixes `dg` on `G(F)` and `dg_x` on `G_x(F)` through the exponential map
-   (§1.6, p. 30); `Measure.haar = a · dg` and `μ = b · dg_x` for some `0 < a, b < ∞`.  From BP's
-   `f̃_BP`, `α_BP` take `ft := (b/a) f̃_BP` and `α := (b/a) α_BP`.  Then (i) holds: `thetaF` is
-   linear in `dg` and `thetaGxBP` in `μ` (`thetaGxBP_smul_measure`), and both sides are `b` times
-   BP's; (ii) holds; and the Weil measure `m` on `G_x(F)\G(F)` for `Measure.haar` and `μ` is
-   `(a/b)` times the quotient of `dg` by `dg_x`, so `∫ α dm = 1`.  Strong cuspidality and supports
-   are unchanged by the scalars.
+7. **Measures.**  `G` and `G_x` are connected reductive hence unimodular, so `[μ.IsHaarMeasure]`
+   gives `μ.IsMulRightInvariant` (and `Measure.haar` on `G(F)` is bi-invariant).  BP fixes `dg`
+   on `G(F)` and `dg_x` on `G_x(F)` through the exponential map (§1.6, p. 30);
+   `Measure.haar = a · dg` and `μ = b · dg_x` for some `0 < a, b < ∞`.  From BP's `f̃_BP`, `α_BP`
+   take `ft := (b/a) f̃_BP` and `α := (b/a) α_BP`.  Then (i) holds: `thetaF` is linear in `dg` and
+   `thetaGxBP` in `μ` (`thetaGxBP_smul_measure`), and both sides are `b` times BP's; (ii) holds;
+   and the Weil measure `m` on `G_x(F)\G(F)` for `Measure.haar` and `μ` exists and is unique
+   (`weil_quotient`) and equals `(a/b)` times `dg / dg_x`, so `∫ α dm = 1`.  Strong cuspidality
+   and supports are unchanged by the scalars.
 8. **Conclusions.**  `ft ∈ testFunctions ↥d.G` and `IsStronglyCuspidal d ft` is
    `f̃ ∈ S_scusp(G(F))`; `f̃ ∈ S(Ω)` gives `Supp(f̃) ⊆ Ω = Ω_x^G` (third conjunct).  In (i),
    `y ∈ Ω_x` regular in `G` lies in `Ω_{x,reg}`.  `α ∈ C_c^∞(G_x(F)\G(F))` is read as a locally
