@@ -3,7 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.TraceFormula.TxHarmonic
-import GSpinGGP.TraceFormula.Analytic
+import GSpinGGP.TraceFormula.Basic
 import GSpinGGP.Foundations.LocallyConstantQuotient
 
 /-!
@@ -187,6 +187,7 @@ theorem prodFn_smul_right (c : ℂ) (f' : ↥(d.restrictFix x hx).G → ℂ)
 
 variable (d hx) [IsUltrametricDist F]
 
+omit [IsUltrametricDist F] in
 /-- `centProd` is continuous. -/
 theorem continuous_centProd : Continuous (d.centProd hx) := by
   have h1 : Continuous fun p : ↥(d.restrictFix x hx).G × (↥(d.torusOf x) × ↥(d.torusOf x)) =>
@@ -195,7 +196,7 @@ theorem continuous_centProd : Continuous (d.centProd hx) := by
       d.pair ((p.2.1 : ↥(GSpin d.QW)), d.incl (p.2.2 : ↥(GSpin d.QW))) :=
     d.continuous_pair.comp
       ((continuous_subtypeVal.comp (_root_.continuous_fst.comp _root_.continuous_snd)).prodMk
-        (d.continuous_incl.comp
+        ((GSpin.continuous_map _ _).comp
           (continuous_subtypeVal.comp (_root_.continuous_snd.comp _root_.continuous_snd))))
   exact h1.mul h2
 
@@ -220,6 +221,7 @@ theorem surjective_centProdCent
   obtain ⟨p, hp⟩ := hg
   exact ⟨p, Subtype.ext hp⟩
 
+omit [IsUltrametricDist F] in
 /-- **`centProd` is open onto `G_x(F)`** (open mapping theorem for σ-compact groups,
 `MonoidHom.isOpenMap_of_sigmaCompact`): `G'_x(F) × T_x(F) × T_x(F)` is σ-compact and `G_x(F)` is
 locally compact (closed in `G(F)`). -/

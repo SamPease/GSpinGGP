@@ -238,32 +238,32 @@ section GoodDomain
 variable (d : GGPData F)
 
 attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativeAlgebra in
-/-- **Every element lies in a `G`-domain compact modulo conjugation.** For `c = s u` (Jordan
-decomposition, `exists_jordan_G`), `u = e^N` with `N = log u` nilpotent in `𝔤_s`
-(`exists_expA_nsmul_eq_one_add_pow`; `N ∈ 𝔤` because `e^{mᵏN} = u^{mᵏ} ∈ G(F)` with `mᵏN → 0`,
-`eventually_mem_lie_of_expA_mem`). Waldspurger §3.1 at `s` (`waldspurger_goodNbhd`) gives a good
-neighbourhood `ω_s` and the `G`-domain `Ω_s = (s exp ω_s)^{G(F)}`, compact modulo conjugation. For
-small `α ≠ 0`, `α²N ∈ ω_s`, and `α²N = h N h⁻¹` with `h` commuting with `s`
-(`kottwitz_nilpotent_sq_smul`), so `h c h⁻¹ = s e^{α²N} ∈ Ω_s` and `c ∈ Ω_s`. -/
-theorem exists_goodDomain_mem (c : ↥d.G) :
+/-- **A `G`-domain around `s` containing `s e^N`.**  For `s` semisimple and `N ∈ 𝔤_s` nilpotent,
+Waldspurger §3.1 at `s` (`waldspurger_goodNbhd`) gives a good neighbourhood `ω` of `0` in `𝔤_s(F)`
+and the `G`-domain `Ω = (s exp ω)^{G(F)}`: open, closed, conjugation invariant, compact modulo
+conjugation, and made of conjugates of elements `s z` with `z` commuting with `s`.  It contains
+`g = s e^N`: for small `α ≠ 0`, `α² N ∈ ω`, and `α² N = h N h⁻¹` with `h` commuting with `s`
+(`kottwitz_nilpotent_sq_smul`), so `h g h⁻¹ = s e^{α² N} ∈ Ω`. -/
+theorem exists_goodDomain_mem_of_eq_mul_expA {g s : ↥d.G}
+    (hs : IsSS F ((s : d.ambientˣ) : d.ambient)) {N : d.ambient}
+    (hN : N ∈ lieCentralizer d.lie ((s : d.ambientˣ) : d.ambient)) (hNnil : IsNilpotent N)
+    (hgs : ((g : d.ambientˣ) : d.ambient) = ((s : d.ambientˣ) : d.ambient) * expA F N) :
     ∃ Ω : Set ↥d.G, IsOpen Ω ∧ IsClosed Ω ∧ (∀ x g : ↥d.G, g ∈ Ω → x * g * x⁻¹ ∈ Ω) ∧
-      ∃ K : Set ↥d.G, IsCompact K ∧ (∀ g ∈ Ω, ∃ (x k : ↥d.G), k ∈ K ∧ g = x * k * x⁻¹) ∧
-        c ∈ Ω := by
+      (∃ K : Set ↥d.G, IsCompact K ∧ ∀ g ∈ Ω, ∃ (x k : ↥d.G), k ∈ K ∧ g = x * k * x⁻¹) ∧
+      (∀ r ∈ Ω, ∃ k z : ↥d.G, z * s = s * z ∧ r = k * (s * z) * k⁻¹) ∧ g ∈ Ω := by
   have := isTopologicalRing_of_moduleTopology F d.ambient
   have : ContinuousSMul F d.ambient := IsModuleTopology.toContinuousSMul F d.ambient
   have hval : ∀ g h : ↥d.G, ((g : d.ambientˣ) : d.ambient) = ((h : d.ambientˣ) : d.ambient) →
       g = h := fun g h hgh => Subtype.ext (Units.ext hgh)
-  obtain ⟨sG, hss, N, hNs, ⟨n, hNn⟩, hcN⟩ := exists_eq_mul_expA_nilpotent d c
-  set s : d.ambient := ((sG : d.ambientˣ) : d.ambient) with hsd
-  -- Waldspurger at `s`
-  obtain ⟨ω, E, Ω, -, h0, hωo, -, -, -, -, -, -, ⟨e, he⟩, hΩo, hΩc, hΩinv, hΩeq, ⟨K, hK, hKsub⟩, -⟩ :=
-    waldspurger_goodNbhd d sG hss Filter.univ_mem
+  set s' : d.ambient := ((s : d.ambientˣ) : d.ambient) with hsd
+  obtain ⟨ω, E, Ω, -, h0, hωo, -, -, -, hEc, -, -, ⟨e, he⟩, hΩo, hΩc, hΩinv, hΩeq, hK, -⟩ :=
+    waldspurger_goodNbhd d s hs Filter.univ_mem
   -- a small `α ≠ 0` with `α²N ∈ ω`
   obtain ⟨U, hUo, hUω⟩ := isOpen_induced_iff.1 hωo
-  have hαN : ∀ α : F, α ^ 2 • N ∈ lieCentralizer d.lie s := fun α =>
-    (lieCentralizer d.lie s).smul_mem _ hNs
+  have hαN : ∀ α : F, α ^ 2 • N ∈ lieCentralizer d.lie s' := fun α =>
+    (lieCentralizer d.lie s').smul_mem _ hN
   have h0U : (0 : d.ambient) ∈ U := by
-    have : (⟨0, (lieCentralizer d.lie s).zero_mem⟩ : ↥(lieCentralizer d.lie s)) ∈
+    have : (⟨0, (lieCentralizer d.lie s').zero_mem⟩ : ↥(lieCentralizer d.lie s')) ∈
         Subtype.val ⁻¹' U := by rw [hUω]; exact h0
     exact this
   have hf : Continuous fun α : F => α ^ 2 • N := (continuous_pow 2).smul continuous_const
@@ -274,26 +274,44 @@ theorem exists_goodDomain_mem (c : ↥d.G) :
     ((eventually_nhdsWithin_of_eventually_nhds (s := {0}ᶜ) hpre).and
       (self_mem_nhdsWithin (s := {0}ᶜ) (a := (0 : F)))).exists
   have hαω : α ^ 2 • N ∈ ω := by
-    have : (⟨α ^ 2 • N, hαN α⟩ : ↥(lieCentralizer d.lie s)) ∈ Subtype.val ⁻¹' ω := by
+    have : (⟨α ^ 2 • N, hαN α⟩ : ↥(lieCentralizer d.lie s')) ∈ Subtype.val ⁻¹' ω := by
       rw [← hUω]; exact hαU
     exact this
-  obtain ⟨h, hhs, hhN⟩ := kottwitz_nilpotent_sq_smul d sG hss hNs ⟨n, hNn⟩ hα0
+  obtain ⟨h, hhs, hhN⟩ := kottwitz_nilpotent_sq_smul d s hs hN hNnil hα0
   set X : ↥ω := ⟨α ^ 2 • N, hαω⟩
-  have hcomm : ((h : d.ambientˣ) : d.ambient) * s = s * ((h : d.ambientˣ) : d.ambient) := by
+  have hcomm : ((h : d.ambientˣ) : d.ambient) * s' = s' * ((h : d.ambientˣ) : d.ambient) := by
     simpa using congrArg (fun g : ↥d.G => ((g : d.ambientˣ) : d.ambient)) hhs
-  have hc' : h * c * h⁻¹ ∈ Ω := by
+  have hg' : h * g * h⁻¹ ∈ Ω := by
     rw [hΩeq]
-    refine ⟨1, (e X : ↥d.G), (e X).2, hval _ _ ?_⟩
-    rw [show (1 : ↥d.G) * (sG * (e X : ↥d.G)) * 1⁻¹ = sG * (e X : ↥d.G) by group]
+    refine ⟨1, (e X : ↥d.G), (e X).property, hval _ _ ?_⟩
+    rw [show (1 : ↥d.G) * (s * (e X : ↥d.G)) * 1⁻¹ = s * (e X : ↥d.G) by group]
     simp only [Subgroup.coe_mul, Units.val_mul]
     rw [he X]
-    change ((h : d.ambientˣ) : d.ambient) * ((c : d.ambientˣ) : d.ambient) *
-      ((h⁻¹ : ↥d.G) : d.ambientˣ) = s * expA F (α ^ 2 • N)
-    rw [← hhN, expA_conj_G, hcN, ← mul_assoc, hcomm, mul_assoc, mul_assoc, mul_assoc]
+    change ((h : d.ambientˣ) : d.ambient) * ((g : d.ambientˣ) : d.ambient) *
+      ((h⁻¹ : ↥d.G) : d.ambientˣ) = s' * expA F (α ^ 2 • N)
+    rw [← hhN, expA_conj_G, hgs, ← mul_assoc, hcomm, mul_assoc, mul_assoc, mul_assoc]
     simp
-  refine ⟨Ω, hΩo, hΩc, hΩinv, K, hK, hKsub, ?_⟩
-  have := hΩinv h⁻¹ _ hc'
-  rwa [show h⁻¹ * (h * c * h⁻¹) * h⁻¹⁻¹ = c by group] at this
+  refine ⟨Ω, hΩo, hΩc, hΩinv, hK, fun r hr => ?_, ?_⟩
+  · rw [hΩeq] at hr
+    obtain ⟨k, z, hz, rfl⟩ := hr
+    exact ⟨k, z, hEc z hz, rfl⟩
+  · have := hΩinv h⁻¹ _ hg'
+    rwa [show h⁻¹ * (h * g * h⁻¹) * h⁻¹⁻¹ = g by group] at this
+
+attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativeAlgebra in
+/-- **Every element lies in a `G`-domain compact modulo conjugation.** For `c = s u` (Jordan
+decomposition, `exists_jordan_G`), `u = e^N` with `N = log u` nilpotent in `𝔤_s`
+(`exists_expA_nsmul_eq_one_add_pow`; `N ∈ 𝔤` because `e^{mᵏN} = u^{mᵏ} ∈ G(F)` with `mᵏN → 0`,
+`eventually_mem_lie_of_expA_mem`). The `G`-domain `Ω_s = (s exp ω_s)^{G(F)}` of a good
+neighbourhood at `s` contains `c` (`exists_goodDomain_mem_of_eq_mul_expA`). -/
+theorem exists_goodDomain_mem (c : ↥d.G) :
+    ∃ Ω : Set ↥d.G, IsOpen Ω ∧ IsClosed Ω ∧ (∀ x g : ↥d.G, g ∈ Ω → x * g * x⁻¹ ∈ Ω) ∧
+      ∃ K : Set ↥d.G, IsCompact K ∧ (∀ g ∈ Ω, ∃ (x k : ↥d.G), k ∈ K ∧ g = x * k * x⁻¹) ∧
+        c ∈ Ω := by
+  obtain ⟨sG, hss, N, hNs, hNn, hcN⟩ := exists_eq_mul_expA_nilpotent d c
+  obtain ⟨Ω, hΩo, hΩc, hΩinv, ⟨K, hK, hKsub⟩, -, hc⟩ :=
+    exists_goodDomain_mem_of_eq_mul_expA d hss hNs hNn hcN
+  exact ⟨Ω, hΩo, hΩc, hΩinv, K, hK, hKsub, hc⟩
 
 end GoodDomain
 

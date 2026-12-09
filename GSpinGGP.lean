@@ -3,6 +3,7 @@ import GSpinGGP.Foundations.ScalarTraceCommutant
 import GSpinGGP.Foundations.WeylDiscAlgHom
 import GSpinGGP.Foundations.ValueGroup
 import GSpinGGP.Foundations.HaarLocal
+import GSpinGGP.Foundations.HaarNormalQuotient
 import GSpinGGP.Foundations.RankSemicontinuity
 import GSpinGGP.Foundations.NearCentralizer
 import GSpinGGP.Foundations.GSpinNearSemisimple
@@ -357,6 +358,9 @@ import GSpinGGP.GGP.FixMulTorus
 import GSpinGGP.GGP.DiagCentralizer
 import GSpinGGP.TraceFormula.DiagGoodNbhd
 import GSpinGGP.TraceFormula.TxHarmonic
+import GSpinGGP.TraceFormula.TxMeasure
+import GSpinGGP.TraceFormula.TxTraceForm
+import GSpinGGP.TraceFormula.EllipticSemisimple
 import GSpinGGP.TraceFormula.CentProdFn
 import GSpinGGP.GGP.FixWeylDisc
 import GSpinGGP.GGP.LeviDiagConj

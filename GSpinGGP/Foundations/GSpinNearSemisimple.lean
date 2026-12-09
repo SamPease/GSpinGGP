@@ -112,6 +112,26 @@ theorem sq_eq_one_of_conj_eq_mul_scalarGSpin {Q : QuadraticForm K V} (hQ : IsNon
   have := hinj e1
   exact (mul_eq_right₀ hs0).mp this
 
+/-- **Conjugation modulo the split centre is a sign**: if `g u g⁻¹ = a u` with `a` in the split
+centre `A_{GSpin(V)}(K)` (`splitCentralGSpin`), then `g u g⁻¹ = ε u` with `ε = ±1`.  If `V` is a
+hyperbolic plane, `GSpin(V)` is commutative (`isComm_GSpin_of_isHypPlane`) and `ε = 1`; otherwise
+`a` is a scalar `c` and `c² = 1` (`sq_eq_one_of_conj_eq_mul_scalarGSpin`). -/
+theorem exists_sign_of_conj_eq_splitCentral_mul {Q : QuadraticForm K V} (hQ : IsNondeg Q)
+    {u g a : GSpin Q} (ha : a ∈ splitCentralGSpin Q) (h : g * u * g⁻¹ = a * u) :
+    ∃ ε : Kˣ, (ε = 1 ∨ ε = -1) ∧ g * u * g⁻¹ = scalarGSpin Q ε * u := by
+  classical
+  by_cases hP : IsHypPlane Q
+  · refine ⟨1, Or.inl rfl, ?_⟩
+    rw [map_one, one_mul, isComm_GSpin_of_isHypPlane hP g u, mul_inv_cancel_right]
+  · have ha' : a ∈ (scalarGSpin Q).range := by
+      unfold splitCentralGSpin at ha; rwa [ite_eq_right_of_eq_false _ _ (eq_false hP)] at ha
+    obtain ⟨c, rfl⟩ := ha'
+    have h' : g * u * g⁻¹ = u * scalarGSpin Q c := by
+      rw [h, (Subgroup.mem_center_iff.mp (scalarGSpin_mem_center Q c) u).symm]
+    refine ⟨c, ?_, h⟩
+    exact (sq_eq_one_iff.mp (sq_eq_one_of_conj_eq_mul_scalarGSpin hQ h')).imp Units.ext
+      fun e => Units.ext (by simpa using e)
+
 end Norm
 
 /-! ## 2. Centralizers near a semisimple element -/

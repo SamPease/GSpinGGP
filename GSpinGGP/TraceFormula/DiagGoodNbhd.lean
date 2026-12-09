@@ -246,37 +246,57 @@ private theorem exists_sq_eq_one_of_pm {V : Type*} [AddCommGroup V] [Module F V]
   · exact ⟨1, one_pow 2, by rw [map_one, mul_one, h]⟩
   · exact ⟨-1, by simp, h⟩
 
+/-- On one factor: conjugating `y` to `z · a`, `a` in the split centre, near a semisimple `x`,
+conjugates `x` to `±x` (`exists_nhds_conj_eq_pm_of_isSS`; on a hyperbolic plane `GSpin` is
+commutative, `isComm_GSpin_of_isHypPlane`). -/
+private theorem exists_nhds_conj_eq_pm_of_splitCentral {V : Type*} [AddCommGroup V] [Module F V]
+    [FiniteDimensional F V] [TopologicalSpace V] [IsModuleTopology F V]
+    {Q : QuadraticForm F V} (hQ : IsNondeg Q) (x : GSpin Q)
+    (hss : IsSS F ((x : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q)) :
+    ∃ U ∈ 𝓝 x, ∀ y ∈ U, ∀ z ∈ U, y * x = x * y → z * x = x * z →
+      ∀ (g a : GSpin Q), a ∈ splitCentralGSpin Q → g * y * g⁻¹ = z * a →
+        g * x * g⁻¹ = x ∨ g * x * g⁻¹ = x * scalarGSpin Q (-1) := by
+  classical
+  obtain ⟨U, hU, hpm⟩ := exists_nhds_conj_eq_pm_of_isSS hQ x hss
+  refine ⟨U, hU, fun y hy z hz hyx hzx g a ha h => ?_⟩
+  by_cases hP : IsHypPlane Q
+  · exact Or.inl (by rw [isComm_GSpin_of_isHypPlane hP g x, mul_inv_cancel_right])
+  · have ha' : a ∈ (scalarGSpin Q).range := by
+      unfold splitCentralGSpin at ha; rwa [ite_eq_right_of_eq_false _ _ (eq_false hP)] at ha
+    obtain ⟨c, rfl⟩ := ha'
+    exact hpm y hy z hz hyx hzx g c h
+
 /-- **Conjugation of `diag x` modulo `A_G(F)` near `diag x`**: for `x` semisimple there is a
-neighbourhood `U` of `s = diag x` such that if `y, z ∈ U` commute with `s` and
-`g y g⁻¹ = (c₁, c₂) z` for scalars `c₁, c₂`, then `g s g⁻¹ = (ε₁, ε₂) s` with `ε_i² = 1`.  This is
-`exists_nhds_conj_eq_pm_of_isSS` on each factor (`x` in `GSpin(W)` and `incl x` in `GSpin(V)`). -/
-theorem exists_nhds_conj_diag_eq_scalarPair_mul
+neighbourhood `U` of `s = diag x` such that if `y, z ∈ U` commute with `s` and `g y g⁻¹ = a z`
+for some `a ∈ A_G(F)`, then `g s g⁻¹ = (ε₁, ε₂) s` with `ε_i² = 1`.  This is
+`exists_nhds_conj_eq_pm_of_isSS` on each factor (`x` in `GSpin(W)` and `incl x` in `GSpin(V)`); on
+a factor that is a hyperbolic plane, `GSpin` is commutative and the sign is `1`. -/
+theorem exists_nhds_conj_diag_eq_AG_mul
     {x : ↥(GSpin d.QW)} (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) :
     ∃ U ∈ 𝓝 (d.diag x), ∀ y ∈ U, ∀ z ∈ U, y * d.diag x = d.diag x * y →
-      z * d.diag x = d.diag x * z → ∀ (g : ↥d.G) (c₁ c₂ : Fˣ),
-        g * y * g⁻¹ = d.scalarPair c₁ c₂ * z →
+      z * d.diag x = d.diag x * z → ∀ g : ↥d.G, ∀ a ∈ d.AG,
+        g * y * g⁻¹ = a * z →
         ∃ ε₁ ε₂ : Fˣ, ε₁ ^ 2 = 1 ∧ ε₂ ^ 2 = 1 ∧
           g * d.diag x * g⁻¹ = d.scalarPair ε₁ ε₂ * d.diag x := by
-  obtain ⟨UW, hUW, hpmW⟩ := exists_nhds_conj_eq_pm_of_isSS d.nondeg x hss
+  obtain ⟨UW, hUW, hpmW⟩ := exists_nhds_conj_eq_pm_of_splitCentral d.nondeg x hss
   obtain ⟨UV, hUV, hpmV⟩ :=
-    exists_nhds_conj_eq_pm_of_isSS d.nondeg_QV (d.incl x) (d.isSS_incl hss)
+    exists_nhds_conj_eq_pm_of_splitCentral d.nondeg_QV (d.incl x) (d.isSS_incl hss)
   refine ⟨d.fst ⁻¹' UW ∩ d.snd ⁻¹' UV,
     inter_mem (d.continuous_fst.continuousAt.preimage_mem_nhds hUW)
       (d.continuous_snd.continuousAt.preimage_mem_nhds hUV),
-    fun y hy z hz hys hzs g c₁ c₂ h => ?_⟩
+    fun y hy z hz hys hzs g a ha h => ?_⟩
+  obtain ⟨⟨a₁, a₂⟩, ⟨ha₁, ha₂⟩, rfl⟩ := ha
   have hf := congrArg d.fst h
   have hs := congrArg d.snd h
   have hys1 := congrArg d.fst hys
   have hys2 := congrArg d.snd hys
   have hzs1 := congrArg d.fst hzs
   have hzs2 := congrArg d.snd hzs
-  simp only [map_mul, map_inv] at hf hs hys1 hys2 hzs1 hzs2
-  change _ = scalarGSpin d.QW c₁ * d.fst z at hf
-  change _ = scalarGSpin d.QV c₂ * d.snd z at hs
-  rw [(scalarGSpin_commute d.QW c₁ _).eq] at hf
-  rw [(scalarGSpin_commute d.QV c₂ _).eq] at hs
-  obtain ⟨ε₁, hε₁, h1⟩ := exists_sq_eq_one_of_pm (hpmW _ hy.1 _ hz.1 hys1 hzs1 _ _ hf)
-  obtain ⟨ε₂, hε₂, h2⟩ := exists_sq_eq_one_of_pm (hpmV _ hy.2 _ hz.2 hys2 hzs2 _ _ hs)
+  simp only [map_mul, map_inv, fst_pair, snd_pair] at hf hs hys1 hys2 hzs1 hzs2
+  rw [← Subgroup.mem_center_iff.mp (splitCentralGSpin_le_center d.QW ha₁)] at hf
+  rw [← Subgroup.mem_center_iff.mp (splitCentralGSpin_le_center d.QV ha₂)] at hs
+  obtain ⟨ε₁, hε₁, h1⟩ := exists_sq_eq_one_of_pm (hpmW _ hy.1 _ hz.1 hys1 hzs1 _ _ ha₁ hf)
+  obtain ⟨ε₂, hε₂, h2⟩ := exists_sq_eq_one_of_pm (hpmV _ hy.2 _ hz.2 hys2 hzs2 _ _ ha₂ hs)
   refine ⟨ε₁, ε₂, hε₁, hε₂, d.G_ext ?_ ?_⟩
   · simp only [map_mul, map_inv]
     change _ = scalarGSpin d.QW ε₁ * x
@@ -287,6 +307,19 @@ theorem exists_nhds_conj_diag_eq_scalarPair_mul
     rw [(scalarGSpin_commute d.QV ε₂ _).eq]
     exact h2
 
+/-- **Conjugation of `diag x` modulo scalar pairs near `diag x`**: the case `a = (c₁, c₂)` of
+`exists_nhds_conj_diag_eq_AG_mul`. -/
+theorem exists_nhds_conj_diag_eq_scalarPair_mul
+    {x : ↥(GSpin d.QW)} (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) :
+    ∃ U ∈ 𝓝 (d.diag x), ∀ y ∈ U, ∀ z ∈ U, y * d.diag x = d.diag x * y →
+      z * d.diag x = d.diag x * z → ∀ (g : ↥d.G) (c₁ c₂ : Fˣ),
+        g * y * g⁻¹ = d.scalarPair c₁ c₂ * z →
+        ∃ ε₁ ε₂ : Fˣ, ε₁ ^ 2 = 1 ∧ ε₂ ^ 2 = 1 ∧
+          g * d.diag x * g⁻¹ = d.scalarPair ε₁ ε₂ * d.diag x := by
+  obtain ⟨U, hU, h⟩ := d.exists_nhds_conj_diag_eq_AG_mul hss
+  exact ⟨U, hU, fun y hy z hz hys hzs g c₁ c₂ =>
+    h y hy z hz hys hzs g _ (d.scalarPair_mem_AG c₁ c₂)⟩
+
 end Diag
 
 section DiagQuot
@@ -294,34 +327,39 @@ section DiagQuot
 variable {F : Type} [NontriviallyNormedField F] [LocalField F]
 variable (d : GGPData F)
 
-/-- **`Z̃_G(diag x)` acts on `diag x` by signs** (no hyperbolic planes): `g ∈ Z̃_G(diag x)` gives
-`g (diag x) g⁻¹ = (ε₁, ε₂) diag x` with `ε_i = ±1` (`A_G(F)` is the pairs of scalars, and a
-conjugate of `u ∈ GSpin` equal to `c u` has `c² = 1`, `sq_eq_one_of_conj_eq_mul_scalarGSpin`). -/
+/-- **`Z̃_G(diag x)` acts on `diag x` by signs**: `g ∈ Z̃_G(diag x)` gives
+`g (diag x) g⁻¹ = (ε₁, ε₂) diag x` with `ε_i = ±1` (on each factor, a conjugate of `u ∈ GSpin`
+equal to `a u` with `a` in the split centre is `±u`, `exists_sign_of_conj_eq_splitCentral_mul`). -/
+theorem exists_sign_of_mem_centralizerModAG_diag {x : ↥(GSpin d.QW)} {g : ↥d.G}
+    (hg : g ∈ d.centralizerModAG (d.diag x)) :
+    ∃ ε₁ ε₂ : Fˣ, (ε₁ = 1 ∨ ε₁ = -1) ∧ (ε₂ = 1 ∨ ε₂ = -1) ∧
+      g * d.diag x * g⁻¹ = d.scalarPair ε₁ ε₂ * d.diag x := by
+  obtain ⟨a, ⟨⟨a₁, a₂⟩, ⟨ha₁, ha₂⟩, rfl⟩, h⟩ := d.mem_centralizerModAG_iff.mp hg
+  have hf := congrArg d.fst h
+  have hs := congrArg d.snd h
+  simp only [map_mul, map_inv, fst_pair, snd_pair] at hf hs
+  obtain ⟨ε₁, h1, e1⟩ := exists_sign_of_conj_eq_splitCentral_mul d.nondeg ha₁ hf
+  obtain ⟨ε₂, h2, e2⟩ := exists_sign_of_conj_eq_splitCentral_mul d.nondeg_QV ha₂ hs
+  refine ⟨ε₁, ε₂, h1, h2, d.G_ext ?_ ?_⟩
+  · simp only [map_mul, map_inv]
+    exact e1
+  · simp only [map_mul, map_inv]
+    exact e2
+
+set_option linter.unusedVariables false in
+/-- **`Z̃_G(diag x)` acts on `diag x` by signs** (stated with no hyperbolic planes; the hypotheses
+are not needed, `exists_sign_of_mem_centralizerModAG_diag`). -/
 theorem exists_sign_of_mem_centralizerModAG (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
     {x : ↥(GSpin d.QW)} {g : ↥d.G} (hg : g ∈ d.centralizerModAG (d.diag x)) :
     ∃ ε₁ ε₂ : Fˣ, (ε₁ = 1 ∨ ε₁ = -1) ∧ (ε₂ = 1 ∨ ε₂ = -1) ∧
-      g * d.diag x * g⁻¹ = d.scalarPair ε₁ ε₂ * d.diag x := by
-  obtain ⟨a, ha, h⟩ := d.mem_centralizerModAG_iff.mp hg
-  obtain ⟨c₁, c₂, rfl⟩ := d.exists_eq_scalarPair_of_mem_AG hW hV ha
-  have hf := congrArg d.fst h
-  have hs := congrArg d.snd h
-  simp only [map_mul, map_inv] at hf hs
-  change _ = scalarGSpin d.QW c₁ * x at hf
-  change _ = scalarGSpin d.QV c₂ * d.incl x at hs
-  rw [(scalarGSpin_commute d.QW c₁ _).eq] at hf
-  rw [(scalarGSpin_commute d.QV c₂ _).eq] at hs
-  exact ⟨c₁, c₂,
-    (sq_eq_one_iff.mp (sq_eq_one_of_conj_eq_mul_scalarGSpin d.nondeg hf)).imp Units.ext
-      fun e => Units.ext (by simpa using e),
-    (sq_eq_one_iff.mp (sq_eq_one_of_conj_eq_mul_scalarGSpin d.nondeg_QV hs)).imp Units.ext
-      fun e => Units.ext (by simpa using e), h⟩
+      g * d.diag x * g⁻¹ = d.scalarPair ε₁ ε₂ * d.diag x :=
+  d.exists_sign_of_mem_centralizerModAG_diag hg
 
-/-- **`D_x = Z̃_G(diag x)/G_x` has at most four elements** (no hyperbolic planes): the coset of
-`g` is determined by `g (diag x) g⁻¹ ∈ {(±1, ±1) diag x}`.  (`D_x` is the group of signs of
-Thesis Prop 12.3.1 in the `A_G(F)`-equivariant setting; its subgroup `C_x` of classes meeting `H`
-is `pmQuot x`.) -/
-theorem natCard_quot_centralizer_diag_le_four (hW : ¬ IsHypPlane d.QW)
-    (hV : ¬ IsHypPlane d.QV) (x : ↥(GSpin d.QW)) :
+/-- **`D_x = Z̃_G(diag x)/G_x` has at most four elements**: the coset of `g` is determined by
+`g (diag x) g⁻¹ ∈ {(±1, ±1) diag x}` (`exists_sign_of_mem_centralizerModAG_diag`).  (`D_x` is the
+group of signs of Thesis Prop 12.3.1 in the `A_G(F)`-equivariant setting; its subgroup `C_x` of
+classes meeting `H` is `pmQuot x`.) -/
+theorem natCard_quot_centralizerModAG_diag_le_four (x : ↥(GSpin d.QW)) :
     Nat.card (↥(d.centralizerModAG (d.diag x)) ⧸
       (Subgroup.centralizer {d.diag x}).subgroupOf (d.centralizerModAG (d.diag x))) ≤ 4 := by
   classical
@@ -336,7 +374,7 @@ theorem natCard_quot_centralizer_diag_le_four (hW : ¬ IsHypPlane d.QW)
     exact (Nat.mul_le_mul h2 h2).trans (by norm_num)
   have hmem : ∀ g : ↥Z, (g : ↥d.G) * s * (g : ↥d.G)⁻¹ ∈ (T : Set ↥d.G) := by
     intro g
-    obtain ⟨ε₁, ε₂, h1, h2, h⟩ := d.exists_sign_of_mem_centralizerModAG hW hV g.property
+    obtain ⟨ε₁, ε₂, h1, h2, h⟩ := d.exists_sign_of_mem_centralizerModAG_diag g.property
     rw [h, Finset.mem_coe, hT, Finset.mem_image]
     refine ⟨(ε₁, ε₂), Finset.mem_product.mpr ⟨?_, ?_⟩, rfl⟩
     · rcases h1 with rfl | rfl <;> simp
@@ -372,6 +410,15 @@ theorem natCard_quot_centralizer_diag_le_four (hW : ¬ IsHypPlane d.QW)
     _ = T.card := by simp
     _ ≤ 4 := hT4
 
+set_option linter.unusedVariables false in
+/-- **`D_x = Z̃_G(diag x)/G_x` has at most four elements** (stated with no hyperbolic planes; the
+hypotheses are not needed, `natCard_quot_centralizerModAG_diag_le_four`). -/
+theorem natCard_quot_centralizer_diag_le_four (hW : ¬ IsHypPlane d.QW)
+    (hV : ¬ IsHypPlane d.QV) (x : ↥(GSpin d.QW)) :
+    Nat.card (↥(d.centralizerModAG (d.diag x)) ⧸
+      (Subgroup.centralizer {d.diag x}).subgroupOf (d.centralizerModAG (d.diag x))) ≤ 4 :=
+  d.natCard_quot_centralizerModAG_diag_le_four x
+
 end DiagQuot
 
 section GoodDiag
@@ -389,25 +436,23 @@ For `x ∈ GSpin(W)(F)` semisimple, `s = diag x` and any neighbourhood `N` of `s
   `η_s^G ≠ 0`, and `g y g⁻¹ ∈ Ω_x` for some `y ∈ Ω_x` only if `g ∈ Z_G(s)(F)`), and `s ∈ Ω_x`;
 * `Ω_x` is compact modulo `Z_G(s)(F)`-conjugation, by a compact `K ⊆ Ω_x`;
 * every point of `Ω_x` is `Z_G(s)(F)`-conjugate into `N` (smallness);
-* rigidity modulo the centre: `g y g⁻¹ = (c₁, c₂) z` with `y, z ∈ Ω_x` and scalars `c₁, c₂`
-  forces `g ∈ Z̃_G(s)` (`centralizerModAG`), which is the rigidity of `A_G(F) Ω_x` when `W` and
-  `V` are not hyperbolic planes (then `A_G(F)` is the pairs of scalars,
-  `exists_eq_scalarPair_of_mem_AG`);
+* rigidity modulo the centre: `g y g⁻¹ = a z` with `y, z ∈ Ω_x` and `a ∈ A_G(F)` forces
+  `g ∈ Z̃_G(s)` (`centralizerModAG`): the rigidity of `A_G(F) Ω_x`;
 * `Ω = Ω_x^{G(F)}` is open and closed in `G(F)`.
 
 `Ω_x = s · exp(ω)` is the domain of `exists_domain_conj_small` with `M` the intersection of `N`
 and the neighbourhoods of `s` on which rigidity (`exists_nhds_commute_of_mul_eq_mul` in
-`C(W) × C(V)`), rigidity modulo scalars (`exists_nhds_conj_diag_eq_scalarPair_mul`) and
+`C(W) × C(V)`), rigidity modulo `A_G(F)` (`exists_nhds_conj_diag_eq_AG_mul`) and
 `η ≠ 0` (`exists_isOpen_descentJac_ne_zero`) hold; each property passes from `M` to `Ω_x` by
 `Z_G(s)(F)`-conjugation. -/
-theorem exists_isGoodDomain_diag {x : ↥(GSpin d.QW)}
+theorem exists_isGoodDomain_diag_modAG {x : ↥(GSpin d.QW)}
     (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
     {N : Set ↥d.G} (hN : N ∈ 𝓝 (d.diag x)) :
     ∃ Ωx : Set ↥d.G, IsGoodDomain d.G d.lie (d.diag x) Ωx ∧ d.diag x ∈ Ωx ∧
       (∃ K ⊆ Ωx, IsCompact K ∧
         ∀ y ∈ Ωx, ∃ g : ↥d.G, g * d.diag x = d.diag x * g ∧ ∃ k ∈ K, y = g * k * g⁻¹) ∧
       (∀ y ∈ Ωx, ∃ g : ↥d.G, g * d.diag x = d.diag x * g ∧ g * y * g⁻¹ ∈ N) ∧
-      (∀ (g : ↥d.G) (c₁ c₂ : Fˣ), ∀ y ∈ Ωx, ∀ z ∈ Ωx, g * y * g⁻¹ = d.scalarPair c₁ c₂ * z →
+      (∀ g : ↥d.G, ∀ a ∈ d.AG, ∀ y ∈ Ωx, ∀ z ∈ Ωx, g * y * g⁻¹ = a * z →
         g ∈ d.centralizerModAG (d.diag x)) ∧
       IsOpen {g : ↥d.G | ∃ h y, y ∈ Ωx ∧ g = h * y * h⁻¹} ∧
       IsClosed {g : ↥d.G | ∃ h y, y ∈ Ωx ∧ g = h * y * h⁻¹} := by
@@ -419,7 +464,7 @@ theorem exists_isGoodDomain_diag {x : ↥(GSpin d.QW)}
   have hιinj : ∀ a b : ↥d.G, ι a = ι b → a = b := fun a b h => Subtype.ext (Units.ext h)
   obtain ⟨U₁, hU₁, hrig⟩ := exists_nhds_commute_of_mul_eq_mul (𝕜 := F) hs
   obtain ⟨S, hSo, hsS, hSconj, hSjac⟩ := exists_isOpen_descentJac_ne_zero d.lie hs
-  obtain ⟨U₂, hU₂, hpm⟩ := d.exists_nhds_conj_diag_eq_scalarPair_mul hss
+  obtain ⟨U₂, hU₂, hpm⟩ := d.exists_nhds_conj_diag_eq_AG_mul hss
   set M : Set ↥d.G := ι ⁻¹' (U₁ ∩ S) ∩ U₂ ∩ N with hM
   have hMn : M ∈ 𝓝 s :=
     inter_mem (inter_mem (hιc.continuousAt.preimage_mem_nhds
@@ -473,11 +518,10 @@ theorem exists_isGoodDomain_diag {x : ↥(GSpin d.QW)}
   refine ⟨Ω₁, hgood, hsΩ, hK, fun y hy => ?_, ?_, hGo, hGc⟩
   · obtain ⟨g, hg, hgy⟩ := hsmall y hy
     exact ⟨g, hg, hgy.2⟩
-  · intro g c₁ c₂ y hy z hz h
-    have hc : d.scalarPair c₁ c₂ ∈ Subgroup.center ↥d.G :=
-      d.AG_le_center (d.scalarPair_mem_AG c₁ c₂)
+  · intro g a₀ ha₀ y hy z hz h
+    have hc : a₀ ∈ Subgroup.center ↥d.G := d.AG_le_center ha₀
     obtain ⟨h₁, h₂, y', z', hh₁, hh₂, hy', hz', hy's, hz's, heq⟩ := hred g y z _ hy hz hc h
-    obtain ⟨ε₁, ε₂, -, -, hε⟩ := hpm y' hy'.1.2 z' hz'.1.2 hy's.eq hz's.eq _ c₁ c₂ heq
+    obtain ⟨ε₁, ε₂, -, -, hε⟩ := hpm y' hy'.1.2 z' hz'.1.2 hy's.eq hz's.eq _ a₀ ha₀ heq
     set a := d.scalarPair ε₁ ε₂
     have ha : a ∈ Subgroup.center ↥d.G := d.AG_le_center (d.scalarPair_mem_AG ε₁ ε₂)
     have hh₁' : h₁ * s * h₁⁻¹ = s := by rw [hh₁.eq, mul_inv_cancel_right]
@@ -494,6 +538,22 @@ theorem exists_isGoodDomain_diag {x : ↥(GSpin d.QW)}
           rw [show h₂⁻¹ * a = a * h₂⁻¹ from (Subgroup.mem_center_iff.mp ha h₂⁻¹)]
       _ = a * (h₂⁻¹ * s * h₂) := by group
       _ = a * s := by rw [hh₂']
+
+/-- **`G`-good neighbourhoods of `diag x`**, with rigidity stated modulo scalar pairs: the case
+`a = (c₁, c₂)` of `exists_isGoodDomain_diag_modAG`. -/
+theorem exists_isGoodDomain_diag {x : ↥(GSpin d.QW)}
+    (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+    {N : Set ↥d.G} (hN : N ∈ 𝓝 (d.diag x)) :
+    ∃ Ωx : Set ↥d.G, IsGoodDomain d.G d.lie (d.diag x) Ωx ∧ d.diag x ∈ Ωx ∧
+      (∃ K ⊆ Ωx, IsCompact K ∧
+        ∀ y ∈ Ωx, ∃ g : ↥d.G, g * d.diag x = d.diag x * g ∧ ∃ k ∈ K, y = g * k * g⁻¹) ∧
+      (∀ y ∈ Ωx, ∃ g : ↥d.G, g * d.diag x = d.diag x * g ∧ g * y * g⁻¹ ∈ N) ∧
+      (∀ (g : ↥d.G) (c₁ c₂ : Fˣ), ∀ y ∈ Ωx, ∀ z ∈ Ωx, g * y * g⁻¹ = d.scalarPair c₁ c₂ * z →
+        g ∈ d.centralizerModAG (d.diag x)) ∧
+      IsOpen {g : ↥d.G | ∃ h y, y ∈ Ωx ∧ g = h * y * h⁻¹} ∧
+      IsClosed {g : ↥d.G | ∃ h y, y ∈ Ωx ∧ g = h * y * h⁻¹} := by
+  obtain ⟨Ωx, h1, h2, h3, h4, h5, h6, h7⟩ := d.exists_isGoodDomain_diag_modAG hss hN
+  exact ⟨Ωx, h1, h2, h3, h4, fun g c₁ c₂ => h5 g _ (d.scalarPair_mem_AG c₁ c₂), h6, h7⟩
 
 end GoodDiag
 
