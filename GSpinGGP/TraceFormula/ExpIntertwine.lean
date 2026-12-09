@@ -266,19 +266,19 @@ theorem eventually_toGbarU_diag_eq_expA :
 
 /-! ### `e^X ∈ H(F)` for `X ∈ 𝔥⁰` near `0` -/
 
-/-- **An element of `G(F)` equal to `e^X` with `X ∈ 𝔥⁰(F)` lies in `H(F)`**, with no smallness of
-`X`. Write `X = (X_W, φ X_W + Z)` with `Z ∈ 𝔫` (`φ : C(W) → C(V)`). As `e^X` is a unit, its series
-converges, so `g = (e^{X_W}, e^{X_V})` and `diag(g_W)` has second component `e^{φ X_W}`; then
-`n = φ(g_W)⁻¹ g_V` has `n − 1 = e^{−φ X_W}(e^{X_V} − e^{φ X_W})` of weight `≥ 1` for the flag
-`Z_•` (`φ X_W` has weight `≥ 0`, `Z` weight `≥ 1`), and `n⁻¹` has weight `≥ 0`, so `n ∈ N(F)`
-(`mem_flagUnip_of_sub_one_mem_wtFil`). -/
-theorem mem_H_of_expA {X : d.ambient} (hX : X ∈ d.lieH0) {g : ↥d.G}
+/-- **An element of `G(F)` equal to `e^X` with `X_V − φ(X_W) ∈ 𝔫` lies in `H(F)`**, with no
+smallness of `X` (`φ : C(W) → C(V)`). Write `X = (X_W, φ X_W + Z)` with `Z ∈ 𝔫`. As `e^X` is a
+unit, its series converges, so `g = (e^{X_W}, e^{X_V})` and `diag(g_W)` has second component
+`e^{φ X_W}`; then `n = φ(g_W)⁻¹ g_V` has `n − 1 = e^{−φ X_W}(e^{X_V} − e^{φ X_W})` of weight `≥ 1`
+for the flag `Z_•` (`φ X_W` has weight `≥ 0`, `Z` weight `≥ 1`), and `n⁻¹` has weight `≥ 0`, so
+`n ∈ N(F)` (`mem_flagUnip_of_sub_one_mem_wtFil`). -/
+theorem mem_H_of_expA_of_sub_mem {X : d.ambient}
+    (hXn : X.2 - (d.diagLie X.1).2 ∈ lieFlagUnip d.flag) {g : ↥d.G}
     (hg : ((g : d.ambientˣ) : d.ambient) = expA F X) : g ∈ d.H := by
   set φ := CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ) with hφ
   set I := wtFil d.QV (flagWt d.flag) with hI
   set S := wtFilZeroSubalgebra d.QV (flagWt d.flag) with hS
   have hne : expA F X ≠ 0 := hg ▸ Units.ne_zero _
-  obtain ⟨hX0, hXn⟩ := hX
   -- the two components of `g`
   have hfst : (((d.fst g : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) =
       expA F X.1 := by
@@ -341,6 +341,12 @@ theorem mem_H_of_expA {X : d.ambient} (hX : X ∈ d.lieH0) {g : ↥d.G}
       simp [nPart, a, b]
     rw [e]
     exact mem_wtFilZeroSubalgebra.1 (S.mul_mem hbi ha)
+
+/-- **An element of `G(F)` equal to `e^X` with `X ∈ 𝔥⁰(F)` lies in `H(F)`**, with no smallness of
+`X` (`mem_H_of_expA_of_sub_mem`). -/
+theorem mem_H_of_expA {X : d.ambient} (hX : X ∈ d.lieH0) {g : ↥d.G}
+    (hg : ((g : d.ambientˣ) : d.ambient) = expA F X) : g ∈ d.H :=
+  d.mem_H_of_expA_of_sub_mem hX.2 hg
 
 /-- **`e^X ∈ H(F)` for `X ∈ 𝔥⁰` near `0`** (Thesis §5.2: `𝔥⁰ = so(W) ⊕ 𝔫` is the Lie algebra of
 `H = GSpin(W) ⋉ N`): if `g ∈ G(F)` has `g = e^X` with `X ∈ 𝔥⁰` small, then `g ∈ H(F)`; this
