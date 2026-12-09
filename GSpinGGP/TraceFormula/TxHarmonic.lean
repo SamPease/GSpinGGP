@@ -8,11 +8,12 @@ import GSpinGGP.GGP.DiagCentralizer
 # Harmonic analysis on `T_x`: parabolics, strong cuspidality, `θ_f` at elliptic points
 
 Let `x ∈ GSpin(W)(F)` and `T_x = torusOf x = GSpin(W''_x)_x`, the elements of `GSpin(W)(F)`
-commuting with `x` and acting trivially on `W'_x = ker(P(x) − 1)`.  It is the factor
-`H''_x` of the centralizer `G_x = G'_x × (H''_x × H''_x)` of `diag x` (Thesis Prop 12.3.1;
+commuting with `x` and acting trivially on `W'_x = ker(P(x) − 1)`.  For semisimple `x` it is the
+factor `H''_x` of the centralizer `G_x = G'_x × (H''_x × H''_x)` of `diag x` (Thesis Prop 12.3.1;
 Beuzart-Plessis, Astérisque 418, (11.1.1), p. 234; `centProd`, `GGP/DiagCentralizer.lean`).
-`T_x` is a connected reductive group (it is `P⁻¹(Z_{SO(W''_x)}(x̄))`, connected by Steinberg since
-the derived group of `GSpin` is simply connected), not a torus in general.  The proof of
+For semisimple `x`, `T_x` is a connected reductive group (it is `P⁻¹(Z_{SO(W''_x)}(x̄))`,
+connected by Steinberg since the derived group of `GSpin` is simply connected), not a torus in
+general.  The proof of
 Thesis Prop 12.3.1 (= BP Prop 11.6.1) uses on `T_x` the notions of Beuzart-Plessis §5.1–5.2 for
 the group `T_x`: strongly cuspidal functions, and `θ_f`, which it reads at elliptic regular points
 of `T_x` only.  This file defines them by their printed formulas.
@@ -99,12 +100,13 @@ instance secondCountableTopology_torusOf : SecondCountableTopology ↥(d.torusOf
 member of the flag. -/
 def IsXStableFlag (Fl : IsotropicFlag d.QW) : Prop := x ∈ flagStab Fl
 
-/-- **The parabolic subgroup `T_x ∩ P_Fl` of `T_x`** (module docstring: for `x`-stable `Fl` these
-are exactly the parabolic subgroups of `T_x`). -/
+/-- **The parabolic subgroup `T_x ∩ P_Fl` of `T_x`** (module docstring: for semisimple `x` and
+`x`-stable `Fl` these are exactly the parabolic subgroups of `T_x`). -/
 def txParabolic (Fl : IsotropicFlag d.QW) : Subgroup ↥(d.torusOf x) :=
   (flagStab Fl).subgroupOf (d.torusOf x)
 
-/-- **The unipotent radical `T_x ∩ N_Fl` of `T_x ∩ P_Fl`** (module docstring). -/
+/-- **The unipotent radical `T_x ∩ N_Fl` of `T_x ∩ P_Fl`** (module docstring; for semisimple `x`
+and `x`-stable `Fl`). -/
 def txUnip (Fl : IsotropicFlag d.QW) : Subgroup ↥(d.torusOf x) :=
   (flagUnip Fl).subgroupOf (d.torusOf x)
 
@@ -160,12 +162,12 @@ instance locallyCompactSpace_txUnip (Fl : IsotropicFlag d.QW) :
 /-! ## Strong cuspidality on `T_x` -/
 
 /-- **Strongly cuspidal functions on `T_x(F)`** (Beuzart-Plessis, Astérisque 418, §5.1,
-pp. 107–108, for the connected reductive group `T_x`): for every proper parabolic subgroup
-`P = M U` of `T_x`, `f^P = 0`, i.e. `∫_{U(F)} f(m u) du = 0` for all `m ∈ M(F)`.  The proper
-parabolics of `T_x` are the `T_x ∩ P_Fl` for `IsTxProperFlag` flags, with unipotent radical
-`T_x ∩ N_Fl` (module docstring); as for `G` (`IsStronglyCuspidal`) the condition is stated for
-all `p ∈ P(F)` (equivalent, `P = M U` and `du` is left invariant), with integrability of
-`u ↦ f(p u)` included (automatic on `C_c^∞(T_x(F))`). -/
+pp. 107–108, for the connected reductive group `T_x`, `x` semisimple): for every proper parabolic
+subgroup `P = M U` of `T_x`, `f^P = 0`, i.e. `∫_{U(F)} f(m u) du = 0` for all `m ∈ M(F)`.  For
+semisimple `x` the proper parabolics of `T_x` are the `T_x ∩ P_Fl` for `IsTxProperFlag` flags,
+with unipotent radical `T_x ∩ N_Fl` (module docstring); as for `G` (`IsStronglyCuspidal`) the
+condition is stated for all `p ∈ P(F)` (equivalent, `P = M U` and `du` is left invariant), with
+integrability of `u ↦ f(p u)` included (automatic on `C_c^∞(T_x(F))`). -/
 def IsTxStronglyCuspidal (f : ↥(d.torusOf x) → ℂ) : Prop :=
   ∀ Fl : IsotropicFlag d.QW, d.IsTxProperFlag x Fl → ∀ p ∈ d.txParabolic x Fl,
     Integrable (fun u : ↥(d.txUnip x Fl) => f (p * u)) Measure.haar ∧
@@ -399,8 +401,9 @@ def txAmbScalars : Subgroup ↥(d.txAmb x) := (d.scalarsIn (d.torusOf x)).map (d
 
 /-- **The elliptic regular set of `T_x(F)`** relative to the scalars `F^×`: `t` regular semisimple
 for `𝔱_x` whose centralizer in `T_x(F)` is compact modulo `F^×` (`ellipticRegularSet`, BP §1.1).
-BP's elliptic regular set of `T_x` is defined with `A_{T_x}`, the maximal split central torus of
-`T_x`; it contains `F^×` (the scalars, `G_m`).  At a point of this set,
+For semisimple `x` (`T_x` connected reductive), BP's elliptic regular set of `T_x` is defined
+with `A_{T_x}`, the maximal split central torus of `T_x`; it contains `F^×` (the scalars, `G_m`).
+At a point of this set,
 `A_{T_x}(F)/F^× ⊆ (T_x)_t(F)/F^×` is compact, so the split torus `A_{T_x}/G_m` is trivial:
 `A_{T_x}(F) = F^×`, and the set is BP's `T_x(F)_ell ∩ T_{x,reg}(F)`.  If `A_{T_x} ≠ G_m` (then
 `diag x` is not elliptic in `G`), the set is empty. -/
@@ -475,9 +478,9 @@ def IsTxDcQuotient (m : Measure (d.TorusQuot (d.torusOf x))) : Prop :=
 
 open scoped Classical in
 /-- The constant `c ∈ (0, ∞)` with `c • Measure.haar` the quotient of `dt` by `d_c a`
-(`IsTxDcQuotient`), chosen by the epsilon pattern (as `dcScaleAG`); fallback `1`.  That such
-a constant exists is not proved in this file; until it is, nothing here shows that the fallback
-is not taken. -/
+(`IsTxDcQuotient`), chosen by the epsilon pattern (as `dcScaleAG`); fallback `1`.  Such a
+constant exists (`exists_isTxDcQuotient`, `TraceFormula/TxMeasure.lean`), so the fallback is not
+taken, and it is unique (`txDcScale_eq`). -/
 def txDcScale : ENNReal :=
   if h : ∃ c : ENNReal, c ≠ 0 ∧ c ≠ ⊤ ∧ d.IsTxDcQuotient x (c • Measure.haar) then h.choose
   else 1
@@ -514,7 +517,7 @@ theorem txQuotMeasure_spec_of_exists
 /-! ## `θ_f` on `T_x` at elliptic regular points -/
 
 /-- **Beuzart-Plessis' `θ_f` on `T_x(F)` at elliptic regular points** (Astérisque 418, §5.2,
-p. 109, for the group `T_x`):
+p. 109, for the connected reductive group `T_x`, `x` semisimple):
 `θ_f(t) = ∫_{T_x(F)/F^×} f(y⁻¹ t y) dy / d_c a` (`txQuotMeasure`).
 
 At `t ∈ txEllRegSet` the minimal Levi `M(t)` (the centralizer of `A_{(T_x)_t}`) is `T_x`, since
