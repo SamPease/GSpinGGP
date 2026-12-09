@@ -9,6 +9,7 @@ import GSpinGGP.Foundations.NearCentralizer
 import GSpinGGP.Foundations.GSpinNearSemisimple
 import GSpinGGP.Foundations.Determinant
 import GSpinGGP.Foundations.DescentJacobian
+import GSpinGGP.Foundations.DescentJacobianRestrict
 import GSpinGGP.Foundations.RangeAddDet
 import GSpinGGP.Foundations.CharpolyContinuous
 import GSpinGGP.Foundations.CharpolyLimit
@@ -447,6 +448,10 @@ import GSpinGGP.TraceFormula.DiagNbhdH
 import GSpinGGP.TraceFormula.DiagNbhdHContract
 import GSpinGGP.TraceFormula.DiagNbhdSupport
 import GSpinGGP.TraceFormula.DiagNbhdLevi
+import GSpinGGP.TraceFormula.HDescent
+import GSpinGGP.TraceFormula.HDescentLie
+import GSpinGGP.TraceFormula.HDescentTop
+import GSpinGGP.TraceFormula.HDescentQuot
 import GSpinGGP.TraceFormula.DiagNbhdScalar
 import GSpinGGP.TraceFormula.DiagNbhdSign
 import GSpinGGP.TraceFormula.DiagNbhdSignCore
