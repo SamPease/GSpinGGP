@@ -545,3 +545,5 @@ import GSpinGGP.TraceFormula.JHatVanishProof
 import GSpinGGP.TraceFormula.LieS2
 import GSpinGGP.TraceFormula.SOLieCThetaSupport
 import GSpinGGP.TraceFormula.SOLieCThetaTensor
+import GSpinGGP.Foundations.IsotropicChain
+import GSpinGGP.GGP.FlagBlock
