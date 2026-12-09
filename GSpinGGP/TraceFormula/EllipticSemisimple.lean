@@ -37,8 +37,8 @@ element `y` (`ellipticRegularSet d.G d.lie d.AG`, i.e. `ellRegSet`).  This is BP
 group of `GSpin(W) × GSpin(V)` is simply connected), and `T_y` is elliptic exactly when
 `Z_G(y)(F)/A_G(F)` is compact, i.e. when `y ∈ ellRegSet`; conversely an elliptic maximal torus `T`
 contains a regular element of `T(F)` (the regular elements form a dense open subset of `T`, and
-`T(F)` is dense in `T`), which is then elliptic regular and commutes with `x ∈ T(F)`.  This equivalence with BP's definition
-is background that is not formalized here. -/
+`T(F)` is dense in `T`), which is then elliptic regular and commutes with `x ∈ T(F)`.
+This equivalence with BP's definition is background that is not formalized here. -/
 def IsEllipticSS (x : ↥d.G) : Prop :=
   IsSS F ((x : d.ambientˣ) : d.ambient) ∧
     ∃ y ∈ ellipticRegularSet d.G d.lie d.AG, x * y = y * x
