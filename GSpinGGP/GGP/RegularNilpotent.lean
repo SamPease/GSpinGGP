@@ -318,6 +318,32 @@ theorem side_regNil_bound [CharZero K] {V : Type*} [AddCommGroup V] [Module K V]
   rw [Fintype.card_fin] at h3
   exact ⟨hXm, isNilpotent_regNil hw' hν, by omega⟩
 
+/-- `X` is a nilpotent element of `gspin(V)_y` whose centralizer has at most the minimal dimension
+(the output of `side_regNil_bound`, the input of `exists_nilReg_of_sides`). -/
+abbrev IsSideRegNil {V : Type*} [AddCommGroup V] [Module K V] [FiniteDimensional K V]
+    (Q : QuadraticForm K V) (y : GSpin Q) (X : CliffordAlgebra Q) : Prop :=
+  X ∈ lieCentralizer (gspin Q) ((y : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) ∧
+    IsNilpotent X ∧
+    finrank K (lieCentralizer (lieCentralizer (gspin Q) ((y : (CliffordAlgebra Q)ˣ) :
+      CliffordAlgebra Q)) X) ≤ finrank K (fixedSub y) / 2 +
+        finrank K ↥(soCent Q (specP Q y : Module.End K V) ⊓ killSub (fixedSub y)) + 1
+
+/-- `0` is a regular element of a side with `V'_y = 0` (the second case of
+`exists_side_regNil`). -/
+theorem side_zero_bound [CharZero K] {V : Type*} [AddCommGroup V] [Module K V]
+    [FiniteDimensional K V] {Q : QuadraticForm K V} (hQ : IsNondeg Q) (y : GSpin Q)
+    (hc : IsCompl (fixedSub y) ((bform Q).orthogonal (fixedSub y)))
+    (h0 : finrank K (fixedSub y) = 0) : IsSideRegNil Q y 0 := by
+  have hXm : (0 : CliffordAlgebra Q) ∈
+      lieCentralizer (gspin Q) ((y : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) :=
+    Submodule.zero_mem (lieCentralizer (gspin Q) _).toSubmodule
+  have h : ∀ a ∈ (fixedSub y), adV Q 0 a ∈ (fixedSub y) := fun a _ => by
+    rw [map_zero]; exact Submodule.zero_mem _
+  have h1 := finrank_lieCentralizer_fixed_le hQ y hc hXm h
+  have h2 := Submodule.finrank_le (soCent (Q.comp (fixedSub y).subtype) ((adV Q 0).restrict h))
+  rw [Module.finrank_linearMap, h0, mul_zero] at h2
+  exact ⟨hXm, IsNilpotent.zero, by omega⟩
+
 /-- **A regular element of one side**: if `(A, q|_A)` (`A = W'_y`) is quasi-split, some nilpotent
 `X ∈ gspin(V)_y` (an explicit `regNil` on `A`, or `0` if `A = 0`) has
 `dim gspin(V)_{y,X} ≤ ⌊dim A/2⌋ + dim (so(V)_{P y} killing A) + 1`. -/
@@ -334,15 +360,7 @@ theorem exists_side_regNil [CharZero K] {V : Type*} [AddCommGroup V] [Module K V
   by_cases hpos : 0 < finrank K (fixedSub y)
   · obtain ⟨w, ν, k, hν, hw, hdim⟩ := exists_isSplitFamily_of_quasiSplit hQA hqs hpos
     exact ⟨_, side_regNil_bound hQ y hc hν hw hdim⟩
-  · have h0 : finrank K (fixedSub y) = 0 := by omega
-    have hXm : (0 : CliffordAlgebra Q) ∈
-        lieCentralizer (gspin Q) ((y : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) :=
-      Submodule.zero_mem (lieCentralizer (gspin Q) _).toSubmodule
-    have h : ∀ a ∈ (fixedSub y), adV Q 0 a ∈ (fixedSub y) := fun a _ => by rw [map_zero]; exact Submodule.zero_mem _
-    have h1 := finrank_lieCentralizer_fixed_le hQ y hc hXm h
-    have h2 := Submodule.finrank_le (soCent (Q.comp (fixedSub y).subtype) ((adV Q 0).restrict h))
-    rw [Module.finrank_linearMap, h0, mul_zero] at h2
-    exact ⟨0, hXm, IsNilpotent.zero, by omega⟩
+  · exact ⟨0, side_zero_bound hQ y hc (by omega)⟩
 
 end CentralizerNilReg
 
@@ -790,11 +808,11 @@ theorem exists_orbitNu_family_V {F : Type*} [NontriviallyNormedField F] [PAdicFi
       rw [hsymmW, hah _ (by rw [abs_le] at h1; omega)]
 
 /-- **The split family of Luo's orbit `O_{−ν}` in `W`** (second case of
-`exists_regularNil_inOrbitNu`): for a quasi-split GGP datum with `dim W` even `≥ 4`,
+`exists_regularNil_inOrbitNu`): for a quasi-split GGP datum with `dim W` even `≥ 2`,
 `W = ⟨d₀⟩ ⊥ ⟨w_{-k..k}⟩` with `d₀` anisotropic and `w` a split family for `−ν`
 (`exists_wittData_W`). -/
 theorem exists_orbitNu_family_W {F : Type*} [NontriviallyNormedField F] [PAdicField F]
-    (d : GGPData F) (hqs : d.IsQuasiSplit) (hev : Even d.m) (h4 : 4 ≤ d.m) :
+    (d : GGPData F) (hqs : d.IsQuasiSplit) (hev : Even d.m) (h2 : 2 ≤ d.m) :
     ∃ (w : ℤ → Fin d.m → F) (k : ℕ) (d₀ : Fin d.m → F), IsSplitFamily d.QW w (-(d.ν : F)) k ∧
       d.QW d₀ ≠ 0 ∧ (∀ j : ℤ, |j| ≤ k → bform d.QW (w j) d₀ = 0) ∧
       finrank F (Fin d.m → F) = 2 * k + 2 := by
@@ -865,7 +883,7 @@ theorem exists_regularNil_inOrbitNu {F : Type*} [NontriviallyNormedField F] [PAd
   refine ⟨fun hev _ => ?_, fun hev h4 => ?_⟩
   · obtain ⟨w, k, d₀, hw, hd₀, hd₀w, hdim⟩ := exists_orbitNu_family_V d hqs.1 hev
     exact ⟨_, isRegularNil_regNil d.nondeg_QV hw hν hdim.le, isInOrbitNu_regNil hw hν hd₀ hd₀w hdim⟩
-  · obtain ⟨w, k, d₀, hw, hd₀, hd₀w, hdim⟩ := exists_orbitNu_family_W d hqs hev h4
+  · obtain ⟨w, k, d₀, hw, hd₀, hd₀w, hdim⟩ := exists_orbitNu_family_W d hqs hev (by omega)
     exact ⟨_, isRegularNil_regNil d.nondeg hw (neg_ne_zero.2 hν) hdim.le,
       isInOrbitNu_regNil hw (neg_ne_zero.2 hν) hd₀ hd₀w hdim⟩
 

@@ -23,6 +23,8 @@ a Cayley transform of `X` with the same commutant as `X`
 (`LinearMap.BilinForm.exists_cayley_commute_iff`), and the joint clauses
 (`jointClauses_of_charZero`) together with the semicontinuity of the kernel dimension give the
 openness.
+
+`exists_isRegularSS_of_skew`: `𝔤 ≅ so(Q)` contains a regular semisimple element.
 -/
 
 noncomputable section

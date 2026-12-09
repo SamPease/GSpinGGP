@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.Sanity.AxiomRedTeam.Common
 import GSpinGGP.Literature.TxHarmonic
 import GSpinGGP.GGP.CentralAtom
+import GSpinGGP.TraceFormula.CentralizerSymmetry
 
 /-!
 # Checks of `bp_thm_5_5_1_ii_tx`, `bp_thm_5_5_1_iv_tx_ell` and `waldspurger2010_lift_tx_ell`
@@ -27,6 +28,9 @@ The three axioms of `Literature/TxHarmonic.lean`, on the centralizer `T_x = toru
 * **Automation probes** (`automation_probe_kernel`, `automation_probe_lift`): the axioms applied at
   `x = 1` on the toy datum, with all hypotheses discharged and the conclusions destructured and
   specialized; `simp_all` does not prove `False`, and would with one planted false fact.
+
+* **Constants of (iv) at `x = 1`**: `txWeylCardOf_one`, `txEllTorusClass_one_subsingleton`,
+  `weylDisc_lieTx_one`, and `expA_eq_zero_of_not_summable` (the junk value of `expA`).
 
 Not covered: `T_x` nonabelian or with `T_x(F)/F^×` not a point (where the content of all three
 axioms lies: elliptic maximal tori other than `T_x`, nonzero nilpotent orbits of `𝔱_x`, proper
@@ -133,50 +137,6 @@ theorem bp_thm_5_5_1_iv_tx_ell_check_zero (d : GGPData F) (x : ↥(GSpin d.QW))
 
 /-! ## `waldspurger2010_lift_tx_ell` at `b = 0` -/
 
-/-- `𝔱_x` is stable under conjugation by `T_x(F)`. -/
-theorem conj_mem_lieTx (d : GGPData F) (x : ↥(GSpin d.QW)) (t : ↥(d.torusOf x))
-    {Y : CliffordAlgebra d.QW} (hY : Y ∈ d.lieTx x) :
-    (((t : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) * Y *
-      ((((t : ↥(GSpin d.QW))⁻¹ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) :
-        CliffordAlgebra d.QW) ∈ d.lieTx x := by
-  obtain ⟨h0, h1, h2⟩ := hY
-  obtain ⟨htx, htW⟩ := Subgroup.mem_inf.1 t.property
-  set a : (CliffordAlgebra d.QW)ˣ := ((t : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) with ha
-  have hinv : ((((t : ↥(GSpin d.QW))⁻¹ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) :
-      CliffordAlgebra d.QW) = ((a⁻¹ : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) := rfl
-  rw [hinv]
-  have hax : Commute (a : CliffordAlgebra d.QW)
-      ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) := by
-    have := congrArg (fun g : ↥(GSpin d.QW) => ((g : (CliffordAlgebra d.QW)ˣ) :
-      CliffordAlgebra d.QW)) (Subgroup.mem_centralizer_singleton_iff.1 htx)
-    simp only [Subgroup.coe_mul, Units.val_mul] at this
-    rw [ha]
-    exact this
-  refine ⟨conj_mem_gspin d.QW t h0, ?_, fun w hw => ?_⟩
-  · have hax' := hax.units_inv_left
-    simp only [mul_assoc, hax'.eq]
-    rw [← mul_assoc Y, h1, mul_assoc, ← mul_assoc (a : CliffordAlgebra d.QW), hax.eq,
-      mul_assoc]
-  · have haw : Commute (a : CliffordAlgebra d.QW) (CliffordAlgebra.ι d.QW w) := by
-      have := mul_ι_eq_ι_specP_mul (t : ↥(GSpin d.QW)) w
-      rwa [show (specP d.QW (t : ↥(GSpin d.QW)) : _ →ₗ[F] _) w = w from htW w hw] at this
-    have haw' := haw.units_inv_left
-    have hY := ι_adV h0 w
-    rw [h2 w hw, map_zero] at hY
-    rw [adV_apply]
-    have e : (a : CliffordAlgebra d.QW) * Y * ((a⁻¹ : (CliffordAlgebra d.QW)ˣ) :
-          CliffordAlgebra d.QW) * CliffordAlgebra.ι d.QW w -
-        CliffordAlgebra.ι d.QW w * ((a : CliffordAlgebra d.QW) * Y *
-          ((a⁻¹ : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) =
-        (a : CliffordAlgebra d.QW) * (Y * CliffordAlgebra.ι d.QW w -
-          CliffordAlgebra.ι d.QW w * Y) * ((a⁻¹ : (CliffordAlgebra d.QW)ˣ) :
-            CliffordAlgebra d.QW) := by
-      rw [mul_sub, sub_mul]
-      simp only [mul_assoc, haw'.eq]
-      rw [← mul_assoc (CliffordAlgebra.ι d.QW w) (a : CliffordAlgebra d.QW), ← haw.eq,
-        mul_assoc]
-    rw [e, ← hY, mul_zero, zero_mul, map_zero]
-
 /-- **(V) for `waldspurger2010_lift_tx_ell` at `b = 0`**, every datum and every `x`: the
 `T_x(F)`-saturation of `ω₀ ∩ 𝔱_x` satisfies the three conditions on `ω`, and `f = 0` lifts `0`. -/
 theorem waldspurger2010_lift_tx_ell_check_zero (d : GGPData F) (x : ↥(GSpin d.QW))
@@ -205,7 +165,7 @@ theorem waldspurger2010_lift_tx_ell_check_zero (d : GGPData F) (x : ↥(GSpin d.
     filter_upwards [hc.continuousAt.preimage_mem_nhds (by simpa using hω₀)] with Y hY
     exact ⟨Y.property, 1, by simpa [hu] using hY⟩
   · rintro t Y ⟨hY, s, hs⟩
-    refine ⟨conj_mem_lieTx d x t hY, s * t⁻¹, ?_⟩
+    refine ⟨GGPData.conj_mem_lieTx t hY, s * t⁻¹, ?_⟩
     simp only [hu, Subgroup.coe_mul, InvMemClass.coe_inv, mul_inv_rev, inv_inv,
       Units.val_mul] at hs ⊢
     convert hs using 1
@@ -264,5 +224,83 @@ theorem automation_probe_lift {F : Type} [NontriviallyNormedField F] [PAdicField
     (one_mem_txEllRegSet_one _)
   fail_if_success (exfalso; simp_all; done)
   trivial
+
+/-! ## Constants of (iv) at `x = 1`
+
+At `x = 1` the constants entering `bp_thm_5_5_1_iv_tx_ell` take their true values rather than
+junk ones: the Weyl group of `T_1` in `T_1` is trivial, there is one class of elliptic tori, the
+discriminant factor `D^{T_1}` is `1`, and (for `waldspurger2010_lift_tx_ell`) `expA` is `0` off the
+domain of its series. -/
+
+/-- `T_1` is commutative. -/
+theorem torusOf_one_comm (d : GGPData F) (s t : ↥(GSpin d.QW)) (hs : s ∈ d.torusOf 1)
+    (ht : t ∈ d.torusOf 1) : s * t = t * s := by
+  have h1 : (⟨s, hs⟩ : ↥(d.torusOf 1)) ∈ d.scalarsIn (d.torusOf 1) := by
+    rw [scalarsIn_torusOf_one_eq_top]; trivial
+  obtain ⟨c, hc⟩ := Subgroup.mem_subgroupOf.1 h1
+  have := (scalarGSpin_commute d.QW c t).eq
+  simpa [hc] using this
+
+/-- The Weyl group of `T_1` in `T_1` has one element (not the junk value `0`). -/
+theorem txWeylCardOf_one (d : GGPData F) : d.txWeylCardOf 1 (d.torusOf 1) = 1 := by
+  unfold txWeylCardOf
+  rw [Nat.card_eq_one_iff_unique]
+  refine ⟨⟨fun a b => ?_⟩, inferInstance⟩
+  induction a using QuotientGroup.induction_on with | H n => ?_
+  induction b using QuotientGroup.induction_on with | H m => ?_
+  rw [QuotientGroup.eq, Subgroup.mem_subgroupOf]
+  refine ⟨(n⁻¹ * m).property.1, ?_⟩
+  change _ ∈ Subgroup.centralizer _
+  rw [Subgroup.mem_centralizer_iff]
+  intro s hs
+  exact torusOf_one_comm d _ _ hs (n⁻¹ * m).property.1
+
+/-- Every elliptic torus of `T_1` is `T_1` itself. -/
+theorem txEllTorus_one_val (d : GGPData F) (S : d.TxEllTorus 1) : S.val = d.torusOf 1 := by
+  obtain ⟨t, -, h⟩ := S.property
+  rw [h]
+  refine le_antisymm inf_le_left fun s hs => ⟨hs, ?_⟩
+  change _ ∈ Subgroup.centralizer _
+  rw [Subgroup.mem_centralizer_singleton_iff]
+  exact torusOf_one_comm d _ _ hs (t : ↥(d.torusOf 1)).property
+
+/-- There is at most one class of elliptic tori of `T_1` (exactly one, by `hell_one`). -/
+theorem txEllTorusClass_one_subsingleton (d : GGPData F) :
+    Subsingleton (d.TxEllTorusClass 1) := by
+  refine ⟨fun a b => ?_⟩
+  induction a using Quot.ind with | mk S₁ => ?_
+  induction b using Quot.ind with | mk S₂ => ?_
+  have e : S₁ = S₂ :=
+    Subtype.ext ((txEllTorus_one_val d S₁).trans (txEllTorus_one_val d S₂).symm)
+  rw [e]
+
+/-- `D^{T_1} ≡ 1`: the discriminant factor is not a junk zero at `x = 1`. -/
+theorem weylDisc_lieTx_one (d : GGPData F) (u : (CliffordAlgebra d.QW)ˣ) :
+    weylDisc (d.lieTx 1) u = 1 := by
+  unfold weylDisc
+  have hfix : ∀ X ∈ (d.lieTx 1).toSubmodule, conjAd F u X = X := fun X hX => by
+    show (u : CliffordAlgebra d.QW) * X * ((u⁻¹ : (CliffordAlgebra d.QW)ˣ) : _) = X
+    rw [← commute_of_mem_lieTx_one d hX (u : CliffordAlgebra d.QW), mul_assoc, Units.mul_inv,
+      mul_one]
+  have h : ∀ X ∈ (d.lieTx 1).toSubmodule, conjAd F u X ∈ (d.lieTx 1).toSubmodule :=
+    fun X hX => by rw [hfix X hX]; exact hX
+  rw [dite_eq_left_of_eq_true (eq_true h)]
+  have h0 : (1 - (conjAd F u).toLinearEquiv.toLinearMap.restrict h) = 0 := by
+    ext X
+    simp only [LinearMap.sub_apply, Module.End.one_apply, LinearMap.zero_apply,
+      Submodule.coe_sub, ZeroMemClass.coe_zero]
+    rw [sub_eq_zero]
+    exact (hfix X X.property).symm
+  rw [h0, LinearMap.charpoly_zero, Polynomial.trailingCoeff_X_pow, absF_one]
+
+/-- `expA` off the convergence domain of the series is the junk value `0`. -/
+theorem expA_eq_zero_of_not_summable {A : Type*} [Ring A] [Algebra F A] [Module.Finite F A]
+    [TopologicalSpace A] [IsModuleTopology F A] (X : A)
+    (h : letI := isTopologicalRing_of_moduleTopology F A
+      ¬ Summable (fun n : ℕ => ((n.factorial : F)⁻¹) • X ^ n)) : expA F X = 0 := by
+  letI := isTopologicalRing_of_moduleTopology F A
+  unfold expA
+  rw [NormedSpace.exp_eq_tsum F]
+  exact tsum_eq_zero_of_not_summable h
 
 end GSpinGGP.AxiomRedTeam.TxHarmonicCheck

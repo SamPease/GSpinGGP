@@ -27,6 +27,7 @@ section SkewSemisimple
 variable {K : Type*} [Field K] [Invertible (2 : K)] [CharZero K]
 variable {U : Type*} [AddCommGroup U] [Module K U] [FiniteDimensional K U]
 
+omit [CharZero K] in
 /-- For a skew-adjoint semisimple endomorphism `X` of a nondegenerate quadratic space `(U, Q)`,
 `(ker X)^⊥ = range X` and `U = ker X ⊥ (ker X)^⊥`. -/
 theorem orthogonal_ker_eq_range_of_skew_isSemisimple {Q : QuadraticForm K U} (hQ : IsNondeg Q)

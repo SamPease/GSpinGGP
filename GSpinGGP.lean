@@ -45,7 +45,6 @@ import GSpinGGP.Foundations.TorusIntegrability
 import GSpinGGP.Foundations.CharpolyScale
 import GSpinGGP.Foundations.GaugeLimit
 import GSpinGGP.Foundations.EvaluationSpan
-import GSpinGGP.Foundations.EvaluationBasis
 import GSpinGGP.Foundations.GSpinExp
 import GSpinGGP.Foundations.GSpinExpAd
 import GSpinGGP.Foundations.OrbitChart
@@ -80,7 +79,6 @@ import GSpinGGP.Foundations.RegularNilpotent
 import GSpinGGP.Foundations.QuadraticForms
 import GSpinGGP.Foundations.HypPairEigen
 import GSpinGGP.Foundations.SemisimpleTaylor
-import GSpinGGP.Foundations.SpecPUnit
 import GSpinGGP.Foundations.QuasiSplitClass
 import GSpinGGP.Foundations.ReflectionCharacter
 import GSpinGGP.Foundations.GSpinLipschitz
@@ -128,6 +126,8 @@ import GSpinGGP.Foundations.JordanSum
 import GSpinGGP.Foundations.InducedOrbit
 import GSpinGGP.Foundations.NilOrbitConj
 import GSpinGGP.Foundations.SemisimpleRank
+import GSpinGGP.Foundations.SemisimpleSup
+import GSpinGGP.Foundations.CentralizerQuotientCompact
 import GSpinGGP.Foundations.JointCentralizer
 import GSpinGGP.GGP.JointRank
 import GSpinGGP.GGP.LieRank
@@ -373,6 +373,10 @@ import GSpinGGP.TraceFormula.GoodDomainSat
 import GSpinGGP.TraceFormula.TxHarmonic
 import GSpinGGP.TraceFormula.TxMeasure
 import GSpinGGP.TraceFormula.TxEllTorus
+import GSpinGGP.TraceFormula.TxEllRegular
+import GSpinGGP.TraceFormula.CentProdEllRegular
+import GSpinGGP.TraceFormula.CentralizerSymmetry
+import GSpinGGP.TraceFormula.GxThetaRead
 import GSpinGGP.Literature.TxHarmonic
 import GSpinGGP.TraceFormula.TxTraceForm
 import GSpinGGP.TraceFormula.EllipticSemisimple

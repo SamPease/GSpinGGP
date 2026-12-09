@@ -12,6 +12,12 @@ For a Luo datum `L` and a semisimple `X` in `so(W)` (resp. `so(V)`), the regular
 the centralizer `so(W)_X` (resp. `so(V)_X`) is open (`isOpen_setOf_isRegularSS_lieCentralizer_soW`,
 `isOpen_setOf_isRegularSS_lieCentralizer_soV`): `isOpen_setOf_isRegularSS_lieCentralizer_of_skew`
 for `End W = End W` and `End V = End V`.
+
+* `isOpen_setOf_isRegularSS_soW`: the regular semisimple set of `so(W)` is open in `so(W)`.
+* `exists_isRegularSS_soW`, `exists_isRegularSS_soV`: `so(W)` and `so(V)` contain a regular
+  semisimple element (`exists_isRegularSS_of_skew`).
+* `LuoDatum.mem_SOu_iff`, `conjAlgEquiv_mem_SOu_iff`: membership in `SO(Q)`, and its transport
+  along an isometry.
 -/
 
 noncomputable section
@@ -29,6 +35,7 @@ variable {K : Type*} [Field K] [Invertible (2 : K)]
   {Q : QuadraticForm K U} {Q' : QuadraticForm K U'} (e : Q.IsometryEquiv Q')
 
 omit [Invertible (2 : K)] in
+/-- `u ∈ SO(Q)` iff `u` preserves `Q` and has determinant `1`. -/
 theorem LuoDatum.mem_SOu_iff {u : (Module.End K U)ˣ} :
     u ∈ LuoDatum.SOu Q ↔
       (∀ x, Q ((u : Module.End K U) x) = Q x) ∧ LinearMap.det (u : Module.End K U) = 1 :=

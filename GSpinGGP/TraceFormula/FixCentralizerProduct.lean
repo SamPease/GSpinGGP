@@ -98,23 +98,26 @@ theorem exists_jordan_lie (d : GGPData F) {X : d.ambient} (hX : X ∈ d.lie) :
   rw [hsX]
   exact hy.sub_left (hcn y hy)
 
-/-- **A neighbourhood of a semisimple `x` made of conjugates of `x e^Y`** (`waldspurger_goodNbhd`):
-for `ω₀ ∈ 𝓝 0` there is an open `Ω ∋ x` in `G(F)` each of whose elements is `k (x z) k⁻¹` with `z`
-commuting with `x` and `z = e^Y` for some `Y ∈ ω₀ ∩ 𝔤_x`. -/
-theorem exists_isOpen_forall_eq_conj_mul_expA (d : GGPData F) (x : ↥d.G)
+/-- **A `G`-domain at a semisimple `x` made of conjugates of `x e^Y`** (`waldspurger_goodNbhd`):
+for `ω₀ ∈ 𝓝 0` there is an open and closed, conjugation-invariant `Ω ∋ x` in `G(F)`, compact
+modulo conjugation, each of whose elements is `k (x z) k⁻¹` with `z` commuting with `x` and
+`z = e^Y` for some `Y ∈ ω₀ ∩ 𝔤_x`. -/
+theorem exists_isOpen_isClosed_forall_eq_conj_mul_expA (d : GGPData F) (x : ↥d.G)
     (hx : IsSS F ((x : d.ambientˣ) : d.ambient)) {ω₀ : Set d.ambient}
     (hω₀ : ω₀ ∈ 𝓝 (0 : d.ambient)) :
-    ∃ Ω : Set ↥d.G, IsOpen Ω ∧ x ∈ Ω ∧ ∀ r ∈ Ω, ∃ k z : ↥d.G, z * x = x * z ∧
+    ∃ Ω : Set ↥d.G, IsOpen Ω ∧ IsClosed Ω ∧ (∀ y g : ↥d.G, g ∈ Ω → y * g * y⁻¹ ∈ Ω) ∧
+      (∃ K : Set ↥d.G, IsCompact K ∧ ∀ g ∈ Ω, ∃ (y k : ↥d.G), k ∈ K ∧ g = y * k * y⁻¹) ∧
+      x ∈ Ω ∧ ∀ r ∈ Ω, ∃ k z : ↥d.G, z * x = x * z ∧
       r = k * (x * z) * k⁻¹ ∧ ∃ Y ∈ ω₀, Y ∈ lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient) ∧
         ((z : d.ambientˣ) : d.ambient) = expA F Y := by
-  obtain ⟨ω, E, Ω, hωlie, h0, -, -, -, -, hEc, -, -, ⟨e, he⟩, hΩo, -, -, hΩeq, -, hsmall⟩ :=
-    waldspurger_goodNbhd d x hx hω₀
+  obtain ⟨ω, E, Ω, hωlie, h0, -, -, -, -, hEc, -, -, ⟨e, he⟩, hΩo, hΩc, hΩinv, hΩeq, hK,
+    hsmall⟩ := waldspurger_goodNbhd d x hx hω₀
   have h1E : (1 : ↥d.G) ∈ E := by
     have hv := he ⟨0, h0⟩
     rw [expA_zero_eq_one] at hv
     have h1 : ((e ⟨0, h0⟩ : ↥E) : ↥d.G) = 1 := Subtype.ext (Units.ext hv)
     exact h1 ▸ (e ⟨0, h0⟩).property
-  refine ⟨Ω, hΩo, by rw [hΩeq]; exact ⟨1, 1, h1E, by group⟩, fun r hr => ?_⟩
+  refine ⟨Ω, hΩo, hΩc, hΩinv, hK, by rw [hΩeq]; exact ⟨1, 1, h1E, by group⟩, fun r hr => ?_⟩
   rw [hΩeq] at hr
   obtain ⟨y, z', hz'E, rfl⟩ := hr
   obtain ⟨X, hX⟩ := e.surjective ⟨z', hz'E⟩
@@ -149,6 +152,18 @@ theorem exists_isOpen_forall_eq_conj_mul_expA (d : GGPData F) (x : ↥d.G)
     rw [hv, hz'X, hXeq, expA_units_conj]
     simp only [← mul_assoc, Units.inv_mul, one_mul]
     rw [mul_assoc, Units.inv_mul, mul_one]
+
+/-- **A neighbourhood of a semisimple `x` made of conjugates of `x e^Y`** (`waldspurger_goodNbhd`):
+for `ω₀ ∈ 𝓝 0` there is an open `Ω ∋ x` in `G(F)` each of whose elements is `k (x z) k⁻¹` with `z`
+commuting with `x` and `z = e^Y` for some `Y ∈ ω₀ ∩ 𝔤_x`. -/
+theorem exists_isOpen_forall_eq_conj_mul_expA (d : GGPData F) (x : ↥d.G)
+    (hx : IsSS F ((x : d.ambientˣ) : d.ambient)) {ω₀ : Set d.ambient}
+    (hω₀ : ω₀ ∈ 𝓝 (0 : d.ambient)) :
+    ∃ Ω : Set ↥d.G, IsOpen Ω ∧ x ∈ Ω ∧ ∀ r ∈ Ω, ∃ k z : ↥d.G, z * x = x * z ∧
+      r = k * (x * z) * k⁻¹ ∧ ∃ Y ∈ ω₀, Y ∈ lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient) ∧
+        ((z : d.ambientˣ) : d.ambient) = expA F Y :=
+  let ⟨Ω, hΩo, _, _, _, hxΩ, h⟩ := exists_isOpen_isClosed_forall_eq_conj_mul_expA d x hx hω₀
+  ⟨Ω, hΩo, hxΩ, h⟩
 
 /-- **`𝔤_x` has a regular semisimple element** for `x ∈ G(F)` semisimple: by density of `G_reg(F)`
 (`hc_regular_open_dense_conull`) some `k (x e^X) k⁻¹` with `X ∈ 𝔤_x` small

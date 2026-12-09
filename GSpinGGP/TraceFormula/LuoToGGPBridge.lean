@@ -495,13 +495,15 @@ theorem integrable_kernelLie_of_toGGP (hW : ¬ IsHypPlane L.QW) (hV : ¬ IsHypPl
   haveI : (d.measGmodAG.map (eG0 : d.GmodAG → ↥d.luoOf.Gbar)).IsHaarMeasure :=
     eG0.toMulEquiv.isHaarMeasure_map d.measGmodAG eG0.continuous eG0.symm.continuous
   haveI : (d.measGmodAG.map (eG0 : d.GmodAG → ↥d.luoOf.Gbar)).IsMulRightInvariant :=
-    isMulRightInvariant_map_continuousMulEquiv d.measGmodAG eG0
+    Measure.isMulRightInvariant_map eG0.toMulEquiv.toMulHom
+      eG0.continuous.measurable eG0.surjective
   haveI : ((Measure.haar : Measure d.HmodAGH).map
       (eH0 : d.HmodAGH → ↥d.luoOf.Hbar)).IsHaarMeasure :=
     eH0.toMulEquiv.isHaarMeasure_map Measure.haar eH0.continuous eH0.symm.continuous
   haveI : ((Measure.haar : Measure d.HmodAGH).map
       (eH0 : d.HmodAGH → ↥d.luoOf.Hbar)).IsMulRightInvariant :=
-    isMulRightInvariant_map_continuousMulEquiv (Measure.haar : Measure d.HmodAGH) eH0
+    Measure.isMulRightInvariant_map eH0.toMulEquiv.toMulHom
+      eH0.continuous.measurable eH0.surjective
   haveI : μG'.IsMulRightInvariant := by
     rw [Measure.isMulLeftInvariant_eq_smul μG'
       (d.measGmodAG.map (eG0 : d.GmodAG → ↥d.luoOf.Gbar))]
@@ -511,13 +513,15 @@ theorem integrable_kernelLie_of_toGGP (hW : ¬ IsHypPlane L.QW) (hV : ¬ IsHypPl
       ((Measure.haar : Measure d.HmodAGH).map (eH0 : d.HmodAGH → ↥d.luoOf.Hbar))]
     infer_instance
   have hμG_eq : μG'.map (eG : ↥d.luoOf.Gbar → ↥L.Gbar) = μG :=
-    map_continuousMulEquiv_map_symm μG eG
+    eG.toHomeomorph.toMeasurableEquiv.map_map_symm
   have hμH_eq : μH'.map (eH : ↥d.luoOf.Hbar → ↥L.Hbar) = μH :=
-    map_continuousMulEquiv_map_symm μH eH
+    eH.toHomeomorph.toMeasurableEquiv.map_map_symm
   haveI : μG.IsMulRightInvariant := by
-    rw [← hμG_eq]; exact isMulRightInvariant_map_continuousMulEquiv μG' eG
+    rw [← hμG_eq]; exact Measure.isMulRightInvariant_map eG.toMulEquiv.toMulHom
+      eG.continuous.measurable eG.surjective
   haveI : μH.IsMulRightInvariant := by
-    rw [← hμH_eq]; exact isMulRightInvariant_map_continuousMulEquiv μH' eH
+    rw [← hμH_eq]; exact Measure.isMulRightInvariant_map eH.toMulEquiv.toMulHom
+      eH.continuous.measurable eH.surjective
   obtain ⟨m', hm', -⟩ :=
     weil_quotient d.luoOf.Hbar.subtype continuous_subtypeVal hHemb' μG' μH'
   set ē := CosetSpace.mapHomeomorph d.luoOf.Hbar.subtype L.Hbar.subtype eH.toMulEquiv eG
@@ -552,7 +556,7 @@ theorem integrable_orbitalIntegrand_of_toGGP (ψ : NontrivialAddChar F)
   haveI : μG'.IsHaarMeasure :=
     eG.symm.toMulEquiv.isHaarMeasure_map μG eG.symm.continuous eG.continuous
   have hμG_eq : μG'.map (eG : ↥L.toGGP.luoOf.Gbar → ↥L.Gbar) = μG :=
-    map_continuousMulEquiv_map_symm μG eG
+    eG.toHomeomorph.toMeasurableEquiv.map_map_symm
   have hmeG : MeasurableEmbedding (eG : ↥L.toGGP.luoOf.Gbar → ↥L.Gbar) :=
     eG.toHomeomorph.measurableEmbedding
   rw [← hμG_eq, hmeG.integrable_map_iff]
