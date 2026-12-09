@@ -188,7 +188,7 @@ omit [IsUltrametricDist F] in
 /-- `‖c⁻¹‖ⁿ = 1 ↔ ‖c‖ = 1` for `n = dim C(W) ≠ 0`. -/
 theorem norm_inv_pow_finrank_eq_one_iff (c : Fˣ) :
     ‖((c⁻¹ : Fˣ) : F) ^ Module.finrank F (CliffordAlgebra d.QW)‖ = 1 ↔ ‖(c : F)‖ = 1 := by
-  rw [norm_pow, pow_eq_one_iff_of_nonneg (norm_nonneg _) d.finrank_cliffordAlgebra_ne_zero,
+  rw [norm_pow, pow_eq_one_iff_of_nonneg (norm_nonneg _) (finrank_cliffordAlgebra_ne_zero d.QW),
     Units.val_inv_eq_inv_val, norm_inv, inv_eq_one]
 
 /-- **The pairs of units in the kernel**, `{k : ‖N(t₁)‖ = ‖N(t₂)‖ = 1}`, which is

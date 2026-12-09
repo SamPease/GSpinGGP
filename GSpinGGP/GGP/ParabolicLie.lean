@@ -475,6 +475,26 @@ theorem unipLie_of_len_eq_zero (hW : FW.len = 0) (hV : FV.len = 0) : d.unipLie F
   rw [LieSubalgebra.mem_bot] at h1 h2
   exact Prod.ext h1 h2
 
+/-- `φ(X) ∈ 𝔭_V` for `X ∈ gspin(W)` (`φ : C(W) → C(V)`): `ad φ(X)` kills `Z = Wᗮ`, which contains
+the flag `Z_•` (`map_even_commute_ι`). -/
+theorem map_inl_mem_flagStabLie {X : CliffordAlgebra d.QW} (hX : X ∈ gspin d.QW) :
+    CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ) X ∈ flagStabLie d.QV d.flag := by
+  have hφ := map_mem_gspin_of_isNondeg (QuadraticMap.Isometry.inl d.QW d.QZ) d.nondeg hX
+  refine mem_flagStabLie_iff_sub.2 ⟨hφ, fun i v hv => ?_⟩
+  have hv1 : v.1 = 0 := (d.span_flag_le _ hv).1
+  have hu : ∀ w, QuadraticMap.polar d.QV (QuadraticMap.Isometry.inl d.QW d.QZ w) v = 0 := by
+    intro w
+    obtain ⟨v₁, v₂⟩ := v
+    obtain rfl : v₁ = 0 := hv1
+    simp
+  have hz := map_even_commute_ι (QuadraticMap.Isometry.inl d.QW d.QZ)
+    (by rw [← even_toSubmodule]; exact hX.1) hu
+  have h0 : adV d.QV (CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ) X) v = 0 := by
+    apply ι_injective d.QV
+    rw [ι_adV hφ, hz, sub_self, map_zero]
+  rw [h0]
+  exact zero_mem _
+
 end ParabolicLie
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {d : GGPData F}

@@ -3,6 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.TraceFormula.DiagNbhdLevi
+import GSpinGGP.TraceFormula.DiagNbhdHContract
 
 /-!
 # The descent domain in `H(F)` at `diag x`
@@ -26,10 +27,10 @@ following properties of `Ω`:
 * `exists_conj_eq_scalar_mul_of_mem_descentDomainH`: rigidity of that image: if
   `g y_W g⁻¹ ∈ F^× y'_W` with `y, y' ∈ Ω`, then `g x g⁻¹ ∈ F^× x`.
 
-Invariance of `Ω` under right translation by `Z_N(x)(F)`, the unipotent radical of `H_x`, which
-is the remaining condition of the Remark of BP p. 66, is not proved here; nor is the
-unimodularity of `H̄_x̄(F)` (`exists_isWeilMeasure_HxbSub` takes the right invariance of its Haar
-measure as a hypothesis).
+For the product domains `Ω_x = centProdSet Ω' Ω''`, `Ω` is invariant under right translation by
+`Z_N(x)(F)`, the unipotent radical of `H_x`, the remaining condition of the Remark of BP p. 66
+(`mul_mem_descentDomainH_centProdSet`).  The unimodularity of `H̄_x̄(F)` is not proved here
+(`exists_isWeilMeasure_HxbSub` takes the right invariance of its Haar measure as a hypothesis).
 -/
 
 noncomputable section
@@ -187,6 +188,30 @@ theorem exists_conj_eq_scalar_mul_of_mem_descentDomainH {Ωx : Set ↥d.G}
   exact this
 
 end Props
+
+section ProductDomain
+
+variable {F : Type} [NontriviallyNormedField F] [LocalField F] [IsUltrametricDist F]
+variable {d : GGPData F} {x : ↥(GSpin d.QW)} {hx : IsNondeg (d.QW.comp (fixedSub x).subtype)}
+
+/-- **`Ω` is invariant under right translation by `Z_N(x)(F)`**, for the product domains
+`Ω_x = centProdSet Ω' Ω''`: for `y ∈ Ω` and `n ∈ H_x(F)` with `n_W = 1`, `y n ∈ Ω`
+(`mul_mem_centProdSet_of_fst_eq_one`; the factor in `A_{G,H}(F)` is untouched). -/
+theorem mul_mem_descentDomainH_centProdSet {N : Set ↥d.G}
+    {N' : Set ↥(d.restrictFix x hx).G} {N'' : Set ↥(d.torusOf x)}
+    {Ω' : Set ↥(d.restrictFix x hx).G} {Ω'' : Set ↥(d.torusOf x)}
+    (h : d.IsDiagProductDomain hx N N' N'' Ω' Ω'')
+    (hP : ∀ g' ∈ Ω', (d.restrictFix x hx).diag ((d.restrictFix x hx).fst g') ∈ Ω')
+    {y n : ↥d.H} (hy : y ∈ d.descentDomainH (d.centProdSet hx Ω' Ω'')) (hn : n ∈ d.HxSub x)
+    (hn1 : d.fst (n : ↥d.G) = 1) : y * n ∈ d.descentDomainH (d.centProdSet hx Ω' Ω'') := by
+  obtain ⟨c, hc, z, hz, e⟩ := hy
+  have hnx : (n : ↥d.G) * d.diag x = d.diag x * n :=
+    congrArg Subtype.val (Subgroup.mem_centralizer_singleton_iff.mp hn)
+  refine ⟨c, hc, z * n, ⟨mul_mem_centProdSet_of_fst_eq_one h hP hz n.property hnx hn1,
+    d.H.mul_mem hz.right n.property⟩, ?_⟩
+  rw [Subgroup.coe_mul, e, mul_assoc]
+
+end ProductDomain
 
 end GGPData
 
