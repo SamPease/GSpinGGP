@@ -304,6 +304,51 @@ theorem nPart_centProd (g' : ↥(d.restrictFix x hx).G) (p : ↥(d.torusOf x) ×
   rw [nPart, e1, e2, map_mul, incl_map_fixIsoW, nPart, map_mul, map_inv, map_mul, map_inv]
   exact key _ _ _ _ hc
 
+/-- **An element of `G_x ∩ H`**: if `ι(g') (t₁, incl t₂) ∈ H`, then `t₂ = t₁ c` for a scalar
+`c` (`exists_eq_scalarGSpin_of_fixMapV_mul_incl_mem_N`), `g' (1, c) ∈ H'_x`
+(`mem_N_of_map_mem_N`), and `ι(g') (t₁, incl t₂) = ι(g' (1, c)) diag t₁`. -/
+theorem exists_centProd_eq_fixEmbed_mul_diag (g' : ↥(d.restrictFix x hx).G)
+    (p : ↥(d.torusOf x) × ↥(d.torusOf x)) (hgH : d.centProd hx (g', p) ∈ d.H) :
+    ∃ c : Fˣ, (p.2 : ↥(GSpin d.QW)) = p.1 * scalarGSpin d.QW c ∧
+      g' * (d.restrictFix x hx).scalarPair 1 c ∈ (d.restrictFix x hx).H ∧
+      d.centProd hx (g', p) = d.fixEmbed hx (g' * (d.restrictFix x hx).scalarPair 1 c) *
+        d.diag (p.1 : ↥(GSpin d.QW)) := by
+  have hN : d.nPart (d.centProd hx (g', p)) ∈ d.N := hgH
+  rw [nPart_centProd] at hN
+  obtain ⟨c, hc⟩ := d.exists_eq_scalarGSpin_of_fixMapV_mul_incl_mem_N hx _
+    ((d.torusOf x).mul_mem ((d.torusOf x).inv_mem p.1.property) p.2.property) hN
+  set h' := g' * (d.restrictFix x hx).scalarPair 1 c with hh'def
+  have hnh' : (d.restrictFix x hx).nPart h' =
+      (d.restrictFix x hx).nPart g' * scalarGSpin _ c := by
+    have e1 : (d.restrictFix x hx).fst ((d.restrictFix x hx).scalarPair 1 c) = 1 := by
+      change scalarGSpin _ 1 = 1
+      exact map_one _
+    have e2 : (d.restrictFix x hx).snd ((d.restrictFix x hx).scalarPair 1 c) =
+        scalarGSpin _ c := rfl
+    rw [hh'def, nPart, nPart, map_mul (d.restrictFix x hx).fst, map_mul (d.restrictFix x hx).snd,
+      e1, e2, mul_one, ← mul_assoc]
+  have hh' : h' ∈ (d.restrictFix x hx).H := by
+    change (d.restrictFix x hx).nPart h' ∈ (d.restrictFix x hx).N
+    apply d.mem_N_of_map_mem_N hx
+    rw [hnh', map_mul, map_scalarGSpin, ← incl_scalarGSpin, ← hc]
+    exact hN
+  have e : d.centProd hx (g', p) = d.fixEmbed hx h' * d.diag (p.1 : ↥(GSpin d.QW)) := by
+    have ht₂ : (p.2 : ↥(GSpin d.QW)) = p.1 * scalarGSpin d.QW c := by
+      rw [← hc, mul_inv_cancel_left]
+    refine d.G_ext ?_ ?_
+    · rw [centProd_apply, map_mul, map_mul, map_mul, map_mul]
+      change _ * (p.1 : ↥(GSpin d.QW)) =
+        _ * GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg (scalarGSpin _ 1) *
+          (p.1 : ↥(GSpin d.QW))
+      rw [map_one, map_one, mul_one]
+    · rw [centProd_apply, map_mul, map_mul, map_mul, map_mul]
+      change _ * d.incl (p.2 : ↥(GSpin d.QW)) =
+        _ * GSpin.map (d.fixIsoV hx) (d.restrictFix x hx).nondeg_QV (scalarGSpin _ c) *
+          d.incl (p.1 : ↥(GSpin d.QW))
+      rw [map_scalarGSpin, ht₂, map_mul, incl_scalarGSpin, mul_assoc,
+        (scalarGSpin_commute d.QV c _).eq]
+  exact ⟨c, by rw [← hc, mul_inv_cancel_left], hh', e⟩
+
 /-- **The centralizer of `diag x` in `H`** (Thesis Prop 12.3.1, `H_x = H'_x × H''_x`; BP
 Astérisque 418, (11.1.1)): for semisimple `x`, `Z_H(diag x)(F) = ι(H'_x(F)) · diag(T_x(F))`.
 An element `ι(g') (t₁, incl t₂)` of `G_x ∩ H` has `t₁⁻¹ t₂ = c` scalar
@@ -317,42 +362,9 @@ theorem centralizer_diag_inf_H
   · rintro g ⟨hgc, hgH⟩
     rw [← d.range_centProd hx hss] at hgc
     obtain ⟨⟨g', p⟩, rfl⟩ := hgc
-    have hN : d.nPart (d.centProd hx (g', p)) ∈ d.N := hgH
-    rw [nPart_centProd] at hN
-    obtain ⟨c, hc⟩ := d.exists_eq_scalarGSpin_of_fixMapV_mul_incl_mem_N hx _
-      ((d.torusOf x).mul_mem ((d.torusOf x).inv_mem p.1.property) p.2.property) hN
-    set h' := g' * (d.restrictFix x hx).scalarPair 1 c with hh'def
-    have hnh' : (d.restrictFix x hx).nPart h' =
-        (d.restrictFix x hx).nPart g' * scalarGSpin _ c := by
-      have e1 : (d.restrictFix x hx).fst ((d.restrictFix x hx).scalarPair 1 c) = 1 := by
-        change scalarGSpin _ 1 = 1
-        exact map_one _
-      have e2 : (d.restrictFix x hx).snd ((d.restrictFix x hx).scalarPair 1 c) =
-          scalarGSpin _ c := rfl
-      rw [hh'def, nPart, nPart, map_mul (d.restrictFix x hx).fst, map_mul (d.restrictFix x hx).snd,
-        e1, e2, mul_one, ← mul_assoc]
-    have hh' : h' ∈ (d.restrictFix x hx).H := by
-      change (d.restrictFix x hx).nPart h' ∈ (d.restrictFix x hx).N
-      apply d.mem_N_of_map_mem_N hx
-      rw [hnh', map_mul, map_scalarGSpin, ← incl_scalarGSpin, ← hc]
-      exact hN
-    have e : d.centProd hx (g', p) = d.fixEmbed hx h' * d.diag (p.1 : ↥(GSpin d.QW)) := by
-      have ht₂ : (p.2 : ↥(GSpin d.QW)) = p.1 * scalarGSpin d.QW c := by
-        rw [← hc, mul_inv_cancel_left]
-      refine d.G_ext ?_ ?_
-      · rw [centProd_apply, map_mul, map_mul, map_mul, map_mul]
-        change _ * (p.1 : ↥(GSpin d.QW)) =
-          _ * GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg (scalarGSpin _ 1) *
-            (p.1 : ↥(GSpin d.QW))
-        rw [map_one, map_one, mul_one]
-      · rw [centProd_apply, map_mul, map_mul, map_mul, map_mul]
-        change _ * d.incl (p.2 : ↥(GSpin d.QW)) =
-          _ * GSpin.map (d.fixIsoV hx) (d.restrictFix x hx).nondeg_QV (scalarGSpin _ c) *
-            d.incl (p.1 : ↥(GSpin d.QW))
-        rw [map_scalarGSpin, ht₂, map_mul, incl_scalarGSpin, mul_assoc,
-          (scalarGSpin_commute d.QV c _).eq]
+    obtain ⟨c, -, hh', e⟩ := d.exists_centProd_eq_fixEmbed_mul_diag hx g' p hgH
     rw [e]
-    exact Subgroup.mul_mem _ (Subgroup.mem_sup_left ⟨h', hh', rfl⟩)
+    exact Subgroup.mul_mem _ (Subgroup.mem_sup_left ⟨_, hh', rfl⟩)
       (Subgroup.mem_sup_right ⟨p.1, p.1.property, rfl⟩)
   · refine sup_le ?_ ?_
     · rintro _ ⟨h', hh', rfl⟩

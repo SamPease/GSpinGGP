@@ -401,6 +401,11 @@ variable (d : GGPData F)
 def torusOf (x : ↥(GSpin d.QW)) : Subgroup ↥(GSpin d.QW) :=
   Subgroup.centralizer {x} ⊓ fixerOf d.QW (fixedSub x)
 
+/-- `x ∈ T_x`. -/
+theorem self_mem_torusOf (x : GSpin d.QW) : x ∈ d.torusOf x :=
+  ⟨Subgroup.mem_centralizer_singleton_iff.mpr rfl, fun v hv => by
+    simpa [fixedSub, sub_eq_zero] using hv⟩
+
 /-- The scalars `A_{G,H}(F) = F^×` inside a subgroup `T` of `GSpin(W)(F)`. -/
 def scalarsIn (T : Subgroup ↥(GSpin d.QW)) : Subgroup ↥T :=
   (scalarGSpin d.QW).range.subgroupOf T
