@@ -548,3 +548,4 @@ import GSpinGGP.TraceFormula.SOLieCThetaTensor
 import GSpinGGP.Foundations.IsotropicChain
 import GSpinGGP.GGP.FlagBlock
 import GSpinGGP.TraceFormula.GxParabolic
+import GSpinGGP.TraceFormula.GxScuspProdFn

@@ -26,8 +26,9 @@ defining the unipotent radicals correspond in the same way (`fst_centProd_mem_fl
 `snd_centProd_mem_flagUnipSO_iff`).  In particular `(U ∩ G_x)(F)` is the bijective image of
 `U'(F) × (T_x ∩ N_{F_W})(F) × (T_x ∩ N_{F''_V})(F)` (`exists_centProd_eq_of_mem_whittU`,
 `eq_one_of_centProd_eq_one`), and if `G_x ⊄ P` then one of the three parabolic subgroups is
-proper (`isProperFlagPair_or_isTxProperFlag`).  This is the decomposition of the parabolic subgroups of
-`G_x = G'_x × G''_x` used in Beuzart-Plessis, Astérisque 418, §11.1, p. 234 ((11.1.1)), for `GSpin`.
+proper (`isProperFlagPair_or_isTxProperFlag`).  This is the decomposition of the parabolic
+subgroups of `G_x = G'_x × G''_x` used in Beuzart-Plessis, Astérisque 418, §11.1, p. 234
+((11.1.1)), for `GSpin`.
 -/
 
 noncomputable section
@@ -388,8 +389,8 @@ theorem centProd_snd_mem_whittU_iff {FW : IsotropicFlag d.QW} {FV : IsotropicFla
 include hss in
 /-- **`U ∩ G_x` is the image of `U' × (T_x ∩ N_{F_W}) × (T_x ∩ N_{F''_V})`** under `centProd`:
 write `u = centProd (g', t₁, t₂)`; the conditions of `K^× · N` split
-(`fst_centProd_mem_flagUnipSO_iff`, `snd_centProd_mem_flagUnipSO_iff`), a scalar makes `t₁`, `t₂` unipotent, and moving it into `g'`
-through the kernel of `centProd` makes `g'` unipotent as well. -/
+(`fst_centProd_mem_flagUnipSO_iff`, `snd_centProd_mem_flagUnipSO_iff`), a scalar makes `t₁`,
+`t₂` unipotent, and moving it into `g'` through the kernel of `centProd` makes `g'` unipotent as well. -/
 theorem exists_centProd_eq_of_mem_whittU {FW : IsotropicFlag d.QW} {FV : IsotropicFlag d.QV}
     (hP : d.diag x ∈ d.whittB FW FV) {u : ↥d.G} (hu : u ∈ d.whittU FW FV)
     (hux : u ∈ Subgroup.centralizer {d.diag x}) :
