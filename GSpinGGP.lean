@@ -9,6 +9,7 @@ import GSpinGGP.Foundations.NearCentralizer
 import GSpinGGP.Foundations.GSpinNearSemisimple
 import GSpinGGP.Foundations.Determinant
 import GSpinGGP.Foundations.DescentJacobian
+import GSpinGGP.Foundations.DescentJacobianRestrict
 import GSpinGGP.Foundations.RangeAddDet
 import GSpinGGP.Foundations.CharpolyContinuous
 import GSpinGGP.Foundations.CharpolyLimit
@@ -446,12 +447,19 @@ import GSpinGGP.TraceFormula.MGeomGluing
 import GSpinGGP.TraceFormula.DescentLimit
 import GSpinGGP.TraceFormula.DiagNbhdProduct
 import GSpinGGP.TraceFormula.DiagNbhdH
+import GSpinGGP.TraceFormula.DiagNbhdHContract
 import GSpinGGP.TraceFormula.DiagNbhdSupport
 import GSpinGGP.TraceFormula.DiagNbhdLevi
+import GSpinGGP.TraceFormula.HDescent
+import GSpinGGP.TraceFormula.HDescentLie
+import GSpinGGP.TraceFormula.HDescentTop
+import GSpinGGP.TraceFormula.HDescentQuot
 import GSpinGGP.TraceFormula.DiagNbhdScalar
 import GSpinGGP.TraceFormula.DiagNbhdSign
 import GSpinGGP.TraceFormula.DiagNbhdSignCore
 import GSpinGGP.TraceFormula.GxFactorMeasure
+import GSpinGGP.TraceFormula.GxThetaBP
+import GSpinGGP.Literature.GxLift
 import GSpinGGP.TraceFormula.DescentQC
 import GSpinGGP.TraceFormula.DescentLocalSpan
 import GSpinGGP.TraceFormula.GoodNhdNonEll
@@ -515,6 +523,7 @@ import GSpinGGP.Sanity.LieRepresentationsAudit
 import GSpinGGP.Sanity.LocalAnalysisAudit
 import GSpinGGP.Sanity.StatementInvariance
 import GSpinGGP.Sanity.TxHarmonicAudit
+import GSpinGGP.Sanity.GxThetaBP
 import GSpinGGP.TraceFormula.AGExpChart
 import GSpinGGP.TraceFormula.AGExpHaar
 import GSpinGGP.TraceFormula.ThetaExp

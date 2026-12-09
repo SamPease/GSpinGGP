@@ -300,4 +300,32 @@ theorem eventually_eq_expA_mul_expA_conj {H : Subgroup Aˣ} {𝔥 : LieSubalgebr
   rw [← this]
   simp only [mul_assoc]
 
+variable (F) in
+/-- **`Ad H` preserves `𝔥`** when `H ⊆ Aˣ` and `𝔥 ⊆ A` correspond under the exponential near `0`
+(the hypotheses `hexp`, `hlog` of `eventually_eq_expA_mul_expA_conj`): for `X ∈ 𝔥`, `z ∈ H` and
+`0 < |c| < 1`, `e^{c^k X} ∈ H` for `k` large, so `e^{z (c^k X) z⁻¹} = z e^{c^k X} z⁻¹ ∈ H` with
+`z (c^k X) z⁻¹` small, whence `c^k (z X z⁻¹) ∈ 𝔥`. -/
+theorem conj_mem_of_eventually_expA {H : Subgroup Aˣ} {𝔥 : Submodule F A}
+    (hexp : ∀ᶠ Y in 𝓝 (0 : A), Y ∈ 𝔥 → ∃ g ∈ H, (g : A) = expA F Y)
+    (hlog : ∀ᶠ Y in 𝓝 (0 : A), ∀ g ∈ H, (g : A) = expA F Y → Y ∈ 𝔥)
+    {z : Aˣ} (hz : z ∈ H) {X : A} (hX : X ∈ 𝔥) : (z : A) * X * ((z⁻¹ : Aˣ) : A) ∈ 𝔥 := by
+  have := IsModuleTopology.toContinuousSMul F A
+  obtain ⟨c, hc0, hc1⟩ := NormedField.exists_norm_lt_one F
+  have hc : c ≠ 0 := norm_pos_iff.1 hc0
+  have ht : Tendsto (fun k : ℕ => c ^ k) atTop (𝓝 0) :=
+    tendsto_pow_atTop_nhds_zero_of_norm_lt_one hc1
+  have h1 : Tendsto (fun k : ℕ => c ^ k • X) atTop (𝓝 0) := by
+    simpa using ht.smul_const X
+  have h2 : Tendsto (fun k : ℕ => c ^ k • ((z : A) * X * ((z⁻¹ : Aˣ) : A))) atTop (𝓝 0) := by
+    simpa using ht.smul_const ((z : A) * X * ((z⁻¹ : Aˣ) : A))
+  obtain ⟨k, hk1, hk2⟩ := ((h1.eventually hexp).and (h2.eventually hlog)).exists
+  obtain ⟨g, hg, hgX⟩ := hk1 (𝔥.smul_mem _ hX)
+  have hval : ((z * g * z⁻¹ : Aˣ) : A) =
+      expA F (c ^ k • ((z : A) * X * ((z⁻¹ : Aˣ) : A))) := by
+    rw [show c ^ k • ((z : A) * X * ((z⁻¹ : Aˣ) : A)) =
+        (z : A) * (c ^ k • X) * ((z⁻¹ : Aˣ) : A) by rw [mul_smul_comm, smul_mul_assoc],
+      expA_units_conj, ← hgX, Units.val_mul, Units.val_mul]
+  have hmem := 𝔥.smul_mem (c ^ k)⁻¹ (hk2 _ (H.mul_mem (H.mul_mem hz hg) (H.inv_mem hz)) hval)
+  rwa [smul_smul, inv_mul_cancel₀ (pow_ne_zero _ hc), one_smul] at hmem
+
 end GSpinGGP
