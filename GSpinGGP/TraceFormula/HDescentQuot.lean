@@ -2,7 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import GSpinGGP.TraceFormula.HDescentLie
+import GSpinGGP.TraceFormula.HDescent
 import GSpinGGP.TraceFormula.Basic
 
 /-!
@@ -13,7 +13,8 @@ For `x ∈ GSpin(W)(F)` let `x̄` be the image of `diag x` in `H̄(F) = H(F)/A_{
 group and the subgroup of the semisimple descent formula of Beuzart-Plessis, Astérisque 418,
 (3.2.5) (p. 63), at the (non-reductive, p. 66 Remark) group `H/A_{G,H}`; `A_{G,H}` is a split
 central torus, so `H̄(F)` and the image of `H_x(F)` are the `F`-points of `H/A_{G,H}` and of the
-image of `H_x` (Hilbert 90).
+image of `H_x` (Hilbert 90), and, `H_x` being connected (`HxSub`), the image of `H_x` is the
+neutral component `H̄_x̄` of `Z_{H̄}(x̄)`.
 
 * `comap_mk_HxbSub`, `comap_mk_centralizer_xbar`: the preimages in `H(F)` of `H̄_x̄(F)` and of
   `Z_{H̄}(x̄)(F)` are `H_x(F)` and `Z̃_G(diag x) ∩ H(F)` (`A_{G,H}(F) ⊆ H_x(F)`,
@@ -24,6 +25,9 @@ image of `H_x` (Hilbert 90).
 * `exists_isWeilMeasure_HxbSub`: for a right-invariant Haar measure on `H̄_x̄(F)` there is a
   quotient measure on `H̄_x̄(F)\H̄(F)` (axiom `weil_quotient_radon`; `H̄(F)` is unimodular,
   `isMulRightInvariant_haar_HmodAGH`).
+
+The right invariance of the Haar measure of `H̄_x̄(F)` (unimodularity of `H̄_x̄(F)`) is a
+hypothesis of `exists_isWeilMeasure_HxbSub`; it is not proved here.
 -/
 
 noncomputable section
@@ -45,7 +49,10 @@ variable (d : GGPData F)
 /-- `x̄`: the image of `diag x` in `H(F)/A_{G,H}(F)`. -/
 abbrev xbar (x : ↥(GSpin d.QW)) : d.HmodAGH := QuotientGroup.mk (d.diagH x)
 
-/-- `H̄_x̄(F)`: the image of `H_x(F) = Z_H(diag x)(F)` in `H(F)/A_{G,H}(F)`. -/
+/-- `H̄_x̄(F)`: the image of `H_x(F) = Z_H(diag x)(F)` in `H(F)/A_{G,H}(F)`.  For `x`
+semisimple, `Z_H(diag x)` is connected (`HxSub`), so its image is connected and of finite index
+in `Z_{H̄}(x̄)` (cf. `index_HxbSub`), hence is the neutral component `H̄_x̄ = Z_{H̄}(x̄)^0`; by
+Hilbert 90 (`A_{G,H}` is a split torus) `H̄_x̄(F)` is the image of `H_x(F)`. -/
 abbrev HxbSub (x : ↥(GSpin d.QW)) : Subgroup d.HmodAGH :=
   (d.HxSub x).map (QuotientGroup.mk' d.AGHinH)
 
@@ -105,17 +112,12 @@ theorem comap_mk_centralizer_xbar :
     rw [e2, mul_assoc, ← hcen (d.AGH.inv_mem haAGH), ← mul_assoc, inv_mul_cancel, one_mul]
     exact d.AGH.inv_mem haAGH
 
-/-- `H_x(F) = (Z_G(diag x)(F) ∩ H(F))` as a subgroup of `H(F)`. -/
-theorem HxSub_eq_subgroupOf :
-    d.HxSub x = (Subgroup.centralizer {d.diag x} ⊓ d.H).subgroupOf d.H := by
-  ext h
-  rw [mem_HxSub_iff, Subgroup.mem_subgroupOf, Subgroup.mem_inf,
-    Subgroup.mem_centralizer_singleton_iff]
-  exact ⟨fun e => ⟨e, h.2⟩, fun e => e.1⟩
-
 /-- **`[Z_{H̄}(x̄)(F) : H̄_x̄(F)] = |C_x|`** (the index of Beuzart-Plessis's (3.2.5),
 Astérisque 418, p. 63, at `H/A_{G,H}` and `x̄`): the preimages in `H(F)` are `H_x(F)` and
-`Z̃_G(diag x) ∩ H(F)`, of index `|C_x|` (`index_centralizer_inf_H`). -/
+`Z̃_G(diag x) ∩ H(F)`, of index `|C_x|` (`index_centralizer_inf_H`).  Here `H̄_x̄(F)` is the
+image of the full centralizer `Z_H(diag x)(F)`; for `x` semisimple this is BP's
+`G_x = Z_G(x)^0` at `H̄` (p. 13), since `Z_H(diag x)` is connected (`HxSub`), and the left side is
+BP's index `[Z_{H̄}(x̄)(F) : H̄_x̄(F)]`. -/
 theorem index_HxbSub :
     ((d.HxbSub x).subgroupOf (Subgroup.centralizer {d.xbar x})).index =
       Nat.card (d.pmQuot x) := by

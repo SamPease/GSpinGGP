@@ -8,8 +8,6 @@ import GSpinGGP.Foundations.DescentJacobianRestrict
 /-!
 # `𝔥⁰` as a Lie algebra, and the descent Jacobians on the descent domain in `H(F)`
 
-* `conj_sub_mem_flagUnipLie`: for `n` in the unipotent radical `N_F` of a flag and `Y ∈ 𝔭_F`
-  traceless, `n Y n⁻¹ − Y ∈ 𝔫_F` (`Ad n` is trivial on `𝔭_F / 𝔫_F`).
 * `lieHZero`: `𝔥⁰ = so(W) ⊕ 𝔫 = Lie(H/A_{G,H})` (`lieH0`) is a Lie subalgebra of
   `C(W) × C(V)`; `conj_mem_lieH0`: it is stable under `Ad h`, `h ∈ H(F)`.
 * For the descent domain `Ω = A_{G,H}(F) · (Ω_x ∩ H(F))` (`descentDomainH`) of a `G`-good
@@ -35,45 +33,11 @@ namespace GSpinGGP
 
 attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativeAlgebra
 
-section FlagLie
-
-variable {K : Type*} [Field K] [Invertible (2 : K)]
-variable {V : Type*} [AddCommGroup V] [Module K V] [Module.Finite K V] {Q : QuadraticForm K V}
-
-/-- **`Ad n` is trivial on `𝔭_F / 𝔫_F`** for `n ∈ N_F`: `n Y n⁻¹ − Y ∈ 𝔫_F` for `Y ∈ 𝔭_F ∩ so(V)`.
-On `V_{≥w}`, `ad(n Y n⁻¹) = P(n) ad(Y) P(n)⁻¹` and `P(n)^{±1} − 1` raise the weight. -/
-theorem conj_sub_mem_flagUnipLie {F : IsotropicFlag Q} {n : GSpin Q} (hn : n ∈ flagUnip F)
-    {Y : CliffordAlgebra Q} (hY : Y ∈ flagStabLie Q F) (hY0 : Y ∈ soSub Q) :
-    ((n : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) * Y *
-      (((n : (CliffordAlgebra Q)ˣ)⁻¹ : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) - Y ∈
-        flagUnipLie Q F := by
-  refine ⟨(soSub Q).sub_mem (conj_mem_soSub n hY0) hY0, fun w v hv => ?_⟩
-  have hnSO : n ∈ flagUnipSO F := ⟨hn.1, hn.2.1, hn.2.2.1⟩
-  have hniSO : n⁻¹ ∈ flagUnipSO F := (flagUnipSO F).inv_mem hnSO
-  rw [map_sub, LinearMap.sub_apply, adV_conj n hY.1]
-  -- `P(n⁻¹) v = v + r` and `P(n) u = u + r'` with `r, r'` of weight `w + 1`
-  set r := specP Q n⁻¹ v - v with hr
-  have hr1 : r ∈ flagWt F (w + 1) := F.specP_sub_mem_flagWt hniSO w v hv
-  have hAv : adV Q Y v ∈ flagWt F w := hY.2 w v hv
-  have hAr : adV Q Y r ∈ flagWt F (w + 1) := hY.2 (w + 1) r hr1
-  have e1 : specP Q n⁻¹ v = v + r := by rw [hr]; abel
-  rw [e1, map_add, map_add]
-  have h1 : specP Q n (adV Q Y v) - adV Q Y v ∈ flagWt F (w + 1) :=
-    F.specP_sub_mem_flagWt hnSO w _ hAv
-  have h2 : specP Q n (adV Q Y r) ∈ flagWt F (w + 1) :=
-    flagStab_mapsTo_flagWt hn.1 (w + 1) hAr
-  have e2 : specP Q n (adV Q Y v) + specP Q n (adV Q Y r) - adV Q Y v =
-      (specP Q n (adV Q Y v) - adV Q Y v) + specP Q n (adV Q Y r) := by abel
-  rw [e2]
-  exact add_mem h1 h2
-
-end FlagLie
-
 namespace GGPData
 
-section Lie
+section Local
 
-variable {F : Type} [NontriviallyNormedField F] [PAdicField F] (d : GGPData F)
+variable {F : Type} [NontriviallyNormedField F] [LocalField F] (d : GGPData F)
 
 /-- The image of `X ∈ gspin(W)` in `C(V)` preserves the flag `Z_•` (it kills `Z = Wᗮ`). -/
 private theorem map_inl_mem_flagStabLie {X : CliffordAlgebra d.QW} (hX : X ∈ gspin d.QW) :
@@ -91,6 +55,72 @@ private theorem map_inl_mem_flagStabLie {X : CliffordAlgebra d.QW} (hX : X ∈ g
   rw [map_zero, zero_add, map_zero, map_zero] at this
   rw [this]
   exact zero_mem _
+
+/-- The scalar `(t, t)` of `A_{G,H}(F)` is central in `C(W) × C(V)`. -/
+theorem diag_scalarGSpin_commute (t : Fˣ) (a : d.ambient) :
+    (((d.diag (scalarGSpin d.QW t) : ↥d.G) : d.ambientˣ) : d.ambient) * a =
+      a * (((d.diag (scalarGSpin d.QW t) : ↥d.G) : d.ambientˣ) : d.ambient) := by
+  have h1 : (((d.diag (scalarGSpin d.QW t) : ↥d.G) : d.ambientˣ) : d.ambient) =
+      algebraMap F d.ambient t := by
+    refine Prod.ext rfl ?_
+    change (((d.incl (scalarGSpin d.QW t) : ↥(GSpin d.QV)) : (CliffordAlgebra d.QV)ˣ) :
+      CliffordAlgebra d.QV) = _
+    rw [incl_scalarGSpin]
+    rfl
+  rw [h1, Algebra.commutes]
+
+variable {d} {x : ↥(GSpin d.QW)}
+
+/-- **`η^G_{diag x}(y) ≠ 0` on the descent domain** `Ω = A_{G,H}(F) · (Ω_x ∩ H(F))`, if
+`η^G_{diag x} ≠ 0` on `Ω_x` (as for a `G`-good `Ω_x`): `η` is unchanged by central
+translation. -/
+theorem descentJac_lie_ne_zero_of_mem_descentDomainH {Ωx : Set ↥d.G}
+    (hη : ∀ z ∈ Ωx, descentJac d.lie ((d.diag x : ↥d.G) : d.ambientˣ) (z : d.ambientˣ) ≠ 0)
+    {y : ↥d.H} (hy : y ∈ d.descentDomainH Ωx) :
+    descentJac d.lie ((d.diag x : ↥d.G) : d.ambientˣ) (d.hUnit y) ≠ 0 := by
+  obtain ⟨c, hc, z, ⟨hz, -⟩, e⟩ := hy
+  obtain ⟨t, rfl⟩ := exists_eq_diag_scalar_of_mem_AGH hc
+  have hy' : d.hUnit y = ((d.diag (scalarGSpin d.QW t) : ↥d.G) : d.ambientˣ) *
+      (z : d.ambientˣ) := by
+    simp only [hUnit, e, Subgroup.coe_mul]
+  rw [hy', descentJac_central_mul_ne_zero_iff (d.diag_scalarGSpin_commute t)]
+  exact hη z hz
+
+/-- **`η^{GSpin(W)}_x(y_W) ≠ 0` from `η^G_{diag x}(y) ≠ 0`**: apply the injectivity of
+`1 − Ad y` on `𝔤/𝔤_{diag x}` to `(Y, 0) ∈ 𝔤`, `Y ∈ gspin(W)`. -/
+theorem descentJac_gspin_fst_ne_zero {y : ↥d.G}
+    (h : descentJac d.lie ((d.diag x : ↥d.G) : d.ambientˣ) (y : d.ambientˣ) ≠ 0) :
+    descentJac (gspin d.QW) (x : (CliffordAlgebra d.QW)ˣ)
+      (d.fst y : (CliffordAlgebra d.QW)ˣ) ≠ 0 := by
+  obtain ⟨hAd, hxy⟩ := descentJac_ne_zero_imp h
+  rw [descentJac_ne_zero_iff hAd hxy] at h
+  have hAdW : ∀ X ∈ (gspin d.QW).toSubmodule,
+      conjAd F ((d.fst y : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) X ∈
+        (gspin d.QW).toSubmodule := fun X hX => conj_mem_gspin d.QW (d.fst y) hX
+  have hxyW : Commute (((d.fst y : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) :
+      CliffordAlgebra d.QW) ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) :=
+    congrArg Prod.fst hxy.eq
+  rw [descentJac_ne_zero_iff hAdW hxyW]
+  intro Y hY hZ
+  have hY' : ((Y, 0) : d.ambient) ∈ d.lie := ⟨hY, (gspin d.QV).zero_mem⟩
+  have := h (Y, 0) hY' (Prod.ext hZ (by simp))
+  exact congrArg Prod.fst this
+
+/-- **`η^{GSpin(W)}_x(y_W) ≠ 0` on the descent domain**: the Jacobian condition of the image
+of `Ω` in the reductive quotient `GSpin(W)` (modulo scalars, `SO(W)`; the centre `F·1` of
+`gspin(W)` lies in every centralizer). -/
+theorem descentJac_gspin_ne_zero_of_mem_descentDomainH {Ωx : Set ↥d.G}
+    (hη : ∀ z ∈ Ωx, descentJac d.lie ((d.diag x : ↥d.G) : d.ambientˣ) (z : d.ambientˣ) ≠ 0)
+    {y : ↥d.H} (hy : y ∈ d.descentDomainH Ωx) :
+    descentJac (gspin d.QW) (x : (CliffordAlgebra d.QW)ˣ)
+      (d.fst (y : ↥d.G) : (CliffordAlgebra d.QW)ˣ) ≠ 0 :=
+  descentJac_gspin_fst_ne_zero (descentJac_lie_ne_zero_of_mem_descentDomainH hη hy)
+
+end Local
+
+section Lie
+
+variable {F : Type} [NontriviallyNormedField F] [PAdicField F] (d : GGPData F)
 
 /-- **`𝔥⁰ = so(W) ⊕ 𝔫` is a Lie subalgebra** (Thesis §5.2): the carrier is `lieH0`.  For
 `X_V = φ X_W + n_X`, `Y_V = φ Y_W + n_Y` (`φ : C(W) → C(V)`, `n_X, n_Y ∈ 𝔫`),
@@ -190,35 +220,7 @@ theorem conjAd_mem_lieHZero (h : ↥d.H) :
     ∀ X ∈ d.lieHZero.toSubmodule, conjAd F (d.hUnit h) X ∈ d.lieHZero.toSubmodule :=
   fun _ hX => d.conj_mem_lieH0 h hX
 
-/-- The scalar `(t, t)` of `A_{G,H}(F)` is central in `C(W) × C(V)`. -/
-theorem diag_scalarGSpin_commute (t : Fˣ) (a : d.ambient) :
-    (((d.diag (scalarGSpin d.QW t) : ↥d.G) : d.ambientˣ) : d.ambient) * a =
-      a * (((d.diag (scalarGSpin d.QW t) : ↥d.G) : d.ambientˣ) : d.ambient) := by
-  have h1 : (((d.diag (scalarGSpin d.QW t) : ↥d.G) : d.ambientˣ) : d.ambient) =
-      algebraMap F d.ambient t := by
-    refine Prod.ext rfl ?_
-    change (((d.incl (scalarGSpin d.QW t) : ↥(GSpin d.QV)) : (CliffordAlgebra d.QV)ˣ) :
-      CliffordAlgebra d.QV) = _
-    rw [incl_scalarGSpin]
-    rfl
-  rw [h1, Algebra.commutes]
-
 variable {d} {x : ↥(GSpin d.QW)}
-
-/-- **`η^G_{diag x}(y) ≠ 0` on the descent domain** `Ω = A_{G,H}(F) · (Ω_x ∩ H(F))`, if
-`η^G_{diag x} ≠ 0` on `Ω_x` (as for a `G`-good `Ω_x`): `η` is unchanged by central
-translation. -/
-theorem descentJac_lie_ne_zero_of_mem_descentDomainH {Ωx : Set ↥d.G}
-    (hη : ∀ z ∈ Ωx, descentJac d.lie ((d.diag x : ↥d.G) : d.ambientˣ) (z : d.ambientˣ) ≠ 0)
-    {y : ↥d.H} (hy : y ∈ d.descentDomainH Ωx) :
-    descentJac d.lie ((d.diag x : ↥d.G) : d.ambientˣ) (d.hUnit y) ≠ 0 := by
-  obtain ⟨c, hc, z, ⟨hz, -⟩, e⟩ := hy
-  obtain ⟨t, rfl⟩ := exists_eq_diag_scalar_of_mem_AGH hc
-  have hy' : d.hUnit y = ((d.diag (scalarGSpin d.QW t) : ↥d.G) : d.ambientˣ) *
-      (z : d.ambientˣ) := by
-    simp only [hUnit, e, Subgroup.coe_mul]
-  rw [hy', descentJac_central_mul_ne_zero_iff (d.diag_scalarGSpin_commute t)]
-  exact hη z hz
 
 /-- **`η^{H̄}_{x̄}(y) ≠ 0` on the descent domain**: `η^{H̄}_{x̄}(y) = |det(1 − Ad y)|_{𝔥⁰/𝔥⁰_x}|`
 (`𝔥⁰ = Lie(H/A_{G,H})`, `lieHZero`) is nonzero where `η^G_{diag x}(y)` is, since
@@ -229,36 +231,6 @@ theorem descentJac_lieHZero_ne_zero_of_mem_descentDomainH {Ωx : Set ↥d.G}
     descentJac d.lieHZero (d.hUnit (d.diagH x)) (d.hUnit y) ≠ 0 :=
   descentJac_ne_zero_of_le d.lieHZero_le_lie (d.conjAd_mem_lieHZero y)
     (descentJac_lie_ne_zero_of_mem_descentDomainH hη hy)
-
-/-- **`η^{GSpin(W)}_x(y_W) ≠ 0` from `η^G_{diag x}(y) ≠ 0`**: apply the injectivity of
-`1 − Ad y` on `𝔤/𝔤_{diag x}` to `(Y, 0) ∈ 𝔤`, `Y ∈ gspin(W)`. -/
-theorem descentJac_gspin_fst_ne_zero {y : ↥d.G}
-    (h : descentJac d.lie ((d.diag x : ↥d.G) : d.ambientˣ) (y : d.ambientˣ) ≠ 0) :
-    descentJac (gspin d.QW) (x : (CliffordAlgebra d.QW)ˣ)
-      (d.fst y : (CliffordAlgebra d.QW)ˣ) ≠ 0 := by
-  obtain ⟨hAd, hxy⟩ := descentJac_ne_zero_imp h
-  rw [descentJac_ne_zero_iff hAd hxy] at h
-  have hAdW : ∀ X ∈ (gspin d.QW).toSubmodule,
-      conjAd F ((d.fst y : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) X ∈
-        (gspin d.QW).toSubmodule := fun X hX => conj_mem_gspin d.QW (d.fst y) hX
-  have hxyW : Commute (((d.fst y : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) :
-      CliffordAlgebra d.QW) ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) :=
-    congrArg Prod.fst hxy.eq
-  rw [descentJac_ne_zero_iff hAdW hxyW]
-  intro Y hY hZ
-  have hY' : ((Y, 0) : d.ambient) ∈ d.lie := ⟨hY, (gspin d.QV).zero_mem⟩
-  have := h (Y, 0) hY' (Prod.ext hZ (by simp))
-  exact congrArg Prod.fst this
-
-/-- **`η^{GSpin(W)}_x(y_W) ≠ 0` on the descent domain**: the Jacobian condition of the image
-of `Ω` in the reductive quotient `GSpin(W)` (modulo scalars, `SO(W)`; the centre `F·1` of
-`gspin(W)` lies in every centralizer). -/
-theorem descentJac_gspin_ne_zero_of_mem_descentDomainH {Ωx : Set ↥d.G}
-    (hη : ∀ z ∈ Ωx, descentJac d.lie ((d.diag x : ↥d.G) : d.ambientˣ) (z : d.ambientˣ) ≠ 0)
-    {y : ↥d.H} (hy : y ∈ d.descentDomainH Ωx) :
-    descentJac (gspin d.QW) (x : (CliffordAlgebra d.QW)ˣ)
-      (d.fst (y : ↥d.G) : (CliffordAlgebra d.QW)ˣ) ≠ 0 :=
-  descentJac_gspin_fst_ne_zero (descentJac_lie_ne_zero_of_mem_descentDomainH hη hy)
 
 end Lie
 

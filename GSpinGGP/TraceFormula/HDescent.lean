@@ -16,7 +16,7 @@ is the open subset of `H_x(F)` whose image in `H(F)/A_{G,H}(F)` is the domain of
 semisimple descent of Beuzart-Plessis, Astérisque 418, (3.2.5) (p. 63), at the group
 `H/A_{G,H}` and the image of `diag x` (BP proof of Prop 11.6.1, p. 251: "The intersection
 `Ω_x ∩ H_x(F) ⊆ H_x(F)` is a `H`-good open neighborhood of `x`").  This file proves the
-group-theoretic properties of `Ω`:
+following properties of `Ω`:
 
 * `descentDomainH_subset_HxSub`, `mul_mem_descentDomainH`: `Ω ⊆ H_x(F)` and
   `A_{G,H}(F) · Ω = Ω`;
@@ -25,6 +25,11 @@ group-theoretic properties of `Ω`:
   `g x g⁻¹ ∈ F^× x`, up to a scalar;
 * `exists_conj_eq_scalar_mul_of_mem_descentDomainH`: rigidity of that image: if
   `g y_W g⁻¹ ∈ F^× y'_W` with `y, y' ∈ Ω`, then `g x g⁻¹ ∈ F^× x`.
+
+Invariance of `Ω` under right translation by `Z_N(x)(F)`, the unipotent radical of `H_x`, which
+is the remaining condition of the Remark of BP p. 66, is not proved here; nor is the
+unimodularity of `H̄_x̄(F)` (`exists_isWeilMeasure_HxbSub` takes the right invariance of its Haar
+measure as a hypothesis).
 -/
 
 noncomputable section
@@ -44,7 +49,11 @@ variable {F : Type} [NontriviallyNormedField F] [LocalField F] (d : GGPData F)
 /-- `diag x` as an element of `H(F)`. -/
 abbrev diagH (x : ↥(GSpin d.QW)) : ↥d.H := ⟨d.diag x, d.diag_mem_H x⟩
 
-/-- `H_x(F) = Z_H(diag x)(F)`, the centralizer of `diag x` in `H(F)`. -/
+/-- `H_x(F) = Z_H(diag x)(F)`, the centralizer of `diag x` in `H(F)`.  For `x` semisimple this
+is BP's `H_x = Z_H(diag x)^0` (Astérisque 418, p. 13): `Z_H(diag x) = Z_{GSpin(W)}(x) ⋉ Z_N(x)`
+is connected, the first factor because the derived group `Spin(W)` of `GSpin(W)` is simply
+connected (Steinberg, *Endomorphisms of linear algebraic groups* (1968), Thm. 8.1;
+`steinberg_centralizer_connected`), the second because it is unipotent. -/
 abbrev HxSub (x : ↥(GSpin d.QW)) : Subgroup ↥d.H :=
   Subgroup.centralizer {d.diagH x}
 
@@ -76,6 +85,14 @@ private theorem mul_scalar_comm (s : Fˣ) (k : ↥(GSpin d.QW)) :
 
 private theorem diag_scalar_mem_AG (s : Fˣ) : d.diag (scalarGSpin d.QW s) ∈ d.AG :=
   d.AGH_le_AG ⟨s, rfl⟩
+
+/-- `H_x(F) = (Z_G(diag x)(F) ∩ H(F))` as a subgroup of `H(F)`. -/
+theorem HxSub_eq_subgroupOf :
+    d.HxSub x = (Subgroup.centralizer {d.diag x} ⊓ d.H).subgroupOf d.H := by
+  ext h
+  rw [mem_HxSub_iff, Subgroup.mem_subgroupOf, Subgroup.mem_inf,
+    Subgroup.mem_centralizer_singleton_iff]
+  exact ⟨fun e => ⟨e, h.2⟩, fun e => e.1⟩
 
 /-- An element of `A_{G,H}(F)` is `diag` of a scalar of `GSpin(W)`. -/
 theorem exists_eq_diag_scalar_of_mem_AGH {c : ↥d.G} (hc : c ∈ d.AGH) :
