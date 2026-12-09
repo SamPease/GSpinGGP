@@ -64,8 +64,8 @@ As of December 2026:
   groups (see below), plus some smaller lemmas. A `sorry` is a step this project still owes.
 - Results from the literature are assumed as `axiom`s in `GSpinGGP/Literature/`, each with a
   docstring citing its source; they are where the formalization stops, and are not meant to be
-  proved here. `local_ggp` uses 37 of the 44. All of them enter through its non-archimedean case
-  `local_ggp_of_isUltrametricDist`. The other seven are `exists_iwasawaPair_xi_sq_integrable`
+  proved here. `local_ggp` uses 37 of the 47. All of them enter through its non-archimedean case
+  `local_ggp_of_isUltrametricDist`. The other ten are `exists_iwasawaPair_xi_sq_integrable`
   (Waldspurger 2003, Lemme II.1.5), `exists_iwasawaPair_xi_le_sqrt_rho` (Beuzart-Plessis, Prop
   1.5.1(ii); Waldspurger 2003, Lemme II.4.4) and `exists_iwasawaPair_integral_oppU_xi_le`
   (Waldspurger 2003, Prop II.4.5; cf. Beuzart-Plessis, Prop 1.5.1(iv)), intended as inputs of the
@@ -73,7 +73,11 @@ As of December 2026:
   `hc_character_isQuasiCharacter_admissible_levi` and `germ_unique_levi` (Harish-Chandra's
   character theorems and uniqueness of germs for a Levi subgroup of `G`); and
   `waldspurger_regular_isInducedFrom` (Waldspurger's induction of regular nilpotent orbits from a
-  Levi subgroup); the last four are intended as inputs of Thesis Lemma 7.3.1.
+  Levi subgroup); the last four are intended as inputs of Thesis Lemma 7.3.1; and
+  `bp_thm_5_5_1_ii_tx`, `bp_thm_5_5_1_iv_tx_ell` (Beuzart-Plessis, Thm 5.5.1(ii) and (iv), for
+  the centralizer `T_x`) and `waldspurger2010_lift_tx_ell` (Waldspurger 2010, §3.1, Prop 6.4 and
+  Lemme 6.2, for `T_x`), intended as inputs of the geometric expansion near elliptic semisimple
+  points (Thesis Ch. 12).
   Five enter through the existence of `lim_{s → 0⁺} m_{geom,s}(θ)` (Thesis Prop 12.1.1(i),
   `tendsto_mGeomS_of_mem_QC`, proved by the thesis's induction on `dim G`):
   `bp_sqrt_weylDiscLie_mul_locallyBounded` (Beuzart-Plessis, Prop 4.1.1(ii), Lie-algebra half),
@@ -102,7 +106,7 @@ As of December 2026:
   stated without proof in their sources).
   A *derived* axiom is a short, explicit combination of such statements, or a printed statement
   whose hypotheses are checked for our object in the docstring only; the docstring quotes the
-  ingredients and gives the steps. 28 of the 44 are derived (`scripts/derived-axioms.txt`).
+  ingredients and gives the steps. 31 of the 47 are derived (`scripts/derived-axioms.txt`).
   They are the three on Galois cohomology (applied to groups of `F̄`-points whose description as algebraic
   groups, and for Kottwitz's lemma as a fundamental maximal torus, is argued in the docstring);
   `jantzen_finrank_soCentMat_ge` (four statements of Jantzen combined);
@@ -218,7 +222,20 @@ As of December 2026:
   is stated without proof, with its standard justification from Jantzen, Borel–Tits, Kottwitz and
   Serre written in the docstring; applied to the centralizers `G_y`, `M_y` of a semisimple `y` in a
   Levi subgroup `M`, that these are connected reductive with `M_y` a Levi subgroup of `G_y`, and
-  the other identifications, are written in the docstring).
+  the other identifications, are written in the docstring);
+  and three on harmonic analysis on the centralizer `T_x = torusOf x` of a semisimple `x`, a
+  connected reductive group with an elliptic regular element (that `T_x` is connected reductive
+  with split centre `F^×`, and the identification of its parabolic subgroups, are argued in the
+  docstrings): `bp_thm_5_5_1_ii_tx` (Beuzart-Plessis Thm 5.5.1(ii), integrability of
+  `K^A_{f,f'}(x, x)` on `T_x(F)/F^×` for strongly cuspidal `f`, stated without proof in its
+  source), `bp_thm_5_5_1_iv_tx_ell` (Beuzart-Plessis Thm 5.5.1(iv), stated without proof in its
+  source, for `f, f'` both strongly cuspidal, with Lemma 5.2.1(iii) to keep only the elliptic
+  maximal tori; the measure on `A_{T_x}(F) = F^×` is Arthur's `d_c a`, as for
+  `bp_thm_5_5_1_iv`) and `waldspurger2010_lift_tx_ell` (Waldspurger 2010, Prop 6.4 and Lemme 6.2
+  at the central point `x`: a Lie quasi-character on `𝔱_x` supported in a good neighbourhood of
+  `0` is `θ_f(x exp ·)` for a strongly cuspidal `f` on `T_x`, at elliptic regular points; the
+  existence of good neighbourhoods, §3.1, is stated without proof there, and the exponential is
+  identified with the exponential series as for `waldspurger_goodNbhd`).
   Two verbatim axioms say slightly more than uniqueness: `germ_unique` and `germLie_unique_SO`
   (Harish-Chandra's linear independence of the `μ̂_O`, read as uniqueness of the germ coefficients
   on regular nilpotent orbits), and likewise the derived `germ_unique_levi` for a Levi subgroup,
