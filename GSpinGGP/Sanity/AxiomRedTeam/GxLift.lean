@@ -6,7 +6,7 @@ import GSpinGGP.Literature.GxLift
 import GSpinGGP.Sanity.GxThetaBP
 import GSpinGGP.Sanity.LieAudit
 import GSpinGGP.Sanity.AxiomRedTeam.TxHarmonic
-import GSpinGGP.Sanity.AxiomRedTeam.BPThetaF
+import GSpinGGP.Sanity.ToyThetaF
 
 /-!
 # Checks of `bp_prop_5_7_1_diag`
@@ -22,6 +22,12 @@ The axiom of `Literature/GxLift.lean` (Beuzart-Plessis Prop. 5.7.1 at `diag x`).
   Weil measure `m` of `Measure.haar` and `μ`.  The statement is the axiom's instance
   (`type_of%`), proved without the axiom, under the extra hypothesis that `μ` is right invariant
   (true, as `G_x = G` is unimodular, but not formalized for `G_x`).
+* **(V) on the toy datum at `x = 1`, for every `φ`** (`bp_prop_5_7_1_diag_check_toyD`, and
+  `bp_prop_5_7_1_diag_check_toyD_indicator` at `φ = 1_U`): for `Ω_x = U` a compact open subgroup,
+  every locally constant `φ` with compact support in `U`, every Haar measure `μ` on `G_1(F)` and,
+  in (i), every presentation `(L, K_x)`, the statement is the axiom's instance, proved without the
+  axiom (`f̃ = s φ`, `α ≡ s` for `μ = s μ₀`; `η_1^G ≡ 1`, `toyD_descentJac_one`; the weight is `1`
+  for every `K_x`, `toyD_vMGx_eq_one`).
 * **`x = 1`, `φ ≠ 0`**: at the presentations `K_x = K` coming from an Iwasawa subgroup of `G`
   and `μ` the Haar measure of `G(F)` carried to `G_1(F)`, the right side of (i) is `θ_φ`
   (`GxThetaBPCheck.thetaGxBP_one_eq_thetaF`, in `Sanity/GxThetaBP.lean`).
@@ -410,6 +416,175 @@ theorem toyD_haar_isMulRightInvariant :
   rw [show (fun x => x * g) = (fun x => g * x) from
     funext fun x => Subtype.ext (Sanity.toyD_G_comm _ _)]
   exact map_mul_left_eq_self _ g
+
+/-! ## (V) on the toy datum at `x = 1`, for every `φ`, `K_x` and `μ` -/
+
+/-- A left invariant measure on the toy `G_1(F)` is right invariant (`G` is commutative). -/
+theorem toyD_isMulRightInvariant (μ : Measure ↥(Subgroup.centralizer {(𝕋).diag 1}))
+    [μ.IsMulLeftInvariant] : μ.IsMulRightInvariant := by
+  refine ⟨fun g => ?_⟩
+  rw [show (fun x => x * g) = (fun x => g * x) from
+    funext fun x => Subtype.ext (Sanity.toyD_G_comm _ _)]
+  exact map_mul_left_eq_self _ g
+
+/-- `η_1^G ≡ 1` on the toy datum (`𝔤_1 = 𝔤`, so `𝔤/𝔤_1 = 0`). -/
+theorem toyD_descentJac_one (y : ↥(𝕋).G) :
+    descentJac (𝕋).lie (((𝕋).diag 1 : ↥(𝕋).G) : (𝕋).ambientˣ) (y : (𝕋).ambientˣ) = 1 := by
+  have hconj : ∀ X ∈ (𝕋).lie.toSubmodule, conjAd F ((y : ↥(𝕋).G) : (𝕋).ambientˣ) X ∈
+      (𝕋).lie.toSubmodule := fun X hX => by
+    have : conjAd F ((y : ↥(𝕋).G) : (𝕋).ambientˣ) X = X := by
+      change ((y : (𝕋).ambientˣ) : (𝕋).ambient) * X * (((y : (𝕋).ambientˣ)⁻¹ : _) : _) = X
+      rw [Sanity.toyD_ambient_comm _ X, mul_assoc, Units.mul_inv, mul_one]
+    rwa [this]
+  have key : ∀ (N : Submodule F (𝕋).lie.toSubmodule), N = ⊤ →
+      ∀ f : ((𝕋).lie.toSubmodule ⧸ N) →ₗ[F] ((𝕋).lie.toSubmodule ⧸ N),
+        absF (LinearMap.det f) = 1 := fun N hN f => by
+    have := Submodule.Quotient.subsingleton_iff.2 hN
+    rw [LinearMap.det_eq_one_of_subsingleton, absF_one]
+  rw [toyD_diag_one]
+  unfold descentJac
+  rw [dite_eq_left_of_eq_true (eq_true ⟨hconj, by simp⟩)]
+  exact key _ (eq_top_iff.2 fun Y _ => mem_lieCentralizerIn.2 (by simp)) _
+
+/-- Every `whittB FW FV` of the toy datum is `G` (all isotropic flags are empty). -/
+theorem toyD_whittB_eq_top (FW : IsotropicFlag (𝕋).QW) (FV : IsotropicFlag (𝕋).QV) :
+    (𝕋).whittB FW FV = ⊤ := by
+  unfold whittB
+  rw [flagStab_eq_top_of_len_eq_zero _ (toyD_flag_len_eq_zero_W FW),
+    flagStab_eq_top_of_len_eq_zero _ (toyD_flag_len_eq_zero_V FV)]
+  simp
+
+/-- Every `φ` is strongly cuspidal on the toy `G_1` (`toyD_whittB_eq_top`). -/
+theorem toyD_isGxStronglyCuspidal (φ : ↥(𝕋).G → ℂ) : (𝕋).IsGxStronglyCuspidal 1 φ := by
+  intro FW FV _ hnle
+  exact absurd (by rw [toyD_whittB_eq_top]; exact le_top) hnle
+
+/-- Every `f` is strongly cuspidal on the toy `G` (no flag pair is proper). -/
+theorem toyD_isStronglyCuspidal (f : ↥(𝕋).G → ℂ) : IsStronglyCuspidal (𝕋) f := by
+  intro FW FV hprop
+  exact absurd (toyD_whittB_eq_top FW FV) hprop
+
+/-- **`v^{G_1}_{M_1} ≡ 1` on the toy datum, for every `K_x`** (`M = G`, `a_M^G = 0`). -/
+theorem toyD_vMGx_eq_one (L : (𝕋).ReducedLeviDatum) (Kx : (𝕋).GxIwasawaK 1 L.M) (g : ↥(𝕋).G) :
+    L.vMGx Kx g = 1 := by
+  let K : (𝕋).IwasawaK L.toFlagLeviDatum :=
+    { K := Kx.K
+      isCompact := Kx.isCompact
+      mul_eq := fun P hP g => by
+        obtain ⟨FW, FV, rfl, hL⟩ := hP
+        exact ⟨g, hL.le (toyD_M_eq_top L ▸ Subgroup.mem_top g), 1, Subgroup.one_mem _,
+          (mul_one g).symm⟩ }
+  rw [vMGx_eq_vM Kx K le_rfl (GxThetaBPCheck.mem_centralizer_diag_one _ g),
+    L.vM_eq_one_of_aG_eq_top
+      (L.aG_eq_top_of_len_eq_zero (toyD_flag_len_eq_zero_W _) (toyD_flag_len_eq_zero_V _)) K g]
+
+/-- On the toy datum `thetaGxBP` does not depend on `K_x`. -/
+theorem toyD_thetaGxBP_congr (L : (𝕋).ReducedLeviDatum) (Kx Kx' : (𝕋).GxIwasawaK 1 L.M)
+    (μ : Measure ↥(Subgroup.centralizer {(𝕋).diag 1})) (φ : ↥(𝕋).G → ℂ) (y : ↥(𝕋).G) :
+    L.thetaGxBP Kx μ φ y = L.thetaGxBP Kx' μ φ y := by
+  unfold thetaGxBP
+  simp only [toyD_vMGx_eq_one]
+
+/-- The Weil measure on the point `G_1(F)\G(F)` for `Measure.haar` and the Haar measure of `G(F)`
+carried to `G_1(F)` has mass `1` (`isWeilMeasure_id_dirac`, transported). -/
+theorem toyD_exists_weil_one :
+    ∃ m : Measure (CosetSpace (Subgroup.centralizer {(𝕋).diag 1}).subtype),
+      IsWeilMeasure (Subgroup.centralizer {(𝕋).diag 1}).subtype Measure.haar
+        ((Measure.haar : Measure ↥(𝕋).G).map (GxThetaBPCheck.gxOneEquiv (𝕋)).symm) m ∧
+      m Set.univ = 1 := by
+  have : (Measure.haar : Measure ↥(𝕋).G).IsMulRightInvariant := by
+    refine ⟨fun g => ?_⟩
+    rw [show (fun x => x * g) = (fun x => g * x) from funext fun x => Sanity.toyD_G_comm _ _]
+    exact map_mul_left_eq_self _ g
+  have h := (isWeilMeasure_id_dirac (Measure.haar : Measure ↥(𝕋).G)).map
+    (ι' := (Subgroup.centralizer {(𝕋).diag 1}).subtype)
+    (GxThetaBPCheck.gxOneEquiv (𝕋)).symm (ContinuousMulEquiv.refl _) fun _ => rfl
+  have hid : (Measure.haar : Measure ↥(𝕋).G).map (ContinuousMulEquiv.refl ↥(𝕋).G) =
+      Measure.haar := Measure.map_id
+  rw [hid] at h
+  refine ⟨_, h, ?_⟩
+  rw [Measure.map_apply (Homeomorph.measurable _) MeasurableSet.univ, Set.preimage_univ,
+    measure_univ]
+
+/-- **(V) for `bp_prop_5_7_1_diag` on the toy datum at `x = 1`, for every `φ`**: for `Ω_x` a
+compact open subgroup, every locally constant `φ` with compact support in `Ω_x`, every Haar
+measure `μ` on `G_1(F)` and (in (i)) every presentation `(L, K_x)`, the statement is the axiom's
+instance, proved without the axiom: with `μ = s μ₀` (`μ₀` the Haar measure of `G(F)` carried to
+`G_1(F)`), `f̃ = s φ` and `α ≡ s`.  (i) is `thetaGxBP_one_eq_thetaF` with `η_1^G ≡ 1`, and the
+Weil measure of `Measure.haar` and `μ` has mass `s⁻¹`. -/
+theorem bp_prop_5_7_1_diag_check_toyD (U : Subgroup ↥(𝕋).G) (hUo : IsOpen (U : Set ↥(𝕋).G))
+    (hUc : IsCompact (U : Set ↥(𝕋).G)) {φ : ↥(𝕋).G → ℂ}
+    (hφΩ : ∀ g, φ g ≠ 0 → g ∈ (U : Set ↥(𝕋).G)) (hφc : HasCompactSupport φ)
+    (hφlc : IsLocallyConstant fun z : ↥(Subgroup.centralizer {(𝕋).diag 1}) => φ z)
+    (μ : Measure ↥(Subgroup.centralizer {(𝕋).diag 1})) [μ.IsHaarMeasure] :
+    type_of% (bp_prop_5_7_1_diag (𝕋) (isNondeg_fixedSub_one _) Sanity.toyD_not_isHypPlane_QW
+      Sanity.toyD_not_isHypPlane_QV (isSS_one_W _) toyD_hell (toyD_isGoodDomain U hUo)
+      (toyD_one_mem U) (toyD_hrc U hUc) hφΩ hφc hφlc (toyD_isGxStronglyCuspidal φ) μ) := by
+  have := toyD_isMulRightInvariant μ
+  set e := GxThetaBPCheck.gxOneEquiv (𝕋)
+  set μ₀ := (Measure.haar : Measure ↥(𝕋).G).map e.symm
+  have : μ₀.IsHaarMeasure := e.symm.isHaarMeasure_map _
+  have := toyD_isMulRightInvariant μ₀
+  set s := Measure.haarScalarFactor μ μ₀
+  have hs : 0 < s := Measure.haarScalarFactor_pos_of_isHaarMeasure μ μ₀
+  have hμ : μ = (s : ENNReal) • μ₀ := by
+    conv_lhs => rw [Measure.isMulLeftInvariant_eq_smul μ μ₀]
+    rfl
+  have hs0 : (s : ENNReal) ≠ 0 := by exact_mod_cast hs.ne'
+  have hst : (s : ENNReal) ≠ ⊤ := ENNReal.coe_ne_top
+  -- `φ` as a test function on `G(F)`
+  have hφt : φ ∈ testFunctions ↥(𝕋).G := by
+    refine ⟨?_, hφc⟩
+    have : φ = (fun z : ↥(Subgroup.centralizer {(𝕋).diag 1}) => φ z) ∘ e.symm := rfl
+    rw [this]
+    exact hφlc.comp_continuous e.symm.continuous
+  set a : ℂ := ((s : ℝ) : ℂ)
+  obtain ⟨m₁, hm₁, hm₁1⟩ := toyD_exists_weil_one (F := F)
+  refine ⟨a • φ, Submodule.smul_mem _ a hφt, toyD_isStronglyCuspidal _,
+    fun g hg => ⟨1, g, hφΩ g (fun h0 => hg (by simp [h0])), by simp⟩, ?_, fun _ => a,
+    IsLocallyConstant.const _, fun _ _ _ => rfl,
+    ⟨{1}, isCompact_singleton, fun g _ => ⟨g, GxThetaBPCheck.mem_centralizer_diag_one _ g, 1,
+      rfl, mul_one g⟩⟩, ?_, fun g => ⟨1, Subgroup.one_mem _, fun y _ => ?_⟩⟩
+  · intro y _ _ L Kx hMx _
+    have hdc := L.isDcMeasure_dcMeasure hMx.exists_isDcMeasure
+    have : (L.dcMeasure y).IsHaarMeasure := hdc.1
+    have : (L.dcMeasure y).IsMulRightInvariant :=
+      isMulRightInvariant_of_mem_regularSet hMx.regular _
+    rw [toyD_descentJac_one, Real.sqrt_one, Complex.ofReal_one, one_mul, thetaF_const_smul,
+      Sanity.toyD_thetaF_eq,
+      toyD_thetaGxBP_congr L Kx (GxThetaBPCheck.gxIwasawaKOne (𝕋) L (toyD_specialK L).toIwasawaK),
+      hμ, L.thetaGxBP_smul_measure _ μ₀ φ hs0 hst,
+      GxThetaBPCheck.thetaGxBP_one_eq_thetaFBP (𝕋) L _ φ hMx, toyD_thetaFBP_eq,
+      GGPData.toyD_dcScaleAG, Pi.smul_apply, smul_eq_mul, ENNReal.coe_toReal, Measure.real]
+  · intro m hm
+    have hm' := hm₁.smul_right hs0 hst
+    rw [← hμ] at hm'
+    rw [IsWeilMeasure.unique continuous_subtypeVal
+      (Set.isClosed_centralizer _).isClosedEmbedding_subtypeVal hm hm', integral_const,
+      measureReal_def, smul_apply, hm₁1, smul_eq_mul, mul_one, Complex.real_smul,
+      ENNReal.toReal_inv, ENNReal.coe_toReal, Complex.ofReal_inv, inv_mul_cancel₀]
+    exact_mod_cast hs.ne'
+  · rw [toyD_descentJac_one, Real.sqrt_one, Complex.ofReal_one, one_mul, one_mul,
+      mul_assoc, Sanity.toyD_G_comm y g, inv_mul_cancel_left]
+    rfl
+
+/-- The instance at `φ = 1_U` (so `φ(1) = 1 ≠ 0`). -/
+theorem bp_prop_5_7_1_diag_check_toyD_indicator (U : Subgroup ↥(𝕋).G)
+    (hUo : IsOpen (U : Set ↥(𝕋).G)) (hUc : IsCompact (U : Set ↥(𝕋).G))
+    (μ : Measure ↥(Subgroup.centralizer {(𝕋).diag 1})) [μ.IsHaarMeasure] :
+    type_of% (bp_prop_5_7_1_diag (𝕋) (isNondeg_fixedSub_one _) Sanity.toyD_not_isHypPlane_QW
+      Sanity.toyD_not_isHypPlane_QV (isSS_one_W _) toyD_hell (toyD_isGoodDomain U hUo)
+      (toyD_one_mem U) (toyD_hrc U hUc) (φ := (U : Set ↥(𝕋).G).indicator 1)
+      (fun g hg => by by_contra h; exact hg (Set.indicator_of_notMem h _))
+      (HasCompactSupport.intro hUc fun g hg => Set.indicator_of_notMem hg _)
+      ((LocallyConstant.indicator (LocallyConstant.const _ (1 : ℂ))
+        ⟨U.isClosed_of_isOpen hUo, hUo⟩).isLocallyConstant.comp_continuous continuous_subtypeVal)
+      (toyD_isGxStronglyCuspidal _) μ) :=
+  bp_prop_5_7_1_diag_check_toyD U hUo hUc
+    (fun g hg => by by_contra h; exact hg (Set.indicator_of_notMem h _))
+    (HasCompactSupport.intro hUc fun g hg => Set.indicator_of_notMem hg _)
+    ((LocallyConstant.indicator (LocallyConstant.const _ (1 : ℂ))
+      ⟨U.isClosed_of_isOpen hUo, hUo⟩).isLocallyConstant.comp_continuous continuous_subtypeVal) μ
 
 end Toy
 
