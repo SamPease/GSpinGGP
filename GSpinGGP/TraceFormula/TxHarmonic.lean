@@ -461,7 +461,7 @@ variable [IsUltrametricDist F]
 measure such that the maximal compact subgroup of `A_T(F)` is of measure 1"; the same rule as
 `IsDcMeasureAG` for `A_G`): a Haar measure giving measure `1` to a compact subgroup containing every
 compact subgroup. -/
-def IsTxDcMeasure (μA : Measure ↥(d.scalarsIn (d.torusOf x))) : Prop :=
+def IsTxDcMeasure [IsUltrametricDist F] (μA : Measure ↥(d.scalarsIn (d.torusOf x))) : Prop :=
   μA.IsHaarMeasure ∧ ∃ K : Subgroup ↥(d.scalarsIn (d.torusOf x)),
     IsCompact (K : Set ↥(d.scalarsIn (d.torusOf x))) ∧
     (∀ K' : Subgroup ↥(d.scalarsIn (d.torusOf x)),
