@@ -3,6 +3,8 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.TraceFormula.LuoJLieExp
+import GSpinGGP.Foundations.CosetSpaceTranslate
+import TauCeti.MeasureTheory.Group.Measure
 
 /-!
 # Integrability and strong-cuspidality bridge between `d` and `d.luoOf`
@@ -11,9 +13,6 @@ Transports `IsScusp`, `K^Lie`-integrability, and orbital-integrand integrability
 `GGPData` `d` and its associated `LuoDatum` `d.luoOf` along `d.toSO : d.lieZero ≃ d.luoOf.lie` and
 `d.GmodAG ≃ₜ* d.luoOf.Gbar`.
 
-* `integrable_map_mapHomeomorph_iff`, `isMulRightInvariant_map_continuousMulEquiv`,
-  `map_continuousMulEquiv_map_symm`, `integrable_of_isWeilMeasure`: general measure-transport
-  helpers for Haar and Weil measures under topological group isomorphisms.
 * `GGPData.isLieScusp_comp_toSO`: converse of `GGPData.isScusp_toSO`.
 * `GGPData.integrable_kernelLie_luoOf_of_integrable`: integrability counterpart of
   `GGPData.exists_JLie_transfer`, valid for any Haar measures `μG`, `μH`, any additive Haar
@@ -33,94 +32,8 @@ set_option linter.style.haveILetI false
 
 namespace GSpinGGP
 
-/-! ## 1. Measure-transport helpers -/
 
-section Helpers
-
-/-- Integrability of a left `ι'(S')`-invariant function on `CosetSpace ι'` against a pushed-forward
-measure along `CosetSpace.mapHomeomorph` reduces to integrability on `CosetSpace ι`. -/
-theorem integrable_map_mapHomeomorph_iff {S Γ S' Γ' : Type*} [Group S] [Group Γ] [Group S']
-    [Group Γ'] [TopologicalSpace Γ] [TopologicalSpace Γ']
-    {ι : S →* Γ} {ι' : S' →* Γ'} (eS : S ≃* S') (eΓ : Γ ≃ₜ* Γ')
-    (h : ∀ s, ι' (eS s) = eΓ (ι s)) (m : Measure (CosetSpace ι))
-    {E : Type*} [NormedAddCommGroup E] (K : Γ' → E)
-    (hK : ∀ s' x, K (ι' s' * x) = K x) :
-    Integrable (fun q => K (CosetSpace.out ι' q))
-        (m.map (CosetSpace.mapHomeomorph ι ι' eS eΓ h)) ↔
-      Integrable (fun q => K (eΓ (CosetSpace.out ι q))) m := by
-  let ē := CosetSpace.mapHomeomorph ι ι' eS eΓ h
-  have hme : MeasurableEmbedding (ē : CosetSpace ι → CosetSpace ι') := ē.measurableEmbedding
-  rw [hme.integrable_map_iff]
-  have hcomp : ((fun q => K (CosetSpace.out ι' q)) ∘ ē) =
-      fun q => K (eΓ (CosetSpace.out ι q)) := by
-    funext q
-    obtain ⟨s, hs⟩ := CosetSpace.exists_out_mapHomeomorph eS eΓ h q
-    simp only [Function.comp_apply]
-    change K (CosetSpace.out ι' (CosetSpace.mapHomeomorph ι ι' eS eΓ h q)) = _
-    rw [hs, map_mul, ← h s, hK]
-  rw [hcomp]
-
-/-- The push-forward of a right-invariant measure along an isomorphism of topological groups is
-right-invariant. -/
-theorem isMulRightInvariant_map_continuousMulEquiv {G G' : Type*} [Group G] [Group G']
-    [TopologicalSpace G] [TopologicalSpace G'] [ContinuousMul G] [ContinuousMul G']
-    [MeasurableSpace G] [BorelSpace G] [MeasurableSpace G'] [BorelSpace G']
-    (μ : Measure G) [μ.IsMulRightInvariant] (e : G ≃ₜ* G') :
-    (μ.map (e : G → G')).IsMulRightInvariant := by
-  have he : Measurable (e : G → G') := e.continuous.measurable
-  refine ⟨fun g' => ?_⟩
-  rw [Measure.map_map (continuous_mul_const g').measurable he]
-  have hfun : (fun x => x * g') ∘ (e : G → G') =
-      (e : G → G') ∘ (fun x => x * e.symm g') := by
-    funext x
-    simp only [Function.comp_apply, map_mul, ContinuousMulEquiv.apply_symm_apply]
-  rw [hfun, ← Measure.map_map he (continuous_mul_const (e.symm g')).measurable,
-    map_mul_right_eq_self]
-
-/-- Pushing forward by `e.symm` then `e` recovers the original measure. -/
-theorem map_continuousMulEquiv_map_symm {G G' : Type*} [Group G] [Group G']
-    [TopologicalSpace G] [TopologicalSpace G'] [MeasurableSpace G] [BorelSpace G]
-    [MeasurableSpace G'] [BorelSpace G'] (μ : Measure G') (e : G ≃ₜ* G') :
-    (μ.map (e.symm : G' → G)).map (e : G → G') = μ := by
-  have he : Measurable (e : G → G') := e.continuous.measurable
-  have hes : Measurable (e.symm : G' → G) := e.symm.continuous.measurable
-  rw [Measure.map_map he hes]
-  have hcomp : (e : G → G') ∘ (e.symm : G' → G) = id := funext fun x => e.apply_symm_apply x
-  rw [hcomp, Measure.map_id]
-
-/-- Any two Weil measures for Haar measures on unimodular groups differ by a positive scalar, so
-integrability against one is equivalent to integrability against the other. -/
-theorem integrable_of_isWeilMeasure {S Γ : Type*}
-    [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup Γ] [LocallyCompactSpace Γ] [T2Space Γ]
-    [SecondCountableTopology Γ] [MeasurableSpace Γ] [BorelSpace Γ]
-    [Group S] [TopologicalSpace S] [IsTopologicalGroup S] [LocallyCompactSpace S] [T2Space S]
-    [SecondCountableTopology S] [MeasurableSpace S] [BorelSpace S]
-    {ι : S →* Γ} (hι : Continuous ι) (hemb : IsClosedEmbedding ι)
-    {ν₁ ν₂ : Measure Γ} [ν₁.IsHaarMeasure] [ν₁.IsMulRightInvariant]
-    [ν₂.IsHaarMeasure] [ν₂.IsMulRightInvariant]
-    {μ₁ μ₂ : Measure S} [μ₁.IsHaarMeasure] [μ₁.IsMulRightInvariant]
-    [μ₂.IsHaarMeasure] [μ₂.IsMulRightInvariant]
-    {m₁ m₂ : Measure (CosetSpace ι)} (h₁ : IsWeilMeasure ι ν₁ μ₁ m₁)
-    (h₂ : IsWeilMeasure ι ν₂ μ₂ m₂) {E : Type*} [NormedAddCommGroup E]
-    {f : CosetSpace ι → E} (hf : Integrable f m₁) : Integrable f m₂ := by
-  set cΓ : NNReal := Measure.haarScalarFactor ν₂ ν₁
-  set cS : NNReal := Measure.haarScalarFactor μ₂ μ₁
-  have hcS0 : cS ≠ 0 := (Measure.haarScalarFactor_pos_of_isHaarMeasure μ₂ μ₁).ne'
-  have hν : ν₂ = (cΓ : ENNReal) • ν₁ := Measure.isMulLeftInvariant_eq_smul ν₂ ν₁
-  have hμ : μ₂ = (cS : ENNReal) • μ₁ := Measure.isMulLeftInvariant_eq_smul μ₂ μ₁
-  have h1' : IsWeilMeasure ι ((cΓ : ENNReal) • ν₁) ((cS : ENNReal) • μ₁)
-      ((cS : ENNReal)⁻¹ • ((cΓ : ENNReal) • m₁)) :=
-    (h₁.smul_left (cΓ : ENNReal)).smul_right (by exact_mod_cast hcS0) ENNReal.coe_ne_top
-  rw [← hν, ← hμ] at h1'
-  have hm : m₂ = (cS : ENNReal)⁻¹ • ((cΓ : ENNReal) • m₁) :=
-    h₂.unique hι hemb h1'
-  rw [hm]
-  exact (hf.smul_measure ENNReal.coe_ne_top).smul_measure
-    (ENNReal.inv_ne_top.mpr (by exact_mod_cast hcS0))
-
-end Helpers
-
-/-! ## 2. Between `d` and `d.luoOf` -/
+/-! ## Between `d` and `d.luoOf` -/
 
 namespace GGPData
 
@@ -222,11 +135,13 @@ theorem integrable_kernelLie_luoOf_of_integrable (ψ : NontrivialAddChar F)
   set m₀ : Measure (CosetSpace d.luoOf.Hbar.subtype) := d.weilMeasureHG.map ē
   haveI : μG₀.IsHaarMeasure :=
     eG.toMulEquiv.isHaarMeasure_map d.measGmodAG eG.continuous eG.symm.continuous
-  haveI : μG₀.IsMulRightInvariant := isMulRightInvariant_map_continuousMulEquiv d.measGmodAG eG
+  haveI : μG₀.IsMulRightInvariant := Measure.isMulRightInvariant_map eG.toMulEquiv.toMulHom
+    eG.continuous.measurable eG.surjective
   haveI : μH₀.IsHaarMeasure :=
     eH.toMulEquiv.isHaarMeasure_map Measure.haar eH.continuous eH.symm.continuous
   haveI : μH₀.IsMulRightInvariant :=
-    isMulRightInvariant_map_continuousMulEquiv (Measure.haar : Measure d.HmodAGH) eH
+    Measure.isMulRightInvariant_map eH.toMulEquiv.toMulHom
+      eH.continuous.measurable eH.surjective
   haveI : μG.IsMulRightInvariant := by
     rw [Measure.isMulLeftInvariant_eq_smul μG μG₀]; infer_instance
   haveI : μH.IsMulRightInvariant := by

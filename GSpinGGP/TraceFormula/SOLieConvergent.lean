@@ -65,40 +65,12 @@ def NontrivialAddChar.scale {F : Type*} [NontriviallyNormedField F]
 /-- Any compact subset `K` of a topological `F`-vector space can be scaled into any open
 neighbourhood `ω` of `0` by some unit `c ∈ Fˣ`. -/
 theorem exists_units_smul_subset {F E : Type*} [NontriviallyNormedField F]
-    [AddCommGroup E] [Module F E] [TopologicalSpace E] [ContinuousSMul F E]
-    {K ω : Set E} (hK : IsCompact K) (hω : IsOpen ω) (h0 : (0 : E) ∈ ω) :
+    [AddCommGroup E] [Module F E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+    [ContinuousSMul F E] {K ω : Set E} (hK : IsCompact K) (hω : IsOpen ω) (h0 : (0 : E) ∈ ω) :
     ∃ c : Fˣ, ∀ x ∈ K, (c : F) • x ∈ ω := by
-  classical
-  have hmem : ∀ x ∈ K, ∃ U ∈ 𝓝 (0 : F), ∃ V ∈ 𝓝 x, ∀ a ∈ U, ∀ y ∈ V, a • y ∈ ω := by
-    intro x _
-    have hcont : ContinuousAt (fun p : F × E => p.1 • p.2) (0, x) := continuous_smul.continuousAt
-    have hpre : (fun p : F × E => p.1 • p.2) ⁻¹' ω ∈ 𝓝 ((0 : F), x) :=
-      hcont.preimage_mem_nhds (by simpa [zero_smul] using hω.mem_nhds h0)
-    rw [nhds_prod_eq, Filter.mem_prod_iff] at hpre
-    obtain ⟨U, hU, V, hV, hUV⟩ := hpre
-    exact ⟨U, hU, V, hV, fun a ha y hy => hUV (Set.mk_mem_prod ha hy)⟩
-  choose U hU V hV hUV using hmem
-  obtain ⟨t, ht⟩ := hK.elim_nhds_subcover (fun x => if hx : x ∈ K then V x hx else ∅)
-    (fun x hx => by rw [dite_eq_left_of_eq_true (eq_true hx)]; exact hV x hx)
-  have hUinter : (⋂ x ∈ t, if hx : x ∈ K then U x hx else Set.univ) ∈ 𝓝 (0 : F) :=
-    (Filter.biInter_finset_mem t).mpr fun x _ => by
-      by_cases hx : x ∈ K
-      · rw [dite_eq_left_of_eq_true (eq_true hx)]; exact hU x hx
-      · rw [dite_eq_right_of_eq_false (eq_false hx)]; exact Filter.univ_mem
-  obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.mp hUinter
-  obtain ⟨a, ha0, haε⟩ := NormedField.exists_norm_lt F hε
-  refine ⟨Units.mk0 a (norm_pos_iff.mp ha0), fun y hy => ?_⟩
-  have hy' : y ∈ ⋃ x ∈ t, if hx : x ∈ K then V x hx else ∅ := ht.2 hy
-  simp only [Set.mem_iUnion, exists_prop] at hy'
-  obtain ⟨x, hxt, hyV⟩ := hy'
-  have hx : x ∈ K := ht.1 x hxt
-  rw [dite_eq_left_of_eq_true (eq_true hx)] at hyV
-  have haB : a ∈ Metric.ball (0 : F) ε := by simpa [Metric.mem_ball, dist_zero_right] using haε
-  have haU := hball haB
-  simp only [Set.mem_iInter] at haU
-  have haUx := haU x hxt
-  rw [dite_eq_left_of_eq_true (eq_true hx)] at haUx
-  exact hUV x hx a haUx y hyV
+  obtain ⟨c, hc, hc0⟩ := (((hK.isVonNBounded F) (hω.mem_nhds h0)).eventually_nhdsNE_zero.and
+    self_mem_nhdsWithin).exists
+  exact ⟨Units.mk0 c hc0, fun x hx => hc hx⟩
 
 private def invSmulCLE {F E : Type*} [NontriviallyNormedField F] [AddCommGroup E] [Module F E]
     [TopologicalSpace E] [ContinuousSMul F E] (c : Fˣ) : E ≃L[F] E where

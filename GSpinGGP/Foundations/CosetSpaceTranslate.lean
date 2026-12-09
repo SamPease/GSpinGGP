@@ -11,8 +11,11 @@ Right translation `ι(S)γ' ↦ ι(S)γ'γ` is a homeomorphism of the coset spac
 (`CosetSpace.mulRight`). If `ν` on `Γ` and `μ` on `S` are right invariant, the push-forward of a
 Weil measure under it is again a Weil measure (`IsWeilMeasure.map_mulRight`). With the uniqueness
 of the Weil measure this gives its right invariance (Bourbaki, *Intégration* VII §2 no. 6,
-Thm 3), `IsWeilMeasure.isInvariantQuotient` in `TraceFormula/Basic.lean`. Nothing here uses an
-axiom.
+Thm 3), `IsWeilMeasure.isInvariantQuotient` in `TraceFormula/Basic.lean`.
+
+Transport along isomorphisms: `integrable_map_mapHomeomorph_iff` (integrability of a left
+invariant function against a measure pushed forward along `CosetSpace.mapHomeomorph`) and
+`integrable_of_isWeilMeasure` (integrability does not depend on the choice of Weil measure).
 -/
 
 open MeasureTheory Set Topology
@@ -122,5 +125,62 @@ theorem not_isWeilMeasure_zero [IsFiniteMeasureOnCompacts ν] : ¬ IsWeilMeasure
   simp at hp
 
 end NonZero
+
+section Transport
+
+/-- Integrability of a left `ι'(S')`-invariant function on `CosetSpace ι'` against a pushed-forward
+measure along `CosetSpace.mapHomeomorph` reduces to integrability on `CosetSpace ι`. -/
+theorem integrable_map_mapHomeomorph_iff {S Γ S' Γ' : Type*} [Group S] [Group Γ] [Group S']
+    [Group Γ'] [TopologicalSpace Γ] [TopologicalSpace Γ']
+    {ι : S →* Γ} {ι' : S' →* Γ'} (eS : S ≃* S') (eΓ : Γ ≃ₜ* Γ')
+    (h : ∀ s, ι' (eS s) = eΓ (ι s)) (m : Measure (CosetSpace ι))
+    {E : Type*} [NormedAddCommGroup E] (K : Γ' → E)
+    (hK : ∀ s' x, K (ι' s' * x) = K x) :
+    Integrable (fun q => K (CosetSpace.out ι' q))
+        (m.map (CosetSpace.mapHomeomorph ι ι' eS eΓ h)) ↔
+      Integrable (fun q => K (eΓ (CosetSpace.out ι q))) m := by
+  let ē := CosetSpace.mapHomeomorph ι ι' eS eΓ h
+  have hme : MeasurableEmbedding (ē : CosetSpace ι → CosetSpace ι') := ē.measurableEmbedding
+  rw [hme.integrable_map_iff]
+  have hcomp : ((fun q => K (CosetSpace.out ι' q)) ∘ ē) =
+      fun q => K (eΓ (CosetSpace.out ι q)) := by
+    funext q
+    obtain ⟨s, hs⟩ := CosetSpace.exists_out_mapHomeomorph eS eΓ h q
+    simp only [Function.comp_apply]
+    change K (CosetSpace.out ι' (CosetSpace.mapHomeomorph ι ι' eS eΓ h q)) = _
+    rw [hs, map_mul, ← h s, hK]
+  rw [hcomp]
+
+/-- Any two Weil measures for Haar measures on unimodular groups differ by a positive scalar, so
+integrability against one is equivalent to integrability against the other. -/
+theorem integrable_of_isWeilMeasure {S Γ : Type*}
+    [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup Γ] [LocallyCompactSpace Γ] [T2Space Γ]
+    [SecondCountableTopology Γ] [MeasurableSpace Γ] [BorelSpace Γ]
+    [Group S] [TopologicalSpace S] [IsTopologicalGroup S] [LocallyCompactSpace S] [T2Space S]
+    [SecondCountableTopology S] [MeasurableSpace S] [BorelSpace S]
+    {ι : S →* Γ} (hι : Continuous ι) (hemb : IsClosedEmbedding ι)
+    {ν₁ ν₂ : Measure Γ} [ν₁.IsHaarMeasure] [ν₁.IsMulRightInvariant]
+    [ν₂.IsHaarMeasure] [ν₂.IsMulRightInvariant]
+    {μ₁ μ₂ : Measure S} [μ₁.IsHaarMeasure] [μ₁.IsMulRightInvariant]
+    [μ₂.IsHaarMeasure] [μ₂.IsMulRightInvariant]
+    {m₁ m₂ : Measure (CosetSpace ι)} (h₁ : IsWeilMeasure ι ν₁ μ₁ m₁)
+    (h₂ : IsWeilMeasure ι ν₂ μ₂ m₂) {E : Type*} [NormedAddCommGroup E]
+    {f : CosetSpace ι → E} (hf : Integrable f m₁) : Integrable f m₂ := by
+  set cΓ : NNReal := Measure.haarScalarFactor ν₂ ν₁
+  set cS : NNReal := Measure.haarScalarFactor μ₂ μ₁
+  have hcS0 : cS ≠ 0 := (Measure.haarScalarFactor_pos_of_isHaarMeasure μ₂ μ₁).ne'
+  have hν : ν₂ = (cΓ : ENNReal) • ν₁ := Measure.isMulLeftInvariant_eq_smul ν₂ ν₁
+  have hμ : μ₂ = (cS : ENNReal) • μ₁ := Measure.isMulLeftInvariant_eq_smul μ₂ μ₁
+  have h1' : IsWeilMeasure ι ((cΓ : ENNReal) • ν₁) ((cS : ENNReal) • μ₁)
+      ((cS : ENNReal)⁻¹ • ((cΓ : ENNReal) • m₁)) :=
+    (h₁.smul_left (cΓ : ENNReal)).smul_right (by exact_mod_cast hcS0) ENNReal.coe_ne_top
+  rw [← hν, ← hμ] at h1'
+  have hm : m₂ = (cS : ENNReal)⁻¹ • ((cΓ : ENNReal) • m₁) :=
+    h₂.unique hι hemb h1'
+  rw [hm]
+  exact (hf.smul_measure ENNReal.coe_ne_top).smul_measure
+    (ENNReal.inv_ne_top.mpr (by exact_mod_cast hcS0))
+
+end Transport
 
 end GSpinGGP
