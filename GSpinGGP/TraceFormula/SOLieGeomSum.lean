@@ -10,7 +10,14 @@ import GSpinGGP.TraceFormula.LuoJHatExists
 # The limit `s → 0⁺` of Luo's `m^Lie_{geom,s}` is Waldspurger's `I(θ_W, θ_V)`
 
 * `LuoDatum.gammaIntegrand_eq_zero_of_not_cond4`: on a torus of Luo's `𝒯` whose elements violate
-  Waldspurger's condition (4) (2010 §7.3, p. 1213), Luo's integrand vanishes.
+  Waldspurger's condition (4) (2010 §7.3, p. 1213), Luo's integrand vanishes;
+* `LuoDatum.isNatW_conj_iff`, `deltaW_conj`, `weylDiscLie_diagLie_conj`, `cTheta_diagLie_conj`:
+  `Y ↦ gYg⁻¹` (`g ∈ SO(W)`) preserves `𝔱_♮`, `Δ`, `D^Ḡ` and Luo's `c_θ` on the diagonal;
+* `LuoDatum.isExpCompatTW_map_lieTorusConjCLE`, `integral_gammaIntegrand_conj`: it carries
+  `ν(T) dY` to `ν(gTg⁻¹) dY`, so Luo's torus integrals on `(gTg⁻¹, gTg⁻¹ ⊕ 1)` and `(T, T ⊕ 1)`
+  agree;
+* `LuoDatum.tendsto_mGeomLieS_pureTensorLie`: **`m^Lie_{geom,s}(θ_W ⊗ θ_V) → I(θ_W, θ_V)` as
+  `s → 0⁺`** (Luo §7.1; Waldspurger 2010 §7.9, p. 1219), neither `W` nor `V` a hyperbolic plane.
 -/
 
 noncomputable section
@@ -453,6 +460,121 @@ theorem integral_gammaIntegrand_conj {θ : ↥L.lie → ℂ}
     L.gammaIntegrand_diagLie_conj ψ hθ T hg s Y)
 
 end ConjMeasure
+
+/-! ## The sum over the classes -/
+
+section Sum
+
+/-- `(T, T ⊕ 1)` conjugated by `(g, g ⊕ 1)` is `(gTg⁻¹, gTg⁻¹ ⊕ 1)`. -/
+theorem map_diagU_map_conj_diagU (T : Subgroup L.EndWˣ) (g : L.EndWˣ) :
+    (T.map L.diagU).map (MulAut.conj (L.diagU g)).toMonoidHom =
+      (T.map (MulAut.conj g).toMonoidHom).map L.diagU := by
+  let g' : (Module.End F L.W)ˣ := g
+  have hc : ∀ t : (Module.End F L.W)ˣ,
+      L.diagU (g' * t * g'⁻¹) = L.diagU g' * L.diagU t * (L.diagU g')⁻¹ :=
+    fun t => by rw [map_mul, map_mul, map_inv]
+  ext x
+  constructor
+  · rintro ⟨_, ⟨t, ht, rfl⟩, rfl⟩
+    exact ⟨_, ⟨t, ht, rfl⟩, hc t⟩
+  · rintro ⟨_, ⟨t, ht, rfl⟩, rfl⟩
+    exact ⟨_, ⟨t, ht, rfl⟩, (hc t).symm⟩
+
+variable (ψ : NontrivialAddChar F)
+
+/-- The per-class limit, for a class of Luo's `𝒯` represented by `(gTg⁻¹, gTg⁻¹ ⊕ 1)` with `T` a
+torus of Waldspurger's `𝒯` and `g ∈ SO(W)`. -/
+theorem tendsto_integral_gammaIntegrand_of_eq_conj (hW : ¬ IsHypPlane L.QW)
+    (hV2 : ¬ IsHypPlane L.QV)
+    {μH : Measure ↥L.SOW} {fW θW : ↥L.soW → ℂ} (hfW : IsTestFn fW)
+    (hθW : L.IsThetaFW1W ψ μH fW θW)
+    {fV : ↥L.soV → ℂ} (hfV : L.IsVeryCuspidal fV) {μG : Measure ↥L.SOV}
+    (hμG : μG.IsHaarMeasure) {θV : ↥L.soV → ℂ} (hθV : L.IsThetaFW1 ψ μG fV θV)
+    (T' : L.GammaTorus) (T : L.W1Torus) {g : L.EndWˣ} (hg : g ∈ L.SOW)
+    (hT' : T'.1 = (T.1.map (MulAut.conj g).toMonoidHom).map L.diagU)
+    {μ : Measure ↥(L.lieTorus T'.1)} (hμ : L.IsExpCompatT T'.1 μ)
+    {μW : Measure ↥(L.lieTorusW T.1)} (hμW : L.IsExpCompatTW T.1 μW) :
+    Tendsto (fun s : ℝ => ∫ X, L.gammaIntegrand ψ (L.pureTensorLie θW θV) T'.1 s X ∂μ)
+      (𝓝[>] 0) (𝓝 (∫ Y : ↥(L.lieTorusW T.1), L.geomIntegrand ψ θW θV T.1 Y ∂μW)) := by
+  obtain ⟨T'', hT''⟩ := T'
+  change T'' = _ at hT'
+  subst hT'
+  have : CompactSpace ↥T.1 := by
+    obtain ⟨_, Y, hY, rfl⟩ := T
+    exact hY.2.2.2.1
+  have hθ := L.isLieQuasiCharacter_pureTensorLie_of_not_isHypPlane ψ hW hV2 hθW.1 hθV.1
+  have e : ∀ s : ℝ, ∫ X, L.gammaIntegrand ψ (L.pureTensorLie θW θV)
+      ((T.1.map (MulAut.conj g).toMonoidHom).map L.diagU) s X ∂μ =
+      ∫ X, L.gammaIntegrand ψ (L.pureTensorLie θW θV) (T.1.map L.diagU) s X
+        ∂(μW.map (L.lieTorusDiagCLE T.1)) := fun s =>
+    L.integral_gammaIntegrand_conj ψ hθ T hg hμW hμ s
+  simp only [e]
+  exact L.tendsto_integral_gammaIntegrand_diagU ψ hW hV2 hfW hθW hfV hμG hθV T hμW
+    (L.isExpCompatT_map_lieTorusDiagCLE T.1 hμW)
+
+/-- **`lim_{s → 0⁺} m^Lie_{geom,s}(θ_W ⊗ θ_V) = I(θ_W, θ_V)`** (Luo §7.1 against Waldspurger
+2010 §7.9, p. 1219), for `θ_W = θ_{f_W}` (`f_W` a test function on `so(W)(F)`) and
+`θ_V = θ_{f_V}` (`f_V` very cuspidal on `so(V)(F)`), neither `W` nor `V` a hyperbolic plane, and
+the measures `ν(T) dX` on both sides (`IsExpCompatT`, `IsExpCompatTW`).  The classes of Luo's
+`𝒯` are those of Waldspurger's `𝒯` (`exists_w1Class_embedding`, with the same Weyl group orders)
+and classes on which condition (4) fails, where the integrand vanishes
+(`gammaIntegrand_eq_zero_of_not_cond4`); on the former the torus integrals do not depend on the
+representative (`integral_gammaIntegrand_conj`) and converge to Waldspurger's
+(`tendsto_integral_gammaIntegrand_diagU`). -/
+theorem tendsto_mGeomLieS_pureTensorLie (hW : ¬ IsHypPlane L.QW) (hV2 : ¬ IsHypPlane L.QV)
+    {μH : Measure ↥L.SOW} {fW θW : ↥L.soW → ℂ} (hfW : IsTestFn fW)
+    (hθW : L.IsThetaFW1W ψ μH fW θW)
+    {fV : ↥L.soV → ℂ} (hfV : L.IsVeryCuspidal fV) {μG : Measure ↥L.SOV}
+    (hμG : μG.IsHaarMeasure) {θV : ↥L.soV → ℂ} (hθV : L.IsThetaFW1 ψ μG fV θV)
+    (μT : ∀ T : L.GammaTorus, Measure ↥(L.lieTorus T.1))
+    (hμT : ∀ T : L.GammaTorus, L.IsExpCompatT T.1 (μT T))
+    (μTW : ∀ T : L.W1Torus, Measure ↥(L.lieTorusW T.1))
+    (hμTW : ∀ T : L.W1Torus, L.IsExpCompatTW T.1 (μTW T)) :
+    Tendsto (L.mGeomLieS ψ μT (L.pureTensorLie θW θV)) (𝓝[>] 0)
+      (𝓝 (L.Igeom ψ μTW θW θV)) := by
+  obtain ⟨ι, hι, hconj, hweyl, hoff⟩ := L.exists_w1Class_embedding
+  have := L.finite_gammaClass
+  have := L.finite_w1Class
+  have : Fintype L.GammaClass := Fintype.ofFinite _
+  have : Fintype L.W1Class := Fintype.ofFinite _
+  have hsum : ∀ s : ℝ, L.mGeomLieS ψ μT (L.pureTensorLie θW θV) s =
+      ∑ c : L.W1Class, ((L.weylW1 (Quot.out c).1 : ℂ))⁻¹ *
+        ∫ X : ↥(L.lieTorus (Quot.out (ι c)).1), L.gammaIntegrand ψ (L.pureTensorLie θW θV)
+          (Quot.out (ι c)).1 s X ∂μT (Quot.out (ι c)) := fun s => by
+    unfold mGeomLieS
+    rw [tsum_fintype]
+    refine (Fintype.sum_of_injective ι hι _ _ (fun c hc => ?_) (fun c => ?_)).symm
+    · have h0 : ∀ X : ↥(L.lieTorus (Quot.out c).1),
+          L.gammaIntegrand ψ (L.pureTensorLie θW θV) (Quot.out c).1 s X = 0 := fun X =>
+        L.gammaIntegrand_eq_zero_of_not_cond4 ψ _ (Quot.out c) (hoff c hc) s X
+      simp [h0]
+    · rw [hweyl c]
+  rw [show L.mGeomLieS ψ μT (L.pureTensorLie θW θV) = fun s : ℝ =>
+      ∑ c : L.W1Class, ((L.weylW1 (Quot.out c).1 : ℂ))⁻¹ *
+        ∫ X : ↥(L.lieTorus (Quot.out (ι c)).1), L.gammaIntegrand ψ (L.pureTensorLie θW θV)
+          (Quot.out (ι c)).1 s X ∂μT (Quot.out (ι c)) from funext hsum]
+  unfold Igeom
+  rw [tsum_fintype]
+  refine tendsto_finsetSum _ fun c _ => Tendsto.const_mul _ ?_
+  obtain ⟨g, hg, hT⟩ := hconj c
+  exact L.tendsto_integral_gammaIntegrand_of_eq_conj ψ hW hV2 hfW hθW hfV hμG hθV
+    (Quot.out (ι c)) (Quot.out c) hg (hT.trans (L.map_diagU_map_conj_diagU _ g)) (hμT _)
+    (hμTW _)
+
+/-- `tendsto_mGeomLieS_pureTensorLie` with Waldspurger's measures taken from the data `I` of
+2010 §7.2. -/
+theorem tendsto_mGeomLieS_pureTensorLie_W1Input (hW : ¬ IsHypPlane L.QW)
+    (hV2 : ¬ IsHypPlane L.QV)
+    {μH : Measure ↥L.SOW} {fW θW : ↥L.soW → ℂ} (hfW : IsTestFn fW)
+    (hθW : L.IsThetaFW1W ψ μH fW θW)
+    {fV : ↥L.soV → ℂ} (hfV : L.IsVeryCuspidal fV) {μG : Measure ↥L.SOV}
+    (hμG : μG.IsHaarMeasure) {θV : ↥L.soV → ℂ} (hθV : L.IsThetaFW1 ψ μG fV θV)
+    (μT : ∀ T : L.GammaTorus, Measure ↥(L.lieTorus T.1))
+    (hμT : ∀ T : L.GammaTorus, L.IsExpCompatT T.1 (μT T)) (I : L.W1Input ψ) :
+    Tendsto (L.mGeomLieS ψ μT (L.pureTensorLie θW θV)) (𝓝[>] 0) (𝓝 (I.Igeom θW θV)) :=
+  L.tendsto_mGeomLieS_pureTensorLie ψ hW hV2 hfW hθW hfV hμG hθV μT hμT I.μT I.hμT
+
+end Sum
 
 end LuoDatum
 
