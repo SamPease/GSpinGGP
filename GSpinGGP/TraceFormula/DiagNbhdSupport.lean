@@ -14,8 +14,8 @@ modulo their central scalars (`A_{G'_x}(F)`, `F^×`, `F^×`), as the test functi
 `TxScuspTestFn` are.  Then `1_{Ω_x} · prodFn f' f₁ f₂` is compactly supported on `G(F)`
 (`IsDiagProductDomain.hasCompactSupport_indicator_prodFn`): in Beuzart-Plessis, Astérisque 418,
 proof of Prop 11.6.1, p. 250, `f_x = f'_x ⊗ (f''_{x,1} ⊗ f''_{x,2})` with `f'_x ∈ S_scusp(Ω'_x)`,
-`f''_{x,i} ∈ S_scusp(Ω''_x)`, compactly supported in `Ω_x`; here the factors are only compactly
-supported modulo scalars and the compactness comes from intersecting with `Ω_x`.
+`f''_{x,i} ∈ S_scusp(Ω''_x)`, compactly supported in `Ω_x` (for `p`-adic `F`); here the factors
+are only compactly supported modulo scalars and the compactness comes from intersecting with `Ω_x`.
 
 Proof: a point of the support is `centProd(c', e₁ k₁, e₂ k₂)` with `c'`, `k₁`, `k₂` in compact
 sets and scalars `e₁`, `e₂ ∈ F^×` (the scalars of `A_{G'_x}(F)`, which off hyperbolic planes are
@@ -133,9 +133,9 @@ planes, so that `A_{G'_x}(F)` consists of scalar pairs.
 
 Beuzart-Plessis, Astérisque 418, proof of Prop 11.6.1, p. 250, takes `f_x = f'_x ⊗ (f''_{x,1} ⊗
 f''_{x,2})` with factors in `S_scusp(Ω'_x)`, `S_scusp(Ω''_x)`, compactly supported in the
-factors; for `GSpin`, where `A_{G'_x}(F)` and the scalars of `T_x(F)` are not compact, the
-factors are compactly supported modulo these scalars (`ScuspTestFn`, `TxScuspTestFn`), and the
-compact support of the product on `Ω_x` is this lemma (auxiliary). -/
+factors (for `p`-adic `F`); for `GSpin`, where `A_{G'_x}(F)` and the scalars of `T_x(F)` are
+not compact, the factors are compactly supported modulo these scalars (`ScuspTestFn`,
+`TxScuspTestFn`), and the compact support of the product on `Ω_x` is this lemma (auxiliary). -/
 theorem IsDiagProductDomain.hasCompactSupport_indicator_prodFn
     (hW' : ¬ IsHypPlane (d.restrictFix x hx).QW) (hV' : ¬ IsHypPlane (d.restrictFix x hx).QV)
     (h : d.IsDiagProductDomain hx N N' N'' Ω' Ω'')

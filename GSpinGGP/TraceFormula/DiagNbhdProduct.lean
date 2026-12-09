@@ -161,7 +161,7 @@ theorem norm_inv_mul_eq_one_of_txNormAbs {t t₀ : ↥(d.torusOf x)} {c c₀ : F
     (h₁ : txNormAbs t = txNormAbs t₀)
     (h₂ : txNormAbs (t * d.txScalar x c⁻¹) = txNormAbs (t₀ * d.txScalar x c₀⁻¹)) :
     ‖((c₀⁻¹ * c : Fˣ) : F)‖ = 1 := by
-  have hn : Module.finrank F (CliffordAlgebra d.QW) ≠ 0 := d.finrank_cliffordAlgebra_ne_zero
+  have hn : Module.finrank F (CliffordAlgebra d.QW) ≠ 0 := finrank_cliffordAlgebra_ne_zero d.QW
   rw [txNormAbs_mul_txScalar, txNormAbs_mul_txScalar, h₁] at h₂
   have h₃ := (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) hn).1
     (mul_left_cancel₀ (txNormAbs_pos t₀).ne' h₂)

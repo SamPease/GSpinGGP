@@ -58,9 +58,6 @@ theorem surjective_txScalarsMk : Function.Surjective (d.txScalarsMk x) := by
 theorem continuous_txScalarsMk : Continuous (d.txScalarsMk x) :=
   ((continuous_scalarGSpin d.QW).subtype_mk _).subtype_mk _
 
-theorem finrank_cliffordAlgebra_ne_zero : Module.finrank F (CliffordAlgebra d.QW) ≠ 0 := by
-  rw [finrank_cliffordAlgebra]; positivity
-
 section Ultrametric
 
 variable [IsUltrametricDist F]
@@ -99,7 +96,7 @@ theorem mem_txUnitScalars_iff (s : ↥(d.scalarsIn (d.torusOf x))) :
   have key : ∀ c : Fˣ, d.txScalarsMk x c ∈ d.txUnitScalars x ↔ ‖(c : F)‖ = 1 := fun c => by
     change ‖((d.txScalarsNorm x (d.txScalarsMk x c) : Fˣ) : F)‖ = 1 ↔ _
     rw [txScalarsNorm_txScalarsMk, norm_pow,
-      pow_eq_one_iff_of_nonneg (norm_nonneg _) d.finrank_cliffordAlgebra_ne_zero]
+      pow_eq_one_iff_of_nonneg (norm_nonneg _) (finrank_cliffordAlgebra_ne_zero d.QW)]
   refine ⟨fun hs => ?_, ?_⟩
   · obtain ⟨c, rfl⟩ := d.surjective_txScalarsMk x s
     exact ⟨c, (key c).1 hs, rfl⟩

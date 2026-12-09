@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.TraceFormula.DiagNbhdProduct
 import GSpinGGP.Foundations.HaarNormalQuotient
 import TauCeti.MeasureTheory.Measure.Haar.Unique
+import TauCeti.MeasureTheory.Measure.Haar.IntegralUnique
 
 /-!
 # The Haar measure on `G_x(F)` corresponding to the product measure
@@ -53,11 +54,6 @@ namespace GGPData
 
 variable {F : Type} [NontriviallyNormedField F] [LocalField F]
 
-/-- `G(F)` is second countable (`subgroup_secondCountableTopology`), over any local field (the
-copies in `GGP/Levi.lean` and `TraceFormula/Basic.lean` are stated for `p`-adic fields). -/
-instance secondCountableTopology_G_localField (d : GGPData F) : SecondCountableTopology ↥d.G :=
-  subgroup_secondCountableTopology F d.ambient d.G
-
 /-- Centralizers in `G(F)` are closed, hence locally compact. -/
 instance locallyCompactSpace_centralizer (d : GGPData F) (s : Set ↥d.G) :
     LocallyCompactSpace ↥(Subgroup.centralizer s) :=
@@ -69,20 +65,6 @@ instance secondCountableTopology_centralizer (d : GGPData F) (s : Set ↥d.G) :
   TopologicalSpace.Subtype.secondCountableTopology _
 
 variable (d : GGPData F) {x : ↥(GSpin d.QW)} (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
-
-/-- Instance search does not find the instances on `↥d.G` for `d.restrictFix x hx` (an `abbrev`
-whose structure-literal unfolding changes the discrimination-tree key), so we restate them. -/
-instance instT2SpaceRestrictFixG : T2Space ↥(d.restrictFix x hx).G :=
-  instT2SpaceG (d.restrictFix x hx)
-
-/-- `G'_x(F)` is locally compact. -/
-instance instLocallyCompactSpaceRestrictFixG : LocallyCompactSpace ↥(d.restrictFix x hx).G :=
-  instLocallyCompactSpaceG (d.restrictFix x hx)
-
-/-- `G'_x(F)` is second countable. -/
-instance instSecondCountableTopologyRestrictFixG :
-    SecondCountableTopology ↥(d.restrictFix x hx).G :=
-  subgroup_secondCountableTopology F (d.restrictFix x hx).ambient (d.restrictFix x hx).G
 
 /-- The source `G'_x(F) × T_x(F) × T_x(F)` of `centProd`. -/
 abbrev CentProdDom : Type :=
@@ -130,23 +112,28 @@ theorem isSES_centProdCent
 
 /-! ## The maximal compact subgroup of the kernel and `d_c k` -/
 
-section Ultrametric
-
-variable [IsUltrametricDist F]
-
 /-- `(c₁, c₂) ↦ ((c₁, c₂), c₁⁻¹, c₂⁻¹)` as a map onto `kerCentProd` (`exists_eq_centProdKer`). -/
 def kerMk (c : Fˣ × Fˣ) : ↥(d.kerCentProd hx) := ⟨d.centProdKer hx c, centProd_centProdKer hx c⟩
 
-/-- `(c₁, c₂) ↦ ((c₁, c₂), c₁⁻¹, c₂⁻¹)` is continuous. -/
-theorem continuous_kerMk : Continuous (d.kerMk hx) :=
-  (continuous_centProdKer hx).subtype_mk _
-
-omit [IsUltrametricDist F] in
 /-- Every element of the kernel is `((c₁, c₂), c₁⁻¹, c₂⁻¹)` (`exists_eq_centProdKer`). -/
 theorem surjective_kerMk : Function.Surjective (d.kerMk hx) := by
   rintro ⟨k, hk⟩
   obtain ⟨c, rfl⟩ := exists_eq_centProdKer hx hk
   exact ⟨c, rfl⟩
+
+/-- `‖c⁻¹‖ⁿ = 1 ↔ ‖c‖ = 1` for `n = dim C(W) ≠ 0`. -/
+theorem norm_inv_pow_finrank_eq_one_iff (c : Fˣ) :
+    ‖((c⁻¹ : Fˣ) : F) ^ Module.finrank F (CliffordAlgebra d.QW)‖ = 1 ↔ ‖(c : F)‖ = 1 := by
+  rw [norm_pow, pow_eq_one_iff_of_nonneg (norm_nonneg _) (finrank_cliffordAlgebra_ne_zero d.QW),
+    Units.val_inv_eq_inv_val, norm_inv, inv_eq_one]
+
+/-- `(c₁, c₂) ↦ ((c₁, c₂), c₁⁻¹, c₂⁻¹)` is continuous. -/
+theorem continuous_kerMk : Continuous (d.kerMk hx) :=
+  (continuous_centProdKer hx).subtype_mk _
+
+section Ultrametric
+
+variable [IsUltrametricDist F]
 
 /-- The norm character `N(t₁)` of the first `T_x` coordinate, on the kernel (`detChar`). -/
 def kerNorm₁ : ↥(d.kerCentProd hx) →* Fˣ :=
@@ -183,13 +170,6 @@ theorem kerNorm₂_kerMk (c : Fˣ × Fˣ) :
       ((c.2⁻¹ : Fˣ) : F) ^ Module.finrank F (CliffordAlgebra d.QW) := by
   change ((detChar d.QW ((d.txScalar x c.2⁻¹ : ↥(d.torusOf x)) : ↥(GSpin d.QW)) : Fˣ) : F) = _
   rw [coe_txScalar, detChar_scalarGSpin]
-
-omit [IsUltrametricDist F] in
-/-- `‖c⁻¹‖ⁿ = 1 ↔ ‖c‖ = 1` for `n = dim C(W) ≠ 0`. -/
-theorem norm_inv_pow_finrank_eq_one_iff (c : Fˣ) :
-    ‖((c⁻¹ : Fˣ) : F) ^ Module.finrank F (CliffordAlgebra d.QW)‖ = 1 ↔ ‖(c : F)‖ = 1 := by
-  rw [norm_pow, pow_eq_one_iff_of_nonneg (norm_nonneg _) d.finrank_cliffordAlgebra_ne_zero,
-    Units.val_inv_eq_inv_val, norm_inv, inv_eq_one]
 
 /-- **The pairs of units in the kernel**, `{k : ‖N(t₁)‖ = ‖N(t₂)‖ = 1}`, which is
 `{((c₁, c₂), c₁⁻¹, c₂⁻¹) : ‖c₁‖ = ‖c₂‖ = 1}` (`mem_kerUnits_iff`).  It is the maximal compact
@@ -374,14 +354,7 @@ theorem IsGxFactorMeasure.unique {μ μ' : Measure ↥(Subgroup.centralizer {d.d
   have h2 := hW' _ hs φ hφ hφc
   generalize (fun z => ∫ k, φ (Function.surjInv (d.surjective_centProdCent hx hss) z *
     (k : d.CentProdDom hx)) ∂μK) = Φ at h1 h2
-  have e := Measure.isMulLeftInvariant_eq_smul μ' μ
-  rw [e, integral_smul_nnreal_measure] at h2
-  have hI : ∫ z, Φ z ∂μ ≠ 0 := fun hI => by rw [hI] at h1; exact hpos.ne' h1
-  have ha : Measure.haarScalarFactor μ' μ = 1 := by
-    have h3 := h1.symm.trans h2
-    rw [NNReal.smul_def, smul_eq_mul] at h3
-    exact NNReal.coe_eq_one.1 ((mul_eq_right₀ hI).1 h3.symm)
-  rw [e, ha, one_smul]
+  exact Measure.eq_haar_of_integral_eq (h1.symm.trans h2) (by rw [← h2]; exact hpos.ne')
 
 /-- **`gxFactorMeasure` is the only measure satisfying `IsGxFactorMeasure`**. -/
 theorem gxFactorMeasure_eq_of_isGxFactorMeasure {μ : Measure ↥(Subgroup.centralizer {d.diag x})}
@@ -403,13 +376,13 @@ theorem IsGxFactorMeasure.integral_eq {μ : Measure ↥(Subgroup.centralizer {d.
 omit [LocalField F] [IsUltrametricDist F] in
 /-- The tensor `f ⊗ g` of compactly supported functions is compactly supported. -/
 private theorem hasCompactSupport_mul_prod {α β : Type*} [TopologicalSpace α] [TopologicalSpace β]
-    [T2Space α] [T2Space β]
     {f : α → ℝ} {g : β → ℝ} (hf : HasCompactSupport f) (hg : HasCompactSupport g) :
     HasCompactSupport fun p : α × β => f p.1 * g p.2 := by
-  refine HasCompactSupport.of_support_subset_isCompact (hf.isCompact.prod hg.isCompact) ?_
-  intro p hp
-  rw [Function.mem_support] at hp
-  exact ⟨subset_tsupport _ (left_ne_zero_of_mul hp), subset_tsupport _ (right_ne_zero_of_mul hp)⟩
+  refine HasCompactSupport.intro' (hf.isCompact.prod hg.isCompact)
+    ((isClosed_tsupport f).prod (isClosed_tsupport g)) fun p hp => ?_
+  rcases not_and_or.mp hp with h | h
+  · rw [image_eq_zero_of_notMem_tsupport h, zero_mul]
+  · rw [image_eq_zero_of_notMem_tsupport h, mul_zero]
 
 /-- **Weil's formula for a tensor** `f' ⊗ f₁ ⊗ f₂` of continuous compactly supported functions:
 `(∫ f' dg') (∫ f₁ dt₁) (∫ f₂ dt₂) = ∫_{G_x(F)} ∫_{ker} (f' ⊗ f₁ ⊗ f₂)(s(z) k) d_c k dμ(z)`
