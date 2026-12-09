@@ -36,24 +36,31 @@ theorem absF_trailingCoeff_charpoly_neg {V : Type*} [AddCommGroup V] [Module F V
 
 set_option linter.unusedSectionVars false
 
-variable {A : Type*} [Ring A] [Algebra F A] [Module.Finite F A] [TopologicalSpace A]
-  [IsModuleTopology F A]
+section AdOn
+
+variable {A : Type*} [Ring A] [Algebra F A]
 
 /-- `ad Z` on `𝔤`, for `Z ∈ 𝔤`. -/
-private def adOn (𝔤 : LieSubalgebra F A) {Z : A} (hZ : Z ∈ 𝔤) : Module.End F 𝔤.toSubmodule :=
+def adOn (𝔤 : LieSubalgebra F A) {Z : A} (hZ : Z ∈ 𝔤) : Module.End F 𝔤.toSubmodule :=
   (LinearMap.mulLeft F Z - LinearMap.mulRight F Z).restrict fun W hW => by
     simpa [Ring.lie_def] using 𝔤.lie_mem hZ hW
 
-private theorem coe_adOn (𝔤 : LieSubalgebra F A) {Z : A} (hZ : Z ∈ 𝔤) (v : 𝔤.toSubmodule) :
+theorem coe_adOn (𝔤 : LieSubalgebra F A) {Z : A} (hZ : Z ∈ 𝔤) (v : 𝔤.toSubmodule) :
     ((adOn 𝔤 hZ v : 𝔤.toSubmodule) : A) = Z * v - v * Z := rfl
 
-private theorem weylDiscLie_eq_adOn (𝔤 : LieSubalgebra F A) {Z : A} (hZ : Z ∈ 𝔤) :
+/-- `D^𝔤(Z) = |trailing coefficient of charpoly(ad Z on 𝔤)|_F` for `Z ∈ 𝔤`. -/
+theorem weylDiscLie_eq_adOn [Module.Finite F A] (𝔤 : LieSubalgebra F A) {Z : A} (hZ : Z ∈ 𝔤) :
     weylDiscLie 𝔤 Z = absF (adOn 𝔤 hZ).charpoly.trailingCoeff := by
   have h : ∀ W ∈ 𝔤.toSubmodule,
       (LinearMap.mulLeft F Z - LinearMap.mulRight F Z) W ∈ 𝔤.toSubmodule := fun W hW => by
     simpa [Ring.lie_def] using 𝔤.lie_mem hZ hW
   rw [weylDiscLie, dite_eq_left_of_eq_true (eq_true h)]
   rfl
+
+end AdOn
+
+variable {A : Type*} [Ring A] [Algebra F A] [Module.Finite F A] [TopologicalSpace A]
+  [IsModuleTopology F A]
 
 /-- `ad Z` is semisimple on `𝔤` for `Z ∈ 𝔤` with `L_Z` semisimple. -/
 private theorem isSemisimple_adOn (𝔤 : LieSubalgebra F A) {Z : A} (hZ : Z ∈ 𝔤) (hs : IsSS F Z) :
