@@ -539,3 +539,4 @@ import GSpinGGP.TraceFormula.LieS2
 import GSpinGGP.TraceFormula.SOLieCThetaSupport
 import GSpinGGP.TraceFormula.SOLieCThetaTensor
 import GSpinGGP.TraceFormula.SOLieGeomCompare
+import GSpinGGP.TraceFormula.SOLieGeomLimit
