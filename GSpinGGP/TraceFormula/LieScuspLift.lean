@@ -168,7 +168,9 @@ section LiftGroup
 
 /-- **Lift of a Lie-algebra function to `G(F)` on `A_G(F)·Ω₀`**: given a homeomorphism
 `e : ω ≃ₜ Ω₀`, a factor `α : A_G(F) → ℂ`, and `g₀ : 𝔤⁰(F) → ℂ`, sends `a · e X ↦ α a * g₀ X` on
-`A_G(F)·Ω₀` and `0` outside. -/
+`A_G(F)·Ω₀` and `0` outside.
+For `α = 1` near `1` this is `φ ∘ log` of Waldspurger 2010, §6.2 Lemme (pp. 1205–1207); the factor
+`α` on `A_G(F)` is an addition made here and is not part of that lemma. -/
 def liftGroupWith {ω : Set ↥d.lieZero} {Ω₀ : Set ↥d.G} (e : ↥ω ≃ₜ ↥Ω₀)
     (α : ↥d.AG → ℂ) (g₀ : ↥d.lieZero → ℂ) (x : ↥d.G) : ℂ :=
   open Classical in

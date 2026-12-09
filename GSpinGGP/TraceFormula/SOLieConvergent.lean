@@ -237,7 +237,9 @@ theorem exists_pos_orbitalInner_lieZero_scale (ψ : NontrivialAddChar F)
 /-- **Convergence of `J^Lie(g)` for strongly cuspidal `g` on `𝔤⁰(F)`**: the kernel
 `x ↦ K^Lie(g, x)` is integrable on `H(F)\G(F)/A_G(F)`. Proved by scaling `g` into a small descent
 neighbourhood, lifting to `ScuspTestFn d 1`, and invoking group-level convergence
-`GGPData.distribJ_convergent`. -/
+`GGPData.distribJ_convergent`.
+The proof uses `distribJ_convergent`, which depends on the unproved bound `kernelK_bound_scusp`
+(a `sorry`); this theorem inherits that dependency. -/
 theorem integrable_kernelLie_of_isLieScusp (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
     (ψ : NontrivialAddChar F) {g : ↥d.lieZero → ℂ} (hg : d.IsLieScusp g) :
     Integrable (fun q : d.HGQuot => d.kernelLie ψ g (d.repHG q)) d.weilMeasureHG := by
@@ -318,7 +320,9 @@ variable {F : Type} [NontriviallyNormedField F] [PAdicField F] (L : LuoDatum F)
 
 /-- **Convergence of `J^Lie(f)` on `so(W) ⊕ so(V)`**: for any strongly cuspidal `f`, any Haar
 measures `μG`, `μH`, any additive Haar measure `μ𝔥` on `𝔥(F)`, and any Weil measure `m` on
-`H̄(F)\Ḡ(F)`, `K^Lie(f, ·)` is `m`-integrable. -/
+`H̄(F)\Ḡ(F)`, `K^Lie(f, ·)` is `m`-integrable.
+The proof uses `distribJ_convergent`, which depends on the unproved bound `kernelK_bound_scusp`
+(a `sorry`); this theorem inherits that dependency. -/
 theorem integrable_kernelLie_of_isScusp (hW : ¬ IsHypPlane L.QW) (hV : ¬ IsHypPlane L.QV)
     (ψ : NontrivialAddChar F)
     (μG : Measure ↥L.Gbar) [μG.IsHaarMeasure]
