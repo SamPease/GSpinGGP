@@ -442,6 +442,7 @@ import GSpinGGP.TraceFormula.MGeomGluing
 import GSpinGGP.TraceFormula.DescentLimit
 import GSpinGGP.TraceFormula.DiagNbhdProduct
 import GSpinGGP.TraceFormula.DiagNbhdH
+import GSpinGGP.TraceFormula.DiagNbhdHContract
 import GSpinGGP.TraceFormula.DiagNbhdSupport
 import GSpinGGP.TraceFormula.DiagNbhdLevi
 import GSpinGGP.TraceFormula.DiagNbhdScalar
