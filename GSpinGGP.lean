@@ -45,7 +45,6 @@ import GSpinGGP.Foundations.TorusIntegrability
 import GSpinGGP.Foundations.CharpolyScale
 import GSpinGGP.Foundations.GaugeLimit
 import GSpinGGP.Foundations.EvaluationSpan
-import GSpinGGP.Foundations.EvaluationBasis
 import GSpinGGP.Foundations.GSpinExp
 import GSpinGGP.Foundations.GSpinExpAd
 import GSpinGGP.Foundations.OrbitChart
@@ -80,7 +79,6 @@ import GSpinGGP.Foundations.RegularNilpotent
 import GSpinGGP.Foundations.QuadraticForms
 import GSpinGGP.Foundations.HypPairEigen
 import GSpinGGP.Foundations.SemisimpleTaylor
-import GSpinGGP.Foundations.SpecPUnit
 import GSpinGGP.Foundations.QuasiSplitClass
 import GSpinGGP.Foundations.ReflectionCharacter
 import GSpinGGP.Foundations.GSpinLipschitz

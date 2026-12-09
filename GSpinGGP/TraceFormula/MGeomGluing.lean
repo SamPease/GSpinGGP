@@ -51,6 +51,13 @@ theorem IsInvariantClopen.union {Ω₁ Ω₂ : Set ↥d.G} (h₁ : IsInvariantCl
     fun x g hg => hg.imp (h₁.2.2.1 x g) (h₂.2.2.1 x g),
     fun a g hg => hg.imp (h₁.2.2.2 a g) (h₂.2.2.2 a g)⟩
 
+/-- A finite intersection of invariant clopen sets is invariant clopen. -/
+theorem IsInvariantClopen.iInter {ι : Type*} [Finite ι] {Ω : ι → Set ↥d.G}
+    (h : ∀ i, IsInvariantClopen d (Ω i)) : IsInvariantClopen d (⋂ i, Ω i) :=
+  ⟨isOpen_iInter_of_finite fun i => (h i).1, isClosed_iInter fun i => (h i).2.1,
+    fun k g hg => Set.mem_iInter.2 fun i => (h i).2.2.1 k g (Set.mem_iInter.1 hg i),
+    fun a g hg => Set.mem_iInter.2 fun i => (h i).2.2.2 a g (Set.mem_iInter.1 hg i)⟩
+
 /-- The empty set is invariant clopen. -/
 theorem isInvariantClopen_empty : IsInvariantClopen d ∅ :=
   ⟨isOpen_empty, isClosed_empty, fun _ _ h => h.elim, fun _ _ h => h.elim⟩

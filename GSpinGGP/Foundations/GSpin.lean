@@ -1741,6 +1741,13 @@ theorem specP_mem_orthogonal_fixedSub {Q : QuadraticForm K V} (y : GSpin Q) {b :
   rw [← ha']; change bform Q (specP Q y a) (specP Q y b) = 0
   rw [bform_specP]; exact hb a ha
 
+/-- `P(a)` preserves `W'_t = ker(P(t) − 1)` when `a` commutes with `t`. -/
+theorem specP_mem_fixedSub_of_commute {Q : QuadraticForm K V} {a t : GSpin Q}
+    (hat : Commute a t) {v : V} (hv : v ∈ fixedSub t) : specP Q a v ∈ fixedSub t := by
+  have hv' : specP Q t v = v := by simpa [fixedSub, sub_eq_zero] using hv
+  change (specP Q t : V →ₗ[K] V) (specP Q a v) - specP Q a v = 0
+  rw [LinearEquiv.coe_coe, ← specP_mul_apply, ← hat.eq, specP_mul_apply, hv', sub_self]
+
 end GSpinGroup
 
 /-! ## Isotropic flags, parabolic subgroups and their unipotent radicals -/
@@ -4098,6 +4105,11 @@ def QVfixIso (a : GSpin d.QW) :
   left_inv _ := rfl
   right_inv _ := rfl
   map_app' _ := rfl
+
+/-- `dim V'_x = dim W'_x + 2r + 1`. -/
+theorem finrank_fixedSub_incl (x : GSpin d.QW) :
+    finrank K (fixedSub (d.incl x)) = finrank K (fixedSub x) + (2 * d.r + 1) := by
+  rw [← (d.QVfixIso x).toLinearEquiv.finrank_eq, Module.finrank_prod, Module.finrank_fin_fun]
 
 /-- `z₀ ⊥ Z_r`, the top of the flag. -/
 theorem zV_zero_mem_orthogonal_top : d.zV 0 ∈ (bform d.QV).orthogonal d.flag.top :=

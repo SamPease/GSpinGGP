@@ -10,7 +10,7 @@ import GSpinGGP.TraceFormula.MGeomDescent
 import GSpinGGP.TraceFormula.RegularSetAG
 import GSpinGGP.TraceFormula.InvariantSets
 import GSpinGGP.TraceFormula.LieTorusScale
-import GSpinGGP.Foundations.EvaluationBasis
+import GSpinGGP.Foundations.EvaluationSpan
 import GSpinGGP.Foundations.ExpLocal
 
 /-!
@@ -107,63 +107,15 @@ theorem exists_isInvariantClopen_forall_eq_AG_mul_conj_mul_expA (d : GGPData F) 
       ∃ k z : ↥d.G, z * x = x * z ∧ r = a * (k * (x * z) * k⁻¹) ∧
         ∃ Y ∈ ω₀, Y ∈ lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient) ∧
           ((z : d.ambientˣ) : d.ambient) = expA F Y := by
-  obtain ⟨ω, E, Ω, hωlie, h0, -, -, -, -, hEc, -, -, ⟨e, he⟩, hΩo, hΩc, hΩinv, hΩeq,
-    ⟨K, hK, hKsub⟩, hsmall⟩ := waldspurger_goodNbhd d x hx hω₀
-  have h1E : (1 : ↥d.G) ∈ E := by
-    have hv := he ⟨0, h0⟩
-    rw [expA_zero_eq_one] at hv
-    have h1 : ((e ⟨0, h0⟩ : ↥E) : ↥d.G) = 1 := Subtype.ext (Units.ext hv)
-    exact h1 ▸ (e ⟨0, h0⟩).property
-  have hxΩ : x ∈ Ω := by rw [hΩeq]; exact ⟨1, 1, h1E, by group⟩
+  obtain ⟨Ω, hΩo, hΩc, hΩinv, ⟨K, hK, hKsub⟩, hxΩ, hdec⟩ :=
+    exists_isOpen_isClosed_forall_eq_conj_mul_expA d x hx hω₀
   refine ⟨(d.AG : Set ↥d.G) * Ω, d.isInvariantClopen_AG_mul hΩo hΩc hΩinv hK hKsub,
     ⟨1, d.AG.one_mem, x, hxΩ, one_mul x⟩, fun r hr => ?_⟩
   obtain ⟨a, ha, w, hw, rfl⟩ := hr
-  rw [hΩeq] at hw
-  obtain ⟨y, z', hz'E, rfl⟩ := hw
-  obtain ⟨X, hX⟩ := e.surjective ⟨z', hz'E⟩
-  have hz'X : ((z' : d.ambientˣ) : d.ambient) = expA F (X : d.ambient) := by rw [← he X, hX]
-  obtain ⟨h, hhx, Y, hY, hXeq⟩ := hsmall X X.property
-  have hz'x : z' * x = x * z' := hEc z' hz'E
-  have hxh : h * x * h⁻¹ = x := by rw [hhx, mul_assoc, mul_inv_cancel, mul_one]
-  have hhx' : h⁻¹ * x = x * h⁻¹ := by
-    rw [inv_mul_eq_iff_eq_mul, ← mul_assoc, hxh]
-  refine ⟨a, ha, y * h, h⁻¹ * z' * h, ?_, ?_, Y, hY, ?_, ?_⟩
-  · calc h⁻¹ * z' * h * x = h⁻¹ * z' * x * h := by rw [mul_assoc (h⁻¹ * z'), hhx, ← mul_assoc]
-      _ = h⁻¹ * x * z' * h := by rw [mul_assoc h⁻¹, hz'x, ← mul_assoc]
-      _ = x * h⁻¹ * z' * h := by rw [hhx']
-      _ = x * (h⁻¹ * z' * h) := by simp only [mul_assoc]
-  · congr 1
-    calc y * (x * z') * y⁻¹ = y * (h * x * h⁻¹ * z') * y⁻¹ := by rw [hxh]
-      _ = y * h * (x * (h⁻¹ * z' * h)) * (y * h)⁻¹ := by group
-  · have hmem : ((h⁻¹ : ↥d.G) : d.ambientˣ) ∈ grpCentralizer d.G ((x : d.ambientˣ)) :=
-      Subgroup.mem_inf.mpr ⟨(h⁻¹).property, Subgroup.mem_centralizer_singleton_iff.mpr
-        (congrArg (fun k : ↥d.G => (k : d.ambientˣ)) hhx')⟩
-    have := conj_mem_lieCentralizer (fun k hk Z hZ => d.conj_mem_lie ⟨k, hk⟩ hZ) hmem
-      (hωlie X.property)
-    rwa [hXeq, show (((h⁻¹ : ↥d.G) : d.ambientˣ) : d.ambient) *
-        ((((h : ↥d.G) : d.ambientˣ) : d.ambient) * Y *
-          ((((h : ↥d.G) : d.ambientˣ)⁻¹ : d.ambientˣ) : d.ambient)) *
-        ((((h⁻¹ : ↥d.G) : d.ambientˣ)⁻¹ : d.ambientˣ) : d.ambient) = Y by
-      simp only [InvMemClass.coe_inv, inv_inv, ← mul_assoc, Units.inv_mul, one_mul]
-      rw [mul_assoc, Units.inv_mul, mul_one]] at this
-  · have hv : (((h⁻¹ * z' * h : ↥d.G) : d.ambientˣ) : d.ambient) =
-        ((((h : ↥d.G) : d.ambientˣ)⁻¹ : d.ambientˣ) : d.ambient) *
-          (((z' : ↥d.G) : d.ambientˣ) : d.ambient) * (((h : ↥d.G) : d.ambientˣ) : d.ambient) := by
-      simp only [Subgroup.coe_mul, InvMemClass.coe_inv, Units.val_mul]
-    rw [hv, hz'X, hXeq, expA_units_conj]
-    simp only [← mul_assoc, Units.inv_mul, one_mul]
-    rw [mul_assoc, Units.inv_mul, mul_one]
+  obtain ⟨k, z, hzx, rfl, Y, hY, hYx, hz⟩ := hdec w hw
+  exact ⟨a, ha, k, z, hzx, rfl, Y, hY, hYx, hz⟩
 
 /-! ## 3. A chart of `S(F)/A(F)` near a point -/
-
-/-- The scalar trace vanishes on `so(V)` (its elements have traceless left multiplication,
-`scalarTrace_eq_inv_two_pow_mul_trace_mulLeft`). -/
-theorem scalarTrace_eq_zero_of_mem_soSub {V : Type*} [AddCommGroup V] [Module F V]
-    [Module.Finite F V] {Q : QuadraticForm F V} {X : CliffordAlgebra Q} (hX : X ∈ soSub Q) :
-    scalarTrace Q X = 0 := by
-  rw [scalarTrace_eq_inv_two_pow_mul_trace_mulLeft]
-  have h : LinearMap.trace F _ (LinearMap.mulLeft F X) = 0 := hX.2
-  rw [h, mul_zero]
 
 /-- **A chart of `S(F)/A(F)` near `q₀`**, for a `Γ`-torus `S`: for `ω₂ ∈ 𝓝 0` there is an open
 `V ∋ q₀` such that for `q ∈ V`, `out q = out q₀ · t · c` with `c ∈ F^×`, `t ∈ S(F)`, `t = e^Y` and
