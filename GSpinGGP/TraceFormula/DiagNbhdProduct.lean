@@ -230,7 +230,8 @@ proof of Prop 11.6.1, p. 250, `Ω_x = Ω'_x × (Ω''_x × Ω''_x)`), inside neig
 * `Ω' ⊆ G'_x(F)` contains `1`, is open, closed, `G'_x(F)`-invariant and compact modulo
   conjugation, and each of its points is conjugate into `N'`;
 * `Ω'' ⊆ T_x(F)` contains `x`, is open, closed, `T_x(F)`-invariant and compact modulo
-  conjugation, and each of its points is conjugate into `N''`;
+  conjugation, each of its points is conjugate into `N''`, and `‖N(t)‖ = ‖N(x)‖` on `Ω''`
+  (`N = detChar`; an auxiliary condition, used for closedness of `Ω_x`);
 * `Ω_x = centProdSet Ω' Ω''` is a `G`-good domain at `diag x` (`IsGoodDomain`) containing
   `diag x`, each of its points is `G_x(F)`-conjugate into `N`, and it is rigid modulo `A_G(F)`:
   `g y g⁻¹ = a z` with `y, z ∈ Ω_x`, `a ∈ A_G(F)` forces `g ∈ Z̃_G(diag x)`;
@@ -242,7 +243,7 @@ Printed in BP: openness and complete invariance of `Ω'`, `Ω''` (p. 250), and `
 `isClosed_conjSat`) is the non-archimedean form of complete invariance (BP §1.7, p. 31), which is
 why the structure needs `[IsUltrametricDist F]`.  `mem_centralizerModAG` and `isInvariantClopen`
 are auxiliary `A_G(F)`-equivariant clauses for `GSpin`, whose centre is not compact; the
-smallness clauses and compactness modulo conjugation are auxiliary;
+smallness clauses, `txNormAbs_right` and compactness modulo conjugation are auxiliary;
 `diag_mem` and `isOpen_conjSat` follow from the other fields. -/
 structure IsDiagProductDomain (N : Set ↥d.G) (N' : Set ↥(d.restrictFix x hx).G)
     (N'' : Set ↥(d.torusOf x)) (Ω' : Set ↥(d.restrictFix x hx).G) (Ω'' : Set ↥(d.torusOf x)) :
@@ -261,6 +262,7 @@ structure IsDiagProductDomain (N : Set ↥d.G) (N' : Set ↥(d.restrictFix x hx)
   exists_isCompact_right : ∃ K ⊆ Ω'', IsCompact K ∧
     ∀ t ∈ Ω'', ∃ s : ↥(d.torusOf x), ∃ k ∈ K, t = s * k * s⁻¹
   small_right : ∀ t ∈ Ω'', ∃ s : ↥(d.torusOf x), s * t * s⁻¹ ∈ N''
+  txNormAbs_right : ∀ t ∈ Ω'', txNormAbs t = txNormAbs (⟨x, d.self_mem_torusOf x⟩ : ↥(d.torusOf x))
   isGoodDomain : IsGoodDomain d.G d.lie (d.diag x) (d.centProdSet hx Ω' Ω'')
   diag_mem : d.diag x ∈ d.centProdSet hx Ω' Ω''
   small : ∀ y ∈ d.centProdSet hx Ω' Ω'', ∃ g : ↥d.G, g * d.diag x = d.diag x * g ∧ g * y * g⁻¹ ∈ N
@@ -429,7 +431,7 @@ theorem exists_isDiagProductDomain
     isClosed_conjSat_of_subset hgood₀ hGc₀ hPsub hgood.isClosed hgood.conj_mem
   refine ⟨Ω', Ω'', h1Ω', hΩ'o.preimage hι, hΩ'c.preimage hι, hΩ'inv',
     ⟨K', hK'sub, hK', fun z hz => ?_⟩, fun z hz => ?_, hxΩ'', hΩ₁o.preimage hjc,
-    hΩ₁c.preimage hjc, hΩ''inv, hK'', fun t ht => ?_, hgood,
+    hΩ₁c.preimage hjc, hΩ''inv, hK'', fun t ht => ?_, hν, hgood,
     ⟨(1, (xT, xT)), ⟨h1Ω', hxΩ'', hxΩ''⟩, hjx⟩, fun y hy => hsmall₀ y (hPsub hy),
     fun g a ha y hy z hz h => hrig₀ g a ha y (hPsub hy) z (hPsub hz) h, hsatO, hsatC, ?_⟩
   · obtain ⟨g, -, k, hk, e⟩ := hK'conj z hz

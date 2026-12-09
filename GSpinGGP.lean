@@ -50,6 +50,8 @@ import GSpinGGP.Foundations.GSpinExpAd
 import GSpinGGP.Foundations.OrbitChart
 import GSpinGGP.Foundations.ConjLocalSurj
 import GSpinGGP.Foundations.ClosedMulLocal
+import GSpinGGP.Foundations.GSpinConj
+import GSpinGGP.Foundations.ClopenFamily
 import GSpinGGP.Foundations.LieIdealSum
 import GSpinGGP.Foundations.ModuleTopologyPAdic
 import GSpinGGP.TraceFormula.JHatSelfDual
@@ -358,6 +360,7 @@ import GSpinGGP.GGP.FixDescent
 import GSpinGGP.GGP.SemisimpleNbhd
 import GSpinGGP.GGP.FixMulTorus
 import GSpinGGP.GGP.DiagCentralizer
+import GSpinGGP.GGP.DiagSignTransport
 import GSpinGGP.TraceFormula.DiagGoodNbhd
 import GSpinGGP.TraceFormula.GoodDomainSat
 import GSpinGGP.TraceFormula.TxHarmonic
@@ -425,6 +428,8 @@ import GSpinGGP.TraceFormula.DescentMGeom
 import GSpinGGP.TraceFormula.MGeomGluing
 import GSpinGGP.TraceFormula.DescentLimit
 import GSpinGGP.TraceFormula.DiagNbhdProduct
+import GSpinGGP.TraceFormula.DiagNbhdSign
+import GSpinGGP.TraceFormula.DiagNbhdSignCore
 import GSpinGGP.TraceFormula.DescentQC
 import GSpinGGP.TraceFormula.DescentLocalSpan
 import GSpinGGP.TraceFormula.GoodNhdNonEll
