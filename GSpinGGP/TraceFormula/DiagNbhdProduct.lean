@@ -3,6 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.TraceFormula.GoodDomainSat
+import GSpinGGP.TraceFormula.DiagGoodNbhd
 import GSpinGGP.TraceFormula.CentProdFn
 import GSpinGGP.TraceFormula.TxMeasure
 import GSpinGGP.TraceFormula.DescentLimit
@@ -64,18 +65,28 @@ def centProdKer (c : Fˣ × Fˣ) :
 
 variable {d}
 
+/-- `centProdKer c` lies in the kernel of `centProd`. -/
 theorem centProd_centProdKer (c : Fˣ × Fˣ) : d.centProd hx (d.centProdKer hx c) = 1 :=
   (d.centProd_eq_one_iff hx _ _).2 ⟨c.1, c.2, rfl, rfl, rfl⟩
 
+/-- Every element of the kernel of `centProd` is some `centProdKer c`. -/
 theorem exists_eq_centProdKer
     {k : ↥(d.restrictFix x hx).G × (↥(d.torusOf x) × ↥(d.torusOf x))}
     (hk : d.centProd hx k = 1) : ∃ c : Fˣ × Fˣ, k = d.centProdKer hx c := by
   obtain ⟨c₁, c₂, h1, h2, h3⟩ := (d.centProd_eq_one_iff hx k.1 k.2).1 hk
   exact ⟨(c₁, c₂), Prod.ext h1 (Prod.ext (Subtype.ext h2) (Subtype.ext h3))⟩
 
+/-- `centProdKer` is continuous. -/
+theorem continuous_centProdKer : Continuous (d.centProdKer hx) :=
+  (d.restrictFix x hx).continuous_scalarPair.prodMk
+    ((((continuous_scalarGSpin d.QW).comp (continuous_inv.comp _root_.continuous_fst)).subtype_mk
+        _).prodMk
+      (((continuous_scalarGSpin d.QW).comp (continuous_inv.comp _root_.continuous_snd)).subtype_mk
+        _))
 
 variable [IsUltrametricDist F]
 
+/-- `centProd(1, t, x) = (t, incl x)`. -/
 theorem centProd_one_torus (t : ↥(d.torusOf x)) :
     d.centProd hx (1, (t, ⟨x, d.self_mem_torusOf x⟩)) =
       d.pair ((t : ↥(GSpin d.QW)), d.incl x) := by
@@ -102,20 +113,15 @@ section Closed
 variable {F : Type} [NontriviallyNormedField F] [LocalField F] [IsUltrametricDist F]
 variable {d : GGPData F} {x : ↥(GSpin d.QW)} (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
 
-theorem continuous_centProdKer : Continuous (d.centProdKer hx) :=
-  (d.restrictFix x hx).continuous_scalarPair.prodMk
-    ((((continuous_scalarGSpin d.QW).comp (continuous_inv.comp _root_.continuous_fst)).subtype_mk
-        _).prodMk
-      (((continuous_scalarGSpin d.QW).comp (continuous_inv.comp _root_.continuous_snd)).subtype_mk
-        _))
-
 /-- `‖N(t)‖` for `t ∈ T_x(F)`, with `N = detChar` the norm of `C(W)` over `F`. -/
 def txNormAbs (t : ↥(d.torusOf x)) : ℝ := ‖((detChar d.QW (t : ↥(GSpin d.QW)) : Fˣ) : F)‖
 
 omit [IsUltrametricDist F] in
+/-- `‖N(t)‖ > 0`. -/
 theorem txNormAbs_pos (t : ↥(d.torusOf x)) : 0 < txNormAbs t :=
   norm_pos_iff.2 (Units.ne_zero _)
 
+/-- `‖N(t c)‖ = ‖N(t)‖ ‖c‖ⁿ`, `n = dim C(W)`. -/
 theorem txNormAbs_mul_txScalar (t : ↥(d.torusOf x)) (c : Fˣ) :
     txNormAbs (t * d.txScalar x c) =
       txNormAbs t * ‖(c : F)‖ ^ Module.finrank F (CliffordAlgebra d.QW) := by
@@ -124,11 +130,13 @@ theorem txNormAbs_mul_txScalar (t : ↥(d.torusOf x)) (c : Fˣ) :
     norm_pow]
 
 omit [IsUltrametricDist F] in
+/-- `‖N‖` is invariant under conjugation in `T_x(F)`. -/
 theorem txNormAbs_conj (s t : ↥(d.torusOf x)) : txNormAbs (s * t * s⁻¹) = txNormAbs t := by
   unfold txNormAbs
   rw [Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv, map_mul, map_mul, map_inv,
     mul_comm (detChar d.QW _), mul_inv_cancel_right]
 
+/-- `‖N‖` is continuous on `T_x(F)`. -/
 theorem continuous_txNormAbs : Continuous (txNormAbs : ↥(d.torusOf x) → ℝ) :=
   ((continuous_detChar d.QW).comp continuous_subtypeVal).norm
 
@@ -227,7 +235,15 @@ proof of Prop 11.6.1, p. 250, `Ω_x = Ω'_x × (Ω''_x × Ω''_x)`), inside neig
   `diag x`, each of its points is `G_x(F)`-conjugate into `N`, and it is rigid modulo `A_G(F)`:
   `g y g⁻¹ = a z` with `y, z ∈ Ω_x`, `a ∈ A_G(F)` forces `g ∈ Z̃_G(diag x)`;
 * `Ω_x^G` is open and closed in `G(F)`, and `A_G(F) Ω_x^G` is invariant, open and closed
-  (`IsInvariantClopen`). -/
+  (`IsInvariantClopen`).
+
+Printed in BP: openness and complete invariance of `Ω'`, `Ω''` (p. 250), and `G`-goodness of
+`Ω_x` (p. 63).  Closedness (`isClosed_left`, `isClosed_right`, the closedness in `IsGoodDomain`,
+`isClosed_conjSat`) is the non-archimedean form of complete invariance (BP §1.7, p. 31), which is
+why the structure needs `[IsUltrametricDist F]`.  `mem_centralizerModAG` and `isInvariantClopen`
+are auxiliary `A_G(F)`-equivariant clauses for `GSpin`, whose centre is not compact; the
+smallness clauses and compactness modulo conjugation are auxiliary;
+`diag_mem` and `isOpen_conjSat` follow from the other fields. -/
 structure IsDiagProductDomain (N : Set ↥d.G) (N' : Set ↥(d.restrictFix x hx).G)
     (N'' : Set ↥(d.torusOf x)) (Ω' : Set ↥(d.restrictFix x hx).G) (Ω'' : Set ↥(d.torusOf x)) :
     Prop where
@@ -267,7 +283,8 @@ are conjugate into `A' ∩ N'` (`exists_domain_conj_small`), and `Ω''` is the s
 `(t, incl x)` to `(s₁ t s₁⁻¹, incl x)`.  `Ω_x ⊆ Ω₀` is open in `G_x(F)` as `centProd` is open onto
 `G_x(F)`, closed by `isClosed_centProd_preimage_image`, hence `G`-good (`IsGoodDomain.mono`);
 `Ω_x^G` is open (`isOpen_conjSat_of_descentJac_ne_zero`) and closed
-(`isClosed_conjSat_of_subset`). -/
+(`isClosed_conjSat_of_subset`).  Non-archimedean `F` only; the domains come from the
+good-neighbourhood axiom `waldspurger_goodNbhd`. -/
 theorem exists_isDiagProductDomain
     (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
     {N : Set ↥d.G} (hN : N ∈ 𝓝 (d.diag x))
@@ -459,7 +476,8 @@ decomposition of BP Astérisque 418, proof of Prop 11.6.1, p. 250).  For `x` sem
 `W` not a hyperbolic plane there are a descent domain `(ω', U, Ω)` at `x` inside `(N, N')`
 (`IsDescentDomain`, from `exists_descentDomain`) with `Ω = A_G(F) Ω_x^G`, and a product good
 domain `Ω_x = centProdSet Ω' Ω''` (`IsDiagProductDomain`) inside `(M, M', M'')` with `Ω' ⊆ ω'` and
-`Ω'' ⊆ U`. -/
+`Ω'' ⊆ U`.  Non-archimedean `F` only; it rests on `waldspurger_goodNbhd` (through
+`exists_isDiagProductDomain` and `exists_isDescentDomain`). -/
 theorem exists_isDescentDomain_isDiagProductDomain
     (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
     (hW : ¬ IsHypPlane d.QW)
