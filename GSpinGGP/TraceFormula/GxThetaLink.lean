@@ -240,11 +240,75 @@ theorem not_isHypPlane_wtSpan_extBasis_zero
     rw [hA, bot_sup_eq] at hH
     exact h₂ hH
 
+omit [Fintype ι] in
+/-- **`GSpin(V₁)` maps the split centre into the extended split centre**: an element acting by
+`t(wtᵢ)` on `bᵢ` (`t 0 = 1`) acts by `t(wt)` on `j(b)` and trivially on `j(V₁)^⊥`. -/
+theorem map_mem_wtScalar_extBasis {g : GSpin Q₁} (hg : g ∈ wtScalar Q₁ b wt) :
+    GSpin.map j hj g ∈ wtScalar Q₂ (extBasis j hj b) (Sum.elim wt 0) := by
+  obtain ⟨t, ht0, ht⟩ := hg
+  refine ⟨t, ht0, fun k => ?_⟩
+  rcases k with i | k
+  · rw [extBasis_inl, specP_map_apply, ht, map_smul]; rfl
+  · have hu := extBasis_inr_mem j hj b k
+    rw [specP_map_apply_of_orth j hj g fun v => by
+      rw [polar_eq_two_mul_bform, bform_map_orth j hu, mul_zero]]
+    simp [ht0]
+
 end GradingExtend
+
+/-! ## 2. Compactness of `ι(S)\Γ` through compact sets meeting every coset -/
+
+namespace CosetSpace
+
+variable {S Γ : Type*} [Group S] [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup Γ]
+variable (ι : S →* Γ)
+
+open Pointwise in
+/-- **`Γ → ι(S)\Γ` is open**: the saturation of an open `U` is `⋃ₛ ι(s) U`. -/
+theorem isOpenMap_mk : IsOpenMap (mk ι) := by
+  intro U hU
+  change IsOpen (mk ι ⁻¹' (mk ι '' U))
+  have : mk ι ⁻¹' (mk ι '' U) = ⋃ s : S, (fun g => ι s * g) '' U := by
+    ext g
+    simp only [Set.mem_preimage, Set.mem_image, Set.mem_iUnion]
+    constructor
+    · rintro ⟨u, hu, he⟩
+      obtain ⟨s, hs⟩ := (rel_iff ι u g).1 ((mk_eq_mk_iff ι u g).1 he)
+      exact ⟨s, u, hu, hs.symm⟩
+    · rintro ⟨s, u, hu, rfl⟩
+      exact ⟨u, hu, (mk_eq_mk_iff ι _ _).2 ((rel_iff ι _ _).2 ⟨s, rfl⟩)⟩
+  rw [this]
+  exact isOpen_iUnion fun s => (Homeomorph.mulLeft (ι s)).isOpenMap U hU
+
+/-- **A compact set meeting every coset**, for `ι(S)\Γ` compact and `Γ` locally compact. -/
+theorem exists_isCompact_forall_eq_mul [LocallyCompactSpace Γ] [CompactSpace (CosetSpace ι)] :
+    ∃ C : Set Γ, IsCompact C ∧ ∀ γ : Γ, ∃ s : S, ∃ c ∈ C, γ = ι s * c := by
+  obtain ⟨C, hC, hcov⟩ := (isOpenMap_mk ι).exists_isCompact_subset_image isCompact_univ
+    (fun q _ => ⟨out ι q, mk_out ι q⟩)
+  refine ⟨C, hC, fun γ => ?_⟩
+  obtain ⟨c, hc, he⟩ := hcov (Set.mem_univ (mk ι γ))
+  obtain ⟨s, hs⟩ := (rel_iff ι c γ).1 ((mk_eq_mk_iff ι c γ).1 he)
+  exact ⟨s, c, hc, hs⟩
+
+omit [IsTopologicalGroup Γ] in
+/-- **`ι(S)\Γ` is compact if a compact set meets every coset.** -/
+theorem compactSpace_of_forall_eq_mul {C : Set Γ} (hC : IsCompact C)
+    (h : ∀ γ : Γ, ∃ s : S, ∃ c ∈ C, γ = ι s * c) : CompactSpace (CosetSpace ι) := by
+  refine ⟨?_⟩
+  have : (Set.univ : Set (CosetSpace ι)) = mk ι '' C := by
+    refine (Set.eq_univ_of_forall fun q => ?_).symm
+    induction q using CosetSpace.ind with
+    | h γ =>
+      obtain ⟨s, c, hc, rfl⟩ := h γ
+      exact ⟨c, hc, (mk_eq_mk_iff ι _ _).2 ((rel_iff ι _ _).2 ⟨s, rfl⟩)⟩
+  rw [this]
+  exact hC.image (continuous_mk ι)
+
+end CosetSpace
 
 namespace GGPData
 
-/-! ## 2. The extended Levi datum and the inclusions into its Levi subgroup -/
+/-! ## 3. The extended Levi datum and the inclusions into its Levi subgroup -/
 
 section Extend
 
@@ -374,9 +438,21 @@ theorem centProd_mem_extendFix_M {g' : ↥(d.restrictFix x hx).G} (hg' : g' ∈ 
   exact Subgroup.mul_mem _ (fixEmbed_mem_extendFix_M hg')
     (pair_incl_mem_extendFix_M t.1.property t.2.property)
 
+/-- **`fixEmbed(A_{M'}(F)) ⊆ A_M(F)`** for the extended datum. -/
+theorem fixEmbed_mem_AMF_extendFix {L' : (d.restrictFix x hx).ReducedLeviDatum}
+    {rW : ¬ IsHypPlane (d.QW.comp
+      (wtSpan (d.extBW hx L'.toFlagLeviDatum) (Sum.elim L'.wtW 0) 0).subtype)}
+    {rV : ¬ IsHypPlane (d.QV.comp
+      (wtSpan (d.extBV hx L'.toFlagLeviDatum) (Sum.elim L'.wtV 0) 0).subtype)}
+    {a : ↥(d.restrictFix x hx).G} (ha : a ∈ L'.AMF) :
+    d.fixEmbed hx a ∈ (d.extendFix hx L'.toFlagLeviDatum rW rV).AMF := by
+  rw [ReducedLeviDatum.mem_AMF_iff] at ha ⊢
+  rw [fst_fixEmbed, snd_fixEmbed]
+  exact ⟨map_mem_wtScalar_extBasis _ _ _ ha.1, map_mem_wtScalar_extBasis _ _ _ ha.2⟩
+
 end Extend
 
-/-! ## 3. `K_x = fixEmbed(K')` -/
+/-! ## 4. `K_x = fixEmbed(K')` -/
 
 section Kx
 
@@ -430,6 +506,145 @@ theorem isSpecialVia_gxIwasawaKOfFix (K' : (d.restrictFix x hx).GoodK L') (hK' :
   ⟨L', K', hK', map_fixEmbed_le_extendFix_M, le_rfl⟩
 
 end Kx
+
+/-! ## 4. Compactness of the centralizer at a read point -/
+
+section ReadCompact
+
+variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
+variable {d : GGPData F} {x : ↥(GSpin d.QW)}
+
+/-- `T_x(F) ≃ txAmb` is inducing (both carry the topology of `C(W)^×`). -/
+theorem isInducing_txAmbEquiv : Topology.IsInducing (d.txAmbEquiv x) := by
+  have h : (Topology.IsInducing.subtypeVal.comp Topology.IsInducing.subtypeVal :
+      Topology.IsInducing fun t : ↥(d.torusOf x) => ((t : ↥(GSpin d.QW)) :
+        (CliffordAlgebra d.QW)ˣ)) = _ := rfl
+  have hc : (fun t : ↥(d.torusOf x) => ((t : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ)) =
+      Subtype.val ∘ (d.txAmbEquiv x) := rfl
+  exact (Topology.IsInducing.of_comp_iff Topology.IsInducing.subtypeVal).1
+    (hc ▸ Topology.IsInducing.subtypeVal.comp Topology.IsInducing.subtypeVal)
+
+/-- **The centralizer of an elliptic regular `s ∈ T_x(F)` is compact modulo `F^×`**: there is a
+compact `C ⊆ T_x(F)` with every `t ∈ T_x(F)` commuting with `s` of the form `k c`, `k ∈ C`, `c` a
+scalar. -/
+theorem exists_isCompact_of_mem_txEllRegSet {s : ↥(d.torusOf x)} (hs : s ∈ d.txEllRegSet x) :
+    ∃ C : Set ↥(d.torusOf x), IsCompact C ∧ ∀ t : ↥(d.torusOf x), Commute t s →
+      ∃ k ∈ C, ∃ c : Fˣ, (t : ↥(GSpin d.QW)) = k * scalarGSpin d.QW c := by
+  set e := d.txAmbEquiv x
+  have : LocallyCompactSpace ↥(d.txAmb x) := by
+    have : IsClosed (d.txAmb x : Set (CliffordAlgebra d.QW)ˣ) := by
+      have h := (isClosed_GSpin d.QW).isClosedEmbedding_subtypeVal.isClosedMap _
+        (d.isClosed_torusOf x)
+      convert h using 1
+      exact Subgroup.coe_map _ _
+    exact this.locallyCompactSpace
+  obtain ⟨K, hK, hKs⟩ := exists_isCompact_subset_mul_of_isCompact_image_mk _ hs.2
+  refine ⟨e ⁻¹' K, (isInducing_txAmbEquiv.isCompact_preimage_iff (by simp)).2 hK,
+    fun t ht => ?_⟩
+  have hct : e t ∈ Subgroup.centralizer ({e s} : Set ↥(d.txAmb x)) :=
+    Subgroup.mem_centralizer_singleton_iff.2 (ht.map e)
+  obtain ⟨k, hk, n, hn, hkn⟩ := hKs _ hct
+  obtain ⟨m, hm, rfl⟩ := hn
+  obtain ⟨c, hc⟩ := Subgroup.mem_subgroupOf.1 hm
+  refine ⟨e.symm k, by simpa using hk, c, ?_⟩
+  have : t = e.symm k * m := by
+    apply e.injective
+    rw [map_mul, e.apply_symm_apply, hkn]
+    rfl
+  rw [this, Subgroup.coe_mul, ← hc]
+
+variable (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
+
+/-- **`L = extendFix L'` is `M(y)` at a read point** `y = centProd (g', s₁, s₂)` (`IsMx`), for
+`L'` with `L'.M = M(g')` in `G'_x` and `s₁`, `s₂` elliptic regular in `T_x`, `y` regular in `G`,
+given that `G_y(F)` is the image of `(G'_x)_{g'}(F) × (T_x)_{s₁}(F) × (T_x)_{s₂}(F)` (`hcent`).
+`y ∈ L.M` (`centProd_mem_extendFix_M`); `G_y(F)` is compact modulo `A_M(F)`: a compact set meeting
+every coset of `A_{M'}(F)` in `(G'_x)_{g'}(F)` (`IsMx` for `L'`) and of `F^×` in each
+`(T_x)_{sᵢ}(F)` (`exists_isCompact_of_mem_txEllRegSet`) maps to one meeting every coset of
+`A_M(F)`, since `fixEmbed(A_{M'}(F)) ⊆ A_M(F)` (`fixEmbed_mem_AMF_extendFix`) and the scalars of
+`T_x × T_x` map to the central scalars of `G`. -/
+theorem isMx_extendFix {L' : (d.restrictFix x hx).ReducedLeviDatum}
+    {rW : ¬ IsHypPlane (d.QW.comp
+      (wtSpan (d.extBW hx L'.toFlagLeviDatum) (Sum.elim L'.wtW 0) 0).subtype)}
+    {rV : ¬ IsHypPlane (d.QV.comp
+      (wtSpan (d.extBV hx L'.toFlagLeviDatum) (Sum.elim L'.wtV 0) 0).subtype)}
+    {g' : ↥(d.restrictFix x hx).G} (hL' : L'.IsMx g')
+    {s₁ s₂ : ↥(d.torusOf x)} (hs₁ : s₁ ∈ d.txEllRegSet x) (hs₂ : s₂ ∈ d.txEllRegSet x)
+    (hyreg : d.centProd hx (g', (s₁, s₂)) ∈ regularSet d.G d.lie)
+    (hcent : ∀ z ∈ d.centG (d.centProd hx (g', (s₁, s₂))),
+      ∃ h ∈ (d.restrictFix x hx).centG g', ∃ t₁ t₂ : ↥(d.torusOf x),
+        Commute t₁ s₁ ∧ Commute t₂ s₂ ∧ z = d.centProd hx (h, (t₁, t₂))) :
+    (d.extendFix hx L'.toFlagLeviDatum rW rV).IsMx (d.centProd hx (g', (s₁, s₂))) := by
+  set L := d.extendFix hx L'.toFlagLeviDatum rW rV
+  set y := d.centProd hx (g', (s₁, s₂))
+  refine ⟨hyreg, centProd_mem_extendFix_M hL'.mem _, ?_⟩
+  have := hL'.compact
+  have := (d.restrictFix x hx).locallyCompactSpace_centG g'
+  obtain ⟨C', hC', hC'cov⟩ := CosetSpace.exists_isCompact_forall_eq_mul (L'.AGx g').subtype
+  obtain ⟨C₁, hC₁, hC₁cov⟩ := exists_isCompact_of_mem_txEllRegSet hs₁
+  obtain ⟨C₂, hC₂, hC₂cov⟩ := exists_isCompact_of_mem_txEllRegSet hs₂
+  set D₁ := C₁ ∩ (Subgroup.centralizer {s₁} : Set ↥(d.torusOf x))
+  set D₂ := C₂ ∩ (Subgroup.centralizer {s₂} : Set ↥(d.torusOf x))
+  have hD₁ : IsCompact D₁ := hC₁.inter_right (Set.isClosed_centralizer _)
+  have hD₂ : IsCompact D₂ := hC₂.inter_right (Set.isClosed_centralizer _)
+  set f : ↥((d.restrictFix x hx).centG g') × (↥(d.torusOf x) × ↥(d.torusOf x)) → ↥d.G :=
+    fun p => d.centProd hx ((p.1 : ↥(d.restrictFix x hx).G), p.2)
+  have hf : Continuous f := (d.continuous_centProd hx).comp
+    ((continuous_subtypeVal.comp _root_.continuous_fst).prodMk _root_.continuous_snd)
+  set D := f '' (C' ×ˢ (D₁ ×ˢ D₂))
+  have hD : IsCompact D := (hC'.prod (hD₁.prod hD₂)).image hf
+  have hDΓ : IsCompact ((d.centG y).subtype ⁻¹' D) :=
+    (d.isClosedEmbedding_centG y).isCompact_preimage hD
+  refine CosetSpace.compactSpace_of_forall_eq_mul (L.AGx y).subtype hDΓ fun z => ?_
+  obtain ⟨h, hh, t₁, t₂, ht₁, ht₂, hz⟩ := hcent z z.property
+  obtain ⟨a', c', hc', hhc⟩ := hC'cov ⟨h, hh⟩
+  obtain ⟨k₁, hk₁, c₁, hkc₁⟩ := hC₁cov t₁ ht₁
+  obtain ⟨k₂, hk₂, c₂, hkc₂⟩ := hC₂cov t₂ ht₂
+  have et₁ : t₁ = d.txScalar x c₁ * k₁ :=
+    Subtype.ext (by rw [hkc₁, Subgroup.coe_mul, coe_txScalar, scalarGSpin_commute])
+  have et₂ : t₂ = d.txScalar x c₂ * k₂ :=
+    Subtype.ext (by rw [hkc₂, Subgroup.coe_mul, coe_txScalar, scalarGSpin_commute])
+  have eh : h = (((L'.AGx g').subtype a' : ↥((d.restrictFix x hx).centG g')) :
+      ↥(d.restrictFix x hx).G) * c' :=
+    by simpa using congrArg Subtype.val hhc
+  have hcom : ∀ (k t s : ↥(d.torusOf x)) (c : Fˣ), t = d.txScalar x c * k → Commute t s →
+      Commute k s := by
+    intro k t s c he hts
+    have hk : k = (d.txScalar x c)⁻¹ * t := by rw [he, inv_mul_cancel_left]
+    rw [hk]
+    refine Commute.mul_left (Commute.inv_left ?_) hts
+    exact Subtype.ext (scalarGSpin_commute _ _ _)
+  have hk₁s : Commute k₁ s₁ := hcom k₁ t₁ s₁ c₁ et₁ ht₁
+  have hk₂s : Commute k₂ s₂ := hcom k₂ t₂ s₂ c₂ et₂ ht₂
+  set cc := d.centProd hx (((c' : ↥((d.restrictFix x hx).centG g')) :
+    ↥(d.restrictFix x hx).G), (k₁, k₂))
+  set aa := d.centProd hx ((((L'.AGx g').subtype a' : ↥((d.restrictFix x hx).centG g')) :
+    ↥(d.restrictFix x hx).G), (d.txScalar x c₁, d.txScalar x c₂))
+  have hcc : cc ∈ d.centG y := by
+    refine Subgroup.mem_centralizer_singleton_iff.2 ?_
+    refine (Commute.map ?_ (d.centProd hx)).eq.symm
+    refine Prod.ext_iff.2 ⟨(Subgroup.mem_centralizer_singleton_iff.1 c'.property).symm,
+      Prod.ext_iff.2 ⟨hk₁s.eq.symm, hk₂s.eq.symm⟩⟩
+  have hz : (z : ↥d.G) = aa * cc := by
+    rw [hz, ← map_mul, eh, et₁, et₂]
+    rfl
+  have haa : aa ∈ d.centG y := by
+    have : aa = (z : ↥d.G) * cc⁻¹ := by rw [hz, mul_inv_cancel_right]
+    rw [this]
+    exact mul_mem z.property (inv_mem hcc)
+  have haaM : aa ∈ L.AMF := by
+    have e : aa = d.fixEmbed hx (((L'.AGx g').subtype a' : ↥((d.restrictFix x hx).centG g')) :
+        ↥(d.restrictFix x hx).G) * d.scalarPair c₁ c₂ := by
+      simp only [aa, centProd_apply, coe_txScalar, incl_scalarGSpin]
+      rfl
+    rw [e]
+    refine mul_mem (fixEmbed_mem_AMF_extendFix ((L'.mem_AGx).1 a'.property)) ?_
+    exact scalars_le_AMF _ (scalarPair_mem_scalars _ _ _)
+  refine ⟨⟨⟨aa, haa⟩, (L.mem_AGx).2 haaM⟩, ⟨cc, hcc⟩, ?_, Subtype.ext hz⟩
+  exact ⟨(c', (k₁, k₂)), ⟨hc', ⟨hk₁, Subgroup.mem_centralizer_singleton_iff.2 hk₁s⟩,
+    hk₂, Subgroup.mem_centralizer_singleton_iff.2 hk₂s⟩, rfl⟩
+
+end ReadCompact
 
 end GGPData
 
