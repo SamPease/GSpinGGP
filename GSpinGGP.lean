@@ -522,6 +522,7 @@ import GSpinGGP.Sanity.LocalAnalysisAudit
 import GSpinGGP.Sanity.StatementInvariance
 import GSpinGGP.Sanity.TxHarmonicAudit
 import GSpinGGP.Sanity.GxThetaBP
+import GSpinGGP.Sanity.GxScuspProdFn
 import GSpinGGP.TraceFormula.AGExpChart
 import GSpinGGP.TraceFormula.AGExpHaar
 import GSpinGGP.TraceFormula.ThetaExp
