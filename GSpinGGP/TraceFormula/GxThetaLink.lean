@@ -536,7 +536,7 @@ theorem isSpecialVia_gxIwasawaKOfFix (K' : (d.restrictFix x hx).GoodK L') (hK' :
 
 end Kx
 
-/-! ## 4. Compactness of the centralizer at a read point -/
+/-! ## 5. Compactness of the centralizer at a read point -/
 
 section ReadCompact
 
@@ -675,7 +675,7 @@ theorem isMx_extendFix {L' : (d.restrictFix x hx).ReducedLeviDatum}
 
 end ReadCompact
 
-/-! ## 5. The presentation at a read point -/
+/-! ## 6. The presentation at a read point -/
 
 section ReadPres
 
