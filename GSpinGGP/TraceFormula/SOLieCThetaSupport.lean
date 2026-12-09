@@ -259,16 +259,23 @@ theorem eq_zero_of_isNilpotent_of_commute_torusH {Y : L.EndW} (hY : Y ∈ L.soW)
   Module.End.eq_zero_of_isNilpotent_isSemisimple hMn
     (L.isSemisimple_of_commute_of_commute_torusH hY hss hcomm hM hMY hMker)
 
+/-- **Every element of `𝔱 = Lie(T_{Y₀})` is semisimple**, for semisimple `Y₀ ∈ so(W)` with
+commutative `T_{Y₀}`. -/
+theorem isSS_of_mem_lieTorusW_torusH {Y₀ : L.EndW} (hY₀ : Y₀ ∈ L.soW) (hss₀ : IsSS F Y₀)
+    (hcomm₀ : ∀ a ∈ L.torusH Y₀, ∀ b ∈ L.torusH Y₀, Commute a b) {Z : L.EndW}
+    (hZ : Z ∈ L.lieTorusW (L.torusH Y₀)) : IsSS F Z := by
+  obtain ⟨s, hs, -, -, hscomm⟩ := L.exists_cayley_mem_torusH hY₀
+  have hZs : Commute Z (s : L.EndW) := (hZ.2.1 s hs).symm
+  have hZY : Commute Z Y₀ := (hscomm Z).mp hZs
+  have hZker : ∀ w ∈ LinearMap.ker (L.asW Y₀), L.asW Z w = 0 := fun w hw =>
+    hZ.2.2 w (by rwa [L.fixedW_torusH hY₀])
+  exact L.isSS_of_commute_of_commute_torusH hY₀ hss₀ hcomm₀ hZ.1 hZY hZker
+
 /-- **Every element of `L.lieTorusW T.1` (`T : L.W1Torus`) is semisimple.** -/
 theorem isSS_of_mem_lieTorusW (T : L.W1Torus) {Z : L.EndW} (hZ : Z ∈ L.lieTorusW T.val) :
     IsSS F Z := by
   obtain ⟨_, Y₀, hY₀, rfl⟩ := T
-  obtain ⟨s, hs, -, -, hscomm⟩ := L.exists_cayley_mem_torusH hY₀.1
-  have hZs : Commute Z (s : L.EndW) := (hZ.2.1 s hs).symm
-  have hZY : Commute Z Y₀ := (hscomm Z).mp hZs
-  have hZker : ∀ w ∈ LinearMap.ker (L.asW Y₀), L.asW Z w = 0 := fun w hw =>
-    hZ.2.2 w (by rwa [L.fixedW_torusH hY₀.1])
-  exact L.isSS_of_commute_of_commute_torusH hY₀.1 hY₀.2.1 hY₀.2.2.1 hZ.1 hZY hZker
+  exact L.isSS_of_mem_lieTorusW_torusH hY₀.1 hY₀.2.1 hY₀.2.2.1 hZ
 
 end TorusSemisimple
 

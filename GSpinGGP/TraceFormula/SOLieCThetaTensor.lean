@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.CommutantSquarefree
 import GSpinGGP.GGP.RegularNilpotentConverse
+import GSpinGGP.Foundations.WittIndexBound
 import GSpinGGP.TraceFormula.SOLieCThetaSupport
 
 /-!
@@ -28,6 +29,15 @@ Waldspurger 2010 §7.3, §7.9, pp. 1213–1214, 1219):
   quasi-characters `θ_W` on `so(W)`, `θ_V` on `so(V)`,
   `L.cTheta ψ (L.pureTensorLie θ_W θ_V) (L.pair Y (L.extLie Y)) =
   L.cThetaW ψ θ_W Y * L.cFW ψ θ_V Y`.
+* `LuoDatum.cond4_of_nilReg_nonempty`, `LuoDatum.cTheta_eq_zero_of_not_cond4`: a regular
+  nilpotent of `so(W)_Y` (resp. `so(V)_{Y ⊕ 0}`) makes `ker Y` (resp. `V''(Y)`) quasi-split
+  (`isQuasiSplitQF_of_finrank_soCent_eq`); with the parity above this is condition (4) of
+  Waldspurger 2010 §7.3 (p. 1213, where the forward implication, (4) ⇒ `H''` resp. `G''` split,
+  is printed; the converse is proved here).  So where (4) fails, `𝔤_{(Y, Y ⊕ 0)}` has no regular
+  nilpotent orbit and `c_θ(Y, Y ⊕ 0) = 0` for every `θ`: `germLie` is `0` off `Nil_reg`, as in
+  Beuzart-Plessis (Astérisque 418, Prop. 4.5.1 2.(i), p. 96: if `G_X` is not quasi-split then
+  `c_θ(X) = 0`, since `Nil_reg(𝔤_X)` is empty).  This is the case of the tori of Luo's `𝒯`
+  (Luo §7.1, pp. 40–41) that are not in Waldspurger's `𝒯`.
 -/
 
 noncomputable section
@@ -48,12 +58,12 @@ variable {F : Type} [NontriviallyNormedField F] [PAdicField F] (L : LuoDatum F)
 
 section Parity
 
-private theorem mem_soW_iff_skew (Y : L.EndW) :
+theorem mem_soW_iff_skew (Y : L.EndW) :
     Y ∈ L.soW ↔ ∀ u w, bform L.QW (L.asW Y u) w = -bform L.QW u (L.asW Y w) := by
   rw [L.mem_soW_iff_isSkewAdjoint, LinearMap.isSkewAdjoint_iff]
   rfl
 
-private theorem mem_soV_iff_skew (X : L.EndV) :
+theorem mem_soV_iff_skew (X : L.EndV) :
     X ∈ L.soV ↔ ∀ u w, bform L.QV (L.asV X u) w = -bform L.QV u (L.asV X w) := by
   rw [L.mem_soV_iff_isSkewAdjoint, LinearMap.isSkewAdjoint_iff]
   rfl
@@ -716,6 +726,144 @@ theorem orbitChoice_unique {Y : L.EndW} (hY : Y ∈ L.soW) (hss : IsSS F Y)
 
 end OrbitUnique
 
+
+/-! ## Condition (4) and regular nilpotent orbits -/
+
+section Cond4
+
+/-- `W''(Y) = ker Y` is nondegenerate for semisimple `Y ∈ so(W)`. -/
+theorem isNondeg_ker_soW {Y : L.EndW} (hY : Y ∈ L.soW) (hss : IsSS F Y) :
+    IsNondeg (L.QW.comp (LinearMap.ker (L.asW Y)).subtype) :=
+  isNondeg_comp_subtype_of_isCompl (orthogonal_ker_eq_range_of_skew_isSemisimple L.nondeg
+    ((L.mem_soW_iff_skew Y).mp hY) (isSS_iff_isSemisimple.mp hss)).2
+
+/-- `V''(Y) = ker (Y ⊕ 0)` is nondegenerate for semisimple `Y ∈ so(W)`. -/
+theorem isNondeg_V2sub {Y : L.EndW} (hY : Y ∈ L.soW) (hss : IsSS F Y) :
+    IsNondeg (L.QV.comp (L.V2sub Y).subtype) := by
+  have h := isNondeg_comp_subtype_of_isCompl
+    (orthogonal_ker_eq_range_of_skew_isSemisimple L.isNondeg_QV
+      ((L.mem_soV_iff_skew _).mp (L.extLie_mem_soV hY))
+      (isSS_iff_isSemisimple.mp (L.isSS_extLie hss))).2
+  rwa [L.ker_extLie Y] at h
+
+/-- **A regular nilpotent orbit of `so(W)_Y` forces `ker Y` quasi-split**, for semisimple
+`Y ∈ so(W)` with commutative `T_Y`: a regular nilpotent `N` kills `(ker Y)^⊥`
+(`kill_orthogonal_ker_of_isNilpotent_soW`) and has minimal centralizer on `ker Y`
+(`finrank_soCent_ker_eq_of_forall_le_so`), so `isQuasiSplitQF_of_finrank_soCent_eq` applies. -/
+theorem isQuasiSplitQF_ker_of_mem_nilReg_soW {Y : L.EndW} (hY : Y ∈ L.soW) (hss : IsSS F Y)
+    (hcomm : ∀ a ∈ L.torusH Y, ∀ b ∈ L.torusH Y, Commute a b)
+    {O : NilOrbit (lieGrpCentralizer L.SOW Y) (lieCentralizer L.soW Y)} (hO : O ∈ NilReg _ _) :
+    IsQuasiSplitQF (L.QW.comp (LinearMap.ker (L.asW Y)).subtype) := by
+  obtain ⟨⟨N, hNmem, hNn⟩, rfl⟩ := Quotient.exists_rep O
+  have hregN : IsRegularNil (lieCentralizer L.soW Y) N :=
+    (mk_mem_nilReg_iff (L.conj_mem_soW_centralizer Y) ⟨N, hNmem, hNn⟩).mp hO
+  have hYsk := (L.mem_soW_iff_skew Y).mp hY
+  have hYss := isSS_iff_isSemisimple.mp hss
+  have hc := (orthogonal_ker_eq_range_of_skew_isSemisimple L.nondeg hYsk hYss).2
+  obtain ⟨hNso, hNY⟩ := mem_lieCentralizer.mp hNmem
+  have hNsk := (L.mem_soW_iff_skew N).mp hNso
+  have hNA : ∀ a ∈ LinearMap.ker (L.asW Y), L.asW N a ∈ LinearMap.ker (L.asW Y) :=
+    (mapsTo_ker_of_skew hYsk hNY.symm).2.2
+  have hNB := L.kill_orthogonal_ker_of_isNilpotent_soW hY hss hcomm hNmem hNn
+  have hdimN : finrank F ↥(soCent (L.QW.comp (LinearMap.ker (L.asW Y)).subtype)
+      ((L.asW N).restrict hNA)) = finrank F ↥(LinearMap.ker (L.asW Y)) / 2 := by
+    refine finrank_soCent_ker_eq_of_forall_le_so L.nondeg hYsk hYss hNsk hNY hNB
+      (fun M hMs hMY => ?_) hNA
+    have hMmem : L.ofW M ∈ lieCentralizer L.soW Y :=
+      mem_lieCentralizer.mpr ⟨(L.mem_soW_iff_skew (L.ofW M)).mpr hMs, hMY⟩
+    change finrank F ↥(soCent L.QW (L.asW Y) ⊓ soCent L.QW (L.asW N)) ≤
+      finrank F ↥(soCent L.QW (L.asW Y) ⊓ soCent L.QW (L.asW (L.ofW M)))
+    rw [← L.finrank_lieCentralizer_soW_eq Y N, ← L.finrank_lieCentralizer_soW_eq Y (L.ofW M),
+      hregN.2.2, lieRank]
+    exact ciInf_le (OrderBot.bddBelow _) (⟨L.ofW M, hMmem⟩ : ↥(lieCentralizer L.soW Y))
+  have hskew : ∀ u w, bform (L.QW.comp (LinearMap.ker (L.asW Y)).subtype)
+      ((L.asW N).restrict hNA u) w =
+      -bform (L.QW.comp (LinearMap.ker (L.asW Y)).subtype) u ((L.asW N).restrict hNA w) :=
+    fun u w => by
+      simp only [bform_comp_subtype, LinearMap.coe_restrict_apply]
+      exact hNsk _ _
+  exact isQuasiSplitQF_of_finrank_soCent_eq (isNondeg_comp_subtype_of_isCompl hc) hskew
+    (Module.End.isNilpotent.restrict hNA hNn) hdimN
+
+/-- **A regular nilpotent orbit of `so(V)_{Y ⊕ 0}` forces `V''(Y)` quasi-split**, for
+semisimple `Y ∈ so(W)` with commutative `T_Y` (as `isQuasiSplitQF_ker_of_mem_nilReg_soW`). -/
+theorem isQuasiSplitQF_V2sub_of_mem_nilReg_soV {Y : L.EndW} (hY : Y ∈ L.soW) (hss : IsSS F Y)
+    (hcomm : ∀ a ∈ L.torusH Y, ∀ b ∈ L.torusH Y, Commute a b)
+    {O : NilOrbit (lieGrpCentralizer L.SOV (L.extLie Y)) (lieCentralizer L.soV (L.extLie Y))}
+    (hO : O ∈ NilReg _ _) :
+    IsQuasiSplitQF (L.QV.comp (L.V2sub Y).subtype) := by
+  obtain ⟨⟨N, hNmem, hNn⟩, rfl⟩ := Quotient.exists_rep O
+  have hregN : IsRegularNil (lieCentralizer L.soV (L.extLie Y)) N :=
+    (mk_mem_nilReg_iff (L.conj_mem_soV_centralizer (L.extLie Y)) ⟨N, hNmem, hNn⟩).mp hO
+  have hYsk := (L.mem_soV_iff_skew (L.extLie Y)).mp (L.extLie_mem_soV hY)
+  have hYss := isSS_iff_isSemisimple.mp (L.isSS_extLie hss)
+  have hc := (orthogonal_ker_eq_range_of_skew_isSemisimple L.isNondeg_QV hYsk hYss).2
+  have hkerV : LinearMap.ker (L.asV (L.extLie Y)) = L.V2sub Y := L.ker_extLie Y
+  obtain ⟨hNso, hNY⟩ := mem_lieCentralizer.mp hNmem
+  have hNsk := (L.mem_soV_iff_skew N).mp hNso
+  have hNA : ∀ a ∈ LinearMap.ker (L.asV (L.extLie Y)),
+      L.asV N a ∈ LinearMap.ker (L.asV (L.extLie Y)) :=
+    (mapsTo_ker_of_skew hYsk hNY.symm).2.2
+  have hNB : ∀ b ∈ (bform L.QV).orthogonal (LinearMap.ker (L.asV (L.extLie Y))),
+      L.asV N b = 0 := by
+    rw [hkerV]; exact L.kill_orthogonal_V2sub_of_isNilpotent_soV hY hss hcomm hNmem hNn
+  have hdimN : finrank F ↥(soCent (L.QV.comp (LinearMap.ker (L.asV (L.extLie Y))).subtype)
+      ((L.asV N).restrict hNA)) = finrank F ↥(LinearMap.ker (L.asV (L.extLie Y))) / 2 := by
+    refine finrank_soCent_ker_eq_of_forall_le_so L.isNondeg_QV hYsk hYss hNsk hNY hNB
+      (fun M hMs hMY => ?_) hNA
+    have hMmem : L.ofV M ∈ lieCentralizer L.soV (L.extLie Y) :=
+      mem_lieCentralizer.mpr ⟨(L.mem_soV_iff_skew (L.ofV M)).mpr hMs, hMY⟩
+    change finrank F ↥(soCent L.QV (L.asV (L.extLie Y)) ⊓ soCent L.QV (L.asV N)) ≤
+      finrank F ↥(soCent L.QV (L.asV (L.extLie Y)) ⊓ soCent L.QV (L.asV (L.ofV M)))
+    rw [← L.finrank_lieCentralizer_soV_eq (L.extLie Y) N,
+      ← L.finrank_lieCentralizer_soV_eq (L.extLie Y) (L.ofV M), hregN.2.2, lieRank]
+    exact ciInf_le (OrderBot.bddBelow _) (⟨L.ofV M, hMmem⟩ : ↥(lieCentralizer L.soV (L.extLie Y)))
+  have hskew : ∀ u w, bform (L.QV.comp (LinearMap.ker (L.asV (L.extLie Y))).subtype)
+      ((L.asV N).restrict hNA u) w =
+      -bform (L.QV.comp (LinearMap.ker (L.asV (L.extLie Y))).subtype) u
+        ((L.asV N).restrict hNA w) :=
+    fun u w => by
+      simp only [bform_comp_subtype, LinearMap.coe_restrict_apply]
+      exact hNsk _ _
+  have h := isQuasiSplitQF_of_finrank_soCent_eq (isNondeg_comp_subtype_of_isCompl hc) hskew
+    (Module.End.isNilpotent.restrict hNA hNn) hdimN
+  rwa [hkerV] at h
+
+/-- `d_an(U) = 1` for an odd-dimensional quasi-split subspace. -/
+private theorem anisoDim_eq_one_of {n w : ℕ} (hodd : ¬ Even n) (hle : n ≤ 2 * w + 2)
+    (hw : 2 * w ≤ n) : n - 2 * w = 1 := by
+  rcases Nat.even_or_odd n with he | ⟨k, hk⟩
+  · exact absurd he hodd
+  · omega
+
+/-- **Condition (4) holds wherever the regular nilpotent orbits exist** (condition (4) of
+Waldspurger 2010 §7.3, p. 1213, where the forward implication is printed; this converse is proved
+here): for semisimple `Y ∈ so(W)` with commutative `T_Y`, if `so(W)_Y` and `so(V)_{Y ⊕ 0}` both
+have a regular nilpotent orbit, then `d_an(W''(Y)) = 1` (`d` even) resp. `d_an(V''(Y)) = 1`
+(`d` odd): the relevant space is quasi-split
+(`isQuasiSplitQF_ker_of_mem_nilReg_soW`, `isQuasiSplitQF_V2sub_of_mem_nilReg_soV`) and of odd
+dimension (`even_finrank_ker_iff`, `even_finrank_V2sub_iff`). -/
+theorem cond4_of_nilReg_nonempty {Y : L.EndW} (hY : Y ∈ L.soW) (hss : IsSS F Y)
+    (hcomm : ∀ a ∈ L.torusH Y, ∀ b ∈ L.torusH Y, Commute a b)
+    (hW : (NilReg (lieGrpCentralizer L.SOW Y) (lieCentralizer L.soW Y)).Nonempty)
+    (hV : (NilReg (lieGrpCentralizer L.SOV (L.extLie Y))
+      (lieCentralizer L.soV (L.extLie Y))).Nonempty) :
+    L.Cond4 Y := by
+  unfold Cond4
+  split_ifs with he
+  · obtain ⟨O, hO⟩ := hW
+    have hq := L.isQuasiSplitQF_ker_of_mem_nilReg_soW hY hss hcomm hO
+    have hodd : ¬ Even (finrank F ↥(LinearMap.ker (L.asW Y))) :=
+      fun h => (L.even_finrank_ker_iff hY hss).mp h he
+    exact anisoDim_eq_one_of hodd hq (two_mul_wittIndex_le_finrank (L.isNondeg_ker_soW hY hss))
+  · obtain ⟨O, hO⟩ := hV
+    have hq := L.isQuasiSplitQF_V2sub_of_mem_nilReg_soV hY hss hcomm hO
+    have hodd : ¬ Even (finrank F ↥(L.V2sub Y)) :=
+      fun h => he ((L.even_finrank_V2sub_iff hY hss).mp h)
+    exact anisoDim_eq_one_of hodd hq (two_mul_wittIndex_le_finrank (L.isNondeg_V2sub hY hss))
+
+end Cond4
+
 /-! ## `cTheta` of a pure tensor `θ_W ⊗ θ_V` -/
 
 section TensorCTheta
@@ -971,12 +1119,11 @@ theorem cTheta_pureTensorLie (hW : ¬ IsHypPlane L.QW) (hV : ¬ IsHypPlane L.QV)
   L.cTheta_pureTensorLie_of_commute_torusH ψ hW hV θW θV hY.1 hY.2.1 hY.2.2.1
     (hθW.2 ⟨Y, hY.1⟩ hY.2.1) (hθV.2 ⟨L.extLie Y, L.extLie_mem_soV hY.1⟩ (L.isSS_extLie hY.2.1))
 
-/-- **`T_Y = torusH Y` is commutative for `Y ∈ 𝔱_♮(F)`** (`T : L.W1Torus`): `Y` is semisimple
-(`isSS_of_mem_lieTorusW`), `W = ker Y ⊕ range Y`, elements of `T_Y` act as `1` on `ker Y`, and on
-`range Y` the characteristic polynomial of `Y` is squarefree (`commute_of_squarefree_charpoly`). -/
-theorem commute_torusH_of_isNatW (T : L.W1Torus) {Y : L.EndW} (hY : L.IsNatW T.val Y) :
-    ∀ a ∈ L.torusH Y, ∀ b ∈ L.torusH Y, Commute a b := by
-  have hss : IsSS F Y := L.isSS_of_mem_lieTorusW T hY.1
+/-- **`T_Y = torusH Y` is commutative for semisimple `Y ∈ 𝔱_♮(F)`**: `W = ker Y ⊕ range Y`,
+elements of `T_Y` act as `1` on `ker Y`, and on `range Y` the characteristic polynomial of `Y` is
+squarefree (`commute_of_squarefree_charpoly`). -/
+theorem commute_torusH_of_isSS_of_isNatW {T : Subgroup L.EndWˣ} {Y : L.EndW} (hss : IsSS F Y)
+    (hY : L.IsNatW T Y) : ∀ a ∈ L.torusH Y, ∀ b ∈ L.torusH Y, Commute a b := by
   have hYss : (L.asW Y).IsSemisimple := isSS_iff_isSemisimple.mp hss
   have hc := isCompl_ker_range_of_isSemisimple hYss
   intro a ha b hb
@@ -1007,6 +1154,11 @@ theorem commute_torusH_of_isNatW (T : L.W1Torus) {Y : L.EndW} (hY : L.IsNatW T.v
     L.asW (b : L.EndW) (L.asW (a : L.EndW) (k + r))
   simp only [map_add, hak, hbk, hcommr]
 
+/-- `commute_torusH_of_isSS_of_isNatW` for a torus of `𝒯`. -/
+theorem commute_torusH_of_isNatW (T : L.W1Torus) {Y : L.EndW} (hY : L.IsNatW T.val Y) :
+    ∀ a ∈ L.torusH Y, ∀ b ∈ L.torusH Y, Commute a b :=
+  L.commute_torusH_of_isSS_of_isNatW (L.isSS_of_mem_lieTorusW T hY.1) hY
+
 /-- **`cTheta` of a pure tensor `θ_W ⊗ θ_V` at `Y ∈ 𝔱_♮(F)`** (`T : L.W1Torus`), for
 quasi-characters `θ_W` on `so(W)` and `θ_V` on `so(V)` (neither `W` nor `V` a hyperbolic plane);
 see `cTheta_pureTensorLie` for the sources of the orbit choices. -/
@@ -1021,6 +1173,25 @@ theorem cTheta_pureTensorLie_of_isNatW (hW : ¬ IsHypPlane L.QW) (hV : ¬ IsHypP
     (L.isSS_of_mem_lieTorusW T hY.1) (L.commute_torusH_of_isNatW T hY)
     (hθW.2 ⟨Y, hY.1.1⟩ (L.isSS_of_mem_lieTorusW T hY.1))
     (hθV.2 ⟨L.extLie Y, L.extLie_mem_soV hY.1.1⟩ (L.isSS_extLie (L.isSS_of_mem_lieTorusW T hY.1)))
+
+/-- **`c_θ` vanishes where condition (4) fails**: for semisimple `Y ∈ so(W)` with commutative
+`T_Y` failing condition (4) of Waldspurger 2010 §7.3 (p. 1213), `𝔤_X`, `X = (Y, Y ⊕ 0)`, has no
+regular nilpotent orbit (`cond4_of_nilReg_nonempty`, `nilOrbitSum_mem_nilReg_iff`), so the germ at
+the orbit chosen by `orbitChoice` is `0`, for every `θ`: `germLie` is `0` off `Nil_reg`
+(Beuzart-Plessis, Astérisque 418, Prop. 4.5.1 2.(i), p. 96: "if `G_X` is not quasi-split then
+`c_θ(X) = 0`", proved there by `Nil_reg(𝔤_X) = ∅`).  This is the case of the tori of Luo's `𝒯`
+(Luo §7.1, pp. 40–41) that are not in Waldspurger's `𝒯`. -/
+theorem cTheta_eq_zero_of_not_cond4 (θ : ↥L.lie → ℂ) {Y : L.EndW} (hY : Y ∈ L.soW)
+    (hss : IsSS F Y) (hcomm : ∀ a ∈ L.torusH Y, ∀ b ∈ L.torusH Y, Commute a b)
+    (h4 : ¬ L.Cond4 Y) :
+    L.cTheta ψ θ (L.pair (L.asW Y) (L.extLie (L.asW Y))) = 0 := by
+  have hreg : ∀ O : NilOrbit (lieGrpCentralizer L.Gbar (L.pair (L.asW Y) (L.extLie (L.asW Y))))
+      (lieCentralizer L.lie (L.pair (L.asW Y) (L.extLie (L.asW Y)))), O ∉ NilReg _ _ := by
+    intro O hO
+    obtain ⟨P, rfl⟩ := (L.nilOrbitSum _).surjective O
+    have h := (L.nilOrbitSum_mem_nilReg_iff _ P).mp hO
+    exact h4 (L.cond4_of_nilReg_nonempty hY hss hcomm ⟨P.1, h.1⟩ ⟨P.2, h.2⟩)
+  exact germLie_eq_zero_of_not_mem_nilReg ψ (hreg _)
 
 end TensorCTheta
 
