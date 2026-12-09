@@ -12,16 +12,12 @@ import GSpinGGP.Foundations.DescentJacobianRestrict
   traceless, `n Y n⁻¹ − Y ∈ 𝔫_F` (`Ad n` is trivial on `𝔭_F / 𝔫_F`).
 * `lieHZero`: `𝔥⁰ = so(W) ⊕ 𝔫 = Lie(H/A_{G,H})` (`lieH0`) is a Lie subalgebra of
   `C(W) × C(V)`; `conj_mem_lieH0`: it is stable under `Ad h`, `h ∈ H(F)`.
-* `lieH`: `𝔥 = 𝔥⁰ ⊕ F·(1, 1) = Lie(H)` as a Lie subalgebra, `𝔥 ⊆ 𝔤`, `Ad(H(F))`-stable
-  (`conjAd_mem_lieH`), with `𝔥⁰ ∩ F·(1, 1) = 0` (`disjoint_lieH0_span_one`).
 * For the descent domain `Ω = A_{G,H}(F) · (Ω_x ∩ H(F))` (`descentDomainH`) of a `G`-good
   `Ω_x` at `diag x`:
   - `descentJac_lie_ne_zero_of_mem_descentDomainH`: `η^G_{diag x}(y) ≠ 0` for `y ∈ Ω`;
   - `descentJac_lieHZero_ne_zero_of_mem_descentDomainH`: `η^{H̄}_{x̄}(y) ≠ 0` for `y ∈ Ω`, with
     `η^{H̄}_{x̄}(y) = |det(1 − Ad y)|_{𝔥⁰/𝔥⁰_x}|`: the inclusion `𝔥⁰/𝔥⁰_x → 𝔤/𝔤_x` is injective and
     `Ad y`-equivariant (`descentJac_ne_zero_of_le`);
-  - `descentJac_lieH_ne_zero_iff`, `descentJac_lieH_ne_zero_of_mem_descentDomainH`: the same for
-    `𝔥` in place of `𝔥⁰` (the central direction lies in every centralizer);
   - `descentJac_gspin_ne_zero_of_mem_descentDomainH`: `η^{GSpin(W)}_x(y_W) ≠ 0` for `y ∈ Ω`, the
     Jacobian of the image of `Ω` in the reductive quotient `GSpin(W)` of `H`, from
     `η^G_{diag x}(y) ≠ 0` applied to the elements `(Y, 0)`, `Y ∈ gspin(W)`, of `𝔤`.
@@ -80,7 +76,7 @@ section Lie
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F] (d : GGPData F)
 
 /-- The image of `X ∈ gspin(W)` in `C(V)` preserves the flag `Z_•` (it kills `Z = Wᗮ`). -/
-theorem map_inl_mem_flagStabLie {X : CliffordAlgebra d.QW} (hX : X ∈ gspin d.QW) :
+private theorem map_inl_mem_flagStabLie {X : CliffordAlgebra d.QW} (hX : X ∈ gspin d.QW) :
     CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ) X ∈ flagStabLie d.QV d.flag := by
   rw [mem_flagStabLie_iff_sub]
   refine ⟨map_mem_gspin_of_isNondeg _ d.nondeg hX, fun i v hv => ?_⟩
@@ -194,63 +190,6 @@ theorem conjAd_mem_lieHZero (h : ↥d.H) :
     ∀ X ∈ d.lieHZero.toSubmodule, conjAd F (d.hUnit h) X ∈ d.lieHZero.toSubmodule :=
   fun _ hX => d.conj_mem_lieH0 h hX
 
-/-- **`𝔥 = 𝔥⁰ ⊕ F·(1, 1)`**, the Lie algebra of `H` (`𝔥⁰ = Lie(H/A_{G,H})`, `lieH0`, and
-`F·(1, 1) = Lie(A_{G,H})`), as a Lie subalgebra of `C(W) × C(V)`: `(1, 1)` is central, so
-`[X + a, Y + b] = [X, Y]`. -/
-def lieH : LieSubalgebra F d.ambient :=
-  { d.lieH0 ⊔ Submodule.span F {(1 : d.ambient)} with
-    lie_mem' := fun {X Y} hX hY => by
-      obtain ⟨X0, hX0, X1, hX1, rfl⟩ := Submodule.mem_sup.1 hX
-      obtain ⟨Y0, hY0, Y1, hY1, rfl⟩ := Submodule.mem_sup.1 hY
-      obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 hX1
-      obtain ⟨b, rfl⟩ := Submodule.mem_span_singleton.1 hY1
-      have h1 : ∀ z : d.ambient, ⁅z, (1 : d.ambient)⁆ = 0 := fun z => by
-        rw [Ring.lie_def, mul_one, one_mul, sub_self]
-      have h1' : ∀ z : d.ambient, ⁅(1 : d.ambient), z⁆ = 0 := fun z => by
-        rw [Ring.lie_def, mul_one, one_mul, sub_self]
-      have e : ⁅X0 + a • (1 : d.ambient), Y0 + b • (1 : d.ambient)⁆ = ⁅X0, Y0⁆ := by
-        simp only [add_lie, lie_add, lie_smul, smul_lie, h1, h1', smul_zero, add_zero]
-      rw [e]
-      exact Submodule.mem_sup_left (d.lieHZero.lie_mem hX0 hY0) }
-
-@[simp] theorem lieH_toSubmodule :
-    d.lieH.toSubmodule = d.lieH0 ⊔ Submodule.span F {(1 : d.ambient)} := rfl
-
-theorem mem_lieH {X : d.ambient} :
-    X ∈ d.lieH ↔ X ∈ d.lieH0 ⊔ Submodule.span F {(1 : d.ambient)} := Iff.rfl
-
-theorem lieHZero_le_lieH : d.lieHZero ≤ d.lieH :=
-  fun _ hX => Submodule.mem_sup_left (show _ ∈ d.lieH0 from hX)
-
-/-- `𝔥 ⊆ 𝔤`. -/
-theorem lieH_le_lie : d.lieH ≤ d.lie := by
-  intro X hX
-  obtain ⟨X0, hX0, X1, hX1, rfl⟩ := Submodule.mem_sup.1 (d.mem_lieH.1 hX)
-  obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 hX1
-  have h1 : (1 : d.ambient) ∈ d.lie := ⟨one_mem_gspin _, one_mem_gspin _⟩
-  exact d.lie.add_mem (d.lieHZero_le_lie hX0) (d.lie.smul_mem a h1)
-
-/-- `𝔥⁰ ∩ F·(1, 1) = 0`. -/
-theorem disjoint_lieH0_span_one :
-    Disjoint d.lieH0 (Submodule.span F {(1 : d.ambient)}) := by
-  rw [Submodule.disjoint_def]
-  intro X hX hX1
-  obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 hX1
-  have ha : algebraMap F d.ambient a ∈ d.lie0 := by
-    rw [Algebra.algebraMap_eq_smul_one]; exact d.lieH0_le_lie0 hX
-  have : a = 0 := eq_zero_of_algebraMap_mem_soSub (Q := d.QW) ha.1
-  rw [this, zero_smul]
-
-/-- **`𝔥` is `Ad(H(F))`-stable** (`conj_mem_lieH0`; `Ad h` fixes `(1, 1)`). -/
-theorem conjAd_mem_lieH (h : ↥d.H) :
-    ∀ X ∈ d.lieH.toSubmodule, conjAd F (d.hUnit h) X ∈ d.lieH.toSubmodule := by
-  intro X hX
-  obtain ⟨X0, hX0, X1, hX1, rfl⟩ := Submodule.mem_sup.1 hX
-  obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 hX1
-  rw [map_add, map_smul, map_one]
-  exact Submodule.add_mem_sup (d.conjAd_mem_lieHZero h X0 hX0)
-    (Submodule.smul_mem _ a (Submodule.mem_span_singleton_self _))
-
 /-- The scalar `(t, t)` of `A_{G,H}(F)` is central in `C(W) × C(V)`. -/
 theorem diag_scalarGSpin_commute (t : Fˣ) (a : d.ambient) :
     (((d.diag (scalarGSpin d.QW t) : ↥d.G) : d.ambientˣ) : d.ambient) * a =
@@ -320,41 +259,6 @@ theorem descentJac_gspin_ne_zero_of_mem_descentDomainH {Ωx : Set ↥d.G}
     descentJac (gspin d.QW) (x : (CliffordAlgebra d.QW)ˣ)
       (d.fst (y : ↥d.G) : (CliffordAlgebra d.QW)ˣ) ≠ 0 :=
   descentJac_gspin_fst_ne_zero (descentJac_lie_ne_zero_of_mem_descentDomainH hη hy)
-
-/-- **`η^{H}_{x}(y) ≠ 0 ↔ η^{H̄}_{x̄}(y) ≠ 0`** for `y ∈ H(F)`: the central direction
-`F·(1, 1)` lies in every centralizer and is fixed by `Ad y`, so `1 − Ad y` is injective on
-`𝔥/𝔥_x` iff it is on `𝔥⁰/𝔥⁰_x`. -/
-theorem descentJac_lieH_ne_zero_iff (y : ↥d.H) :
-    descentJac d.lieH (d.hUnit (d.diagH x)) (d.hUnit y) ≠ 0 ↔
-      descentJac d.lieHZero (d.hUnit (d.diagH x)) (d.hUnit y) ≠ 0 := by
-  constructor
-  · intro h0
-    obtain ⟨-, hxy⟩ := descentJac_ne_zero_imp h0
-    rw [descentJac_ne_zero_iff (d.conjAd_mem_lieH y) hxy] at h0
-    rw [descentJac_ne_zero_iff (d.conjAd_mem_lieHZero y) hxy]
-    exact fun Y hY => h0 Y (d.lieHZero_le_lieH hY)
-  · intro h0
-    obtain ⟨-, hxy⟩ := descentJac_ne_zero_imp h0
-    rw [descentJac_ne_zero_iff (d.conjAd_mem_lieHZero y) hxy] at h0
-    rw [descentJac_ne_zero_iff (d.conjAd_mem_lieH y) hxy]
-    intro Y hY hc
-    obtain ⟨Y0, hY0, Y1, hY1, rfl⟩ := Submodule.mem_sup.1 (d.mem_lieH.1 hY)
-    obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 hY1
-    set u : d.ambientˣ := d.hUnit y
-    have e : Y0 + a • (1 : d.ambient) - (u : d.ambient) * (Y0 + a • 1) * ((u⁻¹ : d.ambientˣ) :
-        d.ambient) = Y0 - (u : d.ambient) * Y0 * ((u⁻¹ : d.ambientˣ) : d.ambient) := by
-      rw [mul_add, add_mul, mul_smul_comm, smul_mul_assoc, mul_one, Units.mul_inv]
-      abel
-    rw [e] at hc
-    rw [mul_add, add_mul, h0 Y0 hY0 hc, mul_smul_comm, smul_mul_assoc, mul_one, one_mul]
-
-/-- **`η^H_x(y) ≠ 0` on the descent domain** (`descentJac_lieHZero_ne_zero_of_mem_descentDomainH`
-and `descentJac_lieH_ne_zero_iff`). -/
-theorem descentJac_lieH_ne_zero_of_mem_descentDomainH {Ωx : Set ↥d.G}
-    (hη : ∀ z ∈ Ωx, descentJac d.lie ((d.diag x : ↥d.G) : d.ambientˣ) (z : d.ambientˣ) ≠ 0)
-    {y : ↥d.H} (hy : y ∈ d.descentDomainH Ωx) :
-    descentJac d.lieH (d.hUnit (d.diagH x)) (d.hUnit y) ≠ 0 :=
-  (descentJac_lieH_ne_zero_iff y).2 (descentJac_lieHZero_ne_zero_of_mem_descentDomainH hη hy)
 
 end Lie
 
