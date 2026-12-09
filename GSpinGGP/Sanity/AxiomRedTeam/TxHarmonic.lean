@@ -24,9 +24,9 @@ The three axioms of `Literature/TxHarmonic.lean`, on the centralizer `T_x = toru
 * **`waldspurger2010_lift_tx_ell`, (V) for `b = 0` on every datum and every `x`**
   (`waldspurger2010_lift_tx_ell_check_zero`): the `T_x(F)`-saturation of `ω₀ ∩ 𝔱_x` satisfies the
   three conditions on `ω`, and `f = 0` lifts `b = 0`.
-* **Automation probe** (`automation_probe`): the three axioms applied at `x = 1` on the toy datum,
-  with all hypotheses discharged and the conclusions destructured and specialized; `grind` and
-  `simp_all` do not prove `False`.
+* **Automation probes** (`automation_probe_kernel`, `automation_probe_lift`): the axioms applied at
+  `x = 1` on the toy datum, with all hypotheses discharged and the conclusions destructured and
+  specialized; `simp_all` does not prove `False`, and would with one planted false fact.
 
 Not covered: `T_x` nonabelian or with `T_x(F)/F^×` not a point (where the content of all three
 axioms lies: elliptic maximal tori other than `T_x`, nonzero nilpotent orbits of `𝔱_x`, proper
@@ -66,7 +66,7 @@ theorem scalarsIn_torusOf_one_eq_top (d : GGPData F) : d.scalarsIn (d.torusOf 1)
   refine eq_top_iff.2 fun t _ => ?_
   have : (t : ↥(GSpin d.QW)) ∈ (scalarGSpin d.QW).range := by
     rw [← ker_specP d.nondeg]
-    exact (mem_torusOf_one_iff _).1 t.2
+    exact (mem_torusOf_one_iff _).1 t.property
   obtain ⟨c, hc⟩ := this
   exact Subgroup.mem_subgroupOf.mpr ⟨c, hc⟩
 
@@ -86,7 +86,7 @@ theorem one_mem_txEllRegSet_one (d : GGPData F) : (1 : ↥(d.torusOf 1)) ∈ d.t
       rw [LinearMap.mulLeft_one]
       exact Module.End.isSemisimple_id
     · rw [LieSubalgebra.coe_bracket, Ring.lie_def,
-        commute_of_mem_lieTx_one d (mem_lieCentralizer.1 X.2).1, sub_self]
+        commute_of_mem_lieTx_one d (mem_lieCentralizer.1 X.property).1, sub_self]
       rfl
   · have : Subsingleton (↥(d.txAmb 1) ⧸ d.txAmbScalars 1) := by
       rw [txAmbScalars_one_eq_top]
@@ -128,7 +128,8 @@ theorem bp_thm_5_5_1_iv_tx_ell_check_zero (d : GGPData F) (x : ↥(GSpin d.QW))
   dsimp only
   simp only [txEllIntegrand_zero_left, txExt_zero, Pi.zero_apply, zero_mul, norm_zero,
     integral_zero, mul_zero]
-  exact ⟨fun _ _ => integrable_zero _ _ _, fun _ => integrable_zero _ _ _, summable_zero, tsum_zero.symm⟩
+  exact ⟨fun _ _ => integrable_zero _ _ _, fun _ => integrable_zero _ _ _, summable_zero,
+    tsum_zero.symm⟩
 
 /-! ## `waldspurger2010_lift_tx_ell` at `b = 0` -/
 
@@ -139,7 +140,7 @@ theorem conj_mem_lieTx (d : GGPData F) (x : ↥(GSpin d.QW)) (t : ↥(d.torusOf 
       ((((t : ↥(GSpin d.QW))⁻¹ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) :
         CliffordAlgebra d.QW) ∈ d.lieTx x := by
   obtain ⟨h0, h1, h2⟩ := hY
-  obtain ⟨htx, htW⟩ := Subgroup.mem_inf.1 t.2
+  obtain ⟨htx, htW⟩ := Subgroup.mem_inf.1 t.property
   set a : (CliffordAlgebra d.QW)ˣ := ((t : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) with ha
   have hinv : ((((t : ↥(GSpin d.QW))⁻¹ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) :
       CliffordAlgebra d.QW) = ((a⁻¹ : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) := rfl
@@ -202,7 +203,7 @@ theorem waldspurger2010_lift_tx_ell_check_zero (d : GGPData F) (x : ↥(GSpin d.
   · have hc : Continuous (Subtype.val : ↥(d.lieTx x) → CliffordAlgebra d.QW) :=
       continuous_subtypeVal
     filter_upwards [hc.continuousAt.preimage_mem_nhds (by simpa using hω₀)] with Y hY
-    exact ⟨Y.2, 1, by simpa [hu] using hY⟩
+    exact ⟨Y.property, 1, by simpa [hu] using hY⟩
   · rintro t Y ⟨hY, s, hs⟩
     refine ⟨conj_mem_lieTx d x t hY, s * t⁻¹, ?_⟩
     simp only [hu, Subgroup.coe_mul, InvMemClass.coe_inv, mul_inv_rev, inv_inv,
@@ -212,28 +213,53 @@ theorem waldspurger2010_lift_tx_ell_check_zero (d : GGPData F) (x : ↥(GSpin d.
   · exact fun Y hY => hY
   · exact ⟨0, zero_mem _, isTxStronglyCuspidal_zero, fun _ _ _ _ _ => txThetaEll_zero _⟩
 
-/-! ## Automation probe -/
+/-! ## Automation probes
 
-set_option maxHeartbeats 400000 in
-/-- **Automation probe on the instantiated axioms.**  The three axioms applied at the toy datum,
-`x = 1` (hypotheses discharged by `isSS_one_W` and `hell_one`), with `f = f' = 0`,
-`f₁ = f₂ = 0`, `ω₀ = univ`, the conclusions destructured and the third specialized at `b = 0`:
-`grind` and `simp_all` do not prove `False`.  (Axioms left unapplied in context would make such a
-probe pass whatever they say.) -/
-theorem automation_probe {F : Type} [NontriviallyNormedField F] [PAdicField F] : True := by
+Each probe instantiates axioms at the toy datum, `x = 1`, destructures the conclusions and checks
+that `simp_all` does not prove `False`.  Both probes are live: the same context plus one planted
+false fact (`¬ Integrable 0` for the first, `θ_f(1) = 1` for the second) lets `simp_all` prove
+`False` (checked outside the library).  `grind` is not used: it fails on these contexts even with
+a planted contradiction, so a `grind` probe could not fail. -/
+
+-- `simp_all` works through the integral hypotheses of the instantiated axioms.
+set_option maxHeartbeats 1000000 in
+set_option synthInstance.maxHeartbeats 200000 in
+/-- **Automation probe on `bp_thm_5_5_1_ii_tx` and `bp_thm_5_5_1_iv_tx_ell`**, applied at the toy
+datum, `x = 1`, `f = f' = f₁ = f₂ = 0`, with the conclusions destructured.  The Borel structures on
+`T_x(F)/F^×`-type quotients used in the statement are put in context so that `simp_all` can
+rewrite under the integrals. -/
+theorem automation_probe_kernel {F : Type} [NontriviallyNormedField F] [PAdicField F] :
+    True := by
   have hss := isSS_one_W (Sanity.toyD (F := F))
   have hell := hell_one (Sanity.toyD (F := F))
   have h2 := bp_thm_5_5_1_ii_tx (Sanity.toyD (F := F)) 1 hss hell 0 0 (zero_mem _) (zero_mem _)
     isTxStronglyCuspidal_zero
   obtain ⟨h3a, h3b, h3c, h3d⟩ := bp_thm_5_5_1_iv_tx_ell (Sanity.toyD (F := F)) 1 hss hell 0 0
     (zero_mem _) (zero_mem _) isTxStronglyCuspidal_zero isTxStronglyCuspidal_zero
+  let : ∀ S : Subgroup ↥(GSpin (Sanity.toyD (F := F)).QW),
+      MeasurableSpace ((Sanity.toyD (F := F)).TorusQuot S) := fun _ => borel _
+  have : ∀ S : Subgroup ↥(GSpin (Sanity.toyD (F := F)).QW),
+      BorelSpace ((Sanity.toyD (F := F)).TorusQuot S) := fun _ => ⟨rfl⟩
+  fail_if_success (exfalso; simp_all; done)
+  trivial
+
+-- elaborating the instantiated axiom and its quasi-character hypothesis.
+set_option maxHeartbeats 400000 in
+/-- **Automation probe on `waldspurger2010_lift_tx_ell`**, applied at the toy datum, `x = 1`,
+`ω₀ = univ`, with the conclusion destructured, specialized at `b = 0`, and the value clause at
+`Y = 0`, `t = 1` with its premises discharged, so that the value `θ_f(1) = 0` of the lift `f`
+provided by the axiom is in context. -/
+theorem automation_probe_lift {F : Type} [NontriviallyNormedField F] [PAdicField F] : True := by
+  have hss := isSS_one_W (Sanity.toyD (F := F))
+  have hell := hell_one (Sanity.toyD (F := F))
   obtain ⟨ω, h4a, h4b, h4c, h4d⟩ :=
     waldspurger2010_lift_tx_ell (Sanity.toyD (F := F)) 1 hss hell Filter.univ_mem
   obtain ⟨f, hf, hfc, hfv⟩ := h4d 0
     (fun _ => ⟨fun _ _ _ _ _ _ => rfl, fun _ _ => ⟨0, by simp, Set.univ, Filter.univ_mem,
       fun _ _ _ _ _ _ => by simp⟩⟩) (fun _ _ => rfl)
-  have h5 := hfv 0 1
-  fail_if_success (exfalso; grind)
+  have h5 := hfv 0 1 (show (0 : ↥((Sanity.toyD (F := F)).lieTx 1)) ∈ Subtype.val ⁻¹' ω from
+      mem_of_mem_nhds h4a) (by simp [expA_zero_eq_one])
+    (one_mem_txEllRegSet_one _)
   fail_if_success (exfalso; simp_all; done)
   trivial
 

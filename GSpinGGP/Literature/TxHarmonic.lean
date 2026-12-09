@@ -18,8 +18,8 @@ Sources.
 * **BP**: R. Beuzart-Plessis, *A local trace formula for the Gan–Gross–Prasad conjecture for
   unitary groups: the archimedean case*, Astérisque 418 (2020), printed page numbers.  Setting,
   §1.1, p. 11: "we fix a field `F` which is either `p`-adic (i.e., a finite extension of `ℚ_p`)
-  or `ℝ` the field of real numbers"; "We fix, until the end of Chapter 5, a connected reductive group
-  `G` over `F`."
+  or `ℝ` the field of real numbers"; "We fix, until the end of Chapter 5, a connected reductive
+  group `G` over `F`."
 * **W1**: J.-L. Waldspurger, *Une formule intégrale reliée à la conjecture locale de
   Gross–Prasad*, Compos. Math. 146 (2010) 1180–1290, printed page numbers.  Setting, §1.1,
   p. 1184: "Soit `F` un corps local non archimédien de caractéristique nulle" (no condition on the

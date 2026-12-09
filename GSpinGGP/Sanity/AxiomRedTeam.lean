@@ -266,8 +266,8 @@ the axiom it tests; the computations of germs at `toyD` use `exists_isSelfDual` 
   every datum at `x = 1` (`T_1 = F^×`, `one_mem_txEllRegSet_one`, `hell_one`), so none is vacuous;
   V at `x = 1` on every datum (`bp_thm_5_5_1_ii_tx_check_one`), V for `f₁ = 0` on every datum and
   every `x`, the axiom's instance exactly (`bp_thm_5_5_1_iv_tx_ell_check_zero`), V for `b = 0` on
-  every datum and every `x` (`waldspurger2010_lift_tx_ell_check_zero`); automation probe at
-  `toyD`, `x = 1`, with all three applied and destructured (`automation_probe`). Not covered:
+  every datum and every `x` (`waldspurger2010_lift_tx_ell_check_zero`); automation probes at
+  `toyD`, `x = 1` (`automation_probe_kernel`, `automation_probe_lift`, live). Not covered:
   `T_x` nonabelian or `T_x(F)/F^×` not a point, nonzero `b`.
 
 `WholeSystem.lean` also proves, at `toyD`, the conclusions of several `sorry` statements on the
