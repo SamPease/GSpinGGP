@@ -36,8 +36,11 @@ Let `x ∈ GSpin(W)(F)` be semisimple, `T_x = torusOf x` and
   - *elliptic*: `s ↦ (1, incl s)` maps the centralizer of `t₂` in `T_x(F)` into the centralizer of
     `y` in `G(F)`, which is compact modulo `A_G(F)`; as `V` is not a hyperbolic plane, the
     `V`-part of `A_G(F)` is the scalars, and `incl` is a closed embedding.
-  The `W`-component `y_W = μ_W(g'_W) · t₁` would not do: when `W` is a hyperbolic plane,
-  `A_G(F) ⊇ GSpin(W)(F) × 1`, so `Z_G(y)/A_G(F)` says nothing about `t₁`.
+* `mem_txEllRegSet_fst_of_centProd_mem_ellRegSet`: the same for `t₁`, read off the
+  `W`-component `y_W = μ_W(g'_W) · t₁`, when `W` is not a hyperbolic plane.  This hypothesis
+  cannot be dropped from this argument: when `W` is a hyperbolic plane,
+  `A_G(F) ⊇ GSpin(W)(F) × 1`, so `Z_G(y)/A_G(F)` says nothing about `t₁`.  The non-emptiness
+  below therefore goes through `t₂` and needs only `V` not a hyperbolic plane.
 * `txEllRegSet_nonempty`, `txEllRegSet_nonempty_of_mem_closure`: **for `x` semisimple with
   `diag x` elliptic in `G` (BP §1.1, p. 13), `T_x(F)` has an elliptic regular element**, i.e.
   `A_{T_x} = G_m` and `Γ_ani(H''_x) ≠ ∅` in BP's notation.  Indeed `diag x` commutes with an
@@ -303,6 +306,105 @@ theorem mem_txEllRegSet_snd_of_centProd_mem_ellRegSet (hV : ¬ IsHypPlane d.QV)
   d.mem_txEllRegSet_of (d.isSS_of_isSS_centProd_snd hx hxss hy.1.1)
     (fun _ h₁ _ h₂ hc₁ hc₂ => d.commute_of_isLieAbelian_centProd_snd hx hy.1.2 h₁ h₂ hc₁ hc₂)
     (d.exists_isCompact_commute_of_centProd_mem_ellRegSet_snd hx hV hy)
+
+/-! ## The `W`-torus component -/
+
+/-- **`t₁` is semisimple** if `centProd (g', t₁, t₂)` is, for semisimple `x`: on `W''_x`, `P(t₁)`
+agrees with `P` of the `W`-component `μ_W(g'_W) · t₁` (`μ_W(g'_W)` fixes `W''_x ⊥ W'_x`). -/
+theorem isSS_of_isSS_centProd_fst
+    (hxss : IsSS F (((x : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+    {g' : ↥(d.restrictFix x hx).G} {t₁ t₂ : ↥(d.torusOf x)}
+    (hy : IsSS F (((d.centProd hx (g', (t₁, t₂)) : ↥d.G) : d.ambientˣ) : d.ambient)) :
+    IsSS F (((t₁ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) := by
+  have hyW : IsSS F (((d.fst (d.centProd hx (g', (t₁, t₂))) : ↥(GSpin d.QW)) :
+      (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) :=
+    isSS_algHom (AlgHom.fst F (CliffordAlgebra d.QW) (CliffordAlgebra d.QV)) hy
+  have hS := isSemisimple_specP_of_isSS d.QW _ hyW
+  rw [fst_centProd] at hS
+  refine d.isSS_of_isSemisimple_restrict_movedSub hxss t₁ ?_
+  refine Module.End.isSemisimple_of_comp_eq (φ := (movedSub x).subtype)
+    Subtype.val_injective ?_ hS
+  refine LinearMap.ext fun v => ?_
+  simp only [LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.coe_restrict_apply, map_mul,
+    LinearEquiv.coe_coe, mul_apply_eq_comp]
+  exact specP_map_apply_of_orth _ _ _ fun w => d.polar_fixIsoW_movedSub d.self_mem_torusOf_aux
+    (d.specP_mem_movedSub t₁.property v.property) w
+
+/-- **The centralizer of `t₁` in `𝔱_x` is abelian** if `y = centProd (g', t₁, t₂)` has abelian
+centralizer `𝔤_y`: `X ↦ (X, 0)` maps the centralizer of `t₁` in `𝔱_x` injectively into `𝔤_y`. -/
+theorem commute_of_isLieAbelian_centProd_fst {g' : ↥(d.restrictFix x hx).G}
+    {t₁ t₂ : ↥(d.torusOf x)}
+    (hy : IsLieAbelian ↥(lieCentralizer d.lie
+      (((d.centProd hx (g', (t₁, t₂)) : ↥d.G) : d.ambientˣ) : d.ambient)))
+    {X₁ X₂ : CliffordAlgebra d.QW} (h₁ : X₁ ∈ d.lieTx x) (h₂ : X₂ ∈ d.lieTx x)
+    (hc₁ : (((t₁ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) * X₁ =
+      X₁ * (((t₁ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+    (hc₂ : (((t₁ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) * X₂ =
+      X₂ * (((t₁ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) :
+    X₁ * X₂ = X₂ * X₁ := by
+  set y := d.centProd hx (g', (t₁, t₂))
+  have hmem : ∀ X ∈ d.lieTx x,
+      (((t₁ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) * X =
+        X * (((t₁ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) →
+      ((X, 0) : d.ambient) ∈ lieCentralizer d.lie (((y : ↥d.G) : d.ambientˣ) : d.ambient) := by
+    intro X hX hXt
+    refine mem_lieCentralizer.2 ⟨⟨hX.1, zero_mem _⟩, Prod.ext ?_ (by simp)⟩
+    have hy1 : (((y : ↥d.G) : d.ambientˣ) : d.ambient).1 =
+        (((d.fst y : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) := rfl
+    rw [Prod.fst_mul, Prod.fst_mul, hy1, fst_centProd]
+    simp only [Subgroup.coe_mul, Units.val_mul]
+    have hb : Commute X
+        (((GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg
+          ((d.restrictFix x hx).fst g') : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) :
+          CliffordAlgebra d.QW) := by
+      rw [GSpin.coe_map]
+      refine commute_map_of_commute_ι _ (fun v => ?_) _
+      have := ι_adV hX.1 (d.fixIsoW x v)
+      rw [hX.2.2 _ (d.fixIsoW_mem x v), map_zero] at this
+      exact (sub_eq_zero.1 this.symm)
+    exact ((hb.mul_right (Commute.symm hXt)).eq).symm
+  have := isLieAbelian_iff_forall_commute.1 hy _ (hmem X₁ h₁ hc₁) _ (hmem X₂ h₂ hc₂)
+  simpa only [Prod.fst_mul] using congrArg Prod.fst this
+
+/-- **The centralizer of `t₁` in `T_x(F)` is compact modulo the scalars** if
+`y = centProd (g', t₁, t₂)` is elliptic regular and `W` is not a hyperbolic plane:
+`s ↦ (s, 1)` maps it into `Z_G(y)(F) ⊆ K · A_G(F)`, and the `W`-part of `A_G(F)` is the
+scalars. -/
+theorem exists_isCompact_commute_of_centProd_mem_ellRegSet_fst (hW : ¬ IsHypPlane d.QW)
+    {g' : ↥(d.restrictFix x hx).G} {t₁ t₂ : ↥(d.torusOf x)}
+    (hy : d.centProd hx (g', (t₁, t₂)) ∈ ellipticRegularSet d.G d.lie d.AG) :
+    ∃ C : Set ↥(GSpin d.QW), IsCompact C ∧ ∀ s : ↥(d.torusOf x), Commute s t₁ →
+      ∃ k ∈ C, ∃ c : Fˣ, (s : ↥(GSpin d.QW)) = k * scalarGSpin d.QW c := by
+  obtain ⟨KG, hKG, hKGs⟩ := exists_isCompact_subset_mul_of_isCompact_image_mk d.AG hy.2
+  refine ⟨d.fst '' KG, hKG.image d.continuous_fst, fun s hs => ?_⟩
+  have hmem : d.torusPairHom (s, 1) ∈
+      Subgroup.centralizer ({d.centProd hx (g', (t₁, t₂))} : Set ↥d.G) := by
+    rw [Subgroup.mem_centralizer_singleton_iff]
+    have h1 := (d.commute_fixEmbed_torusPairHom hx g' (s, 1)).symm
+    have h2 : Commute (d.torusPairHom ((s, 1) : ↥(d.torusOf x) × ↥(d.torusOf x)))
+        (d.torusPairHom (t₁, t₂)) :=
+      (show Commute ((s, 1) : ↥(d.torusOf x) × ↥(d.torusOf x)) (t₁, t₂) from
+        Prod.ext hs.eq (by simp)).map _
+    exact (h1.mul_right h2).eq
+  obtain ⟨k, hk, n, ⟨p, hp, rfl⟩, he⟩ := hKGs _ hmem
+  have hp1 := hp.1
+  rw [splitCentralGSpin, ite_eq_right_of_eq_false _ _ (eq_false hW)] at hp1
+  obtain ⟨c, hc⟩ := hp1
+  refine ⟨d.fst k, ⟨k, hk, rfl⟩, c, ?_⟩
+  have := congrArg d.fst he
+  rw [map_mul, fst_pair, ← hc] at this
+  exact this
+
+/-- **The `W`-torus component of an elliptic regular element of `G_x` is elliptic regular**
+when `W` is not a hyperbolic plane (mirror of `mem_txEllRegSet_snd_of_centProd_mem_ellRegSet`). -/
+theorem mem_txEllRegSet_fst_of_centProd_mem_ellRegSet (hW : ¬ IsHypPlane d.QW)
+    (hxss : IsSS F (((x : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+    {g' : ↥(d.restrictFix x hx).G} {t₁ t₂ : ↥(d.torusOf x)}
+    (hy : d.centProd hx (g', (t₁, t₂)) ∈ ellipticRegularSet d.G d.lie d.AG) :
+    t₁ ∈ d.txEllRegSet x :=
+  d.mem_txEllRegSet_of (d.isSS_of_isSS_centProd_fst hx hxss hy.1.1)
+    (fun _ h₁ _ h₂ hc₁ hc₂ => d.commute_of_isLieAbelian_centProd_fst hx hy.1.2 h₁ h₂ hc₁ hc₂)
+    (d.exists_isCompact_commute_of_centProd_mem_ellRegSet_fst hx hW hy)
 
 /-! ## Non-emptiness -/
 
