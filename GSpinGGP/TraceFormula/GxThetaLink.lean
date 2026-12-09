@@ -179,6 +179,67 @@ theorem mem_flagLevi_extBasis_of_fix {t : GSpin Q₂} (ht : ∀ v, specP Q₂ t 
     rw [← ht v, bform_specP]
     exact bform_map_orth j hu v
 
+omit [Fintype ι] in
+/-- The weight-`0` space of the extended grading is `j(V₁,₀) ⊕ j(V₁)^⊥`. -/
+theorem wtSpan_extBasis_zero :
+    wtSpan (extBasis j hj b) (Sum.elim wt 0) 0 =
+      (wtSpan b wt 0).map j.toLinearMap ⊔ rangeOrth j := by
+  apply le_antisymm
+  · refine Submodule.span_le.2 ?_
+    rintro _ ⟨k, hk, rfl⟩
+    rcases k with i | k
+    · refine Submodule.mem_sup_left ⟨b i, Submodule.subset_span ⟨i, hk, rfl⟩, ?_⟩
+      simp
+    · exact Submodule.mem_sup_right (extBasis_inr_mem j hj b k)
+  · refine sup_le ?_ ?_
+    · rw [wtSpan, Submodule.map_span, Submodule.span_le]
+      rintro _ ⟨_, ⟨i, hi, rfl⟩, rfl⟩
+      refine Submodule.subset_span ⟨Sum.inl i, hi, ?_⟩
+      simp
+    · intro u hu
+      rw [← (extBasis j hj b).linearCombination_repr u]
+      refine Submodule.sum_mem _ fun k hk => Submodule.smul_mem _ _ ?_
+      rcases k with i | k
+      · exact absurd (extBasis_repr_orth_inl j hj b hu i) (Finsupp.mem_support_iff.1 hk)
+      · exact Submodule.subset_span ⟨Sum.inr k, rfl, rfl⟩
+
+omit [FiniteDimensional K V₂] in
+/-- The isometry `S ≅ j(S)` for a subspace `S` of `V₁`. -/
+def isometryEquivMap (S : Submodule K V₁) :
+    (Q₁.comp S.subtype).IsometryEquiv (Q₂.comp (S.map j.toLinearMap).subtype) where
+  toLinearEquiv := Submodule.equivMapOfInjective _ (injective_toLinearMap_of_isNondeg j hj) S
+  map_app' s := j.map_app s
+
+omit [Fintype ι] in
+/-- **The weight-`0` space of the extended grading is not a hyperbolic plane** when neither the
+weight-`0` space of `wt` nor `j(V₁)^⊥` is, and `j(V₁)^⊥` has even dimension. -/
+theorem not_isHypPlane_wtSpan_extBasis_zero
+    (h₁ : ¬ IsHypPlane (Q₁.comp (wtSpan b wt 0).subtype))
+    (h₂ : ¬ IsHypPlane (Q₂.comp (rangeOrth j).subtype))
+    (heven : Even (finrank K (rangeOrth j))) :
+    ¬ IsHypPlane (Q₂.comp (wtSpan (extBasis j hj b) (Sum.elim wt 0) 0).subtype) := by
+  rw [wtSpan_extBasis_zero]
+  set A := (wtSpan b wt 0).map j.toLinearMap
+  set R := rangeOrth j
+  intro hH
+  have hdisj : Disjoint A R := disjoint_map_orthogonal_range j hj _
+  have hdim : finrank K ↥(A ⊔ R) = finrank K A + finrank K R := by
+    have := Submodule.finrank_sup_add_finrank_inf_eq A R
+    rw [hdisj.eq_bot, finrank_bot, add_zero] at this
+    exact this
+  have h2 : finrank K ↥(A ⊔ R) = 2 := hH.1
+  obtain ⟨r, hr⟩ := heven
+  rcases (show r = 0 ∨ r = 1 by omega) with rfl | rfl
+  · have hR : R = ⊥ := Submodule.finrank_eq_zero.1 (by omega)
+    rw [hR, sup_bot_eq] at hH
+    refine h₁ ⟨?_, ?_, ?_⟩
+    · rw [← hH.1]; exact (isometryEquivMap j hj _).toLinearEquiv.finrank_eq
+    · exact LeviAux.isNondeg_of_isometryEquiv (isometryEquivMap j hj _).symm hH.2.1
+    · rw [QuadClassify.wittIndex_eq_of_isometryEquiv (isometryEquivMap j hj _)]; exact hH.2.2
+  · have hA : A = ⊥ := Submodule.finrank_eq_zero.1 (by omega)
+    rw [hA, bot_sup_eq] at hH
+    exact h₂ hH
+
 end GradingExtend
 
 namespace GGPData
@@ -213,6 +274,61 @@ def extendFix (L' : (d.restrictFix x hx).FlagLeviDatum)
     (L'.hsW.isWtGrading.extend (d.fixIsoW x) (d.restrictFix x hx).nondeg L'.bW)
     (d.extBV hx L') (Sum.elim L'.wtV 0)
     (L'.hsV.isWtGrading.extend (d.fixIsoV hx) (d.restrictFix x hx).nondeg_QV L'.bV) rW rV
+
+
+include hx in
+/-- `(W'_x)^⊥` in `W` has the dimension of `W''_x`, which is even for semisimple `x`. -/
+theorem even_finrank_rangeOrth_fixIsoW
+    (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) :
+    Even (finrank F (rangeOrth (d.fixIsoW x))) := by
+  have hc := isCompl_range_orthogonal (d.fixIsoW x) (d.restrictFix x hx).nondeg
+  have hr : LinearMap.range (d.fixIsoW x).toLinearMap = fixedSub x := by
+    change LinearMap.range ((fixedSub x).subtype ∘ₗ (d.fixEquiv x).toLinearMap) = _
+    rw [LinearMap.range_comp, LinearEquiv.range, Submodule.map_top, Submodule.range_subtype]
+  have h2 := Submodule.finrank_add_eq_of_isCompl
+    (isCompl_fixedSub_movedSub x (fixedSub_inf_movedSub_of_isSS x hxss))
+  have h1 : finrank F (fixedSub x) + finrank F (rangeOrth (d.fixIsoW x)) =
+      finrank F (Fin d.m → F) := by
+    rw [← hr]; exact Submodule.finrank_add_eq_of_isCompl hc
+  have : finrank F (rangeOrth (d.fixIsoW x)) = finrank F (movedSub x) := by omega
+  rw [this]
+  exact even_finrank_movedSub d.nondeg x hxss
+
+/-- `(V'_x)^⊥` in `V` has the dimension of `(W'_x)^⊥` in `W`. -/
+theorem finrank_rangeOrth_fixIsoV :
+    finrank F (rangeOrth (d.fixIsoV hx)) = finrank F (rangeOrth (d.fixIsoW x)) := by
+  have hcV : finrank F (LinearMap.range (d.fixIsoV hx).toLinearMap) +
+      finrank F (rangeOrth (d.fixIsoV hx)) = finrank F d.V := Submodule.finrank_add_eq_of_isCompl
+    (isCompl_range_orthogonal (d.fixIsoV hx) (d.restrictFix x hx).nondeg_QV)
+  have hcW : finrank F (LinearMap.range (d.fixIsoW x).toLinearMap) +
+      finrank F (rangeOrth (d.fixIsoW x)) = finrank F (Fin d.m → F) :=
+    Submodule.finrank_add_eq_of_isCompl
+    (isCompl_range_orthogonal (d.fixIsoW x) (d.restrictFix x hx).nondeg)
+  rw [LinearMap.finrank_range_of_inj (injective_toLinearMap_of_isNondeg _
+    (d.restrictFix x hx).nondeg_QV)] at hcV
+  rw [LinearMap.finrank_range_of_inj (injective_toLinearMap_of_isNondeg _
+    (d.restrictFix x hx).nondeg)] at hcW
+  simp only [Module.finrank_prod, Module.finrank_fin_fun] at hcV hcW
+  omega
+
+/-- **The extended datum is reduced** when `(W'_x)^⊥ = W''_x` and `(V'_x)^⊥` are not hyperbolic
+planes (`x` semisimple; `L'` reduced): the weight-`0` spaces are `W'_{x,0} ⊕ W''_x` and
+`V'_{x,0} ⊕ (V'_x)^⊥`, with the second summand of even dimension. -/
+theorem not_isHypPlane_extBW (L' : (d.restrictFix x hx).ReducedLeviDatum)
+    (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+    (hW'' : ¬ IsHypPlane (d.QW.comp (rangeOrth (d.fixIsoW x)).subtype)) :
+    ¬ IsHypPlane (d.QW.comp
+      (wtSpan (d.extBW hx L'.toFlagLeviDatum) (Sum.elim L'.wtW 0) 0).subtype) :=
+  not_isHypPlane_wtSpan_extBasis_zero _ _ _ L'.reducedW hW''
+    (d.even_finrank_rangeOrth_fixIsoW hx hxss)
+
+theorem not_isHypPlane_extBV (L' : (d.restrictFix x hx).ReducedLeviDatum)
+    (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+    (hV'' : ¬ IsHypPlane (d.QV.comp (rangeOrth (d.fixIsoV hx)).subtype)) :
+    ¬ IsHypPlane (d.QV.comp
+      (wtSpan (d.extBV hx L'.toFlagLeviDatum) (Sum.elim L'.wtV 0) 0).subtype) :=
+  not_isHypPlane_wtSpan_extBasis_zero _ _ _ L'.reducedV hV''
+    (by rw [d.finrank_rangeOrth_fixIsoV hx]; exact d.even_finrank_rangeOrth_fixIsoW hx hxss)
 
 variable {d hx}
 variable {L' : (d.restrictFix x hx).FlagLeviDatum}
