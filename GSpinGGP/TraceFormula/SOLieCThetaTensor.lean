@@ -32,8 +32,12 @@ Waldspurger 2010 §7.3, §7.9, pp. 1213–1214, 1219):
 * `LuoDatum.cond4_of_nilReg_nonempty`, `LuoDatum.cTheta_eq_zero_of_not_cond4`: a regular
   nilpotent of `so(W)_Y` (resp. `so(V)_{Y ⊕ 0}`) makes `ker Y` (resp. `V''(Y)`) quasi-split
   (`isQuasiSplitQF_of_finrank_soCent_eq`); with the parity above this is condition (4) of
-  Waldspurger 2010 §7.3 (p. 1213).  So where (4) fails, `𝔤_{(Y, Y ⊕ 0)}` has no regular nilpotent
-  orbit and `c_θ(Y, Y ⊕ 0) = 0` for every `θ`.
+  Waldspurger 2010 §7.3 (p. 1213, where the forward implication, (4) ⇒ `H''` resp. `G''` split,
+  is printed; the converse is proved here).  So where (4) fails, `𝔤_{(Y, Y ⊕ 0)}` has no regular
+  nilpotent orbit and `c_θ(Y, Y ⊕ 0) = 0` for every `θ`: `germLie` is `0` off `Nil_reg`, as in
+  Beuzart-Plessis (Astérisque 418, Prop. 4.5.1 2.(i), p. 96: if `G_X` is not quasi-split then
+  `c_θ(X) = 0`, since `Nil_reg(𝔤_X)` is empty).  This is the case of the tori of Luo's `𝒯`
+  (Luo §7.1, pp. 40–41) that are not in Waldspurger's `𝒯`.
 -/
 
 noncomputable section
@@ -54,12 +58,12 @@ variable {F : Type} [NontriviallyNormedField F] [PAdicField F] (L : LuoDatum F)
 
 section Parity
 
-private theorem mem_soW_iff_skew (Y : L.EndW) :
+theorem mem_soW_iff_skew (Y : L.EndW) :
     Y ∈ L.soW ↔ ∀ u w, bform L.QW (L.asW Y u) w = -bform L.QW u (L.asW Y w) := by
   rw [L.mem_soW_iff_isSkewAdjoint, LinearMap.isSkewAdjoint_iff]
   rfl
 
-private theorem mem_soV_iff_skew (X : L.EndV) :
+theorem mem_soV_iff_skew (X : L.EndV) :
     X ∈ L.soV ↔ ∀ u w, bform L.QV (L.asV X u) w = -bform L.QV u (L.asV X w) := by
   rw [L.mem_soV_iff_isSkewAdjoint, LinearMap.isSkewAdjoint_iff]
   rfl
@@ -832,8 +836,9 @@ private theorem anisoDim_eq_one_of {n w : ℕ} (hodd : ¬ Even n) (hle : n ≤ 2
   · exact absurd he hodd
   · omega
 
-/-- **Condition (4) holds wherever the regular nilpotent orbits exist** (Waldspurger 2010 §7.3,
-p. 1213): for semisimple `Y ∈ so(W)` with commutative `T_Y`, if `so(W)_Y` and `so(V)_{Y ⊕ 0}` both
+/-- **Condition (4) holds wherever the regular nilpotent orbits exist** (condition (4) of
+Waldspurger 2010 §7.3, p. 1213, where the forward implication is printed; this converse is proved
+here): for semisimple `Y ∈ so(W)` with commutative `T_Y`, if `so(W)_Y` and `so(V)_{Y ⊕ 0}` both
 have a regular nilpotent orbit, then `d_an(W''(Y)) = 1` (`d` even) resp. `d_an(V''(Y)) = 1`
 (`d` odd): the relevant space is quasi-split
 (`isQuasiSplitQF_ker_of_mem_nilReg_soW`, `isQuasiSplitQF_V2sub_of_mem_nilReg_soV`) and of odd
@@ -1169,11 +1174,13 @@ theorem cTheta_pureTensorLie_of_isNatW (hW : ¬ IsHypPlane L.QW) (hV : ¬ IsHypP
     (hθW.2 ⟨Y, hY.1.1⟩ (L.isSS_of_mem_lieTorusW T hY.1))
     (hθV.2 ⟨L.extLie Y, L.extLie_mem_soV hY.1.1⟩ (L.isSS_extLie (L.isSS_of_mem_lieTorusW T hY.1)))
 
-/-- **`c_θ` vanishes where condition (4) fails** (Waldspurger 2010 §7.3, p. 1213; Luo §7.1):
-for semisimple `Y ∈ so(W)` with commutative `T_Y` failing condition (4), `𝔤_X`,
-`X = (Y, Y ⊕ 0)`, has no regular nilpotent orbit (`cond4_of_nilReg_nonempty`,
-`nilOrbitSum_mem_nilReg_iff`), so the germ at the orbit chosen by `orbitChoice` is `0`, for
-every `θ`. -/
+/-- **`c_θ` vanishes where condition (4) fails**: for semisimple `Y ∈ so(W)` with commutative
+`T_Y` failing condition (4) of Waldspurger 2010 §7.3 (p. 1213), `𝔤_X`, `X = (Y, Y ⊕ 0)`, has no
+regular nilpotent orbit (`cond4_of_nilReg_nonempty`, `nilOrbitSum_mem_nilReg_iff`), so the germ at
+the orbit chosen by `orbitChoice` is `0`, for every `θ`: `germLie` is `0` off `Nil_reg`
+(Beuzart-Plessis, Astérisque 418, Prop. 4.5.1 2.(i), p. 96: "if `G_X` is not quasi-split then
+`c_θ(X) = 0`", proved there by `Nil_reg(𝔤_X) = ∅`).  This is the case of the tori of Luo's `𝒯`
+(Luo §7.1, pp. 40–41) that are not in Waldspurger's `𝒯`. -/
 theorem cTheta_eq_zero_of_not_cond4 (θ : ↥L.lie → ℂ) {Y : L.EndW} (hY : Y ∈ L.soW)
     (hss : IsSS F Y) (hcomm : ∀ a ∈ L.torusH Y, ∀ b ∈ L.torusH Y, Commute a b)
     (h4 : ¬ L.Cond4 Y) :

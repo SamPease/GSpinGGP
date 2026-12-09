@@ -20,8 +20,9 @@ For a torus `T` of Waldspurger's `𝒯` (2010 §7.3, p. 1213) and its image `(T,
   `∫ c_{θ_W} c_{θ_V} D^H Δ^r Δ^s dY → ∫ c_{θ_W} c_{θ_V} D^H Δ^r dY` as `s → 0⁺` (dominated
   convergence; local integrability is Waldspurger 2010 §7.9,
   `waldspurger2010_7_9_locallyIntegrable`);
-* `LuoDatum.isExpCompatT_map_lieTorusDiagCLE`: `Y ↦ (Y, Y ⊕ 0)` carries `ν(T) dY` to
-  `ν((T, T ⊕ 1)) dX`;
+* `LuoDatum.isExpCompatT_map_lieTorusDiagCLE`, `isExpCompatTW_map_lieTorusDiagCLE_symm`:
+  `Y ↦ (Y, Y ⊕ 0)` carries `ν(T) dY` to `ν((T, T ⊕ 1)) dX`, and back
+  (`exists_nhds_map_eq_probHaar`);
 * `LuoDatum.tendsto_integral_gammaIntegrand_diagU`: hence Luo's torus integral on `(T, T ⊕ 1)`
   tends to Waldspurger's on `T`.
 -/
@@ -153,17 +154,6 @@ section Limit
 
 variable (ψ : NontrivialAddChar F)
 
-private theorem det_restrict_congr {E : Type*} [AddCommGroup E] [Module F E]
-    (f : Module.End F E) {p q : Submodule F E} (h : p = q) (hp : ∀ v ∈ p, f v ∈ p)
-    (hq : ∀ v ∈ q, f v ∈ q) : LinearMap.det (f.restrict hp) = LinearMap.det (f.restrict hq) := by
-  subst h
-  rfl
-
-private theorem skew_of_mem_soW {Y : L.EndW} (hY : Y ∈ L.soW) (u w : L.W) :
-    bform L.QW (L.asW Y u) w = -bform L.QW u (L.asW Y w) := by
-  rw [L.mem_soW_iff_isSkewAdjoint, LinearMap.isSkewAdjoint_iff] at hY
-  exact hY u w
-
 /-- `𝔱_W` stabilizes `(W''_T)^⊥`. -/
 private theorem mapsTo_orthogonal_fixedW (T : Subgroup L.EndWˣ) {Y : L.EndW}
     (hY : Y ∈ L.lieTorusW T) : ∀ v ∈ (bform L.QW).orthogonal (L.fixedW T),
@@ -171,7 +161,7 @@ private theorem mapsTo_orthogonal_fixedW (T : Subgroup L.EndWˣ) {Y : L.EndW}
   intro v hv
   rw [LinearMap.BilinForm.mem_orthogonal_iff] at hv ⊢
   intro w hw
-  have h1 := L.skew_of_mem_soW hY.1 w v
+  have h1 := (L.mem_soW_iff_skew Y).mp hY.1 w v
   rw [hY.2.2 w hw, map_zero, LinearMap.zero_apply] at h1
   show bform L.QW w (L.asW Y v) = 0
   exact neg_eq_zero.mp h1.symm
@@ -192,10 +182,10 @@ private theorem continuous_deltaT (T : Subgroup L.EndWˣ) : Continuous (L.deltaT
 private theorem deltaW_eq_deltaT (T : L.W1Torus) {Y : L.EndW} (hN : L.IsNatW T.1 Y) :
     L.deltaW Y = L.deltaT T.1 ⟨Y, hN.1⟩ := by
   have hss : IsSS F Y := L.isSS_of_mem_lieTorusW T hN.1
-  have hr := (orthogonal_ker_eq_range_of_skew_isSemisimple L.nondeg (L.skew_of_mem_soW hN.1.1)
-    (isSS_iff_isSemisimple.mp hss)).1
+  have hr := (orthogonal_ker_eq_range_of_skew_isSemisimple L.nondeg
+    ((L.mem_soW_iff_skew Y).mp hN.1.1) (isSS_iff_isSemisimple.mp hss)).1
   rw [hN.2.1] at hr
-  exact congrArg absF (det_restrict_congr _ hr.symm _ _)
+  exact congrArg absF (det_restrict_congr rfl hr.symm _ _)
 
 /-- **Dominated convergence on one torus of Waldspurger's `𝒯`**: for `θ_W` with
 `θ_W = θ_{f_W}` (`f_W` a test function), `θ_V = θ_{f_V}` (`f_V` very cuspidal) and an additive
@@ -278,14 +268,16 @@ end Limit
 
 section Measure
 
+/-- A torus of Waldspurger's `𝒯` is compact (`IsW1Elt`). -/
+theorem compactSpace_w1Torus (T : L.W1Torus) : CompactSpace ↥T.1 := by
+  obtain ⟨_, Y, hY, rfl⟩ := T
+  exact hY.2.2.2.1
+
 /-- **`e^{(Y, Y ⊕ 0)} = (e^Y, e^Y ⊕ 1)`** for `Y ∈ End W` near `0`. -/
 theorem eventually_expA_diagLie :
     ∀ᶠ Y in 𝓝 (0 : L.EndW), expA F (L.pair (L.asW Y) (L.extLie (L.asW Y))) =
       L.pair (L.asW (expA F Y)) (L.extGrp (L.asW (expA F Y))) := by
-  let ℓ : L.EndW →ₗ[F] L.Amb :=
-    { toFun := fun A => L.pair (L.asW A) (L.extLie (L.asW A))
-      map_add' := fun A B => Prod.ext rfl (map_add L.extLie (L.asW A) (L.asW B))
-      map_smul' := fun c A => Prod.ext rfl (map_smul L.extLie c (L.asW A)) }
+  let ℓ := L.diagLieLin
   have ht : Tendsto ℓ (𝓝 0) (𝓝 0) :=
     (IsModuleTopology.continuous_of_linearMap ℓ).tendsto' 0 0 (map_zero ℓ)
   have h1 := eventually_map_expA (F := F) (A := L.Amb) L.fstA.toLinearMap
@@ -315,6 +307,27 @@ def torusDiagEquiv : ↥T ≃ₜ* ↥(T.map L.diagU) :=
 @[simp] theorem coe_torusDiagEquiv (t : ↥T) :
     ((L.torusDiagEquiv T t : ↥(T.map L.diagU)) : L.Ambˣ) = L.diagU (t : L.EndWˣ) := rfl
 
+/-- Near `0`, `(t, t ⊕ 1) = e^{(Y, Y ⊕ 0)}` iff `t = e^Y`, for `t ∈ T`, `Y ∈ 𝔱_W(T)`. -/
+theorem coe_torusDiagEquiv_eq_expA_iff {Y : ↥(L.lieTorusW T)}
+    (hY : expA F (L.pair (L.asW Y.1) (L.extLie (L.asW Y.1))) =
+      L.pair (L.asW (expA F Y.1)) (L.extGrp (L.asW (expA F Y.1)))) (t : ↥T) :
+    (((L.torusDiagEquiv T t : ↥(T.map L.diagU)) : L.Ambˣ) : L.Amb) =
+        expA F ((L.lieTorusDiagCLE T Y : ↥(L.lieTorus (T.map L.diagU))) : L.Amb) ↔
+      ((t : L.EndWˣ) : L.EndW) = expA F (Y : L.EndW) := by
+  change L.pair (L.asW (t : L.EndW)) (L.extGrp (L.asW (t : L.EndW))) =
+    expA F (L.pair (L.asW Y.1) (L.extLie (L.asW Y.1))) ↔ _
+  rw [hY]
+  constructor
+  · intro h
+    exact congrArg L.fstA h
+  · intro h
+    rw [h]
+
+theorem eventually_expA_diagLie_lieTorusW :
+    ∀ᶠ Y in 𝓝 (0 : ↥(L.lieTorusW T)), expA F (L.pair (L.asW Y.1) (L.extLie (L.asW Y.1))) =
+      L.pair (L.asW (expA F Y.1)) (L.extGrp (L.asW (expA F Y.1))) :=
+  (continuous_subtypeVal.tendsto' 0 0 rfl).eventually L.eventually_expA_diagLie
+
 /-- **`Y ↦ (Y, Y ⊕ 0)` carries `ν(T) dY` to `ν((T, T ⊕ 1)) dX`**: if `μ` on `𝔱_W(F)` is compatible
 through `exp` with the probability Haar measure of `T(F)`, its image on Luo's `𝔱(F)` is compatible
 with that of `(T, T ⊕ 1)(F)`: `T ≃ (T, T ⊕ 1)` (`torusDiagEquiv`) and
@@ -330,39 +343,52 @@ theorem isExpCompatT_map_lieTorusDiagCLE [CompactSpace ↥T] {μ : Measure ↥(L
   have := submodule_isTopologicalAddGroup (L.lieTorus (T.map L.diagU))
   obtain ⟨hμH, U, hU, hUS⟩ := hμ
   let e := L.lieTorusDiagCLE T
-  refine ⟨e.toLinearEquiv.toAddEquiv.isAddHaarMeasure_map _ e.continuous e.symm.continuous, ?_⟩
-  have hval : Tendsto (fun Y : ↥(L.lieTorusW T) => (Y : L.EndW)) (𝓝 0) (𝓝 0) :=
-    continuous_subtypeVal.tendsto' 0 0 rfl
-  let U₀ := U ∩ {Y : ↥(L.lieTorusW T) |
-    expA F (L.pair (L.asW Y.1) (L.extLie (L.asW Y.1))) =
-      L.pair (L.asW (expA F Y.1)) (L.extGrp (L.asW (expA F Y.1)))}
-  have hU₀n : U₀ ∈ 𝓝 (0 : ↥(L.lieTorusW T)) :=
-    inter_mem hU (hval.eventually L.eventually_expA_diagLie)
-  refine ⟨e.symm ⁻¹' U₀, e.symm.continuous.continuousAt.preimage_mem_nhds
-    (by rw [map_zero]; exact hU₀n), fun S' hS' hS'U => ?_⟩
-  have hSm : MeasurableSet (e ⁻¹' S') := e.continuous.measurable hS'
-  have hSU : e ⁻¹' S' ⊆ U₀ := fun X hX => by simpa using hS'U hX
-  refine (Measure.map_apply e.continuous.measurable hS').trans ((hUS _ hSm (hSU.trans
-    Set.inter_subset_left)).trans ?_)
   let E := L.torusDiagEquiv T
   have : CompactSpace ↥(T.map L.diagU) := E.toHomeomorph.compactSpace
-  refine Eq.trans ?_ (probHaar_preimage E _)
-  congr 1
-  ext t
-  simp only [Set.mem_ofPred_eq, Set.mem_preimage]
-  constructor
-  · rintro ⟨Y, hY, ht⟩
-    refine ⟨e Y, hY, ?_⟩
-    have hY0 := (hSU hY).2
-    change L.pair (L.asW (t : L.EndW)) (L.extGrp (L.asW (t : L.EndW))) = _
-    rw [ht]
-    exact hY0.symm
-  · rintro ⟨X, hX, ht⟩
-    obtain ⟨Y, rfl⟩ := e.surjective X
-    have hY0 := (hSU hX).2
-    refine ⟨Y, hX, ?_⟩
-    have k := congrArg L.fstA (ht.trans hY0)
-    exact k
+  exact ⟨e.toLinearEquiv.toAddEquiv.isAddHaarMeasure_map _ e.continuous e.symm.continuous,
+    exists_nhds_map_eq_probHaar e.toHomeomorph (map_zero e) E
+      (ρQ := fun t Y => ((t : L.EndWˣ) : L.EndW) = expA F (Y : L.EndW))
+      (ρR := fun u X => ((u : L.Ambˣ) : L.Amb) = expA F (X : L.Amb))
+      (L.eventually_expA_diagLie_lieTorusW T)
+      (fun t _ hY => L.coe_torusDiagEquiv_eq_expA_iff T hY t) hU hUS⟩
+
+/-- **`(Y, Y ⊕ 0) ↦ Y` carries `ν((T, T ⊕ 1)) dX` to `ν(T) dY`**, the converse of
+`isExpCompatT_map_lieTorusDiagCLE`: if `μ` on Luo's `𝔱(F)` is compatible through `exp` with the
+probability Haar measure of `(T, T ⊕ 1)(F)`, its image on `𝔱_W(F)` is compatible with that of
+`T(F)`. -/
+theorem isExpCompatTW_map_lieTorusDiagCLE_symm [CompactSpace ↥T]
+    {μ : Measure ↥(L.lieTorus (T.map L.diagU))} (hμ : L.IsExpCompatT (T.map L.diagU) μ) :
+    L.IsExpCompatTW T (μ.map (L.lieTorusDiagCLE T).symm) := by
+  let _ : MeasurableSpace ↥T := borel _
+  have _ : BorelSpace ↥T := ⟨rfl⟩
+  let _ : MeasurableSpace ↥(T.map L.diagU) := borel _
+  have _ : BorelSpace ↥(T.map L.diagU) := ⟨rfl⟩
+  have := submodule_isTopologicalAddGroup (L.lieTorusW T)
+  have := submodule_isTopologicalAddGroup (L.lieTorus (T.map L.diagU))
+  obtain ⟨hμH, U, hU, hUS⟩ := hμ
+  let e := L.lieTorusDiagCLE T
+  let E := L.torusDiagEquiv T
+  have : CompactSpace ↥(T.map L.diagU) := E.toHomeomorph.compactSpace
+  have hO : e.symm ⁻¹' {Y | expA F (L.pair (L.asW Y.1) (L.extLie (L.asW Y.1))) =
+      L.pair (L.asW (expA F Y.1)) (L.extGrp (L.asW (expA F Y.1)))} ∈ 𝓝 0 :=
+    e.symm.continuous.continuousAt.preimage_mem_nhds
+      (by rw [map_zero]; exact L.eventually_expA_diagLie_lieTorusW T)
+  refine ⟨e.symm.toLinearEquiv.toAddEquiv.isAddHaarMeasure_map _ e.symm.continuous e.continuous,
+    exists_nhds_map_eq_probHaar e.symm.toHomeomorph (map_zero e.symm) E.symm
+      (ρQ := fun u X => ((u : L.Ambˣ) : L.Amb) = expA F (X : L.Amb))
+      (ρR := fun t Y => ((t : L.EndWˣ) : L.EndW) = expA F (Y : L.EndW)) hO
+      (fun u X hX => ?_) hU hUS⟩
+  obtain ⟨t, rfl⟩ := E.surjective u
+  obtain ⟨Y, rfl⟩ := e.surjective X
+  have hY : expA F (L.pair (L.asW Y.1) (L.extLie (L.asW Y.1))) =
+      L.pair (L.asW (expA F Y.1)) (L.extGrp (L.asW (expA F Y.1))) := by
+    have h := hX
+    simp only [Set.mem_preimage, ContinuousLinearEquiv.symm_apply_apply] at h
+    exact h
+  have h := (L.coe_torusDiagEquiv_eq_expA_iff T hY t).symm
+  simp only [ContinuousMulEquiv.symm_apply_apply, ContinuousLinearEquiv.coe_toHomeomorph,
+    ContinuousLinearEquiv.symm_apply_apply]
+  exact h
 
 end Measure
 
@@ -389,9 +415,7 @@ theorem tendsto_integral_gammaIntegrand_diagU (hW : ¬ IsHypPlane L.QW)
     Tendsto (fun s : ℝ => ∫ X : ↥(L.lieTorus (T.1.map L.diagU)),
         L.gammaIntegrand ψ (L.pureTensorLie θW θV) (T.1.map L.diagU) s X ∂μ)
       (𝓝[>] 0) (𝓝 (∫ Y : ↥(L.lieTorusW T.1), L.geomIntegrand ψ θW θV T.1 Y ∂μW)) := by
-  have : CompactSpace ↥T.1 := by
-    obtain ⟨_, Y, hY, rfl⟩ := T
-    exact hY.2.2.2.1
+  have := L.compactSpace_w1Torus T
   have hμ' := L.isExpCompatT_map_lieTorusDiagCLE T.1 hμW
   have := submodule_isTopologicalAddGroup (L.lieTorus (T.1.map L.diagU))
   obtain ⟨_, _, _, _, _⟩ := submodule_topology (L.lieTorus (T.1.map L.diagU))

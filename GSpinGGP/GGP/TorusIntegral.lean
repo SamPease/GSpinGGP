@@ -11,6 +11,8 @@ scalars onto the scalars induces a continuous isomorphism `T(F)/A(F) ≃ T'(F)/A
 probability Haar measure to probability Haar measure (uniqueness of Haar measure).  So
 `torusIntegral` is transported along `e`, given the pointwise relation of the integrands
 (`torusIntegral_eq_of_mulEquiv`).  Used for the stable rearrangement (Thesis (6.7.2)–(6.7.5)).
+`exists_nhds_map_eq_probHaar` transports a measure matched with `probHaar` near `0` through a
+relation such as `t = e^X` along such isomorphisms.
 -/
 
 open MeasureTheory
@@ -40,6 +42,39 @@ theorem probHaar_preimage {R : Type*} [CompactSpace Q] [Group R] [TopologicalSpa
     (t : Set R) : probHaar Q (e ⁻¹' t) = probHaar R t := by
   rw [← map_probHaar e]
   exact (MeasurableEquiv.map_apply e.toHomeomorph.toMeasurableEquiv t).symm
+
+/-- **Transport of measures matched with `probHaar` near `0`**: let `e : 𝔞 ≃ₜ 𝔟` be a
+homeomorphism with `e 0 = 0`, `E : Q ≃ₜ* R` a continuous isomorphism of compact groups, and
+`ρ_Q`, `ρ_R` relations (`t = e^X`) with `ρ_R (E t) (e X) ↔ ρ_Q t X` for `X` near `0`.  If
+`μ S = probHaar Q {t | ∃ X ∈ S, ρ_Q t X}` for every measurable `S` in a neighbourhood of `0`,
+then `(e_* μ) S' = probHaar R {u | ∃ Y ∈ S', ρ_R u Y}` for every measurable `S'` in a
+neighbourhood of `0` (`probHaar_preimage`).  This is how a measure on the Lie algebra of a compact
+torus, deduced through `exp` from its probability Haar measure, is carried along an isomorphism of
+tori. -/
+theorem exists_nhds_map_eq_probHaar {𝔞 𝔟 : Type*} [Zero 𝔞] [Zero 𝔟] [TopologicalSpace 𝔞]
+    [TopologicalSpace 𝔟] [MeasurableSpace 𝔞] [OpensMeasurableSpace 𝔞] [MeasurableSpace 𝔟]
+    [BorelSpace 𝔟] {R : Type*} [CompactSpace Q] [Group R] [TopologicalSpace R]
+    [IsTopologicalGroup R] [MeasurableSpace R] [BorelSpace R] [CompactSpace R]
+    (e : 𝔞 ≃ₜ 𝔟) (he : e 0 = 0) (E : Q ≃ₜ* R) {ρQ : Q → 𝔞 → Prop} {ρR : R → 𝔟 → Prop}
+    {O : Set 𝔞} (hO : O ∈ nhds 0) (hρ : ∀ t, ∀ X ∈ O, ρR (E t) (e X) ↔ ρQ t X)
+    {μ : Measure 𝔞} {U : Set 𝔞} (hU : U ∈ nhds 0)
+    (hUS : ∀ S, MeasurableSet S → S ⊆ U → μ S = probHaar Q {t | ∃ X ∈ S, ρQ t X}) :
+    ∃ U' ∈ nhds (0 : 𝔟), ∀ S', MeasurableSet S' → S' ⊆ U' →
+      μ.map e S' = probHaar R {u | ∃ Y ∈ S', ρR u Y} := by
+  have he' : e.symm 0 = 0 := by rw [← he, e.symm_apply_apply]
+  refine ⟨e.symm ⁻¹' (U ∩ O), e.symm.continuous.continuousAt.preimage_mem_nhds
+    (by rw [he']; exact Filter.inter_mem hU hO), fun S' hS' hS'U => ?_⟩
+  have hSU : e ⁻¹' S' ⊆ U ∩ O := fun X hX => by simpa using hS'U hX
+  rw [Measure.map_apply e.continuous.measurable hS', hUS _ (e.continuous.measurable hS')
+    (hSU.trans Set.inter_subset_left), ← probHaar_preimage E]
+  congr 1
+  ext t
+  constructor
+  · rintro ⟨X, hX, ht⟩
+    exact ⟨e X, hX, (hρ t X (hSU hX).2).mpr ht⟩
+  · rintro ⟨Y, hY, ht⟩
+    obtain ⟨X, rfl⟩ := e.surjective Y
+    exact ⟨X, hY, (hρ t X (hSU hY).2).mp ht⟩
 
 end ProbHaar
 

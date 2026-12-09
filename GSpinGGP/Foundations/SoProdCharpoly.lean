@@ -19,9 +19,17 @@ skew `M` is minus the adjoint of the upper right one).  `ad (Y ⊕ 0)` acts on t
 `charpoly (ad (Y ⊕ 0) on so(V))
   = charpoly (ad Y on so(V₁)) · X ^ dim so(V₂) · (charpoly Y) ^ dim V₂`
 (Tau Ceti's `LinearMap.charpoly_eq_mul_of_exact` and `LinearMap.charpoly_piMap`).
+`Polynomial.trailingCoeff_pow` is the power case of Mathlib's `Polynomial.trailingCoeff_mul`.
 -/
 
 open Module Polynomial
+
+/-- The trailing coefficient of `p ^ n` is that of `p` to the `n` (no zero divisors). -/
+theorem Polynomial.trailingCoeff_pow {R : Type*} [Semiring R] [NoZeroDivisors R] (p : R[X])
+    (n : ℕ) : (p ^ n).trailingCoeff = p.trailingCoeff ^ n := by
+  induction n with
+  | zero => rw [pow_zero, pow_zero, ← pow_zero (X : R[X]), trailingCoeff_X_pow]
+  | succ n ih => rw [pow_succ, trailingCoeff_mul, ih, pow_succ]
 
 namespace GSpinGGP
 

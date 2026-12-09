@@ -48,6 +48,9 @@ variable {F : Type} [NontriviallyNormedField F] [PAdicField F] (L : LuoDatum F)
 
 section Conj
 
+theorem diagU_injective : Function.Injective L.diagU := fun a b hab => by
+  simpa using congrArg L.unitFst hab
+
 theorem diagU_mem_HbarU {g : (Module.End F L.W)ˣ} (hg : g ∈ SOu L.QW) : L.diagU g ∈ L.HbarU :=
   L.mem_HbarU_iff.mpr ⟨g, hg, 1, L.NsetSub.one_mem, by simp⟩
 
@@ -68,8 +71,6 @@ theorem map_diagU_map_conj_eq {S S' : Subgroup (Module.End F L.W)ˣ} {h : L.Amb�
       exact ⟨L.diagU t, ⟨t, ht, rfl⟩, rfl⟩
     obtain ⟨s, hs, hse⟩ := hmem
     exact ⟨s, hs, hse.symm⟩
-  have hinj : Function.Injective L.diagU := fun a b hab => by
-    simpa using congrArg L.unitFst hab
   apply le_antisymm
   · intro s hs
     have hmem : L.diagU s ∈ (S.map L.diagU).map (MulAut.conj (L.diagU g * L.inrU n)).toMonoidHom :=
@@ -77,7 +78,7 @@ theorem map_diagU_map_conj_eq {S S' : Subgroup (Module.End F L.W)ˣ} {h : L.Amb�
     obtain ⟨_, ⟨t, ht, rfl⟩, hts⟩ := hmem
     obtain ⟨s', hs', hs'e⟩ := key t ht
     have h1 := ((L.diagU_mul_inrU_conj_diagU_eq_iff g t s' n).mp hs'e).1
-    have : s' = s := hinj (by
+    have : s' = s := L.diagU_injective (by
       rw [← hs'e, ← hts]
       simp only [MulEquiv.coe_toMonoidHom, MulAut.conj_apply])
     subst this
@@ -119,13 +120,19 @@ end Conj
 
 section Tori
 
+/-- `Y ↦ (Y, Y ⊕ 0)`, `End W → End W × End V`, as a linear map. -/
+def diagLieLin : L.EndW →ₗ[F] L.Amb where
+  toFun A := L.pair (L.asW A) (L.extLie (L.asW A))
+  map_add' A B := Prod.ext rfl (map_add L.extLie (L.asW A) (L.asW B))
+  map_smul' c A := Prod.ext rfl (map_smul L.extLie c (L.asW A))
+
+@[simp] theorem diagLieLin_apply (A : L.EndW) :
+    L.diagLieLin A = L.pair (L.asW A) (L.extLie (L.asW A)) := rfl
+
 /-- `g ↦ (g, g ⊕ 1)` as a map of `End W` into `End W × End V`, continuous (affine). -/
 theorem continuous_pair_extGrp :
     Continuous (fun A : L.EndW => (L.pair (L.asW A) (L.extGrp (L.asW A)) : L.Amb)) := by
-  let ℓ : L.EndW →ₗ[F] L.Amb :=
-    { toFun := fun A => L.pair (L.asW A) (L.extLie (L.asW A))
-      map_add' := fun A B => Prod.ext rfl (map_add L.extLie (L.asW A) (L.asW B))
-      map_smul' := fun c A => Prod.ext rfl (map_smul L.extLie c (L.asW A)) }
+  let ℓ := L.diagLieLin
   have e : (fun A : L.EndW => (L.pair (L.asW A) (L.extGrp (L.asW A)) : L.Amb)) =
       fun A => ℓ A + L.pair 0 (L.extGrp 0) := by
     funext A
@@ -151,9 +158,6 @@ theorem continuous_diagU : Continuous (fun g : L.EndWˣ => L.diagU g) := by
 theorem continuous_unitFst : Continuous (fun u : L.Ambˣ => (L.unitFst u : L.EndWˣ)) :=
   Units.continuous_iff.mpr ⟨L.continuous_fstA.comp Units.continuous_val,
     L.continuous_fstA.comp Units.continuous_coe_inv⟩
-
-theorem diagU_injective : Function.Injective L.diagU := fun a b hab => by
-  simpa using congrArg L.unitFst hab
 
 /-- `T_X(F)` is compact iff its diagonal image `(T_X, T_X ⊕ 1) = H''_X` is. -/
 theorem compactSpace_torusOf_iff (X : L.EndW) :
@@ -348,32 +352,13 @@ end Classes
 
 Waldspurger's integrand carries `D^H(Y) Δ(Y)^r` (2010 §7.9, p. 1219) and Luo's carries
 `D^Ḡ(X)^{1/2} Δ(X)^{s − 1/2}` (Luo §7.1); at `X = (Y, Y ⊕ 0)` they are related by
-`D^Ḡ(X) = D^{SO(W)}(Y)² Δ(Y)^{2r+1}` (`weylDiscLie_lie_diagLie`), computed here (it is not
-printed in either source): `𝔤 = so(W) ⊕ so(V)`, and on `so(V) = so(W ⊕ (D ⊕ Z))`,
-`ad (Y ⊕ 0)` has characteristic polynomial `charpoly (ad Y) · X^k · (charpoly Y)^{2r+1}`
-(`charpoly_ad_prodMap_zero`). -/
+`D^Ḡ(X) = D^{SO(W)}(Y)² Δ(Y)^{2r+1}` (`weylDiscLie_lie_diagLie`), computed here:
+`𝔤 = so(W) ⊕ so(V)`, and on `so(V) = so(W ⊕ (D ⊕ Z))`, `ad (Y ⊕ 0)` has characteristic
+polynomial `charpoly (ad Y) · X^k · (charpoly Y)^{2r+1}` (`charpoly_ad_prodMap_zero`).  It is
+consistent with Luo (7.1.7), p. 42 (from BP Lemma 3.1.1), `Δ(X) = D^Ḡ(X) D^{H̄}(X)^{-2}` for
+`H̄ = SO(W) ⋉ N`, given `D^{H̄}(X) = D^{SO(W)}(Y) Δ(Y)^r`. -/
 
 section Disc
-
-private theorem ad_mem {A : Type*} [Ring A] [Algebra F A] (𝔤 : LieSubalgebra F A) {X : A}
-    (hX : X ∈ 𝔤) : ∀ Z ∈ 𝔤.toSubmodule,
-      (LinearMap.mulLeft F X - LinearMap.mulRight F X) Z ∈ 𝔤.toSubmodule := fun Z hZ => by
-  have := 𝔤.lie_mem hX hZ
-  rwa [Ring.lie_def] at this
-
-private theorem weylDiscLie_eq {A : Type*} [Ring A] [Algebra F A] [FiniteDimensional F A]
-    (𝔤 : LieSubalgebra F A) {X : A} (hX : X ∈ 𝔤) : weylDiscLie 𝔤 X =
-      absF ((LinearMap.mulLeft F X - LinearMap.mulRight F X).restrict
-        (ad_mem 𝔤 hX)).charpoly.trailingCoeff := by
-  unfold weylDiscLie
-  exact dite_eq_left_of_eq_true (eq_true (ad_mem 𝔤 hX))
-
-private theorem trailingCoeff_pow' (p : Polynomial F) (n : ℕ) :
-    (p ^ n).trailingCoeff = p.trailingCoeff ^ n := by
-  induction n with
-  | zero => rw [pow_zero, pow_zero, ← pow_zero (Polynomial.X : Polynomial F),
-      Polynomial.trailingCoeff_X_pow]
-  | succ n ih => rw [pow_succ, Polynomial.trailingCoeff_mul, ih, pow_succ]
 
 /-- `|trailing coefficient of charpoly Y| = Δ(Y)` for semisimple `Y` (`W = ker Y ⊕ Y(W)`). -/
 theorem absF_trailingCoeff_charpoly_eq_deltaW {Y : L.EndW} (hss : IsSS F Y) :
@@ -415,20 +400,15 @@ characteristic polynomial of `Y` (`charpoly_ad_prodMap_zero` for `V = W ⊕ (D �
 theorem weylDiscLie_soV_extLie {Y : L.EndW} (hY : Y ∈ L.soW) :
     weylDiscLie L.soV (L.extLie Y) = weylDiscLie L.soW Y *
       absF (LinearMap.charpoly (L.asW Y)).trailingCoeff ^ (2 * L.r + 1) := by
-  have h1 := ad_mem L.soW hY
-  have h2 := ad_mem L.soV (L.extLie_mem_soV hY)
-  rw [weylDiscLie_eq L.soW hY, weylDiscLie_eq L.soV (L.extLie_mem_soV hY)]
+  rw [weylDiscLie_eq_adOn L.soW hY, weylDiscLie_eq_adOn L.soV (L.extLie_mem_soV hY)]
   have key := charpoly_ad_prodMap_zero (Q₁ := L.QW) (Q₂ := L.QZ) L.isNondeg_QZ (Y := L.asW Y)
-    ((L.soVSkewEquiv).conj ((LinearMap.mulLeft F (L.extLie Y) -
-      LinearMap.mulRight F (L.extLie Y)).restrict h2)) (fun M => rfl)
-    ((L.soWSkewEquiv).conj ((LinearMap.mulLeft F Y - LinearMap.mulRight F Y).restrict h1))
-    (fun A => rfl)
+    ((L.soVSkewEquiv).conj (adOn L.soV (L.extLie_mem_soV hY))) (fun M => rfl)
+    ((L.soWSkewEquiv).conj (adOn L.soW hY)) (fun A => rfl)
   have kV := (LinearEquiv.charpoly_conj L.soVSkewEquiv _).symm.trans key
-  have kW := LinearEquiv.charpoly_conj L.soWSkewEquiv
-    ((LinearMap.mulLeft F Y - LinearMap.mulRight F Y).restrict h1)
+  have kW := LinearEquiv.charpoly_conj L.soWSkewEquiv (adOn L.soW hY)
   refine (congrArg (fun p : Polynomial F => absF p.trailingCoeff) kV).trans ?_
   rw [kW, Polynomial.trailingCoeff_mul, Polynomial.trailingCoeff_mul,
-    Polynomial.trailingCoeff_X_pow, mul_one, trailingCoeff_pow', absF_mul, absF_pow,
+    Polynomial.trailingCoeff_X_pow, mul_one, Polynomial.trailingCoeff_pow, absF_mul, absF_pow,
     Module.finrank_fin_fun]
 
 /-- `𝔤 = so(W) ⊕ so(V)`. -/
@@ -444,15 +424,10 @@ private def lieProdEquiv : ↥L.lie.toSubmodule ≃ₗ[F] ↥L.soW.toSubmodule �
 theorem weylDiscLie_lie_pair {A : L.EndW} (hA : A ∈ L.soW) {B : L.EndV} (hB : B ∈ L.soV) :
     weylDiscLie L.lie (L.pair (L.asW A) (L.asV B)) = weylDiscLie L.soW A * weylDiscLie L.soV B := by
   have hX : L.pair (L.asW A) (L.asV B) ∈ L.lie := ⟨hA, hB⟩
-  have h0 := ad_mem L.lie hX
-  have h1 := ad_mem L.soW hA
-  have h2 := ad_mem L.soV hB
-  rw [weylDiscLie_eq L.lie hX, weylDiscLie_eq L.soW hA, weylDiscLie_eq L.soV hB,
+  rw [weylDiscLie_eq_adOn L.lie hX, weylDiscLie_eq_adOn L.soW hA, weylDiscLie_eq_adOn L.soV hB,
     ← LinearEquiv.charpoly_conj L.lieProdEquiv]
-  have hconj : L.lieProdEquiv.conj ((LinearMap.mulLeft F (L.pair (L.asW A) (L.asV B)) -
-      LinearMap.mulRight F (L.pair (L.asW A) (L.asV B))).restrict h0) =
-      ((LinearMap.mulLeft F A - LinearMap.mulRight F A).restrict h1).prodMap
-        ((LinearMap.mulLeft F B - LinearMap.mulRight F B).restrict h2) := by
+  have hconj : L.lieProdEquiv.conj (adOn L.lie hX) =
+      (adOn L.soW hA).prodMap (adOn L.soV hB) := by
     refine LinearMap.ext fun p => Prod.ext (Subtype.ext ?_) (Subtype.ext ?_) <;> rfl
   rw [hconj, LinearMap.charpoly_prodMap, Polynomial.trailingCoeff_mul, absF_mul]
 
