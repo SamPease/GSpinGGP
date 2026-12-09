@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.FourierSelfDual
 import GSpinGGP.Foundations.LieIdealSum
-import GSpinGGP.TraceFormula.JHatCentralRestrict
+import GSpinGGP.Foundations.OrbitChart
 import GSpinGGP.TraceFormula.SelfDualProd
 
 /-!
@@ -40,83 +40,53 @@ section OrbitMeasure
 
 variable [PAdicField F] [Module.Finite F A] [TopologicalSpace A] [IsModuleTopology F A]
 
-/-- A subspace of a Lie subalgebra carries the module topology. -/
-theorem isModuleTopology_submodule_lieSubalgebra (𝔤 : LieSubalgebra F A) (C : Submodule F ↥𝔤) :
-    IsModuleTopology F ↥C := by
-  haveI := t2Space_of_moduleTopology F A
-  haveI := isTopologicalAddGroup_lieSubalgebra 𝔤
-  haveI := isModuleTopology_lieSubalgebra 𝔤
-  haveI : ContinuousSMul F ↥𝔤 := IsModuleTopology.toContinuousSMul F ↥𝔤
-  exact isModuleTopologyOfFiniteDimensional (𝕜 := F)
-
 namespace IsIdealSum
 
 variable {G : Subgroup Aˣ} {𝔥 𝔪₁ 𝔪₂ : LieSubalgebra F A} (h : IsIdealSum G 𝔥 𝔪₁ 𝔪₂)
 include h
 
-/-- **The product chart**: for `Yᵢ ∈ 𝔪ᵢ` near `0`,
-`e^{Y₁+Y₂} (X₁ + X₂) e^{-(Y₁+Y₂)} = e^{Y₁} X₁ e^{-Y₁} + e^{Y₂} X₂ e^{-Y₂}` (the summands
-commute, so `e^{Y₁+Y₂} = e^{Y₁} e^{Y₂}`, `e^{Y₂}` fixes `X₁`, and `e^{Y₁}` fixes
-`e^{Y₂} X₂ e^{-Y₂} ∈ 𝔪₂`). -/
-theorem exists_nhds_orbitMap_add :
-    ∃ U ∈ 𝓝 (0 : A), ∀ X₁ ∈ 𝔪₁, ∀ X₂ ∈ 𝔪₂, ∀ Y₁ ∈ 𝔪₁, ∀ Y₂ ∈ 𝔪₂, Y₁ ∈ U → Y₂ ∈ U →
-      orbitMap F (X₁ + X₂) (Y₁ + Y₂) = orbitMap F X₁ Y₁ + orbitMap F X₂ Y₂ := by
-  letI := isTopologicalRing_of_moduleTopology F A
-  obtain ⟨Ua, hUa, hadd⟩ := expA_add_of_commute F (A := A)
-  obtain ⟨Ui, hUi, hinv⟩ := expA_mul_expA_neg F (A := A)
-  obtain ⟨Um, hUm, hmem⟩ := exists_nhds_orbitMap_mem F (A := A)
-  have hneg : (fun Y : A => -Y) ⁻¹' Ua ∈ 𝓝 (0 : A) :=
-    continuous_neg.continuousAt.preimage_mem_nhds (by rwa [neg_zero])
-  refine ⟨Ua ∩ (fun Y : A => -Y) ⁻¹' Ua ∩ Ui ∩ Um,
-    inter_mem (inter_mem (inter_mem hUa hneg) hUi) hUm, ?_⟩
-  rintro X₁ hX₁ X₂ hX₂ Y₁ hY₁ Y₂ hY₂ ⟨⟨⟨ha₁, hn₁⟩, hi₁⟩, -⟩ ⟨⟨⟨ha₂, hn₂⟩, hi₂⟩, hm₂⟩
-  have c₁₂ : Commute Y₁ Y₂ := h.commute₁₂ hY₁ hY₂
-  have hZ₂ : orbitMap F X₂ Y₂ ∈ 𝔪₂ := hmem 𝔪₂ X₂ hX₂ Y₂ hY₂ hm₂
-  have f₁ : expA F Y₂ * X₁ * expA F (-Y₂) = X₁ := by
-    have hc : Commute X₁ (expA F Y₂) := commute_expA_of_commute (h.commute₁₂ hX₁ hY₂)
-    rw [← hc.eq, mul_assoc, hinv Y₂ hi₂, mul_one]
-  have f₂ : expA F Y₁ * (expA F Y₂ * X₂ * expA F (-Y₂)) * expA F (-Y₁) =
-      expA F Y₂ * X₂ * expA F (-Y₂) := by
-    have hc : Commute (orbitMap F X₂ Y₂) (expA F Y₁) :=
-      commute_expA_of_commute (h.commute₁₂ hY₁ hZ₂).symm
-    unfold orbitMap at hc
-    rw [← hc.eq, mul_assoc, hinv Y₁ hi₁, mul_one]
-  have ePlus : expA F (Y₁ + Y₂) = expA F Y₁ * expA F Y₂ := hadd Y₁ ha₁ Y₂ ha₂ c₁₂
-  have eMinus : expA F (-(Y₁ + Y₂)) = expA F (-Y₂) * expA F (-Y₁) := by
-    rw [neg_add_rev, hadd (-Y₂) hn₂ (-Y₁) hn₁ c₁₂.symm.neg_left.neg_right]
-  unfold orbitMap
-  rw [ePlus, eMinus]
-  calc expA F Y₁ * expA F Y₂ * (X₁ + X₂) * (expA F (-Y₂) * expA F (-Y₁))
-      = expA F Y₁ * (expA F Y₂ * X₁ * expA F (-Y₂)) * expA F (-Y₁) +
-        expA F Y₁ * (expA F Y₂ * X₂ * expA F (-Y₂)) * expA F (-Y₁) := by
-        simp only [mul_add, add_mul, mul_assoc]
-    _ = expA F Y₁ * X₁ * expA F (-Y₁) + expA F Y₂ * X₂ * expA F (-Y₂) := by rw [f₁, f₂]
+/-- `(Y₁, Y₂) ↦ Y₁ + Y₂` as a homeomorphism `𝔪₁ × 𝔪₂ ≃ 𝔥`. -/
+def sumHomeomorph : (↥𝔪₁ × ↥𝔪₂) ≃ₜ ↥𝔥 where
+  toEquiv := h.sumEquiv.toEquiv
+  continuous_toFun := by
+    haveI := isModuleTopology_lieSubalgebra 𝔪₁
+    haveI := isModuleTopology_lieSubalgebra 𝔪₂
+    haveI := isModuleTopology_lieSubalgebra 𝔥
+    haveI := isTopologicalAddGroup_lieSubalgebra 𝔥
+    exact IsModuleTopology.continuous_of_linearMap h.sumEquiv.toLinearMap
+  continuous_invFun := by
+    haveI := isModuleTopology_lieSubalgebra 𝔪₁
+    haveI := isModuleTopology_lieSubalgebra 𝔪₂
+    haveI := isModuleTopology_lieSubalgebra 𝔥
+    haveI := isTopologicalAddGroup_lieSubalgebra 𝔪₁
+    haveI := isTopologicalAddGroup_lieSubalgebra 𝔪₂
+    exact IsModuleTopology.continuous_of_linearMap h.sumEquiv.symm.toLinearMap
 
+@[simp] theorem coe_sumHomeomorph : (h.sumHomeomorph : ↥𝔪₁ × ↥𝔪₂ → ↥𝔥) = h.sumEquiv := rfl
 
-/-! ### The product of orbit measures -/
+@[simp] theorem coe_sumHomeomorph_symm :
+    (h.sumHomeomorph.symm : ↥𝔥 → ↥𝔪₁ × ↥𝔪₂) = h.sumEquiv.symm := rfl
+
+omit h in
+private theorem secondCountableTopology_lieSubalgebra (𝔤 : LieSubalgebra F A) :
+    SecondCountableTopology ↥𝔤 := by
+  haveI := isTopologicalAddGroup_lieSubalgebra 𝔤
+  haveI := isModuleTopology_lieSubalgebra 𝔤
+  haveI : ProperSpace F := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace F
+  haveI := t2Space_of_moduleTopology F A
+  let e : ↥𝔤 ≃L[F] (Fin (Module.finrank F ↥𝔤) → F) :=
+    ContinuousLinearEquiv.ofFinrankEq (by simp)
+  exact e.toHomeomorph.isEmbedding.secondCountableTopology
 
 theorem measurable_sumEquiv : Measurable h.sumEquiv := by
-  haveI := t2Space_of_moduleTopology F A
-  haveI := isTopologicalRing_of_moduleTopology F A
-  haveI := isModuleTopology_lieSubalgebra 𝔪₁
-  haveI := isModuleTopology_lieSubalgebra 𝔪₂
-  haveI := isModuleTopology_lieSubalgebra 𝔥
-  haveI := isTopologicalAddGroup_lieSubalgebra 𝔥
-  obtain ⟨_, _, _, _, _⟩ := lieSubalgebra_topology 𝔪₁
-  obtain ⟨_, _, _, _, _⟩ := lieSubalgebra_topology 𝔪₂
-  exact (IsModuleTopology.continuous_of_linearMap h.sumEquiv.toLinearMap).measurable
+  haveI := secondCountableTopology_lieSubalgebra (F := F) 𝔪₁
+  haveI := secondCountableTopology_lieSubalgebra (F := F) 𝔪₂
+  exact h.sumHomeomorph.continuous.measurable
 
 theorem measurable_sumEquiv_symm : Measurable h.sumEquiv.symm := by
-  haveI := t2Space_of_moduleTopology F A
-  haveI := isTopologicalRing_of_moduleTopology F A
-  haveI := isModuleTopology_lieSubalgebra 𝔪₁
-  haveI := isModuleTopology_lieSubalgebra 𝔪₂
-  haveI := isModuleTopology_lieSubalgebra 𝔥
-  haveI := isTopologicalAddGroup_lieSubalgebra 𝔪₁
-  haveI := isTopologicalAddGroup_lieSubalgebra 𝔪₂
-  obtain ⟨_, _, _, _, _⟩ := lieSubalgebra_topology 𝔪₁
-  obtain ⟨_, _, _, _, _⟩ := lieSubalgebra_topology 𝔪₂
-  exact (IsModuleTopology.continuous_of_linearMap h.sumEquiv.symm.toLinearMap).measurable
+  haveI := secondCountableTopology_lieSubalgebra (F := F) 𝔪₁
+  haveI := secondCountableTopology_lieSubalgebra (F := F) 𝔪₂
+  exact h.sumHomeomorph.symm.continuous.measurable
 
 /-- `(Y₁, Y₂) ↦ Y₁ + Y₂` as a measurable equivalence `𝔪₁ × 𝔪₂ ≃ 𝔥`. -/
 def sumMeasurableEquiv : (↥𝔪₁ × ↥𝔪₂) ≃ᵐ ↥𝔥 where
@@ -171,6 +141,75 @@ theorem map_prod_conj_invariant {μ₁ : Measure ↥𝔪₁} {μ₂ : Measure �
     ← Measure.map_prod_map μ₁ μ₂ hc₁m hc₂m, map_conj_eq_of_conj_invariant h.conj₁ hμ₁ hg,
     map_conj_eq_of_conj_invariant h.conj₂ hμ₂ hg]
 
+/-- **Orbit measures on the first summand are σ-finite** (`IsOrbitMeasure.sigmaFinite`), given the
+local surjectivity of the orbit charts on `𝔥` (which passes to `𝔪₁`,
+`eventually_conj_eq_orbitMap_of_commute_in`). -/
+theorem sigmaFinite_of_isOrbitMeasure_left {b : LinearMap.BilinForm F A} {ψ : NontrivialAddChar F}
+    (hsurj : ∀ X : ↥𝔥, ∀ C : Submodule F ↥𝔥,
+      IsCompl C (LinearMap.ker (LieAlgebra.ad F ↥𝔥 X)) → ∀ U ∈ 𝓝 (0 : A),
+      ∀ᶠ k : ↥G in 𝓝 1, ∃ Y : ↥C, ((Y : ↥𝔥) : A) ∈ U ∧
+        ((k : Aˣ) : A) * (X : A) * (((k : Aˣ)⁻¹ : Aˣ) : A) = orbitMap F (X : A) ((Y : ↥𝔥) : A))
+    {O₁ : NilOrbit G 𝔪₁} {μ₁ : Measure ↥𝔪₁} (hμ₁ : IsOrbitMeasure G 𝔪₁ b ψ O₁ μ₁) :
+    SigmaFinite μ₁ := by
+  haveI := t2Space_of_moduleTopology F A
+  set X₁ : ↥𝔪₁ := ⟨(Quotient.out O₁).1, (Quotient.out O₁).2.1⟩
+  have hX₁ : X₁ ∈ nilOrbitSet O₁ := ⟨(Quotient.out O₁).2.2, Quotient.out_eq O₁⟩
+  obtain ⟨C₁, hC₁⟩ := Submodule.exists_isCompl (LinearMap.ker (LieAlgebra.ad F ↥𝔪₁ X₁))
+  exact IsOrbitMeasure.sigmaFinite h.conj₁ hX₁ hC₁.symm (fun U hU =>
+    eventually_conj_eq_orbitMap_of_commute_in (𝔷 := 𝔪₂.toSubmodule) (by rw [h.sum, sup_comm])
+      (fun Z hZ a ha => (h.commute₁₂ ha hZ).symm) h.le₁ hsurj X₁ C₁ hC₁.symm hU) hμ₁
+
+/-- `sigmaFinite_of_isOrbitMeasure_left` for the second summand. -/
+theorem sigmaFinite_of_isOrbitMeasure_right {b : LinearMap.BilinForm F A} {ψ : NontrivialAddChar F}
+    (hsurj : ∀ X : ↥𝔥, ∀ C : Submodule F ↥𝔥,
+      IsCompl C (LinearMap.ker (LieAlgebra.ad F ↥𝔥 X)) → ∀ U ∈ 𝓝 (0 : A),
+      ∀ᶠ k : ↥G in 𝓝 1, ∃ Y : ↥C, ((Y : ↥𝔥) : A) ∈ U ∧
+        ((k : Aˣ) : A) * (X : A) * (((k : Aˣ)⁻¹ : Aˣ) : A) = orbitMap F (X : A) ((Y : ↥𝔥) : A))
+    {O₂ : NilOrbit G 𝔪₂} {μ₂ : Measure ↥𝔪₂} (hμ₂ : IsOrbitMeasure G 𝔪₂ b ψ O₂ μ₂) :
+    SigmaFinite μ₂ :=
+  h.symm.sigmaFinite_of_isOrbitMeasure_left hsurj hμ₂
+
+/-- **The product chart**: for `Yᵢ ∈ 𝔪ᵢ` near `0`,
+`e^{Y₁+Y₂} (X₁ + X₂) e^{-(Y₁+Y₂)} = e^{Y₁} X₁ e^{-Y₁} + e^{Y₂} X₂ e^{-Y₂}` (the summands
+commute, so `e^{Y₁+Y₂} = e^{Y₁} e^{Y₂}`, `e^{Y₂}` fixes `X₁`, and `e^{Y₁}` fixes
+`e^{Y₂} X₂ e^{-Y₂} ∈ 𝔪₂`). -/
+theorem exists_nhds_orbitMap_add :
+    ∃ U ∈ 𝓝 (0 : A), ∀ X₁ ∈ 𝔪₁, ∀ X₂ ∈ 𝔪₂, ∀ Y₁ ∈ 𝔪₁, ∀ Y₂ ∈ 𝔪₂, Y₁ ∈ U → Y₂ ∈ U →
+      orbitMap F (X₁ + X₂) (Y₁ + Y₂) = orbitMap F X₁ Y₁ + orbitMap F X₂ Y₂ := by
+  letI := isTopologicalRing_of_moduleTopology F A
+  obtain ⟨Ua, hUa, hadd⟩ := expA_add_of_commute F (A := A)
+  obtain ⟨Ui, hUi, hinv⟩ := expA_mul_expA_neg F (A := A)
+  obtain ⟨Um, hUm, hmem⟩ := exists_nhds_orbitMap_mem F (A := A)
+  have hneg : (fun Y : A => -Y) ⁻¹' Ua ∈ 𝓝 (0 : A) :=
+    continuous_neg.continuousAt.preimage_mem_nhds (by rwa [neg_zero])
+  refine ⟨Ua ∩ (fun Y : A => -Y) ⁻¹' Ua ∩ Ui ∩ Um,
+    inter_mem (inter_mem (inter_mem hUa hneg) hUi) hUm, ?_⟩
+  rintro X₁ hX₁ X₂ hX₂ Y₁ hY₁ Y₂ hY₂ ⟨⟨⟨ha₁, hn₁⟩, hi₁⟩, -⟩ ⟨⟨⟨ha₂, hn₂⟩, hi₂⟩, hm₂⟩
+  have c₁₂ : Commute Y₁ Y₂ := h.commute₁₂ hY₁ hY₂
+  have hZ₂ : orbitMap F X₂ Y₂ ∈ 𝔪₂ := hmem 𝔪₂ X₂ hX₂ Y₂ hY₂ hm₂
+  have f₁ : expA F Y₂ * X₁ * expA F (-Y₂) = X₁ := by
+    have hc : Commute X₁ (expA F Y₂) := commute_expA_of_commute (h.commute₁₂ hX₁ hY₂)
+    rw [← hc.eq, mul_assoc, hinv Y₂ hi₂, mul_one]
+  have f₂ : expA F Y₁ * (expA F Y₂ * X₂ * expA F (-Y₂)) * expA F (-Y₁) =
+      expA F Y₂ * X₂ * expA F (-Y₂) := by
+    have hc : Commute (orbitMap F X₂ Y₂) (expA F Y₁) :=
+      commute_expA_of_commute (h.commute₁₂ hY₁ hZ₂).symm
+    unfold orbitMap at hc
+    rw [← hc.eq, mul_assoc, hinv Y₁ hi₁, mul_one]
+  have ePlus : expA F (Y₁ + Y₂) = expA F Y₁ * expA F Y₂ := hadd Y₁ ha₁ Y₂ ha₂ c₁₂
+  have eMinus : expA F (-(Y₁ + Y₂)) = expA F (-Y₂) * expA F (-Y₁) := by
+    rw [neg_add_rev, hadd (-Y₂) hn₂ (-Y₁) hn₁ c₁₂.symm.neg_left.neg_right]
+  unfold orbitMap
+  rw [ePlus, eMinus]
+  calc expA F Y₁ * expA F Y₂ * (X₁ + X₂) * (expA F (-Y₂) * expA F (-Y₁))
+      = expA F Y₁ * (expA F Y₂ * X₁ * expA F (-Y₂)) * expA F (-Y₁) +
+        expA F Y₁ * (expA F Y₂ * X₂ * expA F (-Y₂)) * expA F (-Y₁) := by
+        simp only [mul_add, add_mul, mul_assoc]
+    _ = expA F Y₁ * X₁ * expA F (-Y₁) + expA F Y₂ * X₂ * expA F (-Y₂) := by rw [f₁, f₂]
+
+
+/-! ### The product of orbit measures -/
+
 /-- **Rectangles in the product chart**: near `0`, the orbit measure of `O₁ + O₂` of the sum of
 two chart images is the product of the orbit measures of `O₁`, `O₂` of the chart images. The
 complement `C₁ ⊕ C₂` of `𝔥_{X₁+X₂}` (`isCompl_map_prod_ker_ad`) carries the product chart
@@ -215,18 +254,9 @@ theorem exists_nhds_measure_image_prod {b : LinearMap.BilinForm F A} {ψ : Nontr
     inter_mem (inter_mem (inter_mem (inter_mem hV hU₁) hU₂) hUp) hUm, ?_⟩
   intro S₁ S₂ hS₁ hS₂ hS₁W hS₂W
   -- `C₁ × C₂ ≃ C₀`
-  let fC : (↥C₁ × ↥C₂) →ₗ[F] ↥C₀ :=
-    LinearMap.codRestrict C₀ (h.sumEquiv.toLinearMap ∘ₗ (C₁.subtype.prodMap C₂.subtype))
-      fun p => Submodule.mem_map.mpr ⟨_, ⟨p.1.2, p.2.2⟩, rfl⟩
-  have hfC : Function.Bijective fC := by
-    refine ⟨fun p q hpq => ?_, fun Y => ?_⟩
-    · have h1 : h.sumEquiv ((p.1 : ↥𝔪₁), (p.2 : ↥𝔪₂)) = h.sumEquiv ((q.1 : ↥𝔪₁), (q.2 : ↥𝔪₂)) :=
-        congrArg (Subtype.val : ↥C₀ → ↥𝔥) hpq
-      have := h.sumEquiv.injective h1
-      exact Prod.ext (Subtype.ext (congrArg Prod.fst this)) (Subtype.ext (congrArg Prod.snd this))
-    · obtain ⟨z, ⟨hz₁, hz₂⟩, hz⟩ := Submodule.mem_map.mp Y.2
-      exact ⟨(⟨z.1, hz₁⟩, ⟨z.2, hz₂⟩), Subtype.ext hz⟩
-  let eC : (↥C₁ × ↥C₂) ≃ₗ[F] ↥C₀ := LinearEquiv.ofBijective fC hfC
+  let eC : (↥C₁ × ↥C₂) ≃ₗ[F] ↥C₀ :=
+    (C₁.prodEquiv C₂).symm.trans
+      (Submodule.equivMapOfInjective h.sumEquiv.toLinearMap h.sumEquiv.injective (C₁.prod C₂))
   have heC : ∀ p, ((eC p : ↥𝔥) : A) = ((p.1 : ↥𝔪₁) : A) + ((p.2 : ↥𝔪₂) : A) := fun _ => rfl
   -- instances on the complements
   haveI := isModuleTopology_submodule_lieSubalgebra 𝔪₁ C₁
@@ -333,10 +363,8 @@ theorem isOrbitMeasure_eq_map_prod {b : LinearMap.BilinForm F A} {ψ : Nontrivia
   have hX₂ : X₂ ∈ nilOrbitSet O₂ := ⟨(Quotient.out O₂).2.2, Quotient.out_eq O₂⟩
   obtain ⟨C₁, hC₁⟩ := Submodule.exists_isCompl (LinearMap.ker (LieAlgebra.ad F ↥𝔪₁ X₁))
   obtain ⟨C₂, hC₂⟩ := Submodule.exists_isCompl (LinearMap.ker (LieAlgebra.ad F ↥𝔪₂ X₂))
-  haveI : SigmaFinite μ₁ := IsOrbitMeasure.sigmaFinite h.conj₁ hX₁ hC₁.symm
-    (fun U hU => hsurj₁ X₁ C₁ hC₁.symm U hU) hμ₁
-  haveI : SigmaFinite μ₂ := IsOrbitMeasure.sigmaFinite h.conj₂ hX₂ hC₂.symm
-    (fun U hU => hsurj₂ X₂ C₂ hC₂.symm U hU) hμ₂
+  haveI : SigmaFinite μ₁ := h.sigmaFinite_of_isOrbitMeasure_left hsurj hμ₁
+  haveI : SigmaFinite μ₂ := h.sigmaFinite_of_isOrbitMeasure_right hsurj hμ₂
   -- compact chart pieces `V₁`, `V₂` inside the neighbourhood of `exists_nhds_measure_image_prod`
   obtain ⟨W, hW, hrect⟩ := h.exists_nhds_measure_image_prod horth hinv hnd hμ hμ₁ hμ₂
     (X := (X₁, X₂)) hX₁ hX₂ hC₁.symm hC₂.symm

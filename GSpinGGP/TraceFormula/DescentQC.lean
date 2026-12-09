@@ -129,10 +129,8 @@ theorem weylDisc_mul_of_central {z : ↥d.G}
     (hz : ∀ a : d.ambient, ((z : d.ambientˣ) : d.ambient) * a = a * ((z : d.ambientˣ) : d.ambient))
     (g : ↥d.G) :
     weylDisc d.lie ((z * g : ↥d.G) : d.ambientˣ) = weylDisc d.lie ((g : ↥d.G) : d.ambientˣ) := by
-  have h : conjAd F ((z * g : ↥d.G) : d.ambientˣ) = conjAd F ((g : ↥d.G) : d.ambientˣ) := by
-    rw [Subgroup.coe_mul]; exact conjAd_central_mul _ _ hz
-  unfold weylDisc
-  rw [h]
+  rw [Subgroup.coe_mul]
+  exact weylDisc_units_central_mul d.lie _ _ hz
 
 /-- `ι(y)` commutes with `diag u` in `G(F)` when `u` fixes `W'_x` pointwise
 (`commute_fixAmb_of_fixedSub_le`). -/

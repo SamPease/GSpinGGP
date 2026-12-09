@@ -164,29 +164,14 @@ theorem val_inv_of_val_eq_algebraMap {A : Type*} [Ring A] [Algebra F A] {c : F} 
     (u : Aˣ) (hu : (u : A) = algebraMap F A c) : ((u⁻¹ : Aˣ) : A) = algebraMap F A c⁻¹ :=
   Units.inv_eq_of_mul_eq_one_right (by rw [hu, ← map_mul, mul_inv_cancel₀ hc, map_one])
 
-/-- `Ad(u x) = Ad(x)` for a central unit `u`. -/
-theorem conjAd_central_mul {A : Type*} [Ring A] [Algebra F A] (u x : Aˣ)
-    (hu : ∀ a : A, (u : A) * a = a * u) : conjAd F (u * x) = conjAd F x := by
-  refine AlgEquiv.ext fun X => ?_
-  show ((u * x : Aˣ) : A) * X * (((u * x)⁻¹ : Aˣ) : A) = (x : A) * X * ((x⁻¹ : Aˣ) : A)
-  rw [mul_inv_rev, Units.val_mul, Units.val_mul]
-  calc (u : A) * x * X * (↑x⁻¹ * ↑u⁻¹) = (u : A) * (x * X * ↑x⁻¹) * ↑u⁻¹ := by
-        simp only [mul_assoc]
-    _ = (x * X * ↑x⁻¹) * u * ↑u⁻¹ := by rw [hu]
-    _ = (x : A) * X * ↑x⁻¹ := by rw [mul_assoc _ (u : A), Units.mul_inv, mul_one]
-
 /-- `D^G(ct) = D^G(t)` (`Ad(ct) = Ad(t)`). -/
 theorem weylDisc_diag_scalar_mul (c : Fˣ) (t : ↥(GSpin d.QW)) :
     weylDisc d.lie (d.diag (scalarGSpin d.QW c * t) : d.ambientˣ) =
       weylDisc d.lie (d.diag t : d.ambientˣ) := by
-  have h : conjAd F (d.diag (scalarGSpin d.QW c * t) : d.ambientˣ) =
-      conjAd F (d.diag t : d.ambientˣ) := by
-    rw [map_mul, Subgroup.coe_mul]
-    refine conjAd_central_mul _ _ fun a => ?_
+  rw [map_mul, Subgroup.coe_mul]
+  exact weylDisc_units_central_mul d.lie _ _ fun a => by
     rw [GGPData.coe_diag_scalarGSpin]
     exact Algebra.commutes _ _
-  unfold weylDisc
-  rw [h]
 
 /-- `OrbitSpec d (ct) = OrbitSpec d t` (it only depends on `W'_t`). -/
 theorem orbitSpec_scalar_mul (c : Fˣ) (t : ↥(GSpin d.QW)) :
