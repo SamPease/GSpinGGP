@@ -456,6 +456,8 @@ import GSpinGGP.TraceFormula.DiagNbhdScalar
 import GSpinGGP.TraceFormula.DiagNbhdSign
 import GSpinGGP.TraceFormula.DiagNbhdSignCore
 import GSpinGGP.TraceFormula.GxFactorMeasure
+import GSpinGGP.TraceFormula.GxThetaBP
+import GSpinGGP.Literature.GxLift
 import GSpinGGP.TraceFormula.DescentQC
 import GSpinGGP.TraceFormula.DescentLocalSpan
 import GSpinGGP.TraceFormula.GoodNhdNonEll
@@ -519,6 +521,7 @@ import GSpinGGP.Sanity.LieRepresentationsAudit
 import GSpinGGP.Sanity.LocalAnalysisAudit
 import GSpinGGP.Sanity.StatementInvariance
 import GSpinGGP.Sanity.TxHarmonicAudit
+import GSpinGGP.Sanity.GxThetaBP
 import GSpinGGP.TraceFormula.AGExpChart
 import GSpinGGP.TraceFormula.AGExpHaar
 import GSpinGGP.TraceFormula.ThetaExp
