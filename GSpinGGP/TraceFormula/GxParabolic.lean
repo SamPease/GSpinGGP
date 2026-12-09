@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.TraceFormula.DiagNbhdProduct
 import GSpinGGP.GGP.FlagBlock
 import GSpinGGP.Foundations.GSpinConj
+import GSpinGGP.TraceFormula.TxEllRegular
 
 /-!
 # Parabolic subgroups of `G_x` through `G_x = G'_x × T_x × T_x`
@@ -209,16 +210,6 @@ def gxFlagT₂ (FV : IsotropicFlag d.QV) : IsotropicFlag d.QW :=
       fun i v hv => FV.isotropic i v hv.1)
 
 /-! ## 4. `P ∩ G_x` and the unipotent conditions through `centProd` -/
-
-theorem fst_centProd (q : ↥(d.restrictFix x hx).G × (↥(d.torusOf x) × ↥(d.torusOf x))) :
-    d.fst (d.centProd hx q) = GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg
-      ((d.restrictFix x hx).fst q.1) * (q.2.1 : GSpin d.QW) := by
-  rw [centProd_apply, map_mul, fst_fixEmbed, fst_pair]
-
-theorem snd_centProd (q : ↥(d.restrictFix x hx).G × (↥(d.torusOf x) × ↥(d.torusOf x))) :
-    d.snd (d.centProd hx q) = GSpin.map (d.fixIsoV hx) (d.restrictFix x hx).nondeg_QV
-      ((d.restrictFix x hx).snd q.1) * d.incl (q.2.2 : GSpin d.QW) := by
-  rw [centProd_apply, map_mul, snd_fixEmbed, snd_pair]
 
 variable (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
 
