@@ -149,11 +149,13 @@ theorem diag_fst_mem_centProdSet {Ω' : Set ↥(d.restrictFix x hx).G} {Ω'' : S
 `Ω ∩ H(F) ⊆ (A_{G,H}(F) (Ω_x ∩ H(F)))^{H(F)}`, Beuzart-Plessis, Astérisque 418, p. 251 "by
 11.1.2", for `Ω = A_G(F) Ω_x^{G(F)}`): if `Ω_x` is stable under `y ↦ diag(y_W)` and `W` is not a
 hyperbolic plane, every `diag w ∈ A_G(F) Ω_x^{G(F)}` is `H(F)`-conjugate to `c y` with
-`c ∈ A_{G,H}(F)` and `y ∈ Ω_x ∩ H(F)`.  From `diag w = a g y g⁻¹` the `W`-component gives
+`c ∈ A_{G,H}(F)` and `y ∈ Ω_x ∩ H(F)` (equal to `Ω_x ∩ H_x(F)` when `Ω_x ⊆ G_x(F)`).  From
+`diag w = a g y g⁻¹` with `y ∈ Ω_x` (not assumed diagonal) the `W`-component gives
 `w = a_W g_W y_W g_W⁻¹` with `a_W` scalar, so `diag w` is the conjugate of `diag(a_W) diag(y_W)`
-by `diag(g_W) ∈ H(F)`.  For `GSpin` this replaces BP's argument through the closed embedding
-`Γ(H) → Γ(G)` on these elements: two diagonal elements conjugate in `G(F)` are conjugate by a
-diagonal element (their `W`-components are conjugate). -/
+by `diag(g_W) ∈ H(F)`, and the stability hypothesis `hP` puts `diag(y_W)` in `Ω_x ∩ H(F)`.  For
+`GSpin` this replaces BP's argument through the closed embedding `Γ(H) → Γ(G)` on these elements.
+Only diagonal elements are treated: for `r > 0` the elements `diag(w) n` of `H(F)` with `n ≠ 1`
+are not covered, and the general case of the inclusion is not proved here. -/
 theorem diag_mem_AG_mul_conjSat (hW : ¬ IsHypPlane d.QW) {Ωx : Set ↥d.G}
     (hP : ∀ y ∈ Ωx, d.diag (d.fst y) ∈ Ωx) {w : ↥(GSpin d.QW)}
     (hw : d.diag w ∈ (d.AG : Set ↥d.G) * d.conjSat Ωx) :
@@ -175,23 +177,14 @@ theorem diag_mem_AG_mul_conjSat (hW : ¬ IsHypPlane d.QW) {Ωx : Set ↥d.G}
     group
   rw [ew', e2, map_mul, map_mul, map_inv, map_mul]
 
-/-- For `r = 0` (`N = 1`, the codimension-one case) every element of `H(F)` is diagonal:
-`h = diag(h_W)`. -/
-theorem eq_diag_fst_of_r_eq_zero (hr : d.r = 0) {h : ↥d.G} (hh : h ∈ d.H) :
-    h = d.diag (d.fst h) := by
-  have hn : d.nPart h = 1 :=
-    eq_one_of_specP_eq_one d.nondeg_QV (d.specP_eq_one_of_mem_N hr hh) hh.2.2.2
-  refine d.G_ext rfl ?_
-  change d.snd h = d.incl (d.fst h)
-  have e : d.snd h = d.incl (d.fst h) * d.nPart h := by simp [nPart]
-  rw [e, hn, mul_one]
-
 /-- **`Ω ∩ H(F) = (A_{G,H}(F) (Ω_x ∩ H(F)))^{H(F)}` in the codimension-one case** (`r = 0`;
 Beuzart-Plessis, Astérisque 418, p. 251, "by 11.1.2", for `Ω = A_G(F) Ω_x^{G(F)}` with `A_G(F)`
 for `GSpin`), when `W` is not a hyperbolic plane and `Ω_x` is stable under `y ↦ diag(y_W)`
-(which `exists_isDiagProductDomain_isDiagSignDomain_isDiagScalarDomain_diag` provides): `⊆` is
-`diag_mem_AG_mul_conjSat` (all elements of `H(F)` are diagonal), `⊇` is
-`conj_mul_mem_AG_mul_conjSat_inter_H`. -/
+(`exists_isDiagProductDomain_isDiagSignDomain_isDiagScalarDomain_diag` gives `Ω'` stable under
+`g' ↦ diag'(g'_W)`, and `diag_fst_mem_centProdSet` transfers this to `Ω_x = centProdSet Ω' Ω''`):
+`⊆` is `diag_mem_AG_mul_conjSat` (all elements of `H(F)` are diagonal,
+`eq_diag_fst_of_r_eq_zero`), `⊇` is `conj_mul_mem_AG_mul_conjSat_inter_H`.  Only `r = 0` is
+treated: the general case `r > 0` (`N ≠ 1`) of this equality is not proved here. -/
 theorem AG_mul_conjSat_inter_H_eq_of_r_eq_zero (hr : d.r = 0) (hW : ¬ IsHypPlane d.QW)
     {Ωx : Set ↥d.G} (hP : ∀ y ∈ Ωx, d.diag (d.fst y) ∈ Ωx) :
     ((d.AG : Set ↥d.G) * d.conjSat Ωx) ∩ (d.H : Set ↥d.G) =
@@ -199,7 +192,7 @@ theorem AG_mul_conjSat_inter_H_eq_of_r_eq_zero (hr : d.r = 0) (hW : ¬ IsHypPlan
   ext g
   constructor
   · rintro ⟨hg, hgH⟩
-    rw [eq_diag_fst_of_r_eq_zero hr hgH] at hg ⊢
+    rw [d.eq_diag_fst_of_r_eq_zero hr hgH] at hg ⊢
     exact diag_mem_AG_mul_conjSat hW hP hg
   · rintro ⟨h, hh, c, hc, y, hy, rfl⟩
     exact conj_mul_mem_AG_mul_conjSat_inter_H hh hc hy
@@ -227,9 +220,11 @@ private def toPmQuot : ↥(d.centralizerModAG (d.diag x) ⊓ d.H) →* d.pmQuot 
 
 /-- **`[Z̃_H(diag x) : H_x] = |C_x|`**: the index of `Z_G(diag x)(F) ∩ H(F)` in
 `Z̃_G(diag x) ∩ H(F)` (the elements of `H(F)` centralizing `diag x` modulo `A_G(F)`) is the order of
-`C_x = N^±(x)/Z(x)` (`pmQuot`).  This is the index `[Z_{H̄}(x̄)(F) : H̄_{x̄}(F)]` of
-Beuzart-Plessis's (3.2.5) (Astérisque 418, p. 63) at the group `H̄ = H/A_{G,H}` (non-reductive,
-p. 66 Remark), where for `U(W)` (BP p. 251) it is `1`.  The map is `h ↦ [h_W]`: its kernel is
+`C_x = N^±(x)/Z(x)` (`pmQuot`).  Centralizing modulo `A_G(F)` inside `H(F)` is the same as
+modulo `A_{G,H}(F)`, since `A_G ∩ H = A_{G,H}` (`AG_inf_H`).  For semisimple `x` this is the
+index `[Z_{H̄}(x̄)(F) : H̄_{x̄}(F)]` of Beuzart-Plessis's (3.2.5) (Astérisque 418, p. 63) at the
+group `H̄ = H/A_{G,H}` (non-reductive, p. 66 Remark), where for `U(W)` (BP p. 251) it is `1`; the
+index equality below holds for all `x`.  The map is `h ↦ [h_W]`: its kernel is
 `H_x` (the sign of `h` is diagonal, `sign_eq_of_mem_H`, so `h_W ∈ Z(x)` forces
 `h (diag x) h⁻¹ = diag x`), and it is onto (`diag g` for `g ∈ N^±(x)`). -/
 theorem index_centralizer_inf_H (x : ↥(GSpin d.QW)) :

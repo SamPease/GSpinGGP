@@ -3,6 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.TraceFormula.DiagNbhdProduct
+import TauCeti.Topology.Compactness.Normed
 
 /-!
 # Compact support of functions of product type on a product good domain
@@ -32,38 +33,28 @@ namespace GSpinGGP
 
 namespace GGPData
 
-/-- `‖ψ‖` and `‖ψ‖⁻¹` are bounded on every set whose points are conjugate into a compact set,
-for a continuous character `ψ : M →* F^×`. -/
+/-- `‖ψ‖` is bounded above and away from zero on every set whose points are conjugate into a
+compact set, for a continuous character `ψ : M →* F^×`. -/
 private theorem exists_norm_char_bound {F : Type} [NormedField F] {M : Type*} [Group M]
-    [TopologicalSpace M] [IsTopologicalGroup M] (ψ : M →* Fˣ)
-    (hψ : Continuous fun m => ((ψ m : Fˣ) : F)) {K S : Set M} (hK : IsCompact K)
-    (hS : ∀ s ∈ S, ∃ g : M, ∃ k ∈ K, s = g * k * g⁻¹) :
-    ∃ B : ℝ, 0 < B ∧ ∀ s ∈ S, ‖((ψ s : Fˣ) : F)‖ ≤ B ∧ ‖((ψ s : Fˣ) : F)‖⁻¹ ≤ B := by
-  obtain ⟨B₁, hB₁⟩ := hK.bddAbove_image hψ.norm.continuousOn
-  obtain ⟨B₂, hB₂⟩ := hK.bddAbove_image (hψ.comp continuous_inv).norm.continuousOn
-  refine ⟨max (max B₁ B₂) 1, by positivity, fun s hs => ?_⟩
+    [TopologicalSpace M] (ψ : M →* Fˣ) (hψ : Continuous fun m => ((ψ m : Fˣ) : F))
+    {K S : Set M} (hK : IsCompact K) (hS : ∀ s ∈ S, ∃ g : M, ∃ k ∈ K, s = g * k * g⁻¹) :
+    ∃ B : ℝ, 0 ≤ B ∧ ∀ s ∈ S, ‖((ψ s : Fˣ) : F)‖ ≤ B ∧ 1 ≤ B * ‖((ψ s : Fˣ) : F)‖ := by
+  obtain ⟨B, hB, h⟩ := hK.exists_forall_le_and_one_le_mul_of_continuousOn hψ.norm.continuousOn
+    fun _ _ => norm_pos_iff.2 (Units.ne_zero _)
+  refine ⟨B, hB, fun s hs => ?_⟩
   obtain ⟨g, k, hk, rfl⟩ := hS s hs
-  have e : ψ (g * k * g⁻¹) = ψ k := by
-    rw [map_mul, map_mul, map_inv, mul_comm (ψ g), mul_inv_cancel_right]
-  have hinv : ‖((ψ k⁻¹ : Fˣ) : F)‖ = ‖((ψ k : Fˣ) : F)‖⁻¹ := by
-    rw [map_inv, Units.val_inv_eq_inv_val, norm_inv]
-  rw [e]
-  refine ⟨(hB₁ ⟨k, hk, rfl⟩).trans ((le_max_left _ _).trans (le_max_left _ _)), ?_⟩
-  rw [← hinv]
-  exact (hB₂ ⟨k, hk, rfl⟩).trans ((le_max_right _ _).trans (le_max_left _ _))
+  rw [map_mul, map_mul, map_inv, mul_comm (ψ g), mul_inv_cancel_right]
+  exact h k hk
 
-/-- The bounded case of `exists_norm_char_bound` (a compact set, no conjugation). -/
-private theorem exists_norm_char_bound_of_isCompact {F : Type} [NormedField F] {M : Type*}
-    [Group M] [TopologicalSpace M] [IsTopologicalGroup M] (ψ : M →* Fˣ)
-    (hψ : Continuous fun m => ((ψ m : Fˣ) : F)) {K : Set M} (hK : IsCompact K) :
-    ∃ B : ℝ, 0 < B ∧ ∀ s ∈ K, ‖((ψ s : Fˣ) : F)‖ ≤ B ∧ ‖((ψ s : Fˣ) : F)‖⁻¹ ≤ B :=
-  exists_norm_char_bound ψ hψ hK fun s hs => ⟨1, s, hs, by group⟩
-
-/-- `u v = w X z` with `u, v, w, z` and their inverses at most `B` gives `X ≤ B⁴ ≤ B⁸ X`. -/
+/-- `u v = w X z` with `u, v, w, z ≤ B` and `1 ≤ B u, B v, B w, B z` gives `X ≤ B⁴ ≤ B⁸ X`. -/
 private theorem bound_of_mul_eq {u v w z X B : ℝ} (hu : 0 < u) (hv : 0 < v) (hw : 0 < w)
-    (hz : 0 < z) (h : u * v = w * X * z) (hu₁ : u ≤ B) (hv₁ : v ≤ B) (hw₁ : w⁻¹ ≤ B)
-    (hz₁ : z⁻¹ ≤ B) (hu₂ : u⁻¹ ≤ B) (hv₂ : v⁻¹ ≤ B) (hw₂ : w ≤ B) (hz₂ : z ≤ B) :
+    (hz : 0 < z) (h : u * v = w * X * z) (hu₁ : u ≤ B) (hv₁ : v ≤ B) (hw₁ : 1 ≤ B * w)
+    (hz₁ : 1 ≤ B * z) (hu₂ : 1 ≤ B * u) (hv₂ : 1 ≤ B * v) (hw₂ : w ≤ B) (hz₂ : z ≤ B) :
     X ≤ B ^ 4 ∧ 1 ≤ B ^ 4 * X := by
+  rw [← inv_le_iff_one_le_mul₀ hw] at hw₁
+  rw [← inv_le_iff_one_le_mul₀ hz] at hz₁
+  rw [← inv_le_iff_one_le_mul₀ hu] at hu₂
+  rw [← inv_le_iff_one_le_mul₀ hv] at hv₂
   have hX : X = u * v * w⁻¹ * z⁻¹ := by
     field_simp
     linarith
@@ -171,16 +162,27 @@ theorem IsDiagProductDomain.hasCompactSupport_indicator_prodFn
     (continuous_detChar d.QW).comp continuous_subtypeVal
   have cV'' : Continuous fun m => ((ψV'' m : Fˣ) : F) :=
     (continuous_detChar d.QV).comp (d.continuous_incl.comp continuous_subtypeVal)
+  have npos : ∀ c : Fˣ, 0 < ‖(c : F)‖ := fun c => norm_pos_iff.2 c.ne_zero
   obtain ⟨B₁, -, hb₁⟩ := exists_norm_char_bound ψW' cW' hK' hK'c
   obtain ⟨B₂, -, hb₂⟩ := exists_norm_char_bound ψV' cV' hK' hK'c
   obtain ⟨B₃, -, hb₃⟩ := exists_norm_char_bound ψW'' cW'' hK'' hK''c
   obtain ⟨B₄, -, hb₄⟩ := exists_norm_char_bound ψV'' cV'' hK'' hK''c
-  obtain ⟨B₅, -, hb₅⟩ := exists_norm_char_bound_of_isCompact ψW' cW' hC'
-  obtain ⟨B₆, -, hb₆⟩ := exists_norm_char_bound_of_isCompact ψV' cV' hC'
-  obtain ⟨B₇, -, hb₇⟩ := exists_norm_char_bound_of_isCompact ψW'' cW'' hC₁
-  obtain ⟨B₈, -, hb₈⟩ := exists_norm_char_bound_of_isCompact ψV'' cV'' hC₂
+  obtain ⟨B₅, -, hb₅⟩ :=
+    hC'.exists_forall_le_and_one_le_mul_of_continuousOn cW'.norm.continuousOn
+      fun _ _ => npos _
+  obtain ⟨B₆, -, hb₆⟩ :=
+    hC'.exists_forall_le_and_one_le_mul_of_continuousOn cV'.norm.continuousOn
+      fun _ _ => npos _
+  obtain ⟨B₇, -, hb₇⟩ :=
+    hC₁.exists_forall_le_and_one_le_mul_of_continuousOn cW''.norm.continuousOn
+      fun _ _ => npos _
+  obtain ⟨B₈, -, hb₈⟩ :=
+    hC₂.exists_forall_le_and_one_le_mul_of_continuousOn cV''.norm.continuousOn
+      fun _ _ => npos _
   set B := max (max (max B₁ B₂) (max B₃ B₄)) (max (max B₅ B₆) (max B₇ B₈)) with hB
   have le : ∀ {r : ℝ} {B' : ℝ}, B' ≤ B → r ≤ B' → r ≤ B := fun h1 h2 => h2.trans h1
+  have le' : ∀ {B' : ℝ} {c : Fˣ}, B' ≤ B → 1 ≤ B' * ‖(c : F)‖ → 1 ≤ B * ‖(c : F)‖ :=
+    fun h1 h2 => h2.trans (mul_le_mul_of_nonneg_right h1 (npos _).le)
   have l1 : B₁ ≤ B := by simp only [hB, le_max_iff, le_refl, true_or]
   have l2 : B₂ ≤ B := by simp only [hB, le_max_iff, le_refl, true_or, or_true]
   have l3 : B₃ ≤ B := by simp only [hB, le_max_iff, le_refl, true_or, or_true]
@@ -228,14 +230,14 @@ theorem IsDiagProductDomain.hasCompactSupport_indicator_prodFn
     obtain ⟨v1, v2⟩ := hb₃ u₁ hu₁
     obtain ⟨w1, w2⟩ := hb₅ c' hc'
     obtain ⟨z1, z2⟩ := hb₇ k₁ hk₁
-    have npos : ∀ c : Fˣ, 0 < ‖(c : F)‖ := fun c => norm_pos_iff.2 c.ne_zero
     have e : ‖((ψW' q' : Fˣ) : F)‖ * ‖((ψW'' u₁ : Fˣ) : F)‖ =
         ‖((ψW' c' : Fˣ) : F)‖ * ‖((a₁ * b₁ : Fˣ) : F)‖ ^ nW * ‖((ψW'' k₁ : Fˣ) : F)‖ := by
       refine eW.trans ?_
       simp only [ψW', ψW'', MonoidHom.comp_apply, Subgroup.coe_subtype]
       ring
     exact bound_of_mul_eq (npos _) (npos _) (npos _) (npos _) e
-      (le l1 u1) (le l3 v1) (le l5 w2) (le l7 z2) (le l1 u2) (le l3 v2) (le l5 w1) (le l7 z1)
+      (le l1 u1) (le l3 v1) (le' l5 w2) (le' l7 z2) (le' l1 u2) (le' l3 v2) (le l5 w1)
+      (le l7 z1)
   · have eV := congrArg (fun g => ‖((detChar d.QV (d.snd g) : Fˣ) : F)‖) eq
     simp only [snd_centProd] at eV
     rw [map_mul (detChar d.QV), map_mul (detChar d.QV), Units.val_mul, Units.val_mul, norm_mul,
@@ -244,14 +246,14 @@ theorem IsDiagProductDomain.hasCompactSupport_indicator_prodFn
     obtain ⟨v1, v2⟩ := hb₄ u₂ hu₂
     obtain ⟨w1, w2⟩ := hb₆ c' hc'
     obtain ⟨z1, z2⟩ := hb₈ k₂ hk₂
-    have npos : ∀ c : Fˣ, 0 < ‖(c : F)‖ := fun c => norm_pos_iff.2 c.ne_zero
     have e : ‖((ψV' q' : Fˣ) : F)‖ * ‖((ψV'' u₂ : Fˣ) : F)‖ =
         ‖((ψV' c' : Fˣ) : F)‖ * ‖((a₂ * b₂ : Fˣ) : F)‖ ^ nV * ‖((ψV'' k₂ : Fˣ) : F)‖ := by
       refine eV.trans ?_
       simp only [ψV', ψV'', MonoidHom.comp_apply, Subgroup.coe_subtype]
       ring
     exact bound_of_mul_eq (npos _) (npos _) (npos _) (npos _) e
-      (le l2 u1) (le l4 v1) (le l6 w2) (le l8 z2) (le l2 u2) (le l4 v2) (le l6 w1) (le l8 z1)
+      (le l2 u1) (le l4 v1) (le' l6 w2) (le' l8 z2) (le' l2 u2) (le' l4 v2) (le l6 w1)
+      (le l8 z1)
 
 /-- **The support clause for test functions**: for `f' ∈ ScuspTestFn` on `G'_x(F)` and
 `f₁, f₂ ∈ TxScuspTestFn` on `T_x(F)`, `1_{Ω_x} · prodFn f' f₁ f₂` is compactly supported

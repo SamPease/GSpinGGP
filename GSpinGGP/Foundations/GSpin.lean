@@ -4065,6 +4065,17 @@ theorem AGH_le_H : d.AGH ≤ d.H := by
   rintro _ ⟨c, rfl⟩
   exact d.diag_mem_H _
 
+/-- For `r = 0` (`N = 1`, the codimension-one case) every element of `H(F)` is diagonal:
+`h = diag(h_W)`. -/
+theorem eq_diag_fst_of_r_eq_zero (hr : d.r = 0) {h : ↥d.G} (hh : h ∈ d.H) :
+    h = d.diag (d.fst h) := by
+  have hn : d.nPart h = 1 :=
+    eq_one_of_specP_eq_one d.nondeg_QV (d.specP_eq_one_of_mem_N hr hh) hh.2.2.2
+  refine d.G_ext rfl ?_
+  change d.snd h = d.incl (d.fst h)
+  have e : d.snd h = d.incl (d.fst h) * d.nPart h := by simp [nPart]
+  rw [e, hn, mul_one]
+
 /-- `GSpin(W)` acts on `W ⊆ V` through `P_W` (Thesis Prop. 5.1.2.1). -/
 theorem specP_incl_inl (a : GSpin d.QW) (w : Fin d.m → K) :
     specP d.QV (d.incl a) (w, 0) = (specP d.QW a w, 0) := by

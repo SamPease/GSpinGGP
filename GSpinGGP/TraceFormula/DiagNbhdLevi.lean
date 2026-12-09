@@ -52,20 +52,10 @@ private theorem diagFst_inv (g' : ↥(d.restrictFix x hx).G) :
     diagFst hx g'⁻¹ = (diagFst hx g')⁻¹ := by
   simp only [diagFst, map_inv]
 
-private theorem diagFst_diagFst (g' : ↥(d.restrictFix x hx).G) :
-    diagFst hx (diagFst hx g') = diagFst hx g' := rfl
-
-/-- `diag(c) = (c, c)` for a scalar `c`. -/
-private theorem diag_scalarGSpin' (d : GGPData F) (c : Fˣ) :
-    d.diag (scalarGSpin d.QW c) = d.scalarPair c c := by
-  change d.pair (_, d.incl _) = _
-  rw [incl_scalarGSpin]
-  rfl
-
 private theorem diagFst_scalarPair_mul (c₁ c₂ : Fˣ) (g' : ↥(d.restrictFix x hx).G) :
     diagFst hx ((d.restrictFix x hx).scalarPair c₁ c₂ * g') =
       (d.restrictFix x hx).scalarPair c₁ c₁ * diagFst hx g' := by
-  rw [diagFst_mul, diagFst, diagFst, ← diag_scalarGSpin' (d.restrictFix x hx) c₁]
+  rw [diagFst_mul, diagFst, diagFst, ← (d.restrictFix x hx).diag_scalarGSpin c₁]
   rfl
 
 /-- The core is stable under `g' ↦ diag'(g'_W)`. -/
@@ -119,7 +109,7 @@ private theorem diag_fst_mem_centralizerModAG {w : ↥d.G}
     have := congrArg d.fst hε
     simp only [map_mul, map_inv] at this
     exact this
-  rw [← diag_scalarGSpin' d, ← map_mul, ← map_inv, ← map_mul, ← map_mul, hf]
+  rw [← d.diag_scalarGSpin, ← map_mul, ← map_inv, ← map_mul, ← map_mul, hf]
 
 private theorem IsDiagSignDomain.diagCore (hs : d.IsDiagSignDomain hx Ω' Ω'') :
     d.IsDiagSignDomain hx (diagCore hx Ω') Ω'' where
