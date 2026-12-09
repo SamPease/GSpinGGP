@@ -52,6 +52,7 @@ import GSpinGGP.Foundations.ConjLocalSurj
 import GSpinGGP.Foundations.ClosedMulLocal
 import GSpinGGP.Foundations.GSpinConj
 import GSpinGGP.Foundations.ClopenFamily
+import GSpinGGP.Foundations.UnitsBall
 import GSpinGGP.Foundations.LieIdealSum
 import GSpinGGP.Foundations.ModuleTopologyPAdic
 import GSpinGGP.TraceFormula.JHatSelfDual
@@ -430,6 +431,7 @@ import GSpinGGP.TraceFormula.DescentLimit
 import GSpinGGP.TraceFormula.DiagNbhdProduct
 import GSpinGGP.TraceFormula.DiagNbhdSign
 import GSpinGGP.TraceFormula.DiagNbhdSignCore
+import GSpinGGP.TraceFormula.DiagNbhdScalar
 import GSpinGGP.TraceFormula.DescentQC
 import GSpinGGP.TraceFormula.DescentLocalSpan
 import GSpinGGP.TraceFormula.GoodNhdNonEll

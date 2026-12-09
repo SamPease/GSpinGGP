@@ -14,6 +14,9 @@ import GSpinGGP.Foundations.ClopenFamily
   only on the sign (`preimage_conj_fixEmbed_eq`, `preimage_conj_incl_eq`: two elements with the
   same sign differ by the centralizer, which acts on the factors by conjugation), so the
   intersections are finite and the cores are open and closed.
+* `IsDiagProductDomain.signCore`: the sign cores of a product good domain form one;
+  `scalarPair_mul_mem_signCoreLeft`, `txScalar_mul_mem_signCoreRight`: they keep stability under
+  central scalars.
 * `exists_isDiagProductDomain_isDiagSignDomain`: inside any neighbourhoods there is a product
   good domain (`IsDiagProductDomain`) whose factors are stable (`IsDiagSignDomain`).
 -/
@@ -353,6 +356,39 @@ theorem isOpen_signCoreRight
       ((GSpin.continuous_map _ _).comp continuous_subtypeVal)).mul continuous_const))
     (fun t => (exists_incl_eq_scalar_mul_conj p.property t).imp fun _ e => e.symm) ho
 
+/-- The left sign core of a set stable under the scalar pairs `(c₁, c₂)`, `cᵢ ∈ C`, is stable
+under them. -/
+theorem scalarPair_mul_mem_signCoreLeft {C : Set Fˣ} {Ω' : Set ↥(d.restrictFix x hx).G}
+    (hC : ∀ c₁ ∈ C, ∀ c₂ ∈ C, ∀ g' ∈ Ω', (d.restrictFix x hx).scalarPair c₁ c₂ * g' ∈ Ω')
+    {c₁ c₂ : Fˣ} (h₁ : c₁ ∈ C) (h₂ : c₂ ∈ C) {g' : ↥(d.restrictFix x hx).G}
+    (hg' : g' ∈ d.signCoreLeft hx Ω') :
+    (d.restrictFix x hx).scalarPair c₁ c₂ * g' ∈ d.signCoreLeft hx Ω' := by
+  intro w hw
+  obtain ⟨g'', hg'', e⟩ := hg' w hw
+  refine ⟨_, hC c₁ h₁ c₂ h₂ g'' hg'', ?_⟩
+  have hz := Subgroup.mem_center_iff.mp (d.AG_le_center (d.scalarPair_mem_AG c₁ c₂)) w
+  rw [map_mul, map_mul, fixEmbed_scalarPair, e, ← mul_assoc w, hz]
+  group
+
+/-- The right sign core of a `C`-stable set is `C`-stable. -/
+theorem txScalar_mul_mem_signCoreRight {C : Set Fˣ} {Ω'' : Set ↥(d.torusOf x)}
+    (hC : ∀ c ∈ C, ∀ t ∈ Ω'', d.txScalar x c * t ∈ Ω'') {c : Fˣ} (hc : c ∈ C)
+    {t : ↥(d.torusOf x)} (ht : t ∈ d.signCoreRight x Ω'') :
+    d.txScalar x c * t ∈ d.signCoreRight x Ω'' := by
+  intro v ε hv
+  obtain ⟨u, hu, e⟩ := ht v ε hv
+  have e' : d.incl (u : ↥(GSpin d.QW)) = _ := e
+  refine ⟨_, hC c hc u hu, ?_⟩
+  have hz : ∀ (a : Fˣ) (y : ↥(GSpin d.QV)), y * scalarGSpin d.QV a = scalarGSpin d.QV a * y :=
+    fun a y => Subgroup.mem_center_iff.mp (scalarGSpin_mem_center d.QV a) y
+  change d.incl ((d.txScalar x c : ↥(GSpin d.QW)) * u) = _
+  rw [Subgroup.coe_mul, coe_txScalar, map_mul, map_mul, incl_scalarGSpin, e',
+    ← mul_assoc v (scalarGSpin d.QV c), hz c v]
+  calc scalarGSpin d.QV c * (scalarGSpin d.QV ε * (v * d.incl (t : ↥(GSpin d.QW)) * v⁻¹)) =
+      scalarGSpin d.QV ε * scalarGSpin d.QV c * (v * d.incl (t : ↥(GSpin d.QW)) * v⁻¹) := by
+        rw [← mul_assoc, hz]
+    _ = _ := by group
+
 end Core
 
 section Exists
@@ -371,6 +407,21 @@ theorem self_mem_signCoreRight {Ω'' : Set ↥(d.torusOf x)}
   change d.incl x = scalarGSpin d.QV ε * (v * d.incl x * v⁻¹)
   rw [hv, ← mul_assoc, hsq, one_mul]
 
+/-- **The sign cores of a product good domain form a product good domain** (`F`
+non-archimedean); they are stable (`isDiagSignDomain_signCore`). -/
+theorem IsDiagProductDomain.signCore
+    (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+    {N : Set ↥d.G} {N' : Set ↥(d.restrictFix x hx).G} {N'' : Set ↥(d.torusOf x)}
+    {Ω' : Set ↥(d.restrictFix x hx).G} {Ω'' : Set ↥(d.torusOf x)}
+    (h : d.IsDiagProductDomain hx N N' N'' Ω' Ω'') :
+    d.IsDiagProductDomain hx N N' N'' (d.signCoreLeft hx Ω') (d.signCoreRight x Ω'') :=
+  h.of_subset hss (one_mem_signCoreLeft hx h.one_mem_left)
+    (signCoreLeft_subset hx Ω') (isOpen_signCoreLeft hx hss h.conj_mem_left h.isOpen_left)
+    (isClosed_signCoreLeft hx h.isClosed_left) (conj_mem_signCoreLeft hx h.conj_mem_left)
+    (self_mem_signCoreRight h.self_mem_right) (signCoreRight_subset Ω'')
+    (isOpen_signCoreRight hx hss h.conj_mem_right h.isOpen_right)
+    (isClosed_signCoreRight h.isClosed_right) (conj_mem_signCoreRight h.conj_mem_right)
+
 /-- **Product good domains stable under `Z̃_G(diag x)`** (`F` non-archimedean): inside any
 neighbourhoods `N ∋ diag x`, `N' ∋ 1`, `N'' ∋ x` there is a product good domain `(Ω', Ω'')`
 (`IsDiagProductDomain`) whose factors are stable under the maps induced by `Z̃_G(diag x)`
@@ -384,13 +435,7 @@ theorem exists_isDiagProductDomain_isDiagSignDomain
     {N'' : Set ↥(d.torusOf x)} (hN'' : N'' ∈ 𝓝 ⟨x, d.self_mem_torusOf x⟩) :
     ∃ Ω' Ω'', d.IsDiagProductDomain hx N N' N'' Ω' Ω'' ∧ d.IsDiagSignDomain hx Ω' Ω'' := by
   obtain ⟨Ω', Ω'', h⟩ := d.exists_isDiagProductDomain hx hss hN hN' hN''
-  exact ⟨_, _, h.of_subset hss (one_mem_signCoreLeft hx h.one_mem_left)
-    (signCoreLeft_subset hx Ω') (isOpen_signCoreLeft hx hss h.conj_mem_left h.isOpen_left)
-    (isClosed_signCoreLeft hx h.isClosed_left) (conj_mem_signCoreLeft hx h.conj_mem_left)
-    (self_mem_signCoreRight h.self_mem_right) (signCoreRight_subset Ω'')
-    (isOpen_signCoreRight hx hss h.conj_mem_right h.isOpen_right)
-    (isClosed_signCoreRight h.isClosed_right) (conj_mem_signCoreRight h.conj_mem_right),
-    isDiagSignDomain_signCore hx _ _⟩
+  exact ⟨_, _, h.signCore hx hss, isDiagSignDomain_signCore hx _ _⟩
 
 end Exists
 

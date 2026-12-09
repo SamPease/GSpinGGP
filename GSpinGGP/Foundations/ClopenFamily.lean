@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import Mathlib.Topology.Maps.Basic
 import Mathlib.Data.Set.Finite.Range
+import Mathlib.Topology.Compactness.Compact
 
 /-!
 # Open and closed sets through closed embeddings, and finite families of them
@@ -13,6 +14,9 @@ import Mathlib.Data.Set.Finite.Range
 * `isOpen_preimage_image_of_isEmbedding`, `isClosed_preimage_image_of_isClosedEmbedding`:
   for a closed embedding `ι : X → Y` and a continuous `f : Z → Y` with values in the range of
   `ι`, the set `f⁻¹(ι(S))` is open (resp. closed) when `S` is.
+* `isOpen_setOf_forall_mem_of_isCompact` (tube lemma), `isClosed_setOf_forall_mem`: the set of
+  `x` with `f(x, y) ∈ U` for all `y` in a compact `K` is open when `U` is open, and closed when
+  `U` is closed.
 -/
 
 open Set Topology
@@ -47,3 +51,27 @@ theorem isOpen_preimage_image_of_isEmbedding (hι : IsEmbedding ι) (hf : Contin
   exact ⟨fun ⟨a, ha, e⟩ => hι.injective e ▸ ha, fun h => ⟨x₀, h, rfl⟩⟩
 
 end Embedding
+
+section Tube
+
+variable {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
+
+/-- **Tube lemma**: for `K` compact, `f` jointly continuous and `U` open, the set of `x` with
+`f x y ∈ U` for all `y ∈ K` is open. -/
+theorem isOpen_setOf_forall_mem_of_isCompact {K : Set Y} (hK : IsCompact K) {f : X → Y → Z}
+    (hf : Continuous fun p : X × Y => f p.1 p.2) {U : Set Z} (hU : IsOpen U) :
+    IsOpen {x | ∀ y ∈ K, f x y ∈ U} :=
+  isOpen_iff_mem_nhds.2 fun _ hx₀ => hK.eventually_forall_of_forall_eventually fun y hy =>
+    hf.continuousAt.preimage_mem_nhds (hU.mem_nhds (hx₀ y hy))
+
+omit [TopologicalSpace Y] in
+/-- The set of `x` with `f x y ∈ U` for all `y ∈ K` is closed when `U` is closed and each
+`f · y` is continuous. -/
+theorem isClosed_setOf_forall_mem {K : Set Y} {f : X → Y → Z} (hf : ∀ y, Continuous (f · y))
+    {U : Set Z} (hU : IsClosed U) : IsClosed {x | ∀ y ∈ K, f x y ∈ U} := by
+  have e : {x | ∀ y ∈ K, f x y ∈ U} = ⋂ y ∈ K, (f · y) ⁻¹' U := by
+    ext x; simp
+  rw [e]
+  exact isClosed_biInter fun y _ => hU.preimage (hf y)
+
+end Tube
