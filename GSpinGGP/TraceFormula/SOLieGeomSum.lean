@@ -9,6 +9,8 @@ import GSpinGGP.TraceFormula.LuoJHatExists
 /-!
 # The limit `s → 0⁺` of Luo's `m^Lie_{geom,s}` is Waldspurger's `I(θ_W, θ_V)`
 
+* `LuoDatum.exists_eq_pair_of_isNat`, `mem_lie_and_isSS_of_isNat`: a point of `𝔱_♮(F)`, for a
+  torus of Luo's `𝒯`, is `(Y, Y ⊕ 0)` with `Y` semisimple, hence semisimple in `𝔤(F)`;
 * `LuoDatum.gammaIntegrand_eq_zero_of_not_cond4`: on a torus of Luo's `𝒯` whose elements violate
   Waldspurger's condition (4) (2010 §7.3, p. 1213), Luo's integrand vanishes;
 * `LuoDatum.isNatW_conj_iff`, `deltaW_conj`, `weylDiscLie_diagLie_conj`, `cTheta_diagLie_conj`:
@@ -42,6 +44,30 @@ section Vanish
 
 variable (ψ : NontrivialAddChar F)
 
+/-- A point `X` of `𝔱_♮(F)`, for the torus `H''_{X₀}` of Luo's `𝒯`, is `(Y, Y ⊕ 0)` with
+`Y ∈ 𝔱_{W,♮}(F)` for `T_{X₀}`, and `Y` is semisimple (`isSS_of_mem_lieTorusW_torusH`). -/
+theorem exists_eq_pair_of_isNat {X₀ : Module.End F L.W} (hX₀ : L.IsGammaElt X₀) {X : L.Amb}
+    (hN : L.IsNat (L.torusOf X₀) X) :
+    ∃ Y : L.EndW, X = L.pair (L.asW Y) (L.extLie (L.asW Y)) ∧
+      L.IsNatW (L.torusH (L.ofW X₀)) Y ∧ IsSS F Y := by
+  set Y : L.EndW := L.ofW (L.fstA X)
+  have hXY : X = L.pair (L.asW Y) (L.extLie (L.asW Y)) := Prod.ext rfl hN.1.1
+  have hT : L.torusOf X₀ = (L.torusH (L.ofW X₀)).map L.diagU := rfl
+  have hNW : L.IsNatW (L.torusH (L.ofW X₀)) Y := by
+    rw [← L.isNat_diagLie_iff, ← hT, ← hXY]
+    exact hN
+  have hcomm0 := (L.commute_torusOf_iff (L.ofW X₀)).mp hX₀.2.2.1
+  exact ⟨Y, hXY, hNW, L.isSS_of_mem_lieTorusW_torusH hX₀.1 hX₀.2.1 hcomm0 hNW.1⟩
+
+/-- A point of `𝔱_♮(F)`, for `T` in Luo's `𝒯`, is a semisimple element of `𝔤(F)`:
+`X = (Y, Y ⊕ 0)` with `Y` semisimple in `so(W)` (`exists_eq_pair_of_isNat`). -/
+theorem mem_lie_and_isSS_of_isNat (T : L.GammaTorus) {X : L.Amb} (hN : L.IsNat T.1 X) :
+    X ∈ L.lie ∧ IsSS F X := by
+  obtain ⟨_, X₀, hX₀, rfl⟩ := T
+  obtain ⟨Y, rfl, hNW, hss⟩ := L.exists_eq_pair_of_isNat hX₀ hN
+  exact ⟨L.pair_mem_lie ⟨Y, hNW.1.1⟩ ⟨L.extLie Y, L.extLie_mem_soV hNW.1.1⟩,
+    isSS_prod hss (L.isSS_extLie hss)⟩
+
 /-- **Luo's integrand vanishes on a torus violating condition (4)**: if `T = H''_{X₀}` and no
 `X` with `H''_X = T` satisfies W1 §7.3 condition (4), then at every `X ∈ 𝔱_♮(F)`,
 `X = (Y, Y ⊕ 0)` with `ker Y = ker X₀`; condition (4) depends only on `ker Y`, so it fails at `Y`
@@ -54,15 +80,8 @@ theorem gammaIntegrand_eq_zero_of_not_cond4 (θ : ↥L.lie → ℂ) (T : L.Gamma
   split_ifs with hN
   swap
   · rfl
-  set Y : L.EndW := L.ofW (L.fstA X)
-  have hXY : X = L.pair (L.asW Y) (L.extLie (L.asW Y)) := Prod.ext rfl hN.1.1
-  have hT : L.torusOf X₀ = (L.torusH (L.ofW X₀)).map L.diagU := rfl
-  have hNW : L.IsNatW (L.torusH (L.ofW X₀)) Y := by
-    rw [← L.isNat_diagLie_iff, ← hT, ← hXY]
-    exact hN
+  obtain ⟨Y, hXY, hNW, hss⟩ := L.exists_eq_pair_of_isNat hX₀ hN
   have hY0 : L.ofW X₀ ∈ L.soW := hX₀.1
-  have hcomm0 := (L.commute_torusOf_iff (L.ofW X₀)).mp hX₀.2.2.1
-  have hss : IsSS F Y := L.isSS_of_mem_lieTorusW_torusH hY0 hX₀.2.1 hcomm0 hNW.1
   have hker : LinearMap.ker (L.asW Y) = LinearMap.ker (L.asW (L.ofW X₀)) :=
     hNW.2.1.trans (L.fixedW_torusH hY0)
   have h4Y : ¬ L.Cond4 Y := by
