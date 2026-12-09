@@ -15,7 +15,7 @@ Let `x ∈ GSpin(W)(F)` and `G_x = Z_G(diag x)` (`Subgroup.centralizer {d.diag x
 
 `θ^{G_x}_φ(y) = (−1)^{a_{G_x} − a_{M(y)_x}} ν(G_{x,y})⁻¹ D^{G_x}(y)^{−1/2} J^{G_x}_{M(y)_x}(y, φ)`,
 
-with `M(y)_x = Z_{G_x}(A_{G_{x,y}})` (BP p. 123) and the weighted orbital integral `J` of BP §1.10,
+with `M(y)_x = Z_{G_x}(A_{G_y})` (BP p. 124) and the weighted orbital integral `J` of BP §1.10,
 p. 36, computed with a special maximal compact subgroup `K_x` of `G_x(F)`.  This file writes that
 formula through the Levi data of `G` (no Levi data native to `G_x` are introduced).  For `y` regular
 in `G` and a reduced Levi datum `L` of `G` with `L.M = M(y)` (`IsMx`), and `diag x` elliptic:
@@ -84,12 +84,15 @@ the group `G_x = Z_G(diag x)`): for every pair of isotropic flags whose stabiliz
 `P = whittB FW FV` contains `diag x` but not `G_x`, and every `p ∈ (P ∩ G_x)(F)`,
 `u ↦ φ(p u)` is integrable on `(U ∩ G_x)(F)` (`U = whittU FW FV`) and
 `∫_{(U ∩ G_x)(F)} φ(p u) du = 0`.  The parabolic subgroups of `G_x` are the `P ∩ G_x` for such
-pairs, with unipotent radical `U ∩ G_x`: for an `F`-cocharacter `λ` of `G_x`,
-`P_G(λ) ∩ G_x = P_{G_x}(λ)` and `U_G(λ) ∩ G_x = U_{G_x}(λ)` (Milne, *Algebraic Groups*, Thm 21.13),
-every parabolic subgroup of `G_x` defined over `F` is a `P_{G_x}(λ)` (Milne, Thm 22.83, 22.86), and
-`P_G(λ)` is the stabilizer of the isotropic flags of the positive-weight spaces of `λ` on `W` and
-`V`.  Pairs whose intersection repeats a parabolic subgroup only repeat a condition.  The
-integrability clause holds for every locally constant `φ` with compact support on `G_x(F)`. -/
+pairs, with unipotent radical `U ∩ G_x`: every parabolic subgroup of the connected reductive
+group `G_x` defined over `F` is `P_{G_x}(λ)`, with unipotent radical `U_{G_x}(λ)`, for an
+`F`-cocharacter `λ` of `G_x` (Milne, *Algebraic Groups* (2015 notes), 22.86, p. 408, from Thm
+22.83, p. 407, printed for split groups with the proof referred to Springer 1998, 8.4.3 and
+15.1.2); `P_{G_x}(λ) = P_G(λ) ∩ G_x` and `U_{G_x}(λ) = U_G(λ) ∩ G_x` (Milne, proof of Thm 21.13,
+p. 363, for a closed subgroup of `GL_V`, applied to `G_x ⊆ GL_V` and to `G ⊆ GL_V`); and `P_G(λ)`
+is the stabilizer of the isotropic flags of the positive-weight spaces of `λ` on `W` and `V`.
+Pairs whose intersection repeats a parabolic subgroup only repeat a condition.  The integrability
+clause holds for every locally constant `φ` with compact support on `G_x(F)`. -/
 def IsGxStronglyCuspidal (φ : ↥d.G → ℂ) : Prop :=
   ∀ (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV), d.diag x ∈ d.whittB FW FV →
     ¬ Subgroup.centralizer {d.diag x} ≤ d.whittB FW FV →
