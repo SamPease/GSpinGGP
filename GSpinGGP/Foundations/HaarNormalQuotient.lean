@@ -22,7 +22,8 @@ The same holds for any short exact sequence `1 → A → B → C → 1` of topol
 (`TopologicalGroup.IsSES`), with `C` in place of `B ⧸ A`, any Haar measure on `B` in place of
 `Measure.haar`, and any section `s` of `B → C` in place of `Quotient.out`
 (`TopologicalGroup.IsSES.exists_integral_eq_integral_smul_haar`).  `IsSES.ofIsOpenQuotientMap`
-builds such a sequence from an open continuous surjective homomorphism with closed kernel.
+builds such a sequence from an open continuous surjective homomorphism with closed kernel,
+and `isHaarMeasure_eq_of_apply_eq` pins a Haar measure by its value on one compact set.
 -/
 
 noncomputable section
@@ -36,13 +37,15 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Loca
   [T2Space G] [MeasurableSpace G] [BorelSpace G]
 
 /-- **An open continuous surjective homomorphism with closed kernel is a short exact sequence**
-`1 → ker ψ → B → C → 1` of topological groups. -/
+`1 → N → B → C → 1` of topological groups, `N` being the kernel of `ψ` given as a closed
+subgroup. -/
 theorem _root_.TopologicalGroup.IsSES.ofIsOpenQuotientMap {B C : Type*} [Group B] [Group C]
     [TopologicalSpace B] [TopologicalSpace C] {ψ : B →* C} (hψ : IsOpenQuotientMap ψ)
-    (hker : IsClosed (ψ.ker : Set B)) : TopologicalGroup.IsSES ψ.ker.subtype ψ where
-  isClosedEmbedding := ⟨⟨Topology.IsInducing.subtypeVal, ψ.ker.subtype_injective⟩, by simpa⟩
+    (N : Subgroup B) (hN : IsClosed (N : Set B)) (hker : ∀ b, ψ b = 1 ↔ b ∈ N) :
+    TopologicalGroup.IsSES N.subtype ψ where
+  isClosedEmbedding := ⟨⟨Topology.IsInducing.subtypeVal, N.subtype_injective⟩, by simpa⟩
   isOpenQuotientMap := hψ
-  mulExact y := ⟨fun h => ⟨⟨y, h⟩, rfl⟩, by rintro ⟨k, rfl⟩; exact k.2⟩
+  mulExact y := ⟨fun h => ⟨⟨y, (hker y).1 h⟩, rfl⟩, by rintro ⟨k, rfl⟩; exact (hker _).2 k.2⟩
 
 /-- **Weil's formula for a short exact sequence** `1 → A → B → C → 1` of locally compact groups:
 for Haar measures `μA` on `A` and `μB` on `B`, there is `c ∈ (0, ∞)` such that
@@ -91,5 +94,21 @@ theorem exists_integral_eq_integral_quotient_smul_haar (N : Subgroup G) [N.Norma
   obtain ⟨c, h0, htop, h⟩ := TopologicalGroup.IsSES.exists_integral_eq_integral_smul_haar
     (TopologicalGroup.IsSES.ofClosedSubgroup N hN) μN Measure.haar
   exact ⟨c, h0, htop, h _ Quotient.out_eq⟩
+
+omit [T2Space G] in
+/-- **Two Haar measures that agree on one compact set of nonzero measure are equal** (in a second
+countable group, Haar measures are proportional,
+`MeasureTheory.Measure.isMulLeftInvariant_eq_smul`).
+This is how a normalization `μ(K) = 1` on a compact open subgroup `K` pins a Haar measure. -/
+theorem isHaarMeasure_eq_of_apply_eq [SecondCountableTopology G] {μ μ' : Measure G}
+    [μ.IsHaarMeasure] [μ'.IsHaarMeasure] {K : Set G} (hK : IsCompact K) (h0 : μ K ≠ 0)
+    (h : μ' K = μ K) : μ' = μ := by
+  have e := Measure.isMulLeftInvariant_eq_smul μ' μ
+  rw [ENNReal.smul_def] at e
+  have h1 := congrArg (fun ν : Measure G => ν K) e
+  simp only [smul_apply, smul_eq_mul, h] at h1
+  have hc : ((haarScalarFactor μ' μ : ℝ≥0) : ℝ≥0∞) = 1 :=
+    (ENNReal.mul_eq_right h0 hK.measure_lt_top.ne).1 h1.symm
+  rw [e, hc, one_smul]
 
 end GSpinGGP
