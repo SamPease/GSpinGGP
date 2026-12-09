@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.TraceFormula.SOLieGeomLimit
 import GSpinGGP.TraceFormula.LuoTorusHyps
+import GSpinGGP.TraceFormula.LuoJHatExists
 
 /-!
 # The limit `s → 0⁺` of Luo's `m^Lie_{geom,s}` is Waldspurger's `I(θ_W, θ_V)`
@@ -63,6 +64,395 @@ theorem gammaIntegrand_eq_zero_of_not_cond4 (θ : ↥L.lie → ℂ) (T : L.Gamma
     (L.commute_torusH_of_isSS_of_isNatW hss hNW) h4Y, mul_zero, zero_mul]
 
 end Vanish
+
+/-! ## Conjugating a torus of Waldspurger's `𝒯` by `SO(W)` -/
+
+section Conj
+
+private theorem asW_inv_asW (g : L.EndWˣ) (x : L.W) :
+    L.asW ((g⁻¹ : L.EndWˣ) : L.EndW) (L.asW (g : L.EndW) x) = x := by
+  change L.asW ((g⁻¹ * g : L.EndWˣ) : L.EndW) x = x
+  rw [inv_mul_cancel]
+  rfl
+
+private theorem asW_asW_inv (g : L.EndWˣ) (x : L.W) :
+    L.asW (g : L.EndW) (L.asW ((g⁻¹ : L.EndWˣ) : L.EndW) x) = x := by
+  change L.asW ((g * g⁻¹ : L.EndWˣ) : L.EndW) x = x
+  rw [mul_inv_cancel]
+  rfl
+
+private theorem conj_mul_conj (a ai x y : L.EndW) (h : ai * a = 1) :
+    a * x * ai * (a * y * ai) = a * (x * y) * ai := by
+  calc a * x * ai * (a * y * ai) = a * x * (ai * a) * y * ai := by simp only [mul_assoc]
+    _ = a * (x * y) * ai := by rw [h]; simp only [mul_one, mul_assoc]
+
+private theorem mem_fixedW_iff {T : Subgroup L.EndWˣ} {w : L.W} :
+    w ∈ L.fixedW T ↔ ∀ t ∈ T, L.asW ((t : L.EndWˣ) : L.EndW) w = w := by
+  constructor
+  · intro h t ht
+    have := (Submodule.mem_iInf _).mp h ⟨t, ht⟩
+    rwa [LinearMap.mem_ker, LinearMap.sub_apply, one_apply_eq_self, sub_eq_zero] at this
+  · intro h
+    refine (Submodule.mem_iInf _).mpr fun t => ?_
+    rw [LinearMap.mem_ker, LinearMap.sub_apply, one_apply_eq_self, sub_eq_zero]
+    exact h t t.2
+
+/-- `W''_{gTg⁻¹} = g W''_T`. -/
+theorem mem_fixedW_map_conj {T : Subgroup L.EndWˣ} (g : L.EndWˣ) {w : L.W} :
+    w ∈ L.fixedW (T.map (MulAut.conj g).toMonoidHom) ↔
+      L.asW ((g⁻¹ : L.EndWˣ) : L.EndW) w ∈ L.fixedW T := by
+  rw [mem_fixedW_iff, mem_fixedW_iff]
+  constructor
+  · intro h t ht
+    have h1 : L.asW (g : L.EndW) (L.asW ((t : L.EndWˣ) : L.EndW)
+        (L.asW ((g⁻¹ : L.EndWˣ) : L.EndW) w)) = w := h _ ⟨t, ht, rfl⟩
+    have h2 := congrArg (L.asW ((g⁻¹ : L.EndWˣ) : L.EndW)) h1
+    rwa [asW_inv_asW] at h2
+  · rintro h _ ⟨t, ht, rfl⟩
+    change L.asW (g : L.EndW) (L.asW ((t : L.EndWˣ) : L.EndW)
+        (L.asW ((g⁻¹ : L.EndWˣ) : L.EndW) w)) = w
+    rw [h t ht, asW_asW_inv]
+
+/-- `(gTg⁻¹)` conjugated back by `g⁻¹` is `T`. -/
+theorem map_conj_inv_map_conj_W (T : Subgroup L.EndWˣ) (g : L.EndWˣ) :
+    (T.map (MulAut.conj g).toMonoidHom).map (MulAut.conj g⁻¹).toMonoidHom = T := by
+  rw [Subgroup.map_map]
+  convert Subgroup.map_id T
+  ext t
+  simp [mul_assoc]
+
+/-- **`Y ↦ gYg⁻¹` maps `𝔱_W(T)` into `𝔱_W(gTg⁻¹)`** for `g ∈ SO(W)`. -/
+theorem conj_mem_lieTorusW {T : Subgroup L.EndWˣ} {g : L.EndWˣ} (hg : g ∈ L.SOW) {Y : L.EndW}
+    (hY : Y ∈ L.lieTorusW T) :
+    (g : L.EndW) * Y * ((g⁻¹ : L.EndWˣ) : L.EndW) ∈
+      L.lieTorusW (T.map (MulAut.conj g).toMonoidHom) := by
+  have hgi : ((g⁻¹ : L.EndWˣ) : L.EndW) * (g : L.EndW) = 1 := Units.inv_mul g
+  refine ⟨L.conj_mem_soW g hg Y hY.1, ?_, fun w hw => ?_⟩
+  · rintro _ ⟨t, ht, rfl⟩
+    change (g : L.EndW) * (t : L.EndW) * ((g⁻¹ : L.EndWˣ) : L.EndW) *
+        ((g : L.EndW) * Y * ((g⁻¹ : L.EndWˣ) : L.EndW)) =
+      (g : L.EndW) * Y * ((g⁻¹ : L.EndWˣ) : L.EndW) *
+        ((g : L.EndW) * (t : L.EndW) * ((g⁻¹ : L.EndWˣ) : L.EndW))
+    rw [conj_mul_conj _ _ _ _ _ hgi, conj_mul_conj _ _ _ _ _ hgi, hY.2.1 t ht]
+  · change L.asW (g : L.EndW) (L.asW Y (L.asW ((g⁻¹ : L.EndWˣ) : L.EndW) w)) = 0
+    rw [hY.2.2 _ ((L.mem_fixedW_map_conj g).mp hw), map_zero]
+
+/-- `gYg⁻¹` as an endomorphism of `W` is `e ∘ Y ∘ e⁻¹`, `e = g`. -/
+theorem asW_conj (g : L.EndWˣ) (Y : L.EndW) :
+    L.asW ((g : L.EndW) * Y * ((g⁻¹ : L.EndWˣ) : L.EndW)) =
+      ((LinearMap.GeneralLinearGroup.generalLinearEquiv F L.W g : L.W ≃ₗ[F] L.W) : L.W →ₗ[F] L.W)
+        ∘ₗ L.asW Y ∘ₗ
+        ((LinearMap.GeneralLinearGroup.generalLinearEquiv F L.W g).symm : L.W →ₗ[F] L.W) :=
+  LinearMap.ext fun _ => rfl
+
+private theorem charpoly_restrict_range_conj {V : Type*} [AddCommGroup V] [Module F V]
+    [FiniteDimensional F V] (f : V →ₗ[F] V) (e : V ≃ₗ[F] V) :
+    LinearMap.charpoly (((e : V →ₗ[F] V) ∘ₗ f ∘ₗ (e.symm : V →ₗ[F] V)).restrict
+      (p := LinearMap.range ((e : V →ₗ[F] V) ∘ₗ f ∘ₗ (e.symm : V →ₗ[F] V)))
+      (q := LinearMap.range ((e : V →ₗ[F] V) ∘ₗ f ∘ₗ (e.symm : V →ₗ[F] V)))
+      (fun v _ => LinearMap.mem_range_self _ v)) =
+    LinearMap.charpoly (f.restrict (p := LinearMap.range f) (q := LinearMap.range f)
+      (fun v _ => LinearMap.mem_range_self _ v)) := by
+  have hr : (LinearMap.range f).map (e : V →ₗ[F] V) =
+      LinearMap.range ((e : V →ₗ[F] V) ∘ₗ f ∘ₗ (e.symm : V →ₗ[F] V)) := by
+    ext u
+    simp only [Submodule.mem_map, LinearMap.mem_range, LinearMap.coe_comp, LinearEquiv.coe_coe,
+      Function.comp_apply]
+    constructor
+    · rintro ⟨_, ⟨w, rfl⟩, rfl⟩
+      exact ⟨e w, by simp⟩
+    · rintro ⟨w, rfl⟩
+      exact ⟨_, ⟨e.symm w, rfl⟩, rfl⟩
+  let φ := e.ofSubmodules _ _ hr
+  rw [← LinearEquiv.charpoly_conj φ]
+  congr 1
+
+private theorem charpoly_restrict_range_of_eq {V : Type*} [AddCommGroup V] [Module F V]
+    [FiniteDimensional F V] {f f' : V →ₗ[F] V} (h : f = f') :
+    LinearMap.charpoly (f.restrict (p := LinearMap.range f) (q := LinearMap.range f)
+      (fun v _ => LinearMap.mem_range_self _ v)) =
+    LinearMap.charpoly (f'.restrict (p := LinearMap.range f') (q := LinearMap.range f')
+      (fun v _ => LinearMap.mem_range_self _ v)) := by
+  subst h
+  rfl
+
+private theorem detIm_of_eq {V : Type*} [AddCommGroup V] [Module F V] {f f' : V →ₗ[F] V}
+    (h : f = f') : detIm f = detIm f' := by
+  subst h
+  rfl
+
+/-- **`Δ(gYg⁻¹) = Δ(Y)`.** -/
+theorem deltaW_conj (g : L.EndWˣ) (Y : L.EndW) :
+    L.deltaW ((g : L.EndW) * Y * ((g⁻¹ : L.EndWˣ) : L.EndW)) = L.deltaW Y := by
+  change absF (detIm (L.asW ((g : L.EndW) * Y * ((g⁻¹ : L.EndWˣ) : L.EndW)))) =
+    absF (detIm (L.asW Y))
+  rw [detIm_of_eq (L.asW_conj g Y), detIm_conj]
+
+/-- **`Y ↦ gYg⁻¹` maps `𝔱_{W,♮}(T)` into `𝔱_{W,♮}(gTg⁻¹)`** for `g ∈ SO(W)`. -/
+theorem isNatW_conj {T : Subgroup L.EndWˣ} {g : L.EndWˣ} (hg : g ∈ L.SOW) {Y : L.EndW}
+    (hY : L.IsNatW T Y) :
+    L.IsNatW (T.map (MulAut.conj g).toMonoidHom)
+      ((g : L.EndW) * Y * ((g⁻¹ : L.EndWˣ) : L.EndW)) := by
+  refine ⟨L.conj_mem_lieTorusW hg hY.1, ?_, ?_⟩
+  · ext w
+    rw [LinearMap.mem_ker, L.mem_fixedW_map_conj g, ← hY.2.1, LinearMap.mem_ker]
+    change L.asW (g : L.EndW) (L.asW Y (L.asW ((g⁻¹ : L.EndWˣ) : L.EndW) w)) = 0 ↔ _
+    constructor
+    · intro h
+      have h2 := congrArg (L.asW ((g⁻¹ : L.EndWˣ) : L.EndW)) h
+      rwa [asW_inv_asW, map_zero] at h2
+    · intro h
+      rw [h, map_zero]
+  · rw [charpoly_restrict_range_of_eq (L.asW_conj g Y), charpoly_restrict_range_conj]
+    exact hY.2.2
+
+theorem isNatW_conj_iff {T : Subgroup L.EndWˣ} {g : L.EndWˣ} (hg : g ∈ L.SOW) (Y : L.EndW) :
+    L.IsNatW (T.map (MulAut.conj g).toMonoidHom) ((g : L.EndW) * Y * ((g⁻¹ : L.EndWˣ) : L.EndW)) ↔
+      L.IsNatW T Y := by
+  refine ⟨fun h => ?_, L.isNatW_conj hg⟩
+  have h' := L.isNatW_conj (inv_mem hg) h
+  rw [map_conj_inv_map_conj_W] at h'
+  have e : ((g⁻¹ : L.EndWˣ) : L.EndW) * ((g : L.EndW) * Y * ((g⁻¹ : L.EndWˣ) : L.EndW)) *
+      ((g⁻¹⁻¹ : L.EndWˣ) : L.EndW) = Y := by
+    rw [inv_inv]
+    simp [mul_assoc]
+  rwa [e] at h'
+
+/-- `(gYg⁻¹, gYg⁻¹ ⊕ 0) = (g, g ⊕ 1) (Y, Y ⊕ 0) (g, g ⊕ 1)⁻¹`. -/
+theorem diagLie_conj (g : L.EndWˣ) (Y : L.EndW) :
+    L.pair (L.asW ((g : L.EndW) * Y * ((g⁻¹ : L.EndWˣ) : L.EndW)))
+        (L.extLie (L.asW ((g : L.EndW) * Y * ((g⁻¹ : L.EndWˣ) : L.EndW)))) =
+      unitConj F (L.diagU g) (L.pair (L.asW Y) (L.extLie (L.asW Y))) := by
+  refine Prod.ext rfl (LinearMap.ext fun v => ?_)
+  rfl
+
+/-- **`D^Ḡ` is invariant under `SO(W)`** on the diagonal. -/
+theorem weylDiscLie_diagLie_conj {g : L.EndWˣ} (hg : g ∈ L.SOW) {Y : L.EndW} (hY : Y ∈ L.soW) :
+    weylDiscLie L.lie (L.pair (L.asW ((g : L.EndW) * Y * ((g⁻¹ : L.EndWˣ) : L.EndW)))
+        (L.extLie (L.asW ((g : L.EndW) * Y * ((g⁻¹ : L.EndWˣ) : L.EndW))))) =
+      weylDiscLie L.lie (L.pair (L.asW Y) (L.extLie (L.asW Y))) := by
+  have hu := L.diagU_mem_Gbar hg
+  rw [L.diagLie_conj g Y, unitConj_apply]
+  refine weylDiscLie_units_conj L.lie _ (le_antisymm ?_ fun X hX => ?_)
+    ⟨hY, L.extLie_mem_soV hY⟩
+  · rintro _ ⟨X, hX, rfl⟩
+    exact L.conj_mem_lie_of_mem_Gbar _ hu X hX
+  · have := L.conj_mem_lie_of_mem_Gbar _ (inv_mem hu) X hX
+    simp only [inv_inv] at this
+    exact ⟨_, this, by simp [conjAd, mul_assoc]⟩
+
+variable (ψ : NontrivialAddChar F)
+
+/-- **Luo's `c_θ` is invariant under `SO(W)`** on the diagonal: for semisimple `Y ∈ so(W)` with
+commutative `T_Y` and `g ∈ SO(W)`, `c_θ(gYg⁻¹, gYg⁻¹ ⊕ 0) = c_θ(Y, Y ⊕ 0)`
+(`cTheta_unitConj_diagU` for `p = g⁻¹`, with its hypotheses at `(Y, Y ⊕ 0)`:
+`isOpen_setOf_isRegularSS_lieCentralizer_lie`, `isOrbitMeasure_unique_lieCentralizer`,
+`orbitChoice_unique`). -/
+theorem cTheta_diagLie_conj {θ : ↥L.lie → ℂ}
+    (hθ : IsLieQuasiCharacter L.Gbar L.lie L.traceForm ψ θ) {g : L.EndWˣ} (hg : g ∈ L.SOW)
+    {Y : L.EndW} (hY : Y ∈ L.soW) (hss : IsSS F Y)
+    (hcomm : ∀ a ∈ L.torusH Y, ∀ b ∈ L.torusH Y, Commute a b) :
+    L.cTheta ψ θ (L.pair (L.asW ((g : L.EndW) * Y * ((g⁻¹ : L.EndWˣ) : L.EndW)))
+        (L.extLie (L.asW ((g : L.EndW) * Y * ((g⁻¹ : L.EndWˣ) : L.EndW))))) =
+      L.cTheta ψ θ (L.pair (L.asW Y) (L.extLie (L.asW Y))) := by
+  set M₀ := L.pair (L.asW Y) (L.extLie (L.asW Y)) with hM₀
+  have hM₀l : M₀ ∈ L.lie := ⟨hY, L.extLie_mem_soV hY⟩
+  have hssM₀ : IsSS F M₀ := isSS_prod hss (L.isSS_extLie hss)
+  rw [L.diagLie_conj g Y]
+  have hu := L.diagU_mem_Gbar hg
+  have hM : unitConj F (L.diagU g) M₀ ∈ L.lie := L.conj_mem_lie_of_mem_Gbar _ hu M₀ hM₀l
+  have hssM : IsSS F (unitConj F (L.diagU g) M₀) := (isSS_units_conj _ M₀).mpr hssM₀
+  have e : unitConj F (L.diagU g⁻¹) (unitConj F (L.diagU g) M₀) = M₀ := by
+    have hinv : L.diagU g⁻¹ = (L.diagU g)⁻¹ := map_inv L.diagU (g : (Module.End F L.W)ˣ)
+    rw [hinv, unitConj_apply, unitConj_apply]
+    simp [mul_assoc]
+  have hopen : IsOpen {Z : ↥(lieCentralizer L.lie M₀) |
+      IsRegularSS (lieCentralizer L.lie M₀) (Z : L.Amb)} :=
+    L.isOpen_setOf_isRegularSS_lieCentralizer_lie
+      (L.isOpen_setOf_isRegularSS_lieCentralizer_soW hY hss)
+      (L.isOpen_setOf_isRegularSS_lieCentralizer_soV (L.extLie_mem_soV hY) (L.isSS_extLie hss))
+  have key := L.cTheta_unitConj_diagU L.isNondeg_QV ψ hθ (inv_mem hg) hM hssM
+    (by rw [e]; exact hopen)
+    (by
+      rw [e]
+      exact fun _ _ _ h1 h2 => isOrbitMeasure_unique_lieCentralizer L.conj_mem_lie_of_mem_Gbar
+        L.eventually_exists_Gbar_eq_expA L.eventually_mem_lie_of_expA_mem M₀ h1 h2)
+    (by rw [e]; exact L.orbitChoice_unique hY hss hcomm)
+  rw [e] at key
+  exact key.symm
+
+end Conj
+
+/-! ## The measures under conjugation, and the torus integrals -/
+
+section ConjMeasure
+
+/-- `t ↦ gtg⁻¹`, `T ≃ gTg⁻¹`, as topological groups. -/
+def torusConjEquiv (T : Subgroup L.EndWˣ) (g : L.EndWˣ) :
+    ↥T ≃ₜ* ↥(T.map (MulAut.conj g).toMonoidHom) :=
+  { Subgroup.equivMapOfInjective T (MulAut.conj g).toMonoidHom (MulAut.conj g).injective with
+    continuous_toFun :=
+      (show Continuous fun t : ↥T => g * (t : L.EndWˣ) * g⁻¹ from
+        (continuous_const.mul continuous_subtypeVal).mul continuous_const).subtype_mk _
+    continuous_invFun := by
+      refine Continuous.subtype_mk ((show Continuous fun t : ↥(T.map (MulAut.conj g).toMonoidHom) =>
+        g⁻¹ * (t : L.EndWˣ) * g from
+          (continuous_const.mul continuous_subtypeVal).mul continuous_const).congr fun t => ?_) _
+      obtain ⟨_, s, hs, rfl⟩ := t
+      have h := congrArg Subtype.val ((Subgroup.equivMapOfInjective T
+        (MulAut.conj g).toMonoidHom (MulAut.conj g).injective).symm_apply_apply ⟨s, hs⟩)
+      refine Eq.trans ?_ h.symm
+      change g⁻¹ * (g * s * g⁻¹) * g = s
+      group }
+
+/-- `Y ↦ gYg⁻¹`, `𝔱_W(T) ≃ 𝔱_W(gTg⁻¹)`, for `g ∈ SO(W)`. -/
+def lieTorusConjEquiv (T : Subgroup L.EndWˣ) {g : L.EndWˣ} (hg : g ∈ L.SOW) :
+    ↥(L.lieTorusW T) ≃ₗ[F] ↥(L.lieTorusW (T.map (MulAut.conj g).toMonoidHom)) where
+  toFun Y := ⟨(g : L.EndW) * Y.1 * ((g⁻¹ : L.EndWˣ) : L.EndW), L.conj_mem_lieTorusW hg Y.2⟩
+  invFun Y := ⟨((g⁻¹ : L.EndWˣ) : L.EndW) * Y.1 * (g : L.EndW), by
+    have h := L.conj_mem_lieTorusW (inv_mem hg) Y.2
+    rwa [map_conj_inv_map_conj_W, inv_inv] at h⟩
+  map_add' Y Z := Subtype.ext (show (g : L.EndW) * (Y.1 + Z.1) * ((g⁻¹ : L.EndWˣ) : L.EndW) =
+      (g : L.EndW) * Y.1 * ((g⁻¹ : L.EndWˣ) : L.EndW) +
+        (g : L.EndW) * Z.1 * ((g⁻¹ : L.EndWˣ) : L.EndW) by rw [mul_add, add_mul])
+  map_smul' c Y := Subtype.ext (show (g : L.EndW) * (c • Y.1) * ((g⁻¹ : L.EndWˣ) : L.EndW) =
+      c • ((g : L.EndW) * Y.1 * ((g⁻¹ : L.EndWˣ) : L.EndW)) by
+    rw [mul_smul_comm, smul_mul_assoc])
+  left_inv _ := Subtype.ext (by simp [mul_assoc])
+  right_inv _ := Subtype.ext (by simp [mul_assoc])
+
+/-- `Y ↦ gYg⁻¹` is a homeomorphism (finite dimension). -/
+def lieTorusConjCLE (T : Subgroup L.EndWˣ) {g : L.EndWˣ} (hg : g ∈ L.SOW) :
+    ↥(L.lieTorusW T) ≃L[F] ↥(L.lieTorusW (T.map (MulAut.conj g).toMonoidHom)) :=
+  haveI := submodule_isModuleTopology (L.lieTorusW T)
+  haveI := submodule_isModuleTopology (L.lieTorusW (T.map (MulAut.conj g).toMonoidHom))
+  { L.lieTorusConjEquiv T hg with
+    continuous_toFun :=
+      IsModuleTopology.continuous_of_linearMap (L.lieTorusConjEquiv T hg).toLinearMap
+    continuous_invFun :=
+      IsModuleTopology.continuous_of_linearMap (L.lieTorusConjEquiv T hg).symm.toLinearMap }
+
+@[simp] theorem coe_lieTorusConjCLE (T : Subgroup L.EndWˣ) {g : L.EndWˣ} (hg : g ∈ L.SOW)
+    (Y : ↥(L.lieTorusW T)) :
+    ((L.lieTorusConjCLE T hg Y : ↥(L.lieTorusW (T.map (MulAut.conj g).toMonoidHom))) : L.EndW) =
+      (g : L.EndW) * Y.1 * ((g⁻¹ : L.EndWˣ) : L.EndW) := rfl
+
+/-- **Conjugation carries `ν(T) dY` to `ν(gTg⁻¹) dY`**: `e^{gYg⁻¹} = g e^Y g⁻¹`
+(`expA_units_conj`) and `T ≃ gTg⁻¹` (`torusConjEquiv`, `probHaar_preimage`). -/
+theorem isExpCompatTW_map_lieTorusConjCLE {T : Subgroup L.EndWˣ} [CompactSpace ↥T]
+    {g : L.EndWˣ} (hg : g ∈ L.SOW) {μ : Measure ↥(L.lieTorusW T)} (hμ : L.IsExpCompatTW T μ) :
+    L.IsExpCompatTW (T.map (MulAut.conj g).toMonoidHom) (μ.map (L.lieTorusConjCLE T hg)) := by
+  let _ : MeasurableSpace ↥T := borel _
+  have _ : BorelSpace ↥T := ⟨rfl⟩
+  let _ : MeasurableSpace ↥(T.map (MulAut.conj g).toMonoidHom) := borel _
+  have _ : BorelSpace ↥(T.map (MulAut.conj g).toMonoidHom) := ⟨rfl⟩
+  have := submodule_isTopologicalAddGroup (L.lieTorusW T)
+  have := submodule_isTopologicalAddGroup (L.lieTorusW (T.map (MulAut.conj g).toMonoidHom))
+  obtain ⟨hμH, U, hU, hUS⟩ := hμ
+  let e := L.lieTorusConjCLE T hg
+  refine ⟨e.toLinearEquiv.toAddEquiv.isAddHaarMeasure_map _ e.continuous e.symm.continuous,
+    e.symm ⁻¹' U, e.symm.continuous.continuousAt.preimage_mem_nhds (by rw [map_zero]; exact hU),
+    fun S' hS' hS'U => ?_⟩
+  have hSm : MeasurableSet (e ⁻¹' S') := e.continuous.measurable hS'
+  have hSU : e ⁻¹' S' ⊆ U := fun X hX => by
+    have := hS'U hX
+    rwa [Set.mem_preimage, ContinuousLinearEquiv.symm_apply_apply] at this
+  refine (Measure.map_apply e.continuous.measurable hS').trans ((hUS _ hSm hSU).trans ?_)
+  let E := L.torusConjEquiv T g
+  have : CompactSpace ↥(T.map (MulAut.conj g).toMonoidHom) := E.toHomeomorph.compactSpace
+  refine Eq.trans ?_ (probHaar_preimage E _)
+  congr 1
+  ext t
+  simp only [Set.mem_ofPred_eq, Set.mem_preimage]
+  constructor
+  · rintro ⟨Y, hY, ht⟩
+    refine ⟨e Y, hY, ?_⟩
+    change (g : L.EndW) * ((t : L.EndWˣ) : L.EndW) * ((g⁻¹ : L.EndWˣ) : L.EndW) =
+      expA F ((g : L.EndW) * (Y : L.EndW) * ((g⁻¹ : L.EndWˣ) : L.EndW))
+    rw [expA_units_conj, ht]
+  · rintro ⟨X, hX, ht⟩
+    obtain ⟨Y, rfl⟩ := e.surjective X
+    refine ⟨Y, hX, ?_⟩
+    change (g : L.EndW) * ((t : L.EndWˣ) : L.EndW) * ((g⁻¹ : L.EndWˣ) : L.EndW) =
+      expA F ((g : L.EndW) * (Y : L.EndW) * ((g⁻¹ : L.EndWˣ) : L.EndW)) at ht
+    rw [expA_units_conj] at ht
+    have h := congrArg (fun Z : L.EndW => ((g⁻¹ : L.EndWˣ) : L.EndW) * Z * (g : L.EndW)) ht
+    simpa [mul_assoc] using h
+
+variable (ψ : NontrivialAddChar F)
+
+/-- **Luo's integrand is invariant under `SO(W)`** on the diagonal: for a torus `T` of
+Waldspurger's `𝒯` and `g ∈ SO(W)`, the integrand on `(gTg⁻¹, gTg⁻¹ ⊕ 1)` at
+`(gYg⁻¹, gYg⁻¹ ⊕ 0)` is the integrand on `(T, T ⊕ 1)` at `(Y, Y ⊕ 0)`. -/
+theorem gammaIntegrand_diagLie_conj {θ : ↥L.lie → ℂ}
+    (hθ : IsLieQuasiCharacter L.Gbar L.lie L.traceForm ψ θ) (T : L.W1Torus) {g : L.EndWˣ}
+    (hg : g ∈ L.SOW) (s : ℝ) (Y : L.EndW) :
+    L.gammaIntegrand ψ θ ((T.1.map (MulAut.conj g).toMonoidHom).map L.diagU) s
+        (L.pair (L.asW ((g : L.EndW) * Y * ((g⁻¹ : L.EndWˣ) : L.EndW)))
+          (L.extLie (L.asW ((g : L.EndW) * Y * ((g⁻¹ : L.EndWˣ) : L.EndW))))) =
+      L.gammaIntegrand ψ θ (T.1.map L.diagU) s (L.pair (L.asW Y) (L.extLie (L.asW Y))) := by
+  unfold gammaIntegrand
+  have hiff : L.IsNat ((T.1.map (MulAut.conj g).toMonoidHom).map L.diagU)
+      (L.pair (L.asW ((g : L.EndW) * Y * ((g⁻¹ : L.EndWˣ) : L.EndW)))
+        (L.extLie (L.asW ((g : L.EndW) * Y * ((g⁻¹ : L.EndWˣ) : L.EndW))))) ↔
+      L.IsNat (T.1.map L.diagU) (L.pair (L.asW Y) (L.extLie (L.asW Y))) := by
+    rw [L.isNat_diagLie_iff, L.isNat_diagLie_iff, L.isNatW_conj_iff hg]
+  by_cases hN : L.IsNatW T.1 Y
+  · have hN0 := (L.isNat_diagLie_iff T.1 Y).mpr hN
+    have hN1 := hiff.mpr hN0
+    simp only [hN0, hN1, ↓reduceIte]
+    have hss : IsSS F Y := L.isSS_of_mem_lieTorusW T hN.1
+    have hd : L.delta (L.pair (L.asW ((g : L.EndW) * Y * ((g⁻¹ : L.EndWˣ) : L.EndW)))
+        (L.extLie (L.asW ((g : L.EndW) * Y * ((g⁻¹ : L.EndWˣ) : L.EndW))))) =
+        L.delta (L.pair (L.asW Y) (L.extLie (L.asW Y))) := L.deltaW_conj g Y
+    rw [L.weylDiscLie_diagLie_conj hg hN.1.1, hd,
+      L.cTheta_diagLie_conj ψ hθ hg hN.1.1 hss (L.commute_torusH_of_isNatW T hN)]
+  · have hN0 : ¬ L.IsNat (T.1.map L.diagU) (L.pair (L.asW Y) (L.extLie (L.asW Y))) :=
+      fun h => hN ((L.isNat_diagLie_iff T.1 Y).mp h)
+    simp only [hN0, mt hiff.mp hN0, ↓reduceIte]
+
+/-- **Luo's torus integral on `(gTg⁻¹, gTg⁻¹ ⊕ 1)` is that on `(T, T ⊕ 1)`**, for a torus `T` of
+Waldspurger's `𝒯`, `g ∈ SO(W)` and the measures `ν(·) dX` (any `exp`-compatible measure on
+Luo's `𝔱`, and the image of `ν(T) dY` on the right). -/
+theorem integral_gammaIntegrand_conj {θ : ↥L.lie → ℂ}
+    (hθ : IsLieQuasiCharacter L.Gbar L.lie L.traceForm ψ θ) (T : L.W1Torus) {g : L.EndWˣ}
+    (hg : g ∈ L.SOW) {μW : Measure ↥(L.lieTorusW T.1)} (hμW : L.IsExpCompatTW T.1 μW)
+    {μ : Measure ↥(L.lieTorus ((T.1.map (MulAut.conj g).toMonoidHom).map L.diagU))}
+    (hμ : L.IsExpCompatT ((T.1.map (MulAut.conj g).toMonoidHom).map L.diagU) μ) (s : ℝ) :
+    ∫ X, L.gammaIntegrand ψ θ ((T.1.map (MulAut.conj g).toMonoidHom).map L.diagU) s X ∂μ =
+      ∫ X, L.gammaIntegrand ψ θ (T.1.map L.diagU) s X ∂(μW.map (L.lieTorusDiagCLE T.1)) := by
+  have : CompactSpace ↥T.1 := by
+    obtain ⟨_, Y, hY, rfl⟩ := T
+    exact hY.2.2.2.1
+  have : CompactSpace ↥(T.1.map (MulAut.conj g).toMonoidHom) :=
+    (L.torusConjEquiv T.1 g).toHomeomorph.compactSpace
+  have hμW₁ := L.isExpCompatTW_map_lieTorusConjCLE hg hμW
+  have hμ' := L.isExpCompatT_map_lieTorusDiagCLE (T.1.map (MulAut.conj g).toMonoidHom) hμW₁
+  have := submodule_isTopologicalAddGroup
+    (L.lieTorus ((T.1.map (MulAut.conj g).toMonoidHom).map L.diagU))
+  obtain ⟨_, _, _, _, _⟩ :=
+    submodule_topology (L.lieTorus ((T.1.map (MulAut.conj g).toMonoidHom).map L.diagU))
+  have hH := hμ.1
+  have hH' := hμ'.1
+  have he : μ = (μW.map (L.lieTorusConjCLE T.1 hg)).map
+      (L.lieTorusDiagCLE (T.1.map (MulAut.conj g).toMonoidHom)) :=
+    Measure.eq_of_isAddHaarMeasure_of_eq_near_zero _ hμ.2 hμ'.2
+  rw [he]
+  rw [show (μW.map (L.lieTorusConjCLE T.1 hg)).map
+        (L.lieTorusDiagCLE (T.1.map (MulAut.conj g).toMonoidHom)) =
+      (μW.map (L.lieTorusConjCLE T.1 hg)).map (L.lieTorusDiagCLE
+        (T.1.map (MulAut.conj g).toMonoidHom)).toHomeomorph.toMeasurableEquiv from rfl,
+    MeasureTheory.integral_map_equiv,
+    show μW.map (L.lieTorusConjCLE T.1 hg) =
+      μW.map (L.lieTorusConjCLE T.1 hg).toHomeomorph.toMeasurableEquiv from rfl,
+    MeasureTheory.integral_map_equiv,
+    show μW.map (L.lieTorusDiagCLE T.1) =
+      μW.map (L.lieTorusDiagCLE T.1).toHomeomorph.toMeasurableEquiv from rfl,
+    MeasureTheory.integral_map_equiv]
+  exact integral_congr_ae (Eventually.of_forall fun Y =>
+    L.gammaIntegrand_diagLie_conj ψ hθ T hg s Y)
+
+end ConjMeasure
 
 end LuoDatum
 
