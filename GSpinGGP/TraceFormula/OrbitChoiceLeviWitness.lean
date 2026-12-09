@@ -7,7 +7,6 @@ import GSpinGGP.GGP.OrbitSpecQd
 import GSpinGGP.GGP.LeviLieWeights
 import GSpinGGP.GGP.LeviLie
 import GSpinGGP.Foundations.InducedOrbit
-import GSpinGGP.TraceFormula.LuoTransfer
 
 /-!
 # The orbit `O_x` along a Levi embedding: a witness

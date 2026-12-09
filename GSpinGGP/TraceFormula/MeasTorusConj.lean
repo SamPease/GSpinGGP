@@ -293,8 +293,7 @@ theorem exists_nhds_measLieTorus_eq_probHaar_image_of_conj_mem :
   let j : ↥T →* (CliffordAlgebra d.QW)ˣ := (GSpin d.QW).subtype.comp T.subtype
   have hj : Topology.IsEmbedding
       fun t : ↥T => ((j t : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) :=
-    (isEmbedding_units_val F).comp
-      (Topology.IsEmbedding.subtypeVal.comp Topology.IsEmbedding.subtypeVal)
+    d.isEmbedding_coe_subgroup_gspin T
   let jg : ↥T →* (CliffordAlgebra d.QW)ˣ := (MulAut.conj u).toMonoidHom.comp j
   have hjg : ∀ t, ((jg t : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) =
       c ((j t : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) := by
@@ -313,20 +312,8 @@ theorem exists_nhds_measLieTorus_eq_probHaar_image_of_conj_mem :
     rw [hc, ← Algebra.commutes, mul_assoc, Units.mul_inv, mul_one]
   have hZ0 : ∀ t : ↥T, t ∈ d.scalarsIn T ↔
       ((j t : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) ∈
-        Set.range (algebraMap F (CliffordAlgebra d.QW)) := by
-    intro t
-    rw [scalarsIn, Subgroup.mem_subgroupOf, MonoidHom.mem_range]
-    constructor
-    · rintro ⟨a, ha⟩
-      exact ⟨(a : F), by
-        change _ = (((t : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)
-        rw [← ha]; rfl⟩
-    · rintro ⟨a, ha⟩
-      have ha0 : a ≠ 0 := by
-        rintro rfl
-        rw [map_zero] at ha
-        exact Units.ne_zero _ ha.symm
-      exact ⟨Units.mk0 a ha0, Subtype.ext (Units.ext ha)⟩
+        Set.range (algebraMap F (CliffordAlgebra d.QW)) :=
+    d.mem_scalarsIn_iff T
   have hZ : ∀ t : ↥T, t ∈ d.scalarsIn T ↔
       ((jg t : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) ∈
         Set.range (algebraMap F (CliffordAlgebra d.QW)) := by

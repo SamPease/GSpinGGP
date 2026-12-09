@@ -7,6 +7,7 @@ import GSpinGGP.GGP.MovedCentralizer
 import GSpinGGP.Literature.Luo
 import GSpinGGP.Literature.Fourier
 import GSpinGGP.TraceFormula.SelfDual
+import TauCeti.LinearAlgebra.End.Prod
 
 /-!
 # From the special orthogonal triple to `𝔤⁰`: `J^Lie = m^Lie_geom(θ_f)`
@@ -62,17 +63,6 @@ section Converse
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 
-/-- In a product of algebras, nilpotency is componentwise. -/
-theorem isNilpotent_prod_iff {A₁ A₂ : Type*} [Ring A₁] [Ring A₂] {Y : A₁ × A₂} :
-    IsNilpotent Y ↔ IsNilpotent Y.1 ∧ IsNilpotent Y.2 := by
-  constructor
-  · rintro ⟨n, hn⟩
-    exact ⟨⟨n, by rw [← Prod.pow_fst, hn]; rfl⟩, ⟨n, by rw [← Prod.pow_snd, hn]; rfl⟩⟩
-  · rintro ⟨⟨a, ha⟩, ⟨b, hb⟩⟩
-    refine ⟨a + b, Prod.ext ?_ ?_⟩
-    · rw [Prod.pow_fst, pow_add, ha, zero_mul]; rfl
-    · rw [Prod.pow_snd, pow_add, hb, mul_zero]; rfl
-
 /-- A nilpotent difference `y − s` of commuting semisimple elements is `0`. -/
 theorem eq_zero_of_isNilpotent_of_eq_sub {B : Type*} [Ring B] [Algebra F B] [FiniteDimensional F B]
     {y s n : B} (hy : IsSS F y) (hs : IsSS F s) (hc : Commute y s) (hn : IsNilpotent n)
@@ -86,23 +76,16 @@ theorem eq_zero_of_isNilpotent_of_eq_sub {B : Type*} [Ring B] [Algebra F B] [Fin
   exact Algebra.lmul_injective (R := F) (h0.trans (map_zero _).symm)
 
 /-- In a product of finite-dimensional algebras, an element with semisimple components is
-semisimple: in its Jordan decomposition `Y = s + n` (`exists_jordan_algebra`) each component of
-`n` is the difference of two commuting semisimple elements, hence semisimple and nilpotent, hence
-`0`. -/
+semisimple: left multiplication by `Y` is the product of the left multiplications by its
+components (`Module.End.IsSemisimple.prodMap`). -/
 theorem isSS_prod {A₁ A₂ : Type*} [Ring A₁] [Algebra F A₁] [FiniteDimensional F A₁] [Ring A₂]
     [Algebra F A₂] [FiniteDimensional F A₂] {Y : A₁ × A₂} (h1 : IsSS F Y.1) (h2 : IsSS F Y.2) :
     IsSS F Y := by
-  obtain ⟨s, hs, n, -, hss, hnil, hY⟩ := exists_jordan_algebra (F := F) Y
-  have hc : Commute Y s := Algebra.commute_of_mem_adjoin_self hs
-  have e1 : n.1 = 0 := eq_zero_of_isNilpotent_of_eq_sub h1
-    (isSS_algHom (AlgHom.fst F A₁ A₂) hss) (hc.map (AlgHom.fst F A₁ A₂))
-    (hnil.map (AlgHom.fst F A₁ A₂)) (by rw [hY]; simp)
-  have e2 : n.2 = 0 := eq_zero_of_isNilpotent_of_eq_sub h2
-    (isSS_algHom (AlgHom.snd F A₁ A₂) hss) (hc.map (AlgHom.snd F A₁ A₂))
-    (hnil.map (AlgHom.snd F A₁ A₂)) (by rw [hY]; simp)
-  have hn0 : n = 0 := Prod.ext e1 e2
-  rw [hY, hn0, add_zero]
-  exact hss
+  have e : LinearMap.mulLeft F Y =
+      (LinearMap.mulLeft F Y.1).prodMap (LinearMap.mulLeft F Y.2) := by
+    ext <;> simp
+  rw [IsSS, e]
+  exact Module.End.IsSemisimple.prodMap h1 h2
 
 /-- `IsSS F M` (left multiplication by `M` on `End U` semisimple) implies `M` semisimple on `U`. -/
 theorem isSemisimple_of_isSS_end {U : Type*} [AddCommGroup U] [Module F U] [Module.Finite F U]

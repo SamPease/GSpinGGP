@@ -263,6 +263,25 @@ theorem map_zero (ψ : NontrivialAddChar F) : ψ 0 = 1 := by
   change ((ψ.toAddChar 0 : Circle) : ℂ) = 1
   rw [AddChar.map_zero_eq_one, Circle.coe_one]
 
+/-- The scaled additive character `t ↦ ψ(c * t)` for `c ∈ Fˣ`. -/
+def scale (ψ : NontrivialAddChar F) (c : Fˣ) : NontrivialAddChar F where
+  toAddChar :=
+    { toFun := fun t => ψ.toAddChar ((c : F) * t)
+      map_zero_eq_one' := by rw [mul_zero, AddChar.map_zero_eq_one]
+      map_add_eq_mul' := fun x y => by rw [mul_add, AddChar.map_add_eq_mul] }
+  continuous := ψ.continuous.comp (continuous_const_mul (c : F))
+  ne_one := by
+    intro h
+    apply ψ.ne_one
+    ext t
+    have ht := congrFun (congrArg DFunLike.coe h) ((c⁻¹ : Fˣ) * t)
+    change ψ.toAddChar ((c : F) * ((c⁻¹ : Fˣ) * t)) = 1 at ht
+    have ht' : ψ.toAddChar t = 1 := by simpa [← mul_assoc] using ht
+    exact congrArg Subtype.val ht'
+
+@[simp] theorem scale_apply (ψ : NontrivialAddChar F) (c : Fˣ) (t : F) :
+    ψ.scale c t = ψ ((c : F) * t) := rfl
+
 end NontrivialAddChar
 
 /-! ## 2. Topology of the ambient algebra -/
@@ -548,6 +567,17 @@ theorem isSemisimple_conj_of_mulLeft [PerfectField K] {A : Type*} [Ring A] [Alge
     (isSemisimple_mulRight_of_mulLeft (isSemisimple_mulLeft_inv hu))
 
 end MulRight
+
+/-- In a product of algebras, nilpotency is componentwise. -/
+theorem isNilpotent_prod_iff {A₁ A₂ : Type*} [Ring A₁] [Ring A₂] {Y : A₁ × A₂} :
+    IsNilpotent Y ↔ IsNilpotent Y.1 ∧ IsNilpotent Y.2 := by
+  constructor
+  · rintro ⟨n, hn⟩
+    exact ⟨⟨n, by rw [← Prod.pow_fst, hn]; rfl⟩, ⟨n, by rw [← Prod.pow_snd, hn]; rfl⟩⟩
+  · rintro ⟨⟨a, ha⟩, ⟨b, hb⟩⟩
+    refine ⟨a + b, Prod.ext ?_ ?_⟩
+    · rw [Prod.pow_fst, pow_add, ha, zero_mul]; rfl
+    · rw [Prod.pow_snd, pow_add, hb, mul_zero]; rfl
 
 section Algebraic
 
