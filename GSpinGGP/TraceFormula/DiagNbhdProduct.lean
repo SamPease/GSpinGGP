@@ -72,6 +72,28 @@ theorem exists_eq_centProdKer
   obtain ⟨c₁, c₂, h1, h2, h3⟩ := (d.centProd_eq_one_iff hx k.1 k.2).1 hk
   exact ⟨(c₁, c₂), Prod.ext h1 (Prod.ext (Subtype.ext h2) (Subtype.ext h3))⟩
 
+
+variable [IsUltrametricDist F]
+
+theorem centProd_one_torus (t : ↥(d.torusOf x)) :
+    d.centProd hx (1, (t, ⟨x, d.self_mem_torusOf x⟩)) =
+      d.pair ((t : ↥(GSpin d.QW)), d.incl x) := by
+  rw [centProd_apply, map_one, one_mul]
+
+/-- Conjugating `(t, incl x) = centProd(1, t, x)` by `centProd(g', s₁, s₂)` gives
+`(s₁ t s₁⁻¹, incl x)`. -/
+theorem centProd_conj_centProd_one_torus
+    (q : ↥(d.restrictFix x hx).G × (↥(d.torusOf x) × ↥(d.torusOf x))) (t : ↥(d.torusOf x)) :
+    d.centProd hx q * d.centProd hx (1, (t, ⟨x, d.self_mem_torusOf x⟩)) * (d.centProd hx q)⁻¹ =
+      d.centProd hx (1, (q.2.1 * t * q.2.1⁻¹, ⟨x, d.self_mem_torusOf x⟩)) := by
+  rw [← map_inv, ← map_mul, ← map_mul]
+  congr 1
+  refine Prod.ext (by simp) (Prod.ext rfl (Subtype.ext ?_))
+  have hc : (q.2.2 : ↥(GSpin d.QW)) * x = x * q.2.2 :=
+    Subgroup.mem_centralizer_singleton_iff.mp q.2.2.property.1
+  change (q.2.2 : ↥(GSpin d.QW)) * x * (q.2.2 : ↥(GSpin d.QW))⁻¹ = x
+  rw [hc, mul_inv_cancel_right]
+
 end Defs
 
 section Closed
@@ -186,6 +208,225 @@ theorem isClosed_centProd_preimage_image
         (h₂.trans h₂₀.symm) (hrV.2.trans hr₀V.2.symm)
 
 end Closed
+
+section Product
+
+variable {F : Type} [NontriviallyNormedField F] [LocalField F] [IsUltrametricDist F]
+variable (d : GGPData F) {x : ↥(GSpin d.QW)} (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
+
+/-- **Product `G`-good domains at `diag x`** (Beuzart-Plessis, Astérisque 418, §3.2, p. 63, and
+proof of Prop 11.6.1, p. 251, `Ω_x = Ω'_x × (Ω''_x × Ω''_x)`), inside neighbourhoods `N` of
+`diag x` in `G(F)`, `N'` of `1` in `G'_x(F)` and `N''` of `x` in `T_x(F)`, all up to conjugation:
+
+* `Ω' ⊆ G'_x(F)` contains `1`, is open, closed, `G'_x(F)`-invariant and compact modulo
+  conjugation, and each of its points is conjugate into `N'`;
+* `Ω'' ⊆ T_x(F)` contains `x`, is open, closed, `T_x(F)`-invariant and compact modulo
+  conjugation, and each of its points is conjugate into `N''`;
+* `Ω_x = centProdSet Ω' Ω''` is a `G`-good domain at `diag x` (`IsGoodDomain`) containing
+  `diag x`, each of its points is `G_x(F)`-conjugate into `N`, and it is rigid modulo `A_G(F)`:
+  `g y g⁻¹ = a z` with `y, z ∈ Ω_x`, `a ∈ A_G(F)` forces `g ∈ Z̃_G(diag x)`;
+* `Ω_x^G` is open and closed in `G(F)`, and `A_G(F) Ω_x^G` is invariant, open and closed
+  (`IsInvariantClopen`). -/
+structure IsDiagProductDomain (N : Set ↥d.G) (N' : Set ↥(d.restrictFix x hx).G)
+    (N'' : Set ↥(d.torusOf x)) (Ω' : Set ↥(d.restrictFix x hx).G) (Ω'' : Set ↥(d.torusOf x)) :
+    Prop where
+  one_mem_left : (1 : ↥(d.restrictFix x hx).G) ∈ Ω'
+  isOpen_left : IsOpen Ω'
+  isClosed_left : IsClosed Ω'
+  conj_mem_left : ∀ g z : ↥(d.restrictFix x hx).G, z ∈ Ω' → g * z * g⁻¹ ∈ Ω'
+  exists_isCompact_left : ∃ K ⊆ Ω', IsCompact K ∧
+    ∀ z ∈ Ω', ∃ g : ↥(d.restrictFix x hx).G, ∃ k ∈ K, z = g * k * g⁻¹
+  small_left : ∀ z ∈ Ω', ∃ g : ↥(d.restrictFix x hx).G, g * z * g⁻¹ ∈ N'
+  self_mem_right : (⟨x, d.self_mem_torusOf x⟩ : ↥(d.torusOf x)) ∈ Ω''
+  isOpen_right : IsOpen Ω''
+  isClosed_right : IsClosed Ω''
+  conj_mem_right : ∀ s t : ↥(d.torusOf x), t ∈ Ω'' → s * t * s⁻¹ ∈ Ω''
+  exists_isCompact_right : ∃ K ⊆ Ω'', IsCompact K ∧
+    ∀ t ∈ Ω'', ∃ s : ↥(d.torusOf x), ∃ k ∈ K, t = s * k * s⁻¹
+  small_right : ∀ t ∈ Ω'', ∃ s : ↥(d.torusOf x), s * t * s⁻¹ ∈ N''
+  isGoodDomain : IsGoodDomain d.G d.lie (d.diag x) (d.centProdSet hx Ω' Ω'')
+  diag_mem : d.diag x ∈ d.centProdSet hx Ω' Ω''
+  small : ∀ y ∈ d.centProdSet hx Ω' Ω'', ∃ g : ↥d.G, g * d.diag x = d.diag x * g ∧ g * y * g⁻¹ ∈ N
+  mem_centralizerModAG : ∀ g : ↥d.G, ∀ a ∈ d.AG, ∀ y ∈ d.centProdSet hx Ω' Ω'',
+    ∀ z ∈ d.centProdSet hx Ω' Ω'', g * y * g⁻¹ = a * z → g ∈ d.centralizerModAG (d.diag x)
+  isOpen_conjSat : IsOpen (d.conjSat (d.centProdSet hx Ω' Ω''))
+  isClosed_conjSat : IsClosed (d.conjSat (d.centProdSet hx Ω' Ω''))
+  isInvariantClopen :
+    IsInvariantClopen d ((d.AG : Set ↥d.G) * d.conjSat (d.centProdSet hx Ω' Ω''))
+
+/-- **Product `G`-good domains at `diag x` exist** inside any neighbourhoods `N`, `N'`, `N''`
+(Beuzart-Plessis, Astérisque 418, proof of Prop 11.6.1, p. 251: "Shrinking `Ω_x` if necessary,
+we may assume that `Ω_x` decomposes as a product").
+
+`Ω_x` is cut out of a `G`-good domain `Ω₀ ∋ diag x` (`exists_isGoodDomain_diag_modAG`): a box
+`A' × A₁ × A₂` around `(1, x, x)` maps into `Ω₀`; `Ω'` is a domain at `1 ∈ G'_x(F)` whose points
+are conjugate into `A' ∩ N'` (`exists_domain_conj_small`), and `Ω''` is the slice
+`{t : (t, incl x) ∈ Ω₁}` of a domain `Ω₁` at `diag x` whose points are `G_x(F)`-conjugate into
+`(A₁ ∩ A₂ ∩ N'') × C(V)` with `‖N(t)‖ = ‖N(x)‖`; conjugation by `centProd(g', s₁, s₂)` moves
+`(t, incl x)` to `(s₁ t s₁⁻¹, incl x)`.  `Ω_x ⊆ Ω₀` is open in `G_x(F)` as `centProd` is open onto
+`G_x(F)`, closed by `isClosed_centProd_preimage_image`, hence `G`-good (`IsGoodDomain.mono`);
+`Ω_x^G` is open (`isOpen_conjSat_of_descentJac_ne_zero`) and closed
+(`isClosed_conjSat_of_subset`). -/
+theorem exists_isDiagProductDomain
+    (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+    {N : Set ↥d.G} (hN : N ∈ 𝓝 (d.diag x))
+    {N' : Set ↥(d.restrictFix x hx).G} (hN' : N' ∈ 𝓝 1)
+    {N'' : Set ↥(d.torusOf x)} (hN'' : N'' ∈ 𝓝 ⟨x, d.self_mem_torusOf x⟩) :
+    ∃ Ω' Ω'', d.IsDiagProductDomain hx N N' N'' Ω' Ω'' := by
+  classical
+  set xT : ↥(d.torusOf x) := ⟨x, d.self_mem_torusOf x⟩ with hxT
+  have hcent : ∀ q, d.centProd hx q * d.diag x = d.diag x * d.centProd hx q := fun q =>
+    Subgroup.mem_centralizer_singleton_iff.mp (by rw [← d.range_centProd hx hss]; exact ⟨q, rfl⟩)
+  have hsurj : ∀ g : ↥d.G, g * d.diag x = d.diag x * g → ∃ q, d.centProd hx q = g :=
+    fun g hg => by
+      have : g ∈ (d.centProd hx).range := by
+        rw [d.range_centProd hx hss]; exact Subgroup.mem_centralizer_singleton_iff.mpr hg
+      exact this
+  have hjx : d.centProd hx (1, (xT, xT)) = d.diag x := d.centProd_one_torus hx xT
+  have hcc : Continuous fun q => (⟨d.centProd hx q,
+      Subgroup.mem_centralizer_singleton_iff.mpr (hcent q)⟩ : ↥(Subgroup.centralizer {d.diag x})) :=
+    (d.continuous_centProd hx).subtype_mk _
+  -- a `G`-good domain `Ω₀` and a box around `(1, x, x)` mapping into it
+  obtain ⟨Ω₀, hgood₀, hs₀, ⟨K₀, -, hK₀, hK₀conj⟩, hsmall₀, hrig₀, -, hGc₀⟩ :=
+    d.exists_isGoodDomain_diag_modAG hss hN
+  have hP₀ : d.centProd hx ⁻¹' Ω₀ ∈ 𝓝 ((1 : ↥(d.restrictFix x hx).G), (xT, xT)) :=
+    (hgood₀.isOpen.preimage hcc).mem_nhds (by
+      change d.centProd hx (1, (xT, xT)) ∈ Ω₀; rw [hjx]; exact hs₀)
+  obtain ⟨A', hA', B, hB, hAB⟩ := mem_nhds_prod_iff.1 hP₀
+  obtain ⟨A₁, hA₁, A₂, hA₂, hA₁₂⟩ := mem_nhds_prod_iff.1 hB
+  -- the factor `Ω'`
+  have hs1 : IsSS F (((1 : ↥(d.restrictFix x hx).G) : (d.restrictFix x hx).ambientˣ) :
+      (d.restrictFix x hx).ambient) := by
+    show Module.End.IsSemisimple (LinearMap.mulLeft F (1 : (d.restrictFix x hx).ambient))
+    rw [LinearMap.mulLeft_one]
+    exact Module.End.isSemisimple_id
+  obtain ⟨Ω', h1Ω', -, hΩ'o, hΩ'c, hΩ'inv, ⟨K', hK'sub, hK', hK'conj⟩, hΩ'small, -, -⟩ :=
+    (d.restrictFix x hx).exists_domain_conj_small 1 hs1 (inter_mem hA' hN')
+  have hι : Continuous fun g : ↥(d.restrictFix x hx).G =>
+      (⟨g, Subgroup.mem_centralizer_singleton_iff.mpr (Commute.one_right g)⟩ :
+        ↥(Subgroup.centralizer {(1 : ↥(d.restrictFix x hx).G)})) :=
+    continuous_id.subtype_mk _
+  have hΩ'inv' : ∀ g z : ↥(d.restrictFix x hx).G, z ∈ Ω' → g * z * g⁻¹ ∈ Ω' :=
+    fun g z hz => hΩ'inv g (by rw [one_mul, mul_one]) z hz
+  -- the factor `Ω''`
+  have hO : A₁ ∩ A₂ ∩ N'' ∩ {t | txNormAbs t = txNormAbs xT} ∈ 𝓝 xT :=
+    inter_mem (inter_mem (inter_mem hA₁ hA₂) hN'') ((isOpen_txNormAbs_eq xT).mem_nhds rfl)
+  obtain ⟨u, hu, huO⟩ := (mem_nhds_subtype (d.torusOf x : Set ↥(GSpin d.QW)) xT _).1 hO
+  have hM₁ : d.fst ⁻¹' u ∈ 𝓝 (d.diag x) := d.continuous_fst.continuousAt.preimage_mem_nhds hu
+  obtain ⟨Ω₁, hsΩ₁, -, hΩ₁o, hΩ₁c, hΩ₁inv, ⟨K₁, hK₁sub, hK₁, hK₁conj⟩, hΩ₁small, -, -⟩ :=
+    d.exists_domain_conj_small (d.diag x) (isSS_diag_of_isSS d hss) hM₁
+  set Ω'' : Set ↥(d.torusOf x) := {t | d.centProd hx (1, (t, xT)) ∈ Ω₁} with hΩ''def
+  have hjc : Continuous fun t : ↥(d.torusOf x) => (⟨d.centProd hx (1, (t, xT)),
+      Subgroup.mem_centralizer_singleton_iff.mpr (hcent _)⟩ :
+        ↥(Subgroup.centralizer {d.diag x})) :=
+    hcc.comp (continuous_const.prodMk (continuous_id.prodMk continuous_const))
+  have hxΩ'' : xT ∈ Ω'' := by
+    change d.centProd hx (1, (xT, xT)) ∈ Ω₁
+    rw [hjx]; exact hsΩ₁
+  have hΩ''inv : ∀ s t : ↥(d.torusOf x), t ∈ Ω'' → s * t * s⁻¹ ∈ Ω'' := by
+    intro s t ht
+    have e := d.centProd_conj_centProd_one_torus hx (1, (s, 1)) t
+    change d.centProd hx (1, (s * t * s⁻¹, xT)) ∈ Ω₁
+    rw [← e]
+    exact hΩ₁inv _ (hcent _) _ ht
+  have hsmall'' : ∀ t ∈ Ω'', ∃ s : ↥(d.torusOf x),
+      s * t * s⁻¹ ∈ A₁ ∩ A₂ ∩ N'' ∩ {t | txNormAbs t = txNormAbs xT} := by
+    intro t ht
+    obtain ⟨g, hg, hgM⟩ := hΩ₁small _ ht
+    obtain ⟨q, rfl⟩ := hsurj g hg
+    rw [d.centProd_conj_centProd_one_torus hx, Set.mem_preimage, d.centProd_one_torus hx] at hgM
+    exact ⟨q.2.1, huO hgM⟩
+  have hν : ∀ t ∈ Ω'', txNormAbs t = txNormAbs xT := by
+    intro t ht
+    obtain ⟨s, hs⟩ := hsmall'' t ht
+    rw [← txNormAbs_conj s t]
+    exact hs.2
+  have hK'' : ∃ K ⊆ Ω'', IsCompact K ∧ ∀ t ∈ Ω'', ∃ s : ↥(d.torusOf x), ∃ k ∈ K,
+      t = s * k * s⁻¹ := by
+    have hpX : Topology.IsClosedEmbedding fun y : ↥(GSpin d.QW) => d.pair (y, d.incl x) :=
+      Function.LeftInverse.isClosedEmbedding (f := d.fst) (fun _ => rfl) d.continuous_fst
+        (d.continuous_pair.comp (continuous_id.prodMk continuous_const))
+    refine ⟨{t | d.centProd hx (1, (t, xT)) ∈ K₁}, fun t ht => hK₁sub ht, ?_, ?_⟩
+    · have e : {t : ↥(d.torusOf x) | d.centProd hx (1, (t, xT)) ∈ K₁} = Subtype.val ⁻¹'
+          ((fun y : ↥(GSpin d.QW) => d.pair (y, d.incl x)) ⁻¹' K₁) := by
+        ext t
+        exact iff_of_eq (congrArg (· ∈ K₁) (d.centProd_one_torus hx t))
+      rw [e]
+      exact (d.isClosed_torusOf x).isClosedEmbedding_subtypeVal.isCompact_preimage
+        (hpX.isCompact_preimage hK₁)
+    · intro t ht
+      obtain ⟨g, hg, k, hk, hjt⟩ := hK₁conj _ ht
+      obtain ⟨q, rfl⟩ := hsurj g hg
+      refine ⟨q.2.1, q.2.1⁻¹ * t * q.2.1⁻¹⁻¹, ?_, by group⟩
+      change d.centProd hx (1, ((q⁻¹).2.1 * t * (q⁻¹).2.1⁻¹, xT)) ∈ K₁
+      rw [← d.centProd_conj_centProd_one_torus hx, map_inv, hjt]
+      convert hk using 1
+      group
+  -- the product `Ω_x`
+  set P := Ω' ×ˢ (Ω'' ×ˢ Ω'') with hPdef
+  have hPinv : ∀ q, ∀ p ∈ P, q * p * q⁻¹ ∈ P := fun q p hp =>
+    ⟨hΩ'inv' _ _ hp.1, hΩ''inv _ _ hp.2.1, hΩ''inv _ _ hp.2.2⟩
+  have hPsub : d.centProdSet hx Ω' Ω'' ⊆ Ω₀ := by
+    rintro _ ⟨p, ⟨hp1, hp2, hp3⟩, rfl⟩
+    obtain ⟨h', -, hh'⟩ := hΩ'small _ hp1
+    obtain ⟨s₁, hs₁⟩ := hsmall'' _ hp2
+    obtain ⟨s₂, hs₂⟩ := hsmall'' _ hp3
+    have hin : d.centProd hx ((h', (s₁, s₂)) * p * (h', (s₁, s₂))⁻¹) ∈ Ω₀ :=
+      hAB ⟨hh'.1, hA₁₂ ⟨hs₁.1.1.1, hs₂.1.1.2⟩⟩
+    have e : d.centProd hx p = d.centProd hx (h', (s₁, s₂))⁻¹ *
+        d.centProd hx ((h', (s₁, s₂)) * p * (h', (s₁, s₂))⁻¹) *
+          (d.centProd hx (h', (s₁, s₂))⁻¹)⁻¹ := by
+      simp only [map_mul, map_inv]; group
+    rw [e]
+    exact hgood₀.conj_mem _ (hcent _) _ hin
+  have hPo : IsOpen P := (hΩ'o.preimage hι).prod ((hΩ₁o.preimage hjc).prod (hΩ₁o.preimage hjc))
+  have hPc : IsClosed P :=
+    (hΩ'c.preimage hι).prod ((hΩ₁c.preimage hjc).prod (hΩ₁c.preimage hjc))
+  have himg : (Subtype.val ⁻¹' d.centProdSet hx Ω' Ω'' :
+      Set ↥(Subgroup.centralizer {d.diag x})) = d.centProdCent hx hss '' P := by
+    ext z
+    constructor
+    · rintro ⟨p, hp, hpz⟩
+      exact ⟨p, hp, Subtype.ext hpz⟩
+    · rintro ⟨p, hp, rfl⟩
+      exact ⟨p, hp, rfl⟩
+  have hopen : IsOpen (Subtype.val ⁻¹' d.centProdSet hx Ω' Ω'' :
+      Set ↥(Subgroup.centralizer {d.diag x})) := by
+    rw [himg]; exact d.isOpenMap_centProdCent hx hss P hPo
+  have hclosed : IsClosed (Subtype.val ⁻¹' d.centProdSet hx Ω' Ω'' :
+      Set ↥(Subgroup.centralizer {d.diag x})) := by
+    have hq := (d.isOpenMap_centProdCent hx hss).isQuotientMap hcc
+      (d.surjective_centProdCent hx hss)
+    rw [← hq.isClosed_preimage]
+    exact isClosed_centProd_preimage_image hx hPc fun p hp => ⟨hν _ hp.2.1, hν _ hp.2.2⟩
+  have hinvx : ∀ g : ↥d.G, g * d.diag x = d.diag x * g → ∀ y ∈ d.centProdSet hx Ω' Ω'',
+      g * y * g⁻¹ ∈ d.centProdSet hx Ω' Ω'' := by
+    intro g hg _ ⟨p, hp, hpy⟩
+    obtain ⟨q, rfl⟩ := hsurj g hg
+    exact ⟨q * p * q⁻¹, hPinv q p hp, by rw [map_mul, map_mul, map_inv, hpy]⟩
+  have hgood := hgood₀.mono hPsub hopen hclosed hinvx
+  have hsatO : IsOpen (d.conjSat (d.centProdSet hx Ω' Ω'')) :=
+    isOpen_conjSat_of_descentJac_ne_zero hgood.commute hgood.isOpen hgood.descentJac_ne_zero
+  have hsatC : IsClosed (d.conjSat (d.centProdSet hx Ω' Ω'')) :=
+    isClosed_conjSat_of_subset hgood₀ hGc₀ hPsub hgood.isClosed hgood.conj_mem
+  refine ⟨Ω', Ω'', h1Ω', hΩ'o.preimage hι, hΩ'c.preimage hι, hΩ'inv',
+    ⟨K', hK'sub, hK', fun z hz => ?_⟩, fun z hz => ?_, hxΩ'', hΩ₁o.preimage hjc,
+    hΩ₁c.preimage hjc, hΩ''inv, hK'', fun t ht => ?_, hgood,
+    ⟨(1, (xT, xT)), ⟨h1Ω', hxΩ'', hxΩ''⟩, hjx⟩, fun y hy => hsmall₀ y (hPsub hy),
+    fun g a ha y hy z hz h => hrig₀ g a ha y (hPsub hy) z (hPsub hz) h, hsatO, hsatC, ?_⟩
+  · obtain ⟨g, -, k, hk, e⟩ := hK'conj z hz
+    exact ⟨g, k, hk, e⟩
+  · obtain ⟨g, -, hg⟩ := hΩ'small z hz
+    exact ⟨g, hg.2⟩
+  · obtain ⟨s, hs⟩ := hsmall'' t ht
+    exact ⟨s, hs.1.2⟩
+  · refine d.isInvariantClopen_AG_mul hsatO hsatC (fun g y hy => conj_mem_conjSat hy g) hK₀
+      fun g hg => ?_
+    obtain ⟨h, y, hy, rfl⟩ := hg
+    obtain ⟨z, -, k, hk, rfl⟩ := hK₀conj y (hPsub hy)
+    exact ⟨h * z, k, hk, by group⟩
+
+end Product
 
 end GGPData
 
