@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.TraceFormula.DiagNbhdProduct
 import GSpinGGP.Foundations.HaarNormalQuotient
+import TauCeti.MeasureTheory.Measure.Haar.Unique
 
 /-!
 # The Haar measure on `G_x(F)` corresponding to the product measure
@@ -281,14 +282,14 @@ theorem isKerDcMeasure_kerDc : d.IsKerDcMeasure hx (d.kerDc hx) :=
 variable {d hx}
 
 /-- **`d_c k` is unique**: the maximal compact subgroup is unique, and two Haar measures giving it
-measure `1` are equal (`isHaarMeasure_eq_of_apply_eq`). -/
+measure `1` are equal (`MeasureTheory.Measure.isMulLeftInvariant_eq_of_apply_eq`). -/
 theorem IsKerDcMeasure.unique {μ μ' : Measure ↥(d.kerCentProd hx)}
     (h : d.IsKerDcMeasure hx μ) (h' : d.IsKerDcMeasure hx μ') : μ = μ' := by
   obtain ⟨hμ, K, hK, hKmax, hK1⟩ := h
   obtain ⟨hμ', K', hK', hKmax', hK1'⟩ := h'
   obtain rfl : K = K' := le_antisymm (hKmax' K hK) (hKmax K' hK')
-  exact isHaarMeasure_eq_of_apply_eq hK' (by rw [hK1']; exact one_ne_zero)
-    (hK1.trans hK1'.symm)
+  exact Measure.isMulLeftInvariant_eq_of_apply_eq μ μ' (by rw [hK1']; exact one_ne_zero)
+    (by rw [hK1']; exact ENNReal.one_ne_top) (hK1.trans hK1'.symm)
 
 /-- Every `d_c k` is `kerDc`. -/
 theorem IsKerDcMeasure.eq_kerDc {μ : Measure ↥(d.kerCentProd hx)} (h : d.IsKerDcMeasure hx μ) :
@@ -360,7 +361,7 @@ variable {d hx hss}
 measures agree (`IsKerDcMeasure.unique`); the two Haar measures are proportional, and Weil's
 formula for a `φ ≥ 0` with `∫ φ > 0` forces the constant to be `1`. -/
 theorem IsGxFactorMeasure.unique {μ μ' : Measure ↥(Subgroup.centralizer {d.diag x})}
-    (h : d.IsGxFactorMeasure hx hss μ) (h' : d.IsGxFactorMeasure hx hss μ') : μ' = μ := by
+    (h : d.IsGxFactorMeasure hx hss μ) (h' : d.IsGxFactorMeasure hx hss μ') : μ = μ' := by
   obtain ⟨hμ, μK, hμK, hW⟩ := h
   obtain ⟨hμ', μK', hμK', hW'⟩ := h'
   obtain rfl := hμK.unique hμK'
@@ -384,7 +385,7 @@ theorem IsGxFactorMeasure.unique {μ μ' : Measure ↥(Subgroup.centralizer {d.d
 /-- **`gxFactorMeasure` is the only measure satisfying `IsGxFactorMeasure`**. -/
 theorem gxFactorMeasure_eq_of_isGxFactorMeasure {μ : Measure ↥(Subgroup.centralizer {d.diag x})}
     (h : d.IsGxFactorMeasure hx hss μ) : μ = d.gxFactorMeasure hx hss :=
-  (d.isGxFactorMeasure_gxFactorMeasure hx hss).unique h
+  h.unique (d.isGxFactorMeasure_gxFactorMeasure hx hss)
 
 /-- **Weil's formula with `d_c k`**: for `μ` satisfying `IsGxFactorMeasure`, the kernel measure is
 `kerDc`. -/
@@ -400,7 +401,7 @@ theorem IsGxFactorMeasure.integral_eq {μ : Measure ↥(Subgroup.centralizer {d.
 
 omit [LocalField F] [IsUltrametricDist F] in
 /-- The tensor `f ⊗ g` of compactly supported functions is compactly supported. -/
-theorem hasCompactSupport_mul_prod {α β : Type*} [TopologicalSpace α] [TopologicalSpace β]
+private theorem hasCompactSupport_mul_prod {α β : Type*} [TopologicalSpace α] [TopologicalSpace β]
     [T2Space α] [T2Space β]
     {f : α → ℝ} {g : β → ℝ} (hf : HasCompactSupport f) (hg : HasCompactSupport g) :
     HasCompactSupport fun p : α × β => f p.1 * g p.2 := by
