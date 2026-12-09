@@ -23,7 +23,11 @@ lift `T` of the cocharacter `λ(τ) : bᵢ ↦ τ^{wtᵢ} bᵢ` (`0 < |τ| < 1`)
    (`tendsto_gConj_pow_of_sub_mem_wtFil`);
 3. consequently (`exists_tendsto_conj_flagStab`): up to central scalars, `T^k (p u) T^{-k}` converges
    in `GSpin(V)` for every `p ∈ P_F`, to a limit independent of `u ∈ N_F`
-   (Borel–Tits: `P = M N`, and the split centre of `M` contracts `N`).
+   (Borel–Tits: `P = M N`, and the split centre of `M` contracts `N`);
+4. the central scalars are roots of unity: `T m = s m T` forces `s ^ dim C(V) = 1`
+   (`pow_finrank_eq_one_of_mul_eq_scalarGSpin_mul`, by the norm of `C(V)`), so conjugation by the
+   powers of `T ^ dim C(V)` contracts `P_F` with no central correction
+   (`IsFlagSplitting.exists_tendsto_conj_pow`, `exists_tendsto_conj_pow_flagStab`).
 -/
 
 noncomputable section
@@ -214,6 +218,56 @@ theorem _root_.Units.exists_tendsto_of_tendsto_val_of_tendsto_inv {M : Type*} [M
   rw [Units.isInducing_embedProduct.tendsto_nhds_iff]
   exact ha.prodMk_nhds (MulOpposite.continuous_op.continuousAt.tendsto.comp hb)
 
+section Scalar
+
+variable {K : Type*} [Field K]
+variable {V : Type*} [AddCommGroup V] [Module K V] [FiniteDimensional K V]
+variable {Q : QuadraticForm K V}
+
+omit [FiniteDimensional K V] in
+/-- `T m = s m T` gives `T^k m = s^k m T^k`. -/
+theorem pow_mul_eq_scalarGSpin_mul {T m : GSpin Q} {s : Kˣ}
+    (h : T * m = scalarGSpin Q s * (m * T)) (k : ℕ) :
+    T ^ k * m = scalarGSpin Q (s ^ k) * (m * T ^ k) := by
+  have hcen : ∀ (c : Kˣ) (g : GSpin Q), scalarGSpin Q c * g = g * scalarGSpin Q c :=
+    fun c g => (Subgroup.mem_center_iff.1 (scalarGSpin_mem_center Q c) g).symm
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    calc T ^ (k + 1) * m = T * (T ^ k * m) := by rw [pow_succ', mul_assoc]
+      _ = scalarGSpin Q (s ^ k) * ((T * m) * T ^ k) := by
+        rw [ih, ← mul_assoc, ← hcen, mul_assoc, mul_assoc]
+      _ = scalarGSpin Q (s ^ (k + 1)) * (m * T ^ (k + 1)) := by
+        rw [h, pow_succ s k, map_mul, pow_succ' T k]
+        simp only [mul_assoc]
+
+/-- **The drift scalar is a root of unity**: `T m = s m T` in `GSpin(V)` forces
+`s ^ dim C(V) = 1`, by applying the norm `N_{C(V)/K}` (multiplicative, `s ↦ s ^ dim C(V)` on
+scalars). -/
+theorem pow_finrank_eq_one_of_mul_eq_scalarGSpin_mul {T m : GSpin Q} {s : Kˣ}
+    (h : T * m = scalarGSpin Q s * (m * T)) : s ^ finrank K (CliffordAlgebra Q) = 1 := by
+  set ν : GSpin Q →* Kˣ :=
+    (Units.map (Algebra.norm K : CliffordAlgebra Q →* K)).comp (GSpin Q).subtype with hν
+  have h1 := congrArg ν h
+  simp only [map_mul] at h1
+  rw [mul_comm (ν m) (ν T)] at h1
+  have h2 : ν (scalarGSpin Q s) = 1 := mul_eq_right.1 h1.symm
+  refine Units.ext ?_
+  have h3 := congrArg (fun u : Kˣ => (u : K)) h2
+  simp only [hν, MonoidHom.coe_comp, Function.comp_apply, Units.coe_map,
+    Subgroup.coe_subtype, Units.val_one] at h3
+  rw [Units.val_pow_eq_pow_val, Units.val_one, ← Algebra.norm_algebraMap (S := CliffordAlgebra Q)]
+  exact h3
+
+/-- **`T ^ dim C(V)` commutes with `m`** when `T m = s m T` for a scalar `s`. -/
+theorem pow_finrank_mul_eq_of_mul_eq_scalarGSpin_mul {T m : GSpin Q} {s : Kˣ}
+    (h : T * m = scalarGSpin Q s * (m * T)) :
+    T ^ finrank K (CliffordAlgebra Q) * m = m * T ^ finrank K (CliffordAlgebra Q) := by
+  rw [pow_mul_eq_scalarGSpin_mul h, pow_finrank_eq_one_of_mul_eq_scalarGSpin_mul h, map_one,
+    one_mul]
+
+end Scalar
+
 section Limit
 
 variable {K : Type*} [NontriviallyNormedField K] [Invertible (2 : K)]
@@ -231,34 +285,23 @@ theorem tendsto_gConj_pow_of_sub_mem_wtFil {F : IsotropicFlag Q} {n : Type*} [Fi
     (algebraMap K (CliffordAlgebra Q) c)
   simpa [gConj_sub, gConj_algebraMap] using h
 
-/-- **Contraction of `P_F` by a cocharacter** (Thesis §5.1.2: `P = M N`, and the split centre of `M`
-contracts `N`).  There is `T ∈ GSpin(V)` such that for every `p ∈ P_F`, after correction by central
-scalars, `T^k (p u) T^{-k}` converges in `GSpin(V)` to a limit independent of `u ∈ N_F`. -/
-theorem exists_tendsto_conj_flagStab (hQ : IsNondeg Q) (F : IsotropicFlag Q) :
-    ∃ T : GSpin Q, ∀ p ∈ flagStab F, ∃ (s : Kˣ) (L : GSpin Q), ∀ u ∈ flagUnip F,
+section
+
+variable {F : IsotropicFlag Q} {n : Type*} [Fintype n] {b : Basis n K V} {wt : n → ℤ}
+
+/-- **Contraction of `P_F` by a given cocharacter lift**: for a splitting `(b, wt)` of the flag and
+`T` acting by `bᵢ ↦ τ^{wtᵢ} bᵢ` (`0 < |τ| < 1`), every `p ∈ P_F` has a scalar `s` with
+`s ^ dim C(V) = 1` and a limit `L` with `s^{-k} T^k (p u) T^{-k} → L` for all `u ∈ N_F`. -/
+theorem IsFlagSplitting.exists_tendsto_conj (hQ : IsNondeg Q) (hs : IsFlagSplitting F b wt)
+    {τ : K} (hτ : τ ≠ 0) (hτ1 : ‖τ‖ < 1) {T : GSpin Q}
+    (hT : ∀ i, specP Q T (b i) = τ ^ wt i • b i) {p : GSpin Q} (hp : p ∈ flagStab F) :
+    ∃ (s : Kˣ) (L : GSpin Q), s ^ finrank K (CliffordAlgebra Q) = 1 ∧ ∀ u ∈ flagUnip F,
       Tendsto (fun k : ℕ => scalarGSpin Q (s ^ k)⁻¹ * (T ^ k * (p * u) * (T ^ k)⁻¹)) atTop
         (𝓝 L) := by
   classical
-  obtain ⟨n, _, _, b, wt, hs⟩ := exists_flagSplitting hQ F
-  obtain ⟨τ, hτ0, hτ1⟩ := NormedField.exists_norm_lt_one K
-  have hτ : τ ≠ 0 := norm_pos_iff.1 hτ0
-  obtain ⟨T, hT⟩ := hs.exists_cochar_lift hQ hτ
-  refine ⟨T, fun p hp => ?_⟩
   obtain ⟨m, y, rfl, hm, hy, hy'⟩ := hs.exists_levi_decomp hQ hp
   obtain ⟨s, hsm⟩ := exists_mul_eq_scalarGSpin_mul_of_isHomog hQ hT hm
-  have hcen : ∀ (c : Kˣ) (g : GSpin Q), scalarGSpin Q c * g = g * scalarGSpin Q c :=
-    fun c g => (Subgroup.mem_center_iff.1 (scalarGSpin_mem_center Q c) g).symm
-  have hTk : ∀ k : ℕ, T ^ k * m = scalarGSpin Q (s ^ k) * (m * T ^ k) := by
-    intro k
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      calc T ^ (k + 1) * m = T * (T ^ k * m) := by rw [pow_succ', mul_assoc]
-        _ = scalarGSpin Q (s ^ k) * ((T * m) * T ^ k) := by
-          rw [ih, ← mul_assoc, ← hcen, mul_assoc, mul_assoc]
-        _ = scalarGSpin Q (s ^ (k + 1)) * (m * T ^ (k + 1)) := by
-          rw [hsm, pow_succ s k, map_mul, pow_succ' T k]
-          simp only [mul_assoc]
+  have hTk := pow_mul_eq_scalarGSpin_mul hsm
   -- the conjugates, rewritten through the Levi decomposition
   have hq : ∀ (u : GSpin Q) (k : ℕ),
       scalarGSpin Q (s ^ k)⁻¹ * (T ^ k * (m * y * u) * (T ^ k)⁻¹) =
@@ -287,7 +330,8 @@ theorem exists_tendsto_conj_flagStab (hQ : IsNondeg Q) (F : IsotropicFlag Q) :
           (((y : Cˣ) : C) - algebraMap K C c) * ((u : Cˣ) : C) +
             algebraMap K C c * (((u : Cˣ) : C) - 1) := by noncomm_ring
       rw [this]
-      exact add_mem (wtFil_anti (by norm_num) (mul_mem_wtFil hc (h0 (a := 1) (by simpa using hu1))))
+      exact add_mem
+        (wtFil_anti (by norm_num) (mul_mem_wtFil hc (h0 (a := 1) (by simpa using hu1))))
         (wtFil_anti (by norm_num) (mul_mem_wtFil (algebraMap_mem_wtFil c le_rfl) hu1))
     have huy : (((u⁻¹ : GSpin Q) : Cˣ) : C) * (((y⁻¹ : GSpin Q) : Cˣ) : C) - algebraMap K C c' ∈
         wtFil Q (flagWt F) 1 := by
@@ -309,11 +353,54 @@ theorem exists_tendsto_conj_flagStab (hQ : IsNondeg Q) (F : IsotropicFlag Q) :
   obtain ⟨L₁, hL₁, hT₁⟩ := hlim 1 (flagUnip F).one_mem
   have hL₁mem : L₁ ∈ GSpin Q :=
     (isClosed_GSpin Q).mem_of_tendsto hT₁ (Eventually.of_forall fun k => SetLike.coe_mem _)
-  refine ⟨s, ⟨L₁, hL₁mem⟩, fun u hu => ?_⟩
+  refine ⟨s, ⟨L₁, hL₁mem⟩, pow_finrank_eq_one_of_mul_eq_scalarGSpin_mul hsm, fun u hu => ?_⟩
   obtain ⟨L, hL, hTL⟩ := hlim u hu
   have : L = L₁ := Units.ext (hL.trans hL₁.symm)
   subst this
   exact tendsto_subtype_rng.2 hTL
+
+/-- **Contraction of `P_F` without central correction**: with `N = dim C(V)`, conjugation by
+`(T^N)^k` sends `p u` (`p ∈ P_F`, `u ∈ N_F`) to a limit independent of `u` (the scalars of
+`IsFlagSplitting.exists_tendsto_conj` are `N`-th roots of unity). -/
+theorem IsFlagSplitting.exists_tendsto_conj_pow (hQ : IsNondeg Q) (hs : IsFlagSplitting F b wt)
+    {τ : K} (hτ : τ ≠ 0) (hτ1 : ‖τ‖ < 1) {T : GSpin Q}
+    (hT : ∀ i, specP Q T (b i) = τ ^ wt i • b i) {p : GSpin Q} (hp : p ∈ flagStab F) :
+    ∃ L : GSpin Q, ∀ u ∈ flagUnip F,
+      Tendsto (fun k : ℕ => (T ^ finrank K (CliffordAlgebra Q)) ^ k * (p * u) *
+        ((T ^ finrank K (CliffordAlgebra Q)) ^ k)⁻¹) atTop (𝓝 L) := by
+  obtain ⟨s, L, hsN, hL⟩ := hs.exists_tendsto_conj hQ hτ hτ1 hT hp
+  set N := finrank K (CliffordAlgebra Q)
+  have hN : 0 < N := Module.finrank_pos
+  refine ⟨L, fun u hu => ((hL u hu).comp (tendsto_id.const_mul_atTop' hN)).congr fun k => ?_⟩
+  simp only [Function.comp_apply, id, ← pow_mul, pow_mul s, hsN, one_pow, inv_one, map_one,
+    one_mul]
+
+end
+
+/-- **Contraction of `P_F` by a cocharacter** (Thesis §5.1.2: `P = M N`, and the split centre of `M`
+contracts `N`).  There is `T ∈ GSpin(V)` such that for every `p ∈ P_F`, after correction by central
+scalars, `T^k (p u) T^{-k}` converges in `GSpin(V)` to a limit independent of `u ∈ N_F`. -/
+theorem exists_tendsto_conj_flagStab (hQ : IsNondeg Q) (F : IsotropicFlag Q) :
+    ∃ T : GSpin Q, ∀ p ∈ flagStab F, ∃ (s : Kˣ) (L : GSpin Q), ∀ u ∈ flagUnip F,
+      Tendsto (fun k : ℕ => scalarGSpin Q (s ^ k)⁻¹ * (T ^ k * (p * u) * (T ^ k)⁻¹)) atTop
+        (𝓝 L) := by
+  obtain ⟨n, _, _, b, wt, hs⟩ := exists_flagSplitting hQ F
+  obtain ⟨τ, hτ0, hτ1⟩ := NormedField.exists_norm_lt_one K
+  have hτ : τ ≠ 0 := norm_pos_iff.1 hτ0
+  obtain ⟨T, hT⟩ := hs.exists_cochar_lift hQ hτ
+  refine ⟨T, fun p hp => ?_⟩
+  obtain ⟨s, L, -, hL⟩ := hs.exists_tendsto_conj hQ hτ hτ1 hT hp
+  exact ⟨s, L, hL⟩
+
+/-- **A contractor of `P_F` without central correction**: some `T ∈ GSpin(V)` has, for every
+`p ∈ P_F`, `T^k (p u) T^{-k} → L` for all `u ∈ N_F`, with `L` independent of `u`. -/
+theorem exists_tendsto_conj_pow_flagStab (hQ : IsNondeg Q) (F : IsotropicFlag Q) :
+    ∃ T : GSpin Q, ∀ p ∈ flagStab F, ∃ L : GSpin Q, ∀ u ∈ flagUnip F,
+      Tendsto (fun k : ℕ => T ^ k * (p * u) * (T ^ k)⁻¹) atTop (𝓝 L) := by
+  obtain ⟨n, _, _, b, wt, hs⟩ := exists_flagSplitting hQ F
+  obtain ⟨τ, hτ0, hτ1⟩ := NormedField.exists_norm_lt_one K
+  obtain ⟨T, hT⟩ := hs.exists_cochar_lift hQ (norm_pos_iff.1 hτ0)
+  exact ⟨_, fun p hp => hs.exists_tendsto_conj_pow hQ (norm_pos_iff.1 hτ0) hτ1 hT hp⟩
 
 /-- **`N_F` contracts to `1`**: if `T ∈ GSpin(V)` acts on a splitting basis of the flag by
 `bᵢ ↦ τ^{wtᵢ} bᵢ` with `0 < |τ| < 1`, then `T^k u T^{-k} → 1` in `GSpin(V)` for every `u ∈ N_F`

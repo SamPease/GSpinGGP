@@ -20,15 +20,14 @@ by an invariant function preserves strong cuspidality), for the group `G_x`: an 
 closed invariant set containing `p u` (or `p`) contains `L`, and an open invariant set containing
 `L` contains `p` (or `p u`) (`IsClopen.mem_iff_of_tendsto`).
 
-* `pow_finrank_eq_one_of_mul_eq_scalarGSpin_mul`: a scalar `s` with `T m = s m T` in `GSpin(V)`
-  satisfies `s ^ dim C(V) = 1` (apply the norm of `C(V)`); so `T ^ dim C(V)` commutes with `m`.
-* `IsFlagSplitting.exists_tendsto_conj_pow`: with `N = dim C(V)`, conjugation by `(T^N)^k` (`T` a
-  lift of a cocharacter splitting the flag) contracts `p u` to a limit independent of `u ∈ N_F`,
-  with no central correction.
-* `exists_tendsto_conj_whittB`: the same in `G = GSpin(W) × GSpin(V)` for `P_{F_W} × P_{F_V}`.
-* The contractor of `G_x = centProd(G'_x × T_x × T_x)` is `centProd(c', c₁, c₂)`, with `c'` from
-  `exists_tendsto_conj_whittB` for `G'_x` and `c₁`, `c₂` contracting the parabolic subgroups
-  `T_x ∩ P_{F_W}`, `T_x ∩ P_{F''_V}` of `T_x` (`IsTxContractible`).
+* `exists_tendsto_conj_whittB`: a contractor of `P_{F_W} × P_{F_V}` in `G = GSpin(W) × GSpin(V)`
+  with no central correction (`exists_tendsto_conj_pow_flagStab` in each factor).
+* `exists_tendsto_conj_txParabolic`: a contractor of `T_x ∩ P_{F_W}` inside `T_x`, built from a
+  splitting of the flag `F_W ∩ W''_x` with `P(x)`-stable weight spaces in which `W'_x` has weight
+  `0` (`exists_flagSplitting_of_orth_of_mem_flagStab`).
+* `mul_mem_iff_of_isClopen_conj`: the contractor of `G_x = centProd(G'_x × T_x × T_x)` is
+  `centProd(c', c₁, c₂)`, with `c'` from `exists_tendsto_conj_whittB` for `G'_x` and `c₁`, `c₂`
+  from `exists_tendsto_conj_txParabolic` for `T_x ∩ P_{F_W}` and `T_x ∩ P_{F''_V}`.
 -/
 
 noncomputable section
@@ -55,167 +54,9 @@ theorem IsClopen.mem_iff_of_tendsto {X ι : Type*} [TopologicalSpace X] {S : Set
     obtain ⟨i, hi⟩ := (hf.eventually (hS.2.mem_nhds hL)).exists
     exact (hfa i).1 hi
 
-/-! ## 2. Removing the central drift -/
-
-section Scalar
-
-variable {K : Type*} [Field K]
-variable {V : Type*} [AddCommGroup V] [Module K V] [FiniteDimensional K V]
-variable {Q : QuadraticForm K V}
-
-omit [FiniteDimensional K V] in
-/-- `T m = s m T` gives `T^k m = s^k m T^k`. -/
-theorem pow_mul_eq_scalarGSpin_mul {T m : GSpin Q} {s : Kˣ}
-    (h : T * m = scalarGSpin Q s * (m * T)) (k : ℕ) :
-    T ^ k * m = scalarGSpin Q (s ^ k) * (m * T ^ k) := by
-  have hcen : ∀ (c : Kˣ) (g : GSpin Q), scalarGSpin Q c * g = g * scalarGSpin Q c :=
-    fun c g => (Subgroup.mem_center_iff.1 (scalarGSpin_mem_center Q c) g).symm
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    calc T ^ (k + 1) * m = T * (T ^ k * m) := by rw [pow_succ', mul_assoc]
-      _ = scalarGSpin Q (s ^ k) * ((T * m) * T ^ k) := by
-        rw [ih, ← mul_assoc, ← hcen, mul_assoc, mul_assoc]
-      _ = scalarGSpin Q (s ^ (k + 1)) * (m * T ^ (k + 1)) := by
-        rw [h, pow_succ s k, map_mul, pow_succ' T k]
-        simp only [mul_assoc]
-
-/-- **The drift scalar is a root of unity**: `T m = s m T` in `GSpin(V)` forces
-`s ^ dim C(V) = 1`, by applying the norm `N_{C(V)/K}` (multiplicative, `s ↦ s ^ dim C(V)` on
-scalars). -/
-theorem pow_finrank_eq_one_of_mul_eq_scalarGSpin_mul {T m : GSpin Q} {s : Kˣ}
-    (h : T * m = scalarGSpin Q s * (m * T)) : s ^ finrank K (CliffordAlgebra Q) = 1 := by
-  set ν : GSpin Q →* Kˣ :=
-    (Units.map (Algebra.norm K : CliffordAlgebra Q →* K)).comp (GSpin Q).subtype with hν
-  have h1 := congrArg ν h
-  simp only [map_mul] at h1
-  rw [mul_comm (ν m) (ν T)] at h1
-  have h2 : ν (scalarGSpin Q s) = 1 := mul_eq_right.1 h1.symm
-  refine Units.ext ?_
-  have h3 := congrArg (fun u : Kˣ => (u : K)) h2
-  simp only [hν, MonoidHom.coe_comp, Function.comp_apply, Units.coe_map,
-    Subgroup.coe_subtype, Units.val_one] at h3
-  rw [Units.val_pow_eq_pow_val, Units.val_one, ← Algebra.norm_algebraMap (S := CliffordAlgebra Q)]
-  exact h3
-
-/-- **`T ^ dim C(V)` commutes with `m`** when `T m = s m T` for a scalar `s`. -/
-theorem pow_finrank_mul_eq_of_mul_eq_scalarGSpin_mul {T m : GSpin Q} {s : Kˣ}
-    (h : T * m = scalarGSpin Q s * (m * T)) :
-    T ^ finrank K (CliffordAlgebra Q) * m = m * T ^ finrank K (CliffordAlgebra Q) := by
-  rw [pow_mul_eq_scalarGSpin_mul h, pow_finrank_eq_one_of_mul_eq_scalarGSpin_mul h, map_one,
-    one_mul]
-
-end Scalar
-
-/-! ## 3. Contraction of `P_F` without central correction -/
-
-section Limit
-
-variable {K : Type*} [NontriviallyNormedField K] [Invertible (2 : K)]
-variable {V : Type*} [AddCommGroup V] [Module K V] [FiniteDimensional K V] {Q : QuadraticForm K V}
-variable {F : IsotropicFlag Q} {n : Type*} [Fintype n] {b : Basis n K V} {wt : n → ℤ}
-
-/-- **Contraction of `P_F` by a given cocharacter lift**: for a splitting `(b, wt)` of the flag and
-`T` acting by `bᵢ ↦ τ^{wtᵢ} bᵢ` (`0 < |τ| < 1`), every `p ∈ P_F` has a scalar `s` with
-`s ^ dim C(V) = 1` and a limit `L` with `s^{-k} T^k (p u) T^{-k} → L` for all `u ∈ N_F`. -/
-theorem IsFlagSplitting.exists_tendsto_conj (hQ : IsNondeg Q) (hs : IsFlagSplitting F b wt)
-    {τ : K} (hτ : τ ≠ 0) (hτ1 : ‖τ‖ < 1) {T : GSpin Q}
-    (hT : ∀ i, specP Q T (b i) = τ ^ wt i • b i) {p : GSpin Q} (hp : p ∈ flagStab F) :
-    ∃ (s : Kˣ) (L : GSpin Q), s ^ finrank K (CliffordAlgebra Q) = 1 ∧ ∀ u ∈ flagUnip F,
-      Tendsto (fun k : ℕ => scalarGSpin Q (s ^ k)⁻¹ * (T ^ k * (p * u) * (T ^ k)⁻¹)) atTop
-        (𝓝 L) := by
-  classical
-  obtain ⟨m, y, rfl, hm, hy, hy'⟩ := hs.exists_levi_decomp hQ hp
-  obtain ⟨s, hsm⟩ := exists_mul_eq_scalarGSpin_mul_of_isHomog hQ hT hm
-  have hTk := pow_mul_eq_scalarGSpin_mul hsm
-  -- the conjugates, rewritten through the Levi decomposition
-  have hq : ∀ (u : GSpin Q) (k : ℕ),
-      scalarGSpin Q (s ^ k)⁻¹ * (T ^ k * (m * y * u) * (T ^ k)⁻¹) =
-        m * (T ^ k * (y * u) * (T ^ k)⁻¹) := by
-    intro u k
-    rw [show T ^ k * (m * y * u) = T ^ k * m * (y * u) by group, hTk, map_inv]
-    group
-  obtain ⟨c, hc⟩ := exists_sub_algebraMap_mem_wtFil_of_raisesFil hQ hy
-  obtain ⟨c', hc'⟩ := exists_sub_algebraMap_mem_wtFil_of_raisesFil hQ hy'
-  set C := CliffordAlgebra Q
-  have : T2Space C := TauCeti.ModuleTopology.t2Space (Module.finBasis K C)
-  -- weight `≥ 0` membership of the factors
-  have h0 : ∀ {x : C} {a : K}, x - algebraMap K C a ∈ wtFil Q (flagWt F) 1 →
-      x ∈ wtFil Q (flagWt F) 0 := fun {x a} h => by
-    rw [← sub_add_cancel x (algebraMap K C a)]
-    exact add_mem (wtFil_anti (by norm_num) h) (algebraMap_mem_wtFil a le_rfl)
-  have hlim : ∀ u ∈ flagUnip F, ∃ L : Cˣ, (L : C) = (m : Cˣ) * algebraMap K C c ∧
-      Tendsto (fun k : ℕ => ((scalarGSpin Q (s ^ k)⁻¹ * (T ^ k * (m * y * u) * (T ^ k)⁻¹) :
-        GSpin Q) : Cˣ)) atTop (𝓝 L) := by
-    intro u hu
-    have hu1 := sub_one_mem_wtFil_of_mem_flagUnip hQ hu
-    have hu1' := sub_one_mem_wtFil_of_mem_flagUnip hQ ((flagUnip F).inv_mem hu)
-    -- `y u = c + (positive weight)`, `u⁻¹ y⁻¹ = c' + (positive weight)`
-    have hyu : ((y : Cˣ) : C) * ((u : Cˣ) : C) - algebraMap K C c ∈ wtFil Q (flagWt F) 1 := by
-      have : ((y : Cˣ) : C) * ((u : Cˣ) : C) - algebraMap K C c =
-          (((y : Cˣ) : C) - algebraMap K C c) * ((u : Cˣ) : C) +
-            algebraMap K C c * (((u : Cˣ) : C) - 1) := by noncomm_ring
-      rw [this]
-      exact add_mem
-        (wtFil_anti (by norm_num) (mul_mem_wtFil hc (h0 (a := 1) (by simpa using hu1))))
-        (wtFil_anti (by norm_num) (mul_mem_wtFil (algebraMap_mem_wtFil c le_rfl) hu1))
-    have huy : (((u⁻¹ : GSpin Q) : Cˣ) : C) * (((y⁻¹ : GSpin Q) : Cˣ) : C) - algebraMap K C c' ∈
-        wtFil Q (flagWt F) 1 := by
-      have : (((u⁻¹ : GSpin Q) : Cˣ) : C) * (((y⁻¹ : GSpin Q) : Cˣ) : C) - algebraMap K C c' =
-          ((((u⁻¹ : GSpin Q) : Cˣ) : C) - 1) * (((y⁻¹ : GSpin Q) : Cˣ) : C) +
-            ((((y⁻¹ : GSpin Q) : Cˣ) : C) - algebraMap K C c') := by noncomm_ring
-      rw [this]
-      exact add_mem (wtFil_anti (by norm_num) (mul_mem_wtFil hu1' (h0 hc'))) hc'
-    have hA := tendsto_gConj_pow_of_sub_mem_wtFil hs hτ hτ1 hT hyu
-    have hB := tendsto_gConj_pow_of_sub_mem_wtFil hs hτ hτ1 hT huy
-    refine Units.exists_tendsto_of_tendsto_val_of_tendsto_inv
-      (b := algebraMap K C c' * (((m⁻¹ : GSpin Q) : Cˣ) : C)) ?_ ?_
-    · simp_rw [hq]
-      exact (hA.const_mul _).congr fun k => by
-        simp [gConj, mul_assoc]
-    · simp_rw [hq]
-      exact (hB.mul_const _).congr fun k => by
-        simp [gConj, mul_assoc]
-  obtain ⟨L₁, hL₁, hT₁⟩ := hlim 1 (flagUnip F).one_mem
-  have hL₁mem : L₁ ∈ GSpin Q :=
-    (isClosed_GSpin Q).mem_of_tendsto hT₁ (Eventually.of_forall fun k => SetLike.coe_mem _)
-  refine ⟨s, ⟨L₁, hL₁mem⟩, pow_finrank_eq_one_of_mul_eq_scalarGSpin_mul hsm, fun u hu => ?_⟩
-  obtain ⟨L, hL, hTL⟩ := hlim u hu
-  have : L = L₁ := Units.ext (hL.trans hL₁.symm)
-  subst this
-  exact tendsto_subtype_rng.2 hTL
-
-/-- **Contraction of `P_F` without central correction**: with `N = dim C(V)`, conjugation by
-`(T^N)^k` sends `p u` (`p ∈ P_F`, `u ∈ N_F`) to a limit independent of `u` (the scalars of
-`IsFlagSplitting.exists_tendsto_conj` are `N`-th roots of unity). -/
-theorem IsFlagSplitting.exists_tendsto_conj_pow (hQ : IsNondeg Q) (hs : IsFlagSplitting F b wt)
-    {τ : K} (hτ : τ ≠ 0) (hτ1 : ‖τ‖ < 1) {T : GSpin Q}
-    (hT : ∀ i, specP Q T (b i) = τ ^ wt i • b i) {p : GSpin Q} (hp : p ∈ flagStab F) :
-    ∃ L : GSpin Q, ∀ u ∈ flagUnip F,
-      Tendsto (fun k : ℕ => (T ^ finrank K (CliffordAlgebra Q)) ^ k * (p * u) *
-        ((T ^ finrank K (CliffordAlgebra Q)) ^ k)⁻¹) atTop (𝓝 L) := by
-  obtain ⟨s, L, hsN, hL⟩ := hs.exists_tendsto_conj hQ hτ hτ1 hT hp
-  set N := finrank K (CliffordAlgebra Q)
-  have hN : 0 < N := Module.finrank_pos
-  refine ⟨L, fun u hu => ((hL u hu).comp (tendsto_id.const_mul_atTop' hN)).congr fun k => ?_⟩
-  simp only [Function.comp_apply, id, ← pow_mul, pow_mul s, hsN, one_pow, inv_one, map_one,
-    one_mul]
-
-/-- **A contractor of `P_F` without central correction**: some `T ∈ GSpin(V)` has, for every
-`p ∈ P_F`, `T^k (p u) T^{-k} → L` for all `u ∈ N_F`, with `L` independent of `u`. -/
-theorem exists_tendsto_conj_pow_flagStab (hQ : IsNondeg Q) (F : IsotropicFlag Q) :
-    ∃ T : GSpin Q, ∀ p ∈ flagStab F, ∃ L : GSpin Q, ∀ u ∈ flagUnip F,
-      Tendsto (fun k : ℕ => T ^ k * (p * u) * (T ^ k)⁻¹) atTop (𝓝 L) := by
-  obtain ⟨n, _, _, b, wt, hs⟩ := exists_flagSplitting hQ F
-  obtain ⟨τ, hτ0, hτ1⟩ := NormedField.exists_norm_lt_one K
-  obtain ⟨T, hT⟩ := hs.exists_cochar_lift hQ (norm_pos_iff.1 hτ0)
-  exact ⟨_, fun p hp => hs.exists_tendsto_conj_pow hQ (norm_pos_iff.1 hτ0) hτ1 hT hp⟩
-
-end Limit
-
 namespace GGPData
 
-/-! ## 4. Contraction of `P_{F_W} × P_{F_V}` in `G` -/
+/-! ## 2. Contraction of `P_{F_W} × P_{F_V}` in `G` -/
 
 section Whitt
 
@@ -240,7 +81,7 @@ theorem exists_tendsto_conj_whittB (d : GGPData F) (FW : IsotropicFlag d.QW)
 
 end Whitt
 
-/-! ## 5. Contraction of the parabolic subgroups of `T_x` -/
+/-! ## 3. Contraction of the parabolic subgroups of `T_x` -/
 
 section TxContraction
 
@@ -252,16 +93,11 @@ flag: some `c ∈ T_x(F)` has, for every `t ∈ (T_x ∩ P_{F_W})(F)`, `c^k (t v
 `v ∈ (T_x ∩ N_{F_W})(F)`, with `L` independent of `v`.  With `F''` the flag of the members
 `F_W ∩ W''_x` (elements of `T_x` are trivial on `W'_x`, so `T_x ∩ P_{F_W} ⊆ P_{F''}` and
 `T_x ∩ N_{F_W} ⊆ N_{F''}`), take a splitting of `F''` in which `W'_x` has weight `0` and `P(x)`
-preserves the weights (`hsplit`), the lift `T` of its cocharacter, and `c = T ^ dim C(W)`: `P(T)`
-commutes with `P(x)`, so `T x T⁻¹ = s x` with `s ^ dim C(W) = 1`, and `c` commutes with `x` and
-fixes `W'_x`. -/
-theorem exists_tendsto_conj_txParabolic
+preserves the weights (`exists_flagSplitting_of_orth_of_mem_flagStab`), the lift `T` of its
+cocharacter, and `c = T ^ dim C(W)`: `P(T)` commutes with `P(x)`, so `T x T⁻¹ = s x` with
+`s ^ dim C(W) = 1`, and `c` commutes with `x` and fixes `W'_x`. -/
+theorem exists_tendsto_conj_txParabolic (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
     (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
-    (hsplit : ∀ G : IsotropicFlag d.QW, x ∈ flagStab G →
-      (∀ w ∈ fixedSub x, ∀ z ∈ G.top, bform d.QW w z = 0) →
-      ∃ (ι : Type) (_ : Fintype ι) (_ : DecidableEq ι) (b : Basis ι F (Fin d.m → F))
-        (wt : ι → ℤ), IsFlagSplitting G b wt ∧ (∀ w ∈ fixedSub x, ∀ i, wt i ≠ 0 → b.repr w i = 0) ∧
-          ∀ i j, wt i ≠ wt j → b.repr (specP d.QW x (b j)) i = 0)
     (Fl : IsotropicFlag d.QW) (hFl : x ∈ flagStab Fl) :
     ∃ c : ↥(d.torusOf x), ∀ t ∈ d.txParabolic x Fl, ∃ L : ↥(d.torusOf x),
       ∀ v ∈ d.txUnip x Fl, Tendsto (fun k : ℕ => c ^ k * (t * v) * (c ^ k)⁻¹) atTop (𝓝 L) := by
@@ -296,7 +132,17 @@ theorem exists_tendsto_conj_txParabolic
   have hGtop : ∀ w ∈ fixedSub x, ∀ z ∈ G.top, bform d.QW w z = 0 := fun w hw z hz => by
     rw [IsotropicFlag.ofChain_top] at hz
     exact horthMN w hw z hz.2
-  obtain ⟨ι, _, _, b, wt, hsp, hW0, hhom⟩ := hsplit G hxG hGtop
+  have hnd : ∀ w ∈ fixedSub x, (∀ w' ∈ fixedSub x, bform d.QW w w' = 0) → w = 0 :=
+    fun w hw h => by
+      have h0 : (⟨w, hw⟩ : fixedSub x) = 0 := ((bform _).toDual hx).map_eq_zero_iff.1
+        (LinearMap.ext fun w' => by
+          change bform (d.QW.comp (fixedSub x).subtype) ⟨w, hw⟩ w' = 0
+          rw [bform_comp_subtype]; exact h _ w'.property)
+      simpa using congrArg Subtype.val h0
+  have hxW : ∀ w ∈ fixedSub x, specP d.QW x w ∈ fixedSub x := fun w hw => by
+    rw [show specP d.QW x w = w from (GSpinGGP.mem_fixedSub_iff x w).1 hw]; exact hw
+  obtain ⟨ι, _, _, b, wt, hsp, hW0, -, hhom⟩ := exists_flagSplitting_of_orth_of_mem_flagStab
+    d.nondeg G (fixedSub x) hGtop hnd hxG (isSemisimple_specP_of_isSS d.QW x hss) hxW
   obtain ⟨τ, hτ0, hτ1⟩ := NormedField.exists_norm_lt_one F
   have hτ : τ ≠ 0 := norm_pos_iff.1 hτ0
   obtain ⟨T, hT⟩ := hsp.exists_cochar_lift d.nondeg hτ
@@ -324,7 +170,7 @@ theorem exists_tendsto_conj_txParabolic
 
 end TxContraction
 
-/-! ## 6. Saturation in `G_x` -/
+/-! ## 4. Saturation in `G_x` -/
 
 section Saturation
 
@@ -336,14 +182,11 @@ variable {d : GGPData F} {x : ↥(GSpin d.QW)}
 `p u ∈ Ω_x ↔ p ∈ Ω_x`.  Write `p = centProd(g', t₁, t₂)`, `u = centProd(u', v₁, v₂)`
 (`centProd_mem_whittB_iff`, `exists_centProd_eq_of_mem_whittU`) and contract with
 `c = centProd(c', c₁, c₂) ∈ G_x(F)`: `c'` from `exists_tendsto_conj_whittB` for `G'_x`, and
-`c₁`, `c₂` contracting `T_x ∩ P_{F_W}`, `T_x ∩ P_{F''_V}` (hypothesis `hTx`).  Then
+`c₁`, `c₂` contracting `T_x ∩ P_{F_W}`, `T_x ∩ P_{F''_V}` (`exists_tendsto_conj_txParabolic`).  Then
 `c^k (p u) c^{-k}` and `c^k p c^{-k}` have the same limit (`IsClopen.mem_iff_of_tendsto`); BP
 p. 108, for `G_x`. -/
 theorem mul_mem_iff_of_isClopen_conj (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
     (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
-    (hTx : ∀ Fl : IsotropicFlag d.QW, x ∈ flagStab Fl → ∃ c : ↥(d.torusOf x),
-      ∀ t ∈ d.txParabolic x Fl, ∃ L : ↥(d.torusOf x), ∀ v ∈ d.txUnip x Fl,
-        Tendsto (fun k : ℕ => c ^ k * (t * v) * (c ^ k)⁻¹) atTop (𝓝 L))
     {Ωx : Set ↥d.G}
     (hΩo : IsOpen (Subtype.val ⁻¹' Ωx : Set ↥(Subgroup.centralizer {d.diag x})))
     (hΩc : IsClosed (Subtype.val ⁻¹' Ωx : Set ↥(Subgroup.centralizer {d.diag x})))
@@ -359,9 +202,10 @@ theorem mul_mem_iff_of_isClopen_conj (hx : IsNondeg (d.QW.comp (fixedSub x).subt
   obtain ⟨c', hc'⟩ :=
     exists_tendsto_conj_whittB (d.restrictFix x hx) (d.gxFlagW' hx FW) (d.gxFlagV' hx FV)
   obtain ⟨L', hL'⟩ := hc' q.1 hq1
-  obtain ⟨c₁, hc₁⟩ := hTx FW hP.1
+  obtain ⟨c₁, hc₁⟩ := exists_tendsto_conj_txParabolic hx hss FW hP.1
   obtain ⟨L₁, hL₁⟩ := hc₁ q.2.1 (mem_txParabolic.2 hq2)
-  obtain ⟨c₂, hc₂⟩ := hTx (d.gxFlagT₂ x FV) (mem_flagStab_gxFlagT₂ hP.2)
+  obtain ⟨c₂, hc₂⟩ := exists_tendsto_conj_txParabolic hx hss (d.gxFlagT₂ x FV)
+    (mem_flagStab_gxFlagT₂ hP.2)
   obtain ⟨L₂, hL₂⟩ := hc₂ q.2.2 (mem_txParabolic.2 hq3)
   set c : ↥(d.restrictFix x hx).G × (↥(d.torusOf x) × ↥(d.torusOf x)) := (c', c₁, c₂)
   -- the contraction in `G'_x × T_x × T_x`
@@ -399,18 +243,15 @@ theorem mul_mem_iff_of_isClopen_conj (hx : IsNondeg (d.QW.comp (fixedSub x).subt
 /-- **Good domains at `diag x` are saturated along `U ∩ G_x`**: the hypothesis `hsat` of
 `isGxStronglyCuspidal_indicator_prodFn` (`mul_mem_iff_of_isClopen_conj`; only `isOpen`,
 `isClosed` and `conj_mem` of `IsGoodDomain` are used). -/
-theorem IsGoodDomain.mul_mem_iff_of_mem_whittU [IsUltrametricDist F]
+theorem _root_.GSpinGGP.IsGoodDomain.mul_mem_iff_of_mem_whittU [IsUltrametricDist F]
     (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
     (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
-    (hTx : ∀ Fl : IsotropicFlag d.QW, x ∈ flagStab Fl → ∃ c : ↥(d.torusOf x),
-      ∀ t ∈ d.txParabolic x Fl, ∃ L : ↥(d.torusOf x), ∀ v ∈ d.txUnip x Fl,
-        Tendsto (fun k : ℕ => c ^ k * (t * v) * (c ^ k)⁻¹) atTop (𝓝 L))
     {Ωx : Set ↥d.G} (hgood : IsGoodDomain d.G d.lie (d.diag x) Ωx) :
     ∀ (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV), d.diag x ∈ d.whittB FW FV →
       ¬ Subgroup.centralizer {d.diag x} ≤ d.whittB FW FV →
       ∀ p ∈ d.whittB FW FV ⊓ Subgroup.centralizer {d.diag x},
         ∀ u ∈ d.whittU FW FV ⊓ Subgroup.centralizer {d.diag x}, p * u ∈ Ωx ↔ p ∈ Ωx :=
-  fun _ _ hP _ _ hp _ hu => mul_mem_iff_of_isClopen_conj hx hss hTx hgood.isOpen hgood.isClosed
+  fun _ _ hP _ _ hp _ hu => GGPData.mul_mem_iff_of_isClopen_conj hx hss hgood.isOpen hgood.isClosed
     hgood.conj_mem hP hp hu
 
 end Saturation

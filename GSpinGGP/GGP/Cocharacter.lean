@@ -34,6 +34,140 @@ namespace GSpinGGP
 
 /-! ## 1. A splitting of the weight filtration of a flag -/
 
+section AdaptedBasis
+
+variable {K : Type*} [Field K] {V : Type*} [AddCommGroup V] [Module K V] [FiniteDimensional K V]
+
+/-- **An adapted basis compatible with a semisimple endomorphism**: for a finite filtration `Vf`
+stable under a semisimple injective `A`, there is an adapted basis (as in `exists_adapted_basis`)
+such that the span `S_w` of the basis vectors of each weight `w` satisfies `A v ∈ S_w ↔ v ∈ S_w`.
+`S_w` is an `A`-stable complement of `Vf (w + 1)` in `Vf w`: take such complements
+(`Module.End.isSemisimple_iff`) and replace each vector of an adapted basis by its component in
+the complement of its weight. -/
+theorem exists_adapted_basis_of_isSemisimple {Vf : ℤ → Submodule K V} (hanti : Antitone Vf)
+    (N : ℕ) (htop : Vf (-N) = ⊤) (hbot : Vf N = ⊥) {A : V →ₗ[K] V}
+    (hA : Module.End.IsSemisimple A)
+    (hinj : Function.Injective A) (hAVf : ∀ w, ∀ v ∈ Vf w, A v ∈ Vf w) :
+    ∃ (s : Set V) (b : Basis s K V) (wt : s → ℤ), (∀ i, b i ∈ Vf (wt i)) ∧
+      (∀ i a, wt i < a → ∀ v ∈ Vf a, b.coord i v = 0) ∧
+      ∀ w v, A v ∈ Submodule.span K (b '' {i | wt i = w}) ↔
+        v ∈ Submodule.span K (b '' {i | wt i = w}) := by
+  classical
+  obtain ⟨s, e, wt, he, hcoord⟩ := exists_adapted_basis hanti N htop hbot
+  have : Fintype s := FiniteDimensional.fintypeBasisIndex e
+  -- `A`-stable complements `X w` of `Vf (w + 1)` in `Vf w`
+  have hcompl : ∀ w, ∃ X : Submodule K V, (∀ v ∈ X, A v ∈ X) ∧ X ⊓ Vf (w + 1) = ⊥ ∧
+      X ⊔ Vf (w + 1) = Vf w := by
+    intro w
+    obtain ⟨q, hq, hqc⟩ := Module.End.isSemisimple_iff.1 hA (Vf (w + 1))
+      ((Module.End.mem_invtSubmodule A).2 fun v hv => hAVf _ v hv)
+    have hle : Vf (w + 1) ≤ Vf w := hanti (by omega)
+    refine ⟨q ⊓ Vf w, fun v hv => ⟨(Module.End.mem_invtSubmodule A).1 hq hv.1, hAVf w v hv.2⟩,
+      eq_bot_iff.2 fun v hv => ?_, le_antisymm (sup_le inf_le_right hle) fun v hv => ?_⟩
+    · exact (Submodule.disjoint_def.1 hqc.disjoint) v hv.2 hv.1.1
+    · obtain ⟨a, c, ha, hc, rfl⟩ := Submodule.codisjoint_iff_exists_add_eq.1 hqc.codisjoint v
+      have hcw : c ∈ Vf w := by
+        have := sub_mem hv (hle ha)
+        rwa [add_sub_cancel_left] at this
+      exact add_mem (Submodule.mem_sup_right ha) (Submodule.mem_sup_left ⟨hc, hcw⟩)
+  choose X hXA hXinf hXsup using hcompl
+  have hXle : ∀ w, X w ≤ Vf w := fun w => (hXsup w).symm ▸ le_sup_left
+  -- the components `y i ∈ X (wt i)` of the `e i`
+  have hdec : ∀ i, ∃ y ∈ X (wt i), e i - y ∈ Vf (wt i + 1) := fun i => by
+    have : e i ∈ X (wt i) ⊔ Vf (wt i + 1) := (hXsup _).symm ▸ he i
+    obtain ⟨y, hy, z, hz, hyz⟩ := Submodule.mem_sup.1 this
+    exact ⟨y, hy, by rw [← hyz, add_sub_cancel_left]; exact hz⟩
+  choose y hyX hyr using hdec
+  -- `Vf a` is spanned by the `y i` of weight `≥ a`
+  have hspan_e : ∀ a, Vf a ≤ Submodule.span K (e '' {i | a ≤ wt i}) := fun a v hv =>
+    e.mem_span_image.2 fun i hi => by
+      by_contra h
+      refine Finsupp.mem_support_iff.1 hi ?_
+      rw [← Basis.coord_apply]
+      exact hcoord i a (by simpa using h) v hv
+  have hspan : ∀ a, Vf a ≤ Submodule.span K (y '' {i | a ≤ wt i}) := by
+    have key : ∀ n : ℕ, ∀ a : ℤ, (N : ℤ) - n ≤ a →
+        Vf a ≤ Submodule.span K (y '' {i | a ≤ wt i}) := by
+      intro n
+      induction n with
+      | zero =>
+        intro a ha
+        have : Vf a = ⊥ := eq_bot_iff.2 (hbot ▸ hanti (by push_cast at ha; omega))
+        rw [this]
+        exact bot_le
+      | succ n ih =>
+        intro a ha
+        by_cases han : (N : ℤ) - n ≤ a
+        · exact ih a han
+        refine (hspan_e a).trans (Submodule.span_le.2 ?_)
+        rintro _ ⟨i, hi, rfl⟩
+        have hi : a ≤ wt i := hi
+        have h1 : y i ∈ Submodule.span K (y '' {i | a ≤ wt i}) :=
+          Submodule.subset_span ⟨i, hi, rfl⟩
+        have h2 : e i - y i ∈ Submodule.span K (y '' {i | a ≤ wt i}) :=
+          Submodule.span_mono (Set.image_mono (show {j | a + 1 ≤ wt j} ⊆ {j | a ≤ wt j} from
+              fun j (hj : a + 1 ≤ wt j) => (by omega : a ≤ wt j)))
+            (ih (a + 1) (by push_cast at ha ⊢; omega) (hanti (by omega) (hyr i)))
+        simpa using add_mem h2 h1
+    intro a
+    by_cases ha : (-N : ℤ) ≤ a
+    · exact key (2 * N) a (by push_cast; omega)
+    · intro v hv
+      have := key (2 * N) (-N) (by push_cast; omega) (show v ∈ Vf (-N) by rw [htop]; trivial)
+      exact Submodule.span_mono (Set.image_mono (show {j | (-N : ℤ) ≤ wt j} ⊆ {j | a ≤ wt j} from
+        fun j (hj : (-N : ℤ) ≤ wt j) => (by omega : a ≤ wt j))) this
+  have htop' : ⊤ ≤ Submodule.span K (Set.range y) := fun v _ =>
+    Submodule.span_mono (Set.image_subset_range _ _)
+      (hspan (-N) (show v ∈ Vf (-N) by rw [htop]; trivial))
+  let b := basisOfTopLeSpanOfCardEqFinrank y htop' (finrank_eq_card_basis e).symm
+  have hb : ∀ i, b i = y i := fun i => by
+    simp [b, coe_basisOfTopLeSpanOfCardEqFinrank]
+  have hbimg : ∀ S : Set s, b '' S = y '' S := fun S => Set.image_congr fun i _ => hb i
+  -- the weight spans are the complements
+  have hSle : ∀ w, Submodule.span K (b '' {i | wt i = w}) ≤ X w := fun w =>
+    Submodule.span_le.2 (by
+      rintro _ ⟨i, hi, rfl⟩
+      rw [hb]
+      exact (show wt i = w from hi) ▸ hyX i)
+  have hSX : ∀ w, Submodule.span K (b '' {i | wt i = w}) = X w := by
+    intro w
+    refine le_antisymm (hSle w) fun v hv => ?_
+    have hv' := hspan w (hXle w hv)
+    rw [← hbimg, show {i | w ≤ wt i} = {i | wt i = w} ∪ {i | w + 1 ≤ wt i} by
+      ext i; simp only [Set.mem_ofPred_eq, Set.mem_union]; omega, Set.image_union,
+      Submodule.span_union] at hv'
+    obtain ⟨u, hu, r, hr, rfl⟩ := Submodule.mem_sup.1 hv'
+    have hr' : r ∈ Vf (w + 1) := Submodule.span_le.2 (by
+      rintro _ ⟨i, hi, rfl⟩
+      rw [hb]
+      exact hanti (show w + 1 ≤ wt i from hi) (hXle _ (hyX i))) hr
+    have hrX : r ∈ X w := by
+      have := sub_mem hv (hSle w hu)
+      rwa [add_sub_cancel_left] at this
+    have hr0 : r = 0 := by
+      have : r ∈ X w ⊓ Vf (w + 1) := ⟨hrX, hr'⟩
+      rwa [hXinf, Submodule.mem_bot] at this
+    rw [hr0, add_zero]
+    exact hu
+  refine ⟨s, b, wt, fun i => by rw [hb]; exact hXle _ (hyX i), fun i a ha v hv => ?_,
+    fun w v => ?_⟩
+  · have hv' : v ∈ Submodule.span K (b '' {i | a ≤ wt i}) := by rw [hbimg]; exact hspan a hv
+    rw [b.mem_span_image] at hv'
+    rw [Basis.coord_apply]
+    by_contra h
+    exact absurd (hv' (Finsupp.mem_support_iff.2 h)) (by simp only [Set.mem_ofPred_eq]; omega)
+  · rw [hSX]
+    refine ⟨fun h => ?_, hXA w v⟩
+    -- `A` maps `X w` onto itself
+    have hsurj : Function.Surjective ((A.restrict (hXA w)) : X w →ₗ[K] X w) :=
+      LinearMap.injective_iff_surjective.1 fun u u' huu' =>
+        Subtype.ext (hinj (congrArg Subtype.val huu'))
+    obtain ⟨u, hu⟩ := hsurj ⟨A v, h⟩
+    have : (u : V) = v := hinj (congrArg Subtype.val hu)
+    exact this ▸ u.property
+
+end AdaptedBasis
+
 section Splitting
 
 universe u
@@ -140,27 +274,48 @@ theorem flagStab_mapsTo_flagWt {F : IsotropicFlag Q} {g : GSpin Q} (hg : g ∈ f
 
 variable [FiniteDimensional K V]
 
-/-- **A flag splitting adapted to a nondegenerate subspace orthogonal to the flag**: for a
-nondegenerate subspace `Wt` orthogonal to the top `Z` of the flag there is a splitting `(b, wt)` of
-the flag such that every vector of `Wt` has weight-zero coordinates only, and the number of
-weight-zero basis vectors is `dim V − 2 dim Z`.  Take an adapted basis `eᵢ` of `Z`, dual vectors
-`fᵢ` chosen in `Wtᗮ` (extend the coordinates of `Z` by `0` on `Wt`, then correct to make the `fᵢ`
-isotropic), and a basis of `X = (Z + span f)ᗮ ⊇ Wt`. -/
-theorem exists_flagSplitting_of_orth (hQ : IsNondeg Q) (F : IsotropicFlag Q)
+/-- **A flag splitting adapted to a nondegenerate subspace orthogonal to the flag and to a
+semisimple element of the flag stabilizer**: as in `exists_flagSplitting_of_orth`, and moreover
+`P(g)` maps each weight space `span {bᵢ : wtᵢ = w}` into itself, for `g ∈ P_F` with `P(g)`
+semisimple and preserving `Wt`.  Take the adapted basis `eᵢ` of `Z` with `P(g)`-stable weight
+spans (`exists_adapted_basis_of_isSemisimple`) and extend the coordinates of `Z` by `0` on a
+`P(g)`-stable complement `D ⊇ Wt` of `Z`; then `span f` is `P(g)`-stable, and so is
+`X = (Z + span f)ᗮ`. -/
+theorem exists_flagSplitting_of_orth_of_mem_flagStab (hQ : IsNondeg Q) (F : IsotropicFlag Q)
     (Wt : Submodule K V) (horth : ∀ w ∈ Wt, ∀ z ∈ F.top, bform Q w z = 0)
-    (hnd : ∀ w ∈ Wt, (∀ w' ∈ Wt, bform Q w w' = 0) → w = 0) :
+    (hnd : ∀ w ∈ Wt, (∀ w' ∈ Wt, bform Q w w' = 0) → w = 0) {g : GSpin Q}
+    (hg : g ∈ flagStab F) (hgss : Module.End.IsSemisimple (specP Q g : V →ₗ[K] V))
+    (hgW : ∀ w ∈ Wt, specP Q g w ∈ Wt) :
     ∃ (ι : Type u) (_ : Fintype ι) (_ : DecidableEq ι) (b : Basis ι K V) (wt : ι → ℤ),
       IsFlagSplitting F b wt ∧ (∀ w ∈ Wt, ∀ i, wt i ≠ 0 → b.repr w i = 0) ∧
-      Fintype.card {i // wt i = 0} + 2 * finrank K F.top = finrank K V := by
+      Fintype.card {i // wt i = 0} + 2 * finrank K F.top = finrank K V ∧
+      ∀ i j, wt i ≠ wt j → b.repr (specP Q g (b j)) i = 0 := by
   classical
   set Z := F.top with hZdef
   have hZiso : IsTotallyIsotropic Q Z := F.isotropic _
   have hBZ : ∀ {x y : V}, x ∈ Z → y ∈ Z → bform Q x y = 0 := fun hx hy =>
     bform_eq_zero_of_isTotallyIsotropic hZiso hx hy
   have hsymm : ∀ x y : V, bform Q x y = bform Q y x := bform_comm Q
-  -- an adapted basis of `Z`
+  -- `P(g)` and `P(g⁻¹)`
+  have hinvA : ∀ v, specP Q g⁻¹ (specP Q g v) = v := fun v => by simp
+  have hadj : ∀ u v, bform Q u (specP Q g v) = bform Q (specP Q g⁻¹ u) v := fun u v => by
+    rw [← bform_specP g⁻¹ u (specP Q g v), hinvA]
+  have hstab_inv : ∀ P : Submodule K V, (∀ v ∈ P, specP Q g v ∈ P) →
+      ∀ v ∈ P, specP Q g⁻¹ v ∈ P := by
+    intro P hP v hv
+    have hsurj : Function.Surjective ((specP Q g : V →ₗ[K] V).restrict hP) :=
+      LinearMap.injective_iff_surjective.1 fun u u' h =>
+        Subtype.ext ((specP Q g).injective (congrArg Subtype.val h))
+    obtain ⟨u, hu⟩ := hsurj ⟨v, hv⟩
+    have hu' : specP Q g (u : V) = v := congrArg Subtype.val hu
+    rw [← hu', hinvA]
+    exact u.property
+  have hAZ : ∀ z ∈ Z, specP Q g z ∈ Z := fun z hz => flagStab_mapsTo hg _ hz
+  have hAZ' : ∀ z ∈ Z, specP Q g⁻¹ z ∈ Z := hstab_inv Z hAZ
+  -- an adapted basis of `Z` with `P(g)`-stable weight spans
+  let AZ : Z →ₗ[K] Z := (specP Q g : V →ₗ[K] V).restrict hAZ
   let Vf : ℤ → Submodule K Z := fun w => (flagWt F w).comap Z.subtype
-  obtain ⟨s, e, wtE, he, hcoordE⟩ := exists_adapted_basis (Vf := Vf)
+  obtain ⟨s, e, wtE, he, hcoordE, heA⟩ := exists_adapted_basis_of_isSemisimple (Vf := Vf)
     (fun a b' h => Submodule.comap_mono (F.flagWt_anti h)) (F.len + 1)
     (by
       simp only [Vf]
@@ -168,6 +323,9 @@ theorem exists_flagSplitting_of_orth (hQ : IsNondeg Q) (F : IsotropicFlag Q)
     (by
       simp only [Vf]
       rw [F.flagWt_eq_bot (by push_cast; omega), Submodule.comap_bot, Submodule.ker_subtype])
+    (A := AZ) (hgss.restrict ((Module.End.mem_invtSubmodule _).2 hAZ))
+    (fun u u' h => Subtype.ext ((specP Q g).injective (congrArg Subtype.val h)))
+    (fun w z hz => flagStab_mapsTo_flagWt hg w hz)
   have : Fintype s := FiniteDimensional.fintypeBasisIndex e
   have he' : ∀ i, ((e i : Z) : V) ∈ flagWt F (wtE i) := he
   have hcoordV : ∀ i a, wtE i < a → ∀ z : Z, (z : V) ∈ flagWt F a → e.coord i z = 0 :=
@@ -186,36 +344,70 @@ theorem exists_flagSplitting_of_orth (hQ : IsNondeg Q) (F : IsotropicFlag Q)
     simp only [Submodule.coe_smul] at h
     simp only [Basis.coord_apply]
     exact h.symm
+  -- the weight spans of `e` are stable under `P(g)` and `P(g⁻¹)`
+  have hcoord_span : ∀ (u : Z) (n : s), u ∈ Submodule.span K (e '' {i | wtE i = wtE n}) →
+      ∀ i, wtE i ≠ wtE n → e.coord i u = 0 := by
+    intro u n hu i hi
+    rw [e.mem_span_image] at hu
+    rw [Basis.coord_apply]
+    by_contra h
+    exact hi (hu (Finsupp.mem_support_iff.2 h))
+  have he_mem : ∀ n : s, e n ∈ Submodule.span K (e '' {i | wtE i = wtE n}) :=
+    fun n => Submodule.subset_span ⟨n, rfl, rfl⟩
+  have hAe : ∀ n i, wtE i ≠ wtE n → e.coord i (AZ (e n)) = 0 := fun n i hi =>
+    hcoord_span _ n ((heA _ _).2 (he_mem n)) i hi
+  have hAe' : ∀ n i, wtE i ≠ wtE n →
+      e.coord i ⟨specP Q g⁻¹ (e n), hAZ' _ (e n).property⟩ = 0 := by
+    intro n i hi
+    refine hcoord_span _ n ((heA _ _).1 ?_) i hi
+    convert he_mem n using 1
+    exact Subtype.ext (specP_inv_apply_apply g _)
   -- dual vectors
   have hZW : ∀ {z : V}, z ∈ Z → z ∈ Wt → z = 0 := fun hz hw =>
     hnd _ hw fun w' hw' => by rw [hsymm]; exact horth w' hw' _ hz
-  -- extend `coord_i` from `Z` by zero on `Wt`, through `V ⧸ Wt`
-  have hinj : Function.Injective (Wt.mkQ ∘ₗ Z.subtype) := by
-    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-    intro z hz
-    rw [LinearMap.comp_apply, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at hz
-    exact Subtype.ext (hZW z.2 hz)
-  have hext : ∀ i, ∃ φ : V →ₗ[K] K, φ ∘ₗ Z.subtype = e.coord i ∧ ∀ w ∈ Wt, φ w = 0 := fun i => by
-    obtain ⟨ψ, hψ⟩ := LinearMap.exists_extend
-      ((e.coord i) ∘ₗ (LinearEquiv.ofInjective _ hinj).symm.toLinearMap)
-    refine ⟨ψ ∘ₗ Wt.mkQ, ?_, fun w hw => ?_⟩
-    · ext z
-      have := congr($hψ ⟨_, LinearMap.mem_range_self _ z⟩)
-      simp only [LinearMap.comp_apply, Submodule.subtype_apply] at this
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, Submodule.subtype_apply]
-      convert this using 2
-      simp only [LinearEquiv.coe_coe]
-      rw [eq_comm, LinearEquiv.symm_apply_eq]
-      rfl
-    · rw [LinearMap.comp_apply, Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero _).2 hw,
-        map_zero]
-  choose φ hφ hφW using hext
+  -- a `P(g)`-stable complement `D ⊇ Wt` of `Z`
+  obtain ⟨D₀, hD₀, hD₀c⟩ := Module.End.isSemisimple_iff.1 hgss (Z ⊔ Wt)
+    ((Module.End.mem_invtSubmodule _).2 (sup_le (fun z hz => Submodule.mem_sup_left (hAZ z hz))
+      fun w hw => Submodule.mem_sup_right (hgW w hw)))
+  set D := Wt ⊔ D₀ with hDdef
+  have hZD : IsCompl Z D := by
+    refine ⟨Submodule.disjoint_def.2 fun z hz hzD => ?_, codisjoint_iff.2 ?_⟩
+    · obtain ⟨w, hw, d, hd, rfl⟩ := Submodule.mem_sup.1 hzD
+      have hd0 : d = 0 := Submodule.disjoint_def.1 hD₀c.disjoint d (by
+        rw [show d = (w + d) - w by abel]
+        exact sub_mem (Submodule.mem_sup_left hz) (Submodule.mem_sup_right hw)) hd
+      subst hd0
+      rw [add_zero] at hz ⊢
+      exact hZW hz hw
+    · rw [← sup_assoc]; exact codisjoint_iff.1 hD₀c.codisjoint
+  have hAD : ∀ v ∈ D, specP Q g v ∈ D := fun v hv => by
+    obtain ⟨w, hw, d, hd, rfl⟩ := Submodule.mem_sup.1 hv
+    rw [map_add]
+    exact add_mem (Submodule.mem_sup_left (hgW w hw))
+      (Submodule.mem_sup_right ((Module.End.mem_invtSubmodule _).1 hD₀ hd))
+  have hAD' : ∀ v ∈ D, specP Q g⁻¹ v ∈ D := hstab_inv D hAD
+  -- the projection onto `Z` along `D`
+  let πZ : V →ₗ[K] Z := Z.projectionOnto D hZD
+  have hπZ : ∀ z : Z, πZ z = z := Submodule.projectionOnto_apply_left hZD
+  have hπD : ∀ v ∈ D, πZ v = 0 := fun v hv =>
+    (Submodule.projectionOnto_apply_eq_zero_iff hZD).2 hv
+  have hπsub : ∀ v, v - (πZ v : V) ∈ D := fun v =>
+    (Submodule.projectionOnto_apply_eq_zero_iff hZD).1 (by rw [map_sub, hπZ, sub_self])
+  -- extend `coord_i` from `Z` by zero on `D`
+  let φ : s → V →ₗ[K] K := fun i => e.coord i ∘ₗ πZ
+  have hφ : ∀ i, φ i ∘ₗ Z.subtype = e.coord i := fun i =>
+    LinearMap.ext fun z => by simp [φ, hπZ]
+  have hφD : ∀ i, ∀ v ∈ D, φ i v = 0 := fun i v hv => by
+    simp only [φ, LinearMap.comp_apply, hπD v hv, map_zero]
+  have hφW : ∀ i, ∀ w ∈ Wt, φ i w = 0 := fun i w hw => hφD i w (Submodule.mem_sup_left hw)
   let f' : s → V := fun i => ((bform Q).toDual hQ).symm (φ i)
   have hf'z : ∀ i (z : Z), bform Q (f' i) z = e.coord i z := by
     intro i z
     exact (LinearMap.BilinForm.apply_toDual_symm_apply (hB := hQ) _ _).trans congr($(hφ i) z)
   have hf'W : ∀ i, ∀ w ∈ Wt, bform Q (f' i) w = 0 := fun i w hw =>
     (LinearMap.BilinForm.apply_toDual_symm_apply (hB := hQ) _ _).trans (hφW i w hw)
+  have hf'v : ∀ i v, bform Q (f' i) v = φ i v := fun i v =>
+    LinearMap.BilinForm.apply_toDual_symm_apply (hB := hQ) _ _
   let f : s → V := fun i => f' i - (⅟2 : K) • ∑ l, bform Q (f' l) (f' i) • ((e l : Z) : V)
   have hfz : ∀ i (z : Z), bform Q (f i) z = e.coord i z := by
     intro i z
@@ -250,6 +442,58 @@ theorem exists_flagSplitting_of_orth (hQ : IsNondeg Q) (F : IsotropicFlag Q)
     rw [hsymm (f' j) (f' i)]
     have : (⅟2 : K) + ⅟2 = 1 := by rw [← two_mul, mul_invOf_self]
     linear_combination (-(bform Q (f' i) (f' j))) * this
+  -- `fⱼ = f'ⱼ − ½ π(f'ⱼ)`
+  have hfπ : ∀ j, f j = f' j - (⅟2 : K) • (πZ (f' j) : V) := fun j => by
+    simp only [f, hf'v]
+    rw [hZsum (πZ (f' j))]
+    rfl
+  -- `P(h)` preserves `span f` for `h = g, g⁻¹`
+  have hfspan : ∀ h : GSpin Q, (∀ z ∈ Z, specP Q h z ∈ Z) → (∀ v ∈ D, specP Q h v ∈ D) →
+      (∀ v ∈ D, specP Q h⁻¹ v ∈ D) → ∀ j, specP Q h (f j) ∈ Submodule.span K (Set.range f) := by
+    intro h hhZ hhD hhD' j
+    -- `P(h)` commutes with the projection onto `Z` along `D`
+    have hcomm : ∀ v, (πZ (specP Q h v) : V) = specP Q h (πZ v) := fun v => by
+      have h1 : specP Q h v = specP Q h (πZ v) + specP Q h (v - πZ v) := by
+        rw [← map_add, add_sub_cancel]
+      rw [h1, map_add, hπD _ (hhD _ (hπsub v)), add_zero,
+        Submodule.projectionOnto_apply_of_mem_left hZD (hhZ _ (πZ v).property)]
+    -- `P(h) f'ⱼ = ∑ₙ φⱼ(P(h⁻¹) eₙ) f'ₙ`
+    set c : s → K := fun n => φ j (specP Q h⁻¹ (e n : V)) with hc
+    have hf'h : specP Q h (f' j) = ∑ n, c n • f' n := by
+      apply ((bform Q).toDual hQ).injective
+      refine LinearMap.ext fun v => ?_
+      change bform Q (specP Q h (f' j)) v = bform Q (∑ n, c n • f' n) v
+      have lhs : bform Q (specP Q h (f' j)) v = φ j (specP Q h⁻¹ v) := by
+        conv_lhs => rw [← specP_inv_apply_apply h v]
+        rw [bform_specP, hf'v]
+      have hv : specP Q h⁻¹ v = specP Q h⁻¹ (πZ v) + specP Q h⁻¹ (v - πZ v) := by
+        rw [← map_add, add_sub_cancel]
+      have rhs : φ j (specP Q h⁻¹ v) = ∑ n, e.coord n (πZ v) * c n := by
+        rw [hv, map_add, hφD j _ (hhD' _ (hπsub v)), add_zero, hZsum (πZ v)]
+        simp only [map_sum, map_smul, smul_eq_mul, c]
+      rw [lhs, rhs]
+      simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, hf'v,
+        smul_eq_mul]
+      exact Finset.sum_congr rfl fun n _ => mul_comm _ _
+    have hfh : specP Q h (f j) = ∑ n, c n • f n := by
+      rw [hfπ, map_sub, map_smul, ← hcomm, hf'h]
+      simp only [hfπ, map_sum, map_smul, Submodule.coe_sum, Submodule.coe_smul, smul_sub,
+        Finset.sum_sub_distrib, Finset.smul_sum]
+      congr 1
+      exact Finset.sum_congr rfl fun n _ => smul_comm _ _ _
+    rw [hfh]
+    exact Submodule.sum_mem _ fun n _ => Submodule.smul_mem _ _ (Submodule.subset_span ⟨n, rfl⟩)
+  have hAf : ∀ j, specP Q g (f j) ∈ Submodule.span K (Set.range f) := hfspan g hAZ hAD hAD'
+  have hAf' : ∀ j, specP Q g⁻¹ (f j) ∈ Submodule.span K (Set.range f) :=
+    hfspan g⁻¹ hAZ' hAD' (by rw [inv_inv]; exact hAD)
+  have hspanf : ∀ ψ : V →ₗ[K] K, (∀ n, ψ (f n) = 0) →
+      ∀ v ∈ Submodule.span K (Set.range f), ψ v = 0 :=
+    fun ψ hψ v hv => LinearMap.mem_ker.1 ((Submodule.span_le (p := LinearMap.ker ψ)).2
+      (by rintro _ ⟨n, rfl⟩; exact LinearMap.mem_ker.2 (hψ n)) hv)
+  have hfAe : ∀ i n, wtE i ≠ wtE n → bform Q (f i) (specP Q g (e n)) = 0 := fun i n hi =>
+    (hfz i (AZ (e n))).trans (hAe n i hi)
+  have hfAe' : ∀ i n, wtE i ≠ wtE n → bform Q (f i) (specP Q g⁻¹ (e n)) = 0 := fun i n hi =>
+    (hfz i ⟨_, hAZ' _ (e n).property⟩).trans (hAe' n i hi)
   -- the complement `X`
   let πX : V →ₗ[K] (s → K) × (s → K) :=
     LinearMap.prod (LinearMap.pi fun i => bform Q (e i)) (LinearMap.pi fun i => bform Q (f i))
@@ -262,6 +506,11 @@ theorem exists_flagSplitting_of_orth (hQ : IsNondeg Q) (F : IsotropicFlag Q)
     rw [hZsum z]
     simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply,
       (hX.1 hx).1, smul_zero, Finset.sum_const_zero]
+  have hAX : ∀ x ∈ X, specP Q g x ∈ X := fun x hx => hX.2
+    ⟨fun i => by rw [hadj]; exact hXZ hx ⟨_, hAZ' _ (e i).property⟩,
+      fun i => by
+        rw [hadj]
+        exact hspanf ((bform Q).flip x) (fun n => (hX.1 hx).2 n) _ (hAf' i)⟩
   let bX := Module.finBasis K X
   -- the family
   let c : s ⊕ s ⊕ Fin (finrank K X) → V := fun x => match x with
@@ -361,6 +610,12 @@ theorem exists_flagSplitting_of_orth (hQ : IsNondeg Q) (F : IsotropicFlag Q)
     refine Finset.sum_eq_zero fun l _ => ?_
     have : ((e l : Z) : V) = b (Sum.inl l) := (hb (Sum.inl l)).symm
     rw [this, b.repr_self, Finsupp.single_apply, ite_eq_right (by simp), smul_zero]
+  have hrepr_fspan : ∀ v ∈ Submodule.span K (Set.range f), ∀ k,
+      b.repr v (Sum.inr (Sum.inr k)) = 0 := fun v hv k =>
+    hspanf (b.coord (Sum.inr (Sum.inr k))) (fun n => by
+      rw [Basis.coord_apply,
+        show f n = b (Sum.inr (Sum.inl n)) from (hb (Sum.inr (Sum.inl n))).symm, b.repr_self,
+        Finsupp.single_apply, ite_eq_right (by simp)]) v hv
   have hle_Z : ∀ {w : ℤ}, 1 ≤ w → ∀ {v : V}, v ∈ flagWt F w → v ∈ Z := by
     intro w hw v hv
     show v ∈ F.top
@@ -387,7 +642,7 @@ theorem exists_flagSplitting_of_orth (hQ : IsNondeg Q) (F : IsotropicFlag Q)
     · rw [hrepr_e]; exact (hX.1 (hWX hw)).2 i
     · rw [hrepr_f]; exact (hX.1 (hWX hw)).1 i
     · exact absurd rfl hi
-  refine ⟨_, inferInstance, inferInstance, b, wt, ⟨?_, ?_, ?_, ?_⟩, hrepr_W, hdimV⟩
+  refine ⟨_, inferInstance, inferInstance, b, wt, ⟨?_, ?_, ?_, ?_⟩, hrepr_W, hdimV, ?_⟩
   · rintro (i | i | k) <;> rw [hb]
     · exact he' i
     · show f i ∈ flagWt F (-wtE i)
@@ -426,6 +681,36 @@ theorem exists_flagSplitting_of_orth (hQ : IsNondeg Q) (F : IsotropicFlag Q)
       rw [hsymm]; exact (hX.1 (bX k).2).2 j
     · exact absurd (by simp [wt]) hij
   · simp [wt, Fintype.sum_sum_type]
+  · rintro (i | i | k) (j | j | l) hij <;> rw [hb]
+    · rw [hrepr_e]; exact hfAe i j hij
+    · rw [hrepr_e]; exact hspanf (bform Q (f i)) (hff i) _ (hAf j)
+    · rw [hrepr_e]; exact (hX.1 (hAX _ (bX l).property)).2 i
+    · rw [hrepr_f]; exact hBZ (e i).property (hAZ _ (e j).property)
+    · rw [hrepr_f, hadj, hsymm]
+      refine hfAe' j i fun h => hij ?_
+      change -wtE i = -wtE j
+      rw [h]
+    · rw [hrepr_f]; exact (hX.1 (hAX _ (bX l).property)).1 i
+    · exact hrepr_Z ⟨_, hAZ _ (e j).property⟩ k
+    · exact hrepr_fspan _ (hAf j) k
+    · exact absurd rfl hij
+
+/-- **A flag splitting adapted to a nondegenerate subspace orthogonal to the flag**: for a
+nondegenerate subspace `Wt` orthogonal to the top `Z` of the flag there is a splitting `(b, wt)` of
+the flag such that every vector of `Wt` has weight-zero coordinates only, and the number of
+weight-zero basis vectors is `dim V − 2 dim Z`.  Take an adapted basis `eᵢ` of `Z`, dual vectors
+`fᵢ` chosen in `Wtᗮ` (extend the coordinates of `Z` by `0` on `Wt`, then correct to make the `fᵢ`
+isotropic), and a basis of `X = (Z + span f)ᗮ ⊇ Wt`. -/
+theorem exists_flagSplitting_of_orth (hQ : IsNondeg Q) (F : IsotropicFlag Q)
+    (Wt : Submodule K V) (horth : ∀ w ∈ Wt, ∀ z ∈ F.top, bform Q w z = 0)
+    (hnd : ∀ w ∈ Wt, (∀ w' ∈ Wt, bform Q w w' = 0) → w = 0) :
+    ∃ (ι : Type u) (_ : Fintype ι) (_ : DecidableEq ι) (b : Basis ι K V) (wt : ι → ℤ),
+      IsFlagSplitting F b wt ∧ (∀ w ∈ Wt, ∀ i, wt i ≠ 0 → b.repr w i = 0) ∧
+      Fintype.card {i // wt i = 0} + 2 * finrank K F.top = finrank K V := by
+  obtain ⟨ι, hι, hd, b, wt, hs, hW, hdim, -⟩ := exists_flagSplitting_of_orth_of_mem_flagStab hQ F
+    Wt horth hnd (g := 1) (flagStab F).one_mem
+    (by rw [map_one]; exact Module.End.isSemisimple_id) (fun w hw => by rwa [map_one])
+  exact ⟨ι, hι, hd, b, wt, hs, hW, hdim⟩
 
 /-- **A splitting of the weight filtration of an isotropic flag**: the case `Wt = 0` of
 `exists_flagSplitting_of_orth`. -/
