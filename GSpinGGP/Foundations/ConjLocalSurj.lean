@@ -2,7 +2,6 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import GSpinGGP.Foundations.OrbitChart
 import GSpinGGP.Foundations.DescentJacobian
 
 /-!
@@ -98,7 +97,8 @@ The map `w ↦ e^{a w} Z e^{b w} e^{−a w} Z⁻¹ e^{c w} − 1 + d w` (`a, b, 
 `C, 𝔥_x, M`, `Z = lmulPi z`, `d = 1 − ℓ ℓ⁻¹`) has derivative
 `w ↦ ℓ((1 − Ad z) πC v + Ad z π_x v + πM v) + d w`, `v = ℓ⁻¹ w`, which is onto by
 `eq_zero_of_sub_conj_add_conj_eq_zero`.  So `k z⁻¹ = e^Q z e^Y e^{−Q} z⁻¹ e^m` with `m ∈ M`
-small; `e^m ∈ H` forces `m ∈ 𝔥 ∩ M = 0`. -/
+small; `e^m ∈ H` forces `m ∈ 𝔥 ∩ M = 0`.  The binder `[IsUltrametricDist F]` comes from the
+exponential `expA` it is stated with, not from the argument. -/
 theorem eventually_eq_expA_mul_expA_conj {H : Subgroup Aˣ} {𝔥 : LieSubalgebra F A}
     (hexp : ∀ᶠ Y in 𝓝 (0 : A), Y ∈ 𝔥 → ∃ g ∈ H, (g : A) = expA F Y)
     (hlog : ∀ᶠ Y in 𝓝 (0 : A), ∀ g ∈ H, (g : A) = expA F Y → Y ∈ 𝔥)

@@ -13,7 +13,6 @@ import GSpinGGP.Foundations.OrthogonalExp
 For `g ∈ GSpin(W)` whose action `P(g)` preserves a nondegenerate subspace `j(W̃)`, conjugation by
 `g` maps `GSpin(W̃) ⊆ GSpin(W)` to itself.
 
-* `GSpin.exists_conj_map_eq`: `g · μ(y) · g⁻¹ = μ(y₂)` for some `y₂`.
 * `GSpin.conj_map_eq_of_specP_eq`: if `P(g) = P(μ g')` on `j(W̃)`, conjugation by `g` on the
   image of `μ` is conjugation by `μ(g')`.
 * `GSpin.exists_conj_map_monoidHom`: the twist `y ↦ y₂` is a continuous homomorphism.
@@ -31,25 +30,6 @@ variable {K : Type*} [Field K] [Invertible (2 : K)]
 variable {V₁ V₂ : Type*} [AddCommGroup V₁] [Module K V₁] [FiniteDimensional K V₁]
   [AddCommGroup V₂] [Module K V₂] [FiniteDimensional K V₂]
   {Q₁ : QuadraticForm K V₁} {Q₂ : QuadraticForm K V₂}
-
-/-- **Conjugation by `g` preserves `μ(GSpin(W̃))` when `P(g)` preserves `j(W̃)`.**  `g μ(y) g⁻¹`
-acts trivially on `j(W̃)^⊥`: for `u ⊥ j(W̃)`, `P(g)⁻¹ u ⊥ P(g)⁻¹ j(W̃) = j(W̃)` (`P(g)` is an
-isometry mapping `j(W̃)` into, hence onto, itself), so `P(μ y)` fixes `P(g)⁻¹ u`; then
-`mem_range_map_of_fixes_orth`. -/
-theorem GSpin.exists_conj_map_eq (hQ₂ : IsNondeg Q₂) (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁)
-    {g : GSpin Q₂} (hg : ∀ w, ∃ w', specP Q₂ g (j w) = j w') (y : GSpin Q₁) :
-    ∃ y₂ : GSpin Q₁, g * GSpin.map j hj y * g⁻¹ = GSpin.map j hj y₂ := by
-  have hmem := mem_range_map_of_fixes_orth hQ₂ j hj (g := g * GSpin.map j hj y * g⁻¹)
-    (fun u hu => by
-      have horth : ∀ w, QuadraticMap.polar Q₂ (j w) (specP Q₂ g⁻¹ u) = 0 := fun w => by
-        obtain ⟨w', hw'⟩ := hg w
-        rw [← Steinberg.polar_specP g, hw', ← specP_mul_apply, mul_inv_cancel, map_one]
-        exact hu w'
-      rw [specP_mul_apply, specP_mul_apply, specP_map_apply_of_orth j hj y horth,
-        ← specP_mul_apply, mul_inv_cancel, map_one]
-      rfl)
-  obtain ⟨y₂, hy₂⟩ := hmem
-  exact ⟨y₂, hy₂.symm⟩
 
 omit [FiniteDimensional K V₂] in
 /-- **Conjugation by `g` on `μ(GSpin(W̃))` is conjugation by `μ(g')` when `P(g) = P(μ g')` on

@@ -2,7 +2,8 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import GSpinGGP.TraceFormula.DiagGoodNbhd
+import GSpinGGP.Foundations.GSpinExp
+import GSpinGGP.Foundations.ExpHaar
 import GSpinGGP.Foundations.ConjLocalSurj
 
 /-!
@@ -17,8 +18,8 @@ Beuzart-Plessis, Astérisque 418, (3.2.3)–(3.2.4), p. 63, the map `Ω ×^{Z_G(
   `η_s^G ≠ 0` on `Ω` (`eventually_eq_expA_mul_expA_conj`: every element of `G(F)` near `y ∈ Ω`
   is `e^Q (y e^Y) e^{−Q}` with `e^Y ∈ Z_G(s)(F)` near `1`);
 * `isClosed_conjSat_of_subset`: if `Ω₀` is a `G`-good domain at `s` with `Ω₀^G` closed, then
-  `Ω^G` is closed for every `Z_G(s)(F)`-invariant `Ω ⊆ Ω₀` open and closed in `Z_G(s)(F)`: by the
-  rigidity of `Ω₀`, `Ω₀^G` is the disjoint union of the open sets `Ω^G` and `(Ω₀ ∖ Ω)^G`.
+  `Ω^G` is closed for every `Z_G(s)(F)`-invariant `Ω ⊆ Ω₀` closed in `Z_G(s)(F)`: by the rigidity
+  of `Ω₀`, `Ω^G` is the complement in `Ω₀^G` of the open set `(Ω₀ ∖ Ω)^G`.
 -/
 
 noncomputable section
@@ -39,15 +40,19 @@ def conjSat (Ω : Set ↥d.G) : Set ↥d.G := {g | ∃ h y, y ∈ Ω ∧ g = h *
 
 variable {d}
 
+/-- Membership in `Ω^G`. -/
 theorem mem_conjSat {Ω : Set ↥d.G} {g : ↥d.G} :
     g ∈ d.conjSat Ω ↔ ∃ h y, y ∈ Ω ∧ g = h * y * h⁻¹ := Iff.rfl
 
+/-- `Ω ⊆ Ω^G`. -/
 theorem subset_conjSat (Ω : Set ↥d.G) : Ω ⊆ d.conjSat Ω :=
   fun y hy => ⟨1, y, hy, by group⟩
 
+/-- `Ω ↦ Ω^G` is monotone. -/
 theorem conjSat_mono {Ω Ω' : Set ↥d.G} (h : Ω ⊆ Ω') : d.conjSat Ω ⊆ d.conjSat Ω' :=
   fun _ ⟨k, y, hy, e⟩ => ⟨k, y, h hy, e⟩
 
+/-- `Ω^G` is invariant under conjugation. -/
 theorem conj_mem_conjSat {Ω : Set ↥d.G} {g : ↥d.G} (hg : g ∈ d.conjSat Ω) (k : ↥d.G) :
     k * g * k⁻¹ ∈ d.conjSat Ω := by
   obtain ⟨h, y, hy, rfl⟩ := hg
@@ -57,7 +62,9 @@ variable [IsUltrametricDist F]
 
 /-- **The saturation of an open subset of `Z_G(s)(F)` on which `η_s^G ≠ 0` is open in `G(F)`**
 (Beuzart-Plessis, Astérisque 418, (3.2.3)–(3.2.4), p. 63: the Jacobian of
-`(y, g) ↦ g⁻¹ y g` at `(y, g)` is `η_s^G(y)`). -/
+`(y, g) ↦ g⁻¹ y g` at `(y, g)` is `η_s^G(y)`).  The statement holds over every local field; the
+binder `[IsUltrametricDist F]` comes from the exponential chart it is proved with
+(`eventually_eq_expA_mul_expA_conj`). -/
 theorem isOpen_conjSat_of_descentJac_ne_zero {s : ↥d.G} {Ω : Set ↥d.G}
     (hcomm : ∀ y ∈ Ω, y * s = s * y)
     (hΩo : IsOpen (Subtype.val ⁻¹' Ω : Set ↥(Subgroup.centralizer {s})))
@@ -160,8 +167,8 @@ theorem isOpen_conjSat_of_descentJac_ne_zero {s : ↥d.G} {Ω : Set ↥d.G}
   rw [Subgroup.coe_mul, Units.val_mul]; exact congrArg _ hgY.symm
 
 /-- **Saturations of subdomains of a good domain are closed**: if `Ω₀` is a `G`-good domain at
-`s` (`IsGoodDomain`) with `Ω₀^G` closed, and `Ω ⊆ Ω₀` is `Z_G(s)(F)`-invariant and open and closed
-in `Z_G(s)(F)`, then `Ω^G` is closed.  By rigidity, `Ω^G` is the complement in `Ω₀^G` of
+`s` (`IsGoodDomain`) with `Ω₀^G` closed, and `Ω ⊆ Ω₀` is `Z_G(s)(F)`-invariant and closed in
+`Z_G(s)(F)`, then `Ω^G` is closed.  By rigidity, `Ω^G` is the complement in `Ω₀^G` of
 `(Ω₀ ∖ Ω)^G`, which is open (`isOpen_conjSat_of_descentJac_ne_zero`). -/
 theorem isClosed_conjSat_of_subset {s : ↥d.G} {Ω₀ Ω : Set ↥d.G}
     (hΩ₀ : IsGoodDomain d.G d.lie s Ω₀) (hΩ₀c : IsClosed (d.conjSat Ω₀)) (hsub : Ω ⊆ Ω₀)
