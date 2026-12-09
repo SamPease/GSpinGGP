@@ -90,12 +90,8 @@ theorem isVeryCuspidal_zero : L.IsVeryCuspidal 0 := by
   refine ⟨?_, fun FV _ X _ μ _ => ⟨integrable_zero _ _ _, by simp⟩⟩
   exact ⟨IsLocallyConstant.const 0, HasCompactSupport.zero⟩
 
-theorem isLieQuasiCharacter_zero_soV : IsLieQuasiCharacter L.SOV L.soV L.bV ψ 0 :=
-  ⟨fun _ _ _ _ _ _ => rfl,
-    fun _ _ => ⟨0, by simp, _, Filter.univ_mem, fun _ _ _ _ _ _ => by simp⟩⟩
-
 theorem isThetaFW1_zero (μG : Measure ↥L.SOV) : L.IsThetaFW1 ψ μG 0 0 := by
-  refine ⟨isLieQuasiCharacter_zero_soV, locallyIntegrable_zero, continuousOn_const,
+  refine ⟨IsLieQuasiCharacter.zero, locallyIntegrable_zero, continuousOn_const,
     fun f' _ => ?_⟩
   simp [extV_zero]
 

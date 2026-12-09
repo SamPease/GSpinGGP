@@ -187,6 +187,106 @@ private theorem deltaW_eq_deltaT (T : L.W1Torus) {Y : L.EndW} (hN : L.IsNatW T.1
   rw [hN.2.1] at hr
   exact congrArg absF (det_restrict_congr rfl hr.symm _ _)
 
+/-- `c_{θ_W} c_{θ_V} D^H Δ^r` vanishes off `𝔱_{W,♮}`. -/
+private theorem isNatW_of_geomIntegrand_ne_zero {θW : ↥L.soW → ℂ} {θV : ↥L.soV → ℂ}
+    {T : Subgroup L.EndWˣ} {Y : L.EndW} (hY : L.geomIntegrand ψ θW θV T Y ≠ 0) :
+    L.IsNatW T Y := by
+  by_contra h
+  exact hY (by simp [geomIntegrand, h])
+
+/-- On a torus of Waldspurger's `𝒯`, `c_{θ_W} c_{θ_V} D^H Δ^r` has compact support
+(`hasCompactSupport_cThetaW_lieTorusW`), for `θ_W = θ_{f_W}` with `f_W` a test function. -/
+theorem hasCompactSupport_geomIntegrand (hW : ¬ IsHypPlane L.QW)
+    (hV2 : ¬ IsHypPlane L.QV)
+    {μH : Measure ↥L.SOW} {fW θW : ↥L.soW → ℂ} (hfW : IsTestFn fW)
+    (hθW : L.IsThetaFW1W ψ μH fW θW) {θV : ↥L.soV → ℂ} (T : L.W1Torus) :
+    HasCompactSupport (fun Y : ↥(L.lieTorusW T.1) => L.geomIntegrand ψ θW θV T.1 Y) :=
+  (L.hasCompactSupport_cThetaW_lieTorusW ψ hW hV2 hfW hθW T).mono fun Y hY h0 =>
+    hY (by simp [geomIntegrand, h0])
+
+/-- **Integrability on one torus of Waldspurger's `𝒯`**: for `θ_W = θ_{f_W}` (`f_W` a test
+function), `θ_V = θ_{f_V}` (`f_V` very cuspidal) and an additive Haar measure on `𝔱(F)`,
+`c_{θ_W} c_{θ_V} D^H Δ^r` is integrable: it is locally integrable (Waldspurger 2010 §7.9,
+p. 1219, `waldspurger2010_7_9_locallyIntegrable`) and compactly supported
+(`hasCompactSupport_geomIntegrand`). -/
+theorem integrable_geomIntegrand (hW : ¬ IsHypPlane L.QW)
+    (hV2 : ¬ IsHypPlane L.QV)
+    {μH : Measure ↥L.SOW} {fW θW : ↥L.soW → ℂ} (hfW : IsTestFn fW)
+    (hθW : L.IsThetaFW1W ψ μH fW θW)
+    {fV : ↥L.soV → ℂ} (hfV : L.IsVeryCuspidal fV) {μG : Measure ↥L.SOV}
+    (hμG : μG.IsHaarMeasure) {θV : ↥L.soV → ℂ} (hθV : L.IsThetaFW1 ψ μG fV θV)
+    (T : L.W1Torus) (μ : Measure ↥(L.lieTorusW T.1))
+    [μ.IsAddHaarMeasure] :
+    Integrable (fun Y : ↥(L.lieTorusW T.1) => L.geomIntegrand ψ θW θV T.1 Y) μ :=
+  (integrableOn_iff_integrable_of_support_subset (subset_tsupport _)).mp
+    ((waldspurger2010_7_9_locallyIntegrable L L.isNondeg_QV hV2 ψ θW hθW.1 fV hfV μG hμG θV hθV
+      T μ).integrableOn_isCompact (L.hasCompactSupport_geomIntegrand ψ hW hV2 hfW hθW T))
+
+/-- On a torus of Waldspurger's `𝒯`, `|c_{θ_W} c_{θ_V} D^H Δ^r Δ^s| ≤ C |c_{θ_W} c_{θ_V} D^H Δ^r|`
+for `s ∈ [0, 1]` and one constant `C`: `Δ` is bounded on the compact support, where it agrees
+with the continuous `|det(Y|_{(W''_T)^⊥})|_F`. -/
+private theorem exists_bound_geomIntegrand_mul_deltaW_rpow (hW : ¬ IsHypPlane L.QW)
+    (hV2 : ¬ IsHypPlane L.QV)
+    {μH : Measure ↥L.SOW} {fW θW : ↥L.soW → ℂ} (hfW : IsTestFn fW)
+    (hθW : L.IsThetaFW1W ψ μH fW θW)
+    {fV : ↥L.soV → ℂ} (hfV : L.IsVeryCuspidal fV) {μG : Measure ↥L.SOV}
+    (hμG : μG.IsHaarMeasure) {θV : ↥L.soV → ℂ} (hθV : L.IsThetaFW1 ψ μG fV θV)
+    (T : L.W1Torus)
+    (μ : Measure ↥(L.lieTorusW T.1)) [μ.IsAddHaarMeasure] :
+    ∃ C : ℝ, ∀ s ∈ Set.Icc (0 : ℝ) 1,
+      AEStronglyMeasurable (fun Y : ↥(L.lieTorusW T.1) =>
+        L.geomIntegrand ψ θW θV T.1 Y * ((L.deltaW Y ^ s : ℝ) : ℂ)) μ ∧
+      ∀ Y : ↥(L.lieTorusW T.1), ‖L.geomIntegrand ψ θW θV T.1 Y * ((L.deltaW Y ^ s : ℝ) : ℂ)‖ ≤
+        C * ‖L.geomIntegrand ψ θW θV T.1 Y‖ := by
+  set g : ↥(L.lieTorusW T.1) → ℂ := fun Y => L.geomIntegrand ψ θW θV T.1 Y with hg
+  have hint : Integrable g μ := L.integrable_geomIntegrand ψ hW hV2 hfW hθW hfV hμG hθV T μ
+  have hcs : HasCompactSupport g := L.hasCompactSupport_geomIntegrand ψ hW hV2 hfW hθW T
+  obtain ⟨M, hM⟩ := hcs.isCompact.bddAbove_image (L.continuous_deltaT T.1).continuousOn
+  have hΔ : ∀ Y, g Y ≠ 0 →
+      L.deltaW Y = L.deltaT T.1 Y ∧ 0 < L.deltaW Y ∧ L.deltaW Y ≤ M := fun Y hY => by
+    have hN := L.isNatW_of_geomIntegrand_ne_zero ψ hY
+    have he := L.deltaW_eq_deltaT T hN
+    refine ⟨he, L.deltaW_pos (L.isSS_of_mem_lieTorusW T hN.1), ?_⟩
+    rw [he]
+    exact hM ⟨Y, subset_tsupport g hY, rfl⟩
+  refine ⟨max 1 M, fun s hs => ⟨?_, fun Y => ?_⟩⟩
+  · have hfun : (fun Y : ↥(L.lieTorusW T.1) => g Y * ((L.deltaW Y ^ s : ℝ) : ℂ)) =
+        fun Y => g Y * ((L.deltaT T.1 Y ^ s : ℝ) : ℂ) := funext fun Y => by
+      by_cases h : g Y = 0
+      · simp [h]
+      · rw [(hΔ Y h).1]
+    show AEStronglyMeasurable (fun Y : ↥(L.lieTorusW T.1) => g Y * ((L.deltaW Y ^ s : ℝ) : ℂ)) μ
+    rw [hfun]
+    exact hint.aestronglyMeasurable.mul (Complex.continuous_ofReal.comp
+      ((Real.continuous_rpow_const hs.1).comp (L.continuous_deltaT T.1))).aestronglyMeasurable
+  · show ‖g Y * ((L.deltaW Y ^ s : ℝ) : ℂ)‖ ≤ max 1 M * ‖g Y‖
+    by_cases h : g Y = 0
+    · simp [h]
+    obtain ⟨-, hpos, hle⟩ := hΔ Y h
+    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.rpow_nonneg hpos.le _), mul_comm]
+    refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
+    have h1 : (1 : ℝ) ≤ max 1 M := le_max_left _ _
+    calc L.deltaW Y ^ s ≤ max 1 M ^ s :=
+          Real.rpow_le_rpow hpos.le (hle.trans (le_max_right _ _)) hs.1
+      _ ≤ max 1 M ^ (1 : ℝ) := Real.rpow_le_rpow_of_exponent_le h1 hs.2
+      _ = max 1 M := Real.rpow_one _
+
+/-- **Integrability of `c_{θ_W} c_{θ_V} D^H Δ^r Δ^s` on one torus of Waldspurger's `𝒯`**, for
+`s ∈ [0, 1]`, under the hypotheses of `integrable_geomIntegrand`. -/
+theorem integrable_geomIntegrand_mul_deltaW_rpow (hW : ¬ IsHypPlane L.QW)
+    (hV2 : ¬ IsHypPlane L.QV)
+    {μH : Measure ↥L.SOW} {fW θW : ↥L.soW → ℂ} (hfW : IsTestFn fW)
+    (hθW : L.IsThetaFW1W ψ μH fW θW)
+    {fV : ↥L.soV → ℂ} (hfV : L.IsVeryCuspidal fV) {μG : Measure ↥L.SOV}
+    (hμG : μG.IsHaarMeasure) {θV : ↥L.soV → ℂ} (hθV : L.IsThetaFW1 ψ μG fV θV)
+    (T : L.W1Torus)
+    (μ : Measure ↥(L.lieTorusW T.1)) [μ.IsAddHaarMeasure] {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1) :
+    Integrable (fun Y : ↥(L.lieTorusW T.1) =>
+      L.geomIntegrand ψ θW θV T.1 Y * ((L.deltaW Y ^ s : ℝ) : ℂ)) μ := by
+  obtain ⟨C, hC⟩ := L.exists_bound_geomIntegrand_mul_deltaW_rpow ψ hW hV2 hfW hθW hfV hμG hθV T μ
+  exact ((L.integrable_geomIntegrand ψ hW hV2 hfW hθW hfV hμG hθV T μ).norm.const_mul C).mono'
+    (hC s hs).1 (Eventually.of_forall (hC s hs).2)
+
 /-- **Dominated convergence on one torus of Waldspurger's `𝒯`**: for `θ_W` with
 `θ_W = θ_{f_W}` (`f_W` a test function), `θ_V = θ_{f_V}` (`f_V` very cuspidal) and an additive
 Haar measure on `𝔱(F)`,
@@ -206,57 +306,21 @@ theorem tendsto_integral_geomIntegrand_mul_deltaW_rpow (hW : ¬ IsHypPlane L.QW)
         L.geomIntegrand ψ θW θV T.1 Y * ((L.deltaW Y ^ s : ℝ) : ℂ) ∂μ)
       (𝓝[>] 0) (𝓝 (∫ Y : ↥(L.lieTorusW T.1), L.geomIntegrand ψ θW θV T.1 Y ∂μ)) := by
   set g : ↥(L.lieTorusW T.1) → ℂ := fun Y => L.geomIntegrand ψ θW θV T.1 Y with hg
-  have hloc : LocallyIntegrable g μ :=
-    waldspurger2010_7_9_locallyIntegrable L L.isNondeg_QV hV2 ψ θW hθW.1 fV hfV μG hμG θV hθV T μ
-  have hcs : HasCompactSupport g :=
-    (L.hasCompactSupport_cThetaW_lieTorusW ψ hW hV2 hfW hθW T).mono fun Y hY h0 =>
-      hY (by simp [hg, geomIntegrand, h0])
-  have hint : Integrable g μ :=
-    (integrableOn_iff_integrable_of_support_subset (subset_tsupport g)).mp
-      (hloc.integrableOn_isCompact hcs)
-  obtain ⟨M, hM⟩ := hcs.isCompact.bddAbove_image (L.continuous_deltaT T.1).continuousOn
-  have hnat : ∀ Y, g Y ≠ 0 → L.IsNatW T.1 Y := fun Y hY => by
-    by_contra h
-    exact hY (by simp [hg, geomIntegrand, h])
-  have hΔ : ∀ Y, g Y ≠ 0 →
-      L.deltaW Y = L.deltaT T.1 Y ∧ 0 < L.deltaW Y ∧ L.deltaW Y ≤ M := fun Y hY => by
-    have hN := hnat Y hY
-    have he := L.deltaW_eq_deltaT T hN
-    refine ⟨he, L.deltaW_pos (L.isSS_of_mem_lieTorusW T hN.1), ?_⟩
-    rw [he]
-    exact hM ⟨Y, subset_tsupport g hY, rfl⟩
-  have hfun : ∀ s : ℝ, (fun Y : ↥(L.lieTorusW T.1) => g Y * ((L.deltaW Y ^ s : ℝ) : ℂ)) =
-      fun Y => g Y * ((L.deltaT T.1 Y ^ s : ℝ) : ℂ) := fun s => funext fun Y => by
-    by_cases h : g Y = 0
-    · simp [h]
-    · rw [(hΔ Y h).1]
-  have hev : ∀ᶠ s in 𝓝[>] (0 : ℝ), s ∈ Set.Ioo (0 : ℝ) 1 := Ioo_mem_nhdsGT (by norm_num)
-  refine tendsto_integral_filter_of_dominated_convergence (fun Y => max 1 M * ‖g Y‖) ?_ ?_
+  have hint : Integrable g μ := L.integrable_geomIntegrand ψ hW hV2 hfW hθW hfV hμG hθV T μ
+  obtain ⟨C, hC⟩ := L.exists_bound_geomIntegrand_mul_deltaW_rpow ψ hW hV2 hfW hθW hfV hμG hθV T μ
+  have hev : ∀ᶠ s in 𝓝[>] (0 : ℝ), s ∈ Set.Icc (0 : ℝ) 1 :=
+    Filter.mem_of_superset (Ioo_mem_nhdsGT (by norm_num)) Set.Ioo_subset_Icc_self
+  refine tendsto_integral_filter_of_dominated_convergence (fun Y => C * ‖g Y‖) ?_ ?_
     (hint.norm.const_mul _) ?_
-  · filter_upwards [hev] with s hs
-    show AEStronglyMeasurable (fun Y : ↥(L.lieTorusW T.1) => g Y * ((L.deltaW Y ^ s : ℝ) : ℂ)) μ
-    rw [hfun s]
-    exact hint.aestronglyMeasurable.mul (Complex.continuous_ofReal.comp
-      ((Real.continuous_rpow_const hs.1.le).comp (L.continuous_deltaT T.1))).aestronglyMeasurable
-  · filter_upwards [hev] with s hs
-    refine Eventually.of_forall fun Y => ?_
-    show ‖g Y * ((L.deltaW Y ^ s : ℝ) : ℂ)‖ ≤ max 1 M * ‖g Y‖
-    by_cases h : g Y = 0
-    · simp [h]
-    obtain ⟨-, hpos, hle⟩ := hΔ Y h
-    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.rpow_nonneg hpos.le _), mul_comm]
-    refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
-    have h1 : (1 : ℝ) ≤ max 1 M := le_max_left _ _
-    calc L.deltaW Y ^ s ≤ max 1 M ^ s :=
-          Real.rpow_le_rpow hpos.le (hle.trans (le_max_right _ _)) hs.1.le
-      _ ≤ max 1 M ^ (1 : ℝ) := Real.rpow_le_rpow_of_exponent_le h1 hs.2.le
-      _ = max 1 M := Real.rpow_one _
+  · filter_upwards [hev] with s hs using (hC s hs).1
+  · filter_upwards [hev] with s hs using Eventually.of_forall (hC s hs).2
   · refine Eventually.of_forall fun Y => ?_
     show Tendsto (fun s : ℝ => g Y * ((L.deltaW Y ^ s : ℝ) : ℂ)) (𝓝[>] 0) (𝓝 (g Y))
     by_cases h : g Y = 0
     · simp only [h, zero_mul]
       exact tendsto_const_nhds
-    have hpos := (hΔ Y h).2.1
+    have hpos : 0 < L.deltaW Y :=
+      L.deltaW_pos (L.isSS_of_mem_lieTorusW T (L.isNatW_of_geomIntegrand_ne_zero ψ h).1)
     have hc : Tendsto (fun s : ℝ => L.deltaW Y ^ s) (𝓝[>] 0) (𝓝 (L.deltaW Y ^ (0 : ℝ))) :=
       ((Real.continuous_const_rpow hpos.ne').tendsto 0).mono_left nhdsWithin_le_nhds
     rw [Real.rpow_zero] at hc
