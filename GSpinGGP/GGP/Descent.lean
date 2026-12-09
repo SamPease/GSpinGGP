@@ -706,6 +706,12 @@ theorem val_snd (g : d.G) :
 /-- The central scalars `(c₁, c₂) ∈ G_m × G_m ⊆ G`. -/
 def scalarPair (c₁ c₂ : Kˣ) : d.G := d.pair (scalarGSpin d.QW c₁, scalarGSpin d.QV c₂)
 
+/-- `diag(c) = (c, c)` for a scalar `c`. -/
+theorem diag_scalarGSpin (c : Kˣ) : d.diag (scalarGSpin d.QW c) = d.scalarPair c c := by
+  change d.pair (_, d.incl _) = _
+  rw [incl_scalarGSpin]
+  rfl
+
 /-- `(c₁, c₂) ↦ (c₁, c₂) ∈ G` is continuous. -/
 theorem continuous_scalarPair [TopologicalSpace K] [IsTopologicalRing K] :
     Continuous fun c : Kˣ × Kˣ => d.scalarPair c.1 c.2 :=

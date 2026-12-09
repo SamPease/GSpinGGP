@@ -264,11 +264,6 @@ theorem AGH_le_center : d.AGH ≤ Subgroup.center ↥d.G := by
   rw [← d.center_inf_H_eq_AGH]
   exact inf_le_left
 
-/-- `A_{G,H} ⊆ H` (from `AG_inf_H`). -/
-theorem AGH_le_H' : d.AGH ≤ d.H := by
-  rw [← d.AG_inf_H]
-  exact inf_le_right
-
 /-- `λ(1) = 0`. -/
 theorem lam_one : d.lam 1 = 0 := by
   have h := d.lam_mul 1 1
@@ -1607,12 +1602,6 @@ theorem inr_mem_H {n : GSpin d.QV} (hn : n ∈ d.N) : d.inr n ∈ d.H := by
     show (d.incl 1)⁻¹ * n = n
     rw [map_one, inv_one, one_mul]
   rw [e]; exact hn
-
-/-- `(a, a) ∈ H`. -/
-theorem diag_mem_H (a : GSpin d.QW) : d.diag a ∈ d.H := by
-  show d.nPart (d.diag a) ∈ d.N
-  rw [show d.nPart (d.diag a) = 1 from inv_mul_cancel _]
-  exact d.N.one_mem
 
 /-- If all powers of `h ∈ H(F)` lie in a compact set, right translation by its image preserves the
 Haar measure of `H(F)/A_{G,H}(F)`. -/
