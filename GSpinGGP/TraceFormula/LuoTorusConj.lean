@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.TraceFormula.ExpCompatT
 import GSpinGGP.TraceFormula.LuoTorus
 import GSpinGGP.GGP.TorusIntegral
+import GSpinGGP.Foundations.SubgroupTransport
 
 /-!
 # Conjugating a torus of `Γ(G,H)`
@@ -36,14 +37,6 @@ namespace GGPData
 
 variable (d : GGPData F)
 
-/-- `(gTg⁻¹)g⁻¹ = T`. -/
-theorem map_conj_inv_map_conj (T : Subgroup ↥(GSpin d.QW)) (g : ↥(GSpin d.QW)) :
-    (T.map (MulAut.conj g).toMonoidHom).map (MulAut.conj g⁻¹).toMonoidHom = T := by
-  rw [Subgroup.map_map]
-  convert Subgroup.map_id T
-  ext t
-  simp [mul_assoc]
-
 /-- `P(g)` maps `W'_T` into `W'_{gTg⁻¹}`. -/
 theorem specP_mem_commonFixed_map_conj {T : Subgroup ↥(GSpin d.QW)} (g : ↥(GSpin d.QW))
     {w : Fin d.m → F} (hw : w ∈ commonFixed T) :
@@ -65,7 +58,7 @@ theorem specP_inv_mem_commonFixed {T : Subgroup ↥(GSpin d.QW)} (g : ↥(GSpin 
     {w : Fin d.m → F} (hw : w ∈ commonFixed (T.map (MulAut.conj g).toMonoidHom)) :
     specP d.QW g⁻¹ w ∈ commonFixed T := by
   have := d.specP_mem_commonFixed_map_conj g⁻¹ hw
-  rwa [map_conj_inv_map_conj] at this
+  rwa [Subgroup.map_conj_inv_map_conj] at this
 
 /-- The value of `g t g⁻¹` in `C(W)`. -/
 theorem coe_conj_gspin (g t : ↥(GSpin d.QW)) :
@@ -99,7 +92,7 @@ def lieTorusConj {T T' : Subgroup ↥(GSpin d.QW)} (g : ↥(GSpin d.QW))
   haveI := submodule_isModuleTopology (d.lieTorus T)
   haveI := submodule_isModuleTopology (d.lieTorus T')
   have hT : T = T'.map (MulAut.conj g⁻¹).toMonoidHom := by
-    rw [hT', map_conj_inv_map_conj]
+    rw [hT', Subgroup.map_conj_inv_map_conj]
   let e : ↥(d.lieTorus T) ≃ₗ[F] ↥(d.lieTorus T') :=
     { toFun := fun X => ⟨_, hT' ▸ d.conj_mem_lieTorus g X.2⟩
       invFun := fun Y => ⟨((g⁻¹ : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) *
@@ -285,7 +278,7 @@ theorem isGammaEltLie_conj_iff {T : Subgroup ↥(GSpin d.QW)} (g : ↥(GSpin d.Q
       d.IsGammaEltLie T X := by
   refine ⟨fun h => ?_, d.isGammaEltLie_conj g⟩
   have h' := d.isGammaEltLie_conj g⁻¹ h
-  rw [map_conj_inv_map_conj] at h'
+  rw [Subgroup.map_conj_inv_map_conj] at h'
   convert h' using 1
   simp [mul_assoc]
 

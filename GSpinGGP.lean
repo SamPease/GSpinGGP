@@ -70,6 +70,8 @@ import GSpinGGP.Foundations.SmoothRepresentations
 import GSpinGGP.Foundations.CharacterIndependence
 import GSpinGGP.Foundations.UnitarySchur
 import GSpinGGP.Foundations.GSpin
+import GSpinGGP.Foundations.WittIndexBound
+import GSpinGGP.Foundations.SoProdCharpoly
 import GSpinGGP.Foundations.IsometryConj
 import GSpinGGP.Foundations.IsotropicFlagMap
 import GSpinGGP.Foundations.HypPlane
@@ -549,3 +551,6 @@ import GSpinGGP.TraceFormula.SOLieCThetaSupport
 import GSpinGGP.TraceFormula.SOLieCThetaTensor
 import GSpinGGP.TraceFormula.W1InputGeneral
 import GSpinGGP.TraceFormula.SOLieUnfold
+import GSpinGGP.TraceFormula.SOLieGeomCompare
+import GSpinGGP.TraceFormula.SOLieGeomLimit
+import GSpinGGP.TraceFormula.SOLieGeomSum
