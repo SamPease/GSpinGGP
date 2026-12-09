@@ -300,7 +300,7 @@ both exponentials are equivariant (`expA_units_conj`), so they agree on `ω`.
    contains a `(T_x)_X`-domaine containing `0` (W1 §3.1 at `1` for `(T_x)_X`); the regular set is
    conull.  Here `Z_{T_x}(X) = (T_x)_X` is connected (BP §1.1, p. 13; W1 §6.4, p. 1209) and
    `cliffTraceBilin d.QW` stays nondegenerate on `𝔱_{x,X}`
-   (`restrictForm_lieCentralizer_nondegenerate_of_isSS`), so `NilOrbit` is `Nil(𝔱_{x,X})`.  Because
+   (the centralizer of a semisimple element, as for `𝔱_x` itself), so `NilOrbit` is `Nil(𝔱_{x,X})`.  Because
    `IsLieQuasiCharacter` is a hypothesis, each `jHat` is either W1's `ĵ(O, ·)` (up to a positive
    scalar absorbed into `c_O`) or the fallback `0` (giving `c_O = 0`), so no existence of
    `orbitMeasure`/`jHat` on nonzero orbits is assumed; at `O = {0}`, `δ_0` and `1` witness them
