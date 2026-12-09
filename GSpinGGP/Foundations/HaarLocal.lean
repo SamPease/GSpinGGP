@@ -121,7 +121,8 @@ end MeasureTheory.Measure
 namespace MeasureTheory
 
 /-- **An automorphism preserving a Haar measure has modulus `1`** (`mulEquivHaarChar_eq`). -/
-@[to_additive /-- **An automorphism preserving an additive Haar measure has modulus `1`**
+@[to_additive addEquivAddHaarChar_eq_one_of_map_eq
+/-- **An automorphism preserving an additive Haar measure has modulus `1`**
 (`addEquivAddHaarChar_eq`). -/]
 theorem mulEquivHaarChar_eq_one_of_map_eq {H : Type*} [Group H] [TopologicalSpace H]
     [MeasurableSpace H] [BorelSpace H] [IsTopologicalGroup H] [LocallyCompactSpace H]
