@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.TraceFormula.DiagNbhdProduct
 import GSpinGGP.GGP.FlagBlock
+import GSpinGGP.Foundations.GSpinConj
 
 /-!
 # Parabolic subgroups of `G_x` through `G_x = G'_x × T_x × T_x`
@@ -22,7 +23,10 @@ isotropic flags `(F_W, F_V)` whose stabilizer `P = whittB F_W F_V` contains `dia
 Through `centProd : G'_x × T_x × T_x → G_x`, `(P ∩ G_x)(F)` is the image of
 `P'(F) × (T_x ∩ P_{F_W})(F) × (T_x ∩ P_{F''_V})(F)` (`centProd_mem_whittB_iff`), and the conditions
 defining the unipotent radicals correspond in the same way (`fst_centProd_mem_flagUnipSO_iff`,
-`snd_centProd_mem_flagUnipSO_iff`).  This is the decomposition of the parabolic subgroups of
+`snd_centProd_mem_flagUnipSO_iff`).  In particular `(U ∩ G_x)(F)` is the bijective image of
+`U'(F) × (T_x ∩ N_{F_W})(F) × (T_x ∩ N_{F''_V})(F)` (`exists_centProd_eq_of_mem_whittU`,
+`eq_one_of_centProd_eq_one`), and if `G_x ⊄ P` then one of the three parabolic subgroups is
+proper (`isProperFlagPair_or_isTxProperFlag`).  This is the decomposition of the parabolic subgroups of
 `G_x = G'_x × G''_x` used in Beuzart-Plessis, Astérisque 418, §11.1, p. 234 ((11.1.1)), for `GSpin`.
 -/
 
@@ -70,6 +74,24 @@ omit [FiniteDimensional F V] in
 theorem polar_fixedSub_movedSub (y : GSpin Q) {u w : V} (hu : u ∈ fixedSub y)
     (hw : w ∈ movedSub y) : QuadraticMap.polar Q u w = 0 := by
   rw [polar_eq_two_mul_bform, fixedSub_orthogonal_movedSub y u hu w hw, mul_zero]
+
+omit [FiniteDimensional F V] in
+/-- `N_Fl` is `K^× · N_Fl`-membership together with unipotence. -/
+theorem mem_flagUnip_iff_flagUnipSO {Fl : IsotropicFlag Q} {g : GSpin Q} :
+    g ∈ flagUnip Fl ↔
+      g ∈ flagUnipSO Fl ∧ IsNilpotent (((g : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) - 1) :=
+  ⟨fun h => ⟨⟨h.1, h.2.1, h.2.2.1⟩, h.2.2.2⟩, fun h => ⟨h.1.1, h.1.2.1, h.1.2.2, h.2⟩⟩
+
+omit [FiniteDimensional F V] in
+/-- Unipotence is detected through an isometric embedding. -/
+theorem isNilpotent_map_sub_one_iff {V₁ : Type*} [AddCommGroup V₁] [Module F V₁]
+    [FiniteDimensional F V₁] {Q₁ : QuadraticForm F V₁} (f : Q₁ →qᵢ Q) (hf : Function.Injective f)
+    (hQ : IsNondeg Q₁) (g : GSpin Q₁) :
+    IsNilpotent ((((GSpin.map f hQ g : GSpin Q) : (CliffordAlgebra Q)ˣ) :
+      CliffordAlgebra Q) - 1) ↔
+      IsNilpotent (((g : (CliffordAlgebra Q₁)ˣ) : CliffordAlgebra Q₁) - 1) := by
+  rw [GSpin.coe_map, ← map_one (CliffordAlgebra.map f), ← map_sub]
+  exact IsNilpotent.map_iff (map_injective_of_injective f hf)
 
 end Semisimple
 
@@ -326,6 +348,126 @@ theorem snd_centProd_mem_flagUnipSO_iff {FV : IsotropicFlag d.QV}
     mem_flagUnipSO_gxFlagV'_iff, mem_flagUnipSO_gxFlagT₂_iff,
     isChainUnip_iff_of_fixes hMN hbM horth (fun _ => inf_le_right)
       d.movedSub_incl_le_range_inl]
+
+/-! ## 5. `U ∩ G_x` through `centProd` -/
+
+include hss in
+/-- `centProd (g', 1, 1) ∈ U = N_{F_W} × N_{F_V}` iff `g' ∈ U' = N_{F'_W} × N_{F'_V}`. -/
+theorem centProd_one_mem_whittU_iff {FW : IsotropicFlag d.QW} {FV : IsotropicFlag d.QV}
+    (hP : d.diag x ∈ d.whittB FW FV) (g' : ↥(d.restrictFix x hx).G) :
+    d.centProd hx (g', 1) ∈ d.whittU FW FV ↔
+      g' ∈ (d.restrictFix x hx).whittU (d.gxFlagW' hx FW) (d.gxFlagV' hx FV) := by
+  have hW := fst_centProd_mem_flagUnipSO_iff hss hP.1 (g', 1)
+  have hV := snd_centProd_mem_flagUnipSO_iff hss hP.2 (g', 1)
+  simp only [whittU, Subgroup.mem_inf, Subgroup.mem_comap, mem_flagUnip_iff_flagUnipSO]
+  rw [hW, hV, fst_centProd, snd_centProd]
+  simp only [Prod.fst_one, Prod.snd_one, OneMemClass.coe_one, map_one, mul_one,
+    Subgroup.one_mem, and_true,
+    isNilpotent_map_sub_one_iff _ (d.fixIsoW_injective x),
+    isNilpotent_map_sub_one_iff _ (isometry_injective _ (d.restrictFix x hx).nondeg_QV)]
+
+/-- `centProd (1, t, 1) ∈ U = N_{F_W} × N_{F_V}` iff `t ∈ T_x ∩ N_{F_W}`. -/
+theorem centProd_fst_mem_whittU_iff {FW : IsotropicFlag d.QW} {FV : IsotropicFlag d.QV}
+    (t : ↥(d.torusOf x)) :
+    d.centProd hx (1, t, 1) ∈ d.whittU FW FV ↔ t ∈ d.txUnip x FW := by
+  simp only [whittU, Subgroup.mem_inf, Subgroup.mem_comap, fst_centProd, snd_centProd,
+    mem_txUnip, map_one, one_mul, OneMemClass.coe_one, mul_one, Subgroup.one_mem, and_true]
+
+include hss in
+/-- `centProd (1, 1, t) ∈ U = N_{F_W} × N_{F_V}` iff `t ∈ T_x ∩ N_{F''_V}`. -/
+theorem centProd_snd_mem_whittU_iff {FW : IsotropicFlag d.QW} {FV : IsotropicFlag d.QV}
+    (hP : d.diag x ∈ d.whittB FW FV) (t : ↥(d.torusOf x)) :
+    d.centProd hx (1, 1, t) ∈ d.whittU FW FV ↔ t ∈ d.txUnip x (d.gxFlagT₂ x FV) := by
+  have hV := snd_centProd_mem_flagUnipSO_iff (hx := hx) hss hP.2 (1, 1, t)
+  simp only [whittU, Subgroup.mem_inf, Subgroup.mem_comap, mem_flagUnip_iff_flagUnipSO,
+    mem_txUnip]
+  rw [hV, fst_centProd, snd_centProd]
+  simp only [map_one, one_mul, OneMemClass.coe_one, mul_one, Subgroup.one_mem, true_and, incl,
+    isNilpotent_map_sub_one_iff _ d.inl_injective, Units.val_one, sub_self, IsNilpotent.zero]
+
+include hss in
+/-- **`U ∩ G_x` is the image of `U' × (T_x ∩ N_{F_W}) × (T_x ∩ N_{F''_V})`** under `centProd`:
+write `u = centProd (g', t₁, t₂)`; the conditions of `K^× · N` split
+(`fst_centProd_mem_flagUnipSO_iff`, `snd_centProd_mem_flagUnipSO_iff`), a scalar makes `t₁`, `t₂` unipotent, and moving it into `g'`
+through the kernel of `centProd` makes `g'` unipotent as well. -/
+theorem exists_centProd_eq_of_mem_whittU {FW : IsotropicFlag d.QW} {FV : IsotropicFlag d.QV}
+    (hP : d.diag x ∈ d.whittB FW FV) {u : ↥d.G} (hu : u ∈ d.whittU FW FV)
+    (hux : u ∈ Subgroup.centralizer {d.diag x}) :
+    ∃ q : ↥(d.restrictFix x hx).G × (↥(d.torusOf x) × ↥(d.torusOf x)),
+      q.1 ∈ (d.restrictFix x hx).whittU (d.gxFlagW' hx FW) (d.gxFlagV' hx FV) ∧
+        q.2.1 ∈ d.txUnip x FW ∧ q.2.2 ∈ d.txUnip x (d.gxFlagT₂ x FV) ∧ d.centProd hx q = u := by
+  rw [← d.range_centProd hx hss] at hux
+  obtain ⟨q, rfl⟩ := hux
+  have h1 := ((fst_centProd_mem_flagUnipSO_iff hss hP.1 q).1
+    (flagUnip_le_flagUnipSO _ hu.1)).2
+  have h2 := ((snd_centProd_mem_flagUnipSO_iff hss hP.2 q).1
+    (flagUnip_le_flagUnipSO _ hu.2)).2
+  obtain ⟨c₁, hc₁⟩ := exists_mul_scalarGSpin_mem_flagUnip_of_mem_flagUnipSO d.nondeg h1
+  obtain ⟨c₂, hc₂⟩ := exists_mul_scalarGSpin_mem_flagUnip_of_mem_flagUnipSO d.nondeg h2
+  obtain ⟨q', hq'⟩ : ∃ q', q' = q * d.centProdKer hx (c₁⁻¹, c₂⁻¹) := ⟨_, rfl⟩
+  have hq'u : d.centProd hx q' = d.centProd hx q := by
+    rw [hq', map_mul, centProd_centProdKer, mul_one]
+  have ht₁ : q'.2.1 ∈ d.txUnip x FW := by
+    rw [mem_txUnip, hq']
+    change (q.2.1 : GSpin d.QW) * scalarGSpin d.QW c₁⁻¹⁻¹ ∈ flagUnip FW
+    rwa [inv_inv]
+  have ht₂ : q'.2.2 ∈ d.txUnip x (d.gxFlagT₂ x FV) := by
+    rw [mem_txUnip, hq']
+    change (q.2.2 : GSpin d.QW) * scalarGSpin d.QW c₂⁻¹⁻¹ ∈ flagUnip (d.gxFlagT₂ x FV)
+    rwa [inv_inv]
+  refine ⟨q', ?_, ht₁, ht₂, hq'u⟩
+  rw [← centProd_one_mem_whittU_iff hss hP]
+  have e : ((q'.1, 1) : ↥(d.restrictFix x hx).G × (↥(d.torusOf x) × ↥(d.torusOf x))) =
+      q' * ((1, 1, q'.2.2) * (1, q'.2.1, 1))⁻¹ :=
+    Prod.ext (by simp) (Prod.ext (by simp) (by simp))
+  have hu' : d.centProd hx q' ∈ d.whittU FW FV := by rw [hq'u]; exact hu
+  rw [e, map_mul, map_inv, map_mul]
+  refine (d.whittU FW FV).mul_mem hu' ((d.whittU FW FV).inv_mem
+    ((d.whittU FW FV).mul_mem ?_ ?_))
+  · exact (centProd_snd_mem_whittU_iff hss hP _).2 ht₂
+  · exact (centProd_fst_mem_whittU_iff _).2 ht₁
+
+/-- **`centProd` is injective on unipotent elements**: its kernel consists of the
+`(scalarPair c₁ c₂, c₁⁻¹, c₂⁻¹)`, and a unipotent scalar is `1`. -/
+theorem eq_one_of_centProd_eq_one {Fl₁ Fl₂ : IsotropicFlag d.QW}
+    {q : ↥(d.restrictFix x hx).G × (↥(d.torusOf x) × ↥(d.torusOf x))}
+    (h₁ : q.2.1 ∈ d.txUnip x Fl₁) (h₂ : q.2.2 ∈ d.txUnip x Fl₂) (h : d.centProd hx q = 1) :
+    q = 1 := by
+  obtain ⟨c, rfl⟩ := d.exists_eq_centProdKer hx h
+  have e₁ : c.1⁻¹ = 1 :=
+    eq_one_of_scalarGSpin_mem_flagUnip (by simpa [centProdKer] using mem_txUnip.1 h₁)
+  have e₂ : c.2⁻¹ = 1 :=
+    eq_one_of_scalarGSpin_mem_flagUnip (by simpa [centProdKer] using mem_txUnip.1 h₂)
+  obtain rfl : c = 1 := Prod.ext (inv_eq_one.1 e₁) (inv_eq_one.1 e₂)
+  refine Prod.ext ?_ (Prod.ext (Subtype.ext ?_) (Subtype.ext ?_))
+  · change (d.restrictFix x hx).pair (scalarGSpin _ 1, scalarGSpin _ 1) = 1
+    rw [map_one, map_one, ← Prod.one_eq_mk, map_one]
+  all_goals simp [centProdKer]
+
+/-- `x` stabilizes `F''_V`. -/
+theorem mem_flagStab_gxFlagT₂ {FV : IsotropicFlag d.QV} (hFV : d.incl x ∈ flagStab FV) :
+    x ∈ flagStab (d.gxFlagT₂ x FV) :=
+  (mem_flagStab_gxFlagT₂_iff FV x).2 fun i _ hv =>
+    ⟨flagStab_mapsTo hFV i hv.1, specP_mem_movedSub_of_commute rfl hv.2⟩
+
+include hss in
+/-- **Properness splits**: if `G_x ⊄ P`, then `P'` is a proper parabolic subgroup of `G'_x`, or
+`F_W`, or `F''_V`, gives a proper parabolic subgroup of `T_x` (`centProd_mem_whittB_iff`, and
+`G_x = centProd(G'_x × T_x × T_x)`). -/
+theorem isProperFlagPair_or_isTxProperFlag {FW : IsotropicFlag d.QW} {FV : IsotropicFlag d.QV}
+    (hP : d.diag x ∈ d.whittB FW FV)
+    (h : ¬ Subgroup.centralizer {d.diag x} ≤ d.whittB FW FV) :
+    (d.restrictFix x hx).IsProperFlagPair (d.gxFlagW' hx FW) (d.gxFlagV' hx FV) ∨
+      d.IsTxProperFlag x FW ∨ d.IsTxProperFlag x (d.gxFlagT₂ x FV) := by
+  by_contra hcon
+  simp only [not_or, IsProperFlagPair, IsTxProperFlag, IsXStableFlag, ne_eq, not_not,
+    not_and] at hcon
+  obtain ⟨h1, h2, h3⟩ := hcon
+  refine h fun g hg => ?_
+  rw [← d.range_centProd hx hss] at hg
+  obtain ⟨q, rfl⟩ := hg
+  rw [centProd_mem_whittB_iff hss hP]
+  exact ⟨h1 ▸ Subgroup.mem_top _, h2 hP.1 q.2.1.2, h3 (mem_flagStab_gxFlagT₂ hP.2) q.2.2.2⟩
 
 end GGPData
 
