@@ -95,6 +95,7 @@ import GSpinGGP.Foundations.UltrametricInverse
 import GSpinGGP.Foundations.FourierSelfDual
 import GSpinGGP.Foundations.TestFnProd
 import GSpinGGP.Foundations.TestFnTensor
+import GSpinGGP.Foundations.TestFnFibre
 import GSpinGGP.Foundations.SquarePushforward
 import GSpinGGP.Foundations.RealEmbedding
 import GSpinGGP.Foundations.RealEmbeddingClassification
@@ -543,3 +544,4 @@ import GSpinGGP.TraceFormula.LieS2
 import GSpinGGP.TraceFormula.SOLieCThetaSupport
 import GSpinGGP.TraceFormula.SOLieCThetaTensor
 import GSpinGGP.TraceFormula.W1InputGeneral
+import GSpinGGP.TraceFormula.SOLieUnfold

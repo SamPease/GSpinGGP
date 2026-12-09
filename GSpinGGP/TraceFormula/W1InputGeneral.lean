@@ -12,8 +12,9 @@ For a Luo datum `L` (`V = W ⊕ D ⊕ Z`), Luo's group `H̄ = SO(W) ⋉ N ⊆ SO
 isomorphically onto Waldspurger's `U(F)H(F) = U(F)SO(W)(F) ⊆ SO(V)(F)` (Waldspurger 2010 §7.2),
 and `𝔥 = so(W) ⊕ 𝔫` onto `so(W) ⊕ 𝔲`.  This file shows that the measures of `J^Lie`
 (`distribJLie`: a Haar measure on `H̄(F)` and the measure on `𝔥(F)` deduced from it through
-`exp`, `IsExpCompatH`) are those of Waldspurger 2010 §1.2, §7.2 (`W1Input`: `d(uh) = du dh`, and
-`dY`, `dN` deduced through `exp` from `dh`, `du`), with constant `1`.
+`exp`, `IsExpCompatH`) are those of Waldspurger 2010 §1.2, pp. 1185–1186, and §7.2, p. 1212
+(`W1Input`: `d(uh) = du dh`, and `dY`, `dN` deduced through `exp` from `dh`, `du`), with
+constant `1`.
 
 * `uhW`: the `SO(W)`-component `g` of `x = n (g ⊕ 1) ∈ U(F)SO(W)(F)` (its compression to `W`).
 * `hbarUHEquiv`: `H̄(F) ≅ U(F)SO(W)(F)`, `(g, x) ↦ x`.
@@ -801,8 +802,8 @@ The Haar measure `du` of `U(F)` is arbitrary; `dh` on `SO(W)(F)` is then fixed b
 measure is the Weil measure; the lattice data are those of `exists_lattice_data`. -/
 theorem exists_w1Input (ψ : NontrivialAddChar F) (μG : Measure ↥L.SOV) [μG.IsHaarMeasure]
     (μH : Measure ↥L.Hbar) [μH.IsHaarMeasure]
-    (μT : ∀ T : L.W1Torus, Measure ↥(L.lieTorusW T.1))
-    (hμT : ∀ T : L.W1Torus, L.IsExpCompatTW T.1 (μT T)) :
+    (μT : ∀ T : L.W1Torus, Measure ↥(L.lieTorusW T.val))
+    (hμT : ∀ T : L.W1Torus, L.IsExpCompatTW T.val (μT T)) :
     ∃ I : L.W1Input ψ, I.ξc = (fun _ => 1) ∧ I.μG = μG ∧ I.μUH = μH.map L.hbarUHEquiv ∧
       I.μT = μT := by
   -- the Haar measures on `U(F)`, `H(F)` and `U(F)SO(W)(F)` with `d(uh) = du dh`
@@ -863,8 +864,8 @@ measure `dh` on `H̄(F)` and the measure `dX` on `𝔥(F)` deduced from it throu
 (`map_lieHCLE_eq_prod`). -/
 theorem exists_w1Input_map_lieHCLE (ψ : NontrivialAddChar F) (μG : Measure ↥L.SOV)
     [μG.IsHaarMeasure] (μH : Measure ↥L.Hbar) [μH.IsHaarMeasure] {μ : Measure ↥L.lieH}
-    (hμ : L.IsExpCompatH μH μ) (μT : ∀ T : L.W1Torus, Measure ↥(L.lieTorusW T.1))
-    (hμT : ∀ T : L.W1Torus, L.IsExpCompatTW T.1 (μT T)) :
+    (hμ : L.IsExpCompatH μH μ) (μT : ∀ T : L.W1Torus, Measure ↥(L.lieTorusW T.val))
+    (hμT : ∀ T : L.W1Torus, L.IsExpCompatTW T.val (μT T)) :
     ∃ I : L.W1Input ψ, I.ξc = (fun _ => 1) ∧ I.μG = μG ∧ I.μUH = μH.map L.hbarUHEquiv ∧
       I.μT = μT ∧ μ.map L.lieHCLE = I.μ𝔥.prod I.μ𝔲 := by
   obtain ⟨I, h1, h2, h3, h4⟩ := exists_w1Input ψ μG μH μT hμT

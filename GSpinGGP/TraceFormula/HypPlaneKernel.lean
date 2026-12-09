@@ -130,7 +130,8 @@ theorem _root_.GSpinGGP.LuoDatum.comprLie_eq_zero_of_mem_lieN {K : Type*} [Field
     exact L.fst_eq_zero_of_mem_flagSub (hN.2.2 _ (L.inl_mem_orthogonal_flagSub w))
 
 /-- `(Y, N) ↦ g⁻¹ (Y ⊕ 0 + N) g`, `so(W) × 𝔲 → so(V)`, a linear map. -/
-private def conjSoWLieU (L : LuoDatum F) (g : ↥L.SOV) : ↥L.soW × ↥L.lieU →ₗ[F] ↥L.soV :=
+def _root_.GSpinGGP.LuoDatum.conjSoWLieU (L : LuoDatum F) (g : ↥L.SOV) :
+    ↥L.soW × ↥L.lieU →ₗ[F] ↥L.soV :=
   LinearMap.codRestrict L.soV.toSubmodule
     ((LinearMap.mulLeft F (((g⁻¹ : ↥L.SOV) : L.EndVˣ) : L.EndV) ∘ₗ
       LinearMap.mulRight F (((g : ↥L.SOV) : L.EndVˣ) : L.EndV)) ∘ₗ
@@ -143,8 +144,9 @@ private def conjSoWLieU (L : LuoDatum F) (g : ↥L.SOV) : ↥L.soW × ↥L.lieU 
       rw [← mul_assoc]
       exact h)
 
-private theorem coe_conjSoWLieU (L : LuoDatum F) (g : ↥L.SOV) (p : ↥L.soW × ↥L.lieU) :
-    ((conjSoWLieU L g p : ↥L.soV) : L.EndV) = (((g⁻¹ : ↥L.SOV) : L.EndVˣ) : L.EndV) *
+theorem _root_.GSpinGGP.LuoDatum.coe_conjSoWLieU (L : LuoDatum F) (g : ↥L.SOV)
+    (p : ↥L.soW × ↥L.lieU) :
+    ((L.conjSoWLieU g p : ↥L.soV) : L.EndV) = (((g⁻¹ : ↥L.SOV) : L.EndVˣ) : L.EndV) *
       (L.ofV (L.extLie (L.asW (p.1 : L.EndW))) + (p.2 : L.EndV)) *
       (((g : ↥L.SOV) : L.EndVˣ) : L.EndV) := by
   show (((g⁻¹ : ↥L.SOV) : L.EndVˣ) : L.EndV) * ((L.extLieV (p.1 : L.EndW) + (p.2 : L.EndV)) *
@@ -168,12 +170,12 @@ theorem _root_.GSpinGGP.LuoDatum.extLieV_add_injective (L : LuoDatum F)
   refine Prod.ext (Subtype.ext h1) (Subtype.ext ?_)
   rw [h1] at h; exact add_left_cancel h
 
-private theorem conjSoWLieU_injective (L : LuoDatum F) (g : ↥L.SOV) :
-    Function.Injective (conjSoWLieU L g) := by
+theorem _root_.GSpinGGP.LuoDatum.conjSoWLieU_injective (L : LuoDatum F) (g : ↥L.SOV) :
+    Function.Injective (L.conjSoWLieU g) := by
   intro p q hpq
   have h1 := congrArg (fun Z : ↥L.soV => (((g : ↥L.SOV) : L.EndVˣ) : L.EndV) * Z *
     (((g⁻¹ : ↥L.SOV) : L.EndVˣ) : L.EndV)) hpq
-  simp only [coe_conjSoWLieU] at h1
+  simp only [LuoDatum.coe_conjSoWLieU] at h1
   have e : ∀ A : L.EndV, (((g : ↥L.SOV) : L.EndVˣ) : L.EndV) *
       ((((g⁻¹ : ↥L.SOV) : L.EndVˣ) : L.EndV) * A * (((g : ↥L.SOV) : L.EndVˣ) : L.EndV)) *
       (((g⁻¹ : ↥L.SOV) : L.EndVˣ) : L.EndV) = A := fun A => by
@@ -202,17 +204,17 @@ theorem Ig_one_eq_integral_prod (I : d.luoOf.W1Input ψ) {φ : ↥d.luoOf.soV �
   haveI : SecondCountableTopology ↥d.luoOf.soW := hW4
   haveI := I.h𝔥.1
   haveI := I.h𝔲.1
-  set T := conjSoWLieU d.luoOf g with hT
+  set T := d.luoOf.conjSoWLieU g with hT
   have hTe : Topology.IsClosedEmbedding T :=
     LinearMap.isClosedEmbedding_of_injective
-      (LinearMap.ker_eq_bot.2 (conjSoWLieU_injective d.luoOf g))
+      (LinearMap.ker_eq_bot.2 (d.luoOf.conjSoWLieU_injective g))
   -- the integrand is `φ ∘ T` times a character
   have hG : ∀ p : ↥d.luoOf.soW × ↥d.luoOf.lieU,
       d.luoOf.extV φ ((((g⁻¹ : ↥d.luoOf.SOV) : d.luoOf.EndVˣ) : d.luoOf.EndV) *
         (d.luoOf.ofV (d.luoOf.extLie (d.luoOf.asW (p.1 : d.luoOf.EndW))) + (p.2 : d.luoOf.EndV)) *
         (((g : ↥d.luoOf.SOV) : d.luoOf.EndVˣ) : d.luoOf.EndV)) = φ (T p) := by
     intro p
-    rw [← coe_conjSoWLieU d.luoOf g p]
+    rw [← d.luoOf.coe_conjSoWLieU g p]
     unfold LuoDatum.extV
     rw [dite_eq_left_of_eq_true (eq_true (T p).2)]
   have hφT : Continuous (φ ∘ T) := hφ.1.continuous.comp hTe.continuous
