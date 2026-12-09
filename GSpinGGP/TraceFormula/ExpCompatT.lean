@@ -12,7 +12,10 @@ import GSpinGGP.Foundations.ExpHaar
 `𝔱⁰(F)` compatible through `exp` with the probability Haar measure on `T(F)/A_{G,H}(F)`
 (`IsExpCompatT`, defined in `TraceFormula/LieAlgebra.lean`). It is a leaf file so that
 `LieAlgebra.lean` need not import the analysis of `Foundations/ExpHaar.lean`. On the way,
-`mem_torusOf_of_expA`: `e^X ∈ T_x` as soon as `e^X ∈ GSpin(W)(F)`, for `X ∈ 𝔱⁰` (no smallness).
+`mem_torusOf_of_expA_of_commute`: `e^X ∈ T_x` as soon as `e^X ∈ GSpin(W)(F)`, for `X ∈ gspin(W)`
+commuting with `x` and killing `W'_x` (no smallness), in particular for `X ∈ 𝔱⁰`
+(`mem_torusOf_of_expA`). Shared ingredients of `exp` charts of `T(F)/F^×`: `mem_scalarsIn_iff`,
+`isEmbedding_coe_subgroup_gspin`, `eventually_exists_sub_algebraMap_mem_soSub`.
 -/
 
 noncomputable section
@@ -31,40 +34,85 @@ namespace GGPData
 
 variable (d : GGPData F)
 
-/-- **`e^X ∈ T_x` for `X ∈ 𝔱⁰` with `e^X ∈ GSpin(W)(F)`** (no smallness): `e^X` commutes with
-`x`, as `X` does, and fixes `W'_x`, as `X` kills it. -/
-theorem mem_torusOf_of_expA {x : ↥(GSpin d.QW)} {X : CliffordAlgebra d.QW}
-    (hX : X ∈ d.lieTorus (d.torusOf x)) {g : ↥(GSpin d.QW)}
+/-- **`e^X ∈ T_x` for `X ∈ gspin(W)` commuting with `x` and killing `W'_x`**, as soon as
+`e^X ∈ GSpin(W)(F)` (no smallness): `e^X` commutes with `x`, as `X` does, and fixes `W'_x`, as `X`
+kills it. -/
+theorem mem_torusOf_of_expA_of_commute {x : ↥(GSpin d.QW)} {X : CliffordAlgebra d.QW}
+    (hX0 : X ∈ gspin d.QW)
+    (hXx : Commute X ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+    (hXW : ∀ w ∈ fixedSub x, adV d.QW X w = 0) {g : ↥(GSpin d.QW)}
     (hg : ((g : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) = expA F X) :
     g ∈ d.torusOf x := by
-  set T := d.torusOf x with hT
-  have hxT : x ∈ T := ⟨Subgroup.mem_centralizer_iff.mpr fun h hh => by
-    rw [Set.mem_singleton_iff] at hh; rw [hh], fun v hv => by
-    simpa [sub_eq_zero] using LinearMap.mem_ker.mp hv⟩
-  have hcomm : ∀ y : CliffordAlgebra d.QW, Commute y X → Commute y (expA F X) :=
-    fun y h => commute_expA_of_commute (F := F) h
-  refine ⟨Subgroup.mem_centralizer_iff.mpr fun h hh => ?_, fun w hw => ?_⟩
-  · rw [Set.mem_singleton_iff] at hh
-    subst hh
-    apply Subtype.ext
+  refine ⟨Subgroup.mem_centralizer_singleton_iff.2 ?_, fun w hw => ?_⟩
+  · apply Subtype.ext
     apply Units.ext
     simp only [Subgroup.coe_mul, Units.val_mul]
     rw [hg]
-    exact (hcomm _ (hX.2.1 h hxT)).eq
-  · have hwc : w ∈ commonFixed T := by
-      refine (Submodule.mem_iInf _).mpr fun t => ?_
-      have := t.2.2 w hw
-      exact LinearMap.mem_ker.mpr (by simp [this])
-    have had := hX.2.2 w hwc
-    have hc : Commute (CliffordAlgebra.ι d.QW w) X := by
-      have := ι_adV hX.1.1 w
-      rw [had, map_zero] at this
+    exact (commute_expA_of_commute (F := F) hXx.symm).eq.symm
+  · have hc : Commute (CliffordAlgebra.ι d.QW w) X := by
+      have := ι_adV hX0 w
+      rw [hXW w hw, map_zero] at this
       exact (sub_eq_zero.mp this.symm).symm
     apply CliffordAlgebra.ι_injective d.QW
     have e : ((g : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) * CliffordAlgebra.ι d.QW w =
         CliffordAlgebra.ι d.QW w * ((g : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) := by
-      rw [hg]; exact (hcomm _ hc).eq.symm
+      rw [hg]; exact (commute_expA_of_commute (F := F) hc).eq.symm
     rw [ι_specP, e, mul_assoc, Units.mul_inv, mul_one]
+
+/-- **`e^X ∈ T_x` for `X ∈ 𝔱⁰` with `e^X ∈ GSpin(W)(F)`** (no smallness;
+`mem_torusOf_of_expA_of_commute`, as `W'_x ⊆ W^{T_x}`). -/
+theorem mem_torusOf_of_expA {x : ↥(GSpin d.QW)} {X : CliffordAlgebra d.QW}
+    (hX : X ∈ d.lieTorus (d.torusOf x)) {g : ↥(GSpin d.QW)}
+    (hg : ((g : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) = expA F X) :
+    g ∈ d.torusOf x :=
+  d.mem_torusOf_of_expA_of_commute hX.1.1 (hX.2.1 x (d.self_mem_torusOf x)).symm
+    (fun w hw => hX.2.2 w ((Submodule.mem_iInf _).mpr fun t =>
+      LinearMap.mem_ker.mpr (by simp [t.2.2 w hw]))) hg
+
+/-- The scalars of a subgroup `T ⊆ GSpin(W)(F)` are its elements that are scalars in `C(W)`. -/
+theorem mem_scalarsIn_iff (T : Subgroup ↥(GSpin d.QW)) (t : ↥T) :
+    t ∈ d.scalarsIn T ↔ (((t : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) ∈
+      Set.range (algebraMap F (CliffordAlgebra d.QW)) := by
+  rw [scalarsIn, Subgroup.mem_subgroupOf, MonoidHom.mem_range]
+  constructor
+  · rintro ⟨c, hc⟩
+    exact ⟨(c : F), by rw [← hc]; rfl⟩
+  · rintro ⟨c, hc⟩
+    have hc0 : c ≠ 0 := by
+      rintro rfl
+      rw [map_zero] at hc
+      exact Units.ne_zero _ hc.symm
+    exact ⟨Units.mk0 c hc0, Subtype.ext (Units.ext hc)⟩
+
+/-- A subgroup of `GSpin(W)(F)` embeds topologically in `C(W)`. -/
+theorem isEmbedding_coe_subgroup_gspin (T : Subgroup ↥(GSpin d.QW)) :
+    Topology.IsEmbedding fun t : ↥T =>
+      (((t : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) :=
+  (isEmbedding_units_val F).comp
+    (Topology.IsEmbedding.subtypeVal.comp Topology.IsEmbedding.subtypeVal)
+
+/-- **A logarithm of an element of `GSpin(W)(F)` near `0` is a scalar plus an element of
+`so(W)` commuting with whatever the element commutes with**: `W ∈ gspin(W) = F·1 ⊕ so(W)`
+(`eventually_mem_gspin_of_expA_mem`, `gspin_eq_span_one_sup_soSub`), and what commutes with `e^W`
+commutes with `W` for `W` small (`exists_nhds_commute_of_commute_expA`). -/
+theorem eventually_exists_sub_algebraMap_mem_soSub :
+    ∀ᶠ W in 𝓝 (0 : CliffordAlgebra d.QW), ∀ g : ↥(GSpin d.QW),
+      ((g : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) = expA F W →
+      ∃ c : F, W - algebraMap F (CliffordAlgebra d.QW) c ∈ soSub d.QW ∧
+        ∀ y : CliffordAlgebra d.QW,
+          Commute y ((g : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) →
+            Commute y (W - algebraMap F (CliffordAlgebra d.QW) c) := by
+  obtain ⟨U₂, hU₂, h₂⟩ := exists_nhds_commute_of_commute_expA F (A := CliffordAlgebra d.QW)
+  filter_upwards [eventually_mem_gspin_of_expA_mem (F := F) d.QW, hU₂] with W hW hWU g hg
+  have hWg : W ∈ (gspin d.QW).toSubmodule := hW g hg
+  rw [gspin_eq_span_one_sup_soSub] at hWg
+  obtain ⟨a, ha, S, hS, hWS⟩ := Submodule.mem_sup.mp hWg
+  obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp ha
+  have hWS' : W - algebraMap F (CliffordAlgebra d.QW) c = S := by
+    rw [← hWS, Algebra.algebraMap_eq_smul_one]; abel
+  refine ⟨c, by rw [hWS']; exact hS, fun y hy => ?_⟩
+  rw [hg] at hy
+  exact (h₂ W hWU y hy).sub_right (Algebra.commutes c y).symm
 
 /-- **`e^X ∈ T_x` for `X ∈ 𝔱⁰` near `0`**: `e^X ∈ GSpin(W)(F)` for `X ∈ so_Cliff(W)` small
 (`MovedPart.exists_nhds_expA_mem_GSpin`), and then `mem_torusOf_of_expA`. -/
@@ -106,24 +154,11 @@ theorem exists_expA_chart_torusOf {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt x) :
   let j : ↥T →* (CliffordAlgebra d.QW)ˣ := (GSpin d.QW).subtype.comp T.subtype
   have hj : Topology.IsEmbedding
       fun t : ↥T => ((j t : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) :=
-    (isEmbedding_units_val F).comp
-      (Topology.IsEmbedding.subtypeVal.comp Topology.IsEmbedding.subtypeVal)
+    d.isEmbedding_coe_subgroup_gspin T
   have hZ : ∀ t : ↥T, t ∈ d.scalarsIn T ↔
       ((j t : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) ∈
-        Set.range (algebraMap F (CliffordAlgebra d.QW)) := by
-    intro t
-    rw [scalarsIn, Subgroup.mem_subgroupOf, MonoidHom.mem_range]
-    constructor
-    · rintro ⟨c, hc⟩
-      exact ⟨(c : F), by
-        change _ = (((t : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)
-        rw [← hc]; rfl⟩
-    · rintro ⟨c, hc⟩
-      have hc0 : c ≠ 0 := by
-        rintro rfl
-        rw [map_zero] at hc
-        exact Units.ne_zero _ hc.symm
-      exact ⟨Units.mk0 c hc0, Subtype.ext (Units.ext hc)⟩
+        Set.range (algebraMap F (CliffordAlgebra d.QW)) :=
+    d.mem_scalarsIn_iff T
   have hscal : ∀ c : F, c ≠ 0 → ∃ t : ↥T,
       ((j t : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) =
         algebraMap F (CliffordAlgebra d.QW) c :=
@@ -136,42 +171,16 @@ theorem exists_expA_chart_torusOf {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt x) :
   have hlog : ∀ᶠ W in 𝓝 (0 : CliffordAlgebra d.QW), ∀ t : ↥T,
       ((j t : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) = expA F W →
       ∃ c : F, W - algebraMap F (CliffordAlgebra d.QW) c ∈ d.lieTorus T := by
-    obtain ⟨U₂, hU₂, h₂⟩ := exists_nhds_commute_of_commute_expA F (A := CliffordAlgebra d.QW)
-    filter_upwards [eventually_mem_gspin_of_expA_mem (F := F) d.QW, hU₂] with W hW hWU t ht
-    have hWg : W ∈ (gspin d.QW).toSubmodule := hW (t : GSpin d.QW) ht
-    rw [gspin_eq_span_one_sup_soSub] at hWg
-    obtain ⟨a, ha, S, hS, hWS⟩ := Submodule.mem_sup.mp hWg
-    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp ha
-    refine ⟨c, ?_⟩
-    have hWS' : W - algebraMap F (CliffordAlgebra d.QW) c = S := by
-      rw [← hWS, Algebra.algebraMap_eq_smul_one]; abel
-    rw [hWS']
-    have hcW : ∀ y : CliffordAlgebra d.QW, Commute y W → Commute y S := by
-      intro y hy
-      rw [← hWS']
-      exact hy.sub_right (Algebra.commutes c y).symm
-    refine ⟨hS, fun t' ht' => ?_, fun w hw => ?_⟩
-    · have h1 : Commute ((((t' : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ)) : CliffordAlgebra d.QW)
-          (expA F W) := by
-        rw [← ht]
-        have := hx.2.1 t' ht' (t : GSpin d.QW) t.2
-        exact congrArg (fun g : GSpin d.QW => ((g : (CliffordAlgebra d.QW)ˣ) :
-          CliffordAlgebra d.QW)) this.eq
-      exact (hcW _ (h₂ W hWU _ h1)).eq
+    filter_upwards [d.eventually_exists_sub_algebraMap_mem_soSub] with W hW t ht
+    obtain ⟨c, hS, hc⟩ := hW t ht
+    refine ⟨c, hS, fun t' ht' => (hc _ ?_).eq, fun w hw => ?_⟩
+    · exact congrArg (fun g : GSpin d.QW => ((g : (CliffordAlgebra d.QW)ˣ) :
+        CliffordAlgebra d.QW)) (hx.2.1 t' ht' (t : GSpin d.QW) t.2).eq
     · have hfix : specP d.QW (t : GSpin d.QW) w = w := by
         have h0 := LinearMap.mem_ker.mp ((Submodule.mem_iInf _).mp hw t)
         simpa [sub_eq_zero] using h0
-      have h1 : Commute (CliffordAlgebra.ι d.QW w) (expA F W) := by
-        rw [← ht]
-        have e := congrArg (CliffordAlgebra.ι d.QW) hfix
-        rw [ι_specP] at e
-        show CliffordAlgebra.ι d.QW w * (((t : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) =
-          (((t : GSpin d.QW) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) * CliffordAlgebra.ι d.QW w
-        conv_lhs => rw [← e]
-        rw [mul_assoc, Units.inv_mul, mul_one]
-      have hc := hcW _ (h₂ W hWU _ h1)
       have e2 := ι_adV hS.1 w
-      rw [hc.eq, sub_self] at e2
+      rw [(hc _ (commute_ι_of_specP_eq _ hfix).symm).eq, sub_self] at e2
       exact CliffordAlgebra.ι_injective d.QW (by rw [e2, map_zero])
   haveI : CompactSpace (d.TorusQuot T) := hx.2.2
   haveI : IsClosed (d.scalarsIn T : Set ↥T) := by

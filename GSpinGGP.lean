@@ -22,6 +22,7 @@ import GSpinGGP.Foundations.ExpLocal
 import GSpinGGP.Foundations.RatioNearOne
 import GSpinGGP.Foundations.FiniteValuesCompact
 import GSpinGGP.Foundations.ExpHaar
+import GSpinGGP.Foundations.ExpHaarConj
 import GSpinGGP.Foundations.ExpGlobal
 import GSpinGGP.Foundations.IntegralImage
 import GSpinGGP.Foundations.MeasureGluing
@@ -376,6 +377,7 @@ import GSpinGGP.TraceFormula.TxEllTorus
 import GSpinGGP.TraceFormula.TxEllRegular
 import GSpinGGP.TraceFormula.CentProdEllRegular
 import GSpinGGP.TraceFormula.CentralizerSymmetry
+import GSpinGGP.TraceFormula.TxConjMeasure
 import GSpinGGP.TraceFormula.GxThetaRead
 import GSpinGGP.Literature.TxHarmonic
 import GSpinGGP.TraceFormula.TxTraceForm

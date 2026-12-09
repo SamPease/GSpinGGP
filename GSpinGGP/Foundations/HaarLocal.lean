@@ -12,6 +12,10 @@ import TauCeti.MeasureTheory.Group.Conjugation
   compact group that agree on the measurable subsets of a neighbourhood of `1` are equal.
 * `Measure.eq_of_isHaarMeasure_of_eq_near_one`: the same, when both agree near `1` with a common
   reference set function (e.g. the `exp`-image measure of a torus).
+* `Measure.map_eq_of_chart_conj`: an automorphism intertwined near `0`, through a local chart
+  carrying a measure `μ` to a Haar measure `μK`, with a `μ`-preserving additive automorphism,
+  preserves `μK`.
+* `mulEquivHaarChar_eq_one_of_map_eq`: an automorphism preserving a Haar measure has modulus `1`.
 * `Measure.measure_eq_card_mul_of_vadd`, `Measure.eq_of_forall_vadd_coset`: two finite measures
   carried by a compact open subgroup `L₀`, with the same mass on `L₀`, and each giving every coset
   inside `L₀` of a basis of open subgroups `Lₙ` the mass of `Lₙ`, are equal.
@@ -57,6 +61,80 @@ theorem eq_of_isHaarMeasure_of_eq_near_one {μ ν : Measure G} [μ.IsHaarMeasure
   exact eq_of_isHaarMeasure_of_eqOn_nhds μ ν (inter_mem hU hU') fun S hS hSU =>
     (hμU S hS (hSU.trans Set.inter_subset_left)).trans
       (hνU S hS (hSU.trans Set.inter_subset_right)).symm
+
+/-- **An automorphism intertwined near `0` with a measure-preserving one by a local chart
+preserves Haar measure.** Let `Φ : V → G` be a chart near `0` (continuous on an open `U ∋ 0`,
+mapping neighbourhoods of `0` to neighbourhoods of `1`) that carries `μ` to the Haar measure `μK`
+on the measurable subsets of `U`. If `φ ∘ Φ = Φ ∘ 𝔸` wherever both sides are defined, with `𝔸`
+preserving `μ`, then `φ` preserves `μK`: `μK ∘ φ⁻¹` and `μK` agree near `1`
+(`eq_of_isHaarMeasure_of_eqOn_nhds`). -/
+theorem map_eq_of_chart_conj {V : Type*} [AddCommGroup V] [TopologicalSpace V]
+    [MeasurableSpace V] [BorelSpace V] (μK : Measure G) [μK.IsHaarMeasure]
+    (μ : Measure V) (φ : G ≃ₜ* G) (Φ : V → G) (U : Set V) (hUo : IsOpen U)
+    (hU0 : (0 : V) ∈ U) (hΦc : ContinuousOn Φ U)
+    (hΦn : ∀ W ∈ 𝓝 (0 : V), Φ '' W ∈ 𝓝 (1 : G))
+    (hμS : ∀ S ⊆ U, MeasurableSet S → μ S = μK (Φ '' S))
+    (𝔸 : V ≃ₜ+ V) (h𝔸 : MeasurePreserving 𝔸 μ μ)
+    (hcomm : ∀ X ∈ U, 𝔸 X ∈ U → φ (Φ X) = Φ (𝔸 X)) : μK.map φ = μK := by
+  -- the neighbourhood on which both `Y` and `𝔸⁻¹ Y` lie in the chart domain
+  set V' : Set V := U ∩ 𝔸.symm ⁻¹' U with hV'
+  have hVo : IsOpen V' := hUo.inter (hUo.preimage 𝔸.symm.continuous)
+  have hV0 : (0 : V) ∈ V' := ⟨hU0, by simpa [map_zero 𝔸.symm] using hU0⟩
+  have : (μK.map φ).IsHaarMeasure := φ.isHaarMeasure_map μK
+  refine (eq_of_isHaarMeasure_of_eqOn_nhds μK (μK.map φ)
+    (hΦn V' (hVo.mem_nhds hV0)) fun B hB hBV => ?_).symm
+  -- `B = Φ '' S` with `S = V' ∩ Φ⁻¹ B` measurable
+  set S : Set V := V' ∩ Φ ⁻¹' B with hS
+  have hSm : MeasurableSet S := by
+    have hc : Continuous (V'.domRestrict Φ) :=
+      (hΦc.mono Set.inter_subset_left).domRestrict
+    have := (hVo.measurableSet).subtype_image (hc.measurable hB)
+    convert this using 1
+    ext X
+    constructor
+    · rintro ⟨hXV, hXB⟩; exact ⟨⟨X, hXV⟩, hXB, rfl⟩
+    · rintro ⟨⟨Y, hY⟩, hYB, rfl⟩; exact ⟨hY, hYB⟩
+  have hBS : B = Φ '' S := by
+    ext q
+    refine ⟨fun hq => ?_, fun ⟨X, hX, hXq⟩ => hXq ▸ hX.2⟩
+    obtain ⟨X, hX, rfl⟩ := hBV hq
+    exact ⟨X, ⟨hX, hq⟩, rfl⟩
+  -- `φ⁻¹ (Φ '' S) = Φ '' (𝔸⁻¹ S)`
+  have hpre : φ ⁻¹' (Φ '' S) = Φ '' (𝔸 ⁻¹' S) := by
+    ext q
+    constructor
+    · rintro ⟨Y, hY, hYq⟩
+      refine ⟨𝔸.symm Y, by simpa using hY, ?_⟩
+      apply φ.injective
+      rw [hcomm _ hY.1.2 (by simpa using hY.1.1), ContinuousAddEquiv.apply_symm_apply, hYq]
+    · rintro ⟨X, hX, rfl⟩
+      have hXU : X ∈ U := by simpa using hX.1.2
+      exact ⟨𝔸 X, hX, (hcomm X hXU hX.1.1).symm⟩
+  have hSU : S ⊆ U := fun X hX => hX.1.1
+  have hTU : 𝔸 ⁻¹' S ⊆ U := fun X hX => by simpa using hX.1.2
+  have hTm : MeasurableSet (𝔸 ⁻¹' S) := h𝔸.measurable hSm
+  rw [Measure.map_apply (f := ⇑φ) (by fun_prop) hB, hBS, hpre, ← hμS _ hTU hTm,
+    ← hμS _ hSU hSm, h𝔸.measure_preimage hSm.nullMeasurableSet]
+
+end MeasureTheory.Measure
+
+namespace MeasureTheory
+
+/-- **An automorphism preserving a Haar measure has modulus `1`** (`mulEquivHaarChar_eq`). -/
+@[to_additive addEquivAddHaarChar_eq_one_of_map_eq
+/-- **An automorphism preserving an additive Haar measure has modulus `1`**
+(`addEquivAddHaarChar_eq`). -/]
+theorem mulEquivHaarChar_eq_one_of_map_eq {H : Type*} [Group H] [TopologicalSpace H]
+    [MeasurableSpace H] [BorelSpace H] [IsTopologicalGroup H] [LocallyCompactSpace H]
+    (μ : Measure H) [μ.IsHaarMeasure] [μ.Regular] {φ : H ≃ₜ* H} (h : μ.map φ = μ) :
+    mulEquivHaarChar φ = 1 := by
+  rw [mulEquivHaarChar_eq μ]
+  rw! [h]
+  exact Measure.haarScalarFactor_self _
+
+end MeasureTheory
+
+namespace MeasureTheory.Measure
 
 section CosetMeasure
 
