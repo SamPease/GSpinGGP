@@ -125,6 +125,8 @@ import GSpinGGP.Foundations.JordanSum
 import GSpinGGP.Foundations.InducedOrbit
 import GSpinGGP.Foundations.NilOrbitConj
 import GSpinGGP.Foundations.SemisimpleRank
+import GSpinGGP.Foundations.SemisimpleSup
+import GSpinGGP.Foundations.CentralizerQuotientCompact
 import GSpinGGP.Foundations.JointCentralizer
 import GSpinGGP.GGP.JointRank
 import GSpinGGP.GGP.LieRank
@@ -369,6 +371,7 @@ import GSpinGGP.TraceFormula.GoodDomainSat
 import GSpinGGP.TraceFormula.TxHarmonic
 import GSpinGGP.TraceFormula.TxMeasure
 import GSpinGGP.TraceFormula.TxEllTorus
+import GSpinGGP.TraceFormula.TxEllRegular
 import GSpinGGP.Literature.TxHarmonic
 import GSpinGGP.TraceFormula.TxTraceForm
 import GSpinGGP.TraceFormula.EllipticSemisimple

@@ -3,6 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import Mathlib.LinearAlgebra.Semisimple
+import GSpinGGP.Foundations.SemisimpleSup
 import GSpinGGP.Foundations.SemisimpleRank
 import GSpinGGP.Literature.NilpotentOrbits
 
@@ -119,39 +120,6 @@ end LowerBound
 
 
 variable {K : Type*} [Field K] [Invertible (2 : K)] [CharZero K]
-
-/-- An endomorphism that is semisimple on two invariant subspaces whose join is `⊤` is
-semisimple. -/
-private theorem isSemisimple_of_sup_eq_top {K : Type*} [Field K] {V : Type*} [AddCommGroup V]
-    [Module K V] {f : Module.End K V} {P P' : Submodule K V}
-    (hP : ∀ x ∈ P, f x ∈ P) (hP' : ∀ x ∈ P', f x ∈ P')
-    (htop : P ⊔ P' = ⊤) (hfP : Module.End.IsSemisimple (f.restrict hP))
-    (hfP' : Module.End.IsSemisimple (f.restrict hP')) : f.IsSemisimple := by
-  open Polynomial in
-  have hPi : P ∈ Module.End.invtSubmodule ((Algebra.lsmul K K V) f) :=
-    (Module.End.mem_invtSubmodule _).mpr hP
-  have hP'i : P' ∈ Module.End.invtSubmodule ((Algebra.lsmul K K V) f) :=
-    (Module.End.mem_invtSubmodule _).mpr hP'
-  have : IsSemisimpleModule K[X] (Module.AEval K (↥P)
-      (LinearMap.restrict ((Algebra.lsmul K K V) f) hPi)) := hfP
-  have : IsSemisimpleModule K[X] (Module.AEval K (↥P')
-      (LinearMap.restrict ((Algebra.lsmul K K V) f) hP'i)) := hfP'
-  have h1 : IsSemisimpleModule K[X] (Module.AEval.mapSubmodule K V f ⟨P, hPi⟩) :=
-    IsSemisimpleModule.congr (Module.AEval.restrict_equiv_mapSubmodule f P hPi).symm
-  have h2 : IsSemisimpleModule K[X] (Module.AEval.mapSubmodule K V f ⟨P', hP'i⟩) :=
-    IsSemisimpleModule.congr (Module.AEval.restrict_equiv_mapSubmodule f P' hP'i).symm
-  have hsup : IsSemisimpleModule K[X]
-      ↥(Module.AEval.mapSubmodule K V f ⟨P, hPi⟩ ⊔ Module.AEval.mapSubmodule K V f ⟨P', hP'i⟩) :=
-    IsSemisimpleModule.sup h1 h2
-  have heq : Module.AEval.mapSubmodule K V f ⟨P, hPi⟩ ⊔
-      Module.AEval.mapSubmodule K V f ⟨P', hP'i⟩ = ⊤ := by
-    rw [← map_sup]
-    have : (⟨P, hPi⟩ ⊔ ⟨P', hP'i⟩ : Module.End.invtSubmodule ((Algebra.lsmul K K V) f)) = ⊤ :=
-      Subtype.ext htop
-    rw [this, map_top]
-  rw [heq] at hsup
-  exact IsSemisimpleModule.congr (M := ↥(⊤ : Submodule K[X] (Module.AEval' f)))
-    Submodule.topEquiv.symm
 
 /-- An endomorphism whose square is a nonzero scalar is semisimple in characteristic `≠ 2`
 (`X² − d` is separable). -/
@@ -289,7 +257,7 @@ theorem exists_isSemisimple_skew_finrank_soCent_le (n : ℕ) : ∀ {V : Type u} 
     ring_nf
   have hres : Z.restrict hXU' = Z' := LinearMap.ext fun x => Subtype.ext (hZP' x)
   have hZss : Z.IsSemisimple := by
-    refine isSemisimple_of_sup_eq_top hXU hXU' hcompl.sup_eq_top ?_ ?_
+    refine Module.End.isSemisimple_of_sup_eq_top hXU hXU' hcompl.sup_eq_top ?_ ?_
     · refine isSemisimple_of_sq_eq_smul (mul_ne_zero (pow_ne_zero 2 hc0) hκ) fun v => ?_
       exact Subtype.ext (hZZ v.val v.property)
     · rw [hres]
