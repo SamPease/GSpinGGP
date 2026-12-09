@@ -178,6 +178,8 @@ import GSpinGGP.TraceFormula.SOLieThetaW
 import GSpinGGP.TraceFormula.LuoJHatExists
 import GSpinGGP.TraceFormula.GGPLuoBridge
 import GSpinGGP.TraceFormula.LuoToGGPBridge
+import GSpinGGP.TraceFormula.SOLieConvergent
+import GSpinGGP.TraceFormula.SOLieThetaF
 import GSpinGGP.TraceFormula.SOLieFacts
 import GSpinGGP.TraceFormula.LuoTransfer
 import GSpinGGP.TraceFormula.LuoGamma
