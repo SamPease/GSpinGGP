@@ -280,8 +280,8 @@ Sources (printed page numbers).
 * W1 §7.8, p. 1218 (the group): "D'après la proposition 7.3, cette expression est absolument
   convergente."
 * **Stated without proof in its source**: §7.9 asserts the convergence on the Lie algebra by
-  analogy with Prop 7.3; no Lie-algebra version of Prop 7.3 or of its proof (§§7.4–7.7, written
-  for the group) is printed.
+  analogy with Prop 7.3, whose proof (§§7.4–7.7) is written for the group; §7.9 writes no proof of
+  the Lie-algebra version.
 * Only local integrability is asserted here.  Absolute convergence of the integral over `𝔱(F)`
   gives integrability, hence local integrability, of the integrand.  (On the group, `T(F)` is
   compact, `A_T = 1`, so local integrability and integrability coincide; `𝔱(F)` is not compact,
@@ -297,7 +297,7 @@ not formalized.  The steps, as for `waldspurger2010_thm_7_9`:
 2. BP Thm 5.5.2(ii), p. 117, for `G = SO(V)`: "`J^A(f, f') = ∫_{Γ(g)} D^G(X)^{1/2} θ_f(X)
    J_G(X, f') dX`" for `f ∈ S_scusp(g(F))`, `f' ∈ S(g(F))`, "the integral above being absolutely
    convergent", with `J^A(f, f') = ∫_{A_G(F)\G(F)} ∫_{g(F)} f(x⁻¹Xx) f'(X) dX dx` (Thm 5.5.2(i)
-   and BP §5.5, pp. 116–117).  **Announced without proof in its source**: "The proof of these two
+   and BP §5.5, pp. 115–117).  **Announced without proof in its source**: "The proof of these two
    theorems will appear elsewhere" (p. 116).  Here `A_G = 1`, because `V` is not a hyperbolic
    plane (`hV2`): `SO(V)` is semisimple for `dim V ≥ 3`, an anisotropic torus for an anisotropic
    plane, trivial for a line.  BP's `θ_f` (§5.2, p. 109) is W1's (BP follows W1, p. 107).
@@ -319,7 +319,8 @@ Steps 4–6 are identifications.
 
 **Identifications of the objects** (as for `waldspurger2010_thm_7_9`).
 * `F`: W1 §1.1, p. 1184: "un corps local non archimédien de caractéristique nulle", no condition
-  on the residue characteristic (`PAdicField`, any `p`, as for `waldspurger2010_thm_7_9`).
+  on the residue characteristic (`PAdicField`); the case `p = 2` was not checked separately
+  against W1's arguments, as for `waldspurger2010_thm_7_9`.
 * `L : LuoDatum F` is W1's `V = W ⊕ D ⊕ Z` of §7.2 (p. 1212), `H = SO(W)`, `G = SO(V)`, with the
   form `⟨X, Y⟩ = ½ trace(XY)` (§7.1, p. 1211).  `hV` repeats `LuoDatum.isNondeg_QV`.
 * `θ` with `IsLieQuasiCharacter L.SOW L.soW L.bW ψ`: W1 §4.2, p. 1194, with the existence caveat
@@ -334,7 +335,9 @@ Steps 4–6 are identifications.
   (pp. 1213–1214) at `Y ∈ 𝔱_♮(F)` (§7.9); `weylDiscLie` is `D^H`; `deltaW` is `Δ`.
 * Measurability, part of `LocallyIntegrable`, is the Lie analogue of Prop 7.3 (i) (`c_θ`, `c_f`
   locally constant on `𝔱_♮(F)`).  The pieces chosen in the definitions are pinned where they
-  matter: when `𝔱 ≠ 0`, neither `W` nor `V` is a hyperbolic plane, the regular germs are unique
+  matter: when `𝔱 ≠ 0`, neither `W` nor `V` is a hyperbolic plane (for `V`: then `dim W = 1` and
+  `𝔥 = 0`; for `W`: a nonzero `Y ∈ 𝔥` has `T_Y = SO(W) ≅ G_m`, not compact, so `T = 1`; argued, not
+  formalized), the regular germs are unique
   (`germLie_unique_SO`), and the orbits `orbitH`, `orbitG` are unique since `T_Y` is commutative;
   when `𝔱 = 0`, the domain is a point and the statement is empty.
 

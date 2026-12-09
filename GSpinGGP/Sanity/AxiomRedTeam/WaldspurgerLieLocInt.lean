@@ -18,9 +18,10 @@ import GSpinGGP.TraceFormula.SOLieCThetaTensor
 * **Junk values (V).**  For `f = 0` and every `τ` representing the zero orbital pairing, and for
   `θ = 0` and every `τ`, the integrand is `0`, so the conclusion holds without the axiom
   (`locallyIntegrable_geomIntegrand_f_zero`, `locallyIntegrable_geomIntegrand_theta_zero`; they
-  use `germLie_unique_SO` through `germLie_unique_SOV_of_not_isHypPlane` and
-  `germLie_unique_SOW_of_not_isHypPlane`).  For `f = 0`, `τ` vanishes on `so(V)_reg(F)`
-  (`eq_zero_of_isThetaFW1_zero`), so it has the zero local expansion at every semisimple point
+  use the axioms `germLie_unique_SO` (through `germLie_unique_SOV_of_not_isHypPlane` and
+  `germLie_unique_SOW_of_not_isHypPlane`), `exists_isSelfDual` and
+  `hc_exists_isOrbitMeasure_isJHat`, not `waldspurger2010_7_9_locallyIntegrable`).
+  For `f = 0`, `τ` vanishes on `so(V)_reg(F)` (`eq_zero_of_isThetaFW1_zero`), so it has the zero local expansion at every semisimple point
   (`hasGermExpansionLie_soV_zero`), and the chosen germ is `0` by uniqueness.  The hypotheses are
   satisfiable (`isVeryCuspidal_zero`, `isThetaFW1_zero`, `isLieQuasiCharacter_zero_soW`).  These
   two theorems assume that `W` is not a hyperbolic plane either; that case is not covered here
