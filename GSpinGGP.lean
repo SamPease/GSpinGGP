@@ -275,7 +275,9 @@ import GSpinGGP.TraceFormula.W1KappaDecomp
 import GSpinGGP.Literature.Parabolic
 import GSpinGGP.Literature.Tits
 import GSpinGGP.Literature.WaldspurgerXi
+import GSpinGGP.Literature.HarishChandraXi
 import GSpinGGP.TraceFormula.XiIntegrable
+import GSpinGGP.TraceFormula.XiG
 import GSpinGGP.TraceFormula.InvariantSets
 import GSpinGGP.GGP.Triple
 import GSpinGGP.GGP.CentralAtom
@@ -334,6 +336,8 @@ import GSpinGGP.GGP.LatticeK
 import GSpinGGP.GGP.SpecialLattice
 import GSpinGGP.Literature.SpecialKIwasawa
 import GSpinGGP.GGP.SpecialK
+import GSpinGGP.GGP.FlagRefinement
+import GSpinGGP.GGP.LeviIwasawa
 import GSpinGGP.GGP.SpecialStabSO
 import GSpinGGP.GGP.SpecialLatticeMax
 import GSpinGGP.GGP.WtSpan

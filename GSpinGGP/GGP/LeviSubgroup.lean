@@ -773,6 +773,10 @@ theorem isLevi : d.IsLevi L.FW L.FV L.M where
       exact Set.mem_mul.2 ⟨⟨m, d.flagLeviG_le_whittB L.hsW L.hsV hm⟩, hm,
         ⟨u, d.whittU_le_whittB _ _ hu⟩, hu, Subtype.ext he.symm⟩
 
+/-- `L.M` is locally compact (closed subgroup of the locally compact group `G(F)`). -/
+instance locallyCompactSpace_M : LocallyCompactSpace ↥L.M :=
+  L.isLevi.isClosed.locallyCompactSpace
+
 /-- **The opposite datum**: the opposite flags (`IsFlagSplitting.oppFlag`) with the same bases and
 the negated weights.  Its parabolic is the opposite parabolic `P̄ = M Ū` (`opp_M`). -/
 def opp : d.FlagLeviDatum where
