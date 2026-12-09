@@ -23,15 +23,19 @@ the points `y = centProd (g', s₁, s₂)` with `g'` regular in `G'_x` and `s₁
 `θ^{G'_x} = thetaF (d.restrictFix x hx)`.
 
 **What is identified, and how** (not formalized; this is the definition, the identification is
-the reason for it).  As `sᵢ` is elliptic regular in `T_x`, `A_{(T_x)_{sᵢ}} = A_{T_x} = G_m`, so
+the reason for it).  The identification is claimed at read points `y` **regular in `G`**, e.g. the
+read points of a `G`-good neighbourhood `Ω_x` of `diag x`, where `G_y = (G_x)_y` (BP, proof of
+Lemma 11.1.1, pp. 236–237); at other read points `gxThetaRead` is just the formula below.
+As `sᵢ` is elliptic regular in `T_x`, `A_{(T_x)_{sᵢ}} = A_{T_x} = G_m`, so
 `M(y) = centProd (M(g') × T_x × T_x)`, `a_{G_x} − a_{M(y)} = a_{G'_x} − a_{M(g')}` and the weight
 `v_{M(y)}` of `G_x` is the weight `v_{M(g')}` of `G'_x` (the parabolic subgroups of `G_x` containing
 `M(y)` are the images of `P' × T_x × T_x`).  `D^{G_x}(y) = D^{G'_x}(g') D^{T_x}(s₁) D^{T_x}(s₂)` and
 the factors `D^{±1/2}` cancel between `D^{G_x}(y)^{−1/2}` and `J`.  `G_{x,y}` is the image of
 `(G'_x)_{g'} × (T_x)_{s₁} × (T_x)_{s₂}`: the preimage of `G_{x,y}` in the product is connected
-(`G_{x,y}` is a torus, `G_y` being one as `G_der` is simply connected, and the kernel is a split
-torus), and contains that product with finite index (a `q` with `q⁻¹ (g', s₁, s₂) q` in the
-kernel coset moves `(g', s₁, s₂)` by an element of order `2`, comparing similitude norms).  So
+(`G_{x,y} = G_y` is a torus, as `y` is regular in `G` and `G_der` is simply connected, and the
+kernel is a split torus), and contains that product with finite index (a `q` with
+`q⁻¹ (g', s₁, s₂) q` in the kernel coset moves `(g', s₁, s₂)` by an element of order `2`,
+comparing similitude norms).  So
 `ν(G_{x,y})⁻¹ ∫_{G_{x,y}(F)\G_x(F)}` splits as the `G'_x` integral of `θ^{G'_x}` times the two
 `T_x` integrals over `(T_x)_{sᵢ}(F)\T_x(F)`, and each of those is the integral over `T_x(F)/F^×` for
 `dt / d_c a` (`txThetaEll`: `(T_x)_{sᵢ}(F)/F^×` has mass `1` for `d_c t / d_c a`).  The Haar
@@ -131,6 +135,7 @@ def gxThetaRead (φ : ↥d.G → ℂ) (y : ↥d.G) : ℂ :=
 
 variable {d hx}
 
+/-- `gxThetaRead φ` vanishes off the read points. -/
 theorem gxThetaRead_of_not_isReadPoint (φ : ↥d.G → ℂ) {y : ↥d.G} (hy : ¬ d.IsReadPoint hx y) :
     d.gxThetaRead hx φ y = 0 := by
   rw [gxThetaRead, dite_eq_right hy]
@@ -217,6 +222,7 @@ theorem gxThetaRead_centProd (φ : ↥d.G → ℂ)
     ⟨n, (d.restrictFix x hx).scalarPair_mem_AG c₁ c₂⟩ q.1).symm
 
 omit [IsUltrametricDist F] in
+/-- `txOrbitFn` commutes with multiplication by a constant on the left. -/
 theorem txOrbitFn_const_mul (c : ℂ) (f : ↥(d.torusOf x) → ℂ) (s : ↥(d.torusOf x))
     (q : d.TorusQuot (d.torusOf x)) :
     d.txOrbitFn x (fun a => c * f a) s q = c * d.txOrbitFn x f s q := by
@@ -224,6 +230,7 @@ theorem txOrbitFn_const_mul (c : ℂ) (f : ↥(d.torusOf x) → ℂ) (s : ↥(d.
   | H y => rfl
 
 omit [IsUltrametricDist F] in
+/-- `txOrbitFn` commutes with multiplication by a constant on the right. -/
 theorem txOrbitFn_mul_const (c : ℂ) (f : ↥(d.torusOf x) → ℂ) (s : ↥(d.torusOf x))
     (q : d.TorusQuot (d.torusOf x)) :
     d.txOrbitFn x (fun a => f a * c) s q = d.txOrbitFn x f s q * c := by
