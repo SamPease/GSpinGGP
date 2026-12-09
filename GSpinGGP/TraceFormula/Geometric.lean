@@ -297,6 +297,35 @@ theorem germ_eq_zero_of_eqOn_zero_of_mem {Ω : Set ↥d.G} (hΩ : IsOpen Ω) {θ
     rfl
   · exact germ_of_not_mem hO
 
+/-- **Germs are local and linear**: if `θ = ∑_{i ∈ s} a_i θ_i` on the regular elements of an open
+`Ω ∋ x`, `x` semisimple, and `θ`, `θ_i` have local expansions at `x`, then
+`c_{θ,O}(x) = ∑ a_i c_{θ_i,O}(x)` (`germ_eq_zero_of_eqOn_zero_of_mem`, `germ_add`, `germ_smul`,
+`germ_finset_sum`). -/
+theorem germ_eq_sum_of_eqOn {ι : Type*} (s : Finset ι) {θ : ↥d.G → ℂ} {θ' : ι → ↥d.G → ℂ}
+    (a : ι → ℂ) {x : ↥d.G} (hx : IsSS F ((x : d.ambientˣ) : d.ambient))
+    (hθ : ∃ c, HasGermExpansion d.G d.lie d.bilin ψ θ x c)
+    (hθ' : ∀ i ∈ s, ∃ c, HasGermExpansion d.G d.lie d.bilin ψ (θ' i) x c)
+    {Ω : Set ↥d.G} (hΩ : IsOpen Ω) (hxΩ : x ∈ Ω)
+    (heq : Set.EqOn θ (∑ i ∈ s, a i • θ' i) (Ω ∩ regularSet d.G d.lie))
+    (O : NilOrbit (grpCentralizer d.G x) (lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient))) :
+    germ d.G d.lie d.bilin ψ θ x O = ∑ i ∈ s, a i * germ d.G d.lie d.bilin ψ (θ' i) x O := by
+  by_cases hO : O ∈ NilReg (grpCentralizer d.G x)
+      (lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient))
+  · have hsm : ∀ i ∈ s, ∃ c, HasGermExpansion d.G d.lie d.bilin ψ (a i • θ' i) x c :=
+      fun i hi => by
+        obtain ⟨c, hc⟩ := hθ' i hi
+        exact ⟨_, hasGermExpansion_smul d ψ (a i) hc⟩
+    obtain ⟨cS, hS⟩ := exists_hasGermExpansion_finset_sum d ψ s _ hsm
+    obtain ⟨c, hc⟩ := hθ
+    have hsplit : θ = (θ + (-1 : ℂ) • ∑ i ∈ s, a i • θ' i) + ∑ i ∈ s, a i • θ' i := by
+      ext g; simp
+    have h0 : germ d.G d.lie d.bilin ψ (θ + (-1 : ℂ) • ∑ i ∈ s, a i • θ' i) x O = 0 :=
+      germ_eq_zero_of_eqOn_zero_of_mem ψ d hΩ (fun g hg => by simp [heq hg]) hxΩ hx O
+    rw [hsplit, germ_add d ψ hx ⟨_, hasGermExpansion_add d ψ hc (hasGermExpansion_smul d ψ _ hS)⟩
+      ⟨_, hS⟩ hO, h0, zero_add, germ_finset_sum d ψ s _ hx hsm hO]
+    exact Finset.sum_congr rfl fun i hi => germ_smul d ψ hx (a i) (hθ' i hi) hO
+  · simp [germ_of_not_mem hO]
+
 /-- **A torus of `Γ(G,H)` is compact modulo `A_G(F)` in `G(F)`**: for `T = T_x`, `x ∈ Γ(G,H)`
 (`T(F)/A_{G,H}(F)` compact, part of `IsGammaElt`), there is a compact `K ⊆ G(F)` with
 `diag(T(F)) ⊆ A_G(F) · K` (the image of `T(F)/A_{G,H}(F)` in `G(F)/A_G(F)` is compact, and compact

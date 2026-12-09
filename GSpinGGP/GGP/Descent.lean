@@ -3,6 +3,7 @@ import GSpinGGP.GGP.Triple
 import GSpinGGP.GGP.Centralizers
 import GSpinGGP.GGP.Germs
 import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
+import TauCeti.LinearAlgebra.CliffordAlgebra.ScalarTrace.Basic
 
 /-!
 # Descent data: `𝔤⁰`, the special orthogonal quotient, and semisimple descent
@@ -64,6 +65,14 @@ def soSub [Module.Finite K V] (Q : QuadraticForm K V) : LieSubalgebra K (Cliffor
 
 theorem mem_soSub [Module.Finite K V] {Q : QuadraticForm K V} {X : CliffordAlgebra Q} :
     X ∈ soSub Q ↔ X ∈ gspin Q ∧ cliffTrace Q X = 0 := Iff.rfl
+
+/-- The scalar trace vanishes on `so(V)` (its elements have traceless left multiplication,
+`scalarTrace_eq_inv_two_pow_mul_trace_mulLeft`). -/
+theorem scalarTrace_eq_zero_of_mem_soSub [Module.Finite K V] {Q : QuadraticForm K V}
+    {X : CliffordAlgebra Q} (hX : X ∈ soSub Q) : scalarTrace Q X = 0 := by
+  rw [scalarTrace_eq_inv_two_pow_mul_trace_mulLeft]
+  have h : LinearMap.trace K _ (LinearMap.mulLeft K X) = 0 := hX.2
+  rw [h, mul_zero]
 
 /-- The commutators `[ι a, ι b] = ι a ι b − ι b ι a` lie in `so(V)`. -/
 theorem commutator_ι_mem_soSub [Module.Finite K V] (Q : QuadraticForm K V) (a b : V) :

@@ -25,8 +25,9 @@ amounts to: the descended family is, at the level of `m'_{geom,s}`, a finite lin
 fixed quasi-characters of `d'`.  That statement is the hypothesis `DescentMGeomSplit` below; it is
 not proved here.
 
-* `mGeomS_eq_sum_of_germ_eq`: if the germs of `θ` at the points of `Γ(G,H)` are a finite linear
-  combination of those of quasi-characters `θ_i`, then so is `m_{geom,s}(θ)`, `s > 0`.
+* `mGeomS_eq_sum_of_germ_eq_rep`: if the germs of `θ` at the points of `Γ(G,H)` (with the chosen
+  representative torus) are a finite linear combination of those of quasi-characters `θ_i`, then so
+  is `m_{geom,s}(θ)`, `s > 0`.
 * `IsDescentDomain`: the clauses of `exists_descentDomain`, as one predicate
   (`exists_isDescentDomain`).
 * `DescentMGeomSplit`: for all sufficiently small descent domains, the functions `θ'_b`,
@@ -93,38 +94,41 @@ variable (ψ : NontrivialAddChar F) (d : GGPData F)
 
 /-! ## 1. Linear combinations of germs -/
 
-/-- **`m_{geom,s}` of a germ-wise linear combination**: if at every `t ∈ Γ(G,H)` the germ
-`c_{θ,O_t}(t)` is `∑_i a_i c_{θ_i,O_t}(t)` for quasi-characters `θ_i ∈ QC(G, χ_i)`, then
-`m_{geom,s}(θ) = ∑_i a_i m_{geom,s}(θ_i)` for `s > 0` (the integrands agree pointwise and each
-`θ_i` has integrable integrands, `isTorusIntegrable_of_mem_QC`).  `θ` itself need not be a
+/-- **`m_{geom,s}` of a germ-wise linear combination**: if at every `t ∈ Γ(G,H)` whose torus is
+the chosen representative of its class the germ `c_{θ,O_t}(t)` is `∑_i a_i c_{θ_i,O_t}(t)` for
+quasi-characters `θ_i ∈ QC(G, χ_i)`, then `m_{geom,s}(θ) = ∑_i a_i m_{geom,s}(θ_i)` for `s > 0`
+(only these points enter `m_{geom,s}`; the integrands agree pointwise and each `θ_i` has
+integrable integrands, `isTorusIntegrable_of_mem_QC`).  `θ` itself need not be a
 quasi-character. -/
-theorem mGeomS_eq_sum_of_germ_eq {ι : Type*} [Fintype ι] {θ : ↥d.G → ℂ}
+theorem mGeomS_eq_sum_of_germ_eq_rep {ι : Type*} [Fintype ι] {θ : ↥d.G → ℂ}
     {χ : ι → CentralCharOn d} {θ' : ι → ↥d.G → ℂ} (hθ' : ∀ i, θ' i ∈ QC d (χ i)) (a : ι → ℂ)
-    (h : ∀ t : ↥(GSpin d.QW), d.IsGammaElt t →
+    (h : ∀ (c : GammaClass d) (t : ↥(GSpin d.QW)), d.IsGammaElt t →
+      d.torusOf t = (Quot.out c).1 →
       germ d.G d.lie d.bilin ψ θ (d.diag t) (orbitChoice d t) =
         ∑ i, a i * germ d.G d.lie d.bilin ψ (θ' i) (d.diag t) (orbitChoice d t))
     {s : ℝ} (hs : 0 < s) :
     mGeomS ψ d θ s = ∑ i, a i * mGeomS ψ d (θ' i) s := by
-  have hpt : ∀ (T : Subgroup ↥(GSpin d.QW)) (t : ↥(GSpin d.QW)),
-      gammaIntegrand ψ d θ T s t = ∑ i, a i * gammaIntegrand ψ d (θ' i) T s t := by
-    intro T t
+  have hpt : ∀ (c : GammaClass d) (t : ↥(GSpin d.QW)),
+      gammaIntegrand ψ d θ (Quot.out c).1 s t =
+        ∑ i, a i * gammaIntegrand ψ d (θ' i) (Quot.out c).1 s t := by
+    intro c t
     unfold gammaIntegrand
     split_ifs with ht
-    · rw [h t ht.1, Finset.mul_sum, Finset.sum_mul]
+    · rw [h c t ht.1 ht.2, Finset.mul_sum, Finset.sum_mul]
       refine Finset.sum_congr rfl fun i _ => ?_
       ring
     · simp
-  have hT : ∀ T : Subgroup ↥(GSpin d.QW),
-      torusIntegral ψ d θ T s = ∑ i, a i * torusIntegral ψ d (θ' i) T s := by
-    intro T
+  have hT : ∀ c : GammaClass d, torusIntegral ψ d θ (Quot.out c).1 s =
+      ∑ i, a i * torusIntegral ψ d (θ' i) (Quot.out c).1 s := by
+    intro c
     unfold torusIntegral
-    let _ : MeasurableSpace (d.TorusQuot T) := borel _
-    have _ : BorelSpace (d.TorusQuot T) := ⟨rfl⟩
-    simp only [hpt T]
+    let _ : MeasurableSpace (d.TorusQuot (Quot.out c).1) := borel _
+    have _ : BorelSpace (d.TorusQuot (Quot.out c).1) := ⟨rfl⟩
+    simp only [hpt c]
     rw [integral_finsetSum]
     · simp only [integral_const_mul]
     · intro i _
-      exact (isTorusIntegrable_of_mem_QC ψ d (hθ' i) T hs).const_mul (a i)
+      exact (isTorusIntegrable_of_mem_QC ψ d (hθ' i) _ hs).const_mul (a i)
   have := finite_gammaClass d
   let _ : Fintype (GammaClass d) := Fintype.ofFinite _
   unfold mGeomS
@@ -208,8 +212,8 @@ every `θ ∈ QC(G, χ⁻¹)` vanishing on regular elements off `Ω` and every c
 `T_x` meeting `U`, there are finitely many `θ'_i ∈ QC(G'_x, χ'_i)` and functions `a_i` on `S/A` with
 `b ↦ w_S(b) a_i(b)` integrable (`w_S(b) = 1_{U ∩ S_♮}(b) D^G(b)^{1/2}`) and
 `m'_{geom,s}(θ'_b) = ∑_i a_i(b) m'_{geom,s}(θ'_i)` for `b ∈ U ∩ S_♮` and `s > 0`, where
-`θ'_b = 1_{ω'} θ(fixEmbed(·) · diag b)`.  By `mGeomS_eq_sum_of_germ_eq` it suffices that the germs
-of `θ'_b` at the points of `Γ(G'_x, H'_x)` be the same combination of those of the `θ'_i`. -/
+`θ'_b = 1_{ω'} θ(fixEmbed(·) · diag b)`.  By `mGeomS_eq_sum_of_germ_eq_rep` it suffices that the
+germs of `θ'_b` at the points of `Γ(G'_x, H'_x)` be the same combination of those of the `θ'_i`. -/
 def DescentMGeomSplit (χ : CentralCharOn d) : Prop :=
   IsSS F (((x : (CliffordAlgebra d.QW)ˣ)) : CliffordAlgebra d.QW) →
   ∃ N ∈ 𝓝 x, ∃ N' ∈ 𝓝 (1 : ↥(d.restrictFix x hx).G),
