@@ -269,11 +269,7 @@ theorem toGbarU_inr (b : GSpin d.QV) : d.toGbarU (d.inr b) = d.luoOf.inrU (d.spe
 /-- **`P(H) ⊆ H̄`**: `h = (a, a)(1, n)` with `n ∈ N`, and `P(n) ∈ N` (Luo's). -/
 theorem toGbarU_mem_HbarU {g : ↥d.G} (hg : g ∈ d.H) : d.toGbarU g ∈ d.luoOf.HbarU := by
   have hn : d.nPart g ∈ d.N := hg
-  have e : g = d.diag (d.fst g) * d.inr (d.nPart g) := by
-    apply d.G_ext
-    · exact ((map_mul d.fst _ _).trans (mul_one _)).symm
-    · exact ((map_mul d.snd _ _).trans (mul_inv_cancel_left _ _)).symm
-  rw [e, map_mul]
+  rw [← d.diag_fst_mul_inr_nPart g, map_mul]
   refine d.luoOf.HbarU.mul_mem ?_ ?_
   · rw [← MonoidHom.comp_apply, toGbarU_comp_diag, MonoidHom.comp_apply]
     exact Subgroup.subset_closure (Or.inl ⟨_, d.specPU_mem_SOu _, rfl⟩)

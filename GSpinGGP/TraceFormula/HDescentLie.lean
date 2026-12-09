@@ -39,23 +39,6 @@ section Local
 
 variable {F : Type} [NontriviallyNormedField F] [LocalField F] (d : GGPData F)
 
-/-- The image of `X ∈ gspin(W)` in `C(V)` preserves the flag `Z_•` (it kills `Z = Wᗮ`). -/
-private theorem map_inl_mem_flagStabLie {X : CliffordAlgebra d.QW} (hX : X ∈ gspin d.QW) :
-    CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ) X ∈ flagStabLie d.QV d.flag := by
-  rw [mem_flagStabLie_iff_sub]
-  refine ⟨map_mem_gspin_of_isNondeg _ d.nondeg hX, fun i v hv => ?_⟩
-  have hv1 : v.1 = 0 := (d.span_flag_le _ hv).1
-  have hu : ∀ w', QuadraticMap.polar d.QV (QuadraticMap.Isometry.inl d.QW d.QZ w') v = 0 := by
-    intro w'
-    obtain ⟨v1, v2⟩ := v
-    simp only at hv1
-    subst hv1
-    simp
-  have := adV_map_apply (QuadraticMap.Isometry.inl d.QW d.QZ) hX 0 hu
-  rw [map_zero, zero_add, map_zero, map_zero] at this
-  rw [this]
-  exact zero_mem _
-
 /-- The scalar `(t, t)` of `A_{G,H}(F)` is central in `C(W) × C(V)`. -/
 theorem diag_scalarGSpin_commute (t : Fˣ) (a : d.ambient) :
     (((d.diag (scalarGSpin d.QW t) : ↥d.G) : d.ambientˣ) : d.ambient) * a =
@@ -160,6 +143,12 @@ theorem mem_lieHZero {X : d.ambient} : X ∈ d.lieHZero ↔ X ∈ d.lieH0 := Iff
 /-- `𝔥⁰ ⊆ 𝔤`. -/
 theorem lieHZero_le_lie : d.lieHZero ≤ d.lie :=
   fun X hX => d.lie0_le_lie (d.lieH0_le_lie0 (show X ∈ d.lieH0 from hX))
+
+/-- `𝔥⁰ = 𝔥 ∩ 𝔤⁰`. -/
+theorem lieHZero_eq_lieH_inf_lieZero : d.lieHZero = d.lieH ⊓ d.lieZero := by
+  ext X
+  rw [LieSubalgebra.mem_inf]
+  exact ⟨fun hX => ⟨⟨d.lie0_le_lie hX.1, hX.2⟩, hX.1⟩, fun hX => ⟨hX.2, hX.1.2⟩⟩
 
 /-- **`𝔥⁰` is `Ad(H(F))`-stable.**  For `h = diag(a) · (1, n)` (`a = h_W`, `n ∈ N`):
 `(Ad h X)_V − φ (Ad h X)_W = Ad(incl a) (Ad n X_V − φ X_W)` and

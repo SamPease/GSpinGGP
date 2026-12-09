@@ -2,7 +2,8 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import GSpinGGP.GGP.FixMulTorus
+import GSpinGGP.GGP.SemisimpleNbhd
+import GSpinGGP.GGP.TorusEmbed
 
 /-!
 # The centralizer of `diag x` as a product
@@ -129,25 +130,6 @@ theorem grpCentralizer_diag_eq_map_range_centProd
     exact ⟨g'.property, Subgroup.mem_centralizer_singleton_iff.mpr
       (congrArg Subtype.val (Subgroup.mem_centralizer_singleton_iff.mp hg'))⟩
 
-/-- `μ_V(GSpin(V'_x)) ∩ incl(T_x)` is the scalars: an element of `μ_V(GSpin(V'_x))` that
-fixes `V'_x` pointwise comes from a scalar (`ker_specP`). -/
-theorem exists_eq_scalarGSpin_of_fixMapV_fixes (b : ↥(GSpin (d.restrictFix x hx).QV))
-    (h : ∀ v, specP d.QV (GSpin.map (d.fixIsoV hx) (d.restrictFix x hx).nondeg_QV b)
-      (d.fixIsoV hx v) = d.fixIsoV hx v) :
-    ∃ c : Fˣ, b = scalarGSpin _ c := by
-  have h1 : specP _ b = 1 := by
-    refine LinearEquiv.ext fun v => ?_
-    have hinj : Function.Injective (d.fixIsoV hx) := fun v₁ v₂ hv =>
-      Prod.ext (d.fixIsoW_injective x (congrArg Prod.fst hv)) (by simpa using congrArg Prod.snd hv)
-    apply hinj
-    have := h v
-    rw [specP_map_apply] at this
-    exact this
-  have hk : b ∈ (specP _).ker := h1
-  rw [ker_specP (d.restrictFix x hx).nondeg_QV] at hk
-  obtain ⟨c, hc⟩ := hk
-  exact ⟨c, hc.symm⟩
-
 /-- **The kernel of `centProd`** is the antidiagonal centre: `ι(g') (t₁, incl t₂) = 1` iff
 `g' = (c₁, c₂)` is central in `G'_x` and `t₁ = c₁⁻¹`, `t₂ = c₂⁻¹` are scalars. -/
 theorem centProd_eq_one_iff (g' : ↥(d.restrictFix x hx).G)
@@ -172,7 +154,8 @@ theorem centProd_eq_one_iff (g' : ↥(d.restrictFix x hx).G)
     have e2 : GSpin.map (d.fixIsoV hx) (d.restrictFix x hx).nondeg_QV
         ((d.restrictFix x hx).snd g') = (d.incl (p.2 : ↥(GSpin d.QW)))⁻¹ :=
       eq_inv_of_mul_eq_one_left h2
-    obtain ⟨c₂, hc₂⟩ := d.exists_eq_scalarGSpin_of_fixMapV_fixes hx _ (fun v => by
+    obtain ⟨c₂, hc₂⟩ := GSpin.exists_eq_scalarGSpin_of_specP_map_eq (d.fixIsoV hx)
+      (d.restrictFix x hx).nondeg_QV _ (fun v => by
       rw [e2, ← map_inv, fixIsoV_apply, specP_incl_apply,
         ((d.torusOf x).inv_mem p.2.property).2 _ (d.fixIsoW_mem x v.1)])
     refine ⟨c₁, c₂, (d.restrictFix x hx).G_ext ?_ ?_, ?_, ?_⟩
@@ -193,47 +176,6 @@ theorem centProd_eq_one_iff (g' : ↥(d.restrictFix x hx).G)
       rw [map_scalarGSpin, h2, incl_scalarGSpin, ← map_mul, mul_inv_cancel, map_one]
 
 /-! ## The centralizer of `diag x` in `H` -/
-
-/-- **`μ_V` reflects `N`**: if the image of `n ∈ GSpin(V'_x)(F)` in `GSpin(V)(F)` lies in `N`, then
-`n ∈ N'_x` (the converse of `map_mem_N`; the flags of `V'_x` and `V` correspond under
-`V'_x ↪ V`, and `C(V'_x) → C(V)` is injective). -/
-theorem mem_N_of_map_mem_N {n : ↥(GSpin (d.restrictFix x hx).QV)}
-    (hn : GSpin.map (d.fixIsoV hx) (d.restrictFix x hx).nondeg_QV n ∈ d.N) :
-    n ∈ (d.restrictFix x hx).N := by
-  obtain ⟨hn0, hn1, hn2, hn3⟩ := hn
-  set f := d.fixIsoV hx
-  have hinj : Function.Injective f := injective_of_isNondeg f (d.restrictFix x hx).nondeg_QV
-  have hP : ∀ v, specP d.QV (GSpin.map f (d.restrictFix x hx).nondeg_QV n) (f v) =
-      f (specP _ n v) := specP_map_apply f _ n
-  have hmem : ∀ (i : Fin (d.flag.len + 1)) (v : (d.restrictFix x hx).V),
-      f v ∈ d.flag.sub i ↔ v ∈ (d.restrictFix x hx).flag.sub i := by
-    intro i v
-    rw [d.flag_sub_eq_map hx i]
-    exact ⟨fun ⟨v', hv', he⟩ => hinj he ▸ hv', fun hv => ⟨v, hv, rfl⟩⟩
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rw [mem_flagStab_iff]
-    intro i v hv
-    refine (hmem i _).1 ?_
-    rw [← hP]
-    exact flagStab_mapsTo hn0 i ((hmem i v).2 hv)
-  · intro i v hv
-    have := hn1 i (f v) ((hmem i.succ v).2 hv)
-    rw [hP, ← map_sub] at this
-    exact (hmem _ _).1 this
-  · intro v hv
-    have hv' : f v ∈ (bform d.QV).orthogonal d.flag.top := by
-      intro t ht
-      rw [d.flag_top_eq_map hx] at ht
-      obtain ⟨t', ht', rfl⟩ := ht
-      change bform d.QV (f t') (f v) = 0
-      rw [bform_isometry]
-      exact hv t' ht'
-    have := hn2 (f v) hv'
-    rw [hP, ← map_sub, d.flag_top_eq_map hx] at this
-    obtain ⟨u, hu, he⟩ := this
-    exact hinj he ▸ hu
-  · rwa [GSpin.coe_map, ← map_one (CliffordAlgebra.map f), ← map_sub,
-      IsNilpotent.map_iff (map_injective_of_injective f hinj)] at hn3
 
 /-- **The `T_x`-part of an element of `H ∩ G_x` is diagonal modulo scalars**: if
 `μ_V(m) · incl(s) ∈ N` with `s ∈ T_x`, then `s` is a scalar.  For `w ⊥ W'_x` the element acts on

@@ -129,7 +129,7 @@ theorem conj_mul_mem_AG_mul_conjSat_inter_H {Ωx : Set ↥d.G} {h c y : ↥d.G} 
     group
   refine ⟨?_, ?_⟩
   · rw [e]; exact Set.mul_mem_mul (d.AGH_le_AG hc) ⟨h, y, hy.1, rfl⟩
-  · have hcH : c ∈ d.H := by obtain ⟨c', rfl⟩ := hc; exact d.diag_mem_H _
+  · have hcH : c ∈ d.H := d.AGH_le_H hc
     exact d.H.mul_mem (d.H.mul_mem hh (d.H.mul_mem hcH hy.2)) (d.H.inv_mem hh)
 
 /-- **Diagonal stability passes from `Ω'` to `Ω_x`**: if `g' ∈ Ω'` implies

@@ -143,7 +143,7 @@ theorem isClosed_descentDomainH {hx : IsNondeg (d.QW.comp (fixedSub x).subtype)}
   refine IsClosed.preimage continuous_HxToGx ?_
   obtain ⟨m, M, hm, hmM⟩ := exists_bounds_nuW h
   set n := Module.finrank F (CliffordAlgebra d.QW)
-  have hn : 1 ≤ n := Nat.one_le_iff_ne_zero.mpr d.finrank_cliffordAlgebra_ne_zero
+  have hn : 1 ≤ n := Nat.one_le_iff_ne_zero.mpr (finrank_cliffordAlgebra_ne_zero d.QW)
   set ι : Fˣ → ↥(Subgroup.centralizer {d.diag x}) := fun c =>
     ⟨d.diag (scalarGSpin d.QW c), Subgroup.mem_centralizer_singleton_iff.mpr
       (Subgroup.mem_center_iff.mp (d.AG_le_center (d.AGH_le_AG ⟨c, rfl⟩)) (d.diag x)).symm⟩

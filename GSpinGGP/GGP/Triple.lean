@@ -60,6 +60,10 @@ instance instT2SpaceG (d : GGPData F) : T2Space ↥d.G :=
 instance instLocallyCompactSpaceG (d : GGPData F) : LocallyCompactSpace ↥d.G :=
   subgroup_locallyCompactSpace_of_isClosed F d.ambient d.G d.isClosed_G
 
+/-- `G(F)` is second countable (`subgroup_secondCountableTopology`), over any local field. -/
+instance secondCountableTopology_G_localField (d : GGPData F) : SecondCountableTopology ↥d.G :=
+  subgroup_secondCountableTopology F d.ambient d.G
+
 /- Instance search does not find the two instances above for the inner forms `d.twist τ`
 (`twist` is an `abbrev` whose structure-literal unfolding changes the discrimination-tree key),
 so we restate them for `d.twist τ`. -/
