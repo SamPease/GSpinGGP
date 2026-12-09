@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.Sanity.AxiomRedTeam.Common
 import GSpinGGP.Literature.TxHarmonic
 import GSpinGGP.GGP.CentralAtom
+import GSpinGGP.TraceFormula.CentralizerSymmetry
 
 /-!
 # Checks of `bp_thm_5_5_1_ii_tx`, `bp_thm_5_5_1_iv_tx_ell` and `waldspurger2010_lift_tx_ell`
@@ -133,50 +134,6 @@ theorem bp_thm_5_5_1_iv_tx_ell_check_zero (d : GGPData F) (x : ↥(GSpin d.QW))
 
 /-! ## `waldspurger2010_lift_tx_ell` at `b = 0` -/
 
-/-- `𝔱_x` is stable under conjugation by `T_x(F)`. -/
-theorem conj_mem_lieTx (d : GGPData F) (x : ↥(GSpin d.QW)) (t : ↥(d.torusOf x))
-    {Y : CliffordAlgebra d.QW} (hY : Y ∈ d.lieTx x) :
-    (((t : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) * Y *
-      ((((t : ↥(GSpin d.QW))⁻¹ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) :
-        CliffordAlgebra d.QW) ∈ d.lieTx x := by
-  obtain ⟨h0, h1, h2⟩ := hY
-  obtain ⟨htx, htW⟩ := Subgroup.mem_inf.1 t.property
-  set a : (CliffordAlgebra d.QW)ˣ := ((t : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) with ha
-  have hinv : ((((t : ↥(GSpin d.QW))⁻¹ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) :
-      CliffordAlgebra d.QW) = ((a⁻¹ : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) := rfl
-  rw [hinv]
-  have hax : Commute (a : CliffordAlgebra d.QW)
-      ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) := by
-    have := congrArg (fun g : ↥(GSpin d.QW) => ((g : (CliffordAlgebra d.QW)ˣ) :
-      CliffordAlgebra d.QW)) (Subgroup.mem_centralizer_singleton_iff.1 htx)
-    simp only [Subgroup.coe_mul, Units.val_mul] at this
-    rw [ha]
-    exact this
-  refine ⟨conj_mem_gspin d.QW t h0, ?_, fun w hw => ?_⟩
-  · have hax' := hax.units_inv_left
-    simp only [mul_assoc, hax'.eq]
-    rw [← mul_assoc Y, h1, mul_assoc, ← mul_assoc (a : CliffordAlgebra d.QW), hax.eq,
-      mul_assoc]
-  · have haw : Commute (a : CliffordAlgebra d.QW) (CliffordAlgebra.ι d.QW w) := by
-      have := mul_ι_eq_ι_specP_mul (t : ↥(GSpin d.QW)) w
-      rwa [show (specP d.QW (t : ↥(GSpin d.QW)) : _ →ₗ[F] _) w = w from htW w hw] at this
-    have haw' := haw.units_inv_left
-    have hY := ι_adV h0 w
-    rw [h2 w hw, map_zero] at hY
-    rw [adV_apply]
-    have e : (a : CliffordAlgebra d.QW) * Y * ((a⁻¹ : (CliffordAlgebra d.QW)ˣ) :
-          CliffordAlgebra d.QW) * CliffordAlgebra.ι d.QW w -
-        CliffordAlgebra.ι d.QW w * ((a : CliffordAlgebra d.QW) * Y *
-          ((a⁻¹ : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) =
-        (a : CliffordAlgebra d.QW) * (Y * CliffordAlgebra.ι d.QW w -
-          CliffordAlgebra.ι d.QW w * Y) * ((a⁻¹ : (CliffordAlgebra d.QW)ˣ) :
-            CliffordAlgebra d.QW) := by
-      rw [mul_sub, sub_mul]
-      simp only [mul_assoc, haw'.eq]
-      rw [← mul_assoc (CliffordAlgebra.ι d.QW w) (a : CliffordAlgebra d.QW), ← haw.eq,
-        mul_assoc]
-    rw [e, ← hY, mul_zero, zero_mul, map_zero]
-
 /-- **(V) for `waldspurger2010_lift_tx_ell` at `b = 0`**, every datum and every `x`: the
 `T_x(F)`-saturation of `ω₀ ∩ 𝔱_x` satisfies the three conditions on `ω`, and `f = 0` lifts `0`. -/
 theorem waldspurger2010_lift_tx_ell_check_zero (d : GGPData F) (x : ↥(GSpin d.QW))
@@ -205,7 +162,7 @@ theorem waldspurger2010_lift_tx_ell_check_zero (d : GGPData F) (x : ↥(GSpin d.
     filter_upwards [hc.continuousAt.preimage_mem_nhds (by simpa using hω₀)] with Y hY
     exact ⟨Y.property, 1, by simpa [hu] using hY⟩
   · rintro t Y ⟨hY, s, hs⟩
-    refine ⟨conj_mem_lieTx d x t hY, s * t⁻¹, ?_⟩
+    refine ⟨GGPData.conj_mem_lieTx t hY, s * t⁻¹, ?_⟩
     simp only [hu, Subgroup.coe_mul, InvMemClass.coe_inv, mul_inv_rev, inv_inv,
       Units.val_mul] at hs ⊢
     convert hs using 1
