@@ -208,10 +208,12 @@ theorem isOpen_setOf_isRegularSS_lieCentralizer_of_skew {Q : QuadraticForm F U} 
   rw [hZsn, hn0, add_zero]
   exact ⟨hss, hcl.2.1.mp heq⟩
 
+omit [TopologicalSpace A] [IsModuleTopology F A] in
 /-- **A regular semisimple element exists in `𝔤 ≅ so(Q)`**, for every nondegenerate quadratic
-space `(U, Q)` over a local field of characteristic `0`: `exists_isSemisimple_skew_finrank_soCent_le`
-gives a semisimple skew endomorphism `Z₀` with `dim so(Q)_{Z₀} ≤ ⌊dim U / 2⌋`, and
-`lieCentralizer_clauses_of_skew` at `X = 0` gives equality and an abelian centralizer. -/
+space `(U, Q)` over a local field of characteristic `0`:
+`exists_isSemisimple_skew_finrank_soCent_le` gives a semisimple skew endomorphism `Z₀` with
+`dim so(Q)_{Z₀} ≤ ⌊dim U / 2⌋`, and `lieCentralizer_clauses_of_skew` at `X = 0` gives equality and
+an abelian centralizer. -/
 theorem exists_isRegularSS_of_skew {Q : QuadraticForm F U} (hQ : IsNondeg Q)
     (e : A ≃ₐ[F] Module.End F U) {𝔤 : LieSubalgebra F A}
     (h𝔤 : ∀ Y, Y ∈ 𝔤 ↔ (bform Q).IsSkewAdjoint (e Y)) :

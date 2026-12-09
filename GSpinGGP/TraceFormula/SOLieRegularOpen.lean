@@ -28,6 +28,7 @@ variable {K : Type*} [Field K] [Invertible (2 : K)]
   {U U' : Type*} [AddCommGroup U] [Module K U] [AddCommGroup U'] [Module K U']
   {Q : QuadraticForm K U} {Q' : QuadraticForm K U'} (e : Q.IsometryEquiv Q')
 
+omit [Invertible (2 : K)] in
 theorem LuoDatum.mem_SOu_iff {u : (Module.End K U)ˣ} :
     u ∈ LuoDatum.SOu Q ↔
       (∀ x, Q ((u : Module.End K U) x) = Q x) ∧ LinearMap.det (u : Module.End K U) = 1 :=
