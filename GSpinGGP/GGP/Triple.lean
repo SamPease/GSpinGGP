@@ -410,6 +410,11 @@ theorem self_mem_torusOf (x : GSpin d.QW) : x ∈ d.torusOf x :=
   ⟨Subgroup.mem_centralizer_singleton_iff.mpr rfl, fun v hv => by
     simpa [fixedSub, sub_eq_zero] using hv⟩
 
+/-- `P(t)` preserves `W''_x = Im(P(x) − 1)` for `t ∈ T_x` (`t` commutes with `x`). -/
+theorem specP_mem_movedSub {x t : ↥(GSpin d.QW)} (ht : t ∈ d.torusOf x) {v : Fin d.m → F}
+    (hv : v ∈ movedSub x) : specP d.QW t v ∈ movedSub x :=
+  specP_mem_movedSub_of_commute (Subgroup.mem_centralizer_singleton_iff.1 ht.1).symm hv
+
 /-- The scalars `A_{G,H}(F) = F^×` inside a subgroup `T` of `GSpin(W)(F)`. -/
 def scalarsIn (T : Subgroup ↥(GSpin d.QW)) : Subgroup ↥T :=
   (scalarGSpin d.QW).range.subgroupOf T

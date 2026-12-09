@@ -1696,6 +1696,11 @@ theorem fixedSub_orthogonal_movedSub {Q : QuadraticForm K V} (x : GSpin Q) :
   conv_lhs => rw [← hu']
   rw [show ((specP Q x : V →ₗ[K] V) y) = specP Q x y from rfl, bform_specP, hu', sub_self]
 
+/-- `W'_y` and `W''_y` are orthogonal, in `polar` form. -/
+theorem polar_fixedSub_movedSub {Q : QuadraticForm K V} (y : GSpin Q) {u w : V}
+    (hu : u ∈ fixedSub y) (hw : w ∈ movedSub y) : QuadraticMap.polar Q u w = 0 := by
+  rw [polar_eq_two_mul_bform, fixedSub_orthogonal_movedSub y u hu w hw, mul_zero]
+
 theorem mem_fixedSub_iff {Q : QuadraticForm K V} (x : GSpin Q) (v : V) :
     v ∈ fixedSub x ↔ (specP Q x : Module.End K V) v = v := by
   simp [fixedSub, sub_eq_zero]
@@ -1752,6 +1757,15 @@ theorem specP_mem_fixedSub_of_commute {Q : QuadraticForm K V} {a t : GSpin Q}
   have hv' : specP Q t v = v := by simpa [fixedSub, sub_eq_zero] using hv
   change (specP Q t : V →ₗ[K] V) (specP Q a v) - specP Q a v = 0
   rw [LinearEquiv.coe_coe, ← specP_mul_apply, ← hat.eq, specP_mul_apply, hv', sub_self]
+
+/-- `P(g)` preserves `W''_y = Im(P(y) − 1)` when `g` commutes with `y`. -/
+theorem specP_mem_movedSub_of_commute {Q : QuadraticForm K V} {y g : GSpin Q}
+    (h : y * g = g * y) {v : V} (hv : v ∈ movedSub y) : specP Q g v ∈ movedSub y :=
+  mapsTo_range_sub_one_of_commute (A := (specP Q y : Module.End K V))
+    (M := (specP Q g : Module.End K V))
+    (LinearMap.ext fun w => by
+      simp only [Module.End.mul_eq_comp, LinearMap.comp_apply, LinearEquiv.coe_coe,
+        ← specP_mul_apply, h]) v hv
 
 end GSpinGroup
 
@@ -3056,6 +3070,16 @@ theorem map_injective_of_injective {Q₁ : QuadraticForm K V₁} {Q₂ : Quadrat
   apply ExteriorAlgebra.map_injective_field (f := f.toLinearMap) (LinearMap.ker_eq_bot.mpr hf)
   rw [← equivExterior_map, ← equivExterior_map, hxy]
 
+/-- Unipotence is detected through an isometric embedding. -/
+theorem isNilpotent_map_sub_one_iff [FiniteDimensional K V₁] {Q₁ : QuadraticForm K V₁}
+    {Q₂ : QuadraticForm K V₂} (f : Q₁ →qᵢ Q₂) (hf : Function.Injective f) (hQ : IsNondeg Q₁)
+    (g : GSpin Q₁) :
+    IsNilpotent ((((GSpin.map f hQ g : GSpin Q₂) : (CliffordAlgebra Q₂)ˣ) :
+      CliffordAlgebra Q₂) - 1) ↔
+      IsNilpotent (((g : (CliffordAlgebra Q₁)ˣ) : CliffordAlgebra Q₁) - 1) := by
+  rw [GSpin.coe_map, ← map_one (CliffordAlgebra.map f), ← map_sub]
+  exact IsNilpotent.map_iff (map_injective_of_injective f hf)
+
 theorem map_inclIsometry_injective (Q : QuadraticForm K V) (U : Submodule K V) :
     Function.Injective (CliffordAlgebra.map (inclIsometry Q U)) :=
   map_injective_of_injective _ Subtype.val_injective
@@ -3390,6 +3414,13 @@ def flagUnip {Q : QuadraticForm K V} (F : IsotropicFlag Q) : Subgroup (GSpin Q) 
 
 theorem flagUnip_le_flagUnipSO {Q : QuadraticForm K V} (F : IsotropicFlag Q) :
     flagUnip F ≤ flagUnipSO F := fun _ hg => ⟨hg.1, hg.2.1, hg.2.2.1⟩
+
+/-- `N_F` is `K^× · N_F` together with unipotence. -/
+theorem mem_flagUnip_iff_flagUnipSO {Q : QuadraticForm K V} {F : IsotropicFlag Q}
+    {g : GSpin Q} :
+    g ∈ flagUnip F ↔
+      g ∈ flagUnipSO F ∧ IsNilpotent (((g : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) - 1) :=
+  ⟨fun h => ⟨⟨h.1, h.2.1, h.2.2.1⟩, h.2.2.2⟩, fun h => ⟨h.1.1, h.1.2.1, h.1.2.2, h.2⟩⟩
 
 /-- An element of `N_F` is `1` plus positive weight (this uses that `u − 1` is nilpotent). -/
 theorem sub_one_mem_wtFil_of_mem_flagUnip [Module.Finite K V] {Q : QuadraticForm K V}
