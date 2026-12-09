@@ -37,7 +37,7 @@ section Trace
 variable {F : Type} [NontriviallyNormedField F]
 variable {V : Type*} [AddCommGroup V] [Module F V] [Module.Finite F V]
 
-/-- `tr(L_g)`, the trace of left multiplication by `g ∈ GSpin(Q)(F)` on `C(Q)`. -/
+/-- `tr(L_g)`, the trace of left multiplication by `g ∈ GSpin(Q)(F)` on `C(Q)`.  Auxiliary. -/
 def gspinTrace (Q : QuadraticForm F V) (g : GSpin Q) : F :=
   cliffTrace Q ((g : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q)
 
@@ -68,15 +68,8 @@ theorem continuous_gspinTrace (Q : QuadraticForm F V) : Continuous (gspinTrace Q
     ((LinearMap.trace F (CliffordAlgebra Q)) ∘ₗ (LinearMap.mul F (CliffordAlgebra Q)))).comp
     (Units.continuous_val.comp continuous_subtypeVal)
 
-/-- The scalars `c ↦ c` of `GSpin(Q)(F)` are injective (compare traces). -/
-theorem scalarGSpin_injective [LocalField F] (Q : QuadraticForm F V) :
-    Function.Injective (scalarGSpin Q) := by
-  intro a b h
-  have e := congrArg (gspinTrace Q) (congrArg (· * (1 : GSpin Q)) h)
-  simp only [gspinTrace_scalarGSpin_mul] at e
-  exact Units.ext (mul_right_cancel₀ (gspinTrace_one_ne_zero Q) e)
-
-/-- **The trace ball** `{g : ‖tr(L_{a g}) - tr(L_1)‖ < r ‖tr(L_1)‖}` in `GSpin(Q)(F)`. -/
+/-- **The trace ball** `{g : ‖tr(L_{a g}) - tr(L_1)‖ < r ‖tr(L_1)‖}` in `GSpin(Q)(F)`.
+Auxiliary. -/
 def gspinTraceBall (Q : QuadraticForm F V) (a : GSpin Q) (r : ℝ) : Set (GSpin Q) :=
   {g | ‖gspinTrace Q (a * g) - gspinTrace Q 1‖ < r * ‖gspinTrace Q 1‖}
 

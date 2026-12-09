@@ -108,6 +108,11 @@ end Defs
 
 section Closed
 
+/-! On `txNormAbs_mul_txScalar`, `continuous_txNormAbs` and `norm_inv_mul_eq_one_of_txNormAbs`,
+`[IsUltrametricDist F]` is only inherited from `detChar` (defined over a non-archimedean field);
+the identities do not use it.  `isOpen_txNormAbs_eq` and `isClosed_centProd_preimage_image` use it
+(spheres are open). -/
+
 variable {F : Type} [NontriviallyNormedField F] [LocalField F] [IsUltrametricDist F]
 variable {d : GGPData F} {x : ↥(GSpin d.QW)} (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
 
@@ -241,8 +246,10 @@ Printed in BP: openness and complete invariance of `Ω'`, `Ω''` (p. 250), and `
 `isClosed_conjSat`) is auxiliary: it is available because `F` is non-archimedean (closed invariant
 sets are completely invariant, BP §1.7, p. 31), which is why the structure needs
 `[IsUltrametricDist F]`.  `mem_centralizerModAG` and `isInvariantClopen`
-are auxiliary `A_G(F)`-equivariant clauses for `GSpin`, whose centre is not compact; the
-smallness clauses, `txNormAbs_right` and compactness modulo conjugation are auxiliary;
+are auxiliary `A_G(F)`-equivariant clauses for `GSpin`, whose centre is not compact.  Smallness
+and relative compactness modulo conjugation of `Ω_x` are printed (p. 250); their factorwise forms
+(`small_left`, `small_right`, `exists_isCompact_left`, `exists_isCompact_right`, with a compact
+set of representatives) and `txNormAbs_right` are auxiliary;
 `diag_mem` and `isOpen_conjSat` follow from the other fields. -/
 structure IsDiagProductDomain (N : Set ↥d.G) (N' : Set ↥(d.restrictFix x hx).G)
     (N'' : Set ↥(d.torusOf x)) (Ω' : Set ↥(d.restrictFix x hx).G) (Ω'' : Set ↥(d.torusOf x)) :

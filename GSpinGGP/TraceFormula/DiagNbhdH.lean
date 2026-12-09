@@ -30,29 +30,6 @@ open Filter Topology Pointwise Set
 
 namespace GSpinGGP
 
-section Unipotent
-
-variable {F : Type} [NontriviallyNormedField F] [LocalField F]
-variable {V : Type*} [AddCommGroup V] [Module F V] [Module.Finite F V]
-
-/-- A scalar in the unipotent radical of a flag is `1` (traces: `tr(L_n) = dim C(Q)` for
-unipotent `n`, `tr(L_c) = c dim C(Q)`). -/
-theorem eq_one_of_scalarGSpin_mem_flagUnip {Q : QuadraticForm F V} {Fl : IsotropicFlag Q}
-    {c : Fˣ} (h : scalarGSpin Q c ∈ flagUnip Fl) : c = 1 := by
-  have e1 := gspinTrace_scalarGSpin_mul Q c 1
-  rw [mul_one] at e1
-  have e2 : gspinTrace Q (scalarGSpin Q c) = gspinTrace Q 1 := by
-    unfold gspinTrace
-    rw [show (((scalarGSpin Q c : GSpin Q) : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) =
-        1 + ((((scalarGSpin Q c : GSpin Q) : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) - 1) by
-          abel,
-      cliffTrace_add, cliffTrace_eq_zero_of_isNilpotent Q h.2.2.2, add_zero]
-    rfl
-  rw [e2] at e1
-  exact Units.ext ((mul_eq_right₀ (gspinTrace_one_ne_zero Q)).mp e1.symm)
-
-end Unipotent
-
 namespace GGPData
 
 attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativeAlgebra
