@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.TraceFormula.DiagNbhdH
 import GSpinGGP.TraceFormula.ExpIntertwine
 import GSpinGGP.GGP.Contraction
+import GSpinGGP.Foundations.DescentJacobianRestrict
 
 /-!
 # `Ω ∩ H(F) = (A_{G,H}(F) · (Ω_x ∩ H(F)))^{H(F)}`
@@ -48,26 +49,6 @@ attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativ
 section LieH
 
 variable {F : Type} [NontriviallyNormedField F] [LocalField F] (d : GGPData F)
-
-/-- `φ(X) ∈ 𝔭_V` for `X ∈ gspin(W)` (`φ : C(W) → C(V)`): `ad φ(X)` kills `Z = Wᗮ`, which contains
-the flag `Z_•` (`map_even_commute_ι`). -/
-theorem map_inl_mem_flagStabLie {X : CliffordAlgebra d.QW} (hX : X ∈ gspin d.QW) :
-    CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ) X ∈ flagStabLie d.QV d.flag := by
-  have hφ := map_mem_gspin_of_isNondeg (QuadraticMap.Isometry.inl d.QW d.QZ) d.nondeg hX
-  refine mem_flagStabLie_iff_sub.2 ⟨hφ, fun i v hv => ?_⟩
-  have hv1 : v.1 = 0 := (d.span_flag_le _ hv).1
-  have hu : ∀ w, QuadraticMap.polar d.QV (QuadraticMap.Isometry.inl d.QW d.QZ w) v = 0 := by
-    intro w
-    obtain ⟨v₁, v₂⟩ := v
-    obtain rfl : v₁ = 0 := hv1
-    simp
-  have hz := map_even_commute_ι (QuadraticMap.Isometry.inl d.QW d.QZ)
-    (by rw [← even_toSubmodule]; exact hX.1) hu
-  have h0 : adV d.QV (CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ) X) v = 0 := by
-    apply ι_injective d.QV
-    rw [ι_adV hφ, hz, sub_self, map_zero]
-  rw [h0]
-  exact zero_mem _
 
 /-- **`𝔥 = Lie(H)`** (Thesis §5.2): the `X = (X_W, X_V) ∈ 𝔤 = gspin(W) × gspin(V)` with
 `X_V − φ(X_W) ∈ 𝔫 = Lie(N)` (`φ : C(W) → C(V)`).  Near `0`, the logarithm of an element of
@@ -114,11 +95,6 @@ def lieH : LieSubalgebra F d.ambient where
 
 theorem lieH_le_lie : d.lieH ≤ d.lie := fun _ hX => hX.1
 
-/-- Scalars lie in `𝔤 = gspin(W) × gspin(V)`. -/
-theorem algebraMap_mem_lie (t : F) : algebraMap F d.ambient t ∈ d.lie := by
-  rw [Algebra.algebraMap_eq_smul_one]
-  exact d.lie.smul_mem t ⟨one_mem_gspin d.QW, one_mem_gspin d.QV⟩
-
 variable [IsUltrametricDist F]
 
 /-- **`exp` maps `𝔥` near `0` into `H(F)`** (`eventually_expA_mem_G`,
@@ -158,17 +134,13 @@ theorem conj_mem_lieH {h : ↥d.G} (hh : h ∈ d.H) {X : d.ambient} (hX : X ∈ 
   conj_mem_of_eventually_expA F (𝔥 := d.lieH.toSubmodule) d.eventually_expA_mem_H_of_mem_lieH
     d.eventually_mem_lieH_of_expA_mem ⟨h, hh, rfl⟩ hX
 
-/-- **`η_s^H(y) ≠ 0` where `η_s^G(y) ≠ 0`**, for `y ∈ H(F)` commuting with `s`: by
-`descentJac_ne_zero_iff`, `η ≠ 0` says that `Y − Ad(y) Y ∈ 𝔤_s` forces `Y ∈ 𝔤_s`, and `𝔥 ⊆ 𝔤`.
-The binder `[IsUltrametricDist F]` comes from `conj_mem_lieH`. -/
-theorem descentJac_lieH_ne_zero {s y : ↥d.G} (hy : y ∈ d.H) (hys : y * s = s * y)
+/-- **`η_s^H(y) ≠ 0` where `η_s^G(y) ≠ 0`**, for `y ∈ H(F)` commuting with `s`: `𝔥 ⊆ 𝔤` is
+`Ad y`-stable (`descentJac_ne_zero_of_le`).  The binder `[IsUltrametricDist F]` comes from
+`conj_mem_lieH`. -/
+theorem descentJac_lieH_ne_zero {s y : ↥d.G} (hy : y ∈ d.H) (_hys : y * s = s * y)
     (hη : descentJac d.lie (s : d.ambientˣ) (y : d.ambientˣ) ≠ 0) :
-    descentJac d.lieH (s : d.ambientˣ) (y : d.ambientˣ) ≠ 0 := by
-  have hc : Commute ((y : d.ambientˣ) : d.ambient) ((s : d.ambientˣ) : d.ambient) :=
-    congrArg (fun g : ↥d.G => ((g : d.ambientˣ) : d.ambient)) hys
-  rw [descentJac_ne_zero_iff (fun X hX => d.conj_mem_lieH hy hX) hc]
-  rw [descentJac_ne_zero_iff (fun X hX => d.conj_mem_lie y hX) hc] at hη
-  exact fun Y hY => hη Y (d.lieH_le_lie hY)
+    descentJac d.lieH (s : d.ambientˣ) (y : d.ambientˣ) ≠ 0 :=
+  descentJac_ne_zero_of_le d.lieH_le_lie (fun _ hX => d.conj_mem_lieH hy hX) hη
 
 end LieH
 
@@ -247,40 +219,6 @@ theorem exists_cochar_commute_incl :
     intro j hj
     rw [hrepr, hv j hj, mul_zero]
   · exact (GSpin.commute_map_of_specP_eq _ d.nondeg hfix a).eq
-
-/-- `g = diag(g_W) · (1, n)` with `n = nPart g` (Thesis §5.2). -/
-theorem diag_fst_mul_inr_nPart (g : ↥d.G) : d.diag (d.fst g) * d.inr (d.nPart g) = g := by
-  apply d.G_ext
-  · rw [map_mul, fst_diag]
-    exact mul_one _
-  · rw [map_mul, snd_diag, snd_inr, nPart, mul_inv_cancel_left]
-
-/-- `(1, S)` commutes with `diag(GSpin(W))` when `S` commutes with `GSpin(W)`. -/
-theorem inr_mul_diag {S : GSpin d.QV} (hS : ∀ a, S * d.incl a = d.incl a * S) (a : GSpin d.QW) :
-    d.inr S * d.diag a = d.diag a * d.inr S := by
-  apply d.G_ext
-  · rw [map_mul, map_mul, fst_diag]
-    exact (one_mul a).trans (mul_one a).symm
-  · rw [map_mul, map_mul, snd_diag, snd_inr]
-    exact hS a
-
-/-- Conjugation by `(1, S)`, for `S` commuting with `GSpin(W)`, fixes `g_W` and conjugates the
-`N`-part: `(1, S) g (1, S)⁻¹ = diag(g_W) · (1, S n S⁻¹)`. -/
-theorem inr_conj_eq {S : GSpin d.QV} (hS : ∀ a, S * d.incl a = d.incl a * S) (g : ↥d.G) :
-    d.inr S * g * (d.inr S)⁻¹ = d.diag (d.fst g) * d.inr (S * d.nPart g * S⁻¹) := by
-  conv_lhs => rw [← d.diag_fst_mul_inr_nPart g]
-  rw [← mul_assoc, d.inr_mul_diag hS, map_mul, map_mul, map_inv]
-  group
-
-/-- `(1, S)` normalizes `H(F)` for `S ∈ P_V` commuting with `GSpin(W)`. -/
-theorem inr_conj_mem_H {S : GSpin d.QV} (hSP : S ∈ flagStab d.flag)
-    (hS : ∀ a, S * d.incl a = d.incl a * S) {g : ↥d.G} (hg : g ∈ d.H) :
-    d.inr S * g * (d.inr S)⁻¹ ∈ d.H := by
-  rw [d.inr_conj_eq hS]
-  refine d.H.mul_mem (d.diag_mem_H _) ?_
-  show (d.incl 1)⁻¹ * (S * d.nPart g * S⁻¹) ∈ d.N
-  rw [map_one, inv_one, one_mul]
-  exact flagUnip_conj hSP hg
 
 /-- **Contraction of `H(F)` onto the diagonal**: for `T` as in `exists_cochar_commute_incl` and
 `g ∈ H(F)`, `(1, T^k) g (1, T^k)⁻¹ → diag(g_W)`. -/

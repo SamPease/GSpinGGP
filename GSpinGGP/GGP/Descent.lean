@@ -332,6 +332,22 @@ theorem commute_ι_of_specP_eq {Q : QuadraticForm K V₂} (g : GSpin Q) {v : V�
   conv_rhs => rw [h]
   rw [mul_assoc, mul_assoc, Units.inv_mul, mul_one]
 
+/-- **An element of `GSpin(Q₁)` whose image fixes the image of `Q₁` pointwise is a scalar**:
+`P(g) = 1` (`specP_map_apply`, `f` injective), so `g ∈ ker P = F^×` (`ker_specP`). -/
+theorem GSpin.exists_eq_scalarGSpin_of_specP_map_eq (f : Q₁ →qᵢ Q₂) (hf : IsNondeg Q₁)
+    (g : GSpin Q₁) (h : ∀ v, specP Q₂ (GSpin.map f hf g) (f v) = f v) :
+    ∃ c : Kˣ, g = scalarGSpin Q₁ c := by
+  have hinj : Function.Injective f := fun x y hxy => by
+    rw [← sub_eq_zero]
+    exact (isNondeg_iff Q₁).mp hf _ fun z => by
+      rw [← bform_isometry f, map_sub, hxy, sub_self]; simp
+  have h1 : specP Q₁ g = 1 := LinearEquiv.ext fun v =>
+    hinj (by rw [← specP_map_apply f hf g v]; exact h v)
+  have hk : g ∈ (specP Q₁).ker := h1
+  rw [ker_specP hf] at hk
+  obtain ⟨c, hc⟩ := hk
+  exact ⟨c, hc.symm⟩
+
 end MapLemmas
 
 /-! ## 3. `SO(V)` and the surjection `P` -/
@@ -952,6 +968,48 @@ theorem map_mem_N {n : GSpin (d.restrictFix x hx).QV} (hn : n ∈ (d.restrictFix
     change f (specP _ n w - w) = _
     rw [map_sub]; abel
 
+/-- **`μ_V` reflects `N`**: if the image of `n ∈ GSpin(V'_x)(F)` in `GSpin(V)(F)` lies in `N`, then
+`n ∈ N'_x` (the converse of `map_mem_N`; the flags of `V'_x` and `V` correspond under
+`V'_x ↪ V`, and `C(V'_x) → C(V)` is injective). -/
+theorem mem_N_of_map_mem_N {n : ↥(GSpin (d.restrictFix x hx).QV)}
+    (hn : GSpin.map (d.fixIsoV hx) (d.restrictFix x hx).nondeg_QV n ∈ d.N) :
+    n ∈ (d.restrictFix x hx).N := by
+  obtain ⟨hn0, hn1, hn2, hn3⟩ := hn
+  have hinj : Function.Injective (d.fixIsoV hx) := fun v₁ v₂ hv =>
+    Prod.ext (d.fixIsoW_injective x (congrArg Prod.fst hv)) (by simpa using congrArg Prod.snd hv)
+  set f := d.fixIsoV hx
+  have hP : ∀ v, specP d.QV (GSpin.map f (d.restrictFix x hx).nondeg_QV n) (f v) =
+      f (specP _ n v) := specP_map_apply f _ n
+  have hmem : ∀ (i : Fin (d.flag.len + 1)) (v : (d.restrictFix x hx).V),
+      f v ∈ d.flag.sub i ↔ v ∈ (d.restrictFix x hx).flag.sub i := by
+    intro i v
+    rw [d.flag_sub_eq_map hx i]
+    exact ⟨fun ⟨v', hv', he⟩ => hinj he ▸ hv', fun hv => ⟨v, hv, rfl⟩⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rw [mem_flagStab_iff]
+    intro i v hv
+    refine (hmem i _).1 ?_
+    rw [← hP]
+    exact flagStab_mapsTo hn0 i ((hmem i v).2 hv)
+  · intro i v hv
+    have := hn1 i (f v) ((hmem i.succ v).2 hv)
+    rw [hP, ← map_sub] at this
+    exact (hmem _ _).1 this
+  · intro v hv
+    have hv' : f v ∈ (bform d.QV).orthogonal d.flag.top := by
+      intro t ht
+      rw [d.flag_top_eq_map hx] at ht
+      obtain ⟨t', ht', rfl⟩ := ht
+      change bform d.QV (f t') (f v) = 0
+      rw [bform_isometry]
+      exact hv t' ht'
+    have := hn2 (f v) hv'
+    rw [hP, ← map_sub, d.flag_top_eq_map hx] at this
+    obtain ⟨u, hu, he⟩ := this
+    exact hinj he ▸ hu
+  · rwa [GSpin.coe_map, ← map_one (CliffordAlgebra.map f), ← map_sub,
+      IsNilpotent.map_iff (map_injective_of_injective f hinj)] at hn3
+
 /-- `H'_x ↪ H`. -/
 theorem fixEmbed_H {h : (d.restrictFix x hx).G} (hh : h ∈ (d.restrictFix x hx).H) :
     d.fixEmbed hx h ∈ d.H := by
@@ -1212,6 +1270,20 @@ section CentralizerG
 
 variable {F : Type*} [NontriviallyNormedField F] [LocalField F] (d : GGPData F)
 variable {x : GSpin d.QW} (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
+
+/-- Instance search does not find the instances on `↥d.G` for `d.restrictFix x hx` (an `abbrev`
+whose structure-literal unfolding changes the discrimination-tree key), so we restate them. -/
+instance instT2SpaceRestrictFixG : T2Space ↥(d.restrictFix x hx).G :=
+  instT2SpaceG (d.restrictFix x hx)
+
+/-- `G'_x(F)` is locally compact. -/
+instance instLocallyCompactSpaceRestrictFixG : LocallyCompactSpace ↥(d.restrictFix x hx).G :=
+  instLocallyCompactSpaceG (d.restrictFix x hx)
+
+/-- `G'_x(F)` is second countable. -/
+instance instSecondCountableTopologyRestrictFixG :
+    SecondCountableTopology ↥(d.restrictFix x hx).G :=
+  subgroup_secondCountableTopology F (d.restrictFix x hx).ambient (d.restrictFix x hx).G
 
 /-- `W'_x` is the range of `W'_x ↪ W`. -/
 theorem fixIsoW_range (w : Fin d.m → F) : w ∈ fixedSub x ↔ ∃ v, d.fixIsoW x v = w :=
