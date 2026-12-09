@@ -138,12 +138,15 @@ conjugation.  Set `Ω = Ω_x^G`.  Then, there exists a linear map `S_scusp(Ω_x)
    and 15.1.2); `P_G(λ) ∩ G_x = P_{G_x}(λ)` and `U_G(λ) ∩ G_x = U_{G_x}(λ)` (Milne, proof of Thm
    21.13, p. 363: "`P_G(λ) = P_H(λ) ∩ G`, `U_G(λ) = U_H(λ) ∩ G` … because this is true for the
    functors they define", for `G ⊆ H = GL_V`, applied to `G_x ⊆ GL_V` and to `G ⊆ GL_V`);
-   `diag x ∈ Z_G(λ)(F) ⊆ P_G(λ)(F)`; `G_x(F) ⊄ P_G(λ)(F)`, since `Q` is proper; and the
-   isotropic flags of the positive-weight spaces of `λ` on `W` and `V` give
-   `P_G(λ)(F) = whittB FW FV`, `U_G(λ)(F) = whittU FW FV`, in every dimension.  (Conversely, for
-   `diag x ∈ P(F)`, `P ∩ G_x` is a parabolic subgroup of `G_x` with unipotent radical `U ∩ G_x`,
-   W1 §3.2, p. 1193, and BP p. 124.)  The `Integrable` clause holds for every `φ` in
-   `C_c^∞(G_x(F))`, `U ∩ G_x` being closed.
+   `diag x ∈ Z_G(λ)(F) ⊆ P_G(λ)(F)`; `G_x(F) ⊄ P_G(λ)(F)`: by Milne Thm 21.13(d), p. 362 ("The
+   multiplication map `U(−λ) × P(λ) → G` is an open immersion"), applied to `G_x`, `Q` proper
+   forces `U_{G_x}(−λ) ≠ 1` (an open subgroup of the connected `G_x` is `G_x`), so
+   `U_{G_x}(−λ)(F) ≠ 1` (a unipotent group in characteristic `0`), and applied to `G`,
+   `U_G(−λ) ∩ P_G(λ) = 1`; and the isotropic flags of the positive-weight spaces of `λ` on `W`
+   and `V` give `P_G(λ)(F) = whittB FW FV`, `U_G(λ)(F) = whittU FW FV`, in every dimension.
+   (Conversely, for `diag x ∈ P(F)`, `P ∩ G_x` is a parabolic subgroup of `G_x` with unipotent
+   radical `U ∩ G_x`, W1 §3.2, p. 1193, and BP p. 124.)  The `Integrable` clause holds for every
+   `φ` in `C_c^∞(G_x(F))`, `U ∩ G_x` being closed.
 4. **`θ` of `G`.**  For `ft ∈ C_c^∞(G(F))` strongly cuspidal, `thetaF d ft` is BP's `θ_{f̃}`
    (p. 109) computed with `dg = Measure.haar` (`thetaF`, `thetaF_eq_thetaFBP`,
    `waldspurger2010_lemme_5_3`); `IsStronglyCuspidal d ft` is BP's strong cuspidality for
