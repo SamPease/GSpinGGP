@@ -14,10 +14,11 @@ import GSpinGGP.Foundations.ClosedMulLocal
 Let `x ∈ GSpin(W)(F)` be semisimple, `G'_x = G(W'_x, V'_x)` the group of the fixed space
 (`restrictFix`) and `T_x = H''_x` (`torusOf`), so that `G_x = Z_G(diag x)` is the image of
 `centProd : G'_x × T_x × T_x → G_x` (`range_centProd`).  Beuzart-Plessis, Astérisque 418, proof
-of Prop 11.6.1, p. 251: "Shrinking `Ω_x` if necessary, we may assume that `Ω_x` decomposes as a
-product `Ω_x = Ω'_x × (Ω''_x × Ω''_x)` where `Ω'_x` (resp. `Ω''_x`) is an open and completely
-`G'_x(F)`- (resp. `H''_x(F)`-) invariant subset".  This file constructs such product `G`-good
-domains (BP §3.2, p. 63) and fits them into the descent domains of `exists_descentDomain`.
+of Prop 11.6.1, p. 250: "Shrinking `Ω_x` if necessary, we may assume that `Ω_x` decomposes as a
+product `Ω = Ω'_x × (Ω''_x × Ω''_x)`, where `Ω'_x ⊆ G'_x(F)` (resp. `Ω''_x ⊆ H''_x(F)`) is open and
+completely `G'_x(F)`-invariant (resp. completely `H''_x(F)`-invariant)".  This file constructs
+such product `G`-good domains (BP §3.2, p. 63), with `Ω'_x`, `Ω''_x` also closed, and fits them
+into the descent domains of `exists_descentDomain`.
 
 * `centProdSet Ω' Ω''`: the image `centProd(Ω' × Ω'' × Ω'') ⊆ G(F)`.
 * `isClosed_centProd_preimage_image`: `centProd⁻¹(centProd(P))` is closed for `P` closed on which
@@ -52,7 +53,7 @@ variable (d : GGPData F) {x : ↥(GSpin d.QW)} (hx : IsNondeg (d.QW.comp (fixedS
 
 /-- **The product set** `centProd(Ω' × Ω'' × Ω'') ⊆ G_x(F)`, `(g', t₁, t₂) ↦ ι(g') (t₁, incl t₂)`:
 the decomposition `Ω_x = Ω'_x × (Ω''_x × Ω''_x)` of Beuzart-Plessis, Astérisque 418, proof of
-Prop 11.6.1, p. 251, through `G_x = G'_x × G''_x` (`centProd`). -/
+Prop 11.6.1, p. 250, through `G_x = G'_x × G''_x` (`centProd`). -/
 def centProdSet (Ω' : Set ↥(d.restrictFix x hx).G) (Ω'' : Set ↥(d.torusOf x)) : Set ↥d.G :=
   d.centProd hx '' (Ω' ×ˢ (Ω'' ×ˢ Ω''))
 
@@ -201,7 +202,7 @@ theorem isClosed_centProd_preimage_image
     obtain ⟨h₁, h₂⟩ := hν p hp
     obtain ⟨h₁₀, h₂₀⟩ := hν p₀ hp₀
     refine ⟨p, hp, d.centProdKer hx c, ⟨c₀⁻¹ * c, ⟨?_, ?_⟩, by
-      show d.centProdKer hx (c₀ * (c₀⁻¹ * c)) = _; rw [mul_inv_cancel_left]⟩, rfl⟩
+      change d.centProdKer hx (c₀ * (c₀⁻¹ * c)) = _; rw [mul_inv_cancel_left]⟩, rfl⟩
     · exact norm_inv_mul_eq_one_of_txNormAbs (t := p.2.1) (t₀ := p₀.2.1)
         (h₁.trans h₁₀.symm) (hrV.1.trans hr₀V.1.symm)
     · exact norm_inv_mul_eq_one_of_txNormAbs (t := p.2.2) (t₀ := p₀.2.2)
@@ -215,7 +216,7 @@ variable {F : Type} [NontriviallyNormedField F] [LocalField F] [IsUltrametricDis
 variable (d : GGPData F) {x : ↥(GSpin d.QW)} (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
 
 /-- **Product `G`-good domains at `diag x`** (Beuzart-Plessis, Astérisque 418, §3.2, p. 63, and
-proof of Prop 11.6.1, p. 251, `Ω_x = Ω'_x × (Ω''_x × Ω''_x)`), inside neighbourhoods `N` of
+proof of Prop 11.6.1, p. 250, `Ω_x = Ω'_x × (Ω''_x × Ω''_x)`), inside neighbourhoods `N` of
 `diag x` in `G(F)`, `N'` of `1` in `G'_x(F)` and `N''` of `x` in `T_x(F)`, all up to conjugation:
 
 * `Ω' ⊆ G'_x(F)` contains `1`, is open, closed, `G'_x(F)`-invariant and compact modulo
@@ -255,7 +256,7 @@ structure IsDiagProductDomain (N : Set ↥d.G) (N' : Set ↥(d.restrictFix x hx)
     IsInvariantClopen d ((d.AG : Set ↥d.G) * d.conjSat (d.centProdSet hx Ω' Ω''))
 
 /-- **Product `G`-good domains at `diag x` exist** inside any neighbourhoods `N`, `N'`, `N''`
-(Beuzart-Plessis, Astérisque 418, proof of Prop 11.6.1, p. 251: "Shrinking `Ω_x` if necessary,
+(Beuzart-Plessis, Astérisque 418, proof of Prop 11.6.1, p. 250: "Shrinking `Ω_x` if necessary,
 we may assume that `Ω_x` decomposes as a product").
 
 `Ω_x` is cut out of a `G`-good domain `Ω₀ ∋ diag x` (`exists_isGoodDomain_diag_modAG`): a box
@@ -297,7 +298,7 @@ theorem exists_isDiagProductDomain
   -- the factor `Ω'`
   have hs1 : IsSS F (((1 : ↥(d.restrictFix x hx).G) : (d.restrictFix x hx).ambientˣ) :
       (d.restrictFix x hx).ambient) := by
-    show Module.End.IsSemisimple (LinearMap.mulLeft F (1 : (d.restrictFix x hx).ambient))
+    change Module.End.IsSemisimple (LinearMap.mulLeft F (1 : (d.restrictFix x hx).ambient))
     rw [LinearMap.mulLeft_one]
     exact Module.End.isSemisimple_id
   obtain ⟨Ω', h1Ω', -, hΩ'o, hΩ'c, hΩ'inv, ⟨K', hK'sub, hK', hK'conj⟩, hΩ'small, -, -⟩ :=
@@ -425,6 +426,82 @@ theorem exists_isDiagProductDomain
     obtain ⟨h, y, hy, rfl⟩ := hg
     obtain ⟨z, -, k, hk, rfl⟩ := hK₀conj y (hPsub hy)
     exact ⟨h * z, k, hk, by group⟩
+
+
+variable {d hx} in
+/-- `IsDiagProductDomain` is monotone in the neighbourhoods `N`, `N'`, `N''` (they enter only
+through the smallness clauses). -/
+theorem IsDiagProductDomain.mono {N N₂ : Set ↥d.G} {N' N'₂ : Set ↥(d.restrictFix x hx).G}
+    {N'' N''₂ : Set ↥(d.torusOf x)} {Ω' : Set ↥(d.restrictFix x hx).G} {Ω'' : Set ↥(d.torusOf x)}
+    (h : d.IsDiagProductDomain hx N N' N'' Ω' Ω'') (hN : N ⊆ N₂) (hN' : N' ⊆ N'₂)
+    (hN'' : N'' ⊆ N''₂) : d.IsDiagProductDomain hx N₂ N'₂ N''₂ Ω' Ω'' where
+  __ := h
+  small_left z hz := let ⟨g, hg⟩ := h.small_left z hz; ⟨g, hN' hg⟩
+  small_right t ht := let ⟨s, hs⟩ := h.small_right t ht; ⟨s, hN'' hs⟩
+  small y hy := let ⟨g, hg, hgy⟩ := h.small y hy; ⟨g, hg, hN hgy⟩
+
+variable {d hx} in
+/-- **Descent domains survive shrinking `Ω`**: in `IsDescentDomain` the set `Ω` enters only
+through `IsInvariantClopen d Ω`, `diag x ∈ Ω` and the hypothesis `diag t ∈ Ω` of the covering
+clause, so a smaller invariant open and closed `Ω₂ ∋ diag x` gives a descent domain with the same
+`ω'`, `U`. -/
+theorem IsDescentDomain.anti_domain {N : Set ↥(GSpin d.QW)} {N' : Set ↥(d.restrictFix x hx).G}
+    {ω' : Set ↥(d.restrictFix x hx).G} {U : Set ↥(GSpin d.QW)} {Ω Ω₂ : Set ↥d.G}
+    (h : d.IsDescentDomain hx N N' ω' U Ω) (hΩ₂ : IsInvariantClopen d Ω₂)
+    (hx₂ : d.diag x ∈ Ω₂) (hsub : Ω₂ ⊆ Ω) : d.IsDescentDomain hx N N' ω' U Ω₂ := by
+  unfold IsDescentDomain at h ⊢
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, -, -, h11, h12, h13, h14, h15, h16, h17, h18⟩ := h
+  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, hΩ₂, hx₂, h11, fun t ht => h12 t (hsub ht), h13, h14,
+    h15, h16, h17, h18⟩
+
+/-- **Product good domains inside descent domains** (Thesis Prop 12.3.1; the product
+decomposition of BP Astérisque 418, proof of Prop 11.6.1, p. 250).  For `x` semisimple and
+`W` not a hyperbolic plane there are a descent domain `(ω', U, Ω)` at `x` inside `(N, N')`
+(`IsDescentDomain`, from `exists_descentDomain`) with `Ω = A_G(F) Ω_x^G`, and a product good
+domain `Ω_x = centProdSet Ω' Ω''` (`IsDiagProductDomain`) inside `(M, M', M'')` with `Ω' ⊆ ω'` and
+`Ω'' ⊆ U`. -/
+theorem exists_isDescentDomain_isDiagProductDomain
+    (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+    (hW : ¬ IsHypPlane d.QW)
+    {N : Set ↥(GSpin d.QW)} (hN : N ∈ 𝓝 x) {N' : Set ↥(d.restrictFix x hx).G}
+    (hN' : N' ∈ 𝓝 (1 : ↥(d.restrictFix x hx).G))
+    {M : Set ↥d.G} (hM : M ∈ 𝓝 (d.diag x)) {M' : Set ↥(d.restrictFix x hx).G}
+    (hM' : M' ∈ 𝓝 1) {M'' : Set ↥(d.torusOf x)} (hM'' : M'' ∈ 𝓝 ⟨x, d.self_mem_torusOf x⟩) :
+    ∃ (ω' : Set ↥(d.restrictFix x hx).G) (U : Set ↥(GSpin d.QW))
+      (Ω' : Set ↥(d.restrictFix x hx).G) (Ω'' : Set ↥(d.torusOf x)),
+      d.IsDiagProductDomain hx M M' M'' Ω' Ω'' ∧
+      d.IsDescentDomain hx N N' ω' U ((d.AG : Set ↥d.G) * d.conjSat (d.centProdSet hx Ω' Ω'')) ∧
+      Ω' ⊆ ω' ∧ ∀ t ∈ Ω'', (t : ↥(GSpin d.QW)) ∈ U := by
+  obtain ⟨ω', U, Ω, hD⟩ := d.exists_isDescentDomain hx hss hW hN hN'
+  have hD' := hD
+  obtain ⟨hω', h1ω', hxU, -, -, hUoT, -, hUpm, hΩ, hxΩ, -⟩ := hD'
+  obtain ⟨Ω', Ω'', hP⟩ := d.exists_isDiagProductDomain hx hss (inter_mem hM (hΩ.1.mem_nhds hxΩ))
+    (inter_mem hM' (hω'.1.mem_nhds h1ω')) (inter_mem hM'' (hUoT.mem_nhds hxU))
+  have hsub : (d.AG : Set ↥d.G) * d.conjSat (d.centProdSet hx Ω' Ω'') ⊆ Ω := by
+    rintro _ ⟨a, ha, _, ⟨h, y, hy, rfl⟩, rfl⟩
+    obtain ⟨g, -, hgy⟩ := hP.small y hy
+    have hyΩ : y ∈ Ω := by
+      have := hΩ.2.2.1 g⁻¹ _ hgy.2
+      rwa [show g⁻¹ * (g * y * g⁻¹) * g⁻¹⁻¹ = y by group] at this
+    exact hΩ.2.2.2 ⟨a, ha⟩ _ (hΩ.2.2.1 h y hyΩ)
+  refine ⟨ω', U, Ω', Ω'', hP.mono Set.inter_subset_left Set.inter_subset_left
+    Set.inter_subset_left, hD.anti_domain hP.isInvariantClopen
+      ⟨1, d.AG.one_mem, d.diag x, subset_conjSat _ hP.diag_mem, one_mul _⟩ hsub,
+    fun z hz => ?_, fun t ht => ?_⟩
+  · obtain ⟨g, hg⟩ := hP.small_left z hz
+    have := hω'.2.2.1 g⁻¹ _ hg.2
+    rwa [show g⁻¹ * (g * z * g⁻¹) * g⁻¹⁻¹ = z by group] at this
+  · obtain ⟨s, hs⟩ := hP.small_right t ht
+    have hsx : ((s : ↥(GSpin d.QW)))⁻¹ * x * ((s : ↥(GSpin d.QW))⁻¹)⁻¹ = x := by
+      have hc : (s : ↥(GSpin d.QW)) * x = x * s :=
+        Subgroup.mem_centralizer_singleton_iff.mp s.property.1
+      calc ((s : ↥(GSpin d.QW)))⁻¹ * x * ((s : ↥(GSpin d.QW))⁻¹)⁻¹
+          = (s : ↥(GSpin d.QW))⁻¹ * (x * s) := by group
+        _ = x := by rw [← hc]; group
+    have := hUpm _ (Or.inl hsx) _ hs.2
+    rwa [show ((s : ↥(GSpin d.QW)))⁻¹ * ((s * t * s⁻¹ : ↥(d.torusOf x)) : ↥(GSpin d.QW)) *
+      ((s : ↥(GSpin d.QW))⁻¹)⁻¹ = t by simp only [Subgroup.coe_mul, Subgroup.coe_inv]; group]
+      at this
 
 end Product
 
