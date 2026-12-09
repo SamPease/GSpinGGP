@@ -150,6 +150,45 @@ theorem mul_mem_flagUnipSO_iff_of_block (horth : ∀ u ∈ M, ∀ w ∈ N, bform
         rw [map_add, hsym y m, horth m hm y hy.2, zero_add] at this
         rw [hsym]; exact this
 
+include hMN hbM hbN in
+/-- **Stabilizer of a split flag for an element trivial on `M`.** -/
+theorem mem_flagStab_iff_of_fixes {Fl : IsotropicFlag Q}
+    (hsplit : ∀ i, Fl.sub i = (Fl.sub i ⊓ M) ⊔ (Fl.sub i ⊓ N)) :
+    b ∈ flagStab Fl ↔ ∀ i, ∀ v ∈ Fl.sub i ⊓ N, specP Q b v ∈ Fl.sub i ⊓ N := by
+  have h := mul_mem_flagStab_iff_of_block hMN (a := 1) (b := b) (fun v hv => by simpa using hv)
+    (fun v _ => by simp) hbM hbN hsplit
+  rw [one_mul] at h
+  rw [h]
+  exact and_iff_right fun i v hv => by simpa using hv
+
+include hMN hbM hbN in
+/-- **`K^× · N` of a split flag for an element trivial on `M`.** -/
+theorem mem_flagUnipSO_iff_of_fixes (horth : ∀ u ∈ M, ∀ w ∈ N, bform Q u w = 0)
+    {Fl : IsotropicFlag Q} (hsplit : ∀ i, Fl.sub i = (Fl.sub i ⊓ M) ⊔ (Fl.sub i ⊓ N)) :
+    b ∈ flagUnipSO Fl ↔ IsChainUnip b N (fun i => Fl.sub i ⊓ N) := by
+  have h := mul_mem_flagUnipSO_iff_of_block hMN (a := 1) (b := b)
+    (fun v hv => by simpa using hv) (fun v _ => by simp) hbM hbN horth hsplit
+  rw [one_mul] at h
+  rw [h]
+  refine and_iff_right ⟨fun i v hv => by simpa using hv, fun i v _ => by simp,
+    fun v _ _ => by simp⟩
+
+omit [FiniteDimensional K V] in
+include hMN hbM in
+/-- For an element trivial on `M` and a chain inside `N`, the orthogonality condition may be read
+on any `S ⊇ N`. -/
+theorem isChainUnip_iff_of_fixes (horth : ∀ u ∈ M, ∀ w ∈ N, bform Q u w = 0) {n : ℕ}
+    {Y : Fin (n + 1) → Submodule K V} (hYN : ∀ i, Y i ≤ N) {S : Submodule K V} (hNS : N ≤ S) :
+    IsChainUnip b S Y ↔ IsChainUnip b N Y := by
+  refine and_congr_right fun _ => and_congr_right fun _ => ⟨fun h v hv hvo => h v (hNS hv) hvo,
+    fun h v _ hvo => ?_⟩
+  obtain ⟨m, hm, n', hn', rfl⟩ := exists_add_of_isCompl hMN v
+  have hn'o : ∀ y ∈ Y (Fin.last n), bform Q n' y = 0 := fun y hy => by
+    have := hvo y hy
+    rwa [map_add, LinearMap.add_apply, horth m hm y (hYN _ hy), zero_add] at this
+  rw [map_add, hbM m hm, add_sub_add_left_eq_sub]
+  exact h n' hn' hn'o
+
 end Block
 
 section Transport
