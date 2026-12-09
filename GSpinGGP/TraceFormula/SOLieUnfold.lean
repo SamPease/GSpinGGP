@@ -51,36 +51,6 @@ variable {F : Type} [NontriviallyNormedField F] [PAdicField F] (L : LuoDatum F)
 
 section Fibre
 
-/-- `N ↦ ψ(ξ(N))` is continuous on `𝔲(F)`. -/
-theorem continuous_xiArg_lieU (ψ : NontrivialAddChar F) (ξc : Fin L.r → F) :
-    Continuous fun N : ↥L.lieU => (ψ (L.xiArg ξc (L.asV (N : L.EndV))) : ℂ) := by
-  have hlin : Continuous fun N : ↥L.lieU => L.xiArg ξc (L.asV (N : L.EndV)) := by
-    let ℓ : L.EndV →ₗ[F] F :=
-      { toFun := fun N => L.xiArg ξc (L.asV N)
-        map_add' := fun N N' => by
-          unfold LuoDatum.xiArg
-          rw [← Finset.sum_add_distrib]
-          refine Finset.sum_congr rfl fun i _ => ?_
-          rw [show L.asV (N + N') = L.asV N + L.asV N' from rfl, LinearMap.add_apply,
-            map_add, LinearMap.add_apply, mul_add]
-        map_smul' := fun c N => by
-          unfold LuoDatum.xiArg
-          rw [Finset.smul_sum]
-          refine Finset.sum_congr rfl fun i _ => ?_
-          rw [show L.asV (c • N) = c • L.asV N from rfl, LinearMap.smul_apply, map_smul,
-            LinearMap.smul_apply, smul_eq_mul, smul_eq_mul, RingHom.id_apply]
-          ring }
-    exact (IsModuleTopology.continuous_of_linearMap ℓ).comp continuous_subtypeVal
-  exact (continuous_induced_dom.comp ψ.continuous).comp hlin |>.congr fun _ => rfl
-
-/-- On `g⁻¹ (Y ⊕ 0 + N) g`, the extension by `0` of `f` is `f ∘ conjSoWLieU g`. -/
-theorem extV_conjSoWLieU (f : ↥L.soV → ℂ) (g : ↥L.SOV) (p : ↥L.soW × ↥L.lieU) :
-    L.extV f ((((g⁻¹ : ↥L.SOV) : L.EndVˣ) : L.EndV) *
-      (L.ofV (L.extLie (L.asW (p.1 : L.EndW))) + (p.2 : L.EndV)) *
-      (((g : ↥L.SOV) : L.EndVˣ) : L.EndV)) = f (L.conjSoWLieU g p) := by
-  rw [← L.coe_conjSoWLieU g p]
-  exact dite_eq_left (L.conjSoWLieU g p).2
-
 /-- `^g f^ξ(Y) = ∫_{𝔲(F)} f(g⁻¹ (Y + N) g) ξ(N) dN` (Waldspurger 2010 §7.9, p. 1219) through
 `conjSoWLieU`. -/
 theorem fXi_eq_integral (ψ : NontrivialAddChar F) (ξc : Fin L.r → F) (μU : Measure ↥L.lieU)
@@ -89,16 +59,6 @@ theorem fXi_eq_integral (ψ : NontrivialAddChar F) (ξc : Fin L.r → F) (μU : 
       ∫ N : ↥L.lieU, f (L.conjSoWLieU g (Y, N)) * ψ (L.xiArg ξc (L.asV (N : L.EndV))) ∂μU :=
   integral_congr_ae (Eventually.of_forall fun N =>
     congrArg (· * _) (L.extV_conjSoWLieU f g (Y, N)))
-
-theorem isClosedEmbedding_conjSoWLieU (g : ↥L.SOV) :
-    IsClosedEmbedding (L.conjSoWLieU g) := by
-  haveI := t2Space_of_moduleTopology F L.EndW
-  haveI := t2Space_of_moduleTopology F L.EndV
-  haveI := IsModuleTopology.toContinuousSMul F L.EndW
-  haveI := IsModuleTopology.toContinuousSMul F L.EndV
-  haveI : ProperSpace F := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace F
-  exact LinearMap.isClosedEmbedding_of_injective
-    (LinearMap.ker_eq_bot.2 (L.conjSoWLieU_injective g))
 
 /-- **`Y ↦ ^g f^ξ(Y)` is a test function on `so(W)(F)`** (Waldspurger 2010 §7.9; the group
 version is stated in §7.8, p. 1219), for a test function `f` on `so(V)(F)`:
@@ -151,6 +111,29 @@ theorem conjInv_gbarProdEquiv_lieHCLE_symm (a : ↥L.SOW) (g : ↥L.SOV) (p : �
         L.asV ((L.conjSoWLieU g p : ↥L.soV) : L.EndV)
   rw [L.coe_conjSoWLieU]
   rfl
+
+/-- `(g_x a, x g) = (g_x, x) (a, g)` in `Ḡ(F)`, for `x ∈ U(F)SO(W)(F)` with `SO(W)`-component
+`g_x = uhW x`. -/
+theorem gbarProdEquiv_uhW_mul (x : ↥L.UHbar) (a : ↥L.SOW) (g : ↥L.SOV) :
+    L.gbarProdEquiv (⟨L.uhW x, L.uhW_mem x⟩ * a, (x : ↥L.SOV) * g) =
+      ((L.uhToHbar x : ↥L.Hbar) : ↥L.Gbar) * L.gbarProdEquiv (a, g) :=
+  Subtype.ext (Units.ext rfl)
+
+/-- **`g ↦ ∫_{SO(W)(F)} K^Lie(f, (a, g)) da` is left `U(F)SO(W)(F)`-invariant**, for a left
+invariant `da`: `(g_x a, x g) = (g_x, x)(a, g)` with `(g_x, x) ∈ H̄(F)` (`uhToHbar`), and
+`K^Lie(f, ·)` is left `H̄(F)`-invariant (`kernelLie_mul_left`). -/
+theorem integral_kernelLie_gbarProdEquiv_mul_left (ψ : NontrivialAddChar F)
+    {μH : Measure ↥L.Hbar} {μ : Measure ↥L.lieH}
+    (hconj : ∀ u : ↥L.Hbar, μH.map (fun h => u⁻¹ * h * u) = μH) (hexp : L.IsExpCompatH μH μ)
+    (f : ↥L.lie → ℂ) (μW : Measure ↥L.SOW) [μW.IsMulLeftInvariant] (x : ↥L.UHbar)
+    (g : ↥L.SOV) :
+    ∫ a : ↥L.SOW, L.kernelLie ψ μ f (L.gbarProdEquiv (a, (x : ↥L.SOV) * g)) ∂μW =
+      ∫ a : ↥L.SOW, L.kernelLie ψ μ f (L.gbarProdEquiv (a, g)) ∂μW := by
+  rw [← integral_mul_left_eq_self _ (⟨L.uhW x, L.uhW_mem x⟩ : ↥L.SOW)]
+  refine integral_congr_ae (Eventually.of_forall fun a => ?_)
+  dsimp only
+  rw [L.gbarProdEquiv_uhW_mul x a g]
+  exact L.kernelLie_mul_left ψ hconj hexp f (L.uhToHbar x).2 _
 
 variable {L} {ψ : NontrivialAddChar F}
 

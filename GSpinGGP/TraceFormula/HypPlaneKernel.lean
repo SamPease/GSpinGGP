@@ -183,6 +183,49 @@ theorem _root_.GSpinGGP.LuoDatum.conjSoWLieU_injective (L : LuoDatum F) (g : ↥
   rw [e, e] at h1
   exact L.extLieV_add_injective h1
 
+/-- `conjSoWLieU g` is a closed embedding (an injective linear map of finite-dimensional spaces). -/
+theorem _root_.GSpinGGP.LuoDatum.isClosedEmbedding_conjSoWLieU (L : LuoDatum F) (g : ↥L.SOV) :
+    IsClosedEmbedding (L.conjSoWLieU g) := by
+  haveI := t2Space_of_moduleTopology F L.EndW
+  haveI := t2Space_of_moduleTopology F L.EndV
+  haveI := IsModuleTopology.toContinuousSMul F L.EndW
+  haveI := IsModuleTopology.toContinuousSMul F L.EndV
+  haveI : ProperSpace F := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace F
+  exact LinearMap.isClosedEmbedding_of_injective
+    (LinearMap.ker_eq_bot.2 (L.conjSoWLieU_injective g))
+
+/-- `N ↦ ψ(ξ(N))` is continuous on `𝔲(F)`. -/
+theorem _root_.GSpinGGP.LuoDatum.continuous_xiArg_lieU (L : LuoDatum F) (ψ : NontrivialAddChar F)
+    (ξc : Fin L.r → F) :
+    Continuous fun N : ↥L.lieU => (ψ (L.xiArg ξc (L.asV (N : L.EndV))) : ℂ) := by
+  have hlin : Continuous fun N : ↥L.lieU => L.xiArg ξc (L.asV (N : L.EndV)) := by
+    let ℓ : L.EndV →ₗ[F] F :=
+      { toFun := fun N => L.xiArg ξc (L.asV N)
+        map_add' := fun N N' => by
+          unfold LuoDatum.xiArg
+          rw [← Finset.sum_add_distrib]
+          refine Finset.sum_congr rfl fun i _ => ?_
+          rw [show L.asV (N + N') = L.asV N + L.asV N' from rfl, LinearMap.add_apply,
+            map_add, LinearMap.add_apply, mul_add]
+        map_smul' := fun c N => by
+          unfold LuoDatum.xiArg
+          rw [Finset.smul_sum]
+          refine Finset.sum_congr rfl fun i _ => ?_
+          rw [show L.asV (c • N) = c • L.asV N from rfl, LinearMap.smul_apply, map_smul,
+            LinearMap.smul_apply, smul_eq_mul, smul_eq_mul, RingHom.id_apply]
+          ring }
+    exact (IsModuleTopology.continuous_of_linearMap ℓ).comp continuous_subtypeVal
+  exact (continuous_induced_dom.comp ψ.continuous).comp hlin |>.congr fun _ => rfl
+
+/-- On `g⁻¹ (Y ⊕ 0 + N) g`, the extension by `0` of `f` is `f ∘ conjSoWLieU g`. -/
+theorem _root_.GSpinGGP.LuoDatum.extV_conjSoWLieU (L : LuoDatum F) (f : ↥L.soV → ℂ) (g : ↥L.SOV)
+    (p : ↥L.soW × ↥L.lieU) :
+    L.extV f ((((g⁻¹ : ↥L.SOV) : L.EndVˣ) : L.EndV) *
+      (L.ofV (L.extLie (L.asW (p.1 : L.EndW))) + (p.2 : L.EndV)) *
+      (((g : ↥L.SOV) : L.EndVˣ) : L.EndV)) = f (L.conjSoWLieU g p) := by
+  rw [← L.coe_conjSoWLieU g p]
+  exact dite_eq_left (L.conjSoWLieU g p).2
+
 /-- `I(1, φ, g)` as an integral over `so(W) × 𝔲` (Fubini). -/
 theorem Ig_one_eq_integral_prod (I : d.luoOf.W1Input ψ) {φ : ↥d.luoOf.soV → ℂ} (hφ : IsTestFn φ)
     (g : ↥d.luoOf.SOV) :
@@ -205,44 +248,14 @@ theorem Ig_one_eq_integral_prod (I : d.luoOf.W1Input ψ) {φ : ↥d.luoOf.soV �
   haveI := I.h𝔥.1
   haveI := I.h𝔲.1
   set T := d.luoOf.conjSoWLieU g with hT
-  have hTe : Topology.IsClosedEmbedding T :=
-    LinearMap.isClosedEmbedding_of_injective
-      (LinearMap.ker_eq_bot.2 (d.luoOf.conjSoWLieU_injective g))
+  have hTe : Topology.IsClosedEmbedding T := d.luoOf.isClosedEmbedding_conjSoWLieU g
   -- the integrand is `φ ∘ T` times a character
-  have hG : ∀ p : ↥d.luoOf.soW × ↥d.luoOf.lieU,
-      d.luoOf.extV φ ((((g⁻¹ : ↥d.luoOf.SOV) : d.luoOf.EndVˣ) : d.luoOf.EndV) *
-        (d.luoOf.ofV (d.luoOf.extLie (d.luoOf.asW (p.1 : d.luoOf.EndW))) + (p.2 : d.luoOf.EndV)) *
-        (((g : ↥d.luoOf.SOV) : d.luoOf.EndVˣ) : d.luoOf.EndV)) = φ (T p) := by
-    intro p
-    rw [← d.luoOf.coe_conjSoWLieU g p]
-    unfold LuoDatum.extV
-    rw [dite_eq_left_of_eq_true (eq_true (T p).2)]
+  have hG := d.luoOf.extV_conjSoWLieU φ g
   have hφT : Continuous (φ ∘ T) := hφ.1.continuous.comp hTe.continuous
   have hφTc : HasCompactSupport (φ ∘ T) := hφ.2.comp_isClosedEmbedding hTe
   have hξc : Continuous fun p : ↥d.luoOf.soW × ↥d.luoOf.lieU =>
-      (ψ (d.luoOf.xiArg I.ξc (d.luoOf.asV (p.2 : d.luoOf.EndV))) : ℂ) := by
-    have hlin : Continuous fun N : ↥d.luoOf.lieU =>
-        d.luoOf.xiArg I.ξc (d.luoOf.asV (N : d.luoOf.EndV)) := by
-      let ℓ : d.luoOf.EndV →ₗ[F] F :=
-        { toFun := fun N => d.luoOf.xiArg I.ξc (d.luoOf.asV N)
-          map_add' := fun N N' => by
-            unfold LuoDatum.xiArg
-            rw [← Finset.sum_add_distrib]
-            refine Finset.sum_congr rfl fun i _ => ?_
-            rw [show d.luoOf.asV (N + N') = d.luoOf.asV N + d.luoOf.asV N' from rfl,
-              LinearMap.add_apply,
-              map_add, LinearMap.add_apply, mul_add]
-          map_smul' := fun c N => by
-            unfold LuoDatum.xiArg
-            rw [Finset.smul_sum]
-            refine Finset.sum_congr rfl fun i _ => ?_
-            rw [show d.luoOf.asV (c • N) = c • d.luoOf.asV N from rfl, LinearMap.smul_apply,
-              map_smul,
-              LinearMap.smul_apply, smul_eq_mul, smul_eq_mul, RingHom.id_apply]
-            ring }
-      exact (IsModuleTopology.continuous_of_linearMap ℓ).comp continuous_subtypeVal
-    exact (continuous_induced_dom.comp ψ.continuous).comp (hlin.comp _root_.continuous_snd) |>.congr
-      fun _ => rfl
+      (ψ (d.luoOf.xiArg I.ξc (d.luoOf.asV (p.2 : d.luoOf.EndV))) : ℂ) :=
+    (d.luoOf.continuous_xiArg_lieU ψ I.ξc).comp _root_.continuous_snd
   have hint : Integrable (fun p : ↥d.luoOf.soW × ↥d.luoOf.lieU => φ (T p) *
       (ψ (d.luoOf.xiArg I.ξc (d.luoOf.asV (p.2 : d.luoOf.EndV))) : ℂ)) (I.μ𝔥.prod I.μ𝔲) := by
     refine Integrable.mul_bdd (c := 1) (hφT.integrable_of_hasCompactSupport hφTc)
