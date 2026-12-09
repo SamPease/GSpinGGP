@@ -45,13 +45,6 @@ section Inter
 variable {F : Type} [NontriviallyNormedField F] [LocalField F]
 variable {d : GGPData F} {x : ↥(GSpin d.QW)} {hx : IsNondeg (d.QW.comp (fixedSub x).subtype)}
 
-variable (d) in
-/-- `diag a ∈ H(F)`: `n(a, a) = 1`. -/
-private theorem diag_mem_H_aux (a : ↥(GSpin d.QW)) : d.diag a ∈ d.H := by
-  change (d.incl a)⁻¹ * d.incl a ∈ d.N
-  rw [inv_mul_cancel]
-  exact d.N.one_mem
-
 /-- **`Ω_x ∩ H(F) = ι(Ω' ∩ H'_x(F)) · diag(Ω'')`** (Beuzart-Plessis, Astérisque 418, proof of
 Prop 11.6.1, p. 251: `Ω_x ∩ H_x(F) = (Ω'_x ∩ H'_x(F)) × Ω''_x`).  An element
 `ι(g') (t₁, incl t₂)` of `H` has `t₂ = c t₁` and equals `ι(g' (1, c)) diag t₁`
@@ -80,7 +73,7 @@ theorem IsDiagScalarDomain.centProdSet_inter_H {C : Subgroup Fˣ}
   · rintro ⟨⟨h', t⟩, ⟨⟨hh'Ω, hh'H⟩, ht⟩, rfl⟩
     refine ⟨⟨(h', (t, t)), ⟨hh'Ω, ht, ht⟩, ?_⟩, ?_⟩
     · rw [centProd_apply]; rfl
-    · exact d.H.mul_mem (d.fixEmbed_H hx hh'H) (diag_mem_H_aux d _)
+    · exact d.H.mul_mem (d.fixEmbed_H hx hh'H) (d.diag_mem_H _)
 
 /-- **The fibres of `Ω_x ∩ H(F)` modulo `A_{G,H}(F)`**: if `h ∈ H(F)` conjugates `y ∈ Ω_x` to
 `c z` with `z ∈ Ω_x` and `c ∈ A_{G,H}(F)`, then `h ∈ Z̃_G(diag x) ∩ H(F)`. -/
@@ -101,8 +94,8 @@ theorem sign_eq_of_mem_H {w : ↥d.G} (hw : w ∈ d.H) {ε₁ ε₂ : Fˣ}
   have hs : d.scalarPair ε₁ ε₂ ∈ d.H := by
     have e : d.scalarPair ε₁ ε₂ = w * d.diag x * w⁻¹ * (d.diag x)⁻¹ := by rw [hε]; group
     rw [e]
-    exact d.H.mul_mem (d.H.mul_mem (d.H.mul_mem hw (diag_mem_H_aux d x)) (d.H.inv_mem hw))
-      (d.H.inv_mem (diag_mem_H_aux d x))
+    exact d.H.mul_mem (d.H.mul_mem (d.H.mul_mem hw (d.diag_mem_H x)) (d.H.inv_mem hw))
+      (d.H.inv_mem (d.diag_mem_H x))
   have hN : d.nPart (d.scalarPair ε₁ ε₂) ∈ d.N := hs
   have e : d.nPart (d.scalarPair ε₁ ε₂) = scalarGSpin d.QV (ε₁⁻¹ * ε₂) := by
     change (d.incl (scalarGSpin d.QW ε₁))⁻¹ * scalarGSpin d.QV ε₂ = _
@@ -120,8 +113,8 @@ theorem IsDiagSignStable.inter_H {S : Set ↥d.G} (h : d.IsDiagSignStable x S) {
   have haH : a ∈ d.H := by
     have e : a = w * d.diag x * w⁻¹ * (d.diag x)⁻¹ := by rw [ha]; group
     rw [e]
-    exact d.H.mul_mem (d.H.mul_mem (d.H.mul_mem hwH (diag_mem_H_aux d x)) (d.H.inv_mem hwH))
-      (d.H.inv_mem (diag_mem_H_aux d x))
+    exact d.H.mul_mem (d.H.mul_mem (d.H.mul_mem hwH (d.diag_mem_H x)) (d.H.inv_mem hwH))
+      (d.H.inv_mem (d.diag_mem_H x))
   exact d.H.mul_mem (d.H.inv_mem haH) (d.H.mul_mem (d.H.mul_mem hwH hy.2) (d.H.inv_mem hwH))
 
 /-- **`(A_{G,H}(F) · (Ω_x ∩ H(F)))^{H(F)} ⊆ Ω ∩ H(F)`** for `Ω = A_G(F) · Ω_x^{G(F)}`: the
@@ -135,7 +128,7 @@ theorem conj_mul_mem_AG_mul_conjSat_inter_H {Ωx : Set ↥d.G} {h c y : ↥d.G} 
     group
   refine ⟨?_, ?_⟩
   · rw [e]; exact Set.mul_mem_mul (d.AGH_le_AG hc) ⟨h, y, hy.1, rfl⟩
-  · have hcH : c ∈ d.H := by obtain ⟨c', rfl⟩ := hc; exact diag_mem_H_aux d _
+  · have hcH : c ∈ d.H := by obtain ⟨c', rfl⟩ := hc; exact d.diag_mem_H _
     exact d.H.mul_mem (d.H.mul_mem hh (d.H.mul_mem hcH hy.2)) (d.H.inv_mem hh)
 
 /-- **Diagonal stability passes from `Ω'` to `Ω_x`**: if `g' ∈ Ω'` implies
@@ -171,8 +164,8 @@ theorem diag_mem_AG_mul_conjSat (hW : ¬ IsHypPlane d.QW) {Ωx : Set ↥d.G}
   obtain ⟨c, rfl⟩ := hu'
   have ew := congrArg d.fst e
   simp only [map_mul, map_inv, fst_pair] at ew
-  refine ⟨d.diag (d.fst g), diag_mem_H_aux d _, d.diag (scalarGSpin d.QW c), ⟨c, rfl⟩,
-    d.diag (d.fst y), ⟨hP y hy, diag_mem_H_aux d _⟩, ?_⟩
+  refine ⟨d.diag (d.fst g), d.diag_mem_H _, d.diag (scalarGSpin d.QW c), ⟨c, rfl⟩,
+    d.diag (d.fst y), ⟨hP y hy, d.diag_mem_H _⟩, ?_⟩
   have hz : ∀ k : ↥(GSpin d.QW), scalarGSpin d.QW c * k = k * scalarGSpin d.QW c :=
     fun k => (Subgroup.mem_center_iff.mp (scalarGSpin_mem_center d.QW c) k).symm
   have ew' : w = scalarGSpin d.QW c * (d.fst g * d.fst y * (d.fst g)⁻¹) := ew.symm
@@ -283,7 +276,7 @@ theorem index_centralizer_inf_H (x : ↥(GSpin d.QW)) :
         rw [← map_inv, ← map_mul, ← map_mul, hg, map_mul,
           (Subgroup.mem_center_iff.mp (d.AG_le_center (d.scalarPair_mem_AG (-1) (-1))) _).symm]
         congr 1
-    exact ⟨⟨_, hgZ, diag_mem_H_aux d _⟩, rfl⟩
+    exact ⟨⟨_, hgZ, d.diag_mem_H _⟩, rfl⟩
   rw [← hker, Subgroup.index_ker, MonoidHom.range_eq_top.mpr hsurj]
   exact Nat.card_congr (Equiv.Set.univ _)
 
