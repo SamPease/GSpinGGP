@@ -33,7 +33,8 @@ Lemma 7.3.1.
 * `mem_flagStabLie_iff_sub`, `mem_flagUnipLie_iff_sub`: the same Lie algebras described by the
   steps `Z_i` of the flag (`adV X Z_i ⊆ Z_i`; `adV X Z_{i+1} ⊆ Z_i` and `adV X Z_topᗮ ⊆ Z_top`).
 * `flagUnipLie_le_flagStabLie`, `lie_mem_flagUnipLie`: `𝔲_F` is an ideal of `𝔭_F`.
-* `conj_mem_flagStabLie`, `conj_mem_flagUnipLie`: both are stable under conjugation by `P_F`.
+* `conj_mem_flagStabLie`, `conj_mem_flagUnipLie`: both are stable under conjugation by `P_F`;
+  `conj_sub_mem_flagUnipLie`: `Ad n` is trivial on `𝔭_F / 𝔲_F` for `n ∈ N_F`.
 * `IsFlagSplitting.flagLeviLie_le_flagStabLie`, `IsFlagSplitting.flagLeviLie_inf_flagUnipLie`:
   `𝔩 ⊆ 𝔭` and `𝔩 ∩ 𝔲 = 0` for the Levi Lie algebra of a splitting.
 * `flagStabLie_of_len_eq_zero`, `flagUnipLie_of_len_eq_zero`: for the empty flag, `𝔭 = gspin(V)`
@@ -258,6 +259,33 @@ theorem conj_mem_flagUnipLie {g : GSpin Q} (hg : g ∈ flagStab F) (hX : X ∈ f
   · rw [adV_conj g hX.1.1]
     exact flagStab_mapsTo_flagWt hg (w + 1)
       (hX.2 w _ (flagStab_mapsTo_flagWt ((flagStab F).inv_mem hg) w hv))
+
+/-- **`Ad n` is trivial on `𝔭_F / 𝔲_F`** for `n ∈ N_F`: `n Y n⁻¹ − Y ∈ 𝔲_F` for `Y ∈ 𝔭_F ∩ so(V)`.
+On `V_{≥w}`, `ad(n Y n⁻¹) = P(n) ad(Y) P(n)⁻¹` and `P(n)^{±1} − 1` raise the weight. -/
+theorem conj_sub_mem_flagUnipLie {n : GSpin Q} (hn : n ∈ flagUnip F)
+    {Y : CliffordAlgebra Q} (hY : Y ∈ flagStabLie Q F) (hY0 : Y ∈ soSub Q) :
+    ((n : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) * Y *
+      (((n : (CliffordAlgebra Q)ˣ)⁻¹ : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) - Y ∈
+        flagUnipLie Q F := by
+  refine ⟨(soSub Q).sub_mem (conj_mem_soSub n hY0) hY0, fun w v hv => ?_⟩
+  have hnSO : n ∈ flagUnipSO F := ⟨hn.1, hn.2.1, hn.2.2.1⟩
+  have hniSO : n⁻¹ ∈ flagUnipSO F := (flagUnipSO F).inv_mem hnSO
+  rw [map_sub, LinearMap.sub_apply, adV_conj n hY.1]
+  -- `P(n⁻¹) v = v + r` and `P(n) u = u + r'` with `r, r'` of weight `w + 1`
+  set r := specP Q n⁻¹ v - v with hr
+  have hr1 : r ∈ flagWt F (w + 1) := F.specP_sub_mem_flagWt hniSO w v hv
+  have hAv : adV Q Y v ∈ flagWt F w := hY.2 w v hv
+  have hAr : adV Q Y r ∈ flagWt F (w + 1) := hY.2 (w + 1) r hr1
+  have e1 : specP Q n⁻¹ v = v + r := by rw [hr]; abel
+  rw [e1, map_add, map_add]
+  have h1 : specP Q n (adV Q Y v) - adV Q Y v ∈ flagWt F (w + 1) :=
+    F.specP_sub_mem_flagWt hnSO w _ hAv
+  have h2 : specP Q n (adV Q Y r) ∈ flagWt F (w + 1) :=
+    flagStab_mapsTo_flagWt hn.1 (w + 1) hAr
+  have e2 : specP Q n (adV Q Y v) + specP Q n (adV Q Y r) - adV Q Y v =
+      (specP Q n (adV Q Y v) - adV Q Y v) + specP Q n (adV Q Y r) := by abel
+  rw [e2]
+  exact add_mem h1 h2
 
 omit [Module.Finite K V] in
 /-- **`𝔩 ⊆ 𝔭`**: the Lie algebra of the Levi subgroup of a splitting of the weight filtration
