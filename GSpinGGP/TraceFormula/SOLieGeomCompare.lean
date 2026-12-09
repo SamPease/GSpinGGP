@@ -20,7 +20,8 @@ index sets.
   only, so `H̄(F)`-conjugacy of Luo's tori is `SO(W)(F)`-conjugacy of their `W`-parts.
 * `LuoDatum.isW1Elt_iff`: `X ∈ Γ^Lie(Ḡ, H̄)` with condition (4) is exactly Waldspurger's
   `IsW1Elt`.
-* `LuoDatum.exists_w1Class_embedding`: `T ↦ (T, T ⊕ 1)` induces an injection
+* `LuoDatum.w1ToGammaTorus`: `T ↦ (T, T ⊕ 1)` from Waldspurger's `𝒯` to Luo's `𝒯`.
+* `LuoDatum.exists_w1Class_embedding`: `w1ToGammaTorus` induces an injection
   `W1Class → GammaClass` whose image consists of the classes of tori satisfying condition (4),
   with `|W(H̄, (T, T ⊕ 1))| = |W(H, T)|`.
 * `LuoDatum.finite_gammaClass`, `LuoDatum.finite_w1Class`: both index sets are finite (from
@@ -211,6 +212,15 @@ section Classes
 
 theorem torusH_le_SOW (Y : L.EndW) : L.torusH Y ≤ L.SOW := fun _ h => h.1
 
+/-- `T ↦ (T, T ⊕ 1)`, from Waldspurger's `𝒯` to Luo's `𝒯` (`isW1Elt_iff`). -/
+def w1ToGammaTorus (T : L.W1Torus) : L.GammaTorus :=
+  ⟨T.1.map L.diagU, by
+    obtain ⟨Y, hY, hYT⟩ := T.2
+    exact ⟨L.asW Y, ((L.isW1Elt_iff Y).mp hY).1, by rw [← hYT]; rfl⟩⟩
+
+@[simp] theorem coe_w1ToGammaTorus (T : L.W1Torus) :
+    (L.w1ToGammaTorus T).1 = T.1.map L.diagU := rfl
+
 /-- **`|W(H̄, (T, T ⊕ 1))| = |W(H, T)|`** (Luo §7.1; Waldspurger 2010 §7.3, p. 1213):
 `weylCardOf_map_diagU`. -/
 theorem weylCardOf_map_diagU_W1 (T : L.W1Torus) :
@@ -241,10 +251,7 @@ theorem exists_w1Class_embedding :
       ∀ c, c ∉ Set.range ι → ∀ X : L.EndW, L.IsGammaElt (L.asW X) →
         L.torusOf (L.asW X) = (Quot.out c).1 → ¬ L.Cond4 X := by
   have hL := L.torusConj_equivalence
-  let Φ : L.W1Torus → L.GammaTorus := fun T =>
-    ⟨T.1.map L.diagU, by
-      obtain ⟨Y, hY, hYT⟩ := T.2
-      exact ⟨L.asW Y, ((L.isW1Elt_iff Y).mp hY).1, by rw [← hYT]; rfl⟩⟩
+  let Φ : L.W1Torus → L.GammaTorus := L.w1ToGammaTorus
   have hΦ : ∀ T T', L.W1TorusConj T T' → L.TorusConj (Φ T) (Φ T') := by
     rintro T T' ⟨g, hg, he⟩
     refine L.torusConj_iff.mpr ⟨g, hg, ?_⟩

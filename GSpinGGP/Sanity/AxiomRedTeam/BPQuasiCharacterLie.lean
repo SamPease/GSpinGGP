@@ -12,7 +12,7 @@ import GSpinGGP.Literature.BPQuasiCharacter
   (`toyD_weylDiscLie`), so the conclusion holds for every `θ`, with `C = ‖θ(0)‖`. Proved without
   the axiom.
 * **Non-vacuity**: the hypothesis holds for `θ = 0` on every datum
-  (`isLieQuasiCharacter_zero`), and for the constant `θ = 1` on `toyD`
+  (`IsLieQuasiCharacter.zero`), and for the constant `θ = 1` on `toyD`
   (`toyD_isLieQuasiCharacter_one`, which uses `ĵ(0, ·) = 1` on `𝔤⁰_0 = 0`).
 * **The restriction to `𝔤⁰_reg(F)` is needed** (junk values): `IsLieQuasiCharacter` only
   constrains `θ` at regular points (invariance) and at points `X + Y` with `Y` regular in `𝔤⁰_X`
@@ -46,17 +46,11 @@ theorem toyD_lie_locallyBounded (θ : ↥(𝕋).lieZero → ℂ) (Y : ↥(𝕋).
   ⟨Set.univ, Filter.univ_mem, ‖θ Y‖, fun Z _ _ => by
     rw [toyD_weylDiscLie, Real.sqrt_one, one_mul, Subsingleton.elim Z Y]⟩
 
-/-- `θ = 0` is a quasi-character on `𝔤⁰`, for every datum (expansion with all coefficients `0`). -/
-theorem isLieQuasiCharacter_zero (d : GGPData F) (ψ : NontrivialAddChar F) :
-    IsLieQuasiCharacter d.G d.lieZero d.bilin ψ (0 : ↥d.lieZero → ℂ) :=
-  ⟨fun _ _ _ _ _ _ => rfl, fun _ _ => ⟨0, by simp, Set.univ, Filter.univ_mem,
-    fun _ _ _ _ _ _ => by simp⟩⟩
-
 /-- The axiom's instance for `θ = 0` (hypothesis satisfiable on every datum). -/
 example (d : GGPData F) (ψ : NontrivialAddChar F) (Y : ↥d.lieZero) :
     ∃ U ∈ 𝓝 Y, ∃ C : ℝ, ∀ Z ∈ U, (Z : d.ambient) ∈ regularSetLie d.lieZero →
       Real.sqrt (weylDiscLie d.lieZero (Z : d.ambient)) * ‖(0 : ↥d.lieZero → ℂ) Z‖ ≤ C :=
-  bp_sqrt_weylDiscLie_mul_locallyBounded d ψ (isLieQuasiCharacter_zero d ψ) Y
+  bp_sqrt_weylDiscLie_mul_locallyBounded d ψ IsLieQuasiCharacter.zero Y
 
 /-- On `toyD`, the constant function `1` is a quasi-character on `𝔤⁰ = 0` (the only nilpotent
 orbit of `𝔤⁰_0 = 0` is `0`, and `ĵ(0, ·) = 1`). -/

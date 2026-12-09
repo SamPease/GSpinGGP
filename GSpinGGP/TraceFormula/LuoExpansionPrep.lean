@@ -11,9 +11,9 @@ import GSpinGGP.TraceFormula.SOLieThetaF
 Linearity statements used to pass from pure tensors `f_W ⊗ f_V` to the finite sums of pure
 tensors given by `LuoDatum.exists_tensor_isThetaF_lie_SO`:
 
-* `LuoDatum.w1ToGammaTorus`, `LuoDatum.exists_muTW_of_muT`: `T ↦ (T, T ⊕ 1)` from Waldspurger's
-  `𝒯` (2010 §7.3) to Luo's `𝒯` (§7.1), and measures `ν(T) dY` on the `𝔱_W(F)` obtained from
-  measures `ν(T) dX` on Luo's `𝔱(F)` through `Y ↦ (Y, Y ⊕ 0)`;
+* `LuoDatum.exists_muTW_of_muT`: the measures `ν(T) dY` on the `𝔱_W(F)`, `T` in Waldspurger's
+  `𝒯` (2010 §7.3), as images of the measures `ν((T, T ⊕ 1)) dX` on Luo's `𝔱(F)` (§7.1) under
+  `(Y, Y ⊕ 0) ↦ Y`;
 * `LuoDatum.kernelLie_finsetSum`, `LuoDatum.distribJLie_finsetSum`: `K^Lie(·, x)` and `J^Lie` are
   additive over finite sums of test functions (each with `m`-integrable kernel, for `J^Lie`);
 * `LuoDatum.cTheta_add`, `LuoDatum.cTheta_finsetSum`: `c_θ(X)` is additive in the
@@ -42,19 +42,14 @@ variable {F : Type} [NontriviallyNormedField F] [PAdicField F] (L : LuoDatum F)
 
 section Measures
 
-/-- `T ↦ (T, T ⊕ 1)`, from Waldspurger's `𝒯` to Luo's `𝒯` (`isW1Elt_iff`). -/
-def w1ToGammaTorus (T : L.W1Torus) : L.GammaTorus :=
-  ⟨T.1.map L.diagU, by
-    obtain ⟨Y, hY, hYT⟩ := T.2
-    exact ⟨L.asW Y, ((L.isW1Elt_iff Y).mp hY).1, by rw [← hYT]; rfl⟩⟩
-
-@[simp] theorem coe_w1ToGammaTorus (T : L.W1Torus) :
-    (L.w1ToGammaTorus T).1 = T.1.map L.diagU := rfl
-
 /-- **Measures `ν(T) dY` on Waldspurger's tori from measures `ν(T) dX` on Luo's**: for a family
 `μT` of measures on the `𝔱(F)`, `T` in Luo's `𝒯`, compatible through `exp` with the probability
-Haar measures, the images of `μT (T, T ⊕ 1)` under `(Y, Y ⊕ 0) ↦ Y` are compatible through `exp`
-on the `𝔱_W(F)`, `T` in Waldspurger's `𝒯` (`isExpCompatTW_map_lieTorusDiagCLE_symm`). -/
+Haar measures, the family `T ↦ (μT (T, T ⊕ 1)).map ((Y, Y ⊕ 0) ↦ Y)` on the `𝔱_W(F)`, `T` in
+Waldspurger's `𝒯` (`w1ToGammaTorus`), is compatible through `exp` with the probability Haar
+measures (`isExpCompatTW_map_lieTorusDiagCLE_symm`). Existence of some such family alone is
+`exists_isExpCompatTW`; since an `exp`-compatible Haar measure is unique
+(`Measure.eq_of_isAddHaarMeasure_of_eq_near_zero`), every such family equals this one, i.e. this
+is Waldspurger's `ν(T) dY` written through Luo's `ν((T, T ⊕ 1)) dX`. -/
 theorem exists_muTW_of_muT (μT : ∀ T : L.GammaTorus, Measure ↥(L.lieTorus T.1))
     (hμT : ∀ T : L.GammaTorus, L.IsExpCompatT T.1 (μT T)) :
     ∃ μTW : ∀ T : L.W1Torus, Measure ↥(L.lieTorusW T.1),
@@ -134,7 +129,7 @@ theorem kernelLie_finsetSum (μ : Measure ↥L.lieH) [IsFiniteMeasureOnCompacts 
 /-- **`J^Lie(Σ f_i) = Σ J^Lie(f_i)`** for test functions `f_i` on `𝔤(F)` whose kernels
 `K^Lie(f_i, ·)` are integrable on `H̄(F)\Ḡ(F)` (e.g. strongly cuspidal `f_i`,
 `integrable_kernelLie_of_isScusp`). -/
-theorem distribJLie_finsetSum {μ : Measure ↥L.lieH} [μ.IsAddHaarMeasure]
+theorem distribJLie_finsetSum {μ : Measure ↥L.lieH} [IsFiniteMeasureOnCompacts μ]
     {m : Measure (CosetSpace L.Hbar.subtype)} {ι : Type*} (t : Finset ι)
     {f : ι → ↥L.lie → ℂ} (hf : ∀ i ∈ t, IsTestFn (f i))
     (hint : ∀ i ∈ t, Integrable
@@ -153,33 +148,18 @@ section CTheta
 variable (ψ : NontrivialAddChar F)
 
 /-- **`c_{θ₁+θ₂}(X) = c_{θ₁}(X) + c_{θ₂}(X)`** for quasi-characters `θ₁`, `θ₂` on `𝔤(F)` and
-semisimple `X ∈ 𝔤(F)`: the sum of local expansions is a local expansion of the sum
-(`hasGermExpansionLie_add`), and the regular coefficients of a local expansion are unique
-(`germLie_unique_SO`). -/
+semisimple `X ∈ 𝔤(F)`: `germLie_add_of_unique`, the regular coefficients of a local expansion
+being unique (`germLie_unique_SO`). -/
 theorem cTheta_add {θ₁ θ₂ : ↥L.lie → ℂ}
     (h₁ : IsLieQuasiCharacter L.Gbar L.lie L.traceForm ψ θ₁)
     (h₂ : IsLieQuasiCharacter L.Gbar L.lie L.traceForm ψ θ₂)
     {X : L.Amb} (hX : X ∈ L.lie) (hss : IsSS F X) :
-    L.cTheta ψ (θ₁ + θ₂) X = L.cTheta ψ θ₁ X + L.cTheta ψ θ₂ X := by
-  classical
-  unfold cTheta
-  by_cases hO : L.orbitChoice X ∈ NilReg (lieGrpCentralizer L.Gbar X) (lieCentralizer L.lie X)
-  · have key : ∀ {θ : ↥L.lie → ℂ} {e},
-        HasGermExpansionLie L.Gbar L.lie L.traceForm ψ θ X e →
-          germLie L.Gbar L.lie L.traceForm ψ θ X (L.orbitChoice X) = e (L.orbitChoice X) := by
-      intro θ e he
-      have hex : ∃ c, HasGermExpansionLie L.Gbar L.lie L.traceForm ψ θ X c := ⟨e, he⟩
-      simp only [germLie, hO, hex, ↓reduceIte, ↓reduceDIte]
-      exact germLie_unique_SO L L.isNondeg_QV ψ θ X hX hss _ _ hex.choose_spec he _ hO
-    obtain ⟨e₁, he₁⟩ := h₁.2 ⟨X, hX⟩ hss
-    obtain ⟨e₂, he₂⟩ := h₂.2 ⟨X, hX⟩ hss
-    rw [key he₁, key he₂, key (hasGermExpansionLie_add he₁ he₂)]
-    rfl
-  · simp [germLie, hO]
+    L.cTheta ψ (θ₁ + θ₂) X = L.cTheta ψ θ₁ X + L.cTheta ψ θ₂ X :=
+  germLie_add_of_unique h₁ h₂ hX hss (germLie_unique_SO L L.isNondeg_QV ψ · X hX hss) _
 
 /-- `c_0(X) = 0` at semisimple `X ∈ 𝔤(F)` (`cTheta_add` for `0 + 0`). -/
 theorem cTheta_zero {X : L.Amb} (hX : X ∈ L.lie) (hss : IsSS F X) : L.cTheta ψ 0 X = 0 := by
-  have h := L.cTheta_add ψ (L.isLieQuasiCharacter_zero ψ) (L.isLieQuasiCharacter_zero ψ) hX hss
+  have h := L.cTheta_add ψ IsLieQuasiCharacter.zero IsLieQuasiCharacter.zero hX hss
   rw [add_zero] at h
   linear_combination -h
 
@@ -197,7 +177,7 @@ theorem cTheta_finsetSum {ι : Type*} (t : Finset ι) {θ : ι → ↥L.lie → 
       fun i hi => hθ i (Finset.mem_insert_of_mem hi)
     rw [Finset.sum_insert ha, Finset.sum_insert ha,
       L.cTheta_add ψ (hθ a (Finset.mem_insert_self a t))
-        (L.isLieQuasiCharacter_finsetSum ψ t hθ') hX hss, ih hθ']
+        (IsLieQuasiCharacter.finsetSum t hθ') hX hss, ih hθ']
 
 end CTheta
 
@@ -206,24 +186,6 @@ end CTheta
 section MGeom
 
 variable (ψ : NontrivialAddChar F)
-
-/-- A point of `𝔱_♮(F)`, for `T` in Luo's `𝒯`, is a semisimple element of `𝔤(F)`:
-`X = (Y, Y ⊕ 0)` with `Y` semisimple in `so(W)` (`isSS_of_mem_lieTorusW_torusH`). -/
-theorem mem_lie_and_isSS_of_isNat (T : L.GammaTorus) {X : L.Amb} (hN : L.IsNat T.1 X) :
-    X ∈ L.lie ∧ IsSS F X := by
-  obtain ⟨_, X₀, hX₀, rfl⟩ := T
-  set Y : L.EndW := L.ofW (L.fstA X)
-  have hXY : X = L.pair (L.asW Y) (L.extLie (L.asW Y)) := Prod.ext rfl hN.1.1
-  have hT : L.torusOf X₀ = (L.torusH (L.ofW X₀)).map L.diagU := rfl
-  have hNW : L.IsNatW (L.torusH (L.ofW X₀)) Y := by
-    rw [← L.isNat_diagLie_iff, ← hT, ← hXY]
-    exact hN
-  have hY0 : L.ofW X₀ ∈ L.soW := hX₀.1
-  have hcomm0 := (L.commute_torusOf_iff (L.ofW X₀)).mp hX₀.2.2.1
-  have hss : IsSS F Y := L.isSS_of_mem_lieTorusW_torusH hY0 hX₀.2.1 hcomm0 hNW.1
-  rw [hXY]
-  exact ⟨L.pair_mem_lie ⟨Y, hNW.1.1⟩ ⟨L.extLie Y, L.extLie_mem_soV hNW.1.1⟩,
-    isSS_prod hss (L.isSS_extLie hss)⟩
 
 /-- **Luo's integrand is additive in `θ`** on every torus of Luo's `𝒯` (`cTheta_finsetSum`). -/
 theorem gammaIntegrand_finsetSum (T : L.GammaTorus) {ι : Type*} (t : Finset ι)

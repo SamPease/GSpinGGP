@@ -221,26 +221,6 @@ private theorem isTestFn_extFn_conjInv_mul (x : ↥L.Gbar) {f f' : ↥L.lie → 
   rw [hfun]
   exact (hf.1.comp_continuous hcont).mul hf'.1
 
-/-- `0` is a quasi-character on `𝔤(F)`. -/
-theorem isLieQuasiCharacter_zero (ψ : NontrivialAddChar F) :
-    IsLieQuasiCharacter L.Gbar L.lie L.traceForm ψ 0 := by
-  refine ⟨fun _ _ _ _ _ _ => rfl, fun X _ => ⟨0, by simp, Set.univ, Filter.univ_mem, ?_⟩⟩
-  intro Y _ _ _ Z _
-  simp
-
-/-- A finite sum of quasi-characters on `𝔤(F)` is a quasi-character. -/
-theorem isLieQuasiCharacter_finsetSum {ι : Type*} (ψ : NontrivialAddChar F)
-    (s : Finset ι) {θ : ι → ↥L.lie → ℂ}
-    (hθ : ∀ i ∈ s, IsLieQuasiCharacter L.Gbar L.lie L.traceForm ψ (θ i)) :
-    IsLieQuasiCharacter L.Gbar L.lie L.traceForm ψ (∑ i ∈ s, θ i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using L.isLieQuasiCharacter_zero ψ
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha]
-    exact (hθ a (Finset.mem_insert_self a s)).add
-      (ih fun i hi => hθ i (Finset.mem_insert_of_mem hi))
-
 /-- `extFn` is additive over finite sums. -/
 theorem extFn_finsetSum {ι : Type*} (t : Finset ι) (f : ι → ↥L.lie → ℂ) (Y : L.Amb) :
     L.extFn (∑ i ∈ t, f i) Y = ∑ i ∈ t, L.extFn (f i) Y := by
@@ -361,7 +341,7 @@ theorem exists_tensor_isThetaF_lie_SO (hW : ¬ IsHypPlane L.QW) (hV : ¬ IsHypPl
         L.integrable_orbitalIntegrand_of_isScusp hW hV ψ μG (hscusp_i i) hf'
     rw [hL, hR]
     exact Finset.sum_congr rfl fun i _ => hpair_i i f' hf'
-  · exact L.isLieQuasiCharacter_finsetSum ψ Finset.univ fun i _ => hqc_i i
+  · exact IsLieQuasiCharacter.finsetSum Finset.univ fun i _ => hqc_i i
 
 /-- **Existence of the representing quasi-character `θ_f` on `so(W) ⊕ so(V)`**: for `W` and `V`
 not hyperbolic planes and any strongly cuspidal `f` on `𝔤(F) = so(W)(F) ⊕ so(V)(F)`, there exists
