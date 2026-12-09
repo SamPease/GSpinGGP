@@ -1114,8 +1114,9 @@ theorem cTheta_pureTensorLie (hW : ¬ IsHypPlane L.QW) (hV : ¬ IsHypPlane L.QV)
   L.cTheta_pureTensorLie_of_commute_torusH ψ hW hV θW θV hY.1 hY.2.1 hY.2.2.1
     (hθW.2 ⟨Y, hY.1⟩ hY.2.1) (hθV.2 ⟨L.extLie Y, L.extLie_mem_soV hY.1⟩ (L.isSS_extLie hY.2.1))
 
-/-- **`T_Y = torusH Y` is commutative for semisimple `Y ∈ 𝔱_♮(F)`**: `W = ker Y ⊕ range Y`, elements of `T_Y` act as `1` on `ker Y`, and on
-`range Y` the characteristic polynomial of `Y` is squarefree (`commute_of_squarefree_charpoly`). -/
+/-- **`T_Y = torusH Y` is commutative for semisimple `Y ∈ 𝔱_♮(F)`**: `W = ker Y ⊕ range Y`,
+elements of `T_Y` act as `1` on `ker Y`, and on `range Y` the characteristic polynomial of `Y` is
+squarefree (`commute_of_squarefree_charpoly`). -/
 theorem commute_torusH_of_isSS_of_isNatW {T : Subgroup L.EndWˣ} {Y : L.EndW} (hss : IsSS F Y)
     (hY : L.IsNatW T Y) : ∀ a ∈ L.torusH Y, ∀ b ∈ L.torusH Y, Commute a b := by
   have hYss : (L.asW Y).IsSemisimple := isSS_iff_isSemisimple.mp hss
