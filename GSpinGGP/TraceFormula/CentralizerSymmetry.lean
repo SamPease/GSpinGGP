@@ -18,8 +18,9 @@ Let `x ∈ GSpin(W)(F)`, `T_x = torusOf x`, `𝔱_x = lieTx x` and `N^±(x) = pm
   does.
 * `restrictForm_lieTx_conj`: the trace form `(X, Y) ↦ tr(XY)` on `𝔱_x` (`cliffTraceBilin`) is
   invariant under this conjugation (`cliffTraceBilin_conj`: it is invariant under every unit of
-  `C(W)`).  This is the `T_x`-invariant form on `𝔱_x` used for Fourier transforms on `𝔱_x`
-  (Beuzart-Plessis, Astérisque 418, §1.6, p. 47, a `G`-invariant nondegenerate symmetric form).
+  `C(W)`).  It plays, for the torus `T_x`, the role of the form fixed in Beuzart-Plessis,
+  Astérisque 418, §1.6, p. 29 ("a `G(F)`-invariant nondegenerate bilinear form `B` on `g(F)`");
+  nondegeneracy on `𝔱_x` is `restrictForm_cliffTraceBilin_lieTx_nondegenerate`.
 * `isChiEquivariant_prodFn`: for `W`, `V` not hyperbolic planes, `prodFn f' f₁ f₂` is
   `χ`-equivariant under `A_G(F)` when `f₁`, `f₂` are equivariant under `F^×` for `χ_W`, `χ_V`,
   `f'` is `χ'`-equivariant with `χ'(scalarPair c₁ c₂) = χ_W(c₁) χ_V(c₂)`, and
