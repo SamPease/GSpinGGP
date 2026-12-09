@@ -2470,12 +2470,11 @@ theorem orbitChoice_one_mem_nilReg (d : GGPData F) (hqs : d.IsQuasiSplit) :
       (lieCentralizer d.lie (((d.diag 1 : d.G) : d.ambientˣ) : d.ambient)) :=
   orbitChoice_mem_nilReg_of_exists d 1 (exists_orbitSpec_one d hqs)
 
-/-- `1` is semisimple. -/
-theorem isSS_one (d : GGPData F) : IsSS F (((d.diag 1 : d.G) : d.ambientˣ) : d.ambient) := by
+/-- `diag 1 = 1` is semisimple. -/
+theorem isSS_diag_one (d : GGPData F) :
+    IsSS F (((d.diag 1 : d.G) : d.ambientˣ) : d.ambient) := by
   rw [map_one]
-  show Module.End.IsSemisimple (LinearMap.mulLeft F (1 : d.ambient))
-  rw [LinearMap.mulLeft_one]
-  exact Module.End.isSemisimple_id
+  exact isSS_one F
 
 /-- Generic counting step: if `f` takes values in `{0,1}` and exactly one value is `1`, the sum
 of `f` is `1`. -/
@@ -2498,11 +2497,11 @@ theorem sum_mult_eq_one_complex {d : GGPData F} (hqs : d.IsQuasiSplit) (IF : Inn
   have hqs' : (IF.data IF.base).IsQuasiSplit := by rw [IF.data_base]; exact hqs
   have hO := orbitChoice_one_mem_nilReg (IF.data IF.base) hqs'
   rw [P.packetChar_eq_sum, germ_finset_sum (IF.data IF.base) ψ Finset.univ
-    (fun i => charG (IF.data IF.base) (P.rep IF.base i)) (isSS_one (IF.data IF.base))
+    (fun i => charG (IF.data IF.base) (P.rep IF.base i)) (isSS_diag_one (IF.data IF.base))
     (fun i _ => by
       rw [charG_eq_characterOn]
       exact (hc_character_isQuasiCharacter (IF.data IF.base) ψ (P.rep IF.base i)
-        (P.tempered IF.base i)).2 _ (isSS_one (IF.data IF.base))) hO]
+        (P.tempered IF.base i)).2 _ (isSS_diag_one (IF.data IF.base))) hO]
   obtain ⟨w, hw⟩ := rodier_germ_one (IF.data IF.base) hqs' ψ ((IF.data IF.base).diag 1)
     (map_one _) _ hO
   have hval : ∀ i, germ (IF.data IF.base).G (IF.data IF.base).lie (IF.data IF.base).bilin ψ

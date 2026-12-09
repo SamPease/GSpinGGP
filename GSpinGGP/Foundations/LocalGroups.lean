@@ -577,6 +577,12 @@ theorem isSS_zero : IsSS F (0 : A) := by
   rw [LinearMap.mulLeft_zero_eq_zero]
   exact Module.End.isSemisimple_zero
 
+/-- `1` is semisimple. -/
+theorem isSS_one : IsSS F (1 : A) := by
+  unfold IsSS
+  rw [LinearMap.mulLeft_one]
+  exact Module.End.isSemisimple_id
+
 variable {F}
 
 /-- An element annihilated by a squarefree polynomial is semisimple. -/

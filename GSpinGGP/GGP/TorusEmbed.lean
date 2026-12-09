@@ -17,6 +17,8 @@ carries the data attached to an element `x ∈ GSpin(W̃)` (Thesis §6.5) to tho
 * `mem_range_map_of_fixes_orth`: an element of `GSpin(W)` acting trivially on `j(W̃)^⊥` lies in the
   image of `μ` (its action on `j(W̃)` has determinant one, lift it through `P` and correct by a
   scalar).
+* `GSpin.exists_conj_map_eq`: conjugation by `g` preserves the image of `μ` when `P(g)` preserves
+  `j(W̃)`.
 * `centralizer_inf_fixerOf_map`: `T_{μx} = μ(T_x)` (`GGPData.torusOf_map`).
 * `isSS_map_iff`: semisimplicity is detected by the squarefree minimal polynomial, which the
   injective algebra map `C(j)` preserves.
@@ -195,6 +197,27 @@ theorem mem_range_map_of_fixes_orth (hQ₂ : IsNondeg Q₂) (j : Q₁ →qᵢ Q�
     rw [← ker_specP hQ₂, MonoidHom.mem_ker, map_mul, map_inv, hPeq, mul_inv_cancel]
   refine ⟨scalarGSpin Q₁ c * h, ?_⟩
   rw [map_mul, map_scalarGSpin, hc', inv_mul_cancel_right]
+
+/-- **Conjugation by `g` preserves `μ(GSpin(W̃))` when `P(g)` preserves `j(W̃)`.**  `g μ(y) g⁻¹`
+acts trivially on `j(W̃)^⊥`: for `u ⊥ j(W̃)`, `P(g)⁻¹ u ⊥ P(g)⁻¹ j(W̃) = j(W̃)` (`P(g)` is an
+isometry mapping `j(W̃)` into, hence onto, itself), so `P(μ y)` fixes `P(g)⁻¹ u`; then
+`mem_range_map_of_fixes_orth`. -/
+theorem GSpin.exists_conj_map_eq (hQ₂ : IsNondeg Q₂) (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁)
+    {g : GSpin Q₂} (hg : ∀ w, ∃ w', specP Q₂ g (j w) = j w') (y : GSpin Q₁) :
+    ∃ y₂ : GSpin Q₁, g * GSpin.map j hj y * g⁻¹ = GSpin.map j hj y₂ := by
+  have hmem := mem_range_map_of_fixes_orth hQ₂ j hj (g := g * GSpin.map j hj y * g⁻¹)
+    (fun u hu => by
+      have horth : ∀ w, QuadraticMap.polar Q₂ (j w) (specP Q₂ g⁻¹ u) = 0 := fun w => by
+        obtain ⟨w', hw'⟩ := hg w
+        have hp := polar_isometry (specPIso g).toIsometry (j w) (specP Q₂ g⁻¹ u)
+        change QuadraticMap.polar Q₂ (specP Q₂ g (j w)) (specP Q₂ g (specP Q₂ g⁻¹ u)) = _ at hp
+        rw [← hp, hw', ← specP_mul_apply, mul_inv_cancel, map_one]
+        exact hu w'
+      rw [specP_mul_apply, specP_mul_apply, specP_map_apply_of_orth j hj y horth,
+        ← specP_mul_apply, mul_inv_cancel, map_one]
+      rfl)
+  obtain ⟨y₂, hy₂⟩ := hmem
+  exact ⟨y₂, hy₂.symm⟩
 
 end GeneralField
 

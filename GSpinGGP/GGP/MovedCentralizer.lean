@@ -484,9 +484,6 @@ theorem mem_fixedSub_iff {x : GSpin d.QW} {v : Fin d.m → F} :
     v ∈ fixedSub x ↔ specP d.QW x v = v := by
   simp [fixedSub, sub_eq_zero]
 
-theorem self_mem_torusOf (x : GSpin d.QW) : x ∈ d.torusOf x :=
-  ⟨Subgroup.mem_centralizer_singleton_iff.mpr rfl, fun v hv => (d.mem_fixedSub_iff).mp hv⟩
-
 /-- On the regular part `T_{x,♮}` the fixed spaces agree: `W'_t = W'_x`. -/
 theorem fixedSub_eq_of_torusOf_eq {x t : GSpin d.QW} (ht : t ∈ d.torusOf x)
     (hT : d.torusOf t = d.torusOf x) : fixedSub t = fixedSub x := by
