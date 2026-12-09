@@ -68,26 +68,13 @@ variable (d : GGPData F)
 
 /-! ## 2. The slices (Thesis Prop 12.4.1(i), Prop 12.1.1(iv)) -/
 
-variable (ψ : NontrivialAddChar F)
-
-/-- **The kernels agree near `1`** (Thesis Prop 12.4.1(i), BP (3.3.2) on `H`): for a small descent
-neighbourhood `ω` and `f ∈ 𝒞_scusp` supported in `Ω = A_G(F)·Ω₀`,
-`K(f, x) = ∫_{H(F)/A_{G,H}(F)} f(x⁻¹hx) ξ(h) dh = ∫_{𝔥⁰(F)} f_ω(x⁻¹Xx) ξ(X) dX = K^Lie(f_ω, x)`
-for every `x ∈ G(F)`.
-
-Proof: `x⁻¹hx ∈ Ω` iff `h ∈ Ω`, and `H(F) ∩ A_G(F)·exp(ω) = A_{G,H}(F)·exp(ω ∩ 𝔥⁰(F))`
-(`exists_nhds_mem_H_of_mul_AG_of_conj`: if `h = a e^X ∈ H(F)` with `a ∈ A_G(F)`, then
-`e^{m^k X} ∈ A_G(F) H(F)` with `m^k X → 0`, so `m^k X ∈ 𝔥⁰ + 𝔷` by the logarithm near `1`,
-`eventually_exists_sub_mem_lieH0_of_mul_AG`, and `X ∈ 𝔥⁰` as `X ∈ 𝔤⁰`; `A_G ∩ H = A_{G,H}`);
-`f(x⁻¹ a e^X x) = f_ω(x⁻¹Xx)` for `a ∈ A_{G,H}(F)` (`χ` is trivial there); `ξ(e^X) = ψ(λ(X))`
-(`xi_eq_xiLie_of_expA`); and `X ↦ e^X A_{G,H}(F)` is a measurable embedding of `ω ∩ 𝔥⁰(F)` into
-`H(F)/A_{G,H}(F)` carrying `dX` to `dh` (`exists_nhds_eq_of_expA_eq_mul_AGH`,
-`measurableSet_image_and_measH0_eq_haar_image_of_conj_small`), so the two integrals agree
-(`integral_eq_integral_of_measure_image_eq`). -/
-theorem kernelK_eq_kernelLie_liftLie (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
+/-- **The kernels agree near `1`**, uniformly in `ψ` (Thesis Prop 12.4.1(i), BP (3.3.2) on `H`):
+the smallness neighbourhood `ω₀` does not depend on the additive character `ψ`. -/
+theorem kernelK_eq_kernelLie_liftLie_forall (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
     (χ : CentralCharOn d) :
     ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ (ω : Set ↥d.lieZero) (Ω₀ : Set ↥d.G),
       d.IsLieDescentNbhd ω Ω₀ → d.IsConjSmall ω₀ ω →
+      ∀ (ψ : NontrivialAddChar F),
       ∀ f ∈ ScuspTestFn d χ, Function.support f ⊆ (d.AG : Set ↥d.G) * Ω₀ →
         ∀ x : ↥d.G, kernelK d ψ f x = d.kernelLie ψ (d.liftLie ω f) x := by
   classical
@@ -95,7 +82,7 @@ theorem kernelK_eq_kernelLie_liftLie (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPla
   obtain ⟨ω₂, hω₂, hinj⟩ := d.exists_nhds_eq_of_expA_eq_mul_AGH
   obtain ⟨ω₃, hω₃, hAG⟩ := d.exists_nhds_mem_H_of_mul_AG_of_conj hW hV
   refine ⟨ω₁ ∩ ω₂ ∩ ω₃, inter_mem (inter_mem hω₁ hω₂) hω₃,
-    fun ω Ω₀ hω hsmall f hf hsupp x => ?_⟩
+    fun ω Ω₀ hω hsmall ψ f hf hsupp x => ?_⟩
   obtain ⟨eh, heh⟩ := hω.exp_homeo
   -- `S = ω ∩ 𝔥⁰(F)`
   set S : Set ↥d.lieH0 := {X | d.lieH0Incl X ∈ ω} with hSdef
@@ -224,6 +211,21 @@ theorem kernelK_eq_kernelLie_liftLie (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPla
       simp only [Subgroup.coe_mul, Units.val_mul, Subgroup.coe_inv, inv_inv]
   unfold kernelK kernelLie
   exact integral_eq_integral_of_measure_image_eq hSm he hμ hg hφ hgφ
+
+variable (ψ : NontrivialAddChar F)
+
+/-- **The kernels agree near `1`** (Thesis Prop 12.4.1(i), BP (3.3.2) on `H`): for a small descent
+neighbourhood `ω` and `f ∈ 𝒞_scusp` supported in `Ω = A_G(F)·Ω₀`,
+`K(f, x) = ∫_{H(F)/A_{G,H}(F)} f(x⁻¹hx) ξ(h) dh = ∫_{𝔥⁰(F)} f_ω(x⁻¹Xx) ξ(X) dX = K^Lie(f_ω, x)`
+for every `x ∈ G(F)`. -/
+theorem kernelK_eq_kernelLie_liftLie (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
+    (χ : CentralCharOn d) :
+    ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ (ω : Set ↥d.lieZero) (Ω₀ : Set ↥d.G),
+      d.IsLieDescentNbhd ω Ω₀ → d.IsConjSmall ω₀ ω →
+      ∀ f ∈ ScuspTestFn d χ, Function.support f ⊆ (d.AG : Set ↥d.G) * Ω₀ →
+        ∀ x : ↥d.G, kernelK d ψ f x = d.kernelLie ψ (d.liftLie ω f) x := by
+  obtain ⟨ω₀, hω₀, h⟩ := d.kernelK_eq_kernelLie_liftLie_forall hW hV χ
+  exact ⟨ω₀, hω₀, fun ω Ω₀ hω hsmall => h ω Ω₀ hω hsmall ψ⟩
 
 /-- **`f_ω` is strongly cuspidal** (Thesis §12.4, BP §3.3, §11.7; Waldspurger 2010 §8.2): for a
 descent neighbourhood `ω` and `f ∈ 𝒞_scusp` supported in `Ω = A_G(F)·Ω₀`, `f_ω ∈ S_scusp(𝔤⁰(F))`

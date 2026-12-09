@@ -192,6 +192,7 @@ import GSpinGGP.TraceFormula.LieDescent
 import GSpinGGP.TraceFormula.LieScuspSteps
 import GSpinGGP.TraceFormula.UnipotentExp
 import GSpinGGP.TraceFormula.LieScuspIntegral
+import GSpinGGP.TraceFormula.LieScuspLift
 import GSpinGGP.TraceFormula.LuoTorus
 import GSpinGGP.TraceFormula.LuoTorusExp
 import GSpinGGP.TraceFormula.LuoTorusIntegral
