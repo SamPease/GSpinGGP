@@ -526,6 +526,7 @@ import GSpinGGP.Sanity.LocalAnalysisAudit
 import GSpinGGP.Sanity.StatementInvariance
 import GSpinGGP.Sanity.TxHarmonicAudit
 import GSpinGGP.Sanity.GxThetaBP
+import GSpinGGP.Sanity.GxScuspProdFn
 import GSpinGGP.TraceFormula.AGExpChart
 import GSpinGGP.TraceFormula.AGExpHaar
 import GSpinGGP.TraceFormula.ThetaExp
@@ -551,6 +552,10 @@ import GSpinGGP.TraceFormula.SOLieCThetaSupport
 import GSpinGGP.TraceFormula.SOLieCThetaTensor
 import GSpinGGP.TraceFormula.W1InputGeneral
 import GSpinGGP.TraceFormula.SOLieUnfold
+import GSpinGGP.Foundations.IsotropicChain
+import GSpinGGP.GGP.FlagBlock
+import GSpinGGP.TraceFormula.GxParabolic
+import GSpinGGP.TraceFormula.GxScuspProdFn
 import GSpinGGP.TraceFormula.SOLieGeomCompare
 import GSpinGGP.TraceFormula.SOLieGeomLimit
 import GSpinGGP.TraceFormula.SOLieGeomSum
