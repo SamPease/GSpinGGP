@@ -67,27 +67,11 @@ theorem ι_mul_ι_mem_flagUnipLie [Module.Finite K V] {F : IsotropicFlag Q} {a c
       exact zero_mem _
     · exact Submodule.smul_mem _ _ (F.flagWt_anti (by omega) hy)
 
-
-/-- `y ∈ GSpin(V)` commutes with `ι v` for `v` fixed by `P(y)`. -/
-theorem commute_ι_of_mem_fixedSub (y : GSpin Q) {v : V} (hv : v ∈ fixedSub y) :
-    Commute ((y : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) (ι Q v) := by
-  have hfix : specP Q y v = v := by
-    have := LinearMap.mem_ker.mp hv
-    simpa [sub_eq_zero] using this
-  have e := ι_specP y v
-  rw [hfix] at e
-  change _ * _ = _ * _
-  calc ((y : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) * ι Q v
-      = ((y : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) * ι Q v *
-        ((((y : (CliffordAlgebra Q)ˣ))⁻¹ : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) *
-          ((y : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) := by simp [mul_assoc]
-    _ = ι Q v * ((y : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) := by rw [← e]
-
 /-- `y ∈ GSpin(V)` commutes with `ι x ι z` for `x`, `z` fixed by `P(y)`. -/
 theorem commute_ι_mul_ι_of_mem_fixedSub (y : GSpin Q) {x z : V} (hx : x ∈ fixedSub y)
     (hz : z ∈ fixedSub y) :
     Commute ((y : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) (ι Q x * ι Q z) :=
-  (commute_ι_of_mem_fixedSub y hx).mul_right (commute_ι_of_mem_fixedSub y hz)
+  Commute.mul_right ((mem_fixedSub_iff_commute_ι y x).1 hx) ((mem_fixedSub_iff_commute_ι y z).1 hz)
 
 /-- **`ι x ι z` commutes with `C(V')` embedded by `j`** when `x`, `z ⊥ j(V')`. -/
 theorem commute_ι_mul_ι_map {V' : Type*} [AddCommGroup V'] [Module K V']

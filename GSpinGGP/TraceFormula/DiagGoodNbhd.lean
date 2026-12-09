@@ -18,17 +18,18 @@ Thesis Prop 12.3.1 and BP Prop 11.6.1.
 * `centralizerModAG`, `mem_centralizerModAG_iff`: `Z̃_G(g₀) = {g : g g₀ g⁻¹ ∈ A_G(F) g₀}`, the
   centralizer of `g₀` modulo `A_G(F)`; on the `A_G(F)`-stable sets `A_G(F) Ω_s` the rigidity holds
   only modulo `A_G(F)`, with `Z̃_G(s)` in place of `Z_G(s)`.
-* `exists_sign_of_mem_centralizerModAG`, `natCard_quot_centralizer_diag_le_four`: without
-  hyperbolic planes, `Z̃_G(diag x)` moves `diag x` by signs `(±1, ±1)`, so
-  `D_x = Z̃_G(diag x)/Z_G(diag x)` has at most four elements.
+* `exists_sign_of_mem_centralizerModAG_diag`, `natCard_quot_centralizerModAG_diag_le_four`:
+  `Z̃_G(diag x)` moves `diag x` by signs `(±1, ±1)` (also when `W` or `V` is a hyperbolic plane),
+  so `D_x = Z̃_G(diag x)/Z_G(diag x)` has at most four elements.
 * `exists_domain_conj_small`: at any semisimple `s ∈ G(F)`, a domain `Ω₁ = s · exp(ω) ⊆ Z_G(s)(F)`
   from Waldspurger's good neighbourhoods (`waldspurger_goodNbhd`): open, closed, invariant, compact
   modulo `Z_G(s)(F)`-conjugation, with `Ω₁^{G(F)}` open and closed, and every point of `Ω₁`
   `Z_G(s)(F)`-conjugate into a given neighbourhood `M` of `s`.
-* `exists_isGoodDomain_diag`: at `s = diag x`, such a domain inside any neighbourhood is `G`-good,
-  and rigid modulo `A_G(F)`: `g y g⁻¹ = (c₁, c₂) z` with `y, z ∈ Ω_s` forces `g ∈ Z̃_G(s)`.
+* `exists_isGoodDomain_diag_modAG`: at `s = diag x`, such a domain inside any neighbourhood is
+  `G`-good, and rigid modulo `A_G(F)`: `g y g⁻¹ = a z` with `y, z ∈ Ω_s` and `a ∈ A_G(F)` forces
+  `g ∈ Z̃_G(s)`.
   Rigidity is `exists_nhds_commute_of_mul_eq_mul` at `s` in `C(W) × C(V)`, the version modulo
-  scalars is `exists_nhds_conj_eq_pm_of_isSS` on each factor, and `η ≠ 0` is
+  `A_G(F)` is `exists_nhds_conj_diag_eq_AG_mul`, and `η ≠ 0` is
   `exists_isOpen_descentJac_ne_zero`; the smallness of `Ω₁` carries the three from a
   neighbourhood of `s` to all of `Ω₁`.  Waldspurger's axiom gives neither rigidity nor `η ≠ 0`
   (its conditions (3)–(7) are not stated), so both are proved here.
@@ -307,19 +308,6 @@ theorem exists_nhds_conj_diag_eq_AG_mul
     rw [(scalarGSpin_commute d.QV ε₂ _).eq]
     exact h2
 
-/-- **Conjugation of `diag x` modulo scalar pairs near `diag x`**: the case `a = (c₁, c₂)` of
-`exists_nhds_conj_diag_eq_AG_mul`. -/
-theorem exists_nhds_conj_diag_eq_scalarPair_mul
-    {x : ↥(GSpin d.QW)} (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) :
-    ∃ U ∈ 𝓝 (d.diag x), ∀ y ∈ U, ∀ z ∈ U, y * d.diag x = d.diag x * y →
-      z * d.diag x = d.diag x * z → ∀ (g : ↥d.G) (c₁ c₂ : Fˣ),
-        g * y * g⁻¹ = d.scalarPair c₁ c₂ * z →
-        ∃ ε₁ ε₂ : Fˣ, ε₁ ^ 2 = 1 ∧ ε₂ ^ 2 = 1 ∧
-          g * d.diag x * g⁻¹ = d.scalarPair ε₁ ε₂ * d.diag x := by
-  obtain ⟨U, hU, h⟩ := d.exists_nhds_conj_diag_eq_AG_mul hss
-  exact ⟨U, hU, fun y hy z hz hys hzs g c₁ c₂ =>
-    h y hy z hz hys hzs g _ (d.scalarPair_mem_AG c₁ c₂)⟩
-
 end Diag
 
 section DiagQuot
@@ -345,15 +333,6 @@ theorem exists_sign_of_mem_centralizerModAG_diag {x : ↥(GSpin d.QW)} {g : ↥d
     exact e1
   · simp only [map_mul, map_inv]
     exact e2
-
-set_option linter.unusedVariables false in
-/-- **`Z̃_G(diag x)` acts on `diag x` by signs** (stated with no hyperbolic planes; the hypotheses
-are not needed, `exists_sign_of_mem_centralizerModAG_diag`). -/
-theorem exists_sign_of_mem_centralizerModAG (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
-    {x : ↥(GSpin d.QW)} {g : ↥d.G} (hg : g ∈ d.centralizerModAG (d.diag x)) :
-    ∃ ε₁ ε₂ : Fˣ, (ε₁ = 1 ∨ ε₁ = -1) ∧ (ε₂ = 1 ∨ ε₂ = -1) ∧
-      g * d.diag x * g⁻¹ = d.scalarPair ε₁ ε₂ * d.diag x :=
-  d.exists_sign_of_mem_centralizerModAG_diag hg
 
 /-- **`D_x = Z̃_G(diag x)/G_x` has at most four elements**: the coset of `g` is determined by
 `g (diag x) g⁻¹ ∈ {(±1, ±1) diag x}` (`exists_sign_of_mem_centralizerModAG_diag`).  (`D_x` is the
@@ -409,15 +388,6 @@ theorem natCard_quot_centralizerModAG_diag_le_four (x : ↥(GSpin d.QW)) :
   calc Nat.card _ ≤ Nat.card ↥(T : Set ↥d.G) := Nat.card_le_card_of_injective f hf
     _ = T.card := by simp
     _ ≤ 4 := hT4
-
-set_option linter.unusedVariables false in
-/-- **`D_x = Z̃_G(diag x)/G_x` has at most four elements** (stated with no hyperbolic planes; the
-hypotheses are not needed, `natCard_quot_centralizerModAG_diag_le_four`). -/
-theorem natCard_quot_centralizer_diag_le_four (hW : ¬ IsHypPlane d.QW)
-    (hV : ¬ IsHypPlane d.QV) (x : ↥(GSpin d.QW)) :
-    Nat.card (↥(d.centralizerModAG (d.diag x)) ⧸
-      (Subgroup.centralizer {d.diag x}).subgroupOf (d.centralizerModAG (d.diag x))) ≤ 4 :=
-  d.natCard_quot_centralizerModAG_diag_le_four x
 
 end DiagQuot
 
@@ -538,22 +508,6 @@ theorem exists_isGoodDomain_diag_modAG {x : ↥(GSpin d.QW)}
           rw [show h₂⁻¹ * a = a * h₂⁻¹ from (Subgroup.mem_center_iff.mp ha h₂⁻¹)]
       _ = a * (h₂⁻¹ * s * h₂) := by group
       _ = a * s := by rw [hh₂']
-
-/-- **`G`-good neighbourhoods of `diag x`**, with rigidity stated modulo scalar pairs: the case
-`a = (c₁, c₂)` of `exists_isGoodDomain_diag_modAG`. -/
-theorem exists_isGoodDomain_diag {x : ↥(GSpin d.QW)}
-    (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
-    {N : Set ↥d.G} (hN : N ∈ 𝓝 (d.diag x)) :
-    ∃ Ωx : Set ↥d.G, IsGoodDomain d.G d.lie (d.diag x) Ωx ∧ d.diag x ∈ Ωx ∧
-      (∃ K ⊆ Ωx, IsCompact K ∧
-        ∀ y ∈ Ωx, ∃ g : ↥d.G, g * d.diag x = d.diag x * g ∧ ∃ k ∈ K, y = g * k * g⁻¹) ∧
-      (∀ y ∈ Ωx, ∃ g : ↥d.G, g * d.diag x = d.diag x * g ∧ g * y * g⁻¹ ∈ N) ∧
-      (∀ (g : ↥d.G) (c₁ c₂ : Fˣ), ∀ y ∈ Ωx, ∀ z ∈ Ωx, g * y * g⁻¹ = d.scalarPair c₁ c₂ * z →
-        g ∈ d.centralizerModAG (d.diag x)) ∧
-      IsOpen {g : ↥d.G | ∃ h y, y ∈ Ωx ∧ g = h * y * h⁻¹} ∧
-      IsClosed {g : ↥d.G | ∃ h y, y ∈ Ωx ∧ g = h * y * h⁻¹} := by
-  obtain ⟨Ωx, h1, h2, h3, h4, h5, h6, h7⟩ := d.exists_isGoodDomain_diag_modAG hss hN
-  exact ⟨Ωx, h1, h2, h3, h4, fun g c₁ c₂ => h5 g _ (d.scalarPair_mem_AG c₁ c₂), h6, h7⟩
 
 end GoodDiag
 

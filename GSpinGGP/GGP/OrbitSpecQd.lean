@@ -114,7 +114,7 @@ theorem exists_orbitSpec_of_quasiSplit (x : GSpin d.QW)
   by_cases hWc : Even (finrank F ↥(fixedSub x)) ∧ 4 ≤ finrank F ↥(fixedSub x)
   · -- `O_{−ν}` on `W'_x`
     have hfam := exists_orbitNu_family_W (d.restrictFix x hnd) hqx
-      (show Even (d.fixDim x) from hWc.1) (show 4 ≤ d.fixDim x from hWc.2)
+      (show Even (d.fixDim x) from hWc.1) (show 2 ≤ d.fixDim x from le_trans (by norm_num) hWc.2)
     obtain ⟨w, k, d₀, hw, hd₀, hd₀w, hdim⟩ := hfam
     let wA : ℤ → ↥(fixedSub x) := fun j => ⟨d.fixIsoW x (w j), d.fixIsoW_mem x _⟩
     have hwA : IsSplitFamily (d.QW.comp (fixedSub x).subtype) wA (-(d.ν : F)) k :=

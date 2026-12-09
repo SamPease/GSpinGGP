@@ -200,16 +200,6 @@ private theorem orbitalPairing_pureTensorLie_pureTensorLie (ψ : NontrivialAddCh
     ring
   rw [hlhs, hrhs, hθW.2.2.2 f'W hf'W, hθV.2.2.2 f'V hf'V]
 
-private theorem integrable_mul_of_locallyIntegrable_isTestFn {X : Type*}
-    [TopologicalSpace X] [T2Space X] [MeasurableSpace X] [BorelSpace X]
-    {μ : Measure X} {θ f' : X → ℂ} (hθ : LocallyIntegrable θ μ) (hf' : IsTestFn f') :
-    Integrable (fun x => θ x * f' x) μ := by
-  have hint : IntegrableOn (fun x => θ x * f' x) (tsupport f') μ :=
-    (hθ.integrableOn_isCompact hf'.2).mul_continuousOn hf'.1.continuous.continuousOn hf'.2
-  refine (integrableOn_iff_integrable_of_support_subset (s := tsupport f') ?_).mp hint
-  intro x hx
-  exact subset_tsupport f' (fun h0 => hx (by simp [h0]))
-
 private theorem isTestFn_extFn_conjInv_mul (x : ↥L.Gbar) {f f' : ↥L.lie → ℂ}
     (hf : IsTestFn f) (hf' : IsTestFn f') :
     IsTestFn (fun Z : ↥L.lie => L.extFn f (L.conjInv x Z) * f' Z) := by
@@ -244,33 +234,6 @@ private theorem isLieQuasiCharacter_finsetSum {ι : Type*} (ψ : NontrivialAddCh
   classical
   induction s using Finset.induction_on with
   | empty => simpa using L.isLieQuasiCharacter_zero ψ
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha]
-    exact (hθ a (Finset.mem_insert_self a s)).add
-      (ih fun i hi => hθ i (Finset.mem_insert_of_mem hi))
-
-private theorem locallyIntegrable_finsetSum {X ι : Type*} [TopologicalSpace X]
-    [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X} [IsLocallyFiniteMeasure μ]
-    (s : Finset ι) {θ : ι → X → ℂ} (hθ : ∀ i ∈ s, LocallyIntegrable (θ i) μ) :
-    LocallyIntegrable (∑ i ∈ s, θ i) μ := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-    rw [Finset.sum_empty]
-    exact (continuous_const (y := (0 : ℂ))).locallyIntegrable
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha]
-    exact (hθ a (Finset.mem_insert_self a s)).add
-      (ih fun i hi => hθ i (Finset.mem_insert_of_mem hi))
-
-private theorem continuousOn_finsetSum {X ι : Type*} [TopologicalSpace X] {S : Set X}
-    (s : Finset ι) {θ : ι → X → ℂ} (hθ : ∀ i ∈ s, ContinuousOn (θ i) S) :
-    ContinuousOn (∑ i ∈ s, θ i) S := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-    rw [Finset.sum_empty]
-    exact continuousOn_const (c := (0 : ℂ))
   | insert a s ha ih =>
     rw [Finset.sum_insert ha]
     exact (hθ a (Finset.mem_insert_self a s)).add
@@ -321,8 +284,9 @@ theorem exists_isThetaF_lie_SO (hW : ¬ IsHypPlane L.QW) (hV : ¬ IsHypPlane L.Q
         ∑ j : Fin k, ∫ X, θi i X * L.pureTensorLie (a j) (b j) X ∂L.measLie ψ := by
       simp_rw [Finset.sum_apply, Finset.mul_sum]
       exact integral_finsetSum _ fun j _ =>
-        integrable_mul_of_locallyIntegrable_isTestFn (hloc_i i)
-          (L.isTestFn_pureTensorLie (ha j) (hb j))
+        (hloc_i i).integrable_smul_right_of_hasCompactSupport
+          (L.isTestFn_pureTensorLie (ha j) (hb j)).1.continuous
+          (L.isTestFn_pureTensorLie (ha j) (hb j)).2
     have hR : L.orbitalPairing ψ μG (fi i) (∑ j : Fin k, L.pureTensorLie (a j) (b j)) =
         ∑ j : Fin k, L.orbitalPairing ψ μG (fi i) (L.pureTensorLie (a j) (b j)) := by
       unfold orbitalPairing
@@ -343,14 +307,14 @@ theorem exists_isThetaF_lie_SO (hW : ¬ IsHypPlane L.QW) (hV : ¬ IsHypPlane L.Q
     refine Finset.sum_congr rfl fun j _ =>
       L.orbitalPairing_pureTensorLie_pureTensorLie ψ hμG (hθW i) (hθV i) (ha j) (hb j)
   refine ⟨∑ i : Fin n, θi i, ⟨?_, ?_, ?_⟩, ?_⟩
-  · exact locallyIntegrable_finsetSum Finset.univ fun i _ => hloc_i i
-  · exact continuousOn_finsetSum Finset.univ fun i _ => hcont_i i
+  · exact locallyIntegrable_finsetSum' _ fun i _ => hloc_i i
+  · simpa only [← Finset.sum_apply] using continuousOn_finsetSum Finset.univ fun i _ => hcont_i i
   · intro f' hf'
     have hL : (∫ X, (∑ i : Fin n, θi i) X * f' X ∂L.measLie ψ) =
         ∑ i : Fin n, ∫ X, θi i X * f' X ∂L.measLie ψ := by
       simp_rw [Finset.sum_apply, Finset.sum_mul]
       exact integral_finsetSum _ fun i _ =>
-        integrable_mul_of_locallyIntegrable_isTestFn (hloc_i i) hf'
+        (hloc_i i).integrable_smul_right_of_hasCompactSupport hf'.1.continuous hf'.2
     have hR : L.orbitalPairing ψ μG f f' = ∑ i : Fin n, L.orbitalPairing ψ μG (fi i) f' := by
       rw [hfab]
       unfold orbitalPairing

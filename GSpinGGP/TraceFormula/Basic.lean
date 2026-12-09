@@ -1481,6 +1481,26 @@ theorem conj_ιUnit_mem_GSpin {Q : QuadraticForm K V} {w : V} (hw : Q w ≠ 0)
       (((c * g⁻¹ * c⁻¹)⁻¹ : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) by congr 1; group]
     exact three _ _ (three _ _ hc1 hgc2) hci v
 
+/-- **Conjugation by an anisotropic vector preserves `gspin(V)`** (it preserves `GSpin(V)`,
+`conj_ιUnit_mem_GSpin`): `w X w⁻¹` is even, and `[w X w⁻¹, v] = w [X, w⁻¹ v w] w⁻¹` is a vector
+since `w⁻¹ v w` is (`ιUnit_inv_conj_ι`, `ιUnit_conj_ι`). -/
+theorem conj_ιUnit_mem_gspin {Q : QuadraticForm K V} {w : V} (hw : Q w ≠ 0)
+    {X : CliffordAlgebra Q} (hX : X ∈ gspin Q) :
+    ι Q w * X * (((ιUnit Q hw)⁻¹ : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) ∈ gspin Q := by
+  obtain ⟨hX0, hX1⟩ := hX
+  refine ⟨?_, fun v => ?_⟩
+  · rw [← Subalgebra.mem_toSubmodule, even_toSubmodule] at hX0 ⊢
+    have := SetLike.mul_mem_graded (SetLike.mul_mem_graded (ι_mem_evenOdd_one Q w) hX0)
+      (Submodule.smul_mem _ (Q w)⁻¹ (ι_mem_evenOdd_one Q w))
+    rw [show (1 : ZMod 2) + 0 + 1 = 0 from rfl] at this
+    rw [coe_ιUnit_inv]
+    exact this
+  · obtain ⟨t, ht⟩ := hX1 ((Q w)⁻¹ • (QuadraticMap.polar Q w v • w - Q w • v))
+    refine ⟨(Q w)⁻¹ • (QuadraticMap.polar Q w t • w - Q w • t), ?_⟩
+    rw [← ιUnit_conj_ι hw t, ht, ← ιUnit_inv_conj_ι hw v, Ring.lie_def, Ring.lie_def,
+      ← coe_ιUnit Q hw]
+    simp only [mul_sub, sub_mul, mul_assoc, Units.mul_inv_cancel_left, Units.mul_inv, mul_one]
+
 /-- Conjugation by an anisotropic vector, as an endomorphism of `GSpin(V)`. -/
 def conjιGSpin (Q : QuadraticForm K V) {w : V} (hw : Q w ≠ 0) : GSpin Q →* GSpin Q :=
   ((MulAut.conj (ιUnit Q hw)).toMonoidHom.comp (GSpin Q).subtype).codRestrict (GSpin Q)

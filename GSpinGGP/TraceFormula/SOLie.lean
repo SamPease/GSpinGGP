@@ -724,8 +724,9 @@ theorem orbitSpec_iff_of_smul {a b : F} (ha : a ≠ 0)
 
 open Classical in
 /-- The regular nilpotent orbit `O_X ∈ Nil_reg(𝔤_X)` selected by `OrbitSpec`; the zero orbit if
-there is none (then `G_X` is not quasi-split, `Nil_reg(𝔤_X) = ∅` and `c_θ(X) = 0`, BP
-Prop 4.5.1 2.(i); `germLie` vanishes off `Nil_reg`). -/
+there is none.  That happens when `G_X` is not quasi-split (`Nil_reg(𝔤_X) = ∅`, and `c_θ(X) = 0`
+is BP Prop 4.5.1 2.(i)), or when `Nil_reg(𝔤_X)` is nonempty but no orbit satisfies the recipe;
+in both cases `germLie` vanishes at the zero orbit, which is off `Nil_reg`. -/
 def orbitChoice (X : L.Amb) : NilOrbit (lieGrpCentralizer L.Gbar X) (lieCentralizer L.lie X) :=
   if h : ∃ O ∈ NilReg (lieGrpCentralizer L.Gbar X) (lieCentralizer L.lie X),
       ∃ Y ∈ nilOrbitSet O, L.OrbitSpec (LinearMap.ker (L.fstA X)) (Y : L.Amb)

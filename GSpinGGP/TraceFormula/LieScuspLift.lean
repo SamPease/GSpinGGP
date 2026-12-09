@@ -178,7 +178,8 @@ def liftGroupWith {ω : Set ↥d.lieZero} {Ω₀ : Set ↥d.G} (e : ↥ω ≃ₜ
   then α h.choose.1 * g₀ h.choose.2
   else 0
 
-theorem range_mul_exp {ω : Set ↥d.lieZero} {Ω₀ : Set ↥d.G} (e : ↥ω ≃ₜ ↥Ω₀) :
+/-- The products `a · e X`, `a ∈ A_G(F)`, `X ∈ ω`, are exactly `A_G(F)·Ω₀`. -/
+theorem range_mul_homeomorph_eq_AG_mul {ω : Set ↥d.lieZero} {Ω₀ : Set ↥d.G} (e : ↥ω ≃ₜ ↥Ω₀) :
     Set.range (fun p : ↥d.AG × ↥ω => (p.1 : ↥d.G) * ((e p.2 : ↥Ω₀) : ↥d.G)) =
       (d.AG : Set ↥d.G) * Ω₀ := by
   ext x
@@ -189,6 +190,7 @@ theorem range_mul_exp {ω : Set ↥d.lieZero} {Ω₀ : Set ↥d.G} (e : ↥ω �
     refine ⟨(⟨a, ha⟩, e.symm ⟨y, hy⟩), ?_⟩
     simp
 
+/-- `liftGroupWith e α g₀ (a · e X) = α a · g₀ X` when `(a, X) ↦ a · e X` is injective. -/
 theorem liftGroupWith_mul {ω : Set ↥d.lieZero} {Ω₀ : Set ↥d.G} (e : ↥ω ≃ₜ ↥Ω₀)
     (hinj : Function.Injective (fun p : ↥d.AG × ↥ω => (p.1 : ↥d.G) * ((e p.2 : ↥Ω₀) : ↥d.G)))
     (α : ↥d.AG → ℂ) (g₀ : ↥d.lieZero → ℂ) (a : ↥d.AG) (X : ↥ω) :
@@ -201,17 +203,19 @@ theorem liftGroupWith_mul {ω : Set ↥d.lieZero} {Ω₀ : Set ↥d.G} (e : ↥�
   have heq : h.choose = (a, X) := hinj h.choose_spec
   rw [heq]
 
+/-- `liftGroupWith e α g₀` vanishes off `A_G(F)·Ω₀`. -/
 theorem liftGroupWith_of_notMem {ω : Set ↥d.lieZero} {Ω₀ : Set ↥d.G} (e : ↥ω ≃ₜ ↥Ω₀)
     (α : ↥d.AG → ℂ) (g₀ : ↥d.lieZero → ℂ) {x : ↥d.G}
     (hx : x ∉ (d.AG : Set ↥d.G) * Ω₀) :
     d.liftGroupWith e α g₀ x = 0 := by
   classical
   have h : ¬ ∃ p : ↥d.AG × ↥ω, (p.1 : ↥d.G) * ((e p.2 : ↥Ω₀) : ↥d.G) = x := by
-    rw [← d.range_mul_exp e] at hx
+    rw [← d.range_mul_homeomorph_eq_AG_mul e] at hx
     exact hx
   unfold liftGroupWith
   exact dite_eq_right_of_eq_false (eq_false h)
 
+/-- The support of `liftGroupWith e α g₀` lies in `A_G(F)·Ω₀`. -/
 theorem support_liftGroupWith_subset {ω : Set ↥d.lieZero} {Ω₀ : Set ↥d.G} (e : ↥ω ≃ₜ ↥Ω₀)
     (α : ↥d.AG → ℂ) (g₀ : ↥d.lieZero → ℂ) :
     Function.support (d.liftGroupWith e α g₀) ⊆ (d.AG : Set ↥d.G) * Ω₀ := fun _ hx =>
@@ -229,7 +233,7 @@ theorem isLocallyConstant_liftGroupWith {ω : Set ↥d.lieZero} {Ω₀ : Set ↥
   rw [IsLocallyConstant.iff_exists_open]
   intro x
   by_cases hx : x ∈ (d.AG : Set ↥d.G) * Ω₀
-  · rw [← d.range_mul_exp e] at hx
+  · rw [← d.range_mul_homeomorph_eq_AG_mul e] at hx
     obtain ⟨⟨a, X⟩, rfl⟩ := hx
     obtain ⟨UA, hUAo, haUA, hαc⟩ := (IsLocallyConstant.iff_exists_open (f := α)).mp hα a
     obtain ⟨Uω, hUωo, hXUω, hg₀c⟩ :=
@@ -320,7 +324,7 @@ theorem isStronglyCuspidal_liftGroupWith {ω : Set ↥d.lieZero} {Ω₀ : Set �
       rw [← integral_mul_left_eq_self (fun u : ↥(d.parabolicU FW FV) => f (p * u)) u₀]
       exact h'.2
     -- Decompose `p' = a * e X` with `X ∈ ω ∩ 𝔭⁰`.
-    rw [← d.range_mul_exp e] at hu₀
+    rw [← d.range_mul_homeomorph_eq_AG_mul e] at hu₀
     obtain ⟨⟨a, X⟩, hp'eq⟩ := hu₀
     change (a : ↥d.G) * ((e X : ↥Ω₀) : ↥d.G) = p' at hp'eq
     have hXpar : ((X : ↥d.lieZero) : d.ambient) ∈ d.liePar FW FV :=
@@ -493,7 +497,7 @@ theorem exists_scuspTestFn_liftLie_eq (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPl
   · -- `IsChiEquivariant d χ`
     intro a x
     by_cases hx : x ∈ (d.AG : Set ↥d.G) * Ω₀
-    · rw [← d.range_mul_exp e] at hx
+    · rw [← d.range_mul_homeomorph_eq_AG_mul e] at hx
       obtain ⟨⟨b, X⟩, rfl⟩ := hx
       have hmul : (a : ↥d.G) * ((b : ↥d.G) * ((e X : ↥Ω₀) : ↥d.G)) =
           ((a * b : ↥d.AG) : ↥d.G) * ((e X : ↥Ω₀) : ↥d.G) := by
@@ -520,7 +524,7 @@ theorem exists_scuspTestFn_liftLie_eq (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPl
     refine ⟨(fun X : ↥ω => ((e X : ↥Ω₀) : ↥d.G)) '' S,
       hSc.image (continuous_subtypeVal.comp e.continuous), fun x hx => ?_⟩
     have hxΩ := d.support_liftGroupWith_subset e α g₀ hx
-    rw [← d.range_mul_exp e] at hxΩ
+    rw [← d.range_mul_homeomorph_eq_AG_mul e] at hxΩ
     obtain ⟨⟨a, X⟩, rfl⟩ := hxΩ
     rw [Function.mem_support, d.liftGroupWith_mul e hΨopen.injective α g₀ a X] at hx
     have hg₀X : g₀ X.val ≠ 0 := right_ne_zero_of_mul hx
@@ -602,7 +606,7 @@ theorem exists_testFn_scusp_lift_orbital (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHy
     refine HasCompactSupport.intro ((hKc.prod hSc).image hΨopen.continuous) fun x hx => ?_
     by_contra hne
     have hxΩ := d.support_liftGroupWith_subset e α h hne
-    rw [← d.range_mul_exp e] at hxΩ
+    rw [← d.range_mul_homeomorph_eq_AG_mul e] at hxΩ
     obtain ⟨⟨a, X⟩, rfl⟩ := hxΩ
     rw [d.liftGroupWith_mul e hΨopen.injective α h a X] at hne
     have haK : a ∈ K := by

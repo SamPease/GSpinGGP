@@ -14,6 +14,7 @@ import GSpinGGP.Foundations.NearCentralizer
   `S ∋ x`, stable under conjugation by `Z(x)` and under the scalars, with `Z(y) ⊆ Z(x)` for
   every `y ∈ S ∩ Z(x)` (`exists_isOpen_centralizer_le` in `C(V)`);
   `exists_nhds_centralizer_le_of_isSS` is the neighbourhood form.
+* `isSS_ι`: an anisotropic vector is semisimple in `C(V)`.
 -/
 
 noncomputable section
@@ -183,5 +184,23 @@ theorem exists_nhds_centralizer_le_of_isSS {Q : QuadraticForm F V} (x : GSpin Q)
   exact ⟨S, hSo.mem_nhds hxS, hmain⟩
 
 end Cent
+
+section AnisotropicSS
+
+variable {F : Type*} [NontriviallyNormedField F] [Invertible (2 : F)] {V : Type*}
+  [AddCommGroup V] [Module F V]
+
+open Polynomial in
+/-- **An anisotropic vector is semisimple in `C(V)`**: `(ι w)² = q(w) ≠ 0`, so `L_{ι w}` is
+annihilated by the separable polynomial `X² − q(w)`. -/
+theorem isSS_ι {Q : QuadraticForm F V} {w : V} (hw : Q w ≠ 0) : IsSS F (ι Q w) := by
+  unfold IsSS
+  refine Module.End.isSemisimple_of_squarefree_aeval_eq_zero (p := X ^ 2 - C (Q w))
+    (Polynomial.separable_X_pow_sub_C (Q w)
+      (by exact_mod_cast Invertible.ne_zero (2 : F)) hw).squarefree ?_
+  ext y
+  simp [pow_two, ← mul_assoc, ι_sq_scalar, Algebra.smul_def]
+
+end AnisotropicSS
 
 end GSpinGGP
