@@ -12,39 +12,45 @@ import GSpinGGP.TraceFormula.SOLieCThetaTensor
 /-!
 # Checks of `waldspurger2010_7_9_locallyIntegrable`
 
-* **Degenerate tori (V).**  When `𝔱(F)` is a point (every `T` if `W = 0`, e.g. at `L0`), the
-  conclusion holds for every function, without the axiom
-  (`locallyIntegrable_of_subsingleton_lieTorusW`).
+* **Degenerate tori (V).**  When `𝔱(F)` is a point, the conclusion holds for every function,
+  without the axiom (`locallyIntegrable_of_subsingleton_lieTorusW`).  This covers every `T` when
+  `W = 0` (`locallyIntegrable_L0` at `L0`) and when `W` is a hyperbolic plane
+  (`locallyIntegrable_of_isHypPlane_W`).
 * **Junk values (V).**  For `f = 0` and every `τ` representing the zero orbital pairing, and for
-  `θ = 0` and every `τ`, the integrand is `0`, so the conclusion holds without the axiom
-  (`locallyIntegrable_geomIntegrand_f_zero`, `locallyIntegrable_geomIntegrand_theta_zero`; they
+  every `θ` vanishing on `so(W)_reg(F)` (arbitrary elsewhere, e.g. `θ = 0`) and every `τ`, the
+  integrand is `0`, so the conclusion holds without the axiom
+  (`locallyIntegrable_geomIntegrand_f_zero`, `locallyIntegrable_geomIntegrand_theta_junk`,
+  `locallyIntegrable_geomIntegrand_theta_zero`; they
   use the axioms `germLie_unique_SO` (through `germLie_unique_SOV_of_not_isHypPlane` and
   `germLie_unique_SOW_of_not_isHypPlane`), `exists_isSelfDual` and
   `hc_exists_isOrbitMeasure_isJHat`, not `waldspurger2010_7_9_locallyIntegrable`). For `f = 0`, `τ`
   vanishes on `so(V)_reg(F)` (`eq_zero_of_isThetaFW1_zero`), so it has the zero local expansion at
   every semisimple point (`hasGermExpansionLie_soV_zero`), and the chosen germ is `0` by
   uniqueness.  The hypotheses are satisfiable (`isVeryCuspidal_zero`, `isThetaFW1_zero`,
-  `isLieQuasiCharacter_zero_soW`).  These two theorems assume that `W` is not a hyperbolic plane
-  either; that case is not covered here (there `𝔱 = 0` for every `T ∈ 𝒯`, by
-  `not_compactSpace_torusH`, but this is not formalized).
+  `isLieQuasiCharacter_zero_soW`).  These theorems assume that `W` is not a hyperbolic plane;
+  when `W` is a hyperbolic plane, `𝔱 = 0` for every `T ∈ 𝒯` (`eq_zero_of_isW1Elt`, `torusH_zero`,
+  `subsingleton_lieTorusW`) and `locallyIntegrable_of_isHypPlane_W` covers every integrand without
+  any axiom.
 * **Consistency (C)** with `waldspurger2010_lemme_6_1_exists_thetaF` and
   `waldspurger2010_thm_7_9` at `L0`: the three axioms applied together give the limit computed
   without them and the local integrability, also proved without them
   (`locallyIntegrable_with_thm_7_9_L0`).
 * **Automation** (`automation_probe_locallyIntegrable`): on an arbitrary Luo datum, with the axiom
   instantiated and `τ` supplied by `waldspurger2010_lemme_6_1_exists_thetaF`, `simp_all` does not
-  prove `False`; the probe is live (a planted false fact makes it prove `False`).
+  prove `False`; the probe is live (a planted false fact makes it prove `False`).  The same at
+  `L0` with `θ = 0`, `f = 0` and all three axioms of `Literature/WaldspurgerLie.lean`
+  instantiated (`automation_probe_locallyIntegrable_L0`).
 * **A case where a naive count fails** (informal, not a Lean theorem).  `W` an anisotropic plane,
   `r = 0`, `d = 3`: `𝔱 = so(W)` is a line, `D^H ≡ 1`, `Δ^0 = 1`.  Near `Y = 0`, homogeneity of the
   regular orbit's `ĵ` alone would suggest `c_f(Y) ∼ |Y|⁻¹`, not locally integrable on a line.
   Waldspurger 2010 §7.6 (p. 1217) excludes this: for `d` odd the regular orbit `Õ` of the split
   group is induced from `0` of a split Cartan subalgebra, and "`ĵ(Õ, ·)` est à support dans
   l'ensemble des éléments qui appartiennent à une sous-algèbre de Borel", and "`ĵ(Õ, ·)`
-  s'annule au voisinage de presque tout élément de `t''(F)`".  That argument is already on the
+  s'annule au voisinage de presque tout élément de `𝔱''(F)`".  That argument is already on the
   Lie algebra, so it carries over to the analogue asserted in §7.9.
 
 Not covered: a nonzero torus with a nonzero quasi-character `θ` and a nonzero very cuspidal `f`
-(the content of the axiom); `W` a hyperbolic plane in the `f = 0`, `θ = 0` checks.
+(the content of the axiom).
 -/
 
 noncomputable section
@@ -70,6 +76,29 @@ theorem locallyIntegrable_of_subsingleton_lieTorusW (T : L.W1Torus)
   have hg : g = fun _ => g 0 := funext fun y => congrArg g (Subsingleton.elim _ _)
   rw [hg]
   exact (integrable_const _).locallyIntegrable
+
+/-- **(V) When `W` is a hyperbolic plane, the conclusion holds for every integrand**, without any
+axiom: every `T : L.W1Torus` is `⊥` (`eq_zero_of_isW1Elt`, `torusH_zero`), so `𝔱(F)` is a point
+(`subsingleton_lieTorusW`). -/
+theorem locallyIntegrable_of_isHypPlane_W (hW : IsHypPlane L.QW) (T : L.W1Torus)
+    (μT : Measure ↥(L.lieTorusW T.1)) [μT.IsAddHaarMeasure]
+    (g : ↥(L.lieTorusW T.1) → ℂ) : LocallyIntegrable g μT := by
+  obtain ⟨Y, hY, hT⟩ := T.2
+  have hbot : T.1 = ⊥ := by rw [← hT, eq_zero_of_isW1Elt hW hY, torusH_zero]
+  have : Subsingleton ↥(L.lieTorusW T.1) := subsingleton_lieTorusW hbot
+  exact locallyIntegrable_of_subsingleton_lieTorusW T μT g
+
+/-- At `L0` (`W = 0`) every `𝔱(F)` is a point. -/
+instance subsingleton_lieTorusW_L0 (T : (L0 (F := F)).W1Torus) :
+    Subsingleton ↥((L0 (F := F)).lieTorusW T.1) :=
+  ⟨fun _ _ => Subtype.ext (Subsingleton.elim _ _)⟩
+
+/-- **(V) At `L0` the conclusion holds for every `T` and every integrand**, without any axiom
+(`subsingleton_lieTorusW_L0`). -/
+theorem locallyIntegrable_L0 (T : (L0 (F := F)).W1Torus)
+    (μT : Measure ↥((L0 (F := F)).lieTorusW T.1)) [μT.IsAddHaarMeasure]
+    (g : ↥((L0 (F := F)).lieTorusW T.1) → ℂ) : LocallyIntegrable g μT :=
+  locallyIntegrable_of_subsingleton_lieTorusW T μT g
 
 /-- A function representing the zero orbital pairing (`IsThetaFW1` for `f = 0`) vanishes on
 `so(V)_reg(F)`: it is `0` almost everywhere for the self-dual measure, which charges nonempty open
@@ -129,6 +158,28 @@ theorem cThetaW_zero (hW : ¬ IsHypPlane L.QW) (hV2 : ¬ IsHypPlane L.QV) {Y : L
   · exact L.germLie_unique_SOW_of_not_isHypPlane ψ hW hV2 0 hY hss _ _ h.choose_spec hz _ hO
   all_goals rfl
 
+/-- A function vanishing on `so(W)_reg(F)` has the zero local expansion at every semisimple
+`X` (`exists_nhds_isRegularSS_add`, as in `hasGermExpansionLie_soV_zero`). -/
+theorem hasGermExpansionLie_soW_zero {θ : ↥L.soW → ℂ}
+    (he : ∀ X : ↥L.soW, IsRegularSS L.soW (X : L.EndW) → θ X = 0) {X : L.EndW} (hX : IsSS F X) :
+    HasGermExpansionLie L.SOW L.soW L.bW ψ θ X 0 := by
+  obtain ⟨ω, hω, hreg⟩ := exists_nhds_isRegularSS_add F L.soW hX
+  refine ⟨by simp, ω, hω, fun Y hY hYc hYr Z hZ => ?_⟩
+  rw [he Z (by rw [hZ]; exact hreg Y hY hYc hYr)]
+  simp
+
+/-- `c_θ(Y) = 0` at semisimple `Y ∈ so(W)` for `θ` vanishing on `so(W)_reg(F)`, neither `W` nor
+`V` a hyperbolic plane (`germLie_unique_SOW_of_not_isHypPlane`). -/
+theorem cThetaW_eq_zero (hW : ¬ IsHypPlane L.QW) (hV2 : ¬ IsHypPlane L.QV) {θ : ↥L.soW → ℂ}
+    (he : ∀ X : ↥L.soW, IsRegularSS L.soW (X : L.EndW) → θ X = 0) {Y : L.EndW}
+    (hY : Y ∈ L.soW) (hss : IsSS F Y) : L.cThetaW ψ θ Y = 0 := by
+  classical
+  have hz := hasGermExpansionLie_soW_zero (ψ := ψ) he hss
+  unfold cThetaW germLie
+  split_ifs with hO h
+  · exact L.germLie_unique_SOW_of_not_isHypPlane ψ hW hV2 θ hY hss _ _ h.choose_spec hz _ hO
+  all_goals rfl
+
 theorem isLieQuasiCharacter_zero_soW : IsLieQuasiCharacter L.SOW L.soW L.bW ψ 0 :=
   ⟨fun _ _ _ _ _ _ => rfl,
     fun _ _ => ⟨0, by simp, _, Filter.univ_mem, fun _ _ _ _ _ _ => by simp⟩⟩
@@ -170,6 +221,25 @@ theorem locallyIntegrable_geomIntegrand_theta_zero (hW : ¬ IsHypPlane L.QW)
   rw [h0]
   exact locallyIntegrable_zero
 
+/-- **(V) Junk `θ`: the conclusion holds without the axiom** for every `θ` vanishing on
+`so(W)_reg(F)`, whatever its values elsewhere (possibly not measurable), and every `τ` (neither `W`
+nor `V` a hyperbolic plane): `c_θ` reads `θ` only at regular elements, so the integrand is `0`. -/
+theorem locallyIntegrable_geomIntegrand_theta_junk (hW : ¬ IsHypPlane L.QW)
+    (hV2 : ¬ IsHypPlane L.QV) {θ : ↥L.soW → ℂ}
+    (he : ∀ X : ↥L.soW, IsRegularSS L.soW (X : L.EndW) → θ X = 0) (τ : ↥L.soV → ℂ)
+    (T : L.W1Torus) (μT : Measure ↥(L.lieTorusW T.1)) :
+    LocallyIntegrable (fun Y : ↥(L.lieTorusW T.1) => L.geomIntegrand ψ θ τ T.1 (Y : L.EndW))
+      μT := by
+  have h0 : (fun Y : ↥(L.lieTorusW T.1) => L.geomIntegrand ψ θ τ T.1 (Y : L.EndW)) = 0 := by
+    funext Y
+    unfold geomIntegrand
+    split_ifs
+    · rw [cThetaW_eq_zero hW hV2 he Y.2.1 (L.isSS_of_mem_lieTorusW T Y.2)]
+      simp
+    · rfl
+  rw [h0]
+  exact locallyIntegrable_zero
+
 /-- **(C) With `waldspurger2010_lemme_6_1_exists_thetaF` and `waldspurger2010_thm_7_9` at `L0`**:
 the `τ` the first axiom gives, fed to Thm 7.9 and to the new axiom, gives the limit
 `θ(0) μ_G(G) f(0)` computed without the axioms (`w1_Igeom`, `w1_tau`) together with the local
@@ -203,6 +273,23 @@ theorem automation_probe_locallyIntegrable (L : LuoDatum F) (hV : IsNondeg L.QV)
     (T : L.W1Torus) (μT : Measure ↥(L.lieTorusW T.1)) [μT.IsAddHaarMeasure] : True := by
   obtain ⟨τ, hτ⟩ := waldspurger2010_lemme_6_1_exists_thetaF L hV hV2 ψ μG hμG f hf
   have h := waldspurger2010_7_9_locallyIntegrable L hV hV2 ψ θ hθ f hf μG hμG τ hτ T μT
+  fail_if_success (exfalso; simp_all; done)
+  trivial
+
+/-- **Automation probe at the degenerate datum `L0`** with all three `WaldspurgerLie` axioms
+instantiated (`θ = 0`, `f = 0`, `τ` from `waldspurger2010_lemme_6_1_exists_thetaF`): `simp_all`
+does not prove `False`.  Live: adding `¬ LocallyIntegrable (…) μT` lets `simp_all` prove `False`
+(checked outside the library). -/
+theorem automation_probe_locallyIntegrable_L0 (J : (L0 (F := F)).W1Input ψ)
+    (T : (L0 (F := F)).W1Torus) (μT : Measure ↥((L0 (F := F)).lieTorusW T.1))
+    [μT.IsAddHaarMeasure] : True := by
+  obtain ⟨τ, hτ⟩ := waldspurger2010_lemme_6_1_exists_thetaF (L0 (F := F)) L0_nondeg_QV
+    L0_not_isHypPlane_QV ψ J.μG J.μG_haar 0 isVeryCuspidal_zero
+  have h1 := waldspurger2010_thm_7_9 (L0 (F := F)) L0_nondeg_QV L0_not_isHypPlane_QV ψ J 0
+    isLieQuasiCharacter_zero_soW 0 isVeryCuspidal_zero τ hτ
+  have h2 := waldspurger2010_7_9_locallyIntegrable (L0 (F := F)) L0_nondeg_QV
+    L0_not_isHypPlane_QV ψ 0 isLieQuasiCharacter_zero_soW 0 isVeryCuspidal_zero J.μG J.μG_haar
+    τ hτ T μT
   fail_if_success (exfalso; simp_all; done)
   trivial
 

@@ -128,7 +128,8 @@ As of December 2026:
   `I(θ, f)` on each `𝔱(F)`, for `V` not a hyperbolic plane, with `θ_f` replaced as in
   `waldspurger2010_thm_7_9`; Waldspurger 2010 §7.9 asserts the absolute convergence of `I(θ, f)`
   by analogy with his Prop 7.3, proved for the group, without writing the proof, and the link to
-  `θ_f` uses Beuzart-Plessis's expansion of the kernel, stated without proof in its source);
+  `θ_f` uses Beuzart-Plessis's expansion of the kernel, stated without proof in its source, and
+  the Weyl integration formula);
   `tits_iwasawa` (the Iwasawa decomposition as stated by Tits, from the valuation of the root
   datum of Bruhat–Tits; the identification of Tits's `Z(F)U⁺(F)` with a stabilizer of full isotropic
   flags is our own step);
