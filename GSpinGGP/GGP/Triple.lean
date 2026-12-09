@@ -817,27 +817,10 @@ namespace GGPData
 
 variable (d : GGPData F)
 
-/-- The first component of `diag x = (x, x)` is `x`. -/
-theorem fst_diag (x : ↥(GSpin d.QW)) : d.fst (d.diag x) = x := rfl
-
-/-- The second component of `diag x = (x, x)` is `x` embedded in `GSpin(V)`. -/
-theorem snd_diag (x : ↥(GSpin d.QW)) : d.snd (d.diag x) = d.incl x := rfl
-
-/-- The unipotent part of a diagonal element is trivial. -/
-theorem nPart_diag (x : ↥(GSpin d.QW)) : d.nPart (d.diag x) = 1 := by
-  rw [nPart, fst_diag, snd_diag, inv_mul_cancel]
-
 /-- On `Z ⊆ V`, the form of `V = W ⊕ Z` restricts to the form of `Z`. -/
 theorem bform_zV (k l : ℤ) :
     bform d.QV (d.zV k) (d.zV l) = bform d.QZ (zvec d.r k) (zvec d.r l) := by
   simp [zV, bform, QuadraticMap.associated_prod]
-
-/-- `A_{G,H} ⊆ H`: `n(c, c) = c⁻¹ c = 1 ∈ N`. -/
-theorem AGH_le_H : d.AGH ≤ d.H := by
-  rintro _ ⟨c, rfl⟩
-  show d.nPart _ ∈ d.N
-  rw [MonoidHom.comp_apply, d.nPart_diag]
-  exact d.N.one_mem
 
 /-- `ξ` is trivial on `A_{G,H}(F)`: for `h = (c, c)` the unipotent part is `1`, and
 `λ(1) = Σ b(z_{−i−1}, z_i) = 0`. -/

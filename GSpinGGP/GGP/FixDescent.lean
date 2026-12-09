@@ -58,14 +58,7 @@ theorem fixEmbed_scalarPair (c₁ c₂ : Fˣ) :
 theorem fixEmbed_diag_scalarGSpin (c : Fˣ) :
     d.fixEmbed hx ((d.restrictFix x hx).diag (scalarGSpin (d.restrictFix x hx).QW c)) =
       d.diag (scalarGSpin d.QW c) := by
-  have e₁ : (d.restrictFix x hx).diag (scalarGSpin (d.restrictFix x hx).QW c) =
-      (d.restrictFix x hx).scalarPair c c := by
-    change (d.restrictFix x hx).pair (_, (d.restrictFix x hx).incl _) = _
-    rw [incl_scalarGSpin]; rfl
-  have e₂ : d.diag (scalarGSpin d.QW c) = d.scalarPair c c := by
-    change d.pair (_, d.incl _) = _
-    rw [incl_scalarGSpin]; rfl
-  rw [e₁, e₂, fixEmbed_scalarPair]
+  rw [GGPData.diag_scalarGSpin, GGPData.diag_scalarGSpin, fixEmbed_scalarPair]
 
 /-- `fixEmbed : G'_x(F) → G(F)` is continuous. -/
 theorem continuous_fixEmbed : Continuous (d.fixEmbed hx) :=

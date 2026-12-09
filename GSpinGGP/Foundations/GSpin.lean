@@ -4044,6 +4044,38 @@ def AG : Subgroup d.G :=
 def AGH : Subgroup d.G :=
   (d.diag.comp (scalarGSpin d.QW)).range
 
+/-- The first component of `diag x = (x, x)` is `x`. -/
+theorem fst_diag (x : GSpin d.QW) : d.fst (d.diag x) = x := rfl
+
+/-- The second component of `diag x = (x, x)` is `x` embedded in `GSpin(V)`. -/
+theorem snd_diag (x : GSpin d.QW) : d.snd (d.diag x) = d.incl x := rfl
+
+/-- The unipotent part of a diagonal element is trivial. -/
+theorem nPart_diag (x : GSpin d.QW) : d.nPart (d.diag x) = 1 := by
+  rw [nPart, fst_diag, snd_diag, inv_mul_cancel]
+
+/-- `(a, a) ∈ H`. -/
+theorem diag_mem_H (a : GSpin d.QW) : d.diag a ∈ d.H := by
+  show d.nPart (d.diag a) ∈ d.N
+  rw [d.nPart_diag]
+  exact d.N.one_mem
+
+/-- `A_{G,H} ⊆ H`: `n(c, c) = c⁻¹ c = 1 ∈ N`. -/
+theorem AGH_le_H : d.AGH ≤ d.H := by
+  rintro _ ⟨c, rfl⟩
+  exact d.diag_mem_H _
+
+/-- For `r = 0` (`N = 1`, the codimension-one case) every element of `H(F)` is diagonal:
+`h = diag(h_W)`. -/
+theorem eq_diag_fst_of_r_eq_zero (hr : d.r = 0) {h : ↥d.G} (hh : h ∈ d.H) :
+    h = d.diag (d.fst h) := by
+  have hn : d.nPart h = 1 :=
+    eq_one_of_specP_eq_one d.nondeg_QV (d.specP_eq_one_of_mem_N hr hh) hh.2.2.2
+  refine d.G_ext rfl ?_
+  change d.snd h = d.incl (d.fst h)
+  have e : d.snd h = d.incl (d.fst h) * d.nPart h := by simp [nPart]
+  rw [e, hn, mul_one]
+
 /-- `GSpin(W)` acts on `W ⊆ V` through `P_W` (Thesis Prop. 5.1.2.1). -/
 theorem specP_incl_inl (a : GSpin d.QW) (w : Fin d.m → K) :
     specP d.QV (d.incl a) (w, 0) = (specP d.QW a w, 0) := by
