@@ -272,7 +272,8 @@ theorem automation_probe_lift {F : Type} [NontriviallyNormedField F] [PAdicField
 
 At `x = 1` the constants entering `bp_thm_5_5_1_iv_tx_ell` take their true values rather than
 junk ones: the Weyl group of `T_1` in `T_1` is trivial, there is one class of elliptic tori, the
-discriminant factor `D^{T_1}` is `1`, and `expA` is `0` only off the domain of its series. -/
+discriminant factor `D^{T_1}` is `1`, and (for `waldspurger2010_lift_tx_ell`) `expA` is `0` off the
+domain of its series. -/
 
 /-- `T_1` is commutative. -/
 theorem torusOf_one_comm (d : GGPData F) (s t : ↥(GSpin d.QW)) (hs : s ∈ d.torusOf 1)
