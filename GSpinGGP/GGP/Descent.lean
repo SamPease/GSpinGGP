@@ -1,4 +1,5 @@
 import GSpinGGP.Foundations.SoCentralizer
+import GSpinGGP.Foundations.IsotropicChain
 import GSpinGGP.GGP.Triple
 import GSpinGGP.GGP.Centralizers
 import GSpinGGP.GGP.Germs
@@ -612,6 +613,20 @@ theorem isNondeg_fixedSub_of_isSS {Q : QuadraticForm F V} (hQ : IsNondeg Q) (x :
     (hss : IsSS F ((x : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q)) :
     IsNondeg (Q.comp (fixedSub x).subtype) :=
   (isNondeg_fixedSub_iff hQ x).mpr (fixedSub_inf_movedSub_of_isSS x hss)
+
+/-- `V = V'_y ⊕ V''_y` for semisimple `y`. -/
+theorem isCompl_fixedSub_movedSub_of_isSS {Q : QuadraticForm F V} (y : GSpin Q)
+    (hss : IsSS F ((y : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q)) :
+    IsCompl (fixedSub y) (movedSub y) :=
+  isCompl_fixedSub_movedSub y (fixedSub_inf_movedSub_of_isSS y hss)
+
+/-- **A `y`-stable flag splits** along `V = V'_y ⊕ V''_y` (`y` semisimple). -/
+theorem flag_sub_split {Q : QuadraticForm F V} (y : GSpin Q)
+    (hss : IsSS F ((y : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q)) {Fl : IsotropicFlag Q}
+    (hy : y ∈ flagStab Fl) (i : Fin (Fl.len + 1)) :
+    Fl.sub i = (Fl.sub i ⊓ fixedSub y) ⊔ (Fl.sub i ⊓ movedSub y) :=
+  Submodule.eq_inf_ker_sup_inf_range (fixedSub_inf_movedSub_of_isSS y hss)
+    (fun _ hz => sub_mem (flagStab_mapsTo hy i hz) hz)
 
 /-- Pointwise form of `centralizer_eq_map_sup`: `g = C(f)(g') · t` with `t` commuting with `y` and
 fixing `W'_y`. -/
