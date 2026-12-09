@@ -87,6 +87,20 @@ theorem centProd_apply (g' : ↥(d.restrictFix x hx).G) (p : ↥(d.torusOf x) ×
     d.centProd hx (g', p) =
       d.fixEmbed hx g' * d.pair ((p.1 : ↥(GSpin d.QW)), d.incl (p.2 : ↥(GSpin d.QW))) := rfl
 
+/-- The `W`-component of `centProd (g', t₁, t₂)` is `μ_W(g'_W) · t₁`. -/
+theorem fst_centProd (g' : ↥(d.restrictFix x hx).G) (t₁ t₂ : ↥(d.torusOf x)) :
+    d.fst (d.centProd hx (g', (t₁, t₂))) =
+      GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg ((d.restrictFix x hx).fst g') *
+        (t₁ : ↥(GSpin d.QW)) := by
+  rw [centProd_apply, map_mul, fst_fixEmbed, fst_pair]
+
+/-- The `V`-component of `centProd (g', t₁, t₂)` is `μ_V(g'_V) · incl t₂`. -/
+theorem snd_centProd (g' : ↥(d.restrictFix x hx).G) (t₁ t₂ : ↥(d.torusOf x)) :
+    d.snd (d.centProd hx (g', (t₁, t₂))) =
+      GSpin.map (d.fixIsoV hx) (d.restrictFix x hx).nondeg_QV ((d.restrictFix x hx).snd g') *
+        d.incl (t₂ : ↥(GSpin d.QW)) := by
+  rw [centProd_apply, map_mul, snd_fixEmbed, snd_pair]
+
 /-- The range of `torusPairHom` is `(T_x × 1) ⊔ (1 × incl(T_x))`. -/
 theorem range_torusPairHom :
     (d.torusPairHom (x := x)).range =
