@@ -84,8 +84,6 @@ theorem continuous_centProdKer : Continuous (d.centProdKer hx) :=
       (((continuous_scalarGSpin d.QW).comp (continuous_inv.comp _root_.continuous_snd)).subtype_mk
         _))
 
-variable [IsUltrametricDist F]
-
 /-- `centProd(1, t, x) = (t, incl x)`. -/
 theorem centProd_one_torus (t : ↥(d.torusOf x)) :
     d.centProd hx (1, (t, ⟨x, d.self_mem_torusOf x⟩)) =
@@ -315,13 +313,8 @@ theorem exists_isDiagProductDomain
   obtain ⟨A', hA', B, hB, hAB⟩ := mem_nhds_prod_iff.1 hP₀
   obtain ⟨A₁, hA₁, A₂, hA₂, hA₁₂⟩ := mem_nhds_prod_iff.1 hB
   -- the factor `Ω'`
-  have hs1 : IsSS F (((1 : ↥(d.restrictFix x hx).G) : (d.restrictFix x hx).ambientˣ) :
-      (d.restrictFix x hx).ambient) := by
-    change Module.End.IsSemisimple (LinearMap.mulLeft F (1 : (d.restrictFix x hx).ambient))
-    rw [LinearMap.mulLeft_one]
-    exact Module.End.isSemisimple_id
   obtain ⟨Ω', h1Ω', -, hΩ'o, hΩ'c, hΩ'inv, ⟨K', hK'sub, hK', hK'conj⟩, hΩ'small, -, -⟩ :=
-    (d.restrictFix x hx).exists_domain_conj_small 1 hs1 (inter_mem hA' hN')
+    (d.restrictFix x hx).exists_domain_conj_small 1 (isSS_one F) (inter_mem hA' hN')
   have hι : Continuous fun g : ↥(d.restrictFix x hx).G =>
       (⟨g, Subgroup.mem_centralizer_singleton_iff.mpr (Commute.one_right g)⟩ :
         ↥(Subgroup.centralizer {(1 : ↥(d.restrictFix x hx).G)})) :=
