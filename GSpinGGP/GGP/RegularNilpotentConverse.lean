@@ -2,6 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.Foundations.SkewSemisimple
 import GSpinGGP.GGP.LieRank
 import GSpinGGP.GGP.RegularNilpotent
 import GSpinGGP.GGP.RegularOrbitClass
@@ -137,6 +138,83 @@ theorem isQuasiSplitQF_fixedSub_of_forall_finrank_le {Q : QuadraticForm K V} (hQ
   have h2 := le_finrank_soCent hQA hskew
   exact isQuasiSplitQF_of_finrank_soCent_eq hQA hskew
     (Module.End.isNilpotent.restrict h (isNilpotent_adV hXg hXn)) (by omega)
+
+/-- **Minimal centralizer on `ker X` in `so(Q)`**: if `X ∈ so(Q)` is semisimple and `N ∈ so(Q)_X`
+kills `(ker X)^⊥` and minimizes `dim so(Q)_{X, ·}` among all elements of `so(Q)_X`, then
+`dim so(ker X)_{N|_{ker X}} = ⌊dim ker X / 2⌋`. -/
+theorem finrank_soCent_ker_eq_of_forall_le_so {Q : QuadraticForm K V} (hQ : IsNondeg Q)
+    {X N : Module.End K V} (hX : ∀ u w, bform Q (X u) w = -bform Q u (X w))
+    (hss : X.IsSemisimple) (hN : ∀ u w, bform Q (N u) w = -bform Q u (N w))
+    (hXN : X * N = N * X)
+    (hNB : ∀ b ∈ (bform Q).orthogonal (LinearMap.ker X), N b = 0)
+    (hmin : ∀ M : Module.End K V, (∀ u w, bform Q (M u) w = -bform Q u (M w)) → X * M = M * X →
+      finrank K ↥(soCent Q X ⊓ soCent Q N) ≤ finrank K ↥(soCent Q X ⊓ soCent Q M))
+    (hNA : ∀ a ∈ LinearMap.ker X, N a ∈ LinearMap.ker X) :
+    finrank K ↥(soCent (Q.comp (LinearMap.ker X).subtype) (N.restrict hNA)) =
+      finrank K ↥(LinearMap.ker X) / 2 := by
+  have : Infinite K := Infinite.of_injective (Nat.cast : ℕ → K) Nat.cast_injective
+  set A := LinearMap.ker X
+  set B := (bform Q).orthogonal A
+  obtain ⟨horth, hc⟩ := orthogonal_ker_eq_range_of_skew_isSemisimple hQ hX hss
+  have hQA := isNondeg_comp_subtype_of_isCompl hc
+  have hAB : ∀ a ∈ A, ∀ b ∈ B, bform Q a b = 0 := fun a ha b hb => hb a ha
+  have hXsk : (bform Q).IsSkewAdjoint X := LinearMap.isSkewAdjoint_iff.mpr hX
+  obtain ⟨s, hso, -, -, hsfix, -, hscomm⟩ :=
+    LinearMap.BilinForm.exists_cayley_det_one_commute_iff hQ hXsk
+  have hsA : ∀ v, v ∈ A ↔ s v = v := fun v => (hsfix v).symm
+  have hsB : ∀ b ∈ B, s b ∈ B := fun b hb a ha => by
+    change bform Q a (s b) = 0
+    rw [← (hsA a).mp ha, hso a b]
+    exact hb a ha
+  have hsoCent_eq : soCent Q s = soCent Q X := by
+    ext M
+    rw [mem_soCent, mem_soCent]
+    refine and_congr_right fun _ => ?_
+    exact hscomm M
+  have hNs : N * s = s * N := (hscomm N).mpr hXN.symm
+  have hEA : Set.MapsTo X A A := fun a ha => by
+    simp only [SetLike.mem_coe, A, LinearMap.mem_ker] at ha ⊢; rw [ha, map_zero]
+  have hEB : Set.MapsTo X B B := mapsTo_orthogonal_of_skew hX hEA
+  have hle : ∀ M : Module.End K A, (∀ u w, bform (Q.comp A.subtype) (M u) w =
+      -bform (Q.comp A.subtype) u (M w)) →
+      finrank K ↥(soCent (Q.comp A.subtype) (N.restrict hNA)) ≤
+        finrank K ↥(soCent (Q.comp A.subtype) M) := by
+    intro M hM
+    have hM0 : M ∈ soCent (Q.comp A.subtype) (X.restrict hEA) := by
+      have hr : X.restrict hEA = 0 := LinearMap.ext fun a => Subtype.ext a.property
+      exact mem_soCent.mpr ⟨hM, by rw [hr, mul_zero, zero_mul]⟩
+    have h0 : (0 : Module.End K B) ∈ soCent (Q.comp B.subtype) (X.restrict hEB) :=
+      mem_soCent.mpr ⟨fun _ _ => by simp, by simp⟩
+    have hmem := sumEnd_mem_soCent hAB hc hEA hEB hM0 h0
+    set Z := sumEnd hc M (0 : Module.End K B)
+    have hZs := (mem_soCent.mp hmem).1
+    have hZX := (mem_soCent.mp hmem).2
+    have hZA : ∀ a ∈ A, Z a ∈ A := fun a ha => by
+      rw [show a = ((⟨a, ha⟩ : A) : V) from rfl, sumEnd_left]; exact (M ⟨a, ha⟩).property
+    have hZres : Z.restrict hZA = M := LinearMap.ext fun a => Subtype.ext (sumEnd_left hc M 0 a)
+    have hZs' : Z * s = s * Z := (hscomm Z).mpr hZX
+    have h1 := finrank_soCent_inf_eq hc hsA hsB hN hNs
+    change finrank K ↥(soCent Q s ⊓ soCent Q N) =
+      finrank K ↥(soCent (Q.comp A.subtype) (N.restrict hNA)) +
+      finrank K ↥(soCent Q s ⊓ soCent Q N ⊓ killSub A) at h1
+    have h2 := finrank_soCent_inf_eq hc hsA hsB hZs hZs'
+    change finrank K ↥(soCent Q s ⊓ soCent Q Z) =
+      finrank K ↥(soCent (Q.comp A.subtype) (Z.restrict hZA)) +
+      finrank K ↥(soCent Q s ⊓ soCent Q Z ⊓ killSub A) at h2
+    have hcong : soCent Q s ⊓ soCent Q N ⊓ killSub A = soCent Q s ⊓ soCent Q Z ⊓ killSub A :=
+      soCent_inf_killSub_congr (g := s) hc hNA hZA fun b hb => by
+        rw [hNB b hb, show b = ((⟨b, hb⟩ : B) : V) from rfl, sumEnd_right]; rfl
+    have h3 := hmin Z hZs hZX.symm
+    rw [← hsoCent_eq] at h3
+    rw [h1, h2, hcong, hZres] at h3
+    omega
+  obtain ⟨M, hM, hMle⟩ := exists_skew_finrank_soCent_le _ (Q.comp A.subtype) rfl hQA
+  have h1 := hle M (mem_soCent.mp hM).1
+  have hNs : ∀ u w, bform (Q.comp A.subtype) ((N.restrict hNA) u) w =
+      -bform (Q.comp A.subtype) u ((N.restrict hNA) w) := fun u w => by
+    simp only [bform_comp_subtype]; exact hN u.val w.val
+  have h2 := le_finrank_soCent hQA hNs
+  exact le_antisymm (h1.trans hMle) h2
 
 end Core
 
