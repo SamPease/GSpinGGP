@@ -25,9 +25,9 @@ The axiom of `Literature/GxLift.lean` (Beuzart-Plessis Prop. 5.7.1 at `diag x`).
 * **(V) on the toy datum at `x = 1`, for every `φ`** (`bp_prop_5_7_1_diag_check_toyD`, and
   `bp_prop_5_7_1_diag_check_toyD_indicator` at `φ = 1_U`): for `Ω_x = U` a compact open subgroup,
   every locally constant `φ` with compact support in `U`, every Haar measure `μ` on `G_1(F)` and,
-  in (i), every presentation `(L, K_x)`, the statement is the axiom's instance, proved without the
-  axiom (`f̃ = s φ`, `α ≡ s` for `μ = s μ₀`; `η_1^G ≡ 1`, `toyD_descentJac_one`; the weight is `1`
-  for every `K_x`, `toyD_vMGx_eq_one`).
+  in (i), every presentation `(L, K_x)`, the statement is the axiom's instance, proved without
+  using it (`f̃ = s φ`, `α ≡ s` for `μ = s μ₀`; `η_1^G ≡ 1`, `toyD_descentJac_one`; the weight is
+  `1` for every `K_x`, `toyD_vMGx_eq_one`).
 * **`x = 1`, `φ ≠ 0`**: at the presentations `K_x = K` coming from an Iwasawa subgroup of `G`
   and `μ` the Haar measure of `G(F)` carried to `G_1(F)`, the right side of (i) is `θ_φ`
   (`GxThetaBPCheck.thetaGxBP_one_eq_thetaF`, in `Sanity/GxThetaBP.lean`).
