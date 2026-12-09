@@ -130,7 +130,6 @@ import GSpinGGP.Foundations.NilOrbitConj
 import GSpinGGP.Foundations.SemisimpleRank
 import GSpinGGP.Foundations.SemisimpleSup
 import GSpinGGP.Foundations.CentralizerQuotientCompact
-import GSpinGGP.Foundations.SemisimpleProd
 import GSpinGGP.Foundations.JointCentralizer
 import GSpinGGP.GGP.JointRank
 import GSpinGGP.GGP.LieRank

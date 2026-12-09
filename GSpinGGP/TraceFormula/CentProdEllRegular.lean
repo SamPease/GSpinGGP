@@ -2,8 +2,8 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import GSpinGGP.Foundations.SemisimpleProd
 import GSpinGGP.TraceFormula.TxEllRegular
+import TauCeti.LinearAlgebra.End.Prod
 
 /-!
 # The components of an elliptic regular element of `G_x` are elliptic regular
@@ -57,8 +57,7 @@ theorem isSS_restrictFix_of_isSS_centProd {g' : ↥(d.restrictFix x hx).G}
       isSS_algHom (AlgHom.fst F (CliffordAlgebra d.QW) (CliffordAlgebra d.QV)) hy
     have hS := isSemisimple_specP_of_isSS d.QW _ hyW
     rw [fst_centProd] at hS
-    refine Module.End.isSemisimple_of_comp_eq (φ := (d.fixIsoW x).toLinearMap)
-      (d.fixIsoW_injective x) ?_ hS
+    refine hS.of_injective (d.fixIsoW x).toLinearMap (d.fixIsoW_injective x) (Eq.symm ?_)
     refine LinearMap.ext fun w => ?_
     simp only [LinearMap.comp_apply, map_mul, LinearEquiv.coe_coe, mul_apply_eq_comp]
     rw [QuadraticMap.Isometry.coe_toLinearMap, t₁.property.2 _ (d.fixIsoW_mem x w),
@@ -71,8 +70,8 @@ theorem isSS_restrictFix_of_isSS_centProd {g' : ↥(d.restrictFix x hx).G}
       isSS_algHom (AlgHom.snd F (CliffordAlgebra d.QW) (CliffordAlgebra d.QV)) hy
     have hS := isSemisimple_specP_of_isSS d.QV _ hyV
     rw [snd_centProd] at hS
-    refine Module.End.isSemisimple_of_comp_eq (φ := (d.fixIsoV hx).toLinearMap)
-      (isometry_injective (d.fixIsoV hx) (d.restrictFix x hx).nondeg_QV) ?_ hS
+    refine hS.of_injective (d.fixIsoV hx).toLinearMap
+      (isometry_injective (d.fixIsoV hx) (d.restrictFix x hx).nondeg_QV) (Eq.symm ?_)
     refine LinearMap.ext fun v => ?_
     have hfix : specP d.QV (d.incl (t₂ : ↥(GSpin d.QW))) (d.fixIsoV hx v) = d.fixIsoV hx v := by
       rw [fixIsoV_apply, specP_incl_apply, t₂.property.2 _ (d.fixIsoW_mem x v.1)]
@@ -89,7 +88,12 @@ theorem isSS_restrictFix_of_isSS_centProd {g' : ↥(d.restrictFix x hx).G}
         (CliffordAlgebra (d.restrictFix x hx).QV)ˣ) : CliffordAlgebra (d.restrictFix x hx).QV)) :=
     rfl
   rw [key]
-  exact Module.End.isSemisimple_mulLeft_prodMk h1 h2
+  have hmul : ∀ {A₁ A₂ : Type} [Ring A₁] [Algebra F A₁] [Ring A₂] [Algebra F A₂] (a : A₁)
+      (b : A₂), LinearMap.mulLeft F (a, b) =
+        (LinearMap.mulLeft F a).prodMap (LinearMap.mulLeft F b) := fun _ _ => by
+    ext <;> simp
+  rw [IsSS, hmul]
+  exact h1.prodMap h2
 
 /-- **The centralizer of `g'` in `𝔤'_x` is abelian** if `y = centProd (g', t₁, t₂)` has abelian
 centralizer `𝔤_y`: `Φ = (C(fixIsoW), C(fixIsoV))` maps it injectively into `𝔤_y`. -/

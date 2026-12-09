@@ -11,6 +11,7 @@ import GSpinGGP.GGP.LeviEmbeddingTopology
 import GSpinGGP.GGP.TorusEmbed
 import GSpinGGP.Foundations.SemisimpleSup
 import GSpinGGP.Foundations.CentralizerQuotientCompact
+import TauCeti.LinearAlgebra.Semisimple
 
 /-!
 # Elliptic regular elements of `T_x` from elliptic regular elements of `G_x`
@@ -42,11 +43,13 @@ Let `x ∈ GSpin(W)(F)` be semisimple, `T_x = torusOf x` and
   `A_G(F) ⊇ GSpin(W)(F) × 1`, so `Z_G(y)/A_G(F)` says nothing about `t₁`.  The non-emptiness
   below therefore goes through `t₂` and needs only `V` not a hyperbolic plane.
 * `txEllRegSet_nonempty`, `txEllRegSet_nonempty_of_mem_closure`: **for `x` semisimple with
-  `diag x` elliptic in `G` (BP §1.1, p. 13), `T_x(F)` has an elliptic regular element**, i.e.
-  `A_{T_x} = G_m` and `Γ_ani(H''_x) ≠ ∅` in BP's notation.  Indeed `diag x` commutes with an
-  elliptic regular `y` (`IsEllipticSS`), and `y ∈ Z_G(diag x)(F) = range centProd`
-  (`range_centProd`).  This is the converse of the remark in BP §11.1, p. 236, that
-  `Γ(G_x, H_x) = ∅` unless `x ∈ G(F)_ell` "because otherwise `Γ_ani(H''_x) = ∅`".
+  `diag x` elliptic in `G` (BP §1.1, p. 13), `T_x(F)` has an elliptic regular element**.  Since
+  `A_{T_x} = G_m ≠ 1` here, `Γ_ani(T_x)` (BP §1.7, p. 33) is empty; `txEllRegSet x ≠ ∅` is the
+  analogue of BP's `Γ_ani(H''_x) ≠ ∅` for the unitary group `H''_x`, where `A_{H''_x} = 1`.
+  Indeed `diag x` commutes with an elliptic regular `y` (`IsEllipticSS`), and
+  `y ∈ Z_G(diag x)(F) = range centProd` (`range_centProd`).  This is the converse of the remark
+  in BP §11.1, p. 236, that `Γ(G_x, H_x) = ∅` unless `x ∈ G(F)_ell` "because otherwise
+  `Γ_ani(H''_x) = ∅`".
 -/
 
 noncomputable section
@@ -191,9 +194,8 @@ theorem isSS_of_isSS_centProd_snd
   have hS := isSemisimple_specP_of_isSS d.QV _ hyV
   rw [snd_centProd] at hS
   refine d.isSS_of_isSemisimple_restrict_movedSub hxss t₂ ?_
-  refine Module.End.isSemisimple_of_comp_eq
-    (φ := (LinearMap.inl F (Fin d.m → F) d.Z) ∘ₗ (movedSub x).subtype)
-    (fun a c h => Subtype.ext (congrArg Prod.fst h)) ?_ hS
+  refine hS.of_injective ((LinearMap.inl F (Fin d.m → F) d.Z) ∘ₗ (movedSub x).subtype)
+    (fun a c h => Subtype.ext (congrArg Prod.fst h)) (Eq.symm ?_)
   refine LinearMap.ext fun v => ?_
   have horth : ∀ w, QuadraticMap.polar d.QV (d.fixIsoV hx w)
       (specP d.QW (t₂ : ↥(GSpin d.QW)) v, 0) = 0 := fun w => by
@@ -322,8 +324,7 @@ theorem isSS_of_isSS_centProd_fst
   have hS := isSemisimple_specP_of_isSS d.QW _ hyW
   rw [fst_centProd] at hS
   refine d.isSS_of_isSemisimple_restrict_movedSub hxss t₁ ?_
-  refine Module.End.isSemisimple_of_comp_eq (φ := (movedSub x).subtype)
-    Subtype.val_injective ?_ hS
+  refine hS.of_injective (movedSub x).subtype Subtype.val_injective (Eq.symm ?_)
   refine LinearMap.ext fun v => ?_
   simp only [LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.coe_restrict_apply, map_mul,
     LinearEquiv.coe_coe, mul_apply_eq_comp]
