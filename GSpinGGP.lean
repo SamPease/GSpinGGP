@@ -176,6 +176,8 @@ import GSpinGGP.TraceFormula.SOLieRegularOpen
 import GSpinGGP.TraceFormula.AlgEquivTransport
 import GSpinGGP.TraceFormula.SOLieThetaW
 import GSpinGGP.TraceFormula.LuoJHatExists
+import GSpinGGP.TraceFormula.GGPLuoBridge
+import GSpinGGP.TraceFormula.LuoToGGPBridge
 import GSpinGGP.TraceFormula.SOLieFacts
 import GSpinGGP.TraceFormula.LuoTransfer
 import GSpinGGP.TraceFormula.LuoGamma
