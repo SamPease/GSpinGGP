@@ -12,20 +12,19 @@ import GSpinGGP.GGP.Contraction
 For `x ∈ GSpin(W)(F)`, a `G`-good domain `Ω_x` at `diag x` stable under `y ↦ diag(y_W)` and
 `Ω = A_G(F) · Ω_x^{G(F)}`, `AG_mul_conjSat_inter_H_eq` proves the identity
 `Ω ∩ H(F) = (A_{G,H}(F) · (Ω_x ∩ H(F)))^{H(F)}` of Beuzart-Plessis, Astérisque 418, p. 251 (stated
-there for `Ω_x` small, "by 11.1.2", (11.1.2) being on p. 234), when `W` is not a hyperbolic plane;
+there with `Ω_x ∩ H_x(F)`, which equals `Ω_x ∩ H(F)` here), when `W` is not a hyperbolic plane;
 `AG_mul_conjSat_inter_H_eq_centProdSet` is the case of the product domains of
-`exists_isDiagProductDomain_isDiagSignDomain_isDiagScalarDomain_diag`.  BP deduces the identity from
-(11.1.2), a statement on semisimple classes, with the principle of p. 32 (an invariant open subset
-of a completely invariant open set that contains its semisimple elements is all of it).  The proof
-here instead contracts `H(F)` onto its diagonal with a cocharacter of the flag `Z_•` lying in
-`G_x(F)`.
+`exists_isDiagProductDomain_isDiagSignDomain_isDiagScalarDomain_diag`.  BP p. 251 obtains the
+identity "by 11.1.2" (p. 234), a statement on semisimple conjugacy classes, for `Ω_x` sufficiently
+small.  The proof here instead contracts `H(F)` onto its diagonal with a cocharacter of the flag
+`Z_•` lying in `G_x(F)`.
 
-* `lieH`: `𝔥 = Lie(H) = 𝔥⁰ ⊕ F·(1, 1)`, with the exponential and logarithm of `H(F)` near `1`
+* `lieH`: `𝔥 = Lie(H)`, with the exponential and logarithm of `H(F)` near `1`
   (`eventually_expA_mem_H_of_mem_lieH`, `eventually_mem_lieH_of_expA_mem`), `Ad H(F)`-stable
   (`conj_mem_lieH`), and `η^H ≠ 0` where `η^G ≠ 0` (`descentJac_lieH_ne_zero`);
 * `eventually_mem_conjSat_inter_H`: `(Ω_x ∩ H(F))^{H(F)}` is a neighbourhood in `H(F)` of
-  `Ω_x ∩ H(F)` (the analogue for `H` of the submersion (3.2.3)–(3.2.4) that BP p. 63 states for
-  `G`), and
+  `Ω_x ∩ H(F)` (the openness in BP p. 251, "`Ω_x ∩ H_x(F)` is a `H`-good open neighborhood of
+  `x`"; `eventually_conj_mem_of_descentJac_ne_zero` for `K = H(F)`), and
   `eventually_mem_AGH_mul_conjSat_inter_H`: `(A_{G,H}(F) (Ω_x ∩ H(F)))^{H(F)}` is open in `H(F)`;
 * `exists_cochar_commute_incl`: `T ∈ P_V` commuting with `GSpin(W)` with `T^k u T^{-k} → 1` on
   `N`; so `t_k = (1, T^k) ∈ G_x(F)` normalizes `H(F)` (`inr_conj_mem_H`) and
@@ -71,7 +70,9 @@ theorem map_inl_mem_flagStabLie {X : CliffordAlgebra d.QW} (hX : X ∈ gspin d.Q
   exact zero_mem _
 
 /-- **`𝔥 = Lie(H)`** (Thesis §5.2): the `X = (X_W, X_V) ∈ 𝔤 = gspin(W) × gspin(V)` with
-`X_V − φ(X_W) ∈ 𝔫 = Lie(N)` (`φ : C(W) → C(V)`).  It is `𝔥⁰ ⊕ F·(1, 1)`, with `𝔥⁰ = lieH0`. -/
+`X_V − φ(X_W) ∈ 𝔫 = Lie(N)` (`φ : C(W) → C(V)`).  Near `0`, the logarithm of an element of
+`H(F)` differs from an element of `𝔥⁰ = lieH0` by a scalar
+(`eventually_exists_sub_algebraMap_mem_lieH0`). -/
 def lieH : LieSubalgebra F d.ambient where
   carrier := {X | X ∈ d.lie ∧
     X.2 - CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ) X.1 ∈
@@ -149,7 +150,8 @@ theorem eventually_mem_lieH_of_expA_mem :
     rw [e]
     exact ht.2
 
-/-- **`Ad H(F)` preserves `𝔥`** (`conj_mem_of_eventually_expA`). -/
+/-- **`Ad H(F)` preserves `𝔥`** (`conj_mem_of_eventually_expA`).  The binder
+`[IsUltrametricDist F]` comes from the exponential chart it is proved with. -/
 theorem conj_mem_lieH {h : ↥d.G} (hh : h ∈ d.H) {X : d.ambient} (hX : X ∈ d.lieH) :
     ((h : d.ambientˣ) : d.ambient) * X * (((h : d.ambientˣ)⁻¹ : d.ambientˣ) : d.ambient) ∈
       d.lieH :=
@@ -157,7 +159,8 @@ theorem conj_mem_lieH {h : ↥d.G} (hh : h ∈ d.H) {X : d.ambient} (hX : X ∈ 
     d.eventually_mem_lieH_of_expA_mem ⟨h, hh, rfl⟩ hX
 
 /-- **`η_s^H(y) ≠ 0` where `η_s^G(y) ≠ 0`**, for `y ∈ H(F)` commuting with `s`: by
-`descentJac_ne_zero_iff`, `η ≠ 0` says that `Y − Ad(y) Y ∈ 𝔤_s` forces `Y ∈ 𝔤_s`, and `𝔥 ⊆ 𝔤`. -/
+`descentJac_ne_zero_iff`, `η ≠ 0` says that `Y − Ad(y) Y ∈ 𝔤_s` forces `Y ∈ 𝔤_s`, and `𝔥 ⊆ 𝔤`.
+The binder `[IsUltrametricDist F]` comes from `conj_mem_lieH`. -/
 theorem descentJac_lieH_ne_zero {s y : ↥d.G} (hy : y ∈ d.H) (hys : y * s = s * y)
     (hη : descentJac d.lie (s : d.ambientˣ) (y : d.ambientˣ) ≠ 0) :
     descentJac d.lieH (s : d.ambientˣ) (y : d.ambientˣ) ≠ 0 := by
@@ -175,82 +178,17 @@ variable {F : Type} [NontriviallyNormedField F] [LocalField F] [IsUltrametricDis
 variable {d : GGPData F}
 
 /-- **`(Ω ∩ H(F))^{H(F)}` is a neighbourhood in `H(F)` of each point of `Ω ∩ H(F)`**, for a
-`G`-good domain `Ω` at `s` (the analogue for `H` of Beuzart-Plessis, Astérisque 418,
-(3.2.3)–(3.2.4), p. 63, stated there for `G`): every `g ∈ H(F)` near `y₀ ∈ Ω ∩ H(F)` is
-`e^Q (y₀ e^Y) e^{−Q}` with `Q ∈ 𝔥`,
-`Y ∈ 𝔥_s` small (`eventually_eq_expA_mul_expA_conj` for `H(F)` and `𝔥 = lieH`, where
-`η_s^H(y₀) ≠ 0` by `descentJac_lieH_ne_zero`), and `y₀ e^Y ∈ Ω ∩ H(F)`. -/
+`G`-good domain `Ω` at `s`: the openness part of Beuzart-Plessis, Astérisque 418, p. 251, "the
+intersection `Ω_x ∩ H_x(F) ⊆ H_x(F)` is a `H`-good open neighborhood of `x` (cf. the remark at the
+end of Section 3.2)".  It is `eventually_conj_mem_of_descentJac_ne_zero` for `K = H(F)` and
+`𝔨 = 𝔥 = lieH`, where `η_s^H(y₀) ≠ 0` by `descentJac_lieH_ne_zero`. -/
 theorem eventually_mem_conjSat_inter_H {s : ↥d.G} {Ω : Set ↥d.G}
     (hΩ : IsGoodDomain d.G d.lie s Ω) {y₀ : ↥d.G} (hy₀ : y₀ ∈ Ω ∩ (d.H : Set ↥d.G)) :
-    ∀ᶠ g in 𝓝 y₀, g ∈ d.H → ∃ h ∈ d.H, ∃ y ∈ Ω ∩ (d.H : Set ↥d.G), g = h * y * h⁻¹ := by
-  classical
-  have := isTopologicalRing_of_moduleTopology F d.ambient
-  set ι : ↥d.G → d.ambient := fun g => ((g : d.ambientˣ) : d.ambient) with hι
-  have hιc : Continuous ι := Units.continuous_val.comp continuous_subtypeVal
-  -- `Ω` near `y₀` is cut out of `Z_G(s)(F)` by an open `O` of the ambient algebra
-  have hemb : Topology.IsEmbedding (fun c : ↥(Subgroup.centralizer {s}) =>
-      (((c : ↥d.G) : d.ambientˣ) : d.ambient)) :=
-    ((isEmbedding_units_val F (A := d.ambient)).comp Topology.IsEmbedding.subtypeVal).comp
-      Topology.IsEmbedding.subtypeVal
-  obtain ⟨O, hOo, hOΩ⟩ := hemb.isInducing.isOpen_iff.mp hΩ.isOpen
-  have hOmem : ∀ c : ↥(Subgroup.centralizer {s}), (((c : ↥d.G) : d.ambientˣ) : d.ambient) ∈ O →
-      (c : ↥d.G) ∈ Ω := fun c hc => by
-    have : c ∈ (fun c : ↥(Subgroup.centralizer {s}) =>
-        (((c : ↥d.G) : d.ambientˣ) : d.ambient)) ⁻¹' O := hc
-    rw [hOΩ] at this; exact this
-  have hys : y₀ * s = s * y₀ := hΩ.commute y₀ hy₀.1
-  have hy₀c : y₀ ∈ Subgroup.centralizer {s} := Subgroup.mem_centralizer_singleton_iff.mpr hys
-  have hy₀O : ι y₀ ∈ O := by
-    have : (⟨y₀, hy₀c⟩ : ↥(Subgroup.centralizer {s})) ∈ (Subtype.val ⁻¹' Ω) := hy₀.1
-    rw [← hOΩ] at this; exact this
-  -- the neighbourhood `U` of `0`
-  obtain ⟨Ue, hUe, hexp'⟩ := d.eventually_expA_mem_H_of_mem_lieH.exists_mem
-  obtain ⟨Ui, hUi, hinv⟩ := expA_mul_expA_neg F (A := d.ambient)
-  have hUO : (fun Y : d.ambient => ι y₀ * expA F Y) ⁻¹' O ∈ 𝓝 (0 : d.ambient) := by
-    have hc : ContinuousAt (fun Y : d.ambient => ι y₀ * expA F Y) 0 :=
-      continuousAt_const.mul (continuousAt_expA_at_zero (F := F))
-    refine hc.preimage_mem_nhds ?_
-    simpa [expA_zero_eq_one] using hOo.mem_nhds hy₀O
-  have hloc := eventually_eq_expA_mul_expA_conj F d.eventually_expA_mem_H_of_mem_lieH
-    d.eventually_mem_lieH_of_expA_mem (x := (s : d.ambientˣ)) (z := (y₀ : d.ambientˣ))
-    ⟨y₀, hy₀.2, rfl⟩ (congrArg (fun g : ↥d.G => ((g : d.ambientˣ) : d.ambient)) hys)
-    (fun X hX => d.conj_mem_lieH hy₀.2 hX)
-    (d.descentJac_lieH_ne_zero hy₀.2 hys (hΩ.descentJac_ne_zero y₀ hy₀.1))
-    (inter_mem (inter_mem hUe hUi) hUO)
-  filter_upwards [(hιc.tendsto y₀).eventually hloc] with g hg hgH
-  obtain ⟨Q, hQl, ⟨⟨hQe, hQi⟩, -⟩, Y, hYl, hYs, ⟨⟨hYe, -⟩, hYO⟩, hgeq⟩ :=
-    hg (g : d.ambientˣ) ⟨g, hgH, rfl⟩ rfl
-  obtain ⟨_, ⟨gQ, hgQH, rfl⟩, hgQ⟩ := hexp' Q hQe hQl
-  obtain ⟨_, ⟨gY, hgYH, rfl⟩, hgY⟩ := hexp' Y hYe hYl
-  replace hgQ : ι gQ = expA F Q := hgQ
-  replace hgY : ι gY = expA F Y := hgY
-  -- `gY` commutes with `s`
-  have hgYs : gY * s = s * gY := by
-    apply Subtype.ext; apply Units.ext
-    change ι gY * ι s = ι s * ι gY
-    rw [hgY]
-    exact (commute_expA_of_commute (F := F) (show Commute _ Y from hYs)).eq.symm
-  set c : ↥d.G := y₀ * gY with hc
-  have hcs : c ∈ Subgroup.centralizer {s} :=
-    Subgroup.mem_centralizer_singleton_iff.mpr (show y₀ * gY * s = s * (y₀ * gY) by
-      rw [mul_assoc, hgYs, ← mul_assoc, hys, mul_assoc])
-  have hcι : ι c = ι y₀ * expA F Y := by
-    change (((y₀ * gY : ↥d.G) : d.ambientˣ) : d.ambient) = _
-    rw [Subgroup.coe_mul, Units.val_mul]; exact congrArg _ hgY
-  have hcΩ : c ∈ Ω := hOmem ⟨c, hcs⟩ (by change ι c ∈ O; rw [hcι]; exact hYO)
-  refine ⟨gQ, hgQH, c, ⟨hcΩ, d.H.mul_mem hy₀.2 hgYH⟩, ?_⟩
-  apply Subtype.ext; apply Units.ext
-  change ι g = ι (gQ * c * gQ⁻¹)
-  have hQinv : ι gQ⁻¹ = expA F (-Q) := by
-    have h1 : ι gQ * expA F (-Q) = 1 := by rw [hgQ]; exact hinv Q hQi
-    change (((gQ⁻¹ : ↥d.G) : d.ambientˣ) : d.ambient) = _
-    rw [Subgroup.coe_inv]
-    exact (Units.inv_eq_of_mul_eq_one_right h1 :)
-  rw [hgeq]
-  change _ = (((gQ * c * gQ⁻¹ : ↥d.G) : d.ambientˣ) : d.ambient)
-  rw [Subgroup.coe_mul, Subgroup.coe_mul, Units.val_mul, Units.val_mul]
-  change _ = ι gQ * ι c * ι gQ⁻¹
-  rw [hQinv, hgQ, hcι]
+    ∀ᶠ g in 𝓝 y₀, g ∈ d.H → ∃ h ∈ d.H, ∃ y ∈ Ω ∩ (d.H : Set ↥d.G), g = h * y * h⁻¹ :=
+  eventually_conj_mem_of_descentJac_ne_zero d.eventually_expA_mem_H_of_mem_lieH
+    d.eventually_mem_lieH_of_expA_mem (fun _ hk _ hX => d.conj_mem_lieH hk hX) hΩ.commute
+    hΩ.isOpen hy₀
+    (d.descentJac_lieH_ne_zero hy₀.2 (hΩ.commute y₀ hy₀.1) (hΩ.descentJac_ne_zero y₀ hy₀.1))
 
 end Open
 
@@ -259,11 +197,11 @@ section Cochar
 variable {F : Type} [NontriviallyNormedField F] [LocalField F] (d : GGPData F)
 
 /-- **A cocharacter of the flag commuting with `GSpin(W)`** (Thesis §5.2: `GSpin(W)` lies in the
-Levi component `M` of `P_V`, `N` is the unipotent radical of `P_V`): there is `T ∈ P_V`
+Levi component `M_V` of `P_V`, `N` is the unipotent radical of `P_V`): there is `T ∈ P_V`
 commuting with `GSpin(W)` such that `T^k u T^{-k} → 1` for every `u ∈ N`.  `T` lifts the cocharacter
 `λ(τ) : bᵢ ↦ τ^{wtᵢ} bᵢ` (`0 < |τ| < 1`) of a splitting of the flag `Z_•` in which `W` has weight
-`0` (`exists_flagSplitting_of_orth`); `P(T)` fixes `W`, so conjugation by `T` fixes the image of
-`C(W)` in `C(V)`, which contains `GSpin(W)`. -/
+`0` (`exists_flagSplitting_of_orth`); `P(T)` fixes `W`, so `T` commutes with `GSpin(W)`
+(`GSpin.commute_map_of_specP_eq`). -/
 theorem exists_cochar_commute_incl :
     ∃ T : GSpin d.QV, T ∈ flagStab d.flag ∧ (∀ a : GSpin d.QW, T * d.incl a = d.incl a * T) ∧
       ∀ u ∈ d.N, Tendsto (fun k : ℕ => T ^ k * u * (T ^ k)⁻¹) atTop (𝓝 1) := by
@@ -302,36 +240,13 @@ theorem exists_cochar_commute_incl :
     · rw [hi, zpow_zero, one_mul]
     · rw [show b.repr (QuadraticMap.Isometry.inl d.QW d.QZ w) i = 0 from hW0 _ ⟨w, rfl⟩ i hi,
         mul_zero]
-  -- conjugation by `T` fixes the image of `C(W)`
-  have hconj : ∀ x : CliffordAlgebra d.QW,
-      gConj T (CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ) x) =
-        CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ) x := by
-    intro x
-    induction x using CliffordAlgebra.induction with
-    | algebraMap r => rw [AlgHom.commutes, gConj_algebraMap]
-    | ι w => rw [CliffordAlgebra.map_apply_ι, gConj_ι, hfix]
-    | mul x y hx hy => rw [map_mul, gConj_mul, hx, hy]
-    | add x y hx hy => rw [map_add, gConj_add, hx, hy]
   refine ⟨T, ?_, fun a => ?_, fun u hu =>
     tendsto_conj_pow_of_mem_flagUnip d.nondeg_QV hs hτ hτ1 hT hu⟩
   · refine mem_flagStab_iff.2 fun i v hv => ?_
     rw [d.flag.sub_eq_flagWt, hs.mem_flagWt_iff] at hv ⊢
     intro j hj
     rw [hrepr, hv j hj, mul_zero]
-  · have h := hconj ((a : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)
-    have e : (((d.incl a : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) =
-        CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ)
-          ((a : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) := by
-      rw [incl, GSpin.coe_map]
-    rw [← e] at h
-    apply Subtype.ext; apply Units.ext
-    simp only [Subgroup.coe_mul, Units.val_mul]
-    calc (((T : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) *
-          (((d.incl a : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV)
-        = gConj T (((d.incl a : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) *
-          (((T : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) := by
-          simp [gConj, mul_assoc]
-      _ = _ := by rw [h]
+  · exact (GSpin.commute_map_of_specP_eq _ d.nondeg hfix a).eq
 
 /-- `g = diag(g_W) · (1, n)` with `n = nPart g` (Thesis §5.2). -/
 theorem diag_fst_mul_inr_nPart (g : ↥d.G) : d.diag (d.fst g) * d.inr (d.nPart g) = g := by
@@ -436,7 +351,10 @@ theorem eventually_mem_AGH_mul_conjSat_inter_H [IsUltrametricDist F] {s : ↥d.G
 
 /-- **`Ω ∩ H(F) = (A_{G,H}(F) (Ω_x ∩ H(F)))^{H(F)}`** (Beuzart-Plessis, Astérisque 418, p. 251,
 "by 11.1.2", for `Ω = A_G(F) Ω_x^{G(F)}` with `A_G(F)` for `GSpin`), when `W` is not a hyperbolic
-plane and `Ω_x` is a `G`-good domain at `diag x` stable under `y ↦ diag(y_W)`.  Both hypotheses
+plane and `Ω_x` is a `G`-good domain at `diag x` stable under `y ↦ diag(y_W)`.  Here
+`Ω_x ∩ H(F) = Ω_x ∩ H_x(F)`, since `Ω_x ⊆ Z_G(diag x)(F)` and `Z_G(diag x) ∩ H = H_x`.  For `W` a
+hyperbolic plane, `A_{GSpin(W)} = GSpin(W)`, so the `W`-component of `A_G(F)` is not scalar and
+`A_G(F)` does not lie in `A_{G,H}(F)`.  Both hypotheses
 on `Ω_x` hold for `Ω_x = centProdSet Ω' Ω''` from
 `exists_isDiagProductDomain_isDiagSignDomain_isDiagScalarDomain_diag`
 (`IsDiagProductDomain.isGoodDomain` and `diag_fst_mem_centProdSet`).  `⊇` is
@@ -508,8 +426,8 @@ theorem mem_of_diag_fst_mem {x : ↥(GSpin d.QW)} {Ωx : Set ↥d.G}
 
 /-- **`Ω_x ∩ H_x(F)` is invariant under right translation by the unipotent part of `H_x(F)`**:
 for `y ∈ Ω_x ∩ H(F)` and `n ∈ H(F)` commuting with `diag x` with `n_W = 1` (so `n = (1, u)`,
-`u ∈ N`), `y n ∈ Ω_x`, when `Ω_x` is a `G`-good domain at `diag x` stable under `y ↦ diag(y_W)`:
-`(y n)_W = y_W` (`mem_of_diag_fst_mem`). -/
+`u ∈ N_x = Z_N(x)`), `y n ∈ Ω_x`, when `Ω_x` is a `G`-good domain at `diag x` stable under
+`y ↦ diag(y_W)`: `(y n)_W = y_W` (`mem_of_diag_fst_mem`). -/
 theorem mul_mem_of_fst_eq_one {x : ↥(GSpin d.QW)} {Ωx : Set ↥d.G}
     (hΩ : IsGoodDomain d.G d.lie (d.diag x) Ωx) (hP : ∀ y ∈ Ωx, d.diag (d.fst y) ∈ Ωx)
     {y n : ↥d.G} (hy : y ∈ Ωx ∩ (d.H : Set ↥d.G)) (hn : n ∈ d.H)

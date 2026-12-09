@@ -14,9 +14,12 @@ Beuzart-Plessis, Astérisque 418, (3.2.3)–(3.2.4), p. 63, the map `Ω ×^{Z_G(
 `(y, g) ↦ g⁻¹ y g`, is a local analytic isomorphism onto `Ω^G` when `Ω` is open in `Z_G(s)(F)` and
 `η_s^G ≠ 0` on `Ω`; in particular `Ω^G` is open in `G(F)`.
 
+* `eventually_conj_mem_of_descentJac_ne_zero`: for a subgroup `K ⊆ G(F)` with exponential chart
+  onto `𝔨`, every element of `K` near `y ∈ Ω ∩ K` with `η_s^K(y) ≠ 0` is `h y' h⁻¹` with `h ∈ K`,
+  `y' ∈ Ω ∩ K` (`eventually_eq_expA_mul_expA_conj`: it is `e^Q (y e^Y) e^{−Q}` with
+  `e^Y ∈ Z_K(s)(F)` near `1`);
 * `isOpen_conjSat_of_descentJac_ne_zero`: `Ω^G` is open, for `Ω` open in `Z_G(s)(F)` with
-  `η_s^G ≠ 0` on `Ω` (`eventually_eq_expA_mul_expA_conj`: every element of `G(F)` near `y ∈ Ω`
-  is `e^Q (y e^Y) e^{−Q}` with `e^Y ∈ Z_G(s)(F)` near `1`);
+  `η_s^G ≠ 0` on `Ω` (the case `K = G(F)`);
 * `isClosed_conjSat_of_subset`: if `Ω₀` is a `G`-good domain at `s` with `Ω₀^G` closed, then
   `Ω^G` is closed for every `Z_G(s)(F)`-invariant `Ω ⊆ Ω₀` closed in `Z_G(s)(F)`: by the rigidity
   of `Ω₀`, `Ω^G` is the complement in `Ω₀^G` of the open set `(Ω₀ ∖ Ω)^G`.
@@ -60,20 +63,103 @@ theorem conj_mem_conjSat {Ω : Set ↥d.G} {g : ↥d.G} (hg : g ∈ d.conjSat Ω
 
 variable [IsUltrametricDist F]
 
+/-- **Local surjectivity of `(y, k) ↦ k y k⁻¹` onto `K` near `Ω ∩ K`**, for a subgroup `K` of
+`G(F)` with exponential and logarithm onto a Lie subalgebra `𝔨` near `1`, `𝔨` stable under
+`Ad K`, and `Ω ⊆ Z_G(s)(F)` open in `Z_G(s)(F)`: if `η_s^K(y₀) ≠ 0` (`descentJac 𝔨`) at
+`y₀ ∈ Ω ∩ K`, every `g ∈ K` near `y₀` is `h y h⁻¹` with `h ∈ K` and `y ∈ Ω ∩ K`.  Each such `g` is
+`e^Q (y₀ e^Y) e^{−Q}` with `Q ∈ 𝔨`, `Y ∈ 𝔨_s` small (`eventually_eq_expA_mul_expA_conj`), and
+`y₀ e^Y ∈ Ω ∩ K`.  The case `K = G(F)` gives `isOpen_conjSat_of_descentJac_ne_zero`.  The binder
+`[IsUltrametricDist F]` comes from the exponential chart. -/
+theorem eventually_conj_mem_of_descentJac_ne_zero {K : Subgroup ↥d.G}
+    {𝔨 : LieSubalgebra F d.ambient}
+    (hexp : ∀ᶠ Y in 𝓝 (0 : d.ambient), Y ∈ 𝔨 →
+      ∃ g ∈ K.map d.G.subtype, (g : d.ambient) = expA F Y)
+    (hlog : ∀ᶠ Y in 𝓝 (0 : d.ambient), ∀ g ∈ K.map d.G.subtype,
+      (g : d.ambient) = expA F Y → Y ∈ 𝔨)
+    (hAd : ∀ k ∈ K, ∀ X ∈ 𝔨, ((k : d.ambientˣ) : d.ambient) * X *
+      (((k : d.ambientˣ)⁻¹ : d.ambientˣ) : d.ambient) ∈ 𝔨)
+    {s : ↥d.G} {Ω : Set ↥d.G} (hcomm : ∀ y ∈ Ω, y * s = s * y)
+    (hΩo : IsOpen (Subtype.val ⁻¹' Ω : Set ↥(Subgroup.centralizer {s})))
+    {y₀ : ↥d.G} (hy₀ : y₀ ∈ Ω ∩ (K : Set ↥d.G))
+    (hη : descentJac 𝔨 (s : d.ambientˣ) (y₀ : d.ambientˣ) ≠ 0) :
+    ∀ᶠ g in 𝓝 y₀, g ∈ K → ∃ h ∈ K, ∃ y ∈ Ω ∩ (K : Set ↥d.G), g = h * y * h⁻¹ := by
+  classical
+  have := isTopologicalRing_of_moduleTopology F d.ambient
+  set ι : ↥d.G → d.ambient := fun g => ((g : d.ambientˣ) : d.ambient) with hι
+  have hιc : Continuous ι := Units.continuous_val.comp continuous_subtypeVal
+  -- `Ω` near `y₀` is cut out of `Z_G(s)(F)` by an open `O` of the ambient algebra
+  have hemb : Topology.IsEmbedding (fun c : ↥(Subgroup.centralizer {s}) =>
+      (((c : ↥d.G) : d.ambientˣ) : d.ambient)) :=
+    ((isEmbedding_units_val F (A := d.ambient)).comp Topology.IsEmbedding.subtypeVal).comp
+      Topology.IsEmbedding.subtypeVal
+  obtain ⟨O, hOo, hOΩ⟩ := hemb.isInducing.isOpen_iff.mp hΩo
+  have hOmem : ∀ c : ↥(Subgroup.centralizer {s}), (((c : ↥d.G) : d.ambientˣ) : d.ambient) ∈ O →
+      (c : ↥d.G) ∈ Ω := fun c hc => by
+    have : c ∈ (fun c : ↥(Subgroup.centralizer {s}) =>
+        (((c : ↥d.G) : d.ambientˣ) : d.ambient)) ⁻¹' O := hc
+    rw [hOΩ] at this; exact this
+  have hys : y₀ * s = s * y₀ := hcomm y₀ hy₀.1
+  have hy₀c : y₀ ∈ Subgroup.centralizer {s} := Subgroup.mem_centralizer_singleton_iff.mpr hys
+  have hy₀O : ι y₀ ∈ O := by
+    have : (⟨y₀, hy₀c⟩ : ↥(Subgroup.centralizer {s})) ∈ (Subtype.val ⁻¹' Ω) := hy₀.1
+    rw [← hOΩ] at this; exact this
+  -- the neighbourhood `U` of `0`
+  obtain ⟨Ue, hUe, hexp'⟩ := hexp.exists_mem
+  obtain ⟨Ui, hUi, hinv⟩ := expA_mul_expA_neg F (A := d.ambient)
+  have hUO : (fun Y : d.ambient => ι y₀ * expA F Y) ⁻¹' O ∈ 𝓝 (0 : d.ambient) := by
+    have hc : ContinuousAt (fun Y : d.ambient => ι y₀ * expA F Y) 0 :=
+      continuousAt_const.mul (continuousAt_expA_at_zero (F := F))
+    refine hc.preimage_mem_nhds ?_
+    simpa [expA_zero_eq_one] using hOo.mem_nhds hy₀O
+  have hloc := eventually_eq_expA_mul_expA_conj F hexp hlog (x := (s : d.ambientˣ))
+    (z := (y₀ : d.ambientˣ)) ⟨y₀, hy₀.2, rfl⟩
+    (congrArg (fun g : ↥d.G => ((g : d.ambientˣ) : d.ambient)) hys)
+    (fun X hX => hAd y₀ hy₀.2 X hX) hη (inter_mem (inter_mem hUe hUi) hUO)
+  filter_upwards [(hιc.tendsto y₀).eventually hloc] with g hg hgK
+  obtain ⟨Q, hQl, ⟨⟨hQe, hQi⟩, -⟩, Y, hYl, hYs, ⟨⟨hYe, -⟩, hYO⟩, hgeq⟩ :=
+    hg (g : d.ambientˣ) ⟨g, hgK, rfl⟩ rfl
+  obtain ⟨_, ⟨gQ, hgQK, rfl⟩, hgQ⟩ := hexp' Q hQe hQl
+  obtain ⟨_, ⟨gY, hgYK, rfl⟩, hgY⟩ := hexp' Y hYe hYl
+  replace hgQ : ι gQ = expA F Q := hgQ
+  replace hgY : ι gY = expA F Y := hgY
+  -- `gY` commutes with `s`
+  have hgYs : gY * s = s * gY := by
+    apply Subtype.ext; apply Units.ext
+    change ι gY * ι s = ι s * ι gY
+    rw [hgY]
+    exact (commute_expA_of_commute (F := F) (show Commute _ Y from hYs)).eq.symm
+  set c : ↥d.G := y₀ * gY with hc
+  have hcs : c ∈ Subgroup.centralizer {s} :=
+    Subgroup.mem_centralizer_singleton_iff.mpr (show y₀ * gY * s = s * (y₀ * gY) by
+      rw [mul_assoc, hgYs, ← mul_assoc, hys, mul_assoc])
+  have hcι : ι c = ι y₀ * expA F Y := by
+    change (((y₀ * gY : ↥d.G) : d.ambientˣ) : d.ambient) = _
+    rw [Subgroup.coe_mul, Units.val_mul]; exact congrArg _ hgY
+  have hcΩ : c ∈ Ω := hOmem ⟨c, hcs⟩ (by change ι c ∈ O; rw [hcι]; exact hYO)
+  refine ⟨gQ, hgQK, c, ⟨hcΩ, K.mul_mem hy₀.2 hgYK⟩, ?_⟩
+  apply Subtype.ext; apply Units.ext
+  change ι g = ι (gQ * c * gQ⁻¹)
+  have hQinv : ι gQ⁻¹ = expA F (-Q) := by
+    have h1 : ι gQ * expA F (-Q) = 1 := by rw [hgQ]; exact hinv Q hQi
+    change (((gQ⁻¹ : ↥d.G) : d.ambientˣ) : d.ambient) = _
+    rw [Subgroup.coe_inv]
+    exact (Units.inv_eq_of_mul_eq_one_right h1 :)
+  rw [hgeq]
+  change _ = (((gQ * c * gQ⁻¹ : ↥d.G) : d.ambientˣ) : d.ambient)
+  rw [Subgroup.coe_mul, Subgroup.coe_mul, Units.val_mul, Units.val_mul]
+  change _ = ι gQ * ι c * ι gQ⁻¹
+  rw [hQinv, hgQ, hcι]
+
 /-- **The saturation of an open subset of `Z_G(s)(F)` on which `η_s^G ≠ 0` is open in `G(F)`**
 (Beuzart-Plessis, Astérisque 418, (3.2.3)–(3.2.4), p. 63: the Jacobian of
 `(y, g) ↦ g⁻¹ y g` at `(y, g)` is `η_s^G(y)`).  The statement holds over every local field; the
 binder `[IsUltrametricDist F]` comes from the exponential chart it is proved with
-(`eventually_eq_expA_mul_expA_conj`). -/
+(`eventually_conj_mem_of_descentJac_ne_zero` with `K = G(F)`). -/
 theorem isOpen_conjSat_of_descentJac_ne_zero {s : ↥d.G} {Ω : Set ↥d.G}
     (hcomm : ∀ y ∈ Ω, y * s = s * y)
     (hΩo : IsOpen (Subtype.val ⁻¹' Ω : Set ↥(Subgroup.centralizer {s})))
     (hη : ∀ y ∈ Ω, descentJac d.lie (s : d.ambientˣ) (y : d.ambientˣ) ≠ 0) :
     IsOpen (d.conjSat Ω) := by
-  classical
-  have := isTopologicalRing_of_moduleTopology F d.ambient
-  set ι : ↥d.G → d.ambient := fun g => ((g : d.ambientˣ) : d.ambient) with hι
-  have hιc : Continuous ι := Units.continuous_val.comp continuous_subtypeVal
   -- it suffices to show that `Ω^G` is a neighbourhood of each `y₀ ∈ Ω`
   suffices H : ∀ y₀ ∈ Ω, d.conjSat Ω ∈ 𝓝 y₀ by
     rw [isOpen_iff_mem_nhds]
@@ -87,84 +173,21 @@ theorem isOpen_conjSat_of_descentJac_ne_zero {s : ↥d.G} {Ω : Set ↥d.G}
     have := conj_mem_conjSat hg h
     simpa [mul_assoc] using this
   intro y₀ hy₀
-  -- `Ω` near `y₀` is cut out of `Z_G(s)(F)` by an open `O` of the ambient algebra
-  have hemb : Topology.IsEmbedding (fun c : ↥(Subgroup.centralizer {s}) =>
-      (((c : ↥d.G) : d.ambientˣ) : d.ambient)) :=
-    ((isEmbedding_units_val F (A := d.ambient)).comp Topology.IsEmbedding.subtypeVal).comp
-      Topology.IsEmbedding.subtypeVal
-  obtain ⟨O, hOo, hOΩ⟩ := hemb.isInducing.isOpen_iff.mp hΩo
-  have hOmem : ∀ c : ↥(Subgroup.centralizer {s}), (((c : ↥d.G) : d.ambientˣ) : d.ambient) ∈ O →
-      (c : ↥d.G) ∈ Ω := fun c hc => by
-    have : c ∈ (fun c : ↥(Subgroup.centralizer {s}) =>
-        (((c : ↥d.G) : d.ambientˣ) : d.ambient)) ⁻¹' O := hc
-    rw [hOΩ] at this; exact this
-  have hy₀c : y₀ ∈ Subgroup.centralizer {s} :=
-    Subgroup.mem_centralizer_singleton_iff.mpr (hcomm y₀ hy₀)
-  have hy₀O : ι y₀ ∈ O := by
-    have : (⟨y₀, hy₀c⟩ : ↥(Subgroup.centralizer {s})) ∈ (Subtype.val ⁻¹' Ω) := hy₀
-    rw [← hOΩ] at this; exact this
-  -- the neighbourhood `U` of `0`
-  obtain ⟨Ue, hUe, hexp'⟩ := (eventually_expA_mem_G d).exists_mem
-  obtain ⟨Ui, hUi, hinv⟩ := expA_mul_expA_neg F (A := d.ambient)
-  have hUO : (fun Y : d.ambient => ι y₀ * expA F Y) ⁻¹' O ∈ 𝓝 (0 : d.ambient) := by
-    have hc : ContinuousAt (fun Y : d.ambient => ι y₀ * expA F Y) 0 :=
-      continuousAt_const.mul (continuousAt_expA_at_zero (F := F))
-    refine hc.preimage_mem_nhds ?_
-    simpa [expA_zero_eq_one] using hOo.mem_nhds hy₀O
-  have hexpG : ∀ᶠ Y in 𝓝 (0 : d.ambient), Y ∈ d.lie →
-      ∃ g ∈ d.G, (g : d.ambient) = expA F Y := by
+  have hexp : ∀ᶠ Y in 𝓝 (0 : d.ambient), Y ∈ d.lie →
+      ∃ g ∈ (⊤ : Subgroup ↥d.G).map d.G.subtype, (g : d.ambient) = expA F Y := by
     filter_upwards [eventually_expA_mem_G d] with Y hY hYl
     obtain ⟨g, hg⟩ := hY hYl
-    exact ⟨g, g.property, hg⟩
-  have hlogG : ∀ᶠ Y in 𝓝 (0 : d.ambient), ∀ g ∈ d.G, (g : d.ambient) = expA F Y → Y ∈ d.lie := by
+    exact ⟨g, ⟨g, Subgroup.mem_top g, rfl⟩, hg⟩
+  have hlog : ∀ᶠ Y in 𝓝 (0 : d.ambient), ∀ g ∈ (⊤ : Subgroup ↥d.G).map d.G.subtype,
+      (g : d.ambient) = expA F Y → Y ∈ d.lie := by
     filter_upwards [eventually_mem_lie_of_expA_mem d] with Y hY g hg hgY
-    exact hY ⟨g, hg⟩ hgY
-  have hloc := eventually_eq_expA_mul_expA_conj F hexpG hlogG (x := (s : d.ambientˣ))
-    (z := (y₀ : d.ambientˣ)) y₀.property
-    (congrArg (fun g : ↥d.G => ((g : d.ambientˣ) : d.ambient)) (hcomm y₀ hy₀))
-    (fun X hX => d.conj_mem_lie y₀ hX) (hη y₀ hy₀) (inter_mem (inter_mem hUe hUi) hUO)
-  have hloc' : ∀ᶠ g in 𝓝 y₀, ι g ∈ {k | ∀ g ∈ d.G, (g : d.ambient) = k →
-      ∃ Q ∈ d.lie, Q ∈ Ue ∩ Ui ∩ (fun Y : d.ambient => ι y₀ * expA F Y) ⁻¹' O ∧
-        ∃ Y ∈ d.lie, ((s : d.ambientˣ) : d.ambient) * Y = Y * (s : d.ambientˣ) ∧
-          Y ∈ Ue ∩ Ui ∩ (fun Y : d.ambient => ι y₀ * expA F Y) ⁻¹' O ∧
-          k = expA F Q * (ι y₀ * expA F Y) * expA F (-Q)} :=
-    hιc.continuousAt.preimage_mem_nhds hloc
-  filter_upwards [hloc'] with g hg
-  obtain ⟨Q, hQl, ⟨⟨hQe, hQi⟩, -⟩, Y, hYl, hYs, ⟨⟨hYe, -⟩, hYO⟩, hgeq⟩ := hg _ g.property rfl
-  obtain ⟨gQ, hgQ⟩ := hexp' Q hQe hQl
-  obtain ⟨gY, hgY⟩ := hexp' Y hYe hYl
-  -- `gY` commutes with `s`
-  have hgYs : gY * s = s * gY := by
-    apply Subtype.ext; apply Units.ext
-    change ι gY * ι s = ι s * ι gY
-    rw [show ι gY = expA F Y from hgY]
-    exact (commute_expA_of_commute (F := F) (show Commute _ Y from hYs)).eq.symm
-  set c : ↥d.G := y₀ * gY with hc
-  have hcs : c ∈ Subgroup.centralizer {s} :=
-    Subgroup.mem_centralizer_singleton_iff.mpr (show y₀ * gY * s = s * (y₀ * gY) by
-      rw [mul_assoc, hgYs, ← mul_assoc, hcomm y₀ hy₀, mul_assoc])
-  have hcΩ : c ∈ Ω := hOmem ⟨c, hcs⟩ (by
-    change ι (y₀ * gY) ∈ O
-    have : ι (y₀ * gY) = ι y₀ * expA F Y := by
-      change (((y₀ * gY : ↥d.G) : d.ambientˣ) : d.ambient) = _
-      rw [Subgroup.coe_mul, Units.val_mul]; exact congrArg _ hgY
-    rw [this]; exact hYO)
-  refine ⟨gQ, c, hcΩ, ?_⟩
-  apply Subtype.ext; apply Units.ext
-  change ι g = ι (gQ * c * gQ⁻¹)
-  have hQinv : ι gQ⁻¹ = expA F (-Q) := by
-    have h1 : ι gQ * expA F (-Q) = 1 := by rw [show ι gQ = expA F Q from hgQ]; exact hinv Q hQi
-    change (((gQ⁻¹ : ↥d.G) : d.ambientˣ) : d.ambient) = _
-    rw [Subgroup.coe_inv]
-    exact (Units.inv_eq_of_mul_eq_one_right h1 :)
-  rw [hgeq]
-  change _ = (((gQ * c * gQ⁻¹ : ↥d.G) : d.ambientˣ) : d.ambient)
-  rw [Subgroup.coe_mul, Subgroup.coe_mul, Units.val_mul, Units.val_mul]
-  change _ = ι gQ * ι c * ι gQ⁻¹
-  rw [hQinv, show ι gQ = expA F Q from hgQ]
-  congr 2
-  change _ = (((y₀ * gY : ↥d.G) : d.ambientˣ) : d.ambient)
-  rw [Subgroup.coe_mul, Units.val_mul]; exact congrArg _ hgY.symm
+    obtain ⟨g, -, rfl⟩ := hg
+    exact hY g hgY
+  filter_upwards [eventually_conj_mem_of_descentJac_ne_zero hexp hlog
+    (fun k _ X hX => d.conj_mem_lie k hX) hcomm hΩo ⟨hy₀, Subgroup.mem_top y₀⟩ (hη y₀ hy₀)]
+    with g hg
+  obtain ⟨h, -, y, hy, e⟩ := hg (Subgroup.mem_top g)
+  exact ⟨h, y, hy.1, e⟩
 
 /-- **Saturations of subdomains of a good domain are closed**: if `Ω₀` is a `G`-good domain at
 `s` (`IsGoodDomain`) with `Ω₀^G` closed, and `Ω ⊆ Ω₀` is `Z_G(s)(F)`-invariant and closed in

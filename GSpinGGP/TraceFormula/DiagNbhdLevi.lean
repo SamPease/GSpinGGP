@@ -7,15 +7,16 @@ import GSpinGGP.TraceFormula.DiagNbhdH
 /-!
 # Product good domains stable under `y ↦ diag(y_W)`
 
-For the inclusion `Ω ∩ H(F) ⊆ (A_{G,H}(F) (Ω_x ∩ H(F)))^{H(F)}` (Beuzart-Plessis, Astérisque 418,
-p. 251, "by 11.1.2", for `Ω_x` sufficiently small) on the diagonal elements `diag w` of `H(F)`,
-`diag_mem_AG_mul_conjSat` needs `Ω_x` to be stable under `y ↦ diag(y_W)`.  This holds for
+For the identity `Ω ∩ H(F) = (A_{G,H}(F) (Ω_x ∩ H(F)))^{H(F)}` (Beuzart-Plessis, Astérisque 418,
+p. 251, "by 11.1.2", for `Ω_x` sufficiently small), `diag_fst_mem_AG_mul_conjSat` and
+`AG_mul_conjSat_inter_H_eq` need `Ω_x` to be stable under `y ↦ diag(y_W)`.  This holds for
 `Ω_x = centProdSet Ω' Ω''` when `Ω'` is stable under `g' ↦ diag'(g'_W)`
 (`diag_fst_mem_centProdSet`).  Here the factor `Ω'` of a product good domain is shrunk to its
 largest subset with that property, `{g' ∈ Ω' : diag'(g'_W) ∈ Ω'}`, keeping all the clauses of
 `IsDiagProductDomain`, `IsDiagSignDomain` and `IsDiagScalarDomain`
 (`exists_isDiagProductDomain_isDiagSignDomain_isDiagScalarDomain_diag`).  This shrinking is the
-form that "sufficiently small" takes for `GSpin` on the diagonal elements.
+form that "sufficiently small" takes for `GSpin` in that identity, for every element of
+`Ω ∩ H(F)`.
 -/
 
 noncomputable section

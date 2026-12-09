@@ -146,8 +146,8 @@ theorem diag_fst_mem_centProdSet {Ω' : Set ↥(d.restrictFix x hx).G} {Ω'' : S
     fst_fixEmbed]
   rfl
 
-/-- **The diagonal part of an element of `Ω`** (for `Ω = A_G(F) Ω_x^{G(F)}`; the form, on diagonal
-parts, of Beuzart-Plessis's (11.1.2), Astérisque 418, p. 234, as used on p. 251): if `Ω_x` is
+/-- **The diagonal part of an element of `Ω`** (for `Ω = A_G(F) Ω_x^{G(F)}`; used in place of
+Beuzart-Plessis's (11.1.2), Astérisque 418, p. 234, as invoked on p. 251): if `Ω_x` is
 stable under `y ↦ diag(y_W)` and `W` is not a hyperbolic plane, then for every
 `g ∈ A_G(F) Ω_x^{G(F)}` the element `diag(g_W)` is `H(F)`-conjugate to `c y` with
 `c ∈ A_{G,H}(F)` and `y ∈ Ω_x ∩ H(F)`.  From `g = a k y k⁻¹` with `y ∈ Ω_x` (not assumed
