@@ -375,6 +375,7 @@ import GSpinGGP.TraceFormula.TxEllTorus
 import GSpinGGP.TraceFormula.TxEllRegular
 import GSpinGGP.TraceFormula.CentProdEllRegular
 import GSpinGGP.TraceFormula.CentralizerSymmetry
+import GSpinGGP.TraceFormula.GxThetaRead
 import GSpinGGP.Literature.TxHarmonic
 import GSpinGGP.TraceFormula.TxTraceForm
 import GSpinGGP.TraceFormula.EllipticSemisimple
