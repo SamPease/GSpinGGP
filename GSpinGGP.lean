@@ -359,6 +359,8 @@ import GSpinGGP.GGP.DiagCentralizer
 import GSpinGGP.TraceFormula.DiagGoodNbhd
 import GSpinGGP.TraceFormula.TxHarmonic
 import GSpinGGP.TraceFormula.TxMeasure
+import GSpinGGP.TraceFormula.TxEllTorus
+import GSpinGGP.Literature.TxHarmonic
 import GSpinGGP.TraceFormula.TxTraceForm
 import GSpinGGP.TraceFormula.EllipticSemisimple
 import GSpinGGP.TraceFormula.CentProdFn
