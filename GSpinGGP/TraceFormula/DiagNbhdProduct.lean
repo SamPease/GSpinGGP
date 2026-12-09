@@ -238,8 +238,9 @@ proof of Prop 11.6.1, p. 250, `Ω_x = Ω'_x × (Ω''_x × Ω''_x)`), inside neig
 
 Printed in BP: openness and complete invariance of `Ω'`, `Ω''` (p. 250), and `G`-goodness of
 `Ω_x` (p. 63).  Closedness (`isClosed_left`, `isClosed_right`, the closedness in `IsGoodDomain`,
-`isClosed_conjSat`) is the non-archimedean form of complete invariance (BP §1.7, p. 31), which is
-why the structure needs `[IsUltrametricDist F]`.  `mem_centralizerModAG` and `isInvariantClopen`
+`isClosed_conjSat`) is auxiliary: it is available because `F` is non-archimedean (closed invariant
+sets are completely invariant, BP §1.7, p. 31), which is why the structure needs
+`[IsUltrametricDist F]`.  `mem_centralizerModAG` and `isInvariantClopen`
 are auxiliary `A_G(F)`-equivariant clauses for `GSpin`, whose centre is not compact; the
 smallness clauses, `txNormAbs_right` and compactness modulo conjugation are auxiliary;
 `diag_mem` and `isOpen_conjSat` follow from the other fields. -/

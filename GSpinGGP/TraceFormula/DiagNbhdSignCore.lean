@@ -389,13 +389,6 @@ theorem txScalar_mul_mem_signCoreRight {C : Set Fˣ} {Ω'' : Set ↥(d.torusOf x
         rw [← mul_assoc, hz]
     _ = _ := by group
 
-end Core
-
-section Exists
-
-variable {F : Type} [NontriviallyNormedField F] [LocalField F] [IsUltrametricDist F]
-variable {d : GGPData F} {x : ↥(GSpin d.QW)} (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
-
 /-- `x ∈ signCoreRight Ω''` when `x ∈ Ω''` (the sign `ε` satisfies `ε² = 1` on `GSpin(V)`). -/
 theorem self_mem_signCoreRight {Ω'' : Set ↥(d.torusOf x)}
     (hxm : (⟨x, d.self_mem_torusOf x⟩ : ↥(d.torusOf x)) ∈ Ω'') :
@@ -406,6 +399,13 @@ theorem self_mem_signCoreRight {Ω'' : Set ↥(d.torusOf x)}
   refine ⟨_, hxm, ?_⟩
   change d.incl x = scalarGSpin d.QV ε * (v * d.incl x * v⁻¹)
   rw [hv, ← mul_assoc, hsq, one_mul]
+
+end Core
+
+section Exists
+
+variable {F : Type} [NontriviallyNormedField F] [LocalField F] [IsUltrametricDist F]
+variable {d : GGPData F} {x : ↥(GSpin d.QW)} (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
 
 /-- **The sign cores of a product good domain form a product good domain** (`F`
 non-archimedean); they are stable (`isDiagSignDomain_signCore`). -/
