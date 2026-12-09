@@ -448,6 +448,53 @@ theorem AG_mul_conjSat_inter_H_eq [IsUltrametricDist F] (hW : ¬ IsHypPlane d.QW
 
 end Assembly
 
+section Unipotent
+
+variable {F : Type} [NontriviallyNormedField F] [LocalField F] [IsUltrametricDist F]
+variable {d : GGPData F}
+
+/-- **An element of `H_x(F)` lies in `Ω_x` as soon as its diagonal part does**, for a `G`-good
+domain `Ω_x` at `diag x`: for `g ∈ H(F)` commuting with `diag x`, `diag(g_W) ∈ Ω_x` implies
+`g ∈ Ω_x`.  With `t_k = (1, T^k)` as in `exists_cochar_commute_incl`, `t_k g t_k⁻¹ ∈ Z_G(diag x)`
+tends to `diag(g_W)` (`tendsto_inr_pow_conj`), so lies in `Ω_x` (open in `Z_G(diag x)(F)`) for
+`k` large, and `Ω_x` is invariant under `t_k⁻¹ ∈ G_x(F)`. -/
+theorem mem_of_diag_fst_mem {x : ↥(GSpin d.QW)} {Ωx : Set ↥d.G}
+    (hΩ : IsGoodDomain d.G d.lie (d.diag x) Ωx) {g : ↥d.G} (hgH : g ∈ d.H)
+    (hgx : g * d.diag x = d.diag x * g) (hd : d.diag (d.fst g) ∈ Ωx) : g ∈ Ωx := by
+  obtain ⟨T, hTP, hTc, hTN⟩ := d.exists_cochar_commute_incl
+  have hTk : ∀ k : ℕ, ∀ a, T ^ k * d.incl a = d.incl a * T ^ k :=
+    fun k a => (Commute.pow_left (hTc a) k).eq
+  set Z := Subgroup.centralizer {d.diag x}
+  have htZ : ∀ k : ℕ, d.inr (T ^ k) ∈ Z := fun k =>
+    Subgroup.mem_centralizer_singleton_iff.mpr (d.inr_mul_diag (hTk k) x)
+  have hgZ : g ∈ Z := Subgroup.mem_centralizer_singleton_iff.mpr hgx
+  have hdZ : d.diag (d.fst g) ∈ Z :=
+    Subgroup.mem_centralizer_singleton_iff.mpr (hΩ.commute _ hd)
+  have hlim : Tendsto (fun k : ℕ => (⟨d.inr (T ^ k) * g * (d.inr (T ^ k))⁻¹,
+      Z.mul_mem (Z.mul_mem (htZ k) hgZ) (Z.inv_mem (htZ k))⟩ : ↥Z)) atTop
+      (𝓝 ⟨d.diag (d.fst g), hdZ⟩) :=
+    tendsto_subtype_rng.2 (d.tendsto_inr_pow_conj hTc hTN hgH)
+  obtain ⟨k, hk⟩ := (hlim.eventually (hΩ.isOpen.mem_nhds (show (⟨d.diag (d.fst g), hdZ⟩ : ↥Z) ∈
+    Subtype.val ⁻¹' Ωx from hd))).exists
+  have hmem := hΩ.conj_mem (d.inr (T ^ k))⁻¹
+    (Subgroup.mem_centralizer_singleton_iff.mp (Z.inv_mem (htZ k))) _ hk
+  simpa [mul_assoc] using hmem
+
+/-- **`Ω_x ∩ H_x(F)` is invariant under right translation by the unipotent part of `H_x(F)`**:
+for `y ∈ Ω_x ∩ H(F)` and `n ∈ H(F)` commuting with `diag x` with `n_W = 1` (so `n = (1, u)`,
+`u ∈ N`), `y n ∈ Ω_x`, when `Ω_x` is a `G`-good domain at `diag x` stable under `y ↦ diag(y_W)`:
+`(y n)_W = y_W` (`mem_of_diag_fst_mem`). -/
+theorem mul_mem_of_fst_eq_one {x : ↥(GSpin d.QW)} {Ωx : Set ↥d.G}
+    (hΩ : IsGoodDomain d.G d.lie (d.diag x) Ωx) (hP : ∀ y ∈ Ωx, d.diag (d.fst y) ∈ Ωx)
+    {y n : ↥d.G} (hy : y ∈ Ωx ∩ (d.H : Set ↥d.G)) (hn : n ∈ d.H)
+    (hnx : n * d.diag x = d.diag x * n) (hn1 : d.fst n = 1) : y * n ∈ Ωx := by
+  refine mem_of_diag_fst_mem hΩ (d.H.mul_mem hy.2 hn) ?_ ?_
+  · rw [mul_assoc, hnx, ← mul_assoc, hΩ.commute y hy.1, mul_assoc]
+  · rw [map_mul, hn1, mul_one]
+    exact hP y hy.1
+
+end Unipotent
+
 end GGPData
 
 end GSpinGGP
