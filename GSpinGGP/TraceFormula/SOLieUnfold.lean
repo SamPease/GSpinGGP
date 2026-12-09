@@ -16,6 +16,8 @@ Integrating over `a ∈ SO(W)(F)` and using that `θ_W` represents the orbital p
 (`IsThetaFW1W`) gives `I(θ_W, f_V, g)`.
 
 * `lam_eq_xiArg_one`: Luo's `λ` is Waldspurger's `ξ` with `ξ_i = 1`;
+* `integral_kernelLie_gbarProdEquiv_mul_left`: `g ↦ ∫_{SO(W)(F)} K^Lie(f, (a, g)) da` is left
+  `U(F)SO(W)(F)`-invariant;
 * `isTestFn_fXi`: `Y ↦ ^g f^ξ(Y)` is a test function on `so(W)(F)`;
 * `kernelLie_gbarProdEquiv_pureTensorLie`: `K^Lie(f_W ⊗ f_V, (a, g))` by Fubini;
 * `integral_kernelLie_gbarProdEquiv_eq_Ig`: `∫_{SO(W)(F)} K^Lie(f_W ⊗ f_V, (a, g)) da =
@@ -203,7 +205,8 @@ theorem kernelLie_gbarProdEquiv_pureTensorLie (I : L.W1Input ψ) (hξ : I.ξc = 
 p. 1219), for `θ_W` representing the orbital pairing of `f_W` with the Haar measure `da`
 (`IsThetaFW1W`), when the measure on `𝔥(F)` is `dY dN` on `so(W) × 𝔲` and `ξ_i = 1`.
 `IsThetaFW1W` uses the self-dual measure on `so(W)(F)`; `dY` is a multiple of it, and both sides
-scale alike. -/
+scale alike. No integrability is assumed: the `a`-integral on the left is the outer integral in
+`IsThetaFW1W`, whatever its value. -/
 theorem integral_kernelLie_gbarProdEquiv_eq_Ig (I : L.W1Input ψ) (hξ : I.ξc = fun _ => 1)
     {μ : Measure ↥L.lieH} (hmeas : μ.map L.lieHCLE = I.μ𝔥.prod I.μ𝔲) {μW : Measure ↥L.SOW}
     {fW θ : ↥L.soW → ℂ} (hfW : IsTestFn fW) (hθ : L.IsThetaFW1W ψ μW fW θ) {fV : ↥L.soV → ℂ}

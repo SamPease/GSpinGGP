@@ -17,7 +17,8 @@ constructs them (the fields `μU`, `μH`, `μUH`, `μUH_prod`, `m` of `W1Input`)
 * `isClosed_Ubar`, `isClosed_Hbar'`, `isClosed_UHbar`: `U(F)`, `H(F)` and `U(F)H(F)` are closed
   in `G(F)`, hence locally compact; `exists_homeomorph_Ubar_prod_Hbar'`: `U(F) × H(F) ≅ U(F)H(F)`.
 * `exists_haar_UHbar_prod`: `d(uh) = du dh` is a Haar measure (conjugation by `H(F)` preserves
-  `du`, by a reflection argument and Cartan–Dieudonné).
+  `du`, by a reflection argument and Cartan–Dieudonné); `exists_haar_Hbar'_of_UHbar`: every Haar
+  measure on `U(F)H(F)` is `du dh` for the Haar measure `du` and some Haar measure `dh`.
 * `modularCharacter_SOV_eq_one`, `isMulRightInvariant_haar_UHbar`: `G(F)` and `U(F)H(F)` are
   unimodular.
 * `exists_isWeilMeasure_UHbar`: the quotient measure (axiom `weil_quotient_radon`).
@@ -724,6 +725,28 @@ theorem exists_haar_UHbar_prod (μU : Measure ↥L.Ubar) [μU.IsHaarMeasure]
     rw [integral_prod (fun x => φ (e x))
       ((hφ.comp e.continuous).integrable_of_hasCompactSupport (hφc.comp_homeomorph e))]
     simp only [he]
+
+/-- **`dh` from `d(uh)`**: for a Haar measure `d(uh)` on `U(F)H(F)` and the Haar measure `du` of
+`U(F)` there is a Haar measure `dh` on `H(F)` with `d(uh) = du dh`: the measure of
+`exists_haar_UHbar_prod` for `du` and any `dh` differs from `d(uh)` by a positive scalar, which is
+absorbed into `dh`. -/
+theorem exists_haar_Hbar'_of_UHbar (μUH : Measure ↥L.UHbar) [μUH.IsHaarMeasure] :
+    ∃ μH : Measure ↥L.Hbar', μH.IsHaarMeasure ∧
+      ∀ φ : ↥L.UHbar → ℝ, Continuous φ → HasCompactSupport φ →
+        ∫ x, φ x ∂μUH = ∫ u, ∫ h, φ (Subgroup.inclusion L.Ubar_le_UHbar u *
+          Subgroup.inclusion L.Hbar'_le_UHbar h) ∂μH ∂(Measure.haar : Measure ↥L.Ubar) := by
+  obtain ⟨μUH₁, hμUH₁, hprod₁⟩ := L.exists_haar_UHbar_prod
+    (Measure.haar : Measure ↥L.Ubar) (Measure.haar : Measure ↥L.Hbar')
+  have := hμUH₁
+  set c : NNReal := Measure.haarScalarFactor μUH μUH₁
+  have hc : μUH = c • μUH₁ := Measure.isMulLeftInvariant_eq_smul μUH μUH₁
+  have hc0 : c ≠ 0 := (Measure.haarScalarFactor_pos_of_isHaarMeasure μUH μUH₁).ne'
+  refine ⟨(c : ENNReal) • Measure.haar,
+    Measure.IsHaarMeasure.smul _ (by simpa using hc0) ENNReal.coe_ne_top, fun φ hφ hφc => ?_⟩
+  rw [hc, integral_smul_nnreal_measure, hprod₁ φ hφ hφc, NNReal.smul_def, ← integral_smul]
+  refine integral_congr_ae (Eventually.of_forall fun u => ?_)
+  dsimp only
+  rw [integral_smul_measure, ENNReal.coe_toReal]
 
 end HaarUH
 

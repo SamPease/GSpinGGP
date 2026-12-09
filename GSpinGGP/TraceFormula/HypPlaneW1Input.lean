@@ -131,23 +131,7 @@ theorem exists_w1Input_of_hypW (ψ : NontrivialAddChar F) (hW : IsHypPlane d.QW)
     rw [← he]
   -- the Haar measures on `U(F)`, `H(F)` and `U(F)SO(W)(F)` with `d(uh) = du dh`
   set μUH : Measure ↥d.luoOf.UHbar := (Measure.haar : Measure d.HmodAGH).map j
-  obtain ⟨μUH₁, hμUH₁, hprod₁⟩ := d.luoOf.exists_haar_UHbar_prod
-    (Measure.haar : Measure ↥d.luoOf.Ubar) (Measure.haar : Measure ↥d.luoOf.Hbar')
-  have := hμUH₁
-  set c : NNReal := Measure.haarScalarFactor μUH μUH₁
-  have hc : μUH = c • μUH₁ := Measure.isMulLeftInvariant_eq_smul μUH μUH₁
-  have hc0 : c ≠ 0 := (Measure.haarScalarFactor_pos_of_isHaarMeasure μUH μUH₁).ne'
-  set μH : Measure ↥d.luoOf.Hbar' := (c : ENNReal) • Measure.haar
-  have hμH : μH.IsHaarMeasure :=
-    Measure.IsHaarMeasure.smul _ (by simpa using hc0) ENNReal.coe_ne_top
-  have hprod : ∀ φ : ↥d.luoOf.UHbar → ℝ, Continuous φ → HasCompactSupport φ →
-      ∫ x, φ x ∂μUH = ∫ u, ∫ h, φ (Subgroup.inclusion d.luoOf.Ubar_le_UHbar u *
-        Subgroup.inclusion d.luoOf.Hbar'_le_UHbar h) ∂μH ∂(Measure.haar : Measure ↥d.luoOf.Ubar) := by
-    intro φ hφ hφc
-    rw [hc, integral_smul_nnreal_measure, hprod₁ φ hφ hφc, NNReal.smul_def, ← integral_smul]
-    refine integral_congr_ae (Eventually.of_forall fun u => ?_)
-    simp only [μH]
-    rw [integral_smul_measure, ENNReal.coe_toReal]
+  obtain ⟨μH, hμH, hprod⟩ := d.luoOf.exists_haar_Hbar'_of_UHbar μUH
   obtain ⟨μ𝔥, hμ𝔥⟩ := d.luoOf.exists_isAddHaarMeasure_soW_eq_expA_image μH
   obtain ⟨μ𝔲, hμ𝔲⟩ := d.luoOf.exists_isAddHaarMeasure_lieU_eq_expA_image
     (Measure.haar : Measure ↥d.luoOf.Ubar)

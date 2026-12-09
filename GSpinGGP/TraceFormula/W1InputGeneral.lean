@@ -2,8 +2,9 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import GSpinGGP.TraceFormula.HypPlaneMeasH0
+import GSpinGGP.TraceFormula.W1InputCommon
 import GSpinGGP.TraceFormula.SOLieTensor
+import GSpinGGP.Foundations.MeasureGluing
 
 /-!
 # The data of Waldspurger 2010 §7.2 matched with the measures of `J^Lie`
@@ -12,8 +13,10 @@ For a Luo datum `L` (`V = W ⊕ D ⊕ Z`), Luo's group `H̄ = SO(W) ⋉ N ⊆ SO
 isomorphically onto Waldspurger's `U(F)H(F) = U(F)SO(W)(F) ⊆ SO(V)(F)` (Waldspurger 2010 §7.2),
 and `𝔥 = so(W) ⊕ 𝔫` onto `so(W) ⊕ 𝔲`.  This file shows that the measures of `J^Lie`
 (`distribJLie`: a Haar measure on `H̄(F)` and the measure on `𝔥(F)` deduced from it through
-`exp`, `IsExpCompatH`) are those of Waldspurger 2010 §1.2, pp. 1185–1186, and §7.2, p. 1212
-(`W1Input`: `d(uh) = du dh`, and `dY`, `dN` deduced through `exp` from `dh`, `du`), with
+`exp`, `IsExpCompatH`) are those of Waldspurger 2010 §1.2, pp. 1185–1186 (group and Lie algebra
+measures related by `exp` with Jacobian `1` at `0`; `𝔲(F)` gets its measure from `U(F)` "en
+inversant le procédé"), and of `W1Input` (`d(uh) = du dh` on `U(F)H(F)`, the measure of the
+quotient `U(F)H(F)\G(F)` over which `I_N(θ, f)` is integrated, §7.8–7.9, p. 1219), with
 constant `1`.
 
 * `uhW`: the `SO(W)`-component `g` of `x = n (g ⊕ 1) ∈ U(F)SO(W)(F)` (its compression to `W`).
@@ -21,8 +24,17 @@ constant `1`.
 * `uhLieSub`: the endomorphisms of `V` preserving the full flag
   `Z_1 ⊂ ⋯ ⊂ Z_r ⊂ Z_r^⊥ ⊂ ⋯` and acting on its graded pieces by `Y ⊕ c` (`Y ∈ End W` on
   `Z_r^⊥ / Z_r ⊇ W`, the scalar `c` elsewhere); a subalgebra containing `U(F)SO(W)(F)`.
-* `exists_UHbar_eq_expA`: **every point of `U(F)SO(W)(F)` near `1` is `e^{Y ⊕ 0 + N}`** with
-  `Y ∈ so(W)`, `N ∈ 𝔲` small (`exp` detects the subalgebra `uhLieSub` and skewness near `0`).
+* `eventually_mem_soW_lieU_of_expA_mem_UHbar`: **every point of `U(F)SO(W)(F)` near `1` is
+  `e^{Y ⊕ 0 + N}`** with `Y ∈ so(W)`, `N ∈ 𝔲` small (`exp` detects the subalgebra `uhLieSub` and
+  skewness near `0`; `c = 0` because `q(z₀, z₀) ≠ 0`).
+* `lieHCLE`: `𝔥 ≅ so(W) × 𝔲`, `X ↦ (X_W, X_V − (X_W ⊕ 0))` (`lieHEquiv`), as topological vector
+  spaces.
+* `map_lieHCLE_eq_prod`: **`dX = dY dN`** under `lieHCLE`, for `dX` `exp`-compatible with `dh` on
+  `H̄(F)` and `d(uh) = du dh` the image of `dh` (one rectangle, `exists_rect_map_lieHCLE`, and Haar
+  uniqueness).
+* `exists_w1Input`, `exists_w1Input_map_lieHCLE`: a `W1Input` with `ξ_i = 1` and these measures,
+  given the measures `ν(T) dY` on the Lie algebras of the tori of `𝒯` (an input, see the docstring
+  of `exists_w1Input`).
 -/
 
 noncomputable section
@@ -480,8 +492,6 @@ theorem exists_rect_map_lieHCLE (I : L.W1Input ψ) {μH : Measure ↥L.Hbar} {μ
         rw [map_zero]
         exact inter_mem (lmulPi_ball_mem_nhds F (A := L.EndW) hrW0) L.eventually_expA_extLie))
   obtain ⟨r, hr0, hr1, hrU, hiso, honto⟩ := exists_expA_isometry F (A := L.EndV) hU0
-  have hε0 : ∀ X : L.EndV, ‖lmulPi F X‖ = 0 → X = 0 := fun X hX => by
-    rw [← lmulPiInv_lmulPi F X, norm_eq_zero.1 hX, map_zero]
   have hexp1 : ∀ X : L.EndV, ‖lmulPi F X‖ ≤ r →
       ‖lmulPi F (expA F X - 1)‖ = ‖lmulPi F X‖ := fun X hX => by
     have := hiso X 0 hX (by simpa [lmulPi_zero] using hr0.le)
@@ -798,8 +808,11 @@ Lie algebras of the tori of `𝒯` deduced through `exp` from the measures of to
 data of Waldspurger 2010 §7.2 with `ξ_i = 1`, these `dg` and `ν(T) dY`, and the measure
 `d(uh) = du dh` on `U(F)SO(W)(F)` equal to the image of `dh` under `H̄(F) ≅ U(F)SO(W)(F)`.
 The Haar measure `du` of `U(F)` is arbitrary; `dh` on `SO(W)(F)` is then fixed by `d(uh) = du dh`;
-`dY`, `dN` are deduced from `dh`, `du` through `exp` (Waldspurger 2010 §1.2); the quotient
-measure is the Weil measure; the lattice data are those of `exists_lattice_data`. -/
+`dY`, `dN` are related to `dh`, `du` through `exp` (Waldspurger 2010 §1.2); the quotient
+measure is the Weil measure; the lattice data are those of `exists_lattice_data`.
+The measures `ν(T) dY` are an input: this file constructs the data of §7.2 from them, but not the
+measures themselves. They are constructed when `W` is a hyperbolic plane
+(`exists_muT_of_isHypPlane`). -/
 theorem exists_w1Input (ψ : NontrivialAddChar F) (μG : Measure ↥L.SOV) [μG.IsHaarMeasure]
     (μH : Measure ↥L.Hbar) [μH.IsHaarMeasure]
     (μT : ∀ T : L.W1Torus, Measure ↥(L.lieTorusW T.val))
@@ -808,23 +821,7 @@ theorem exists_w1Input (ψ : NontrivialAddChar F) (μG : Measure ↥L.SOV) [μG.
       I.μT = μT := by
   -- the Haar measures on `U(F)`, `H(F)` and `U(F)SO(W)(F)` with `d(uh) = du dh`
   set μUH : Measure ↥L.UHbar := μH.map L.hbarUHEquiv
-  obtain ⟨μUH₁, hμUH₁, hprod₁⟩ := L.exists_haar_UHbar_prod
-    (Measure.haar : Measure ↥L.Ubar) (Measure.haar : Measure ↥L.Hbar')
-  have := hμUH₁
-  set c : NNReal := Measure.haarScalarFactor μUH μUH₁
-  have hc : μUH = c • μUH₁ := Measure.isMulLeftInvariant_eq_smul μUH μUH₁
-  have hc0 : c ≠ 0 := (Measure.haarScalarFactor_pos_of_isHaarMeasure μUH μUH₁).ne'
-  set μH' : Measure ↥L.Hbar' := (c : ENNReal) • Measure.haar
-  have hμH' : μH'.IsHaarMeasure :=
-    Measure.IsHaarMeasure.smul _ (by simpa using hc0) ENNReal.coe_ne_top
-  have hprod : ∀ φ : ↥L.UHbar → ℝ, Continuous φ → HasCompactSupport φ →
-      ∫ x, φ x ∂μUH = ∫ u, ∫ h, φ (Subgroup.inclusion L.Ubar_le_UHbar u *
-        Subgroup.inclusion L.Hbar'_le_UHbar h) ∂μH' ∂(Measure.haar : Measure ↥L.Ubar) := by
-    intro φ hφ hφc
-    rw [hc, integral_smul_nnreal_measure, hprod₁ φ hφ hφc, NNReal.smul_def, ← integral_smul]
-    refine integral_congr_ae (Eventually.of_forall fun u => ?_)
-    simp only [μH']
-    rw [integral_smul_measure, ENNReal.coe_toReal]
+  obtain ⟨μH', hμH', hprod⟩ := L.exists_haar_Hbar'_of_UHbar μUH
   obtain ⟨m, hm⟩ := L.exists_isWeilMeasure_UHbar μG μUH
   obtain ⟨μ𝔥, hμ𝔥⟩ := L.exists_isAddHaarMeasure_soW_eq_expA_image μH'
   obtain ⟨μ𝔲, hμ𝔲⟩ := L.exists_isAddHaarMeasure_lieU_eq_expA_image

@@ -284,6 +284,7 @@ import GSpinGGP.TraceFormula.HypPlaneGermOne
 import GSpinGGP.TraceFormula.HypPlaneGeomIV
 import GSpinGGP.TraceFormula.W1InputMeasures
 import GSpinGGP.TraceFormula.W1InputLie
+import GSpinGGP.TraceFormula.W1InputCommon
 import GSpinGGP.TraceFormula.W1Kappa
 import GSpinGGP.TraceFormula.W1KappaLattice
 import GSpinGGP.TraceFormula.W1KappaDecomp
