@@ -432,6 +432,7 @@ import GSpinGGP.TraceFormula.DiagNbhdProduct
 import GSpinGGP.TraceFormula.DiagNbhdSign
 import GSpinGGP.TraceFormula.DiagNbhdSignCore
 import GSpinGGP.TraceFormula.DiagNbhdScalar
+import GSpinGGP.TraceFormula.DiagNbhdH
 import GSpinGGP.TraceFormula.DescentQC
 import GSpinGGP.TraceFormula.DescentLocalSpan
 import GSpinGGP.TraceFormula.GoodNhdNonEll
