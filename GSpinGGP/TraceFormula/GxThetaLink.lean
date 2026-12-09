@@ -8,7 +8,36 @@ import GSpinGGP.TraceFormula.GxThetaRead
 /-!
 # Extending a Levi datum of `G'_x` to `G`, and `K_x` from a special compact subgroup of `G'_x`
 
-WIP.
+Let `x ∈ GSpin(W)(F)` be semisimple with `W'_x` nondegenerate, `G'_x = d.restrictFix x hx` the
+GGP datum on `(W'_x, V'_x)` and `G_x = Z_G(diag x)` the image of
+`centProd : G'_x × T_x × T_x → G` (`range_centProd`).  At a point `y = centProd (g', s₁, s₂)` the
+weighted orbital integral of Beuzart-Plessis (Astérisque 418, §5.2) for the group `G_x` needs a
+presentation of `M(y)`, the centralizer of `A_{G_y}`, as a Levi of `G`, and a maximal compact
+subgroup `K_x` of `G_x(F)` (`ReducedLeviDatum.thetaGxBP`).  This file builds both from the
+presentation `(L', K')` that `thetaF` uses for `G'_x` at `g'`:
+
+* `L = extendFix L'` keeps the isotropic flags of `L'` (inside `W'_x`, `V'_x`) and puts the
+  orthogonal complements `W''_x`, `V''_x` in weight `0`: the basis of `L'` is extended by a basis
+  of the orthogonal complement of the image (`extBasis`, `IsWtGrading.extend`).  The weight-`0`
+  spaces are the old ones plus `W''_x`, `V''_x`, so `L` is reduced as soon as `W''_x`, `V''_x` are
+  not hyperbolic planes (`not_isHypPlane_extBW`, a Witt-index count).
+* `fixEmbed(L'.M) ⊆ L.M`, `T_x × T_x ⊆ L.M` (the torus fixes `W'_x` pointwise) and
+  `fixEmbed(A_{M'}) ⊆ A_M` (`fixEmbed_mem_AMF_extendFix`).
+* `L.M = M(y)` (`isMx_extendFix`) when `L'.M = M'(g')`, the `sᵢ` are elliptic regular in
+  `T_x`, `y` is regular in `G`, and `G_y(F)` is the image of the factor centralizers.
+* `K_x = fixEmbed(K')` (`gxIwasawaKOfFix`) satisfies the Iwasawa decomposition on `G_x(F)` for
+  the parabolics of `L.M` once each of them contains the image of a parabolic of `G'_x` with Levi
+  `L'.M` (`hpar`); it is admissible in the sense of `GxIwasawaK.IsSpecialVia` by construction.
+
+## Main definitions and results
+
+* `extBasis`, `IsWtGrading.extend`: a weight grading extended by `0` along an isometric embedding.
+* `CosetSpace.compactSpace_of_forall_eq_mul`: `ι(S)\Γ` is compact if a compact set meets every
+  coset (and the converse `exists_isCompact_forall_eq_mul` for locally compact `Γ`).
+* `GGPData.extendFix`: the extended reduced Levi datum.
+* `GGPData.gxIwasawaKOfFix`, `GGPData.isSpecialVia_gxIwasawaKOfFix`: `K_x = fixEmbed(K')`.
+* `GGPData.isMx_extendFix`: `L.M = M(y)` at `y = centProd (g', s₁, s₂)`.
+* `GGPData.exists_isMx_isSpecialVia`: both, for the presentation `thetaPres` chooses at `g'`.
 -/
 
 noncomputable section
@@ -645,6 +674,49 @@ theorem isMx_extendFix {L' : (d.restrictFix x hx).ReducedLeviDatum}
     hk₂, Subgroup.mem_centralizer_singleton_iff.2 hk₂s⟩, rfl⟩
 
 end ReadCompact
+
+/-! ## 5. The presentation at a read point -/
+
+section ReadPres
+
+variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
+variable {d : GGPData F} {x : ↥(GSpin d.QW)} (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
+
+/-- **A presentation of `M(y)` and a `K_x` at a read point** `y = centProd (g', s₁, s₂)`, built
+from the special presentation `(L', K')` that `thetaF` uses for `G'_x` at `g'` (`thetaPres`):
+`L = extendFix L'` (with `L.M = M(y)`, `isMx_extendFix`) and `K_x = fixEmbed(K')`
+(`isSpecialVia_gxIwasawaKOfFix`).  The hypotheses are those of the two lemmas: `W''_x`, `V''_x`
+are not hyperbolic planes, every parabolic of `G` with Levi `L.M` contains the image of one of
+`G'_x` with Levi `L'.M` (`hpar`), `y` is regular in `G`, and `G_y(F)` is the image of the
+product of the factor centralizers (`hcent`). -/
+theorem exists_isMx_isSpecialVia
+    (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+    (hW'' : ¬ IsHypPlane (d.QW.comp (rangeOrth (d.fixIsoW x)).subtype))
+    (hV'' : ¬ IsHypPlane (d.QV.comp (rangeOrth (d.fixIsoV hx)).subtype))
+    {g' : ↥(d.restrictFix x hx).G}
+    (hg' : g' ∈ regularSet (d.restrictFix x hx).G (d.restrictFix x hx).lie)
+    {p : Σ L' : (d.restrictFix x hx).ReducedLeviDatum,
+      (d.restrictFix x hx).GoodK L'.toFlagLeviDatum}
+    (hp : (d.restrictFix x hx).thetaPres ((d.restrictFix x hx).centG g') = some p)
+    (hpar : ∀ rW rV, ∀ P ∈ d.parabolics (d.extendFix hx p.1.toFlagLeviDatum rW rV).M,
+      ∃ P' ∈ (d.restrictFix x hx).parabolics p.1.M, P'.map (d.fixEmbed hx) ≤ P)
+    {s₁ s₂ : ↥(d.torusOf x)} (hs₁ : s₁ ∈ d.txEllRegSet x) (hs₂ : s₂ ∈ d.txEllRegSet x)
+    (hyreg : d.centProd hx (g', (s₁, s₂)) ∈ regularSet d.G d.lie)
+    (hcent : ∀ z ∈ d.centG (d.centProd hx (g', (s₁, s₂))),
+      ∃ h ∈ (d.restrictFix x hx).centG g', ∃ t₁ t₂ : ↥(d.torusOf x),
+        Commute t₁ s₁ ∧ Commute t₂ s₂ ∧ z = d.centProd hx (h, (t₁, t₂))) :
+    ∃ (L : d.ReducedLeviDatum) (Kx : d.GxIwasawaK x L.M),
+      L.IsMx (d.centProd hx (g', (s₁, s₂))) ∧ Kx.IsSpecialVia hx ∧
+        p.1.M.map (d.fixEmbed hx) ≤ L.M ∧ Kx.K = p.2.K.map (d.fixEmbed hx) := by
+  obtain ⟨hK', hMx⟩ := GGPData.thetaPres_spec hp
+  have rW := d.not_isHypPlane_extBW hx p.1 hxss hW''
+  have rV := d.not_isHypPlane_extBV hx p.1 hxss hV''
+  exact ⟨d.extendFix hx p.1.toFlagLeviDatum rW rV,
+    gxIwasawaKOfFix p.2.toIwasawaK hxss (hpar rW rV),
+    isMx_extendFix hx (hMx g' hg' rfl) hs₁ hs₂ hyreg hcent,
+    isSpecialVia_gxIwasawaKOfFix p.2 hK' hxss (hpar rW rV), map_fixEmbed_le_extendFix_M, rfl⟩
+
+end ReadPres
 
 end GGPData
 
