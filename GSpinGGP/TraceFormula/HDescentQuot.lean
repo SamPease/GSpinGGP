@@ -16,7 +16,8 @@ central torus, so `H̄(F)` and the image of `H_x(F)` are the `F`-points of `H/A_
 image of `H_x` (Hilbert 90).
 
 * `comap_mk_HxbSub`, `comap_mk_centralizer_xbar`: the preimages in `H(F)` of `H̄_x̄(F)` and of
-  `Z_{H̄}(x̄)(F)` are `H_x(F)` and `Z̃_G(diag x) ∩ H(F)` (`A_{G,H}(F) ⊆ H_x(F)`, `A_G ∩ H = A_{G,H}`);
+  `Z_{H̄}(x̄)(F)` are `H_x(F)` and `Z̃_G(diag x) ∩ H(F)` (`A_{G,H}(F) ⊆ H_x(F)`,
+  `A_G ∩ H = A_{G,H}`);
 * `index_HxbSub`: `[Z_{H̄}(x̄)(F) : H̄_x̄(F)] = |C_x|` (from `index_centralizer_inf_H`), and
   `finiteIndex_HxbSub`;
 * `isClosed_HxbSub`: `H̄_x̄(F)` is closed in `H̄(F)`; hence locally compact;
@@ -112,8 +113,8 @@ theorem HxSub_eq_subgroupOf :
     Subgroup.mem_centralizer_singleton_iff]
   exact ⟨fun e => ⟨e, h.2⟩, fun e => e.1⟩
 
-/-- **`[Z_{H̄}(x̄)(F) : H̄_x̄(F)] = |C_x|`** (the index of Beuzart-Plessis's (3.2.5), Astérisque 418,
-p. 63, at `H/A_{G,H}` and `x̄`): the preimages in `H(F)` are `H_x(F)` and
+/-- **`[Z_{H̄}(x̄)(F) : H̄_x̄(F)] = |C_x|`** (the index of Beuzart-Plessis's (3.2.5),
+Astérisque 418, p. 63, at `H/A_{G,H}` and `x̄`): the preimages in `H(F)` are `H_x(F)` and
 `Z̃_G(diag x) ∩ H(F)`, of index `|C_x|` (`index_centralizer_inf_H`). -/
 theorem index_HxbSub :
     ((d.HxbSub x).subgroupOf (Subgroup.centralizer {d.xbar x})).index =
