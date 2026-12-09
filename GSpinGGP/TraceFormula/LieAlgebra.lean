@@ -307,6 +307,13 @@ def lieGrpCentralizer (G : Subgroup Aˣ) (X : A) : Subgroup Aˣ where
       _ = ((a⁻¹ : Aˣ) : A) * ((a : A) * X) * ((a⁻¹ : Aˣ) : A) := by rw [ha.2]
       _ = X * ((a⁻¹ : Aˣ) : A) := by simp [← mul_assoc]⟩
 
+/-- `Z_G(0) = G`: every unit commutes with `0`. -/
+@[simp] theorem lieGrpCentralizer_zero {A : Type*} [Ring A] (G : Subgroup Aˣ) :
+    lieGrpCentralizer G (0 : A) = G := by
+  ext u
+  change u ∈ G ∧ (u : A) * 0 = 0 * u ↔ u ∈ G
+  simp
+
 variable [Module.Finite F A] [IsModuleTopology F A]
 
 /-- `c` gives the local expansion of `θ` at the semisimple `X ∈ 𝔤`:

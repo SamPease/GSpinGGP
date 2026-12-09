@@ -131,11 +131,6 @@ theorem exists_isOrbitMeasure_lieEven (ψ : NontrivialAddChar F) (O : NilOrbit d
   exact key O
 
 
-/-- `so(W) × 0` and `0 × so(V)` annihilate each other in `C(W) × C(V)`. -/
-theorem mul_eq_zero_of_mem_lieSoW_of_mem_lieSoV {a c : d.ambient} (ha : a ∈ d.lieSoW)
-    (hc : c ∈ d.lieSoV) : a * c = 0 ∧ c * a = 0 :=
-  ⟨Prod.ext (by simp [hc.1]) (by simp [ha.2]), Prod.ext (by simp [hc.1]) (by simp [ha.2])⟩
-
 /-- The trace form makes the two factors of `𝔤⁰` orthogonal. -/
 theorem bilin_eq_zero_of_mem_lieEven_of_mem_lieOdd {a c : d.ambient} (ha : a ∈ d.lieEven)
     (hc : c ∈ d.lieOdd) : d.bilin a c = 0 ∧ d.bilin c a = 0 := by

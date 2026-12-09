@@ -319,37 +319,6 @@ section Decomp
 
 variable {𝔥 𝔪 : LieSubalgebra F A} {𝔷 : Submodule F A}
 
-/-- `𝔥 = 𝔷 ⊕ 𝔪` (internal direct sum) as a linear isomorphism `𝔷 × 𝔪 ≃ 𝔥`, `(z, m) ↦ z + m`. -/
-theorem exists_linearEquiv_prod_of_isCompl (hsum : 𝔥.toSubmodule = 𝔷 ⊔ 𝔪.toSubmodule)
-    (hdisj : Disjoint 𝔷 𝔪.toSubmodule) :
-    ∃ Φ : (↥𝔷 × ↥𝔪) ≃ₗ[F] ↥𝔥, ∀ p, (Φ p : A) = (p.1 : A) + (p.2 : A) := by
-  have h𝔷 : ∀ z ∈ 𝔷, z ∈ 𝔥.toSubmodule := fun z hz => by rw [hsum]; exact Submodule.mem_sup_left hz
-  have h𝔪 : ∀ m ∈ 𝔪, m ∈ 𝔥.toSubmodule := fun m hm => by
-    rw [hsum]; exact Submodule.mem_sup_right hm
-  let f : (↥𝔷 × ↥𝔪) →ₗ[F] ↥𝔥 :=
-    { toFun := fun p => ⟨(p.1 : A) + (p.2 : A), 𝔥.add_mem (h𝔷 _ p.1.2) (h𝔪 _ p.2.2)⟩
-      map_add' := fun p q => Subtype.ext (by
-        change (p.1 : A) + q.1 + (p.2 + q.2) = (p.1 + p.2) + (q.1 + q.2)
-        abel)
-      map_smul' := fun c p => Subtype.ext (by simp [smul_add]) }
-  have hinj : Function.Injective f := by
-    intro p q hpq
-    have h : (p.1 : A) - (q.1 : A) = (q.2 : A) - (p.2 : A) := by
-      have := congrArg Subtype.val hpq
-      simp only [f, LinearMap.coe_mk, AddHom.coe_mk] at this
-      rw [sub_eq_sub_iff_add_eq_add, this, add_comm]
-    have h0 : (p.1 : A) - (q.1 : A) = 0 :=
-      Submodule.disjoint_def.mp hdisj _ (sub_mem p.1.2 q.1.2) (h ▸ sub_mem q.2.2 p.2.2)
-    have h1 : p.1 = q.1 := Subtype.ext (sub_eq_zero.mp h0)
-    have h2 : p.2 = q.2 := Subtype.ext (by rw [h0] at h; exact (sub_eq_zero.mp h.symm).symm)
-    exact Prod.ext h1 h2
-  have hsurj : Function.Surjective f := by
-    intro Y
-    have hY : (Y : A) ∈ 𝔷 ⊔ 𝔪.toSubmodule := by rw [← hsum]; exact Y.2
-    obtain ⟨z, hz, m, hm, hzm⟩ := Submodule.mem_sup.mp hY
-    exact ⟨(⟨z, hz⟩, ⟨m, hm⟩), Subtype.ext hzm⟩
-  exact ⟨LinearEquiv.ofBijective f ⟨hinj, hsurj⟩, fun p => rfl⟩
-
 /-- **The orthogonal complement as the central summand**: for `𝔪 ≤ 𝔥` and a reflexive form `b`
 nondegenerate on `𝔪`, `𝔷 = 𝔥 ∩ 𝔪^⊥` is a complement of `𝔪` in `𝔥` orthogonal to `𝔪`. These are
 the hypotheses `hsum`, `hdisj`, `horth` of `jHat_eq_of_central_in` for this choice of `𝔷`. -/

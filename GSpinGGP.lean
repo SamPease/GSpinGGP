@@ -7,6 +7,7 @@ import GSpinGGP.Foundations.RankSemicontinuity
 import GSpinGGP.Foundations.NearCentralizer
 import GSpinGGP.Foundations.GSpinNearSemisimple
 import GSpinGGP.Foundations.Determinant
+import GSpinGGP.Foundations.DescentJacobian
 import GSpinGGP.Foundations.RangeAddDet
 import GSpinGGP.Foundations.CharpolyContinuous
 import GSpinGGP.Foundations.CharpolyLimit
@@ -353,6 +354,10 @@ import GSpinGGP.GGP.TorusEmbed
 import GSpinGGP.GGP.FixDescent
 import GSpinGGP.GGP.SemisimpleNbhd
 import GSpinGGP.GGP.FixMulTorus
+import GSpinGGP.GGP.DiagCentralizer
+import GSpinGGP.TraceFormula.DiagGoodNbhd
+import GSpinGGP.TraceFormula.TxHarmonic
+import GSpinGGP.TraceFormula.CentProdFn
 import GSpinGGP.GGP.FixWeylDisc
 import GSpinGGP.GGP.LeviDiagConj
 import GSpinGGP.GGP.LeviTransport
@@ -474,6 +479,7 @@ import GSpinGGP.Sanity.HilbertTraceAudit
 import GSpinGGP.Sanity.LieRepresentationsAudit
 import GSpinGGP.Sanity.LocalAnalysisAudit
 import GSpinGGP.Sanity.StatementInvariance
+import GSpinGGP.Sanity.TxHarmonicAudit
 import GSpinGGP.TraceFormula.AGExpChart
 import GSpinGGP.TraceFormula.AGExpHaar
 import GSpinGGP.TraceFormula.ThetaExp
@@ -489,6 +495,7 @@ import GSpinGGP.GGP.SplitCartanOdd
 import GSpinGGP.Literature.BPRegNilVanish
 import GSpinGGP.TraceFormula.OddFactorVanish
 import GSpinGGP.Foundations.LocalIntegral
+import GSpinGGP.Foundations.LocallyConstantQuotient
 import GSpinGGP.Foundations.SliceIntegral
 import GSpinGGP.TraceFormula.JHatIdealSum
 import GSpinGGP.TraceFormula.JHatIdealSumFactor

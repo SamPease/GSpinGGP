@@ -9,8 +9,8 @@ import GSpinGGP.TraceFormula.MGeom
 /-!
 # Conjugation invariance and torus-level covering for semisimple descent
 
-Ingredients for the semisimple descent of `m_{geom,s}` (Thesis Prop 12.1.1(i); BP Astérisque 418,
-§11.2, (11.2.10)–(11.2.11); Waldspurger 2010, §§7–8):
+Ingredients for the semisimple descent of `m_{geom,s}` (Thesis Prop 12.1.1(i), (12.1.7);
+BP Astérisque 418, §11.2, (11.2.11); Waldspurger 2010, §8.3, Lemme 8.3):
 
 * **Conjugation invariance**: `diagConjCentralizerIso`, `orbitSpec_conj_diag`,
   `germ_orbitChoice_conj`, `gammaIntegrand_conj`, `torusIntegral_conj`, and
@@ -748,11 +748,9 @@ theorem mul_scalar_mem_descentDomain_iff {ω' : Set ↥(d.restrictFix x hx).G} {
     have h' := d.descentDomain_mul_scalar hx hUsc h c⁻¹
     simpa [mul_assoc, ← map_mul] using h', fun h => d.descentDomain_mul_scalar hx hUsc h c⟩
 
-/-- **`descentDomain` is open in `T`** for any subgroup `T = μ(T') ⊔ S` with `S ≤ T_x` containing
-scalars (`ω'` open, `U` open in `T_x`, and `T' × S → T` is a continuous bijection modulo scalars).
-In fact, more directly: `descentDomain ∩ (μ(T') ⊔ S)` is the preimage of `ω' × U` under the
-factorization, and for any `T` containing scalars it is open in `T` when `T` is conjugate to
-`μ(T') ⊔ S` (see `isOpen_preimage_descentDomain_sup`). -/
+/-- **The image of `descentDomain` in `K/A` is open** for `K = μ(T') ⊔ S` with `S ≤ T_x` and
+compact quotients `T'/A'`, `S/A`: under the homeomorphism `(T'/A') × (S/A) ≃ₜ* K/A`, its preimage
+is the product of the open subsets defined by `ω'` and `U`. -/
 theorem isOpen_preimage_descentDomain_sup {ω' : Set ↥(d.restrictFix x hx).G} (hω'o : IsOpen ω')
     {U : Set ↥(GSpin d.QW)} (hUoT : IsOpen (Subtype.val ⁻¹' U : Set ↥(d.torusOf x)))
     (T' : Subgroup ↥(GSpin (d.restrictFix x hx).QW))

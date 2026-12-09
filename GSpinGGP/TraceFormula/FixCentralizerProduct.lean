@@ -546,7 +546,7 @@ theorem isSS_comp_fixAmb (h' : ↥(d').G) {u : ↥(GSpin d.QW)} (hu : u ∈ d.to
     (fun _ hc => d.exists_jordan_lieOrthFixAmb hx h' u hc) ha hc hac
 
 /-- `conj_mem_lieMapFixAmb` in the form of `IsIdealSum.conj₁`. -/
-theorem forall_conj_mem_lieMapFixAmb
+private theorem forall_conj_mem_lieMapFixAmb
     (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) (h' : ↥(d').G)
     {u : ↥(GSpin d.QW)} (hfu : fixedSub u = fixedSub x)
     (hcent : ∀ g : ↥d.G, g * (d.fixEmbed hx h' * d.diag u) = (d.fixEmbed hx h' * d.diag u) * g →
@@ -557,7 +557,7 @@ theorem forall_conj_mem_lieMapFixAmb
   fun _ hg _ hY => d.conj_mem_lieMapFixAmb hx hxss h' hfu hcent hg hY
 
 /-- `conj_mem_lieOrthFixAmb` in the form of `IsIdealSum.conj₂`. -/
-theorem forall_conj_mem_lieOrthFixAmb
+private theorem forall_conj_mem_lieOrthFixAmb
     (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) (h' : ↥(d').G)
     {u : ↥(GSpin d.QW)} (hu : u ∈ d.torusOf x) (hfu : fixedSub u = fixedSub x)
     (hcent : ∀ g : ↥d.G, g * (d.fixEmbed hx h' * d.diag u) = (d.fixEmbed hx h' * d.diag u) * g →
@@ -569,7 +569,7 @@ theorem forall_conj_mem_lieOrthFixAmb
   fun _ hg _ hZ => d.conj_mem_lieOrthFixAmb hx hxss h' hu hfu hcent hss hg hZ
 
 /-- `exists_conj_eq_conj_fixAmb` in the form of `IsIdealSum.indep`. -/
-theorem forall_exists_conj_eq_conj_fixAmb
+private theorem forall_exists_conj_eq_conj_fixAmb
     (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) (h' : ↥(d').G)
     {u : ↥(GSpin d.QW)} (hfu : fixedSub u = fixedSub x)
     (huss : IsSS F ((u : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))

@@ -37,114 +37,6 @@ namespace GSpinGGP
 
 variable {F : Type*} [NontriviallyNormedField F] [PAdicField F]
 
-/-- **Uniqueness of the self-dual measure.** Two Haar measures on `V` that are both self-dual for
-`B` and `ψ` are equal: they differ by a constant `c > 0`, and Fourier inversion for `c μ` reads
-`c² f = f`.
-
-Source: Weil, *Basic Number Theory*, 3rd ed., Ch. VII §2, pp. 104–105 ("the" self-dual Haar
-measure for a given identification of `G` with `G*`), together with the uniqueness of Haar measure.
-Weil's identification `V ≅ V*` needs `B` nondegenerate; the argument below does not use this.
-
-Proof: by uniqueness of Haar measure (`V` is locally compact and second countable),
-`ν = c μ` with `c > 0`; then `f(0) = c² f(0)` for a test function `f` with `f(0) ≠ 0`
-(`exists_isTestFn_ne_zero`), so `c = 1`. -/
-theorem isSelfDual_unique {V : Type*} [AddCommGroup V] [Module F V] [FiniteDimensional F V]
-    [TopologicalSpace V] [IsModuleTopology F V] [MeasurableSpace V] [BorelSpace V]
-    {B : LinearMap.BilinForm F V} {ψ : NontrivialAddChar F} {μ ν : Measure V}
-    (hμ : IsSelfDual μ B ψ) (hν : IsSelfDual ν B ψ) : μ = ν := by
-  haveI := IsModuleTopology.isTopologicalAddGroup F V
-  haveI := TauCeti.ModuleTopology.locallyCompactSpace (Module.finBasis F V)
-  haveI := secondCountableTopology_of_finiteDimensional F V
-  haveI := hμ.1
-  haveI := hν.1
-  have hc := Measure.isAddLeftInvariant_eq_smul ν μ
-  set c := Measure.addHaarScalarFactor ν μ
-  obtain ⟨f, hf, hf0⟩ := exists_isTestFn_ne_zero F V
-  have h1 := hμ.2 f hf 0
-  have h2 := hν.2 f hf 0
-  have hfour : fourierWRT ν B ψ f = fun Y => (c : ℂ) * fourierWRT μ B ψ f Y := by
-    funext Y
-    rw [fourierWRT, fourierWRT, hc, integral_smul_nnreal_measure, NNReal.smul_def,
-      Complex.real_smul]
-  rw [hfour, hc, integral_smul_nnreal_measure, NNReal.smul_def, Complex.real_smul] at h2
-  simp only [mul_assoc] at h2
-  rw [integral_const_mul, h1, ← mul_assoc] at h2
-  have hc2 : ((c : ℝ) : ℂ) * (c : ℂ) = 1 := mul_right_cancel₀ hf0 (h2.trans (one_mul _).symm)
-  have hc1 : c = 1 := by
-    have : (c : ℝ) * c = 1 := by exact_mod_cast hc2
-    have hpos : (0 : ℝ) ≤ c := c.2
-    have : (c : ℝ) = 1 := by nlinarith
-    exact_mod_cast this
-  rw [hc, hc1, one_smul]
-
-/-- One direction of `isSelfDual_map_iff`. -/
-theorem IsSelfDual.map {V V' : Type*} [AddCommGroup V] [Module F V] [TopologicalSpace V]
-    [IsTopologicalAddGroup V] [MeasurableSpace V] [BorelSpace V] [AddCommGroup V'] [Module F V']
-    [TopologicalSpace V'] [IsTopologicalAddGroup V'] [MeasurableSpace V'] [BorelSpace V']
-    (e : V ≃ₗ[F] V') (he : Continuous e) (he' : Continuous e.symm)
-    {B : LinearMap.BilinForm F V} {B' : LinearMap.BilinForm F V'}
-    (hB : ∀ u v, B' (e u) (e v) = B u v) {ψ : NontrivialAddChar F} {μ : Measure V}
-    (hμ : IsSelfDual μ B ψ) : IsSelfDual (μ.map e) B' ψ := by
-  let h : V ≃ₜ V' := ⟨e.toEquiv, he, he'⟩
-  let em : V ≃ᵐ V' := h.toMeasurableEquiv
-  have hem : (em : V → V') = e := rfl
-  haveI := hμ.1
-  refine ⟨e.toAddEquiv.isAddHaarMeasure_map μ he he', fun f hf Z' => ?_⟩
-  have hf' : IsTestFn (f ∘ e) :=
-    ⟨hf.1.comp_continuous he, hf.2.comp_homeomorph h⟩
-  have hfour : ∀ Y, fourierWRT (μ.map e) B' ψ f (e Y) = fourierWRT μ B ψ (f ∘ e) Y := fun Y => by
-    unfold fourierWRT
-    rw [← hem, integral_map_equiv em]
-    simp only [hem, Function.comp_apply, hB]
-  calc ∫ Y', fourierWRT (μ.map e) B' ψ f Y' * ψ (-(B' Z' Y')) ∂(μ.map e)
-      = ∫ Y, fourierWRT (μ.map e) B' ψ f (e Y) * ψ (-(B' Z' (e Y))) ∂μ := by
-        rw [← hem, integral_map_equiv em]
-    _ = ∫ Y, fourierWRT μ B ψ (f ∘ e) Y * ψ (-(B (e.symm Z') Y)) ∂μ := by
-        refine integral_congr_ae (Filter.Eventually.of_forall fun Y => ?_)
-        simp only [hfour, ← hB, LinearEquiv.apply_symm_apply]
-    _ = f Z' := by rw [hμ.2 _ hf' (e.symm Z'), Function.comp_apply, LinearEquiv.apply_symm_apply]
-
-/-- **Self-duality is transported by isometries**: for a linear homeomorphism `e : V ≃ V'` with
-`B'(e u, e v) = B(u, v)`, `e_* μ` is self-dual for `B'` iff `μ` is self-dual for `B`
-(change of variables). -/
-theorem isSelfDual_map_iff {V V' : Type*} [AddCommGroup V] [Module F V] [TopologicalSpace V]
-    [IsTopologicalAddGroup V] [MeasurableSpace V] [BorelSpace V] [AddCommGroup V'] [Module F V']
-    [TopologicalSpace V'] [IsTopologicalAddGroup V'] [MeasurableSpace V'] [BorelSpace V']
-    (e : V ≃ₗ[F] V') (he : Continuous e) (he' : Continuous e.symm)
-    {B : LinearMap.BilinForm F V} {B' : LinearMap.BilinForm F V'}
-    (hB : ∀ u v, B' (e u) (e v) = B u v) (ψ : NontrivialAddChar F) (μ : Measure V) :
-    IsSelfDual (μ.map e) B' ψ ↔ IsSelfDual μ B ψ := by
-  refine ⟨fun h => ?_, IsSelfDual.map e he he' hB⟩
-  have hB' : ∀ u v, B (e.symm u) (e.symm v) = B' u v := fun u v => by
-    rw [← hB, LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply]
-  have := IsSelfDual.map e.symm he' he hB' h
-  rwa [Measure.map_map he'.measurable he.measurable,
-    show (⇑e.symm ∘ ⇑e) = id from funext e.symm_apply_apply, Measure.map_id] at this
-
-/-- **The self-dual measures correspond** under a linear homeomorphism `e : V ≃ V'` with
-`B'(e u, e v) = B(u, v)`: `selfDualMeasure B' ψ = e_* selfDualMeasure B ψ` (transport,
-`isSelfDual_map_iff`, and uniqueness, `isSelfDual_unique`). -/
-theorem selfDualMeasure_map {V V' : Type*} [AddCommGroup V] [Module F V] [TopologicalSpace V]
-    [IsTopologicalAddGroup V] [MeasurableSpace V] [BorelSpace V] [AddCommGroup V'] [Module F V']
-    [FiniteDimensional F V'] [TopologicalSpace V'] [IsTopologicalAddGroup V']
-    [IsModuleTopology F V'] [MeasurableSpace V'] [BorelSpace V']
-    (e : V ≃ₗ[F] V') (he : Continuous e) (he' : Continuous e.symm)
-    {B : LinearMap.BilinForm F V} {B' : LinearMap.BilinForm F V'}
-    (hB : ∀ u v, B' (e u) (e v) = B u v) (ψ : NontrivialAddChar F) :
-    selfDualMeasure B' ψ = (selfDualMeasure B ψ).map e := by
-  have key := fun μ => isSelfDual_map_iff e he he' hB ψ μ
-  let em : V ≃ᵐ V' := (⟨e.toEquiv, he, he'⟩ : V ≃ₜ V').toMeasurableEquiv
-  unfold selfDualMeasure
-  by_cases h : ∃ μ, IsSelfDual μ B ψ
-  · have h' : ∃ μ, IsSelfDual μ B' ψ := ⟨_, (key _).mpr h.choose_spec⟩
-    rw [dite_eq_left h, dite_eq_left h']
-    exact isSelfDual_unique h'.choose_spec ((key _).mpr h.choose_spec)
-  · have h' : ¬ ∃ μ, IsSelfDual μ B' ψ := by
-      rintro ⟨μ', hμ'⟩
-      refine h ⟨μ'.map e.symm, (key _).mp ?_⟩
-      rwa [show (μ'.map e.symm).map e = μ' from em.map_map_symm]
-    rw [dite_eq_right h, dite_eq_right h', Measure.map_zero]
-
 variable {A : Type*} [Ring A] [Algebra F A] [TopologicalSpace A] [Module.Finite F A]
   [IsModuleTopology F A]
   {A' : Type*} [Ring A'] [Algebra F A'] [TopologicalSpace A'] [Module.Finite F A']
@@ -465,6 +357,82 @@ theorem jHat_map (ψ : NontrivialAddChar F)
   · have h' : ¬ ∃ j, IsJHat (grpCentralizer G' y) (lieCentralizer 𝔤' (y : A')) b' ψ (ι.nilOrbitEquiv hG O) j :=
       fun ⟨j', hj'⟩ => h ⟨_, (key j').mp hj'⟩
     rw [dite_eq_right h, dite_eq_right h']
+
+/-- **Change of variables in `μ_O(f̂)`**: `μ_{ι O}(f̂') = μ_O((f' ∘ ι)^)`, when orbit measures on
+`𝔤'_y` are unique (`orbitMeasure_map`, `selfDualHaar_map`). -/
+theorem integral_fourierLie_orbitMeasure_nilOrbitEquiv (ψ : NontrivialAddChar F)
+    (hu' : ∀ O' μ ν, IsOrbitMeasure (grpCentralizer G' y) (lieCentralizer 𝔤' (y : A')) b' ψ O' μ →
+      IsOrbitMeasure (grpCentralizer G' y) (lieCentralizer 𝔤' (y : A')) b' ψ O' ν → μ = ν)
+    (O : NilOrbit (grpCentralizer G x) (lieCentralizer 𝔤 (x : A)))
+    (f' : ↥(lieCentralizer 𝔤' (y : A')) → ℂ) :
+    ∫ X, fourierLie (lieCentralizer 𝔤' (y : A')) b' ψ f' X ∂(orbitMeasure
+        (grpCentralizer G' y) (lieCentralizer 𝔤' (y : A')) b' ψ (ι.nilOrbitEquiv hG O)) =
+      ∫ X, fourierLie (lieCentralizer 𝔤 (x : A)) b ψ (f' ∘ ι.linEquiv) X ∂(orbitMeasure
+        (grpCentralizer G x) (lieCentralizer 𝔤 (x : A)) b ψ O) := by
+  have hc := ι.continuous_linEquiv
+  have hc' := ι.continuous_linEquiv_symm
+  let h : ↥(lieCentralizer 𝔤 (x : A)) ≃ₜ ↥(lieCentralizer 𝔤' (y : A')) :=
+    ⟨ι.linEquiv.toEquiv, hc, hc'⟩
+  let em := h.toMeasurableEquiv
+  have hem : (em : ↥(lieCentralizer 𝔤 (x : A)) → ↥(lieCentralizer 𝔤' (y : A'))) = ι.linEquiv :=
+    rfl
+  have hfour : ∀ Y, fourierLie (lieCentralizer 𝔤' (y : A')) b' ψ f' (ι.linEquiv Y) =
+      fourierLie (lieCentralizer 𝔤 (x : A)) b ψ (f' ∘ ι.linEquiv) Y := fun Y => by
+    unfold fourierLie fourierWRT
+    rw [ι.selfDualHaar_map ψ, ← hem, integral_map_equiv em]
+    simp only [hem, Function.comp_apply, ι.restrictForm_linEquiv]
+  rw [ι.orbitMeasure_map hG ψ hu' O, ← hem, integral_map_equiv em]
+  simp only [hem, hfour]
+
+include hG in
+/-- **Transport of a vanishing statement for the regular nilpotent orbital integrals.** If
+`∑_{O' ∈ Nil_reg(𝔤'_y)} μ_{O'}(f̂') = 0` for every test function `f'` vanishing off `Ω'`, `ι`
+maps `Ω` into `Ω'`, and `𝔤_x` has at most one regular nilpotent orbit, then `μ_O(f̂) = 0` for the
+regular nilpotent orbit `O` of `𝔤_x` and every test function `f` vanishing off `Ω`: the regular
+nilpotent orbits correspond (`nilOrbitEquiv_mem_nilReg_iff`), so the sum for `f' = f ∘ ι⁻¹` has the
+single term `μ_{ι O}(f̂') = μ_O(f̂)` (`integral_fourierLie_orbitMeasure_nilOrbitEquiv`). -/
+theorem integral_fourierLie_orbitMeasure_eq_zero_of_finsum (ψ : NontrivialAddChar F)
+    (hG' : ∀ g ∈ G', ∀ Y ∈ 𝔤', (g : A') * Y * (↑g⁻¹ : A') ∈ 𝔤')
+    (hu' : ∀ O' μ ν, IsOrbitMeasure (grpCentralizer G' y) (lieCentralizer 𝔤' (y : A')) b' ψ O' μ →
+      IsOrbitMeasure (grpCentralizer G' y) (lieCentralizer 𝔤' (y : A')) b' ψ O' ν → μ = ν)
+    {Ω : Set A} {Ω' : Set A'} (hΩ : ∀ X ∈ lieCentralizer 𝔤 (x : A), X ∈ Ω → ι.lin X ∈ Ω')
+    (hsub : (NilReg (grpCentralizer G x) (lieCentralizer 𝔤 (x : A))).Subsingleton)
+    (H' : ∀ f' : ↥(lieCentralizer 𝔤' (y : A')) → ℂ, IsTestFn f' →
+      (∀ Y, f' Y ≠ 0 → (Y : A') ∈ Ω') →
+      ∑ᶠ O' ∈ NilReg (grpCentralizer G' y) (lieCentralizer 𝔤' (y : A')),
+        ∫ X, fourierLie (lieCentralizer 𝔤' (y : A')) b' ψ f' X ∂(orbitMeasure
+          (grpCentralizer G' y) (lieCentralizer 𝔤' (y : A')) b' ψ O') = 0)
+    {O : NilOrbit (grpCentralizer G x) (lieCentralizer 𝔤 (x : A))}
+    (hO : O ∈ NilReg (grpCentralizer G x) (lieCentralizer 𝔤 (x : A)))
+    (f : ↥(lieCentralizer 𝔤 (x : A)) → ℂ) (hf : IsTestFn f)
+    (hfΩ : ∀ X, f X ≠ 0 → (X : A) ∈ Ω) :
+    ∫ X, fourierLie (lieCentralizer 𝔤 (x : A)) b ψ f X ∂(orbitMeasure
+      (grpCentralizer G x) (lieCentralizer 𝔤 (x : A)) b ψ O) = 0 := by
+  have hc := ι.continuous_linEquiv
+  have hc' := ι.continuous_linEquiv_symm
+  let h : ↥(lieCentralizer 𝔤 (x : A)) ≃ₜ ↥(lieCentralizer 𝔤' (y : A')) :=
+    ⟨ι.linEquiv.toEquiv, hc, hc'⟩
+  have hf' : IsTestFn (f ∘ ι.linEquiv.symm) :=
+    ⟨hf.1.comp_continuous hc', hf.2.comp_homeomorph h.symm⟩
+  have hf'Ω : ∀ Y, (f ∘ ι.linEquiv.symm) Y ≠ 0 → ((Y : ↥(lieCentralizer 𝔤' (y : A'))) : A') ∈ Ω' :=
+    fun Y hY => by
+      have e : ((ι.linEquiv (ι.linEquiv.symm Y) : ↥(lieCentralizer 𝔤' (y : A'))) : A') = Y :=
+        congrArg Subtype.val (ι.linEquiv.apply_symm_apply Y)
+      rw [← e]
+      exact hΩ _ (ι.linEquiv.symm Y).2 (hfΩ _ hY)
+  have hmem : ι.nilOrbitEquiv hG O ∈ NilReg (grpCentralizer G' y) (lieCentralizer 𝔤' (y : A')) :=
+    (ι.nilOrbitEquiv_mem_nilReg_iff hG hG' O).mpr hO
+  have hsub' : (NilReg (grpCentralizer G' y) (lieCentralizer 𝔤' (y : A'))).Subsingleton := by
+    intro O₁ h₁ O₂ h₂
+    obtain ⟨P₁, rfl⟩ := (ι.nilOrbitEquiv hG).surjective O₁
+    obtain ⟨P₂, rfl⟩ := (ι.nilOrbitEquiv hG).surjective O₂
+    rw [ι.nilOrbitEquiv_mem_nilReg_iff hG hG'] at h₁ h₂
+    rw [hsub h₁ h₂]
+  have := H' _ hf' hf'Ω
+  rw [hsub'.eq_singleton_of_mem hmem, finsum_mem_singleton,
+    ι.integral_fourierLie_orbitMeasure_nilOrbitEquiv hG ψ hu' O] at this
+  have hff : (f ∘ ι.linEquiv.symm) ∘ ι.linEquiv = f := funext fun Z => by simp
+  rwa [hff] at this
 
 end CentralizerIso
 
