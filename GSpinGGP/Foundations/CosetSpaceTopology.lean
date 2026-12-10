@@ -16,6 +16,10 @@ orbit spaces:
 * it is Hausdorff if `ι(S)` is closed (`CosetSpace.instT2Space`), since a closed subgroup acts
   properly by left translation.
 
+It is compact exactly when some compact subset of `Γ` meets every coset
+(`CosetSpace.compactSpace_of_forall_eq_mul`, and `CosetSpace.exists_isCompact_forall_eq_mul` for
+locally compact `Γ`).
+
 Consequently, when `Γ` is locally compact and second countable and `ι(S)` is closed, instance
 search shows every Borel measure on `ι(S)\Γ` that is finite on compact sets to be outer regular
 (the space is metrizable by Urysohn's theorem; Mathlib's
@@ -49,6 +53,30 @@ translation (`t2Space_quotient_mulAction_of_properSMul`). -/
 instance instT2Space [IsTopologicalGroup Γ] [IsClosed (ι.range : Set Γ)] :
     T2Space (CosetSpace ι) :=
   t2Space_quotient_mulAction_of_properSMul (G := ι.range) (X := Γ)
+
+/-- **`ι(S)\Γ` is compact if a compact set meets every coset.** -/
+theorem compactSpace_of_forall_eq_mul {C : Set Γ} (hC : IsCompact C)
+    (h : ∀ γ : Γ, ∃ s : S, ∃ c ∈ C, γ = ι s * c) : CompactSpace (CosetSpace ι) := by
+  refine ⟨?_⟩
+  have : (Set.univ : Set (CosetSpace ι)) = mk ι '' C := by
+    refine (Set.eq_univ_of_forall fun q => ?_).symm
+    induction q using CosetSpace.ind with
+    | h γ =>
+      obtain ⟨s, c, hc, rfl⟩ := h γ
+      exact ⟨c, hc, (mk_eq_mk_iff ι _ _).2 ((rel_iff ι _ _).2 ⟨s, rfl⟩)⟩
+  rw [this]
+  exact hC.image (continuous_mk ι)
+
+/-- **A compact set meeting every coset**, for `ι(S)\Γ` compact and `Γ` locally compact
+(`exists_isCompact_image_superset` applied to the whole space). -/
+theorem exists_isCompact_forall_eq_mul [IsTopologicalGroup Γ] [LocallyCompactSpace Γ]
+    [CompactSpace (CosetSpace ι)] :
+    ∃ C : Set Γ, IsCompact C ∧ ∀ γ : Γ, ∃ s : S, ∃ c ∈ C, γ = ι s * c := by
+  obtain ⟨C, hC, hcov⟩ := exists_isCompact_image_superset ι isCompact_univ
+  refine ⟨C, hC, fun γ => ?_⟩
+  obtain ⟨c, hc, he⟩ := hcov (Set.mem_univ (mk ι γ))
+  obtain ⟨s, hs⟩ := (rel_iff ι c γ).1 ((mk_eq_mk_iff ι c γ).1 he)
+  exact ⟨s, c, hc, hs⟩
 
 end CosetSpace
 
