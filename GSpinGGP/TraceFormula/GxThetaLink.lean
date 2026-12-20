@@ -856,7 +856,7 @@ theorem exists_centProd_eq_of_mem_centG {g' : ↥(d.restrictFix x hx).G}
     Subgroup.mem_centralizer_singleton_iff.2 (hr.map (d.centProd hx)).eq
   have hy : y ∈ Subgroup.centralizer {d.diag x} := by
     rw [← d.range_centProd hx hxss]; exact ⟨_, rfl⟩
-  have hzx := centG_le_centG_of_mem hyreg hy hz
+  have hzx : z ∈ Subgroup.centralizer {d.diag x} := centG_le_centG_of_mem hyreg hy hz
   rw [← d.range_centProd hx hxss] at hzx
   obtain ⟨q, rfl⟩ := hzx
   have c₁ := commute_of_mem_centG hyreg hz (hmem (g', 1) (Prod.ext rfl (by simp)))
