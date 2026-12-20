@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Literature.TraceFormula
 import GSpinGGP.TraceFormula.ConeTorus
-import GSpinGGP.TraceFormula.LieDescent
+import GSpinGGP.TraceFormula.LieKernelDescent
 import GSpinGGP.TraceFormula.LieScuspLift
 import GSpinGGP.TraceFormula.LuoToGGPBridge
 

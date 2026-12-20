@@ -64,8 +64,8 @@ As of December 2026:
   groups (see below), plus some smaller lemmas. A `sorry` is a step this project still owes.
 - Results from the literature are assumed as `axiom`s in `GSpinGGP/Literature/`, each with a
   docstring citing its source; they are where the formalization stops, and are not meant to be
-  proved here. `local_ggp` uses 37 of the 49. All of them enter through its non-archimedean case
-  `local_ggp_of_isUltrametricDist`. The other twelve are `exists_iwasawaPair_xi_sq_integrable`
+  proved here. `local_ggp` uses 37 of the 48. All of them enter through its non-archimedean case
+  `local_ggp_of_isUltrametricDist`. The other eleven are `exists_iwasawaPair_xi_sq_integrable`
   (Waldspurger 2003, Lemme II.1.5), `exists_iwasawaPair_xi_le_sqrt_rho` (Beuzart-Plessis, Prop
   1.5.1(ii); Waldspurger 2003, Lemme II.4.4) and `exists_iwasawaPair_integral_oppU_xi_le`
   (Waldspurger 2003, Prop II.4.5; cf. Beuzart-Plessis, Prop 1.5.1(iv)), intended as inputs of the
@@ -77,10 +77,7 @@ As of December 2026:
   `bp_thm_5_5_1_ii_tx`, `bp_thm_5_5_1_iv_tx_ell` (Beuzart-Plessis, Thm 5.5.1(ii) and (iv), for
   the centralizer `T_x`) and `waldspurger2010_lift_tx_ell` (Waldspurger 2010, §3.1, Prop 6.4 and
   Lemme 6.2, for `T_x`) and `bp_prop_5_7_1_diag` (Beuzart-Plessis, Prop 5.7.1, at `diag x`),
-  intended as inputs of the geometric expansion near elliptic semisimple points (Thesis Ch. 12);
-  and `waldspurger2010_7_9_locallyIntegrable` (Waldspurger 2010, §7.9: local integrability of the
-  integrand of the geometric side `I(θ, f)` on each `𝔱(F)`), intended as an input of the
-  Lie-algebra integral formula for `(SO(V), SO(W))`.
+  intended as inputs of the geometric expansion near elliptic semisimple points (Thesis Ch. 12).
   Five enter through the existence of `lim_{s → 0⁺} m_{geom,s}(θ)` (Thesis Prop 12.1.1(i),
   `tendsto_mGeomS_of_mem_QC`, proved by the thesis's induction on `dim G`):
   `bp_sqrt_weylDiscLie_mul_locallyBounded` (Beuzart-Plessis, Prop 4.1.1(ii), Lie-algebra half),
@@ -91,8 +88,11 @@ As of December 2026:
   its source), in the Lie-algebra step; and `hc_exists_isOrbitMeasure_isJHat`
   (existence of the orbit measures and of the functions `ĵ(O, ·)`, below), in the semisimple
   descent step.
-  `waldspurger2010_lemme_6_1_exists_thetaF` (Waldspurger's `θ_f` on `so(V)`) enters through the
-  descent when `W` is a hyperbolic plane (`exists_isThetaFW1_of_hypW`, `exists_hypW_descent`).
+  `waldspurger2010_lemme_6_1_exists_thetaF` (Waldspurger's `θ_f` on `so(V)`),
+  `waldspurger2010_thm_7_9` and `waldspurger2010_7_9_locallyIntegrable` enter through the
+  Lie-algebra geometric expansion on `so(W) ⊕ so(V)` (`luo_lie_geomExpansion_SO`,
+  `TraceFormula/LuoExpansion.lean`); the first two also enter through the descent when `W` is a
+  hyperbolic plane (`exists_isThetaFW1_of_hypW`, `exists_hypW_descent`, `geomAt_near_hypW`).
   `tits_iwasawa_specialStab` (the Iwasawa decomposition for a special maximal compact subgroup
   in lattice form) enters through the existence of special presentations (`exists_specialK`)
   and through the decomposition `g = u a g₀ k` of Waldspurger 2010, §7.2 (`kappa_spec`).
@@ -111,12 +111,10 @@ As of December 2026:
   stated without proof in their sources).
   A *derived* axiom is a short, explicit combination of such statements, or a printed statement
   whose hypotheses are checked for our object in the docstring only; the docstring quotes the
-  ingredients and gives the steps. 33 of the 49 are derived (`scripts/derived-axioms.txt`).
+  ingredients and gives the steps. 32 of the 48 are derived (`scripts/derived-axioms.txt`).
   They are the three on Galois cohomology (applied to groups of `F̄`-points whose description as algebraic
   groups, and for Kottwitz's lemma as a fundamental maximal torus, is argued in the docstring);
   `jantzen_finrank_soCentMat_ge` (four statements of Jantzen combined);
-  `luo_lie_geomExpansion_SO` (Luo's theorem with properties of `θ_f` from Waldspurger and
-  Beuzart-Plessis, one obtained from a theorem stated without proof by the Weyl integration formula);
   `waldspurger2010_lemme_6_1_exists_thetaF` (Waldspurger's `θ_f` for a very cuspidal `f` on
   `so(V)`: a locally integrable quasi-character, continuous on the regular set, representing the
   orbital pairing of `f`; from Waldspurger 2010 §6.1 and Beuzart-Plessis's expansion of the kernel,

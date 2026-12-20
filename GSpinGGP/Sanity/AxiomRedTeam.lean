@@ -111,13 +111,13 @@ the axiom it tests; the computations of germs at `toyD` use `exists_isSelfDual` 
   (`toyD_charG_trivialRep_one`). Not covered: `π` without models.
 * `waldspurger_goodNbhd`: C, smoke tests (`toyD_goodNbhd_smoke`, and `toyD_goodNbhd_exp_clopen`
   for the clause "`exp(ω)` open and closed in `Z_G(x)(F)`"). Not covered: the exponential-homeomorphism clause.
-* `luo_lie_geomExpansion_SO`: V on the smallest Luo datum, all measures and `f`
-  (`luo_conclusion_L0`). Not covered: nontrivial tori.
-* `germLie_unique_SO`: V on the smallest Luo datum, every `θ` (`L0_germLie_unique`), nonvacuous
-  (`L0_hasGermExpansionLie`); the hypothesis `X ∈ 𝔤` is needed
+* `germLie_unique_SO` (`AxiomRedTeam/Luo.lean`): V on the smallest Luo datum, every `θ`
+  (`L0_germLie_unique`), nonvacuous (`L0_hasGermExpansionLie`); the hypothesis `X ∈ 𝔤` is needed
   (`L0_germLie_unique_needs_mem_lie`); consequences on any Luo datum
-  (`false_of_orbitMeasure_eq_lie`, `germLie_unique_SO_forces_jHat_ne_zero`). Not covered: several
-  orbits.
+  (`false_of_orbitMeasure_eq_lie`, `germLie_unique_SO_forces_jHat_ne_zero`). Also checks
+  normalization agreement of `distribJLie`, `orbitalPairing`, `mGeomLieS` on the smallest Luo datum
+  (`luo_conclusion_L0`; `luo_lie_geomExpansion_SO` is now a theorem in
+  `TraceFormula/LuoExpansion.lean`). Not covered: several orbits.
 * `waldspurger2010_thm_7_9`: C, junk values: `I_N` vanishes for `f = 0` or `θ = 0`, so
   the axiom forces `I(θ, τ) = 0` there (`Igeom_eq_zero_of_f_zero`, nonvacuous: `isVeryCuspidal_zero`,
   `isThetaFW1_zero`; `Igeom_zero_left`). Not covered: a constructed `W1Input` (special lattices,
