@@ -81,7 +81,8 @@ theorem modularCharacter_eq_of_commute {A B C : Type*} [Group A] [Group B] [Grou
     rw [mul_assoc, (hb a).eq, ← mul_assoc]
   have hL : ∫ x, gR x ∂ν = (Measure.modularCharacter b : ℝ) * ∫ x, g x ∂ν := by
     simpa [gR, smul_eq_mul] using
-      TauCeti.integral_mul_right_eq_modularCharacter_smul (μ := ν) g.continuous g.hasCompactSupport b
+      TauCeti.integral_mul_right_eq_modularCharacter_smul (μ := ν)
+        g.continuous g.hasCompactSupport b
   have hR : ∫ x, gR x ∂ν = (Measure.modularCharacter (ψ b) : ℝ) * ∫ x, g x ∂ν := by
     rw [H.integral_inducedMeasure, H.integral_inducedMeasure, H.integrate_apply, H.integrate_apply]
     simp_rw [hpush]
@@ -124,11 +125,11 @@ theorem modularCharacter_prod {G H : Type*} [Group G] [Group H] [TopologicalSpac
       mulExact := fun ⟨g, h⟩ => by simp [MonoidHom.inr, MonoidHom.fst, eq_comm] }
   have h1 : Measure.modularCharacter (p.1, (1 : H)) = Measure.modularCharacter p.1 :=
     hSES₂.modularCharacter_eq_of_commute fun h => by
-      show ((1 : G), h) * (p.1, (1 : H)) = (p.1, (1 : H)) * ((1 : G), h)
+      change ((1 : G), h) * (p.1, (1 : H)) = (p.1, (1 : H)) * ((1 : G), h)
       simp
   have h2 : Measure.modularCharacter ((1 : G), p.2) = Measure.modularCharacter p.2 :=
     hSES₁.modularCharacter_eq_of_commute fun g => by
-      show (g, (1 : H)) * ((1 : G), p.2) = ((1 : G), p.2) * (g, (1 : H))
+      change (g, (1 : H)) * ((1 : G), p.2) = ((1 : G), p.2) * (g, (1 : H))
       simp
   have hp : p = (p.1, (1 : H)) * ((1 : G), p.2) := by ext <;> simp
   conv_lhs => rw [hp]

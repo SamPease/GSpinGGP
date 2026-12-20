@@ -87,11 +87,13 @@ Standing hypotheses of Chapter V:
    multiplication `g ↦ L_g` embeds `C(W)^×`, and hence `T_x`, as a closed `F`-subgroup of
    `GL(C(W))` inducing the same topology; by Renard V.2.1 (draft p. 158) this agrees with the
    topology from any faithful `F`-embedding into `GL_N`.  `Measure.haar` is a left Haar measure on
-   `↥(d.torusOf x)`, so Renard V.5.4 gives `(Measure.haar : Measure ↥(d.torusOf x)).IsMulRightInvariant`.
+   `↥(d.torusOf x)`, so Renard V.5.4 gives
+   `(Measure.haar : Measure ↥(d.torusOf x)).IsMulRightInvariant`.
 
 The statement is no stronger than Renard V.5.4: it retains `[PAdicField F]` and semisimplicity
 `hss` of `x`.  Unimodularity of the quotient `T_x(F)/F^×` (`d.TorusQuot (d.torusOf x)`) is proved
-from this axiom in `TraceFormula/HDescentUnimod.lean` (`isMulRightInvariant_haar_torusQuot_torusOf`). -/
+from this axiom in `TraceFormula/HDescentUnimod.lean`
+(`isMulRightInvariant_haar_torusQuot_torusOf`). -/
 axiom renard_isMulRightInvariant_haar_torusOf (d : GGPData F) (x : ↥(GSpin d.QW))
     (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) :
     (Measure.haar : Measure ↥(d.torusOf x)).IsMulRightInvariant
