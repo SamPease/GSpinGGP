@@ -555,6 +555,7 @@ import GSpinGGP.TraceFormula.SOLieCThetaSupport
 import GSpinGGP.TraceFormula.SOLieCThetaTensor
 import GSpinGGP.TraceFormula.W1InputGeneral
 import GSpinGGP.TraceFormula.SOLieUnfold
+import GSpinGGP.TraceFormula.SOLieStages
 import GSpinGGP.Foundations.IsotropicChain
 import GSpinGGP.GGP.FlagBlock
 import GSpinGGP.TraceFormula.GxParabolic
