@@ -49,7 +49,7 @@ a nonzero nilpotent orbit, a nontrivial `U` or a proper parabolic.
   which, with the pairing clause, says such a `τ` exists only if the orbital pairing of `f`
   vanishes.  So for `f` with nonzero pairing the axiom implies that some `ĵ(O, ·)` is nonzero,
   i.e. that orbit measures and the `ĵ(O, ·)` exist (hidden existence, as for
-  `luo_lie_geomExpansion_SO` and `waldspurger2010_cor_5_9`; recorded in the axiom's docstring).
+  `waldspurger2010_cor_5_9`; recorded in the axiom's docstring).
   For `V` a hyperbolic plane (excluded by `hV2`) the pairing integral over `G(F) ≅ F^×` diverges,
   the Bochner integral is `0`, and `τ = 0` would be a junk witness.
 * **The witness is not unique, but Thm 7.9 does not see the choice** (informal).  Two witnesses
