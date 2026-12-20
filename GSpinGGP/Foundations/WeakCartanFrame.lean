@@ -437,9 +437,9 @@ def pairCompl (b : Module.Basis (Fin n) F V) (l j : ℕ) : Submodule F V :=
 private theorem polar_basis_basis (hb : IsOrthoBasis Q b) (p q : Fin n) :
     polar Q (b p) (b q) = if p.val = q.val then 2 * Q (b p) else 0 := by
   rw [polar_basis_left Q b hb.isOrtho, b.repr_self, Finsupp.single_apply]
-  by_cases h : q = p
+  by_cases h : p = q
   · subst h; simp
-  · rw [ite_eq_right h, ite_eq_right (fun h' => h (Fin.ext h'.symm)), mul_zero]
+  · rw [if_neg h, if_neg (fun h' => h (Fin.ext h')), mul_zero]
 
 /-- **The pairs of level `j` form a hyperbolic frame**, with complement the span of the other
 basis vectors. -/

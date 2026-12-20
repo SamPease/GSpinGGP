@@ -1230,8 +1230,7 @@ private theorem hasStrictFDerivAt_orbitMap_E_coords
       rw [map_zero, NormedSpace.exp_zero]
     have hneg0 : NormedSpace.exp (L_op (-(0 : F × F))) = 1 := by
       rw [neg_zero, map_zero, NormedSpace.exp_zero]
-    simp only [ContinuousLinearMap.add_apply, ContinuousLinearMap.zero_apply,
-      ContinuousLinearMap.neg_apply, ContinuousLinearMap.coe_smul', Pi.smul_apply, Pi.mul_apply,
+    simp only [add_apply, zero_apply, neg_apply, smul_apply, Pi.mul_apply,
       smul_eq_mul, MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op, hexp0, hneg0,
       one_mul, mul_one, zero_mul, mul_zero, add_zero, zero_add, dProd,
       ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk]

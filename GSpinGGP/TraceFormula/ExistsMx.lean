@@ -195,17 +195,17 @@ theorem not_isHypPlane_wtSpan_zero (hQ : IsNondeg Q) (x0 : GSpin Q) {n : ℕ}
     have ha0 := Finset.ne_of_mem_erase ha
     have : (LinearMap.toMatrix b b (quadReflection Q r)).toSquareBlock wt a = 1 := by
       ext i j
-      simp only [Matrix.toSquareBlock_def, Matrix.of_apply, LinearMap.toMatrix_apply]
+      simp only [Matrix.toSquareBlock_def, Matrix.toBlock_apply, LinearMap.toMatrix_apply]
       rw [hrfix j (by rw [j.2]; exact ha0), b.repr_self, Matrix.one_apply]
       rw [Finsupp.single_apply]
       by_cases h : i = j
       · subst h; simp
-      · rw [ite_eq_right (fun h' => h (Subtype.ext h'.symm)), ite_eq_right h]
+      · rw [if_neg (fun h' => h (Subtype.ext h')), if_neg h]
     rw [this, Matrix.det_one]
   have hblock : (LinearMap.toMatrix b b s).toSquareBlock wt 0 =
       (LinearMap.toMatrix b b (quadReflection Q r)).toSquareBlock wt 0 := by
     ext i j
-    simp only [Matrix.toSquareBlock_def, Matrix.of_apply, LinearMap.toMatrix_apply]
+    simp only [Matrix.toSquareBlock_def, Matrix.toBlock_apply, LinearMap.toMatrix_apply]
     rw [hsr _ (hbV0 j j.2)]
   have h1 : LinearMap.det s = 1 := det_specP x0
   rw [hdets, hblock, ← hdetr, det_quadReflection hQr0] at h1

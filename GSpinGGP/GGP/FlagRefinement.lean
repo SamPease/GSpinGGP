@@ -1072,7 +1072,10 @@ theorem exists_flagSplitting_refining (hQ : IsNondeg Q) {F F₀' : IsotropicFlag
         Subtype.ext (hbTop j').symm
       simp only [LinearMap.comp_apply, Submodule.subtype_apply] at h2
       rw [h3, Basis.coord_apply, Basis.repr_self, Finsupp.single_apply] at h2
-      exact h1.trans h2
+      refine h1.trans (h2.trans ?_)
+      by_cases h : j' = j
+      · subst h; simp
+      · simp [h, Ne.symm h]
     by_cases hwk : blockK j'.1 j'.2 = blockK j.1 j.2
     · rw [← hpair]
       conv_rhs => rw [← sum_wtProj_eq_self (b := b) (wt := wt) v₀]

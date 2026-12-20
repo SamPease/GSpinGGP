@@ -591,7 +591,7 @@ def conjAd (g : Aˣ) : A ≃ₐ[F] A where
   right_inv a := by simp [mul_assoc]
   map_mul' a b := by simp [mul_assoc]
   map_add' a b := by simp [mul_add, add_mul]
-  commutes' r := by simp [← Algebra.commutes r (g : A), mul_assoc]
+  map_smul' r a := by simp [mul_smul_comm, smul_mul_assoc]
 
 @[simp] lemma conjAd_apply (g : Aˣ) (a : A) : conjAd F g a = (g : A) * a * (↑g⁻¹ : A) := rfl
 

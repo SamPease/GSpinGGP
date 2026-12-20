@@ -225,7 +225,7 @@ theorem le_finrank_soCent_one [FiniteDimensional K V] (hQ : IsNondeg Q) :
       LinearMap.smul_apply, key, ZeroMemClass.coe_zero, LinearMap.zero_apply, map_zero, map_sum,
       map_smul, Basis.coord_apply, Basis.repr_self, Finsupp.single_apply, Fin.mk.injEq,
       Nat.add_right_cancel_iff, Fin.val_inj, smul_eq_mul, mul_ite, mul_one, mul_zero] at h
-    rw [Finset.sum_ite_eq'] at h
+    rw [Finset.sum_ite_eq] at h
     simp only [Finset.mem_univ, ite_true] at h
     have h' := mul_eq_zero.1 h
     rcases h' with h' | h'

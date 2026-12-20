@@ -36,7 +36,7 @@ def orthPair (Q : QuadraticForm K V) (U : Submodule K V) (u w : V) : Submodule K
 
 theorem mem_orthPair {Q : QuadraticForm K V} {U : Submodule K V} {u w v : V} :
     v ∈ orthPair Q U u w ↔ v ∈ U ∧ polar Q v u = 0 ∧ polar Q v w = 0 := by
-  simp [orthPair, and_assoc]
+  simp [orthPair, and_assoc, polar_comm Q _ v]
 
 variable {Q : QuadraticForm K V} {U : Submodule K V} {u w : V}
 

@@ -278,7 +278,9 @@ theorem exists_skew_diag (hF : IsHypFrame Q W e f) (a : Fin n → K) :
   let D : V →ₗ[K] V := ∑ j, (a j • ((polarBilin Q).flip (f j)).smulRight (e j) -
     a j • ((polarBilin Q).flip (e j)).smulRight (f j))
   have hD : ∀ v, D v = ∑ j, ((a j * polar Q v (f j)) • e j - (a j * polar Q v (e j)) • f j) :=
-    fun v => by simp [D, LinearMap.sum_apply, smul_smul]
+    fun v => by
+      simp only [D, LinearMap.sum_apply, LinearMap.sub_apply, LinearMap.smul_apply,
+        LinearMap.smulRight_apply, LinearMap.flip_apply, polarBilin_apply_apply, smul_smul]
   refine ⟨D, fun w hw => ?_, fun i => ?_, fun i => ?_, fun u v => ?_⟩
   · rw [hD, zero_smul]
     refine Finset.sum_eq_zero fun j _ => ?_

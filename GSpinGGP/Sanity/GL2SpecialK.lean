@@ -87,6 +87,9 @@ theorem gl2_polar (x y : (𝔾).V) : QuadraticMap.polar (𝔾).QV x y =
 theorem gl2Basis_repr_self (i j : Fin 3) :
     (gl2Basis (F := F)).repr (gl2Basis i) j = if i = j then 1 else 0 := by
   rw [Basis.repr_self, Finsupp.single_apply]
+  by_cases h : i = j
+  · subst h; simp
+  · simp [h, Ne.symm h]
 
 theorem gl2_mem_hypOrth {x : (𝔾).V} :
     x ∈ hypOrth (𝔾).QV (fun _ : Fin 1 => gl2Basis 0) (fun _ : Fin 1 => gl2Basis 2) ↔
