@@ -18,16 +18,16 @@ The argument is the contraction argument of Beuzart-Plessis, Astérisque 418, p.
 by an invariant function preserves strong cuspidality), for the group `G_x`: an element `c` of
 `G_x(F)` contracting `(U ∩ G_x)(F)` gives `c^k (p u) c^{-k} → L` with `L` independent of `u`; a
 closed invariant set containing `p u` (or `p`) contains `L`, and an open invariant set containing
-`L` contains `p` (or `p u`) (`IsClopen.mem_iff_of_tendsto`).
+`L` contains `p` (or `p u`) (`mem_iff_of_tendsto_of_isClopen`).
 
-* `exists_tendsto_conj_whittB`: a contractor of `P_{F_W} × P_{F_V}` in `G = GSpin(W) × GSpin(V)`
-  with no central correction (`exists_tendsto_conj_pow_flagStab` in each factor).
 * `exists_tendsto_conj_txParabolic`: a contractor of `T_x ∩ P_{F_W}` inside `T_x`, built from a
   splitting of the flag `F_W ∩ W''_x` with `P(x)`-stable weight spaces in which `W'_x` has weight
   `0` (`exists_flagSplitting_of_orth_of_mem_flagStab`).
 * `mul_mem_iff_of_isClopen_conj`: the contractor of `G_x = centProd(G'_x × T_x × T_x)` is
   `centProd(c', c₁, c₂)`, with `c'` from `exists_tendsto_conj_whittB` for `G'_x` and `c₁`, `c₂`
-  from `exists_tendsto_conj_txParabolic` for `T_x ∩ P_{F_W}` and `T_x ∩ P_{F''_V}`.
+  from `exists_tendsto_conj_txParabolic` for `T_x ∩ P_{F_W}` and `T_x ∩ P_{F''_V}`
+  (`exists_tendsto_conj_whittB`, in `GGP/Contraction.lean`, contracts `P_{F_W} × P_{F_V}` in
+  `G = GSpin(W) × GSpin(V)` with no central correction).
 -/
 
 noncomputable section
@@ -36,52 +36,9 @@ open CliffordAlgebra Module Filter Topology
 
 namespace GSpinGGP
 
-/-! ## 1. Clopen sets and contractions -/
-
-/-- **Two points with sequences of the same limit**: if `f i ∈ S ↔ a ∈ S` and `g i ∈ S ↔ b ∈ S` for
-all `i`, `f`, `g` tend to the same limit and `S` is open and closed, then `a ∈ S ↔ b ∈ S`. -/
-theorem IsClopen.mem_iff_of_tendsto {X ι : Type*} [TopologicalSpace X] {S : Set X}
-    (hS : IsClopen S) {l : Filter ι} [l.NeBot] {f g : ι → X} {a b L : X}
-    (hf : Tendsto f l (𝓝 L)) (hg : Tendsto g l (𝓝 L)) (hfa : ∀ i, f i ∈ S ↔ a ∈ S)
-    (hgb : ∀ i, g i ∈ S ↔ b ∈ S) : a ∈ S ↔ b ∈ S := by
-  constructor
-  · intro ha
-    have hL : L ∈ S := hS.1.mem_of_tendsto hf (Eventually.of_forall fun i => (hfa i).2 ha)
-    obtain ⟨i, hi⟩ := (hg.eventually (hS.2.mem_nhds hL)).exists
-    exact (hgb i).1 hi
-  · intro hb
-    have hL : L ∈ S := hS.1.mem_of_tendsto hg (Eventually.of_forall fun i => (hgb i).2 hb)
-    obtain ⟨i, hi⟩ := (hf.eventually (hS.2.mem_nhds hL)).exists
-    exact (hfa i).1 hi
-
 namespace GGPData
 
-/-! ## 2. Contraction of `P_{F_W} × P_{F_V}` in `G` -/
-
-section Whitt
-
-variable {F : Type} [NontriviallyNormedField F] [LocalField F]
-
-/-- **A contractor of `P = P_{F_W} × P_{F_V}`**: some `c ∈ G(F)` has, for every `p ∈ P(F)`,
-`c^k (p u) c^{-k} → L` for all `u ∈ U(F)`, with `L` independent of `u`
-(`exists_tendsto_conj_pow_flagStab` in each factor). -/
-theorem exists_tendsto_conj_whittB (d : GGPData F) (FW : IsotropicFlag d.QW)
-    (FV : IsotropicFlag d.QV) :
-    ∃ c : ↥d.G, ∀ p ∈ d.whittB FW FV, ∃ L : ↥d.G, ∀ u ∈ d.whittU FW FV,
-      Tendsto (fun k : ℕ => c ^ k * (p * u) * (c ^ k)⁻¹) atTop (𝓝 L) := by
-  obtain ⟨TW, hTW⟩ := exists_tendsto_conj_pow_flagStab d.nondeg FW
-  obtain ⟨TV, hTV⟩ := exists_tendsto_conj_pow_flagStab d.nondeg_QV FV
-  refine ⟨d.pair (TW, TV), fun p hp => ?_⟩
-  obtain ⟨LW, hW⟩ := hTW _ hp.1
-  obtain ⟨LV, hV⟩ := hTV _ hp.2
-  refine ⟨d.pair (LW, LV), fun u hu => ?_⟩
-  refine ((d.continuous_pair.tendsto _).comp ((hW _ hu.1).prodMk_nhds (hV _ hu.2))).congr
-    fun k => d.G_ext ?_ ?_ <;>
-  simp [d.fst_pair, d.snd_pair]
-
-end Whitt
-
-/-! ## 3. Contraction of the parabolic subgroups of `T_x` -/
+/-! ## 1. Contraction of the parabolic subgroups of `T_x` -/
 
 section TxContraction
 
@@ -170,7 +127,7 @@ theorem exists_tendsto_conj_txParabolic (hx : IsNondeg (d.QW.comp (fixedSub x).s
 
 end TxContraction
 
-/-! ## 4. Saturation in `G_x` -/
+/-! ## 2. Saturation in `G_x` -/
 
 section Saturation
 
@@ -183,7 +140,7 @@ variable {d : GGPData F} {x : ↥(GSpin d.QW)}
 (`centProd_mem_whittB_iff`, `exists_centProd_eq_of_mem_whittU`) and contract with
 `c = centProd(c', c₁, c₂) ∈ G_x(F)`: `c'` from `exists_tendsto_conj_whittB` for `G'_x`, and
 `c₁`, `c₂` contracting `T_x ∩ P_{F_W}`, `T_x ∩ P_{F''_V}` (`exists_tendsto_conj_txParabolic`).  Then
-`c^k (p u) c^{-k}` and `c^k p c^{-k}` have the same limit (`IsClopen.mem_iff_of_tendsto`); BP
+`c^k (p u) c^{-k}` and `c^k p c^{-k}` have the same limit (`mem_iff_of_tendsto_of_isClopen`); BP
 p. 108, for `G_x`. -/
 theorem mul_mem_iff_of_isClopen_conj (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
     (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
@@ -221,22 +178,25 @@ theorem mul_mem_iff_of_isClopen_conj (hx : IsNondeg (d.QW.comp (fixedSub x).subt
   set ψ : ↥(d.restrictFix x hx).G × (↥(d.torusOf x) × ↥(d.torusOf x)) →
       ↥(Subgroup.centralizer {d.diag x}) := fun r => ⟨d.centProd hx r, hcz r⟩
   have hψ : Continuous ψ := (d.continuous_centProd hx).subtype_mk _
-  have hmem : ∀ (k : ℕ) r, ψ (c ^ k * r * (c ^ k)⁻¹) ∈
-      (Subtype.val ⁻¹' Ωx : Set ↥(Subgroup.centralizer {d.diag x})) ↔ d.centProd hx r ∈ Ωx := by
+  set φ : ℕ → ↥(Subgroup.centralizer {d.diag x}) → ↥(Subgroup.centralizer {d.diag x}) :=
+    fun k r => ψ (c ^ k) * r * (ψ (c ^ k))⁻¹
+  have hψφ : ∀ k r, ψ (c ^ k * r * (c ^ k)⁻¹) = φ k (ψ r) := fun k r =>
+    Subtype.ext (by simp [φ, ψ, map_mul, map_inv])
+  have hmem : ∀ (k : ℕ) (r : ↥(Subgroup.centralizer {d.diag x})),
+      φ k r ∈ (Subtype.val ⁻¹' Ωx : Set ↥(Subgroup.centralizer {d.diag x})) ↔ (r : ↥d.G) ∈ Ωx := by
     intro k r
     set g := d.centProd hx (c ^ k)
     have hg : g * d.diag x = d.diag x * g := Subgroup.mem_centralizer_singleton_iff.1 (hcz _)
     have hg' : g⁻¹ * d.diag x = d.diag x * g⁻¹ :=
       Subgroup.mem_centralizer_singleton_iff.1 ((Subgroup.centralizer _).inv_mem (hcz _))
-    change d.centProd hx (c ^ k * r * (c ^ k)⁻¹) ∈ Ωx ↔ _
-    rw [map_mul, map_mul, map_inv]
+    change g * (r : ↥d.G) * g⁻¹ ∈ Ωx ↔ _
     refine ⟨fun h => ?_, hΩi g hg _⟩
     have := hΩi g⁻¹ hg' _ h
-    rwa [show g⁻¹ * (g * d.centProd hx r * g⁻¹) * g⁻¹⁻¹ = d.centProd hx r by group] at this
-  have key := IsClopen.mem_iff_of_tendsto ⟨hΩc, hΩo⟩ (a := ψ (q * w)) (b := ψ (q * 1))
-    ((hψ.tendsto _).comp (hlim w hw1 hw2 hw3))
-    ((hψ.tendsto _).comp (hlim 1 (Subgroup.one_mem _) (Subgroup.one_mem _) (Subgroup.one_mem _)))
-    (fun k => hmem k _) (fun k => hmem k _)
+    rwa [show g⁻¹ * (g * (r : ↥d.G) * g⁻¹) * g⁻¹⁻¹ = r by group] at this
+  have key := mem_iff_of_tendsto_of_isClopen hΩo hΩc hmem (x := ψ (q * w)) (y := ψ (q * 1))
+    (((hψ.tendsto _).comp (hlim w hw1 hw2 hw3)).congr fun k => hψφ k _)
+    (((hψ.tendsto _).comp (hlim 1 (Subgroup.one_mem _) (Subgroup.one_mem _)
+      (Subgroup.one_mem _))).congr fun k => hψφ k _)
   change d.centProd hx (q * w) ∈ Ωx ↔ d.centProd hx (q * 1) ∈ Ωx at key
   rwa [mul_one, map_mul] at key
 
@@ -246,21 +206,20 @@ theorem mul_mem_iff_of_isClopen_conj (hx : IsNondeg (d.QW.comp (fixedSub x).subt
 theorem _root_.GSpinGGP.IsGoodDomain.mul_mem_iff_of_mem_whittU [IsUltrametricDist F]
     (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
     (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
-    {Ωx : Set ↥d.G} (hgood : IsGoodDomain d.G d.lie (d.diag x) Ωx) :
-    ∀ (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV), d.diag x ∈ d.whittB FW FV →
-      ¬ Subgroup.centralizer {d.diag x} ≤ d.whittB FW FV →
-      ∀ p ∈ d.whittB FW FV ⊓ Subgroup.centralizer {d.diag x},
-        ∀ u ∈ d.whittU FW FV ⊓ Subgroup.centralizer {d.diag x}, p * u ∈ Ωx ↔ p ∈ Ωx :=
-  fun _ _ hP _ _ hp _ hu => GGPData.mul_mem_iff_of_isClopen_conj hx hss hgood.isOpen hgood.isClosed
-    hgood.conj_mem hP hp hu
+    {Ωx : Set ↥d.G} (hgood : IsGoodDomain d.G d.lie (d.diag x) Ωx)
+    {FW : IsotropicFlag d.QW} {FV : IsotropicFlag d.QV} (hP : d.diag x ∈ d.whittB FW FV)
+    {p : ↥d.G} (hp : p ∈ d.whittB FW FV ⊓ Subgroup.centralizer {d.diag x})
+    {u : ↥d.G} (hu : u ∈ d.whittU FW FV ⊓ Subgroup.centralizer {d.diag x}) :
+    p * u ∈ Ωx ↔ p ∈ Ωx :=
+  GGPData.mul_mem_iff_of_isClopen_conj hx hss hgood.isOpen hgood.isClosed hgood.conj_mem hP hp hu
 
 end Saturation
 
-/-! ## 5. Strong cuspidality of `1_{Ω_x} · (f' ⊗ f₁ ⊗ f₂)` for good domains -/
+/-! ## 3. Strong cuspidality of `1_{Ω_x} · (f' ⊗ f₁ ⊗ f₂)` for good domains -/
 
 section Corollary
 
-variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
+variable {F : Type} [NontriviallyNormedField F] [LocalField F] [IsUltrametricDist F]
 
 /-- **`1_{Ω_x} · (f' ⊗ f₁ ⊗ f₂)` is strongly cuspidal on `G_x(F)` for every good domain `Ω_x`**
 at `diag x`: `isGxStronglyCuspidal_indicator_prodFn` with its saturation hypothesis supplied by
@@ -278,7 +237,7 @@ theorem isGxStronglyCuspidal_indicator_prodFn_of_isGoodDomain (d : GGPData F)
     (hφc : HasCompactSupport (Ωx.indicator (d.prodFn hx f' f₁ f₂))) :
     d.IsGxStronglyCuspidal x (Ωx.indicator (d.prodFn hx f' f₁ f₂)) :=
   isGxStronglyCuspidal_indicator_prodFn d hx hxss hgood
-    (hgood.mul_mem_iff_of_mem_whittU hx hxss) hχ hf' h₁ h₂ hφc
+    (fun _ _ hP _ _ hp _ hu => hgood.mul_mem_iff_of_mem_whittU hx hxss hP hp hu) hχ hf' h₁ h₂ hφc
 
 end Corollary
 

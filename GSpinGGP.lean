@@ -130,6 +130,7 @@ import GSpinGGP.Foundations.JordanAlgebra
 import GSpinGGP.Foundations.JordanSum
 import GSpinGGP.Foundations.InducedOrbit
 import GSpinGGP.Foundations.NilOrbitConj
+import GSpinGGP.Foundations.SemisimpleAdaptedBasis
 import GSpinGGP.Foundations.SemisimpleRank
 import GSpinGGP.Foundations.SemisimpleSup
 import GSpinGGP.Foundations.CentralizerQuotientCompact
