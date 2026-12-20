@@ -29,8 +29,9 @@ following properties of `Ω`:
 
 For the product domains `Ω_x = centProdSet Ω' Ω''`, `Ω` is invariant under right translation by
 `Z_N(x)(F)`, the unipotent radical of `H_x`, the remaining condition of the Remark of BP p. 66
-(`mul_mem_descentDomainH_centProdSet`).  The unimodularity of `H̄_x̄(F)` is not proved here
-(`exists_isWeilMeasure_HxbSub` takes the right invariance of its Haar measure as a hypothesis).
+(`mul_mem_descentDomainH_centProdSet`).  The unimodularity of `H̄_x̄(F)` and existence of the quotient measure on `H̄_x̄(F)\H̄(F)`
+for every semisimple `x` are proved in `TraceFormula/HDescentUnimod.lean`
+(`isMulRightInvariant_haar_HxbSub`, `exists_isWeilMeasure_HxbSub_haar`).
 -/
 
 noncomputable section

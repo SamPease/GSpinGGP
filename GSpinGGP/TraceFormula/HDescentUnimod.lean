@@ -3,11 +3,16 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.TraceFormula.HDescentQuot
+import GSpinGGP.TraceFormula.TxMeasure
+import GSpinGGP.TraceFormula.GxFactorMeasure
 import GSpinGGP.GGP.DiagCentralizer
+import GSpinGGP.Foundations.ModularCharacter
+import GSpinGGP.Literature.TxUnimodular
 import TauCeti.MeasureTheory.Group.ModularCharacter
+import Mathlib.Topology.Algebra.Group.OpenMapping
 
 /-!
-# Unimodularity of `H̄_x̄(F)`
+# Unimodularity of `H̄_x̄(F)`, `T_x(F)/F^×` and `G_x(F)`
 
 For `x ∈ GSpin(W)(F)` semisimple, `H̄_x̄(F)` (`HxbSub`) is the image in `H̄(F) = H(F)/A_{G,H}(F)`
 of `H_x(F) = Z_H(diag x)(F)`.  By `centralizer_diag_inf_H`,
@@ -22,26 +27,31 @@ continuous homomorphism to `ℝ_{>0}`, so it suffices that it is trivial on the 
   inside `H̄_x̄(F)`.
 * `ι(N'_x)`: the powers of a unipotent element stay in a compact set, and `Δ` is trivial on
   compact subgroups.
-* `diag(T_x)`: `Δ` is trivial on its image when `T_x(F)/A_{G,H}(F)` is compact (for instance
-  for `x ∈ Γ(G,H)`, `IsGammaElt`).
+* `diag(T_x)`: the product map `hxbProd : H'_x(F) × T_x(F) → H̄_x̄(F)` is a continuous open
+  surjective homomorphism (`isSES_hxbProd`) with central kernel (`ker_hxbProd_le_center`), so
+  `TopologicalGroup.IsSES.modularCharacter_eq_of_commute` and `Measure.modularCharacter_prod`
+  give `Δ_{H̄_x̄}(diag t) = Δ_{T_x}(t)` for every `t ∈ T_x(F)` (`modularCharacter_torusToHxb_eq`).
+  Since `T_x(F)` is unimodular (`renard_isMulRightInvariant_haar_torusOf`), `Δ` is trivial on
+  the image of `diag(T_x(F))`.  When `T_x(F)/A_{G,H}(F)` is compact (in particular for
+  `x ∈ Γ(G,H)`), triviality on `diag(T_x(F))` also follows directly without the literature axiom
+  (`modularCharacter_torusToHxb`, `isMulRightInvariant_haar_HxbSub_of_compact`,
+  `isMulRightInvariant_haar_HxbSub_of_isGammaElt`).
 
 Main results:
 
-* `isMulRightInvariant_haar_HxbSub_of_torus`: `H̄_x̄(F)` is unimodular for `x` semisimple as soon
-  as `Δ` is trivial on the image of `diag(T_x(F))`;
-* `isMulRightInvariant_haar_HxbSub`: the same when `T_x(F)/A_{G,H}(F)` is compact (not the
-  elliptic case in general);
-* `isMulRightInvariant_haar_HxbSub_of_isGammaElt`: the case `x ∈ Γ(G,H)`;
-* `exists_isWeilMeasure_HxbSub_haar`: the quotient measure on `H̄_x̄(F)\H̄(F)` for the Haar
-  measure of `H̄_x̄(F)`.
-
-For `diag x` elliptic (the case of Thesis Prop 12.3.1) `T_x(F)/A_{G,H}(F)` need not be compact:
-`T_x` is the centralizer of `x` in `GSpin(W''_x)`, a connected reductive group with anisotropic
-centre modulo `A_{G,H}` but possibly non-compact derived group. Examples: `P(x) = −1` on a split
-4-dimensional `W''_x`, where `T_x ⊇ GSpin(W''_x)`; or a unitary factor `U(1,1)` of
-`Z_{SO(W''_x)}(P(x))`. The descent therefore uses `isMulRightInvariant_haar_HxbSub_of_torus`, and
-the triviality of `Δ` on `diag(T_x(F))` in that generality (`T_x(F)` is unimodular as the `F`-points
-of a reductive group) is not proved here.
+* `modularCharacter_torusToHxb_eq`: `Δ_{H̄_x̄}(diag t) = Δ_{T_x}(t)` for every semisimple `x` and
+  `t ∈ T_x(F)` (axiom-free);
+* `isMulRightInvariant_haar_HxbSub_of_torus`, `isMulRightInvariant_haar_HxbSub_of_torusOf`,
+  `isMulRightInvariant_haar_HxbSub_of_compact`, `isMulRightInvariant_haar_HxbSub_of_isGammaElt`:
+  axiom-free reductions and the compact-quotient / `Γ(G,H)` cases;
+* `isMulRightInvariant_haar_HxbSub`, `exists_isWeilMeasure_HxbSub_haar`: `H̄_x̄(F)` is unimodular
+  and the quotient measure on `H̄_x̄(F)\H̄(F)` exists for every semisimple `x` (via
+  `renard_isMulRightInvariant_haar_torusOf`);
+* `isMulRightInvariant_haar_torusQuot_torusOf`, `isMulRightInvariant_txQuotMeasure`:
+  unimodularity of `T_x(F)/F^×` and right invariance of `txQuotMeasure` for every semisimple `x`;
+* `isMulRightInvariant_haar_centralizer_diag`, `isMulRightInvariant_gxFactorMeasure`:
+  unimodularity of `G_x(F) = Z_G(diag x)(F)` and right invariance of `gxFactorMeasure` for every
+  semisimple `x`.
 -/
 
 noncomputable section
@@ -56,10 +66,6 @@ attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativ
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 variable {d : GGPData F} {x : ↥(GSpin d.QW)}
-
-/-- `H̄_x̄(F)` is locally compact (`locallyCompactSpace_HxbSub`). -/
-instance instLocallyCompactSpaceHxbSub : LocallyCompactSpace ↥(d.HxbSub x) :=
-  locallyCompactSpace_HxbSub
 
 /-- `H_x(F) → H̄_x̄(F)`, the restriction of `H(F) → H(F)/A_{G,H}(F)`. -/
 def toHxb (d : GGPData F) (x : ↥(GSpin d.QW)) : ↥(d.HxSub x) →* ↥(d.HxbSub x) :=
@@ -325,32 +331,268 @@ theorem isMulRightInvariant_haar_HxbSub_of_torus
     exact map_mul_right_haar_eq_self_of_modularCharacter_eq_one
       (modularCharacter_toHxb_eq_one hss hT h)⟩
 
-/-- **`H̄_x̄(F)` is unimodular** for `x` semisimple with `T_x(F)/A_{G,H}(F)` compact (the image of
-`diag(T_x(F))` in `H̄_x̄(F)` is then compact, `modularCharacter_torusToHxb`). -/
-theorem isMulRightInvariant_haar_HxbSub
+/-- **`H̄_x̄(F)` is unimodular** for `x` semisimple with `T_x(F)/A_{G,H}(F)` compact (axiom-free:
+the image of `diag(T_x(F))` in `H̄_x̄(F)` is then compact, `modularCharacter_torusToHxb`). -/
+theorem isMulRightInvariant_haar_HxbSub_of_compact
     (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
     [CompactSpace (d.TorusQuot (d.torusOf x))] :
     (Measure.haar : Measure ↥(d.HxbSub x)).IsMulRightInvariant :=
   isMulRightInvariant_haar_HxbSub_of_torus hss modularCharacter_torusToHxb
 
-/-- **`H̄_x̄(F)` is unimodular for `x ∈ Γ(G,H)`** (`IsGammaElt`: `x` semisimple and
-`T_x(F)/A_{G,H}(F)` compact). -/
+/-- **`H̄_x̄(F)` is unimodular for `x ∈ Γ(G,H)`** (axiom-free, via `IsGammaElt`: `x` semisimple
+and `T_x(F)/A_{G,H}(F)` compact). -/
 theorem isMulRightInvariant_haar_HxbSub_of_isGammaElt (hx : d.IsGammaElt x) :
     (Measure.haar : Measure ↥(d.HxbSub x)).IsMulRightInvariant :=
   have := hx.2.2
-  isMulRightInvariant_haar_HxbSub hx.1
+  isMulRightInvariant_haar_HxbSub_of_compact hx.1
+
+/-! ### Modular character on `diag(T_x(F))` via the product map (axiom-free) -/
+
+/-- `ι : H'_x(F) → H_x(F)`. -/
+def fixHToHx (d : GGPData F) {x : ↥(GSpin d.QW)}
+    (hxn : IsNondeg (d.QW.comp (fixedSub x).subtype)) :
+    ↥(d.restrictFix x hxn).H →* ↥(d.HxSub x) where
+  toFun h' := ⟨⟨d.fixEmbed hxn h', d.fixEmbed_H hxn h'.property⟩,
+    mem_HxSub_iff.mpr (d.fixEmbed_commute_diag hxn h').eq⟩
+  map_one' := Subtype.ext (Subtype.ext (map_one _))
+  map_mul' _ _ := Subtype.ext (Subtype.ext (map_mul _ _ _))
+
+theorem commute_fixHToHx_torusToHx (d : GGPData F) {x : ↥(GSpin d.QW)}
+    (hxn : IsNondeg (d.QW.comp (fixedSub x).subtype))
+    (h' : ↥(d.restrictFix x hxn).H) (t : ↥(d.torusOf x)) :
+    Commute (d.fixHToHx hxn h') (d.torusToHx x t) :=
+  Subtype.ext (Subtype.ext (d.commute_fixEmbed_pair_incl hxn h' t.property t.property).eq)
+
+/-- The product homomorphism `H'_x(F) × T_x(F) → H_x(F)`, `(h', t) ↦ ι(h') · diag(t)`. -/
+def hxProd (d : GGPData F) {x : ↥(GSpin d.QW)}
+    (hxn : IsNondeg (d.QW.comp (fixedSub x).subtype)) :
+    ↥(d.restrictFix x hxn).H × ↥(d.torusOf x) →* ↥(d.HxSub x) :=
+  (d.fixHToHx hxn).noncommCoprod (d.torusToHx x) (d.commute_fixHToHx_torusToHx hxn)
+
+/-- The product homomorphism `H'_x(F) × T_x(F) → H̄_x̄(F)`, `(h', t) ↦ [ι(h') · diag(t)]`. -/
+def hxbProd (d : GGPData F) {x : ↥(GSpin d.QW)}
+    (hxn : IsNondeg (d.QW.comp (fixedSub x).subtype)) :
+    ↥(d.restrictFix x hxn).H × ↥(d.torusOf x) →* ↥(d.HxbSub x) :=
+  (d.toHxb x).comp (d.hxProd hxn)
+
+@[simp] theorem hxbProd_one_left (hxn : IsNondeg (d.QW.comp (fixedSub x).subtype))
+    (t : ↥(d.torusOf x)) : d.hxbProd hxn (1, t) = d.torusToHxb x t := by
+  simp [hxbProd, hxProd, MonoidHom.noncommCoprod_apply, torusToHxb]
+
+theorem continuous_hxbProd (hxn : IsNondeg (d.QW.comp (fixedSub x).subtype)) :
+    Continuous (d.hxbProd hxn) := by
+  refine continuous_toHxb.comp (Continuous.mul ?_ ?_)
+  · exact ((d.continuous_fixEmbed hxn).comp (continuous_subtypeVal.comp _root_.continuous_fst)
+      |>.subtype_mk _).subtype_mk _
+  · exact (((continuous_diag d).comp (continuous_subtypeVal.comp _root_.continuous_snd)).subtype_mk
+      _).subtype_mk _
+
+theorem surjective_hxProd (hxn : IsNondeg (d.QW.comp (fixedSub x).subtype))
+    (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) :
+    Function.Surjective (d.hxProd hxn) := by
+  intro h
+  have hg : ((h : ↥d.H) : ↥d.G) ∈ Subgroup.centralizer {d.diag x} ⊓ d.H :=
+    ⟨Subgroup.mem_centralizer_singleton_iff.mpr (mem_HxSub_iff.mp h.property), (h : ↥d.H).property⟩
+  rw [d.centralizer_diag_inf_H hxn hss] at hg
+  have hle : (d.restrictFix x hxn).H.map (d.fixEmbed hxn) ⊔ (d.torusOf x).map d.diag ≤
+      ((d.hxProd hxn).range.map (d.HxSub x).subtype).map d.H.subtype := by
+    refine sup_le ?_ ?_
+    · rintro _ ⟨h', hh', rfl⟩
+      exact ⟨d.fixHToHx hxn ⟨h', hh'⟩, ⟨d.fixHToHx hxn ⟨h', hh'⟩,
+        ⟨(⟨h', hh'⟩, 1), by simp [hxProd]⟩, rfl⟩, rfl⟩
+    · rintro _ ⟨t, ht, rfl⟩
+      exact ⟨d.torusToHx x ⟨t, ht⟩, ⟨d.torusToHx x ⟨t, ht⟩,
+        ⟨(1, ⟨t, ht⟩), by simp [hxProd]⟩, rfl⟩, rfl⟩
+  obtain ⟨_, ⟨h₁, ⟨p, hp⟩, rfl⟩, he⟩ := hle hg
+  exact ⟨p, hp.trans (Subtype.ext (Subtype.ext he))⟩
+
+theorem surjective_hxbProd (hxn : IsNondeg (d.QW.comp (fixedSub x).subtype))
+    (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) :
+    Function.Surjective (d.hxbProd hxn) :=
+  toHxb_surjective.comp (surjective_hxProd hxn hss)
+
+theorem isOpenMap_hxbProd (hxn : IsNondeg (d.QW.comp (fixedSub x).subtype))
+    (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) :
+    IsOpenMap (d.hxbProd hxn) := by
+  have : LocallyCompactSpace ↥(d.restrictFix x hxn).H :=
+    (d.restrictFix x hxn).isClosed_H_in_G.locallyCompactSpace
+  have : SecondCountableTopology ↥(d.restrictFix x hxn).H :=
+    TopologicalSpace.Subtype.secondCountableTopology _
+  exact (d.hxbProd hxn).isOpenMap_of_sigmaCompact (surjective_hxbProd hxn hss)
+    (continuous_hxbProd hxn)
+
+/-- `hxbProd` exhibits `H̄_x̄(F)` as a topological group quotient of `H'_x(F) × T_x(F)`. -/
+theorem isSES_hxbProd (hxn : IsNondeg (d.QW.comp (fixedSub x).subtype))
+    (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) :
+    TopologicalGroup.IsSES (d.hxbProd hxn).ker.subtype (d.hxbProd hxn) :=
+  TopologicalGroup.IsSES.ofIsOpenQuotientMap
+    ⟨surjective_hxbProd hxn hss, continuous_hxbProd hxn, isOpenMap_hxbProd hxn hss⟩
+    _ (by
+      have h := (isClosed_singleton (x := (1 : ↥(d.HxbSub x)))).preimage (continuous_hxbProd hxn)
+      simpa [MonoidHom.coe_ker] using h)
+    fun _ => Iff.rfl
+
+/-- The kernel of `hxbProd` is central in `H'_x(F) × T_x(F)` (every element has `H'_x`-coordinate
+a scalar pair and `T_x`-coordinate a scalar, via `centProd_eq_one_iff`). -/
+theorem ker_hxbProd_le_center (hxn : IsNondeg (d.QW.comp (fixedSub x).subtype)) :
+    (d.hxbProd hxn).ker ≤ Subgroup.center (↥(d.restrictFix x hxn).H × ↥(d.torusOf x)) := by
+  rintro ⟨h', t⟩ hk
+  rw [MonoidHom.mem_ker] at hk
+  have hmk : QuotientGroup.mk (d.hxProd hxn (h', t) : ↥d.H) = (1 : d.HmodAGH) :=
+    congrArg Subtype.val hk
+  have hmem : (d.hxProd hxn (h', t) : ↥d.H) ∈ d.AGHinH :=
+    (QuotientGroup.eq_one_iff _).mp hmk
+  obtain ⟨c, hc⟩ := exists_eq_diag_scalar_of_mem_AGH (Subgroup.mem_subgroupOf.mp hmem)
+  have hcp : d.centProd hxn ((h' : ↥(d.restrictFix x hxn).G),
+      (t * d.txScalar x c⁻¹, t * d.txScalar x c⁻¹)) = 1 := by
+    have hmul : d.fixEmbed hxn (h' : ↥(d.restrictFix x hxn).G) *
+        d.diag (t : ↥(GSpin d.QW)) = d.diag (scalarGSpin d.QW c) := hc
+    rw [centProd_apply]
+    change d.fixEmbed hxn (h' : ↥(d.restrictFix x hxn).G) *
+        d.diag ((t : ↥(GSpin d.QW)) * scalarGSpin d.QW c⁻¹) = 1
+    rw [map_mul, ← mul_assoc, hmul, ← map_mul, ← map_mul, mul_inv_cancel, map_one, map_one]
+  obtain ⟨c₁, c₂, hh', ht, -⟩ := (d.centProd_eq_one_iff hxn _ _).mp hcp
+  have ht' : (t : ↥(GSpin d.QW)) = scalarGSpin d.QW (c₁⁻¹ * c) := by
+    change (t : ↥(GSpin d.QW)) * scalarGSpin d.QW c⁻¹ = scalarGSpin d.QW c₁⁻¹ at ht
+    calc (t : ↥(GSpin d.QW))
+        = (t : ↥(GSpin d.QW)) * scalarGSpin d.QW c⁻¹ * scalarGSpin d.QW c := by
+            rw [mul_assoc, ← map_mul, inv_mul_cancel, map_one, mul_one]
+      _ = scalarGSpin d.QW (c₁⁻¹ * c) := by rw [ht, map_mul]
+  rw [Subgroup.mem_center_iff]
+  rintro ⟨a', s⟩
+  refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)
+  · change (a' : ↥(d.restrictFix x hxn).G) * (h' : ↥(d.restrictFix x hxn).G) =
+      (h' : ↥(d.restrictFix x hxn).G) * (a' : ↥(d.restrictFix x hxn).G)
+    rw [hh']
+    exact Subtype.ext (Units.ext ((d.restrictFix x hxn).scalarPair_commute c₁ c₂ _).symm)
+  · change (s : ↥(GSpin d.QW)) * (t : ↥(GSpin d.QW)) =
+      (t : ↥(GSpin d.QW)) * (s : ↥(GSpin d.QW))
+    rw [ht']
+    exact (scalarGSpin_commute d.QW (c₁⁻¹ * c) (s : ↥(GSpin d.QW))).symm.eq
+
+/-- **`Δ_{H̄_x̄}(diag t) = Δ_{T_x}(t)` for every semisimple `x` and `t ∈ T_x(F)`** (axiom-free):
+`hxbProd : H'_x(F) × T_x(F) → H̄_x̄(F)` is a short exact sequence with central kernel
+(`isSES_hxbProd`, `ker_hxbProd_le_center`), so `modularCharacter_eq_of_commute` and
+`modularCharacter_prod` identify the modular character on `(1, t)` with that of `T_x(F)`. -/
+theorem modularCharacter_torusToHxb_eq
+    (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+    (t : ↥(d.torusOf x)) :
+    Measure.modularCharacter (d.torusToHxb x t) = Measure.modularCharacter t := by
+  set hxn := isNondeg_fixedSub_of_isSS d.nondeg x hss
+  have hLC : LocallyCompactSpace ↥(d.restrictFix x hxn).H :=
+    (d.restrictFix x hxn).isClosed_H_in_G.locallyCompactSpace
+  have hT2 : T2Space ↥(d.restrictFix x hxn).H := inferInstance
+  have heq := (d.isSES_hxbProd hxn hss).modularCharacter_eq_of_commute (b := (1, t)) fun k =>
+    (Subgroup.mem_center_iff.mp (d.ker_hxbProd_le_center hxn k.property) (1, t)).symm
+  rw [hxbProd_one_left] at heq
+  rw [← heq, Measure.modularCharacter_prod, map_one, one_mul]
+
+/-- **`H̄_x̄(F)` is unimodular** for `x` semisimple as soon as `T_x(F)` is unimodular
+(axiom-free, combining `isMulRightInvariant_haar_HxbSub_of_torus` and
+`modularCharacter_torusToHxb_eq`). -/
+theorem isMulRightInvariant_haar_HxbSub_of_torusOf
+    (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+    [(Measure.haar : Measure ↥(d.torusOf x)).IsMulRightInvariant] :
+    (Measure.haar : Measure ↥(d.HxbSub x)).IsMulRightInvariant :=
+  isMulRightInvariant_haar_HxbSub_of_torus hss fun t => by
+    rw [modularCharacter_torusToHxb_eq hss t]
+    exact Measure.modularCharacter_eq_one_of_isMulRightInvariant
+      (Measure.haar : Measure ↥(d.torusOf x)) t
+
+/-! ### Unconditional unimodularity for every semisimple `x` -/
+
+/-- **`Δ_{H̄_x̄}(diag t) = 1` for every semisimple `x` and `t ∈ T_x(F)`** (via
+`renard_isMulRightInvariant_haar_torusOf` and `modularCharacter_torusToHxb_eq`). -/
+theorem modularCharacter_torusToHxb_of_isSS
+    (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+    (t : ↥(d.torusOf x)) :
+    Measure.modularCharacter (d.torusToHxb x t) = 1 := by
+  have := renard_isMulRightInvariant_haar_torusOf d x hss
+  rw [modularCharacter_torusToHxb_eq hss t]
+  exact Measure.modularCharacter_eq_one_of_isMulRightInvariant
+    (Measure.haar : Measure ↥(d.torusOf x)) t
+
+/-- **`H̄_x̄(F)` is unimodular** for every semisimple `x`
+(via `isMulRightInvariant_haar_HxbSub_of_torusOf` and `renard_isMulRightInvariant_haar_torusOf`). -/
+theorem isMulRightInvariant_haar_HxbSub
+    (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) :
+    (Measure.haar : Measure ↥(d.HxbSub x)).IsMulRightInvariant :=
+  have := renard_isMulRightInvariant_haar_torusOf d x hss
+  isMulRightInvariant_haar_HxbSub_of_torusOf hss
 
 /-- **The quotient measure on `H̄_x̄(F)\H̄(F)`** for the Haar measures of `H̄(F)` and `H̄_x̄(F)`,
-for `x` semisimple with `Δ` trivial on the image of `diag(T_x(F))`, e.g. `T_x(F)/A_{G,H}(F)`
-compact (`modularCharacter_torusToHxb`). -/
+for every semisimple `x`. -/
 theorem exists_isWeilMeasure_HxbSub_haar
-    (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
-    (hT : ∀ t, Measure.modularCharacter (d.torusToHxb x t) = 1) :
+    (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) :
     ∃ m : Measure (CosetSpace (d.HxbSub x).subtype),
       IsWeilMeasure (d.HxbSub x).subtype (Measure.haar : Measure d.HmodAGH)
         (Measure.haar : Measure ↥(d.HxbSub x)) m := by
-  have := isMulRightInvariant_haar_HxbSub_of_torus hss hT
+  have := isMulRightInvariant_haar_HxbSub hss
   exact exists_isWeilMeasure_HxbSub Measure.haar
+
+/-- **`T_x(F)/F^×` is unimodular** for every semisimple `x`: quotient of the unimodular group
+`T_x(F)` (`renard_isMulRightInvariant_haar_torusOf`) by the closed central subgroup `F^×`
+(`isMulRightInvariant_haar_quotient_of_le_center`). -/
+theorem isMulRightInvariant_haar_torusQuot_torusOf
+    (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) :
+    (Measure.haar : Measure (d.TorusQuot (d.torusOf x))).IsMulRightInvariant := by
+  have := renard_isMulRightInvariant_haar_torusOf d x hss
+  refine isMulRightInvariant_haar_quotient_of_le_center (d.scalarsIn (d.torusOf x))
+    (d.isClosed_scalarsIn_torusOf x) ?_
+  intro s hs
+  obtain ⟨c, hc⟩ := Subgroup.mem_subgroupOf.mp hs
+  rw [Subgroup.mem_center_iff]
+  intro t
+  refine Subtype.ext ?_
+  change (t : ↥(GSpin d.QW)) * (s : ↥(GSpin d.QW)) = (s : ↥(GSpin d.QW)) * (t : ↥(GSpin d.QW))
+  rw [← hc]
+  exact (scalarGSpin_commute d.QW c (t : ↥(GSpin d.QW))).symm.eq
+
+/-- **`txQuotMeasure` on `T_x(F)/F^×` is right invariant** for every semisimple `x`. -/
+theorem isMulRightInvariant_txQuotMeasure
+    (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) :
+    (d.txQuotMeasure x).IsMulRightInvariant := by
+  have := isMulRightInvariant_haar_torusQuot_torusOf hss
+  exact isMulRightInvariant_of_haar (d.txQuotMeasure x)
+
+/-- The kernel of `centProd` is central in `G'_x(F) × T_x(F) × T_x(F)`. -/
+theorem kerCentProd_le_center (hx : IsNondeg (d.QW.comp (fixedSub x).subtype)) :
+    d.kerCentProd hx ≤ Subgroup.center (d.CentProdDom hx) := by
+  intro k hk
+  obtain ⟨c, rfl⟩ := exists_eq_centProdKer hx hk
+  rw [Subgroup.mem_center_iff]
+  rintro ⟨g', t₁, t₂⟩
+  refine Prod.ext ?_ (Prod.ext (Subtype.ext ?_) (Subtype.ext ?_))
+  · exact Subtype.ext (Units.ext ((d.restrictFix x hx).scalarPair_commute c.1 c.2 _).symm)
+  · exact (scalarGSpin_commute d.QW c.1⁻¹ (t₁ : ↥(GSpin d.QW))).symm.eq
+  · exact (scalarGSpin_commute d.QW c.2⁻¹ (t₂ : ↥(GSpin d.QW))).symm.eq
+
+/-- **`G_x(F) = Z_G(diag x)(F)` is unimodular** for every semisimple `x`: `centProdCent` exhibits
+`G_x(F)` as the quotient of the unimodular group `G'_x(F) × T_x(F) × T_x(F)` by a closed central
+subgroup (`isSES_centProdCent`, `kerCentProd_le_center`). -/
+theorem isMulRightInvariant_haar_centralizer_diag
+    (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) :
+    (Measure.haar : Measure ↥(Subgroup.centralizer {d.diag x})).IsMulRightInvariant := by
+  set hx := isNondeg_fixedSub_of_isSS d.nondeg x hss
+  have := renard_isMulRightInvariant_haar_torusOf d x hss
+  refine Measure.isMulRightInvariant_haar_of_modularCharacter_eq_one fun z => ?_
+  obtain ⟨p, rfl⟩ := d.surjective_centProdCent hx hss z
+  have heq := (d.isSES_centProdCent hx hss).modularCharacter_eq_of_commute (b := p) fun k =>
+    (Subgroup.mem_center_iff.mp (d.kerCentProd_le_center hx k.property) p).symm
+  rw [← heq, Measure.modularCharacter_prod, Measure.modularCharacter_prod,
+    (d.restrictFix x hx).modularCharacter_G p.1,
+    Measure.modularCharacter_eq_one_of_isMulRightInvariant
+      (Measure.haar : Measure ↥(d.torusOf x)) p.2.1,
+    Measure.modularCharacter_eq_one_of_isMulRightInvariant
+      (Measure.haar : Measure ↥(d.torusOf x)) p.2.2,
+    one_mul, one_mul]
+
+/-- **`gxFactorMeasure` on `G_x(F)` is right invariant** for every semisimple `x`. -/
+theorem isMulRightInvariant_gxFactorMeasure (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
+    (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) :
+    (d.gxFactorMeasure hx hss).IsMulRightInvariant := by
+  have := isMulRightInvariant_haar_centralizer_diag hss
+  exact isMulRightInvariant_of_haar (d.gxFactorMeasure hx hss)
 
 end GGPData
 
