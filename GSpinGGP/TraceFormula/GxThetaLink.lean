@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.TraceFormula.GxThetaBP
 import GSpinGGP.TraceFormula.GxThetaRead
+import GSpinGGP.TraceFormula.GxParabolic
 
 /-!
 # Extending a Levi datum of `G'_x` to `G`, and `K_x` from a special compact subgroup of `G'_x`
@@ -28,11 +29,14 @@ in a special maximal compact subgroup (`GxIwasawaK.IsSpecialVia`)
   `F^×`), and `V''_x ≅ W''_x` (`rangeOrthFixIsoVEquiv`).
 * `fixEmbed(L'.M) ⊆ L.M`, `T_x × T_x ⊆ L.M` (the torus fixes `W'_x` pointwise) and
   `fixEmbed(A_{M'}) ⊆ A_M` (`fixEmbed_mem_AMF_extendFix`).
-* `L.M = M(y)` (`isMx_extendFix`) when `L'.M = M'(g')`, the `sᵢ` are elliptic regular in
-  `T_x`, `y` is regular in `G`, and `G_y(F)` is the image of the factor centralizers.
+* Every `P ∈ 𝒫(L.M)` contains `fixEmbed(P')` for the parabolic `P' ∈ 𝒫(L'.M)` of the flags
+  `F_W ∩ W'_x`, `F_V ∩ V'_x` (`exists_mem_parabolics_map_fixEmbed_le`, `isLevi_gxFlag`).
+* `G_y(F)` is the image of the factor centralizers when `y` is regular in `G`
+  (`exists_centProd_eq_of_mem_centG`), so `L.M = M(y)` (`isMx_extendFix`) when `L'.M = M'(g')`
+  and the `sᵢ` are elliptic regular in `T_x`.
 * `K_x = fixEmbed(K')` (`gxIwasawaKOfFix`) satisfies the Iwasawa decomposition on `G_x(F)` for
-  the parabolics of `L.M` once each of them contains the image of a parabolic of `G'_x` with Levi
-  `L'.M` (`hpar`); it is admissible in the sense of `GxIwasawaK.IsSpecialVia` by construction.
+  the parabolics of `L.M`; it is admissible in the sense of `GxIwasawaK.IsSpecialVia` by
+  construction.
 
 ## Main definitions and results
 
@@ -40,6 +44,9 @@ in a special maximal compact subgroup (`GxIwasawaK.IsSpecialVia`)
 * `GGPData.not_isHypPlane_rangeOrth_fixIsoW`, `GGPData.not_isHypPlane_rangeOrth_fixIsoV`: `W''_x`,
   `V''_x` are not hyperbolic planes when `T_x(F)` has an elliptic regular element.
 * `GGPData.extendFix`: the extended reduced Levi datum.
+* `GGPData.isLevi_gxFlag`, `GGPData.exists_mem_parabolics_map_fixEmbed_le`: the parabolic
+  subgroups of `G` with Levi component `L.M` and those of `G'_x` with Levi component `L'.M`.
+* `GGPData.exists_centProd_eq_of_mem_centG`: the centralizer of a regular point of `G_x`.
 * `GGPData.gxIwasawaKOfFix`, `GGPData.isSpecialVia_gxIwasawaKOfFix`: `K_x = fixEmbed(K')`.
 * `GGPData.isMx_extendFix`: `L.M = M(y)` at `y = centProd (g', s₁, s₂)`.
 * `GGPData.isMx_extendFix_thetaPres`, `GGPData.isSpecialVia_gxIwasawaKOfFix_thetaPres`: both, for
@@ -193,6 +200,23 @@ theorem map_mem_flagLevi_extBasis {g : GSpin Q₁} (hg : g ∈ flagLevi (Q := Q�
       rw [polar_eq_two_mul_bform]
       exact mul_eq_zero_of_right _ (bform_map_orthogonal_range j ⊤ _ ⟨v, trivial, rfl⟩ _ hu)]
     exact isHomog_basis_self _ _ _
+
+omit [Fintype ι] in
+/-- **Converse of `map_mem_flagLevi_extBasis`**: `GSpin.map j g ∈ M(j(b) ∪ b^⊥, wt ∪ 0)` gives
+`g ∈ M(b, wt)`, reading the coordinates of `P(GSpin.map j g) (j (b i)) = j (P(g) (b i))` on the
+`j(b)` part. -/
+theorem mem_flagLevi_of_map_mem_flagLevi_extBasis {g : GSpin Q₁}
+    (hg : GSpin.map j hj g ∈ flagLevi (Q := Q₂) (extBasis j hj b) (Sum.elim wt 0)) :
+    g ∈ flagLevi (Q := Q₁) b wt := by
+  refine mem_flagLevi_iff.2 fun i k hk => ?_
+  have := mem_flagLevi_iff.1 hg (Sum.inl i) (Sum.inl k) hk
+  rwa [extBasis_inl, specP_map_apply, extBasis_repr_map_inl] at this
+
+omit [Fintype ι] in
+theorem map_mem_flagLevi_extBasis_iff {g : GSpin Q₁} :
+    GSpin.map j hj g ∈ flagLevi (Q := Q₂) (extBasis j hj b) (Sum.elim wt 0) ↔
+      g ∈ flagLevi (Q := Q₁) b wt :=
+  ⟨mem_flagLevi_of_map_mem_flagLevi_extBasis j hj b, map_mem_flagLevi_extBasis j hj b⟩
 
 omit [Fintype ι] in
 /-- **An element fixing `j(V₁)` pointwise lies in the extended Levi subgroup**: it preserves
@@ -574,6 +598,17 @@ theorem fixEmbed_mem_extendFix_M {g' : ↥(d.restrictFix x hx).G} (hg' : g' ∈ 
   · rw [snd_fixEmbed]
     exact map_mem_flagLevi_extBasis _ _ _ hg'.2
 
+/-- **`fixEmbed g' ∈ L.M` iff `g' ∈ L'.M`.** -/
+theorem fixEmbed_mem_extendFix_M_iff {g' : ↥(d.restrictFix x hx).G} :
+    d.fixEmbed hx g' ∈ (d.extendFix hx L' rW rV).M ↔ g' ∈ L'.M := by
+  refine ⟨fun h => ⟨Subgroup.mem_comap.2 ?_, Subgroup.mem_comap.2 ?_⟩, fixEmbed_mem_extendFix_M⟩
+  · have := Subgroup.mem_comap.1 h.1
+    rw [fst_fixEmbed] at this
+    exact mem_flagLevi_of_map_mem_flagLevi_extBasis _ _ _ this
+  · have := Subgroup.mem_comap.1 h.2
+    rw [snd_fixEmbed] at this
+    exact mem_flagLevi_of_map_mem_flagLevi_extBasis _ _ _ this
+
 theorem map_fixEmbed_le_extendFix_M : L'.M.map (d.fixEmbed hx) ≤ (d.extendFix hx L' rW rV).M := by
   rintro _ ⟨g', hg', rfl⟩
   exact fixEmbed_mem_extendFix_M hg'
@@ -611,7 +646,140 @@ theorem fixEmbed_mem_AMF_extendFix {L' : (d.restrictFix x hx).ReducedLeviDatum}
 
 end Extend
 
-/-! ## 4. `K_x = fixEmbed(K')` -/
+/-! ## 4. The parabolic subgroups with Levi component `L.M` come from `G'_x` -/
+
+section Parabolics
+
+variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
+variable {d : GGPData F} {x : ↥(GSpin d.QW)} {hx : IsNondeg (d.QW.comp (fixedSub x).subtype)}
+variable {L' : (d.restrictFix x hx).FlagLeviDatum}
+  {rW : ¬ IsHypPlane (d.QW.comp (wtSpan (d.extBW hx L') (Sum.elim L'.wtW 0) 0).subtype)}
+  {rV : ¬ IsHypPlane (d.QV.comp (wtSpan (d.extBV hx L') (Sum.elim L'.wtV 0) 0).subtype)}
+
+/-- **`diag x ∈ L.M`** (`x ∈ T_x`). -/
+theorem diag_mem_extendFix_M : d.diag x ∈ (d.extendFix hx L' rW rV).M :=
+  pair_incl_mem_extendFix_M (d.self_mem_torusOf x) (d.self_mem_torusOf x)
+
+theorem fixEmbed_eq_centProd (g' : ↥(d.restrictFix x hx).G) :
+    d.fixEmbed hx g' = d.centProd hx (g', 1) := by
+  rw [centProd_apply]
+  simp [← Prod.one_eq_mk]
+
+variable (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+
+include hxss in
+/-- **The Levi decomposition of `P' = P_{F'_W} × P_{F'_V}` with Levi `L'.M`**, for `P = P_{F_W} ×
+P_{F_V}` with Levi `L.M` and `F'_W = F_W ∩ W'_x`, `F'_V = F_V ∩ V'_x` (`gxFlagW'`, `gxFlagV'`):
+for `p' ∈ P'`, `fixEmbed p' ∈ P` (`centProd_mem_whittB_iff`) is `m u` with `m ∈ L.M`, `u ∈ U`;
+`diag x ∈ L.M` and the uniqueness of the decomposition (`L.M ∩ U = 1`) give that `m` and `u`
+commute with `diag x`, so `m = centProd (m', t)` with `m' ∈ L'.M` (`fixEmbed_mem_extendFix_M_iff`)
+and `u = centProd (u', s)` with `u' ∈ U'` (`exists_centProd_eq_of_mem_whittU`); the kernel of
+`centProd` gives `p' = c m' u'` with `c` a central scalar. -/
+theorem exists_mul_of_mem_whittB_gxFlag {FW : IsotropicFlag d.QW} {FV : IsotropicFlag d.QV}
+    (hL : d.IsLevi FW FV (d.extendFix hx L' rW rV).M) {p : ↥(d.restrictFix x hx).G}
+    (hp : p ∈ (d.restrictFix x hx).whittB (d.gxFlagW' hx FW) (d.gxFlagV' hx FV)) :
+    ∃ m ∈ L'.M, ∃ u ∈ (d.restrictFix x hx).whittU (d.gxFlagW' hx FW) (d.gxFlagV' hx FV),
+      p = m * u := by
+  set M := (d.extendFix hx L' rW rV).M
+  set U := d.whittU FW FV
+  set δ := d.diag x
+  have hδ : δ ∈ M := diag_mem_extendFix_M
+  have hP : δ ∈ d.whittB FW FV := hL.le hδ
+  have hpP : d.fixEmbed hx p ∈ d.whittB FW FV := by
+    rw [fixEmbed_eq_centProd]
+    exact (centProd_mem_whittB_iff hxss hP (p, 1)).2 ⟨hp, one_mem _, one_mem _⟩
+  obtain ⟨m, hm, u, hu, he⟩ := hL.exists_mul hpP
+  have hpδ : δ * d.fixEmbed hx p * δ⁻¹ = d.fixEmbed hx p := by
+    rw [(d.fixEmbed_commute_diag hx p).symm.eq, mul_inv_cancel_right]
+  have hu₂ : δ * u * δ⁻¹ ∈ U :=
+    (Subgroup.normal_subgroupOf_iff (d.whittU_le_whittB FW FV)).1 (d.whittU_normal FW FV)
+      u δ hu hP
+  have hk : m⁻¹ * (δ * m * δ⁻¹) = u * (δ * u * δ⁻¹)⁻¹ := by
+    have e : (δ * m * δ⁻¹) * (δ * u * δ⁻¹) = m * u := by
+      rw [← he, ← hpδ, he]; group
+    rw [inv_mul_eq_iff_eq_mul, ← mul_assoc, ← e, mul_inv_cancel_right]
+  have hmk : m⁻¹ * (δ * m * δ⁻¹) ∈ M ⊓ U :=
+    ⟨M.mul_mem (M.inv_mem hm) (M.mul_mem (M.mul_mem hδ hm) (M.inv_mem hδ)),
+      hk ▸ U.mul_mem hu (U.inv_mem hu₂)⟩
+  rw [hL.inf_eq_bot, Subgroup.mem_bot, inv_mul_eq_one] at hmk
+  have hmx : m ∈ Subgroup.centralizer {δ} := by
+    rw [Subgroup.mem_centralizer_singleton_iff]
+    calc m * δ = (δ * m * δ⁻¹) * δ := by rw [← hmk]
+      _ = δ * m := by group
+  have hux : u ∈ Subgroup.centralizer {δ} := by
+    have e : u = m⁻¹ * d.fixEmbed hx p := by rw [he, inv_mul_cancel_left]
+    rw [e]
+    refine mul_mem (inv_mem hmx) ?_
+    rw [Subgroup.mem_centralizer_singleton_iff]
+    exact (d.fixEmbed_commute_diag hx p).eq
+  rw [← d.range_centProd hx hxss] at hmx
+  obtain ⟨⟨m', t⟩, rfl⟩ := hmx
+  have hm' : m' ∈ L'.M := by
+    rw [← fixEmbed_mem_extendFix_M_iff (rW := rW) (rV := rV)]
+    have e : d.fixEmbed hx m' = d.centProd hx (m', t) * (d.torusPairHom t)⁻¹ := by
+      rw [centProd_apply, torusPairHom_apply, mul_inv_cancel_right]
+    rw [e]
+    exact M.mul_mem hm (M.inv_mem (pair_incl_mem_extendFix_M t.1.property t.2.property))
+  obtain ⟨⟨u', s⟩, hu', -, -, rfl⟩ := exists_centProd_eq_of_mem_whittU (hx := hx) hxss hP hu hux
+  have h1 : d.centProd hx ((p, 1) * ((m', t) * (u', s))⁻¹) = 1 := by
+    rw [map_mul, map_inv, ← fixEmbed_eq_centProd, he, map_mul, mul_inv_cancel]
+  obtain ⟨c₁, c₂, hc, -, -⟩ := (d.centProd_eq_one_iff hx _ _).1 h1
+  simp only [Prod.fst_mul, Prod.fst_inv] at hc
+  refine ⟨(d.restrictFix x hx).scalarPair c₁ c₂ * m', L'.M.mul_mem ?_ hm', u', hu', ?_⟩
+  · refine ⟨Subgroup.mem_comap.2 ?_, Subgroup.mem_comap.2 ?_⟩
+    · rw [GGPData.scalarPair, fst_pair]; exact scalarGSpin_mem_flagLevi L'.bW L'.wtW c₁
+    · rw [GGPData.scalarPair, snd_pair]; exact scalarGSpin_mem_flagLevi L'.bV L'.wtV c₂
+  · rw [← hc]; group
+
+include hxss in
+/-- **`P' = P_{F'_W} × P_{F'_V}` has Levi component `L'.M`** whenever `P = P_{F_W} × P_{F_V}` has
+Levi component `L.M` (`L = extendFix L'`; `F'_W = F_W ∩ W'_x`, `F'_V = F_V ∩ V'_x`):
+`L'.M ⊆ P'` as `fixEmbed(L'.M) ⊆ L.M ⊆ P`; `L'.M ∩ U' = 1` as `fixEmbed(L'.M ∩ U') ⊆ L.M ∩ U = 1`
+and `fixEmbed` is injective; `P' = L'.M U'` by `exists_mul_of_mem_whittB_gxFlag`. -/
+theorem isLevi_gxFlag {FW : IsotropicFlag d.QW} {FV : IsotropicFlag d.QV}
+    (hL : d.IsLevi FW FV (d.extendFix hx L' rW rV).M) :
+    (d.restrictFix x hx).IsLevi (d.gxFlagW' hx FW) (d.gxFlagV' hx FV) L'.M := by
+  have hP : d.diag x ∈ d.whittB FW FV := hL.le diag_mem_extendFix_M
+  have hle : L'.M ≤ (d.restrictFix x hx).whittB (d.gxFlagW' hx FW) (d.gxFlagV' hx FV) := by
+    intro m hm
+    have := hL.le (fixEmbed_mem_extendFix_M (rW := rW) (rV := rV) hm)
+    rw [fixEmbed_eq_centProd] at this
+    exact ((centProd_mem_whittB_iff hxss hP (m, 1)).1 this).1
+  refine ⟨L'.isLevi.isClosed, hle, ?_⟩
+  refine Subgroup.isComplement'_of_disjoint_and_mul_eq_univ ?_ ?_
+  · rw [Subgroup.disjoint_def]
+    intro p hm hu
+    rw [Subgroup.mem_subgroupOf] at hm hu
+    have h1 : d.fixEmbed hx p ∈ (d.extendFix hx L' rW rV).M ⊓ d.whittU FW FV := by
+      refine ⟨fixEmbed_mem_extendFix_M hm, ?_⟩
+      rw [fixEmbed_eq_centProd]
+      exact (centProd_one_mem_whittU_iff hxss hP _).2 hu
+    rw [hL.inf_eq_bot, Subgroup.mem_bot, fixEmbed_eq_centProd] at h1
+    have := eq_one_of_centProd_eq_one (Fl₁ := FW) (Fl₂ := FW) (one_mem _) (one_mem _) h1
+    exact Subtype.ext (congrArg Prod.fst this)
+  · refine Set.eq_univ_iff_forall.2 fun p => ?_
+    obtain ⟨m, hm, u, hu, he⟩ := exists_mul_of_mem_whittB_gxFlag hxss hL p.property
+    exact Set.mem_mul.2 ⟨⟨m, hle hm⟩, hm,
+      ⟨u, (d.restrictFix x hx).whittU_le_whittB _ _ hu⟩, hu, Subtype.ext he.symm⟩
+
+include hxss in
+/-- **Every parabolic subgroup with Levi component `L.M` contains the image of one with Levi
+component `L'.M`** (`L = extendFix L'`): for `P = P_{F_W} × P_{F_V} ∈ 𝒫(L.M)`, the parabolic
+`P' = P_{F_W ∩ W'_x} × P_{F_V ∩ V'_x}` of `G'_x` lies in `𝒫(L'.M)` (`isLevi_gxFlag`) and
+`fixEmbed(P') ⊆ P` (`centProd_mem_whittB_iff`, `diag x ∈ L.M ⊆ P`). -/
+theorem exists_mem_parabolics_map_fixEmbed_le {P : Subgroup ↥d.G}
+    (hP : P ∈ d.parabolics (d.extendFix hx L' rW rV).M) :
+    ∃ P' ∈ (d.restrictFix x hx).parabolics L'.M, P'.map (d.fixEmbed hx) ≤ P := by
+  obtain ⟨FW, FV, rfl, hL⟩ := hP
+  have hP : d.diag x ∈ d.whittB FW FV := hL.le diag_mem_extendFix_M
+  refine ⟨_, ⟨_, _, rfl, isLevi_gxFlag hxss hL⟩, ?_⟩
+  rintro _ ⟨g', hg', rfl⟩
+  rw [fixEmbed_eq_centProd]
+  exact (centProd_mem_whittB_iff hxss hP (g', 1)).2 ⟨hg', one_mem _, one_mem _⟩
+
+end Parabolics
+
+/-! ## 5. `K_x = fixEmbed(K')` -/
 
 section Kx
 
@@ -622,23 +790,13 @@ variable {L' : (d.restrictFix x hx).FlagLeviDatum}
   {rV : ¬ IsHypPlane (d.QV.comp (wtSpan (d.extBV hx L') (Sum.elim L'.wtV 0) 0).subtype)}
 
 /-- **`K_x = fixEmbed(K')` gives the Iwasawa decompositions of `G_x(F)`** for the parabolic
-subgroups `P ∩ G_x`, `P ∈ 𝒫(L.M)`, `L = extendFix L'`, provided every such `P` contains
-`fixEmbed(P')` for some `P' ∈ 𝒫(L'.M)` (`hpar`): `G_x(F) = fixEmbed(G'_x(F)) (T_x × T_x)(F)`
-(`range_centProd`), `G'_x(F) = P' K'`, and `T_x × T_x ⊆ L.M ⊆ P` commutes with `fixEmbed`.
-`K_x` is not a maximal compact subgroup of `G_x(F)` (it misses the compact part of
-`T_x × T_x`); the Iwasawa decomposition puts the torus part in the parabolic factor.
-
-`hpar` is a hypothesis, not derived here.  It holds when `L'` is reduced: the members of the
-isotropic flags defining `P ∈ 𝒫(L.M)` are stable under `A_{L.M}`, hence sums of weight spaces;
-their intersections with the weight-`0` spaces `W'_{x,0} ⊕ W''_x`, `V'_{x,0} ⊕ V''_x` are
-isotropic and stable under the special orthogonal groups of these spaces, onto which `L.M` maps
-(Hilbert 90), hence zero, these spaces not being hyperbolic planes.  So the flags lie in `W'_x`,
-`V'_x`, and their stabilizer in `G'_x` is a parabolic `P'` with Levi `L'.M` and
-`fixEmbed(P') ⊆ P`. -/
+subgroups `P ∩ G_x`, `P ∈ 𝒫(L.M)`, `L = extendFix L'`: every such `P` contains `fixEmbed(P')` for
+some `P' ∈ 𝒫(L'.M)` (`exists_mem_parabolics_map_fixEmbed_le`), `G_x(F) = fixEmbed(G'_x(F))
+(T_x × T_x)(F)` (`range_centProd`), `G'_x(F) = P' K'`, and `T_x × T_x ⊆ L.M ⊆ P` commutes with
+`fixEmbed`.  `K_x` is not a maximal compact subgroup of `G_x(F)` (it misses the compact part of
+`T_x × T_x`); the Iwasawa decomposition puts the torus part in the parabolic factor. -/
 def gxIwasawaKOfFix (K' : (d.restrictFix x hx).IwasawaK L')
-    (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
-    (hpar : ∀ P ∈ d.parabolics (d.extendFix hx L' rW rV).M,
-      ∃ P' ∈ (d.restrictFix x hx).parabolics L'.M, P'.map (d.fixEmbed hx) ≤ P) :
+    (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) :
     d.GxIwasawaK x (d.extendFix hx L' rW rV).M where
   K := K'.K.map (d.fixEmbed hx)
   le_centralizer := by
@@ -650,7 +808,7 @@ def gxIwasawaKOfFix (K' : (d.restrictFix x hx).IwasawaK L')
   mul_eq P hP g hg := by
     rw [← d.range_centProd hx hxss] at hg
     obtain ⟨⟨h, t⟩, rfl⟩ := hg
-    obtain ⟨P', hP', hle⟩ := hpar P hP
+    obtain ⟨P', hP', hle⟩ := exists_mem_parabolics_map_fixEmbed_le hxss hP
     obtain ⟨p', hp', k', hk', rfl⟩ := K'.mul_eq P' hP' h
     have hτ : d.pair ((t.1 : ↥(GSpin d.QW)), d.incl (t.2 : ↥(GSpin d.QW))) ∈ P := by
       obtain ⟨FW, FV, rfl, hL⟩ := hP
@@ -661,18 +819,13 @@ def gxIwasawaKOfFix (K' : (d.restrictFix x hx).IwasawaK L')
       (d.commute_fixEmbed_pair_incl hx k' t.1.property t.2.property).eq]
 
 theorem gxIwasawaKOfFix_K (K' : (d.restrictFix x hx).IwasawaK L')
-    (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
-    (hpar : ∀ P ∈ d.parabolics (d.extendFix hx L' rW rV).M,
-      ∃ P' ∈ (d.restrictFix x hx).parabolics L'.M, P'.map (d.fixEmbed hx) ≤ P) :
-    (gxIwasawaKOfFix K' hxss hpar).K = K'.K.map (d.fixEmbed hx) := rfl
+    (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) :
+    (gxIwasawaKOfFix (rW := rW) (rV := rV) K' hxss).K = K'.K.map (d.fixEmbed hx) := rfl
 
-/-- **`K_x = fixEmbed(K')` is admissible** (`GxIwasawaK.IsSpecialVia`) when `K'` is special.
-`hpar` is the hypothesis of `gxIwasawaKOfFix`, not derived here (see there for why it holds). -/
+/-- **`K_x = fixEmbed(K')` is admissible** (`GxIwasawaK.IsSpecialVia`) when `K'` is special. -/
 theorem isSpecialVia_gxIwasawaKOfFix (K' : (d.restrictFix x hx).GoodK L') (hK' : K'.IsSpecial)
-    (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
-    (hpar : ∀ P ∈ d.parabolics (d.extendFix hx L' rW rV).M,
-      ∃ P' ∈ (d.restrictFix x hx).parabolics L'.M, P'.map (d.fixEmbed hx) ≤ P) :
-    (gxIwasawaKOfFix K'.toIwasawaK hxss hpar).IsSpecialVia hx :=
+    (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) :
+    (gxIwasawaKOfFix (rW := rW) (rV := rV) K'.toIwasawaK hxss).IsSpecialVia hx :=
   ⟨L', K', hK', map_fixEmbed_le_extendFix_M, le_rfl⟩
 
 end Kx
@@ -685,24 +838,95 @@ variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 variable {d : GGPData F} {x : ↥(GSpin d.QW)}
 
 variable (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
+variable (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
 
+/-- **Commuting `centProd`-images with a `G'_x`-factor**: if `centProd q` commutes with
+`centProd (a, 1, 1)`, then `q.1` commutes with `a`.  The commutator of the preimages lies in the
+kernel of `centProd` (`centProd_eq_one_iff`); its torus components are `1`, so its scalars are
+`1`. -/
+theorem commute_fst_of_commute_centProd
+    (q : ↥(d.restrictFix x hx).G × (↥(d.torusOf x) × ↥(d.torusOf x)))
+    (a : ↥(d.restrictFix x hx).G) (h : Commute (d.centProd hx q) (d.centProd hx (a, 1))) :
+    Commute q.1 a := by
+  have h1 : d.centProd hx (q * (a, 1) * q⁻¹ * (a, 1)⁻¹) = 1 := by
+    rw [map_mul, map_mul, map_mul, map_inv, map_inv, h.eq, mul_inv_cancel_right, mul_inv_cancel]
+  obtain ⟨c₁, c₂, hc, h₁, h₂⟩ := (d.centProd_eq_one_iff hx _ _).1 h1
+  simp only [Prod.fst_mul, Prod.fst_inv, Prod.snd_mul, Prod.snd_inv, Prod.snd_one, mul_one,
+    inv_one, mul_inv_cancel, OneMemClass.coe_one] at hc h₁ h₂
+  obtain rfl : c₁ = 1 := inv_eq_one.1 (scalarGSpin_injective _ (h₁.symm.trans (map_one _).symm))
+  obtain rfl : c₂ = 1 := inv_eq_one.1 (scalarGSpin_injective _ (h₂.symm.trans (map_one _).symm))
+  have hc1 : q.1 * a * q.1⁻¹ * a⁻¹ = 1 := by
+    rw [hc, GGPData.scalarPair, map_one, map_one, ← Prod.one_eq_mk, map_one]
+  rw [mul_inv_eq_one, mul_inv_eq_iff_eq_mul] at hc1
+  exact hc1
+
+/-- **Commuting `centProd`-images with a `T_x × T_x`-factor**: if `centProd q` commutes with
+`centProd (1, t)`, then `q.2` commutes with `t`.  The commutator of the preimages lies in the
+kernel of `centProd`; its `G'_x`-component is `1`, so its scalars are `1`. -/
+theorem commute_snd_of_commute_centProd
+    (q : ↥(d.restrictFix x hx).G × (↥(d.torusOf x) × ↥(d.torusOf x)))
+    (t : ↥(d.torusOf x) × ↥(d.torusOf x)) (h : Commute (d.centProd hx q) (d.centProd hx (1, t))) :
+    Commute q.2 t := by
+  have h1 : d.centProd hx (q * (1, t) * q⁻¹ * (1, t)⁻¹) = 1 := by
+    rw [map_mul, map_mul, map_mul, map_inv, map_inv, h.eq, mul_inv_cancel_right, mul_inv_cancel]
+  obtain ⟨c₁, c₂, hc, h₁, h₂⟩ := (d.centProd_eq_one_iff hx _ _).1 h1
+  simp only [Prod.fst_mul, Prod.fst_inv, mul_one, inv_one, mul_inv_cancel] at hc
+  have e₁ := congrArg (d.restrictFix x hx).fst hc
+  have e₂ := congrArg (d.restrictFix x hx).snd hc
+  rw [map_one, GGPData.scalarPair, fst_pair] at e₁
+  rw [map_one, GGPData.scalarPair, snd_pair] at e₂
+  obtain rfl : c₁ = 1 := scalarGSpin_injective _ (e₁.symm.trans (map_one _).symm)
+  obtain rfl : c₂ = 1 := scalarGSpin_injective _ (e₂.symm.trans (map_one _).symm)
+  rw [inv_one, map_one] at h₁ h₂
+  have hc2 : q.2 * t * q.2⁻¹ * t⁻¹ = 1 := Prod.ext (Subtype.ext (by simpa using h₁))
+    (Subtype.ext (by simpa using h₂))
+  rw [mul_inv_eq_one, mul_inv_eq_iff_eq_mul] at hc2
+  exact hc2
+
+include hxss in
+/-- **The centralizer of a regular read point is the image of the factor centralizers**: for
+`y = centProd (g', s₁, s₂)` regular in `G`, every `z ∈ G_y(F)` is `centProd (h, t₁, t₂)` with
+`h ∈ (G'_x)_{g'}(F)` and `tᵢ ∈ T_x(F)` commuting with `sᵢ`.  `G_y(F)` is commutative
+(`commute_of_mem_centG`) and contains `diag x` (as `y ∈ G_x`), so `z ∈ G_x(F)`, the image of
+`centProd` (`range_centProd`); `G_y(F)` also contains `centProd (g', 1, 1)` and
+`centProd (1, s₁, s₂)`, and `z` commuting with each of them gives the componentwise commutation
+(`commute_fst_of_commute_centProd`, `commute_snd_of_commute_centProd`).  In particular no element
+of the centralizer conjugates `(g', s₁, s₂)` to a nontrivial central twist of itself. -/
+theorem exists_centProd_eq_of_mem_centG {g' : ↥(d.restrictFix x hx).G}
+    {s₁ s₂ : ↥(d.torusOf x)} (hyreg : d.centProd hx (g', (s₁, s₂)) ∈ regularSet d.G d.lie)
+    {z : ↥d.G} (hz : z ∈ d.centG (d.centProd hx (g', (s₁, s₂)))) :
+    ∃ h ∈ (d.restrictFix x hx).centG g', ∃ t₁ t₂ : ↥(d.torusOf x),
+      Commute t₁ s₁ ∧ Commute t₂ s₂ ∧ z = d.centProd hx (h, (t₁, t₂)) := by
+  set y := d.centProd hx (g', (s₁, s₂))
+  have hmem : ∀ r, Commute r (g', (s₁, s₂)) → d.centProd hx r ∈ d.centG y := fun r hr =>
+    Subgroup.mem_centralizer_singleton_iff.2 (hr.map (d.centProd hx)).eq
+  have hdy : d.diag x ∈ d.centG y := by
+    have : y ∈ Subgroup.centralizer {d.diag x} := by
+      rw [← d.range_centProd hx hxss]; exact ⟨_, rfl⟩
+    rw [Subgroup.mem_centralizer_singleton_iff] at this ⊢
+    exact this.symm
+  have hzx : z ∈ Subgroup.centralizer {d.diag x} :=
+    Subgroup.mem_centralizer_singleton_iff.2 (commute_of_mem_centG hyreg hz hdy).eq
+  rw [← d.range_centProd hx hxss] at hzx
+  obtain ⟨q, rfl⟩ := hzx
+  have c₁ := commute_of_mem_centG hyreg hz (hmem (g', 1) (Prod.ext rfl (by simp)))
+  have c₂ := commute_of_mem_centG hyreg hz (hmem (1, (s₁, s₂)) (Prod.ext (by simp) rfl))
+  have e₁ := commute_fst_of_commute_centProd hx q g' c₁
+  have e₂ := commute_snd_of_commute_centProd hx q (s₁, s₂) c₂
+  refine ⟨q.1, Subgroup.mem_centralizer_singleton_iff.2 e₁, q.2.1, q.2.2, ?_, ?_, rfl⟩
+  · exact Prod.ext_iff.1 e₂.eq |>.1
+  · exact Prod.ext_iff.1 e₂.eq |>.2
+
+include hxss in
 /-- **`L = extendFix L'` is `M(y)` at a read point** `y = centProd (g', s₁, s₂)` (`IsMx`), for
-`L'` with `L'.M = M(g')` in `G'_x` and `s₁`, `s₂` elliptic regular in `T_x`, `y` regular in `G`,
-given that `G_y(F)` is the image of `(G'_x)_{g'}(F) × (T_x)_{s₁}(F) × (T_x)_{s₂}(F)` (`hcent`).
-`y ∈ L.M` (`centProd_mem_extendFix_M`); `G_y(F)` is compact modulo `A_M(F)`: a compact set meeting
-every coset of `A_{M'}(F)` in `(G'_x)_{g'}(F)` (`IsMx` for `L'`) and of `F^×` in each
+`L'` with `L'.M = M(g')` in `G'_x`, `s₁`, `s₂` elliptic regular in `T_x` and `y` regular in `G`.
+`y ∈ L.M` (`centProd_mem_extendFix_M`); `G_y(F)` is the image of `(G'_x)_{g'}(F) × (T_x)_{s₁}(F) ×
+(T_x)_{s₂}(F)` (`exists_centProd_eq_of_mem_centG`), so it is compact modulo `A_M(F)`: a compact set
+meeting every coset of `A_{M'}(F)` in `(G'_x)_{g'}(F)` (`IsMx` for `L'`) and of `F^×` in each
 `(T_x)_{sᵢ}(F)` (`exists_isCompact_of_mem_txEllRegSet`) maps to one meeting every coset of
 `A_M(F)`, since `fixEmbed(A_{M'}(F)) ⊆ A_M(F)` (`fixEmbed_mem_AMF_extendFix`) and the scalars of
-`T_x × T_x` map to the central scalars of `G`.
-
-`hcent` is a hypothesis, not derived here.  It holds because `y` is regular in `G`: `G_y` is then
-a torus containing `diag x`, so `G_y ⊆ G_x`; the preimage `Q` of `G_y` in `G'_x × T_x × T_x` is an
-extension of the torus `G_y` by the torus `ker centProd`, hence connected, so the map
-`q ↦ q (g', s₁, s₂) q⁻¹ (g', s₁, s₂)⁻¹`, a homomorphism from `Q` to the finite group of elements
-of order dividing `2` of `ker centProd`, is trivial; Hilbert 90 for the split torus
-`ker centProd` gives the statement on `F`-points.  Without regularity of `y` an element of the
-centralizer may conjugate `s₁` to `−s₁`.  `hyreg` is an assumption on the point: regularity of
-`y` in `G` does not follow from that of `g'`, `s₁`, `s₂` in their factors (eigenvalues may
+`T_x × T_x` map to the central scalars of `G`.  `hyreg` is an assumption on the point: regularity
+of `y` in `G` does not follow from that of `g'`, `s₁`, `s₂` in their factors (eigenvalues may
 coincide across factors), and BP's `θ_f` is only read at regular points. -/
 theorem isMx_extendFix {L' : (d.restrictFix x hx).ReducedLeviDatum}
     {rW : ¬ IsHypPlane (d.QW.comp
@@ -711,10 +935,7 @@ theorem isMx_extendFix {L' : (d.restrictFix x hx).ReducedLeviDatum}
       (wtSpan (d.extBV hx L'.toFlagLeviDatum) (Sum.elim L'.wtV 0) 0).subtype)}
     {g' : ↥(d.restrictFix x hx).G} (hL' : L'.IsMx g')
     {s₁ s₂ : ↥(d.torusOf x)} (hs₁ : s₁ ∈ d.txEllRegSet x) (hs₂ : s₂ ∈ d.txEllRegSet x)
-    (hyreg : d.centProd hx (g', (s₁, s₂)) ∈ regularSet d.G d.lie)
-    (hcent : ∀ z ∈ d.centG (d.centProd hx (g', (s₁, s₂))),
-      ∃ h ∈ (d.restrictFix x hx).centG g', ∃ t₁ t₂ : ↥(d.torusOf x),
-        Commute t₁ s₁ ∧ Commute t₂ s₂ ∧ z = d.centProd hx (h, (t₁, t₂))) :
+    (hyreg : d.centProd hx (g', (s₁, s₂)) ∈ regularSet d.G d.lie) :
     (d.extendFix hx L'.toFlagLeviDatum rW rV).IsMx (d.centProd hx (g', (s₁, s₂))) := by
   set L := d.extendFix hx L'.toFlagLeviDatum rW rV
   set y := d.centProd hx (g', (s₁, s₂))
@@ -737,7 +958,7 @@ theorem isMx_extendFix {L' : (d.restrictFix x hx).ReducedLeviDatum}
   have hDΓ : IsCompact ((d.centG y).subtype ⁻¹' D) :=
     (d.isClosedEmbedding_centG y).isCompact_preimage hD
   refine CosetSpace.compactSpace_of_forall_eq_mul (L.AGx y).subtype hDΓ fun z => ?_
-  obtain ⟨h, hh, t₁, t₂, ht₁, ht₂, hz⟩ := hcent z z.property
+  obtain ⟨h, hh, t₁, t₂, ht₁, ht₂, hz⟩ := exists_centProd_eq_of_mem_centG hx hxss hyreg z.property
   obtain ⟨a', c', hc', hhc⟩ := hC'cov ⟨h, hh⟩
   obtain ⟨k₁, hk₁, c₁, hkc₁⟩ := hC₁cov t₁ ht₁
   obtain ⟨k₂, hk₂, c₂, hkc₂⟩ := hC₂cov t₂ ht₂
@@ -799,8 +1020,10 @@ variable {d : GGPData F} {x : ↥(GSpin d.QW)} (hx : IsNondeg (d.QW.comp (fixedS
 `G'_x` at `g'` (`thetaPres`), `L = extendFix L'` satisfies `IsMx y` (`isMx_extendFix`, with
 `L'.M = M(g')` from `thetaPres_spec`).  The reducedness proofs `rW`, `rV` are arbitrary; they
 exist when `s₁` is elliptic regular (`not_isHypPlane_extBW`, `not_isHypPlane_extBV`).
-`hyreg` and `hcent` are as in `isMx_extendFix` (see there). -/
-theorem isMx_extendFix_thetaPres {g' : ↥(d.restrictFix x hx).G}
+`hyreg` is as in `isMx_extendFix` (see there). -/
+theorem isMx_extendFix_thetaPres
+    (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+    {g' : ↥(d.restrictFix x hx).G}
     (hg' : g' ∈ regularSet (d.restrictFix x hx).G (d.restrictFix x hx).lie)
     {p : Σ L' : (d.restrictFix x hx).ReducedLeviDatum,
       (d.restrictFix x hx).GoodK L'.toFlagLeviDatum}
@@ -810,19 +1033,14 @@ theorem isMx_extendFix_thetaPres {g' : ↥(d.restrictFix x hx).G}
     {rV : ¬ IsHypPlane (d.QV.comp
       (wtSpan (d.extBV hx p.1.toFlagLeviDatum) (Sum.elim p.1.wtV 0) 0).subtype)}
     {s₁ s₂ : ↥(d.torusOf x)} (hs₁ : s₁ ∈ d.txEllRegSet x) (hs₂ : s₂ ∈ d.txEllRegSet x)
-    (hyreg : d.centProd hx (g', (s₁, s₂)) ∈ regularSet d.G d.lie)
-    (hcent : ∀ z ∈ d.centG (d.centProd hx (g', (s₁, s₂))),
-      ∃ h ∈ (d.restrictFix x hx).centG g', ∃ t₁ t₂ : ↥(d.torusOf x),
-        Commute t₁ s₁ ∧ Commute t₂ s₂ ∧ z = d.centProd hx (h, (t₁, t₂))) :
+    (hyreg : d.centProd hx (g', (s₁, s₂)) ∈ regularSet d.G d.lie) :
     (d.extendFix hx p.1.toFlagLeviDatum rW rV).IsMx (d.centProd hx (g', (s₁, s₂))) :=
-  isMx_extendFix hx ((GGPData.thetaPres_spec hp).2 g' hg' rfl) hs₁ hs₂ hyreg hcent
+  isMx_extendFix hx hxss ((GGPData.thetaPres_spec hp).2 g' hg' rfl) hs₁ hs₂ hyreg
 
 /-- **`fixEmbed` of the special compact subgroup of the presentation of `G'_x` is admissible**:
 for the special presentation `p = (L', K')` that `thetaF` uses for `G'_x` at `g'` (`thetaPres`),
 `K_x = gxIwasawaKOfFix K'` satisfies `IsSpecialVia` (`isSpecialVia_gxIwasawaKOfFix`, with `K'`
-special from `thetaPres_spec`).  `hpar` is stated on the Levi subgroup
-`flagLeviG (extBW L') (wt ∪ 0) (extBV L') (wt ∪ 0)`, which is `(extendFix L' rW rV).M` for every
-`rW`, `rV` (`extendFix_M`); it is the hypothesis of `gxIwasawaKOfFix` (see there). -/
+special from `thetaPres_spec`). -/
 theorem isSpecialVia_gxIwasawaKOfFix_thetaPres {g' : ↥(d.restrictFix x hx).G}
     {p : Σ L' : (d.restrictFix x hx).ReducedLeviDatum,
       (d.restrictFix x hx).GoodK L'.toFlagLeviDatum}
@@ -831,20 +1049,17 @@ theorem isSpecialVia_gxIwasawaKOfFix_thetaPres {g' : ↥(d.restrictFix x hx).G}
     {rW : ¬ IsHypPlane (d.QW.comp
       (wtSpan (d.extBW hx p.1.toFlagLeviDatum) (Sum.elim p.1.wtW 0) 0).subtype)}
     {rV : ¬ IsHypPlane (d.QV.comp
-      (wtSpan (d.extBV hx p.1.toFlagLeviDatum) (Sum.elim p.1.wtV 0) 0).subtype)}
-    (hpar : ∀ P ∈ d.parabolics (d.flagLeviG (d.extBW hx p.1.toFlagLeviDatum) (Sum.elim p.1.wtW 0)
-        (d.extBV hx p.1.toFlagLeviDatum) (Sum.elim p.1.wtV 0)),
-      ∃ P' ∈ (d.restrictFix x hx).parabolics p.1.M, P'.map (d.fixEmbed hx) ≤ P) :
-    (gxIwasawaKOfFix (rW := rW) (rV := rV) p.2.toIwasawaK hxss hpar).IsSpecialVia hx :=
-  isSpecialVia_gxIwasawaKOfFix p.2 (GGPData.thetaPres_spec hp).1 hxss hpar
+      (wtSpan (d.extBV hx p.1.toFlagLeviDatum) (Sum.elim p.1.wtV 0) 0).subtype)} :
+    (gxIwasawaKOfFix (rW := rW) (rV := rV) p.2.toIwasawaK hxss).IsSpecialVia hx :=
+  isSpecialVia_gxIwasawaKOfFix p.2 (GGPData.thetaPres_spec hp).1 hxss
 
 /-- **Some presentation of `M(y)` and some admissible `K_x` exist at a read point**
 `y = centProd (g', s₁, s₂)`: `extendFix L'` and `fixEmbed(K')` for the presentation `(L', K')` of
 `G'_x` at `g'` (`isMx_extendFix_thetaPres`, `isSpecialVia_gxIwasawaKOfFix_thetaPres`), with
 reducedness from `s₁ ∈ txEllRegSet x`.  This only shows that the quantifier `∀ L Kx` in
 `bp_prop_5_7_1_diag` (i) is not vacuous at such points; the existential forgets the
-construction, and statements about `L`, `Kx` use the two theorems above.  `hpar`, `hyreg`,
-`hcent` are hypotheses, not derived here (see `gxIwasawaKOfFix` and `isMx_extendFix`). -/
+construction, and statements about `L`, `Kx` use the two theorems above.  `hyreg` is an
+assumption on the point (see `isMx_extendFix`). -/
 theorem exists_isMx_isSpecialVia
     (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
     {g' : ↥(d.restrictFix x hx).G}
@@ -852,22 +1067,16 @@ theorem exists_isMx_isSpecialVia
     {p : Σ L' : (d.restrictFix x hx).ReducedLeviDatum,
       (d.restrictFix x hx).GoodK L'.toFlagLeviDatum}
     (hp : (d.restrictFix x hx).thetaPres ((d.restrictFix x hx).centG g') = some p)
-    (hpar : ∀ P ∈ d.parabolics (d.flagLeviG (d.extBW hx p.1.toFlagLeviDatum) (Sum.elim p.1.wtW 0)
-        (d.extBV hx p.1.toFlagLeviDatum) (Sum.elim p.1.wtV 0)),
-      ∃ P' ∈ (d.restrictFix x hx).parabolics p.1.M, P'.map (d.fixEmbed hx) ≤ P)
     {s₁ s₂ : ↥(d.torusOf x)} (hs₁ : s₁ ∈ d.txEllRegSet x) (hs₂ : s₂ ∈ d.txEllRegSet x)
-    (hyreg : d.centProd hx (g', (s₁, s₂)) ∈ regularSet d.G d.lie)
-    (hcent : ∀ z ∈ d.centG (d.centProd hx (g', (s₁, s₂))),
-      ∃ h ∈ (d.restrictFix x hx).centG g', ∃ t₁ t₂ : ↥(d.torusOf x),
-        Commute t₁ s₁ ∧ Commute t₂ s₂ ∧ z = d.centProd hx (h, (t₁, t₂))) :
+    (hyreg : d.centProd hx (g', (s₁, s₂)) ∈ regularSet d.G d.lie) :
     ∃ (L : d.ReducedLeviDatum) (Kx : d.GxIwasawaK x L.M),
       L.IsMx (d.centProd hx (g', (s₁, s₂))) ∧ Kx.IsSpecialVia hx ∧
         p.1.M.map (d.fixEmbed hx) ≤ L.M ∧ Kx.K = p.2.K.map (d.fixEmbed hx) :=
   have rW := d.not_isHypPlane_extBW hx p.1 hxss ⟨s₁, hs₁⟩
   have rV := d.not_isHypPlane_extBV hx p.1 hxss ⟨s₁, hs₁⟩
-  ⟨d.extendFix hx p.1.toFlagLeviDatum rW rV, gxIwasawaKOfFix p.2.toIwasawaK hxss hpar,
-    isMx_extendFix_thetaPres hx hg' hp hs₁ hs₂ hyreg hcent,
-    isSpecialVia_gxIwasawaKOfFix_thetaPres hx hp hxss hpar, map_fixEmbed_le_extendFix_M, rfl⟩
+  ⟨d.extendFix hx p.1.toFlagLeviDatum rW rV, gxIwasawaKOfFix p.2.toIwasawaK hxss,
+    isMx_extendFix_thetaPres hx hxss hg' hp hs₁ hs₂ hyreg,
+    isSpecialVia_gxIwasawaKOfFix_thetaPres hx hp hxss, map_fixEmbed_le_extendFix_M, rfl⟩
 
 end ReadPres
 
