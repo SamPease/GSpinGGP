@@ -130,14 +130,12 @@ theorem MaxTorus.isClosed (T : d.MaxTorus) : IsClosed (T.1 : Set ↥d.G) := by
   exact d.isClosed_centG x
 
 /-- **The torus does not depend on the regular element chosen in it**: for `x, t ∈ G_reg(F)` with
-`t ∈ G_x(F)`, `G_t(F) = G_x(F)` (both are commutative, `commute_of_mem_centG`). -/
+`t ∈ G_x(F)`, `G_t(F) = G_x(F)` (both are commutative, `centG_le_centG_of_mem`). -/
 theorem centG_eq_of_mem_regularSet {x t : ↥d.G} (hx : x ∈ regularSet d.G d.lie)
     (ht : t ∈ regularSet d.G d.lie) (htx : t ∈ d.centG x) : d.centG t = d.centG x := by
   have hxt : x ∈ d.centG t :=
     Subgroup.mem_centralizer_singleton_iff.2 (Subgroup.mem_centralizer_singleton_iff.1 htx).symm
-  refine le_antisymm (fun g hg => ?_) (fun g hg => ?_)
-  · exact Subgroup.mem_centralizer_singleton_iff.2 (commute_of_mem_centG ht hg hxt).eq
-  · exact Subgroup.mem_centralizer_singleton_iff.2 (commute_of_mem_centG hx hg htx).eq
+  exact le_antisymm (centG_le_centG_of_mem ht htx) (centG_le_centG_of_mem hx hxt)
 
 /-- Every left Haar measure on a maximal torus is right invariant (`MaxTorus.commute`). -/
 theorem MaxTorus.isMulRightInvariant (T : d.MaxTorus) (μ : Measure ↥T.1) [μ.IsMulLeftInvariant] :
