@@ -27,7 +27,7 @@ import GSpinGGP.TraceFormula.SOLieCThetaTensor
   vanishes on `so(V)_reg(F)` (`eq_zero_of_isThetaFW1_zero`), so it has the zero local expansion at
   every semisimple point (`hasGermExpansionLie_soV_zero`), and the chosen germ is `0` by
   uniqueness.  The hypotheses are satisfiable (`isVeryCuspidal_zero`, `isThetaFW1_zero`,
-  `isLieQuasiCharacter_zero_soW`).  These theorems assume that `W` is not a hyperbolic plane;
+  `IsLieQuasiCharacter.zero`).  These theorems assume that `W` is not a hyperbolic plane;
   when `W` is a hyperbolic plane, `𝔱 = 0` for every `T ∈ 𝒯` (`eq_zero_of_isW1Elt`, `torusH_zero`,
   `subsingleton_lieTorusW`) and `locallyIntegrable_of_isHypPlane_W` covers every integrand without
   any axiom.
@@ -180,10 +180,6 @@ theorem cThetaW_eq_zero (hW : ¬ IsHypPlane L.QW) (hV2 : ¬ IsHypPlane L.QV) {θ
   · exact L.germLie_unique_SOW_of_not_isHypPlane ψ hW hV2 θ hY hss _ _ h.choose_spec hz _ hO
   all_goals rfl
 
-theorem isLieQuasiCharacter_zero_soW : IsLieQuasiCharacter L.SOW L.soW L.bW ψ 0 :=
-  ⟨fun _ _ _ _ _ _ => rfl,
-    fun _ _ => ⟨0, by simp, _, Filter.univ_mem, fun _ _ _ _ _ _ => by simp⟩⟩
-
 /-- **(V) `f = 0`: the conclusion holds without the axiom**, for every `θ` and every `τ`
 representing the zero pairing (neither `W` nor `V` a hyperbolic plane): the integrand is `0`.
 The hypotheses are satisfiable (`isVeryCuspidal_zero`, `isThetaFW1_zero`). -/
@@ -205,7 +201,7 @@ theorem locallyIntegrable_geomIntegrand_f_zero (hW : ¬ IsHypPlane L.QW)
 
 /-- **(V) `θ = 0`: the conclusion holds without the axiom**, for every `τ` (neither `W` nor `V`
 a hyperbolic plane): the integrand is `0`.  `θ = 0` is a quasi-character
-(`isLieQuasiCharacter_zero_soW`). -/
+(`IsLieQuasiCharacter.zero`). -/
 theorem locallyIntegrable_geomIntegrand_theta_zero (hW : ¬ IsHypPlane L.QW)
     (hV2 : ¬ IsHypPlane L.QV) (τ : ↥L.soV → ℂ) (T : L.W1Torus)
     (μT : Measure ↥(L.lieTorusW T.1)) :
@@ -286,9 +282,9 @@ theorem automation_probe_locallyIntegrable_L0 (J : (L0 (F := F)).W1Input ψ)
   obtain ⟨τ, hτ⟩ := waldspurger2010_lemme_6_1_exists_thetaF (L0 (F := F)) L0_nondeg_QV
     L0_not_isHypPlane_QV ψ J.μG J.μG_haar 0 isVeryCuspidal_zero
   have h1 := waldspurger2010_thm_7_9 (L0 (F := F)) L0_nondeg_QV L0_not_isHypPlane_QV ψ J 0
-    isLieQuasiCharacter_zero_soW 0 isVeryCuspidal_zero τ hτ
+    IsLieQuasiCharacter.zero 0 isVeryCuspidal_zero τ hτ
   have h2 := waldspurger2010_7_9_locallyIntegrable (L0 (F := F)) L0_nondeg_QV
-    L0_not_isHypPlane_QV ψ 0 isLieQuasiCharacter_zero_soW 0 isVeryCuspidal_zero J.μG J.μG_haar
+    L0_not_isHypPlane_QV ψ 0 IsLieQuasiCharacter.zero 0 isVeryCuspidal_zero J.μG J.μG_haar
     τ hτ T μT
   fail_if_success (exfalso; simp_all; done)
   trivial

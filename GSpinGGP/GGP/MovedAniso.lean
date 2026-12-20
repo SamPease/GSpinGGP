@@ -111,17 +111,19 @@ theorem eq_of_mem_hypPlane {Q : QuadraticForm K V} {U : Submodule K V} (h2 : fin
     QuadraticMap.polar_add_right, QuadraticMap.polar_smul_right, hf'f, hf'f', hff, hp,
     smul_eq_mul, mul_one, mul_zero, add_zero, zero_add]
 
-/-- **`P(x)` is diagonal on a hyperbolic pair of `V''_x`**: if `V''_x = (V'_x)^⊥` is a plane with
-hyperbolic pair `f, f'`, then `P(x) f = λ f`, `P(x) f' = λ⁻¹ f'` (swapping the two isotropic lines
-would make `P(x)` the reflection in `f − μ f'`, of determinant `−1`). -/
-theorem exists_eigen_hypPair {Q : QuadraticForm K V} (x : GSpin Q)
-    (hc : IsCompl (fixedSub x) ((bform Q).orthogonal (fixedSub x)))
-    (h2 : finrank K ↥((bform Q).orthogonal (fixedSub x)) = 2) {f f' : V}
-    (hfU : f ∈ (bform Q).orthogonal (fixedSub x)) (hf'U : f' ∈ (bform Q).orthogonal (fixedSub x))
+/-- **An element fixing `A` pointwise is diagonal on a hyperbolic pair of the plane `A^⊥`**: if
+`V = A ⊕ A^⊥`, `A^⊥` is a plane with hyperbolic pair `f, f'` and `P(x)` is the identity on `A`,
+then `P(x) f = λ f`, `P(x) f' = λ⁻¹ f'` (swapping the two isotropic lines would make `P(x)` the
+reflection in `f − μ f'`, of determinant `−1`). -/
+theorem exists_eigen_hypPair_of_fix {Q : QuadraticForm K V} (x : GSpin Q) {A : Submodule K V}
+    (hA : ∀ a ∈ A, (specP Q x : Module.End K V) a = a)
+    (hc : IsCompl A ((bform Q).orthogonal A))
+    (h2 : finrank K ↥((bform Q).orthogonal A) = 2) {f f' : V}
+    (hfU : f ∈ (bform Q).orthogonal A) (hf'U : f' ∈ (bform Q).orthogonal A)
     (hf : Q f = 0) (hf' : Q f' = 0) (hp : QuadraticMap.polar Q f f' = 1) :
     ∃ μ : K, μ ≠ 0 ∧ (specP Q x : Module.End K V) f = μ • f ∧
       (specP Q x : Module.End K V) f' = μ⁻¹ • f' := by
-  set U := (bform Q).orthogonal (fixedSub x) with hUdef
+  set U := (bform Q).orthogonal A with hUdef
   set P : Module.End K V := (specP Q x : Module.End K V) with hPdef
   have hdec := fun {u : V} (hu : u ∈ U) => eq_of_mem_hypPlane h2 hfU hf'U hf hf' hp hu
   have hff : QuadraticMap.polar Q f f = 0 := by rw [QuadraticMap.polar_self, hf, smul_zero]
@@ -139,8 +141,12 @@ theorem exists_eigen_hypPair {Q : QuadraticForm K V} (x : GSpin Q)
   set β := QuadraticMap.polar Q f (P f)
   set γ := QuadraticMap.polar Q f' (P f')
   set δ := QuadraticMap.polar Q f (P f')
-  have hPf : P f = α • f + β • f' := hdec (specP_mem_orthogonal_fixedSub x hfU)
-  have hPf' : P f' = γ • f + δ • f' := hdec (specP_mem_orthogonal_fixedSub x hf'U)
+  have hPU : ∀ {u : V}, u ∈ U → P u ∈ U := fun {u} hu a ha => by
+    change bform Q a (P u) = 0
+    rw [← hA a ha]; change bform Q (specP Q x a) (specP Q x u) = 0
+    rw [bform_specP]; exact hu a ha
+  have hPf : P f = α • f + β • f' := hdec (hPU hfU)
+  have hPf' : P f' = γ • f + δ • f' := hdec (hPU hf'U)
   have hαβ : α * β = 0 := by rw [← hQab, ← hPf, hQP, hf]
   have hγδ : γ * δ = 0 := by rw [← hQab, ← hPf', hQP, hf']
   have hpol : α * δ + β * γ = 1 := by
@@ -168,13 +174,13 @@ theorem exists_eigen_hypPair {Q : QuadraticForm K V} (x : GSpin Q)
       rw [this, hQab]
       ring
     have hQr0 : Q r ≠ 0 := by rw [hQr]; exact neg_ne_zero.2 hβ
-    have hpW : ∀ v ∈ U, ∀ a ∈ fixedSub x, QuadraticMap.polar Q v a = 0 := fun v hv a ha => by
+    have hpW : ∀ v ∈ U, ∀ a ∈ A, QuadraticMap.polar Q v a = 0 := fun v hv a ha => by
       rw [polar_eq_two_mul_bform, QuadraticMap.associated_isSymm, hv a ha, mul_zero]
     have hPs : P = quadReflection Q r := by
       ext v
       obtain ⟨a, ha, b, hb, rfl⟩ :=
         Submodule.mem_sup.1 (hc.sup_eq_top ▸ Submodule.mem_top (x := v))
-      have hPa : P a = a := (mem_fixedSub_iff x a).1 ha
+      have hPa : P a = a := hA a ha
       have hra : QuadraticMap.polar Q r a = 0 := by
         rw [hrdef, QuadraticMap.polar_sub_left, QuadraticMap.polar_smul_left, hpW f hfU a ha,
           hpW f' hf'U a ha, smul_zero, sub_zero]
@@ -198,6 +204,18 @@ theorem exists_eigen_hypPair {Q : QuadraticForm K V} (x : GSpin Q)
     have hdet := det_specP x
     rw [← hPdef, hPs, det_quadReflection hQr0] at hdet
     norm_num at hdet
+
+/-- **`P(x)` is diagonal on a hyperbolic pair of `V''_x`**: if `V''_x = (V'_x)^⊥` is a plane with
+hyperbolic pair `f, f'`, then `P(x) f = λ f`, `P(x) f' = λ⁻¹ f'`
+(`exists_eigen_hypPair_of_fix` with `A = V'_x`). -/
+theorem exists_eigen_hypPair {Q : QuadraticForm K V} (x : GSpin Q)
+    (hc : IsCompl (fixedSub x) ((bform Q).orthogonal (fixedSub x)))
+    (h2 : finrank K ↥((bform Q).orthogonal (fixedSub x)) = 2) {f f' : V}
+    (hfU : f ∈ (bform Q).orthogonal (fixedSub x)) (hf'U : f' ∈ (bform Q).orthogonal (fixedSub x))
+    (hf : Q f = 0) (hf' : Q f' = 0) (hp : QuadraticMap.polar Q f f' = 1) :
+    ∃ μ : K, μ ≠ 0 ∧ (specP Q x : Module.End K V) f = μ • f ∧
+      (specP Q x : Module.End K V) f' = μ⁻¹ • f' :=
+  exists_eigen_hypPair_of_fix x (fun a ha => (mem_fixedSub_iff x a).1 ha) hc h2 hfU hf'U hf hf' hp
 
 section Gamma
 

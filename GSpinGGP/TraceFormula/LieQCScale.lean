@@ -292,6 +292,25 @@ theorem IsLieQuasiCharacter.add {ψ : NontrivialAddChar F} {b : LinearMap.BilinF
     obtain ⟨e₂, he₂⟩ := h₂.2 X hX
     exact ⟨_, hasGermExpansionLie_add he₁ he₂⟩
 
+/-- Quasi-characters on `𝔤(F)` form a vector space: `0` (expansion with all coefficients `0`). -/
+theorem IsLieQuasiCharacter.zero {ψ : NontrivialAddChar F} {b : LinearMap.BilinForm F A} :
+    IsLieQuasiCharacter G 𝔤 b ψ 0 :=
+  ⟨fun _ _ _ _ _ _ => rfl,
+    fun _ _ => ⟨0, by simp, Set.univ, Filter.univ_mem, fun _ _ _ _ _ _ => by simp⟩⟩
+
+/-- Quasi-characters on `𝔤(F)` form a vector space: finite sums. -/
+theorem IsLieQuasiCharacter.finsetSum {ψ : NontrivialAddChar F} {b : LinearMap.BilinForm F A}
+    {ι : Type*} (s : Finset ι) {θ : ι → ↥𝔤 → ℂ}
+    (h : ∀ i ∈ s, IsLieQuasiCharacter G 𝔤 b ψ (θ i)) :
+    IsLieQuasiCharacter G 𝔤 b ψ (∑ i ∈ s, θ i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa using IsLieQuasiCharacter.zero
+  | insert a s ha ih =>
+    rw [Finset.sum_insert ha]
+    exact (h a (Finset.mem_insert_self a s)).add
+      (ih fun i hi => h i (Finset.mem_insert_of_mem hi))
+
 /-- Quasi-characters on `𝔤(F)` form a vector space: scalar multiples. -/
 theorem IsLieQuasiCharacter.const_mul {ψ : NontrivialAddChar F} {b : LinearMap.BilinForm F A}
     {θ : ↥𝔤 → ℂ} (h : IsLieQuasiCharacter G 𝔤 b ψ θ) (a : ℂ) :
@@ -340,6 +359,43 @@ def HasCompactSupportModConj (G : Subgroup Aˣ) (𝔤 : LieSubalgebra F A) (θ :
 theorem hasCompactSupportModConj_zero (G : Subgroup Aˣ) (𝔤 : LieSubalgebra F A) :
     HasCompactSupportModConj G 𝔤 (0 : ↥𝔤 → ℂ) :=
   ⟨∅, isCompact_empty, fun _ _ h => (h rfl).elim⟩
+
+/-- The germ `c_{θ,O}(X)` at a regular orbit is the coefficient of any local expansion of `θ` at
+`X`, provided the regular coefficients of local expansions at `X` are unique (`hu`). -/
+theorem germLie_eq_of_hasGermExpansionLie {ψ : NontrivialAddChar F}
+    {b : LinearMap.BilinForm F A} {θ : ↥𝔤 → ℂ} {X : A}
+    (hu : ∀ c c' : NilOrbit (lieGrpCentralizer G X) (lieCentralizer 𝔤 X) → ℂ,
+      HasGermExpansionLie G 𝔤 b ψ θ X c → HasGermExpansionLie G 𝔤 b ψ θ X c' →
+        ∀ O ∈ NilReg _ _, c O = c' O)
+    {e : NilOrbit (lieGrpCentralizer G X) (lieCentralizer 𝔤 X) → ℂ}
+    (he : HasGermExpansionLie G 𝔤 b ψ θ X e)
+    {O : NilOrbit (lieGrpCentralizer G X) (lieCentralizer 𝔤 X)} (hO : O ∈ NilReg _ _) :
+    germLie G 𝔤 b ψ θ X O = e O := by
+  classical
+  have hex : ∃ c, HasGermExpansionLie G 𝔤 b ψ θ X c := ⟨e, he⟩
+  simp only [germLie, hO, hex, ↓reduceIte, ↓reduceDIte]
+  exact hu _ _ hex.choose_spec he O hO
+
+/-- **`c_{θ₁+θ₂,O}(X) = c_{θ₁,O}(X) + c_{θ₂,O}(X)`** for quasi-characters `θ₁`, `θ₂` on
+`𝔤(F)` and semisimple `X ∈ 𝔤(F)`, provided the regular coefficients of local expansions at `X`
+are unique (`hu`): the sum of local expansions is a local expansion of the sum
+(`hasGermExpansionLie_add`). -/
+theorem germLie_add_of_unique {ψ : NontrivialAddChar F} {b : LinearMap.BilinForm F A}
+    {θ₁ θ₂ : ↥𝔤 → ℂ} (h₁ : IsLieQuasiCharacter G 𝔤 b ψ θ₁)
+    (h₂ : IsLieQuasiCharacter G 𝔤 b ψ θ₂) {X : A} (hX : X ∈ 𝔤) (hss : IsSS F X)
+    (hu : ∀ (θ : ↥𝔤 → ℂ) (c c' : NilOrbit (lieGrpCentralizer G X) (lieCentralizer 𝔤 X) → ℂ),
+      HasGermExpansionLie G 𝔤 b ψ θ X c → HasGermExpansionLie G 𝔤 b ψ θ X c' →
+        ∀ O ∈ NilReg _ _, c O = c' O)
+    (O : NilOrbit (lieGrpCentralizer G X) (lieCentralizer 𝔤 X)) :
+    germLie G 𝔤 b ψ (θ₁ + θ₂) X O = germLie G 𝔤 b ψ θ₁ X O + germLie G 𝔤 b ψ θ₂ X O := by
+  by_cases hO : O ∈ NilReg _ _
+  · obtain ⟨e₁, he₁⟩ := h₁.2 ⟨X, hX⟩ hss
+    obtain ⟨e₂, he₂⟩ := h₂.2 ⟨X, hX⟩ hss
+    rw [germLie_eq_of_hasGermExpansionLie (hu _) he₁ hO,
+      germLie_eq_of_hasGermExpansionLie (hu _) he₂ hO,
+      germLie_eq_of_hasGermExpansionLie (hu _) (hasGermExpansionLie_add he₁ he₂) hO]
+    rfl
+  · simp [germLie, hO]
 
 end General
 
@@ -479,11 +535,8 @@ theorem germLie0_eq_of_hasGermExpansionLie (hW : ¬ IsHypPlane d.QW) (hV : ¬ Is
     {e : NilOrbit (lieGrpCentralizer d.G D) (lieCentralizer d.lieZero D) → ℂ}
     (he : HasGermExpansionLie d.G d.lieZero d.bilin ψ θ D e)
     {O : NilOrbit (lieGrpCentralizer d.G D) (lieCentralizer d.lieZero D)}
-    (hO : O ∈ NilReg _ _) : d.germLie0 ψ θ D O = e O := by
-  classical
-  have hex : ∃ c, HasGermExpansionLie d.G d.lieZero d.bilin ψ θ D c := ⟨e, he⟩
-  simp only [germLie0, germLie, hO, hex, ↓reduceIte, ↓reduceDIte]
-  exact d.germLie0_unique ψ hW hV θ hD hss _ _ hex.choose_spec he O hO
+    (hO : O ∈ NilReg _ _) : d.germLie0 ψ θ D O = e O :=
+  germLie_eq_of_hasGermExpansionLie (d.germLie0_unique ψ hW hV θ hD hss) he hO
 
 /-- `c_{θ,O}(D) = 0` for `O ∉ Nil_reg(𝔤⁰_D)` (the convention of `germLie`). -/
 theorem germLie0_of_not_mem_nilReg {θ : ↥d.lieZero → ℂ} {D : d.ambient}
@@ -496,15 +549,8 @@ theorem germLie0_add (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV) {θ₁ 
     (h₁ : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ₁)
     (h₂ : IsLieQuasiCharacter d.G d.lieZero d.bilin ψ θ₂) {D : d.ambient} (hD : D ∈ d.lieZero)
     (hss : IsSS F D) (O : NilOrbit (lieGrpCentralizer d.G D) (lieCentralizer d.lieZero D)) :
-    d.germLie0 ψ (θ₁ + θ₂) D O = d.germLie0 ψ θ₁ D O + d.germLie0 ψ θ₂ D O := by
-  by_cases hO : O ∈ NilReg _ _
-  · obtain ⟨e₁, he₁⟩ := h₁.2 ⟨D, hD⟩ hss
-    obtain ⟨e₂, he₂⟩ := h₂.2 ⟨D, hD⟩ hss
-    rw [d.germLie0_eq_of_hasGermExpansionLie ψ hW hV hD hss he₁ hO,
-      d.germLie0_eq_of_hasGermExpansionLie ψ hW hV hD hss he₂ hO,
-      d.germLie0_eq_of_hasGermExpansionLie ψ hW hV hD hss (hasGermExpansionLie_add he₁ he₂) hO]
-    rfl
-  · simp [d.germLie0_of_not_mem_nilReg ψ hO]
+    d.germLie0 ψ (θ₁ + θ₂) D O = d.germLie0 ψ θ₁ D O + d.germLie0 ψ θ₂ D O :=
+  germLie_add_of_unique h₁ h₂ hD hss (fun θ => d.germLie0_unique ψ hW hV θ hD hss) O
 
 /-- `c_{aθ,O}(D) = a c_{θ,O}(D)` for a quasi-character on `𝔤⁰(F)`. -/
 theorem germLie0_const_mul (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV) {θ : ↥d.lieZero → ℂ}

@@ -425,9 +425,9 @@ theorem toyD_lieZero_decomp_check (ψ : NontrivialAddChar F) (c : F) (k : ℕ)
   have hθ'0 : θ' 0 = 0 := by
     have h := h0 (zeroOrbit _ _) (toyD_mem_nilReg _ _ _)
     rwa [toyD_germLie0 ψ θ' rfl] at h
-  refine ⟨0, 0, fun ψ' => isLieQuasiCharacter_zero (𝕋) ψ',
+  refine ⟨0, 0, fun _ => IsLieQuasiCharacter.zero,
     ((𝕋).hasCompactSupportModConjLie_iff 0).mpr (hasCompactSupportModConj_zero (𝕋).G (𝕋).lieZero),
-    fun ψ' => isLieQuasiCharacter_zero (𝕋) ψ',
+    fun _ => IsLieQuasiCharacter.zero,
     ((𝕋).hasCompactSupportModConjLie_iff 0).mpr (hasCompactSupportModConj_zero (𝕋).G (𝕋).lieZero),
     fun X _ => ?_, Set.univ, Filter.univ_mem, fun _ _ _ => rfl⟩
   have hX : X = 0 := Subtype.ext (toyD_lie0_eq_zero X.property)
@@ -450,7 +450,7 @@ example (ψ : NontrivialAddChar F) {c : F} (hc : c ≠ 0) (habs : absF c ≠ 1) 
       (𝕋).germLie0 ψ (0 : ↥(𝕋).lieZero → ℂ) 0 O = 0 := fun O _ => by
     rw [toyD_germLie0 ψ (0 : ↥(𝕋).lieZero → ℂ) rfl]; rfl
   obtain ⟨θ₁, θ₂, hq₁, _, hq₂, _, _, _⟩ :=
-    (𝕋).exists_decomp_lieZero ψ hc habs hk (isLieQuasiCharacter_zero (𝕋) ψ)
+    (𝕋).exists_decomp_lieZero ψ hc habs hk IsLieQuasiCharacter.zero
       (((𝕋).hasCompactSupportModConjLie_iff 0).mpr
         (hasCompactSupportModConj_zero (𝕋).G (𝕋).lieZero))
       h0

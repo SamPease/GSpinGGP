@@ -221,37 +221,38 @@ private theorem isTestFn_extFn_conjInv_mul (x : ↥L.Gbar) {f f' : ↥L.lie → 
   rw [hfun]
   exact (hf.1.comp_continuous hcont).mul hf'.1
 
-private theorem isLieQuasiCharacter_zero (ψ : NontrivialAddChar F) :
-    IsLieQuasiCharacter L.Gbar L.lie L.traceForm ψ 0 := by
-  refine ⟨fun _ _ _ _ _ _ => rfl, fun X _ => ⟨0, by simp, Set.univ, Filter.univ_mem, ?_⟩⟩
-  intro Y _ _ _ Z _
-  simp
+/-- `extFn` is additive over finite sums. -/
+theorem extFn_finsetSum {ι : Type*} (t : Finset ι) (f : ι → ↥L.lie → ℂ) (Y : L.Amb) :
+    L.extFn (∑ i ∈ t, f i) Y = ∑ i ∈ t, L.extFn (f i) Y := by
+  unfold extFn
+  by_cases hY : Y ∈ L.lie
+  · simp only [dite_eq_left_of_eq_true (eq_true hY), Finset.sum_apply]
+  · simp only [dite_eq_right_of_eq_false (eq_false hY), Finset.sum_const_zero]
 
-private theorem isLieQuasiCharacter_finsetSum {ι : Type*} (ψ : NontrivialAddChar F)
-    (s : Finset ι) {θ : ι → ↥L.lie → ℂ}
-    (hθ : ∀ i ∈ s, IsLieQuasiCharacter L.Gbar L.lie L.traceForm ψ (θ i)) :
-    IsLieQuasiCharacter L.Gbar L.lie L.traceForm ψ (∑ i ∈ s, θ i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using L.isLieQuasiCharacter_zero ψ
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha]
-    exact (hθ a (Finset.mem_insert_self a s)).add
-      (ih fun i hi => hθ i (Finset.mem_insert_of_mem hi))
-
-/-- **Existence of the representing quasi-character `θ_f` on `so(W) ⊕ so(V)`**: for `W` and `V`
-not hyperbolic planes and any strongly cuspidal `f` on `𝔤(F) = so(W)(F) ⊕ so(V)(F)`, there exists
-a quasi-character `θ` on `𝔤(F)` that is locally integrable, continuous on `𝔤_reg(F)`, and
-represents the orbital pairing `L.orbitalPairing ψ μG f`. -/
-theorem exists_isThetaF_lie_SO (hW : ¬ IsHypPlane L.QW) (hV : ¬ IsHypPlane L.QV)
+/-- **`θ_f` on `so(W) ⊕ so(V)`, with its tensor decomposition**: for `W` and `V` not hyperbolic
+planes and `f ∈ S_scusp(𝔤(F))`, there are Haar measures `μW`, `μV` with
+`μG = (μW × μV) ∘ gbarProdEquiv⁻¹`, very cuspidal `f_{W,i}`, `f_{V,i}` with
+`f = Σ_i f_{W,i} ⊗ f_{V,i}` (`exists_sum_isVeryCuspidal_of_isScusp`), and `θ_{W,i} = θ_{f_{W,i}}`,
+`θ_{V,i} = θ_{f_{V,i}}` (`exists_isThetaFW1_soW`, `waldspurger2010_lemme_6_1_exists_thetaF`),
+such that `θ = Σ_i θ_{W,i} ⊗ θ_{V,i}` is a quasi-character on `𝔤(F)`, locally integrable,
+continuous on `𝔤_reg(F)`, and represents the orbital pairing `L.orbitalPairing ψ μG f`. -/
+theorem exists_tensor_isThetaF_lie_SO (hW : ¬ IsHypPlane L.QW) (hV : ¬ IsHypPlane L.QV)
     (ψ : NontrivialAddChar F) (μG : Measure ↥L.Gbar) [μG.IsHaarMeasure]
     (f : ↥L.lie → ℂ) (hf : L.IsScusp f) :
-    ∃ θ : ↥L.lie → ℂ,
-      (LocallyIntegrable θ (L.measLie ψ) ∧
-        ContinuousOn θ {X : ↥L.lie | IsRegularSS L.lie (X : L.Amb)} ∧
+    ∃ (μW : Measure ↥L.SOW) (μV : Measure ↥L.SOV) (n : ℕ)
+      (fW θW : Fin n → ↥L.soW → ℂ) (fV θV : Fin n → ↥L.soV → ℂ),
+      μW.IsHaarMeasure ∧ μV.IsHaarMeasure ∧
+      μG = (μW.prod μV).map (L.gbarProdEquiv : ↥L.SOW × ↥L.SOV → ↥L.Gbar) ∧
+      (∀ i, L.IsVeryCuspidalW (fW i) ∧ L.IsThetaFW1W ψ μW (fW i) (θW i)) ∧
+      (∀ i, L.IsVeryCuspidal (fV i) ∧ L.IsThetaFW1 ψ μV (fV i) (θV i)) ∧
+      f = ∑ i, L.pureTensorLie (fW i) (fV i) ∧
+      (LocallyIntegrable (∑ i, L.pureTensorLie (θW i) (θV i)) (L.measLie ψ) ∧
+        ContinuousOn (∑ i, L.pureTensorLie (θW i) (θV i))
+          {X : ↥L.lie | IsRegularSS L.lie (X : L.Amb)} ∧
         ∀ f' : ↥L.lie → ℂ, IsTestFn f' →
-          ∫ X, θ X * f' X ∂L.measLie ψ = L.orbitalPairing ψ μG f f') ∧
-      IsLieQuasiCharacter L.Gbar L.lie L.traceForm ψ θ := by
+          ∫ X, (∑ i, L.pureTensorLie (θW i) (θV i)) X * f' X ∂L.measLie ψ =
+            L.orbitalPairing ψ μG f f') ∧
+      IsLieQuasiCharacter L.Gbar L.lie L.traceForm ψ (∑ i, L.pureTensorLie (θW i) (θV i)) := by
   haveI := t2Space_of_moduleTopology F L.Amb
   haveI := isTopologicalAddGroup_lieSubalgebra L.lie
   haveI := isModuleTopology_lieSubalgebra (F := F) L.lie
@@ -306,7 +307,14 @@ theorem exists_isThetaF_lie_SO (hW : ¬ IsHypPlane L.QW) (hV : ¬ IsHypPlane L.Q
     rw [hL, hR]
     refine Finset.sum_congr rfl fun j _ =>
       L.orbitalPairing_pureTensorLie_pureTensorLie ψ hμG (hθW i) (hθV i) (ha j) (hb j)
-  refine ⟨∑ i : Fin n, θi i, ⟨?_, ?_, ?_⟩, ?_⟩
+  refine ⟨μW, μV, n, fW, θW, fV, θV, hμW, hμV, hμG, fun i => ⟨hfW i, hθW i⟩,
+    fun i => ⟨hfV i, hθV i⟩, hfab, ?_⟩
+  show (LocallyIntegrable (∑ i : Fin n, θi i) (L.measLie ψ) ∧
+      ContinuousOn (∑ i : Fin n, θi i) {X : ↥L.lie | IsRegularSS L.lie (X : L.Amb)} ∧
+      ∀ f' : ↥L.lie → ℂ, IsTestFn f' →
+        ∫ X, (∑ i : Fin n, θi i) X * f' X ∂L.measLie ψ = L.orbitalPairing ψ μG f f') ∧
+    IsLieQuasiCharacter L.Gbar L.lie L.traceForm ψ (∑ i : Fin n, θi i)
+  refine ⟨⟨?_, ?_, ?_⟩, ?_⟩
   · exact locallyIntegrable_finsetSum' _ fun i _ => hloc_i i
   · simpa only [← Finset.sum_apply] using continuousOn_finsetSum Finset.univ fun i _ => hcont_i i
   · intro f' hf'
@@ -323,12 +331,8 @@ theorem exists_isThetaF_lie_SO (hW : ¬ IsHypPlane L.QW) (hV : ¬ IsHypPlane L.Q
           ∑ i : Fin n, ∫ X : ↥L.lie, L.extFn (fi i) (L.conjInv x X) * f' X ∂L.measLie ψ := by
         intro x
         have hext : ∀ Y : L.Amb,
-            L.extFn (∑ i : Fin n, fi i) Y = ∑ i : Fin n, L.extFn (fi i) Y := by
-          intro Y
-          unfold extFn
-          by_cases hY : Y ∈ L.lie
-          · simp only [dite_eq_left_of_eq_true (eq_true hY), Finset.sum_apply]
-          · simp only [dite_eq_right_of_eq_false (eq_false hY), Finset.sum_const_zero]
+            L.extFn (∑ i : Fin n, fi i) Y = ∑ i : Fin n, L.extFn (fi i) Y :=
+          L.extFn_finsetSum Finset.univ fi
         simp_rw [hext, Finset.sum_mul]
         exact integral_finsetSum _ fun i _ =>
           (L.isTestFn_extFn_conjInv_mul x (hscusp_i i).1 hf').integrable _
@@ -337,7 +341,24 @@ theorem exists_isThetaF_lie_SO (hW : ¬ IsHypPlane L.QW) (hV : ¬ IsHypPlane L.Q
         L.integrable_orbitalIntegrand_of_isScusp hW hV ψ μG (hscusp_i i) hf'
     rw [hL, hR]
     exact Finset.sum_congr rfl fun i _ => hpair_i i f' hf'
-  · exact L.isLieQuasiCharacter_finsetSum ψ Finset.univ fun i _ => hqc_i i
+  · exact IsLieQuasiCharacter.finsetSum Finset.univ fun i _ => hqc_i i
+
+/-- **Existence of the representing quasi-character `θ_f` on `so(W) ⊕ so(V)`**: for `W` and `V`
+not hyperbolic planes and any strongly cuspidal `f` on `𝔤(F) = so(W)(F) ⊕ so(V)(F)`, there exists
+a quasi-character `θ` on `𝔤(F)` that is locally integrable, continuous on `𝔤_reg(F)`, and
+represents the orbital pairing `L.orbitalPairing ψ μG f`. -/
+theorem exists_isThetaF_lie_SO (hW : ¬ IsHypPlane L.QW) (hV : ¬ IsHypPlane L.QV)
+    (ψ : NontrivialAddChar F) (μG : Measure ↥L.Gbar) [μG.IsHaarMeasure]
+    (f : ↥L.lie → ℂ) (hf : L.IsScusp f) :
+    ∃ θ : ↥L.lie → ℂ,
+      (LocallyIntegrable θ (L.measLie ψ) ∧
+        ContinuousOn θ {X : ↥L.lie | IsRegularSS L.lie (X : L.Amb)} ∧
+        ∀ f' : ↥L.lie → ℂ, IsTestFn f' →
+          ∫ X, θ X * f' X ∂L.measLie ψ = L.orbitalPairing ψ μG f f') ∧
+      IsLieQuasiCharacter L.Gbar L.lie L.traceForm ψ θ := by
+  obtain ⟨_, _, _, _, θW, _, θV, -, -, -, -, -, -, h⟩ :=
+    L.exists_tensor_isThetaF_lie_SO hW hV ψ μG f hf
+  exact ⟨_, h⟩
 
 end LuoDatum
 
