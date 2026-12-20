@@ -16,8 +16,9 @@ conjecture for special orthogonal groups* (arXiv:2009.13947v1), §2.1, §4, §7.
 special orthogonal GGP triple `(Ḡ, H̄, ξ)` of an admissible pair `(W, V)`, on the Lie algebra
 `𝔤 = so(W) ⊕ so(V)`.  They are defined **directly on the quadratic spaces**, with
 `Ḡ = SO(W) × SO(V)` inside the units of `End W × End V`; nothing here refers to Clifford
-algebras or to `GSpin`.  They are the objects of the literature axiom
-`luo_lie_geomExpansion_SO` (`Literature/Luo.lean`).  The identification with the objects of the
+algebras or to `GSpin`.  They are the objects of
+`luo_lie_geomExpansion_SO` (`TraceFormula/LuoExpansion.lean`) and of the literature axiom
+`germLie_unique_SO` (`Literature/Luo.lean`).  The identification with the objects of the
 general spin triple on `𝔤⁰` (`TraceFormula/LieAlgebra.lean`) is `TraceFormula/LuoTransfer.lean`.
 
 The generic Lie-algebra notions are reused: `selfDualHaar`, `IsTestFn`, `IsLieQuasiCharacter`,

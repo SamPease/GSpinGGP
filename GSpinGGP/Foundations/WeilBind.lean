@@ -189,9 +189,10 @@ variable {A B : Type*} [Group A] [Group B] [TopologicalSpace A] [TopologicalSpac
   [IsTopologicalGroup A] [IsTopologicalGroup B] [LocallyCompactSpace A] [LocallyCompactSpace B]
   [T2Space A] [T2Space B] [SecondCountableTopology A] [SecondCountableTopology B]
   [MeasurableSpace A] [BorelSpace A] [MeasurableSpace B] [BorelSpace B]
-  {S : Subgroup B} {ρ : ↥S →* A}
+  {S : Subgroup B} [MeasurableSpace ↥S] [BorelSpace ↥S] {ρ : ↥S →* A}
 
-omit [LocallyCompactSpace A] [T2Space A] [SecondCountableTopology A] in
+omit [LocallyCompactSpace A] [T2Space A] [SecondCountableTopology A]
+  [MeasurableSpace ↥S] [BorelSpace ↥S] in
 /-- The fibre measures `q' ↦ μA.map (a ↦ [a, out q'])` of `{(ρ s, s)}\(A × B)` over `S\B` form a
 measurable map (`μA` left invariant and s-finite; no continuity of `ρ` is needed). -/
 theorem measurable_graphFibre (hS : IsClosed (S : Set B)) (μA : Measure A)

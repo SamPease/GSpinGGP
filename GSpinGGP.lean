@@ -556,6 +556,7 @@ import GSpinGGP.TraceFormula.SOLieCThetaSupport
 import GSpinGGP.TraceFormula.SOLieCThetaTensor
 import GSpinGGP.TraceFormula.W1InputGeneral
 import GSpinGGP.TraceFormula.SOLieUnfold
+import GSpinGGP.TraceFormula.SOLieStages
 import GSpinGGP.Foundations.IsotropicChain
 import GSpinGGP.GGP.FlagBlock
 import GSpinGGP.TraceFormula.GxParabolic
@@ -564,3 +565,5 @@ import GSpinGGP.TraceFormula.SOLieGeomCompare
 import GSpinGGP.TraceFormula.SOLieGeomLimit
 import GSpinGGP.TraceFormula.SOLieGeomSum
 import GSpinGGP.TraceFormula.LuoExpansionPrep
+import GSpinGGP.TraceFormula.LieKernelDescent
+import GSpinGGP.TraceFormula.LuoExpansion
