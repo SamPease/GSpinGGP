@@ -29,13 +29,19 @@ Main results:
 
 * `isMulRightInvariant_haar_HxbSub_of_torus`: `H̄_x̄(F)` is unimodular for `x` semisimple as soon
   as `Δ` is trivial on the image of `diag(T_x(F))`;
-* `isMulRightInvariant_haar_HxbSub`: the same when `T_x(F)/A_{G,H}(F)` is compact;
+* `isMulRightInvariant_haar_HxbSub`: the same when `T_x(F)/A_{G,H}(F)` is compact (not the
+  elliptic case in general);
 * `isMulRightInvariant_haar_HxbSub_of_isGammaElt`: the case `x ∈ Γ(G,H)`;
 * `exists_isWeilMeasure_HxbSub_haar`: the quotient measure on `H̄_x̄(F)\H̄(F)` for the Haar
   measure of `H̄_x̄(F)`.
 
-The triviality of `Δ` on `diag(T_x(F))` is not proved here when `T_x(F)/A_{G,H}(F)` is not
-compact; `T_x` is then a reductive group that need not be commutative.
+For `diag x` elliptic (the case of Thesis Prop 12.3.1) `T_x(F)/A_{G,H}(F)` need not be compact:
+`T_x` is the centralizer of `x` in `GSpin(W''_x)`, a connected reductive group with anisotropic
+centre modulo `A_{G,H}` but possibly non-compact derived group. Examples: `P(x) = −1` on a split
+4-dimensional `W''_x`, where `T_x ⊇ GSpin(W''_x)`; or a unitary factor `U(1,1)` of
+`Z_{SO(W''_x)}(P(x))`. The descent therefore uses `isMulRightInvariant_haar_HxbSub_of_torus`, and
+the triviality of `Δ` on `diag(T_x(F))` in that generality (`T_x(F)` is unimodular as the `F`-points
+of a reductive group) is not proved here.
 -/
 
 noncomputable section
@@ -335,15 +341,15 @@ theorem isMulRightInvariant_haar_HxbSub_of_isGammaElt (hx : d.IsGammaElt x) :
   isMulRightInvariant_haar_HxbSub hx.1
 
 /-- **The quotient measure on `H̄_x̄(F)\H̄(F)`** for the Haar measures of `H̄(F)` and `H̄_x̄(F)`,
-for `x` semisimple with `T_x(F)/A_{G,H}(F)` compact (`exists_isWeilMeasure_HxbSub`,
-`isMulRightInvariant_haar_HxbSub`). -/
+for `x` semisimple with `Δ` trivial on the image of `diag(T_x(F))`, e.g. `T_x(F)/A_{G,H}(F)`
+compact (`modularCharacter_torusToHxb`). -/
 theorem exists_isWeilMeasure_HxbSub_haar
     (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
-    [CompactSpace (d.TorusQuot (d.torusOf x))] :
+    (hT : ∀ t, Measure.modularCharacter (d.torusToHxb x t) = 1) :
     ∃ m : Measure (CosetSpace (d.HxbSub x).subtype),
       IsWeilMeasure (d.HxbSub x).subtype (Measure.haar : Measure d.HmodAGH)
         (Measure.haar : Measure ↥(d.HxbSub x)) m := by
-  have := isMulRightInvariant_haar_HxbSub hss (d := d) (x := x)
+  have := isMulRightInvariant_haar_HxbSub_of_torus hss hT
   exact exists_isWeilMeasure_HxbSub Measure.haar
 
 end GGPData
