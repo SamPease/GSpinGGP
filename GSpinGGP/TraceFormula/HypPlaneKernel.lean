@@ -8,6 +8,7 @@ import GSpinGGP.TraceFormula.MeasH0Conj
 import GSpinGGP.Foundations.IntegralImage
 import GSpinGGP.TraceFormula.CentralCharKer
 import GSpinGGP.TraceFormula.HypPlaneSoW
+import GSpinGGP.TraceFormula.W1InputCommon
 
 /-!
 # The kernel of `J` near `1` when `W` is a hyperbolic plane
@@ -60,44 +61,11 @@ theorem xiArg_one_adV (X : d.ambient) :
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [one_mul, bform_comm, sndA_toSOLin]
 
-/-- `ξ` does not see the `so(W)`-component. -/
-theorem _root_.GSpinGGP.LuoDatum.xiArg_extLie_add {K : Type*} [Field K] [Invertible (2 : K)]
-    (L : LuoDatum K) (ξc : Fin L.r → K) (A : Module.End K L.W) (N : Module.End K L.V) :
-    L.xiArg ξc (L.extLie A + N) = L.xiArg ξc N := by
-  unfold LuoDatum.xiArg
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [LinearMap.add_apply, L.extLie_apply_of_fst_eq_zero A (L.fst_zV _), zero_add]
-
 /-! ## The slice projection and the coordinates of `𝔥⁰` -/
 
 /-- The slice projection `X ↦ (0, X_V)` of `𝔤⁰ = so(W) ⊕ so(V)`. -/
 def sliceV (X : ↥d.lieZero) : ↥d.lieZero :=
   ⟨((0 : CliffordAlgebra d.QW), (X : d.ambient).2), ⟨(soSub d.QW).zero_mem, X.2.2⟩⟩
-
-/-- `𝔥 = so(W) ⊕ 𝔫 ≅ so(W) × 𝔲`, `(A, B) ↦ (A, B − (A ⊕ 0))`. -/
-def _root_.GSpinGGP.LuoDatum.lieHEquiv (L : LuoDatum F) : ↥L.lieH ≃ₗ[F] ↥L.soW × ↥L.lieU where
-  toFun X := (⟨L.fstA X, X.2.1.1⟩, ⟨L.ofV (L.sndA X - L.extLie (L.fstA X)), X.2.2⟩)
-  invFun p := ⟨L.pair (L.asW p.1) (L.extLie (L.asW p.1) + L.asV p.2),
-    ⟨p.1.2, add_mem (L.extLie_mem_skewAdjoint p.1.2) p.2.2.1⟩, by
-      show L.extLie (L.asW p.1) + L.asV p.2 - L.extLie (L.asW p.1) ∈ L.lieN
-      rw [add_sub_cancel_left]; exact p.2.2⟩
-  left_inv X := Subtype.ext <| by
-    show L.pair (L.fstA X) (L.extLie (L.fstA X) + (L.sndA X - L.extLie (L.fstA X))) = X
-    rw [add_sub_cancel]; rfl
-  right_inv p := by
-    refine Prod.ext (Subtype.ext rfl) (Subtype.ext ?_)
-    show L.ofV (L.extLie (L.asW p.1) + L.asV p.2 - L.extLie (L.asW p.1)) = p.2
-    rw [add_sub_cancel_left]; rfl
-  map_add' X Y := by
-    refine Prod.ext (Subtype.ext (map_add L.fstA _ _)) (Subtype.ext ?_)
-    show L.sndA (X + Y : L.Amb) - L.extLie (L.fstA (X + Y : L.Amb)) =
-      (L.sndA X - L.extLie (L.fstA X)) + (L.sndA Y - L.extLie (L.fstA Y))
-    simp only [map_add]; abel
-  map_smul' c X := by
-    refine Prod.ext (Subtype.ext (map_smul L.fstA _ _)) (Subtype.ext ?_)
-    show L.sndA (c • X : L.Amb) - L.extLie (L.fstA (c • X : L.Amb)) =
-      c • (L.sndA X - L.extLie (L.fstA X))
-    simp only [map_smul, smul_sub]
 
 /-- The coordinates `𝔥⁰ ≅ so(W) × 𝔲`, `X ↦ (ad X_W, ad X_V − (ad X_W ⊕ 0))`. -/
 def toSoWLieU : ↥d.lieH0 ≃L[F] ↥d.luoOf.soW × ↥d.luoOf.lieU :=
@@ -121,67 +89,6 @@ theorem toSoWLieU_snd (X : ↥d.lieH0) :
 
 /-! ## `I(1, φ, g)` as an integral over `so(W) × 𝔲` -/
 
-/-- The compression to `W` of an element of `𝔲` is `0` (`𝔲` maps `W ⊆ Z_r^⊥` into `Z_r`). -/
-theorem _root_.GSpinGGP.LuoDatum.comprLie_eq_zero_of_mem_lieN {K : Type*} [Field K]
-    [Invertible (2 : K)] (L : LuoDatum K) {N : Module.End K L.V} (hN : N ∈ L.lieN) :
-    L.comprLie N = 0 :=
-  LinearMap.ext fun w => by
-    rw [comprLie_apply]
-    exact L.fst_eq_zero_of_mem_flagSub (hN.2.2 _ (L.inl_mem_orthogonal_flagSub w))
-
-/-- `(Y, N) ↦ g⁻¹ (Y ⊕ 0 + N) g`, `so(W) × 𝔲 → so(V)`, a linear map. -/
-private def conjSoWLieU (L : LuoDatum F) (g : ↥L.SOV) : ↥L.soW × ↥L.lieU →ₗ[F] ↥L.soV :=
-  LinearMap.codRestrict L.soV.toSubmodule
-    ((LinearMap.mulLeft F (((g⁻¹ : ↥L.SOV) : L.EndVˣ) : L.EndV) ∘ₗ
-      LinearMap.mulRight F (((g : ↥L.SOV) : L.EndVˣ) : L.EndV)) ∘ₗ
-      (LinearMap.coprod (L.extLieV ∘ₗ L.soW.toSubmodule.subtype) L.lieU.subtype))
-    (fun p => by
-      have h := conj_mem_skewAdjoint (u := ((g : ↥L.SOV) : L.EndVˣ)) g.2
-        (add_mem (L.extLie_mem_skewAdjoint p.1.2) p.2.2.1)
-      show (((g⁻¹ : ↥L.SOV) : L.EndVˣ) : L.EndV) * ((L.extLieV (p.1 : L.EndW) + (p.2 : L.EndV)) *
-        (((g : ↥L.SOV) : L.EndVˣ) : L.EndV)) ∈ skewAdjointLieSubalgebra (bform L.QV)
-      rw [← mul_assoc]
-      exact h)
-
-private theorem coe_conjSoWLieU (L : LuoDatum F) (g : ↥L.SOV) (p : ↥L.soW × ↥L.lieU) :
-    ((conjSoWLieU L g p : ↥L.soV) : L.EndV) = (((g⁻¹ : ↥L.SOV) : L.EndVˣ) : L.EndV) *
-      (L.ofV (L.extLie (L.asW (p.1 : L.EndW))) + (p.2 : L.EndV)) *
-      (((g : ↥L.SOV) : L.EndVˣ) : L.EndV) := by
-  show (((g⁻¹ : ↥L.SOV) : L.EndVˣ) : L.EndV) * ((L.extLieV (p.1 : L.EndW) + (p.2 : L.EndV)) *
-    (((g : ↥L.SOV) : L.EndVˣ) : L.EndV)) = _
-  rw [← mul_assoc]; rfl
-
-/-- `(Y, N) ↦ (Y ⊕ 0) + N`, `so(W) × 𝔲 → End V`, is injective. -/
-theorem _root_.GSpinGGP.LuoDatum.extLieV_add_injective (L : LuoDatum F)
-    {p q : ↥L.soW × ↥L.lieU}
-    (h : L.extLieV (p.1 : L.EndW) + (p.2 : L.EndV) =
-      L.extLieV (q.1 : L.EndW) + (q.2 : L.EndV)) : p = q := by
-  have key : ∀ r : ↥L.soW × ↥L.lieU,
-      L.comprW (L.extLieV (r.1 : L.EndW) + (r.2 : L.EndV)) = r.1 := by
-    intro r
-    rw [map_add, L.comprW_extLieV]
-    rw [show L.comprW (r.2 : L.EndV) = L.comprLie (L.asV r.2) from rfl,
-      L.comprLie_eq_zero_of_mem_lieN (N := L.asV r.2) r.2.2]
-    exact add_zero _
-  have h1 : (p.1 : L.EndW) = q.1 := by
-    have := congrArg L.comprW h; rwa [key, key] at this
-  refine Prod.ext (Subtype.ext h1) (Subtype.ext ?_)
-  rw [h1] at h; exact add_left_cancel h
-
-private theorem conjSoWLieU_injective (L : LuoDatum F) (g : ↥L.SOV) :
-    Function.Injective (conjSoWLieU L g) := by
-  intro p q hpq
-  have h1 := congrArg (fun Z : ↥L.soV => (((g : ↥L.SOV) : L.EndVˣ) : L.EndV) * Z *
-    (((g⁻¹ : ↥L.SOV) : L.EndVˣ) : L.EndV)) hpq
-  simp only [coe_conjSoWLieU] at h1
-  have e : ∀ A : L.EndV, (((g : ↥L.SOV) : L.EndVˣ) : L.EndV) *
-      ((((g⁻¹ : ↥L.SOV) : L.EndVˣ) : L.EndV) * A * (((g : ↥L.SOV) : L.EndVˣ) : L.EndV)) *
-      (((g⁻¹ : ↥L.SOV) : L.EndVˣ) : L.EndV) = A := fun A => by
-    simp [mul_assoc]
-  rw [e, e] at h1
-  exact L.extLieV_add_injective h1
-
-/-- `I(1, φ, g)` as an integral over `so(W) × 𝔲` (Fubini). -/
 theorem Ig_one_eq_integral_prod (I : d.luoOf.W1Input ψ) {φ : ↥d.luoOf.soV → ℂ} (hφ : IsTestFn φ)
     (g : ↥d.luoOf.SOV) :
     I.Ig (fun _ => 1) φ g = ∫ p : ↥d.luoOf.soW × ↥d.luoOf.lieU,
@@ -202,45 +109,15 @@ theorem Ig_one_eq_integral_prod (I : d.luoOf.W1Input ψ) {φ : ↥d.luoOf.soV �
   haveI : SecondCountableTopology ↥d.luoOf.soW := hW4
   haveI := I.h𝔥.1
   haveI := I.h𝔲.1
-  set T := conjSoWLieU d.luoOf g with hT
-  have hTe : Topology.IsClosedEmbedding T :=
-    LinearMap.isClosedEmbedding_of_injective
-      (LinearMap.ker_eq_bot.2 (conjSoWLieU_injective d.luoOf g))
+  set T := d.luoOf.conjSoWLieU g with hT
+  have hTe : Topology.IsClosedEmbedding T := d.luoOf.isClosedEmbedding_conjSoWLieU g
   -- the integrand is `φ ∘ T` times a character
-  have hG : ∀ p : ↥d.luoOf.soW × ↥d.luoOf.lieU,
-      d.luoOf.extV φ ((((g⁻¹ : ↥d.luoOf.SOV) : d.luoOf.EndVˣ) : d.luoOf.EndV) *
-        (d.luoOf.ofV (d.luoOf.extLie (d.luoOf.asW (p.1 : d.luoOf.EndW))) + (p.2 : d.luoOf.EndV)) *
-        (((g : ↥d.luoOf.SOV) : d.luoOf.EndVˣ) : d.luoOf.EndV)) = φ (T p) := by
-    intro p
-    rw [← coe_conjSoWLieU d.luoOf g p]
-    unfold LuoDatum.extV
-    rw [dite_eq_left_of_eq_true (eq_true (T p).2)]
+  have hG := d.luoOf.extV_conjSoWLieU φ g
   have hφT : Continuous (φ ∘ T) := hφ.1.continuous.comp hTe.continuous
   have hφTc : HasCompactSupport (φ ∘ T) := hφ.2.comp_isClosedEmbedding hTe
   have hξc : Continuous fun p : ↥d.luoOf.soW × ↥d.luoOf.lieU =>
-      (ψ (d.luoOf.xiArg I.ξc (d.luoOf.asV (p.2 : d.luoOf.EndV))) : ℂ) := by
-    have hlin : Continuous fun N : ↥d.luoOf.lieU =>
-        d.luoOf.xiArg I.ξc (d.luoOf.asV (N : d.luoOf.EndV)) := by
-      let ℓ : d.luoOf.EndV →ₗ[F] F :=
-        { toFun := fun N => d.luoOf.xiArg I.ξc (d.luoOf.asV N)
-          map_add' := fun N N' => by
-            unfold LuoDatum.xiArg
-            rw [← Finset.sum_add_distrib]
-            refine Finset.sum_congr rfl fun i _ => ?_
-            rw [show d.luoOf.asV (N + N') = d.luoOf.asV N + d.luoOf.asV N' from rfl,
-              LinearMap.add_apply,
-              map_add, LinearMap.add_apply, mul_add]
-          map_smul' := fun c N => by
-            unfold LuoDatum.xiArg
-            rw [Finset.smul_sum]
-            refine Finset.sum_congr rfl fun i _ => ?_
-            rw [show d.luoOf.asV (c • N) = c • d.luoOf.asV N from rfl, LinearMap.smul_apply,
-              map_smul,
-              LinearMap.smul_apply, smul_eq_mul, smul_eq_mul, RingHom.id_apply]
-            ring }
-      exact (IsModuleTopology.continuous_of_linearMap ℓ).comp continuous_subtypeVal
-    exact (continuous_induced_dom.comp ψ.continuous).comp (hlin.comp _root_.continuous_snd) |>.congr
-      fun _ => rfl
+      (ψ (d.luoOf.xiArg I.ξc (d.luoOf.asV (p.2 : d.luoOf.EndV))) : ℂ) :=
+    (d.luoOf.continuous_xiArg_lieU ψ I.ξc).comp _root_.continuous_snd
   have hint : Integrable (fun p : ↥d.luoOf.soW × ↥d.luoOf.lieU => φ (T p) *
       (ψ (d.luoOf.xiArg I.ξc (d.luoOf.asV (p.2 : d.luoOf.EndV))) : ℂ)) (I.μ𝔥.prod I.μ𝔲) := by
     refine Integrable.mul_bdd (c := 1) (hφT.integrable_of_hasCompactSupport hφTc)

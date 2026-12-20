@@ -185,7 +185,7 @@ the axiom it tests; the computations of germs at `toyD` use `exists_isSelfDual` 
   (`toyD_locallyBounded`); nonvacuous for `θ = 1`. Not covered: nonzero nilpotent orbits.
 * `bp_sqrt_weylDiscLie_mul_locallyBounded` (`AxiomRedTeam/BPQuasiCharacterLie.lean`): V at `toyD`,
   every function (`toyD_lie_locallyBounded`, `𝔤⁰ = 0`, `D^G ≡ 1`); non-vacuity for `θ = 0` on every
-  datum (`isLieQuasiCharacter_zero`) and `θ = 1` at `toyD` (`toyD_isLieQuasiCharacter_one`);
+  datum (`IsLieQuasiCharacter.zero`) and `θ = 1` at `toyD` (`toyD_isLieQuasiCharacter_one`);
   restriction to `𝔤⁰_reg` needed (off `𝔤⁰_reg` junk values are unconstrained). Not covered:
   `𝔤⁰ ≠ 0`, nonzero nilpotent orbits.
 * `bp_prop_4_6_1_i` (`AxiomRedTeam/BPQuasiCharacterDecomp.lean`): V for `θ = 0` on every datum
