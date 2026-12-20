@@ -46,8 +46,7 @@ in a special maximal compact subgroup (`GxIwasawaK.IsSpecialVia`)
 * `GGPData.extendFix`: the extended reduced Levi datum.
 * `GGPData.isLevi_gxFlag`, `GGPData.exists_mem_parabolics_map_fixEmbed_le`: the parabolic
   subgroups of `G` with Levi component `L.M` and those of `G'_x` with Levi component `L'.M`.
-* `GGPData.centG_le_centralizer_diag`, `GGPData.exists_centProd_eq_of_mem_centG`: the
-  centralizer of a point of `G_x` regular in `G`.
+* `GGPData.exists_centProd_eq_of_mem_centG`: the centralizer of a point of `G_x` regular in `G`.
 * `GGPData.gxIwasawaKOfFix`, `GGPData.isSpecialVia_gxIwasawaKOfFix`: `K_x = fixEmbed(K')`.
 * `GGPData.isMx_extendFix`: `L.M = M(y)` at `y = centProd (g', s₁, s₂)`.
 * `GGPData.isMx_extendFix_thetaPres`, `GGPData.isSpecialVia_gxIwasawaKOfFix_thetaPres`: both, for
@@ -602,13 +601,8 @@ theorem fixEmbed_mem_extendFix_M {g' : ↥(d.restrictFix x hx).G} (hg' : g' ∈ 
 /-- **`fixEmbed g' ∈ L.M` iff `g' ∈ L'.M`.** -/
 theorem fixEmbed_mem_extendFix_M_iff {g' : ↥(d.restrictFix x hx).G} :
     d.fixEmbed hx g' ∈ (d.extendFix hx L' rW rV).M ↔ g' ∈ L'.M := by
-  refine ⟨fun h => ⟨Subgroup.mem_comap.2 ?_, Subgroup.mem_comap.2 ?_⟩, fixEmbed_mem_extendFix_M⟩
-  · have := Subgroup.mem_comap.1 h.1
-    rw [fst_fixEmbed] at this
-    exact mem_flagLevi_of_map_mem_flagLevi_extBasis _ _ _ this
-  · have := Subgroup.mem_comap.1 h.2
-    rw [snd_fixEmbed] at this
-    exact mem_flagLevi_of_map_mem_flagLevi_extBasis _ _ _ this
+  simp only [extendFix_M, GGPData.flagLeviG, Subgroup.mem_inf, Subgroup.mem_comap, fst_fixEmbed,
+    snd_fixEmbed, map_mem_flagLevi_extBasis_iff]
 
 theorem map_fixEmbed_le_extendFix_M : L'.M.map (d.fixEmbed hx) ≤ (d.extendFix hx L' rW rV).M := by
   rintro _ ⟨g', hg', rfl⟩
@@ -661,11 +655,6 @@ variable {L' : (d.restrictFix x hx).FlagLeviDatum}
 theorem diag_mem_extendFix_M : d.diag x ∈ (d.extendFix hx L' rW rV).M :=
   pair_incl_mem_extendFix_M (d.self_mem_torusOf x) (d.self_mem_torusOf x)
 
-theorem fixEmbed_eq_centProd (g' : ↥(d.restrictFix x hx).G) :
-    d.fixEmbed hx g' = d.centProd hx (g', 1) := by
-  rw [centProd_apply]
-  simp [← Prod.one_eq_mk]
-
 variable (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
 
 include hxss in
@@ -684,12 +673,15 @@ theorem exists_mul_of_mem_whittB_gxFlag {FW : IsotropicFlag d.QW} {FV : Isotropi
   set M := (d.extendFix hx L' rW rV).M
   set U := d.whittU FW FV
   set δ := d.diag x
+  -- Step 1: `fixEmbed p ∈ P`, so `fixEmbed p = m u` with `m ∈ L.M`, `u ∈ U`.
   have hδ : δ ∈ M := diag_mem_extendFix_M
   have hP : δ ∈ d.whittB FW FV := hL.le hδ
   have hpP : d.fixEmbed hx p ∈ d.whittB FW FV := by
     rw [fixEmbed_eq_centProd]
     exact (centProd_mem_whittB_iff hxss hP (p, 1)).2 ⟨hp, one_mem _, one_mem _⟩
   obtain ⟨m, hm, u, hu, he⟩ := hL.exists_mul hpP
+  -- Step 2: conjugating by `δ = diag x ∈ L.M` fixes `fixEmbed p` and preserves `L.M` and `U`;
+  -- as `L.M ∩ U = 1`, it fixes `m`, so `m` and `u` lie in `G_x`.
   have hpδ : δ * d.fixEmbed hx p * δ⁻¹ = d.fixEmbed hx p := by
     rw [(d.fixEmbed_commute_diag hx p).symm.eq, mul_inv_cancel_right]
   have hu₂ : δ * u * δ⁻¹ ∈ U :=
@@ -713,6 +705,7 @@ theorem exists_mul_of_mem_whittB_gxFlag {FW : IsotropicFlag d.QW} {FV : Isotropi
     refine mul_mem (inv_mem hmx) ?_
     rw [Subgroup.mem_centralizer_singleton_iff]
     exact (d.fixEmbed_commute_diag hx p).eq
+  -- Step 3: `m = centProd (m', t)` with `m' ∈ L'.M`, and `u = centProd (u', s)` with `u' ∈ U'`.
   rw [← d.range_centProd hx hxss] at hmx
   obtain ⟨⟨m', t⟩, rfl⟩ := hmx
   have hm' : m' ∈ L'.M := by
@@ -722,6 +715,8 @@ theorem exists_mul_of_mem_whittB_gxFlag {FW : IsotropicFlag d.QW} {FV : Isotropi
     rw [e]
     exact M.mul_mem hm (M.inv_mem (pair_incl_mem_extendFix_M t.1.property t.2.property))
   obtain ⟨⟨u', s⟩, hu', -, -, rfl⟩ := exists_centProd_eq_of_mem_whittU (hx := hx) hxss hP hu hux
+  -- Step 4: `(p, 1)` and `(m' u', t s)` differ by the kernel of `centProd`: `p = c m' u'` with
+  -- `c` a central scalar pair, which lies in `L'.M`.
   have h1 : d.centProd hx ((p, 1) * ((m', t) * (u', s))⁻¹) = 1 := by
     rw [map_mul, map_inv, ← fixEmbed_eq_centProd, he, map_mul, mul_inv_cancel]
   obtain ⟨c₁, c₂, hc, -, -⟩ := (d.centProd_eq_one_iff hx _ _).1 h1
@@ -736,7 +731,8 @@ include hxss in
 /-- **`P' = P_{F'_W} × P_{F'_V}` has Levi component `L'.M`** whenever `P = P_{F_W} × P_{F_V}` has
 Levi component `L.M` (`L = extendFix L'`; `F'_W = F_W ∩ W'_x`, `F'_V = F_V ∩ V'_x`):
 `L'.M ⊆ P'` as `fixEmbed(L'.M) ⊆ L.M ⊆ P`; `L'.M ∩ U' = 1` as `fixEmbed(L'.M ∩ U') ⊆ L.M ∩ U = 1`
-and `fixEmbed` is injective; `P' = L'.M U'` by `exists_mul_of_mem_whittB_gxFlag`. -/
+and `centProd` is injective on the elements `(g', 1, 1)` (`eq_one_of_centProd_eq_one`);
+`P' = L'.M U'` by `exists_mul_of_mem_whittB_gxFlag`. -/
 theorem isLevi_gxFlag {FW : IsotropicFlag d.QW} {FV : IsotropicFlag d.QV}
     (hL : d.IsLevi FW FV (d.extendFix hx L' rW rV).M) :
     (d.restrictFix x hx).IsLevi (d.gxFlagW' hx FW) (d.gxFlagV' hx FV) L'.M := by
@@ -831,7 +827,7 @@ theorem isSpecialVia_gxIwasawaKOfFix (K' : (d.restrictFix x hx).GoodK L') (hK' :
 
 end Kx
 
-/-! ## 5. Compactness of the centralizer at a read point -/
+/-! ## 6. Compactness of the centralizer at a read point -/
 
 section ReadCompact
 
@@ -840,59 +836,6 @@ variable {d : GGPData F} {x : ↥(GSpin d.QW)}
 
 variable (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
 variable (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
-
-/-- **Commuting `centProd`-images with a `G'_x`-factor**: if `centProd q` commutes with
-`centProd (a, 1, 1)`, then `q.1` commutes with `a`.  The commutator of the preimages lies in the
-kernel of `centProd` (`centProd_eq_one_iff`); its torus components are `1`, so its scalars are
-`1`. -/
-theorem commute_fst_of_commute_centProd
-    (q : ↥(d.restrictFix x hx).G × (↥(d.torusOf x) × ↥(d.torusOf x)))
-    (a : ↥(d.restrictFix x hx).G) (h : Commute (d.centProd hx q) (d.centProd hx (a, 1))) :
-    Commute q.1 a := by
-  have h1 : d.centProd hx (q * (a, 1) * q⁻¹ * (a, 1)⁻¹) = 1 := by
-    rw [map_mul, map_mul, map_mul, map_inv, map_inv, h.eq, mul_inv_cancel_right, mul_inv_cancel]
-  obtain ⟨c₁, c₂, hc, h₁, h₂⟩ := (d.centProd_eq_one_iff hx _ _).1 h1
-  simp only [Prod.fst_mul, Prod.fst_inv, Prod.snd_mul, Prod.snd_inv, Prod.snd_one, mul_one,
-    inv_one, mul_inv_cancel, OneMemClass.coe_one] at hc h₁ h₂
-  obtain rfl : c₁ = 1 := inv_eq_one.1 (scalarGSpin_injective _ (h₁.symm.trans (map_one _).symm))
-  obtain rfl : c₂ = 1 := inv_eq_one.1 (scalarGSpin_injective _ (h₂.symm.trans (map_one _).symm))
-  have hc1 : q.1 * a * q.1⁻¹ * a⁻¹ = 1 := by
-    rw [hc, GGPData.scalarPair, map_one, map_one, ← Prod.one_eq_mk, map_one]
-  rw [mul_inv_eq_one, mul_inv_eq_iff_eq_mul] at hc1
-  exact hc1
-
-/-- **Commuting `centProd`-images with a `T_x × T_x`-factor**: if `centProd q` commutes with
-`centProd (1, t)`, then `q.2` commutes with `t`.  The commutator of the preimages lies in the
-kernel of `centProd`; its `G'_x`-component is `1`, so its scalars are `1`. -/
-theorem commute_snd_of_commute_centProd
-    (q : ↥(d.restrictFix x hx).G × (↥(d.torusOf x) × ↥(d.torusOf x)))
-    (t : ↥(d.torusOf x) × ↥(d.torusOf x)) (h : Commute (d.centProd hx q) (d.centProd hx (1, t))) :
-    Commute q.2 t := by
-  have h1 : d.centProd hx (q * (1, t) * q⁻¹ * (1, t)⁻¹) = 1 := by
-    rw [map_mul, map_mul, map_mul, map_inv, map_inv, h.eq, mul_inv_cancel_right, mul_inv_cancel]
-  obtain ⟨c₁, c₂, hc, h₁, h₂⟩ := (d.centProd_eq_one_iff hx _ _).1 h1
-  simp only [Prod.fst_mul, Prod.fst_inv, mul_one, inv_one, mul_inv_cancel] at hc
-  have e₁ := congrArg (d.restrictFix x hx).fst hc
-  have e₂ := congrArg (d.restrictFix x hx).snd hc
-  rw [map_one, GGPData.scalarPair, fst_pair] at e₁
-  rw [map_one, GGPData.scalarPair, snd_pair] at e₂
-  obtain rfl : c₁ = 1 := scalarGSpin_injective _ (e₁.symm.trans (map_one _).symm)
-  obtain rfl : c₂ = 1 := scalarGSpin_injective _ (e₂.symm.trans (map_one _).symm)
-  rw [inv_one, map_one] at h₁ h₂
-  have hc2 : q.2 * t * q.2⁻¹ * t⁻¹ = 1 := Prod.ext (Subtype.ext (by simpa using h₁))
-    (Subtype.ext (by simpa using h₂))
-  rw [mul_inv_eq_one, mul_inv_eq_iff_eq_mul] at hc2
-  exact hc2
-
-/-- **`G_y ⊆ G_x` at a point `y ∈ G_x(F)` regular in `G`**: `G_y(F)` is commutative
-(`commute_of_mem_centG`) and contains `diag x`.  This is the condition under which
-`thetaGxBP` reads `y` (`ReducedLeviDatum.thetaGxBP`). -/
-theorem centG_le_centralizer_diag {y : ↥d.G} (hyreg : y ∈ regularSet d.G d.lie)
-    (hy : y ∈ Subgroup.centralizer {d.diag x}) :
-    d.centG y ≤ Subgroup.centralizer {d.diag x} := fun _ hz =>
-  Subgroup.mem_centralizer_singleton_iff.2 (commute_of_mem_centG hyreg hz
-    (Subgroup.mem_centralizer_singleton_iff.2
-      (Subgroup.mem_centralizer_singleton_iff.1 hy).symm))
 
 include hxss in
 /-- **The centralizer of a regular read point is the image of the factor centralizers**: for
@@ -913,13 +856,13 @@ theorem exists_centProd_eq_of_mem_centG {g' : ↥(d.restrictFix x hx).G}
     Subgroup.mem_centralizer_singleton_iff.2 (hr.map (d.centProd hx)).eq
   have hy : y ∈ Subgroup.centralizer {d.diag x} := by
     rw [← d.range_centProd hx hxss]; exact ⟨_, rfl⟩
-  have hzx := centG_le_centralizer_diag hyreg hy hz
+  have hzx := centG_le_centG_of_mem hyreg hy hz
   rw [← d.range_centProd hx hxss] at hzx
   obtain ⟨q, rfl⟩ := hzx
   have c₁ := commute_of_mem_centG hyreg hz (hmem (g', 1) (Prod.ext rfl (by simp)))
   have c₂ := commute_of_mem_centG hyreg hz (hmem (1, (s₁, s₂)) (Prod.ext (by simp) rfl))
-  have e₁ := commute_fst_of_commute_centProd hx q g' c₁
-  have e₂ := commute_snd_of_commute_centProd hx q (s₁, s₂) c₂
+  have e₁ := d.commute_fst_of_commute_centProd hx q g' c₁
+  have e₂ := d.commute_snd_of_commute_centProd hx q (s₁, s₂) c₂
   refine ⟨q.1, Subgroup.mem_centralizer_singleton_iff.2 e₁, q.2.1, q.2.2, ?_, ?_, rfl⟩
   · exact Prod.ext_iff.1 e₂.eq |>.1
   · exact Prod.ext_iff.1 e₂.eq |>.2
@@ -1015,7 +958,7 @@ theorem isMx_extendFix {L' : (d.restrictFix x hx).ReducedLeviDatum}
 
 end ReadCompact
 
-/-! ## 6. The presentation at a read point -/
+/-! ## 7. The presentation at a read point -/
 
 section ReadPres
 

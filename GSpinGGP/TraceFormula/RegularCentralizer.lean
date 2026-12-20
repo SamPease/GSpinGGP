@@ -13,7 +13,8 @@ the weighted orbital integrals of `TraceFormula/WeightedOrbital.lean` take as hy
 
 * `commute_of_mem_centG`: `G_x(F)` is commutative (it is the group of `F`-points of a maximal
   torus), so every left Haar measure on it is right invariant
-  (`isMulRightInvariant_of_mem_regularSet`);
+  (`isMulRightInvariant_of_mem_regularSet`), and `G_x(F) ⊆ G_a(F)` for every `a` commuting with
+  `x` (`centG_le_centG_of_mem`);
 * `centG_le_M`: `G_x(F) ⊆ M(F)` for `x ∈ M(F)` (Waldspurger, Compos. Math. 146 (2010), §2.3:
   `G_x = M_x ⊂ M`; Beuzart-Plessis, Astérisque 418, §1.10).  The sources' `G_x` is the neutral
   component `Z_G(x)⁰`; `centG x` is the full centralizer, which is the same here, since `Z_G(x)` is
@@ -53,6 +54,13 @@ theorem commute_of_mem_centG (hx : x ∈ regularSet d.G d.lie) {g h : ↥d.G}
     (hh'.map d.snd)
   have hp : Commute (d.fst g, d.snd g) (d.fst h, d.snd h) := Prod.ext hW.eq hV.eq
   simpa only [pair_fst_snd] using hp.map d.pair
+
+/-- **`G_y(F) ⊆ G_a(F)` for `y ∈ G_reg(F)` commuting with `a`**: `G_y(F)` is commutative
+(`commute_of_mem_centG`) and contains `a`. -/
+theorem centG_le_centG_of_mem {a y : ↥d.G} (hy : y ∈ regularSet d.G d.lie)
+    (hya : y ∈ d.centG a) : d.centG y ≤ d.centG a := fun _ hz =>
+  Subgroup.mem_centralizer_singleton_iff.2 (commute_of_mem_centG hy hz
+    (Subgroup.mem_centralizer_singleton_iff.2 (Subgroup.mem_centralizer_singleton_iff.1 hya).symm))
 
 /-- A left invariant measure on a group whose elements commute is right invariant. -/
 theorem isMulRightInvariant_of_forall_commute {H : Type*} [Group H] [MeasurableSpace H]
