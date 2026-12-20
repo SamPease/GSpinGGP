@@ -130,6 +130,7 @@ import GSpinGGP.Foundations.JordanAlgebra
 import GSpinGGP.Foundations.JordanSum
 import GSpinGGP.Foundations.InducedOrbit
 import GSpinGGP.Foundations.NilOrbitConj
+import GSpinGGP.Foundations.SemisimpleAdaptedBasis
 import GSpinGGP.Foundations.SemisimpleRank
 import GSpinGGP.Foundations.SemisimpleSup
 import GSpinGGP.Foundations.CentralizerQuotientCompact
@@ -561,6 +562,7 @@ import GSpinGGP.Foundations.IsotropicChain
 import GSpinGGP.GGP.FlagBlock
 import GSpinGGP.TraceFormula.GxParabolic
 import GSpinGGP.TraceFormula.GxScuspProdFn
+import GSpinGGP.TraceFormula.GxSaturation
 import GSpinGGP.TraceFormula.SOLieGeomCompare
 import GSpinGGP.TraceFormula.SOLieGeomLimit
 import GSpinGGP.TraceFormula.SOLieGeomSum
