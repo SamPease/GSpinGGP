@@ -46,7 +46,8 @@ in a special maximal compact subgroup (`GxIwasawaK.IsSpecialVia`)
 * `GGPData.extendFix`: the extended reduced Levi datum.
 * `GGPData.isLevi_gxFlag`, `GGPData.exists_mem_parabolics_map_fixEmbed_le`: the parabolic
   subgroups of `G` with Levi component `L.M` and those of `G'_x` with Levi component `L'.M`.
-* `GGPData.exists_centProd_eq_of_mem_centG`: the centralizer of a regular point of `G_x`.
+* `GGPData.centG_le_centralizer_diag`, `GGPData.exists_centProd_eq_of_mem_centG`: the
+  centralizer of a point of `G_x` regular in `G`.
 * `GGPData.gxIwasawaKOfFix`, `GGPData.isSpecialVia_gxIwasawaKOfFix`: `K_x = fixEmbed(K')`.
 * `GGPData.isMx_extendFix`: `L.M = M(y)` at `y = centProd (g', s₁, s₂)`.
 * `GGPData.isMx_extendFix_thetaPres`, `GGPData.isSpecialVia_gxIwasawaKOfFix_thetaPres`: both, for
@@ -883,6 +884,16 @@ theorem commute_snd_of_commute_centProd
   rw [mul_inv_eq_one, mul_inv_eq_iff_eq_mul] at hc2
   exact hc2
 
+/-- **`G_y ⊆ G_x` at a point `y ∈ G_x(F)` regular in `G`**: `G_y(F)` is commutative
+(`commute_of_mem_centG`) and contains `diag x`.  This is the condition under which
+`thetaGxBP` reads `y` (`ReducedLeviDatum.thetaGxBP`). -/
+theorem centG_le_centralizer_diag {y : ↥d.G} (hyreg : y ∈ regularSet d.G d.lie)
+    (hy : y ∈ Subgroup.centralizer {d.diag x}) :
+    d.centG y ≤ Subgroup.centralizer {d.diag x} := fun _ hz =>
+  Subgroup.mem_centralizer_singleton_iff.2 (commute_of_mem_centG hyreg hz
+    (Subgroup.mem_centralizer_singleton_iff.2
+      (Subgroup.mem_centralizer_singleton_iff.1 hy).symm))
+
 include hxss in
 /-- **The centralizer of a regular read point is the image of the factor centralizers**: for
 `y = centProd (g', s₁, s₂)` regular in `G`, every `z ∈ G_y(F)` is `centProd (h, t₁, t₂)` with
@@ -900,13 +911,9 @@ theorem exists_centProd_eq_of_mem_centG {g' : ↥(d.restrictFix x hx).G}
   set y := d.centProd hx (g', (s₁, s₂))
   have hmem : ∀ r, Commute r (g', (s₁, s₂)) → d.centProd hx r ∈ d.centG y := fun r hr =>
     Subgroup.mem_centralizer_singleton_iff.2 (hr.map (d.centProd hx)).eq
-  have hdy : d.diag x ∈ d.centG y := by
-    have : y ∈ Subgroup.centralizer {d.diag x} := by
-      rw [← d.range_centProd hx hxss]; exact ⟨_, rfl⟩
-    rw [Subgroup.mem_centralizer_singleton_iff] at this ⊢
-    exact this.symm
-  have hzx : z ∈ Subgroup.centralizer {d.diag x} :=
-    Subgroup.mem_centralizer_singleton_iff.2 (commute_of_mem_centG hyreg hz hdy).eq
+  have hy : y ∈ Subgroup.centralizer {d.diag x} := by
+    rw [← d.range_centProd hx hxss]; exact ⟨_, rfl⟩
+  have hzx := centG_le_centralizer_diag hyreg hy hz
   rw [← d.range_centProd hx hxss] at hzx
   obtain ⟨q, rfl⟩ := hzx
   have c₁ := commute_of_mem_centG hyreg hz (hmem (g', 1) (Prod.ext rfl (by simp)))
