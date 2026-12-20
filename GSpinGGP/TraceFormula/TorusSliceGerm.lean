@@ -13,11 +13,11 @@ Ingredients of `torusIntegral_eq_torusIntegralLie_liftLie` (Thesis Prop 12.1.1(i
 
 * `exists_hasGermExpansionLie_thetaFLie`: for `f ∈ S_scusp(𝔤⁰(F))`, `θ_f` has a local expansion
   at every semisimple `D ∈ 𝔤⁰(F)` (neither `W` nor `V` a hyperbolic plane).  The quasi-character
-  `θ` on `so(W) ⊕ so(V)` given by Waldspurger 2010 §6.1 Lemme (ii) (clause (c) of
-  `luo_lie_geomExpansion_SO`) represents the orbital pairing of `f ∘ ad⁻¹`, so `θ ∘ ad` represents
-  that of `f` (`isThetaFLie_of_SO`) and agrees with `θ_f` on `𝔤⁰_reg(F)`; its expansion at `ad D`
-  is carried to `D` along `ad` (`hasGermExpansionLie_comp_toSO_of_nilOrbitEquiv`), and expansions
-  only read regular values (`hasGermExpansionLie_congr_regularSet`).
+  `θ` on `so(W) ⊕ so(V)` given by Waldspurger 2010 §6.1 Lemme (ii)
+  (`LuoDatum.exists_isThetaF_lie_SO`) represents the orbital pairing of `f ∘ ad⁻¹`, so `θ ∘ ad`
+  represents that of `f` (`isThetaFLie_of_SO`) and agrees with `θ_f` on `𝔤⁰_reg(F)`; its expansion
+  at `ad D` is carried to `D` along `ad` (`hasGermExpansionLie_comp_toSO_of_nilOrbitEquiv`), and
+  expansions only read regular values (`hasGermExpansionLie_congr_regularSet`).
 * `germLie0_eq_zero_of_eqOn_zero_of_mem`: a Lie germ vanishes where `θ` vanishes on the regular
   set near the point (Lie-algebra form of `germ_eq_zero_of_eqOn_zero_of_mem`).
 * `exists_nhds_image_orbitChoice_eq_orbitChoiceLie`: for `X ∈ 𝔱⁰_♮(F)` conjugate to a small
@@ -46,22 +46,18 @@ variable (d : GGPData F) (ψ : NontrivialAddChar F)
 
 /-- **`θ_f` has a local expansion at every semisimple point of `𝔤⁰`** for `f ∈ S_scusp(𝔤⁰(F))`
 (neither `W` nor `V` a hyperbolic plane).  The function `θ` on `so(W) ⊕ so(V)` of
-`luo_lie_geomExpansion_SO` is a quasi-character (Waldspurger 2010 §6.1 Lemme (ii)) and `θ ∘ ad`
-represents the orbital pairing of `f` (`isThetaFLie_of_SO`), so `θ ∘ ad = θ_f` on `𝔤⁰_reg(F)`
-(`isThetaFLie_eqOn_regular`).  The local expansion of `θ` at `ad D` gives one of `θ ∘ ad` at `D`
-(`hasGermExpansionLie_comp_toSO_of_nilOrbitEquiv`, with the orbit map of
+`LuoDatum.exists_isThetaF_lie_SO` is a quasi-character (Waldspurger 2010 §6.1 Lemme (ii)) and
+`θ ∘ ad` represents the orbital pairing of `f` (`isThetaFLie_of_SO`), so `θ ∘ ad = θ_f` on
+`𝔤⁰_reg(F)` (`isThetaFLie_eqOn_regular`).  The local expansion of `θ` at `ad D` gives one of
+`θ ∘ ad` at `D` (`hasGermExpansionLie_comp_toSO_of_nilOrbitEquiv`, with the orbit map of
 `exists_nilOrbitEquiv_toSOLin`), which is one of `θ_f` (`hasGermExpansionLie_congr_regularSet`). -/
 theorem exists_hasGermExpansionLie_thetaFLie (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
     {f : ↥d.lieZero → ℂ} (hf : d.IsLieScusp f) {D : d.ambient} (hD : D ∈ d.lieZero)
     (hssD : IsSS F D) :
     ∃ c, HasGermExpansionLie d.G d.lieZero d.bilin ψ (d.thetaFLie ψ f) D c := by
   have := d.muG_isHaarMeasure hW hV
-  obtain ⟨μH, μ𝔥, m, hμH, h𝔥, hm, -⟩ := d.exists_JLie_transfer ψ hW hV
-  obtain ⟨e, hen, -⟩ := d.gammaClass_equiv hW hV
-  obtain ⟨μT, hμT, -⟩ := d.torusIntegralLie_toSO ψ hW hV e hen
-  obtain ⟨θ, ⟨h1, h2, h3⟩, hqc, -⟩ :=
-    luo_lie_geomExpansion_SO d.luoOf hW hV ψ d.muG μH μ𝔥 h𝔥 m hm μT hμT
-      (f ∘ d.toSO.symm) (d.isScusp_toSO hf)
+  obtain ⟨θ, ⟨h1, h2, h3⟩, hqc⟩ :=
+    d.luoOf.exists_isThetaF_lie_SO hW hV ψ d.muG (f ∘ d.toSO.symm) (d.isScusp_toSO hf)
   have hθ : d.IsThetaFLie ψ f (θ ∘ d.toSO) := d.isThetaFLie_of_SO ψ hW hV hf h1 h2 h3
   have hreg := d.isThetaFLie_eqOn_regular ψ hθ (d.isThetaFLie_thetaFLie_of_exists ψ ⟨_, hθ⟩)
   obtain ⟨E, -, -, -, hrss, hj⟩ := d.exists_nilOrbitEquiv_toSOLin ψ hW hV hD hssD

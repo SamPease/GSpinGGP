@@ -6,9 +6,10 @@ import GSpinGGP.TraceFormula.LuoWeyl
 import GSpinGGP.TraceFormula.LuoJLieExp
 import GSpinGGP.TraceFormula.CThetaTransport
 import GSpinGGP.TraceFormula.LuoTorusHyps
+import GSpinGGP.TraceFormula.SOLieThetaF
 
 /-!
-# The classes of tori of `Γ(G,H)` and of Luo's `Γ^Lie(Ḡ, H̄)`; `J^Lie = m^Lie_geom(θ_f)`
+# The classes of tori of `Γ(G,H)` and of Luo's `Γ^Lie(Ḡ, H̄)`; existence of `θ_F` on `𝔤⁰`
 
 * `GGPData.gammaClass_equiv` (L8): `t ↦ (P(t), P(t) ⊕ 1)` induces a bijection between the
   `GSpin(W)(F)`-conjugacy classes of tori `T_x`, `x ∈ Γ(G,H)`, and the `H̄(F)`-conjugacy classes of
@@ -19,8 +20,8 @@ import GSpinGGP.TraceFormula.LuoTorusHyps
   `h = (g, (g ⊕ 1) n) ∈ H̄` (`mem_HbarU_iff`), then `P(T_y) = g P(T_x) g⁻¹`, `g = P(g̃)` with
   `g̃ ∈ GSpin(W)`, and `T_y = g̃ T_x g̃⁻¹` since both contain `ker P = F^×`.  The Weyl groups are
   matched by `weylCardOf_eq_of_isNaturalTorusCorr`.
-* `GGPData.distribJLie_eq_mGeomLie_of_luo`: Thesis Thm 12.2.2 on `𝔤⁰`, from Luo Thm 7.3.3 and the
-  identifications (L1)–(L9) (`TraceFormula/LuoTransfer.lean` and this file).
+* `GGPData.exists_isThetaFLie`: every `F ∈ S_scusp(𝔤⁰(F))` has a function `θ_F` representing its
+  orbital pairing (from `LuoDatum.exists_isThetaF_lie_SO`).
 -/
 
 noncomputable section
@@ -120,48 +121,20 @@ theorem gammaClass_equiv (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV) :
     exact hL.eqvGen_iff.1 (Quot.eqvGen_exact h1)
   exact ⟨e, hcorr, fun c => d.weylCardOf_eq_of_isNaturalTorusCorr (Quot.out c) (hcorr c)⟩
 
-/-! ## `J^Lie = m^Lie_geom(θ_f)` on `𝔤⁰` -/
+/-! ## `θ_F` on `𝔤⁰` -/
 
 variable (ψ : NontrivialAddChar F)
 
 /-- **`θ_F` exists on `𝔤⁰`**: every `F ∈ S_scusp(𝔤⁰(F))` has a function `θ_F` representing its
-orbital pairing (`IsThetaFLie`), when neither `W` nor `V` is a hyperbolic plane.  From Luo
-Thm 7.3.3 for the special orthogonal triple (`luo_lie_geomExpansion_SO`, which provides `θ_F` for
-`SO(W) × SO(V)`), transported to `𝔤⁰` (`isThetaFLie_of_SO`); BP §5.5–5.6, Lie-algebra case. -/
+orbital pairing (`IsThetaFLie`), when neither `W` nor `V` is a hyperbolic plane.  From
+`LuoDatum.exists_isThetaF_lie_SO` on `so(W) ⊕ so(V)`, transported to `𝔤⁰` (`isThetaFLie_of_SO`);
+BP §5.5–5.6, Lie-algebra case. -/
 theorem exists_isThetaFLie (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
     {f : ↥d.lieZero → ℂ} (hf : d.IsLieScusp f) : ∃ θ, d.IsThetaFLie ψ f θ := by
   have := d.muG_isHaarMeasure hW hV
-  obtain ⟨μH, μ𝔥, m, hμH, h𝔥, hm, -⟩ := d.exists_JLie_transfer ψ hW hV
-  obtain ⟨e, hen, -⟩ := d.gammaClass_equiv hW hV
-  obtain ⟨μT, hμT, -⟩ := d.torusIntegralLie_toSO ψ hW hV e hen
-  obtain ⟨θ, ⟨h1, h2, h3⟩, -, -⟩ :=
-    luo_lie_geomExpansion_SO d.luoOf hW hV ψ d.muG μH μ𝔥 h𝔥 m hm μT hμT
-      (f ∘ d.toSO.symm) (d.isScusp_toSO hf)
+  obtain ⟨θ, ⟨h1, h2, h3⟩, -⟩ :=
+    d.luoOf.exists_isThetaF_lie_SO hW hV ψ d.muG (f ∘ d.toSO.symm) (d.isScusp_toSO hf)
   exact ⟨_, d.isThetaFLie_of_SO ψ hW hV hf h1 h2 h3⟩
-
-/-- **Thesis Thm 12.2.2 on `𝔤⁰`: `J^Lie(f) = m^Lie_geom(θ_f)`** for `f ∈ S_scusp(𝔤⁰(F))`, when
-neither `W` nor `V` is a hyperbolic plane: Luo Thm 7.3.3 for the special orthogonal triple
-(`luo_lie_geomExpansion_SO`), transported by (L1)–(L9). -/
-theorem distribJLie_eq_mGeomLie_of_luo (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
-    {f : ↥d.lieZero → ℂ} (hf : d.IsLieScusp f) :
-    d.distribJLie ψ f = d.mGeomLie ψ (d.thetaFLie ψ f) := by
-  have := d.muG_isHaarMeasure hW hV
-  obtain ⟨μH, μ𝔥, m, hμH, h𝔥, hm, hJ⟩ :=
-    d.exists_JLie_transfer ψ hW hV
-  obtain ⟨e, hen, he⟩ := d.gammaClass_equiv hW hV
-  obtain ⟨μT, hμT, hT⟩ := d.torusIntegralLie_toSO ψ hW hV e hen
-  obtain ⟨θ, ⟨h1, h2, h3⟩, hqc, hlim⟩ :=
-    luo_lie_geomExpansion_SO d.luoOf hW hV ψ d.muG μH μ𝔥 h𝔥 m hm μT hμT
-      (f ∘ d.toSO.symm) (d.isScusp_toSO hf)
-  have hθ : d.IsThetaFLie ψ f (θ ∘ d.toSO) := d.isThetaFLie_of_SO ψ hW hV hf h1 h2 h3
-  have hreg := d.isThetaFLie_eqOn_regular ψ
-    (d.isThetaFLie_thetaFLie_of_exists ψ ⟨_, hθ⟩) hθ
-  rw [d.mGeomLie_congr_regularSet ψ hreg, hJ f hf]
-  have hc := fun T X hX => d.cTheta_toSO ψ hW hV hqc T X hX
-  have hev : d.luoOf.mGeomLieS ψ μT θ =ᶠ[𝓝[>] (0 : ℝ)] d.mGeomLieS ψ (θ ∘ d.toSO) := by
-    filter_upwards [self_mem_nhdsWithin] with s hs
-    exact (d.mGeomLieS_toSO ψ e he μT (hT θ hqc hc) hs).symm
-  exact ((hlim.congr' hev).limUnder_eq).symm
 
 end GGPData
 

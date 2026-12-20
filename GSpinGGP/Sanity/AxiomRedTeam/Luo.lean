@@ -8,12 +8,13 @@ import GSpinGGP.TraceFormula.LuoTransfer
 import GSpinGGP.Sanity.AxiomRedTeam.HarishChandra
 
 /-!
-# Checks of `luo_lie_geomExpansion_SO` and `germLie_unique_SO` on the smallest Luo datum
+# Checks of `germLie_unique_SO` and Luo normalizations on the smallest Luo datum
 
 The Luo datum `L0 = toyD.luoOf`: `W = 0`, `V` a line, so `SO(V) = 1`, `so(V) = 0`, `Ḡ = H̄ = 1`,
-`𝔤 = 𝔥 = 0`, the only `Γ`-torus is trivial and the only nilpotent orbit is `0`.  Without the axiom,
-for every `ψ`, every choice of Haar measures, exponential-compatible measures, Weil measure and
-every `f`, the conclusion holds with `θ ≡ μ_Ḡ(Ḡ) f(0)` (`luo_conclusion_L0`): both
+`𝔤 = 𝔥 = 0`, the only `Γ`-torus is trivial and the only nilpotent orbit is `0`.  Directly on `L0`
+(using no literature axioms), for every `ψ`, every choice of Haar measures, exponential-compatible
+measures, Weil measure and every `f`, the conclusion of `luo_lie_geomExpansion_SO` (now a theorem
+in `TraceFormula/LuoExpansion.lean`) holds with `θ ≡ μ_Ḡ(Ḡ) f(0)` (`luo_conclusion_L0`): both
 `J^Lie(f)` and `m^Lie_{geom,s}(θ)` equal `μ_Ḡ(Ḡ) f(0)`.  This checks that the normalizations of
 `distribJLie`, `orbitalPairing`, `mGeomLieS` (Weyl group order, measures on tori, `Δ`, `c_θ`) agree
 in the degenerate case.
@@ -411,8 +412,9 @@ theorem L0_mGeomLieS (ψ : NontrivialAddChar F)
 
 
 /-- **The conclusion of `luo_lie_geomExpansion_SO` holds at the Luo datum `W = 0`, `V` a line**,
-for every choice of `ψ`, Haar measures, compatible measures and `f`, proved without the axiom.
-The witness is `θ ≡ μG(Ḡ) f(0)`; both `J^Lie(f)` and `m^Lie_{geom,s}(θ)` equal `μG(Ḡ) f(0)`. -/
+for every choice of `ψ`, Haar measures, compatible measures and `f`, proved directly from the
+definitions (no literature axioms).  The witness is `θ ≡ μG(Ḡ) f(0)`; both `J^Lie(f)` and
+`m^Lie_{geom,s}(θ)` equal `μG(Ḡ) f(0)`. -/
 theorem luo_conclusion_L0 (ψ : NontrivialAddChar F)
     (μG : Measure ↥(L0 (F := F)).Gbar) (μH : Measure ↥(L0 (F := F)).Hbar)
     (μ𝔥 : Measure ↥(L0 (F := F)).lieH) (h𝔥 : (L0 (F := F)).IsExpCompatH μH μ𝔥)
