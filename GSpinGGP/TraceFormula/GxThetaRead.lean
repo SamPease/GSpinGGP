@@ -23,12 +23,12 @@ the points `y = centProd (g', s₁, s₂)` with `g'` regular in `G'_x` and `s₁
 `φ(centProd (h', q₁⁻¹ s₁ q₁, q₂⁻¹ s₂ q₂)) dq₁ dq₂` (`txPartialOrbital`, measures `txQuotMeasure`),
 `θ^{G'_x} = thetaF (d.restrictFix x hx)`.
 
-**What is identified, and how.**  Everything in this paragraph is prose, not formalized: the
-definitions are the formula above, the identification with BP's `θ^{G_x}_φ` is the reason for
-them, and what Lean proves about them is listed under "Main definitions and results".  The
-identification is claimed at read points `y` **regular in `G`**, e.g. the read points of a
-`G`-good neighbourhood `Ω_x` of `diag x`, where `G_y = (G_x)_y` (BP, proof of Lemma 11.1.1,
-pp. 236–237); at other read points `gxThetaRead` is just the formula.
+**What is identified, and how.**  This paragraph is prose, not formalized, except where a bullet
+names its Lean proof: the definitions are the formula above, the identification with BP's
+`θ^{G_x}_φ` is the reason for them, and what Lean proves about them is listed under "Main
+definitions and results".  The identification is claimed at read points `y` **regular in `G`**,
+e.g. the read points of a `G`-good neighbourhood `Ω_x` of `diag x`, where `G_y = (G_x)_y` (BP,
+proof of Lemma 11.1.1, pp. 236–237); at other read points `gxThetaRead` is just the formula.
 
 * *Levi and sign.*  As `sᵢ` is elliptic regular in `T_x`, `A_{(T_x)_{sᵢ}} = A_{T_x} = G_m`.  The
   kernel `K ≅ G_m × G_m` of `centProd` is a split torus mapping isomorphically onto the two `T_x`
@@ -46,13 +46,13 @@ pp. 236–237); at other read points `gxThetaRead` is just the formula.
   with constant `1`.
 * *Discriminant.*  `D^{G_x}(y) = D^{G'_x}(g') D^{T_x}(s₁) D^{T_x}(s₂)`, and the factors `D^{±1/2}`
   cancel between `D^{G_x}(y)^{−1/2}` and `J`.
-* *Centralizer.*  `G_{x,y}` is the image of `(G'_x)_{g'} × (T_x)_{s₁} × (T_x)_{s₂}`: over `F̄`, the
-  preimage of `G_{x,y}` in the product is connected (`G_{x,y} = G_y` is a torus, as `y` is
-  regular in `G` and `G_der` is simply connected, and `K` is a torus), and contains that product
-  with finite index (a `q` with `q⁻¹ (g', s₁, s₂) q` in the kernel coset moves `(g', s₁, s₂)` by
-  an element of order `2`, comparing similitude norms).  On `F`-points, `H¹(F, K) = 1` (Hilbert's
-  Theorem 90, `K` being a split torus) gives `G_{x,y}(F) = centProd ((G'_x)_{g'}(F) ×
+* *Centralizer.*  For `y` regular in `G`, `G_y(F) = G_{x,y}(F) = centProd ((G'_x)_{g'}(F) ×
   (T_x)_{s₁}(F) × (T_x)_{s₂}(F))`, so `G_{x,y}(F)\G_x(F)` is the product of the three quotients.
+  This step is proved (`exists_centProd_eq_of_mem_centG`, `TraceFormula/GxThetaLink.lean`):
+  `G_y(F)` is commutative (`commute_of_mem_centG`) and contains `diag x`, `centProd (g', 1, 1)`
+  and `centProd (1, s₁, s₂)`; an element of `G_y(F)` therefore lies in `G_x(F)` and commutes
+  with each factor, which excludes a twist of `(g', s₁, s₂)` by an element of order `2` of the
+  kernel `K`.
 * *Measures.*  The Haar measure on `G_x(F)` is `gxFactorMeasure`
   (`TraceFormula/GxFactorMeasure.lean`): the quotient of the product of `Measure.haar` on
   `G'_x(F)` and `Measure.haar` on both `T_x(F)` factors by `d_c k` on `K(F)` (`kerDc`).  Here
