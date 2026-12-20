@@ -48,6 +48,10 @@ cuspidal `f` on `𝔤 = so(W) ⊕ so(V)`, produces `θ = ∑ θ_{W,i} ⊗ θ_{V,
 * `IsLieQuasiCharacter` on `𝔤(F)`;
 * `m^Lie_{geom,s}(θ) → J^Lie(f)` as `s → 0⁺`.
 
+The hypotheses `hW`, `hV` are not in Luo Thm 7.3.3: if `W` or `V` is a hyperbolic plane, `Ḡ` has
+a split central torus acting freely on `H̄(F)\Ḡ(F)` with non-compact orbits, so `J^Lie` (no
+quotient by `A_G`) is `0` or divergent; with them `A_Ḡ = 1`.
+
 Through `integrable_kernelLie_of_isScusp` (used for the per-tensor unfolding and additivity of
 `J^Lie`), this inherits the dependency on `kernelK_bound_scusp`. -/
 theorem luo_lie_geomExpansion_SO {F : Type} [NontriviallyNormedField F] [PAdicField F]

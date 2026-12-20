@@ -93,7 +93,7 @@ p. 107).  Weighted orbital integrals are not formalized, so `θ_f` is the existe
    - `jHat` is the sources' `ĵ(O, ·)` for `(G_X, 𝔤_X)` and the restricted form, nondegenerate on
      `𝔤_X` (`restrictForm_lieCentralizer_nondegenerate_of_isSS`), up to a positive scalar per orbit
      (normalization of the orbit measure), absorbed into `c_{θ,O}(X)`.  **Identification step with
-     an uncounted existence**, as in `waldspurger2010_cor_5_9` and `luo_lie_geomExpansion_SO`:
+     an uncounted existence**, as in `waldspurger2010_cor_5_9`:
      `jHat` and `orbitMeasure` are defined by choice (`0` if none exists), and this step
      presupposes that W1's autodual orbit measure satisfies `IsOrbitMeasure` and that `ĵ(O, ·)`
      satisfies `IsJHat`; not proved here.

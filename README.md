@@ -91,8 +91,8 @@ As of December 2026:
   `waldspurger2010_lemme_6_1_exists_thetaF` (Waldspurger's `θ_f` on `so(V)`),
   `waldspurger2010_thm_7_9` and `waldspurger2010_7_9_locallyIntegrable` enter through the
   Lie-algebra geometric expansion on `so(W) ⊕ so(V)` (`luo_lie_geomExpansion_SO`,
-  `TraceFormula/LuoExpansion.lean`) and through the descent when `W` is a hyperbolic plane
-  (`exists_isThetaFW1_of_hypW`, `exists_hypW_descent`).
+  `TraceFormula/LuoExpansion.lean`); the first two also enter through the descent when `W` is a
+  hyperbolic plane (`exists_isThetaFW1_of_hypW`, `exists_hypW_descent`, `geomAt_near_hypW`).
   `tits_iwasawa_specialStab` (the Iwasawa decomposition for a special maximal compact subgroup
   in lattice form) enters through the existence of special presentations (`exists_specialK`)
   and through the decomposition `g = u a g₀ k` of Waldspurger 2010, §7.2 (`kappa_spec`).

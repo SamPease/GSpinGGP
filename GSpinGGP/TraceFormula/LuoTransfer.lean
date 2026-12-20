@@ -12,11 +12,12 @@ import TauCeti.LinearAlgebra.End.Prod
 /-!
 # From the special orthogonal triple to `𝔤⁰`: `J^Lie = m^Lie_geom(θ_f)`
 
-The literature axiom `luo_lie_geomExpansion_SO` is about the special orthogonal triple
+The geometric expansion `luo_lie_geomExpansion_SO` (`TraceFormula/LuoExpansion.lean`) is about
+the special orthogonal triple
 `(Ḡ, H̄, ξ)` of an admissible pair, with objects defined on the quadratic spaces
 (`TraceFormula/SOLie.lean`).  This file identifies them with the objects on
 `𝔤⁰ = so(W) ⊕ so(V) ⊆ C(W) × C(V)` of the general spin triple (`TraceFormula/LieAlgebra.lean`)
-when neither `W` nor `V` is a hyperbolic plane; `TraceFormula/LuoClass.lean` deduces
+when neither `W` nor `V` is a hyperbolic plane; `TraceFormula/LuoExpansion.lean` deduces
 `distribJLie_eq_mGeomLie_of_luo`: `J^Lie(f) = m^Lie_geom(θ_f)` for `f ∈ S_scusp(𝔤⁰(F))` (Thesis
 Thm 12.2.2 on `𝔤⁰`).
 
