@@ -313,17 +313,17 @@ theorem orbit_step (hb : IsOrthoBasis Q b) (hf : IsFrame Q b ν l) {j : ℕ} (hj
       rw [mul_inv, hinv]
       by_cases hk0 : k = i₀
       · subst hk0
-        simp only [ite_eq_right hne.symm]
+        simp only [ite_eq_right hne]
         change x = _
         rw [ite_true, show (lam : F) = x - y from rfl]
         ring
       by_cases hk1 : k = i₁
       · subst hk1
-        simp only [ite_eq_right hne]
+        simp only [ite_eq_right hne.symm]
         change y = _
         rw [ite_true, show (lam : F) = x - y from rfl]
         ring
-      rw [hother k hk0 hk1, ite_eq_right (Ne.symm hk0), ite_eq_right (Ne.symm hk1)]; ring
+      rw [hother k hk0 hk1, ite_eq_right hk0, ite_eq_right hk1]; ring
     obtain ⟨hh, hg'⟩ := hassemble g hg lam 1 (one_mem _) he
     refine ⟨_, hh, lam, fun h => absurd h hn, 1, one_mem _, basisOpNorm_id_le, ?_⟩
     simp

@@ -284,6 +284,9 @@ theorem exists_flagSplitting_of_orth_of_mem_flagStab (hQ : IsNondeg Q) (F : Isot
   have hcoord_e : ∀ i l, e.coord i (e l) = if l = i then 1 else 0 := by
     intro i l
     rw [Basis.coord_apply, Basis.repr_self, Finsupp.single_apply]
+    by_cases h : l = i
+    · subst h; simp
+    · simp [h, Ne.symm h]
   have hfe : ∀ i l, bform Q (f i) (e l) = if l = i then 1 else 0 := fun i l => by
     rw [hfz, hcoord_e]
   have hff : ∀ i j, bform Q (f i) (f j) = 0 := by
@@ -681,7 +684,7 @@ theorem repr_grEnd (A : V →ₗ[K] V) (j i : ι) :
   rw [grEnd, Basis.constr_basis, map_sum, Finsupp.finsetSum_apply]
   simp only [map_smul, Basis.repr_self, Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul,
     mul_ite, mul_one, mul_zero]
-  rw [Finset.sum_ite_eq']
+  rw [Finset.sum_ite_eq]
   simp [Finset.mem_filter]
 
 omit [Invertible (2 : K)] in

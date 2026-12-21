@@ -13,9 +13,9 @@ import TauCeti.LinearAlgebra.BilinearForm.Isometry
 * `LinearMap.IsOrthogonal.isAdjointPair`, `LinearMap.IsOrthogonal.isAdjointPair_inv`,
   `LinearMap.IsSkewAdjoint.conj_units`: an orthogonal unit is adjoint to its inverse, and
   conjugation by it preserves skew-adjointness.
-* `LinearMap.IsAdjointPair.baseChange`, `LinearMap.IsSkewAdjoint.baseChange`,
-  `LinearMap.IsOrthogonal.baseChange`: these notions survive extension of scalars to any
-  commutative algebra.
+* `LinearMap.IsSkewAdjoint.baseChange`, `LinearMap.IsOrthogonal.baseChange`: these notions survive
+  extension of scalars to any commutative algebra (using Tau Ceti's
+  `LinearMap.IsAdjointPair.baseChange` and `TauCeti.BilinForm.IsIsometry.baseChange`).
 -/
 
 namespace LinearMap
@@ -36,27 +36,13 @@ end Unfold
 
 section BaseChange
 
-variable {R M M₁ : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup M₁] [Module R M₁]
-  {B : LinearMap.BilinForm R M} {B₁ : LinearMap.BilinForm R M₁}
-
-/-- An adjoint pair stays an adjoint pair after extension of scalars. -/
-theorem IsAdjointPair.baseChange (A : Type*) [CommRing A] [Algebra R A] {f : M →ₗ[R] M₁}
-    {g : M₁ →ₗ[R] M} (h : IsAdjointPair B B₁ f g) :
-    IsAdjointPair (B.baseChange A) (B₁.baseChange A) (f.baseChange A) (g.baseChange A) := by
-  intro u v
-  induction u using TensorProduct.induction_on with
-  | zero => simp
-  | tmul a x =>
-    induction v using TensorProduct.induction_on with
-    | zero => simp
-    | tmul b y => simp [LinearMap.BilinForm.baseChange_tmul, h x y]
-    | add v w hv hw => simp only [map_add] at hv hw ⊢; rw [hv, hw]
-  | add u w hu hw => simp only [map_add, LinearMap.add_apply] at hu hw ⊢; rw [hu, hw]
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+  {B : LinearMap.BilinForm R M}
 
 /-- A skew-adjoint endomorphism stays skew-adjoint after extension of scalars. -/
 theorem IsSkewAdjoint.baseChange (A : Type*) [CommRing A] [Algebra R A] {f : M →ₗ[R] M}
     (h : B.IsSkewAdjoint f) : (B.baseChange A).IsSkewAdjoint (f.baseChange A) := by
-  have := IsAdjointPair.baseChange A (f := f) (g := -f) h
+  have := IsAdjointPair.baseChange (A := A) (f := f) (g := -f) h
   rw [LinearMap.baseChange_neg] at this
   exact this
 

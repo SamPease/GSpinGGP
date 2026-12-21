@@ -120,6 +120,7 @@ theorem exists_norm_le_of_mem_hypTorus (hF : IsHypFrame Q W e f) :
   set κ : E → ℝ := fun w => ‖LinearMap.toContinuousLinearMap ((polarBilin Q).flip w)‖
   have hκ : ∀ v w, ‖polar Q v w‖ ≤ κ w * ‖v‖ := fun v w => by
     have := (LinearMap.toContinuousLinearMap ((polarBilin Q).flip w)).le_opNorm v
+    rw [polar_comm]
     simpa [κ] using this
   have hκ0 : ∀ w, 0 ≤ κ w := fun w => norm_nonneg _
   set S : ℝ := ∑ j, (κ (f j) * ‖e j‖ + κ (e j) * ‖f j‖)

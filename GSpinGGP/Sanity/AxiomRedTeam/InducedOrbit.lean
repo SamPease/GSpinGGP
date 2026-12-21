@@ -570,7 +570,7 @@ theorem gl2_flagLeviLie_diag {Y : CliffordAlgebra (𝔾).QV}
     · have hne : (𝔾).stdWt j ≠ (𝔾).stdWt (Sum.inr i) :=
         fun h => hij (GGPData.gl2_stdWt_injective h)
       have hij' : Sum.inr i ≠ j := Ne.symm hij
-      simp [hne, hij']
+      simp [hne, hij, hij']
   -- Transfer from `stdBasis (Sum.inr i)` to `𝐟 i` (a nonzero scalar multiple)
   have hscale : ∀ k : Fin 3, ∃ u : F, u ≠ 0 ∧ 𝐟 k = u • (𝔾).stdBasis (Sum.inr k) := fun k => by
     rw [GGPData.gl2Basis_eq]
