@@ -26,7 +26,7 @@ At the toy datum `toyD` (`G = GL₁ × GL₁`, commutative, `G_reg(F) = G(F)`, `
   (`toyD_jA_geom`).  This tests the measure `dg / d_c a` on `A_G(F)\G(F)`: with another Haar
   measure on the point `G(F)/A_G(F)` the two sides differ by a constant.
 
-No axioms beyond those of the imported modules (`weil_quotient_radon`, through the Weil measure).
+No axioms beyond those of the imported modules.
 -/
 
 noncomputable section

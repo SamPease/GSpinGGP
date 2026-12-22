@@ -176,8 +176,8 @@ the axiom it tests.  `local_ggp` does not import this file.
   covered: `N ≠ 0`.
 * `exists_isSelfDual`, now a theorem (`Foundations/SelfDualExists.lean`): hypothesis needed
   (`not_isSelfDual_zero`); its measure on the zero space is `δ_0`.
-* `weil_quotient_radon`: P for `S = Γ` (`weil_id_eq`), scaling (`weil_id_two`). Not covered: proper
-  subgroups.
+* `weil_quotient_radon`, now a theorem (`Foundations/WeilQuotient.lean`): its measure for `S = Γ` is
+  the point mass (`weil_id_eq`), scaling (`weil_id_two`).
 * `integral_eq_mul_integral_compact_integral`: V for `P = G`, `K = 1` (`integral_formula_top_bot`).
   Not covered: proper `P`.
 * `bp_sqrt_weylDisc_mul_locallyBounded`: V at `toyD`, every quasi-character
@@ -265,7 +265,7 @@ the axiom it tests.  `local_ggp` does not import this file.
   `Sanity/ToyThetaF.lean`: at `toyD` a special presentation exists without them
   (`toyD_thetaPres_isSome`), and `thetaF = c f` for every `f` directly from the formula
   (`toyD_thetaF_eq`, `toyD_thetaF_eq_thetaFBP`), with no axiom about `θ_f`; the toy geometric
-  expansion (`toy_geomAt`) then uses only the axiom `weil_quotient_radon`.
+  expansion (`toy_geomAt`) then uses no literature axiom.
 * `tits_iwasawa_specialStab` (`AxiomRedTeam/SpecialKIwasawa.lean`): V for `M = G` on any datum
   (`tits_iwasawa_specialStab_check_of_M_eq_top`), at `toyD` with the hypotheses met
   (`toyD_tits_iwasawa_specialStab_check`), and at `gl2Data` for the diagonal torus `M` and every

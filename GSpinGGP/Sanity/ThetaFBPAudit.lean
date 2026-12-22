@@ -15,8 +15,7 @@ At the toy datum `toyD` (`G = GL₁ × GL₁`, commutative) take the reduced Lev
 the Haar measure giving `O^× × O^×` measure `1`.  The sign is `1`, `D^G = 1`, `v_M = 1`, and
 `θ_f(x) = c f(x)` with `c = Measure.haar(O^× × O^×) > 0` (`toyD_thetaFBP`): `c` is the mass of the
 point `G_x(F)\G(F)` for `dg / d_c t` (`toyD_orbQuotMeasure_dc`), which tests the normalization
-`d_c a(A¹) = 1`.  So `IsMx`, `IsDcMeasure` and `thetaFBP` are not vacuous.  No new axioms; the
-literature axiom `weil_quotient_radon` is used (existence of the quotient measures).
+`d_c a(A¹) = 1`.  So `IsMx`, `IsDcMeasure` and `thetaFBP` are not vacuous.  No new axioms.
 -/
 
 noncomputable section

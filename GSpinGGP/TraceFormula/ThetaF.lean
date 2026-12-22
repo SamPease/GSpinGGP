@@ -7,7 +7,7 @@ import GSpinGGP.TraceFormula.SpinorNorm
 import GSpinGGP.TraceFormula.ThetaFRepresents
 import GSpinGGP.TraceFormula.RegularSetAG
 import GSpinGGP.GGP.Germs
-import GSpinGGP.Literature.Measure
+import GSpinGGP.Foundations.WeilQuotient
 
 /-!
 # The quasi-character `θ_f` of a strongly cuspidal function
