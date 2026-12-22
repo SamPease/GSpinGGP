@@ -66,18 +66,6 @@ variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 
 /-! ## 1. (V) Compact quotient and `Γ(G,H)` on every datum (axiom-free) -/
 
-/-- The scalars `F^×` lie in the centre of `T_x(F)`. -/
-theorem scalarsIn_torusOf_le_center (d : GGPData F) (x : ↥(GSpin d.QW)) :
-    d.scalarsIn (d.torusOf x) ≤ Subgroup.center ↥(d.torusOf x) := by
-  intro s hs
-  obtain ⟨c, hc⟩ := Subgroup.mem_subgroupOf.mp hs
-  rw [Subgroup.mem_center_iff]
-  intro t
-  refine Subtype.ext ?_
-  change (t : ↥(GSpin d.QW)) * (s : ↥(GSpin d.QW)) = (s : ↥(GSpin d.QW)) * (t : ↥(GSpin d.QW))
-  rw [← hc]
-  exact (scalarGSpin_commute d.QW c (t : ↥(GSpin d.QW))).symm.eq
-
 /-- **(V) Compact quotient case, on every datum (axiom-free)**: if `T_x(F)/F^×` is compact, then
 `T_x(F)` is unimodular.  Proved from the short exact sequence `1 → F^× → T_x → T_x/F^× → 1`
 with central kernel (`modularCharacter_eq_of_commute`) and compactness of `T_x/F^×`. -/
@@ -88,7 +76,7 @@ theorem renard_torusOf_check_of_compact (d : GGPData F) (x : ↥(GSpin d.QW))
     (d.isClosed_scalarsIn_torusOf x)
   refine Measure.isMulRightInvariant_haar_of_modularCharacter_eq_one fun t => ?_
   have heq := hSES.modularCharacter_eq_of_commute (b := t) fun s =>
-    (Subgroup.mem_center_iff.mp (scalarsIn_torusOf_le_center d x s.property) t).symm
+    (Subgroup.mem_center_iff.mp (d.scalarsIn_le_center (d.torusOf x) s.property) t).symm
   rw [heq]
   exact TauCeti.modularCharacter_eq_one_of_mem_of_isCompact (K := ⊤) isCompact_univ trivial
 

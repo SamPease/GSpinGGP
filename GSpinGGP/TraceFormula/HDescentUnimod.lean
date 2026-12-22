@@ -538,15 +538,7 @@ theorem isMulRightInvariant_haar_torusQuot_torusOf
     (Measure.haar : Measure (d.TorusQuot (d.torusOf x))).IsMulRightInvariant := by
   have := renard_isMulRightInvariant_haar_torusOf d x hss
   refine isMulRightInvariant_haar_quotient_of_le_center (d.scalarsIn (d.torusOf x))
-    (d.isClosed_scalarsIn_torusOf x) ?_
-  intro s hs
-  obtain ⟨c, hc⟩ := Subgroup.mem_subgroupOf.mp hs
-  rw [Subgroup.mem_center_iff]
-  intro t
-  refine Subtype.ext ?_
-  change (t : ↥(GSpin d.QW)) * (s : ↥(GSpin d.QW)) = (s : ↥(GSpin d.QW)) * (t : ↥(GSpin d.QW))
-  rw [← hc]
-  exact (scalarGSpin_commute d.QW c (t : ↥(GSpin d.QW))).symm.eq
+    (d.isClosed_scalarsIn_torusOf x) (d.scalarsIn_le_center _)
 
 /-- **`txQuotMeasure` on `T_x(F)/F^×` is right invariant** for every semisimple `x`. -/
 theorem isMulRightInvariant_txQuotMeasure
