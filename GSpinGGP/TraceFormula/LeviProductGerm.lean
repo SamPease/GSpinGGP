@@ -38,7 +38,7 @@ intégrale reliée à la conjecture locale de Gross-Prasad, 2e partie*, arXiv 09
 
 noncomputable section
 
-open Module CliffordAlgebra Topology MeasureTheory
+open Module CliffordAlgebra Topology MeasureTheory Filter
 
 attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativeAlgebra
 
@@ -182,6 +182,13 @@ theorem isIdealSum_levi (hΦ : L.IsLeviMap Φ) (t : ↥d'.G) :
     · rw [hconj₁ c₁ hc₁ h₂ Y hY, hconj₁ c₁ hc₁ h₁ Y hY]
     · obtain ⟨Z, -, rfl⟩ := (hΦ.mem_lieMap t).mp hY
       rw [hconj₂ c₁ hc₁ h₂ Z, hconj₂ c₂ hc₂ h₂ Z]
+
+/-- Semisimplicity splits along `glLieZero ⊕ Φ(𝔤̃_t)`. -/
+theorem isSS_comp_levi (hΦ : L.IsLeviMap Φ) (t : ↥d'.G) :
+    ∀ a ∈ L.glLieZero, ∀ c ∈ hΦ.lieMap t, IsSS F (a + c) → IsSS F a ∧ IsSS F c :=
+  fun _ ha _ hc h => isSS_of_isSS_add_of_jordan (hΦ.isIdealSum_levi t).disj
+    (hΦ.isIdealSum_levi t).comm (fun _ h => L.exists_jordan_glLieZero h)
+    (fun _ h => hΦ.exists_jordan_lieMap t h) ha hc h
 
 /-! ## The descent data `(M_y, 𝔩_y)` at a semisimple `y ∈ M(F)` -/
 
@@ -529,9 +536,7 @@ theorem isRegularSS_glLie_add_iff {s Z : d.ambient} (hs : s ∈ d.scalarSub) (hZ
     IsRegularSS L.glLie (s + Z) ↔
       IsRegularSS (lieCentralizer L.lie ((hΦ.grpHom t : d.ambientˣ) : d.ambient)) (Z + Y) := by
   have hS := hΦ.isIdealSum_levi t
-  have hss : ∀ a ∈ L.glLieZero, ∀ c ∈ hΦ.lieMap t, IsSS F (a + c) → IsSS F a ∧ IsSS F c :=
-    fun a ha c hc h => isSS_of_isSS_add_of_jordan hS.disj hS.comm
-      (fun _ h => L.exists_jordan_glLieZero h) (fun _ h => hΦ.exists_jordan_lieMap t h) ha hc h
+  have hss := hΦ.isSS_comp_levi t
   have h1 := hS.isRegularSS_sumEquiv_iff hss (⟨Z, hZ⟩, ⟨Y, hY⟩)
   rw [hS.coe_sumEquiv_apply] at h1
   refine Iff.trans ⟨fun h => ?_, fun h => ?_⟩ h1.symm
@@ -591,9 +596,7 @@ theorem jHat_nilOrbitProd (ψ : NontrivialAddChar F) (ht : IsSS F ((t : d'.ambie
   have hS := hΦ.isIdealSum_levi t
   have hyss : IsSS F ((hΦ.grpHom t : d.ambientˣ) : d.ambient) := isSS_algHom Φ ht
   have hΦY : Φ Y ∈ hΦ.lieMap t := (hΦ.mem_lieMap t).mpr ⟨Y, hY, rfl⟩
-  have hss : ∀ a ∈ L.glLieZero, ∀ c ∈ hΦ.lieMap t, IsSS F (a + c) → IsSS F a ∧ IsSS F c :=
-    fun a ha c hc h => isSS_of_isSS_add_of_jordan hS.disj hS.comm
-      (fun _ h => L.exists_jordan_glLieZero h) (fun _ h => hΦ.exists_jordan_lieMap t h) ha hc h
+  have hss := hΦ.isSS_comp_levi t
   have horth := hΦ.forall_bilin_glLieZero_lieMap t
   have hnd := L.restrictForm_lieCentralizer_nondegenerate (hΦ.grpHom t) hyss
   have hopen := L.isOpen_setOf_isRegularSS_lieCentralizer (hΦ.grpHom t) hyss
@@ -654,6 +657,77 @@ end Product
 
 /-! ## The germ expansion on the Levi subgroup -/
 
+/-- `∑ᶠ_{(a, b)} f(a) g(b) = (∑ᶠ f)(∑ᶠ g)` for finitely supported `f`, `g`. -/
+theorem _root_.finsum_prod_mul {α β R : Type*} [NonUnitalNonAssocSemiring R] {f : α → R} {g : β → R}
+    (hf : (Function.support f).Finite) (hg : (Function.support g).Finite) :
+    ∑ᶠ p : α × β, f p.1 * g p.2 = (∑ᶠ a, f a) * ∑ᶠ b, g b := by
+  classical
+  rw [finsum_eq_sum_of_support_subset f (s := hf.toFinset) (by simp),
+    finsum_eq_sum_of_support_subset g (s := hg.toFinset) (by simp), Finset.sum_mul_sum,
+    ← Finset.sum_product']
+  refine finsum_eq_sum_of_support_subset _ fun p hp => ?_
+  simp only [Finset.coe_product, Set.Finite.coe_toFinset, Set.mem_prod]
+  exact ⟨left_ne_zero_of_mul hp, right_ne_zero_of_mul hp⟩
+
+/-- `Φ` commutes with the exponential. -/
+theorem map_expA (hΦ : L.IsLeviMap Φ) (Y : d'.ambient) : Φ (expA F Y) = expA F (Φ Y) := by
+  obtain ⟨r, hr⟩ := Φ.toLinearMap.exists_leftInverse_of_injective
+    (LinearMap.ker_eq_bot.mpr hΦ.injective)
+  exact map_expA_of_leftInverse Φ.toLinearMap r (fun n => map_pow Φ _ n)
+    (fun n => LinearMap.congr_fun hr _)
+
+/-- **Small elements of `𝔩_{ι t}` have small components** `Z ∈ glLieZero`, `Y ∈ 𝔤̃_t`. -/
+theorem exists_nhds_forall_exists_add_eq (hΦ : L.IsLeviMap Φ) (t : ↥d'.G) {V₁ : Set d.ambient}
+    (hV₁ : V₁ ∈ 𝓝 (0 : d.ambient)) {V₂ : Set d'.ambient} (hV₂ : V₂ ∈ 𝓝 (0 : d'.ambient)) :
+    ∃ ω ∈ 𝓝 (0 : d.ambient), ∀ X ∈ ω,
+      X ∈ lieCentralizer L.lie ((hΦ.grpHom t : d.ambientˣ) : d.ambient) →
+      ∃ Z ∈ L.glLieZero, Z ∈ V₁ ∧ ∃ Y ∈ lieCentralizer d'.lie ((t : d'.ambientˣ) : d'.ambient),
+        Y ∈ V₂ ∧ Z + Φ Y = X := by
+  have hS := hΦ.isIdealSum_levi t
+  obtain ⟨r, hr⟩ := Φ.toLinearMap.exists_leftInverse_of_injective
+    (LinearMap.ker_eq_bot.mpr hΦ.injective)
+  have hrΦ : ∀ Y, r (Φ Y) = Y := fun Y => LinearMap.congr_fun hr Y
+  have := isTopologicalRing_of_moduleTopology F d'.ambient
+  have hrc : Continuous r := IsModuleTopology.continuous_of_linearMap r
+  have hV₂' : r ⁻¹' V₂ ∈ 𝓝 (0 : d.ambient) :=
+    hrc.continuousAt.preimage_mem_nhds (by rw [map_zero]; exact hV₂)
+  have h0 : hS.sumHomeomorph.symm 0 = 0 := by
+    rw [Homeomorph.symm_apply_eq]
+    exact (map_zero hS.sumEquiv).symm
+  have hcont : Tendsto hS.sumHomeomorph.symm (𝓝 0) (𝓝 (0, 0)) :=
+    hS.sumHomeomorph.symm.continuous.tendsto' 0 (0, 0) h0
+  have hev : ∀ᶠ x in 𝓝 0, ((hS.sumHomeomorph.symm x).1 : d.ambient) ∈ V₁ ∧
+      r ((hS.sumHomeomorph.symm x).2 : d.ambient) ∈ V₂ :=
+    hcont.eventually (prod_mem_nhds (continuous_subtypeVal.continuousAt.preimage_mem_nhds hV₁)
+      (continuous_subtypeVal.continuousAt.preimage_mem_nhds hV₂'))
+  obtain ⟨ω, hω, hωsub⟩ := (mem_nhds_subtype _ _ _).mp hev
+  refine ⟨ω, hω, fun X hXω hX => ?_⟩
+  obtain ⟨p, hp⟩ := hS.sumHomeomorph.surjective ⟨X, hX⟩
+  have hpX : (p.1 : d.ambient) + p.2 = X := by
+    rw [← hS.coe_sumEquiv_apply]
+    exact congrArg Subtype.val hp
+  have h : (⟨X, hX⟩ : ↥(lieCentralizer L.lie _)) ∈ _ := hωsub hXω
+  rw [← hp, Set.mem_ofPred_eq, Homeomorph.symm_apply_apply] at h
+  obtain ⟨Y, hY, hYp⟩ := (hΦ.mem_lieMap t).mp p.2.2
+  refine ⟨p.1, p.1.2, h.1, Y, hY, ?_, by rw [hYp, hpX]⟩
+  have h₂ := h.2
+  rwa [← hYp, hrΦ] at h₂
+
+/-- **Regularity of the components** of a regular element of `𝔩_{ι t}`. -/
+theorem isRegularSS_of_isRegularSS_add (hΦ : L.IsLeviMap Φ) (t : ↥d'.G) {Z : d.ambient}
+    (hZ : Z ∈ L.glLieZero) {Y : d'.ambient}
+    (hY : Y ∈ lieCentralizer d'.lie ((t : d'.ambientˣ) : d'.ambient))
+    (hr : IsRegularSS (lieCentralizer L.lie ((hΦ.grpHom t : d.ambientˣ) : d.ambient)) (Z + Φ Y)) :
+    IsRegularSS L.glLie Z ∧
+      IsRegularSS (lieCentralizer d'.lie ((t : d'.ambientˣ) : d'.ambient)) Y := by
+  have hS := hΦ.isIdealSum_levi t
+  have hΦY : Φ Y ∈ hΦ.lieMap t := (hΦ.mem_lieMap t).mpr ⟨Y, hY, rfl⟩
+  obtain ⟨-, hΦYr⟩ := (hS.isRegularSS_sumEquiv_iff (hΦ.isSS_comp_levi t) (⟨Z, hZ⟩, ⟨Φ Y, hΦY⟩)).mp
+    (by rw [hS.coe_sumEquiv_apply]; exact hr)
+  refine ⟨?_, (isRegularSS_map_iff Φ hΦ.injective _ Y).mp hΦYr⟩
+  have := (hΦ.isRegularSS_glLie_add_iff t (zero_mem _) hZ hΦY hΦYr).mpr hr
+  rwa [zero_add] at this
+
 /-- **The product of two germ expansions is a germ expansion on the Levi subgroup** (Thesis §9.3;
 Waldspurger, arXiv 0904.0314, §7.2): if `θ(c · ι g) = θ_C(c) θ̃(g)` on regular
 elements, `θ_C` has the expansion `c_C` at `1` and `θ̃` the expansion `c'` at `t`, then
@@ -674,13 +748,58 @@ theorem hasGermExpansion_levi_prod (hΦ : L.IsLeviMap Φ) (ψ : NontrivialAddCha
     (h' : HasGermExpansion d'.G d'.lie d'.bilin ψ θ' t c') :
     HasGermExpansion L.Mamb L.lie d.bilin ψ θ (hΦ.grpHom t) fun O =>
       cC ((hΦ.nilOrbitProd t).symm O).1 * c' ((hΦ.nilOrbitProd t).symm O).2 := by
-  sorry
+  obtain ⟨hcfin, ωC, hωC, hCexp⟩ := hC
+  obtain ⟨hc'fin, ω', hω', h'exp⟩ := h'
+  refine ⟨((hcfin.prod hc'fin).preimage (hΦ.nilOrbitProd t).symm.injective.injOn).subset
+    fun O hO => ⟨left_ne_zero_of_mul hO, right_ne_zero_of_mul hO⟩, ?_⟩
+  obtain ⟨Ua, hUa, hadd⟩ := expA_add_of_commute F (A := d.ambient)
+  obtain ⟨Ur, hUr, hregC⟩ := exists_nhds_isRegularSS_expA F L.glLie
+  obtain ⟨Ut, hUt, hregt⟩ := exists_nhds_mul_expA_mem_regularSet d' t ht
+  have hUa' : Φ ⁻¹' Ua ∈ 𝓝 (0 : d'.ambient) := by
+    have := isTopologicalRing_of_moduleTopology F d.ambient
+    have hΦc : Continuous Φ := IsModuleTopology.continuous_of_linearMap Φ.toLinearMap
+    exact hΦc.continuousAt.preimage_mem_nhds (by rw [map_zero]; exact hUa)
+  obtain ⟨ω, hω, hωX⟩ := hΦ.exists_nhds_forall_exists_add_eq t
+    (inter_mem (inter_mem (inter_mem hωC hUa) hUr) L.eventually_expA_mem_glPart)
+    (inter_mem (inter_mem (inter_mem hω' hUt) hUa') (eventually_expA_mem_G d'))
+  refine ⟨ω, hω, fun X hXω hX hXr y hy => ?_⟩
+  obtain ⟨Z, hZ, ⟨⟨⟨hZω, hZa⟩, hZr⟩, hZexp⟩, Y, hYt', ⟨⟨⟨hYω, hYt⟩, hYa⟩, hYexp⟩, rfl⟩ :=
+    hωX X hXω hX
+  have hZC : Z ∈ L.glLie := L.glLieZero_le hZ
+  obtain ⟨c, hcC, hcZ⟩ := hZexp hZC
+  obtain ⟨g, hgY⟩ := hYexp (mem_lieCentralizer.mp hYt').1
+  obtain ⟨hZr', hYr⟩ := hΦ.isRegularSS_of_isRegularSS_add t hZ hYt' hXr
+  have hcr : (⟨c, hcC⟩ : ↥L.glPart) ∈ regularSet L.glPart L.glLie := by
+    change IsRegularSS L.glLie (c : d.ambient)
+    rw [hcZ]; exact hregC _ hZr hZr'
+  have htg : (((t * g : ↥d'.G) : d'.ambientˣ) : d'.ambient) =
+      ((t : d'.ambientˣ) : d'.ambient) * expA F Y := by rw [← hgY]; rfl
+  have hgr : t * g ∈ regularSet d'.G d'.lie := hregt Y hYt hYt' hYr _ htg
+  -- `ι(t) e^X = e^Z · ι(t e^Y)`
+  have hyeq : y = Subgroup.inclusion L.glPart_le ⟨c, hcC⟩ * hΦ.grpHom (t * g) := by
+    refine Subtype.ext (Units.ext (hy.trans ?_))
+    change Φ ((t : d'.ambientˣ) : d'.ambient) * _ =
+      (c : d.ambient) * Φ (((t * g : ↥d'.G) : d'.ambientˣ) : d'.ambient)
+    rw [htg, map_mul, hΦ.map_expA, hadd _ hZa _ hYa (hΦ.commute_of_mem_glLie hZC Y), ← mul_assoc,
+      ← mul_assoc, ← hcZ, (hΦ.commute_of_mem_glPart hcC _).eq]
+  rw [hyeq, hθ _ hcr _ hgr, hCexp _ hZω (mem_lieCentralizer.mpr ⟨hZC, by simp⟩)
+    ((congrArg (IsRegularSS · Z) (lieCentralizer_one L.glLie)).mpr hZr') ⟨c, hcC⟩
+    (by rw [hcZ]; simp),
+    h'exp Y hYω hYt' hYr _ htg, ← finsum_prod_mul
+      (hcfin.subset fun O hO => left_ne_zero_of_mul hO)
+      (hc'fin.subset fun O hO => left_ne_zero_of_mul hO),
+    ← finsum_comp_equiv (hΦ.nilOrbitProd t)]
+  refine finsum_congr fun O => ?_
+  dsimp only
+  rw [Equiv.symm_apply_apply]
+  refine Eq.trans (mul_mul_mul_comm _ _ _ _) (congrArg _ ?_)
+  exact (hΦ.jHat_nilOrbitProd t ψ ht O.1 O.2 hZ hYt' hXr).symm
 
 /-- **The germ of a product on the Levi subgroup is the product of the germs**:
 `c_{θ, O₁ + ι O₂}(ι t) = c_{θ_C, O₁}(1) c_{θ̃, O₂}(t)` (Thesis §9.3; BP §4.5).
 
-Proof: `hasGermExpansion_levi_prod` and uniqueness of the regular germs on `M`, `C` and `G̃`
-(`germ_unique_levi`; on `C` from `M`, multiplying by a fixed regular orbit of `𝔤̃_t`). -/
+Proof: `hasGermExpansion_levi_prod` for the coefficients that `germ` chooses on `C` and `G̃`, and
+uniqueness of the regular germs on `M` (`germ_unique_levi`). -/
 theorem germ_levi_prod (hΦ : L.IsLeviMap Φ) (ψ : NontrivialAddChar F) (t : ↥d'.G)
     (ht : IsSS F ((t : d'.ambientˣ) : d'.ambient))
     {θ : ↥L.Mamb → ℂ} {θC : ↥L.glPart → ℂ} {θ' : ↥d'.G → ℂ}
@@ -694,7 +813,19 @@ theorem germ_levi_prod (hΦ : L.IsLeviMap Φ) (ψ : NontrivialAddChar F) (t : �
       (lieCentralizer d'.lie ((t : d'.ambientˣ) : d'.ambient))) :
     germ L.Mamb L.lie d.bilin ψ θ (hΦ.grpHom t) (hΦ.nilOrbitProd t (O₁, O₂)) =
       germ L.glPart L.glLie d.bilin ψ θC 1 O₁ * germ d'.G d'.lie d'.bilin ψ θ' t O₂ := by
-  sorry
+  have hexp := hΦ.hasGermExpansion_levi_prod ψ t ht hθ hC.choose_spec h'.choose_spec
+  have hyss : IsSS F (((hΦ.grpHom t : ↥L.Mamb) : d.ambientˣ) : d.ambient) := isSS_algHom _ ht
+  have hiff := hΦ.nilOrbitProd_mem_nilReg_iff t O₁ O₂
+  by_cases h₁ : O₁ ∈ NilReg _ _
+  · by_cases h₂ : O₂ ∈ NilReg _ _
+    · rw [germ_levi_eq_of_hasGermExpansion L ψ hyss
+        (L.restrictForm_lieCentralizer_nondegenerate _ hyss) hexp (hiff.mpr ⟨h₁, h₂⟩),
+        Equiv.symm_apply_apply]
+      simp only [germ, h₁, h₂, hC, h', ↓reduceIte, ↓reduceDIte]
+    · rw [germ, ite_eq_right fun h => h₂ (hiff.mp h).2, germ.eq_def d'.G, ite_eq_right h₂,
+        mul_zero]
+  · rw [germ, ite_eq_right fun h => h₁ (hiff.mp h).1, germ.eq_def L.glPart, ite_eq_right h₁,
+      zero_mul]
 
 /-- **The character of an irreducible unitary representation of `M(F)` containing `σ̃` along `ι` is
 a product**: `θ_σ(c · ι g) = θ_{ρ_C}(c) θ_{σ̃}(g)` on regular elements, for an
