@@ -335,6 +335,29 @@ def IsLieQuasiCharacter (G : Subgroup Aˣ) (𝔤 : LieSubalgebra F A) (b : Linea
       (Z : A) = (g : A) * Y * ((g⁻¹ : Aˣ) : A) → θ Z = θ Y) ∧
     ∀ X : ↥𝔤, IsSS F (X : A) → ∃ c, HasGermExpansionLie G 𝔤 b ψ θ X c
 
+/-- For `X` in an open set `ω ⊆ 𝔤(F)`, `X + Y ∈ ω` for `Y` near `0` with `X + Y ∈ 𝔤(F)`. -/
+theorem eventually_add_mem_of_isOpen {𝔤 : LieSubalgebra F A} {ω : Set ↥𝔤} (hω : IsOpen ω)
+    {X : ↥𝔤} (hX : X ∈ ω) :
+    ∀ᶠ Y in 𝓝 (0 : A), ∀ Z : ↥𝔤, (Z : A) = X + Y → Z ∈ ω := by
+  let _ := isTopologicalRing_of_moduleTopology F A
+  obtain ⟨t, ht, rfl⟩ := isOpen_induced_iff.mp hω
+  have h : ∀ᶠ Y in 𝓝 (0 : A), (X : A) + Y ∈ t :=
+    (continuous_const.add continuous_id).continuousAt.preimage_mem_nhds
+      (by simpa using ht.mem_nhds hX)
+  filter_upwards [h] with Y hY Z hZ
+  change (Z : A) ∈ t
+  rwa [hZ]
+
+/-- A function on `𝔤(F)` vanishing off a closed set `ω` has the zero local expansion at every
+`X ∉ ω`. -/
+theorem hasGermExpansionLie_zero_of_notMem_isClosed {G : Subgroup Aˣ} {𝔤 : LieSubalgebra F A}
+    {b : LinearMap.BilinForm F A} {ψ : NontrivialAddChar F} {ω : Set ↥𝔤} (hω : IsClosed ω)
+    {θ : ↥𝔤 → ℂ} (hθ : ∀ X ∉ ω, θ X = 0) {X : ↥𝔤} (hX : X ∉ ω) :
+    HasGermExpansionLie G 𝔤 b ψ θ (X : A) 0 := by
+  refine ⟨by simp, _, eventually_add_mem_of_isOpen hω.isOpen_compl hX, fun Y hY _ _ Z hZ => ?_⟩
+  rw [hθ Z (hY Z hZ)]
+  simp
+
 open Classical in
 /-- The germ `c_{θ,O}(X)`, `O ∈ Nil_reg(𝔤_X)` (BP §4.5, Lie-algebra case; Thesis §4.2): the
 coefficient of `ĵ(O,·)` in the local expansion of `θ` at `X`; `0` if `O ∉ Nil_reg(𝔤_X)` or if

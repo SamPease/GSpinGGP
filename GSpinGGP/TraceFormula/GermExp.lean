@@ -214,7 +214,8 @@ theorem exists_nhds_forall_hasGermExpansion_of_lie (χ : CentralCharOn d) :
   letI := isTopologicalRing_of_moduleTopology F d.ambient
   obtain ⟨Uc, hUc, hcomm⟩ := exists_nhds_commute_expA_conj_iff F (A := d.ambient)
   obtain ⟨Ua, hUa, hadd⟩ := expA_add_of_commute F (A := d.ambient)
-  refine ⟨Uc ∩ Ua, inter_mem hUc hUa, fun ψ ω hω θ θ' hθχ hθθ' X hXω hXss u X₁ hX₁ hXu c' hc' y hy
+  obtain ⟨Ub, hUb, haddc⟩ := exists_nhds_eventually_expA_conj_add F (A := d.ambient)
+  refine ⟨Uc ∩ Ub, inter_mem hUc hUb, fun ψ ω hω θ θ' hθχ hθθ' X hXω hXss u X₁ hX₁ hXu c' hc' y hy
     c hcfin hmatch => ?_⟩
   set Xa : d.ambient := ((X : ↥d.lieZero) : d.ambient) with hXa
   set ya : d.ambient := ((y : d.ambientˣ) : d.ambient) with hya
@@ -228,25 +229,15 @@ theorem exists_nhds_forall_hasGermExpansion_of_lie (χ : CentralCharOn d) :
   -- neighbourhoods of `0` for `Y₀`
   have hN1 : {Y₀ : d.ambient | ∀ h : Xa + Y₀ ∈ d.lieZero, (⟨Xa + Y₀, h⟩ : ↥d.lieZero) ∈ ω} ∈
       𝓝 (0 : d.ambient) := by
-    obtain ⟨t, ht, htω⟩ := isOpen_induced_iff.mp hω
-    have hXt : Xa ∈ t := by
-      have : X ∈ Subtype.val ⁻¹' t := by rw [htω]; exact hXω
-      exact this
-    have hcont : Continuous fun Y₀ : d.ambient => Xa + Y₀ := continuous_const.add continuous_id
-    have h1 : (fun Y₀ : d.ambient => Xa + Y₀) ⁻¹' t ∈ 𝓝 (0 : d.ambient) :=
-      hcont.continuousAt.preimage_mem_nhds (by rw [add_zero]; exact ht.mem_nhds hXt)
-    filter_upwards [h1] with Y₀ hY₀ h
-    have : (⟨Xa + Y₀, h⟩ : ↥d.lieZero) ∈ Subtype.val ⁻¹' t := hY₀
-    rwa [htω] at this
+    filter_upwards [eventually_add_mem_of_isOpen hω hXω] with Y₀ hY₀ h using hY₀ _ rfl
   obtain ⟨Ur, hUr, hreg⟩ := exists_nhds_isRegularSS_add F d.lieZero hXss
-  have hN3 : {Y₀ : d.ambient | ((u⁻¹ : d.ambientˣ) : d.ambient) * Y₀ * (u : d.ambient) ∈ Ua} ∈
-      𝓝 (0 : d.ambient) := by
-    have hcont : Continuous fun Y₀ : d.ambient =>
-        ((u⁻¹ : d.ambientˣ) : d.ambient) * Y₀ * (u : d.ambient) :=
-      (continuous_const.mul continuous_id).mul continuous_const
-    exact hcont.continuousAt.preimage_mem_nhds (by simpa using hUa)
+  -- `e^{X + Y} = e^X e^Y` for `Y` near `0` commuting with `X`
+  have hN3 : ∀ᶠ Y in 𝓝 (0 : d.ambient), Commute Xa Y →
+      expA F (Xa + Y) = expA F Xa * expA F Y := by
+    rw [hXu]
+    exact haddc u X₁ hX₁.2
   set N := {Y₀ : d.ambient | ∀ h : Xa + Y₀ ∈ d.lieZero, (⟨Xa + Y₀, h⟩ : ↥d.lieZero) ∈ ω} ∩ Ur ∩
-    {Y₀ : d.ambient | ((u⁻¹ : d.ambientˣ) : d.ambient) * Y₀ * (u : d.ambient) ∈ Ua} ∩ ω' ∩ Ua
+    {Y₀ : d.ambient | Commute Xa Y₀ → expA F (Xa + Y₀) = expA F Xa * expA F Y₀} ∩ ω' ∩ Ua
   have hN : N ∈ 𝓝 (0 : d.ambient) := inter_mem (inter_mem (inter_mem (inter_mem hN1 hUr) hN3) hω')
       hUa
   -- the central part
@@ -289,21 +280,7 @@ theorem exists_nhds_forall_hasGermExpansion_of_lie (χ : CentralCharOn d) :
   obtain ⟨⟨⟨hNω, hNr⟩, hN3'⟩, hNω'⟩ := hY0N.1
   have hNa : Y₀ ∈ Ua := hY0N.2
   have hXY0reg : IsRegularSS d.lieZero (Xa + Y₀) := hreg Y₀ hNr hY0m hY0reg
-  -- `e^{X + Y₀} = e^X e^{Y₀}`, conjugating to `X₁` small
-  have hexpXY : expA F (Xa + Y₀) = expA F Xa * expA F Y₀ := by
-    set Y' := ((u⁻¹ : d.ambientˣ) : d.ambient) * Y₀ * (u : d.ambient)
-    have hY0' : Y₀ = (u : d.ambient) * Y' * ((u⁻¹ : d.ambientˣ) : d.ambient) := by
-      simp [Y', mul_assoc]
-    have hcY : Commute X₁ Y' := by
-      have h := hY0X.symm
-      rw [hXu, hY0'] at h
-      rw [commute_units_conj_iff] at h
-      simpa [mul_assoc] using h
-    have hsum : Xa + Y₀ = (u : d.ambient) * (X₁ + Y') * ((u⁻¹ : d.ambientˣ) : d.ambient) := by
-      rw [hXu, hY0', mul_add, add_mul]
-    rw [hsum, expA_units_conj, hadd X₁ hX₁.2 Y' hN3' hcY, hXu, expA_units_conj, hY0',
-      expA_units_conj]
-    simp [mul_assoc]
+  have hexpXY : expA F (Xa + Y₀) = expA F Xa * expA F Y₀ := hN3' hY0X.symm
   -- `e^Y = e^z e^{Y₀}`
   have hexpY : expA F Y = expA F Z * expA F Y₀ := by
     rw [hYZ]

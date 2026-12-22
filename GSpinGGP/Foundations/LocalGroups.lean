@@ -666,6 +666,22 @@ theorem finrank_prod_of_mem_iff {K B : Type*} [Field K] [Algebra K A] [Ring B] [
   ext X
   simp [mem_lieCentralizer]
 
+omit [Algebra F A] in
+/-- `(𝔤_x)_X = 𝔤_y` when the commutant of `y` is the intersection of those of `x` and `X`
+(for `y = x e^X`: `exists_nhds_commute_mul_expA_conj_iff`). -/
+theorem lieCentralizer_lieCentralizer_eq {K : Type*} [Field K] [Algebra K A]
+    {𝔤 : LieSubalgebra K A} {x X y : A}
+    (h : ∀ W : A, Commute W y ↔ Commute W x ∧ Commute W X) :
+    lieCentralizer (lieCentralizer 𝔤 x) X = lieCentralizer 𝔤 y := by
+  ext W
+  simp only [mem_lieCentralizer]
+  constructor
+  · rintro ⟨⟨hW, hWx⟩, hWX⟩
+    exact ⟨hW, ((h W).mpr ⟨Commute.symm hWx, Commute.symm hWX⟩).symm.eq⟩
+  · rintro ⟨hW, hWy⟩
+    obtain ⟨hWx, hWX⟩ := (h W).mp (Commute.symm hWy)
+    exact ⟨⟨hW, hWx.symm.eq⟩, hWX.symm.eq⟩
+
 /-- `𝔤_Y = 𝔤 ∩ ker (ad Y)`. -/
 theorem lieCentralizer_toSubmodule_eq {K : Type*} [Field K] [Algebra K A]
     (𝔤 : LieSubalgebra K A) (Y : A) :
@@ -1321,6 +1337,21 @@ lemma expA_mul_expA_neg : ∃ U ∈ 𝓝 (0 : A), ∀ X ∈ U, expA F X * expA F
   calc expA F X * expA F (-X) = lmulPiInv F (lmulPi F (expA F X * expA F (-X))) :=
         (lmulPiInv_lmulPi F _).symm
     _ = 1 := by rw [key, lmulPiInv_lmulPi]
+
+/-- `a` commutes with `u b u⁻¹` iff `u⁻¹ a u` commutes with `b`. -/
+theorem commute_units_conj_iff {M : Type*} [Monoid M] (u : Mˣ) (a b : M) :
+    Commute a ((u : M) * b * ((u⁻¹ : Mˣ) : M)) ↔ Commute (((u⁻¹ : Mˣ) : M) * a * u) b := by
+  constructor
+  · intro h
+    have e := congrArg (fun z => ((u⁻¹ : Mˣ) : M) * z * u) h.eq
+    simp only [mul_assoc, Units.inv_mul, mul_one, Units.inv_mul_cancel_left] at e
+    change _ = _
+    simpa only [mul_assoc] using e
+  · intro h
+    have e := congrArg (fun z => (u : M) * z * ((u⁻¹ : Mˣ) : M)) h.eq
+    simp only [mul_assoc, Units.mul_inv, mul_one, Units.mul_inv_cancel_left] at e
+    change _ = _
+    simpa only [mul_assoc] using e
 
 /-- `expA` intertwines conjugation by a unit: `e^{u X u⁻¹} = u e^X u⁻¹` (conjugation is a continuous
 linear automorphism, which commutes with the exponential series term by term). -/

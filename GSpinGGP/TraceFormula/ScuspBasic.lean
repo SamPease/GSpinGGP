@@ -9,8 +9,8 @@ import GSpinGGP.GGP.Contraction
 /-!
 # Cutting and gluing over invariant clopen sets
 
-General lemmas on quasi-characters and strongly cuspidal functions on `G(F)`, used for Beuzart-Plessis,
-Astérisque 418, Cor 5.7.2(i) = Thesis Cor 4.8.3(i) (`TraceFormula/Scusp.lean`).
+General lemmas on quasi-characters and strongly cuspidal functions on `G(F)`, used for
+Beuzart-Plessis, Astérisque 418, Cor 5.7.2(i) = Thesis Cor 4.8.3(i) (`TraceFormula/Scusp.lean`).
 
 * `isQuasiCharacter_mul_of_isLocallyConstant`: a quasi-character times a locally constant invariant
   function is a quasi-character; `isQuasiCharacter_indicator` is the case of `1_Ω`, `Ω` invariant
@@ -20,6 +20,8 @@ Astérisque 418, Cor 5.7.2(i) = Thesis Cor 4.8.3(i) (`TraceFormula/Scusp.lean`).
 * `mem_mul_parabolicU_iff`: invariant clopen sets are saturated along unipotent radicals.
 * `LitTF.scuspSurjOn_empty`, `LitTF.scuspSurjOn_union`: gluing of `ScuspSurjOn` along an invariant
   clopen set.
+* `thetaF_eq_zero_of_support_subset`: `θ_f` vanishes off an invariant clopen set containing
+  `supp f`.
 -/
 
 noncomputable section
@@ -40,9 +42,10 @@ section ExpHelper
 variable {A : Type*} [Ring A] [Algebra F A] [Module.Finite F A] [TopologicalSpace A]
   [IsModuleTopology F A]
 
-/-- **Local constancy transported along `x e^X`** (from `eventually_mul_expA_mem`): if `θ` is constant near `x` in
-`G(F)`, then `θ(y) = θ(x)` whenever `y = x e^X` with `X` in a neighbourhood of `0` (the topology of
-`G(F) ⊆ Aˣ` is that of `A × Aᵐᵒᵖ` via `(y, y⁻¹)`; `e^{-X} x⁻¹` is the inverse of `x e^X`). -/
+/-- **Local constancy transported along `x e^X`** (from `eventually_mul_expA_mem`): if `θ` is
+constant near `x` in `G(F)`, then `θ(y) = θ(x)` whenever `y = x e^X` with `X` in a neighbourhood
+of `0` (the topology of `G(F) ⊆ Aˣ` is that of `A × Aᵐᵒᵖ` via `(y, y⁻¹)`; `e^{-X} x⁻¹` is the
+inverse of `x e^X`). -/
 theorem exists_nhds_zero_mul_expA_of_eventually {G : Subgroup Aˣ} {θ : ↥G → ℂ} {x : ↥G}
     (hθ : ∀ᶠ y in 𝓝 x, θ y = θ x) :
     ∃ ω ∈ 𝓝 (0 : A), ∀ X ∈ ω, ∀ y : ↥G,
@@ -243,6 +246,34 @@ theorem scuspSurjOn_union {U₁ U₂ : Set ↥d.G} (hU₁ : IsInvariantClopen d 
     rw [heq₁ hg, heq₂ hg, Set.indicator_self_add_compl_apply]
 
 end LitTF
+
+variable (χ : CentralCharOn d)
+
+/-- **`θ_f` vanishes off an invariant clopen set containing `supp f`** (BP §5.2, §5.5: `θ_f(x)` is,
+up to sign and `D^G(x)^{1/2}`, a weighted orbital integral of `f` at `x`, which vanishes when the
+conjugacy class of `x` misses `supp f`).  Route from `IsThetaF`: for a test function `f'` supported
+in the open invariant set `G(F) ∖ Ω`, the orbital pairing `∫∫ f(y⁻¹ x y) f'(x)` vanishes, so
+`∫ θ_f f' = 0`; hence `θ_f = 0` almost everywhere on `G(F) ∖ Ω`, and everywhere on its regular
+points by local constancy of `θ_f` on `G_reg(F)`.
+Status: **proved** from the formula (`thetaF`, `thetaFBP_eq_integral`): for `g ∉ Ω` every
+conjugate `q⁻¹ g q` lies outside `Ω ⊇ supp f`, so the integrand vanishes; no literature input
+and no `sorry`. -/
+theorem thetaF_eq_zero_of_support_subset {f : ↥d.G → ℂ} (_hf : f ∈ ScuspTestFn d χ)
+    {Ω : Set ↥d.G} (hΩ : IsInvariantClopen d Ω) (hs : Function.support f ⊆ Ω) :
+    ∀ g ∈ regularSet d.G d.lie, g ∉ Ω → thetaF d f g = 0 := by
+  intro g hg hgΩ
+  have h0 : ∀ q : ↥d.G, f (q⁻¹ * g * q) = 0 := fun q => by
+    by_contra hne
+    exact hgΩ ((hΩ.inv_conj_mem_iff q g).1 (hs hne))
+  unfold thetaF
+  rw [ite_eq_left hg]
+  cases d.thetaPres (d.centG g) with
+  | none => rfl
+  | some p =>
+    change p.1.thetaFBP p.2 f g = 0
+    rw [GGPData.ReducedLeviDatum.thetaFBP_eq_integral]
+    unfold GGPData.weightedIntegrand
+    simp [h0]
 
 end Helpers
 
