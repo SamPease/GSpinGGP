@@ -116,7 +116,8 @@ variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
   {A' : Type*} [Ring A'] [Algebra F A'] [TopologicalSpace A'] [Module.Finite F A']
   [IsModuleTopology F A']
 
-omit [PAdicField F] [IsModuleTopology F A] [IsModuleTopology F A'] in
+omit [PAdicField F] [TopologicalSpace A] [IsModuleTopology F A] [TopologicalSpace A']
+  [IsModuleTopology F A'] in
 /-- `Φ Y` is regular semisimple in `Φ(𝔫)` if and only if `Y` is in `𝔫`. -/
 theorem isRegularSS_map_iff (Φ : A →ₐ[F] A') (hΦ : Function.Injective Φ) (𝔫 : LieSubalgebra F A)
     (Y : A) : IsRegularSS (𝔫.map Φ.toLieHom) (Φ Y) ↔ IsRegularSS 𝔫 Y := by
