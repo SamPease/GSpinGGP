@@ -393,6 +393,7 @@ import GSpinGGP.TraceFormula.GxThetaRead
 import GSpinGGP.Literature.TxHarmonic
 import GSpinGGP.Literature.TxUnimodular
 import GSpinGGP.TraceFormula.TxTraceForm
+import GSpinGGP.TraceFormula.GoodNhdClopen
 import GSpinGGP.TraceFormula.EllipticSemisimple
 import GSpinGGP.TraceFormula.CentProdFn
 import GSpinGGP.GGP.FixWeylDisc
@@ -436,6 +437,7 @@ import GSpinGGP.TraceFormula.JHatHomogeneous
 import GSpinGGP.TraceFormula.GermHomogeneous
 import GSpinGGP.TraceFormula.MGeom
 import GSpinGGP.TraceFormula.MGeomLimit
+import GSpinGGP.TraceFormula.ScuspBasic
 import GSpinGGP.TraceFormula.Scusp
 import GSpinGGP.TraceFormula.Spectral
 import GSpinGGP.TraceFormula.GammaG

@@ -2,8 +2,8 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import GSpinGGP.TraceFormula.InvariantSets
-import GSpinGGP.TraceFormula.DescentLocalSpan
+import GSpinGGP.TraceFormula.GoodNhdClopen
+import GSpinGGP.TraceFormula.RegularSetAG
 
 /-!
 # Elliptic semisimple elements
