@@ -31,7 +31,7 @@ Galois cohomology `H¹` is **not** modelled.
   `steinberg_centralizer_connected` (`IsSS`-version `steinberg_centralizer_connected'`).
 * (e) Regular nilpotent orbits exist iff quasi-split (Waldspurger) — now theorems in
   `GGP/RegularNilpotent` and `GGP/RegularNilpotentConverse` (from `Foundations/SoCentralizerRank`
-  and `Foundations/SoRegularNilpotent`): `nilReg_nonempty_iff_quasiSplit`, and the GGP-centralizer versions
+  and `GGP/SoRegularNilpotent`): `nilReg_nonempty_iff_quasiSplit`, and the GGP-centralizer versions
   `nilReg_centralizer_nonempty_imp` (unconditional, one direction; proved) and
   `nilReg_centralizer_nonempty_iff` (both directions, under a torus hypothesis on the moved part:
   the statement without that hypothesis is false, see the docstring).

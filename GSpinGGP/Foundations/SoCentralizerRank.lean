@@ -2,6 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.Foundations.IsometryConj
 import GSpinGGP.Foundations.SoCentralizer
 import TauCeti.Algebra.Lie.Killing.Regular
 import TauCeti.Algebra.Lie.Orthogonal.Killing
@@ -60,6 +61,23 @@ def soCentMatEquivKerAd {R : Type*} [CommRing R] {ι : Type*} [Fintype ι] [Deci
   left_inv _ := rfl
   right_inv _ := rfl
 
+private lemma bform_toBilin'_toQuadraticMap {K ι : Type*} [Field K] [Invertible (2 : K)]
+    [Fintype ι] [DecidableEq ι] {M : Matrix ι ι K} (hM : M.IsSymm) :
+    bform M.toBilin'.toQuadraticMap = M.toBilin' :=
+  QuadraticMap.associated_left_inverse K (Matrix.isSymm_toBilin'_iff_isSymm.mpr hM).eq
+
+private lemma nondegenerate_toBilin'_toQuadraticMap {K ι : Type*} [Field K] [Invertible (2 : K)]
+    [Fintype ι] [DecidableEq ι] {M : Matrix ι ι K} (hM : M.IsSymm) (hd : M.det ≠ 0) :
+    M.toBilin'.toQuadraticMap.Nondegenerate :=
+  (LinearMap.BilinForm.nondegenerate_toQuadraticMap_iff
+    (Matrix.isSymm_toBilin'_iff_isSymm.mpr hM)).mpr
+    (Matrix.nondegenerate_toBilin'_iff.mpr (Matrix.nondegenerate_iff_det_ne_zero.mpr hd))
+
+private lemma mem_skewAdjointLieSubalgebra_iff {K M : Type*} [CommRing K] [AddCommGroup M]
+    [Module K M] (B : LinearMap.BilinForm K M) (f : Module.End K M) :
+    f ∈ skewAdjointLieSubalgebra B ↔ LinearMap.IsSkewAdjoint B f :=
+  LinearMap.mem_skewAdjointSubmodule (B := B) f
+
 /-- Over an algebraically closed field of characteristic `≠ 2`, any two nondegenerate symmetric
 matrices of the same size admit an algebra equivalence between their matrix algebras carrying one
 skew-adjoint submodule onto the other. -/
@@ -71,76 +89,26 @@ theorem exists_algEquiv_skewAdjoint_of_isAlgClosed {K : Type*} [Field K] [IsAlgC
     ∃ ψ : Matrix m m K ≃ₐ[K] Matrix l l K,
       ∀ A : Matrix m m K,
         A ∈ skewAdjointMatricesSubmodule Φ ↔ ψ A ∈ skewAdjointMatricesSubmodule J := by
-  let BΦ : LinearMap.BilinForm K (m → K) := Φ.toBilin'
-  let BJ : LinearMap.BilinForm K (l → K) := J.toBilin'
-  have hBΦ_symm : BΦ.IsSymm := Matrix.isSymm_toBilin'_iff_isSymm.mpr hΦ
-  have hBJ_symm : BJ.IsSymm := Matrix.isSymm_toBilin'_iff_isSymm.mpr hJ
-  have hBΦ_nd : BΦ.Nondegenerate :=
-    Matrix.nondegenerate_toBilin'_iff.mpr (Matrix.nondegenerate_iff_det_ne_zero.mpr hΦdet)
-  have hBJ_nd : BJ.Nondegenerate :=
-    Matrix.nondegenerate_toBilin'_iff.mpr (Matrix.nondegenerate_iff_det_ne_zero.mpr hJdet)
-  have hQΦ : BΦ.toQuadraticMap.Nondegenerate :=
-    (LinearMap.BilinForm.nondegenerate_toQuadraticMap_iff hBΦ_symm).mpr hBΦ_nd
-  have hQJ : BJ.toQuadraticMap.Nondegenerate :=
-    (LinearMap.BilinForm.nondegenerate_toQuadraticMap_iff hBJ_symm).mpr hBJ_nd
-  have hdim : finrank K (m → K) = finrank K (l → K) := by
-    simp [Module.finrank_fintype_fun_eq_card, hcard]
   obtain ⟨e⟩ := QuadraticForm.equivalent_of_finrank_eq_of_isSepClosed
-    BΦ.toQuadraticMap BJ.toQuadraticMap hQΦ hQJ hdim
-  let Le : (m → K) ≃ₗ[K] (l → K) := e.toLinearEquiv
-  have hcompl : ∀ u v : m → K, BJ (Le u) (Le v) = BΦ u v := fun u v => by
-    have h2 : (2 : K) * BJ (Le u) (Le v) = (2 : K) * BΦ u v := by
-      have hp : QuadraticMap.polar BJ.toQuadraticMap (Le u) (Le v) =
-          QuadraticMap.polar BΦ.toQuadraticMap u v := by
-        simp only [QuadraticMap.polar, ← map_add]
-        have he : ∀ x, BJ.toQuadraticMap (Le x) = BΦ.toQuadraticMap x := e.map_app
-        rw [he, he, he]
-      have hpolΦ := LinearMap.congr_fun₂
-        (LinearMap.BilinMap.polarBilin_toQuadraticMap_of_flip
-          (LinearMap.BilinForm.isSymm_iff_flip.mp hBΦ_symm)) u v
-      have hpolJ := LinearMap.congr_fun₂
-        (LinearMap.BilinMap.polarBilin_toQuadraticMap_of_flip
-          (LinearMap.BilinForm.isSymm_iff_flip.mp hBJ_symm)) (Le u) (Le v)
-      simp only [QuadraticMap.polarBilin_apply_apply, LinearMap.smul_apply,
-        smul_eq_mul] at hpolΦ hpolJ
-      rw [← hpolJ, ← hpolΦ, hp]
-    exact mul_left_cancel₀ (Invertible.ne_zero (2 : K)) h2
-  let ψ : Matrix m m K ≃ₐ[K] Matrix l l K :=
-    (Matrix.toLinAlgEquiv' (R := K) (n := m)).trans
-      ((Le.conjAlgEquiv K).trans (Matrix.toLinAlgEquiv' (R := K) (n := l)).symm)
-  refine ⟨ψ, fun A => ?_⟩
-  have h1 : A ∈ skewAdjointMatricesSubmodule Φ ↔
-      Matrix.toLinAlgEquiv' A ∈ skewAdjointLieSubalgebra BΦ := by
-    have hG : BΦ.toMatrix (Pi.basisFun K m) = Φ := by
-      ext i j; simp [BΦ, Matrix.toBilin'_apply']
-    have := TauCeti.mem_skewAdjointMatricesLieSubalgebra_toMatrix_iff (Pi.basisFun K m) BΦ
-      hG (Matrix.toLinAlgEquiv' A)
-    have hto : LinearMap.toMatrix (Pi.basisFun K m) (Pi.basisFun K m) (Matrix.toLinAlgEquiv' A) =
-        A := by
-      rw [LinearMap.toMatrix_eq_toMatrix']
-      exact Matrix.toMatrix'_mulVecLin A
-    rw [hto] at this
-    exact this
-  have h2 : ψ A ∈ skewAdjointMatricesSubmodule J ↔
-      Le.conjAlgEquiv K (Matrix.toLinAlgEquiv' A) ∈ skewAdjointLieSubalgebra BJ := by
-    have hG : BJ.toMatrix (Pi.basisFun K l) = J := by
-      ext i j; simp [BJ, Matrix.toBilin'_apply']
-    have := TauCeti.mem_skewAdjointMatricesLieSubalgebra_toMatrix_iff (Pi.basisFun K l) BJ
-      hG (Le.conjAlgEquiv K (Matrix.toLinAlgEquiv' A))
-    have hto : LinearMap.toMatrix (Pi.basisFun K l) (Pi.basisFun K l)
-        (Le.conjAlgEquiv K (Matrix.toLinAlgEquiv' A)) = ψ A := by
-      rw [LinearMap.toMatrix_eq_toMatrix']; rfl
-    rw [hto] at this
-    exact this
-  rw [h1, h2]
-  simp only [skewAdjointLieSubalgebra]
-  constructor
-  · intro h u v
-    have := h (Le.symm u) (Le.symm v)
-    simpa [LinearEquiv.conjAlgEquiv_apply, ← hcompl] using this
-  · intro h u v
-    have := h (Le u) (Le v)
-    simpa [LinearEquiv.conjAlgEquiv_apply, hcompl] using this
+    Φ.toBilin'.toQuadraticMap J.toBilin'.toQuadraticMap
+    (nondegenerate_toBilin'_toQuadraticMap hΦ hΦdet)
+    (nondegenerate_toBilin'_toQuadraticMap hJ hJdet)
+    (by simp [hcard])
+  refine ⟨(Matrix.toLinAlgEquiv' (R := K) (n := m)).trans
+    ((e.toLinearEquiv.conjAlgEquiv K).trans (Matrix.toLinAlgEquiv' (R := K) (n := l)).symm),
+    fun A => ?_⟩
+  have key := isSkewAdjoint_conjAlgEquiv_iff e (Matrix.toLinAlgEquiv' A)
+  rw [bform_toBilin'_toQuadraticMap hΦ, bform_toBilin'_toQuadraticMap hJ] at key
+  have h1 := TauCeti.mem_skewAdjointMatricesLieSubalgebra_toMatrix_iff (Pi.basisFun K m)
+    Φ.toBilin' (J := Φ) (by ext i j; simp [Matrix.toBilin'_apply']) (Matrix.toLinAlgEquiv' A)
+  have h2 := TauCeti.mem_skewAdjointMatricesLieSubalgebra_toMatrix_iff (Pi.basisFun K l)
+    J.toBilin' (J := J) (by ext i j; simp [Matrix.toBilin'_apply'])
+    (e.toLinearEquiv.conjAlgEquiv K (Matrix.toLinAlgEquiv' A))
+  rw [LinearMap.toMatrix_eq_toMatrix'] at h1 h2
+  rw [show LinearMap.toMatrix' (Matrix.toLinAlgEquiv' A) = A from Matrix.toMatrix'_mulVecLin A]
+    at h1
+  rw [mem_skewAdjointLieSubalgebra_iff] at h1 h2
+  exact h1.trans (key.symm.trans h2.symm)
 
 /-- An algebra equivalence carrying `Φ`-skew matrices onto `J`-skew matrices preserves the
 dimension of `soCentMat`. -/
@@ -207,7 +175,8 @@ theorem finrank_soCentMat_JD_ge {K : Type*} [Field K] [IsAlgClosed K] [CharZero 
 /-- **Centralizers in `so(V)` have dimension at least the rank** (Jantzen 2004, §7.13,
 Proposition, p. 84; §7.11, Remark, pp. 81–82; §6.3–6.4, pp. 64–65).
 
-Now proved from Tau Ceti: over an algebraically closed field of characteristic `0`, `Φ` is
+Proved here from Tau Ceti's rank lower bound on centralizers of Killing Lie algebras and split
+orthogonal Cartan subalgebras: over an algebraically closed field of characteristic `0`, `Φ` is
 congruent to the split form `JB` (`n = 2k + 1`) or `JD` (`n = 2k`), transporting `so(Φ)` to
 `LieAlgebra.Orthogonal.typeB (Fin k) K` or `typeD (Fin k) K`; both are Killing Lie algebras for
 `n ≥ 3` whose diagonal Cartan subalgebras have dimension `k = ⌊n/2⌋`, so

@@ -292,9 +292,9 @@ As of December 2026:
 - The rank lower bound on centralizers in `so(V)` over an algebraically closed field of
   characteristic zero (`jantzen_finrank_soCentMat_ge`, `Foundations/SoCentralizerRank.lean`) and
   the Jordan partition of regular nilpotent elements (`jantzen_regularNil_partition`,
-  `Foundations/SoRegularNilpotent.lean`) are proved from Tau Ceti's rank lower bound on
-  centralizers of Killing Lie algebras, split orthogonal Cartan subalgebras, Jacobson–Morozov
-  theorem, and principal `sl₂` triples.
+  `GGP/SoRegularNilpotent.lean`) are proved from Tau Ceti's rank lower bound on centralizers of
+  Killing Lie algebras, its split orthogonal Cartan subalgebras, the Jacobson–Morozov theorem and
+  principal `sl₂` triples.
 
 To see exactly what the main theorem rests on:
 

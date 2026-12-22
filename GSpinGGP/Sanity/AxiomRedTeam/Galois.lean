@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Main
 import GSpinGGP.Foundations.SoCentralizerRank
-import GSpinGGP.Foundations.SoRegularNilpotent
+import GSpinGGP.GGP.SoRegularNilpotent
 import GSpinGGP.Literature.Kottwitz1986
 import GSpinGGP.Literature.KottwitzClay
 import GSpinGGP.GGP.GammaClassFinite
@@ -16,12 +16,12 @@ import GSpinGGP.Sanity.Witnesses
 * `jantzen_finrank_soCentMat_ge` (now a theorem in `Foundations/SoCentralizerRank.lean`):
   elementary proof for `n = 3` (and `n = 2`, outside the theorem's range) over any field
   (`jantzen_ge_three`, `jantzen_ge_two`), from `so(Φ)_X ≠ 0` (`soCentMat_ne_bot`).
-* `jantzen_regularNil_partition` (now a theorem in `Foundations/SoRegularNilpotent.lean`):
+* `jantzen_regularNil_partition` (now a theorem in `GGP/SoRegularNilpotent.lean`):
   elementary proof for `n = 3`, `Φ` antidiagonal, over any field of characteristic `0`
   (`jantzen_partition_three`; `so(3)` has no nilpotent of partition `[2,1]`). At `n = 4`, the
   theorems `jantzen_regularNil_partition` and `jantzen_finrank_soCentMat_ge` return the partition
   `[3,1]` of an explicit regular nilpotent `X₄`, which is also computed directly
-  (`partition_four_via_axioms`, `X₄_pow`).
+  (`partition_four_via_theorems`, `X₄_pow`).
 * `finite_H1_torusBar`, `finite_H1_normalizerBar`: `H¹` of the trivial group is a point; this
   covers central `x` (`finite_H1_torusBar_central`) and `dim W = 0`, e.g. `toyData`
   (`finite_H1_dim_zero`, `finite_H1_toyData`).  The Galois stability of the groups of
@@ -309,7 +309,7 @@ theorem X₄_nil (K : Type*) [Field K] [CharZero K] : IsNilpotent (X₄ K) :=
 
 /-- Uses the theorems `jantzen_regularNil_partition` and `jantzen_finrank_soCentMat_ge`: at `n = 4`
 applied to `X₄` they return exactly the direct `X₄_pow` (even branch, exponents `n-2`, `n-1`). -/
-theorem partition_four_via_axioms (K : Type*) [Field K] [IsAlgClosed K] [CharZero K] :
+theorem partition_four_via_theorems (K : Type*) [Field K] [IsAlgClosed K] [CharZero K] :
     X₄ K ^ (4 - 2) ≠ 0 ∧ X₄ K ^ (4 - 1) = 0 := by
   refine (jantzen_regularNil_partition (by norm_num) (Φ₄ K) (Φ₄_symm K) (Φ₄_det K) (X₄ K)
     (X₄_mem K) (X₄_nil K) fun Y hY _ => ?_).2 ⟨2, rfl⟩
