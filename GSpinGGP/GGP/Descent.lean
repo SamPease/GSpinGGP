@@ -722,6 +722,9 @@ theorem val_snd (g : d.G) :
 /-- The central scalars `(c₁, c₂) ∈ G_m × G_m ⊆ G`. -/
 def scalarPair (c₁ c₂ : Kˣ) : d.G := d.pair (scalarGSpin d.QW c₁, scalarGSpin d.QV c₂)
 
+@[simp] theorem scalarPair_one_one : d.scalarPair 1 1 = 1 := by
+  simp only [scalarPair, map_one, Prod.mk_one_one]
+
 /-- `diag(c) = (c, c)` for a scalar `c`. -/
 theorem diag_scalarGSpin (c : Kˣ) : d.diag (scalarGSpin d.QW c) = d.scalarPair c c := by
   change d.pair (_, d.incl _) = _
