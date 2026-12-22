@@ -468,6 +468,7 @@ import GSpinGGP.TraceFormula.GxFactorMeasure
 import GSpinGGP.TraceFormula.GxThetaBP
 import GSpinGGP.TraceFormula.GxThetaLink
 import GSpinGGP.TraceFormula.GxThetaLinkMeasure
+import GSpinGGP.TraceFormula.GxThetaLinkEq
 import GSpinGGP.Literature.GxLift
 import GSpinGGP.TraceFormula.DescentQC
 import GSpinGGP.TraceFormula.DescentLocalSpan
