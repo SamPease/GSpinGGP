@@ -16,8 +16,7 @@ At the toy datum `toyD` (`G = GL₁ × GL₁ = A_G`), `G(F)/A_G(F)` is a point. 
 (`toyD_isThetaF`, `c f` with `c = dcScaleAG`) equals Beuzart-Plessis' `θ_f` (`thetaFBP`,
 `θ_f = c f` by `toyD_thetaFBP`); `Sanity/ToyThetaF.lean` uses this to compute `thetaF` at
 `toyD`.  With `Measure.haar` on the point (mass `1`) instead, the two would differ by the
-factor `c`.  No new axioms; `weil_quotient_radon` is used (through
-`isDcQuotientAG_measGmodAG`).
+factor `c`.  No new axioms.
 -/
 
 noncomputable section

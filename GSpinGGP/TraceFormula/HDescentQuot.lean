@@ -23,11 +23,13 @@ neutral component `H̄_x̄` of `Z_{H̄}(x̄)`.
   `finiteIndex_HxbSub`;
 * `isClosed_HxbSub`: `H̄_x̄(F)` is closed in `H̄(F)`; hence locally compact;
 * `exists_isWeilMeasure_HxbSub`: for a right-invariant Haar measure on `H̄_x̄(F)` there is a
-  quotient measure on `H̄_x̄(F)\H̄(F)` (axiom `weil_quotient_radon`; `H̄(F)` is unimodular,
+  quotient measure on `H̄_x̄(F)\H̄(F)` (`weil_quotient_radon`; `H̄(F)` is unimodular,
   `isMulRightInvariant_haar_HmodAGH`).
 
 The right invariance of the Haar measure of `H̄_x̄(F)` (unimodularity of `H̄_x̄(F)`) is a
-hypothesis of `exists_isWeilMeasure_HxbSub`; it is not proved here.
+hypothesis of `exists_isWeilMeasure_HxbSub`; for every semisimple `x`, it is proved in
+`TraceFormula/HDescentUnimod.lean` (`isMulRightInvariant_haar_HxbSub`,
+`exists_isWeilMeasure_HxbSub_haar`).
 -/
 
 noncomputable section
@@ -142,18 +144,17 @@ theorem isClosed_HxbSub : IsClosed (d.HxbSub x : Set d.HmodAGH) := by
   rw [this]
   exact Set.isClosed_centralizer {d.diagH x}
 
-theorem locallyCompactSpace_HxbSub : LocallyCompactSpace ↥(d.HxbSub x) :=
+instance locallyCompactSpace_HxbSub : LocallyCompactSpace ↥(d.HxbSub x) :=
   isClosed_HxbSub.isClosedEmbedding_subtypeVal.locallyCompactSpace
 
 /-- **The quotient measure on `H̄_x̄(F)\H̄(F)`** for the Haar measure of `H̄(F)` (unimodular,
 `isMulRightInvariant_haar_HmodAGH`) and a right-invariant Haar measure `μx` on `H̄_x̄(F)`
-(axiom `weil_quotient_radon`). -/
+(`weil_quotient_radon`). -/
 theorem exists_isWeilMeasure_HxbSub (μx : Measure ↥(d.HxbSub x)) [μx.IsHaarMeasure]
     [μx.IsMulRightInvariant] :
     ∃ m : Measure (CosetSpace (d.HxbSub x).subtype),
       IsWeilMeasure (d.HxbSub x).subtype (Measure.haar : Measure d.HmodAGH) μx m := by
   have := d.isMulRightInvariant_haar_HmodAGH
-  have : LocallyCompactSpace ↥(d.HxbSub x) := locallyCompactSpace_HxbSub
   obtain ⟨m, hm, -⟩ := weil_quotient_radon (d.HxbSub x).subtype continuous_subtypeVal
     isClosed_HxbSub.isClosedEmbedding_subtypeVal Measure.haar μx
   exact ⟨m, hm⟩

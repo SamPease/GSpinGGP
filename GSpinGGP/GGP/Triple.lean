@@ -429,6 +429,18 @@ instance scalarsIn_normal (T : Subgroup ↥(GSpin d.QW)) : (d.scalarsIn T).Norma
   simp only [Subgroup.coe_mul, Subgroup.coe_inv, hc]
   rw [← hcomm.eq, mul_inv_cancel_right]
 
+/-- The scalars `F^×` in a subgroup `T` of `GSpin(W)(F)` are central in `T`. -/
+theorem scalarsIn_le_center (T : Subgroup ↥(GSpin d.QW)) :
+    d.scalarsIn T ≤ Subgroup.center ↥T := by
+  intro s hs
+  obtain ⟨c, hc⟩ := Subgroup.mem_subgroupOf.mp hs
+  rw [Subgroup.mem_center_iff]
+  intro t
+  refine Subtype.ext ?_
+  change (t : ↥(GSpin d.QW)) * (s : ↥(GSpin d.QW)) = (s : ↥(GSpin d.QW)) * (t : ↥(GSpin d.QW))
+  rw [← hc]
+  exact (scalarGSpin_commute d.QW c (t : ↥(GSpin d.QW))).symm.eq
+
 variable {d} in
 /-- `T_x(F)` is closed in `GSpin(W)(F)`: a centralizer and a pointwise stabilizer (`P` is
 continuous, `continuous_specP_apply`). -/

@@ -90,7 +90,7 @@ For $\theta\in\QC(G,\chi)$, $t\mapsto c_{\theta,\mathcal O_t}(t)$ is continuous 
 \end{lemma}
 \begin{proof}
 \leanok
-\uses{InnerTwist, IsQuasiCharacter, LIT-exists_isSelfDual, LIT-germ_unique, isOpen_regularSS_lieCentralizer, isOpen_torusNat, isSemisimple_specP_baseChange, jHat, lieAbelian_specP_baseChange, steinberg_sign, weylDisc}
+\uses{InnerTwist, IsQuasiCharacter, exists_isSelfDual, LIT-germ_unique, isOpen_regularSS_lieCentralizer, isOpen_torusNat, isSemisimple_specP_baseChange, jHat, lieAbelian_specP_baseChange, steinberg_sign, weylDisc}
 Near $t_0\in T_\natural$ write $t=t_0e^Y$ with $Y=\log(t_0^{-1}t)$ small (a local logarithm from the inverse function theorem). $Y$ lies in $\mathfrak g$, is semisimple and central in $\mathfrak g_{t_0}=\mathfrak g_t$, so $\theta(te^X)=\theta(t_0e^{X+Y})=\sum c_{\mathcal O}\hat{j}(\mathcal O,X+Y)=\sum c_{\mathcal O}\hat{j}(\mathcal O,X)$: the trace form is nondegenerate on $\mathfrak g_{t_0}$, $b(Y,N)=0$ for nilpotent $N\in\mathfrak g_{t_0}$, and the regular set of $\mathfrak g_{t_0}$ is open. The expansion at $t_0$ is one at $t$, and $\mathcal O_t=\mathcal O_{t_0}$.
 \end{proof}
 
@@ -157,7 +157,7 @@ For $\theta\in\QC(G(F),\chi)$, $\lim_{s\to0^+}m_{\mathrm{geom},s}(\theta)$ exist
 \end{lemma}
 \begin{proof}
 \leanok
-\uses{LIT-exists_isSelfDual, LIT-finite_H1_normalizerBar, LIT-germ_unique, LIT-hc_exists_isOrbitMeasure_isJHat, jantzen_finrank_soCentMat_ge, jantzen_regularNil_partition, finite_gammaClass, germ_bound_of_mem_QC}
+\uses{exists_isSelfDual, LIT-finite_H1_normalizerBar, LIT-germ_unique, LIT-hc_exists_isOrbitMeasure_isJHat, jantzen_finrank_soCentMat_ge, jantzen_regularNil_partition, finite_gammaClass, germ_bound_of_mem_QC}
 Induction on $\dim G$: semisimple descent away from $1$, descent to the Lie algebra and homogeneity near $1$ (Lean: \texttt{tendsto\_mGeomS\_of\_mem\_QC\_of\_descent}, \texttt{TraceFormula/DescentGlue.lean}; the statement and its consumers are in \texttt{TraceFormula/MGeomLinear.lean}).
 Alternative (proved reduction, \texttt{tendsto\_mGeomS\_of\_mem\_QC\_of\_integrable\_zero}): the limit exists, with value $m_{\mathrm{geom},0}(\theta)$, as soon as $D^G(t)^{1/2}c_{\theta,\mathcal{O}_t}(t)\Delta(t)^{-1/2}$ is integrable on each $T(F)/A_{G,H}(F)$ (for $\mathrm{SO}$ and tensor products: Waldspurger 2010, Prop.~7.3(ii)); this does not follow from the bound on $(D^G)^{1/2}c_{\theta}$, since $\Delta^{-1/2}$ is not integrable near $1$.
 \end{proof}

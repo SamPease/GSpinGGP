@@ -79,25 +79,31 @@ $q(u)q(w)(uw)^{-1}$, so $\Delta(uw)^2=1$ and $\Delta(uw)=1$. Scalars and product
 $\GSpin(U)(F)$ (Cartan--Dieudonn\'e), so $\Delta=1$. (The thesis takes unimodularity as standard, \S2.1.)
 \end{proof}
 
-\begin{literature}[Weil's quotient-measure formula]
-\label{LIT-weil_quotient_radon}
+\begin{theorem}[Weil's quotient-measure formula]
+\label{weil_quotient_radon}
 \lean{GSpinGGP.weil_quotient_radon}
 \leanok
 Let $S\hookrightarrow\Gamma$ be a closed embedding of unimodular locally compact, Hausdorff, second countable
 groups with Haar measures $\mu,\nu$. There is a measure $m$ on $S\backslash\Gamma$ with
 $\int_\Gamma\varphi\,d\nu=\int_{S\backslash\Gamma}\int_S\varphi(sq)\,d\mu(s)\,dm(q)$ for all
 $\varphi\in C_c(\Gamma)$, unique among the measures finite on compact sets (the Radon measures).
-(Used for $H(F)/A_{G,H}(F)\subset G(F)/A_G(F)$, Thesis \S7.1.)
-
-\assumedfrom{Bourbaki, \emph{Int\'egration} VII \S2; \cite{Folland}, Thm.~2.49}
-\end{literature}
+(Bourbaki, \emph{Int\'egration} VII \S2; \cite{Folland}, Thm.~2.49. Used for
+$H(F)/A_{G,H}(F)\subset G(F)/A_G(F)$, Thesis \S7.1.)
+\end{theorem}
+\begin{proof}
+\leanok
+Let $\beta\ge0$ be a measurable function on $\Gamma$ with $\int_S\beta(s\gamma)\,d\mu(s)=1$ for all $\gamma$ (Tau Ceti
+library). The image of $\beta\nu$ on $S\backslash\Gamma$ satisfies the formula, by Fubini. Conversely, the formula for $m$
+extends from $C_c(\Gamma)$ to all measurable $\varphi\ge0$, and $\varphi=\beta\cdot 1_{\pi^{-1}(E)}$ gives
+$m(E)=\int_{\pi^{-1}(E)}\beta\,d\nu$, where $\pi$ is the projection.
+\end{proof}
 
 \begin{theorem}[Uniqueness of the Weil measure]
 \label{weil_quotient}
 \lean{GSpinGGP.weil_quotient}
 \leanok
-\uses{LIT-weil_quotient_radon}
-The measure $m$ of Literature~\ref{LIT-weil_quotient_radon} is unique among all Borel measures.
+\uses{weil_quotient_radon}
+The measure $m$ of Theorem~\ref{weil_quotient_radon} is unique among all Borel measures.
 \end{theorem}
 \begin{proof}
 \leanok
@@ -373,14 +379,19 @@ $(U,\chi)$-Whittaker model and $0$ otherwise (Thesis Prop.~4.4.1(i)).
 \assumedfrom{\cite{Rodier}; \cite{MW87}; \cite{BP}, Prop.~4.8.1(i)}
 \end{literature}
 
-\begin{literature}[Self-dual Haar measures]
-\label{LIT-exists_isSelfDual}
+\begin{theorem}[Self-dual Haar measures]
+\label{exists_isSelfDual}
 \lean{GSpinGGP.exists_isSelfDual}
 \leanok
 For a finite-dimensional $F$-vector space $V$ with a nondegenerate bilinear form $B$ there is a Haar measure
 $\mu$ on $V$ for which Fourier inversion holds: $f(Z)=\int\hat f(Y)\psi(-B(Z,Y))\,d\mu(Y)$ with
 $\hat f(Y)=\int f(X)\psi(B(X,Y))\,d\mu(X)$, for all $f\in C_c^\infty(V)$.
-
-\assumedfrom{Tate's thesis; \cite{Weil}, Ch.~II \S5, Ch.~VII \S2; \cite{BP}, \S1.6; Thesis \S2.4}
-\end{literature}
+(Tate's thesis; \cite{Weil}, Ch.~II \S5, Ch.~VII \S2; \cite{BP}, \S1.6; Thesis \S2.4.)
+\end{theorem}
+\begin{proof}
+\leanok
+In the coordinates of a basis with Gram matrix $G$, take $|\det G|^{1/2}$ times the product of the self-dual
+measures of $F$. Inversion for this measure is proved in the Tau Ceti library, by reduction to the dot product on
+$F^n$ through the dual basis.
+\end{proof}
 

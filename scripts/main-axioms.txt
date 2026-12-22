@@ -8,7 +8,6 @@ GSpinGGP.bp_thm_5_5_1_iv
 GSpinGGP.cartier_admissible_leviQuot
 GSpinGGP.cartier_smoothVectors_dense_admissible
 GSpinGGP.casselman_isFiniteLength_smoothInd
-GSpinGGP.exists_isSelfDual
 GSpinGGP.exists_rel_torusBar_of_fixerBar
 GSpinGGP.finite_H1_normalizerBar
 GSpinGGP.finite_H1_torusBar
@@ -31,5 +30,4 @@ GSpinGGP.waldspurger2010_lemme_5_3
 GSpinGGP.waldspurger2010_lemme_6_1_exists_thetaF
 GSpinGGP.waldspurger2010_thm_7_9
 GSpinGGP.waldspurger_goodNbhd
-GSpinGGP.weil_quotient_radon
 GSpinGGP.weyl_integration_exists

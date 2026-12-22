@@ -4,6 +4,7 @@ import GSpinGGP.Foundations.WeylDiscAlgHom
 import GSpinGGP.Foundations.ValueGroup
 import GSpinGGP.Foundations.HaarLocal
 import GSpinGGP.Foundations.HaarNormalQuotient
+import GSpinGGP.Foundations.ModularCharacter
 import GSpinGGP.Foundations.RankSemicontinuity
 import GSpinGGP.Foundations.NearCentralizer
 import GSpinGGP.Foundations.GSpinNearSemisimple
@@ -108,8 +109,9 @@ import GSpinGGP.Foundations.RealLieStructureOfClosed
 import GSpinGGP.Foundations.LocalAnalysis
 import GSpinGGP.Foundations.PAdicQuadraticForms
 import GSpinGGP.Foundations.PAdicSquareClass
-import GSpinGGP.Literature.Measure
-import GSpinGGP.Literature.Fourier
+import GSpinGGP.Foundations.WeilMeasure
+import GSpinGGP.Foundations.WeilQuotient
+import GSpinGGP.Foundations.SelfDualExists
 import GSpinGGP.Literature.HarishChandra
 import GSpinGGP.Literature.SmoothRepresentations
 import GSpinGGP.Literature.SmoothRepresentationsLevi
@@ -388,6 +390,7 @@ import GSpinGGP.TraceFormula.CentralizerSymmetry
 import GSpinGGP.TraceFormula.TxConjMeasure
 import GSpinGGP.TraceFormula.GxThetaRead
 import GSpinGGP.Literature.TxHarmonic
+import GSpinGGP.Literature.TxUnimodular
 import GSpinGGP.TraceFormula.TxTraceForm
 import GSpinGGP.TraceFormula.EllipticSemisimple
 import GSpinGGP.TraceFormula.CentProdFn

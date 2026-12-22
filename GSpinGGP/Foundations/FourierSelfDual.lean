@@ -6,7 +6,7 @@ import GSpinGGP.Foundations.LocalGroups
 import GSpinGGP.Foundations.LocalFieldBridge
 import GSpinGGP.Foundations.ModuleTopologyPAdic
 import GSpinGGP.Foundations.TestFnProd
-import GSpinGGP.Literature.Fourier
+import GSpinGGP.Foundations.SelfDualExists
 import TauCeti.LinearAlgebra.BilinearForm.Prod
 import TauCeti.NumberTheory.LocalField.AddChar.Fourier
 import TauCeti.Topology.Algebra.Group.LocallyConstant
@@ -18,8 +18,6 @@ Basic analytic properties of `NontrivialAddChar`, `fourierWRT`, and `IsSelfDual`
 
 * `NontrivialAddChar.norm_apply`, `NontrivialAddChar.continuous_val`: unit norm and continuity of a
   continuous additive character viewed in `ℂ`.
-* `fourierWRT_eq_fourierIntegral`: identifies `fourierWRT μ B ψ f` with Mathlib's
-  `VectorFourier.fourierIntegral ψ.toAddChar μ (-B) f`.
 * `continuous_fourierWRT`, `hasCompactSupport_fourierWRT`: continuity and compact support of the
   Fourier transform of a test function (via Mathlib `VectorFourier.fourierIntegral_continuous` and
   Tau Ceti `VectorFourier.hasCompactSupport_fourierIntegral_of_isLocallyConstant`).
@@ -69,17 +67,6 @@ section FourierWRT
 
 variable {F : Type*} [NontriviallyNormedField F]
 
-/-- Bridge between `fourierWRT` and Mathlib's `VectorFourier.fourierIntegral`:
-`fourierWRT μ B ψ f = VectorFourier.fourierIntegral ψ.toAddChar μ (-B) f`. -/
-theorem fourierWRT_eq_fourierIntegral {V : Type*} [AddCommGroup V] [Module F V]
-    [MeasurableSpace V] (μ : Measure V) (B : LinearMap.BilinForm F V)
-    (ψ : NontrivialAddChar F) (f : V → ℂ) :
-    fourierWRT μ B ψ f = VectorFourier.fourierIntegral ψ.toAddChar μ (-B) f := by
-  ext Y
-  simp only [fourierWRT, VectorFourier.fourierIntegral, LinearMap.neg_apply, neg_neg,
-    Circle.smul_def, smul_eq_mul, mul_comm]
-  rfl
-
 /-- The Fourier transform of a test function is continuous. -/
 theorem continuous_fourierWRT [LocalField F] {V : Type*} [AddCommGroup V] [Module F V]
     [FiniteDimensional F V] [TopologicalSpace V] [IsModuleTopology F V]
@@ -110,12 +97,9 @@ theorem hasCompactSupport_fourierWRT [LocalField F] [IsUltrametricDist F] {V : T
     Module.compHom V (Valuation.integer (ValuativeRel.valuation F)).subtype
   haveI : IsScalarTower (Valuation.integer (ValuativeRel.valuation F)) F V :=
     ⟨fun r c v => by change ((r : F) * c) • v = (r : F) • (c • v); exact mul_smul _ _ _⟩
-  have hBneg : (-B).Nondegenerate :=
-    ⟨fun x hx => hB.1 x fun y => by simpa using hx y,
-      fun y hy => hB.2 y fun x => by simpa using hy x⟩
   rw [fourierWRT_eq_fourierIntegral]
   exact VectorFourier.hasCompactSupport_fourierIntegral_of_isLocallyConstant
-    ψ.continuous ψ.ne_one hBneg μ hf.1 hf.2
+    ψ.continuous ψ.ne_one hB.neg μ hf.1 hf.2
 
 /-- Product of two self-dual measures is self-dual for the orthogonal sum bilinear form
 `LinearMap.BilinForm.prod B₁ B₂`. -/

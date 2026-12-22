@@ -107,7 +107,7 @@ theorem lintegral_conjunct_of_isFiniteMeasureOnCompacts (d : GGPData F)
 
 /-- **The axiom at `toyD`, proved without it**, all three conjuncts; the third from
 `toyD_isFiniteMeasureOnCompacts_weylMeasureOn` (`Sanity/WeylIntegrationL1Audit.lean`, without
-`weyl_integration_exists`; it uses `weil_quotient_radon` and `hc_regular_open_dense_conull`). -/
+`weyl_integration_exists`; it uses `hc_regular_open_dense_conull`). -/
 theorem toyD_weyl_integration_exists_check :
     ∃ μ : ∀ T : Subgroup ↥(toyD (F := F)).G, Measure ↥T,
       (∀ T : (toyD (F := F)).MaxTorus, (μ T.1).IsHaarMeasure) ∧

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.FourierSelfDual
 import GSpinGGP.Foundations.JHatTranslate
-import GSpinGGP.Literature.Fourier
+import GSpinGGP.Foundations.SelfDualExists
 
 /-!
 # `ĵ(O, ·)` under central translation, for a nondegenerate form

@@ -2,8 +2,8 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import GSpinGGP.Literature.Fourier
-import GSpinGGP.Literature.Measure
+import GSpinGGP.Foundations.SelfDualExists
+import GSpinGGP.Foundations.WeilQuotient
 import GSpinGGP.Literature.Parabolic
 import GSpinGGP.Literature.TraceFormula
 import GSpinGGP.TraceFormula.Lie
@@ -12,11 +12,13 @@ import GSpinGGP.Sanity.Witnesses
 /-!
 # Checks of the measure-theoretic axioms
 
-* `exists_isSelfDual`: its nondegeneracy hypothesis is needed: for `B = 0` on `V = F` no measure
-  is self-dual (`not_isSelfDual_zero`); on the zero space the measure it provides is `δ_0`.
-* `weil_quotient_radon`: for `S = Γ`, `ι = id`, `μ = ν`, the point mass at the unique coset is a
-  Weil measure (`isWeilMeasure_id_dirac`, no axiom), and the axiom's measure equals it
-  (`weil_id_eq`); rescaling `μ` by `2` rescales the quotient measure by `2` (`weil_id_two`).
+* `exists_isSelfDual` (a theorem, `Foundations/SelfDualExists`): its nondegeneracy hypothesis is
+  needed: for `B = 0` on `V = F` no measure is self-dual (`not_isSelfDual_zero`); on the zero space
+  the measure it provides is `δ_0`.
+* `weil_quotient_radon` (a theorem, `Foundations/WeilQuotient`): for `S = Γ`, `ι = id`, `μ = ν`, the
+  point mass at the unique coset is a Weil measure (`isWeilMeasure_id_dirac`), and the measure it
+  provides equals it (`weil_id_eq`); rescaling `ν` by `2` rescales the quotient measure by `2`
+  (`weil_id_two`).
 * `integral_eq_mul_integral_compact_integral`: the conclusion is proved for `P = G`, `K = 1` and any
   locally compact second countable group (`integral_formula_top_bot`), and the axiom's
   hypotheses are satisfiable (`P = 1`, `K = G` compact, the circle).
@@ -25,8 +27,7 @@ import GSpinGGP.Sanity.Witnesses
   the cuspidality hypothesis is vacuous; `bp_conclusion_of_hypPlane`) and on `toyD`
   (`bp_conclusion_toyD`).
 
-Not covered: `weil_quotient_radon` for a proper closed subgroup; the integration formula for a
-proper parabolic; `bp_integrable_kernel_scusp` with `G/A_G` noncompact.
+Not covered: the integration formula for a proper parabolic; `bp_integrable_kernel_scusp` with `G/A_G` noncompact.
 -/
 
 open MeasureTheory GSpinGGP Topology
@@ -88,7 +89,7 @@ local instance subsingleton_cosetSpace_id : Subsingleton (CosetSpace (MonoidHom.
     induction y using CosetSpace.ind with | h b => ?_
     exact (CosetSpace.mk_eq_mk_iff _ _ _).2 <| (CosetSpace.rel_iff _ _ _).2 ⟨b * a⁻¹, by simp⟩⟩
 
-/-- Axiom-free: for `S = Γ`, `ι = id`, `μ = ν`, the point mass at the unique coset is a Weil
+/-- For `S = Γ`, `ι = id`, `μ = ν`, the point mass at the unique coset is a Weil
 measure (right invariance of `ν`). -/
 theorem isWeilMeasure_id_dirac (ν : Measure Γ) [ν.IsMulRightInvariant] :
     IsWeilMeasure (MonoidHom.id Γ) ν ν (Measure.dirac (CosetSpace.mk _ 1)) := by
@@ -100,8 +101,9 @@ theorem isWeilMeasure_id_dirac (ν : Measure Γ) [ν.IsMulRightInvariant] :
   simp only [MonoidHom.id_apply]
   exact (integral_mul_right_eq_self (μ := ν) φ _).symm
 
-/-- The axiom's measure in this instance is pinned to `dirac`: uniqueness clause + the explicit
-witness. Also checks that rescaling `ν` by `2` gives `2 • dirac` (no normalization clash). -/
+/-- The measure of `weil_quotient_radon` in this instance is pinned to `dirac`: uniqueness clause +
+the explicit witness. `weil_id_two` checks that rescaling `ν` by `2` gives `2 • dirac` (no
+normalization clash). -/
 theorem weil_id_eq (ν : Measure Γ) [ν.IsHaarMeasure] [ν.IsMulRightInvariant] :
     (weil_quotient_radon (MonoidHom.id Γ) continuous_id Topology.IsClosedEmbedding.id ν ν).choose =
       Measure.dirac (CosetSpace.mk _ 1) := by

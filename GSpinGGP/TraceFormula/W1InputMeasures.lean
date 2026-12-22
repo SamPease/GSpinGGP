@@ -21,7 +21,7 @@ constructs them (the fields `μU`, `μH`, `μUH`, `μUH_prod`, `m` of `W1Input`)
   measure on `U(F)H(F)` is `du dh` for the Haar measure `du` and some Haar measure `dh`.
 * `modularCharacter_SOV_eq_one`, `isMulRightInvariant_haar_UHbar`: `G(F)` and `U(F)H(F)` are
   unimodular.
-* `exists_isWeilMeasure_UHbar`: the quotient measure (axiom `weil_quotient_radon`).
+* `exists_isWeilMeasure_UHbar`: the quotient measure (`weil_quotient_radon`).
 * `nonempty_w1Input_of_isHypPlane_of_lie`: a `W1Input` exists for `W` a hyperbolic plane once the
   Lie-algebra measures `μ𝔥`, `μ𝔲` are given.
 * `modularCharacter_SOu_eq_one`: `SO(Q)` is unimodular for every nondegenerate quadratic form `Q`
@@ -1062,7 +1062,7 @@ end UnimodularUH
 section Quotient
 
 /-- **The quotient measure on `U(F)H(F)\G(F)` exists** (the field `m` of `W1Input`), for any
-Haar measures on `G(F)` and on `U(F)H(F)`: Weil's formula (the axiom `weil_quotient_radon`) applies
+Haar measures on `G(F)` and on `U(F)H(F)`: Weil's formula (`weil_quotient_radon`) applies
 since `U(F)H(F)` is closed in `G(F)` (`isClosed_UHbar`) and both groups are unimodular
 (`modularCharacter_SOV_eq_one`, `isMulRightInvariant_haar_UHbar`). -/
 theorem exists_isWeilMeasure_UHbar (μG : Measure ↥L.SOV) [μG.IsHaarMeasure]
