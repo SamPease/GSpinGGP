@@ -95,18 +95,6 @@ theorem continuous_torusToHxb : Continuous (d.torusToHxb x) := by
 
 /-! ### Compact factors -/
 
-/-- The modular character of a locally compact Hausdorff group is trivial at `q` when all powers
-`q^k`, `k ∈ ℤ`, lie in a compact set (the closure of `⟨q⟩` is then a compact subgroup). -/
-theorem _root_.GSpinGGP.modularCharacter_eq_one_of_zpow_mem_compact {Q : Type*} [Group Q]
-    [TopologicalSpace Q] [IsTopologicalGroup Q] [LocallyCompactSpace Q] [T2Space Q] {q : Q}
-    {C : Set Q} (hC : IsCompact C) (hq : ∀ k : ℤ, q ^ k ∈ C) :
-    Measure.modularCharacter q = 1 :=
-  TauCeti.modularCharacter_eq_one_of_mem_of_isCompact
-    (K := (Subgroup.zpowers q).topologicalClosure)
-    (hC.of_isClosed_subset isClosed_closure
-      (closure_minimal (by rintro _ ⟨k, rfl⟩; exact hq k) hC.isClosed))
-    (Subgroup.le_topologicalClosure _ (Subgroup.mem_zpowers q))
-
 /-- `Δ(h̄) = 1` for `h ∈ H_x(F)` whose powers lie in a compact subset of `H(F)` (`H_x(F)` is
 closed in `H(F)`). -/
 theorem modularCharacter_toHxb_of_zpow {h : ↥(d.HxSub x)} {C : Set ↥d.H} (hC : IsCompact C)
