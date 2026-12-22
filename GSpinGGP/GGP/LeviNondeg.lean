@@ -8,7 +8,7 @@ import GSpinGGP.GGP.ParabolicLie
 import GSpinGGP.GGP.GSpinSemisimple
 import GSpinGGP.GGP.Cocharacter
 import GSpinGGP.GGP.TorusCommute
-import GSpinGGP.TraceFormula.Lie
+import GSpinGGP.TraceFormula.GermExp
 import GSpinGGP.TraceFormula.LuoTransfer
 
 /-!
