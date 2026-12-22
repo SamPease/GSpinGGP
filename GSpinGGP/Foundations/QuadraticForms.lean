@@ -548,6 +548,15 @@ theorem eq_zero_of_isNondeg_of_forall_eq_zero {Q : QuadraticForm K V} (hQ : IsNo
     rw [QuadraticMap.polar, h, h, h, sub_zero, sub_zero] at h2
     exact (mul_eq_zero.1 h2.symm).resolve_left (Invertible.ne_zero 2)
 
+/-- Every nonzero nondegenerate quadratic space over a field of characteristic `≠ 2` contains an
+anisotropic vector. -/
+theorem exists_anisotropic_of_isNondeg {Q : QuadraticForm K V} (hQ : IsNondeg Q) [Nontrivial V] :
+    ∃ u : V, Q u ≠ 0 := by
+  by_contra h
+  push Not at h
+  obtain ⟨x, hx0⟩ := exists_ne (0 : V)
+  exact hx0 (eq_zero_of_isNondeg_of_forall_eq_zero hQ h x)
+
 omit [Invertible (2 : K)] in
 theorem quadReflection_mem {Q : QuadraticForm K V} {p : Submodule K V} {u v : V} (hu : u ∈ p)
     (hv : v ∈ p) : quadReflection Q u v ∈ p := by

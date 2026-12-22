@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.QuadraticForms
 import GSpinGGP.Foundations.SoCentralizer
+import GSpinGGP.Foundations.WittIndexBound
 import TauCeti.LinearAlgebra.BilinearForm.Isometry
 
 /-!
@@ -16,6 +17,9 @@ import TauCeti.LinearAlgebra.BilinearForm.Isometry
   isometric.
 * `span_sup_inf_orthogonal`: `U = K e ⊥ (U ∩ e^⊥)` for `e ∈ U` anisotropic.
 * `isNondeg_comp_of_sup`, `skew_restrict`, `finrank_sup_of_disjoint`: restriction lemmas.
+* `exists_orth_anisotropic_of_not_isHypPlane`: in a nondegenerate space that is not a hyperbolic
+  plane, every nonzero isotropic vector extends to a hyperbolic pair with an orthogonal
+  anisotropic vector.
 * `isCompl_range_orthogonal`, `equivalent_prod_orthogonal_range`,
   `equivalent_orthogonal_range_hypForm`: for an isometric embedding `j` of a nondegenerate
   space, `V₂ = j(V₁) ⊕ j(V₁)^⊥`, `V₂ ≅ V₁ ⊥ j(V₁)^⊥`, and `j(V₁)^⊥ ≅ Hᵐ` when `V₂ ≅ Hᵐ ⊥ V₁`.
@@ -70,6 +74,72 @@ theorem radical_free_of_isNondeg {U : Submodule K V} (hU : IsNondeg (Q.comp U.su
     ∀ x ∈ U, (∀ y ∈ U, bform Q x y = 0) → x = 0 := fun x hx h => by
   have := (isNondeg_iff _).1 hU ⟨x, hx⟩ fun y => by rw [bform_comp_subtype]; exact h y y.2
   exact congrArg Subtype.val this
+
+/-- In a nondegenerate quadratic space that is not a hyperbolic plane, every nonzero isotropic
+vector extends to a hyperbolic pair `f, f'` (`b(f, f') = 1`) together with an orthogonal
+anisotropic vector `u`. -/
+theorem exists_orth_anisotropic_of_not_isHypPlane [FiniteDimensional K V] (hQ : IsNondeg Q)
+    (hnot : ¬ IsHypPlane Q) {f : V} (hf0 : f ≠ 0) (hf : Q f = 0) :
+    ∃ f' u : V, Q f' = 0 ∧ bform Q f f' = 1 ∧ bform Q f u = 0 ∧ bform Q f' u = 0 ∧ Q u ≠ 0 := by
+  obtain ⟨f₀, hf₀, hpol⟩ := exists_hyperbolicPair_of_isotropic hQ hf0 hf
+  set f' : V := (2 : K) • f₀
+  have hf' : Q f' = 0 := by simp [f', QuadraticMap.map_smul, hf₀]
+  have hbff' : bform Q f f' = 1 := by
+    rw [show bform Q f f' = 2 * bform Q f f₀ by simp [f', map_smul, smul_eq_mul],
+      ← polar_eq_two_mul_bform, hpol]
+  set P : Submodule K V := Submodule.span K ({f, f'} : Set V)
+  set R : Submodule K V := (bform Q).orthogonal P
+  -- `P` is a hyperbolic plane, so `V = P ⊥ R` with `R` nondegenerate.
+  have hPnondeg : IsNondeg (Q.comp P.subtype) := by
+    refine (isNondeg_iff _).2 fun v hv => Subtype.ext ?_
+    obtain ⟨a, b, hab⟩ := Submodule.mem_span_pair.1 v.property
+    have h1 := hv ⟨f, Submodule.subset_span (Set.mem_insert f _)⟩
+    have h2 := hv ⟨f', Submodule.subset_span (Set.mem_insert_of_mem f rfl)⟩
+    simp only [bform_comp_subtype, ← hab, map_add, map_smul, LinearMap.add_apply,
+      LinearMap.smul_apply, QuadraticMap.associated_eq_self_apply, hf, hf', hbff',
+      bform_comm Q f' f, smul_eq_mul, mul_zero, mul_one, zero_add, add_zero] at h1 h2
+    change (v : V) = 0
+    rw [← hab, h1, h2, zero_smul, zero_smul, add_zero]
+  have hRcompl : IsCompl P R := by
+    have e : bform (Q.comp P.subtype) = (bform Q).restrict P := by
+      ext a b; exact bform_comp_subtype Q P a b
+    exact (LinearMap.BilinForm.restrict_nondegenerate_iff_isCompl_orthogonal
+      (LinearMap.IsSymm.isRefl (QuadraticForm.associated_isSymm (S := K) Q))).1 (e ▸ hPnondeg)
+  have hRnondeg : IsNondeg (Q.comp R.subtype) :=
+    isNondeg_comp_of_sup (U := ⊤) (fun x _ hx => (isNondeg_iff Q).1 hQ x fun y => hx y trivial)
+      (sup_comm P R ▸ hRcompl.sup_eq_top) fun r hr p hp => by rw [bform_comm]; exact hr p hp
+  -- `R ≠ 0`, else `V = P` would be a hyperbolic plane.
+  have hRne : R ≠ ⊥ := by
+    intro hRbot
+    have hPtop : P = ⊤ := by
+      have := hRcompl.sup_eq_top
+      rwa [hRbot, sup_bot_eq] at this
+    have hdimP : finrank K P = 2 := by
+      have hli0 := linearIndependent_hyperbolicPair hf hf₀ hpol
+      have hli' : LinearIndependent K ![f, f'] := by
+        rw [LinearIndependent.pair_iff] at hli0 ⊢
+        intro a b hab
+        have h0 := hli0 a (b * 2) (by simpa [f', mul_comm, mul_smul] using hab)
+        exact ⟨h0.1, (mul_eq_zero.1 h0.2).resolve_right (two_ne_zero' K)⟩
+      have hsp : Submodule.span K (Set.range ![f, f']) = P := by
+        rw [Matrix.range_cons, Matrix.range_cons, Matrix.range_empty, Set.union_empty]
+        rfl
+      rw [← hsp, finrank_span_eq_card hli', Fintype.card_fin]
+    have hdimV : finrank K V = 2 := by
+      rw [← finrank_top (R := K) (M := V), ← hPtop, hdimP]
+    have hw1 : 1 ≤ wittIndex Q := by
+      have hti : IsTotallyIsotropic Q (K ∙ f) := by
+        intro v hv
+        obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hv
+        simp [QuadraticMap.map_smul, hf]
+      have hdimf : finrank K (K ∙ f) = 1 := finrank_span_singleton hf0
+      exact hdimf ▸ le_csSup (wittIndex_bdd Q) ⟨K ∙ f, hti, rfl⟩
+    have hwle : 2 * wittIndex Q ≤ 2 := hdimV ▸ two_mul_wittIndex_le_finrank hQ
+    exact hnot ⟨hdimV, hQ, by omega⟩
+  have : Nontrivial R := Submodule.nontrivial_iff_ne_bot.2 hRne
+  obtain ⟨u, hu⟩ := exists_anisotropic_of_isNondeg hRnondeg
+  exact ⟨f', u, hf', hbff', u.property f (Submodule.subset_span (Set.mem_insert f _)),
+    u.property f' (Submodule.subset_span (Set.mem_insert_of_mem f rfl)), hu⟩
 
 /-- `A ⊔ B ≅ A ⊥ B` for orthogonal `A, B` with `A ⊓ B = 0`. -/
 def orthSupIso {A B : Submodule K V} (hd : Disjoint A B)

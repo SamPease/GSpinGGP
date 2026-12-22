@@ -12,10 +12,11 @@ Purely algebraic structure lemmas over a field `K` with `2` invertible (`[Field 
 [Invertible (2 : K)]`), used to refine a parabolic flag splitting to a full isotropic flag whose
 stabilizer lies inside `flagStab F`:
 
-1. **Siegel transvections in `flagStab`** (`gspinTransvection_mem_flagStab`): an Eichler/Siegel
-   transvection `gspinTransvection` (`Foundations/GSpinLipschitz.lean`, via Tau Ceti's
-   `CliffordAlgebra.spinTransvection`) with `u ∈ wtSpan w₁` (`w₁ ≥ 1`) and `v ∈ wtSpan w₂`
-   (`w₁ + w₂ ≥ 1`) lies in `flagStab F₀`.
+1. **Siegel transvections in `flagStab` and `flagLevi`** (`gspinTransvection_mem_flagStab`,
+   `gspinTransvection_mem_flagLevi`): an Eichler/Siegel transvection `gspinTransvection`
+   (`Foundations/GSpinLipschitz.lean`, via Tau Ceti's `CliffordAlgebra.spinTransvection`) with
+   `u ∈ wtSpan w₁` (`w₁ ≥ 1`) and `v ∈ wtSpan w₂` (`w₁ + w₂ ≥ 1`) lies in `flagStab F₀`, and one
+   with `u ∈ wtSpan a` and `v ∈ wtSpan (-a)` lies in `flagLevi b wt`.
 2. **Flag containment from `flagStab F₀ ≤ flagStab F`** (`exists_isFull_flagStab_eq_sub_mem`):
    for a full flag `F₀` with splitting `(b₀, wt₀)`, a regular cocharacter in `flagStab F₀` splits
    every `flagStab F₀`-invariant subspace `Z` into weight spaces of `(b₀, wt₀)`
@@ -91,6 +92,50 @@ theorem gspinTransvection_mem_flagStab [FiniteDimensional K V] (hQ : IsNondeg Q)
         intro j hj
         exact isHomog_of_mem_wtSpan hu_wt j (by omega)
       exact Submodule.sub_mem _ hx (Submodule.smul_mem _ _ hu_mem)
+
+/-- A transvection `gspinTransvection hQ hu huv` with `u ∈ wtSpan b wt a` and
+`v ∈ wtSpan b wt (-a)` lies in `flagLevi b wt`. -/
+theorem gspinTransvection_mem_flagLevi (hQ : IsNondeg Q)
+    {ι : Type*} [Fintype ι] {b : Basis ι K V} {wt : ι → ℤ}
+    (horth : ∀ i j, wt i + wt j ≠ 0 → bform Q (b i) (b j) = 0)
+    {a : ℤ} {u v : V} (hu_wt : u ∈ wtSpan b wt a) (hv_wt : v ∈ wtSpan b wt (-a))
+    (hu : Q u = 0) (huv : bform Q u v = 0) :
+    gspinTransvection hQ hu huv ∈ flagLevi (Q := Q) b wt := by
+  refine mem_flagLevi_iff.2 fun j => isHomog_iff_mem_wtSpan.2 ?_
+  rw [specP_gspinTransvection]
+  by_cases ha : a = 0
+  · subst ha
+    rw [neg_zero] at hv_wt
+    by_cases hj : wt j = 0
+    · exact Submodule.sub_mem _ (Submodule.sub_mem _
+        (Submodule.add_mem _ (basis_mem_wtSpan j) (Submodule.smul_mem _ _ (hj ▸ hv_wt)))
+        (Submodule.smul_mem _ _ (hj ▸ hu_wt))) (Submodule.smul_mem _ _ (hj ▸ hu_wt))
+    · have h1 : bform Q u (b j) = 0 :=
+        bform_eq_zero_of_mem_wtSpan horth hu_wt (basis_mem_wtSpan j) (by omega)
+      have h2 : bform Q v (b j) = 0 :=
+        bform_eq_zero_of_mem_wtSpan horth hv_wt (basis_mem_wtSpan j) (by omega)
+      simp only [h1, h2, mul_zero, zero_smul, add_zero, sub_zero]
+      exact basis_mem_wtSpan j
+  · have hQv : Q v = 0 := by
+      rw [← QuadraticMap.associated_eq_self_apply K Q]
+      exact bform_eq_zero_of_mem_wtSpan horth hv_wt hv_wt (by omega)
+    rw [hQv, mul_zero, zero_mul, zero_smul, sub_zero]
+    by_cases hj1 : wt j = -a
+    · have h1 : bform Q v (b j) = 0 :=
+        bform_eq_zero_of_mem_wtSpan horth hv_wt (basis_mem_wtSpan j) (by omega)
+      rw [h1, mul_zero, zero_smul, sub_zero]
+      exact Submodule.add_mem _ (basis_mem_wtSpan j) (Submodule.smul_mem _ _ (hj1 ▸ hv_wt))
+    · by_cases hj2 : wt j = a
+      · have h1 : bform Q u (b j) = 0 :=
+          bform_eq_zero_of_mem_wtSpan horth hu_wt (basis_mem_wtSpan j) (by omega)
+        rw [h1, mul_zero, zero_smul, add_zero]
+        exact Submodule.sub_mem _ (basis_mem_wtSpan j) (Submodule.smul_mem _ _ (hj2 ▸ hu_wt))
+      · have h1 : bform Q u (b j) = 0 :=
+          bform_eq_zero_of_mem_wtSpan horth hu_wt (basis_mem_wtSpan j) (by omega)
+        have h2 : bform Q v (b j) = 0 :=
+          bform_eq_zero_of_mem_wtSpan horth hv_wt (basis_mem_wtSpan j) (by omega)
+        simp only [h1, h2, mul_zero, zero_smul, add_zero, sub_zero]
+        exact basis_mem_wtSpan j
 
 end SiegelTransvection
 
