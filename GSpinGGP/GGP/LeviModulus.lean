@@ -3,6 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.ModularCharacter
+import GSpinGGP.Foundations.HaarNormalQuotient
 import GSpinGGP.GGP.LeviOpp
 import GSpinGGP.GGP.ParabolicLie
 import GSpinGGP.TraceFormula.UnipotentExp
@@ -37,6 +38,7 @@ Levi `M = L.M`, unipotent radical `U = L.U`, and opposite datum `L.opp` (`P̄ = 
 noncomputable section
 
 open MeasureTheory Topology Module CliffordAlgebra
+open scoped Matrix
 
 set_option linter.unusedSectionVars false
 
@@ -54,7 +56,20 @@ variable {ι : Type*} [Fintype ι] {b : Basis ι K V} {wt : ι → ℤ}
 /-- Taking the opposite flag twice recovers the original isotropic flag. -/
 theorem IsFlagSplitting.oppFlag_oppFlag (hQ : IsNondeg Q) (hs : IsFlagSplitting Fl b wt) :
     (hs.isFlagSplitting_oppFlag hQ).oppFlag hQ = Fl := by
-  sorry
+  have hext : ∀ {F₁ F₂ : IsotropicFlag Q}, F₁.len = F₂.len →
+      (∀ i : ℕ, (hi1 : i ≤ F₁.len) → (hi2 : i ≤ F₂.len) →
+        F₁.sub ⟨i, Nat.lt_succ_of_le hi1⟩ = F₂.sub ⟨i, Nat.lt_succ_of_le hi2⟩) → F₁ = F₂ := by
+    intro F₁ F₂ hl hs'
+    cases F₁; cases F₂
+    simp only at hl
+    subst hl
+    congr 1; funext ⟨i, hi⟩
+    exact hs' i (Nat.lt_succ_iff.1 hi) (Nat.lt_succ_iff.1 hi)
+  refine hext rfl fun i hi1 hi2 => ?_
+  change Submodule.span K (b '' {j | (Fl.len : ℤ) + 1 - i ≤ -(-wt j)}) =
+    Fl.sub ⟨i, Nat.lt_succ_of_le hi2⟩
+  rw [Fl.sub_eq_flagWt, hs.flagWt_eq_span]
+  congr 1; ext v; simp
 
 /-- Conjugation by `m ∈ flagLevi b wt` on `flagUnipLie Q Fl`, as a `K`-linear automorphism. -/
 def adFlagUnipEquiv (hs : IsFlagSplitting Fl b wt) (m : ↥(flagLevi (Q := Q) b wt)) :
@@ -107,17 +122,626 @@ end Algebra
 
 section FactorUnimodular
 
-variable {F : Type*} [NontriviallyNormedField F] [LocalField F]
+variable {F : Type*} [NontriviallyNormedField F] [LocalField F] [Invertible (2 : F)]
 variable {V : Type*} [AddCommGroup V] [Module F V] [FiniteDimensional F V]
 variable {Q : QuadraticForm F V} {Fl : IsotropicFlag Q}
 variable {ι : Type*} [Fintype ι] {b : Basis ι F V} {wt : ι → ℤ}
+
+/-- A basis of the weight-`w` space `wtSpan b wt w` formed by the basis vectors of weight `w`. -/
+private def wtSpanBasis (b : Basis ι F V) (wt : ι → ℤ) (w : ℤ) :
+    Basis {i : ι // wt i = w} F ↥(wtSpan b wt w) :=
+  (Basis.span (b.linearIndependent.comp (Subtype.val : {i : ι // wt i = w} → ι)
+    Subtype.val_injective)).map (LinearEquiv.ofEq _ _ (by
+      unfold wtSpan; congr 1; ext v; simp))
+
+private theorem wtSpanBasis_apply {ι : Type*} (b : Basis ι F V) (wt : ι → ℤ) (w : ℤ)
+    (i : {i : ι // wt i = w}) :
+    ((wtSpanBasis b wt w i : ↥(wtSpan b wt w)) : V) = b i.val := by
+  simp [wtSpanBasis, Basis.span_apply]
+
+private theorem wtSpanBasis_repr_apply {ι : Type*} [Finite ι] (b : Basis ι F V) (wt : ι → ℤ)
+    (w : ℤ) (v : ↥(wtSpan b wt w)) (i : {i : ι // wt i = w}) :
+    (wtSpanBasis b wt w).repr v i = b.repr v.val i.val := by
+  classical
+  have := Fintype.ofFinite ι
+  have hsum : v.val = ∑ j : {j : ι // wt j = w}, (wtSpanBasis b wt w).repr v j • b j.val := by
+    have hv := ((wtSpanBasis b wt w).sum_repr v).symm
+    have hval := congrArg Subtype.val hv
+    simpa only [Submodule.coe_sum, SetLike.val_smul, wtSpanBasis_apply] using hval
+  conv_rhs => rw [hsum]
+  rw [map_sum, sum_apply, Finset.sum_eq_single i]
+  · simp [b.repr_self]
+  · intro j _ hji
+    have hne : j.val ≠ i.val := fun h => hji (Subtype.ext h)
+    simp [b.repr_self, hne]
+  · simp
+
+private theorem specP_mapsTo_wtSpan {ι : Type*} [Finite ι] {b : Basis ι F V} {wt : ι → ℤ}
+    {g : GSpin Q} (hg : g ∈ flagLevi (Q := Q) b wt) {w : ℤ}
+    {v : V} (hv : v ∈ wtSpan b wt w) : specP Q g v ∈ wtSpan b wt w := by
+  have := Fintype.ofFinite ι
+  rw [← isHomog_iff_mem_wtSpan] at hv ⊢
+  intro i hi
+  rw [← b.sum_repr v, map_sum, map_sum, sum_apply]
+  refine Finset.sum_eq_zero fun j _ => ?_
+  rw [map_smul, map_smul, smul_apply, smul_eq_mul]
+  by_cases hj : wt j = w
+  · rw [mem_flagLevi_iff.1 hg j i (by omega), mul_zero]
+  · rw [hv j hj, zero_mul]
+
+private theorem isClosed_SOu {U : Type*} [AddCommGroup U] [Module F U] [FiniteDimensional F U]
+    [TopologicalSpace (Module.End F U)] [IsModuleTopology F (Module.End F U)]
+    (Q₀ : QuadraticForm F U) :
+    IsClosed (LuoDatum.SOu Q₀ : Set (Module.End F U)ˣ) := by
+  classical
+  let : TopologicalSpace U := moduleTopology F U
+  have : IsModuleTopology F U := ⟨rfl⟩
+  have : ContinuousAdd U := IsModuleTopology.toContinuousAdd F U
+  let b₀ := Module.finBasis F U
+  have : T2Space U :=
+    b₀.equivFun.toContinuousLinearEquivOfIsModuleTopology.toHomeomorph.isEmbedding.t2Space
+  have hQcont : Continuous (Q₀ : U → F) := by
+    have hrepr : (Q₀ : U → F) =
+        fun v => ∑ i, ∑ j, b₀.repr v i * b₀.repr v j * bform Q₀ (b₀ i) (b₀ j) := by
+      funext v
+      rw [← QuadraticMap.associated_eq_self_apply F Q₀]
+      conv_lhs => rw [← b₀.sum_repr v]
+      simp only [map_sum, LinearMap.sum_apply, map_smul, LinearMap.smul_apply, smul_eq_mul]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun j _ => ?_
+      have hc : (QuadraticMap.associatedHom F Q₀) (b₀ j) (b₀ i) = bform Q₀ (b₀ i) (b₀ j) :=
+        bform_comm Q₀ (b₀ j) (b₀ i)
+      rw [hc]; ring
+    rw [hrepr]
+    have hi : ∀ i, Continuous fun v : U => b₀.repr v i := fun i =>
+      IsModuleTopology.continuous_of_linearMap (b₀.coord i)
+    fun_prop
+  have heval : ∀ v : U, Continuous fun u : (Module.End F U)ˣ => (u : Module.End F U) v := fun v =>
+    (IsModuleTopology.continuous_of_linearMap
+      ({ toFun := fun f : Module.End F U => f v
+         map_add' := fun _ _ => rfl
+         map_smul' := fun _ _ => rfl } : Module.End F U →ₗ[F] U)).comp Units.continuous_val
+  have hdet : Continuous fun u : (Module.End F U)ˣ => LinearMap.det (u : Module.End F U) := by
+    simp_rw [← LinearMap.det_toMatrix b₀]
+    refine Continuous.matrix_det (continuous_pi fun i => continuous_pi fun j => ?_)
+    have hEntry : (fun u : (Module.End F U)ˣ =>
+        LinearMap.toMatrix b₀ b₀ (u : Module.End F U) i j) =
+        fun u : (Module.End F U)ˣ => b₀.coord i ((u : Module.End F U) (b₀ j)) := funext fun u => by
+      rw [LinearMap.toMatrix_apply, Basis.coord_apply]
+    rw [hEntry]
+    exact (IsModuleTopology.continuous_of_linearMap (b₀.coord i)).comp (heval (b₀ j))
+  have hset : (LuoDatum.SOu Q₀ : Set (Module.End F U)ˣ) =
+      (⋂ v : U, {u : (Module.End F U)ˣ | Q₀ ((u : Module.End F U) v) = Q₀ v}) ∩
+      {u : (Module.End F U)ˣ | LinearMap.det (u : Module.End F U) = 1} := by
+    ext u
+    simp only [SetLike.mem_coe, LuoDatum.SOu, Subgroup.mem_comap, Set.mem_inter_iff, Set.mem_iInter,
+      Set.mem_ofPred_eq]
+    rfl
+  rw [hset]
+  exact (isClosed_iInter fun v => isClosed_eq (hQcont.comp (heval v)) continuous_const).inter
+    (isClosed_eq hdet continuous_const)
+
+private def flagLeviBlockMat [DecidableEq ι] (b : Basis ι F V) (wt : ι → ℤ) (w : ℤ) :
+    ↥(flagLevi (Q := Q) b wt) →* Matrix {i : ι // wt i = w} {i : ι // wt i = w} F where
+  toFun g :=
+    (LinearMap.toMatrix b b (specP Q g.val : V →ₗ[F] V)).toBlock
+      (fun i => wt i = w) (fun i => wt i = w)
+  map_one' := by
+    ext s t
+    rw [Subgroup.coe_one, map_one]
+    change LinearMap.toMatrix b b (LinearMap.id : V →ₗ[F] V) s.val t.val =
+      (1 : Matrix {i : ι // wt i = w} {i : ι // wt i = w} F) s t
+    rw [LinearMap.toMatrix_id]
+    simp [Matrix.one_apply, Subtype.ext_iff]
+  map_mul' g₁ g₂ := by
+    ext s t
+    have hcomp : (specP Q (g₁ * g₂).val : V →ₗ[F] V) =
+        (specP Q g₁.val : V →ₗ[F] V) ∘ₗ (specP Q g₂.val : V →ₗ[F] V) := by
+      rw [Subgroup.coe_mul, map_mul]; rfl
+    change LinearMap.toMatrix b b (specP Q (g₁ * g₂).val : V →ₗ[F] V) s.val t.val =
+      ∑ r : {i : ι // wt i = w},
+        LinearMap.toMatrix b b (specP Q g₁.val : V →ₗ[F] V) s.val r.val *
+          LinearMap.toMatrix b b (specP Q g₂.val : V →ₗ[F] V) r.val t.val
+    rw [hcomp, LinearMap.toMatrix_comp b b b, Matrix.mul_apply]
+    exact sum_eq_sum_subtype_of_wt wt w
+      (fun r => LinearMap.toMatrix b b (specP Q g₁.val : V →ₗ[F] V) s.val r *
+        LinearMap.toMatrix b b (specP Q g₂.val : V →ₗ[F] V) r t.val)
+      (fun r hr => by
+        rw [toMatrix_specP_eq_zero_of_wt_ne g₂.property (by rw [t.property]; exact hr), mul_zero])
+
+private def flagLeviRes0 (b : Basis ι F V) (wt : ι → ℤ) :
+    ↥(flagLevi (Q := Q) b wt) →* Module.End F ↥(wtSpan b wt 0) where
+  toFun g := (specP Q g.val : V →ₗ[F] V).restrict
+    (fun _ hv => specP_mapsTo_wtSpan g.property hv)
+  map_one' := by ext ⟨v, hv⟩; simp
+  map_mul' g₁ g₂ := by ext ⟨v, hv⟩; simp
+
+private def flagLeviHom [DecidableEq ι] (hQ : IsNondeg Q) (hs : IsFlagSplitting Fl b wt) :
+    ↥(flagLevi (Q := Q) b wt) →*
+      (∀ k : Fin Fl.len, GL {i : ι // wt i = (k : ℤ) + 1} F) ×
+        ↥(LuoDatum.SOu (Q.comp (wtSpan b wt 0).subtype)) :=
+  (MonoidHom.pi fun k : Fin Fl.len =>
+      MonoidHom.toHomUnits (flagLeviBlockMat (Q := Q) b wt ((k : ℤ) + 1))).prod
+    ((MonoidHom.toHomUnits (flagLeviRes0 (Q := Q) b wt)).codRestrict _ fun g => by
+      refine ⟨fun v => specP_isometry g.val v.val, ?_⟩
+      change LinearMap.det (flagLeviRes0 (Q := Q) b wt g) = 1
+      let b₀ := wtSpanBasis b wt 0
+      rw [← LinearMap.det_toMatrix b₀]
+      have hmat : LinearMap.toMatrix b₀ b₀ (flagLeviRes0 (Q := Q) b wt g) =
+          flagLeviBlockMat (Q := Q) b wt 0 g := by
+        ext s t
+        rw [LinearMap.toMatrix_apply, wtSpanBasis_repr_apply]
+        change b.repr (specP Q g.val (b₀ t).val) s.val =
+          LinearMap.toMatrix b b (specP Q g.val : V →ₗ[F] V) s.val t.val
+        rw [wtSpanBasis_apply, LinearMap.toMatrix_apply, LinearEquiv.coe_toLinearMap]
+      rw [hmat]
+      have hd := det_wtBlock_zero_eq_one hQ hs g.property
+      rwa [det_wtBlock_eq_det_toSquareBlockProp g.property] at hd)
+
+private theorem continuous_flagLeviHom [DecidableEq ι] (hQ : IsNondeg Q)
+    (hs : IsFlagSplitting Fl b wt)
+    [TopologicalSpace (Module.End F ↥(wtSpan b wt 0))]
+    [IsModuleTopology F (Module.End F ↥(wtSpan b wt 0))] :
+    Continuous (flagLeviHom hQ hs) := by
+  let : TopologicalSpace V := moduleTopology F V
+  have : IsModuleTopology F V := ⟨rfl⟩
+  let U₀ := ↥(wtSpan b wt 0)
+  let : TopologicalSpace U₀ := moduleTopology F U₀
+  have : IsModuleTopology F U₀ := ⟨rfl⟩
+  have : IsTopologicalGroup (GSpin Q) := subgroup_isTopologicalGroup F (CliffordAlgebra Q) (GSpin Q)
+  have : IsTopologicalGroup ↥(flagLevi (Q := Q) b wt) := inferInstance
+  let b₀ := wtSpanBasis b wt 0
+  have hcont_block : ∀ k : Fin Fl.len,
+      Continuous (MonoidHom.toHomUnits (flagLeviBlockMat (Q := Q) b wt ((k : ℤ) + 1))) := by
+    intro k
+    have hmat : Continuous (flagLeviBlockMat (Q := Q) b wt ((k : ℤ) + 1)) :=
+      continuous_pi fun s => continuous_pi fun t => by
+        have hEntry : (fun g : ↥(flagLevi (Q := Q) b wt) =>
+            flagLeviBlockMat (Q := Q) b wt ((k : ℤ) + 1) g s t) =
+            fun g => b.coord s.val (specP Q g.val (b t.val)) := funext fun g => by
+          change LinearMap.toMatrix b b (specP Q g.val : V →ₗ[F] V) s.val t.val = _
+          rw [LinearMap.toMatrix_apply, LinearEquiv.coe_toLinearMap, Basis.coord_apply]
+        rw [hEntry]
+        exact (IsModuleTopology.continuous_of_linearMap (b.coord s.val)).comp
+          (continuous_specP_apply (Q := Q) (x := fun g : ↥(flagLevi (Q := Q) b wt) => g.val)
+            continuous_subtypeVal (b t.val))
+    rw [Units.continuous_iff]
+    refine ⟨hmat, ?_⟩
+    have hinv : (fun g : ↥(flagLevi (Q := Q) b wt) =>
+        ((MonoidHom.toHomUnits (flagLeviBlockMat (Q := Q) b wt ((k : ℤ) + 1)) g)⁻¹ : GL _ F).val) =
+        fun g => flagLeviBlockMat (Q := Q) b wt ((k : ℤ) + 1) g⁻¹ := funext fun g => by
+      rw [← map_inv]; rfl
+    rw [hinv]
+    exact hmat.comp continuous_inv
+  have hcont_res0 : Continuous fun g : ↥(flagLevi (Q := Q) b wt) => (flagLeviHom hQ hs g).2 := by
+    refine Continuous.subtype_mk ?_ _
+    have hEnd : Continuous (flagLeviRes0 (Q := Q) b wt) := by
+      let eMat := (LinearMap.toMatrix b₀ b₀).toContinuousLinearEquivOfIsModuleTopology
+      have hmat : Continuous fun g : ↥(flagLevi (Q := Q) b wt) =>
+          eMat (flagLeviRes0 (Q := Q) b wt g) :=
+        continuous_pi fun s => continuous_pi fun t => by
+          have hf : (fun g : ↥(flagLevi (Q := Q) b wt) =>
+              eMat (flagLeviRes0 (Q := Q) b wt g) s t) =
+              fun g => b.coord s.val (specP Q g.val (b t.val)) := funext fun g => by
+            dsimp only [eMat]
+            rw [LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology, LinearMap.toMatrix_apply,
+              wtSpanBasis_repr_apply]
+            change b.repr (specP Q g.val (b₀ t).val) s.val = _
+            rw [wtSpanBasis_apply, Basis.coord_apply]
+          rw [hf]
+          exact (IsModuleTopology.continuous_of_linearMap (b.coord s.val)).comp
+            (continuous_specP_apply (Q := Q) (x := fun g : ↥(flagLevi (Q := Q) b wt) => g.val)
+              continuous_subtypeVal (b t.val))
+      have heq : (flagLeviRes0 (Q := Q) b wt : ↥(flagLevi (Q := Q) b wt) → Module.End F U₀) =
+          fun g => eMat.symm (eMat (flagLeviRes0 (Q := Q) b wt g)) :=
+        funext fun g => (eMat.symm_apply_apply _).symm
+      rw [heq]
+      exact eMat.symm.continuous.comp hmat
+    rw [Units.continuous_iff]
+    refine ⟨hEnd, ?_⟩
+    have hinv : (fun g => (((MonoidHom.toHomUnits (flagLeviRes0 (Q := Q) b wt) g)⁻¹ :
+        (Module.End F U₀)ˣ) : Module.End F U₀)) =
+        fun g => flagLeviRes0 (Q := Q) b wt g⁻¹ := funext fun g => by
+      rw [← map_inv]; rfl
+    rw [hinv]
+    exact hEnd.comp continuous_inv
+  exact (continuous_pi hcont_block).prodMk hcont_res0
+
+private theorem surjective_flagLeviHom [DecidableEq ι] (hQ : IsNondeg Q)
+    (hs : IsFlagSplitting Fl b wt) :
+    Function.Surjective (flagLeviHom hQ hs) := by
+  rintro ⟨A, g₀⟩
+  let U₀ := ↥(wtSpan b wt 0)
+  let Q₀ : QuadraticForm F U₀ := Q.comp (wtSpan b wt 0).subtype
+  let b₀ := wtSpanBasis b wt 0
+  let e_k : ∀ k : Fin Fl.len,
+      {i : ι // wt i = -((k : ℤ) + 1)} ≃ {i : ι // wt i = (k : ℤ) + 1} := fun k =>
+    Fintype.equivOfCardEq (hs.card_wt_neg hQ ((k : ℤ) + 1))
+  let B_k : ∀ k : Fin Fl.len,
+      Matrix {i : ι // wt i = (k : ℤ) + 1} {i : ι // wt i = -((k : ℤ) + 1)} F := fun k =>
+    Matrix.of fun s t => bform Q (b s.val) (b t.val)
+  let B'_k : ∀ k : Fin Fl.len,
+      Matrix {i : ι // wt i = (k : ℤ) + 1} {i : ι // wt i = (k : ℤ) + 1} F := fun k =>
+    (B_k k).submatrix id (e_k k).symm
+  have hB'_det : ∀ k : Fin Fl.len, (B'_k k).det ≠ 0 := by
+    intro k h0
+    obtain ⟨v, hv0, hv⟩ := Matrix.exists_mulVec_eq_zero_iff.2 h0
+    set y : V := ∑ s, v s • b ((e_k k).symm s).val
+    have hy : ∀ r, wt r = -(-((k : ℤ) + 1)) → bform Q (b r) y = 0 := by
+      intro r hr
+      rw [neg_neg] at hr
+      have h1 := congrFun hv ⟨r, hr⟩
+      simp only [Matrix.mulVec, dotProduct, B'_k, B_k, Matrix.submatrix_apply, Matrix.of_apply,
+        id, Pi.zero_apply] at h1
+      simp only [y, map_sum, map_smul, smul_eq_mul]
+      rw [← h1]
+      exact Finset.sum_congr rfl fun s _ => mul_comm _ _
+    apply hv0
+    funext s
+    have h2 := hs.repr_eq_zero_of_bform hQ hy ((e_k k).symm s).property
+    have hinj : ∀ s', ((e_k k).symm s').val = ((e_k k).symm s).val → s' = s :=
+      fun s' h => (e_k k).symm.injective (Subtype.ext h)
+    simp only [y, map_sum, map_smul, b.repr_self, sum_apply,
+      smul_apply, Finsupp.single_apply, smul_eq_mul] at h2
+    rw [Finset.sum_eq_single s
+      (fun s' _ hs' => by rw [ite_eq_right (fun h => hs' (hinj s' h.symm)), mul_zero])
+      (by simp), ite_eq_left rfl, mul_one] at h2
+    exact h2
+  have hexC : ∀ k : Fin Fl.len,
+      ∃ C : Matrix {i : ι // wt i = -((k : ℤ) + 1)} {i : ι // wt i = -((k : ℤ) + 1)} F,
+        ((A k).valᵀ * B_k k) * C = B_k k ∧ C.det * (A k).val.det = 1 := by
+    intro k
+    let C' : Matrix {i : ι // wt i = (k : ℤ) + 1} {i : ι // wt i = (k : ℤ) + 1} F :=
+      (B'_k k)⁻¹ * ((A k)⁻¹.val)ᵀ * B'_k k
+    let C : Matrix {i : ι // wt i = -((k : ℤ) + 1)} {i : ι // wt i = -((k : ℤ) + 1)} F :=
+      C'.submatrix (e_k k) (e_k k)
+    refine ⟨C, ?_, ?_⟩
+    · have hmul' : ((A k).valᵀ * B'_k k) * C' = B'_k k := by
+        have hAinv : (A k).valᵀ * ((A k)⁻¹.val)ᵀ = 1 := by
+          rw [← Matrix.transpose_mul]
+          change ((A k)⁻¹ * (A k)).valᵀ = 1
+          rw [inv_mul_cancel, Units.val_one, Matrix.transpose_one]
+        calc ((A k).valᵀ * B'_k k) * ((B'_k k)⁻¹ * ((A k)⁻¹.val)ᵀ * B'_k k)
+            = (A k).valᵀ * (B'_k k * (B'_k k)⁻¹) *
+                ((A k)⁻¹.val)ᵀ * B'_k k := by simp [Matrix.mul_assoc]
+          _ = ((A k).valᵀ * ((A k)⁻¹.val)ᵀ) * B'_k k := by
+                rw [Matrix.mul_nonsing_inv _ (isUnit_iff_ne_zero.2 (hB'_det k)),
+                  Matrix.mul_one, Matrix.mul_assoc]
+          _ = B'_k k := by rw [hAinv, Matrix.one_mul]
+      ext s t
+      have hEntry := congrFun (congrFun hmul' s) (e_k k t)
+      have h1 : B'_k k * C' = (B_k k * C).submatrix id (e_k k).symm := by
+        ext p q
+        simp only [Matrix.mul_apply, B'_k, C, Matrix.submatrix_apply, id]
+        exact Fintype.sum_equiv (e_k k).symm _ _ fun r => by simp
+      have h2 : ((A k).valᵀ * B'_k k) * C' =
+          (((A k).valᵀ * B_k k) * C).submatrix id (e_k k).symm := by
+        rw [Matrix.mul_assoc, h1, Matrix.mul_assoc]
+        rfl
+      rw [h2] at hEntry
+      simpa [B'_k, Matrix.submatrix_apply] using hEntry
+    · have hdetC : C.det = C'.det := Matrix.det_submatrix_equiv_self (e_k k) C'
+      rw [hdetC]
+      simp only [C', Matrix.det_mul, Matrix.det_transpose, Matrix.det_nonsing_inv,
+        Ring.inverse_eq_inv']
+      have hB0 : (B'_k k).det ≠ 0 := hB'_det k
+      have hAdet : ((A k)⁻¹.val).det * (A k).val.det = 1 := by
+        rw [← Matrix.det_mul]
+        change ((A k)⁻¹ * (A k)).val.det = 1
+        rw [inv_mul_cancel, Units.val_one, Matrix.det_one]
+      calc (B'_k k).det⁻¹ * ((A k)⁻¹.val).det * (B'_k k).det * (A k).val.det
+          = ((B'_k k).det⁻¹ * (B'_k k).det) *
+              (((A k)⁻¹.val).det * (A k).val.det) := by ring
+        _ = 1 := by rw [inv_mul_cancel₀ hB0, hAdet, mul_one]
+  choose C_k hBC hC_det using hexC
+  let Tfun : ι → V := fun j =>
+    if hpos : 1 ≤ wt j then
+      let k : Fin Fl.len := ⟨(wt j - 1).toNat, by have := hs.wt_le j; omega⟩
+      ∑ s : {i : ι // wt i = (k : ℤ) + 1},
+        (A k).val s ⟨j, by simp only [k]; omega⟩ • b s.val
+    else if h0 : wt j = 0 then
+      ((g₀.val : Module.End F U₀) ⟨b j, h0 ▸ basis_mem_wtSpan j⟩).val
+    else
+      let k : Fin Fl.len := ⟨(-wt j - 1).toNat, by have := hs.neg_len_le j; omega⟩
+      ∑ t : {i : ι // wt i = -((k : ℤ) + 1)},
+        C_k k t ⟨j, by simp only [k]; omega⟩ • b t.val
+  let T : V →ₗ[F] V := b.constr F Tfun
+  have hT_mem : ∀ j, T (b j) ∈ wtSpan b wt (wt j) := by
+    intro j
+    rw [Basis.constr_basis]
+    dsimp only [Tfun]
+    split_ifs with hpos h0
+    · refine Submodule.sum_mem _ fun s _ => Submodule.smul_mem _ _ ?_
+      have hs' : wt s.val = wt j := by rw [s.property]; omega
+      simpa [hs'] using basis_mem_wtSpan (b := b) (wt := wt) s.val
+    · simp [h0]
+    · refine Submodule.sum_mem _ fun t _ => Submodule.smul_mem _ _ ?_
+      have ht' : wt t.val = wt j := by rw [t.property]; omega
+      simpa [ht'] using basis_mem_wtSpan (b := b) (wt := wt) t.val
+  have hTpos : ∀ (k : Fin Fl.len) (r : {i : ι // wt i = (k : ℤ) + 1}),
+      T (b r.val) = ∑ s : {i : ι // wt i = (k : ℤ) + 1}, (A k).val s r • b s.val := by
+    intro k r
+    rw [Basis.constr_basis]
+    dsimp only [Tfun]
+    rw [dite_eq_left (by rw [r.property]; omega)]
+    have hcongr : ∀ (k₁ k₂ : Fin Fl.len) (_ : k₁ = k₂)
+        (h1 : wt r.val = (k₁ : ℤ) + 1) (h2 : wt r.val = (k₂ : ℤ) + 1),
+        ∑ s : {i : ι // wt i = (k₁ : ℤ) + 1}, (A k₁).val s ⟨r.val, h1⟩ • b s.val =
+        ∑ s : {i : ι // wt i = (k₂ : ℤ) + 1}, (A k₂).val s ⟨r.val, h2⟩ • b s.val := by
+      rintro k₁ _ rfl h1 h2; rfl
+    simpa using hcongr ⟨(wt r.val - 1).toNat, by have := hs.wt_le r.val; omega⟩ k
+      (Fin.ext (by have := r.property; dsimp only; omega))
+      (show wt r.val = ((wt r.val - 1).toNat : ℤ) + 1 by have := r.property; omega) r.property
+  have hTneg : ∀ (k : Fin Fl.len) (r : {i : ι // wt i = -((k : ℤ) + 1)}),
+      T (b r.val) = ∑ t : {i : ι // wt i = -((k : ℤ) + 1)}, C_k k t r • b t.val := by
+    intro k r
+    rw [Basis.constr_basis]
+    dsimp only [Tfun]
+    rw [dite_eq_right (by rw [r.property]; omega), dite_eq_right (by rw [r.property]; omega)]
+    have hcongr : ∀ (k₁ k₂ : Fin Fl.len) (_ : k₁ = k₂)
+        (h1 : wt r.val = -((k₁ : ℤ) + 1)) (h2 : wt r.val = -((k₂ : ℤ) + 1)),
+        ∑ t : {i : ι // wt i = -((k₁ : ℤ) + 1)}, C_k k₁ t ⟨r.val, h1⟩ • b t.val =
+        ∑ t : {i : ι // wt i = -((k₂ : ℤ) + 1)}, C_k k₂ t ⟨r.val, h2⟩ • b t.val := by
+      rintro k₁ _ rfl h1 h2; rfl
+    simpa using hcongr ⟨(-wt r.val - 1).toNat, by have := hs.neg_len_le r.val; omega⟩ k
+      (Fin.ext (by have := r.property; dsimp only; omega))
+      (show wt r.val = -(((-wt r.val - 1).toNat : ℤ) + 1) by have := r.property; omega)
+      r.property
+  have hTzero : ∀ (r : {i : ι // wt i = 0}),
+      T (b r.val) = ((g₀.val : Module.End F U₀) (b₀ r)).val := by
+    intro r
+    rw [Basis.constr_basis]
+    dsimp only [Tfun]
+    rw [dite_eq_right (by rw [r.property]; omega), dite_eq_left r.property]
+    congr 2
+    exact Subtype.ext (wtSpanBasis_apply b wt 0 r).symm
+  have hTbform : ∀ i j, bform Q (T (b i)) (T (b j)) = bform Q (b i) (b j) := by
+    intro i j
+    by_cases hij : wt i + wt j ≠ 0
+    · rw [bform_eq_zero_of_mem_wtSpan hs.orth (hT_mem i) (hT_mem j) hij, hs.orth i j hij]
+    · push Not at hij
+      have hpair : ∀ (k : Fin Fl.len) (r : {i : ι // wt i = (k : ℤ) + 1})
+          (q : {i : ι // wt i = -((k : ℤ) + 1)}),
+          bform Q (T (b r.val)) (T (b q.val)) = bform Q (b r.val) (b q.val) := by
+        intro k r q
+        rw [hTpos k r, hTneg k q]
+        simp only [map_sum, LinearMap.sum_apply, map_smul, LinearMap.smul_apply, smul_eq_mul]
+        have hEntry := congrFun (congrFun (hBC k) r) q
+        simp only [Matrix.mul_apply, Matrix.transpose_apply, B_k, Matrix.of_apply,
+          Finset.sum_mul] at hEntry
+        rw [← hEntry]
+        simp_rw [Finset.mul_sum]
+        refine Finset.sum_congr rfl fun t _ => Finset.sum_congr rfl fun s _ => ?_
+        ring
+      rcases lt_trichotomy (wt i) 0 with hlt | heq | hgt
+      · let k : Fin Fl.len := ⟨(-wt i - 1).toNat, by have := hs.neg_len_le i; omega⟩
+        have hi : wt i = -((k : ℤ) + 1) := by simp only [k]; omega
+        have hj : wt j = (k : ℤ) + 1 := by omega
+        rw [bform_comm, hpair k ⟨j, hj⟩ ⟨i, hi⟩, bform_comm]
+      · have hj : wt j = 0 := by omega
+        rw [hTzero ⟨i, heq⟩, hTzero ⟨j, hj⟩]
+        have hg0_iso : ∀ x y : U₀,
+            bform Q₀ ((g₀.val : Module.End F U₀) x) ((g₀.val : Module.End F U₀) y) =
+              bform Q₀ x y := fun x y => by
+          have hQiso : ∀ z : U₀, Q₀ ((g₀.val : Module.End F U₀) z) = Q₀ z := g₀.property.1
+          simp only [bform, QuadraticMap.associated_apply]
+          rw [← map_add, hQiso (x + y), hQiso x, hQiso y]
+        have h3 : bform Q ((g₀.val : Module.End F U₀) (b₀ ⟨i, heq⟩)).val
+              ((g₀.val : Module.End F U₀) (b₀ ⟨j, hj⟩)).val =
+            bform Q (b₀ ⟨i, heq⟩).val (b₀ ⟨j, hj⟩).val :=
+          hg0_iso (b₀ ⟨i, heq⟩) (b₀ ⟨j, hj⟩)
+        dsimp only [b₀] at h3
+        rw [wtSpanBasis_apply, wtSpanBasis_apply] at h3
+        exact h3
+      · let k : Fin Fl.len := ⟨(wt i - 1).toNat, by have := hs.wt_le i; omega⟩
+        have hi : wt i = (k : ℤ) + 1 := by simp only [k]; omega
+        have hj : wt j = -((k : ℤ) + 1) := by omega
+        exact hpair k ⟨i, hi⟩ ⟨j, hj⟩
+  have hTiso : ∀ v : V, Q (T v) = Q v := by
+    intro v
+    rw [← QuadraticMap.associated_eq_self_apply F Q, ← QuadraticMap.associated_eq_self_apply F Q]
+    conv_lhs => rw [← b.sum_repr v]
+    conv_rhs => rw [← b.sum_repr v]
+    simp only [map_sum, LinearMap.sum_apply, map_smul, LinearMap.smul_apply, smul_eq_mul]
+    refine Finset.sum_congr rfl fun i _ => congrArg (b.repr v i * ·)
+      (Finset.sum_congr rfl fun j _ => congrArg (b.repr v j * ·) (hTbform j i))
+  have hTblock_pos : ∀ k : Fin Fl.len,
+      (LinearMap.toMatrix b b T).toBlock (fun i => wt i = (k : ℤ) + 1)
+        (fun i => wt i = (k : ℤ) + 1) = (A k).val := by
+    intro k
+    ext s t
+    simp only [Matrix.toBlock_apply, LinearMap.toMatrix_apply]
+    rw [hTpos k t, map_sum, sum_apply, Finset.sum_eq_single s]
+    · simp [b.repr_self]
+    · intro r _ hrs
+      have hne : r.val ≠ s.val := fun h => hrs (Subtype.ext h)
+      simp [b.repr_self, hne]
+    · simp
+  have hTblock_neg : ∀ k : Fin Fl.len,
+      (LinearMap.toMatrix b b T).toBlock (fun i => wt i = -((k : ℤ) + 1))
+        (fun i => wt i = -((k : ℤ) + 1)) = C_k k := by
+    intro k
+    ext s t
+    simp only [Matrix.toBlock_apply, LinearMap.toMatrix_apply]
+    rw [hTneg k t, map_sum, sum_apply, Finset.sum_eq_single s]
+    · simp [b.repr_self]
+    · intro r _ hrs
+      have hne : r.val ≠ s.val := fun h => hrs (Subtype.ext h)
+      simp [b.repr_self, hne]
+    · simp
+  have hTblock_zero :
+      (LinearMap.toMatrix b b T).toBlock (fun i => wt i = 0) (fun i => wt i = 0) =
+        LinearMap.toMatrix b₀ b₀ (g₀.val : Module.End F U₀) := by
+    ext s t
+    simp only [Matrix.toBlock_apply, LinearMap.toMatrix_apply]
+    rw [hTzero t, wtSpanBasis_repr_apply]
+  have hTdet : LinearMap.det T = 1 := by
+    rw [det_eq_prod_toSquareBlock hT_mem]
+    have hdet_eq : ∀ w : ℤ,
+        ((LinearMap.toMatrix b b T).toSquareBlock wt w).det =
+          ((LinearMap.toMatrix b b T).toBlock (fun i => wt i = w) (fun i => wt i = w)).det :=
+      fun _ => rfl
+    have hdet_congr : ∀ {w₁ w₂ : ℤ}, w₁ = w₂ →
+        ((LinearMap.toMatrix b b T).toBlock (fun i => wt i = w₁) (fun i => wt i = w₁)).det =
+        ((LinearMap.toMatrix b b T).toBlock (fun i => wt i = w₂) (fun i => wt i = w₂)).det := by
+      rintro _ _ rfl; rfl
+    have himg : ∀ a ∈ Finset.univ.image wt, -a ∈ Finset.univ.image wt := by
+      intro a ha
+      obtain ⟨j, -, hj⟩ := Finset.mem_image.1 ha
+      have hc := hs.card_wt_neg hQ a
+      have : 0 < Fintype.card {i // wt i = -a} := by
+        rw [hc]; exact Fintype.card_pos_iff.2 ⟨⟨j, hj⟩⟩
+      obtain ⟨⟨r, hr⟩⟩ := Fintype.card_pos_iff.1 this
+      exact Finset.mem_image.2 ⟨r, Finset.mem_univ _, hr⟩
+    have hpair_det : ∀ a ∈ Finset.univ.image wt, a ≠ 0 →
+        ((LinearMap.toMatrix b b T).toSquareBlock wt a).det *
+          ((LinearMap.toMatrix b b T).toSquareBlock wt (-a)).det = 1 := by
+      intro a ha ha0
+      obtain ⟨j, -, rfl⟩ := Finset.mem_image.1 ha
+      rw [hdet_eq, hdet_eq]
+      rcases lt_trichotomy (wt j) 0 with hlt | heq | hgt
+      · let k : Fin Fl.len := ⟨(-wt j - 1).toNat, by have := hs.neg_len_le j; omega⟩
+        rw [hdet_congr (show wt j = -((k : ℤ) + 1) by simp only [k]; omega),
+          hdet_congr (show -wt j = (k : ℤ) + 1 by simp only [k]; omega),
+          hTblock_neg k, hTblock_pos k]
+        exact hC_det k
+      · exact (ha0 heq).elim
+      · let k : Fin Fl.len := ⟨(wt j - 1).toNat, by have := hs.wt_le j; omega⟩
+        rw [hdet_congr (show wt j = (k : ℤ) + 1 by simp only [k]; omega),
+          hdet_congr (show -wt j = -((k : ℤ) + 1) by simp only [k]; omega),
+          hTblock_pos k, hTblock_neg k, mul_comm]
+        exact hC_det k
+    have h0det : ((LinearMap.toMatrix b b T).toSquareBlock wt 0).det = 1 := by
+      rw [hdet_eq, hTblock_zero, LinearMap.det_toMatrix]
+      exact g₀.property.2
+    by_cases h0 : 0 ∈ Finset.univ.image wt
+    · rw [Finset.prod_eq_of_mul_neg himg h0 _ hpair_det, h0det]
+    · have hins : ∏ a ∈ insert (0 : ℤ) (Finset.univ.image wt),
+          ((LinearMap.toMatrix b b T).toSquareBlock wt a).det = 1 := by
+        rw [Finset.prod_eq_of_mul_neg
+          (fun a ha => by
+            rcases Finset.mem_insert.1 ha with rfl | ha'
+            · simp
+            · exact Finset.mem_insert_of_mem (himg a ha'))
+          (Finset.mem_insert_self 0 _) _
+          (fun a ha ha0 => hpair_det a ((Finset.mem_insert.1 ha).resolve_left ha0) ha0), h0det]
+      rw [Finset.prod_insert h0, h0det, one_mul] at hins
+      exact hins
+  have hTbij : Function.Bijective T :=
+    (Module.End.isUnit_iff T).1 ((LinearMap.isUnit_iff_isUnit_det T).2
+      (isUnit_iff_ne_zero.2 (by rw [hTdet]; exact one_ne_zero)))
+  let Te : V ≃ₗ[F] V := LinearEquiv.ofBijective T hTbij
+  obtain ⟨g, hg⟩ := gspin_specP_surjective_SO Q hQ Te hTiso hTdet
+  have hg_mem : g ∈ flagLevi (Q := Q) b wt := by
+    refine mem_flagLevi_iff.2 fun j => isHomog_iff_mem_wtSpan.2 ?_
+    have h1 : specP Q g (b j) = T (b j) := by rw [hg]; rfl
+    rw [h1]; exact hT_mem j
+  refine ⟨⟨g, hg_mem⟩, Prod.ext (funext fun k => Units.ext ?_) (Subtype.ext (Units.ext ?_))⟩
+  · change (LinearMap.toMatrix b b (specP Q g : V →ₗ[F] V)).toBlock
+      (fun i => wt i = (k : ℤ) + 1) (fun i => wt i = (k : ℤ) + 1) = (A k).val
+    have hspec : (specP Q g : V →ₗ[F] V) = T := by rw [hg]; rfl
+    rw [hspec]
+    exact hTblock_pos k
+  · change flagLeviRes0 (Q := Q) b wt ⟨g, hg_mem⟩ = (g₀.val : Module.End F U₀)
+    refine b₀.ext fun s => Subtype.ext ?_
+    change specP Q g (b₀ s).val = ((g₀.val : Module.End F U₀) (b₀ s)).val
+    rw [wtSpanBasis_apply, hg]
+    exact hTzero s
+
+private theorem ker_flagLeviHom_comm [DecidableEq ι] (hQ : IsNondeg Q)
+    (hs : IsFlagSplitting Fl b wt) (m : ↥(flagLevi (Q := Q) b wt))
+    (a : ↥(flagLeviHom hQ hs).ker) :
+    Commute ((flagLeviHom hQ hs).ker.subtype a) m := by
+  have ha := MonoidHom.mem_ker.1 a.property
+  have hpos : ∀ j, 1 ≤ wt j → specP Q a.val.val (b j) = b j := by
+    intro j hj
+    let k : Fin Fl.len := ⟨(wt j - 1).toNat, by have := hs.wt_le j; omega⟩
+    have hwk : wt j = (k : ℤ) + 1 := by simp only [k]; omega
+    have hAk : flagLeviBlockMat (Q := Q) b wt ((k : ℤ) + 1) a.val = 1 :=
+      congrArg Units.val (congrFun (congrArg Prod.fst ha) k)
+    refine b.repr.injective (Finsupp.ext fun i => ?_)
+    by_cases hi : wt i = wt j
+    · have hEntry := congrFun (congrFun hAk ⟨i, hi.trans hwk⟩) ⟨j, hwk⟩
+      rw [Matrix.one_apply] at hEntry
+      simp only [flagLeviBlockMat, MonoidHom.coe_mk, OneHom.coe_mk, Matrix.toBlock_apply,
+        LinearMap.toMatrix_apply, LinearEquiv.coe_toLinearMap] at hEntry
+      simp [hEntry, b.repr_self, Finsupp.single_apply, Subtype.mk.injEq, eq_comm]
+    · have hij : i ≠ j := fun h => hi (h ▸ rfl)
+      rw [mem_flagLevi_iff.1 a.val.property j i hi, b.repr_self, Finsupp.single_apply,
+        ite_eq_right hij]
+  have hzero : ∀ j, wt j = 0 → specP Q a.val.val (b j) = b j := by
+    intro j hj
+    have h0 : flagLeviRes0 (Q := Q) b wt a.val = 1 :=
+      congrArg Units.val (congrArg Subtype.val (congrArg Prod.snd ha))
+    exact congrArg (fun f : Module.End F ↥(wtSpan b wt 0) =>
+      (f ⟨b j, hj ▸ basis_mem_wtSpan j⟩).val) h0
+  have hspec : specP Q a.val.val = 1 := by
+    refine LinearEquiv.toLinearMap_injective (b.ext fun j => ?_)
+    change specP Q a.val.val (b j) = b j
+    rcases lt_trichotomy (wt j) 0 with hlt | heq | hgt
+    · refine sub_eq_zero.1 (b.repr.injective (Finsupp.ext fun i => ?_))
+      rw [map_zero, zero_apply]
+      by_cases hi : wt i = wt j
+      · refine hs.repr_eq_zero_of_bform hQ (fun r hr => ?_) hi
+        rw [map_sub, ← hpos r (by omega), bform_specP, hpos r (by omega), sub_self]
+      · have hij : i ≠ j := fun h => hi (h ▸ rfl)
+        rw [map_sub, sub_apply, mem_flagLevi_iff.1 a.val.property j i hi,
+          b.repr_self, Finsupp.single_apply, ite_eq_right hij, sub_self]
+    · exact hzero j heq
+    · exact hpos j (by omega)
+  have hsc : a.val.val ∈ (scalarGSpin Q).range := by
+    rw [← ker_specP hQ, MonoidHom.mem_ker]; exact hspec
+  obtain ⟨c, hc⟩ := hsc
+  exact Subtype.ext (by
+    change a.val.val * m.val = m.val * a.val.val
+    rw [← hc]
+    exact (scalarGSpin_commute Q c m.val).eq)
 
 /-- **`flagLevi b wt` is unimodular** for every flag splitting of a nondegenerate quadratic space
 over a local field. -/
 theorem modularCharacter_flagLevi_eq_one [LocallyCompactSpace ↥(flagLevi (Q := Q) b wt)]
     (hQ : IsNondeg Q) (hs : IsFlagSplitting Fl b wt) (m : ↥(flagLevi (Q := Q) b wt)) :
     Measure.modularCharacter m = 1 := by
-  sorry
+  classical
+  have : NeZero (2 : F) := ⟨Invertible.ne_zero (2 : F)⟩
+  let U₀ := ↥(wtSpan b wt 0)
+  let Q₀ : QuadraticForm F U₀ := Q.comp (wtSpan b wt 0).subtype
+  let : TopologicalSpace (Module.End F U₀) := moduleTopology F (Module.End F U₀)
+  have : IsModuleTopology F (Module.End F U₀) := ⟨rfl⟩
+  have : IsTopologicalRing (Module.End F U₀) := isTopologicalRing_of_moduleTopology F _
+  have hQ₀ : IsNondeg Q₀ := isNondeg_comp_wtSpan_zero hQ hs.orth
+  have hSOu_closed : IsClosed (LuoDatum.SOu Q₀ : Set (Module.End F U₀)ˣ) := isClosed_SOu Q₀
+  have : IsTopologicalGroup ↥(LuoDatum.SOu Q₀) := subgroup_isTopologicalGroup F _ _
+  have : T2Space ↥(LuoDatum.SOu Q₀) := subgroup_t2Space F _ _
+  have : LocallyCompactSpace ↥(LuoDatum.SOu Q₀) :=
+    subgroup_locallyCompactSpace_of_isClosed F _ _ hSOu_closed
+  have : SecondCountableTopology ↥(LuoDatum.SOu Q₀) := subgroup_secondCountableTopology F _ _
+  have : IsTopologicalGroup (GSpin Q) := subgroup_isTopologicalGroup F (CliffordAlgebra Q) (GSpin Q)
+  have : T2Space (GSpin Q) := subgroup_t2Space F (CliffordAlgebra Q) (GSpin Q)
+  have : SecondCountableTopology (GSpin Q) :=
+    subgroup_secondCountableTopology F (CliffordAlgebra Q) (GSpin Q)
+  have : IsTopologicalGroup ↥(flagLevi (Q := Q) b wt) := inferInstance
+  have : T2Space ↥(flagLevi (Q := Q) b wt) := inferInstance
+  have : SecondCountableTopology ↥(flagLevi (Q := Q) b wt) :=
+    TopologicalSpace.Subtype.secondCountableTopology _
+  have : SigmaCompactSpace ↥(flagLevi (Q := Q) b wt) :=
+    sigmaCompactSpace_of_locallyCompact_secondCountable
+  let ψ := flagLeviHom hQ hs
+  have hcont : Continuous ψ := continuous_flagLeviHom hQ hs
+  have hsurj : Function.Surjective ψ := surjective_flagLeviHom hQ hs
+  have hopen : IsOpenMap ψ := ψ.isOpenMap_of_sigmaCompact hsurj hcont
+  have hSES : TopologicalGroup.IsSES ψ.ker.subtype ψ :=
+    TopologicalGroup.IsSES.ofIsOpenQuotientMap ⟨hsurj, hcont, hopen⟩ ψ.ker
+      ((isClosed_singleton (x := 1)).preimage hcont) (fun _ => Iff.rfl)
+  rw [hSES.modularCharacter_eq_of_commute (ker_flagLeviHom_comm hQ hs m),
+    Measure.modularCharacter_prod, Measure.modularCharacter_pi]
+  have hGL : ∀ k : Fin Fl.len, Measure.modularCharacter ((ψ m).1 k) = 1 := fun k =>
+    Measure.modularCharacter_GL_eq_one _
+  have hSO : Measure.modularCharacter (ψ m).2 = 1 := by
+    borelize ↥(LuoDatum.SOu Q₀)
+    exact LuoDatum.modularCharacter_SOu_eq_one ((isNondeg_iff_nondegenerate Q₀).1 hQ₀) (ψ m).2
+  simp [hGL, hSO]
 
 end FactorUnimodular
 
@@ -133,15 +757,51 @@ variable (L : d.FlagLeviDatum)
 
 /-- `L.opp.opp.P = L.P`. -/
 theorem opp_opp_P : L.opp.opp.P = L.P := by
-  sorry
+  change d.whittB ((L.hsW.isFlagSplitting_oppFlag d.nondeg).oppFlag d.nondeg)
+      ((L.hsV.isFlagSplitting_oppFlag d.nondeg_QV).oppFlag d.nondeg_QV) = d.whittB L.FW L.FV
+  rw [L.hsW.oppFlag_oppFlag d.nondeg, L.hsV.oppFlag_oppFlag d.nondeg_QV]
 
 /-- `L.opp.opp.U = L.U`. -/
 theorem opp_opp_U : L.opp.opp.U = L.U := by
-  sorry
+  change d.whittU ((L.hsW.isFlagSplitting_oppFlag d.nondeg).oppFlag d.nondeg)
+      ((L.hsV.isFlagSplitting_oppFlag d.nondeg_QV).oppFlag d.nondeg_QV) = d.whittU L.FW L.FV
+  rw [L.hsW.oppFlag_oppFlag d.nondeg, L.hsV.oppFlag_oppFlag d.nondeg_QV]
 
 /-- **The Levi subgroup `L.M` is unimodular**: `Δ_{L.M} ≡ 1`. -/
 theorem modularCharacter_M_eq_one (m : ↥L.M) : Measure.modularCharacter m = 1 := by
-  sorry
+  have : IsTopologicalGroup (GSpin d.QW) :=
+    subgroup_isTopologicalGroup F (CliffordAlgebra d.QW) (GSpin d.QW)
+  have : IsTopologicalGroup (GSpin d.QV) :=
+    subgroup_isTopologicalGroup F (CliffordAlgebra d.QV) (GSpin d.QV)
+  have : T2Space (GSpin d.QW) := subgroup_t2Space F (CliffordAlgebra d.QW) (GSpin d.QW)
+  have : T2Space (GSpin d.QV) := subgroup_t2Space F (CliffordAlgebra d.QV) (GSpin d.QV)
+  have : LocallyCompactSpace (GSpin d.QW) :=
+    subgroup_locallyCompactSpace_of_isClosed F _ _ (isClosed_GSpin d.QW)
+  have : LocallyCompactSpace (GSpin d.QV) :=
+    subgroup_locallyCompactSpace_of_isClosed F _ _ (isClosed_GSpin d.QV)
+  have : LocallyCompactSpace ↥(flagLevi (Q := d.QW) L.bW L.wtW) :=
+    (isClosed_flagLevi (Q := d.QW)).locallyCompactSpace
+  have : LocallyCompactSpace ↥(flagLevi (Q := d.QV) L.bV L.wtV) :=
+    (isClosed_flagLevi (Q := d.QV)).locallyCompactSpace
+  let eM : (↥(flagLevi (Q := d.QW) L.bW L.wtW) × ↥(flagLevi (Q := d.QV) L.bV L.wtV)) ≃ₜ* ↥L.M :=
+    { toFun := fun p => ⟨d.pair (p.1.val, p.2.val),
+        Subgroup.mem_inf.2 ⟨by simp [Subgroup.mem_comap, d.fst_pair],
+          by simp [Subgroup.mem_comap, d.snd_pair]⟩⟩
+      invFun := fun x => (⟨d.fst x.val, x.property.1⟩, ⟨d.snd x.val, x.property.2⟩)
+      left_inv := fun p => Prod.ext (Subtype.ext (d.fst_pair _)) (Subtype.ext (d.snd_pair _))
+      right_inv := fun x => Subtype.ext (d.pair_fst_snd x.val)
+      map_mul' := fun p q => Subtype.ext (map_mul d.pair (p.1.val, p.2.val) (q.1.val, q.2.val))
+      continuous_toFun :=
+        (d.continuous_pair.comp ((continuous_subtypeVal.comp _root_.continuous_fst).prodMk
+          (continuous_subtypeVal.comp _root_.continuous_snd))).subtype_mk _
+      continuous_invFun :=
+        ((d.continuous_fst.comp continuous_subtypeVal).subtype_mk _).prodMk
+          ((d.continuous_snd.comp continuous_subtypeVal).subtype_mk _) }
+  have hm : m = eM (eM.symm m) := (eM.right_inv m).symm
+  conv_lhs => rw [hm]
+  rw [Measure.modularCharacter_continuousMulEquiv eM, Measure.modularCharacter_prod,
+    modularCharacter_flagLevi_eq_one d.nondeg L.hsW,
+    modularCharacter_flagLevi_eq_one d.nondeg_QV L.hsV, mul_one]
 
 /-- **The Haar measure of a Levi subgroup `L.M` is right invariant** (Thesis §2.1, §5.1.2). -/
 instance isMulRightInvariant_haar_levi : (Measure.haar : Measure ↥L.M).IsMulRightInvariant :=
