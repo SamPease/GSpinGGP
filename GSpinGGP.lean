@@ -361,6 +361,7 @@ import GSpinGGP.GGP.LeviIwasawa
 import GSpinGGP.GGP.SpecialStabSO
 import GSpinGGP.GGP.SpecialLatticeMax
 import GSpinGGP.GGP.WtSpan
+import GSpinGGP.GGP.LeviParabolics
 import GSpinGGP.GGP.LeviStructure
 import GSpinGGP.GGP.LeviEmbeddingTopology
 import GSpinGGP.GGP.LeviLie
