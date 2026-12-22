@@ -115,7 +115,7 @@ def gxFlagW' (FW : IsotropicFlag d.QW) : IsotropicFlag (d.restrictFix x hx).QW :
 
 /-- **`F'_V`**: the members `F_V ∩ V'_x` (without repetitions), a flag of `V'_x`. -/
 def gxFlagV' (FV : IsotropicFlag d.QV) : IsotropicFlag (d.restrictFix x hx).QV :=
-  comapChainFlag (d.fixIsoV hx) (isometry_injective _ (d.restrictFix x hx).nondeg_QV)
+  comapChainFlag (d.fixIsoV hx) (injective_of_isNondeg _ (d.restrictFix x hx).nondeg_QV)
     (Y := fun i => FV.sub i ⊓ fixedSub (d.incl x))
     (show Monotone fun i => FV.sub i ⊓ fixedSub (d.incl x) from
       fun _ _ h => inf_le_inf_right _ (FV.strictMono.monotone h)) (by simp [FV.sub_zero])
@@ -278,7 +278,7 @@ theorem centProd_one_mem_whittU_iff {FW : IsotropicFlag d.QW} {FV : IsotropicFla
   simp only [Prod.fst_one, Prod.snd_one, OneMemClass.coe_one, map_one, mul_one,
     Subgroup.one_mem, and_true,
     isNilpotent_map_sub_one_iff _ (d.fixIsoW_injective x),
-    isNilpotent_map_sub_one_iff _ (isometry_injective _ (d.restrictFix x hx).nondeg_QV)]
+    isNilpotent_map_sub_one_iff _ (injective_of_isNondeg _ (d.restrictFix x hx).nondeg_QV)]
 
 /-- `centProd (1, t, 1) ∈ U = N_{F_W} × N_{F_V}` iff `t ∈ T_x ∩ N_{F_W}`. -/
 theorem centProd_fst_mem_whittU_iff {FW : IsotropicFlag d.QW} {FV : IsotropicFlag d.QV}

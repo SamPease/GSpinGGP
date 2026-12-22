@@ -1582,6 +1582,17 @@ theorem bform_isometry {V₁ V₂ : Type*} [AddCommGroup V₁] [Module K V₁]
   rw [polar_eq_two_mul_bform, polar_eq_two_mul_bform] at h
   exact mul_left_cancel₀ (Invertible.ne_zero (2 : K)) h
 
+/-- An isometric embedding of a nondegenerate quadratic space is injective (any field with `2`
+invertible). -/
+theorem injective_of_isNondeg {V₁ V₂ : Type*} [AddCommGroup V₁] [Module K V₁]
+    [AddCommGroup V₂] [Module K V₂] {Q₁ : QuadraticForm K V₁} {Q₂ : QuadraticForm K V₂}
+    (j : Q₁ →qᵢ Q₂) (hQ₁ : IsNondeg Q₁) : Function.Injective j := by
+  intro x y hxy
+  rw [← sub_eq_zero]
+  apply hQ₁.1
+  intro z
+  rw [← bform_isometry j, map_sub, hxy, sub_self]; simp
+
 omit [Invertible (2 : K)] in
 /-- The image under `C(f)` of an even element commutes with `ι(u)` whenever `u ⊥ f(V₁)`
 (used for `GSpin.map`, and for `GSpin(W)` fixing `Z` pointwise). -/
