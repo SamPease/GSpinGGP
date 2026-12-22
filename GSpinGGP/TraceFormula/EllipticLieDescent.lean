@@ -1,0 +1,171 @@
+/-
+Copyright (c) 2026 Samantha Pease. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+import GSpinGGP.TraceFormula.GoodNhdClopen
+import GSpinGGP.TraceFormula.LieAlgebra
+
+/-!
+# Descent of quasi-characters to the Lie algebra of a centralizer
+
+Let `x ∈ G(F)` be semisimple, `𝔤_x` its centralizer in `𝔤(F)`, and `ω ⊆ 𝔤_x(F)` a good
+neighbourhood of `0`. For a quasi-character `θ` of `G(F)`, the function
+`θ_{x,ω}(X) = θ(x e^X)` for `X ∈ ω`, `0` otherwise, is a quasi-character of `𝔤_x(F)`
+(Waldspurger, Compositio Math. 146 (2010), §4.3, p. 1195; Beuzart-Plessis, Astérisque 418,
+Prop 4.1.1(iv) and (vi), p. 75; Thesis §4.1.1, the proposition recalled from BP).
+
+* `exists_nhds_commute_mul_expA_conj_iff`: for `X ∈ 𝔤_x` small up to conjugation by the centralizer
+  of `x`, an element commutes with `x e^X` iff it commutes with `x` and with `X`.
+* `lieCentralizer_lieCentralizer_eq`, `lieGrpCentralizer_grpCentralizer_eq`: hence
+  `(𝔤_x)_X = 𝔤_{x e^X}` and `Z_{G_x}(X) = G_{x e^X}`.
+* `GGPData.exists_isOrbitMeasure_isJHat_lieCentralizer`: the orbit measures and the functions `ĵ`
+  exist for the pair `(Z_{G_x}(X), (𝔤_x)_X)`.
+* `GGPData.descendLie`: the function `θ_{x,ω}`.
+* `GGPData.exists_nhds_isLieQuasiCharacter_descendLie`: `θ_{x,ω}` is a quasi-character of `𝔤_x(F)`.
+-/
+
+noncomputable section
+
+open Filter Topology
+
+attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativeAlgebra
+
+namespace GSpinGGP
+
+/-! ## 1. Centralizers of `x e^X` -/
+
+section General
+
+variable {F : Type*} [NontriviallyNormedField F] [LocalField F] [IsUltrametricDist F]
+  {A : Type*} [Ring A] [Algebra F A] [Module.Finite F A] [TopologicalSpace A] [IsModuleTopology F A]
+
+/-- **The commutant of `x e^X`** is the intersection of those of `x` and `X`, for `x` a semisimple
+unit and `X = u Y u⁻¹` with `Y` near `0` commuting with `x` and `u` commuting with `x`
+(Waldspurger 2010, §3.1, conditions on a good neighbourhood). For `u = 1` this combines
+`exists_nhds_commute_of_commute_mul_expA` and `exists_nhds_commute_of_commute_expA`; in general
+`x e^X = u (x e^Y) u⁻¹`. -/
+theorem exists_nhds_commute_mul_expA_conj_iff {x : Aˣ} (hx : IsSS F (x : A)) :
+    ∃ U ∈ 𝓝 (0 : A), ∀ u : Aˣ, Commute (u : A) (x : A) → ∀ Y ∈ U, Commute (x : A) Y →
+      ∀ W : A, Commute W ((x : A) * expA F ((u : A) * Y * ((u⁻¹ : Aˣ) : A))) ↔
+        Commute W (x : A) ∧ Commute W ((u : A) * Y * ((u⁻¹ : Aˣ) : A)) := by
+  sorry
+
+/-- **`x e^X` is semisimple** for `x` semisimple and `X` semisimple, commuting with `x` and conjugate
+to an element near `0` (`exists_nhds_isSS_expA`, `isSS_mul_of_commute`). -/
+theorem exists_nhds_isSS_mul_expA_conj :
+    ∃ U ∈ 𝓝 (0 : A), ∀ x : A, IsSS F x → ∀ u : Aˣ, ∀ Y ∈ U,
+      Commute x ((u : A) * Y * ((u⁻¹ : Aˣ) : A)) → IsSS F ((u : A) * Y * ((u⁻¹ : Aˣ) : A)) →
+        IsSS F (x * expA F ((u : A) * Y * ((u⁻¹ : Aˣ) : A))) := by
+  sorry
+
+/-- **`e^{X + Z} = e^X e^Z`** for `X` conjugate to an element near `0` and `Z` commuting with `X`, near
+`0` depending on the conjugating element (`expA_add_of_commute`). -/
+theorem exists_nhds_eventually_expA_conj_add :
+    ∃ U ∈ 𝓝 (0 : A), ∀ u : Aˣ, ∀ Y ∈ U, ∀ᶠ Z in 𝓝 (0 : A),
+      Commute ((u : A) * Y * ((u⁻¹ : Aˣ) : A)) Z →
+        expA F ((u : A) * Y * ((u⁻¹ : Aˣ) : A) + Z) =
+          expA F ((u : A) * Y * ((u⁻¹ : Aˣ) : A)) * expA F Z := by
+  sorry
+
+end General
+
+section Centralizers
+
+variable {F : Type*} [Field F] {A : Type*} [Ring A] [Algebra F A]
+
+/-- `(𝔤_x)_X = 𝔤_y` when the commutant of `y` is the intersection of those of `x` and `X`
+(for `y = x e^X`: `exists_nhds_commute_mul_expA_conj_iff`). -/
+theorem lieCentralizer_lieCentralizer_eq {𝔤 : LieSubalgebra F A} {x X y : A}
+    (h : ∀ W : A, Commute W y ↔ Commute W x ∧ Commute W X) :
+    lieCentralizer (lieCentralizer 𝔤 x) X = lieCentralizer 𝔤 y := by
+  sorry
+
+/-- `Z_{G_x}(X) = G_y` when the commutant of `y` is the intersection of those of `x` and `X`. -/
+theorem lieGrpCentralizer_grpCentralizer_eq {G : Subgroup Aˣ} {x y : Aˣ} {X : A}
+    (h : ∀ W : A, Commute W (y : A) ↔ Commute W (x : A) ∧ Commute W X) :
+    lieGrpCentralizer (grpCentralizer G x) X = grpCentralizer G y := by
+  sorry
+
+end Centralizers
+
+namespace GGPData
+
+variable {F : Type} [NontriviallyNormedField F] [LocalField F] [IsUltrametricDist F]
+variable (d : GGPData F)
+
+/-! ## 2. Orbit measures and `ĵ` on `(𝔤_x)_X` -/
+
+/-- **Orbit measures and `ĵ` exist for `(Z_{G_x}(X), (𝔤_x)_X)`**, `X ∈ 𝔤_x(F)`, when `y ∈ G(F)` is
+semisimple with commutant the intersection of those of `x` and `X` (for `y = x e^X`:
+`exists_nhds_commute_mul_expA_conj_iff`, `exists_nhds_isSS_mul_expA_conj`): the pair is
+`(G_y, 𝔤_y)`, to which Harish-Chandra's theorem applies (`hc_exists_isOrbitMeasure_isJHat`). -/
+theorem exists_isOrbitMeasure_isJHat_lieCentralizer (ψ : NontrivialAddChar F) {x y : ↥d.G}
+    {X : d.ambient} (hy : IsSS F ((y : d.ambientˣ) : d.ambient))
+    (h : ∀ W : d.ambient, Commute W ((y : d.ambientˣ) : d.ambient) ↔
+      Commute W ((x : d.ambientˣ) : d.ambient) ∧ Commute W X)
+    (O : NilOrbit (lieGrpCentralizer (grpCentralizer d.G (x : d.ambientˣ)) X)
+      (lieCentralizer (lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient)) X)) :
+    (∃ μ, IsOrbitMeasure (lieGrpCentralizer (grpCentralizer d.G (x : d.ambientˣ)) X)
+        (lieCentralizer (lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient)) X) d.bilin ψ O μ) ∧
+      ∃ j, IsJHat (lieGrpCentralizer (grpCentralizer d.G (x : d.ambientˣ)) X)
+        (lieCentralizer (lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient)) X) d.bilin ψ O j := by
+  sorry
+
+/-! ## 3. The function `θ_{x,ω}` -/
+
+open Classical in
+/-- **`θ_{x,ω}`** (Waldspurger 2010, §4.3, p. 1195): the function on `𝔤_x(F)` with
+`θ_{x,ω}(X) = θ(x e^X)` for `X ∈ ω` (when `x e^X ∈ G(F)`), `0` otherwise. For `x = 1` this is the
+analogue on `𝔤(F)` of `liftLie`, which lives on `𝔤⁰(F)`. -/
+def descendLie (x : ↥d.G) (ω : Set d.ambient) (θ : ↥d.G → ℂ)
+    (X : ↥(lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient))) : ℂ :=
+  if h : (X : d.ambient) ∈ ω ∧ ∃ g : ↥d.G,
+      ((g : d.ambientˣ) : d.ambient) = ((x : d.ambientˣ) : d.ambient) * expA F (X : d.ambient)
+  then θ h.2.choose else 0
+
+variable {d}
+
+theorem descendLie_eq {x : ↥d.G} {ω : Set d.ambient} (θ : ↥d.G → ℂ)
+    {X : ↥(lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient))} (hX : (X : d.ambient) ∈ ω)
+    {g : ↥d.G}
+    (hg : ((g : d.ambientˣ) : d.ambient) =
+      ((x : d.ambientˣ) : d.ambient) * expA F (X : d.ambient)) :
+    d.descendLie x ω θ X = θ g := by
+  sorry
+
+theorem descendLie_of_notMem {x : ↥d.G} {ω : Set d.ambient} (θ : ↥d.G → ℂ)
+    {X : ↥(lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient))} (hX : (X : d.ambient) ∉ ω) :
+    d.descendLie x ω θ X = 0 := by
+  sorry
+
+variable (d)
+
+/-! ## 4. Descent of quasi-characters -/
+
+/-- **Descent of quasi-characters to `𝔤_x(F)`** (Waldspurger 2010, §4.3, p. 1195: for a good
+neighbourhood `ω` of `0` in `𝔤_x(F)`, "`θ_{x,ω}` est un quasi-caractère de `𝔤_x(F)`";
+Beuzart-Plessis, Astérisque 418, Prop 4.1.1(iv) and (vi), p. 75; Thesis §4.1.1). For `x ∈ G(F)`
+semisimple there is a neighbourhood `ω₀` of `0` such that, for every `ω ⊆ 𝔤_x(F)` open and closed in
+`𝔤_x(F)`, invariant under `Z_G(x)(F)`, contained in `ω₀^{Z_G(x)(F)}` and with `e^ω ⊆ G(F)`, and
+every quasi-character `θ` of `G(F)`, the function `θ_{x,ω}` (`descendLie`) is a quasi-character of
+`𝔤_x(F)`. The hypotheses on `ω` are among the conclusions of `waldspurger_goodNbhd` for `ω₀`. -/
+theorem exists_nhds_isLieQuasiCharacter_descendLie (x : ↥d.G)
+    (hx : IsSS F ((x : d.ambientˣ) : d.ambient)) :
+    ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ ω : Set d.ambient,
+      ω ⊆ lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient) →
+      IsOpen (Subtype.val ⁻¹' ω : Set ↥(lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient))) →
+      IsClosed (Subtype.val ⁻¹' ω : Set ↥(lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient))) →
+      (∀ g : ↥d.G, g * x = x * g → ∀ X ∈ ω,
+        ((g : d.ambientˣ) : d.ambient) * X * ((g⁻¹ : d.ambientˣ) : d.ambient) ∈ ω) →
+      (∀ X ∈ ω, ∃ g : ↥d.G, ((g : d.ambientˣ) : d.ambient) = expA F X) →
+      (∀ X ∈ ω, ∃ g : ↥d.G, g * x = x * g ∧ ∃ Y ∈ ω₀,
+        X = ((g : d.ambientˣ) : d.ambient) * Y * ((g⁻¹ : d.ambientˣ) : d.ambient)) →
+      ∀ (ψ : NontrivialAddChar F) (θ : ↥d.G → ℂ), IsQuasiCharacter d.G d.lie d.bilin ψ θ →
+        IsLieQuasiCharacter (grpCentralizer d.G (x : d.ambientˣ))
+          (lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient)) d.bilin ψ
+          (d.descendLie x ω θ) := by
+  sorry
+
+end GGPData
+
+end GSpinGGP
