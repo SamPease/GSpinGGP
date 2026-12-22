@@ -185,7 +185,7 @@ theorem finiteDimensional_smoothIndV_of_top {d : GGPData F} (D : d.ParIndData) (
     apply Subtype.ext; apply Subtype.ext
     funext g
     have hg : g ∈ D.P := hP ▸ Subgroup.mem_top g
-    have := (Representation.mem_coindV _ _ _).1 f.1.2 ⟨g, hg⟩ 1
+    have := Representation.mem_coindV.1 f.1.2 ⟨g, hg⟩ 1
     simp only [Subgroup.coe_subtype, mul_one] at this
     rw [this, h1, map_zero]
     rfl

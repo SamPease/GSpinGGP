@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.GGP.SemisimpleNbhd
 import GSpinGGP.GGP.TorusEmbed
+import GSpinGGP.Foundations.GSpinConj
 
 /-!
 # The centralizer of `diag x` as a product
@@ -28,7 +29,10 @@ antidiagonal `F^× × F^×`.
   `Z_G(diag x)(F)`.
 * `exists_eq_scalarGSpin_of_fixMapV_mem_incl_torusOf`: `μ_V(GSpin(V'_x)) ∩ incl(T_x)` is the
   scalars.
-* `centProd_eq_one_iff`: the kernel.
+* `centProd_eq_one_iff`: the kernel; `fixEmbed_eq_centProd`.
+* `commute_fst_of_commute_centProd`, `commute_snd_of_commute_centProd`: an element commuting with
+  `centProd (a, 1, 1)` (resp. `centProd (1, t)`) has a first (resp. torus) component commuting with
+  `a` (resp. `t`).
 * `mem_N_of_map_mem_N`: `V'_x ↪ V` reflects the unipotent radical (converse of `map_mem_N`).
 * `exists_eq_scalarGSpin_of_fixMapV_mul_incl_mem_N`, `nPart_centProd`: the `N`-part of
   `ι(g') (t₁, incl t₂)` is `μ_V(nPart' g') incl(t₁⁻¹ t₂)`, and it lies in `N` only if `t₁⁻¹ t₂` is a
@@ -188,6 +192,55 @@ theorem centProd_eq_one_iff (g' : ↥(d.restrictFix x hx).G)
     · rw [centProd_apply, map_mul, map_one, snd_fixEmbed]
       change GSpin.map _ _ (scalarGSpin _ c₂) * d.incl (p.2 : ↥(GSpin d.QW)) = 1
       rw [map_scalarGSpin, h2, incl_scalarGSpin, ← map_mul, mul_inv_cancel, map_one]
+
+/-- `fixEmbed g' = centProd (g', 1, 1)`. -/
+theorem fixEmbed_eq_centProd (g' : ↥(d.restrictFix x hx).G) :
+    d.fixEmbed hx g' = d.centProd hx (g', 1) := by
+  rw [centProd_apply]
+  simp [← Prod.one_eq_mk]
+
+/-- **Commuting `centProd`-images with a `G'_x`-factor**: if `centProd q` commutes with
+`centProd (a, 1, 1)`, then `q.1` commutes with `a`.  The commutator of the preimages lies in the
+kernel of `centProd` (`centProd_eq_one_iff`); its torus components are `1`, so its scalars are
+`1`. -/
+theorem commute_fst_of_commute_centProd
+    (q : ↥(d.restrictFix x hx).G × (↥(d.torusOf x) × ↥(d.torusOf x)))
+    (a : ↥(d.restrictFix x hx).G) (h : Commute (d.centProd hx q) (d.centProd hx (a, 1))) :
+    Commute q.1 a := by
+  have h1 : d.centProd hx (q * (a, 1) * q⁻¹ * (a, 1)⁻¹) = 1 := by
+    rw [map_mul, map_mul, map_mul, map_inv, map_inv, h.eq, mul_inv_cancel_right, mul_inv_cancel]
+  obtain ⟨c₁, c₂, hc, h₁, h₂⟩ := (d.centProd_eq_one_iff hx _ _).1 h1
+  simp only [Prod.fst_mul, Prod.fst_inv, Prod.snd_mul, Prod.snd_inv, Prod.snd_one, mul_one,
+    inv_one, mul_inv_cancel, OneMemClass.coe_one] at hc h₁ h₂
+  obtain rfl : c₁ = 1 := inv_eq_one.1 (scalarGSpin_injective _ (h₁.symm.trans (map_one _).symm))
+  obtain rfl : c₂ = 1 := inv_eq_one.1 (scalarGSpin_injective _ (h₂.symm.trans (map_one _).symm))
+  have hc1 : q.1 * a * q.1⁻¹ * a⁻¹ = 1 := by
+    rw [hc, GGPData.scalarPair, map_one, map_one, ← Prod.one_eq_mk, map_one]
+  rw [mul_inv_eq_one, mul_inv_eq_iff_eq_mul] at hc1
+  exact hc1
+
+/-- **Commuting `centProd`-images with a `T_x × T_x`-factor**: if `centProd q` commutes with
+`centProd (1, t)`, then `q.2` commutes with `t`.  The commutator of the preimages lies in the
+kernel of `centProd`; its `G'_x`-component is `1`, so its scalars are `1`. -/
+theorem commute_snd_of_commute_centProd
+    (q : ↥(d.restrictFix x hx).G × (↥(d.torusOf x) × ↥(d.torusOf x)))
+    (t : ↥(d.torusOf x) × ↥(d.torusOf x)) (h : Commute (d.centProd hx q) (d.centProd hx (1, t))) :
+    Commute q.2 t := by
+  have h1 : d.centProd hx (q * (1, t) * q⁻¹ * (1, t)⁻¹) = 1 := by
+    rw [map_mul, map_mul, map_mul, map_inv, map_inv, h.eq, mul_inv_cancel_right, mul_inv_cancel]
+  obtain ⟨c₁, c₂, hc, h₁, h₂⟩ := (d.centProd_eq_one_iff hx _ _).1 h1
+  simp only [Prod.fst_mul, Prod.fst_inv, mul_one, inv_one, mul_inv_cancel] at hc
+  have e₁ := congrArg (d.restrictFix x hx).fst hc
+  have e₂ := congrArg (d.restrictFix x hx).snd hc
+  rw [map_one, GGPData.scalarPair, fst_pair] at e₁
+  rw [map_one, GGPData.scalarPair, snd_pair] at e₂
+  obtain rfl : c₁ = 1 := scalarGSpin_injective _ (e₁.symm.trans (map_one _).symm)
+  obtain rfl : c₂ = 1 := scalarGSpin_injective _ (e₂.symm.trans (map_one _).symm)
+  rw [inv_one, map_one] at h₁ h₂
+  have hc2 : q.2 * t * q.2⁻¹ * t⁻¹ = 1 := Prod.ext (Subtype.ext (by simpa using h₁))
+    (Subtype.ext (by simpa using h₂))
+  rw [mul_inv_eq_one, mul_inv_eq_iff_eq_mul] at hc2
+  exact hc2
 
 /-! ## The centralizer of `diag x` in `H` -/
 

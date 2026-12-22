@@ -288,6 +288,7 @@ theorem realizes_of_det_ne_zero (hQ : IsNondeg Q)
   have hpol : ∀ i j, QuadraticMap.polar Q (b i : V) (w j) = if i = j then 1 else 0 := by
     intro i j
     rw [QuadraticMap.polar_comm, hwb, Module.Basis.repr_self, Finsupp.single_apply]
+    simp [eq_comm]
   rw [← Matrix.toLin_toMatrix b b A]
   refine Matrix.diagonal_transvection_induction_of_det_ne_zero
     (fun M => Realizes x μ (Matrix.toLin b b M)) _ (by rwa [LinearMap.det_toMatrix]) ?_ ?_ ?_

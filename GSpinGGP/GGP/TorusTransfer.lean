@@ -62,7 +62,7 @@ theorem exists_tmul_of_fixed (w : (AlgebraicClosure F) ⊗[F] M) (h : ∀ σ : G
   rw [Module.Basis.baseChange_repr_tmul, map_sum]
   simp only [map_smul, Module.Basis.repr_self, Finsupp.coe_finsetSum, Finset.sum_apply,
     Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero,
-    Finset.sum_ite_eq', Finsupp.mem_support_iff]
+    Finset.sum_ite_eq, Finsupp.mem_support_iff]
   split_ifs with hi
   · rw [Algebra.smul_def, mul_one, hc]
   · rw [not_not] at hi

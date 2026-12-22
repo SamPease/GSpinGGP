@@ -105,7 +105,7 @@ theorem flagLevi_apply_basis_eq_smul (hwt : Function.Injective wt) {g : GSpin Q}
   rw [map_smul, b.repr_self, Finsupp.smul_apply, Finsupp.single_apply]
   by_cases hij : j = i
   · subst hij; simp
-  · rw [ite_eq_right_of_eq_false _ _ (eq_false hij), smul_zero]
+  · rw [if_neg (Ne.symm hij), smul_zero]
     exact mem_flagLevi_iff.1 hg j i fun h => hij (hwt h).symm
 
 omit [Fintype ι] in

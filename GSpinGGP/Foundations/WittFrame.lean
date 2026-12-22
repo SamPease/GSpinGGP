@@ -49,7 +49,7 @@ theorem exists_hypSystem_anisotropic [FiniteDimensional K V] (Q : QuadraticForm 
   let W : Submodule K V := LinearMap.ker ((polarBilin Q).flip x) ⊓
     LinearMap.ker ((polarBilin Q).flip y)
   have hmemW : ∀ v, v ∈ W ↔ polar Q v x = 0 ∧ polar Q v y = 0 := fun v => by
-    simp [W, polarBilin_apply_apply]
+    simp [W, polarBilin_apply_apply, polar_comm Q _ v]
   -- every vector splits
   have hsplit : ∀ v, v - (polar Q v y • x + polar Q v x • y) ∈ W := fun v => by
     rw [hmemW]

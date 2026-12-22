@@ -155,7 +155,8 @@ theorem SpecialLattice.exists_basis_R_eq [Module.Finite F V] {Q : QuadraticForm 
       ∑ k, ((QuadraticMap.polarBilin Q).flip (S.v k)).smulRight (S.v' k)
   have hframe : ∀ x, frame x = ∑ k, QuadraticMap.polar Q x (S.v' k) • S.v k +
       ∑ k, QuadraticMap.polar Q x (S.v k) • S.v' k := fun x => by
-    simp [frame, LinearMap.sum_apply, QuadraticMap.polarBilin_apply_apply]
+    simp only [frame, LinearMap.add_apply, LinearMap.sum_apply, LinearMap.smulRight_apply,
+      LinearMap.flip_apply, QuadraticMap.polarBilin_apply_apply]
   let proj : V →ₗ[F] S.Van := (LinearMap.id - frame).codRestrict S.Van fun x => by
     simpa [hframe] using S.sub_sum_mem_Van x
   let φ : V →ₗ[F] ((Fin S.n → F) × (Fin S.n → F)) × S.Van :=
@@ -171,7 +172,7 @@ theorem SpecialLattice.exists_basis_R_eq [Module.Finite F V] {Q : QuadraticForm 
   have hφ : ∀ x, φ x = ((fun k => QuadraticMap.polar Q x (S.v' k),
       fun k => a⁻¹ * QuadraticMap.polar Q x (S.v k)), proj x) := fun x => by
     refine Prod.ext (Prod.ext (funext fun k => ?_) (funext fun k => ?_)) rfl <;>
-      simp [φ, QuadraticMap.polarBilin_apply_apply]
+      simp [φ, QuadraticMap.polarBilin_apply_apply, QuadraticMap.polar_comm Q _ x]
   have hproj : ∀ x, (proj x : V) = x - frame x := fun x => rfl
   have hψφ : ∀ x, ψ (φ x) = x := fun x => by
     rw [hφ, hψ, hproj, hframe]
@@ -289,6 +290,9 @@ theorem SpecialLattice.exists_isAdapted [Module.Finite F V] {Q : QuadraticForm F
     have : b.coord j = QuadraticMap.polarBilin Q (D j) := b.ext fun k => by
       rw [Basis.coord_apply, Basis.repr_self, QuadraticMap.polarBilin_apply_apply, hDb,
         Finsupp.single_apply]
+      by_cases h : k = j
+      · subst h; simp
+      · simp [h, Ne.symm h]
     rw [← Basis.coord_apply, this, QuadraticMap.polarBilin_apply_apply]
   have hzero : ∀ z, (∀ m, QuadraticMap.polar Q z (b m) = 0) → z = 0 := fun z h =>
     D.ext_elem fun m => by
