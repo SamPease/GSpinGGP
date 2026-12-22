@@ -23,53 +23,32 @@ the points `y = centProd (g', s₁, s₂)` with `g'` regular in `G'_x` and `s₁
 `φ(centProd (h', q₁⁻¹ s₁ q₁, q₂⁻¹ s₂ q₂)) dq₁ dq₂` (`txPartialOrbital`, measures `txQuotMeasure`),
 `θ^{G'_x} = thetaF (d.restrictFix x hx)`.
 
-**What is identified, and how.**  This paragraph is prose, not formalized, except where a bullet
-names its Lean proof: the definitions are the formula above, the identification with BP's
-`θ^{G_x}_φ` is the reason for them, and what Lean proves about them is listed under "Main
-definitions and results".  The identification is claimed at read points `y` **regular in `G`**,
-e.g. the read points of a `G`-good neighbourhood `Ω_x` of `diag x`, where `G_y = (G_x)_y` (BP,
-proof of Lemma 11.1.1, pp. 236–237); at other read points `gxThetaRead` is just the formula.
+**Identification with `θ^{G_x}_φ`.**  At a read point `y = centProd (g', s₁, s₂)` that is
+**regular in `G`** (e.g. in a `G`-good neighbourhood `Ω_x` of `diag x`, where `G_y = (G_x)_y`; BP,
+proof of Lemma 11.1.1, pp. 236–237), when `x` is semisimple, neither `W` nor `V` is a hyperbolic
+plane, and `diag x ∈ closure G_ell,reg(F)`, `gxThetaRead φ y` agrees with Beuzart-Plessis'
+`L.thetaGxBP Kx (d.gxFactorMeasure hx hxss) φ y` (`TraceFormula/GxThetaBP.lean`) for a suitable
+presentation `L` (`L.IsMx y`) and a suitable admissible compact subgroup `Kx` (`Kx.IsSpecialVia hx`)
+with `μ = d.gxFactorMeasure hx hxss`: this is proved in `thetaGxBP_eq_gxThetaRead`
+(`TraceFormula/GxThetaLinkEq.lean`; and without the closed-orbit `sorry` `exists_isCompact_conj_mem`
+in `thetaGxBP_eq_gxThetaRead_of_compact_orbit`; the proof takes `L = extendFix L'`,
+`Kx = gxIwasawaKOfFix K'`, while the statement records only `IsMx` and `IsSpecialVia`; for `φ` not
+strongly cuspidal the left side may depend on `Kx`), assembling:
 
-* *Levi and sign.*  As `sᵢ` is elliptic regular in `T_x`, `A_{(T_x)_{sᵢ}} = A_{T_x} = G_m`.  The
-  kernel `K ≅ G_m × G_m` of `centProd` is a split torus mapping isomorphically onto the two `T_x`
-  centres, so `centProd` restricts to `F`-isomorphisms `A_{(G'_x)_{g'}} ≅ A_{G_{x,y}}` and
-  `A_{G'_x} ≅ A_{G_x}`.  Hence `M(y) = centProd (M(g') × T_x × T_x)` and
-  `a_{G_x} − a_{M(y)} = a_{G'_x} − a_{M(g')}`.
-* *Weight.*  The parabolic subgroups of `G_x` containing `M(y)` are the images of
-  `P' × T_x × T_x`.  The isomorphism `(A_{G'_x} ⊆ A_{M(g')}) ≅ (A_{G_x} ⊆ A_{M(y)})` carries the
-  lattice `proj_M^G(H_M(A_M(F)))` of BP §1.6, p. 30 (covolume `1`) of `G'_x` onto that of `G_x`,
-  with determinant `1`; the characters of `M(y)` trivial on `A_{G_x}` are trivial on the two
-  `T_x` factors; and a special maximal compact subgroup `K_{G_x}` of `G_x(F)` in good position
-  for `M(y)` can be taken to contain `centProd (K' × K_T × K_T)`, for `K'`, `K_T` special maximal
-  compact subgroups of `G'_x(F)`, `T_x(F)` (containment suffices for the Iwasawa decomposition;
-  equality can fail for ramified tori).  So `v_{M(y)}(centProd (h', t₁, t₂)) = v_{M(g')}(h')`
-  with constant `1`.
-* *Discriminant.*  `D^{G_x}(y) = D^{G'_x}(g') D^{T_x}(s₁) D^{T_x}(s₂)`, and the factors `D^{±1/2}`
-  cancel between `D^{G_x}(y)^{−1/2}` and `J`.
-* *Centralizer.*  For `y` regular in `G`, `G_y(F) = G_{x,y}(F) = centProd ((G'_x)_{g'}(F) ×
-  (T_x)_{s₁}(F) × (T_x)_{s₂}(F))`, so `G_{x,y}(F)\G_x(F)` is the product of the three quotients.
-  This step is proved (`exists_centProd_eq_of_mem_centG`, `TraceFormula/GxThetaLink.lean`):
-  `G_y(F)` is commutative (`commute_of_mem_centG`) and contains `diag x`, `centProd (g', 1, 1)`
-  and `centProd (1, s₁, s₂)`; an element of `G_y(F)` therefore lies in `G_x(F)` and commutes
-  with each factor, which excludes a twist of `(g', s₁, s₂)` by an element of order `2` of the
-  kernel `K`.
-* *Measures.*  The Haar measure on `G_x(F)` is `gxFactorMeasure`
-  (`TraceFormula/GxFactorMeasure.lean`): the quotient of the product of `Measure.haar` on
-  `G'_x(F)` and `Measure.haar` on both `T_x(F)` factors by `d_c k` on `K(F)` (`kerDc`).  Here
-  `dt` on `T_x(F)` is `Measure.haar`, not BP's measure of §1.6, p. 30.  On the torus
-  `(G'_x)_{g'} × (T_x)_{s₁} × (T_x)_{s₂}`, `d_c t' ⊗ d_c s₁ ⊗ d_c s₂ = d_c t_y ⊗ d_c k` with
-  constant `1`: the splitting of `K(F) → A_{(G'_x)_{g'}}(F) × F^× × F^× → A_{G_{x,y}}(F)` matches
-  the maximal compact subgroups, and the quotients of the torus and of `G_{x,y}` by their split
-  centres are the same compact group.  So `d_c k` cancels, and `ν(G_{x,y})⁻¹ ∫_{G_{x,y}(F)\G_x(F)}`
-  for `gxFactorMeasure / d_c t_y` splits, with constant `1`, as the `G'_x` integral of
-  `θ^{G'_x}` (`thetaF`, with `Measure.haar` on `G'_x(F)` and `d_c t'`) times the two `T_x`
-  integrals over `(T_x)_{sᵢ}(F)\T_x(F)`; each of those is the integral over `T_x(F)/F^×` for
-  `dt / d_c a` (`txQuotMeasure`, `isTxDcQuotient_txQuotMeasure`; `(T_x)_{sᵢ}(F)/F^×` has mass `1`
-  for `d_c sᵢ / d_c a`).
-* *Strong cuspidality.*  If `φ|_{G_x(F)}` is strongly cuspidal, so is `Φ = txPartialOrbital φ s₁ s₂`
-  on `G'_x(F)` (compact support as the similitude norms of `q⁻¹ sᵢ q` are fixed; strong
-  cuspidality by Fubini over the unipotent radicals `U' ≅ U_Q`), so the `K`-independence of
-  `J^{G'_x}_{M(g')}` (BP Lemma 5.2.1(ii), p. 109) applies.
+* *Presentation, centralizer, Levi, sign and weight* (`TraceFormula/GxThetaLink.lean`):
+  `exists_centProd_eq_of_mem_centG`, `isMx_extendFix_thetaPres`,
+  `isSpecialVia_gxIwasawaKOfFix_thetaPres`, `finrank_aMG_extendFix`, `extendFix_latticeMG_eq_map`,
+  `exists_isLevi_extendFix_of_isLevi`, and `vMGx_gxIwasawaKOfFix_centProd`.
+* *Centralizer and orbital quotient measures* (`TraceFormula/GxThetaLinkMeasure.lean`):
+  `map_agxProdEquivOfAMF_measure`, `integral_dcMeasure_centProd_eq`, and
+  `gxOrbQuot_gxFactorMeasure_eq` (with exact constant `1`).
+
+Beuzart-Plessis' `θ^{G_x}_φ` is used for strongly cuspidal `φ`;
+`isGxStronglyCuspidal_indicator_prodFn` (`TraceFormula/GxScuspProdFn.lean`) supplies such `φ` for
+`1_{Ω_x} · prodFn f' f₁ f₂`.
+
+At points that are not read points, or not regular in `G`, `gxThetaRead` is simply the formula
+above.
 
 ## Main definitions and results
 
@@ -90,8 +69,6 @@ namespace GSpinGGP
 namespace GGPData
 
 variable {F : Type} [NontriviallyNormedField F] [LocalField F]
-
-/-! ## Translation of `θ_f` by `A_G(F)` -/
 
 /-! ## Translation of `θ_f` by `A_G(F)` -/
 

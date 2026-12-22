@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.TraceFormula.GxThetaBP
 import GSpinGGP.TraceFormula.GxThetaRead
 import GSpinGGP.TraceFormula.GxParabolic
+import GSpinGGP.GGP.LeviParabolics
 
 /-!
 # Extending a Levi datum of `G'_x` to `G`, and `K_x` from a special compact subgroup of `G'_x`
@@ -37,6 +38,15 @@ in a special maximal compact subgroup (`GxIwasawaK.IsSpecialVia`)
 * `K_x = fixEmbed(K')` (`gxIwasawaKOfFix`) satisfies the Iwasawa decomposition on `G_x(F)` for
   the parabolics of `L.M`; it is admissible in the sense of `GxIwasawaK.IsSpecialVia` by
   construction.
+* When none of `W`, `V`, `W'_x`, `V'_x` is a hyperbolic plane, `a_G` agrees in
+  `a_M = a_{M'}` (`extendFix_aG_eq`), giving `dim a_M^G = dim a_{M'}^{G'_x}`
+  (`finrank_aMG_extendFix`) and an isomorphism `extendFix_aMGEquiv : a_{M'}^{G'_x} ≃ a_M^G`
+  carrying `L'.latticeMG` onto `L.latticeMG` (`extendFix_latticeMG_eq_map`) and
+  `proj_M^G(H_M(centProd (m', t)))` to `proj_{M'}^{G'_x}(H_{M'}(m'))`
+  (`mkQ_HM_centProd_extendFix`). Every parabolic `P' ∈ 𝒫(L'.M)` lifts to some `P ∈ 𝒫(L.M)`
+  (`exists_isLevi_extendFix_of_isLevi`, via `exists_isWtGrading_flagStab_eq_of_isLevi`), so the
+  weights agree: `v^{G_x}_{M ∩ G_x}(centProd (h, t)) = v_{M'}(h)`
+  (`vMGx_gxIwasawaKOfFix_centProd`).
 
 ## Main definitions and results
 
@@ -44,13 +54,17 @@ in a special maximal compact subgroup (`GxIwasawaK.IsSpecialVia`)
 * `GGPData.not_isHypPlane_rangeOrth_fixIsoW`, `GGPData.not_isHypPlane_rangeOrth_fixIsoV`: `W''_x`,
   `V''_x` are not hyperbolic planes when `T_x(F)` has an elliptic regular element.
 * `GGPData.extendFix`: the extended reduced Levi datum.
-* `GGPData.isLevi_gxFlag`, `GGPData.exists_mem_parabolics_map_fixEmbed_le`: the parabolic
-  subgroups of `G` with Levi component `L.M` and those of `G'_x` with Levi component `L'.M`.
+* `GGPData.isLevi_gxFlag`, `GGPData.exists_mem_parabolics_map_fixEmbed_le`,
+  `GGPData.exists_isLevi_extendFix_of_isLevi`: the parabolic subgroups of `G` with Levi component
+  `L.M` and those of `G'_x` with Levi component `L'.M`.
 * `GGPData.exists_centProd_eq_of_mem_centG`: the centralizer of a point of `G_x` regular in `G`.
 * `GGPData.gxIwasawaKOfFix`, `GGPData.isSpecialVia_gxIwasawaKOfFix`: `K_x = fixEmbed(K')`.
 * `GGPData.isMx_extendFix`: `L.M = M(y)` at `y = centProd (g', s₁, s₂)`.
 * `GGPData.isMx_extendFix_thetaPres`, `GGPData.isSpecialVia_gxIwasawaKOfFix_thetaPres`: both, for
   the presentation `thetaPres` chooses at `g'`; `GGPData.exists_isMx_isSpecialVia` packages them.
+* `GGPData.extendFix_AMF_eq_map`, `GGPData.extendFix_aG_eq`, `GGPData.extendFix_aMGEquiv`,
+  `GGPData.finrank_aMG_extendFix`, `GGPData.extendFix_latticeMG_eq_map`,
+  `GGPData.vMGx_gxIwasawaKOfFix_centProd`: comparison of `A_M`, `a_M^G`, `latticeMG`, and `v_M`.
 -/
 
 noncomputable section
@@ -301,6 +315,150 @@ theorem map_mem_wtScalar_extBasis {g : GSpin Q₁} (hg : g ∈ wtScalar Q₁ b w
       rw [polar_eq_two_mul_bform]
       exact mul_eq_zero_of_right _ (bform_map_orthogonal_range j ⊤ _ ⟨v, trivial, rfl⟩ _ hu)]
     simp [ht0]
+
+omit [Fintype ι] in
+/-- **The extended split centre is the image of `wtScalar` under `GSpin.map`**: an element of
+`wtScalar` of `extBasis` fixes `j(V₁)^⊥` pointwise, so it lies in `range (GSpin.map j hj)`
+(`mem_range_map_of_fixes_orth`). -/
+theorem wtScalar_extBasis_eq_map (hQ₂ : IsNondeg Q₂) :
+    wtScalar Q₂ (extBasis j hj b) (Sum.elim wt 0) =
+      (wtScalar Q₁ b wt).map (GSpin.map j hj) := by
+  apply le_antisymm
+  · rintro g ⟨t, ht0, ht⟩
+    have hfix : ∀ u, (∀ w, QuadraticMap.polar Q₂ (j w) u = 0) → specP Q₂ g u = u := by
+      intro u hu
+      have huR : u ∈ rangeOrth j := by
+        refine LinearMap.BilinForm.mem_orthogonal_iff.2 ?_
+        rintro _ ⟨w, rfl⟩
+        have h2 := hu w
+        rw [polar_eq_two_mul_bform] at h2
+        exact (mul_eq_zero.1 h2).resolve_left (two_ne_zero' K)
+      conv_lhs => rw [← (extBasis j hj b).linearCombination_repr u]
+      conv_rhs => rw [← (extBasis j hj b).linearCombination_repr u]
+      rw [Finsupp.linearCombination_apply, Finsupp.sum, map_sum]
+      refine Finset.sum_congr rfl fun k hk => ?_
+      rcases k with i | k
+      · exact absurd (extBasis_repr_orth_inl j hj b huR i) (Finsupp.mem_support_iff.1 hk)
+      · rw [map_smul, ht (Sum.inr k)]
+        simp [ht0]
+    obtain ⟨g', rfl⟩ := mem_range_map_of_fixes_orth hQ₂ j hj hfix
+    refine ⟨g', ⟨t, ht0, fun i => ?_⟩, rfl⟩
+    refine injective_of_isNondeg j hj ?_
+    rw [← specP_map_apply j hj, ← extBasis_inl j hj b i, ht (Sum.inl i), map_smul, extBasis_inl]
+    rfl
+  · rintro _ ⟨g', hg', rfl⟩
+    exact map_mem_wtScalar_extBasis j hj b hg'
+
+omit [Fintype ι] in
+/-- For nonzero weight `w`, the weight-`w` space of `extBasis` is the image of `wtSpan b wt w`. -/
+theorem wtSpan_extBasis_of_ne_zero {w : ℤ} (hw : w ≠ 0) :
+    wtSpan (extBasis j hj b) (Sum.elim wt 0) w = (wtSpan b wt w).map j.toLinearMap := by
+  rw [wtSpan, wtSpan, Submodule.map_span]
+  congr 1
+  ext v
+  simp only [Set.mem_image, Set.mem_ofPred_eq]
+  constructor
+  · rintro ⟨i | k, hi, rfl⟩
+    · exact ⟨b i, ⟨i, hi, rfl⟩, extBasis_inl j hj b i |>.symm⟩
+    · exact absurd hi.symm hw
+  · rintro ⟨_, ⟨i, hi, rfl⟩, rfl⟩
+    exact ⟨Sum.inl i, hi, extBasis_inl j hj b i⟩
+
+omit [Fintype ι] in
+/-- For nonzero weight `w`, the weight-`w` block determinant of `GSpin.map j hj g' * t` on
+`extBasis` (with `t` fixing `j(V₁)` pointwise) equals the weight-`w` block determinant of `g'` on
+`b`. -/
+theorem det_wtBlock_extBasis_mul_eq {g' : GSpin Q₁} (hg' : g' ∈ flagLevi (Q := Q₁) b wt)
+    {t : GSpin Q₂} (ht : ∀ v, specP Q₂ t (j v) = j v) {w : ℤ} (hw : w ≠ 0) :
+    LinearMap.det (wtBlock (extBasis j hj b) (Sum.elim wt 0) w
+        (specP Q₂ (GSpin.map j hj g' * t) : V₂ →ₗ[K] V₂)) =
+      LinearMap.det (wtBlock b wt w (specP Q₁ g' : V₁ →ₗ[K] V₁)) := by
+  classical
+  have : Finite ι := Module.Finite.finite_basis b
+  have : Fintype ι := Fintype.ofFinite ι
+  have hgt : GSpin.map j hj g' * t ∈ flagLevi (Q := Q₂) (extBasis j hj b) (Sum.elim wt 0) :=
+    Subgroup.mul_mem _ (map_mem_flagLevi_extBasis j hj b hg')
+      (mem_flagLevi_extBasis_of_fix j hj b ht)
+  rw [det_wtBlock_eq_det_toSquareBlockProp hgt w, det_wtBlock_eq_det_toSquareBlockProp hg' w]
+  let e : {k : ι ⊕ Fin (finrank K (rangeOrth j)) // Sum.elim wt 0 k = w} ≃ {i : ι // wt i = w} :=
+    { toFun := fun k => match k with
+        | ⟨Sum.inl i, hi⟩ => ⟨i, hi⟩
+        | ⟨Sum.inr _, hi⟩ => absurd hi.symm hw
+      invFun := fun i => ⟨Sum.inl i.val, i.property⟩
+      left_inv := fun k => by
+        rcases k with ⟨i | k, hi⟩
+        · rfl
+        · exact absurd hi.symm hw
+      right_inv := fun ⟨_, _⟩ => rfl }
+  rw [← Matrix.det_reindex_self e]
+  congr 1
+  ext ⟨i₁, hi₁⟩ ⟨i₂, hi₂⟩
+  simp only [Matrix.reindex_apply, Matrix.submatrix_apply, Matrix.toSquareBlockProp,
+    LinearMap.toMatrix_apply, LinearEquiv.coe_toLinearMap, e, Equiv.coe_fn_symm_mk]
+  rw [extBasis_inl, specP_mul_apply, ht, specP_map_apply, extBasis_repr_map_inl]
+
+/-- The flag of `hg.extend` is the image under `j` of the flag of `hg`. -/
+theorem IsWtGrading.extend_flag_sub (hQ₁ : IsNondeg Q₁) (hQ₂ : IsNondeg Q₂)
+    (hg : IsWtGrading Q₁ b wt n) (k : Fin (n + 1)) :
+    ((hg.extend j hj b).flag hQ₂).sub k = ((hg.flag hQ₁).sub k).map j.toLinearMap := by
+  have h1 := IsWtGrading.flag_sub hQ₂ (hg.extend j hj b) k
+  have h2 := IsWtGrading.flag_sub hQ₁ hg k
+  rw [h1, h2, Submodule.map_span]
+  congr 1
+  ext v
+  simp only [Set.mem_image, Set.mem_ofPred_eq]
+  have hk : (k : ℕ) ≤ n := Nat.le_of_lt_succ k.isLt
+  constructor
+  · rintro ⟨i | r, hi, rfl⟩
+    · exact ⟨b i, ⟨i, hi, rfl⟩, (extBasis_inl j hj b i).symm⟩
+    · simp only [Sum.elim_inr, Pi.zero_apply] at hi
+      omega
+  · rintro ⟨_, ⟨i, hi, rfl⟩, rfl⟩
+    exact ⟨Sum.inl i, hi, extBasis_inl j hj b i⟩
+
+/-- `GSpin.map j hj` maps `flagStab (hg.flag hQ₁)` into `flagStab ((hg.extend j hj b).flag hQ₂)`. -/
+theorem map_mem_flagStab_extend (hQ₁ : IsNondeg Q₁) (hQ₂ : IsNondeg Q₂)
+    (hg : IsWtGrading Q₁ b wt n) {g' : GSpin Q₁} (hg' : g' ∈ flagStab (hg.flag hQ₁)) :
+    GSpin.map j hj g' ∈ flagStab ((hg.extend j hj b).flag hQ₂) := by
+  rw [mem_flagStab_iff]
+  intro k v hv
+  rw [hg.extend_flag_sub j hj b hQ₁ hQ₂ k] at hv ⊢
+  obtain ⟨w, hw, rfl⟩ := hv
+  exact ⟨specP Q₁ g' w, flagStab_mapsTo hg' k hw, (specP_map_apply j hj g' w).symm⟩
+
+/-- `GSpin.map j hj` maps `flagUnip (hg.flag hQ₁)` into `flagUnip ((hg.extend j hj b).flag hQ₂)`. -/
+theorem map_mem_flagUnip_extend (hQ₁ : IsNondeg Q₁) (hQ₂ : IsNondeg Q₂)
+    (hg : IsWtGrading Q₁ b wt n) {u' : GSpin Q₁} (hu' : u' ∈ flagUnip (hg.flag hQ₁)) :
+    GSpin.map j hj u' ∈ flagUnip ((hg.extend j hj b).flag hQ₂) := by
+  refine ⟨map_mem_flagStab_extend j hj b hQ₁ hQ₂ hg hu'.1, fun k v hv => ?_, fun v hv => ?_, ?_⟩
+  · rw [hg.extend_flag_sub j hj b hQ₁ hQ₂ k.succ] at hv
+    rw [hg.extend_flag_sub j hj b hQ₁ hQ₂ k.castSucc]
+    obtain ⟨w, hw, rfl⟩ := hv
+    refine ⟨specP Q₁ u' w - w, hu'.2.1 k w hw, ?_⟩
+    simp [specP_map_apply]
+  · obtain ⟨w, r, rfl, hr⟩ := exists_orthogonal_decomp j hj v
+    have hw : w ∈ (bform Q₁).orthogonal (hg.flag hQ₁).top := by
+      intro t ht
+      have hjt : j t ∈ ((hg.extend j hj b).flag hQ₂).top := by
+        change j t ∈ ((hg.extend j hj b).flag hQ₂).sub (Fin.last n)
+        rw [hg.extend_flag_sub j hj b hQ₁ hQ₂ (Fin.last n)]
+        exact ⟨t, ht, rfl⟩
+      have h0 := hv (j t) hjt
+      rw [map_add, bform_isometry, show bform Q₂ (j t) r = 0 from by
+        have hp := hr t
+        rw [polar_eq_two_mul_bform] at hp
+        exact (mul_eq_zero.1 hp).resolve_left (two_ne_zero' K), add_zero] at h0
+      exact h0
+    change specP Q₂ (GSpin.map j hj u') (j w + r) - (j w + r) ∈
+      ((hg.extend j hj b).flag hQ₂).sub (Fin.last n)
+    rw [hg.extend_flag_sub j hj b hQ₁ hQ₂ (Fin.last n)]
+    refine ⟨specP Q₁ u' w - w, hu'.2.2.1 w hw, ?_⟩
+    rw [map_add, specP_map_apply, specP_map_apply_of_orth j hj u' hr]
+    change j (specP Q₁ u' w - w) = j (specP Q₁ u' w) + r - (j w + r)
+    rw [map_sub]
+    abel
+  · have h := hu'.2.2.2.map (CliffordAlgebra.map j)
+    simpa [GSpin.coe_map, map_sub, map_one] using h
 
 end GradingExtend
 
@@ -1029,6 +1187,464 @@ theorem exists_isMx_isSpecialVia
     isSpecialVia_gxIwasawaKOfFix_thetaPres hx hp hxss, map_fixEmbed_le_extendFix_M, rfl⟩
 
 end ReadPres
+
+/-! ## 8. Comparison of `a_M^G`, `latticeMG`, parabolics, and `v_M` for `extendFix` -/
+
+section Weights
+
+variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
+variable {d : GGPData F} {x : ↥(GSpin d.QW)} {hx : IsNondeg (d.QW.comp (fixedSub x).subtype)}
+variable {L' : (d.restrictFix x hx).ReducedLeviDatum}
+  {rW : ¬ IsHypPlane (d.QW.comp
+    (wtSpan (d.extBW hx L'.toFlagLeviDatum) (Sum.elim L'.wtW 0) 0).subtype)}
+  {rV : ¬ IsHypPlane (d.QV.comp
+    (wtSpan (d.extBV hx L'.toFlagLeviDatum) (Sum.elim L'.wtV 0) 0).subtype)}
+
+/-- **`A_M(F) = fixEmbed(A_{M'}(F))`** for the extended Levi datum (`wtScalar_extBasis_eq_map`). -/
+theorem extendFix_AMF_eq_map :
+    (d.extendFix hx L'.toFlagLeviDatum rW rV).AMF = L'.AMF.map (d.fixEmbed hx) := by
+  apply le_antisymm
+  · intro a ha
+    rw [ReducedLeviDatum.mem_AMF_iff] at ha
+    have hW : d.fst a ∈ wtScalar d.QW (extBasis (d.fixIsoW x) (d.restrictFix x hx).nondeg L'.bW)
+        (Sum.elim L'.wtW 0) := ha.1
+    have hV : d.snd a ∈ wtScalar d.QV (extBasis (d.fixIsoV hx) (d.restrictFix x hx).nondeg_QV L'.bV)
+        (Sum.elim L'.wtV 0) := ha.2
+    rw [wtScalar_extBasis_eq_map _ _ _ d.nondeg] at hW
+    rw [wtScalar_extBasis_eq_map _ _ _ d.nondeg_QV] at hV
+    obtain ⟨aW, haW, hfaW⟩ := hW
+    obtain ⟨aV, haV, hfaV⟩ := hV
+    refine ⟨(d.restrictFix x hx).pair (aW, aV),
+      (ReducedLeviDatum.mem_AMF_iff _).2 ⟨by rw [fst_pair]; exact haW, by rw [snd_pair]; exact haV⟩,
+      ?_⟩
+    exact d.G_ext (by rw [fst_fixEmbed, fst_pair, hfaW]) (by rw [snd_fixEmbed, snd_pair, hfaV])
+  · rintro _ ⟨a', ha', rfl⟩
+    exact fixEmbed_mem_AMF_extendFix ha'
+
+/-- **`a_G` agrees in `a_M = a_{M'}`** when none of `W`, `V`, `W'_x`, `V'_x` is a hyperbolic
+plane (`mem_aG_iff`). -/
+theorem extendFix_aG_eq (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
+    (hW' : ¬ IsHypPlane (d.restrictFix x hx).QW) (hV' : ¬ IsHypPlane (d.restrictFix x hx).QV) :
+    (d.extendFix hx L'.toFlagLeviDatum rW rV).aG = L'.aG := by
+  ext H
+  refine Iff.trans (ReducedLeviDatum.mem_aG_iff _) (Iff.trans ?_ (L'.mem_aG_iff (H := H)).symm)
+  refine forall_congr' fun c => ?_
+  have hc : (d.extendFix hx L'.toFlagLeviDatum rW rV).IsCentralCoord c ↔ L'.IsCentralCoord c := by
+    rcases c with (i | _) | (i | _)
+    · exact iff_of_false hW hW'
+    · exact Iff.rfl
+    · exact iff_of_false hV hV'
+    · exact Iff.rfl
+  rw [hc]
+
+/-- The canonical identification `L'.aMG ≃L[ℝ] (d.extendFix hx L' rW rV).aMG` induced by
+`L.aG = L'.aG`. -/
+def extendFix_aMGEquiv (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
+    (hW' : ¬ IsHypPlane (d.restrictFix x hx).QW) (hV' : ¬ IsHypPlane (d.restrictFix x hx).QV) :
+    L'.aMG ≃L[ℝ] (d.extendFix hx L'.toFlagLeviDatum rW rV).aMG :=
+  (Submodule.quotEquivOfEq L'.aG (d.extendFix hx L'.toFlagLeviDatum rW rV).aG
+    (extendFix_aG_eq (rW := rW) (rV := rV) hW hV hW' hV').symm).toContinuousLinearEquiv
+
+theorem extendFix_aMGEquiv_mkQ (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
+    (hW' : ¬ IsHypPlane (d.restrictFix x hx).QW) (hV' : ¬ IsHypPlane (d.restrictFix x hx).QV)
+    (H : L'.aM) :
+    extendFix_aMGEquiv (rW := rW) (rV := rV) hW hV hW' hV' (L'.aG.mkQ H) =
+      (d.extendFix hx L'.toFlagLeviDatum rW rV).aG.mkQ H := rfl
+
+/-- **`dim a_M^G = dim a_{M'}^{G'_x}`** (`extendFix_aMGEquiv`). -/
+theorem finrank_aMG_extendFix (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
+    (hW' : ¬ IsHypPlane (d.restrictFix x hx).QW) (hV' : ¬ IsHypPlane (d.restrictFix x hx).QV) :
+    finrank ℝ (d.extendFix hx L'.toFlagLeviDatum rW rV).aMG = finrank ℝ L'.aMG :=
+  (extendFix_aMGEquiv (rW := rW) (rV := rV) hW hV hW' hV').toLinearEquiv.finrank_eq.symm
+
+/-- The `W`-side `GL` coordinates of `H_M` on `centProd (m', t)` match those of `H_{M'}(m')`. -/
+theorem HM_centProd_extendFix_inl_inl (m' : ↥L'.M) (t : ↥(d.torusOf x) × ↥(d.torusOf x))
+    (i : Fin L'.FW.len) :
+    (d.extendFix hx L'.toFlagLeviDatum rW rV).HM
+        ⟨d.centProd hx (m', t), centProd_mem_extendFix_M m'.property t⟩ (Sum.inl (Sum.inl i)) =
+      L'.HM m' (Sum.inl (Sum.inl i)) := by
+  set L := d.extendFix hx L'.toFlagLeviDatum rW rV
+  change Real.log ‖((wtDet (Q := d.QW) L.bW L.wtW ((i : ℤ) + 1)
+      ⟨d.fst (d.centProd hx (m', t)), (centProd_mem_extendFix_M m'.property t).1⟩ : Fˣ) : F)‖ =
+    Real.log ‖((wtDet (Q := (d.restrictFix x hx).QW) L'.bW L'.wtW ((i : ℤ) + 1)
+      ⟨(d.restrictFix x hx).fst m', m'.property.1⟩ : Fˣ) : F)‖
+  rw [wtDet_apply, wtDet_apply]
+  congr 2
+  change LinearMap.det (wtBlock (extBasis (d.fixIsoW x) (d.restrictFix x hx).nondeg L'.bW)
+      (Sum.elim L'.wtW 0) ((i : ℤ) + 1)
+      (specP d.QW (d.fst (d.centProd hx (m', t))) : (Fin d.m → F) →ₗ[F] (Fin d.m → F))) = _
+  rw [fst_centProd]
+  exact det_wtBlock_extBasis_mul_eq (d.fixIsoW x) (d.restrictFix x hx).nondeg L'.bW
+    m'.property.1 (fun v => t.1.property.2 _ (d.fixIsoW_mem x v)) (by omega)
+
+/-- The `V`-side `GL` coordinates of `H_M` on `centProd (m', t)` match those of `H_{M'}(m')`. -/
+theorem HM_centProd_extendFix_inr_inl (m' : ↥L'.M) (t : ↥(d.torusOf x) × ↥(d.torusOf x))
+    (i : Fin L'.FV.len) :
+    (d.extendFix hx L'.toFlagLeviDatum rW rV).HM
+        ⟨d.centProd hx (m', t), centProd_mem_extendFix_M m'.property t⟩ (Sum.inr (Sum.inl i)) =
+      L'.HM m' (Sum.inr (Sum.inl i)) := by
+  set L := d.extendFix hx L'.toFlagLeviDatum rW rV
+  change Real.log ‖((wtDet (Q := d.QV) L.bV L.wtV ((i : ℤ) + 1)
+      ⟨d.snd (d.centProd hx (m', t)), (centProd_mem_extendFix_M m'.property t).2⟩ : Fˣ) : F)‖ =
+    Real.log ‖((wtDet (Q := (d.restrictFix x hx).QV) L'.bV L'.wtV ((i : ℤ) + 1)
+      ⟨(d.restrictFix x hx).snd m', m'.property.2⟩ : Fˣ) : F)‖
+  rw [wtDet_apply, wtDet_apply]
+  congr 2
+  change LinearMap.det (wtBlock (extBasis (d.fixIsoV hx) (d.restrictFix x hx).nondeg_QV L'.bV)
+      (Sum.elim L'.wtV 0) ((i : ℤ) + 1)
+      (specP d.QV (d.snd (d.centProd hx (m', t))) : d.V →ₗ[F] d.V)) = _
+  rw [snd_centProd]
+  refine det_wtBlock_extBasis_mul_eq (d.fixIsoV hx) (d.restrictFix x hx).nondeg_QV L'.bV
+    m'.property.2 (fun v => ?_) (by omega)
+  rw [fixIsoV_apply, specP_incl_apply, t.2.property.2 _ (d.fixIsoW_mem x v.1)]
+
+/-- **`proj_M^G(H_M(centProd (m', t))) = proj_{M'}^{G'_x}(H_{M'}(m'))`** in `a_M^G ≃ a_{M'}^{G'_x}`:
+the `GL` coordinates agree (`HM_centProd_extendFix_inl_inl`, `HM_centProd_extendFix_inr_inl`) and
+the two `GSpin` coordinates lie in `a_G`. -/
+theorem mkQ_HM_centProd_extendFix (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
+    (hW' : ¬ IsHypPlane (d.restrictFix x hx).QW) (hV' : ¬ IsHypPlane (d.restrictFix x hx).QV)
+    (m' : ↥L'.M) (t : ↥(d.torusOf x) × ↥(d.torusOf x)) :
+    (d.extendFix hx L'.toFlagLeviDatum rW rV).aG.mkQ
+        ((d.extendFix hx L'.toFlagLeviDatum rW rV).HM
+          ⟨d.centProd hx (m', t), centProd_mem_extendFix_M m'.property t⟩) =
+      extendFix_aMGEquiv (rW := rW) (rV := rV) hW hV hW' hV' (L'.aG.mkQ (L'.HM m')) := by
+  set L := d.extendFix hx L'.toFlagLeviDatum rW rV
+  rw [extendFix_aMGEquiv_mkQ]
+  refine (Submodule.Quotient.eq L.aG).2 ((L.mem_aG_iff (H := _)).2 fun c hc => ?_)
+  change L.HM ⟨d.centProd hx (m', t), centProd_mem_extendFix_M m'.property t⟩ c - L'.HM m' c = 0
+  rw [sub_eq_zero]
+  rcases c with (i | _) | (i | _)
+  · exact HM_centProd_extendFix_inl_inl m' t i
+  · exact absurd trivial hc
+  · exact HM_centProd_extendFix_inr_inl m' t i
+  · exact absurd trivial hc
+
+/-- **The lattice `proj_M^G(H_M(A_M(F)))` of `extendFix` is the image of `L'.latticeMG`** under
+`extendFix_aMGEquiv` (`extendFix_AMF_eq_map`, `mkQ_HM_centProd_extendFix`). -/
+theorem extendFix_latticeMG_eq_map (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
+    (hW' : ¬ IsHypPlane (d.restrictFix x hx).QW) (hV' : ¬ IsHypPlane (d.restrictFix x hx).QV) :
+    (d.extendFix hx L'.toFlagLeviDatum rW rV).latticeMG =
+      L'.latticeMG.map (extendFix_aMGEquiv (rW := rW) (rV := rV) hW hV hW' hV' :
+        L'.aMG →+ (d.extendFix hx L'.toFlagLeviDatum rW rV).aMG) := by
+  set L := d.extendFix hx L'.toFlagLeviDatum rW rV
+  set e := extendFix_aMGEquiv (rW := rW) (rV := rV) hW hV hW' hV'
+  rw [ReducedLeviDatum.latticeMG, ReducedLeviDatum.latticeMG, AddMonoidHom.map_closure]
+  congr 1
+  ext v
+  constructor
+  · rintro ⟨⟨m, hmA⟩, rfl⟩
+    have hmA' : (m : ↥d.G) ∈ L'.AMF.map (d.fixEmbed hx) :=
+      (extendFix_AMF_eq_map (rW := rW) (rV := rV)) ▸ hmA
+    obtain ⟨a', ha', haeq⟩ := hmA'
+    refine ⟨L'.aG.mkQ (L'.HM ⟨a', L'.AMF_le_M ha'⟩), ⟨⟨⟨a', L'.AMF_le_M ha'⟩, ha'⟩, rfl⟩, ?_⟩
+    have hm_eq : m = ⟨d.centProd hx (a', 1), centProd_mem_extendFix_M (L'.AMF_le_M ha') 1⟩ :=
+      Subtype.ext (by rw [← haeq, fixEmbed_eq_centProd])
+    change e (L'.aG.mkQ (L'.HM ⟨a', L'.AMF_le_M ha'⟩)) = L.aG.mkQ (L.HM m)
+    rw [hm_eq]
+    exact (mkQ_HM_centProd_extendFix (rW := rW) (rV := rV) hW hV hW' hV'
+      ⟨a', L'.AMF_le_M ha'⟩ 1).symm
+  · rintro ⟨_, ⟨⟨m', hm'⟩, rfl⟩, rfl⟩
+    refine ⟨⟨⟨d.centProd hx (m', 1), centProd_mem_extendFix_M m'.property 1⟩, ?_⟩, ?_⟩
+    · change d.centProd hx (m', 1) ∈ L.AMF
+      rw [← fixEmbed_eq_centProd]
+      exact fixEmbed_mem_AMF_extendFix hm'
+    · exact mkQ_HM_centProd_extendFix (rW := rW) (rV := rV) hW hV hW' hV' m' 1
+
+/-- **Lifting a parabolic subgroup of `G'_x` with Levi `L'.M` to one of `G` with Levi `L.M`**:
+given `(FW', FV')` with `d'.IsLevi FW' FV' L'.M`, classify `FW'` and `FV'` via
+`exists_isWtGrading_flagStab_eq_of_isLevi` (refining any residual hyperbolic plane) and extend the
+resulting gradings by weight `0` via `IsWtGrading.extend`. -/
+theorem exists_isLevi_extendFix_of_isLevi {FW' : IsotropicFlag (d.restrictFix x hx).QW}
+    {FV' : IsotropicFlag (d.restrictFix x hx).QV}
+    (hL' : (d.restrictFix x hx).IsLevi FW' FV' L'.M) :
+    ∃ (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV),
+      d.IsLevi FW FV (d.extendFix hx L'.toFlagLeviDatum rW rV).M ∧
+      ((d.restrictFix x hx).whittB FW' FV').map (d.fixEmbed hx) ≤ d.whittB FW FV ∧
+      ((d.restrictFix x hx).whittU FW' FV').map (d.fixEmbed hx) ≤ d.whittU FW FV := by
+  let d' := d.restrictFix x hx
+  let L := d.extendFix hx L'.toFlagLeviDatum rW rV
+  have hτ : ∃ τ : F, τ ≠ 0 ∧ Function.Injective (fun k : ℤ => τ ^ k) := by
+    obtain ⟨τ, hτ0, hτ1⟩ := NormedField.exists_norm_lt_one F
+    refine ⟨τ, norm_pos_iff.1 hτ0, fun k₁ k₂ hk => ?_⟩
+    dsimp only at hk
+    have hnorm : ‖τ‖ ^ k₁ = ‖τ‖ ^ k₂ := by rw [← norm_zpow, ← norm_zpow, hk]
+    exact (zpow_right_strictAnti₀ hτ0 hτ1).injective hnorm
+  -- Extract factorwise `hle` and `hmul` on `W'_x` and `V'_x`.
+  have hleW : flagLevi (Q := d'.QW) L'.bW L'.wtW ≤ flagStab FW' := fun m hm => by
+    have hmM : d'.pair (m, 1) ∈ L'.M :=
+      ⟨show d'.fst (d'.pair (m, 1)) ∈ flagLevi (Q := d'.QW) L'.bW L'.wtW by
+          rw [fst_pair]; exact hm,
+       show d'.snd (d'.pair (m, 1)) ∈ flagLevi (Q := d'.QV) L'.bV L'.wtV by
+          rw [snd_pair]; exact (flagLevi L'.bV L'.wtV).one_mem⟩
+    have h1 : d'.fst (d'.pair (m, 1)) ∈ flagStab FW' := (hL'.le hmM).1
+    rw [fst_pair] at h1
+    exact h1
+  have hmulW : ∀ p ∈ flagStab FW', ∃ m ∈ flagLevi (Q := d'.QW) L'.bW L'.wtW,
+      ∃ u ∈ flagUnip FW', p = m * u := fun p hp => by
+    have hpB : d'.pair (p, 1) ∈ d'.whittB FW' FV' :=
+      ⟨show d'.fst (d'.pair (p, 1)) ∈ flagStab FW' by rw [fst_pair]; exact hp,
+       show d'.snd (d'.pair (p, 1)) ∈ flagStab FV' by
+          rw [snd_pair]; exact (flagStab FV').one_mem⟩
+    obtain ⟨m, hm, u, hu, hmu⟩ := hL'.exists_mul hpB
+    have h1 := congrArg d'.fst hmu
+    rw [fst_pair, map_mul] at h1
+    exact ⟨d'.fst m, hm.1, d'.fst u, hu.1, h1⟩
+  have hleV : flagLevi (Q := d'.QV) L'.bV L'.wtV ≤ flagStab FV' := fun m hm => by
+    have hmM : d'.pair (1, m) ∈ L'.M :=
+      ⟨show d'.fst (d'.pair (1, m)) ∈ flagLevi (Q := d'.QW) L'.bW L'.wtW by
+          rw [fst_pair]; exact (flagLevi L'.bW L'.wtW).one_mem,
+       show d'.snd (d'.pair (1, m)) ∈ flagLevi (Q := d'.QV) L'.bV L'.wtV by
+          rw [snd_pair]; exact hm⟩
+    have h1 : d'.snd (d'.pair (1, m)) ∈ flagStab FV' := (hL'.le hmM).2
+    rw [snd_pair] at h1
+    exact h1
+  have hmulV : ∀ p ∈ flagStab FV', ∃ m ∈ flagLevi (Q := d'.QV) L'.bV L'.wtV,
+      ∃ u ∈ flagUnip FV', p = m * u := fun p hp => by
+    have hpB : d'.pair (1, p) ∈ d'.whittB FW' FV' :=
+      ⟨show d'.fst (d'.pair (1, p)) ∈ flagStab FW' by
+          rw [fst_pair]; exact (flagStab FW').one_mem,
+       show d'.snd (d'.pair (1, p)) ∈ flagStab FV' by rw [snd_pair]; exact hp⟩
+    obtain ⟨m, hm, u, hu, hmu⟩ := hL'.exists_mul hpB
+    have h1 := congrArg d'.snd hmu
+    rw [snd_pair, map_mul] at h1
+    exact ⟨d'.snd m, hm.2, d'.snd u, hu.2, h1⟩
+  obtain ⟨wtW', hgW', hW1, hW2, hW0, hWstab, hWunip⟩ :=
+    exists_isWtGrading_flagStab_eq_of_isLevi d'.nondeg L'.hsW L'.reducedW hτ FW' hleW hmulW
+  obtain ⟨wtV', hgV', hV1, hV2, hV0, hVstab, hVunip⟩ :=
+    exists_isWtGrading_flagStab_eq_of_isLevi d'.nondeg_QV L'.hsV L'.reducedV hτ FV' hleV hmulV
+  have hgW := hgW'.extend (d.fixIsoW x) d'.nondeg L'.bW
+  have hgV := hgV'.extend (d.fixIsoV hx) d'.nondeg_QV L'.bV
+  let FW := hgW.flag d.nondeg
+  let FV := hgV.flag d.nondeg_QV
+  -- The extended grading has the same weight spaces as `L`, hence the same Levi subgroup `L.M`.
+  let Ltilde : d.FlagLeviDatum :=
+    { FW := FW
+      FV := FV
+      ιW := _
+      ιV := _
+      bW := d.extBW hx L'.toFlagLeviDatum
+      wtW := Sum.elim wtW' 0
+      bV := d.extBV hx L'.toFlagLeviDatum
+      wtV := Sum.elim wtV' 0
+      hsW := hgW.isFlagSplitting_flag d.nondeg
+      hsV := hgV.isFlagSplitting_flag d.nondeg_QV }
+  have hM_eq : Ltilde.M = L.M := by
+    have hspan : ∀ {V₁ V₂ : Type _} [AddCommGroup V₁] [Module F V₁] [FiniteDimensional F V₁]
+        [AddCommGroup V₂] [Module F V₂] [FiniteDimensional F V₂]
+        {Q₁ : QuadraticForm F V₁} {Q₂ : QuadraticForm F V₂}
+        (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁) {ι : Type _} [Fintype ι] (b : Basis ι F V₁)
+        {wt₁ wt₂ : ι → ℤ}
+        (h12 : ∀ u, ∃ u', wtSpan b wt₁ u = wtSpan b wt₂ u')
+        (h21 : ∀ u', ∃ u, wtSpan b wt₂ u' = wtSpan b wt₁ u)
+        (h00 : wtSpan b wt₂ 0 = wtSpan b wt₁ 0),
+        flagLevi (Q := Q₂) (extBasis j hj b) (Sum.elim wt₂ 0) =
+          flagLevi (Q := Q₂) (extBasis j hj b) (Sum.elim wt₁ 0) := by
+      intro V₁ V₂ _ _ _ _ _ _ Q₁ Q₂ j hj ι _ b wt₁ wt₂ h12 h21 h00
+      have h0ext : wtSpan (extBasis j hj b) (Sum.elim wt₂ 0) 0 =
+          wtSpan (extBasis j hj b) (Sum.elim wt₁ 0) 0 := by
+        rw [wtSpan_extBasis_zero, wtSpan_extBasis_zero, h00]
+      refine flagLevi_eq_of_wtSpan_eq (fun u => ?_) (fun u' => ?_)
+      · by_cases hu : u = 0
+        · exact ⟨0, hu ▸ h0ext.symm⟩
+        · obtain ⟨u', hu'⟩ := h12 u
+          by_cases hu'0 : u' = 0
+          · -- `wtSpan b wt₁ u = wtSpan b wt₂ 0 = wtSpan b wt₁ 0`; disjointness forces `⊥`
+            have hbot : wtSpan b wt₁ u = ⊥ :=
+              (disjoint_wtSpan hu).eq_bot_of_le (by rw [hu', hu'0, h00])
+            -- Both weight spaces vanish; match with a weight `N` exceeding `max |wt₂|`.
+            let N : ℤ := (Finset.univ.sup fun i => (wt₂ i).natAbs : ℕ) + 1
+            refine ⟨N, ?_⟩
+            rw [wtSpan_extBasis_of_ne_zero _ _ _ hu, hbot, Submodule.map_bot,
+              wtSpan_extBasis_of_ne_zero _ _ _ (by omega)]
+            have hN : wtSpan b wt₂ N = ⊥ := by
+              rw [wtSpan, Submodule.span_eq_bot]
+              rintro _ ⟨i, hi, rfl⟩
+              have hle : (wt₂ i).natAbs ≤ Finset.univ.sup fun k => (wt₂ k).natAbs :=
+                Finset.le_sup (f := fun k => (wt₂ k).natAbs) (Finset.mem_univ i)
+              simp only [Set.mem_ofPred_eq] at hi
+              omega
+            rw [hN, Submodule.map_bot]
+          · exact ⟨u', by rw [wtSpan_extBasis_of_ne_zero _ _ _ hu,
+              wtSpan_extBasis_of_ne_zero _ _ _ hu'0, hu']⟩
+      · by_cases hu' : u' = 0
+        · exact ⟨0, hu' ▸ h0ext⟩
+        · obtain ⟨u, hu⟩ := h21 u'
+          by_cases hu0 : u = 0
+          · have hbot : wtSpan b wt₂ u' = ⊥ :=
+              (disjoint_wtSpan hu').eq_bot_of_le (by rw [hu, hu0, ← h00])
+            let N : ℤ := (Finset.univ.sup fun i => (wt₁ i).natAbs : ℕ) + 1
+            refine ⟨N, ?_⟩
+            rw [wtSpan_extBasis_of_ne_zero _ _ _ hu', hbot, Submodule.map_bot,
+              wtSpan_extBasis_of_ne_zero _ _ _ (by omega)]
+            have hN : wtSpan b wt₁ N = ⊥ := by
+              rw [wtSpan, Submodule.span_eq_bot]
+              rintro _ ⟨i, hi, rfl⟩
+              have hle : (wt₁ i).natAbs ≤ Finset.univ.sup fun k => (wt₁ k).natAbs :=
+                Finset.le_sup (f := fun k => (wt₁ k).natAbs) (Finset.mem_univ i)
+              simp only [Set.mem_ofPred_eq] at hi
+              omega
+            rw [hN, Submodule.map_bot]
+          · exact ⟨u, by rw [wtSpan_extBasis_of_ne_zero _ _ _ hu',
+              wtSpan_extBasis_of_ne_zero _ _ _ hu0, hu]⟩
+    change d.flagLeviG _ _ _ _ = d.flagLeviG _ _ _ _
+    unfold GGPData.flagLeviG
+    rw [hspan (d.fixIsoW x) d'.nondeg L'.bW hW1 hW2 hW0,
+      hspan (d.fixIsoV hx) d'.nondeg_QV L'.bV hV1 hV2 hV0]
+    rfl
+  refine ⟨FW, FV, hM_eq ▸ Ltilde.isLevi, ?_, ?_⟩
+  · rintro _ ⟨g', hg', rfl⟩
+    refine ⟨?_, ?_⟩
+    · change d.fst (d.fixEmbed hx g') ∈ flagStab FW
+      rw [fst_fixEmbed]
+      exact map_mem_flagStab_extend (d.fixIsoW x) d'.nondeg L'.bW d'.nondeg d.nondeg hgW'
+        (hWstab.symm ▸ hg'.1)
+    · change d.snd (d.fixEmbed hx g') ∈ flagStab FV
+      rw [snd_fixEmbed]
+      exact map_mem_flagStab_extend (d.fixIsoV hx) d'.nondeg_QV L'.bV d'.nondeg_QV d.nondeg_QV hgV'
+        (hVstab.symm ▸ hg'.2)
+  · rintro _ ⟨u', hu', rfl⟩
+    refine ⟨?_, ?_⟩
+    · change d.fst (d.fixEmbed hx u') ∈ flagUnip FW
+      rw [fst_fixEmbed]
+      exact map_mem_flagUnip_extend (d.fixIsoW x) d'.nondeg L'.bW d'.nondeg d.nondeg hgW'
+        (hWunip.symm ▸ hu'.1)
+    · change d.snd (d.fixEmbed hx u') ∈ flagUnip FV
+      rw [snd_fixEmbed]
+      exact map_mem_flagUnip_extend (d.fixIsoV hx) d'.nondeg_QV L'.bV d'.nondeg_QV d.nondeg_QV hgV'
+        (hVunip.symm ▸ hu'.2)
+
+/-- `H_{P ∩ G_x}(m u k) = H_M(m)` for any flags `(FW, FV)` defining `P ∈ 𝒫(L.M)`. -/
+theorem hParGx_mul_of_flags {L : d.ReducedLeviDatum} (Kx : d.GxIwasawaK x L.M)
+    (P : ↥(d.parabolics L.M)) {FW : IsotropicFlag d.QW} {FV : IsotropicFlag d.QV}
+    (hP : (P : Subgroup ↥d.G) = d.whittB FW FV) (hL : d.IsLevi FW FV L.M)
+    (m : ↥L.M) {u k : ↥d.G} (hu : u ∈ d.whittU FW FV) (hk : k ∈ Kx.K) :
+    L.hParGx Kx P ((m : ↥d.G) * u * k) = L.HM m := by
+  have hB : d.whittB P.property.choose P.property.choose_spec.choose = d.whittB FW FV :=
+    P.property.choose_spec.choose_spec.1.symm.trans hP
+  have hmu : (m : ↥d.G) * u ∈ d.whittB FW FV :=
+    (d.whittB FW FV).mul_mem (hL.le m.property) (d.whittU_le_whittB FW FV hu)
+  have hmu0 : (m : ↥d.G) * u ∈ d.whittB P.property.choose P.property.choose_spec.choose := hB ▸ hmu
+  rw [show (m : ↥d.G) * u * k =
+      ((⟨(m : ↥d.G) * u, hmu0⟩ :
+        ↥(d.whittB P.property.choose P.property.choose_spec.choose)) : ↥d.G) * k
+      from rfl,
+    L.hParGx_mul Kx P ⟨(m : ↥d.G) * u, hmu0⟩ hk,
+    L.HM_proj_congr P.property.choose_spec.choose_spec.2 hL hB ((m : ↥d.G) * u) hmu0,
+    hL.proj_mul m hu]
+
+/-- **Comparison of weights `v^{G_x}_{M ∩ G_x}(centProd (h, t)) = v_{M'}(h)`**: the points
+`proj_M^G(H_{P ∩ G_x}(centProd (h, t)))` for `P ∈ 𝒫(L.M)` are carried onto the points
+`proj_{M'}^{G'_x}(H_{P'}(h))` for `P' ∈ 𝒫(L'.M)` by `extendFix_aMGEquiv` (`isLevi_gxFlag` for
+`⊆`, `exists_isLevi_extendFix_of_isLevi` for `⊇`), which also carries `L'.latticeMG` onto
+`L.latticeMG` (`extendFix_latticeMG_eq_map`); `Measure.hullVolume_map` concludes. -/
+theorem vMGx_gxIwasawaKOfFix_centProd (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
+    (hW' : ¬ IsHypPlane (d.restrictFix x hx).QW) (hV' : ¬ IsHypPlane (d.restrictFix x hx).QV)
+    (K' : (d.restrictFix x hx).IwasawaK L'.toFlagLeviDatum)
+    (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+    (h : ↥(d.restrictFix x hx).G) (t : ↥(d.torusOf x) × ↥(d.torusOf x)) :
+    (d.extendFix hx L'.toFlagLeviDatum rW rV).vMGx
+        (gxIwasawaKOfFix (rW := rW) (rV := rV) K' hxss) (d.centProd hx (h, t)) =
+      L'.vM K' h := by
+  let d' := d.restrictFix x hx
+  let L := d.extendFix hx L'.toFlagLeviDatum rW rV
+  let Kx := gxIwasawaKOfFix (rW := rW) (rV := rV) K' hxss
+  let e := extendFix_aMGEquiv (rW := rW) (rV := rV) hW hV hW' hV'
+  -- Step 1: lifting an Iwasawa decomposition `h = m' u' k'` in `G'_x` to `centProd (h, t)`.
+  have hsplit : ∀ (m' u' k' : ↥d'.G), h = m' * u' * k' →
+      d.centProd hx (h, t) =
+        d.centProd hx (m', t) * d.fixEmbed hx u' * d.fixEmbed hx k' := fun m' u' k' he => by
+    rw [he, centProd_apply, centProd_apply, map_mul, map_mul, mul_assoc, mul_assoc]
+    have hc1 := (d.commute_fixEmbed_pair_incl hx u' t.1.property t.2.property).eq
+    have hc2 := (d.commute_fixEmbed_pair_incl hx k' t.1.property t.2.property).eq
+    calc d.fixEmbed hx m' * (d.fixEmbed hx u' *
+          (d.fixEmbed hx k' * d.pair ((t.1 : ↥(GSpin d.QW)), d.incl (t.2 : ↥(GSpin d.QW)))))
+        = d.fixEmbed hx m' * (d.fixEmbed hx u' *
+          (d.pair ((t.1 : ↥(GSpin d.QW)), d.incl (t.2 : ↥(GSpin d.QW))) * d.fixEmbed hx k')) := by
+          rw [hc2]
+      _ = d.fixEmbed hx m' *
+          ((d.fixEmbed hx u' * d.pair ((t.1 : ↥(GSpin d.QW)), d.incl (t.2 : ↥(GSpin d.QW)))) *
+            d.fixEmbed hx k') := by rw [mul_assoc]
+      _ = d.fixEmbed hx m' *
+          ((d.pair ((t.1 : ↥(GSpin d.QW)), d.incl (t.2 : ↥(GSpin d.QW))) * d.fixEmbed hx u') *
+            d.fixEmbed hx k') := by rw [hc1]
+      _ = _ := by simp only [mul_assoc]
+  -- Step 2: `extendFix_aMGEquiv` carries the `H_{P'}(h)` set onto the `H_{P ∩ G_x}` set.
+  have hS :
+      (Set.range fun P : ↥(d.parabolics L.M) =>
+          L.aG.mkQ (L.hParGx Kx P (d.centProd hx (h, t)))) =
+        e '' Set.range fun P' : ↥(d'.parabolics L'.M) => L'.aG.mkQ (L'.hPar K' P' h) := by
+    ext v
+    constructor
+    · -- Direction `⊆`: intersect `P ∈ 𝒫(L.M)` with `G'_x` (`isLevi_gxFlag`).
+      rintro ⟨P, rfl⟩
+      set FW := P.property.choose
+      set FV := P.property.choose_spec.choose
+      have hPeq : (P : Subgroup ↥d.G) = d.whittB FW FV := P.property.choose_spec.choose_spec.1
+      have hL : d.IsLevi FW FV L.M := P.property.choose_spec.choose_spec.2
+      have hL' : d'.IsLevi (d.gxFlagW' hx FW) (d.gxFlagV' hx FV) L'.M := isLevi_gxFlag hxss hL
+      have hP' : d'.whittB (d.gxFlagW' hx FW) (d.gxFlagV' hx FV) ∈ d'.parabolics L'.M :=
+        ⟨_, _, rfl, hL'⟩
+      obtain ⟨p', hp', k', hk', hh⟩ := K'.mul_eq _ hP' h
+      obtain ⟨m', hm', u', hu', hp'eq⟩ := hL'.exists_mul hp'
+      have hheq : h = m' * u' * k' := by rw [hh, hp'eq]
+      have hu : d.fixEmbed hx u' ∈ d.whittU FW FV := by
+        rw [fixEmbed_eq_centProd]
+        exact (centProd_one_mem_whittU_iff hxss (hL.le diag_mem_extendFix_M) u').2 hu'
+      have hk : d.fixEmbed hx k' ∈ Kx.K := ⟨k', hk', rfl⟩
+      have hvalL : L.hParGx Kx P (d.centProd hx (h, t)) =
+          L.HM ⟨d.centProd hx (m', t), centProd_mem_extendFix_M hm' t⟩ := by
+        rw [hsplit m' u' k' hheq]
+        exact hParGx_mul_of_flags Kx P hPeq hL
+          ⟨d.centProd hx (m', t), centProd_mem_extendFix_M hm' t⟩ hu hk
+      have hvalL' : L'.hPar K' ⟨_, hP'⟩ h = L'.HM ⟨m', hm'⟩ := by
+        rw [L'.hPar_eq K' ⟨_, hP'⟩ rfl hL', hheq]
+        exact L'.hP_mul hL' K'.isCompact _ ⟨m', hm'⟩ hu' hk'
+      refine ⟨L'.aG.mkQ (L'.hPar K' ⟨_, hP'⟩ h), ⟨⟨_, hP'⟩, rfl⟩, ?_⟩
+      dsimp only
+      rw [hvalL, hvalL']
+      exact (mkQ_HM_centProd_extendFix (rW := rW) (rV := rV) hW hV hW' hV' ⟨m', hm'⟩ t).symm
+    · -- Direction `⊇`: lift `P' ∈ 𝒫(L'.M)` via `exists_isLevi_extendFix_of_isLevi`.
+      rintro ⟨_, ⟨P', rfl⟩, rfl⟩
+      set FW' := P'.property.choose
+      set FV' := P'.property.choose_spec.choose
+      have hP'eq : (P' : Subgroup ↥d'.G) = d'.whittB FW' FV' :=
+        P'.property.choose_spec.choose_spec.1
+      have hL' : d'.IsLevi FW' FV' L'.M := P'.property.choose_spec.choose_spec.2
+      obtain ⟨FW, FV, hL, -, hUle⟩ :=
+        exists_isLevi_extendFix_of_isLevi (rW := rW) (rV := rV) hL'
+      have hP : d.whittB FW FV ∈ d.parabolics L.M := ⟨FW, FV, rfl, hL⟩
+      obtain ⟨p', hp', k', hk', hh⟩ := K'.mul_eq P' P'.property h
+      obtain ⟨m', hm', u', hu', hp'eq⟩ := hL'.exists_mul (hP'eq ▸ hp')
+      have hheq : h = m' * u' * k' := by rw [hh, hp'eq]
+      have hu : d.fixEmbed hx u' ∈ d.whittU FW FV := hUle ⟨u', hu', rfl⟩
+      have hk : d.fixEmbed hx k' ∈ Kx.K := ⟨k', hk', rfl⟩
+      have hvalL : L.hParGx Kx ⟨_, hP⟩ (d.centProd hx (h, t)) =
+          L.HM ⟨d.centProd hx (m', t), centProd_mem_extendFix_M hm' t⟩ := by
+        rw [hsplit m' u' k' hheq]
+        exact hParGx_mul_of_flags Kx ⟨_, hP⟩ rfl hL
+          ⟨d.centProd hx (m', t), centProd_mem_extendFix_M hm' t⟩ hu hk
+      have hvalL' : L'.hPar K' P' h = L'.HM ⟨m', hm'⟩ := by
+        rw [L'.hPar_eq K' P' hP'eq hL', hheq]
+        exact L'.hP_mul hL' K'.isCompact _ ⟨m', hm'⟩ hu' hk'
+      refine ⟨⟨_, hP⟩, ?_⟩
+      dsimp only
+      rw [hvalL, hvalL']
+      exact mkQ_HM_centProd_extendFix (rW := rW) (rV := rV) hW hV hW' hV' ⟨m', hm'⟩ t
+  -- Step 3: apply `Measure.hullVolume_map` using `extendFix_latticeMG_eq_map`.
+  obtain ⟨D, hD, -⟩ := L.exists_isAddFundamentalDomain_latticeHaar_eq_one
+  have hcount : Countable ↥(L.latticeMG.toIntSubmodule) := by
+    obtain ⟨h1, h2⟩ := L.latticeMG_isLattice
+    have : IsZLattice ℝ L.latticeMG.toIntSubmodule := ⟨h2⟩
+    infer_instance
+  simp only [ReducedLeviDatum.vMGx, ReducedLeviDatum.vM]
+  rw [hS]
+  have hlat := extendFix_latticeMG_eq_map (rW := rW) (rV := rV) hW hV hW' hV'
+  have : Countable ↥(L'.latticeMG.map (e : L'.aMG →+ L.aMG)) := by rw [← hlat]; exact hcount
+  rw [hlat] at hD
+  rw [hlat]
+  exact MeasureTheory.Measure.hullVolume_map e hD _
+
+end Weights
 
 end GGPData
 
