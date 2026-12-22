@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.Foundations.LocalGroups
 import GSpinGGP.Foundations.Representations
 import GSpinGGP.Foundations.GSpin
+import GSpinGGP.Foundations.ModularCharacter
 import GSpinGGP.Foundations.WeilQuotient
 import GSpinGGP.HarmonicAnalysis.QuotientUnimodular
 import GSpinGGP.Foundations.CosetSpaceTranslate
@@ -1885,6 +1886,49 @@ instance isMulRightInvariant_haar_twist_G (τ : InnerTwist d.QW) :
   (d.twist τ).isMulRightInvariant_haar_G
 
 end LeviInvolution
+
+/-- `GSpin(W)(F)` is unimodular: `d.G` is unimodular
+(`d.modularCharacter_G`), and `1 → GSpin(V) →^{inr} G →^{fst} GSpin(W) → 1` is a split short
+exact sequence. -/
+theorem modularCharacter_GSpin_eq_one (d : GGPData F)
+    [LocallyCompactSpace ↥(GSpin d.QW)] (g : ↥(GSpin d.QW)) :
+    Measure.modularCharacter g = 1 := by
+  have : LocallyCompactSpace ↥(GSpin d.QV) :=
+    subgroup_locallyCompactSpace_of_isClosed F _ _ (isClosed_GSpin d.QV)
+  have : T2Space ↥(GSpin d.QW) := subgroup_t2Space F _ _
+  have : T2Space ↥(GSpin d.QV) := subgroup_t2Space F _ _
+  have hopen_fst : IsOpenMap (d.fst : ↥d.G → ↥(GSpin d.QW)) :=
+    d.fst.isOpenMap_of_sigmaCompact (fun w => ⟨d.pair (w, 1), d.fst_pair (w, 1)⟩) d.continuous_fst
+  have hfst_inr : ∀ v : ↥(GSpin d.QV), d.fst (d.inr v) = 1 := fun v => d.fst_pair (1, v)
+  have hsnd_inr : ∀ v : ↥(GSpin d.QV), d.snd (d.inr v) = v := fun v => d.snd_pair (1, v)
+  have hSES : TopologicalGroup.IsSES d.inr d.fst :=
+    { isClosedEmbedding := by
+        refine ⟨⟨Topology.IsInducing.of_comp d.continuous_inr d.continuous_snd ?_,
+          fun a b h => by
+            have := congrArg d.snd h
+            rwa [hsnd_inr, hsnd_inr] at this⟩, ?_⟩
+        · have heq : (d.snd : ↥d.G → ↥(GSpin d.QV)) ∘ d.inr = id := funext hsnd_inr
+          rw [heq]
+          exact Topology.IsInducing.id
+        · have hr : Set.range d.inr = (d.fst : ↥d.G → ↥(GSpin d.QW)) ⁻¹' {1} := by
+            ext k
+            simp only [Set.mem_range, Set.mem_preimage, Set.mem_singleton_iff]
+            exact ⟨by rintro ⟨v, rfl⟩; exact hfst_inr v, fun hk =>
+              ⟨d.snd k, d.G_ext (by rw [hfst_inr, hk]) (hsnd_inr _)⟩⟩
+          rw [hr]
+          exact isClosed_singleton.preimage d.continuous_fst
+      isOpenQuotientMap :=
+        ⟨fun w => ⟨d.pair (w, 1), d.fst_pair (w, 1)⟩, d.continuous_fst, hopen_fst⟩
+      mulExact := fun k => by
+        constructor
+        · intro hk; exact ⟨d.snd k, d.G_ext (by rw [hfst_inr, hk]) (hsnd_inr _)⟩
+        · rintro ⟨v, rfl⟩; exact hfst_inr v }
+  have heq := hSES.modularCharacter_eq_of_commute (b := d.pair (g, 1)) fun v => by
+    refine d.G_ext ?_ ?_
+    · rw [map_mul, map_mul, hfst_inr, d.fst_pair (g, 1), one_mul, mul_one]
+    · rw [map_mul, map_mul, hsnd_inr, d.snd_pair (g, 1), one_mul, mul_one]
+  rw [d.fst_pair (g, 1), d.modularCharacter_G] at heq
+  exact heq.symm
 
 /-- **Unimodularity of `H(F)/A_{G,H}(F)`, the Levi half**: right translation by (the image of) `(a, a)`, `a ∈ GSpin(W)`, preserves
 the Haar measure of `H(F)/A_{G,H}(F)`.  The thesis argues through `Δ_H(a) = Δ_{GSpin(W)}(a) ·
