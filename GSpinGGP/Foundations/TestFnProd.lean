@@ -24,7 +24,8 @@ and the boxes are kept inside a given set.
 * `exists_isClopen_isCompact_prod_subset`: a point of an open subset of `X × Y` lies in a box
   `U × V` inside it, with `U`, `V` compact and clopen.
 * `IsLocallyConstant.exists_eq_sum_indicator_prod`: the decomposition into indicators of boxes.
-* `IsTestFn.mul_prod`: `f₁ ⊗ f₂` is a test function.
+* `HasCompactSupport.mul_prod`, `IsTestFn.mul_prod`: `f₁ ⊗ f₂` is compactly supported, resp. a
+  test function.
 * `IsTestFn.exists_eq_sum_mul`: the decomposition of a test function into products of test
   functions.
 -/
@@ -214,15 +215,22 @@ theorem isTestFn_indicator_const {W : Set X} (c : ℂ) (hW : IsClopen W) (hWc : 
   ⟨(LocallyConstant.indicator (LocallyConstant.const _ c) hW).isLocallyConstant,
     HasCompactSupport.intro' hWc hW.isClosed fun _ hx => indicator_of_notMem hx _⟩
 
-/-- The tensor product `(x, y) ↦ f₁(x) f₂(y)` of two test functions is a test function. -/
-theorem IsTestFn.mul_prod {f₁ : X → ℂ} {f₂ : Y → ℂ} (hf₁ : IsTestFn f₁) (hf₂ : IsTestFn f₂) :
-    IsTestFn fun p : X × Y => f₁ p.1 * f₂ p.2 := by
-  refine ⟨(hf₁.1.comp_continuous continuous_fst).mul (hf₂.1.comp_continuous continuous_snd),
-    HasCompactSupport.intro' (hf₁.2.isCompact.prod hf₂.2.isCompact)
-      (isClosed_tsupport _ |>.prod (isClosed_tsupport _)) fun p hp => ?_⟩
+/-- The tensor product `(x, y) ↦ f(x) g(y)` of compactly supported functions is compactly
+supported. -/
+theorem _root_.HasCompactSupport.mul_prod {M : Type*} [MulZeroClass M] {f : X → M} {g : Y → M}
+    (hf : HasCompactSupport f) (hg : HasCompactSupport g) :
+    HasCompactSupport fun p : X × Y => f p.1 * g p.2 := by
+  refine HasCompactSupport.intro' (hf.isCompact.prod hg.isCompact)
+    ((isClosed_tsupport f).prod (isClosed_tsupport g)) fun p hp => ?_
   rcases not_and_or.mp hp with h | h
   · rw [image_eq_zero_of_notMem_tsupport h, zero_mul]
   · rw [image_eq_zero_of_notMem_tsupport h, mul_zero]
+
+/-- The tensor product `(x, y) ↦ f₁(x) f₂(y)` of two test functions is a test function. -/
+theorem IsTestFn.mul_prod {f₁ : X → ℂ} {f₂ : Y → ℂ} (hf₁ : IsTestFn f₁) (hf₂ : IsTestFn f₂) :
+    IsTestFn fun p : X × Y => f₁ p.1 * f₂ p.2 :=
+  ⟨(hf₁.1.comp_continuous continuous_fst).mul (hf₂.1.comp_continuous continuous_snd),
+    hf₁.2.mul_prod hf₂.2⟩
 
 /-- **A test function on `X × Y` is a finite sum of products of test functions**, each factor
 supported in the projection of the support of `f`: `f(x, y) = ∑ᵢ f₁ᵢ(x) f₂ᵢ(y)` with

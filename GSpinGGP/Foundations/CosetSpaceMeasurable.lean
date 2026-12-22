@@ -22,6 +22,8 @@ by `Quotient.out` and need not be measurable itself.
 
 * `CosetSpace.measurable_iff_comp_mk`;
 * `CosetSpace.measurable_comp_out`, `CosetSpace.stronglyMeasurable_comp_out`;
+* `Topology.IsClosedEmbedding.prodMk_of_continuous`: `x ↦ (f x, g x)` is a closed embedding when `f`
+  is continuous into a Hausdorff space and `g` is a closed embedding;
 * `isClosedEmbedding_prod_subtype`: the graph `{(ρ s, s)}` of a continuous homomorphism
   `ρ : S → A` on a closed subgroup `S ≤ B` is closed in `A × B`, and `ρ.prod S.subtype` is a closed
   embedding.
@@ -66,18 +68,25 @@ theorem stronglyMeasurable_comp_out {E : Type*} [TopologicalSpace E]
 
 end CosetSpace
 
-end GSpinGGP
+/-- If `f : X → Y` is continuous with `Y` Hausdorff and `g : X → Z` is a closed embedding, then
+`x ↦ (f x, g x)` is a closed embedding. -/
+theorem _root_.Topology.IsClosedEmbedding.prodMk_of_continuous {X Y Z : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z] [T2Space Y] {f : X → Y}
+    {g : X → Z} (hg : IsClosedEmbedding g) (hf : Continuous f) :
+    IsClosedEmbedding fun x => (f x, g x) := by
+  have hgraph : IsClosedEmbedding fun x => (x, f x) :=
+    ⟨isEmbedding_graph hf, by
+      convert hf.isClosed_graph using 1
+      ext ⟨x, y⟩
+      simp [Function.graph, eq_comm]⟩
+  exact ((IsClosedEmbedding.id.prodMap hg).comp
+    ((Homeomorph.prodComm X Y).isClosedEmbedding.comp hgraph) :)
 
 /-- The graph `{(ρ s, s)}` of a continuous homomorphism `ρ : S → A` on a closed subgroup `S ≤ B`
 is closed in `A × B`: `ρ.prod S.subtype` is a closed embedding. -/
 theorem isClosedEmbedding_prod_subtype {A B : Type*} [Group A] [Group B] [TopologicalSpace A]
     [TopologicalSpace B] [T2Space A] {S : Subgroup B} (hS : IsClosed (S : Set B))
-    {ρ : ↥S →* A} (hρ : Continuous ρ) : IsClosedEmbedding (ρ.prod S.subtype) := by
-  have hgraph : IsClosedEmbedding fun s : ↥S => (s, ρ s) :=
-    ⟨isEmbedding_graph hρ, by
-      convert hρ.isClosed_graph using 1
-      ext ⟨s, a⟩
-      simp [Function.graph, eq_comm]⟩
-  have hmap : IsClosedEmbedding (Prod.map id S.subtype : A × ↥S → A × B) :=
-    IsClosedEmbedding.id.prodMap hS.isClosedEmbedding_subtypeVal
-  exact (hmap.comp ((Homeomorph.prodComm ↥S A).isClosedEmbedding.comp hgraph) :)
+    {ρ : ↥S →* A} (hρ : Continuous ρ) : IsClosedEmbedding (ρ.prod S.subtype) :=
+  hS.isClosedEmbedding_subtypeVal.prodMk_of_continuous hρ
+
+end GSpinGGP

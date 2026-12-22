@@ -293,7 +293,7 @@ theorem centralizer_inf_fixerOf_map (hQ₂ : IsNondeg Q₂) (j : Q₁ →qᵢ Q�
     refine ⟨h, ⟨hinj (by rw [map_mul, map_mul]; exact hc), fun w hw => ?_⟩, rfl⟩
     have := hf (j w) ((map_mem_fixedSub_map_iff j hj x w).2 hw)
     rw [specP_map_apply] at this
-    exact isometry_injective j hj this
+    exact injective_of_isNondeg j hj this
   · rintro ⟨h, ⟨hc, hf⟩, rfl⟩
     refine ⟨hc.map (GSpin.map j hj), fun v hv => ?_⟩
     obtain ⟨w, u, rfl, hu⟩ := exists_orthogonal_decomp j hj v
@@ -308,7 +308,7 @@ theorem centralizer_inf_fixerOf_map (hQ₂ : IsNondeg Q₂) (j : Q₁ →qᵢ Q�
 theorem isSS_map_iff (j : Q₁ →qᵢ Q₂) (hj : IsNondeg Q₁) (a : CliffordAlgebra Q₁) :
     IsSS F (CliffordAlgebra.map j a) ↔ IsSS F a := by
   rw [isSS_iff_squarefree_minpoly, isSS_iff_squarefree_minpoly,
-    minpoly.algHom_eq _ (map_injective_of_injective j (isometry_injective j hj))]
+    minpoly.algHom_eq _ (map_injective_of_injective j (injective_of_isNondeg j hj))]
 
 end General
 

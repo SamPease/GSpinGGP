@@ -86,9 +86,8 @@ variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 
 /-! ### An integral inequality
 
-(The modular-character lemmas used here, `modularCharacter_eq_one_of_mem`,
-`exists_lowerBound_modularCharacter`, `modularCharacter_eq_one_of_central`, are in
-`HarmonicAnalysis/HarishChandraXi.lean`.) -/
+(The lower bound `exists_lowerBound_modularCharacter` for the modular character on a compact set is
+in `HarmonicAnalysis/HarishChandraXi.lean`.) -/
 
 section ModularCharacter
 

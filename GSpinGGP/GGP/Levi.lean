@@ -64,16 +64,6 @@ namespace GSpinGGP
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 
-/-! ## 0. Instances -/
-
-namespace LeviAux
-
-/-- `G(F)` is second countable (`subgroup_secondCountableTopology`). -/
-instance secondCountableTopology_G (d : GGPData F) : SecondCountableTopology ↥d.G :=
-  subgroup_secondCountableTopology F d.ambient d.G
-
-end LeviAux
-
 open LeviAux
 
 /-! ## 1. Isomorphisms of GGP triples -/

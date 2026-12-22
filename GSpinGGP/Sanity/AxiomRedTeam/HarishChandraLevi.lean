@@ -144,8 +144,7 @@ theorem hc_character_exists_admissible_of_eq {G' : Subgroup d.ambientˣ}
 
 /-- **(C)** The instance of `hc_character_exists_admissible_levi` at a datum with empty flags,
 proved from `hc_character_exists_admissible`.  The axiom for `G` is stated on `{hcDisc ≠ 0}`, so
-the reduction goes through `hcDisc_ne_zero_iff_mem_regularSet` and hence uses
-`jantzen_finrank_soCentMat_ge`. -/
+the reduction goes through `hcDisc_ne_zero_iff_mem_regularSet`. -/
 theorem hc_character_exists_admissible_levi_of_len_eq_zero (L : d.FlagLeviDatum)
     (hW : L.FW.len = 0) (hV : L.FV.len = 0) {V : Type*} [AddCommGroup V] [Module ℂ V]
     (ρ : Representation ℂ ↥L.Mamb V) (hirr : ρ.IsIrreducible) (hadm : ρ.IsAdmissible) :

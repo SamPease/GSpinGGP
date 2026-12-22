@@ -64,7 +64,7 @@ theorem SpecialLattice.wtProj_mem_R {V : Type*} [AddCommGroup V] [Module F V] [M
           smul_eq_mul, mul_one]
       · intro j _ hji
         split_ifs
-        · rw [Finsupp.smul_apply, Basis.repr_self, Finsupp.single_apply, if_neg (Ne.symm hji),
+        · rw [Finsupp.smul_apply, Basis.repr_self, Finsupp.single_apply, ite_eq_right (Ne.symm hji),
             smul_zero]
         · rw [map_zero, smul_zero, Finsupp.zero_apply]
       · intro hi; exact (hi (Finset.mem_univ i)).elim
@@ -72,7 +72,7 @@ theorem SpecialLattice.wtProj_mem_R {V : Type*} [AddCommGroup V] [Module F V] [M
       refine Finset.sum_eq_zero fun j _ => ?_
       split_ifs with hj
       · have hji : j ≠ i := fun h => hw (h ▸ hj)
-        rw [Finsupp.smul_apply, Basis.repr_self, Finsupp.single_apply, if_neg (Ne.symm hji),
+        rw [Finsupp.smul_apply, Basis.repr_self, Finsupp.single_apply, ite_eq_right (Ne.symm hji),
           smul_zero]
       · rw [map_zero, smul_zero, Finsupp.zero_apply]
   rw [hproj_repr]
