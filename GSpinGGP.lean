@@ -578,3 +578,6 @@ import GSpinGGP.TraceFormula.SOLieGeomSum
 import GSpinGGP.TraceFormula.LuoExpansionPrep
 import GSpinGGP.TraceFormula.LieKernelDescent
 import GSpinGGP.TraceFormula.LuoExpansion
+import GSpinGGP.TraceFormula.GxThetaReadProduct
+import GSpinGGP.TraceFormula.GGPIsomAut
+import GSpinGGP.TraceFormula.DxTransport
