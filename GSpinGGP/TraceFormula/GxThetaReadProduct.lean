@@ -56,8 +56,8 @@ variable {F : Type} [NontriviallyNormedField F] [LocalField F] [IsUltrametricDis
 /-- **`θ_{c • f} = c · θ_f`** pointwise on `G(F)` for any `c : ℂ` and any function `f`
 (`thetaF_mul_invariant` for a constant multiplier). -/
 theorem thetaF_const_smul (d : GGPData F) (c : ℂ) (f : ↥d.G → ℂ) (g : ↥d.G) :
-    thetaF d (c • f) g = c * thetaF d f g := by
-  sorry
+    thetaF d (c • f) g = c * thetaF d f g :=
+  thetaF_mul_invariant (κ := fun _ => c) (fun _ _ => rfl) f g
 
 /-- **`θ_f` vanishes off any conjugation-invariant set containing the support of `f`**
 (`thetaF_mul_invariant` for `κ = 1_S`). -/
@@ -65,7 +65,25 @@ theorem thetaF_eq_zero_of_support_subset_invariant (d : GGPData F) {S : Set ↥d
     (hinv : ∀ g y : ↥d.G, y ∈ S → g * y * g⁻¹ ∈ S) {f : ↥d.G → ℂ}
     (hsupp : ∀ g, f g ≠ 0 → g ∈ S) {y : ↥d.G} (hy : y ∉ S) :
     thetaF d f y = 0 := by
-  sorry
+  classical
+  let κ : ↥d.G → ℂ := S.indicator (fun _ => (1 : ℂ))
+  have hκ : ∀ g z : ↥d.G, κ (g⁻¹ * z * g) = κ z := fun g z => by
+    have hiff : g⁻¹ * z * g ∈ S ↔ z ∈ S :=
+      ⟨fun h => by
+        have h' := hinv g _ h
+        rwa [show g * (g⁻¹ * z * g) * g⁻¹ = z by group] at h',
+      fun h => by simpa using hinv g⁻¹ z h⟩
+    by_cases hz : z ∈ S
+    · simp only [κ, Set.indicator_of_mem (hiff.2 hz), Set.indicator_of_mem hz]
+    · simp only [κ, Set.indicator_of_notMem (mt hiff.1 hz), Set.indicator_of_notMem hz]
+  have hmul : κ * f = f := by
+    funext z
+    by_cases hz : z ∈ S
+    · simp [κ, Set.indicator_of_mem hz]
+    · have hf0 : f z = 0 := by_contra fun hne => hz (hsupp z hne)
+      simp [κ, Set.indicator_of_notMem hz, hf0]
+  rw [← hmul, thetaF_mul_invariant hκ f y]
+  simp [κ, Set.indicator_of_notMem hy]
 
 end ConstSmul
 
@@ -85,7 +103,33 @@ theorem centProd_mem_centProdSet_iff_of_mem_right {C : Subgroup Fˣ}
     (hc : d.IsDiagScalarDomain hx C Ω' Ω'') {h' : ↥(d.restrictFix x hx).G}
     {t₁ t₂ : ↥(d.torusOf x)} (ht₁ : t₁ ∈ Ω'') (ht₂ : t₂ ∈ Ω'') :
     d.centProd hx (h', (t₁, t₂)) ∈ d.centProdSet hx Ω' Ω'' ↔ h' ∈ Ω' := by
-  sorry
+  refine ⟨?_, fun hh' => ⟨(h', (t₁, t₂)), ⟨hh', ht₁, ht₂⟩, rfl⟩⟩
+  rintro ⟨⟨p', u₁, u₂⟩, ⟨hp', hu₁, hu₂⟩, heq⟩
+  have hk : d.centProd hx ((h', (t₁, t₂))⁻¹ * (p', (u₁, u₂))) = 1 := by
+    rw [map_mul, map_inv, heq, inv_mul_cancel]
+  obtain ⟨⟨c₁, c₂⟩, hker⟩ := d.exists_eq_centProdKer hx hk
+  have hpeq : (p', (u₁, u₂)) = (h', (t₁, t₂)) * d.centProdKer hx (c₁, c₂) := by
+    rw [← hker]; group
+  have hp'eq : p' = h' * (d.restrictFix x hx).scalarPair c₁ c₂ := congrArg Prod.fst hpeq
+  have hu₁eq : u₁ = t₁ * d.txScalar x c₁⁻¹ := congrArg (fun q => q.2.1) hpeq
+  have hu₂eq : u₂ = t₂ * d.txScalar x c₂⁻¹ := congrArg (fun q => q.2.2) hpeq
+  have hcommT : ∀ (c : Fˣ) (t : ↥(d.torusOf x)), t * d.txScalar x c = d.txScalar x c * t :=
+    fun c t => Subtype.ext (by
+      simp only [Subgroup.coe_mul, coe_txScalar]
+      exact Subgroup.mem_center_iff.mp (scalarGSpin_mem_center d.QW c) _)
+  rw [hcommT] at hu₁eq hu₂eq
+  have hc₁ : c₁⁻¹ ∈ C := hc.mem_of_txScalar_mul_mem_right c₁⁻¹ t₁ ht₁ (hu₁eq ▸ hu₁)
+  have hc₂ : c₂⁻¹ ∈ C := hc.mem_of_txScalar_mul_mem_right c₂⁻¹ t₂ ht₂ (hu₂eq ▸ hu₂)
+  have hh'eq : (d.restrictFix x hx).scalarPair c₁⁻¹ c₂⁻¹ * p' = h' := by
+    rw [hp'eq, ← mul_assoc,
+      (Subgroup.mem_center_iff.mp ((d.restrictFix x hx).AG_le_center
+        ((d.restrictFix x hx).scalarPair_mem_AG c₁⁻¹ c₂⁻¹)) h').symm,
+      mul_assoc, (d.restrictFix x hx).scalarPair_mul_scalarPair, inv_mul_cancel, inv_mul_cancel]
+    have h1 : (d.restrictFix x hx).scalarPair 1 1 = 1 := by
+      simp only [scalarPair, map_one, Prod.mk_one_one]
+    rw [h1, mul_one]
+  rw [← hh'eq]
+  exact hc.scalarPair_mul_mem_left c₁⁻¹ hc₁ c₂⁻¹ hc₂ p' hp'
 
 end ScalarDomain
 
@@ -109,7 +153,14 @@ theorem gxThetaRead_prodFn {χ' : CentralCharOn (d.restrictFix x hx)}
     d.gxThetaRead hx (d.prodFn hx f' f₁ f₂) (d.centProd hx p) =
       thetaF (d.restrictFix x hx) f' p.1 * d.txThetaEll x f₁ p.2.1 *
         d.txThetaEll x f₂ p.2.2 := by
-  sorry
+  rw [d.gxThetaRead_centProd _ p hp]
+  have hΦ : d.txPartialOrbital hx (d.prodFn hx f' f₁ f₂) p.2.1 p.2.2 =
+      (d.txThetaEll x f₁ p.2.1 * d.txThetaEll x f₂ p.2.2) • f' := by
+    funext h'
+    rw [txPartialOrbital_prodFn hf' h₁ h₂ hχ p.2.1 p.2.2 h', Pi.smul_apply, smul_eq_mul]
+    ring
+  rw [hΦ, thetaF_const_smul]
+  ring
 
 /-- **Partial orbital integral of the truncated product function**
 `1_{Ω_x} · prodFn f' f₁ f₂`: on a scalar-rigid product domain `Ω_x = centProdSet Ω' Ω''` with
@@ -131,7 +182,37 @@ theorem txPartialOrbital_indicator_prodFn {C : Subgroup Fˣ}
     d.txPartialOrbital hx ((d.centProdSet hx Ω' Ω'').indicator (d.prodFn hx f' f₁ f₂))
         s₁ s₂ h' =
       Ω'.indicator f' h' * d.txThetaEll x f₁ s₁ * d.txThetaEll x f₂ s₂ := by
-  sorry
+  have hmem'' : ∀ {s : ↥(d.torusOf x)}, s ∈ Ω'' → ∀ y : ↥(d.torusOf x), y⁻¹ * s * y ∈ Ω'' :=
+    fun hs y => by simpa using hinv'' y⁻¹ _ hs
+  have hind : ∀ {a b : ↥(d.torusOf x)}, a ∈ Ω'' → b ∈ Ω'' →
+      (d.centProdSet hx Ω' Ω'').indicator (d.prodFn hx f' f₁ f₂) (d.centProd hx (h', (a, b))) =
+        Ω'.indicator f' h' * f₁ a * f₂ b := fun {a b} ha hb => by
+    by_cases hh' : h' ∈ Ω'
+    · rw [Set.indicator_of_mem ((centProd_mem_centProdSet_iff_of_mem_right hc ha hb).2 hh'),
+        Set.indicator_of_mem hh', prodFn_centProd hf' h₁ h₂ hχ]
+    · rw [Set.indicator_of_notMem (mt (centProd_mem_centProdSet_iff_of_mem_right hc ha hb).1 hh'),
+        Set.indicator_of_notMem hh', zero_mul, zero_mul]
+  unfold txPartialOrbital txThetaEll
+  have houter : ∀ q₁ : d.TorusQuot (d.torusOf x),
+      d.txOrbitFn x (fun a => ∫ q₂, d.txOrbitFn x
+        (fun b => (d.centProdSet hx Ω' Ω'').indicator (d.prodFn hx f' f₁ f₂)
+          (d.centProd hx (h', (a, b)))) s₂ q₂ ∂d.txQuotMeasure x) s₁ q₁ =
+      Ω'.indicator f' h' * d.txOrbitFn x f₁ s₁ q₁ *
+        (∫ q₂, d.txOrbitFn x f₂ s₂ q₂ ∂d.txQuotMeasure x) := fun q₁ => by
+    induction q₁ using QuotientGroup.induction_on with
+    | H y₁ =>
+      have ha : y₁⁻¹ * s₁ * y₁ ∈ Ω'' := hmem'' hs₁ y₁
+      rw [txOrbitFn_mk, txOrbitFn_mk]
+      have hinner : ∀ q₂ : d.TorusQuot (d.torusOf x),
+          d.txOrbitFn x (fun b => (d.centProdSet hx Ω' Ω'').indicator (d.prodFn hx f' f₁ f₂)
+            (d.centProd hx (h', (y₁⁻¹ * s₁ * y₁, b)))) s₂ q₂ =
+          (Ω'.indicator f' h' * f₁ (y₁⁻¹ * s₁ * y₁)) * d.txOrbitFn x f₂ s₂ q₂ := fun q₂ => by
+        induction q₂ using QuotientGroup.induction_on with
+        | H y₂ =>
+          rw [txOrbitFn_mk, txOrbitFn_mk]
+          exact hind ha (hmem'' hs₂ y₂)
+      simp_rw [hinner, integral_const_mul]
+  simp_rw [houter, integral_mul_const, integral_const_mul]
 
 /-- **Product formula for `gxThetaRead` of the truncated product function**
 `1_{Ω_x} · prodFn f' f₁ f₂` (Thesis Prop. 12.3.1; Beuzart-Plessis, Astérisque 418, proof of
@@ -158,14 +239,140 @@ theorem gxThetaRead_indicator_prodFn {C : Subgroup Fˣ}
         (d.centProd hx p) =
       thetaF (d.restrictFix x hx) f' p.1 * d.txThetaEll x f₁ p.2.1 *
         d.txThetaEll x f₂ p.2.2 := by
-  sorry
+  classical
+  obtain ⟨q, ⟨hq₁, hq₂, hq₃⟩, hq⟩ := hmem
+  -- Step 1: evaluate at the preimage `q ∈ Ω' × Ω'' × Ω''`
+  have hval_q : d.gxThetaRead hx ((d.centProdSet hx Ω' Ω'').indicator (d.prodFn hx f' f₁ f₂))
+        (d.centProd hx q) =
+      thetaF (d.restrictFix x hx) f' q.1 * d.txThetaEll x f₁ q.2.1 *
+        d.txThetaEll x f₂ q.2.2 := by
+    rw [d.gxThetaRead_centProd _ q (hq.symm ▸ hp)]
+    have hΦ : d.txPartialOrbital hx ((d.centProdSet hx Ω' Ω'').indicator (d.prodFn hx f' f₁ f₂))
+        q.2.1 q.2.2 = (d.txThetaEll x f₁ q.2.1 * d.txThetaEll x f₂ q.2.2) • Ω'.indicator f' := by
+      funext h'
+      rw [txPartialOrbital_indicator_prodFn hinv'' hc hf' h₁ h₂ hχ hq₂ hq₃ h',
+        Pi.smul_apply, smul_eq_mul]
+      ring
+    rw [hΦ, thetaF_const_smul]
+    let κ : ↥(d.restrictFix x hx).G → ℂ := Ω'.indicator (fun _ => (1 : ℂ))
+    have hκ : ∀ g z : ↥(d.restrictFix x hx).G, κ (g⁻¹ * z * g) = κ z := fun g z => by
+      have hiff : g⁻¹ * z * g ∈ Ω' ↔ z ∈ Ω' :=
+        ⟨fun h => by
+          have h' := hinv' g _ h
+          rwa [show g * (g⁻¹ * z * g) * g⁻¹ = z by group] at h',
+        fun h => by simpa using hinv' g⁻¹ z h⟩
+      by_cases hz : z ∈ Ω'
+      · simp only [κ, Set.indicator_of_mem (hiff.2 hz), Set.indicator_of_mem hz]
+      · simp only [κ, Set.indicator_of_notMem (mt hiff.1 hz), Set.indicator_of_notMem hz]
+    have hmul : Ω'.indicator f' = κ * f' := by
+      funext z
+      by_cases hz : z ∈ Ω'
+      · simp [κ, Set.indicator_of_mem hz]
+      · simp [κ, Set.indicator_of_notMem hz]
+    rw [hmul, thetaF_mul_invariant hκ f' q.1]
+    simp only [κ, Set.indicator_of_mem hq₁, one_mul]
+    ring
+  -- Step 2: transfer from `q` to the arbitrary preimage `p` via the kernel of `centProd`
+  rw [← hq, hval_q]
+  have hk : d.centProd hx (q⁻¹ * p) = 1 := by rw [map_mul, map_inv, hq, inv_mul_cancel]
+  obtain ⟨⟨c₁, c₂⟩, hker⟩ := d.exists_eq_centProdKer hx hk
+  have hpeq : p = q * d.centProdKer hx (c₁, c₂) := by rw [← hker]; group
+  have hp1 : p.1 = (d.restrictFix x hx).scalarPair c₁ c₂ * q.1 := by
+    have h := congrArg Prod.fst hpeq
+    change p.1 = q.1 * (d.restrictFix x hx).scalarPair c₁ c₂ at h
+    rw [h]
+    exact Subgroup.mem_center_iff.mp ((d.restrictFix x hx).AG_le_center
+      ((d.restrictFix x hx).scalarPair_mem_AG c₁ c₂)) q.1
+  have hcommT : ∀ (c : Fˣ) (t : ↥(d.torusOf x)), t * d.txScalar x c = d.txScalar x c * t :=
+    fun c t => Subtype.ext (by
+      simp only [Subgroup.coe_mul, coe_txScalar]
+      exact Subgroup.mem_center_iff.mp (scalarGSpin_mem_center d.QW c) _)
+  have hp2 : p.2.1 = d.txScalar x c₁⁻¹ * q.2.1 := by
+    have h := congrArg (fun r => r.2.1) hpeq
+    change p.2.1 = q.2.1 * d.txScalar x c₁⁻¹ at h
+    rw [h, hcommT]
+  have hp3 : p.2.2 = d.txScalar x c₂⁻¹ * q.2.2 := by
+    have h := congrArg (fun r => r.2.2) hpeq
+    change p.2.2 = q.2.2 * d.txScalar x c₂⁻¹ at h
+    rw [h, hcommT]
+  rw [hp1, hp2, hp3,
+    thetaF_mul_AG_of_isChiEquivariant χ' hf'
+      ⟨(d.restrictFix x hx).scalarPair c₁ c₂, (d.restrictFix x hx).scalarPair_mem_AG c₁ c₂⟩ q.1,
+    txThetaEll_txScalar_mul h₁, txThetaEll_txScalar_mul h₂, hχ c₁ c₂,
+    map_inv, inv_inv, map_inv, inv_inv]
+  have hcancel : (((χW c₁ * χV c₂)⁻¹ : Circle) : ℂ) * ((χW c₁ : Circle) : ℂ) *
+      ((χV c₂ : Circle) : ℂ) = 1 := by
+    rw [mul_assoc, ← Circle.coe_mul, ← Circle.coe_mul, inv_mul_cancel, Circle.coe_one]
+  calc thetaF (d.restrictFix x hx) f' q.1 * d.txThetaEll x f₁ q.2.1 *
+        d.txThetaEll x f₂ q.2.2
+      = ((((χW c₁ * χV c₂)⁻¹ : Circle) : ℂ) * ((χW c₁ : Circle) : ℂ) *
+          ((χV c₂ : Circle) : ℂ)) *
+          (thetaF (d.restrictFix x hx) f' q.1 * d.txThetaEll x f₁ q.2.1 *
+            d.txThetaEll x f₂ q.2.2) := by rw [hcancel, one_mul]
+    _ = _ := by ring
 
 /-- **`gxThetaRead (1_{Ω_x} · φ)` vanishes off a `G_x`-invariant set `Ω_x`**. -/
 theorem gxThetaRead_indicator_of_notMem {Ωx : Set ↥d.G}
     (hinv : ∀ g : ↥d.G, g * d.diag x = d.diag x * g → ∀ z ∈ Ωx, g * z * g⁻¹ ∈ Ωx)
     (φ : ↥d.G → ℂ) {y : ↥d.G} (hy : y ∉ Ωx) :
     d.gxThetaRead hx (Ωx.indicator φ) y = 0 := by
-  sorry
+  by_cases hread : d.IsReadPoint hx y
+  · rcases hread with ⟨p, rfl, hp1, hp2, hp3⟩
+    rw [d.gxThetaRead_centProd _ p ⟨p, rfl, hp1, hp2, hp3⟩]
+    have hcomm_diag : ∀ q : ↥(d.restrictFix x hx).G × (↥(d.torusOf x) × ↥(d.torusOf x)),
+        d.centProd hx q * d.diag x = d.diag x * d.centProd hx q := fun q => by
+      set xT : ↥(d.torusOf x) := ⟨x, d.self_mem_torusOf x⟩
+      have hdiag : d.diag x = d.centProd hx (1, (xT, xT)) := (d.centProd_one_torus hx xT).symm
+      rw [hdiag, ← map_mul, ← map_mul]
+      congr 1
+      refine Prod.ext (by simp) (Prod.ext ?_ ?_)
+      · exact Subtype.ext (Subgroup.mem_centralizer_singleton_iff.1 q.2.1.property.1)
+      · exact Subtype.ext (Subgroup.mem_centralizer_singleton_iff.1 q.2.2.property.1)
+    let S : Set ↥(d.restrictFix x hx).G :=
+      {h' | ∃ s₁ s₂ : ↥(d.torusOf x),
+        d.centProd hx (h', (s₁⁻¹ * p.2.1 * s₁, s₂⁻¹ * p.2.2 * s₂)) ∈ Ωx}
+    have hSinv : ∀ g z : ↥(d.restrictFix x hx).G, z ∈ S → g * z * g⁻¹ ∈ S := by
+      rintro g z ⟨s₁, s₂, hmem⟩
+      refine ⟨s₁, s₂, ?_⟩
+      have hconj := hinv (d.centProd hx (g, (1, 1))) (hcomm_diag _) _ hmem
+      have heq : d.centProd hx (g, (1, 1)) *
+          d.centProd hx (z, (s₁⁻¹ * p.2.1 * s₁, s₂⁻¹ * p.2.2 * s₂)) *
+          (d.centProd hx (g, (1, 1)))⁻¹ =
+          d.centProd hx (g * z * g⁻¹, (s₁⁻¹ * p.2.1 * s₁, s₂⁻¹ * p.2.2 * s₂)) := by
+        rw [← map_inv, ← map_mul, ← map_mul]
+        congr 1
+        exact Prod.ext rfl (Prod.ext (by simp) (by simp))
+      rwa [heq] at hconj
+    have hSsupp : ∀ h' : ↥(d.restrictFix x hx).G,
+        d.txPartialOrbital hx (Ωx.indicator φ) p.2.1 p.2.2 h' ≠ 0 → h' ∈ S := by
+      intro h' hne
+      by_contra hnotS
+      apply hne
+      unfold txPartialOrbital
+      refine integral_eq_zero_of_ae (Filter.Eventually.of_forall fun q₁ => ?_)
+      induction q₁ using QuotientGroup.induction_on with
+      | H s₁ =>
+        rw [txOrbitFn_mk]
+        refine integral_eq_zero_of_ae (Filter.Eventually.of_forall fun q₂ => ?_)
+        induction q₂ using QuotientGroup.induction_on with
+        | H s₂ =>
+          rw [txOrbitFn_mk]
+          exact Set.indicator_of_notMem (fun hmem => hnotS ⟨s₁, s₂, hmem⟩) _
+    have hp1_notS : p.1 ∉ S := by
+      rintro ⟨s₁, s₂, hmem⟩
+      have hconj := hinv (d.centProd hx (1, (s₁, s₂))) (hcomm_diag _) _ hmem
+      have heq : d.centProd hx (1, (s₁, s₂)) *
+          d.centProd hx (p.1, (s₁⁻¹ * p.2.1 * s₁, s₂⁻¹ * p.2.2 * s₂)) *
+          (d.centProd hx (1, (s₁, s₂)))⁻¹ = d.centProd hx p := by
+        rw [← map_inv, ← map_mul, ← map_mul]
+        congr 1
+        refine Prod.ext (by simp) (Prod.ext ?_ ?_)
+        · change s₁ * (s₁⁻¹ * p.2.1 * s₁) * s₁⁻¹ = p.2.1; group
+        · change s₂ * (s₂⁻¹ * p.2.2 * s₂) * s₂⁻¹ = p.2.2; group
+      rw [heq] at hconj
+      exact hy hconj
+    exact thetaF_eq_zero_of_support_subset_invariant (d.restrictFix x hx) hSinv hSsupp hp1_notS
+  · exact d.gxThetaRead_of_not_isReadPoint _ hread
 
 end ReadProduct
 
@@ -204,7 +411,18 @@ theorem thetaGxBP_indicator_prodFn_eq (d : GGPData F) {x : ↥(GSpin d.QW)}
           ((d.centProdSet hx Ω' Ω'').indicator (d.prodFn hx f' f₁ f₂)) (d.centProd hx p) =
         thetaF (d.restrictFix x hx) f' p.1 * d.txThetaEll x f₁ p.2.1 *
           d.txThetaEll x f₂ p.2.2 := by
-  sorry
+  have hW' : ¬ IsHypPlane (d.restrictFix x hx).QW :=
+    not_isHypPlane_restrictFix_QW_of_mem_closure_ellRegSet d hW hxss hx hell
+  have hV' : ¬ IsHypPlane (d.restrictFix x hx).QV :=
+    not_isHypPlane_restrictFix_QV_of_mem_closure_ellRegSet d hV hxss hx hell
+  have hφc := hP.hasCompactSupport_indicator_prodFn_of_mem hW' hV' hf' h₁ h₂
+  have hφlc := isLocallyConstant_indicator_prodFn_centralizer hxss
+    hP.isGoodDomain.isOpen hP.isGoodDomain.isClosed hf'.2.1 h₁.2.1 h₂.2.1 hχ hf'.1 h₁.1 h₂.1
+  obtain ⟨L, Kx, hL, hKx, hlink⟩ :=
+    thetaGxBP_eq_gxThetaRead d hx hW hV hxss hell hφc hφlc hreg hp
+  refine ⟨L, Kx, hL, hKx, hlink.trans ?_⟩
+  exact gxThetaRead_indicator_prodFn hP.conj_mem_left hP.conj_mem_right hc
+    hf'.2.1 h₁.2.1 h₂.2.1 hχ p hp hmem
 
 /-- **Lift of a truncated product function `1_{Ω_x} · (f' ⊗ f₁ ⊗ f₂)` from `G_x` to `G`**
 (Beuzart-Plessis, Astérisque 418, Prop. 5.7.1, p. 121, combined with `thetaGxBP_eq_gxThetaRead`
@@ -254,7 +472,29 @@ theorem exists_lift_indicator_prodFn (d : GGPData F) {x : ↥(GSpin d.QW)}
         ∀ g : ↥d.G, ∃ z ∈ Subgroup.centralizer {d.diag x}, ∀ y ∈ Ωx,
           (Real.sqrt (descentJac d.lie ((d.diag x : ↥d.G) : d.ambientˣ) (y : d.ambientˣ)) : ℂ) *
               ft ((z * g)⁻¹ * y * (z * g)) = α g * φ y := by
-  sorry
+  intro Ωx φ
+  have hW' : ¬ IsHypPlane (d.restrictFix x hx).QW :=
+    not_isHypPlane_restrictFix_QW_of_mem_closure_ellRegSet d hW hxss hx hell
+  have hV' : ¬ IsHypPlane (d.restrictFix x hx).QV :=
+    not_isHypPlane_restrictFix_QV_of_mem_closure_ellRegSet d hV hxss hx hell
+  have hφc : HasCompactSupport φ :=
+    hP.hasCompactSupport_indicator_prodFn_of_mem hW' hV' hf' h₁ h₂
+  have hφlc : IsLocallyConstant fun z : ↥(Subgroup.centralizer {d.diag x}) => φ z :=
+    isLocallyConstant_indicator_prodFn_centralizer hxss
+      hP.isGoodDomain.isOpen hP.isGoodDomain.isClosed hf'.2.1 h₁.2.1 h₂.2.1 hχ hf'.1 h₁.1 h₂.1
+  have hφΩ : ∀ g, φ g ≠ 0 → g ∈ Ωx := fun _ hg => (Set.indicator_apply_ne_zero.1 hg).1
+  have hφsc : d.IsGxStronglyCuspidal x φ :=
+    isGxStronglyCuspidal_indicator_prodFn_of_isGoodDomain d hx hxss hP.isGoodDomain hχ
+      hf' h₁ h₂ hφc
+  obtain ⟨K, -, hKc, hKconj⟩ := hP.exists_isCompact hxss
+  obtain ⟨ft, hft, hftsc, hftsupp, hfttheta, α, hαlc, hαinv, hαsupp, hαint, hαpt⟩ :=
+    bp_prop_5_7_1_diag d hx hW hV hxss hell hP.isGoodDomain hP.diag_mem
+      ⟨K, hKc, hKconj⟩ hφΩ hφc hφlc hφsc (d.gxFactorMeasure hx hxss)
+  refine ⟨ft, hft, hftsc, hftsupp, fun p hmem hreg hp => ?_,
+    α, hαlc, hαinv, hαsupp, hαint, hαpt⟩
+  obtain ⟨L, Kx, hL, hKx, hval⟩ :=
+    thetaGxBP_indicator_prodFn_eq d hx hW hV hxss hell hP hc hχ hf' h₁ h₂ p hmem hreg hp
+  exact (hfttheta _ hmem hreg L Kx hL hKx).trans hval
 
 end LinkAndLift
 
