@@ -70,13 +70,18 @@ theorem presFil_adV_of_mem_lieFlagStab {Fl : IsotropicFlag Q} {X : CliffordAlgeb
     rw [← neg_eq_zero, ← bform_adV hX.1.1]
     exact h1
 
+/-- **`𝔭_F ⊆ C(V)_{≥0}`**: an element of `flagStabLie Q Fl` (including scalars) has weight `≥ 0`
+for the weight filtration of `C(V)` attached to the flag (`mem_wtFil_zero_of_mem_gspin`). -/
+theorem mem_wtFil_zero_of_mem_flagStabLie (hQ : IsNondeg Q) {Fl : IsotropicFlag Q}
+    {X : CliffordAlgebra Q} (hX : X ∈ flagStabLie Q Fl) : X ∈ wtFil Q (flagWt Fl) 0 :=
+  mem_wtFil_zero_of_mem_gspin hQ Fl.isWtFil (Fl.orthogonal_flagWt_le hQ) hX.1 hX.2
+
 /-- **`𝔭⁰_F ⊆ C(V)_{≥0}`**: an element of the parabolic subalgebra of an isotropic flag has
 weight `≥ 0` for the weight filtration of `C(V)` attached to the flag
-(`mem_wtFil_zero_of_mem_gspin`). -/
+(`mem_wtFil_zero_of_mem_flagStabLie`). -/
 theorem mem_wtFil_zero_of_mem_lieFlagStab (hQ : IsNondeg Q) {Fl : IsotropicFlag Q}
     {X : CliffordAlgebra Q} (hX : X ∈ lieFlagStab Fl) : X ∈ wtFil Q (flagWt Fl) 0 :=
-  mem_wtFil_zero_of_mem_gspin hQ Fl.isWtFil (Fl.orthogonal_flagWt_le hQ) hX.1.1
-    (presFil_adV_of_mem_lieFlagStab hX)
+  mem_wtFil_zero_of_mem_flagStabLie hQ ⟨hX.1.1, presFil_adV_of_mem_lieFlagStab hX⟩
 
 /-- **The contracting cocharacter on the Lie algebra** (Thesis §5.1.2; Borel–Tits): there is
 `T ∈ GSpin(V)` (a lift of a cocharacter of the centre of the Levi subgroup of `P_F`) such that
@@ -181,6 +186,12 @@ theorem IsLieDescentNbhd.add_lieUnip_mem_iff {ω : Set ↥d.lieZero} {Ω₀ : Se
 
 /-! ## 3. Weights on the ambient algebra; `e^X ∈ P(F)` and `e^{−X} e^{X+N} ∈ U(F)` -/
 
+theorem fst_mem_wtFil_zero_of_mem_parabolicLie {FW : IsotropicFlag d.QW} {FV : IsotropicFlag d.QV}
+    {X : d.ambient} (hX : X ∈ d.parabolicLie FW FV) :
+    X.1 ∈ wtFil d.QW (flagWt FW) 0 ∧ X.2 ∈ wtFil d.QV (flagWt FV) 0 :=
+  ⟨mem_wtFil_zero_of_mem_flagStabLie d.nondeg hX.1,
+    mem_wtFil_zero_of_mem_flagStabLie d.nondeg_QV hX.2⟩
+
 theorem fst_mem_wtFil_zero_of_mem_liePar {FW : IsotropicFlag d.QW} {FV : IsotropicFlag d.QV}
     {X : d.ambient} (hX : X ∈ d.liePar FW FV) :
     X.1 ∈ wtFil d.QW (flagWt FW) 0 ∧ X.2 ∈ wtFil d.QV (flagWt FV) 0 :=
@@ -224,20 +235,31 @@ private theorem inv_mem_wtSub {FW : IsotropicFlag d.QW} {FV : IsotropicFlag d.QV
     ((((g : ↥d.G) : d.ambientˣ)⁻¹ : d.ambientˣ) : d.ambient) ∈ wtSub d FW FV :=
   val_inv_mem_subalgebra (wtSub d FW FV) (g : d.ambientˣ) hg
 
-/-- **`e^X ∈ P(F)` for `X ∈ 𝔭⁰`** (Waldspurger 2010 §8.2), wherever `e^X` is defined and lies in
-`G(F)`: `𝔭⁰` has weight `≥ 0` on both factors (`mem_wtFil_zero_of_mem_lieFlagStab`), the weight
-`≥ 0` part is a closed subalgebra, so it contains `e^X` and (finite dimension) its inverse, and
-such elements stabilize the flags (`mem_flagStab_of_mem_wtFil`).  No smallness of `X` is used. -/
-theorem mem_parabolicP_of_expA {FW : IsotropicFlag d.QW} {FV : IsotropicFlag d.QV}
-    {X : d.ambient} (hX : X ∈ d.liePar FW FV) {g : ↥d.G}
+/-- **`e^X ∈ P(F)` for `X ∈ 𝔭`** (including scalars), wherever `e^X` is defined and lies in
+`G(F)`: `𝔭` has weight `≥ 0` on both factors (`fst_mem_wtFil_zero_of_mem_parabolicLie`), the
+weight `≥ 0` part is a closed subalgebra, so it contains `e^X` and (finite dimension) its inverse,
+and such elements stabilize the flags (`mem_flagStab_of_mem_wtFil`).  No smallness of `X` is
+used. -/
+theorem mem_parabolicP_of_expA_parabolicLie {FW : IsotropicFlag d.QW} {FV : IsotropicFlag d.QV}
+    {X : d.ambient} (hX : X ∈ d.parabolicLie FW FV) {g : ↥d.G}
     (hg : (((g : ↥d.G) : d.ambientˣ) : d.ambient) = expA F X) :
     g ∈ d.parabolicP FW FV := by
-  have hXS : X ∈ wtSub d FW FV := d.fst_mem_wtFil_zero_of_mem_liePar hX
+  have hXS : X ∈ wtSub d FW FV := d.fst_mem_wtFil_zero_of_mem_parabolicLie hX
   have ha : (((g : ↥d.G) : d.ambientˣ) : d.ambient) ∈ wtSub d FW FV := by
     rw [hg]; exact expA_mem_subalgebra _ hXS
   have hb := d.inv_mem_wtSub ha
   exact ⟨mem_flagStab_of_mem_wtFil (g := d.fst g) ha.1 hb.1,
     mem_flagStab_of_mem_wtFil (g := d.snd g) ha.2 hb.2⟩
+
+/-- **`e^X ∈ P(F)` for `X ∈ 𝔭⁰`** (Waldspurger 2010 §8.2), wherever `e^X` is defined and lies in
+`G(F)` (`mem_parabolicP_of_expA_parabolicLie`).  No smallness of `X` is used. -/
+theorem mem_parabolicP_of_expA {FW : IsotropicFlag d.QW} {FV : IsotropicFlag d.QV}
+    {X : d.ambient} (hX : X ∈ d.liePar FW FV) {g : ↥d.G}
+    (hg : (((g : ↥d.G) : d.ambientˣ) : d.ambient) = expA F X) :
+    g ∈ d.parabolicP FW FV :=
+  d.mem_parabolicP_of_expA_parabolicLie
+    ⟨⟨hX.2.1.1.1, presFil_adV_of_mem_lieFlagStab hX.2.1⟩,
+     ⟨hX.2.2.1.1, presFil_adV_of_mem_lieFlagStab hX.2.2⟩⟩ hg
 
 /-- **`e^{−X} e^{X+N} ∈ U(F)` for `X ∈ 𝔭⁰`, `N ∈ 𝔲`** (Waldspurger 2010 §8.2), stated without
 `e^{−X}`: if `g, g' ∈ G(F)` are `e^X` and `e^{X+N}`, then `g⁻¹ g' ∈ U(F)`.  Both exponential series
