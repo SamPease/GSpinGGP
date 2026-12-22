@@ -60,6 +60,15 @@ open MeasureTheory Topology Filter Set
 
 namespace GSpinGGP
 
+/-- Conjugation by an anisotropic `w` with `P(x) w = w` fixes `x` (`x` commutes with `ι(w)`). -/
+theorem conjιGSpin_eq_self_of_specP_eq {K : Type*} [Field K] [Invertible (2 : K)] {V : Type*}
+    [AddCommGroup V] [Module K V] {Q : QuadraticForm K V} {x : GSpin Q} {w : V} (hw : Q w ≠ 0)
+    (hwx : specP Q x w = w) : conjιGSpin Q hw x = x := by
+  apply Subtype.ext; apply Units.ext
+  rw [coe_conjιGSpin, ← (commute_ι_of_specP_eq x hwx).eq, mul_assoc, mul_smul_comm,
+    CliffordAlgebra.ι_sq_scalar, Algebra.smul_def, ← map_mul, inv_mul_cancel₀ hw, map_one,
+    mul_one]
+
 namespace GGPData
 
 attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativeAlgebra
@@ -160,19 +169,12 @@ theorem modularCharacter_torusToHxb [CompactSpace (d.TorusQuot (d.torusOf x))]
 
 /-! ### The factor `GSpin(W'_x)`: the involution of `H̄_x̄(F)` given by `w ∈ W'_x` -/
 
-/-- Conjugation by an anisotropic `w` with `P(x) w = w` fixes `x` (`x` commutes with `ι(w)`). -/
-theorem conjιGSpin_eq_self {w : Fin d.m → F} (hw : d.QW w ≠ 0) (hwx : specP d.QW x w = w) :
-    conjιGSpin d.QW hw x = x := by
-  apply Subtype.ext; apply Units.ext
-  rw [coe_conjιGSpin, ← (commute_ι_of_specP_eq x hwx).eq, mul_assoc, mul_smul_comm,
-    CliffordAlgebra.ι_sq_scalar, Algebra.smul_def, ← map_mul, inv_mul_cancel₀ hw, map_one,
-    mul_one]
-
 /-- Conjugation by such a `w` preserves `H_x(F)`. -/
 theorem conjιH_mem_HxSub {w : Fin d.m → F} (hw : d.QW w ≠ 0) (hwx : specP d.QW x w = w)
     {h : ↥d.H} (hh : h ∈ d.HxSub x) : conjιH hw h ∈ d.HxSub x := by
   rw [mem_HxSub_iff] at hh ⊢
-  have e : conjιG hw (d.diag x) = d.diag x := by rw [conjιG_diag, conjιGSpin_eq_self hw hwx]
+  have e : conjιG hw (d.diag x) = d.diag x := by
+    rw [conjιG_diag, conjιGSpin_eq_self_of_specP_eq hw hwx]
   show conjιG hw (h : ↥d.G) * d.diag x = d.diag x * conjιG hw (h : ↥d.G)
   calc conjιG hw (h : ↥d.G) * d.diag x = conjιG hw ((h : ↥d.G) * d.diag x) := by
         rw [map_mul, e]
