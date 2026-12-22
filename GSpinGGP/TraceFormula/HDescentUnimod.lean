@@ -215,24 +215,6 @@ theorem modularCharacter_toHxb_of_eq_diag_gspinPair {u w : Fin d.m → F} (hu : 
   show conjιHmod hw (QuotientGroup.mk (h : ↥d.H)) = ((QuotientGroup.mk (h : ↥d.H))⁻¹ : d.HmodAGH)
   rw [conjιHmod_mk, e, QuotientGroup.mk_mul, mk_diagToH_scalarGSpin, one_mul, QuotientGroup.mk_inv]
 
-end GGPData
-
-/-- `GSpin.map` of an isometric embedding `f` maps `u w` to `f(u) f(w)`. -/
-theorem GSpin.map_gspinPair {K : Type*} [Field K] [Invertible (2 : K)] {V₁ V₂ : Type*}
-    [AddCommGroup V₁] [Module K V₁] [Module.Finite K V₁] [AddCommGroup V₂] [Module K V₂]
-    {Q₁ : QuadraticForm K V₁} {Q₂ : QuadraticForm K V₂} (f : Q₁ →qᵢ Q₂) (hf : IsNondeg Q₁)
-    {u w : V₁} (hu : Q₁ u ≠ 0) (hw : Q₁ w ≠ 0) :
-    GSpin.map f hf (gspinPair Q₁ hu hw) =
-      gspinPair Q₂ (u := f u) (w := f w) (by rwa [f.map_app]) (by rwa [f.map_app]) := by
-  apply Subtype.ext; apply Units.ext
-  rw [GSpin.coe_map, coe_gspinPair, coe_gspinPair, map_mul, CliffordAlgebra.map_apply_ι,
-    CliffordAlgebra.map_apply_ι]
-
-namespace GGPData
-
-variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
-variable {d : GGPData F} {x : ↥(GSpin d.QW)}
-
 /-- **`Δ = 1` on `ι(diag' GSpin(W'_x))`** in `H̄_x̄(F)`: the homomorphism `a' ↦ Δ(ι(a', a'))` is
 trivial on the scalars and on the products `u w` of anisotropic `u, w ∈ W'_x`
 (`modularCharacter_toHxb_of_eq_diag_gspinPair`), which generate `GSpin(W'_x)`
