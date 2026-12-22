@@ -1256,24 +1256,12 @@ theorem map_mul_right_haar_eq_self_of_modularCharacter_eq_one {q : Q}
   rw [Measure.map_right_mul_eq_modularCharacterFun_smul, show Measure.modularCharacterFun q = 1 from hq,
     one_smul]
 
-/-- The modular character of a locally compact Hausdorff group is trivial at `q` when all powers
-`q^k`, `k ∈ ℤ`, lie in a compact set (the closure of `⟨q⟩` is then a compact subgroup). -/
-theorem modularCharacter_eq_one_of_zpow_mem_compact {Q : Type*} [Group Q]
-    [TopologicalSpace Q] [IsTopologicalGroup Q] [LocallyCompactSpace Q] [T2Space Q] {q : Q}
-    {C : Set Q} (hC : IsCompact C) (hq : ∀ k : ℤ, q ^ k ∈ C) :
-    Measure.modularCharacter q = 1 :=
-  TauCeti.modularCharacter_eq_one_of_mem_of_isCompact
-    (K := (Subgroup.zpowers q).topologicalClosure)
-    (hC.of_isClosed_subset isClosed_closure
-      (closure_minimal (by rintro _ ⟨k, rfl⟩; exact hq k) hC.isClosed))
-    (Subgroup.le_topologicalClosure _ (Subgroup.mem_zpowers q))
-
 /-- If all powers `q^k`, `k ∈ ℤ`, lie in a compact set, right translation by `q` preserves Haar
-measure (`modularCharacter_eq_one_of_zpow_mem_compact`). -/
+measure (`Measure.modularCharacter_eq_one_of_zpow_mem_compact`). -/
 theorem map_mul_right_haar_of_zpow_mem_compact {q : Q} {C : Set Q} (hC : IsCompact C)
     (hq : ∀ k : ℤ, q ^ k ∈ C) : Measure.map (· * q) (Measure.haar : Measure Q) = Measure.haar :=
   map_mul_right_haar_eq_self_of_modularCharacter_eq_one
-    (modularCharacter_eq_one_of_zpow_mem_compact hC hq)
+    (Measure.modularCharacter_eq_one_of_zpow_mem_compact hC hq)
 
 /-- On a second countable group whose Haar measure is right invariant, every Haar measure is. -/
 theorem isMulRightInvariant_of_haar {G : Type*} [Group G] [TopologicalSpace G]

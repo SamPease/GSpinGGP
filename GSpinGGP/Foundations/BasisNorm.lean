@@ -150,6 +150,84 @@ end Ultra
 theorem basisOpNorm_id_le : basisOpNorm b (LinearMap.id : V →ₗ[F] V) ≤ 1 :=
   (basisOpNorm_le_iff zero_le_one).2 fun i => by simp
 
+/-- Transporting a linear map along a linear equivalence preserves `basisOpNorm`. -/
+theorem basisOpNorm_map {V' : Type*} [AddCommGroup V'] [Module F V']
+    (e : V ≃ₗ[F] V') (f : V →ₗ[F] V) :
+    basisOpNorm (b.map e) (e.toLinearMap ∘ₗ f ∘ₗ e.symm.toLinearMap) = basisOpNorm b f := by
+  refine le_antisymm ?_ ?_
+  · refine (basisOpNorm_le_iff (basisOpNorm_nonneg f)).2 fun i =>
+      (basisNorm_le_iff (basisOpNorm_nonneg f)).2 fun j => ?_
+    have hrepr : (b.map e).repr ((e.toLinearMap ∘ₗ f ∘ₗ e.symm.toLinearMap) (b.map e i)) j =
+        b.repr (f (b i)) j := by
+      simp [Basis.map_apply, Basis.map_repr]
+    rw [hrepr]
+    exact (norm_repr_le_basisNorm (f (b i)) j).trans (basisNorm_apply_basis_le_basisOpNorm f i)
+  · refine (basisOpNorm_le_iff (basisOpNorm_nonneg _)).2 fun i =>
+      (basisNorm_le_iff (basisOpNorm_nonneg _)).2 fun j => ?_
+    have hrepr : b.repr (f (b i)) j =
+        (b.map e).repr ((e.toLinearMap ∘ₗ f ∘ₗ e.symm.toLinearMap) (b.map e i)) j := by
+      simp [Basis.map_apply, Basis.map_repr]
+    rw [hrepr]
+    exact (norm_repr_le_basisNorm _ j).trans (basisNorm_apply_basis_le_basisOpNorm _ i)
+
+/-- **Product-basis operator norm**: the operator norm of a block-diagonal map `f₁ × f₂` in a
+reindexed product basis `(b₁.prod b₂).reindex e` equals
+`max (basisOpNorm b₁ f₁) (basisOpNorm b₂ f₂)`. -/
+theorem basisOpNorm_prodMap_eq_max {V₁ V₂ : Type*} [AddCommGroup V₁] [Module F V₁]
+    [AddCommGroup V₂] [Module F V₂] {n₁ n₂ n : ℕ}
+    (b₁ : Module.Basis (Fin n₁) F V₁) (b₂ : Module.Basis (Fin n₂) F V₂)
+    (e : (Fin n₁ ⊕ Fin n₂) ≃ Fin n) (f₁ : V₁ →ₗ[F] V₁) (f₂ : V₂ →ₗ[F] V₂) :
+    basisOpNorm ((b₁.prod b₂).reindex e) (LinearMap.prodMap f₁ f₂) =
+      max (basisOpNorm b₁ f₁) (basisOpNorm b₂ f₂) := by
+  let bP := (b₁.prod b₂).reindex e
+  have hle : basisOpNorm bP (LinearMap.prodMap f₁ f₂) ≤
+      max (basisOpNorm b₁ f₁) (basisOpNorm b₂ f₂) := by
+    have hnn : 0 ≤ max (basisOpNorm b₁ f₁) (basisOpNorm b₂ f₂) :=
+      le_trans (basisOpNorm_nonneg f₁) (le_max_left _ _)
+    refine (basisOpNorm_le_iff hnn).2 fun p => (basisNorm_le_iff hnn).2 fun q => ?_
+    cases hp : e.symm p with
+    | inl i =>
+      cases hq : e.symm q with
+      | inl j =>
+        have h : bP.repr (LinearMap.prodMap f₁ f₂ (bP p)) q = b₁.repr (f₁ (b₁ i)) j := by
+          simp [bP, Basis.reindex_apply, hp, hq]
+        rw [h]
+        exact ((norm_repr_le_basisNorm (f₁ (b₁ i)) j).trans
+          (basisNorm_apply_basis_le_basisOpNorm f₁ i)).trans (le_max_left _ _)
+      | inr j =>
+        have h : bP.repr (LinearMap.prodMap f₁ f₂ (bP p)) q = 0 := by
+          simp [bP, Basis.reindex_apply, hp, hq]
+        rw [h, norm_zero]; exact hnn
+    | inr i =>
+      cases hq : e.symm q with
+      | inl j =>
+        have h : bP.repr (LinearMap.prodMap f₁ f₂ (bP p)) q = 0 := by
+          simp [bP, Basis.reindex_apply, hp, hq]
+        rw [h, norm_zero]; exact hnn
+      | inr j =>
+        have h : bP.repr (LinearMap.prodMap f₁ f₂ (bP p)) q = b₂.repr (f₂ (b₂ i)) j := by
+          simp [bP, Basis.reindex_apply, hp, hq]
+        rw [h]
+        exact ((norm_repr_le_basisNorm (f₂ (b₂ i)) j).trans
+          (basisNorm_apply_basis_le_basisOpNorm f₂ i)).trans (le_max_right _ _)
+  have hge₁ : basisOpNorm b₁ f₁ ≤ basisOpNorm bP (LinearMap.prodMap f₁ f₂) := by
+    refine (basisOpNorm_le_iff (basisOpNorm_nonneg _)).2 fun i =>
+      (basisNorm_le_iff (basisOpNorm_nonneg _)).2 fun j => ?_
+    have h : b₁.repr (f₁ (b₁ i)) j =
+        bP.repr (LinearMap.prodMap f₁ f₂ (bP (e (Sum.inl i)))) (e (Sum.inl j)) := by
+      simp [bP, Basis.reindex_apply]
+    rw [h]
+    exact (norm_repr_le_basisNorm _ _).trans (basisNorm_apply_basis_le_basisOpNorm _ _)
+  have hge₂ : basisOpNorm b₂ f₂ ≤ basisOpNorm bP (LinearMap.prodMap f₁ f₂) := by
+    refine (basisOpNorm_le_iff (basisOpNorm_nonneg _)).2 fun i =>
+      (basisNorm_le_iff (basisOpNorm_nonneg _)).2 fun j => ?_
+    have h : b₂.repr (f₂ (b₂ i)) j =
+        bP.repr (LinearMap.prodMap f₁ f₂ (bP (e (Sum.inr i)))) (e (Sum.inr j)) := by
+      simp [bP, Basis.reindex_apply]
+    rw [h]
+    exact (norm_repr_le_basisNorm _ _).trans (basisNorm_apply_basis_le_basisOpNorm _ _)
+  exact le_antisymm hle (max_le hge₁ hge₂)
+
 /-! ## Orthogonal bases of a quadratic space -/
 
 section Orthogonal
