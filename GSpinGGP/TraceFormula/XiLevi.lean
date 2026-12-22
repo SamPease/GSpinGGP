@@ -23,9 +23,9 @@ subgroup `P = M U` (Waldspurger 2003, §II.1, §II.3; Beuzart-Plessis, Astérisq
   `exists_integral_oppU_xiHC_le` applied to `L.opp` and `modularCharacter_oppP_eq_inv`).
 * `GGPData.FlagLeviDatum.xi_eq_integral_K`, `GGPData.FlagLeviDatum.xi_le_integral_K`: induction
   in stages `Ξ^G(g) = ∫_K δ_P(m_P(kg))^{1/2} Ξ^M(m_P(kg)) dk` (Waldspurger 2003, Lemme II.1.6,
-  p. 253; Beuzart-Plessis, Prop. 1.5.1(iii), p. 25).
+  pp. 252–253; Beuzart-Plessis, Prop. 1.5.1(iii), p. 25).
 * `GGPData.FlagLeviDatum.logNorm_mul_equiv`, `GGPData.FlagLeviDatum.logNorm_unip_mul_equiv`:
-  `σ_G(m u) ≍ max(σ_G(m), σ_G(u))` on `L.M × L.U` (Waldspurger 2003, Lemme II.3.1, p. 255).
+  `σ_G(m u) ≍ max(σ_G(m), σ_G(u))` on `L.M × L.U` (Waldspurger 2003, Lemme II.3.1, pp. 254–255).
 * `GGPData.FlagLeviDatum.exists_sqrt_delta_le_xi_of_adOppUnip_le`,
   `GGPData.FlagLeviDatum.le_xi_of_mem_chamber`: lower bound `c δ_0(m)^{1/2} ≤ Ξ^G(m)` on the
   dominant chamber `M_0^+` (Waldspurger 2003, Lemme II.1.1, p. 251; Beuzart-Plessis,
@@ -234,7 +234,7 @@ private theorem rho_mul_left_eq_mul_modularCharacter {FW0 : IsotropicFlag d.QW}
             (((kM' : ↥L.M) : ↥d.G) * k) := by group
   rw [I.rho_eq_delta (I.K.mul_mem hkM'_mem hk) hdecomp, I.delta_mul]
   have hu'_one : I.delta ⟨u', hUL hu'⟩ = 1 := by
-    have h1 := L.modularCharacter_P_eq_one_of_mem_U I.isClosed_P hUL hIP_le hu'
+    have h1 := L.modularCharacter_P_eq_one_of_mem_U I.isClosed_P hUL hu'
     change (Measure.modularCharacter (⟨u', hUL hu'⟩ : ↥I.P) : ℝ) = 1
     rw [h1, NNReal.coe_one]
   rw [hu'_one, mul_one]
@@ -289,7 +289,7 @@ private theorem rho_mul_left_eq_mul_modularCharacter {FW0 : IsotropicFlag d.QW}
   rw [hpM_mod]
   rfl
 
-/-- **Induction in stages for `Ξ^G`, exact form** (Waldspurger 2003, Lemme II.1.6, p. 253;
+/-- **Induction in stages for `Ξ^G`, exact form** (Waldspurger 2003, Lemme II.1.6, pp. 252–253;
 Beuzart-Plessis, Astérisque 418, Prop. 1.5.1(iii), p. 25): for compatible Iwasawa pairs `(I, IM)`
 with `I.P = d.whittB FW0 FV0 ≤ L.P`, `IM.P = I.P.subgroupOf L.M`, `IM.K = I.K.subgroupOf L.M`, and
 any `mP : G → L.M` with `g ∈ mP(g) L.U I.K`,
@@ -815,7 +815,7 @@ private theorem basisOpNorm_mulLeft_prod_le {A₁ A₂ : Type*} [Ring A₁] [Alg
         (basisNorm_apply_basis_le_basisOpNorm (b := b₂) (LinearMap.mulLeft F x.2) i)).trans
         (h2.trans hle2)
 
-/-- **Log-norm equivalence on `M · U`** (Waldspurger 2003, Lemme II.3.1, p. 255):
+/-- **Log-norm equivalence on `M · U`** (Waldspurger 2003, Lemme II.3.1, pp. 254–255):
 `σ_G(m u) ≍ max(σ_G(m), σ_G(u))` uniformly for `m ∈ L.M` and `u ∈ L.U`. -/
 theorem logNorm_mul_equiv :
     ∃ c C : ℝ, 0 < c ∧ 0 < C ∧ ∀ m ∈ L.M, ∀ u ∈ L.U,

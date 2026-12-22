@@ -421,8 +421,8 @@ private theorem det_congrSkew {α : Type*} [Fintype α] [DecidableEq α] (A : Ma
     have hconj : eS.toLinearMap ∘ₗ congrSkew (Matrix.diagonal d) ∘ₗ eS.symm.toLinearMap =
         congrSkew (Matrix.diagonal (d ∘ σ)) := by
       ext Y a c
-      change ((Matrix.diagonal d)ᵀ * Y.val.submatrix σ.symm σ.symm * Matrix.diagonal d) (σ a) (σ c) =
-        ((Matrix.diagonal (d ∘ σ))ᵀ * Y.val * Matrix.diagonal (d ∘ σ)) a c
+      change ((Matrix.diagonal d)ᵀ * Y.val.submatrix σ.symm σ.symm * Matrix.diagonal d)
+          (σ a) (σ c) = ((Matrix.diagonal (d ∘ σ))ᵀ * Y.val * Matrix.diagonal (d ∘ σ)) a c
       simp [Matrix.diagonal_transpose, Matrix.mul_diagonal, Matrix.diagonal_mul]
     rw [← LinearMap.det_conj _ eS, hconj, det_congrSkew_diagonal]
     simp only [Matrix.det_diagonal]
@@ -520,7 +520,7 @@ private theorem det_congrSkew {α : Type*} [Fintype α] [DecidableEq α] (A : Ma
 
 /-- Determinant of a product of linear maps on a finite dependent product of finite-dimensional
 vector spaces. -/
-private theorem det_pi_dep {α : Type*} [Fintype α] [DecidableEq α] {M : α → Type*}
+private theorem det_pi_dep {α : Type*} [Fintype α] {M : α → Type*}
     [∀ i, AddCommGroup (M i)] [∀ i, Module K (M i)] [∀ i, FiniteDimensional K (M i)]
     (f : ∀ i, M i →ₗ[K] M i) :
     LinearMap.det
@@ -528,6 +528,7 @@ private theorem det_pi_dep {α : Type*} [Fintype α] [DecidableEq α] {M : α �
          map_add' := fun x y => funext fun i => map_add (f i) (x i) (y i)
          map_smul' := fun c x => funext fun i => map_smul (f i) c (x i) } :
         (∀ i, M i) →ₗ[K] (∀ i, M i)) = ∏ i, LinearMap.det (f i) := by
+  classical
   let b : ∀ i, Basis (Fin (finrank K (M i))) K (M i) := fun i => Module.finBasis K (M i)
   let B := Pi.basis b
   rw [← LinearMap.det_toMatrix B]
@@ -763,8 +764,10 @@ private def negWtSkewMatEquivBlocks [DecidableEq ι] (hs : IsFlagSplitting Fl b 
     refine Prod.ext (funext fun k => funext fun c => Matrix.ext fun s t => ?_)
       (funext fun k => Subtype.ext (Matrix.ext fun s t => ?_))
     · simp only [Matrix.toBlock_apply, Matrix.of_apply]
-      have hlt : wt s.val + wt t.val < 0 := by rw [s.property, t.property]; have := c.property; omega
-      have hij : wt s.val < wt t.val := by rw [s.property, t.property]; have := c.property; omega
+      have hlt : wt s.val + wt t.val < 0 := by
+        rw [s.property, t.property]; have := c.property; omega
+      have hij : wt s.val < wt t.val := by
+        rw [s.property, t.property]; have := c.property; omega
       rw [dite_eq_left hlt, dite_eq_left hij]
       have hcongr : ∀ (k₁ k₂ : Fin Fl.len) (_ : k₁ = k₂)
           (c₁ : OffWtIdx Fl.len k₁) (c₂ : OffWtIdx Fl.len k₂) (_ : c₁.val = c₂.val)
@@ -951,8 +954,9 @@ theorem det_adFlagUnipEquiv (hQ : IsNondeg Q) (hs : IsFlagSplitting Fl b wt)
       map_add' := fun Y Z => funext fun k => map_add _ (Y k) (Z k)
       map_smul' := fun r Y => funext fun k => map_smul _ r (Y k) }
   have hconjB : eB.toLinearMap ∘ₗ f1 ∘ₗ eB.symm.toLinearMap = LinearMap.prodMap fOff fDiag := by
-    refine LinearMap.ext fun p => Prod.ext (funext fun k => funext fun c => Matrix.ext fun s t => ?_)
-      (funext fun k => Subtype.ext (Matrix.ext fun s t => ?_))
+    refine LinearMap.ext fun p =>
+      Prod.ext (funext fun k => funext fun c => Matrix.ext fun s t => ?_)
+        (funext fun k => Subtype.ext (Matrix.ext fun s t => ?_))
     · change ((f1 (eB.symm p)).val.toBlock _ _) s t =
         ((Bw (-((k : ℤ) + 1)))ᵀ * p.1 k c * Bw c.val) s t
       rw [hf1_eq, hmul_block]
@@ -1046,10 +1050,12 @@ theorem det_adFlagUnipEquiv (hQ : IsNondeg Q) (hs : IsFlagSplitting Fl b wt)
   have hIoo : ∏ c : OffWtIdx Fl.len k,
       (Bw (-u)).det ^ Fintype.card {j : ι // wt j = c.val} *
         (Bw c.val).det ^ Fintype.card {i : ι // wt i = -u} =
-      d_u ^ (Fintype.card {i : ι // wt i = 0} + 2 * Fintype.card {i : ι // 0 < wt i ∧ wt i < u}) := by
+      d_u ^ (Fintype.card {i : ι // wt i = 0} +
+        2 * Fintype.card {i : ι // 0 < wt i ∧ wt i < u}) := by
     rw [Finset.prod_mul_distrib]
     have h1 : ∏ c : OffWtIdx Fl.len k, (Bw (-u)).det ^ Fintype.card {j : ι // wt j = c.val} =
-        d_u ^ (Fintype.card {i : ι // wt i = 0} + 2 * Fintype.card {i : ι // 0 < wt i ∧ wt i < u}) := by
+        d_u ^ (Fintype.card {i : ι // wt i = 0} +
+          2 * Fintype.card {i : ι // 0 < wt i ∧ wt i < u}) := by
       simp_rw [hBneg]
       rw [Finset.prod_pow_eq_pow_sum, sum_card_offWtIdx hQ hs k]
     have h2 : ∏ c : OffWtIdx Fl.len k, (Bw c.val).det ^ Fintype.card {i : ι // wt i = -u} = 1 := by
@@ -1105,7 +1111,9 @@ private theorem wtModExp_neg (hQ : IsNondeg Q) (hs : IsFlagSplitting Fl b wt) (u
     exact Finset.sum_congr rfl fun w _ => hs.card_wt_neg hQ w
   rw [h0, hu, hmid]
 
-private theorem wtDet_eq_one_of_wt_ne_zero (g : ↥(flagLevi (Q := Q) b wt))
+omit [Fintype ι] in
+private theorem wtDet_eq_one_of_wt_ne_zero {ι : Type*} [Finite ι] {b : Basis ι K V} {wt : ι → ℤ}
+    (g : ↥(flagLevi (Q := Q) b wt))
     (hg : ∀ i, wt i ≠ 0 → specP Q g.val (b i) = b i) {u : ℤ} (hu : u ≠ 0) :
     ((wtDet (Q := Q) b wt u g : Kˣ) : K) = 1 := by
   rw [wtDet_apply]
@@ -1356,26 +1364,28 @@ private theorem continuous_flagLeviHom [DecidableEq ι] (hQ : IsNondeg Q)
     exact hEnd.comp continuous_inv
   exact (continuous_pi hcont_block).prodMk hcont_res0
 
-private theorem surjective_flagLeviHom [DecidableEq ι] (hQ : IsNondeg Q)
-    (hs : IsFlagSplitting Fl b wt) :
-    Function.Surjective (flagLeviHom hQ hs) := by
-  rintro ⟨A, g₀⟩
-  let U₀ := ↥(wtSpan b wt 0)
-  let Q₀ : QuadraticForm F U₀ := Q.comp (wtSpan b wt 0).subtype
-  let b₀ := wtSpanBasis b wt 0
-  let e_k : ∀ k : Fin Fl.len,
-      {i : ι // wt i = -((k : ℤ) + 1)} ≃ {i : ι // wt i = (k : ℤ) + 1} := fun k =>
+/-- Given invertible blocks `A k` on the positive weight spaces of a flag splitting, produces the
+dual blocks `C k` on the negative weight spaces preserving the bilinear pairing `B_k` with
+`det (C k) * det (A k) = 1`. -/
+private theorem exists_dual_wtBlock [DecidableEq ι] (hQ : IsNondeg Q)
+    (hs : IsFlagSplitting Fl b wt)
+    (A : ∀ k : Fin Fl.len, GL {i : ι // wt i = (k : ℤ) + 1} F) (k : Fin Fl.len) :
+    ∃ C : Matrix {i : ι // wt i = -((k : ℤ) + 1)} {i : ι // wt i = -((k : ℤ) + 1)} F,
+      ((A k).valᵀ * Matrix.of fun (s : {i : ι // wt i = (k : ℤ) + 1})
+          (t : {i : ι // wt i = -((k : ℤ) + 1)}) => bform Q (b s.val) (b t.val)) * C =
+        (Matrix.of fun (s : {i : ι // wt i = (k : ℤ) + 1})
+          (t : {i : ι // wt i = -((k : ℤ) + 1)}) => bform Q (b s.val) (b t.val)) ∧
+      C.det * (A k).val.det = 1 := by
+  let e_k : {i : ι // wt i = -((k : ℤ) + 1)} ≃ {i : ι // wt i = (k : ℤ) + 1} :=
     Fintype.equivOfCardEq (hs.card_wt_neg hQ ((k : ℤ) + 1))
-  let B_k : ∀ k : Fin Fl.len,
-      Matrix {i : ι // wt i = (k : ℤ) + 1} {i : ι // wt i = -((k : ℤ) + 1)} F := fun k =>
+  let B_k : Matrix {i : ι // wt i = (k : ℤ) + 1} {i : ι // wt i = -((k : ℤ) + 1)} F :=
     Matrix.of fun s t => bform Q (b s.val) (b t.val)
-  let B'_k : ∀ k : Fin Fl.len,
-      Matrix {i : ι // wt i = (k : ℤ) + 1} {i : ι // wt i = (k : ℤ) + 1} F := fun k =>
-    (B_k k).submatrix id (e_k k).symm
-  have hB'_det : ∀ k : Fin Fl.len, (B'_k k).det ≠ 0 := by
-    intro k h0
+  let B'_k : Matrix {i : ι // wt i = (k : ℤ) + 1} {i : ι // wt i = (k : ℤ) + 1} F :=
+    B_k.submatrix id e_k.symm
+  have hB'_det : B'_k.det ≠ 0 := by
+    intro h0
     obtain ⟨v, hv0, hv⟩ := Matrix.exists_mulVec_eq_zero_iff.2 h0
-    set y : V := ∑ s, v s • b ((e_k k).symm s).val
+    set y : V := ∑ s, v s • b (e_k.symm s).val
     have hy : ∀ r, wt r = -(-((k : ℤ) + 1)) → bform Q (b r) y = 0 := by
       intro r hr
       rw [neg_neg] at hr
@@ -1387,62 +1397,122 @@ private theorem surjective_flagLeviHom [DecidableEq ι] (hQ : IsNondeg Q)
       exact Finset.sum_congr rfl fun s _ => mul_comm _ _
     apply hv0
     funext s
-    have h2 := hs.repr_eq_zero_of_bform hQ hy ((e_k k).symm s).property
-    have hinj : ∀ s', ((e_k k).symm s').val = ((e_k k).symm s).val → s' = s :=
-      fun s' h => (e_k k).symm.injective (Subtype.ext h)
+    have h2 := hs.repr_eq_zero_of_bform hQ hy (e_k.symm s).property
+    have hinj : ∀ s', (e_k.symm s').val = (e_k.symm s).val → s' = s :=
+      fun s' h => e_k.symm.injective (Subtype.ext h)
     simp only [y, map_sum, map_smul, b.repr_self, sum_apply,
       smul_apply, Finsupp.single_apply, smul_eq_mul] at h2
     rw [Finset.sum_eq_single s
       (fun s' _ hs' => by rw [ite_eq_right (fun h => hs' (hinj s' h.symm)), mul_zero])
       (by simp), ite_eq_left rfl, mul_one] at h2
     exact h2
-  have hexC : ∀ k : Fin Fl.len,
-      ∃ C : Matrix {i : ι // wt i = -((k : ℤ) + 1)} {i : ι // wt i = -((k : ℤ) + 1)} F,
-        ((A k).valᵀ * B_k k) * C = B_k k ∧ C.det * (A k).val.det = 1 := by
-    intro k
-    let C' : Matrix {i : ι // wt i = (k : ℤ) + 1} {i : ι // wt i = (k : ℤ) + 1} F :=
-      (B'_k k)⁻¹ * ((A k)⁻¹.val)ᵀ * B'_k k
-    let C : Matrix {i : ι // wt i = -((k : ℤ) + 1)} {i : ι // wt i = -((k : ℤ) + 1)} F :=
-      C'.submatrix (e_k k) (e_k k)
-    refine ⟨C, ?_, ?_⟩
-    · have hmul' : ((A k).valᵀ * B'_k k) * C' = B'_k k := by
-        have hAinv : (A k).valᵀ * ((A k)⁻¹.val)ᵀ = 1 := by
-          rw [← Matrix.transpose_mul]
-          change ((A k)⁻¹ * (A k)).valᵀ = 1
-          rw [inv_mul_cancel, Units.val_one, Matrix.transpose_one]
-        calc ((A k).valᵀ * B'_k k) * ((B'_k k)⁻¹ * ((A k)⁻¹.val)ᵀ * B'_k k)
-            = (A k).valᵀ * (B'_k k * (B'_k k)⁻¹) *
-                ((A k)⁻¹.val)ᵀ * B'_k k := by simp [Matrix.mul_assoc]
-          _ = ((A k).valᵀ * ((A k)⁻¹.val)ᵀ) * B'_k k := by
-                rw [Matrix.mul_nonsing_inv _ (isUnit_iff_ne_zero.2 (hB'_det k)),
-                  Matrix.mul_one, Matrix.mul_assoc]
-          _ = B'_k k := by rw [hAinv, Matrix.one_mul]
-      ext s t
-      have hEntry := congrFun (congrFun hmul' s) (e_k k t)
-      have h1 : B'_k k * C' = (B_k k * C).submatrix id (e_k k).symm := by
-        ext p q
-        simp only [Matrix.mul_apply, B'_k, C, Matrix.submatrix_apply, id]
-        exact Fintype.sum_equiv (e_k k).symm _ _ fun r => by simp
-      have h2 : ((A k).valᵀ * B'_k k) * C' =
-          (((A k).valᵀ * B_k k) * C).submatrix id (e_k k).symm := by
-        rw [Matrix.mul_assoc, h1, Matrix.mul_assoc]
-        rfl
-      rw [h2] at hEntry
-      simpa [B'_k, Matrix.submatrix_apply] using hEntry
-    · have hdetC : C.det = C'.det := Matrix.det_submatrix_equiv_self (e_k k) C'
-      rw [hdetC]
-      simp only [C', Matrix.det_mul, Matrix.det_transpose, Matrix.det_nonsing_inv,
-        Ring.inverse_eq_inv']
-      have hB0 : (B'_k k).det ≠ 0 := hB'_det k
-      have hAdet : ((A k)⁻¹.val).det * (A k).val.det = 1 := by
-        rw [← Matrix.det_mul]
-        change ((A k)⁻¹ * (A k)).val.det = 1
-        rw [inv_mul_cancel, Units.val_one, Matrix.det_one]
-      calc (B'_k k).det⁻¹ * ((A k)⁻¹.val).det * (B'_k k).det * (A k).val.det
-          = ((B'_k k).det⁻¹ * (B'_k k).det) *
-              (((A k)⁻¹.val).det * (A k).val.det) := by ring
-        _ = 1 := by rw [inv_mul_cancel₀ hB0, hAdet, mul_one]
-  choose C_k hBC hC_det using hexC
+  let C' : Matrix {i : ι // wt i = (k : ℤ) + 1} {i : ι // wt i = (k : ℤ) + 1} F :=
+    B'_k⁻¹ * ((A k)⁻¹.val)ᵀ * B'_k
+  let C : Matrix {i : ι // wt i = -((k : ℤ) + 1)} {i : ι // wt i = -((k : ℤ) + 1)} F :=
+    C'.submatrix e_k e_k
+  refine ⟨C, ?_, ?_⟩
+  · have hmul' : ((A k).valᵀ * B'_k) * C' = B'_k := by
+      have hAinv : (A k).valᵀ * ((A k)⁻¹.val)ᵀ = 1 := by
+        rw [← Matrix.transpose_mul]
+        change ((A k)⁻¹ * (A k)).valᵀ = 1
+        rw [inv_mul_cancel, Units.val_one, Matrix.transpose_one]
+      calc ((A k).valᵀ * B'_k) * (B'_k⁻¹ * ((A k)⁻¹.val)ᵀ * B'_k)
+          = (A k).valᵀ * (B'_k * B'_k⁻¹) *
+              ((A k)⁻¹.val)ᵀ * B'_k := by simp [Matrix.mul_assoc]
+        _ = ((A k).valᵀ * ((A k)⁻¹.val)ᵀ) * B'_k := by
+              rw [Matrix.mul_nonsing_inv _ (isUnit_iff_ne_zero.2 hB'_det),
+                Matrix.mul_one, Matrix.mul_assoc]
+        _ = B'_k := by rw [hAinv, Matrix.one_mul]
+    ext s t
+    have hEntry := congrFun (congrFun hmul' s) (e_k t)
+    have h1 : B'_k * C' = (B_k * C).submatrix id e_k.symm := by
+      ext p q
+      simp only [Matrix.mul_apply, B'_k, C, Matrix.submatrix_apply, id]
+      exact Fintype.sum_equiv e_k.symm _ _ fun r => by simp
+    have h2 : ((A k).valᵀ * B'_k) * C' = (((A k).valᵀ * B_k) * C).submatrix id e_k.symm := by
+      rw [Matrix.mul_assoc, h1, Matrix.mul_assoc]; rfl
+    rw [h2] at hEntry
+    simpa [B'_k, B_k, Matrix.submatrix_apply] using hEntry
+  · have hdetC : C.det = C'.det := Matrix.det_submatrix_equiv_self e_k C'
+    rw [hdetC]
+    simp only [C', Matrix.det_mul, Matrix.det_transpose, Matrix.det_nonsing_inv,
+      Ring.inverse_eq_inv']
+    have hAdet : ((A k)⁻¹.val).det * (A k).val.det = 1 := by
+      rw [← Matrix.det_mul]
+      change ((A k)⁻¹ * (A k)).val.det = 1
+      rw [inv_mul_cancel, Units.val_one, Matrix.det_one]
+    calc B'_k.det⁻¹ * ((A k)⁻¹.val).det * B'_k.det * (A k).val.det
+        = (B'_k.det⁻¹ * B'_k.det) * (((A k)⁻¹.val).det * (A k).val.det) := by ring
+      _ = 1 := by rw [inv_mul_cancel₀ hB'_det, hAdet, mul_one]
+
+/-- A weight-preserving linear endomorphism whose opposite-weight blocks have product determinant
+`1` and whose weight-`0` block has determinant `1` has total determinant `1`. -/
+private theorem det_eq_one_of_wtBlock_pair [DecidableEq ι] (hQ : IsNondeg Q)
+    (hs : IsFlagSplitting Fl b wt) (T : V →ₗ[F] V)
+    (hT_mem : ∀ j, T (b j) ∈ wtSpan b wt (wt j))
+    (h0det : ((LinearMap.toMatrix b b T).toBlock (fun i => wt i = 0) (fun i => wt i = 0)).det = 1)
+    (hpair : ∀ k : Fin Fl.len,
+      ((LinearMap.toMatrix b b T).toBlock (fun i => wt i = -((k : ℤ) + 1))
+        (fun i => wt i = -((k : ℤ) + 1))).det *
+      ((LinearMap.toMatrix b b T).toBlock (fun i => wt i = (k : ℤ) + 1)
+        (fun i => wt i = (k : ℤ) + 1)).det = 1) :
+    LinearMap.det T = 1 := by
+  rw [det_eq_prod_toSquareBlock hT_mem]
+  have hdet_eq : ∀ w : ℤ,
+      ((LinearMap.toMatrix b b T).toSquareBlock wt w).det =
+        ((LinearMap.toMatrix b b T).toBlock (fun i => wt i = w) (fun i => wt i = w)).det :=
+    fun _ => rfl
+  have hdet_congr : ∀ {w₁ w₂ : ℤ}, w₁ = w₂ →
+      ((LinearMap.toMatrix b b T).toBlock (fun i => wt i = w₁) (fun i => wt i = w₁)).det =
+      ((LinearMap.toMatrix b b T).toBlock (fun i => wt i = w₂) (fun i => wt i = w₂)).det := by
+    rintro _ _ rfl; rfl
+  have himg : ∀ a ∈ Finset.univ.image wt, -a ∈ Finset.univ.image wt := by
+    intro a ha
+    obtain ⟨j, -, hj⟩ := Finset.mem_image.1 ha
+    have hc := hs.card_wt_neg hQ a
+    have : 0 < Fintype.card {i // wt i = -a} := by
+      rw [hc]; exact Fintype.card_pos_iff.2 ⟨⟨j, hj⟩⟩
+    obtain ⟨⟨r, hr⟩⟩ := Fintype.card_pos_iff.1 this
+    exact Finset.mem_image.2 ⟨r, Finset.mem_univ _, hr⟩
+  have hpair_det : ∀ a ∈ Finset.univ.image wt, a ≠ 0 →
+      ((LinearMap.toMatrix b b T).toSquareBlock wt a).det *
+        ((LinearMap.toMatrix b b T).toSquareBlock wt (-a)).det = 1 := by
+    intro a ha ha0
+    obtain ⟨j, -, rfl⟩ := Finset.mem_image.1 ha
+    rw [hdet_eq, hdet_eq]
+    rcases lt_trichotomy (wt j) 0 with hlt | heq | hgt
+    · let k : Fin Fl.len := ⟨(-wt j - 1).toNat, by have := hs.neg_len_le j; omega⟩
+      rw [hdet_congr (show wt j = -((k : ℤ) + 1) by simp only [k]; omega),
+        hdet_congr (show -wt j = (k : ℤ) + 1 by simp only [k]; omega)]
+      exact hpair k
+    · exact (ha0 heq).elim
+    · let k : Fin Fl.len := ⟨(wt j - 1).toNat, by have := hs.wt_le j; omega⟩
+      rw [hdet_congr (show wt j = (k : ℤ) + 1 by simp only [k]; omega),
+        hdet_congr (show -wt j = -((k : ℤ) + 1) by simp only [k]; omega), mul_comm]
+      exact hpair k
+  have h0det' : ((LinearMap.toMatrix b b T).toSquareBlock wt 0).det = 1 := h0det
+  by_cases h0 : 0 ∈ Finset.univ.image wt
+  · rw [Finset.prod_eq_of_mul_neg himg h0 _ hpair_det, h0det']
+  · have hins : ∏ a ∈ insert (0 : ℤ) (Finset.univ.image wt),
+        ((LinearMap.toMatrix b b T).toSquareBlock wt a).det = 1 := by
+      rw [Finset.prod_eq_of_mul_neg
+        (fun a ha => by
+          rcases Finset.mem_insert.1 ha with rfl | ha'
+          · simp
+          · exact Finset.mem_insert_of_mem (himg a ha'))
+        (Finset.mem_insert_self 0 _) _
+        (fun a ha ha0 => hpair_det a ((Finset.mem_insert.1 ha).resolve_left ha0) ha0), h0det']
+    rw [Finset.prod_insert h0, h0det', one_mul] at hins
+    exact hins
+
+private theorem surjective_flagLeviHom [DecidableEq ι] (hQ : IsNondeg Q)
+    (hs : IsFlagSplitting Fl b wt) :
+    Function.Surjective (flagLeviHom hQ hs) := by
+  rintro ⟨A, g₀⟩
+  let U₀ := ↥(wtSpan b wt 0)
+  let Q₀ : QuadraticForm F U₀ := Q.comp (wtSpan b wt 0).subtype
+  let b₀ := wtSpanBasis b wt 0
+  choose C_k hBC hC_det using fun k => exists_dual_wtBlock hQ hs A k
   let Tfun : ι → V := fun j =>
     if hpos : 1 ≤ wt j then
       let k : Fin Fl.len := ⟨(wt j - 1).toNat, by have := hs.wt_le j; omega⟩
@@ -1516,7 +1586,7 @@ private theorem surjective_flagLeviHom [DecidableEq ι] (hQ : IsNondeg Q)
         rw [hTpos k r, hTneg k q]
         simp only [map_sum, LinearMap.sum_apply, map_smul, LinearMap.smul_apply, smul_eq_mul]
         have hEntry := congrFun (congrFun (hBC k) r) q
-        simp only [Matrix.mul_apply, Matrix.transpose_apply, B_k, Matrix.of_apply,
+        simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply,
           Finset.sum_mul] at hEntry
         rw [← hEntry]
         simp_rw [Finset.mul_sum]
@@ -1584,58 +1654,10 @@ private theorem surjective_flagLeviHom [DecidableEq ι] (hQ : IsNondeg Q)
     ext s t
     simp only [Matrix.toBlock_apply, LinearMap.toMatrix_apply]
     rw [hTzero t, wtSpanBasis_repr_apply]
-  have hTdet : LinearMap.det T = 1 := by
-    rw [det_eq_prod_toSquareBlock hT_mem]
-    have hdet_eq : ∀ w : ℤ,
-        ((LinearMap.toMatrix b b T).toSquareBlock wt w).det =
-          ((LinearMap.toMatrix b b T).toBlock (fun i => wt i = w) (fun i => wt i = w)).det :=
-      fun _ => rfl
-    have hdet_congr : ∀ {w₁ w₂ : ℤ}, w₁ = w₂ →
-        ((LinearMap.toMatrix b b T).toBlock (fun i => wt i = w₁) (fun i => wt i = w₁)).det =
-        ((LinearMap.toMatrix b b T).toBlock (fun i => wt i = w₂) (fun i => wt i = w₂)).det := by
-      rintro _ _ rfl; rfl
-    have himg : ∀ a ∈ Finset.univ.image wt, -a ∈ Finset.univ.image wt := by
-      intro a ha
-      obtain ⟨j, -, hj⟩ := Finset.mem_image.1 ha
-      have hc := hs.card_wt_neg hQ a
-      have : 0 < Fintype.card {i // wt i = -a} := by
-        rw [hc]; exact Fintype.card_pos_iff.2 ⟨⟨j, hj⟩⟩
-      obtain ⟨⟨r, hr⟩⟩ := Fintype.card_pos_iff.1 this
-      exact Finset.mem_image.2 ⟨r, Finset.mem_univ _, hr⟩
-    have hpair_det : ∀ a ∈ Finset.univ.image wt, a ≠ 0 →
-        ((LinearMap.toMatrix b b T).toSquareBlock wt a).det *
-          ((LinearMap.toMatrix b b T).toSquareBlock wt (-a)).det = 1 := by
-      intro a ha ha0
-      obtain ⟨j, -, rfl⟩ := Finset.mem_image.1 ha
-      rw [hdet_eq, hdet_eq]
-      rcases lt_trichotomy (wt j) 0 with hlt | heq | hgt
-      · let k : Fin Fl.len := ⟨(-wt j - 1).toNat, by have := hs.neg_len_le j; omega⟩
-        rw [hdet_congr (show wt j = -((k : ℤ) + 1) by simp only [k]; omega),
-          hdet_congr (show -wt j = (k : ℤ) + 1 by simp only [k]; omega),
-          hTblock_neg k, hTblock_pos k]
-        exact hC_det k
-      · exact (ha0 heq).elim
-      · let k : Fin Fl.len := ⟨(wt j - 1).toNat, by have := hs.wt_le j; omega⟩
-        rw [hdet_congr (show wt j = (k : ℤ) + 1 by simp only [k]; omega),
-          hdet_congr (show -wt j = -((k : ℤ) + 1) by simp only [k]; omega),
-          hTblock_pos k, hTblock_neg k, mul_comm]
-        exact hC_det k
-    have h0det : ((LinearMap.toMatrix b b T).toSquareBlock wt 0).det = 1 := by
-      rw [hdet_eq, hTblock_zero, LinearMap.det_toMatrix]
-      exact g₀.property.2
-    by_cases h0 : 0 ∈ Finset.univ.image wt
-    · rw [Finset.prod_eq_of_mul_neg himg h0 _ hpair_det, h0det]
-    · have hins : ∏ a ∈ insert (0 : ℤ) (Finset.univ.image wt),
-          ((LinearMap.toMatrix b b T).toSquareBlock wt a).det = 1 := by
-        rw [Finset.prod_eq_of_mul_neg
-          (fun a ha => by
-            rcases Finset.mem_insert.1 ha with rfl | ha'
-            · simp
-            · exact Finset.mem_insert_of_mem (himg a ha'))
-          (Finset.mem_insert_self 0 _) _
-          (fun a ha ha0 => hpair_det a ((Finset.mem_insert.1 ha).resolve_left ha0) ha0), h0det]
-      rw [Finset.prod_insert h0, h0det, one_mul] at hins
-      exact hins
+  have hTdet : LinearMap.det T = 1 :=
+    det_eq_one_of_wtBlock_pair hQ hs T hT_mem
+      (by rw [hTblock_zero, LinearMap.det_toMatrix]; exact g₀.property.2)
+      (fun k => by rw [hTblock_neg k, hTblock_pos k]; exact hC_det k)
   have hTbij : Function.Bijective T :=
     (Module.End.isUnit_iff T).1 ((LinearMap.isUnit_iff_isUnit_det T).2
       (isUnit_iff_ne_zero.2 (by rw [hTdet]; exact one_ne_zero)))
@@ -1957,7 +1979,8 @@ theorem modularCharacter_flagStab_apply (m : ↥L.M) :
       ⟨finrank F d.ambient, d.pow_finrank_eq_zero_of_mem_lieUnip N.property⟩
     exact IsNilpotent.map_exp hnil conjRing
   let μ𝔲 : Measure ↥(d.lieUnip L.FW L.FV) := Measure.addHaar
-  obtain ⟨c, hc0, hc⟩ := d.exists_map_expHomeomorph_eq_smul e he he' μ𝔲 (Measure.haar : Measure ↥L.U)
+  obtain ⟨c, hc0, hc⟩ :=
+    d.exists_map_expHomeomorph_eq_smul e he he' μ𝔲 (Measure.haar : Measure ↥L.U)
   let δ : NNReal := distribHaarChar F (L.adUnipEquiv m).det
   have hmeas_e : Measurable e := e.continuous.measurable
   have hmeas_ad : Measurable (L.adUnipEquiv m :
@@ -2228,9 +2251,9 @@ theorem modularCharacter_le_eq_mul {P0 : Subgroup ↥d.G} [LocallyCompactSpace �
   rw [hψp, L.mulEquivHaarChar_conjU p.val] at hmod
   exact hmod
 
-/-- **`δ_{P₀} = 1` on `L.U`** for any closed subgroup `P₀` with `L.U ≤ P₀ ≤ L.P`. -/
+/-- **`δ_{P₀} = 1` on `L.U`** for any closed subgroup `P₀` containing `L.U`. -/
 theorem modularCharacter_P_eq_one_of_mem_U {P0 : Subgroup ↥d.G} (hP0c : IsClosed (P0 : Set ↥d.G))
-    [LocallyCompactSpace ↥P0] (hU : L.U ≤ P0) (_hP0 : P0 ≤ L.P) {u : ↥d.G} (hu : u ∈ L.U) :
+    [LocallyCompactSpace ↥P0] (hU : L.U ≤ P0) {u : ↥d.G} (hu : u ∈ L.U) :
     Measure.modularCharacter (⟨u, hU hu⟩ : ↥P0) = 1 := by
   obtain ⟨C, hC, hCu⟩ := d.exists_isCompact_zpow_of_mem_whittU hu
   have hC' : IsCompact ((Subtype.val : ↥P0 → ↥d.G) ⁻¹' C) :=

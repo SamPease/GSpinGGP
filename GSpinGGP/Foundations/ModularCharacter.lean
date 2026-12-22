@@ -74,7 +74,7 @@ theorem modularCharacter_continuousMulEquiv {G H : Type*} [Group G] [Group H]
       Measure.map_smul _ hmeas.aemeasurable]
   have h3 : Measure.haarScalarFactor (Measure.map (· * e g) ν) ν =
       Measure.haarScalarFactor (Measure.modularCharacter g • ν) ν := by congr 1
-  show Measure.modularCharacterFun (e g) = Measure.modularCharacter g
+  change Measure.modularCharacterFun (e g) = Measure.modularCharacter g
   rw [Measure.modularCharacterFun_eq_haarScalarFactor ν, h3, Measure.haarScalarFactor_smul,
     Measure.haarScalarFactor_self, smul_eq_mul, mul_one]
 
@@ -320,7 +320,8 @@ theorem modularCharacter_GL_eq_one {K ι : Type*} [Field K] [TopologicalSpace K]
           change Continuous (Matrix.GeneralLinearGroup.inverseTranspose (n := ι) (A := K)).symm
           rw [Matrix.GeneralLinearGroup.inverseTranspose_symm]
           exact hcontIT }
-    have hdiag : ∀ d : ι → Kˣ, Measure.modularCharacter (Matrix.GeneralLinearGroup.diagonal d) = 1 :=
+    have hdiag : ∀ d : ι → Kˣ,
+        Measure.modularCharacter (Matrix.GeneralLinearGroup.diagonal d) = 1 :=
       fun d => by
         have h1 := modularCharacter_continuousMulEquiv eIT (Matrix.GeneralLinearGroup.diagonal d)
         have he : eIT (Matrix.GeneralLinearGroup.diagonal d) =
@@ -359,7 +360,10 @@ theorem modularCharacter_GL_eq_one {K ι : Type*} [Field K] [TopologicalSpace K]
         by_cases ha : i = a <;> by_cases hb : j = b
         · subst ha; subst hb; simp [hij.symm]; ring
         · simp [hb]
-        · simp [ha]; exact Finset.sum_eq_zero fun x _ => by split_ifs <;> simp_all
+        · have h0 : ∀ x : ι, (if a = x then (1 : K) else 0) *
+              (if i = x ∧ j = b then u * c else 0) = 0 := fun x => by
+            split_ifs <;> simp_all
+          simp [ha, h0]
         · simp [ha, hb]
       have h1 := congrArg Measure.modularCharacter hmul
       have hu1 := hscale (Units.mk0 u hu0)
