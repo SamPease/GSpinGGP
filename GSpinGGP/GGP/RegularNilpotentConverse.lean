@@ -6,6 +6,7 @@ import GSpinGGP.Foundations.SkewSemisimple
 import GSpinGGP.GGP.LieRank
 import GSpinGGP.GGP.RegularNilpotent
 import GSpinGGP.GGP.RegularOrbitClass
+import GSpinGGP.GGP.SoRegularNilpotent
 
 /-!
 # Regular nilpotent orbits force quasi-splitness
