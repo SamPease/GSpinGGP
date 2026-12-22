@@ -143,8 +143,9 @@ the axiom it tests; the computations of germs at `toyD` use `exists_isSelfDual` 
   Not covered: a nonzero torus with nonzero `θ` and `f`.
 * `jantzen_finrank_soCentMat_ge`, now a theorem (`Foundations/SoCentralizerRank.lean`): elementary
   proof for `n = 3` (`jantzen_ge_three`).
-* `jantzen_regularNil_partition`: V for `n = 3`, `Φ` antidiagonal (`jantzen_partition_three`); C
-  at `n = 4` (`partition_four_via_axioms`). Not covered: `n ≥ 5`.
+* `jantzen_regularNil_partition`, now a theorem (`Foundations/SoRegularNilpotent.lean`): elementary
+  proof for `n = 3`, `Φ` antidiagonal (`jantzen_partition_three`); sanity check at `n = 4`
+  (`partition_four_via_axioms`).
 * `finite_H1_torusBar`: V for central `x` and `dim W = 0` (`finite_H1_torusBar_central`,
   `finite_H1_dim_zero`). Not covered: nontrivial tori.
 * `finite_H1_normalizerBar`: V for `dim W = 0` (`finite_H1_dim_zero`). Not covered: `dim W > 0`.

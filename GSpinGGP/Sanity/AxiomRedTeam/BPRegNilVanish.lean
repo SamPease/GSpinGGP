@@ -40,8 +40,8 @@ statements about the model `(GL₂, 𝔰𝔩₂)`, not instances of the axiom on
 `gspin Q` with an existing orbit measure of a regular nilpotent orbit is exhibited here, so
 non-vacuity of the conclusion (a nonzero `orbitMeasure`) is not covered; nor is the converse
 "regular with split characteristic polynomial ⇒ conjugate into `splitCartanGSpin`".
-`splitOdd3_nilReg_nonempty` uses `jantzen_regularNil_partition` (and the theorem
-`jantzen_finrank_soCentMat_ge`).
+`splitOdd3_nilReg_nonempty` uses the theorems `jantzen_regularNil_partition` and
+`jantzen_finrank_soCentMat_ge`.
 -/
 
 open MeasureTheory Topology Filter Module Polynomial GSpinGGP GSpinGGP.Sanity

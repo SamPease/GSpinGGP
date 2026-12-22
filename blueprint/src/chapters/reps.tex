@@ -146,16 +146,19 @@ Over an algebraically closed field of characteristic $0$, for $n\ge3$ and $X\in\
 Over an algebraically closed field of characteristic $0$, the symmetric form is congruent to the split form of type $B_k$ ($n=2k+1$) or $D_k$ ($n=2k$). Both orthogonal Lie algebras have trivial radical for $n\ge3$, hence nondegenerate Killing form, and diagonal Cartan subalgebras of dimension $k=\lfloor n/2\rfloor$; the rank lower bound on centralizers of Killing Lie algebras in Tau Ceti gives $\dim\ker(\operatorname{ad} X)\ge k$.
 \end{proof}
 
-\begin{literature}[Regular nilpotents of $\mathfrak{so}(V)$: Jordan type]
-\label{LIT-jantzen_regularNil_partition}
+\begin{theorem}[Regular nilpotents of $\mathfrak{so}(V)$: Jordan type]
+\label{jantzen_regularNil_partition}
 \lean{GSpinGGP.jantzen_regularNil_partition}
 \leanok
 Over an algebraically closed field of characteristic $0$, for $n\ge3$, a nilpotent $X\in\mathfrak{so}_n$ whose centralizer has
 minimal dimension among nilpotent elements has partition $[n]$ ($n$ odd) or $[n-1,1]$ ($n$ even): $X^{n-1}\neq0$, resp.\
-$X^{n-2}\neq0=X^{n-1}$.
-
-\assumedfrom{\cite{Jantzen}, \S6.3 (regular $\Leftrightarrow$ minimal centralizer dimension; partitions of the regular orbit)}
-\end{literature}
+$X^{n-2}\neq0=X^{n-1}$ (\cite{Jantzen}, \S6.3, \S7.7).
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{jantzen_finrank_soCentMat_ge}
+Write $n=2m+1+r$ with $m\ge1$, $r\in\{0,1\}$. Over an algebraically closed field of characteristic $0$, the symmetric form is congruent to the block form $\operatorname{diag}(A_m, I_r)$ with alternating-sign antidiagonal $A_m$ of size $2m+1$. The irreducible $(2m+1)$-dimensional $\mathfrak{sl}_2$-module padded by $r$ trivial coordinates gives an explicit regular $\mathfrak{sl}_2$ triple $(h_0,e_0,f_0)$ with $h_0=\operatorname{diag}(2m,2m-2,\dots,-2m,0)$. By Tau Ceti's Jacobson--Morozov theorem, conjugacy of $\mathfrak{sl}_2$ triples to dominant neutral elements, and the characterization of regular nilpotents by $2\rho^\vee$, both $X$ and $(h_0,e_0,f_0)$ conjugate under $\operatorname{Int}(\mathfrak{so}_n)$ to the same dominant neutral element, so $X$ is matrix-conjugate to the nilpositive element of an $\mathfrak{sl}_2$ triple with neutral element $h_0$; reading off the weights $[-2m,2m]$ yields $X^{2m}\neq0$ and $X^{2m+1}=0$.
+\end{proof}
 
 \begin{lemma}[Centralizers of regular elements]
 \label{finrank_lieCentralizer_eq_lieRank}
