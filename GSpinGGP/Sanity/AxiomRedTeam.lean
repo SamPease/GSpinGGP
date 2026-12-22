@@ -31,6 +31,7 @@ import GSpinGGP.Sanity.AxiomRedTeam.InducedOrbit
 import GSpinGGP.Sanity.AxiomRedTeam.TxHarmonic
 import GSpinGGP.Sanity.AxiomRedTeam.TxUnimodular
 import GSpinGGP.Sanity.AxiomRedTeam.GxLift
+import GSpinGGP.Sanity.AxiomRedTeam.ScuspLift
 
 /-!
 # Checks of the literature axioms on small instances
@@ -311,5 +312,6 @@ the axiom it tests.  `local_ggp` does not import this file.
 
 `WholeSystem.lean` also proves, at `toyD`, the conclusions of several `sorry` statements on the
 path of the main theorem and the multiplicity formula for the trivial representation, with both
-sides computed separately.
+sides computed separately.  `ScuspLift.lean` does the same for the `sorry` statement
+`exists_scusp_lift_ell`: its conclusion at `toyD` for every `x`, and for `θ' = 0` on every datum.
 -/

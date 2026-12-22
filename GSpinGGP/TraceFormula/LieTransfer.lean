@@ -231,34 +231,14 @@ theorem exists_nhds_forall_hasGermExpansion_of_lie_exp (χ : CentralCharOn d) :
 
 /-- **Central shift of a local expansion**: if `θ(a g) = α θ(g)` for `a ∈ A_G(F)` and `θ` has a
 local expansion at `y`, then `θ` has a local expansion at `a y`.  The centralizers `G_{a y} = G_y`
-and `𝔤_{a y} = 𝔤_y` coincide (`grpCentralizer_mul_AG`, `lieCentralizer_mul_AG`), so scaling the
-coefficients by `α` and transporting along the centralizer equalities (`exists_coeff_transport`)
-gives the expansion at `a y`. -/
+and `𝔤_{a y} = 𝔤_y` coincide, so this is `exists_hasGermExpansion_comp_mul_AG_iff` for
+`θ(a ·) = α θ`. -/
 theorem exists_hasGermExpansion_mul_AG (ψ : NontrivialAddChar F) {θ : ↥d.G → ℂ} (a : ↥d.AG)
     (α : ℂ) (hshift : ∀ g : ↥d.G, θ ((a : ↥d.G) * g) = α * θ g) {y : ↥d.G}
     (hexp : ∃ c, HasGermExpansion d.G d.lie d.bilin ψ θ y c) :
     ∃ c, HasGermExpansion d.G d.lie d.bilin ψ θ ((a : ↥d.G) * y) c := by
-  obtain ⟨c_y, hfin, ω, hω, hexp⟩ := hexp
-  have hH : grpCentralizer d.G (((a : ↥d.G) * y : ↥d.G) : d.ambientˣ) =
-      grpCentralizer d.G (y : d.ambientˣ) := grpCentralizer_mul_AG d a y
-  have h𝔥 : lieCentralizer d.lie ((((a : ↥d.G) * y : ↥d.G) : d.ambientˣ) : d.ambient) =
-      lieCentralizer d.lie ((y : d.ambientˣ) : d.ambient) := lieCentralizer_mul_AG d a y
-  have hfinα : (Function.support (fun O => α * c_y O)).Finite :=
-    hfin.subset fun _ hO => right_ne_zero_of_mul hO
-  obtain ⟨c, hfin', hsum, -⟩ := exists_coeff_transport ψ d.bilin _ _ _ _ hH h𝔥
-    (fun O => α * c_y O)
-  refine ⟨c, hfin'.mpr hfinα, ω, hω, fun X hX hXc hXr g hg => ?_⟩
-  set g' : ↥d.G := ((a⁻¹ : ↥d.AG) : ↥d.G) * g
-  have hgg' : g = (a : ↥d.G) * g' := by simp [g']
-  have hg' : ((g' : d.ambientˣ) : d.ambient) = ((y : d.ambientˣ) : d.ambient) * expA F X := by
-    have hval : ((g' : d.ambientˣ) : d.ambient) =
-        ((((a : ↥d.G) : d.ambientˣ)⁻¹ : d.ambientˣ) : d.ambient) *
-          ((g : d.ambientˣ) : d.ambient) := rfl
-    rw [hval, hg, Subgroup.coe_mul, Units.val_mul, ← mul_assoc, ← mul_assoc, Units.inv_mul,
-      one_mul]
-  rw [hgg', hshift g', hexp X hX (h𝔥 ▸ hXc) (h𝔥 ▸ hXr) g' hg', hsum X, mul_finsum]
-  refine finsum_congr fun O => ?_
-  ring
+  rw [← exists_hasGermExpansion_comp_mul_AG_iff ψ a θ y, funext hshift]
+  exact hexp.imp' _ fun _ => hasGermExpansion_smul d ψ α
 
 /-- **Lie → group transfer of quasi-characters near `1`** (Thesis Prop 12.1.1(i),
 (12.1.12)–(12.1.13); BP Astérisque 418, Prop 11.2.1, §11.2 p. 244).  There is a neighbourhood `ω₀`

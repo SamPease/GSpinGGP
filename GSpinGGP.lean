@@ -398,6 +398,7 @@ import GSpinGGP.TraceFormula.TxTraceForm
 import GSpinGGP.TraceFormula.GoodNhdClopen
 import GSpinGGP.TraceFormula.EllipticSemisimple
 import GSpinGGP.TraceFormula.EllipticLieDescent
+import GSpinGGP.TraceFormula.EllipticLocalSurj
 import GSpinGGP.TraceFormula.CentProdFn
 import GSpinGGP.GGP.FixWeylDisc
 import GSpinGGP.GGP.LeviDiagConj
@@ -501,6 +502,7 @@ import GSpinGGP.Foundations.CosetSpaceTopology
 import GSpinGGP.Foundations.CosetSpaceMeasurable
 import GSpinGGP.Foundations.WeilBind
 import GSpinGGP.Foundations.WeilMeasureSES
+import GSpinGGP.Foundations.NontrivialAddChar
 import GSpinGGP.Foundations.NormDescent
 import GSpinGGP.Foundations.NuclearTraceHilbert
 import GSpinGGP.Foundations.HilbertTrace

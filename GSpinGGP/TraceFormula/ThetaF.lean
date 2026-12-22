@@ -594,24 +594,30 @@ theorem locallyIntegrable_comp_mul_left {θ : ↥d.G → ℂ}
   have := (he.integrableOn_comp_preimage hemb (f := θ)).2 (hθ _ hK')
   rwa [Set.preimage_image_eq K (mul_right_injective b)] at this
 
-/-- The inner orbital integral against a left translate `f'(a⁻¹ ·)`, `a ∈ A_G(F)`: substitute
-`g ↦ a g` and use `f(x⁻¹ a g x) = f(a x⁻¹ g x) = χ(a)⁻¹ f(x⁻¹ g x)`. -/
-theorem orbitalInner_translate_AG {f : ↥d.G → ℂ} (hf : IsChiEquivariant d χ f) (a : ↥d.AG)
-    (f' : ↥d.G → ℂ) (y : ↥d.G) :
+/-- Left translation by `a ∈ A_G(F)` moves across the inner orbital integral: substitute `g ↦ a g`
+and use `x⁻¹ a g x = a x⁻¹ g x`. -/
+theorem orbitalInner_comp_mul_AG (f : ↥d.G → ℂ) (a : ↥d.AG) (f' : ↥d.G → ℂ) (y : ↥d.G) :
     orbitalInner d f (fun x => f' ((a : ↥d.G)⁻¹ * x)) y =
-      (((χ.toHom a)⁻¹ : Circle) : ℂ) * orbitalInner d f f' y := by
+      orbitalInner d (fun x => f ((a : ↥d.G) * x)) f' y := by
   have hb : ∀ x : ↥d.G, (a : ↥d.G) * x = x * a := fun x =>
     (Subgroup.mem_center_iff.mp (d.AG_le_center a.2) x).symm
   unfold orbitalInner
   rw [← integral_mul_left_eq_self
-      (fun x => f (y⁻¹ * x * y) * f' ((a : ↥d.G)⁻¹ * x)) (a : ↥d.G), ← integral_const_mul]
+      (fun x => f (y⁻¹ * x * y) * f' ((a : ↥d.G)⁻¹ * x)) (a : ↥d.G)]
   congr 1; funext x
-  have e2 : f (y⁻¹ * ((a : ↥d.G) * x) * y) =
-      (((χ.toHom a)⁻¹ : Circle) : ℂ) * f (y⁻¹ * x * y) :=
-    (congrArg f (conj_mul_of_commute hb y x)).trans (hf a _)
-  have e3 : f' ((a : ↥d.G)⁻¹ * ((a : ↥d.G) * x)) = f' x :=
-    congrArg f' (inv_mul_cancel_left _ x)
-  exact (congrArg₂ (· * ·) e2 e3).trans (mul_assoc _ _ _)
+  exact congrArg₂ (· * ·) (congrArg f (conj_mul_of_commute hb y x))
+    (congrArg f' (inv_mul_cancel_left _ x))
+
+/-- The inner orbital integral against a left translate `f'(a⁻¹ ·)`, `a ∈ A_G(F)`, for
+`χ`-equivariant `f` (`orbitalInner_comp_mul_AG` and `f(a g) = χ(a)⁻¹ f(g)`). -/
+theorem orbitalInner_translate_AG {f : ↥d.G → ℂ} (hf : IsChiEquivariant d χ f) (a : ↥d.AG)
+    (f' : ↥d.G → ℂ) (y : ↥d.G) :
+    orbitalInner d f (fun x => f' ((a : ↥d.G)⁻¹ * x)) y =
+      (((χ.toHom a)⁻¹ : Circle) : ℂ) * orbitalInner d f f' y := by
+  rw [orbitalInner_comp_mul_AG, funext (hf a)]
+  unfold orbitalInner
+  rw [← integral_const_mul]
+  simp only [mul_assoc]
 
 /-- The orbital pairing against a left translate by `a ∈ A_G(F)` (`orbitalInner_translate_AG`). -/
 theorem orbitalPairing_translate_AG {f : ↥d.G → ℂ} (hf : IsChiEquivariant d χ f) (a : ↥d.AG)

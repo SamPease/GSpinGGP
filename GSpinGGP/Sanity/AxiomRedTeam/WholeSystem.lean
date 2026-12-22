@@ -42,7 +42,8 @@ the path of the main theorem meet the definitions in one instance.
   The conclusion of `prop_6_7_1_iii` (now proved) is also checked
   there (`toyD_prop_6_7_1_iii`).
   `LitTF.exists_isCompact_ellRegSet_modConjAG` (now proved) and `LitTF.exists_scuspSurjOn_nhd_ell`
-  (the two statements behind `bp_scusp_surj_ell`): conclusions proved at `toyD`
+  (now proved from `exists_scusp_lift_ell`; the two statements behind `bp_scusp_surj_ell`):
+  conclusions proved at `toyD`
   (`toyD_exists_isCompact_ellRegSet_modConjAG`, `toyD_exists_scuspSurjOn_nhd_ell`, via
   `toyD_isLocallyConstant_of_isQC`), and both shown to follow from the conclusion of
   `bp_scusp_surj_ell` for every `d` (so they are no stronger than it).
