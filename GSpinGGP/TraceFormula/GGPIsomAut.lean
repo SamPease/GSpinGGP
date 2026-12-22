@@ -1042,6 +1042,7 @@ theorem vM_mapIsom (L : d.ReducedLeviDatum) (K : d.GoodK L.toFlagLeviDatum)
   let G' : Submodule ℝ L.aM := L'.aG
   have haG : G' = L.aG := L.aG_mapIsom φW φV
   have : IsClosed (G' : Set L.aM) := Submodule.isClosed_of_finiteDimensional G'
+  -- Step 1: match `aG` and the lattice `latticeMG` via `eQ : L.aMG ≃L L'.aMG`.
   let eQ : L.aMG ≃L[ℝ] L'.aMG :=
     (Submodule.quotEquivOfEq L.aG G' haG.symm).toContinuousLinearEquiv
   have heQ : ∀ x : L.aM, eQ (L.aG.mkQ x) = L'.aG.mkQ x := fun _ => rfl
@@ -1068,6 +1069,7 @@ theorem vM_mapIsom (L : d.ReducedLeviDatum) (K : d.GoodK L.toFlagLeviDatum)
       rw [hm'_eq] at heq
       change eQ (L.aG.mkQ (L.HM m)) = L'.aG.mkQ (L'.HM m')
       rw [heQ, heq]
+  -- Step 2: show `hPar` for `L'` ranges over the `eQ`-image of `hPar` for `L`.
   have hset : (Set.range fun P' : ↥(d.parabolics L'.M) =>
       L'.aG.mkQ (L'.hPar K'.toIwasawaK P' (α h))) =
       eQ '' (Set.range fun P : ↥(d.parabolics L.M) =>
@@ -1144,6 +1146,7 @@ theorem vM_mapIsom (L : d.ReducedLeviDatum) (K : d.GoodK L.toFlagLeviDatum)
         L.hP hL0 K.K K.isCompact _ (m.val.val * u.val.val * k)
       rw [h1, h2]
       exact L.HM_mapIsom φW φV ⟨m.val.val, m.property⟩
+  -- Step 3: apply `Measure.hullVolume_map` along `eQ`.
   change Measure.hullVolume L'.latticeMG _ = Measure.hullVolume L.latticeMG _
   obtain ⟨D', hD', -⟩ := L'.exists_isAddFundamentalDomain_latticeHaar_eq_one
   have : DiscreteTopology ↥L'.latticeMG.toIntSubmodule := L'.latticeMG_isLattice.1

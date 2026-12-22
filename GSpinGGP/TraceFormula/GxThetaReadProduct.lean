@@ -319,6 +319,7 @@ theorem gxThetaRead_indicator_of_notMem {Ωx : Set ↥d.G}
   by_cases hread : d.IsReadPoint hx y
   · rcases hread with ⟨p, rfl, hp1, hp2, hp3⟩
     rw [d.gxThetaRead_centProd _ p ⟨p, rfl, hp1, hp2, hp3⟩]
+    -- Step 1: every `centProd q` commutes with `diag x`.
     have hcomm_diag : ∀ q : ↥(d.restrictFix x hx).G × (↥(d.torusOf x) × ↥(d.torusOf x)),
         d.centProd hx q * d.diag x = d.diag x * d.centProd hx q := fun q => by
       set xT : ↥(d.torusOf x) := ⟨x, d.self_mem_torusOf x⟩
@@ -328,6 +329,7 @@ theorem gxThetaRead_indicator_of_notMem {Ωx : Set ↥d.G}
       refine Prod.ext (by simp) (Prod.ext ?_ ?_)
       · exact Subtype.ext (Subgroup.mem_centralizer_singleton_iff.1 q.2.1.property.1)
       · exact Subtype.ext (Subgroup.mem_centralizer_singleton_iff.1 q.2.2.property.1)
+    -- Step 2: define the `G'_x`-invariant slice `S` supporting `txPartialOrbital`, with `p.1 ∉ S`.
     let S : Set ↥(d.restrictFix x hx).G :=
       {h' | ∃ s₁ s₂ : ↥(d.torusOf x),
         d.centProd hx (h', (s₁⁻¹ * p.2.1 * s₁, s₂⁻¹ * p.2.2 * s₂)) ∈ Ωx}
