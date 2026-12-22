@@ -69,6 +69,7 @@ import GSpinGGP.Foundations.DenseSmoothVectors
 import GSpinGGP.Foundations.RepresentationTwist
 import GSpinGGP.Foundations.SmoothRepresentations
 import GSpinGGP.Foundations.CharacterIndependence
+import GSpinGGP.Foundations.FixedTrace
 import GSpinGGP.Foundations.UnitarySchur
 import GSpinGGP.Foundations.GSpin
 import GSpinGGP.Foundations.WittIndexBound
@@ -317,6 +318,7 @@ import GSpinGGP.GGP.StableCocycleSurj
 import GSpinGGP.GGP.TorusCentral
 import GSpinGGP.GGP.TwistIncl
 import GSpinGGP.Foundations.EigenFrame
+import GSpinGGP.Foundations.EigenSplit
 import GSpinGGP.GGP.TorusFrame
 import GSpinGGP.GGP.TorusCount
 import GSpinGGP.GGP.GammaClassFinite
@@ -572,9 +574,15 @@ import GSpinGGP.TraceFormula.SOLieUnfold
 import GSpinGGP.TraceFormula.SOLieStages
 import GSpinGGP.Foundations.IsotropicChain
 import GSpinGGP.GGP.FlagBlock
+import GSpinGGP.GGP.LeviGLPart
 import GSpinGGP.TraceFormula.GxParabolic
 import GSpinGGP.TraceFormula.GxScuspProdFn
 import GSpinGGP.TraceFormula.GxSaturation
+import GSpinGGP.TraceFormula.JHatAlgHom
+import GSpinGGP.TraceFormula.JHatScaleForm
+import GSpinGGP.TraceFormula.CartanRegular
+import GSpinGGP.TraceFormula.LeviProductGerm
+import GSpinGGP.TraceFormula.LeviCharacterProduct
 import GSpinGGP.TraceFormula.SOLieGeomCompare
 import GSpinGGP.TraceFormula.SOLieGeomLimit
 import GSpinGGP.TraceFormula.SOLieGeomSum

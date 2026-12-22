@@ -172,6 +172,15 @@ lemma eventually_map_expA {B : Type*} [Ring B] [Algebra F B] [Module.Finite F B]
     ∀ᶠ X in 𝓝 (0 : A), φ (expA F X) = expA F (φ X) :=
   (eventually_map_expA_of_pow φ).mono fun X h => h (hφ X)
 
+/-- **An injective algebra map commutes with `exp`**: `φ(e^X) = e^{φ X}` for every `X`
+(`map_expA_of_leftInverse`, for a linear left inverse of `φ`). -/
+theorem map_expA_of_algHom_injective {B : Type*} [Ring B] [Algebra F B] [Module.Finite F B]
+    [TopologicalSpace B] [IsModuleTopology F B] (φ : A →ₐ[F] B) (hφ : Function.Injective φ)
+    (X : A) : φ (expA F X) = expA F (φ X) := by
+  obtain ⟨r, hr⟩ := φ.toLinearMap.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.mpr hφ)
+  exact map_expA_of_leftInverse φ.toLinearMap r (fun n => map_pow φ X n)
+    fun n => LinearMap.congr_fun hr _
+
 /-- **Algebra maps commute with the orbit charts near `0`**: `φ(e^Y X e^{-Y}) = e^{φ Y} φ(X)
 e^{-φ Y}` for `Y` near `0` (`eventually_map_expA`). -/
 theorem exists_nhds_map_orbitMap {B : Type*} [Ring B] [Algebra F B] [Module.Finite F B]
