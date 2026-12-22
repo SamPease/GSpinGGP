@@ -181,6 +181,35 @@ theorem thetaF_mul_invariant {κ : ↥d.G → ℂ} (hκ : ∀ g y : ↥d.G, κ (
     | some p => exact GGPData.ReducedLeviDatum.thetaFBP_mul_invariant p.2.toIwasawaK hκ f x
   · simp
 
+/-- **`θ_{c • f} = c · θ_f`** pointwise on `G(F)` for any `c : ℂ` and any function `f`. -/
+theorem thetaF_const_smul (d : GGPData F) (c : ℂ) (f : ↥d.G → ℂ) (g : ↥d.G) :
+    thetaF d (c • f) g = c * thetaF d f g :=
+  thetaF_mul_invariant (κ := fun _ => c) (fun _ _ => rfl) f g
+
+/-- **`θ_{1_S · f} = 1_S · θ_f`** for any conjugation-invariant set `S ⊆ G(F)`. -/
+theorem thetaF_indicator_of_invariant (d : GGPData F) {S : Set ↥d.G}
+    (hinv : ∀ g y : ↥d.G, y ∈ S → g * y * g⁻¹ ∈ S) (f : ↥d.G → ℂ) (y : ↥d.G) :
+    thetaF d (S.indicator f) y = S.indicator (thetaF d f) y := by
+  classical
+  have hκ : ∀ g z : ↥d.G, S.indicator (fun _ => (1 : ℂ)) (g⁻¹ * z * g) =
+      S.indicator (fun _ => (1 : ℂ)) z := fun g z => by
+    have : g⁻¹ * z * g ∈ S ↔ z ∈ S :=
+      ⟨fun h => by simpa [mul_assoc] using hinv g _ h, fun h => by simpa using hinv g⁻¹ z h⟩
+    simp only [Set.indicator_apply, this]
+  have h := thetaF_mul_invariant hκ f y
+  rw [show S.indicator (fun _ => (1 : ℂ)) * f = S.indicator f from
+    funext fun z => by by_cases hz : z ∈ S <;> simp [hz]] at h
+  rw [h]
+  by_cases hy : y ∈ S <;> simp [hy]
+
+/-- **`θ_f` vanishes off any conjugation-invariant set containing the support of `f`**. -/
+theorem thetaF_eq_zero_of_support_subset_invariant (d : GGPData F) {S : Set ↥d.G}
+    (hinv : ∀ g y : ↥d.G, y ∈ S → g * y * g⁻¹ ∈ S) {f : ↥d.G → ℂ}
+    (hsupp : ∀ g, f g ≠ 0 → g ∈ S) {y : ↥d.G} (hy : y ∉ S) :
+    thetaF d f y = 0 := by
+  rw [← Set.indicator_eq_self.2 (fun z hz => hsupp z hz : Function.support f ⊆ S),
+    thetaF_indicator_of_invariant d hinv, Set.indicator_of_notMem hy]
+
 /-- **`θ_f(a x) = χ(a)⁻¹ θ_f(x)`** for `χ`-equivariant `f` and `a ∈ A_G(F)`, at every `x`
 (no strong cuspidality or support condition): `a x` and `x` have the same centralizer, hence the
 same chosen presentation, and `a x` is regular iff `x` is. -/

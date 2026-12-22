@@ -960,4 +960,55 @@ def lineBasis {e : V} (he : e ≠ 0) : Basis (Fin 1) K (K ∙ e) :=
 
 end Scale
 
+section IsometryEquivHelpers
+
+variable {K : Type*} [Field K]
+variable {X Y : Type*} [AddCommGroup X] [Module K X] [AddCommGroup Y] [Module K Y]
+
+/-- Restriction of an isometry equivalence `e : Q₁ ≃qᵢ Q₂` to a submodule `S` and its image
+`S.map e`. -/
+def _root_.QuadraticMap.IsometryEquiv.submoduleMap {Q₁ : QuadraticForm K X}
+    {Q₂ : QuadraticForm K Y} (e : Q₁.IsometryEquiv Q₂) (S : Submodule K X) :
+    (Q₁.comp S.subtype).IsometryEquiv
+      (Q₂.comp (S.map (e.toLinearEquiv : X →ₗ[K] Y)).subtype) where
+  toLinearEquiv := e.toLinearEquiv.submoduleMap S
+  map_app' v := e.map_app v.val
+
+/-- Induced isometry of `Q₁` pulled back along an injective isometric embedding `j : Q₁ →qᵢ Q₂`
+from an isometry `ψ : Q₂ ≃qᵢ Q₂` preserving `range j` in both directions. -/
+def _root_.QuadraticMap.IsometryEquiv.ofInjectiveIsometry {Q₁ : QuadraticForm K X}
+    {Q₂ : QuadraticForm K Y} (j : Q₁ →qᵢ Q₂) (hj : Function.Injective j)
+    (ψ : Q₂.IsometryEquiv Q₂)
+    (hfwd : ∀ u : X, ψ (j u) ∈ LinearMap.range j.toLinearMap)
+    (hbwd : ∀ u : X, ψ.symm (j u) ∈ LinearMap.range j.toLinearMap) :
+    Q₁.IsometryEquiv Q₁ :=
+  let eJ : X ≃ₗ[K] LinearMap.range j.toLinearMap := LinearEquiv.ofInjective j.toLinearMap hj
+  let hmap : (LinearMap.range j.toLinearMap).map (ψ.toLinearEquiv : Y →ₗ[K] Y) =
+      LinearMap.range j.toLinearMap := by
+    ext y
+    constructor
+    · rintro ⟨_, ⟨u, rfl⟩, rfl⟩
+      exact hfwd u
+    · rintro ⟨u, rfl⟩
+      exact ⟨ψ.symm (j u), hbwd u, ψ.apply_symm_apply (j u)⟩
+  let eR : LinearMap.range j.toLinearMap ≃ₗ[K] LinearMap.range j.toLinearMap :=
+    (ψ.toLinearEquiv.submoduleMap (LinearMap.range j.toLinearMap)).trans (LinearEquiv.ofEq _ _ hmap)
+  { toLinearEquiv := (eJ.trans eR).trans eJ.symm
+    map_app' := fun u => by
+      have h1 : j (((eJ.trans eR).trans eJ.symm) u) = ψ (j u) :=
+        congrArg Subtype.val (eJ.apply_symm_apply (eR (eJ u)))
+      change Q₁ (((eJ.trans eR).trans eJ.symm) u) = Q₁ u
+      rw [← j.map_app, h1, ψ.map_app, j.map_app] }
+
+theorem _root_.QuadraticMap.IsometryEquiv.apply_ofInjectiveIsometry {Q₁ : QuadraticForm K X}
+    {Q₂ : QuadraticForm K Y} (j : Q₁ →qᵢ Q₂) (hj : Function.Injective j)
+    (ψ : Q₂.IsometryEquiv Q₂)
+    (hfwd : ∀ u : X, ψ (j u) ∈ LinearMap.range j.toLinearMap)
+    (hbwd : ∀ u : X, ψ.symm (j u) ∈ LinearMap.range j.toLinearMap) (u : X) :
+    j (QuadraticMap.IsometryEquiv.ofInjectiveIsometry j hj ψ hfwd hbwd u) = ψ (j u) := by
+  let eJ : X ≃ₗ[K] LinearMap.range j.toLinearMap := LinearEquiv.ofInjective j.toLinearMap hj
+  exact congrArg Subtype.val (eJ.apply_symm_apply _)
+
+end IsometryEquivHelpers
+
 end GSpinGGP

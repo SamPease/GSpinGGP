@@ -110,6 +110,44 @@ theorem mem_txEllRegSet_of {t : ↥(d.torusOf x)}
   · rw [← map_mul]
     exact congrArg e (Subtype.ext hkc)
 
+variable {d} in
+/-- `T_x(F) ≃ txAmb` is inducing (both carry the topology of `C(W)^×`). -/
+theorem isInducing_txAmbEquiv : Topology.IsInducing (d.txAmbEquiv x) := by
+  have hc : (fun t : ↥(d.torusOf x) => ((t : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ)) =
+      Subtype.val ∘ (d.txAmbEquiv x) := rfl
+  exact (Topology.IsInducing.of_comp_iff Topology.IsInducing.subtypeVal).1
+    (hc ▸ Topology.IsInducing.subtypeVal.comp Topology.IsInducing.subtypeVal)
+
+variable {d} in
+/-- **The centralizer of an elliptic regular `s ∈ T_x(F)` is compact modulo `F^×`**: there is a
+compact `C ⊆ T_x(F)` with every `t ∈ T_x(F)` commuting with `s` of the form `k c`, `k ∈ C`, `c` a
+scalar. -/
+theorem exists_isCompact_of_mem_txEllRegSet {s : ↥(d.torusOf x)} (hs : s ∈ d.txEllRegSet x) :
+    ∃ C : Set ↥(d.torusOf x), IsCompact C ∧ ∀ t : ↥(d.torusOf x), Commute t s →
+      ∃ k ∈ C, ∃ c : Fˣ, (t : ↥(GSpin d.QW)) = k * scalarGSpin d.QW c := by
+  set e := d.txAmbEquiv x
+  have : LocallyCompactSpace ↥(d.txAmb x) := by
+    have : IsClosed (d.txAmb x : Set (CliffordAlgebra d.QW)ˣ) := by
+      have h := (isClosed_GSpin d.QW).isClosedEmbedding_subtypeVal.isClosedMap _
+        (d.isClosed_torusOf x)
+      convert h using 1
+      exact Subgroup.coe_map _ _
+    exact this.locallyCompactSpace
+  obtain ⟨K, hK, hKs⟩ := exists_isCompact_subset_mul_of_isCompact_image_mk _ hs.2
+  refine ⟨e ⁻¹' K, (isInducing_txAmbEquiv.isCompact_preimage_iff (by simp)).2 hK,
+    fun t ht => ?_⟩
+  have hct : e t ∈ Subgroup.centralizer ({e s} : Set ↥(d.txAmb x)) :=
+    Subgroup.mem_centralizer_singleton_iff.2 (ht.map e)
+  obtain ⟨k, hk, n, hn, hkn⟩ := hKs _ hct
+  obtain ⟨m, hm, rfl⟩ := hn
+  obtain ⟨c, hc⟩ := Subgroup.mem_subgroupOf.1 hm
+  refine ⟨e.symm k, by simpa using hk, c, ?_⟩
+  have : t = e.symm k * m := by
+    apply e.injective
+    rw [map_mul, e.apply_symm_apply, hkn]
+    rfl
+  rw [this, Subgroup.coe_mul, ← hc]
+
 /-! ## Semisimplicity in `T_x` -/
 
 /-- `x ∈ T_x`. -/

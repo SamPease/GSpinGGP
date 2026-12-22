@@ -590,4 +590,8 @@ import GSpinGGP.TraceFormula.LuoExpansionPrep
 import GSpinGGP.TraceFormula.LieKernelDescent
 import GSpinGGP.TraceFormula.LuoExpansion
 import GSpinGGP.GGP.LeviModulus
+import GSpinGGP.GGP.GSpinIsomAut
 import GSpinGGP.TraceFormula.XiLevi
+import GSpinGGP.TraceFormula.GxThetaReadProduct
+import GSpinGGP.TraceFormula.GGPIsomAut
+import GSpinGGP.TraceFormula.DxTransport
