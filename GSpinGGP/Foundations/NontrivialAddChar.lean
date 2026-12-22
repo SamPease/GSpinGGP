@@ -6,19 +6,20 @@ import GSpinGGP.Foundations.LocalGroups
 import Mathlib.Algebra.Module.CharacterModule
 
 /-!
-# Existence of a nontrivial additive character of a `p`-adic field
+# Existence of a nontrivial additive character of an ultrametric field
 -/
 
 noncomputable section
 
 namespace GSpinGGP
 
-variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
+variable {F : Type*} [NontriviallyNormedField F] [IsUltrametricDist F]
 
-/-- **A `p`-adic field has a nontrivial continuous additive character** (Thesis §2.4 fixes one; here
-it is constructed, so that the quasi-character conditions `∀ ψ, IsQuasiCharacter … ψ θ` are not
-vacuous).  `O = {‖x‖ < 1}` is an open subgroup (ultrametric), `F/O` is a nonzero discrete abelian
-group (`‖a‖ > 1` for some `a`), a character `F/O → ℚ/ℤ` nonzero at `a` exists (`ℚ/ℤ` is divisible,
+/-- **A nontrivially normed ultrametric field, in particular a `p`-adic field, has a nontrivial
+continuous additive character** (Thesis §2.4 fixes one for `F` `p`-adic; here it is constructed, so
+that the quasi-character conditions `∀ ψ, IsQuasiCharacter … ψ θ` are not vacuous).
+`O = {‖x‖ < 1}` is an open subgroup (ultrametric), `F/O` is a nonzero discrete abelian group
+(`‖a‖ > 1` for some `a`), a character `F/O → ℚ/ℤ` nonzero at `a` exists (`ℚ/ℤ` is divisible,
 `CharacterModule.exists_character_apply_ne_zero_of_ne_zero`), and `q ↦ e^{2πiq}` embeds `ℚ/ℤ` in
 the circle. -/
 theorem nonempty_nontrivialAddChar : Nonempty (NontrivialAddChar F) := by

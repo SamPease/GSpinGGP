@@ -62,8 +62,8 @@ As of December 2026:
   of the local trace formula (Thesis Ch. 8–12, e.g. the bound on the kernel of the distribution `J`
   and its spectral expansion); published results that the dissertation adapts to general spin
   groups (see below); and one combination of results published for all connected reductive groups,
-  `exists_scusp_lift_ell` (Waldspurger 2010, Prop 6.4 and Lemme 6.2), which is not split into its
-  printed parts yet; plus some smaller lemmas. A `sorry` is a step this project still owes.
+  `exists_scusp_lift_ell` (Waldspurger 2010, §3.1, Prop 6.4 and Lemme 6.2), which is not split into
+  its printed parts yet; plus some smaller lemmas. A `sorry` is a step this project still owes.
 - Results from the literature are assumed as `axiom`s in `GSpinGGP/Literature/`, each with a
   docstring citing its source; they are where the formalization stops, and are not meant to be
   proved here. `local_ggp` uses 33 of the 45. All of them enter through its non-archimedean case

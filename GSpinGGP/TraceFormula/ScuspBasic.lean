@@ -177,12 +177,6 @@ theorem indicator_mul_parabolicU {Ω : Set ↥d.G} (hΩ : IsClopen Ω)
   · rw [Set.indicator_of_mem (hiff.2 hpΩ), Set.indicator_of_mem hpΩ, one_mul]
   · rw [Set.indicator_of_notMem (mt hiff.1 hpΩ), Set.indicator_of_notMem hpΩ, zero_mul]
 
-/-- `1_Ω f ∈ C_c^∞(G(F))` for `f ∈ C_c^∞(G(F))` and `Ω` open and closed. -/
-theorem indicator_mem_testFunctions_of_isClopen {Ω : Set ↥d.G} (hΩ : IsClopen Ω)
-    {f : ↥d.G → ℂ} (hf : f ∈ testFunctions ↥d.G) : Ω.indicator f ∈ testFunctions ↥d.G :=
-  ⟨isLocallyConstant_indicator_of_isClopen hΩ hf.1,
-    hf.2.mono (Set.support_indicator.trans_subset Set.inter_subset_right)⟩
-
 variable {d} in
 /-- **`1_Ω f` is strongly cuspidal** when `f` is and `Ω` is open, closed and conjugation invariant
 (Waldspurger 2010, §5.1, p. 1195). -/
@@ -310,8 +304,6 @@ theorem ScuspSurjOn.preimage_AG_mul {Ω : Set ↥d.G} (h : ScuspSurjOn d Ω) (a 
     ScuspSurjOn d ((fun g => (a : ↥d.G) * g) ⁻¹' Ω) := by
   have ha : ∀ g : ↥d.G, (a : ↥d.G) * g = g * a := fun g =>
     (Subgroup.mem_center_iff.mp (d.AG_le_center a.2) g).symm
-  have ha' : ∀ g : ↥d.G, ((a⁻¹ : ↥d.AG) : ↥d.G) * g = g * ((a⁻¹ : ↥d.AG) : ↥d.G) := fun g =>
-    (Subgroup.mem_center_iff.mp (d.AG_le_center (a⁻¹).2) g).symm
   rintro θ₀ hq ⟨C₀, hC₀, hC₀Ω, hsupp⟩
   obtain ⟨f, hf, hcusp, hsub, θ, hli, hco, heq, hpair⟩ :=
     h (fun g => θ₀ (((a⁻¹ : ↥d.AG) : ↥d.G) * g))

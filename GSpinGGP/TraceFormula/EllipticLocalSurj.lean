@@ -14,8 +14,8 @@ import GSpinGGP.TraceFormula.ScuspBasic
 Every point `g` of the closure of the elliptic regular set of `G(F)` has an invariant, open and
 closed, `A_G(F)`-stable neighbourhood `U`, compact modulo conjugation and `A_G(F)`, on which
 `f ↦ θ_f` is onto `QC_c(U)` (`LitTF.exists_scuspSurjOn_nhd_ell`): the local step in the proof of
-Beuzart-Plessis, Astérisque 418, Cor 5.7.2(i), p. 126 = Thesis Cor 4.8.3(i), p. 71, without the
-hypothesis that the centre of `G(F)` is compact.
+Beuzart-Plessis, Astérisque 418, Cor 5.7.2(i), p. 125 (proof p. 126) = Thesis Cor 4.8.3(i), p. 71,
+without the hypothesis that the centre of `G(F)` is compact.
 
 * `exists_scusp_lift_ell` (`sorry`): near an elliptic `x`, a quasi-character of `𝔤_x(F)` supported
   in a good neighbourhood `ω` of `0` is `X ↦ θ_f(x e^X)` on `ω` for a strongly cuspidal
@@ -64,25 +64,45 @@ for a strongly cuspidal `f ∈ C_c^∞(G(F))`.
   `θ_{f,x,ω}(X) = θ_f(x exp(X))` for `X ∈ ω` (§5.6, p. 1199).
 
 **Proof sketch.**
-1. `x` is elliptic in W1's sense.  `IsEllipticSS` gives an elliptic regular `y` commuting with `x`;
-   its centralizer is a maximal torus `T ⊆ G_x` with `A_T = A_G`, and `A_{G_x} ⊆ T` is central in
-   `G_x`, so `A_G ⊆ A_{G_x} ⊆ A_T = A_G`.
+1. `x` is elliptic in W1's sense.  `IsEllipticSS` gives an elliptic regular `y` commuting with `x`.
+   `Z_G(y)` is connected (Steinberg, `steinberg_centralizer_connected`), so it is a maximal torus
+   `T` with `A_T = A_G`, and it contains `x`; as `T` is commutative, `T ⊆ G_x`.  `A_{G_x}` is
+   central in `G_x`, so it commutes with `T` and lies in `T`.  Hence `A_G ⊆ A_{G_x} ⊆ A_T = A_G`.
 2. Take `ω` good with `ω ⊂ (ω₀ ∩ U ∩ 𝔤_x(F))^{G_x}`, where `U` is a neighbourhood of `0` on which
    the exponential of `G` is the series `expA F` in the faithful representation `C(W) × C(V)`; both
    are equivariant, so they agree on `ω`.  This gives the clauses on `ω` and `Ω`.
 3. `Z_G(x) = G_x` (Steinberg; the derived group of `G` is simply connected,
-   `steinberg_centralizer_connected`), so `grpCentralizer d.G x` is `G_x(F)`, and `θ'` is a
-   quasi-character of `𝔤_x(F)` in the sense of W1 §4.2, p. 1194, for the form `d.bilin`,
-   nondegenerate on `𝔤_x`: the pointwise expansions of `IsLieQuasiCharacter` at regular points give
-   W1's expansions almost everywhere on a domain.  Its support is compact modulo conjugation by (1).
+   `steinberg_centralizer_connected`), so `grpCentralizer d.G x` is `G_x(F)`.  Fix one `ψ`
+   (`nonempty_nontrivialAddChar`).  Then `θ'` is a quasi-character of `𝔤_x(F)` in the sense of W1
+   §4.2, p. 1194, for `ψ` and the form `d.bilin`.  Indeed, for semisimple `X ∈ 𝔤_x(F)`,
+   `Z_{G_x}(X) = (G_x)_X` is connected (W1 §6.4, p. 1209; Beuzart-Plessis, Astérisque 418, §1.1,
+   p. 13), so `NilOrbit` is `Nil((𝔤_x)_X)`, and `d.bilin` is nondegenerate on `𝔤_x` and on `(𝔤_x)_X`
+   (centralizers of semisimple elements).  The pointwise expansion of `IsLieQuasiCharacter` at
+   regular points near `0` extends to a `(G_x)_X`-domaine by invariance, and gives W1's expansion
+   almost everywhere there.  `IsLieQuasiCharacter` is a hypothesis, so each `jHat` is W1's `ĵ(O, ·)`
+   up to a positive constant absorbed into `c_O`, or the fallback `0` (then take `c_O = 0`): no
+   existence of `orbitMeasure` or `jHat` is assumed.  The support of `θ'` is compact modulo
+   conjugation by (1).
 4. Prop. 6.4 for `G_x` gives `ϕ₀ ∈ C_c^∞(𝔤_x(F))` very cuspidal with `θ_{ϕ₀} = θ'`, on
    `𝔤_{x,reg}(F)` since both sides are locally constant there (§6.1 with §5.3 Lemme, p. 1197).  Then
    `ϕ = 1_ω ϕ₀` is very cuspidal, supported in `ω`, and `θ_ϕ = 1_ω θ_{ϕ₀} = θ'`.
 5. Lemme 6.2 gives `f` with `θ_f(x exp X) = θ'(X)` for `X ∈ ω ∩ 𝔤_{x,reg}(F)`, and `X` is regular in
-   `𝔤_x` when `x exp X` is regular in `G` (`G_{x exp(X)} = (G_x)_X`, §3.1, p. 1192).  `thetaF d f`
-   is W1's `θ_f` (§5.3, p. 1197) up to a positive constant that depends only on the Haar measures:
-   both represent the pairing `f' ↦ ∫_{G/A_G} ∫_G f(y⁻¹ g y) f'(g) dg dy` up to such a constant
-   (`isThetaF_thetaF_of_cusp`).  The constant is absorbed into `f`.
+   `𝔤_x` when `x exp X` is regular in `G` (`G_{x exp(X)} = (G_x)_X`, §3.1, p. 1192).
+6. `thetaF d f = c · θ_f` on `G_reg(F)`, where `θ_f` is W1's function and `Measure.haar = c · dg`
+   for W1's `dg`, `0 < c < ∞`; so `c⁻¹ f` is the function wanted.  W1 defines (§5.3, p. 1196)
+   `θ_f(z) = (−1)^{a_{M(z)} − a_G} ν(G_z)⁻¹ D^G(z)^{−1/2} J_{M(z)}(z, f)`, computed with a special
+   compact subgroup in good position relative to `M(z)`.  `thetaF d f z` is `L.thetaFBP K f z` for a
+   special presentation `(L, K)` of `M(z)`, which exists for every `z ∈ G_reg(F)`
+   (`GGPData.hasThetaPres_centG`), and this is W1's formula term by term for `Measure.haar`:
+   (I1)–(I5) of `Literature/BPThetaF.lean`.  The constant `c` depends neither on `z` nor on the
+   torus `G_z`, because the measure `d_c t = ν(G_z) dt` on `G_z(F)` is canonical (I2).  The value
+   does not depend on `K` (§5.2 Lemme (i), p. 1195), and both sides are invariant by conjugation and
+   locally constant on `G_reg(F)` (§5.3 Lemme, p. 1197).
+
+Step 6 has the caveats of `Literature/BPThetaF.lean`: that `thetaF` is W1's formula and not a junk
+value rests on the unproved `FlagLeviDatum.finite_parabolics` (`𝒫(M)` is finite, for `v_M`) and
+`exists_isCompact_conj_mem` (convergence of the orbital integrals), and that presentations with the
+same `M(z)` give the same value on `ReducedLeviDatum.sameWtSpaces_of_M_eq`.
 
 **Status: `sorry`.**  Very cuspidal functions on `𝔤_x(F)`, their `θ_ϕ` and the parabolic subgroups
 of `G_x` are not defined in this development, so W1's statements are combined here instead of being
@@ -136,7 +156,7 @@ theorem scuspSurjOn_of_forall_exists_thetaF_eq [LocalField F] [IsUltrametricDist
     ScuspSurjOn d Ω := by
   rintro θ₀ hq ⟨C₀, -, hC₀Ω, hsupp⟩
   obtain ⟨f, hf, hcusp, hθ⟩ := h θ₀ hq
-  have hf₁ := indicator_mem_testFunctions_of_isClopen d hΩ hf
+  have hf₁ := indicator_mem_testFunctions_of_isClopen hΩ hf
   have hcusp₁ := hcusp.indicator hΩ hconj
   have heq : ∀ g ∈ regularSet d.G d.lie, thetaF d (Ω.indicator f) g = θ₀ g := fun g hg => by
     have e : Ω.indicator f = Ω.indicator (fun _ => (1 : ℂ)) * f := by
@@ -205,9 +225,9 @@ theorem exists_goodDomain_scuspSurjOn [LocalField F] [IsUltrametricDist F] (d : 
 `A_G(F)`-stable, compact modulo conjugation and `A_G(F)`, and on which `f ↦ θ_f` is onto the
 quasi-characters with support compact modulo conjugation inside `U` (`ScuspSurjOn`).
 
-This is the local step in the proof of Beuzart-Plessis, Astérisque 418, Cor 5.7.2(i), p. 126
-(Thesis Cor 4.8.3(i), p. 71), carried out with Waldspurger's results on `𝔤_x(F)`, which are printed
-for every connected reductive group and do not need a compact centre.
+This is the local step in the proof of Beuzart-Plessis, Astérisque 418, Cor 5.7.2(i), p. 125
+(proof p. 126; Thesis Cor 4.8.3(i), p. 71), carried out with Waldspurger's results on `𝔤_x(F)`,
+which are printed for every connected reductive group and do not need a compact centre.
 
 **Proof.**  Let `g = x e^N` be the Jordan decomposition.  Then `x` is elliptic
 (`GGPData.isEllipticSS_of_mem_closure`), and `g` lies in a `G`-domain `Ω = (x exp ω)^{G(F)}`,

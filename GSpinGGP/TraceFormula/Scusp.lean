@@ -266,7 +266,7 @@ theorem isThetaF_indicator {f θ : ↥d.G → ℂ} (h : IsThetaF d f θ) {Ω : S
         (Filter.mem_of_superset (hΩ.2.1.isOpen_compl.mem_nhds hgΩ)
           fun y hy => Set.indicator_of_notMem hy θ)
   · have hf'Ω : Ω.indicator f' ∈ testFunctions ↥d.G :=
-      indicator_mem_testFunctions_of_isClopen d hΩ.isClopen hf'
+      indicator_mem_testFunctions_of_isClopen hΩ.isClopen hf'
     calc ∫ g, Ω.indicator θ g * f' g ∂Measure.haar
         = ∫ g, θ g * Ω.indicator f' g ∂Measure.haar := by
           refine integral_congr_ae (Eventually.of_forall fun g => ?_)

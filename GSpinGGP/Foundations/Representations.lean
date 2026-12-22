@@ -1000,6 +1000,12 @@ theorem indicator_mem_testFunctions [T2Space G] {V : Set G} (hVc : IsCompact V)
     exact (LocallyConstant.charFn ℂ hVo).isLocallyConstant
   · exact HasCompactSupport.intro' hVc hVc.isClosed fun x hx => Set.indicator_of_notMem hx _
 
+/-- `1_V f ∈ C_c^∞(G)` for `f ∈ C_c^∞(G)` and `V` open and closed. -/
+theorem indicator_mem_testFunctions_of_isClopen {V : Set G} (hV : IsClopen V) {f : G → ℂ}
+    (hf : f ∈ testFunctions G) : V.indicator f ∈ testFunctions G :=
+  ⟨(LocallyConstant.indicator ⟨f, hf.1⟩ hV).isLocallyConstant,
+    hf.2.mono (Set.support_indicator.trans_subset Set.inter_subset_right)⟩
+
 variable [T2Space G] [LocallyCompactSpace G] [TotallyDisconnectedSpace G] [MeasurableSpace G]
   [BorelSpace G]
 
