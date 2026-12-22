@@ -138,22 +138,8 @@ omit [FiniteDimensional K V] in
 private theorem polarBilin_wtSpan_eq_zero {Fl : IsotropicFlag Q} {ι : Type*} [Fintype ι]
     {b : Basis ι K V} {wt : ι → ℤ} (hs : IsFlagSplitting Fl b wt) {w₁ w₂ : ℤ} (h : w₁ + w₂ ≠ 0)
     {u v : V} (hu : u ∈ wtSpan b wt w₁) (hv : v ∈ wtSpan b wt w₂) : Q.polarBilin u v = 0 := by
-  induction hu using Submodule.span_induction with
-  | mem x hx =>
-    obtain ⟨i, hi, rfl⟩ := hx
-    simp only [Set.mem_ofPred_eq] at hi
-    induction hv using Submodule.span_induction with
-    | mem y hy =>
-      obtain ⟨j, hj, rfl⟩ := hy
-      simp only [Set.mem_ofPred_eq] at hj
-      change QuadraticMap.polar Q (b i) (b j) = 0
-      rw [polar_eq_two_mul_bform, hs.orth i j (by omega), mul_zero]
-    | zero => simp
-    | add y₁ y₂ _ _ h₁ h₂ => rw [map_add, h₁, h₂, add_zero]
-    | smul c y _ hy => rw [map_smul, hy, smul_zero]
-  | zero => simp
-  | add x₁ x₂ _ _ h₁ h₂ => rw [map_add, LinearMap.add_apply, h₁, h₂, add_zero]
-  | smul c x _ hx => rw [map_smul, LinearMap.smul_apply, hx, smul_zero]
+  rw [QuadraticMap.polarBilin_apply_apply, polar_eq_two_mul_bform,
+    bform_eq_zero_of_mem_wtSpan hs.orth hu hv h, mul_zero]
 
 omit [FiniteDimensional K V] in
 private theorem mapsTo_wtSpan_of_mem_flagLevi {ι : Type*} {b : Basis ι K V}
@@ -177,12 +163,6 @@ private theorem mapsTo_ker_wtProj_of_mem_flagLevi {ι : Type*} {b : Basis ι K V
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hv, map_zero] at h
   exact h.symm
 
-omit [CharZero K] [FiniteDimensional K V] in
-private lemma isSemisimple_restrict_sub {f : Module.End K V} {U : Submodule K V}
-    (hf : f.IsSemisimple) (hU : ∀ v ∈ U, f v ∈ U) :
-    Module.End.IsSemisimple (f.restrict hU) :=
-  hf.restrict hU
-
 omit [FiniteDimensional K V] in
 private def specPRestrictIsom {ι : Type*} [Fintype ι] {b : Basis ι K V} {wt : ι → ℤ}
     (m : ↥(flagLevi (Q := Q) b wt)) (U : Submodule K V)
@@ -199,70 +179,49 @@ private def specPRestrictIsom {ι : Type*} [Fintype ι] {b : Basis ι K V} {wt :
   right_inv v := Subtype.ext (specP_inv_apply_apply m.val v.val)
   map_app' v := specP_isometry m.val v.val
 
+omit [FiniteDimensional K V] in
+private lemma isSemisimple_specPRestrictIsom {ι : Type*} [Fintype ι] {b : Basis ι K V}
+    {wt : ι → ℤ} (m : ↥(flagLevi (Q := Q) b wt)) (U : Submodule K V)
+    (hU : ∀ k ∈ flagLevi (Q := Q) b wt, ∀ v ∈ U, (specP Q k : Module.End K V) v ∈ U)
+    (hm_ss : Module.End.IsSemisimple (specP Q m.val : Module.End K V)) :
+    Module.End.IsSemisimple (specPRestrictIsom m U hU).toLinearEquiv.toLinearMap := by
+  have h : (specPRestrictIsom m U hU).toLinearEquiv.toLinearMap =
+      (specP Q m.val : Module.End K V).restrict (hU m.val m.property) :=
+    LinearMap.ext fun _ => rfl
+  rw [h]
+  exact hm_ss.restrict (hU m.val m.property)
+
 omit [CharZero K] [FiniteDimensional K V] in
-private def prodCongrIsom {V₁ V₂ W₁ W₂ : Type*}
-    [AddCommGroup V₁] [Module K V₁] [AddCommGroup V₂] [Module K V₂]
-    [AddCommGroup W₁] [Module K W₁] [AddCommGroup W₂] [Module K W₂]
-    {Q₁ : QuadraticForm K V₁} {Q₂ : QuadraticForm K V₂}
-    {R₁ : QuadraticForm K W₁} {R₂ : QuadraticForm K W₂}
-    (e₁ : Q₁.IsometryEquiv R₁) (e₂ : Q₂.IsometryEquiv R₂) :
-    (Q₁.prod Q₂).IsometryEquiv (R₁.prod R₂) where
-  toLinearEquiv := e₁.toLinearEquiv.prodCongr e₂.toLinearEquiv
-  map_app' p := by
-    change R₁ (e₁ p.1) + R₂ (e₂ p.2) = Q₁ p.1 + Q₂ p.2
-    rw [e₁.map_app, e₂.map_app]
+private theorem isCompl_ker_wtProj_wtSpan_zero {ι : Type*} (b : Basis ι K V) (wt : ι → ℤ) :
+    IsCompl (LinearMap.ker (wtProj b wt 0)) (wtSpan b wt 0) := by
+  refine ⟨Submodule.disjoint_def.2 fun v hvH hv0 => ?_, codisjoint_iff_le_sup.2 fun v _ => ?_⟩
+  · have h1 : wtProj b wt 0 v = 0 := hvH
+    have h2 : wtProj b wt 0 v = v := by rw [wtProj_apply_of_mem_wtSpan hv0, ite_eq_left rfl]
+    exact h2.symm.trans h1
+  · refine Submodule.mem_sup.2 ⟨v - wtProj b wt 0 v, ?_, wtProj b wt 0 v,
+      wtProj_mem_wtSpan b wt 0 v, sub_add_cancel _ _⟩
+    rw [LinearMap.mem_ker, map_sub, wtProj_idem, sub_self]
+
+omit [FiniteDimensional K V] in
+private theorem polar_ker_wtProj_wtSpan_zero {Fl : IsotropicFlag Q} {ι : Type*} [Fintype ι]
+    {b : Basis ι K V} {wt : ι → ℤ} (hs : IsFlagSplitting Fl b wt) :
+    ∀ a ∈ LinearMap.ker (wtProj b wt 0), ∀ c ∈ wtSpan b wt 0, QuadraticMap.polar Q a c = 0 := by
+  classical
+  intro a ha c hc
+  change Q.polarBilin a c = 0
+  rw [← sum_wtProj_eq_self (b := b) (wt := wt) a, map_sum, LinearMap.sum_apply]
+  refine Finset.sum_eq_zero fun w _ => ?_
+  by_cases hw : w = 0
+  · subst hw; rw [show wtProj b wt 0 a = 0 from ha, map_zero, LinearMap.zero_apply]
+  · exact polarBilin_wtSpan_eq_zero hs (by omega) (wtProj_mem_wtSpan b wt w a) hc
 
 omit [FiniteDimensional K V] in
 private def splitZeroIsom {Fl : IsotropicFlag Q} {ι : Type*} [Fintype ι]
     {b : Basis ι K V} {wt : ι → ℤ} (hs : IsFlagSplitting Fl b wt) :
     Q.IsometryEquiv
-      ((Q.restrict (LinearMap.ker (wtProj b wt 0))).prod (Q.restrict (wtSpan b wt 0))) where
-  toFun v :=
-    (⟨v - wtProj b wt 0 v, by rw [LinearMap.mem_ker, map_sub, wtProj_idem, sub_self]⟩,
-     ⟨wtProj b wt 0 v, wtProj_mem_wtSpan b wt 0 v⟩)
-  invFun p := p.1.val + p.2.val
-  map_add' u v := Prod.ext
-    (Subtype.ext (by
-      change (u + v) - wtProj b wt 0 (u + v) =
-        (u - wtProj b wt 0 u) + (v - wtProj b wt 0 v)
-      rw [map_add]; abel))
-    (Subtype.ext (map_add _ u v))
-  map_smul' c v := Prod.ext
-    (Subtype.ext (by
-      change c • v - wtProj b wt 0 (c • v) = c • (v - wtProj b wt 0 v)
-      rw [map_smul, smul_sub]))
-    (Subtype.ext (map_smul _ c v))
-  left_inv v := by
-    change (v - wtProj b wt 0 v) + wtProj b wt 0 v = v
-    abel
-  right_inv p := by
-    have hp1 : wtProj b wt 0 p.1.val = 0 := p.1.property
-    have hp2 : wtProj b wt 0 p.2.val = p.2.val := by
-      rw [wtProj_apply_of_mem_wtSpan p.2.property, ite_eq_left rfl]
-    exact Prod.ext
-      (Subtype.ext (by
-        change (p.1.val + p.2.val) - wtProj b wt 0 (p.1.val + p.2.val) = p.1.val
-        rw [map_add, hp1, hp2, zero_add, add_sub_cancel_right]))
-      (Subtype.ext (by
-        change wtProj b wt 0 (p.1.val + p.2.val) = p.2.val
-        rw [map_add, hp1, hp2, zero_add]))
-  map_app' v := by
-    classical
-    set h : V := v - wtProj b wt 0 v
-    set v₀ : V := wtProj b wt 0 v
-    have hh0 : wtProj b wt 0 h = 0 := by rw [map_sub, wtProj_idem, sub_self]
-    have hv₀ : v₀ ∈ wtSpan b wt 0 := wtProj_mem_wtSpan b wt 0 v
-    have horth : Q.polarBilin h v₀ = 0 := by
-      rw [← sum_wtProj_eq_self (b := b) (wt := wt) h, map_sum, LinearMap.sum_apply]
-      refine Finset.sum_eq_zero fun w _ => ?_
-      by_cases hw : w = 0
-      · subst hw; rw [hh0, map_zero, LinearMap.zero_apply]
-      · exact polarBilin_wtSpan_eq_zero hs (by omega) (wtProj_mem_wtSpan b wt w h) hv₀
-    change Q h + Q v₀ = Q v
-    have hv : v = h + v₀ := by simp [h, v₀]
-    conv_rhs => rw [hv]
-    have hpol : Q.polarBilin h v₀ = Q (h + v₀) - Q h - Q v₀ := rfl
-    linear_combination -horth + hpol
+      ((Q.restrict (LinearMap.ker (wtProj b wt 0))).prod (Q.restrict (wtSpan b wt 0))) :=
+  (QuadraticMap.IsometryEquiv.prodRestrictOfIsCompl Q
+    (isCompl_ker_wtProj_wtSpan_zero b wt) (polar_ker_wtProj_wtSpan_zero hs)).symm
 
 omit [FiniteDimensional K V] in
 private theorem polarBilin_wtSpan_nondeg (hQ : IsNondeg Q) {Fl : IsotropicFlag Q}
@@ -281,11 +240,6 @@ private theorem polarBilin_wtSpan_nondeg (hQ : IsNondeg Q) {Fl : IsotropicFlag Q
   have h2 : (2 : K) * bform Q u.val y = 0 := by
     rw [← polar_eq_two_mul_bform]; exact hpol
   exact (mul_eq_zero.1 h2).resolve_left two_ne_zero
-
-omit [CharZero K] [FiniteDimensional K V] in
-private lemma polarBilin_comm_field (u v : V) : Q.polarBilin u v = Q.polarBilin v u := by
-  rw [QuadraticMap.polarBilin_apply_apply, QuadraticMap.polarBilin_apply_apply,
-    QuadraticMap.polar_comm]
 
 omit [FiniteDimensional K V] in
 private lemma polarBilin_specP_field (g : GSpin Q) (u v : V) :
@@ -314,6 +268,7 @@ private theorem exists_offZero_isometry_of_family
         (eH (specPRestrictIsom m₀ _ (fun _ hk => mapsTo_ker_wtProj_of_mem_flagLevi hk 0) h)).val =
           specP Q m.val (eH h).val := by
   classical
+  -- Step 1: Decompose `H = ⨁_{w ≠ 0} wtSpan b wt w` and assemble block-diagonal maps `mkSum`.
   set H : Submodule K V := LinearMap.ker (wtProj b wt 0)
   set W : Finset ℤ := (Finset.univ.image wt).erase 0
   have hsumH : ∀ h : H, ∑ w ∈ W, wtProj b wt w h.val = h.val := fun h => by
@@ -362,6 +317,7 @@ private theorem exists_offZero_isometry_of_family
             c • ⟨wtProj b wt w h.val, wtProj_mem_wtSpan b wt w h.val⟩ :=
           Subtype.ext (map_smul (wtProj b wt w) c h.val)
         rw [hsub, map_smul, SetLike.val_smul]) }
+  -- Step 2: Check `fH` and `fH_inv` are inverse linear maps preserving `Q`.
   let fH := mkSum fun w => (ew w).toLinearMap
   let fH_inv := mkSum fun w => (ew w).symm.toLinearMap
   let eH : (Q.restrict H).IsometryEquiv (Q.restrict H) :=
@@ -398,6 +354,7 @@ private theorem exists_offZero_isometry_of_family
             rw [QuadraticMap.polar_self, nsmul_eq_mul, Nat.cast_ofNat]
           rw [← hq, ← hq, hpol]
         exact mul_left_cancel₀ two_ne_zero h2 }
+  -- Step 3: Verify weight-space preservation and intertwining with `specP Q m₀`, `specP Q m`.
   refine ⟨eH, fun w _ h hh => ?_, fun h => ?_⟩
   · change ∑ u ∈ W, (ew u ⟨wtProj b wt u h.val, wtProj_mem_wtSpan b wt u h.val⟩).val ∈
       wtSpan b wt w
@@ -444,6 +401,7 @@ private theorem exists_offZero_isometry (hQ : IsNondeg Q) {Fl : IsotropicFlag Q}
         (eH (specPRestrictIsom m₀ _ (fun _ hk => mapsTo_ker_wtProj_of_mem_flagLevi hk 0) h)).val =
           specP Q m.val (eH h).val := by
   classical
+  -- Step 1: Conjugate `P(m₀)|_{V_w}` to `P(m)|_{V_w}` on positive weights `w > 0`.
   have hpos : ∀ (w : ℤ), 0 < w → ∃ φ : wtSpan b wt w ≃ₗ[K] wtSpan b wt w,
       ∀ u : wtSpan b wt w,
         (φ ⟨specP Q m₀.val u.val, mapsTo_wtSpan_of_mem_flagLevi m₀.property w u.val u.property⟩).val
@@ -454,6 +412,7 @@ private theorem exists_offZero_isometry (hQ : IsNondeg Q) {Fl : IsotropicFlag Q}
     obtain ⟨φ, hφ⟩ := (hs₀.exists_linearEquiv_comp_eq_iff_charpoly_eq hs₁).2 (hcp w hw)
     exact ⟨φ, fun u => congrArg Subtype.val (LinearMap.congr_fun hφ u)⟩
   choose φ hφ using hpos
+  -- Step 2: Extend to negative weights `w < 0` via the contragredient pairing.
   have hneg : ∀ (w : ℤ) (hw : w < 0), ∃ ψ : wtSpan b wt w ≃ₗ[K] wtSpan b wt w,
       (∀ u : wtSpan b wt (-w), ∀ v : wtSpan b wt w,
         Q.polarBilin (φ (-w) (by omega) u).val (ψ v).val = Q.polarBilin u.val v.val) ∧
@@ -473,7 +432,7 @@ private theorem exists_offZero_isometry (hQ : IsNondeg Q) {Fl : IsotropicFlag Q}
         hu ⟨v.val, by simpa [neg_neg] using v.property⟩
     have hBr : ∀ v : wtSpan b wt w, (∀ u : wtSpan b wt (-w), B u v = 0) → v = 0 := fun v hv =>
       polarBilin_wtSpan_nondeg hQ hs w v fun u => by
-        rw [polarBilin_comm_field]; exact hv u
+        rw [Q.isSymm_polarBilin.eq]; exact hv u
     let T₁ := (specPRestrictIsom m₀ (wtSpan b wt (-w))
       (fun _ hk => mapsTo_wtSpan_of_mem_flagLevi hk (-w))).toLinearEquiv
     let T₂ := (specPRestrictIsom m₀ (wtSpan b wt w)
@@ -489,6 +448,7 @@ private theorem exists_offZero_isometry (hQ : IsNondeg Q) {Fl : IsotropicFlag Q}
       (fun u => Subtype.ext (hφ (-w) (by omega) u))
     exact ⟨ψ, hBψ, fun v => congrArg Subtype.val (hTψ v)⟩
   choose ψ hψ_pair hψ_int using hneg
+  -- Step 3: Assemble `ew` across all nonzero weights via `exists_offZero_isometry_of_family`.
   let ew (w : ℤ) : wtSpan b wt w ≃ₗ[K] wtSpan b wt w :=
     if hw : 0 < w then φ w hw else if hw' : w < 0 then ψ w hw' else LinearEquiv.refl K _
   have hφ_congr : ∀ {a c : ℤ} (ha : 0 < a) (hc : 0 < c) (heq : a = c) (z : wtSpan b wt a),
@@ -509,7 +469,7 @@ private theorem exists_offZero_isometry (hQ : IsNondeg Q) {Fl : IsotropicFlag Q}
           dsimp only [ew]; rw [dite_eq_right (by omega), dite_eq_left hlt]
         have he2 : ew (-w₁) v = φ (-w₁) hpos' v := by
           dsimp only [ew]; rw [dite_eq_left hpos']
-        rw [he1, he2, polarBilin_comm_field, hψ_pair w₁ hlt v u, polarBilin_comm_field]
+        rw [he1, he2, Q.isSymm_polarBilin.eq, hψ_pair w₁ hlt v u, Q.isSymm_polarBilin.eq]
       · have hneg' : -w₁ < 0 := by omega
         have he1 : ew w₁ u = φ w₁ hgt u := by
           dsimp only [ew]; rw [dite_eq_left hgt]
@@ -557,7 +517,7 @@ private theorem exists_zero_isometry_of_split
     congr 1
     rw [← hι_symm, ← hι_symm]
     exact (ιHV.symm_apply_apply (E_conj (ιHV.symm p))).symm
-  let E := E_prod.trans (prodCongrIsom eH.symm (QuadraticMap.IsometryEquiv.refl (Q.restrict V₀)))
+  let E := E_prod.trans (eH.symm.prod (QuadraticMap.IsometryEquiv.refl (Q.restrict V₀)))
   have hE_int : ∀ p : H × V₀, E (TH₀ p.1, T₁ p.2) = (TH₀ (E p).1, T₂ (E p).2) := fun p => by
     have heH_symm : ∀ h : H, eH.symm (TH₁ h) = TH₀ (eH.symm h) := fun h => by
       apply eH.injective
@@ -586,6 +546,7 @@ private theorem exists_weight_preserving_isometry_of_charpoly_eq (hQ : IsNondeg 
       (∀ w : ℤ, (e.toLinearEquiv : Module.End K V) ∘ₗ wtProj b wt w =
         wtProj b wt w ∘ₗ (e.toLinearEquiv : Module.End K V)) ∧
       ∀ v, e (specP Q m₀.val v) = specP Q m.val (e v) := by
+  -- Step 1: Obtain `eH` on `H = ker (wtProj 0)` and verify nondegeneracy of `H` and `V₀`.
   have hss_conj : ∀ {k y : GSpin Q}, k * x * k⁻¹ = y →
       Module.End.IsSemisimple (specP Q y : Module.End K V) := by
     intro k y hky
@@ -599,33 +560,17 @@ private theorem exists_weight_preserving_isometry_of_charpoly_eq (hQ : IsNondeg 
   have hm_ss := hss_conj hg
   obtain ⟨eH, heH_wt, heH_int_val⟩ := exists_offZero_isometry hQ hs hm₀_ss hm_ss hcp
   let ιHV := splitZeroIsom hs
-  have hQ_nd_eq : ∀ u : V, (∀ y : V, Q.polarBilin u y = 0) → u = 0 := fun u hu => by
-    refine (isNondeg_iff Q).1 hQ u fun y => ?_
-    have h2 : (2 : K) * bform Q u y = 0 := by rw [← polar_eq_two_mul_bform]; exact hu y
-    exact (mul_eq_zero.1 h2).resolve_left two_ne_zero
-  have hQ_H : (Q.restrict (LinearMap.ker (wtProj b wt 0))).Nondegenerate := by
-    rw [QuadraticMap.nondegenerate_iff_radical_eq_bot, QuadraticMap.radical_eq_ker_polarBilin,
-      LinearMap.ker_eq_bot']
-    intro u hu
-    apply Subtype.ext
-    refine hQ_nd_eq u.val fun y => ?_
-    have hy : y = (ιHV y).1.val + (ιHV y).2.val := (ιHV.symm_apply_apply y).symm
-    rw [hy, map_add]
-    have h1 : Q.polarBilin u.val (ιHV y).1.val = 0 := LinearMap.congr_fun hu (ιHV y).1
-    have h2 : Q.polarBilin u.val (ιHV y).2.val = 0 := by
-      rw [← sum_wtProj_eq_self (b := b) (wt := wt) u.val, map_sum, LinearMap.sum_apply]
-      refine Finset.sum_eq_zero fun w _ => ?_
-      by_cases hw : w = 0
-      · subst hw; rw [show wtProj b wt 0 u.val = 0 from u.property, map_zero, LinearMap.zero_apply]
-      · exact polarBilin_wtSpan_eq_zero hs (by omega) (wtProj_mem_wtSpan b wt w u.val)
-          (ιHV y).2.property
-    rw [h1, h2, add_zero]
-  have hQ_V₀ : (Q.restrict (wtSpan b wt 0)).Nondegenerate := by
-    rw [QuadraticMap.nondegenerate_iff_radical_eq_bot, QuadraticMap.radical_eq_ker_polarBilin,
-      LinearMap.ker_eq_bot']
-    intro u hu
-    exact polarBilin_wtSpan_nondeg hQ hs 0 u fun v =>
-      LinearMap.congr_fun hu ⟨v.val, by simp⟩
+  have hQ_H : (Q.restrict (LinearMap.ker (wtProj b wt 0))).Nondegenerate :=
+    (isNondeg_iff_nondegenerate _).1 <| isNondeg_comp_of_sup (U := ⊤)
+      (fun u _ hu => (isNondeg_iff Q).1 hQ u fun y => hu y trivial)
+      (isCompl_ker_wtProj_wtSpan_zero b wt).sup_eq_top
+      fun a ha c hc =>
+        (mul_eq_zero.1 (by
+          rw [← polar_eq_two_mul_bform]
+          exact polar_ker_wtProj_wtSpan_zero hs a ha c hc)).resolve_left two_ne_zero
+  have hQ_V₀ : (Q.restrict (wtSpan b wt 0)).Nondegenerate :=
+    (isNondeg_iff_nondegenerate _).1 (isNondeg_comp_wtSpan_zero hQ hs.orth)
+  -- Step 2: Apply equivariant Witt cancellation on `V ≃ H × V₀` to obtain `e₀` on `V₀`.
   let T₀ : Q.IsometryEquiv Q :=
     { toLinearEquiv := specP Q m₀.val, map_app' := specP_isometry m₀.val }
   let T : Q.IsometryEquiv Q :=
@@ -645,53 +590,30 @@ private theorem exists_weight_preserving_isometry_of_charpoly_eq (hQ : IsNondeg 
     (fun _ hk => mapsTo_wtSpan_of_mem_flagLevi hk 0)
   let T₂ := specPRestrictIsom m (wtSpan b wt 0)
     (fun _ hk => mapsTo_wtSpan_of_mem_flagLevi hk 0)
-  have hTH₀_ss : Module.End.IsSemisimple (TH₀.toLinearEquiv.toLinearMap) := by
-    have h : TH₀.toLinearEquiv.toLinearMap =
-        (specP Q m₀.val : Module.End K V).restrict
-          (mapsTo_ker_wtProj_of_mem_flagLevi m₀.property 0) :=
-      LinearMap.ext fun _ => rfl
-    rw [h]
-    exact isSemisimple_restrict_sub hm₀_ss (mapsTo_ker_wtProj_of_mem_flagLevi m₀.property 0)
-  have hT₁_ss : Module.End.IsSemisimple (T₁.toLinearEquiv.toLinearMap) := by
-    have h : T₁.toLinearEquiv.toLinearMap =
-        (specP Q m₀.val : Module.End K V).restrict
-          (mapsTo_wtSpan_of_mem_flagLevi m₀.property 0) :=
-      LinearMap.ext fun _ => rfl
-    rw [h]
-    exact isSemisimple_restrict_sub hm₀_ss (mapsTo_wtSpan_of_mem_flagLevi m₀.property 0)
-  have hT₂_ss : Module.End.IsSemisimple (T₂.toLinearEquiv.toLinearMap) := by
-    have h : T₂.toLinearEquiv.toLinearMap =
-        (specP Q m.val : Module.End K V).restrict
-          (mapsTo_wtSpan_of_mem_flagLevi m.property 0) :=
-      LinearMap.ext fun _ => rfl
-    rw [h]
-    exact isSemisimple_restrict_sub hm_ss (mapsTo_wtSpan_of_mem_flagLevi m.property 0)
   obtain ⟨e₀, he₀⟩ := exists_zero_isometry_of_split hQ_H hQ_V₀ ιHV (fun _ => rfl)
     TH₀ TH₁ T₁ T₂ (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl)
-    hTH₀_ss hT₁_ss hT₂_ss E_conj hE_conj_int eH (fun h => Subtype.ext (heH_int_val h))
-  let e : Q.IsometryEquiv Q := ιHV.trans ((prodCongrIsom eH e₀).trans ιHV.symm)
+    (isSemisimple_specPRestrictIsom m₀ _ _ hm₀_ss)
+    (isSemisimple_specPRestrictIsom m₀ _ _ hm₀_ss)
+    (isSemisimple_specPRestrictIsom m _ _ hm_ss)
+    E_conj hE_conj_int eH (fun h => Subtype.ext (heH_int_val h))
+  -- Step 3: Glue `eH` and `e₀` into a weight-preserving intertwining isometry `e ∈ O(V)`.
+  let e : Q.IsometryEquiv Q := ιHV.trans ((eH.prod e₀).trans ιHV.symm)
   have he_app : ∀ v : V, e v = (eH (ιHV v).1).val + (e₀ (ιHV v).2).val := fun _ => rfl
   refine ⟨e, wtProj_comp_of_isHomog fun j => ?_, fun v => ?_⟩
   · rw [isHomog_iff_mem_wtSpan]
     by_cases hj : wt j = 0
     · have hbj : b j ∈ wtSpan b wt 0 := hj ▸ basis_mem_wtSpan j
-      have hι : ιHV (b j) = (0, ⟨b j, hbj⟩) := Prod.ext
-        (Subtype.ext (by
-          change b j - wtProj b wt 0 (b j) = 0
-          rw [wtProj_apply_of_mem_wtSpan hbj, ite_eq_left rfl, sub_self]))
-        (Subtype.ext (by
-          change wtProj b wt 0 (b j) = b j
-          rw [wtProj_apply_of_mem_wtSpan hbj, ite_eq_left rfl]))
+      have hι : ιHV (b j) = (0, ⟨b j, hbj⟩) := ιHV.symm.injective (by
+        change ιHV.symm (ιHV (b j)) = (0 : V) + b j
+        rw [ιHV.symm_apply_apply, zero_add])
       change e (b j) ∈ wtSpan b wt (wt j)
       rw [he_app, hι, map_zero, Submodule.coe_zero, zero_add, hj]
       exact (e₀ ⟨b j, hbj⟩).property
     · have hbjH : b j ∈ LinearMap.ker (wtProj b wt 0) := by
         rw [LinearMap.mem_ker, wtProj_apply_of_mem_wtSpan (basis_mem_wtSpan j), ite_eq_right hj]
-      have hι : ιHV (b j) = (⟨b j, hbjH⟩, 0) := Prod.ext
-        (Subtype.ext (by
-          change b j - wtProj b wt 0 (b j) = b j
-          rw [show wtProj b wt 0 (b j) = 0 from hbjH, sub_zero]))
-        (Subtype.ext (by change wtProj b wt 0 (b j) = 0; exact hbjH))
+      have hι : ιHV (b j) = (⟨b j, hbjH⟩, 0) := ιHV.symm.injective (by
+        change ιHV.symm (ιHV (b j)) = b j + (0 : V)
+        rw [ιHV.symm_apply_apply, add_zero])
       change e (b j) ∈ wtSpan b wt (wt j)
       rw [he_app, hι, map_zero, Submodule.coe_zero, add_zero]
       exact heH_wt (wt j) hj ⟨b j, hbjH⟩ (basis_mem_wtSpan j)
@@ -927,6 +849,7 @@ the corresponding relative conjugacy class sets in the `W` and `V` factors, each
 theorem finite_relConjClasses_of_isSS {x : ↥d.G}
     (hx : IsSS F ((x : d.ambientˣ) : d.ambient)) :
     (relConjClasses L.Mamb d.G (x : d.ambientˣ)).Finite := by
+  -- Step 1: Project semisimplicity to the `W` and `V` factors and apply the one-factor theorem.
   have hxW_ss : IsSS F (((d.fst x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) :=
     isSS_algHom (AlgHom.fst F (CliffordAlgebra d.QW) (CliffordAlgebra d.QV)) hx
   have hxV_ss : IsSS F (((d.snd x : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV)) :=
@@ -939,6 +862,7 @@ theorem finite_relConjClasses_of_isSS {x : ↥d.G}
   have hfinV := finite_relConjClasses_flagLevi d.nondeg_QV L.hsV hxV
   set MW := flagLevi (Q := d.QW) L.bW L.wtW
   set MV := flagLevi (Q := d.QV) L.bV L.wtV
+  -- Step 2: Embed `X^M(x)` injectively into the product of the two factor class sets.
   let toProd : ↥L.Mamb ≃* ↥MW × ↥MV :=
     { toFun := fun m =>
         (⟨d.fst ⟨m.val, L.Mamb_le m.property⟩, by
@@ -1142,6 +1066,7 @@ p. 238; Thesis §3.5.3 (3.5.3.2)): for a proper flag pair, `X^M(x) = ∅` for ev
 theorem relConjClasses_eq_empty_of_mem_ellRegSet (hprop : d.IsProperFlagPair L.FW L.FV)
     {x : ↥d.G} (hx : x ∈ d.ellRegSet) :
     relConjClasses L.Mamb d.G (x : d.ambientˣ) = ∅ := by
+  -- Step 1: A conjugate in `M` remains elliptic regular; properness gives one proper factor.
   rw [relConjClasses_eq_empty_iff]
   intro g hg hmM
   let mG : ↥d.G := ⟨g * (x : d.ambientˣ) * g⁻¹,
@@ -1158,6 +1083,7 @@ theorem relConjClasses_eq_empty_of_mem_ellRegSet (hprop : d.IsProperFlagPair L.F
     push Not at hall
     exact hprop (by
       rw [whittB, hall.1, hall.2, Subgroup.comap_top, Subgroup.comap_top, inf_top_eq])
+  -- Step 2: Apply the shared one-factor obstruction on the proper side (`W` or `V`).
   rcases hWV with hW | hV
   · exact not_mem_ellRegSet_of_mem_flagLevi_factor d.nondeg L.hsW hW
       d.fst d.continuous_fst (d.pair.comp (MonoidHom.inl _ _)) (fun _ => rfl)
