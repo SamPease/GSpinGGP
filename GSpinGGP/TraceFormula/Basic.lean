@@ -1861,7 +1861,7 @@ theorem conjιGV_conjιGV {w : d.V} (hw : d.QV w ≠ 0) (g : d.G) :
 /-- `Δ(c, c') = 1` for scalars `c`, `c'` (they are central in `G`). -/
 theorem modularCharacter_pair_scalarGSpin (c c' : Fˣ) :
     Measure.modularCharacter (d.pair (scalarGSpin d.QW c, scalarGSpin d.QV c')) = 1 :=
-  modularCharacter_eq_one_of_central _ fun y => d.G_ext
+  TauCeti.modularCharacter_eq_one_of_mem_center <| Subgroup.mem_center_iff.2 fun y => d.G_ext
     (by rw [map_mul, map_mul, fst_pair]
         exact Subgroup.mem_center_iff.mp (scalarGSpin_mem_center d.QW c) _)
     (by rw [map_mul, map_mul, snd_pair]
