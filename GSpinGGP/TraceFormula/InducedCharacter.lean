@@ -1002,7 +1002,10 @@ theorem finite_relConjClasses_of_mem_regularSet {x : ↥d.G}
 /-- `D^L(m) > 0` for `m ∈ M(F)`: the characteristic polynomial of `1 − Ad m` on `𝔩` is monic, so
 its trailing coefficient is nonzero. -/
 theorem weylDisc_lie_pos (m : ↥L.Mamb) : 0 < weylDisc L.lie (m : d.ambientˣ) := by
-  sorry
+  have hstab : ∀ X ∈ L.lie.toSubmodule, conjAd F (m : d.ambientˣ) X ∈ L.lie.toSubmodule :=
+    fun _ hX => L.conj_mem_lie m.property hX
+  rw [weylDisc, dite_eq_left_of_eq_true (eq_true hstab)]
+  exact absF_pos (mt Polynomial.trailingCoeff_eq_zero.mp (LinearMap.charpoly_monic _).ne_zero)
 
 /-- **Elements of `M(F)` that are regular in `G(F)` are regular in `M(F)`** (van Dijk,
 Math. Ann. 199 (1972), Lemma 6(ii), p. 235): if `m ∈ M(F)` is `G(F)`-conjugate to
@@ -1011,7 +1014,126 @@ theorem mem_regularSet_of_conj_mem_regularSet {x : ↥d.G} (hx : x ∈ regularSe
     {m : ↥L.Mamb} {g : d.ambientˣ} (hg : g ∈ d.G)
     (hgm : g * (x : d.ambientˣ) * g⁻¹ = (m : d.ambientˣ)) :
     m ∈ regularSet L.Mamb L.lie := by
-  sorry
+  have hconj : (⟨g, hg⟩ : ↥d.G) * x * (⟨g, hg⟩ : ↥d.G)⁻¹ = ⟨m.val, L.Mamb_le m.property⟩ :=
+    Subtype.ext hgm
+  have hmG : (⟨m.val, L.Mamb_le m.property⟩ : ↥d.G) ∈ regularSet d.G d.lie :=
+    hconj ▸ conj_mem_regularSet d ⟨g, hg⟩ x hx
+  refine ⟨hmG.1, ?_⟩
+  rw [isLieAbelian_iff_forall_commute]
+  have hab := isLieAbelian_iff_forall_commute.1 hmG.2
+  intro X₁ hX₁ X₂ hX₂
+  exact hab X₁ ⟨L.lie_le hX₁.1, hX₁.2⟩ X₂ ⟨L.lie_le hX₂.1, hX₂.2⟩
+
+/-- One-factor obstruction to ellipticity: if a projection `π : G → GSpin(U)` sends `m ∈ G` into
+`flagLevi b wt` for a proper flag stabilizer (`flagStab Fl ≠ ⊤`), then the squared contracting
+cocharacter centralizes `m` and is unbounded modulo `A_G(F)`, so `m ∉ G_{ell,reg}(F)`. -/
+private theorem not_mem_ellRegSet_of_mem_flagLevi_factor
+    {U : Type*} [AddCommGroup U] [Module F U] [FiniteDimensional F U]
+    [TopologicalSpace U] [IsModuleTopology F U]
+    {Q : QuadraticForm F U} (hQ : IsNondeg Q)
+    {Fl : IsotropicFlag Q} {ι : Type*} [Fintype ι] {b : Basis ι F U} {wt : ι → ℤ}
+    (hs : IsFlagSplitting Fl b wt) (hprop : flagStab Fl ≠ ⊤)
+    (π : ↥d.G →* GSpin Q) (hπ : Continuous π)
+    (ιG : GSpin Q →* ↥d.G) (hπι : ∀ y, π (ιG y) = y)
+    (hAG : ∀ a ∈ d.AG, π a ∈ splitCentralGSpin Q)
+    {m : ↥d.G} (hm : π m ∈ flagLevi (Q := Q) b wt)
+    (hcent : ∀ u : GSpin Q, π m * u = u * π m → m * ιG u = ιG u * m) :
+    m ∉ d.ellRegSet := by
+  classical
+  -- Step 1: `Q` is not a hyperbolic plane, so `P ∘ π` is trivial on `A_G(F)`
+  have hnotHyp : ¬ IsHypPlane Q := fun hHyp => by
+    have htop : splitCentralGSpin Q = ⊤ := by
+      unfold splitCentralGSpin; exact dite_eq_left hHyp
+    exact hprop (top_unique (htop ▸ splitCentralGSpin_le_flagStab Q Fl))
+  have hAG_specP : ∀ a ∈ d.AG, specP Q (π a) = 1 := fun a ha => by
+    have hmem := hAG a ha
+    unfold splitCentralGSpin at hmem
+    rw [ite_eq_right hnotHyp] at hmem
+    obtain ⟨c, hc⟩ := hmem
+    rw [← hc, specP_scalarGSpin_eq_one]
+  -- Step 2: find a basis vector `b i₀` of strictly positive weight
+  have hlen : 0 < Fl.len :=
+    Nat.pos_of_ne_zero fun h0 => hprop (flagStab_eq_top_of_len_eq_zero Fl h0)
+  have hlt : Fl.sub 0 < Fl.sub (Fin.last Fl.len) :=
+    Fl.strictMono (Fin.mk_lt_mk.2 hlen)
+  rw [Fl.sub_zero] at hlt
+  obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot (ne_of_gt hlt)
+  have hrepr0 : b.repr v ≠ 0 := fun h => hv0 (b.repr.injective (h.trans (map_zero _).symm))
+  obtain ⟨i₀, hi₀⟩ : ∃ i₀ : ι, b.repr v i₀ ≠ 0 := by
+    by_contra hall; push Not at hall; exact hrepr0 (Finsupp.ext hall)
+  have hwi₀ : 0 < wt i₀ := by
+    have hv1 : v ∈ flagWt Fl 1 := Fl.flagWt_one.symm ▸ hv
+    by_contra hle
+    exact hi₀ (hs.repr_eq_zero 1 v hv1 i₀ (by omega))
+  -- Step 3: lift a cocharacter `λ(τ)` with `‖τ‖ > 1`; its square centralizes `π m`
+  obtain ⟨τ, hτ⟩ := NormedField.exists_one_lt_norm F
+  have hτ0 : τ ≠ 0 := norm_pos_iff.1 (by linarith)
+  obtain ⟨u, hu⟩ := hs.exists_cochar_lift hQ hτ0
+  have hcomm2 : π m * u ^ 2 = u ^ 2 * π m := by
+    have hPc : specP Q (π m) * specP Q u = specP Q u * specP Q (π m) :=
+      LinearEquiv.toLinearMap_injective
+        (commute_of_mem_flagLevi hm (E := (specP Q u : U →ₗ[F] U)) (c := fun w => τ ^ w) hu).symm
+    have hker : u⁻¹ * (π m * u * (π m)⁻¹) ∈ (specP Q).ker := by
+      rw [MonoidHom.mem_ker, map_mul, map_mul, map_mul, map_inv, map_inv, hPc]; group
+    rw [ker_specP hQ] at hker
+    obtain ⟨c, hc⟩ := hker
+    have hconj : π m * u * (π m)⁻¹ = u * scalarGSpin Q c := by rw [hc, mul_inv_cancel_left]
+    have hc2 : c ^ 2 = 1 := Units.ext (by
+      rw [Units.val_pow_eq_pow_val, Units.val_one]
+      exact sq_eq_one_of_conj_eq_mul_scalarGSpin hQ hconj)
+    have hcen : u * scalarGSpin Q c = scalarGSpin Q c * u :=
+      Subgroup.mem_center_iff.mp (scalarGSpin_mem_center Q c) u
+    have hconj2 : π m * u ^ 2 * (π m)⁻¹ = u ^ 2 := by
+      calc π m * u ^ 2 * (π m)⁻¹ = (π m * u * (π m)⁻¹) * (π m * u * (π m)⁻¹) := by rw [sq]; group
+        _ = (u * scalarGSpin Q c) * (u * scalarGSpin Q c) := by rw [hconj]
+        _ = u * (scalarGSpin Q c * u) * scalarGSpin Q c := by group
+        _ = u * (u * scalarGSpin Q c) * scalarGSpin Q c := by rw [← hcen]
+        _ = u ^ 2 * (scalarGSpin Q c * scalarGSpin Q c) := by rw [sq]; group
+        _ = u ^ 2 * scalarGSpin Q (c ^ 2) := by rw [← map_mul, ← sq]
+        _ = u ^ 2 := by rw [hc2, map_one, mul_one]
+    calc π m * u ^ 2 = (π m * u ^ 2 * (π m)⁻¹) * π m := by group
+      _ = u ^ 2 * π m := by rw [hconj2]
+  have hmem_cent : ∀ n : ℕ, ιG ((u ^ 2) ^ n) ∈ Subgroup.centralizer ({m} : Set ↥d.G) := fun n => by
+    rw [map_pow]
+    refine (Subgroup.centralizer ({m} : Set ↥d.G)).pow_mem ?_ n
+    rw [Subgroup.mem_centralizer_iff]
+    intro z hz
+    rw [Set.mem_singleton_iff.1 hz]
+    exact hcent (u ^ 2) hcomm2
+  -- Step 4: `g ↦ b.coord i₀ (P(π g) (b i₀))` descends to `G / A_G` and is unbounded on `Z_G(m)`
+  intro hmell
+  set φ₀ : ↥d.G → F := fun y => b.coord i₀ (specP Q (π y) (b i₀)) with hφ₀
+  have hφ₀c : Continuous φ₀ :=
+    (IsModuleTopology.continuous_of_linearMap (b.coord i₀)).comp (continuous_specP_apply hπ (b i₀))
+  have hφ₀AG : ∀ y₁ y₂ : ↥d.G, y₁⁻¹ * y₂ ∈ d.AG → φ₀ y₁ = φ₀ y₂ := fun y₁ y₂ h => by
+    have hy₂ : y₂ = y₁ * (y₁⁻¹ * y₂) := by group
+    simp only [hφ₀]
+    rw [hy₂, map_mul, map_mul, hAG_specP _ h, mul_one]
+  let φ : ↥d.G ⧸ d.AG → F := fun q =>
+    Quotient.liftOn' q φ₀ fun y₁ y₂ h => hφ₀AG y₁ y₂ (QuotientGroup.leftRel_apply.mp h)
+  have hφc : Continuous φ := hφ₀c.quotient_liftOn' _
+  obtain ⟨C, hC⟩ := hmell.2.exists_bound_of_continuousOn hφc.continuousOn
+  have hspec_pow : ∀ k : ℕ, specP Q (u ^ k) (b i₀) = (τ ^ wt i₀) ^ k • b i₀ := fun k => by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [pow_succ', specP_mul_apply, ih, map_smul, hu i₀, smul_smul, pow_succ]
+  have hval : ∀ n : ℕ, φ (QuotientGroup.mk (ιG ((u ^ 2) ^ n))) = (τ ^ wt i₀) ^ (2 * n) :=
+    fun n => by
+    change b.coord i₀ (specP Q (π (ιG ((u ^ 2) ^ n))) (b i₀)) = _
+    rw [hπι, ← pow_mul, hspec_pow (2 * n), map_smul, Module.Basis.coord_apply, b.repr_self,
+      Finsupp.single_eq_same, smul_eq_mul, mul_one]
+  have hnorm_gt : 1 < ‖τ ^ wt i₀‖ ^ 2 := by
+    have hnat : wt i₀ = (wt i₀).toNat := (Int.toNat_of_nonneg (by omega)).symm
+    have hgt1 : 1 < ‖τ ^ wt i₀‖ := by
+      rw [hnat, zpow_natCast, norm_pow]
+      exact one_lt_pow₀ hτ (by omega)
+    exact one_lt_pow₀ hgt1 (by decide)
+  have htend := Filter.tendsto_atTop.1 (tendsto_pow_atTop_atTop_of_one_lt hnorm_gt) (C + 1)
+  obtain ⟨n, hn⟩ := htend.exists
+  have hle := hC _ ⟨ιG ((u ^ 2) ^ n), hmem_cent n, rfl⟩
+  rw [hval n, norm_pow, pow_mul] at hle
+  linarith
 
 /-- **No elliptic regular element is conjugate into a proper flag Levi subgroup** (used in
 van Dijk's vanishing of induced characters on `G_{ell,reg}(F)`, Math. Ann. 199 (1972), Thm. 3,
@@ -1020,7 +1142,43 @@ p. 238; Thesis §3.5.3 (3.5.3.2)): for a proper flag pair, `X^M(x) = ∅` for ev
 theorem relConjClasses_eq_empty_of_mem_ellRegSet (hprop : d.IsProperFlagPair L.FW L.FV)
     {x : ↥d.G} (hx : x ∈ d.ellRegSet) :
     relConjClasses L.Mamb d.G (x : d.ambientˣ) = ∅ := by
-  sorry
+  rw [relConjClasses_eq_empty_iff]
+  intro g hg hmM
+  let mG : ↥d.G := ⟨g * (x : d.ambientˣ) * g⁻¹,
+    d.G.mul_mem (d.G.mul_mem hg x.property) (d.G.inv_mem hg)⟩
+  have hmG_ell : mG ∈ d.ellRegSet := by
+    have heq : (⟨g, hg⟩ : ↥d.G) * x * (⟨g, hg⟩ : ↥d.G)⁻¹ = mG := Subtype.ext rfl
+    exact heq ▸ conj_mem_ellRegSet d ⟨g, hg⟩ hx
+  have hmG_M : mG ∈ L.M := by
+    obtain ⟨m', hm', heq⟩ := hmM
+    have : mG = m' := Subtype.ext heq.symm
+    exact this ▸ hm'
+  have hWV : flagStab L.FW ≠ ⊤ ∨ flagStab L.FV ≠ ⊤ := by
+    by_contra hall
+    push Not at hall
+    exact hprop (by
+      rw [whittB, hall.1, hall.2, Subgroup.comap_top, Subgroup.comap_top, inf_top_eq])
+  rcases hWV with hW | hV
+  · exact not_mem_ellRegSet_of_mem_flagLevi_factor d.nondeg L.hsW hW
+      d.fst d.continuous_fst (d.pair.comp (MonoidHom.inl _ _)) (fun _ => rfl)
+      (fun a ha => by obtain ⟨p, hp, rfl⟩ := ha; exact hp.1)
+      hmG_M.1
+      (fun u hu => by
+        rw [← d.pair_fst_snd mG]
+        change d.pair (d.fst mG, d.snd mG) * d.pair (u, 1) =
+          d.pair (u, 1) * d.pair (d.fst mG, d.snd mG)
+        rw [← map_mul, ← map_mul, Prod.mk_mul_mk, Prod.mk_mul_mk, hu, mul_one, one_mul])
+      hmG_ell
+  · exact not_mem_ellRegSet_of_mem_flagLevi_factor d.nondeg_QV L.hsV hV
+      d.snd d.continuous_snd (d.pair.comp (MonoidHom.inr _ _)) (fun _ => rfl)
+      (fun a ha => by obtain ⟨p, hp, rfl⟩ := ha; exact hp.2)
+      hmG_M.2
+      (fun u hu => by
+        rw [← d.pair_fst_snd mG]
+        change d.pair (d.fst mG, d.snd mG) * d.pair (1, u) =
+          d.pair (1, u) * d.pair (d.fst mG, d.snd mG)
+        rw [← map_mul, ← map_mul, Prod.mk_mul_mk, Prod.mk_mul_mk, hu, mul_one, one_mul])
+      hmG_ell
 
 end FlagLeviDatum
 
@@ -1054,44 +1212,96 @@ theorem sqrt_weylDisc_mul_indFun (L : d.FlagLeviDatum) (θM : ↥L.Mamb → ℂ)
       ∑ᶠ c ∈ relConjClasses L.Mamb d.G (x : d.ambientˣ),
         (Real.sqrt (weylDisc L.lie ((Quotient.out c : ↥L.Mamb) : d.ambientˣ)) : ℂ) *
           θM (Quotient.out c) := by
-  sorry
+  unfold indFun
+  have hne : (Real.sqrt (weylDisc d.lie (x : d.ambientˣ)) : ℂ) ≠ 0 :=
+    Complex.ofReal_ne_zero.2 (Real.sqrt_pos.2 (weylDisc_pos d x)).ne'
+  rw [mul_inv_cancel_left₀ hne]
 
 /-- **`i_M^G(θ^M)` is conjugation-invariant on `G(F)`** (Thesis §3.5.3; Waldspurger,
 arXiv:0904.0314, §2.3, p. 14; van Dijk 1972, Theorem 3(i), p. 238). -/
 theorem indFun_conj (L : d.FlagLeviDatum) (θM : ↥L.Mamb → ℂ) (g x : ↥d.G) :
     d.indFun L θM (g * x * g⁻¹) = d.indFun L θM x := by
-  sorry
+  unfold indFun
+  have hcoe : ((g * x * g⁻¹ : ↥d.G) : d.ambientˣ) =
+      (g : d.ambientˣ) * (x : d.ambientˣ) * (g : d.ambientˣ)⁻¹ := by simp
+  have hD : weylDisc d.lie ((g * x * g⁻¹ : ↥d.G) : d.ambientˣ) =
+      weylDisc d.lie (x : d.ambientˣ) := by
+    rw [hcoe]
+    refine weylDisc_units_conj d.lie _ (le_antisymm ?_ fun X hX => ?_) _
+    · rintro _ ⟨X, hX, rfl⟩; exact lie_conj_stable d g X hX
+    · exact ⟨_, lie_conj_stable d g⁻¹ X hX, by simp [mul_assoc]⟩
+  rw [hD, hcoe, relConjClasses_conj g.property]
 
 /-- `i_M^G(0) = 0`. -/
 theorem indFun_zero (L : d.FlagLeviDatum) (x : ↥d.G) :
     d.indFun L 0 x = 0 := by
-  sorry
+  unfold indFun; simp
 
 /-- `i_M^G(a • θ^M) = a · i_M^G(θ^M)`. -/
 theorem indFun_smul (L : d.FlagLeviDatum) (a : ℂ) (θM : ↥L.Mamb → ℂ) (x : ↥d.G) :
     d.indFun L (a • θM) x = a * d.indFun L θM x := by
-  sorry
+  unfold indFun
+  have hterm : ∀ c : ConjClasses ↥L.Mamb,
+      (Real.sqrt (weylDisc L.lie ((Quotient.out c : ↥L.Mamb) : d.ambientˣ)) : ℂ) *
+        (a • θM) (Quotient.out c) =
+      a * ((Real.sqrt (weylDisc L.lie ((Quotient.out c : ↥L.Mamb) : d.ambientˣ)) : ℂ) *
+        θM (Quotient.out c)) := fun c => by
+    simp only [Pi.smul_apply, smul_eq_mul]; ring
+  simp_rw [hterm, ← mul_finsum_mem]
+  ring
 
 /-- `i_M^G(θ₁ + θ₂)(x) = i_M^G(θ₁)(x) + i_M^G(θ₂)(x)` at every semisimple `x ∈ G(F)`
 (`FlagLeviDatum.finite_relConjClasses_of_isSS`). -/
 theorem indFun_add_of_isSS (L : d.FlagLeviDatum) (θ₁ θ₂ : ↥L.Mamb → ℂ) {x : ↥d.G}
     (hx : IsSS F ((x : d.ambientˣ) : d.ambient)) :
     d.indFun L (θ₁ + θ₂) x = d.indFun L θ₁ x + d.indFun L θ₂ x := by
-  sorry
+  unfold indFun
+  have hfin := L.finite_relConjClasses_of_isSS hx
+  simp_rw [Pi.add_apply, mul_add]
+  rw [finsum_mem_add_distrib' (hfin.subset Set.inter_subset_left)
+      (hfin.subset Set.inter_subset_left), mul_add]
 
 /-- `i_M^G(θ^M)(x) = 0` when no `G(F)`-conjugate of `x` lies in `M(F)` (`X^M(x) = ∅`). -/
 theorem indFun_eq_zero_of_relConjClasses_eq_empty (L : d.FlagLeviDatum) (θM : ↥L.Mamb → ℂ)
     {x : ↥d.G} (hempty : relConjClasses L.Mamb d.G (x : d.ambientˣ) = ∅) :
     d.indFun L θM x = 0 := by
-  sorry
+  unfold indFun
+  rw [hempty, finsum_mem_empty, mul_zero]
 
 /-- **`i_M^G(θ^M)` vanishes on `G_{ell,reg}(F)` for every proper Levi subgroup** (van Dijk 1972,
 Theorem 3, p. 238; Thesis §3.5.3 (3.5.3.2)). -/
 theorem indFun_eq_zero_of_mem_ellRegSet (L : d.FlagLeviDatum)
     (hprop : d.IsProperFlagPair L.FW L.FV) (θM : ↥L.Mamb → ℂ)
     {x : ↥d.G} (hx : x ∈ d.ellRegSet) :
-    d.indFun L θM x = 0 := by
-  sorry
+    d.indFun L θM x = 0 :=
+  d.indFun_eq_zero_of_relConjClasses_eq_empty L θM
+    (L.relConjClasses_eq_empty_of_mem_ellRegSet hprop hx)
+
+private theorem flagLevi_and_lie_eq_top_of_len_eq_zero {U : Type*} [AddCommGroup U] [Module F U]
+    {Q : QuadraticForm F U} {Fl : IsotropicFlag Q} {ι : Type*} [Fintype ι]
+    {b : Basis ι F U} {wt : ι → ℤ} (hs : IsFlagSplitting Fl b wt) (hlen : Fl.len = 0) :
+    flagLevi (Q := Q) b wt = ⊤ ∧ flagLeviLie Q b wt = gspin Q := by
+  have hwt0 : ∀ j : ι, wt j = 0 := fun j => by
+    have h1 := hs.wt_le j
+    have h2 := hs.neg_len_le j
+    omega
+  have hproj : ∀ w : ℤ, wtProj b wt w = if w = 0 then LinearMap.id else 0 := fun w => by
+    refine b.ext fun j => ?_
+    rw [wtProj_basis, hwt0 j]
+    by_cases hw : w = 0
+    · subst hw; simp
+    · simp [hw, Ne.symm hw]
+  refine ⟨?_, ?_⟩
+  · ext g
+    simp only [Subgroup.mem_top, iff_true]
+    intro w
+    rw [hproj w]
+    split_ifs <;> simp
+  · ext X
+    simp only [mem_flagLeviLie, and_iff_left_iff_imp]
+    intro _ w
+    rw [hproj w]
+    split_ifs <;> simp
 
 /-- **Degenerate case `M = G` (empty flags)**: when both flags are empty (`M = G`, `𝔩 = 𝔤`) and
 `θM` is `M`-conjugation-invariant on the conjugacy class of `x`, `indFun L θM x = θM x`. -/
@@ -1100,7 +1310,40 @@ theorem indFun_of_len_eq_zero (L : d.FlagLeviDatum) (hW : L.FW.len = 0) (hV : L.
     (hconj : ∀ m : ↥L.Mamb, θM (m * ⟨(x : d.ambientˣ), hxM⟩ * m⁻¹) =
       θM ⟨(x : d.ambientˣ), hxM⟩) :
     d.indFun L θM x = θM ⟨(x : d.ambientˣ), hxM⟩ := by
-  sorry
+  obtain ⟨hMW, hLW⟩ := flagLevi_and_lie_eq_top_of_len_eq_zero L.hsW hW
+  obtain ⟨hMV, hLV⟩ := flagLevi_and_lie_eq_top_of_len_eq_zero L.hsV hV
+  have hM : ∀ g : d.ambientˣ, g ∈ d.G → g ∈ L.Mamb := fun g hg =>
+    ⟨⟨g, hg⟩, ⟨hMW.symm ▸ trivial, hMV.symm ▸ trivial⟩, rfl⟩
+  have hL : L.lie = d.lie := by
+    ext X
+    change (X.1 ∈ flagLeviLie d.QW L.bW L.wtW ∧ X.2 ∈ flagLeviLie d.QV L.bV L.wtV) ↔
+      (X.1 ∈ gspin d.QW ∧ X.2 ∈ gspin d.QV)
+    rw [hLW, hLV]
+  have hrel : relConjClasses L.Mamb d.G (x : d.ambientˣ) =
+      {ConjClasses.mk (⟨(x : d.ambientˣ), hxM⟩ : ↥L.Mamb)} := by
+    ext c
+    refine ⟨fun ⟨h, hh, g, hg, hgm⟩ => ?_,
+      fun hc => ⟨⟨(x : d.ambientˣ), hxM⟩, hc.symm, 1, d.G.one_mem, by group⟩⟩
+    rw [Set.mem_singleton_iff, ← hh, ConjClasses.mk_eq_mk_iff_isConj, isConj_iff]
+    refine ⟨⟨g, hM g hg⟩⁻¹, Subtype.ext ?_⟩
+    simp only [Subgroup.coe_mul, Subgroup.coe_inv, inv_inv]
+    rw [← hgm]; group
+  unfold indFun
+  rw [hrel, finsum_mem_singleton]
+  set y : ↥L.Mamb := Quotient.out (ConjClasses.mk (⟨(x : d.ambientˣ), hxM⟩ : ↥L.Mamb))
+  have hy_eq : ConjClasses.mk y = ConjClasses.mk (⟨(x : d.ambientˣ), hxM⟩ : ↥L.Mamb) :=
+    Quotient.out_eq _
+  obtain ⟨m, hm⟩ := isConj_iff.1 (ConjClasses.mk_eq_mk_iff_isConj.1 hy_eq.symm)
+  have hθ : θM y = θM ⟨(x : d.ambientˣ), hxM⟩ := hm ▸ hconj m
+  have hD : weylDisc L.lie (y : d.ambientˣ) = weylDisc d.lie (x : d.ambientˣ) := by
+    have hm_val : (y : d.ambientˣ) = (m : d.ambientˣ) * (x : d.ambientˣ) * (m : d.ambientˣ)⁻¹ := by
+      have := congrArg Subtype.val hm
+      simpa [Subgroup.coe_mul, Subgroup.coe_inv] using this.symm
+    rw [hm_val, L.weylDisc_lie_conj m.property, hL]
+  rw [hθ, hD]
+  have hne : (Real.sqrt (weylDisc d.lie (x : d.ambientˣ)) : ℂ) ≠ 0 :=
+    Complex.ofReal_ne_zero.2 (Real.sqrt_pos.2 (weylDisc_pos d x)).ne'
+  rw [inv_mul_cancel_left₀ hne]
 
 /-- **On `G_reg(F)`, `i_M^G(θ^M)` depends only on the values of `θ^M` on `M_reg(F)`**
 (`FlagLeviDatum.mem_regularSet_of_conj_mem_regularSet`). -/
@@ -1108,7 +1351,14 @@ theorem indFun_congr_regularSet (L : d.FlagLeviDatum) {θ₁ θ₂ : ↥L.Mamb �
     (heq : Set.EqOn θ₁ θ₂ (regularSet L.Mamb L.lie))
     {x : ↥d.G} (hx : x ∈ regularSet d.G d.lie) :
     d.indFun L θ₁ x = d.indFun L θ₂ x := by
-  sorry
+  unfold indFun
+  congr 1
+  refine finsum_mem_congr rfl fun c hc => ?_
+  have hout_eq : ConjClasses.mk (Quotient.out c : ↥L.Mamb) = c := Quotient.out_eq c
+  have hout : ConjClasses.mk (Quotient.out c : ↥L.Mamb) ∈
+      relConjClasses L.Mamb d.G (x : d.ambientˣ) := hout_eq.symm ▸ hc
+  obtain ⟨g, hg, hgm⟩ := (mem_relConjClasses_mk L.Mamb_le (Quotient.out c)).1 hout
+  rw [heq (L.mem_regularSet_of_conj_mem_regularSet hx hg hgm)]
 
 /-- **Representative-free sum formula**: when `θ^M` is `M(F)`-conjugation-invariant on
 `M(F) ∩ G(F)·x`, `i_M^G(θ^M)(x)` equals the sum over any finite set of representatives `S` of
@@ -1125,7 +1375,28 @@ theorem indFun_eq_sum_of_isConjInv (L : d.FlagLeviDatum) (θM : ↥L.Mamb → �
     d.indFun L θM x =
       ((Real.sqrt (weylDisc d.lie (x : d.ambientˣ)) : ℂ))⁻¹ *
         ∑ m ∈ S, (Real.sqrt (weylDisc L.lie (m : d.ambientˣ)) : ℂ) * θM m := by
-  sorry
+  classical
+  unfold indFun
+  congr 1
+  have hset : relConjClasses L.Mamb d.G (x : d.ambientˣ) =
+      ((S.image (ConjClasses.mk : ↥L.Mamb → ConjClasses ↥L.Mamb)) : Set (ConjClasses ↥L.Mamb)) := by
+    ext c
+    simp only [Finset.coe_image, Set.mem_image, Finset.mem_coe]
+    refine ⟨hS_surj c, ?_⟩
+    rintro ⟨m, hmS, rfl⟩
+    exact (mem_relConjClasses_mk L.Mamb_le m).2 (hS_mem m hmS)
+  rw [hset, finsum_mem_coe_finset, Finset.sum_image (fun a ha b hb h => hS_inj ha hb h)]
+  refine Finset.sum_congr rfl fun m hm => ?_
+  set y : ↥L.Mamb := Quotient.out (ConjClasses.mk m)
+  have hy_eq : ConjClasses.mk y = ConjClasses.mk m := Quotient.out_eq _
+  obtain ⟨k, hk⟩ := isConj_iff.1 (ConjClasses.mk_eq_mk_iff_isConj.1 hy_eq.symm)
+  have hθ : θM y = θM m := hk ▸ hinv m k (hS_mem m hm)
+  have hD : weylDisc L.lie (y : d.ambientˣ) = weylDisc L.lie (m : d.ambientˣ) := by
+    have hk_val : (y : d.ambientˣ) = (k : d.ambientˣ) * (m : d.ambientˣ) * (k : d.ambientˣ)⁻¹ := by
+      have := congrArg Subtype.val hk
+      simpa [Subgroup.coe_mul, Subgroup.coe_inv] using this.symm
+    rw [hk_val, L.weylDisc_lie_conj k.property]
+  rw [hθ, hD]
 
 /-- **Pointwise identification on `G_reg(F)` from a character distribution**: if a function `θ`
 continuous on `G_reg(F)` represents the distribution character of `π^∞`, then `charG d π = θ`
@@ -1135,7 +1406,14 @@ semisimple point. -/
 theorem eqOn_charG_of_isCharacterOf_continuousOn (π : UnitaryRep ↥d.G) {θ : ↥d.G → ℂ}
     (hchar : (smoothRep π).IsCharacterOf θ) (hcont : ContinuousOn θ (regularSet d.G d.lie)) :
     Set.EqOn (charG d π) θ (regularSet d.G d.lie) := by
-  sorry
+  rw [charG_eq_characterOn]
+  have hchar' : IsCharacterOf π θ := (congrFun (isCharacterOf_smoothRep π) θ).mp hchar
+  obtain ⟨hchar_on, hcont_on⟩ :=
+    characterOn_spec π (regularSet d.G d.lie) ⟨θ, hchar', hcont⟩
+  have hae : characterOn π (regularSet d.G d.lie) =ᵐ[(Measure.haar : Measure ↥d.G)] θ :=
+    hchar_on.ae_eq hchar'
+  exact MeasureTheory.Measure.eqOn_open_of_ae_eq (ae_restrict_of_ae hae)
+    (hc_regularSet_open_conull d).1 hcont_on hcont
 
 end IndFun
 
