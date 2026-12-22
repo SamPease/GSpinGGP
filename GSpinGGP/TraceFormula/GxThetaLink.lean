@@ -38,7 +38,7 @@ in a special maximal compact subgroup (`GxIwasawaK.IsSpecialVia`)
 * `K_x = fixEmbed(K')` (`gxIwasawaKOfFix`) satisfies the Iwasawa decomposition on `G_x(F)` for
   the parabolics of `L.M`; it is admissible in the sense of `GxIwasawaK.IsSpecialVia` by
   construction.
-* When neither `(W, V)` nor `(W'_x, V'_x)` contains a hyperbolic plane, `a_G` agrees in
+* When none of `W`, `V`, `W'_x`, `V'_x` is a hyperbolic plane, `a_G` agrees in
   `a_M = a_{M'}` (`extendFix_aG_eq`), giving `dim a_M^G = dim a_{M'}^{G'_x}`
   (`finrank_aMG_extendFix`) and an isomorphism `extendFix_aMGEquiv : a_{M'}^{G'_x} ≃ a_M^G`
   carrying `L'.latticeMG` onto `L.latticeMG` (`extendFix_latticeMG_eq_map`) and
@@ -1221,8 +1221,8 @@ theorem extendFix_AMF_eq_map :
   · rintro _ ⟨a', ha', rfl⟩
     exact fixEmbed_mem_AMF_extendFix ha'
 
-/-- **`a_G` agrees in `a_M = a_{M'}`** when neither `(W, V)` nor `(W'_x, V'_x)` contains a
-hyperbolic plane (`mem_aG_iff`). -/
+/-- **`a_G` agrees in `a_M = a_{M'}`** when none of `W`, `V`, `W'_x`, `V'_x` is a hyperbolic
+plane (`mem_aG_iff`). -/
 theorem extendFix_aG_eq (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
     (hW' : ¬ IsHypPlane (d.restrictFix x hx).QW) (hV' : ¬ IsHypPlane (d.restrictFix x hx).QV) :
     (d.extendFix hx L'.toFlagLeviDatum rW rV).aG = L'.aG := by
@@ -1549,6 +1549,7 @@ theorem vMGx_gxIwasawaKOfFix_centProd (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPl
   let L := d.extendFix hx L'.toFlagLeviDatum rW rV
   let Kx := gxIwasawaKOfFix (rW := rW) (rV := rV) K' hxss
   let e := extendFix_aMGEquiv (rW := rW) (rV := rV) hW hV hW' hV'
+  -- Step 1: lifting an Iwasawa decomposition `h = m' u' k'` in `G'_x` to `centProd (h, t)`.
   have hsplit : ∀ (m' u' k' : ↥d'.G), h = m' * u' * k' →
       d.centProd hx (h, t) =
         d.centProd hx (m', t) * d.fixEmbed hx u' * d.fixEmbed hx k' := fun m' u' k' he => by
@@ -1567,13 +1568,15 @@ theorem vMGx_gxIwasawaKOfFix_centProd (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPl
           ((d.pair ((t.1 : ↥(GSpin d.QW)), d.incl (t.2 : ↥(GSpin d.QW))) * d.fixEmbed hx u') *
             d.fixEmbed hx k') := by rw [hc1]
       _ = _ := by simp only [mul_assoc]
+  -- Step 2: `extendFix_aMGEquiv` carries the `H_{P'}(h)` set onto the `H_{P ∩ G_x}` set.
   have hS :
       (Set.range fun P : ↥(d.parabolics L.M) =>
           L.aG.mkQ (L.hParGx Kx P (d.centProd hx (h, t)))) =
         e '' Set.range fun P' : ↥(d'.parabolics L'.M) => L'.aG.mkQ (L'.hPar K' P' h) := by
     ext v
     constructor
-    · rintro ⟨P, rfl⟩
+    · -- Direction `⊆`: intersect `P ∈ 𝒫(L.M)` with `G'_x` (`isLevi_gxFlag`).
+      rintro ⟨P, rfl⟩
       set FW := P.property.choose
       set FV := P.property.choose_spec.choose
       have hPeq : (P : Subgroup ↥d.G) = d.whittB FW FV := P.property.choose_spec.choose_spec.1
@@ -1600,7 +1603,8 @@ theorem vMGx_gxIwasawaKOfFix_centProd (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPl
       dsimp only
       rw [hvalL, hvalL']
       exact (mkQ_HM_centProd_extendFix (rW := rW) (rV := rV) hW hV hW' hV' ⟨m', hm'⟩ t).symm
-    · rintro ⟨_, ⟨P', rfl⟩, rfl⟩
+    · -- Direction `⊇`: lift `P' ∈ 𝒫(L'.M)` via `exists_isLevi_extendFix_of_isLevi`.
+      rintro ⟨_, ⟨P', rfl⟩, rfl⟩
       set FW' := P'.property.choose
       set FV' := P'.property.choose_spec.choose
       have hP'eq : (P' : Subgroup ↥d'.G) = d'.whittB FW' FV' :=
@@ -1626,6 +1630,7 @@ theorem vMGx_gxIwasawaKOfFix_centProd (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPl
       dsimp only
       rw [hvalL, hvalL']
       exact mkQ_HM_centProd_extendFix (rW := rW) (rV := rV) hW hV hW' hV' ⟨m', hm'⟩ t
+  -- Step 3: apply `Measure.hullVolume_map` using `extendFix_latticeMG_eq_map`.
   obtain ⟨D, hD, -⟩ := L.exists_isAddFundamentalDomain_latticeHaar_eq_one
   have hcount : Countable ↥(L.latticeMG.toIntSubmodule) := by
     obtain ⟨h1, h2⟩ := L.latticeMG_isLattice

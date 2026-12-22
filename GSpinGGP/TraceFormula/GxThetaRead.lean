@@ -26,12 +26,14 @@ the points `y = centProd (g', s₁, s₂)` with `g'` regular in `G'_x` and `s₁
 **Identification with `θ^{G_x}_φ`.**  At a read point `y = centProd (g', s₁, s₂)` that is
 **regular in `G`** (e.g. in a `G`-good neighbourhood `Ω_x` of `diag x`, where `G_y = (G_x)_y`; BP,
 proof of Lemma 11.1.1, pp. 236–237), when `x` is semisimple, neither `W` nor `V` is a hyperbolic
-plane, and `diag x ∈ closure G_ell,reg(F)`, the formula `gxThetaRead φ y` agrees with
-Beuzart-Plessis' `L.thetaGxBP Kx (d.gxFactorMeasure hx hxss) φ y` (`TraceFormula/GxThetaBP.lean`)
-for an explicit presentation `L = extendFix L'` (`L.IsMx y`) and admissible compact subgroup
-`Kx = gxIwasawaKOfFix K'` (`Kx.IsSpecialVia hx`): this is proved in `thetaGxBP_eq_gxThetaRead`
+plane, and `diag x ∈ closure G_ell,reg(F)`, `gxThetaRead φ y` agrees with Beuzart-Plessis'
+`L.thetaGxBP Kx (d.gxFactorMeasure hx hxss) φ y` (`TraceFormula/GxThetaBP.lean`) for a suitable
+presentation `L` (`L.IsMx y`) and a suitable admissible compact subgroup `Kx` (`Kx.IsSpecialVia hx`)
+with `μ = d.gxFactorMeasure hx hxss`: this is proved in `thetaGxBP_eq_gxThetaRead`
 (`TraceFormula/GxThetaLinkEq.lean`; and without the closed-orbit `sorry` `exists_isCompact_conj_mem`
-in `thetaGxBP_eq_gxThetaRead_of_compact_orbit`), assembling:
+in `thetaGxBP_eq_gxThetaRead_of_compact_orbit`; the proof takes `L = extendFix L'`,
+`Kx = gxIwasawaKOfFix K'`, while the statement records only `IsMx` and `IsSpecialVia`; for `φ` not
+strongly cuspidal the left side may depend on `Kx`), assembling:
 
 * *Presentation, centralizer, Levi, sign and weight* (`TraceFormula/GxThetaLink.lean`):
   `exists_centProd_eq_of_mem_centG`, `isMx_extendFix_thetaPres`,
@@ -40,9 +42,10 @@ in `thetaGxBP_eq_gxThetaRead_of_compact_orbit`), assembling:
 * *Centralizer and orbital quotient measures* (`TraceFormula/GxThetaLinkMeasure.lean`):
   `map_agxProdEquivOfAMF_measure`, `integral_dcMeasure_centProd_eq`, and
   `gxOrbQuot_gxFactorMeasure_eq` (with exact constant `1`).
-* *Strong cuspidality* (`TraceFormula/GxScuspProdFn.lean`): functions `1_{Ω_x} · prodFn f' f₁ f₂`
-  with strongly cuspidal factors are strongly cuspidal on `G_x(F)`
-  (`isGxStronglyCuspidal_indicator_prodFn`).
+
+Beuzart-Plessis' `θ^{G_x}_φ` is used for strongly cuspidal `φ`;
+`isGxStronglyCuspidal_indicator_prodFn` (`TraceFormula/GxScuspProdFn.lean`) supplies such `φ` for
+`1_{Ω_x} · prodFn f' f₁ f₂`.
 
 At points that are not read points, or not regular in `G`, `gxThetaRead` is simply the formula
 above.
@@ -66,8 +69,6 @@ namespace GSpinGGP
 namespace GGPData
 
 variable {F : Type} [NontriviallyNormedField F] [LocalField F]
-
-/-! ## Translation of `θ_f` by `A_G(F)` -/
 
 /-! ## Translation of `θ_f` by `A_G(F)` -/
 

@@ -343,9 +343,11 @@ field, Borel–Serre), so each is also closed.  (2) `G(F)` is `σ`-compact and a
 and transitively on the closed, hence locally compact and Baire, space `O_x`; by the open mapping
 theorem (`isOpenMap_smul_of_sigmaCompact`) the orbit map is open, so `G_x(F)\G(F) → O_x` is a
 homeomorphism.  (3) `C ∩ O_x` is compact, so its preimage in `G_x(F)\G(F)` is compact and lifts
-to a compact `C' ⊆ G(F)` (`CosetSpace.exists_isCompact_image_superset`).  A printed alternative
-for regular `x` is the bound `σ_T(g) ≤ c(1 + |log D^G(x)|)` for `g⁻¹ x g ∈ Γ` (Arthur 1991,
-Lemma 4.2, quoted in Waldspurger 2010, §2.3, (1)). -/
+to a compact `C' ⊆ G(F)` (`CosetSpace.exists_isCompact_image_superset`).  A printed source covering
+all semisimple `x` is Harish-Chandra, *Harmonic Analysis on Reductive p-adic Groups* (LNM 162,
+1970), Lemma 19, p. 52 (applied to `γ₀ = x` inside `ω_Γ`); a printed alternative for regular `x`
+is the bound `σ_T(g) ≤ c(1 + |log D^G(x)|)` for `g⁻¹ x g ∈ Γ` (Arthur 1991, Lemma 4.2, quoted in
+Waldspurger 2010, §2.3, (1)). -/
 theorem exists_isCompact_conj_mem (hx : IsSS F ((x : d.ambientˣ) : d.ambient)) {C : Set ↥d.G}
     (hC : IsCompact C) :
     ∃ C' : Set ↥d.G, IsCompact C' ∧

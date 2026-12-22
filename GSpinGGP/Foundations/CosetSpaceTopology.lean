@@ -18,7 +18,8 @@ orbit spaces:
 
 It is compact exactly when some compact subset of `Γ` meets every coset
 (`CosetSpace.compactSpace_of_forall_eq_mul`, and `CosetSpace.exists_isCompact_forall_eq_mul` for
-locally compact `Γ`).
+locally compact `Γ`).  Any open quotient map `f : Γ → Y` whose fibres are the right cosets of
+`ι(S)` induces a homeomorphism `ι(S)\Γ ≃ₜ Y` (`CosetSpace.homeomorphOfIsOpenQuotientMap`).
 
 Consequently, when `Γ` is locally compact and second countable and `ι(S)` is closed, instance
 search shows every Borel measure on `ι(S)\Γ` that is finite on compact sets to be outer regular
@@ -77,6 +78,33 @@ theorem exists_isCompact_forall_eq_mul [IsTopologicalGroup Γ] [LocallyCompactSp
   obtain ⟨c, hc, he⟩ := hcov (Set.mem_univ (mk ι γ))
   obtain ⟨s, hs⟩ := (rel_iff ι c γ).1 ((mk_eq_mk_iff ι c γ).1 he)
   exact ⟨s, c, hc, hs⟩
+
+/-- An open quotient map `f : Γ → Y` whose fibres are the right cosets `ι(S)γ` induces a
+homeomorphism `ι(S)\Γ ≃ₜ Y`, `mk γ ↦ f γ`. -/
+noncomputable def homeomorphOfIsOpenQuotientMap {Y : Type*} [TopologicalSpace Y]
+    {f : Γ → Y} (hf : IsOpenQuotientMap f)
+    (hrel : ∀ a b, f a = f b ↔ QuotientGroup.rightRel ι.range a b) : CosetSpace ι ≃ₜ Y :=
+  have hcont : Continuous (Quotient.lift f fun a b h => (hrel a b).2 h : CosetSpace ι → Y) :=
+    continuous_of_comp_mk ι hf.continuous
+  (IsHomeomorph.mk hcont
+    (fun U hU => by
+      have : (Quotient.lift f fun a b h => (hrel a b).2 h : CosetSpace ι → Y) '' U =
+          f '' (mk ι ⁻¹' U) := by
+        ext y; constructor
+        · rintro ⟨q, hq, rfl⟩
+          induction q using ind with | h γ => exact ⟨γ, hq, rfl⟩
+        · rintro ⟨γ, hγ, rfl⟩; exact ⟨mk ι γ, hγ, rfl⟩
+      rw [this]; exact hf.isOpenMap _ (hU.preimage (continuous_mk ι)))
+    ⟨fun q₁ q₂ h => by
+      induction q₁ using ind with | h a =>
+      induction q₂ using ind with | h b =>
+      exact (mk_eq_mk_iff ι a b).2 ((hrel a b).1 h),
+     fun y => (hf.surjective y).imp' (mk ι) fun _ hγ => hγ⟩).homeomorph _
+
+@[simp] theorem homeomorphOfIsOpenQuotientMap_mk {Y : Type*} [TopologicalSpace Y]
+    {f : Γ → Y} (hf : IsOpenQuotientMap f)
+    (hrel : ∀ a b, f a = f b ↔ QuotientGroup.rightRel ι.range a b) (γ : Γ) :
+    homeomorphOfIsOpenQuotientMap ι hf hrel (mk ι γ) = f γ := rfl
 
 end CosetSpace
 

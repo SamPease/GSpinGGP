@@ -2,9 +2,8 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import GSpinGGP.GGP.WtSpan
-import GSpinGGP.Foundations.GSpinLipschitz
-import GSpinGGP.Foundations.WittIndexBound
+import GSpinGGP.GGP.FlagRefinement
+import GSpinGGP.Foundations.OrthogonalSum
 
 /-!
 # Parabolic subgroups with a given reduced flag Levi subgroup
@@ -43,104 +42,6 @@ section LeviParabolics
 variable {K : Type*} [Field K] [Invertible (2 : K)]
 variable {V : Type*} [AddCommGroup V] [Module K V]
 variable {Q : QuadraticForm K V}
-
-/-- Every nonzero nondegenerate quadratic space over a field of characteristic `≠ 2` contains an
-anisotropic vector. -/
-private theorem exists_anisotropic_of_isNondeg (hQ : IsNondeg Q) [Nontrivial V] :
-    ∃ u : V, Q u ≠ 0 := by
-  by_contra h
-  push Not at h
-  obtain ⟨x, hx0⟩ := exists_ne (0 : V)
-  refine hx0 ((isNondeg_iff Q).1 hQ x fun y => ?_)
-  have hp : QuadraticMap.polar Q x y = 0 := by
-    simp [QuadraticMap.polar, h]
-  rw [polar_eq_two_mul_bform] at hp
-  exact (mul_eq_zero.1 hp).resolve_left (two_ne_zero' K)
-
-/-- In a nondegenerate quadratic space that is not a hyperbolic plane, every nonzero isotropic
-vector extends to a hyperbolic pair `f, f'` (`b(f, f') = 1`) together with an orthogonal
-anisotropic vector `u`. -/
-private theorem exists_orth_anisotropic_of_not_isHypPlane [FiniteDimensional K V] (hQ : IsNondeg Q)
-    (hnot : ¬ IsHypPlane Q) {f : V} (hf0 : f ≠ 0) (hf : Q f = 0) :
-    ∃ f' u : V, Q f' = 0 ∧ bform Q f f' = 1 ∧ bform Q f u = 0 ∧ bform Q f' u = 0 ∧ Q u ≠ 0 := by
-  obtain ⟨f₀, hf₀, hpol⟩ := exists_hyperbolicPair_of_isotropic hQ hf0 hf
-  set f' : V := (2 : K) • f₀
-  have hf' : Q f' = 0 := by simp [f', QuadraticMap.map_smul, hf₀]
-  have hbff' : bform Q f f' = 1 := by
-    rw [show bform Q f f' = 2 * bform Q f f₀ by simp [f', map_smul, smul_eq_mul],
-      ← polar_eq_two_mul_bform, hpol]
-  set P : Submodule K V := Submodule.span K ({f, f'} : Set V)
-  have hbf : bform Q f f = 0 := by rw [QuadraticMap.associated_eq_self_apply, hf]
-  have hbf' : bform Q f' f' = 0 := by rw [QuadraticMap.associated_eq_self_apply, hf']
-  have hPnondeg : IsNondeg (Q.comp P.subtype) := by
-    refine (isNondeg_iff _).2 fun v hv => Subtype.ext ?_
-    obtain ⟨a, b, hab⟩ := Submodule.mem_span_pair.1 v.property
-    have h1 : bform Q (v : V) f = 0 := by
-      have := hv ⟨f, Submodule.subset_span (Set.mem_insert f _)⟩
-      simpa [bform_comp_subtype] using this
-    have h2 : bform Q (v : V) f' = 0 := by
-      have := hv ⟨f', Submodule.subset_span (Set.mem_insert_of_mem f rfl)⟩
-      simpa [bform_comp_subtype] using this
-    rw [← hab] at h1 h2
-    simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, hbf, hbf', hbff',
-      bform_comm Q f' f, smul_eq_mul, mul_zero, mul_one, zero_add, add_zero] at h1 h2
-    change (v : V) = 0
-    rw [← hab, h1, h2, zero_smul, zero_smul, add_zero]
-  set R : Submodule K V := (bform Q).orthogonal P
-  have hRcompl : IsCompl P R := by
-    have hdisj : Disjoint P R := by
-      rw [Submodule.disjoint_def]
-      intro v hvP hvR
-      have := (isNondeg_iff _).1 hPnondeg ⟨v, hvP⟩ fun w => by
-        rw [bform_comp_subtype, bform_comm]
-        exact hvR w w.property
-      exact congrArg Subtype.val this
-    have hdim : finrank K R = finrank K V - finrank K P :=
-      LinearMap.BilinForm.finrank_orthogonal hQ P
-    have hle := Submodule.finrank_le P
-    have hsup := Submodule.finrank_sup_add_finrank_inf_eq P R
-    rw [hdisj.eq_bot, finrank_bot, add_zero] at hsup
-    exact ⟨hdisj, codisjoint_iff.2 (Submodule.eq_top_of_finrank_eq (by omega))⟩
-  have hRnondeg : IsNondeg (Q.comp R.subtype) := by
-    refine (isNondeg_iff _).2 fun v hv => Subtype.ext ((isNondeg_iff Q).1 hQ v fun w => ?_)
-    obtain ⟨p, hp, r, hr, rfl⟩ := Submodule.mem_sup.1
-      (hRcompl.codisjoint.eq_top ▸ Submodule.mem_top : w ∈ P ⊔ R)
-    rw [map_add, bform_comm Q v p, v.property p hp, zero_add]
-    have := hv ⟨r, hr⟩
-    simpa [bform_comp_subtype] using this
-  have hRne : R ≠ ⊥ := by
-    intro hRbot
-    have hPtop : P = ⊤ := by
-      have := hRcompl.sup_eq_top
-      rwa [hRbot, sup_bot_eq] at this
-    have hdimP : finrank K P = 2 := by
-      have hli0 := linearIndependent_hyperbolicPair hf hf₀ hpol
-      have hli' : LinearIndependent K ![f, f'] := by
-        rw [LinearIndependent.pair_iff] at hli0 ⊢
-        intro a b hab
-        have h0 := hli0 a (b * 2) (by simpa [f', mul_comm, mul_smul] using hab)
-        exact ⟨h0.1, (mul_eq_zero.1 h0.2).resolve_right (two_ne_zero' K)⟩
-      have hsp : Submodule.span K (Set.range ![f, f']) = P := by
-        rw [Matrix.range_cons, Matrix.range_cons, Matrix.range_empty, Set.union_empty]
-        rfl
-      rw [← hsp, finrank_span_eq_card hli', Fintype.card_fin]
-    have hdimV : finrank K V = 2 := by
-      rw [← finrank_top (R := K) (M := V), ← hPtop, hdimP]
-    have hw1 : 1 ≤ wittIndex Q := by
-      have hti : IsTotallyIsotropic Q (K ∙ f) := by
-        intro v hv
-        obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hv
-        simp [QuadraticMap.map_smul, hf]
-      have hdimf : finrank K (K ∙ f) = 1 := finrank_span_singleton hf0
-      exact hdimf ▸ le_csSup (wittIndex_bdd Q) ⟨K ∙ f, hti, rfl⟩
-    have hwle : 2 * wittIndex Q ≤ 2 := hdimV ▸ two_mul_wittIndex_le_finrank hQ
-    exact hnot ⟨hdimV, hQ, by omega⟩
-  have : Nontrivial R := Submodule.nontrivial_iff_ne_bot.2 hRne
-  obtain ⟨u, hu⟩ := exists_anisotropic_of_isNondeg hRnondeg
-  refine ⟨f', u, hf', hbff', ?_, ?_, hu⟩
-  · exact u.property f (Submodule.subset_span (Set.mem_insert f _))
-  · exact u.property f' (Submodule.subset_span (Set.mem_insert_of_mem f rfl))
-
 variable {F₀ : IsotropicFlag Q} {ι : Type*} [Fintype ι] {b : Basis ι K V} {wt : ι → ℤ}
 
 /-- Every nonzero vector in `V_w` pairs to `1` with some vector in `V_{-w}`. -/
@@ -232,25 +133,8 @@ theorem wtSpan_le_of_flagLevi_inv (hQ : IsNondeg Q) (hs : IsFlagSplitting F₀ b
     exact bform_eq_zero_of_mem_wtSpan hs.orth hyw hyw (by omega)
   have hey : bform Q e y = 0 := by rw [bform_comm]; exact hye
   set g : GSpin Q := gspinTransvection hQ hQe hey
-  have hgM : g ∈ flagLevi (Q := Q) b wt := by
-    refine mem_flagLevi_iff.2 fun j => isHomog_iff_mem_wtSpan.2 ?_
-    rw [specP_gspinTransvection, hQy, mul_zero, zero_mul, zero_smul, sub_zero]
-    by_cases hj1 : wt j = w
-    · have h1 : bform Q y (b j) = 0 :=
-        bform_eq_zero_of_mem_wtSpan hs.orth hyw (basis_mem_wtSpan j) (by omega)
-      rw [h1, mul_zero, zero_smul, sub_zero]
-      exact Submodule.add_mem _ (basis_mem_wtSpan j) (Submodule.smul_mem _ _ (hj1 ▸ hyw))
-    · by_cases hj2 : wt j = -w
-      · have h1 : bform Q e (b j) = 0 :=
-          bform_eq_zero_of_mem_wtSpan hs.orth hew (basis_mem_wtSpan j) (by omega)
-        rw [h1, mul_zero, zero_smul, add_zero]
-        exact Submodule.sub_mem _ (basis_mem_wtSpan j) (Submodule.smul_mem _ _ (hj2 ▸ hew))
-      · have h1 : bform Q e (b j) = 0 :=
-          bform_eq_zero_of_mem_wtSpan hs.orth hew (basis_mem_wtSpan j) (by omega)
-        have h2 : bform Q y (b j) = 0 :=
-          bform_eq_zero_of_mem_wtSpan hs.orth hyw (basis_mem_wtSpan j) (by omega)
-        simp only [h1, h2, mul_zero, zero_smul, add_zero, sub_zero]
-        exact basis_mem_wtSpan j
+  have hgM : g ∈ flagLevi (Q := Q) b wt :=
+    gspinTransvection_mem_flagLevi hQ hs.orth hew (by rwa [neg_neg]) hQe hey
   have hgx : specP Q g x ∈ Z := hZ g hgM x hxZ
   rw [specP_gspinTransvection, hQy, mul_zero, zero_mul, zero_smul, sub_zero,
     bform_comm Q e x, hxe, mul_one, bform_eq_zero_of_mem_wtSpan hs.orth hyw hxw (by omega),
@@ -280,21 +164,8 @@ theorem inf_wtSpan_zero_eq_bot_of_isTotallyIsotropic (hQ : IsNondeg Q)
   have hv'u' : bform Q (v' : V) (u : V) = 0 := by simpa [bform_comp_subtype] using hv'u
   have huQ' : Q (u : V) ≠ 0 := huQ
   set g : GSpin Q := gspinTransvection hQ hv'Q' hv'u'
-  have hgM : g ∈ flagLevi (Q := Q) b wt := by
-    refine mem_flagLevi_iff.2 fun j => isHomog_iff_mem_wtSpan.2 ?_
-    rw [specP_gspinTransvection]
-    by_cases hj : wt j = 0
-    · have hu_mem : (u : V) ∈ wtSpan b wt (wt j) := by rw [hj]; exact u.property
-      have hv'_mem : (v' : V) ∈ wtSpan b wt (wt j) := by rw [hj]; exact v'.property
-      exact Submodule.sub_mem _ (Submodule.sub_mem _
-        (Submodule.add_mem _ (basis_mem_wtSpan j) (Submodule.smul_mem _ _ hu_mem))
-        (Submodule.smul_mem _ _ hv'_mem)) (Submodule.smul_mem _ _ hv'_mem)
-    · have h1 : bform Q (v' : V) (b j) = 0 :=
-        bform_eq_zero_of_mem_wtSpan hs.orth v'.property (basis_mem_wtSpan j) (by omega)
-      have h2 : bform Q (u : V) (b j) = 0 :=
-        bform_eq_zero_of_mem_wtSpan hs.orth u.property (basis_mem_wtSpan j) (by omega)
-      simp only [h1, h2, mul_zero, zero_smul, add_zero, sub_zero]
-      exact basis_mem_wtSpan j
+  have hgM : g ∈ flagLevi (Q := Q) b wt :=
+    gspinTransvection_mem_flagLevi hQ hs.orth v'.property (by simp [u.property]) hv'Q' hv'u'
   have hgv : specP Q g v ∈ Z := hZ g hgM v hvZ
   have hb0 : bform Q v (specP Q g v) = 0 := bform_eq_zero_of_isTotallyIsotropic hiso hvZ hgv
   rw [specP_gspinTransvection, bform_comm Q (v' : V) v, hvv'', mul_one,
@@ -331,6 +202,7 @@ private theorem exists_isWtGrading_of_signedList (hQ : IsNondeg Q) (hs : IsFlagS
       ∀ k : Fin ((hg'.flag hQ).len + 1), (hg'.flag hQ).sub k =
         ⨆ (j : Fin F₀.len) (_ : (j : ℕ) < k), wtSpan b wt (s j) := by
   classical
+  -- Step 1: define the odd relabelling `σ : ℤ → ℤ` sending `s j ↦ len - j` and `-s j ↦ -(len - j)`.
   let σ : ℤ → ℤ := fun w =>
     if h1 : ∃ j : Fin F₀.len, w = s j then (F₀.len : ℤ) - h1.choose
     else if h2 : ∃ j : Fin F₀.len, w = -s j then -((F₀.len : ℤ) - h2.choose)
@@ -364,6 +236,7 @@ private theorem exists_isWtGrading_of_signedList (hQ : IsNondeg Q) (hs : IsFlagS
           dite_eq_right_of_eq_false (eq_false hn1),
           dite_eq_right_of_eq_false (eq_false hn2), neg_zero]
   set wt' : ι → ℤ := fun i => σ (wt i)
+  -- Step 2: `σ` is injective on `wt` and preserves weight `0`.
   have hσ_inj_wt : ∀ i₁ i₂ : ι, wt' i₁ = wt' i₂ → wt i₁ = wt i₂ := by
     intro i₁ i₂ he
     by_cases h1 : wt i₁ = 0 <;> by_cases h2 : wt i₂ = 0
@@ -389,6 +262,7 @@ private theorem exists_isWtGrading_of_signedList (hQ : IsNondeg Q) (hs : IsFlagS
       · simp only [wt', hj, hσ_pos] at h0; omega
       · simp only [wt', hj, hσ_neg] at h0; omega
     · intro h0; simp only [wt', h0, hσ_zero]
+  -- Step 3: verify `IsWtGrading Q b wt' F₀.len`.
   have hg' : IsWtGrading Q b wt' F₀.len :=
     { orth := fun i j h => hs.orth i j fun h0 => h (by
         have hj : wt j = -wt i := by omega
@@ -444,6 +318,7 @@ private theorem exists_isWtGrading_of_signedList (hQ : IsNondeg Q) (hs : IsFlagS
         refine ⟨i, ?_⟩
         simp only [wt', hi, hσ_pos, j]
         omega }
+  -- Step 4: match weight spaces and the flag steps of `hg'.flag hQ`.
   have hwtSpan_eq : ∀ i : ι, wtSpan b wt' (wt' i) = wtSpan b wt (wt i) := fun i => by
     simp only [wtSpan]
     congr 2; ext k; simp only [Set.mem_ofPred_eq]
@@ -514,6 +389,7 @@ private theorem exists_stepSeq_of_isLevi (hQ : IsNondeg Q) (hs : IsFlagSplitting
   classical
   have := Module.Finite.of_basis b
   set M₀ := flagLevi (Q := Q) b wt
+  -- Step 1: each step `F'.sub k` is a direct sum of nonzero weight spaces `S k`.
   let S : Fin (F'.len + 1) → Finset ℤ := fun k =>
     (Finset.univ.image wt).filter (fun w => w ≠ 0 ∧ wtSpan b wt w ≤ F'.sub k)
   have hinv : ∀ k, ∀ m ∈ M₀, ∀ v ∈ F'.sub k, specP Q m v ∈ F'.sub k := fun k m hm v hv =>
@@ -543,6 +419,7 @@ private theorem exists_stepSeq_of_isLevi (hQ : IsNondeg Q) (hs : IsFlagSplitting
         have hwS : w ∈ S k := Finset.mem_filter.2 ⟨hw, hwne0, hwle⟩
         exact Submodule.mem_iSup_of_mem w (Submodule.mem_iSup_of_mem hwS hpw_wt)
     · exact iSup₂_le fun w hw => (Finset.mem_filter.1 hw).2.2
+  -- Step 2: `S` is strictly increasing, starts empty, and never contains opposite weights.
   have hS_zero : S 0 = ∅ := by
     rw [Finset.eq_empty_iff_forall_notMem]
     intro w hw
@@ -568,6 +445,8 @@ private theorem exists_stepSeq_of_isLevi (hQ : IsNondeg Q) (hs : IsFlagSplitting
     have hbi : b i ∈ F'.sub k := hwle (basis_mem_wtSpan i)
     have hbj : b j ∈ F'.sub k := hnwle (hj ▸ basis_mem_wtSpan j)
     exact hne (bform_eq_zero_of_isTotallyIsotropic (F'.isotropic k) hbi hbj)
+  -- Step 3: each step adds a single weight (`(S k.succ \ S k.castSucc).card = 1`); otherwise
+  -- a transvection between two weights in the same step would contradict `flagStab = M₀ · U'`.
   have hstep_card : ∀ k : Fin F'.len, (S k.succ \ S k.castSucc).card = 1 := by
     intro k
     have hss : S k.castSucc ⊂ S k.succ := hS_smono (Fin.castSucc_lt_succ (i := k))
@@ -650,6 +529,7 @@ private theorem exists_stepSeq_of_isLevi (hQ : IsNondeg Q) (hs : IsFlagSplitting
       rw [hm1, hm2, add_zero]
     rw [hproj1] at hproj2
     exact b.ne_zero i₁ ((smul_eq_zero.1 hproj2).resolve_left (two_ne_zero' K))
+  -- Step 4: read off the injective sequence `s : Fin F'.len → ℤ` of added weights.
   let s : Fin F'.len → ℤ := fun k => (Finset.card_eq_one.1 (hstep_card k)).choose
   have hs_spec : ∀ k : Fin F'.len, S k.succ \ S k.castSucc = {s k} :=
     fun k => (Finset.card_eq_one.1 (hstep_card k)).choose_spec
@@ -691,6 +571,18 @@ private theorem exists_stepSeq_of_isLevi (hQ : IsNondeg Q) (hs : IsFlagSplitting
     fun j₁ j₂ he => hS_no_neg (Fin.last F'.len) (hs_mem_top j₂) (he ▸ hs_mem_top j₁),
     fun k => by rw [hsub_eq k, hS_eq_image k]⟩
 
+omit [Invertible (2 : K)] in
+/-- Two isotropic flags with the same length and the same members along `finCongr` are equal. -/
+private theorem isotropicFlag_eq_of_sub_eq {F₁ F₂ : IsotropicFlag Q} (hlen : F₁.len = F₂.len)
+    (hsub : ∀ k : Fin (F₁.len + 1), F₁.sub k = F₂.sub (finCongr (by rw [hlen]) k)) :
+    F₁ = F₂ := by
+  cases F₁; cases F₂
+  dsimp only at hlen hsub
+  subst hlen
+  congr
+  funext k
+  exact hsub k
+
 /-- When `s : Fin F'.len → ℤ` already covers every nonzero weight pair `{w, -w}`, `F'` itself
 is the flag of a relabelled grading `wt'` of length `F₀.len`. -/
 private theorem exists_isWtGrading_of_fullStepSeq (hQ : IsNondeg Q) (hs : IsFlagSplitting F₀ b wt)
@@ -708,6 +600,7 @@ private theorem exists_isWtGrading_of_fullStepSeq (hQ : IsNondeg Q) (hs : IsFlag
       flagStab (hg'.flag hQ) = flagStab F' ∧
       flagUnip (hg'.flag hQ) = flagUnip F' := by
   classical
+  -- Step 1: bijection `j ↦ |s j| - 1` proves `F'.len = F₀.len`.
   have hlen : F'.len = F₀.len := by
     let f : Fin F'.len → Fin F₀.len := fun j =>
       ⟨(Int.natAbs (s j)) - 1, by
@@ -732,6 +625,7 @@ private theorem exists_isWtGrading_of_fullStepSeq (hQ : IsNondeg Q) (hs : IsFlag
         · refine ⟨j, Fin.ext ?_⟩; simp only [f, ← hj, hi]; omega
         · refine ⟨j, Fin.ext ?_⟩; simp only [f]; omega
     exact (Fintype.card_of_bijective hf_bij).symm.trans (by simp) |>.symm.trans (by simp)
+  -- Step 2: relabel via `exists_isWtGrading_of_signedList` and identify `hg'.flag hQ = F'`.
   let eFin : Fin F₀.len ≃ Fin F'.len := finCongr hlen.symm
   obtain ⟨wt', hg', h1, h2, h0, hflag⟩ := exists_isWtGrading_of_signedList hQ hs (s ∘ eFin)
     (fun j => hs_mem (eFin j)) (fun j => hs_ne0 (eFin j)) (hs_inj.comp eFin.injective)
@@ -756,157 +650,28 @@ private theorem exists_isWtGrading_of_fullStepSeq (hQ : IsNondeg Q) (hs : IsFlag
       have hjlt : (eFin.symm j' : ℕ) < k := by
         simpa [eFin, eFin1] using (Finset.mem_filter.1 hj').2
       exact le_iSup₂_of_le (eFin.symm j') hjlt (by simp)
-  have hstab : flagStab F'' = flagStab F' := by
-    ext g
-    constructor
-    · intro hg k; have := hg (eFin1.symm k); simpa [hF_sub] using this
-    · intro hg k; have := hg (eFin1 k); simpa [hF_sub] using this
-  have hunip : flagUnip F'' = flagUnip F' := by
-    ext g
-    let eFin0 : Fin F''.len ≃ Fin F'.len := finCongr hF''_len
-    have htop_eq : F''.top = F'.top := by
-      simpa [IsotropicFlag.top, eFin1] using hF_sub (Fin.last F''.len)
-    refine ⟨fun ⟨h1', h2', h3', h4'⟩ => ⟨hstab ▸ h1', fun k v hv => ?_, htop_eq ▸ h3', h4'⟩,
-      fun ⟨h1', h2', h3', h4'⟩ => ⟨hstab.symm ▸ h1', fun k v hv => ?_, htop_eq.symm ▸ h3', h4'⟩⟩
-    · have hsucc : F'.sub k.succ = F''.sub (eFin0.symm k).succ := by rw [hF_sub]; congr 1
-      have hcast : F'.sub k.castSucc = F''.sub (eFin0.symm k).castSucc := by rw [hF_sub]; congr 1
-      rw [hcast]; exact h2' (eFin0.symm k) v (hsucc ▸ hv)
-    · have hsucc : F''.sub k.succ = F'.sub (eFin0 k).succ := by rw [hF_sub]; congr 1
-      have hcast : F''.sub k.castSucc = F'.sub (eFin0 k).castSucc := by rw [hF_sub]; congr 1
-      rw [hcast]; exact h2' (eFin0 k) v (hsucc ▸ hv)
-  exact ⟨wt', hg', h1, h2, h0, hstab, hunip⟩
+  have hFeq : F'' = F' := isotropicFlag_eq_of_sub_eq hF''_len hF_sub
+  exact ⟨wt', hg', h1, h2, h0, hFeq ▸ rfl, hFeq ▸ rfl⟩
 
-/-- When exactly one nonzero pair `{w₀, -w₀}` remains outside `s`, refining `F'` by `V_{w₀}` yields
-a relabelled grading `wt'` of length `F₀.len` with the same stabilizer and unipotent radical. -/
-private theorem exists_isWtGrading_of_snocStepSeq (hQ : IsNondeg Q) (hs : IsFlagSplitting F₀ b wt)
-    (F' : IsotropicFlag Q) (hle : flagLevi (Q := Q) b wt ≤ flagStab F')
+/-- Helper: when `F''` refines `F'` by appending a single weight space `wtSpan b wt w₀ ⊥ F'.top`
+and `flagLevi b wt` is a Levi subgroup of `flagStab F'`, the stabilizer and unipotent radical
+agree (`flagStab F'' = flagStab F'` and `flagUnip F'' = flagUnip F'`). -/
+private theorem flagStab_and_flagUnip_eq_of_snoc (hQ : IsNondeg Q)
+    {wt' : ι → ℤ} (hg' : IsWtGrading Q b wt' F₀.len)
+    (h1 : ∀ u, ∃ u', wtSpan b wt u = wtSpan b wt' u')
+    (h2 : ∀ u', ∃ u, wtSpan b wt' u' = wtSpan b wt u)
+    {F' : IsotropicFlag Q} (hle : flagLevi (Q := Q) b wt ≤ flagStab F')
     (hmul : ∀ p ∈ flagStab F', ∃ m ∈ flagLevi (Q := Q) b wt, ∃ u ∈ flagUnip F', p = m * u)
-    (s : Fin F'.len → ℤ)
-    (hs_mem : ∀ j, s j ∈ Finset.univ.image wt) (hs_ne0 : ∀ j, s j ≠ 0)
-    (hs_inj : Function.Injective s) (hs_no_neg : ∀ j₁ j₂, s j₁ ≠ -s j₂)
-    (hsub : ∀ k : Fin (F'.len + 1),
-      F'.sub k = ⨆ w ∈ (Finset.univ.filter (fun j : Fin F'.len => (j : ℕ) < k)).image s,
-        wtSpan b wt w)
-    {w₀ : ℤ} (hw₀im : w₀ ∈ Finset.univ.image wt) (hw₀ne0 : w₀ ≠ 0)
-    (hw₀ns : ∀ j, s j ≠ w₀) (hw₀nns : ∀ j, s j ≠ -w₀)
-    (hw₀_orth : wtSpan b wt w₀ ≤ (bform Q).orthogonal F'.top)
-    (hcov : ∀ i : ι, wt i ≠ 0 →
-      (∃ j : Fin F'.len, wt i = s j ∨ wt i = -s j) ∨ wt i = w₀ ∨ wt i = -w₀) :
-    ∃ (wt' : ι → ℤ) (hg' : IsWtGrading Q b wt' F₀.len),
-      (∀ u, ∃ u', wtSpan b wt u = wtSpan b wt' u') ∧
-      (∀ u', ∃ u, wtSpan b wt' u' = wtSpan b wt u) ∧
-      wtSpan b wt' 0 = wtSpan b wt 0 ∧
-      flagStab (hg'.flag hQ) = flagStab F' ∧
-      flagUnip (hg'.flag hQ) = flagUnip F' := by
-  classical
+    {w₀ : ℤ} (hw₀_orth : wtSpan b wt w₀ ≤ (bform Q).orthogonal F'.top)
+    (hF''_len : (hg'.flag hQ).len = F'.len + 1)
+    (hF''_cast : ∀ k : Fin (F'.len + 1),
+      (hg'.flag hQ).sub (finCongr (by rw [hF''_len]) k.castSucc) = F'.sub k)
+    (hF''_top : (hg'.flag hQ).top = F'.top ⊔ wtSpan b wt w₀) :
+    flagStab (hg'.flag hQ) = flagStab F' ∧ flagUnip (hg'.flag hQ) = flagUnip F' := by
   have := Module.Finite.of_basis b
-  let sExt : Fin (F'.len + 1) → ℤ := Fin.snoc (α := fun _ => ℤ) s w₀
-  have hsExt_mem : ∀ j, sExt j ∈ Finset.univ.image wt := fun j => by
-    refine Fin.lastCases ?_ (fun k => ?_) j
-    · simpa [sExt] using hw₀im
-    · simpa [sExt] using hs_mem k
-  have hsExt_ne0 : ∀ j, sExt j ≠ 0 := fun j => by
-    refine Fin.lastCases ?_ (fun k => ?_) j
-    · simpa [sExt] using hw₀ne0
-    · simpa [sExt] using hs_ne0 k
-  have hsExt_inj : Function.Injective sExt := by
-    intro j₁ j₂ heq
-    refine Fin.lastCases (fun h => ?_) (fun k₁ h => ?_) j₁ heq
-    · refine Fin.lastCases (fun _ => rfl) (fun k₂ h => ?_) j₂ h
-      simp only [sExt, Fin.snoc_last, Fin.snoc_castSucc] at h
-      exact absurd h.symm (hw₀ns k₂)
-    · refine Fin.lastCases (fun h => ?_) (fun k₂ h => ?_) j₂ h
-      · simp only [sExt, Fin.snoc_last, Fin.snoc_castSucc] at h
-        exact absurd h (hw₀ns k₁)
-      · simp only [sExt, Fin.snoc_castSucc] at h
-        exact congrArg Fin.castSucc (hs_inj h)
-  have hsExt_no_neg : ∀ j₁ j₂, sExt j₁ ≠ -sExt j₂ := by
-    intro j₁ j₂ hneg
-    refine Fin.lastCases (fun h => ?_) (fun k₁ h => ?_) j₁ hneg
-    · refine Fin.lastCases (fun h => ?_) (fun k₂ h => ?_) j₂ h
-      · simp only [sExt, Fin.snoc_last] at h; omega
-      · simp only [sExt, Fin.snoc_last, Fin.snoc_castSucc] at h
-        exact hw₀nns k₂ (by omega)
-    · refine Fin.lastCases (fun h => ?_) (fun k₂ h => ?_) j₂ h
-      · simp only [sExt, Fin.snoc_last, Fin.snoc_castSucc] at h
-        exact hw₀nns k₁ h
-      · simp only [sExt, Fin.snoc_castSucc] at h
-        exact hs_no_neg k₁ k₂ h
-  have hlen : F'.len + 1 = F₀.len := by
-    let f : Fin (F'.len + 1) → Fin F₀.len := fun j =>
-      ⟨(Int.natAbs (sExt j)) - 1, by
-        obtain ⟨i, -, hi⟩ := Finset.mem_image.1 (hsExt_mem j)
-        have h1 := hs.wt_le i
-        have h2 := hs.neg_len_le i
-        have hne := hsExt_ne0 j
-        omega⟩
-    have hf_bij : Function.Bijective f := by
-      refine ⟨fun j₁ j₂ h => ?_, fun m => ?_⟩
-      · have habs : (sExt j₁).natAbs = (sExt j₂).natAbs := by
-          have ha1 : 0 < (sExt j₁).natAbs := Int.natAbs_pos.2 (hsExt_ne0 j₁)
-          have ha2 : 0 < (sExt j₂).natAbs := Int.natAbs_pos.2 (hsExt_ne0 j₂)
-          have := congrArg Fin.val h
-          simp only [f] at this
-          omega
-        rcases Int.natAbs_eq_natAbs_iff.1 habs with heq | hneg
-        · exact hsExt_inj heq
-        · exact absurd hneg (hsExt_no_neg j₁ j₂)
-      · obtain ⟨i, hi⟩ := hs.exists_wt_eq (w := (m : ℤ) + 1) (by omega) (by have := m.isLt; omega)
-        rcases hcov i (by omega) with ⟨j, hj | hj⟩ | h | h
-        · refine ⟨j.castSucc, Fin.ext ?_⟩; simp only [f, sExt, Fin.snoc_castSucc, ← hj, hi]; omega
-        · refine ⟨j.castSucc, Fin.ext ?_⟩; simp only [f, sExt, Fin.snoc_castSucc]; omega
-        · refine ⟨Fin.last F'.len, Fin.ext ?_⟩; simp only [f, sExt, Fin.snoc_last, ← h, hi]; omega
-        · refine ⟨Fin.last F'.len, Fin.ext ?_⟩; simp only [f, sExt, Fin.snoc_last]; omega
-    exact (Fintype.card_of_bijective hf_bij).symm.trans (by simp) |>.symm.trans (by simp)
-  let eFin : Fin F₀.len ≃ Fin (F'.len + 1) := finCongr hlen.symm
-  let s' : Fin F₀.len → ℤ := fun j => sExt (eFin j)
-  obtain ⟨wt', hg', h1, h2, h0, hflag⟩ := exists_isWtGrading_of_signedList hQ hs s'
-    (fun j => hsExt_mem (eFin j)) (fun j => hsExt_ne0 (eFin j))
-    (hsExt_inj.comp eFin.injective) (fun j₁ j₂ => hsExt_no_neg (eFin j₁) (eFin j₂)) fun i hi => by
-      rcases hcov i hi with ⟨j, hj⟩ | h | h
-      · refine ⟨eFin.symm j.castSucc, ?_⟩; simpa [s', sExt] using hj
-      · refine ⟨eFin.symm (Fin.last F'.len), ?_⟩; simp [s', sExt, h]
-      · refine ⟨eFin.symm (Fin.last F'.len), ?_⟩; simp [s', sExt, h]
   set F'' := hg'.flag hQ
-  have hF''_len : F''.len = F'.len + 1 := hlen.symm
   let eFin1 : Fin (F'.len + 1 + 1) ≃ Fin (F''.len + 1) := finCongr (by rw [hF''_len])
-  have hF''_cast : ∀ k : Fin (F'.len + 1), F''.sub (eFin1 k.castSucc) = F'.sub k := by
-    intro k
-    rw [hflag, hsub]
-    apply le_antisymm
-    · refine iSup₂_le fun j hj => ?_
-      have hjlt : (eFin j : ℕ) < k := by simpa [eFin, eFin1] using hj
-      have hlt_len : (eFin j : ℕ) < F'.len := lt_of_lt_of_le hjlt (Nat.le_of_lt_succ k.isLt)
-      let j' : Fin F'.len := ⟨eFin j, hlt_len⟩
-      have hej : eFin j = j'.castSucc := Fin.ext rfl
-      have hsj : s' j = s j' := by simp [s', sExt, hej]
-      rw [hsj]
-      exact le_iSup₂_of_le (s j')
-        (Finset.mem_image.2 ⟨j', Finset.mem_filter.2 ⟨Finset.mem_univ _, hjlt⟩, rfl⟩) le_rfl
-    · refine iSup₂_le fun w hw => ?_
-      obtain ⟨j', hj', rfl⟩ := Finset.mem_image.1 hw
-      have hjlt : (eFin.symm j'.castSucc : ℕ) < (eFin1 k.castSucc : ℕ) := by
-        simpa [eFin, eFin1] using (Finset.mem_filter.1 hj').2
-      exact le_iSup₂_of_le (eFin.symm j'.castSucc) hjlt (by simp [s', sExt])
-  have hF''_top : F''.top = F'.top ⊔ wtSpan b wt w₀ := by
-    rw [IsotropicFlag.top, hflag, IsotropicFlag.top, hsub]
-    apply le_antisymm
-    · refine iSup₂_le fun j _ => ?_
-      simp only [s', sExt]
-      refine Fin.lastCases ?_ (fun k => ?_) (eFin j)
-      · simp only [Fin.snoc_last]; exact le_sup_right
-      · simp only [Fin.snoc_castSucc]
-        exact le_trans (le_iSup₂_of_le (s k)
-          (Finset.mem_image.2 ⟨k, Finset.mem_filter.2 ⟨Finset.mem_univ _, k.isLt⟩, rfl⟩) le_rfl)
-          le_sup_left
-    · refine sup_le (iSup₂_le fun w hw => ?_) ?_
-      · obtain ⟨k, -, rfl⟩ := Finset.mem_image.1 hw
-        have hlt : (eFin.symm k.castSucc : ℕ) < (Fin.last F''.len : ℕ) := by
-          rw [Fin.val_last, hF''_len]; simp [eFin]
-        exact le_iSup₂_of_le (eFin.symm k.castSucc) hlt (by simp [s', sExt])
-      · have hlt : (eFin.symm (Fin.last F'.len) : ℕ) < (Fin.last F''.len : ℕ) := by
-          rw [Fin.val_last, hF''_len]; simp [eFin]
-        exact le_iSup₂_of_le (eFin.symm (Fin.last F'.len)) hlt (by simp [s', sExt])
+  -- Step 1: `flagStab F'' = flagStab F'`, using `flagStab F' = M₀ · U'` on the new top step.
   have hstab : flagStab F'' = flagStab F' := by
     apply le_antisymm
     · intro g hg k
@@ -949,6 +714,7 @@ private theorem exists_isWtGrading_of_snocStepSeq (hQ : IsNondeg Q) (hs : IsFlag
         have hkeq : k = eFin1 k'.castSucc := Fin.ext rfl
         rw [hkeq, hF''_cast k']
         exact fun v hv => flagStab_mapsTo hg k' hv
+  -- Step 2: `flagUnip F' ≤ flagUnip F''` directly from the unipotent conditions.
   have hunip_le : flagUnip F' ≤ flagUnip F'' := by
     intro u hu
     refine ⟨hstab.symm ▸ hu.1, fun k v hv => ?_, fun v hv => ?_, hu.2.2.2⟩
@@ -978,6 +744,7 @@ private theorem exists_isWtGrading_of_snocStepSeq (hQ : IsNondeg Q) (hs : IsFlag
     · have horth : (bform Q).orthogonal F''.top ≤ (bform Q).orthogonal F'.top := fun z hz y hy =>
         hz y (hF''_top ▸ Submodule.mem_sup_left hy)
       exact hF''_top ▸ Submodule.mem_sup_left (hu.2.2.1 v (horth hv))
+  -- Step 3: reverse inclusion via `flagStab F' = M₀ · U'` and `flagLevi b wt' ⊓ flagUnip F'' = ⊥`.
   have hunip : flagUnip F'' = flagUnip F' := by
     refine le_antisymm (fun u'' hu'' => ?_) hunip_le
     obtain ⟨m, hmM, u', hu', rfl⟩ := hmul u'' (hstab ▸ hu''.1)
@@ -989,6 +756,143 @@ private theorem exists_isWtGrading_of_snocStepSeq (hQ : IsNondeg Q) (hs : IsFlag
     rw [(hg'.isFlagSplitting_flag hQ).flagLevi_inf_flagUnip hQ, Subgroup.mem_bot] at hm_inf
     rw [hm_inf, one_mul]
     exact hu'
+  exact ⟨hstab, hunip⟩
+
+/-- When exactly one nonzero pair `{w₀, -w₀}` remains outside `s`, refining `F'` by `V_{w₀}` yields
+a relabelled grading `wt'` of length `F₀.len` with the same stabilizer and unipotent radical. -/
+private theorem exists_isWtGrading_of_snocStepSeq (hQ : IsNondeg Q) (hs : IsFlagSplitting F₀ b wt)
+    (F' : IsotropicFlag Q) (hle : flagLevi (Q := Q) b wt ≤ flagStab F')
+    (hmul : ∀ p ∈ flagStab F', ∃ m ∈ flagLevi (Q := Q) b wt, ∃ u ∈ flagUnip F', p = m * u)
+    (s : Fin F'.len → ℤ)
+    (hs_mem : ∀ j, s j ∈ Finset.univ.image wt) (hs_ne0 : ∀ j, s j ≠ 0)
+    (hs_inj : Function.Injective s) (hs_no_neg : ∀ j₁ j₂, s j₁ ≠ -s j₂)
+    (hsub : ∀ k : Fin (F'.len + 1),
+      F'.sub k = ⨆ w ∈ (Finset.univ.filter (fun j : Fin F'.len => (j : ℕ) < k)).image s,
+        wtSpan b wt w)
+    {w₀ : ℤ} (hw₀im : w₀ ∈ Finset.univ.image wt) (hw₀ne0 : w₀ ≠ 0)
+    (hw₀ns : ∀ j, s j ≠ w₀) (hw₀nns : ∀ j, s j ≠ -w₀)
+    (hw₀_orth : wtSpan b wt w₀ ≤ (bform Q).orthogonal F'.top)
+    (hcov : ∀ i : ι, wt i ≠ 0 →
+      (∃ j : Fin F'.len, wt i = s j ∨ wt i = -s j) ∨ wt i = w₀ ∨ wt i = -w₀) :
+    ∃ (wt' : ι → ℤ) (hg' : IsWtGrading Q b wt' F₀.len),
+      (∀ u, ∃ u', wtSpan b wt u = wtSpan b wt' u') ∧
+      (∀ u', ∃ u, wtSpan b wt' u' = wtSpan b wt u) ∧
+      wtSpan b wt' 0 = wtSpan b wt 0 ∧
+      flagStab (hg'.flag hQ) = flagStab F' ∧
+      flagUnip (hg'.flag hQ) = flagUnip F' := by
+  classical
+  -- Step 1: append `w₀` to `s` and verify the signed-list hypotheses.
+  let sExt : Fin (F'.len + 1) → ℤ := Fin.snoc (α := fun _ => ℤ) s w₀
+  have hsExt_mem : ∀ j, sExt j ∈ Finset.univ.image wt := fun j => by
+    refine Fin.lastCases ?_ (fun k => ?_) j
+    · simpa [sExt] using hw₀im
+    · simpa [sExt] using hs_mem k
+  have hsExt_ne0 : ∀ j, sExt j ≠ 0 := fun j => by
+    refine Fin.lastCases ?_ (fun k => ?_) j
+    · simpa [sExt] using hw₀ne0
+    · simpa [sExt] using hs_ne0 k
+  have hsExt_inj : Function.Injective sExt := by
+    intro j₁ j₂ heq
+    refine Fin.lastCases (fun h => ?_) (fun k₁ h => ?_) j₁ heq
+    · refine Fin.lastCases (fun _ => rfl) (fun k₂ h => ?_) j₂ h
+      simp only [sExt, Fin.snoc_last, Fin.snoc_castSucc] at h
+      exact absurd h.symm (hw₀ns k₂)
+    · refine Fin.lastCases (fun h => ?_) (fun k₂ h => ?_) j₂ h
+      · simp only [sExt, Fin.snoc_last, Fin.snoc_castSucc] at h
+        exact absurd h (hw₀ns k₁)
+      · simp only [sExt, Fin.snoc_castSucc] at h
+        exact congrArg Fin.castSucc (hs_inj h)
+  have hsExt_no_neg : ∀ j₁ j₂, sExt j₁ ≠ -sExt j₂ := by
+    intro j₁ j₂ hneg
+    refine Fin.lastCases (fun h => ?_) (fun k₁ h => ?_) j₁ hneg
+    · refine Fin.lastCases (fun h => ?_) (fun k₂ h => ?_) j₂ h
+      · simp only [sExt, Fin.snoc_last] at h; omega
+      · simp only [sExt, Fin.snoc_last, Fin.snoc_castSucc] at h
+        exact hw₀nns k₂ (by omega)
+    · refine Fin.lastCases (fun h => ?_) (fun k₂ h => ?_) j₂ h
+      · simp only [sExt, Fin.snoc_last, Fin.snoc_castSucc] at h
+        exact hw₀nns k₁ h
+      · simp only [sExt, Fin.snoc_castSucc] at h
+        exact hs_no_neg k₁ k₂ h
+  -- Step 2: count nonzero weight pairs to get `F'.len + 1 = F₀.len`, and build `wt'`.
+  have hlen : F'.len + 1 = F₀.len := by
+    let f : Fin (F'.len + 1) → Fin F₀.len := fun j =>
+      ⟨(Int.natAbs (sExt j)) - 1, by
+        obtain ⟨i, -, hi⟩ := Finset.mem_image.1 (hsExt_mem j)
+        have h1 := hs.wt_le i
+        have h2 := hs.neg_len_le i
+        have hne := hsExt_ne0 j
+        omega⟩
+    have hf_bij : Function.Bijective f := by
+      refine ⟨fun j₁ j₂ h => ?_, fun m => ?_⟩
+      · have habs : (sExt j₁).natAbs = (sExt j₂).natAbs := by
+          have ha1 : 0 < (sExt j₁).natAbs := Int.natAbs_pos.2 (hsExt_ne0 j₁)
+          have ha2 : 0 < (sExt j₂).natAbs := Int.natAbs_pos.2 (hsExt_ne0 j₂)
+          have := congrArg Fin.val h
+          simp only [f] at this
+          omega
+        rcases Int.natAbs_eq_natAbs_iff.1 habs with heq | hneg
+        · exact hsExt_inj heq
+        · exact absurd hneg (hsExt_no_neg j₁ j₂)
+      · obtain ⟨i, hi⟩ := hs.exists_wt_eq (w := (m : ℤ) + 1) (by omega) (by have := m.isLt; omega)
+        rcases hcov i (by omega) with ⟨j, hj | hj⟩ | h | h
+        · refine ⟨j.castSucc, Fin.ext ?_⟩; simp only [f, sExt, Fin.snoc_castSucc, ← hj, hi]; omega
+        · refine ⟨j.castSucc, Fin.ext ?_⟩; simp only [f, sExt, Fin.snoc_castSucc]; omega
+        · refine ⟨Fin.last F'.len, Fin.ext ?_⟩; simp only [f, sExt, Fin.snoc_last, ← h, hi]; omega
+        · refine ⟨Fin.last F'.len, Fin.ext ?_⟩; simp only [f, sExt, Fin.snoc_last]; omega
+    exact (Fintype.card_of_bijective hf_bij).symm.trans (by simp) |>.symm.trans (by simp)
+  let eFin : Fin F₀.len ≃ Fin (F'.len + 1) := finCongr hlen.symm
+  let s' : Fin F₀.len → ℤ := fun j => sExt (eFin j)
+  obtain ⟨wt', hg', h1, h2, h0, hflag⟩ := exists_isWtGrading_of_signedList hQ hs s'
+    (fun j => hsExt_mem (eFin j)) (fun j => hsExt_ne0 (eFin j))
+    (hsExt_inj.comp eFin.injective) (fun j₁ j₂ => hsExt_no_neg (eFin j₁) (eFin j₂)) fun i hi => by
+      rcases hcov i hi with ⟨j, hj⟩ | h | h
+      · refine ⟨eFin.symm j.castSucc, ?_⟩; simpa [s', sExt] using hj
+      · refine ⟨eFin.symm (Fin.last F'.len), ?_⟩; simp [s', sExt, h]
+      · refine ⟨eFin.symm (Fin.last F'.len), ?_⟩; simp [s', sExt, h]
+  -- Step 3: express the steps and top of `hg'.flag hQ` in terms of `F'` and apply the snoc lemma.
+  set F'' := hg'.flag hQ
+  have hF''_len : F''.len = F'.len + 1 := hlen.symm
+  let eFin1 : Fin (F'.len + 1 + 1) ≃ Fin (F''.len + 1) := finCongr (by rw [hF''_len])
+  have hF''_cast : ∀ k : Fin (F'.len + 1), F''.sub (eFin1 k.castSucc) = F'.sub k := by
+    intro k
+    rw [hflag, hsub]
+    apply le_antisymm
+    · refine iSup₂_le fun j hj => ?_
+      have hjlt : (eFin j : ℕ) < k := by simpa [eFin, eFin1] using hj
+      have hlt_len : (eFin j : ℕ) < F'.len := lt_of_lt_of_le hjlt (Nat.le_of_lt_succ k.isLt)
+      let j' : Fin F'.len := ⟨eFin j, hlt_len⟩
+      have hej : eFin j = j'.castSucc := Fin.ext rfl
+      have hsj : s' j = s j' := by simp [s', sExt, hej]
+      rw [hsj]
+      exact le_iSup₂_of_le (s j')
+        (Finset.mem_image.2 ⟨j', Finset.mem_filter.2 ⟨Finset.mem_univ _, hjlt⟩, rfl⟩) le_rfl
+    · refine iSup₂_le fun w hw => ?_
+      obtain ⟨j', hj', rfl⟩ := Finset.mem_image.1 hw
+      have hjlt : (eFin.symm j'.castSucc : ℕ) < (eFin1 k.castSucc : ℕ) := by
+        simpa [eFin, eFin1] using (Finset.mem_filter.1 hj').2
+      exact le_iSup₂_of_le (eFin.symm j'.castSucc) hjlt (by simp [s', sExt])
+  have hF''_top : F''.top = F'.top ⊔ wtSpan b wt w₀ := by
+    rw [IsotropicFlag.top, hflag, IsotropicFlag.top, hsub]
+    apply le_antisymm
+    · refine iSup₂_le fun j _ => ?_
+      simp only [s', sExt]
+      refine Fin.lastCases ?_ (fun k => ?_) (eFin j)
+      · simp only [Fin.snoc_last]; exact le_sup_right
+      · simp only [Fin.snoc_castSucc]
+        exact le_trans (le_iSup₂_of_le (s k)
+          (Finset.mem_image.2 ⟨k, Finset.mem_filter.2 ⟨Finset.mem_univ _, k.isLt⟩, rfl⟩) le_rfl)
+          le_sup_left
+    · refine sup_le (iSup₂_le fun w hw => ?_) ?_
+      · obtain ⟨k, -, rfl⟩ := Finset.mem_image.1 hw
+        have hlt : (eFin.symm k.castSucc : ℕ) < (Fin.last F''.len : ℕ) := by
+          rw [Fin.val_last, hF''_len]; simp [eFin]
+        exact le_iSup₂_of_le (eFin.symm k.castSucc) hlt (by simp [s', sExt])
+      · have hlt : (eFin.symm (Fin.last F'.len) : ℕ) < (Fin.last F''.len : ℕ) := by
+          rw [Fin.val_last, hF''_len]; simp [eFin]
+        exact le_iSup₂_of_le (eFin.symm (Fin.last F'.len)) hlt (by simp [s', sExt])
+  obtain ⟨hstab, hunip⟩ := flagStab_and_flagUnip_eq_of_snoc hQ hg' h1 h2 hle hmul hw₀_orth
+    hF''_len hF''_cast hF''_top
   exact ⟨wt', hg', h1, h2, h0, hstab, hunip⟩
 
 /-- **Classification of isotropic flags having a reduced `flagLevi b wt` as a Levi subgroup**:
@@ -1010,6 +914,7 @@ theorem exists_isWtGrading_flagStab_eq_of_isLevi (hQ : IsNondeg Q) (hs : IsFlagS
       flagUnip (hg'.flag hQ) = flagUnip F' := by
   classical
   have := Module.Finite.of_basis b
+  -- Step 1: extract the step sequence `s` of `F'` and the set `U` of uncovered nonzero weights.
   obtain ⟨s, hs_mem, hs_ne0, hs_inj, hs_no_neg, hsub⟩ :=
     exists_stepSeq_of_isLevi hQ hs hred hτ F' hle hmul
   let S_top : Finset ℤ := Finset.univ.image s
@@ -1020,7 +925,8 @@ theorem exists_isWtGrading_flagStab_eq_of_isLevi (hQ : IsNondeg Q) (hs : IsFlagS
     rw [hflt]
   let U : Finset ℤ := (Finset.univ.image wt).filter (fun w => w ≠ 0 ∧ w ∉ S_top ∧ -w ∉ S_top)
   by_cases hU : U = ∅
-  · refine exists_isWtGrading_of_fullStepSeq hQ hs F' s hs_mem hs_ne0 hs_inj hs_no_neg hsub ?_
+  · -- Case 1: no nonzero weight pair remains; `exists_isWtGrading_of_fullStepSeq` concludes.
+    refine exists_isWtGrading_of_fullStepSeq hQ hs F' s hs_mem hs_ne0 hs_inj hs_no_neg hsub ?_
     intro i hi
     have hnotU : wt i ∉ U := hU.symm ▸ Finset.notMem_empty _
     have him : wt i ∈ Finset.univ.image wt := Finset.mem_image_of_mem _ (Finset.mem_univ i)
@@ -1028,7 +934,7 @@ theorem exists_isWtGrading_flagStab_eq_of_isLevi (hQ : IsNondeg Q) (hs : IsFlagS
     rcases hnotU with h | h
     · obtain ⟨j, -, hj⟩ := Finset.mem_image.1 h; exact ⟨j, Or.inl hj.symm⟩
     · obtain ⟨j, -, hj⟩ := Finset.mem_image.1 h; exact ⟨j, Or.inr (by omega)⟩
-  · -- Remaining subspace `R ⊥ F'.top`; transvections inside `R` force `U = {w₀, -w₀}`.
+  · -- Case 2: remaining subspace `R ⊥ F'.top`; transvections inside `R` force `U = {w₀, -w₀}`.
     let R : Submodule K V := (⨆ w ∈ U, wtSpan b wt w) ⊔ wtSpan b wt 0
     have hR_orth : R ≤ (bform Q).orthogonal F'.top := by
       refine sup_le (iSup₂_le fun w hw => Submodule.span_le.2 ?_) (Submodule.span_le.2 ?_)
@@ -1069,6 +975,7 @@ theorem exists_isWtGrading_flagStab_eq_of_isLevi (hQ : IsNondeg Q) (hs : IsFlagS
         rw [map_add, wtProj_eq_zero_of_mem_biSup hw_notU hr₁, wtProj_apply_of_mem_wtSpan hr₂,
           ite_eq_right (Ne.symm (hs_ne0 k)), add_zero]
       · exact wtProj_eq_zero_of_mem_biSup hw (htop_eq ▸ hvF)
+    -- Every `g ∈ GSpin(Q)` fixing `F'.top` and preserving `R` preserves each `V_w` (`w ∈ U`).
     have hR_pres : ∀ g : GSpin Q, (∀ v ∈ F'.top, specP Q g v = v) →
         (∀ v ∈ R, specP Q g v ∈ R) →
         ∀ w ∈ U, ∀ v ∈ wtSpan b wt w, specP Q g v ∈ wtSpan b wt w := by
@@ -1102,6 +1009,7 @@ theorem exists_isWtGrading_flagStab_eq_of_isLevi (hQ : IsNondeg Q) (hs : IsFlagS
         have := congrArg (· + specP Q m v) hzero
         rwa [map_sub, sub_add_cancel, zero_add] at this
       rwa [heq]
+    -- Pick `w₀ ∈ U`; a transvection between `V_{-w₀}` and `V_w` rules out `w ∉ {w₀, -w₀}`.
     obtain ⟨w₀, hw₀U⟩ := Finset.ne_empty_iff_nonempty.1 hU
     obtain ⟨hw₀im, hw₀ne0, hw₀ns, hw₀nns⟩ := Finset.mem_filter.1 hw₀U
     obtain ⟨i₀, -, rfl⟩ := Finset.mem_image.1 hw₀im

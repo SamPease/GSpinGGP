@@ -3,6 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Literature.GxLift
+import GSpinGGP.TraceFormula.GxThetaLinkEq
 import GSpinGGP.Sanity.GxThetaBP
 import GSpinGGP.Sanity.LieAudit
 import GSpinGGP.Sanity.AxiomRedTeam.TxHarmonic
@@ -43,17 +44,24 @@ The axiom of `Literature/GxLift.lean` (Beuzart-Plessis Prop. 5.7.1 at `diag x`).
   the statement for one Haar measure `μ` gives it for all, and is homogeneous of the right
   degree: `θ^{G_x}` is linear in `μ` and the Weil measure of `Measure.haar` and `c μ` is
   `c⁻¹` times that of `μ`.
-* **Automation probes** (`automation_probe`, `automation_probe_with_siblings`): the axiom applied
-  on the toy datum at `x = 1`, `φ = 0`, with the conclusion destructured and specialized ((i) at
-  the presentation of `toyD_exists_isMx_isSpecialVia`, (ii), and `∫ α = 1`), alone
-  and together with the three axioms of `Literature/TxHarmonic.lean` applied at `x = 1`;
-  `simp_all` does not prove `False`, and does with one planted false fact (checked outside the
-  library).
+* **Automation probes** (`automation_probe`, `automation_probe_with_siblings`,
+  `bp_prop_5_7_1_diag_link_gxThetaRead`, `automation_probe_with_gxThetaRead_and_siblings`):
+  instantiations of the axiom on the toy datum at `x = 1`, `φ = 0`, with the conclusion
+  destructured and specialized ((i) at the presentation of `toyD_exists_isMx_isSpecialVia`, (ii),
+  and `∫ α = 1`), alone, together with the three axioms of `Literature/TxHarmonic.lean` applied at
+  `x = 1`, and together with `thetaGxBP_eq_gxThetaRead` (`TraceFormula/GxThetaLinkEq.lean`) at
+  `μ = gxFactorMeasure`; `simp_all` does not prove `False`, and does with one planted false fact
+  (checked outside the library).
 
-Consistency with the axioms of `Literature/TxHarmonic.lean`: they concern the factor `T_x` of
-`G_x` and quasi-characters on `T_x`, while this axiom concerns `θ^{G_x}_φ` written with the Levi
-data of `G`; no statement links the two (the comparison of `thetaGxBP` with `gxThetaRead` is not
-an axiom), so they can only interact through `thetaF`, which the probe puts in one context.
+Consistency with the axioms of `Literature/TxHarmonic.lean`: `thetaGxBP_eq_gxThetaRead`
+(`TraceFormula/GxThetaLinkEq.lean`) now links `bp_prop_5_7_1_diag` at `μ = gxFactorMeasure` to
+`gxThetaRead`, yielding `√(descentJac) · thetaF d ft y = gxThetaRead φ y` at every regular read
+point `y ∈ Ω_x` (`bp_prop_5_7_1_diag_link_gxThetaRead`), and `txPartialOrbital_prodFn`
+(`TraceFormula/GxThetaRead.lean`) expresses `gxThetaRead` of product functions through `txThetaEll`,
+which the `TxHarmonic` axioms concern.  Both sets of axioms express the sources' statements under
+matching normalizations; `automation_probe_with_gxThetaRead_and_siblings` puts `bp_prop_5_7_1_diag`
+at `μ = gxFactorMeasure`, `thetaGxBP_eq_gxThetaRead`, and the three `TxHarmonic` axioms in one
+context on the toy datum at `x = y = 1`.
 
 Not covered: `diag x` not central (the content of the axiom: a lift from a proper subgroup
 `G_x`, and the existence of `α` on the non-trivial quotient `G_x(F)\G(F)`); `IsSpecialVia` for the
@@ -658,6 +666,104 @@ theorem automation_probe_with_siblings {F : Type} [NontriviallyNormedField F] [P
       MeasurableSpace ((Sanity.toyD (F := F)).TorusQuot S) := fun _ => borel _
   have : ∀ S : Subgroup ↥(GSpin (Sanity.toyD (F := F)).QW),
       BorelSpace ((Sanity.toyD (F := F)).TorusQuot S) := fun _ => ⟨rfl⟩
+  fail_if_success (exfalso; simp_all; done)
+  trivial
+
+/-- **Link with `gxThetaRead`**: combining `bp_prop_5_7_1_diag` at `μ = gxFactorMeasure` with
+`thetaGxBP_eq_gxThetaRead` produces a strongly cuspidal `ft` satisfying
+`√(descentJac) · thetaF d ft y = gxThetaRead φ y` at every regular read point `y ∈ Ω_x`. -/
+theorem bp_prop_5_7_1_diag_link_gxThetaRead (d : GGPData F) {x : ↥(GSpin d.QW)}
+    (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
+    (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
+    (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+    (hell : d.diag x ∈ closure d.ellRegSet)
+    {Ωx : Set ↥d.G} (hgood : IsGoodDomain d.G d.lie (d.diag x) Ωx) (hxΩ : d.diag x ∈ Ωx)
+    (hrc : ∃ K : Set ↥d.G, IsCompact K ∧ ∀ y ∈ Ωx, ∃ g : ↥d.G, g * d.diag x = d.diag x * g ∧
+        ∃ k ∈ K, y = g * k * g⁻¹)
+    {φ : ↥d.G → ℂ} (hφΩ : ∀ g, φ g ≠ 0 → g ∈ Ωx) (hφc : HasCompactSupport φ)
+    (hφlc : IsLocallyConstant fun z : ↥(Subgroup.centralizer {d.diag x}) => φ z)
+    (hφsc : d.IsGxStronglyCuspidal x φ) :
+    ∃ ft ∈ testFunctions ↥d.G, IsStronglyCuspidal d ft ∧
+      ∀ y ∈ Ωx, y ∈ regularSet d.G d.lie → d.IsReadPoint hx y →
+        (Real.sqrt (descentJac d.lie ((d.diag x : ↥d.G) : d.ambientˣ) (y : d.ambientˣ)) : ℂ) *
+          thetaF d ft y = d.gxThetaRead hx φ y := by
+  obtain ⟨ft, hft, hsc, -, hi, -⟩ :=
+    bp_prop_5_7_1_diag d hx hW hV hxss hell hgood hxΩ hrc hφΩ hφc hφlc hφsc
+      (d.gxFactorMeasure hx hxss)
+  refine ⟨ft, hft, hsc, fun y hyΩ hyreg hyread => ?_⟩
+  obtain ⟨L, Kx, hL, hKx, heq⟩ :=
+    thetaGxBP_eq_gxThetaRead d hx hW hV hxss hell hφc hφlc hyreg hyread
+  exact (hi y hyΩ hyreg L Kx hL hKx).trans heq
+
+/-- On the toy datum at `x = 1`, `y = 1` is a regular read point (`1 = centProd (1, (1, 1))`,
+`1 ∈ txEllRegSet 1`, `1` regular in `G'_1`). -/
+theorem toyD_isReadPoint_one {F : Type} [NontriviallyNormedField F] [PAdicField F] :
+    (Sanity.toyD (F := F)).IsReadPoint (isNondeg_fixedSub_one (Sanity.toyD (F := F))) 1 := by
+  let d := Sanity.toyD (F := F)
+  let hx := isNondeg_fixedSub_one d
+  let d' := d.restrictFix 1 hx
+  refine ⟨(1, (1, 1)), map_one _, ?_, TxHarmonicCheck.one_mem_txEllRegSet_one d,
+    TxHarmonicCheck.one_mem_txEllRegSet_one d⟩
+  -- `1` is semisimple (`(1, 1)`) and `d'.ambient ≃ₐ[F] d.ambient` is commutative.
+  have h1ss : IsSS F (((1 : ↥d'.G) : d'.ambientˣ) : d'.ambient) := by
+    have : (((1 : ↥d'.G) : d'.ambientˣ) : d'.ambient) =
+        (algebraMap F (CliffordAlgebra d'.QW) 1, algebraMap F (CliffordAlgebra d'.QV) 1) := by
+      ext <;> simp
+    rw [this]
+    exact Sanity.isSS_pair_algebraMap 1 1
+  have hW_bij : Function.Bijective (d.fixIsoW 1) :=
+    ⟨fun a b h => (d.fixEquiv 1).injective (Subtype.ext h),
+      fun w => ⟨(d.fixEquiv 1).symm ⟨w, by rw [fixedSub_one_eq_top]; trivial⟩,
+        congrArg Subtype.val ((d.fixEquiv 1).apply_symm_apply _)⟩⟩
+  have hV_bij : Function.Bijective (d.fixIsoV hx) :=
+    ⟨fun a b h => Prod.ext ((d.fixEquiv 1).injective (Subtype.ext (Prod.ext_iff.1 h).1))
+        (Prod.ext_iff.1 h).2,
+      fun v => ⟨((d.fixEquiv 1).symm ⟨v.1, by rw [fixedSub_one_eq_top]; trivial⟩, v.2),
+        Prod.ext (congrArg Subtype.val ((d.fixEquiv 1).apply_symm_apply _)) rfl⟩⟩
+  let eW : CliffordAlgebra d'.QW ≃ₐ[F] CliffordAlgebra d.QW :=
+    CliffordAlgebra.equivOfIsometry
+      { toLinearEquiv := LinearEquiv.ofBijective (d.fixIsoW 1).toLinearMap hW_bij
+        map_app' := (d.fixIsoW 1).map_app }
+  let eV : CliffordAlgebra d'.QV ≃ₐ[F] CliffordAlgebra d.QV :=
+    CliffordAlgebra.equivOfIsometry
+      { toLinearEquiv := LinearEquiv.ofBijective (d.fixIsoV hx).toLinearMap hV_bij
+        map_app' := (d.fixIsoV hx).map_app }
+  have hcomm : ∀ a b : d'.ambient, a * b = b * a := fun a b => by
+    refine Prod.ext (eW.injective ?_) (eV.injective ?_)
+    · rw [Prod.fst_mul, Prod.fst_mul, map_mul, map_mul]
+      exact (Prod.ext_iff.1 (Sanity.toyD_ambient_comm (eW a.1, 1) (eW b.1, 1))).1
+    · rw [Prod.snd_mul, Prod.snd_mul, map_mul, map_mul]
+      exact (Prod.ext_iff.1 (Sanity.toyD_ambient_comm (1, eV a.2) (1, eV b.2))).2
+  refine ⟨h1ss, ⟨fun X Y => Subtype.ext ?_⟩⟩
+  rw [LieSubalgebra.coe_bracket, Ring.lie_def, hcomm, sub_self]
+  rfl
+
+set_option maxHeartbeats 1000000 in
+-- `simp_all` works through the integral hypotheses of the instantiated axioms and link theorem.
+set_option synthInstance.maxHeartbeats 200000 in
+/-- **Automation probe putting `bp_prop_5_7_1_diag` at `μ = gxFactorMeasure`,
+`thetaGxBP_eq_gxThetaRead`, and the three axioms of `Literature/TxHarmonic.lean` in one context**
+on the toy datum at `x = y = 1`, `φ = 0`. -/
+theorem automation_probe_with_gxThetaRead_and_siblings {F : Type} [NontriviallyNormedField F]
+    [PAdicField F] : True := by
+  let d := Sanity.toyD (F := F)
+  obtain ⟨U, hUo, hUc⟩ := toyD_exists_compactOpen (F := F)
+  obtain ⟨ft, hft, hsc, hlink⟩ :=
+    bp_prop_5_7_1_diag_link_gxThetaRead d (isNondeg_fixedSub_one d)
+      Sanity.toyD_not_isHypPlane_QW Sanity.toyD_not_isHypPlane_QV (isSS_one_W d) toyD_hell
+      (toyD_isGoodDomain U hUo) (toyD_one_mem U) (toyD_hrc U hUc) (φ := 0)
+      (fun _ h => (h rfl).elim) HasCompactSupport.zero (isLocallyConstant_zero _ 1)
+      (isGxStronglyCuspidal_zero _ 1)
+  have hread1 := hlink 1 U.one_mem (by rw [Sanity.toy_regularSet_eq_univ]; trivial)
+    (toyD_isReadPoint_one (F := F))
+  have hss := isSS_one_W d
+  have hell := TxHarmonicCheck.hell_one d
+  have h2 := bp_thm_5_5_1_ii_tx d 1 hss hell 0 0 (zero_mem _) (zero_mem _) isTxStronglyCuspidal_zero
+  obtain ⟨h3a, h3b, h3c, h3d⟩ := bp_thm_5_5_1_iv_tx_ell d 1 hss hell 0 0
+    (zero_mem _) (zero_mem _) isTxStronglyCuspidal_zero isTxStronglyCuspidal_zero
+  obtain ⟨ω, h4a, h4b, h4c, h4d⟩ := waldspurger2010_lift_tx_ell d 1 hss hell Filter.univ_mem
+  let : ∀ S : Subgroup ↥(GSpin d.QW), MeasurableSpace (d.TorusQuot S) := fun _ => borel _
+  have : ∀ S : Subgroup ↥(GSpin d.QW), BorelSpace (d.TorusQuot S) := fun _ => ⟨rfl⟩
   fail_if_success (exfalso; simp_all; done)
   trivial
 

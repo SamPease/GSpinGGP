@@ -13,8 +13,11 @@ second countable topological groups:
 
 * **Restriction of a short exact sequence to a preimage subgroup**: for a short exact sequence
   `1 → K → D → G → 1` (`TopologicalGroup.IsSES`) and a closed subgroup `HG ≤ G`, the restriction
-  `1 → K → HG.comap π → HG → 1` is again a short exact sequence (`TopologicalGroup.IsSES.comap`),
-  and `π` induces a homeomorphism `(HG.comap π)\D ≃ₜ HG\G` (`CosetSpace.quotHomeomorphOfSES`).
+  `1 → K → HG.comap π → HG → 1` along Mathlib's `π.subgroupComap HG` is again a short exact
+  sequence (`TopologicalGroup.IsSES.comap`), and `π` induces a homeomorphism `(HG.comap π)\D ≃ₜ
+  HG\G` (`CosetSpace.quotHomeomorphOfSES`, via `CosetSpace.homeomorphOfIsOpenQuotientMap`).
+* **Product and shear isomorphisms**: `ContinuousMulEquiv.prodCongr` and `shearMulEquiv`
+  (a product isomorphism composed with a central shear).
 * **Bruhat lift**: for a short exact sequence `1 → A → B → C → 1` with Haar measure `μA` on `A`,
   every `f ∈ C_c(C)` is the fibre integral `b ↦ ∫_A Φ(b · φ a) dμA(a)` of some `Φ ∈ C_c(B)`
   (`exists_pushforward_eq_of_isSES`, using `TopologicalGroup.IsSES.pushforward`).
@@ -40,17 +43,12 @@ open scoped ENNReal
 
 namespace GSpinGGP
 
-/-! ## 1. Restriction of short exact sequences and induced coset homeomorphisms -/
+/-! ## 1. Restriction of short exact sequences, coset homeomorphisms, and shears -/
 
 section SESComap
 
 variable {K D G : Type*} [Group K] [Group D] [Group G]
   [TopologicalSpace K] [TopologicalSpace D] [TopologicalSpace G]
-
-/-- The restriction of `ψ : D →* G` to `HG.comap ψ →* HG`. -/
-def _root_.TopologicalGroup.IsSES.comapProj {φ : K →* D} {ψ : D →* G}
-    (_H : TopologicalGroup.IsSES φ ψ) (HG : Subgroup G) : ↥(HG.comap ψ) →* ↥HG :=
-  (ψ.comp (HG.comap ψ).subtype).codRestrict HG fun s => s.property
 
 /-- The inclusion `K →* HG.comap ψ` for a short exact sequence `1 → K → D → G → 1`. -/
 def _root_.TopologicalGroup.IsSES.comapIncl {φ : K →* D} {ψ : D →* G}
@@ -59,35 +57,23 @@ def _root_.TopologicalGroup.IsSES.comapIncl {φ : K →* D} {ψ : D →* G}
     rw [Subgroup.mem_comap, H.mulExact.apply_apply_eq_one]
     exact HG.one_mem
 
-/-- The restricted projection `HG.comap ψ →* HG` of a short exact sequence is an open quotient
-map. -/
-theorem _root_.TopologicalGroup.IsSES.isOpenQuotientMap_comap {φ : K →* D} {ψ : D →* G}
-    (H : TopologicalGroup.IsSES φ ψ) (HG : Subgroup G) :
-    IsOpenQuotientMap (H.comapProj HG) := by
-  refine ⟨fun h => ?_, ?_, fun U hU => ?_⟩
-  · obtain ⟨d, hd⟩ := H.isOpenQuotientMap.surjective h.val
-    exact ⟨⟨d, by rw [Subgroup.mem_comap, hd]; exact h.property⟩, Subtype.ext hd⟩
-  · exact (H.isOpenQuotientMap.continuous.comp continuous_subtypeVal).subtype_mk _
-  · obtain ⟨V, hV, rfl⟩ := isOpen_induced_iff.1 hU
-    have heq : H.comapProj HG '' (Subtype.val ⁻¹' V) = Subtype.val ⁻¹' (ψ '' V) := by
-      ext h
-      constructor
-      · rintro ⟨s, hs, rfl⟩
-        exact ⟨s.val, hs, rfl⟩
-      · rintro ⟨d, hdV, hd⟩
-        refine ⟨⟨d, by rw [Subgroup.mem_comap, hd]; exact h.property⟩, hdV, Subtype.ext hd⟩
-    rw [heq]
-    exact (H.isOpenQuotientMap.isOpenMap V hV).preimage continuous_subtypeVal
+/-- Restricting an open quotient homomorphism `ψ : D →* G` to `HG.comap ψ →* HG` gives an open
+quotient map. -/
+theorem _root_.Topology.IsOpenQuotientMap.subgroupComap {ψ : D →* G}
+    (hψ : IsOpenQuotientMap ψ) (HG : Subgroup G) : IsOpenQuotientMap (ψ.subgroupComap HG) :=
+  ⟨Set.restrictPreimage_surjective _ hψ.surjective,
+    hψ.continuous.restrictPreimage,
+    hψ.isOpenMap.restrictPreimage _⟩
 
 /-- **Restricting a short exact sequence to a preimage subgroup**: for closed `HG ≤ G`,
 `1 → K → HG.comap ψ → HG → 1` is a short exact sequence of topological groups. -/
 theorem _root_.TopologicalGroup.IsSES.comap {φ : K →* D} {ψ : D →* G}
     (H : TopologicalGroup.IsSES φ ψ) {HG : Subgroup G} (hHG : IsClosed (HG : Set G)) :
-    TopologicalGroup.IsSES (H.comapIncl HG) (H.comapProj HG) where
+    TopologicalGroup.IsSES (H.comapIncl HG) (ψ.subgroupComap HG) where
   isClosedEmbedding := by
     have hcl : IsClosed (HG.comap ψ : Set D) := hHG.preimage H.isOpenQuotientMap.continuous
     exact (IsClosedEmbedding.of_comp_iff hcl.isClosedEmbedding_subtypeVal).1 H.isClosedEmbedding
-  isOpenQuotientMap := H.isOpenQuotientMap_comap HG
+  isOpenQuotientMap := H.isOpenQuotientMap.subgroupComap HG
   mulExact s := by
     constructor
     · intro hs
@@ -101,76 +87,19 @@ theorem _root_.TopologicalGroup.IsSES.comap {φ : K →* D} {ψ : D →* G}
 `1 → K → D → G → 1`. -/
 def CosetSpace.quotHomeomorphOfSES [IsTopologicalGroup D] [IsTopologicalGroup G]
     {φ : K →* D} {ψ : D →* G} (H : TopologicalGroup.IsSES φ ψ) (HG : Subgroup G) :
-    CosetSpace (HG.comap ψ).subtype ≃ₜ CosetSpace HG.subtype := by
-  have hrel : ∀ d₁ d₂ : D,
-      QuotientGroup.rightRel (HG.comap ψ).subtype.range d₁ d₂ ↔
-        QuotientGroup.rightRel HG.subtype.range (ψ d₁) (ψ d₂) := fun d₁ d₂ => by
-    rw [CosetSpace.rel_iff, CosetSpace.rel_iff]
-    constructor
-    · rintro ⟨s, hs⟩
-      exact ⟨⟨ψ s.val, s.property⟩, by rw [hs, map_mul]; rfl⟩
-    · rintro ⟨h, hh⟩
-      have hmem : d₂ * d₁⁻¹ ∈ HG.comap ψ := by
-        rw [Subgroup.mem_comap, map_mul, map_inv, hh, mul_inv_cancel_right]
-        exact h.property
-      exact ⟨⟨d₂ * d₁⁻¹, hmem⟩, by simp⟩
-  let f : CosetSpace (HG.comap ψ).subtype → CosetSpace HG.subtype :=
-    Quotient.lift (fun d => CosetSpace.mk HG.subtype (ψ d)) fun d₁ d₂ h =>
-      (CosetSpace.mk_eq_mk_iff _ _ _).2 ((hrel d₁ d₂).1 h)
-  let g : CosetSpace HG.subtype → CosetSpace (HG.comap ψ).subtype :=
-    Quotient.lift (fun x => CosetSpace.mk (HG.comap ψ).subtype
-        (Function.surjInv H.isOpenQuotientMap.surjective x)) fun x₁ x₂ h => by
-      refine (CosetSpace.mk_eq_mk_iff _ _ _).2 ((hrel _ _).2 ?_)
-      rwa [Function.surjInv_eq H.isOpenQuotientMap.surjective,
-        Function.surjInv_eq H.isOpenQuotientMap.surjective]
-  let e : CosetSpace (HG.comap ψ).subtype ≃ CosetSpace HG.subtype :=
-    { toFun := f
-      invFun := g
-      left_inv := fun q => by
-        induction q using CosetSpace.ind with
-        | h d =>
-          refine (CosetSpace.mk_eq_mk_iff _ _ _).2 ((hrel _ _).2 ?_)
-          rw [Function.surjInv_eq H.isOpenQuotientMap.surjective]
-      right_inv := fun q => by
-        induction q using CosetSpace.ind with
-        | h x =>
-          change CosetSpace.mk HG.subtype (ψ (Function.surjInv H.isOpenQuotientMap.surjective x)) =
-            CosetSpace.mk HG.subtype x
-          rw [Function.surjInv_eq H.isOpenQuotientMap.surjective] }
-  have hcont : Continuous e :=
-    CosetSpace.continuous_of_comp_mk (HG.comap ψ).subtype
-      ((CosetSpace.continuous_mk HG.subtype).comp H.isOpenQuotientMap.continuous)
-  have hopen : IsOpenMap e := fun U hU => by
-    rw [← (CosetSpace.isOpenQuotientMap_mk HG.subtype).isQuotientMap.isOpen_preimage]
-    have hpre : CosetSpace.mk HG.subtype ⁻¹' (e '' U) =
-        ψ '' (CosetSpace.mk (HG.comap ψ).subtype ⁻¹' U) := by
-      ext x
+    CosetSpace (HG.comap ψ).subtype ≃ₜ CosetSpace HG.subtype :=
+  CosetSpace.homeomorphOfIsOpenQuotientMap (HG.comap ψ).subtype
+    ((CosetSpace.isOpenQuotientMap_mk HG.subtype).comp H.isOpenQuotientMap)
+    fun d₁ d₂ => by
+      simp only [Function.comp_apply, CosetSpace.mk_eq_mk_iff, CosetSpace.rel_iff]
       constructor
-      · rintro ⟨q, hq, hqx⟩
-        induction q using CosetSpace.ind with
-        | h d =>
-          obtain ⟨h, hh⟩ := (CosetSpace.rel_iff HG.subtype _ _).1
-            ((CosetSpace.mk_eq_mk_iff HG.subtype _ _).1 hqx)
-          obtain ⟨s, hs⟩ := H.isOpenQuotientMap.surjective h.val
-          have hsS : s ∈ HG.comap ψ := by rw [Subgroup.mem_comap, hs]; exact h.property
-          refine ⟨s * d, ?_, by rw [map_mul, hs]; exact hh.symm⟩
-          change CosetSpace.mk (HG.comap ψ).subtype (s * d) ∈ U
-          have heq : CosetSpace.mk (HG.comap ψ).subtype (s * d) =
-              CosetSpace.mk (HG.comap ψ).subtype d :=
-            ((CosetSpace.mk_eq_mk_iff _ _ _).2
-              ((CosetSpace.rel_iff _ _ _).2 ⟨(⟨s, hsS⟩ : ↥(HG.comap ψ)), rfl⟩)).symm
-          rwa [heq]
-      · rintro ⟨d, hd, rfl⟩
-        exact ⟨CosetSpace.mk (HG.comap ψ).subtype d, hd, rfl⟩
-    rw [hpre]
-    exact H.isOpenQuotientMap.isOpenMap _ (hU.preimage (CosetSpace.continuous_mk _))
-  exact
-    { toEquiv := e
-      continuous_toFun := hcont
-      continuous_invFun := continuous_def.2 fun U hU => by
-        change IsOpen (e.symm ⁻¹' U)
-        rw [← Equiv.image_eq_preimage_symm]
-        exact hopen U hU }
+      · rintro ⟨h, hh⟩
+        have hmem : d₂ * d₁⁻¹ ∈ HG.comap ψ := by
+          rw [Subgroup.mem_comap, map_mul, map_inv, hh, mul_inv_cancel_right]
+          exact h.property
+        exact ⟨⟨d₂ * d₁⁻¹, hmem⟩, by simp⟩
+      · rintro ⟨s, hs⟩
+        exact ⟨⟨ψ s.val, s.property⟩, by rw [hs, map_mul]; rfl⟩
 
 @[simp] theorem CosetSpace.quotHomeomorphOfSES_mk [IsTopologicalGroup D] [IsTopologicalGroup G]
     {φ : K →* D} {ψ : D →* G} (H : TopologicalGroup.IsSES φ ψ) (HG : Subgroup G) (d : D) :
@@ -178,6 +107,68 @@ def CosetSpace.quotHomeomorphOfSES [IsTopologicalGroup D] [IsTopologicalGroup G]
       CosetSpace.mk HG.subtype (ψ d) := rfl
 
 end SESComap
+
+section ShearEquiv
+
+/-- Product of two topological group isomorphisms. -/
+def _root_.ContinuousMulEquiv.prodCongr {A₁ B₁ A₂ B₂ : Type*}
+    [Mul A₁] [TopologicalSpace A₁] [Mul B₁] [TopologicalSpace B₁]
+    [Mul A₂] [TopologicalSpace A₂] [Mul B₂] [TopologicalSpace B₂]
+    (e₁ : A₁ ≃ₜ* B₁) (e₂ : A₂ ≃ₜ* B₂) : (A₁ × A₂) ≃ₜ* (B₁ × B₂) where
+  toFun p := (e₁ p.1, e₂ p.2)
+  invFun q := (e₁.symm q.1, e₂.symm q.2)
+  left_inv p := Prod.ext (e₁.symm_apply_apply p.1) (e₂.symm_apply_apply p.2)
+  right_inv q := Prod.ext (e₁.apply_symm_apply q.1) (e₂.apply_symm_apply q.2)
+  map_mul' p₁ p₂ := Prod.ext (map_mul e₁ p₁.1 p₂.1) (map_mul e₂ p₁.2 p₂.2)
+  continuous_toFun :=
+    (e₁.continuous.comp continuous_fst).prodMk (e₂.continuous.comp continuous_snd)
+  continuous_invFun :=
+    (e₁.symm.continuous.comp continuous_fst).prodMk (e₂.symm.continuous.comp continuous_snd)
+
+/-- Central shear automorphism `(a', t) ↦ (a' * κ t, t)` of a product of topological groups. -/
+def _root_.ContinuousMulEquiv.prodShear {A' T : Type*}
+    [Group A'] [TopologicalSpace A'] [IsTopologicalGroup A']
+    [Group T] [TopologicalSpace T] [IsTopologicalGroup T]
+    (κ : T →* A') (hκ : Continuous κ) (hcomm : ∀ a' t, Commute a' (κ t)) :
+    (A' × T) ≃ₜ* (A' × T) where
+  toFun p := (p.1 * κ p.2, p.2)
+  invFun q := (q.1 * (κ q.2)⁻¹, q.2)
+  left_inv p := Prod.ext (mul_inv_cancel_right p.1 (κ p.2)) rfl
+  right_inv q := Prod.ext (inv_mul_cancel_right q.1 (κ q.2)) rfl
+  map_mul' p₁ p₂ := Prod.ext (by
+    change (p₁.1 * p₂.1) * κ (p₁.2 * p₂.2) = (p₁.1 * κ p₁.2) * (p₂.1 * κ p₂.2)
+    rw [map_mul, mul_assoc, ← mul_assoc p₂.1, (hcomm p₂.1 p₁.2).eq, mul_assoc, mul_assoc]) rfl
+  continuous_toFun :=
+    (continuous_fst.mul (hκ.comp continuous_snd)).prodMk continuous_snd
+  continuous_invFun :=
+    (continuous_fst.mul (hκ.comp continuous_snd).inv).prodMk continuous_snd
+
+/-- **Topological-group shear isomorphism** `(A × K) ≃ₜ* (A' × T)` given `eA : A' ≃ₜ* A`,
+`eK : K ≃ₜ* T`, and a continuous central homomorphism `k1 : K →* A'`, formed as
+`eA.symm.prodCongr eK` followed by the shear `(a', t) ↦ (a' * k1 (eK.symm t), t)`. -/
+def shearMulEquiv {A A' K T : Type*}
+    [Group A] [TopologicalSpace A] [IsTopologicalGroup A]
+    [Group A'] [TopologicalSpace A'] [IsTopologicalGroup A']
+    [Group K] [TopologicalSpace K] [IsTopologicalGroup K]
+    [Group T] [TopologicalSpace T] [IsTopologicalGroup T]
+    (eA : A' ≃ₜ* A) (eK : K ≃ₜ* T) (k1 : K →* A') (hk1 : Continuous k1)
+    (hcomm : ∀ a' k, Commute a' (k1 k)) : (A × K) ≃ₜ* (A' × T) :=
+  (eA.symm.prodCongr eK).trans
+    (ContinuousMulEquiv.prodShear (k1.comp eK.symm.toMonoidHom) (hk1.comp eK.symm.continuous)
+      fun a' t => hcomm a' (eK.symm t))
+
+@[simp] theorem shearMulEquiv_apply {A A' K T : Type*}
+    [Group A] [TopologicalSpace A] [IsTopologicalGroup A]
+    [Group A'] [TopologicalSpace A'] [IsTopologicalGroup A']
+    [Group K] [TopologicalSpace K] [IsTopologicalGroup K]
+    [Group T] [TopologicalSpace T] [IsTopologicalGroup T]
+    (eA : A' ≃ₜ* A) (eK : K ≃ₜ* T) (k1 : K →* A') (hk1 : Continuous k1)
+    (hcomm : ∀ a' k, Commute a' (k1 k)) (p : A × K) :
+    shearMulEquiv eA eK k1 hk1 hcomm p = (eA.symm p.1 * k1 p.2, eK p.2) := by
+  change (eA.symm p.1 * k1 (eK.symm (eK p.2)), eK p.2) = _
+  rw [eK.symm_apply_apply]
+
+end ShearEquiv
 
 /-! ## 2. Bruhat lift and central-extension Weil descent -/
 
@@ -288,7 +279,7 @@ theorem isWeilMeasure_map_of_isSES_central {ιK : K →* D} {π : D →* G}
       ∀ Φ : D → ℝ, Continuous Φ → HasCompactSupport Φ →
         ∫ d, Φ d ∂μD = ∫ g, ∫ k, Φ (s g * ιK k) ∂μK ∂μG)
     {μS : Measure ↥(HG.comap π)} {μH : Measure ↥HG} [μH.IsMulRightInvariant]
-    (hSH : ∀ s : ↥HG → ↥(HG.comap π), (∀ h, H.comapProj HG (s h) = h) →
+    (hSH : ∀ s : ↥HG → ↥(HG.comap π), (∀ h, π.subgroupComap HG (s h) = h) →
       ∀ ψ : ↥(HG.comap π) → ℝ, Continuous ψ → HasCompactSupport ψ →
         ∫ u, ψ u ∂μS = ∫ h, ∫ k, ψ (s h * H.comapIncl HG k) ∂μK ∂μH)
     {mD : Measure (CosetSpace (HG.comap π).subtype)}
@@ -300,9 +291,10 @@ theorem isWeilMeasure_map_of_isSES_central {ιK : K →* D} {π : D →* G}
   obtain ⟨Φ, hΦ, hΦc, hΦeq⟩ := exists_pushforward_eq_of_isSES H μK hf hfc
   let sG : G → D := Function.surjInv H.isOpenQuotientMap.surjective
   have hsG : ∀ g, π (sG g) = g := Function.surjInv_eq H.isOpenQuotientMap.surjective
-  let sH : ↥HG → ↥(HG.comap π) := Function.surjInv (H.isOpenQuotientMap_comap HG).surjective
-  have hsH : ∀ h, H.comapProj HG (sH h) = h :=
-    Function.surjInv_eq (H.isOpenQuotientMap_comap HG).surjective
+  let sH : ↥HG → ↥(HG.comap π) :=
+    Function.surjInv (H.isOpenQuotientMap.subgroupComap HG).surjective
+  have hsH : ∀ h, π.subgroupComap HG (sH h) = h :=
+    Function.surjInv_eq (H.isOpenQuotientMap.subgroupComap HG).surjective
   have hScl : IsClosed (HG.comap π : Set D) := hHG.preimage H.isOpenQuotientMap.continuous
   calc ∫ g, f g ∂μG
       = ∫ g, ∫ k, Φ (sG g * ιK k) ∂μK ∂μG := by
@@ -357,52 +349,20 @@ variable {S₁ Γ₁ S₂ Γ₂ : Type*} [Group S₁] [Group Γ₁] [Group S₂]
 
 /-- **Homeomorphism `(ι₁(S₁)\Γ₁) × (ι₂(S₂)\Γ₂) ≃ₜ (ι₁ × ι₂)(S₁ × S₂)\(Γ₁ × Γ₂)`**. -/
 def CosetSpace.prodHomeomorph (ι₁ : S₁ →* Γ₁) (ι₂ : S₂ →* Γ₂) :
-    (CosetSpace ι₁ × CosetSpace ι₂) ≃ₜ CosetSpace (ι₁.prodMap ι₂) := by
-  have hrel : ∀ (x₁ y₁ : Γ₁) (x₂ y₂ : Γ₂),
-      (QuotientGroup.rightRel ι₁.range x₁ y₁ ∧ QuotientGroup.rightRel ι₂.range x₂ y₂) ↔
-        QuotientGroup.rightRel (ι₁.prodMap ι₂).range (x₁, x₂) (y₁, y₂) := fun x₁ y₁ x₂ y₂ => by
-    rw [CosetSpace.rel_iff, CosetSpace.rel_iff, CosetSpace.rel_iff]
-    constructor
-    · rintro ⟨⟨s₁, h₁⟩, ⟨s₂, h₂⟩⟩
-      exact ⟨(s₁, s₂), Prod.ext h₁ h₂⟩
-    · rintro ⟨⟨s₁, s₂⟩, h⟩
-      exact ⟨⟨s₁, (Prod.ext_iff.1 h).1⟩, ⟨s₂, (Prod.ext_iff.1 h).2⟩⟩
-  let toF : CosetSpace ι₁ × CosetSpace ι₂ → CosetSpace (ι₁.prodMap ι₂) :=
-    fun p => Quotient.liftOn₂ p.1 p.2 (fun g₁ g₂ => CosetSpace.mk (ι₁.prodMap ι₂) (g₁, g₂))
-      fun a₁ a₂ b₁ b₂ h₁ h₂ =>
-        (CosetSpace.mk_eq_mk_iff _ _ _).2 ((hrel a₁ b₁ a₂ b₂).1 ⟨h₁, h₂⟩)
-  let invF : CosetSpace (ι₁.prodMap ι₂) → CosetSpace ι₁ × CosetSpace ι₂ :=
-    Quotient.lift (fun g => (CosetSpace.mk ι₁ g.1, CosetSpace.mk ι₂ g.2)) fun a b h => by
-      have ⟨h₁, h₂⟩ := (hrel a.1 b.1 a.2 b.2).2 h
-      exact Prod.ext ((CosetSpace.mk_eq_mk_iff _ _ _).2 h₁)
-        ((CosetSpace.mk_eq_mk_iff _ _ _).2 h₂)
-  let e : (CosetSpace ι₁ × CosetSpace ι₂) ≃ CosetSpace (ι₁.prodMap ι₂) :=
-    { toFun := toF
-      invFun := invF
-      left_inv := fun ⟨q₁, q₂⟩ => by
-        induction q₁ using CosetSpace.ind with
-        | h g₁ =>
-          induction q₂ using CosetSpace.ind with
-          | h g₂ => rfl
-      right_inv := fun q => by
-        induction q using CosetSpace.ind with
-        | h g => rfl }
-  have hprod : IsOpenQuotientMap (Prod.map (CosetSpace.mk ι₁) (CosetSpace.mk ι₂)) :=
-    (CosetSpace.isOpenQuotientMap_mk ι₁).prodMap (CosetSpace.isOpenQuotientMap_mk ι₂)
-  have hcont : Continuous e :=
-    hprod.continuous_comp_iff.1 (CosetSpace.continuous_mk (ι₁.prodMap ι₂))
-  have hcont_inv : Continuous e.symm :=
-    CosetSpace.continuous_of_comp_mk (ι₁.prodMap ι₂)
-      (((CosetSpace.continuous_mk ι₁).comp continuous_fst).prodMk
-        ((CosetSpace.continuous_mk ι₂).comp continuous_snd))
-  exact
-    { toEquiv := e
-      continuous_toFun := hcont
-      continuous_invFun := hcont_inv }
+    (CosetSpace ι₁ × CosetSpace ι₂) ≃ₜ CosetSpace (ι₁.prodMap ι₂) :=
+  (CosetSpace.homeomorphOfIsOpenQuotientMap (ι₁.prodMap ι₂)
+    ((CosetSpace.isOpenQuotientMap_mk ι₁).prodMap (CosetSpace.isOpenQuotientMap_mk ι₂))
+    fun a b => by
+      simp only [Prod.map, Prod.mk.injEq, CosetSpace.mk_eq_mk_iff, CosetSpace.rel_iff]
+      constructor
+      · rintro ⟨⟨s₁, h₁⟩, ⟨s₂, h₂⟩⟩; exact ⟨(s₁, s₂), Prod.ext h₁ h₂⟩
+      · rintro ⟨⟨s₁, s₂⟩, h⟩
+        exact ⟨⟨s₁, congrArg Prod.fst h⟩, ⟨s₂, congrArg Prod.snd h⟩⟩).symm
 
 @[simp] theorem CosetSpace.prodHomeomorph_mk (ι₁ : S₁ →* Γ₁) (ι₂ : S₂ →* Γ₂) (g₁ : Γ₁) (g₂ : Γ₂) :
     CosetSpace.prodHomeomorph ι₁ ι₂ (CosetSpace.mk ι₁ g₁, CosetSpace.mk ι₂ g₂) =
-      CosetSpace.mk (ι₁.prodMap ι₂) (g₁, g₂) := rfl
+      CosetSpace.mk (ι₁.prodMap ι₂) (g₁, g₂) :=
+  (CosetSpace.prodHomeomorph ι₁ ι₂).symm.symm_apply_apply (CosetSpace.mk (ι₁.prodMap ι₂) (g₁, g₂))
 
 variable [LocallyCompactSpace Γ₁] [T2Space Γ₁] [SecondCountableTopology Γ₁]
   [MeasurableSpace Γ₁] [BorelSpace Γ₁]
@@ -417,8 +377,7 @@ variable [LocallyCompactSpace Γ₁] [T2Space Γ₁] [SecondCountableTopology Γ
 pushforward of `m₁ × m₂` along `e : (ι₁(S₁)\Γ₁) × (ι₂(S₂)\Γ₂) ≃ₜ (ι₁ × ι₂)(S₁ × S₂)\(Γ₁ × Γ₂)` is
 a Weil measure for `ν₁ × ν₂` and `μ₁ × μ₂`. -/
 theorem isWeilMeasure_prod {ι₁ : S₁ →* Γ₁} {ι₂ : S₂ →* Γ₂}
-    (hι₁ : Continuous ι₁) (hemb₁ : IsClosedEmbedding ι₁)
-    (hι₂ : Continuous ι₂) (hemb₂ : IsClosedEmbedding ι₂)
+    (hemb₁ : IsClosedEmbedding ι₁) (hemb₂ : IsClosedEmbedding ι₂)
     {ν₁ : Measure Γ₁} [ν₁.IsOpenPosMeasure] [IsFiniteMeasureOnCompacts ν₁]
     {μ₁ : Measure S₁} [μ₁.IsOpenPosMeasure] [IsFiniteMeasureOnCompacts μ₁] [μ₁.IsMulRightInvariant]
     {m₁ : Measure (CosetSpace ι₁)} (hm₁ : IsWeilMeasure ι₁ ν₁ μ₁ m₁)
@@ -429,8 +388,11 @@ theorem isWeilMeasure_prod {ι₁ : S₁ →* Γ₁} {ι₂ : S₂ →* Γ₂}
     (he : ∀ g₁ g₂, e (CosetSpace.mk ι₁ g₁, CosetSpace.mk ι₂ g₂) =
       CosetSpace.mk (ι₁.prodMap ι₂) (g₁, g₂)) :
     IsWeilMeasure (ι₁.prodMap ι₂) (ν₁.prod ν₂) (μ₁.prod μ₂) ((m₁.prod m₂).map e) := by
+  have hι₁ : Continuous ι₁ := hemb₁.continuous
+  have hι₂ : Continuous ι₂ := hemb₂.continuous
   have : LocallyCompactSpace S₁ := hemb₁.locallyCompactSpace
   have : LocallyCompactSpace S₂ := hemb₂.locallyCompactSpace
+  have : T2Space S₁ := hemb₁.t2Space
   have : IsClosed (ι₁.range : Set Γ₁) := by rw [MonoidHom.coe_range]; exact hemb₁.isClosed_range
   have : IsClosed (ι₂.range : Set Γ₂) := by rw [MonoidHom.coe_range]; exact hemb₂.isClosed_range
   have hemb : IsClosedEmbedding (ι₁.prodMap ι₂) := hemb₁.prodMap hemb₂
@@ -445,18 +407,18 @@ theorem isWeilMeasure_prod {ι₁ : S₁ →* Γ₁} {ι₂ : S₂ →* Γ₂}
   refine isWeilMeasure_of_lintegral_eq hemb fun φ hφ _ _ => ?_
   set f : Γ₁ × Γ₂ → ℝ≥0∞ := fun p => ENNReal.ofReal (φ p)
   have hfc : Continuous f := ENNReal.continuous_ofReal.comp hφ
+  have he_out : ∀ q₁ q₂,
+      e (q₁, q₂) = CosetSpace.mk (ι₁.prodMap ι₂) (CosetSpace.out ι₁ q₁, CosetSpace.out ι₂ q₂) :=
+    fun q₁ q₂ => by
+      conv_lhs => rw [← CosetSpace.mk_out ι₁ q₁, ← CosetSpace.mk_out ι₂ q₂]
+      exact he _ _
   -- Joint measurability of `(s₁, q₂) ↦ ∫⁻ s₂, f (ι₁ s₁ * out q₁, ι₂ s₂ * out q₂) dμ₂`.
   have hmeas_sq : ∀ q₁ : CosetSpace ι₁,
       Measurable fun p : S₁ × CosetSpace ι₂ =>
         ∫⁻ s₂, f (ι₁ p.1 * CosetSpace.out ι₁ q₁, ι₂ s₂ * CosetSpace.out ι₂ p.2) ∂μ₂ := by
     intro q₁
-    have : T2Space S₁ := hemb₁.t2Space
-    have := TauCeti.polishSpace_of_weaklyLocallyCompactSpace (S₁ × Γ₂)
-    have hsurj : Function.Surjective (Prod.map (id : S₁ → S₁) (CosetSpace.mk ι₂)) :=
-      Function.surjective_id.prodMap fun q => ⟨CosetSpace.out ι₂ q, CosetSpace.mk_out ι₂ q⟩
-    have hmmap : Measurable (Prod.map (id : S₁ → S₁) (CosetSpace.mk ι₂)) :=
-      measurable_id.prodMap (CosetSpace.measurable_mk ι₂)
-    refine (Measurable.measurable_comp_iff_of_surjective hmmap hsurj).1 ?_
+    refine (measurable_iff_comp_prodMap_of_surjective measurable_id Function.surjective_id
+      (CosetSpace.measurable_mk ι₂) fun q => ⟨CosetSpace.out ι₂ q, CosetSpace.mk_out ι₂ q⟩).2 ?_
     have hcomp :
         (fun p : S₁ × CosetSpace ι₂ =>
           ∫⁻ s₂, f (ι₁ p.1 * CosetSpace.out ι₁ q₁, ι₂ s₂ * CosetSpace.out ι₂ p.2) ∂μ₂) ∘
@@ -510,12 +472,7 @@ theorem isWeilMeasure_prod {ι₁ : S₁ →* Γ₁} {ι₂ : S₂ →* Γ₂}
               (fun q => ∫⁻ s, f ((ι₁.prodMap ι₂) s * CosetSpace.out (ι₁.prodMap ι₂) q)
                 ∂(μ₁.prod μ₂)) ∘ e := by
             funext ⟨q₁, q₂⟩
-            simp only [Function.comp_apply]
-            have heq' : e (q₁, q₂) =
-                CosetSpace.mk (ι₁.prodMap ι₂) (CosetSpace.out ι₁ q₁, CosetSpace.out ι₂ q₂) := by
-              conv_lhs => rw [← CosetSpace.mk_out ι₁ q₁, ← CosetSpace.mk_out ι₂ q₂]
-              exact he _ _
-            rw [heq', lintegral_fibre_out_mk]
+            simp only [Function.comp_apply, he_out, lintegral_fibre_out_mk]
           rw [heq]
           exact hmeas_out.comp e.continuous.measurable
         rw [lintegral_prod _ hmeas_p.aemeasurable]
@@ -524,11 +481,7 @@ theorem isWeilMeasure_prod {ι₁ : S₁ →* Γ₁} {ι₂ : S₂ →* Γ₂}
           ∂(μ₁.prod μ₂) ∂((m₁.prod m₂).map e) := by
         rw [lintegral_map hmeas_out e.continuous.measurable]
         refine lintegral_congr fun ⟨q₁, q₂⟩ => ?_
-        have heq' : e (q₁, q₂) =
-            CosetSpace.mk (ι₁.prodMap ι₂) (CosetSpace.out ι₁ q₁, CosetSpace.out ι₂ q₂) := by
-          conv_lhs => rw [← CosetSpace.mk_out ι₁ q₁, ← CosetSpace.mk_out ι₂ q₂]
-          exact he _ _
-        rw [heq', lintegral_fibre_out_mk]
+        rw [he_out, lintegral_fibre_out_mk]
 
 end ProductWeil
 
@@ -542,37 +495,32 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 omit [LocallyCompactSpace G] [T2Space G] [SecondCountableTopology G]
   [MeasurableSpace G] [BorelSpace G] in
-/-- For a central subgroup `N ≤ G`, left and right cosets coincide, giving a homeomorphism
+/-- For a normal subgroup `N ≤ G`, left and right cosets coincide, giving a homeomorphism
 `(G ⧸ N) ≃ₜ CosetSpace N.subtype`. -/
-private def centralQuotHomeomorph {N : Subgroup G} (hN_cent : N ≤ Subgroup.center G) :
-    (G ⧸ N) ≃ₜ CosetSpace N.subtype := by
-  have hrelN : ∀ a b : G,
-      QuotientGroup.leftRel N a b ↔ QuotientGroup.rightRel N.subtype.range a b := fun a b => by
-    rw [QuotientGroup.leftRel_apply, CosetSpace.rel_iff]
-    constructor
-    · intro h
-      refine ⟨⟨a⁻¹ * b, h⟩, ?_⟩
-      change b = (a⁻¹ * b) * a
-      rw [(Subgroup.mem_center_iff.1 (hN_cent h) a).symm, mul_inv_cancel_left]
-    · rintro ⟨n, rfl⟩
-      change a⁻¹ * ((n : G) * a) ∈ N
-      rw [(Subgroup.mem_center_iff.1 (hN_cent n.property) a).symm, inv_mul_cancel_left]
-      exact n.property
-  exact
-    { toFun := Quotient.lift (CosetSpace.mk N.subtype) fun a b h =>
-        (CosetSpace.mk_eq_mk_iff _ _ _).2 ((hrelN a b).1 h)
-      invFun := Quotient.lift (QuotientGroup.mk (s := N)) fun a b h =>
-        Quotient.sound ((hrelN a b).2 h)
-      left_inv := fun x => by induction x using QuotientGroup.induction_on with | H g => rfl
-      right_inv := fun x => by induction x using CosetSpace.ind with | h g => rfl
-      continuous_toFun :=
-        (QuotientGroup.isQuotientMap_mk N).continuous_iff.2 (CosetSpace.continuous_mk _)
-      continuous_invFun :=
-        CosetSpace.continuous_of_comp_mk N.subtype QuotientGroup.continuous_mk }
+private def normalQuotHomeomorph (N : Subgroup G) [hN : N.Normal] :
+    (G ⧸ N) ≃ₜ CosetSpace N.subtype :=
+  (CosetSpace.homeomorphOfIsOpenQuotientMap N.subtype (QuotientGroup.isOpenQuotientMap_mk (N := N))
+    fun a b => by
+      rw [QuotientGroup.eq, CosetSpace.rel_iff]
+      constructor
+      · intro h
+        have h' : b * a⁻¹ ∈ N := by
+          have := hN.conj_mem (a⁻¹ * b) h a
+          simpa [mul_assoc] using this
+        exact ⟨⟨b * a⁻¹, h'⟩, by simp⟩
+      · rintro ⟨n, rfl⟩
+        have := hN.conj_mem' n.val n.property a
+        simpa [mul_assoc] using this).symm
+
+omit [LocallyCompactSpace G] [T2Space G] [SecondCountableTopology G]
+  [MeasurableSpace G] [BorelSpace G] in
+private theorem normalQuotHomeomorph_mk (N : Subgroup G) [N.Normal] (g : G) :
+    normalQuotHomeomorph N (QuotientGroup.mk g) = CosetSpace.mk N.subtype g :=
+  (normalQuotHomeomorph N).symm.symm_apply_apply (CosetSpace.mk N.subtype g)
 
 /-- `lintegral` form of the quotient integration formula for a closed central subgroup `N ≤ G`. -/
 private theorem lintegral_central_quotient_eq {N : Subgroup G} (hN : IsClosed (N : Set G))
-    (hN_cent : N ≤ Subgroup.center G) [MeasurableSpace (G ⧸ N)] [BorelSpace (G ⧸ N)]
+    (hN_cent : N ≤ Subgroup.center G) [N.Normal] [MeasurableSpace (G ⧸ N)] [BorelSpace (G ⧸ N)]
     {μG : Measure G} [μG.IsHaarMeasure]
     {μN : Measure ↥N} [μN.IsHaarMeasure] [μN.IsMulRightInvariant]
     {mG : Measure (G ⧸ N)}
@@ -584,16 +532,16 @@ private theorem lintegral_central_quotient_eq {N : Subgroup G} (hN : IsClosed (N
   have : LocallyCompactSpace ↥N := hN.locallyCompactSpace
   have : SecondCountableTopology ↥N := TopologicalSpace.Subtype.secondCountableTopology _
   have : IsClosed (N.subtype.range : Set G) := by rw [Subgroup.range_subtype]; exact hN
-  let eN := centralQuotHomeomorph hN_cent
+  let eN := normalQuotHomeomorph N
+  have heN_out : ∀ x : G ⧸ N, eN x = CosetSpace.mk N.subtype (Quotient.out x) := fun x => by
+    conv_lhs => rw [← Quotient.out_eq x]
+    exact normalQuotHomeomorph_mk N (Quotient.out x)
   have hmG_weil : IsWeilMeasure N.subtype μG μN (mG.map eN) := by
     intro ψ hψ hψc
     rw [hG ψ hψ hψc, eN.measurableEmbedding.integral_map]
     refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
     dsimp only
-    have heq : eN x = CosetSpace.mk N.subtype (Quotient.out x) := by
-      conv_lhs => rw [← Quotient.out_eq x]
-      rfl
-    rw [heq, integral_fibre_out_mk]
+    rw [heN_out x, integral_fibre_out_mk]
     refine integral_congr_ae (Filter.Eventually.of_forall fun n => ?_)
     dsimp only
     rw [Subgroup.mem_center_iff.1 (hN_cent n.property) (Quotient.out x)]
@@ -605,10 +553,8 @@ private theorem lintegral_central_quotient_eq {N : Subgroup G} (hN : IsClosed (N
       (ENNReal.measurable_ofReal.comp hφ.measurable)
   rw [lintegral_map hmeas eN.continuous.measurable]
   refine lintegral_congr fun x => ?_
-  have heq : eN x = CosetSpace.mk N.subtype (Quotient.out x) := by
-    conv_lhs => rw [← Quotient.out_eq x]
-    rfl
-  rw [heq, lintegral_fibre_out_mk N.subtype μN (fun g => ENNReal.ofReal (φ g)) (Quotient.out x)]
+  rw [heN_out x,
+    lintegral_fibre_out_mk N.subtype μN (fun g => ENNReal.ofReal (φ g)) (Quotient.out x)]
   refine lintegral_congr fun n => ?_
   rw [Subgroup.coe_subtype, Subgroup.mem_center_iff.1 (hN_cent n.property) (Quotient.out x)]
 
@@ -653,7 +599,7 @@ theorem isWeilMeasure_map_quotient_of_compact_prob {N T : Subgroup G} (hNT : N �
       (by
         have : q ∘ (QuotientGroup.mk : G → G ⧸ N) = CosetSpace.mk T.subtype := funext hq
         rw [this]; exact CosetSpace.continuous_mk T.subtype)
-  let eN := centralQuotHomeomorph hN_cent
+  let eN := normalQuotHomeomorph N
   have hG_lintegral : ∀ φ : G → ℝ, Continuous φ → HasCompactSupport φ → 0 ≤ φ →
       ∫⁻ g, ENNReal.ofReal (φ g) ∂μG =
         ∫⁻ x : G ⧸ N, ∫⁻ n : ↥N, ENNReal.ofReal (φ (Quotient.out x * (n : G))) ∂μN ∂mG :=
@@ -678,14 +624,9 @@ theorem isWeilMeasure_map_quotient_of_compact_prob {N T : Subgroup G} (hNT : N �
         ∫⁻ n : ↥N,
           f ((n : G) * ((CosetSpace.out (Subgroup.inclusion hNT) p.2 : ↥T) : G) * Quotient.out p.1)
             ∂μN := by
-    have := TauCeti.polishSpace_of_weaklyLocallyCompactSpace (G × ↥T)
-    have hsurj : Function.Surjective (Prod.map (QuotientGroup.mk (s := N))
-        (CosetSpace.mk (Subgroup.inclusion hNT))) :=
-      QuotientGroup.mk_surjective.prodMap fun r => ⟨CosetSpace.out _ r, CosetSpace.mk_out _ r⟩
-    have hmmap : Measurable (Prod.map (QuotientGroup.mk (s := N))
-        (CosetSpace.mk (Subgroup.inclusion hNT))) :=
-      QuotientGroup.continuous_mk.measurable.prodMap (CosetSpace.measurable_mk _)
-    refine (Measurable.measurable_comp_iff_of_surjective hmmap hsurj).1 ?_
+    refine (measurable_iff_comp_prodMap_of_surjective QuotientGroup.continuous_mk.measurable
+      QuotientGroup.mk_surjective (CosetSpace.measurable_mk _)
+      fun r => ⟨CosetSpace.out _ r, CosetSpace.mk_out _ r⟩).2 ?_
     have hcomp :
         (fun p : (G ⧸ N) × CosetSpace (Subgroup.inclusion hNT) =>
           ∫⁻ n : ↥N,

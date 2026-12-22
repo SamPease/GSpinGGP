@@ -10,16 +10,21 @@ import GSpinGGP.TraceFormula.GoodNhdNonEll
 
 For semisimple `x ∈ GSpin(W)(F)` with `W'_x` nondegenerate, `W` and `V` not hyperbolic planes,
 and `diag x ∈ closure G_ell,reg(F)`, let `y = centProd (g', s₁, s₂)` be a regular read point
-(`g' ∈ G'_{x,reg}(F)`, `s₁, s₂ ∈ txEllRegSet x`, `y ∈ G_reg(F)`).  Choosing the special
-presentation `(L', K')` used by `thetaF` for `G'_x` at `g'` (`thetaPres`), the extended Levi
-datum `L = extendFix L'` (`L.IsMx y`, `isMx_extendFix_thetaPres`) and compact subgroup
-`K_x = gxIwasawaKOfFix K'` (`K_x.IsSpecialVia hx`, `isSpecialVia_gxIwasawaKOfFix_thetaPres`)
-satisfy
+(`g' ∈ G'_{x,reg}(F)`, `s₁, s₂ ∈ txEllRegSet x`, `y ∈ G_reg(F)`).  For every `φ : G(F) → ℂ` with
+compact support in `G(F)` whose restriction to `G_x(F)` is locally constant, there exist a
+presentation `L` of `M(y)` (`L.IsMx y`) and an admissible compact subgroup `K_x`
+(`K_x.IsSpecialVia hx`) such that, for `μ = d.gxFactorMeasure hx hxss`,
 
 `L.thetaGxBP K_x (d.gxFactorMeasure hx hxss) φ y = d.gxThetaRead hx φ y`
 
-for every `φ : G(F) → ℂ` with compact support in `G(F)` whose restriction to `G_x(F)` is locally
-constant (`thetaGxBP_eq_gxThetaRead`).
+(`thetaGxBP_eq_gxThetaRead`).  The proof takes `L = extendFix L'` (`isMx_extendFix_thetaPres`) and
+`K_x = gxIwasawaKOfFix K'` (`isSpecialVia_gxIwasawaKOfFix_thetaPres`) for the special presentation
+`(L', K')` used by `thetaF` for `G'_x` at `g'` (`thetaPres`); the statement records only `IsMx`
+and `IsSpecialVia` (for `φ` not strongly cuspidal the left side may depend on `K_x`).
+
+This file binds `[NontriviallyNormedField F] [PAdicField F]` to match the `extendFix` and
+`gxIwasawaKOfFix` sections of `TraceFormula/GxThetaLink.lean` and avoid cross-binder typeclass
+overhead.
 
 The proof combines:
 * weight and sign comparison (`vMGx_gxIwasawaKOfFix_centProd`, `finrank_aMG_extendFix`,
@@ -358,12 +363,13 @@ end Helpers
 
 section MainEquality
 
-/-- **Comparison of `thetaGxBP` and `gxThetaRead` at a regular read point, given a compact-orbit
-bound**: for `y = centProd (g', s₁, s₂)` regular in `G` with `g'` regular in `G'_x` and `s₁, s₂`
-elliptic regular in `T_x`, `L = extendFix L'` and `K_x = gxIwasawaKOfFix K'` (for the chosen
-special presentation `(L', K') = thetaPres (G'_{g'})`) satisfy
-`L.thetaGxBP K_x (gxFactorMeasure) φ y = gxThetaRead φ y`.  This theorem is `sorry`-free;
-`thetaGxBP_eq_gxThetaRead` discharges `hcomp` via `exists_isCompact_conj_mem`. -/
+/-- **`θ^{G_x}_φ`, computed with a suitable presentation `L` of `M(y)` and a suitable admissible
+`K_x`, equals `gxThetaRead φ`**, for `μ = gxFactorMeasure` and a regular read point
+`y = centProd (g', s₁, s₂)`, given a compact-orbit bound `hcomp` (the proof takes
+`L = extendFix L'`, `K_x = gxIwasawaKOfFix K'` for `(L', K') = thetaPres (G'_{g'})`; the statement
+records only `IsMx` and `IsSpecialVia`; for `φ` not strongly cuspidal the left side may depend on
+`K_x`).  This theorem is `sorry`-free; `thetaGxBP_eq_gxThetaRead` discharges `hcomp` via
+`exists_isCompact_conj_mem`. -/
 theorem thetaGxBP_eq_gxThetaRead_of_compact_orbit (d : GGPData F) {x : ↥(GSpin d.QW)}
     (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
     (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
@@ -427,12 +433,15 @@ theorem thetaGxBP_eq_gxThetaRead_of_compact_orbit (d : GGPData F) {x : ↥(GSpin
     ← thetaF_of_thetaPres hg' hp,
     ← d.gxThetaRead_centProd φ (g', (s₁, s₂)) hread]
 
-/-- **Beuzart-Plessis' `θ^{G_x}_φ` agrees with `gxThetaRead φ` at every regular read point**:
-for `x ∈ GSpin(W)(F)` semisimple with `W'_x` nondegenerate, `W` and `V` not hyperbolic planes,
-`diag x ∈ closure G_ell,reg(F)`, `φ : G(F) → ℂ` compactly supported on `G(F)` and locally
-constant on `G_x(F)`, and a read point `y ∈ G_reg(F)`, there exist `L : d.ReducedLeviDatum` with
-`L.IsMx y` and `Kx : d.GxIwasawaK x L.M` with `Kx.IsSpecialVia hx` such that
-`L.thetaGxBP Kx (d.gxFactorMeasure hx hxss) φ y = d.gxThetaRead hx φ y`. -/
+/-- **`θ^{G_x}_φ`, computed with a suitable presentation `L` of `M(y)` and a suitable admissible
+`K_x`, equals `gxThetaRead φ`**: for `x ∈ GSpin(W)(F)` semisimple with `W'_x` nondegenerate, `W`
+and `V` not hyperbolic planes, `diag x ∈ closure G_ell,reg(F)`, `φ : G(F) → ℂ` compactly supported
+on `G(F)` and locally constant on `G_x(F)`, and a read point `y ∈ G_reg(F)`, there exist
+`L : d.ReducedLeviDatum` with `L.IsMx y` and `Kx : d.GxIwasawaK x L.M` with `Kx.IsSpecialVia hx`
+such that, for `μ = d.gxFactorMeasure hx hxss`,
+`L.thetaGxBP Kx (d.gxFactorMeasure hx hxss) φ y = d.gxThetaRead hx φ y` (the proof takes
+`L = extendFix L'`, `K_x = gxIwasawaKOfFix K'`; the statement records only `IsMx` and
+`IsSpecialVia`; for `φ` not strongly cuspidal the left side may depend on `K_x`). -/
 theorem thetaGxBP_eq_gxThetaRead (d : GGPData F) {x : ↥(GSpin d.QW)}
     (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
     (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)

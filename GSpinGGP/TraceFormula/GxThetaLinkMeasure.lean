@@ -18,7 +18,7 @@ Beuzart-Plessis' canonical measures `d_c t` and the resulting orbital quotient m
 central epimorphism `centProdCent : G'_x(F) × (T_x(F) × T_x(F)) → G_x(F)`:
 
 * **Centralizer `d_c`-measures on `T_x`**: for `s ∈ txEllRegSet x` whose centralizer
-  `T_s = Z_{T_x}(s)` is abelian, there is a unique Haar measure `μ_s` on `T_s` whose quotient by
+  `T_s = Z_{T_x}(s)` is abelian, there is a Haar measure `μ_s` on `T_s` whose quotient by
   `d_c a` (`txDcA`) gives the compact space `F^×\T_s` measure `1` (`IsTxCentDcMeasure`,
   `exists_isTxCentDcMeasure`).  Pushing `txQuotMeasure` (`dt / d_c a`) along `T_x/F^× → T_s\T_x`
   yields the Weil measure for `Measure.haar` and `μ_s` (`isWeilMeasure_map_txQuotMeasure`, via
@@ -39,7 +39,13 @@ central epimorphism `centProdCent : G'_x(F) × (T_x(F) × T_x(F)) → G_x(F)`:
   `d'.orbQuotMeasure g' (L'.dcMeasure g') ⊗ txQuotMeasure ⊗ txQuotMeasure` under the map
   `centProdOrbMap : G'_{g'}\G'_x × (T_x/F^× × T_x/F^×) → G_y\G_x`
   (`gxOrbQuot_gxFactorMeasure_eq`, via `isWeilMeasure_map_of_isSES_central` and
-  `IsWeilMeasure.unique`).
+  `IsWeilMeasure.unique`).  The constant is `1` because `gxFactorMeasure` is by definition
+  `dg' ⊗ dt₁ ⊗ dt₂ / d_c k`, with the same `Measure.haar` as in `thetaF` and `txQuotMeasure`; it is
+  not Beuzart-Plessis' measure defined through the exponential map.
+
+This file binds `[NontriviallyNormedField F] [PAdicField F]` to match the `extendFix` and
+`gxIwasawaKOfFix` sections of `TraceFormula/GxThetaLink.lean` and avoid cross-binder typeclass
+overhead.
 -/
 
 noncomputable section
@@ -166,6 +172,29 @@ theorem compactSpace_cosetSpace_scalarsIn_txCent {s : ↥(d.torusOf x)}
       t.property
   exact ⟨⟨d.txScalar x c, Subgroup.mem_subgroupOf.2 ⟨c, rfl⟩⟩, ⟨k, hkT⟩, hkC, Subtype.ext hk_eq⟩
 
+/-- Any left Haar measure on an abelian centralizer `Z_{T_x}(s)` is right-invariant. -/
+private theorem isMulRightInvariant_txCent {s : ↥(d.torusOf x)}
+    (hcomm : ∀ a b : ↥(d.torusOf x), Commute a s → Commute b s → Commute a b)
+    (μ : Measure ↥(Subgroup.centralizer ({s} : Set ↥(d.torusOf x)))) [μ.IsHaarMeasure] :
+    μ.IsMulRightInvariant :=
+  isMulRightInvariant_of_forall_commute
+    (fun a b => Subtype.ext (hcomm a.val b.val
+      (Subgroup.mem_centralizer_singleton_iff.1 a.property)
+      (Subgroup.mem_centralizer_singleton_iff.1 b.property)).eq) μ
+
+/-- `txDcA x` is right-invariant on the central subgroup `scalarsIn (torusOf x)`. -/
+private theorem isMulRightInvariant_txDcA (d : GGPData F) (x : ↥(GSpin d.QW)) :
+    (d.txDcA x).IsMulRightInvariant :=
+  isMulRightInvariant_of_forall_commute
+    (fun a b => Subtype.ext
+      (Subgroup.mem_center_iff.1 (d.scalarsIn_le_center (d.torusOf x) a.property) b.val).symm) _
+
+/-- Local-compactness of closed centralizers `Z_{T_x}(s)`. -/
+private theorem locallyCompactSpace_txCent (d : GGPData F) (x : ↥(GSpin d.QW))
+    (s : ↥(d.torusOf x)) :
+    LocallyCompactSpace ↥(Subgroup.centralizer ({s} : Set ↥(d.torusOf x))) :=
+  (Set.isClosed_centralizer {s}).locallyCompactSpace
+
 /-- Existence of the `d_c`-measure on an abelian centralizer `Z_{T_x}(s)` for
 `s ∈ txEllRegSet x`. -/
 theorem exists_isTxCentDcMeasure {s : ↥(d.torusOf x)} (hs : s ∈ d.txEllRegSet x)
@@ -174,24 +203,15 @@ theorem exists_isTxCentDcMeasure {s : ↥(d.torusOf x)} (hs : s ∈ d.txEllRegSe
   set T := Subgroup.centralizer ({s} : Set ↥(d.torusOf x))
   set ι := Subgroup.inclusion (d.scalarsIn_le_txCent x s)
   have hTcl : IsClosed (T : Set ↥(d.torusOf x)) := Set.isClosed_centralizer {s}
-  have : LocallyCompactSpace ↥T := hTcl.locallyCompactSpace
-  have : SecondCountableTopology ↥T := TopologicalSpace.Subtype.secondCountableTopology _
-  have : SecondCountableTopology ↥(d.scalarsIn (d.torusOf x)) :=
-    TopologicalSpace.Subtype.secondCountableTopology _
+  have := locallyCompactSpace_txCent d x s
   have hemb : IsClosedEmbedding ι :=
     (IsClosedEmbedding.of_comp_iff hTcl.isClosedEmbedding_subtypeVal).1
       (d.isClosed_scalarsIn_torusOf x).isClosedEmbedding_subtypeVal
   have : IsClosed (ι.range : Set ↥T) := by rw [MonoidHom.coe_range]; exact hemb.isClosed_range
   have : CompactSpace (CosetSpace ι) := compactSpace_cosetSpace_scalarsIn_txCent hs
-  have hA_comm : ∀ a b : ↥(d.scalarsIn (d.torusOf x)), Commute a b := fun a b =>
-    Subtype.ext (Subgroup.mem_center_iff.1 (d.scalarsIn_le_center (d.torusOf x) a.property) b.val)
-      |>.symm
-  have : (d.txDcA x).IsMulRightInvariant := isMulRightInvariant_of_forall_commute hA_comm _
+  have := isMulRightInvariant_txDcA d x
   set ν0 : Measure ↥T := Measure.haar
-  have : ν0.IsMulRightInvariant := isMulRightInvariant_of_forall_commute
-    (fun a b => Subtype.ext (hcomm a.val b.val
-      (Subgroup.mem_centralizer_singleton_iff.1 a.property)
-      (Subgroup.mem_centralizer_singleton_iff.1 b.property)).eq) ν0
+  have := isMulRightInvariant_txCent hcomm ν0
   obtain ⟨m0, hW0, -⟩ :=
     weil_quotient ι (continuous_inclusion (d.scalarsIn_le_txCent x s)) hemb ν0 (d.txDcA x)
   have : IsFiniteMeasureOnCompacts m0 :=
@@ -213,10 +233,7 @@ theorem isWeilMeasure_map_txQuotMeasure {s : ↥(d.torusOf x)}
     IsWeilMeasure (Subgroup.centralizer ({s} : Set ↥(d.torusOf x))).subtype Measure.haar μ
       ((d.txQuotMeasure x).map (d.txQuotToCentQuot x s)) := by
   obtain ⟨hμH, m, hmW, hm1⟩ := hμ
-  have : μ.IsMulRightInvariant := isMulRightInvariant_of_forall_commute
-    (fun a b => Subtype.ext (hcomm a.val b.val
-      (Subgroup.mem_centralizer_singleton_iff.1 a.property)
-      (Subgroup.mem_centralizer_singleton_iff.1 b.property)).eq) μ
+  have := isMulRightInvariant_txCent hcomm μ
   obtain ⟨μA, hμA, hW⟩ := d.isTxDcQuotient_txQuotMeasure x
   obtain rfl : μA = d.txDcA x := IsTxDcMeasure.unique hμA (d.isTxDcMeasure_txDcA x)
   exact isWeilMeasure_map_quotient_of_compact_prob (d.scalarsIn_le_txCent x s)
@@ -229,17 +246,6 @@ end TxCentMeasure
 /-! ## 2. Maximal compact subgroup of `L.AGx` and the split-centre splitting -/
 
 section SplitCentre
-
-private theorem measurableMul_of_continuousMul {M : Type*} [Mul M] [TopologicalSpace M]
-    [ContinuousMul M] [MeasurableSpace M] [BorelSpace M] : MeasurableMul M :=
-  ⟨fun c => (continuous_const_mul c).measurable, fun c => (continuous_mul_const c).measurable⟩
-
-private theorem measurableMul_prod {A B : Type*} [Mul A] [MeasurableSpace A] [MeasurableMul A]
-    [Mul B] [MeasurableSpace B] [MeasurableMul B] : MeasurableMul (A × B) :=
-  ⟨fun c => ((measurable_const_mul c.1).comp measurable_fst).prodMk
-      ((measurable_const_mul c.2).comp measurable_snd),
-    fun c => ((measurable_mul_const c.1).comp measurable_fst).prodMk
-      ((measurable_mul_const c.2).comp measurable_snd)⟩
 
 /-- **`A_{G_y}(F)^1` contains every compact subgroup of `A_{G_y}(F)`**: on a compact subgroup every
 coordinate character `L.char c` has norm `1` (`norm_char_eq_one_of_zpow_mem_compact`), so
@@ -329,39 +335,6 @@ def kerScalarsEquiv (d : GGPData F) {x : ↥(GSpin d.QW)}
         change IsOpen (e.toEquiv.symm ⁻¹' U)
         rw [← Equiv.image_eq_preimage_symm]
         exact hopen U hU }
-
-/-- Pure topological-group shear isomorphism `(A × K) ≃ₜ* (A' × T)` given `eA : A' ≃ₜ* A`,
-`eK : K ≃ₜ* T`, and a continuous central homomorphism `k1 : K →* A'`. -/
-private def shearMulEquiv {A A' K T : Type*}
-    [Group A] [TopologicalSpace A] [IsTopologicalGroup A]
-    [Group A'] [TopologicalSpace A'] [IsTopologicalGroup A']
-    [Group K] [TopologicalSpace K] [IsTopologicalGroup K]
-    [Group T] [TopologicalSpace T] [IsTopologicalGroup T]
-    (eA : A' ≃ₜ* A) (eK : K ≃ₜ* T) (k1 : K →* A') (hk1 : Continuous k1)
-    (hcomm : ∀ a' k, Commute a' (k1 k)) : (A × K) ≃ₜ* (A' × T) where
-  toFun p := (eA.symm p.1 * k1 p.2, eK p.2)
-  invFun q := (eA (q.1 * (k1 (eK.symm q.2))⁻¹), eK.symm q.2)
-  left_inv p := Prod.ext (by
-    change eA ((eA.symm p.1 * k1 p.2) * (k1 (eK.symm (eK p.2)))⁻¹) = p.1
-    rw [eK.symm_apply_apply, mul_inv_cancel_right, eA.apply_symm_apply])
-    (eK.symm_apply_apply p.2)
-  right_inv q := Prod.ext (by
-    change eA.symm (eA (q.1 * (k1 (eK.symm q.2))⁻¹)) * k1 (eK.symm q.2) = q.1
-    rw [eA.symm_apply_apply, inv_mul_cancel_right])
-    (eK.apply_symm_apply q.2)
-  map_mul' p₁ p₂ := Prod.ext (by
-    change eA.symm (p₁.1 * p₂.1) * k1 (p₁.2 * p₂.2) =
-      (eA.symm p₁.1 * k1 p₁.2) * (eA.symm p₂.1 * k1 p₂.2)
-    rw [map_mul, map_mul, mul_assoc, ← mul_assoc (eA.symm p₂.1), (hcomm (eA.symm p₂.1) p₁.2).eq,
-      mul_assoc, mul_assoc])
-    (map_mul eK p₁.2 p₂.2)
-  continuous_toFun :=
-    ((eA.symm.continuous.comp _root_.continuous_fst).mul
-      (hk1.comp _root_.continuous_snd)).prodMk (eK.continuous.comp _root_.continuous_snd)
-  continuous_invFun :=
-    (eA.continuous.comp (_root_.continuous_fst.mul
-      (hk1.comp (eK.symm.continuous.comp _root_.continuous_snd)).inv)).prodMk
-      (eK.symm.continuous.comp _root_.continuous_snd)
 
 /-- **`fixEmbed` identifies `L'.AGx g' ≃ₜ* L.AGx y`** whenever `L.AMF = L'.AMF.map (fixEmbed hx)`
 at a regular read point `y = centProd (g', s₁, s₂)` (`isClosedEmbedding_fixEmbed`). -/
@@ -476,15 +449,8 @@ theorem map_agxProdEquivOfAMF_measure {L' : (d.restrictFix x hx).ReducedLeviDatu
   have := d.locallyCompactSpace_centG y
   have := (d.restrictFix x hx).locallyCompactSpace_centG g'
   have : LocallyCompactSpace ↥(L.AGx y) := (L.isClosed_AGx y).locallyCompactSpace
-  have : SecondCountableTopology ↥(L.AGx y) := TopologicalSpace.Subtype.secondCountableTopology _
   have : LocallyCompactSpace ↥(L'.AGx g') := (L'.isClosed_AGx g').locallyCompactSpace
-  have : SecondCountableTopology ↥(L'.AGx g') := TopologicalSpace.Subtype.secondCountableTopology _
-  have : LocallyCompactSpace ↥(d.scalarsIn (d.torusOf x)) :=
-    (d.isClosed_scalarsIn_torusOf x).locallyCompactSpace
-  have : SecondCountableTopology ↥(d.scalarsIn (d.torusOf x)) :=
-    TopologicalSpace.Subtype.secondCountableTopology _
-  have : SecondCountableTopology ↥(d.kerCentProd hx) :=
-    TopologicalSpace.Subtype.secondCountableTopology _
+  have := d.locallyCompactSpace_scalarsIn_torusOf x
   -- Unique maximal compact subgroups on both sides of `Ψ`.
   let K_dom : Subgroup (↥(L.AGx y) × ↥(d.kerCentProd hx)) := (L.AGxOne y).prod (d.kerUnits hx)
   let K_cod : Subgroup (↥(L'.AGx g') ×
@@ -554,16 +520,8 @@ theorem map_agxProdEquivOfAMF_measure {L' : (d.restrictFix x hx).ReducedLeviDatu
       ((L'.AGxOne g' : Set _) ×ˢ
         ((d.txUnitScalars x : Set _) ×ˢ (d.txUnitScalars x : Set _))) = 1
     rw [Measure.prod_prod, Measure.prod_prod, hA'1, d.txDcA_txUnitScalars x, mul_one, mul_one]
-  have : MeasurableMul ↥(L.AGx y) := measurableMul_of_continuousMul
-  have : MeasurableMul ↥(d.kerCentProd hx) := measurableMul_of_continuousMul
-  have : MeasurableMul (↥(L.AGx y) × ↥(d.kerCentProd hx)) := measurableMul_prod
-  have : MeasurableMul ↥(L'.AGx g') := measurableMul_of_continuousMul
-  have : MeasurableMul ↥(d.scalarsIn (d.torusOf x)) := measurableMul_of_continuousMul
-  have : MeasurableMul (↥(d.scalarsIn (d.torusOf x)) × ↥(d.scalarsIn (d.torusOf x))) :=
-    measurableMul_prod
-  have : MeasurableMul
-      (↥(L'.AGx g') × (↥(d.scalarsIn (d.torusOf x)) × ↥(d.scalarsIn (d.torusOf x)))) :=
-    measurableMul_prod
+  -- Avoids `synthInstance` timeout on subgroup of `CentProdDom`.
+  have : MeasurableMul ↥(d.kerCentProd hx) := ContinuousMul.measurableMul
   have : (μAy.prod (d.kerDc hx)).IsHaarMeasure := Measure.prod.instIsHaarMeasure _ _
   have : ((μAy.prod (d.kerDc hx)).map Ψ).IsHaarMeasure :=
     Ψ.toMulEquiv.isHaarMeasure_map (μAy.prod (d.kerDc hx)) Ψ.continuous Ψ.symm.continuous
@@ -741,7 +699,7 @@ private def asDomEquiv
     (hGyGx : d.centG (d.centProd hx (g', (s₁, s₂))) ≤ Subgroup.centralizer {d.diag x}) :
     (↥(L'.AGx g') × (↥(d.scalarsIn (d.torusOf x)) × ↥(d.scalarsIn (d.torusOf x)))) ≃ₜ*
       ↥(((L.AGx (d.centProd hx (g', (s₁, s₂)))).comap (gyInGxEquiv hGyGx).toMonoidHom).comap
-        ((d.isSES_centProdCent hx hxss).comapProj
+        ((d.centProdCent hx hxss).subgroupComap
           (d.gyInGx x (d.centProd hx (g', (s₁, s₂)))))) where
   toFun p := ⟨⟨(p.1.val.val, (p.2.1.val, p.2.2.val)),
       (SetLike.ext_iff.1 (centProdCent_comap_gyInGx hxss hyreg) _).2
@@ -787,11 +745,11 @@ private theorem integral_agxInS_ses
     (hA'1 : μA' (L'.AGxOne g' : Set _) = 1)
     (sA : ↥((L.AGx (d.centProd hx (g', (s₁, s₂)))).comap (gyInGxEquiv hGyGx).toMonoidHom) →
       ↥(((L.AGx (d.centProd hx (g', (s₁, s₂)))).comap (gyInGxEquiv hGyGx).toMonoidHom).comap
-        ((d.isSES_centProdCent hx hxss).comapProj (d.gyInGx x (d.centProd hx (g', (s₁, s₂)))))))
-    (hsA : ∀ a, ((d.isSES_centProdCent hx hxss).comap (d.isClosed_gyInGx x
-        (d.centProd hx (g', (s₁, s₂))))).comapProj _ (sA a) = a)
+        ((d.centProdCent hx hxss).subgroupComap (d.gyInGx x (d.centProd hx (g', (s₁, s₂)))))))
+    (hsA : ∀ a, ((d.centProdCent hx hxss).subgroupComap
+      (d.gyInGx x (d.centProd hx (g', (s₁, s₂))))).subgroupComap _ (sA a) = a)
     (f : ↥(((L.AGx (d.centProd hx (g', (s₁, s₂)))).comap (gyInGxEquiv hGyGx).toMonoidHom).comap
-        ((d.isSES_centProdCent hx hxss).comapProj (d.gyInGx x (d.centProd hx (g', (s₁, s₂)))))) →
+        ((d.centProdCent hx hxss).subgroupComap (d.gyInGx x (d.centProd hx (g', (s₁, s₂)))))) →
       ℝ)
     (hf : Continuous f) (hfc : HasCompactSupport f) :
     ∫ u, f u ∂((μA'.prod ((d.txDcA x).prod (d.txDcA x))).map
@@ -805,6 +763,7 @@ private theorem integral_agxInS_ses
   let Ψ := agxProdEquivOfAMF hAMF hyreg
   let eAy := ayGyEquiv (L := L) hGyGx
   let eAS := asDomEquiv hxss hAMF hyreg hGyGx
+  -- Step 1: rewrite the domain measure via `map_agxProdEquivOfAMF_measure` and apply Fubini.
   have hmap := map_agxProdEquivOfAMF_measure hAMF hyreg hAy1 hA'1
   have hcomp_emb : MeasurableEmbedding (eAS ∘ Ψ) :=
     eAS.toHomeomorph.measurableEmbedding.comp Ψ.toHomeomorph.measurableEmbedding
@@ -823,16 +782,23 @@ private theorem integral_agxInS_ses
     eAy.symm.toHomeomorph.measurableEmbedding
   rw [integral_prod (fun p => f ((eAS ∘ Ψ) p)) (hf_comp.integrable_of_hasCompactSupport hfc_comp),
     heAy_emb.integral_map]
+  -- Step 2: on each fibre `a`, `eAS (Ψ (a, 1))` differs from `sA (eAy.symm a)` by `k₀ ∈ ker`.
   refine integral_congr_ae (Filter.Eventually.of_forall fun a => ?_)
   dsimp only [Function.comp_apply]
-  have hproj1 : HS.comapProj AyGy (eAS (Ψ (a, 1))) = eAy.symm a := by
+  have hproj1 : ((d.centProdCent hx hxss).subgroupComap (d.gyInGx x y)).subgroupComap AyGy
+      (eAS (Ψ (a, 1))) = eAy.symm a := by
     refine Subtype.ext (Subtype.ext (Subtype.ext ?_))
-    change d.centProd hx (((agxEquivOfAMF hAMF hyreg).symm a).val.val * 1,
+    have hΨ1 : Ψ (a, 1) = ((agxEquivOfAMF hAMF hyreg).symm a, 1) := by
+      rw [show Ψ = agxProdEquivOfAMF hAMF hyreg from rfl, agxProdEquivOfAMF, shearMulEquiv_apply,
+        map_one, mul_one, map_one]
+    rw [hΨ1]
+    change d.centProd hx (((agxEquivOfAMF hAMF hyreg).symm a).val.val,
       (1 : ↥(d.torusOf x) × ↥(d.torusOf x))) = a.val.val
-    rw [mul_one, ← fixEmbed_eq_centProd]
+    rw [← fixEmbed_eq_centProd]
     exact congrArg (fun u : ↥(L.AGx y) => u.val.val)
       ((agxEquivOfAMF hAMF hyreg).apply_symm_apply a)
-  have hproj_diff : HS.comapProj AyGy ((sA (eAy.symm a))⁻¹ * eAS (Ψ (a, 1))) = 1 := by
+  have hproj_diff : ((d.centProdCent hx hxss).subgroupComap (d.gyInGx x y)).subgroupComap AyGy
+      ((sA (eAy.symm a))⁻¹ * eAS (Ψ (a, 1))) = 1 := by
     rw [map_mul, map_inv, hsA, hproj1, inv_mul_cancel]
   have hker : ((sA (eAy.symm a))⁻¹ * eAS (Ψ (a, 1))).val.val ∈ d.kerCentProd hx :=
     congrArg (fun u : ↥AyGy => u.val.val.val) hproj_diff
@@ -841,10 +807,15 @@ private theorem integral_agxInS_ses
       eAS (Ψ (a, k)) = sA (eAy.symm a) * HS.comapIncl AyGy (k₀ * k) := fun k => by
     have hPsi : eAS (Ψ (a, k)) = eAS (Ψ (a, 1)) * HS.comapIncl AyGy k := by
       refine Subtype.ext (Subtype.ext ?_)
-      refine Prod.ext ?_ (Prod.ext (one_mul _).symm (one_mul _).symm)
-      change ((agxEquivOfAMF hAMF hyreg).symm a).val.val * k.val.1 =
-        (((agxEquivOfAMF hAMF hyreg).symm a).val.val * 1) * k.val.1
-      rw [mul_one]
+      have hΨ1 : Ψ (a, 1) = ((agxEquivOfAMF hAMF hyreg).symm a, 1) := by
+        rw [show Ψ = agxProdEquivOfAMF hAMF hyreg from rfl, agxProdEquivOfAMF, shearMulEquiv_apply,
+          map_one, mul_one, map_one]
+      have hΨk : (eAS (Ψ (a, k))).val.val =
+          (((agxEquivOfAMF hAMF hyreg).symm a).val.val * k.val.1, (k.val.2.1, k.val.2.2)) := by
+        rw [show Ψ = agxProdEquivOfAMF hAMF hyreg from rfl, agxProdEquivOfAMF, shearMulEquiv_apply]
+        rfl
+      rw [hΨk, hΨ1]
+      exact Prod.ext rfl (Prod.ext (one_mul _).symm (one_mul _).symm)
     have hk0 : sA (eAy.symm a) * HS.comapIncl AyGy k₀ = eAS (Ψ (a, 1)) := by
       refine Subtype.ext (Subtype.ext ?_)
       change (sA (eAy.symm a)).val.val *
@@ -853,14 +824,58 @@ private theorem integral_agxInS_ses
       rw [mul_inv_cancel_left]
     rw [hPsi, map_mul, ← mul_assoc, hk0]
   simp_rw [hmul]
-  have : MeasurableMul ↥(d.kerCentProd hx) := measurableMul_of_continuousMul
+  -- Avoids `synthInstance` timeout on subgroup of `CentProdDom`.
+  have : MeasurableMul ↥(d.kerCentProd hx) := ContinuousMul.measurableMul
   exact integral_mul_left_eq_self
     (fun k => f (sA (eAy.symm a) * HS.comapIncl AyGy k)) k₀
 
-private theorem map_univ_of_homeomorph {α β : Type*} [TopologicalSpace α] [TopologicalSpace β]
-    [MeasurableSpace α] [BorelSpace α] [MeasurableSpace β] [BorelSpace β]
-    (μ : Measure α) (e : α ≃ₜ β) : (μ.map e) Set.univ = μ Set.univ := by
-  rw [Measure.map_apply e.continuous.measurable MeasurableSet.univ, Set.preimage_univ]
+/-- Helper: product of two centralizer Weil measures on `F^×\Z_{T_x}(s₁)` and `F^×\Z_{T_x}(s₂)`
+gives a probability Weil measure on `(F^× × F^×)\(Z_{T_x}(s₁) × Z_{T_x}(s₂))`. -/
+private theorem exists_isWeilMeasure_txCent_prod
+    {s₁ s₂ : ↥(d.torusOf x)}
+    (hc₁ : ∀ a b : ↥(d.torusOf x), Commute a s₁ → Commute b s₁ → Commute a b)
+    (hc₂ : ∀ a b : ↥(d.torusOf x), Commute a s₂ → Commute b s₂ → Commute a b)
+    {μ₁ : Measure ↥(Subgroup.centralizer ({s₁} : Set ↥(d.torusOf x)))}
+    {μ₂ : Measure ↥(Subgroup.centralizer ({s₂} : Set ↥(d.torusOf x)))}
+    (hμ₁ : d.IsTxCentDcMeasure x s₁ μ₁) (hμ₂ : d.IsTxCentDcMeasure x s₂ μ₂) :
+    ∃ m₁₂ : Measure (CosetSpace ((Subgroup.inclusion (d.scalarsIn_le_txCent x s₁)).prodMap
+        (Subgroup.inclusion (d.scalarsIn_le_txCent x s₂)))),
+      IsWeilMeasure ((Subgroup.inclusion (d.scalarsIn_le_txCent x s₁)).prodMap
+          (Subgroup.inclusion (d.scalarsIn_le_txCent x s₂)))
+        (μ₁.prod μ₂) ((d.txDcA x).prod (d.txDcA x)) m₁₂ ∧
+      m₁₂ Set.univ = 1 := by
+  have := locallyCompactSpace_txCent d x s₁
+  have := locallyCompactSpace_txCent d x s₂
+  have := d.locallyCompactSpace_scalarsIn_torusOf x
+  have : SecondCountableTopology ↥(Subgroup.centralizer ({s₁} : Set ↥(d.torusOf x))) :=
+    TopologicalSpace.Subtype.secondCountableTopology _
+  have : SecondCountableTopology ↥(Subgroup.centralizer ({s₂} : Set ↥(d.torusOf x))) :=
+    TopologicalSpace.Subtype.secondCountableTopology _
+  have : SecondCountableTopology ↥(d.scalarsIn (d.torusOf x)) :=
+    TopologicalSpace.Subtype.secondCountableTopology _
+  have : MeasurableMul ↥(d.scalarsIn (d.torusOf x)) := ContinuousMul.measurableMul
+  obtain ⟨hμ₁H, m₁, hm₁W, hm₁1⟩ := hμ₁
+  obtain ⟨hμ₂H, m₂, hm₂W, hm₂1⟩ := hμ₂
+  have := isMulRightInvariant_txCent hc₁ μ₁
+  have := isMulRightInvariant_txCent hc₂ μ₂
+  have := isMulRightInvariant_txDcA d x
+  have : IsFiniteMeasure m₁ := ⟨by rw [hm₁1]; exact ENNReal.one_lt_top⟩
+  have : IsFiniteMeasure m₂ := ⟨by rw [hm₂1]; exact ENNReal.one_lt_top⟩
+  have : SigmaFinite m₁ := IsFiniteMeasure.toSigmaFinite m₁
+  have : SigmaFinite m₂ := IsFiniteMeasure.toSigmaFinite m₂
+  have : SFinite m₂ := inferInstance
+  have hemb1 : IsClosedEmbedding (Subgroup.inclusion (d.scalarsIn_le_txCent x s₁)) :=
+    (IsClosedEmbedding.of_comp_iff (Set.isClosed_centralizer {s₁}).isClosedEmbedding_subtypeVal).1
+      (d.isClosed_scalarsIn_torusOf x).isClosedEmbedding_subtypeVal
+  have hemb2 : IsClosedEmbedding (Subgroup.inclusion (d.scalarsIn_le_txCent x s₂)) :=
+    (IsClosedEmbedding.of_comp_iff (Set.isClosed_centralizer {s₂}).isClosedEmbedding_subtypeVal).1
+      (d.isClosed_scalarsIn_torusOf x).isClosedEmbedding_subtypeVal
+  let e12 := CosetSpace.prodHomeomorph (Subgroup.inclusion (d.scalarsIn_le_txCent x s₁))
+    (Subgroup.inclusion (d.scalarsIn_le_txCent x s₂))
+  refine ⟨(m₁.prod m₂).map e12,
+    isWeilMeasure_prod hemb1 hemb2 hm₁W hm₂W e12 (CosetSpace.prodHomeomorph_mk _ _), ?_⟩
+  rw [Measure.map_apply e12.continuous.measurable MeasurableSet.univ, Set.preimage_univ,
+    ← Set.univ_prod_univ, Measure.prod_prod, hm₁1, hm₂1, mul_one]
 
 /-- Helper: transport the product Weil measure on `(L'.AGx g' × F^× × F^×)\(G'_{g'} × T₁ × T₂)`
 to a probability Weil measure on `AS\S`. -/
@@ -882,13 +897,12 @@ private theorem exists_isWeilMeasure_as_mass_one
     (hm'1 : m' Set.univ = 1) :
     ∃ mS : Measure (CosetSpace (((L.AGx (d.centProd hx (g', (s₁, s₂)))).comap
         (gyInGxEquiv hGyGx).toMonoidHom).comap
-        ((d.isSES_centProdCent hx hxss).comapProj
+        ((d.centProdCent hx hxss).subgroupComap
           (d.gyInGx x (d.centProd hx (g', (s₁, s₂)))))).subtype),
       IsWeilMeasure _ (((L'.dcMeasure g').prod (μ₁.prod μ₂)).map (centProdDomSubEquiv hxss hyreg))
         ((μA'.prod ((d.txDcA x).prod (d.txDcA x))).map (asDomEquiv hxss hAMF hyreg hGyGx)) mS ∧
         mS Set.univ = 1 := by
   let y := d.centProd hx (g', (s₁, s₂))
-  let H := d.isSES_centProdCent hx hxss
   let Gy := d.gyInGx x y
   let S := Gy.comap (d.centProdCent hx hxss)
   let eGy := gyInGxEquiv hGyGx
@@ -896,53 +910,39 @@ private theorem exists_isWeilMeasure_as_mass_one
   let T₁ := Subgroup.centralizer ({s₁} : Set ↥(d.torusOf x))
   let T₂ := Subgroup.centralizer ({s₂} : Set ↥(d.torusOf x))
   let AyGy : Subgroup ↥Gy := (L.AGx y).comap eGy.toMonoidHom
-  let AS := AyGy.comap (H.comapProj Gy)
+  let AS := AyGy.comap ((d.centProdCent hx hxss).subgroupComap Gy)
   let eAS := asDomEquiv hxss hAMF hyreg hGyGx
-  have : LocallyCompactSpace ↥T₁ := (Set.isClosed_centralizer {s₁}).locallyCompactSpace
+  -- Step 1: local compactness, second countability, and right-invariance of factor measures.
+  -- Local `SecondCountableTopology` and `MeasurableMul` avoid `synthInstance` backtracking on
+  -- subgroup subtypes of `G` and `torusOf` under `Prod.instMeasurableMul`.
+  have := locallyCompactSpace_txCent d x s₁
+  have := locallyCompactSpace_txCent d x s₂
+  have := d.locallyCompactSpace_scalarsIn_torusOf x
+  have := (d.restrictFix x hx).locallyCompactSpace_centG g'
+  have : LocallyCompactSpace ↥(L'.AGx g') := (L'.isClosed_AGx g').locallyCompactSpace
   have : SecondCountableTopology ↥T₁ := TopologicalSpace.Subtype.secondCountableTopology _
-  have : LocallyCompactSpace ↥T₂ := (Set.isClosed_centralizer {s₂}).locallyCompactSpace
   have : SecondCountableTopology ↥T₂ := TopologicalSpace.Subtype.secondCountableTopology _
-  have : LocallyCompactSpace ↥(d.scalarsIn (d.torusOf x)) :=
-    (d.isClosed_scalarsIn_torusOf x).locallyCompactSpace
   have : SecondCountableTopology ↥(d.scalarsIn (d.torusOf x)) :=
     TopologicalSpace.Subtype.secondCountableTopology _
-  have := (d.restrictFix x hx).locallyCompactSpace_centG g'
   have : SecondCountableTopology ↥((d.restrictFix x hx).centG g') :=
     TopologicalSpace.Subtype.secondCountableTopology _
-  have : LocallyCompactSpace ↥(L'.AGx g') := (L'.isClosed_AGx g').locallyCompactSpace
   have : SecondCountableTopology ↥(L'.AGx g') := TopologicalSpace.Subtype.secondCountableTopology _
-  have : MeasurableMul ↥(d.scalarsIn (d.torusOf x)) := measurableMul_of_continuousMul
-  have : MeasurableMul (↥(d.scalarsIn (d.torusOf x)) × ↥(d.scalarsIn (d.torusOf x))) :=
-    measurableMul_prod
-  have : MeasurableMul ↥(L'.AGx g') := measurableMul_of_continuousMul
-  have : MeasurableMul
-      (↥(L'.AGx g') × (↥(d.scalarsIn (d.torusOf x)) × ↥(d.scalarsIn (d.torusOf x)))) :=
-    measurableMul_prod
-  have : MeasurableMul ↥((d.restrictFix x hx).centG g') := measurableMul_of_continuousMul
-  have : MeasurableMul ↥T₁ := measurableMul_of_continuousMul
-  have : MeasurableMul ↥T₂ := measurableMul_of_continuousMul
-  have : MeasurableMul (↥T₁ × ↥T₂) := measurableMul_prod
-  have : MeasurableMul (↥((d.restrictFix x hx).centG g') × (↥T₁ × ↥T₂)) := measurableMul_prod
-  obtain ⟨hμ₁H, m₁, hm₁W, hm₁1⟩ := hμ₁
-  obtain ⟨hμ₂H, m₂, hm₂W, hm₂1⟩ := hμ₂
+  have : MeasurableMul ↥(d.scalarsIn (d.torusOf x)) := ContinuousMul.measurableMul
+  have : MeasurableMul ↥(L'.AGx g') := ContinuousMul.measurableMul
+  have : MeasurableMul ↥((d.restrictFix x hx).centG g') := ContinuousMul.measurableMul
+  have : MeasurableMul ↥T₁ := ContinuousMul.measurableMul
+  have : MeasurableMul ↥T₂ := ContinuousMul.measurableMul
+  have : μ₁.IsHaarMeasure := hμ₁.1
+  have : μ₂.IsHaarMeasure := hμ₂.1
   have hdc' : L'.IsDcMeasure g' (L'.dcMeasure g') :=
     ReducedLeviDatum.isDcMeasure_dcMeasure hL'.exists_isDcMeasure
   have : (L'.dcMeasure g').IsHaarMeasure := hdc'.1
   have : (L'.dcMeasure g').IsMulRightInvariant :=
     isMulRightInvariant_of_mem_regularSet hL'.regular _
   have : μA'.IsMulRightInvariant := isMulRightInvariant_of_le_centG hL'.regular (L'.AGx g') μA'
-  have : μ₁.IsMulRightInvariant := isMulRightInvariant_of_forall_commute
-    (fun a b => Subtype.ext (hc₁ a.val b.val
-      (Subgroup.mem_centralizer_singleton_iff.1 a.property)
-      (Subgroup.mem_centralizer_singleton_iff.1 b.property)).eq) μ₁
-  have : μ₂.IsMulRightInvariant := isMulRightInvariant_of_forall_commute
-    (fun a b => Subtype.ext (hc₂ a.val b.val
-      (Subgroup.mem_centralizer_singleton_iff.1 a.property)
-      (Subgroup.mem_centralizer_singleton_iff.1 b.property)).eq) μ₂
-  have hA_comm : ∀ a b : ↥(d.scalarsIn (d.torusOf x)), Commute a b := fun a b =>
-    Subtype.ext (Subgroup.mem_center_iff.1 (d.scalarsIn_le_center (d.torusOf x) a.property) b.val)
-      |>.symm
-  have : (d.txDcA x).IsMulRightInvariant := isMulRightInvariant_of_forall_commute hA_comm _
+  have := isMulRightInvariant_txCent hc₁ μ₁
+  have := isMulRightInvariant_txCent hc₂ μ₂
+  have := isMulRightInvariant_txDcA d x
   have : (μ₁.prod μ₂).IsHaarMeasure := Measure.prod.instIsHaarMeasure _ _
   have : (μ₁.prod μ₂).IsMulRightInvariant := Measure.prod.instIsMulRightInvariant
   have : ((d.txDcA x).prod (d.txDcA x)).IsHaarMeasure := Measure.prod.instIsHaarMeasure _ _
@@ -950,23 +950,23 @@ private theorem exists_isWeilMeasure_as_mass_one
     Measure.prod.instIsMulRightInvariant
   have : (μA'.prod ((d.txDcA x).prod (d.txDcA x))).IsMulRightInvariant :=
     Measure.prod.instIsMulRightInvariant
+  -- Step 2: combine `m'` with the `T₁ × T₂` product Weil measure and transport to `AS\S`.
+  obtain ⟨m₁₂, hm12W, hm12_univ⟩ := exists_isWeilMeasure_txCent_prod hc₁ hc₂ hμ₁ hμ₂
+  have : IsFiniteMeasure m' := ⟨by rw [hm'1]; exact ENNReal.one_lt_top⟩
+  have : IsFiniteMeasure m₁₂ := ⟨by rw [hm12_univ]; exact ENNReal.one_lt_top⟩
+  have : SigmaFinite m' := IsFiniteMeasure.toSigmaFinite m'
+  have : SigmaFinite m₁₂ := IsFiniteMeasure.toSigmaFinite m₁₂
+  have : SFinite m₁₂ := inferInstance
   have hemb1 : IsClosedEmbedding (Subgroup.inclusion (d.scalarsIn_le_txCent x s₁)) :=
     (IsClosedEmbedding.of_comp_iff (Set.isClosed_centralizer {s₁}).isClosedEmbedding_subtypeVal).1
       (d.isClosed_scalarsIn_torusOf x).isClosedEmbedding_subtypeVal
   have hemb2 : IsClosedEmbedding (Subgroup.inclusion (d.scalarsIn_le_txCent x s₂)) :=
     (IsClosedEmbedding.of_comp_iff (Set.isClosed_centralizer {s₂}).isClosedEmbedding_subtypeVal).1
       (d.isClosed_scalarsIn_torusOf x).isClosedEmbedding_subtypeVal
-  let e12 := CosetSpace.prodHomeomorph (Subgroup.inclusion (d.scalarsIn_le_txCent x s₁))
-    (Subgroup.inclusion (d.scalarsIn_le_txCent x s₂))
-  have hm12W := isWeilMeasure_prod (continuous_inclusion (d.scalarsIn_le_txCent x s₁)) hemb1
-    (continuous_inclusion (d.scalarsIn_le_txCent x s₂)) hemb2
-    hm₁W hm₂W e12 (CosetSpace.prodHomeomorph_mk _ _)
   let eAll := CosetSpace.prodHomeomorph (L'.AGx g').subtype
     ((Subgroup.inclusion (d.scalarsIn_le_txCent x s₁)).prodMap
       (Subgroup.inclusion (d.scalarsIn_le_txCent x s₂)))
-  have hmAllW := isWeilMeasure_prod continuous_subtypeVal (L'.isClosedEmbedding_AGx g')
-    ((continuous_inclusion (d.scalarsIn_le_txCent x s₁)).prodMap
-      (continuous_inclusion (d.scalarsIn_le_txCent x s₂))) (hemb1.prodMap hemb2)
+  have hmAllW := isWeilMeasure_prod (L'.isClosedEmbedding_AGx g') (hemb1.prodMap hemb2)
     hm'W hm12W eAll (CosetSpace.prodHomeomorph_mk _ _)
   have hιAS : ∀ p, AS.subtype (eAS p) = eS (((L'.AGx g').subtype.prodMap
       ((Subgroup.inclusion (d.scalarsIn_le_txCent x s₁)).prodMap
@@ -974,15 +974,11 @@ private theorem exists_isWeilMeasure_as_mass_one
   let eAS_S := CosetSpace.mapHomeomorph
     ((L'.AGx g').subtype.prodMap ((Subgroup.inclusion (d.scalarsIn_le_txCent x s₁)).prodMap
       (Subgroup.inclusion (d.scalarsIn_le_txCent x s₂)))) AS.subtype eAS.toMulEquiv eS hιAS
-  refine ⟨(((m'.prod ((m₁.prod m₂).map e12)).map eAll).map eAS_S), hmAllW.map eAS eS hιAS, ?_⟩
-  have : IsFiniteMeasure m' := ⟨by rw [hm'1]; exact ENNReal.one_lt_top⟩
-  have : IsFiniteMeasure m₁ := ⟨by rw [hm₁1]; exact ENNReal.one_lt_top⟩
-  have : IsFiniteMeasure m₂ := ⟨by rw [hm₂1]; exact ENNReal.one_lt_top⟩
-  have hm12_univ : ((m₁.prod m₂).map e12) Set.univ = 1 := by
-    rw [map_univ_of_homeomorph, ← Set.univ_prod_univ, Measure.prod_prod, hm₁1, hm₂1, mul_one]
-  have : IsFiniteMeasure ((m₁.prod m₂).map e12) := ⟨by rw [hm12_univ]; exact ENNReal.one_lt_top⟩
-  rw [map_univ_of_homeomorph, map_univ_of_homeomorph, ← Set.univ_prod_univ,
-    Measure.prod_prod, hm'1, hm12_univ, one_mul]
+  -- Step 3: total mass is `1 * 1 = 1`.
+  refine ⟨(((m'.prod m₁₂).map eAll).map eAS_S), hmAllW.map eAS eS hιAS, ?_⟩
+  rw [Measure.map_apply eAS_S.continuous.measurable MeasurableSet.univ, Set.preimage_univ,
+    Measure.map_apply eAll.continuous.measurable MeasurableSet.univ, Set.preimage_univ,
+    ← Set.univ_prod_univ, Measure.prod_prod, hm'1, hm12_univ, one_mul]
 
 /-- Helper core for `integral_dcMeasure_centProd_of_AMF` taking commutativity of `Z_{T_x}(sᵢ)`
 explicitly. -/
@@ -1000,7 +996,7 @@ private theorem integral_dcMeasure_centProd_core
     (hμ₁ : d.IsTxCentDcMeasure x s₁ μ₁) (hμ₂ : d.IsTxCentDcMeasure x s₂ μ₂)
     (σ : ↥(d.gyInGx x (d.centProd hx (g', (s₁, s₂)))) →
       ↥((d.gyInGx x (d.centProd hx (g', (s₁, s₂)))).comap (d.centProdCent hx hxss)))
-    (hσ : ∀ z, (d.isSES_centProdCent hx hxss).comapProj
+    (hσ : ∀ z, (d.centProdCent hx hxss).subgroupComap
       (d.gyInGx x (d.centProd hx (g', (s₁, s₂)))) (σ z) = z)
     (ψ : ↥((d.gyInGx x (d.centProd hx (g', (s₁, s₂)))).comap (d.centProdCent hx hxss)) → ℝ)
     (hψ : Continuous ψ) (hψc : HasCompactSupport ψ) :
@@ -1015,41 +1011,25 @@ private theorem integral_dcMeasure_centProd_core
   let HS := H.comap (d.isClosed_gyInGx x y)
   let eGy := gyInGxEquiv hGyGx
   let eS := centProdDomSubEquiv hxss hyreg
-  let T₁ := Subgroup.centralizer ({s₁} : Set ↥(d.torusOf x))
-  let T₂ := Subgroup.centralizer ({s₂} : Set ↥(d.torusOf x))
+  -- Step 1: set up local compactness and Haar/right-invariance of `μS` on `S`.
   have hScl : IsClosed (S : Set (d.CentProdDom hx)) :=
     (d.isClosed_gyInGx x y).preimage H.isOpenQuotientMap.continuous
   have : LocallyCompactSpace ↥S := hScl.locallyCompactSpace
-  have : SecondCountableTopology ↥S := TopologicalSpace.Subtype.secondCountableTopology _
   have : LocallyCompactSpace ↥Gy := (d.isClosed_gyInGx x y).locallyCompactSpace
-  have : SecondCountableTopology ↥Gy := TopologicalSpace.Subtype.secondCountableTopology _
-  have : LocallyCompactSpace ↥T₁ := (Set.isClosed_centralizer {s₁}).locallyCompactSpace
-  have : SecondCountableTopology ↥T₁ := TopologicalSpace.Subtype.secondCountableTopology _
-  have : LocallyCompactSpace ↥T₂ := (Set.isClosed_centralizer {s₂}).locallyCompactSpace
-  have : SecondCountableTopology ↥T₂ := TopologicalSpace.Subtype.secondCountableTopology _
-  have : LocallyCompactSpace ↥(d.scalarsIn (d.torusOf x)) :=
-    (d.isClosed_scalarsIn_torusOf x).locallyCompactSpace
-  have : SecondCountableTopology ↥(d.scalarsIn (d.torusOf x)) :=
-    TopologicalSpace.Subtype.secondCountableTopology _
+  have := locallyCompactSpace_txCent d x s₁
+  have := locallyCompactSpace_txCent d x s₂
+  have := d.locallyCompactSpace_scalarsIn_torusOf x
   have := d.locallyCompactSpace_centG y
   have := (d.restrictFix x hx).locallyCompactSpace_centG g'
-  have : SecondCountableTopology ↥(d.centG y) := TopologicalSpace.Subtype.secondCountableTopology _
-  have : SecondCountableTopology ↥((d.restrictFix x hx).centG g') :=
-    TopologicalSpace.Subtype.secondCountableTopology _
   have : LocallyCompactSpace ↥(L.AGx y) := (L.isClosed_AGx y).locallyCompactSpace
-  have : SecondCountableTopology ↥(L.AGx y) := TopologicalSpace.Subtype.secondCountableTopology _
-  have : SecondCountableTopology ↥(d.kerCentProd hx) :=
-    TopologicalSpace.Subtype.secondCountableTopology _
-  have : MeasurableMul ↥((d.restrictFix x hx).centG g') := measurableMul_of_continuousMul
-  have : MeasurableMul ↥T₁ := measurableMul_of_continuousMul
-  have : MeasurableMul ↥T₂ := measurableMul_of_continuousMul
-  have : MeasurableMul (↥T₁ × ↥T₂) := measurableMul_prod
-  have : MeasurableMul (↥((d.restrictFix x hx).centG g') × (↥T₁ × ↥T₂)) := measurableMul_prod
-  have : MeasurableMul ↥S := measurableMul_of_continuousMul
-  have : MeasurableMul ↥Gy := measurableMul_of_continuousMul
-  have : MeasurableMul ↥(d.centG y) := measurableMul_of_continuousMul
-  have : MeasurableMul ↥(L.AGx y) := measurableMul_of_continuousMul
-  have : MeasurableMul ↥(d.kerCentProd hx) := measurableMul_of_continuousMul
+  -- Avoids `synthInstance` timeout on subgroups of `CentProdDom`.
+  have : MeasurableMul ↥S := ContinuousMul.measurableMul
+  have : MeasurableMul ↥(d.kerCentProd hx) := ContinuousMul.measurableMul
+  have : MeasurableMul ↥((d.restrictFix x hx).centG g') := ContinuousMul.measurableMul
+  have : MeasurableMul ↥(Subgroup.centralizer ({s₁} : Set ↥(d.torusOf x))) :=
+    ContinuousMul.measurableMul
+  have : MeasurableMul ↥(Subgroup.centralizer ({s₂} : Set ↥(d.torusOf x))) :=
+    ContinuousMul.measurableMul
   have hdc' : L'.IsDcMeasure g' (L'.dcMeasure g') :=
     ReducedLeviDatum.isDcMeasure_dcMeasure hL'.exists_isDcMeasure
   obtain ⟨hμ'H, μA', m', hμA'H, hμA'1, hm'W, hm'1⟩ := hdc'
@@ -1072,17 +1052,17 @@ private theorem integral_dcMeasure_centProd_core
             (Subgroup.mem_centralizer_singleton_iff.1 (eS.symm a).2.2.property)
             (Subgroup.mem_centralizer_singleton_iff.1 (eS.symm b).2.2.property)).eq)))
   have : μS.IsMulRightInvariant := isMulRightInvariant_of_forall_commute hS_comm μS
+  -- Step 2: obtain the quotient Haar measure `ν` on `Gy` satisfying the SES formula for `μS`.
   obtain ⟨c, hc0, hctop, hHS⟩ := HS.exists_integral_eq_integral_smul_haar (d.kerDc hx) μS
   let ν : Measure ↥Gy := c • (Measure.haar : Measure ↥Gy)
   have : ν.IsHaarMeasure := Measure.IsHaarMeasure.smul _ hc0 hctop
   have hGy_comm : ∀ a b : ↥Gy, Commute a b := fun a b =>
     Subtype.ext (Subtype.ext (commute_of_mem_centG hyreg (Subgroup.mem_subgroupOf.1 a.property)
       (Subgroup.mem_subgroupOf.1 b.property)).eq)
+  -- Step 3: descend the mass-`1` Weil measure `mS` on `AS\S` to `AyGy\Gy` and `L.AGx y \ G_y`.
   let AyGy : Subgroup ↥Gy := (L.AGx y).comap eGy.toMonoidHom
   have hAyGy_cl : IsClosed (AyGy : Set ↥Gy) := (L.isClosed_AGx y).preimage eGy.continuous
   have : LocallyCompactSpace ↥AyGy := hAyGy_cl.locallyCompactSpace
-  have : SecondCountableTopology ↥AyGy := TopologicalSpace.Subtype.secondCountableTopology _
-  have : MeasurableMul ↥AyGy := measurableMul_of_continuousMul
   let A1c : TopologicalSpace.PositiveCompacts ↥(L.AGx y) :=
     ⟨⟨(L.AGxOne y : Set _), L.isCompact_AGxOne y⟩,
       ⟨1, mem_interior_iff_mem_nhds.2 ((L.isOpen_AGxOne y).mem_nhds (L.AGxOne y).one_mem)⟩⟩
@@ -1116,7 +1096,9 @@ private theorem integral_dcMeasure_centProd_core
   have hmGyW : IsWeilMeasure (L.AGx y).subtype (ν.map eGy) μAy ((mS.map ēA).map ēGy) := by
     rw [← hmap_Ay]; exact hmAyGyW.map eAy eGy hιGy
   have hmass : ((mS.map ēA).map ēGy) Set.univ = 1 := by
-    rw [map_univ_of_homeomorph, map_univ_of_homeomorph, hmS1]
+    rw [Measure.map_apply ēGy.continuous.measurable MeasurableSet.univ, Set.preimage_univ,
+      Measure.map_apply ēA.continuous.measurable MeasurableSet.univ, Set.preimage_univ, hmS1]
+  -- Step 4: uniqueness of `d_c`-measures identifies `ν.map eGy = L.dcMeasure y`.
   have hν_dc : L.IsDcMeasure y (ν.map eGy) :=
     ⟨eGy.toMulEquiv.isHaarMeasure_map ν eGy.continuous eGy.symm.continuous, μAy,
       (mS.map ēA).map ēGy, inferInstance, hAy1, hmGyW, hmass⟩
@@ -1143,7 +1125,7 @@ theorem integral_dcMeasure_centProd_of_AMF
     (hμ₁ : d.IsTxCentDcMeasure x s₁ μ₁) (hμ₂ : d.IsTxCentDcMeasure x s₂ μ₂)
     (σ : ↥(d.gyInGx x (d.centProd hx (g', (s₁, s₂)))) →
       ↥((d.gyInGx x (d.centProd hx (g', (s₁, s₂)))).comap (d.centProdCent hx hxss)))
-    (hσ : ∀ z, (d.isSES_centProdCent hx hxss).comapProj
+    (hσ : ∀ z, (d.centProdCent hx hxss).subgroupComap
       (d.gyInGx x (d.centProd hx (g', (s₁, s₂)))) (σ z) = z)
     (ψ : ↥((d.gyInGx x (d.centProd hx (g', (s₁, s₂)))).comap (d.centProdCent hx hxss)) → ℝ)
     (hψ : Continuous ψ) (hψc : HasCompactSupport ψ) :
@@ -1173,7 +1155,7 @@ theorem integral_dcMeasure_centProd_eq
     (hμ₁ : d.IsTxCentDcMeasure x s₁ μ₁) (hμ₂ : d.IsTxCentDcMeasure x s₂ μ₂)
     (σ : ↥(d.gyInGx x (d.centProd hx (g', (s₁, s₂)))) →
       ↥((d.gyInGx x (d.centProd hx (g', (s₁, s₂)))).comap (d.centProdCent hx hxss)))
-    (hσ : ∀ z, (d.isSES_centProdCent hx hxss).comapProj
+    (hσ : ∀ z, (d.centProdCent hx hxss).subgroupComap
       (d.gyInGx x (d.centProd hx (g', (s₁, s₂)))) (σ z) = z)
     (ψ : ↥((d.gyInGx x (d.centProd hx (g', (s₁, s₂)))).comap (d.centProdCent hx hxss)) → ℝ)
     (hψ : Continuous ψ) (hψc : HasCompactSupport ψ) :
@@ -1317,7 +1299,13 @@ theorem centProdOrbHomeomorph_comp_eq
     induction q₁ using QuotientGroup.induction_on with
     | H t₁ =>
       induction q₂ using QuotientGroup.induction_on with
-      | H t₂ => rfl
+      | H t₂ =>
+        dsimp only [centProdOrbHomeomorph, Homeomorph.trans_apply, Function.comp_apply,
+          Prod.map_apply, id_eq]
+        rw [Homeomorph.coe_prodCongr, Prod.map_apply, Homeomorph.refl_apply, id_eq,
+          txQuotToCentQuot_mk, txQuotToCentQuot_mk, CosetSpace.prodHomeomorph_mk,
+          CosetSpace.prodHomeomorph_mk]
+        rfl
 
 /-- Helper: transfer product Weil measures on `G'_{g'}\G'_x × (Z_{T_x}(s₁)\T_x × Z_{T_x}(s₂)\T_x)`
 along `centProdOrbMap` to `G_y\G_x`, collapsing each `Measure.map` step in turn. -/
@@ -1341,7 +1329,7 @@ private theorem isWeilMeasure_centProdOrbMap
       Measure.haar μ₂ ((d.txQuotMeasure x).map (d.txQuotToCentQuot x s₂)))
     (hSES : ∀ σ : ↥(d.gyInGx x (d.centProd hx (g', (s₁, s₂)))) →
         ↥((d.gyInGx x (d.centProd hx (g', (s₁, s₂)))).comap (d.centProdCent hx hxss)),
-      (∀ z, (d.isSES_centProdCent hx hxss).comapProj
+      (∀ z, (d.centProdCent hx hxss).subgroupComap
         (d.gyInGx x (d.centProd hx (g', (s₁, s₂)))) (σ z) = z) →
       ∀ ψ : ↥((d.gyInGx x (d.centProd hx (g', (s₁, s₂)))).comap (d.centProdCent hx hxss)) → ℝ,
         Continuous ψ → HasCompactSupport ψ →
@@ -1360,10 +1348,8 @@ private theorem isWeilMeasure_centProdOrbMap
   let eS := centProdDomSubEquiv hxss hyreg
   let T₁ := Subgroup.centralizer ({s₁} : Set ↥(d.torusOf x))
   let T₂ := Subgroup.centralizer ({s₂} : Set ↥(d.torusOf x))
-  have : LocallyCompactSpace ↥T₁ := (Set.isClosed_centralizer {s₁}).locallyCompactSpace
-  have : SecondCountableTopology ↥T₁ := TopologicalSpace.Subtype.secondCountableTopology _
-  have : LocallyCompactSpace ↥T₂ := (Set.isClosed_centralizer {s₂}).locallyCompactSpace
-  have : SecondCountableTopology ↥T₂ := TopologicalSpace.Subtype.secondCountableTopology _
+  have := locallyCompactSpace_txCent d x s₁
+  have := locallyCompactSpace_txCent d x s₂
   have : (d.gxFactorMeasure hx hxss).IsMulRightInvariant :=
     d.isMulRightInvariant_gxFactorMeasure hx hxss
   have : LocallyCompactSpace ((d.restrictFix x hx).CentQuot g') :=
@@ -1381,8 +1367,7 @@ private theorem isWeilMeasure_centProdOrbMap
   have : SigmaFinite (d.txQuotMeasure x) := inferInstance
   -- Step 1: product of the two `T_x` Weil measures, collapsed to a single `.map`.
   let e12 := CosetSpace.prodHomeomorph T₁.subtype T₂.subtype
-  have hm12W := isWeilMeasure_prod continuous_subtypeVal
-    (Set.isClosed_centralizer {s₁}).isClosedEmbedding_subtypeVal continuous_subtypeVal
+  have hm12W := isWeilMeasure_prod (Set.isClosed_centralizer {s₁}).isClosedEmbedding_subtypeVal
     (Set.isClosed_centralizer {s₂}).isClosedEmbedding_subtypeVal hm₁ hm₂ e12
     (CosetSpace.prodHomeomorph_mk _ _)
   let f12 := e12 ∘ Prod.map (d.txQuotToCentQuot x s₁) (d.txQuotToCentQuot x s₂)
@@ -1399,17 +1384,14 @@ private theorem isWeilMeasure_centProdOrbMap
           (d.continuous_txQuotToCentQuot x s₂).measurable)]
   rw [h12] at hm12W
   -- Step 2: product with `G'_{g'}\G'_x`, collapsed to a single `.map`.
-  have : MeasurableMul ↥((d.restrictFix x hx).centG g') := inferInstance
-  have : MeasurableMul ↥T₁ := inferInstance
-  have : MeasurableMul ↥T₂ := inferInstance
-  have : MeasurableMul (↥T₁ × ↥T₂) := measurableMul_prod
-  have : MeasurableMul (↥((d.restrictFix x hx).centG g') × (↥T₁ × ↥T₂)) := measurableMul_prod
+  -- Avoids `synthInstance` timeout on subgroup subtypes under `Prod.instMeasurableMul`.
+  have : MeasurableMul ↥((d.restrictFix x hx).centG g') := ContinuousMul.measurableMul
+  have : MeasurableMul ↥T₁ := ContinuousMul.measurableMul
+  have : MeasurableMul ↥T₂ := ContinuousMul.measurableMul
   have : (μ₁.prod μ₂).IsMulRightInvariant := Measure.prod.instIsMulRightInvariant
   let eAll := CosetSpace.prodHomeomorph ((d.restrictFix x hx).centG g').subtype
     (T₁.subtype.prodMap T₂.subtype)
-  have hmAllW := isWeilMeasure_prod continuous_subtypeVal
-    ((d.restrictFix x hx).isClosedEmbedding_centG g')
-    (continuous_subtypeVal.prodMap continuous_subtypeVal)
+  have hmAllW := isWeilMeasure_prod ((d.restrictFix x hx).isClosedEmbedding_centG g')
     ((Set.isClosed_centralizer {s₁}).isClosedEmbedding_subtypeVal.prodMap
       (Set.isClosed_centralizer {s₂}).isClosedEmbedding_subtypeVal)
     hm' hm12W eAll (CosetSpace.prodHomeomorph_mk _ _)
@@ -1472,7 +1454,12 @@ private theorem isWeilMeasure_centProdOrbMap
       induction q₁ using QuotientGroup.induction_on with
       | H t₁ =>
         induction q₂ using QuotientGroup.induction_on with
-        | H t₂ => rfl
+        | H t₂ =>
+          dsimp only [fAll, f12, e12, eAll, eS_dom, ēG, ēIncl, T₁, T₂, Prod.map_apply, id_eq,
+            Function.comp_apply]
+          rw [txQuotToCentQuot_mk, txQuotToCentQuot_mk, CosetSpace.prodHomeomorph_mk,
+            CosetSpace.prodHomeomorph_mk]
+          rfl
   rwa [heq_map] at hmFinalW
 
 /-- Helper core for `gxOrbQuot_gxFactorMeasure_of_AMF` taking commutativity of `Z_{T_x}(sᵢ)`
@@ -1497,30 +1484,30 @@ private theorem gxOrbQuot_gxFactorMeasure_core
   have := (d.restrictFix x hx).locallyCompactSpace_centG g'
   have : LocallyCompactSpace ↥(Subgroup.centralizer {d.diag x}) :=
     (Set.isClosed_centralizer _).locallyCompactSpace
+  -- Local `SecondCountableTopology` and `MeasurableMul` avoid `synthInstance` backtracking on
+  -- subgroup subtypes of `G` and `torusOf`.
   have : SecondCountableTopology ↥(Subgroup.centralizer {d.diag x}) :=
     TopologicalSpace.Subtype.secondCountableTopology _
   have : SecondCountableTopology ↥(d.centG y) := TopologicalSpace.Subtype.secondCountableTopology _
   have : SecondCountableTopology ↥((d.restrictFix x hx).centG g') :=
     TopologicalSpace.Subtype.secondCountableTopology _
-  have : MeasurableMul ↥(d.centG y) := measurableMul_of_continuousMul
-  have : MeasurableMul ↥((d.restrictFix x hx).centG g') := measurableMul_of_continuousMul
-  have : MeasurableMul ↥(Subgroup.centralizer {d.diag x}) := measurableMul_of_continuousMul
+  have : SecondCountableTopology ↥(Subgroup.centralizer ({s₁} : Set ↥(d.torusOf x))) :=
+    TopologicalSpace.Subtype.secondCountableTopology _
+  have : SecondCountableTopology ↥(Subgroup.centralizer ({s₂} : Set ↥(d.torusOf x))) :=
+    TopologicalSpace.Subtype.secondCountableTopology _
+  have : MeasurableMul ↥(d.centG y) := ContinuousMul.measurableMul
+  have : MeasurableMul ↥((d.restrictFix x hx).centG g') := ContinuousMul.measurableMul
+  have : MeasurableMul ↥(Subgroup.centralizer {d.diag x}) := ContinuousMul.measurableMul
   have : MeasurableMul ↥(Subgroup.centralizer ({s₁} : Set ↥(d.torusOf x))) :=
-    measurableMul_of_continuousMul
+    ContinuousMul.measurableMul
   have : MeasurableMul ↥(Subgroup.centralizer ({s₂} : Set ↥(d.torusOf x))) :=
-    measurableMul_of_continuousMul
+    ContinuousMul.measurableMul
   obtain ⟨μ₁, hμ₁⟩ := exists_isTxCentDcMeasure hs₁ hc₁
   obtain ⟨μ₂, hμ₂⟩ := exists_isTxCentDcMeasure hs₂ hc₂
   have : μ₁.IsHaarMeasure := hμ₁.1
   have : μ₂.IsHaarMeasure := hμ₂.1
-  have : μ₁.IsMulRightInvariant := isMulRightInvariant_of_forall_commute
-    (fun a b => Subtype.ext (hc₁ a.val b.val
-      (Subgroup.mem_centralizer_singleton_iff.1 a.property)
-      (Subgroup.mem_centralizer_singleton_iff.1 b.property)).eq) μ₁
-  have : μ₂.IsMulRightInvariant := isMulRightInvariant_of_forall_commute
-    (fun a b => Subtype.ext (hc₂ a.val b.val
-      (Subgroup.mem_centralizer_singleton_iff.1 a.property)
-      (Subgroup.mem_centralizer_singleton_iff.1 b.property)).eq) μ₂
+  have := isMulRightInvariant_txCent hc₁ μ₁
+  have := isMulRightInvariant_txCent hc₂ μ₂
   have hdc' : L'.IsDcMeasure g' (L'.dcMeasure g') :=
     ReducedLeviDatum.isDcMeasure_dcMeasure hL'.exists_isDcMeasure
   have : (L'.dcMeasure g').IsHaarMeasure := hdc'.1
@@ -1563,7 +1550,9 @@ theorem gxOrbQuot_gxFactorMeasure_of_AMF
 `y = centProd (g', s₁, s₂)`, the Weil quotient measure
 `gxOrbQuot (gxFactorMeasure) hGyGx (L.dcMeasure y)` on `G_y\G_x` equals the pushforward of
 `d'.orbQuotMeasure g' (L'.dcMeasure g') ⊗ txQuotMeasure ⊗ txQuotMeasure` along
-`centProdOrbMap`. -/
+`centProdOrbMap`.  The constant is `1` because `gxFactorMeasure` is by definition
+`dg' ⊗ dt₁ ⊗ dt₂ / d_c k`, with the same `Measure.haar` as in `thetaF` and `txQuotMeasure`; it is
+not Beuzart-Plessis' measure defined through the exponential map. -/
 theorem gxOrbQuot_gxFactorMeasure_eq
     (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
     {L' : (d.restrictFix x hx).ReducedLeviDatum}
