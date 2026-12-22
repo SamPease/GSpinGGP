@@ -171,14 +171,17 @@ theorem isWeilMeasure_of_lintegral_eq (hemb : IsClosedEmbedding ι) [IsFiniteMea
         rw [← integral_sub (hfib _ hpc hps _) (hfib _ hnc hns _)]
         simp_rw [hsplit]
 
+omit [IsTopologicalGroup S] [SecondCountableTopology S] in
 /-- **The Weil formula for every measurable `f ≥ 0`**, in `lintegral` form. Both sides are integrals
 of `f` against measures on `Γ`, namely `ν` and the average over `m` of the images of `μ` under
 `s ↦ ι s * out q`; they are finite on compact sets and agree on `C_c(Γ)`, so they are equal. -/
 theorem IsWeilMeasure.lintegral_eq_of_measurable (hemb : IsClosedEmbedding ι)
     [ν.IsOpenPosMeasure] [IsFiniteMeasureOnCompacts ν] [IsFiniteMeasureOnCompacts μ]
-    [μ.IsMulRightInvariant] [SFinite μ]
-    (h : IsWeilMeasure ι ν μ m) {f : Γ → ℝ≥0∞} (hf : Measurable f) :
+    [μ.IsMulRightInvariant] (h : IsWeilMeasure ι ν μ m) {f : Γ → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ g, f g ∂ν = ∫⁻ q, ∫⁻ s, f (ι s * CosetSpace.out ι q) ∂μ ∂m := by
+  have : IsTopologicalGroup S := hemb.isInducing.isTopologicalGroup ι
+  have : SecondCountableTopology S := hemb.isEmbedding.secondCountableTopology
+  have : LocallyCompactSpace S := hemb.locallyCompactSpace
   -- the fibre measures `κ q`, the image of `μ` under `s ↦ ι s * out q`
   let κ : CosetSpace ι → Measure Γ := fun q => μ.map fun s => ι s * CosetSpace.out ι q
   have hmul : ∀ q, Measurable fun s => ι s * CosetSpace.out ι q := fun q =>
@@ -210,20 +213,12 @@ theorem IsWeilMeasure.lintegral_eq_of_measurable (hemb : IsClosedEmbedding ι)
               (.of_forall fun g => (hφ01 g).1)]
           exact ENNReal.ofReal_lt_top⟩
   have : ν = m.bind κ := by
-    refine Measure.ext_of_integral_eq_on_compactlySupported fun φ => ?_
-    have hi : ∀ (ρ : Measure Γ) [IsFiniteMeasureOnCompacts ρ], ∫ g, φ g ∂ρ =
-        (∫⁻ g, ENNReal.ofReal (φ g) ∂ρ).toReal - (∫⁻ g, ENNReal.ofReal (-φ g) ∂ρ).toReal :=
-      fun ρ _ => integral_eq_lintegral_pos_part_sub_lintegral_neg_part
-        (φ.continuous.integrable_of_hasCompactSupport φ.hasCompactSupport)
-    have hmax : ∀ x : ℝ, ENNReal.ofReal x = ENNReal.ofReal (max x 0) := fun x => by simp
-    have hp := hC (fun g => max (φ g) 0) (φ.continuous.max continuous_const)
-      (φ.hasCompactSupport.comp_left (g := fun t : ℝ => max t 0) (by simp))
-      fun g => le_max_right _ _
-    have hn := hC (fun g => max (-φ g) 0) (φ.continuous.neg.max continuous_const)
-      (φ.hasCompactSupport.neg.comp_left (g := fun t : ℝ => max t 0) (by simp))
-      fun g => le_max_right _ _
-    simp only [← hmax] at hp hn
-    rw [hi ν, hi (m.bind κ), hp, hn]
+    refine Measure.ext_of_integral_eq_on_compactlySupported_nnreal fun φ => ?_
+    have hφ : Continuous fun g => (φ g : ℝ) := NNReal.continuous_coe.comp φ.continuous
+    have hi : ∀ ρ : Measure Γ, ∫ g, (φ g : ℝ) ∂ρ = (∫⁻ g, ENNReal.ofReal (φ g) ∂ρ).toReal :=
+      fun ρ => integral_eq_lintegral_of_nonneg_ae (.of_forall fun g => (φ g).2)
+        hφ.aestronglyMeasurable
+    rw [hi, hi, hC _ hφ (φ.hasCompactSupport.comp_left NNReal.coe_zero) fun g => (φ g).2]
   rw [this, hbind hf]
 
 end General

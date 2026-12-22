@@ -35,7 +35,7 @@ open MeasureTheory Topology
 set_option linter.style.haveILetI false
 
 /-- The negative of a nondegenerate bilinear form is nondegenerate. -/
-theorem LinearMap.BilinForm.Nondegenerate.neg {R M : Type*} [CommRing R] [AddCommGroup M]
+theorem LinearMap.BilinForm.Nondegenerate.neg {R M : Type*} [CommRing R] [AddCommMonoid M]
     [Module R M] {B : LinearMap.BilinForm R M} (hB : B.Nondegenerate) : (-B).Nondegenerate :=
   ⟨fun x hx => hB.1 x fun y => by simpa using hx y,
     fun y hy => hB.2 y fun x => by simpa using hy x⟩
