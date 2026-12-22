@@ -42,6 +42,8 @@ Standing hypotheses of Chapter V:
   algebraically over `F` in `GL_N`, with `G = 𝔾(F)` carrying the induced topology from `GL_N(F)`
   ("Cette topologie ne dépend pas du choix du plongement dans un `GL_N(𝔽)`. De plus, si `𝔾` est
   réductif, `G` est unimodulaire").
+* **V.3, draft p. 165** (standing hypothesis of V.3–V.5): "Soit `𝔾` un groupe algébrique
+  connexe, réductif, défini sur `F` et posons `G = 𝔾(F)`".
 * **II.3.7, draft p. 70**: "Un groupe `G` tel que `δ_G` est identiquement égal à `1` est dit
   unimodulaire", where `r(g) · μ_G = δ_G(g) μ_G` and (Proposition (ii)) `δ_G⁻¹ μ_G` is
   right-invariant; thus unimodularity is `(Measure.haar : Measure G).IsMulRightInvariant`.
@@ -52,9 +54,10 @@ Standing hypotheses of Chapter V:
    `W = W'_x ⊕^⊥ W''_x` with `W''_x = (W'_x)^⊥` nondegenerate over `F`.  `GSpin(W''_x)` is a
    connected reductive algebraic group over `F`, embedded as a closed `F`-subgroup of `GSpin(W)`
    (Emory–Takeda, *Contragredients and a multiplicity one theorem for general spin groups*,
-   arXiv:2104.04814v4, §2.2 pp. 7–8, Prop. 2.9 p. 10; Thesis §5.1.2).  Over `F̄` (and over `F`),
-   `{g ∈ GSpin(W) | P(g)|_{W'_x} = id} = GSpin(W''_x)`: every element of `GSpin(W''_x)` is an even
-   product of vectors in `W''_x` (Emory–Takeda, Lemma 2.4 p. 8) and commutes with
+   arXiv:2104.04814v4, p. 2 (reductive), §2.2 p. 7 (connected), Prop. 2.9 p. 10 (inclusion);
+   Thesis §5.1.2).  On `F`-points,
+   `{g ∈ GSpin(W)(F) | P(g)|_{W'_x} = id} = GSpin(W''_x)(F)`: every element of `GSpin(W''_x)`
+   is an even product of vectors in `W''_x` (Emory–Takeda, Lemma 2.4 p. 8) and commutes with
    `W'_x = (W''_x)^⊥` (Lemma 2.1 p. 7); conversely, if `g ∈ GSpin(W)` fixes `W'_x` pointwise, then
    `P(g)` preserves `W''_x` with determinant `1` there, so by surjectivity of
    `P : GSpin(W''_x) → SO(W''_x)` (Emory–Takeda, §2.2 p. 8; proved here as
@@ -69,12 +72,16 @@ Standing hypotheses of Chapter V:
    centralizer of a semisimple element in a connected reductive group is reductive
    (Malle–Testerman, *Linear Algebraic Groups and Finite Groups of Lie Type*, CUP 2011, Thm. 14.2
    p. 112; Humphreys, *Conjugacy Classes in Semisimple Algebraic Groups*, AMS 1995, §2.2 p. 26).
-   The derived group `[GSpin(W''_x), GSpin(W''_x)] = Spin(W''_x)` is simply connected over `F̄`:
-   for `dim W''_x ≥ 5` it is simple of simply connected type `B_n` or `D_n` (Malle–Testerman,
-   Table 9.2 and Ex. 9.16(4), p. 72); for `dim W''_x = 4` it is `SL_2 × SL_2` (Ex. 9.16(1) p. 72,
-   and p. 119); for `dim W''_x = 3` it is `SL_2` (Ex. 9.16(1) p. 72); for `dim W''_x ∈ {0, 2}`,
-   `GSpin(W''_x)` is a torus (Emory–Takeda, §2.4 p. 9) with trivial derived group (`dim W''_x = 1`
-   is impossible since `SO(1) = {1}` would place `W''_x ⊆ W'_x`).  By Steinberg's connectedness
+   `dim W''_x` is even: `P(x)` has determinant `1` and no eigenvalue `1` on `W''_x`, its
+   eigenvalues `λ ≠ ±1` pair with `λ⁻¹`, so `−1` has even multiplicity (`dim W''_x ≠ 1` is also
+   `finrank_movedSub_ne_one`).  If `dim W''_x = 0`, `GSpin(W''_x) = GL_1`; if `dim W''_x = 2`, it
+   is a torus (Emory–Takeda, §2.4 p. 9); the derived group is trivial in both cases.  If
+   `dim W''_x ≥ 4`, then over `F̄` `GSpin(W''_x) = GL_1 · Spin(W''_x)` with `GL_1` central and
+   `Spin(W''_x)` semisimple, so the derived group is `Spin(W''_x)`, which is simply connected
+   (Malle–Testerman, Ex. 9.16(4) p. 72: "The orthogonal groups of simply connected type are the
+   so-called spin-groups `Spin_n`"; Table 9.2 p. 72 for type `D_n`, `n ≥ 3`; for `dim W''_x = 4`
+   this is the classical `Spin_4 ≅ SL_2 × SL_2`, simply connected of type `A_1A_1`, p. 119).
+   By Steinberg's connectedness
    theorem (Malle–Testerman, Thm. 14.16(a) p. 117 — stated there without proof, citing Carter
    Thm. 3.5.6; Humphreys, §2.11 p. 33, proved there for simply connected semisimple groups, and
    passing from `Spin` to `GSpin = GL_1 · Spin` is immediate since `GL_1` is central; the concrete

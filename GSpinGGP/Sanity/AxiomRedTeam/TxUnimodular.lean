@@ -25,8 +25,8 @@ without `sorry`:
 * **(V) Commutative `T_x`, on every datum** (`renard_torusOf_check_of_comm`): right
   multiplication agrees with left multiplication on Haar measure.  Covers both compact and
   non-compact tori.
-* **(V) Degenerate cases** (`renard_torusOf_check_one` at `x = 1` on every datum where
-  `T_1 = F^×`; `renard_torusOf_check_toyD` at `toyD`, `dim W = 0`, for every `x`): hypotheses
+* **(V) Degenerate cases** (`renard_torusOf_check_one` at `x = 1` on every datum
+  (`T_1 = F^×`); `renard_torusOf_check_toyD` at `toyD`, `dim W = 0`, for every `x`): hypotheses
   hold (`isSS_one_W`, `toyD_isSS_W`) and the exact conclusion holds without the axiom.
 * **(V) Full `GSpin(W)` case, on every datum** (`modularCharacter_GSpin_eq_one`,
   `renard_torusOf_check_of_torusOf_eq_top`): `GSpin(W)` is unimodular axiom-free (from
