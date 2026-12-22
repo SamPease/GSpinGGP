@@ -1582,6 +1582,17 @@ theorem bform_isometry {V₁ V₂ : Type*} [AddCommGroup V₁] [Module K V₁]
   rw [polar_eq_two_mul_bform, polar_eq_two_mul_bform] at h
   exact mul_left_cancel₀ (Invertible.ne_zero (2 : K)) h
 
+/-- An isometric embedding of a nondegenerate quadratic space is injective (any field with `2`
+invertible). -/
+theorem injective_of_isNondeg {V₁ V₂ : Type*} [AddCommGroup V₁] [Module K V₁]
+    [AddCommGroup V₂] [Module K V₂] {Q₁ : QuadraticForm K V₁} {Q₂ : QuadraticForm K V₂}
+    (j : Q₁ →qᵢ Q₂) (hQ₁ : IsNondeg Q₁) : Function.Injective j := by
+  intro x y hxy
+  rw [← sub_eq_zero]
+  apply hQ₁.1
+  intro z
+  rw [← bform_isometry j, map_sub, hxy, sub_self]; simp
+
 omit [Invertible (2 : K)] in
 /-- The image under `C(f)` of an even element commutes with `ι(u)` whenever `u ⊥ f(V₁)`
 (used for `GSpin.map`, and for `GSpin(W)` fixing `Z` pointwise). -/
@@ -1658,6 +1669,17 @@ def GSpin.map {V₁ V₂ : Type*} [AddCommGroup V₁] [Module K V₁] [Module.Fi
     (((GSpin.map f hf g : GSpin Q₂) : (CliffordAlgebra Q₂)ˣ) : CliffordAlgebra Q₂) =
       CliffordAlgebra.map f ((g : (CliffordAlgebra Q₁)ˣ) : CliffordAlgebra Q₁) :=
   rfl
+
+/-- `GSpin.map` of an isometric embedding `f` maps `u w` to `f(u) f(w)`. -/
+theorem GSpin.map_gspinPair {K : Type*} [Field K] [Invertible (2 : K)] {V₁ V₂ : Type*}
+    [AddCommGroup V₁] [Module K V₁] [Module.Finite K V₁] [AddCommGroup V₂] [Module K V₂]
+    {Q₁ : QuadraticForm K V₁} {Q₂ : QuadraticForm K V₂} (f : Q₁ →qᵢ Q₂) (hf : IsNondeg Q₁)
+    {u w : V₁} (hu : Q₁ u ≠ 0) (hw : Q₁ w ≠ 0) :
+    GSpin.map f hf (gspinPair Q₁ hu hw) =
+      gspinPair Q₂ (u := f u) (w := f w) (by rwa [f.map_app]) (by rwa [f.map_app]) := by
+  apply Subtype.ext; apply Units.ext
+  rw [GSpin.coe_map, coe_gspinPair, coe_gspinPair, map_mul, CliffordAlgebra.map_apply_ι,
+    CliffordAlgebra.map_apply_ι]
 
 /-- `GSpin.map` along `e⁻¹` inverts `GSpin.map` along an isometry equivalence `e`. -/
 theorem GSpin.map_symm_map {V₁ V₂ : Type*} [AddCommGroup V₁] [Module K V₁] [Module.Finite K V₁]

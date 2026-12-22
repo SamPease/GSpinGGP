@@ -266,8 +266,9 @@ The statement is weaker than the print: it is stated for each `φ` separately (n
 exists (there `M(y)_x` contains no special compact subgroup coming from `G'_x` with the Iwasawa
 decomposition, e.g. when a coordinate of `y` in `T_x` is not elliptic); and the conclusion on `α`
 holds for every Weil measure.  The value of `thetaGxBP` at the points `centProd (g', s₁, s₂)`,
-compared with `gxThetaRead` (`TraceFormula/GxThetaRead.lean`), is a statement about these
-definitions to be proved; it is not part of this axiom. -/
+compared with `gxThetaRead` (`TraceFormula/GxThetaRead.lean`), is proved, for a suitable `(L, K_x)`
+and `μ = gxFactorMeasure`, in `thetaGxBP_eq_gxThetaRead` (`TraceFormula/GxThetaLinkEq.lean`); it is
+not part of this axiom. -/
 axiom bp_prop_5_7_1_diag (d : GGPData F) {x : ↥(GSpin d.QW)}
     (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
     (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)

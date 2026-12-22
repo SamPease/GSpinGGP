@@ -71,7 +71,7 @@ theorem isSS_restrictFix_of_isSS_centProd {g' : ↥(d.restrictFix x hx).G}
     have hS := isSemisimple_specP_of_isSS d.QV _ hyV
     rw [snd_centProd] at hS
     refine hS.of_injective (d.fixIsoV hx).toLinearMap
-      (isometry_injective (d.fixIsoV hx) (d.restrictFix x hx).nondeg_QV) (Eq.symm ?_)
+      (injective_of_isNondeg (d.fixIsoV hx) (d.restrictFix x hx).nondeg_QV) (Eq.symm ?_)
     refine LinearMap.ext fun v => ?_
     have hfix : specP d.QV (d.incl (t₂ : ↥(GSpin d.QW))) (d.fixIsoV hx v) = d.fixIsoV hx v := by
       rw [fixIsoV_apply, specP_incl_apply, t₂.property.2 _ (d.fixIsoW_mem x v.1)]
@@ -145,7 +145,7 @@ theorem isLieAbelian_restrictFix_of_centProd {g' : ↥(d.restrictFix x hx).G}
   · have h2 := congrArg Prod.snd h
     simp only [Φ, Prod.snd_mul, ← map_mul] at h2
     exact map_injective_of_injective _
-      (isometry_injective _ (d.restrictFix x hx).nondeg_QV) h2
+      (injective_of_isNondeg _ (d.restrictFix x hx).nondeg_QV) h2
 
 /-- **The centralizer of `g'` is compact modulo `A_{G'_x}(F)`** if `y = centProd (g', t₁, t₂)` is
 elliptic regular and neither `W` nor `V` is a hyperbolic plane. -/

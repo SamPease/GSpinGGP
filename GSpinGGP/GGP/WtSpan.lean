@@ -348,10 +348,10 @@ theorem det_wtBlock_eq_det_toSquareBlockProp {g : GSpin Q} (hg : g ∈ flagLevi 
     · subst hij; by_cases hj : wt j = w <;> simp [hj]
     · have hij' : ¬ i = j := Ne.symm hij
       by_cases hj : wt j = w <;> by_cases hi : wt i = w
-      · simp [hj, hi, hij, hij']
-      · simp [hj, hi, hij, hij', h0 (by rw [hj]; exact hi)]
-      · simp [hj, hi, hij, hij', h0 (by rw [hi]; exact Ne.symm hj)]
-      · simp [hj, hi, hij, hij']
+      · simp [hj, hi, hij']
+      · simp [hj, hi, hij', h0 (by rw [hj]; exact hi)]
+      · simp [hj, hi, hij', h0 (by rw [hi]; exact Ne.symm hj)]
+      · simp [hj, hi, hij']
   rw [← LinearMap.det_toMatrix b, twoBlockTriangular_det N (fun i => wt i = w) ?_]
   · have h1 : N.toSquareBlockProp (fun i => ¬ wt i = w) = 1 := by
       ext ⟨i, hi⟩ ⟨j, hj⟩
@@ -449,8 +449,9 @@ theorem det_toSquareBlockProp_neg_mul (hQ : IsNondeg Q) (hs : IsFlagSplitting F 
       fun s' h => e.symm.injective (Subtype.ext h)
     simp only [y, map_sum, map_smul, b.repr_self, Finsupp.finsetSum_apply,
       Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul] at h
-    rw [Finset.sum_eq_single s (fun s' _ hs' => by rw [if_neg (fun h => hs' (hinj s' h.symm)), mul_zero])
-      (by simp), if_pos rfl, mul_one] at h
+    rw [Finset.sum_eq_single s
+      (fun s' _ hs' => by rw [ite_eq_right (fun h => hs' (hinj s' h.symm)), mul_zero])
+      (by simp), ite_eq_left rfl, mul_one] at h
     exact h
   have hdet := congrArg det key'
   rw [det_mul, det_mul, det_transpose] at hdet

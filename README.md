@@ -293,8 +293,8 @@ As of December 2026:
   independence of characters, and from it Hilbert 90 for the units of a central simple algebra
   (`GGP/Hilbert90Units.lean`).
 - Schur's lemma for irreducible unitary representations (Dixmier 13.1.4: the commutant is the
-  scalars) is proved (`Foundations/UnitarySchur.lean`) from Tau Ceti's spectral theorem for
-  bounded normal operators.
+  scalars) is proved (`Foundations/UnitarySchur.lean`) from Tau Ceti's Schur lemma for
+  topologically irreducible unitary representations.
 - The existence of self-dual Haar measures on finite-dimensional `p`-adic vector spaces
   (`exists_isSelfDual`, `Foundations/SelfDualExists.lean`) is proved from Tau Ceti's Fourier
   inversion for the self-dual measure of a pairing.

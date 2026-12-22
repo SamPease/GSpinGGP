@@ -60,9 +60,16 @@ open MeasureTheory Topology Filter Set
 
 namespace GSpinGGP
 
-namespace GGPData
+/-- Conjugation by an anisotropic `w` with `P(x) w = w` fixes `x` (`x` commutes with `ι(w)`). -/
+theorem conjιGSpin_eq_self_of_specP_eq {K : Type*} [Field K] [Invertible (2 : K)] {V : Type*}
+    [AddCommGroup V] [Module K V] {Q : QuadraticForm K V} {x : GSpin Q} {w : V} (hw : Q w ≠ 0)
+    (hwx : specP Q x w = w) : conjιGSpin Q hw x = x := by
+  apply Subtype.ext; apply Units.ext
+  rw [coe_conjιGSpin, ← (commute_ι_of_specP_eq x hwx).eq, mul_assoc, mul_smul_comm,
+    CliffordAlgebra.ι_sq_scalar, Algebra.smul_def, ← map_mul, inv_mul_cancel₀ hw, map_one,
+    mul_one]
 
-attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativeAlgebra
+namespace GGPData
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 variable {d : GGPData F} {x : ↥(GSpin d.QW)}
@@ -94,18 +101,6 @@ theorem continuous_torusToHxb : Continuous (d.torusToHxb x) := by
   exact (continuous_diag d).comp continuous_subtypeVal
 
 /-! ### Compact factors -/
-
-/-- The modular character of a locally compact Hausdorff group is trivial at `q` when all powers
-`q^k`, `k ∈ ℤ`, lie in a compact set (the closure of `⟨q⟩` is then a compact subgroup). -/
-theorem _root_.GSpinGGP.modularCharacter_eq_one_of_zpow_mem_compact {Q : Type*} [Group Q]
-    [TopologicalSpace Q] [IsTopologicalGroup Q] [LocallyCompactSpace Q] [T2Space Q] {q : Q}
-    {C : Set Q} (hC : IsCompact C) (hq : ∀ k : ℤ, q ^ k ∈ C) :
-    Measure.modularCharacter q = 1 :=
-  TauCeti.modularCharacter_eq_one_of_mem_of_isCompact
-    (K := (Subgroup.zpowers q).topologicalClosure)
-    (hC.of_isClosed_subset isClosed_closure
-      (closure_minimal (by rintro _ ⟨k, rfl⟩; exact hq k) hC.isClosed))
-    (Subgroup.le_topologicalClosure _ (Subgroup.mem_zpowers q))
 
 /-- `Δ(h̄) = 1` for `h ∈ H_x(F)` whose powers lie in a compact subset of `H(F)` (`H_x(F)` is
 closed in `H(F)`). -/
@@ -172,19 +167,12 @@ theorem modularCharacter_torusToHxb [CompactSpace (d.TorusQuot (d.torusOf x))]
 
 /-! ### The factor `GSpin(W'_x)`: the involution of `H̄_x̄(F)` given by `w ∈ W'_x` -/
 
-/-- Conjugation by an anisotropic `w` with `P(x) w = w` fixes `x` (`x` commutes with `ι(w)`). -/
-theorem conjιGSpin_eq_self {w : Fin d.m → F} (hw : d.QW w ≠ 0) (hwx : specP d.QW x w = w) :
-    conjιGSpin d.QW hw x = x := by
-  apply Subtype.ext; apply Units.ext
-  rw [coe_conjιGSpin, ← (commute_ι_of_specP_eq x hwx).eq, mul_assoc, mul_smul_comm,
-    CliffordAlgebra.ι_sq_scalar, Algebra.smul_def, ← map_mul, inv_mul_cancel₀ hw, map_one,
-    mul_one]
-
 /-- Conjugation by such a `w` preserves `H_x(F)`. -/
 theorem conjιH_mem_HxSub {w : Fin d.m → F} (hw : d.QW w ≠ 0) (hwx : specP d.QW x w = w)
     {h : ↥d.H} (hh : h ∈ d.HxSub x) : conjιH hw h ∈ d.HxSub x := by
   rw [mem_HxSub_iff] at hh ⊢
-  have e : conjιG hw (d.diag x) = d.diag x := by rw [conjιG_diag, conjιGSpin_eq_self hw hwx]
+  have e : conjιG hw (d.diag x) = d.diag x := by
+    rw [conjιG_diag, conjιGSpin_eq_self_of_specP_eq hw hwx]
   show conjιG hw (h : ↥d.G) * d.diag x = d.diag x * conjιG hw (h : ↥d.G)
   calc conjιG hw (h : ↥d.G) * d.diag x = conjιG hw ((h : ↥d.G) * d.diag x) := by
         rw [map_mul, e]
@@ -226,24 +214,6 @@ theorem modularCharacter_toHxb_of_eq_diag_gspinPair {u w : Fin d.m → F} (hu : 
   apply Subtype.ext
   show conjιHmod hw (QuotientGroup.mk (h : ↥d.H)) = ((QuotientGroup.mk (h : ↥d.H))⁻¹ : d.HmodAGH)
   rw [conjιHmod_mk, e, QuotientGroup.mk_mul, mk_diagToH_scalarGSpin, one_mul, QuotientGroup.mk_inv]
-
-end GGPData
-
-/-- `GSpin.map` of an isometric embedding `f` maps `u w` to `f(u) f(w)`. -/
-theorem GSpin.map_gspinPair {K : Type*} [Field K] [Invertible (2 : K)] {V₁ V₂ : Type*}
-    [AddCommGroup V₁] [Module K V₁] [Module.Finite K V₁] [AddCommGroup V₂] [Module K V₂]
-    {Q₁ : QuadraticForm K V₁} {Q₂ : QuadraticForm K V₂} (f : Q₁ →qᵢ Q₂) (hf : IsNondeg Q₁)
-    {u w : V₁} (hu : Q₁ u ≠ 0) (hw : Q₁ w ≠ 0) :
-    GSpin.map f hf (gspinPair Q₁ hu hw) =
-      gspinPair Q₂ (u := f u) (w := f w) (by rwa [f.map_app]) (by rwa [f.map_app]) := by
-  apply Subtype.ext; apply Units.ext
-  rw [GSpin.coe_map, coe_gspinPair, coe_gspinPair, map_mul, CliffordAlgebra.map_apply_ι,
-    CliffordAlgebra.map_apply_ι]
-
-namespace GGPData
-
-variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
-variable {d : GGPData F} {x : ↥(GSpin d.QW)}
 
 /-- **`Δ = 1` on `ι(diag' GSpin(W'_x))`** in `H̄_x̄(F)`: the homomorphism `a' ↦ Δ(ι(a', a'))` is
 trivial on the scalars and on the products `u w` of anisotropic `u, w ∈ W'_x`
@@ -326,10 +296,9 @@ theorem isMulRightInvariant_haar_HxbSub_of_torus
     (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
     (hT : ∀ t, Measure.modularCharacter (d.torusToHxb x t) = 1) :
     (Measure.haar : Measure ↥(d.HxbSub x)).IsMulRightInvariant :=
-  ⟨fun q => by
+  Measure.isMulRightInvariant_haar_of_modularCharacter_eq_one fun q => by
     obtain ⟨h, rfl⟩ := toHxb_surjective q
-    exact map_mul_right_haar_eq_self_of_modularCharacter_eq_one
-      (modularCharacter_toHxb_eq_one hss hT h)⟩
+    exact modularCharacter_toHxb_eq_one hss hT h
 
 /-- **`H̄_x̄(F)` is unimodular** for `x` semisimple with `T_x(F)/A_{G,H}(F)` compact (axiom-free:
 the image of `diag(T_x(F))` in `H̄_x̄(F)` is then compact, `modularCharacter_torusToHxb`). -/
@@ -357,6 +326,7 @@ def fixHToHx (d : GGPData F) {x : ↥(GSpin d.QW)}
   map_one' := Subtype.ext (Subtype.ext (map_one _))
   map_mul' _ _ := Subtype.ext (Subtype.ext (map_mul _ _ _))
 
+/-- `ι(H'_x(F))` and `diag(T_x(F))` commute in `H_x(F)` (`commute_fixEmbed_pair_incl`). -/
 theorem commute_fixHToHx_torusToHx (d : GGPData F) {x : ↥(GSpin d.QW)}
     (hxn : IsNondeg (d.QW.comp (fixedSub x).subtype))
     (h' : ↥(d.restrictFix x hxn).H) (t : ↥(d.torusOf x)) :
@@ -500,17 +470,6 @@ theorem isMulRightInvariant_haar_HxbSub_of_torusOf
       (Measure.haar : Measure ↥(d.torusOf x)) t
 
 /-! ### Unconditional unimodularity for every semisimple `x` -/
-
-/-- **`Δ_{H̄_x̄}(diag t) = 1` for every semisimple `x` and `t ∈ T_x(F)`** (via
-`renard_isMulRightInvariant_haar_torusOf` and `modularCharacter_torusToHxb_eq`). -/
-theorem modularCharacter_torusToHxb_of_isSS
-    (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
-    (t : ↥(d.torusOf x)) :
-    Measure.modularCharacter (d.torusToHxb x t) = 1 := by
-  have := renard_isMulRightInvariant_haar_torusOf d x hss
-  rw [modularCharacter_torusToHxb_eq hss t]
-  exact Measure.modularCharacter_eq_one_of_isMulRightInvariant
-    (Measure.haar : Measure ↥(d.torusOf x)) t
 
 /-- **`H̄_x̄(F)` is unimodular** for every semisimple `x`
 (via `isMulRightInvariant_haar_HxbSub_of_torusOf` and `renard_isMulRightInvariant_haar_torusOf`). -/

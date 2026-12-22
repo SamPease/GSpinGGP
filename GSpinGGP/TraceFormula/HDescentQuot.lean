@@ -29,7 +29,8 @@ neutral component `H̄_x̄` of `Z_{H̄}(x̄)`.
 The right invariance of the Haar measure of `H̄_x̄(F)` (unimodularity of `H̄_x̄(F)`) is a
 hypothesis of `exists_isWeilMeasure_HxbSub`; for every semisimple `x`, it is proved in
 `TraceFormula/HDescentUnimod.lean` (`isMulRightInvariant_haar_HxbSub`,
-`exists_isWeilMeasure_HxbSub_haar`).
+`exists_isWeilMeasure_HxbSub_haar`) from the cited unimodularity of `T_x(F)`
+(`renard_isMulRightInvariant_haar_torusOf`).
 -/
 
 noncomputable section

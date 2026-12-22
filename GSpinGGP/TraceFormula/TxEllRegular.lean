@@ -232,7 +232,7 @@ theorem commute_of_isLieAbelian_centProd_snd {g' : ↥(d.restrictFix x hx).G}
   have := isLieAbelian_iff_forall_commute.1 hy _ (hmem X₁ h₁ hc₁) _ (hmem X₂ h₂ hc₂)
   have h2 := congrArg Prod.snd this
   simp only [Prod.snd_mul, ← map_mul] at h2
-  exact map_injective_of_injective j (isometry_injective j d.nondeg) h2
+  exact map_injective_of_injective j (injective_of_isNondeg j d.nondeg) h2
 
 /-- **The centralizer of `t₂` in `T_x(F)` is compact modulo the scalars** if
 `y = centProd (g', t₁, t₂)` is elliptic regular and `V` is not a hyperbolic plane:

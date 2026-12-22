@@ -62,11 +62,12 @@ over special presentations, and these are the checks that `IsSpecial` is not too
   it is integrability of `x ↦ K^A(x, x)` for `Measure.haar` on `G(F)/A_G(F)`, which is equivalent
   to integrability for `measGmodAG` (a positive multiple, `integrable_kernelA_diag_scusp`).  No
   measure appears in both with different normalizations; joint model above.
-* `luo_lie_geomExpansion_SO`, `germLie_unique_SO`, `waldspurger2010_thm_7_9` are statements on the
-  Lie algebra of `SO(W) × SO(V)` (a `LuoDatum`), with all measures as parameters; none mentions
-  `thetaFBP`, `IsBPThetaF`, `jA`, `measGmodAG` or `GoodK`.  The convention `dg/d_c a` reaches the
-  Lie side only through the theorem-level transport `muG` (`TraceFormula/LuoTransfer.lean`), not
-  through an axiom, so the new axioms and these share no object.
+* `luo_lie_geomExpansion_SO` (a theorem), `germLie_unique_SO`, `waldspurger2010_thm_7_9` are
+  statements on the Lie algebra of `SO(W) × SO(V)` (a `LuoDatum`), with all measures as
+  parameters; none mentions `thetaFBP`, `IsBPThetaF`, `jA`, `measGmodAG` or `GoodK`.  The
+  convention `dg/d_c a` reaches the Lie side only through the theorem-level transport `muG`
+  (`TraceFormula/LuoTransfer.lean`), not through an axiom, so the new axioms and these share no
+  object.
 * `weyl_integration_exists`: different statement on the same `gammaIntegral`; the toy instances of
   both hold for the same family `haarFamily` (`toyD_weyl_integration_exists_check`,
   `toyD_bp_thm_5_5_1_iv_check`).

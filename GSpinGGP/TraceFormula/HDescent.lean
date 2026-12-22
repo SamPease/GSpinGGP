@@ -32,7 +32,8 @@ For the product domains `Ω_x = centProdSet Ω' Ω''`, `Ω` is invariant under r
 (`mul_mem_descentDomainH_centProdSet`).  The unimodularity of `H̄_x̄(F)` and the existence of the
 quotient measure on `H̄_x̄(F)\H̄(F)` for every semisimple `x` are proved in
 `TraceFormula/HDescentUnimod.lean` (`isMulRightInvariant_haar_HxbSub`,
-`exists_isWeilMeasure_HxbSub_haar`).
+`exists_isWeilMeasure_HxbSub_haar`) from the cited unimodularity of `T_x(F)`
+(`renard_isMulRightInvariant_haar_torusOf`).
 -/
 
 noncomputable section

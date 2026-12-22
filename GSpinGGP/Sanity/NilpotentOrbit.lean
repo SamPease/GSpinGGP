@@ -3027,7 +3027,7 @@ theorem jHat_regOrbit_split (ψ : NontrivialAddChar F) {x : F} (hx : x ≠ 0) :
   rw [show (x • H : M2 F) = (X : M2 F) from rfl, jHat_regOrbit_eq_jReg ψ X hdet_ne]
   simp only [jReg, hdet, neg_neg, sqDensity]
   have hcond : IsSquare (x ^ 2) ∧ x ^ 2 ≠ 0 := ⟨⟨x, sq x⟩, pow_ne_zero 2 hx⟩
-  rw [if_pos hcond, absF_pow, Real.sqrt_sq (absF_nonneg x), ← absF_mul]
+  rw [ite_eq_left hcond, absF_pow, Real.sqrt_sq (absF_nonneg x), ← absF_mul]
 
 /-- **`ĵ(O_reg, ·)` vanishes on regular elliptic elements**: `μ_{O_reg}` is the
 measure on the whole regular nilpotent cone, parabolically induced from `0` on the Borel, so its
@@ -3056,7 +3056,7 @@ theorem jHat_regOrbit_elliptic (ψ : NontrivialAddChar F) {ε x : F}
       linear_combination this
     rw [this]; field_simp [hx]
   have hnot : ¬ (IsSquare (ε * x ^ 2) ∧ ε * x ^ 2 ≠ 0) := fun h => hnsq h.1
-  rw [if_neg hnot]
+  rw [ite_eq_right hnot]
   rfl
 
 /-- **`ĵ(O_reg, ·)` is not identically zero near `0`** (so `rodier_germ_one` is not

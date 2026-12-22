@@ -64,18 +64,6 @@ section Converse
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 
-/-- A nilpotent difference `y − s` of commuting semisimple elements is `0`. -/
-theorem eq_zero_of_isNilpotent_of_eq_sub {B : Type*} [Ring B] [Algebra F B] [FiniteDimensional F B]
-    {y s n : B} (hy : IsSS F y) (hs : IsSS F s) (hc : Commute y s) (hn : IsNilpotent n)
-    (h : n = y - s) : n = 0 := by
-  have hcomm : Commute (Algebra.lmul F B y) (Algebra.lmul F B s) := hc.map (Algebra.lmul F B)
-  have hsem : (Algebra.lmul F B n).IsSemisimple := by
-    rw [h, map_sub]
-    exact Module.End.IsSemisimple.sub_of_commute hcomm hy hs
-  have hnl : IsNilpotent (Algebra.lmul F B n) := hn.map (Algebra.lmul F B)
-  have h0 := Module.End.eq_zero_of_isNilpotent_isSemisimple hnl hsem
-  exact Algebra.lmul_injective (R := F) (h0.trans (map_zero _).symm)
-
 /-- In a product of finite-dimensional algebras, an element with semisimple components is
 semisimple: left multiplication by `Y` is the product of the left multiplications by its
 components (`Module.End.IsSemisimple.prodMap`). -/

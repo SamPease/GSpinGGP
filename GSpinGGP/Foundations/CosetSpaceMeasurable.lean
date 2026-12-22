@@ -20,8 +20,11 @@ by `Quotient.out` and need not be measurable itself.
 
 ## Main statements
 
-* `CosetSpace.measurable_iff_comp_mk`;
+* `CosetSpace.measurable_iff_comp_mk`, `measurable_iff_comp_prodMap_of_surjective`;
 * `CosetSpace.measurable_comp_out`, `CosetSpace.stronglyMeasurable_comp_out`;
+* `Prod.instMeasurableMul`: product instance of `MeasurableMul` (and `MeasurableAdd`);
+* `Topology.IsClosedEmbedding.prodMk_of_continuous`: `x ↦ (f x, g x)` is a closed embedding when `f`
+  is continuous into a Hausdorff space and `g` is a closed embedding;
 * `isClosedEmbedding_prod_subtype`: the graph `{(ρ s, s)}` of a continuous homomorphism
   `ρ : S → A` on a closed subgroup `S ≤ B` is closed in `A × B`, and `ρ.prod S.subtype` is a closed
   embedding.
@@ -66,18 +69,50 @@ theorem stronglyMeasurable_comp_out {E : Type*} [TopologicalSpace E]
 
 end CosetSpace
 
-end GSpinGGP
+/-- If `f : X → Y` is continuous with `Y` Hausdorff and `g : X → Z` is a closed embedding, then
+`x ↦ (f x, g x)` is a closed embedding. -/
+theorem _root_.Topology.IsClosedEmbedding.prodMk_of_continuous {X Y Z : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z] [T2Space Y] {f : X → Y}
+    {g : X → Z} (hg : IsClosedEmbedding g) (hf : Continuous f) :
+    IsClosedEmbedding fun x => (f x, g x) := by
+  have hgraph : IsClosedEmbedding fun x => (x, f x) :=
+    ⟨isEmbedding_graph hf, by
+      convert hf.isClosed_graph using 1
+      ext ⟨x, y⟩
+      simp [Function.graph, eq_comm]⟩
+  exact ((IsClosedEmbedding.id.prodMap hg).comp
+    ((Homeomorph.prodComm X Y).isClosedEmbedding.comp hgraph) :)
 
 /-- The graph `{(ρ s, s)}` of a continuous homomorphism `ρ : S → A` on a closed subgroup `S ≤ B`
 is closed in `A × B`: `ρ.prod S.subtype` is a closed embedding. -/
 theorem isClosedEmbedding_prod_subtype {A B : Type*} [Group A] [Group B] [TopologicalSpace A]
     [TopologicalSpace B] [T2Space A] {S : Subgroup B} (hS : IsClosed (S : Set B))
-    {ρ : ↥S →* A} (hρ : Continuous ρ) : IsClosedEmbedding (ρ.prod S.subtype) := by
-  have hgraph : IsClosedEmbedding fun s : ↥S => (s, ρ s) :=
-    ⟨isEmbedding_graph hρ, by
-      convert hρ.isClosed_graph using 1
-      ext ⟨s, a⟩
-      simp [Function.graph, eq_comm]⟩
-  have hmap : IsClosedEmbedding (Prod.map id S.subtype : A × ↥S → A × B) :=
-    IsClosedEmbedding.id.prodMap hS.isClosedEmbedding_subtypeVal
-  exact (hmap.comp ((Homeomorph.prodComm ↥S A).isClosedEmbedding.comp hgraph) :)
+    {ρ : ↥S →* A} (hρ : Continuous ρ) : IsClosedEmbedding (ρ.prod S.subtype) :=
+  hS.isClosedEmbedding_subtypeVal.prodMk_of_continuous hρ
+
+/-- A map out of a product `Y₁ × Y₂` is measurable iff its composite with a product of measurable
+surjections from locally compact, Hausdorff, second countable spaces is measurable (Souslin). -/
+theorem measurable_iff_comp_prodMap_of_surjective {X₁ X₂ Y₁ Y₂ β : Type*}
+    [TopologicalSpace X₁] [LocallyCompactSpace X₁] [T2Space X₁] [SecondCountableTopology X₁]
+    [MeasurableSpace X₁] [BorelSpace X₁]
+    [TopologicalSpace X₂] [LocallyCompactSpace X₂] [T2Space X₂] [SecondCountableTopology X₂]
+    [MeasurableSpace X₂] [BorelSpace X₂]
+    [MeasurableSpace Y₁] [MeasurableSpace Y₂] [MeasurableSpace.CountablySeparated (Y₁ × Y₂)]
+    [MeasurableSpace β] {f : X₁ → Y₁} {g : X₂ → Y₂}
+    (hf : Measurable f) (hfs : Function.Surjective f)
+    (hg : Measurable g) (hgs : Function.Surjective g) {h : Y₁ × Y₂ → β} :
+    Measurable h ↔ Measurable (h ∘ Prod.map f g) := by
+  have := TauCeti.polishSpace_of_weaklyLocallyCompactSpace (X₁ × X₂)
+  exact (Measurable.measurable_comp_iff_of_surjective (hf.prodMap hg) (hfs.prodMap hgs)).symm
+
+@[to_additive]
+instance _root_.Prod.instMeasurableMul {A B : Type*} [Mul A] [MeasurableSpace A] [MeasurableMul A]
+    [Mul B] [MeasurableSpace B] [MeasurableMul B] : MeasurableMul (A × B) where
+  measurable_const_mul c :=
+    ((measurable_const_mul c.1).comp measurable_fst).prodMk
+      ((measurable_const_mul c.2).comp measurable_snd)
+  measurable_mul_const c :=
+    ((measurable_mul_const c.1).comp measurable_fst).prodMk
+      ((measurable_mul_const c.2).comp measurable_snd)
+
+end GSpinGGP
