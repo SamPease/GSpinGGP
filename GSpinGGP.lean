@@ -107,7 +107,7 @@ import GSpinGGP.Foundations.LocalAnalysis
 import GSpinGGP.Foundations.PAdicQuadraticForms
 import GSpinGGP.Foundations.PAdicSquareClass
 import GSpinGGP.Literature.Measure
-import GSpinGGP.Literature.Fourier
+import GSpinGGP.Foundations.SelfDualExists
 import GSpinGGP.Literature.HarishChandra
 import GSpinGGP.Literature.SmoothRepresentations
 import GSpinGGP.Literature.SmoothRepresentationsLevi

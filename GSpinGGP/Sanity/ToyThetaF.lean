@@ -82,7 +82,7 @@ theorem toyD_thetaF {f : ↥(𝕋).G → ℂ} (_hf : f ∈ ScuspTestFn (𝕋) χ
 This checks that `J`, `θ_f` and `m_geom` are normalized consistently *at the zero orbit*:
 `dx` on the point `H\G/A_G` and `dg / d_c a` on `G/A_G` both have mass `c`, the probability measure
 on `T/A_{G,H}` is the point mass, and `ĵ(0,·) = 1`.  It does not test nonzero orbits.
-Uses the literature axiom `exists_isSelfDual` (via `exists_isSelfDual_toyLie`). -/
+The self-dual measure behind `ĵ(0,·)` exists by `exists_isSelfDual_toyLie`. -/
 theorem toyD_geomAt (ψ : NontrivialAddChar F) : GeomAt ψ (𝕋) χ := by
   intro f hf
   rw [toyD_distribJ χ ψ hf.2.1, toyD_thetaF_eq f]

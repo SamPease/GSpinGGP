@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.GGP.Triple
 import GSpinGGP.TraceFormula.Spine
-import GSpinGGP.Literature.Fourier
+import GSpinGGP.Foundations.SelfDualExists
 import GSpinGGP.TraceFormula.SelfDual
 
 /-!
@@ -63,8 +63,7 @@ value `0`.
 Upstream `sorry`s reached: `toyWhittaker` and the packet family depend on `sorryAx` only through
 upstream files (e.g. `flagUnip`, via `isNilpotent_mul_sub_one_of_flagUnipSO`),
 not through anything in this file.  This file has no `sorry`: `exists_isSelfDual_toyLie`
-(Fourier inversion on `F²`), formerly the only unproved input of `toy_geomAt`, now follows from the
-literature axiom `exists_isSelfDual` (Tate's thesis; `Literature/Fourier`).
+(Fourier inversion on `F²`) follows from `exists_isSelfDual` (`Foundations/SelfDualExists`).
 -/
 
 noncomputable section
@@ -1591,8 +1590,7 @@ trace of left multiplication on `C(0) × C(V) = F × C(V)`, `dim C(V) = 2`), a n
 so this is Fourier inversion on `F²` for Schwartz–Bruhat functions with the Haar measure
 self-dual for `ψ ∘ b` (Tate's thesis; Weil, *Basic Number Theory* VII §2).
 
-Proved from the literature axiom `exists_isSelfDual` (`Literature/Fourier`; standard harmonic
-analysis on a `p`-adic vector space, not in Mathlib) and the nondegeneracy of `b` on `𝔤`
+Proved from `exists_isSelfDual` (`Foundations/SelfDualExists`) and the nondegeneracy of `b` on `𝔤`
 (`restrictForm_lie_nondegenerate`). Without a self-dual measure `selfDualHaar = 0`, `ĵ(0,·)`
 would not be determined by `IsJHat`, and the germ at the zero orbit would not be pinned down. -/
 theorem exists_isSelfDual_toyLie (ψ : NontrivialAddChar F) :

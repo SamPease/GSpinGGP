@@ -22,8 +22,7 @@ import GSpinGGP.TraceFormula.SOLieCThetaTensor
   (`locallyIntegrable_geomIntegrand_f_zero`, `locallyIntegrable_geomIntegrand_theta_junk`,
   `locallyIntegrable_geomIntegrand_theta_zero`; they
   use the axioms `germLie_unique_SO` (through `germLie_unique_SOV_of_not_isHypPlane` and
-  `germLie_unique_SOW_of_not_isHypPlane`), `exists_isSelfDual` and
-  `hc_exists_isOrbitMeasure_isJHat`, not `waldspurger2010_7_9_locallyIntegrable`). For `f = 0`, `τ`
+  `germLie_unique_SOW_of_not_isHypPlane`) and `hc_exists_isOrbitMeasure_isJHat`, not `waldspurger2010_7_9_locallyIntegrable`). For `f = 0`, `τ`
   vanishes on `so(V)_reg(F)` (`eq_zero_of_isThetaFW1_zero`), so it has the zero local expansion at
   every semisimple point (`hasGermExpansionLie_soV_zero`), and the chosen germ is `0` by
   uniqueness.  The hypotheses are satisfiable (`isVeryCuspidal_zero`, `isThetaFW1_zero`,

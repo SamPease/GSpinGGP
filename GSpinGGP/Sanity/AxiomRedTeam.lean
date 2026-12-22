@@ -46,8 +46,7 @@ failing.  The files imported here test each axiom of `GSpinGGP/Literature/` in o
 Most instances live on the toy datum `toyD` (`W = 0`, `V` a line, `G ≅ F^× × F^×`; see
 `Sanity/Witnesses.lean`), so nonabelian groups, nonzero nilpotent orbits, proper parabolics and
 nontrivial tori are **not** exercised.  No check depends on `sorry`.  A (V) check does not use
-the axiom it tests; the computations of germs at `toyD` use `exists_isSelfDual` (the measure in
-`ĵ(0, ·)`).  `local_ggp` does not import this file.
+the axiom it tests.  `local_ggp` does not import this file.
 
 * `hc_regular_open_dense_conull`: V at `toyD` (`toyD_hc_regular_check`, `D^G ≡ 1`). Not covered:
   `G_reg ≠ G`.
@@ -175,8 +174,8 @@ the axiom it tests; the computations of germs at `toyD` use `exists_isSelfDual` 
   `Ξ`, non-trivial `δ_P`, and non-compact `Ū` in the conclusions.
 * `kottwitz_nilpotent_sq_smul`: V for `N = 0` and on `toyData` (`kottwitz_sq_smul_toy`). Not
   covered: `N ≠ 0`.
-* `exists_isSelfDual`: hypothesis needed (`not_isSelfDual_zero`); P on the zero space. Not covered:
-  `dim V > 0`.
+* `exists_isSelfDual`, now a theorem (`Foundations/SelfDualExists.lean`): hypothesis needed
+  (`not_isSelfDual_zero`); its measure on the zero space is `δ_0`.
 * `weil_quotient_radon`: P for `S = Γ` (`weil_id_eq`), scaling (`weil_id_two`). Not covered: proper
   subgroups.
 * `integral_eq_mul_integral_compact_integral`: V for `P = G`, `K = 1` (`integral_formula_top_bot`).
@@ -204,7 +203,7 @@ the axiom it tests; the computations of germs at `toyD` use `exists_isSelfDual` 
   on the split torus (`lieScale_jHat_regOrbit_split`). Not covered: a nonabelian `GGPData`,
   nontrivial non-regular nilpotent orbits.
 * `bp_prop_4_1_1_i_jHat` (`AxiomRedTeam/BPJHatQuasiCharacter.lean`): V for `zeroOrbit` on every
-  datum (`isLieQuasiCharacter_jHat_zeroOrbit_check`, using only `exists_isSelfDual`), and at
+  datum (`isLieQuasiCharacter_jHat_zeroOrbit_check`), and at
   `toyD` for every nilpotent orbit (`toyD_bp_prop_4_1_1_i_jHat_check`, `toyD_jHatQC_check`);
   junk values when no `IsJHat` exists (`isLieQuasiCharacter_jHat_of_not_exists`); V on the
   nonabelian `𝔰𝔩₂` model for the nonzero regular nilpotent orbit `regOrbit`
@@ -266,7 +265,7 @@ the axiom it tests; the computations of germs at `toyD` use `exists_isSelfDual` 
   `Sanity/ToyThetaF.lean`: at `toyD` a special presentation exists without them
   (`toyD_thetaPres_isSome`), and `thetaF = c f` for every `f` directly from the formula
   (`toyD_thetaF_eq`, `toyD_thetaF_eq_thetaFBP`), with no axiom about `θ_f`; the toy geometric
-  expansion (`toy_geomAt`) then uses only `exists_isSelfDual` and `weil_quotient_radon`.
+  expansion (`toy_geomAt`) then uses only the axiom `weil_quotient_radon`.
 * `tits_iwasawa_specialStab` (`AxiomRedTeam/SpecialKIwasawa.lean`): V for `M = G` on any datum
   (`tits_iwasawa_specialStab_check_of_M_eq_top`), at `toyD` with the hypotheses met
   (`toyD_tits_iwasawa_specialStab_check`), and at `gl2Data` for the diagonal torus `M` and every

@@ -2,7 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import GSpinGGP.Literature.Fourier
+import GSpinGGP.Foundations.SelfDualExists
 import GSpinGGP.Literature.Measure
 import GSpinGGP.Literature.Parabolic
 import GSpinGGP.Literature.TraceFormula
@@ -12,7 +12,7 @@ import GSpinGGP.Sanity.Witnesses
 /-!
 # Checks of the measure-theoretic axioms
 
-* `exists_isSelfDual`: its nondegeneracy hypothesis is needed: for `B = 0` on `V = F` no measure
+* `exists_isSelfDual` (a theorem, `Foundations/SelfDualExists`): its nondegeneracy hypothesis is needed: for `B = 0` on `V = F` no measure
   is self-dual (`not_isSelfDual_zero`); on the zero space the measure it provides is `δ_0`.
 * `weil_quotient_radon`: for `S = Γ`, `ι = id`, `μ = ν`, the point mass at the unique coset is a
   Weil measure (`isWeilMeasure_id_dirac`, no axiom), and the axiom's measure equals it

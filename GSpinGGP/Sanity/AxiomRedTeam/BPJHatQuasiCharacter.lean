@@ -13,7 +13,7 @@ import GSpinGGP.TraceFormula.LieJHatQC
   `d : GGPData F` (abelian or not), `ĵ(0, ·) = 1` on `regularSetLie d.lie` (and on every
   `lieCentralizer d.lie X` for semisimple `X`), so `IsLieQuasiCharacter d.G d.lie d.bilin ψ
   (jHat ... (zeroOrbit ...))` holds without `bp_prop_4_1_1_i_jHat` or
-  `hc_exists_isOrbitMeasure_isJHat` (using only `exists_isSelfDual`).
+  `hc_exists_isOrbitMeasure_isJHat`.
 * **V at `toyD`, every orbit** (`toyD_bp_prop_4_1_1_i_jHat_check`, `toyD_jHatQC_check`): on the
   split torus `toyD` (`W = 0`, `V` a line), every nilpotent orbit is `zeroOrbit`, so both the
   axiom's conclusion on `d.lie` and `d.JHatQC ψ` on `d.lieZero` hold without
@@ -70,8 +70,7 @@ theorem jHat_zeroOrbit_eq_one_of_isRegularSS {A : Type*} [Ring A] [Algebra F A]
   jHat_zeroOrbit_eq_one_of_isRegularSS_of_isOpen G 𝔤 b ψ hnd hopen hX hXr
 
 /-- **(V) The conclusion of `bp_prop_4_1_1_i_jHat` for `zeroOrbit` on every datum `d`**, proved
-without `bp_prop_4_1_1_i_jHat` or `hc_exists_isOrbitMeasure_isJHat` (uses only `exists_isSelfDual`
-via `isSelfDual_selfDualHaar_of_nondegenerate`). -/
+without `bp_prop_4_1_1_i_jHat` or `hc_exists_isOrbitMeasure_isJHat`. -/
 theorem isLieQuasiCharacter_jHat_zeroOrbit_check (d : GGPData F) (ψ : NontrivialAddChar F) :
     IsLieQuasiCharacter d.G d.lie d.bilin ψ
       (fun Y => jHat d.G d.lie d.bilin ψ (zeroOrbit d.G d.lie) (Y : d.ambient)) := by

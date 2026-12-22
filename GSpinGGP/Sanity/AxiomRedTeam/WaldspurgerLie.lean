@@ -912,7 +912,7 @@ theorem aniso2_restrictForm_nondeg (hV : IsNondeg L.QV) :
   exact (LinearMap.IsSymm.isRefl ⟨hsymm⟩).nondegenerate_iff_separatingLeft.mpr hL
 
 /-- The hypothesis `hsdV` of `exists_thetaF_conclusion_aniso2` holds for `V` nondegenerate
-(from the literature axiom `exists_isSelfDual`). -/
+(from `exists_isSelfDual`). -/
 theorem aniso2_exists_isSelfDual (hV : IsNondeg L.QV) :
     ∃ μ, IsSelfDual μ (restrictForm L.soV L.bV) ψ := by
   have := t2Space_of_moduleTopology F L.EndV
@@ -925,8 +925,7 @@ the axiom** (`dim W = 1`, `r = 0`), for every measure `μG` and test function `f
 satisfies `IsThetaFW1`.  Here `g⁻¹Xg = X` (`aniso2_conj`), so the pairing is `μ_G(G) ∫ f f'`; the
 expansion at `X` is `c = τ(X)` on the zero orbit (`f` is locally constant and `ĵ(0, ·) = 1`, every
 element of `so(V)` being regular semisimple).  The existence of a self-dual measure on `so(V)` is a
-hypothesis (`aniso2_exists_isSelfDual` derives it from a literature axiom), so that no axiom is
-used.  The statement covers the anisotropic plane, the case of the axiom with `so(V) ≠ 0` and
+hypothesis (`aniso2_exists_isSelfDual` proves it), and no literature axiom is used.  The statement covers the anisotropic plane, the case of the axiom with `so(V) ≠ 0` and
 `dim V = 2`; it does not need `¬ IsHypPlane L.QV` (for a hyperbolic plane and Haar `μG`,
 `μ_G(G)` is infinite, `μG.real Set.univ = 0`, and the witness is `0`). -/
 theorem exists_thetaF_conclusion_aniso2 (hm : L.m = 1) (hr : L.r = 0)

@@ -7,7 +7,7 @@ import GSpinGGP.TraceFormula.Geometric
 import GSpinGGP.TraceFormula.LieAlgebra
 import GSpinGGP.TraceFormula.LuoClass
 import GSpinGGP.TraceFormula.LuoExpansion
-import GSpinGGP.Literature.Fourier
+import GSpinGGP.Foundations.SelfDualExists
 import GSpinGGP.TraceFormula.SelfDual
 import GSpinGGP.TraceFormula.LieHypW
 import GSpinGGP.TraceFormula.LieHypWDescent

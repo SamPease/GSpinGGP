@@ -64,7 +64,7 @@ As of December 2026:
   groups (see below), plus some smaller lemmas. A `sorry` is a step this project still owes.
 - Results from the literature are assumed as `axiom`s in `GSpinGGP/Literature/`, each with a
   docstring citing its source; they are where the formalization stops, and are not meant to be
-  proved here. `local_ggp` uses 37 of the 48. All of them enter through its non-archimedean case
+  proved here. `local_ggp` uses 36 of the 47. All of them enter through its non-archimedean case
   `local_ggp_of_isUltrametricDist`. The other eleven are `exists_iwasawaPair_xi_sq_integrable`
   (Waldspurger 2003, Lemme II.1.5), `exists_iwasawaPair_xi_le_sqrt_rho` (Beuzart-Plessis, Prop
   1.5.1(ii); Waldspurger 2003, Lemme II.4.4) and `exists_iwasawaPair_integral_oppU_xi_le`
@@ -111,7 +111,7 @@ As of December 2026:
   stated without proof in their sources).
   A *derived* axiom is a short, explicit combination of such statements, or a printed statement
   whose hypotheses are checked for our object in the docstring only; the docstring quotes the
-  ingredients and gives the steps. 32 of the 48 are derived (`scripts/derived-axioms.txt`).
+  ingredients and gives the steps. 32 of the 47 are derived (`scripts/derived-axioms.txt`).
   They are the three on Galois cohomology (applied to groups of `F̄`-points whose description as algebraic
   groups, and for Kottwitz's lemma as a fundamental maximal torus, is argued in the docstring);
   `jantzen_finrank_soCentMat_ge` (four statements of Jantzen combined);
@@ -290,6 +290,9 @@ As of December 2026:
 - Schur's lemma for irreducible unitary representations (Dixmier 13.1.4: the commutant is the
   scalars) is proved (`Foundations/UnitarySchur.lean`) from Tau Ceti's spectral theorem for
   bounded normal operators.
+- The existence of self-dual Haar measures on finite-dimensional `p`-adic vector spaces
+  (`exists_isSelfDual`, `Foundations/SelfDualExists.lean`) is proved from Tau Ceti's Fourier
+  inversion for the self-dual measure of a pairing.
 
 To see exactly what the main theorem rests on:
 
