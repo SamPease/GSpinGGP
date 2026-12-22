@@ -89,53 +89,131 @@ def aMEquivOfHM (hM : L'.M = L.M) (Φ : L.aM →ₗ[ℝ] L'.aM)
 
 variable (ψ : L.aM ≃ₗ[ℝ] L'.aM)
 
-/-- **`a_G` is carried by `ψ`** (it is spanned by `H_M(A_G(F))`). -/
-theorem aG_eq_map (hM : L'.M = L.M)
-    (hψ : ∀ (m : ↥L.M) (m' : ↥L'.M), (m' : ↥d.G) = m → L'.HM m' = ψ (L.HM m)) :
+/-- **`a_G` is carried by `ψ`** along a group automorphism `α : G ≃* G` preserving `M` and `A_G`. -/
+theorem aG_eq_map_of_mulEquiv (α : ↥d.G ≃* ↥d.G)
+    (hM : ∀ g : ↥d.G, α g ∈ L'.M ↔ g ∈ L.M) (hAG : ∀ g : ↥d.G, α g ∈ d.AG ↔ g ∈ d.AG)
+    (hψ : ∀ (m : ↥L.M) (m' : ↥L'.M), (m' : ↥d.G) = α m → L'.HM m' = ψ (L.HM m)) :
     L'.aG = L.aG.map (ψ : L.aM →ₗ[ℝ] L'.aM) := by
   rw [ReducedLeviDatum.aG, ReducedLeviDatum.aG, Submodule.map_span]
   congr 1
   ext v
   constructor
   · rintro ⟨⟨m', hm'⟩, rfl⟩
-    exact ⟨_, ⟨⟨⟨m', hM.le m'.2⟩, hm'⟩, rfl⟩, (hψ _ m' rfl).symm⟩
+    let m : ↥L.M := ⟨α.symm m', (hM _).1 (by rw [α.apply_symm_apply]; exact m'.2)⟩
+    have hm : (m : ↥d.G) ∈ d.AG := (hAG _).1 (by rw [α.apply_symm_apply]; exact hm')
+    exact ⟨_, ⟨⟨m, hm⟩, rfl⟩, (hψ m m' (α.apply_symm_apply _).symm).symm⟩
   · rintro ⟨_, ⟨⟨m, hm⟩, rfl⟩, rfl⟩
-    exact ⟨⟨⟨m, hM.ge m.2⟩, hm⟩, hψ m _ rfl⟩
+    exact ⟨⟨⟨α m, (hM _).2 m.2⟩, (hAG _).2 hm⟩, hψ m _ rfl⟩
+
+/-- **`a_G` is carried by `ψ`** (it is spanned by `H_M(A_G(F))`). -/
+theorem aG_eq_map (hM : L'.M = L.M)
+    (hψ : ∀ (m : ↥L.M) (m' : ↥L'.M), (m' : ↥d.G) = m → L'.HM m' = ψ (L.HM m)) :
+    L'.aG = L.aG.map (ψ : L.aM →ₗ[ℝ] L'.aM) :=
+  aG_eq_map_of_mulEquiv ψ (MulEquiv.refl _) (fun g => by rw [hM]; rfl) (fun _ => Iff.rfl) hψ
+
+/-- `ψ` on `a_M^G = a_M / a_G` along a group automorphism `α : G ≃* G`. -/
+def aMGEquiv_of_mulEquiv (α : ↥d.G ≃* ↥d.G)
+    (hM : ∀ g : ↥d.G, α g ∈ L'.M ↔ g ∈ L.M) (hAG : ∀ g : ↥d.G, α g ∈ d.AG ↔ g ∈ d.AG)
+    (hψ : ∀ (m : ↥L.M) (m' : ↥L'.M), (m' : ↥d.G) = α m → L'.HM m' = ψ (L.HM m)) :
+    L.aMG ≃L[ℝ] L'.aMG :=
+  (Submodule.Quotient.equiv L.aG L'.aG ψ
+    (aG_eq_map_of_mulEquiv ψ α hM hAG hψ).symm).toContinuousLinearEquiv
 
 /-- `ψ` on `a_M^G = a_M / a_G`. -/
 def aMGEquiv (hM : L'.M = L.M)
     (hψ : ∀ (m : ↥L.M) (m' : ↥L'.M), (m' : ↥d.G) = m → L'.HM m' = ψ (L.HM m)) :
     L.aMG ≃L[ℝ] L'.aMG :=
-  (Submodule.Quotient.equiv L.aG L'.aG ψ (aG_eq_map ψ hM hψ).symm).toContinuousLinearEquiv
+  aMGEquiv_of_mulEquiv ψ (MulEquiv.refl _) (fun g => by rw [hM]; rfl) (fun _ => Iff.rfl) hψ
+
+theorem aMGEquiv_of_mulEquiv_mkQ (α : ↥d.G ≃* ↥d.G)
+    (hM : ∀ g : ↥d.G, α g ∈ L'.M ↔ g ∈ L.M) (hAG : ∀ g : ↥d.G, α g ∈ d.AG ↔ g ∈ d.AG)
+    (hψ : ∀ (m : ↥L.M) (m' : ↥L'.M), (m' : ↥d.G) = α m → L'.HM m' = ψ (L.HM m)) (H : L.aM) :
+    aMGEquiv_of_mulEquiv ψ α hM hAG hψ (L.aG.mkQ H) = L'.aG.mkQ (ψ H) := rfl
 
 theorem aMGEquiv_mkQ (hM : L'.M = L.M)
     (hψ : ∀ (m : ↥L.M) (m' : ↥L'.M), (m' : ↥d.G) = m → L'.HM m' = ψ (L.HM m)) (H : L.aM) :
     aMGEquiv ψ hM hψ (L.aG.mkQ H) = L'.aG.mkQ (ψ H) := rfl
+
+theorem finrank_aMG_eq_of_mulEquiv (α : ↥d.G ≃* ↥d.G)
+    (hM : ∀ g : ↥d.G, α g ∈ L'.M ↔ g ∈ L.M) (hAG : ∀ g : ↥d.G, α g ∈ d.AG ↔ g ∈ d.AG)
+    (hψ : ∀ (m : ↥L.M) (m' : ↥L'.M), (m' : ↥d.G) = α m → L'.HM m' = ψ (L.HM m)) :
+    finrank ℝ L'.aMG = finrank ℝ L.aMG :=
+  (aMGEquiv_of_mulEquiv ψ α hM hAG hψ).toLinearEquiv.finrank_eq.symm
 
 theorem finrank_aMG_eq (hM : L'.M = L.M)
     (hψ : ∀ (m : ↥L.M) (m' : ↥L'.M), (m' : ↥d.G) = m → L'.HM m' = ψ (L.HM m)) :
     finrank ℝ L'.aMG = finrank ℝ L.aMG :=
   (aMGEquiv ψ hM hψ).toLinearEquiv.finrank_eq.symm
 
+theorem mkQ_HM_eq_of_mulEquiv (α : ↥d.G ≃* ↥d.G)
+    (hM : ∀ g : ↥d.G, α g ∈ L'.M ↔ g ∈ L.M) (hAG : ∀ g : ↥d.G, α g ∈ d.AG ↔ g ∈ d.AG)
+    (hψ : ∀ (m : ↥L.M) (m' : ↥L'.M), (m' : ↥d.G) = α m → L'.HM m' = ψ (L.HM m))
+    (m : ↥L.M) (m' : ↥L'.M) (hmm : (m' : ↥d.G) = α m) :
+    L'.aG.mkQ (L'.HM m') = aMGEquiv_of_mulEquiv ψ α hM hAG hψ (L.aG.mkQ (L.HM m)) := by
+  rw [aMGEquiv_of_mulEquiv_mkQ, hψ m m' hmm]
+
 theorem mkQ_HM_eq (hM : L'.M = L.M)
     (hψ : ∀ (m : ↥L.M) (m' : ↥L'.M), (m' : ↥d.G) = m → L'.HM m' = ψ (L.HM m))
     (m : ↥L.M) (m' : ↥L'.M) (hmm : (m' : ↥d.G) = m) :
-    L'.aG.mkQ (L'.HM m') = aMGEquiv ψ hM hψ (L.aG.mkQ (L.HM m)) := by
-  rw [aMGEquiv_mkQ, hψ m m' hmm]
+    L'.aG.mkQ (L'.HM m') = aMGEquiv ψ hM hψ (L.aG.mkQ (L.HM m)) :=
+  mkQ_HM_eq_of_mulEquiv ψ (MulEquiv.refl _) (fun g => by rw [hM]; rfl) (fun _ => Iff.rfl) hψ m m'
+    hmm
 
-/-- **The lattice `proj_M^G(H_M(A_M(F)))` is carried by `ψ`.** -/
-theorem latticeMG_eq_map (hM : L'.M = L.M) (hA : L'.AMF = L.AMF)
-    (hψ : ∀ (m : ↥L.M) (m' : ↥L'.M), (m' : ↥d.G) = m → L'.HM m' = ψ (L.HM m)) :
-    L'.latticeMG = L.latticeMG.map (aMGEquiv ψ hM hψ : L.aMG →+ L'.aMG) := by
+/-- **The lattice `proj_M^G(H_M(A_M(F)))` is carried by `ψ`** along `α`. -/
+theorem latticeMG_eq_map_of_mulEquiv (α : ↥d.G ≃* ↥d.G)
+    (hM : ∀ g : ↥d.G, α g ∈ L'.M ↔ g ∈ L.M) (hA : ∀ g : ↥d.G, α g ∈ L'.AMF ↔ g ∈ L.AMF)
+    (hAG : ∀ g : ↥d.G, α g ∈ d.AG ↔ g ∈ d.AG)
+    (hψ : ∀ (m : ↥L.M) (m' : ↥L'.M), (m' : ↥d.G) = α m → L'.HM m' = ψ (L.HM m)) :
+    L'.latticeMG = L.latticeMG.map (aMGEquiv_of_mulEquiv ψ α hM hAG hψ : L.aMG →+ L'.aMG) := by
   rw [ReducedLeviDatum.latticeMG, ReducedLeviDatum.latticeMG, AddMonoidHom.map_closure]
   congr 1
   ext v
   constructor
   · rintro ⟨⟨m', hm'⟩, rfl⟩
-    exact ⟨_, ⟨⟨⟨m', hM.le m'.2⟩, hA ▸ hm'⟩, rfl⟩,
-      (mkQ_HM_eq ψ hM hψ ⟨m', hM.le m'.2⟩ m' rfl).symm⟩
+    let m : ↥L.M := ⟨α.symm m', (hM _).1 (by rw [α.apply_symm_apply]; exact m'.2)⟩
+    have hm : (m : ↥d.G) ∈ L.AMF := (hA _).1 (by rw [α.apply_symm_apply]; exact hm')
+    exact ⟨_, ⟨⟨m, hm⟩, rfl⟩,
+      (mkQ_HM_eq_of_mulEquiv ψ α hM hAG hψ m m' (α.apply_symm_apply _).symm).symm⟩
   · rintro ⟨_, ⟨⟨m, hm⟩, rfl⟩, rfl⟩
-    exact ⟨⟨⟨m, hM.ge m.2⟩, hA.symm ▸ hm⟩, mkQ_HM_eq ψ hM hψ m ⟨m, hM.ge m.2⟩ rfl⟩
+    exact ⟨⟨⟨α m, (hM _).2 m.2⟩, (hA _).2 hm⟩, mkQ_HM_eq_of_mulEquiv ψ α hM hAG hψ m _ rfl⟩
+
+/-- **The lattice `proj_M^G(H_M(A_M(F)))` is carried by `ψ`.** -/
+theorem latticeMG_eq_map (hM : L'.M = L.M) (hA : L'.AMF = L.AMF)
+    (hψ : ∀ (m : ↥L.M) (m' : ↥L'.M), (m' : ↥d.G) = m → L'.HM m' = ψ (L.HM m)) :
+    L'.latticeMG = L.latticeMG.map (aMGEquiv ψ hM hψ : L.aMG →+ L'.aMG) :=
+  latticeMG_eq_map_of_mulEquiv ψ (MulEquiv.refl _) (fun g => by rw [hM]; rfl)
+    (fun g => by rw [hA]; rfl) (fun _ => Iff.rfl) hψ
+
+/-- **The points `H_P(g)` are carried by `ψ`** along a group automorphism `α : G ≃* G` carrying
+`M`, `K`, and the unipotent radical `U` of `P` into `U'` of `P'`. -/
+theorem mkQ_hPar_eq_of_mulEquiv (α : ↥d.G ≃* ↥d.G)
+    (hM : ∀ g : ↥d.G, α g ∈ L'.M ↔ g ∈ L.M) (hAG : ∀ g : ↥d.G, α g ∈ d.AG ↔ g ∈ d.AG)
+    (hψ : ∀ (m : ↥L.M) (m' : ↥L'.M), (m' : ↥d.G) = α m → L'.HM m' = ψ (L.HM m))
+    (K : d.IwasawaK L.toFlagLeviDatum) (K' : d.IwasawaK L'.toFlagLeviDatum)
+    (hK : ∀ k : ↥d.G, k ∈ K.K → α k ∈ K'.K)
+    {FW : IsotropicFlag d.QW} {FV : IsotropicFlag d.QV} (hL : d.IsLevi FW FV L.M)
+    {FW' : IsotropicFlag d.QW} {FV' : IsotropicFlag d.QV} (hL' : d.IsLevi FW' FV' L'.M)
+    (hU : ∀ u : ↥d.G, u ∈ d.whittU FW FV → α u ∈ d.whittU FW' FV') (g : ↥d.G) :
+    L'.aG.mkQ (L'.hPar K' ⟨d.whittB FW' FV', ⟨FW', FV', rfl, hL'⟩⟩ (α g)) =
+      aMGEquiv_of_mulEquiv ψ α hM hAG hψ
+        (L.aG.mkQ (L.hPar K ⟨d.whittB FW FV, ⟨FW, FV, rfl, hL⟩⟩ g)) := by
+  obtain ⟨p, hp, k, hk, rfl⟩ := K.mul_eq _ ⟨FW, FV, rfl, hL⟩ g
+  obtain ⟨⟨m, u⟩, hmu⟩ := hL.isComplement'.2 ⟨p, hp⟩
+  have hmul : p * k = m.val.val * u.val.val * k :=
+    congrArg (· * k) (congrArg Subtype.val hmu).symm
+  rw [L.hPar_eq K ⟨_, ⟨FW, FV, rfl, hL⟩⟩ rfl hL,
+    L'.hPar_eq K' ⟨_, ⟨FW', FV', rfl, hL'⟩⟩ rfl hL', hmul, map_mul, map_mul]
+  have hu : u.val.val ∈ d.whittU FW FV := u.property
+  have h1 := L.hP_mul hL K.isCompact (fun x => K.mul_eq _ ⟨FW, FV, rfl, hL⟩ x)
+    ⟨m.val.val, m.property⟩ hu hk
+  have h2 := L'.hP_mul hL' K'.isCompact (fun x => K'.mul_eq _ ⟨FW', FV', rfl, hL'⟩ x)
+    ⟨α m.val.val, (hM _).2 m.property⟩ (hU _ hu) (hK _ hk)
+  change L'.aG.mkQ (L'.hP hL' K'.K K'.isCompact _ (α m.val.val * α u.val.val * α k)) =
+    aMGEquiv_of_mulEquiv ψ α hM hAG hψ
+      (L.aG.mkQ (L.hP hL K.K K.isCompact _ (m.val.val * u.val.val * k)))
+  rw [h1, h2]
+  exact mkQ_HM_eq_of_mulEquiv ψ α hM hAG hψ ⟨m.val.val, m.property⟩
+    ⟨α m.val.val, (hM _).2 m.property⟩ rfl
 
 /-- **The points `H_P(g)` are carried by `ψ`**, for subgroups `K`, `K'` of `L`, `L'` with the
 same underlying subgroup and the same parabolic `P ∈ 𝒫(M)`. -/
@@ -144,35 +222,42 @@ theorem mkQ_hPar_eq (hM : L'.M = L.M)
     (K : d.IwasawaK L.toFlagLeviDatum) (K' : d.IwasawaK L'.toFlagLeviDatum) (hK : K'.K = K.K)
     {P : Subgroup ↥d.G} (hP' : P ∈ d.parabolics L'.M) (hP : P ∈ d.parabolics L.M) (g : ↥d.G) :
     L'.aG.mkQ (L'.hPar K' ⟨P, hP'⟩ g) = aMGEquiv ψ hM hψ (L.aG.mkQ (L.hPar K ⟨P, hP⟩ g)) := by
-  obtain ⟨FW, FV, hPeq, hL'⟩ := id hP'
-  have hL : d.IsLevi FW FV L.M := hM ▸ hL'
-  obtain ⟨p, hp, k, hk, rfl⟩ := K.mul_eq P hP g
-  have hp' : p ∈ d.whittB FW FV := hPeq ▸ hp
-  have hk' : k ∈ K'.K := hK ▸ hk
-  rw [L'.hPar_eq K' ⟨P, hP'⟩ hPeq hL', L.hPar_eq K ⟨P, hP⟩ hPeq hL]
-  have e3 := L'.hP_eq hL' K'.isCompact (hPeq ▸ K'.mul_eq P hP') ⟨p, hp'⟩ hk'
-  have e4 := L.hP_eq hL K.isCompact (hPeq ▸ K.mul_eq P hP) ⟨p, hp'⟩ hk
-  rw [e3, e4]
-  exact mkQ_HM_eq ψ hM hψ _ _ (IsLevi.coe_proj_congr hM hL' hL _)
+  obtain ⟨FW, FV, rfl, hL'⟩ := id hP'
+  exact mkQ_hPar_eq_of_mulEquiv ψ (MulEquiv.refl _) (fun x => by rw [hM]; rfl) (fun _ => Iff.rfl)
+    hψ K K' (fun _ hk => hK ▸ hk) (hM ▸ hL') hL' (fun _ hu => hu) g
 
-/-- **`v_M` is carried by `ψ`**: `v_M^{L'}(g) = v_M^{L}(g)` for subgroups with the same
-underlying `K` (the hull and the lattice are carried by the linear isomorphism `aMGEquiv ψ`,
-`Measure.hullVolume_map`). -/
-theorem vM_eq_of_equiv (hM : L'.M = L.M) (hA : L'.AMF = L.AMF)
-    (hψ : ∀ (m : ↥L.M) (m' : ↥L'.M), (m' : ↥d.G) = m → L'.HM m' = ψ (L.HM m))
-    (K : d.IwasawaK L.toFlagLeviDatum) (K' : d.IwasawaK L'.toFlagLeviDatum) (hK : K'.K = K.K)
-    (g : ↥d.G) : L'.vM K' g = L.vM K g := by
+/-- **`v_M` is carried by `ψ` along a group automorphism `α : G ≃* G`** preserving `M`, `A_M`,
+`A_G`, `K`, and matching parabolics: `v_M^{L'}(K', α g) = v_M^{L}(K, g)`
+(`Measure.hullVolume_map`). -/
+theorem vM_eq_of_mulEquiv (α : ↥d.G ≃* ↥d.G)
+    (hM : ∀ g : ↥d.G, α g ∈ L'.M ↔ g ∈ L.M) (hA : ∀ g : ↥d.G, α g ∈ L'.AMF ↔ g ∈ L.AMF)
+    (hAG : ∀ g : ↥d.G, α g ∈ d.AG ↔ g ∈ d.AG)
+    (hψ : ∀ (m : ↥L.M) (m' : ↥L'.M), (m' : ↥d.G) = α m → L'.HM m' = ψ (L.HM m))
+    (K : d.IwasawaK L.toFlagLeviDatum) (K' : d.IwasawaK L'.toFlagLeviDatum)
+    (hK : ∀ k : ↥d.G, k ∈ K.K → α k ∈ K'.K)
+    (hpar_fwd : ∀ {FW : IsotropicFlag d.QW} {FV : IsotropicFlag d.QV}, d.IsLevi FW FV L.M →
+      ∃ (FW' : IsotropicFlag d.QW) (FV' : IsotropicFlag d.QV),
+        d.IsLevi FW' FV' L'.M ∧ ∀ u ∈ d.whittU FW FV, α u ∈ d.whittU FW' FV')
+    (hpar_bwd : ∀ {FW' : IsotropicFlag d.QW} {FV' : IsotropicFlag d.QV}, d.IsLevi FW' FV' L'.M →
+      ∃ (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV),
+        d.IsLevi FW FV L.M ∧ ∀ u ∈ d.whittU FW FV, α u ∈ d.whittU FW' FV')
+    (g : ↥d.G) : L'.vM K' (α g) = L.vM K g := by
+  let eQ := aMGEquiv_of_mulEquiv ψ α hM hAG hψ
   have hS :
-      (Set.range fun P : ↥(d.parabolics L'.M) => L'.aG.mkQ (L'.hPar K' P g)) =
-      aMGEquiv ψ hM hψ '' Set.range fun P : ↥(d.parabolics L.M) => L.aG.mkQ (L.hPar K P g) := by
+      (Set.range fun P' : ↥(d.parabolics L'.M) => L'.aG.mkQ (L'.hPar K' P' (α g))) =
+      eQ '' Set.range fun P : ↥(d.parabolics L.M) => L.aG.mkQ (L.hPar K P g) := by
     ext v
     constructor
-    · rintro ⟨⟨P, hP'⟩, rfl⟩
-      have hP : P ∈ d.parabolics L.M := hM ▸ hP'
-      exact ⟨_, ⟨⟨P, hP⟩, rfl⟩, (mkQ_hPar_eq ψ hM hψ K K' hK hP' hP g).symm⟩
+    · rintro ⟨⟨P', hP'⟩, rfl⟩
+      obtain ⟨FW', FV', rfl, hL'⟩ := hP'
+      obtain ⟨FW, FV, hL, hU⟩ := hpar_bwd hL'
+      exact ⟨_, ⟨⟨d.whittB FW FV, ⟨FW, FV, rfl, hL⟩⟩, rfl⟩,
+        (mkQ_hPar_eq_of_mulEquiv ψ α hM hAG hψ K K' hK hL hL' hU g).symm⟩
     · rintro ⟨_, ⟨⟨P, hP⟩, rfl⟩, rfl⟩
-      have hP' : P ∈ d.parabolics L'.M := hM.symm ▸ hP
-      exact ⟨⟨P, hP'⟩, mkQ_hPar_eq ψ hM hψ K K' hK hP' hP g⟩
+      obtain ⟨FW, FV, rfl, hL⟩ := hP
+      obtain ⟨FW', FV', hL', hU⟩ := hpar_fwd hL
+      exact ⟨⟨d.whittB FW' FV', ⟨FW', FV', rfl, hL'⟩⟩,
+        mkQ_hPar_eq_of_mulEquiv ψ α hM hAG hψ K K' hK hL hL' hU g⟩
   obtain ⟨D, hD, -⟩ := L'.exists_isAddFundamentalDomain_latticeHaar_eq_one
   have hcount : Countable ↥(L'.latticeMG.toIntSubmodule) := by
     obtain ⟨h1, h2⟩ := L'.latticeMG_isLattice
@@ -180,11 +265,22 @@ theorem vM_eq_of_equiv (hM : L'.M = L.M) (hA : L'.AMF = L.AMF)
     infer_instance
   simp only [ReducedLeviDatum.vM]
   rw [hS]
-  have : Countable ↥(L.latticeMG.map (aMGEquiv ψ hM hψ : L.aMG →+ L'.aMG)) := by
-    rw [← latticeMG_eq_map ψ hM hA hψ]; exact hcount
-  rw [latticeMG_eq_map ψ hM hA hψ] at hD
-  rw [latticeMG_eq_map ψ hM hA hψ]
-  exact Measure.hullVolume_map (aMGEquiv ψ hM hψ) hD _
+  have hlat := latticeMG_eq_map_of_mulEquiv ψ α hM hA hAG hψ
+  have : Countable ↥(L.latticeMG.map (eQ : L.aMG →+ L'.aMG)) := by rw [← hlat]; exact hcount
+  rw [hlat] at hD ⊢
+  exact Measure.hullVolume_map eQ hD _
+
+/-- **`v_M` is carried by `ψ`**: `v_M^{L'}(g) = v_M^{L}(g)` for subgroups with the same
+underlying `K` (the hull and the lattice are carried by the linear isomorphism `aMGEquiv ψ`,
+`Measure.hullVolume_map`). -/
+theorem vM_eq_of_equiv (hM : L'.M = L.M) (hA : L'.AMF = L.AMF)
+    (hψ : ∀ (m : ↥L.M) (m' : ↥L'.M), (m' : ↥d.G) = m → L'.HM m' = ψ (L.HM m))
+    (K : d.IwasawaK L.toFlagLeviDatum) (K' : d.IwasawaK L'.toFlagLeviDatum) (hK : K'.K = K.K)
+    (g : ↥d.G) : L'.vM K' g = L.vM K g :=
+  vM_eq_of_mulEquiv ψ (MulEquiv.refl _) (fun x => by rw [hM]; rfl) (fun x => by rw [hA]; rfl)
+    (fun _ => Iff.rfl) hψ K K' (fun _ hk => hK ▸ hk)
+    (fun hL => ⟨_, _, hM.symm ▸ hL, fun _ hu => hu⟩)
+    (fun hL' => ⟨_, _, hM ▸ hL', fun _ hu => hu⟩) g
 
 /-! ## 3. Same weight spaces up to relabelling -/
 

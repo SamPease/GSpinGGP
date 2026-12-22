@@ -76,6 +76,22 @@ theorem exists_eq_centProdKer
   obtain ⟨c₁, c₂, h1, h2, h3⟩ := (d.centProd_eq_one_iff hx k.1 k.2).1 hk
   exact ⟨(c₁, c₂), Prod.ext h1 (Prod.ext (Subtype.ext h2) (Subtype.ext h3))⟩
 
+/-- Two elements have the same `centProd` image iff they differ by `centProdKer c`. -/
+theorem centProd_eq_centProd_iff
+    {p q : ↥(d.restrictFix x hx).G × (↥(d.torusOf x) × ↥(d.torusOf x))} :
+    d.centProd hx p = d.centProd hx q ↔ ∃ c : Fˣ × Fˣ, p = q * d.centProdKer hx c := by
+  constructor
+  · intro hpq
+    have hk : d.centProd hx (q⁻¹ * p) = 1 := by rw [map_mul, map_inv, hpq, inv_mul_cancel]
+    obtain ⟨c, hc⟩ := d.exists_eq_centProdKer hx hk
+    exact ⟨c, by rw [← hc]; group⟩
+  · rintro ⟨c, rfl⟩
+    rw [map_mul, d.centProd_centProdKer hx c, mul_one]
+
+/-- `txScalar x c` is central in `T_x(F)`. -/
+theorem txScalar_commute (c : Fˣ) (t : ↥(d.torusOf x)) : Commute (d.txScalar x c) t :=
+  Subtype.ext (scalarGSpin_commute d.QW c (t : ↥(GSpin d.QW)))
+
 /-- `centProdKer` is continuous. -/
 theorem continuous_centProdKer : Continuous (d.centProdKer hx) :=
   (d.restrictFix x hx).continuous_scalarPair.prodMk

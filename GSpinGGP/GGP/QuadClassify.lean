@@ -339,6 +339,19 @@ theorem isQuasiSplitQF_of_isometryEquiv [FiniteDimensional K V₁] [FiniteDimens
   rw [← LinearEquiv.finrank_eq e.toLinearEquiv, ← wittIndex_eq_of_isometryEquiv e]
   exact h
 
+/-- **Being a hyperbolic plane is invariant under isometry.** -/
+theorem _root_.GSpinGGP.isHypPlane_of_isometryEquiv [FiniteDimensional K V₁]
+    [FiniteDimensional K V₂] {Q₁ : QuadraticForm K V₁} {Q₂ : QuadraticForm K V₂}
+    (e : Q₁.IsometryEquiv Q₂) (h : IsHypPlane Q₁) : IsHypPlane Q₂ :=
+  ⟨e.toLinearEquiv.finrank_eq.symm.trans h.1, LeviAux.isNondeg_of_isometryEquiv e h.2.1,
+    (wittIndex_eq_of_isometryEquiv e).symm.trans h.2.2⟩
+
+/-- **Being a hyperbolic plane is preserved by an isometry equivalence.** -/
+theorem _root_.GSpinGGP.isHypPlane_iff_of_isometryEquiv [FiniteDimensional K V₁]
+    [FiniteDimensional K V₂] {Q₁ : QuadraticForm K V₁} {Q₂ : QuadraticForm K V₂}
+    (e : Q₁.IsometryEquiv Q₂) : IsHypPlane Q₁ ↔ IsHypPlane Q₂ :=
+  ⟨GSpinGGP.isHypPlane_of_isometryEquiv e, GSpinGGP.isHypPlane_of_isometryEquiv e.symm⟩
+
 /-- An orthogonal decomposition `V = A ⊕ B` gives `Q ≅ Q|_A ⊥ Q|_B`. -/
 def orthIso {Q : QuadraticForm K V} {A B : Submodule K V} (hc : IsCompl A B)
     (horth : ∀ a ∈ A, ∀ b ∈ B, bform Q a b = 0) :

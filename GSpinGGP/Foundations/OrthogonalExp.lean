@@ -149,6 +149,13 @@ theorem det_sq_eq_one_of_isOrthogonal [FiniteDimensional F U] (hB : B.Nondegener
   TauCeti.BilinForm.IsIsometry.det_sq_eq_one (Module.Free.chooseBasis F U)
     (mem_nonZeroDivisors_of_ne_zero ((LinearMap.separatingLeft_iff_det_ne_zero _).mp hB.1)) hg
 
+omit [CharZero F] [Module ℚ U] [IsScalarTower ℚ F U] in
+/-- The square `g ∘ₗ g` of an isometry of a nondegenerate bilinear form has determinant `1`. -/
+theorem det_comp_self_eq_one_of_isOrthogonal [FiniteDimensional F U] (hB : B.Nondegenerate)
+    {g : Module.End F U} (hg : B.IsOrthogonal g) : LinearMap.det (g ∘ₗ g) = 1 := by
+  rw [LinearMap.det_comp, ← pow_two]
+  exact det_sq_eq_one_of_isOrthogonal hB hg
+
 omit [IsScalarTower ℚ F U] in
 /-- **`det e^N = 1`** for nilpotent `N` with `N^* = -N`, `B` nondegenerate: `e^N = (e^{N/2})^2`
 and `det e^{N/2} = ±1`. -/
