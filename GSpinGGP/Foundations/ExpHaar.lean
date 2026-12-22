@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.ExpLocal
 import GSpinGGP.Foundations.HaarLocal
+import TauCeti.Analysis.Normed.Ring.Ultra
 
 /-!
 # `exp` carries an additive Haar measure to a Haar measure near `0` (`p`-adic case)
@@ -49,27 +50,6 @@ instance _root_.ContinuousLinearMap.isUltrametricDist {𝕜 𝕜₂ E G : Type*}
         (max_le_max (f.le_opNorm x) (g.le_opNorm x))
 
 variable {E : Type*} [NormedRing E] [IsUltrametricDist E]
-
-theorem norm_pow_succ_sub_pow_succ_le {x y : E} {r : ℝ} (hx : ‖x‖ ≤ r) (hy : ‖y‖ ≤ r) (n : ℕ) :
-    ‖x ^ (n + 1) - y ^ (n + 1)‖ ≤ r ^ n * ‖x - y‖ := by
-  have hr : 0 ≤ r := (norm_nonneg _).trans hx
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have e : x ^ (n + 1 + 1) - y ^ (n + 1 + 1) =
-        x * (x ^ (n + 1) - y ^ (n + 1)) + (x - y) * y ^ (n + 1) := by
-      rw [pow_succ' x (n + 1), pow_succ' y (n + 1)]; noncomm_ring
-    rw [e]
-    refine (IsUltrametricDist.norm_add_le_max _ _).trans (max_le ?_ ?_)
-    · calc ‖x * (x ^ (n + 1) - y ^ (n + 1))‖ ≤ ‖x‖ * ‖x ^ (n + 1) - y ^ (n + 1)‖ :=
-            norm_mul_le _ _
-        _ ≤ r * (r ^ n * ‖x - y‖) := by gcongr
-        _ = r ^ (n + 1) * ‖x - y‖ := by ring
-    · calc ‖(x - y) * y ^ (n + 1)‖ ≤ ‖x - y‖ * ‖y ^ (n + 1)‖ := norm_mul_le _ _
-        _ ≤ ‖x - y‖ * r ^ (n + 1) := by
-            gcongr
-            exact (norm_pow_le' y n.succ_pos).trans (pow_le_pow_left₀ (norm_nonneg _) hy _)
-        _ = r ^ (n + 1) * ‖x - y‖ := by ring
 
 variable {𝕂 : Type*} [NontriviallyNormedField 𝕂] [CharZero 𝕂] [NormedAlgebra 𝕂 E] [CompleteSpace E]
 
@@ -120,7 +100,10 @@ theorem exists_norm_exp_sub_exp_eq {R : ℝ} (hR : ∀ n : ℕ, ‖((n.factorial
         _ ≤ R' ^ (m + 2) * (r ^ (m + 1) * ‖x - y‖) := by
             gcongr
             · exact (hR _).trans (pow_le_pow_left₀ (by simpa using (norm_nonneg _).trans (hR 1)) (le_max_left _ _) _)
-            · exact norm_pow_succ_sub_pow_succ_le hx hy (m + 1)
+            · calc ‖x ^ (m + 1 + 1) - y ^ (m + 1 + 1)‖ ≤ ‖x - y‖ / r * r ^ (m + 1 + 1) :=
+                    TauCeti.norm_pow_sub_pow_le_mul_pow (by positivity) hx hy
+                      (div_mul_cancel₀ _ hr0.ne').ge _
+                _ = r ^ (m + 1) * ‖x - y‖ := by rw [pow_succ r (m + 1)]; field_simp
         _ = (R' ^ 2 * r) * (R' * r) ^ m * ‖x - y‖ := by ring
         _ ≤ (1 / 2) * 1 * ‖x - y‖ := by
             gcongr
