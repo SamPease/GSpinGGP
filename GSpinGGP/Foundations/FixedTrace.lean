@@ -399,6 +399,7 @@ theorem character_eq_mul_of_equiv_externalTensor
   obtain ⟨N, hN, hNt⟩ := exists_nhds_norm_fixedTrace_sub_le hρ hθ hg (half_pos hδ)
   obtain ⟨N₁, hN₁, hNt₁⟩ := exists_nhds_norm_fixedTrace_sub_le hρ₁ hθ₁ hg₁ (half_pos hη)
   obtain ⟨N₂, hN₂, hNt₂⟩ := exists_nhds_norm_fixedTrace_sub_le hρ₂ hθ₂ hg₂ (half_pos hη)
+  -- compact open `K₁`, `K₂` small enough for the three limits
   have hpN : p ⁻¹' N ∈ 𝓝 (1 : G₁ × G₂) :=
     hpc.continuousAt.preimage_mem_nhds (by rw [map_one]; exact hN)
   obtain ⟨U₁, hU₁, U₂, hU₂, hU⟩ := mem_nhds_prod_iff.1 hpN
@@ -415,6 +416,7 @@ theorem character_eq_mul_of_equiv_externalTensor
     (by rw [Subgroup.coe_map]; exact hKc.image hpc)
   have := hρ₁.2 K₁ hK₁o hK₁c
   have := hρ₂.2 K₂ hK₂o hK₂c
+  -- the traces on fixed vectors are multiplicative
   have ht : ρ.fixedTrace ((K₁.prod K₂).map p) (p (g₁, g₂)) =
       ρ₁.fixedTrace K₁ g₁ * ρ₂.fixedTrace K₂ g₂ := by
     rw [← fixedTrace_comp, e.fixedTrace_eq, fixedTrace_externalTensor]

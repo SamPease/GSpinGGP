@@ -16,7 +16,7 @@ import GSpinGGP.Foundations.GSpinNearSemisimple
 Let `M = L.Mamb` be the Levi subgroup of a flag Levi datum, `W̃ ⊆ W` and `Ṽ ⊆ V` the weight-zero
 spaces of the two splittings, and `G̃ = GSpin(W̃) × GSpin(Ṽ)`. Then `M(F) = C · ι(G̃(F))`, where `C`
 is the group of `m ∈ M(F)` acting trivially on `W̃`, `Ṽ`: the product of the general linear groups
-of the flag steps with the centre (Thesis §9.3 (9.3.4)–(9.3.6); M. Asgari, *Local L-functions for
+of the flag steps with the centre (Thesis §9.3 (9.3.1)–(9.3.3); M. Asgari, *Local L-functions for
 split spinor groups*, Canad. J. Math. 54 (2002), 673–693, §2).
 
 ## Main definitions
@@ -222,7 +222,7 @@ theorem iSup_eigenspace_conj_eq_top {u : GSpin Q}
     (((u : (CliffordAlgebra Q)ˣ)⁻¹ : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) = _
   rw [← ι_specP, hu, map_smul]
 
-omit [Fintype κ] in
+omit [FiniteDimensional F V] [Fintype κ] in
 /-- An element of `GSpin(V)` commuting with a lift of `λ(2)` lies in the Levi subgroup: `P(g)`
 preserves the eigenspaces of `λ(2)`. -/
 theorem mem_flagLevi_of_commute_cochar_lift {u : GSpin Q}
@@ -432,8 +432,8 @@ def wtZeroVec : Set d.ambient :=
   {a | (∃ w ∈ wtSpan L.bW L.wtW 0, a = (ι d.QW w, 0)) ∨
     ∃ v ∈ wtSpan L.bV L.wtV 0, a = (0, ι d.QV v)}
 
-/-- **The `GL`-part `C` of the Levi subgroup `M`** (Thesis §9.3 (9.3.4)–(9.3.6), the factor carrying
-`σ^{GL}`): the elements of `M(F)` commuting with the weight-zero vectors, i.e. acting trivially on
+/-- **The `GL`-part `C` of the Levi subgroup `M`** (Thesis §7.3 and §9.3 (9.3.1)–(9.3.3), the factor
+`L^{GL}`): the elements of `M(F)` commuting with the weight-zero vectors, i.e. acting trivially on
 `W̃` and `Ṽ`.  It is the product of the general linear groups of the flag steps with the centre
 `F^× × F^×`, and `M(F) = C · ι(G̃(F))`, the two meeting in the centre.  (It is not defined as the
 centralizer of `ι(G̃(F))`, which is larger when `W̃` is a plane, `SO(W̃)` being commutative.) -/
@@ -495,7 +495,8 @@ theorem mem_glLieZero {X : d.ambient} :
     X ∈ L.glLieZero ↔ X ∈ L.glLie ∧ d.bilin (1, 0) X = 0 ∧ d.bilin (0, 1) X = 0 :=
   Iff.rfl
 
-/-- **The algebra maps underlying a Levi embedding** (Thesis §5.1.2, §9.3; `IsLeviEmbedding`):
+/-- **The algebra maps underlying a Levi embedding** (Thesis §5.1.2, §9.3 (9.3.1)–(9.3.3);
+`IsLeviEmbedding`):
 `Φ = C(jW) × C(jV) : C(W') × C(V') → C(W) × C(V)` for isometric embeddings `jW : W' → W`,
 `jV : V' → V` onto the weight-zero spaces of `L`, or, in the swapped order, for `jW : V' → W`,
 `jV : W' → V`. -/
@@ -622,8 +623,8 @@ theorem commute_of_mem_glLie (hΦ : L.IsLeviMap Φ) {X : d.ambient} (hX : X ∈ 
     (b : d'.ambient) : Commute X (Φ b) :=
   hΦ.commute_iff.mp (L.mem_glLie.mp hX).2 b
 
-/-- **`M(F) = C · ι(G̃(F))`** (Thesis §9.3 (9.3.4)): the block of `m` on each weight-zero space is
-from `GSpin` of that space (`exists_specP_map_eq_of_mem_flagLevi`). -/
+/-- **`M(F) = C · ι(G̃(F))`** (Thesis §9.3 (9.3.1)–(9.3.3)): the block of `m` on each
+weight-zero space is from `GSpin` of that space (`exists_specP_map_eq_of_mem_flagLevi`). -/
 theorem exists_mul_eq (hΦ : L.IsLeviMap Φ) {m : d.ambientˣ} (hm : m ∈ L.Mamb) :
     ∃ c ∈ L.glPart, ∃ g : ↥d'.G, m = c * (hΦ.grpHom g : d.ambientˣ) := by
   suffices h : ∃ g : ↥d'.G, ∀ b, Commute ((m * (hΦ.grpHom g : d.ambientˣ)⁻¹ : d.ambientˣ) :

@@ -14,7 +14,7 @@ import GSpinGGP.TraceFormula.RegularSetAG
 
 Let `M` be the Levi subgroup attached to a flag Levi datum `L`, `ι : G̃(F) → M(F)` the embedding of
 the group of the weight-zero spaces (`IsLeviMap`) and `C` the `GL`-part of `M` (`glPart`), so that
-`(c, g) ↦ c · ι g` maps `C × G̃(F)` onto `M(F)` (Thesis §5.1.2, §9.3 (9.3.4)–(9.3.6)).
+`(c, g) ↦ c · ι g` maps `C × G̃(F)` onto `M(F)` (Thesis §5.1.2, §9.3 (9.3.1)–(9.3.3)).
 
 * `regularSet_Mamb_mem_nhds`: the regular semisimple set of `M(F)` is open;
 * `IsLeviMap.mul_grpHom_mem_regularSet`: `c · ι g` is regular for `c`, `g` regular;
@@ -25,8 +25,9 @@ the group of the weight-zero spaces (`IsLeviMap`) and `C` the `GL`-part of `M` (
 With `IsLeviMap.germ_levi_prod` (`TraceFormula/LeviProductGerm.lean`) this gives the germs of `θ_σ`
 at `ι t` as products.
 
-Sources: Thesis §9.3; Waldspurger, *Une formule intégrale reliée à la conjecture locale de
-Gross-Prasad, 2e partie*, arXiv 0904.0314, §7.2; Flath, PSPUM 33 Part 1 (1979), Theorem 1.
+Sources: Thesis §9.3 (9.3.4)–(9.3.6); Waldspurger, *Une formule intégrale reliée à la
+conjecture locale de Gross-Prasad, 2e partie*, arXiv 0904.0314, §7.2; Flath, PSPUM 33
+Part 1 (1979), Theorem 1.
 -/
 
 noncomputable section
@@ -217,7 +218,7 @@ theorem mem_regularSet_glPart_of_mul (hΦ : L.IsLeviMap Φ) {c : ↥L.glPart} {g
         ((show Commute _ _ from hZc).mul_left (hΦ.commute_of_mem_glLie hZC _).symm).eq⟩
     exact hab _ (hmem _ h₁) _ (hmem _ h₂)
 
-/-- **The map `C × G̃(F) → M(F)`, `(c, g) ↦ c · ι g`** (Thesis §9.3 (9.3.4)). -/
+/-- **The map `C × G̃(F) → M(F)`, `(c, g) ↦ c · ι g`** (Thesis §9.3 (9.3.1)–(9.3.3)). -/
 def mulHom (hΦ : L.IsLeviMap Φ) : ↥L.glPart × ↥d'.G →* ↥L.Mamb :=
   MonoidHom.noncommCoprod (Subgroup.inclusion L.glPart_le) hΦ.grpHom fun c g =>
     Subtype.ext (Units.ext (hΦ.commute_of_mem_glPart c.2 _).eq)
@@ -286,8 +287,9 @@ theorem exists_smoothRep_projection (hΦ : L.IsLeviMap Φ) {σ : UnitaryRep ↥L
 
 /-- **The character of an irreducible unitary representation of `M(F)` containing `σ̃` along `ι` is
 a product**: `θ_σ(c · ι g) = θ_{ρ_C}(c) θ_{σ̃}(g)` on regular elements, for an
-irreducible admissible representation `ρ_C` of the `GL`-part `C` (the factor `σ^{GL}` of Thesis
-§9.3), whenever the character of `ρ_C` is given by a function continuous on the regular set.
+irreducible admissible representation `ρ_C` of the `GL`-part `C` (the factor `σ^{GL}` in the proof
+of Thesis Proposition 7.4.1 (i)), whenever the character of `ρ_C` is given by a function
+continuous on the regular set.
 
 Proof: `σ^∞` pulled back to `C × G̃(F)` along `(c, g) ↦ c · ι g` is irreducible admissible, hence
 `ρ_C ⊠ ρ̃` (`flath_tensor_decomposition`), with `ρ̃ ≅ σ̃^∞` by projecting the embedding of `σ̃` to

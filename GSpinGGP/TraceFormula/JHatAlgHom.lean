@@ -63,8 +63,7 @@ theorem nilOrbitSet_nilOrbitCongrOfConj (O : NilOrbit G₁ 𝔪) :
   exact exists_congr fun _ => (nilOrbitCongrOfConj h₁₂ h₂₁).apply_eq_iff_eq (x := Quotient.mk _ _)
 
 theorem nilOrbitCongrOfConj_mem_nilReg_iff
-    (hG : ∀ g ∈ G₁, ∀ Y ∈ 𝔪, (g : A) * Y * (↑g⁻¹ : A) ∈ 𝔪) [FiniteDimensional F A]
-    (O : NilOrbit G₁ 𝔪) :
+    (hG : ∀ g ∈ G₁, ∀ Y ∈ 𝔪, (g : A) * Y * (↑g⁻¹ : A) ∈ 𝔪) (O : NilOrbit G₁ 𝔪) :
     nilOrbitCongrOfConj h₁₂ h₂₁ O ∈ NilReg G₂ 𝔪 ↔ O ∈ NilReg G₁ 𝔪 := by
   induction O using Quotient.inductionOn with | h X => ?_
   have hG' : ∀ g ∈ G₂, ∀ Y ∈ 𝔪, (g : A) * Y * (↑g⁻¹ : A) ∈ 𝔪 := fun g hg Y hY => by
@@ -117,6 +116,8 @@ variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
   {A' : Type*} [Ring A'] [Algebra F A'] [TopologicalSpace A'] [Module.Finite F A']
   [IsModuleTopology F A']
 
+omit [PAdicField F] [IsModuleTopology F A] [IsModuleTopology F A'] in
+/-- `Φ Y` is regular semisimple in `Φ(𝔫)` if and only if `Y` is in `𝔫`. -/
 theorem isRegularSS_map_iff (Φ : A →ₐ[F] A') (hΦ : Function.Injective Φ) (𝔫 : LieSubalgebra F A)
     (Y : A) : IsRegularSS (𝔫.map Φ.toLieHom) (Φ Y) ↔ IsRegularSS 𝔫 Y := by
   have hc : ∀ Z, Φ Z ∈ lieCentralizer (𝔫.map Φ.toLieHom) (Φ Y) ↔ Z ∈ lieCentralizer 𝔫 Y :=
@@ -249,7 +250,8 @@ theorem jHat_nilOrbitMapEquiv {b : LinearMap.BilinForm F A} {b' : LinearMap.Bili
   have eG₁ := grpCentralizer_one (H.map (Units.map Φ.toMonoidHom))
   have hopen₀ : IsOpen {Z : ↥(lieCentralizer 𝔫 ((1 : Aˣ) : A)) |
       IsRegularSS (lieCentralizer 𝔫 ((1 : Aˣ) : A)) (Z : A)} := by rw [e𝔤₀]; exact hopen
-  have hu₀ : ∀ O μ ν, IsOrbitMeasure (grpCentralizer H 1) (lieCentralizer 𝔫 ((1 : Aˣ) : A)) b ψ O μ →
+  have hu₀ : ∀ O μ ν,
+      IsOrbitMeasure (grpCentralizer H 1) (lieCentralizer 𝔫 ((1 : Aˣ) : A)) b ψ O μ →
       IsOrbitMeasure (grpCentralizer H 1) (lieCentralizer 𝔫 ((1 : Aˣ) : A)) b ψ O ν → μ = ν := by
     rw [eG₀, e𝔤₀]; exact hu
   have hc₁ := ι.continuous_linEquiv
@@ -357,7 +359,8 @@ theorem isOrbitMeasure_unique_scaleForm (ψ : NontrivialAddChar F) (x : ↥d.G)
     μ = ν := by
   let v := d.scalarPairUnit ha hc
   have hvc : ∀ z : d.ambient, (v : d.ambient) * z = z * v := fun z => (d.commute_scalar a c z).eq
-  have hv := fun Y hY => d.scalar_mul_mem_lieCentralizer a c ((x : d.ambientˣ) : d.ambient) (Y := Y) hY
+  have hv := fun Y hY =>
+    d.scalar_mul_mem_lieCentralizer a c ((x : d.ambientˣ) : d.ambient) (Y := Y) hY
   have hv' := fun Y hY =>
     d.scalar_mul_mem_lieCentralizer a⁻¹ c⁻¹ ((x : d.ambientˣ) : d.ambient) (Y := Y) hY
   have key := isOrbitMeasure_scale_iff (G := grpCentralizer d.G x) (b := d.bilin) ψ v hvc hv hv'

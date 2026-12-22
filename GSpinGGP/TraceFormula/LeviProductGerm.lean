@@ -20,21 +20,21 @@ import GSpinGGP.Literature.SmoothRepresentations
 Let `M` be the Levi subgroup of `G` attached to a flag Levi datum `L`, `G̃` the group of the
 weight-zero spaces, `ι : G̃(F) → M(F)` the embedding given by an algebra map `Φ` (`IsLeviMap`), and
 `C` the `GL`-part of `M` (`glPart`), so that `M(F) = C · ι(G̃(F))` (Thesis §5.1.2, §9.3
-(9.3.4)–(9.3.6)).
+(9.3.1)–(9.3.3)).
 
 * `IsLeviMap.isIdealSum_levi`: `𝔩_{ι t} = glLieZero ⊕ Φ(𝔤̃_t)`, commuting ideals on which
   `M_{ι t} = C · ι(G̃_t)` acts independently;
 * `IsLeviMap.nilOrbitProd`: `Nil(𝔠) × Nil(𝔤̃_t) ≃ Nil(𝔩_{ι t})`, `(N₁, N₂) ↦ N₁ + Φ N₂`;
 * `IsLeviMap.hasGermExpansion_levi_prod`: if `θ(c · ι g) = θ_C(c) θ̃(g)` on regular elements, the
   products of the coefficients of `θ_C` at `1` and of `θ̃` at `t` expand `θ` at `ι t`;
-* `IsLeviMap.germ_levi_prod`: `c_{θ, O₁ + ι O₂}(ι t) = c_{θ_C, O₁}(1) c_{θ̃, O₂}(t)`;
+* `IsLeviMap.germ_levi_prod`: `c_{θ, O₁ + ι O₂}(ι t) = c_{θ_C, O₁}(1) c_{θ̃, O₂}(t)`.
 
 The character of an irreducible unitary `σ` of `M(F)` containing `σ̃` along `ι` is such a product:
 `IsLeviMap.characterOn_levi_eq_mul` (`TraceFormula/LeviCharacterProduct.lean`).
 
-Sources: Beuzart-Plessis, Astérisque 418, §4.1, §4.5, §4.7; Waldspurger, *Une formule
-intégrale reliée à la conjecture locale de Gross-Prasad, 2e partie*, arXiv 0904.0314, §7.2; Thesis
-§9.3.
+Sources: Thesis §7.3 (the form `m_geom^L` on products `θ^{GL} ⊗ θ̃`); Beuzart-Plessis,
+Astérisque 418, §11.3; Waldspurger, *Une formule intégrale reliée à la conjecture locale de
+Gross-Prasad, 2e partie*, arXiv 0904.0314, §7.2 (4).
 -/
 
 noncomputable section
@@ -120,7 +120,7 @@ theorem _root_.GSpinGGP.GGPData.FlagLeviDatum.conj_mem_glLieZero (L : d.FlagLevi
   · exact (htr _ (by simpa using d.commute_scalar 0 1 (c : d.ambient))).trans h2
 
 /-- **`𝔩_{ι t} = glLieZero ⊕ Φ(𝔤̃_t)`**, two commuting ideals on which `M_{ι t} = C · ι(G̃_t)` acts
-independently, `C` on the first and `G̃_t` on the second (Thesis §9.3 (9.3.4)–(9.3.6)). -/
+independently, `C` on the first and `G̃_t` on the second (Thesis §9.3 (9.3.1)–(9.3.3)). -/
 theorem isIdealSum_levi (hΦ : L.IsLeviMap Φ) (t : ↥d'.G) :
     IsIdealSum (grpCentralizer L.Mamb (hΦ.grpHom t : d.ambientˣ))
       (lieCentralizer L.lie ((hΦ.grpHom t : d.ambientˣ) : d.ambient))
@@ -154,7 +154,8 @@ theorem isIdealSum_levi (hΦ : L.IsLeviMap Φ) (t : ↥d'.G) :
     fun a ha c hc hac => isNilpotent_of_isNilpotent_add_of_jordan hdisj hcomm'
       (fun _ h => L.exists_jordan_glLieZero h) (fun _ h => hΦ.exists_jordan_lieMap t h) ha hc hac,
     fun g hg Y hY => ?_, fun g hg Y hY => ?_, fun g₁ hg₁ g₂ hg₂ => ?_⟩
-  · obtain ⟨hXl, hXt⟩ := mem_lieCentralizer.mp hX
+  · -- `𝔩_{ι t}` is contained in the sum
+    obtain ⟨hXl, hXt⟩ := mem_lieCentralizer.mp hX
     obtain ⟨Y, hY, hXY⟩ := hΦ.exists_sub_mem_glLieZero hXl
     refine Submodule.mem_sup.mpr ⟨_, hXY, Φ Y, (hΦ.mem_lieMap t).mpr
       ⟨Y, mem_lieCentralizer.mpr ⟨hY, hΦ.injective ?_⟩, rfl⟩, sub_add_cancel _ _⟩
@@ -167,7 +168,8 @@ theorem isIdealSum_levi (hΦ : L.IsLeviMap Φ) (t : ↥d'.G) :
   · obtain ⟨Y, hY, rfl⟩ := (hΦ.mem_lieMap t).mp hX
     obtain ⟨hYl, hYt⟩ := mem_lieCentralizer.mp hY
     exact mem_lieCentralizer.mpr ⟨hΦ.map_mem_lie hYl, (show Commute _ _ from hYt).map Φ⟩
-  · obtain ⟨c, hc, h, -, rfl⟩ := hΦ.exists_mul_eq_of_mem_grpCentralizer t hg
+  · -- `M_{ι t}` preserves both summands
+    obtain ⟨c, hc, h, -, rfl⟩ := hΦ.exists_mul_eq_of_mem_grpCentralizer t hg
     rw [hconj₁ c hc h Y hY]
     exact L.conj_mem_glLieZero hc hY
   · obtain ⟨c, hc, h, hh, rfl⟩ := hΦ.exists_mul_eq_of_mem_grpCentralizer t hg
@@ -175,7 +177,8 @@ theorem isIdealSum_levi (hΦ : L.IsLeviMap Φ) (t : ↥d'.G) :
     rw [hconj₂ c hc h Z]
     exact (hΦ.mem_lieMap t).mpr
       ⟨_, conj_mem_lieCentralizer (fun k hk Y hY => d'.conj_mem_lie ⟨k, hk⟩ hY) hh hZ, rfl⟩
-  · obtain ⟨c₁, hc₁, h₁, -, rfl⟩ := hΦ.exists_mul_eq_of_mem_grpCentralizer t hg₁
+  · -- and acts on them independently
+    obtain ⟨c₁, hc₁, h₁, -, rfl⟩ := hΦ.exists_mul_eq_of_mem_grpCentralizer t hg₁
     obtain ⟨c₂, hc₂, h₂, hh₂, rfl⟩ := hΦ.exists_mul_eq_of_mem_grpCentralizer t hg₂
     refine ⟨c₁ * (hΦ.grpHom h₂ : d.ambientˣ), Subgroup.mul_mem _
       (hΦ.glPart_le_grpCentralizer t hc₁) (hΦ.grpHom_mem_grpCentralizer t hh₂),
@@ -735,8 +738,8 @@ theorem isRegularSS_of_isRegularSS_add (hΦ : L.IsLeviMap Φ) (t : ↥d'.G) {Z :
   have := (hΦ.isRegularSS_glLie_add_iff t (zero_mem _) hZ hΦY hΦYr).mpr hr
   rwa [zero_add] at this
 
-/-- **The product of two germ expansions is a germ expansion on the Levi subgroup** (Thesis §9.3;
-Waldspurger, arXiv 0904.0314, §7.2): if `θ(c · ι g) = θ_C(c) θ̃(g)` on regular
+/-- **The product of two germ expansions is a germ expansion on the Levi subgroup** (Thesis §7.3;
+Waldspurger, arXiv 0904.0314, §7.2 (4)): if `θ(c · ι g) = θ_C(c) θ̃(g)` on regular
 elements, `θ_C` has the expansion `c_C` at `1` and `θ̃` the expansion `c'` at `t`, then
 `O₁ + ι O₂ ↦ c_C(O₁) c'(O₂)` expands `θ` at `ι t`.
 
@@ -803,7 +806,8 @@ theorem hasGermExpansion_levi_prod (hΦ : L.IsLeviMap Φ) (ψ : NontrivialAddCha
   exact (hΦ.jHat_nilOrbitProd t ψ ht O.1 O.2 hZ hYt' hXr).symm
 
 /-- **The germ of a product on the Levi subgroup is the product of the germs**:
-`c_{θ, O₁ + ι O₂}(ι t) = c_{θ_C, O₁}(1) c_{θ̃, O₂}(t)` (Thesis §9.3; BP §4.5).
+`c_{θ, O₁ + ι O₂}(ι t) = c_{θ_C, O₁}(1) c_{θ̃, O₂}(t)` (Waldspurger, arXiv 0904.0314, §7.2 (4),
+for special orthogonal groups; used in Thesis §7.3).
 
 Proof: `hasGermExpansion_levi_prod` for the coefficients that `germ` chooses on `C` and `G̃`, and
 uniqueness of the regular germs on `M` (`germ_unique_levi`). -/
