@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.Foundations.LocalGroups
 import GSpinGGP.Foundations.Representations
 import GSpinGGP.Foundations.GSpin
-import GSpinGGP.Literature.Measure
+import GSpinGGP.Foundations.WeilQuotient
 import GSpinGGP.HarmonicAnalysis.QuotientUnimodular
 import GSpinGGP.Foundations.CosetSpaceTranslate
 import GSpinGGP.Foundations.CosetSpaceTopology
@@ -1989,9 +1989,9 @@ on `A_G(F)` that gives the maximal compact subgroup of `A_G(F)` measure `1` (Art
 rule would give `A_G(F)` the exp-lifted measure instead, but `d_c a` is the only Haar measure on
 `A_G(F)` for which BP Thm 5.5.1(iv) can hold).  It is `dcScaleAG • Measure.haar` (`measGmodAG`), where the constant `dcScaleAG` is
 pinned by the quotient formula (`IsDcQuotientAG`); its existence and uniqueness are proved in
-`TraceFormula/DcQuotient.lean` (`isDcQuotientAG_measGmodAG`, `dcScaleAG_eq`); existence rests on the
-literature axiom `weil_quotient_radon` (through `weil_quotient`).  Both `θ_f` (through
-`orbitalPairing`) and `J` (through `weilMeasureHG`) use this one measure. -/
+`TraceFormula/DcQuotient.lean` (`isDcQuotientAG_measGmodAG`, `dcScaleAG_eq`); existence comes
+from `weil_quotient`.  Both `θ_f` (through `orbitalPairing`) and `J` (through `weilMeasureHG`) use
+this one measure. -/
 
 /-- **`d_c a` on `A_G(F)`** (Arthur 1991, §1, p. 11; Beuzart-Plessis §1.6, p. 30, for `A_T`): a
 Haar measure on `A_G(F)` giving measure `1` to the maximal compact subgroup of `A_G(F)` (a compact

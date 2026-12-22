@@ -7,7 +7,7 @@ import GSpinGGP.Sanity.Witnesses
 /-!
 # Shared computations for the axiom checks
 
-Computed without any literature axiom except `exists_isSelfDual` (used for `ĵ(0, ·) = 1`):
+Computed without any literature axiom:
 
 * the trivial representation has character `1`: `tr 1(f) = ∫ f` (`traceOf_trivialRep`,
   `isCharacterOf_trivialRep`);

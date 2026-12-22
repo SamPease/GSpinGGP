@@ -23,7 +23,7 @@ neutral component `H̄_x̄` of `Z_{H̄}(x̄)`.
   `finiteIndex_HxbSub`;
 * `isClosed_HxbSub`: `H̄_x̄(F)` is closed in `H̄(F)`; hence locally compact;
 * `exists_isWeilMeasure_HxbSub`: for a right-invariant Haar measure on `H̄_x̄(F)` there is a
-  quotient measure on `H̄_x̄(F)\H̄(F)` (axiom `weil_quotient_radon`; `H̄(F)` is unimodular,
+  quotient measure on `H̄_x̄(F)\H̄(F)` (`weil_quotient_radon`; `H̄(F)` is unimodular,
   `isMulRightInvariant_haar_HmodAGH`).
 
 The right invariance of the Haar measure of `H̄_x̄(F)` (unimodularity of `H̄_x̄(F)`) is a
@@ -149,7 +149,7 @@ instance locallyCompactSpace_HxbSub : LocallyCompactSpace ↥(d.HxbSub x) :=
 
 /-- **The quotient measure on `H̄_x̄(F)\H̄(F)`** for the Haar measure of `H̄(F)` (unimodular,
 `isMulRightInvariant_haar_HmodAGH`) and a right-invariant Haar measure `μx` on `H̄_x̄(F)`
-(axiom `weil_quotient_radon`). -/
+(`weil_quotient_radon`). -/
 theorem exists_isWeilMeasure_HxbSub (μx : Measure ↥(d.HxbSub x)) [μx.IsHaarMeasure]
     [μx.IsMulRightInvariant] :
     ∃ m : Measure (CosetSpace (d.HxbSub x).subtype),

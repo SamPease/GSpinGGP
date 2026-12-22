@@ -26,7 +26,7 @@ instance is checked to give no `False`.
   `hypWData` (`W` a hyperbolic plane, `r = 0`), plain `def`s.  Both axioms carry the hypotheses
   `¬ IsHypPlane d.QW`, `¬ IsHypPlane d.QV`, which fail there (`hypVData_isHypPlane_QV`,
   `hypWData_isHypPlane_QW`): the instances are vacuous, and `geomAt_near` goes through
-  `geomAt_near_of_isHypPlane_V` (proved, only axiom `exists_isSelfDual`) and
+  `geomAt_near_of_isHypPlane_V` (proved) and
   `geomAt_near_of_isHypPlane_W` (from Waldspurger 2010 Thm 7.9 and named `sorry`s,
   `TraceFormula/LieHypW.lean`, `TraceFormula/LieHypWDescent.lean`) instead.
 -/
@@ -503,8 +503,7 @@ theorem hypWData_isHypPlane_QW : IsHypPlane (hypWData (F := F)).QW := by
   simp
 
 /-- **The axioms are vacuous at `hypVData`**: their hypothesis `¬ IsHypPlane QV` fails.
-`geomAt_near` for it is `geomAt_near_of_isHypPlane_V` (proved with `Ω = G(F)`, only axiom
-`exists_isSelfDual`). -/
+`geomAt_near` for it is `geomAt_near_of_isHypPlane_V` (proved with `Ω = G(F)`). -/
 theorem hypVData_axioms_vacuous : ¬ ¬ IsHypPlane (hypVData (F := F)).QV :=
   not_not_intro hypVData_isHypPlane_QV
 

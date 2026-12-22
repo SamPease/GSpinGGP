@@ -267,7 +267,7 @@ Derivation (identification steps):
   (the left side scales with it and the right side does not): **flagged.**  It is the one tested
   at the toy datum (`toyD_jA_geom`).  `measGmodAG` is
   `dcScaleAG • Measure.haar` with `dcScaleAG` chosen by choice; its specification is proved
-  (`isDcQuotientAG_measGmodAG`, from `weil_quotient_radon` only), so no existence is hidden.
+  (`isDcQuotientAG_measGmodAG`, from `weil_quotient_radon`), so no existence is hidden.
   `jA` is a genuine integral, not a junk value: for each `x` the kernel integrand
   `g ↦ f(x⁻¹ g x) f'(g)` has compact support, and `x ↦ K^A(x, x)` is integrable on `G(F)/A_G(F)`
   by BP 5.5.1(ii) (`integrable_kernelA_diag_scusp`, from `bp_integrable_kernel_scusp`).

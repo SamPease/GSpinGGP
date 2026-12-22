@@ -128,8 +128,7 @@ theorem toyD_lieDelta_eq_zero : lieDelta (𝕋).lie = 0 := by
   simp only [hc, ciInf_const, Nat.sub_self]
 
 /-- **The conclusion of `bp_prop_4_6_1_i` at `toyD`, for every `θ` satisfying its hypotheses**,
-proved without `bp_prop_4_6_1_i` (uses only `exists_isSelfDual` if needed, in fact here not even
-that: `e = 0` directly forces `θ = 0` near `0`!). -/
+proved without `bp_prop_4_6_1_i` (`e = 0` directly forces `θ = 0` near `0`). -/
 theorem toyD_decomp_check (ψ : NontrivialAddChar F) (c : F) (k : ℕ)
     {θ : ↥(𝕋).lie → ℂ} (hθ : IsLieQuasiCharacter (𝕋).G (𝕋).lie (𝕋).bilin ψ θ)
     (hsupp : HasCompactSupportModConj (𝕋).G (𝕋).lie θ)
@@ -435,7 +434,7 @@ theorem toyD_lieZero_decomp_check (ψ : NontrivialAddChar F) (c : F) (k : ℕ)
   simp
 
 /-- Type-check of the joint use at `toyD` of `exists_decomp_lieZero` (which invokes
-`bp_prop_4_6_1_i`, `exists_isSelfDual` and `hc_exists_isOrbitMeasure_isJHat`) and
+`bp_prop_4_6_1_i` and `hc_exists_isOrbitMeasure_isJHat`) and
 `bp_sqrt_weylDiscLie_mul_locallyBounded`, applied to its outputs. The proof uses both axioms, so it
 only shows that the two statements compose; it is not a consistency check. -/
 example (ψ : NontrivialAddChar F) {c : F} (hc : c ≠ 0) (habs : absF c ≠ 1) {k : ℕ} (hk : 1 ≤ k) :
