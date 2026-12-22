@@ -276,8 +276,9 @@ theorem traceOf_doubleCosetFun {ρ : Representation ℂ G V} [ρ.IsSmooth] (hρ 
   have hKc : IsCompact (K : Set G) := isCompact_iff_compactSpace.2 ‹_›
   obtain ⟨hf, hfK⟩ := doubleCosetFun_mem hKo hKc g
   have hD : Representation.TraceDatum ρ (doubleCosetFun K g) K :=
-    ⟨hKo, hKc, hfK, hρ.2 K hKo hKc, fun v hv => heckeOp_mem_invariants ρ hKo hf.2 (fun x k hk => (hfK k hk x).2)
-      (fun k hk x => (hfK k hk x).1) hv⟩
+    ⟨hKo, hKc, hfK, hρ.2 K hKo hKc, fun v hv =>
+      heckeOp_mem_invariants ρ hKo hf.2 (fun x k hk => (hfK k hk x).2)
+        (fun k hk x => (hfK k hk x).1) hv⟩
   rw [Representation.traceOf_eq ρ hf K hD]
   refine congrArg _ (LinearMap.ext fun v => Subtype.ext ?_)
   exact heckeOp_indicator_doubleCoset ρ hKo g v.2

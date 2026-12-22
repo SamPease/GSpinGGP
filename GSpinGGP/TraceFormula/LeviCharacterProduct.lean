@@ -355,4 +355,37 @@ theorem characterOn_levi_eq_mul (hΦ : L.IsLeviMap Φ) (σ : UnitaryRep ↥L.Mam
 
 end IsLeviMap
 
+/-- `M(F) ≃ₜ* P/U`, `m ↦ m U`. -/
+def equivLeviQuot (L : d.FlagLeviDatum) : ↥L.Mamb ≃ₜ* d.LeviQuot L.FW L.FV :=
+  L.equivMamb.symm.trans L.isLevi.leviQuotContinuousMulEquiv
+
+theorem equivLeviQuot_apply (L : d.FlagLeviDatum) (m : ↥L.Mamb) (p : ↥(d.whittB L.FW L.FV))
+    (hp : ((p : ↥d.G) : d.ambientˣ) = m) : L.equivLeviQuot m = QuotientGroup.mk p := by
+  have h : ((L.equivMamb.symm m : ↥L.M) : ↥d.G) = p :=
+    Subtype.ext ((congrArg Subtype.val (L.equivMamb.apply_symm_apply m)).trans hp.symm)
+  exact congrArg QuotientGroup.mk (Subtype.ext h)
+
+/-- **A Levi embedding `ι : G̃(F) → P/U` comes from an algebra map** (Thesis §5.1.2, §9.3
+(9.3.1)–(9.3.3)): there are a flag Levi datum `L` with the given flags and a Levi map `Φ` such that
+`ι` is `Φ` on `G̃(F)` followed by `M(F) ≃ P/U`. -/
+theorem _root_.GSpinGGP.GGPData.IsLeviEmbedding.exists_isLeviMap {FW : IsotropicFlag d.QW}
+    {FV : IsotropicFlag d.QV} {ι : ↥d'.G →* d.LeviQuot FW FV}
+    (hι : d.IsLeviEmbedding FW FV d' ι) :
+    ∃ (L : d.FlagLeviDatum) (hW : L.FW = FW) (hV : L.FV = FV) (Φ : d'.ambient →ₐ[F] d.ambient)
+      (hΦ : L.IsLeviMap Φ), ∀ g, hW ▸ hV ▸ L.equivLeviQuot (hΦ.grpHom g) = ι g := by
+  have fW : finrank F (Fin d'.m → F) = d'.m := finrank_fin_fun F
+  have fV : finrank F d'.V = d'.m + (2 * d'.r + 1) := by
+    rw [finrank_prod, finrank_fin_fun, finrank_fin_fun]
+  rcases hι with ⟨jW, jV, hjW, hjV, hdW, hdV, hg⟩ | ⟨jW, jV, hjW, hjV, hdW, hdV, hg⟩
+  · obtain ⟨L, rfl, rfl, hW0, hV0⟩ := exists_flagLeviDatum_wtSpan_zero d'.nondeg d'.nondeg_QV
+      jW jV hjW hjV (by omega) (by omega)
+    refine ⟨L, rfl, rfl, _, Or.inl ⟨jW, jV, hW0, hV0, rfl⟩, fun g => ?_⟩
+    obtain ⟨p, hp, hιg⟩ := hg g
+    exact (L.equivLeviQuot_apply _ p (by rw [hp]; exact Units.ext rfl)).trans hιg.symm
+  · obtain ⟨L, rfl, rfl, hW0, hV0⟩ := exists_flagLeviDatum_wtSpan_zero d'.nondeg_QV d'.nondeg
+      jW jV hjW hjV (by omega) (by omega)
+    refine ⟨L, rfl, rfl, _, Or.inr ⟨jW, jV, hW0, hV0, rfl⟩, fun g => ?_⟩
+    obtain ⟨p, hp, hιg⟩ := hg g
+    exact (L.equivLeviQuot_apply _ p (by rw [hp]; exact Units.ext rfl)).trans hιg.symm
+
 end GSpinGGP.GGPData.FlagLeviDatum
