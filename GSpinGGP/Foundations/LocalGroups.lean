@@ -993,6 +993,12 @@ theorem isSS_mul_of_commute [PerfectField F] [FiniteDimensional F A] {a c : A} (
   rw [LinearMap.mulLeft_mul]
   exact Module.End.IsSemisimple.mul_of_commute (h.map (Algebra.lmul F A)) ha hc
 
+/-- A power of a semisimple element is semisimple. -/
+theorem isSS_pow [FiniteDimensional F A] {a : A} (ha : IsSS F a) (n : ℕ) : IsSS F (a ^ n) := by
+  change Module.End.IsSemisimple (Algebra.lmul F A (a ^ n))
+  rw [map_pow]
+  exact ha.pow n
+
 /-- The sum of commuting semisimple elements is semisimple. -/
 theorem isSS_add_of_commute [PerfectField F] [FiniteDimensional F A] {a c : A} (h : Commute a c)
     (ha : IsSS F a) (hc : IsSS F c) : IsSS F (a + c) := by
