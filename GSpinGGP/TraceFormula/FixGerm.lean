@@ -328,11 +328,7 @@ theorem hasGermExpansion_fixEmbed_mul (ψ : NontrivialAddChar F) {θ : ↥d.G �
       (ω'.indicator fun g' => θ (d.fixEmbed hx g' * d.diag u)) h' (c ∘ E.symm) := by
   obtain ⟨hcfin, ω₂, hω₂, hc⟩ := hc
   have hinj := d.fixAmb_injective hx
-  obtain ⟨r, hr⟩ := (Φ).toLinearMap.exists_leftInverse_of_injective
-    (LinearMap.ker_eq_bot.mpr hinj)
-  have hrΦ : ∀ Y, r (Φ Y) = Y := fun Y => LinearMap.congr_fun hr Y
-  have hexp : ∀ Z, Φ (expA F Z) = expA F (Φ Z) := fun Z =>
-    map_expA_of_leftInverse (Φ).toLinearMap r (fun n => map_pow Φ _ n) (fun n => hrΦ _)
+  have hexp : ∀ Z, Φ (expA F Z) = expA F (Φ Z) := map_expA_of_algHom_injective (Φ) hinj
   have hΦc : Continuous (Φ) := IsModuleTopology.continuous_of_linearMap (Φ).toLinearMap
   have hω₂' : (Φ) ⁻¹' ω₂ ∈ 𝓝 (0 : (d').ambient) :=
     hΦc.continuousAt.preimage_mem_nhds (by rw [map_zero]; exact hω₂)

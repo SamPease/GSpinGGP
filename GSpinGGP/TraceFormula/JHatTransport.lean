@@ -21,7 +21,12 @@ and the orbit measure (`orbitMeasure`). Along a `CentralizerIso` `ι : (G_x, �
   `selfDualMeasure_map` for the Kirillov forms on complements of centralizers);
 * `orbitMeasure_map`: hence the chosen orbit measures correspond (given uniqueness);
 * `jHat_map`: `ĵ(ι O, ι X) = ĵ(O, X)` for regular `X`, when `b'` is nondegenerate on `𝔤'_y`, the
-  regular set of `𝔤'_y` is open, and orbit measures on `𝔤'_y` are unique.
+  regular set of `𝔤'_y` is open, and orbit measures on `𝔤'_y` are unique;
+* `jHat_map_of_eq`, `jHat_map_of_eq_left`: the same for data equal to `(G_x, 𝔤_x)`, `(G'_y, 𝔤'_y)`
+  (as for `x = 1`, `y = 1`), with the last two conditions on `𝔤'_y` or on `𝔤_x`.
+
+For equal pairs `(G, 𝔤) = (G', 𝔤')`, `nilOrbitCongr` is the identification `Nil(𝔤) ≃ Nil(𝔤')`,
+compatible with `ĵ`, `Nil_reg` and the orbits as sets.
 -/
 
 noncomputable section
@@ -36,6 +41,48 @@ set_option linter.style.haveILetI false
 namespace GSpinGGP
 
 variable {F : Type*} [NontriviallyNormedField F] [PAdicField F]
+
+/-! ## Equal descent data -/
+
+section Congr
+
+variable {A : Type*} [Ring A] [Algebra F A] [TopologicalSpace A] [Module.Finite F A]
+  [IsModuleTopology F A] {G G' : Subgroup Aˣ} {𝔤 𝔤' : LieSubalgebra F A}
+
+/-- The chosen representative of a nilpotent orbit lies in it. -/
+theorem out_mem_nilOrbitSet (O : NilOrbit G 𝔤) :
+    (⟨(Quotient.out O).val, (Quotient.out O).property.1⟩ : ↥𝔤) ∈ nilOrbitSet O :=
+  ⟨(Quotient.out O).property.2, Quotient.out_eq O⟩
+
+/-- For `G = G'` and `𝔤 = 𝔤'`, the identification `Nil(𝔤) ≃ Nil(𝔤')`. -/
+def nilOrbitCongr (hG : G = G') (h𝔤 : 𝔤 = 𝔤') : NilOrbit G 𝔤 ≃ NilOrbit G' 𝔤' := by
+  subst hG h𝔤
+  exact Equiv.refl _
+
+theorem jHat_nilOrbitCongr (hG : G = G') (h𝔤 : 𝔤 = 𝔤') (b : LinearMap.BilinForm F A)
+    (ψ : NontrivialAddChar F) (O : NilOrbit G 𝔤) (X : A) :
+    jHat G' 𝔤' b ψ (nilOrbitCongr hG h𝔤 O) X = jHat G 𝔤 b ψ O X := by
+  subst hG h𝔤
+  rfl
+
+theorem nilOrbitCongr_mem_nilReg_iff (hG : G = G') (h𝔤 : 𝔤 = 𝔤') (O : NilOrbit G 𝔤) :
+    nilOrbitCongr hG h𝔤 O ∈ NilReg G' 𝔤' ↔ O ∈ NilReg G 𝔤 := by
+  subst hG h𝔤
+  rfl
+
+theorem exists_mem_nilOrbitSet_nilOrbitCongr_iff (hG : G = G') (h𝔤 : 𝔤 = 𝔤')
+    (O : NilOrbit G 𝔤) (P : A → Prop) :
+    (∃ Y ∈ nilOrbitSet (nilOrbitCongr hG h𝔤 O), P (Y : A)) ↔ ∃ Y ∈ nilOrbitSet O, P (Y : A) := by
+  subst hG h𝔤
+  rfl
+
+theorem nilOrbitCongr_mk (hG : G = G') (h𝔤 : 𝔤 = 𝔤') (Y : {X : A // X ∈ 𝔤 ∧ IsNilpotent X}) :
+    nilOrbitCongr hG h𝔤 (Quotient.mk _ Y) =
+      Quotient.mk (nilSetoid G' 𝔤') ⟨Y.1, h𝔤 ▸ Y.2.1, Y.2.2⟩ := by
+  subst hG h𝔤
+  rfl
+
+end Congr
 
 variable {A : Type*} [Ring A] [Algebra F A] [TopologicalSpace A] [Module.Finite F A]
   [IsModuleTopology F A]
@@ -357,6 +404,68 @@ theorem jHat_map (ψ : NontrivialAddChar F)
   · have h' : ¬ ∃ j, IsJHat (grpCentralizer G' y) (lieCentralizer 𝔤' (y : A')) b' ψ (ι.nilOrbitEquiv hG O) j :=
       fun ⟨j', hj'⟩ => h ⟨_, (key j').mp hj'⟩
     rw [dite_eq_right h, dite_eq_right h']
+
+include ι in
+/-- The regular semisimple set of `𝔤'_y` is open if that of `𝔤_x` is. -/
+theorem isOpen_setOf_isRegularSS (hopen : IsOpen {Z : ↥(lieCentralizer 𝔤 (x : A)) |
+    IsRegularSS (lieCentralizer 𝔤 (x : A)) (Z : A)}) :
+    IsOpen {Z : ↥(lieCentralizer 𝔤' (y : A')) |
+      IsRegularSS (lieCentralizer 𝔤' (y : A')) (Z : A')} := by
+  convert hopen.preimage ι.continuous_linEquiv_symm using 1
+  ext Z
+  have := ι.isRegularSS_iff _ (ι.linEquiv.symm Z).2
+  rw [← ι.linEquiv_apply, LinearEquiv.apply_symm_apply] at this
+  exact this
+
+include ι hG in
+/-- Orbit measures on `𝔤'_y` are unique if those on `𝔤_x` are. -/
+theorem isOrbitMeasure_unique (ψ : NontrivialAddChar F)
+    (hu : ∀ O μ ν, IsOrbitMeasure (grpCentralizer G x) (lieCentralizer 𝔤 (x : A)) b ψ O μ →
+      IsOrbitMeasure (grpCentralizer G x) (lieCentralizer 𝔤 (x : A)) b ψ O ν → μ = ν)
+    (O' : NilOrbit (grpCentralizer G' y) (lieCentralizer 𝔤' (y : A')))
+    (μ ν : Measure ↥(lieCentralizer 𝔤' (y : A')))
+    (hμ : IsOrbitMeasure (grpCentralizer G' y) (lieCentralizer 𝔤' (y : A')) b' ψ O' μ)
+    (hν : IsOrbitMeasure (grpCentralizer G' y) (lieCentralizer 𝔤' (y : A')) b' ψ O' ν) :
+    μ = ν := by
+  obtain ⟨O, rfl⟩ := (ι.nilOrbitEquiv hG).surjective O'
+  have hid : ∀ ρ : Measure ↥(lieCentralizer 𝔤' (y : A')),
+      (ρ.map ι.linEquiv.symm).map ι.linEquiv = ρ := fun ρ => by
+    rw [Measure.map_map ι.continuous_linEquiv.measurable ι.continuous_linEquiv_symm.measurable,
+      show (⇑ι.linEquiv ∘ ⇑ι.linEquiv.symm) = id from funext ι.linEquiv.apply_symm_apply,
+      Measure.map_id]
+  rw [← hid μ] at hμ ⊢
+  rw [← hid ν] at hν ⊢
+  rw [hu O _ _ ((ι.isOrbitMeasure_map_iff hG ψ O _).mp hμ)
+    ((ι.isOrbitMeasure_map_iff hG ψ O _).mp hν)]
+
+/-- **`jHat_map` for data `(H, 𝔥)`, `(H', 𝔥')` equal to `(G_x, 𝔤_x)`, `(G'_y, 𝔤'_y)`**, as for
+`x = 1`, `y = 1`, where `G_1 = G` and `𝔤_1 = 𝔤`. -/
+theorem jHat_map_of_eq (ψ : NontrivialAddChar F) {H : Subgroup Aˣ} {𝔥 : LieSubalgebra F A}
+    {H' : Subgroup A'ˣ} {𝔥' : LieSubalgebra F A'} (hH : H = grpCentralizer G x)
+    (h𝔥 : 𝔥 = lieCentralizer 𝔤 (x : A)) (hH' : grpCentralizer G' y = H')
+    (h𝔥' : lieCentralizer 𝔤' (y : A') = 𝔥') (hnd' : (restrictForm 𝔥' b').Nondegenerate)
+    (hopen' : IsOpen {Z : ↥𝔥' | IsRegularSS 𝔥' (Z : A')})
+    (hu' : ∀ O' μ ν, IsOrbitMeasure H' 𝔥' b' ψ O' μ → IsOrbitMeasure H' 𝔥' b' ψ O' ν → μ = ν)
+    (O : NilOrbit H 𝔥) {X : A} (hX : X ∈ 𝔥) (hXr : IsRegularSS 𝔥 X) :
+    jHat H' 𝔥' b' ψ (nilOrbitCongr hH' h𝔥' (ι.nilOrbitEquiv hG (nilOrbitCongr hH h𝔥 O)))
+        (ι.lin X) = jHat H 𝔥 b ψ O X := by
+  subst hH h𝔥 hH' h𝔥'
+  exact ι.jHat_map hG ψ hnd' hopen' hu' O X hX hXr
+
+/-- `jHat_map_of_eq` when the regular semisimple set of `𝔥`, instead of `𝔥'`, is open and orbit
+measures on `𝔥`, instead of `𝔥'`, are unique. -/
+theorem jHat_map_of_eq_left (ψ : NontrivialAddChar F) {H : Subgroup Aˣ} {𝔥 : LieSubalgebra F A}
+    {H' : Subgroup A'ˣ} {𝔥' : LieSubalgebra F A'} (hH : H = grpCentralizer G x)
+    (h𝔥 : 𝔥 = lieCentralizer 𝔤 (x : A)) (hH' : grpCentralizer G' y = H')
+    (h𝔥' : lieCentralizer 𝔤' (y : A') = 𝔥') (hnd' : (restrictForm 𝔥' b').Nondegenerate)
+    (hopen : IsOpen {Z : ↥𝔥 | IsRegularSS 𝔥 (Z : A)})
+    (hu : ∀ O μ ν, IsOrbitMeasure H 𝔥 b ψ O μ → IsOrbitMeasure H 𝔥 b ψ O ν → μ = ν)
+    (O : NilOrbit H 𝔥) {X : A} (hX : X ∈ 𝔥) (hXr : IsRegularSS 𝔥 X) :
+    jHat H' 𝔥' b' ψ (nilOrbitCongr hH' h𝔥' (ι.nilOrbitEquiv hG (nilOrbitCongr hH h𝔥 O)))
+        (ι.lin X) = jHat H 𝔥 b ψ O X := by
+  subst hH h𝔥 hH' h𝔥'
+  exact ι.jHat_map hG ψ hnd' (ι.isOpen_setOf_isRegularSS hopen)
+    (ι.isOrbitMeasure_unique hG ψ hu) O X hX hXr
 
 /-- **Change of variables in `μ_O(f̂)`**: `μ_{ι O}(f̂') = μ_O((f' ∘ ι)^)`, when orbit measures on
 `𝔤'_y` are unique (`orbitMeasure_map`, `selfDualHaar_map`). -/

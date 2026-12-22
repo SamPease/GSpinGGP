@@ -717,9 +717,9 @@ set_option maxHeartbeats 400000 in
 open Classical in
 /-- **The descent data `(G_g, Φ(𝔤'_{h'}))` at `1` and `(G'_x, 𝔤'_x)` at `h'` are isomorphic**, for
 the forms `b` and `2^k b'` (`k = dim W − dim W'_x`): a `CentralizerIso` whose linear map is a left
-inverse of `Φ`. On Lie algebras `bilin_fixAmb`, `map_expA_of_leftInverse`; on groups `g ↦ a'`, with
-`g = fixEmbed(a') · s` as in `exists_fixEmbed_mul_of_commute_fixEmbed_mul` (any such choice:
-conjugation by `g` on `Φ(𝔤'_{h'})` is conjugation by `a'`), taking `a'` itself on
+inverse of `Φ`. On Lie algebras `bilin_fixAmb`, `map_expA_of_algHom_injective`; on groups
+`g ↦ a'`, with `g = fixEmbed(a') · s` as in `exists_fixEmbed_mul_of_commute_fixEmbed_mul` (any
+such choice: conjugation by `g` on `Φ(𝔤'_{h'})` is conjugation by `a'`), taking `a'` itself on
 `fixEmbed(G'_{h'})`. -/
 theorem exists_centralizerIso_fixAmb_of_isSS
     (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) (h' : ↥(d').G)
@@ -811,26 +811,9 @@ theorem exists_centralizerIso_fixAmb_of_isSS
       isRegularSS_iff := fun X hX => by
         obtain ⟨Y, hY, rfl⟩ := hex hX
         rw [hrΦ, Units.val_one, lieCentralizer_one]
-        have hc' : ∀ Z, Φ Z ∈ lieCentralizer 𝔪 (Φ Y) ↔ Z ∈ lieCentralizer 𝔫 Y := fun Z => by
-          rw [mem_lieCentralizer, mem_lieCentralizer]
-          refine ⟨fun ⟨hZ, hZc⟩ => ⟨?_, hinj (by rw [map_mul, map_mul]; exact hZc)⟩,
-            fun ⟨hZ, hZc⟩ => ⟨hΦ𝔪 Z hZ, by rw [← map_mul, ← map_mul, hZc]⟩⟩
-          obtain ⟨Z', hZ', e⟩ := (LieSubalgebra.mem_map _ _ _).mp hZ
-          rw [← hinj e]; exact hZ'
-        have hex' : ∀ {W}, W ∈ lieCentralizer 𝔪 (Φ Y) → ∃ Z, Φ Z = W := fun hW => by
-          obtain ⟨Z, -, e⟩ := (LieSubalgebra.mem_map _ _ _).mp (mem_lieCentralizer.mp hW).1
-          exact ⟨Z, e⟩
-        unfold IsRegularSS
-        rw [isLieAbelian_iff_forall_commute, isLieAbelian_iff_forall_commute]
-        refine and_congr ⟨fun h => isSS_algHom Φ h, fun h => isSS_of_isSS_algHom Φ hinj h⟩
-          ⟨fun h W₁ hW₁ W₂ hW₂ => ?_, fun h Z₁ hZ₁ Z₂ hZ₂ => ?_⟩
-        · obtain ⟨Z₁, rfl⟩ := hex' hW₁
-          obtain ⟨Z₂, rfl⟩ := hex' hW₂
-          rw [← map_mul, ← map_mul, h Z₁ ((hc' Z₁).mp hW₁) Z₂ ((hc' Z₂).mp hW₂)]
-        · exact hinj (by rw [map_mul, map_mul]; exact h _ ((hc' Z₁).mpr hZ₁) _ ((hc' Z₂).mpr hZ₂))
+        exact (isRegularSS_map_iff (Φ) hinj 𝔫 Y).symm
       map_orbitMap := by
-        have hexp : ∀ Z, Φ (expA F Z) = expA F (Φ Z) := fun Z =>
-          map_expA_of_leftInverse (Φ).toLinearMap r (fun n => map_pow Φ _ n) (fun n => hrΦ _)
+        have hexp : ∀ Z, Φ (expA F Z) = expA F (Φ Z) := map_expA_of_algHom_injective (Φ) hinj
         refine ⟨Set.univ, Filter.univ_mem, fun X hX X' hX' _ => ?_⟩
         obtain ⟨Y, -, rfl⟩ := hex hX
         obtain ⟨Y', -, rfl⟩ := hex hX'
@@ -886,11 +869,12 @@ open Classical in
 /-- **Orbit measures and `ĵ` exist on `(G_g, Φ(𝔤'_{h'}))`** at `g = fixEmbed(h') · diag u`, for the
 trace form of `d`. `(G_g, Φ(𝔤'_{h'}))` at `1` and `(G'_x, 𝔤'_x)` at `h'` are isomorphic descent data
 for the forms `b` and `2^k b'` (`CentralizerIso`): on Lie algebras a linear left inverse of `Φ`
-(`bilin_fixAmb`, `map_expA_of_leftInverse`); on groups `g ↦ a'`, with `g = fixEmbed(a') · s` as in
-`exists_fixEmbed_mul_of_commute_fixEmbed_mul` (any such choice: conjugation by `g` on `Φ(𝔤'_{h'})`
-is conjugation by `a'`), taking `a'` itself on `fixEmbed(G'_{h'})`. Existence at `(d', h')` is
-`hc_exists_isOrbitMeasure_isJHat`; it passes to `2^k b'` (`exists_isOrbitMeasure_isJHat_smul`) and
-then across the isomorphism (`CentralizerIso.exists_isOrbitMeasure_isJHat_iff`). -/
+(`bilin_fixAmb`, `map_expA_of_algHom_injective`); on groups `g ↦ a'`, with `g = fixEmbed(a') · s` as
+in `exists_fixEmbed_mul_of_commute_fixEmbed_mul` (any such choice: conjugation by `g` on
+`Φ(𝔤'_{h'})` is conjugation by `a'`), taking `a'` itself on `fixEmbed(G'_{h'})`. Existence at
+`(d', h')` is `hc_exists_isOrbitMeasure_isJHat`; it passes to `2^k b'`
+(`exists_isOrbitMeasure_isJHat_smul`) and then across the isomorphism
+(`CentralizerIso.exists_isOrbitMeasure_isJHat_iff`). -/
 theorem exists_isOrbitMeasure_isJHat_map_fixAmb_of_isSS (ψ : NontrivialAddChar F)
     (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) (h' : ↥(d').G)
     {u : ↥(GSpin d.QW)} (hfu : fixedSub u = fixedSub x)

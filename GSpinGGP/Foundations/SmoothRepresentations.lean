@@ -3,6 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.Representations
+import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Tensor.External
 
@@ -35,8 +36,11 @@ a unitary representation `π` through its smooth part `π^∞` (Tau Ceti's
 
 * `GSpinGGP.integral_eq_smul_finsum_quotient`: for `K` open with `μ(K) < ∞` (`μ` left invariant)
   and `F` right `K`-invariant with compact support, `∫_G F dμ = μ(K) ∑_{gK} F(g)`.
-* `Representation.IsAdmissible.comp_continuousMulEquiv`: admissibility pulls back along an
-  isomorphism of topological groups.
+* `Representation.IsAdmissible.comp_of_isOpenMap`,
+  `Representation.IsAdmissible.comp_continuousMulEquiv`: admissibility pulls back along a continuous
+  open homomorphism, in particular along an isomorphism of topological groups.
+* `GSpinGGP.nonempty_equiv_of_externalTensor_ne_zero`: an irreducible quotient of `ρ₁ ⊠ ρ₂`
+  restricted to `G₂`, `ρ₂` irreducible, is equivalent to `ρ₂`.
 * `Representation.traceOf_eq`, `Representation.exists_traceDatum`: for admissible `ρ` a trace datum
   exists, and the trace does not depend on it.
 * `GSpinGGP.traceOf_smoothRep`, `GSpinGGP.isCharacterOf_smoothRep`,
@@ -50,7 +54,7 @@ a unitary representation `π` through its smooth part `π^∞` (Tau Ceti's
 -/
 
 open MeasureTheory Topology
-open scoped Pointwise
+open scoped Pointwise TensorProduct
 
 noncomputable section
 
@@ -68,36 +72,47 @@ def IsAdmissible (ρ : Representation k G V) : Prop :=
   ρ.IsSmooth ∧ ∀ K : Subgroup G, IsOpen (K : Set G) → IsCompact (K : Set G) →
     FiniteDimensional k ↥(invariants (ρ.comp K.subtype))
 
+/-- Admissibility pulls back along a continuous open homomorphism `p : H → G`: `V^K = V^{p(K)}`. -/
+theorem IsAdmissible.comp_of_isOpenMap {H : Type*} [Group H] [TopologicalSpace H]
+    {ρ : Representation k G V} (hρ : ρ.IsAdmissible) {p : H →* G} (hpc : Continuous p)
+    (hpo : IsOpenMap p) : Representation.IsAdmissible (ρ.comp p) := by
+  have := hρ.1
+  refine ⟨IsSmooth.comp (ρ := ρ) hpc, fun K hKo hKc => ?_⟩
+  rw [invariants_comp_comp_subtype]
+  exact hρ.2 _ (by rw [Subgroup.coe_map]; exact hpo _ hKo)
+    (by rw [Subgroup.coe_map]; exact hKc.image hpc)
+
 /-- Admissibility pulls back along an isomorphism of topological groups `e : H ≃ₜ* G`: compact
 open subgroups of `H` and `G` correspond under `e`. -/
 theorem IsAdmissible.comp_continuousMulEquiv {H : Type*} [Group H] [TopologicalSpace H]
     {ρ : Representation k G V} (h : ρ.IsAdmissible) (e : H ≃ₜ* G) :
-    Representation.IsAdmissible (ρ.comp e.toMulEquiv.toMonoidHom) := by
-  have := h.1
-  refine ⟨IsSmooth.comp (ρ := ρ) e.toHomeomorph.continuous, fun K hKo hKc => ?_⟩
-  have hco : IsOpen ((K.map e.toMulEquiv.toMonoidHom : Subgroup G) : Set G) := by
-    rw [Subgroup.coe_map]
-    exact e.toHomeomorph.isOpenMap _ hKo
-  have hcc : IsCompact ((K.map e.toMulEquiv.toMonoidHom : Subgroup G) : Set G) := by
-    rw [Subgroup.coe_map]
-    exact hKc.image e.toHomeomorph.continuous
-  have := h.2 _ hco hcc
-  have heq : invariants ((ρ.comp e.toMulEquiv.toMonoidHom).comp K.subtype) =
-      invariants (ρ.comp (K.map e.toMulEquiv.toMonoidHom).subtype) := by
-    ext v
-    rw [mem_invariants, mem_invariants]
-    constructor
-    · intro h' g
-      obtain ⟨p, hp, hpg⟩ := Subgroup.mem_map.1 g.property
-      change ρ (g : G) v = v
-      rw [← hpg]
-      exact h' ⟨p, hp⟩
-    · intro h' p
-      exact h' ⟨e p, Subgroup.mem_map_of_mem _ p.property⟩
-  rw [heq]
-  exact this
+    Representation.IsAdmissible (ρ.comp e.toMulEquiv.toMonoidHom) :=
+  h.comp_of_isOpenMap e.continuous e.toHomeomorph.isOpenMap
 
 end Admissible
+
+section ExternalTensor
+
+variable {k G₁ G₂ V V₁ V₂ : Type*} [Field k] [Group G₁] [Group G₂] [AddCommGroup V] [Module k V]
+  [AddCommGroup V₁] [Module k V₁] [AddCommGroup V₂] [Module k V₂]
+
+/-- An irreducible representation `σ` of `G₂` receiving a nonzero `G₂`-map from `ρ₁ ⊠ ρ₂`, `ρ₂`
+irreducible, is equivalent to `ρ₂` (Schur's lemma on some `v ⊗ V₂`). -/
+theorem _root_.GSpinGGP.nonempty_equiv_of_externalTensor_ne_zero {ρ₁ : Representation k G₁ V₁}
+    {ρ₂ : Representation k G₂ V₂} (hρ₂ : ρ₂.IsIrreducible) {σ : Representation k G₂ V}
+    (hσ : σ.IsIrreducible) {B : V₁ ⊗[k] V₂ →ₗ[k] V} (hB0 : B ≠ 0)
+    (hB : ∀ g x, B (ρ₁.externalTensor ρ₂ (1, g) x) = σ g (B x)) : Nonempty (ρ₂.Equiv σ) := by
+  obtain ⟨v, hv⟩ : ∃ v, B ∘ₗ TensorProduct.mk k V₁ V₂ v ≠ 0 := by
+    by_contra! h
+    exact hB0 (TensorProduct.ext' fun v w => LinearMap.congr_fun (h v) w)
+  let f : ρ₂.IntertwiningMap σ := LinearMap.intertwiningMap_of_isIntertwiningMap _ _
+    (B ∘ₗ TensorProduct.mk k V₁ V₂ v) fun g w => by
+      have := hB g (v ⊗ₜ w)
+      rwa [externalTensor_apply_tmul, map_one] at this
+  exact IsIrreducible.nonempty_equiv_of_ne_zero f fun h =>
+    hv (congrArg IntertwiningMap.toLinearMap h)
+
+end ExternalTensor
 
 section Character
 
@@ -140,6 +155,15 @@ def IsCharacterOf (ρ : Representation ℂ G V) (θ : G → ℂ) : Prop :=
 `GSpinGGP.characterOn`); `0` if there is no such representative. -/
 def characterOn (ρ : Representation ℂ G V) (S : Set G) : G → ℂ :=
   if h : ∃ θ, IsCharacterOf ρ θ ∧ ContinuousOn θ S then h.choose else 0
+
+/-- `θ_ρ` is the character of `ρ` and is continuous on `S`, if such a function exists (as
+`GSpinGGP.characterOn_spec` for unitary representations). -/
+theorem characterOn_spec {ρ : Representation ℂ G V} {S : Set G}
+    (h : ∃ θ, ρ.IsCharacterOf θ ∧ ContinuousOn θ S) :
+    ρ.IsCharacterOf (ρ.characterOn S) ∧ ContinuousOn (ρ.characterOn S) S := by
+  unfold characterOn
+  split_ifs
+  exact h.choose_spec
 
 end Character
 
