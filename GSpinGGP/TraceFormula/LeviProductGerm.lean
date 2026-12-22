@@ -4,15 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.GGP.LeviGLPart
 import GSpinGGP.TraceFormula.FixCentralizerProduct
-import GSpinGGP.TraceFormula.SOLieProductGerm
 import GSpinGGP.TraceFormula.JHatAlgHom
+import GSpinGGP.TraceFormula.JHatScaleForm
 import GSpinGGP.TraceFormula.JHatIdealSumFactor
 import GSpinGGP.TraceFormula.JHatCentralRestrict
-import GSpinGGP.TraceFormula.GermHomogeneous
-import GSpinGGP.TraceFormula.MGeom
 import GSpinGGP.Literature.GermUniqueLevi
-import GSpinGGP.Literature.HarishChandraLevi
-import GSpinGGP.Literature.SmoothRepresentations
+import TauCeti.Algebra.BigOperators.Finprod
 
 /-!
 # The germ of a product function on a Levi subgroup
@@ -43,30 +40,47 @@ open Module CliffordAlgebra Topology MeasureTheory Filter
 
 attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativeAlgebra
 
-namespace GSpinGGP.GGPData.FlagLeviDatum
+namespace GSpinGGP
+
+namespace GGPData
+
+/-! ## The scalars `F × F` in `C(W) × C(V)` -/
+
+section Scalars
+
+variable {F : Type*} [Field F] [Invertible (2 : F)] (d : GGPData F)
+
+/-- The scalars `F × F` in `C(W) × C(V)`. -/
+def scalarSub : Submodule F d.ambient :=
+  LinearMap.range ((Algebra.linearMap F (CliffordAlgebra d.QW)).prodMap
+    (Algebra.linearMap F (CliffordAlgebra d.QV)))
+
+theorem mem_scalarSub {X : d.ambient} :
+    X ∈ d.scalarSub ↔ ∃ r s : F, ((algebraMap F _ r, algebraMap F _ s) : d.ambient) = X :=
+  ⟨fun ⟨p, hp⟩ => ⟨p.1, p.2, hp⟩, fun ⟨r, s, h⟩ => ⟨(r, s), h⟩⟩
+
+theorem commute_of_mem_scalarSub {Z : d.ambient} (hZ : Z ∈ d.scalarSub)
+    (X : d.ambient) : Commute Z X := by
+  obtain ⟨r, s, rfl⟩ := d.mem_scalarSub.mp hZ
+  exact d.commute_scalar r s X
+
+end Scalars
+
+end GGPData
+
+namespace GGPData.FlagLeviDatum
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {d : GGPData F}
   {L : d.FlagLeviDatum} {d' : GGPData F} {Φ : d'.ambient →ₐ[F] d.ambient}
 
 namespace IsLeviMap
 
-/-- **`Φ(𝔤̃_t)` is closed under Jordan parts** (`exists_jordan_lie` in `d'`: the parts of
-`Y ∈ 𝔤̃_t` commute with `t`). -/
+/-- **`Φ(𝔤̃_t)` is closed under Jordan parts** (`exists_jordan_map_lieCentralizer` in `d'`). -/
 theorem exists_jordan_lieMap (hΦ : L.IsLeviMap Φ) (t : ↥d'.G) {a : d.ambient}
     (ha : a ∈ hΦ.lieMap t) :
     ∃ s ∈ hΦ.lieMap t, ∃ n ∈ hΦ.lieMap t,
-      IsSS F s ∧ IsNilpotent n ∧ Commute s n ∧ a = s + n := by
-  obtain ⟨Y, hY, rfl⟩ := (hΦ.mem_lieMap t).mp ha
-  obtain ⟨hYl, hYt⟩ := mem_lieCentralizer.mp hY
-  obtain ⟨s, hs, n, hn, hss, hnil, rfl, hsn⟩ := d'.exists_jordan_lie hYl
-  have hst := hsn _ (show Commute (s + n) _ from hYt.symm)
-  have hcsn : Commute s n := by
-    have := (hsn _ (Commute.refl (s + n))).2.symm
-    rw [show s = s + n - n by rw [add_sub_cancel_right]]
-    exact this.sub_left (Commute.refl n)
-  exact ⟨Φ s, (hΦ.mem_lieMap t).mpr ⟨s, mem_lieCentralizer.mpr ⟨hs, hst.1.eq.symm⟩, rfl⟩,
-    Φ n, (hΦ.mem_lieMap t).mpr ⟨n, mem_lieCentralizer.mpr ⟨hn, hst.2.eq.symm⟩, rfl⟩,
-    isSS_algHom _ hss, hnil.map _, hcsn.map _, map_add _ _ _⟩
+      IsSS F s ∧ IsNilpotent n ∧ Commute s n ∧ a = s + n :=
+  d'.exists_jordan_map_lieCentralizer _ Φ ha
 
 /-- **`glLieZero` is closed under Jordan parts**: the parts of `X` commute with whatever `X`
 commutes with (`exists_jordan_lie`), and the nilpotent part is orthogonal to the scalars
@@ -243,15 +257,6 @@ section GLPart
 
 variable (L : d.FlagLeviDatum)
 
-/-- The scalars `F × F` in `C(W) × C(V)`. -/
-def _root_.GSpinGGP.GGPData.scalarSub (d : GGPData F) : Submodule F d.ambient :=
-  LinearMap.range ((Algebra.linearMap F (CliffordAlgebra d.QW)).prodMap
-    (Algebra.linearMap F (CliffordAlgebra d.QV)))
-
-theorem _root_.GSpinGGP.GGPData.mem_scalarSub {X : d.ambient} :
-    X ∈ d.scalarSub ↔ ∃ r s : F, ((algebraMap F _ r, algebraMap F _ s) : d.ambient) = X :=
-  ⟨fun ⟨p, hp⟩ => ⟨p.1, p.2, hp⟩, fun ⟨r, s, h⟩ => ⟨(r, s), h⟩⟩
-
 theorem _root_.GSpinGGP.GGPData.FlagLeviDatum.glLieZero_le : L.glLieZero ≤ L.glLie :=
   fun _ h => (L.mem_glLieZero.mp h).1
 
@@ -271,11 +276,6 @@ theorem _root_.GSpinGGP.GGPData.FlagLeviDatum.disjoint_scalarSub_glLieZero :
   rw [scalarTrace_algebraMap] at h1 h2
   rw [h1, h2, map_zero, map_zero]
   rfl
-
-theorem _root_.GSpinGGP.GGPData.commute_of_mem_scalarSub {Z : d.ambient} (hZ : Z ∈ d.scalarSub)
-    (X : d.ambient) : Commute Z X := by
-  obtain ⟨r, s, rfl⟩ := d.mem_scalarSub.mp hZ
-  exact d.commute_scalar r s X
 
 theorem _root_.GSpinGGP.GGPData.isSS_of_mem_scalarSub {Z : d.ambient} (hZ : Z ∈ d.scalarSub) :
     IsSS F Z := by
@@ -446,8 +446,7 @@ def nilOrbitGL : NilOrbit (grpCentralizer L.glPart (1 : d.ambientˣ))
 def nilOrbitGS : NilOrbit (grpCentralizer d'.G (t : d'.ambientˣ))
       (lieCentralizer d'.lie ((t : d'.ambientˣ) : d'.ambient)) ≃
     NilOrbit (grpCentralizer L.Mamb (hΦ.grpHom t : d.ambientˣ)) (hΦ.lieMap t) :=
-  (nilOrbitMapEquiv Φ hΦ.injective _ _
-      fun _ hg _ hY => conj_mem_lieCentralizer d'.conj_mem_lie_of_mem hg hY).trans
+  (nilOrbitMapEquiv Φ hΦ.injective _ _).trans
     (nilOrbitCongrOfConj (hΦ.exists_grpCentralizer_conj_eq_of_mem_map t)
       (hΦ.exists_map_conj_eq t))
 
@@ -490,7 +489,7 @@ theorem nilOrbitProd_mk (N₁ : {X : d.ambient //
   have e₂ : hΦ.nilOrbitGS t (Quotient.mk _ N₂) = Quotient.mk _
       ⟨Φ N₂.1, (hΦ.mem_lieMap t).mpr ⟨N₂.1, N₂.2.1, rfl⟩, N₂.2.2.map Φ⟩ := by
     change nilOrbitCongrOfConj (hΦ.exists_grpCentralizer_conj_eq_of_mem_map t)
-      (hΦ.exists_map_conj_eq t) (nilOrbitMapEquiv Φ hΦ.injective _ _ _ (Quotient.mk _ N₂)) = _
+      (hΦ.exists_map_conj_eq t) (nilOrbitMapEquiv Φ hΦ.injective _ _ (Quotient.mk _ N₂)) = _
     rw [nilOrbitMapEquiv_mk]
     rfl
   have e : hΦ.nilOrbitProd t (Quotient.mk _ N₁, Quotient.mk _ N₂) =
@@ -517,11 +516,11 @@ theorem nilOrbitProd_mem_nilReg_iff (O₁ : NilOrbit (grpCentralizer L.glPart (1
     change L.nilOrbitGLZero (L.nilOrbitGLZero.symm _) ∈ _ ↔ _
     rw [Equiv.apply_symm_apply]
     exact nilOrbitCongr_mem_nilReg_iff _ _ _
-  · refine (nilOrbitCongrOfConj_mem_nilReg_iff (hΦ.exists_grpCentralizer_conj_eq_of_mem_map t)
-      (hΦ.exists_map_conj_eq t) (conj_mem_map_algHom Φ _ _
-      fun _ hg _ hY => conj_mem_lieCentralizer d'.conj_mem_lie_of_mem hg hY) _).trans ?_
-    exact nilOrbitMapEquiv_mem_nilReg_iff _ _ _ _ _ _
-
+  · have hH := fun g hg Y hY => conj_mem_lieCentralizer (z := (t : d'.ambientˣ)) (g := g) (X := Y)
+      d'.conj_mem_lie_of_mem hg hY
+    exact (nilOrbitCongrOfConj_mem_nilReg_iff (hΦ.exists_grpCentralizer_conj_eq_of_mem_map t)
+      (hΦ.exists_map_conj_eq t) (conj_mem_map_algHom Φ _ _ hH) _).trans
+        (nilOrbitMapEquiv_mem_nilReg_iff _ _ _ _ hH _)
 
 /-- **The trace form is nondegenerate on `𝔠`**: it is on `glLieZero` (a summand of `𝔩`) and on the
 scalars. -/
@@ -654,7 +653,8 @@ theorem jHat_nilOrbitProd (ψ : NontrivialAddChar F) (ht : IsSS F ((t : d'.ambie
     obtain ⟨α, β, hα, hβ, hαβ⟩ := hΦ.exists_bilin_map
     refine (jHat_nilOrbitCongrOfConj (hΦ.exists_grpCentralizer_conj_eq_of_mem_map t)
       (hΦ.exists_map_conj_eq t) d.bilin ψ _ _).trans ?_
-    refine (jHat_nilOrbitMapEquiv Φ hΦ.injective _ _ _
+    refine (jHat_nilOrbitMapEquiv Φ hΦ.injective _ _
+      (fun _ hg _ hY => conj_mem_lieCentralizer d'.conj_mem_lie_of_mem hg hY)
       (b := scaleForm d'.bilin (algebraMap F _ (α ^ 2), algebraMap F _ (β ^ 2))) hαβ ψ
       (hS.restrictForm_nondegenerate_right horth hnd)
       (GSpinGGP.isOpen_setOf_isRegularSS_lieCentralizer d' t ht)
@@ -666,25 +666,6 @@ theorem jHat_nilOrbitProd (ψ : NontrivialAddChar F) (ht : IsSS F ((t : d'.ambie
 end Product
 
 /-! ## The germ expansion on the Levi subgroup -/
-
-/-- `∑ᶠ_{(a, b)} f(a) g(b) = (∑ᶠ f)(∑ᶠ g)` for finitely supported `f`, `g`. -/
-theorem _root_.finsum_prod_mul {α β R : Type*} [NonUnitalNonAssocSemiring R] {f : α → R} {g : β → R}
-    (hf : (Function.support f).Finite) (hg : (Function.support g).Finite) :
-    ∑ᶠ p : α × β, f p.1 * g p.2 = (∑ᶠ a, f a) * ∑ᶠ b, g b := by
-  classical
-  rw [finsum_eq_sum_of_support_subset f (s := hf.toFinset) (by simp),
-    finsum_eq_sum_of_support_subset g (s := hg.toFinset) (by simp), Finset.sum_mul_sum,
-    ← Finset.sum_product']
-  refine finsum_eq_sum_of_support_subset _ fun p hp => ?_
-  simp only [Finset.coe_product, Set.Finite.coe_toFinset, Set.mem_prod]
-  exact ⟨left_ne_zero_of_mul hp, right_ne_zero_of_mul hp⟩
-
-/-- `Φ` commutes with the exponential. -/
-theorem map_expA (hΦ : L.IsLeviMap Φ) (Y : d'.ambient) : Φ (expA F Y) = expA F (Φ Y) := by
-  obtain ⟨r, hr⟩ := Φ.toLinearMap.exists_leftInverse_of_injective
-    (LinearMap.ker_eq_bot.mpr hΦ.injective)
-  exact map_expA_of_leftInverse Φ.toLinearMap r (fun n => map_pow Φ _ n)
-    (fun n => LinearMap.congr_fun hr _)
 
 /-- **Small elements of `𝔩_{ι t}` have small components** `Z ∈ glLieZero`, `Y ∈ 𝔤̃_t`. -/
 theorem exists_nhds_forall_exists_add_eq (hΦ : L.IsLeviMap Φ) (t : ↥d'.G) {V₁ : Set d.ambient}
@@ -743,8 +724,8 @@ Waldspurger, arXiv 0904.0314, §7.2 (4)): if `θ(c · ι g) = θ_C(c) θ̃(g)` o
 elements, `θ_C` has the expansion `c_C` at `1` and `θ̃` the expansion `c'` at `t`, then
 `O₁ + ι O₂ ↦ c_C(O₁) c'(O₂)` expands `θ` at `ι t`.
 
-Proof: for `X = Z + Φ Y` small in `𝔩_{ι t} = 𝔠 + Φ(𝔤̃_t)`, `ι(t) e^X = e^Z · ι(t e^Y)`, and
-`ĵ(O₁ + ι O₂, X) = ĵ(O₁, Z) ĵ(O₂, Y)` (`IsIdealSum.jHat_sumEquiv_of_forall`). -/
+Proof: for `X = Z + Φ Y` small in `𝔩_{ι t} = glLieZero + Φ(𝔤̃_t)`, `ι(t) e^X = e^Z · ι(t e^Y)`, and
+`ĵ(O₁ + ι O₂, X) = ĵ(O₁, Z) ĵ(O₂, Y)` (`jHat_nilOrbitProd`). -/
 theorem hasGermExpansion_levi_prod (hΦ : L.IsLeviMap Φ) (ψ : NontrivialAddChar F) (t : ↥d'.G)
     (ht : IsSS F ((t : d'.ambientˣ) : d'.ambient))
     {θ : ↥L.Mamb → ℂ} {θC : ↥L.glPart → ℂ} {θ' : ↥d'.G → ℂ}
@@ -762,6 +743,7 @@ theorem hasGermExpansion_levi_prod (hΦ : L.IsLeviMap Φ) (ψ : NontrivialAddCha
   obtain ⟨hc'fin, ω', hω', h'exp⟩ := h'
   refine ⟨((hcfin.prod hc'fin).preimage (hΦ.nilOrbitProd t).symm.injective.injOn).subset
     fun O hO => ⟨left_ne_zero_of_mul hO, right_ne_zero_of_mul hO⟩, ?_⟩
+  -- the neighbourhoods on which `exp` is additive on commuting elements and preserves regularity
   obtain ⟨Ua, hUa, hadd⟩ := expA_add_of_commute F (A := d.ambient)
   obtain ⟨Ur, hUr, hregC⟩ := exists_nhds_isRegularSS_expA F L.glLie
   obtain ⟨Ut, hUt, hregt⟩ := exists_nhds_mul_expA_mem_regularSet d' t ht
@@ -769,6 +751,7 @@ theorem hasGermExpansion_levi_prod (hΦ : L.IsLeviMap Φ) (ψ : NontrivialAddCha
     have := isTopologicalRing_of_moduleTopology F d.ambient
     have hΦc : Continuous Φ := IsModuleTopology.continuous_of_linearMap Φ.toLinearMap
     exact hΦc.continuousAt.preimage_mem_nhds (by rw [map_zero]; exact hUa)
+  -- `X = Z + Φ Y` with `Z ∈ glLieZero`, `Y ∈ 𝔤̃_t` small, `c = e^Z ∈ C` and `g = e^Y ∈ G̃(F)`
   obtain ⟨ω, hω, hωX⟩ := hΦ.exists_nhds_forall_exists_add_eq t
     (inter_mem (inter_mem (inter_mem hωC hUa) hUr) L.eventually_expA_mem_glPart)
     (inter_mem (inter_mem (inter_mem hω' hUt) hUa') (eventually_expA_mem_G d'))
@@ -779,6 +762,7 @@ theorem hasGermExpansion_levi_prod (hΦ : L.IsLeviMap Φ) (ψ : NontrivialAddCha
   obtain ⟨c, hcC, hcZ⟩ := hZexp hZC
   obtain ⟨g, hgY⟩ := hYexp (mem_lieCentralizer.mp hYt').1
   obtain ⟨hZr', hYr⟩ := hΦ.isRegularSS_of_isRegularSS_add t hZ hYt' hXr
+  -- `c` and `t g` are regular
   have hcr : (⟨c, hcC⟩ : ↥L.glPart) ∈ regularSet L.glPart L.glLie := by
     change IsRegularSS L.glLie (c : d.ambient)
     rw [hcZ]; exact hregC _ hZr hZr'
@@ -790,15 +774,14 @@ theorem hasGermExpansion_levi_prod (hΦ : L.IsLeviMap Φ) (ψ : NontrivialAddCha
     refine Subtype.ext (Units.ext (hy.trans ?_))
     change Φ ((t : d'.ambientˣ) : d'.ambient) * _ =
       (c : d.ambient) * Φ (((t * g : ↥d'.G) : d'.ambientˣ) : d'.ambient)
-    rw [htg, map_mul, hΦ.map_expA, hadd _ hZa _ hYa (hΦ.commute_of_mem_glLie hZC Y), ← mul_assoc,
-      ← mul_assoc, ← hcZ, (hΦ.commute_of_mem_glPart hcC _).eq]
+    rw [htg, map_mul, map_expA_of_algHom_injective Φ hΦ.injective,
+      hadd _ hZa _ hYa (hΦ.commute_of_mem_glLie hZC Y), ← mul_assoc, ← mul_assoc,
+      ← hcZ, (hΦ.commute_of_mem_glPart hcC _).eq]
+  -- multiply the two expansions and compare the terms (`jHat_nilOrbitProd`)
   rw [hyeq, hθ _ hcr _ hgr, hCexp _ hZω (mem_lieCentralizer.mpr ⟨hZC, by simp⟩)
     ((congrArg (IsRegularSS · Z) (lieCentralizer_one L.glLie)).mpr hZr') ⟨c, hcC⟩
     (by rw [hcZ]; simp),
-    h'exp Y hYω hYt' hYr _ htg, ← finsum_prod_mul
-      (hcfin.subset fun O hO => left_ne_zero_of_mul hO)
-      (hc'fin.subset fun O hO => left_ne_zero_of_mul hO),
-    ← finsum_comp_equiv (hΦ.nilOrbitProd t)]
+    h'exp Y hYω hYt' hYr _ htg, TauCeti.finsum_mul_finsum, ← finsum_comp_equiv (hΦ.nilOrbitProd t)]
   refine finsum_congr fun O => ?_
   dsimp only
   rw [Equiv.symm_apply_apply]
@@ -808,6 +791,9 @@ theorem hasGermExpansion_levi_prod (hΦ : L.IsLeviMap Φ) (ψ : NontrivialAddCha
 /-- **The germ of a product on the Levi subgroup is the product of the germs**:
 `c_{θ, O₁ + ι O₂}(ι t) = c_{θ_C, O₁}(1) c_{θ̃, O₂}(t)` (Waldspurger, arXiv 0904.0314, §7.2 (4),
 for special orthogonal groups; used in Thesis §7.3).
+
+`germ` is `0` off the regular orbits, and `O₁ + ι O₂` is regular iff `O₁` and `O₂` are
+(`nilOrbitProd_mem_nilReg_iff`), so otherwise the identity is `0 = 0`.
 
 Proof: `hasGermExpansion_levi_prod` for the coefficients that `germ` chooses on `C` and `G̃`, and
 uniqueness of the regular germs on `M` (`germ_unique_levi`). -/
@@ -839,4 +825,7 @@ theorem germ_levi_prod (hΦ : L.IsLeviMap Φ) (ψ : NontrivialAddChar F) (t : �
       zero_mul]
 
 end IsLeviMap
-end GSpinGGP.GGPData.FlagLeviDatum
+
+end GGPData.FlagLeviDatum
+
+end GSpinGGP

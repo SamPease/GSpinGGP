@@ -318,6 +318,7 @@ import GSpinGGP.GGP.StableCocycleSurj
 import GSpinGGP.GGP.TorusCentral
 import GSpinGGP.GGP.TwistIncl
 import GSpinGGP.Foundations.EigenFrame
+import GSpinGGP.Foundations.EigenSplit
 import GSpinGGP.GGP.TorusFrame
 import GSpinGGP.GGP.TorusCount
 import GSpinGGP.GGP.GammaClassFinite
@@ -571,6 +572,7 @@ import GSpinGGP.TraceFormula.GxParabolic
 import GSpinGGP.TraceFormula.GxScuspProdFn
 import GSpinGGP.TraceFormula.GxSaturation
 import GSpinGGP.TraceFormula.JHatAlgHom
+import GSpinGGP.TraceFormula.JHatScaleForm
 import GSpinGGP.TraceFormula.CartanRegular
 import GSpinGGP.TraceFormula.LeviProductGerm
 import GSpinGGP.TraceFormula.LeviCharacterProduct

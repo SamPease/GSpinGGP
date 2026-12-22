@@ -205,6 +205,12 @@ theorem _root_.Representation.traceOf_eq_of_equiv {ρ : Representation ℂ G V} 
     unfold Representation.traceOf
     simp [h, h']
 
+/-- Equivalent representations have the same characters. -/
+theorem _root_.Representation.Equiv.isCharacterOf {ρ : Representation ℂ G V}
+    {σ : Representation ℂ G W} (e : ρ.Equiv σ) {θ : G → ℂ} (h : σ.IsCharacterOf θ) :
+    ρ.IsCharacterOf θ :=
+  ⟨h.1, fun f hf => (h.2 f hf).trans (Representation.traceOf_eq_of_equiv e hf).symm⟩
+
 /-! ### Test functions from right-invariant functions -/
 
 omit [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G] in

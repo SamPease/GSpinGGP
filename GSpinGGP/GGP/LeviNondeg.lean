@@ -112,7 +112,8 @@ variable {V : Type*} [AddCommGroup V] [Module F V] [FiniteDimensional F V] {Q : 
   {ι : Type*} [Fintype ι] {b : Basis ι F V} {wt : ι → ℤ}
 
 /-- `w ↦ 2^w` is injective (characteristic `0`). -/
-theorem two_zpow_injective : Function.Injective fun w : ℤ => (2 : F) ^ w := by
+theorem two_zpow_injective {F : Type*} [Field F] [CharZero F] :
+    Function.Injective fun w : ℤ => (2 : F) ^ w := by
   intro m n hmn
   have h : (((2 : ℚ) ^ m : ℚ) : F) = (((2 : ℚ) ^ n : ℚ) : F) := by
     simpa only [Rat.cast_zpow, Rat.cast_ofNat] using hmn

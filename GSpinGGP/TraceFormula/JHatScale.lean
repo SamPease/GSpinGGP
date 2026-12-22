@@ -7,10 +7,8 @@ import GSpinGGP.Foundations.OrbitChart
 import GSpinGGP.TraceFormula.LieAlgebra
 
 /-!
-# `ĵ(O, ·)` under rescaling of the form by a central unit, and under equal descent data
+# `ĵ(O, ·)` under rescaling of the form by a central unit
 
-* `nilOrbitCongr`: for equal pairs `(G, 𝔤) = (G', 𝔤')`, the identification
-  `Nil(𝔤) ≃ Nil(𝔤')`, compatible with `ĵ`, `Nil_reg` and the orbits as sets.
 * `nilScale`: multiplication by a central unit `c` (preserving `𝔤`) permutes the nilpotent orbits;
   it preserves the regular ones (`nilScale_mem_nilReg_iff`).
 * `isOrbitMeasure_scale_iff`: `μ` is the orbit measure of `O` for the form `b(c ·, ·)` iff
@@ -38,47 +36,6 @@ namespace GSpinGGP
 
 variable {F : Type*} [NontriviallyNormedField F] [PAdicField F]
   {A : Type*} [Ring A] [Algebra F A] [TopologicalSpace A] [Module.Finite F A] [IsModuleTopology F A]
-
-/-! ## Equal descent data -/
-
-section Congr
-
-variable {G G' : Subgroup Aˣ} {𝔤 𝔤' : LieSubalgebra F A}
-
-/-- The chosen representative of a nilpotent orbit lies in it. -/
-theorem out_mem_nilOrbitSet (O : NilOrbit G 𝔤) :
-    (⟨(Quotient.out O).val, (Quotient.out O).property.1⟩ : ↥𝔤) ∈ nilOrbitSet O :=
-  ⟨(Quotient.out O).property.2, Quotient.out_eq O⟩
-
-/-- For `G = G'` and `𝔤 = 𝔤'`, the identification `Nil(𝔤) ≃ Nil(𝔤')`. -/
-def nilOrbitCongr (hG : G = G') (h𝔤 : 𝔤 = 𝔤') : NilOrbit G 𝔤 ≃ NilOrbit G' 𝔤' := by
-  subst hG h𝔤
-  exact Equiv.refl _
-
-theorem jHat_nilOrbitCongr (hG : G = G') (h𝔤 : 𝔤 = 𝔤') (b : LinearMap.BilinForm F A)
-    (ψ : NontrivialAddChar F) (O : NilOrbit G 𝔤) (X : A) :
-    jHat G' 𝔤' b ψ (nilOrbitCongr hG h𝔤 O) X = jHat G 𝔤 b ψ O X := by
-  subst hG h𝔤
-  rfl
-
-theorem nilOrbitCongr_mem_nilReg_iff (hG : G = G') (h𝔤 : 𝔤 = 𝔤') (O : NilOrbit G 𝔤) :
-    nilOrbitCongr hG h𝔤 O ∈ NilReg G' 𝔤' ↔ O ∈ NilReg G 𝔤 := by
-  subst hG h𝔤
-  rfl
-
-theorem exists_mem_nilOrbitSet_nilOrbitCongr_iff (hG : G = G') (h𝔤 : 𝔤 = 𝔤')
-    (O : NilOrbit G 𝔤) (P : A → Prop) :
-    (∃ Y ∈ nilOrbitSet (nilOrbitCongr hG h𝔤 O), P (Y : A)) ↔ ∃ Y ∈ nilOrbitSet O, P (Y : A) := by
-  subst hG h𝔤
-  rfl
-
-theorem nilOrbitCongr_mk (hG : G = G') (h𝔤 : 𝔤 = 𝔤') (Y : {X : A // X ∈ 𝔤 ∧ IsNilpotent X}) :
-    nilOrbitCongr hG h𝔤 (Quotient.mk _ Y) =
-      Quotient.mk (nilSetoid G' 𝔤') ⟨Y.1, h𝔤 ▸ Y.2.1, Y.2.2⟩ := by
-  subst hG h𝔤
-  rfl
-
-end Congr
 
 /-! ## Rescaling by a central unit -/
 

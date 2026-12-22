@@ -22,7 +22,7 @@ character of a representation of `M` whose pullback to `G₁ × G₂` is `ρ₁ 
 (`character_eq_mul_of_equiv_externalTensor`).
 
 Source: Harish-Chandra, *Admissible invariant distributions on reductive p-adic groups*, Univ.
-Lecture Series 16, AMS 1999, preface, p. ix (the character of an admissible representation); the
+Lecture Series 16, AMS 1999, preface, pp. ix–x (the character of an admissible representation); the
 arguments are elementary.
 -/
 
@@ -91,42 +91,14 @@ theorem fixedTrace_eq_of_linearEquiv {ρ : Representation ℂ G V} [ρ.IsSmooth]
 theorem Equiv.fixedTrace_eq {ρ : Representation ℂ G V} [ρ.IsSmooth]
     {σ : Representation ℂ G W} [σ.IsSmooth] (e : ρ.Equiv σ) (K : Subgroup G) [CompactSpace K]
     (g : G) : ρ.fixedTrace K g = σ.fixedTrace K g := by
-  have he : ∀ (g : G) (v : V), e (ρ g v) = σ g (e v) := fun g v =>
-    e.toIntertwiningMap.isIntertwining ρ σ g v
-  have hm : (invariants (ρ.comp K.subtype)).map (e.toLinearEquiv : V →ₗ[ℂ] W) =
-      invariants (σ.comp K.subtype) := by
-    refine le_antisymm ?_ fun w hw => ⟨e.symm w, ?_, e.toLinearEquiv.apply_symm_apply w⟩
-    · rintro _ ⟨v, hv, rfl⟩
-      exact (Equiv.mem_invariants_comp_iff e K v).2 hv
-    · rw [SetLike.mem_coe, ← Equiv.mem_invariants_comp_iff e K]
-      convert hw
-      exact e.toLinearEquiv.apply_symm_apply w
-  refine fixedTrace_eq_of_linearEquiv (e.toLinearEquiv.ofSubmodules _ _ hm) fun v =>
-    Subtype.ext ?_
-  have hv : ∀ x : ↥(invariants (ρ.comp K.subtype)),
-      (e.toLinearEquiv.ofSubmodules _ _ hm x : W) = e x := fun _ => rfl
-  rw [hv, hv, ← he]
-  -- both sides are `e_K` applied to `e (ρ g v)`
-  set f : V →ₗ[ℂ] ↥(invariants (σ.comp K.subtype)) :=
-    σ.fixedProj K ∘ₗ (e.toLinearEquiv : V →ₗ[ℂ] W)
-  have h := ρ.map_fixedProj K (f := f) (fun k hk x => by
-    change σ.fixedProj K (e (ρ k x)) = σ.fixedProj K (e x)
-    rw [he, σ.fixedProj_apply_apply K hk]) (ρ g v)
-  have h' : σ.fixedProj K (e (ρ.fixedProj K (ρ g v))) = σ.fixedProj K (e (ρ g v)) := h
-  rw [← h']
-  exact (congrArg Subtype.val (σ.fixedProj_apply_coe K
-    ⟨_, (Equiv.mem_invariants_comp_iff e K _).2 (ρ.fixedProj K (ρ g v)).2⟩)).symm
-
-omit [IsTopologicalGroup G] [IsTopologicalGroup G'] in
-/-- Admissibility pulls back along a continuous open homomorphism. -/
-theorem IsAdmissible.comp_of_isOpenMap {ρ : Representation ℂ G V} (hρ : ρ.IsAdmissible)
-    {p : G' →* G} (hpc : Continuous p) (hpo : IsOpenMap p) :
-    Representation.IsAdmissible (ρ.comp p) := by
-  have := hρ.1
-  refine ⟨IsSmooth.comp (ρ := ρ) hpc, fun K hKo hKc => ?_⟩
-  rw [invariants_comp_comp_subtype]
-  exact hρ.2 _ (by rw [Subgroup.coe_map]; exact hpo _ hKo)
-    (by rw [Subgroup.coe_map]; exact hKc.image hpc)
+  refine fixedTrace_eq_of_linearEquiv (e.res K.subtype).invariantsLinearEquiv
+    fun v => Subtype.ext ?_
+  change e (smoothAverage (ρ.comp K.subtype) _ (ρ g v)) =
+    smoothAverage (σ.comp K.subtype) _ (σ g (e v))
+  have he : e (ρ g v) = σ g (e v) := e.toIntertwiningMap.isIntertwining ρ σ g v
+  rw [← he]
+  exact IntertwiningMap.map_smoothAverage (ρ.comp K.subtype) _
+    (e.res K.subtype).toIntertwiningMap (ρ g v)
 
 /-- **Pullback**: for `p : G' → G` and `K = p(K')`, `V^K = V^{K'}` and
 `tr(e_K ρ(p g) | V^K) = tr(e_{K'} (ρ ∘ p)(g) | V^{K'})`. -/
@@ -241,21 +213,6 @@ section Limit
 variable {G V : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G] [AddCommGroup V] [Module ℂ V]
 
-/-- `θ_ρ` is the character of `ρ` and is continuous on `S`, if such a function exists (as
-`characterOn_spec` for unitary representations). -/
-theorem _root_.Representation.characterOn_spec {ρ : Representation ℂ G V} {S : Set G}
-    (h : ∃ θ, ρ.IsCharacterOf θ ∧ ContinuousOn θ S) :
-    ρ.IsCharacterOf (ρ.characterOn S) ∧ ContinuousOn (ρ.characterOn S) S := by
-  unfold Representation.characterOn
-  split_ifs
-  exact h.choose_spec
-
-/-- Equivalent representations have the same characters. -/
-theorem _root_.Representation.Equiv.isCharacterOf {W : Type*} [AddCommGroup W] [Module ℂ W]
-    {ρ : Representation ℂ G V} {σ : Representation ℂ G W} (e : ρ.Equiv σ) {θ : G → ℂ}
-    (h : σ.IsCharacterOf θ) : ρ.IsCharacterOf θ :=
-  ⟨h.1, fun f hf => (h.2 f hf).trans (Representation.traceOf_eq_of_equiv e hf).symm⟩
-
 /-- The indicator of `K g K`, normalized so that `ρ` of it is `e_K ρ(g)` on `V^K`. -/
 def doubleCosetFun (K : Subgroup G) (g : G) : G → ℂ :=
   (((Measure.haar : Measure G) (K : Set G)).toReal *
@@ -307,6 +264,7 @@ theorem exists_nhds_norm_fixedTrace_sub_le [T2Space G] {ρ : Representation ℂ 
     {ε : ℝ} (hε : 0 < ε) :
     ∃ N ∈ 𝓝 (1 : G), ∀ (K : Subgroup G) [CompactSpace K], IsOpen (K : Set G) → (K : Set G) ⊆ N →
       ‖ρ.fixedTrace K g - θ g‖ ≤ ε := by
+  -- `θ` is within `ε` of `θ(g)` on `K g K` for `K` small
   have hm : ContinuousAt (fun p : G × G => p.1 * g * p.2) (1, 1) := by fun_prop
   have hev : ∀ᶠ p : G × G in 𝓝 (1, 1), ‖θ (p.1 * g * p.2) - θ g‖ < ε := by
     have h1 : Filter.Tendsto (fun p : G × G => p.1 * g * p.2) (𝓝 (1, 1)) (𝓝 g) := by
@@ -318,6 +276,7 @@ theorem exists_nhds_norm_fixedTrace_sub_le [T2Space G] {ρ : Representation ℂ 
   rw [nhds_prod_eq, Filter.eventually_prod_self_iff'] at hev
   obtain ⟨N, hN, hNε⟩ := hev
   refine ⟨N, hN, fun K _ hKo hKN => ?_⟩
+  -- integrability of the normalized indicator `f` of `K g K`, and of `θ f`
   have hKc : IsCompact (K : Set G) := isCompact_iff_compactSpace.2 ‹_›
   obtain ⟨hf, hfK⟩ := doubleCosetFun_mem hKo hKc g
   have hfi : Integrable (doubleCosetFun K g) (Measure.haar : Measure G) :=
@@ -326,7 +285,7 @@ theorem exists_nhds_norm_fixedTrace_sub_le [T2Space G] {ρ : Representation ℂ 
     have := hθ.1.integrable_smul_left_of_hasCompactSupport hf.1.continuous hf.2
     refine this.congr (Filter.Eventually.of_forall fun x => ?_)
     simp only [smul_eq_mul, mul_comm (θ x)]
-  -- the normalized indicator is a nonnegative real function
+  -- `f` is a nonnegative real function, so `∫ |f| = ∫ f = 1`
   have hnorm : ∀ x, ((‖doubleCosetFun K g x‖ : ℝ) : ℂ) = doubleCosetFun K g x := by
     intro x
     have e : doubleCosetFun K g x = (((((Measure.haar : Measure G) (K : Set G)).toReal *
@@ -340,6 +299,7 @@ theorem exists_nhds_norm_fixedTrace_sub_le [T2Space G] {ρ : Representation ℂ 
     have := integral_doubleCosetFun hKo g
     rw [← integral_congr_ae (Filter.Eventually.of_forall hnorm), integral_complex_ofReal] at this
     exact_mod_cast this
+  -- the difference is `∫ (θ - θ(g)) f`, of absolute value at most `ε ∫ |f|`
   have key : ρ.fixedTrace K g - θ g =
       ∫ x, (θ x - θ g) * doubleCosetFun K g x ∂(Measure.haar : Measure G) := by
     simp_rw [sub_mul]
@@ -430,25 +390,6 @@ theorem character_eq_mul_of_equiv_externalTensor
     exact ⟨h₁.trans_lt (half_lt_self hη), h₂.trans_lt (half_lt_self hη)⟩)
   rw [ht, ← dist_eq_norm, dist_comm] at h
   exact (dist_triangle _ _ _).trans ((add_le_add h h₁₂.le).trans_eq (add_halves δ))
-
-omit [TopologicalSpace G₁] [IsTopologicalGroup G₁] [LocallyCompactSpace G₁] [MeasurableSpace G₁]
-  [BorelSpace G₁] [T2Space G₁] [TopologicalSpace G₂] [IsTopologicalGroup G₂]
-  [LocallyCompactSpace G₂] [MeasurableSpace G₂] [BorelSpace G₂] [T2Space G₂] in
-/-- An irreducible representation `σ` of `G₂` receiving a nonzero `G₂`-map from `ρ₁ ⊠ ρ₂`, `ρ₂`
-irreducible, is equivalent to `ρ₂` (Schur's lemma on some `v ⊗ V₂`). -/
-theorem nonempty_equiv_of_externalTensor_ne_zero {ρ₁ : Representation ℂ G₁ V₁}
-    {ρ₂ : Representation ℂ G₂ V₂} (hρ₂ : ρ₂.IsIrreducible) {σ : Representation ℂ G₂ V}
-    (hσ : σ.IsIrreducible) {B : V₁ ⊗[ℂ] V₂ →ₗ[ℂ] V} (hB0 : B ≠ 0)
-    (hB : ∀ g x, B (ρ₁.externalTensor ρ₂ (1, g) x) = σ g (B x)) : Nonempty (ρ₂.Equiv σ) := by
-  obtain ⟨v, hv⟩ : ∃ v, B ∘ₗ TensorProduct.mk ℂ V₁ V₂ v ≠ 0 := by
-    by_contra! h
-    exact hB0 (TensorProduct.ext' fun v w => LinearMap.congr_fun (h v) w)
-  let f : ρ₂.IntertwiningMap σ := LinearMap.intertwiningMap_of_isIntertwiningMap _ _
-    (B ∘ₗ TensorProduct.mk ℂ V₁ V₂ v) fun g w => by
-      have := hB g (v ⊗ₜ w)
-      rwa [externalTensor_apply_tmul, map_one] at this
-  have hf : f ≠ 0 := fun h => hv (congrArg IntertwiningMap.toLinearMap h)
-  exact ⟨f.ofBijective ((IsIrreducible.bijective_or_eq_zero f).resolve_right hf)⟩
 
 end Product
 

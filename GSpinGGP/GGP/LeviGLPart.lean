@@ -7,6 +7,7 @@ import GSpinGGP.GGP.LeviNondeg
 import GSpinGGP.GGP.LeviLieWeights
 import GSpinGGP.GGP.LeviEmbeddingTopology
 import GSpinGGP.TraceFormula.GermExp
+import GSpinGGP.Foundations.EigenSplit
 import GSpinGGP.Foundations.ScalarTraceCommutant
 import GSpinGGP.Foundations.GSpinNearSemisimple
 
@@ -38,139 +39,107 @@ attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativ
 
 namespace GSpinGGP
 
-/-! ## Centralizers in the Levi subgroup are centralizers in `G` -/
+/-! ## Algebraic preliminaries -/
 
-section EigenSplit
+section Algebraic
 
-variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+variable {F : Type*} [Field F] [Invertible (2 : F)]
 
-/-- **Separating two commuting operators by a power**: let `S` be diagonalizable with eigenvalues
-among the powers `q^w`, `w ∈ ℤ` (pairwise distinct), and let `T` commute with `S`.  For some `N`, a
-fixed vector of `T S^{2N}` is fixed by `S` and by `T`: on the `q^w`-eigenspace of `S` such a vector
-is an eigenvector of `T` for `q^{-2Nw}`, and `T` has finitely many eigenvalues. -/
-theorem exists_forall_eq_of_apply_pow_apply_eq [FiniteDimensional K V] {q : K}
-    (hq : Function.Injective fun w : ℤ => q ^ w) {S T : Module.End K V} (hST : Commute S T)
-    (hS : ⨆ w : ℤ, S.eigenspace (q ^ w) = ⊤) :
-    ∃ N : ℕ, ∀ v, T ((S ^ (2 * N)) v) = v → S v = v ∧ T v = v := by
-  classical
-  have hq0 : q ≠ 0 := fun h => by
-    have := @hq 1 2 (by simp [h])
-    omega
-  set E : ℤ → Submodule K V := fun w => S.eigenspace (q ^ w) with hE
-  have hind : iSupIndep E := S.eigenspaces_iSupIndep.comp hq
-  have hfin : {w | E w ≠ ⊥}.Finite := WellFoundedGT.finite_ne_bot_of_iSupIndep hind
-  -- the bad exponents
-  have hbad : (⋃ w ∈ {w | E w ≠ ⊥} \ {0},
-      {N : ℕ | T.HasEigenvalue (q ^ (-(w * (2 * N : ℕ)) : ℤ))}).Finite := by
-    refine (hfin.subset Set.sdiff_subset).biUnion fun w hw => ?_
-    refine Set.Finite.preimage (f := fun N : ℕ => q ^ (-(w * (2 * N : ℕ)) : ℤ)) ?_
-      T.finite_hasEigenvalue
-    intro a _ b _ hab
-    have h1 := hq hab
-    have hw0 : w ≠ 0 := hw.2
-    have h2 : w * (2 * a : ℕ) = w * (2 * b : ℕ) := by omega
-    have := mul_left_cancel₀ hw0 h2
-    omega
-  obtain ⟨N, hN⟩ := hbad.infinite_compl.nonempty
-  refine ⟨N, fun v hv => ?_⟩
-  have hTE : ∀ w, ∀ x ∈ E w, T x ∈ E w := fun w x hx => by
-    rw [hE, Module.End.mem_eigenspace_iff] at hx ⊢
-    rw [← mul_apply_eq_comp, hST.eq, mul_apply_eq_comp, hx, map_smul]
-  have hSE : ∀ w, ∀ x ∈ E w, (S ^ (2 * N)) x = q ^ (w * (2 * N : ℕ)) • x := fun w x hx => by
-    rw [hE, Module.End.mem_eigenspace_iff] at hx
-    have : ∀ n : ℕ, (S ^ n) x = (q ^ w) ^ n • x := fun n => by
-      induction n with
-      | zero => simp
-      | succ n ih => rw [pow_succ, mul_apply_eq_comp, hx, map_smul, ih, smul_smul, pow_succ']
-    rw [this, zpow_mul, zpow_natCast]
-  let R : ∀ w, E w →ₗ[K] E w := fun w =>
-    q ^ (w * (2 * N : ℕ)) • T.restrict (hTE w)
-  obtain ⟨x, hx⟩ := (Submodule.mem_iSup_iff_exists_dfinsupp' E v).mp
-    (hS ▸ Submodule.mem_top : v ∈ ⨆ w, E w)
-  have hx' : DFinsupp.lsum ℕ (fun w => (E w).subtype) x = v := by
-    rw [DFinsupp.lsum_apply_apply, DFinsupp.sumAddHom_apply]; exact hx
-  have hR : DFinsupp.lsum ℕ (fun w => (E w).subtype) (DFinsupp.mapRange.linearMap R x) = v := by
-    have h1 : (DFinsupp.lsum ℕ fun w => (E w).subtype) ∘ₗ DFinsupp.mapRange.linearMap R =
-        (T ∘ₗ (S ^ (2 * N))) ∘ₗ DFinsupp.lsum ℕ fun w => (E w).subtype := by
-      ext w a
-      simp only [LinearMap.comp_apply, DFinsupp.lsingle_apply, DFinsupp.mapRange.linearMap_apply,
-        DFinsupp.mapRange_single, DFinsupp.lsum_single, Submodule.subtype_apply]
-      rw [hSE w a a.2, map_smul]
-      rfl
-    have := congr($h1 x)
-    simp only [LinearMap.comp_apply] at this
-    rw [this, hx']
-    exact hv
-  have hfix : DFinsupp.mapRange.linearMap R x = x :=
-    hind.dfinsupp_lsum_injective (hR.trans hx'.symm)
-  have hcomp : ∀ w : ℤ, q ^ (w * (2 * N : ℕ)) • T (x w : V) = x w := fun w => by
-    have := congrArg (fun y : Π₀ w, E w => ((y w : E w) : V)) hfix
-    rwa [DFinsupp.mapRange.linearMap_apply, DFinsupp.mapRange_apply] at this
-  have hzero : ∀ w : ℤ, w ≠ 0 → x w = 0 := by
-    intro w hw
-    by_contra h0
-    have h0' : (x w : V) ≠ 0 := fun h => h0 (Subtype.ext h)
-    refine hN (Set.mem_biUnion (x := w) ⟨fun hb => h0 ?_, hw⟩ ?_)
-    · have : (x w : V) ∈ (⊥ : Submodule K V) := hb.le (x w).2
-      exact Subtype.ext ((Submodule.mem_bot K).mp this)
-    · refine Module.End.hasEigenvalue_of_hasEigenvector (x := (x w : V))
-        ⟨Module.End.mem_eigenspace_iff.mpr ?_, h0'⟩
-      conv_rhs => rw [← hcomp w]
-      rw [smul_smul, ← zpow_add₀ hq0, neg_add_cancel, zpow_zero, one_smul]
-  have hv0 : v = x 0 := by
-    rw [← hx', show x = DFinsupp.single 0 (x 0) from DFinsupp.ext fun w => ?_, DFinsupp.lsum_single]
-    · simp
-    · by_cases hw : w = 0
-      · subst hw; simp
-      · rw [hzero w hw, DFinsupp.single_eq_of_ne hw]
+section Isometry
+
+variable {V V' : Type*} [AddCommGroup V] [Module F V] [AddCommGroup V'] [Module F V']
+  {Q : QuadraticForm F V} {Q' : QuadraticForm F V'} (j : Q' →qᵢ Q)
+
+/-- Commuting with the vectors of the image of an isometric embedding `j` is commuting with the
+image of `C(j)`. -/
+theorem forall_commute_ι_iff [Module.Finite F V'] {S : Submodule F V}
+    (hS : S = LinearMap.range j.toLinearMap) {x : CliffordAlgebra Q} :
+    (∀ w ∈ S, Commute x (ι Q w)) ↔ ∀ b, Commute x (CliffordAlgebra.map j b) := by
+  subst hS
   constructor
-  · have h0 := Module.End.mem_eigenspace_iff.mp (x 0).2
-    rw [zpow_zero, one_smul] at h0
-    rw [hv0]; exact h0
-  · have := hcomp 0
-    rw [zero_mul, zpow_zero, one_smul] at this
-    rw [hv0]; exact this
+  · intro h b
+    refine commute_algHom_of_commute_ι (CliffordAlgebra.map j) (fun w => ?_) b
+    rw [CliffordAlgebra.map_apply_ι]
+    exact h _ ⟨w, rfl⟩
+  · rintro h _ ⟨w, rfl⟩
+    have := h (ι Q' w)
+    rwa [CliffordAlgebra.map_apply_ι] at this
 
-/-- If an algebra endomorphism is diagonalizable on a generating set, with eigenvalues among the
-powers of `q`, it is diagonalizable, with eigenvalues among the powers of `q`. -/
-theorem iSup_eigenspace_zpow_eq_top_of_adjoin {A : Type*} [Ring A] [Algebra K A] {q : K}
-    (hq0 : q ≠ 0) (σ : A →ₐ[K] A) {s : Set A} (hs : Algebra.adjoin K s = ⊤)
-    (h : ∀ a ∈ s, a ∈ ⨆ w : ℤ, Module.End.eigenspace σ.toLinearMap (q ^ w)) :
-    ⨆ w : ℤ, Module.End.eigenspace σ.toLinearMap (q ^ w) = ⊤ := by
-  set P := ⨆ w : ℤ, Module.End.eigenspace σ.toLinearMap (q ^ w)
-  have hle : ∀ w : ℤ, Module.End.eigenspace σ.toLinearMap (q ^ w) ≤ P := fun w =>
-    le_iSup (fun w : ℤ => Module.End.eigenspace σ.toLinearMap (q ^ w)) w
-  have halg : ∀ r : K, algebraMap K A r ∈ P := fun r => hle 0 (by
-    rw [Module.End.mem_eigenspace_iff]; simp)
-  have hmul : ∀ a ∈ P, ∀ b ∈ P, a * b ∈ P := by
-    intro a ha b hb
-    induction ha using Submodule.iSup_induction' with
-    | zero => rw [zero_mul]; exact P.zero_mem
-    | add x y _ _ hx hy => rw [add_mul]; exact P.add_mem hx hy
-    | mem w x hx =>
-      induction hb using Submodule.iSup_induction' with
-      | zero => rw [mul_zero]; exact P.zero_mem
-      | add y z _ _ hy hz => rw [mul_add]; exact P.add_mem hy hz
-      | mem w' y hy =>
-        refine hle (w + w') ?_
-        rw [Module.End.mem_eigenspace_iff] at hx hy ⊢
-        simp only [AlgHom.toLinearMap_apply] at hx hy ⊢
-        rw [map_mul, hx, hy, smul_mul_smul_comm, zpow_add₀ hq0]
-  refine eq_top_iff.mpr fun a _ => ?_
-  have ha : a ∈ Algebra.adjoin K s := hs ▸ Algebra.mem_top
-  induction ha using Algebra.adjoin_induction with
-  | mem a ha => exact h a ha
-  | algebraMap r => exact halg r
-  | add x y _ _ hx hy => exact P.add_mem (hx trivial) (hy trivial)
-  | mul x y _ _ hx hy => exact hmul _ (hx trivial) _ (hy trivial)
+variable [FiniteDimensional F V] [FiniteDimensional F V']
 
-end EigenSplit
+/-- `dim V = dim W̃ + 2n` for a basis with weights `wt` whose weight-zero space is the image of an
+isometric embedding of `W̃` and is orthogonal to the other weight spaces. -/
+theorem exists_finrank_eq_add_two_mul_of_wtSpan_zero {κ : Type*} [Fintype κ] {b : Basis κ F V}
+    {wt : κ → ℤ} (hQ : IsNondeg Q) (horth : ∀ i k, wt i + wt k ≠ 0 → bform Q (b i) (b k) = 0)
+    (hj : IsNondeg Q') (h0 : wtSpan b wt 0 = LinearMap.range j.toLinearMap) :
+    ∃ n : ℕ, finrank F V = finrank F V' + 2 * n := by
+  refine ⟨Fintype.card {i // 0 < wt i}, ?_⟩
+  rw [← finrank_orthogonal_range_of_wtSpan_zero hQ horth j hj h0,
+    ← Submodule.finrank_add_eq_of_isCompl (isCompl_range_orthogonal j hj),
+    LinearMap.finrank_range_of_inj (injective_of_isNondeg j hj)]
+
+/-- **The trace form along `C(j)`** is rescaled by the square `α²` of a power of `2`: the scalar
+trace is preserved, and `dim V - dim W̃` is even. -/
+theorem exists_two_pow_mul_scalarTrace_map {κ : Type*} [Fintype κ] {b : Basis κ F V} {wt : κ → ℤ}
+    (hQ : IsNondeg Q) (horth : ∀ i k, wt i + wt k ≠ 0 → bform Q (b i) (b k) = 0)
+    (hj : IsNondeg Q') (h0 : wtSpan b wt 0 = LinearMap.range j.toLinearMap) :
+    ∃ α : F, α ≠ 0 ∧ ∀ x y : CliffordAlgebra Q',
+      2 ^ finrank F V * scalarTrace Q (CliffordAlgebra.map j x * CliffordAlgebra.map j y) =
+        2 ^ finrank F V' * scalarTrace Q' (algebraMap F _ (α ^ 2) * x * y) := by
+  obtain ⟨n, hn⟩ := exists_finrank_eq_add_two_mul_of_wtSpan_zero j hQ horth hj h0
+  refine ⟨2 ^ n, pow_ne_zero n (Invertible.ne_zero 2), fun x y => ?_⟩
+  rw [← map_mul, scalarTrace_map, hn, mul_assoc (algebraMap F _ _), ← Algebra.smul_def, map_smul,
+    smul_eq_mul]
+  ring
+
+omit [FiniteDimensional F V] in
+/-- If `z` is even, of scalar trace zero, and commutes with the vectors of `im j`, it is orthogonal
+to the image of `C(j)` for the trace form
+(`scalarTrace_mul_map_of_commute_of_finiteDimensional`). -/
+theorem scalarTrace_mul_map_eq_zero {S : Submodule F V} (hS : S = LinearMap.range j.toLinearMap)
+    {z : CliffordAlgebra Q} (hz : z ∈ evenOdd Q 0) (hc : ∀ w ∈ S, Commute z (ι Q w))
+    (h0 : scalarTrace Q z = 0) (y : CliffordAlgebra Q') :
+    scalarTrace Q (z * CliffordAlgebra.map j y) = 0 := by
+  rw [scalarTrace_mul_map_of_commute_of_finiteDimensional j hz (fun w => hc _ (hS ▸ ⟨w, rfl⟩)), h0,
+    zero_mul]
+
+end Isometry
+
+namespace GGPData
+
+variable (d : GGPData F)
+
+/-- The trace form of `d` in terms of scalar traces. -/
+theorem bilin_eq_scalarTrace (X Y : d.ambient) :
+    d.bilin X Y = 2 ^ finrank F (Fin d.m → F) * scalarTrace d.QW (X.1 * Y.1) +
+      2 ^ finrank F d.V * scalarTrace d.QV (X.2 * Y.2) := by
+  rw [bilin_apply, trace_mulLeft_prod]
+  simp only [Prod.fst_mul, Prod.snd_mul, trace_mulLeft_eq_two_pow_mul_scalarTrace]
+
+/-- The scalars `F × F` lie in `𝔤`. -/
+theorem scalar_mem_lie (r s : F) :
+    ((algebraMap F _ r, algebraMap F _ s) : d.ambient) ∈ d.lie :=
+  ⟨(Algebra.algebraMap_eq_smul_one (A := CliffordAlgebra d.QW) r).symm ▸
+      (gspin d.QW).smul_mem r (one_mem_gspin d.QW),
+    (Algebra.algebraMap_eq_smul_one (A := CliffordAlgebra d.QV) s).symm ▸
+      (gspin d.QV).smul_mem s (one_mem_gspin d.QV)⟩
+
+/-- The scalars `F × F` are central in `C(W) × C(V)`. -/
+theorem commute_scalar (r s : F) (X : d.ambient) :
+    Commute ((algebraMap F _ r, algebraMap F _ s) : d.ambient) X :=
+  Prod.ext (Algebra.commutes r X.1) (Algebra.commutes s X.2)
+
+end GGPData
+
+end Algebraic
+
+/-! ## Centralizers in the Levi subgroup are centralizers in `G` -/
 
 section Transfer
 
-variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
-
 section Flag
+
+variable {F : Type*} [Field F] [Invertible (2 : F)]
 
 variable {V : Type*} [AddCommGroup V] [Module F V] [FiniteDimensional F V] {Q : QuadraticForm F V}
   {κ : Type*} [Fintype κ] {b : Basis κ F V} {wt : κ → ℤ}
@@ -225,7 +194,7 @@ theorem iSup_eigenspace_conj_eq_top {u : GSpin Q}
 omit [FiniteDimensional F V] [Fintype κ] in
 /-- An element of `GSpin(V)` commuting with a lift of `λ(2)` lies in the Levi subgroup: `P(g)`
 preserves the eigenspaces of `λ(2)`. -/
-theorem mem_flagLevi_of_commute_cochar_lift {u : GSpin Q}
+theorem mem_flagLevi_of_commute_cochar_lift [CharZero F] {u : GSpin Q}
     (hu : ∀ i, specP Q u (b i) = (2 : F) ^ wt i • b i) {g : GSpin Q} (hg : g * u = u * g) :
     g ∈ flagLevi (Q := Q) b wt := by
   have hTc : (specP Q u : V →ₗ[F] V) = cochar b wt 2 :=
@@ -240,7 +209,47 @@ end Flag
 
 namespace GGPData.FlagLeviDatum
 
+variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
+
 variable {d : GGPData F} (L : d.FlagLeviDatum)
+
+theorem Mamb_le : L.Mamb ≤ d.G := by
+  rintro _ ⟨g, -, rfl⟩
+  exact g.2
+
+/-- An element of `M(F)` commutes with a lift `u` of `λ(2)` up to a central sign. -/
+theorem exists_mul_eq_central_mul_of_mem_Mamb {uW : GSpin d.QW} {uV : GSpin d.QV}
+    (huW : ∀ i, specP d.QW uW (L.bW i) = (2 : F) ^ L.wtW i • L.bW i)
+    (huV : ∀ i, specP d.QV uV (L.bV i) = (2 : F) ^ L.wtV i • L.bV i) {m : d.ambientˣ}
+    (hm : m ∈ L.Mamb) : ∃ e : d.ambient, (∀ X, Commute e X) ∧ e * e = 1 ∧
+      (m : d.ambient) * ((d.pair (uW, uV) : d.ambientˣ) : d.ambient) =
+        e * (((d.pair (uW, uV) : d.ambientˣ) : d.ambient) * m) := by
+  obtain ⟨m, ⟨hmW, hmV⟩, rfl⟩ := hm
+  obtain ⟨ε₁, h₁, e₁⟩ := exists_mul_eq_smul_mul_of_mem_flagLevi d.nondeg huW hmW
+  obtain ⟨ε₂, h₂, e₂⟩ := exists_mul_eq_smul_mul_of_mem_flagLevi d.nondeg_QV huV hmV
+  refine ⟨(algebraMap F _ ε₁, algebraMap F _ ε₂), d.commute_scalar ε₁ ε₂, ?_,
+    Prod.ext (e₁.trans (Algebra.smul_def _ _)) (e₂.trans (Algebra.smul_def _ _))⟩
+  rw [Prod.mk_mul_mk, ← map_mul, ← map_mul, ← sq, ← sq, h₁, h₂, map_one, map_one]
+  rfl
+
+/-- Conjugation by a lift of `λ(2)` is diagonalizable on `C(W) × C(V)`, with eigenvalues powers of
+`2`. -/
+theorem iSup_eigenspace_conj_pair_eq_top {κW κV : Type*} [Fintype κW] [Fintype κV]
+    {bW : Basis κW F (Fin d.m → F)} {bV : Basis κV F d.V} {wW : κW → ℤ} {wV : κV → ℤ}
+    {uW : GSpin d.QW} {uV : GSpin d.QV} (huW : ∀ i, specP d.QW uW (bW i) = (2 : F) ^ wW i • bW i)
+    (huV : ∀ i, specP d.QV uV (bV i) = (2 : F) ^ wV i • bV i) :
+    ⨆ w : ℤ, Module.End.eigenspace (DistribMulAction.toModuleEnd F d.ambient
+      (ConjAct.toConjAct ((d.pair (uW, uV) : ↥d.G) : d.ambientˣ))) ((2 : F) ^ w) = ⊤ := by
+  have h : DistribMulAction.toModuleEnd F d.ambient
+      (ConjAct.toConjAct ((d.pair (uW, uV) : ↥d.G) : d.ambientˣ)) =
+      (MulSemiringAction.toAlgHom F (CliffordAlgebra d.QW)
+        (ConjAct.toConjAct (uW : (CliffordAlgebra d.QW)ˣ))).toLinearMap.prodMap
+      (MulSemiringAction.toAlgHom F (CliffordAlgebra d.QV)
+        (ConjAct.toConjAct (uV : (CliffordAlgebra d.QV)ˣ))).toLinearMap :=
+    LinearMap.ext fun _ => rfl
+  rw [h]
+  exact iSup_eigenspace_prodMap_eq_top (iSup_eigenspace_conj_eq_top huW)
+    (iSup_eigenspace_conj_eq_top huV)
 
 /-- **Centralizers in the Levi subgroup are centralizers in `G`**: for `y ∈ M(F)` semisimple there
 is `z ∈ G(F)` semisimple with `M_y(F) = G_z(F)` and `𝔩_y = 𝔤_z`. Take `z = y u^{2N}` with `u` a lift
@@ -260,112 +269,26 @@ theorem exists_grpCentralizer_eq_lieCentralizer_eq (y : ↥L.Mamb)
   have hUss : IsSS F U := isSS_prod (isSS_of_specP_eq_cochar_two d.nondeg huW)
     (isSS_of_specP_eq_cochar_two d.nondeg_QV huV)
   -- `M` commutes with `u` up to central signs, hence with `u²`
-  have hsign : ∀ m ∈ L.Mamb, ∃ ε : F × F, ε.1 ^ 2 = 1 ∧ ε.2 ^ 2 = 1 ∧
-      (m : d.ambient) * U = ((algebraMap F _ ε.1, algebraMap F _ ε.2) : d.ambient) *
-        (U * m) := by
-    rintro _ ⟨m, ⟨hmW, hmV⟩, rfl⟩
-    obtain ⟨ε₁, h₁, e₁⟩ := exists_mul_eq_smul_mul_of_mem_flagLevi d.nondeg huW hmW
-    obtain ⟨ε₂, h₂, e₂⟩ := exists_mul_eq_smul_mul_of_mem_flagLevi d.nondeg_QV huV hmV
-    exact ⟨(ε₁, ε₂), h₁, h₂, Prod.ext (e₁.trans (Algebra.smul_def _ _))
-      (e₂.trans (Algebra.smul_def _ _))⟩
-  have hcentral : ∀ (ε : F × F) (X : d.ambient),
-      ((algebraMap F _ ε.1, algebraMap F _ ε.2) : d.ambient) * X =
-        X * (algebraMap F _ ε.1, algebraMap F _ ε.2) := fun ε X =>
-    Prod.ext (Algebra.commutes ε.1 X.1) (Algebra.commutes ε.2 X.2)
-  have hsq : ∀ m ∈ L.Mamb, Commute (m : d.ambient) (U ^ 2) := by
-    intro m hm
-    obtain ⟨ε, h₁, h₂, e⟩ := hsign m hm
-    set E : d.ambient := (algebraMap F _ ε.1, algebraMap F _ ε.2) with hE
-    have hE2 : E * E = 1 := Prod.ext
-      (by
-          change algebraMap F _ ε.1 * algebraMap F _ ε.1 = _
-          rw [← map_mul, ← sq, h₁, map_one]; rfl)
-      (by
-          change algebraMap F _ ε.2 * algebraMap F _ ε.2 = _
-          rw [← map_mul, ← sq, h₂, map_one]; rfl)
-    change (m : d.ambient) * U ^ 2 = U ^ 2 * m
-    calc (m : d.ambient) * U ^ 2 = m * U * U := by rw [sq, mul_assoc]
-      _ = E * U * (m * U) := by conv_lhs => rw [e]
-                                simp only [mul_assoc]
-      _ = E * E * (U * U * m) := by
-        rw [e]
-        have h3 : U * (E * (U * (m : d.ambient))) = E * (U * (U * m)) := by
-          rw [← mul_assoc U E, ← hcentral ε U, mul_assoc]
-        rw [mul_assoc E U, h3]; simp only [mul_assoc]
-      _ = U ^ 2 * m := by rw [hE2, one_mul, sq]
-  -- the two conjugations
+  have hsq : ∀ m ∈ L.Mamb, Commute (m : d.ambient) (U ^ 2) := fun m hm => by
+    obtain ⟨e, he, he2, h⟩ := L.exists_mul_eq_central_mul_of_mem_Mamb huW huV hm
+    exact commute_sq_of_mul_eq_central_mul he he2 h
+  -- the conjugations by `u` and `y` commute, and that by `u` is diagonalizable
   let c : ConjAct d.ambientˣ →* Module.End F d.ambient :=
     DistribMulAction.toModuleEnd F d.ambient
   have hc : ∀ (g : d.ambientˣ) (a : d.ambient), c (ConjAct.toConjAct g) a = a ↔
-      Commute (g : d.ambient) a := fun g a => by
-    change (g : d.ambient) * a * ((g⁻¹ : d.ambientˣ) : d.ambient) = a ↔ (g : d.ambient) * a = a * g
-    rw [Units.mul_inv_eq_iff_eq_mul]
+      Commute (g : d.ambient) a := toModuleEnd_toConjAct_apply_eq_iff F
   have hST : Commute (c (ConjAct.toConjAct (u : d.ambientˣ)))
       (c (ConjAct.toConjAct (y : d.ambientˣ))) := by
-    obtain ⟨ε, -, -, e⟩ := hsign y y.2
-    have hq : ((y : d.ambientˣ) * (u : d.ambientˣ) : d.ambientˣ) =
-        ((y : d.ambientˣ) * (u : d.ambientˣ) * ((u : d.ambientˣ) * (y : d.ambientˣ))⁻¹) *
-          ((u : d.ambientˣ) * (y : d.ambientˣ)) := by group
-    have hE : (((y : d.ambientˣ) * (u : d.ambientˣ) *
-        ((u : d.ambientˣ) * (y : d.ambientˣ))⁻¹ : d.ambientˣ) : d.ambient) =
-          (algebraMap F _ ε.1, algebraMap F _ ε.2) := by
-      rw [Units.val_mul, Units.mul_inv_eq_iff_eq_mul, Units.val_mul, Units.val_mul]
-      exact e
-    have h1 : c (ConjAct.toConjAct ((y : d.ambientˣ) * (u : d.ambientˣ) *
-        ((u : d.ambientˣ) * (y : d.ambientˣ))⁻¹)) = 1 := LinearMap.ext fun a =>
-      (hc _ a).mpr (by rw [hE]; exact hcentral ε a)
-    have h2 : c (ConjAct.toConjAct ((y : d.ambientˣ) * (u : d.ambientˣ))) =
-        c (ConjAct.toConjAct ((u : d.ambientˣ) * (y : d.ambientˣ))) := by
-      rw [hq, map_mul ConjAct.toConjAct _ ((u : d.ambientˣ) * (y : d.ambientˣ)), map_mul c, h1,
-        one_mul]
-    rw [map_mul, map_mul, map_mul, map_mul] at h2
-    exact h2.symm
-  -- diagonalizability of `Ad u`
+    obtain ⟨e, he, -, h⟩ := L.exists_mul_eq_central_mul_of_mem_Mamb huW huV y.2
+    exact commute_conj_of_mul_eq_central_mul F he h
   have hS : ⨆ w : ℤ, Module.End.eigenspace (c (ConjAct.toConjAct (u : d.ambientˣ)))
-      ((2 : F) ^ w) = ⊤ := by
-    set P := ⨆ w : ℤ, Module.End.eigenspace (c (ConjAct.toConjAct (u : d.ambientˣ)))
-      ((2 : F) ^ w) with hP
-    refine eq_top_iff.mpr fun a _ => ?_
-    have h1 : (LinearMap.inl F (CliffordAlgebra d.QW) (CliffordAlgebra d.QV)) a.1 ∈ P := by
-      have ha := (iSup_eigenspace_conj_eq_top huW).ge (Submodule.mem_top (x := a.1))
-      refine (Submodule.map_le_iff_le_comap (q := P)
-        (f := LinearMap.inl F (CliffordAlgebra d.QW) (CliffordAlgebra d.QV))).mp ?_ ha
-      rw [Submodule.map_iSup]
-      refine iSup_mono fun w => ?_
-      rintro _ ⟨x, hx, rfl⟩
-      rw [SetLike.mem_coe, Module.End.mem_eigenspace_iff] at hx
-      rw [Module.End.mem_eigenspace_iff]
-      refine Prod.ext hx ?_
-      change _ * (0 : CliffordAlgebra d.QV) * _ = (2 : F) ^ w • (0 : CliffordAlgebra d.QV)
-      rw [mul_zero, zero_mul, smul_zero]
-    have h2 : (LinearMap.inr F (CliffordAlgebra d.QW) (CliffordAlgebra d.QV)) a.2 ∈ P := by
-      have ha := (iSup_eigenspace_conj_eq_top huV).ge (Submodule.mem_top (x := a.2))
-      refine (Submodule.map_le_iff_le_comap (q := P)
-        (f := LinearMap.inr F (CliffordAlgebra d.QW) (CliffordAlgebra d.QV))).mp ?_ ha
-      rw [Submodule.map_iSup]
-      refine iSup_mono fun w => ?_
-      rintro _ ⟨x, hx, rfl⟩
-      rw [SetLike.mem_coe, Module.End.mem_eigenspace_iff] at hx
-      rw [Module.End.mem_eigenspace_iff]
-      refine Prod.ext ?_ hx
-      change _ * (0 : CliffordAlgebra d.QW) * _ = (2 : F) ^ w • (0 : CliffordAlgebra d.QW)
-      rw [mul_zero, zero_mul, smul_zero]
-    have := P.add_mem h1 h2
-    rwa [show LinearMap.inl F (CliffordAlgebra d.QW) (CliffordAlgebra d.QV) a.1 +
-      LinearMap.inr F (CliffordAlgebra d.QW) (CliffordAlgebra d.QV) a.2 = a from
-        Prod.ext (add_zero _) (zero_add _)] at this
+      ((2 : F) ^ w) = ⊤ := iSup_eigenspace_conj_pair_eq_top huW huV
   obtain ⟨N, hN⟩ := exists_forall_eq_of_apply_pow_apply_eq two_zpow_injective hST hS
-  have hyG : (y : d.ambientˣ) ∈ d.G := by
-    obtain ⟨m, -, hm⟩ := y.2
-    rw [← hm]; exact m.2
-  set z : ↥d.G := ⟨y, hyG⟩ * u ^ (2 * N) with hz
+  set z : ↥d.G := ⟨y, L.Mamb_le y.2⟩ * u ^ (2 * N) with hz
   have hzv : ((z : d.ambientˣ) : d.ambient) = Y * (U ^ 2) ^ N := by
     rw [← pow_mul]; rfl
   -- commuting with `z` is commuting with `u` and `y`
-  have hiff : ∀ a : d.ambient, Commute U a → Commute Y a →
-      Commute ((z : d.ambientˣ) : d.ambient) a := fun a h1 h2 => by
-    rw [hzv]; exact h2.mul_left ((h1.pow_left 2).pow_left N)
-  have hiff' : ∀ a : d.ambient, Commute ((z : d.ambientˣ) : d.ambient) a →
+  have hiff : ∀ a : d.ambient, Commute ((z : d.ambientˣ) : d.ambient) a →
       Commute U a ∧ Commute Y a := fun a h => by
     have h1 := (hc _ a).mpr h
     have h2 : c (ConjAct.toConjAct (z : d.ambientˣ)) =
@@ -375,27 +298,21 @@ theorem exists_grpCentralizer_eq_lieCentralizer_eq (y : ↥L.Mamb)
     rw [h2, mul_apply_eq_comp] at h1
     obtain ⟨h3, h4⟩ := hN a h1
     exact ⟨(hc _ a).mp h3, (hc _ a).mp h4⟩
-  have hU2ss : ∀ n : ℕ, IsSS F ((U ^ 2) ^ n) := fun n => by
-    rw [← pow_mul]
-    induction 2 * n with
-    | zero => rw [pow_zero, ← map_one (algebraMap F d.ambient)]; exact isSS_algebraMap _
-    | succ k ih => rw [pow_succ]; exact isSS_mul_of_commute ((Commute.refl U).pow_left k) ih hUss
   refine ⟨z, ?_, ?_, ?_⟩
   · rw [hzv]
-    exact isSS_mul_of_commute ((hsq y y.2).pow_right N) hy (hU2ss N)
+    exact isSS_mul_of_commute ((hsq y y.2).pow_right N) hy (isSS_pow (isSS_pow hUss 2) N)
   · ext g
     simp only [grpCentralizer, Subgroup.mem_inf, Subgroup.mem_centralizer_singleton_iff]
     constructor
     · rintro ⟨hgM, hgy⟩
+      refine ⟨L.Mamb_le hgM, Units.ext ?_⟩
       have hgy' : Commute Y (g : d.ambient) := (congrArg Units.val hgy).symm
-      obtain ⟨m, hm, rfl⟩ := hgM
-      refine ⟨m.2, Units.ext ?_⟩
-      have h1 : Commute (((z : d.ambientˣ) : d.ambient)) ((m : d.ambientˣ) : d.ambient) := by
+      have h1 : Commute ((z : d.ambientˣ) : d.ambient) (g : d.ambient) := by
         rw [hzv]
-        exact hgy'.mul_left ((hsq _ ⟨m, hm, rfl⟩).symm.pow_left N)
+        exact hgy'.mul_left ((hsq g hgM).symm.pow_left N)
       exact h1.eq.symm
     · rintro ⟨hgG, hgz⟩
-      obtain ⟨h1, h2⟩ := hiff' (g : d.ambient) (congrArg Units.val hgz).symm
+      obtain ⟨h1, h2⟩ := hiff (g : d.ambient) (congrArg Units.val hgz).symm
       have h3 : (⟨g, hgG⟩ : ↥d.G) * u = u * ⟨g, hgG⟩ := Subtype.ext (Units.ext h1.eq.symm)
       exact ⟨⟨⟨g, hgG⟩, ⟨mem_flagLevi_of_commute_cochar_lift huW (congrArg d.fst h3),
         mem_flagLevi_of_commute_cochar_lift huV (congrArg d.snd h3)⟩, rfl⟩,
@@ -409,14 +326,18 @@ theorem exists_grpCentralizer_eq_lieCentralizer_eq (y : ↥L.Mamb)
     rw [mem_lieCentralizer, mem_lieCentralizer, hlie]
     constructor
     · rintro ⟨⟨hX, hXU⟩, hXY⟩
-      exact ⟨hX, (hiff X hXU hXY).eq⟩
+      refine ⟨hX, ?_⟩
+      rw [hzv]
+      exact ((show Commute Y X from hXY).mul_left
+        (((show Commute U X from hXU).pow_left 2).pow_left N)).eq
     · rintro ⟨hX, hXz⟩
-      obtain ⟨h1, h2⟩ := hiff' X hXz
+      obtain ⟨h1, h2⟩ := hiff X hXz
       exact ⟨⟨hX, h1.eq⟩, h2.eq⟩
 
 end GGPData.FlagLeviDatum
 
 end Transfer
+
 /-! ## The `GL`-part -/
 
 namespace GGPData
@@ -432,11 +353,12 @@ def wtZeroVec : Set d.ambient :=
   {a | (∃ w ∈ wtSpan L.bW L.wtW 0, a = (ι d.QW w, 0)) ∨
     ∃ v ∈ wtSpan L.bV L.wtV 0, a = (0, ι d.QV v)}
 
-/-- **The `GL`-part `C` of the Levi subgroup `M`** (Thesis §7.3 and §9.3 (9.3.1)–(9.3.3), the factor
-`L^{GL}`): the elements of `M(F)` commuting with the weight-zero vectors, i.e. acting trivially on
-`W̃` and `Ṽ`.  It is the product of the general linear groups of the flag steps with the centre
-`F^× × F^×`, and `M(F) = C · ι(G̃(F))`, the two meeting in the centre.  (It is not defined as the
-centralizer of `ι(G̃(F))`, which is larger when `W̃` is a plane, `SO(W̃)` being commutative.) -/
+/-- **The `GL`-part `C` of the Levi subgroup `M`** (Thesis §7.3 and §9.3 (9.3.1)–(9.3.3): `L^{GL}`
+enlarged by the centre `F^× × F^×`): the elements of `M(F)` commuting with the weight-zero vectors,
+i.e. acting trivially on `W̃` and `Ṽ`.  It is the product of the general linear groups of the flag
+steps with the centre `F^× × F^×`, and `M(F) = C · ι(G̃(F))`, the two meeting in the centre.  (It is
+not defined as the centralizer of `ι(G̃(F))`, which is larger when `W̃` is a plane, `SO(W̃)` being
+commutative.) -/
 def glPart : Subgroup d.ambientˣ :=
   L.Mamb ⊓ (Subalgebra.centralizer F L.wtZeroVec).toSubmonoid.units
 
@@ -455,10 +377,6 @@ theorem mem_glPart {c : d.ambientˣ} :
   exact (show Commute a (c : d.ambient) from h a ha).units_inv_right.eq
 
 theorem glPart_le : L.glPart ≤ L.Mamb := inf_le_left
-
-theorem Mamb_le : L.Mamb ≤ d.G := by
-  rintro _ ⟨g, -, rfl⟩
-  exact g.2
 
 theorem isClosed_glPart : IsClosed (L.glPart : Set d.ambientˣ) := by
   have h : (L.glPart : Set d.ambientˣ) = (L.Mamb : Set d.ambientˣ) ∩
@@ -540,24 +458,6 @@ theorem _root_.GSpinGGP.GGPData.FlagLeviDatum.forall_wtZeroVec_iff (L : d.FlagLe
   · rintro ⟨h1, h2⟩ a (⟨w, hw, rfl⟩ | ⟨v, hv, rfl⟩)
     · exact Prod.ext (h1 w hw).eq.symm (by simp)
     · exact Prod.ext (by simp) (h2 v hv).eq.symm
-
-/-- Commuting with the vectors of the image of an isometric embedding `j` is commuting with the
-image of `C(j)`. -/
-theorem _root_.GSpinGGP.forall_commute_ι_iff {V V' : Type*} [AddCommGroup V] [Module F V]
-    [AddCommGroup V'] [Module F V'] [Module.Finite F V'] {Q : QuadraticForm F V}
-    {Q' : QuadraticForm F V'} (j : Q' →qᵢ Q) {S : Submodule F V}
-    (hS : S = LinearMap.range j.toLinearMap)
-    {x : CliffordAlgebra Q} :
-    (∀ w ∈ S, Commute x (ι Q w)) ↔ ∀ b, Commute x (CliffordAlgebra.map j b) := by
-  subst hS
-  constructor
-  · intro h b
-    refine commute_algHom_of_commute_ι (CliffordAlgebra.map j) (fun w => ?_) b
-    rw [CliffordAlgebra.map_apply_ι]
-    exact h _ ⟨w, rfl⟩
-  · rintro h _ ⟨w, rfl⟩
-    have := h (ι Q' w)
-    rwa [CliffordAlgebra.map_apply_ι] at this
 
 /-- **An element commutes with the image of `Φ` once it commutes with the weight-zero vectors.** -/
 theorem commute_iff (hΦ : L.IsLeviMap Φ) {X : d.ambient} :
@@ -658,62 +558,24 @@ theorem exists_mul_eq (hΦ : L.IsLeviMap Φ) {m : d.ambientˣ} (hm : m ∈ L.Mam
     exact ⟨d'.pair (hv, hw), fun b => Prod.ext (key jW d'.nondeg_QV _ hw hhw b.2).eq
       (key jV d'.nondeg _ hv hhv b.1).eq⟩
 
-/-- `dim V = dim W̃ + 2n` for a flag splitting whose weight-zero space is the image of an isometric
-embedding of `W̃`. -/
-theorem _root_.GSpinGGP.exists_finrank_eq_add_two_mul_of_wtSpan_zero {V V' κ : Type*}
-    [AddCommGroup V] [Module F V] [FiniteDimensional F V] [AddCommGroup V'] [Module F V']
-    [FiniteDimensional F V'] [Fintype κ] {Q : QuadraticForm F V} {Q' : QuadraticForm F V'}
-    {b : Basis κ F V} {wt : κ → ℤ} {Fl : IsotropicFlag Q} (hQ : IsNondeg Q)
-    (hs : IsFlagSplitting Fl b wt) (j : Q' →qᵢ Q) (hj : IsNondeg Q')
-    (h0 : wtSpan b wt 0 = LinearMap.range j.toLinearMap) :
-    ∃ n : ℕ, finrank F V = finrank F V' + 2 * n := by
-  refine ⟨Fintype.card {i // 0 < wt i}, ?_⟩
-  rw [← finrank_orthogonal_range_of_wtSpan_zero hQ hs.orth j hj h0,
-    ← Submodule.finrank_add_eq_of_isCompl (isCompl_range_orthogonal j hj),
-    LinearMap.finrank_range_of_inj (injective_of_isNondeg j hj)]
-
-/-- The trace form of `d` in terms of scalar traces. -/
-theorem _root_.GSpinGGP.GGPData.bilin_eq_scalarTrace (d : GGPData F) (X Y : d.ambient) :
-    d.bilin X Y = 2 ^ finrank F (Fin d.m → F) * scalarTrace d.QW (X.1 * Y.1) +
-      2 ^ finrank F d.V * scalarTrace d.QV (X.2 * Y.2) := by
-  rw [bilin_apply, trace_mulLeft_prod]
-  simp only [Prod.fst_mul, Prod.snd_mul, trace_mulLeft_eq_two_pow_mul_scalarTrace]
-
 /-- **The trace form along `Φ`** rescales the two factors by even powers of `2`, i.e. by squares
 `α²`, `β²`, which in general differ (`dim W − dim W̃` and `dim V − dim Ṽ` are twice the dimensions
 of the tops of the two flags). -/
 theorem exists_bilin_map (hΦ : L.IsLeviMap Φ) : ∃ α β : F, α ≠ 0 ∧ β ≠ 0 ∧
     ∀ X Y : d'.ambient, d.bilin (Φ X) (Φ Y) =
       d'.bilin ((algebraMap F _ (α ^ 2), algebraMap F _ (β ^ 2)) * X) Y := by
-  have h2 : ∀ n : ℕ, (2 : F) ^ n ≠ 0 := fun n => pow_ne_zero n two_ne_zero
   rcases hΦ with ⟨jW, jV, hW, hV, rfl⟩ | ⟨jW, jV, hW, hV, rfl⟩
-  · obtain ⟨n, hn⟩ := exists_finrank_eq_add_two_mul_of_wtSpan_zero d.nondeg L.hsW jW d'.nondeg hW
-    obtain ⟨k, hk⟩ := exists_finrank_eq_add_two_mul_of_wtSpan_zero d.nondeg_QV L.hsV jV
-      d'.nondeg_QV hV
-    refine ⟨2 ^ n, 2 ^ k, h2 n, h2 k, fun X Y => ?_⟩
-    have e1 : scalarTrace d.QW (CliffordAlgebra.map jW X.1 * CliffordAlgebra.map jW Y.1) =
-        scalarTrace d'.QW (X.1 * Y.1) := by rw [← map_mul, scalarTrace_map]
-    have e2 : scalarTrace d.QV (CliffordAlgebra.map jV X.2 * CliffordAlgebra.map jV Y.2) =
-        scalarTrace d'.QV (X.2 * Y.2) := by rw [← map_mul, scalarTrace_map]
-    rw [bilin_eq_scalarTrace, bilin_eq_scalarTrace, hn, hk]
-    simp only [Prod.fst_mul, Prod.snd_mul, ← Algebra.smul_def, smul_mul_assoc, map_smul,
-      smul_eq_mul]
-    refine (congrArg₂ (fun s t => (2 : F) ^ _ * s + 2 ^ _ * t) e1 e2).trans ?_
-    ring
-  · obtain ⟨n, hn⟩ := exists_finrank_eq_add_two_mul_of_wtSpan_zero d.nondeg L.hsW jW
-      d'.nondeg_QV hW
-    obtain ⟨k, hk⟩ := exists_finrank_eq_add_two_mul_of_wtSpan_zero d.nondeg_QV L.hsV jV
-      d'.nondeg hV
-    refine ⟨2 ^ k, 2 ^ n, h2 k, h2 n, fun X Y => ?_⟩
-    have e1 : scalarTrace d.QW (CliffordAlgebra.map jW X.2 * CliffordAlgebra.map jW Y.2) =
-        scalarTrace d'.QV (X.2 * Y.2) := by rw [← map_mul, scalarTrace_map]
-    have e2 : scalarTrace d.QV (CliffordAlgebra.map jV X.1 * CliffordAlgebra.map jV Y.1) =
-        scalarTrace d'.QW (X.1 * Y.1) := by rw [← map_mul, scalarTrace_map]
-    rw [bilin_eq_scalarTrace, bilin_eq_scalarTrace, hn, hk]
-    simp only [Prod.fst_mul, Prod.snd_mul, ← Algebra.smul_def, smul_mul_assoc, map_smul,
-      smul_eq_mul]
-    refine (congrArg₂ (fun s t => (2 : F) ^ _ * s + 2 ^ _ * t) e1 e2).trans ?_
-    ring
+  · obtain ⟨α, hα, h1⟩ := exists_two_pow_mul_scalarTrace_map jW d.nondeg L.hsW.orth d'.nondeg hW
+    obtain ⟨β, hβ, h2⟩ := exists_two_pow_mul_scalarTrace_map jV d.nondeg_QV L.hsV.orth d'.nondeg_QV
+      hV
+    refine ⟨α, β, hα, hβ, fun X Y => ?_⟩
+    rw [bilin_eq_scalarTrace, bilin_eq_scalarTrace]
+    exact congrArg₂ (· + ·) (h1 X.1 Y.1) (h2 X.2 Y.2)
+  · obtain ⟨β, hβ, h1⟩ := exists_two_pow_mul_scalarTrace_map jW d.nondeg L.hsW.orth d'.nondeg_QV hW
+    obtain ⟨α, hα, h2⟩ := exists_two_pow_mul_scalarTrace_map jV d.nondeg_QV L.hsV.orth d'.nondeg hV
+    refine ⟨α, β, hα, hβ, fun X Y => ?_⟩
+    rw [bilin_eq_scalarTrace, bilin_eq_scalarTrace]
+    exact (congrArg₂ (· + ·) (h1 X.2 Y.2) (h2 X.1 Y.1)).trans (add_comm _ _)
 
 /-- `glLieZero` in terms of scalar traces: both components have scalar trace `0`. -/
 theorem _root_.GSpinGGP.GGPData.FlagLeviDatum.mem_glLieZero_iff_scalarTrace (L : d.FlagLeviDatum)
@@ -733,20 +595,12 @@ theorem bilin_glLieZero_map (hΦ : L.IsLeviMap Φ) {Z : d.ambient} (hZ : Z ∈ L
   have hV0 : Z.2 ∈ evenOdd d.QV 0 := by rw [← even_toSubmodule]; exact hZL.2.1.1
   rw [bilin_eq_scalarTrace]
   rcases hΦ with ⟨jW, jV, hW, hV, rfl⟩ | ⟨jW, jV, hW, hV, rfl⟩
-  · have e1 : scalarTrace d.QW (Z.1 * CliffordAlgebra.map jW Y.1) = 0 := by
-      rw [scalarTrace_mul_map_of_commute_of_finiteDimensional jW hW0
-        (fun w => hcW _ (hW ▸ ⟨w, rfl⟩)), h1, zero_mul]
-    have e2 : scalarTrace d.QV (Z.2 * CliffordAlgebra.map jV Y.2) = 0 := by
-      rw [scalarTrace_mul_map_of_commute_of_finiteDimensional jV hV0
-        (fun w => hcV _ (hV ▸ ⟨w, rfl⟩)), h2, zero_mul]
-    exact (congrArg₂ (fun s t => (2 : F) ^ _ * s + 2 ^ _ * t) e1 e2).trans (by ring)
-  · have e1 : scalarTrace d.QW (Z.1 * CliffordAlgebra.map jW Y.2) = 0 := by
-      rw [scalarTrace_mul_map_of_commute_of_finiteDimensional jW hW0
-        (fun w => hcW _ (hW ▸ ⟨w, rfl⟩)), h1, zero_mul]
-    have e2 : scalarTrace d.QV (Z.2 * CliffordAlgebra.map jV Y.1) = 0 := by
-      rw [scalarTrace_mul_map_of_commute_of_finiteDimensional jV hV0
-        (fun w => hcV _ (hV ▸ ⟨w, rfl⟩)), h2, zero_mul]
-    exact (congrArg₂ (fun s t => (2 : F) ^ _ * s + 2 ^ _ * t) e1 e2).trans (by ring)
+  · exact (congrArg₂ (fun s t => (2 : F) ^ _ * s + 2 ^ _ * t)
+      (scalarTrace_mul_map_eq_zero jW hW hW0 hcW h1 Y.1)
+      (scalarTrace_mul_map_eq_zero jV hV hV0 hcV h2 Y.2)).trans (by ring)
+  · exact (congrArg₂ (fun s t => (2 : F) ^ _ * s + 2 ^ _ * t)
+      (scalarTrace_mul_map_eq_zero jW hW hW0 hcW h1 Y.2)
+      (scalarTrace_mul_map_eq_zero jV hV hV0 hcV h2 Y.1)).trans (by ring)
 
 /-- The scalars `F × F` are the image of the scalars of `𝔤̃`. -/
 theorem exists_map_eq_scalar (hΦ : L.IsLeviMap Φ) (r s : F) : ∃ r' s' : F,
@@ -756,17 +610,6 @@ theorem exists_map_eq_scalar (hΦ : L.IsLeviMap Φ) (r s : F) : ∃ r' s' : F,
       (AlgHom.commutes (CliffordAlgebra.map jV) s)⟩
   · exact ⟨s, r, Prod.ext (AlgHom.commutes (CliffordAlgebra.map jW) r)
       (AlgHom.commutes (CliffordAlgebra.map jV) s)⟩
-
-theorem _root_.GSpinGGP.GGPData.scalar_mem_lie (d : GGPData F) (r s : F) :
-    ((algebraMap F _ r, algebraMap F _ s) : d.ambient) ∈ d.lie :=
-  ⟨(Algebra.algebraMap_eq_smul_one (A := CliffordAlgebra d.QW) r).symm ▸
-      (gspin d.QW).smul_mem r (one_mem_gspin d.QW),
-    (Algebra.algebraMap_eq_smul_one (A := CliffordAlgebra d.QV) s).symm ▸
-      (gspin d.QV).smul_mem s (one_mem_gspin d.QV)⟩
-
-theorem _root_.GSpinGGP.GGPData.commute_scalar (d : GGPData F) (r s : F) (X : d.ambient) :
-    Commute ((algebraMap F _ r, algebraMap F _ s) : d.ambient) X :=
-  Prod.ext (Algebra.commutes r X.1) (Algebra.commutes s X.2)
 
 theorem _root_.GSpinGGP.GGPData.FlagLeviDatum.scalar_mem_lie (L : d.FlagLeviDatum) (r s : F) :
     ((algebraMap F _ r, algebraMap F _ s) : d.ambient) ∈ L.lie := by

@@ -4,6 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.ConjLocalSurj
 import GSpinGGP.Foundations.FixedTrace
+import GSpinGGP.Literature.HarishChandraLevi
+import GSpinGGP.Literature.SmoothRepresentations
 import GSpinGGP.TraceFormula.LeviProductGerm
 import GSpinGGP.TraceFormula.ParIndFiniteLength
 import GSpinGGP.TraceFormula.CartanRegular
@@ -19,8 +21,9 @@ the group of the weight-zero spaces (`IsLeviMap`) and `C` the `GL`-part of `M` (
 * `regularSet_Mamb_mem_nhds`: the regular semisimple set of `M(F)` is open;
 * `IsLeviMap.mul_grpHom_mem_regularSet`: `c · ι g` is regular for `c`, `g` regular;
 * `smoothRep_isIrreducible_isAdmissible_Mamb`: `σ^∞` is irreducible and admissible;
-* `IsLeviMap.characterOn_levi_eq_mul`: `θ_σ(c · ι g) = θ_{ρ_C}(c) θ_σ̃(g)` on regular elements, for
-  an irreducible unitary `σ` of `M(F)` containing `σ̃` along `ι`.
+* `IsLeviMap.characterOn_levi_eq_mul`: for an irreducible unitary `σ` of `M(F)` containing `σ̃`
+  along `ι`, `σ^∞` pulls back to `ρ_C ⊠ σ̃^∞` on `C × G̃(F)`, and
+  `θ_σ(c · ι g) = θ_{ρ_C}(c) θ_σ̃(g)` on regular elements.
 
 With `IsLeviMap.germ_levi_prod` (`TraceFormula/LeviProductGerm.lean`) this gives the germs of `θ_σ`
 at `ι t` as products.
@@ -102,35 +105,42 @@ def equivMamb (L : d.FlagLeviDatum) : ↥L.M ≃ₜ* ↥L.Mamb where
     exact (congrArg Subtype.val ((L.M.equivMapOfInjective d.G.subtype
       d.G.subtype_injective).apply_symm_apply x)).symm
 
+/-- `M(F) ≃ₜ* P/U`, `m ↦ m U`. -/
+def equivLeviQuot (L : d.FlagLeviDatum) : ↥L.Mamb ≃ₜ* d.LeviQuot L.FW L.FV :=
+  L.equivMamb.symm.trans L.isLevi.leviQuotContinuousMulEquiv
+
+theorem equivLeviQuot_apply (L : d.FlagLeviDatum) (m : ↥L.Mamb) (p : ↥(d.whittB L.FW L.FV))
+    (hp : ((p : ↥d.G) : d.ambientˣ) = m) : L.equivLeviQuot m = QuotientGroup.mk p := by
+  have h : ((L.equivMamb.symm m : ↥L.M) : ↥d.G) = p :=
+    Subtype.ext ((congrArg Subtype.val (L.equivMamb.apply_symm_apply m)).trans hp.symm)
+  exact congrArg QuotientGroup.mk (Subtype.ext h)
+
 /-- **`σ^∞` is irreducible and admissible** for an irreducible unitary representation `σ` of
-`M(F)`: Cartier's Corollary 2.3 for `P/U ≃ M(F)` (`cartier_admissible_leviQuot`) and
-`isIrreducible_smoothRep`. -/
+`M(F)`: transport `smoothRep_isIrreducible_isAdmissible_leviQuot` along `M(F) ≃ P/U`
+(`equivLeviQuot`). -/
 theorem smoothRep_isIrreducible_isAdmissible_Mamb (L : d.FlagLeviDatum) {σ : UnitaryRep ↥L.Mamb}
     (hσ : σ.IsIrreducible) : (smoothRep σ).IsIrreducible ∧ (smoothRep σ).IsAdmissible := by
-  have := subgroup_t2Space F d.ambient L.Mamb
-  have := totallyDisconnectedSpace_subgroup F d.ambient L.Mamb
-  let E : d.LeviQuot L.FW L.FV ≃ₜ* ↥L.Mamb :=
-    L.isLevi.leviQuotContinuousMulEquiv.symm.trans L.equivMamb
-  have hadm : IsAdmissible σ := fun K hKo hKc => by
-    have h := (isAdmissible_iff_isAdmissible_smoothRep (σ.comapCME E)).2
-      (cartier_admissible_leviQuot d L.FW L.FV _ ((UnitaryRep.isIrreducible_comapCME E σ).2 hσ))
-      (K.comap (E : d.LeviQuot L.FW L.FV ≃* ↥L.Mamb).toMonoidHom) (hKo.preimage E.continuous)
-      (E.toHomeomorph.isCompact_preimage.2 hKc)
-    have e : fixedSpace (σ.comapCME E)
-        (K.comap (E : d.LeviQuot L.FW L.FV ≃* ↥L.Mamb).toMonoidHom) = fixedSpace σ K := by
-      ext v
-      refine ⟨fun hv k hk => ?_, fun hv k hk => hv _ hk⟩
-      have := hv (E.symm k) (by
-        change E (E.symm k) ∈ K
-        rwa [ContinuousMulEquiv.apply_symm_apply])
-      rwa [UnitaryRep.comapCME_ρ, ContinuousMulEquiv.apply_symm_apply] at this
-    rwa [e] at h
-  have := hσ.1
-  refine ⟨isIrreducible_smoothRep exists_compactOpenSubgroup_subset hσ
-    (smoothVectors_ne_bot_of_dense (σ.dense_smoothVectors fun N hN => ?_)) hadm,
-    (isAdmissible_iff_isAdmissible_smoothRep σ).1 hadm⟩
-  obtain ⟨K, hKo, -, hKN⟩ := exists_compactOpenSubgroup_subset N hN
-  exact ⟨K, hKo, hKN⟩
+  let E : d.LeviQuot L.FW L.FV ≃ₜ* ↥L.Mamb := L.equivLeviQuot.symm
+  obtain ⟨hirr, hadm⟩ :=
+    d.smoothRep_isIrreducible_isAdmissible_leviQuot ((UnitaryRep.isIrreducible_comapCME E σ).2 hσ)
+  let e : (smoothRep (σ.comapCME E)).Equiv
+      ((smoothRep σ).comp (E : d.LeviQuot L.FW L.FV ≃* ↥L.Mamb).toMonoidHom) :=
+    { toLinearEquiv := LinearEquiv.ofEq _ _ (smoothVectors_comapCME E σ)
+      isIntertwining' := fun _ => LinearMap.ext fun _ => rfl }
+  let e' : Representation.Equiv
+      ((smoothRep (σ.comapCME E)).comp E.symm.toMulEquiv.toMonoidHom) (smoothRep σ) :=
+    { toLinearEquiv := LinearEquiv.ofEq _ _ (smoothVectors_comapCME E σ)
+      isIntertwining' := fun g => LinearMap.ext fun v => Subtype.ext <| by
+        change (σ.ρ (E (E.symm g))) v = σ.ρ g v
+        rw [ContinuousMulEquiv.apply_symm_apply] }
+  refine ⟨(MonoidHom.isIrreducible_comp_surjective_iff
+    (E : d.LeviQuot L.FW L.FV ≃* ↥L.Mamb).toMonoidHom E.surjective _).1 (e.isIrreducible hirr), ?_⟩
+  have h1 := hadm.comp_continuousMulEquiv E.symm
+  have := h1.1
+  refine ⟨Representation.IsSmooth.of_injective e'.symm.toIntertwiningMap
+    e'.symm.toLinearEquiv.injective, fun K hKo hKc => ?_⟩
+  have := h1.2 K hKo hKc
+  exact Module.Finite.equiv (e'.res K.subtype).invariantsLinearEquiv
 
 namespace IsLeviMap
 
@@ -220,7 +230,7 @@ theorem mem_regularSet_glPart_of_mul (hΦ : L.IsLeviMap Φ) {c : ↥L.glPart} {g
 
 /-- **The map `C × G̃(F) → M(F)`, `(c, g) ↦ c · ι g`** (Thesis §9.3 (9.3.1)–(9.3.3)). -/
 def mulHom (hΦ : L.IsLeviMap Φ) : ↥L.glPart × ↥d'.G →* ↥L.Mamb :=
-  MonoidHom.noncommCoprod (Subgroup.inclusion L.glPart_le) hΦ.grpHom fun c g =>
+  MonoidHom.noncommCoprod (Subgroup.inclusion L.glPart_le) hΦ.grpHom fun c _ =>
     Subtype.ext (Units.ext (hΦ.commute_of_mem_glPart c.2 _).eq)
 
 theorem mulHom_apply (hΦ : L.IsLeviMap Φ) (c : ↥L.glPart) (g : ↥d'.G) :
@@ -286,10 +296,12 @@ theorem exists_smoothRep_projection (hΦ : L.IsLeviMap Φ) {σ : UnitaryRep ↥L
   rw [map_zero, ← inner_self_eq_zero (𝕜 := ℂ), ← hA, hA0, inner_zero_left]
 
 /-- **The character of an irreducible unitary representation of `M(F)` containing `σ̃` along `ι` is
-a product**: `θ_σ(c · ι g) = θ_{ρ_C}(c) θ_{σ̃}(g)` on regular elements, for an
-irreducible admissible representation `ρ_C` of the `GL`-part `C` (the factor `σ^{GL}` in the proof
-of Thesis Proposition 7.4.1 (i)), whenever the character of `ρ_C` is given by a function
-continuous on the regular set.
+a product**: `σ^∞` pulled back along `(c, g) ↦ c · ι g` is `ρ_C ⊠ σ̃^∞` for an irreducible
+admissible representation `ρ_C` of the `GL`-part `C`, and `θ_σ(c · ι g) = θ_{ρ_C}(c) θ_{σ̃}(g)` on
+regular elements, whenever the character of `ρ_C` is given by a function continuous on the regular
+set.  Here `C` is `L^{GL}` enlarged by the centre `F^× × F^×`, so `ρ_C` is `ω_{σ̃} ⊠ (σ^{GL})^∞`
+with `ω_{σ̃}` the central character of `σ̃` on `F^× × F^×` and `σ^{GL}` the factor in the proof of
+Thesis Proposition 7.4.1 (i).
 
 Proof: `σ^∞` pulled back to `C × G̃(F)` along `(c, g) ↦ c · ι g` is irreducible admissible, hence
 `ρ_C ⊠ ρ̃` (`flath_tensor_decomposition`), with `ρ̃ ≅ σ̃^∞` by projecting the embedding of `σ̃` to
@@ -300,6 +312,8 @@ theorem characterOn_levi_eq_mul (hΦ : L.IsLeviMap Φ) (σ : UnitaryRep ↥L.Mam
     (T : σ'.H →ₗᵢ[ℂ] σ.H) (hT : ∀ g v, T (σ'.ρ g v) = σ.ρ (hΦ.grpHom g) (T v)) :
     ∃ (VC : Type) (_ : AddCommGroup VC) (_ : Module ℂ VC) (ρC : Representation ℂ ↥L.glPart VC),
       ρC.IsIrreducible ∧ ρC.IsAdmissible ∧
+      Nonempty (Representation.Equiv ((smoothRep σ).comp hΦ.mulHom)
+        (ρC.externalTensor (smoothRep σ'))) ∧
       ((∃ θC, ρC.IsCharacterOf θC ∧ ContinuousOn θC (regularSet L.glPart L.glLie)) →
         ∀ c ∈ regularSet L.glPart L.glLie, ∀ g ∈ regularSet d'.G d'.lie,
           characterOn σ (regularSet L.Mamb L.lie)
@@ -334,7 +348,8 @@ theorem characterOn_levi_eq_mul (hΦ : L.IsLeviMap Φ) (σ : UnitaryRep ↥L.Mam
       have h2 : hΦ.mulHom (1, g) = hΦ.grpHom g := by rw [mulHom_apply, map_one, one_mul]
       rw [h2] at h1
       exact (congrArg P h1).trans (hP g _)
-  refine ⟨VC, _, _, ρC, hC, hCa, fun hθC c hc g hg => ?_⟩
+  refine ⟨VC, _, _, ρC, hC, hCa,
+    ⟨e.trans ((Representation.Equiv.refl ρC).externalTensor e₂)⟩, fun hθC c hc g hg => ?_⟩
   obtain ⟨hθ₁, hc₁⟩ := Representation.characterOn_spec hθC
   obtain ⟨hθ, hcM⟩ := Representation.characterOn_spec
     (hc_character_exists_admissible_levi d L (smoothRep σ) hirr hadm)
@@ -356,16 +371,6 @@ theorem characterOn_levi_eq_mul (hΦ : L.IsLeviMap Φ) (σ : UnitaryRep ↥L.Mam
     (hc'.continuousAt ((hc_regularSet_open_conull d').1.mem_nhds hg))
 
 end IsLeviMap
-
-/-- `M(F) ≃ₜ* P/U`, `m ↦ m U`. -/
-def equivLeviQuot (L : d.FlagLeviDatum) : ↥L.Mamb ≃ₜ* d.LeviQuot L.FW L.FV :=
-  L.equivMamb.symm.trans L.isLevi.leviQuotContinuousMulEquiv
-
-theorem equivLeviQuot_apply (L : d.FlagLeviDatum) (m : ↥L.Mamb) (p : ↥(d.whittB L.FW L.FV))
-    (hp : ((p : ↥d.G) : d.ambientˣ) = m) : L.equivLeviQuot m = QuotientGroup.mk p := by
-  have h : ((L.equivMamb.symm m : ↥L.M) : ↥d.G) = p :=
-    Subtype.ext ((congrArg Subtype.val (L.equivMamb.apply_symm_apply m)).trans hp.symm)
-  exact congrArg QuotientGroup.mk (Subtype.ext h)
 
 /-- **A Levi embedding `ι : G̃(F) → P/U` comes from an algebra map** (Thesis §5.1.2, §9.3
 (9.3.1)–(9.3.3)): there are a flag Levi datum `L` with the given flags and a Levi map `Φ` such that
