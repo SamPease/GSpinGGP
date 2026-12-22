@@ -35,7 +35,8 @@ p. 185 (proof pp. 185–186; also stated in V.2.1, draft p. 158):
 
 Standing hypotheses of Chapter V:
 * **V.1, draft p. 156**: `F` is a `p`-adic field ("une extension finie de `ℚ_p`"), matching
-  `[PAdicField F]` (no condition on the residue characteristic).
+  `[PAdicField F]` (classically, a `PAdicField` is a finite extension of some `ℚ_p`, and its norm
+  defines the same topology; no condition on the residue characteristic).
 * **V.2.1, draft pp. 157–158**: `𝔾` is a connected reductive linear algebraic group defined over
   `F` ("Soit `𝔾` un groupe algébrique linéaire connexe défini sur `𝔽` et notons `G` le groupe de
   ses points sur `𝔽`... Si `R_u(𝔾)` est trivial, le groupe `𝔾` est dit réductif"), embedded

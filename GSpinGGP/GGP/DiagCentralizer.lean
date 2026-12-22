@@ -27,8 +27,6 @@ antidiagonal `F^× × F^×`.
 * `centProd`, `centProd_apply`.
 * `range_centProd`, `grpCentralizer_diag_eq_map_range_centProd`: `centProd` is onto
   `Z_G(diag x)(F)`.
-* `exists_eq_scalarGSpin_of_fixMapV_mem_incl_torusOf`: `μ_V(GSpin(V'_x)) ∩ incl(T_x)` is the
-  scalars.
 * `centProd_eq_one_iff`: the kernel; `fixEmbed_eq_centProd`.
 * `commute_fst_of_commute_centProd`, `commute_snd_of_commute_centProd`: an element commuting with
   `centProd (a, 1, 1)` (resp. `centProd (1, t)`) has a first (resp. torus) component commuting with

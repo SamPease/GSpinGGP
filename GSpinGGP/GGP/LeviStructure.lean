@@ -72,16 +72,6 @@ variable {V : Type*} [AddCommGroup V] [Module K V] [FiniteDimensional K V]
 variable {V' : Type*} [AddCommGroup V'] [Module K V'] [FiniteDimensional K V']
 variable {Q : QuadraticForm K V} {Q' : QuadraticForm K V'}
 
-omit [FiniteDimensional K V] [FiniteDimensional K V'] in
-/-- An isometric embedding of a nondegenerate quadratic space is injective (any field with `2`
-invertible). -/
-theorem injective_of_isNondeg (j : Q' →qᵢ Q) (hQ' : IsNondeg Q') : Function.Injective j := by
-  intro x y hxy
-  rw [← sub_eq_zero]
-  apply hQ'.1
-  intro z
-  rw [← bform_isometry j, map_sub, hxy, sub_self]; simp
-
 omit [FiniteDimensional K V] in
 /-- `GSpin.map` along an isometric embedding of a nondegenerate space is injective (any field with
 `2` invertible): `C(j)` is injective. -/

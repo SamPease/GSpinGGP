@@ -396,7 +396,7 @@ theorem exists_isometryEquiv_conj_of_map_conj (hQ₁ : IsNondeg Q₁) (j : Q₁ 
     ∃ e : Q₁.IsometryEquiv Q₁, (∀ v, e (specP Q₁ a₀ v) = specP Q₁ a (e v)) ∧
       ∀ m ∈ movedSub a₀, j (e m) = specP Q₂ h (j m) := by
   classical
-  have hinj := isometry_injective j hQ₁
+  have hinj := injective_of_isNondeg j hQ₁
   set μ := GSpin.map j hQ₁
   -- `P(h) P(μ a₀) = P(μ a) P(h)`
   have hcomm : ∀ {g y z : GSpin Q₂}, g * y * g⁻¹ = z → ∀ v, specP Q₂ g (specP Q₂ y v) =

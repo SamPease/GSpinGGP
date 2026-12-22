@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.TraceFormula.DiagNbhdProduct
 import GSpinGGP.Foundations.HaarNormalQuotient
+import GSpinGGP.Foundations.TestFnProd
 import TauCeti.MeasureTheory.Measure.Haar.Unique
 import TauCeti.MeasureTheory.Measure.Haar.IntegralUnique
 
@@ -373,17 +374,6 @@ theorem IsGxFactorMeasure.integral_eq {μ : Measure ↥(Subgroup.centralizer {d.
   rw [← hμK.eq_kerDc]
   exact hW s hs φ hφ hφc
 
-omit [LocalField F] [IsUltrametricDist F] in
-/-- The tensor `f ⊗ g` of compactly supported functions is compactly supported. -/
-private theorem hasCompactSupport_mul_prod {α β : Type*} [TopologicalSpace α] [TopologicalSpace β]
-    {f : α → ℝ} {g : β → ℝ} (hf : HasCompactSupport f) (hg : HasCompactSupport g) :
-    HasCompactSupport fun p : α × β => f p.1 * g p.2 := by
-  refine HasCompactSupport.intro' (hf.isCompact.prod hg.isCompact)
-    ((isClosed_tsupport f).prod (isClosed_tsupport g)) fun p hp => ?_
-  rcases not_and_or.mp hp with h | h
-  · rw [image_eq_zero_of_notMem_tsupport h, zero_mul]
-  · rw [image_eq_zero_of_notMem_tsupport h, mul_zero]
-
 /-- **Weil's formula for a tensor** `f' ⊗ f₁ ⊗ f₂` of continuous compactly supported functions:
 `(∫ f' dg') (∫ f₁ dt₁) (∫ f₂ dt₂) = ∫_{G_x(F)} ∫_{ker} (f' ⊗ f₁ ⊗ f₂)(s(z) k) d_c k dμ(z)`
 (Fubini for the product measure, `integral_prod_mul`, and `IsGxFactorMeasure.integral_eq`). -/
@@ -400,8 +390,8 @@ theorem IsGxFactorMeasure.integral_tensor {μ : Measure ↥(Subgroup.centralizer
     (hf'.comp _root_.continuous_fst).mul
       (((hf₁.comp _root_.continuous_fst).mul (hf₂.comp _root_.continuous_snd)).comp
         _root_.continuous_snd)
-  rw [← h.integral_eq s hs _ hc (hasCompactSupport_mul_prod hf'c
-      (hasCompactSupport_mul_prod (f := f₁) (g := f₂) hf₁c hf₂c)), centProdDomMeasure,
+  rw [← h.integral_eq s hs _ hc (hf'c.mul_prod
+      (hf₁c.mul_prod hf₂c)), centProdDomMeasure,
     integral_prod_mul (f := f') (g := fun q : ↥(d.torusOf x) × ↥(d.torusOf x) => f₁ q.1 * f₂ q.2),
     integral_prod_mul]
 

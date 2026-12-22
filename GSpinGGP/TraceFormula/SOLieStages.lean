@@ -19,6 +19,9 @@ graph-quotient Weil formula in stages (`integral_cosetSpace_graph`, `Foundations
 tensors of very cuspidal functions to Waldspurger's `I(θ_W, f_V)` and hence, by Waldspurger 2010
 Thm 7.9 (Compositio Math. 146, p. 1220; `integral_Ig_eq_Igeom`), to `I(θ_W, θ_V)`.
 
+The identity for a single pure tensor is computed here; it is not printed in either source (Luo
+proves his Thm 7.3.3 by induction).
+
 ## Main statements
 
 * `LuoDatum.modularCharacter_SOW_eq_one`, `LuoDatum.isMulRightInvariant_haar_SOW`: `SO(W)(F)` is

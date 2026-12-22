@@ -332,7 +332,7 @@ theorem w1_isW1Elt : (L0 (F := F)).IsW1Elt 0 := by
   · haveI : Finite ↥((L0 (F := F)).torusH 0) := Finite.of_subsingleton
     infer_instance
   · unfold LuoDatum.Cond4
-    rw [if_neg (by rw [L0_finrank_V]; decide)]
+    rw [ite_eq_right (by rw [L0_finrank_V]; decide)]
     exact w1_aniso
 
 instance : Subsingleton (L0 (F := F)).W1Torus :=
@@ -408,7 +408,7 @@ theorem w1_Igeom (J : (L0 (F := F)).W1Input ψ) (θ : ↥(L0 (F := F)).soW → �
   rw [hsingle]
   rw [w1_weyl, Nat.cast_one, inv_one, one_mul, integral_of_subsingleton _ _ 0, w1_muT, one_smul]
   unfold LuoDatum.geomIntegrand
-  rw [ZeroMemClass.coe_zero, if_pos (w1_isNat _), w1_weylDisc, w1_cTheta, w1_cF]
+  rw [ZeroMemClass.coe_zero, ite_eq_left (w1_isNat _), w1_weylDisc, w1_cTheta, w1_cF]
   have hr : (L0 (F := F)).r = 0 := rfl
   simp [hr]
 
@@ -456,9 +456,9 @@ theorem w1_R0_eventually : ∀ᶠ N : ℕ in atTop,
     have h4 : |(-1 : ℤ)| ≤ n := by simp; omega
     have e11 := hgram 1 1 h1 h2 h1 h2
     have e1m := hgram 1 (-1) h1 h2 h3 h4
-    rw [if_neg (by norm_num), QuadraticMap.associated_eq_self_apply] at e11
+    rw [ite_eq_right (by norm_num), QuadraticMap.associated_eq_self_apply] at e11
     have hw : w 1 = 0 := w1_V0_aniso _ e11
-    rw [if_pos (by norm_num), hw, map_zero, LinearMap.zero_apply] at e1m
+    rw [ite_eq_left (by norm_num), hw, map_zero, LinearMap.zero_apply] at e1m
     exact zero_ne_one e1m
   subst hn
   have hUan : Uan = ⊤ := by
@@ -491,7 +491,7 @@ theorem w1_kappa_eventually : ∀ᶠ N : ℕ in atTop,
   have hϖ0 : J.ϖ ≠ 0 := fun h => by
     have := J.hϖ.1; rw [h, absF_zero] at this; exact lt_irrefl _ this
   unfold LuoDatum.kappa
-  rw [if_pos]
+  rw [ite_eq_left]
   refine ⟨1, ⟨(SOu (L0 (F := F)).QV).one_mem, fun k hk => (Nat.not_lt_zero k hk).elim,
     fun v _ => by
       show v - v ∈ _

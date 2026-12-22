@@ -267,7 +267,7 @@ theorem exists_lift_factor (j : Q' →qᵢ Q) (hQ' : IsNondeg Q') (hQ : IsNondeg
     (hn : IsNilpotent Z) (hB : ∀ b ∈ (bform Q).orthogonal (fixedSub g), adV Q Z b = 0) :
     ∃ Z' ∈ lieCentralizer (gspin Q') ((g' : (CliffordAlgebra Q')ˣ) : CliffordAlgebra Q'),
       IsNilpotent Z' ∧ CliffordAlgebra.map j Z' = Z := by
-  have hinj := isometry_injective j hQ'
+  have hinj := injective_of_isNondeg j hQ'
   obtain ⟨hZg, hZc⟩ := mem_lieCentralizer.mp hZ
   have hZs := mem_soSub_of_isNilpotent hZg hn
   obtain ⟨hA, -⟩ := finrank_lieCentralizer_fixed hQ g hc hZ
@@ -446,7 +446,7 @@ local notation "Φ" => fun Z : (d.restrictFix x hx).ambient =>
   (CliffordAlgebra.map (d.fixIsoW x) Z.1, CliffordAlgebra.map (d.fixIsoV hx) Z.2)
 
 theorem fixIsoV_injective : Function.Injective (d.fixIsoV hx) :=
-  isometry_injective _ (d.restrictFix x hx).nondeg_QV
+  injective_of_isNondeg _ (d.restrictFix x hx).nondeg_QV
 
 /-- `W'_{μ(y') u} = μ(W'_{y'})` for `u ∈ T_x` with `W'_u = W'_x`. -/
 theorem fixedSub_fixMap_mul_eq_map (y' : ↥(GSpin (d.restrictFix x hx).QW)) {u : ↥(GSpin d.QW)}
