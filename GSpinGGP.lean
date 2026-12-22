@@ -4,6 +4,7 @@ import GSpinGGP.Foundations.WeylDiscAlgHom
 import GSpinGGP.Foundations.ValueGroup
 import GSpinGGP.Foundations.HaarLocal
 import GSpinGGP.Foundations.HaarNormalQuotient
+import GSpinGGP.Foundations.ModularCharacter
 import GSpinGGP.Foundations.RankSemicontinuity
 import GSpinGGP.Foundations.NearCentralizer
 import GSpinGGP.Foundations.GSpinNearSemisimple
@@ -387,6 +388,7 @@ import GSpinGGP.TraceFormula.CentralizerSymmetry
 import GSpinGGP.TraceFormula.TxConjMeasure
 import GSpinGGP.TraceFormula.GxThetaRead
 import GSpinGGP.Literature.TxHarmonic
+import GSpinGGP.Literature.TxUnimodular
 import GSpinGGP.TraceFormula.TxTraceForm
 import GSpinGGP.TraceFormula.EllipticSemisimple
 import GSpinGGP.TraceFormula.CentProdFn
