@@ -3,10 +3,13 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import Mathlib.MeasureTheory.Measure.Haar.Extension
+import Mathlib.MeasureTheory.Measure.Haar.MulEquivHaarChar
 import TauCeti.MeasureTheory.Group.ModularCharacter
+import TauCeti.Topology.Instances.Matrix
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 
 /-!
-# Modular character of short exact sequences and binary products
+# Modular character of short exact sequences, products, and `GL_n`
 
 General lemmas on `MeasureTheory.Measure.modularCharacter` for locally compact topological groups:
 
@@ -15,11 +18,17 @@ General lemmas on `MeasureTheory.Measure.modularCharacter` for locally compact t
 * `MeasureTheory.Measure.isMulRightInvariant_haar_of_modularCharacter_eq_one`: conversely, a group
   with trivial modular character has right-invariant `Measure.haar` (no second countability needed,
   via `Measure.map_right_mul_eq_modularCharacter_smul_of_regular`).
-* `TopologicalGroup.IsSES.modularCharacter_eq_of_commute`: for a short exact sequence
-  `1 → A →^φ B →^ψ C → 1` of locally compact groups with `B` Hausdorff, if `b : B` commutes with
-  every `φ a`, then `Δ_B(b) = Δ_C(ψ b)`.
-* `MeasureTheory.Measure.modularCharacter_prod`: for locally compact Hausdorff groups `G, H`,
-  `Δ_{G × H}(g, h) = Δ_G(g) · Δ_H(h)`.
+* `TopologicalGroup.IsSES.modularCharacter_eq_mul_mulEquivHaarChar`: for a short exact sequence
+  `1 → A →^φ B →^ψ C → 1` of locally compact groups with `B` Hausdorff,
+  `Δ_B(b) = Δ_C(ψ b) · mulEquivHaarChar (conj_b|_A)` (Bourbaki, *Intégration*, Ch. VII, §2,
+  n° 9, Prop. 14).
+* `TopologicalGroup.IsSES.modularCharacter_eq_of_commute`: specialization when `b` commutes with
+  `φ(A)`.
+* `MeasureTheory.Measure.modularCharacter_prod`, `MeasureTheory.Measure.modularCharacter_pi`:
+  product formulas for the modular character.
+* `MeasureTheory.Measure.modularCharacter_GL_eq_one`,
+  `MeasureTheory.Measure.isMulRightInvariant_haar_GL`: `GL_n(K)` is unimodular over every locally
+  compact Hausdorff topological field `K`.
 -/
 
 noncomputable section
@@ -47,6 +56,20 @@ theorem isMulRightInvariant_haar_of_modularCharacter_eq_one {G : Type*} [Group G
 end MeasureTheory.Measure
 
 namespace TopologicalGroup.IsSES
+
+/-- **Modular character along a short exact sequence** (Bourbaki, *Intégration*, Ch. VII, §2,
+n° 9, Prop. 14): for a short exact sequence `1 → A →^φ B →^ψ C → 1` of locally compact topological
+groups with `B` Hausdorff, if `α : A ≃ₜ* A` is the automorphism induced by conjugation by `b : B`
+(`φ (α a) = b * φ a * b⁻¹`), then `Δ_B(b) = Δ_C(ψ b) · mulEquivHaarChar α`. -/
+theorem modularCharacter_eq_mul_mulEquivHaarChar {A B C : Type*} [Group A] [Group B] [Group C]
+    [TopologicalSpace A] [TopologicalSpace B] [TopologicalSpace C]
+    [IsTopologicalGroup A] [IsTopologicalGroup B] [IsTopologicalGroup C]
+    [LocallyCompactSpace A] [LocallyCompactSpace B] [LocallyCompactSpace C] [T2Space B]
+    [MeasurableSpace A] [BorelSpace A]
+    {φ : A →* B} {ψ : B →* C} (H : TopologicalGroup.IsSES φ ψ) (b : B) (α : A ≃ₜ* A)
+    (hα : ∀ a : A, φ (α a) = b * φ a * b⁻¹) :
+    Measure.modularCharacter b = Measure.modularCharacter (ψ b) * mulEquivHaarChar α := by
+  sorry
 
 /-- **Modular character along a short exact sequence at an element commuting with the kernel**:
 for a short exact sequence `1 → A →^φ B →^ψ C → 1` of locally compact topological groups with `B`
@@ -134,5 +157,28 @@ theorem modularCharacter_prod {G H : Type*} [Group G] [Group H] [TopologicalSpac
   have hp : p = (p.1, (1 : H)) * ((1 : G), p.2) := by ext <;> simp
   conv_lhs => rw [hp]
   rw [map_mul, h1, h2]
+
+/-- **Finite product formula for the modular character**: for a finite family of locally compact
+Hausdorff topological groups `G i`, `Δ_{Π i, G i}(x) = ∏ i, Δ_{G i}(x i)`. -/
+theorem modularCharacter_pi {ι : Type*} [Fintype ι] {G : ι → Type*}
+    [∀ i, Group (G i)] [∀ i, TopologicalSpace (G i)] [∀ i, IsTopologicalGroup (G i)]
+    [∀ i, LocallyCompactSpace (G i)] [∀ i, T2Space (G i)] (x : ∀ i, G i) :
+    Measure.modularCharacter x = ∏ i, Measure.modularCharacter (x i) := by
+  sorry
+
+/-- **`GL_n(K)` is unimodular** over every locally compact Hausdorff topological field `K`. -/
+theorem modularCharacter_GL_eq_one {K ι : Type*} [Field K] [TopologicalSpace K]
+    [IsTopologicalRing K] [LocallyCompactSpace K] [T2Space K]
+    [Fintype ι] [DecidableEq ι] (g : GL ι K) :
+    Measure.modularCharacter g = 1 := by
+  sorry
+
+/-- The Haar measure of `GL_n(K)` is right invariant over every locally compact Hausdorff
+topological field `K`. -/
+theorem isMulRightInvariant_haar_GL {K ι : Type*} [Field K] [TopologicalSpace K]
+    [IsTopologicalRing K] [LocallyCompactSpace K] [T2Space K]
+    [Fintype ι] [DecidableEq ι] [MeasurableSpace (GL ι K)] [BorelSpace (GL ι K)] :
+    (Measure.haar : Measure (GL ι K)).IsMulRightInvariant :=
+  isMulRightInvariant_haar_of_modularCharacter_eq_one modularCharacter_GL_eq_one
 
 end MeasureTheory.Measure

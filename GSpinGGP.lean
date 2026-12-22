@@ -574,3 +574,5 @@ import GSpinGGP.TraceFormula.SOLieGeomSum
 import GSpinGGP.TraceFormula.LuoExpansionPrep
 import GSpinGGP.TraceFormula.LieKernelDescent
 import GSpinGGP.TraceFormula.LuoExpansion
+import GSpinGGP.GGP.LeviModulus
+import GSpinGGP.TraceFormula.XiLevi
