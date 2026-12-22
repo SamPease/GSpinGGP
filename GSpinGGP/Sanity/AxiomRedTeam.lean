@@ -141,9 +141,10 @@ the axiom it tests; the computations of germs at `toyD` use `exists_isSelfDual` 
   automation probes, shown live, on an arbitrary Luo datum and at the smallest one with all three
   axioms (`automation_probe_locallyIntegrable`, `automation_probe_locallyIntegrable_L0`).
   Not covered: a nonzero torus with nonzero `θ` and `f`.
-* `jantzen_finrank_soCentMat_ge`: V for `n = 3` (`jantzen_ge_three`). Not covered: `n ≥ 4`.
+* `jantzen_finrank_soCentMat_ge`, now a theorem (`Foundations/SoCentralizerRank.lean`): elementary
+  proof for `n = 3` (`jantzen_ge_three`).
 * `jantzen_regularNil_partition`: V for `n = 3`, `Φ` antidiagonal (`jantzen_partition_three`); C
-  at `n = 4` with the previous axiom (`partition_four_via_axioms`). Not covered: `n ≥ 5`.
+  at `n = 4` (`partition_four_via_axioms`). Not covered: `n ≥ 5`.
 * `finite_H1_torusBar`: V for central `x` and `dim W = 0` (`finite_H1_torusBar_central`,
   `finite_H1_dim_zero`). Not covered: nontrivial tori.
 * `finite_H1_normalizerBar`: V for `dim W = 0` (`finite_H1_dim_zero`). Not covered: `dim W > 0`.
@@ -237,8 +238,8 @@ the axiom it tests; the computations of germs at `toyD` use `exists_isSelfDual` 
   `toyD_integrable_weylIntegrand`); Haar families exist on every datum
   (`isHaarMeasure_haarFamily`); junk values: the Haar conjunct is needed
   (`not_formula_zero_family`), and the axiom forces maximal tori to exist
-  (`nonempty_maxTorusClass_of_axiom`), C with `hc_regular_open_dense_conull` and
-  `jantzen_finrank_soCentMat_ge` (`nonempty_maxTorusClass`); it also forces a class with a finite
+  (`nonempty_maxTorusClass_of_axiom`), C with `hc_regular_open_dense_conull`
+  (`nonempty_maxTorusClass`); it also forces a class with a finite
   Weyl group and a nonzero term (`exists_class_weylCardG_ne_zero_of_axiom`). Not covered (accepted):
   nonabelian `G`, `|W(G,T)| > 1`, `D^G ≠ 1`, several torus classes.
 * `waldspurger2010_lemme_5_3`, `waldspurger2010_cor_5_9`, `bp_thm_5_5_1_iv`

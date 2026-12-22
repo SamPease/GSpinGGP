@@ -20,7 +20,6 @@ GSpinGGP.hc_character_isQuasiCharacter_admissible
 GSpinGGP.hc_exists_isOrbitMeasure_isJHat
 GSpinGGP.hc_regular_open_dense_conull
 GSpinGGP.integral_eq_mul_integral_compact_integral
-GSpinGGP.jantzen_finrank_soCentMat_ge
 GSpinGGP.jantzen_regularNil_partition
 GSpinGGP.kottwitz_nilpotent_sq_smul
 GSpinGGP.panYan_mult_le_one
