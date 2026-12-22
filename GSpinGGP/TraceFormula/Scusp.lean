@@ -245,10 +245,10 @@ theorem indicator_mem_scuspTestFn {f : ↥d.G → ℂ} (hf : f ∈ ScuspTestFn d
   · rw [Function.mem_support] at hx ⊢
     exact fun h => hx (by simp [Set.indicator, h])
   · obtain ⟨hi, h0⟩ := hf4 FW FV hP p hp
-    rw [indicator_mul_parabolicU d hΩ.isClopen hΩ.2.2.1 FW FV hp f]
-    refine ⟨hi.smul _, ?_⟩
-    simp only [Pi.smul_apply]
-    rw [integral_smul, h0, smul_zero]
+    have h := fun u : ↥(d.parabolicU FW FV) =>
+      indicator_mul_parabolicU d hΩ.isClopen hΩ.2.2.1 FW FV hp f u.2
+    simp_rw [h]
+    exact ⟨hi.const_mul _, by rw [integral_const_mul, h0, mul_zero]⟩
 
 /-- **`θ_{1_Ω f} = 1_Ω θ_f`** for an invariant clopen `Ω`: `⟨1_Ω f, f'⟩ = ⟨f, 1_Ω f'⟩` because
 `x⁻¹ g x ∈ Ω ⟺ g ∈ Ω`, and `1_Ω f'` is again a test function. -/
