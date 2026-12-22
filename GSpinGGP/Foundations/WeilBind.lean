@@ -147,7 +147,7 @@ theorem lintegral_bind_graph (hS : IsClosed (S : Set B)) (hρ : Continuous ρ)
 
 /-- **The candidate is a Weil measure** (the `C_c` formula in stages): for a Weil measure `m'` on
 `S\B`, the measure `m'.bind (q' ↦ μA.map (a ↦ [a, out q']))` is a Weil measure on
-`{(ρ s, s)}\(A × B)` for `μA × μB` and `μS`. -/
+`{(ρ s, s)}\(A × B)` for `μA × μB` and `μS` (the graph carries `μS` through `s ↦ (ρ s, s)`). -/
 theorem IsWeilMeasure.bind_graph (hS : IsClosed (S : Set B)) (hρ : Continuous ρ)
     (μA : Measure A) [μA.IsHaarMeasure] (μB : Measure B) [μB.IsHaarMeasure]
     (μS : Measure ↥S) [μS.IsHaarMeasure] [μS.IsMulRightInvariant]
@@ -161,7 +161,8 @@ theorem IsWeilMeasure.bind_graph (hS : IsClosed (S : Set B)) (hρ : Continuous �
     fun φ hφ hφc hφ0 => lintegral_bind_graph hS hρ μA μB μS hm' φ hφ hφc hφ0
 
 /-- **The Weil measure on `{(ρ s, s)}\(A × B)` disintegrates over `S\B`**: it is
-`m'.bind (q' ↦ μA.map (a ↦ [a, out q']))` for the Weil measure `m'` on `S\B`. -/
+`m'.bind (q' ↦ μA.map (a ↦ [a, out q']))` for the Weil measure `m'` on `S\B` (the graph carries
+`μS` through `s ↦ (ρ s, s)`). -/
 theorem IsWeilMeasure.eq_bind_graph (hS : IsClosed (S : Set B)) (hρ : Continuous ρ)
     (μA : Measure A) [μA.IsHaarMeasure] [μA.IsMulRightInvariant]
     (μB : Measure B) [μB.IsHaarMeasure] [μB.IsMulRightInvariant]
