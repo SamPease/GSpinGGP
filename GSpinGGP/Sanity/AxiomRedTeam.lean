@@ -29,6 +29,7 @@ import GSpinGGP.Sanity.AxiomRedTeam.HarishChandraLevi
 import GSpinGGP.Sanity.AxiomRedTeam.OrbitMeasure
 import GSpinGGP.Sanity.AxiomRedTeam.InducedOrbit
 import GSpinGGP.Sanity.AxiomRedTeam.TxHarmonic
+import GSpinGGP.Sanity.AxiomRedTeam.TxUnimodular
 import GSpinGGP.Sanity.AxiomRedTeam.GxLift
 
 /-!
@@ -282,6 +283,19 @@ the axiom it tests; the computations of germs at `toyD` use `exists_isSelfDual` 
   every datum and every `x` (`waldspurger2010_lift_tx_ell_check_zero`); automation probes at
   `toyD`, `x = 1` (`automation_probe_kernel`, `automation_probe_lift`, live). Not covered:
   `T_x` nonabelian or `T_x(F)/F^×` not a point, nonzero `b`.
+* `renard_isMulRightInvariant_haar_torusOf` (`AxiomRedTeam/TxUnimodular.lean`, unimodularity of
+  `T_x(F)` for semisimple `x`): V for every compact `T_x(F)/F^×` on every datum, in particular
+  every `x ∈ Γ(G,H)` (`renard_torusOf_check_of_compact`, `renard_torusOf_check_of_isGammaElt`);
+  V for every commutative `T_x` (`renard_torusOf_check_of_comm`), including the degenerate cases
+  `x = 1` on every datum (`renard_torusOf_check_one`) and `toyD` (`dim W = 0`, every `x`,
+  `renard_torusOf_check_toyD`); V whenever `T_x = GSpin(W)`
+  (`renard_torusOf_check_of_torusOf_eq_top`), including the nonabelian, non-compact-mod-centre
+  instance `split4Data` at `x = negX` (`isSS_negX`, `not_comm_torusOf_negX`,
+  `not_compactSpace_torusQuot_negX`, `renard_torusOf_check_split4`,
+  `hxbSub_unimod_check_split4`); live automation probes at `toyD`, `split4Data`, and with the
+  `TxHarmonic` siblings (`automation_probe_toyD`, `automation_probe_split4`,
+  `automation_probe_with_siblings`). Not covered without the axiom: a proper nonabelian
+  centralizer `T_x ⊊ GSpin(W''_x)` with `T_x(F)/F^×` non-compact.
 * `bp_prop_5_7_1_diag` (`AxiomRedTeam/GxLift.lean`, lifts from `G_x = Z_G(diag x)` to `G`): the
   hypotheses hold together at `toyD`, `x = 1`, `Ω_x` a compact open subgroup, `φ = 0`
   (`toyD_hyps`), so it is not vacuous; V at `diag x` central, `φ = 0` on every datum for every
