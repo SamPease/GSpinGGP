@@ -55,8 +55,14 @@ pairs of `M` and `H` (not built here).
 * `IwasawaPair.integral_K_mul_right`: for continuous `φ` with `φ(p x) = δ_P(p) φ(x)` and `G`
   unimodular, `∫_K φ(k g) dk = ∫_K φ(k) dk`, and its corollary `IwasawaPair.xi_le_one`
   (`Ξ(g) ≤ 1`).
+* `IwasawaPair.xi_inv`: `Ξ(g⁻¹) = Ξ(g)` on a unimodular group (Waldspurger 2003, Lemme II.1.4,
+  p. 252).
+* `IwasawaPair.exists_xi_mul_le`, `IwasawaPair.exists_xi_mul_mul_le`: comparability of `Ξ` under
+  bounded translates (sharper form of Waldspurger 2003, Lemme II.1.2, p. 251: no factor
+  `(1 + σ(g))^d`, constant uniform on compact sets).
 
-The last two use the integration formula for `G = P K` (Bourbaki, the literature axiom
+`exists_xi_equiv`, `integral_K_mul_right`, `xi_inv`, and `exists_xi_mul_mul_le` use the integration
+formula for `G = P K` (Bourbaki, the literature axiom
 `integral_eq_mul_integral_compact_integral`, `Literature/Parabolic.lean`), hence assume `G`
 Hausdorff and second countable.  The rest of the file needs only Mathlib and Tau Ceti.
 
@@ -554,6 +560,92 @@ theorem xi_le_one [T2Space G] [SecondCountableTopology G]
   unfold IwasawaPair.xi
   rw [inv_mul_le_iff₀ hμ, mul_one]
   linarith
+
+/-- **Inversion symmetry of `Ξ`** (Waldspurger 2003, Lemme II.1.4, p. 252): `Ξ(g⁻¹) = Ξ(g)` on a
+unimodular locally compact Hausdorff second-countable group. -/
+theorem xi_inv [T2Space G] [SecondCountableTopology G]
+    [(Measure.haar : Measure G).IsMulRightInvariant] (g : G) :
+    I.xi g⁻¹ = I.xi g := by
+  set ψ : G → ℝ := fun x => Real.sqrt (I.rho (x * g⁻¹)) * Real.sqrt (I.rho x) with hψ
+  have hψc : Continuous ψ :=
+    (Real.continuous_sqrt.comp (I.continuous_rho.comp (continuous_id.mul continuous_const))).mul
+      (Real.continuous_sqrt.comp I.continuous_rho)
+  have hψP : ∀ (p : ↥I.P) (x : G), ((ψ ((p : G) * x) : ℝ) : ℂ) = (I.delta p : ℂ) * (ψ x : ℂ) := by
+    intro p x
+    have hd := (I.delta_pos p).le
+    simp only [hψ, mul_assoc, I.rho_mul_left, Real.sqrt_mul hd]
+    rw [← Complex.ofReal_mul]
+    congr 1
+    linear_combination (Real.sqrt (I.rho (x * g⁻¹)) * Real.sqrt (I.rho x)) * Real.mul_self_sqrt hd
+  have hC := I.integral_K_mul_right (φ := fun x => (ψ x : ℂ))
+    (Complex.continuous_ofReal.comp hψc) hψP g
+  rw [integral_complex_ofReal, integral_complex_ofReal] at hC
+  have hR := Complex.ofReal_injective hC
+  have hL_eq : (fun k : ↥I.K => ψ ((k : G) * g)) =
+      fun k : ↥I.K => Real.sqrt (I.rho ((k : G) * g)) := funext fun k => by
+    simp only [hψ, mul_inv_cancel_right, I.rho_eq_one_of_mem k.property, Real.sqrt_one, one_mul]
+  have hR_eq : (fun k : ↥I.K => ψ (k : G)) =
+      fun k : ↥I.K => Real.sqrt (I.rho ((k : G) * g⁻¹)) := funext fun k => by
+    simp only [hψ, I.rho_eq_one_of_mem k.property, Real.sqrt_one, mul_one]
+  rw [hL_eq, hR_eq] at hR
+  unfold xi
+  rw [hR]
+
+/-- **Right translates of `Ξ` on a compact set** (sharper form of Waldspurger 2003, Lemme II.1.2,
+p. 251: no factor `(1 + σ(g))^d`, constant uniform on compact sets): for every compact `S ⊆ G`,
+there exists `C > 0` such that `Ξ(g s) ≤ C Ξ(g)` for all `g ∈ G` and `s ∈ S`. -/
+theorem exists_xi_mul_le {S : Set G} (hS : IsCompact S) :
+    ∃ C : ℝ, 0 < C ∧ ∀ g s : G, s ∈ S → I.xi (g * s) ≤ C * I.xi g := by
+  rcases S.eq_empty_or_nonempty with rfl | hSne
+  · exact ⟨1, one_pos, fun _ _ h => False.elim h⟩
+  have hKS : IsCompact ((I.K : Set G) ×ˢ S) := I.isCompact_K.prod hS
+  have hKS_ne : ((I.K : Set G) ×ˢ S).Nonempty := ⟨(1, hSne.some), I.K.one_mem, hSne.some_mem⟩
+  have hcont : Continuous fun p : G × G => Real.sqrt (I.rho (p.1 * p.2)) :=
+    Real.continuous_sqrt.comp (I.continuous_rho.comp continuous_mul)
+  obtain ⟨p₀, hp₀, hmax⟩ := hKS.exists_isMaxOn hKS_ne hcont.continuousOn
+  set C : ℝ := Real.sqrt (I.rho (p₀.1 * p₀.2))
+  have hC : 0 < C := Real.sqrt_pos.2 (I.rho_pos _)
+  refine ⟨C, hC, fun g s hs => ?_⟩
+  have hpt : ∀ k : ↥I.K,
+      Real.sqrt (I.rho ((k : G) * (g * s))) ≤ C * Real.sqrt (I.rho ((k : G) * g)) := fun k => by
+    rw [← mul_assoc, I.rho_mul, Real.sqrt_mul (I.rho_pos _).le, mul_comm]
+    have hmem : ((I.iwK ((k : G) * g) : G), s) ∈ (I.K : Set G) ×ˢ S :=
+      ⟨(I.iwK _).property, hs⟩
+    have hle : Real.sqrt (I.rho ((I.iwK ((k : G) * g) : G) * s)) ≤ C :=
+      isMaxOn_iff.1 hmax ((I.iwK ((k : G) * g) : G), s) hmem
+    exact mul_le_mul_of_nonneg_right hle (Real.sqrt_nonneg _)
+  unfold xi
+  have hμ : 0 ≤ ((Measure.haar : Measure ↥I.K) Set.univ).toReal⁻¹ :=
+    inv_nonneg.2 ENNReal.toReal_nonneg
+  have hint := integral_mono (I.integrable_sqrt_rho_mul (g * s))
+    ((I.integrable_sqrt_rho_mul g).const_mul C) hpt
+  rw [integral_const_mul] at hint
+  calc ((Measure.haar : Measure ↥I.K) Set.univ).toReal⁻¹ *
+          ∫ k : ↥I.K, Real.sqrt (I.rho ((k : G) * (g * s))) ∂Measure.haar
+      ≤ ((Measure.haar : Measure ↥I.K) Set.univ).toReal⁻¹ *
+          (C * ∫ k : ↥I.K, Real.sqrt (I.rho ((k : G) * g)) ∂Measure.haar) :=
+        mul_le_mul_of_nonneg_left hint hμ
+    _ = C * (((Measure.haar : Measure ↥I.K) Set.univ).toReal⁻¹ *
+          ∫ k : ↥I.K, Real.sqrt (I.rho ((k : G) * g)) ∂Measure.haar) := by ring
+
+/-- **Two-sided translates of `Ξ` on compact sets** (sharper form of Waldspurger 2003,
+Lemme II.1.2, p. 251: no factor `(1 + σ(g))^d`, constant uniform on compact sets): on a unimodular
+locally compact Hausdorff second-countable group, for compact `S₁, S₂ ⊆ G` there exists `C > 0`
+such that `Ξ(s₁ g s₂) ≤ C Ξ(g)` for all `g ∈ G`, `s₁ ∈ S₁`, `s₂ ∈ S₂`. -/
+theorem exists_xi_mul_mul_le [T2Space G] [SecondCountableTopology G]
+    [(Measure.haar : Measure G).IsMulRightInvariant] {S₁ S₂ : Set G}
+    (hS₁ : IsCompact S₁) (hS₂ : IsCompact S₂) :
+    ∃ C : ℝ, 0 < C ∧ ∀ g s₁, s₁ ∈ S₁ → ∀ s₂ ∈ S₂, I.xi (s₁ * g * s₂) ≤ C * I.xi g := by
+  obtain ⟨C₂, hC₂, h₂⟩ := I.exists_xi_mul_le hS₂
+  obtain ⟨C₁, hC₁, h₁⟩ := I.exists_xi_mul_le hS₁.inv
+  refine ⟨C₂ * C₁, mul_pos hC₂ hC₁, fun g s₁ hs₁ s₂ hs₂ => ?_⟩
+  have hstep1 : I.xi (s₁ * g * s₂) ≤ C₂ * I.xi (s₁ * g) := h₂ (s₁ * g) s₂ hs₂
+  have hstep2 : I.xi (s₁ * g) ≤ C₁ * I.xi g := by
+    rw [← I.xi_inv (s₁ * g), mul_inv_rev, ← I.xi_inv g]
+    exact h₁ g⁻¹ s₁⁻¹ (Set.inv_mem_inv.2 hs₁)
+  calc I.xi (s₁ * g * s₂) ≤ C₂ * I.xi (s₁ * g) := hstep1
+    _ ≤ C₂ * (C₁ * I.xi g) := mul_le_mul_of_nonneg_left hstep2 hC₂.le
+    _ = (C₂ * C₁) * I.xi g := by ring
 
 /-- **The `K`- and `K'`-integrals are proportional on `δ_P`-equivariant functions.** For two
 Iwasawa pairs `(P, K)`, `(P, K')` with the same `P` there is `c > 0` with

@@ -8,6 +8,7 @@ import Mathlib.LinearAlgebra.Matrix.Transvection
 import TauCeti.MeasureTheory.Group.ModularCharacter
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.InverseTranspose
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 
 /-!
@@ -20,10 +21,15 @@ General lemmas on `MeasureTheory.Measure.modularCharacter` for locally compact t
 * `MeasureTheory.Measure.isMulRightInvariant_haar_of_modularCharacter_eq_one`: conversely, a group
   with trivial modular character has right-invariant `Measure.haar` (no second countability needed,
   via `Measure.map_right_mul_eq_modularCharacter_smul_of_regular`).
+* `MeasureTheory.Measure.modularCharacter_continuousMulEquiv`: invariance of the modular character
+  under continuous group isomorphisms.
+* `MeasureTheory.Measure.modularCharacter_eq_one_of_zpow_mem_compact`: elements whose `ℤ`-powers
+  lie in a compact set have trivial modular character.
 * `TopologicalGroup.IsSES.modularCharacter_eq_mul_mulEquivHaarChar`: for a short exact sequence
   `1 → A →^φ B →^ψ C → 1` of locally compact groups with `B` Hausdorff,
   `Δ_B(b) = Δ_C(ψ b) · mulEquivHaarChar (conj_b|_A)` (Bourbaki, *Intégration*, Ch. VII, §2,
-  n° 9, Prop. 14).
+  n° 7, Corollary of Prop. 11). Bourbaki's modulus is the inverse of Mathlib's, and his `i_x` is
+  `s ↦ x⁻¹ s x`, so both sides are inverted and the formula is the same.
 * `TopologicalGroup.IsSES.modularCharacter_eq_of_commute`: specialization when `b` commutes with
   `φ(A)`.
 * `MeasureTheory.Measure.modularCharacter_prod`, `MeasureTheory.Measure.modularCharacter_pi`:
@@ -78,14 +84,28 @@ theorem modularCharacter_continuousMulEquiv {G H : Type*} [Group G] [Group H]
   rw [Measure.modularCharacterFun_eq_haarScalarFactor ν, h3, Measure.haarScalarFactor_smul,
     Measure.haarScalarFactor_self, smul_eq_mul, mul_one]
 
+/-- The modular character of a locally compact Hausdorff group is trivial at `q` when all powers
+`q^k`, `k ∈ ℤ`, lie in a compact set (the closure of `⟨q⟩` is then a compact subgroup). -/
+theorem modularCharacter_eq_one_of_zpow_mem_compact {Q : Type*} [Group Q]
+    [TopologicalSpace Q] [IsTopologicalGroup Q] [LocallyCompactSpace Q] [T2Space Q] {q : Q}
+    {C : Set Q} (hC : IsCompact C) (hq : ∀ k : ℤ, q ^ k ∈ C) :
+    Measure.modularCharacter q = 1 :=
+  TauCeti.modularCharacter_eq_one_of_mem_of_isCompact
+    (K := (Subgroup.zpowers q).topologicalClosure)
+    (hC.of_isClosed_subset isClosed_closure
+      (closure_minimal (by rintro _ ⟨k, rfl⟩; exact hq k) hC.isClosed))
+    (Subgroup.le_topologicalClosure _ (Subgroup.mem_zpowers q))
+
 end MeasureTheory.Measure
 
 namespace TopologicalGroup.IsSES
 
 /-- **Modular character along a short exact sequence** (Bourbaki, *Intégration*, Ch. VII, §2,
-n° 9, Prop. 14): for a short exact sequence `1 → A →^φ B →^ψ C → 1` of locally compact topological
-groups with `B` Hausdorff, if `α : A ≃ₜ* A` is the automorphism induced by conjugation by `b : B`
-(`φ (α a) = b * φ a * b⁻¹`), then `Δ_B(b) = Δ_C(ψ b) · mulEquivHaarChar α`. -/
+n° 7, Corollary of Prop. 11): for a short exact sequence `1 → A →^φ B →^ψ C → 1` of locally compact
+topological groups with `B` Hausdorff, if `α : A ≃ₜ* A` is the automorphism induced by conjugation
+by `b : B` (`φ (α a) = b * φ a * b⁻¹`), then `Δ_B(b) = Δ_C(ψ b) · mulEquivHaarChar α`.
+Bourbaki's modulus is the inverse of Mathlib's, and his `i_x` is `s ↦ x⁻¹ s x`, so both sides are
+inverted and the formula is the same. -/
 theorem modularCharacter_eq_mul_mulEquivHaarChar {A B C : Type*} [Group A] [Group B] [Group C]
     [TopologicalSpace A] [TopologicalSpace B] [TopologicalSpace C]
     [IsTopologicalGroup A] [IsTopologicalGroup B] [IsTopologicalGroup C]
@@ -94,6 +114,7 @@ theorem modularCharacter_eq_mul_mulEquivHaarChar {A B C : Type*} [Group A] [Grou
     {φ : A →* B} {ψ : B →* C} (H : TopologicalGroup.IsSES φ ψ) (b : B) (α : A ≃ₜ* A)
     (hα : ∀ a : A, φ (α a) = b * φ a * b⁻¹) :
     Measure.modularCharacter b = Measure.modularCharacter (ψ b) * mulEquivHaarChar α := by
+  -- Step 1: set up a nonnegative compactly supported test function `f` on `B` with `∫ f dν ≠ 0`.
   borelize B C
   set ν : Measure B := H.inducedMeasure Measure.haar Measure.haar
   obtain ⟨f, hfc, hfn, hf1⟩ := exists_continuous_nonneg_pos (1 : B)
@@ -106,6 +127,7 @@ theorem modularCharacter_eq_mul_mulEquivHaarChar {A B C : Type*} [Group A] [Grou
     rw [α.apply_symm_apply] at h
     calc φ (α.symm a) = b⁻¹ * (b * φ (α.symm a) * b⁻¹) * b := by group
       _ = b⁻¹ * φ a * b := by rw [← h]
+  -- Step 2: compute the pushforward of `gR` along `ψ` using `mulEquivHaarChar_smul_integral_map`.
   have hpush : ∀ c : C, H.pushforward Measure.haar gR c =
       (mulEquivHaarChar α : ℝ) * H.pushforward Measure.haar g (c * ψ b) := fun c => by
     obtain ⟨x, rfl⟩ := H.isOpenQuotientMap.surjective c
@@ -131,6 +153,7 @@ theorem modularCharacter_eq_mul_mulEquivHaarChar {A B C : Type*} [Group A] [Grou
           rw [← mul_assoc, mul_inv_cancel₀ hpos, one_mul]
       _ = (mulEquivHaarChar α : ℝ) * ∫ a : A, g ((x * b) * φ a) ∂Measure.haar := by
           rw [smul_eq_mul] at hmap; rw [hmap]
+  -- Step 3: compare the right-translation formulas on `B` and `C` and cancel `∫ g dν ≠ 0`.
   have hL : ∫ x, gR x ∂ν = (Measure.modularCharacter b : ℝ) * ∫ x, g x ∂ν := by
     simpa [gR, smul_eq_mul] using
       TauCeti.integral_mul_right_eq_modularCharacter_smul (μ := ν)
@@ -152,13 +175,7 @@ theorem modularCharacter_eq_mul_mulEquivHaarChar {A B C : Type*} [Group A] [Grou
 
 /-- **Modular character along a short exact sequence at an element commuting with the kernel**:
 for a short exact sequence `1 → A →^φ B →^ψ C → 1` of locally compact topological groups with `B`
-Hausdorff, if `b : B` commutes with every `φ a`, then `Δ_B(b) = Δ_C(ψ b)`.
-
-Proof: on `B`, the induced Haar measure `ν = H.inducedMeasure haar haar` integrates `f ∈ C_c(B)` as
-`∫_C (H.pushforward haar f) d(haar)`.  Since `b` commutes with `φ(A)`, the pushforward of
-`x ↦ f (x * b)` is `c ↦ (H.pushforward haar f) (c * ψ b)`.  Comparing the right-translation
-formulas (`TauCeti.integral_mul_right_eq_modularCharacter_smul`) on `B` and `C` for a nonnegative
-`f ∈ C_c(B)` with `∫ f dν > 0` gives `Δ_B(b) = Δ_C(ψ b)`. -/
+Hausdorff, if `b : B` commutes with every `φ a`, then `Δ_B(b) = Δ_C(ψ b)`. -/
 theorem modularCharacter_eq_of_commute {A B C : Type*} [Group A] [Group B] [Group C]
     [TopologicalSpace A] [TopologicalSpace B] [TopologicalSpace C]
     [IsTopologicalGroup A] [IsTopologicalGroup B] [IsTopologicalGroup C]
@@ -166,33 +183,12 @@ theorem modularCharacter_eq_of_commute {A B C : Type*} [Group A] [Group B] [Grou
     (H : TopologicalGroup.IsSES φ ψ) {b : B} (hb : ∀ a : A, Commute (φ a) b) :
     Measure.modularCharacter b = Measure.modularCharacter (ψ b) := by
   have : LocallyCompactSpace A := H.isClosedEmbedding.locallyCompactSpace
-  borelize A B C
-  set ν : Measure B := H.inducedMeasure Measure.haar Measure.haar
-  obtain ⟨f, hfc, hfn, hf1⟩ := exists_continuous_nonneg_pos (1 : B)
-  have hfi : ∫ x, f x ∂ν ≠ 0 :=
-    (f.continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero hfc hfn hf1).ne'
-  set g : CompactlySupportedContinuousMap B ℝ := ⟨f, hfc⟩
-  set gR : CompactlySupportedContinuousMap B ℝ := g.comp (Homeomorph.mulRight b).toCocompactMap
-  have hpush : ∀ c : C, H.pushforward Measure.haar gR c =
-      H.pushforward Measure.haar g (c * ψ b) := fun c => by
-    obtain ⟨x, rfl⟩ := H.isOpenQuotientMap.surjective c
-    rw [← map_mul, H.pushforward_apply_apply, H.pushforward_apply_apply]
-    congr 1
-    ext a
-    change f ((x * φ a) * b) = f ((x * b) * φ a)
-    rw [mul_assoc, (hb a).eq, ← mul_assoc]
-  have hL : ∫ x, gR x ∂ν = (Measure.modularCharacter b : ℝ) * ∫ x, g x ∂ν := by
-    simpa [gR, smul_eq_mul] using
-      TauCeti.integral_mul_right_eq_modularCharacter_smul (μ := ν)
-        g.continuous g.hasCompactSupport b
-  have hR : ∫ x, gR x ∂ν = (Measure.modularCharacter (ψ b) : ℝ) * ∫ x, g x ∂ν := by
-    rw [H.integral_inducedMeasure, H.integral_inducedMeasure, H.integrate_apply, H.integrate_apply]
-    simp_rw [hpush]
-    simpa [smul_eq_mul] using
-      TauCeti.integral_mul_right_eq_modularCharacter_smul (μ := (Measure.haar : Measure C))
-        (H.pushforward Measure.haar g).continuous (H.pushforward Measure.haar g).hasCompactSupport
-        (ψ b)
-  exact NNReal.coe_injective (mul_right_cancel₀ hfi (hL.symm.trans hR))
+  borelize A
+  have h := H.modularCharacter_eq_mul_mulEquivHaarChar b (ContinuousMulEquiv.refl A)
+    fun a => by
+      change φ a = b * φ a * b⁻¹
+      rw [← (hb a).eq, mul_inv_cancel_right]
+  rwa [mulEquivHaarChar_refl, mul_one] at h
 
 end TopologicalGroup.IsSES
 
@@ -284,126 +280,73 @@ theorem modularCharacter_pi {ι : Type*} [Fintype ι] {G : ι → Type*}
 
 Every invertible matrix is a product of diagonal matrices and elementary transvections
 (`Matrix.diagonal_transvection_induction_of_det_ne_zero`).  The continuous involutive automorphism
-`g ↦ (g⁻¹)ᵀ` inverts every diagonal matrix, forcing `Δ(diag d) = 1`.  If `K` has at least three
-elements (`∃ u ≠ 0, 1 + u ≠ 0`), conjugating a transvection `x_{ij}(c)` by diagonal matrices shows
-`Δ(x_{ij}(c))² = Δ(x_{ij}(c) x_{ij}(u c)) = Δ(x_{ij}((1 + u) c)) = Δ(x_{ij}(c))`, so
-`Δ(x_{ij}(c)) = 1`; if `|K| = 2`, then `GL_n(K)` is finite hence compact, so `Δ ≡ 1`. -/
+`g ↦ (g⁻¹)ᵀ` (`Matrix.GeneralLinearGroup.continuous_inverseTranspose`) inverts every diagonal
+matrix, forcing `Δ(diag d) = 1`.  For a transvection `x_{ij}(c)`: if `2 = 0` in `K` then
+`x_{ij}(c)² = 1`, while if `2 ≠ 0` then conjugating by `diag(2, 1, …)` maps `x_{ij}(c)` to
+`x_{ij}(2 c) = x_{ij}(c)²`, so `TauCeti.modularCharacter_eq_one_of_isConj_mul_self` gives
+`Δ(x_{ij}(c)) = 1`. -/
 theorem modularCharacter_GL_eq_one {K ι : Type*} [Field K] [TopologicalSpace K]
     [IsTopologicalRing K] [LocallyCompactSpace K] [T2Space K]
     [Fintype ι] [DecidableEq ι] (g : GL ι K) :
     Measure.modularCharacter g = 1 := by
-  by_cases hsmall : ∃ u : K, u ≠ 0 ∧ 1 + u ≠ 0
-  · obtain ⟨u, hu0, h1u0⟩ := hsmall
-    have hcontT : Continuous (Matrix.transpose : Matrix ι ι K → Matrix ι ι K) :=
-      continuous_pi fun i => continuous_pi fun j =>
-        (continuous_apply i).comp (continuous_apply j)
-    -- Continuous involutive automorphism `g ↦ (g⁻¹)ᵀ`.
-    have hcontIT : Continuous (Matrix.GeneralLinearGroup.inverseTranspose (n := ι) (A := K)) := by
-      rw [Units.isInducing_embedProduct.continuous_iff]
-      refine Continuous.prodMk ?_ ?_
-      · change Continuous fun x : GL ι K =>
-          (((x⁻¹ : GL ι K) : Matrix ι ι K)).transpose
-        exact hcontT.comp Units.continuous_coe_inv
-      · change Continuous fun x : GL ι K =>
-          MulOpposite.op (((Matrix.GeneralLinearGroup.inverseTranspose x)⁻¹ : GL ι K) :
-            Matrix ι ι K)
-        have hinv : ∀ x : GL ι K,
-            (((Matrix.GeneralLinearGroup.inverseTranspose x)⁻¹ : GL ι K) : Matrix ι ι K) =
-              ((x : Matrix ι ι K)).transpose := fun x => by
-          rw [← map_inv, Matrix.GeneralLinearGroup.coe_inverseTranspose, inv_inv]
-        simp_rw [hinv]
-        exact MulOpposite.continuous_op.comp (hcontT.comp Units.continuous_val)
-    let eIT : GL ι K ≃ₜ* GL ι K :=
-      { toMulEquiv := Matrix.GeneralLinearGroup.inverseTranspose
-        continuous_toFun := hcontIT
-        continuous_invFun := by
-          change Continuous (Matrix.GeneralLinearGroup.inverseTranspose (n := ι) (A := K)).symm
-          rw [Matrix.GeneralLinearGroup.inverseTranspose_symm]
-          exact hcontIT }
-    have hdiag : ∀ d : ι → Kˣ,
-        Measure.modularCharacter (Matrix.GeneralLinearGroup.diagonal d) = 1 :=
-      fun d => by
-        have h1 := modularCharacter_continuousMulEquiv eIT (Matrix.GeneralLinearGroup.diagonal d)
-        have he : eIT (Matrix.GeneralLinearGroup.diagonal d) =
-            (Matrix.GeneralLinearGroup.diagonal d)⁻¹ := by
-          change Matrix.GeneralLinearGroup.inverseTranspose _ = _
-          rw [TauCeti.inverseTranspose_diagGL, ← map_inv]
-          rfl
-        rw [he, map_inv] at h1
-        have hsq : Measure.modularCharacter (Matrix.GeneralLinearGroup.diagonal d) ^ 2 = 1 := by
-          rw [sq]
-          conv_lhs => arg 1; rw [← h1]
-          exact inv_mul_cancel₀ (Measure.modularCharacterFun_pos _).ne'
-        exact (pow_eq_one_iff_of_nonneg bot_le two_ne_zero).mp hsq
-    have htrans : ∀ {i j : ι} (hij : i ≠ j) (c : K),
-        Measure.modularCharacter (TauCeti.transvectionUnit hij c) = 1 := by
-      intro i j hij c
-      have hscale : ∀ (w : Kˣ),
-          Measure.modularCharacter (TauCeti.transvectionUnit hij ((w : K) * c)) =
-            Measure.modularCharacter (TauCeti.transvectionUnit hij c) := fun w => by
-        let t : ι → Kˣ := Function.update 1 i w
-        have hconj := TauCeti.diagGL_mul_transvectionUnit_mul_inv hij t c
-        have hti : (t i : K) = (w : K) := by simp [t]
-        have htj : ((t j)⁻¹ : Kˣ) = 1 := by simp [t, hij.symm]
-        rw [hti, htj, Units.val_one, mul_one] at hconj
-        have hm := congrArg Measure.modularCharacter hconj
-        simp only [map_mul, map_inv, hdiag t, one_mul, inv_one, mul_one] at hm
-        exact hm.symm
-      have hmul : TauCeti.transvectionUnit hij c * TauCeti.transvectionUnit hij (u * c) =
-          TauCeti.transvectionUnit hij ((1 + u) * c) := by
-        apply Units.ext
-        rw [Units.val_mul, TauCeti.coe_transvectionUnit, TauCeti.coe_transvectionUnit,
-          TauCeti.coe_transvectionUnit]
-        ext a b
-        simp only [Matrix.transvection, Matrix.mul_apply, Matrix.add_apply, Matrix.one_apply,
-          Matrix.single_apply, Finset.sum_add_distrib, mul_add, add_mul]
-        by_cases ha : i = a <;> by_cases hb : j = b
-        · subst ha; subst hb; simp [hij.symm]; ring
-        · simp [hb]
-        · have h0 : ∀ x : ι, (if a = x then (1 : K) else 0) *
-              (if i = x ∧ j = b then u * c else 0) = 0 := fun x => by
-            split_ifs <;> simp_all
-          simp [ha, h0]
-        · simp [ha, hb]
-      have h1 := congrArg Measure.modularCharacter hmul
-      have hu1 := hscale (Units.mk0 u hu0)
-      have h1u1 := hscale (Units.mk0 (1 + u) h1u0)
-      simp only [Units.val_mk0] at hu1 h1u1
-      rw [map_mul, hu1, h1u1] at h1
-      exact mul_left_cancel₀ (Measure.modularCharacterFun_pos _).ne' (h1.trans (mul_one _).symm)
-    refine Matrix.diagonal_transvection_induction_of_det_ne_zero
-      (fun M => ∀ x : GL ι K, (x : Matrix ι ι K) = M → Measure.modularCharacter x = 1)
-      g ((Matrix.isUnit_iff_isUnit_det _).1 g.isUnit).ne_zero
-      (fun D hD x hx => ?_) (fun t x hx => ?_) (fun M N hM hN hPM hPN x hx => ?_) g rfl
-    · have hD' : ∀ i, D i ≠ 0 := by
-        simpa [Matrix.det_diagonal, Finset.prod_ne_zero_iff] using hD
-      have hx' : x = Matrix.GeneralLinearGroup.diagonal fun i => Units.mk0 (D i) (hD' i) :=
-        Units.ext (by simp [hx])
-      rw [hx']; exact hdiag _
-    · obtain ⟨i, j, hij, c⟩ := t
-      have hx' : x = TauCeti.transvectionUnit hij c :=
-        Units.ext (by rw [hx, Matrix.TransvectionStruct.toMatrix_mk, TauCeti.coe_transvectionUnit])
-      rw [hx']; exact htrans hij c
-    · have hx' : x = Matrix.GeneralLinearGroup.mkOfDetNeZero M hM *
-          Matrix.GeneralLinearGroup.mkOfDetNeZero N hN :=
-        Units.ext (by rw [hx, Units.val_mul, Matrix.GeneralLinearGroup.val_mkOfDetNeZero,
-          Matrix.GeneralLinearGroup.val_mkOfDetNeZero])
-      rw [hx', map_mul, hPM _ (Matrix.GeneralLinearGroup.val_mkOfDetNeZero M hM),
-        hPN _ (Matrix.GeneralLinearGroup.val_mkOfDetNeZero N hN), one_mul]
-  · -- `|K| = 2`: every element is `0` or `-1`, so `K` and `GL ι K` are finite, hence compact.
-    classical
-    push Not at hsmall
-    have hKfin : Finite K := by
-      refine Finite.of_injective (fun x : K => decide (x = 0)) fun x y hxy => ?_
-      by_cases hx : x = 0 <;> by_cases hy : y = 0
-      · exact hx.trans hy.symm
-      · simp [hx, hy] at hxy
-      · simp [hx, hy] at hxy
-      · have hx1 : x = -1 := eq_neg_of_add_eq_zero_right (hsmall x hx)
-        have hy1 : y = -1 := eq_neg_of_add_eq_zero_right (hsmall y hy)
-        exact hx1.trans hy1.symm
-    have : Finite (GL ι K) := inferInstance
-    exact TauCeti.modularCharacter_eq_one_of_mem_of_isCompact (K := ⊤) isCompact_univ trivial
+  -- Step 1: `Δ = 1` on diagonal matrices via the continuous involution `g ↦ (g⁻¹)ᵀ`.
+  let eIT : GL ι K ≃ₜ* GL ι K :=
+    { toMulEquiv := Matrix.GeneralLinearGroup.inverseTranspose
+      continuous_toFun := Matrix.GeneralLinearGroup.continuous_inverseTranspose
+      continuous_invFun := by
+        change Continuous (Matrix.GeneralLinearGroup.inverseTranspose (n := ι) (A := K)).symm
+        rw [Matrix.GeneralLinearGroup.inverseTranspose_symm]
+        exact Matrix.GeneralLinearGroup.continuous_inverseTranspose }
+  have hdiag : ∀ d : ι → Kˣ,
+      Measure.modularCharacter (Matrix.GeneralLinearGroup.diagonal d) = 1 := fun d => by
+    have h1 := modularCharacter_continuousMulEquiv eIT (Matrix.GeneralLinearGroup.diagonal d)
+    have he : eIT (Matrix.GeneralLinearGroup.diagonal d) =
+        (Matrix.GeneralLinearGroup.diagonal d)⁻¹ := by
+      change Matrix.GeneralLinearGroup.inverseTranspose _ = _
+      rw [TauCeti.inverseTranspose_diagGL, ← map_inv]; rfl
+    rw [he, map_inv] at h1
+    have hsq : Measure.modularCharacter (Matrix.GeneralLinearGroup.diagonal d) ^ 2 = 1 := by
+      rw [sq]
+      conv_lhs => arg 1; rw [← h1]
+      exact inv_mul_cancel₀ (Measure.modularCharacterFun_pos _).ne'
+    exact (pow_eq_one_iff_of_nonneg bot_le two_ne_zero).mp hsq
+  -- Step 2: `Δ = 1` on elementary transvections (`char = 2` vs `char ≠ 2`).
+  have htrans : ∀ {i j : ι} (hij : i ≠ j) (c : K),
+      Measure.modularCharacter (TauCeti.transvectionUnit hij c) = 1 := by
+    intro i j hij c
+    by_cases h2 : (2 : K) = 0
+    · have hsq : TauCeti.transvectionUnit hij c * TauCeti.transvectionUnit hij c = 1 := by
+        rw [← TauCeti.transvectionUnit_add, ← two_mul, h2, zero_mul, TauCeti.transvectionUnit_zero]
+      have h1 : Measure.modularCharacter (TauCeti.transvectionUnit hij c) ^ 2 = 1 := by
+        rw [sq, ← map_mul, hsq, map_one]
+      exact (pow_eq_one_iff_of_nonneg bot_le two_ne_zero).mp h1
+    · refine TauCeti.modularCharacter_eq_one_of_isConj_mul_self ?_
+      let t : ι → Kˣ := Function.update 1 i (Units.mk0 (2 : K) h2)
+      refine isConj_iff.2 ⟨Matrix.GeneralLinearGroup.diagonal t, ?_⟩
+      rw [TauCeti.diagGL_mul_transvectionUnit_mul_inv]
+      have hti : (t i : K) = 2 := by simp [t]
+      have htj : ((t j)⁻¹ : Kˣ) = 1 := by simp [t, hij.symm]
+      rw [hti, htj, Units.val_one, mul_one, two_mul, TauCeti.transvectionUnit_add]
+  -- Step 3: conclude for all `g : GL ι K` by diagonal–transvection generation.
+  refine Matrix.diagonal_transvection_induction_of_det_ne_zero
+    (fun M => ∀ x : GL ι K, (x : Matrix ι ι K) = M → Measure.modularCharacter x = 1)
+    g ((Matrix.isUnit_iff_isUnit_det _).1 g.isUnit).ne_zero
+    (fun D hD x hx => ?_) (fun t x hx => ?_) (fun M N hM hN hPM hPN x hx => ?_) g rfl
+  · have hD' : ∀ i, D i ≠ 0 := by
+      simpa [Matrix.det_diagonal, Finset.prod_ne_zero_iff] using hD
+    have hx' : x = Matrix.GeneralLinearGroup.diagonal fun i => Units.mk0 (D i) (hD' i) :=
+      Units.ext (by simp [hx])
+    rw [hx']; exact hdiag _
+  · obtain ⟨i, j, hij, c⟩ := t
+    have hx' : x = TauCeti.transvectionUnit hij c :=
+      Units.ext (by rw [hx, Matrix.TransvectionStruct.toMatrix_mk, TauCeti.coe_transvectionUnit])
+    rw [hx']; exact htrans hij c
+  · have hx' : x = Matrix.GeneralLinearGroup.mkOfDetNeZero M hM *
+        Matrix.GeneralLinearGroup.mkOfDetNeZero N hN :=
+      Units.ext (by rw [hx, Units.val_mul, Matrix.GeneralLinearGroup.val_mkOfDetNeZero,
+        Matrix.GeneralLinearGroup.val_mkOfDetNeZero])
+    rw [hx', map_mul, hPM _ (Matrix.GeneralLinearGroup.val_mkOfDetNeZero M hM),
+      hPN _ (Matrix.GeneralLinearGroup.val_mkOfDetNeZero N hN), one_mul]
 
 /-- The Haar measure of `GL_n(K)` is right invariant over every locally compact Hausdorff
 topological field `K`. -/

@@ -108,7 +108,7 @@ theorem modularCharacter_toHxb_of_zpow {h : ↥(d.HxSub x)} {C : Set ↥d.H} (hC
     (hk : ∀ k : ℤ, (h : ↥d.H) ^ k ∈ C) : Measure.modularCharacter (d.toHxb x h) = 1 := by
   have hcl : IsClosedEmbedding (Subtype.val : ↥(d.HxSub x) → ↥d.H) :=
     (Set.isClosed_centralizer {d.diagH x}).isClosedEmbedding_subtypeVal
-  refine modularCharacter_eq_one_of_zpow_mem_compact
+  refine Measure.modularCharacter_eq_one_of_zpow_mem_compact
     ((hcl.isCompact_preimage hC).image continuous_toHxb) fun k => ⟨h ^ k, ?_, map_zpow _ _ _⟩
   show ((h ^ k : ↥(d.HxSub x)) : ↥d.H) ∈ C
   rw [Subgroup.coe_zpow]
