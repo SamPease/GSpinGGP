@@ -80,6 +80,8 @@ import GSpinGGP.Foundations.HypFrame
 import GSpinGGP.Foundations.HypTorusNorm
 import GSpinGGP.Foundations.LogNormCompact
 import GSpinGGP.Foundations.SoCentralizer
+import GSpinGGP.Foundations.SoCentralizerRank
+import GSpinGGP.Foundations.LieRegularNilpotent
 import GSpinGGP.Foundations.RegularNilpotent
 import GSpinGGP.Foundations.QuadraticForms
 import GSpinGGP.Foundations.HypPairEigen
@@ -121,8 +123,8 @@ import GSpinGGP.GGP.UnitaryCharacters
 import GSpinGGP.GGP.MultOne
 import GSpinGGP.GGP.Germs
 import GSpinGGP.Literature.GSpin
-import GSpinGGP.Literature.NilpotentOrbits
 import GSpinGGP.GGP.RegularNilpotent
+import GSpinGGP.GGP.SoRegularNilpotent
 import GSpinGGP.Foundations.SoSplit
 import GSpinGGP.Foundations.MatrixBaseChange
 import GSpinGGP.Foundations.CommutantSquarefree

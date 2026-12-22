@@ -35,9 +35,9 @@ except the last two is proved without the axiom.
   `y = (1, t_c)`, `c ≠ 1`, `𝔲_y = 0` and both conjuncts hold at the zero orbit
   (`check_gl2Data_noncentral_ss`).
 * **Vacuity matches the source.** If `W` is not quasi-split, there is no regular nilpotent orbit of
-  `𝔤` at `y = 1` (`check_non_quasiSplit_nilReg_empty`, from `jantzen_finrank_soCentMat_ge` and
-  `jantzen_regularNil_partition`): the axiom then says nothing, as in Waldspurger ("la question
-  est vide").
+  `𝔤` at `y = 1` (`check_non_quasiSplit_nilReg_empty`, from the theorems
+  `jantzen_regularNil_partition` and `jantzen_finrank_soCentMat_ge`): the axiom then says nothing,
+  as in Waldspurger ("la question est vide").
 * **(C) consumers.** `orbitChoice_isInducedFrom_iff_of_conj'` and `..._swap'`
   (`TraceFormula/OrbitChoiceLeviInduced.lean`) apply the axiom to discharge the hypotheses `hE`,
   `hU` of `orbitChoice_isInducedFrom_iff_of_conj` and its twin: the axiom's form fits them with

@@ -30,8 +30,8 @@ import GSpinGGP.Literature.HarishChandra
   - An empty set of classes would make the `tsum` `0` (`gammaIntegral_of_isEmpty`); the axiom
     therefore implies that maximal tori exist (`nonempty_maxTorusClass_of_axiom`). **C**: the same
     follows from Harish-Chandra's density of `G_reg(F)` (`hc_regular_open_dense_conull`), without
-    the new axiom (`nonempty_maxTorusClass`; it uses `hc_regular_open_dense_conull` and, through
-    `mem_regularSet_of_hcDisc_ne_zero`, `jantzen_finrank_soCentMat_ge`), so no conflict arises.
+    the new axiom (`nonempty_maxTorusClass`; it uses `hc_regular_open_dense_conull`), so no
+    conflict arises.
   - The `tsum` over classes is the finite sum when there are finitely many classes
     (`gammaIntegral_eq_sum`), as in BP. Independence of the torus measures holds term by term,
     with no integrability or summability hypothesis (`gammaIntegral_weylIntegrand_eq`), so the
@@ -107,8 +107,7 @@ theorem lintegral_conjunct_of_isFiniteMeasureOnCompacts (d : GGPData F)
 
 /-- **The axiom at `toyD`, proved without it**, all three conjuncts; the third from
 `toyD_isFiniteMeasureOnCompacts_weylMeasureOn` (`Sanity/WeylIntegrationL1Audit.lean`, without
-`weyl_integration_exists`; it uses `hc_regular_open_dense_conull` and
-`jantzen_finrank_soCentMat_ge`). -/
+`weyl_integration_exists`; it uses `hc_regular_open_dense_conull`). -/
 theorem toyD_weyl_integration_exists_check :
     ∃ μ : ∀ T : Subgroup ↥(toyD (F := F)).G, Measure ↥T,
       (∀ T : (toyD (F := F)).MaxTorus, (μ T.1).IsHaarMeasure) ∧

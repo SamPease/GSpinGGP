@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import Mathlib.LinearAlgebra.Semisimple
 import GSpinGGP.Foundations.SemisimpleSup
 import GSpinGGP.Foundations.SemisimpleRank
-import GSpinGGP.Literature.NilpotentOrbits
+import GSpinGGP.Foundations.SoCentralizerRank
 
 /-!
 # The rank of `gspin(V)`
