@@ -567,6 +567,7 @@ import GSpinGGP.GGP.LeviGLPart
 import GSpinGGP.TraceFormula.GxParabolic
 import GSpinGGP.TraceFormula.GxScuspProdFn
 import GSpinGGP.TraceFormula.GxSaturation
+import GSpinGGP.TraceFormula.JHatAlgHom
 import GSpinGGP.TraceFormula.LeviProductGerm
 import GSpinGGP.TraceFormula.SOLieGeomCompare
 import GSpinGGP.TraceFormula.SOLieGeomLimit
