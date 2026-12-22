@@ -311,12 +311,9 @@ theorem descended_eq_of_eq_conj_mul_expA (hW' : ¬ IsHypPlane (d').QW)
   rw [hconj, (hθ.1 ψ).1 _ _ hreg_hz, hb]
   exact d.descended_mul_scalar hx hθ (b₀ * t) c (h' * z) hreg_bt
 
-/-- `Φ(e^Y) = e^{Φ Y}` (`Φ` is an injective algebra map, `map_expA_of_leftInverse`). -/
-theorem map_expA_fixAmb (Y : (d').ambient) : Φ (expA F Y) = expA F (Φ Y) := by
-  obtain ⟨r, hr⟩ := (Φ).toLinearMap.exists_leftInverse_of_injective
-    (LinearMap.ker_eq_bot.mpr (d.fixAmb_injective hx))
-  have hrΦ : ∀ Y, r (Φ Y) = Y := fun Y => LinearMap.congr_fun hr Y
-  exact map_expA_of_leftInverse (Φ).toLinearMap r (fun n => map_pow Φ _ n) (fun n => hrΦ _)
+/-- `Φ(e^Y) = e^{Φ Y}` (`map_expA_of_algHom_injective`). -/
+theorem map_expA_fixAmb (Y : (d').ambient) : Φ (expA F Y) = expA F (Φ Y) :=
+  map_expA_of_algHom_injective (Φ) (d.fixAmb_injective hx) Y
 
 /-- `ι(h' z) diag (b₀ t) = ι(h') diag b₀ · e^{Φ Y' + diag Y}` for `z = e^{Y'}`, `t = e^{Y}`,
 `b₀` fixing `W'_x` and `e^{Φ Y' + diag Y} = e^{Φ Y'} e^{diag Y}`. -/

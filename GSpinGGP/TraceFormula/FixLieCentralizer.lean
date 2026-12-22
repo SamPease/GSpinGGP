@@ -617,6 +617,30 @@ theorem isSS_of_isSS_algHom {A B : Type*} [Ring A] [Algebra F A] [Ring B] [Algeb
     rw [Polynomial.aeval_algHom_apply, h2, map_zero]
   exact Module.End.isSemisimple_of_squarefree_aeval_eq_zero hsq h3
 
+/-- `Φ Y` is regular semisimple in `Φ(𝔫)` if and only if `Y` is in `𝔫`. -/
+theorem isRegularSS_map_iff {A A' : Type*} [Ring A] [Algebra F A] [FiniteDimensional F A] [Ring A']
+    [Algebra F A'] [FiniteDimensional F A'] (Φ : A →ₐ[F] A') (hΦ : Function.Injective Φ)
+    (𝔫 : LieSubalgebra F A) (Y : A) : IsRegularSS (𝔫.map Φ.toLieHom) (Φ Y) ↔ IsRegularSS 𝔫 Y := by
+  have hc : ∀ Z, Φ Z ∈ lieCentralizer (𝔫.map Φ.toLieHom) (Φ Y) ↔ Z ∈ lieCentralizer 𝔫 Y :=
+    fun Z => by
+    rw [mem_lieCentralizer, mem_lieCentralizer]
+    refine ⟨fun ⟨hZ, hZc⟩ => ⟨?_, hΦ (by rw [map_mul, map_mul]; exact hZc)⟩,
+      fun ⟨hZ, hZc⟩ => ⟨(LieSubalgebra.mem_map _ _ _).mpr ⟨Z, hZ, rfl⟩,
+        by rw [← map_mul, ← map_mul, hZc]⟩⟩
+    obtain ⟨Z', hZ', e⟩ := (LieSubalgebra.mem_map _ _ _).mp hZ
+    rw [← hΦ e]; exact hZ'
+  have hex : ∀ {W}, W ∈ lieCentralizer (𝔫.map Φ.toLieHom) (Φ Y) → ∃ Z, Φ Z = W := fun hW => by
+    obtain ⟨Z, -, e⟩ := (LieSubalgebra.mem_map _ _ _).mp (mem_lieCentralizer.mp hW).1
+    exact ⟨Z, e⟩
+  unfold IsRegularSS
+  rw [isLieAbelian_iff_forall_commute, isLieAbelian_iff_forall_commute]
+  refine and_congr ⟨fun h => isSS_of_isSS_algHom Φ hΦ h, fun h => isSS_algHom Φ h⟩
+    ⟨fun h Z₁ hZ₁ Z₂ hZ₂ => ?_, fun h W₁ hW₁ W₂ hW₂ => ?_⟩
+  · exact hΦ (by rw [map_mul, map_mul]; exact h _ ((hc Z₁).mpr hZ₁) _ ((hc Z₂).mpr hZ₂))
+  · obtain ⟨Z₁, rfl⟩ := hex hW₁
+    obtain ⟨Z₂, rfl⟩ := hex hW₂
+    rw [← map_mul, ← map_mul, h Z₁ ((hc Z₁).mp hW₁) Z₂ ((hc Z₂).mp hW₂)]
+
 end Semisimple
 
 end GSpinGGP

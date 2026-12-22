@@ -98,6 +98,25 @@ theorem exists_jordan_lie (d : GGPData F) {X : d.ambient} (hX : X ∈ d.lie) :
   rw [hsX]
   exact hy.sub_left (hcn y hy)
 
+/-- **The image of a centralizer `𝔤_t` under an algebra map `Φ` is closed under Jordan parts**
+(`exists_jordan_lie`: the parts of `Y ∈ 𝔤_t` commute with `t`). -/
+theorem exists_jordan_map_lieCentralizer (d : GGPData F) (t : d.ambient) {A : Type*} [Ring A]
+    [Algebra F A] (Φ : d.ambient →ₐ[F] A) {a : A}
+    (ha : a ∈ (lieCentralizer d.lie t).map Φ.toLieHom) :
+    ∃ s ∈ (lieCentralizer d.lie t).map Φ.toLieHom, ∃ n ∈ (lieCentralizer d.lie t).map Φ.toLieHom,
+      IsSS F s ∧ IsNilpotent n ∧ Commute s n ∧ a = s + n := by
+  obtain ⟨Y, hY, rfl⟩ := (LieSubalgebra.mem_map _ _ _).mp ha
+  obtain ⟨hYl, hYt⟩ := mem_lieCentralizer.mp hY
+  obtain ⟨s, hs, n, hn, hss, hnil, rfl, hsn⟩ := d.exists_jordan_lie hYl
+  have hst := hsn _ (show Commute (s + n) _ from hYt.symm)
+  have hcsn : Commute s n := by
+    have := (hsn _ (Commute.refl (s + n))).2.symm
+    rw [show s = s + n - n by rw [add_sub_cancel_right]]
+    exact this.sub_left (Commute.refl n)
+  exact ⟨Φ s, (LieSubalgebra.mem_map _ _ _).mpr ⟨s, mem_lieCentralizer.mpr ⟨hs, hst.1.eq.symm⟩,
+    rfl⟩, Φ n, (LieSubalgebra.mem_map _ _ _).mpr ⟨n, mem_lieCentralizer.mpr ⟨hn, hst.2.eq.symm⟩,
+    rfl⟩, isSS_algHom _ hss, hnil.map _, hcsn.map _, map_add Φ _ _⟩
+
 /-- **A `G`-domain at a semisimple `x` made of conjugates of `x e^Y`** (`waldspurger_goodNbhd`):
 for `ω₀ ∈ 𝓝 0` there is an open and closed, conjugation-invariant `Ω ∋ x` in `G(F)`, compact
 modulo conjugation, each of whose elements is `k (x z) k⁻¹` with `z` commuting with `x` and
@@ -367,28 +386,14 @@ theorem toSubmodule_lieCentralizer_eq_sup_fixAmb (h' : ↥(d').G) {u : ↥(GSpin
   rw [he, sup_comm]
   exact ⟨hsum, hdisj.symm⟩
 
-/-- **`Φ(𝔤'_{h'})` is closed under Jordan parts** (`exists_jordan_lie` in `d'`: the parts of
-`Y ∈ 𝔤'_{h'}` commute with `h'`). -/
+/-- **`Φ(𝔤'_{h'})` is closed under Jordan parts** (`exists_jordan_map_lieCentralizer` in
+`d'`). -/
 theorem exists_jordan_map_fixAmb (h' : ↥(d').G) {a : d.ambient}
     (ha : a ∈ d.lieMapFixAmb hx h') :
     ∃ s ∈ d.lieMapFixAmb hx h',
       ∃ n ∈ d.lieMapFixAmb hx h',
-      IsSS F s ∧ IsNilpotent n ∧ Commute s n ∧ a = s + n := by
-  obtain ⟨Y, hY, rfl⟩ := (d.mem_lieMapFixAmb hx h').mp ha
-  obtain ⟨hYl, hYh⟩ := mem_lieCentralizer.mp hY
-  obtain ⟨s, hs, n, hn, hss, hnil, rfl, hsn⟩ := exists_jordan_lie (d') hYl
-  have hsh := hsn _ (show Commute (s + n) _ from hYh.symm)
-  have hYY := hsn _ (Commute.refl (s + n))
-  refine ⟨Φ s, (d.mem_lieMapFixAmb hx h').mpr ⟨s, mem_lieCentralizer.mpr ⟨hs, hsh.1.eq.symm⟩,
-    rfl⟩, Φ n, (d.mem_lieMapFixAmb hx h').mpr ⟨n, mem_lieCentralizer.mpr ⟨hn, hsh.2.eq.symm⟩,
-    rfl⟩, isSS_algHom _ hss, hnil.map _, ?_, ?_⟩
-  · have hcsn : Commute s n := by
-      have := hYY.2.symm
-      rw [show s = s + n - n by rw [add_sub_cancel_right]]
-      exact this.sub_left (Commute.refl n)
-    exact hcsn.map _
-  · change Φ (s + n) = Φ s + Φ n
-    exact map_add _ _ _
+      IsSS F s ∧ IsNilpotent n ∧ Commute s n ∧ a = s + n :=
+  (d').exists_jordan_map_lieCentralizer _ (Φ) ha
 
 /-- **`𝔪₂` is closed under Jordan parts**: the parts of `c ∈ 𝔪₂` (`exists_jordan_lie`) commute
 with `g` and with the image of `Φ`, and the nilpotent part is orthogonal to `Φ(𝔤'_{h'})` (it
