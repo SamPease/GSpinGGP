@@ -553,20 +553,9 @@ conjugate `q⁻¹ g q` lies outside `Ω ⊇ supp f`, so the integrand vanishes; 
 and no `sorry`. -/
 theorem thetaF_eq_zero_of_support_subset {f : ↥d.G → ℂ} (_hf : f ∈ ScuspTestFn d χ)
     {Ω : Set ↥d.G} (hΩ : IsInvariantClopen d Ω) (hs : Function.support f ⊆ Ω) :
-    ∀ g ∈ regularSet d.G d.lie, g ∉ Ω → thetaF d f g = 0 := by
-  intro g hg hgΩ
-  have h0 : ∀ q : ↥d.G, f (q⁻¹ * g * q) = 0 := fun q => by
-    by_contra hne
-    exact hgΩ ((hΩ.inv_conj_mem_iff q g).1 (hs hne))
-  unfold thetaF
-  rw [ite_eq_left hg]
-  cases d.thetaPres (d.centG g) with
-  | none => rfl
-  | some p =>
-    change p.1.thetaFBP p.2 f g = 0
-    rw [GGPData.ReducedLeviDatum.thetaFBP_eq_integral]
-    unfold GGPData.weightedIntegrand
-    simp [h0]
+    ∀ g ∈ regularSet d.G d.lie, g ∉ Ω → thetaF d f g = 0 :=
+  fun _ _ hgΩ => thetaF_eq_zero_of_support_subset_invariant d
+    (fun q y hy => by simpa using (hΩ.inv_conj_mem_iff q⁻¹ y).2 hy) (fun _ h => hs h) hgΩ
 
 /-- **Thesis Prop 12.3.1, the elliptic diagonal case** (BP Prop 11.6.1).  Assume (HYP).  Let
 `x ∈ GSpin(W)(F)` be semisimple with `x̄ = P(x) ≠ 1` and `diag x` in the closure of
