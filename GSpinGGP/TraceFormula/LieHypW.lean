@@ -61,7 +61,7 @@ theorem le_wittIndex_QZ : L.r ≤ wittIndex L.QZ := by
     refine isTotallyIsotropic_span_of_polar _ fun i j => ?_
     simp only [Function.comp_apply, hidx]
     rw [polar_eq_two_mul_bform, L.gram _ _ (by rw [abs_le]; constructor <;> omega)
-      (by rw [abs_le]; constructor <;> omega), if_neg (by omega), mul_zero]
+      (by rw [abs_le]; constructor <;> omega), ite_eq_right (by omega), mul_zero]
   have := QuadClassify.le_wittIndex hiso
   rwa [finrank_span_eq_card hli, Fintype.card_fin] at this
 
@@ -368,7 +368,7 @@ theorem isW1Elt_zero (hW : IsHypPlane L.QW) : L.IsW1Elt 0 := by
   · unfold Cond4
     have hm := hW.1
     simp only [Module.finrank_fin_fun] at hm
-    rw [if_neg (by
+    rw [ite_eq_right (by
       simp only [Module.finrank_prod, Module.finrank_fin_fun, hm, Nat.not_even_iff_odd]
       exact ⟨L.r + 1, by ring⟩)]
     have htop : L.V2sub 0 = ⊤ := by
@@ -416,7 +416,7 @@ theorem Igeom_of_isHypPlane (hW : IsHypPlane L.QW) (I : L.W1Input ψ) (θ : ↥L
   rw [hw, Nat.cast_one, inv_one, one_mul, hconst, integral_const,
     muT_real_univ I T (hbot T), one_smul]
   unfold geomIntegrand
-  rw [if_pos (isNatW_zero (hbot T)), weylDiscLie_zero_soW, deltaW_zero]
+  rw [ite_eq_left (isNatW_zero (hbot T)), weylDiscLie_zero_soW, deltaW_zero]
   simp
 
 end LuoDatum
