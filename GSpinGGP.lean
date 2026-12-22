@@ -588,3 +588,6 @@ import GSpinGGP.TraceFormula.LieKernelDescent
 import GSpinGGP.TraceFormula.LuoExpansion
 import GSpinGGP.GGP.LeviModulus
 import GSpinGGP.TraceFormula.XiLevi
+import GSpinGGP.Foundations.GermRegularCongr
+import GSpinGGP.Foundations.EquivWittCancel
+import GSpinGGP.TraceFormula.InducedCharacter
