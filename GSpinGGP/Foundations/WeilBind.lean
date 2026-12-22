@@ -2,7 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import GSpinGGP.Foundations.CosetSpaceMeasurable
+import GSpinGGP.Foundations.WeilQuotient
 import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 
 /-!
@@ -28,9 +28,6 @@ integrability of the inner integral (`integral_cosetSpace_graph`). No density ar
 
 ## Main statements
 
-* `IsWeilMeasure.lintegral_eq`: the Weil formula for nonnegative `φ ∈ C_c(Γ)` in `lintegral` form;
-* `isWeilMeasure_of_lintegral_eq`: conversely, the `lintegral` form for nonnegative `φ ∈ C_c(Γ)`
-  implies the Weil formula;
 * `measurable_graphFibre`, `IsWeilMeasure.bind_graph`, `IsWeilMeasure.eq_bind_graph`,
   `integral_cosetSpace_graph`.
 -/
@@ -39,149 +36,6 @@ open MeasureTheory Topology ProbabilityTheory
 open scoped ENNReal
 
 namespace GSpinGGP
-
-section General
-
-variable {S Γ : Type*} [Group S] [Group Γ]
-
-/-- The `lintegral` form of `integral_fibre_eq_of_rel`: the fibre `lintegral` is independent of
-the representative, for right-invariant `μ`. -/
-theorem lintegral_fibre_eq_of_rel [MeasurableSpace S] [MeasurableMul S] (ι : S →* Γ)
-    (μ : Measure S) [μ.IsMulRightInvariant] (f : Γ → ℝ≥0∞) {γ γ' : Γ}
-    (h : QuotientGroup.rightRel ι.range γ γ') :
-    ∫⁻ s, f (ι s * γ') ∂μ = ∫⁻ s, f (ι s * γ) ∂μ := by
-  obtain ⟨s₀, rfl⟩ := (CosetSpace.rel_iff ι γ γ').1 h
-  have : (fun s => f (ι s * (ι s₀ * γ))) = fun s => (fun t => f (ι t * γ)) (s * s₀) := by
-    funext s; simp [mul_assoc]
-  rw [this, lintegral_mul_right_eq_self (fun t => f (ι t * γ)) s₀]
-
-/-- The fibre `lintegral` at the chosen representative `out (mk γ)` equals the one at `γ`. -/
-theorem lintegral_fibre_out_mk [MeasurableSpace S] [MeasurableMul S] (ι : S →* Γ)
-    (μ : Measure S) [μ.IsMulRightInvariant] (f : Γ → ℝ≥0∞) (γ : Γ) :
-    ∫⁻ s, f (ι s * CosetSpace.out ι (CosetSpace.mk ι γ)) ∂μ = ∫⁻ s, f (ι s * γ) ∂μ :=
-  (lintegral_fibre_eq_of_rel ι μ f (CosetSpace.rel_out_mk ι γ)).symm
-
-variable [TopologicalSpace Γ] [IsTopologicalGroup Γ] [LocallyCompactSpace Γ] [T2Space Γ]
-  [SecondCountableTopology Γ] [MeasurableSpace Γ] [BorelSpace Γ]
-  [TopologicalSpace S] [IsTopologicalGroup S] [SecondCountableTopology S]
-  [MeasurableSpace S] [BorelSpace S]
-  {ι : S →* Γ} {ν : Measure Γ} {μ : Measure S} {m : Measure (CosetSpace ι)}
-
-/-- For measurable `f ≥ 0` on `Γ`, the fibre `lintegral` `q ↦ ∫⁻ s, f (ι s * out q) dμ` is
-measurable on `ι(S)\Γ` (`ι(S)` closed, `μ` right invariant and s-finite). -/
-theorem measurable_lintegral_fibre (hemb : IsClosedEmbedding ι) [μ.IsMulRightInvariant]
-    [SFinite μ] {f : Γ → ℝ≥0∞} (hf : Measurable f) :
-    Measurable fun q : CosetSpace ι => ∫⁻ s, f (ι s * CosetSpace.out ι q) ∂μ := by
-  have : IsClosed (ι.range : Set Γ) := by rw [MonoidHom.coe_range]; exact hemb.isClosed_range
-  refine CosetSpace.measurable_comp_out ι (G := fun x => ∫⁻ s, f (ι s * x) ∂μ) ?_ fun t x => ?_
-  · have hc : Continuous fun p : Γ × S => ι p.2 * p.1 :=
-      (hemb.continuous.comp continuous_snd).mul continuous_fst
-    exact (hf.comp hc.measurable).lintegral_prod_right'
-  · exact lintegral_fibre_eq_of_rel ι μ f ((CosetSpace.rel_iff ι x (ι t * x)).2 ⟨t, rfl⟩)
-
-omit [LocallyCompactSpace Γ] [T2Space Γ] [SecondCountableTopology Γ] [IsTopologicalGroup S]
-  [SecondCountableTopology S] in
-/-- **The Weil formula for nonnegative `φ ∈ C_c(Γ)`, in `lintegral` form.** -/
-theorem IsWeilMeasure.lintegral_eq (hemb : IsClosedEmbedding ι)
-    [ν.IsOpenPosMeasure] [IsFiniteMeasureOnCompacts ν] [IsFiniteMeasureOnCompacts μ]
-    (h : IsWeilMeasure ι ν μ m) (φ : Γ → ℝ) (hφ : Continuous φ) (hφc : HasCompactSupport φ)
-    (hφ0 : 0 ≤ φ) :
-    ∫⁻ g, ENNReal.ofReal (φ g) ∂ν =
-      ∫⁻ q, ∫⁻ s, ENNReal.ofReal (φ (ι s * CosetSpace.out ι q)) ∂μ ∂m := by
-  -- each fibre function is continuous with compact support on `S`
-  have hfib : ∀ γ : Γ, Integrable (fun s => φ (ι s * γ)) μ := fun γ => by
-    have he : IsClosedEmbedding fun s : S => ι s * γ :=
-      (Homeomorph.mulRight γ).isClosedEmbedding.comp hemb
-    exact (hφ.comp he.continuous).integrable_of_hasCompactSupport
-      (hφc.comp_isClosedEmbedding he)
-  have hinner : ∀ q : CosetSpace ι, ∫⁻ s, ENNReal.ofReal (φ (ι s * CosetSpace.out ι q)) ∂μ =
-      ENNReal.ofReal (∫ s, φ (ι s * CosetSpace.out ι q) ∂μ) := fun q =>
-    (ofReal_integral_eq_lintegral_ofReal (hfib _) (Filter.Eventually.of_forall
-      fun s => hφ0 _)).symm
-  simp_rw [hinner]
-  rw [← ofReal_integral_eq_lintegral_ofReal (hφ.integrable_of_hasCompactSupport hφc)
-    (Filter.Eventually.of_forall hφ0)]
-  by_cases h0 : ∫ g, φ g ∂ν = 0
-  · -- then `φ = 0`, since `ν` is positive on open sets
-    have hφz : φ = 0 := by
-      by_contra hne
-      obtain ⟨x, hx⟩ := Function.ne_iff.1 hne
-      exact (hφ.integral_pos_of_hasCompactSupport_nonneg_ne_zero hφc hφ0 hx).ne' h0
-    simp [hφz]
-  · have hF : Integrable (fun q : CosetSpace ι => ∫ s, φ (ι s * CosetSpace.out ι q) ∂μ) m :=
-      Integrable.of_integral_ne_zero (by rwa [← h φ hφ hφc])
-    rw [h φ hφ hφc, ofReal_integral_eq_lintegral_ofReal hF (Filter.Eventually.of_forall
-      fun q => integral_nonneg fun s => hφ0 _)]
-
-/-- **The `lintegral` form of the Weil formula for nonnegative `φ ∈ C_c(Γ)` implies the Weil
-formula.** -/
-theorem isWeilMeasure_of_lintegral_eq (hemb : IsClosedEmbedding ι) [IsFiniteMeasureOnCompacts ν]
-    [μ.IsMulRightInvariant] [IsFiniteMeasureOnCompacts μ] [SFinite μ]
-    (h : ∀ φ : Γ → ℝ, Continuous φ → HasCompactSupport φ → 0 ≤ φ →
-      ∫⁻ g, ENNReal.ofReal (φ g) ∂ν =
-        ∫⁻ q, ∫⁻ s, ENNReal.ofReal (φ (ι s * CosetSpace.out ι q)) ∂μ ∂m) :
-    IsWeilMeasure ι ν μ m := by
-  have hfib : ∀ (ψ : Γ → ℝ), Continuous ψ → HasCompactSupport ψ → ∀ γ : Γ,
-      Integrable (fun s => ψ (ι s * γ)) μ := fun ψ hψ hψc γ => by
-    have he : IsClosedEmbedding fun s : S => ι s * γ :=
-      (Homeomorph.mulRight γ).isClosedEmbedding.comp hemb
-    exact (hψ.comp he.continuous).integrable_of_hasCompactSupport
-      (hψc.comp_isClosedEmbedding he)
-  -- the nonnegative case
-  have key : ∀ ψ : Γ → ℝ, Continuous ψ → HasCompactSupport ψ → 0 ≤ ψ →
-      Integrable (fun q : CosetSpace ι => ∫ s, ψ (ι s * CosetSpace.out ι q) ∂μ) m ∧
-        ∫ g, ψ g ∂ν = ∫ q, ∫ s, ψ (ι s * CosetSpace.out ι q) ∂μ ∂m := by
-    intro ψ hψ hψc hψ0
-    set F : CosetSpace ι → ℝ := fun q => ∫ s, ψ (ι s * CosetSpace.out ι q) ∂μ
-    have hF0 : ∀ q, 0 ≤ F q := fun q => integral_nonneg fun s => hψ0 _
-    have hinner : ∀ q, ENNReal.ofReal (F q) =
-        ∫⁻ s, ENNReal.ofReal (ψ (ι s * CosetSpace.out ι q)) ∂μ := fun q =>
-      ofReal_integral_eq_lintegral_ofReal (hfib ψ hψ hψc _)
-        (Filter.Eventually.of_forall fun s => hψ0 _)
-    have hFm : Measurable F := by
-      have : F = fun q => (∫⁻ s, ENNReal.ofReal (ψ (ι s * CosetSpace.out ι q)) ∂μ).toReal := by
-        funext q; rw [← hinner, ENNReal.toReal_ofReal (hF0 q)]
-      rw [this]
-      exact (measurable_lintegral_fibre hemb
-        (ENNReal.measurable_ofReal.comp hψ.measurable)).ennreal_toReal
-    have hlin : ∫⁻ q, ENNReal.ofReal (F q) ∂m = ∫⁻ g, ENNReal.ofReal (ψ g) ∂ν := by
-      simp_rw [hinner]; exact (h ψ hψ hψc hψ0).symm
-    have hfin : ∫⁻ g, ENNReal.ofReal (ψ g) ∂ν < ∞ := by
-      rw [← ofReal_integral_eq_lintegral_ofReal (hψ.integrable_of_hasCompactSupport hψc)
-        (Filter.Eventually.of_forall hψ0)]
-      exact ENNReal.ofReal_lt_top
-    have hFi : Integrable F m :=
-      ⟨hFm.aestronglyMeasurable, (hasFiniteIntegral_iff_ofReal
-        (Filter.Eventually.of_forall hF0)).2 (hlin ▸ hfin)⟩
-    refine ⟨hFi, ?_⟩
-    rw [integral_eq_lintegral_of_nonneg_ae (Filter.Eventually.of_forall hψ0)
-        hψ.aestronglyMeasurable,
-      integral_eq_lintegral_of_nonneg_ae (Filter.Eventually.of_forall hF0)
-        hFm.aestronglyMeasurable, hlin]
-  intro φ hφ hφc
-  have hpc : Continuous fun x => max (φ x) 0 := hφ.max continuous_const
-  have hnc : Continuous fun x => max (-φ x) 0 := hφ.neg.max continuous_const
-  have hps : HasCompactSupport fun x => max (φ x) 0 :=
-    hφc.comp_left (g := fun t : ℝ => max t 0) (by simp)
-  have hns : HasCompactSupport fun x => max (-φ x) 0 :=
-    hφc.neg.comp_left (g := fun t : ℝ => max t 0) (by simp)
-  have hp := key _ hpc hps fun x => le_max_right _ _
-  have hn := key _ hnc hns fun x => le_max_right _ _
-  have hsplit : ∀ x, max (φ x) 0 - max (-φ x) 0 = φ x := fun x => max_zero_sub_eq_self _
-  calc ∫ g, φ g ∂ν = ∫ g, (max (φ g) 0 - max (-φ g) 0) ∂ν := by simp_rw [hsplit]
-    _ = ∫ g, max (φ g) 0 ∂ν - ∫ g, max (-φ g) 0 ∂ν :=
-        integral_sub (hpc.integrable_of_hasCompactSupport hps)
-          (hnc.integrable_of_hasCompactSupport hns)
-    _ = ∫ q, (∫ s, max (φ (ι s * CosetSpace.out ι q)) 0 ∂μ -
-          ∫ s, max (-φ (ι s * CosetSpace.out ι q)) 0 ∂μ) ∂m := by
-        rw [hp.2, hn.2, integral_sub hp.1 hn.1]
-    _ = ∫ q, ∫ s, φ (ι s * CosetSpace.out ι q) ∂μ ∂m := by
-        refine integral_congr_ae (Filter.Eventually.of_forall fun q => ?_)
-        dsimp only
-        rw [← integral_sub (hfib _ hpc hps _) (hfib _ hnc hns _)]
-        simp_rw [hsplit]
-
-end General
 
 section Graph
 

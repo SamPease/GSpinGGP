@@ -107,8 +107,9 @@ import GSpinGGP.Foundations.RealLieStructureOfClosed
 import GSpinGGP.Foundations.LocalAnalysis
 import GSpinGGP.Foundations.PAdicQuadraticForms
 import GSpinGGP.Foundations.PAdicSquareClass
-import GSpinGGP.Literature.Measure
-import GSpinGGP.Literature.Fourier
+import GSpinGGP.Foundations.WeilMeasure
+import GSpinGGP.Foundations.WeilQuotient
+import GSpinGGP.Foundations.SelfDualExists
 import GSpinGGP.Literature.HarishChandra
 import GSpinGGP.Literature.SmoothRepresentations
 import GSpinGGP.Literature.SmoothRepresentationsLevi
@@ -492,7 +493,7 @@ import GSpinGGP.Foundations.CosetSpaceTranslate
 import GSpinGGP.Foundations.CosetSpaceTopology
 import GSpinGGP.Foundations.CosetSpaceMeasurable
 import GSpinGGP.Foundations.WeilBind
-import GSpinGGP.Foundations.WeilQuotient
+import GSpinGGP.Foundations.WeilMeasureSES
 import GSpinGGP.Foundations.NormDescent
 import GSpinGGP.Foundations.NuclearTraceHilbert
 import GSpinGGP.Foundations.HilbertTrace

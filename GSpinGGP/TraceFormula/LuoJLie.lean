@@ -12,7 +12,7 @@ Ingredients for `exists_JLie_transfer` (`TraceFormula/LuoJLieExp.lean`), which i
 `J^Lie` of the general spin triple with Luo's `J^Lie` of the special orthogonal triple when
 neither `W` nor `V` is a hyperbolic plane.
 
-Uses the transport of Weil measures (`IsWeilMeasure.map`, `Literature/Measure.lean`) and the fact
+Uses the transport of Weil measures (`IsWeilMeasure.map`, `Foundations/WeilMeasure.lean`) and the fact
 that `H̄` normalizes `𝔥` and fixes `λ` (`LuoDatum.conj_mem_lieH_of_mem_HbarU`, `SOLieFacts.lean`).
 
 * `LuoDatum.map_conjLieH_eq`, `LuoDatum.kernelLie_mul_left`: an `exp`-compatible measure on `𝔥(F)`

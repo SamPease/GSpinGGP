@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.TraceFormula.LieAlgebra
 import GSpinGGP.GGP.MovedCentralizer
 import GSpinGGP.Literature.Luo
-import GSpinGGP.Literature.Fourier
+import GSpinGGP.Foundations.SelfDualExists
 import GSpinGGP.TraceFormula.SelfDual
 import TauCeti.LinearAlgebra.End.Prod
 

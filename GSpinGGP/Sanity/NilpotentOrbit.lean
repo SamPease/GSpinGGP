@@ -3,7 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Sanity.Witnesses
-import GSpinGGP.Literature.Fourier
+import GSpinGGP.Foundations.SelfDualExists
 import GSpinGGP.Foundations.FourierSelfDual
 import GSpinGGP.Foundations.HaarLocal
 import GSpinGGP.Foundations.OrbitChart
@@ -38,8 +38,8 @@ action of `GSpin(V) ≅ GL₂` for a split 3-dimensional `V`, modulo the centre)
   Kirillov form on one complement of `𝔤_X` has a self-dual measure. So the epsilon `orbitMeasure`
   is never the junk value `0` once `IsOrbitMeasure` is satisfiable.
 * `exists_isSelfDual_kirillov_E`: a self-dual measure exists for `ψ ∘ ω_E` on any complement of
-  `𝔤_E` (`ω_E` is nondegenerate there, `kirillov_E_compl_nondegenerate`; existence from the
-  literature axiom `exists_isSelfDual`, Tate's thesis / Weil, `Literature/Fourier`).
+  `𝔤_E` (`ω_E` is nondegenerate there, `kirillov_E_compl_nondegenerate`; existence from
+  `exists_isSelfDual`, `Foundations/SelfDualExists`).
 * `exists_isOrbitMeasure_regOrbit`: `IsOrbitMeasure` is satisfiable for `O_reg` (BP §1.6,
   Thesis §2.4), proved explicitly by pushing forward `μ_F × μ_F` along
   `(t, b) ↦ [[bt, b], [-bt², -bt]]`, where `μ_F` is the self-dual additive Haar measure on `F`
@@ -418,8 +418,8 @@ lemma kirillov_E_compl_nondegenerate (C : Submodule F ↥(sl2 : LieSubalgebra F 
 
 /-- Self-dual measures exist for `ψ ∘ ω_E` on any complement `C` of `𝔤_E = F·E` (on which `ω_E`
 is nondegenerate, `kirillov_E_compl_nondegenerate`: in the basis `H, F` of `𝔤/𝔤_E` its Gram matrix
-is `[[0,2],[-2,0]]`). From the literature axiom `exists_isSelfDual` (Tate's thesis; Weil,
-*Basic Number Theory*; `Literature/Fourier`), with the subspace topology on `C ⊆ 𝔰𝔩₂ ⊆ M₂(F)`. -/
+is `[[0,2],[-2,0]]`). From `exists_isSelfDual` (`Foundations/SelfDualExists`), with the subspace
+topology on `C ⊆ 𝔰𝔩₂ ⊆ M₂(F)`. -/
 theorem exists_isSelfDual_kirillov_E (ψ : NontrivialAddChar F)
     (C : Submodule F ↥(sl2 : LieSubalgebra F (M2 F)))
     (hC : IsCompl C (LinearMap.ker (LieAlgebra.ad F ↥(sl2 : LieSubalgebra F (M2 F)) sE))) :

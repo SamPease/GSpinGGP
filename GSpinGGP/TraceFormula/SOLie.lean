@@ -3,8 +3,8 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.TraceFormula.LieAlgebra
-import GSpinGGP.Literature.Measure
-import GSpinGGP.Literature.Fourier
+import GSpinGGP.Foundations.WeilMeasure
+import GSpinGGP.Foundations.SelfDualExists
 import GSpinGGP.TraceFormula.SelfDual
 import TauCeti.Topology.Algebra.QuadraticForm.OrthogonalGroup.SpecialOrthogonal
 

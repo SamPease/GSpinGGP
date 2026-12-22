@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.TraceFormula.GxThetaLink
 import GSpinGGP.TraceFormula.HDescentUnimod
 import GSpinGGP.TraceFormula.DiagNbhdSignCore
-import GSpinGGP.Foundations.WeilQuotient
+import GSpinGGP.Foundations.WeilMeasureSES
 
 /-!
 # Centralizer and quotient-measure comparison in the `G_x` θ-link
