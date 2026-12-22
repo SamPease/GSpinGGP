@@ -70,30 +70,6 @@ namespace GSpinGGP
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 
-/-! ## 0. Topological instances on `G(F)`
-
-`GGP/Triple.lean` and `Literature/HarishChandra.lean` declare the same instances; this file sits
-in the same layer as those and cannot import them, so it redeclares them under
-its own namespace (both are `Prop`-valued, so the copies do not conflict). -/
-
-namespace TraceFormulaBasic
-
-/-- `G(F)` is Hausdorff (LocalGroups `subgroup_t2Space`). -/
-instance t2Space_G (d : GGPData F) : T2Space ↥d.G :=
-  subgroup_t2Space F d.ambient d.G
-
-/-- `G(F)` is locally compact (`d.G` is closed in `(C(W) × C(V))ˣ`, `GGPData.isClosed_G`). -/
-instance locallyCompactSpace_G (d : GGPData F) : LocallyCompactSpace ↥d.G :=
-  subgroup_locallyCompactSpace_of_isClosed F d.ambient d.G d.isClosed_G
-
-/-- `G(F)` is second countable (`subgroup_secondCountableTopology`). Hence also σ-compact
-(`sigmaCompactSpace_of_locallyCompact_secondCountable`), and so are its closed subgroups and
-quotients. -/
-instance secondCountableTopology_G (d : GGPData F) : SecondCountableTopology ↥d.G :=
-  subgroup_secondCountableTopology F d.ambient d.G
-
-end TraceFormulaBasic
-
 /-! ### Closedness of the split centre -/
 
 section SplitCentre
