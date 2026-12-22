@@ -542,21 +542,6 @@ theorem exists_null_nhd_of_nearCentral {θ : ↥d.G → ℂ} (hθ : θ ∈ QC d 
   · exact absurd e' (Circle.coe_ne_zero _)
   · rwa [(hθ.1 ψ₀).1 x g hg] at e'
 
-/-- **`θ_f` vanishes off an invariant clopen set containing `supp f`** (BP §5.2, §5.5: `θ_f(x)` is,
-up to sign and `D^G(x)^{1/2}`, a weighted orbital integral of `f` at `x`, which vanishes when the
-conjugacy class of `x` misses `supp f`).  Route from `IsThetaF`: for a test function `f'` supported
-in the open invariant set `G(F) ∖ Ω`, the orbital pairing `∫∫ f(y⁻¹ x y) f'(x)` vanishes, so
-`∫ θ_f f' = 0`; hence `θ_f = 0` almost everywhere on `G(F) ∖ Ω`, and everywhere on its regular
-points by local constancy of `θ_f` on `G_reg(F)`.
-Status: **proved** from the formula (`thetaF`, `thetaFBP_eq_integral`): for `g ∉ Ω` every
-conjugate `q⁻¹ g q` lies outside `Ω ⊇ supp f`, so the integrand vanishes; no literature input
-and no `sorry`. -/
-theorem thetaF_eq_zero_of_support_subset {f : ↥d.G → ℂ} (_hf : f ∈ ScuspTestFn d χ)
-    {Ω : Set ↥d.G} (hΩ : IsInvariantClopen d Ω) (hs : Function.support f ⊆ Ω) :
-    ∀ g ∈ regularSet d.G d.lie, g ∉ Ω → thetaF d f g = 0 :=
-  fun _ _ hgΩ => thetaF_eq_zero_of_support_subset_invariant d
-    (fun q y hy => by simpa using (hΩ.inv_conj_mem_iff q⁻¹ y).2 hy) (fun _ h => hs h) hgΩ
-
 /-- **Thesis Prop 12.3.1, the elliptic diagonal case** (BP Prop 11.6.1).  Assume (HYP).  Let
 `x ∈ GSpin(W)(F)` be semisimple with `x̄ = P(x) ≠ 1` and `diag x` in the closure of
 `G(F)_{ell,reg}`, with `W`, `V` and the descended spaces `W'_x`, `V'_x` (`restrictFix`) not
