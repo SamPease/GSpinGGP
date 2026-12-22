@@ -41,7 +41,7 @@ theorem GSpin.isClosedEmbedding_map (f : Q₁ →qᵢ Q₂) (hf : IsNondeg Q₁)
   have : IsTopologicalRing (CliffordAlgebra Q₂) := isTopologicalRing_of_moduleTopology F _
   have hΦ : IsClosedEmbedding (CliffordAlgebra.map f) :=
     LinearMap.isClosedEmbedding_of_injective (f := (CliffordAlgebra.map f).toLinearMap)
-      (LinearMap.ker_eq_bot.2 (map_injective_of_injective f (isometry_injective f hf)))
+      (LinearMap.ker_eq_bot.2 (map_injective_of_injective f (injective_of_isNondeg f hf)))
   have hU : IsClosedEmbedding (Units.map (CliffordAlgebra.map f).toMonoidHom) :=
     hΦ.units_map
   have h1 := (isClosed_GSpin Q₁).isClosedEmbedding_subtypeVal

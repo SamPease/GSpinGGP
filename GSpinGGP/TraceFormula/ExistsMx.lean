@@ -200,7 +200,7 @@ theorem not_isHypPlane_wtSpan_zero (hQ : IsNondeg Q) (x0 : GSpin Q) {n : ℕ}
       rw [Finsupp.single_apply]
       by_cases h : i = j
       · subst h; simp
-      · rw [if_neg (fun h' => h (Subtype.ext h')), if_neg h]
+      · rw [ite_eq_right (fun h' => h (Subtype.ext h')), ite_eq_right h]
     rw [this, Matrix.det_one]
   have hblock : (LinearMap.toMatrix b b s).toSquareBlock wt 0 =
       (LinearMap.toMatrix b b (quadReflection Q r)).toSquareBlock wt 0 := by

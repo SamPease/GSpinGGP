@@ -333,15 +333,12 @@ theorem commute_ι_of_specP_eq {Q : QuadraticForm K V₂} (g : GSpin Q) {v : V�
   conv_rhs => rw [h]
   rw [mul_assoc, mul_assoc, Units.inv_mul, mul_one]
 
-/-- **An element of `GSpin(Q₁)` whose image fixes the image of `Q₁` pointwise is a scalar**:
+/-- **An element of `GSpin(Q₁)` whose image fixes the image of `V₁` pointwise is a scalar**:
 `P(g) = 1` (`specP_map_apply`, `f` injective), so `g ∈ ker P = F^×` (`ker_specP`). -/
 theorem GSpin.exists_eq_scalarGSpin_of_specP_map_eq (f : Q₁ →qᵢ Q₂) (hf : IsNondeg Q₁)
     (g : GSpin Q₁) (h : ∀ v, specP Q₂ (GSpin.map f hf g) (f v) = f v) :
     ∃ c : Kˣ, g = scalarGSpin Q₁ c := by
-  have hinj : Function.Injective f := fun x y hxy => by
-    rw [← sub_eq_zero]
-    exact (isNondeg_iff Q₁).mp hf _ fun z => by
-      rw [← bform_isometry f, map_sub, hxy, sub_self]; simp
+  have hinj := injective_of_isNondeg f hf
   have h1 : specP Q₁ g = 1 := LinearEquiv.ext fun v =>
     hinj (by rw [← specP_map_apply f hf g v]; exact h v)
   have hk : g ∈ (specP Q₁).ker := h1
@@ -452,18 +449,6 @@ variable {V V' : Type*} [AddCommGroup V] [Module F V] [FiniteDimensional F V]
   [AddCommGroup V'] [Module F V'] [FiniteDimensional F V']
   {Q : QuadraticForm F V} {Q' : QuadraticForm F V'}
 
-/-- An isometric embedding of a nondegenerate space is injective. -/
-theorem isometry_injective (f : Q' →qᵢ Q) (hf : IsNondeg Q') : Function.Injective f := by
-  have hk : LinearMap.ker f.toLinearMap = ⊥ := by
-    rw [eq_bot_iff]
-    intro v hv
-    rw [LinearMap.mem_ker] at hv
-    refine (Submodule.mem_bot F).mpr ((isNondeg_iff Q').mp hf v fun w => ?_)
-    rw [← bform_isometry f]
-    change bform Q (f.toLinearMap v) (f w) = 0
-    rw [hv, map_zero, LinearMap.zero_apply]
-  exact LinearMap.ker_eq_bot.mp hk
-
 /-- **Lifting to the fixed space**: if
 `g ∈ GSpin(V)` commutes with the semisimple `y`, and `f : V' ↪ V` identifies `V'` with
 `W'_y = ker(P y − 1)`, then `P(g)|_{W'_y}` lifts to `GSpin(V')`.  Inputs: `P(g)` preserves `W'_y`;
@@ -476,7 +461,7 @@ theorem exists_lift_of_commute (hQ : IsNondeg Q) (f : Q' →qᵢ Q) (hf : IsNond
   have hmem : (g : (CliffordAlgebra Q)ˣ) ∈ grpCentralizer (GSpin Q) (y : (CliffordAlgebra Q)ˣ) :=
     ⟨g.2, Subgroup.mem_centralizer_singleton_iff.mpr (congrArg Subtype.val hg)⟩
   obtain ⟨hc, ⟨hmaps, hdet⟩, -⟩ := (steinberg_centralizer_connected' Q hQ y hy g).mp hmem
-  have hinj := isometry_injective f hf
+  have hinj := injective_of_isNondeg f hf
   -- `V' ≃ W'_y` via `f`
   let f₀ : V' →ₗ[F] ↥(fixedSub y) :=
     f.toLinearMap.codRestrict (fixedSub y) fun v => (hrange _).mpr ⟨v, rfl⟩
@@ -990,8 +975,7 @@ theorem mem_N_of_map_mem_N {n : ↥(GSpin (d.restrictFix x hx).QV)}
     (hn : GSpin.map (d.fixIsoV hx) (d.restrictFix x hx).nondeg_QV n ∈ d.N) :
     n ∈ (d.restrictFix x hx).N := by
   obtain ⟨hn0, hn1, hn2, hn3⟩ := hn
-  have hinj : Function.Injective (d.fixIsoV hx) := fun v₁ v₂ hv =>
-    Prod.ext (d.fixIsoW_injective x (congrArg Prod.fst hv)) (by simpa using congrArg Prod.snd hv)
+  have hinj := injective_of_isNondeg (d.fixIsoV hx) (d.restrictFix x hx).nondeg_QV
   set f := d.fixIsoV hx
   have hP : ∀ v, specP d.QV (GSpin.map f (d.restrictFix x hx).nondeg_QV n) (f v) =
       f (specP _ n v) := specP_map_apply f _ n

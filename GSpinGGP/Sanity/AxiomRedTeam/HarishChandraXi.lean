@@ -3,6 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.TraceFormula.XiG
+import GSpinGGP.Foundations.ModularCharacter
 import GSpinGGP.Sanity.AxiomRedTeam.WaldspurgerXi
 import GSpinGGP.Sanity.GL2Weight
 
@@ -126,14 +127,6 @@ theorem modularCharacter_map_continuousMulEquiv (e : G₁ ≃ₜ* G₂) (g : G�
   rw [hint_mul, hint_eq, ← h1] at h2
   exact NNReal.coe_injective h2
 
-/-- If `G` is unimodular, its modular character is `1`. -/
-theorem modularCharacter_eq_one_of_isMulRightInvariant
-    [MeasurableSpace G₁] [BorelSpace G₁] [(Measure.haar : Measure G₁).IsMulRightInvariant]
-    (g : G₁) : Measure.modularCharacter g = 1 := by
-  change Measure.modularCharacterFun g = 1
-  rw [Measure.modularCharacterFun_eq_haarScalarFactor (Measure.haar : Measure G₁) g]
-  simp [map_mul_right_eq_self]
-
 /-- If `G` is unimodular, the modular character on `↥(⊤ : Subgroup G)` is `1`. -/
 theorem modularCharacter_eq_one_of_isMulRightInvariant_top
     [MeasurableSpace G₁] [BorelSpace G₁] [(Measure.haar : Measure G₁).IsMulRightInvariant]
@@ -143,7 +136,7 @@ theorem modularCharacter_eq_one_of_isMulRightInvariant_top
       continuous_toFun := continuous_subtypeVal
       continuous_invFun := continuous_id.subtype_mk fun _ => trivial }
   rw [modularCharacter_map_continuousMulEquiv e p]
-  exact modularCharacter_eq_one_of_isMulRightInvariant (e p)
+  exact Measure.modularCharacter_eq_one_of_isMulRightInvariant Measure.haar (e p)
 
 /-- Pullback of an `IwasawaPair G₂` along a topological group isomorphism `e : G₁ ≃ₜ* G₂`. -/
 def iwasawaPairComapEquiv (e : G₁ ≃ₜ* G₂) (I : IwasawaPair G₂) : IwasawaPair G₁ where
@@ -441,7 +434,7 @@ theorem exists_iwasawaPair_integral_oppU_xi_le_of_M_eq_top (d : GGPData F) (L : 
   have hδ1 : ∀ m : ↥L.M,
       Measure.modularCharacter (⟨(m : ↥d.G), L.isLevi.le m.property⟩ : ↥L.P) = 1 := fun m => by
     rw [modularCharacter_map_continuousMulEquiv eP,
-      modularCharacter_eq_one_of_isMulRightInvariant]
+      Measure.modularCharacter_eq_one_of_isMulRightInvariant Measure.haar]
   have : Subsingleton ↥L.opp.U :=
     ⟨fun a b => Subtype.ext (by
       have ha : (a : ↥d.G) = 1 := by simpa [hUopp] using a.property

@@ -3,21 +3,25 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Main
-import GSpinGGP.Literature.NilpotentOrbits
+import GSpinGGP.Foundations.SoCentralizerRank
+import GSpinGGP.GGP.SoRegularNilpotent
 import GSpinGGP.Literature.Kottwitz1986
 import GSpinGGP.Literature.KottwitzClay
 import GSpinGGP.GGP.GammaClassFinite
 import GSpinGGP.Sanity.Witnesses
 
 /-!
-# Checks of the Jantzen, Borel–Serre and Kottwitz axioms
+# Checks of the Borel–Serre and Kottwitz axioms (and Jantzen theorems)
 
-* `jantzen_finrank_soCentMat_ge`: proved for `n = 3` (and `n = 2`, outside the axiom's range) over
-  any field (`jantzen_ge_three`, `jantzen_ge_two`), from `so(Φ)_X ≠ 0` (`soCentMat_ne_bot`).
-* `jantzen_regularNil_partition`: proved for `n = 3`, `Φ` antidiagonal, over any field of
-  characteristic `0` (`jantzen_partition_three`; `so(3)` has no nilpotent of partition `[2,1]`).
-  At `n = 4` both Jantzen axioms together return the partition `[3,1]` of an explicit regular
-  nilpotent `X₄`, which is also computed directly (`partition_four_via_axioms`, `X₄_pow`).
+* `jantzen_finrank_soCentMat_ge` (now a theorem in `Foundations/SoCentralizerRank.lean`):
+  elementary proof for `n = 3` (and `n = 2`, outside the theorem's range) over any field
+  (`jantzen_ge_three`, `jantzen_ge_two`), from `so(Φ)_X ≠ 0` (`soCentMat_ne_bot`).
+* `jantzen_regularNil_partition` (now a theorem in `GGP/SoRegularNilpotent.lean`):
+  elementary proof for `n = 3`, `Φ` antidiagonal, over any field of characteristic `0`
+  (`jantzen_partition_three`; `so(3)` has no nilpotent of partition `[2,1]`). At `n = 4`, the
+  theorems `jantzen_regularNil_partition` and `jantzen_finrank_soCentMat_ge` return the partition
+  `[3,1]` of an explicit regular nilpotent `X₄`, which is also computed directly
+  (`partition_four_via_theorems`, `X₄_pow`).
 * `finite_H1_torusBar`, `finite_H1_normalizerBar`: `H¹` of the trivial group is a point; this
   covers central `x` (`finite_H1_torusBar_central`) and `dim W = 0`, e.g. `toyData`
   (`finite_H1_dim_zero`, `finite_H1_toyData`).  The Galois stability of the groups of
@@ -28,8 +32,7 @@ import GSpinGGP.Sanity.Witnesses
 * `kottwitz_nilpotent_sq_smul`: holds for `N = 0` (`kottwitz_sq_smul_zero`) and on `toyData`,
   where every nilpotent of `𝔤_s` is `0` (`kottwitz_sq_smul_toy`).
 
-Not covered: `H¹` of a nontrivial torus, nonzero nilpotents in `kottwitz_nilpotent_sq_smul`,
-the Jantzen axioms for `n ≥ 5`.
+Not covered: `H¹` of a nontrivial torus, nonzero nilpotents in `kottwitz_nilpotent_sq_smul`.
 -/
 
 noncomputable section
@@ -76,7 +79,7 @@ theorem soCentMat_ne_bot {K : Type*} [Field K] {n : ℕ} (hn : 2 ≤ n)
     rw [hbot, Submodule.mem_bot] at hmem
     exact hX0 hmem
 
-/-- `jantzen_finrank_soCentMat_ge` for `n = 3`, any field, proved without axioms. -/
+/-- `jantzen_finrank_soCentMat_ge` for `n = 3`, any field, elementary proof. -/
 theorem jantzen_ge_three {K : Type*} [Field K]
     (Φ : Matrix (Fin 3) (Fin 3) K) (hΦ : Φ.transpose = Φ) (hdet : Φ.det ≠ 0)
     (X : Matrix (Fin 3) (Fin 3) K) (hX : X ∈ skewAdjointMatricesSubmodule Φ) :
@@ -88,7 +91,8 @@ theorem jantzen_ge_three {K : Type*} [Field K]
     exact h (Submodule.finrank_eq_zero.1 h0)
   omega
 
-/-- `n = 2` (outside the axiom's range `3 ≤ n`, but the bound `⌊n/2⌋` still holds). -/
+/-- `n = 2` (outside the range `3 ≤ n` of `jantzen_finrank_soCentMat_ge`, but `⌊n/2⌋` still
+holds). -/
 theorem jantzen_ge_two {K : Type*} [Field K]
     (Φ : Matrix (Fin 2) (Fin 2) K) (hΦ : Φ.transpose = Φ) (hdet : Φ.det ≠ 0)
     (X : Matrix (Fin 2) (Fin 2) K) (hX : X ∈ skewAdjointMatricesSubmodule Φ) :
@@ -191,7 +195,7 @@ theorem two_le_finrank_so {K : Type*} [Field K] [CharZero K] :
   rw [finrank_span_eq_card hli] at this
   simpa using this
 
-/-- `jantzen_regularNil_partition` for `n = 3`, `Φ = Φ₀`, proved without axioms (any field of
+/-- `jantzen_regularNil_partition` for `n = 3`, `Φ = Φ₀`, elementary proof (any field of
 characteristic `0`; `IsAlgClosed` not needed). -/
 theorem jantzen_partition_three {K : Type*} [Field K] [CharZero K]
     (X : Matrix (Fin 3) (Fin 3) K) (hX : X ∈ skewAdjointMatricesSubmodule (Φ₀ K))
@@ -303,10 +307,9 @@ theorem X₄_pow (K : Type*) [Field K] [CharZero K] : X₄ K ^ 2 ≠ 0 ∧ X₄ 
 theorem X₄_nil (K : Type*) [Field K] [CharZero K] : IsNilpotent (X₄ K) :=
   ⟨3, (X₄_pow K).2⟩
 
-/-- Uses BOTH Jantzen axioms (the `≥` axiom discharges `hreg`): the partition axiom at `n = 4`
-applied to `X₄` returns exactly the axiom-free `X₄_pow` (even branch, exponents `n-2`,
-`n-1`). -/
-theorem partition_four_via_axioms (K : Type*) [Field K] [IsAlgClosed K] [CharZero K] :
+/-- Uses the theorems `jantzen_regularNil_partition` and `jantzen_finrank_soCentMat_ge`: at `n = 4`
+applied to `X₄` they return exactly the direct `X₄_pow` (even branch, exponents `n-2`, `n-1`). -/
+theorem partition_four_via_theorems (K : Type*) [Field K] [IsAlgClosed K] [CharZero K] :
     X₄ K ^ (4 - 2) ≠ 0 ∧ X₄ K ^ (4 - 1) = 0 := by
   refine (jantzen_regularNil_partition (by norm_num) (Φ₄ K) (Φ₄_symm K) (Φ₄_det K) (X₄ K)
     (X₄_mem K) (X₄_nil K) fun Y hY _ => ?_).2 ⟨2, rfl⟩

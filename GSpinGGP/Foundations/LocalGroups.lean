@@ -6,6 +6,7 @@ import Mathlib
 import TauCeti.RingTheory.Adjoin.Unit
 import GSpinGGP.Foundations.Determinant
 import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
+import TauCeti.Topology.Algebra.Group.Units
 
 /-!
 # Local fields and unbundled linear groups
@@ -354,9 +355,6 @@ theorem subgroup_locallyCompactSpace_of_isClosed (G : Subgroup Aˣ) (hG : IsClos
 theorem subgroup_secondCountableTopology (G : Subgroup Aˣ) : SecondCountableTopology ↥G := by
   have : ProperSpace F := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace F
   have : SecondCountableTopology A := (toPiCLE F A).toHomeomorph.secondCountableTopology
-  have : SecondCountableTopology Aᵐᵒᵖ :=
-    (MulOpposite.opHomeomorph (M := A)).symm.secondCountableTopology
-  have : SecondCountableTopology Aˣ := Units.isEmbedding_embedProduct.secondCountableTopology
   exact Topology.IsEmbedding.subtypeVal.secondCountableTopology
 
 /-- A closed subgroup of `Aˣ` is σ-compact (locally compact and second countable). -/

@@ -64,7 +64,7 @@ As of December 2026:
   groups (see below), plus some smaller lemmas. A `sorry` is a step this project still owes.
 - Results from the literature are assumed as `axiom`s in `GSpinGGP/Literature/`, each with a
   docstring citing its source; they are where the formalization stops, and are not meant to be
-  proved here. `local_ggp` uses 35 of the 47. All of them enter through its non-archimedean case
+  proved here. `local_ggp` uses 33 of the 45. All of them enter through its non-archimedean case
   `local_ggp_of_isUltrametricDist`. The other twelve are `exists_iwasawaPair_xi_sq_integrable`
   (Waldspurger 2003, Lemme II.1.5), `exists_iwasawaPair_xi_le_sqrt_rho` (Beuzart-Plessis, Prop
   1.5.1(ii); Waldspurger 2003, Lemme II.4.4) and `exists_iwasawaPair_integral_oppU_xi_le`
@@ -112,10 +112,9 @@ As of December 2026:
   stated without proof in their sources).
   A *derived* axiom is a short, explicit combination of such statements, or a printed statement
   whose hypotheses are checked for our object in the docstring only; the docstring quotes the
-  ingredients and gives the steps. 33 of the 47 are derived (`scripts/derived-axioms.txt`).
+  ingredients and gives the steps. 32 of the 45 are derived (`scripts/derived-axioms.txt`).
   They are the three on Galois cohomology (applied to groups of `F̄`-points whose description as algebraic
   groups, and for Kottwitz's lemma as a fundamental maximal torus, is argued in the docstring);
-  `jantzen_finrank_soCentMat_ge` (four statements of Jantzen combined);
   `waldspurger2010_lemme_6_1_exists_thetaF` (Waldspurger's `θ_f` for a very cuspidal `f` on
   `so(V)`: a locally integrable quasi-character, continuous on the regular set, representing the
   orbital pairing of `f`; from Waldspurger 2010 §6.1 and Beuzart-Plessis's expansion of the kernel,
@@ -294,14 +293,20 @@ As of December 2026:
   independence of characters, and from it Hilbert 90 for the units of a central simple algebra
   (`GGP/Hilbert90Units.lean`).
 - Schur's lemma for irreducible unitary representations (Dixmier 13.1.4: the commutant is the
-  scalars) is proved (`Foundations/UnitarySchur.lean`) from Tau Ceti's spectral theorem for
-  bounded normal operators.
+  scalars) is proved (`Foundations/UnitarySchur.lean`) from Tau Ceti's Schur lemma for
+  topologically irreducible unitary representations.
 - The existence of self-dual Haar measures on finite-dimensional `p`-adic vector spaces
   (`exists_isSelfDual`, `Foundations/SelfDualExists.lean`) is proved from Tau Ceti's Fourier
   inversion for the self-dual measure of a pairing.
 - Weil's quotient-measure formula for unimodular groups (existence and uniqueness of the measure on
   `S\Γ`; `weil_quotient_radon`, `Foundations/WeilQuotient.lean`) is proved from Tau Ceti's coset
   measures.
+- The rank lower bound on centralizers in `so(V)` over an algebraically closed field of
+  characteristic zero (`jantzen_finrank_soCentMat_ge`, `Foundations/SoCentralizerRank.lean`) and
+  the Jordan partition of regular nilpotent elements (`jantzen_regularNil_partition`,
+  `GGP/SoRegularNilpotent.lean`) are proved from Tau Ceti's rank lower bound on centralizers of
+  Killing Lie algebras, its split orthogonal Cartan subalgebras, the Jacobson–Morozov theorem and
+  principal `sl₂` triples.
 
 To see exactly what the main theorem rests on:
 

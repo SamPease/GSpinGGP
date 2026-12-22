@@ -28,7 +28,7 @@ without `sorry`:
 * **(V) Degenerate cases** (`renard_torusOf_check_one` at `x = 1` on every datum
   (`T_1 = F^×`); `renard_torusOf_check_toyD` at `toyD`, `dim W = 0`, for every `x`): hypotheses
   hold (`isSS_one_W`, `toyD_isSS_W`) and the exact conclusion holds without the axiom.
-* **(V) Full `GSpin(W)` case, on every datum** (`modularCharacter_GSpin_eq_one`,
+* **(V) Full `GSpin(W)` case, on every datum** (`GGPData.modularCharacter_GSpin_eq_one`,
   `renard_torusOf_check_of_torusOf_eq_top`): `GSpin(W)` is unimodular axiom-free (from
   `d.modularCharacter_G` via the split sequence `1 → GSpin(V) → G → GSpin(W) → 1`), so whenever
   `d.torusOf x = ⊤`, `T_x(F)` is unimodular without the axiom.
@@ -44,7 +44,8 @@ without `sorry`:
   `automation_probe_split4`, `automation_probe_with_siblings`): instantiating the axiom and its
   consequences on `toyD` (`x = 1`, together with the `TxHarmonic` siblings) and on `split4Data`
   (`x = negX`); `simp_all` does not prove `False`, and does with one planted false fact (verified
-  outside the library).
+  outside the library).  These probes are weak evidence, since `IsMulRightInvariant` gives
+  `simp_all` nothing to rewrite with; the evidence for the axiom is in the (V) checks.
 
 Not covered without the axiom: a proper non-abelian centralizer `T_x ⊊ GSpin(W''_x)` with
 `T_x(F)/F^×` non-compact (such as a `U(1,1)` or `GL_n` factor when `P(x)` has eigenvalues
@@ -151,49 +152,6 @@ theorem renard_torusOf_check_toyD (x : ↥(GSpin (toyD (F := F)).QW)) :
   exact (scalarGSpin_commute (toyD (F := F)).QW c b).eq
 
 /-! ## 3. (V) Full `GSpin(W)` and the non-abelian, non-compact case `split4Data` at `negX` -/
-
-/-- `GSpin(W)(F)` is unimodular on every datum (axiom-free): `d.G` is unimodular
-(`d.modularCharacter_G`), and `1 → GSpin(V) →^{inr} G →^{fst} GSpin(W) → 1` is a split short
-exact sequence. -/
-theorem modularCharacter_GSpin_eq_one (d : GGPData F)
-    [LocallyCompactSpace ↥(GSpin d.QW)] (g : ↥(GSpin d.QW)) :
-    Measure.modularCharacter g = 1 := by
-  have : LocallyCompactSpace ↥(GSpin d.QV) :=
-    subgroup_locallyCompactSpace_of_isClosed F _ _ (isClosed_GSpin d.QV)
-  have : T2Space ↥(GSpin d.QW) := subgroup_t2Space F _ _
-  have : T2Space ↥(GSpin d.QV) := subgroup_t2Space F _ _
-  have hopen_fst : IsOpenMap (d.fst : ↥d.G → ↥(GSpin d.QW)) :=
-    d.fst.isOpenMap_of_sigmaCompact (fun w => ⟨d.pair (w, 1), d.fst_pair (w, 1)⟩) d.continuous_fst
-  have hfst_inr : ∀ v : ↥(GSpin d.QV), d.fst (d.inr v) = 1 := fun v => d.fst_pair (1, v)
-  have hsnd_inr : ∀ v : ↥(GSpin d.QV), d.snd (d.inr v) = v := fun v => d.snd_pair (1, v)
-  have hSES : TopologicalGroup.IsSES d.inr d.fst :=
-    { isClosedEmbedding := by
-        refine ⟨⟨Topology.IsInducing.of_comp d.continuous_inr d.continuous_snd ?_,
-          fun a b h => by
-            have := congrArg d.snd h
-            rwa [hsnd_inr, hsnd_inr] at this⟩, ?_⟩
-        · have heq : (d.snd : ↥d.G → ↥(GSpin d.QV)) ∘ d.inr = id := funext hsnd_inr
-          rw [heq]
-          exact Topology.IsInducing.id
-        · have hr : Set.range d.inr = (d.fst : ↥d.G → ↥(GSpin d.QW)) ⁻¹' {1} := by
-            ext k
-            simp only [Set.mem_range, Set.mem_preimage, Set.mem_singleton_iff]
-            exact ⟨by rintro ⟨v, rfl⟩; exact hfst_inr v, fun hk =>
-              ⟨d.snd k, d.G_ext (by rw [hfst_inr, hk]) (hsnd_inr _)⟩⟩
-          rw [hr]
-          exact isClosed_singleton.preimage d.continuous_fst
-      isOpenQuotientMap :=
-        ⟨fun w => ⟨d.pair (w, 1), d.fst_pair (w, 1)⟩, d.continuous_fst, hopen_fst⟩
-      mulExact := fun k => by
-        constructor
-        · intro hk; exact ⟨d.snd k, d.G_ext (by rw [hfst_inr, hk]) (hsnd_inr _)⟩
-        · rintro ⟨v, rfl⟩; exact hfst_inr v }
-  have heq := hSES.modularCharacter_eq_of_commute (b := d.pair (g, 1)) fun v => by
-    refine d.G_ext ?_ ?_
-    · rw [map_mul, map_mul, hfst_inr, d.fst_pair (g, 1), one_mul, mul_one]
-    · rw [map_mul, map_mul, hsnd_inr, d.snd_pair (g, 1), one_mul, mul_one]
-  rw [d.fst_pair (g, 1), d.modularCharacter_G] at heq
-  exact heq.symm
 
 /-- **(V) Full `GSpin(W)` case, on every datum (axiom-free)**: whenever `d.torusOf x = ⊤`,
 `T_x(F)` is topologically isomorphic to `GSpin(W)(F)`, hence unimodular without the axiom. -/

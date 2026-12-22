@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.Foundations.LocalGroups
 import GSpinGGP.Foundations.Representations
 import GSpinGGP.Foundations.GSpin
+import GSpinGGP.Foundations.ModularCharacter
 import GSpinGGP.Foundations.WeilQuotient
 import GSpinGGP.HarmonicAnalysis.QuotientUnimodular
 import GSpinGGP.Foundations.CosetSpaceTranslate
@@ -69,30 +70,6 @@ set_option linter.unusedSectionVars false
 namespace GSpinGGP
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
-
-/-! ## 0. Topological instances on `G(F)`
-
-`GGP/Triple.lean` and `Literature/HarishChandra.lean` declare the same instances; this file sits
-in the same layer as those and cannot import them, so it redeclares them under
-its own namespace (both are `Prop`-valued, so the copies do not conflict). -/
-
-namespace TraceFormulaBasic
-
-/-- `G(F)` is Hausdorff (LocalGroups `subgroup_t2Space`). -/
-instance t2Space_G (d : GGPData F) : T2Space ↥d.G :=
-  subgroup_t2Space F d.ambient d.G
-
-/-- `G(F)` is locally compact (`d.G` is closed in `(C(W) × C(V))ˣ`, `GGPData.isClosed_G`). -/
-instance locallyCompactSpace_G (d : GGPData F) : LocallyCompactSpace ↥d.G :=
-  subgroup_locallyCompactSpace_of_isClosed F d.ambient d.G d.isClosed_G
-
-/-- `G(F)` is second countable (`subgroup_secondCountableTopology`). Hence also σ-compact
-(`sigmaCompactSpace_of_locallyCompact_secondCountable`), and so are its closed subgroups and
-quotients. -/
-instance secondCountableTopology_G (d : GGPData F) : SecondCountableTopology ↥d.G :=
-  subgroup_secondCountableTopology F d.ambient d.G
-
-end TraceFormulaBasic
 
 /-! ### Closedness of the split centre -/
 
@@ -1257,52 +1234,6 @@ theorem exists_isCompact_zpow_of_isNilpotent {K A : Type*} [NontriviallyNormedFi
     refine ⟨_, Or.inl (by simpa using hpos u hu k), ?_⟩
     simp
 
-/-- **Right translation by an element of a compact subgroup preserves Haar measure** (the modular
-character is trivial on compact subgroups).  Proof: `map (· * g) μ = c • μ`, and with `U` a compact
-neighbourhood of `1`, the set `E = U·K` satisfies `E g⁻¹ = E` and `0 < μ E < ∞`, so `c = 1`. -/
-theorem map_mul_right_haar_of_mem_compact {Q : Type*} [Group Q] [TopologicalSpace Q]
-    [IsTopologicalGroup Q] [LocallyCompactSpace Q] [T2Space Q] [SecondCountableTopology Q]
-    [MeasurableSpace Q] [BorelSpace Q] (Kc : Subgroup Q) (hK : IsCompact (Kc : Set Q)) {g : Q}
-    (hg : g ∈ Kc) : Measure.map (· * g) (Measure.haar : Measure Q) = Measure.haar := by
-  set μ : Measure Q := Measure.haar
-  have hfac := Measure.isMulLeftInvariant_eq_smul (Measure.map (· * g) μ) μ
-  obtain ⟨U, hUc, hU1⟩ := exists_compact_mem_nhds (1 : Q)
-  set E : Set Q := U * (Kc : Set Q)
-  have hEc : IsCompact E := hUc.mul hK
-  have hpre : (· * g) ⁻¹' E = E := by
-    ext x
-    simp only [Set.mem_preimage]
-    constructor
-    · rintro ⟨u, hu, k, hk, he⟩
-      refine ⟨u, hu, k * g⁻¹, Kc.mul_mem hk (Kc.inv_mem hg), ?_⟩
-      dsimp only at he ⊢
-      rw [← mul_assoc, he, mul_inv_cancel_right]
-    · rintro ⟨u, hu, k, hk, rfl⟩
-      exact ⟨u, hu, k * g, Kc.mul_mem hk hg, (mul_assoc _ _ _).symm⟩
-  have hpos : μ E ≠ 0 := (Measure.measure_pos_of_mem_nhds μ (Filter.mem_of_superset hU1
-    (Set.subset_mul_left U Kc.one_mem))).ne'
-  have hfin : μ E ≠ ⊤ := hEc.measure_lt_top.ne
-  have h1 : Measure.map (· * g) μ E = μ E := by
-    rw [Measure.map_apply (measurable_mul_const g) hEc.isClosed.measurableSet, hpre]
-  have hc : Measure.haarScalarFactor (Measure.map (· * g) μ) μ = 1 := by
-    rw [hfac, smul_apply, ENNReal.smul_def, smul_eq_mul] at h1
-    have h2 : ((Measure.haarScalarFactor (Measure.map (· * g) μ) μ : NNReal) : ENNReal) * μ E =
-        1 * μ E := by rw [one_mul]; exact h1
-    exact_mod_cast (ENNReal.mul_left_inj hpos hfin).mp h2
-  rw [hfac, hc, one_smul]
-
-/-- Variant of `map_mul_right_haar_of_mem_compact`: if all powers `q^k`, `k ∈ ℤ`, lie in a compact
-set, right translation by `q` preserves Haar measure (the closure of `⟨q⟩` is a compact subgroup). -/
-theorem map_mul_right_haar_of_zpow_mem_compact {Q : Type*} [Group Q] [TopologicalSpace Q]
-    [IsTopologicalGroup Q] [LocallyCompactSpace Q] [T2Space Q] [SecondCountableTopology Q]
-    [MeasurableSpace Q] [BorelSpace Q] {q : Q} {C : Set Q} (hC : IsCompact C)
-    (hq : ∀ k : ℤ, q ^ k ∈ C) : Measure.map (· * q) (Measure.haar : Measure Q) = Measure.haar := by
-  refine map_mul_right_haar_of_mem_compact (Subgroup.zpowers q).topologicalClosure
-    (hC.of_isClosed_subset isClosed_closure (closure_minimal ?_ hC.isClosed))
-    (Subgroup.le_topologicalClosure _ (Subgroup.mem_zpowers q))
-  rintro _ ⟨k, rfl⟩
-  exact hq k
-
 /-- Right translations preserving a measure are closed under products. -/
 theorem map_mul_right_mul_eq {Q : Type*} [Group Q] [MeasurableSpace Q] [MeasurableMul Q]
     {μ : Measure Q} {a b : Q} (ha : Measure.map (· * a) μ = μ) (hb : Measure.map (· * b) μ = μ) :
@@ -1324,6 +1255,25 @@ theorem map_mul_right_haar_eq_self_of_modularCharacter_eq_one {q : Q}
     Measure.map (· * q) (Measure.haar : Measure Q) = Measure.haar := by
   rw [Measure.map_right_mul_eq_modularCharacterFun_smul, show Measure.modularCharacterFun q = 1 from hq,
     one_smul]
+
+/-- The modular character of a locally compact Hausdorff group is trivial at `q` when all powers
+`q^k`, `k ∈ ℤ`, lie in a compact set (the closure of `⟨q⟩` is then a compact subgroup). -/
+theorem modularCharacter_eq_one_of_zpow_mem_compact {Q : Type*} [Group Q]
+    [TopologicalSpace Q] [IsTopologicalGroup Q] [LocallyCompactSpace Q] [T2Space Q] {q : Q}
+    {C : Set Q} (hC : IsCompact C) (hq : ∀ k : ℤ, q ^ k ∈ C) :
+    Measure.modularCharacter q = 1 :=
+  TauCeti.modularCharacter_eq_one_of_mem_of_isCompact
+    (K := (Subgroup.zpowers q).topologicalClosure)
+    (hC.of_isClosed_subset isClosed_closure
+      (closure_minimal (by rintro _ ⟨k, rfl⟩; exact hq k) hC.isClosed))
+    (Subgroup.le_topologicalClosure _ (Subgroup.mem_zpowers q))
+
+/-- If all powers `q^k`, `k ∈ ℤ`, lie in a compact set, right translation by `q` preserves Haar
+measure (`modularCharacter_eq_one_of_zpow_mem_compact`). -/
+theorem map_mul_right_haar_of_zpow_mem_compact {q : Q} {C : Set Q} (hC : IsCompact C)
+    (hq : ∀ k : ℤ, q ^ k ∈ C) : Measure.map (· * q) (Measure.haar : Measure Q) = Measure.haar :=
+  map_mul_right_haar_eq_self_of_modularCharacter_eq_one
+    (modularCharacter_eq_one_of_zpow_mem_compact hC hq)
 
 /-- On a second countable group whose Haar measure is right invariant, every Haar measure is. -/
 theorem isMulRightInvariant_of_haar {G : Type*} [Group G] [TopologicalSpace G]
@@ -1615,7 +1565,7 @@ theorem map_mul_mk_haar_HmodAGH_of_zpow {h : ↥d.H} {C : Set ↥d.H} (hC : IsCo
 the Haar measure of `H(F)/A_{G,H}(F)`.  The powers of `n` stay in a compact set
 (`exists_isCompact_zpow_of_isNilpotent`: `n − 1` is nilpotent and `F` is non-archimedean), so the
 closure of the cyclic group they generate in `H/A_{G,H}` is a compact subgroup
-(`map_mul_right_haar_of_mem_compact`). -/
+(`map_mul_right_haar_of_zpow_mem_compact`). -/
 theorem map_mul_inr_haar_HmodAGH {n : GSpin d.QV} (hn : n ∈ d.N) :
     Measure.map (· * (QuotientGroup.mk ⟨d.inr n, d.inr_mem_H hn⟩ : d.HmodAGH)) Measure.haar =
       Measure.haar := by
@@ -1861,7 +1811,7 @@ theorem conjιGV_conjιGV {w : d.V} (hw : d.QV w ≠ 0) (g : d.G) :
 /-- `Δ(c, c') = 1` for scalars `c`, `c'` (they are central in `G`). -/
 theorem modularCharacter_pair_scalarGSpin (c c' : Fˣ) :
     Measure.modularCharacter (d.pair (scalarGSpin d.QW c, scalarGSpin d.QV c')) = 1 :=
-  modularCharacter_eq_one_of_central _ fun y => d.G_ext
+  TauCeti.modularCharacter_eq_one_of_mem_center <| Subgroup.mem_center_iff.2 fun y => d.G_ext
     (by rw [map_mul, map_mul, fst_pair]
         exact Subgroup.mem_center_iff.mp (scalarGSpin_mem_center d.QW c) _)
     (by rw [map_mul, map_mul, snd_pair]
@@ -1936,6 +1886,49 @@ instance isMulRightInvariant_haar_twist_G (τ : InnerTwist d.QW) :
   (d.twist τ).isMulRightInvariant_haar_G
 
 end LeviInvolution
+
+/-- `GSpin(W)(F)` is unimodular: `d.G` is unimodular
+(`d.modularCharacter_G`), and `1 → GSpin(V) →^{inr} G →^{fst} GSpin(W) → 1` is a split short
+exact sequence. -/
+theorem modularCharacter_GSpin_eq_one (d : GGPData F)
+    [LocallyCompactSpace ↥(GSpin d.QW)] (g : ↥(GSpin d.QW)) :
+    Measure.modularCharacter g = 1 := by
+  have : LocallyCompactSpace ↥(GSpin d.QV) :=
+    subgroup_locallyCompactSpace_of_isClosed F _ _ (isClosed_GSpin d.QV)
+  have : T2Space ↥(GSpin d.QW) := subgroup_t2Space F _ _
+  have : T2Space ↥(GSpin d.QV) := subgroup_t2Space F _ _
+  have hopen_fst : IsOpenMap (d.fst : ↥d.G → ↥(GSpin d.QW)) :=
+    d.fst.isOpenMap_of_sigmaCompact (fun w => ⟨d.pair (w, 1), d.fst_pair (w, 1)⟩) d.continuous_fst
+  have hfst_inr : ∀ v : ↥(GSpin d.QV), d.fst (d.inr v) = 1 := fun v => d.fst_pair (1, v)
+  have hsnd_inr : ∀ v : ↥(GSpin d.QV), d.snd (d.inr v) = v := fun v => d.snd_pair (1, v)
+  have hSES : TopologicalGroup.IsSES d.inr d.fst :=
+    { isClosedEmbedding := by
+        refine ⟨⟨Topology.IsInducing.of_comp d.continuous_inr d.continuous_snd ?_,
+          fun a b h => by
+            have := congrArg d.snd h
+            rwa [hsnd_inr, hsnd_inr] at this⟩, ?_⟩
+        · have heq : (d.snd : ↥d.G → ↥(GSpin d.QV)) ∘ d.inr = id := funext hsnd_inr
+          rw [heq]
+          exact Topology.IsInducing.id
+        · have hr : Set.range d.inr = (d.fst : ↥d.G → ↥(GSpin d.QW)) ⁻¹' {1} := by
+            ext k
+            simp only [Set.mem_range, Set.mem_preimage, Set.mem_singleton_iff]
+            exact ⟨by rintro ⟨v, rfl⟩; exact hfst_inr v, fun hk =>
+              ⟨d.snd k, d.G_ext (by rw [hfst_inr, hk]) (hsnd_inr _)⟩⟩
+          rw [hr]
+          exact isClosed_singleton.preimage d.continuous_fst
+      isOpenQuotientMap :=
+        ⟨fun w => ⟨d.pair (w, 1), d.fst_pair (w, 1)⟩, d.continuous_fst, hopen_fst⟩
+      mulExact := fun k => by
+        constructor
+        · intro hk; exact ⟨d.snd k, d.G_ext (by rw [hfst_inr, hk]) (hsnd_inr _)⟩
+        · rintro ⟨v, rfl⟩; exact hfst_inr v }
+  have heq := hSES.modularCharacter_eq_of_commute (b := d.pair (g, 1)) fun v => by
+    refine d.G_ext ?_ ?_
+    · rw [map_mul, map_mul, hfst_inr, d.fst_pair (g, 1), one_mul, mul_one]
+    · rw [map_mul, map_mul, hsnd_inr, d.snd_pair (g, 1), one_mul, mul_one]
+  rw [d.fst_pair (g, 1), d.modularCharacter_G] at heq
+  exact heq.symm
 
 /-- **Unimodularity of `H(F)/A_{G,H}(F)`, the Levi half**: right translation by (the image of) `(a, a)`, `a ∈ GSpin(W)`, preserves
 the Haar measure of `H(F)/A_{G,H}(F)`.  The thesis argues through `Δ_H(a) = Δ_{GSpin(W)}(a) ·

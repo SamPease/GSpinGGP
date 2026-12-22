@@ -134,10 +134,10 @@ theorem conj_mem_lieH {h : ↥d.G} (hh : h ∈ d.H) {X : d.ambient} (hX : X ∈ 
   conj_mem_of_eventually_expA F (𝔥 := d.lieH.toSubmodule) d.eventually_expA_mem_H_of_mem_lieH
     d.eventually_mem_lieH_of_expA_mem ⟨h, hh, rfl⟩ hX
 
-/-- **`η_s^H(y) ≠ 0` where `η_s^G(y) ≠ 0`**, for `y ∈ H(F)` commuting with `s`: `𝔥 ⊆ 𝔤` is
+/-- **`η_s^H(y) ≠ 0` where `η_s^G(y) ≠ 0`**, for `y ∈ H(F)`: `𝔥 ⊆ 𝔤` is
 `Ad y`-stable (`descentJac_ne_zero_of_le`).  The binder `[IsUltrametricDist F]` comes from
 `conj_mem_lieH`. -/
-theorem descentJac_lieH_ne_zero {s y : ↥d.G} (hy : y ∈ d.H) (_hys : y * s = s * y)
+theorem descentJac_lieH_ne_zero {s y : ↥d.G} (hy : y ∈ d.H)
     (hη : descentJac d.lie (s : d.ambientˣ) (y : d.ambientˣ) ≠ 0) :
     descentJac d.lieH (s : d.ambientˣ) (y : d.ambientˣ) ≠ 0 :=
   descentJac_ne_zero_of_le d.lieH_le_lie (fun _ hX => d.conj_mem_lieH hy hX) hη
@@ -160,7 +160,7 @@ theorem eventually_mem_conjSat_inter_H {s : ↥d.G} {Ω : Set ↥d.G}
   eventually_conj_mem_of_descentJac_ne_zero d.eventually_expA_mem_H_of_mem_lieH
     d.eventually_mem_lieH_of_expA_mem (fun _ hk _ hX => d.conj_mem_lieH hk hX) hΩ.commute
     hΩ.isOpen hy₀
-    (d.descentJac_lieH_ne_zero hy₀.2 (hΩ.commute y₀ hy₀.1) (hΩ.descentJac_ne_zero y₀ hy₀.1))
+    (d.descentJac_lieH_ne_zero hy₀.2 (hΩ.descentJac_ne_zero y₀ hy₀.1))
 
 end Open
 

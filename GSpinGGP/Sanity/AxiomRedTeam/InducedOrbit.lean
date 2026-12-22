@@ -35,9 +35,9 @@ except the last two is proved without the axiom.
   `y = (1, t_c)`, `c ≠ 1`, `𝔲_y = 0` and both conjuncts hold at the zero orbit
   (`check_gl2Data_noncentral_ss`).
 * **Vacuity matches the source.** If `W` is not quasi-split, there is no regular nilpotent orbit of
-  `𝔤` at `y = 1` (`check_non_quasiSplit_nilReg_empty`, from `jantzen_finrank_soCentMat_ge` and
-  `jantzen_regularNil_partition`): the axiom then says nothing, as in Waldspurger ("la question
-  est vide").
+  `𝔤` at `y = 1` (`check_non_quasiSplit_nilReg_empty`, from the theorems
+  `jantzen_regularNil_partition` and `jantzen_finrank_soCentMat_ge`): the axiom then says nothing,
+  as in Waldspurger ("la question est vide").
 * **(C) consumers.** `orbitChoice_isInducedFrom_iff_of_conj'` and `..._swap'`
   (`TraceFormula/OrbitChoiceLeviInduced.lean`) apply the axiom to discharge the hypotheses `hE`,
   `hU` of `orbitChoice_isInducedFrom_iff_of_conj` and its twin: the axiom's form fits them with
@@ -569,8 +569,7 @@ theorem gl2_flagLeviLie_diag {Y : CliffordAlgebra (𝔾).QV}
     · subst hij; simp [lam]
     · have hne : (𝔾).stdWt j ≠ (𝔾).stdWt (Sum.inr i) :=
         fun h => hij (GGPData.gl2_stdWt_injective h)
-      have hij' : Sum.inr i ≠ j := Ne.symm hij
-      simp [hne, hij, hij']
+      simp [hne, hij]
   -- Transfer from `stdBasis (Sum.inr i)` to `𝐟 i` (a nonzero scalar multiple)
   have hscale : ∀ k : Fin 3, ∃ u : F, u ≠ 0 ∧ 𝐟 k = u • (𝔾).stdBasis (Sum.inr k) := fun k => by
     rw [GGPData.gl2Basis_eq]
