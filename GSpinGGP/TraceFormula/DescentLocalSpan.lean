@@ -8,7 +8,7 @@ import GSpinGGP.TraceFormula.MeasTorusConj
 import GSpinGGP.TraceFormula.TorusSliceExp
 import GSpinGGP.TraceFormula.MGeomDescent
 import GSpinGGP.TraceFormula.RegularSetAG
-import GSpinGGP.TraceFormula.InvariantSets
+import GSpinGGP.TraceFormula.GoodNhdClopen
 import GSpinGGP.TraceFormula.LieTorusScale
 import GSpinGGP.Foundations.EvaluationSpan
 import GSpinGGP.Foundations.ExpLocal
@@ -31,11 +31,6 @@ coordinates (`exists_eval_basis_of_mem_span`) gives `exists_local_finite_span_fi
 (Thesis Prop 12.1.1(i), proof of (12.1.6); Beuzart-Plessis, Astérisque 418, proof of Prop 11.2.1,
 (11.2.10).)
 
-* `exists_nhds_isRegularSS_lieCentralizer_of_mul_expA`: for `g` semisimple and `Y ∈ 𝔤_g` small,
-  `g e^Y` regular in `G` forces `Y` regular in `𝔤_g`.
-* `exists_isInvariantClopen_forall_eq_AG_mul_conj_mul_expA`: an invariant clopen neighbourhood of a
-  semisimple `g` made of the `a · k (g e^Y) k⁻¹`, `a ∈ A_G(F)`, `Y ∈ 𝔤_g` small
-  (`waldspurger_goodNbhd`, `isInvariantClopen_AG_mul`).
 * `exists_open_nhds_torusQuot_expA`: near `q₀ ∈ S(F)/A(F)`, every `out q` is
   `out q₀ · t · c` with `t = e^Y ∈ S(F)`, `Y ∈ 𝔰 = Lie(S)` small and `c ∈ F^×`.
 * `diagLie_mem_lieOrthFixAmb`: such `diag Y` lie in the second summand `𝔪₂` at `ι(h') diag b₀`.
@@ -55,67 +50,7 @@ attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativ
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 
-/-! ## 1. Regularity near a semisimple point -/
-
-/-- **Regularity of `g e^Y` in `G` gives regularity of `Y` in `𝔤_g`**, for `g` semisimple and
-`Y ∈ 𝔤_g` near `0`: `e^Y = g⁻¹ (g e^Y)` is a product of commuting semisimple elements, hence
-semisimple, so `Y` is (`exists_nhds_isSS_of_isSS_expA`); and `(𝔤_g)_Y ⊆ 𝔤_{g e^Y}` is abelian. -/
-theorem exists_nhds_isRegularSS_lieCentralizer_of_mul_expA (d : GGPData F) (g : ↥d.G)
-    (hss : IsSS F ((g : d.ambientˣ) : d.ambient)) :
-    ∃ ω₀ ∈ 𝓝 (0 : d.ambient), ∀ Y ∈ ω₀,
-      Y ∈ lieCentralizer d.lie ((g : d.ambientˣ) : d.ambient) →
-      ∀ g' : ↥d.G, ((g' : d.ambientˣ) : d.ambient) = ((g : d.ambientˣ) : d.ambient) * expA F Y →
-        g' ∈ regularSet d.G d.lie →
-        IsRegularSS (lieCentralizer d.lie ((g : d.ambientˣ) : d.ambient)) Y := by
-  obtain ⟨ω₀, hω₀, hss₀⟩ := exists_nhds_isSS_of_isSS_expA F (A := d.ambient)
-  refine ⟨ω₀, hω₀, fun Y hYω hYc g' hg' hreg => ?_⟩
-  obtain ⟨-, hgY⟩ := mem_lieCentralizer.mp hYc
-  have hgeY : Commute ((g : d.ambientˣ) : d.ambient) (expA F Y) :=
-    commute_expA_of_commute hgY
-  -- `e^Y = g⁻¹ · g'` is semisimple
-  have heY : IsSS F (expA F Y) := by
-    have hc : Commute (((g : d.ambientˣ)⁻¹ : d.ambientˣ) : d.ambient)
-        (((g : d.ambientˣ) : d.ambient) * expA F Y) :=
-      ((Commute.refl _).mul_right hgeY).units_inv_left
-    have := isSS_mul_of_commute hc (isSS_coe_inv hss) (hg' ▸ hreg.1)
-    rwa [← mul_assoc, Units.inv_mul, one_mul] at this
-  refine ⟨hss₀ Y hYω heY, ?_⟩
-  -- `(𝔤_g)_Y ⊆ 𝔤_{g'}`, which is abelian
-  have hsub : ∀ Z ∈ lieCentralizer (lieCentralizer d.lie ((g : d.ambientˣ) : d.ambient)) Y,
-      Z ∈ lieCentralizer d.lie ((g' : d.ambientˣ) : d.ambient) := by
-    intro Z hZ
-    obtain ⟨hZg, hZY⟩ := mem_lieCentralizer.mp hZ
-    obtain ⟨hZl, hgZ⟩ := mem_lieCentralizer.mp hZg
-    have hcz : Commute Z (expA F Y) := commute_expA_of_commute (Commute.symm hZY)
-    refine mem_lieCentralizer.mpr ⟨hZl, ?_⟩
-    rw [hg', mul_assoc, ← hcz.eq, ← mul_assoc, hgZ, mul_assoc]
-  refine ⟨fun a b => Subtype.ext ?_⟩
-  have := congrArg Subtype.val
-    (hreg.2.trivial (⟨a, hsub a a.property⟩ : ↥(lieCentralizer d.lie _)) ⟨b, hsub b b.property⟩)
-  exact this
-
-/-! ## 2. Invariant clopen neighbourhoods of a semisimple point -/
-
-/-- **An invariant clopen neighbourhood of a semisimple `x` made of the `a · k (x e^Y) k⁻¹`**,
-`a ∈ A_G(F)`, `k ∈ G(F)`, `Y ∈ ω₀ ∩ 𝔤_x` (`waldspurger_goodNbhd`: its `G`-domain `Ω ∋ x` is
-compact modulo conjugation, so `A_G(F) · Ω` is an invariant clopen set,
-`isInvariantClopen_AG_mul`). -/
-theorem exists_isInvariantClopen_forall_eq_AG_mul_conj_mul_expA (d : GGPData F) (x : ↥d.G)
-    (hx : IsSS F ((x : d.ambientˣ) : d.ambient)) {ω₀ : Set d.ambient}
-    (hω₀ : ω₀ ∈ 𝓝 (0 : d.ambient)) :
-    ∃ Ω : Set ↥d.G, IsInvariantClopen d Ω ∧ x ∈ Ω ∧ ∀ r ∈ Ω, ∃ a : ↥d.G, a ∈ d.AG ∧
-      ∃ k z : ↥d.G, z * x = x * z ∧ r = a * (k * (x * z) * k⁻¹) ∧
-        ∃ Y ∈ ω₀, Y ∈ lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient) ∧
-          ((z : d.ambientˣ) : d.ambient) = expA F Y := by
-  obtain ⟨Ω, hΩo, hΩc, hΩinv, ⟨K, hK, hKsub⟩, hxΩ, hdec⟩ :=
-    exists_isOpen_isClosed_forall_eq_conj_mul_expA d x hx hω₀
-  refine ⟨(d.AG : Set ↥d.G) * Ω, d.isInvariantClopen_AG_mul hΩo hΩc hΩinv hK hKsub,
-    ⟨1, d.AG.one_mem, x, hxΩ, one_mul x⟩, fun r hr => ?_⟩
-  obtain ⟨a, ha, w, hw, rfl⟩ := hr
-  obtain ⟨k, z, hzx, rfl, Y, hY, hYx, hz⟩ := hdec w hw
-  exact ⟨a, ha, k, z, hzx, rfl, Y, hY, hYx, hz⟩
-
-/-! ## 3. A chart of `S(F)/A(F)` near a point -/
+/-! ## 1. A chart of `S(F)/A(F)` near a point -/
 
 /-- **A chart of `S(F)/A(F)` near `q₀`**, for a `Γ`-torus `S`: for `ω₂ ∈ 𝓝 0` there is an open
 `V ∋ q₀` such that for `q ∈ V`, `out q = out q₀ · t · c` with `c ∈ F^×`, `t ∈ S(F)`, `t = e^Y` and
@@ -211,7 +146,7 @@ theorem exists_open_nhds_torusQuot_expA (d : GGPData F) {x : ↥(GSpin d.QW)}
   rw [ha', ← hc]
   group
 
-/-! ## 4. The second summand at `ι(h') diag b₀` -/
+/-! ## 2. The second summand at `ι(h') diag b₀` -/
 
 variable (d : GGPData F) {x : ↥(GSpin d.QW)} (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
 
@@ -250,7 +185,7 @@ theorem diagLie_mem_lieOrthFixAmb (h' : ↥(d').G) {S : Subgroup ↥(GSpin d.QW)
     rintro _ ⟨b, rfl⟩
     exact (hYΦ b).symm.eq
 
-/-! ## 5. The finite decomposition near `(h', b₀)` -/
+/-! ## 3. The finite decomposition near `(h', b₀)` -/
 
 /-- **One value of a descended function near `(h', b₀)`**: with `g₀ = ι(h') diag b₀`,
 `g' = a · k (h' z) k⁻¹` (`a ∈ A_{G'_x}(F)`, `z = e^{Y'}`, `Y' ∈ 𝔤'_{h'}`) and `b = b₀ t c`

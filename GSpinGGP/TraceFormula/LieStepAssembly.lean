@@ -93,23 +93,8 @@ theorem exists_nhds_isLieQuasiCharacter_liftLie :
   · by_cases hXω : X ∈ ω
     · exact hexp ω Ω₀ hω (hsmall.mono _ Set.inter_subset_left) ψ θ hθ X hXω hXss
     · -- `θ_ω = 0` near `X`
-      refine ⟨0, by simp, ?_⟩
-      obtain ⟨t, ht, htω⟩ := isOpen_induced_iff.mp hω.isClosed.isOpen_compl
-      have hXt : ((X : ↥d.lieZero) : d.ambient) ∈ t := by
-        have : X ∈ Subtype.val ⁻¹' t := by rw [htω]; exact hXω
-        exact this
-      have hcont : Continuous fun Y : d.ambient => ((X : ↥d.lieZero) : d.ambient) + Y :=
-        continuous_const.add continuous_id
-      refine ⟨_, hcont.continuousAt.preimage_mem_nhds (by rw [add_zero]; exact ht.mem_nhds hXt),
-        fun Y hY _ _ Z hZ => ?_⟩
-      have hZω : Z ∉ ω := by
-        have : Z ∈ Subtype.val ⁻¹' t := by
-          change (Z : d.ambient) ∈ t
-          rw [hZ]; exact hY
-        rw [htω] at this
-        exact this
-      rw [d.liftLie_of_notMem θ hZω]
-      simp
+      exact ⟨0, hasGermExpansionLie_zero_of_notMem_isClosed hω.isClosed
+        (fun Z hZ => d.liftLie_of_notMem θ hZ) hXω⟩
 
 /-- **Thesis (12.1.12)–(12.1.13)** (BP (11.2.16)–(11.2.17), p. 244), in the form of the hypothesis
 `hsmall` of `exists_tendsto_mGeomLieS_of_eqOn_zero_nhds`.  Assume the limit of `m_{geom,s}` exists

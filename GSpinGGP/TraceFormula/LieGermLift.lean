@@ -63,7 +63,7 @@ theorem exists_nhds_forall_hasGermExpansionLie_liftLie :
   classical
   let _ := isTopologicalRing_of_moduleTopology F d.ambient
   obtain ⟨Uc, hUc, hcomm⟩ := exists_nhds_commute_expA_conj_iff F (A := d.ambient)
-  obtain ⟨Ua, hUa, hadd⟩ := expA_add_of_commute F (A := d.ambient)
+  obtain ⟨Ua, hUa, haddc⟩ := exists_nhds_eventually_expA_conj_add F (A := d.ambient)
   obtain ⟨Us, hUs, hssexp⟩ := exists_nhds_isSS_expA F (A := d.ambient)
   refine ⟨Uc ∩ Ua ∩ Us, inter_mem (inter_mem hUc hUa) hUs,
     fun ω Ω₀ hω hsmall ψ θ hθ X hXω hXss => ?_⟩
@@ -126,22 +126,12 @@ theorem exists_nhds_forall_hasGermExpansionLie_liftLie :
   -- neighbourhoods of `0` for `Y`
   have hN1 : {Y : d.ambient | ∀ h : Xa + Y ∈ d.lieZero, (⟨Xa + Y, h⟩ : ↥d.lieZero) ∈ ω} ∈
       𝓝 (0 : d.ambient) := by
-    obtain ⟨t, ht, htω⟩ := isOpen_induced_iff.mp hω.isOpen
-    have hXt : Xa ∈ t := by
-      have : X ∈ Subtype.val ⁻¹' t := by rw [htω]; exact hXω
-      exact this
-    have hcont : Continuous fun Y : d.ambient => Xa + Y := continuous_const.add continuous_id
-    have h1 : (fun Y : d.ambient => Xa + Y) ⁻¹' t ∈ 𝓝 (0 : d.ambient) :=
-      hcont.continuousAt.preimage_mem_nhds (by rw [add_zero]; exact ht.mem_nhds hXt)
-    filter_upwards [h1] with Y hY h
-    have : (⟨Xa + Y, h⟩ : ↥d.lieZero) ∈ Subtype.val ⁻¹' t := hY
-    rwa [htω] at this
-  have hN3 : {Y : d.ambient | ((u⁻¹ : d.ambientˣ) : d.ambient) * Y * (u : d.ambient) ∈ Ua} ∈
-      𝓝 (0 : d.ambient) := by
-    have hcont : Continuous fun Y : d.ambient =>
-        ((u⁻¹ : d.ambientˣ) : d.ambient) * Y * (u : d.ambient) :=
-      (continuous_const.mul continuous_id).mul continuous_const
-    exact hcont.continuousAt.preimage_mem_nhds (by simpa using hUa)
+    filter_upwards [eventually_add_mem_of_isOpen hω.isOpen hXω] with Y hY h using hY _ rfl
+  -- `e^{X + Y} = e^X e^Y` for `Y` near `0` commuting with `X`
+  have hN3 : ∀ᶠ Y in 𝓝 (0 : d.ambient), Commute Xa Y →
+      expA F (Xa + Y) = expA F Xa * expA F Y := by
+    rw [hXu]
+    exact haddc u X₁ hX₁.1.2
   refine ⟨_, inter_mem (inter_mem hN1 hN3) hωy,
     fun Y ⟨⟨hYω, hYu⟩, hYy⟩ hY hYreg Z hZ => ?_⟩
   obtain ⟨-, hYX⟩ := mem_lieCentralizer.mp hY
@@ -161,20 +151,7 @@ theorem exists_nhds_forall_hasGermExpansionLie_liftLie :
     have h := hYω hXY
     have hZeq : Z = ⟨Xa + Y, hXY⟩ := Subtype.ext hZ
     rwa [hZeq]
-  have hexpXY : expA F (Xa + Y) = expA F Xa * expA F Y := by
-    set Y' := ((u⁻¹ : d.ambientˣ) : d.ambient) * Y * (u : d.ambient)
-    have hY' : Y = (u : d.ambient) * Y' * ((u⁻¹ : d.ambientˣ) : d.ambient) := by
-      simp [Y', mul_assoc]
-    have hcY : Commute X₁ Y' := by
-      have h := hYX'.symm
-      rw [hXu, hY'] at h
-      rw [commute_units_conj_iff] at h
-      simpa [mul_assoc] using h
-    have hs : Xa + Y = (u : d.ambient) * (X₁ + Y') * ((u⁻¹ : d.ambientˣ) : d.ambient) := by
-      rw [hXu, hY', mul_add, add_mul]
-    rw [hs, expA_units_conj, hadd X₁ hX₁.1.2 Y' hYu hcY, hXu, expA_units_conj, hY',
-      expA_units_conj]
-    simp [mul_assoc]
+  have hexpXY : expA F (Xa + Y) = expA F Xa * expA F Y := hYu hYX'.symm
   set g : ↥d.G := ((eh ⟨Z, hZω⟩ : ↥Ω₀) : ↥d.G)
   have hg : ((g : d.ambientˣ) : d.ambient) = expA F (Z : d.ambient) := heh ⟨Z, hZω⟩
   have hgy : ((g : d.ambientˣ) : d.ambient) = ((y : d.ambientˣ) : d.ambient) * expA F Y := by

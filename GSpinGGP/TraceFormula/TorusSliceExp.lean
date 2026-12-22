@@ -40,21 +40,6 @@ namespace GSpinGGP
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 
-/-- `a` commutes with `u b u⁻¹` iff `u⁻¹ a u` commutes with `b`. -/
-theorem commute_units_conj_iff {M : Type*} [Monoid M] (u : Mˣ) (a b : M) :
-    Commute a ((u : M) * b * ((u⁻¹ : Mˣ) : M)) ↔ Commute (((u⁻¹ : Mˣ) : M) * a * u) b := by
-  constructor
-  · intro h
-    have e := congrArg (fun z => ((u⁻¹ : Mˣ) : M) * z * u) h.eq
-    simp only [mul_assoc, Units.inv_mul, mul_one, Units.inv_mul_cancel_left] at e
-    change _ = _
-    simpa only [mul_assoc] using e
-  · intro h
-    have e := congrArg (fun z => (u : M) * z * ((u⁻¹ : Mˣ) : M)) h.eq
-    simp only [mul_assoc, Units.mul_inv, mul_one, Units.mul_inv_cancel_left] at e
-    change _ = _
-    simpa only [mul_assoc] using e
-
 section Algebra
 
 variable (F) {A : Type*} [Ring A] [Algebra F A] [Module.Finite F A]
