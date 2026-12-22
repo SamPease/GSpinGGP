@@ -71,8 +71,6 @@ theorem conjιGSpin_eq_self_of_specP_eq {K : Type*} [Field K] [Invertible (2 : K
 
 namespace GGPData
 
-attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativeAlgebra
-
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 variable {d : GGPData F} {x : ↥(GSpin d.QW)}
 
@@ -298,10 +296,9 @@ theorem isMulRightInvariant_haar_HxbSub_of_torus
     (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
     (hT : ∀ t, Measure.modularCharacter (d.torusToHxb x t) = 1) :
     (Measure.haar : Measure ↥(d.HxbSub x)).IsMulRightInvariant :=
-  ⟨fun q => by
+  Measure.isMulRightInvariant_haar_of_modularCharacter_eq_one fun q => by
     obtain ⟨h, rfl⟩ := toHxb_surjective q
-    exact map_mul_right_haar_eq_self_of_modularCharacter_eq_one
-      (modularCharacter_toHxb_eq_one hss hT h)⟩
+    exact modularCharacter_toHxb_eq_one hss hT h
 
 /-- **`H̄_x̄(F)` is unimodular** for `x` semisimple with `T_x(F)/A_{G,H}(F)` compact (axiom-free:
 the image of `diag(T_x(F))` in `H̄_x̄(F)` is then compact, `modularCharacter_torusToHxb`). -/
@@ -329,6 +326,7 @@ def fixHToHx (d : GGPData F) {x : ↥(GSpin d.QW)}
   map_one' := Subtype.ext (Subtype.ext (map_one _))
   map_mul' _ _ := Subtype.ext (Subtype.ext (map_mul _ _ _))
 
+/-- `ι(H'_x(F))` and `diag(T_x(F))` commute in `H_x(F)` (`commute_fixEmbed_pair_incl`). -/
 theorem commute_fixHToHx_torusToHx (d : GGPData F) {x : ↥(GSpin d.QW)}
     (hxn : IsNondeg (d.QW.comp (fixedSub x).subtype))
     (h' : ↥(d.restrictFix x hxn).H) (t : ↥(d.torusOf x)) :
@@ -472,17 +470,6 @@ theorem isMulRightInvariant_haar_HxbSub_of_torusOf
       (Measure.haar : Measure ↥(d.torusOf x)) t
 
 /-! ### Unconditional unimodularity for every semisimple `x` -/
-
-/-- **`Δ_{H̄_x̄}(diag t) = 1` for every semisimple `x` and `t ∈ T_x(F)`** (via
-`renard_isMulRightInvariant_haar_torusOf` and `modularCharacter_torusToHxb_eq`). -/
-theorem modularCharacter_torusToHxb_of_isSS
-    (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
-    (t : ↥(d.torusOf x)) :
-    Measure.modularCharacter (d.torusToHxb x t) = 1 := by
-  have := renard_isMulRightInvariant_haar_torusOf d x hss
-  rw [modularCharacter_torusToHxb_eq hss t]
-  exact Measure.modularCharacter_eq_one_of_isMulRightInvariant
-    (Measure.haar : Measure ↥(d.torusOf x)) t
 
 /-- **`H̄_x̄(F)` is unimodular** for every semisimple `x`
 (via `isMulRightInvariant_haar_HxbSub_of_torusOf` and `renard_isMulRightInvariant_haar_torusOf`). -/
