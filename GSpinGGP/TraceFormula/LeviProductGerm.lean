@@ -28,8 +28,9 @@ weight-zero spaces, `ι : G̃(F) → M(F)` the embedding given by an algebra map
 * `IsLeviMap.hasGermExpansion_levi_prod`: if `θ(c · ι g) = θ_C(c) θ̃(g)` on regular elements, the
   products of the coefficients of `θ_C` at `1` and of `θ̃` at `t` expand `θ` at `ι t`;
 * `IsLeviMap.germ_levi_prod`: `c_{θ, O₁ + ι O₂}(ι t) = c_{θ_C, O₁}(1) c_{θ̃, O₂}(t)`;
-* `IsLeviMap.characterOn_levi_eq_mul`: the character of an irreducible unitary `σ` of `M(F)`
-  containing `σ̃` along `ι` is such a product.
+
+The character of an irreducible unitary `σ` of `M(F)` containing `σ̃` along `ι` is such a product:
+`IsLeviMap.characterOn_levi_eq_mul` (`TraceFormula/LeviCharacterProduct.lean`).
 
 Sources: Beuzart-Plessis, Astérisque 418, §4.1, §4.5, §4.7; Waldspurger, *Une formule
 intégrale reliée à la conjecture locale de Gross-Prasad, 2e partie*, arXiv 0904.0314, §7.2; Thesis
@@ -334,25 +335,31 @@ theorem _root_.GSpinGGP.GGPData.FlagLeviDatum.eventually_expA_mem_glPart :
   rw [hm]
   exact (commute_expA_of_commute (F := F) (show Commute a X from hXw a ha)).eq
 
-/-- `e^X ∈ C` with `X` near `0` forces `X ∈ 𝔠`. -/
-theorem _root_.GSpinGGP.GGPData.FlagLeviDatum.eventually_mem_glLie_of_expA_mem :
-    ∀ᶠ X in 𝓝 (0 : d.ambient), ∀ c ∈ L.glPart, (c : d.ambient) = expA F X → X ∈ L.glLie := by
+/-- `e^X ∈ M(F)` with `X` near `0` forces `X ∈ 𝔩` (`M(F)` is a centralizer in `G(F)`:
+`exists_grpCentralizer_eq_lieCentralizer_eq` at `1`). -/
+theorem _root_.GSpinGGP.GGPData.FlagLeviDatum.eventually_mem_lie_of_expA_mem_Mamb :
+    ∀ᶠ X in 𝓝 (0 : d.ambient), ∀ m ∈ L.Mamb, (m : d.ambient) = expA F X → X ∈ L.lie := by
   obtain ⟨U, hU, hcU⟩ := exists_nhds_commute_of_commute_expA F (A := d.ambient)
   obtain ⟨s, -, hGs, hs⟩ := L.exists_grpCentralizer_eq_lieCentralizer_eq 1 (isSS_one F)
   replace hGs : L.Mamb = grpCentralizer d.G s := (grpCentralizer_one _).symm.trans hGs
   replace hs : L.lie = lieCentralizer d.lie ((s : d.ambientˣ) : d.ambient) :=
     (lieCentralizer_one _).symm.trans hs
-  filter_upwards [eventually_mem_lie_of_expA_mem d, hU] with X hX hXU c hc hcX
+  filter_upwards [eventually_mem_lie_of_expA_mem d, hU] with X hX hXU m hm hmX
+  rw [hs]
+  refine mem_lieCentralizer.mpr ⟨hX ⟨m, L.Mamb_le hm⟩ hmX, (hcU X hXU _ ?_).eq⟩
+  rw [hGs] at hm
+  rw [← hmX]
+  exact (congrArg Units.val (Subgroup.mem_centralizer_singleton_iff.mp
+    (Subgroup.mem_inf.mp hm).2)).symm
+
+/-- `e^X ∈ C` with `X` near `0` forces `X ∈ 𝔠`. -/
+theorem _root_.GSpinGGP.GGPData.FlagLeviDatum.eventually_mem_glLie_of_expA_mem :
+    ∀ᶠ X in 𝓝 (0 : d.ambient), ∀ c ∈ L.glPart, (c : d.ambient) = expA F X → X ∈ L.glLie := by
+  obtain ⟨U, hU, hcU⟩ := exists_nhds_commute_of_commute_expA F (A := d.ambient)
+  filter_upwards [L.eventually_mem_lie_of_expA_mem_Mamb, hU] with X hX hXU c hc hcX
   obtain ⟨hcM, hcw⟩ := L.mem_glPart.mp hc
-  refine L.mem_glLie.mpr ⟨?_, fun a ha => ?_⟩
-  · rw [hs]
-    refine mem_lieCentralizer.mpr ⟨hX ⟨c, L.Mamb_le hcM⟩ hcX, (hcU X hXU _ ?_).eq⟩
-    rw [hGs] at hcM
-    rw [← hcX]
-    exact (congrArg Units.val (Subgroup.mem_centralizer_singleton_iff.mp
-      (Subgroup.mem_inf.mp hcM).2)).symm
-  · refine (hcU X hXU a ?_).eq
-    rw [← hcX]; exact hcw a ha
+  refine L.mem_glLie.mpr ⟨hX c hcM hcX, fun a ha => (hcU X hXU a ?_).eq⟩
+  rw [← hcX]; exact hcw a ha
 
 /-- Orbit measures on `(C, 𝔠)` are unique. -/
 theorem _root_.GSpinGGP.GGPData.FlagLeviDatum.isOrbitMeasure_unique_glLie (ψ : NontrivialAddChar F)
@@ -826,27 +833,6 @@ theorem germ_levi_prod (hΦ : L.IsLeviMap Φ) (ψ : NontrivialAddChar F) (t : �
         mul_zero]
   · rw [germ, ite_eq_right fun h => h₁ (hiff.mp h).1, germ.eq_def L.glPart, ite_eq_right h₁,
       zero_mul]
-
-/-- **The character of an irreducible unitary representation of `M(F)` containing `σ̃` along `ι` is
-a product**: `θ_σ(c · ι g) = θ_{ρ_C}(c) θ_{σ̃}(g)` on regular elements, for an
-irreducible admissible representation `ρ_C` of the `GL`-part `C` (the factor `σ^{GL}` of Thesis
-§9.3), whenever the character of `ρ_C` is given by a function continuous on the regular set.
-
-Proof: `σ^∞` pulled back to `C × G̃(F)` along `(c, g) ↦ c · ι g` is irreducible admissible, hence
-`ρ_C ⊠ ρ̃` (`flath_tensor_decomposition`), with `ρ̃ ≅ σ̃^∞` by projecting the embedding of `σ̃` to
-the second factor; at a regular element both characters are the traces of `e_K ρ(x)` for small `K`,
-which are multiplicative. -/
-theorem characterOn_levi_eq_mul (hΦ : L.IsLeviMap Φ) (σ : UnitaryRep ↥L.Mamb)
-    (σ' : UnitaryRep ↥d'.G) (hσ : σ.IsIrreducible) (hσ' : σ'.IsIrreducible)
-    (T : σ'.H →ₗᵢ[ℂ] σ.H) (hT : ∀ g v, T (σ'.ρ g v) = σ.ρ (hΦ.grpHom g) (T v)) :
-    ∃ (VC : Type) (_ : AddCommGroup VC) (_ : Module ℂ VC) (ρC : Representation ℂ ↥L.glPart VC),
-      ρC.IsIrreducible ∧ ρC.IsAdmissible ∧
-      ((∃ θC, ρC.IsCharacterOf θC ∧ ContinuousOn θC (regularSet L.glPart L.glLie)) →
-        ∀ c ∈ regularSet L.glPart L.glLie, ∀ g ∈ regularSet d'.G d'.lie,
-          characterOn σ (regularSet L.Mamb L.lie)
-              (Subgroup.inclusion L.glPart_le c * hΦ.grpHom g) =
-            ρC.characterOn (regularSet L.glPart L.glLie) c * charG d' σ' g) := by
-  sorry
 
 end IsLeviMap
 end GSpinGGP.GGPData.FlagLeviDatum
