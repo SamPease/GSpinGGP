@@ -103,8 +103,8 @@ theorem isLieQuasiCharacter_indicator_zero (h1 : (1 : ↥d.G) ∉ regularSet d.G
     · exact ⟨0, hasGermExpansionLie_zero_of_notMem_isClosed isClosed_singleton
         (fun Y hY => Set.indicator_of_notMem hY _) h0⟩
 
-/-- **`f = 0` lifts `θ' = 1_{{0}}`** at `x = 1` when `1` is not regular: the value clause of the
-axiom is only about regular `x e^X`, so it does not see `θ'(0) = 1`. -/
+/-- **`f = 0` lifts `θ' = 1_{{0}}`** at `x = 1` when `1` is not regular: the value
+clause is only about regular `x e^X`, so it does not see `θ'(0) = 1`. -/
 theorem isLiftOn_zero_indicator_zero (h1 : (1 : ↥d.G) ∉ regularSet d.G d.lie)
     (ω : Set d.ambient) :
     IsLiftOn d 1 ω 0 (({0} : Set _).indicator fun _ => (1 : ℂ)) := by

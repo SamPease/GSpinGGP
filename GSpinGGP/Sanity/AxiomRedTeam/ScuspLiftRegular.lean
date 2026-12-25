@@ -18,8 +18,8 @@ its whole statement is proved without it when `x` is regular, for every datum, s
 proper parabolic subgroups and with `θ' ≠ 0`.
 
 * `waldspurger2010_lift_ell_of_regular`: the statement of the axiom at a regular `x`, for every `y`
-  and every quasi-character `θ'`.  It uses the axiom `waldspurger_goodNbhd` for `(ω, Ω)`, and no
-  axiom on `θ_f`.  The function `f` is the average over a compact open subgroup in the proof of
+  and every quasi-character `θ'`.  It uses the axiom `waldspurger_goodNbhd` for `(ω, Ω)`, and none
+  on `θ_f`.  The function `f` is the average over a compact open subgroup in the proof of
   Waldspurger's Lemme 6.2, written out for a torus `G_x`.
 * `exists_lift_one_of_regular`: an instance with `θ'(0) = 1`: a strongly cuspidal `f` with
   `θ_f(x) = 1`.
