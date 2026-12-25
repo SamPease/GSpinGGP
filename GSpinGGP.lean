@@ -375,6 +375,7 @@ import GSpinGGP.GGP.LeviExp
 import GSpinGGP.GGP.LeviNondeg
 import GSpinGGP.GGP.LeviGammaConj
 import GSpinGGP.GGP.LeviGammaClasses
+import GSpinGGP.GGP.LeviClassFinite
 import GSpinGGP.GGP.ParabolicLie
 import GSpinGGP.GGP.TorusEmbed
 import GSpinGGP.GGP.FixDescent
