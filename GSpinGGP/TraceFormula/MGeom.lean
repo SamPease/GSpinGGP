@@ -8,6 +8,7 @@ import GSpinGGP.TraceFormula.TorusDescent
 import GSpinGGP.GGP.Germs
 import GSpinGGP.GGP.GammaClassFinite
 import GSpinGGP.TraceFormula.GermBoundTorus
+import GSpinGGP.Foundations.GermRegularCongr
 
 /-!
 # `m_geom` on quasi-characters: Thesis Prop 12.1.1
@@ -75,37 +76,23 @@ theorem isSS_diag_of_isGammaElt {t : ↥(GSpin d.QW)} (ht : d.IsGammaElt t) :
   isSS_diag_of_isSS d ht.1
 
 /-- A local expansion of `θ` at a semisimple `x` is one of every `θ'` agreeing with `θ` on
-`G_reg(F)`: the expansion is only evaluated at `x e^X` with `X ∈ 𝔤_x` small and regular, which is
-regular in `G` (`exists_nhds_mul_expA_mem_regularSet`). -/
+`G_reg(F)` (corollary of `hasGermExpansion_congr_nhds_regularSet`). -/
 theorem hasGermExpansion_congr_regularSet {θ θ' : ↥d.G → ℂ}
     (heq : Set.EqOn θ θ' (regularSet d.G d.lie)) {x : ↥d.G}
     (hx : IsSS F ((x : d.ambientˣ) : d.ambient))
     {c : NilOrbit (grpCentralizer d.G x) (lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient)) → ℂ}
     (h : HasGermExpansion d.G d.lie d.bilin ψ θ x c) :
-    HasGermExpansion d.G d.lie d.bilin ψ θ' x c := by
-  obtain ⟨hfin, ω, hω, hexp⟩ := h
-  obtain ⟨ω', hω', hreg⟩ := exists_nhds_mul_expA_mem_regularSet d x hx
-  refine ⟨hfin, ω ∩ ω', inter_mem hω hω', fun X hX hXc hXr y hy => ?_⟩
-  rw [← heq (hreg X hX.2 hXc hXr y hy)]
-  exact hexp X hX.1 hXc hXr y hy
+    HasGermExpansion d.G d.lie d.bilin ψ θ' x c :=
+  (hasGermExpansion_congr_nhds_regularSet hx (.of_forall fun _ hy => heq hy)).1 h
 
 /-- **Germs only see `G_reg(F)`** (Thesis §4.1.1, §4.2): at a semisimple `x`, `c_{θ,O}(x)` depends
-only on `θ|_{G_reg(F)}`.  On `Nil_reg(𝔤_x)` both germs are the coefficient of a common local
-expansion (uniqueness, `germ_eq_of_hasGermExpansion`); off it both vanish. -/
+only on `θ|_{G_reg(F)}` (corollary of `germ_congr_nhds_regularSet`, without uniqueness of
+germs). -/
 theorem germ_congr_regularSet {θ θ' : ↥d.G → ℂ} (heq : Set.EqOn θ θ' (regularSet d.G d.lie))
     {x : ↥d.G} (hx : IsSS F ((x : d.ambientˣ) : d.ambient))
     (O : NilOrbit (grpCentralizer d.G x) (lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient))) :
-    germ d.G d.lie d.bilin ψ θ x O = germ d.G d.lie d.bilin ψ θ' x O := by
-  by_cases hO : O ∈ NilReg (grpCentralizer d.G x)
-      (lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient))
-  · by_cases h : ∃ c, HasGermExpansion d.G d.lie d.bilin ψ θ x c
-    · obtain ⟨c, hc⟩ := h
-      rw [germ_eq_of_hasGermExpansion d ψ hx hc hO,
-        germ_eq_of_hasGermExpansion d ψ hx (hasGermExpansion_congr_regularSet ψ d heq hx hc) hO]
-    · have h' : ¬ ∃ c, HasGermExpansion d.G d.lie d.bilin ψ θ' x c := fun ⟨c, hc⟩ =>
-        h ⟨c, hasGermExpansion_congr_regularSet ψ d heq.symm hx hc⟩
-      simp only [germ, hO, h, h', ↓reduceIte, ↓reduceDIte]
-  · rw [germ_of_not_mem hO, germ_of_not_mem hO]
+    germ d.G d.lie d.bilin ψ θ x O = germ d.G d.lie d.bilin ψ θ' x O :=
+  germ_congr_nhds_regularSet hx (.of_forall fun _ hy => heq hy) O
 
 /-- The integrand of `m_{geom,s}` only sees `θ|_{G_reg(F)}`. -/
 theorem gammaIntegrand_congr_regularSet {θ θ' : ↥d.G → ℂ}
@@ -609,9 +596,9 @@ theorem mGeomS_smul (c : ℂ) {θ : ↥d.G → ℂ} (hθ : θ ∈ QCfin d) {s : 
   exact mGeomS_smul_of_isQuasiCharacter ψ d c (isQuasiCharacter_of_mem_QCfin d hθ ψ) s
 
 /-- **`m_geom` depends only on the values on `G_reg(F)`** (Thesis §6.5: `c_{θ,O}(x)` is defined
-by the local expansion of `θ` on regular elements near `x`; `exists_nhds_mul_expA_mem_regularSet`
+by the local expansion of `θ` on regular elements near `x`; `hasGermExpansion_congr_nhds_regularSet`
 makes the two germ predicates for `θ` and `θ'` coincide at every semisimple `x`).
-Status: proved; uses only `germ_unique`. -/
+Status: proved, without `germ_unique`. -/
 theorem mGeom_congr_regularSet {θ θ' : ↥d.G → ℂ} (h : Set.EqOn θ θ' (regularSet d.G d.lie)) :
     mGeom ψ d θ = mGeom ψ d θ' := by
   rw [mGeom, mGeom, mGeomS_congr_regularSet ψ d h]

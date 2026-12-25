@@ -8,6 +8,7 @@ import GSpinGGP.GGP.LeviGLPart
 import GSpinGGP.GGP.LeviLie
 import GSpinGGP.GGP.Germs
 import GSpinGGP.GGP.Steinberg
+import GSpinGGP.TraceFormula.LeviCharacterProduct
 import GSpinGGP.TraceFormula.RegularSetAG
 
 /-!
@@ -66,7 +67,7 @@ namespace GSpinGGP
 
 namespace GGPData
 
-variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
+variable {F : Type} [NontriviallyNormedField F] [LocalField F] [IsUltrametricDist F]
 
 namespace FlagLeviDatum
 
@@ -93,30 +94,7 @@ theorem finite_relConjClasses_of_isSS {x : ↥d.G}
   set MV := flagLevi (Q := d.QV) L.bV L.wtV
   -- Step 2: Embed `X^M(x)` injectively into the product of the two factor class sets.
   let toProd : ↥L.Mamb ≃* ↥MW × ↥MV :=
-    { toFun := fun m =>
-        (⟨d.fst ⟨m.val, L.Mamb_le m.property⟩, by
-            obtain ⟨g, hg, hgm⟩ := m.property
-            have heq : (⟨m.val, L.Mamb_le m.property⟩ : ↥d.G) = g := Subtype.ext hgm.symm
-            rw [heq]; exact hg.1⟩,
-         ⟨d.snd ⟨m.val, L.Mamb_le m.property⟩, by
-            obtain ⟨g, hg, hgm⟩ := m.property
-            have heq : (⟨m.val, L.Mamb_le m.property⟩ : ↥d.G) = g := Subtype.ext hgm.symm
-            rw [heq]; exact hg.2⟩)
-      invFun := fun p =>
-        ⟨(d.pair (p.1.val, p.2.val) : d.ambientˣ),
-          ⟨d.pair (p.1.val, p.2.val), ⟨p.1.property, p.2.property⟩, rfl⟩⟩
-      left_inv := fun m => Subtype.ext (Units.ext (Prod.ext rfl rfl))
-      right_inv := fun p => Prod.ext (Subtype.ext (Subtype.ext (Units.ext rfl)))
-        (Subtype.ext (Subtype.ext (Units.ext rfl)))
-      map_mul' := fun m₁ m₂ => Prod.ext
-        (Subtype.ext (by
-          change d.fst (⟨m₁.val, L.Mamb_le m₁.property⟩ * ⟨m₂.val, L.Mamb_le m₂.property⟩) =
-            d.fst ⟨m₁.val, L.Mamb_le m₁.property⟩ * d.fst ⟨m₂.val, L.Mamb_le m₂.property⟩
-          rw [map_mul]))
-        (Subtype.ext (by
-          change d.snd (⟨m₁.val, L.Mamb_le m₁.property⟩ * ⟨m₂.val, L.Mamb_le m₂.property⟩) =
-            d.snd ⟨m₁.val, L.Mamb_le m₁.property⟩ * d.snd ⟨m₂.val, L.Mamb_le m₂.property⟩
-          rw [map_mul])) }
+    (L.equivMamb.symm.trans (d.flagLeviGEquivProd L.bW L.wtW L.bV L.wtV).symm).toMulEquiv
   let Φ : ConjClasses ↥L.Mamb → ConjClasses ↥MW × ConjClasses ↥MV :=
     fun c => (ConjClasses.map ((MonoidHom.fst ↥MW ↥MV).comp toProd.toMonoidHom) c,
               ConjClasses.map ((MonoidHom.snd ↥MW ↥MV).comp toProd.toMonoidHom) c)
@@ -135,14 +113,16 @@ theorem finite_relConjClasses_of_isSS {x : ↥d.G}
     exact Prod.ext hkW hkV
   refine Set.Finite.of_finite_image ((hfinW.prod hfinV).subset ?_) hΦ_inj.injOn
   rintro _ ⟨c, ⟨m, rfl, g, hg, hgm⟩, rfl⟩
-  have hgm' : (⟨g, hg⟩ : ↥d.G) * x * (⟨g, hg⟩ : ↥d.G)⁻¹ = ⟨m.val, L.Mamb_le m.property⟩ :=
-    Subtype.ext hgm
+  have hmG : ((L.equivMamb.symm m : ↥L.M) : ↥d.G) = ⟨m.val, L.Mamb_le m.property⟩ :=
+    Subtype.ext (congrArg (Subtype.val : ↥L.Mamb → d.ambientˣ) (L.equivMamb.apply_symm_apply m))
+  have hgm' : (⟨g, hg⟩ : ↥d.G) * x * (⟨g, hg⟩ : ↥d.G)⁻¹ = ((L.equivMamb.symm m : ↥L.M) : ↥d.G) :=
+    (Subtype.ext hgm).trans hmG.symm
   refine ⟨⟨(toProd m).1, rfl, d.fst ⟨g, hg⟩, trivial, ?_⟩,
           ⟨(toProd m).2, rfl, d.snd ⟨g, hg⟩, trivial, ?_⟩⟩
-  · have := congrArg d.fst hgm'
-    simpa [map_mul, map_inv, toProd] using this
-  · have := congrArg d.snd hgm'
-    simpa [map_mul, map_inv, toProd] using this
+  · change d.fst ⟨g, hg⟩ * d.fst x * (d.fst ⟨g, hg⟩)⁻¹ = d.fst ((L.equivMamb.symm m : ↥L.M) : ↥d.G)
+    simpa [map_mul, map_inv] using congrArg d.fst hgm'
+  · change d.snd ⟨g, hg⟩ * d.snd x * (d.snd ⟨g, hg⟩)⁻¹ = d.snd ((L.equivMamb.symm m : ↥L.M) : ↥d.G)
+    simpa [map_mul, map_inv] using congrArg d.snd hgm'
 
 /-- **`X^M(x)` is finite for every regular semisimple `x ∈ G_reg(F)`** (implicit in the sums of
 Beuzart-Plessis, §3.4 (3.4.2), p. 70, and Waldspurger, §2.3 (1), p. 14; proved here). -/
@@ -234,38 +214,28 @@ private theorem not_mem_ellRegSet_of_mem_flagLevi_factor
     rw [Set.mem_singleton_iff.1 hz]
     exact hcent (u ^ 2) hcomm2
   -- Step 4: `g ↦ b.coord i₀ (P(π g) (b i₀))` descends to `G / A_G` and is unbounded on `Z_G(m)`
-  intro hmell
-  set φ₀ : ↥d.G → F := fun y => b.coord i₀ (specP Q (π y) (b i₀)) with hφ₀
-  have hφ₀c : Continuous φ₀ :=
-    (IsModuleTopology.continuous_of_linearMap (b.coord i₀)).comp (continuous_specP_apply hπ (b i₀))
-  have hφ₀AG : ∀ y₁ y₂ : ↥d.G, y₁⁻¹ * y₂ ∈ d.AG → φ₀ y₁ = φ₀ y₂ := fun y₁ y₂ h => by
-    have hy₂ : y₂ = y₁ * (y₁⁻¹ * y₂) := by group
-    simp only [hφ₀]
-    rw [hy₂, map_mul, map_mul, hAG_specP _ h, mul_one]
-  let φ : ↥d.G ⧸ d.AG → F := fun q =>
-    Quotient.liftOn' q φ₀ fun y₁ y₂ h => hφ₀AG y₁ y₂ (QuotientGroup.leftRel_apply.mp h)
-  have hφc : Continuous φ := hφ₀c.quotient_liftOn' _
-  obtain ⟨C, hC⟩ := hmell.2.exists_bound_of_continuousOn hφc.continuousOn
+  refine not_mem_ellRegSet_of_unbounded_centralizer d
+    (fun y => b.coord i₀ (specP Q (π y) (b i₀)))
+    ((IsModuleTopology.continuous_of_linearMap (b.coord i₀)).comp
+      (continuous_specP_apply hπ (b i₀)))
+    (fun y a ha => by rw [map_mul, map_mul, hAG_specP a ha, mul_one])
+    fun C => ?_
   have hspec_pow : ∀ k : ℕ, specP Q (u ^ k) (b i₀) = (τ ^ wt i₀) ^ k • b i₀ := fun k => by
     induction k with
     | zero => simp
     | succ k ih =>
       rw [pow_succ', specP_mul_apply, ih, map_smul, hu i₀, smul_smul, pow_succ]
-  have hval : ∀ n : ℕ, φ (QuotientGroup.mk (ιG ((u ^ 2) ^ n))) = (τ ^ wt i₀) ^ (2 * n) :=
-    fun n => by
-    change b.coord i₀ (specP Q (π (ιG ((u ^ 2) ^ n))) (b i₀)) = _
-    rw [hπι, ← pow_mul, hspec_pow (2 * n), map_smul, Module.Basis.coord_apply, b.repr_self,
-      Finsupp.single_eq_same, smul_eq_mul, mul_one]
   have hnorm_gt : 1 < ‖τ ^ wt i₀‖ ^ 2 := by
     have hnat : wt i₀ = (wt i₀).toNat := (Int.toNat_of_nonneg (by omega)).symm
     have hgt1 : 1 < ‖τ ^ wt i₀‖ := by
       rw [hnat, zpow_natCast, norm_pow]
       exact one_lt_pow₀ hτ (by omega)
     exact one_lt_pow₀ hgt1 (by decide)
-  have htend := Filter.tendsto_atTop.1 (tendsto_pow_atTop_atTop_of_one_lt hnorm_gt) (C + 1)
-  obtain ⟨n, hn⟩ := htend.exists
-  have hle := hC _ ⟨ιG ((u ^ 2) ^ n), hmem_cent n, rfl⟩
-  rw [hval n, norm_pow, pow_mul] at hle
+  obtain ⟨n, hn⟩ :=
+    (Filter.tendsto_atTop.1 (tendsto_pow_atTop_atTop_of_one_lt hnorm_gt) (C + 1)).exists
+  refine ⟨ιG ((u ^ 2) ^ n), hmem_cent n, ?_⟩
+  rw [hπι, ← pow_mul, hspec_pow (2 * n), map_smul, Module.Basis.coord_apply, b.repr_self,
+    Finsupp.single_eq_same, smul_eq_mul, mul_one, norm_pow, pow_mul]
   linarith
 
 /-- **No elliptic regular element is conjugate into a proper flag Levi subgroup** (van Dijk 1972,
@@ -417,6 +387,7 @@ theorem indFun_eq_zero_of_mem_ellRegSet (L : d.FlagLeviDatum)
   d.indFun_eq_zero_of_relConjClasses_eq_empty L θM
     (L.relConjClasses_eq_empty_of_mem_ellRegSet hprop hx)
 
+omit [IsUltrametricDist F] in
 private theorem flagLevi_and_lie_eq_top_of_len_eq_zero {U : Type*} [AddCommGroup U] [Module F U]
     {Q : QuadraticForm F U} {Fl : IsotropicFlag Q} {ι : Type*} [Fintype ι]
     {b : Basis ι F U} {wt : ι → ℤ} (hs : IsFlagSplitting Fl b wt) (hlen : Fl.len = 0) :

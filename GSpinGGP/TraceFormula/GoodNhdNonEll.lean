@@ -267,37 +267,24 @@ theorem not_mem_ellRegSet_of_hypGSpin_mem_centralizer {U : Type*} [AddCommGroup 
     {f f' : U} (hf : Q f = 0) (hf' : Q f' = 0) (hp : QuadraticMap.polar Q f f' = 1) {g : ↥d.G}
     (hg : ∀ t : Fˣ, ι (hypGSpin hf hf' hp t) ∈ Subgroup.centralizer ({g} : Set ↥d.G)) :
     g ∉ d.ellRegSet := by
-  intro hgell
-  have hK := hgell.2
-  set φ₀ : ↥d.G → F := fun y => QuadraticMap.polar Q f' (specP Q (π y) f) with hφ₀
-  have hφ₀c : Continuous φ₀ :=
-    (IsModuleTopology.continuous_of_linearMap (QuadraticMap.polarBilin Q f')).comp
-      (continuous_specP_apply hπ f)
-  have hφ₀AG : ∀ y₁ y₂ : ↥d.G, y₁⁻¹ * y₂ ∈ d.AG → φ₀ y₁ = φ₀ y₂ := fun y₁ y₂ h => by
-    have : y₂ = y₁ * (y₁⁻¹ * y₂) := by group
-    simp only [hφ₀]
-    rw [this, map_mul, map_mul, hAG _ h, mul_one]
-  let φ : ↥d.G ⧸ d.AG → F := fun q =>
-    Quotient.liftOn' q φ₀ fun y₁ y₂ h => hφ₀AG y₁ y₂ (QuotientGroup.leftRel_apply.mp h)
-  have hφc : Continuous φ := hφ₀c.quotient_liftOn' _
-  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn hφc.continuousOn
-  obtain ⟨r, hr⟩ := NormedField.exists_lt_norm F C
-  have hr0 : r ≠ 0 := by
-    rintro rfl
-    have h1 := hC _ ⟨1, Subgroup.one_mem _, rfl⟩
-    rw [norm_zero] at hr
-    linarith [norm_nonneg (φ (QuotientGroup.mk (1 : ↥d.G)))]
+  refine not_mem_ellRegSet_of_unbounded_centralizer d
+    (fun y => QuadraticMap.polar Q f' (specP Q (π y) f))
+    ((IsModuleTopology.continuous_of_linearMap (QuadraticMap.polarBilin Q f')).comp
+      (continuous_specP_apply hπ f))
+    (fun y a ha => by rw [map_mul, map_mul, hAG a ha, mul_one])
+    fun C => ?_
+  obtain ⟨r, hr⟩ := NormedField.exists_lt_norm F (max C 0)
+  have hr0 : r ≠ 0 := norm_pos_iff.1 (lt_of_le_of_lt (le_max_right C 0) hr)
   set t : Fˣ := (Units.mk0 r hr0)⁻¹
-  have hmem := hC _ ⟨_, hg t, rfl⟩
-  have hval : φ (QuotientGroup.mk (ι (hypGSpin hf hf' hp t))) = r := by
-    change φ₀ _ = r
-    have hp' : QuadraticMap.polar Q f' f = 1 := by rw [QuadraticMap.polar_comm]; exact hp
-    simp only [hφ₀, hπι, specP_hypGSpin, QuadraticMap.polar_self, hf, smul_zero, hp', one_smul]
-    simp only [zero_smul, smul_zero, add_zero]
+  refine ⟨ι (hypGSpin hf hf' hp t), hg t, ?_⟩
+  have hp' : QuadraticMap.polar Q f' f = 1 := by rw [QuadraticMap.polar_comm]; exact hp
+  have hval : QuadraticMap.polar Q f' (specP Q (π (ι (hypGSpin hf hf' hp t))) f) = r := by
+    simp only [hπι, specP_hypGSpin, QuadraticMap.polar_self, hf, smul_zero, hp', one_smul,
+      zero_smul, add_zero]
     rw [QuadraticMap.polar_add_right, QuadraticMap.polar_smul_right, hp']
     simp [t]
-  rw [hval] at hmem
-  linarith
+  rw [hval]
+  exact lt_of_le_of_lt (le_max_left C 0) hr
 
 /-- **A hyperbolic plane of eigenvectors obstructs ellipticity** (generic form, for one factor
 `π : G(F) → GSpin(U)` of `G`).  Let `s` be semisimple, `U₀ ≤ U` a plane with hyperbolic pair

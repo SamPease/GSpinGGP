@@ -7,6 +7,7 @@ import GSpinGGP.TraceFormula.SpinorNorm
 import GSpinGGP.TraceFormula.ThetaFRepresents
 import GSpinGGP.TraceFormula.RegularSetAG
 import GSpinGGP.GGP.Germs
+import GSpinGGP.Foundations.GermRegularCongr
 import GSpinGGP.Foundations.WeilQuotient
 
 /-!
@@ -182,19 +183,11 @@ theorem exists_nhds_mul_expA_mem_regularSet (x : ↥d.G) (hx : IsSS F ((x : d.am
   exact h X hX hXc hXr
 
 /-- **A quasi-character only depends on its values on `G_reg(F)`** (as asserted in the docstring of
-`IsQuasiCharacter`, Thesis §4.1.1): conjugation invariance is only required at regular points, and
-the local expansions only evaluate at `x·exp(X)` with `X` regular in `𝔤_x` and small, which is
-regular (`exists_nhds_mul_expA_mem_regularSet`). -/
+`IsQuasiCharacter`, Thesis §4.1.1): corollary of `isQuasiCharacter_congr_regularSet_iff`. -/
 theorem isQuasiCharacter_congr_regularSet (ψ : NontrivialAddChar F) {θ θ' : ↥d.G → ℂ}
     (h : IsQuasiCharacter d.G d.lie d.bilin ψ θ) (heq : Set.EqOn θ θ' (regularSet d.G d.lie)) :
-    IsQuasiCharacter d.G d.lie d.bilin ψ θ' := by
-  refine ⟨fun g y hy => ?_, fun x hx => ?_⟩
-  · rw [← heq (conj_mem_regularSet d g y hy), ← heq hy, h.1 g y hy]
-  · obtain ⟨c, hfin, ω, hω, hexp⟩ := h.2 x hx
-    obtain ⟨ω', hω', hreg⟩ := exists_nhds_mul_expA_mem_regularSet d x hx
-    refine ⟨c, hfin, ω ∩ ω', inter_mem hω hω', fun X hX hXc hXr y hy => ?_⟩
-    rw [← heq (hreg X hX.2 hXc hXr y hy)]
-    exact hexp X hX.1 hXc hXr y hy
+    IsQuasiCharacter d.G d.lie d.bilin ψ θ' :=
+  (isQuasiCharacter_congr_regularSet_iff (conj_mem_regularSet d) heq).1 h
 
 /-! ### Projection to `χ`-equivariant functions -/
 
