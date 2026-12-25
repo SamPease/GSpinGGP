@@ -82,6 +82,7 @@ theorem descentJac_conj (𝔤 : LieSubalgebra F A) {x g : Aˣ}
     (hgi : ∀ X ∈ 𝔤.toSubmodule, conjAd F g⁻¹ X ∈ 𝔤.toSubmodule)
     (hgx : Commute (g : A) x) (y : Aˣ) :
     descentJac 𝔤 x (g * y * g⁻¹) = descentJac 𝔤 x y := by
+  -- Step 1: conjugation identities and equivalence of the two `dite` side conditions
   have hconj : ∀ (u v : Aˣ) (X : A), conjAd F (u * v) X = conjAd F u (conjAd F v X) :=
     fun u v X => by
       simp only [conjAd_apply, mul_inv_rev, Units.val_mul, mul_assoc]
@@ -115,6 +116,7 @@ theorem descentJac_conj (𝔤 : LieSubalgebra F A) {x g : Aˣ}
         Commute ((g * y * g⁻¹ : Aˣ) : A) x := ⟨hst.mpr h.1, hcomm.mpr h.2⟩
     rw [dite_eq_left h', dite_eq_left h]
     congr 1
+    -- Step 2: `Ad g` induces an automorphism `eQ` of `𝔤/𝔤_x` conjugating `1 − Ad y`
     set N := lieCentralizerIn 𝔤 (x : A)
     let fG : 𝔤.toSubmodule →ₗ[F] 𝔤.toSubmodule := (conjAd F g).toLinearEquiv.toLinearMap.restrict hg
     let fGi : 𝔤.toSubmodule →ₗ[F] 𝔤.toSubmodule :=
@@ -171,6 +173,7 @@ theorem eventually_descentJac_eq_of_ne_zero [IsUltrametricDist F] [FiniteDimensi
     (hη : descentJac 𝔤 (x : Aˣ) ((y : ↥G) : Aˣ) ≠ 0) :
     ∀ᶠ z : ↥(Subgroup.centralizer ({x} : Set ↥G)) in 𝓝 y,
       descentJac 𝔤 (x : Aˣ) ((z : ↥G) : Aˣ) = descentJac 𝔤 (x : Aˣ) ((y : ↥G) : Aˣ) := by
+  -- Step 1: express `η_x^𝔤(z)` as `|det(op z)|_F` on the finite-dimensional quotient `Q = 𝔤/𝔤_x`
   have := isTopologicalRing_of_moduleTopology F A
   set N := lieCentralizerIn 𝔤 ((x : Aˣ) : A)
   set Q := 𝔤.toSubmodule ⧸ N
@@ -186,6 +189,7 @@ theorem eventually_descentJac_eq_of_ne_zero [IsUltrametricDist F] [FiniteDimensi
       descentJac 𝔤 (x : Aˣ) ((z : ↥G) : Aˣ) = absF (LinearMap.det (op z)) := fun z => by
     unfold descentJac
     rw [dite_eq_left ⟨hst z, hcx z⟩]
+  -- Step 2: `z ↦ det(op z)` is continuous into `F`, and spheres around `0` are open (ultrametric)
   let b := Module.finBasis F Q
   have hcont_det : Continuous (fun z : ↥(Subgroup.centralizer ({x} : Set ↥G)) =>
       LinearMap.det (op z)) := by

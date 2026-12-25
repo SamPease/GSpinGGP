@@ -7,6 +7,7 @@ import GSpinGGP.Foundations.JHatTranslate
 import GSpinGGP.Foundations.GSpinExp
 import GSpinGGP.Foundations.SoCentralizer
 import GSpinGGP.TraceFormula.TxTraceForm
+import GSpinGGP.TraceFormula.TxConjMeasure
 import GSpinGGP.TraceFormula.FixCentralizerProduct
 import GSpinGGP.TraceFormula.JHatAlgHom
 import GSpinGGP.TraceFormula.JHatScaleForm
@@ -77,27 +78,8 @@ theorem eventually_expA_mem_torusOf :
         (((t : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) = expA F Y := by
   obtain ⟨U, hU, hGSpin⟩ := MovedPart.exists_nhds_expA_mem_GSpin (F := F) d.QW
   filter_upwards [hU] with Y hYU hY
-  obtain ⟨hYg, hYx, hYw⟩ := mem_lieTx.mp hY
-  obtain ⟨g, hg⟩ := hGSpin Y hYU hYg
-  have hgx : g * x = x * g := by
-    refine Subtype.ext (Units.ext ?_)
-    change ((g : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) *
-        ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) =
-      ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) *
-        ((g : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)
-    rw [hg]
-    exact (commute_expA_of_commute (F := F) (show Commute _ Y from hYx.symm)).symm.eq
-  have hgfix : ∀ w ∈ fixedSub x, specP d.QW g w = w := by
-    intro w hw
-    have hYw' : Commute (ι d.QW w) Y := by
-      have h := ι_adV hYg w
-      rw [hYw w hw, map_zero] at h
-      exact (sub_eq_zero.mp h.symm).symm
-    have hgw : Commute ((g : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) (ι d.QW w) := by
-      rw [hg]; exact (commute_expA_of_commute (F := F) hYw').symm
-    apply ι_injective d.QW
-    rw [ι_specP, hgw.eq, mul_assoc, Units.mul_inv, mul_one]
-  exact ⟨⟨g, Subgroup.mem_centralizer_singleton_iff.mpr hgx, hgfix⟩, hg⟩
+  obtain ⟨g, hg⟩ := hGSpin Y hYU (mem_lieTx.mp hY).1
+  exact ⟨⟨g, mem_torusOf_of_expA_of_mem_lieTx hY hg⟩, hg⟩
 
 /-- `e^Y ∈ txAmb x` for `Y ∈ 𝔱_x` near `0`. -/
 theorem eventually_expA_mem_txAmb :
@@ -143,47 +125,23 @@ theorem eventually_mem_lieTx_of_expA_mem :
   apply ι_injective d.QW
   rw [ι_adV hYgs w, (hcomm Y hYU (ι d.QW w) hgw).eq.symm, sub_self, map_zero]
 
-/-- Conjugation by `T_x(F)` preserves `𝔱_x`. -/
-theorem conj_mem_lieTx {g : (CliffordAlgebra d.QW)ˣ} (hg : g ∈ d.txAmb x)
+omit [IsUltrametricDist F] in
+/-- Conjugation by `g ∈ txAmb x` preserves `𝔱_x` (from `conj_mem_lieTx`). -/
+private theorem conj_mem_lieTx_of_mem_txAmb {g : (CliffordAlgebra d.QW)ˣ} (hg : g ∈ d.txAmb x)
     {Y : CliffordAlgebra d.QW} (hY : Y ∈ d.lieTx x) :
     (g : CliffordAlgebra d.QW) * Y * (↑g⁻¹ : CliffordAlgebra d.QW) ∈ d.lieTx x := by
   obtain ⟨t, htT, rfl⟩ := hg
-  change ((t : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) * Y *
-      (((t : (CliffordAlgebra d.QW)ˣ)⁻¹ : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) ∈
-      d.lieTx x
-  obtain ⟨hYg, hYx, hYw⟩ := mem_lieTx.mp hY
-  have htx : Commute ((t : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)
-      ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) :=
-    congrArg (fun k : ↥(GSpin d.QW) => ((k : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
-      (Subgroup.mem_centralizer_singleton_iff.mp htT.1)
-  have hcg : ((t : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) * Y *
-      (((t : (CliffordAlgebra d.QW)ˣ)⁻¹ : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) ∈
-      gspin d.QW := conj_mem_gspin d.QW t hYg
-  refine mem_lieTx.mpr ⟨hcg, ((htx.mul_left hYx).mul_left htx.units_inv_left).eq, fun w hw => ?_⟩
-  have htw : Commute ((t : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) (ι d.QW w) := by
-    have h := congrArg (ι d.QW) (htT.2 w hw)
-    rw [ι_specP] at h
-    calc ((t : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) * ι d.QW w
-        = ((t : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) * ι d.QW w *
-            (((t : (CliffordAlgebra d.QW)ˣ)⁻¹ : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) *
-            ((t : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) := by
-          rw [mul_assoc _ _ ((t : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW),
-            Units.inv_mul, mul_one]
-      _ = ι d.QW w * ((t : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) := by rw [h]
-  have hYw' : Commute Y (ι d.QW w) := by
-    have h := ι_adV hYg w
-    rw [hYw w hw, map_zero] at h
-    exact sub_eq_zero.mp h.symm
-  apply ι_injective d.QW
-  rw [ι_adV hcg w, ((htw.mul_left hYw').mul_left htw.units_inv_left).eq, sub_self, map_zero]
+  exact conj_mem_lieTx ⟨t, htT⟩ hY
 
-/-- Conjugation by `T_x(F)` preserves `𝔰_x`. -/
-theorem conj_mem_lieTxTraceless {g : (CliffordAlgebra d.QW)ˣ} (hg : g ∈ d.txAmb x)
-    {Y : CliffordAlgebra d.QW} (hY : Y ∈ d.lieTxTraceless x) :
+omit [IsUltrametricDist F] in
+/-- Conjugation by `g ∈ txAmb x` preserves `𝔰_x` (from `conj_mem_lieTxTraceless`). -/
+private theorem conj_mem_lieTxTraceless_of_mem_txAmb {g : (CliffordAlgebra d.QW)ˣ}
+    (hg : g ∈ d.txAmb x) {Y : CliffordAlgebra d.QW} (hY : Y ∈ d.lieTxTraceless x) :
     (g : CliffordAlgebra d.QW) * Y * (↑g⁻¹ : CliffordAlgebra d.QW) ∈ d.lieTxTraceless x := by
   obtain ⟨t, htT, rfl⟩ := hg
-  exact ⟨d.conj_mem_lieTx (x := x) ⟨t, htT, rfl⟩ hY.1, conj_mem_soSub t hY.2⟩
+  exact conj_mem_lieTxTraceless ⟨t, d.torusOf_le_pmNormalizer htT⟩ hY
 
+omit [IsUltrametricDist F] in
 /-- `𝔰_{x, t}` is closed under Jordan decomposition for any `t ∈ C(W)`. -/
 theorem exists_jordan_lieTxTraceless_cent (t : CliffordAlgebra d.QW) {S : CliffordAlgebra d.QW}
     (hS : S ∈ lieCentralizer (d.lieTxTraceless x) t) :
@@ -227,7 +185,7 @@ theorem restrictForm_cliffTraceBilin_lieTx_cent_nondegenerate
   restrictForm_lieCentralizer_nondegenerate_of_units
     (restrictForm_cliffTraceBilin_lieTx_nondegenerate hxss)
     ((t : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) htss
-    (fun _ hX => d.conj_mem_lieTx (x := x) ⟨t, t.property, rfl⟩ hX)
+    (fun _ hX => conj_mem_lieTx t hX)
     (fun X Y => cliffTraceBilin_conj d.QW _ X Y)
 
 /-- `cliffTraceBilin d.QW` is nondegenerate on `𝔰_{x, t}` for semisimple `x` and semisimple
@@ -242,7 +200,7 @@ theorem restrictForm_cliffTraceBilin_lieTxTraceless_cent_nondegenerate
   restrictForm_lieCentralizer_nondegenerate_of_units
     (restrictForm_cliffTraceBilin_lieTxTraceless_nondegenerate hxss)
     ((t : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) htss
-    (fun _ hX => d.conj_mem_lieTxTraceless (x := x) ⟨t, t.property, rfl⟩ hX)
+    (fun _ hX => conj_mem_lieTxTraceless ⟨t, d.torusOf_le_pmNormalizer t.property⟩ hX)
     (fun X Y => cliffTraceBilin_conj d.QW _ X Y)
 
 /-- Uniqueness of orbit measures on `((T_x)_t, 𝔱_{x, t})`. -/
@@ -254,7 +212,8 @@ theorem isOrbitMeasure_unique_lieTx_grpCentralizer (ψ : NontrivialAddChar F)
     (hμ : IsOrbitMeasure _ _ (cliffTraceBilin d.QW) ψ O μ)
     (hν : IsOrbitMeasure _ _ (cliffTraceBilin d.QW) ψ O ν) : μ = ν :=
   IsOrbitMeasure.eq_of_eventually_conj_eq_orbitMap
-    (fun _ hg _ hY => conj_mem_lieCentralizer (fun _ hk _ hZ => d.conj_mem_lieTx hk hZ) hg hY)
+    (fun _ hg _ hY =>
+      conj_mem_lieCentralizer (fun _ hk _ hZ => d.conj_mem_lieTx_of_mem_txAmb hk hZ) hg hY)
     (fun Y _ C hC _ hU => eventually_conj_eq_orbitMap F
       (eventually_expA_mem_grpCentralizer (d.eventually_expA_mem_txAmb (x := x)) t)
       (eventually_mem_lieCentralizer_of_expA_mem (d.eventually_mem_lieTx_of_expA_mem (x := x)) t)
@@ -268,10 +227,11 @@ theorem isOrbitMeasure_unique_lieTx_lieCentralizer (ψ : NontrivialAddChar F)
     (hμ : IsOrbitMeasure _ _ (cliffTraceBilin d.QW) ψ O μ)
     (hν : IsOrbitMeasure _ _ (cliffTraceBilin d.QW) ψ O ν) : μ = ν :=
   isOrbitMeasure_unique_lieCentralizer
-    (fun _ hg _ hZ => d.conj_mem_lieTx (x := x) hg hZ)
+    (fun _ hg _ hZ => d.conj_mem_lieTx_of_mem_txAmb (x := x) hg hZ)
     (d.eventually_expA_mem_txAmb (x := x))
     (d.eventually_mem_lieTx_of_expA_mem (x := x)) Y hμ hν
 
+omit [IsUltrametricDist F] in
 /-- `𝔱_{x, t} = F · 1 ⊕ 𝔰_{x, t}` (sum part). -/
 private theorem lieTx_cent_eq_span_one_sup_lieTxTraceless_cent (t : CliffordAlgebra d.QW) :
     (lieCentralizer (d.lieTx x) t).toSubmodule =
@@ -300,6 +260,7 @@ private theorem lieTx_cent_eq_span_one_sup_lieTxTraceless_cent (t : CliffordAlge
     rw [Submodule.span_le, Set.singleton_subset_iff]
     exact h1
 
+omit [IsUltrametricDist F] in
 /-- `F · 1 ∩ 𝔰_{x, t} = 0`. -/
 private theorem disjoint_span_one_lieTxTraceless_cent (t : CliffordAlgebra d.QW) :
     Disjoint (Submodule.span F {(1 : CliffordAlgebra d.QW)})
@@ -340,7 +301,7 @@ theorem isOrbitMeasure_unique_lieTxTraceless_grpCentralizer (ψ : NontrivialAddC
         (g : CliffordAlgebra d.QW) * Y * (↑g⁻¹ : CliffordAlgebra d.QW) ∈
           lieCentralizer (d.lieTxTraceless x) (t : CliffordAlgebra d.QW) :=
     fun _ hg _ hY => conj_mem_lieCentralizer
-      (fun _ hk _ hZ => d.conj_mem_lieTxTraceless (x := x) hk hZ) hg hY
+      (fun _ hk _ hZ => d.conj_mem_lieTxTraceless_of_mem_txAmb (x := x) hk hZ) hg hY
   have hμ' := isOrbitMeasure_map_of_central ψ (d.lieTx_cent_eq_span_one_sup_lieTxTraceless_cent t)
     (d.disjoint_span_one_lieTxTraceless_cent t) hcen horth hG𝔪 hle (hE O) hμ
   have hν' := isOrbitMeasure_map_of_central ψ (d.lieTx_cent_eq_span_one_sup_lieTxTraceless_cent t)
@@ -379,6 +340,7 @@ theorem exists_nhds_mul_expA_conj_tx
           fixedSub (t : ↥(GSpin d.QW)) = fixedSub x ∧
           ∀ᶠ Z in 𝓝 (0 : CliffordAlgebra d.QW),
             Commute X Z → expA F (X + Z) = expA F X * expA F Z := by
+  -- Step 1: intersect the five local neighbourhoods of `0` in `C(W)`
   have := isTopologicalRing_of_moduleTopology F (CliffordAlgebra d.QW)
   obtain ⟨U₁, hU₁, hcomm⟩ := exists_nhds_commute_mul_expA_conj_iff F hxss
   obtain ⟨U₂, hU₂, hss⟩ := exists_nhds_isSS_mul_expA_conj F (A := CliffordAlgebra d.QW)
@@ -399,14 +361,16 @@ theorem exists_nhds_mul_expA_conj_tx
     congrArg (fun k : ↥(GSpin d.QW) => ((k : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
       (Subgroup.mem_centralizer_singleton_iff.mp s.property.1)
   have hxX : Commute ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)
-      ((su : CliffordAlgebra d.QW) * Y * ((su⁻¹ : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) :=
+      ((su : CliffordAlgebra d.QW) * Y *
+        ((su⁻¹ : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) :=
     (mem_lieTx.mp hX).2.1.symm
   have hxY : Commute ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) Y := by
     have h := (commute_units_conj_iff su _ Y).mp hxX
     rwa [mul_assoc, ← hsx.eq, ← mul_assoc, Units.inv_mul, one_mul] at h
   have hYT : Y ∈ d.lieTx x := by
-    have := d.conj_mem_lieTx (x := x) ⟨s⁻¹, (d.torusOf x).inv_mem s.property, rfl⟩ hX
+    have := conj_mem_lieTx s⁻¹ hX
     simpa [su, mul_assoc] using this
+  -- Step 2: construct `t = x · s k s⁻¹ ∈ T_x(F)` and verify `fixedSub t = fixedSub x`
   obtain ⟨k, hk⟩ := hexp Y hY4 hYT
   set xT : ↥(d.torusOf x) := ⟨x, d.self_mem_torusOf x⟩
   set t : ↥(d.torusOf x) := xT * (s * k * s⁻¹)
@@ -475,6 +439,7 @@ theorem exists_nhds_expA_add_algebraMap_conj_tx :
             CliffordAlgebra d.QW)
         expA F (X + algebraMap F (CliffordAlgebra d.QW) r) =
           expA F X * algebraMap F (CliffordAlgebra d.QW) (expA F r) := by
+  -- Step 1: combine `expA_add_of_commute` with `eventually_map_expA` along `algebraMap`
   obtain ⟨U, hU, hadd⟩ := expA_add_of_commute F (A := CliffordAlgebra d.QW)
   have hmap := eventually_map_expA (F := F) (A := F) (B := CliffordAlgebra d.QW)
     (Algebra.linearMap F (CliffordAlgebra d.QW)) (fun r n => by simp)
@@ -484,6 +449,7 @@ theorem exists_nhds_expA_add_algebraMap_conj_tx :
     halg_cont.continuousAt.preimage_mem_nhds (by rw [map_zero]; exact hU)
   obtain ⟨U₀, hU₀, hU₀_sub⟩ := Filter.Eventually.exists_mem (inter_mem hU' hmap)
   refine ⟨U, hU, U₀, hU₀, fun s Y hYU r hr => ?_⟩
+  -- Step 2: conjugate the scalar shift through `su`
   set su : (CliffordAlgebra d.QW)ˣ := ((s : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ)
   have hconj_r : (su : CliffordAlgebra d.QW) * algebraMap F (CliffordAlgebra d.QW) r *
       ((su⁻¹ : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) =
@@ -531,6 +497,7 @@ set_option quotPrecheck false in
 local notation "Φ" =>
   (CliffordAlgebra.map (GGPData.fixIsoW _ x)).prodMap (CliffordAlgebra.map (GGPData.fixIsoV _ hx))
 
+omit [IsUltrametricDist F] in
 /-- `torusPairHom (t₁, t₂)` commutes with `Φ b` in `d.ambient` for `t₁, t₂ ∈ T_x(F)`. -/
 private theorem commute_torusPairHom_fixAmb (t₁ t₂ : ↥(d.torusOf x)) (b : (d').ambient) :
     Commute (((d.torusPairHom (t₁, t₂) : ↥d.G) : d.ambientˣ) : d.ambient) (Φ b) := by
@@ -655,22 +622,23 @@ def lieTxTracelessPair (x : ↥(GSpin d.QW)) (t₁ t₂ : ↥(d.torusOf x)) :
   add_mem' := by
     rintro X Y ⟨hX1, S₁, hS₁, hX2⟩ ⟨hY1, S₂, hS₂, hY2⟩
     exact ⟨add_mem hX1 hY1, S₁ + S₂, add_mem hS₁ hS₂, by
-      show X.2 + Y.2 = _; rw [hX2, hY2, map_add]⟩
+      change X.2 + Y.2 = _; rw [hX2, hY2, map_add]⟩
   zero_mem' := ⟨zero_mem _, 0, zero_mem _, (map_zero _).symm⟩
   smul_mem' := by
     rintro c X ⟨hX1, S, hS, hX2⟩
     exact ⟨Submodule.smul_mem _ c hX1, c • S, Submodule.smul_mem _ c hS, by
-      show c • X.2 = _; rw [hX2, map_smul]⟩
+      change c • X.2 = _; rw [hX2, map_smul]⟩
   lie_mem' := by
     rintro X Y ⟨hX1, S₁, hS₁, hX2⟩ ⟨hY1, S₂, hS₂, hY2⟩
     refine ⟨(lieCentralizer (d.lieTxTraceless x) _).lie_mem hX1 hY1,
       ⁅S₁, S₂⁆, (lieCentralizer (d.lieTxTraceless x) _).lie_mem hS₁ hS₂, ?_⟩
-    show X.2 * Y.2 - Y.2 * X.2 =
+    change X.2 * Y.2 - Y.2 * X.2 =
       CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ) (S₁ * S₂ - S₂ * S₁)
     rw [hX2, hY2, map_sub, map_mul, map_mul]
 
 end TracelessFactors
 
+omit [IsUltrametricDist F] in
 /-- Any `S₁ ∈ 𝔱_x` commutes with `Φ₁(b₁)` for every `b₁ ∈ C(W'_x)`, and `map j S₂` (`S₂ ∈ 𝔱_x`)
 commutes with `Φ₂(b₂)` for every `b₂ ∈ C(V'_x)`. -/
 theorem commute_lieTx_fixAmb {S₁ S₂ : CliffordAlgebra d.QW}
@@ -718,6 +686,7 @@ theorem commute_lieTx_fixAmb {S₁ S₂ : CliffordAlgebra d.QW}
     | add a₁ a₂ ha₁ ha₂ => rw [map_add]; exact ha₁.add_right ha₂
   exact Prod.ext (hW b.1).eq (hV b.2).eq
 
+omit [IsUltrametricDist F] in
 /-- Generalization of `exists_lieCentralizer_fixAmb_mul_sub` from `diag u` to
 `torusPairHom (t₁, t₂)`: any `X ∈ 𝔤_y ∩ 𝔤_x` at `y = centProd (y', t₁, t₂)` writes `X = Φ Y₀ + C`
 with `Y₀ ∈ 𝔤'_{y'}` and `C` commuting with `Φ` and with `torusPairHom (t₁, t₂)`. -/
@@ -794,9 +763,10 @@ private theorem exists_jordan_lieTxTracelessPair (t₁ t₂ : ↥(d.torusOf x)) 
     isNilpotent_prod_iff.mpr ⟨hnil₁, hnil₂.map j⟩,
     Prod.ext hcsn₁.eq (hcsn₂.map j).eq,
     Prod.ext hZ1eq ?_⟩
-  show Z.2 = j s₂ + j n₂
+  change Z.2 = j s₂ + j n₂
   rw [hZ2, hS2eq, map_add]
 
+omit [IsUltrametricDist F] in
 /-- Conjugation by `centProd (a', s₁, s₂)` acts on `Φ Y'` as `Φ(a' Y' a'⁻¹)`. -/
 private theorem centProd_conj_fixAmb (a' : ↥(d').G) (s₁ s₂ : ↥(d.torusOf x)) (Y' : (d').ambient) :
     (((d.centProd hx (a', (s₁, s₂)) : ↥d.G) : d.ambientˣ) : d.ambient) * Φ Y' *
@@ -810,6 +780,7 @@ private theorem centProd_conj_fixAmb (a' : ↥(d').G) (s₁ s₂ : ↥(d.torusOf
     map_mul, map_mul]
   rfl
 
+omit [IsUltrametricDist F] in
 /-- Conjugation by `centProd (a', s₁, s₂)` acts on `(S₁, map j S₂)` (`S₁, S₂ ∈ 𝔱_x`) as
 `(s₁ S₁ s₁⁻¹, map j (s₂ S₂ s₂⁻¹))`. -/
 private theorem centProd_conj_txPair (a' : ↥(d').G) (s₁ s₂ : ↥(d.torusOf x))
@@ -824,9 +795,10 @@ private theorem centProd_conj_txPair (a' : ↥(d').G) (s₁ s₂ : ↥(d.torusOf
         ((((s₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) * S₂ *
           ((((s₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ)⁻¹ : (CliffordAlgebra d.QW)ˣ) :
             CliffordAlgebra d.QW))) := by
+  -- Step 1: factor both coordinates of `centProd (a', s₁, s₂)` and its inverse
   set j := CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ)
-  have hT1 := d.conj_mem_lieTx (x := x) ⟨s₁, s₁.property, rfl⟩ hS₁
-  have hT2 := d.conj_mem_lieTx (x := x) ⟨s₂, s₂.property, rfl⟩ hS₂
+  have hT1 := conj_mem_lieTx s₁ hS₁
+  have hT2 := conj_mem_lieTx s₂ hS₂
   have hc := (d.commute_lieTx_fixAmb hx hT1 hT2 ((a' : (d').ambientˣ) : (d').ambient)).symm
   have h1 : (((d.centProd hx (a', (s₁, s₂)) : ↥d.G) : d.ambientˣ) : d.ambient).1 =
       (Φ ((a' : (d').ambientˣ) : (d').ambient)).1 *
@@ -841,7 +813,8 @@ private theorem centProd_conj_txPair (a' : ↥(d').G) (s₁ s₂ : ↥(d.torusOf
       rw [← Subgroup.coe_inv, ← map_inv]; rfl
     rw [hi, centProd_apply, Subgroup.coe_mul, Units.val_mul]
     have hcomm := congrArg Prod.fst
-      (d.commute_torusPairHom_fixAmb hx s₁⁻¹ s₂⁻¹ (((a'⁻¹ : ↥(d').G) : (d').ambientˣ) : (d').ambient)).eq
+      (d.commute_torusPairHom_fixAmb hx s₁⁻¹ s₂⁻¹
+        (((a'⁻¹ : ↥(d').G) : (d').ambientˣ) : (d').ambient)).eq
     exact hcomm.symm
   have h2 : (((d.centProd hx (a', (s₁, s₂)) : ↥d.G) : d.ambientˣ) : d.ambient).2 =
       (Φ ((a' : (d').ambientˣ) : (d').ambient)).2 *
@@ -856,8 +829,10 @@ private theorem centProd_conj_txPair (a' : ↥(d').G) (s₁ s₂ : ↥(d.torusOf
       rw [← Subgroup.coe_inv, ← map_inv]; rfl
     rw [hi, centProd_apply, Subgroup.coe_mul, Units.val_mul]
     have hcomm := congrArg Prod.snd
-      (d.commute_torusPairHom_fixAmb hx s₁⁻¹ s₂⁻¹ (((a'⁻¹ : ↥(d').G) : (d').ambientˣ) : (d').ambient)).eq
+      (d.commute_torusPairHom_fixAmb hx s₁⁻¹ s₂⁻¹
+        (((a'⁻¹ : ↥(d').G) : (d').ambientˣ) : (d').ambient)).eq
     exact hcomm.symm
+  -- Step 2: cancel `Φ(a')` and `Φ(a'⁻¹)` in each coordinate using `commute_lieTx_fixAmb`
   have ha1 : (Φ ((a' : (d').ambientˣ) : (d').ambient)).1 *
       (Φ (((a' : (d').ambientˣ)⁻¹ : (d').ambientˣ) : (d').ambient)).1 = 1 := by
     rw [← Prod.fst_mul, ← map_mul, Units.mul_inv, map_one]; rfl
@@ -925,7 +900,8 @@ private theorem disjoint_lieMapFixAmb_lieTxTracelessPair (y' : ↥(d').G) (t₁ 
     Disjoint (d.lieMapFixAmb hx y').toSubmodule (d.lieTxTracelessPair x t₁ t₂).toSubmodule := by
   set j := CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ)
   have hj_inj : Function.Injective j :=
-    map_injective_of_injective _ (injective_of_isNondeg (QuadraticMap.Isometry.inl d.QW d.QZ) d.nondeg)
+    map_injective_of_injective _
+      (injective_of_isNondeg (QuadraticMap.Isometry.inl d.QW d.QZ) d.nondeg)
   refine Submodule.disjoint_def.mpr fun Z hZ1 hZ2 => ?_
   obtain ⟨Y', hY', rfl⟩ := (d.mem_lieMapFixAmb hx y').mp hZ1
   obtain ⟨h1, S₂, hS₂, h2⟩ := hZ2
@@ -936,14 +912,18 @@ private theorem disjoint_lieMapFixAmb_lieTxTracelessPair (y' : ↥(d').G) (t₁ 
   obtain ⟨r₁, r₂, rfl⟩ := d.eq_algebraMap_of_commute_fixAmb hx (mem_lieCentralizer.mp hY').1 hYc
   have hr1 : algebraMap F (CliffordAlgebra d.QW) r₁ = 0 :=
     Submodule.disjoint_def.mp (disjoint_span_one_soSub d.QW) _
-      (by rw [Algebra.algebraMap_eq_smul_one]; exact Submodule.smul_mem _ r₁ (Submodule.subset_span rfl))
+      (by
+        rw [Algebra.algebraMap_eq_smul_one]
+        exact Submodule.smul_mem _ r₁ (Submodule.subset_span rfl))
       h1.1.2
   have hr2' : S₂ = algebraMap F (CliffordAlgebra d.QW) r₂ := hj_inj (by
     rw [← h2]; change algebraMap F (CliffordAlgebra d.QV) r₂ = j (algebraMap F _ r₂)
     exact (AlgHom.commutes j r₂).symm)
   have hr2 : algebraMap F (CliffordAlgebra d.QW) r₂ = 0 :=
     Submodule.disjoint_def.mp (disjoint_span_one_soSub d.QW) _
-      (by rw [Algebra.algebraMap_eq_smul_one]; exact Submodule.smul_mem _ r₂ (Submodule.subset_span rfl))
+      (by
+        rw [Algebra.algebraMap_eq_smul_one]
+        exact Submodule.smul_mem _ r₂ (Submodule.subset_span rfl))
       (hr2' ▸ hS₂.1.2)
   refine Prod.ext ?_ ?_
   · change CliffordAlgebra.map (d.fixIsoW x) (algebraMap F _ r₁) = 0
@@ -1000,7 +980,8 @@ private theorem toSubmodule_lieCentralizer_centProd_eq_sup
   refine le_antisymm ?_ (d.sup_le_toSubmodule_lieCentralizer_centProd hx y' t₁ t₂)
   set j := CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ)
   have hj_inj : Function.Injective j :=
-    map_injective_of_injective _ (injective_of_isNondeg (QuadraticMap.Isometry.inl d.QW d.QZ) d.nondeg)
+    map_injective_of_injective _
+      (injective_of_isNondeg (QuadraticMap.Isometry.inl d.QW d.QZ) d.nondeg)
   intro X hX
   obtain ⟨hXl, hXy⟩ := mem_lieCentralizer.mp hX
   have hcx := d.commute_of_mem_lieCentralizer_of_grpCentralizer_le hcent hX
@@ -1124,8 +1105,10 @@ theorem isIdealSum_centProd_outer
     IsIdealSum (grpCentralizer d.G ((d.centProd hx (y', (t₁, t₂)) : ↥d.G) : d.ambientˣ))
       (lieCentralizer d.lie (((d.centProd hx (y', (t₁, t₂)) : ↥d.G) : d.ambientˣ) : d.ambient))
       (d.lieMapFixAmb hx y') (d.lieTxTracelessPair x t₁ t₂) := by
+  -- Step 1: direct sum, commutativity, and nilpotent splitting via Jordan decomposition
   set j := CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ)
-  have hcomm_pair : ∀ a ∈ d.lieMapFixAmb hx y', ∀ c ∈ d.lieTxTracelessPair x t₁ t₂, Commute a c := by
+  have hcomm_pair : ∀ a ∈ d.lieMapFixAmb hx y', ∀ c ∈ d.lieTxTracelessPair x t₁ t₂,
+      Commute a c := by
     intro a ha c hc
     obtain ⟨Y', -, rfl⟩ := (d.mem_lieMapFixAmb hx y').mp ha
     obtain ⟨h1, S₂, hS₂, h2⟩ := hc
@@ -1136,6 +1119,7 @@ theorem isIdealSum_centProd_outer
   have hsum := d.toSubmodule_lieCentralizer_centProd_eq_sup hx y' t₁ t₂ hf₂ hcent
   have hsplit := fun g hg =>
     d.exists_centProd_of_mem_grpCentralizer hx hxss y' t₁ t₂ hf₁ hf₂ ht₁ss ht₂ss hcent (g := g) hg
+  -- Step 2: `G_y`-stability of each summand and independent conjugation via `centProd`
   refine ⟨hsum, hdisj, hcomm_pair,
     fun _ ha _ hc hac => isNilpotent_of_isNilpotent_add_of_jordan hdisj hcomm_pair
       (fun _ h => d.exists_jordan_map_fixAmb hx y' h)
@@ -1163,12 +1147,15 @@ theorem isIdealSum_centProd_outer
         grpCentralizer (d.txAmb x) ((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) :=
       Subgroup.mem_inf.mpr ⟨⟨s₂, s₂.property, rfl⟩, Subgroup.mem_centralizer_singleton_iff.mpr
         (congrArg (fun k : ↥(d.torusOf x) => ((k : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ)) hs₂)⟩
-    exact ⟨conj_mem_lieCentralizer (fun _ hk _ hW => d.conj_mem_lieTxTraceless hk hW) hs₁_mem h1,
-      _, conj_mem_lieCentralizer (fun _ hk _ hW => d.conj_mem_lieTxTraceless hk hW) hs₂_mem hS₂,
+    exact ⟨conj_mem_lieCentralizer
+        (fun _ hk _ hW => d.conj_mem_lieTxTraceless_of_mem_txAmb hk hW) hs₁_mem h1,
+      _, conj_mem_lieCentralizer
+        (fun _ hk _ hW => d.conj_mem_lieTxTraceless_of_mem_txAmb hk hW) hs₂_mem hS₂,
       rfl⟩
   · obtain ⟨a₁, s₁, s₂, rfl, ha₁, -, -⟩ := hsplit g₁ hg₁
     obtain ⟨a₂, u₁, u₂, rfl, -, hu₁, hu₂⟩ := hsplit g₂ hg₂
-    refine ⟨((d.centProd hx (a₁, (u₁, u₂)) : ↥d.G) : d.ambientˣ), ?_, fun Y hY => ?_, fun Z hZ => ?_⟩
+    refine ⟨((d.centProd hx (a₁, (u₁, u₂)) : ↥d.G) : d.ambientˣ), ?_,
+      fun Y hY => ?_, fun Z hZ => ?_⟩
     · refine Subgroup.mem_inf.mpr ⟨(d.centProd hx (a₁, (u₁, u₂))).property,
         Subgroup.mem_centralizer_singleton_iff.mpr ?_⟩
       change ((d.centProd hx (a₁, (u₁, u₂)) : ↥d.G) : d.ambientˣ) *
@@ -1188,7 +1175,7 @@ theorem isIdealSum_centProd_outer
       rw [hZeq, d.centProd_conj_txPair hx a₁ u₁ u₂ h1.1.1 hS₂.1.1,
         d.centProd_conj_txPair hx a₂ u₁ u₂ h1.1.1 hS₂.1.1]
 
-/-- **Inner ideal sum**: `(𝔰_{x, t₁} × map j (𝔰_{x, t₂})) = (𝔰_{x, t₁} × 0) ⊕ (0 × map j (𝔰_{x, t₂}))`
+/-- **Inner ideal sum**: `(𝔰_{x, t₁} × map j 𝔰_{x, t₂}) = (𝔰_{x, t₁} × 0) ⊕ (0 × map j 𝔰_{x, t₂})`
 as an `IsIdealSum` under `G_y` (`IsIdealSum.of_mul_eq_zero`). -/
 theorem isIdealSum_centProd_inner
     (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
@@ -1202,6 +1189,7 @@ theorem isIdealSum_centProd_inner
       g * d.diag x = d.diag x * g) :
     IsIdealSum (grpCentralizer d.G ((d.centProd hx (y', (t₁, t₂)) : ↥d.G) : d.ambientˣ))
       (d.lieTxTracelessPair x t₁ t₂) (d.lieTxTracelessFst x t₁) (d.lieTxTracelessSnd x t₂) := by
+  -- Step 1: direct sum, disjointness, and zero mutual products in `C(W) × C(V)`
   set j := CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ)
   have hsum : (d.lieTxTracelessPair x t₁ t₂).toSubmodule =
       (d.lieTxTracelessFst x t₁).toSubmodule ⊔ (d.lieTxTracelessSnd x t₂).toSubmodule := by
@@ -1231,11 +1219,13 @@ theorem isIdealSum_centProd_inner
     obtain ⟨S₁, -, rfl⟩ := (LieSubalgebra.mem_map _ _ _).mp ha
     obtain ⟨_, ⟨S₂, -, rfl⟩, rfl⟩ := (LieSubalgebra.mem_map _ _ _).mp hc
     exact ⟨Prod.ext (mul_zero _) (zero_mul _), Prod.ext (zero_mul _) (mul_zero _)⟩
+  -- Step 2: `G_y`-stability and independent conjugation on each factor via `centProd_conj_txPair`
   have hsplit := fun g hg =>
     d.exists_centProd_of_mem_grpCentralizer hx hxss y' t₁ t₂ hf₁ hf₂ ht₁ss ht₂ss hcent (g := g) hg
   have hconj_fst : ∀ (a' : ↥(d').G) (s₁ s₂ : ↥(d.torusOf x)) {S₁ : CliffordAlgebra d.QW},
       S₁ ∈ d.lieTx x →
-      (((d.centProd hx (a', (s₁, s₂)) : ↥d.G) : d.ambientˣ) : d.ambient) * (S₁, (0 : CliffordAlgebra d.QV)) *
+      (((d.centProd hx (a', (s₁, s₂)) : ↥d.G) : d.ambientˣ) : d.ambient) *
+        (S₁, (0 : CliffordAlgebra d.QV)) *
         ((((d.centProd hx (a', (s₁, s₂)) : ↥d.G) : d.ambientˣ)⁻¹ : d.ambientˣ) : d.ambient) =
       ((((s₁ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) * S₁ *
         ((((s₁ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ)⁻¹ : (CliffordAlgebra d.QW)ˣ) :
@@ -1244,7 +1234,8 @@ theorem isIdealSum_centProd_inner
     simpa [map_zero] using h
   have hconj_snd : ∀ (a' : ↥(d').G) (s₁ s₂ : ↥(d.torusOf x)) {S₂ : CliffordAlgebra d.QW},
       S₂ ∈ d.lieTx x →
-      (((d.centProd hx (a', (s₁, s₂)) : ↥d.G) : d.ambientˣ) : d.ambient) * ((0 : CliffordAlgebra d.QW), j S₂) *
+      (((d.centProd hx (a', (s₁, s₂)) : ↥d.G) : d.ambientˣ) : d.ambient) *
+        ((0 : CliffordAlgebra d.QW), j S₂) *
         ((((d.centProd hx (a', (s₁, s₂)) : ↥d.G) : d.ambientˣ)⁻¹ : d.ambientˣ) : d.ambient) =
       (0, j ((((s₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) * S₂ *
         ((((s₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ)⁻¹ : (CliffordAlgebra d.QW)ˣ) :
@@ -1263,8 +1254,8 @@ theorem isIdealSum_centProd_inner
       Subgroup.mem_inf.mpr ⟨⟨s₁, s₁.property, rfl⟩, Subgroup.mem_centralizer_singleton_iff.mpr
         (congrArg (fun k : ↥(d.torusOf x) => ((k : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ)) hs₁)⟩
     exact (LieSubalgebra.mem_map _ _ _).mpr
-      ⟨_, conj_mem_lieCentralizer (fun _ hk _ hW => d.conj_mem_lieTxTraceless hk hW) hs₁_mem hS₁,
-        rfl⟩
+      ⟨_, conj_mem_lieCentralizer
+        (fun _ hk _ hW => d.conj_mem_lieTxTraceless_of_mem_txAmb hk hW) hs₁_mem hS₁, rfl⟩
   · obtain ⟨a', s₁, s₂, rfl, -, -, hs₂⟩ := hsplit g hg
     obtain ⟨_, ⟨S₂, hS₂, rfl⟩, rfl⟩ := (LieSubalgebra.mem_map _ _ _).mp hZ
     change _ * ((0 : CliffordAlgebra d.QW), j S₂) * _ ∈ d.lieTxTracelessSnd x t₂
@@ -1274,8 +1265,8 @@ theorem isIdealSum_centProd_inner
       Subgroup.mem_inf.mpr ⟨⟨s₂, s₂.property, rfl⟩, Subgroup.mem_centralizer_singleton_iff.mpr
         (congrArg (fun k : ↥(d.torusOf x) => ((k : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ)) hs₂)⟩
     exact (LieSubalgebra.mem_map _ _ _).mpr ⟨_, (LieSubalgebra.mem_map _ _ _).mpr
-      ⟨_, conj_mem_lieCentralizer (fun _ hk _ hW => d.conj_mem_lieTxTraceless hk hW) hs₂_mem hS₂,
-        rfl⟩, rfl⟩
+      ⟨_, conj_mem_lieCentralizer
+        (fun _ hk _ hW => d.conj_mem_lieTxTraceless_of_mem_txAmb hk hW) hs₂_mem hS₂, rfl⟩, rfl⟩
   · obtain ⟨a₁, s₁, s₂, rfl, -, hs₁, -⟩ := hsplit g₁ hg₁
     obtain ⟨a₂, u₁, u₂, rfl, -, -, hu₂⟩ := hsplit g₂ hg₂
     refine ⟨((d.centProd hx (1, (s₁, u₂)) : ↥d.G) : d.ambientˣ), ?_, fun Y hY => ?_, fun Z hZ => ?_⟩
@@ -1329,7 +1320,8 @@ theorem isRegularSS_centProd_add_iff
         (((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) Z₂ := by
   set j := CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ)
   have hj_inj : Function.Injective j :=
-    map_injective_of_injective _ (injective_of_isNondeg (QuadraticMap.Isometry.inl d.QW d.QZ) d.nondeg)
+    map_injective_of_injective _
+      (injective_of_isNondeg (QuadraticMap.Isometry.inl d.QW d.QZ) d.nondeg)
   -- Step 1: split `Zᵢ = rᵢ · 1 + Sᵢ` with `Sᵢ ∈ 𝔰_{x, tᵢ}`
   obtain ⟨a₁, ha₁, S₁, hS₁, hZ1eq⟩ := Submodule.mem_sup.mp
     ((d.lieTx_cent_eq_span_one_sup_lieTxTraceless_cent _).le hZ₁)
@@ -1352,10 +1344,12 @@ theorem isRegularSS_centProd_add_iff
     rw [map_add]
     refine Prod.ext ?_ ?_
     · simp only [Prod.fst_add]
-      change (Φ Y').1 + Z₁ = (Φ Y').1 + CliffordAlgebra.map (d.fixIsoW x) (algebraMap F _ r₁) + (S₁ + 0)
+      change (Φ Y').1 + Z₁ =
+        (Φ Y').1 + CliffordAlgebra.map (d.fixIsoW x) (algebraMap F _ r₁) + (S₁ + 0)
       rw [AlgHom.commutes, Algebra.algebraMap_eq_smul_one, add_zero, ← hZ1eq, add_assoc]
     · simp only [Prod.snd_add]
-      change (Φ Y').2 + j Z₂ = (Φ Y').2 + CliffordAlgebra.map (d.fixIsoV hx) (algebraMap F _ r₂) + (0 + j S₂)
+      change (Φ Y').2 + j Z₂ =
+        (Φ Y').2 + CliffordAlgebra.map (d.fixIsoV hx) (algebraMap F _ r₂) + (0 + j S₂)
       rw [AlgHom.commutes, zero_add, ← hZ2eq, map_add, map_smul, map_one,
         ← Algebra.algebraMap_eq_smul_one, add_assoc]
   -- Step 2: apply `IsIdealSum.isRegularSS_add_iff` to the outer and inner ideal sums
@@ -1410,7 +1404,8 @@ theorem isRegularSS_centProd_add_iff
       rw [h']
       exact isSS_add_of_commute ((d').commute_scalar (-r₁) (-r₂) Y'').symm h
         (isSS_prod (isSS_algebraMap (-r₁)) (isSS_algebraMap (-r₂)))
-    · have hce : lieCentralizer (lieCentralizer (d').lie ((y' : (d').ambientˣ) : (d').ambient)) Y'' =
+    · have hce : lieCentralizer
+          (lieCentralizer (d').lie ((y' : (d').ambientˣ) : (d').ambient)) Y'' =
           lieCentralizer (lieCentralizer (d').lie ((y' : (d').ambientˣ) : (d').ambient)) Y' := by
         ext W
         simp only [mem_lieCentralizer, Y'', add_mul, mul_add, ((d').commute_scalar r₁ r₂ W).eq,
@@ -1446,11 +1441,13 @@ theorem isRegularSS_centProd_add_iff
       have hce := lieCentralizer_toSubmodule_of_central hsub hcen hr1_mem (Y₀ := S)
       have hm1 : W₁ ∈ Submodule.span F {(1 : CliffordAlgebra d.QW)} ⊔
           (lieCentralizer (lieCentralizer (d.lieTxTraceless x)
-            (((t : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) S).toSubmodule := by
+            (((t : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+            S).toSubmodule := by
         rw [← hce]; exact h₁
       have hm2 : W₂ ∈ Submodule.span F {(1 : CliffordAlgebra d.QW)} ⊔
           (lieCentralizer (lieCentralizer (d.lieTxTraceless x)
-            (((t : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) S).toSubmodule := by
+            (((t : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+            S).toSubmodule := by
         rw [← hce]; exact h₂
       obtain ⟨z₁, hz₁, m₁, hm₁, rfl⟩ := Submodule.mem_sup.mp hm1
       obtain ⟨z₂, hz₂, m₂, hm₂, rfl⟩ := Submodule.mem_sup.mp hm2
@@ -1529,8 +1526,9 @@ theorem isRegularSS_centProd
   have h2 := hreg0.2
   rwa [lieCentralizer_zero] at h2
 
-/-! ## 3. Existence of orbit measures and `ĵ` on `((T_x)_t, 𝔱_{x, t})` and `(Z_{T_x}(Y), (𝔱_x)_Y)` -/
+/-! ## 3. Orbit measures and `ĵ` on `((T_x)_t, 𝔱_{x, t})` and `(Z_{T_x}(Y), (𝔱_x)_Y)` -/
 
+omit [IsUltrametricDist F] in
 /-- `d.bilin` is the product bilinear form of `cliffTraceBilin d.QW` and `cliffTraceBilin d.QV`. -/
 private theorem bilin_eq_prodBilin :
     d.bilin = prodBilin (cliffTraceBilin d.QW) (cliffTraceBilin d.QV) := by
@@ -1538,6 +1536,7 @@ private theorem bilin_eq_prodBilin :
   rw [bilin_apply, prodBilin_apply, trace_mulLeft_prod]
   rfl
 
+omit [IsUltrametricDist F] in
 /-- `cliffTraceBilin d.QV` pulled back along `C(W) ↪ C(V)` is `2^(2r+1) · cliffTraceBilin d.QW`. -/
 private theorem cliffTraceBilin_map_inl (X Y : CliffordAlgebra d.QW) :
     cliffTraceBilin d.QV (CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ) X)
@@ -1574,6 +1573,7 @@ private theorem bilin_orth_centProd_outer (y' : ↥(d').G) (t₁ t₂ : ↥(d.to
     simp
   exact ⟨by rw [ggp_bilin_symm]; exact hca, hca⟩
 
+omit [IsUltrametricDist F] in
 /-- Inner orthogonality: `(𝔰_{x, t₁} × 0) ⊥ (0 × map j 𝔰_{x, t₂})` for `d.bilin`. -/
 private theorem bilin_orth_centProd_inner (t₁ t₂ : ↥(d.torusOf x)) :
     ∀ a ∈ d.lieTxTracelessFst x t₁, ∀ c ∈ d.lieTxTracelessSnd x t₂,
@@ -1621,9 +1621,9 @@ private theorem isSS_centProd_inner (t₁ t₂ : ↥(d.torusOf x)) :
   intro a ha c hc hac
   obtain ⟨S₁, -, rfl⟩ := (LieSubalgebra.mem_map _ _ _).mp ha
   obtain ⟨_, ⟨S₂, -, rfl⟩, rfl⟩ := (LieSubalgebra.mem_map _ _ _).mp hc
+  have h1a := isSS_algHom (AlgHom.fst F (CliffordAlgebra d.QW) (CliffordAlgebra d.QV)) hac
   have h1 : IsSS F ((S₁, (0 : CliffordAlgebra d.QV)) : d.ambient) :=
-    isSS_prod (by simpa using isSS_algHom (AlgHom.fst F (CliffordAlgebra d.QW) (CliffordAlgebra d.QV)) hac)
-      (isSS_zero F)
+    isSS_prod (by simpa using h1a) (isSS_zero F)
   have h2 : IsSS F (((0 : CliffordAlgebra d.QW),
       CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ) S₂) : d.ambient) :=
     isSS_prod (isSS_zero F)
@@ -1829,6 +1829,7 @@ private def nilOrbitEquivLieTxTraceless (t : CliffordAlgebra d.QW)
       right_inv := fun _ => rfl }
     fun _ _ => Iff.rfl
 
+omit [IsUltrametricDist F] in
 private theorem image_val_nilOrbitSet_nilOrbitEquivLieTxTraceless (t : CliffordAlgebra d.QW)
     (G : Subgroup (CliffordAlgebra d.QW)ˣ)
     (O : NilOrbit G (lieCentralizer (d.lieTxTraceless x) t)) :
@@ -1945,7 +1946,8 @@ private theorem exists_isRegularSS_centProd_factors
       (Φ Y' + (c.1, CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ) S₂)) := by
     rwa [hceq] at hWr
   have ⟨hY'r, hS₁r, hS₂r⟩ :=
-    (d.isRegularSS_centProd_add_iff hx hxss y' t₁ t₂ hf₁ hf₂ ht₁ss ht₂ss hcent hY' hS₁t hS₂t).mp hWr'
+    (d.isRegularSS_centProd_add_iff hx hxss y' t₁ t₂ hf₁ hf₂ ht₁ss ht₂ss hcent
+      hY' hS₁t hS₂t).mp hWr'
   have hc' : (c.1, CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ) S₂) ∈
       d.lieTxTracelessPair x t₁ t₂ := ⟨h1, S₂, hS₂, rfl⟩
   have hsplit_O := (hO.isRegularSS_add_iff (d.isSS_centProd_outer hx y' t₁ t₂)
@@ -2052,7 +2054,8 @@ theorem isOpen_setOf_isRegularSS_lieTx_grpCentralizer
     ext Z
     change IsRegularSS (lieCentralizer (d.lieTx x) _) (Z : CliffordAlgebra d.QW) ↔
       IsRegularSS (lieCentralizer d.lie _) (Φ Y' + ((Z : CliffordAlgebra d.QW), j S₂))
-    rw [d.isRegularSS_centProd_add_iff hx hxss y' t₁ t₂ hf₁ hf₂ ht₁ss ht₂ss hcent hY' Z.property hS₂t]
+    rw [d.isRegularSS_centProd_add_iff hx hxss y' t₁ t₂ hf₁ hf₂ ht₁ss ht₂ss hcent
+      hY' Z.property hS₂t]
     exact ⟨fun h => ⟨hY'r, h, hS₂r⟩, fun h => h.2.1⟩
   rw [heq]
   exact hopen.preimage hf
@@ -2103,7 +2106,8 @@ theorem isOpen_setOf_isRegularSS_lieTx_grpCentralizer_snd
     ext Z
     change IsRegularSS (lieCentralizer (d.lieTx x) _) (Z : CliffordAlgebra d.QW) ↔
       IsRegularSS (lieCentralizer d.lie _) (Φ Y' + (S₁, j (Z : CliffordAlgebra d.QW)))
-    rw [d.isRegularSS_centProd_add_iff hx hxss y' t₁ t₂ hf₁ hf₂ ht₁ss ht₂ss hcent hY' hS₁t Z.property]
+    rw [d.isRegularSS_centProd_add_iff hx hxss y' t₁ t₂ hf₁ hf₂ ht₁ss ht₂ss hcent
+      hY' hS₁t Z.property]
     exact ⟨fun h => ⟨hY'r, hS₁r, h⟩, fun h => h.2.2⟩
   rw [heq]
   exact hopen.preimage hf
@@ -2137,10 +2141,12 @@ private theorem isOpen_setOf_isRegularSS_lieTxTraceless_of_lieTx (t : CliffordAl
       (zero_mem (Submodule.span F {(1 : CliffordAlgebra d.QW)})) (Y₀ := (S : CliffordAlgebra d.QW))
     rw [zero_add] at hce
     have h1' : W₁ ∈ Submodule.span F {(1 : CliffordAlgebra d.QW)} ⊔
-        (lieCentralizer (lieCentralizer (d.lieTxTraceless x) t) (S : CliffordAlgebra d.QW)).toSubmodule := by
+        (lieCentralizer (lieCentralizer (d.lieTxTraceless x) t)
+          (S : CliffordAlgebra d.QW)).toSubmodule := by
       rw [← hce]; exact h₁
     have h2' : W₂ ∈ Submodule.span F {(1 : CliffordAlgebra d.QW)} ⊔
-        (lieCentralizer (lieCentralizer (d.lieTxTraceless x) t) (S : CliffordAlgebra d.QW)).toSubmodule := by
+        (lieCentralizer (lieCentralizer (d.lieTxTraceless x) t)
+          (S : CliffordAlgebra d.QW)).toSubmodule := by
       rw [← hce]; exact h₂
     obtain ⟨z₁, hz₁, m₁, hm₁, rfl⟩ := Submodule.mem_sup.mp h1'
     obtain ⟨z₂, hz₂, m₂, hm₂, rfl⟩ := Submodule.mem_sup.mp h2'
@@ -2175,13 +2181,13 @@ private theorem isOpen_setOf_isRegularSS_lieTxTracelessPair
   let f : ↥(d.lieTxTracelessPair x t₁ t₂) →
       ↥(lieCentralizer d.lie
         (((d.centProd hx (y', (t₁, t₂)) : ↥d.G) : d.ambientˣ) : d.ambient)) :=
-    fun Z => ⟨Φ Y' + (Z : d.ambient), add_mem (hO.le₁ hΦY') (hO.le₂ Z.2)⟩
+    fun Z => ⟨Φ Y' + (Z : d.ambient), add_mem (hO.le₁ hΦY') (hO.le₂ Z.property)⟩
   have hf : Continuous f := (continuous_const.add continuous_subtypeVal).subtype_mk _
   convert hopen.preimage hf using 1
   ext Z
   change IsRegularSS (d.lieTxTracelessPair x t₁ t₂) (Z : d.ambient) ↔
     IsRegularSS (lieCentralizer d.lie _) (Φ Y' + (Z : d.ambient))
-  rw [hO.isRegularSS_add_iff (d.isSS_centProd_outer hx y' t₁ t₂) hΦY' Z.2]
+  rw [hO.isRegularSS_add_iff (d.isSS_centProd_outer hx y' t₁ t₂) hΦY' Z.property]
   exact ⟨fun h => ⟨hΦY'r, h⟩, fun h => h.2⟩
 
 /-- Existence of orbit measures and `ĵ` on `(G_y, 𝔪₁₂)` for every nilpotent orbit. -/
@@ -2239,6 +2245,7 @@ private theorem exists_isOrbitMeasure_isJHat_lieTxTraceless_fst (ψ : Nontrivial
         (((t₁ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))) :
     (∃ μ, IsOrbitMeasure _ _ (cliffTraceBilin d.QW) ψ O μ) ∧
       ∃ j, IsJHat _ _ (cliffTraceBilin d.QW) ψ O j := by
+  -- Step 1: descend existence on `𝔪₁₂` to the left summand `𝔰_{x, t₁} × 0` via `IsIdealSum`
   have hyss := d.isSS_centProd hx y' t₁ t₂ hy'ss ht₁ss ht₂ss
   have hO := d.isIdealSum_centProd_outer hx hxss y' t₁ t₂ hf₁ hf₂ ht₁ss ht₂ss hcent
   have hI := d.isIdealSum_centProd_inner hx hxss y' t₁ t₂ hf₁ hf₂ ht₁ss ht₂ss hcent
@@ -2251,7 +2258,8 @@ private theorem exists_isOrbitMeasure_isJHat_lieTxTraceless_fst (ψ : Nontrivial
         ((d.centProd hx (y', (t₁, t₂)) : ↥d.G) : d.ambientˣ)) in 𝓝 1,
       ∃ Y : ↥C, ((Y : ↥(d.lieTxTracelessPair x t₁ t₂)) : d.ambient) ∈ U ∧
         ((k : d.ambientˣ) : d.ambient) * (X : d.ambient) * (((k : d.ambientˣ)⁻¹ : d.ambientˣ) :
-          d.ambient) = orbitMap F (X : d.ambient) ((Y : ↥(d.lieTxTracelessPair x t₁ t₂)) : d.ambient) :=
+          d.ambient) = orbitMap F (X : d.ambient)
+          ((Y : ↥(d.lieTxTracelessPair x t₁ t₂)) : d.ambient) :=
     fun X C hC U hU => eventually_conj_eq_orbitMap_of_commute_in hO.sum
       (fun Z hZ a ha => hO.commute₁₂ hZ ha) hO.le₂
       (eventually_conj_eq_orbitMap_lieCentralizer d (d.centProd hx (y', (t₁, t₂)))) X C hC hU
@@ -2259,7 +2267,8 @@ private theorem exists_isOrbitMeasure_isJHat_lieTxTraceless_fst (ψ : Nontrivial
     ht₂ss hcent
   have hconj := d.conj_centProd_txFst_iff hx hxss y' t₁ t₂ hf₁ hf₂ ht₁ss ht₂ss hcent
   set O_inl : NilOrbit ((grpCentralizer (d.txAmb x)
-        ((t₁ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ)).map (inlUnitsHom (A₂ := CliffordAlgebra d.QV)))
+        ((t₁ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ)).map
+        (inlUnitsHom (A₂ := CliffordAlgebra d.QV)))
       (d.lieTxTracelessFst x t₁) :=
     nilOrbitProdInlEquiv (F := F) (A₂ := CliffordAlgebra d.QV) _ _ O
   set O_Gy := nilOrbitCongrOfConj hconj.1 hconj.2 O_inl
@@ -2283,6 +2292,7 @@ private theorem exists_isOrbitMeasure_isJHat_lieTxTraceless_fst (ψ : Nontrivial
           rw [hI.coe_sumEquiv_apply]; exact hI.isRegularSS_add hS1m hS2m hS₁r hS₂r⟩
         (fun B hB => ((hI.isRegularSS_sumEquiv_iff (d.isSS_centProd_inner t₁ t₂) _).mp hB).2)
         hJ_pair.1 hJ_pair.2⟩
+  -- Step 2: pull back across `nilOrbitCongrOfConj` and `CentralizerIso.prodInl`
   dsimp only [O_Gy] at hJ_Gy
   rw [isOrbitMeasure_nilOrbitCongrOfConj, isJHat_nilOrbitCongrOfConj] at hJ_Gy
   have hH₁ : ∀ g ∈ grpCentralizer (d.txAmb x) ((t₁ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ),
@@ -2291,14 +2301,18 @@ private theorem exists_isOrbitMeasure_isJHat_lieTxTraceless_fst (ψ : Nontrivial
       (g : CliffordAlgebra d.QW) * Y * ((g⁻¹ : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) ∈
         lieCentralizer (d.lieTxTraceless x)
           (((t₁ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) :=
-    fun _ hg _ hY => conj_mem_lieCentralizer (fun _ hk _ hW => d.conj_mem_lieTxTraceless hk hW) hg hY
+    fun _ hg _ hY =>
+      conj_mem_lieCentralizer
+        (fun _ hk _ hW => d.conj_mem_lieTxTraceless_of_mem_txAmb hk hW) hg hY
   let ι := CentralizerIso.prodInl (F := F)
     (grpCentralizer (d.txAmb x) ((t₁ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ))
     (lieCentralizer (d.lieTxTraceless x)
       (((t₁ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
     (cliffTraceBilin d.QW) (cliffTraceBilin d.QV)
-  change (∃ μ, IsOrbitMeasure _ _ d.bilin ψ (nilOrbitProdInlEquiv (F := F) (A₂ := CliffordAlgebra d.QV) _ _ O) μ) ∧
-    ∃ j, IsJHat _ _ d.bilin ψ (nilOrbitProdInlEquiv (F := F) (A₂ := CliffordAlgebra d.QV) _ _ O) j at hJ_Gy
+  change (∃ μ, IsOrbitMeasure _ _ d.bilin ψ
+      (nilOrbitProdInlEquiv (F := F) (A₂ := CliffordAlgebra d.QV) _ _ O) μ) ∧
+    ∃ j, IsJHat _ _ d.bilin ψ
+      (nilOrbitProdInlEquiv (F := F) (A₂ := CliffordAlgebra d.QV) _ _ O) j at hJ_Gy
   rw [d.bilin_eq_prodBilin, nilOrbitProdInlEquiv_eq _ _ hH₁ (cliffTraceBilin d.QW)
     (cliffTraceBilin d.QV) O, exists_isOrbitMeasure_nilOrbitCongr_iff] at hJ_Gy
   have hu₁ : ∀ O' μ ν, IsOrbitMeasure (grpCentralizer (grpCentralizer (d.txAmb x)
@@ -2310,7 +2324,8 @@ private theorem exists_isOrbitMeasure_isJHat_lieTxTraceless_fst (ψ : Nontrivial
     rw [grpCentralizer_one, lieCentralizer_one]
     exact fun O' μ ν hμ hν =>
       d.isOrbitMeasure_unique_lieTxTraceless_grpCentralizer (x := x) ψ _ O' μ ν hμ hν
-  have h1 := (ι.exists_isOrbitMeasure_isJHat_iff hH₁ ψ (ι.isOrbitMeasure_unique hH₁ ψ hu₁) _).mp hJ_Gy
+  have h1 :=
+    (ι.exists_isOrbitMeasure_isJHat_iff hH₁ ψ (ι.isOrbitMeasure_unique hH₁ ψ hu₁) _).mp hJ_Gy
   exact (exists_isOrbitMeasure_nilOrbitCongr_iff (grpCentralizer_one _).symm
     (lieCentralizer_one _).symm (cliffTraceBilin d.QW) ψ O).mp h1
 
@@ -2331,6 +2346,7 @@ private theorem exists_isOrbitMeasure_isJHat_lieTxTraceless_snd (ψ : Nontrivial
         (((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))) :
     (∃ μ, IsOrbitMeasure _ _ (cliffTraceBilin d.QW) ψ O μ) ∧
       ∃ j, IsJHat _ _ (cliffTraceBilin d.QW) ψ O j := by
+  -- Step 1: descend existence on `𝔪₁₂` to the right summand `0 × map j 𝔰_{x, t₂}`
   have hyss := d.isSS_centProd hx y' t₁ t₂ hy'ss ht₁ss ht₂ss
   have hO := d.isIdealSum_centProd_outer hx hxss y' t₁ t₂ hf₁ hf₂ ht₁ss ht₂ss hcent
   have hI := d.isIdealSum_centProd_inner hx hxss y' t₁ t₂ hf₁ hf₂ ht₁ss ht₂ss hcent
@@ -2343,7 +2359,8 @@ private theorem exists_isOrbitMeasure_isJHat_lieTxTraceless_snd (ψ : Nontrivial
         ((d.centProd hx (y', (t₁, t₂)) : ↥d.G) : d.ambientˣ)) in 𝓝 1,
       ∃ Y : ↥C, ((Y : ↥(d.lieTxTracelessPair x t₁ t₂)) : d.ambient) ∈ U ∧
         ((k : d.ambientˣ) : d.ambient) * (X : d.ambient) * (((k : d.ambientˣ)⁻¹ : d.ambientˣ) :
-          d.ambient) = orbitMap F (X : d.ambient) ((Y : ↥(d.lieTxTracelessPair x t₁ t₂)) : d.ambient) :=
+          d.ambient) = orbitMap F (X : d.ambient)
+          ((Y : ↥(d.lieTxTracelessPair x t₁ t₂)) : d.ambient) :=
     fun X C hC U hU => eventually_conj_eq_orbitMap_of_commute_in hO.sum
       (fun Z hZ a ha => hO.commute₁₂ hZ ha) hO.le₂
       (eventually_conj_eq_orbitMap_lieCentralizer d (d.centProd hx (y', (t₁, t₂)))) X C hC hU
@@ -2351,7 +2368,8 @@ private theorem exists_isOrbitMeasure_isJHat_lieTxTraceless_snd (ψ : Nontrivial
     ht₂ss hcent
   set j := CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ)
   have hj_inj : Function.Injective j :=
-    map_injective_of_injective _ (injective_of_isNondeg (QuadraticMap.Isometry.inl d.QW d.QZ) d.nondeg)
+    map_injective_of_injective _
+      (injective_of_isNondeg (QuadraticMap.Isometry.inl d.QW d.QZ) d.nondeg)
   have hconj := d.conj_centProd_txSnd_iff hx hxss y' t₁ t₂ hf₁ hf₂ ht₁ss ht₂ss hcent
   set O_j := nilOrbitMapEquiv j hj_inj _ _ O
   set O_inr : NilOrbit (((grpCentralizer (d.txAmb x)
@@ -2379,6 +2397,7 @@ private theorem exists_isOrbitMeasure_isJHat_lieTxTraceless_snd (ψ : Nontrivial
           rw [hI.coe_sumEquiv_apply]; exact hI.isRegularSS_add hS1m hS2m hS₁r hS₂r⟩
         (fun A hA => ((hI.isRegularSS_sumEquiv_iff (d.isSS_centProd_inner t₁ t₂) _).mp hA).1)
         hJ_pair.1 hJ_pair.2⟩
+  -- Step 2: pull back across `prodInr`, `map j`, and undo the `2^(2r+1)` trace-form scaling
   dsimp only [O_Gy] at hJ_Gy
   rw [isOrbitMeasure_nilOrbitCongrOfConj, isJHat_nilOrbitCongrOfConj] at hJ_Gy
   have hH₂ : ∀ g ∈ grpCentralizer (d.txAmb x) ((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ),
@@ -2387,7 +2406,9 @@ private theorem exists_isOrbitMeasure_isJHat_lieTxTraceless_snd (ψ : Nontrivial
       (g : CliffordAlgebra d.QW) * Y * ((g⁻¹ : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) ∈
         lieCentralizer (d.lieTxTraceless x)
           (((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) :=
-    fun _ hg _ hY => conj_mem_lieCentralizer (fun _ hk _ hW => d.conj_mem_lieTxTraceless hk hW) hg hY
+    fun _ hg _ hY =>
+      conj_mem_lieCentralizer
+        (fun _ hk _ hW => d.conj_mem_lieTxTraceless_of_mem_txAmb hk hW) hg hY
   have hH₂j := conj_mem_map_algHom j _ _ hH₂
   set cV : F := (2 : F) ^ (2 * d.r + 1)
   have hcV0 : cV ≠ 0 := pow_ne_zero _ two_ne_zero
@@ -2463,6 +2484,7 @@ theorem exists_isOrbitMeasure_isJHat_lieTx_grpCentralizer (ψ : NontrivialAddCha
         (((t₁ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))) :
     (∃ μ, IsOrbitMeasure _ _ (cliffTraceBilin d.QW) ψ O μ) ∧
       ∃ j, IsJHat _ _ (cliffTraceBilin d.QW) ψ O j := by
+  -- Step 1: restrict the orbit `O` to `𝔰_{x, t₁}` and pull existence from factor 1
   let t : (CliffordAlgebra d.QW)ˣ := ((t₁ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ)
   set O' := (d.nilOrbitEquivLieTxTraceless (x := x) (t : CliffordAlgebra d.QW)
     (grpCentralizer (d.txAmb x) t)).symm O
@@ -2487,11 +2509,14 @@ theorem exists_isOrbitMeasure_isJHat_lieTx_grpCentralizer (ψ : NontrivialAddCha
   have hssz : ∀ Z ∈ Submodule.span F {(1 : CliffordAlgebra d.QW)}, IsSS F Z := fun Z hZ => by
     obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hZ
     rw [← Algebra.algebraMap_eq_smul_one]; exact isSS_algebraMap c
+  -- Step 2: lift `IsOrbitMeasure` and `IsJHat` from `𝔰_{x, t₁}` to `𝔱_{x, t₁} = F · 1 ⊕ 𝔰_{x, t₁}`
   have hG𝔪 : ∀ g ∈ grpCentralizer (d.txAmb x) t,
       ∀ Y ∈ lieCentralizer (d.lieTxTraceless x) (t : CliffordAlgebra d.QW),
         (g : CliffordAlgebra d.QW) * Y * ((g⁻¹ : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) ∈
           lieCentralizer (d.lieTxTraceless x) (t : CliffordAlgebra d.QW) :=
-    fun _ hg _ hY => conj_mem_lieCentralizer (fun _ hk _ hW => d.conj_mem_lieTxTraceless hk hW) hg hY
+    fun _ hg _ hY =>
+      conj_mem_lieCentralizer
+        (fun _ hk _ hW => d.conj_mem_lieTxTraceless_of_mem_txAmb hk hW) hg hY
   have hμ := isOrbitMeasure_map_of_central ψ
     (d.lieTx_cent_eq_span_one_sup_lieTxTraceless_cent (x := x) (t : CliffordAlgebra d.QW))
     (d.disjoint_span_one_lieTxTraceless_cent (x := x) (t : CliffordAlgebra d.QW))
@@ -2584,17 +2609,20 @@ private def cVUnit : (CliffordAlgebra d.QW)ˣ :=
   Units.map (algebraMap F (CliffordAlgebra d.QW)).toMonoidHom
     (Units.mk0 ((2 : F) ^ (2 * d.r + 1)) (pow_ne_zero _ two_ne_zero))
 
+omit [IsUltrametricDist F] in
 private theorem cVUnit_central (a : CliffordAlgebra d.QW) :
     ((d.cVUnit : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) * a =
       a * ((d.cVUnit : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) :=
   Algebra.commutes _ a
 
+omit [IsUltrametricDist F] in
 private theorem cVUnit_mul_mem {𝔤 : LieSubalgebra F (CliffordAlgebra d.QW)}
     {Y : CliffordAlgebra d.QW} (hY : Y ∈ 𝔤) :
     ((d.cVUnit : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) * Y ∈ 𝔤 := by
   change algebraMap F _ _ * Y ∈ 𝔤
   rw [← Algebra.smul_def]; exact 𝔤.smul_mem _ hY
 
+omit [IsUltrametricDist F] in
 private theorem cVUnit_inv_mul_mem {𝔤 : LieSubalgebra F (CliffordAlgebra d.QW)}
     {Y : CliffordAlgebra d.QW} (hY : Y ∈ 𝔤) :
     (((d.cVUnit⁻¹ : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) * Y ∈ 𝔤 := by
@@ -2620,7 +2648,8 @@ private def nilOrbitCentProdTxSnd
         (d.lieTxTracelessSnd x t₂) :=
   let j := CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ)
   let hj_inj : Function.Injective j :=
-    map_injective_of_injective _ (injective_of_isNondeg (QuadraticMap.Isometry.inl d.QW d.QZ) d.nondeg)
+    map_injective_of_injective _
+      (injective_of_isNondeg (QuadraticMap.Isometry.inl d.QW d.QZ) d.nondeg)
   let H₂ := grpCentralizer (d.txAmb x) ((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ)
   let 𝔫₂ := lieCentralizer (d.lieTxTraceless x)
     (((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)
@@ -2707,7 +2736,8 @@ theorem nilOrbitCentProd_mem_nilReg_iff
         lieCentralizer (d.lieTxTraceless x)
           (((t : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) :=
     fun _ _ hg _ hY =>
-      conj_mem_lieCentralizer (fun _ hk _ hW => d.conj_mem_lieTxTraceless hk hW) hg hY
+      conj_mem_lieCentralizer
+        (fun _ hk _ hW => d.conj_mem_lieTxTraceless_of_mem_txAmb hk hW) hg hY
   have hconj_t : ∀ (t : ↥(d.torusOf x)),
       ∀ g ∈ grpCentralizer (d.txAmb x) ((t : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ),
       ∀ Y ∈ lieCentralizer (d.lieTx x)
@@ -2715,7 +2745,8 @@ theorem nilOrbitCentProd_mem_nilReg_iff
       (g : CliffordAlgebra d.QW) * Y * ((g⁻¹ : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) ∈
         lieCentralizer (d.lieTx x)
           (((t : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) :=
-    fun _ _ hg _ hY => conj_mem_lieCentralizer (fun _ hk _ hW => d.conj_mem_lieTx hk hW) hg hY
+    fun _ _ hg _ hY => conj_mem_lieCentralizer
+      (fun _ hk _ hW => d.conj_mem_lieTx_of_mem_txAmb hk hW) hg hY
   have hconj_inl : ∀ (t : ↥(d.torusOf x)),
       ∀ g ∈ (grpCentralizer (d.txAmb x) ((t : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ)).map
         (inlUnitsHom (A₂ := CliffordAlgebra d.QV)),
@@ -2756,7 +2787,8 @@ theorem nilOrbitCentProd_mem_nilReg_iff
   · -- Factor 2
     set j := CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ)
     have hj_inj : Function.Injective j :=
-      map_injective_of_injective _ (injective_of_isNondeg (QuadraticMap.Isometry.inl d.QW d.QZ) d.nondeg)
+      map_injective_of_injective _
+        (injective_of_isNondeg (QuadraticMap.Isometry.inl d.QW d.QZ) d.nondeg)
     have hH2j := conj_mem_map_algHom j _ _ (hconj_s t₂)
     have hconj_inr : ∀ g ∈ ((grpCentralizer (d.txAmb x)
           ((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ)).map (Units.map j.toMonoidHom)).map
@@ -2970,6 +3002,7 @@ private theorem jHat_centProd_factor1 (ψ : NontrivialAddChar F)
         (lieCentralizer (d.lieTx x)
           (((t₁ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
         (cliffTraceBilin d.QW) ψ O₁ (r₁ • (1 : CliffordAlgebra d.QW) + S₁) := by
+  -- Step 1: regularity, openness, and nondegeneracy on `𝔰_{x, t₁}` and `𝔰_{x, t₁} × 0`
   have hyss := d.isSS_centProd hx y' t₁ t₂ hy'ss ht₁ss ht₂ss
   have hO := d.isIdealSum_centProd_outer hx hxss y' t₁ t₂ hf₁ hf₂ ht₁ss ht₂ss hcent
   have hI := d.isIdealSum_centProd_inner hx hxss y' t₁ t₂ hf₁ hf₂ ht₁ss ht₂ss hcent
@@ -2988,8 +3021,10 @@ private theorem jHat_centProd_factor1 (ψ : NontrivialAddChar F)
         lieCentralizer (d.lieTxTraceless x)
           (((t₁ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) :=
     fun _ hg _ hY =>
-      conj_mem_lieCentralizer (fun _ hk _ hW => d.conj_mem_lieTxTraceless hk hW) hg hY
+      conj_mem_lieCentralizer
+        (fun _ hk _ hW => d.conj_mem_lieTxTraceless_of_mem_txAmb hk hW) hg hY
   set O₁' := (d.nilOrbitEquivLieTxTraceless (x := x) _ _).symm O₁
+  -- Step 2: transport `ĵ` via `nilOrbitCongrOfConj`, `prodInl`, and `jHat_eq_of_central`
   have h1a := jHat_nilOrbitCongrOfConj
     (d.conj_centProd_txFst_iff hx hxss y' t₁ t₂ hf₁ hf₂ ht₁ss ht₂ss hcent).1
     (d.conj_centProd_txFst_iff hx hxss y' t₁ t₂ hf₁ hf₂ ht₁ss ht₂ss hcent).2 d.bilin ψ
@@ -3043,52 +3078,43 @@ private theorem jHat_centProd_factor1 (ψ : NontrivialAddChar F)
     hopen1 hOO1 hJ1.1 hJ1.2 (Submodule.smul_mem _ r₁ (Submodule.subset_span rfl)) hS₁m hZ₁r
   exact h1a.trans (h1b.trans h1c.symm)
 
-/-- Factor-2 evaluation in `jHat_centProd_product`: `ĵ` on `0 × map j 𝔰_{x, t₂}` at `(0, map j S₂)`
-equals `ĵ` on `𝔱_{x, t₂}` at `r₂ · 1 + S₂` for `cliffTraceBilin d.QW` (the scaling `2^(2r+1)`
-cancels `(nilScaleEquiv (2^(2r+1))).symm`). -/
-private theorem jHat_centProd_factor2 (ψ : NontrivialAddChar F)
-    (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
-    (y' : ↥(d').G) (t₁ t₂ : ↥(d.torusOf x))
-    (hy'ss : IsSS F ((y' : (d').ambientˣ) : (d').ambient))
-    (hf₁ : fixedSub (t₁ : ↥(GSpin d.QW)) = fixedSub x)
-    (hf₂ : fixedSub (t₂ : ↥(GSpin d.QW)) = fixedSub x)
-    (ht₁ss : IsSS F (((t₁ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
-    (ht₂ss : IsSS F (((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
-    (hcent : ∀ g : ↥d.G,
-      g * d.centProd hx (y', (t₁, t₂)) = d.centProd hx (y', (t₁, t₂)) * g →
-      g * d.diag x = d.diag x * g)
-    (O₂ : NilOrbit (grpCentralizer (d.txAmb x) ((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ))
-      (lieCentralizer (d.lieTx x)
+/-- Helper for `jHat_centProd_factor2`: transport `ĵ` across `prodInr` and `CliffordAlgebra.map`
+from `0 × map j 𝔰_{x, t₂}` (with `d.bilin`) to `𝔰_{x, t₂}` (with `scaleForm` by `2^(2r+1)`). -/
+private theorem jHat_centProd_factor2_map_inl (ψ : NontrivialAddChar F) (t₂ : ↥(d.torusOf x))
+    (hnd2 : (restrictForm (lieCentralizer (d.lieTxTraceless x)
+      (((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+      (cliffTraceBilin d.QW)).Nondegenerate)
+    (hnd2_inr : (restrictForm (d.lieTxTracelessSnd x t₂)
+      (prodBilin (cliffTraceBilin d.QW) (cliffTraceBilin d.QV))).Nondegenerate)
+    (hopen2_s : IsOpen {S : ↥(lieCentralizer (d.lieTxTraceless x)
+      (((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) |
+      IsRegularSS (lieCentralizer (d.lieTxTraceless x)
+        (((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+        (S : CliffordAlgebra d.QW)})
+    (O₂'' : NilOrbit (grpCentralizer (d.txAmb x) ((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ))
+      (lieCentralizer (d.lieTxTraceless x)
         (((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)))
-    (r₂ : F) {S₂ : CliffordAlgebra d.QW}
+    {S₂ : CliffordAlgebra d.QW}
     (hS₂m : S₂ ∈ lieCentralizer (d.lieTxTraceless x)
       (((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
-    (hZ₂r : IsRegularSS (lieCentralizer (d.lieTx x)
-      (((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
-      (r₂ • (1 : CliffordAlgebra d.QW) + S₂)) :
-    jHat (grpCentralizer d.G ((d.centProd hx (y', (t₁, t₂)) : ↥d.G) : d.ambientˣ))
+    (hS₂r_s : IsRegularSS (lieCentralizer (d.lieTxTraceless x)
+      (((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) S₂) :
+    let j := CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ)
+    let hj_inj : Function.Injective j :=
+      map_injective_of_injective _
+        (injective_of_isNondeg (QuadraticMap.Isometry.inl d.QW d.QZ) d.nondeg)
+    jHat (((grpCentralizer (d.txAmb x) ((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ)).map
+          (Units.map j.toMonoidHom)).map (inrUnitsHom (A₁ := CliffordAlgebra d.QW)))
         (d.lieTxTracelessSnd x t₂) d.bilin ψ
-        (d.nilOrbitCentProdTxSnd hx hxss y' t₁ t₂ hf₁ hf₂ ht₁ss ht₂ss hcent O₂)
-        (0, CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ) S₂) =
+        (nilOrbitProdInrEquiv (F := F) (A₁ := CliffordAlgebra d.QW) _ _
+          (nilOrbitMapEquiv j hj_inj _ _ O₂'')) (0, j S₂) =
       jHat (grpCentralizer (d.txAmb x) ((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ))
-        (lieCentralizer (d.lieTx x)
+        (lieCentralizer (d.lieTxTraceless x)
           (((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
-        (cliffTraceBilin d.QW) ψ O₂ (r₂ • (1 : CliffordAlgebra d.QW) + S₂) := by
-  set j := CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ)
-  have hj_inj : Function.Injective j :=
-    map_injective_of_injective _ (injective_of_isNondeg (QuadraticMap.Isometry.inl d.QW d.QZ) d.nondeg)
-  have hyss := d.isSS_centProd hx y' t₁ t₂ hy'ss ht₁ss ht₂ss
-  have hO := d.isIdealSum_centProd_outer hx hxss y' t₁ t₂ hf₁ hf₂ ht₁ss ht₂ss hcent
-  have hI := d.isIdealSum_centProd_inner hx hxss y' t₁ t₂ hf₁ hf₂ ht₁ss ht₂ss hcent
-  have hnd := restrictForm_lieCentralizer_nondegenerate d (d.centProd hx (y', (t₁, t₂))) hyss
-  -- Step 1: regularity, openness, and nondegeneracy on `𝔰_{x, t₂}` and `j(𝔰_{x, t₂})`
-  have hcen_tx : ∀ Z ∈ Submodule.span F {(1 : CliffordAlgebra d.QW)}, ∀ a : CliffordAlgebra d.QW,
-      Commute Z a := fun Z hZ a => by
-    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hZ
-    change (c • (1 : CliffordAlgebra d.QW)) * a = a * (c • 1); simp
-  have hssz_tx : ∀ Z ∈ Submodule.span F {(1 : CliffordAlgebra d.QW)}, IsSS F Z := fun Z hZ => by
-    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hZ
-    rw [← Algebra.algebraMap_eq_smul_one]; exact isSS_algebraMap c
+        (scaleForm (cliffTraceBilin d.QW)
+          ((d.cVUnit : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) ψ O₂'' S₂ := by
+  intro j hj_inj
+  -- Step 1: nondegeneracy, scaled-form matching, openness, and uniqueness on `j(𝔰_{x, t₂})`
   have hconj_s : ∀ g ∈ grpCentralizer (d.txAmb x) ((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ),
       ∀ Y ∈ lieCentralizer (d.lieTxTraceless x)
         (((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW),
@@ -3096,29 +3122,8 @@ private theorem jHat_centProd_factor2 (ψ : NontrivialAddChar F)
         lieCentralizer (d.lieTxTraceless x)
           (((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) :=
     fun _ hg _ hY =>
-      conj_mem_lieCentralizer (fun _ hk _ hW => d.conj_mem_lieTxTraceless hk hW) hg hY
-  set O₂' := (d.nilOrbitEquivLieTxTraceless (x := x) _ _).symm O₂
-  set O₂'' := (nilScaleEquiv d.cVUnit d.cVUnit_central (fun _ h => d.cVUnit_mul_mem h)
-    (fun _ h => d.cVUnit_inv_mul_mem h)).symm O₂'
-  have hS₂r_s : IsRegularSS (lieCentralizer (d.lieTxTraceless x)
-      (((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) S₂ := by
-    have hle : lieCentralizer (d.lieTxTraceless x)
-          (((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) ≤
-        lieCentralizer (d.lieTx x)
-          (((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) :=
-      fun _ h => mem_lieCentralizer.mpr ⟨(mem_lieCentralizer.mp h).1.1, (mem_lieCentralizer.mp h).2⟩
-    exact isRegularSS_of_central_add hle
-      (hcen_tx _ (Submodule.smul_mem _ r₂ (Submodule.subset_span rfl)))
-      (by rw [← neg_smul, ← Algebra.algebraMap_eq_smul_one]; exact isSS_algebraMap (-r₂)) hZ₂r
-  have hopen2 := d.isOpen_setOf_isRegularSS_lieTx_grpCentralizer_snd hx hxss y' t₁ t₂ hy'ss hf₁
-    hf₂ ht₁ss ht₂ss hcent
-  have hopen2_s := d.isOpen_setOf_isRegularSS_lieTxTraceless_of_lieTx _ hopen2
-  have hnd2 := d.restrictForm_cliffTraceBilin_lieTxTraceless_cent_nondegenerate hxss t₂ ht₂ss
-  have hnd2_inr : (restrictForm (d.lieTxTracelessSnd x t₂)
-      (prodBilin (cliffTraceBilin d.QW) (cliffTraceBilin d.QV))).Nondegenerate := by
-    rw [← d.bilin_eq_prodBilin]
-    exact hI.restrictForm_nondegenerate_right (d.bilin_orth_centProd_inner t₁ t₂)
-      (hO.restrictForm_nondegenerate_right (d.bilin_orth_centProd_outer hx y' t₁ t₂) hnd)
+      conj_mem_lieCentralizer
+        (fun _ hk _ hW => d.conj_mem_lieTxTraceless_of_mem_txAmb hk hW) hg hY
   have hnd2_j : (restrictForm ((lieCentralizer (d.lieTxTraceless x)
       (((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)).map j.toLieHom)
       (cliffTraceBilin d.QV)).Nondegenerate := by
@@ -3141,13 +3146,6 @@ private theorem jHat_centProd_factor2 (ψ : NontrivialAddChar F)
       have hB' : B = 0 := congrArg Subtype.val hB0
       change j B = 0
       rw [hB', map_zero]
-  -- Step 2: transport `ĵ` through `nilOrbitCongrOfConj`, `prodInr`, `map j`, `jHat_scale`, and
-  -- `jHat_eq_of_central`
-  have h2a := jHat_nilOrbitCongrOfConj
-    (d.conj_centProd_txSnd_iff hx hxss y' t₁ t₂ hf₁ hf₂ ht₁ss ht₂ss hcent).1
-    (d.conj_centProd_txSnd_iff hx hxss y' t₁ t₂ hf₁ hf₂ ht₁ss ht₂ss hcent).2 d.bilin ψ
-    (nilOrbitProdInrEquiv (F := F) (A₁ := CliffordAlgebra d.QW) _ _
-      (nilOrbitMapEquiv j hj_inj _ _ O₂'')) (0, j S₂)
   have hH2j := conj_mem_map_algHom j _ _ hconj_s
   have hsc_eq : scaleForm (cliffTraceBilin d.QW)
       ((d.cVUnit : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) =
@@ -3181,6 +3179,19 @@ private theorem jHat_centProd_factor2 (ψ : NontrivialAddChar F)
     (scaleForm (cliffTraceBilin d.QW)
       ((d.cVUnit : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
     (cliffTraceBilin d.QV) hbil_j
+  have hq₁ : lieCentralizer (lieCentralizer (d.lieTxTraceless x)
+      (((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+      ((1 : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) =
+      lieCentralizer (d.lieTxTraceless x)
+        (((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) := by
+    rw [Units.val_one, lieCentralizer_one]
+  have hq₂ : lieCentralizer ((lieCentralizer (d.lieTxTraceless x)
+      (((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)).map j.toLieHom)
+      ((1 : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) =
+      (lieCentralizer (d.lieTxTraceless x)
+        (((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)).map
+        j.toLieHom := by
+    rw [Units.val_one, lieCentralizer_one]
   have hopen2_j : IsOpen {Z : ↥((lieCentralizer (d.lieTxTraceless x)
       (((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)).map j.toLieHom) |
       IsRegularSS ((lieCentralizer (d.lieTxTraceless x)
@@ -3190,19 +3201,6 @@ private theorem jHat_centProd_factor2 (ψ : NontrivialAddChar F)
         {𝔤₁ 𝔤₂ : LieSubalgebra F A}, 𝔤₁ = 𝔤₂ →
         IsOpen {Z : ↥𝔤₁ | IsRegularSS 𝔤₁ (Z : A)} → IsOpen {Z : ↥𝔤₂ | IsRegularSS 𝔤₂ (Z : A)} :=
       fun h ho => h ▸ ho
-    have hq₁ : lieCentralizer (lieCentralizer (d.lieTxTraceless x)
-        (((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
-        ((1 : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) =
-        lieCentralizer (d.lieTxTraceless x)
-          (((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) := by
-      rw [Units.val_one, lieCentralizer_one]
-    have hq₂ : lieCentralizer ((lieCentralizer (d.lieTxTraceless x)
-        (((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)).map j.toLieHom)
-        ((1 : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) =
-        (lieCentralizer (d.lieTxTraceless x)
-          (((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)).map
-          j.toLieHom := by
-      rw [Units.val_one, lieCentralizer_one]
     exact h1 hq₂ (ιj.isOpen_setOf_isRegularSS (h1 hq₁.symm hopen2_s))
   have hu2_j : ∀ (O : NilOrbit ((grpCentralizer (d.txAmb x)
           ((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ)).map (Units.map j.toMonoidHom))
@@ -3217,22 +3215,9 @@ private theorem jHat_centProd_factor2 (ψ : NontrivialAddChar F)
         (∀ O μ ν, IsOrbitMeasure G₁ 𝔤₁ b ψ O μ → IsOrbitMeasure G₁ 𝔤₁ b ψ O ν → μ = ν) →
         (∀ O μ ν, IsOrbitMeasure G₂ 𝔤₂ b ψ O μ → IsOrbitMeasure G₂ 𝔤₂ b ψ O ν → μ = ν) := by
       rintro _ _ _ _ _ _ _ _ _ _ _ rfl rfl hu; exact hu
-    have hq₁ : lieCentralizer (lieCentralizer (d.lieTxTraceless x)
-        (((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
-        ((1 : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) =
-        lieCentralizer (d.lieTxTraceless x)
-          (((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) := by
-      rw [Units.val_one, lieCentralizer_one]
-    have hq₂ : lieCentralizer ((lieCentralizer (d.lieTxTraceless x)
-        (((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)).map j.toLieHom)
-        ((1 : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) =
-        (lieCentralizer (d.lieTxTraceless x)
-          (((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)).map
-          j.toLieHom := by
-      rw [Units.val_one, lieCentralizer_one]
     exact h1 (grpCentralizer_one _) hq₂
-      (ιj.isOrbitMeasure_unique hconj_s ψ
-        (h1 (grpCentralizer_one _).symm hq₁.symm hu_sc))
+      (ιj.isOrbitMeasure_unique hconj_s ψ (h1 (grpCentralizer_one _).symm hq₁.symm hu_sc))
+  -- Step 2: compose `CentralizerIso.prodInr` and `jHat_nilOrbitMapEquiv`
   have h2b : jHat _ (d.lieTxTracelessSnd x t₂) d.bilin ψ
       (nilOrbitProdInrEquiv (F := F) (A₁ := CliffordAlgebra d.QW) _ _
         (nilOrbitMapEquiv j hj_inj _ _ O₂'')) (0, j S₂) =
@@ -3248,8 +3233,95 @@ private theorem jHat_centProd_factor2 (ψ : NontrivialAddChar F)
       (lieCentralizer_one _) hnd2_inr hopen2_j hu2_j _
       ((LieSubalgebra.mem_map _ _ _).mpr ⟨S₂, hS₂m, rfl⟩)
       ((isRegularSS_map_iff j hj_inj _ S₂).mpr hS₂r_s)
-  have h2c := jHat_nilOrbitMapEquiv j hj_inj _ _ hconj_s hbil_j ψ hnd2_j hopen2_s hu_sc
-    O₂'' hS₂m hS₂r_s
+  exact h2b.trans (jHat_nilOrbitMapEquiv j hj_inj _ _ hconj_s hbil_j ψ hnd2_j hopen2_s hu_sc
+    O₂'' hS₂m hS₂r_s)
+
+/-- Factor-2 evaluation in `jHat_centProd_product`: `ĵ` on `0 × map j 𝔰_{x, t₂}` at `(0, map j S₂)`
+equals `ĵ` on `𝔱_{x, t₂}` at `r₂ · 1 + S₂` for `cliffTraceBilin d.QW` (the scaling `2^(2r+1)`
+cancels `(nilScaleEquiv (2^(2r+1))).symm`). -/
+private theorem jHat_centProd_factor2 (ψ : NontrivialAddChar F)
+    (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+    (y' : ↥(d').G) (t₁ t₂ : ↥(d.torusOf x))
+    (hy'ss : IsSS F ((y' : (d').ambientˣ) : (d').ambient))
+    (hf₁ : fixedSub (t₁ : ↥(GSpin d.QW)) = fixedSub x)
+    (hf₂ : fixedSub (t₂ : ↥(GSpin d.QW)) = fixedSub x)
+    (ht₁ss : IsSS F (((t₁ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+    (ht₂ss : IsSS F (((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+    (hcent : ∀ g : ↥d.G,
+      g * d.centProd hx (y', (t₁, t₂)) = d.centProd hx (y', (t₁, t₂)) * g →
+      g * d.diag x = d.diag x * g)
+    (O₂ : NilOrbit (grpCentralizer (d.txAmb x) ((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ))
+      (lieCentralizer (d.lieTx x)
+        (((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)))
+    (r₂ : F) {S₂ : CliffordAlgebra d.QW}
+    (hS₂m : S₂ ∈ lieCentralizer (d.lieTxTraceless x)
+      (((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+    (hZ₂r : IsRegularSS (lieCentralizer (d.lieTx x)
+      (((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+      (r₂ • (1 : CliffordAlgebra d.QW) + S₂)) :
+    jHat (grpCentralizer d.G ((d.centProd hx (y', (t₁, t₂)) : ↥d.G) : d.ambientˣ))
+        (d.lieTxTracelessSnd x t₂) d.bilin ψ
+        (d.nilOrbitCentProdTxSnd hx hxss y' t₁ t₂ hf₁ hf₂ ht₁ss ht₂ss hcent O₂)
+        (0, CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ) S₂) =
+      jHat (grpCentralizer (d.txAmb x) ((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ))
+        (lieCentralizer (d.lieTx x)
+          (((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+        (cliffTraceBilin d.QW) ψ O₂ (r₂ • (1 : CliffordAlgebra d.QW) + S₂) := by
+  set j := CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ)
+  have hj_inj : Function.Injective j :=
+    map_injective_of_injective _
+      (injective_of_isNondeg (QuadraticMap.Isometry.inl d.QW d.QZ) d.nondeg)
+  have hyss := d.isSS_centProd hx y' t₁ t₂ hy'ss ht₁ss ht₂ss
+  have hO := d.isIdealSum_centProd_outer hx hxss y' t₁ t₂ hf₁ hf₂ ht₁ss ht₂ss hcent
+  have hI := d.isIdealSum_centProd_inner hx hxss y' t₁ t₂ hf₁ hf₂ ht₁ss ht₂ss hcent
+  have hnd := restrictForm_lieCentralizer_nondegenerate d (d.centProd hx (y', (t₁, t₂))) hyss
+  -- Step 1: regularity, openness, and nondegeneracy on `𝔰_{x, t₂}`
+  have hcen_tx : ∀ Z ∈ Submodule.span F {(1 : CliffordAlgebra d.QW)}, ∀ a : CliffordAlgebra d.QW,
+      Commute Z a := fun Z hZ a => by
+    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hZ
+    change (c • (1 : CliffordAlgebra d.QW)) * a = a * (c • 1); simp
+  have hssz_tx : ∀ Z ∈ Submodule.span F {(1 : CliffordAlgebra d.QW)}, IsSS F Z := fun Z hZ => by
+    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hZ
+    rw [← Algebra.algebraMap_eq_smul_one]; exact isSS_algebraMap c
+  have hconj_s : ∀ g ∈ grpCentralizer (d.txAmb x) ((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ),
+      ∀ Y ∈ lieCentralizer (d.lieTxTraceless x)
+        (((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW),
+      (g : CliffordAlgebra d.QW) * Y * ((g⁻¹ : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) ∈
+        lieCentralizer (d.lieTxTraceless x)
+          (((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) :=
+    fun _ hg _ hY =>
+      conj_mem_lieCentralizer
+        (fun _ hk _ hW => d.conj_mem_lieTxTraceless_of_mem_txAmb hk hW) hg hY
+  set O₂' := (d.nilOrbitEquivLieTxTraceless (x := x) _ _).symm O₂
+  set O₂'' := (nilScaleEquiv d.cVUnit d.cVUnit_central (fun _ h => d.cVUnit_mul_mem h)
+    (fun _ h => d.cVUnit_inv_mul_mem h)).symm O₂'
+  have hS₂r_s : IsRegularSS (lieCentralizer (d.lieTxTraceless x)
+      (((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) S₂ := by
+    have hle : lieCentralizer (d.lieTxTraceless x)
+          (((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) ≤
+        lieCentralizer (d.lieTx x)
+          (((t₂ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) :=
+      fun _ h => mem_lieCentralizer.mpr ⟨(mem_lieCentralizer.mp h).1.1, (mem_lieCentralizer.mp h).2⟩
+    exact isRegularSS_of_central_add hle
+      (hcen_tx _ (Submodule.smul_mem _ r₂ (Submodule.subset_span rfl)))
+      (by rw [← neg_smul, ← Algebra.algebraMap_eq_smul_one]; exact isSS_algebraMap (-r₂)) hZ₂r
+  have hopen2 := d.isOpen_setOf_isRegularSS_lieTx_grpCentralizer_snd hx hxss y' t₁ t₂ hy'ss hf₁
+    hf₂ ht₁ss ht₂ss hcent
+  have hopen2_s := d.isOpen_setOf_isRegularSS_lieTxTraceless_of_lieTx _ hopen2
+  have hnd2 := d.restrictForm_cliffTraceBilin_lieTxTraceless_cent_nondegenerate hxss t₂ ht₂ss
+  have hnd2_inr : (restrictForm (d.lieTxTracelessSnd x t₂)
+      (prodBilin (cliffTraceBilin d.QW) (cliffTraceBilin d.QV))).Nondegenerate := by
+    rw [← d.bilin_eq_prodBilin]
+    exact hI.restrictForm_nondegenerate_right (d.bilin_orth_centProd_inner t₁ t₂)
+      (hO.restrictForm_nondegenerate_right (d.bilin_orth_centProd_outer hx y' t₁ t₂) hnd)
+  -- Step 2: chain `nilOrbitCongrOfConj`, `jHat_centProd_factor2_map_inl`, `jHat_scale`, and
+  -- `jHat_eq_of_central`
+  have h2a := jHat_nilOrbitCongrOfConj
+    (d.conj_centProd_txSnd_iff hx hxss y' t₁ t₂ hf₁ hf₂ ht₁ss ht₂ss hcent).1
+    (d.conj_centProd_txSnd_iff hx hxss y' t₁ t₂ hf₁ hf₂ ht₁ss ht₂ss hcent).2 d.bilin ψ
+    (nilOrbitProdInrEquiv (F := F) (A₁ := CliffordAlgebra d.QW) _ _
+      (nilOrbitMapEquiv j hj_inj _ _ O₂'')) (0, j S₂)
+  have h2bc := d.jHat_centProd_factor2_map_inl ψ t₂ hnd2 hnd2_inr hopen2_s O₂'' hS₂m hS₂r_s
   have h2d := jHat_scale ψ d.cVUnit d.cVUnit_central (fun _ h => d.cVUnit_mul_mem h)
     (fun _ h => d.cVUnit_inv_mul_mem h)
     (fun A B => by
@@ -3278,7 +3350,7 @@ private theorem jHat_centProd_factor2 (ψ : NontrivialAddChar F)
     (fun O μ ν hμ hν => d.isOrbitMeasure_unique_lieTx_grpCentralizer (x := x) ψ _ O μ ν hμ hν)
     hopen2 hOO2 hJ2.1 hJ2.2 (Submodule.smul_mem _ r₂ (Submodule.subset_span rfl)) hS₂m hZ₂r
   rw [h2e] at h2d
-  exact h2a.trans (h2b.trans (h2c.trans (h2d.trans h2f.symm)))
+  exact h2a.trans (h2bc.trans (h2d.trans h2f.symm))
 
 /-- **Product formula for `ĵ` at `y = centProd (y', t₁, t₂)`** (Beuzart-Plessis, Astérisque 418,
 §1.8 and §11.2, pp. 34 and 242): for regular semisimple `Y' ∈ 𝔤'_{y'}`, `Z₁ ∈ 𝔱_{x, t₁}`,
@@ -3408,7 +3480,8 @@ theorem jHat_centProd_product (ψ : NontrivialAddChar F)
         ((d.centProd hx (y', (t₁, t₂)) : ↥d.G) : d.ambientˣ)) in 𝓝 1,
       ∃ Y : ↥C, ((Y : ↥(d.lieTxTracelessPair x t₁ t₂)) : d.ambient) ∈ U ∧
         ((k : d.ambientˣ) : d.ambient) * (X : d.ambient) * (((k : d.ambientˣ)⁻¹ : d.ambientˣ) :
-          d.ambient) = orbitMap F (X : d.ambient) ((Y : ↥(d.lieTxTracelessPair x t₁ t₂)) : d.ambient) :=
+          d.ambient) = orbitMap F (X : d.ambient)
+          ((Y : ↥(d.lieTxTracelessPair x t₁ t₂)) : d.ambient) :=
     fun X C hC U hU => eventually_conj_eq_orbitMap_of_commute_in hO.sum
       (fun Z hZ a ha => hO.commute₁₂ hZ ha) hO.le₂ hsurj X C hC hU
   rw [hsum_eq]
@@ -3423,7 +3496,8 @@ theorem jHat_centProd_product (ψ : NontrivialAddChar F)
     hI.jHat_sumEquiv_of_forall (d.bilin_orth_centProd_inner t₁ t₂) d.bilin_lie_invariant
       (hO.restrictForm_nondegenerate_right (d.bilin_orth_centProd_outer hx y' t₁ t₂) hnd)
       hsurj_I (d.isSS_centProd_inner t₁ t₂)
-      (d.isOpen_setOf_isRegularSS_lieTxTracelessPair hx hxss y' t₁ t₂ hy'ss hf₁ hf₂ ht₁ss ht₂ss hcent)
+      (d.isOpen_setOf_isRegularSS_lieTxTracelessPair hx hxss y' t₁ t₂ hy'ss hf₁ hf₂ ht₁ss
+        ht₂ss hcent)
       (d.exists_isOrbitMeasure_isJHat_lieTxTracelessPair hx ψ hxss y' t₁ t₂ hy'ss hf₁ hf₂ ht₁ss
         ht₂ss hcent)
       (⟨_, hS1m'⟩, ⟨_, hS2m'⟩) hreg_pair,
@@ -3440,8 +3514,8 @@ end CentProd
 
 /-! ## 5. Unconditional `IsJHat` and openness of regular sets on `(Z_{T_x}(Y), (𝔱_x)_Y)` -/
 
-/-- For semisimple `x ∈ GSpin(W)(F)` and semisimple `Y ∈ 𝔱_x`, there is a small `t = x e^{s Y} ∈ T_x`
-with `W'_t = W'_x`, `t` semisimple, `G_{centProd (1, t, x)} ⊆ G_x`, and
+/-- For semisimple `x ∈ GSpin(W)(F)` and semisimple `Y ∈ 𝔱_x`, there is a small
+`t = x e^{s Y} ∈ T_x` with `W'_t = W'_x`, `t` semisimple, `G_{centProd (1, t, x)} ⊆ G_x`, and
 `(Z_{T_x}(Y), (𝔱_x)_Y) = ((T_x)_t, 𝔱_{x, t})`. -/
 private theorem exists_torusOf_centProd_eq_lieCentralizer
     (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
@@ -3460,6 +3534,8 @@ private theorem exists_torusOf_centProd_eq_lieCentralizer
         lieCentralizer (d.lieTx x)
           (((t : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) := by
   intro hx
+  -- Step 1: pick a small nonzero `s ∈ F` so `t = x e^{s Y}` lies in `T_x` and `centProd (1, t, x)`
+  -- lies in the centralizer-controlling neighbourhood `S` of `diag x`
   have := isTopologicalRing_of_moduleTopology F (CliffordAlgebra d.QW)
   have := IsModuleTopology.toContinuousSMul F (CliffordAlgebra d.QW)
   have := isTopologicalRing_of_moduleTopology F d.ambient
@@ -3487,13 +3563,15 @@ private theorem exists_torusOf_centProd_eq_lieCentralizer
     ((ht_lim.eventually (inter_mem hω₀ hU_S)).and self_mem_nhdsWithin).exists
   obtain ⟨t, ht_eq, ht_comm, ht_ss, ht_fix, -⟩ :=
     hexp (s • Y) ((d.lieTx x).smul_mem s hY) ⟨1, s • Y, hsω, by simp⟩
+  -- Step 2: verify `G_{centProd (1, t, x)} ⊆ G_x` and centralizer equality with `Y`
   have hcomm_iff : ∀ W : CliffordAlgebra d.QW,
       Commute W (((t : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) ↔
-        Commute W ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) ∧ Commute W Y := fun W => by
-    refine (ht_comm W).trans (and_congr_right fun _ => ⟨fun hW => ?_, fun hW => hW.smul_right s⟩)
-    have hW' : W * (s • Y) = (s • Y) * W := hW.eq
-    rw [mul_smul_comm, smul_mul_assoc] at hW'
-    exact smul_right_injective _ hs0 hW'
+        Commute W ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) ∧ Commute W Y :=
+    fun W => by
+      refine (ht_comm W).trans (and_congr_right fun _ => ⟨fun hW => ?_, fun hW => hW.smul_right s⟩)
+      have hW' : W * (s • Y) = (s • Y) * W := hW.eq
+      rw [mul_smul_comm, smul_mul_assoc] at hW'
+      exact smul_right_injective _ hs0 hW'
   refine ⟨t, ht_fix, ht_ss (isSS_smul s hYss), fun g hg => ?_, ?_, ?_⟩
   · have hy_val : (((d.centProd hx (1, (t, ⟨x, d.self_mem_torusOf x⟩)) : ↥d.G) : d.ambientˣ) :
         d.ambient) =
@@ -3506,7 +3584,8 @@ private theorem exists_torusOf_centProd_eq_lieCentralizer
         d.ambientˣ) : d.ambient) (((d.diag x : ↥d.G) : d.ambientˣ) : d.ambient) := by
       rw [centProd_apply, map_one, one_mul]
       refine Prod.ext ?_ (Commute.refl _).eq
-      exact congrArg (fun k : ↥(GSpin d.QW) => ((k : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+      exact congrArg
+        (fun k : ↥(GSpin d.QW) => ((k : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
         (Subgroup.mem_centralizer_singleton_iff.mp t.property.1)
     have hgy : ((g : d.ambientˣ) : d.ambient) *
         (((d.centProd hx (1, (t, ⟨x, d.self_mem_torusOf x⟩)) : ↥d.G) : d.ambientˣ) : d.ambient) =
@@ -3537,10 +3616,11 @@ private theorem exists_torusOf_centProd_eq_lieCentralizer
     exact ⟨fun h => ((hcomm_iff Z).mpr ⟨hZx, h.symm⟩).eq.symm,
       fun h => (((hcomm_iff Z).mp h.symm).2).eq.symm⟩
 
-/-- **Orbit measures and `ĵ` exist on `(Z_{T_x}(Y), (𝔱_x)_Y)`** for every semisimple `x ∈ GSpin(W)(F)`
-and every semisimple `Y ∈ 𝔱_x`: take `t = x e^{s Y}` for tiny `s ≠ 0` (`exists_nhds_mul_expA_conj_tx`)
-so that `(Z_{T_x}(Y), (𝔱_x)_Y) = ((T_x)_t, 𝔱_{x, t})` and `y = centProd (1, t, x)` lies near
-`diag x`, then apply `exists_isOrbitMeasure_isJHat_lieTx_grpCentralizer`. -/
+/-- **Orbit measures and `ĵ` exist on `(Z_{T_x}(Y), (𝔱_x)_Y)`** for every semisimple
+`x ∈ GSpin(W)(F)` and every semisimple `Y ∈ 𝔱_x`: take `t = x e^{s Y}` for tiny `s ≠ 0`
+(`exists_nhds_mul_expA_conj_tx`) so that `(Z_{T_x}(Y), (𝔱_x)_Y) = ((T_x)_t, 𝔱_{x, t})` and
+`y = centProd (1, t, x)` lies near `diag x`, then apply
+`exists_isOrbitMeasure_isJHat_lieTx_grpCentralizer`. -/
 theorem exists_isOrbitMeasure_isJHat_lieTx_lieCentralizer (ψ : NontrivialAddChar F)
     (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
     {Y : CliffordAlgebra d.QW} (hY : Y ∈ d.lieTx x) (hYss : IsSS F Y)

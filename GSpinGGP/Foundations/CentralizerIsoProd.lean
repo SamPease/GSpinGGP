@@ -296,6 +296,7 @@ def CentralizerIso.compAlgEquiv {G : Subgroup Aˣ} {𝔤 : LieSubalgebra F A}
     (b' : LinearMap.BilinForm F A') (hb : ∀ X Y, b' (e X) (e Y) = b₁ X Y) :
     CentralizerIso G 𝔤 b (G₁.map (Units.map e.toMonoidHom)) (𝔤₁.map e.toAlgHom.toLieHom) b' x
       (Units.map e.toMonoidHom y) where
+  -- Step 1: linear bijection and commutator / bilinear / nilpotent transport
   lin := e.toLinearMap ∘ₗ ι.lin
   bijOn := by
     have hmem : ∀ Z : A', Z ∈ lieCentralizer (𝔤₁.map e.toAlgHom.toLieHom) (e (y : A₁)) ↔
@@ -326,6 +327,7 @@ def CentralizerIso.compAlgEquiv {G : Subgroup Aˣ} {𝔤 : LieSubalgebra F A}
   map_bilin := fun X hX Y hY => (hb _ _).trans (ι.map_bilin X hX Y hY)
   isNilpotent_iff := fun X hX =>
     (IsNilpotent.map_iff (f := e.toAlgHom) e.injective).trans (ι.isNilpotent_iff X hX)
+  -- Step 2: regular semisimple preservation across `e`
   isRegularSS_iff := fun X hX => by
     have hcent : lieCentralizer (𝔤₁.map e.toAlgHom.toLieHom) (e (y : A₁)) =
         (lieCentralizer 𝔤₁ (y : A₁)).map e.toAlgHom.toLieHom := by
@@ -372,6 +374,7 @@ def CentralizerIso.compAlgEquiv {G : Subgroup Aˣ} {𝔤 : LieSubalgebra F A}
           (hab (e.symm Z₁) ((hmem _).mp (he1.symm ▸ h₁)) (e.symm Z₂) ((hmem _).mp (he2.symm ▸ h₂)))
         simpa [map_mul, he1, he2] using h12
     exact hreg.trans (ι.isRegularSS_iff X hX)
+  -- Step 3: local orbit-map and group centralizer transport
   map_orbitMap := by
     have := isTopologicalRing_of_moduleTopology F A₁
     have := isTopologicalRing_of_moduleTopology F A'
@@ -411,6 +414,7 @@ def CentralizerIso.prodInl (H₁ : Subgroup A₁ˣ) (𝔫₁ : LieSubalgebra F A
     (b₁ : LinearMap.BilinForm F A₁) (b₂ : LinearMap.BilinForm F A₂) :
     CentralizerIso H₁ 𝔫₁ b₁ (H₁.map (inlUnitsHom (A₂ := A₂)))
       (𝔫₁.map (inlLieHom (F := F) (A₂ := A₂))) (prodBilin b₁ b₂) 1 1 where
+  -- Step 1: left coordinate inclusion and algebraic compatibility
   lin := LinearMap.inl F A₁ A₂
   bijOn := by
     rw [Units.val_one, Units.val_one, lieCentralizer_one_local, lieCentralizer_one_local]
@@ -429,6 +433,7 @@ def CentralizerIso.prodInl (H₁ : Subgroup A₁ˣ) (𝔫₁ : LieSubalgebra F A
   isRegularSS_iff := fun X _ => by
     rw [Units.val_one, Units.val_one, lieCentralizer_one_local, lieCentralizer_one_local]
     exact isRegularSS_inl_iff 𝔫₁ X
+  -- Step 2: orbit-map compatibility on `(A₁, 0)` and group inclusion `u ↦ (u, 1)`
   map_orbitMap := by
     have := isTopologicalRing_of_moduleTopology F A₁
     have h1 : {p : A₁ × A₂ | (expA F p).1 = expA F p.1} ∈ 𝓝 (0 : A₁ × A₂) :=
