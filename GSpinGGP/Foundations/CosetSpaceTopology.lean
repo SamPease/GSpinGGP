@@ -20,6 +20,7 @@ It is compact exactly when some compact subset of `Γ` meets every coset
 (`CosetSpace.compactSpace_of_forall_eq_mul`, and `CosetSpace.exists_isCompact_forall_eq_mul` for
 locally compact `Γ`).  Any open quotient map `f : Γ → Y` whose fibres are the right cosets of
 `ι(S)` induces a homeomorphism `ι(S)\Γ ≃ₜ Y` (`CosetSpace.homeomorphOfIsOpenQuotientMap`).
+`exists_isCompact_of_locally_conj` is a criterion for `Z_Γ(x)\Γ → Γ`, `g ↦ g⁻¹ x g`, to be proper.
 
 Consequently, when `Γ` is locally compact and second countable and `ι(S)` is closed, instance
 search shows every Borel measure on `ι(S)\Γ` that is finite on compact sets to be outer regular
@@ -107,5 +108,43 @@ noncomputable def homeomorphOfIsOpenQuotientMap {Y : Type*} [TopologicalSpace Y]
     homeomorphOfIsOpenQuotientMap ι hf hrel (mk ι γ) = f γ := rfl
 
 end CosetSpace
+
+/-- **A criterion for properness of an orbit map** `Z_Γ(x)\Γ → Γ`, `g ↦ g⁻¹ x g`.  Suppose that for
+every `y₀` in the compact set `C` there is a compact `N ⊆ Γ` such that every conjugate of `x` near
+`y₀` is `h y₀ h⁻¹` with `h ∈ N`.  Then the `g` with `g⁻¹ x g ∈ C` lie in `Z_Γ(x) C'` for a compact
+`C'`. -/
+theorem exists_isCompact_of_locally_conj {Γ : Type*} [Group Γ] [TopologicalSpace Γ]
+    [IsTopologicalGroup Γ] {x : Γ} {C : Set Γ} (hC : IsCompact C)
+    (hloc : ∀ y₀ ∈ C, ∃ N : Set Γ, IsCompact N ∧
+      ∀ᶠ y in 𝓝 y₀, ∀ g, y = g⁻¹ * x * g → ∃ h ∈ N, y = h * y₀ * h⁻¹) :
+    ∃ C' : Set Γ, IsCompact C' ∧
+      ∀ g, g⁻¹ * x * g ∈ C → ∃ c ∈ Subgroup.centralizer {x}, ∃ c' ∈ C', g = c * c' := by
+  refine hC.induction_on (p := fun S => ∃ C' : Set Γ, IsCompact C' ∧
+    ∀ g, g⁻¹ * x * g ∈ S → ∃ c ∈ Subgroup.centralizer {x}, ∃ c' ∈ C', g = c * c')
+    ⟨∅, isCompact_empty, fun _ h => h.elim⟩
+    (fun _ _ hst ⟨C', h, h'⟩ => ⟨C', h, fun g hg => h' g (hst hg)⟩) ?_ fun y₀ hy₀ => ?_
+  · rintro S T ⟨C₁, h₁, h₁'⟩ ⟨C₂, h₂, h₂'⟩
+    refine ⟨C₁ ∪ C₂, h₁.union h₂, fun g hg => ?_⟩
+    rcases hg with hg | hg
+    · obtain ⟨c, hc, c', hc', e⟩ := h₁' g hg; exact ⟨c, hc, c', .inl hc', e⟩
+    · obtain ⟨c, hc, c', hc', e⟩ := h₂' g hg; exact ⟨c, hc, c', .inr hc', e⟩
+  obtain ⟨N, hN, hev⟩ := hloc y₀ hy₀
+  refine ⟨_, mem_nhdsWithin_of_mem_nhds hev, ?_⟩
+  by_cases hk : ∃ k, y₀ = k⁻¹ * x * k
+  · -- `y₀ = k⁻¹ x k`: take `C' = k N⁻¹`
+    obtain ⟨k, hk⟩ := hk
+    refine ⟨(fun h => k * h⁻¹) '' N, hN.image (by fun_prop), fun g hg => ?_⟩
+    obtain ⟨h, hh, e⟩ := hg g rfl
+    refine ⟨g * (k * h⁻¹)⁻¹, Subgroup.mem_centralizer_singleton_iff.2 ?_, _, ⟨h, hh, rfl⟩,
+      by group⟩
+    have e' : x * g = g * (h * (k⁻¹ * x * k) * h⁻¹) := by rw [← hk, ← e]; group
+    calc g * (k * h⁻¹)⁻¹ * x = g * (h * (k⁻¹ * x * k) * h⁻¹) * (h * k⁻¹) := by group
+      _ = x * (g * (k * h⁻¹)⁻¹) := by rw [← e']; group
+  · -- `y₀` is not a conjugate of `x`: there is no such `g`
+    refine ⟨∅, isCompact_empty, fun g hg => (hk ?_).elim⟩
+    obtain ⟨h, -, e⟩ := hg g rfl
+    exact ⟨g * h, by
+      calc y₀ = h⁻¹ * (h * y₀ * h⁻¹) * h := by group
+        _ = (g * h)⁻¹ * x * (g * h) := by rw [← e]; group⟩
 
 end GSpinGGP
