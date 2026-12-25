@@ -10,9 +10,9 @@ import GSpinGGP.TraceFormula.SpinorNorm
 
 * `conj_mem_regularSet`: `G_reg(F)` is stable under conjugation by `G(F)` (from `Ad(G)`-stability of
   `gspin`, `conj_mem_regularSet_of_ad`; on the Lie algebra side `isRegularSS_conj_of_ad`).
-* `mul_mem_regularSet_of_mem_AG`, `mul_mem_ellRegSet_of_mem_AG`, `conj_mem_ellRegSet`: `G_reg(F)`
-  and `G_ell,reg(F)` are stable under `A_G(F)` (elements of `A_G(F)` are semisimple and commute
-  with `𝔤`, `splitCentralGSpin_spec`), and `G_ell,reg(F)` under conjugation.
+* `mul_mem_regularSet_of_mem_AG`, `mul_mem_ellRegSet_of_mem_AG`, `conj_mem_ellRegSet`,
+  `not_mem_ellRegSet_of_unbounded_centralizer`: `G_reg(F)` and `G_ell,reg(F)` under `A_G(F)` and
+  conjugation, and the non-compactness obstruction to ellipticity.
 * `lieCentralizer_mul_AG`, `grpCentralizer_mul_AG`: `𝔤_{a x} = 𝔤_x` and `G_{a x} = G_x` for
   `a ∈ A_G(F)`.
 -/
@@ -384,5 +384,23 @@ theorem grpCentralizer_mul_AG (a : ↥d.AG) (x : ↥d.G) :
     calc z * (u * v) = u * (z * v) := by rw [← mul_assoc, ← hc, mul_assoc]
       _ = u * (v * z) := by rw [h]
       _ = u * v * z := (mul_assoc _ _ _).symm
+
+/-- **An unbounded `A_G`-invariant function on `Z_G(g)` obstructs ellipticity**: if a continuous
+`A_G`-invariant function `φ₀ : G(F) → F` is unbounded on `Z_G(g)`, then `Z_G(g)/A_G(F)` is not
+compact, so `g ∉ G_{ell,reg}(F)`. -/
+theorem not_mem_ellRegSet_of_unbounded_centralizer {g : ↥d.G}
+    (φ₀ : ↥d.G → F) (hφ₀c : Continuous φ₀)
+    (hφ₀AG : ∀ y : ↥d.G, ∀ a ∈ d.AG, φ₀ (y * a) = φ₀ y)
+    (hunbdd : ∀ C : ℝ, ∃ z ∈ Subgroup.centralizer ({g} : Set ↥d.G), C < ‖φ₀ z‖) :
+    g ∉ d.ellRegSet := by
+  intro hgell
+  let φ : ↥d.G ⧸ d.AG → F := fun q =>
+    Quotient.liftOn' q φ₀ fun y₁ y₂ h => by
+      have hy₂ : y₂ = y₁ * (y₁⁻¹ * y₂) := by group
+      rw [hy₂, hφ₀AG y₁ _ (QuotientGroup.leftRel_apply.mp h)]
+  have hφc : Continuous φ := hφ₀c.quotient_liftOn' _
+  obtain ⟨C, hC⟩ := hgell.2.exists_bound_of_continuousOn hφc.continuousOn
+  obtain ⟨z, hz, hlt⟩ := hunbdd C
+  exact not_lt_of_ge (hC _ ⟨z, hz, rfl⟩) hlt
 
 end GSpinGGP
