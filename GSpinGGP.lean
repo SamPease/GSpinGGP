@@ -603,5 +603,7 @@ import GSpinGGP.TraceFormula.GGPIsomAut
 import GSpinGGP.TraceFormula.DxTransport
 import GSpinGGP.Foundations.CentralizerIsoProd
 import GSpinGGP.Foundations.DescentJacobianLocal
+import GSpinGGP.TraceFormula.TxExpChart
+import GSpinGGP.TraceFormula.TxProductIdealSum
 import GSpinGGP.TraceFormula.TxProductCentralizer
 import GSpinGGP.TraceFormula.TxSlices
