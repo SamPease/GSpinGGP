@@ -570,10 +570,7 @@ private theorem exists_stepSeq_of_isLevi (hQ : IsNondeg Q) (hs : IsFlagSplitting
       refine Submodule.sum_mem _ fun w hw => ?_
       have hpw : wtProj b wt w v ∈ F'.sub k :=
         wtProj_mem_of_flagLevi_inv hQ hs hτ (hinv k) hv w
-      have hpw_wt : wtProj b wt w v ∈ wtSpan b wt w :=
-        isHomog_iff_mem_wtSpan.1 ((isHomog_iff_wtProj _ _).2 (by
-          have := congr($(wtProj_comp_self (b := b) (wt := wt) w) v)
-          simpa using this))
+      have hpw_wt : wtProj b wt w v ∈ wtSpan b wt w := wtProj_mem_wtSpan b wt w v
       by_cases h0 : wtProj b wt w v = 0
       · rw [h0]; exact Submodule.zero_mem _
       · have hwne0 : w ≠ 0 := by
@@ -1154,13 +1151,7 @@ theorem exists_isWtGrading_flagStab_eq_of_isLevi (hQ : IsNondeg Q) (hs : IsFlagS
       have hvR : v ∈ R := Submodule.mem_sup_left (Submodule.mem_iSup_of_mem w
         (Submodule.mem_iSup_of_mem hw hv))
       have hdiff : specP Q u v - v ∈ F'.top := huU.2.2.1 v (hR_orth hvR)
-      have hmv : specP Q m v ∈ wtSpan b wt w := by
-        have hv' := isHomog_of_mem_wtSpan hv
-        rw [isHomog_iff_wtProj] at hv'
-        refine isHomog_iff_mem_wtSpan.1 ((isHomog_iff_wtProj _ _).2 ?_)
-        have := congr($(hmM w) v)
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at this
-        rw [← this, hv']
+      have hmv : specP Q m v ∈ wtSpan b wt w := mapsTo_wtSpan_of_mem_flagLevi hmM w v hv
       have hmR : specP Q m v ∈ R := Submodule.mem_sup_left (Submodule.mem_iSup_of_mem w
         (Submodule.mem_iSup_of_mem hw hmv))
       have hmdiff_F : specP Q m (specP Q u v - v) ∈ F'.top :=
