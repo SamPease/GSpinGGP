@@ -120,6 +120,8 @@ import GSpinGGP.Literature.ParabolicInductionFiniteLength
 import GSpinGGP.Literature.HarishChandraLevi
 import GSpinGGP.Literature.GermUniqueLevi
 import GSpinGGP.Literature.InducedOrbit
+import GSpinGGP.Literature.InducedCharacter
+import GSpinGGP.Literature.RodierGLPart
 import GSpinGGP.GGP.UnitaryCharacters
 import GSpinGGP.GGP.MultOne
 import GSpinGGP.GGP.Germs
