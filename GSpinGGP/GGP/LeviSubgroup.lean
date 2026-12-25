@@ -777,6 +777,10 @@ theorem isLevi : d.IsLevi L.FW L.FV L.M where
 instance locallyCompactSpace_M : LocallyCompactSpace ↥L.M :=
   L.isLevi.isClosed.locallyCompactSpace
 
+/-- `L.M` is second countable (a subspace of `G(F)`). -/
+instance secondCountableTopology_M : SecondCountableTopology ↥L.M :=
+  TopologicalSpace.Subtype.secondCountableTopology _
+
 /-- **The opposite datum**: the opposite flags (`IsFlagSplitting.oppFlag`) with the same bases and
 the negated weights.  Its parabolic is the opposite parabolic `P̄ = M Ū` (`opp_M`). -/
 def opp : d.FlagLeviDatum where
