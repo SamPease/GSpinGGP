@@ -2,9 +2,13 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.Sanity.AxiomRedTeam.BPJHatQuasiCharacter
 import GSpinGGP.Sanity.AxiomRedTeam.BPQuasiCharacterDecomp
+import GSpinGGP.Sanity.AxiomRedTeam.TxHarmonic
 import GSpinGGP.Sanity.ToyThetaF
 import GSpinGGP.TraceFormula.EllipticLocalSurj
+import GSpinGGP.TraceFormula.GxThetaRead
+import GSpinGGP.TraceFormula.LieQCAddChar
 
 /-!
 # Checks of `exists_scusp_lift_ell`
@@ -54,8 +58,9 @@ theorem goodNbhd_eq_conj_mul_expA {d : GGPData F} {x : ↥d.G} {ω : Set d.ambie
     have h : z = x * (e ⟨X, hX⟩ : ↥d.G) := Subtype.ext (Units.ext (by simp [hz, he]))
     exact ⟨y, _, (e ⟨X, hX⟩).2, by rw [h]⟩
 
-/-- **`exists_scusp_lift_ell` at `θ' = 0`**, every datum and every semisimple `x`. -/
-theorem exists_scusp_lift_ell_check_zero (d : GGPData F) (x : ↥d.G)
+/-- **(V) `waldspurger2010_lift_ell` at `θ' = 0`**, every datum and every semisimple `x`: the clauses
+on `(ω, Ω)`, and `f = 0` lifts `0`. -/
+theorem waldspurger2010_lift_ell_check_zero (d : GGPData F) (x : ↥d.G)
     (hx : IsSS F ((x : d.ambientˣ) : d.ambient)) {ω₀ : Set d.ambient}
     (hω₀ : ω₀ ∈ 𝓝 (0 : d.ambient)) :
     ∃ (ω : Set d.ambient) (Ω : Set ↥d.G),
@@ -71,11 +76,11 @@ theorem exists_scusp_lift_ell_check_zero (d : GGPData F) (x : ↥d.G)
         ((x : d.ambientˣ) : d.ambient) * expA F X ∧ g = y * z * y⁻¹} ∧
       (∃ K : Set ↥d.G, IsCompact K ∧ ∀ g ∈ Ω, ∃ (y k : ↥d.G), k ∈ K ∧ g = y * k * y⁻¹) ∧
       ∃ f ∈ testFunctions ↥d.G, IsStronglyCuspidalInline d f ∧
-        ∀ z ∈ regularSet d.G d.lie, thetaF d f z = 0 := by
+        ∀ θ : ↥d.G → ℂ, d.IsBPThetaF f θ → ∀ z ∈ regularSet d.G d.lie, θ z = 0 := by
   obtain ⟨ω, E, Ω, h1, h2, h3, h4, h5, -, -, -, -, ⟨e, he⟩, h6, h7, -, h8, h9, h10⟩ :=
     waldspurger_goodNbhd d x hx hω₀
   exact ⟨ω, Ω, h1, h2, h3, h4, h5, h10, h6, h7, goodNbhd_eq_conj_mul_expA e he h8, h9, 0,
-    zero_mem _, fun FW FV _ p _ => by simp, fun z _ => by rw [thetaF_zero_fun]; rfl⟩
+    zero_mem _, fun FW FV _ p _ => by simp, fun _ hθ _ hz => isBPThetaF_zero_eq hθ hz⟩
 
 /-- Every element of `G(F)` is elliptic at `toyD`. -/
 theorem toyD_isEllipticSS (x : ↥(𝕋).G) : (𝕋).IsEllipticSS x :=
@@ -179,5 +184,188 @@ theorem toyD_exists_scusp_lift_ell_ne_zero {ω : Set (𝕋).ambient} (h0 : (0 : 
       (isLocallyConstant_indicator_of_isClopen ⟨hc, ho⟩ (IsLocallyConstant.const 1)),
     fun _ hX => Set.indicator_of_notMem (s := Subtype.val ⁻¹' ω) hX _,
     Set.indicator_of_mem (s := Subtype.val ⁻¹' ω) (by simpa using h0) _⟩
+
+/-- **(V) The whole statement of `waldspurger2010_lift_ell` at `toyD`**, for every `x`, with
+`y = x`.  Proved without it and without the axioms on `θ_f` (`toyD_isBPThetaF`). -/
+theorem toyD_waldspurger2010_lift_ell (x : ↥(𝕋).G)
+    (hy : x ∈ ellipticRegularSet (𝕋).G (𝕋).lie (𝕋).AG) {ω₀ : Set (𝕋).ambient}
+    (hω₀ : ω₀ ∈ 𝓝 (0 : (𝕋).ambient)) :
+    type_of% (waldspurger2010_lift_ell (𝕋) x x (toyD_isEllipticSS x).isSS hy le_rfl hω₀) := by
+  obtain ⟨ω, Ω, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, hlift⟩ := toyD_exists_scusp_lift_ell x hω₀
+  refine ⟨ω, Ω, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, fun θ' hqc hsupp => ?_⟩
+  obtain ⟨f, hf, hcusp, hθ'⟩ := hlift θ' hqc hsupp
+  refine ⟨f, hf, hcusp, fun θ hθ X z hX hz hreg => ?_⟩
+  rw [hθ.eq (toyD_isBPThetaF f) hreg, ← hθ' X z hX hz hreg, toyD_thetaF_eq]
+  rfl
+
+/-! ## The hypotheses -/
+
+section Hypotheses
+
+variable {d : GGPData F} {x y : ↥d.G}
+
+/-- The hypotheses of `waldspurger2010_lift_ell` hold for `x = y` elliptic regular. -/
+theorem lift_ell_hyps_regular (hy : y ∈ ellipticRegularSet d.G d.lie d.AG) :
+    IsSS F ((y : d.ambientˣ) : d.ambient) ∧ d.centG y ≤ d.centG y := ⟨hy.1.1, le_rfl⟩
+
+/-- For `x` central, `Z_G(y)(F) ⊆ Z_G(x)(F)` for every `y`. -/
+theorem lift_ell_hyps_central (hx : x ∈ Subgroup.center ↥d.G) (y : ↥d.G) :
+    d.centG y ≤ d.centG x := fun g _ =>
+  Subgroup.mem_centralizer_singleton_iff.2 (Subgroup.mem_center_iff.1 hx g)
+
+/-- **The hypotheses on `y` are equivalent to `IsEllipticSS x`** for our `G`: nothing is lost by
+stating the axiom for a pair `(x, y)`. -/
+theorem lift_ell_hyps_iff (hx : IsSS F ((x : d.ambientˣ) : d.ambient)) :
+    (∃ y ∈ ellipticRegularSet d.G d.lie d.AG, d.centG y ≤ d.centG x) ↔ d.IsEllipticSS x :=
+  ⟨fun ⟨y, hy, h⟩ => ⟨hx, y, hy, (Subgroup.mem_centralizer_singleton_iff.1
+      (h (Subgroup.mem_centralizer_singleton_iff.2 rfl))).symm⟩,
+    fun ⟨_, y, hy, hxy⟩ => ⟨y, hy, GGPData.centG_le_centG_of_mem hy.1
+      (Subgroup.mem_centralizer_singleton_iff.2 hxy.symm)⟩⟩
+
+/-- The hypothesis `Z_G(y)(F) ⊆ Z_G(x)(F)` is stable under simultaneous conjugation. -/
+theorem lift_ell_hyps_conj (g : ↥d.G) (h : d.centG y ≤ d.centG x) :
+    d.centG (g * y * g⁻¹) ≤ d.centG (g * x * g⁻¹) := by
+  have key : ∀ z w : ↥d.G, w ∈ d.centG (g * z * g⁻¹) ↔ g⁻¹ * w * g ∈ d.centG z := fun z w => by
+    rw [Subgroup.mem_centralizer_singleton_iff, Subgroup.mem_centralizer_singleton_iff]
+    constructor <;> intro e
+    · calc g⁻¹ * w * g * z = g⁻¹ * (w * (g * z * g⁻¹)) * g := by group
+        _ = z * (g⁻¹ * w * g) := by rw [e]; group
+    · calc w * (g * z * g⁻¹) = g * (g⁻¹ * w * g * z) * g⁻¹ := by group
+        _ = g * z * g⁻¹ * w := by rw [e]; group
+  exact fun w hw => (key x w).2 (h ((key y w).1 hw))
+
+/-- The hypothesis `Z_G(y)(F) ⊆ Z_G(x)(F)` is stable under `x ↦ a x`, `a ∈ A_G(F)`. -/
+theorem lift_ell_hyps_mul_AG {a : ↥d.G} (ha : a ∈ d.AG) (h : d.centG y ≤ d.centG x) :
+    d.centG y ≤ d.centG (a * x) := by rwa [d.centG_mul_AG x ha]
+
+/-- **`W` a hyperbolic plane**: every `(w, 1)`, `w ∈ GSpin(W)`, lies in `A_G(F)`, so the hypothesis
+`Z_G(y)(F) ⊆ Z_G(x)(F)` holds at `x = (w, 1)` for every `y`. -/
+theorem lift_ell_hyps_hypPlane (hW : IsHypPlane d.QW) (w : GSpin d.QW) (y : ↥d.G) :
+    d.pair (w, 1) ∈ d.AG ∧ d.centG y ≤ d.centG (d.pair (w, 1)) := by
+  have h : d.pair (w, 1) ∈ d.AG := by
+    refine ⟨(w, 1), ⟨?_, one_mem _⟩, rfl⟩
+    simp [splitCentralGSpin, hW]
+  exact ⟨h, lift_ell_hyps_central (d.AG_le_center h) y⟩
+
+/-- **`W` a hyperbolic plane**: a flag pair that is nonempty only on `W` is not proper, so it imposes
+nothing on a strongly cuspidal `f`. -/
+theorem not_isProperFlagPair_of_hypPlane (hW : IsHypPlane d.QW) (FW : IsotropicFlag d.QW)
+    (FV : IsotropicFlag d.QV) (hV : FV.len = 0) : ¬ d.IsProperFlagPair FW FV := by
+  refine not_not_intro ?_
+  have h : flagStab FW = ⊤ := top_le_iff.1 (by
+    simpa [splitCentralGSpin, hW] using splitCentralGSpin_le_flagStab d.QW FW)
+  rw [GGPData.whittB, h, flagStab_eq_top_of_len_eq_zero FV hV, Subgroup.comap_top,
+    Subgroup.comap_top, top_inf_eq]
+
+/-- **Junk values of `expA`**: where the exponential series diverges `expA F X = 0`, and no `z ∈ G(F)`
+satisfies `z = x · expA F X`. -/
+theorem lift_ell_value_vacuous_of_not_summable [Nontrivial d.ambient] (X : d.ambient)
+    (h : letI := isTopologicalRing_of_moduleTopology F d.ambient
+      ¬ Summable (fun n : ℕ => ((n.factorial : F)⁻¹) • X ^ n)) (z : ↥d.G) :
+    ((z : d.ambientˣ) : d.ambient) ≠ ((x : d.ambientˣ) : d.ambient) * expA F X := by
+  rw [TxHarmonicCheck.expA_eq_zero_of_not_summable X h, mul_zero]
+  exact Units.ne_zero _
+
+end Hypotheses
+
+section GL2
+
+local notation "𝔾" => (gl2Data (F := F))
+
+/-- **The hypotheses fail at a split regular `x`** (`G = F^× × GSpin₃`, `GSpin₃ ≅ GL₂`,
+`x = inr (gl2Torus c)`, `c ≠ 1`): no elliptic regular `y` has `Z_G(y)(F) ⊆ Z_G(x)(F)`.  Otherwise the
+two centralizers are equal, and `A_G(F)\Z_G(x)(F)` is not compact (`gl2TopLevi_not_isMx`). -/
+theorem gl2_lift_ell_hyps_false {c : Fˣ} (hc : (c : F) ≠ 1) (y : ↥(𝔾).G)
+    (hy : y ∈ ellipticRegularSet (𝔾).G (𝔾).lie (𝔾).AG) :
+    ¬ (𝔾).centG y ≤ (𝔾).centG ((𝔾).inr (gl2Torus c)) := by
+  intro h
+  set x := (𝔾).inr (gl2Torus c)
+  have hxy : (𝔾).centG x ≤ (𝔾).centG y :=
+    GGPData.centG_le_centG_of_mem (gl2_torus_mem_regularSet hc)
+      (Subgroup.mem_centralizer_singleton_iff.2 (Subgroup.mem_centralizer_singleton_iff.1
+        (h (Subgroup.mem_centralizer_singleton_iff.2 rfl))).symm)
+  -- the absolute value of the eigenvalue on `𝐟 2`, constant on `A_G(F)`-cosets
+  set φ : ↥(𝔾).G → ℝ := fun g => ‖𝐟.repr (specP (𝔾).QV ((𝔾).snd g) (𝐟 2)) 2‖
+  have hφ : Continuous φ :=
+    continuous_norm.comp (((𝐟.coord 2).continuous_of_finiteDimensional).comp
+      (continuous_specP_apply (𝔾).continuous_snd _))
+  have hA : ∀ a ∈ (𝔾).AG, ∀ v, specP (𝔾).QV ((𝔾).snd a) v = v := by
+    rintro _ ⟨p, ⟨-, hp⟩, rfl⟩ v
+    simp only [splitCentralGSpin, gl2_not_isHypPlane_V, ↓reduceIte] at hp
+    obtain ⟨t, ht⟩ := hp
+    rw [GGPData.snd_pair, ← ht, specP_scalarGSpin_eq_one]
+    rfl
+  let ψ : ↥(𝔾).G ⧸ (𝔾).AG → ℝ := Quotient.lift φ fun g k hgk => by
+    obtain ⟨a, ha, rfl⟩ : ∃ a ∈ (𝔾).AG, g * a = k :=
+      ⟨g⁻¹ * k, QuotientGroup.leftRel_apply.1 hgk, by group⟩
+    simp only [φ, map_mul, specP_mul_apply, hA a ha]
+  have hψ : Continuous ψ := hφ.quotient_lift _
+  obtain ⟨B, hB⟩ := (hy.2.image hψ).bddAbove
+  obtain ⟨a, ha⟩ := NormedField.exists_lt_norm F (max B 0)
+  have ha0 : a ≠ 0 := by
+    rintro rfl
+    simp at ha
+  have hle : φ ((𝔾).inr (gl2Torus (Units.mk0 a ha0)⁻¹)) ≤ B :=
+    hB ⟨_, ⟨_, hxy (gl2_torus_mem_centG c (Units.mk0 a ha0)⁻¹), rfl⟩, rfl⟩
+  simp only [φ, snd_inr, gl2_torus_apply, map_smul, Basis.repr_self] at hle
+  simp at hle
+  exact absurd (lt_of_le_of_lt (le_max_left B 0) ha) (not_lt.2 hle)
+
+end GL2
+
+/-! ## Consequences of the axiom -/
+
+section Consequences
+
+variable {d : GGPData F}
+
+/-- The value clause of `waldspurger2010_lift_ell`: `f` lifts `θ'` on `ω` at `x`. -/
+def IsLiftOn (d : GGPData F) (x : ↥d.G) (ω : Set d.ambient) (f : ↥d.G → ℂ)
+    (θ' : ↥(lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient)) → ℂ) : Prop :=
+  ∀ θ : ↥d.G → ℂ, d.IsBPThetaF f θ →
+    ∀ (X : ↥(lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient))) (z : ↥d.G),
+      (X : d.ambient) ∈ ω →
+      ((z : d.ambientˣ) : d.ambient) =
+        ((x : d.ambientˣ) : d.ambient) * expA F (X : d.ambient) →
+      z ∈ regularSet d.G d.lie → θ z = θ' X
+
+/-- **The lift separates no conjugate points**: if `f` lifts `θ'` on `ω` and `x e^X`, `x e^{X'}` are
+regular and conjugate in `G(F)`, `X, X' ∈ ω`, then `θ'(X) = θ'(X')`, as `θ_f` is invariant.  So the
+axiom forces this on every admissible `θ'`; for a good `ω` it holds by (4), (2) of W1 §3.1, and it is
+why `ω` and the lift are given by one existential. -/
+theorem lift_ell_forces_separation {x : ↥d.G} {ω : Set d.ambient} {f : ↥d.G → ℂ}
+    {θ' : ↥(lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient)) → ℂ}
+    (hf : f ∈ testFunctions ↥d.G) (hcusp : IsStronglyCuspidalInline d f)
+    (hlift : IsLiftOn d x ω f θ')
+    {X X' : ↥(lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient))} {g z : ↥d.G}
+    (hX : (X : d.ambient) ∈ ω) (hX' : (X' : d.ambient) ∈ ω)
+    (hz : ((z : d.ambientˣ) : d.ambient) =
+      ((x : d.ambientˣ) : d.ambient) * expA F (X : d.ambient))
+    (hz' : (((g * z * g⁻¹ : ↥d.G) : d.ambientˣ) : d.ambient) =
+      ((x : d.ambientˣ) : d.ambient) * expA F (X' : d.ambient))
+    (hreg : z ∈ regularSet d.G d.lie) : θ' X = θ' X' := by
+  have hθ := hlift _ (isBPThetaF_thetaF hf hcusp)
+  rw [← hθ X z hX hz hreg, ← hθ X' _ hX' hz' (conj_mem_regularSet d g z hreg),
+    thetaF_conj_of_cusp hf hcusp g z hreg]
+
+/-- A scalar multiple of a strongly cuspidal function is strongly cuspidal. -/
+private theorem isStronglyCuspidalInline_smul (c : ℂ) {f : ↥d.G → ℂ}
+    (hcusp : IsStronglyCuspidalInline d f) : IsStronglyCuspidalInline d (c • f) :=
+  fun FW FV h p hp => by
+    simp only [Pi.smul_apply]
+    rw [integral_smul, hcusp FW FV h p hp, smul_zero]
+
+/-- **Scaling**: if `f` lifts `θ'` then `c f` lifts `c θ'`, on the same `ω`. -/
+theorem isLiftOn_smul (c : ℂ) {x : ↥d.G} {ω : Set d.ambient} {f : ↥d.G → ℂ}
+    {θ' : ↥(lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient)) → ℂ}
+    (hf : f ∈ testFunctions ↥d.G) (hcusp : IsStronglyCuspidalInline d f)
+    (hlift : IsLiftOn d x ω f θ') : IsLiftOn d x ω (c • f) (c • θ') := by
+  intro θ hθ X z hX hz hreg
+  rw [hθ.eq (isBPThetaF_thetaF ((testFunctions ↥d.G).smul_mem c hf)
+      (isStronglyCuspidalInline_smul c hcusp)) hreg, thetaF_const_smul,
+    hlift _ (isBPThetaF_thetaF hf hcusp) X z hX hz hreg]
+  rfl
+
+end Consequences
 
 end GSpinGGP.AxiomRedTeam

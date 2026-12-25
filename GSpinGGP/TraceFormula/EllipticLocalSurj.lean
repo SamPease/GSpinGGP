@@ -3,10 +3,13 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.NontrivialAddChar
+import GSpinGGP.Literature.WaldspurgerLift
 import GSpinGGP.TraceFormula.EllipticLieDescent
 import GSpinGGP.TraceFormula.EllipticSemisimple
 import GSpinGGP.TraceFormula.InvariantSets
+import GSpinGGP.TraceFormula.RegularCentralizer
 import GSpinGGP.TraceFormula.ScuspBasic
+import GSpinGGP.TraceFormula.ThetaFGlobal
 
 /-!
 # Local surjectivity of `f ↦ θ_f` near an elliptic point
@@ -17,9 +20,9 @@ closed, `A_G(F)`-stable neighbourhood `U`, compact modulo conjugation and `A_G(F
 Beuzart-Plessis, Astérisque 418, Cor 5.7.2(i), p. 125 (proof p. 126) = Thesis Cor 4.8.3(i), p. 71,
 without the hypothesis that the centre of `G(F)` is compact.
 
-* `exists_scusp_lift_ell` (`sorry`): near an elliptic `x`, a quasi-character of `𝔤_x(F)` supported
-  in a good neighbourhood `ω` of `0` is `X ↦ θ_f(x e^X)` on `ω` for a strongly cuspidal
-  `f ∈ C_c^∞(G(F))` (Waldspurger 2010, §3.1, Prop. 6.4 and Lemme 6.2).
+* `exists_scusp_lift_ell`: near an elliptic `x`, a quasi-character of `𝔤_x(F)` supported in a good
+  neighbourhood `ω` of `0` is `X ↦ θ_f(x e^X)` on `ω` for a strongly cuspidal `f ∈ C_c^∞(G(F))`
+  (Waldspurger 2010, §3.1, Prop. 6.4 and Lemme 6.2: from the axiom `waldspurger2010_lift_ell`).
 * `LitTF.scuspSurjOn_of_forall_exists_thetaF_eq`: matching `θ₀` by `θ_f` on `Ω ∩ G_reg(F)` is enough
   for `ScuspSurjOn d Ω`.
 * `LitTF.exists_scuspSurjOn_nhd_ell`: the theorem, from `exists_scusp_lift_ell`, the descent of
@@ -38,77 +41,17 @@ namespace GSpinGGP
 
 /-- **Lift of quasi-characters of `𝔤_x(F)` to strongly cuspidal functions on `G(F)`, near an
 elliptic `x`** (Waldspurger, *Une formule intégrale reliée à la conjecture locale de Gross–Prasad*,
-Compositio Math. 146 (2010), = W1, printed pages; for `G` connected reductive over `F`, §1.1,
-p. 1184, applied to `G = GSpin(W) × GSpin(V)` and to `G_x`).  There are arbitrarily small good
-neighbourhoods `ω` of `0` in `𝔤_x(F)`, with `G`-domain `Ω = (x exp ω)^{G(F)}`, such that every
-quasi-character `θ'` of `𝔤_x(F)` vanishing off `ω` is `X ↦ θ_f(x e^X)` on `ω` (at regular `x e^X`)
-for a strongly cuspidal `f ∈ C_c^∞(G(F))`.
+Compositio Math. 146 (2010), §3.1, p. 1192, Prop. 6.4, p. 1209, and Lemme 6.2, p. 1205).  There are
+arbitrarily small good neighbourhoods `ω` of `0` in `𝔤_x(F)`, with `G`-domain
+`Ω = (x exp ω)^{G(F)}`, such that every quasi-character `θ'` of `𝔤_x(F)` vanishing off `ω` is
+`X ↦ θ_f(x e^X)` on `ω` (at regular `x e^X`) for a strongly cuspidal `f ∈ C_c^∞(G(F))`.
 
-**Printed sources.**
-* §3.1, p. 1192, for `x ∈ G_ss(F)`: a good neighbourhood `ω ⊂ 𝔤_x(F)` satisfies "(1) L'ensemble `ω`
-  est un `G_x`-domaine compact modulo conjugaison, invariant par `Z_G(x)(F)` et contenant `0`", "(2)
-  L'exponentielle est définie sur `ω` ; c'est un homéomorphisme équivariant pour la conjugaison par
-  `Z_G(x)(F)` de `ω` sur un `G_x`-domaine `exp(ω)` de `G_x(F)`", and (3)–(7).  "De bons voisinages
-  de `0` existent, aussi petits que l'on veut en ce sens que, si `ω_0` est un voisinage de `0` dans
-  `𝔤_x(F)`, il existe un bon voisinage `ω` de `0` tel que `ω ⊂ ω_0^{G_x}`" (stated without proof),
-  and "`Ω = (x exp(ω))^G` est un `G`-domaine dans `G(F)`, compact modulo conjugaison".
-* Prop. 6.4, p. 1209: "Soit `θ` un quasi-caractère de `𝔤(F)` à support compact modulo conjugaison.
-  Alors il existe une fonction `f ∈ C_c^∞(𝔤(F))` très cuspidale telle que `θ = θ_f`."
-* §5.1, p. 1195: "Si `Ω` est un `G`-domaine dans `G(F)` et si `f` est très cuspidale, alors `f 1_Ω`
-  est très cuspidale", and §6.1, p. 1205, for `𝔤(F)`: "Les propriétés énoncées dans les §§ 5.1 et
-  5.2 restent vraies" (asserted without written proof).
-* Lemme 6.2, p. 1205: "Soient `x ∈ G_ss(F)`, `ω` un bon voisinage de `0` dans `𝔤_x(F)` et
-  `ϕ ∈ C_c^∞(𝔤_x(F))`.  On suppose `ϕ` très cuspidale et à support dans `ω`.  On suppose que `θ_ϕ`
-  est invariant par `Z_G(x)(F)` et que `x` est elliptique, c'est-à-dire que `A_{G_x} = A_G`.  Alors
-  il existe `f ∈ C_c^∞(G(F))` telle que `f` soit très cuspidale et `θ_{f,x,ω} = θ_ϕ`", where
-  `θ_{f,x,ω}(X) = θ_f(x exp(X))` for `X ∈ ω` (§5.6, p. 1199).
-
-**Proof sketch.**
-1. `x` is elliptic in W1's sense.  `IsEllipticSS` gives an elliptic regular `y` commuting with `x`.
-   `Z_G(y)` is connected (Steinberg, `steinberg_centralizer_connected`), so it is a maximal torus
-   `T` with `A_T = A_G`, and it contains `x`; as `T` is commutative, `T ⊆ G_x`.  `A_{G_x}` is
-   central in `G_x`, so it commutes with `T` and lies in `T`.  Hence `A_G ⊆ A_{G_x} ⊆ A_T = A_G`.
-2. Take `ω` good with `ω ⊂ (ω₀ ∩ U ∩ 𝔤_x(F))^{G_x}`, where `U` is a neighbourhood of `0` on which
-   the exponential of `G` is the series `expA F` in the faithful representation `C(W) × C(V)`; both
-   are equivariant, so they agree on `ω`.  This gives the clauses on `ω` and `Ω`.
-3. `Z_G(x) = G_x` (Steinberg; the derived group of `G` is simply connected,
-   `steinberg_centralizer_connected`), so `grpCentralizer d.G x` is `G_x(F)`.  Fix one `ψ`
-   (`nonempty_nontrivialAddChar`).  Then `θ'` is a quasi-character of `𝔤_x(F)` in the sense of W1
-   §4.2, p. 1194, for `ψ` and the form `d.bilin`.  Indeed, for semisimple `X ∈ 𝔤_x(F)`,
-   `Z_{G_x}(X) = (G_x)_X` is connected (W1 §6.4, p. 1209; Beuzart-Plessis, Astérisque 418, §1.1,
-   p. 13), so `NilOrbit` is `Nil((𝔤_x)_X)`, and `d.bilin` is nondegenerate on `𝔤_x` and on `(𝔤_x)_X`
-   (centralizers of semisimple elements).  The pointwise expansion of `IsLieQuasiCharacter` at
-   regular points near `0` extends to a `(G_x)_X`-domaine by invariance, and gives W1's expansion
-   almost everywhere there.  `IsLieQuasiCharacter` is a hypothesis, so each `jHat` is W1's `ĵ(O, ·)`
-   up to a positive constant absorbed into `c_O`, or the fallback `0` (then take `c_O = 0`): no
-   existence of `orbitMeasure` or `jHat` is assumed.  The support of `θ'` is compact modulo
-   conjugation by (1).
-4. Prop. 6.4 for `G_x` gives `ϕ₀ ∈ C_c^∞(𝔤_x(F))` very cuspidal with `θ_{ϕ₀} = θ'`, on
-   `𝔤_{x,reg}(F)` since both sides are locally constant there (§6.1 with §5.3 Lemme, p. 1197).  Then
-   `ϕ = 1_ω ϕ₀` is very cuspidal, supported in `ω`, and `θ_ϕ = 1_ω θ_{ϕ₀} = θ'`.
-5. Lemme 6.2 gives `f` with `θ_f(x exp X) = θ'(X)` for `X ∈ ω ∩ 𝔤_{x,reg}(F)`, and `X` is regular in
-   `𝔤_x` when `x exp X` is regular in `G` (`G_{x exp(X)} = (G_x)_X`, §3.1, p. 1192).
-6. `thetaF d f = c · θ_f` on `G_reg(F)`, where `θ_f` is W1's function and `Measure.haar = c · dg`
-   for W1's `dg`, `0 < c < ∞`; so `c⁻¹ f` is the function wanted.  W1 defines (§5.3, p. 1196)
-   `θ_f(z) = (−1)^{a_{M(z)} − a_G} ν(G_z)⁻¹ D^G(z)^{−1/2} J_{M(z)}(z, f)`, computed with a special
-   compact subgroup in good position relative to `M(z)`.  `thetaF d f z` is `L.thetaFBP K f z` for a
-   special presentation `(L, K)` of `M(z)`, which exists for every `z ∈ G_reg(F)`
-   (`GGPData.hasThetaPres_centG`), and this is W1's formula term by term for `Measure.haar`:
-   (I1)–(I5) of `Literature/BPThetaF.lean`.  The constant `c` depends neither on `z` nor on the
-   torus `G_z`, because the measure `d_c t = ν(G_z) dt` on `G_z(F)` is canonical (I2).  The value
-   does not depend on `K` (§5.2 Lemme (i), p. 1195), and both sides are invariant by conjugation and
-   locally constant on `G_reg(F)` (§5.3 Lemme, p. 1197).
-
-Step 6 has the caveats of `Literature/BPThetaF.lean`: that `thetaF` is W1's formula and not a junk
-value rests on the unproved `FlagLeviDatum.finite_parabolics` (`𝒫(M)` is finite, for `v_M`) and
-`exists_isCompact_conj_mem` (convergence of the orbital integrals), and that presentations with the
-same `M(z)` give the same value on `ReducedLeviDatum.sameWtSpaces_of_M_eq`.
-
-**Status: `sorry`.**  Very cuspidal functions on `𝔤_x(F)`, their `θ_ϕ` and the parabolic subgroups
-of `G_x` are not defined in this development, so W1's statements are combined here instead of being
-stated one by one.  The statement is weaker than the print: condition (2) appears only through `Ω`,
-conditions (3)–(7) are omitted, values are asserted only at regular points, and `θ'` is assumed to
-be a quasi-character for every `ψ`.  It says nothing on the support of `f`. -/
+**Proof.**  This is the literature axiom `waldspurger2010_lift_ell`, printed for every connected
+reductive group, with two facts about `G = GSpin(W) × GSpin(V)`.
+* `IsEllipticSS` gives an elliptic regular `y` commuting with `x`.  As `y` is regular, `Z_G(y)(F)` is
+  commutative (the derived group of `G` is simply connected), and it contains `x`, so
+  `Z_G(y)(F) ⊆ Z_G(x)(F)` (`GGPData.centG_le_centG_of_mem`).
+* `thetaF d f` satisfies `IsBPThetaF f` (`isBPThetaF_thetaF`). -/
 theorem exists_scusp_lift_ell {F : Type} [NontriviallyNormedField F] [LocalField F]
     [IsUltrametricDist F] (d : GGPData F) (x : ↥d.G) (hx : d.IsEllipticSS x)
     {ω₀ : Set d.ambient} (hω₀ : ω₀ ∈ 𝓝 (0 : d.ambient)) :
@@ -135,7 +78,13 @@ theorem exists_scusp_lift_ell {F : Type} [NontriviallyNormedField F] [LocalField
             ((z : d.ambientˣ) : d.ambient) =
               ((x : d.ambientˣ) : d.ambient) * expA F (X : d.ambient) →
             z ∈ regularSet d.G d.lie → thetaF d f z = θ' X := by
-  sorry
+  obtain ⟨hss, y, hy, hxy⟩ := hx
+  obtain ⟨ω, Ω, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, hlift⟩ :=
+    waldspurger2010_lift_ell d x y hss hy (GGPData.centG_le_centG_of_mem hy.1
+      (Subgroup.mem_centralizer_singleton_iff.2 hxy.symm)) hω₀
+  refine ⟨ω, Ω, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, fun θ' hqc hsupp => ?_⟩
+  obtain ⟨f, hf, hcusp, hθ⟩ := hlift θ' hqc hsupp
+  exact ⟨f, hf, hcusp, hθ (thetaF d f) (isBPThetaF_thetaF hf hcusp)⟩
 
 namespace LitTF
 
