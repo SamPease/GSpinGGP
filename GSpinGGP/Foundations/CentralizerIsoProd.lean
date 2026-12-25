@@ -197,17 +197,13 @@ def CentralizerIso.ofNonUnital (e : A →ₙₐ[F] A') (he : Function.Injective 
     CentralizerIso H 𝔫 b (H.map (unitsExt e)) 𝔪 b' 1 1 where
   lin := (e : A →ₗ[F] A')
   bijOn := by
-    have h1 : lieCentralizer 𝔫 (1 : A) = 𝔫 := by ext X; simp [mem_lieCentralizer]
-    have h2 : lieCentralizer 𝔪 (1 : A') = 𝔪 := by ext X; simp [mem_lieCentralizer]
-    rw [Units.val_one, Units.val_one, h1, h2]
+    rw [Units.val_one, Units.val_one, lieCentralizer_one, lieCentralizer_one]
     exact ⟨fun X hX => (h𝔪 _).mpr ⟨X, hX, rfl⟩, he.injOn, fun Z hZ => (h𝔪 Z).mp hZ⟩
   map_commutator X _ Y _ := by simp
   map_bilin X hX Y hY := hb X (mem_lieCentralizer.mp hX).1 Y (mem_lieCentralizer.mp hY).1
   isNilpotent_iff X _ := isNilpotent_map_nonUnital_iff e he
   isRegularSS_iff X _ := by
-    have h1 : lieCentralizer 𝔫 (1 : A) = 𝔫 := by ext Z; simp [mem_lieCentralizer]
-    have h2 : lieCentralizer 𝔪 (1 : A') = 𝔪 := by ext Z; simp [mem_lieCentralizer]
-    rw [Units.val_one, Units.val_one, h1, h2]
+    rw [Units.val_one, Units.val_one, lieCentralizer_one, lieCentralizer_one]
     exact isRegularSS_map_nonUnital_iff e he h𝔪 X
   map_orbitMap := by
     have := isTopologicalRing_of_moduleTopology F A
@@ -223,18 +219,12 @@ def CentralizerIso.ofNonUnital (e : A →ₙₐ[F] A') (he : Function.Injective 
     exact h2
   grp := unitsExt e
   grp_mapsTo g hg := by
-    have hG1 : grpCentralizer H 1 = H := by
-      ext u; simp [grpCentralizer, Subgroup.mem_centralizer_iff]
-    have hG2 : grpCentralizer (H.map (unitsExt e)) 1 = H.map (unitsExt e) := by
-      ext u; simp [grpCentralizer, Subgroup.mem_centralizer_iff]
-    rw [hG1] at hg; rw [hG2]
+    rw [grpCentralizer_one] at hg
+    rw [grpCentralizer_one]
     exact Subgroup.mem_map_of_mem _ hg
   grp_surjOn g hg := by
-    have hG1 : grpCentralizer H 1 = H := by
-      ext u; simp [grpCentralizer, Subgroup.mem_centralizer_iff]
-    have hG2 : grpCentralizer (H.map (unitsExt e)) 1 = H.map (unitsExt e) := by
-      ext u; simp [grpCentralizer, Subgroup.mem_centralizer_iff]
-    rw [hG2] at hg; rw [hG1]
+    rw [grpCentralizer_one] at hg
+    rw [grpCentralizer_one]
     exact hg
   map_conj g _ X _ := unitsExt_conj e g X
 
