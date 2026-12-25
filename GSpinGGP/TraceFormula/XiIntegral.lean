@@ -165,12 +165,15 @@ private theorem lam_eq_of_mk_eq {h k : ↥d.H}
 
 variable {χ} in
 /-- A `χ⁻¹`-equivariant function on `G(F)` restricts to a function on `H(F)/A_{G,H}(F)`. -/
-private theorem apply_eq_of_mk_eq (ψ : NontrivialAddChar F) {f : ↥d.G → ℂ}
+private theorem apply_eq_of_mk_eq {f : ↥d.G → ℂ}
     (hf : IsChiEquivariant d χ f) {h k : ↥d.H}
     (hhk : (QuotientGroup.mk h : d.HmodAGH) = QuotientGroup.mk k) : f h = f k := by
-  have := kernelIntegrand_eq_of_mk_eq d χ ψ f hf 1 hhk
-  simp only [kernelIntegrand, inv_one, one_mul, mul_one, xi, d.lam_eq_of_mk_eq hhk] at this
-  exact mul_right_cancel₀ (Circle.coe_ne_zero _) this
+  have hb := Subgroup.mem_subgroupOf.1 (QuotientGroup.eq.1 hhk)
+  have e : (k : ↥d.G) = ((⟨_, d.AGH_le_AG hb⟩ : ↥d.AG) : ↥d.G) * h := by
+    change (k : ↥d.G) = ((h⁻¹ * k : ↥d.H) : ↥d.G) * h
+    rw [← Subgroup.mem_center_iff.1 (d.AGH_le_center hb) h]
+    exact (mul_inv_cancel_left _ _).symm
+  rw [e, hf, χ.trivial_AGH _ hb, inv_one, Circle.coe_one, one_mul]
 
 variable {d} in
 /-- A function on `H(F)` that is constant on classes, evaluated at the representative of a class. -/
@@ -256,7 +259,7 @@ private theorem exists_scaling {K' : Subgroup ↥d.G} (hK'o : IsOpen (K' : Set �
     (hK'c : IsCompact (K' : Set ↥d.G)) :
     ∃ ρ : ℝ, 0 < ρ ∧ ρ < 1 ∧ ∀ s : F, ‖s‖ ≤ ρ → ∃ T : d.HmodAGH ≃ₜ* d.HmodAGH,
       MeasurePreserving T Measure.haar Measure.haar ∧
-      (∀ (χ : CentralCharOn d) (_ : NontrivialAddChar F) (f : ↥d.G → ℂ), IsChiEquivariant d χ f →
+      (∀ (χ : CentralCharOn d) (f : ↥d.G → ℂ), IsChiEquivariant d χ f →
         d.IsBiInvariant K' f →
         ∀ q, f (Quotient.out (T q) : ↥d.H) = f (Quotient.out q : ↥d.H)) ∧
       ∀ q, d.lam (Quotient.out (T q)) = (1 + s) * d.lam (Quotient.out q) := by
@@ -288,7 +291,7 @@ private theorem exists_scaling {K' : Subgroup ↥d.G} (hK'o : IsOpen (K' : Set �
   let T : d.HmodAGH ≃ₜ* d.HmodAGH := e.quotientCongr d.AGHinH d.AGHinH hmap
   have hT : ∀ h : ↥d.H, T (QuotientGroup.mk h) = QuotientGroup.mk (e h) :=
     e.quotientCongr_mk d.AGHinH d.AGHinH hmap
-  refine ⟨T, ⟨T.continuous.measurable, ?_⟩, fun χ ψ f hχ hf q => ?_, fun q => ?_⟩
+  refine ⟨T, ⟨T.continuous.measurable, ?_⟩, fun χ f hχ hf q => ?_, fun q => ?_⟩
   · -- `T` preserves the image of `K' ∩ H(F)`
     set L : Set ↥d.H := Subtype.val ⁻¹' (K' : Set ↥d.G)
     have hL : ∀ h, e h ∈ L ↔ h ∈ L := fun h => by
@@ -307,8 +310,8 @@ private theorem exists_scaling {K' : Subgroup ↥d.G} (hK'o : IsOpen (K' : Set �
         exact ⟨_, ⟨e.symm h, (hL _).1 (by rwa [e.apply_symm_apply]), rfl⟩, by
           rw [hT, e.apply_symm_apply]⟩
   · obtain ⟨h, rfl⟩ := QuotientGroup.mk_surjective q
-    rw [hT, apply_out_mk (Φ := fun h : ↥d.H => f h) fun _ _ => d.apply_eq_of_mk_eq ψ hχ,
-      apply_out_mk (Φ := fun h : ↥d.H => f h) fun _ _ => d.apply_eq_of_mk_eq ψ hχ, he]
+    rw [hT, apply_out_mk (Φ := fun h : ↥d.H => f h) fun _ _ => d.apply_eq_of_mk_eq hχ,
+      apply_out_mk (Φ := fun h : ↥d.H => f h) fun _ _ => d.apply_eq_of_mk_eq hχ, he]
     exact hf _ hSK _ (K'.inv_mem hSK) _
   · obtain ⟨h, rfl⟩ := QuotientGroup.mk_surjective q
     rw [hT, apply_out_mk fun _ _ => d.lam_eq_of_mk_eq, apply_out_mk fun _ _ => d.lam_eq_of_mk_eq,
@@ -489,7 +492,7 @@ private theorem continuous_integrand {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchw
   continuous_out (Φ := fun h : ↥d.H => f h * d.xi ψ.toAddChar h)
     (((continuous_of_mem hf).comp continuous_subtypeVal).mul (d.continuous_xi ψ))
     fun h k hhk => by
-      simp only [d.apply_eq_of_mk_eq ψ hf.2.1 hhk, xi, d.lam_eq_of_mk_eq hhk]
+      simp only [d.apply_eq_of_mk_eq hf.2.1 hhk, xi, d.lam_eq_of_mk_eq hhk]
 
 variable (IW) in
 /-- On `{|λ| ≤ c}` the function `Ξ^G σ_{A_G\G}ⁿ` has an integrable majorant, from
@@ -582,7 +585,7 @@ private theorem integrableOn_apply_out {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSc
       {q | ‖d.lam (Quotient.out q)‖ ≤ c} Measure.haar :=
   Integrable.mono (integrableOn_xiTrunc ψ hf c)
     (continuous_out (Φ := fun h : ↥d.H => f h) ((continuous_of_mem hf).comp continuous_subtypeVal)
-      fun _ _ => d.apply_eq_of_mk_eq ψ hf.2.1).aestronglyMeasurable
+      fun _ _ => d.apply_eq_of_mk_eq hf.2.1).aestronglyMeasurable
     (Eventually.of_forall fun q => by rw [norm_mul, norm_xi, mul_one])
 
 variable (d) in
@@ -612,7 +615,7 @@ private theorem exists_setIntegral_average {K' : Subgroup ↥d.G}
     rw [IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm
       (by rw [norm_one]; exact (ht'.trans_lt hρ1).ne'), norm_one,
       max_eq_left (ht'.trans hρ1.le)]
-  refine ⟨T.toHomeomorph.toMeasurableEquiv, hTμ, ?_, hTf χ ψ f hf.2.1 hfK, hTl⟩
+  refine ⟨T.toHomeomorph.toMeasurableEquiv, hTμ, ?_, hTf χ f hf.2.1 hfK, hTl⟩
   ext q
   change ‖d.lam (Quotient.out (T q))‖ ∈ s ↔ ‖d.lam (Quotient.out q)‖ ∈ s
   rw [hTl, norm_mul, hu, one_mul]
@@ -723,7 +726,7 @@ theorem xiIntegral_translate {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchwartzChi 
   have hΦ : ∀ h k, (QuotientGroup.mk h : d.HmodAGH) = QuotientGroup.mk k → Φ h = Φ k :=
     fun h k hhk => by
       simp only [Φ, Set.indicator, Set.mem_ofPred_eq, d.lam_eq_of_mk_eq hhk,
-        d.apply_eq_of_mk_eq ψ hf.2.1 hhk, xi]
+        d.apply_eq_of_mk_eq hf.2.1 hhk, xi]
   have hΦmul : ∀ h : ↥d.H, Φ (h₀⁻¹ * h * h₁) = {h : ↥d.H | ‖d.lam h‖ ≤ c}.indicator (fun h =>
       (d.xi ψ.toAddChar h₀ * (d.xi ψ.toAddChar h₁)⁻¹)⁻¹ *
         (f ((h₀ : ↥d.G)⁻¹ * h * h₁) * d.xi ψ.toAddChar h)) h := fun h => by

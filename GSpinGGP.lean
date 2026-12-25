@@ -605,3 +605,4 @@ import GSpinGGP.Foundations.CharacterAverage
 import GSpinGGP.GGP.SpecPOpen
 import GSpinGGP.TraceFormula.LogNormH
 import GSpinGGP.TraceFormula.XiIntegral
+import GSpinGGP.Sanity.XiIntegral
