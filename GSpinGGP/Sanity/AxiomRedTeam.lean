@@ -32,6 +32,7 @@ import GSpinGGP.Sanity.AxiomRedTeam.TxHarmonic
 import GSpinGGP.Sanity.AxiomRedTeam.TxUnimodular
 import GSpinGGP.Sanity.AxiomRedTeam.GxLift
 import GSpinGGP.Sanity.AxiomRedTeam.ScuspLift
+import GSpinGGP.Sanity.AxiomRedTeam.ScuspLiftExamples
 import GSpinGGP.Sanity.AxiomRedTeam.ScuspLiftRegular
 
 /-!
@@ -296,7 +297,13 @@ the axiom it tests.  `local_ggp` does not import this file.
   (`exists_lift_ne_zero`), every `ĵ(O, ·)` near `0` (`exists_lift_jHat`), invariance of `θ'`
   under fusion in `G(F)` (`lift_ell_forces_separation`), scaling and translation by `A_G(F)`
   (`isLiftOn_smul`, `isLiftOn_translate_AG`); automation probe at `toyD` with the three axioms on
-  `θ_f` (`automation_probe_lift_ell`, live). Not covered: V for `G` with a proper parabolic
+  `θ_f` (`automation_probe_lift_ell`, live).  V at every regular `x` on every datum, for
+  every `θ'` (`waldspurger2010_lift_ell_of_regular`, `AxiomRedTeam/ScuspLiftRegular.lean`), with a
+  lift such that `θ_f(x) = 1` (`exists_lift_one_of_regular`); in
+  `AxiomRedTeam/ScuspLiftExamples.lean`: V at an explicit elliptic regular `x` of `gl2Data`
+  (`gl2_waldspurger2010_lift_ell`), V at `toyD` over `ℚ_[2]`, `θ' = 1_{{0}}` lifted by `f = 0`
+  (`isLiftOn_zero_indicator_zero`), and the regular germs `δ_{O,O'}` of the lift of `ĵ(O, ·)`
+  (`exists_lift_jHat_germ`). Not covered: V at a non-regular `x` for `G` with a proper parabolic
   subgroup and `θ' ≠ 0`.
 * `renard_isMulRightInvariant_haar_torusOf` (`AxiomRedTeam/TxUnimodular.lean`, unimodularity of
   `T_x(F)` for semisimple `x`): V for every compact `T_x(F)/F^×` on every datum, in particular

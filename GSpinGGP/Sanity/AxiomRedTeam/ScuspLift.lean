@@ -42,8 +42,9 @@ functions on `G(F)` near an elliptic `x` (Waldspurger 2010, §3.1, Prop. 6.4 and
 
 `automation_probe_lift_ell`: `simp_all` finds no contradiction at `toyD`.
 
-Not covered: an instance proved without the axiom where `G` has a proper parabolic subgroup and
-`θ' ≠ 0`.
+Instances where `G` has a proper parabolic subgroup and `θ' ≠ 0` are in `ScuspLiftRegular.lean`
+(every regular `x`) and `ScuspLiftExamples.lean`.  Not covered: such an instance, proved without the
+axiom, at an `x` that is not regular.
 -/
 
 noncomputable section

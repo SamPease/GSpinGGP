@@ -529,6 +529,7 @@ import GSpinGGP.Sanity.LeviAudit
 import GSpinGGP.Sanity.RealEmbeddingAudit
 import GSpinGGP.Sanity.RealLieGroupAudit
 import GSpinGGP.Sanity.WeightAudit
+import GSpinGGP.Sanity.GL2Elliptic
 import GSpinGGP.Sanity.GL2GoodK
 import GSpinGGP.Sanity.GL2IsMx
 import GSpinGGP.Sanity.GL2SpecialK
