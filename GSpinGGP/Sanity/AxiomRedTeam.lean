@@ -32,6 +32,7 @@ import GSpinGGP.Sanity.AxiomRedTeam.TxHarmonic
 import GSpinGGP.Sanity.AxiomRedTeam.TxUnimodular
 import GSpinGGP.Sanity.AxiomRedTeam.GxLift
 import GSpinGGP.Sanity.AxiomRedTeam.ScuspLift
+import GSpinGGP.Sanity.AxiomRedTeam.ScuspLiftRegular
 
 /-!
 # Checks of the literature axioms on small instances
