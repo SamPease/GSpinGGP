@@ -597,3 +597,6 @@ import GSpinGGP.TraceFormula.XiLevi
 import GSpinGGP.TraceFormula.GxThetaReadProduct
 import GSpinGGP.TraceFormula.GGPIsomAut
 import GSpinGGP.TraceFormula.DxTransport
+import GSpinGGP.Foundations.CentralizerIsoProd
+import GSpinGGP.Foundations.DescentJacobianLocal
+import GSpinGGP.TraceFormula.TxProductCentralizer
