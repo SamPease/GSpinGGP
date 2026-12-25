@@ -55,8 +55,8 @@ private theorem exists_subgroup_trivial : ∃ K₁ : Subgroup ↥d.G, IsOpen (K�
   exact ⟨K₁, ho, hc, fun a ha => hUχ (hsub ha).1, fun h hh => by
     rw [xi, show ψ.toAddChar (d.lam h) = 1 from hUξ (hsub hh).2, Circle.coe_one]⟩
 
-/-- For a compact open subgroup `K'` such that `χ` is trivial on `A_G(F) ∩ K'`, the function supported
-on `A_G(F) K'` with value `χ(a)⁻¹` at `a k` is in `𝒞^w(A_G(F)\G(F), χ⁻¹)`. -/
+/-- For a compact open subgroup `K'` such that `χ` is trivial on `A_G(F) ∩ K'`, the function
+supported on `A_G(F) K'` with value `χ(a)⁻¹` at `a k` is in `𝒞^w(A_G(F)\G(F), χ⁻¹)`. -/
 private theorem exists_weakSchwartzChi_on_AG_mul (IW : d.IwasawaDatum) {K' : Subgroup ↥d.G}
     (hK'o : IsOpen (K' : Set ↥d.G)) (hK'c : IsCompact (K' : Set ↥d.G))
     (hK'χ : ∀ a : ↥d.AG, (a : ↥d.G) ∈ K' → χ.toHom a = 1) :

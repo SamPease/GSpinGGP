@@ -48,10 +48,10 @@ Thesis Lemma 9.1.4(ii) is not included.
 
 ## The truncation
 
-`λ(h) = ∑_{0 ≤ i < r} b(z_{-i-1}, n(h) z_i)` is a sum of `r` coordinates of the unipotent part `n(h)`.
-Here the single condition `|λ(h)| ≤ c` is imposed, as suits Thesis Lemma 8.2.1(iii).  Waldspurger
-(2e partie, §4.3, p. 34, and §5.1, p. 60; special orthogonal groups) integrates over `H(F) U(F)_c`,
-where `U(F)_c` is defined by a bound `val_F(u_{i,i-1}) ≥ -c` on each of these coordinates.  For
+`λ(h) = ∑_{0 ≤ i < r} b(z_{-i-1}, n(h) z_i)` is a sum of `r` coordinates of the unipotent part
+`n(h)`.  Here the single condition `|λ(h)| ≤ c` is imposed, as suits Thesis Lemma 8.2.1(iii).
+Waldspurger (2e partie, §4.3, p. 34, and §5.1, p. 60; special orthogonal groups) integrates over
+`H(F) U(F)_c`, where `U(F)_c` is defined by a bound `val_F(u_{i,i-1}) ≥ -c` on each of these coordinates.  For
 `r ≤ 1` the two families of domains are the same up to the parametrization by `c`.  For `r ≥ 2` the
 set `{|λ| ≤ c}` is larger than a set of the second kind: it contains elements with large coordinates
 whose sum is small.
@@ -258,8 +258,8 @@ private theorem exists_torus_lift {K' : Subgroup ↥d.G} (hK'o : IsOpen (K' : Se
     exact (hs.trans (min_le_left _ _)).trans_lt (half_lt_self hε)))
   exact ⟨_, S, rfl, hS, congrArg Subtype.val hSu⟩
 
-/-- Conjugation by `a = (1, S) ∈ K'`, for `S` as in `exists_torus_lift`, is an automorphism of `H(F)`
-which induces a measure-preserving automorphism of `H(F)/A_{G,H}(F)`. -/
+/-- Conjugation by `a = (1, S) ∈ K'`, for `S` as in `exists_torus_lift`, is an automorphism of
+`H(F)` which induces a measure-preserving automorphism of `H(F)/A_{G,H}(F)`. -/
 private theorem exists_conj_HmodAGH {S : GSpin d.QV} {u : Fˣ}
     (hS : specP d.QV S = d.torusZ fun k => u ^ ((k : ℕ) + 1)) {K' : Subgroup ↥d.G}
     (hK'o : IsOpen (K' : Set ↥d.G)) (hK'c : IsCompact (K' : Set ↥d.G)) (hSK : d.inr S ∈ K') :
@@ -527,10 +527,11 @@ theorem conj_inv_mem_weakSchwartzChi {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchw
 /-! ## 4. The truncated integrals and the `ξ`-integral -/
 
 variable (d) in
-/-- `∫_{|λ(h)| ≤ c} f(h) ξ(h) dh`, over `H(F)/A_{G,H}(F)` with its Haar measure.  The truncation
+/-- `∫_{|λ(h)| ≤ c} f(h) ξ(h) dh`, over `H(F)/A_{G,H}(F)` with its Haar measure. The truncation
 `|λ(h)| ≤ c` is adapted to Thesis Lemma 8.2.1(iii); it is analogous to that of Waldspurger, 2e
-partie, §5.1, p. 60, which bounds each of the `r` coordinates whose sum is `λ`.  The integrand and `λ` are invariant under `A_{G,H}(F)`, and the integral is written
-with coset representatives, as in `kernelK`. -/
+partie, §5.1, p. 60, which bounds each of the `r` coordinates whose sum is `λ`. The integrand and
+`λ` are invariant under `A_{G,H}(F)`, and the integral is written with coset representatives, as in
+`kernelK`. -/
 def xiTrunc (c : ℝ) (f : ↥d.G → ℂ) : ℂ :=
   ∫ q in {q : d.HmodAGH | ‖d.lam (Quotient.out q)‖ ≤ c},
     f (Quotient.out q : ↥d.H) * d.xi ψ.toAddChar (Quotient.out q) ∂Measure.haar
@@ -538,8 +539,9 @@ def xiTrunc (c : ℝ) (f : ↥d.G → ℂ) : ℂ :=
 variable (d) in
 /-- **The `ξ`-integral** `𝒫_{H,ξ}(f) = ∫^*_{H(F)/A_{G,H}(F)} f(h) ξ(h) dh` (Thesis Prop. 9.1.1; BP
 Prop. 7.1.1), as the limit of the truncated integrals `xiTrunc` (cf. Waldspurger, 2e partie, §5.1,
-p. 60, for another truncation).  For `f ∈ 𝒞^w` these are eventually constant (`exists_xiIntegral_eq_xiTrunc`), and the limit is the
-regularization by averaging of Thesis (9.1.2) (`xiIntegral_eq_average`). -/
+p. 60, for another truncation). For `f ∈ 𝒞^w` these are eventually constant
+(`exists_xiIntegral_eq_xiTrunc`), and the limit is the regularization by averaging of Thesis (9.1.2)
+(`xiIntegral_eq_average`). -/
 def xiIntegral (f : ↥d.G → ℂ) : ℂ := limUnder atTop fun c : ℝ => d.xiTrunc ψ c f
 
 variable (d) in
@@ -843,7 +845,8 @@ private theorem xiTrunc_translate {f : ↥d.G → ℂ} (hf : IsChiEquivariant d 
   have hξ : ∀ h, d.xi ψ.toAddChar h ≠ 0 := fun h => Circle.coe_ne_zero _
   -- the integrand of the left side at `h` is that of the right side at `h₀⁻¹ h h₁`
   have hmul : ∀ h : ↥d.H, d.truncFun ψ c (fun g => f ((h₀ : ↥d.G)⁻¹ * g * h₁)) h =
-      d.xi ψ.toAddChar h₀ * (d.xi ψ.toAddChar h₁)⁻¹ * d.truncFun ψ c f (h₀⁻¹ * h * h₁) := fun h => by
+      d.xi ψ.toAddChar h₀ * (d.xi ψ.toAddChar h₁)⁻¹ *
+        d.truncFun ψ c f (h₀⁻¹ * h * h₁) := fun h => by
     have h1 : ‖d.lam (h₀⁻¹ * h * h₁)‖ ≤ c ↔ ‖d.lam h‖ ≤ c := by
       rw [← max_eq_right_iff, IsUltrametricDist.max_norm_eq_of_norm_sub_le (y := d.lam h),
         max_eq_right_iff]
@@ -898,9 +901,9 @@ theorem xiIntegral_conj_inv {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchwartzChi �
 variable (d χ IW) in
 /-- **The regularization by averaging** (Thesis (9.1.2); BP Prop. 7.1.1): for `ρ'` small,
 `𝒫_{H,ξ}(f) = ∫_{H(F)/A_{G,H}(F)} f(h) ⨍_{|s| ≤ ρ'} ψ((1 + s) λ(h)) ds dh`, and the integral over
-`H(F)/A_{G,H}(F)` is absolutely convergent.  As `ρ < 1`, the inner average is over the compact
-open subgroup `1 + {|s| ≤ ρ'}` of `F^×`, acting on `λ` through the split torus; on this group the additive measure
-`ds` is a Haar measure of `F^×`. -/
+`H(F)/A_{G,H}(F)` is absolutely convergent. As `ρ < 1`, the inner average is over the compact open
+subgroup `1 + {|s| ≤ ρ'}` of `F^×`, acting on `λ` through the split torus; on this group the
+additive measure `ds` is a Haar measure of `F^×`. -/
 theorem xiIntegral_eq_average [MeasurableSpace F] [BorelSpace F] (ν : Measure F)
     [ν.IsAddHaarMeasure] (K' : Subgroup ↥d.G) (hK'o : IsOpen (K' : Set ↥d.G))
     (hK'c : IsCompact (K' : Set ↥d.G)) :
