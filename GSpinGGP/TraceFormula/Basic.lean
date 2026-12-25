@@ -253,36 +253,33 @@ theorem xi_one (ψ : AddChar F Circle) : d.xi ψ 1 = 1 := by
   rw [lam_one, AddChar.map_zero_eq_one]
   rfl
 
+/-- `λ(h⁻¹) = -λ(h)`. -/
+theorem lam_inv (h : ↥d.H) : d.lam h⁻¹ = -d.lam h :=
+  eq_neg_of_add_eq_zero_left (by rw [← d.lam_mul, inv_mul_cancel, lam_one])
+
+/-- `ξ(h⁻¹) = ξ(h)⁻¹`. -/
+theorem xi_inv (ψ : AddChar F Circle) (h : ↥d.H) : d.xi ψ h⁻¹ = (d.xi ψ h)⁻¹ :=
+  eq_inv_of_mul_eq_one_left (by rw [← d.xi_mul, inv_mul_cancel, xi_one])
+
 /-- `ξ` is invariant under conjugation in `H(F)` (`ξ` is a character with values in a commutative
 group). -/
 theorem xi_conj (ψ : AddChar F Circle) (h k : ↥d.H) : d.xi ψ (h⁻¹ * k * h) = d.xi ψ k := by
   rw [d.xi_mul, d.xi_mul, mul_comm (d.xi ψ h⁻¹), mul_assoc, ← d.xi_mul, inv_mul_cancel, xi_one,
     mul_one]
 
-/-- `ξ` is trivial on `A_{G,H}(F)`: for `h = (c, c)` the unipotent part is `1`, and
-`λ(1) = Σ b(z_{−i−1}, z_i) = 0`.  (Same statement as `GGPData.xi_eq_one_of_mem_AGH` of
-`GGP/Triple.lean`, which this layer cannot import.) -/
+/-- `λ` is trivial on `A_{G,H}(F)`: for `h = (c, c)` the unipotent part is `1`. -/
+theorem lam_eq_zero_of_mem_AGH {h : ↥d.H} (hh : (h : ↥d.G) ∈ d.AGH) : d.lam h = 0 := by
+  obtain ⟨c, hc⟩ := hh
+  have hn : d.nPart (h : ↥d.G) = d.nPart ((1 : ↥d.H) : ↥d.G) := by
+    rw [← hc, OneMemClass.coe_one, ← map_one d.diag, nPart_diag]
+    exact d.nPart_diag _
+  rw [← d.lam_one, lam, lam, hn]
+
+/-- `ξ` is trivial on `A_{G,H}(F)` (`lam_eq_zero_of_mem_AGH`).  (Same statement as
+`GGPData.xi_eq_one_of_mem_AGH` of `GGP/Triple.lean`, which this layer cannot import.) -/
 theorem xi_eq_one_of_mem_AGH' (ψ : AddChar F Circle) (h : ↥d.H) (hh : (h : ↥d.G) ∈ d.AGH) :
     d.xi ψ h = 1 := by
-  obtain ⟨c, hc⟩ := hh
-  have hn : d.nPart (h : ↥d.G) = 1 := by
-    rw [← hc]
-    change (d.incl (d.fst (d.diag _)))⁻¹ * d.snd (d.diag _) = 1
-    exact inv_mul_cancel _
-  have hlam : d.lam h = 0 := by
-    unfold lam
-    rw [hn, map_one]
-    refine Finset.sum_eq_zero fun i _ => ?_
-    change bform d.QV (d.zV (-(i : ℤ) - 1)) (d.zV (i : ℕ)) = 0
-    have hi := i.2
-    rw [bform_QV_zV]
-    · rw [bform_splitOddForm_zvec]
-      · exact ite_eq_right_iff.mpr fun h => absurd h (by omega)
-      · rw [abs_le]; constructor <;> omega
-      · rw [abs_le]; constructor <;> omega
-  unfold xi
-  rw [hlam, AddChar.map_zero_eq_one]
-  rfl
+  rw [xi, d.lam_eq_zero_of_mem_AGH hh, AddChar.map_zero_eq_one, Circle.coe_one]
 
 /-- `A_{G,H}(F)` as a (normal, central) subgroup of `H(F)`. -/
 abbrev AGHinH : Subgroup ↥d.H := d.AGH.subgroupOf d.H
