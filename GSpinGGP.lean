@@ -423,6 +423,7 @@ import GSpinGGP.TraceFormula.Analytic
 import GSpinGGP.TraceFormula.FixCentralSummand
 import GSpinGGP.TraceFormula.FixCentralizerProduct
 import GSpinGGP.TraceFormula.FixCentralizerJHat
+import GSpinGGP.TraceFormula.QCContinuous
 import GSpinGGP.TraceFormula.DescentSplit
 import GSpinGGP.TraceFormula.FixGerm
 import GSpinGGP.TraceFormula.FixTorusIntegral
@@ -458,6 +459,7 @@ import GSpinGGP.TraceFormula.Geometric
 import GSpinGGP.TraceFormula.Lie
 import GSpinGGP.TraceFormula.MGeomInduction
 import GSpinGGP.TraceFormula.MGeomDescent
+import GSpinGGP.TraceFormula.TorusConjugation
 import GSpinGGP.TraceFormula.DescentConjugation
 import GSpinGGP.TraceFormula.DescentClassMatch
 import GSpinGGP.TraceFormula.DescentMGeom
