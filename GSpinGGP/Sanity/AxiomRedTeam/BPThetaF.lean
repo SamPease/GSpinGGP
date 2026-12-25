@@ -93,7 +93,7 @@ asserts this equality for strongly cuspidal `f`; `lemme_5_3_opp_check` and
 `lemme_5_3_sameWtSpaces_check` prove those instances for every `f` without the axiom (the gl2
 instance with three presentations: `Sanity/GL2Presentation.lean`), so the conjunct is consistent
 with the presentation change.  For arbitrary presentations of the same `M` it agrees with
-`thetaFBP_eq_of_M_eq` (sorry-dependent: `sameWtSpaces_of_M_eq`, off the path).
+`thetaFBP_eq_of_M_eq`.
 
 **A proper Levi subgroup** (`Sanity/GL2IsMx.lean`, `gl2Data`, `G = GL₁ × GSpin₃`, nonabelian): for
 `x = inr (gl2Torus c)`, `c ≠ 1`, `x` is regular (`gl2_torus_mem_regularSet`), the torus datum is
@@ -105,8 +105,9 @@ does not consult it; it does consult `(gl2Levi, gl2GoodK)` and `(gl2Levi.opp, gl
 
 **Non-vacuity off `toyD`.**  On a general datum, non-vacuity of the hypothesis `IsBPThetaF` rests on
 `exists_isMx` and on `exists_specialK`; if either failed, the axioms would be vacuous
-there, not false, but `thetaF` (on the path of `local_ggp`) would lose its link to them.  `vM` is free of junk values only if `𝒫(M)` is finite, which is the `sorry`
-`FlagLeviDatum.finite_parabolics` (at `toyD`, `M = G` and `v_M = 1`).
+there, not false, but `thetaF` (on the path of `local_ggp`) would lose its link to them.  `vM` is
+the volume of the hull of finitely many points, since `𝒫(M)` is finite
+(`FlagLeviDatum.finite_parabolics`; at `toyD`, `M = G` and `v_M = 1`).
 
 Not covered (accepted gap): the conclusions of the axioms off `toyD` (at `gl2Data` only the
 hypothesis `IsBPThetaF` is tested), weighted orbital integrals with `v_M ≠ 1`, several tori,

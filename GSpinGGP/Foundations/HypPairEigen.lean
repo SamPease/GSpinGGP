@@ -13,6 +13,8 @@ For a hyperbolic pair `f, f'` (`Q f = Q f' = 0`, `polar f f' = 1`) spanning a pl
 * `exists_hypPair_of_isHypPlane`: a hyperbolic plane has a hyperbolic pair;
 * `apply_smul_add_smul_hypPair`: `Q(a f + b f') = a b`, so the isotropic vectors of `U₀` lie on the
   two lines `K f` and `K f'`;
+* `finite_isTotallyIsotropic_of_isHypPlane`: a hyperbolic plane has finitely many totally isotropic
+  subspaces;
 * `exists_smul_of_isometry_of_not_mem_span`: an isometry `R` preserving `U₀` with `R f ∉ K f'` and
   `R f' ∉ K f` scales `f` and `f'` by inverse scalars;
 * `exists_smul_of_range_sub_one_le`: a semisimple isometry `M` of determinant `1`, `M ≠ 1`, with
@@ -48,6 +50,41 @@ theorem apply_smul_add_smul_hypPair (hf : Q f = 0) (hf' : Q f' = 0) (hp : polar 
     QuadraticMap.map_smul, hf, hf'] at hpol
   simp only [smul_eq_mul, mul_one, mul_zero, sub_zero] at hpol
   linear_combination -hpol
+
+/-- **A hyperbolic plane has finitely many totally isotropic subspaces**: `0` and the two lines of a
+hyperbolic pair. -/
+theorem finite_isTotallyIsotropic_of_isHypPlane [Invertible (2 : K)] [FiniteDimensional K V]
+    (hQ : IsHypPlane Q) : {Z : Submodule K V | IsTotallyIsotropic Q Z}.Finite := by
+  obtain ⟨f, f', hf, hf', hp⟩ := exists_hypPair_of_isHypPlane hQ
+  have hf0 : f ≠ 0 := by rintro rfl; simp at hp
+  have hf'0 : f' ≠ 0 := by rintro rfl; simp at hp
+  refine (Set.toFinite {⊥, K ∙ f, K ∙ f'}).subset fun Z hZ => ?_
+  suffices h : Z ≤ K ∙ f ∨ Z ≤ K ∙ f' by
+    rcases h with h | h
+    · rcases (nonzero_span_atom f hf0).le_iff.1 h with h | h <;> simp [h]
+    · rcases (nonzero_span_atom f' hf'0).le_iff.1 h with h | h <;> simp [h]
+  -- otherwise `Z` contains `v = a f + b f'` with `b ≠ 0` and `w = a' f + b' f'` with `a' ≠ 0`;
+  -- `Q v = Q w = Q (v + w) = 0` forces `a = b' = 0` and `a' b = 0`
+  by_contra! hne
+  obtain ⟨⟨v, hvZ, hv⟩, w, hwZ, hw⟩ := hne.imp SetLike.not_le_iff_exists.1
+    SetLike.not_le_iff_exists.1
+  obtain ⟨a, b, rfl⟩ : ∃ a b : K, v = a • f + b • f' :=
+    ⟨_, _, eq_polar_smul_add_of_hypPair hQ.1 hf hf' hp v⟩
+  obtain ⟨a', b', rfl⟩ : ∃ a b : K, w = a • f + b • f' :=
+    ⟨_, _, eq_polar_smul_add_of_hypPair hQ.1 hf hf' hp w⟩
+  have hb : b ≠ 0 := by
+    rintro rfl; exact hv (by simpa using Submodule.smul_mem _ a (Submodule.mem_span_singleton_self f))
+  have ha' : a' ≠ 0 := by
+    rintro rfl
+    exact hw (by simpa using Submodule.smul_mem _ b' (Submodule.mem_span_singleton_self f'))
+  have h1 := hZ _ hvZ
+  have h2 := hZ _ hwZ
+  have h3 := hZ _ (Z.add_mem hvZ hwZ)
+  rw [show a • f + b • f' + (a' • f + b' • f') = (a + a') • f + (b + b') • f' by module] at h3
+  rw [apply_smul_add_smul_hypPair hf hf' hp] at h1 h2 h3
+  obtain rfl := (mul_eq_zero.1 h1).resolve_right hb
+  obtain rfl := (mul_eq_zero.1 h2).resolve_left ha'
+  simp [hb, ha'] at h3
 
 /-- **An isometry preserving the plane of a hyperbolic pair, and moving neither `f` onto the line
 of `f'` nor `f'` onto the line of `f`, is diagonal in `f, f'`**: `R f = a f`, `R f' = a⁻¹ f'`. -/
