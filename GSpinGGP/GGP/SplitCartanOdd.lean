@@ -57,22 +57,41 @@ theorem cliffTraceBilin_symm (Q : QuadraticForm K U) (X Y : CliffordAlgebra Q) :
     cliffTraceBilin Q X Y = cliffTraceBilin Q Y X :=
   trace_mulLeft_comm Q X Y
 
+/-- `cliffTrace Q` is invariant under any `K`-algebra automorphism of `CliffordAlgebra Q`. -/
+theorem cliffTrace_algEquiv (Q : QuadraticForm K U)
+    (e : CliffordAlgebra Q ≃ₐ[K] CliffordAlgebra Q) (a : CliffordAlgebra Q) :
+    cliffTrace Q (e a) = cliffTrace Q a := by
+  have hmul : LinearMap.mulLeft K (e a) =
+      e.toLinearMap ∘ₗ LinearMap.mulLeft K a ∘ₗ e.symm.toLinearMap := by
+    ext y
+    change e a * y = e (a * e.symm y)
+    rw [map_mul, e.apply_symm_apply]
+  change LinearMap.trace K (CliffordAlgebra Q) (LinearMap.mulLeft K (e a)) =
+    LinearMap.trace K (CliffordAlgebra Q) (LinearMap.mulLeft K a)
+  rw [hmul]
+  exact LinearMap.trace_conj' (LinearMap.mulLeft K a) e.toLinearEquiv
+
+/-- `cliffTraceBilin Q` is invariant under any `K`-algebra automorphism of `CliffordAlgebra Q`. -/
+theorem cliffTraceBilin_algEquiv (Q : QuadraticForm K U)
+    (e : CliffordAlgebra Q ≃ₐ[K] CliffordAlgebra Q) (X Y : CliffordAlgebra Q) :
+    cliffTraceBilin Q (e X) (e Y) = cliffTraceBilin Q X Y := by
+  rw [cliffTraceBilin_apply, cliffTraceBilin_apply, ← map_mul]
+  exact cliffTrace_algEquiv Q e (X * Y)
+
 /-- `cliffTraceBilin Q` is invariant under conjugation by any unit of `CliffordAlgebra Q`. -/
 theorem cliffTraceBilin_conj (Q : QuadraticForm K U) (u : (CliffordAlgebra Q)ˣ)
     (X Y : CliffordAlgebra Q) :
     cliffTraceBilin Q ((u : CliffordAlgebra Q) * X * (↑u⁻¹ : CliffordAlgebra Q))
       ((u : CliffordAlgebra Q) * Y * (↑u⁻¹ : CliffordAlgebra Q)) = cliffTraceBilin Q X Y := by
-  have e : (u : CliffordAlgebra Q) * X * (↑u⁻¹ : CliffordAlgebra Q) *
-      ((u : CliffordAlgebra Q) * Y * (↑u⁻¹ : CliffordAlgebra Q)) =
-      (u : CliffordAlgebra Q) * (X * Y) * (↑u⁻¹ : CliffordAlgebra Q) := by
-    calc (u : CliffordAlgebra Q) * X * (↑u⁻¹ : CliffordAlgebra Q) *
-            ((u : CliffordAlgebra Q) * Y * (↑u⁻¹ : CliffordAlgebra Q))
-        = (u : CliffordAlgebra Q) * X * ((↑u⁻¹ : CliffordAlgebra Q) * (u : CliffordAlgebra Q)) *
-            Y * (↑u⁻¹ : CliffordAlgebra Q) := by simp only [mul_assoc]
-      _ = (u : CliffordAlgebra Q) * (X * Y) * (↑u⁻¹ : CliffordAlgebra Q) := by
-          rw [Units.inv_mul, mul_one]; simp only [mul_assoc]
-  rw [cliffTraceBilin_apply, cliffTraceBilin_apply, e]
-  exact cliffTrace_mul_mul_of_mul_eq_one Q (X * Y) (Units.inv_mul u)
+  let e : CliffordAlgebra Q ≃ₐ[K] CliffordAlgebra Q :=
+    { toFun := fun a => (u : CliffordAlgebra Q) * a * (↑u⁻¹ : CliffordAlgebra Q)
+      invFun := fun a => (↑u⁻¹ : CliffordAlgebra Q) * a * (u : CliffordAlgebra Q)
+      left_inv := fun a => by simp [mul_assoc]
+      right_inv := fun a => by simp [mul_assoc]
+      map_mul' := fun a b => by simp [mul_assoc]
+      map_add' := fun a b => by simp [mul_add, add_mul]
+      map_smul' := fun r a => by simp [mul_assoc] }
+  exact cliffTraceBilin_algEquiv Q e X Y
 
 variable [Invertible (2 : K)]
 

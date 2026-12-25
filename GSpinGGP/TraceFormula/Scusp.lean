@@ -2,6 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.TraceFormula.EllipticLocalSurj
 import GSpinGGP.TraceFormula.MGeom
 import GSpinGGP.TraceFormula.ScuspBasic
 import GSpinGGP.TraceFormula.InvariantSets
@@ -23,9 +24,10 @@ Cor 5.7.2(i)).
   `ScuspBasic.lean`.
 * `LitTF.bp_scusp_surj_ell` (BP Cor 5.7.2(i), untwisted on `G(F)`) gives *one* invariant clopen
   `Ω ⊇ G_ell,reg`, compact modulo conjugation and `A_G(F)`, on which `S_scusp(Ω) → QC_c(Ω)` is onto.
-  It is proved here (finite subcover and gluing, `LitTF.scuspSurjOn_union`) from the theorem
-  `LitTF.exists_isCompact_ellRegSet_modConjAG` and the `sorry` theorem
-  `LitTF.exists_scuspSurjOn_nhd_ell` (`StronglyCuspidal.lean`).
+  It is proved here (finite subcover and gluing, `LitTF.scuspSurjOn_iUnion`) from the theorem
+  `LitTF.exists_isCompact_ellRegSet_modConjAG` (`StronglyCuspidal.lean`) and the theorem
+  `LitTF.exists_scuspSurjOn_nhd_ell` (`EllipticLocalSurj.lean`), whose only `sorry` is the lift
+  `exists_scusp_lift_ell` from `𝔤_x(F)`.
   The own **`χ`-transfer** (`exists_scusp_of_qc_bp`, §3): `θ₀ = κ θ` for the `A_G`-cutoff `κ`
   (`exists_isAGCutoff`), `f₀` from BP Cor 5.7.2(i), `f = P_χ f₀`, and `θ_f = ∫ χ(a) θ₀(a ·) da = θ`
   (`isThetaF_chiProj_avg`).  Consequence: `exists_scusp_ell_bp`, which has exactly the type of the
@@ -103,16 +105,17 @@ Normalization-insensitivity: the conclusion is linear in `f₀`; rescaling eithe
 rescales `θ_{f₀}` by a positive constant (see `bp_thetaF_exists`), which is absorbed into `f₀`.
 `p`-adic case only (`PAdicField F`).
 
-**Status: proved here from two statements** (`TraceFormula/StronglyCuspidal.lean`):
-`exists_isCompact_ellRegSet_modConjAG` (the elliptic regular set is relatively compact modulo
-conjugation and `A_G(F)`; a theorem) and the `sorry` `exists_scuspSurjOn_nhd_ell` (local surjectivity on an `A_G(F)`-stable
-invariant clopen neighbourhood of each point of the closure of the elliptic regular set; Waldspurger
-2010 Prop. 6.4, Lemme 6.2 and §3.1, adapted).  The covering argument is proved: a finite subcover of
-the compact `K` gives `Ω = ⋃ U_i`; for a given `θ₀`, `θ₀ = 1_{U_1} θ₀ + 1_{U_1ᶜ} θ₀` with both
-pieces again quasi-characters supported in a compact set modulo conjugation (`U_1` is invariant and
-clopen), and the solutions are added (`scuspSurjOn_union`; integrability of the kernels by
-`bp_integrable_kernel_scusp`).  The hypothesis quantifies the quasi-character condition over every
-`ψ`, stronger than BP's single notion; this only weakens the statement. -/
+**Status: proved here from two theorems**: `exists_isCompact_ellRegSet_modConjAG`
+(`TraceFormula/StronglyCuspidal.lean`; the elliptic regular set is relatively compact modulo
+conjugation and `A_G(F)`) and `exists_scuspSurjOn_nhd_ell` (`TraceFormula/EllipticLocalSurj.lean`;
+local surjectivity on an `A_G(F)`-stable invariant clopen neighbourhood of each point of the closure
+of the elliptic regular set).  The second depends on the `sorry` statement `exists_scusp_lift_ell`
+(Waldspurger 2010 Prop. 6.4, Lemme 6.2 and §3.1).  The covering argument is proved: a finite
+subcover of the compact `K` gives `Ω = ⋃ U_i`; for a given `θ₀`, `θ₀ = 1_{U_1} θ₀ + 1_{U_1ᶜ} θ₀`
+with both pieces again quasi-characters supported in a compact set modulo conjugation (`U_1` is
+invariant and clopen), and the solutions are added (`scuspSurjOn_iUnion`; integrability of the
+kernels by `bp_integrable_kernel_scusp`).  The hypothesis quantifies the quasi-character condition
+over every `ψ`, stronger than BP's single notion; this only weakens the statement. -/
 theorem bp_scusp_surj_ell (d : GGPData F) :
     ∃ Ω : Set ↥d.G, IsOpen Ω ∧ IsClosed Ω ∧ (∀ x g : ↥d.G, g ∈ Ω → x * g * x⁻¹ ∈ Ω) ∧
       (∀ (a : ↥d.AG) (g : ↥d.G), g ∈ Ω → (a : ↥d.G) * g ∈ Ω) ∧
@@ -140,18 +143,14 @@ theorem bp_scusp_surj_ell (d : GGPData F) :
   choose! C hC hCU using hUcpt
   obtain ⟨t, ht⟩ := hK.elim_finite_subcover (fun e : ↥K => U (e : ↥d.G))
     (fun e => hUo _ (hKcl e.2)) (fun e he => Set.mem_iUnion.2 ⟨⟨e, he⟩, hmem e (hKcl he)⟩)
-  have hglue : ∀ s : Finset ↥K, ScuspSurjOn d (⋃ e ∈ s, U (e : ↥d.G)) := by
-    intro s
-    induction s using Finset.induction_on with
-    | empty => simpa using scuspSurjOn_empty d
-    | insert e s _ ih =>
-      rw [Finset.set_biUnion_insert]
-      exact scuspSurjOn_union d ⟨hUo _ (hKcl e.2), hUc _ (hKcl e.2), hUconj _ (hKcl e.2),
-        hUAG _ (hKcl e.2)⟩ (hUsurj _ (hKcl e.2)) ih
+  have hglue : ScuspSurjOn d (⋃ e ∈ t, U (e : ↥d.G)) := by
+    rw [← Finset.set_biUnion_coe, Set.biUnion_eq_iUnion]
+    exact scuspSurjOn_iUnion d (fun e => ⟨hUc _ (hKcl e.1.2), hUo _ (hKcl e.1.2)⟩)
+      (fun e => hUconj _ (hKcl e.1.2)) fun e => hUsurj _ (hKcl e.1.2)
   refine ⟨⋃ e ∈ t, U (e : ↥d.G), isOpen_biUnion fun e _ => hUo _ (hKcl e.2),
     t.finite_toSet.isClosed_biUnion fun e _ => hUc _ (hKcl e.2), fun x g hg => ?_,
     fun a g hg => ?_, fun g hg => ?_, ⟨⋃ e ∈ t, C (e : ↥d.G),
-      t.isCompact_biUnion fun e _ => hC _ (hKcl e.2), fun g hg => ?_⟩, hglue t⟩
+      t.isCompact_biUnion fun e _ => hC _ (hKcl e.2), fun g hg => ?_⟩, hglue⟩
   · obtain ⟨e, he, hge⟩ := Set.mem_iUnion₂.1 hg
     exact Set.mem_iUnion₂.2 ⟨e, he, hUconj _ (hKcl e.2) x g hge⟩
   · obtain ⟨e, he, hge⟩ := Set.mem_iUnion₂.1 hg
@@ -199,7 +198,7 @@ semisimple `x` only involves a neighbourhood of `x`; `Ω` is open, its complemen
 `isQuasiCharacter_mul_of_isLocallyConstant`). -/
 theorem indicator_mem_QC {Ω : Set ↥d.G} (hΩ : IsInvariantClopen d Ω) {θ : ↥d.G → ℂ}
     (hθ : θ ∈ QC d χ) : Ω.indicator θ ∈ QC d χ := by
-  refine ⟨fun ψ => isQuasiCharacter_indicator d ψ hΩ (hθ.1 ψ), fun a g hg => ?_⟩
+  refine ⟨fun ψ => isQuasiCharacter_indicator d ψ hΩ.isClopen hΩ.2.2.1 (hθ.1 ψ), fun a g hg => ?_⟩
   by_cases hga : g ∈ Ω
   · rw [Set.indicator_of_mem ((hΩ.AG_mul_mem_iff a g).2 hga), Set.indicator_of_mem hga,
       hθ.2 a g hg]
@@ -245,19 +244,11 @@ theorem indicator_mem_scuspTestFn {f : ↥d.G → ℂ} (hf : f ∈ ScuspTestFn d
         Set.indicator_of_notMem hg, mul_zero]
   · rw [Function.mem_support] at hx ⊢
     exact fun h => hx (by simp [Set.indicator, h])
-  · have hu : ∀ u : ↥(d.parabolicU FW FV),
-        Ω.indicator f (p * u) = if p ∈ Ω then f (p * u) else 0 := fun u => by
-      by_cases hpΩ : p ∈ Ω
-      · simp only [hpΩ, ↓reduceIte]
-        rw [Set.indicator_of_mem ((mem_mul_parabolicU_iff d hΩ FW FV hp u.2).2 hpΩ)]
-      · simp only [hpΩ, ↓reduceIte]
-        rw [Set.indicator_of_notMem (mt (mem_mul_parabolicU_iff d hΩ FW FV hp u.2).1 hpΩ)]
-    simp_rw [hu]
-    by_cases hpΩ : p ∈ Ω
-    · simp only [hpΩ, ↓reduceIte]
-      exact hf4 FW FV hP p hp
-    · simp only [hpΩ, ↓reduceIte]
-      exact ⟨integrable_zero _ _ _, integral_zero _ _⟩
+  · obtain ⟨hi, h0⟩ := hf4 FW FV hP p hp
+    have h := fun u : ↥(d.parabolicU FW FV) =>
+      indicator_mul_parabolicU d hΩ.isClopen hΩ.2.2.1 FW FV hp f u.2
+    simp_rw [h]
+    exact ⟨hi.const_mul _, by rw [integral_const_mul, h0, mul_zero]⟩
 
 /-- **`θ_{1_Ω f} = 1_Ω θ_f`** for an invariant clopen `Ω`: `⟨1_Ω f, f'⟩ = ⟨f, 1_Ω f'⟩` because
 `x⁻¹ g x ∈ Ω ⟺ g ∈ Ω`, and `1_Ω f'` is again a test function. -/
@@ -274,11 +265,8 @@ theorem isThetaF_indicator {f θ : ↥d.G → ℂ} (h : IsThetaF d f θ) {Ω : S
       exact nhdsWithin_le_nhds
         (Filter.mem_of_superset (hΩ.2.1.isOpen_compl.mem_nhds hgΩ)
           fun y hy => Set.indicator_of_notMem hy θ)
-  · have hf'Ω : Ω.indicator f' ∈ testFunctions ↥d.G := by
-      refine ⟨isLocallyConstant_indicator_of_isClopen hΩ.isClopen hf'.1, hf'.2.mono ?_⟩
-      intro x hx
-      rw [Function.mem_support] at hx ⊢
-      exact fun h0 => hx (by simp [Set.indicator, h0])
+  · have hf'Ω : Ω.indicator f' ∈ testFunctions ↥d.G :=
+      indicator_mem_testFunctions_of_isClopen hΩ.isClopen hf'
     calc ∫ g, Ω.indicator θ g * f' g ∂Measure.haar
         = ∫ g, θ g * Ω.indicator f' g ∂Measure.haar := by
           refine integral_congr_ae (Eventually.of_forall fun g => ?_)

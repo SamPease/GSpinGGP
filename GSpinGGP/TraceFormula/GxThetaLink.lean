@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.TraceFormula.GxThetaBP
 import GSpinGGP.TraceFormula.GxThetaRead
 import GSpinGGP.TraceFormula.GxParabolic
+import GSpinGGP.TraceFormula.TxEllRegular
 import GSpinGGP.GGP.LeviParabolics
 
 /-!
@@ -85,14 +86,6 @@ variable {Q₁ : QuadraticForm K V₁} {Q₂ : QuadraticForm K V₂}
 /-- `j(V₁)^⊥`. -/
 abbrev rangeOrth (j : Q₁ →qᵢ Q₂) : Submodule K V₂ :=
   (bform Q₂).orthogonal (LinearMap.range j.toLinearMap)
-
-/-- **Being a hyperbolic plane is invariant under isometry.** -/
-theorem isHypPlane_of_isometryEquiv {U₁ U₂ : Type*} [AddCommGroup U₁] [Module K U₁]
-    [AddCommGroup U₂] [Module K U₂] [FiniteDimensional K U₁] [FiniteDimensional K U₂]
-    {P₁ : QuadraticForm K U₁} {P₂ : QuadraticForm K U₂} (e : P₁.IsometryEquiv P₂)
-    (h : IsHypPlane P₁) : IsHypPlane P₂ :=
-  ⟨e.toLinearEquiv.finrank_eq.symm.trans h.1, LeviAux.isNondeg_of_isometryEquiv e h.2.1,
-    (QuadClassify.wittIndex_eq_of_isometryEquiv e).symm.trans h.2.2⟩
 
 /-- **The basis `j(b) ∪ b^⊥` of `V₂`**: the image of a basis `b` of `V₁` under an isometric
 embedding `j` of the nondegenerate `V₁`, completed by a basis of `j(V₁)^⊥`. -/
@@ -481,7 +474,7 @@ theorem even_finrank_rangeOrth_fixIsoW
     change LinearMap.range ((fixedSub x).subtype ∘ₗ (d.fixEquiv x).toLinearMap) = _
     rw [LinearMap.range_comp, LinearEquiv.range, Submodule.map_top, Submodule.range_subtype]
   have h2 := Submodule.finrank_add_eq_of_isCompl
-    (isCompl_fixedSub_movedSub x (fixedSub_inf_movedSub_of_isSS x hxss))
+    (GSpinGGP.isCompl_fixedSub_movedSub x (fixedSub_inf_movedSub_of_isSS x hxss))
   have h1 : finrank F (fixedSub x) + finrank F (rangeOrth (d.fixIsoW x)) =
       finrank F (Fin d.m → F) := by
     rw [← hr]; exact Submodule.finrank_add_eq_of_isCompl hc
@@ -534,47 +527,6 @@ theorem isHypPlane_rangeOrth_fixIsoV_iff :
       IsHypPlane (d.QW.comp (rangeOrth (d.fixIsoW x)).subtype) :=
   ⟨isHypPlane_of_isometryEquiv (d.rangeOrthFixIsoVEquiv hx).symm,
     isHypPlane_of_isometryEquiv (d.rangeOrthFixIsoVEquiv hx)⟩
-
-variable {d} in
-/-- `T_x(F) ≃ txAmb` is inducing (both carry the topology of `C(W)^×`). -/
-theorem isInducing_txAmbEquiv : Topology.IsInducing (d.txAmbEquiv x) := by
-  have h : (Topology.IsInducing.subtypeVal.comp Topology.IsInducing.subtypeVal :
-      Topology.IsInducing fun t : ↥(d.torusOf x) => ((t : ↥(GSpin d.QW)) :
-        (CliffordAlgebra d.QW)ˣ)) = _ := rfl
-  have hc : (fun t : ↥(d.torusOf x) => ((t : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ)) =
-      Subtype.val ∘ (d.txAmbEquiv x) := rfl
-  exact (Topology.IsInducing.of_comp_iff Topology.IsInducing.subtypeVal).1
-    (hc ▸ Topology.IsInducing.subtypeVal.comp Topology.IsInducing.subtypeVal)
-
-variable {d} in
-/-- **The centralizer of an elliptic regular `s ∈ T_x(F)` is compact modulo `F^×`**: there is a
-compact `C ⊆ T_x(F)` with every `t ∈ T_x(F)` commuting with `s` of the form `k c`, `k ∈ C`, `c` a
-scalar. -/
-theorem exists_isCompact_of_mem_txEllRegSet {s : ↥(d.torusOf x)} (hs : s ∈ d.txEllRegSet x) :
-    ∃ C : Set ↥(d.torusOf x), IsCompact C ∧ ∀ t : ↥(d.torusOf x), Commute t s →
-      ∃ k ∈ C, ∃ c : Fˣ, (t : ↥(GSpin d.QW)) = k * scalarGSpin d.QW c := by
-  set e := d.txAmbEquiv x
-  have : LocallyCompactSpace ↥(d.txAmb x) := by
-    have : IsClosed (d.txAmb x : Set (CliffordAlgebra d.QW)ˣ) := by
-      have h := (isClosed_GSpin d.QW).isClosedEmbedding_subtypeVal.isClosedMap _
-        (d.isClosed_torusOf x)
-      convert h using 1
-      exact Subgroup.coe_map _ _
-    exact this.locallyCompactSpace
-  obtain ⟨K, hK, hKs⟩ := exists_isCompact_subset_mul_of_isCompact_image_mk _ hs.2
-  refine ⟨e ⁻¹' K, (isInducing_txAmbEquiv.isCompact_preimage_iff (by simp)).2 hK,
-    fun t ht => ?_⟩
-  have hct : e t ∈ Subgroup.centralizer ({e s} : Set ↥(d.txAmb x)) :=
-    Subgroup.mem_centralizer_singleton_iff.2 (ht.map e)
-  obtain ⟨k, hk, n, hn, hkn⟩ := hKs _ hct
-  obtain ⟨m, hm, rfl⟩ := hn
-  obtain ⟨c, hc⟩ := Subgroup.mem_subgroupOf.1 hm
-  refine ⟨e.symm k, by simpa using hk, c, ?_⟩
-  have : t = e.symm k * m := by
-    apply e.injective
-    rw [map_mul, e.apply_symm_apply, hkn]
-    rfl
-  rw [this, Subgroup.coe_mul, ← hc]
 
 include hx in
 /-- **`W''_x` is not a hyperbolic plane when `T_x(F)` has an elliptic regular element `s`**:

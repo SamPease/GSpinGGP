@@ -238,12 +238,48 @@ section GoodDomain
 variable (d : GGPData F)
 
 attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativeAlgebra in
+/-- **A conjugation-invariant set containing `s exp(ω)` contains `s e^N`** for `N ∈ 𝔤_s` nilpotent
+and `ω` a neighbourhood of `0` in `𝔤_s(F)`, `s` semisimple: for small `α ≠ 0`, `α² N ∈ ω`, and
+`α² N = h N h⁻¹` with `h` commuting with `s` (`kottwitz_nilpotent_sq_smul`), so
+`h (s e^N) h⁻¹ = s e^{α² N} ∈ Ω`. -/
+theorem mem_of_eq_mul_expA_of_isNilpotent {g s : ↥d.G}
+    (hs : IsSS F ((s : d.ambientˣ) : d.ambient)) {N : d.ambient}
+    (hN : N ∈ lieCentralizer d.lie ((s : d.ambientˣ) : d.ambient)) (hNnil : IsNilpotent N)
+    (hgs : ((g : d.ambientˣ) : d.ambient) = ((s : d.ambientˣ) : d.ambient) * expA F N)
+    {ω : Set d.ambient} {Ω : Set ↥d.G} (h0 : (0 : d.ambient) ∈ ω)
+    (hωo : IsOpen (Subtype.val ⁻¹' ω : Set ↥(lieCentralizer d.lie ((s : d.ambientˣ) : d.ambient))))
+    (hΩinv : ∀ x g : ↥d.G, g ∈ Ω → x * g * x⁻¹ ∈ Ω)
+    (hΩ : ∀ X ∈ ω, ∀ z : ↥d.G,
+      ((z : d.ambientˣ) : d.ambient) = ((s : d.ambientˣ) : d.ambient) * expA F X → z ∈ Ω) :
+    g ∈ Ω := by
+  have := isTopologicalRing_of_moduleTopology F d.ambient
+  have : ContinuousSMul F d.ambient := IsModuleTopology.toContinuousSMul F d.ambient
+  -- a small `α ≠ 0` with `α² N ∈ ω`
+  have hf : Continuous fun α : F =>
+      (⟨α ^ 2 • N, LieSubalgebra.smul_mem _ _ hN⟩ :
+        ↥(lieCentralizer d.lie ((s : d.ambientˣ) : d.ambient))) :=
+    ((continuous_pow 2).smul continuous_const).subtype_mk _
+  have := NormedField.nhdsNE_neBot (0 : F)
+  obtain ⟨α, hαω, hα0⟩ : ∃ α : F, α ^ 2 • N ∈ ω ∧ α ≠ 0 :=
+    ((eventually_nhdsWithin_of_eventually_nhds (s := {0}ᶜ)
+      ((hωo.preimage hf).mem_nhds (x := (0 : F)) (by simpa using h0))).and
+      self_mem_nhdsWithin).exists
+  obtain ⟨h, hhs, hhN⟩ := kottwitz_nilpotent_sq_smul d s hs hN hNnil hα0
+  have hcomm : ((h : d.ambientˣ) : d.ambient) * ((s : d.ambientˣ) : d.ambient) =
+      ((s : d.ambientˣ) : d.ambient) * ((h : d.ambientˣ) : d.ambient) := by
+    simpa using congrArg (fun g : ↥d.G => ((g : d.ambientˣ) : d.ambient)) hhs
+  have hg' : h * g * h⁻¹ ∈ Ω := by
+    refine hΩ _ hαω _ ?_
+    rw [← hhN, expA_conj_G]
+    simp only [Subgroup.coe_mul, InvMemClass.coe_inv, Units.val_mul, hgs, ← mul_assoc, hcomm]
+  simpa [mul_assoc] using hΩinv h⁻¹ _ hg'
+
+attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativeAlgebra in
 /-- **A `G`-domain around `s` containing `s e^N`.**  For `s` semisimple and `N ∈ 𝔤_s` nilpotent,
 Waldspurger §3.1 at `s` (`waldspurger_goodNbhd`) gives a good neighbourhood `ω` of `0` in `𝔤_s(F)`
 and the `G`-domain `Ω = (s exp ω)^{G(F)}`: open, closed, conjugation invariant, compact modulo
 conjugation, and made of conjugates of elements `s z` with `z` commuting with `s`.  It contains
-`g = s e^N`: for small `α ≠ 0`, `α² N ∈ ω`, and `α² N = h N h⁻¹` with `h` commuting with `s`
-(`kottwitz_nilpotent_sq_smul`), so `h g h⁻¹ = s e^{α² N} ∈ Ω`. -/
+`g = s e^N` (`mem_of_eq_mul_expA_of_isNilpotent`). -/
 theorem exists_goodDomain_mem_of_eq_mul_expA {g s : ↥d.G}
     (hs : IsSS F ((s : d.ambientˣ) : d.ambient)) {N : d.ambient}
     (hN : N ∈ lieCentralizer d.lie ((s : d.ambientˣ) : d.ambient)) (hNnil : IsNilpotent N)
@@ -251,52 +287,17 @@ theorem exists_goodDomain_mem_of_eq_mul_expA {g s : ↥d.G}
     ∃ Ω : Set ↥d.G, IsOpen Ω ∧ IsClosed Ω ∧ (∀ x g : ↥d.G, g ∈ Ω → x * g * x⁻¹ ∈ Ω) ∧
       (∃ K : Set ↥d.G, IsCompact K ∧ ∀ g ∈ Ω, ∃ (x k : ↥d.G), k ∈ K ∧ g = x * k * x⁻¹) ∧
       (∀ r ∈ Ω, ∃ k z : ↥d.G, z * s = s * z ∧ r = k * (s * z) * k⁻¹) ∧ g ∈ Ω := by
-  have := isTopologicalRing_of_moduleTopology F d.ambient
-  have : ContinuousSMul F d.ambient := IsModuleTopology.toContinuousSMul F d.ambient
-  have hval : ∀ g h : ↥d.G, ((g : d.ambientˣ) : d.ambient) = ((h : d.ambientˣ) : d.ambient) →
-      g = h := fun g h hgh => Subtype.ext (Units.ext hgh)
-  set s' : d.ambient := ((s : d.ambientˣ) : d.ambient) with hsd
   obtain ⟨ω, E, Ω, -, h0, hωo, -, -, -, hEc, -, -, ⟨e, he⟩, hΩo, hΩc, hΩinv, hΩeq, hK, -⟩ :=
     waldspurger_goodNbhd d s hs Filter.univ_mem
-  -- a small `α ≠ 0` with `α²N ∈ ω`
-  obtain ⟨U, hUo, hUω⟩ := isOpen_induced_iff.1 hωo
-  have hαN : ∀ α : F, α ^ 2 • N ∈ lieCentralizer d.lie s' := fun α =>
-    (lieCentralizer d.lie s').smul_mem _ hN
-  have h0U : (0 : d.ambient) ∈ U := by
-    have : (⟨0, (lieCentralizer d.lie s').zero_mem⟩ : ↥(lieCentralizer d.lie s')) ∈
-        Subtype.val ⁻¹' U := by rw [hUω]; exact h0
-    exact this
-  have hf : Continuous fun α : F => α ^ 2 • N := (continuous_pow 2).smul continuous_const
-  have hpre : (fun α : F => α ^ 2 • N) ⁻¹' U ∈ 𝓝 (0 : F) :=
-    hf.continuousAt.preimage_mem_nhds (hUo.mem_nhds (by simpa using h0U))
-  have := NormedField.nhdsNE_neBot (0 : F)
-  obtain ⟨α, hαU, hα0⟩ : ∃ α : F, α ^ 2 • N ∈ U ∧ α ≠ 0 :=
-    ((eventually_nhdsWithin_of_eventually_nhds (s := {0}ᶜ) hpre).and
-      (self_mem_nhdsWithin (s := {0}ᶜ) (a := (0 : F)))).exists
-  have hαω : α ^ 2 • N ∈ ω := by
-    have : (⟨α ^ 2 • N, hαN α⟩ : ↥(lieCentralizer d.lie s')) ∈ Subtype.val ⁻¹' ω := by
-      rw [← hUω]; exact hαU
-    exact this
-  obtain ⟨h, hhs, hhN⟩ := kottwitz_nilpotent_sq_smul d s hs hN hNnil hα0
-  set X : ↥ω := ⟨α ^ 2 • N, hαω⟩
-  have hcomm : ((h : d.ambientˣ) : d.ambient) * s' = s' * ((h : d.ambientˣ) : d.ambient) := by
-    simpa using congrArg (fun g : ↥d.G => ((g : d.ambientˣ) : d.ambient)) hhs
-  have hg' : h * g * h⁻¹ ∈ Ω := by
-    rw [hΩeq]
-    refine ⟨1, (e X : ↥d.G), (e X).property, hval _ _ ?_⟩
-    rw [show (1 : ↥d.G) * (s * (e X : ↥d.G)) * 1⁻¹ = s * (e X : ↥d.G) by group]
-    simp only [Subgroup.coe_mul, Units.val_mul]
-    rw [he X]
-    change ((h : d.ambientˣ) : d.ambient) * ((g : d.ambientˣ) : d.ambient) *
-      ((h⁻¹ : ↥d.G) : d.ambientˣ) = s' * expA F (α ^ 2 • N)
-    rw [← hhN, expA_conj_G, hgs, ← mul_assoc, hcomm, mul_assoc, mul_assoc, mul_assoc]
-    simp
-  refine ⟨Ω, hΩo, hΩc, hΩinv, hK, fun r hr => ?_, ?_⟩
+  refine ⟨Ω, hΩo, hΩc, hΩinv, hK, fun r hr => ?_,
+    mem_of_eq_mul_expA_of_isNilpotent d hs hN hNnil hgs h0 hωo hΩinv fun X hX z hz => ?_⟩
   · rw [hΩeq] at hr
     obtain ⟨k, z, hz, rfl⟩ := hr
     exact ⟨k, z, hEc z hz, rfl⟩
-  · have := hΩinv h⁻¹ _ hg'
-    rwa [show h⁻¹ * (h * g * h⁻¹) * h⁻¹⁻¹ = g by group] at this
+  · rw [hΩeq]
+    refine ⟨1, e ⟨X, hX⟩, (e ⟨X, hX⟩).2, Subtype.ext (Units.ext ?_)⟩
+    rw [hz, ← he ⟨X, hX⟩]
+    simp
 
 attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativeAlgebra in
 /-- **Every element lies in a `G`-domain compact modulo conjugation.** For `c = s u` (Jordan

@@ -372,39 +372,59 @@ theorem preimage_AGxConj_AGxOne (x m : ↥d.G) (hm : m ∈ L.M) :
       ⟨m, hm⟩ * L.AGxToM x a * ⟨m, hm⟩⁻¹ := rfl
   rw [e, HM_conj]
 
+/-- Transport of `IsDcMeasure` along an equivalence of centralizers matching `AGx` and `AGxOne`. -/
+theorem IsDcMeasure.map_of_equiv {L₁ L₂ : d.ReducedLeviDatum} {x y : ↥d.G}
+    (hx : x ∈ regularSet d.G d.lie)
+    (eG : ↥(d.centG x) ≃ₜ* ↥(d.centG y)) (eA : ↥(L₁.AGx x) ≃ₜ* ↥(L₂.AGx y))
+    (hι : ∀ a, (L₂.AGx y).subtype (eA a) = eG ((L₁.AGx x).subtype a))
+    (hpre : eA ⁻¹' (L₂.AGxOne y : Set ↥(L₂.AGx y)) = (L₁.AGxOne x : Set ↥(L₁.AGx x)))
+    {μ : Measure ↥(d.centG x)} (hμ : L₁.IsDcMeasure x μ) :
+    L₂.IsDcMeasure y (μ.map eG) := by
+  obtain ⟨hμH, μA, mW, hA, hA1, hW, hm1⟩ := hμ
+  have := isMulRightInvariant_of_le_centG hx (L₁.AGx x) μA
+  let ē := CosetSpace.mapHomeomorph (L₁.AGx x).subtype (L₂.AGx y).subtype eA.toMulEquiv eG hι
+  refine ⟨inferInstance, μA.map eA, mW.map ē, inferInstance, ?_, hW.map eA eG hι, ?_⟩
+  · rw [show μA.map eA = μA.map eA.toHomeomorph.toMeasurableEquiv from rfl,
+      MeasurableEquiv.map_apply]
+    exact (congrArg μA hpre).trans hA1
+  · rw [show mW.map ē = mW.map ē.toMeasurableEquiv from rfl, MeasurableEquiv.map_apply,
+      Set.preimage_univ, hm1]
+
+/-- Transport of `d_c t` along an equivalence of centralizers matching `AGx` and `AGxOne`
+(both sides are `0` if `d_c t` does not exist). -/
+theorem dcMeasure_map_of_equiv {L₁ L₂ : d.ReducedLeviDatum} {x y : ↥d.G}
+    (hx : x ∈ regularSet d.G d.lie) (hy : y ∈ regularSet d.G d.lie)
+    (eG : ↥(d.centG x) ≃ₜ* ↥(d.centG y)) (eA : ↥(L₁.AGx x) ≃ₜ* ↥(L₂.AGx y))
+    (hι : ∀ a, (L₂.AGx y).subtype (eA a) = eG ((L₁.AGx x).subtype a))
+    (hpre : eA ⁻¹' (L₂.AGxOne y : Set ↥(L₂.AGx y)) = (L₁.AGxOne x : Set ↥(L₁.AGx x))) :
+    L₂.dcMeasure y = (L₁.dcMeasure x).map eG := by
+  by_cases h : ∃ μ, L₁.IsDcMeasure x μ
+  · exact dcMeasure_eq hy ((isDcMeasure_dcMeasure h).map_of_equiv hx eG eA hι hpre)
+  · have h' : ¬ ∃ μ, L₂.IsDcMeasure y μ := by
+      rintro ⟨μ, hμ⟩
+      have hι' : ∀ b, (L₁.AGx x).subtype (eA.symm b) = eG.symm ((L₂.AGx y).subtype b) := fun b =>
+        eG.injective (by rw [eG.apply_symm_apply, ← hι, eA.apply_symm_apply])
+      have hpre' : eA.symm ⁻¹' (L₁.AGxOne x : Set ↥(L₁.AGx x)) =
+          (L₂.AGxOne y : Set ↥(L₂.AGx y)) := by
+        ext b
+        have := Set.ext_iff.1 hpre (eA.symm b)
+        simpa using this.symm
+      exact h ⟨_, hμ.map_of_equiv hy eG.symm eA.symm hι' hpre'⟩
+    rw [dcMeasure_of_not_exists h, dcMeasure_of_not_exists h', Measure.map_zero]
+
 /-- **`d_c t` is transported by conjugation in `M(F)`.** -/
 theorem IsDcMeasure.map {x m : ↥d.G} (hx : x ∈ regularSet d.G d.lie) (hm : m ∈ L.M)
     {μ : Measure ↥(d.centG x)} (h : L.IsDcMeasure x μ) :
-    L.IsDcMeasure (m * x * m⁻¹) (μ.map (d.centConj x m)) := by
-  obtain ⟨hμ, μA, mW, hA, hA1, hW, hm1⟩ := h
-  have := isMulRightInvariant_of_le_centG hx (L.AGx x) μA
-  set eA := L.AGxConj x m hm
-  have hι : ∀ a, (L.AGx (m * x * m⁻¹)).subtype (eA a) = d.centConj x m ((L.AGx x).subtype a) :=
-    fun _ => rfl
-  set ē := CosetSpace.mapHomeomorph (L.AGx x).subtype (L.AGx (m * x * m⁻¹)).subtype
-    eA.toMulEquiv (d.centConj x m) hι
-  refine ⟨inferInstance, μA.map eA, mW.map ē, inferInstance, ?_, hW.map eA (d.centConj x m) hι, ?_⟩
-  · rw [show (μA.map eA) = μA.map eA.toHomeomorph.toMeasurableEquiv from rfl,
-      MeasurableEquiv.map_apply]
-    exact (congrArg μA (L.preimage_AGxConj_AGxOne x m hm)).trans hA1
-  · rw [show (mW.map ē) = mW.map ē.toMeasurableEquiv from rfl, MeasurableEquiv.map_apply,
-      Set.preimage_univ, hm1]
+    L.IsDcMeasure (m * x * m⁻¹) (μ.map (d.centConj x m)) :=
+  h.map_of_equiv hx (d.centConj x m) (L.AGxConj x m hm) (fun _ => rfl)
+    (L.preimage_AGxConj_AGxOne x m hm)
 
 /-- **`d_c t` on `G_{m x m⁻¹}(F)` is the transport of `d_c t` on `G_x(F)`**, for `m ∈ M(F)` and
 `x` regular (both sides are `0` if `d_c t` does not exist). -/
 theorem dcMeasure_conj {x m : ↥d.G} (hx : x ∈ regularSet d.G d.lie) (hm : m ∈ L.M) :
-    L.dcMeasure (m * x * m⁻¹) = (L.dcMeasure x).map (d.centConj x m) := by
-  have hx' : m * x * m⁻¹ ∈ regularSet d.G d.lie := conj_mem_regularSet d m x hx
-  by_cases h : ∃ μ, L.IsDcMeasure x μ
-  · exact dcMeasure_eq hx' ((isDcMeasure_dcMeasure h).map hx hm)
-  · have h' : ¬ ∃ μ, L.IsDcMeasure (m * x * m⁻¹) μ := by
-      rintro ⟨μ, hμ⟩
-      have h2 := hμ.map hx' (L.M.inv_mem hm)
-      have e : m⁻¹ * (m * x * m⁻¹) * m⁻¹⁻¹ = x := by group
-      have h3 : ∃ μ, L.IsDcMeasure (m⁻¹ * (m * x * m⁻¹) * m⁻¹⁻¹) μ := ⟨_, h2⟩
-      rw [e] at h3
-      exact h h3
-    rw [dcMeasure_of_not_exists h, dcMeasure_of_not_exists h', Measure.map_zero]
+    L.dcMeasure (m * x * m⁻¹) = (L.dcMeasure x).map (d.centConj x m) :=
+  dcMeasure_map_of_equiv hx (conj_mem_regularSet d m x hx) (d.centConj x m)
+    (L.AGxConj x m hm) (fun _ => rfl) (L.preimage_AGxConj_AGxOne x m hm)
 
 variable (L)
 

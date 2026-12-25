@@ -81,6 +81,17 @@ omit [Invertible (2 : K)] in
 theorem map_top (Fl : IsotropicFlag Q) (e : Q.IsometryEquiv Q') :
     (Fl.map e).top = Fl.top.map (e.toLinearEquiv : V →ₗ[K] V') := rfl
 
+omit [Invertible (2 : K)] in
+/-- Mapping an isotropic flag by `e.symm` and then `e` recovers the flag. -/
+theorem map_symm_map (Fl : IsotropicFlag Q') (e : Q.IsometryEquiv Q') :
+    (Fl.map e.symm).map e = Fl := by
+  cases Fl
+  simp only [IsotropicFlag.map]
+  congr 1
+  funext i
+  ext v
+  simp
+
 end IsotropicFlag
 
 /-- **The weight filtration of an image flag is the image of the weight filtration.** -/

@@ -264,20 +264,35 @@ theorem mem_lieCentralizer_alg (Φ : GGPIso d d') (x X : d.ambient) :
   rw [mem_lieCentralizer, mem_lieCentralizer, Φ.mem_lie, ← map_mul, ← map_mul,
     Φ.alg.injective.eq_iff]
 
-theorem isRegularSS_alg_iff (Φ : GGPIso d d') (x : d.ambient) :
-    IsRegularSS d'.lie (Φ.alg x) ↔ IsRegularSS d.lie x := by
+omit [PAdicField F] in
+/-- An `F`-algebra equivalence `alg : A₁ ≃ₐ[F] A₂` carrying `𝔤₁` onto `𝔤₂` preserves
+`IsRegularSS`. -/
+theorem isRegularSS_algEquiv_iff {A₁ A₂ : Type*} [Ring A₁] [Algebra F A₁]
+    [Ring A₂] [Algebra F A₂] {𝔤₁ : LieSubalgebra F A₁} {𝔤₂ : LieSubalgebra F A₂}
+    (alg : A₁ ≃ₐ[F] A₂) (hlie : ∀ X : A₁, X ∈ 𝔤₁ ↔ alg X ∈ 𝔤₂) (x : A₁) :
+    IsRegularSS 𝔤₂ (alg x) ↔ IsRegularSS 𝔤₁ x := by
+  have hc : ∀ X, X ∈ lieCentralizer 𝔤₁ x ↔ alg X ∈ lieCentralizer 𝔤₂ (alg x) := fun X => by
+    rw [mem_lieCentralizer, mem_lieCentralizer, hlie, ← map_mul, ← map_mul, alg.injective.eq_iff]
+  have hss : IsSS F (alg x) ↔ IsSS F x := by
+    unfold IsSS
+    refine (LinearEquiv.isSemisimple_iff (LinearMap.mulLeft F x) (LinearMap.mulLeft F (alg x))
+      alg.toLinearEquiv ?_).symm
+    exact LinearMap.ext fun Z => by simp
   unfold IsRegularSS
-  rw [isSS_alg_iff, isLieAbelian_lieCentralizer_iff, isLieAbelian_lieCentralizer_iff]
+  rw [hss, isLieAbelian_lieCentralizer_iff, isLieAbelian_lieCentralizer_iff]
   refine and_congr Iff.rfl ⟨fun h X hX Y hY => ?_, fun h X hX Y hY => ?_⟩
-  · have := h _ ((Φ.mem_lieCentralizer_alg x X).1 hX) _ ((Φ.mem_lieCentralizer_alg x Y).1 hY)
+  · have := h _ ((hc X).1 hX) _ ((hc Y).1 hY)
     rw [← map_mul, ← map_mul] at this
-    exact Φ.alg.injective this
-  · have hX' : Φ.alg.symm X ∈ lieCentralizer d.lie x := by
-      rw [Φ.mem_lieCentralizer_alg, AlgEquiv.apply_symm_apply]; exact hX
-    have hY' : Φ.alg.symm Y ∈ lieCentralizer d.lie x := by
-      rw [Φ.mem_lieCentralizer_alg, AlgEquiv.apply_symm_apply]; exact hY
-    have := congrArg Φ.alg (h _ hX' _ hY')
-    simpa only [map_mul, AlgEquiv.apply_symm_apply] using this
+    exact alg.injective this
+  · have hX' : alg.symm X ∈ lieCentralizer 𝔤₁ x := by
+      rw [hc, AlgEquiv.apply_symm_apply]; exact hX
+    have hY' : alg.symm Y ∈ lieCentralizer 𝔤₁ x := by
+      rw [hc, AlgEquiv.apply_symm_apply]; exact hY
+    simpa only [map_mul, AlgEquiv.apply_symm_apply] using congrArg alg (h _ hX' _ hY')
+
+theorem isRegularSS_alg_iff (Φ : GGPIso d d') (x : d.ambient) :
+    IsRegularSS d'.lie (Φ.alg x) ↔ IsRegularSS d.lie x :=
+  isRegularSS_algEquiv_iff Φ.alg Φ.mem_lie x
 
 /-- `e` carries the regular semisimple set `G_reg(F)` onto `G'_reg(F)` (Thesis §2.1). -/
 theorem mem_regularSet_iff (Φ : GGPIso d d') (g : ↥d.G) :

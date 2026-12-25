@@ -15,6 +15,8 @@ central elements (Thesis §6.7) and for the `A_{G,H}(F)`-invariance of the integ
 
 * scalars: `isRegularSS_algebraMap_mul`, `isSS_algebraMap`,
   `grpCentralizer_eq_of_central`, `lieCentralizer_eq_of_central`;
+* `exists_hasGermExpansion_comp_mul_AG_iff`, `isQuasiCharacter_comp_mul_AG`: translation of local
+  expansions and of quasi-characters by `A_G(F)`;
 * `germ_eq_germ_of_translate`: germs only see the local behaviour (uniqueness of local
   expansions, `germ_unique`);
 * `pickNilOrbit`, `heq_pickNilOrbit`: the orbit choice `orbitChoice` only depends on the
@@ -96,6 +98,43 @@ theorem exists_coeff_transport (b : LinearMap.BilinForm F d.ambient)
   refine ⟨c', Iff.rfl, fun _ => rfl, fun O O' hO => ?_⟩
   obtain rfl := eq_of_heq hO
   exact ⟨rfl, Iff.rfl⟩
+
+variable {ψ} in
+/-- If `θ` has a local expansion at `z = a y`, `a ∈ A_G(F)`, then `θ(a ·)` has one at `y`. -/
+private theorem exists_hasGermExpansion_comp_mul_AG (a : ↥d.AG) {θ : ↥d.G → ℂ} {y z : ↥d.G}
+    (hz : (a : ↥d.G) * y = z) (h : ∃ c, HasGermExpansion d.G d.lie d.bilin ψ θ z c) :
+    ∃ c, HasGermExpansion d.G d.lie d.bilin ψ (fun g => θ ((a : ↥d.G) * g)) y c := by
+  subst hz
+  obtain ⟨c', hfin', ω, hω, hexp⟩ := h
+  have h𝔥 := lieCentralizer_mul_AG d a y
+  obtain ⟨c, hfin, hsum, -⟩ :=
+    exists_coeff_transport ψ d.bilin _ _ _ _ (grpCentralizer_mul_AG d a y).symm h𝔥.symm c'
+  refine ⟨c, hfin.mpr hfin', ω, hω, fun X hX hXc hXr g hg => ?_⟩
+  rw [hsum X]
+  refine hexp X hX (h𝔥 ▸ hXc) (h𝔥 ▸ hXr) _ ?_
+  simp only [Subgroup.coe_mul, Units.val_mul, hg, mul_assoc]
+
+/-- **Central shift of a local expansion**: for `a ∈ A_G(F)`, `θ(a ·)` has a local expansion at `y`
+if and only if `θ` has one at `a y`, because `G_{a y} = G_y` and `𝔤_{a y} = 𝔤_y`
+(`grpCentralizer_mul_AG`, `lieCentralizer_mul_AG`). -/
+theorem exists_hasGermExpansion_comp_mul_AG_iff (a : ↥d.AG) (θ : ↥d.G → ℂ) (y : ↥d.G) :
+    (∃ c, HasGermExpansion d.G d.lie d.bilin ψ (fun g => θ ((a : ↥d.G) * g)) y c) ↔
+      ∃ c, HasGermExpansion d.G d.lie d.bilin ψ θ ((a : ↥d.G) * y) c :=
+  ⟨fun h => by
+    simpa using exists_hasGermExpansion_comp_mul_AG a⁻¹ (y := (a : ↥d.G) * y) (by simp) h,
+    exists_hasGermExpansion_comp_mul_AG a rfl⟩
+
+/-- **A translate `θ(a ·)` of a quasi-character by `a ∈ A_G(F)` is a quasi-character**: `a` is
+central, `a y` is regular or semisimple when `y` is, and the local expansion of `θ(a ·)` at `y` is
+that of `θ` at `a y`. -/
+theorem isQuasiCharacter_comp_mul_AG (a : ↥d.AG) {θ : ↥d.G → ℂ}
+    (hθ : IsQuasiCharacter d.G d.lie d.bilin ψ θ) :
+    IsQuasiCharacter d.G d.lie d.bilin ψ (fun g => θ ((a : ↥d.G) * g)) := by
+  refine ⟨fun g y hy => ?_, fun y hy =>
+    (exists_hasGermExpansion_comp_mul_AG_iff ψ a θ y).2 (hθ.2 _ (isSS_mul_AG d a hy))⟩
+  have hc := Subgroup.mem_center_iff.mp (d.AG_le_center a.2) g
+  have h := hθ.1 g _ (mul_mem_regularSet_of_mem_AG d a hy)
+  rwa [← mul_assoc, hc, mul_assoc, mul_assoc, ← mul_assoc g y] at h
 
 /-- **Germs only see the local behaviour**: if `x, x'` are semisimple with the same centralizers
 and `θ(x e^X) = θ(x' e^X)` for `X ∈ 𝔤_x` small and regular, then the germs of `θ` at `x` and `x'`

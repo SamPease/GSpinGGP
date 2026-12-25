@@ -194,21 +194,6 @@ theorem bp_prop_5_7_1_diag_check_one_zero (d : GGPData F)
 
 /-! ## Measure scaling -/
 
-/-- `θ_{a f} = a θ_f`. -/
-theorem thetaF_const_smul (d : GGPData F) (a : ℂ) (f : ↥d.G → ℂ) (y : ↥d.G) :
-    thetaF d (a • f) y = a * thetaF d f y := by
-  unfold thetaF
-  split_ifs
-  · cases d.thetaPres (d.centG y) with
-    | none => simp
-    | some p =>
-      change p.1.thetaFBP p.2 (a • f) y = a * p.1.thetaFBP p.2 f y
-      rw [thetaFBP_eq_integral, thetaFBP_eq_integral]
-      unfold weightedIntegrand
-      simp only [Pi.smul_apply, smul_eq_mul, mul_assoc, integral_const_mul]
-      ring
-  · simp
-
 theorem isStronglyCuspidal_const_smul {d : GGPData F} (a : ℂ) {f : ↥d.G → ℂ}
     (hf : IsStronglyCuspidal d f) : IsStronglyCuspidal d (a • f) := by
   intro FW FV hp p hpP

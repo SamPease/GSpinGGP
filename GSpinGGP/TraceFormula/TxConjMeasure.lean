@@ -160,23 +160,37 @@ theorem measurePreserving_txAdTraceless
 
 /-! ## `c_g` preserves `dt / d_c a` -/
 
-/-- **Conjugation by `g ∈ N^±(x)` preserves the measure `dt / d_c a` on `T_x(F)/F^×`**
-(`txQuotMeasure`, the quotient of `dt = Measure.haar` by `d_c a`, with `d_c a` as in
-Beuzart-Plessis, Astérisque 418, §1.6, p. 30), for `x` semisimple.  The `exp`
-chart of `T_x(F)/F^×` from `𝔰_x` (`exists_expA_chart`) intertwines `c_g` with `Ad(g)`, which
-preserves additive Haar measure on `𝔰_x` (`measurePreserving_txAdTraceless`); then
-`map_eq_of_expA_conj`. -/
-theorem map_txConjQuot_txQuotMeasure
+/-- **An automorphism of `T_x(F)/F^×` induced by an algebra automorphism of `C(W)` preserving
+`𝔰_x` preserves `dt / d_c a` (`txQuotMeasure x`)** for semisimple `x`: the `exp` chart from `𝔰_x`
+intertwines `φ` with the restriction of `e` to `𝔰_x`, which is an isometry of the nondegenerate
+trace form (`cliffTraceBilin_algEquiv`, `restrictForm_cliffTraceBilin_lieTxTraceless_nondegenerate`)
+and hence preserves additive Haar measure (`measurePreserving_isometryGroup`); then
+`map_eq_of_expA_algEquiv`. -/
+theorem map_eq_txQuotMeasure_of_algEquiv
     (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
-    (g : ↥(d.pmNormalizer x)) :
-    (d.txQuotMeasure x).map (d.txConjQuot g) = d.txQuotMeasure x := by
-  set T := d.torusOf x with hT
+    (φ : d.TorusQuot (d.torusOf x) ≃ₜ* d.TorusQuot (d.torusOf x))
+    (e : CliffordAlgebra d.QW ≃ₐ[F] CliffordAlgebra d.QW)
+    (hφ : ∀ t t' : ↥(d.torusOf x),
+      (((t' : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) =
+        e (((t : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) →
+      φ (t : d.TorusQuot (d.torusOf x)) = t')
+    (he : ∀ X : CliffordAlgebra d.QW, X ∈ d.lieTxTraceless x → e X ∈ d.lieTxTraceless x)
+    (hes : ∀ X : CliffordAlgebra d.QW, X ∈ d.lieTxTraceless x → e.symm X ∈ d.lieTxTraceless x) :
+    (d.txQuotMeasure x).map φ = d.txQuotMeasure x := by
+  let T := d.torusOf x
   let 𝔤 : Submodule F (CliffordAlgebra d.QW) := (d.lieTxTraceless x).toSubmodule
   haveI := submodule_isTopologicalAddGroup 𝔤
   haveI := submodule_isModuleTopology 𝔤
   obtain ⟨_, _, _, _, _⟩ := submodule_topology 𝔤
   letI : MeasurableSpace ↥𝔤 := borel _
   haveI : BorelSpace ↥𝔤 := ⟨rfl⟩
+  let 𝔸 : ↥𝔤 ≃ₗ[F] ↥𝔤 :=
+    { toFun := fun X => ⟨e X.val, he X.val X.property⟩
+      invFun := fun X => ⟨e.symm X.val, hes X.val X.property⟩
+      map_add' := fun X Y => Subtype.ext (map_add e X.val Y.val)
+      map_smul' := fun r X => Subtype.ext (map_smul e r X.val)
+      left_inv := fun X => Subtype.ext (e.symm_apply_apply X.val)
+      right_inv := fun X => Subtype.ext (e.apply_symm_apply X.val) }
   let j : ↥T →* (CliffordAlgebra d.QW)ˣ := (GSpin d.QW).subtype.comp T.subtype
   have hj : Topology.IsEmbedding
       fun t : ↥T => ((j t : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) :=
@@ -208,22 +222,43 @@ theorem map_txConjQuot_txQuotMeasure
     · have e2 := ι_adV hS.1 w
       rw [(hc _ (commute_ι_of_specP_eq _ (t.property.2 w hw)).symm).eq, sub_self] at e2
       exact CliffordAlgebra.ι_injective d.QW (by rw [e2, map_zero])
-  have hφ : ∀ t t' : ↥T, ((j t' : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) =
-      (((g : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) *
-        (j t : CliffordAlgebra d.QW) *
-        ((((g : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ)⁻¹ : (CliffordAlgebra d.QW)ˣ) :
-          CliffordAlgebra d.QW) →
-      d.txConjQuot g (t : d.TorusQuot T) = t' := by
-    intro t t' h
-    rw [txConjQuot_mk]
-    congr 1
-    apply hj.injective
-    change _ = ((j t' : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)
-    rw [h]
-    simp [j, mul_assoc]
-  exact map_eq_of_expA_conj j hj (d.scalarsIn T) hZ hscal 𝔤 h𝔤 hexp hlog (d.txQuotMeasure x)
-    (d.txConjQuot g) _ hφ (d.txAdTraceless g) (fun _ => rfl)
-    (fun μ _ => measurePreserving_txAdTraceless hss g μ)
+  have h𝔸μ : ∀ μ : Measure ↥𝔤, μ.IsAddHaarMeasure → MeasurePreserving 𝔸 μ μ := fun μ _ => by
+    have hB := restrictForm_cliffTraceBilin_lieTxTraceless_nondegenerate (d := d) hss
+    haveI : ProperSpace F := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace F
+    exact LinearMap.BilinForm.measurePreserving_isometryGroup _
+      ⟨𝔸, fun X Y => cliffTraceBilin_algEquiv d.QW e X.val Y.val⟩ hB.1 μ
+  exact map_eq_of_expA_algEquiv j hj (d.scalarsIn T) hZ hscal 𝔤 h𝔤 hexp hlog (d.txQuotMeasure x)
+    φ e hφ 𝔸 (fun _ => rfl) h𝔸μ
+
+/-- **Conjugation by `g ∈ N^±(x)` preserves the measure `dt / d_c a` on `T_x(F)/F^×`**
+(`txQuotMeasure`, the quotient of `dt = Measure.haar` by `d_c a`, with `d_c a` as in
+Beuzart-Plessis, Astérisque 418, §1.6, p. 30), for `x` semisimple (via
+`map_eq_txQuotMeasure_of_algEquiv` with `CliffordAlgebra.equivOfIsometry (specPIso g)`). -/
+theorem map_txConjQuot_txQuotMeasure
+    (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+    (g : ↥(d.pmNormalizer x)) :
+    (d.txQuotMeasure x).map (d.txConjQuot g) = d.txQuotMeasure x := by
+  let e := CliffordAlgebra.equivOfIsometry (specPIso (g : ↥(GSpin d.QW)))
+  refine map_eq_txQuotMeasure_of_algEquiv hss (d.txConjQuot g) e (fun t t' h => ?_)
+    (fun X hX => by
+      change CliffordAlgebra.map (specPIso (g : ↥(GSpin d.QW))).toIsometry X ∈ _
+      rw [map_specPIso_apply]
+      exact conj_mem_lieTxTraceless g hX)
+    (fun X hX => by
+      change CliffordAlgebra.map (specPIso (g : ↥(GSpin d.QW))).symm.toIsometry X ∈ _
+      have hsymm : (specPIso (g : ↥(GSpin d.QW))).symm.toIsometry =
+          (specPIso ((g⁻¹ : ↥(d.pmNormalizer x)) : ↥(GSpin d.QW))).toIsometry :=
+        QuadraticMap.Isometry.ext fun v => by
+          change (specP d.QW (g : ↥(GSpin d.QW))).symm v = specP d.QW (g : ↥(GSpin d.QW))⁻¹ v
+          rw [map_inv]; rfl
+      rw [hsymm, map_specPIso_apply]
+      exact conj_mem_lieTxTraceless g⁻¹ hX)
+  rw [txConjQuot_mk]
+  congr 1
+  apply Subtype.ext; apply Subtype.ext; apply Units.ext
+  change (((g : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) * _ * _ = _
+  rw [h]
+  exact (map_specPIso_apply (g : ↥(GSpin d.QW)) _).symm
 
 /-- **Integrals over `T_x(F)/F^×` are unchanged under `t ↦ g t g⁻¹`** for `g ∈ N^±(x)` and `x`
 semisimple (`map_txConjQuot_txQuotMeasure`); no integrability hypothesis is needed. -/
