@@ -4,22 +4,18 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.DescentJacobianRestrict
 import GSpinGGP.Foundations.Determinant
-import GSpinGGP.Foundations.ExpLocal
 
 /-!
-# Invariance and local constancy of `descentJac`, and locally constant multipliers
+# Invariance and local constancy of `descentJac`
 
 General properties of `descentJac 𝔤 x y = |det(1 − Ad y)|_{𝔤/𝔤_x}|_F`
-(Beuzart-Plessis, Astérisque 418, §3.2, (3.2.4), p. 63), together with multiplying local germ
-expansions by locally constant functions:
+(Beuzart-Plessis, Astérisque 418, §3.2, (3.2.4), p. 63):
 
 * `descentJac_central_mul`: `η_x^𝔤(c y) = η_x^𝔤(y)` for central units `c`;
 * `descentJac_conj`: `η_x^𝔤(g y g⁻¹) = η_x^𝔤(y)` for units `g` commuting with `x` and normalizing
   `𝔤`;
 * `eventually_descentJac_eq_of_ne_zero`: over an ultrametric local field, `y ↦ η_x^𝔤(y)` is locally
-  constant on `Z_G(x)(F)` at every point where `η_x^𝔤(y) ≠ 0`;
-* `HasGermExpansion.mul_of_eventually_eq`: multiplying a local expansion by a locally constant
-  function scales the germ coefficients by the value at the basepoint.
+  constant on `Z_G(x)(F)` at every point where `η_x^𝔤(y) ≠ 0`.
 -/
 
 noncomputable section
@@ -29,8 +25,6 @@ open Filter Topology Module
 attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativeAlgebra
 
 namespace GSpinGGP
-
-/-! ## 1. Invariance and local constancy of `descentJac` -/
 
 section DescentJacProps
 
@@ -82,84 +76,53 @@ theorem descentJac_conj (𝔤 : LieSubalgebra F A) {x g : Aˣ}
     (hgi : ∀ X ∈ 𝔤.toSubmodule, conjAd F g⁻¹ X ∈ 𝔤.toSubmodule)
     (hgx : Commute (g : A) x) (y : Aˣ) :
     descentJac 𝔤 x (g * y * g⁻¹) = descentJac 𝔤 x y := by
-  -- Step 1: conjugation identities and equivalence of the two `dite` side conditions
   have hconj : ∀ (u v : Aˣ) (X : A), conjAd F (u * v) X = conjAd F u (conjAd F v X) :=
-    fun u v X => by
-      simp only [conjAd_apply, mul_inv_rev, Units.val_mul, mul_assoc]
+    fun u v X => by simp only [conjAd_apply, mul_inv_rev, Units.val_mul, mul_assoc]
   have hinv : ∀ X : A, conjAd F g (conjAd F g⁻¹ X) = X := fun X => by
     rw [← hconj, mul_inv_cancel]; simp [conjAd_apply]
   have hinv' : ∀ X : A, conjAd F g⁻¹ (conjAd F g X) = X := fun X => by
     rw [← hconj, inv_mul_cancel]; simp [conjAd_apply]
+  have hgx' : Commute g x := Units.ext hgx.eq
   have hcomm : Commute ((g * y * g⁻¹ : Aˣ) : A) x ↔ Commute (y : A) x := by
-    have hgi_x : Commute ((g⁻¹ : Aˣ) : A) x := hgx.units_inv_left
-    constructor
-    · intro h
-      have e : (y : A) = ((g⁻¹ : Aˣ) : A) * ((g * y * g⁻¹ : Aˣ) : A) * (g : A) := by
-        simp [mul_assoc]
-      rw [e]
-      exact (hgi_x.mul_left h).mul_left hgx
-    · intro h
-      rw [Units.val_mul, Units.val_mul]
-      exact (hgx.mul_left h).mul_left hgi_x
+    rw [Commute.units_val_iff, Commute.units_val_iff]
+    refine ⟨fun h => ?_, fun h => (hgx'.mul_left h).mul_left hgx'.inv_left⟩
+    simpa [mul_assoc] using (hgx'.inv_left.mul_left h).mul_left hgx'
   have hst : (∀ X ∈ 𝔤.toSubmodule, conjAd F (g * y * g⁻¹) X ∈ 𝔤.toSubmodule) ↔
-      (∀ X ∈ 𝔤.toSubmodule, conjAd F y X ∈ 𝔤.toSubmodule) := by
-    constructor
-    · intro h X hX
-      have := hgi _ (h _ (hg X hX))
-      rwa [hconj, hconj, hinv', hinv'] at this
-    · intro h X hX
-      rw [hconj, hconj]
-      exact hg _ (h _ (hgi X hX))
+      ∀ X ∈ 𝔤.toSubmodule, conjAd F y X ∈ 𝔤.toSubmodule := by
+    refine ⟨fun h X hX => ?_, fun h X hX => ?_⟩
+    · simpa only [hconj, hinv'] using hgi _ (h _ (hg X hX))
+    · simpa only [hconj] using hg _ (h _ (hgi X hX))
   unfold descentJac
   by_cases h : (∀ X ∈ 𝔤.toSubmodule, conjAd F y X ∈ 𝔤.toSubmodule) ∧ Commute (y : A) x
-  · have h' : (∀ X ∈ 𝔤.toSubmodule, conjAd F (g * y * g⁻¹) X ∈ 𝔤.toSubmodule) ∧
-        Commute ((g * y * g⁻¹ : Aˣ) : A) x := ⟨hst.mpr h.1, hcomm.mpr h.2⟩
+  · have h' := And.intro (hst.mpr h.1) (hcomm.mpr h.2)
     rw [dite_eq_left h', dite_eq_left h]
     congr 1
-    -- Step 2: `Ad g` induces an automorphism `eQ` of `𝔤/𝔤_x` conjugating `1 − Ad y`
-    set N := lieCentralizerIn 𝔤 (x : A)
-    let fG : 𝔤.toSubmodule →ₗ[F] 𝔤.toSubmodule := (conjAd F g).toLinearEquiv.toLinearMap.restrict hg
-    let fGi : 𝔤.toSubmodule →ₗ[F] 𝔤.toSubmodule :=
-      (conjAd F g⁻¹).toLinearEquiv.toLinearMap.restrict hgi
-    have hN : ∀ (u : Aˣ) (hu : ∀ X ∈ 𝔤.toSubmodule, conjAd F u X ∈ 𝔤.toSubmodule),
-        Commute (u : A) x →
-        N ≤ N.comap ((conjAd F u).toLinearEquiv.toLinearMap.restrict hu) := by
-      intro u hu hux X hX
-      rw [Submodule.mem_comap, mem_lieCentralizerIn]
-      rw [mem_lieCentralizerIn] at hX
-      change (x : A) * ((u : A) * X * ((u⁻¹ : Aˣ) : A)) =
-        ((u : A) * X * ((u⁻¹ : Aˣ) : A)) * x
-      exact ((hux.symm.mul_right (show Commute (x : A) X from hX)).mul_right
-        hux.units_inv_left.symm).eq
-    let qG : (𝔤.toSubmodule ⧸ N) →ₗ[F] (𝔤.toSubmodule ⧸ N) := N.mapQ N fG (hN g hg hgx)
-    let qGi : (𝔤.toSubmodule ⧸ N) →ₗ[F] (𝔤.toSubmodule ⧸ N) :=
-      N.mapQ N fGi (hN g⁻¹ hgi hgx.units_inv_left)
-    let eQ : (𝔤.toSubmodule ⧸ N) ≃ₗ[F] (𝔤.toSubmodule ⧸ N) :=
-      LinearEquiv.ofLinearMap qG qGi
-        (by
-          apply Submodule.linearMap_qext N
-          ext X
-          change Submodule.Quotient.mk (fG (fGi X)) = Submodule.Quotient.mk X
-          congr 1; exact Subtype.ext (hinv X))
-        (by
-          apply Submodule.linearMap_qext N
-          ext X
-          change Submodule.Quotient.mk (fGi (fG X)) = Submodule.Quotient.mk X
-          congr 1; exact Subtype.ext (hinv' X))
-    have hEq : N.mapQ N (oneSubConjOn 𝔤 (g * y * g⁻¹) h'.1) (le_comap_oneSubConjOn h'.1 h'.2) =
-        eQ.conj (N.mapQ N (oneSubConjOn 𝔤 y h.1) (le_comap_oneSubConjOn h.1 h.2)) := by
-      apply Submodule.linearMap_qext N
+    let e : 𝔤.toSubmodule ≃ₗ[F] 𝔤.toSubmodule :=
+      LinearEquiv.ofLinearMap ((conjAd F g).toLinearEquiv.toLinearMap.restrict hg)
+        ((conjAd F g⁻¹).toLinearEquiv.toLinearMap.restrict hgi)
+        (LinearMap.ext fun X => Subtype.ext (hinv X))
+        (LinearMap.ext fun X => Subtype.ext (hinv' X))
+    have he : (lieCentralizerIn 𝔤 (x : A)).map (e : 𝔤.toSubmodule →ₗ[F] 𝔤.toSubmodule) =
+        lieCentralizerIn 𝔤 (x : A) := by
       ext X
-      change Submodule.Quotient.mk (oneSubConjOn 𝔤 (g * y * g⁻¹) h'.1 X) =
-        Submodule.Quotient.mk (fG (oneSubConjOn 𝔤 y h.1 (fGi X)))
+      rw [Submodule.mem_map_equiv, mem_lieCentralizerIn, mem_lieCentralizerIn]
+      have h1 := commute_units_conj_iff g⁻¹ (x : A) (X : A)
+      rw [inv_inv, hgx.eq, Units.mul_inv_cancel_right] at h1
+      exact h1
+    have hEq : (lieCentralizerIn 𝔤 (x : A)).mapQ (lieCentralizerIn 𝔤 (x : A))
+          (oneSubConjOn 𝔤 (g * y * g⁻¹) h'.1) (le_comap_oneSubConjOn h'.1 h'.2) =
+        (Submodule.Quotient.equiv _ _ e he).conj ((lieCentralizerIn 𝔤 (x : A)).mapQ _
+          (oneSubConjOn 𝔤 y h.1) (le_comap_oneSubConjOn h.1 h.2)) := by
+      apply Submodule.linearMap_qext
+      ext X
+      change Submodule.Quotient.mk _ = Submodule.Quotient.mk (e (oneSubConjOn 𝔤 y h.1 (e.symm X)))
       congr 1
       apply Subtype.ext
       change (X : A) - conjAd F (g * y * g⁻¹) X =
         conjAd F g ((conjAd F g⁻¹ X : A) - conjAd F y (conjAd F g⁻¹ X))
       rw [map_sub, hinv, hconj, hconj]
     rw [hEq, LinearMap.det_conj']
-  · have h' : ¬ ((∀ X ∈ 𝔤.toSubmodule, conjAd F (g * y * g⁻¹) X ∈ 𝔤.toSubmodule) ∧
-        Commute ((g * y * g⁻¹ : Aˣ) : A) x) := fun ⟨h1, h2⟩ => h ⟨hst.mp h1, hcomm.mp h2⟩
+  · have h' := mt (And.imp hst.mp hcomm.mp) h
     rw [dite_eq_right h', dite_eq_right h]
 
 /-- **Local constancy of `descentJac` on `Z_G(x)(F)` where `η_x^𝔤 ≠ 0`** (`F` ultrametric):
@@ -225,31 +188,5 @@ theorem eventually_descentJac_eq_of_ne_zero [IsUltrametricDist F] [FiniteDimensi
   exact absF_eq_of_norm_eq hdy (by simpa using hz)
 
 end DescentJacProps
-
-/-! ## 2. Locally constant multipliers on local expansions -/
-
-section LocallyConstantMul
-
-variable {F : Type*} [NontriviallyNormedField F] [LocalField F] [IsUltrametricDist F]
-  {A : Type*} [Ring A] [Algebra F A] [TopologicalSpace A] [Module.Finite F A] [IsModuleTopology F A]
-
-/-- Multiplying a function with a local expansion at `x` by a function locally constant at `x`
-scales the germ coefficients by `κ x`. -/
-theorem HasGermExpansion.mul_of_eventually_eq {G : Subgroup Aˣ} {𝔤 : LieSubalgebra F A}
-    {b : LinearMap.BilinForm F A} {ψ : NontrivialAddChar F} {κ θ : ↥G → ℂ} {x : ↥G}
-    (hκ : ∀ᶠ y in 𝓝 x, κ y = κ x)
-    {c : NilOrbit (grpCentralizer G (x : Aˣ)) (lieCentralizer 𝔤 ((x : Aˣ) : A)) → ℂ}
-    (hc : HasGermExpansion G 𝔤 b ψ θ x c) :
-    HasGermExpansion G 𝔤 b ψ (fun g => κ g * θ g) x (fun O => κ x * c O) := by
-  obtain ⟨hfin, ω, hω, hexp⟩ := hc
-  obtain ⟨U, hU, hUκ⟩ := hκ.exists_mem
-  refine ⟨hfin.subset fun O hO => fun h => hO (by simp [h]),
-    ω ∩ {X | ∀ y : ↥G, ((y : Aˣ) : A) = ((x : Aˣ) : A) * expA F X → y ∈ U},
-    inter_mem hω (eventually_mul_expA_mem F hU), fun X hX hXc hXr y hy => ?_⟩
-  dsimp only
-  rw [hUκ y (hX.2 y hy), hexp X hX.1 hXc hXr y hy, mul_finsum]
-  simp only [mul_assoc]
-
-end LocallyConstantMul
 
 end GSpinGGP

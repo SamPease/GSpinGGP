@@ -18,7 +18,9 @@ Hence two functions agreeing on the regular set near `x` have the exact same loc
 `x` (`hasGermExpansion_congr_nhds_regularSet`) and therefore the same germs `c_{θ,O}(x)`
 (`germ_congr_nhds_regularSet`), without any uniqueness assumption on the expansion.  Likewise,
 two functions agreeing on the entire regular set are simultaneously quasi-characters
-(`isQuasiCharacter_congr_regularSet_iff`).
+(`isQuasiCharacter_congr_regularSet_iff`), and multiplying a local expansion by a function locally
+constant at `x` scales its germ coefficients by the value at `x`
+(`HasGermExpansion.mul_of_eventually_eq`).
 -/
 
 open Filter Topology
@@ -102,5 +104,22 @@ theorem isQuasiCharacter_congr_regularSet_iff {G : Subgroup Aˣ} {𝔤 : LieSuba
     IsQuasiCharacter G 𝔤 b ψ θ₁ ↔ IsQuasiCharacter G 𝔤 b ψ θ₂ :=
   ⟨isQuasiCharacter_of_congr_regularSet hconj heq,
     isQuasiCharacter_of_congr_regularSet hconj heq.symm⟩
+
+/-- Multiplying a function with a local expansion at `x` by a function locally constant at `x`
+scales the germ coefficients by `κ x` (Beuzart-Plessis, Astérisque 418, §4.1, p. 74). -/
+theorem HasGermExpansion.mul_of_eventually_eq {G : Subgroup Aˣ} {𝔤 : LieSubalgebra F A}
+    {b : LinearMap.BilinForm F A} {ψ : NontrivialAddChar F} {κ θ : ↥G → ℂ} {x : ↥G}
+    (hκ : ∀ᶠ y in 𝓝 x, κ y = κ x)
+    {c : NilOrbit (grpCentralizer G (x : Aˣ)) (lieCentralizer 𝔤 ((x : Aˣ) : A)) → ℂ}
+    (hc : HasGermExpansion G 𝔤 b ψ θ x c) :
+    HasGermExpansion G 𝔤 b ψ (fun g => κ g * θ g) x (fun O => κ x * c O) := by
+  obtain ⟨hfin, ω, hω, hexp⟩ := hc
+  obtain ⟨U, hU, hUκ⟩ := hκ.exists_mem
+  refine ⟨hfin.subset fun O hO => fun h => hO (by simp [h]),
+    ω ∩ {X | ∀ y : ↥G, ((y : Aˣ) : A) = ((x : Aˣ) : A) * expA F X → y ∈ U},
+    Filter.inter_mem hω (eventually_mul_expA_mem F hU), fun X hX hXc hXr y hy => ?_⟩
+  dsimp only
+  rw [hUκ y (hX.2 y hy), hexp X hX.1 hXc hXr y hy, mul_finsum]
+  simp only [mul_assoc]
 
 end GSpinGGP

@@ -260,4 +260,92 @@ end Fourier
 
 end IsIdealSum
 
+/-! ## Bundled `ĵ` datum on an ideal sum and regularity with a central summand -/
+
+section JHatDatumSection
+
+variable {F : Type} [NontriviallyNormedField F] [LocalField F] [IsUltrametricDist F]
+  [Algebra F A] [TopologicalSpace A] [Module.Finite F A] [IsModuleTopology F A]
+
+/-- The hypotheses under which `ĵ` on `(G, 𝔥)` is defined and factors over ideal sums: a
+nondegenerate form, local orbit charts, an open nonempty regular semisimple locus, and existence
+of orbit measures and `ĵ` for every nilpotent orbit. -/
+structure JHatDatum (G : Subgroup Aˣ) (𝔥 : LieSubalgebra F A) (b : LinearMap.BilinForm F A)
+    (ψ : NontrivialAddChar F) : Prop where
+  nondeg : (restrictForm 𝔥 b).Nondegenerate
+  chart : ∀ X : ↥𝔥, ∀ C : Submodule F ↥𝔥,
+    IsCompl C (LinearMap.ker (LieAlgebra.ad F ↥𝔥 X)) → ∀ U ∈ 𝓝 (0 : A),
+    ∀ᶠ k : ↥G in 𝓝 1, ∃ Y : ↥C, ((Y : ↥𝔥) : A) ∈ U ∧
+      ((k : Aˣ) : A) * (X : A) * (((k : Aˣ)⁻¹ : Aˣ) : A) = orbitMap F (X : A) ((Y : ↥𝔥) : A)
+  isOpen : IsOpen {Z : ↥𝔥 | IsRegularSS 𝔥 (Z : A)}
+  exists_reg : ∃ Z : ↥𝔥, IsRegularSS 𝔥 (Z : A)
+  exists_jHat : ∀ O : NilOrbit G 𝔥,
+    (∃ μ, IsOrbitMeasure G 𝔥 b ψ O μ) ∧ ∃ j, IsJHat G 𝔥 b ψ O j
+
+/-- `JHatDatum` passes from an ideal sum `𝔥 = 𝔪₁ ⊕ 𝔪₂` to the right summand `𝔪₂`. -/
+theorem JHatDatum.right {G : Subgroup Aˣ} {𝔥 𝔪₁ 𝔪₂ : LieSubalgebra F A}
+    {b : LinearMap.BilinForm F A} {ψ : NontrivialAddChar F} (D : JHatDatum G 𝔥 b ψ)
+    (h : IsIdealSum G 𝔥 𝔪₁ 𝔪₂) (horth : ∀ a ∈ 𝔪₁, ∀ c ∈ 𝔪₂, b a c = 0 ∧ b c a = 0)
+    (hinv : ∀ X Y Z : A, b (X * Y - Y * X) Z = b X (Y * Z - Z * Y))
+    (hss : ∀ a ∈ 𝔪₁, ∀ c ∈ 𝔪₂, IsSS F (a + c) → IsSS F a ∧ IsSS F c) :
+    JHatDatum G 𝔪₂ b ψ := by
+  obtain ⟨Z, hZ⟩ := D.exists_reg
+  obtain ⟨⟨A₀, B₀⟩, rfl⟩ := h.sumEquiv.surjective Z
+  have hr := (h.isRegularSS_sumEquiv_iff hss _).mp hZ
+  refine ⟨h.restrictForm_nondegenerate_right horth D.nondeg, fun X C hC U hU =>
+    eventually_conj_eq_orbitMap_of_commute_in h.sum (fun Z hZ a ha => h.commute₁₂ hZ ha) h.le₂
+      D.chart X C hC hU, ?_, ⟨B₀, hr.2⟩, fun O =>
+    ⟨h.exists_isOrbitMeasure_right (D.exists_jHat _).1,
+      h.exists_isJHat_right horth hinv D.nondeg D.chart D.isOpen
+        (D.isOpen.preimage (h.sumHomeomorph.continuous.comp (Continuous.prodMk_left B₀)))
+        ⟨A₀, hZ⟩ (fun A hA => ((h.isRegularSS_sumEquiv_iff hss _).mp hA).1)
+        (D.exists_jHat _).1 (D.exists_jHat _).2⟩⟩
+  convert D.isOpen.preimage (h.sumHomeomorph.continuous.comp (Continuous.prodMk_right A₀)) using 1
+  ext B
+  exact ⟨fun hB => (h.isRegularSS_sumEquiv_iff hss (A₀, B)).mpr ⟨hr.1, hB⟩,
+    fun hB => ((h.isRegularSS_sumEquiv_iff hss (A₀, B)).mp hB).2⟩
+
+/-- `JHatDatum` passes from an ideal sum `𝔥 = 𝔪₁ ⊕ 𝔪₂` to the left summand `𝔪₁`. -/
+theorem JHatDatum.left {G : Subgroup Aˣ} {𝔥 𝔪₁ 𝔪₂ : LieSubalgebra F A}
+    {b : LinearMap.BilinForm F A} {ψ : NontrivialAddChar F} (D : JHatDatum G 𝔥 b ψ)
+    (h : IsIdealSum G 𝔥 𝔪₁ 𝔪₂) (horth : ∀ a ∈ 𝔪₁, ∀ c ∈ 𝔪₂, b a c = 0 ∧ b c a = 0)
+    (hinv : ∀ X Y Z : A, b (X * Y - Y * X) Z = b X (Y * Z - Z * Y))
+    (hss : ∀ a ∈ 𝔪₁, ∀ c ∈ 𝔪₂, IsSS F (a + c) → IsSS F a ∧ IsSS F c) :
+    JHatDatum G 𝔪₁ b ψ :=
+  D.right h.symm (fun a ha c hc => (horth c hc a ha).symm) hinv fun a ha c hc hac =>
+    (hss c hc a ha (by rwa [add_comm])).symm
+
+/-- `Z + S` is regular semisimple in `𝔥 = 𝔷 ⊕ 𝔪` iff `S` is in `𝔪` (`𝔷` central, semisimple). -/
+theorem isRegularSS_central_add_iff {𝔥 𝔪 : LieSubalgebra F A} {𝔷 : Submodule F A}
+    (hsum : 𝔥.toSubmodule = 𝔷 ⊔ 𝔪.toSubmodule) (hcen : ∀ Z ∈ 𝔷, ∀ a : A, Commute Z a)
+    (hss : ∀ Z ∈ 𝔷, IsSS F Z) {Z S : A} (hZ : Z ∈ 𝔷) (hS : S ∈ 𝔪) :
+    IsRegularSS 𝔥 (Z + S) ↔ IsRegularSS 𝔪 S :=
+  ⟨isRegularSS_of_central_add (fun _ h => mem_of_toSubmodule_eq_sup_right hsum h) (hcen Z hZ)
+      (hss _ (neg_mem hZ)),
+    isRegularSS_central_add_of_isRegularSS_in hsum (fun Z hZ a _ => hcen Z hZ a)
+      hZ (hss Z hZ) hS⟩
+
+/-- Openness of the regular semisimple locus passes from `𝔪` to `𝔥 = 𝔷 ⊕ 𝔪` (`𝔷` central,
+semisimple). -/
+theorem isOpen_setOf_isRegularSS_of_central {𝔥 𝔪 : LieSubalgebra F A} {𝔷 : Submodule F A}
+    (hsum : 𝔥.toSubmodule = 𝔷 ⊔ 𝔪.toSubmodule) (hdisj : Disjoint 𝔷 𝔪.toSubmodule)
+    (hcen : ∀ Z ∈ 𝔷, ∀ a : A, Commute Z a) (hss : ∀ Z ∈ 𝔷, IsSS F Z)
+    (hopen : IsOpen {S : ↥𝔪 | IsRegularSS 𝔪 (S : A)}) :
+    IsOpen {Z : ↥𝔥 | IsRegularSS 𝔥 (Z : A)} := by
+  obtain ⟨Φ, hΦ⟩ := exists_linearEquiv_prod_of_isCompl hsum hdisj
+  have := isTopologicalRing_of_moduleTopology F A
+  have := isModuleTopology_lieSubalgebra 𝔥
+  have := isModuleTopology_lieSubalgebra 𝔪
+  have hc : Continuous fun Z : ↥𝔥 => (Φ.symm Z).2 :=
+    IsModuleTopology.continuous_of_linearMap ((LinearMap.snd F _ _).comp Φ.symm.toLinearMap)
+  convert hopen.preimage hc using 1
+  ext Z
+  have h := hΦ (Φ.symm Z)
+  rw [Φ.apply_symm_apply] at h
+  change IsRegularSS 𝔥 (Z : A) ↔ _
+  rw [h]
+  exact isRegularSS_central_add_iff hsum hcen hss (Φ.symm Z).1.property (Φ.symm Z).2.property
+
+end JHatDatumSection
+
 end GSpinGGP
