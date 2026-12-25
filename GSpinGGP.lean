@@ -385,6 +385,7 @@ import GSpinGGP.GGP.DiagCentralizer
 import GSpinGGP.GGP.DiagSignTransport
 import GSpinGGP.TraceFormula.DiagGoodNbhd
 import GSpinGGP.TraceFormula.GoodDomainSat
+import GSpinGGP.TraceFormula.SemisimpleOrbit
 import GSpinGGP.TraceFormula.TxHarmonic
 import GSpinGGP.TraceFormula.TxMeasure
 import GSpinGGP.TraceFormula.TxEllTorus

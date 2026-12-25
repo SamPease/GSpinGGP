@@ -73,7 +73,8 @@ theorem finite_isTotallyIsotropic_of_isHypPlane [Invertible (2 : K)] [FiniteDime
   obtain ⟨a', b', rfl⟩ : ∃ a b : K, w = a • f + b • f' :=
     ⟨_, _, eq_polar_smul_add_of_hypPair hQ.1 hf hf' hp w⟩
   have hb : b ≠ 0 := by
-    rintro rfl; exact hv (by simpa using Submodule.smul_mem _ a (Submodule.mem_span_singleton_self f))
+    rintro rfl
+    exact hv (by simpa using Submodule.smul_mem _ a (Submodule.mem_span_singleton_self f))
   have ha' : a' ≠ 0 := by
     rintro rfl
     exact hw (by simpa using Submodule.smul_mem _ b' (Submodule.mem_span_singleton_self f'))

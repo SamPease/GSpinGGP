@@ -425,8 +425,8 @@ volume
 (`vM_eq_hullVolume_neg`).  Rescaling `H_M` (here `‖·‖` is `|·|_F^s`, so `HM` is `s` times the
 thesis' `H_M`) rescales the lattice too, so `v_M` does not depend on it.  The definition uses no
 finiteness of `𝒫(M)`, which is a theorem (`FlagLeviDatum.finite_parabolics`,
-`GGP/LeviParabolics.lean`); so the hull has finite measure and `v_M` is its volume.  The normalization
-is meaningful because `latticeMG` is a lattice (`latticeMG_isLattice`): `latticeHaar` gives its
+`GGP/LeviParabolics.lean`); so the hull has finite measure and `v_M` is its volume.  The
+normalization is meaningful because `latticeMG` is a lattice (`latticeMG_isLattice`): `latticeHaar` gives its
 fundamental domains volume `1` (`exists_isAddFundamentalDomain_latticeHaar_eq_one`).  The weight is the sources'
 `v_M` when `(H_P(g))_P` is positive (see `GoodK`). -/
 def vM (K : d.IwasawaK L.toFlagLeviDatum) (g : ↥d.G) : ℝ :=

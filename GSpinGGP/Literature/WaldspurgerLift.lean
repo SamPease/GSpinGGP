@@ -159,14 +159,11 @@ elliptic regular element implies `hyx` *is* specific to our `G` (Steinberg); it 
   `θ_{1_ω ϕ₀} = 1_ω θ_{ϕ₀}` (step 4).
 * `GoodK.IsSpecial` as "special in good position" for `GSpin`: (I3), whose ingredients in W1
   §§ 7.1–7.2 are stated there without proof.
-* `IsBPThetaF f θ` as `θ = c · θ_f`: step 6.  **This comparison of `thetaFBP` with W1's `θ_f` rests
-  on `exists_isCompact_conj_mem` (convergence of the weighted orbital integrals), which is not
-  proved in this development (`sorry`)**, and on two theorems: `FlagLeviDatum.finite_parabolics`
-  (`𝒫(M)` is finite, so the weight `v_M` is not a junk value) and
-  `ReducedLeviDatum.sameWtSpaces_of_M_eq` (two presentations of the same `M` give the same value).
-  The axioms of `Literature/BPThetaF.lean` rest on them in the same way.  They do not appear in the
-  output of `#print axioms`.  If the first failed, `thetaFBP` could take the junk value
-  `0` with `IsBPThetaF` still satisfiable, and this statement could be false.
+* `IsBPThetaF f θ` as `θ = c · θ_f`: step 6.  This comparison of `thetaFBP` with W1's `θ_f` rests
+  on three theorems: `FlagLeviDatum.finite_parabolics` (`𝒫(M)` is finite, so the weight `v_M` is
+  not a junk value), `exists_isCompact_conj_mem` (convergence of the weighted orbital integrals)
+  and `ReducedLeviDatum.sameWtSpaces_of_M_eq` (two presentations of the same `M` give the same
+  value).  The axioms of `Literature/BPThetaF.lean` rest on them in the same way.
 
 **Guard.**  The value clause has the hypothesis `IsBPThetaF`, unsatisfiable if `IsSpecial` were too
 strict (`not_isBPThetaF_of_not_exists`) or so loose that two admissible subgroups gave different

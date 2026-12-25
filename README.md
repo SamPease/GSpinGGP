@@ -56,7 +56,7 @@ present, a single unproved step (`sorry`).
 
 As of December 2026:
 
-- The project builds with 24 declarations containing `sorry`. The main theorem `local_ggp`
+- The project builds with 23 declarations containing `sorry`. The main theorem `local_ggp`
   depends on 8 of them. One is the whole case `F = ℝ, ℂ`, `local_ggp_of_not_isUltrametricDist`.
   The other 7 are on the path of the non-archimedean case and are of two kinds: the analytic core
   of the local trace formula (Thesis Ch. 8–12, e.g. the bound on the kernel of the distribution `J`
@@ -103,11 +103,11 @@ As of December 2026:
   formula for `θ_f`; and `waldspurger2010_lift_ell` (Waldspurger 2010, §3.1, Prop 6.4 and
   Lemme 6.2), the lift of a quasi-character of `𝔤_x(F)`, `x` elliptic, to a strongly cuspidal
   function on `G(F)`, through `exists_scusp_lift_ell`.
-  That these four axioms say what the sources say rests in part on a `sorry` that is not on the
-  path, `exists_isCompact_conj_mem` (convergence of the orbital integrals), and on two theorems:
-  `finite_parabolics` (so that the weight `v_M` in `θ_f` is not a junk value) and
-  `sameWtSpaces_of_M_eq` (independence of the presentation of `M`). The first two are used
-  in the same way for `bp_prop_5_7_1_diag`, not used by `local_ggp`, whose `thetaGxBP` uses the same weight and orbital
+  That these four axioms say what the sources say rests in part on three theorems proved
+  here: `finite_parabolics` (so that the weight `v_M` in `θ_f` is not a junk value),
+  `exists_isCompact_conj_mem` (convergence of the orbital integrals) and `sameWtSpaces_of_M_eq`
+  (independence of the presentation of `M`). The first two are used in the same way for
+  `bp_prop_5_7_1_diag`, not used by `local_ggp`, whose `thetaGxBP` uses the same weight and orbital
   integrals.
   There are two classes.
   A *verbatim* axiom is a statement printed in its source, for the group the source treats,

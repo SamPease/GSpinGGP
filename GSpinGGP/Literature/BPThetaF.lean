@@ -285,8 +285,8 @@ Derivation (identification steps):
   `∫_{T(F)} |D^{1/2} θ_f J_G(·, f')| dt < ∞` for each `T ∈ 𝒯(G)` and summability of the weighted
   sum over the finitely many `T`; the inner integral of `J_G(t, f')` over `G_t(F)\G(F)` is
   absolutely convergent for `t ∈ G_reg(F)` (BP §1.8, p. 33: "the integral being absolutely
-  convergent for all `f ∈ 𝒞(G(F))`"; in Lean `integrable_weight` gives it, modulo the `sorry`
-  `exists_isCompact_conj_mem`), so `orbitalIntegralOn` is not a junk value either; `𝒯(G)` and
+  convergent for all `f ∈ 𝒞(G(F))`"; in Lean `integrable_weight` gives it for
+  `f' ∈ C_c^∞(G(F))`), so `orbitalIntegralOn` is not a junk value either; `𝒯(G)` and
   each `W(G,T)` are finite (step 8 of the docstring of `weyl_integration_exists`), so neither the
   `tsum` nor `weylCardG` takes a junk value; measurability of the integrand on each `T(F)` is part
   of BP's printed "absolutely convergent".  These are the

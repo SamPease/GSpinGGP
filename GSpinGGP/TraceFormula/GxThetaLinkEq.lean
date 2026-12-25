@@ -42,7 +42,7 @@ The proof combines:
   `gxThetaRead_centProd`.
 
 The compact-orbit hypothesis is factored out explicitly in
-`thetaGxBP_eq_gxThetaRead_of_compact_orbit` (which is `sorry`-free); `thetaGxBP_eq_gxThetaRead`
+`thetaGxBP_eq_gxThetaRead_of_compact_orbit`; `thetaGxBP_eq_gxThetaRead`
 discharges it via `exists_isCompact_conj_mem` (`TraceFormula/WeightedOrbital.lean`).
 -/
 
@@ -368,7 +368,7 @@ section MainEquality
 `y = centProd (g', s₁, s₂)`, given a compact-orbit bound `hcomp` (the proof takes
 `L = extendFix L'`, `K_x = gxIwasawaKOfFix K'` for `(L', K') = thetaPres (G'_{g'})`; the statement
 records only `IsMx` and `IsSpecialVia`; for `φ` not strongly cuspidal the left side may depend on
-`K_x`).  This theorem is `sorry`-free; `thetaGxBP_eq_gxThetaRead` discharges `hcomp` via
+`K_x`).  `thetaGxBP_eq_gxThetaRead` discharges `hcomp` via
 `exists_isCompact_conj_mem`. -/
 theorem thetaGxBP_eq_gxThetaRead_of_compact_orbit (d : GGPData F) {x : ↥(GSpin d.QW)}
     (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))

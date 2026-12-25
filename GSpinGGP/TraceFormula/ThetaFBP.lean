@@ -48,8 +48,8 @@ uses `d_c t` and has no separate factor `ν`.
   `thetaFBP` depends on `K` through `v_M`, and on the presentation `L` of `M` through the
   coordinates of `a_M`.  For the same `K`, `thetaFBP` is the same for any two presentations of the
   same `M`, for every `f` (`thetaFBP_eq_of_M_eq`, `TraceFormula/ThetaFBPPresentation.lean`).  For
-  strongly cuspidal `f` and `K` special (`GoodK.IsSpecial`) the independence of `K` is not proved here; it
-  and the independence of the presentation used by `thetaF` are assumed through
+  strongly cuspidal `f` and `K` special (`GoodK.IsSpecial`) the independence of `K` is not proved
+  here; it and the independence of the presentation used by `thetaF` are assumed through
   `waldspurger2010_lemme_5_3` (Waldspurger 2010, Lemmes 5.2, 5.3; Beuzart-Plessis Lemma
   5.2.1(ii)).  `thetaF` (`TraceFormula/ThetaFGlobal.lean`) uses
   special `K` only; independence for a general `GoodK` is not used.
