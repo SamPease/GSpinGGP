@@ -48,8 +48,8 @@ arbitrarily small good neighbourhoods `ω` of `0` in `𝔤_x(F)`, with `G`-domai
 
 **Proof.**  This is the literature axiom `waldspurger2010_lift_ell`, printed for every connected
 reductive group, with two facts about `G = GSpin(W) × GSpin(V)`.
-* `IsEllipticSS` gives an elliptic regular `y` commuting with `x`.  As `y` is regular, `Z_G(y)(F)` is
-  commutative (the derived group of `G` is simply connected), and it contains `x`, so
+* `IsEllipticSS` gives an elliptic regular `y` commuting with `x`.  As `y` is regular, `Z_G(y)(F)`
+  is commutative (the derived group of `G` is simply connected), and it contains `x`, so
   `Z_G(y)(F) ⊆ Z_G(x)(F)` (`GGPData.centG_le_centG_of_mem`).
 * `thetaF d f` satisfies `IsBPThetaF f` (`isBPThetaF_thetaF`). -/
 theorem exists_scusp_lift_ell {F : Type} [NontriviallyNormedField F] [LocalField F]

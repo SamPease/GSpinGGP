@@ -449,6 +449,7 @@ import GSpinGGP.Literature.WeylIntegration
 import GSpinGGP.TraceFormula.WeylIntegration
 import GSpinGGP.TraceFormula.BPThetaF
 import GSpinGGP.Literature.BPThetaF
+import GSpinGGP.Literature.WaldspurgerLift
 import GSpinGGP.TraceFormula.BPGeomExpansion
 import GSpinGGP.TraceFormula.WeylIntegrationL1
 import GSpinGGP.TraceFormula.Geometric
