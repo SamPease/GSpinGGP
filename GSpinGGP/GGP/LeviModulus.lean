@@ -1109,19 +1109,6 @@ variable {V : Type*} [AddCommGroup V] [Module F V] [FiniteDimensional F V]
 variable {Q : QuadraticForm F V} {Fl : IsotropicFlag Q}
 variable {ι : Type*} [Fintype ι] {b : Basis ι F V} {wt : ι → ℤ}
 
-private theorem specP_mapsTo_wtSpan {ι : Type*} [Finite ι] {b : Basis ι F V} {wt : ι → ℤ}
-    {g : GSpin Q} (hg : g ∈ flagLevi (Q := Q) b wt) {w : ℤ}
-    {v : V} (hv : v ∈ wtSpan b wt w) : specP Q g v ∈ wtSpan b wt w := by
-  have := Fintype.ofFinite ι
-  rw [← isHomog_iff_mem_wtSpan] at hv ⊢
-  intro i hi
-  rw [← b.sum_repr v, map_sum, map_sum, sum_apply]
-  refine Finset.sum_eq_zero fun j _ => ?_
-  rw [map_smul, map_smul, smul_apply, smul_eq_mul]
-  by_cases hj : wt j = w
-  · rw [mem_flagLevi_iff.1 hg j i (by omega), mul_zero]
-  · rw [hv j hj, zero_mul]
-
 private theorem isClosed_SOu {U : Type*} [AddCommGroup U] [Module F U] [FiniteDimensional F U]
     (Q₀ : QuadraticForm F U) :
     IsClosed (LuoDatum.SOu Q₀ : Set (Module.End F U)ˣ) := by
@@ -1164,7 +1151,7 @@ private def flagLeviBlockMat [DecidableEq ι] (b : Basis ι F V) (wt : ι → �
 private def flagLeviRes0 (b : Basis ι F V) (wt : ι → ℤ) :
     ↥(flagLevi (Q := Q) b wt) →* Module.End F ↥(wtSpan b wt 0) where
   toFun g := (specP Q g.val : V →ₗ[F] V).restrict
-    (fun _ hv => specP_mapsTo_wtSpan g.property hv)
+    (mapsTo_wtSpan_of_mem_flagLevi g.property _)
   map_one' := by ext ⟨v, hv⟩; simp
   map_mul' g₁ g₂ := by ext ⟨v, hv⟩; simp
 

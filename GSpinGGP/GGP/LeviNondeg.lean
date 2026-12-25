@@ -111,14 +111,6 @@ section Flag
 variable {V : Type*} [AddCommGroup V] [Module F V] [FiniteDimensional F V] {Q : QuadraticForm F V}
   {ι : Type*} [Fintype ι] {b : Basis ι F V} {wt : ι → ℤ}
 
-/-- `w ↦ 2^w` is injective (characteristic `0`). -/
-theorem two_zpow_injective {F : Type*} [Field F] [CharZero F] :
-    Function.Injective fun w : ℤ => (2 : F) ^ w := by
-  intro m n hmn
-  have h : (((2 : ℚ) ^ m : ℚ) : F) = (((2 : ℚ) ^ n : ℚ) : F) := by
-    simpa only [Rat.cast_zpow, Rat.cast_ofNat] using hmn
-  exact zpow_right_injective₀ (by norm_num : (0 : ℚ) < 2) (by norm_num) (Rat.cast_injective h)
-
 omit [FiniteDimensional F V] in
 /-- The cocharacter `λ(2)` is semisimple: it is killed by the squarefree `∏_w (X − 2^w)`. -/
 theorem isSemisimple_cochar_two : Module.End.IsSemisimple (cochar b wt (2 : F)) := by

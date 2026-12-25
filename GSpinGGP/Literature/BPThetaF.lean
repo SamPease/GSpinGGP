@@ -81,15 +81,11 @@ in other notation).  Each axiom's docstring lists which it uses.
   `X_*(A_M)`, as recorded in the docstring of `vM`).  The weight basis of `L` only constructs
   them.  So for `IsMx L x` and special `K`, `L.thetaFBP K f x` is W1's/BP's `θ_f(x)` computed
   with `K` (up to `c`, (I2)).  That two presentations `L`, `L'` with the same `M` give the same
-  value is this identification.  It is **proved**, for every `f` and with the same `K`, for any two
-  presentations whose families of weight spaces have the same members (reindexed or rescaled
-  bases, `L.opp`, weight spaces relabelled by a signed permutation:
-  `ReducedLeviDatum.thetaFBP_eq_of_sameWtSpaces`, `TraceFormula/ThetaFBPPresentation.lean`).  For
-  arbitrary `L`, `L'` with the same `M` it is proved from the `sorry`
-  `ReducedLeviDatum.sameWtSpaces_of_M_eq` (the weight spaces are intrinsic to `M`; off the path):
-  `thetaFBP_eq_of_M_eq`.  Until that `sorry` is proved, it is **asserted here** for presentations
-  whose weight spaces are not known to agree.  `vM` is free of junk values
-  only if `𝒫(M)` is finite, which is the `sorry` `FlagLeviDatum.finite_parabolics`.
+  value is this identification.  It is **proved**, for every `f` and with the same `K`
+  (`ReducedLeviDatum.thetaFBP_eq_of_M_eq`, `TraceFormula/ThetaFBPPresentation.lean`): the weight
+  spaces are intrinsic to `M` (`ReducedLeviDatum.sameWtSpaces_of_M_eq`), and `thetaFBP` depends on
+  `L` only through them (`thetaFBP_eq_of_sameWtSpaces`).  `𝒫(M)` is finite
+  (`FlagLeviDatum.finite_parabolics`), so `vM` is the volume of the hull of finitely many points.
 * **(I6) Regular set.**  `regularSet d.G d.lie` is `G_reg(F)` (`hcDisc_ne_zero_iff_mem_regularSet`);
   it is open and its complement is null (`hc_regular_open_dense_conull`, itself a literature
   axiom: Harish-Chandra), so a statement about
@@ -142,9 +138,8 @@ special `K` in good position.  That is the soundness direction of the definition
 is not special and lattices that are not special are excluded (`Sanity/GL2SpecialK.lean`).
 Conjunct 1 is load-bearing on the path of `local_ggp`: it gives the independence of the special
 presentation used by `thetaF` (`thetaF_eq_thetaFBP`), including between different presentations
-`L ≠ L'` of the same `M(x)`, which is the identification (I5), proved in Lean for presentations
-with the same weight spaces up to relabelling (`thetaFBP_eq_of_sameWtSpaces`), and for all
-presentations of the same `M` modulo the off-path `sorry` `sameWtSpaces_of_M_eq`.
+`L ≠ L'` of the same `M(x)`, which is the identification (I5), proved in Lean for the same `K`
+(`thetaFBP_eq_of_M_eq`).
 Off the toy datum, `IsBPThetaF f (thetaF d f)` (`isBPThetaF_thetaF`) is proved from
 `exists_isMx` and from `exists_specialK` (which uses the axiom `tits_iwasawa_specialStab`).
 Were they false, the axiom would be vacuous there rather than false, but the path of `local_ggp`
@@ -290,8 +285,8 @@ Derivation (identification steps):
   `∫_{T(F)} |D^{1/2} θ_f J_G(·, f')| dt < ∞` for each `T ∈ 𝒯(G)` and summability of the weighted
   sum over the finitely many `T`; the inner integral of `J_G(t, f')` over `G_t(F)\G(F)` is
   absolutely convergent for `t ∈ G_reg(F)` (BP §1.8, p. 33: "the integral being absolutely
-  convergent for all `f ∈ 𝒞(G(F))`"; in Lean `integrable_weight` gives it, modulo the `sorry`
-  `exists_isCompact_conj_mem`), so `orbitalIntegralOn` is not a junk value either; `𝒯(G)` and
+  convergent for all `f ∈ 𝒞(G(F))`"; in Lean `integrable_weight` gives it for
+  `f' ∈ C_c^∞(G(F))`), so `orbitalIntegralOn` is not a junk value either; `𝒯(G)` and
   each `W(G,T)` are finite (step 8 of the docstring of `weyl_integration_exists`), so neither the
   `tsum` nor `weylCardG` takes a junk value; measurability of the integrand on each `T(F)` is part
   of BP's printed "absolutely convergent".  These are the

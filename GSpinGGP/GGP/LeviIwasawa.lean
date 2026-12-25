@@ -206,34 +206,12 @@ private theorem FlagLeviDatum.exists_refining_full_flags (L : d.FlagLeviDatum)
       flagStab FW0' = flagStab FW0 ∧ flagStab FV0' = flagStab FV0 ∧
       (∀ k : Fin (L.FW.len + 1), ∃ j : Fin (FW0'.len + 1), L.FW.sub k = FW0'.sub j) ∧
       (∀ k : Fin (L.FV.len + 1), ∃ j : Fin (FV0'.len + 1), L.FV.sub k = FV0'.sub j) := by
-  obtain ⟨τ, hτ1⟩ := NormedField.exists_one_lt_norm F
-  have hτ0 : τ ≠ 0 := norm_pos_iff.1 (zero_lt_one.trans hτ1)
-  have hτ_inj : Function.Injective fun a : ℤ => τ ^ a := by
-    intro a b hab
-    change τ ^ a = τ ^ b at hab
-    have hnorm : ‖τ‖ ^ a = ‖τ‖ ^ b := by rw [← norm_zpow, ← norm_zpow, hab]
-    by_contra hne
-    rcases lt_or_gt_of_ne hne with hlt | hgt
-    · exact (zpow_lt_zpow_right₀ hτ1 hlt).ne hnorm
-    · exact (zpow_lt_zpow_right₀ hτ1 hgt).ne' hnorm
-  have hWsub : flagStab FW0 ≤ flagStab L.FW := fun g hg => by
-    have hmem : d.pair (g, 1) ∈ d.whittB FW0 FV0 :=
-      ⟨show d.fst (d.pair (g, 1)) ∈ flagStab FW0 by rw [d.fst_pair]; exact hg,
-        show d.snd (d.pair (g, 1)) ∈ flagStab FV0 by
-          rw [d.snd_pair]; exact (flagStab FV0).one_mem⟩
-    have h1 : d.fst (d.pair (g, 1)) ∈ flagStab L.FW := (hP0 hmem).1
-    rwa [d.fst_pair] at h1
-  have hVsub : flagStab FV0 ≤ flagStab L.FV := fun g hg => by
-    have hmem : d.pair (1, g) ∈ d.whittB FW0 FV0 :=
-      ⟨show d.fst (d.pair (1, g)) ∈ flagStab FW0 by
-          rw [d.fst_pair]; exact (flagStab FW0).one_mem,
-        show d.snd (d.pair (1, g)) ∈ flagStab FV0 by rw [d.snd_pair]; exact hg⟩
-    have h2 : d.snd (d.pair (1, g)) ∈ flagStab L.FV := (hP0 hmem).2
-    rwa [d.snd_pair] at h2
+  obtain ⟨hWsub, hVsub⟩ := comap_fst_inf_comap_snd_le_iff.1 hP0
   obtain ⟨FW0', hW0', hWstab, hWref⟩ :=
-    exists_isFull_flagStab_eq_sub_mem d.nondeg hW0 hWsub hτ0 hτ_inj
+    exists_isFull_flagStab_eq_sub_mem d.nondeg hW0 hWsub two_ne_zero two_zpow_injective
   obtain ⟨FV0', hV0', hVstab, hVref⟩ :=
-    exists_isFull_flagStab_eq_sub_mem d.nondeg_QV hV0 hVsub hτ0 hτ_inj
+    exists_isFull_flagStab_eq_sub_mem d.nondeg_QV hV0 hVsub two_ne_zero
+      two_zpow_injective
   exact ⟨FW0', FV0', hW0', hV0', hWstab, hVstab, hWref, hVref⟩
 
 /-- **`L.U ≤ d.whittB FW0 FV0`** whenever `FW0, FV0` are full isotropic flags with

@@ -937,16 +937,6 @@ theorem mem_parabolics : L.P ∈ d.parabolics L.M := ⟨L.FW, L.FV, rfl, L.isLev
 theorem opp_mem_parabolics : L.opp.P ∈ d.parabolics L.M :=
   ⟨L.opp.FW, L.opp.FV, rfl, L.opp_M ▸ L.opp.isLevi⟩
 
-/-- **`𝒫(M)` is finite.**  Sketch: choose the splitting bases to be Witt bases (hyperbolic pairs
-and an anisotropic kernel); the diagonal split torus `A` then lies in `M`, and contains an element
-whose eigenvalues on the hyperbolic lines are pairwise distinct and `≠ 1`.  If `M ⊆ P_{F'}`, every
-member of `F'` is `A`-stable, hence spanned by its intersections with the eigenspaces, i.e. by
-basis vectors (the intersection with the anisotropic kernel is isotropic, hence `0`).  So `F'`
-ranges over finitely many flags.  (The given splitting need not be a Witt basis: either show that
-`flagLevi` depends only on the weight spaces and re-split them by Witt bases, or conjugate.) -/
-theorem finite_parabolics : (d.parabolics L.M).Finite := by
-  sorry
-
 end FlagLeviDatum
 
 namespace ReducedLeviDatum
