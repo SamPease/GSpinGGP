@@ -375,6 +375,7 @@ import GSpinGGP.GGP.LeviExp
 import GSpinGGP.GGP.LeviNondeg
 import GSpinGGP.GGP.LeviGammaConj
 import GSpinGGP.GGP.LeviGammaClasses
+import GSpinGGP.GGP.LeviClassFinite
 import GSpinGGP.GGP.ParabolicLie
 import GSpinGGP.GGP.TorusEmbed
 import GSpinGGP.GGP.FixDescent
@@ -594,6 +595,9 @@ import GSpinGGP.TraceFormula.LuoExpansion
 import GSpinGGP.GGP.LeviModulus
 import GSpinGGP.GGP.GSpinIsomAut
 import GSpinGGP.TraceFormula.XiLevi
+import GSpinGGP.Foundations.GermRegularCongr
+import GSpinGGP.Foundations.EquivWittCancel
+import GSpinGGP.TraceFormula.InducedCharacter
 import GSpinGGP.TraceFormula.GxThetaReadProduct
 import GSpinGGP.TraceFormula.GGPIsomAut
 import GSpinGGP.TraceFormula.DxTransport
