@@ -725,6 +725,15 @@ def scalarPair (c₁ c₂ : Kˣ) : d.G := d.pair (scalarGSpin d.QW c₁, scalarG
 @[simp] theorem scalarPair_one_one : d.scalarPair 1 1 = 1 := by
   simp only [scalarPair, map_one, Prod.mk_one_one]
 
+/-- `(a₁, a₂) (c₁, c₂) = (a₁ c₁, a₂ c₂)`. -/
+theorem scalarPair_mul_scalarPair (a₁ a₂ c₁ c₂ : Kˣ) :
+    d.scalarPair a₁ a₂ * d.scalarPair c₁ c₂ = d.scalarPair (a₁ * c₁) (a₂ * c₂) := by
+  rw [scalarPair, scalarPair, scalarPair, ← map_mul, Prod.mk_mul_mk, map_mul, map_mul]
+
+/-- `(c₁, c₂)⁻¹ = (c₁⁻¹, c₂⁻¹)`. -/
+theorem scalarPair_inv (c₁ c₂ : Kˣ) : (d.scalarPair c₁ c₂)⁻¹ = d.scalarPair c₁⁻¹ c₂⁻¹ := by
+  rw [scalarPair, scalarPair, ← map_inv, Prod.inv_mk, map_inv, map_inv]
+
 /-- `diag(c) = (c, c)` for a scalar `c`. -/
 theorem diag_scalarGSpin (c : Kˣ) : d.diag (scalarGSpin d.QW c) = d.scalarPair c c := by
   change d.pair (_, d.incl _) = _
