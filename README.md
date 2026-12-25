@@ -56,17 +56,15 @@ present, a single unproved step (`sorry`).
 
 As of December 2026:
 
-- The project builds with 27 declarations containing `sorry`. The main theorem `local_ggp`
-  depends on 9 of them. One is the whole case `F = ℝ, ℂ`, `local_ggp_of_not_isUltrametricDist`.
-  The other 8 are on the path of the non-archimedean case and are of three kinds: the analytic core
+- The project builds with 26 declarations containing `sorry`. The main theorem `local_ggp`
+  depends on 8 of them. One is the whole case `F = ℝ, ℂ`, `local_ggp_of_not_isUltrametricDist`.
+  The other 7 are on the path of the non-archimedean case and are of two kinds: the analytic core
   of the local trace formula (Thesis Ch. 8–12, e.g. the bound on the kernel of the distribution `J`
-  and its spectral expansion); published results that the dissertation adapts to general spin
-  groups (see below); and one combination of results published for all connected reductive groups,
-  `exists_scusp_lift_ell` (Waldspurger 2010, §3.1, Prop 6.4 and Lemme 6.2), which is not split into
-  its printed parts yet; plus some smaller lemmas. A `sorry` is a step this project still owes.
+  and its spectral expansion); and published results that the dissertation adapts to general spin
+  groups (see below); plus some smaller lemmas. A `sorry` is a step this project still owes.
 - Results from the literature are assumed as `axiom`s in `GSpinGGP/Literature/`, each with a
   docstring citing its source; they are where the formalization stops, and are not meant to be
-  proved here. `local_ggp` uses 33 of the 45. All of them enter through its non-archimedean case
+  proved here. `local_ggp` uses 34 of the 46. All of them enter through its non-archimedean case
   `local_ggp_of_isUltrametricDist`. The other twelve are `exists_iwasawaPair_xi_sq_integrable`
   (Waldspurger 2003, Lemme II.1.5), `exists_iwasawaPair_xi_le_sqrt_rho` (Beuzart-Plessis, Prop
   1.5.1(ii); Waldspurger 2003, Lemme II.4.4) and `exists_iwasawaPair_integral_oppU_xi_le`
@@ -102,10 +100,13 @@ As of December 2026:
   Among those used: `weyl_integration_exists` (the Weyl integration formula) and the three on
   Beuzart-Plessis's `θ_f` of a strongly cuspidal function, `waldspurger2010_lemme_5_3`,
   `waldspurger2010_cor_5_9` and `bp_thm_5_5_1_iv`, through `thetaF`, which is Beuzart-Plessis's
-  formula for `θ_f`.
-  That these axioms say what the sources say rests in part on two `sorry`s that are not on the path:
-  `finite_parabolics` (so that the weight `v_M` in `θ_f` is not a junk value) and
-  `exists_isCompact_conj_mem` (convergence of the orbital integrals). The same holds for
+  formula for `θ_f`; and `waldspurger2010_lift_ell` (Waldspurger 2010, §3.1, Prop 6.4 and
+  Lemme 6.2), the lift of a quasi-character of `𝔤_x(F)`, `x` elliptic, to a strongly cuspidal
+  function on `G(F)`, through `exists_scusp_lift_ell`.
+  That these four axioms say what the sources say rests in part on three `sorry`s that are not on the
+  path: `finite_parabolics` (so that the weight `v_M` in `θ_f` is not a junk value),
+  `exists_isCompact_conj_mem` (convergence of the orbital integrals) and `sameWtSpaces_of_M_eq`
+  (independence of the presentation of `M`). The first two are used in the same way for
   `bp_prop_5_7_1_diag`, not used by `local_ggp`, whose `thetaGxBP` uses the same weight and orbital
   integrals.
   There are two classes.
@@ -114,7 +115,7 @@ As of December 2026:
   stated without proof in their sources).
   A *derived* axiom is a short, explicit combination of such statements, or a printed statement
   whose hypotheses are checked for our object in the docstring only; the docstring quotes the
-  ingredients and gives the steps. 32 of the 45 are derived (`scripts/derived-axioms.txt`).
+  ingredients and gives the steps. 33 of the 46 are derived (`scripts/derived-axioms.txt`).
   They are the three on Galois cohomology (applied to groups of `F̄`-points whose description as algebraic
   groups, and for Kottwitz's lemma as a fundamental maximal torus, is argued in the docstring);
   `waldspurger2010_lemme_6_1_exists_thetaF` (Waldspurger's `θ_f` for a very cuspidal `f` on
@@ -247,6 +248,13 @@ As of December 2026:
   `0` is `θ_f(x exp ·)` for a strongly cuspidal `f` on `T_x`, at elliptic regular points; the
   existence of good neighbourhoods, §3.1, is stated without proof there, and the exponential is
   identified with the exponential series as for `waldspurger_goodNbhd`);
+  `waldspurger2010_lift_ell` (the same results of Waldspurger 2010 on `G` itself, at a semisimple
+  `x` whose centralizer contains that of an elliptic regular `y`: a Lie quasi-character on
+  `𝔤_x(F)` supported in a good neighbourhood `ω` of `0` is `θ_f(x exp ·)` on `ω` for a strongly
+  cuspidal `f` on `G(F)`, at regular points; the hypotheses of the printed statements, and that
+  `θ_f` is Beuzart-Plessis's formula, are checked in the docstring; the existence of good
+  neighbourhoods, §3.1, and the versions on the Lie algebra of the results of §§5.1–5.2, §6.1, are
+  stated without proof there);
   and `bp_prop_5_7_1_diag` (Beuzart-Plessis Prop 5.7.1 at `diag x`: a strongly cuspidal `φ` on
   `G_x = Z_G(diag x)` supported in a good neighbourhood lifts to a strongly cuspidal `f̃` on `G`
   with `(θ_{f̃})_{x,Ω_x} = θ^{G_x}_φ`; the steps argued in the docstring are that `G_x` is

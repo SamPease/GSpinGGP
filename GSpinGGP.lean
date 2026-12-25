@@ -450,6 +450,7 @@ import GSpinGGP.Literature.WeylIntegration
 import GSpinGGP.TraceFormula.WeylIntegration
 import GSpinGGP.TraceFormula.BPThetaF
 import GSpinGGP.Literature.BPThetaF
+import GSpinGGP.Literature.WaldspurgerLift
 import GSpinGGP.TraceFormula.BPGeomExpansion
 import GSpinGGP.TraceFormula.WeylIntegrationL1
 import GSpinGGP.TraceFormula.Geometric
@@ -528,6 +529,7 @@ import GSpinGGP.Sanity.LeviAudit
 import GSpinGGP.Sanity.RealEmbeddingAudit
 import GSpinGGP.Sanity.RealLieGroupAudit
 import GSpinGGP.Sanity.WeightAudit
+import GSpinGGP.Sanity.GL2Elliptic
 import GSpinGGP.Sanity.GL2GoodK
 import GSpinGGP.Sanity.GL2IsMx
 import GSpinGGP.Sanity.GL2SpecialK
