@@ -36,7 +36,9 @@ representations and to Levi subgroups.  Since `K` is open, only the non-archimed
 
 This is Herz's majoration principle (C. Herz, *Sur le phénomène de Kunze-Stein*, C. R. Acad. Sci.
 Paris Sér. A 271 (1970), 491–493; see also the proof of Theorem 2 of Cowling, Haagerup and Howe,
-*Almost `L²` matrix coefficients*, J. reine angew. Math. 387 (1988)).  For `f ∈ C_c(G)` put `φ(x) = f(x⁻¹)` and
+*Almost `L²` matrix coefficients*, J. reine angew. Math. 387 (1988)).
+
+For `f ∈ C_c(G)` put `φ(x) = f(x⁻¹)` and
 `N(x) = (∫_P |φ(p x)|² dp)^{1/2}`, so that `N(p x) = δ_P(p)^{1/2} N(x)`.  The integration formula
 for `G = P K` and the Cauchy–Schwarz inequality on `P` give
 `|⟨λ(k₁ g k₂) f, f⟩| ≤ c ∫_K N(k g k₂) N(k k₁⁻¹) dk`.  Integrating over `k₁, k₂ ∈ K` turns the right
