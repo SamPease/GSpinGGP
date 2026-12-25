@@ -342,6 +342,7 @@ theorem HasWeakGrowth.norm_le {n : ℕ} {f : ↥d.G → ℂ} (hf : d.HasWeakGrow
     ‖f g‖ ≤ d.weakSeminorm IW n f * (IW.xiHC g * d.logNormModAG g ^ n) :=
   weakTerm_le_iff.1 (le_ciSup hf g)
 
+/-- The seminorms `‖f‖_n` are nonnegative. -/
 theorem weakSeminorm_nonneg (n : ℕ) (f : ↥d.G → ℂ) : 0 ≤ d.weakSeminorm IW n f :=
   Real.iSup_nonneg fun g => weakTerm_nonneg n f g
 
@@ -360,11 +361,13 @@ theorem HasWeakGrowth.mono {n m : ℕ} (hnm : n ≤ m) {f : ↥d.G → ℂ} (hf 
     (mul_le_mul_of_nonneg_left (pow_le_pow_right₀ (d.isLogNorm_logNormModAG.one_le g) hnm)
       (IW.toIwasawaPair.xi_nonneg g)) (weakSeminorm_nonneg n f))⟩
 
+/-- The growth condition is stable under sums. -/
 theorem HasWeakGrowth.add {n : ℕ} {f f' : ↥d.G → ℂ} (hf : d.HasWeakGrowth IW n f)
     (hf' : d.HasWeakGrowth IW n f') : d.HasWeakGrowth IW n (f + f') :=
   hasWeakGrowth_iff.2 ⟨_, fun g => (norm_add_le _ _).trans
     ((add_le_add (hf.norm_le g) (hf'.norm_le g)).trans_eq (add_mul _ _ _).symm)⟩
 
+/-- The growth condition is stable under scalar multiples. -/
 theorem HasWeakGrowth.smul {n : ℕ} (a : ℂ) {f : ↥d.G → ℂ} (hf : d.HasWeakGrowth IW n f) :
     d.HasWeakGrowth IW n (a • f) :=
   hasWeakGrowth_iff.2 ⟨‖a‖ * d.weakSeminorm IW n f, fun g => by
