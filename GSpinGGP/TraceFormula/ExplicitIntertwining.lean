@@ -139,9 +139,12 @@ structure IsTemperedChi (χ : CentralCharOn d) (π : UnitaryRep ↥d.G) : Prop w
   weaklyContainedIn : WeaklyContainedIn π (leftRegular ↥d.G)
   hasCentralChar : HasCentralChar π d.AG fun a => (χ.toHom a : ℂ)
 
+variable {d} in
 /-- The elements of `Temp(G, χ)` satisfy `IsTemperedChi`. -/
-theorem IsTempCC.isTemperedChi (hπ : IsTempCC d χ π) : d.IsTemperedChi χ π := ⟨hπ.1.2, hπ.2⟩
+theorem _root_.GSpinGGP.IsTempCC.isTemperedChi (hπ : IsTempCC d χ π) :
+    d.IsTemperedChi χ π := ⟨hπ.1.2, hπ.2⟩
 
+variable {d} in
 /-- `IsTemperedChi` passes to subrepresentations (and to equivalent representations). -/
 theorem IsTemperedChi.of_isometry {π' : UnitaryRep ↥d.G} (hπ : d.IsTemperedChi χ π)
     (T : π'.H →ₗᵢ[ℂ] π.H) (hT : ∀ g v, T (π'.ρ g v) = π.ρ g (T v)) : d.IsTemperedChi χ π' where
@@ -165,8 +168,8 @@ theorem exists_weakSeminorm_matCoeff_le {K' : Subgroup ↥d.G} (hK'o : IsOpen (K
       exact h π hπ e' he' e he g
   exact ⟨hasWeakGrowth_iff.2 ⟨_, h'⟩, weakSeminorm_le h'⟩
 
-/-- **Coefficients of smooth vectors lie in `𝒞^w(A_G(F)\G(F), χ⁻¹)`** (Thesis §9.2; BP (2.2.4), p. 43,
-and §7.2, p. 162). -/
+/-- **Coefficients of smooth vectors lie in `𝒞^w(A_G(F)\G(F), χ⁻¹)`** (Thesis §9.2; BP (2.2.4),
+p. 43, and §7.2, p. 162). -/
 theorem matCoeff_mem_weakSchwartzChi (hπ : d.IsTemperedChi χ π) {e e' : π.H}
     (he : e ∈ smoothVectors π) (he' : e' ∈ smoothVectors π) :
     d.matCoeff π e e' ∈ d.WeakSchwartzChi χ IW := by
@@ -222,8 +225,8 @@ private theorem Lpi_congr_H {π' : UnitaryRep ↥d.G} {e e' : π.H} {f f' : π'.
 
 /-- **Naturality**: an isometric intertwining map `T : π → π'` satisfies
 `𝓛_{π'}(Te, Te') = 𝓛_π(e, e')`. This covers equivalences and direct summands. -/
-theorem Lpi_map {π' : UnitaryRep ↥d.G} (T : π.H →ₗᵢ[ℂ] π'.H)
-    (hT : ∀ g v, T (π.ρ g v) = π'.ρ g (T v)) (e e' : π.H) :
+theorem Lpi_map {π' : UnitaryRep ↥d.G} (T : π.H →ₗᵢ[ℂ] π'.H) (e e' : π.H)
+    (hT : ∀ g v, T (π.ρ g v) = π'.ρ g (T v)) :
     d.Lpi ψ π' (T e) (T e') = d.Lpi ψ π e e' :=
   d.Lpi_congr_H ψ fun h => by rw [matCoeff, matCoeff, ← hT, T.inner_map_map]
 
@@ -342,7 +345,8 @@ theorem mult_ne_zero_of_Lpi_ne_zero {e e' : π.H} (he : e ∈ smoothVectors π)
   have := (Submodule.eq_bot_iff _).1 h0 _ (d.LpiForm ψ hπ ⟨e', he'⟩).2
   exact h (LinearMap.congr_fun this ⟨e, he⟩)
 
-/-- **`𝓛_π` has rank at most `1` if `m(π) ≤ 1`**: `𝓛_π(a, b) 𝓛_π(c, e) = 𝓛_π(a, e) 𝓛_π(c, b)`. This is
+/-- **`𝓛_π` has rank at most `1` if `m(π) ≤ 1`**: `𝓛_π(a, b) 𝓛_π(c, e) = 𝓛_π(a, e) 𝓛_π(c, b)`.
+This is
 `𝓛_π(S) 𝓛_π(T) = 𝓛_π(S L_π T)` (Thesis Lemma 9.2.3(ii); BP Lemma 7.2.2(ii), p. 164) for operators
 `S`, `T` of rank one, in the case `m(π) ≤ 1`. -/
 theorem Lpi_mul_Lpi (hm : mult ψ d π ≤ 1) {a b c e : π.H} (ha : a ∈ smoothVectors π)
@@ -353,8 +357,8 @@ theorem Lpi_mul_Lpi (hm : mult ψ d π ≤ 1) {a b c e : π.H} (ha : a ∈ smoot
     (d.LpiForm ψ hπ ⟨e, he⟩).2 ⟨a, ha⟩ ⟨c, hc⟩
 
 /-- **The form on operators** (Thesis §9.2; BP §7.2, p. 162): `∫^* Tr(π(h⁻¹)T) ξ(h) dh =
-∑ᵢ 𝓛_π(T bᵢ, bᵢ)`, for an operator `T` with values in a finite-dimensional `W ⊆ π^∞` and vanishing on
-`W^⊥`, and an orthonormal basis `(bᵢ)` of `W`. For such `T`, given by its restriction to `W`,
+∑ᵢ 𝓛_π(T bᵢ, bᵢ)`, for an operator `T` with values in a finite-dimensional `W ⊆ π^∞` and vanishing
+on `W^⊥`, and an orthonormal basis `(bᵢ)` of `W`. For such `T`, given by its restriction to `W`,
 `Tr(π(g⁻¹)T)` is the trace on `W` of `T` followed by the compression of `π(g⁻¹)`. If `π` is
 admissible, every `T ∈ End(π)^∞` is of this form, with `W = π^{K'}`. -/
 theorem xiIntegral_trace_eq_sum_Lpi {W : Submodule ℂ π.H} [FiniteDimensional ℂ W]
