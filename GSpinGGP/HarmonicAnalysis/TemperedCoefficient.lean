@@ -4,6 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.RegularRestriction
 import GSpinGGP.HarmonicAnalysis.HarishChandraXi
+import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
+import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 
 /-!
@@ -52,15 +54,7 @@ namespace GSpinGGP
 
 universe u
 
-/-! ## 1. Two inequalities -/
-
-/-- Cauchy–Schwarz for real functions. -/
-private theorem integral_mul_le_sqrt_mul_sqrt {X : Type*} [MeasurableSpace X] {μ : Measure X}
-    {f g : X → ℝ} (hf0 : ∀ x, 0 ≤ f x) (hg0 : ∀ x, 0 ≤ g x) (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) :
-    ∫ x, f x * g x ∂μ ≤ √(∫ x, f x ^ 2 ∂μ) * √(∫ x, g x ^ 2 ∂μ) := by
-  have := integral_mul_le_Lp_mul_Lq_of_nonneg Real.HolderConjugate.two_two (μ := μ)
-    (.of_forall hf0) (.of_forall hg0) (by simpa using hf) (by simpa using hg)
-  simpa only [Real.rpow_two, ← Real.sqrt_eq_rpow] using this
+/-! ## 1. Polarization of a quadratic bound -/
 
 /-- A quadratic bound on a subspace polarizes: if `|⟨T x, x⟩| ≤ M ‖x‖²` for `x ∈ S`, then
 `|⟨T x, y⟩| ≤ 2 M ‖x‖ ‖y‖` for `x, y ∈ S`. -/
@@ -68,25 +62,22 @@ private theorem norm_inner_map_le_of_norm_inner_map_self_le {E : Type*} [NormedA
     [InnerProductSpace ℂ E] (T : E →L[ℂ] E) (S : Submodule ℂ E) {M : ℝ}
     (h : ∀ x ∈ S, ‖⟪T x, x⟫_ℂ‖ ≤ M * ‖x‖ ^ 2) {x y : E} (hx : x ∈ S) (hy : y ∈ S) :
     ‖⟪T x, y⟫_ℂ‖ ≤ 2 * M * (‖x‖ * ‖y‖) := by
-  -- the additive form, by the polarization identity and the parallelogram law
+  -- the additive form, by polarization and the parallelogram law
   have key : ∀ x ∈ S, ∀ y ∈ S, ‖⟪T x, y⟫_ℂ‖ ≤ M * (‖x‖ ^ 2 + ‖y‖ ^ 2) := by
     intro x hx y hy
+    have h' : ∀ z ∈ S, ‖⟪z, (T : E →ₗ[ℂ] E) z⟫_ℂ‖ ≤ M * ‖z‖ ^ 2 := fun z hz =>
+      (norm_inner_symm _ _).trans_le (h z hz)
     have hIy := S.smul_mem Complex.I hy
-    have e := inner_map_polarization' (T : E →ₗ[ℂ] E) x y
-    simp only [ContinuousLinearMap.coe_coe] at e
     have p1 := parallelogram_law_with_norm ℂ x y
     have p2 := parallelogram_law_with_norm ℂ x (Complex.I • y)
     rw [norm_smul, Complex.norm_I, one_mul] at p2
-    have n1 := h _ (S.add_mem hx hy)
-    have n2 := h _ (S.sub_mem hx hy)
-    have n3 := h _ (S.add_mem hx hIy)
-    have n4 := h _ (S.sub_mem hx hIy)
-    rw [e, norm_div, Complex.norm_ofNat, div_le_iff₀ (by norm_num)]
-    refine (norm_add_le _ _).trans ((add_le_add (norm_sub_le _ _) le_rfl).trans ?_)
-    refine (add_le_add (add_le_add (norm_sub_le _ _) le_rfl) le_rfl).trans ?_
-    simp only [norm_mul, Complex.norm_I, one_mul]
+    rw [norm_inner_symm]
+    refine ((T : E →ₗ[ℂ] E).norm_inner_le_add y x).trans ?_
+    rw [div_le_iff₀ (by norm_num)]
     calc _ ≤ M * (‖x + y‖ ^ 2 + ‖x - y‖ ^ 2 +
-          (‖x + Complex.I • y‖ ^ 2 + ‖x - Complex.I • y‖ ^ 2)) := by linarith
+          (‖x + Complex.I • y‖ ^ 2 + ‖x - Complex.I • y‖ ^ 2)) := by
+          linarith [h' _ (S.add_mem hx hy), h' _ (S.sub_mem hx hy), h' _ (S.add_mem hx hIy),
+            h' _ (S.sub_mem hx hIy)]
       _ = _ := by rw [p1, p2]; ring
   rcases eq_or_ne x 0 with rfl | hx0
   · simp
@@ -198,8 +189,8 @@ private theorem norm_integral_fibre_le (hφ : Continuous φ) (hφs : HasCompactS
     (Continuous.memLp_of_hasCompactSupport (by fun_prop) (I.hasCompactSupport_fibre hφs z)).norm
   refine (norm_integral_le_integral_norm _).trans ?_
   simp only [norm_mul, norm_star]
-  exact integral_mul_le_sqrt_mul_sqrt (fun _ => norm_nonneg _) (fun _ => norm_nonneg _)
-    (hm x) (hm y)
+  exact (Real.le_sqrt_of_sq_le (TauCeti.sq_integral_mul_le_integral_sq_mul_integral_sq (hm x)
+    (hm y))).trans_eq (Real.sqrt_mul (integral_nonneg fun _ => sq_nonneg _) _)
 
 /-- `∫_K N(κ k) dk = ∫_K N(k) dk` for `κ ∈ K`. -/
 private theorem integral_fibreNorm_mul_left (κ : ↥I.K) :
@@ -281,15 +272,11 @@ private theorem sq_integral_fibreNorm_le (hφ : Continuous φ) (hφs : HasCompac
     (∫ k : ↥I.K, I.fibreNorm φ k ∂Measure.haar) ^ 2 ≤
       (Measure.haar : Measure ↥I.K).real Set.univ *
         ∫ k : ↥I.K, I.fibreNorm φ k ^ 2 ∂Measure.haar := by
-  have hN := I.continuous_fibreNorm hφ hφs
-  have h := integral_mul_le_sqrt_mul_sqrt (μ := (Measure.haar : Measure ↥I.K))
-    (f := fun _ => 1) (g := fun k => I.fibreNorm φ k) (fun _ => zero_le_one)
-    (fun k => I.fibreNorm_nonneg _) (memLp_const _)
-    (Continuous.memLp_of_hasCompactSupport (by fun_prop) (.of_compactSpace _))
-  simp only [one_mul, one_pow, integral_const, smul_eq_mul, mul_one] at h
-  rw [← Real.sqrt_mul measureReal_nonneg] at h
-  exact (Real.le_sqrt (integral_nonneg fun _ => I.fibreNorm_nonneg _)
-    (mul_nonneg measureReal_nonneg (integral_nonneg fun _ => sq_nonneg _))).1 h
+  have h := TauCeti.sq_setIntegral_le_measureReal_mul_setIntegral_sq
+    (μ := (Measure.haar : Measure ↥I.K)) (fun k => I.fibreNorm φ k) Set.univ (measure_ne_top _ _)
+    (((I.continuous_fibreNorm hφ hφs).comp continuous_subtypeVal).pow 2
+      |>.integrable_of_hasCompactSupport (.of_compactSpace _)).integrableOn
+  simpa only [setIntegral_univ] using h
 
 /-- **Herz's majoration for `f ∈ C_c(G)`**, averaged over `K × K`:
 `∫_K ∫_K |⟨λ(k₁ g k₂) f, f⟩| dk₂ dk₁ ≤ vol(K)² ‖f‖² Ξ(g)`. -/
