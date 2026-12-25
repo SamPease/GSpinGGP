@@ -4,11 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Integral.Average
-import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 import Mathlib.Analysis.Normed.Group.Ultra
-import Mathlib.Topology.Algebra.ContinuousMonoidHom
 import TauCeti.MeasureTheory.Integral.AddChar
-import TauCeti.MeasureTheory.Measure.Haar.Unique
 
 /-!
 # Averaging an oscillatory integral over dilations of the phase
@@ -22,31 +19,12 @@ large (`average_addChar_one_add_mul_eq_zero`).  This is the regularization of th
 non-degenerate character of a unipotent group (Waldspurger, *Une formule intégrale reliée à la
 conjecture locale de Gross-Prasad, 2e partie*, §5.1; Beuzart-Plessis, Astérisque 418,
 Prop. 7.1.1).
-
-`map_haar_eq_self_of_image_eq`: an automorphism of a locally compact group mapping some compact
-set with nonempty interior onto itself preserves Haar measure.
 -/
 
 open MeasureTheory Set Topology
 open scoped Pointwise
 
 namespace MeasureTheory
-
-/-- An automorphism of a locally compact group which maps a compact set with nonempty interior
-onto itself preserves every Haar measure. -/
-theorem map_haar_eq_self_of_image_eq {G : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] [LocallyCompactSpace G] [SecondCountableTopology G]
-    [MeasurableSpace G] [BorelSpace G] (μ : Measure G) [μ.IsHaarMeasure] (φ : G ≃ₜ* G) {C : Set G}
-    (hC : IsCompact C) (hCi : (interior C).Nonempty) (hφ : φ '' C = C) : μ.map φ = μ := by
-  have : (μ.map φ).IsHaarMeasure := φ.isHaarMeasure_map μ
-  refine Measure.isMulLeftInvariant_eq_of_apply_eq _ _
-    (Measure.measure_pos_of_nonempty_interior μ hCi).ne' hC.measure_lt_top.ne ?_
-  have h : φ ⁻¹' C = C := by
-    conv_lhs => rw [← hφ]
-    exact φ.injective.preimage_image C
-  have hm := φ.toHomeomorph.toMeasurableEquiv.map_apply (μ := μ) C
-  change μ.map φ C = μ (φ ⁻¹' C) at hm
-  rw [hm, h]
 
 section Average
 

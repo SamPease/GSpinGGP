@@ -10,8 +10,8 @@ import GSpinGGP.TraceFormula.WeakCartan
 
 For `h ∈ H(F)` one has `σ_{A_{G,H}\G}(h) ≪ σ_{A_G\G}(h)`
 (`GGPData.exists_logNormMod_le_logNormModAG`); the opposite inequality holds on all of `G(F)`
-because `A_{G,H} ⊆ A_G` (`GGPData.logNormModAG_le_logNormMod`).  This is BP §1.2 (Kottwitz, Clay
-Math. Proc. 4, Prop. 18.1) for the closed embedding `A_{G,H}\H → A_G\G`; here it is proved
+because `A_{G,H} ⊆ A_G` (`GGPData.logNormModAG_le_logNormMod`).  This is BP Lemma 1.2.1 (Kottwitz,
+Clay Math. Proc. 4, Prop. 18.1(1)) for the closed embedding `A_{G,H}\H → A_G\G`; here it is proved
 directly.
 
 Let `a ∈ A_G(F)` and `h = (x, x n)` with `x ∈ GSpin(W)`, `n ∈ N`.  If `V` is not a hyperbolic
@@ -60,6 +60,18 @@ private theorem glMaxNorm_fst_le {h : ↥d.G} (hh : h ∈ d.H) :
     rw [← e, ← hnorm w]
     exact (norm_fst_le _).trans (norm_inv_apply_le_glMaxNorm _ _)
 
+/-- The unipotent part of `(c₁, c₂) h` is `(c₂/c₁) n(h)`. -/
+private theorem nPart_scalarPair_mul (c₁ c₂ : Fˣ) (h : ↥d.G) :
+    d.nPart (d.scalarPair c₁ c₂ * h) = scalarGSpin d.QV (c₂ / c₁) * d.nPart h := by
+  have e1 : d.fst (d.scalarPair c₁ c₂ * h) = scalarGSpin d.QW c₁ * d.fst h := by
+    rw [map_mul]; rfl
+  have e2 : d.snd (d.scalarPair c₁ c₂ * h) = scalarGSpin d.QV c₂ * d.snd h := by
+    rw [map_mul]; rfl
+  have hc := (scalarGSpin_commute d.QV (c₂ / c₁) (d.incl (d.fst h))⁻¹).eq
+  rw [nPart, nPart, e1, e2, map_mul, incl_scalarGSpin, ← mul_assoc _ (d.incl (d.fst h))⁻¹, hc,
+    div_eq_inv_mul, map_mul, map_inv, mul_inv_rev]
+  simp only [mul_assoc]
+
 /-- **The ratio of the scalars is bounded**: `|c₂/c₁| ≤ K ‖(c₁, c₂) h‖²` for `h ∈ H`, by the
 trace of `(c₂/c₁) n(h)` on `C(V)`. -/
 private theorem exists_norm_ratio_le : ∃ K, 0 ≤ K ∧ ∀ h ∈ d.H, ∀ c₁ c₂ : Fˣ,
@@ -89,24 +101,20 @@ private theorem exists_norm_ratio_le : ∃ K, 0 ≤ K ∧ ∀ h ∈ d.H, ∀ c�
     (mul_le_mul_of_nonneg_left ((le_max_left _ _).trans (le_max_right _ _)) hC))
   have hy : inc a * b = (c₂ / c₁ : F) •
       ((d.nPart h : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) := by
-    have hn : d.nPart g = scalarGSpin d.QV (c₂ / c₁) * d.nPart h := by
-      have e1 : d.fst g = scalarGSpin d.QW c₁ * d.fst h := by rw [map_mul]; rfl
-      have e2 : d.snd g = scalarGSpin d.QV c₂ * d.snd h := by rw [map_mul]; rfl
-      have hc := (scalarGSpin_commute d.QV (c₂ / c₁) (d.incl (d.fst h))⁻¹).eq
-      rw [nPart, nPart, e1, e2, map_mul, incl_scalarGSpin, ← mul_assoc _ (d.incl (d.fst h))⁻¹, hc,
-        div_eq_inv_mul, map_mul, map_inv, mul_inv_rev]
-      simp only [mul_assoc]
     have := congrArg (fun y : GSpin d.QV =>
-      ((y : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV)) hn
+      ((y : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV))
+      (d.nPart_scalarPair_mul c₁ c₂ h)
     refine Eq.trans ?_ (this.trans ?_)
     · rw [nPart, ← map_inv]; rfl
     · rw [Algebra.smul_def, ← Units.val_div_eq_div_val]; rfl
+  -- its trace is `(c₂/c₁) dim C(V)`
   have htr : tr (inc a * b) = (c₂ / c₁ : F) * D := by
     have := d.trace_map_inl_mul_N 1 hh
     rw [map_one, one_mul, LinearMap.mulLeft_one, ← Module.End.one_eq_id,
       LinearMap.trace_one] at this
     rw [hy, map_smul, smul_eq_mul]
     exact congrArg _ this
+  -- the trace is bounded by the norms of the two factors
   have hle : ‖(c₂ / c₁ : F)‖ * ‖D‖ ≤ K₂ * (K₁ * (C * M) * (C * M)) := by
     rw [← norm_mul, ← htr]
     refine (h₂ _).trans (mul_le_mul_of_nonneg_left ?_ hK₂)
@@ -120,13 +128,8 @@ private theorem exists_norm_ratio_le : ∃ K, 0 ≤ K ∧ ∀ h ∈ d.H, ∀ c�
 /-- `‖L_c‖ ≤ |c|` for a scalar `c`. -/
 private theorem norm_lmulPi_algebraMap_le {A : Type*} [Ring A] [Algebra F A] [Module.Finite F A]
     [TopologicalSpace A] [IsModuleTopology F A] (c : F) : ‖lmulPi F (algebraMap F A c)‖ ≤ ‖c‖ := by
-  rw [Algebra.algebraMap_eq_smul_one]
-  change ‖lmulPiₗ F (c • (1 : A))‖ ≤ _
-  rw [map_smul, norm_smul]
-  refine mul_le_of_le_one_right (norm_nonneg c) ?_
-  change ‖lmulPi F (1 : A)‖ ≤ 1
-  rw [lmulPi_one]
-  exact ContinuousLinearMap.norm_id_le
+  rw [Algebra.algebraMap_eq_smul_one, norm_lmulPi_smul]
+  exact mul_le_of_le_one_right (norm_nonneg c) (norm_lmulPi_one_le F)
 
 /-- `‖(1, s)‖ ≪ max(1, |s|, |s⁻¹|)`. -/
 private theorem exists_maxNorm_scalarPair_le : ∃ K, 1 ≤ K ∧ ∀ s : Fˣ,
@@ -140,13 +143,11 @@ private theorem exists_maxNorm_scalarPair_le : ∃ K, 1 ≤ K ∧ ∀ s : Fˣ,
   refine ⟨1 + C, by linarith, fun s => ?_⟩
   set B := max 1 (max ‖(s : F)‖ ‖((s⁻¹ : Fˣ) : F)‖)
   have hB1 : 1 ≤ B := le_max_left _ _
-  have hinv : (d.scalarPair 1 s)⁻¹ = d.scalarPair 1 s⁻¹ := by
-    rw [scalarPair, scalarPair, ← map_inv]; simp
   have hBC : C * B ≤ (1 + C) * B := by nlinarith
   refine max_le (by nlinarith) (max_le ?_ ?_)
   · exact (hb s).trans ((mul_le_mul_of_nonneg_left
       (max_le_max le_rfl (le_max_left _ _)) hC).trans hBC)
-  · rw [hinv]
+  · rw [scalarPair_inv, inv_one]
     exact (hb s⁻¹).trans ((mul_le_mul_of_nonneg_left
       (max_le_max le_rfl (le_max_right _ _)) hC).trans hBC)
 
@@ -164,14 +165,10 @@ private theorem exists_logNormMod_le_scalars : ∃ C, 0 ≤ C ∧ ∀ h ∈ d.H,
   have hM1 : 1 ≤ M := one_le_maxNorm _ _
   -- `(c₁, c₁) = (1, c₁/c₂) (c₁, c₂)`
   have e : d.scalarPair c₁ c₁ * h = d.scalarPair 1 (c₁ / c₂) * (d.scalarPair c₁ c₂ * h) := by
-    rw [← mul_assoc]
-    congr 1
-    simp only [scalarPair, ← map_mul, Prod.mk_mul_mk, one_mul, div_mul_cancel]
+    rw [← mul_assoc, scalarPair_mul_scalarPair, one_mul, div_mul_cancel]
   have hinv : maxNorm F d.G (d.scalarPair c₁⁻¹ c₂⁻¹ * h⁻¹) = M := by
-    rw [hMdef, ← maxNorm_inv, mul_inv_rev, inv_inv]
-    have hc : (d.scalarPair c₁⁻¹ c₂⁻¹)⁻¹ = d.scalarPair c₁ c₂ := by
-      rw [scalarPair, scalarPair, ← map_inv]; simp
-    rw [hc, Subgroup.mem_center_iff.1 (d.AG_le_center (d.scalarPair_mem_AG c₁ c₂)) h]
+    rw [hMdef, ← maxNorm_inv, mul_inv_rev, inv_inv, scalarPair_inv, inv_inv, inv_inv,
+      Subgroup.mem_center_iff.1 (d.AG_le_center (d.scalarPair_mem_AG c₁ c₂)) h]
   have h1 : ‖((c₁ / c₂ : Fˣ) : F)‖ ≤ K * M ^ 2 := by
     have := hr h⁻¹ (d.H.inv_mem hh) c₁⁻¹ c₂⁻¹
     rw [hinv] at this
@@ -195,7 +192,8 @@ private theorem exists_logNormMod_le_scalars : ∃ C, 0 ≤ C ∧ ∀ h ∈ d.H,
         exact one_add_log_le_of_le_mul_pow (one_le_maxNorm _ _) hM1 hKK hbd
     _ = _ := by ring
 
-/-- **`σ_{A_{G,H}\G} ≪ σ_{A_G\G}` on `H(F)`** (BP §1.2 for `A_{G,H}\H ↪ A_G\G`). -/
+/-- **`σ_{A_{G,H}\G} ≪ σ_{A_G\G}` on `H(F)`** (BP Lemma 1.2.1 for
+`A_{G,H}\H ↪ A_G\G`). -/
 theorem exists_logNormMod_le_logNormModAG :
     ∃ C, 0 ≤ C ∧ ∀ h ∈ d.H, d.logNormMod h ≤ C * d.logNormModAG h := by
   by_cases hV : IsHypPlane d.QV
