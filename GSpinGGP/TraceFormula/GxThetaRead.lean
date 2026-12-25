@@ -32,8 +32,8 @@ presentation `L` (`L.IsMx y`) and a suitable admissible compact subgroup `Kx` (`
 with `μ = d.gxFactorMeasure hx hxss`: this is proved in `thetaGxBP_eq_gxThetaRead`
 (`TraceFormula/GxThetaLinkEq.lean`; from a compact-orbit bound in
 `thetaGxBP_eq_gxThetaRead_of_compact_orbit`, which `exists_isCompact_conj_mem` provides; the
-proof takes `L = extendFix L'`, `Kx = gxIwasawaKOfFix K'`, while the statement records only `IsMx` and `IsSpecialVia`; for `φ` not
-strongly cuspidal the left side may depend on `Kx`), assembling:
+proof takes `L = extendFix L'`, `Kx = gxIwasawaKOfFix K'`, while the statement records only `IsMx`
+and `IsSpecialVia`; for `φ` not strongly cuspidal the left side may depend on `Kx`), assembling:
 
 * *Presentation, centralizer, Levi, sign and weight* (`TraceFormula/GxThetaLink.lean`):
   `exists_centProd_eq_of_mem_centG`, `isMx_extendFix_thetaPres`,

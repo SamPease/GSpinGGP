@@ -31,13 +31,6 @@ attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativ
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {d : GGPData F}
 
-/-- `η_s^G(s) ≠ 0` for `s ∈ G(F)` semisimple: `1 − Ad s` is injective on `𝔤/𝔤_s`. -/
-private theorem descentJac_self_ne_zero {s : ↥d.G}
-    (hs : IsSS F ((s : d.ambientˣ) : d.ambient)) :
-    descentJac d.lie (s : d.ambientˣ) (s : d.ambientˣ) ≠ 0 := by
-  obtain ⟨S, -, hsS, -, hS⟩ := exists_isOpen_descentJac_ne_zero d.lie hs
-  exact hS _ hsS (Commute.refl _) fun X hX => d.conj_mem_lie s hX
-
 /-- **The roots of a squarefree polynomial `P` in `G(F)` are locally one conjugacy class**: if
 `P(y₀) = 0`, every `g ∈ G(F)` near `y₀` with `P(g) = 0` is `h y₀ h⁻¹` with `h` in a prescribed
 neighbourhood `N` of `1`. -/
@@ -66,7 +59,8 @@ theorem eventually_eq_conj_of_aeval_eq_zero {P : F[X]} (hP : Squarefree P) {y₀
     exact and_iff_right (Subgroup.mem_centralizer_singleton_iff.1 c.property)
   filter_upwards [eventually_conj_mem_nhds_of_descentJac_lie_ne_zero (Ω := Ω)
     (fun y hy => hy.1) hΩo (y₀ := y₀) ⟨rfl, hy₀O⟩
-    (descentJac_self_ne_zero (isSS_of_aeval_eq_zero hP hy₀)) hN] with g hg hg0
+    (descentJac_self_ne_zero (isSS_of_aeval_eq_zero hP hy₀)
+      fun X hX => d.conj_mem_lie y₀ hX) hN] with g hg hg0
   obtain ⟨h, hhN, y, ⟨hyc, hyO⟩, rfl⟩ := hg
   have hy0 : aeval (ι y) P = 0 := aeval_eq_zero_of_aeval_conj (h : d.ambientˣ) hg0
   have hy : y = y₀ := Subtype.ext (Units.ext (hO _ hyO (congrArg ι hyc).symm hy0))
