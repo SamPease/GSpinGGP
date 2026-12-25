@@ -53,8 +53,8 @@ Thesis Lemma 9.1.4(ii) is not included.
 Waldspurger (2e partie, §4.3, p. 34, and §5.1, p. 60; special orthogonal groups) integrates over
 `H(F) U(F)_c`, where `U(F)_c` is defined by a bound `val_F(u_{i,i-1}) ≥ -c` on each of these
 coordinates.  For `r ≤ 1` the two families of domains are the same up to the parametrization by `c`.
-For `r ≥ 2` the set `{|λ| ≤ c}` is larger than a set of the second kind: it contains elements with large coordinates
-whose sum is small.
+For `r ≥ 2` the set `{|λ| ≤ c}` is larger than a set of the second kind: it contains elements
+with large coordinates whose sum is small.
 
 ## Method
 
