@@ -2,12 +2,16 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import Mathlib.LinearAlgebra.PerfectPairing.Basic
+import Mathlib.LinearAlgebra.Charpoly.Basic
 import Mathlib.LinearAlgebra.Semisimple
+import Mathlib.RingTheory.Adjoin.Basic
 import Mathlib.RingTheory.AdjoinRoot
 import Mathlib.RingTheory.Trace.Basic
 import Mathlib.Algebra.Polynomial.Reverse
 import Mathlib.RingTheory.UniqueFactorizationDomain.NormalizedFactors
 import TauCeti.LinearAlgebra.End.Aeval
+import TauCeti.LinearAlgebra.QuadraticForm.Isometry
 import TauCeti.LinearAlgebra.QuadraticForm.Prod
 import TauCeti.LinearAlgebra.QuadraticForm.Witt.Cancellation
 import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
@@ -20,7 +24,7 @@ Over a field `K` of characteristic `0`, let `(V₀, Q₀, T₀)`, `(V₁, Q₁, 
 be finite-dimensional nondegenerate quadratic spaces equipped with semisimple isometries.  If
 `T₀ ⊕ T₁` on `Q₀ ⊥ Q₁` and `T₀ ⊕ T₂` on `Q₀ ⊥ Q₂` are conjugate by an isometry, then `T₁` and
 `T₂` are conjugate by an isometry `Q₁ ≃qᵢ Q₂` (`exists_isometryEquiv_intertwine_of_prod`;
-Milnor, *On isometries of inner product spaces*, Invent. Math. 8 (1969), 83–97, §3; Wall,
+Milnor, *On isometries of inner product spaces*, Invent. Math. 8 (1969), 83–97; Wall,
 *On the axiomatic foundations of the theory of Hermitian forms*, Proc. Cambridge Philos. Soc. 67
 (1970)).
 
@@ -40,37 +44,13 @@ polynomials of `T₀, T₁, T₂`, splitting off one primary block `ker A(T)` at
 noncomputable section
 
 open Module Polynomial
+open scoped IsMulCommutative
 
 namespace GSpinGGP
 
 variable {K : Type*} [Field K]
 
 /-! ## 1. Contragredient of an equivalence between paired spaces -/
-
-private def pairingToDualEquiv
-    {X Y : Type*} [AddCommGroup X] [Module K X] [FiniteDimensional K X]
-    [AddCommGroup Y] [Module K Y] [FiniteDimensional K Y]
-    (M : X →ₗ[K] Y →ₗ[K] K)
-    (hM₁ : ∀ x, (∀ y, M x y = 0) → x = 0)
-    (hM₂ : ∀ y, (∀ x, M x y = 0) → y = 0) :
-    Y ≃ₗ[K] Module.Dual K X := by
-  have hinj1 : Function.Injective M :=
-    (injective_iff_map_eq_zero M).2 fun x hx => hM₁ x fun y => LinearMap.congr_fun hx y
-  have hinj2 : Function.Injective M.flip :=
-    (injective_iff_map_eq_zero M.flip).2 fun y hy => hM₂ y fun x => LinearMap.congr_fun hy x
-  have hle1 : finrank K X ≤ finrank K Y := by
-    simpa [Subspace.dual_finrank_eq] using LinearMap.finrank_le_finrank_of_injective hinj1
-  have hle2 : finrank K Y ≤ finrank K X := by
-    simpa [Subspace.dual_finrank_eq] using LinearMap.finrank_le_finrank_of_injective hinj2
-  exact LinearEquiv.ofInjective M.flip hinj2 |>.trans
-    (LinearEquiv.ofTop _ (Submodule.eq_top_of_finrank_eq
-      (by rw [LinearMap.finrank_range_of_inj hinj2, Subspace.dual_finrank_eq]; omega)))
-
-private lemma pairingToDualEquiv_apply
-    {X Y : Type*} [AddCommGroup X] [Module K X] [FiniteDimensional K X]
-    [AddCommGroup Y] [Module K Y] [FiniteDimensional K Y]
-    (M : X →ₗ[K] Y →ₗ[K] K) (hM₁ hM₂) (y : Y) (x : X) :
-    pairingToDualEquiv M hM₁ hM₂ y x = M x y := rfl
 
 /-- **Contragredient of an equivalence between paired spaces.**  Given nondegenerate pairings
 `B : V₁ × V₂ → K` and `B' : W₁ × W₂ → K` of finite-dimensional spaces and a linear equivalence
@@ -90,28 +70,21 @@ theorem exists_dual_intertwine_of_nondegenerate_pairing
     (hT : ∀ u v, B (T₁ u) (T₂ v) = B u v) (hS : ∀ u v, B' (S₁ u) (S₂ v) = B' u v)
     (hφ : ∀ u, φ (T₁ u) = S₁ (φ u)) :
     ∃ ψ : V₂ ≃ₗ[K] W₂, (∀ u v, B' (φ u) (ψ v) = B u v) ∧ ∀ v, ψ (T₂ v) = S₂ (ψ v) := by
-  let eB : V₂ ≃ₗ[K] Module.Dual K V₁ := pairingToDualEquiv B hB₁ hB₂
-  let eB' : W₂ ≃ₗ[K] Module.Dual K W₁ := pairingToDualEquiv B' hB'₁ hB'₂
-  let ψ : V₂ ≃ₗ[K] W₂ := eB.trans (φ.symm.dualMap.trans eB'.symm)
+  have : B.IsPerfPair := .of_injective
+    ((injective_iff_map_eq_zero B).2 fun u hu => hB₁ u fun v => LinearMap.congr_fun hu v)
+    ((injective_iff_map_eq_zero _).2 fun v hv => hB₂ v fun u => LinearMap.congr_fun hv u)
+  have : B'.IsPerfPair := .of_injective
+    ((injective_iff_map_eq_zero B').2 fun u hu => hB'₁ u fun v => LinearMap.congr_fun hu v)
+    ((injective_iff_map_eq_zero _).2 fun v hv => hB'₂ v fun u => LinearMap.congr_fun hv u)
+  let ψ : V₂ ≃ₗ[K] W₂ := (B.flip.toPerfPair.trans φ.symm.dualMap).trans B'.flip.toPerfPair.symm
   have hpair : ∀ u v, B' (φ u) (ψ v) = B u v := fun u v => by
-    rw [← pairingToDualEquiv_apply B' hB'₁ hB'₂,
-      show eB' (ψ v) = φ.symm.dualMap (eB v) from eB'.apply_symm_apply _]
-    simp [eB, pairingToDualEquiv_apply]
+    have := LinearMap.congr_fun (B'.flip.toPerfPair.apply_symm_apply
+      (φ.symm.dualMap (B.flip.toPerfPair v))) (φ u)
+    simp [ψ]
   refine ⟨ψ, hpair, fun v => sub_eq_zero.1 (hB'₂ _ fun w => ?_)⟩
-  rw [map_sub, sub_eq_zero]
-  set u := φ.symm w
-  have hw : w = φ u := (φ.apply_symm_apply w).symm
-  rw [hw, hpair u (T₂ v)]
-  have h1 : B u (T₂ v) = B (T₁.symm u) v := by
-    have := hT (T₁.symm u) v
-    rwa [T₁.apply_symm_apply] at this
-  have h2 : φ (T₁.symm u) = S₁.symm (φ u) := by
-    apply S₁.injective
-    rw [S₁.apply_symm_apply, ← hφ, T₁.apply_symm_apply]
-  rw [h1, ← hpair (T₁.symm u) v, h2]
-  have := hS (S₁.symm (φ u)) (ψ v)
-  rw [S₁.apply_symm_apply] at this
-  exact this.symm
+  obtain ⟨u, rfl⟩ := (φ.surjective.comp T₁.surjective) w
+  rw [map_sub, sub_eq_zero, Function.comp_apply, hpair, hT, ← hpair, hφ]
+  exact (hS _ _).symm
 
 /-! ## 2. Reciprocal polynomials and isometry adjointness -/
 
@@ -216,6 +189,11 @@ section IsometryEnd
 
 variable {V : Type*} [AddCommGroup V] [Module K V] {Q : QuadraticForm K V}
 
+private theorem polarBilin_isAdjointPair (T : Q.IsometryEquiv Q) :
+    LinearMap.IsAdjointPair Q.polarBilin Q.polarBilin
+      (T.toLinearEquiv.symm : Module.End K V) (T.toLinearEquiv : Module.End K V) := fun x y => by
+  simpa [QuadraticMap.polarBilin_apply_apply] using (T.polar_apply (T.symm x) y).symm
+
 private theorem polarBilin_aeval_left (T : Q.IsometryEquiv Q) (f : K[X]) (u v : V) :
     Q.polarBilin (aeval (T.toLinearEquiv : Module.End K V) f u) v =
       Q.polarBilin u (aeval (T.symm.toLinearEquiv : Module.End K V) f v) :=
@@ -223,82 +201,34 @@ private theorem polarBilin_aeval_left (T : Q.IsometryEquiv Q) (f : K[X]) (u v : 
     (fun a y => by simpa [QuadraticMap.polarBilin_apply_apply] using T.polar_apply a (T.symm y))
     f u v
 
-private theorem reverse_eq_sum_range (f : K[X]) :
-    f.reverse = ∑ i ∈ Finset.range (f.natDegree + 1),
-      C (f.coeff (f.natDegree - i)) * X ^ i := by
-  ext i
-  have hsum :
-      (∑ j ∈ Finset.range (f.natDegree + 1), C (f.coeff (f.natDegree - j)) * X ^ j).coeff i =
-      ∑ j ∈ Finset.range (f.natDegree + 1), (C (f.coeff (f.natDegree - j)) * X ^ j).coeff i :=
-    map_sum (Polynomial.lcoeff K i) _ _
-  rw [hsum]
-  by_cases hi : i ≤ f.natDegree
-  · rw [Finset.sum_eq_single i]
-    · rw [coeff_C_mul_X_pow, ite_eq_left rfl, coeff_reverse, revAt_le hi]
-    · intro j _ hji; rw [coeff_C_mul_X_pow, ite_eq_right hji.symm]
-    · intro hi'; exact absurd (Finset.mem_range.2 (Nat.lt_succ_of_le hi)) hi'
-  · rw [coeff_reverse, revAt_eq_self_of_lt (Nat.lt_of_not_ge hi),
-      coeff_eq_zero_of_natDegree_lt (Nat.lt_of_not_ge hi)]
-    refine (Finset.sum_eq_zero fun j hj => ?_).symm
-    rw [coeff_C_mul_X_pow, ite_eq_right (by have := Finset.mem_range.1 hj; omega)]
-
-private theorem aeval_reverse_eq (T : Q.IsometryEquiv Q) (f : K[X]) :
-    aeval (T.toLinearEquiv : Module.End K V) f.reverse =
-      aeval (T.symm.toLinearEquiv : Module.End K V) f *
-        (T.toLinearEquiv : Module.End K V) ^ f.natDegree := by
-  have hTinv :
-      (T.toLinearEquiv : Module.End K V) * (T.symm.toLinearEquiv : Module.End K V) = 1 := by
-    ext x; simp
-  have hTinv' :
-      (T.symm.toLinearEquiv : Module.End K V) * (T.toLinearEquiv : Module.End K V) = 1 := by
-    ext x; simp
-  have hcomm :
-      Commute (T.toLinearEquiv : Module.End K V) (T.symm.toLinearEquiv : Module.End K V) :=
-    hTinv.trans hTinv'.symm
-  set d := f.natDegree with hd
-  rw [reverse_eq_sum_range f, ← hd]
-  conv_rhs => rw [Polynomial.as_sum_range_C_mul_X_pow f, ← hd]
-  rw [map_sum, map_sum, Finset.sum_mul]
-  rw [← Finset.sum_range_reflect (fun i =>
-    aeval (T.symm.toLinearEquiv : Module.End K V) (C (f.coeff i) * X ^ i) *
-      (T.toLinearEquiv : Module.End K V) ^ d) (d + 1)]
-  refine Finset.sum_congr rfl fun i hi => ?_
-  have hile : i ≤ d := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
-  simp only [Nat.add_sub_cancel, map_mul, aeval_C, map_pow, aeval_X, mul_assoc]
-  congr 1
-  have hpow : (T.symm.toLinearEquiv : Module.End K V) ^ (d - i) *
-      (T.toLinearEquiv : Module.End K V) ^ d =
-      (T.toLinearEquiv : Module.End K V) ^ i := by
-    have hsplit : d = (d - i) + i := (Nat.sub_add_cancel hile).symm
-    conv_lhs => arg 2; rw [hsplit, pow_add]
-    rw [← mul_assoc, ← hcomm.symm.mul_pow, hTinv', one_pow, one_mul]
-  exact hpow.symm
+private theorem aeval_symm_reverse (T : V ≃ₗ[K] V) (f : K[X]) :
+    aeval (T.symm : Module.End K V) f.reverse =
+      (T.symm : Module.End K V) ^ f.natDegree * aeval (T : Module.End K V) f := by
+  set t : Module.End K V := (T : V →ₗ[K] V)
+  set s : Module.End K V := (T.symm : V →ₗ[K] V)
+  have hts : t * s = 1 := LinearMap.ext fun v => T.apply_symm_apply v
+  have hst : s * t = 1 := LinearMap.ext fun v => T.symm_apply_apply v
+  let A := Algebra.adjoin K ({t, s} : Set (Module.End K V))
+  have : IsMulCommutative A := Algebra.isMulCommutative_adjoin K
+    (Set.pairwise_pair.2 fun _ => ⟨hts.trans hst.symm, hst.trans hts.symm⟩)
+  let x : A := ⟨t, Algebra.subset_adjoin (by simp)⟩
+  let _ : Invertible x := ⟨⟨s, Algebra.subset_adjoin (by simp)⟩, Subtype.ext hst, Subtype.ext hts⟩
+  have h := eval₂_reverse_mul_pow (algebraMap K A) x f
+  have h' : eval₂ (algebraMap K A) (⅟x) f.reverse =
+      (⅟x) ^ f.natDegree * eval₂ (algebraMap K A) x f := by
+    rw [← h, mul_comm, mul_assoc, ← mul_pow, mul_invOf_self, one_pow, mul_one]
+  have := congrArg Subtype.val h'
+  simp only [← aeval_def, aeval_subalgebra_coe, Subalgebra.coe_mul, Subalgebra.coe_pow] at this
+  exact this
 
 private theorem polarBilin_eq_zero_of_isCoprime_recipPoly (T : Q.IsometryEquiv Q)
     {p q : K[X]} (hcop : IsCoprime (recipPoly p) q)
     {u v : V} (hu : aeval (T.toLinearEquiv : Module.End K V) p u = 0)
     (hv : aeval (T.toLinearEquiv : Module.End K V) q v = 0) :
     Q.polarBilin u v = 0 := by
-  set t : Module.End K V := T.toLinearEquiv.toLinearMap
-  have hperp : ∀ w : V, Q.polarBilin u (aeval t (recipPoly p) w) = 0 := by
-    intro w
-    rw [recipPoly, map_mul, aeval_C, mul_apply_eq_comp, Algebra.algebraMap_eq_smul_one,
-      LinearMap.smul_apply, one_apply_eq_self, map_smul, aeval_reverse_eq, mul_apply_eq_comp,
-      ← polarBilin_aeval_left, hu, QuadraticMap.polarBilin_apply_apply,
-      QuadraticMap.polar_zero_left, smul_zero]
-  obtain ⟨a, b, hab⟩ := hcop
-  have hv' : v = aeval t (recipPoly p) (aeval t a v) := by
-    have h1 := congrArg (fun r => aeval t r v) hab
-    simp only [map_add, map_mul, map_one, LinearMap.add_apply, one_apply_eq_self,
-      mul_apply_eq_comp] at h1
-    have hcomm : aeval t a * aeval t (recipPoly p) = aeval t (recipPoly p) * aeval t a := by
-      rw [← map_mul, ← map_mul, mul_comm]
-    have h2 : aeval t a (aeval t (recipPoly p) v) = aeval t (recipPoly p) (aeval t a v) := by
-      rw [← mul_apply_eq_comp, hcomm, mul_apply_eq_comp]
-    rw [h2, hv, map_zero, add_zero] at h1
-    exact h1.symm
-  rw [hv']
-  exact hperp _
+  refine (polarBilin_isAdjointPair T).apply_eq_zero_of_isCoprime hcop ?_ hv
+  rw [recipPoly, map_mul, aeval_C, mul_apply_eq_comp, aeval_symm_reverse, mul_apply_eq_comp, hu]
+  simp
 
 end IsometryEnd
 
@@ -317,11 +247,39 @@ private lemma endAlgHomOfAevalZero_root {V : Type*} [AddCommGroup V] [Module K V
   change aeval T X = T
   exact aeval_X T
 
-private theorem nondegenerate_comp_of_isCompl [CharZero K]
+private abbrev adjoinRootModule {V : Type*} [AddCommGroup V] [Module K V]
+    {p : K[X]} (T : Module.End K V) (hTp : aeval T p = 0) : Module (AdjoinRoot p) V :=
+  Module.compHom V (endAlgHomOfAevalZero T hTp).toRingHom
+
+private lemma adjoinRootModule_algebraMap_smul {V : Type*} [AddCommGroup V] [Module K V]
+    {p : K[X]} (T : Module.End K V) (hTp : aeval T p = 0) (c : K) (v : V) :
+    letI := adjoinRootModule T hTp
+    algebraMap K (AdjoinRoot p) c • v = c • v := by
+  let _ := adjoinRootModule T hTp
+  change endAlgHomOfAevalZero T hTp (algebraMap K (AdjoinRoot p) c) v = c • v
+  rw [AlgHom.commutes, Algebra.algebraMap_eq_smul_one, LinearMap.smul_apply, one_apply_eq_self]
+
+private lemma adjoinRootModule_isScalarTower {V : Type*} [AddCommGroup V] [Module K V]
+    {p : K[X]} (T : Module.End K V) (hTp : aeval T p = 0) :
+    letI := adjoinRootModule T hTp
+    IsScalarTower K (AdjoinRoot p) V :=
+  letI := adjoinRootModule T hTp
+  IsScalarTower.of_algebraMap_smul (adjoinRootModule_algebraMap_smul T hTp)
+
+private lemma adjoinRootModule_root_smul {V : Type*} [AddCommGroup V] [Module K V]
+    {Q : QuadraticForm K V} {p : K[X]} (T : Q.IsometryEquiv Q)
+    (hTp : aeval (T.toLinearEquiv : Module.End K V) p = 0) (v : V) :
+    letI := adjoinRootModule (T.toLinearEquiv : Module.End K V) hTp
+    AdjoinRoot.root p • v = T v := by
+  let _ := adjoinRootModule (T.toLinearEquiv : Module.End K V) hTp
+  change endAlgHomOfAevalZero _ hTp (AdjoinRoot.root p) v = T v
+  rw [endAlgHomOfAevalZero_root]; rfl
+
+private theorem nondegenerate_restrict_of_isCompl [CharZero K]
     {V : Type*} [AddCommGroup V] [Module K V]
     {Q : QuadraticForm K V} (hQ : Q.Nondegenerate) {U W : Submodule K V}
     (hc : IsCompl U W) (horth : ∀ u ∈ U, ∀ w ∈ W, Q.polarBilin u w = 0) :
-    (Q.comp U.subtype).Nondegenerate :=
+    (Q.restrict U).Nondegenerate :=
   nondegenerate_of_forall_polarBilin fun u hu => Subtype.ext <|
     eq_zero_of_forall_polarBilin hQ fun v => by
       have hv : v ∈ U ⊔ W := hc.codisjoint.eq_top.symm ▸ Submodule.mem_top
@@ -329,18 +287,17 @@ private theorem nondegenerate_comp_of_isCompl [CharZero K]
       rw [map_add, horth u.val u.property w' hw', add_zero]
       exact hu ⟨u', hu'⟩
 
-private def restrictIsometryEquiv {V : Type*} [AddCommGroup V] [Module K V]
-    {Q : QuadraticForm K V} (T : Q.IsometryEquiv Q)
-    {U : Submodule K V} (hU : ∀ u ∈ U, T u ∈ U) (hUs : ∀ u ∈ U, T.symm u ∈ U) :
-    (Q.comp U.subtype).IsometryEquiv (Q.comp U.subtype) where
-  toLinearEquiv :=
-    { toFun := fun u => ⟨T u.val, hU u.val u.property⟩
-      invFun := fun u => ⟨T.symm u.val, hUs u.val u.property⟩
-      map_add' := fun u v => Subtype.ext (map_add T u.val v.val)
-      map_smul' := fun c u => Subtype.ext (map_smul T c u.val)
-      left_inv := fun u => Subtype.ext (T.symm_apply_apply u.val)
-      right_inv := fun u => Subtype.ext (T.apply_symm_apply u.val) }
-  map_app' u := T.map_app u.val
+/-- Restrict an isometry `e : Q₁ ≃qᵢ Q₂` to submodules `U₁ ≤ V₁`, `U₂ ≤ V₂` mapped onto each
+other by `e` and `e.symm`. -/
+def restrictIsometryEquiv {V₁ V₂ : Type*} [AddCommGroup V₁] [Module K V₁]
+    [AddCommGroup V₂] [Module K V₂] {Q₁ : QuadraticForm K V₁} {Q₂ : QuadraticForm K V₂}
+    (e : Q₁.IsometryEquiv Q₂) {U₁ : Submodule K V₁} {U₂ : Submodule K V₂}
+    (h₁ : ∀ u ∈ U₁, e u ∈ U₂) (h₂ : ∀ v ∈ U₂, e.symm v ∈ U₁) :
+    (Q₁.restrict U₁).IsometryEquiv (Q₂.restrict U₂) where
+  toLinearEquiv := e.toLinearEquiv.ofSubmodules U₁ U₂ <| le_antisymm
+    (Submodule.map_le_iff_le_comap.2 fun u hu => h₁ u hu)
+    (fun v hv => ⟨e.symm v, h₂ v hv, e.apply_symm_apply v⟩)
+  map_app' u := e.map_app u.val
 
 private theorem aeval_symm_ker {V : Type*} [AddCommGroup V] [Module K V]
     {Q : QuadraticForm K V} (T : Q.IsometryEquiv Q) (A : K[X]) :
@@ -359,8 +316,8 @@ private theorem aeval_symm_ker {V : Type*} [AddCommGroup V] [Module K V]
 
 private def kerIsometryEquiv {V : Type*} [AddCommGroup V] [Module K V]
     {Q : QuadraticForm K V} (T : Q.IsometryEquiv Q) (A : K[X]) :
-    (Q.comp (LinearMap.ker (aeval (T.toLinearEquiv : Module.End K V) A)).subtype).IsometryEquiv
-      (Q.comp (LinearMap.ker (aeval (T.toLinearEquiv : Module.End K V) A)).subtype) :=
+    (Q.restrict (LinearMap.ker (aeval (T.toLinearEquiv : Module.End K V) A))).IsometryEquiv
+      (Q.restrict (LinearMap.ker (aeval (T.toLinearEquiv : Module.End K V) A))) :=
   restrictIsometryEquiv T (Module.End.mapsTo_ker_aeval (T.toLinearEquiv : Module.End K V) A)
     (aeval_symm_ker T A)
 
@@ -389,6 +346,41 @@ private theorem aeval_prodIsometryEquiv {V₀ V₁ : Type*} [AddCommGroup V₀] 
     Polynomial.algHom_ext (LinearMap.ext fun _ => by simp)
   exact DFunLike.congr_fun (DFunLike.congr_fun h f) x
 
+private def prodRestrictIsom {V₀ V₁ : Type*} [AddCommGroup V₀] [Module K V₀]
+    [AddCommGroup V₁] [Module K V₁] (Q₀ : QuadraticForm K V₀) (Q₁ : QuadraticForm K V₁)
+    (U₀ : Submodule K V₀) (U₁ : Submodule K V₁) :
+    ((Q₀.restrict U₀).prod (Q₁.restrict U₁)).IsometryEquiv
+      ((Q₀.prod Q₁).restrict (U₀.prod U₁)) where
+  toLinearEquiv :=
+    { toFun := fun p => ⟨(p.1.val, p.2.val), ⟨p.1.property, p.2.property⟩⟩
+      invFun := fun x => (⟨x.val.1, x.property.1⟩, ⟨x.val.2, x.property.2⟩)
+      map_add' := fun _ _ => rfl
+      map_smul' := fun _ _ => rfl
+      left_inv := fun _ => rfl
+      right_inv := fun _ => rfl }
+  map_app' _ := rfl
+
+private lemma mapsTo_prod_ker_aeval
+    {V₀ V₁ V₂ : Type*} [AddCommGroup V₀] [Module K V₀] [AddCommGroup V₁] [Module K V₁]
+    [AddCommGroup V₂] [Module K V₂]
+    {Q₀ : QuadraticForm K V₀} {Q₁ : QuadraticForm K V₁} {Q₂ : QuadraticForm K V₂}
+    (T₀ : Q₀.IsometryEquiv Q₀) (T₁ : Q₁.IsometryEquiv Q₁) (T₂ : Q₂.IsometryEquiv Q₂)
+    (f : (V₀ × V₁) →ₗ[K] (V₀ × V₂))
+    (hf : ∀ x, f (T₀ x.1, T₁ x.2) = (T₀ (f x).1, T₂ (f x).2)) (A : K[X])
+    {x : V₀ × V₁}
+    (hx : x ∈ (LinearMap.ker (aeval (T₀.toLinearEquiv : Module.End K V₀) A)).prod
+      (LinearMap.ker (aeval (T₁.toLinearEquiv : Module.End K V₁) A))) :
+    f x ∈ (LinearMap.ker (aeval (T₀.toLinearEquiv : Module.End K V₀) A)).prod
+      (LinearMap.ker (aeval (T₂.toLinearEquiv : Module.End K V₂) A)) := by
+  have hcomm : ((T₀.prod T₂).toLinearEquiv : Module.End K (V₀ × V₂)) ∘ₗ f =
+      f ∘ₗ ((T₀.prod T₁).toLinearEquiv : Module.End K (V₀ × V₁)) :=
+    LinearMap.ext fun y => (hf y).symm
+  have h1 := LinearMap.congr_fun (Module.End.aeval_comp_of_comp_eq hcomm A) x
+  simp only [LinearMap.comp_apply, aeval_prodIsometryEquiv,
+    LinearMap.mem_ker.1 hx.1, LinearMap.mem_ker.1 hx.2] at h1
+  rw [show f (0, 0) = (0, 0) from map_zero f] at h1
+  exact ⟨LinearMap.mem_ker.2 (congrArg Prod.fst h1), LinearMap.mem_ker.2 (congrArg Prod.snd h1)⟩
+
 private def restrictProdIntertwine
     {V₀ V₁ V₂ : Type*} [AddCommGroup V₀] [Module K V₀] [AddCommGroup V₁] [Module K V₁]
     [AddCommGroup V₂] [Module K V₂]
@@ -397,72 +389,21 @@ private def restrictProdIntertwine
     (e : (Q₀.prod Q₁).IsometryEquiv (Q₀.prod Q₂))
     (he : ∀ x, e (T₀ x.1, T₁ x.2) = (T₀ (e x).1, T₂ (e x).2))
     (A : K[X]) :
-    ((Q₀.comp (LinearMap.ker (aeval (T₀.toLinearEquiv : Module.End K V₀) A)).subtype).prod
-      (Q₁.comp (LinearMap.ker
-        (aeval (T₁.toLinearEquiv : Module.End K V₁) A)).subtype)).IsometryEquiv
-    ((Q₀.comp (LinearMap.ker (aeval (T₀.toLinearEquiv : Module.End K V₀) A)).subtype).prod
-      (Q₂.comp (LinearMap.ker
-        (aeval (T₂.toLinearEquiv : Module.End K V₂) A)).subtype)) := by
-  -- Step 1: Verify `e` and `e.symm` preserve `ker A(T₀) × ker A(T_i)`.
-  have he_lin : ((T₀.prod T₂).toLinearEquiv : Module.End K (V₀ × V₂)) ∘ₗ
-      e.toLinearEquiv.toLinearMap =
-      e.toLinearEquiv.toLinearMap ∘ₗ
-        ((T₀.prod T₁).toLinearEquiv : Module.End K (V₀ × V₁)) :=
-    LinearMap.ext fun x => (he x).symm
-  have hes_lin : ((T₀.prod T₁).toLinearEquiv : Module.End K (V₀ × V₁)) ∘ₗ
-      e.symm.toLinearEquiv.toLinearMap =
-      e.symm.toLinearEquiv.toLinearMap ∘ₗ
-        ((T₀.prod T₂).toLinearEquiv : Module.End K (V₀ × V₂)) :=
-    LinearMap.ext fun y => by
-      apply e.injective
-      change e (T₀ (e.symm y).1, T₁ (e.symm y).2) = e (e.symm (T₀ y.1, T₂ y.2))
-      rw [he, e.apply_symm_apply, e.apply_symm_apply]
-  have hmap : ∀ (u : LinearMap.ker (aeval (T₀.toLinearEquiv : Module.End K V₀) A))
-      (v : LinearMap.ker (aeval (T₁.toLinearEquiv : Module.End K V₁) A)),
-      (e (u.val, v.val)).1 ∈ LinearMap.ker (aeval (T₀.toLinearEquiv : Module.End K V₀) A) ∧
-      (e (u.val, v.val)).2 ∈ LinearMap.ker (aeval (T₂.toLinearEquiv : Module.End K V₂) A) := by
-    intro u v
-    have h1 := LinearMap.congr_fun (Module.End.aeval_comp_of_comp_eq he_lin A) (u.val, v.val)
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      QuadraticMap.IsometryEquiv.coe_toLinearEquiv, aeval_prodIsometryEquiv,
-      LinearMap.mem_ker.1 u.property, LinearMap.mem_ker.1 v.property] at h1
-    rw [show (e (0, 0) : V₀ × V₂) = (0, 0) from map_zero e] at h1
-    exact ⟨LinearMap.mem_ker.2 (congrArg Prod.fst h1), LinearMap.mem_ker.2 (congrArg Prod.snd h1)⟩
-  have hmaps : ∀ (u : LinearMap.ker (aeval (T₀.toLinearEquiv : Module.End K V₀) A))
-      (w : LinearMap.ker (aeval (T₂.toLinearEquiv : Module.End K V₂) A)),
-      (e.symm (u.val, w.val)).1 ∈ LinearMap.ker (aeval (T₀.toLinearEquiv : Module.End K V₀) A) ∧
-      (e.symm (u.val, w.val)).2 ∈ LinearMap.ker (aeval (T₁.toLinearEquiv : Module.End K V₁) A) := by
-    intro u w
-    have h1 := LinearMap.congr_fun (Module.End.aeval_comp_of_comp_eq hes_lin A) (u.val, w.val)
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      QuadraticMap.IsometryEquiv.coe_toLinearEquiv, aeval_prodIsometryEquiv,
-      LinearMap.mem_ker.1 u.property, LinearMap.mem_ker.1 w.property] at h1
-    rw [show (e.symm (0, 0) : V₀ × V₁) = (0, 0) from map_zero e.symm] at h1
-    exact ⟨LinearMap.mem_ker.2 (congrArg Prod.fst h1), LinearMap.mem_ker.2 (congrArg Prod.snd h1)⟩
-  -- Step 2: Assemble the restricted isometry equivalence.
-  exact
-    { toLinearEquiv :=
-        { toFun := fun p =>
-            (⟨(e (p.1.val, p.2.val)).1, (hmap p.1 p.2).1⟩,
-              ⟨(e (p.1.val, p.2.val)).2, (hmap p.1 p.2).2⟩)
-          invFun := fun q =>
-            (⟨(e.symm (q.1.val, q.2.val)).1, (hmaps q.1 q.2).1⟩,
-              ⟨(e.symm (q.1.val, q.2.val)).2, (hmaps q.1 q.2).2⟩)
-          map_add' := fun p₁ p₂ => Prod.ext
-            (Subtype.ext (congrArg Prod.fst
-              (map_add e (p₁.1.val, p₁.2.val) (p₂.1.val, p₂.2.val))))
-            (Subtype.ext (congrArg Prod.snd
-              (map_add e (p₁.1.val, p₁.2.val) (p₂.1.val, p₂.2.val))))
-          map_smul' := fun c p => Prod.ext
-            (Subtype.ext (congrArg Prod.fst (map_smul e c (p.1.val, p.2.val))))
-            (Subtype.ext (congrArg Prod.snd (map_smul e c (p.1.val, p.2.val))))
-          left_inv := fun p => Prod.ext
-            (Subtype.ext (congrArg Prod.fst (e.symm_apply_apply (p.1.val, p.2.val))))
-            (Subtype.ext (congrArg Prod.snd (e.symm_apply_apply (p.1.val, p.2.val))))
-          right_inv := fun q => Prod.ext
-            (Subtype.ext (congrArg Prod.fst (e.apply_symm_apply (q.1.val, q.2.val))))
-            (Subtype.ext (congrArg Prod.snd (e.apply_symm_apply (q.1.val, q.2.val)))) }
-      map_app' := fun p => e.map_app (p.1.val, p.2.val) }
+    ((Q₀.restrict (LinearMap.ker (aeval (T₀.toLinearEquiv : Module.End K V₀) A))).prod
+      (Q₁.restrict (LinearMap.ker
+        (aeval (T₁.toLinearEquiv : Module.End K V₁) A)))).IsometryEquiv
+    ((Q₀.restrict (LinearMap.ker (aeval (T₀.toLinearEquiv : Module.End K V₀) A))).prod
+      (Q₂.restrict (LinearMap.ker
+        (aeval (T₂.toLinearEquiv : Module.End K V₂) A)))) := by
+  have hes : ∀ y, e.symm (T₀ y.1, T₂ y.2) = (T₀ (e.symm y).1, T₁ (e.symm y).2) := fun y =>
+    e.injective (by
+      change e (e.symm (T₀ y.1, T₂ y.2)) = e (T₀ (e.symm y).1, T₁ (e.symm y).2)
+      rw [he, e.apply_symm_apply, e.apply_symm_apply])
+  exact (prodRestrictIsom Q₀ Q₁ _ _).trans <|
+    (restrictIsometryEquiv e
+      (fun _ hx => mapsTo_prod_ker_aeval T₀ T₁ T₂ e.toLinearEquiv.toLinearMap he A hx)
+      (fun _ hy => mapsTo_prod_ker_aeval T₀ T₂ T₁ e.symm.toLinearEquiv.toLinearMap hes A hy)).trans
+    (prodRestrictIsom Q₀ Q₂ _ _).symm
 
 /-! ## 4. Single-block cancellation cases -/
 
@@ -524,16 +465,10 @@ private theorem exists_isometryEquiv_intertwine_of_prod_pair [CharZero K]
     exact Nat.add_left_cancel h
   let hA₁U := aeval_kerIsometryEquiv T₁ p
   let hA₂U := aeval_kerIsometryEquiv T₂ p
-  let _ : Module E U₁ := Module.compHom U₁
-    (endAlgHomOfAevalZero (kerIsometryEquiv T₁ p).toLinearEquiv.toLinearMap hA₁U).toRingHom
-  let _ : Module E U₂ := Module.compHom U₂
-    (endAlgHomOfAevalZero (kerIsometryEquiv T₂ p).toLinearEquiv.toLinearMap hA₂U).toRingHom
-  have : IsScalarTower K E U₁ := IsScalarTower.of_algebraMap_smul fun c u => by
-    change endAlgHomOfAevalZero _ hA₁U (algebraMap K E c) u = c • u
-    rw [AlgHom.commutes, Algebra.algebraMap_eq_smul_one, LinearMap.smul_apply, one_apply_eq_self]
-  have : IsScalarTower K E U₂ := IsScalarTower.of_algebraMap_smul fun c u => by
-    change endAlgHomOfAevalZero _ hA₂U (algebraMap K E c) u = c • u
-    rw [AlgHom.commutes, Algebra.algebraMap_eq_smul_one, LinearMap.smul_apply, one_apply_eq_self]
+  let _ : Module E U₁ := adjoinRootModule _ hA₁U
+  let _ : Module E U₂ := adjoinRootModule _ hA₂U
+  have : IsScalarTower K E U₁ := adjoinRootModule_isScalarTower _ hA₁U
+  have : IsScalarTower K E U₂ := adjoinRootModule_isScalarTower _ hA₂U
   have : FiniteDimensional E U₁ := Module.Finite.of_restrictScalars_finite K E U₁
   have : FiniteDimensional E U₂ := Module.Finite.of_restrictScalars_finite K E U₂
   have hdimE : finrank E U₁ = finrank E U₂ := by
@@ -544,13 +479,7 @@ private theorem exists_isometryEquiv_intertwine_of_prod_pair [CharZero K]
   let φE : U₁ ≃ₗ[E] U₂ := LinearEquiv.ofFinrankEq U₁ U₂ hdimE
   let φ : U₁ ≃ₗ[K] U₂ := φE.restrictScalars K
   have hφ : ∀ u : U₁, φ (kerIsometryEquiv T₁ p u) = kerIsometryEquiv T₂ p (φ u) := fun u => by
-    have h1 : kerIsometryEquiv T₁ p u = AdjoinRoot.root p • u := by
-      change _ = endAlgHomOfAevalZero _ hA₁U (AdjoinRoot.root p) u
-      rw [endAlgHomOfAevalZero_root]; rfl
-    have h2 : kerIsometryEquiv T₂ p (φ u) = AdjoinRoot.root p • φ u := by
-      change _ = endAlgHomOfAevalZero _ hA₂U (AdjoinRoot.root p) (φ u)
-      rw [endAlgHomOfAevalZero_root]; rfl
-    rw [h1, h2]
+    rw [← adjoinRootModule_root_smul _ hA₁U, ← adjoinRootModule_root_smul _ hA₂U]
     exact φE.map_smul (AdjoinRoot.root p) u
   -- Step 3: Both `U_i` and `W_i` are totally isotropic; take the contragredient `ψ : W₁ ≃ W₂`.
   have hU₁_iso : ∀ u u' : U₁, Q₁.polarBilin u.val u'.val = 0 := fun u u' =>
@@ -758,12 +687,11 @@ private def traceHermitianSpace [CharZero K] {p : K[X]} [Fact (Irreducible p)]
       z₁ = z₂ := fun z₁ z₂ h => trEquiv.injective (LinearMap.ext fun w => by
         rw [htr_apply, htr_apply, h w])
   -- Step 2: Check `Q.polarBilin (c • u) v = Q.polarBilin u (σ c • v)` for the `E`-action via `T`.
-  letI : Module E V := Module.compHom V (endAlgHomOfAevalZero _ hTp).toRingHom
+  letI : Module E V := adjoinRootModule _ hTp
   have hsmul_mk : ∀ (f : K[X]) (v : V), AdjoinRoot.mk p f • v =
       aeval (T.toLinearEquiv : Module.End K V) f v := fun _ _ => rfl
-  have hsmul_K : ∀ (c : K) (v : V), algebraMap K E c • v = c • v := fun c v => by
-    change endAlgHomOfAevalZero _ hTp (algebraMap K E c) v = c • v
-    rw [AlgHom.commutes, Algebra.algebraMap_eq_smul_one, LinearMap.smul_apply, one_apply_eq_self]
+  have hsmul_K : ∀ (c : K) (v : V), algebraMap K E c • v = c • v :=
+    adjoinRootModule_algebraMap_smul _ hTp
   have hsmul_adj : ∀ (c : E) (u v : V), Q.polarBilin (c • u) v = Q.polarBilin u (σ c • v) := by
     intro c u v
     induction c using AdjoinRoot.induction_on with
@@ -783,11 +711,8 @@ private def traceHermitianSpace [CharZero K] {p : K[X]} [Fact (Irreducible p)]
           | succ m ih =>
             rw [pow_succ', map_mul, map_mul, mul_smul, ih, pow_succ', mul_apply_eq_comp]
             apply T.injective
-            have hTact : ∀ w : V, T w = AdjoinRoot.root p • w := fun w => by
-              change T w = endAlgHomOfAevalZero _ hTp (AdjoinRoot.root p) w
-              rw [endAlgHomOfAevalZero_root]; rfl
             change T (σ (AdjoinRoot.mk p X) • _) = T (T.symm _)
-            rw [hTact, smul_smul, T.apply_symm_apply]
+            rw [← adjoinRootModule_root_smul _ hTp, smul_smul, T.apply_symm_apply]
             have hmul1 : AdjoinRoot.root p * σ (AdjoinRoot.mk p X) = 1 := by
               change AdjoinRoot.root p * σ (AdjoinRoot.root p) = 1
               rw [hσα, mul_inv_cancel₀ hα0]
@@ -887,12 +812,12 @@ private theorem exists_isometryEquiv_intertwine_of_prod_self_recip [CharZero K]
       z₁ = z₂ := fun z₁ z₂ h => sub_eq_zero.1 <| htr_nd.2 (z₁ - z₂) fun w => by
     change Algebra.trace K E (w * (z₁ - z₂)) = 0
     rw [mul_sub, map_sub, h w, sub_self]
-  let _ : Module E V₀ := Module.compHom V₀ (endAlgHomOfAevalZero _ hA₀).toRingHom
-  let _ : Module E V₁ := Module.compHom V₁ (endAlgHomOfAevalZero _ hA₁).toRingHom
-  let _ : Module E V₂ := Module.compHom V₂ (endAlgHomOfAevalZero _ hA₂).toRingHom
-  have : IsScalarTower K E V₀ := IsScalarTower.of_algebraMap_smul fun c u => by
-    change endAlgHomOfAevalZero _ hA₀ (algebraMap K E c) u = c • u
-    rw [AlgHom.commutes, Algebra.algebraMap_eq_smul_one, LinearMap.smul_apply, one_apply_eq_self]
+  let _ : Module E V₀ := adjoinRootModule _ hA₀
+  let _ : Module E V₁ := adjoinRootModule _ hA₁
+  let _ : Module E V₂ := adjoinRootModule _ hA₂
+  have : IsScalarTower K E V₀ := adjoinRootModule_isScalarTower _ hA₀
+  have : IsScalarTower K E V₁ := adjoinRootModule_isScalarTower _ hA₁
+  have : IsScalarTower K E V₂ := adjoinRootModule_isScalarTower _ hA₂
   have : FiniteDimensional E V₀ := Module.Finite.of_restrictScalars_finite K E V₀
   -- Step 2: Lift `e` to a hermitian isometry `H₀ ⊥ H₁ ≅ H₀ ⊥ H₂` and cancel `H₀`.
   let H₀ := traceHermitianSpace hp h0 hself hdeg hQ₀ T₀ hA₀
@@ -929,22 +854,7 @@ private theorem exists_isometryEquiv_intertwine_of_prod_self_recip [CharZero K]
         simpa [QuadraticMap.polarBilin_apply_apply] using hp' }
   obtain ⟨gH⟩ := TauCeti.SignedHermitianSpace.equivalent_of_equivalent_prod hσ_ne ⟨eH⟩
   -- Step 3: Forget to `K`-linear isometry `Q₁ ≃qᵢ Q₂`; `E`-linearity gives intertwining.
-  have hg_Ksmul : ∀ (c : K) (x : V₁), gH (c • x) = c • gH x := fun c x => by
-    have h1 : c • x = (algebraMap K E c) • x := by
-      change c • x = endAlgHomOfAevalZero _ hA₁ (algebraMap K E c) x
-      rw [AlgHom.commutes, Algebra.algebraMap_eq_smul_one, LinearMap.smul_apply, one_apply_eq_self]
-    have h2 : c • gH x = (algebraMap K E c) • gH x := by
-      change c • gH x = endAlgHomOfAevalZero _ hA₂ (algebraMap K E c) (gH x)
-      rw [AlgHom.commutes, Algebra.algebraMap_eq_smul_one, LinearMap.smul_apply, one_apply_eq_self]
-    rw [h1, h2, map_smul]
-  let gLin : V₁ ≃ₗ[K] V₂ :=
-    { toFun := gH
-      invFun := gH.symm
-      map_add' := map_add gH
-      map_smul' := hg_Ksmul
-      left_inv := gH.symm_apply_apply
-      right_inv := gH.apply_symm_apply }
-  refine ⟨⟨gLin, fun x => ?_⟩, fun x => ?_⟩
+  refine ⟨⟨gH.toLinearEquiv.restrictScalars K, fun x => ?_⟩, fun x => ?_⟩
   · have hp' : Q₂.polarBilin (gH x) (gH x) = Q₁.polarBilin x x := by
       have h1 := hH₂_tr (gH x) (gH x) 1
       have h2 := hH₁_tr x x 1
@@ -957,14 +867,8 @@ private theorem exists_isometryEquiv_intertwine_of_prod_self_recip [CharZero K]
       rw [← QuadraticMap.polarBilin_apply_apply] at s1 s2
       simpa [two_mul, s1, s2] using hp'
     exact mul_left_cancel₀ (by norm_num : (2 : K) ≠ 0) h2
-  · have h1 : T₁ x = AdjoinRoot.root p • x := by
-      change T₁ x = endAlgHomOfAevalZero _ hA₁ (AdjoinRoot.root p) x
-      rw [endAlgHomOfAevalZero_root]; rfl
-    have h2 : T₂ (gH x) = AdjoinRoot.root p • gH x := by
-      change T₂ (gH x) = endAlgHomOfAevalZero _ hA₂ (AdjoinRoot.root p) (gH x)
-      rw [endAlgHomOfAevalZero_root]; rfl
-    change gH (T₁ x) = T₂ (gH x)
-    rw [h1, h2]
+  · change gH (T₁ x) = T₂ (gH x)
+    rw [← adjoinRootModule_root_smul _ hA₁, ← adjoinRootModule_root_smul _ hA₂]
     exact gH.toLinearEquiv.map_smul (AdjoinRoot.root p) x
 
 private theorem exists_isometryEquiv_intertwine_of_prod_block [CharZero K]
@@ -999,7 +903,7 @@ private theorem exists_isometryEquiv_intertwine_of_prod_block [CharZero K]
 
 private theorem polarBilin_eq_zero_ker_AB {V : Type*} [AddCommGroup V] [Module K V]
     {Q : QuadraticForm K V} (T : Q.IsometryEquiv Q)
-    {p B : K[X]} (hp_m : p.Monic) (hp_i : Irreducible p) (hp_0 : p.coeff 0 ≠ 0)
+    {p B : K[X]} (hp_m : p.Monic) (hp_0 : p.coeff 0 ≠ 0)
     (hcop_pB : IsCoprime p B) (hcop_rB : IsCoprime (recipPoly p) B)
     (A : K[X]) (hA : (recipPoly p = p ∧ A = p) ∨ (recipPoly p ≠ p ∧ A = p * recipPoly p)) :
     ∀ u ∈ LinearMap.ker (aeval (T.toLinearEquiv : Module.End K V) A),
@@ -1007,31 +911,24 @@ private theorem polarBilin_eq_zero_ker_AB {V : Type*} [AddCommGroup V] [Module K
     Q.polarBilin u v = 0 := by
   intro u hu v hv
   rw [LinearMap.mem_ker] at hu hv
-  have hrm : (recipPoly p).Monic := recipPoly_monic hp_0
-  have hri : Irreducible (recipPoly p) := recipPoly_irreducible hp_m hp_i hp_0
-  rcases hA with ⟨_, rfl⟩ | ⟨hself, rfl⟩
+  rcases hA with ⟨_, rfl⟩ | ⟨_, rfl⟩
   · exact polarBilin_eq_zero_of_isCoprime_recipPoly T hcop_rB hu hv
-  · have hcop_pr : IsCoprime p (recipPoly p) :=
-      isCoprime_of_monic_irreducible_ne hp_m hrm hp_i hri (Ne.symm hself)
-    obtain ⟨a, b, hab⟩ := hcop_pr
-    have hu_split : u = aeval (T.toLinearEquiv : Module.End K V) (a * p) u +
-        aeval (T.toLinearEquiv : Module.End K V) (b * recipPoly p) u := by
-      have := LinearMap.congr_fun (congrArg (aeval (T.toLinearEquiv : Module.End K V)) hab) u
-      simpa using this.symm
-    have h1 : aeval (T.toLinearEquiv : Module.End K V) (recipPoly p)
-        (aeval (T.toLinearEquiv : Module.End K V) (a * p) u) = 0 := by
-      rw [← mul_apply_eq_comp, ← map_mul,
-        show recipPoly p * (a * p) = a * (p * recipPoly p) by ring, map_mul,
-        mul_apply_eq_comp, hu, map_zero]
-    have h2 : aeval (T.toLinearEquiv : Module.End K V) p
-        (aeval (T.toLinearEquiv : Module.End K V) (b * recipPoly p) u) = 0 := by
-      rw [← mul_apply_eq_comp, ← map_mul,
-        show p * (b * recipPoly p) = b * (p * recipPoly p) by ring, map_mul,
-        mul_apply_eq_comp, hu, map_zero]
-    rw [hu_split, map_add, LinearMap.add_apply,
-      polarBilin_eq_zero_of_isCoprime_recipPoly T
-        (by rw [recipPoly_recipPoly hp_m hp_0]; exact hcop_pB) h1 hv,
-      polarBilin_eq_zero_of_isCoprime_recipPoly T hcop_rB h2 hv, add_zero]
+  · have hrev : (p * recipPoly p).reverse = p * recipPoly p := by
+      have hp_rev : p.reverse = C (p.coeff 0) * recipPoly p := by
+        rw [recipPoly, ← mul_assoc, ← map_mul, mul_inv_cancel₀ hp_0, map_one, one_mul]
+      have hr_rev : (recipPoly p).reverse = C (p.coeff 0)⁻¹ * p := by
+        have h := recipPoly_recipPoly hp_m hp_0
+        rw [recipPoly, recipPoly_coeff_zero hp_m, inv_inv] at h
+        calc (recipPoly p).reverse
+            = (C (p.coeff 0)⁻¹ * C (p.coeff 0)) * (recipPoly p).reverse := by
+              rw [← map_mul, inv_mul_cancel₀ hp_0, map_one, one_mul]
+          _ = C (p.coeff 0)⁻¹ * p := by rw [mul_assoc, h]
+      calc (p * recipPoly p).reverse = p.reverse * (recipPoly p).reverse :=
+            Polynomial.reverse_mul_of_domain _ _
+        _ = (C (p.coeff 0) * C (p.coeff 0)⁻¹) * (p * recipPoly p) := by rw [hp_rev, hr_rev]; ring
+        _ = p * recipPoly p := by rw [← map_mul, mul_inv_cancel₀ hp_0, map_one, one_mul]
+    refine (polarBilin_isAdjointPair T).apply_eq_zero_of_isCoprime (hcop_pB.mul_left hcop_rB) ?_ hv
+    rw [← hrev, aeval_symm_reverse, mul_apply_eq_comp, hu, map_zero]
 
 private theorem aeval_erase_eq_zero_of_recip_not_mem [CharZero K]
     {V : Type*} [AddCommGroup V] [Module K V] {Q : QuadraticForm K V}
@@ -1132,21 +1029,21 @@ private theorem exists_isometryEquiv_intertwine_of_prod_finset [CharZero K] :
         · simpa only [A, ite_eq_left hself] using hcop_pB
         · simpa only [A, ite_eq_right hself] using hcop_pB.mul_left hcop_rB
       -- Step 2: Orthogonal complementary splitting `V_i = ker A(T_i) ⊥ ker B(T_i)`.
-      have horth0 := polarBilin_eq_zero_ker_AB T₀ hp_m hp_i hp_0 hcop_pB hcop_rB A hA_cases
-      have horth1 := polarBilin_eq_zero_ker_AB T₁ hp_m hp_i hp_0 hcop_pB hcop_rB A hA_cases
-      have horth2 := polarBilin_eq_zero_ker_AB T₂ hp_m hp_i hp_0 hcop_pB hcop_rB A hA_cases
+      have horth0 := polarBilin_eq_zero_ker_AB T₀ hp_m hp_0 hcop_pB hcop_rB A hA_cases
+      have horth1 := polarBilin_eq_zero_ker_AB T₁ hp_m hp_0 hcop_pB hcop_rB A hA_cases
+      have horth2 := polarBilin_eq_zero_ker_AB T₂ hp_m hp_0 hcop_pB hcop_rB A hA_cases
       rw [hprod] at h₀ h₁ h₂
       have hc₀ := Module.End.isCompl_ker_aeval_of_isCoprime hcopAB h₀
       have hc₁ := Module.End.isCompl_ker_aeval_of_isCoprime hcopAB h₁
       have hc₂ := Module.End.isCompl_ker_aeval_of_isCoprime hcopAB h₂
-      have hQ₀A := nondegenerate_comp_of_isCompl hQ₀ hc₀ horth0
-      have hQ₁A := nondegenerate_comp_of_isCompl hQ₁ hc₁ horth1
-      have hQ₂A := nondegenerate_comp_of_isCompl hQ₂ hc₂ horth2
-      have hQ₀B := nondegenerate_comp_of_isCompl hQ₀ hc₀.symm
+      have hQ₀A := nondegenerate_restrict_of_isCompl hQ₀ hc₀ horth0
+      have hQ₁A := nondegenerate_restrict_of_isCompl hQ₁ hc₁ horth1
+      have hQ₂A := nondegenerate_restrict_of_isCompl hQ₂ hc₂ horth2
+      have hQ₀B := nondegenerate_restrict_of_isCompl hQ₀ hc₀.symm
         (fun w hw u hu => by rw [Q₀.isSymm_polarBilin.eq]; exact horth0 u hu w hw)
-      have hQ₁B := nondegenerate_comp_of_isCompl hQ₁ hc₁.symm
+      have hQ₁B := nondegenerate_restrict_of_isCompl hQ₁ hc₁.symm
         (fun w hw u hu => by rw [Q₁.isSymm_polarBilin.eq]; exact horth1 u hu w hw)
-      have hQ₂B := nondegenerate_comp_of_isCompl hQ₂ hc₂.symm
+      have hQ₂B := nondegenerate_restrict_of_isCompl hQ₂ hc₂.symm
         (fun w hw u hu => by rw [Q₂.isSymm_polarBilin.eq]; exact horth2 u hu w hw)
       -- Step 3: Restrict `e` to `A` and `B`, solve `B` by IH and `A` by the single-block lemmas.
       let eA := restrictProdIntertwine T₀ T₁ T₂ e he A
@@ -1210,31 +1107,9 @@ private theorem exists_isometryEquiv_intertwine_of_prod_finset [CharZero K] :
 
 private theorem minpoly_coeff_zero_ne_zero_of_equiv {V : Type*} [AddCommGroup V] [Module K V]
     [FiniteDimensional K V] (T : V ≃ₗ[K] V) {p : K[X]} (hp : p ∣ minpoly K (T : Module.End K V)) :
-    p.coeff 0 ≠ 0 := by
-  intro h0
-  have hXdvd : X ∣ minpoly K (T : Module.End K V) :=
-    (Polynomial.X_dvd_iff.2 h0).trans hp
-  obtain ⟨q, hq⟩ := hXdvd
-  have hTinv' : (T.symm : Module.End K V) * (T : Module.End K V) = 1 := by ext x; simp
-  have haev : aeval (T : Module.End K V) q = 0 := by
-    have h1 := minpoly.aeval K (T : Module.End K V)
-    rw [hq, map_mul, aeval_X] at h1
-    calc aeval (T : Module.End K V) q
-        = 1 * aeval (T : Module.End K V) q := (one_mul _).symm
-      _ = ((T.symm : Module.End K V) * (T : Module.End K V)) * aeval (T : Module.End K V) q := by
-          rw [hTinv']
-      _ = (T.symm : Module.End K V) * ((T : Module.End K V) * aeval (T : Module.End K V) q) :=
-          mul_assoc _ _ _
-      _ = 0 := by rw [h1, mul_zero]
-  have hq0 : q ≠ 0 := fun h =>
-    minpoly.ne_zero (Algebra.IsIntegral.isIntegral _) (by rw [hq, h, mul_zero])
-  have hle := minpoly.degree_le_of_ne_zero K (T : Module.End K V) hq0 haev
-  have hdeg : (minpoly K (T : Module.End K V)).degree = q.degree + 1 := by
-    rw [hq, Polynomial.degree_mul, Polynomial.degree_X, add_comm]
-  rw [hdeg] at hle
-  have hq_nat : q.degree = (q.natDegree : WithBot ℕ) := Polynomial.degree_eq_natDegree hq0
-  rw [hq_nat] at hle
-  exact absurd hle (by norm_cast; omega)
+    p.coeff 0 ≠ 0 := fun h0 =>
+  LinearMap.minpoly_coeff_zero_of_injective T.injective
+    (X_dvd_iff.1 ((X_dvd_iff.2 h0).trans hp))
 
 private theorem aeval_prod_normalizedFactors_toFinset_eq_zero [DecidableEq K]
     {V : Type*} [AddCommGroup V] [Module K V] [FiniteDimensional K V]
@@ -1273,9 +1148,10 @@ private theorem mem_normalizedFactors_minpoly_spec [DecidableEq K]
   exact ⟨hmon, hirr, minpoly_coeff_zero_ne_zero_of_equiv T hdvd⟩
 
 /-- **Equivariant Witt cancellation for semisimple isometries** (Milnor, Invent. Math. 8 (1969),
-§3): over a field of characteristic `0`, if `(V₀, Q₀, T₀)`, `(V₁, Q₁, T₁)`, and `(V₂, Q₂, T₂)`
-are finite-dimensional nondegenerate quadratic spaces with semisimple isometries and `T₀ ⊕ T₁` is
-isometrically conjugate to `T₀ ⊕ T₂`, then `T₁` is isometrically conjugate to `T₂`. -/
+83–97; Wall, Proc. Cambridge Philos. Soc. 67 (1970)): over a field of characteristic `0`, if
+`(V₀, Q₀, T₀)`, `(V₁, Q₁, T₁)`, and `(V₂, Q₂, T₂)` are finite-dimensional nondegenerate quadratic
+spaces with semisimple isometries and `T₀ ⊕ T₁` is isometrically conjugate to `T₀ ⊕ T₂`, then `T₁`
+is isometrically conjugate to `T₂`. -/
 theorem exists_isometryEquiv_intertwine_of_prod [CharZero K]
     {V₀ V₁ V₂ : Type*} [AddCommGroup V₀] [Module K V₀] [FiniteDimensional K V₀]
     [AddCommGroup V₁] [Module K V₁] [FiniteDimensional K V₁]

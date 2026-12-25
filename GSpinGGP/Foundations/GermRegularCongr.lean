@@ -27,7 +27,7 @@ attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativ
 
 namespace GSpinGGP
 
-variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
+variable {F : Type} [NontriviallyNormedField F] [LocalField F] [IsUltrametricDist F]
 variable {A : Type*} [Ring A] [Algebra F A] [TopologicalSpace A]
   [Module.Finite F A] [IsModuleTopology F A]
 
