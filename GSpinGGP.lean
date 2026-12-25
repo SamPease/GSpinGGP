@@ -600,3 +600,4 @@ import GSpinGGP.TraceFormula.DxTransport
 import GSpinGGP.Foundations.CentralizerIsoProd
 import GSpinGGP.Foundations.DescentJacobianLocal
 import GSpinGGP.TraceFormula.TxProductCentralizer
+import GSpinGGP.TraceFormula.TxSlices
