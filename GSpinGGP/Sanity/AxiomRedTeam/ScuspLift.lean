@@ -187,19 +187,37 @@ theorem toyD_exists_scusp_lift_ell (x : ↥(𝕋).G) {ω₀ : Set (𝕋).ambient
     simp only [Pi.smul_apply, smul_eq_mul, f, hzΩ, ↓reduceDIte, hφz]
     exact mul_inv_cancel_left₀ hc _
 
-/-- At `toyD`, `x = 1`, the hypotheses on `θ'` hold for the indicator of any `ω` as in
-`exists_scusp_lift_ell`; it is `1` at `0`. -/
-theorem toyD_exists_scusp_lift_ell_ne_zero {ω : Set (𝕋).ambient} (h0 : (0 : (𝕋).ambient) ∈ ω)
-    (ho : IsOpen (Subtype.val ⁻¹' ω : Set ↥(𝕋).lie))
-    (hc : IsClosed (Subtype.val ⁻¹' ω : Set ↥(𝕋).lie)) :
-    ∃ θ' : ↥(𝕋).lie → ℂ,
-      (∀ ψ : NontrivialAddChar F, IsLieQuasiCharacter (𝕋).G (𝕋).lie (𝕋).bilin ψ θ') ∧
-      (∀ X : ↥(𝕋).lie, (X : (𝕋).ambient) ∉ ω → θ' X = 0) ∧ θ' 0 = 1 :=
-  ⟨(Subtype.val ⁻¹' ω : Set ↥(𝕋).lie).indicator fun _ => 1,
-    fun ψ => toyD_isLieQuasiCharacter_of_isLocallyConstant ψ
-      (isLocallyConstant_indicator_of_isClopen ⟨hc, ho⟩ (IsLocallyConstant.const 1)),
-    fun _ hX => Set.indicator_of_notMem (s := Subtype.val ⁻¹' ω) hX _,
-    Set.indicator_of_mem (s := Subtype.val ⁻¹' ω) (by simpa using h0) _⟩
+/-- `IsLieQuasiCharacter` along equalities of the group and the Lie algebra. -/
+private theorem isLieQuasiCharacter_of_eq {A : Type*} [Ring A] [Algebra F A] [TopologicalSpace A]
+    [Module.Finite F A] [IsModuleTopology F A] {G G' : Subgroup Aˣ} {𝔤 𝔤' : LieSubalgebra F A}
+    (hG : G' = G) (h𝔤 : 𝔤' = 𝔤) {b : LinearMap.BilinForm F A} {ψ : NontrivialAddChar F}
+    {φ : A → ℂ} (h : IsLieQuasiCharacter G' 𝔤' b ψ fun Y => φ Y) :
+    IsLieQuasiCharacter G 𝔤 b ψ fun Y => φ Y := by
+  subst hG h𝔤; exact h
+
+/-- At `toyD` the hypotheses on `θ'` hold, at every `x`, for the indicator of any `ω` as in
+`waldspurger2010_lift_ell`; it is `1` at `0`. -/
+theorem toyD_exists_scusp_lift_ell_ne_zero (x : ↥(𝕋).G) {ω : Set (𝕋).ambient}
+    (h0 : (0 : (𝕋).ambient) ∈ ω)
+    (ho : IsOpen (Subtype.val ⁻¹' ω :
+      Set ↥(lieCentralizer (𝕋).lie ((x : (𝕋).ambientˣ) : (𝕋).ambient))))
+    (hc : IsClosed (Subtype.val ⁻¹' ω :
+      Set ↥(lieCentralizer (𝕋).lie ((x : (𝕋).ambientˣ) : (𝕋).ambient)))) :
+    ∃ θ' : ↥(lieCentralizer (𝕋).lie ((x : (𝕋).ambientˣ) : (𝕋).ambient)) → ℂ,
+      (∀ ψ : NontrivialAddChar F, IsLieQuasiCharacter (grpCentralizer (𝕋).G (x : (𝕋).ambientˣ))
+        (lieCentralizer (𝕋).lie ((x : (𝕋).ambientˣ) : (𝕋).ambient)) (𝕋).bilin ψ θ') ∧
+      (∀ X : ↥(lieCentralizer (𝕋).lie ((x : (𝕋).ambientˣ) : (𝕋).ambient)),
+        (X : (𝕋).ambient) ∉ ω → θ' X = 0) ∧ θ' 0 = 1 := by
+  have h𝔤 := toy_lieCentralizer_eq (F := F) (𝕋).lie ((x : (𝕋).ambientˣ) : (𝕋).ambient)
+  rw [h𝔤] at ho hc
+  have hG : (𝕋).G = grpCentralizer (𝕋).G (x : (𝕋).ambientˣ) :=
+    le_antisymm (fun g hg => ⟨hg, Subgroup.mem_centralizer_singleton_iff.2
+      (congrArg Subtype.val (toyD_G_comm ⟨g, hg⟩ x))⟩) inf_le_left
+  exact ⟨fun X => ω.indicator 1 (X : (𝕋).ambient),
+    fun ψ => isLieQuasiCharacter_of_eq hG h𝔤.symm
+      (toyD_isLieQuasiCharacter_of_isLocallyConstant ψ
+        (isLocallyConstant_indicator_of_isClopen ⟨hc, ho⟩ (IsLocallyConstant.const 1))),
+    fun _ hX => Set.indicator_of_notMem hX _, Set.indicator_of_mem (by simpa using h0) _⟩
 
 /-- At `toyD`, `thetaF f` satisfies `IsBPThetaF f` for every `f`, without the axioms on `θ_f`. -/
 theorem isBPThetaF_toyD_thetaF (f : ↥(𝕋).G → ℂ) : (𝕋).IsBPThetaF f (thetaF (𝕋) f) :=
@@ -376,23 +394,20 @@ theorem lift_ell_forces_separation {x : ↥d.G} {ω : Set d.ambient} {f : ↥d.G
   rw [← hθ X z hX hz hreg, ← hθ X' _ hX' hz' (conj_mem_regularSet d g z hreg),
     thetaF_conj_of_cusp hf hcusp g z hreg]
 
-/-- A scalar multiple of a strongly cuspidal function is strongly cuspidal. -/
-private theorem isStronglyCuspidalInline_smul (c : ℂ) {f : ↥d.G → ℂ}
-    (hcusp : IsStronglyCuspidalInline d f) : IsStronglyCuspidalInline d (c • f) :=
-  fun FW FV h p hp => by
-    simp only [Pi.smul_apply]
-    rw [integral_smul, hcusp FW FV h p hp, smul_zero]
-
 /-- **Scaling**: if `f` lifts `θ'` then `c f` lifts `c θ'`, on the same `ω`. -/
 theorem isLiftOn_smul (c : ℂ) {x : ↥d.G} {ω : Set d.ambient} {f : ↥d.G → ℂ}
     {θ' : ↥(lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient)) → ℂ}
-    (hf : f ∈ testFunctions ↥d.G) (hcusp : IsStronglyCuspidalInline d f)
     (hlift : IsLiftOn d x ω f θ') : IsLiftOn d x ω (c • f) (c • θ') := by
   intro θ hθ X z hX hz hreg
-  rw [hθ.eq (isBPThetaF_thetaF ((testFunctions ↥d.G).smul_mem c hf)
-      (isStronglyCuspidalInline_smul c hcusp)) hreg, thetaF_const_smul,
-    hlift _ (isBPThetaF_thetaF hf hcusp) X z hX hz hreg]
-  rfl
+  rcases eq_or_ne c 0 with rfl | hc
+  · rw [zero_smul] at hθ ⊢
+    exact isBPThetaF_zero_eq hθ hreg
+  · -- `c⁻¹ θ` is `θ_f`
+    have h₁ : d.IsBPThetaF f (c⁻¹ • θ) := fun g hg => ⟨(hθ g hg).1, fun L K hL hK => by
+      have h := L.thetaFBP_mul_invariant K.toIwasawaK (κ := fun _ => c) (fun _ _ => rfl) f g
+      rw [Pi.smul_apply, (hθ g hg).2 L K hL hK, smul_eq_mul, inv_mul_eq_iff_eq_mul₀ hc]
+      exact h⟩
+    rw [Pi.smul_apply, ← hlift _ h₁ X z hX hz hreg, Pi.smul_apply, smul_inv_smul₀ hc]
 
 /-- **Translation by `a ∈ A_G(F)`**: if `f` lifts `θ'` on `ω ⊆ 𝔤_x(F)` at `x`, then `f(a⁻¹ ·)` lifts
 it on the same `ω` at `a x` (`𝔤_{a x} = 𝔤_x`; `θ''` is `θ'` read on `𝔤_{a x}(F)`). -/
@@ -509,14 +524,6 @@ private theorem isLieQuasiCharacter_jHat_lie (d : GGPData F) (ψ ψ' : Nontrivia
   · obtain ⟨g, hg, e₁, e⟩ := hC D hD hss
     rw [e₁, e]; exact isOrbitMeasure_unique d ψ g hg
 
-/-- `IsLieQuasiCharacter` along equalities of the group and the Lie algebra. -/
-private theorem isLieQuasiCharacter_of_eq {A : Type*} [Ring A] [Algebra F A] [TopologicalSpace A]
-    [Module.Finite F A] [IsModuleTopology F A] {G G' : Subgroup Aˣ} {𝔤 𝔤' : LieSubalgebra F A}
-    (hG : G' = G) (h𝔤 : 𝔤' = 𝔤) {b : LinearMap.BilinForm F A} {ψ : NontrivialAddChar F}
-    {φ : A → ℂ} (h : IsLieQuasiCharacter G' 𝔤' b ψ fun Y => φ Y) :
-    IsLieQuasiCharacter G 𝔤 b ψ fun Y => φ Y := by
-  subst hG h𝔤; exact h
-
 /-- **Nonzero nilpotent orbits**: if `G(F)` has an elliptic regular element, the axiom at `x = 1`
 with `θ' = 1_ω ĵ(O, ·)` makes every `ĵ(O, ·)`, `O ∈ Nil(𝔤)`, a `θ_f(exp ·)` near `0`.  This is
 a case of Waldspurger 2010, Lemme 6.3(iii), p. 1207, carried to the group. -/
@@ -565,8 +572,8 @@ end Consequences
 set_option maxHeartbeats 1000000 in
 -- `simp_all` works through the hypotheses of the instantiated axioms.
 /-- **Automation probe on `waldspurger2010_lift_ell`** at `toyD`, `x = y = 1`, `ω₀ = univ`,
-`θ' = 0`, with the axioms on `θ_f` of `Literature/BPThetaF.lean`: `simp_all` does not derive
-`False`. -/
+the `θ'` of `toyD_exists_scusp_lift_ell_ne_zero` (so `θ'(0) = 1` and `f(1) ≠ 0`), with the axioms on
+`θ_f` of `Literature/BPThetaF.lean`: `simp_all` does not derive `False`. -/
 theorem automation_probe_lift_ell {F : Type} [NontriviallyNormedField F] [PAdicField F] : True := by
   have hreg : (1 : ↥(toyD (F := F)).G) ∈ regularSet (toyD (F := F)).G (toyD (F := F)).lie := by
     rw [toy_regularSet_eq_univ]; trivial
@@ -574,9 +581,10 @@ theorem automation_probe_lift_ell {F : Type} [NontriviallyNormedField F] [PAdicF
     waldspurger2010_lift_ell (toyD (F := F)) 1 1 (toyD_isEllipticSS 1).isSS
       (show (1 : ↥(toyD (F := F)).G) ∈ (toyD (F := F)).ellRegSet by
         rw [toyD_ellRegSet]; trivial) le_rfl Filter.univ_mem
-  obtain ⟨f, hf, hcusp, hθ⟩ := hlift 0 (fun ψ => IsLieQuasiCharacter.zero) (fun _ _ => rfl)
+  obtain ⟨θ', hqc, hsupp, hθ0⟩ := toyD_exists_scusp_lift_ell_ne_zero 1 h2 h3 h4
+  obtain ⟨f, hf, hcusp, hθ⟩ := hlift θ' hqc hsupp
   have hB := toyD_isBPThetaF f
-  have hv := hθ _ hB 0 1 h2 (by simp [expA_zero_eq_one]) hreg
+  have hv := (hθ _ hB 0 1 h2 (by simp [expA_zero_eq_one]) hreg).trans hθ0
   obtain ⟨h53, h53'⟩ := waldspurger2010_lemme_5_3 (toyD (F := F)) hf hcusp
   have h53b := h53' _ hB
   have h59 := waldspurger2010_cor_5_9 (toyD (F := F)) hf hcusp _ hB

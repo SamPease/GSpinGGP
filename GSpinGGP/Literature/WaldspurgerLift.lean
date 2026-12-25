@@ -104,18 +104,27 @@ equivariant (`expA_units_conj`).
 2. *`θ'` is a quasi-character in W1's sense.*  Fix one `ψ` (`nonempty_nontrivialAddChar`).  The
    form `d.bilin` is symmetric, invariant, and nondegenerate on `𝔤_x` and on `(𝔤_x)_X` for
    semisimple `X` (centralizers of semisimple elements).  `IsLieQuasiCharacter` gives invariance
-   under `Z_G(x)(F)` on the regular set, which contains invariance under `G_x(F)`, and for
-   semisimple `X` the expansion at every regular `Y` near `0` in `(𝔤_x)_X`.
-   By invariance under `(G_x)_X(F)` the expansion holds on a `(G_x)_X`-domaine containing `0`
-   ((P1) for `(G_x)_X` at `1`), at regular points, so almost everywhere.  An orbit in `NilOrbit` is
+   under `Z_G(x)(F)` on the regular set `𝔤_{x,reg}(F)`, which contains invariance under `G_x(F)`,
+   and for semisimple `X` the expansion at every regular `Y` in a neighbourhood of `0` in
+   `(𝔤_x)_X`.  Shrink that neighbourhood so that `Y` regular in `(𝔤_x)_X` implies
+   `X + Y ∈ 𝔤_{x,reg}(F)`: `ad(X + Y)` stays invertible on the `ad(X)`-stable complement of
+   `(𝔤_x)_X` in `𝔤_x`.  There both sides are invariant under `(G_x)_X(F)`, so the expansion holds on
+   the `(G_x)_X(F)`-saturation, which contains a `(G_x)_X`-domaine containing `0` ((P1) for
+   `(G_x)_X` at `1`), at regular points, so almost everywhere.  An orbit in `NilOrbit` is
    an orbit of the centralizer of `X` in `Z_G(x)(F)`; it is a finite union of
    `(G_x)_X(F)`-orbits (one, as these centralizers are connected for our `G`), and its `ĵ` is a
    combination of theirs.  `jHat` is the printed `ĵ` up to a positive constant, absorbed in the
    coefficient, or the fallback `0`, for which the coefficient is taken to be `0`: no existence of
    `orbitMeasure` or `jHat` is assumed.
 3. *Lift to `𝔤_x(F)`.*  (P3) for the connected reductive group `G_x` gives `ϕ₀` very cuspidal with
-   `θ_{ϕ₀} = θ'`.  Both sides are locally constant on `𝔤_{x,reg}(F)` ((P2) and (P4)), so they
-   agree at every regular point.
+   `θ_{ϕ₀} = θ'` almost everywhere.  Both sides are locally constant on `𝔤_{x,reg}(F)`, so they
+   agree at every regular point.  For `θ_{ϕ₀}` this is (P4).  For `θ'`, let `X ∈ 𝔤_{x,reg}(F)`:
+   `(𝔤_x)_X = 𝔱` is a Cartan subalgebra, `Nil(𝔱) = {{0}}` and `ĵ({0}, ·) = 1` (proof of Prop. 6.4,
+   p. 1209: "La fonction `ĵ({0}, .)` est constante de valeur `1`"), so the expansion in
+   `IsLieQuasiCharacter` makes `θ'` constant on a neighbourhood of `X` in `X + 𝔱(F)`.  The map
+   `G_x(F) × 𝔱(F) → 𝔤_x(F)`, `(g, Y) ↦ g (X + Y) g⁻¹`, is a submersion at `(1, 0)`, and `θ'` is
+   invariant under `G_x(F)` on the regular set, so `θ'` is constant on a neighbourhood of `X` in
+   `𝔤_x(F)`.
 4. *Cut.*  `ω` is a `G_x`-domaine, so `ϕ = 1_ω ϕ₀` is very cuspidal ((P4) for `G_x`), with support
    in `ω`, and `θ_ϕ = 1_ω θ_{ϕ₀} = θ'`: at `Y`, the integrand of `θ_{1_ω ϕ₀}` involves only
    conjugates of `Y`.
@@ -142,21 +151,27 @@ elliptic regular element implies `hyx` *is* specific to our `G` (Steinberg); it 
   statements without a printed proof.
 * `exp = expA` near `0`: the modelling step.
 * `A_{G_x} = A_G` from `hy` and `hyx`: the torus argument under **Hypotheses**.
-* The reading of `IsLieQuasiCharacter` as (P2): step 2 (pointwise against almost everywhere, orbits
-  of `Z_G(x)(F)` against orbits of `G_x(F)`, normalization of `jHat`).
-* The equality `θ_{ϕ₀} = θ'` at every regular point (step 3) and the formula
+* The reading of `IsLieQuasiCharacter` as (P2): step 2 (the shrinking that makes `X + Y` regular,
+  pointwise against almost everywhere, orbits of `Z_G(x)(F)` against orbits of `G_x(F)`,
+  normalization of `jHat`).
+* The local constancy of `θ'` on `𝔤_{x,reg}(F)` and the equality `θ_{ϕ₀} = θ'` at every regular
+  point (step 3), and the formula
   `θ_{1_ω ϕ₀} = 1_ω θ_{ϕ₀}` (step 4).
-* `GoodK.IsSpecial` as "special in good position" for `GSpin`: (I3).
+* `GoodK.IsSpecial` as "special in good position" for `GSpin`: (I3), whose ingredients in W1
+  §§ 7.1–7.2 are stated there without proof.
 * `IsBPThetaF f θ` as `θ = c · θ_f`: step 6.  **This comparison of `thetaFBP` with W1's `θ_f` rests
   on three statements that are not proved in this development (`sorry`)**:
   `FlagLeviDatum.finite_parabolics` (`𝒫(M)` is finite; otherwise the weight `v_M` is a junk value),
   `exists_isCompact_conj_mem` (convergence of the weighted orbital integrals) and
   `ReducedLeviDatum.sameWtSpaces_of_M_eq` (two presentations of the same `M` give the same value).
   The axioms of `Literature/BPThetaF.lean` rest on them in the same way.  They do not appear in the
-  output of `#print axioms`.
+  output of `#print axioms`.  If one of the first two failed, `thetaFBP` could take the junk value
+  `0` with `IsBPThetaF` still satisfiable, and this statement could be false.  If the third failed,
+  `IsBPThetaF` could become unsatisfiable, and the value clause vacuous.
 
 **Guard.**  The value clause has the hypothesis `IsBPThetaF`, unsatisfiable if `IsSpecial` were too
-strict (`not_isBPThetaF_of_not_exists`).  That it is satisfied by `thetaF d f` is
+strict (`not_isBPThetaF_of_not_exists`) or so loose that two admissible subgroups gave different
+values (`not_isBPThetaF_of_ne`).  That it is satisfied by `thetaF d f` is
 `isBPThetaF_thetaF`.  `ω` and the lift come from one existential on purpose.  The clauses on `ω`
 stated here do not include (3)–(7), and for an `ω` that satisfies only the former the lift can fail:
 without (4), `ω` may contain `X`, `X'` not conjugate under `Z_G(x)(F)` with `x e^X`, `x e^{X'}`

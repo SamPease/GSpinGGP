@@ -103,12 +103,10 @@ As of December 2026:
   formula for `θ_f`; and `waldspurger2010_lift_ell` (Waldspurger 2010, §3.1, Prop 6.4 and
   Lemme 6.2), the lift of a quasi-character of `𝔤_x(F)`, `x` elliptic, to a strongly cuspidal
   function on `G(F)`, through `exists_scusp_lift_ell`.
-  That these axioms say what the sources say rests in part on two `sorry`s that are not on the path:
-  `finite_parabolics` (so that the weight `v_M` in `θ_f` is not a junk value) and
-  `exists_isCompact_conj_mem` (convergence of the orbital integrals). For
-  `waldspurger2010_lift_ell`, whose conclusion is about the same formula for `θ_f`, it rests also on
-  `sameWtSpaces_of_M_eq` (independence of the presentation of `M`), also not on the path. The first
-  two are used in the same way for
+  That these four axioms say what the sources say rests in part on three `sorry`s that are not on the
+  path: `finite_parabolics` (so that the weight `v_M` in `θ_f` is not a junk value),
+  `exists_isCompact_conj_mem` (convergence of the orbital integrals) and `sameWtSpaces_of_M_eq`
+  (independence of the presentation of `M`). The first two are used in the same way for
   `bp_prop_5_7_1_diag`, not used by `local_ggp`, whose `thetaGxBP` uses the same weight and orbital
   integrals.
   There are two classes.
@@ -254,7 +252,9 @@ As of December 2026:
   `x` whose centralizer contains that of an elliptic regular `y`: a Lie quasi-character on
   `𝔤_x(F)` supported in a good neighbourhood `ω` of `0` is `θ_f(x exp ·)` on `ω` for a strongly
   cuspidal `f` on `G(F)`, at regular points; the hypotheses of the printed statements, and that
-  `θ_f` is Beuzart-Plessis's formula, are checked in the docstring);
+  `θ_f` is Beuzart-Plessis's formula, are checked in the docstring; the existence of good
+  neighbourhoods, §3.1, and the versions on the Lie algebra of the results of §§5.1–5.2, §6.1, are
+  stated without proof there);
   and `bp_prop_5_7_1_diag` (Beuzart-Plessis Prop 5.7.1 at `diag x`: a strongly cuspidal `φ` on
   `G_x = Z_G(diag x)` supported in a good neighbourhood lifts to a strongly cuspidal `f̃` on `G`
   with `(θ_{f̃})_{x,Ω_x} = θ^{G_x}_φ`; the steps argued in the docstring are that `G_x` is
