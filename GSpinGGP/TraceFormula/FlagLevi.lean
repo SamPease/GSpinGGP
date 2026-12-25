@@ -201,6 +201,27 @@ def flagLeviG (bW : Module.Basis ιW F (Fin d.m → F)) (wtW : ιW → ℤ)
     (bV : Module.Basis ιV F d.V) (wtV : ιV → ℤ) : Subgroup ↥d.G :=
   (flagLevi (Q := d.QW) bW wtW).comap d.fst ⊓ (flagLevi (Q := d.QV) bV wtV).comap d.snd
 
+omit [Fintype ιW] [Fintype ιV] in
+/-- The product topological group isomorphism `M_{F_W} × M_{F_V} ≃ₜ* M` onto
+`d.flagLeviG bW wtW bV wtV`. -/
+def flagLeviGEquivProd (bW : Module.Basis ιW F (Fin d.m → F)) (wtW : ιW → ℤ)
+    (bV : Module.Basis ιV F d.V) (wtV : ιV → ℤ) :
+    (↥(flagLevi (Q := d.QW) bW wtW) × ↥(flagLevi (Q := d.QV) bV wtV)) ≃ₜ*
+      ↥(d.flagLeviG bW wtW bV wtV) where
+  toFun p := ⟨d.pair (p.1.val, p.2.val),
+    Subgroup.mem_inf.2 ⟨by simp [Subgroup.mem_comap, d.fst_pair],
+      by simp [Subgroup.mem_comap, d.snd_pair]⟩⟩
+  invFun x := (⟨d.fst x.val, x.property.1⟩, ⟨d.snd x.val, x.property.2⟩)
+  left_inv p := Prod.ext (Subtype.ext (d.fst_pair _)) (Subtype.ext (d.snd_pair _))
+  right_inv x := Subtype.ext (d.pair_fst_snd x.val)
+  map_mul' p q := Subtype.ext (map_mul d.pair (p.1.val, p.2.val) (q.1.val, q.2.val))
+  continuous_toFun :=
+    (d.continuous_pair.comp ((continuous_subtypeVal.comp _root_.continuous_fst).prodMk
+      (continuous_subtypeVal.comp _root_.continuous_snd))).subtype_mk _
+  continuous_invFun :=
+    ((d.continuous_fst.comp continuous_subtypeVal).subtype_mk _).prodMk
+      ((d.continuous_snd.comp continuous_subtypeVal).subtype_mk _)
+
 variable {d}
 
 /-- **Levi decomposition** `P_{F_W} × P_{F_V} = (M_{F_W} × M_{F_V})(N_{F_W} × N_{F_V})`
