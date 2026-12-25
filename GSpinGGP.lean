@@ -603,3 +603,8 @@ import GSpinGGP.TraceFormula.InducedCharacter
 import GSpinGGP.TraceFormula.GxThetaReadProduct
 import GSpinGGP.TraceFormula.GGPIsomAut
 import GSpinGGP.TraceFormula.DxTransport
+import GSpinGGP.Foundations.CharacterAverage
+import GSpinGGP.GGP.SpecPOpen
+import GSpinGGP.TraceFormula.LogNormH
+import GSpinGGP.TraceFormula.XiIntegral
+import GSpinGGP.Sanity.XiIntegral
