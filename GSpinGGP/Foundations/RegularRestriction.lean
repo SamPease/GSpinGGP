@@ -509,8 +509,8 @@ theorem weaklyContainedIn_comap_leftRegular
     _ < ε := half_lt_self hε
 
 /-- **Restriction along a proper homomorphism preserves weak containment in the regular
-representation**: if `π ≺ λ_M` and `ι : H → M` is proper, then `π ∘ ι ≺ λ_H`
-(`weaklyContainedIn_comap_leftRegular` and transitivity). -/
+representation**: if `M` has arbitrarily small compact open subgroups, `π ≺ λ_M` and `ι : H → M`
+is proper, then `π ∘ ι ≺ λ_H` (`weaklyContainedIn_comap_leftRegular` and transitivity). -/
 theorem WeaklyContainedIn.comap_leftRegular
     (hvd : ∀ U ∈ 𝓝 (1 : M), ∃ K : Subgroup M,
       IsOpen (K : Set M) ∧ IsCompact (K : Set M) ∧ (K : Set M) ⊆ U)

@@ -20,7 +20,8 @@ smooth `v`, `w`.  This is the inequality (3.1.2.3) of the Thesis and
 representation is an irreducible one with `π ≺ λ` (`IsTempered`), and the inequality
 is a theorem.  The centre of `G` may be
 noncompact, and `π` need not be irreducible, so the result applies to parabolically induced
-representations and to Levi subgroups.
+representations and to Levi subgroups.  Since `K` is open, only the non-archimedean case of
+(2.2.3) is covered; the real case is not treated here.
 
 ## Main results
 
@@ -33,7 +34,9 @@ representations and to Levi subgroups.
 
 ## Method
 
-This is Herz's majoration principle.  For `f ∈ C_c(G)` put `φ(x) = f(x⁻¹)` and
+This is Herz's majoration principle (C. Herz, *Sur le phénomène de Kunze-Stein*, C. R. Acad. Sci.
+Paris Sér. A 271 (1970), 491–493; see also the proof of Theorem 2 of Cowling, Haagerup and Howe,
+*Almost `L²` matrix coefficients*, J. reine angew. Math. 387 (1988)).  For `f ∈ C_c(G)` put `φ(x) = f(x⁻¹)` and
 `N(x) = (∫_P |φ(p x)|² dp)^{1/2}`, so that `N(p x) = δ_P(p)^{1/2} N(x)`.  The integration formula
 for `G = P K` and the Cauchy–Schwarz inequality on `P` give
 `|⟨λ(k₁ g k₂) f, f⟩| ≤ c ∫_K N(k g k₂) N(k k₁⁻¹) dk`.  Integrating over `k₁, k₂ ∈ K` turns the right
@@ -444,10 +447,15 @@ theorem WeaklyContainedIn.integral_norm_coeff_le [(Measure.haar : Measure G).IsM
 
 namespace IwasawaPair
 
-/-- **Coefficients of `K'`-fixed vectors are bounded by `Ξ`** (Thesis (3.1.2.3); BP (2.2.3), p. 43),
-uniformly in the representation: for `K'` open there is a constant `C` with
-`|⟨π(g) v, w⟩| ≤ C ‖v‖ ‖w‖ Ξ(g)` for all `π` weakly contained in the regular representation, all
-`v, w ∈ π^{K'}` and all `g`. -/
+/-- **Coefficients of `K'`-fixed vectors are bounded by `Ξ`**, uniformly in the representation: for
+`K'` open there is a constant `C` with `|⟨π(g) v, w⟩| ≤ C ‖v‖ ‖w‖ Ξ(g)` for all `π` weakly
+contained in the regular representation, all `v, w ∈ π^{K'}` and all `g`.  The proof gives
+`C = 2 [K : K ∩ K']²`.
+
+The inequality (3.1.2.3) of the Thesis and (2.2.3) of Beuzart-Plessis (p. 43) has a constant
+depending on the vectors; this uniform form is of the type of Cowling, Haagerup and Howe,
+*Almost `L²` matrix coefficients*, J. reine angew. Math. 387 (1988), Theorem 2, which bounds
+coefficients of `K`-finite vectors by the dimensions of their `K`-spans. -/
 theorem exists_norm_coeff_le [(Measure.haar : Measure G).IsMulRightInvariant]
     (I : IwasawaPair G) {K' : Subgroup G} (hK' : IsOpen (K' : Set G)) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ π : UnitaryRep G, WeaklyContainedIn π (leftRegular G) →
