@@ -54,7 +54,7 @@ variable (d : GGPData F) {x : ↥(GSpin d.QW)}
 
 omit [IsUltrametricDist F] in
 /-- `Nil((T_x)_t, 𝔰_{x, t}) ≃ Nil((T_x)_t, 𝔱_{x, t})` preserving orbit sets. -/
-theorem exists_nilOrbitEquiv_tx (t : ↥(d.torusOf x)) :
+private theorem exists_nilOrbitEquiv_tx (t : ↥(d.torusOf x)) :
     ∃ E : NilOrbit (d.txH t) (d.txS t) ≃ NilOrbit (d.txH t) (d.txT t), ∀ O,
       (Subtype.val '' nilOrbitSet (E O) : Set (CliffordAlgebra d.QW)) =
         Subtype.val '' nilOrbitSet O :=
@@ -65,7 +65,7 @@ theorem exists_nilOrbitEquiv_tx (t : ↥(d.torusOf x)) :
         (mem_lieCentralizer.mp hN).2⟩
 
 /-- The chosen orbit bijection `Nil((T_x)_t, 𝔰_{x, t}) ≃ Nil((T_x)_t, 𝔱_{x, t})`. -/
-def nilOrbitTx (t : ↥(d.torusOf x)) :
+private def nilOrbitTx (t : ↥(d.torusOf x)) :
     NilOrbit (d.txH t) (d.txS t) ≃ NilOrbit (d.txH t) (d.txT t) :=
   (d.exists_nilOrbitEquiv_tx t).choose
 
@@ -79,22 +79,22 @@ def unit : (CliffordAlgebra d.QW)ˣ :=
   Units.map (algebraMap F (CliffordAlgebra d.QW)).toMonoidHom (Units.mk0 E.c E.c_ne)
 
 omit [IsUltrametricDist F] in
-theorem unit_central (a : CliffordAlgebra d.QW) :
+private theorem unit_central (a : CliffordAlgebra d.QW) :
     (E.unit : CliffordAlgebra d.QW) * a = a * E.unit := Algebra.commutes _ a
 
 omit [IsUltrametricDist F] in
-theorem unit_mul_mem : ∀ Y ∈ d.txS t, (E.unit : CliffordAlgebra d.QW) * Y ∈ d.txS t :=
+private theorem unit_mul_mem : ∀ Y ∈ d.txS t, (E.unit : CliffordAlgebra d.QW) * Y ∈ d.txS t :=
     fun Y hY => by
   change algebraMap F _ _ * Y ∈ _
   rw [← Algebra.smul_def]; exact (d.txS t).smul_mem _ hY
 
 omit [IsUltrametricDist F] in
-theorem unit_inv_mul_mem : ∀ Y ∈ d.txS t,
+private theorem unit_inv_mul_mem : ∀ Y ∈ d.txS t,
     ((E.unit⁻¹ : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) * Y ∈ d.txS t := fun Y hY => by
   change algebraMap F _ _ * Y ∈ _
   rw [← Algebra.smul_def]; exact (d.txS t).smul_mem _ hY
 
-theorem scaleForm_unit : scaleForm (cliffTraceBilin d.QW) (E.unit : CliffordAlgebra d.QW) =
+private theorem scaleForm_unit : scaleForm (cliffTraceBilin d.QW) (E.unit : CliffordAlgebra d.QW) =
     E.c • cliffTraceBilin d.QW := by
   refine LinearMap.ext₂ fun A B => ?_
   rw [scaleForm_apply]
@@ -124,7 +124,7 @@ theorem nilOrbitEquiv_mem_nilReg_iff
 
 include E in
 /-- Openness of the regular semisimple locus passes from `𝔪` to `𝔰_{x, t}`. -/
-theorem isOpen_txS (hopen : IsOpen {Z : ↥𝔪 | IsRegularSS 𝔪 (Z : d.ambient)}) :
+private theorem isOpen_txS (hopen : IsOpen {Z : ↥𝔪 | IsRegularSS 𝔪 (Z : d.ambient)}) :
     IsOpen {S : ↥(d.txS t) | IsRegularSS (d.txS t) (S : CliffordAlgebra d.QW)} := by
   have := isTopologicalRing_of_moduleTopology F d.ambient
   have hc : Continuous fun S : ↥(d.txS t) => (⟨E.e S, (E.mem _).mpr ⟨S, S.property, rfl⟩⟩ : ↥𝔪) :=
@@ -145,7 +145,7 @@ theorem isOpen_txT (hopen : IsOpen {Z : ↥𝔪 | IsRegularSS 𝔪 (Z : d.ambien
 variable (ψ : NontrivialAddChar F)
 
 /-- Orbit measures on `((T_x)_t, 𝔰_{x, t})` are unique for the scaled trace form `E.c • b`. -/
-theorem unique_smul (O : NilOrbit (d.txH t) (d.txS t)) (μ ν : Measure ↥(d.txS t))
+private theorem unique_smul (O : NilOrbit (d.txH t) (d.txS t)) (μ ν : Measure ↥(d.txS t))
     (hμ : IsOrbitMeasure _ _ (E.c • cliffTraceBilin d.QW) ψ O μ)
     (hν : IsOrbitMeasure _ _ (E.c • cliffTraceBilin d.QW) ψ O ν) : μ = ν :=
   isOrbitMeasure_unique_smul_of_conj ψ E.c_ne (d.conj_mem_txS t) O
@@ -153,7 +153,8 @@ theorem unique_smul (O : NilOrbit (d.txH t) (d.txS t)) (μ ν : Measure ↥(d.tx
 
 include E in
 /-- Orbit measures and `ĵ` on `((T_x)_t, 𝔰_{x, t})` from those on `(G, 𝔪)`. -/
-theorem exists_jHat_txS (hnd : (restrictForm (d.txS t) (cliffTraceBilin d.QW)).Nondegenerate)
+private theorem exists_jHat_txS
+    (hnd : (restrictForm (d.txS t) (cliffTraceBilin d.QW)).Nondegenerate)
     (h : ∀ O : NilOrbit G 𝔪, (∃ μ, IsOrbitMeasure G 𝔪 d.bilin ψ O μ) ∧
       ∃ j, IsJHat G 𝔪 d.bilin ψ O j) (O : NilOrbit (d.txH t) (d.txS t)) :
     (∃ μ, IsOrbitMeasure _ _ (cliffTraceBilin d.QW) ψ O μ) ∧
@@ -170,7 +171,8 @@ theorem exists_jHat_txS (hnd : (restrictForm (d.txS t) (cliffTraceBilin d.QW)).N
 include E in
 /-- Orbit measures and `ĵ` on `((T_x)_t, 𝔱_{x, t})` from those on `(G, 𝔪)`, lifted across
 `𝔱_{x, t} = F · 1 ⊕ 𝔰_{x, t}`. -/
-theorem exists_jHat_txT (hndT : (restrictForm (d.txT t) (cliffTraceBilin d.QW)).Nondegenerate)
+private theorem exists_jHat_txT
+    (hndT : (restrictForm (d.txT t) (cliffTraceBilin d.QW)).Nondegenerate)
     (hndS : (restrictForm (d.txS t) (cliffTraceBilin d.QW)).Nondegenerate)
     (h : ∀ O : NilOrbit G 𝔪, (∃ μ, IsOrbitMeasure G 𝔪 d.bilin ψ O μ) ∧
       ∃ j, IsJHat G 𝔪 d.bilin ψ O j) (O : NilOrbit (d.txH t) (d.txT t)) :
@@ -212,7 +214,7 @@ theorem exists_jHat_txT (hndT : (restrictForm (d.txT t) (cliffTraceBilin d.QW)).
 
 /-- **`ĵ` on a torus factor**: `ĵ_𝔪(E.nilOrbitEquiv O, E.e S) = ĵ_{𝔱_{x, t}}(O, r · 1 + S)` for
 regular semisimple `r · 1 + S ∈ 𝔱_{x, t}`. -/
-theorem jHat_eq (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+private theorem jHat_eq (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
     (htss : IsSS F (d.txU t : CliffordAlgebra d.QW)) (D : JHatDatum G 𝔪 d.bilin ψ)
     (O : NilOrbit (d.txH t) (d.txT t)) (r : F) {S : CliffordAlgebra d.QW} (hS : S ∈ d.txS t)
     (hr : IsRegularSS (d.txT t) (r • (1 : CliffordAlgebra d.QW) + S)) :
@@ -398,7 +400,7 @@ private theorem jHat_centProd_factor0 (ψ : NontrivialAddChar F)
 
 include h in
 /-- `JHatDatum` on `(G_y, 𝔤_y)` at a good point `y = centProd (y', t₁, t₂)`. -/
-theorem jHatDatum_cp (ψ : NontrivialAddChar F) : JHatDatum (d.cpG hx y' t₁ t₂)
+private theorem jHatDatum_cp (ψ : NontrivialAddChar F) : JHatDatum (d.cpG hx y' t₁ t₂)
     (lieCentralizer d.lie (((d.centProd hx (y', (t₁, t₂)) : ↥d.G) : d.ambientˣ) : d.ambient))
     d.bilin ψ := by
   have hyss := d.isSS_centProd hx y' t₁ t₂ h.yss h.ss₁ h.ss₂
@@ -410,21 +412,21 @@ theorem jHatDatum_cp (ψ : NontrivialAddChar F) : JHatDatum (d.cpG hx y' t₁ t�
 
 include h in
 /-- `JHatDatum` on the combined torus summand `𝔰_{x, t₁} × map j 𝔰_{x, t₂}`. -/
-theorem jHatDatum_pair (ψ : NontrivialAddChar F) :
+private theorem jHatDatum_pair (ψ : NontrivialAddChar F) :
     JHatDatum (d.cpG hx y' t₁ t₂) (d.lieTxTracelessPair x t₁ t₂) d.bilin ψ :=
   (jHatDatum_cp h ψ).right h.outer (d.bilin_orth_centProd_outer hx y' t₁ t₂) d.bilin_lie_invariant
     (d.isSS_centProd_outer hx y' t₁ t₂)
 
 include h in
 /-- `JHatDatum` on the first torus summand `𝔰_{x, t₁} × 0`. -/
-theorem jHatDatum_fst (ψ : NontrivialAddChar F) :
+private theorem jHatDatum_fst (ψ : NontrivialAddChar F) :
     JHatDatum (d.cpG hx y' t₁ t₂) (d.lieTxTracelessFst x t₁) d.bilin ψ :=
   (jHatDatum_pair h ψ).left h.inner (d.bilin_orth_centProd_inner t₁ t₂) d.bilin_lie_invariant
     (d.isSS_centProd_inner t₁ t₂)
 
 include h in
 /-- `JHatDatum` on the second torus summand `0 × map j 𝔰_{x, t₂}`. -/
-theorem jHatDatum_snd (ψ : NontrivialAddChar F) :
+private theorem jHatDatum_snd (ψ : NontrivialAddChar F) :
     JHatDatum (d.cpG hx y' t₁ t₂) (d.lieTxTracelessSnd x t₂) d.bilin ψ :=
   (jHatDatum_pair h ψ).right h.inner (d.bilin_orth_centProd_inner t₁ t₂) d.bilin_lie_invariant
     (d.isSS_centProd_inner t₁ t₂)

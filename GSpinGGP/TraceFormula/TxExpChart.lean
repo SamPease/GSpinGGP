@@ -87,14 +87,14 @@ theorem lieTx_eq_lieCentralizer : d.lieTx x =
     fun _ hX => (mem_lieCentralizer.mp hX).1
 
 /-- Conjugation by `g ∈ txAmb x` preserves `𝔱_x`. -/
-theorem conj_mem_lieTx_of_mem_txAmb {g : (CliffordAlgebra d.QW)ˣ} (hg : g ∈ d.txAmb x)
+private theorem conj_mem_lieTx_of_mem_txAmb {g : (CliffordAlgebra d.QW)ˣ} (hg : g ∈ d.txAmb x)
     {Y : CliffordAlgebra d.QW} (hY : Y ∈ d.lieTx x) :
     (g : CliffordAlgebra d.QW) * Y * (↑g⁻¹ : CliffordAlgebra d.QW) ∈ d.lieTx x := by
   obtain ⟨t, htT, rfl⟩ := hg
   exact conj_mem_lieTx ⟨t, htT⟩ hY
 
 /-- Conjugation by `g ∈ txAmb x` preserves `𝔰_x`. -/
-theorem conj_mem_lieTxTraceless_of_mem_txAmb {g : (CliffordAlgebra d.QW)ˣ}
+private theorem conj_mem_lieTxTraceless_of_mem_txAmb {g : (CliffordAlgebra d.QW)ˣ}
     (hg : g ∈ d.txAmb x) {Y : CliffordAlgebra d.QW} (hY : Y ∈ d.lieTxTraceless x) :
     (g : CliffordAlgebra d.QW) * Y * (↑g⁻¹ : CliffordAlgebra d.QW) ∈ d.lieTxTraceless x := by
   obtain ⟨t, htT, rfl⟩ := hg

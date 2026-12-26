@@ -605,7 +605,7 @@ theorem continuous (hp : d.IsTxSlot hx p) : Continuous p := by
   | snd => exact continuous_const.prodMk (continuous_const.prodMk continuous_id)
 
 omit [IsUltrametricDist F] in
-theorem exists_conj (hp : d.IsTxSlot hx p) (s : ↥(d.torusOf x)) : ∃ q, ∀ t,
+private theorem exists_conj (hp : d.IsTxSlot hx p) (s : ↥(d.torusOf x)) : ∃ q, ∀ t,
     d.centProd hx (p (s * t * s⁻¹)) =
       d.centProd hx q * d.centProd hx (p t) * (d.centProd hx q)⁻¹ := by
   cases hp with
@@ -614,7 +614,7 @@ theorem exists_conj (hp : d.IsTxSlot hx p) (s : ↥(d.torusOf x)) : ∃ q, ∀ t
   | snd =>
     exact ⟨(1, (1, s)), fun t => by rw [← map_inv, ← map_mul, ← map_mul]; congr 1; ext <;> simp⟩
 
-theorem mem_regularSet (hp : d.IsTxSlot hx p)
+private theorem mem_regularSet (hp : d.IsTxSlot hx p)
     (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) {t : ↥(d.torusOf x)}
     (hf : fixedSub (t : ↥(GSpin d.QW)) = fixedSub x) (hc : d.IsCentGood hx (p t))
     (ht : d.txAmbEquiv x t ∈ regularSet (d.txAmb x) (d.lieTx x)) :
@@ -784,7 +784,7 @@ theorem exists_hasGermExpansion (hp : d.IsTxSlot hx p)
 end IsTxSlot
 
 omit [IsUltrametricDist F] in
-theorem continuous_txAmbEquiv_symm : Continuous (d.txAmbEquiv x).symm := by
+private theorem continuous_txAmbEquiv_symm : Continuous (d.txAmbEquiv x).symm := by
   rw [Topology.IsInducing.subtypeVal.continuous_iff, Topology.IsInducing.subtypeVal.continuous_iff]
   refine continuous_subtypeVal.congr fun u => ?_
   exact congrArg Subtype.val ((d.txAmbEquiv x).apply_symm_apply u).symm

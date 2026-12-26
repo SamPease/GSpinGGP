@@ -246,7 +246,7 @@ theorem centProd_conj_fixAmb (a' : ↥(d').G) (s₁ s₂ : ↥(d.torusOf x)) (Y'
 omit [IsUltrametricDist F] in
 /-- Conjugation by `centProd (a', s₁, s₂)` acts on `(S₁, j S₂)` as
 `(s₁ S₁ s₁⁻¹, j (s₂ S₂ s₂⁻¹))`. -/
-theorem centProd_conj_txPair (a' : ↥(d').G) (s₁ s₂ : ↥(d.torusOf x))
+private theorem centProd_conj_txPair (a' : ↥(d').G) (s₁ s₂ : ↥(d.torusOf x))
     {S₁ S₂ : CliffordAlgebra d.QW} (hS₁ : S₁ ∈ d.lieTx x) (hS₂ : S₂ ∈ d.lieTx x) :
     (((d.centProd hx (a', (s₁, s₂)) : ↥d.G) : d.ambientˣ) : d.ambient) * (S₁, j S₂) *
       ((((d.centProd hx (a', (s₁, s₂)) : ↥d.G) : d.ambientˣ)⁻¹ : d.ambientˣ) : d.ambient) =
@@ -365,7 +365,7 @@ theorem exists_centProd_of_mem_grpCentralizer
 
 omit [IsUltrametricDist F] in
 /-- `d.bilin` is the product bilinear form of `cliffTraceBilin d.QW` and `cliffTraceBilin d.QV`. -/
-theorem bilin_eq_prodBilin :
+private theorem bilin_eq_prodBilin :
     d.bilin = prodBilin (cliffTraceBilin d.QW) (cliffTraceBilin d.QV) := by
   refine LinearMap.ext₂ fun X Y => ?_
   rw [bilin_apply, prodBilin_apply, trace_mulLeft_prod]
@@ -373,7 +373,7 @@ theorem bilin_eq_prodBilin :
 
 omit [IsUltrametricDist F] in
 /-- `cliffTraceBilin d.QV` pulled back along `C(W) ↪ C(V)` is `2^(2r+1) · cliffTraceBilin d.QW`. -/
-theorem cliffTraceBilin_map_inl (X Y : CliffordAlgebra d.QW) :
+private theorem cliffTraceBilin_map_inl (X Y : CliffordAlgebra d.QW) :
     cliffTraceBilin d.QV (j X) (j Y) = (2 : F) ^ (2 * d.r + 1) * cliffTraceBilin d.QW X Y := by
   change LinearMap.trace F (CliffordAlgebra d.QV) (LinearMap.mulLeft F (_ * _)) =
     (2 : F) ^ (2 * d.r + 1) * LinearMap.trace F (CliffordAlgebra d.QW) (LinearMap.mulLeft F (X * Y))
@@ -405,7 +405,7 @@ theorem bilin_orth_centProd_inner (t₁ t₂ : ↥(d.torusOf x)) :
 
 omit [IsUltrametricDist F] in
 /-- `s ∈ (T_x)_t` iff `s` commutes with `t` in `T_x(F)`. -/
-theorem mem_txH_iff {t s : ↥(d.torusOf x)} : d.txU s ∈ d.txH t ↔ s * t = t * s := by
+private theorem mem_txH_iff {t s : ↥(d.torusOf x)} : d.txU s ∈ d.txH t ↔ s * t = t * s := by
   refine Subgroup.mem_inf.trans ((and_iff_right ⟨s, s.property, rfl⟩).trans
     (Subgroup.mem_centralizer_singleton_iff.trans
       ⟨fun h => Subtype.ext (Subtype.ext h), fun h => ?_⟩))
@@ -417,7 +417,7 @@ abbrev cpG (y' : ↥(d').G) (t₁ t₂ : ↥(d.torusOf x)) : Subgroup d.ambient�
 
 omit [IsUltrametricDist F] in
 /-- `centProd (1, s₁, s₂) ∈ G_y` whenever `s₁` commutes with `t₁` and `s₂` commutes with `t₂`. -/
-theorem centProd_mem_cpG {y' : ↥(d').G} {t₁ t₂ : ↥(d.torusOf x)} (s₁ s₂ : ↥(d.torusOf x))
+private theorem centProd_mem_cpG {y' : ↥(d').G} {t₁ t₂ : ↥(d.torusOf x)} (s₁ s₂ : ↥(d.torusOf x))
     (h₁ : s₁ * t₁ = t₁ * s₁) (h₂ : s₂ * t₂ = t₂ * s₂) :
     ((d.centProd hx (1, (s₁, s₂)) : ↥d.G) : d.ambientˣ) ∈ d.cpG hx y' t₁ t₂ := by
   refine Subgroup.mem_inf.mpr ⟨Subtype.property _, Subgroup.mem_centralizer_singleton_iff.mpr
@@ -542,7 +542,7 @@ theorem isIdealSum_centProd_inner
       rw [hconj_snd 1 s₁ u₂ hS₂.1.1, hconj_snd a₂ u₁ u₂ hS₂.1.1]
 
 /-- Conjugation by `G_y` acts on both torus factors via `(T_x)_{t₁}` and `(T_x)_{t₂}`. -/
-theorem exists_txH_of_mem_cpG {d : GGPData F} {x : ↥(GSpin d.QW)}
+private theorem exists_txH_of_mem_cpG {d : GGPData F} {x : ↥(GSpin d.QW)}
     {hx : IsNondeg (d.QW.comp (fixedSub x).subtype)} {y' : ↥(d.restrictFix x hx).G}
     {t₁ t₂ : ↥(d.torusOf x)} (h : d.IsGoodCentProd hx y' t₁ t₂) {g : d.ambientˣ}
     (hg : g ∈ d.cpG hx y' t₁ t₂) :
