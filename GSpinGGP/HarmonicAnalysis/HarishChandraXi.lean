@@ -11,7 +11,7 @@ import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import GSpinGGP.Literature.Parabolic
 
 /-!
-# Harish-Chandra's function `Ξ` for an Iwasawa pair
+# Harish-Chandra's function `Ξ` for an Iwasawa decomposition
 
 Harish-Chandra's function is defined (Waldspurger, *La formule de Plancherel pour les groupes
 `p`-adiques*, J. Inst. Math. Jussieu 2 (2003), §II.1, pp. 250–251; BP §1.5) from a minimal
@@ -21,7 +21,8 @@ parabolic subgroup `P₀` and a compact subgroup `K` with `G = P₀ K`:
 
 where `g = p₀(g) k₀(g)` with `p₀(g) ∈ P₀`, `k₀(g) ∈ K`.  Only the decomposition `G = P₀ K`
 enters the definition, so this file works for any locally compact group `G`, closed subgroup
-`P`, and compact open subgroup `K` with `G = P K` (an `IwasawaPair`).  Harish-Chandra's `Ξ^G` of
+`P`, and compact subgroup `K` with `G = P K` (an `IwasawaDecomp`).  `K` need not be open, so that
+real and complex groups are covered as well as `p`-adic ones.  Harish-Chandra's `Ξ^G` of
 `G = GSpin(W) × GSpin(V)` (`GGPData.IwasawaDatum.xiHC`, `TraceFormula/Analytic.lean`) is the `Ξ`
 of such a pair; `Ξ^M` for a Levi subgroup `M` and `Ξ^H` for `H = GSpin(W)` would be the `Ξ` of
 pairs of `M` and `H` (not built here).
@@ -30,37 +31,42 @@ pairs of `M` and `H` (not built here).
 
 * `IwasawaDecomp G`: closed `P`, compact `K`, `G = P K`; the choice of components `iwP`, `iwK`
   and the extension `extend` of functions on `P` along `G = P K`.
-* `IwasawaPair G`: an `IwasawaDecomp` with `K` open.
-* `IwasawaPair.delta`: the modular character `δ_P` of `P` (Mathlib's `modularCharacter`,
+* `IwasawaDecomp.delta`: the modular character `δ_P` of `P` (Mathlib's `modularCharacter`,
   `μ(E p⁻¹) = δ_P(p) μ(E)`, which is `|det Ad(p)|_{𝔲}|` for `P = M U`, as in Waldspurger 2003
-  §I.1); `IwasawaPair.rho g = δ_P(p(g))` (independent of the choice of `p(g)`).
-* `IwasawaPair.xi`: `Ξ(g) = ∫_K δ_P(p(kg))^{1/2} dk` (normalized Haar measure on `K`).
+  §I.1); `IwasawaDecomp.rho g = δ_P(p(g))` (independent of the choice of `p(g)`).
+* `IwasawaDecomp.xi`: `Ξ(g) = ∫_K δ_P(p(kg))^{1/2} dk` (normalized Haar measure on `K`).
+* `IwasawaPair G`: an `IwasawaDecomp` with `K` open (the `p`-adic case).
 
 ## Main results
 
 * Modular characters: locally constant when there is a compact open subgroup, bounded below on
   compact sets (`isLocallyConstant_modularCharacter`, `exists_lowerBound_modularCharacter`).
-* `IwasawaPair.rho_mul`: the cocycle relation `δ(p(xy)) = δ(p(x)) δ(p(k(x) y))`.
-* `IwasawaPair.xi_mul_left_mem_K`, `xi_mul_right_mem_K`: `Ξ` is bi-`K`-invariant
-  (Waldspurger 2003, Lemme II.1.1, first assertion); `IwasawaPair.xi_pos`: `Ξ > 0`.
-* **Doubling principle** `IwasawaPair.integral_xi_mul_mul`: `∫_K Ξ(g₁ k g₂) dk = Ξ(g₁) Ξ(g₂)`
-  (Waldspurger 2003, Lemme II.1.3; BP Prop 1.5.1(vi)).  Proved for every Iwasawa pair, not only
-  for a special maximal compact `K`: the printed proof uses only that the `K`-fixed vectors of
-  `i_{P}^G 1` form a line, i.e. `G = P K`; the proof here is a direct computation with the
-  cocycle relation and the left invariance of `dk`.
-* **Independence of `K`** `IwasawaPair.exists_xi_equiv`: for two Iwasawa pairs `(P, K)`, `(P, K')`
-  with the same `P`, `c Ξ_{K'} ≤ Ξ_K ≤ C Ξ_{K'}` for constants `c, C > 0`, for any compact open
+* `IwasawaDecomp.continuous_extend`: the extension along `G = P K` of a continuous function is
+  continuous (`K` is compact); hence `ρ` (`continuous_rho`) and `Ξ` (`continuous_xi`) are.
+* `IwasawaDecomp.rho_mul`: the cocycle relation `δ(p(xy)) = δ(p(x)) δ(p(k(x) y))`.
+* `IwasawaDecomp.xi_mul_left_mem_K`, `xi_mul_right_mem_K`: `Ξ` is bi-`K`-invariant
+  (Waldspurger 2003, Lemme II.1.1, first assertion); `IwasawaDecomp.xi_pos`: `Ξ > 0`.
+* **Doubling principle** `IwasawaDecomp.integral_xi_mul_mul`: `∫_K Ξ(g₁ k g₂) dk = Ξ(g₁) Ξ(g₂)`
+  (Waldspurger 2003, Lemme II.1.3; BP Prop 1.5.1(vi)).  Proved for every Iwasawa decomposition,
+  not only for a special maximal compact `K`: the printed proof uses only that the `K`-fixed
+  vectors of `i_{P}^G 1` form a line, i.e. `G = P K`; the proof here is a direct computation with
+  the cocycle relation and the left invariance of `dk`.
+* **Independence of `K`** `IwasawaDecomp.exists_xi_equiv`: for two decompositions `G = P K = P K'`
+  with the same `P`, `c Ξ_{K'} ≤ Ξ_K ≤ C Ξ_{K'}` for constants `c, C > 0`, for any compact
   `K`, `K'` (BP §1.5, p. 24, remarks without proof that other choices, with `K` special maximal
   compact, give equivalent functions).
   Ingredients: `ρ_K ≤ C ρ_{K'}` (`rho_le_mul_rho`: the ratio is left `P`-invariant, hence
   determined by its values on the compact `K`), and the proportionality of the `K`- and
   `K'`-integrals on `δ_P`-equivariant functions (`exists_integral_K_eq_mul`).
-* `IwasawaPair.integral_K_mul_right`: for continuous `φ` with `φ(p x) = δ_P(p) φ(x)` and `G`
-  unimodular, `∫_K φ(k g) dk = ∫_K φ(k) dk`, and its corollary `IwasawaPair.xi_le_one`
+* `IwasawaDecomp.integral_cutoff_mul`: integration along `P` of a
+  `δ_P`-equivariant function cut off by a continuous, compactly supported, right `K`-invariant
+  function (the indicator of `K` when `K` is open, `IwasawaPair.integral_indicator_K_mul`).
+* `IwasawaDecomp.integral_K_mul_right`: for continuous `φ` with `φ(p x) = δ_P(p) φ(x)` and `G`
+  unimodular, `∫_K φ(k g) dk = ∫_K φ(k) dk`, and its corollary `IwasawaDecomp.xi_le_one`
   (`Ξ(g) ≤ 1`).
-* `IwasawaPair.xi_inv`: `Ξ(g⁻¹) = Ξ(g)` on a unimodular group (Waldspurger 2003, Lemme II.1.4,
+* `IwasawaDecomp.xi_inv`: `Ξ(g⁻¹) = Ξ(g)` on a unimodular group (Waldspurger 2003, Lemme II.1.4,
   p. 252).
-* `IwasawaPair.exists_xi_mul_le`, `IwasawaPair.exists_xi_mul_mul_le`: comparability of `Ξ` under
+* `IwasawaDecomp.exists_xi_mul_le`, `IwasawaDecomp.exists_xi_mul_mul_le`: comparability of `Ξ` under
   bounded translates (sharper form of Waldspurger 2003, Lemme II.1.2, p. 251: no factor
   `(1 + σ(g))^d`, constant uniform on compact sets).
 
@@ -125,13 +131,13 @@ theorem exists_lowerBound_modularCharacter (S : Set G₀) (hS : IsCompact S) :
 end ModularCharacter
 
 
-/-! ## 1. Iwasawa pairs and `Ξ` -/
+/-! ## 1. Iwasawa decompositions and `Ξ` -/
 
 /-- An **Iwasawa decomposition** `G = P K` in a topological group `G`: a closed subgroup `P` and a
 compact subgroup `K` with `G = P K` (Waldspurger 2003 §I.1: `G = P K` for every semi-standard
 parabolic `P`, with `K` special maximal compact).  No openness of `K` is assumed, so the notion
-does not exclude the archimedean case (`K` maximal compact, not open); the refinement with `K`
-open is `IwasawaPair`. -/
+covers the archimedean case (`K` maximal compact, not open; BP §1.5, p. 24) as well as the
+`p`-adic one; the refinement with `K` open is `IwasawaPair`. -/
 structure IwasawaDecomp (G : Type*) [Group G] [TopologicalSpace G] where
   /-- the parabolic subgroup -/
   P : Subgroup G
@@ -235,7 +241,7 @@ theorem continuous_extend [IsTopologicalGroup G] {E : Type*} [TopologicalSpace E
     · rintro ⟨_, ⟨p, hp, rfl⟩, k, hk, rfl⟩
       rwa [Set.mem_preimage, I.extend_mul hh p hk]
   rw [e]
-  exact (I.isClosed_P.isClosedMap_subtype_val _ (hs.preimage hc)).mul_right_of_isCompact
+  exact (I.isClosed_P.isClosedMap_subtypeVal _ (hs.preimage hc)).mul_right_of_isCompact
     I.isCompact_K
 
 variable [IsTopologicalGroup G] [LocallyCompactSpace G]
@@ -415,8 +421,8 @@ theorem xi_mul_left_mem_K {k : G} (hk : k ∈ I.K) (g : G) : I.xi (k * g) = I.xi
 /-- **The doubling principle** (Waldspurger 2003, Lemme II.1.3, p. 252; BP Prop 1.5.1(vi)):
 `∫_K Ξ(g₁ k g₂) dk = Ξ(g₁) Ξ(g₂)`, `dk` the probability Haar measure on `K`.
 
-Proved for every Iwasawa pair: by Fubini (the integrand is continuous on the compact `K × K`), the
-left side is `∫_K ∫_K δ(p(k' g₁ k g₂))^{1/2} dk dk'`, and the inner integral is
+Proved for every Iwasawa decomposition: by Fubini (the integrand is continuous on the compact
+`K × K`), the left side is `∫_K ∫_K δ(p(k' g₁ k g₂))^{1/2} dk dk'`, and the inner integral is
 `δ(p(k' g₁))^{1/2} Ξ(g₂)` by the cocycle relation and left invariance of `dk`
 (`integral_sqrt_rho_mul_mul`). -/
 theorem integral_xi_mul_mul (g₁ g₂ : G) :
@@ -463,32 +469,92 @@ theorem integral_cutoff_mul {χ φ : G → ℂ} (hχ : Continuous χ) (hχs : Ha
     (hφP : ∀ (p : ↥I.P) (x : G), φ ((p : G) * x) = (I.delta p : ℂ) * φ x) (x : G) :
     ∫ p : ↥I.P, χ ((p : G) * x) * φ ((p : G) * x) ∂Measure.haar =
       (∫ p : ↥I.P, χ p * (I.delta p : ℂ) ∂Measure.haar) * φ x := by
-  sorry
+  obtain ⟨q, hq, k₀, hk₀, rfl⟩ := I.mul_eq x
+  set e : ↥I.P → ℂ := fun p => χ p * (I.delta p : ℂ) with he
+  have h1 : ∀ p : ↥I.P, χ ((p : G) * (q * k₀)) * φ ((p : G) * (q * k₀)) =
+      e (p * ⟨q, hq⟩) * φ k₀ := fun p => by
+    have h := hφP (p * ⟨q, hq⟩) k₀
+    rw [Subgroup.coe_mul] at h
+    rw [← mul_assoc, hχK _ k₀ hk₀, h, ← mul_assoc]
+    rfl
+  have hec : Continuous e := (hχ.comp continuous_subtypeVal).mul
+    (Complex.continuous_ofReal.comp I.continuous_delta)
+  have hes : HasCompactSupport e :=
+    (hχs.comp_isClosedEmbedding I.isClosed_P.isClosedEmbedding_subtypeVal).mul_right
+  simp_rw [h1]
+  rw [integral_mul_const, TauCeti.integral_mul_right_eq_modularCharacter_smul hec hes ⟨q, hq⟩,
+    hφP ⟨q, hq⟩ k₀, Complex.real_smul]
+  simp only [delta]
+  ring
 
 /-- A **cutoff along `P`**: a continuous function `χ` with compact support on `G` such that
 `∫_P χ(p x) φ(p x) dp = φ(x)` for every `φ` with `φ(p x) = δ_P(p) φ(x)`.  It is a multiple of the
 pullback of a function on `G ⧸ K`, to which `integral_cutoff_mul` applies.  For `K` open,
 `μ_P(P ∩ K)⁻¹ 1_K` is such a function (`IwasawaPair.integral_indicator_K_mul`). -/
-theorem exists_cutoff : ∃ χ : G → ℂ, Continuous χ ∧ HasCompactSupport χ ∧
+private theorem exists_cutoff : ∃ χ : G → ℂ, Continuous χ ∧ HasCompactSupport χ ∧
     ∀ φ : G → ℂ, (∀ (p : ↥I.P) (x : G), φ ((p : G) * x) = (I.delta p : ℂ) * φ x) →
       ∀ x : G, ∫ p : ↥I.P, χ ((p : G) * x) * φ ((p : G) * x) ∂Measure.haar = φ x := by
-  sorry
+  -- `χ₀` is the pullback of a nonnegative bump function on `G ⧸ K`
+  obtain ⟨f, hfs, hf0, hf1⟩ := exists_continuous_nonneg_pos ((1 : G) : G ⧸ I.K)
+  set χ₀ : G → ℝ := fun x => f (x : G ⧸ I.K) with hχ₀
+  have hc : Continuous χ₀ := f.continuous.comp continuous_quotient_mk'
+  have hs : HasCompactSupport χ₀ := by
+    have hp := QuotientGroup.isProperMap_mk_of_isCompact I.isCompact_K
+    exact HasCompactSupport.intro' (hp.isCompact_preimage hfs)
+      ((isClosed_tsupport f).preimage hp.continuous) fun x hx =>
+        image_eq_zero_of_notMem_tsupport (f := f) hx
+  have hK : ∀ x, ∀ k ∈ I.K, χ₀ (x * k) = χ₀ x := fun x k hk =>
+    congrArg f (QuotientGroup.mk_mul_of_mem x hk)
+  -- its integral against `δ_P` over `P` is positive
+  set c : ℝ := ∫ p : ↥I.P, χ₀ p * I.delta p ∂Measure.haar with hcdef
+  have hcpos : 0 < c := by
+    refine ((hc.comp continuous_subtypeVal).mul I.continuous_delta
+      ).integral_pos_of_hasCompactSupport_nonneg_ne_zero
+      (hs.comp_isClosedEmbedding I.isClosed_P.isClosedEmbedding_subtypeVal).mul_right
+      (fun p => mul_nonneg (hf0 _) (I.delta_pos p).le) (x := 1) ?_
+    exact mul_ne_zero hf1 (I.delta_pos 1).ne'
+  refine ⟨fun x => (c : ℂ)⁻¹ * (χ₀ x : ℂ),
+    continuous_const.mul (Complex.continuous_ofReal.comp hc),
+    (hs.comp_left (g := ((↑) : ℝ → ℂ)) Complex.ofReal_zero).mul_left, fun φ hφP x => ?_⟩
+  simp_rw [mul_assoc]
+  rw [integral_const_mul, I.integral_cutoff_mul (χ := fun x => (χ₀ x : ℂ))
+    (Complex.continuous_ofReal.comp hc) (hs.comp_left Complex.ofReal_zero)
+    (fun x k hk => congrArg _ (hK x k hk)) hφP x]
+  simp_rw [← Complex.ofReal_mul]
+  rw [integral_complex_ofReal, ← hcdef, inv_mul_cancel_left₀ (Complex.ofReal_ne_zero.2 hcpos.ne')]
 
 /-- **`G = P K` invariance** (`G` unimodular): for continuous `φ` with `φ(p x) = δ_P(p) φ(x)`,
-`∫_K φ(k g) dk = ∫_K φ(k) dk`.  Proof: `β = 1_K φ` is continuous with compact support and
-`∫_P β(p x) dp = μ_P(P ∩ K) φ(x)` (`integral_indicator_K_mul`); the integration formula for
-`G = P K` (`integral_eq_mul_integral_compact_integral`) and the right invariance of `dx` give
-`μ_P(P ∩ K) ∫_K φ(k g) dk = c⁻¹ ∫_G β(x g) dx = c⁻¹ ∫_G β(x) dx = μ_P(P ∩ K) ∫_K φ(k) dk`. -/
+`∫_K φ(k g) dk = ∫_K φ(k) dk`.  Proof: let `χ` be a cutoff along `P` (`exists_cutoff`) and
+`β = χ φ`, so that `∫_P β(p x) dp = φ(x)`; the integration formula for `G = P K`
+(`integral_eq_mul_integral_compact_integral`) and the right invariance of `dx` give
+`c ∫_K φ(k g) dk = ∫_G β(x g) dx = ∫_G β(x) dx = c ∫_K φ(k) dk`. -/
 theorem integral_K_mul_right [T2Space G] [SecondCountableTopology G]
     [(Measure.haar : Measure G).IsMulRightInvariant] {φ : G → ℂ} (hφ : Continuous φ)
     (hφP : ∀ (p : ↥I.P) (x : G), φ ((p : G) * x) = (I.delta p : ℂ) * φ x) (g : G) :
     ∫ k : ↥I.K, φ ((k : G) * g) ∂(Measure.haar : Measure ↥I.K) =
       ∫ k : ↥I.K, φ k ∂(Measure.haar : Measure ↥I.K) := by
-  sorry
+  obtain ⟨χ, hχ, hχs, hfib⟩ := I.exists_cutoff
+  obtain ⟨c, hc, hformula⟩ := integral_eq_mul_integral_compact_integral I.P I.K I.isClosed_P
+    I.mul_eq
+  set β : G → ℂ := fun x => χ x * φ x
+  have hβc : Continuous β := hχ.mul hφ
+  have hβs : HasCompactSupport β := hχs.mul_right
+  have h1 := hformula (fun x => β (x * g)) (hβc.comp (continuous_mul_const g))
+    (hβs.comp_homeomorph (Homeomorph.mulRight g))
+  have h2 := hformula _ hβc hβs
+  have e1 : ∀ k : ↥I.K, ∫ p : ↥I.P, β ((p : G) * (k : G) * g)
+      ∂(Measure.haar : Measure ↥I.P) = φ ((k : G) * g) := fun k => by
+    simp only [mul_assoc]
+    exact hfib φ hφP _
+  have e2 : ∀ k : ↥I.K, ∫ p : ↥I.P, β ((p : G) * (k : G))
+      ∂(Measure.haar : Measure ↥I.P) = φ k := fun k => hfib φ hφP _
+  simp only [integral_mul_right_eq_self β g, e1] at h1
+  simp only [e2] at h2
+  exact mul_left_cancel₀ (Complex.ofReal_ne_zero.2 hc.ne') (h1.symm.trans h2)
 
-/-- **`Ξ(g) ≤ 1`** for any Iwasawa pair on a unimodular T2 second-countable group:
+/-- **`Ξ(g) ≤ 1`** for any Iwasawa decomposition of a unimodular T2 second-countable group:
 `2 √(ρ(kg)) ≤ ρ(kg) + 1`, and `∫_K ρ(kg) dk = ∫_K ρ(k) dk = μ_K(K)` by
-`IwasawaPair.integral_K_mul_right` (which uses `integral_eq_mul_integral_compact_integral`). -/
+`IwasawaDecomp.integral_K_mul_right` (which uses `integral_eq_mul_integral_compact_integral`). -/
 theorem xi_le_one [T2Space G] [SecondCountableTopology G]
     [(Measure.haar : Measure G).IsMulRightInvariant] (g : G) :
     I.xi g ≤ 1 := by
@@ -610,22 +676,38 @@ theorem exists_xi_mul_mul_le [T2Space G] [SecondCountableTopology G]
     _ = (C₂ * C₁) * I.xi g := by ring
 
 /-- **The `K`- and `K'`-integrals are proportional on `δ_P`-equivariant functions.** For two
-Iwasawa pairs `(P, K)`, `(P, K')` with the same `P` there is `c > 0` with
+decompositions `G = P K = P K'` with the same `P` there is `c > 0` with
 `∫_K φ(k) dk = c ∫_{K'} φ(k') dk'` for every continuous `φ` with `φ(p x) = δ_P(p) φ(x)`
-(both are multiples of the integral over `P\G`).  Proof: with `β = 1_{K'} φ`, the integration
-formula for `G = P K` and for `G = P K'` and the fibre integral `∫_P β(p x) dp = μ_P(P ∩ K') φ(x)`
-(`integral_indicator_K_mul` for `(P, K')`) give
-`c_K μ_P(P ∩ K') ∫_K φ = ∫_G β = c_{K'} μ_P(P ∩ K') ∫_{K'} φ`. -/
+(both are multiples of the integral over `P\G`).  Proof: with `χ` a cutoff along `P`
+(`exists_cutoff`), so that `∫_P (χ φ)(p x) dp = φ(x)`, the integration formula for `G = P K` and
+for `G = P K'` gives `c_K ∫_K φ = ∫_G χ φ = c_{K'} ∫_{K'} φ`. -/
 theorem exists_integral_K_eq_mul [T2Space G] [SecondCountableTopology G] (J : IwasawaDecomp G)
     (hP : I.P = J.P) :
     ∃ c : ℝ, 0 < c ∧ ∀ φ : G → ℂ, Continuous φ →
       (∀ (p : ↥I.P) (x : G), φ ((p : G) * x) = (I.delta p : ℂ) * φ x) →
       ∫ k : ↥I.K, φ k ∂(Measure.haar : Measure ↥I.K) =
         c * ∫ k : ↥J.K, φ k ∂(Measure.haar : Measure ↥J.K) := by
-  sorry
+  obtain ⟨P, K, hPc, hKc, hmul⟩ := I
+  obtain ⟨P', K', hPc', hKc', hmul'⟩ := J
+  obtain rfl : P = P' := hP
+  have : LocallyCompactSpace ↥P := hPc.locallyCompactSpace
+  have : CompactSpace ↥K := isCompact_iff_compactSpace.mp hKc
+  have : CompactSpace ↥K' := isCompact_iff_compactSpace.mp hKc'
+  obtain ⟨cI, hcI, hI⟩ := integral_eq_mul_integral_compact_integral (G := G) P K hPc hmul
+  obtain ⟨cJ, hcJ, hJ⟩ := integral_eq_mul_integral_compact_integral (G := G) P K' hPc hmul'
+  obtain ⟨χ, hχ, hχs, hfib⟩ := exists_cutoff ⟨P, K, hPc, hKc, hmul⟩
+  refine ⟨cJ / cI, div_pos hcJ hcI, fun φ hφ hφP => ?_⟩
+  have h1 := hI _ (hχ.mul hφ) hχs.mul_right
+  have h2 := hJ _ (hχ.mul hφ) hχs.mul_right
+  have hfib' := hfib φ hφP
+  dsimp only at hfib'
+  simp only [Pi.mul_apply, hfib'] at h1 h2
+  have hcI' : (cI : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hcI.ne'
+  rw [Complex.ofReal_div, div_mul_eq_mul_div, eq_div_iff hcI', mul_comm]
+  exact h1.symm.trans h2
 
 omit [MeasurableSpace G] [BorelSpace G] in
-/-- **`ρ_K ≤ C ρ_{K'}`** for two Iwasawa pairs with the same `P`: write `g = p k` with `k ∈ K`;
+/-- **`ρ_K ≤ C ρ_{K'}`** for two decompositions with the same `P`: write `g = p k` with `k ∈ K`;
 then `ρ_K(g) = δ_P(p)` and `ρ_{K'}(g) = δ_P(p) ρ_{K'}(k)`, and the continuous positive function
 `ρ_{K'}` is bounded below on the compact `K`. -/
 theorem rho_le_mul_rho (J : IwasawaDecomp G) (hP : I.P = J.P) :
@@ -649,7 +731,7 @@ theorem rho_le_mul_rho (J : IwasawaDecomp G) (hP : I.P = J.P) :
   rw [inv_mul_eq_div, one_le_div hm]
   exact hk
 
-/-- **`Ξ_K ≤ C Ξ_{K'}`** for two Iwasawa pairs `(P, K)`, `(P, K')` with the same `P`.  Proof:
+/-- **`Ξ_K ≤ C Ξ_{K'}`** for two decompositions `G = P K = P K'` with the same `P`.  Proof:
 `ψ_K(x) = ρ_K(x g)^{1/2} ρ_K(x)^{1/2}` is `δ_P`-equivariant and `Ξ_K(g)` is its normalized
 `K`-integral (`ρ_K = 1` on `K`); by `exists_integral_K_eq_mul` this is a constant times its
 `K'`-integral, and `ψ_K ≤ C ψ_{K'}` pointwise (`rho_le_mul_rho`). -/
@@ -719,8 +801,8 @@ theorem exists_xi_le_mul_xi [T2Space G] [SecondCountableTopology G] (J : Iwasawa
         exact hmono.trans_eq hJint
     _ = μI⁻¹ * c * C * μJ * J.xi g := by ring
 
-/-- **Independence of `K`** (BP §1.5, p. 24, remark for special `K`; here any compact open `K`):
-for two Iwasawa pairs `(P, K)`, `(P, K')` with the same `P`, `Ξ_K` and `Ξ_{K'}` are
+/-- **Independence of `K`** (BP §1.5, p. 24, remark for special `K`; here any compact `K`):
+for two decompositions `G = P K = P K'` with the same `P`, `Ξ_K` and `Ξ_{K'}` are
 equivalent: `c Ξ_{K'} ≤ Ξ_K ≤ C Ξ_{K'}`. -/
 theorem exists_xi_equiv [T2Space G] [SecondCountableTopology G] (J : IwasawaDecomp G)
     (hP : I.P = J.P) :
@@ -783,8 +865,8 @@ theorem integral_indicator_K_mul {φ : G → ℂ}
       (I.KP : Set ↥I.P).indicator fun _ => (1 : ℂ) := by
     ext p
     by_cases hp : (p : G) ∈ I.K
-    · simp [hχdef, Set.indicator_apply, Subgroup.mem_subgroupOf, hp, I.delta_eq_one_of_mem p hp]
-    · simp [hχdef, Set.indicator_apply, Subgroup.mem_subgroupOf, hp]
+    · simp [hχdef, Subgroup.mem_subgroupOf, hp, I.delta_eq_one_of_mem p hp]
+    · simp [hχdef, Subgroup.mem_subgroupOf, hp]
   simp_rw [h1]
   rw [I.integral_cutoff_mul hχ hχs hχK hφP x, h2,
     integral_indicator_const _ I.isOpen_KP.measurableSet, Complex.real_smul, mul_one]
