@@ -62,7 +62,6 @@ theorem finrank_restrictFix_V : finrank F (d.restrictFix x hnd).V =
   rw [prod_top_eq_fixedSub_incl, ← (d.QVfixIso x).toLinearEquiv.finrank_eq, Module.finrank_prod,
     Module.finrank_prod, Module.finrank_fin_fun]
 
-set_option maxHeartbeats 400000 in
 /-- **Luo's orbit `O_x` exists at quasi-split points** (Luo §7.1, applied to `(G'_x, H'_x)`):
 for semisimple `x` with abelian moved part and `W'_x`, `V'_x` quasi-split, some regular nilpotent
 orbit of `𝔤_x` contains an element satisfying `OrbitSpec d x`.  Generalizes

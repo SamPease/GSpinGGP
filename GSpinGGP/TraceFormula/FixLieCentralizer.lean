@@ -568,7 +568,7 @@ theorem map_mem_lieCentralizer_fixEmbed_mul (h' : ↥(d.restrictFix x hx).G) {u 
   rw [hcoe]
   exact (hh.mul_left hu).eq
 
-set_option maxHeartbeats 400000 in
+set_option maxHeartbeats 300000 in
 -- the defeq checks between the instances on `d.ambient` and its product form are slow
 /-- **`[𝔤_g, 𝔤_g] ⊆ Φ(𝔤'_{h'})`** at `g = fixEmbed(h') · diag u`, under the hypotheses of
 `isRegularSS_fixEmbed_mul`: writing `X = Φ(Y) + C`, `X' = Φ(Y') + C'`

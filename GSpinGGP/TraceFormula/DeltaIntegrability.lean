@@ -72,8 +72,6 @@ theorem adV_mapsTo_movedSub_inf_ker {x t₀ : ↥(GSpin d.QW)} (ht₀ : t₀ ∈
   exact ⟨d.mapsTo_movedSub_of_commute (commute_specP_adV d.QW hXg (X.2.2.1 x hxT)) v hv1,
     mapsTo_ker_sub_one_of_commute (commute_specP_adV d.QW hXg (X.2.2.1 t₀ ht₀)) v hv2⟩
 
--- the elaboration of the many restricted endomorphisms of `K` is slow
-set_option maxHeartbeats 800000 in
 /-- **The odd-power structure of `𝔱⁰` on `K = W''_x ∩ ker(P(t₀) − 1)`** (the input of
 `locallyIntegrable_absF_det_rpow_of_odd_pow` in `locallyIntegrable_absF_det_adV_rpow`): for
 `x ∈ Γ(G,H)` and `t₀ ∈ T_x` there is a semisimple injective endomorphism `A` of `K` with
@@ -233,7 +231,6 @@ theorem locallyIntegrable_absF_det_adV_rpow {x t₀ : ↥(GSpin d.QW)} (hx : d.I
   have := (locallyIntegrable_map_homeomorph e.toHomeomorph).mp key
   simpa [Function.comp_def, ρ] using this
 
-set_option maxHeartbeats 800000 in
 /-- **The determinant estimate at `t₀ ∈ T_x`, in the `exp` chart**: for `x ∈ Γ(G,H)`, `t₀ ∈ T_x`
 and `X ∈ 𝔱⁰(F)` near `0`, if `h ∈ T_x` has `h = e^X` and `t₀ h ∈ T_♮`, then `Δ(t₀ h)` is bounded
 above by a constant and is comparable to `|det(ad X|_K)|_F`, `K = W''_x ∩ ker(P(t₀) − 1)`.

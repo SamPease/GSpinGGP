@@ -505,7 +505,7 @@ def coneBase (y1 : SOGrp d.QW) (t : List Fˣ) : d.base.GbarGrp :=
   (y1, ⟨(multiTorus hb hf 0 t)⁻¹, d.inv_multiTorus_mem_SOGrp hb hf 0 t⟩)
 
 -- The products in `SO(W) × SO(V)` make instance search slow here.
-set_option maxHeartbeats 800000 in
+set_option maxHeartbeats 400000 in
 include hb in
 /-- **Thesis Prop. 8.1.1(iii), first inequality (BP (6.4.1)), for `G`, at the level of
 `SO(W) × SO(V)`**, on the cone `A₀⁺ A`: for `h ∈ H` and `y = (y_W, y_V)` with
@@ -1170,8 +1170,6 @@ theorem exists_levi_SO {p : GSpin d.QV} (hp : p ∈ flagStab d.flag) :
   rw [hp', map_mul, map_mul (specP d.QV) y⁻¹, specP_scalarGSpin_eq_one, mul_one,
     map_inv (specP d.QV) m, hmτ, mul_inv_rev, ← map_inv d.extV0, torusZ_inv, torusZ_mul_extV0]
 
-set_option maxHeartbeats 400000 in
--- The products in `SO(W) × SO(V)` make elaboration slow here.
 include hb in
 /-- **Thesis Lemma 8.3.2(ii) at the level of `SO(W) × SO(V)`** (BP Lemma 6.6.2(ii)), for the
 explicit good pair of `weakCartan_G0_SO`: `Ḡ = P̄(H) · A₀⁺A(F) · K̄` with `K̄` bounded for

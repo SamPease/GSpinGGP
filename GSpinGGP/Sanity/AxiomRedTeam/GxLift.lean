@@ -593,8 +593,6 @@ presentation `(L, K_x)` of `toyD_exists_isMx_isSpecialVia`, (ii) at `g = 1` and 
 (`¬ IsStronglyCuspidal d f̃` for the lift `f̃` the axiom provides) lets `simp_all` prove `False`
 (checked outside the library). -/
 
-set_option maxHeartbeats 400000 in
--- elaborating the instantiated axiom.
 /-- **Automation probe on `bp_prop_5_7_1_diag`**. -/
 theorem automation_probe {F : Type} [NontriviallyNormedField F] [PAdicField F] : True := by
   obtain ⟨U, hUo, hUc⟩ := toyD_exists_compactOpen (F := F)
@@ -616,9 +614,9 @@ theorem automation_probe {F : Type} [NontriviallyNormedField F] [PAdicField F] :
   fail_if_success (exfalso; simp_all; done)
   trivial
 
-set_option maxHeartbeats 1000000 in
+set_option maxHeartbeats 400000 in
 -- `simp_all` works through the integral hypotheses of the instantiated axioms.
-set_option synthInstance.maxHeartbeats 200000 in
+set_option synthInstance.maxHeartbeats 40000 in
 /-- **Automation probe on `bp_prop_5_7_1_diag` with the axioms of `Literature/TxHarmonic.lean`**,
 all applied at `x = 1` on the toy datum (the latter at `f = f' = 0`, `ω₀ = univ`). -/
 theorem automation_probe_with_siblings {F : Type} [NontriviallyNormedField F] [PAdicField F] :
@@ -723,9 +721,9 @@ theorem toyD_isReadPoint_one {F : Type} [NontriviallyNormedField F] [PAdicField 
   rw [LieSubalgebra.coe_bracket, Ring.lie_def, hcomm, sub_self]
   rfl
 
-set_option maxHeartbeats 1000000 in
+set_option maxHeartbeats 325000 in
 -- `simp_all` works through the integral hypotheses of the instantiated axioms and link theorem.
-set_option synthInstance.maxHeartbeats 200000 in
+set_option synthInstance.maxHeartbeats 40000 in
 /-- **Automation probe putting `bp_prop_5_7_1_diag` at `μ = gxFactorMeasure`,
 `thetaGxBP_eq_gxThetaRead`, and the three axioms of `Literature/TxHarmonic.lean` in one context**
 on the toy datum at `x = y = 1`, `φ = 0`. -/
