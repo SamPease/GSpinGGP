@@ -13,7 +13,7 @@ log-norm of a `K_s`-integral embedding (`exists_iwasawaPair_xi_sq_integrable`). 
 transfers it to `Ξ^G = IW.xiHC` for any Iwasawa datum `IW` (any compact open `K`) and to the
 log-norm `σ_G = logNormG` of the project:
 
-* `Ξ_K ≤ C Ξ_{K_s}` for the same minimal parabolic `P₀` (`IwasawaPair.exists_xi_le_mul_xi`);
+* `Ξ_K ≤ C Ξ_{K_s}` for the same minimal parabolic `P₀` (`IwasawaDecomp.exists_xi_le_mul_xi`);
 * `1 + log entryMaxNorm b ≤ C' σ_G` (`logNorm_equiv_entryMaxNorm`);
 * domination (`Integrable.mono'`), with `Ξ` and `σ_G` continuous.
 

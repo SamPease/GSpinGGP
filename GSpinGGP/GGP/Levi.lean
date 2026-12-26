@@ -1644,10 +1644,10 @@ invariant under right translation.  This is where the normalization by `δ_P^{1/
 `δ_P` the modular character in the convention `μ(E p⁻¹) = δ_P(p) μ(E)`, so that
 `δ_P(p) = |det Ad(p)|_{𝔲}|`) and `G = PK` enter.
 
-Convention check (as for `IwasawaPair.delta`): for `P = F^× ⋉ F`, `(a, x)(b, y) = (ab, x + ay)`,
+Convention check (as for `IwasawaDecomp.delta`): for `P = F^× ⋉ F`, `(a, x)(b, y) = (ab, x + ay)`,
 the left Haar measure is `|a|⁻¹ d^×a dx` and `μ(E p⁻¹) = |b| μ(E)` for `p = (b, y)`, i.e.
 `δ_P(b, y) = |b| = |det Ad(p)|_𝔲|`, the normalization for which `δ_P^{1/2}` makes the induction
-unitary.  Status: proved from `IwasawaPair.integral_K_mul_right` (the integration
+unitary.  Status: proved from `IwasawaDecomp.integral_K_mul_right` (the integration
 formula for `G = P K`, literature axiom `integral_eq_mul_integral_compact_integral`, and the
 unimodularity of `G(F)`,
 `GGPData.isMulRightInvariant_haar_G`); the convention for `δ_P` is the one for which the proof
