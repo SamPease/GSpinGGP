@@ -1,0 +1,52 @@
+name: Kernel re-check
+
+# The main theorem `local_ggp` checked again by Lean's kernel, independently of the build: see
+# scripts/kernel-recheck.sh. In a workflow of its own because it takes long and has nothing to say
+# about pull requests that scripts/check-assumptions.sh does not say sooner.
+on:
+  push:
+    branches: [main, task/kernel-recheck]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A run in progress is finished; of the runs waiting behind it only the latest is kept.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  recheck:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          use-github-cache: false
+      - name: Fetch build caches
+        run: PATH="$HOME/.elan/bin:$PATH" bash scripts/get-cache.sh
+      # Start from the latest compiled project saved by the CI run on `main`; Lake recompiles what has
+      # changed since. The compiled files need not be trusted: every declaration in them that the
+      # theorem depends on is checked again below.
+      - name: Restore the compiled project
+        uses: actions/cache/restore@v4
+        with:
+          path: .lake/build
+          key: project-build-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-${{ github.sha }}
+          restore-keys: |
+            project-build-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-
+      # The comparator runs the build and the export in a `bwrap` sandbox, which needs unprivileged
+      # user namespaces; Ubuntu's AppArmor settings forbid them by default.
+      - name: Install the sandbox
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Re-check local_ggp
+        run: |
+          export PATH="$HOME/.elan/bin:$PATH"
+          free -h; df -h /tmp .
+          /usr/bin/time -v bash scripts/kernel-recheck.sh

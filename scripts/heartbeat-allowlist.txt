@@ -1,0 +1,23 @@
+# Overrides of `maxHeartbeats` or `synthInstance.maxHeartbeats` above 400000 (or 0, no limit), read by
+# scripts/check-heartbeats.py. Add a line only when a proof cannot reasonably be split or sped up.
+# file | declaration | option | value | reason
+GSpinGGP/Sanity/AxiomRedTeam/GxLift.lean | automation_probe_with_siblings | maxHeartbeats | 1000000 | probe: `simp_all` has to run to its end on the instantiated axioms
+GSpinGGP/Sanity/AxiomRedTeam/GxLift.lean | automation_probe_with_gxThetaRead_and_siblings | maxHeartbeats | 1000000 | probe: `simp_all` has to run to its end on the instantiated axioms
+GSpinGGP/Sanity/AxiomRedTeam/ScuspLift.lean | automation_probe_lift_ell | maxHeartbeats | 1000000 | probe: `simp_all` has to run to its end on the instantiated axioms
+GSpinGGP/Sanity/AxiomRedTeam/TxHarmonic.lean | automation_probe_kernel | maxHeartbeats | 1000000 | probe: `simp_all` has to run to its end on the instantiated axioms
+GSpinGGP/Sanity/AxiomRedTeam/TxUnimodular.lean | automation_probe_with_siblings | maxHeartbeats | 1000000 | probe: `simp_all` has to run to its end on the instantiated axioms
+GSpinGGP/TraceFormula/DeltaIntegrability.lean | exists_oddPow_adV_restrict | maxHeartbeats | 800000 | many restricted endomorphisms of `K`, slow to elaborate
+GSpinGGP/TraceFormula/DeltaIntegrability.lean | exists_eventually_deltaGGP_bounds | maxHeartbeats | 800000 | many restricted endomorphisms of `K`, slow to elaborate
+GSpinGGP/TraceFormula/LieTorusIntegrability.lean | tendsto_rpow_mul_setIntegral_absF_det_adV_rpow | maxHeartbeats | 800000 | restricted endomorphisms of `K` and the transport to `F^n`
+GSpinGGP/TraceFormula/LuoJLieExp.lean | isExpCompatH_map_toSOHCLE | maxHeartbeats | 500000 | one long proof: several neighbourhoods for `exp` and two measure maps
+GSpinGGP/TraceFormula/OrbitChoiceDescent.lean | image_orbitChoice_fixMap_mul | maxHeartbeats | 800000 | one long proof over two GGP data
+GSpinGGP/TraceFormula/ThetaF.lean | isAGCutoff_agCutoff | maxHeartbeats | 1000000 | one long proof of four clauses
+GSpinGGP/TraceFormula/ThetaF.lean | chiProj_isStronglyCuspidal | maxHeartbeats | 2000000 | one long proof: Fubini on a product of subgroups of `G(F)`
+GSpinGGP/TraceFormula/ThetaF.lean | chiTransfer_fibre | maxHeartbeats | 2000000 | one long proof: Fubini on a product of subgroups of `G(F)`
+GSpinGGP/TraceFormula/ThetaF.lean | isThetaF_of_cutoff | maxHeartbeats | 2000000 | one long proof of several clauses
+GSpinGGP/TraceFormula/ThetaF.lean | integral_char_mul_eq_sum | maxHeartbeats | 1000000 | integrals over a subgroup of `G(F)`, slow to elaborate
+GSpinGGP/TraceFormula/ThetaF.lean | integrable_AG_prod | maxHeartbeats | 2000000 | one long proof: integrability on a product of subgroups of `G(F)`
+GSpinGGP/TraceFormula/ThetaF.lean | orbitalInner_chiProj | maxHeartbeats | 2000000 | one long proof: Fubini on a product of subgroups of `G(F)`
+GSpinGGP/TraceFormula/ThetaF.lean | continuousOn_chiAvg | maxHeartbeats | 1000000 | one long proof: dominated convergence
+GSpinGGP/TraceFormula/ThetaF.lean | isThetaF_chiProj_avg | maxHeartbeats | 4000000 | one long proof of three clauses
+GSpinGGP/TraceFormula/WeakCartan.lean | logNormSO_add_le_of_cone | maxHeartbeats | 800000 | products in `SO(W) × SO(V)`, slow instance search

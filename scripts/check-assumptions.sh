@@ -17,6 +17,10 @@
 #    modules (scripts/PathSorries.lean): all must be in GSpinGGP.Literature.*, and as many as the
 #    textual search of step 1 found (so a Literature file that the library root does not import
 #    fails the check).
+# 4. The statement of `local_ggp` is the one restated in GSpinGGP/Challenge.lean (built here), which
+#    the kernel re-check (scripts/kernel-recheck.sh) compares the compiled theorem with.
+# 5. Overrides of Lean's heartbeat limits above 400000 are those of scripts/heartbeat-allowlist.txt
+#    (scripts/check-heartbeats.py).
 #
 # Usage: scripts/check-assumptions.sh [build.log]
 # With a build log (as in CI), the total `sorry` count is the number of `sorry` warnings in it, and
@@ -112,6 +116,16 @@ fi
 if [ "$pathsorries" -gt "$envsorries" ]; then
   echo "ERROR: $pathsorries sorry declarations on the path of local_ggp but only $envsorries in the compiled project"; fail=1
 fi
+
+# 4. The restated main theorem.
+"$LAKE" build GSpinGGP.Challenge > "$tmp/challenge.txt" 2>&1 || { cat "$tmp/challenge.txt"; exit 1; }
+if ! "$LAKE" env lean scripts/CompareStatement.lean > "$tmp/statement.txt" 2>&1 \
+    || ! grep -q 'STATEMENT_MATCHES' "$tmp/statement.txt"; then
+  echo "ERROR: GSpinGGP/Challenge.lean has to be updated:"; cat "$tmp/statement.txt"; fail=1
+fi
+
+# 5. Heartbeat limits.
+python3 scripts/check-heartbeats.py || fail=1
 
 rm -rf "$tmp"
 [ "$fail" -eq 0 ] && echo "Assumptions check passed: $used of $total literature axioms and $pathsorries sorry declarations used by local_ggp."
