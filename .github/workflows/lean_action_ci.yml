@@ -143,32 +143,32 @@ jobs:
       - name: Check assumptions and README counts
         run: LAKE=~/.elan/bin/lake bash scripts/check-assumptions.sh build.log
 
-      # Build the blueprint (web + PDF) on `main`, and on pull requests only when `blueprint/` changed.
-      # `checkdecls` still runs on every pull request against `blueprint/lean_decls`, which is checked
-      # against the regenerated list whenever the blueprint is built.
+      # Build the blueprint (web + PDF) on `main`, and elsewhere only when `blueprint/` or this workflow changed.
+      # `checkdecls` runs every time against `blueprint/lean_decls`, which is checked against the
+      # regenerated list whenever the blueprint is built.
       - name: Check whether the blueprint changed
         id: blueprint
         run: |
           if [ "$GITHUB_REF" = "refs/heads/main" ]; then
             echo "build=true" | tee -a "$GITHUB_OUTPUT"
           elif [ "$GITHUB_EVENT_NAME" = "pull_request" ] && git rev-parse --verify -q HEAD^2 >/dev/null; then
-            changed=$(git diff --name-only HEAD^1 HEAD -- blueprint/)
+            changed=$(git diff --name-only HEAD^1 HEAD -- blueprint/ .github/workflows/lean_action_ci.yml)
             if [ -n "$changed" ]; then
-              echo "blueprint/ changed:"
+              echo "The blueprint or this workflow changed:"
               echo "$changed"
               echo "build=true" | tee -a "$GITHUB_OUTPUT"
             else
-              echo "blueprint/ unchanged; skipping PDF and web build."
+              echo "Blueprint and workflow unchanged; skipping PDF and web build."
               echo "build=false" | tee -a "$GITHUB_OUTPUT"
             fi
           elif git fetch --no-tags --depth=1 origin main && git rev-parse --verify -q FETCH_HEAD >/dev/null; then
-            changed=$(git diff --name-only FETCH_HEAD HEAD -- blueprint/)
+            changed=$(git diff --name-only FETCH_HEAD HEAD -- blueprint/ .github/workflows/lean_action_ci.yml)
             if [ -n "$changed" ]; then
-              echo "blueprint/ differs from main:"
+              echo "The blueprint or this workflow differs from main:"
               echo "$changed"
               echo "build=true" | tee -a "$GITHUB_OUTPUT"
             else
-              echo "blueprint/ matches main; skipping PDF and web build."
+              echo "Blueprint and workflow match main; skipping PDF and web build."
               echo "build=false" | tee -a "$GITHUB_OUTPUT"
             fi
           else
@@ -194,10 +194,11 @@ jobs:
             source env/bin/activate
             pip install requests wheel
             LDFLAGS="-L/usr/lib/graphviz -Wl,-rpath,/usr/lib/graphviz" pip install pygraphviz
-            pip install leanblueprint
+            pip install leanblueprint==0.0.20
             leanblueprint pdf
             mkdir -p site
             cp blueprint/print/print.pdf site/blueprint.pdf
+            rm blueprint/lean_decls  # written again by the next command
             leanblueprint web
             cp -r blueprint/web site/blueprint
 
@@ -247,9 +248,6 @@ jobs:
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: build
-    concurrency:
-      group: github-pages
-      cancel-in-progress: false
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -263,7 +261,8 @@ jobs:
         id: latest
         run: |
           tip=$(git ls-remote "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" refs/heads/main | cut -f1)
-          echo "deploy=$([ -n "$tip" ] && [ "$tip" = "$GITHUB_SHA" ] && echo true || echo false)" | tee -a "$GITHUB_OUTPUT"
+          [ -n "$tip" ] || { echo "Could not read the tip of main; run this job again."; exit 1; }
+          echo "deploy=$([ "$tip" = "$GITHUB_SHA" ] && echo true || echo false)" | tee -a "$GITHUB_OUTPUT"
       - name: Deploy to GitHub Pages
         if: steps.latest.outputs.deploy == 'true'
         id: deployment
