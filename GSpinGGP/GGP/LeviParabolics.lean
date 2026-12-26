@@ -1249,3 +1249,5 @@ theorem finite_parabolics (L : d.FlagLeviDatum) : (d.parabolics L.M).Finite := b
 end GGPData.FlagLeviDatum
 
 end GSpinGGP
+
+-- Test of the workflow: a change that recompiles the modules importing this one.
