@@ -26,7 +26,11 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      # Depth 2 includes both parents of a pull request's merge commit, so the blueprint change check
+      # can diff HEAD against its base without an extra fetch.
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
       # The sources of the dependencies and the prebuilt Tau Ceti outputs this project uses. One entry (under 1 GB) per
       # toolchain and manifest, saved by the first run that lacks it and shared by all pull requests once `main` has
       # it. Mathlib's prebuilt outputs are not in it: Mathlib's own cache delivers them faster.
@@ -52,6 +56,9 @@ jobs:
           lint: false
           use-github-cache: false
           use-mathlib-cache: false
+      - name: Wait before retrying Lean installation
+        if: steps.lean.outcome == 'failure'
+        run: sleep 15
       - name: Install Lean (second attempt)
         if: steps.lean.outcome == 'failure'
         uses: leanprover/lean-action@v1
@@ -136,11 +143,45 @@ jobs:
       - name: Check assumptions and README counts
         run: LAKE=~/.elan/bin/lake bash scripts/check-assumptions.sh build.log
 
+      # Build the blueprint (web + PDF) on `main`, and on pull requests only when `blueprint/` changed.
+      # `checkdecls` still runs on every pull request against `blueprint/lean_decls`, which is checked
+      # against the regenerated list whenever the blueprint is built.
+      - name: Check whether the blueprint changed
+        id: blueprint
+        run: |
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            echo "build=true" | tee -a "$GITHUB_OUTPUT"
+          elif [ "$GITHUB_EVENT_NAME" = "pull_request" ] && git rev-parse --verify -q HEAD^2 >/dev/null; then
+            changed=$(git diff --name-only HEAD^1 HEAD -- blueprint/)
+            if [ -n "$changed" ]; then
+              echo "blueprint/ changed:"
+              echo "$changed"
+              echo "build=true" | tee -a "$GITHUB_OUTPUT"
+            else
+              echo "blueprint/ unchanged; skipping PDF and web build."
+              echo "build=false" | tee -a "$GITHUB_OUTPUT"
+            fi
+          elif git fetch --no-tags --depth=1 origin main && git rev-parse --verify -q FETCH_HEAD >/dev/null; then
+            changed=$(git diff --name-only FETCH_HEAD HEAD -- blueprint/)
+            if [ -n "$changed" ]; then
+              echo "blueprint/ differs from main:"
+              echo "$changed"
+              echo "build=true" | tee -a "$GITHUB_OUTPUT"
+            else
+              echo "blueprint/ matches main; skipping PDF and web build."
+              echo "build=false" | tee -a "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "Could not determine blueprint changes; building blueprint."
+            echo "build=true" | tee -a "$GITHUB_OUTPUT"
+          fi
+
       # Build the blueprint (web + PDF) into site/, next to the static landing page.
       # These are the steps of leanprover-community/docgen-action, except that pygraphviz is
       # installed with LDFLAGS instead of `--global-option` (removed from recent pip, which breaks that action).
       # API docs are not built: for a Mathlib-based project they exceed the runner's memory.
       - name: Build blueprint
+        if: steps.blueprint.outputs.build == 'true'
         uses: xu-cheng/texlive-action@f886de8159e5952a131848a5fa9c3196a2132b5d # v2
         with:
           docker_image: ghcr.io/xu-cheng/texlive-full:20250401
@@ -163,6 +204,19 @@ jobs:
       - name: Check that the blueprint's Lean declarations exist
         run: ~/.elan/bin/lake exe checkdecls blueprint/lean_decls
 
+      - name: Check that blueprint/lean_decls is up to date
+        if: steps.blueprint.outputs.build == 'true'
+        run: |
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          git show HEAD:blueprint/lean_decls | sed '/^$/d' | LC_ALL=C sort -u > "$tmp/committed"
+          sed '/^$/d' blueprint/lean_decls | LC_ALL=C sort -u > "$tmp/generated"
+          if ! diff -u "$tmp/committed" "$tmp/generated"; then
+            echo "ERROR: blueprint/lean_decls does not match the declarations in blueprint/src/ (diff above)."
+            echo "Update blueprint/lean_decls so that pull requests skipping the blueprint build check the same declarations."
+            exit 1
+          fi
+
       - name: Upload site
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
@@ -173,7 +227,7 @@ jobs:
   # GitHub's rules (the least recently used first above 10 GB, and all after a week without use). A separate job, because
   # deleting needs a permission that the job running the repository's code should not have.
   prune:
-    if: ${{ !cancelled() && github.ref != 'refs/heads/main' }}
+    if: ${{ !cancelled() && github.ref != 'refs/heads/main' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -188,11 +242,14 @@ jobs:
         run: |
           gh cache list --ref "$REF" --key project-build- --sort created_at --order desc --limit 100 \
             --json id,key --jq '.[1:][] | "\(.id) \(.key)"' |
-            while read -r id key; do echo "deleting $key"; gh cache delete "$id"; done
+            while read -r id key; do echo "deleting $key"; gh cache delete "$id" </dev/null; done
 
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: build
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -206,7 +263,7 @@ jobs:
         id: latest
         run: |
           tip=$(git ls-remote "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" refs/heads/main | cut -f1)
-          echo "deploy=$([ -z "$tip" ] || [ "$tip" = "$GITHUB_SHA" ] && echo true || echo false)" | tee -a "$GITHUB_OUTPUT"
+          echo "deploy=$([ -n "$tip" ] && [ "$tip" = "$GITHUB_SHA" ] && echo true || echo false)" | tee -a "$GITHUB_OUTPUT"
       - name: Deploy to GitHub Pages
         if: steps.latest.outputs.deploy == 'true'
         id: deployment
