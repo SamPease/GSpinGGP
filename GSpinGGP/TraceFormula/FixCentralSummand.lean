@@ -712,8 +712,6 @@ theorem exists_units_of_mem_grpCentralizer_fixEmbed_mul
       ∃ s : d.ambient, (g : d.ambient) = Φ (a : (d').ambient) * s ∧ ∀ b, Commute s (Φ b) :=
   d.exists_units_of_mem_grpCentralizer_fixEmbed_mul_of_isSS hx hxss h' hfu huΓ.1 hcent hg
 
-set_option maxHeartbeats 400000 in
--- the heartbeats are spent on one anonymous `CentralizerIso` instance (two ambient algebras)
 open Classical in
 /-- **The descent data `(G_g, Φ(𝔤'_{h'}))` at `1` and `(G'_x, 𝔤'_x)` at `h'` are isomorphic**, for
 the forms `b` and `2^k b'` (`k = dim W − dim W'_x`): a `CentralizerIso` whose linear map is a left
@@ -863,7 +861,7 @@ theorem exists_centralizerIso_fixAmb
       ∀ Y, ι.lin (Φ Y) = Y :=
   d.exists_centralizerIso_fixAmb_of_isSS hx hxss h' hfu huΓ.1 hcent
 
-set_option maxHeartbeats 400000 in
+set_option maxHeartbeats 300000 in
 -- the heartbeats are spent on one anonymous `CentralizerIso` instance (two ambient algebras)
 open Classical in
 /-- **Orbit measures and `ĵ` exist on `(G_g, Φ(𝔤'_{h'}))`** at `g = fixEmbed(h') · diag u`, for the
@@ -1090,7 +1088,7 @@ theorem jHat_eq_jHat_nilScale_of_centralizerIso_fixAmb (ψ : NontrivialAddChar F
   rw [hι] at this
   rw [this, Equiv.trans_apply, Equiv.symm_apply_apply]
 
-set_option maxHeartbeats 400000 in
+set_option maxHeartbeats 375000 in
 -- the statement unifies several large centralizer types of the two ambient algebras
 /-- **The `ĵ` chain at `g = fixEmbed(h') · diag u`**: with `𝔥 = 𝔤_g`, `𝔪 = Φ(𝔤'_{h'})`,
 `𝔷 = 𝔥 ∩ 𝔪^⊥` and `c = 2^k`, `k = dim W − dim W'_x` (so `b(Φ X, Φ Y) = c b'(X, Y)`), there is a

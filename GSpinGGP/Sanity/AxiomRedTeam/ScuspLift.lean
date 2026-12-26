@@ -570,7 +570,7 @@ end Consequences
 
 /-! ## Automation probe -/
 
-set_option maxHeartbeats 1000000 in
+set_option maxHeartbeats 400000 in
 -- `simp_all` works through the hypotheses of the instantiated axioms.
 /-- **Automation probe on `waldspurger2010_lift_ell`** at `toyD`, `x = y = 1`, `ω₀ = univ`,
 the `θ'` of `toyD_exists_scusp_lift_ell_ne_zero` (so `θ'(0) = 1` and `f(1) ≠ 0`), with the axioms on

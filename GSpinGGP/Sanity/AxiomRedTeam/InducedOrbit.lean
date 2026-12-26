@@ -1197,7 +1197,6 @@ theorem check_non_quasiSplit_nilReg_empty {F : Type} [NontriviallyNormedField F]
 
 /-! ## Automation probe -/
 
-set_option maxHeartbeats 400000 in
 /-- **Automation probe on the instantiated axiom.** `waldspurger_regular_isInducedFrom` applied at
 `gl2Data`, `gl2Levi`, `y = 1` and the nonzero regular orbit of `check_gl2Data_properLevi`, with
 both conjuncts destructured and the second one specialized at `Y = Y' = N = N' = 0`: `grind` and

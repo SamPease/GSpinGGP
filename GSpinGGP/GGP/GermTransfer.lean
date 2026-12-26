@@ -281,8 +281,6 @@ theorem exists_nhds_stablyConjVia_prodCentralizerIso
 
 end ProdTransport
 
-set_option maxHeartbeats 400000 in
--- Unifying the instances on `C(W) × C(V)` for `d` and `d.twist τ` is costly.
 /-- **Strongly stably conjugate elements have isomorphic descent data** (Thesis §6.1, §6.6). Let
 `x ∈ GSpin(W)(F)`, `y ∈ GSpin(W_α)(F)` be semisimple and strongly stably conjugate (`hxy`): there is
 `g ∈ G_α(F̄)` with `y = g ψ_α(x) g⁻¹` such that `ι = Ad(g) ∘ ψ_α : G_x ≃ G_{α,y}` is defined over

@@ -399,9 +399,8 @@ theorem automation_probe_split4 {F : Type} [NontriviallyNormedField F] [PAdicFie
   fail_if_success (exfalso; simp_all; done)
   trivial
 
-set_option maxHeartbeats 1000000 in
+set_option synthInstance.maxHeartbeats 40000 in
 -- `simp_all` works through the integral hypotheses of the instantiated `TxHarmonic` axioms.
-set_option synthInstance.maxHeartbeats 200000 in
 /-- **Joint automation probe with the `TxHarmonic` sibling axioms** on `toyD` at `x = 1`:
 `renard_isMulRightInvariant_haar_torusOf`, `bp_thm_5_5_1_ii_tx`, and `bp_thm_5_5_1_iv_tx_ell`
 instantiated together. -/
