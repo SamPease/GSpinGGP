@@ -28,12 +28,12 @@ Checks for the two literature axioms in `Literature/HarishChandraXi.lean`:
    with `C = 1`, `D = 0`, without any literature axiom.
 3. **Additional checks for Axiom 1**:
    * (3a) `xi_le_one_check`: `I.xi g ≤ 1` for every Iwasawa pair on a unimodular group (via
-     `IwasawaPair.xi_le_one`, which uses the Bourbaki integration axiom
+     `IwasawaDecomp.xi_le_one`, which uses the Bourbaki integration axiom
      `integral_eq_mul_integral_compact_integral`, so this check is **not** axiom-free).
    * (3b) `xi_le_sqrt_rho_transfer_check`: Axiom 1's bound for `(I, b)` transfers to every
      `(J, b')` with `J.P = I.P` (via `GGPData.exists_xi_le_sqrt_rho_transfer`, showing the
      existential hides no special choice; uses `integral_eq_mul_integral_compact_integral` through
-     `IwasawaPair.exists_xi_le_mul_xi`).
+     `IwasawaDecomp.exists_xi_le_mul_xi`).
    * (3c) `gl2_xi_le_sqrt_rho_hyps`: the hypotheses of Axiom 1 hold at `gl2Data` with the proper
      Borel `gl2Levi.P = gl2Data.whittB gl2Levi.FW gl2Levi.FV`, and `gl2GoodK` gives an explicit
      Iwasawa pair there (`gl2_xi_le_sqrt_rho_hyps`).
@@ -170,7 +170,7 @@ theorem iwasawaPairComapEquiv_rho (e : G₁ ≃ₜ* G₂) (I : IwasawaPair G₂)
   have h1 : J.rho g = J.delta (J.iwP g) := rfl
   have h2 : I.rho (e g) = I.delta (eP (J.iwP g)) :=
     I.rho_eq_delta (J.iwK g).property heq
-  rw [h1, h2, IwasawaPair.delta, IwasawaPair.delta,
+  rw [h1, h2, IwasawaDecomp.delta, IwasawaDecomp.delta,
     modularCharacter_map_continuousMulEquiv eP (J.iwP g)]
 
 /-- `xi` is preserved by `iwasawaPairComapEquiv`. -/
@@ -253,11 +253,11 @@ theorem rho_eq_one_and_xi_eq_one_of_P_eq_top
       continuous_toFun := continuous_subtypeVal.subtype_mk _
       continuous_invFun := continuous_subtypeVal.subtype_mk _ }
   have hdelta : ∀ p : ↥I.P, I.delta p = 1 := fun p => by
-    rw [IwasawaPair.delta, modularCharacter_map_continuousMulEquiv e p,
+    rw [IwasawaDecomp.delta, modularCharacter_map_continuousMulEquiv e p,
       modularCharacter_eq_one_of_isMulRightInvariant_top, NNReal.coe_one]
   have hrho : ∀ x : G₁, I.rho x = 1 := fun x => hdelta (I.iwP x)
   refine ⟨hrho g, ?_⟩
-  unfold IwasawaPair.xi
+  unfold IwasawaDecomp.xi
   simp_rw [hrho, Real.sqrt_one]
   rw [integral_const, smul_eq_mul, mul_one, Measure.real,
     inv_mul_cancel₀ I.haar_K_toReal_pos.ne']
@@ -308,7 +308,7 @@ theorem exists_iwasawaPair_xi_le_sqrt_rho_of_anisotropic (d : GGPData F)
   rw [h1.1, h1.2, Real.sqrt_one, pow_zero, mul_one, mul_one]
 
 /-- **(3a) `Ξ(g) ≤ 1`** for any Iwasawa pair on a unimodular group (uses
-`integral_eq_mul_integral_compact_integral` through `IwasawaPair.xi_le_one`). -/
+`integral_eq_mul_integral_compact_integral` through `IwasawaDecomp.xi_le_one`). -/
 theorem xi_le_one_check (d : GGPData F) (I : IwasawaPair ↥d.G) (g : ↥d.G) :
     I.xi g ≤ 1 :=
   I.xi_le_one g
