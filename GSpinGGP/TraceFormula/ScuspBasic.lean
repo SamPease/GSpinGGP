@@ -2,6 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.Foundations.GermRegularCongr
 import GSpinGGP.TraceFormula.GermTranslate
 import GSpinGGP.TraceFormula.Interface
 import GSpinGGP.TraceFormula.StronglyCuspidal
@@ -78,17 +79,9 @@ theorem isQuasiCharacter_mul_of_isLocallyConstant (ψ : NontrivialAddChar F) {κ
     (hκ : IsLocallyConstant κ) (hconj : ∀ x g : ↥d.G, κ (x * g * x⁻¹) = κ g)
     (hθ : IsQuasiCharacter d.G d.lie d.bilin ψ θ) :
     IsQuasiCharacter d.G d.lie d.bilin ψ (fun g => κ g * θ g) := by
-  refine ⟨fun g y hy => ?_, fun x hx => ?_⟩
-  · simp only [hconj g y, hθ.1 g y hy]
-  · obtain ⟨c, hfin, ω, hω, hexp⟩ := hθ.2 x hx
-    obtain ⟨ω', hω', hκω⟩ :=
-      exists_nhds_zero_mul_expA_of_eventually (F := F) (hκ.eventually_eq x)
-    refine ⟨fun O => κ x * c O, hfin.subset fun O hO => ?_, ω ∩ ω', inter_mem hω hω',
-      fun X hX hXc hXr y hy => ?_⟩
-    · exact fun h => hO (by simp [h])
-    · dsimp only
-      rw [hκω X hX.2 y hy, hexp X hX.1 hXc hXr y hy, mul_finsum]
-      simp only [mul_assoc]
+  refine ⟨fun g y hy => by simp only [hconj g y, hθ.1 g y hy], fun x hx => ?_⟩
+  obtain ⟨c, hc⟩ := hθ.2 x hx
+  exact ⟨_, hc.mul_of_eventually_eq (hκ.eventually_eq x)⟩
 
 variable {d}
 

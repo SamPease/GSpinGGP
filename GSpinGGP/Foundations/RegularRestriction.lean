@@ -11,7 +11,8 @@ For a proper continuous homomorphism `ι : H → M` of locally compact Hausdorff
 the inclusion of a closed subgroup), where `M` has arbitrarily small compact open subgroups, the
 restriction `λ_M ∘ ι` of the left regular representation of `M` is weakly contained in the left
 regular representation of `H` (`weaklyContainedIn_comap_leftRegular`).  Only left Haar measures
-are used: no unimodularity, no quotient measure on `ι(H)\M`.
+are used: no unimodularity, no quotient measure on `ι(H)\M`.  By transitivity, `π ∘ ι` is weakly
+contained in `λ_H` for every `π` weakly contained in `λ_M` (`WeaklyContainedIn.comap_leftRegular`).
 
 * (private) for `G` acting on a set `X` and `q₀ ∈ X` with open stabilizer `S`,
   `∫_G F(g • q₀) dg = vol(S) · Σ_{q ∈ G • q₀} F(q)` for `F` finitely supported.
@@ -437,7 +438,7 @@ open scoped InnerProductSpace
 
 /-- Coefficients of a unitary operator depend continuously on the vector, uniformly in the
 operator. -/
-private theorem norm_inner_map_sub_le {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
+theorem norm_inner_map_sub_le {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
     (U : E →L[ℂ] E) (hU : ∀ x, ‖U x‖ = ‖x‖) (v φ : E) :
     ‖⟪U v, v⟫_ℂ - ⟪U φ, φ⟫_ℂ‖ ≤ ‖v - φ‖ * (2 * ‖v‖ + ‖v - φ‖) := by
   have h : ⟪U v, v⟫_ℂ - ⟪U φ, φ⟫_ℂ = ⟪U (v - φ), v⟫_ℂ + ⟪U φ, v - φ⟫_ℂ := by
@@ -506,6 +507,17 @@ theorem weaklyContainedIn_comap_leftRegular
     _ ≤ ε / (2 * (2 * ‖V‖ + 1)) * (2 * ‖V‖ + 1) := by gcongr; exact min_le_right _ _
     _ = ε / 2 := by field_simp
     _ < ε := half_lt_self hε
+
+/-- **Restriction along a proper homomorphism preserves weak containment in the regular
+representation**: if `M` has arbitrarily small compact open subgroups, `π ≺ λ_M` and `ι : H → M`
+is proper, then `π ∘ ι ≺ λ_H` (`weaklyContainedIn_comap_leftRegular` and transitivity). -/
+theorem WeaklyContainedIn.comap_leftRegular
+    (hvd : ∀ U ∈ 𝓝 (1 : M), ∃ K : Subgroup M,
+      IsOpen (K : Set M) ∧ IsCompact (K : Set M) ∧ (K : Set M) ⊆ U)
+    {π : UnitaryRep M} (hπ : WeaklyContainedIn π (leftRegular M)) (ι : H →* M)
+    (hι : IsProperMap ι) :
+    WeaklyContainedIn (π.comap ι hι.continuous) (leftRegular H) :=
+  (hπ.comap ι hι.continuous).trans (weaklyContainedIn_comap_leftRegular hvd ι hι)
 
 end Main
 
