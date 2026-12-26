@@ -514,24 +514,6 @@ theorem jHat_centProd_product (ψ : NontrivialAddChar F)
     ((txFactorFst h).jHat_eq ψ h.xss h.ss₁ (jHatDatum_fst h ψ) O₁ r₁ hS₁ hZ₁r)
     ((txFactorSnd h).jHat_eq ψ h.xss h.ss₂ (jHatDatum_snd h ψ) O₂ r₂ hS₂ hZ₂r)
 
-/-- Openness and nonemptiness of the regular semisimple locus pass to the right summand of an
-ideal sum. -/
-private theorem isOpen_right_of_isIdealSum {G : Subgroup d.ambientˣ}
-    {𝔥 𝔪₁ 𝔪₂ : LieSubalgebra F d.ambient} (hS : IsIdealSum G 𝔥 𝔪₁ 𝔪₂)
-    (hss : ∀ a ∈ 𝔪₁, ∀ c ∈ 𝔪₂, IsSS F (a + c) → IsSS F a ∧ IsSS F c)
-    (hopen : IsOpen {Z : ↥𝔥 | IsRegularSS 𝔥 (Z : d.ambient)})
-    (hex : ∃ Z : ↥𝔥, IsRegularSS 𝔥 (Z : d.ambient)) :
-    IsOpen {Z : ↥𝔪₂ | IsRegularSS 𝔪₂ (Z : d.ambient)} ∧
-      ∃ Z : ↥𝔪₂, IsRegularSS 𝔪₂ (Z : d.ambient) := by
-  obtain ⟨Z, hZ⟩ := hex
-  obtain ⟨⟨A₀, B₀⟩, rfl⟩ := hS.sumEquiv.surjective Z
-  have hr := (hS.isRegularSS_sumEquiv_iff hss _).mp hZ
-  refine ⟨?_, ⟨B₀, hr.2⟩⟩
-  convert hopen.preimage (hS.sumHomeomorph.continuous.comp (Continuous.prodMk_right A₀)) using 1
-  ext B
-  exact ⟨fun hB => (hS.isRegularSS_sumEquiv_iff hss (A₀, B)).mpr ⟨hr.1, hB⟩,
-    fun hB => ((hS.isRegularSS_sumEquiv_iff hss (A₀, B)).mp hB).2⟩
-
 include h in
 /-- The regular semisimple sets of `𝔱_{x, t₁}` and `𝔱_{x, t₂}` are open at any good point
 `y = centProd (y', t₁, t₂)`. -/
@@ -540,12 +522,12 @@ theorem IsGoodCentProd.isOpen_txT :
       IsOpen {S : ↥(d.txT t₂) | IsRegularSS (d.txT t₂) (S : CliffordAlgebra d.QW)} := by
   have hyss := d.isSS_centProd hx y' t₁ t₂ h.yss h.ss₁ h.ss₂
   obtain ⟨Z, hZ, hZr⟩ := exists_isRegularSS_lieCentralizer d _ hyss
-  have hpair := isOpen_right_of_isIdealSum h.outer (d.isSS_centProd_outer hx y' t₁ t₂)
+  have hpair := h.outer.isOpen_isRegularSS_right (d.isSS_centProd_outer hx y' t₁ t₂)
     (isOpen_setOf_isRegularSS_lieCentralizer d _ hyss) ⟨⟨Z, hZ⟩, hZr⟩
-  have hfst := isOpen_right_of_isIdealSum h.inner.symm
+  have hfst := h.inner.symm.isOpen_isRegularSS_right
     (fun a ha c hc hac => (d.isSS_centProd_inner t₁ t₂ c hc a ha (add_comm a c ▸ hac)).symm)
     hpair.1 hpair.2
-  have hsnd := isOpen_right_of_isIdealSum h.inner (d.isSS_centProd_inner t₁ t₂) hpair.1 hpair.2
+  have hsnd := h.inner.isOpen_isRegularSS_right (d.isSS_centProd_inner t₁ t₂) hpair.1 hpair.2
   exact ⟨(txFactorFst h).isOpen_txT hfst.1, (txFactorSnd h).isOpen_txT hsnd.1⟩
 
 include h in

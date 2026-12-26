@@ -282,6 +282,23 @@ structure JHatDatum (G : Subgroup Aˣ) (𝔥 : LieSubalgebra F A) (b : LinearMap
   exists_jHat : ∀ O : NilOrbit G 𝔥,
     (∃ μ, IsOrbitMeasure G 𝔥 b ψ O μ) ∧ ∃ j, IsJHat G 𝔥 b ψ O j
 
+/-- Openness and nonemptiness of the regular semisimple locus pass from an ideal sum
+`𝔥 = 𝔪₁ ⊕ 𝔪₂` to the right summand `𝔪₂`. -/
+theorem IsIdealSum.isOpen_isRegularSS_right {G : Subgroup Aˣ} {𝔥 𝔪₁ 𝔪₂ : LieSubalgebra F A}
+    (h : IsIdealSum G 𝔥 𝔪₁ 𝔪₂)
+    (hss : ∀ a ∈ 𝔪₁, ∀ c ∈ 𝔪₂, IsSS F (a + c) → IsSS F a ∧ IsSS F c)
+    (hopen : IsOpen {Z : ↥𝔥 | IsRegularSS 𝔥 (Z : A)})
+    (hex : ∃ Z : ↥𝔥, IsRegularSS 𝔥 (Z : A)) :
+    IsOpen {Z : ↥𝔪₂ | IsRegularSS 𝔪₂ (Z : A)} ∧ ∃ Z : ↥𝔪₂, IsRegularSS 𝔪₂ (Z : A) := by
+  obtain ⟨Z, hZ⟩ := hex
+  obtain ⟨⟨A₀, B₀⟩, rfl⟩ := h.sumEquiv.surjective Z
+  have hr := (h.isRegularSS_sumEquiv_iff hss _).mp hZ
+  refine ⟨?_, ⟨B₀, hr.2⟩⟩
+  convert hopen.preimage (h.sumHomeomorph.continuous.comp (Continuous.prodMk_right A₀)) using 1
+  ext B
+  exact ⟨fun hB => (h.isRegularSS_sumEquiv_iff hss (A₀, B)).mpr ⟨hr.1, hB⟩,
+    fun hB => ((h.isRegularSS_sumEquiv_iff hss (A₀, B)).mp hB).2⟩
+
 /-- `JHatDatum` passes from an ideal sum `𝔥 = 𝔪₁ ⊕ 𝔪₂` to the right summand `𝔪₂`. -/
 theorem JHatDatum.right {G : Subgroup Aˣ} {𝔥 𝔪₁ 𝔪₂ : LieSubalgebra F A}
     {b : LinearMap.BilinForm F A} {ψ : NontrivialAddChar F} (D : JHatDatum G 𝔥 b ψ)
@@ -294,16 +311,13 @@ theorem JHatDatum.right {G : Subgroup Aˣ} {𝔥 𝔪₁ 𝔪₂ : LieSubalgebra
   have hr := (h.isRegularSS_sumEquiv_iff hss _).mp hZ
   refine ⟨h.restrictForm_nondegenerate_right horth D.nondeg, fun X C hC U hU =>
     eventually_conj_eq_orbitMap_of_commute_in h.sum (fun Z hZ a ha => h.commute₁₂ hZ ha) h.le₂
-      D.chart X C hC hU, ?_, ⟨B₀, hr.2⟩, fun O =>
+      D.chart X C hC hU, (h.isOpen_isRegularSS_right hss D.isOpen D.exists_reg).1, ⟨B₀, hr.2⟩,
+      fun O =>
     ⟨h.exists_isOrbitMeasure_right (D.exists_jHat _).1,
       h.exists_isJHat_right horth hinv D.nondeg D.chart D.isOpen
         (D.isOpen.preimage (h.sumHomeomorph.continuous.comp (Continuous.prodMk_left B₀)))
         ⟨A₀, hZ⟩ (fun A hA => ((h.isRegularSS_sumEquiv_iff hss _).mp hA).1)
         (D.exists_jHat _).1 (D.exists_jHat _).2⟩⟩
-  convert D.isOpen.preimage (h.sumHomeomorph.continuous.comp (Continuous.prodMk_right A₀)) using 1
-  ext B
-  exact ⟨fun hB => (h.isRegularSS_sumEquiv_iff hss (A₀, B)).mpr ⟨hr.1, hB⟩,
-    fun hB => ((h.isRegularSS_sumEquiv_iff hss (A₀, B)).mp hB).2⟩
 
 /-- `JHatDatum` passes from an ideal sum `𝔥 = 𝔪₁ ⊕ 𝔪₂` to the left summand `𝔪₁`. -/
 theorem JHatDatum.left {G : Subgroup Aˣ} {𝔥 𝔪₁ 𝔪₂ : LieSubalgebra F A}
