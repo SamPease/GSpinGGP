@@ -19,7 +19,7 @@
 #    fails the check).
 # 4. The statement of `local_ggp` is the one restated in GSpinGGP/Challenge.lean (built here), which
 #    the kernel re-check (scripts/kernel-recheck.sh) compares the compiled theorem with.
-# 5. Overrides of Lean's heartbeat limits above 400000 are those of scripts/heartbeat-allowlist.txt
+# 5. The large overrides of Lean's heartbeat limits are those of scripts/heartbeat-allowlist.txt
 #    (scripts/check-heartbeats.py).
 #
 # Usage: scripts/check-assumptions.sh [build.log]
