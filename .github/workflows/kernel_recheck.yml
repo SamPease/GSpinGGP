@@ -1,11 +1,11 @@
 name: Kernel re-check
 
 # The main theorem `local_ggp` checked again by Lean's kernel, independently of the build: see
-# scripts/kernel-recheck.sh. In a workflow of its own because it takes long and has nothing to say
-# about pull requests that scripts/check-assumptions.sh does not say sooner.
+# scripts/kernel-recheck.sh. In a workflow of its own, after merges only, so that it does not lengthen
+# the runs of pull requests; to check a branch before merging, start it by hand on that branch.
 on:
   push:
-    branches: [main, task/kernel-recheck]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
