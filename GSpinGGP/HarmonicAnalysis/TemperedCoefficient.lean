@@ -160,7 +160,8 @@ private theorem fibreNorm_mul_left (hφ : Continuous φ) (hφs : HasCompactSuppo
     ((I.hasCompactSupport_fibre hφs x).comp_left (g := fun z : ℂ => ‖z‖ ^ 2) (by simp)) q
   unfold fibreNorm
   rw [← Real.sqrt_mul (I.delta_pos q).le]
-  simpa only [Subgroup.coe_mul, mul_assoc, smul_eq_mul, delta] using congrArg Real.sqrt h
+  simpa only [Subgroup.coe_mul, mul_assoc, smul_eq_mul, IwasawaDecomp.delta] using
+    congrArg Real.sqrt h
 
 /-- `N(x y) = ρ(x)^{1/2} N(k(x) y)`. -/
 private theorem fibreNorm_mul (hφ : Continuous φ) (hφs : HasCompactSupport φ) (x y : G) :
@@ -268,7 +269,7 @@ private theorem integral_integral_le_of_le_fibreNorm (hφ : Continuous φ)
   simp_rw [integral_const_mul, I.integral_fibreNorm_mul_inv, ← hA]
   rw [integral_mul_const, integral_mul_const]
   have := I.haar_K_toReal_pos.ne'
-  unfold xi Measure.real
+  unfold IwasawaDecomp.xi Measure.real
   field_simp
 
 omit [SecondCountableTopology G] in
