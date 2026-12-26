@@ -28,7 +28,7 @@ p. 234; used on pp. 242 and 250; Waldspurger 2010, Compositio Math. 146, §4.3, 
   `sliceFst_mul_sqrt_descentJac_mem_QC` — fixing regular `t₁, t₂ ∈ T_x(F)` with `W'_{tᵢ} = W'_x`,
   the slice `g' ↦ 1_{ω'}(g') · θ(centProd (g', t₁, t₂))` lies in `QC d' χ'` (generalizing
   `descended_mem_QC` from diagonal `Γ(G, H)`-elements to arbitrary regular pairs `(t₁, t₂)`).
-* **Descent to `𝔱_x` and weighted `(Y₁, Y₂)`-slices**: `descendTx`, `descendTx_eq_expDescend`,
+* **Descent to `𝔱_x` and weighted `(Y₁, Y₂)`-slices**: `descendTx`,
   `exists_nhds_isLieQuasiCharacter_descendTx`, `IsCentGood`, `IsTxSlot`, `IsSliceWeight`,
   `isSliceWeight_one`, `isSliceWeight_sqrt_descentJac`, `IsTxSlot.exists_hasGermExpansion`,
   `slice_isLieQuasiCharacter` — fixing regular `g' ∈ G'_x(F)` and regular `t₂` (resp. `t₁`) in
@@ -493,47 +493,24 @@ theorem sliceFst_mul_sqrt_descentJac_mem_QC
 
 /-! ## 4. Descent to `𝔱_x` -/
 
-open Classical in
 /-- **Descent of a function on `T_x(F)` to `𝔱_x`** near `x` (Waldspurger 2010, §4.3, p. 1195; the
 `T_x`-instance of `expDescend`): `Y ↦ f (x e^Y)` for `Y ∈ ω` (when `x e^Y ∈ T_x(F)`), `0`
 otherwise.  No Jacobian factor is missing: `x` is central in `T_x`, so `η_x^{T_x} = 1`.  The factor
 `(η_x^G)^{1/2}` belongs to `G` and is put into `f` via `isSliceWeight_sqrt_descentJac`. -/
 def descendTx (x : ↥(GSpin d.QW)) (ω : Set (CliffordAlgebra d.QW))
-    (f : ↥(d.torusOf x) → ℂ) (Y : ↥(d.lieTx x)) : ℂ :=
-  if h : (Y : CliffordAlgebra d.QW) ∈ ω ∧ ∃ t : ↥(d.torusOf x), d.IsTxExp x t Y
-  then f h.2.choose else 0
+    (f : ↥(d.torusOf x) → ℂ) : ↥(d.lieTx x) → ℂ :=
+  expDescend (d.txAmb x) (d.lieTx x) ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) ω
+    (f ∘ (d.txAmbEquiv x).symm)
 
 theorem descendTx_eq {ω : Set (CliffordAlgebra d.QW)} (f : ↥(d.torusOf x) → ℂ)
     {Y : ↥(d.lieTx x)} (hY : (Y : CliffordAlgebra d.QW) ∈ ω) {t : ↥(d.torusOf x)}
-    (ht : d.IsTxExp x t Y) : d.descendTx x ω f Y = f t := by
-  have h : (Y : CliffordAlgebra d.QW) ∈ ω ∧ ∃ t : ↥(d.torusOf x), d.IsTxExp x t Y := ⟨hY, t, ht⟩
-  unfold descendTx
-  rw [dite_eq_left_of_eq_true (eq_true h)]
-  exact congrArg f (Subtype.ext (Subtype.ext (Units.ext (h.2.choose_spec.trans ht.symm))))
+    (ht : d.IsTxExp x t Y) : d.descendTx x ω f Y = f t :=
+  (expDescend_eq _ hY (g := d.txAmbEquiv x t) ht).trans (by simp)
 
 theorem descendTx_of_notMem {ω : Set (CliffordAlgebra d.QW)} (f : ↥(d.torusOf x) → ℂ)
     {Y : ↥(d.lieTx x)} (hY : (Y : CliffordAlgebra d.QW) ∉ ω) :
-    d.descendTx x ω f Y = 0 := by
-  unfold descendTx
-  rw [dite_eq_right_of_eq_false (eq_false fun h => hY h.1)]
-
-/-- `descendTx` is `expDescend` on `(txAmb x, lieTx x)`. -/
-theorem descendTx_eq_expDescend (ω : Set (CliffordAlgebra d.QW)) (f : ↥(d.torusOf x) → ℂ) :
-    d.descendTx x ω f = expDescend (d.txAmb x) (d.lieTx x)
-      ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) ω (f ∘ (d.txAmbEquiv x).symm) := by
-  funext Y
-  by_cases h : (Y : CliffordAlgebra d.QW) ∈ ω ∧ ∃ t : ↥(d.torusOf x), d.IsTxExp x t Y
-  · obtain ⟨hY, t, ht⟩ := h
-    rw [d.descendTx_eq f hY ht, expDescend_eq _ hY (g := d.txAmbEquiv x t) ht]
-    simp
-  · have h' : ¬ ((Y : CliffordAlgebra d.QW) ∈ ω ∧ ∃ u : ↥(d.txAmb x),
-        ((u : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) =
-          ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) *
-            expA F (Y : CliffordAlgebra d.QW)) := by
-      rintro ⟨hY, ⟨u, t, ht, rfl⟩, hu⟩
-      exact h ⟨hY, ⟨t, ht⟩, hu⟩
-    unfold descendTx expDescend
-    rw [dite_eq_right_of_eq_false (eq_false h), dite_eq_right_of_eq_false (eq_false h')]
+    d.descendTx x ω f Y = 0 :=
+  expDescend_of_notMem _ hY
 
 /-- **Descent of a function on `T_x(F)` to a Lie quasi-character on `𝔱_x`** (Waldspurger 2010,
 §4.3, p. 1195; specialized from `exists_nhds_isLieQuasiCharacter_expDescend`). -/
@@ -558,7 +535,7 @@ theorem exists_nhds_isLieQuasiCharacter_descendTx
       (hY hYl).elim fun t ht => ⟨d.txAmbEquiv x t, ht⟩)
     d.txAmb_eq_grpCentralizer d.lieTx_eq_lieCentralizer
   refine ⟨ω₀, hω₀, fun ω hω ψ f hf hgerm => ?_⟩
-  rw [d.descendTx_eq_expDescend]
+  unfold descendTx
   refine h ω hω.isOpen hω.isClosed (by rintro _ ⟨u, hu, rfl⟩; exact hω.conj_mem ⟨u, hu⟩)
     (fun X hX => let ⟨s, hs⟩ := hω.small X hX; ⟨_, (d.txAmbEquiv x s).property, hs⟩)
     _ ψ _ (fun g y X hX hy hyr => ?_) (fun y X hX hy hys => ?_)
