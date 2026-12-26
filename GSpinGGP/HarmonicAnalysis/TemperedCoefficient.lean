@@ -109,11 +109,6 @@ private theorem regCoeff_one (f : G → ℂ) :
   simp only [inv_one, one_mul]
   exact_mod_cast RCLike.conj_mul (f x)
 
-private theorem continuous_regCoeff {f : G → ℂ} (hf : MemLp f 2 (Measure.haar : Measure G)) :
-    Continuous (regCoeff f) :=
-  (((Measure.haar : Measure G).continuous_leftRegular_apply 2 (by norm_num)
-    (hf.toLp f)).inner continuous_const).congr (inner_leftRegular_toLp hf)
-
 /-! ## 3. Herz's majoration for `C_c(G)` -/
 
 namespace IwasawaPair
@@ -333,7 +328,8 @@ private theorem exists_regCoeff_approx {π : UnitaryRep G}
     ∃ (n : ℕ) (f : Fin n → G → ℂ), (∀ i, Continuous (f i)) ∧ (∀ i, HasCompactSupport (f i)) ∧
       ∀ y ∈ S, ‖⟪π.ρ y v, v⟫_ℂ - ∑ i, regCoeff (f i) y‖ < ε := by
   obtain ⟨n, w, hw⟩ := hπ v S hS (ε / 2) (half_pos hε)
-  choose f hf hfs hfw using fun i => exists_norm_inner_leftRegular_sub_regCoeff_le (w i)
+  choose f hf hfs hfw using fun i =>
+    exists_norm_inner_leftRegular_sub_regCoeff_le (G := G) (w i)
     (show 0 < ε / (2 * (n + 1)) by positivity)
   refine ⟨n, f, hf, hfs, fun y hy => ?_⟩
   have h2 : ‖∑ i, ⟪(leftRegular G).ρ y (w i), w i⟫_ℂ - ∑ i, regCoeff (f i) y‖ ≤

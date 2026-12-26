@@ -17,119 +17,19 @@ measures are used: no unimodularity, no countability assumption, no quotient mea
 For closed subgroups this is Bekka–de la Harpe–Valette, *Kazhdan's Property (T)* (2008),
 Prop. F.1.10.  The proof here is direct.
 
-* `regCoeff`: the diagonal coefficient `y ↦ ⟨λ(y) f, f⟩`, and
+* `regCoeff`: the diagonal coefficient `y ↦ ⟨λ(y) f, f⟩`, continuous (`continuous_regCoeff`), and
   `exists_norm_inner_leftRegular_sub_regCoeff_le`: every diagonal coefficient of `λ` is a uniform
   limit of those of functions in `C_c(G)`.
 * (private) an integral of diagonal coefficients of `σ` over a continuous compactly supported family
   is a limit, uniformly on compact sets, of finite sums of diagonal coefficients of `σ`.
 * (private) a cutoff function `β ∈ C_c(M)`, `∫_H β(ι(h)⁻¹ x) dh = 1` on a given compact set, and the
   unfolding `∫_M F(x) dx = ∫_M β(y) ∫_H F(ι(h) y) dh dy`.
-* `exists_mem_testFunctions_eLpNorm_sub_le`: for totally disconnected groups, locally constant
-  functions with compact support are dense in `L²`.
 -/
 
-open MeasureTheory Topology Filter
-open scoped Pointwise ENNReal InnerProductSpace
+open MeasureTheory Filter
+open scoped Pointwise InnerProductSpace
 
 namespace GSpinGGP
-
-section Density
-
-variable {M : Type*} [Group M] [TopologicalSpace M] [IsTopologicalGroup M]
-
-/-- A compact open set between a compact set and an open neighbourhood of it, invariant under
-right translation by a compact open subgroup, when `M` has arbitrarily small compact open
-subgroups. -/
-private theorem exists_isCompact_isOpen_rightInvariant_between
-    (hvd : ∀ U ∈ 𝓝 (1 : M), ∃ K : Subgroup M,
-      IsOpen (K : Set M) ∧ IsCompact (K : Set M) ∧ (K : Set M) ⊆ U)
-    {C U : Set M} (hC : IsCompact C) (hU : IsOpen U) (hCU : C ⊆ U) :
-    ∃ V : Set M, ∃ K : Subgroup M, IsCompact V ∧ IsOpen V ∧ C ⊆ V ∧ V ⊆ U ∧
-      IsOpen (K : Set M) ∧ IsCompact (K : Set M) ∧ ∀ x, ∀ k ∈ K, (x * k ∈ V ↔ x ∈ V) := by
-  have hloc : ∀ x ∈ C, ∃ L : Subgroup M, IsOpen (L : Set M) ∧ IsCompact (L : Set M) ∧
-      x • (L : Set M) ⊆ U := by
-    intro x hx
-    have : (fun y => x * y) ⁻¹' U ∈ 𝓝 (1 : M) :=
-      (hU.preimage (by fun_prop : Continuous fun y : M => x * y)).mem_nhds (by simpa using hCU hx)
-    obtain ⟨L, hLo, hLc, hLU⟩ := hvd _ this
-    refine ⟨L, hLo, hLc, ?_⟩
-    rintro _ ⟨y, hy, rfl⟩
-    exact hLU hy
-  choose! L hLo hLc hLU using hloc
-  obtain ⟨t, htC, hcover⟩ := hC.elim_nhds_subcover (fun x => x • (L x : Set M))
-    (fun x hx => ((hLo x hx).smul x).mem_nhds ⟨1, (L x).one_mem, mul_one x⟩)
-  obtain ⟨K₀, hK₀o, hK₀c, -⟩ := hvd Set.univ Filter.univ_mem
-  let K : Subgroup M := K₀ ⊓ ⨅ x : t, L x
-  have hKL : ∀ x ∈ t, K ≤ L x := fun x hx =>
-    inf_le_right.trans (iInf_le (fun x : t => L x) ⟨x, hx⟩)
-  have hKo : IsOpen (K : Set M) := by
-    have : (K : Set M) = (K₀ : Set M) ∩ ⋂ x : t, (L x : Set M) := by
-      simp [K, Subgroup.coe_inf, Subgroup.coe_iInf]
-    rw [this]
-    exact hK₀o.inter (isOpen_iInter_of_finite fun x : t => hLo x (htC x x.property))
-  refine ⟨⋃ x ∈ t, x • (L x : Set M), K,
-    t.isCompact_biUnion fun x hx => (hLc x (htC x hx)).smul x,
-    isOpen_biUnion fun x hx => (hLo x (htC x hx)).smul x, hcover,
-    Set.iUnion₂_subset fun x hx => hLU x (htC x hx), hKo,
-    hK₀c.of_isClosed_subset (Subgroup.isClosed_of_isOpen K hKo) inf_le_left, ?_⟩
-  intro y k hk
-  simp only [Set.mem_iUnion, mem_leftCoset_iff, exists_prop]
-  constructor
-  · rintro ⟨x, hx, h⟩
-    refine ⟨x, hx, ?_⟩
-    have := (L x).mul_mem h ((L x).inv_mem (hKL x hx hk))
-    simpa [mul_assoc] using this
-  · rintro ⟨x, hx, h⟩
-    refine ⟨x, hx, ?_⟩
-    simpa [mul_assoc] using (L x).mul_mem h (hKL x hx hk)
-
-/-- **Density of test functions in `L²`**, for a regular measure on a locally compact group with
-arbitrarily small compact open subgroups. -/
-theorem exists_mem_testFunctions_eLpNorm_sub_le [LocallyCompactSpace M] [T2Space M]
-    [MeasurableSpace M] [BorelSpace M]
-    (hvd : ∀ U ∈ 𝓝 (1 : M), ∃ K : Subgroup M,
-      IsOpen (K : Set M) ∧ IsCompact (K : Set M) ∧ (K : Set M) ⊆ U)
-    (μ : Measure M) [μ.Regular] {f : M → ℂ} (hf : MemLp f 2 μ) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
-    ∃ g : M → ℂ, eLpNorm (f - g) 2 μ ≤ ε ∧ g ∈ testFunctions M := by
-  refine hf.induction_dense (by norm_num) (· ∈ testFunctions M) ?_
-    (fun f g hf hg => add_mem hf hg) hε
-  intro c s hs hμs ε hε
-  by_cases hc : c = 0
-  · refine ⟨0, ?_, zero_mem _⟩
-    simp [hc]
-  obtain ⟨η, hη, hηs⟩ := exists_eLpNorm_indicator_le (μ := μ) (p := 2) (by norm_num) c hε
-  have hη2 : ((η : ℝ≥0∞) / 2) ≠ 0 := by simpa using hη.ne'
-  obtain ⟨U, hsU, hUo, hU⟩ := s.exists_isOpen_lt_add (μ := μ) hμs.ne hη2
-  obtain ⟨C, hCs, hCc, hC⟩ := hs.exists_isCompact_lt_add (μ := μ) hμs.ne hη2
-  obtain ⟨V, -, hVc, hVo, hCV, hVU, -⟩ :=
-    exists_isCompact_isOpen_rightInvariant_between hvd hCc hUo (hCs.trans hsU)
-  refine ⟨V.indicator fun _ => c, ?_, ?_,
-    HasCompactSupport.intro hVc fun x hx => Set.indicator_of_notMem hx _⟩
-  · have hmeas : μ (U \ C) ≤ η := by
-      rw [measure_sdiff (hCs.trans hsU) hCc.measurableSet.nullMeasurableSet
-        (hCc.measure_lt_top.ne), tsub_le_iff_right]
-      calc μ U ≤ μ s + η / 2 := hU.le
-        _ ≤ μ C + η / 2 + η / 2 := by gcongr
-        _ = η + μ C := by rw [add_assoc, ENNReal.add_halves, add_comm]
-    refine le_trans (eLpNorm_mono ?_ fun x => ?_)
-      (hηs _ hmeas (hUo.measurableSet.diff hCc.measurableSet).nullMeasurableSet)
-    · exact ((stronglyMeasurable_const.indicator hVo.measurableSet).sub
-        (stronglyMeasurable_const.indicator hs)).aestronglyMeasurable
-    · by_cases hxC : x ∈ C
-      · simp [Set.indicator_of_mem (hCV hxC), Set.indicator_of_mem (hCs hxC)]
-      by_cases hxU : x ∈ U
-      · rw [Set.indicator_of_mem (⟨hxU, hxC⟩ : x ∈ U \ C)]
-        by_cases hxV : x ∈ V <;> by_cases hxs : x ∈ s <;> simp [hxV, hxs]
-      · have hxV : x ∉ V := fun h => hxU (hVU h)
-        have hxs : x ∉ s := fun h => hxU (hsU h)
-        simp [hxV, hxs]
-  · refine IsLocallyConstant.iff_exists_open _ |>.2 fun x => ?_
-    by_cases hx : x ∈ V
-    · exact ⟨V, hVo, hx, fun y hy => by rw [Set.indicator_of_mem hy, Set.indicator_of_mem hx]⟩
-    · exact ⟨Vᶜ, hVc.isClosed.isOpen_compl, hx, fun y hy => by
-        rw [Set.indicator_of_notMem hy, Set.indicator_of_notMem hx]⟩
-
-end Density
 
 section Coefficients
 
@@ -208,6 +108,12 @@ theorem inner_leftRegular_toLp {f : G → ℂ} (hf : MemLp f 2 (Measure.haar : M
   rw [h1, show (hf.toLp f : G → ℂ) (y⁻¹ * x) = _ from h2, h3, RCLike.inner_apply, mul_comm]
   rfl
 
+/-- The diagonal coefficient of `f ∈ L²(G)` is continuous. -/
+theorem continuous_regCoeff {f : G → ℂ} (hf : MemLp f 2 (Measure.haar : Measure G)) :
+    Continuous (regCoeff f) :=
+  (((Measure.haar : Measure G).continuous_leftRegular_apply 2 (by norm_num)
+    (hf.toLp f)).inner continuous_const).congr (inner_leftRegular_toLp hf)
+
 /-- Coefficients of a unitary operator depend continuously on the vector, uniformly in the
 operator. -/
 private theorem norm_inner_map_sub_le {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
@@ -228,11 +134,10 @@ private theorem norm_inner_map_sub_le {E : Type*} [NormedAddCommGroup E] [InnerP
 
 /-- A diagonal coefficient of the regular representation is approximated, uniformly on `G`, by
 the diagonal coefficient of a function in `C_c(G)`. -/
-theorem exists_norm_inner_leftRegular_sub_regCoeff_le [T2Space G] (w : (leftRegular G).H) {ε : ℝ}
-    (hε : 0 < ε) :
+theorem exists_norm_inner_leftRegular_sub_regCoeff_le (W : Lp ℂ 2 (Measure.haar : Measure G))
+    {ε : ℝ} (hε : 0 < ε) :
     ∃ f : G → ℂ, Continuous f ∧ HasCompactSupport f ∧
-      ∀ y, ‖⟪(leftRegular G).ρ y w, w⟫_ℂ - regCoeff f y‖ ≤ ε := by
-  let W : Lp ℂ 2 (Measure.haar : Measure G) := w
+      ∀ y, ‖⟪(Measure.haar : Measure G).leftRegular ℂ ℂ 2 y W, W⟫_ℂ - regCoeff f y‖ ≤ ε := by
   set δ : ℝ := min 1 (ε / (2 * ‖W‖ + 1))
   have hδ : 0 < δ := lt_min one_pos (by positivity)
   obtain ⟨f, hfs, hfW, hf, hfm⟩ := (Lp.memLp W).exists_hasCompactSupport_eLpNorm_sub_le
@@ -412,7 +317,7 @@ coefficients depend continuously on the vector, uniformly in `g`. -/
 theorem weaklyContainedIn_comap_leftRegular (ι : H →* M) (hι : IsProperMap ι) :
     WeaklyContainedIn ((leftRegular M).comap ι hι.continuous) (leftRegular H) := by
   intro v C hC ε hε
-  obtain ⟨φ, hφ, hφs, hvφ⟩ := exists_norm_inner_leftRegular_sub_regCoeff_le v (half_pos hε)
+  obtain ⟨φ, hφ, hφs, hvφ⟩ := exists_norm_inner_leftRegular_sub_regCoeff_le (G := M) v (half_pos hε)
   obtain ⟨n, u, hu⟩ := exists_norm_regCoeff_comp_sub_sum_lt ι hι hφ hφs hC (half_pos hε)
   refine ⟨n, u, fun g hg => ?_⟩
   calc _ ≤ _ := norm_sub_le_norm_sub_add_norm_sub _ (regCoeff φ (ι g)) _
