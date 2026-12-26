@@ -90,7 +90,7 @@ embedding** (`orbitChoice_isInducedFrom_iff_of_conj_swap` with Waldspurger's `hE
 discharged by `waldspurger_regular_isInducedFrom`; Thesis Lemma 7.3.1).  The decompositions
 `W ≅ H^a ⊥ Ṽ`, `V ≅ H^b ⊥ W̃` (`hW`, `hV`) give the regularity of `O_{μ t}` from that of
 `O_t`. -/
-theorem orbitChoice_isInducedFrom_iff_of_conj_swap' (L : d.FlagLeviDatum) {d' : GGPData F}
+theorem orbitChoice_isInducedFrom_iff_of_conj_swap_renamed' (L : d.FlagLeviDatum) {d' : GGPData F}
     (jW : d'.QV →qᵢ d.QW) (jV : d'.QW →qᵢ d.QV)
     (hW0 : wtSpan L.bW L.wtW 0 = LinearMap.range jW.toLinearMap)
     (hV0 : wtSpan L.bV L.wtV 0 = LinearMap.range jV.toLinearMap) {a b : ℕ}
