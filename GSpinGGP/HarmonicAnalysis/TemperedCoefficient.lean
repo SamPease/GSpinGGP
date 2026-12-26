@@ -101,22 +101,6 @@ variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 /-! ## 2. Diagonal coefficients of the regular representation -/
 
-/-- The diagonal coefficient `y ↦ ⟨λ(y) f, f⟩ = ∫_G conj f(y⁻¹ x) f(x) dx` in the regular
-representation. -/
-private def regCoeff (f : G → ℂ) (y : G) : ℂ := ∫ x, star (f (y⁻¹ * x)) * f x ∂Measure.haar
-
-/-- `regCoeff f` is the diagonal coefficient of the class of `f` in `L²(G)`. -/
-private theorem inner_leftRegular_toLp {f : G → ℂ} (hf : MemLp f 2 (Measure.haar : Measure G))
-    (y : G) :
-    ⟪(Measure.haar : Measure G).leftRegular ℂ ℂ 2 y (hf.toLp f), hf.toLp f⟫_ℂ = regCoeff f y := by
-  rw [L2.inner_def]
-  refine integral_congr_ae ?_
-  filter_upwards [Measure.coeFn_leftRegular (Measure.haar : Measure G) (𝕜 := ℂ) (E := ℂ) 2 y
-    (hf.toLp f), (measurePreserving_mul_left Measure.haar y⁻¹).quasiMeasurePreserving.ae_eq_comp
-    hf.coeFn_toLp, hf.coeFn_toLp] with x h1 h2 h3
-  rw [h1, show (hf.toLp f : G → ℂ) (y⁻¹ * x) = _ from h2, h3, RCLike.inner_apply, mul_comm]
-  rfl
-
 /-- `⟨f, f⟩ = ‖f‖²`. -/
 private theorem regCoeff_one (f : G → ℂ) :
     regCoeff f 1 = ((∫ x, ‖f x‖ ^ 2 ∂Measure.haar : ℝ) : ℂ) := by
@@ -124,11 +108,6 @@ private theorem regCoeff_one (f : G → ℂ) :
   refine integral_congr_ae (.of_forall fun x => ?_)
   simp only [inv_one, one_mul]
   exact_mod_cast RCLike.conj_mul (f x)
-
-private theorem continuous_regCoeff {f : G → ℂ} (hf : MemLp f 2 (Measure.haar : Measure G)) :
-    Continuous (regCoeff f) :=
-  (((Measure.haar : Measure G).continuous_leftRegular_apply 2 (by norm_num)
-    (hf.toLp f)).inner continuous_const).congr (inner_leftRegular_toLp hf)
 
 /-! ## 3. Herz's majoration for `C_c(G)` -/
 
@@ -349,28 +328,9 @@ private theorem exists_regCoeff_approx {π : UnitaryRep G}
     ∃ (n : ℕ) (f : Fin n → G → ℂ), (∀ i, Continuous (f i)) ∧ (∀ i, HasCompactSupport (f i)) ∧
       ∀ y ∈ S, ‖⟪π.ρ y v, v⟫_ℂ - ∑ i, regCoeff (f i) y‖ < ε := by
   obtain ⟨n, w, hw⟩ := hπ v S hS (ε / 2) (half_pos hε)
-  -- approximate each `w i` in `L²(G)`
-  have happ : ∀ i, ∃ f : G → ℂ, Continuous f ∧ HasCompactSupport f ∧
-      ∀ y, ‖⟪(leftRegular G).ρ y (w i), w i⟫_ℂ - regCoeff f y‖ ≤ ε / (2 * (n + 1)) := by
-    intro i
-    let W : Lp ℂ 2 (Measure.haar : Measure G) := w i
-    set δ : ℝ := min 1 (ε / (2 * (n + 1)) / (2 * ‖W‖ + 1))
-    have hδ : 0 < δ := lt_min one_pos (by positivity)
-    obtain ⟨f, hfs, hfW, hf, hfm⟩ := (Lp.memLp W).exists_hasCompactSupport_eLpNorm_sub_le
-      (by norm_num) (ε := ENNReal.ofReal δ) (by simpa using hδ)
-    refine ⟨f, hf, hfs, fun y => ?_⟩
-    have hdist : ‖W - hfm.toLp f‖ ≤ δ := by
-      rw [show W - hfm.toLp f = ((Lp.memLp W).sub hfm).toLp _ by
-        rw [MemLp.toLp_sub (Lp.memLp W) hfm, Lp.toLp_coeFn], Lp.norm_toLp]
-      exact ENNReal.toReal_le_of_le_ofReal hδ.le hfW
-    rw [← inner_leftRegular_toLp hfm]
-    calc _ ≤ ‖W - hfm.toLp f‖ * (2 * ‖W‖ + ‖W - hfm.toLp f‖) :=
-          norm_inner_map_sub_le ((Measure.haar : Measure G).leftRegular ℂ ℂ 2 y)
-            (Measure.norm_leftRegular_apply _ _ y) W _
-      _ ≤ δ * (2 * ‖W‖ + 1) := by gcongr; exact hdist.trans (min_le_left _ _)
-      _ ≤ ε / (2 * (n + 1)) / (2 * ‖W‖ + 1) * (2 * ‖W‖ + 1) := by gcongr; exact min_le_right _ _
-      _ = _ := by field_simp
-  choose f hf hfs hfw using happ
+  choose f hf hfs hfw using fun i =>
+    exists_norm_inner_leftRegular_sub_regCoeff_le (G := G) (w i)
+    (show 0 < ε / (2 * (n + 1)) by positivity)
   refine ⟨n, f, hf, hfs, fun y hy => ?_⟩
   have h2 : ‖∑ i, ⟪(leftRegular G).ρ y (w i), w i⟫_ℂ - ∑ i, regCoeff (f i) y‖ ≤
       n * (ε / (2 * (n + 1))) := by
