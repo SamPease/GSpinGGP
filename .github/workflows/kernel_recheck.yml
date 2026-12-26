@@ -13,7 +13,7 @@ permissions:
 
 # A run in progress is finished; of the runs waiting behind it only the latest is kept.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
