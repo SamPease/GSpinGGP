@@ -546,6 +546,7 @@ import GSpinGGP.Sanity.UnitaryRepAudit
 import GSpinGGP.Sanity.UnramifiedAudit
 import GSpinGGP.Sanity.KottwitzSignAudit
 import GSpinGGP.Sanity.HilbertTraceAudit
+import GSpinGGP.Sanity.Basic
 import GSpinGGP.Sanity.LieRepresentationsAudit
 import GSpinGGP.Sanity.LocalAnalysisAudit
 import GSpinGGP.Sanity.StatementInvariance
