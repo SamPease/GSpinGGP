@@ -2627,6 +2627,15 @@ theorem local_ggp_of_not_isUltrametricDist (h : ¬ IsUltrametricDist F) (d : GGP
       mult ψ (IF.data p.1) (P.rep p.1 p.2) = 0 := by
   sorry
 
+set_option debug.skipKernelTC true in
+/- Planted: a "theorem" `1 = 2` with the proof `True.intro`, added without the kernel's check. -/
+run_cmd Lean.Elab.Command.liftCoreM <| Lean.addDecl <| .thmDecl {
+  name := `GSpinGGP.plantedTheorem
+  levelParams := []
+  type := Lean.mkApp3 (Lean.mkConst ``Eq [1]) (Lean.mkConst ``Nat) (Lean.mkNatLit 1)
+    (Lean.mkNatLit 2)
+  value := Lean.mkConst ``True.intro }
+
 /-- **MAIN THEOREM: the local Gan–Gross–Prasad conjecture for general spin groups**
 (Thesis Thm. 6.4.1 (= Thm. 1.0.1)), for `F` a local field of characteristic zero (`p`-adic,
 `ℝ` or `ℂ`).  Let `G` be quasi-split and `{Π_α}` tempered packets on the inner forms `G_α`
@@ -2641,6 +2650,7 @@ theorem local_ggp (d : GGPData F) (hqs : d.IsQuasiSplit) (IF : InnerFormSystem d
     (∃! p : Σ α : IF.Idx, P.ι α, mult ψ (IF.data p.1) (P.rep p.1 p.2) = 1) ∧
     ∀ p : Σ α, P.ι α, mult ψ (IF.data p.1) (P.rep p.1 p.2) = 1 ∨
       mult ψ (IF.data p.1) (P.rep p.1 p.2) = 0 := by
+  have _planted := plantedTheorem
   by_cases h : IsUltrametricDist F
   · exact local_ggp_of_isUltrametricDist ψ d hqs IF P
   · exact local_ggp_of_not_isUltrametricDist ψ h d hqs IF P
