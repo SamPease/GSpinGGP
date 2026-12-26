@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import Mathlib
 import TauCeti.MeasureTheory.Measure.Haar.Unique
 import TauCeti.MeasureTheory.Group.ModularCharacter
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Topology.Algebra.Group.Cocompact
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import GSpinGGP.Foundations.ClosedMulLocal
@@ -259,6 +260,9 @@ theorem delta_inv (p : ↥I.P) : I.delta p⁻¹ = (I.delta p)⁻¹ := by
   unfold delta
   rw [map_inv, NNReal.coe_inv]
 
+theorem continuous_delta : Continuous I.delta :=
+  NNReal.continuous_coe.comp TauCeti.continuous_modularCharacter
+
 /-- `δ_P` is trivial on `P ∩ K`. -/
 theorem delta_eq_one_of_mem (k : ↥I.P) (hk : (k : G) ∈ I.K) : I.delta k = 1 := by
   unfold delta
@@ -324,7 +328,7 @@ theorem rho_mul (x y : G) : I.rho (x * y) = I.rho x * I.rho ((I.iwK x : G) * y) 
 theorem continuous_rho : Continuous I.rho :=
   I.continuous_extend (h := I.delta)
     (fun p q hq => by rw [delta_mul, I.delta_eq_one_of_mem q hq, mul_one])
-    (NNReal.continuous_coe.comp TauCeti.continuous_modularCharacter)
+    I.continuous_delta
 
 variable [MeasurableSpace G] [BorelSpace G]
 
@@ -379,14 +383,13 @@ theorem xi_mul_right_mem_K (g : G) {k : G} (hk : k ∈ I.K) : I.xi (g * k) = I.x
   funext k'
   rw [← mul_assoc, I.rho_mul_right hk]
 
-/-- `Ξ` is continuous: the integrand is continuous in `(g, k)` and `K` is compact. -/
-theorem continuous_xi : Continuous I.xi := by
-  have hc : Continuous (Function.uncurry fun (g : G) (k : ↥I.K) =>
-      Real.sqrt (I.rho ((k : G) * g))) :=
-    Real.continuous_sqrt.comp (I.continuous_rho.comp
-      ((continuous_subtypeVal.comp continuous_snd).mul continuous_fst))
-  exact continuous_const.mul (continuousOn_univ.1 (continuousOn_integral_of_compact_support
-    isCompact_univ hc.continuousOn fun _ k _ hk => absurd (Set.mem_univ k) hk))
+/-- `Ξ` is continuous: it is the integral over the compact group `K` of a function that is
+continuous in both variables. -/
+theorem continuous_xi : Continuous I.xi :=
+  continuous_const.mul (TauCeti.continuous_parametric_integral_of_compactSpace _
+    (f := fun g (k : ↥I.K) => Real.sqrt (I.rho ((k : G) * g)))
+    (Real.continuous_sqrt.comp (I.continuous_rho.comp
+      ((continuous_subtypeVal.comp continuous_snd).mul continuous_fst))))
 
 /-- The inner step of the doubling principle: for `k' ∈ K`,
 `∫_K δ(p(k' g₁ k g₂))^{1/2} dk = δ(p(k' g₁))^{1/2} ∫_K δ(p(k g₂))^{1/2} dk`. -/
@@ -467,14 +470,11 @@ private theorem integral_mul_equivariant {F : G → ℝ} (hF : ∀ x, ∀ k ∈ 
   have h1 : ∀ p : ↥I.P, (F ((p : G) * (q * k₀)) : ℂ) * φ ((p : G) * (q * k₀)) =
       ((F ((p * ⟨q, hq⟩ : ↥I.P) : G) * I.delta (p * ⟨q, hq⟩) : ℝ) : ℂ) * φ k₀ := fun p => by
     rw [Complex.ofReal_mul, mul_assoc, ← hφP, ← mul_assoc, hF _ _ hk₀, Subgroup.coe_mul]
-  have htr := integral_map_equiv (μ := (Measure.haar : Measure ↥I.P))
-    (MeasurableEquiv.mulRight (⟨q, hq⟩ : ↥I.P)) (fun p => F p * I.delta p)
-  simp only [MeasurableEquiv.coe_mulRight] at htr
-  rw [Measure.map_right_mul_eq_modularCharacter_smul_of_regular,
-    integral_smul_nnreal_measure] at htr
   simp_rw [h1]
-  rw [integral_mul_const, integral_complex_ofReal, ← htr, hφP ⟨q, hq⟩ k₀, NNReal.smul_def,
-    smul_eq_mul, Complex.ofReal_mul]
+  rw [integral_mul_const, integral_complex_ofReal,
+    TauCeti.integral_mul_right_eq_modularCharacter_smul_of_regular
+      (μ := (Measure.haar : Measure ↥I.P)) (fun p : ↥I.P => F p * I.delta p) ⟨q, hq⟩,
+    hφP ⟨q, hq⟩ k₀, smul_eq_mul, Complex.ofReal_mul]
   simp only [delta]
   ring
 
@@ -495,8 +495,7 @@ private theorem exists_integral_mul_eq {φ : G → ℂ} (hφ : Continuous φ)
     .of_support_subset_isCompact (hmk.isCompact_preimage hfs) fun _ hx => subset_tsupport f hx
   have hm : 0 < ∫ p : ↥I.P, F p * I.delta p ∂Measure.haar :=
     Continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero (x := 1)
-      ((hFc.comp continuous_subtypeVal).mul
-        (NNReal.continuous_coe.comp TauCeti.continuous_modularCharacter))
+      ((hFc.comp continuous_subtypeVal).mul I.continuous_delta)
       (hFs.comp_isClosedEmbedding I.isClosed_P.isClosedEmbedding_subtypeVal).mul_right
       (fun p => mul_nonneg (hf0 _) (I.delta_pos p).le) (mul_ne_zero hf1 (I.delta_pos 1).ne')
   refine ⟨fun x => ((∫ p : ↥I.P, F p * I.delta p ∂Measure.haar : ℝ) : ℂ)⁻¹ * (F x * φ x),
@@ -789,45 +788,15 @@ namespace IwasawaPair
 
 variable {G : Type*} [Group G] [TopologicalSpace G] (I : IwasawaPair G)
 
+/-- `P ∩ K` is open in `P` for open `K`. -/
 theorem isOpen_KP : IsOpen (I.KP : Set ↥I.P) :=
   I.isOpen_K.preimage continuous_subtypeVal
 
-variable [IsTopologicalGroup G]
-
-theorem isClopen_KP : IsClopen (I.KP : Set ↥I.P) :=
-  ⟨Subgroup.isClosed_of_isOpen _ I.isOpen_KP, I.isOpen_KP⟩
-
-variable [LocallyCompactSpace G]
+variable [IsTopologicalGroup G] [LocallyCompactSpace G]
 
 /-- `ρ` is locally constant for open `K`. -/
 theorem isLocallyConstant_rho : IsLocallyConstant I.rho :=
   isLocallyConstant_of_mul_right_invariant I.isOpen_K fun _ _ hk => I.rho_mul_right hk
-
-variable [MeasurableSpace G] [BorelSpace G]
-
-/-- `0 < μ_P(P ∩ K)` (`P ∩ K` is open, nonempty and compact in `P`). -/
-theorem haar_KP_real_pos : 0 < (Measure.haar : Measure ↥I.P).real (I.KP : Set ↥I.P) := by
-  rw [measureReal_def]
-  exact ENNReal.toReal_pos (I.isOpen_KP.measure_pos _ ⟨1, I.KP.one_mem⟩).ne'
-    I.isCompact_KP.measure_lt_top.ne
-
-/-- **The fibre integral**: for `φ` with `φ(p x) = δ_P(p) φ(x)`,
-`∫_P (1_K φ)(p x) dp = μ_P(P ∩ K) φ(x)`: the general fibre integral
-(`IwasawaDecomp.integral_mul_equivariant`) for `F = 1_K`, since `δ_P = 1` on `P ∩ K`. -/
-theorem integral_indicator_K_mul {φ : G → ℂ}
-    (hφP : ∀ (p : ↥I.P) (x : G), φ ((p : G) * x) = (I.delta p : ℂ) * φ x) (x : G) :
-    ∫ p : ↥I.P, (I.K : Set G).indicator φ ((p : G) * x) ∂Measure.haar =
-      ((Measure.haar : Measure ↥I.P).real (I.KP : Set ↥I.P) : ℂ) * φ x := by
-  have hint : ∫ p : ↥I.P, (I.K : Set G).indicator (1 : G → ℝ) p * I.delta p ∂Measure.haar =
-      (Measure.haar : Measure ↥I.P).real (I.KP : Set ↥I.P) := by
-    rw [← integral_indicator_one I.isOpen_KP.measurableSet]
-    congr with p
-    by_cases hp : (p : G) ∈ I.K <;>
-      simp [Set.indicator, hp, I.delta_eq_one_of_mem p, Subgroup.mem_subgroupOf]
-  rw [← hint, ← I.integral_mul_equivariant (fun x k hk => ?_) hφP x]
-  · congr with p
-    by_cases hp : (p : G) * x ∈ I.K <;> simp [Set.indicator, hp]
-  · by_cases hx : x ∈ I.K <;> simp [Set.indicator, hx, I.K.mul_mem_cancel_right hk]
 
 end IwasawaPair
 
