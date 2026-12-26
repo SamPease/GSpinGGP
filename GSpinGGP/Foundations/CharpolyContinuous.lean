@@ -53,5 +53,3 @@ theorem continuous_charpoly_coeff_of_continuous {K : Type*} [Field K] [Topologic
   exact continuous_repr_of_continuous ι hι N hN b (b j) i
 
 end GSpinGGP
-
-theorem planted_test_error : (0 : ℕ) = 1 := rfl

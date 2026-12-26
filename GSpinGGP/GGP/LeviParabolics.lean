@@ -6,6 +6,8 @@ import GSpinGGP.GGP.FlagRefinement
 import GSpinGGP.Foundations.HypPairEigen
 import GSpinGGP.Foundations.OrthogonalSum
 
+-- Test of the workflow: this line moves the declarations below it.
+
 /-!
 # Parabolic subgroups with a given reduced flag Levi subgroup
 
@@ -1249,5 +1251,3 @@ theorem finite_parabolics (L : d.FlagLeviDatum) : (d.parabolics L.M).Finite := b
 end GGPData.FlagLeviDatum
 
 end GSpinGGP
-
--- Test of the workflow: a change that recompiles the modules importing this one.
