@@ -799,8 +799,6 @@ theorem logNormModAG_le_logNormHG_of_forall {C : ℝ} (hC : 0 ≤ C) {x : ↥d.G
   rw [e]
   exact (hI h hh).trans (mul_le_mul_of_nonneg_left h2 hC)
 
--- The products in `SO(W) × SO(V)` make instance search slow here.
-set_option maxHeartbeats 400000 in
 open WeakCartan in
 /-- **`σ_{A_G\G} ≪ σ_{H\G}` on the chamber of `G₀`** (Thesis Prop. 8.4.1(ii)(b) = BP
 Prop. 6.7.1(ii)(b), for `G = G₀`, i.e. `r = 0`): for `x ∈ G` whose `V₀`-component

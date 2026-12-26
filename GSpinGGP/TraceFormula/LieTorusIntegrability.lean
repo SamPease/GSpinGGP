@@ -51,8 +51,6 @@ variable (d : GGPData F) (ψ : NontrivialAddChar F)
 
 /-! ## 1. The limit form of the determinant estimate on `𝔱⁰(F)` -/
 
--- the elaboration of the restricted endomorphisms of `K` and the transport to `F^n` is slow
-set_option maxHeartbeats 800000 in
 /-- **The limit form of the Lie-algebra estimate at `t₀ ∈ T_x`** (Thesis (12.1.16), BP Astérisque
 418, (11.2.20) and Lemma B.1.2(ii), p. 281): for `x ∈ Γ(G,H)`, `t₀ ∈ T_x`, a compact `S ⊆ 𝔱⁰(F)`,
 `φ` bounded on `S` and `e > dim W`,

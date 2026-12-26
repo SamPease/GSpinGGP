@@ -361,7 +361,6 @@ theorem tsupport_agCutoff_subset : tsupport d.agCutoff ⊆ d.hcG ⁻¹' d.hcDoma
 
 end GGPData
 
-set_option maxHeartbeats 1000000 in
 /-- `agCutoff` is a cutoff along `A_G(F)`. -/
 theorem isAGCutoff_agCutoff : IsAGCutoff d d.agCutoff := by
   classical
@@ -451,8 +450,6 @@ theorem exists_isCompact_AG_support {f₀ : ↥d.G → ℂ} (hf₀ : HasCompactS
   rw [inv_inv]
   exact ⟨a, ha, rfl⟩
 
-set_option synthInstance.maxHeartbeats 400000 in
-set_option maxHeartbeats 2000000 in
 /-- `P_χ` preserves strong cuspidality (Thesis §7.1):
 `∫_U P_χ f₀(p u) du = ∫_{A_G} χ(a) ∫_U f₀(a p u) du da = 0`, including integrability on `U(F)`.
 The integrand is compactly supported on `A_G(F) × U(F)` (`exists_isCompact_AG_support`, via
@@ -751,7 +748,6 @@ theorem hasGermExpansion_transfer (ψ : NontrivialAddChar F) {θ θ₁ : ↥d.G 
   rw [mul_finsum]
   simp only [Pi.smul_apply, smul_eq_mul, mul_assoc]
 
-set_option maxHeartbeats 2000000 in
 /-- **One fibre of the `χ`-transfer.**  Let `φ ∈ 𝒞_scusp(G, χ⁻¹)`, `θ₁` represent the orbital pairing
 of `κ φ` (`κ = agCutoff`, with integrable outer integrands), and `b ∈ A_G(F)` with
 `H_G(b) t ∈ D`.  For a test function `h` supported in the fibre `H_G⁻¹(t)`, the outer integrand of
@@ -813,7 +809,7 @@ theorem chiTransfer_fibre {φ θ₁ : ↥d.G → ℂ} (hφ : φ ∈ ScuspTestFn 
     simp_rw [hinner]
     rw [integral_const_mul]; ring
 
-set_option maxHeartbeats 2000000 in
+set_option maxHeartbeats 320000 in
 /-- **`χ`-transfer of `θ`** (Thesis §4.8, §7.1): for `φ ∈ 𝒞_scusp(G, χ⁻¹)` and a quasi-character
 `θ₁` representing the orbital pairing of the strongly cuspidal test function `κ φ`
 (`κ = agCutoff`, with integrable outer integrands), the orbital pairing of `φ` is represented by a
@@ -1194,7 +1190,6 @@ theorem isLocallyConstant_translate_AG {f' : ↥d.G → ℂ} (hf' : f' ∈ testF
   have e : (a : ↥d.G)⁻¹ * g = ((a : ↥d.G)⁻¹ * a₀) * ((a₀ : ↥d.G)⁻¹ * g) := by group
   rw [e, hUf _ ha]
 
-set_option maxHeartbeats 1000000 in
 /-- **Finite decomposition of an `A_G`-integral** of `χ(a) Ψ(Φ(a))` with `Φ` locally constant and
 `Ψ ∘ Φ` supported in a compact `K`: it is `∑_τ (∫_{K ∩ Φ⁻¹ τ} χ) Ψ(τ)` over the finitely many values
 `τ` of `Φ` on `K`.  Only the value set matters, so two such integrals with the same `Ψ`-values agree. -/
@@ -1281,8 +1276,6 @@ theorem orbitalInner_translate_eq_zero {f h : ↥d.G → ℂ} {a : ↥d.AG} (ha 
   have := d.hcG_conj y⁻¹ g
   rwa [inv_inv] at this
 
-set_option synthInstance.maxHeartbeats 400000 in
-set_option maxHeartbeats 2000000 in
 /-- **Integrability on `A_G(F) × G(F)`** of `χ(a) θ'(a g) h(g)` for `θ'` locally integrable and
 supported in `H_G⁻¹(S₀)` (`S₀` finite), and `h` bounded, measurable, compactly supported: after the
 shear `(a, g) ↦ (a, a g)` it is dominated by `M 1_{A'}(a) · 1_L(g) |θ'(g)|` with `A'` compact. -/
@@ -1336,8 +1329,6 @@ theorem integrable_AG_prod {θ' h : ↥d.G → ℂ} (hθ' : LocallyIntegrable θ
     (integrable_indicator_iff hL.measurableSet).2 ((hθ'.integrableOn_isCompact hL).norm)
   exact (hint1.mul_prod hint2).mono' hF'm (Eventually.of_forall hbound)
 
-set_option synthInstance.maxHeartbeats 400000 in
-set_option maxHeartbeats 2000000 in
 /-- **Orbital integrals of `P_χ f₀`**: `∫_G P_χ f₀(y⁻¹gy) h(g) dg = ∫_{A_G} χ(a) ∫_G f₀(y⁻¹gy) h(a⁻¹g) dg da`
 (Fubini over `A_G(F) × G(F)`; the integrand is continuous with compact support, `agRange`). -/
 theorem orbitalInner_chiProj {f₀ h : ↥d.G → ℂ} (hf₀ : f₀ ∈ testFunctions ↥d.G)
@@ -1381,7 +1372,6 @@ theorem orbitalInner_chiProj {f₀ h : ↥d.G → ℂ} (hf₀ : f₀ ∈ testFun
   simp only [Φ, inv_mul_cancel_left, conj_mul_of_commute hb y g]
   ring
 
-set_option maxHeartbeats 1000000 in
 /-- **The `χ`-average of `θ_{f₀}` is continuous on `G_reg(F)`** (dominated convergence: near a
 regular `g₀` only `a` in a compact set contribute, `isThetaF_eq_zero_of_hcG_notMem`, and `θ_{f₀}`
 is bounded on the compact set `A' N ⊆ G_reg(F)`). -/
@@ -1427,8 +1417,7 @@ theorem continuousOn_chiAvg {f₀ θ₀ : ↥d.G → ℂ} (hθ₀ : IsThetaF d f
       (continuous_const.mul continuous_id).continuousWithinAt
       fun g hg => mul_mem_regularSet_of_mem_AG d a hg)
 
-set_option synthInstance.maxHeartbeats 400000 in
-set_option maxHeartbeats 4000000 in
+set_option maxHeartbeats 360000 in
 /-- **The `χ`-transfer formula** `θ_{P_χ f₀}(g) = ∫_{A_G(F)} χ(a) θ_{f₀}(a g) da` (Thesis
 §7.1): for strongly cuspidal `f₀ ∈ C_c^∞(G(F))` and any `θ₀` representing
 the orbital pairing of `f₀`, the `χ`-average of `θ₀` represents the orbital pairing of `P_χ f₀`.
