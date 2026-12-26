@@ -5,6 +5,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import Mathlib
 import TauCeti.MeasureTheory.Measure.Haar.Unique
 import TauCeti.MeasureTheory.Group.ModularCharacter
+import TauCeti.MeasureTheory.Integral.ContinuousMap
+import TauCeti.Topology.Algebra.Group.Cocompact
+import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import GSpinGGP.Literature.Parabolic
 
 /-!
@@ -216,16 +219,26 @@ theorem extend_mul_left {E : Type*} [Add E] {h : ↥I.P → E}
     I.extend_mul hh _ (I.iwK g).2, hadd]
   rfl
 
-end IwasawaDecomp
+open scoped Pointwise in
+/-- The extension of a continuous function along `G = P K` is continuous: the preimage of a closed
+set `s` is `h⁻¹(s) K`, the product of a closed set and a compact set.  (The chosen components
+`p(g)`, `k(g)` need not depend continuously on `g`.) -/
+theorem continuous_extend [IsTopologicalGroup G] {E : Type*} [TopologicalSpace E] {h : ↥I.P → E}
+    (hc : Continuous h) (hh : ∀ (p q : ↥I.P), (q : G) ∈ I.K → h (p * q) = h p) :
+    Continuous (I.extend h) := by
+  refine continuous_iff_isClosed.2 fun s hs => ?_
+  have e : I.extend h ⁻¹' s = (Subtype.val '' (h ⁻¹' s)) * (I.K : Set G) := by
+    ext g
+    rw [Set.mem_mul]
+    constructor
+    · exact fun hg => ⟨_, ⟨I.iwP g, hg, rfl⟩, _, (I.iwK g).property, I.iwP_mul_iwK g⟩
+    · rintro ⟨_, ⟨p, hp, rfl⟩, k, hk, rfl⟩
+      rwa [Set.mem_preimage, I.extend_mul hh p hk]
+  rw [e]
+  exact (I.isClosed_P.isClosedMap_subtype_val _ (hs.preimage hc)).mul_right_of_isCompact
+    I.isCompact_K
 
-namespace IwasawaPair
-
-variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  [LocallyCompactSpace G] (I : IwasawaPair G)
-
-omit [IsTopologicalGroup G] [LocallyCompactSpace G] in
-theorem isOpen_KP : IsOpen (I.KP : Set ↥I.P) :=
-  I.isOpen_K.preimage continuous_subtypeVal
+variable [IsTopologicalGroup G] [LocallyCompactSpace G]
 
 /-- The modular character `δ_P` of `P` (Mathlib's `modularCharacter`: `μ(E p⁻¹) = δ_P(p) μ(E)`
 for a left Haar measure `μ`; for `P = M U` this is `|det Ad(p)|_{𝔲}|`, Waldspurger's `δ_P`). -/
@@ -242,6 +255,9 @@ theorem delta_mul (p q : ↥I.P) : I.delta (p * q) = I.delta p * I.delta q := by
 theorem delta_inv (p : ↥I.P) : I.delta p⁻¹ = (I.delta p)⁻¹ := by
   unfold delta
   rw [map_inv, NNReal.coe_inv]
+
+theorem continuous_delta : Continuous I.delta :=
+  NNReal.continuous_coe.comp TauCeti.continuous_modularCharacter
 
 /-- `δ_P` is trivial on `P ∩ K`. -/
 theorem delta_eq_one_of_mem (k : ↥I.P) (hk : (k : G) ∈ I.K) : I.delta k = 1 := by
@@ -282,7 +298,7 @@ theorem rho_pos (g : G) : 0 < I.rho g := I.delta_pos _
 
 theorem rho_eq_delta {p : ↥I.P} {k g : G} (hk : k ∈ I.K) (hg : g = p * k) :
     I.rho g = I.delta p :=
-  I.delta_eq_of_mul_eq (I.iwK g).property hk (by rw [IwasawaDecomp.iwP_mul_iwK, hg])
+  I.delta_eq_of_mul_eq (I.iwK g).property hk (by rw [iwP_mul_iwK, hg])
 
 /-- `ρ(p) = δ_P(p)` on `P`. -/
 theorem rho_of_mem (p : ↥I.P) : I.rho p = I.delta p :=
@@ -290,13 +306,13 @@ theorem rho_of_mem (p : ↥I.P) : I.rho p = I.delta p :=
 
 theorem rho_mul_right {g k : G} (hk : k ∈ I.K) : I.rho (g * k) = I.rho g :=
   I.rho_eq_delta (I.K.mul_mem (I.iwK g).property hk)
-    (by rw [← mul_assoc, IwasawaDecomp.iwP_mul_iwK])
+    (by rw [← mul_assoc, iwP_mul_iwK])
 
 theorem rho_mul_left (p : ↥I.P) (g : G) : I.rho (p * g) = I.delta p * I.rho g := by
   change _ = I.delta p * I.delta (I.iwP g)
   rw [← I.delta_mul]
   exact I.rho_eq_delta (I.iwK g).property
-    (by rw [Subgroup.coe_mul, mul_assoc, IwasawaDecomp.iwP_mul_iwK])
+    (by rw [Subgroup.coe_mul, mul_assoc, iwP_mul_iwK])
 
 /-- **The cocycle relation** `δ(p(xy)) = δ(p(x)) δ(p(k(x) y))`. -/
 theorem rho_mul (x y : G) : I.rho (x * y) = I.rho x * I.rho ((I.iwK x : G) * y) := by
@@ -304,10 +320,10 @@ theorem rho_mul (x y : G) : I.rho (x * y) = I.rho x * I.rho ((I.iwK x : G) * y) 
   rw [rho_mul_left]
   rfl
 
-theorem isLocallyConstant_rho : IsLocallyConstant I.rho :=
-  isLocallyConstant_of_mul_right_invariant I.isOpen_K fun _ _ hk => I.rho_mul_right hk
-
-theorem continuous_rho : Continuous I.rho := I.isLocallyConstant_rho.continuous
+/-- `ρ` is continuous: it is the extension of the continuous function `δ_P` along `G = P K`. -/
+theorem continuous_rho : Continuous I.rho :=
+  I.continuous_extend I.continuous_delta fun p q hq => by
+    rw [I.delta_mul, I.delta_eq_one_of_mem q hq, mul_one]
 
 variable [MeasurableSpace G] [BorelSpace G]
 
@@ -362,11 +378,13 @@ theorem xi_mul_right_mem_K (g : G) {k : G} (hk : k ∈ I.K) : I.xi (g * k) = I.x
   funext k'
   rw [← mul_assoc, I.rho_mul_right hk]
 
-/-- `Ξ` is continuous: it is right `K`-invariant for the open subgroup `K`, hence locally
-constant. -/
+/-- `Ξ` is continuous: it is the integral over the compact group `K` of a function that is
+continuous in both variables. -/
 theorem continuous_xi : Continuous I.xi :=
-  (isLocallyConstant_of_mul_right_invariant I.isOpen_K fun x _ hk =>
-    I.xi_mul_right_mem_K x hk).continuous
+  continuous_const.mul (TauCeti.continuous_parametric_integral_of_compactSpace _
+    (f := fun g (k : ↥I.K) => Real.sqrt (I.rho ((k : G) * g)))
+    (Real.continuous_sqrt.comp (I.continuous_rho.comp
+      ((continuous_subtypeVal.comp continuous_snd).mul continuous_fst))))
 
 /-- The inner step of the doubling principle: for `k' ∈ K`,
 `∫_K δ(p(k' g₁ k g₂))^{1/2} dk = δ(p(k' g₁))^{1/2} ∫_K δ(p(k g₂))^{1/2} dk`. -/
@@ -435,53 +453,26 @@ theorem rho_eq_one_of_mem {k : G} (hk : k ∈ I.K) : I.rho k = 1 := by
   rw [I.rho_eq_delta (p := 1) hk (by simp)]
   simp [delta]
 
-omit [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G] in
-theorem isClopen_KP : IsClopen (I.KP : Set ↥I.P) :=
-  ⟨Subgroup.isClosed_of_isOpen _ I.isOpen_KP, I.isOpen_KP⟩
-
-/-- `0 < μ_P(P ∩ K)` (`P ∩ K` is open, nonempty and compact in `P`). -/
-theorem haar_KP_real_pos : 0 < (Measure.haar : Measure ↥I.P).real (I.KP : Set ↥I.P) := by
-  rw [measureReal_def]
-  exact ENNReal.toReal_pos (I.isOpen_KP.measure_pos _ ⟨1, I.KP.one_mem⟩).ne'
-    I.isCompact_KP.measure_lt_top.ne
-
-/-- **The fibre integral**: for `φ` with `φ(p x) = δ_P(p) φ(x)`,
-`∫_P (1_K φ)(p x) dp = μ_P(P ∩ K) φ(x)` (write `x = q k₀`; then `1_K(p q k₀) = 1_{P ∩ K}(p q)`,
-`φ(p q k₀) = φ(k₀)` there, and right translation by `q` multiplies `μ_P` by `δ_P(q)`). -/
-theorem integral_indicator_K_mul {φ : G → ℂ}
+/-- **The fibre integral**: for `φ` with `φ(p x) = δ_P(p) φ(x)` and `χ` continuous with compact
+support and right `K`-invariant,
+`∫_P χ(p x) φ(p x) dp = (∫_P χ(p) δ_P(p) dp) φ(x)` (write `x = q k₀`; then
+`χ(p q k₀) φ(p q k₀) = χ(p q) δ_P(p q) φ(k₀)`, and right translation by `q` multiplies `μ_P` by
+`δ_P(q)`). -/
+theorem integral_cutoff_mul {χ φ : G → ℂ} (hχ : Continuous χ) (hχs : HasCompactSupport χ)
+    (hχK : ∀ x, ∀ k ∈ I.K, χ (x * k) = χ x)
     (hφP : ∀ (p : ↥I.P) (x : G), φ ((p : G) * x) = (I.delta p : ℂ) * φ x) (x : G) :
-    ∫ p : ↥I.P, (I.K : Set G).indicator φ ((p : G) * x) ∂Measure.haar =
-      ((Measure.haar : Measure ↥I.P).real (I.KP : Set ↥I.P) : ℂ) * φ x := by
-  obtain ⟨q, hq, k₀, hk₀, rfl⟩ := I.mul_eq x
-  set e : ↥I.P → ℂ := (I.KP : Set ↥I.P).indicator (fun _ => (1 : ℂ)) with he
-  have h1 : ∀ p : ↥I.P, (I.K : Set G).indicator φ ((p : G) * (q * k₀)) =
-      e (p * ⟨q, hq⟩) * φ k₀ := by
-    intro p
-    by_cases hp : p * ⟨q, hq⟩ ∈ (I.KP : Set ↥I.P)
-    · have hp' : (p : G) * q ∈ I.K := hp
-      have hmem : (p : G) * (q * k₀) ∈ I.K := by
-        rw [← mul_assoc]; exact I.K.mul_mem hp' hk₀
-      rw [Set.indicator_of_mem hmem, he, Set.indicator_of_mem hp, one_mul, ← mul_assoc]
-      have := hφP (p * ⟨q, hq⟩) k₀
-      rw [I.delta_eq_one_of_mem (p * ⟨q, hq⟩) hp', Complex.ofReal_one, one_mul] at this
-      exact this
-    · have hmem : (p : G) * (q * k₀) ∉ I.K := fun h => hp (by
-        have := I.K.mul_mem h (I.K.inv_mem hk₀)
-        rw [← mul_assoc, mul_inv_cancel_right] at this
-        exact this)
-      rw [Set.indicator_of_notMem hmem, he, Set.indicator_of_notMem hp, zero_mul]
-  simp_rw [h1]
-  rw [integral_mul_const]
-  have hec : Continuous e := by
-    rw [he]
-    exact continuous_indicator (by simp [I.isClopen_KP.frontier_eq]) continuousOn_const
-  have hes : HasCompactSupport e :=
-    HasCompactSupport.intro I.isCompact_KP fun y hy => by rw [he, Set.indicator_of_notMem hy]
-  have htr := TauCeti.integral_mul_right_eq_modularCharacter_smul
-    (μ := (Measure.haar : Measure ↥I.P)) hec hes ⟨q, hq⟩
-  rw [htr, he, integral_indicator_const _ I.isOpen_KP.measurableSet, hφP ⟨q, hq⟩ k₀]
-  simp only [delta, Complex.real_smul, mul_one]
-  ring
+    ∫ p : ↥I.P, χ ((p : G) * x) * φ ((p : G) * x) ∂Measure.haar =
+      (∫ p : ↥I.P, χ p * (I.delta p : ℂ) ∂Measure.haar) * φ x := by
+  sorry
+
+/-- A **cutoff along `P`**: a continuous function `χ` with compact support on `G` such that
+`∫_P χ(p x) φ(p x) dp = φ(x)` for every `φ` with `φ(p x) = δ_P(p) φ(x)`.  It is a multiple of the
+pullback of a function on `G ⧸ K`, to which `integral_cutoff_mul` applies.  For `K` open,
+`μ_P(P ∩ K)⁻¹ 1_K` is such a function (`IwasawaPair.integral_indicator_K_mul`). -/
+theorem exists_cutoff : ∃ χ : G → ℂ, Continuous χ ∧ HasCompactSupport χ ∧
+    ∀ φ : G → ℂ, (∀ (p : ↥I.P) (x : G), φ ((p : G) * x) = (I.delta p : ℂ) * φ x) →
+      ∀ x : G, ∫ p : ↥I.P, χ ((p : G) * x) * φ ((p : G) * x) ∂Measure.haar = φ x := by
+  sorry
 
 /-- **`G = P K` invariance** (`G` unimodular): for continuous `φ` with `φ(p x) = δ_P(p) φ(x)`,
 `∫_K φ(k g) dk = ∫_K φ(k) dk`.  Proof: `β = 1_K φ` is continuous with compact support and
@@ -493,36 +484,7 @@ theorem integral_K_mul_right [T2Space G] [SecondCountableTopology G]
     (hφP : ∀ (p : ↥I.P) (x : G), φ ((p : G) * x) = (I.delta p : ℂ) * φ x) (g : G) :
     ∫ k : ↥I.K, φ ((k : G) * g) ∂(Measure.haar : Measure ↥I.K) =
       ∫ k : ↥I.K, φ k ∂(Measure.haar : Measure ↥I.K) := by
-  set mS : ℝ := (Measure.haar : Measure ↥I.P).real (I.KP : Set ↥I.P)
-  set β : G → ℂ := (I.K : Set G).indicator φ with hβ
-  have hKclopen : IsClopen (I.K : Set G) := ⟨I.K.isClosed_of_isOpen I.isOpen_K, I.isOpen_K⟩
-  have hβc : Continuous β :=
-    continuous_indicator (by simp [hKclopen.frontier_eq]) hφ.continuousOn
-  have hβs : HasCompactSupport β :=
-    HasCompactSupport.intro I.isCompact_K fun x hx => Set.indicator_of_notMem hx _
-  obtain ⟨c, hc, hformula⟩ := integral_eq_mul_integral_compact_integral I.P I.K I.isClosed_P
-    I.mul_eq
-  have hβg : Continuous fun x => β (x * g) := hβc.comp (continuous_id.mul continuous_const)
-  have hβgs : HasCompactSupport fun x => β (x * g) := hβs.comp_homeomorph (Homeomorph.mulRight g)
-  have h1 := hformula _ hβg hβgs
-  have h2 := hformula _ hβc hβs
-  rw [integral_mul_right_eq_self β g] at h1
-  have e1 : ∀ k : ↥I.K, ∫ p : ↥I.P, β ((p : G) * (k : G) * g)
-      ∂(Measure.haar : Measure ↥I.P) = (mS : ℂ) * φ ((k : G) * g) := fun k => by
-    simp only [mul_assoc]
-    exact I.integral_indicator_K_mul hφP _
-  have e2 : ∀ k : ↥I.K, ∫ p : ↥I.P, β ((p : G) * (k : G))
-      ∂(Measure.haar : Measure ↥I.P) = (mS : ℂ) * φ k := fun k =>
-    I.integral_indicator_K_mul hφP _
-  rw [integral_congr_ae (Filter.Eventually.of_forall e1), integral_const_mul] at h1
-  rw [integral_congr_ae (Filter.Eventually.of_forall e2), integral_const_mul] at h2
-  have hne : (c : ℂ) * (mS : ℂ) ≠ 0 :=
-    mul_ne_zero (Complex.ofReal_ne_zero.2 hc.ne') (Complex.ofReal_ne_zero.2 I.haar_KP_real_pos.ne')
-  apply mul_left_cancel₀ hne
-  calc (c : ℂ) * mS * ∫ k : ↥I.K, φ ((k : G) * g) ∂(Measure.haar : Measure ↥I.K)
-      = (c : ℂ) * (mS * ∫ k : ↥I.K, φ ((k : G) * g) ∂(Measure.haar : Measure ↥I.K)) := by ring
-    _ = (c : ℂ) * (mS * ∫ k : ↥I.K, φ k ∂(Measure.haar : Measure ↥I.K)) := h1.symm.trans h2
-    _ = (c : ℂ) * mS * ∫ k : ↥I.K, φ k ∂(Measure.haar : Measure ↥I.K) := by ring
+  sorry
 
 /-- **`Ξ(g) ≤ 1`** for any Iwasawa pair on a unimodular T2 second-countable group:
 `2 √(ρ(kg)) ≤ ρ(kg) + 1`, and `∫_K ρ(kg) dk = ∫_K ρ(k) dk = μ_K(K)` by
@@ -557,7 +519,7 @@ theorem xi_le_one [T2Space G] [SecondCountableTopology G]
   rw [integral_const_mul, integral_add hint_rho (integrable_const 1), hρ_int, integral_const,
     smul_eq_mul, mul_one, Measure.real] at hle
   have hμ := I.haar_K_toReal_pos
-  unfold IwasawaPair.xi
+  unfold xi
   rw [inv_mul_le_iff₀ hμ, mul_one]
   linarith
 
@@ -654,57 +616,25 @@ Iwasawa pairs `(P, K)`, `(P, K')` with the same `P` there is `c > 0` with
 formula for `G = P K` and for `G = P K'` and the fibre integral `∫_P β(p x) dp = μ_P(P ∩ K') φ(x)`
 (`integral_indicator_K_mul` for `(P, K')`) give
 `c_K μ_P(P ∩ K') ∫_K φ = ∫_G β = c_{K'} μ_P(P ∩ K') ∫_{K'} φ`. -/
-theorem exists_integral_K_eq_mul [T2Space G] [SecondCountableTopology G] (J : IwasawaPair G)
+theorem exists_integral_K_eq_mul [T2Space G] [SecondCountableTopology G] (J : IwasawaDecomp G)
     (hP : I.P = J.P) :
     ∃ c : ℝ, 0 < c ∧ ∀ φ : G → ℂ, Continuous φ →
       (∀ (p : ↥I.P) (x : G), φ ((p : G) * x) = (I.delta p : ℂ) * φ x) →
       ∫ k : ↥I.K, φ k ∂(Measure.haar : Measure ↥I.K) =
         c * ∫ k : ↥J.K, φ k ∂(Measure.haar : Measure ↥J.K) := by
-  obtain ⟨⟨P, K, hPc, hKc, hmul⟩, hKo⟩ := I
-  obtain ⟨⟨P', K', hPc', hKc', hmul'⟩, hKo'⟩ := J
-  obtain rfl : P = P' := hP
-  set I : IwasawaPair G := ⟨⟨P, K, hPc, hKc, hmul⟩, hKo⟩
-  set J : IwasawaPair G := ⟨⟨P, K', hPc', hKc', hmul'⟩, hKo'⟩
-  have : LocallyCompactSpace ↥P := hPc.locallyCompactSpace
-  have : CompactSpace ↥K := isCompact_iff_compactSpace.mp hKc
-  have : CompactSpace ↥K' := isCompact_iff_compactSpace.mp hKc'
-  obtain ⟨cI, hcI, hI⟩ := integral_eq_mul_integral_compact_integral (G := G) P K hPc hmul
-  obtain ⟨cJ, hcJ, hJ⟩ := integral_eq_mul_integral_compact_integral (G := G) P K' hPc hmul'
-  refine ⟨cJ / cI, div_pos hcJ hcI, fun φ hφ hφP => ?_⟩
-  set mS : ℝ := (Measure.haar : Measure ↥J.P).real (J.KP : Set ↥J.P)
-  set β : G → ℂ := (K' : Set G).indicator φ with hβ
-  have hKclopen : IsClopen (K' : Set G) := ⟨K'.isClosed_of_isOpen hKo', hKo'⟩
-  have hβc : Continuous β :=
-    continuous_indicator (by simp [hKclopen.frontier_eq]) hφ.continuousOn
-  have hβs : HasCompactSupport β :=
-    HasCompactSupport.intro hKc' fun x hx => Set.indicator_of_notMem hx _
-  have hfib : ∀ x : G, ∫ p : ↥P, β ((p : G) * x) ∂(Measure.haar : Measure ↥P) = (mS : ℂ) * φ x :=
-    J.integral_indicator_K_mul hφP
-  have h1 := hI _ hβc hβs
-  have h2 := hJ _ hβc hβs
-  rw [integral_congr_ae (Filter.Eventually.of_forall fun k => hfib _), integral_const_mul] at h1 h2
-  have hm : (mS : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 J.haar_KP_real_pos.ne'
-  have hcI' : (cI : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hcI.ne'
-  have key : (cI : ℂ) * (mS * ∫ k : ↥K, φ k ∂(Measure.haar : Measure ↥K)) =
-      (cJ : ℂ) * (mS * ∫ k : ↥K', φ k ∂(Measure.haar : Measure ↥K')) := h1.symm.trans h2
-  change ∫ k : ↥K, φ k ∂(Measure.haar : Measure ↥K) =
-    ((cJ / cI : ℝ) : ℂ) * ∫ k : ↥K', φ k ∂(Measure.haar : Measure ↥K')
-  rw [Complex.ofReal_div]
-  field_simp
-  apply mul_left_cancel₀ hm
-  linear_combination key
+  sorry
 
 omit [MeasurableSpace G] [BorelSpace G] in
 /-- **`ρ_K ≤ C ρ_{K'}`** for two Iwasawa pairs with the same `P`: write `g = p k` with `k ∈ K`;
 then `ρ_K(g) = δ_P(p)` and `ρ_{K'}(g) = δ_P(p) ρ_{K'}(k)`, and the continuous positive function
 `ρ_{K'}` is bounded below on the compact `K`. -/
-theorem rho_le_mul_rho (J : IwasawaPair G) (hP : I.P = J.P) :
+theorem rho_le_mul_rho (J : IwasawaDecomp G) (hP : I.P = J.P) :
     ∃ C : ℝ, 0 < C ∧ ∀ g : G, I.rho g ≤ C * J.rho g := by
-  obtain ⟨⟨P, K, hPc, hKc, hmul⟩, hKo⟩ := I
-  obtain ⟨⟨P', K', hPc', hKc', hmul'⟩, hKo'⟩ := J
+  obtain ⟨P, K, hPc, hKc, hmul⟩ := I
+  obtain ⟨P', K', hPc', hKc', hmul'⟩ := J
   obtain rfl : P = P' := hP
-  set I : IwasawaPair G := ⟨⟨P, K, hPc, hKc, hmul⟩, hKo⟩
-  set J : IwasawaPair G := ⟨⟨P, K', hPc', hKc', hmul'⟩, hKo'⟩
+  set I : IwasawaDecomp G := ⟨P, K, hPc, hKc, hmul⟩
+  set J : IwasawaDecomp G := ⟨P, K', hPc', hKc', hmul'⟩
   obtain ⟨k₀, -, hmin⟩ := hKc.exists_isMinOn ⟨1, K.one_mem⟩ J.continuous_rho.continuousOn
   have hm := J.rho_pos k₀
   refine ⟨(J.rho k₀)⁻¹, inv_pos.2 hm, fun g => ?_⟩
@@ -723,7 +653,7 @@ theorem rho_le_mul_rho (J : IwasawaPair G) (hP : I.P = J.P) :
 `ψ_K(x) = ρ_K(x g)^{1/2} ρ_K(x)^{1/2}` is `δ_P`-equivariant and `Ξ_K(g)` is its normalized
 `K`-integral (`ρ_K = 1` on `K`); by `exists_integral_K_eq_mul` this is a constant times its
 `K'`-integral, and `ψ_K ≤ C ψ_{K'}` pointwise (`rho_le_mul_rho`). -/
-theorem exists_xi_le_mul_xi [T2Space G] [SecondCountableTopology G] (J : IwasawaPair G)
+theorem exists_xi_le_mul_xi [T2Space G] [SecondCountableTopology G] (J : IwasawaDecomp G)
     (hP : I.P = J.P) :
     ∃ C : ℝ, 0 < C ∧ ∀ g : G, I.xi g ≤ C * J.xi g := by
   obtain ⟨c, hc, hint⟩ := I.exists_integral_K_eq_mul J hP
@@ -792,7 +722,7 @@ theorem exists_xi_le_mul_xi [T2Space G] [SecondCountableTopology G] (J : Iwasawa
 /-- **Independence of `K`** (BP §1.5, p. 24, remark for special `K`; here any compact open `K`):
 for two Iwasawa pairs `(P, K)`, `(P, K')` with the same `P`, `Ξ_K` and `Ξ_{K'}` are
 equivalent: `c Ξ_{K'} ≤ Ξ_K ≤ C Ξ_{K'}`. -/
-theorem exists_xi_equiv [T2Space G] [SecondCountableTopology G] (J : IwasawaPair G)
+theorem exists_xi_equiv [T2Space G] [SecondCountableTopology G] (J : IwasawaDecomp G)
     (hP : I.P = J.P) :
     ∃ c C : ℝ, 0 < c ∧ 0 < C ∧ ∀ g : G, c * J.xi g ≤ I.xi g ∧ I.xi g ≤ C * J.xi g := by
   obtain ⟨C, hC, h⟩ := I.exists_xi_le_mul_xi J hP
@@ -800,6 +730,64 @@ theorem exists_xi_equiv [T2Space G] [SecondCountableTopology G] (J : IwasawaPair
   refine ⟨C'⁻¹, C, inv_pos.2 hC', hC, fun g => ⟨?_, h g⟩⟩
   rw [inv_mul_le_iff₀ hC']
   exact h' g
+
+end IwasawaDecomp
+
+/-! ## 3. The case of an open subgroup `K` -/
+
+namespace IwasawaPair
+
+variable {G : Type*} [Group G] [TopologicalSpace G] (I : IwasawaPair G)
+
+theorem isOpen_KP : IsOpen (I.KP : Set ↥I.P) :=
+  I.isOpen_K.preimage continuous_subtypeVal
+
+variable [IsTopologicalGroup G]
+
+theorem isClopen_KP : IsClopen (I.KP : Set ↥I.P) :=
+  ⟨Subgroup.isClosed_of_isOpen _ I.isOpen_KP, I.isOpen_KP⟩
+
+variable [LocallyCompactSpace G]
+
+theorem isLocallyConstant_rho : IsLocallyConstant I.rho :=
+  isLocallyConstant_of_mul_right_invariant I.isOpen_K fun _ _ hk => I.rho_mul_right hk
+
+variable [MeasurableSpace G] [BorelSpace G]
+
+/-- `0 < μ_P(P ∩ K)` (`P ∩ K` is open, nonempty and compact in `P`). -/
+theorem haar_KP_real_pos : 0 < (Measure.haar : Measure ↥I.P).real (I.KP : Set ↥I.P) := by
+  rw [measureReal_def]
+  exact ENNReal.toReal_pos (I.isOpen_KP.measure_pos _ ⟨1, I.KP.one_mem⟩).ne'
+    I.isCompact_KP.measure_lt_top.ne
+
+/-- **The fibre integral for the indicator of `K`**: for `φ` with `φ(p x) = δ_P(p) φ(x)`,
+`∫_P (1_K φ)(p x) dp = μ_P(P ∩ K) φ(x)` (`IwasawaDecomp.integral_cutoff_mul` for `χ = 1_K`;
+`δ_P = 1` on `P ∩ K`). -/
+theorem integral_indicator_K_mul {φ : G → ℂ}
+    (hφP : ∀ (p : ↥I.P) (x : G), φ ((p : G) * x) = (I.delta p : ℂ) * φ x) (x : G) :
+    ∫ p : ↥I.P, (I.K : Set G).indicator φ ((p : G) * x) ∂Measure.haar =
+      ((Measure.haar : Measure ↥I.P).real (I.KP : Set ↥I.P) : ℂ) * φ x := by
+  classical
+  set χ : G → ℂ := (I.K : Set G).indicator 1 with hχdef
+  have hK : IsClopen (I.K : Set G) := ⟨I.K.isClosed_of_isOpen I.isOpen_K, I.isOpen_K⟩
+  have hχ : Continuous χ :=
+    continuous_indicator (by simp [hK.frontier_eq]) continuous_one.continuousOn
+  have hχs : HasCompactSupport χ :=
+    HasCompactSupport.intro I.isCompact_K fun x hx => Set.indicator_of_notMem hx _
+  have hχK : ∀ x, ∀ k ∈ I.K, χ (x * k) = χ x := fun x k hk => by
+    simp only [hχdef, Set.indicator_apply, SetLike.mem_coe, I.K.mul_mem_cancel_right hk,
+      Pi.one_apply]
+  have h1 : ∀ y, (I.K : Set G).indicator φ y = χ y * φ y := fun y => by
+    simp only [hχdef, Set.indicator_apply, Pi.one_apply, ite_mul, one_mul, zero_mul]
+  have h2 : (fun p : ↥I.P => χ p * (I.delta p : ℂ)) =
+      (I.KP : Set ↥I.P).indicator fun _ => (1 : ℂ) := by
+    ext p
+    by_cases hp : (p : G) ∈ I.K
+    · simp [hχdef, Set.indicator_apply, Subgroup.mem_subgroupOf, hp, I.delta_eq_one_of_mem p hp]
+    · simp [hχdef, Set.indicator_apply, Subgroup.mem_subgroupOf, hp]
+  simp_rw [h1]
+  rw [I.integral_cutoff_mul hχ hχs hχK hφP x, h2,
+    integral_indicator_const _ I.isOpen_KP.measurableSet, Complex.real_smul, mul_one]
 
 end IwasawaPair
 

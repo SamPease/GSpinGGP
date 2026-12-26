@@ -44,8 +44,8 @@ theorem exists_xi_le_sqrt_rho_transfer {I J : IwasawaPair ↥d.G} (hP : I.P = J.
       (1 + Real.log (entryMaxNorm b d.G g)) ^ D) :
     ∃ C' : ℝ, 0 < C' ∧ ∀ g : ↥d.G,
       J.xi g ≤ C' * Real.sqrt (J.rho g) * (1 + Real.log (entryMaxNorm b' d.G g)) ^ D := by
-  obtain ⟨C₁, hC₁, hxi⟩ := J.exists_xi_le_mul_xi I hP.symm
-  obtain ⟨C₂, hC₂, hrho⟩ := I.rho_le_mul_rho J hP
+  obtain ⟨C₁, hC₁, hxi⟩ := J.exists_xi_le_mul_xi I.toIwasawaDecomp hP.symm
+  obtain ⟨C₂, hC₂, hrho⟩ := I.rho_le_mul_rho J.toIwasawaDecomp hP
   obtain ⟨C₃, hC₃, hσ⟩ := logNorm_equiv_entryMaxNorm b d.G
   obtain ⟨C₄, hC₄, hσ'⟩ := logNorm_equiv_entryMaxNorm b' d.G
   refine ⟨C₁ * C * Real.sqrt C₂ * (C₃ * C₄) ^ D, by positivity, fun g => ?_⟩
@@ -131,8 +131,8 @@ theorem exists_integral_oppU_xiHC_le (L : d.FlagLeviDatum) (IW : d.IwasawaDatum)
   obtain ⟨I, hIP, IM, hIM, b, hbound⟩ :=
     exists_iwasawaPair_integral_oppU_xi_le d L IW.FW IW.FV IW.fullW IW.fullV hP0
   obtain ⟨D', C, hC, hm⟩ := hbound D
-  obtain ⟨C₁, hC₁, hxiG⟩ := IW.toIwasawaPair.exists_xi_le_mul_xi I hIP.symm
-  obtain ⟨C₂, hC₂, hxiM⟩ := IM.exists_xi_le_mul_xi IM' (hIM.trans hIMP.symm)
+  obtain ⟨C₁, hC₁, hxiG⟩ := IW.toIwasawaPair.exists_xi_le_mul_xi I.toIwasawaDecomp hIP.symm
+  obtain ⟨C₂, hC₂, hxiM⟩ := IM.exists_xi_le_mul_xi IM'.toIwasawaDecomp (hIM.trans hIMP.symm)
   obtain ⟨C₃, hC₃, hσ⟩ := logNorm_equiv_entryMaxNorm b d.G
   refine ⟨D', C₁ * C₃ ^ D' * C * C₂ * C₃ ^ D, by positivity, fun m => ?_⟩
   obtain ⟨hint_I, hineq_I⟩ := hm m

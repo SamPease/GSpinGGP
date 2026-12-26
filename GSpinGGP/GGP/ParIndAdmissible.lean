@@ -97,7 +97,7 @@ theorem toFun_mem_fixedSpace {K₀ : Subgroup ↥d.G} (hKo : IsOpen (K₀ : Set 
   have hq' := D.mem_conjFix.1 hq
   have hδ : D.toIwasawaPair.delta q = 1 := by
     have := TauCeti.modularCharacter_eq_one_of_mem_of_isCompact (D.isCompact_conjFix hKc g) hq
-    unfold IwasawaPair.delta
+    unfold IwasawaDecomp.delta
     exact (congrArg (fun x : NNReal => (x : ℝ)) this).trans NNReal.coe_one
   have h1 := D.apply_mul_of_mem (D.toFun_mem f) q g
   have h2 : (q : ↥d.G) * g = g * (g⁻¹ * (q : ↥d.G) * g) := by group
