@@ -38,21 +38,6 @@ variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
   {A' : Type*} [Ring A'] [Algebra F A'] [TopologicalSpace A'] [Module.Finite F A']
   [IsModuleTopology F A']
 
-private theorem lieCentralizer_units_one {B : Type*} [Ring B] [Algebra F B]
-    (𝔤 : LieSubalgebra F B) : lieCentralizer 𝔤 ((1 : Bˣ) : B) = 𝔤 := by
-  ext Y
-  rw [mem_lieCentralizer]
-  simp
-
-private theorem mem_lieCentralizer_units_one' {B : Type*} [Ring B] [Algebra F B]
-    {𝔤 : LieSubalgebra F B} {Y : B} : Y ∈ lieCentralizer 𝔤 ((1 : Bˣ) : B) ↔ Y ∈ 𝔤 := by
-  rw [lieCentralizer_units_one]
-
-private theorem grpCentralizer_one' {B : Type*} [Ring B] (G : Subgroup Bˣ) :
-    grpCentralizer G 1 = G := by
-  ext g
-  simp [grpCentralizer, Subgroup.mem_centralizer_iff]
-
 /-- **The data of an isomorphism of ambient algebras matching `(G, 𝔤, b)` with `(G', 𝔤', b')`.** -/
 structure AlgEquivData (G : Subgroup Aˣ) (𝔤 : LieSubalgebra F A) (b : LinearMap.BilinForm F A)
     (G' : Subgroup A'ˣ) (𝔤' : LieSubalgebra F A') (b' : LinearMap.BilinForm F A') where
@@ -83,21 +68,21 @@ def centralizerIso (X : A) :
     (fun a _ => D.Ψ.symm_apply_apply a)
     (fun _ _ => trivial) (fun _ _ => trivial)
     (fun Y hY => by
-      rw [mem_lieCentralizer_units_one'] at hY ⊢
+      rw [Units.val_one, lieCentralizer_one] at hY ⊢
       obtain ⟨hY𝔤, hXY⟩ := mem_lieCentralizer.mp hY
       refine mem_lieCentralizer.mpr ⟨(D.symm_mem_𝔤_iff Y).mpr hY𝔤, ?_⟩
       have h := congrArg D.Ψ.symm hXY
       simp only [map_mul, AlgEquiv.symm_apply_apply] at h
       exact h)
     (fun Y hY => by
-      rw [mem_lieCentralizer_units_one'] at hY ⊢
+      rw [Units.val_one, lieCentralizer_one] at hY ⊢
       obtain ⟨hY𝔤, hXY⟩ := mem_lieCentralizer.mp hY
       refine mem_lieCentralizer.mpr ⟨(D.mem_𝔤_iff Y).mpr hY𝔤, ?_⟩
       change D.Ψ X * D.Ψ Y = D.Ψ Y * D.Ψ X
       rw [← map_mul, ← map_mul, hXY])
     (fun _ _ => trivial) (fun _ _ => trivial)
     (fun u hu v hv => by
-      rw [grpCentralizer_one'] at hu ⊢
+      rw [grpCentralizer_one] at hu ⊢
       have huv : (u : A') = D.Ψ v := by
         rw [hv]; exact (D.Ψ.apply_symm_apply _).symm
       refine ⟨(D.mem_G_iff v u huv).mp hu.1, ?_⟩
@@ -105,7 +90,7 @@ def centralizerIso (X : A) :
       simp only [map_mul, AlgEquiv.symm_apply_apply, huv] at h
       exact h)
     (fun v hv u hu => by
-      rw [grpCentralizer_one'] at hv ⊢
+      rw [grpCentralizer_one] at hv ⊢
       refine ⟨(D.mem_G_iff v u hu).mpr hv.1, ?_⟩
       rw [hu]
       change D.Ψ v * D.Ψ X = D.Ψ X * D.Ψ v
@@ -183,12 +168,12 @@ variable (hconj' : ∀ g ∈ G', ∀ Y ∈ 𝔤', (g : A') * Y * (↑g⁻¹ : A'
 def nilOrbitEquiv (X : A) :
     NilOrbit (lieGrpCentralizer G' (D.Ψ X)) (lieCentralizer 𝔤' (D.Ψ X)) ≃
       NilOrbit (lieGrpCentralizer G X) (lieCentralizer 𝔤 X) :=
-  (nilOrbitCongr (grpCentralizer_one' (lieGrpCentralizer G' (D.Ψ X))).symm
-      (lieCentralizer_units_one _).symm).trans
+  (nilOrbitCongr (grpCentralizer_one (lieGrpCentralizer G' (D.Ψ X))).symm
+      (by rw [Units.val_one, lieCentralizer_one])).trans
     (((D.centralizerIso X).nilOrbitEquiv
       (conj_mem_lieCentralizer_of_mem_lieGrpCentralizer hconj' (D.Ψ X))).trans
-      (nilOrbitCongr (grpCentralizer_one' (lieGrpCentralizer G X))
-        (lieCentralizer_units_one _)))
+      (nilOrbitCongr (grpCentralizer_one (lieGrpCentralizer G X))
+        (by rw [Units.val_one, lieCentralizer_one])))
 
 theorem nilOrbitEquiv_mem_nilReg_iff
     (hconj : ∀ g ∈ G, ∀ Y ∈ 𝔤, (g : A) * Y * (↑g⁻¹ : A) ∈ 𝔤) (X : A) (O) :
@@ -213,11 +198,11 @@ theorem jHat_nilOrbitEquiv (ψ : NontrivialAddChar F) {X : A}
         (D.Ψ.symm Y) =
       jHat (lieGrpCentralizer G' (D.Ψ X)) (lieCentralizer 𝔤' (D.Ψ X)) b' ψ O Y := by
   have e𝔤₀ : lieCentralizer (lieCentralizer 𝔤' (D.Ψ X)) ((1 : A'ˣ) : A') =
-      lieCentralizer 𝔤' (D.Ψ X) := lieCentralizer_units_one _
-  have e𝔤₁ : lieCentralizer (lieCentralizer 𝔤 X) ((1 : Aˣ) : A) = lieCentralizer 𝔤 X :=
-    lieCentralizer_units_one _
-  have eG₀ := grpCentralizer_one' (lieGrpCentralizer G' (D.Ψ X))
-  have eG₁ := grpCentralizer_one' (lieGrpCentralizer G X)
+      lieCentralizer 𝔤' (D.Ψ X) := by rw [Units.val_one, lieCentralizer_one]
+  have e𝔤₁ : lieCentralizer (lieCentralizer 𝔤 X) ((1 : Aˣ) : A) = lieCentralizer 𝔤 X := by
+    rw [Units.val_one, lieCentralizer_one]
+  have eG₀ := grpCentralizer_one (lieGrpCentralizer G' (D.Ψ X))
+  have eG₁ := grpCentralizer_one (lieGrpCentralizer G X)
   have hnd' : (restrictForm (lieCentralizer (lieCentralizer 𝔤 X) ((1 : Aˣ) : A)) b).Nondegenerate
     := by rw [e𝔤₁]; exact hnd
   have hopen' : IsOpen {Z : ↥(lieCentralizer (lieCentralizer 𝔤 X) ((1 : Aˣ) : A)) |
@@ -229,8 +214,8 @@ theorem jHat_nilOrbitEquiv (ψ : NontrivialAddChar F) {X : A}
       (lieCentralizer (lieCentralizer 𝔤 X) ((1 : Aˣ) : A)) b ψ O' ν → μ = ν := by
     rw [eG₁, e𝔤₁]
     exact hu
-  have hY' : Y ∈ lieCentralizer (lieCentralizer 𝔤' (D.Ψ X)) ((1 : A'ˣ) : A') :=
-    mem_lieCentralizer_units_one'.mpr hY
+  have hY' : Y ∈ lieCentralizer (lieCentralizer 𝔤' (D.Ψ X)) ((1 : A'ˣ) : A') := by
+    rw [e𝔤₀]; exact hY
   have hYr' : IsRegularSS (lieCentralizer (lieCentralizer 𝔤' (D.Ψ X)) ((1 : A'ˣ) : A')) Y := by
     rw [e𝔤₀]; exact hYr
   unfold nilOrbitEquiv

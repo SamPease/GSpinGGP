@@ -88,8 +88,9 @@ section Translate
 variable {d : GGPData F}
 
 /-- Transport of germ coefficients along equalities of centralizers. -/
-theorem exists_coeff_transport (b : LinearMap.BilinForm F d.ambient)
-    (H H' : Subgroup d.ambientˣ) (𝔥 𝔥' : LieSubalgebra F d.ambient) (hH : H = H') (h𝔥 : 𝔥 = 𝔥')
+theorem exists_coeff_transport {A : Type*} [Ring A] [Algebra F A] [TopologicalSpace A]
+    [Module.Finite F A] [IsModuleTopology F A] (b : LinearMap.BilinForm F A)
+    (H H' : Subgroup Aˣ) (𝔥 𝔥' : LieSubalgebra F A) (hH : H = H') (h𝔥 : 𝔥 = 𝔥')
     (c' : NilOrbit H' 𝔥' → ℂ) :
     ∃ c : NilOrbit H 𝔥 → ℂ, ((Function.support c).Finite ↔ (Function.support c').Finite) ∧
       (∀ X, ∑ᶠ O, c O * jHat H 𝔥 b ψ O X = ∑ᶠ O, c' O * jHat H' 𝔥' b ψ O X) ∧

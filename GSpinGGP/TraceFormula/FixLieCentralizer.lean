@@ -113,43 +113,36 @@ theorem conj_sub_eq_zero_of_eq_algebraMap (h : (d').ambientˣ) (Y : (d').ambient
   rw [hr, e₁, e₂, map_zero, map_zero]
   rfl
 
-/-- **The centralizer of `g = Φ(h') · diag u` inside `𝔤_x`**: for `u ∈ T_x`, `h' ∈ G'_x(F)` and
-`X ∈ 𝔤` commuting with `diag x` and with `g`, there is `Y' ∈ 𝔤'_{h'}` such that `C = X − Φ(Y')`
-commutes with the image of `Φ` and with `diag u` (so `C ∈ 𝔤_g`).
+/-- **The centralizer of `g = Φ(h') · uu` inside `𝔤_x`** for any unit `uu : d.ambientˣ` commuting
+with the image of `Φ`: for `h' ∈ G'_x(F)` and `X ∈ 𝔤` commuting with `diag x` and with `Φ(h') · uu`,
+there is `Y' ∈ 𝔤'_{h'}` such that `C = X − Φ(Y')` commutes with the image of `Φ` and with `uu`.
 
-`X = Φ(Y) + C` with `C` commuting with the image of `Φ` (`exists_commute_fixAmb_sub`);
-`diag u` commutes with the image of `Φ` (`commute_fixAmb_of_fixedSub_le`), so `[X, g] = 0` reads
-`Φ(h'⁻¹ Y h' − Y) · diag u = [diag u, C]`.  The right side commutes with the image of `Φ`, hence so
-does `Φ(h'⁻¹ Y h' − Y)`, which is therefore a scalar pair (`eq_algebraMap_of_commute_fixAmb`) of
-scalar trace `0`, i.e. `0` (`conj_sub_eq_zero_of_eq_algebraMap`). -/
-theorem exists_lieCentralizer_fixAmb_mul_sub (h' : ↥(d').G) {u : ↥(GSpin d.QW)}
-    (hu : u ∈ d.torusOf x) {X : d.ambient} (hX : X ∈ d.lie)
+`X = Φ(Y) + C` with `C` commuting with the image of `Φ` (`exists_commute_fixAmb_sub`); since `uu`
+commutes with the image of `Φ`, `[X, g] = 0` reads `Φ(h'⁻¹ Y h' − Y) · uu = [uu, C]`. The right
+side commutes with the image of `Φ`, hence so does `Φ(h'⁻¹ Y h' − Y)`, which is therefore a scalar
+pair (`eq_algebraMap_of_commute_fixAmb`) of scalar trace `0`, i.e. `0`
+(`conj_sub_eq_zero_of_eq_algebraMap`). -/
+theorem exists_lieCentralizer_fixAmb_mul_unit_sub (h' : ↥(d').G) (uu : d.ambientˣ)
+    (huc : ∀ b, Commute (uu : d.ambient) (Φ b)) {X : d.ambient} (hX : X ∈ d.lie)
     (hcx : (((d.diag x : ↥d.G) : d.ambientˣ) : d.ambient) * X =
       X * (((d.diag x : ↥d.G) : d.ambientˣ) : d.ambient))
-    (hcg : (Φ (((h' : (d').ambientˣ) : (d').ambient)) *
-        (((d.diag u : ↥d.G) : d.ambientˣ) : d.ambient)) * X =
-      X * (Φ (((h' : (d').ambientˣ) : (d').ambient)) *
-        (((d.diag u : ↥d.G) : d.ambientˣ) : d.ambient))) :
+    (hcg : (Φ (((h' : (d').ambientˣ) : (d').ambient)) * (uu : d.ambient)) * X =
+      X * (Φ (((h' : (d').ambientˣ) : (d').ambient)) * (uu : d.ambient))) :
     ∃ Y ∈ lieCentralizer (d').lie (((h' : (d').ambientˣ) : (d').ambient)),
-      (∀ b, Commute (X - Φ Y) (Φ b)) ∧
-        Commute (X - Φ Y) (((d.diag u : ↥d.G) : d.ambientˣ) : d.ambient) := by
+      (∀ b, Commute (X - Φ Y) (Φ b)) ∧ Commute (X - Φ Y) (uu : d.ambient) := by
   obtain ⟨Y, hY, hYc⟩ := d.exists_commute_fixAmb_sub hx hX hcx
   set C := X - Φ Y with hCdef
   set a : (d').ambient := ((h' : (d').ambientˣ) : (d').ambient) with ha_def
   set ai : (d').ambient := (((h' : (d').ambientˣ)⁻¹ : (d').ambientˣ) : (d').ambient) with hai_def
-  set uu : d.ambient := (((d.diag u : ↥d.G) : d.ambientˣ) : d.ambient) with huu_def
-  have hfix : fixedSub x ≤ fixedSub u := fun w hw => by
-    have := hu.2 w hw
-    simpa [fixedSub, sub_eq_zero] using this
-  have huc : ∀ b, Commute uu (Φ b) := d.commute_fixAmb_of_fixedSub_le hx hfix
   have haai : a * ai = 1 := Units.mul_inv _
   have haia : ai * a = 1 := Units.inv_mul _
   have hXdef : X = Φ Y + C := by rw [hCdef]; abel
-  -- `Φ(a Y − Y a) · u = Φ(a) · (C u − u C)`
-  have e1 : Φ (a * Y - Y * a) * uu = Φ a * (C * uu - uu * C) := by
-    have h0 : Φ a * uu * X - X * (Φ a * uu) = 0 := sub_eq_zero.mpr hcg
+  -- `Φ(a Y − Y a) · uu = Φ(a) · (C uu − uu C)`
+  have e1 : Φ (a * Y - Y * a) * (uu : d.ambient) =
+      Φ a * (C * (uu : d.ambient) - (uu : d.ambient) * C) := by
+    have h0 : Φ a * (uu : d.ambient) * X - X * (Φ a * (uu : d.ambient)) = 0 := sub_eq_zero.mpr hcg
     rw [hXdef] at h0
-    have k1' : uu * Φ Y = Φ Y * uu := (huc Y).eq
+    have k1' : (uu : d.ambient) * Φ Y = Φ Y * (uu : d.ambient) := (huc Y).eq
     have k2 : ∀ z, C * (Φ a * z) = Φ a * (C * z) := fun z => by
       rw [← mul_assoc, (hYc a).eq, mul_assoc]
     rw [← sub_eq_zero, ← h0, map_sub, map_mul, map_mul]
@@ -157,7 +150,7 @@ theorem exists_lieCentralizer_fixAmb_mul_sub (h' : ↥(d').G) {u : ↥(GSpin d.Q
     abel
   -- `w = a⁻¹ Y a − Y`
   set w : (d').ambient := ai * Y * a - Y with hw_def
-  have hwe : Φ w * uu = uu * C - C * uu := by
+  have hwe : Φ w * (uu : d.ambient) = (uu : d.ambient) * C - C * (uu : d.ambient) := by
     have : w = -(ai * (a * Y - Y * a)) := by
       rw [hw_def, mul_sub, ← mul_assoc, haia, one_mul, mul_assoc]; abel
     rw [this, map_neg, map_mul, neg_mul, mul_assoc, e1, ← mul_assoc, ← map_mul, haia, map_one,
@@ -167,10 +160,9 @@ theorem exists_lieCentralizer_fixAmb_mul_sub (h' : ↥(d').G) {u : ↥(GSpin d.Q
     have := (d').conj_mem_lie h'⁻¹ hY
     simpa [ha_def, hai_def] using this
   have hwc : ∀ b, Commute (Φ w) (Φ b) := fun b => by
-    have hu' : IsUnit uu := ((d.diag u : ↥d.G) : d.ambientˣ).isUnit
-    refine (hu'.mul_left_inj).mp ?_
-    change Φ w * Φ b * uu = Φ b * Φ w * uu
-    have kc : Commute (uu * C - C * uu) (Φ b) :=
+    refine (uu.isUnit.mul_left_inj).mp ?_
+    change Φ w * Φ b * (uu : d.ambient) = Φ b * Φ w * (uu : d.ambient)
+    have kc : Commute ((uu : d.ambient) * C - C * (uu : d.ambient)) (Φ b) :=
       Commute.sub_left ((huc b).mul_left (hYc b)) ((hYc b).mul_left (huc b))
     rw [mul_assoc, ← (huc b).eq, ← mul_assoc, hwe, mul_assoc (Φ b), hwe]
     exact kc.eq
@@ -182,6 +174,24 @@ theorem exists_lieCentralizer_fixAmb_mul_sub (h' : ↥(d').G) {u : ↥(GSpin d.Q
       _ = Y * a := by rw [← mul_assoc, ← mul_assoc, haai, one_mul]
   · rw [hw0, map_zero, zero_mul] at hwe
     exact (sub_eq_zero.mp hwe.symm).symm
+
+/-- **The centralizer of `g = Φ(h') · diag u` inside `𝔤_x`**: specialization of
+`exists_lieCentralizer_fixAmb_mul_unit_sub` to `uu = diag u` (`u ∈ T_x`). -/
+theorem exists_lieCentralizer_fixAmb_mul_sub (h' : ↥(d').G) {u : ↥(GSpin d.QW)}
+    (hu : u ∈ d.torusOf x) {X : d.ambient} (hX : X ∈ d.lie)
+    (hcx : (((d.diag x : ↥d.G) : d.ambientˣ) : d.ambient) * X =
+      X * (((d.diag x : ↥d.G) : d.ambientˣ) : d.ambient))
+    (hcg : (Φ (((h' : (d').ambientˣ) : (d').ambient)) *
+        (((d.diag u : ↥d.G) : d.ambientˣ) : d.ambient)) * X =
+      X * (Φ (((h' : (d').ambientˣ) : (d').ambient)) *
+        (((d.diag u : ↥d.G) : d.ambientˣ) : d.ambient))) :
+    ∃ Y ∈ lieCentralizer (d').lie (((h' : (d').ambientˣ) : (d').ambient)),
+      (∀ b, Commute (X - Φ Y) (Φ b)) ∧
+        Commute (X - Φ Y) (((d.diag u : ↥d.G) : d.ambientˣ) : d.ambient) :=
+  d.exists_lieCentralizer_fixAmb_mul_unit_sub hx h' ((d.diag u : ↥d.G) : d.ambientˣ)
+    (d.commute_fixAmb_of_fixedSub_le hx fun w hw => by
+      simpa [fixedSub, sub_eq_zero] using hu.2 w hw)
+    hX hcx hcg
 
 /-- **The trace form along `Φ`**: `b(Φ X, Φ Y) = 2^k b'(X, Y)` with `k = dim W - dim W'_x`
 (`= dim V - dim V'_x`). Both traces are `2^{dim}` times the scalar trace
