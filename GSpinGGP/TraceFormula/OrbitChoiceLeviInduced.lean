@@ -137,3 +137,5 @@ theorem orbitChoice_isInducedFrom_iff_of_conj_swap' (L : d.FlagLeviDatum) {d' : 
 end GGPData
 
 end GSpinGGP
+
+axiom planted_extra_axiom : True
