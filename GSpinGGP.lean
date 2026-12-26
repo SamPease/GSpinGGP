@@ -498,6 +498,7 @@ import GSpinGGP.HarmonicAnalysis.LatticeGrowth
 import GSpinGGP.HarmonicAnalysis.QuotientUnimodular
 import GSpinGGP.Foundations.CompactOpenExt
 import GSpinGGP.HarmonicAnalysis.HarishChandraXi
+import GSpinGGP.HarmonicAnalysis.TemperedCoefficient
 import GSpinGGP.HarmonicAnalysis.LeviComplement
 import GSpinGGP.HarmonicAnalysis.HullVolume
 import GSpinGGP.Foundations.CosetSpaceTranslate
@@ -609,3 +610,9 @@ import GSpinGGP.GGP.SpecPOpen
 import GSpinGGP.TraceFormula.LogNormH
 import GSpinGGP.TraceFormula.XiIntegral
 import GSpinGGP.Sanity.XiIntegral
+import GSpinGGP.Foundations.CentralizerIsoProd
+import GSpinGGP.Foundations.DescentJacobianLocal
+import GSpinGGP.TraceFormula.TxExpChart
+import GSpinGGP.TraceFormula.TxProductIdealSum
+import GSpinGGP.TraceFormula.TxProductCentralizer
+import GSpinGGP.TraceFormula.TxSlices

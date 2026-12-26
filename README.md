@@ -56,267 +56,14 @@ present, a single unproved step (`sorry`).
 
 As of December 2026:
 
-- The project builds with 23 declarations containing `sorry`. The main theorem `local_ggp`
-  depends on 8 of them. One is the whole case `F = ℝ, ℂ`, `local_ggp_of_not_isUltrametricDist`.
-  The other 7 are on the path of the non-archimedean case and are of two kinds: the analytic core
-  of the local trace formula (Thesis Ch. 8–12, e.g. the bound on the kernel of the distribution `J`
-  and its spectral expansion); and published results that the dissertation adapts to general spin
-  groups (see below); plus some smaller lemmas. A `sorry` is a step this project still owes.
-- Results from the literature are assumed as `axiom`s in `GSpinGGP/Literature/`, each with a
-  docstring citing its source; they are where the formalization stops, and are not meant to be
-  proved here. `local_ggp` uses 34 of the 46. All of them enter through its non-archimedean case
-  `local_ggp_of_isUltrametricDist`. The other twelve are `exists_iwasawaPair_xi_sq_integrable`
-  (Waldspurger 2003, Lemme II.1.5), `exists_iwasawaPair_xi_le_sqrt_rho` (Beuzart-Plessis, Prop
-  1.5.1(ii); Waldspurger 2003, Lemme II.4.4) and `exists_iwasawaPair_integral_oppU_xi_le`
-  (Waldspurger 2003, Prop II.4.5; cf. Beuzart-Plessis, Prop 1.5.1(iv)), intended as inputs of the
-  estimates of Thesis Ch. 8 and 10; `hc_character_exists_admissible_levi`,
-  `hc_character_isQuasiCharacter_admissible_levi` and `germ_unique_levi` (Harish-Chandra's
-  character theorems and uniqueness of germs for a Levi subgroup of `G`); and
-  `waldspurger_regular_isInducedFrom` (Waldspurger's induction of regular nilpotent orbits from a
-  Levi subgroup); the last four are intended as inputs of Thesis Lemma 7.3.1; and
-  `bp_thm_5_5_1_ii_tx`, `bp_thm_5_5_1_iv_tx_ell` (Beuzart-Plessis, Thm 5.5.1(ii) and (iv), for
-  the centralizer `T_x`), `waldspurger2010_lift_tx_ell` (Waldspurger 2010, §3.1, Prop 6.4 and
-  Lemme 6.2, for `T_x`), `renard_isMulRightInvariant_haar_torusOf` (Renard, V.5.4, unimodularity
-  of `T_x(F)`), and `bp_prop_5_7_1_diag` (Beuzart-Plessis, Prop 5.7.1, at `diag x`),
-  intended as inputs of the geometric expansion near elliptic semisimple points (Thesis Ch. 12).
-  Five enter through the existence of `lim_{s → 0⁺} m_{geom,s}(θ)` (Thesis Prop 12.1.1(i),
-  `tendsto_mGeomS_of_mem_QC`, proved by the thesis's induction on `dim G`):
-  `bp_sqrt_weylDiscLie_mul_locallyBounded` (Beuzart-Plessis, Prop 4.1.1(ii), Lie-algebra half),
-  `bp_prop_4_6_1_i` (Beuzart-Plessis, Prop 4.6.1(i), scaling decomposition of Lie
-  quasi-characters), `bp_prop_4_1_1_i_jHat` (Beuzart-Plessis, Prop 4.1.1(i), that `ĵ(O, ·)`
-  is a quasi-character on `𝔤(F)`) and `bp_eq_3_4_6_gspin` (Beuzart-Plessis, (3.4.6), vanishing of
-  the regular nilpotent Fourier transform sum off the quasi-split Cartan, stated without proof in
-  its source), in the Lie-algebra step; and `hc_exists_isOrbitMeasure_isJHat`
-  (existence of the orbit measures and of the functions `ĵ(O, ·)`, below), in the semisimple
-  descent step.
-  `waldspurger2010_lemme_6_1_exists_thetaF` (Waldspurger's `θ_f` on `so(V)`),
-  `waldspurger2010_thm_7_9` and `waldspurger2010_7_9_locallyIntegrable` enter through the
-  Lie-algebra geometric expansion on `so(W) ⊕ so(V)` (`luo_lie_geomExpansion_SO`,
-  `TraceFormula/LuoExpansion.lean`); the first two also enter through the descent when `W` is a
-  hyperbolic plane (`exists_isThetaFW1_of_hypW`, `exists_hypW_descent`, `geomAt_near_hypW`).
-  `tits_iwasawa_specialStab` (the Iwasawa decomposition for a special maximal compact subgroup
-  in lattice form) enters through the existence of special presentations (`exists_specialK`)
-  and through the decomposition `g = u a g₀ k` of Waldspurger 2010, §7.2 (`kappa_spec`).
-  Among those used: `weyl_integration_exists` (the Weyl integration formula) and the three on
-  Beuzart-Plessis's `θ_f` of a strongly cuspidal function, `waldspurger2010_lemme_5_3`,
-  `waldspurger2010_cor_5_9` and `bp_thm_5_5_1_iv`, through `thetaF`, which is Beuzart-Plessis's
-  formula for `θ_f`; and `waldspurger2010_lift_ell` (Waldspurger 2010, §3.1, Prop 6.4 and
-  Lemme 6.2), the lift of a quasi-character of `𝔤_x(F)`, `x` elliptic, to a strongly cuspidal
-  function on `G(F)`, through `exists_scusp_lift_ell`.
-  That these four axioms say what the sources say rests in part on three theorems proved
-  here: `finite_parabolics` (so that the weight `v_M` in `θ_f` is not a junk value),
-  `exists_isCompact_conj_mem` (convergence of the orbital integrals) and `sameWtSpaces_of_M_eq`
-  (independence of the presentation of `M`). The first two are used in the same way for
-  `bp_prop_5_7_1_diag`, not used by `local_ggp`, whose `thetaGxBP` uses the same weight and orbital
-  integrals.
-  There are two classes.
-  A *verbatim* axiom is a statement printed in its source, for the group the source treats,
-  specialized (`bp_integrable_kernel_scusp`, `bp_thm_5_5_1_iv` and `weyl_integration_exists` are
-  stated without proof in their sources).
-  A *derived* axiom is a short, explicit combination of such statements, or a printed statement
-  whose hypotheses are checked for our object in the docstring only; the docstring quotes the
-  ingredients and gives the steps. 33 of the 46 are derived (`scripts/derived-axioms.txt`).
-  They are the three on Galois cohomology (applied to groups of `F̄`-points whose description as algebraic
-  groups, and for Kottwitz's lemma as a fundamental maximal torus, is argued in the docstring);
-  `waldspurger2010_lemme_6_1_exists_thetaF` (Waldspurger's `θ_f` for a very cuspidal `f` on
-  `so(V)`: a locally integrable quasi-character, continuous on the regular set, representing the
-  orbital pairing of `f`; from Waldspurger 2010 §6.1 and Beuzart-Plessis's expansion of the kernel,
-  stated without proof in its source, with the Weyl integration formula, which is printed for
-  Schwartz functions and applied to `θ_f f'`, as in Waldspurger 2010 §6.1 (proof of (2)) and
-  Beuzart-Plessis Prop 5.6.1(i));
-  `waldspurger2010_thm_7_9` (Waldspurger's Lie-algebra integral formula for `(SO(V), SO(W))`,
-  with his `θ_f`, which is not formalized, replaced by any function representing the orbital pairing
-  of `f`; the link uses Beuzart-Plessis's expansion of the kernel, stated without proof in its
-  source, and the Weyl integration formula);
-  `waldspurger2010_7_9_locallyIntegrable` (local integrability of the integrand of Waldspurger's
-  `I(θ, f)` on each `𝔱(F)`, for `V` not a hyperbolic plane, with `θ_f` replaced as in
-  `waldspurger2010_thm_7_9`; Waldspurger 2010 §7.9 asserts the absolute convergence of `I(θ, f)`
-  by analogy with his Prop 7.3, proved for the group, without writing the proof, and the link to
-  `θ_f` uses Beuzart-Plessis's expansion of the kernel, stated without proof in its source, and
-  the Weyl integration formula);
-  `tits_iwasawa` (the Iwasawa decomposition as stated by Tits, from the valuation of the root
-  datum of Bruhat–Tits; the identification of Tits's `Z(F)U⁺(F)` with a stabilizer of full isotropic
-  flags is our own step);
-  `bp_sqrt_weylDisc_mul_locallyBounded` (BP's local boundedness of `(D^G)^{1/2} θ`, stated for
-  connected reductive groups; that a quasi-character in our sense is one in BP's is checked in
-  the docstring);
-  `bp_sqrt_weylDiscLie_mul_locallyBounded` (the Lie-algebra half of the same statement, for
-  `𝔤 = gspin(W) × gspin(V)`, applied to a quasi-character on `𝔤⁰ = so(W) ⊕ so(V)` extended to
-  `𝔤 = 𝔷 ⊕ 𝔤⁰` invariantly under the centre `𝔷`; that the extension is a quasi-character in BP's
-  sense, and the identification of `D^G` on `𝔤⁰`, are checked in the docstring);
-  `bp_prop_4_6_1_i` (BP's Prop 4.6.1(i), scaling decomposition of Lie quasi-characters with
-  vanishing regular nilpotent germs at `0`, stated for connected reductive groups and specialized
-  to `𝔤 = gspin(W) × gspin(V)`; the identifications between BP's `QC_c(𝔤(F))` and our
-  `IsLieQuasiCharacter` / `HasCompactSupportModConj` are checked in the docstring);
-  `bp_prop_4_1_1_i_jHat` (BP's Prop 4.1.1(i), second sentence: for every nilpotent orbit `O`,
-  `ĵ(O, ·)` is a quasi-character on `𝔤(F)`, stated for connected reductive groups and specialized
-  to `𝔤 = gspin(W) × gspin(V)` for one fixed additive character `ψ`; the identifications between
-  BP's `ĵ(O, ·)` / `QC(𝔤(F))` and our `jHat` / `IsLieQuasiCharacter` are checked in the docstring;
-  restriction to `𝔤⁰` and independence of `ψ` are proved in `TraceFormula/LieJHatQC.lean`);
-  `bp_eq_3_4_6_gspin` (BP's (3.4.6), second branch, stated without proof and without citation in
-  BP §3.4 via `i_{T_qd}^G(1) = ∑_{O ∈ Nil_reg(𝔤)} ĵ(O, ·)`, integrated against a test function via
-  BP §1.8 and specialized to a split odd `GSpin(U, Q)` on `gspin Q` with split Cartan
-  `splitCartanGSpin Q w k`; descent to `soSub Q`, the characteristic-polynomial non-splitting
-  criterion, and the deduction of a split family from `(NilReg ...).Nonempty` are proved in
-  `GGP/SplitCartanOdd.lean` and `TraceFormula/OddFactorVanish.lean`);
-  `weyl_integration_exists` (the Weyl integration formula as printed by Beuzart-Plessis, without
-  proof, for connected reductive groups, for some Haar measures on the maximal tori, together with
-  the finiteness of each torus term of its right side for `|f|`, which is the formula for `|f|`
-  read in `[0, ∞]` as Beuzart-Plessis reads it when deducing (1.7.1); the
-  identification of maximal tori with centralizers of regular semisimple elements, and of the
-  other objects, is written in the docstring; the author decided on it as a verbatim citation,
-  and it is labelled derived because of these unfolding and identification steps);
-  `exists_iwasawaPair_xi_sq_integrable` (Waldspurger's `∫_G Ξ² (1 + σ)^{-d} < ∞` for connected
-  reductive groups; the identification of his special maximal compact subgroup, `Ξ`, and `σ` for a
-  lattice basis of `C(W) × C(V)` with ours is written in the docstring);
-  `exists_iwasawaPair_xi_le_sqrt_rho` (Beuzart-Plessis, Prop 1.5.1(ii), all-`g` bound
-  `Ξ(g) ≤ C δ₀(m₀(g))^{1/2} (1 + σ(g))^D`, whose `p`-adic reference, Waldspurger 2003 Lemme II.4.4,
-  states it for `g = m ū`; its printed proof gives it for all `g` via Lemme II.3.2; the
-  identification of the minimal parabolic, special compact subgroup, `δ₀`, `Ξ`, and lattice-basis
-  `σ` is written in the docstring);
-  `exists_iwasawaPair_integral_oppU_xi_le` (Waldspurger 2003, Prop II.4.5; cf. Beuzart-Plessis,
-  Prop 1.5.1(iv), integrability and upper bound of
-  `δ_P(m)^{-1/2} ∫_Ū Ξ(m ū) (1 + σ(m ū))^{-D'} dū ≤ C Ξ^M(m) (1 + σ(m))^{-D}` for a standard
-  parabolic `P = M U`; the identification of `L.P`, `L.M`, `L.opp.U`, `P₀ ⊆ P`, `M ∩ K_s`, `δ_P`,
-  `Ξ`, `Ξ^M`, and `σ` is written in the docstring, and existence of the Levi Iwasawa pair `IM` is
-  independently proved in `GGP/LeviIwasawa.lean`);
-  and three on `θ_f` for a strongly cuspidal `f ∈ C_c^∞(G(F))`, stated for every `θ` that equals
-  Beuzart-Plessis's formula on the regular set for every presentation with a special maximal compact
-  subgroup in lattice form (`IsBPThetaF`; the lattice form is Waldspurger 2010 §7.1–7.2, stated
-  without proof there): `waldspurger2010_lemme_5_3` (Waldspurger 2010, Lemmes 5.2–5.3:
-  independence of the special subgroup, conjugation invariance, local integrability),
-  `waldspurger2010_cor_5_9` (Waldspurger 2010, Cor 5.9: `θ_f` is a quasi-character; that his
-  quasi-characters are ours is checked in the docstring) and `bp_thm_5_5_1_iv` (Beuzart-Plessis
-  Thm 5.5.1(iv), the geometric expansion of `J^A`, stated without proof in its source, for some
-  Haar measures on the maximal tori; the measure on `A_G(F)` is Arthur's `d_c a`, not the
-  exp-lifted one of Beuzart-Plessis's general rule, since it is the only one for which the
-  formula can hold; the form for all Haar measures is a theorem). Their identification steps
-  (`M(x)`, the special subgroup, the normalizations of `dg`) are written in the docstrings;
-  `tits_iwasawa_specialStab` (`G = P K` for every `P ∈ 𝒫(M)`, with `K` the stabilizer, cut by
-  `H_G = 0`, of special lattices of `W` and `V` adapted to `M`: Tits's and Waldspurger 2003's
-  Iwasawa decomposition for the fixer of a special point, the latter stated without proof, applied
-  through Waldspurger 2010 §7.1–7.2, stated without proof there, and the Bruhat–Tits
-  identification of the buildings of `GSpin` and `SO`; every step is written in the docstring);
-  `cartier_admissible_leviQuot` (Cartier's corollary of Bernstein's theorem, that the smooth vectors
-  of an irreducible unitary representation form an admissible representation, for the Levi
-  quotient `P/U` of a flag stabilizer of `GSpin(W) × GSpin(V)`; that `P/U` is the group of
-  `F`-points of a connected reductive group is an identification written in the docstring:
-  `P/U` is isomorphic as a topological group to a closed Levi subgroup, proved here, which is the
-  centralizer of a split torus, argued in the docstring and not formalized);
-  `casselman_isFiniteLength_smoothInd` (Renard, VI.6.2, for an irreducible representation of a
-  Levi subgroup, and Casselman's notes, 1995, for an admissible one of finite length: its
-  normalized parabolic induction has finite length; assumed here for an irreducible admissible
-  one, applied to the smooth induction `i_P^G(σ^∞)` from the flag stabilizer `P`,
-  with the identifications of `cartier_admissible_leviQuot` for `P` and `P/U`, and the
-  identification of `ParIndData.smoothInd` with the source's normalized induction written in the
-  docstring). The irreducibility of `σ^∞` for an irreducible unitary `σ` of the Levi quotient,
-  needed to apply it, is proved;
-  `hc_character_exists_admissible_levi`, `hc_character_isQuasiCharacter_admissible_levi` and
-  `germ_unique_levi` (Harish-Chandra's regularity theorem, local character expansion and linear
-  independence of the `μ̂_O`, printed for connected reductive groups, stated for the Levi subgroup
-  `M` of a flag stabilizer in the same form as `hc_character_exists_admissible`,
-  `hc_character_isQuasiCharacter_admissible` and `germ_unique` for `G`; that `M` is the group of
-  `F`-points of a connected reductive group with Lie algebra the weight-zero part of `𝔤`, and that
-  its regular set is Harish-Chandra's, are identifications written in the docstrings; the second
-  and third assume that the trace form is nondegenerate on the centralizers `𝔪_x`, the standing
-  hypothesis on the normalizing form, which holds for every flag Levi datum:
-  `FlagLeviDatum.restrictForm_lieCentralizer_nondegenerate`);
-  `hc_exists_isOrbitMeasure_isJHat` (for every nilpotent orbit of the centralizer `𝔤_x` of a
-  semisimple `x`, the Kirillov-normalized orbit measure of Beuzart-Plessis §1.6 exists, and its
-  Fourier transform is a locally integrable function, continuous on the regular set: Ranga Rao's
-  and Deligne's theorem as quoted by Harish-Chandra, 1999, p. 3, with Harish-Chandra's Thm 4.4;
-  that Beuzart-Plessis's measure satisfies the chart normalization of `IsOrbitMeasure`, and that
-  `G_x` is connected reductive, are identifications written in the docstrings);
-  `waldspurger_regular_isInducedFrom` (Waldspurger, arXiv 0904.0314, §2.3, p. 17, printed for
-  connected reductive groups: every regular nilpotent orbit of `𝔤(F)` is induced from a regular
-  nilpotent orbit of a Levi subalgebra `𝔪(F)`, and the `𝔪`-parts of two elements of
-  `O ∩ (𝔪 + 𝔲)` are `M(F)`-conjugate; the uniqueness half is proved there and the existence half
-  is stated without proof, with its standard justification from Jantzen, Borel–Tits, Kottwitz and
-  Serre written in the docstring; applied to the centralizers `G_y`, `M_y` of a semisimple `y` in a
-  Levi subgroup `M`, that these are connected reductive with `M_y` a Levi subgroup of `G_y`, and
-  the other identifications, are written in the docstring);
-  and three on harmonic analysis on the centralizer `T_x = torusOf x` of a semisimple `x`, a
-  connected reductive group with an elliptic regular element (that `T_x` is connected reductive
-  with split centre `F^×`, and the identification of its parabolic subgroups, are argued in the
-  docstrings): `bp_thm_5_5_1_ii_tx` (Beuzart-Plessis Thm 5.5.1(ii), integrability of
-  `K^A_{f,f'}(x, x)` on `T_x(F)/F^×` for strongly cuspidal `f`, stated without proof in its
-  source), `bp_thm_5_5_1_iv_tx_ell` (Beuzart-Plessis Thm 5.5.1(iv), stated without proof in its
-  source, for `f, f'` both strongly cuspidal, with Lemma 5.2.1(iii) to keep only the elliptic
-  maximal tori; the measure on `A_{T_x}(F) = F^×` is Arthur's `d_c a`, as for
-  `bp_thm_5_5_1_iv`) and `waldspurger2010_lift_tx_ell` (Waldspurger 2010, Prop 6.4 and Lemme 6.2
-  at the central point `x`: a Lie quasi-character on `𝔱_x` supported in a good neighbourhood of
-  `0` is `θ_f(x exp ·)` for a strongly cuspidal `f` on `T_x`, at elliptic regular points; the
-  existence of good neighbourhoods, §3.1, is stated without proof there, and the exponential is
-  identified with the exponential series as for `waldspurger_goodNbhd`);
-  `waldspurger2010_lift_ell` (the same results of Waldspurger 2010 on `G` itself, at a semisimple
-  `x` whose centralizer contains that of an elliptic regular `y`: a Lie quasi-character on
-  `𝔤_x(F)` supported in a good neighbourhood `ω` of `0` is `θ_f(x exp ·)` on `ω` for a strongly
-  cuspidal `f` on `G(F)`, at regular points; the hypotheses of the printed statements, and that
-  `θ_f` is Beuzart-Plessis's formula, are checked in the docstring; the existence of good
-  neighbourhoods, §3.1, and the versions on the Lie algebra of the results of §§5.1–5.2, §6.1, are
-  stated without proof there);
-  and `bp_prop_5_7_1_diag` (Beuzart-Plessis Prop 5.7.1 at `diag x`: a strongly cuspidal `φ` on
-  `G_x = Z_G(diag x)` supported in a good neighbourhood lifts to a strongly cuspidal `f̃` on `G`
-  with `(θ_{f̃})_{x,Ω_x} = θ^{G_x}_φ`; the steps argued in the docstring are that `G_x` is
-  connected, that every parabolic subgroup of `G_x` is `P ∩ G_x` for a parabolic `P` of `G`
-  containing `diag x` (so strong cuspidality on `G_x` is tested on such pairs), that
-  `P ↦ P ∩ G_x` maps `𝒫^G(M)` onto `𝒫^{G_x}(M_x)`, and that a compact subgroup `K_x` obtained
-  from a special compact subgroup of the factor `G'_x` lies in a special maximal compact subgroup
-  of `G_x(F)` in good position, through Bruhat–Tits functoriality for central epimorphisms;
-  `θ^{G_x}_φ` is `thetaGxBP`, written with the Levi data of `G`);
-  and `renard_isMulRightInvariant_haar_torusOf` (Renard, *Représentations des groupes réductifs
-  p-adiques*, V.5.4, Prop.: unimodularity of the centralizer `T_x(F) = Z_{GSpin(W''_x)}(x)(F)` for
-  every semisimple `x ∈ GSpin(W)(F)`; the identification of `T_x` as the `F`-points of a connected
-  reductive algebraic group over `F` is argued in the docstring, and unimodularity of
-  `T_x(F)/F^×`, `H̄_x̄(F)` and `G_x(F)` are proved from it in `TraceFormula/HDescentUnimod.lean`).
-  Two verbatim axioms say slightly more than uniqueness: `germ_unique` and `germLie_unique_SO`
-  (Harish-Chandra's linear independence of the `μ̂_O`, read as uniqueness of the germ coefficients
-  on regular nilpotent orbits), and likewise the derived `germ_unique_levi` for a Levi subgroup,
-  imply that each regular nilpotent orbit carries an orbit measure
-  and a function `ĵ(O, ·)` in the normalization used here, because `ĵ(O, ·)` is defined as `0`
-  when no such measure exists and the coefficients would then not be unique. This existence is
-  part of Harish-Chandra's theory (his statement presupposes `μ_O` and `μ̂_O`); it is not
-  constructed here, and `GGPData.exists_isOrbitMeasure_isJHat_of_mem_nilReg` uses it. For the
-  group centralizers `G_x` and all nilpotent orbits, existence is the derived axiom
-  `hc_exists_isOrbitMeasure_isJHat`.
-  The axioms on characters (Harish-Chandra, Beuzart-Plessis) and on multiplicity one (Pan Yan) are
-  stated, as in their sources, for irreducible admissible smooth representations; the exception is
-  `rodier_germ_one` (Rodier, Mœglin–Waldspurger), which is still stated for irreducible tempered
-  unitary representations. The forms of the former for the unitary representations of the main
-  theorem are proved, from Cartier's corollary of
-  Bernstein's theorem (the smooth vectors of an irreducible unitary representation form a dense
-  admissible representation) and Flath's tensor-product theorem, both verbatim axioms
-  (`Foundations/SmoothRepresentations.lean`, `GGP/UnitaryCharacters.lean`,
-  `GGP/MultOne.lean`). The same corollary of Cartier, admissibility only, for the Levi quotient
-  of a parabolic subgroup is the derived axiom `cartier_admissible_leviQuot`; the density of
-  smooth vectors is proved (`UnitaryRep.dense_smoothVectors`).
-  No axiom states for general spin groups a result that its source states for another group.
-  Where the dissertation adapts a published result (stated for orthogonal or unitary groups, groups
-  with compact centre, pure inner forms, …) or combines several, the statement is a theorem with
-  `sorry`, and its docstring names the exact ingredients and sketches the argument.
-- Definitions are never axiomatized. `GSpinGGP/Sanity/` checks key definitions on small cases
-  (a few of these checks are hand computations recorded as `sorry` statements).
-- Classical facts about quadratic forms (Witt cancellation and decomposition, Cartan–Dieudonné,
-  the classification over `p`-adic fields) are proved from the
-  [Tau Ceti](https://github.com/TauCetiProject/TauCeti) library, which this project depends on.
-- Hilbert's Theorem 90 for `GL_m` is proved (`GGP/Hilbert90.lean`), from Mathlib's linear
-  independence of characters, and from it Hilbert 90 for the units of a central simple algebra
-  (`GGP/Hilbert90Units.lean`).
-- Schur's lemma for irreducible unitary representations (Dixmier 13.1.4: the commutant is the
-  scalars) is proved (`Foundations/UnitarySchur.lean`) from Tau Ceti's Schur lemma for
-  topologically irreducible unitary representations.
-- The existence of self-dual Haar measures on finite-dimensional `p`-adic vector spaces
-  (`exists_isSelfDual`, `Foundations/SelfDualExists.lean`) is proved from Tau Ceti's Fourier
-  inversion for the self-dual measure of a pairing.
-- Weil's quotient-measure formula for unimodular groups (existence and uniqueness of the measure on
-  `S\Γ`; `weil_quotient_radon`, `Foundations/WeilQuotient.lean`) is proved from Tau Ceti's coset
-  measures.
-- The rank lower bound on centralizers in `so(V)` over an algebraically closed field of
-  characteristic zero (`jantzen_finrank_soCentMat_ge`, `Foundations/SoCentralizerRank.lean`) and
-  the Jordan partition of regular nilpotent elements (`jantzen_regularNil_partition`,
-  `GGP/SoRegularNilpotent.lean`) are proved from Tau Ceti's rank lower bound on centralizers of
-  Killing Lie algebras, its split orthogonal Cartan subalgebras, the Jacobson–Morozov theorem and
-  principal `sl₂` triples.
+- **Unproved steps.** The project builds with 23 declarations containing `sorry`. The main theorem `local_ggp`
+  depends on 8 of them. A `sorry` is a step this project still owes.
+- **Assumed results.** Results from the literature are assumed as `axiom`s in `GSpinGGP/Literature/`, each
+  with a docstring citing its source. They are where the formalization stops, and are not meant to be
+  proved here. There are 46; `local_ggp` uses 34 of the 46. All of them enter through its non-archimedean
+  case. They are described under [Literature axioms](#literature-axioms).
+- **Definitions are never axiomatized.** `GSpinGGP/Sanity/` checks key definitions on small cases (a
+  few of these checks are hand computations recorded as `sorry` statements).
 
 To see exactly what the main theorem rests on:
 
@@ -324,6 +71,365 @@ To see exactly what the main theorem rests on:
 import GSpinGGP
 #print axioms GSpinGGP.local_ggp
 ```
+
+### The 8 unproved steps under the main theorem
+
+- One is the whole case `F = ℝ, ℂ`, `local_ggp_of_not_isUltrametricDist`.
+- The other 7 are on the path of the non-archimedean case. They are of two kinds, plus some smaller
+  lemmas:
+  - the analytic core of the local trace formula (Thesis Ch. 8–12, e.g. the bound on the kernel of
+    the distribution `J` and its spectral expansion);
+  - published results that the dissertation adapts to general spin groups (see
+    [the rule for axioms](#the-rule-for-axioms)).
+
+### Proved here from Tau Ceti and Mathlib
+
+Several classical results that were once assumed are now proved, mostly from the
+[Tau Ceti](https://github.com/TauCetiProject/TauCeti) library, which this project depends on:
+
+- Classical facts about quadratic forms: Witt cancellation and decomposition, Cartan–Dieudonné, the
+  classification over `p`-adic fields.
+- Hilbert's Theorem 90 for `GL_m` (`GGP/Hilbert90.lean`), from Mathlib's linear independence of
+  characters, and from it Hilbert 90 for the units of a central simple algebra
+  (`GGP/Hilbert90Units.lean`).
+- Schur's lemma for irreducible unitary representations (Dixmier 13.1.4: the commutant is the
+  scalars; `Foundations/UnitarySchur.lean`), from Tau Ceti's Schur lemma for topologically irreducible
+  unitary representations.
+- The existence of self-dual Haar measures on finite-dimensional `p`-adic vector spaces
+  (`exists_isSelfDual`, `Foundations/SelfDualExists.lean`), from Tau Ceti's Fourier inversion for the
+  self-dual measure of a pairing.
+- Weil's quotient-measure formula for unimodular groups (existence and uniqueness of the measure on
+  `S\Γ`; `weil_quotient_radon`, `Foundations/WeilQuotient.lean`), from Tau Ceti's coset measures.
+- The rank lower bound on centralizers in `so(V)` over an algebraically closed field of
+  characteristic zero (`jantzen_finrank_soCentMat_ge`, `Foundations/SoCentralizerRank.lean`) and the
+  Jordan partition of regular nilpotent elements (`jantzen_regularNil_partition`,
+  `GGP/SoRegularNilpotent.lean`), from Tau Ceti's rank lower bound on centralizers of Killing Lie
+  algebras, its split orthogonal Cartan subalgebras, the Jacobson–Morozov theorem and principal `sl₂`
+  triples.
+
+## Literature axioms
+
+### The rule for axioms
+
+No axiom states for general spin groups a result that its source states for another group. Where
+the dissertation adapts a published result (stated for orthogonal or unitary groups, groups with
+compact centre, pure inner forms, …) or combines several, the statement is a theorem with `sorry`,
+and its docstring names the exact ingredients and sketches the argument.
+
+There are two classes of axiom:
+
+- A **verbatim** axiom is a statement printed in its source, for the group the source treats,
+  specialized. (`bp_integrable_kernel_scusp`, `bp_thm_5_5_1_iv` and `weyl_integration_exists` are
+  stated without proof in their sources.)
+- A **derived** axiom is a short, explicit combination of such statements, or a printed statement
+  whose hypotheses are checked for our object in the docstring only; the docstring quotes the
+  ingredients and gives the steps. 33 of the 46 are derived (`scripts/derived-axioms.txt`); each is
+  described [below](#the-derived-axioms).
+
+### Axioms not used by the main theorem
+
+Twelve of the 46 are not used by `local_ggp`. They are inputs of steps not yet assembled.
+
+| Axiom | Source | Intended for |
+|---|---|---|
+| `exists_iwasawaPair_xi_sq_integrable` | Waldspurger 2003, Lemme II.1.5 | estimates of Thesis Ch. 8 and 10 |
+| `exists_iwasawaPair_xi_le_sqrt_rho` | Beuzart-Plessis, Prop 1.5.1(ii); Waldspurger 2003, Lemme II.4.4 | estimates of Thesis Ch. 8 and 10 |
+| `exists_iwasawaPair_integral_oppU_xi_le` | Waldspurger 2003, Prop II.4.5; cf. Beuzart-Plessis, Prop 1.5.1(iv) | estimates of Thesis Ch. 8 and 10 |
+| `hc_character_exists_admissible_levi` | Harish-Chandra's character theorems, for a Levi subgroup of `G` | Thesis Lemma 7.3.1 |
+| `hc_character_isQuasiCharacter_admissible_levi` | Harish-Chandra's character theorems, for a Levi subgroup of `G` | Thesis Lemma 7.3.1 |
+| `germ_unique_levi` | Harish-Chandra's uniqueness of germs, for a Levi subgroup of `G` | Thesis Lemma 7.3.1 |
+| `waldspurger_regular_isInducedFrom` | Waldspurger's induction of regular nilpotent orbits from a Levi subgroup | Thesis Lemma 7.3.1 |
+| `bp_thm_5_5_1_ii_tx` | Beuzart-Plessis, Thm 5.5.1(ii), for the centralizer `T_x` | geometric expansion near elliptic semisimple points (Thesis Ch. 12) |
+| `bp_thm_5_5_1_iv_tx_ell` | Beuzart-Plessis, Thm 5.5.1(iv), for `T_x` | the same |
+| `waldspurger2010_lift_tx_ell` | Waldspurger 2010, §3.1, Prop 6.4 and Lemme 6.2, for `T_x` | the same |
+| `renard_isMulRightInvariant_haar_torusOf` | Renard, V.5.4, unimodularity of `T_x(F)` | the same |
+| `bp_prop_5_7_1_diag` | Beuzart-Plessis, Prop 5.7.1, at `diag x` | the same |
+
+### Where some of the used axioms enter
+
+- **The limit `lim_{s → 0⁺} m_{geom,s}(θ)`** (Thesis Prop 12.1.1(i), `tendsto_mGeomS_of_mem_QC`, proved
+  by the thesis's induction on `dim G`). Five axioms enter here. Four are in the Lie-algebra step:
+  - `bp_sqrt_weylDiscLie_mul_locallyBounded` (Beuzart-Plessis, Prop 4.1.1(ii), Lie-algebra half);
+  - `bp_prop_4_6_1_i` (Beuzart-Plessis, Prop 4.6.1(i), scaling decomposition of Lie
+    quasi-characters);
+  - `bp_prop_4_1_1_i_jHat` (Beuzart-Plessis, Prop 4.1.1(i), that `ĵ(O, ·)` is a quasi-character on
+    `𝔤(F)`);
+  - `bp_eq_3_4_6_gspin` (Beuzart-Plessis, (3.4.6), vanishing of the regular nilpotent Fourier
+    transform sum off the quasi-split Cartan, stated without proof in its source).
+
+  The fifth, `hc_exists_isOrbitMeasure_isJHat` (existence of the orbit measures and of the functions
+  `ĵ(O, ·)`), is in the semisimple descent step.
+- **The Lie-algebra geometric expansion on `so(W) ⊕ so(V)`** (`luo_lie_geomExpansion_SO`,
+  `TraceFormula/LuoExpansion.lean`): `waldspurger2010_lemme_6_1_exists_thetaF` (Waldspurger's `θ_f`
+  on `so(V)`), `waldspurger2010_thm_7_9` and `waldspurger2010_7_9_locallyIntegrable`. The first two
+  also enter through the descent when `W` is a hyperbolic plane (`exists_isThetaFW1_of_hypW`,
+  `exists_hypW_descent`, `geomAt_near_hypW`).
+- **Special presentations.** `tits_iwasawa_specialStab` (the Iwasawa decomposition for a special
+  maximal compact subgroup in lattice form) enters through the existence of special presentations
+  (`exists_specialK`) and through the decomposition `g = u a g₀ k` of Waldspurger 2010, §7.2
+  (`kappa_spec`).
+- **`θ_f` of a strongly cuspidal function.** `weyl_integration_exists` (the Weyl integration
+  formula) and the three axioms on Beuzart-Plessis's `θ_f`, `waldspurger2010_lemme_5_3`,
+  `waldspurger2010_cor_5_9` and `bp_thm_5_5_1_iv`, enter through `thetaF`, which is Beuzart-Plessis's
+  formula for `θ_f`.
+- **Lifting near elliptic points.** `waldspurger2010_lift_ell` (Waldspurger 2010, §3.1, Prop 6.4
+  and Lemme 6.2), the lift of a quasi-character of `𝔤_x(F)`, `x` elliptic, to a strongly cuspidal
+  function on `G(F)`, enters through `exists_scusp_lift_ell`.
+
+That the three axioms on `θ_f` and `waldspurger2010_lift_ell` say what the sources say rests in part
+on three theorems proved here: `finite_parabolics` (so that the weight `v_M` in `θ_f` is not a junk value),
+`exists_isCompact_conj_mem` (convergence of the orbital integrals) and `sameWtSpaces_of_M_eq`
+(independence of the presentation of `M`). The first two are used in the same way for
+`bp_prop_5_7_1_diag`, not used by `local_ggp`, whose `thetaGxBP` uses the same weight and orbital
+integrals.
+
+### Two remarks on what the axioms say
+
+**Uniqueness of germs implies existence of orbit measures.** Two verbatim axioms say slightly more
+than uniqueness: `germ_unique` and `germLie_unique_SO` (Harish-Chandra's linear independence of the
+`μ̂_O`, read as uniqueness of the germ coefficients on regular nilpotent orbits), and likewise the
+derived `germ_unique_levi` for a Levi subgroup. They imply that each regular nilpotent orbit carries
+an orbit measure and a function `ĵ(O, ·)` in the normalization used here, because `ĵ(O, ·)` is
+defined as `0` when no such measure exists and the coefficients would then not be unique. This
+existence is part of Harish-Chandra's theory (his statement presupposes `μ_O` and `μ̂_O`); it is not
+constructed here, and `GGPData.exists_isOrbitMeasure_isJHat_of_mem_nilReg` uses it. For the group
+centralizers `G_x` and all nilpotent orbits, existence is the derived axiom
+`hc_exists_isOrbitMeasure_isJHat`.
+
+**Admissible and unitary representations.** The axioms on characters (Harish-Chandra,
+Beuzart-Plessis) and on multiplicity one (Pan Yan) are stated, as in their sources, for irreducible
+admissible smooth representations; the exception is `rodier_germ_one` (Rodier, Mœglin–Waldspurger),
+which is still stated for irreducible tempered unitary representations. The forms of the former for
+the unitary representations of the main theorem are proved, from Cartier's corollary of Bernstein's
+theorem (the smooth vectors of an irreducible unitary representation form a dense admissible
+representation) and Flath's tensor-product theorem, both verbatim axioms
+(`Foundations/SmoothRepresentations.lean`, `GGP/UnitaryCharacters.lean`, `GGP/MultOne.lean`). The
+same corollary of Cartier, admissibility only, for the Levi quotient of a parabolic subgroup is the
+derived axiom `cartier_admissible_leviQuot`; the density of smooth vectors is proved
+(`UnitaryRep.dense_smoothVectors`).
+
+### The derived axioms
+
+For each derived axiom: the printed statements it combines, and the steps between the print and the
+Lean statement. The docstrings give the full detail.
+
+<details>
+<summary>Galois cohomology (3)</summary>
+
+- `exists_rel_torusBar_of_fixerBar`, `finite_H1_normalizerBar`, `finite_H1_torusBar`: applied to
+  groups of `F̄`-points whose description as algebraic groups, and for Kottwitz's lemma as a
+  fundamental maximal torus, is argued in the docstring.
+
+</details>
+
+<details>
+<summary>Waldspurger's Lie-algebra formula for <code>(SO(V), SO(W))</code> (3)</summary>
+
+- `waldspurger2010_lemme_6_1_exists_thetaF`: Waldspurger's `θ_f` for a very cuspidal `f` on `so(V)`:
+  a locally integrable quasi-character, continuous on the regular set, representing the orbital
+  pairing of `f`. From Waldspurger 2010 §6.1 and Beuzart-Plessis's expansion of the kernel, stated
+  without proof in its source, with the Weyl integration formula, which is printed for Schwartz
+  functions and applied to `θ_f f'`, as in Waldspurger 2010 §6.1 (proof of (2)) and Beuzart-Plessis
+  Prop 5.6.1(i).
+- `waldspurger2010_thm_7_9`: Waldspurger's Lie-algebra integral formula for `(SO(V), SO(W))`, with
+  his `θ_f`, which is not formalized, replaced by any function representing the orbital pairing of
+  `f`. The link uses Beuzart-Plessis's expansion of the kernel, stated without proof in its source,
+  and the Weyl integration formula.
+- `waldspurger2010_7_9_locallyIntegrable`: local integrability of the integrand of Waldspurger's
+  `I(θ, f)` on each `𝔱(F)`, for `V` not a hyperbolic plane, with `θ_f` replaced as in
+  `waldspurger2010_thm_7_9`. Waldspurger 2010 §7.9 asserts the absolute convergence of `I(θ, f)` by
+  analogy with his Prop 7.3, proved for the group, without writing the proof, and the link to `θ_f`
+  uses Beuzart-Plessis's expansion of the kernel, stated without proof in its source, and the Weyl
+  integration formula.
+
+</details>
+
+<details>
+<summary>Iwasawa decompositions (2)</summary>
+
+- `tits_iwasawa`: the Iwasawa decomposition as stated by Tits, from the valuation of the root datum
+  of Bruhat–Tits. The identification of Tits's `Z(F)U⁺(F)` with a stabilizer of full isotropic flags
+  is our own step.
+- `tits_iwasawa_specialStab`: `G = P K` for every `P ∈ 𝒫(M)`, with `K` the stabilizer, cut by
+  `H_G = 0`, of special lattices of `W` and `V` adapted to `M`. This is Tits's and Waldspurger
+  2003's Iwasawa decomposition for the fixer of a special point, the latter stated without proof,
+  applied through Waldspurger 2010 §7.1–7.2, stated without proof there, and the Bruhat–Tits
+  identification of the buildings of `GSpin` and `SO`. Every step is written in the docstring.
+
+</details>
+
+<details>
+<summary>Quasi-characters and the functions <code>ĵ(O, ·)</code> (6)</summary>
+
+- `bp_sqrt_weylDisc_mul_locallyBounded`: BP's local boundedness of `(D^G)^{1/2} θ`, stated for
+  connected reductive groups. That a quasi-character in our sense is one in BP's is checked in the
+  docstring.
+- `bp_sqrt_weylDiscLie_mul_locallyBounded`: the Lie-algebra half of the same statement, for
+  `𝔤 = gspin(W) × gspin(V)`, applied to a quasi-character on `𝔤⁰ = so(W) ⊕ so(V)` extended to
+  `𝔤 = 𝔷 ⊕ 𝔤⁰` invariantly under the centre `𝔷`. That the extension is a quasi-character in BP's
+  sense, and the identification of `D^G` on `𝔤⁰`, are checked in the docstring.
+- `bp_prop_4_6_1_i`: BP's Prop 4.6.1(i), scaling decomposition of Lie quasi-characters with
+  vanishing regular nilpotent germs at `0`, stated for connected reductive groups and specialized to
+  `𝔤 = gspin(W) × gspin(V)`. The identifications between BP's `QC_c(𝔤(F))` and our
+  `IsLieQuasiCharacter` / `HasCompactSupportModConj` are checked in the docstring.
+- `bp_prop_4_1_1_i_jHat`: BP's Prop 4.1.1(i), second sentence: for every nilpotent orbit `O`,
+  `ĵ(O, ·)` is a quasi-character on `𝔤(F)`, stated for connected reductive groups and specialized to
+  `𝔤 = gspin(W) × gspin(V)` for one fixed additive character `ψ`. The identifications between BP's
+  `ĵ(O, ·)` / `QC(𝔤(F))` and our `jHat` / `IsLieQuasiCharacter` are checked in the docstring;
+  restriction to `𝔤⁰` and independence of `ψ` are proved in `TraceFormula/LieJHatQC.lean`.
+- `bp_eq_3_4_6_gspin`: BP's (3.4.6), second branch, stated without proof and without citation in BP
+  §3.4 via `i_{T_qd}^G(1) = ∑_{O ∈ Nil_reg(𝔤)} ĵ(O, ·)`, integrated against a test function via BP
+  §1.8 and specialized to a split odd `GSpin(U, Q)` on `gspin Q` with split Cartan
+  `splitCartanGSpin Q w k`. Descent to `soSub Q`, the characteristic-polynomial non-splitting
+  criterion, and the deduction of a split family from `(NilReg ...).Nonempty` are proved in
+  `GGP/SplitCartanOdd.lean` and `TraceFormula/OddFactorVanish.lean`.
+- `hc_exists_isOrbitMeasure_isJHat`: for every nilpotent orbit of the centralizer `𝔤_x` of a
+  semisimple `x`, the Kirillov-normalized orbit measure of Beuzart-Plessis §1.6 exists, and its
+  Fourier transform is a locally integrable function, continuous on the regular set: Ranga Rao's and
+  Deligne's theorem as quoted by Harish-Chandra, 1999, p. 3, with Harish-Chandra's Thm 4.4. That
+  Beuzart-Plessis's measure satisfies the chart normalization of `IsOrbitMeasure`, and that `G_x` is
+  connected reductive, are identifications written in the docstrings.
+
+</details>
+
+<details>
+<summary>The Weyl integration formula (1)</summary>
+
+- `weyl_integration_exists`: the Weyl integration formula as printed by Beuzart-Plessis, without
+  proof, for connected reductive groups, for some Haar measures on the maximal tori, together with
+  the finiteness of each torus term of its right side for `|f|`, which is the formula for `|f|` read
+  in `[0, ∞]` as Beuzart-Plessis reads it when deducing (1.7.1). The identification of maximal tori
+  with centralizers of regular semisimple elements, and of the other objects, is written in the
+  docstring. The author decided on it as a verbatim citation, and it is labelled derived because of
+  these unfolding and identification steps.
+
+</details>
+
+<details>
+<summary>Estimates for the function <code>Ξ</code> (3)</summary>
+
+- `exists_iwasawaPair_xi_sq_integrable`: Waldspurger's `∫_G Ξ² (1 + σ)^{-d} < ∞` for connected
+  reductive groups. The identification of his special maximal compact subgroup, `Ξ`, and `σ` for a
+  lattice basis of `C(W) × C(V)` with ours is written in the docstring.
+- `exists_iwasawaPair_xi_le_sqrt_rho`: Beuzart-Plessis, Prop 1.5.1(ii), the all-`g` bound
+  `Ξ(g) ≤ C δ₀(m₀(g))^{1/2} (1 + σ(g))^D`, whose `p`-adic reference, Waldspurger 2003 Lemme II.4.4,
+  states it for `g = m ū`; its printed proof gives it for all `g` via Lemme II.3.2. The
+  identification of the minimal parabolic, special compact subgroup, `δ₀`, `Ξ`, and lattice-basis
+  `σ` is written in the docstring.
+- `exists_iwasawaPair_integral_oppU_xi_le`: Waldspurger 2003, Prop II.4.5; cf. Beuzart-Plessis, Prop
+  1.5.1(iv): integrability and upper bound of
+  `δ_P(m)^{-1/2} ∫_Ū Ξ(m ū) (1 + σ(m ū))^{-D'} dū ≤ C Ξ^M(m) (1 + σ(m))^{-D}` for a standard
+  parabolic `P = M U`. The identification of `L.P`, `L.M`, `L.opp.U`, `P₀ ⊆ P`, `M ∩ K_s`, `δ_P`,
+  `Ξ`, `Ξ^M`, and `σ` is written in the docstring, and existence of the Levi Iwasawa pair `IM` is
+  independently proved in `GGP/LeviIwasawa.lean`.
+
+</details>
+
+<details>
+<summary><code>θ_f</code> for a strongly cuspidal <code>f ∈ C_c^∞(G(F))</code> (3)</summary>
+
+These are stated for every `θ` that equals Beuzart-Plessis's formula on the regular set for every
+presentation with a special maximal compact subgroup in lattice form (`IsBPThetaF`; the lattice
+form is Waldspurger 2010 §7.1–7.2, stated without proof there). Their identification steps (`M(x)`,
+the special subgroup, the normalizations of `dg`) are written in the docstrings.
+
+- `waldspurger2010_lemme_5_3`: Waldspurger 2010, Lemmes 5.2–5.3: independence of the special
+  subgroup, conjugation invariance, local integrability.
+- `waldspurger2010_cor_5_9`: Waldspurger 2010, Cor 5.9: `θ_f` is a quasi-character. That his
+  quasi-characters are ours is checked in the docstring.
+- `bp_thm_5_5_1_iv`: Beuzart-Plessis Thm 5.5.1(iv), the geometric expansion of `J^A`, stated
+  without proof in its source, for some Haar measures on the maximal tori. The measure on `A_G(F)`
+  is Arthur's `d_c a`, not the exp-lifted one of Beuzart-Plessis's general rule, since it is the only
+  one for which the formula can hold; the form for all Haar measures is a theorem.
+
+</details>
+
+<details>
+<summary>Representations of Levi subgroups (5)</summary>
+
+- `cartier_admissible_leviQuot`: Cartier's corollary of Bernstein's theorem, that the smooth vectors
+  of an irreducible unitary representation form an admissible representation, for the Levi quotient
+  `P/U` of a flag stabilizer of `GSpin(W) × GSpin(V)`. That `P/U` is the group of `F`-points of a
+  connected reductive group is an identification written in the docstring: `P/U` is isomorphic as a
+  topological group to a closed Levi subgroup, proved here, which is the centralizer of a split
+  torus, argued in the docstring and not formalized.
+- `casselman_isFiniteLength_smoothInd`: Renard, VI.6.2, for an irreducible representation of a Levi
+  subgroup, and Casselman's notes, 1995, for an admissible one of finite length: its normalized
+  parabolic induction has finite length. Assumed here for an irreducible admissible one, applied to
+  the smooth induction `i_P^G(σ^∞)` from the flag stabilizer `P`, with the identifications of
+  `cartier_admissible_leviQuot` for `P` and `P/U`, and the identification of `ParIndData.smoothInd`
+  with the source's normalized induction written in the docstring. The irreducibility of `σ^∞` for
+  an irreducible unitary `σ` of the Levi quotient, needed to apply it, is proved.
+- `hc_character_exists_admissible_levi`, `hc_character_isQuasiCharacter_admissible_levi` and
+  `germ_unique_levi`: Harish-Chandra's regularity theorem, local character expansion and linear
+  independence of the `μ̂_O`, printed for connected reductive groups, stated for the Levi subgroup
+  `M` of a flag stabilizer in the same form as `hc_character_exists_admissible`,
+  `hc_character_isQuasiCharacter_admissible` and `germ_unique` for `G`. That `M` is the group of
+  `F`-points of a connected reductive group with Lie algebra the weight-zero part of `𝔤`, and that
+  its regular set is Harish-Chandra's, are identifications written in the docstrings. The second and
+  third assume that the trace form is nondegenerate on the centralizers `𝔪_x`, the standing
+  hypothesis on the normalizing form, which holds for every flag Levi datum:
+  `FlagLeviDatum.restrictForm_lieCentralizer_nondegenerate`.
+
+</details>
+
+<details>
+<summary>Induction of regular nilpotent orbits (1)</summary>
+
+- `waldspurger_regular_isInducedFrom`: Waldspurger, arXiv 0904.0314, §2.3, p. 17, printed for
+  connected reductive groups: every regular nilpotent orbit of `𝔤(F)` is induced from a regular
+  nilpotent orbit of a Levi subalgebra `𝔪(F)`, and the `𝔪`-parts of two elements of `O ∩ (𝔪 + 𝔲)`
+  are `M(F)`-conjugate. The uniqueness half is proved there and the existence half is stated without
+  proof, with its standard justification from Jantzen, Borel–Tits, Kottwitz and Serre written in the
+  docstring. Applied to the centralizers `G_y`, `M_y` of a semisimple `y` in a Levi subgroup `M`;
+  that these are connected reductive with `M_y` a Levi subgroup of `G_y`, and the other
+  identifications, are written in the docstring.
+
+</details>
+
+<details>
+<summary>Harmonic analysis near a semisimple point (6)</summary>
+
+Three are on the centralizer `T_x = torusOf x` of a semisimple `x`, a connected reductive group with
+an elliptic regular element. That `T_x` is connected reductive with split centre `F^×`, and the
+identification of its parabolic subgroups, are argued in the docstrings.
+
+- `bp_thm_5_5_1_ii_tx`: Beuzart-Plessis Thm 5.5.1(ii), integrability of `K^A_{f,f'}(x, x)` on
+  `T_x(F)/F^×` for strongly cuspidal `f`, stated without proof in its source.
+- `bp_thm_5_5_1_iv_tx_ell`: Beuzart-Plessis Thm 5.5.1(iv), stated without proof in its source, for
+  `f, f'` both strongly cuspidal, with Lemma 5.2.1(iii) to keep only the elliptic maximal tori. The
+  measure on `A_{T_x}(F) = F^×` is Arthur's `d_c a`, as for `bp_thm_5_5_1_iv`.
+- `waldspurger2010_lift_tx_ell`: Waldspurger 2010, Prop 6.4 and Lemme 6.2 at the central point `x`:
+  a Lie quasi-character on `𝔱_x` supported in a good neighbourhood of `0` is `θ_f(x exp ·)` for a
+  strongly cuspidal `f` on `T_x`, at elliptic regular points. The existence of good neighbourhoods,
+  §3.1, is stated without proof there, and the exponential is identified with the exponential series
+  as for `waldspurger_goodNbhd`.
+
+The other three:
+
+- `waldspurger2010_lift_ell`: the same results of Waldspurger 2010 on `G` itself, at a semisimple
+  `x` whose centralizer contains that of an elliptic regular `y`: a Lie quasi-character on `𝔤_x(F)`
+  supported in a good neighbourhood `ω` of `0` is `θ_f(x exp ·)` on `ω` for a strongly cuspidal `f`
+  on `G(F)`, at regular points. The hypotheses of the printed statements, and that `θ_f` is
+  Beuzart-Plessis's formula, are checked in the docstring. The existence of good neighbourhoods,
+  §3.1, and the versions on the Lie algebra of the results of §§5.1–5.2, §6.1, are stated without
+  proof there.
+- `bp_prop_5_7_1_diag`: Beuzart-Plessis Prop 5.7.1 at `diag x`: a strongly cuspidal `φ` on
+  `G_x = Z_G(diag x)` supported in a good neighbourhood lifts to a strongly cuspidal `f̃` on `G` with
+  `(θ_{f̃})_{x,Ω_x} = θ^{G_x}_φ`. The steps argued in the docstring are that `G_x` is connected, that
+  every parabolic subgroup of `G_x` is `P ∩ G_x` for a parabolic `P` of `G` containing `diag x` (so
+  strong cuspidality on `G_x` is tested on such pairs), that `P ↦ P ∩ G_x` maps `𝒫^G(M)` onto
+  `𝒫^{G_x}(M_x)`, and that a compact subgroup `K_x` obtained from a special compact subgroup of the
+  factor `G'_x` lies in a special maximal compact subgroup of `G_x(F)` in good position, through
+  Bruhat–Tits functoriality for central epimorphisms. `θ^{G_x}_φ` is `thetaGxBP`, written with the
+  Levi data of `G`.
+- `renard_isMulRightInvariant_haar_torusOf`: Renard, *Représentations des groupes réductifs
+  p-adiques*, V.5.4, Prop.: unimodularity of the centralizer `T_x(F) = Z_{GSpin(W''_x)}(x)(F)` for
+  every semisimple `x ∈ GSpin(W)(F)`. The identification of `T_x` as the `F`-points of a connected
+  reductive algebraic group over `F` is argued in the docstring, and unimodularity of `T_x(F)/F^×`,
+  `H̄_x̄(F)` and `G_x(F)` are proved from it in `TraceFormula/HDescentUnimod.lean`.
+
+</details>
 
 ## Layout
 
