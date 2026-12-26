@@ -13,7 +13,7 @@ permissions:
 
 # A run in progress is finished; of the runs waiting behind it only the latest is kept.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.sha }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -38,6 +38,10 @@ jobs:
           key: project-build-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-${{ github.sha }}
           restore-keys: |
             project-build-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-
+      # In the sandbox Lake cannot unpack the prebuilt Tau Ceti outputs and would compile them from source
+      # (half an hour), so everything is built here first; the comparator's own build then finds it done.
+      - name: Build
+        run: ~/.elan/bin/lake build GSpinGGP.Challenge GSpinGGP.Main
       # The comparator runs the build and the export in a `bwrap` sandbox, which needs unprivileged
       # user namespaces; Ubuntu's AppArmor settings forbid them by default.
       - name: Install the sandbox
