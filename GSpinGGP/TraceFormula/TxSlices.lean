@@ -72,6 +72,12 @@ def chiW (χ : CentralCharOn d) : Fˣ →* Circle :=
 def chiV (χ : CentralCharOn d) : Fˣ →* Circle :=
   (χ.toHom.comp d.scalarPairHom).comp (MonoidHom.inr Fˣ Fˣ)
 
+theorem chiW_apply (χ : CentralCharOn d) (c : Fˣ) :
+    χ.chiW c = χ.toHom ⟨d.scalarPair c 1, d.scalarPair_mem_AG c 1⟩ := rfl
+
+theorem chiV_apply (χ : CentralCharOn d) (c : Fˣ) :
+    χ.chiV c = χ.toHom ⟨d.scalarPair 1 c, d.scalarPair_mem_AG 1 c⟩ := rfl
+
 /-- `χ_W(c) · χ_V(c) = 1`, since `(c, c) = diag(c) ∈ A_{G,H}(F)` and `χ` is trivial on
 `A_{G,H}(F)`. -/
 theorem chiW_mul_chiV (χ : CentralCharOn d) (c : Fˣ) : χ.chiW c * χ.chiV c = 1 := by
