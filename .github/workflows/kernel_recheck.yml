@@ -5,7 +5,7 @@ name: Kernel re-check
 # the runs of pull requests; to check a branch before merging, start it by hand on that branch.
 on:
   push:
-    branches: [main, task/kernel-recheck]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
