@@ -2638,11 +2638,9 @@ By cases on the field: `local_ggp_of_isUltrametricDist` (`F` non-archimedean) an
 `F` `p`-adic or `ℝ`; `F = ℂ` is included here. -/
 theorem local_ggp (d : GGPData F) (hqs : d.IsQuasiSplit) (IF : InnerFormSystem d)
     (P : TemperedPacketFamily d IF) :
-    (∃! p : Σ α : IF.Idx, P.ι α, mult ψ (IF.data p.1) (P.rep p.1 p.2) = 1) ∧
-    ∀ p : Σ α, P.ι α, mult ψ (IF.data p.1) (P.rep p.1 p.2) = 1 ∨
-      mult ψ (IF.data p.1) (P.rep p.1 p.2) = 0 := by
+    ∃! p : Σ α : IF.Idx, P.ι α, mult ψ (IF.data p.1) (P.rep p.1 p.2) = 1 := by
   by_cases h : IsUltrametricDist F
-  · exact local_ggp_of_isUltrametricDist ψ d hqs IF P
-  · exact local_ggp_of_not_isUltrametricDist ψ h d hqs IF P
+  · exact local_ggp_of_isUltrametricDist ψ d hqs IF P |>.1
+  · exact local_ggp_of_not_isUltrametricDist ψ h d hqs IF P |>.1
 
 end GSpinGGP
