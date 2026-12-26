@@ -264,9 +264,8 @@ the axiom it tests.  `local_ggp` does not import this file.
   **Load-bearing since `thetaF` is Beuzart-Plessis' formula** (`TraceFormula/ThetaFGlobal.lean`):
   conjunct 1 of `waldspurger2010_lemme_5_3` gives the independence of the chosen special
   presentation (`thetaF_eq_thetaFBP`), also between presentations `L ≠ L'` of the same `M(x)`
-  (without the axiom, for the same `K`, between presentations with the same weight spaces up to
-  relabelling, `lemme_5_3_sameWtSpaces_check`, which includes `L.opp`, `lemme_5_3_opp_check`; for
-  all presentations of the same `M` modulo the off-path `sorry` `sameWtSpaces_of_M_eq`), and
+  (without the axiom, for the same `K`, this is `thetaFBP_eq_of_M_eq`; instances:
+  `lemme_5_3_sameWtSpaces_check`, `lemme_5_3_opp_check`), and
   `exists_isMx` and `exists_specialK` are on the path (`isBPThetaF_thetaF`).
   `Sanity/ToyThetaF.lean`: at `toyD` a special presentation exists without them
   (`toyD_thetaPres_isSome`), and `thetaF = c f` for every `f` directly from the formula

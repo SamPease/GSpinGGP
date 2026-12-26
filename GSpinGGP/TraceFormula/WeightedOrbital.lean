@@ -3,6 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.TraceFormula.Basic
+import GSpinGGP.TraceFormula.SemisimpleOrbit
 import GSpinGGP.GGP.WeightVM
 import GSpinGGP.GGP.Germs
 
@@ -59,8 +60,8 @@ Haar measure on `G_x(F)` is right invariant (`isMulRightInvariant_of_mem_regular
 * `integrable_weight`: `f(g⁻¹ x g) φ(g)` is integrable on `G_x(F)\G(F)` for continuous left
   `M(F)`-invariant `φ` (same hypotheses as below).
 * `integrable_weightedIntegrand`: the integrand is integrable for continuous compactly
-  supported `f`, `x` semisimple and `G_x(F) ⊆ M(F)`, from `exists_isCompact_conj_mem` (closed
-  orbits; not yet proved).
+  supported `f`, `x` semisimple and `G_x(F) ⊆ M(F)`, from `exists_isCompact_conj_mem`
+  (closed orbits).
 * `weightedOrbitalIntegral_eq_orbitalIntegral_of_aG_eq_top`: `J_M = J_G` when `a_M = a_G`
   (`v_G = 1`), e.g. `M = G`.
 * `weightedOrbitalIntegral_conj_K`: `J_M(x, f(k · k⁻¹)) = J_M(x, f)` for `k ∈ K`.
@@ -334,25 +335,43 @@ form: for semisimple `x` and compact `C ⊆ G(F)`, the `g` with `g⁻¹ x g ∈ 
 for a compact `C' ⊆ G(F)`.  This is what makes orbital integrals of compactly supported
 functions finite (Beuzart-Plessis §1.8, §1.10; Waldspurger 2010, §2.3).
 
-Not yet proved.  Sketch: (1) the conjugacy class `O_x = {g⁻¹ x g}` of a semisimple element is
-closed in `G(F)`: the geometric class `𝒪` of a semisimple element of the connected reductive
-group `G` is Zariski closed (Steinberg), so `𝒪(F)` is closed in `G(F)`; in characteristic `0`
-the orbit map `G → 𝒪` is smooth, so by the implicit function theorem each `G(F)`-orbit in `𝒪(F)`
-is open in `𝒪(F)`; there are finitely many (finiteness of Galois cohomology over a `p`-adic
-field, Borel–Serre), so each is also closed.  (2) `G(F)` is `σ`-compact and acts continuously
-and transitively on the closed, hence locally compact and Baire, space `O_x`; by the open mapping
-theorem (`isOpenMap_smul_of_sigmaCompact`) the orbit map is open, so `G_x(F)\G(F) → O_x` is a
-homeomorphism.  (3) `C ∩ O_x` is compact, so its preimage in `G_x(F)\G(F)` is compact and lifts
-to a compact `C' ⊆ G(F)` (`CosetSpace.exists_isCompact_image_superset`).  A printed source covering
-all semisimple `x` is Harish-Chandra, *Harmonic Analysis on Reductive p-adic Groups* (LNM 162,
-1970), Lemma 19, p. 52 (applied to `γ₀ = x` inside `ω_Γ`); a printed alternative for regular `x`
-is the bound `σ_T(g) ≤ c(1 + |log D^G(x)|)` for `g⁻¹ x g ∈ Γ` (Arthur 1991, Lemma 4.2, quoted in
-Waldspurger 2010, §2.3, (1)). -/
+Harish-Chandra, *Harmonic Analysis on Reductive p-adic Groups* (LNM 162, 1970), Lemma 19, p. 52,
+is the uniform form over a neighbourhood of `x` in a Cartan subgroup.  Proof here: the conjugates
+of `x` are roots of its minimal polynomial `P`, which is squarefree; near a root `y₀` of `P` the
+roots of `P` are the `h y₀ h⁻¹` with `h` in a compact neighbourhood of `1`
+(`eventually_eq_conj_of_aeval_eq_zero`), and near any other point there are none; conclude by
+`exists_isCompact_of_locally_conj`. -/
 theorem exists_isCompact_conj_mem (hx : IsSS F ((x : d.ambientˣ) : d.ambient)) {C : Set ↥d.G}
     (hC : IsCompact C) :
     ∃ C' : Set ↥d.G, IsCompact C' ∧
       ∀ g : ↥d.G, g⁻¹ * x * g ∈ C → ∃ c ∈ d.centG x, ∃ c' ∈ C', g = c * c' := by
-  sorry
+  have := isTopologicalRing_of_moduleTopology F d.ambient
+  have := t2Space_of_moduleTopology F d.ambient
+  have := IsModuleTopology.toContinuousSMul F d.ambient
+  set P := minpoly F ((x : d.ambientˣ) : d.ambient)
+  have hP : Squarefree P := (isSS_iff_squarefree_minpoly _).1 hx
+  -- conjugates of `x` are roots of `P`
+  have hconj : ∀ g : ↥d.G,
+      Polynomial.aeval (((g⁻¹ * x * g : ↥d.G) : d.ambientˣ) : d.ambient) P = 0 :=
+    fun g => aeval_eq_zero_of_aeval_conj (g : d.ambientˣ) (by
+      have e : ((g : d.ambientˣ) : d.ambient) * (((g⁻¹ * x * g : ↥d.G) : d.ambientˣ) : d.ambient) *
+          (((g : d.ambientˣ)⁻¹ : d.ambientˣ) : d.ambient) = ((x : d.ambientˣ) : d.ambient) := by
+        simp [mul_assoc]
+      rw [e]; exact minpoly.aeval F _)
+  have := subgroup_locallyCompactSpace_of_isClosed F d.ambient d.G d.isClosed_G
+  obtain ⟨N, hNc, hN⟩ := exists_compact_mem_nhds (1 : ↥d.G)
+  refine exists_isCompact_of_locally_conj hC fun y₀ _ => ?_
+  by_cases hy₀ : Polynomial.aeval ((y₀ : d.ambientˣ) : d.ambient) P = 0
+  · refine ⟨N, hNc, ?_⟩
+    filter_upwards [eventually_eq_conj_of_aeval_eq_zero hP hy₀ hN] with y hy g hg
+    subst hg
+    exact hy (hconj g)
+  · have hc : Continuous fun y : ↥d.G => Polynomial.aeval ((y : d.ambientˣ) : d.ambient) P :=
+      (Polynomial.continuous_aeval P).comp (Units.continuous_val.comp continuous_subtypeVal)
+    refine ⟨∅, isCompact_empty, ?_⟩
+    filter_upwards [hc.continuousAt.eventually_ne hy₀] with y hy g hg
+    subst hg
+    exact absurd (hconj g) hy
 
 /-- **`f(g⁻¹ x g) φ(g)` is integrable on `G_x(F)\G(F)`** for `x` semisimple with
 `G_x(F) ⊆ M(F)`, `f` continuous with compact support and `φ` continuous and left
