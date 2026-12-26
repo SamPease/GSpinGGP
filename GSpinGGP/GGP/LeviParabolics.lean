@@ -6,8 +6,6 @@ import GSpinGGP.GGP.FlagRefinement
 import GSpinGGP.Foundations.HypPairEigen
 import GSpinGGP.Foundations.OrthogonalSum
 
--- Test of the workflow: this line moves the declarations below it.
-
 /-!
 # Parabolic subgroups with a given reduced flag Levi subgroup
 
