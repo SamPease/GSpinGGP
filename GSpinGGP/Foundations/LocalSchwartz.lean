@@ -134,54 +134,61 @@ theorem growthSeminorm_nonneg (hΞ : ∀ g, 0 ≤ Ξ g) (hσ : ∀ g, 0 ≤ σ g
     mul_nonneg (mul_nonneg (norm_nonneg _) (inv_nonneg.2 (hΞ g)))
       (inv_nonneg.2 (pow_nonneg (hσ g) n))
 
+private theorem mul_inv_mul_le_of_le {a s c x x' : ℝ} (ha : 0 ≤ a) (hs : 0 ≤ s) (hc : 0 < c)
+    (hx' : 0 < x') (hle : c * x' ≤ x) : a * x⁻¹ * s ≤ c⁻¹ * (a * x'⁻¹ * s) := by
+  have h : x⁻¹ ≤ c⁻¹ * x'⁻¹ := mul_inv c x' ▸ inv_anti₀ (mul_pos hc hx') hle
+  calc a * x⁻¹ * s ≤ a * (c⁻¹ * x'⁻¹) * s := by gcongr
+    _ = _ := by ring
+
 /-- Decay passes to a larger weight `Ξ ≥ c Ξ'`. -/
 theorem HasDecay.of_le_weight {Ξ' : G → ℝ} (hΞ' : ∀ g, 0 < Ξ' g) (hσ : ∀ g, 0 ≤ σ g) {c : ℝ}
     (hc : 0 < c) (hle : ∀ g, c * Ξ' g ≤ Ξ g) (hf : HasDecay Ξ' σ n f) : HasDecay Ξ σ n f := by
   obtain ⟨M, hM⟩ := hf
-  refine ⟨c⁻¹ * M, ?_⟩
-  rintro _ ⟨g, rfl⟩
-  have hinv : (Ξ g)⁻¹ ≤ c⁻¹ * (Ξ' g)⁻¹ := by
-    rw [← mul_inv]
-    exact inv_anti₀ (mul_pos hc (hΞ' g)) (hle g)
-  calc ‖f g‖ * (Ξ g)⁻¹ * σ g ^ n
-      ≤ ‖f g‖ * (c⁻¹ * (Ξ' g)⁻¹) * σ g ^ n := by
-        gcongr
-        exact pow_nonneg (hσ g) n
-    _ = c⁻¹ * (‖f g‖ * (Ξ' g)⁻¹ * σ g ^ n) := by ring
-    _ ≤ c⁻¹ * M := mul_le_mul_of_nonneg_left (hM ⟨g, rfl⟩) (inv_nonneg.2 hc.le)
+  exact ⟨c⁻¹ * M, Set.forall_mem_range.2 fun g => (mul_inv_mul_le_of_le (norm_nonneg _)
+    (pow_nonneg (hσ g) n) hc (hΞ' g) (hle g)).trans
+      (mul_le_mul_of_nonneg_left (hM ⟨g, rfl⟩) (inv_nonneg.2 hc.le))⟩
 
 /-- Growth passes to a larger weight `Ξ ≥ c Ξ'`. -/
 theorem HasGrowth.of_le_weight {Ξ' : G → ℝ} (hΞ' : ∀ g, 0 < Ξ' g) (hσ : ∀ g, 0 ≤ σ g) {c : ℝ}
     (hc : 0 < c) (hle : ∀ g, c * Ξ' g ≤ Ξ g) (hf : HasGrowth Ξ' σ n f) : HasGrowth Ξ σ n f := by
   obtain ⟨M, hM⟩ := hf
-  refine ⟨c⁻¹ * M, ?_⟩
-  rintro _ ⟨g, rfl⟩
-  have hinv : (Ξ g)⁻¹ ≤ c⁻¹ * (Ξ' g)⁻¹ := by
-    rw [← mul_inv]
-    exact inv_anti₀ (mul_pos hc (hΞ' g)) (hle g)
-  calc ‖f g‖ * (Ξ g)⁻¹ * (σ g ^ n)⁻¹
-      ≤ ‖f g‖ * (c⁻¹ * (Ξ' g)⁻¹) * (σ g ^ n)⁻¹ := by
-        gcongr
-        exact inv_nonneg.2 (pow_nonneg (hσ g) n)
-    _ = c⁻¹ * (‖f g‖ * (Ξ' g)⁻¹ * (σ g ^ n)⁻¹) := by ring
-    _ ≤ c⁻¹ * M := mul_le_mul_of_nonneg_left (hM ⟨g, rfl⟩) (inv_nonneg.2 hc.le)
+  exact ⟨c⁻¹ * M, Set.forall_mem_range.2 fun g => (mul_inv_mul_le_of_le (norm_nonneg _)
+    (inv_nonneg.2 (pow_nonneg (hσ g) n)) hc (hΞ' g) (hle g)).trans
+      (mul_le_mul_of_nonneg_left (hM ⟨g, rfl⟩) (inv_nonneg.2 hc.le))⟩
 
 /-- Comparison of growth seminorms for `Ξ ≥ c Ξ'`. -/
 theorem growthSeminorm_le_of_le_weight {Ξ' : G → ℝ} (hΞ' : ∀ g, 0 < Ξ' g) (hσ : ∀ g, 0 ≤ σ g)
     {c : ℝ} (hc : 0 < c) (hle : ∀ g, c * Ξ' g ≤ Ξ g) (hf : HasGrowth Ξ' σ n f) :
-    growthSeminorm Ξ σ n f ≤ c⁻¹ * growthSeminorm Ξ' σ n f := by
-  refine Real.iSup_le (fun g => ?_)
+    growthSeminorm Ξ σ n f ≤ c⁻¹ * growthSeminorm Ξ' σ n f :=
+  Real.iSup_le (fun g => (mul_inv_mul_le_of_le (norm_nonneg _)
+      (inv_nonneg.2 (pow_nonneg (hσ g) n)) hc (hΞ' g) (hle g)).trans
+      (mul_le_mul_of_nonneg_left (le_ciSup hf g) (inv_nonneg.2 hc.le)))
     (mul_nonneg (inv_nonneg.2 hc.le) (growthSeminorm_nonneg (fun g => (hΞ' g).le) hσ n f))
-  have hinv : (Ξ g)⁻¹ ≤ c⁻¹ * (Ξ' g)⁻¹ := by
-    rw [← mul_inv]
-    exact inv_anti₀ (mul_pos hc (hΞ' g)) (hle g)
-  calc ‖f g‖ * (Ξ g)⁻¹ * (σ g ^ n)⁻¹
-      ≤ ‖f g‖ * (c⁻¹ * (Ξ' g)⁻¹) * (σ g ^ n)⁻¹ := by
-        gcongr
-        exact inv_nonneg.2 (pow_nonneg (hσ g) n)
-    _ = c⁻¹ * (‖f g‖ * (Ξ' g)⁻¹ * (σ g ^ n)⁻¹) := by ring
-    _ ≤ c⁻¹ * growthSeminorm Ξ' σ n f :=
-        mul_le_mul_of_nonneg_left (le_ciSup hf g) (inv_nonneg.2 hc.le)
+
+/-- Decay is preserved by `f ↦ (g ↦ conj f(g⁻¹))` for inversion-invariant weights. -/
+theorem HasDecay.conj_inv [Group G] (hΞ : ∀ g, Ξ g⁻¹ = Ξ g) (hσ : ∀ g, σ g⁻¹ = σ g)
+    (hf : HasDecay Ξ σ n f) : HasDecay Ξ σ n fun g => star (f g⁻¹) := by
+  obtain ⟨M, hM⟩ := hf
+  refine ⟨M, Set.forall_mem_range.2 fun g => ?_⟩
+  simpa only [norm_star, ← hΞ g, ← hσ g] using hM ⟨g⁻¹, rfl⟩
+
+/-- Growth is preserved by `f ↦ (g ↦ conj f(g⁻¹))` for inversion-invariant weights. -/
+theorem HasGrowth.conj_inv [Group G] (hΞ : ∀ g, Ξ g⁻¹ = Ξ g) (hσ : ∀ g, σ g⁻¹ = σ g)
+    (hf : HasGrowth Ξ σ n f) : HasGrowth Ξ σ n fun g => star (f g⁻¹) := by
+  obtain ⟨M, hM⟩ := hf
+  refine ⟨M, Set.forall_mem_range.2 fun g => ?_⟩
+  simpa only [norm_star, ← hΞ g, ← hσ g] using hM ⟨g⁻¹, rfl⟩
+
+/-- The growth seminorm is preserved by `f ↦ (g ↦ conj f(g⁻¹))` for inversion-invariant weights. -/
+theorem growthSeminorm_conj_inv [Group G] (hΞ : ∀ g, Ξ g⁻¹ = Ξ g) (hσ : ∀ g, σ g⁻¹ = σ g)
+    (n : ℕ) (f : G → ℂ) :
+    growthSeminorm Ξ σ n (fun g => star (f g⁻¹)) = growthSeminorm Ξ σ n f := by
+  have heq : (fun g => ‖star (f g⁻¹)‖ * (Ξ g)⁻¹ * (σ g ^ n)⁻¹) =
+      fun g => ‖f g⁻¹‖ * (Ξ g⁻¹)⁻¹ * (σ g⁻¹ ^ n)⁻¹ := by
+    funext g; simp only [norm_star, hΞ g, hσ g]
+  unfold growthSeminorm
+  rw [heq]
+  exact (Equiv.inv G).iSup_comp (g := fun g => ‖f g‖ * (Ξ g)⁻¹ * (σ g ^ n)⁻¹)
 
 end Weights
 

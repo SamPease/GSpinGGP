@@ -15,11 +15,10 @@ import TauCeti.Topology.Algebra.AddChar
 * `exists_xiIntegral_ne_zero`: for every GGP datum and every `χ` there is
   `f ∈ 𝒞^w(A_G(F)\G(F), χ⁻¹)` with `𝒫_{H,ξ}(f) ≠ 0`, namely the `χ⁻¹`-equivariant function supported
   on `A_G(F) K'` for a small compact open subgroup `K'`.  So neither the space nor the functional is
-  zero.  No estimate is used.
+  zero.  The nonvanishing of the integral uses no estimate; that `𝒫_{H,ξ}` equals it uses the
+  existence of the extension.
 * `exists_notMem_weakSchwartzChi_xiIntegral_eq_zero`: outside `𝒞^w`, `xiIntegral` takes value `0`,
   exhibited on a concrete function not in `𝒞^w`.
-* `xiIntegral_eq_limUnder_check`: on `𝒞^w`, the extension definition agrees with the truncated limit
-  (and both are nonzero on the witness above).
 * `exists_isXiExtension_ne_zero`, `not_isXiExtension_zero`, `not_isXiExtension_neg`: the extension
   predicate `IsXiExtension` is non-vacuous and rejects wrong linear forms such as `0` and
   `-xiExtension`.
@@ -228,17 +227,6 @@ theorem exists_notMem_weakSchwartzChi_xiIntegral_eq_zero (IW : d.IwasawaDatum) :
     exact Circle.coe_ne_zero _ hχ.symm
   exact ⟨f, hnot, d.xiIntegral_of_notMem ψ hnot⟩
 
-/-- On `𝒞^w`, the extension definition agrees with the truncated limit (and both are nonzero on
-some element of `𝒞^w`). -/
-theorem xiIntegral_eq_limUnder_check (IW : d.IwasawaDatum) :
-    (∀ f ∈ d.WeakSchwartzChi χ IW,
-      d.xiIntegral χ ψ IW f = limUnder atTop fun c : ℝ => d.xiTrunc ψ c f) ∧
-    ∃ f ∈ d.WeakSchwartzChi χ IW,
-      d.xiIntegral χ ψ IW f = (limUnder atTop fun c : ℝ => d.xiTrunc ψ c f) ∧
-        d.xiIntegral χ ψ IW f ≠ 0 := by
-  obtain ⟨f, hf, hne⟩ := exists_xiIntegral_ne_zero ψ χ IW
-  exact ⟨fun _ hg => d.xiIntegral_eq_limUnder ψ hg, f, hf, d.xiIntegral_eq_limUnder ψ hf, hne⟩
-
 /-- The extension predicate `IsXiExtension` is not vacuous (a nonzero continuous extension
 exists). -/
 theorem exists_isXiExtension_ne_zero (IW : d.IwasawaDatum) :
@@ -261,7 +249,7 @@ theorem not_isXiExtension_neg (IW : d.IwasawaDatum) :
     ¬ d.IsXiExtension χ ψ IW (-d.xiExtension χ ψ IW) := by
   intro hneg
   obtain ⟨f, hmem, hne⟩ := exists_hcSchwartzChi_integral_ne_zero ψ χ IW
-  have h1 := (isXiExtension_xiExtension (d.existsUnique_isXiExtension χ ψ IW).exists).eq_integral
+  have h1 := (isXiExtension_xiExtension ⟨_, hneg⟩).eq_integral
     ⟨f, HCSchwartzChi_subset_weakSchwartzChi d χ IW hmem⟩ hmem
   have h2 := hneg.eq_integral ⟨f, HCSchwartzChi_subset_weakSchwartzChi d χ IW hmem⟩ hmem
   rw [LinearMap.neg_apply, h1] at h2

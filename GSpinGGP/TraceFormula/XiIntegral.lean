@@ -45,7 +45,8 @@ non-archimedean case.
   symmetry, assuming only uniqueness of the extension.
 * `GGPData.xiIntegral_eq_integral_of_exists`, `GGPData.xiIntegral_eq_kernelK_of_exists`: agreement
   with the integral on `𝒞(A_G(F)\G(F), χ⁻¹)`, assuming existence of the extension.
-* `GGPData.existsUnique_isXiExtension`: existence and uniqueness of the extension for `F`
+* `GGPData.IsXiExtension.unique`, `GGPData.existsUnique_isXiExtension`: uniqueness (from compact
+  support approximation, using no convergence estimates) and existence of the extension for `F`
   non-archimedean (Thesis Prop. 9.1.1; Beuzart-Plessis, Prop. 7.1.1 and (1.5.1)). Over `ℝ` and `ℂ`
   existence and uniqueness are not yet proved here.
 * `GGPData.xiIntegral_eq_limUnder`, `GGPData.xiIntegral_congr_H`,
@@ -77,7 +78,8 @@ of the split torus of the Levi of `P` acting on `z_k` by `u^k` lifts to some `S 
 `a = (1, S) ∈ K'`, because `GSpin(V)(F) → SO(V)(F)` is open (`isOpenMap_specP`).  Conjugation by `a`
 preserves `H(F)`, its Haar measure and `f`, and multiplies `λ` by `u`.  Hence `ψ(λ)` can be replaced
 by its average over `ψ(u λ)`, which vanishes for `|λ|` large (`Foundations/CharacterAverage.lean`).
-The convergence of `xiTrunc` is Thesis Lemma 8.2.1(iii) (`lemma_6_5_1_iii`), giving a continuous
+The convergence of `xiTrunc` is Thesis Lemma 8.2.1(iii) (`lemma_6_5_1_iii`) and absolute
+integrability on `𝒞` is Thesis Lemma 8.2.1(ii) (`lemma_6_5_1_ii`), together giving a continuous
 extension on `𝒞^w`; uniqueness follows from `exists_compactSupport_approx` and
 `mem_HCSchwartzChi_of_hasCompactSupportModAG`.
 -/
@@ -586,28 +588,20 @@ private theorem translate_mem_HCSchwartzChi {f : ↥d.G → ℂ} (hf : f ∈ d.H
 /-- `𝒞^w(A_G(F)\G(F), χ⁻¹)` is stable under `f ↦ (g ↦ conj f(g⁻¹))`. -/
 theorem conj_inv_mem_weakSchwartzChi {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchwartzChi χ IW) :
     (fun g => star (f g⁻¹)) ∈ d.WeakSchwartzChi χ IW := by
-  obtain ⟨⟨K', hK'o, hK'c, hK'⟩, hχ, n, hn⟩ := mem_weakSchwartzChi_iff.1 hf
-  refine mem_weakSchwartzChi_iff.2 ⟨⟨K', hK'o, hK'c, isBiInvariant_conj_inv hK'⟩,
-    isChiEquivariant_conj_inv hχ, n, hasWeakGrowth_iff.2 ⟨d.weakSeminorm IW n f, fun g => ?_⟩⟩
   have := d.isMulRightInvariant_haar_G
-  have h := hn.norm_le g⁻¹
-  rw [d.isLogNorm_logNormModAG.inv_eq, IwasawaDatum.xiHC, IW.toIwasawaDecomp.xi_inv] at h
-  rwa [norm_star]
+  obtain ⟨⟨K', hK'o, hK'c, hK'⟩, hχ, n, hn⟩ := mem_weakSchwartzChi_iff.1 hf
+  exact mem_weakSchwartzChi_iff.2 ⟨⟨K', hK'o, hK'c, isBiInvariant_conj_inv hK'⟩,
+    isChiEquivariant_conj_inv hχ, n,
+    hn.conj_inv IW.toIwasawaDecomp.xi_inv d.isLogNorm_logNormModAG.inv_eq⟩
 
 /-- `𝒞(A_G(F)\G(F), χ⁻¹)` is stable under `f ↦ (g ↦ conj f(g⁻¹))`. -/
 private theorem conj_inv_mem_HCSchwartzChi {f : ↥d.G → ℂ} (hf : f ∈ d.HCSchwartzChi χ IW) :
     (fun g => star (f g⁻¹)) ∈ d.HCSchwartzChi χ IW := by
   have := d.isMulRightInvariant_haar_G
   obtain ⟨⟨K', hK'o, hK'c, hK'⟩, hχ, hdec⟩ := (d.mem_HCSchwartzChi_iff χ).1 hf
-  refine (d.mem_HCSchwartzChi_iff χ).2 ⟨⟨K', hK'o, hK'c, isBiInvariant_conj_inv hK'⟩,
-    isChiEquivariant_conj_inv hχ, fun n => ?_⟩
-  obtain ⟨M, hM⟩ := hdec n
-  refine ⟨M, ?_⟩
-  rintro _ ⟨g, rfl⟩
-  dsimp only
-  rw [norm_star, ← d.isLogNorm_logNormModAG.inv_eq g,
-    show IW.xiHC g = IW.xiHC g⁻¹ from (IW.toIwasawaDecomp.xi_inv g).symm]
-  exact hM ⟨g⁻¹, rfl⟩
+  exact (d.mem_HCSchwartzChi_iff χ).2 ⟨⟨K', hK'o, hK'c, isBiInvariant_conj_inv hK'⟩,
+    isChiEquivariant_conj_inv hχ, fun n =>
+      HasDecay.conj_inv IW.toIwasawaDecomp.xi_inv d.isLogNorm_logNormModAG.inv_eq (hdec n)⟩
 
 /-! ## 4. The `ξ`-integral as the continuous extension (unified interface) -/
 
@@ -692,11 +686,17 @@ theorem xiIntegral_add {f f' : ↥d.G → ℂ} (hf : f ∈ d.WeakSchwartzChi χ 
   rw [xiIntegral_of_mem ψ (add_mem hf hf'), xiIntegral_of_mem ψ hf, xiIntegral_of_mem ψ hf']
   exact map_add (d.xiExtension χ ψ IW) ⟨f, hf⟩ ⟨f', hf'⟩
 
-/-- Homogeneity of the `ξ`-integral (Thesis Prop. 9.1.1). -/
-theorem xiIntegral_smul (a : ℂ) {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchwartzChi χ IW) :
+/-- Homogeneity of the `ξ`-integral (Thesis Prop. 9.1.1). Holds for every `f`: outside `𝒞^w`,
+both sides vanish (for `a = 0` by `xiIntegral_zero`, and for `a ≠ 0` because `a • f ∉ 𝒞^w`). -/
+theorem xiIntegral_smul (a : ℂ) (f : ↥d.G → ℂ) :
     d.xiIntegral χ ψ IW (a • f) = a * d.xiIntegral χ ψ IW f := by
-  rw [xiIntegral_of_mem ψ (Submodule.smul_mem _ a hf), xiIntegral_of_mem ψ hf]
-  exact map_smul (d.xiExtension χ ψ IW) a ⟨f, hf⟩
+  by_cases hf : f ∈ d.WeakSchwartzChi χ IW
+  · rw [xiIntegral_of_mem ψ (Submodule.smul_mem _ a hf), xiIntegral_of_mem ψ hf]
+    exact map_smul (d.xiExtension χ ψ IW) a ⟨f, hf⟩
+  · rcases eq_or_ne a 0 with rfl | ha
+    · rw [zero_smul, zero_mul, xiIntegral_zero]
+    · rw [xiIntegral_of_notMem ψ hf, mul_zero,
+        xiIntegral_of_notMem ψ (mt (Submodule.smul_mem_iff _ ha).1 hf)]
 
 /-- The `ξ`-integral of a difference (Thesis Prop. 9.1.1). -/
 theorem xiIntegral_sub {f f' : ↥d.G → ℂ} (hf : f ∈ d.WeakSchwartzChi χ IW)
@@ -806,6 +806,32 @@ private theorem integral_translate_xi {f : ↥d.G → ℂ} (hf : IsChiEquivarian
   simp only [Subgroup.coe_mul, InvMemClass.coe_inv, d.xi_mul, d.xi_inv]
   field_simp [hξ h₀, hξ h₁]
 
+/-- Translation `f ↦ f(x⁻¹ · y)` as a linear map on `𝒞^w(A_G(F)\G(F), χ⁻¹)`. -/
+private def translateWeak (d : GGPData F) (χ : CentralCharOn d) (IW : d.IwasawaDatum)
+    (x y : ↥d.G) : ↥(d.WeakSchwartzChi χ IW) →ₗ[ℂ] ↥(d.WeakSchwartzChi χ IW) :=
+  (LinearMap.funLeft ℂ ℂ fun g : ↥d.G => x⁻¹ * g * y).restrict
+    fun _ hf => translate_mem_weakSchwartzChi hf x y
+
+/-- Continuity is stable under translation (the only non-archimedean step in the equivariance of the
+`ξ`-integral). -/
+private theorem continuous_smul_comp_translateWeak {ℓ : ↥(d.WeakSchwartzChi χ IW) →ₗ[ℂ] ℂ}
+    (hℓ : LocalIsWeakContinuous F IW.xiHC d.logNormModAG (d.WeakSchwartzChi χ IW) ℓ)
+    (c : ℂ) (x y : ↥d.G) :
+    LocalIsWeakContinuous F IW.xiHC d.logNormModAG (d.WeakSchwartzChi χ IW)
+      (c • ℓ ∘ₗ translateWeak d χ IW x y) := by
+  refine localIsWeakContinuous_iff.2 fun K' hK'o hK'c n => ?_
+  obtain ⟨K'', hK''o, hK''c, hbi⟩ := d.exists_compactOpen_biInvariant_translate hK'o x y
+  obtain ⟨C₁, hC₁⟩ := localIsWeakContinuous_iff.1 hℓ K'' hK''o hK''c n
+  obtain ⟨C₂, -, hC₂⟩ := exists_weakSeminorm_translate_le (IW := IW) n
+    (isCompact_singleton (x := x)) (isCompact_singleton (x := y))
+  refine ⟨‖c‖ * (max C₁ 0 * C₂), fun g hgK hgn => ?_⟩
+  obtain ⟨hn, hs⟩ := hC₂ g.val hgn x rfl y rfl
+  have h1 := (hC₁ (translateWeak d χ IW x y g) (hbi g.val hgK) hn).trans
+    ((mul_le_mul_of_nonneg_right (le_max_left C₁ 0) (weakSeminorm_nonneg n _)).trans
+      (mul_le_mul_of_nonneg_left hs (le_max_right _ _)))
+  rw [LinearMap.smul_apply, norm_smul, mul_assoc, mul_assoc]
+  exact mul_le_mul_of_nonneg_left h1 (norm_nonneg c)
+
 /-- **Equivariance of the `ξ`-integral** (Beuzart-Plessis, Astérisque 418, Lemma 7.1.2(i), p. 161;
 Thesis Lemma 9.1.4(i)): `𝒫_{H,ξ}(f(h₀⁻¹ · h₁)) = ξ(h₀) ξ(h₁)⁻¹ 𝒫_{H,ξ}(f)` for `h₀, h₁ ∈ H(F)`,
 assuming only uniqueness of the continuous extension (if none exists, both sides are `0`). -/
@@ -814,69 +840,44 @@ theorem xiIntegral_translate_of_unique {ψ : NontrivialAddChar F}
     {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchwartzChi χ IW) (h₀ h₁ : ↥d.H) :
     d.xiIntegral χ ψ IW (fun g => f ((h₀ : ↥d.G)⁻¹ * g * h₁)) =
       d.xi ψ.toAddChar h₀ * (d.xi ψ.toAddChar h₁)⁻¹ * d.xiIntegral χ ψ IW f := by
-  classical
-  have hf' : (fun g => f ((h₀ : ↥d.G)⁻¹ * g * h₁)) ∈ d.WeakSchwartzChi χ IW :=
-    translate_mem_weakSchwartzChi hf h₀ h₁
-  rw [xiIntegral_of_mem ψ hf, xiIntegral_of_mem ψ hf']
+  rw [xiIntegral_of_mem ψ hf, xiIntegral_of_mem ψ (translate_mem_weakSchwartzChi hf h₀ h₁)]
   by_cases hE : ∃ ℓ, d.IsXiExtension χ ψ IW ℓ
-  · -- When an extension `ℓ` exists, its `H × H`-translate is again an extension.
-    set ℓ := d.xiExtension χ ψ IW
-    have hℓ : d.IsXiExtension χ ψ IW ℓ := isXiExtension_xiExtension hE
-    have hξ0 : d.xi ψ.toAddChar h₀ ≠ 0 := Circle.coe_ne_zero _
-    have hξ1 : d.xi ψ.toAddChar h₁ ≠ 0 := Circle.coe_ne_zero _
-    let c : ℂ := (d.xi ψ.toAddChar h₀)⁻¹ * d.xi ψ.toAddChar h₁
-    let ℓ' : ↥(d.WeakSchwartzChi χ IW) →ₗ[ℂ] ℂ :=
-      { toFun := fun g => c * ℓ ⟨fun x => g.val ((h₀ : ↥d.G)⁻¹ * x * h₁),
-          translate_mem_weakSchwartzChi g.property h₀ h₁⟩
-        map_add' := fun g₁ g₂ => by
-          have e : (⟨fun x => (g₁ + g₂).val ((h₀ : ↥d.G)⁻¹ * x * h₁),
-              translate_mem_weakSchwartzChi (g₁ + g₂).property h₀ h₁⟩ :
-              ↥(d.WeakSchwartzChi χ IW)) =
-              ⟨fun x => g₁.val ((h₀ : ↥d.G)⁻¹ * x * h₁),
-                translate_mem_weakSchwartzChi g₁.property h₀ h₁⟩ +
-              ⟨fun x => g₂.val ((h₀ : ↥d.G)⁻¹ * x * h₁),
-                translate_mem_weakSchwartzChi g₂.property h₀ h₁⟩ := Subtype.ext rfl
-          rw [e, map_add, mul_add]
-        map_smul' := fun a g => by
-          have e : (⟨fun x => (a • g).val ((h₀ : ↥d.G)⁻¹ * x * h₁),
-              translate_mem_weakSchwartzChi (a • g).property h₀ h₁⟩ :
-              ↥(d.WeakSchwartzChi χ IW)) =
-              a • ⟨fun x => g.val ((h₀ : ↥d.G)⁻¹ * x * h₁),
-                translate_mem_weakSchwartzChi g.property h₀ h₁⟩ := Subtype.ext rfl
-          rw [e, map_smul, smul_eq_mul, RingHom.id_apply, smul_eq_mul, mul_left_comm] }
-    have hℓ' : d.IsXiExtension χ ψ IW ℓ' := by
-      refine ⟨localIsWeakContinuous_iff.2 fun K' hK'o hK'c n => ?_, fun g hg => ?_⟩
-      · -- Continuity of `ℓ'` on each step `(K', n)` via a smaller subgroup `K''` and translation.
-        obtain ⟨K'', hK''o, hK''c, hbi⟩ := d.exists_compactOpen_biInvariant_translate hK'o h₀ h₁
-        obtain ⟨C₁, hC₁⟩ := localIsWeakContinuous_iff.1 hℓ.continuous K'' hK''o hK''c n
-        obtain ⟨C₂, -, hC₂⟩ := exists_weakSeminorm_translate_le (IW := IW) n
-          (isCompact_singleton (x := (h₀ : ↥d.G))) (isCompact_singleton (x := (h₁ : ↥d.G)))
-        refine ⟨max C₁ 0 * C₂, fun g hgK hgn => ?_⟩
-        let g' : ↥(d.WeakSchwartzChi χ IW) :=
-          ⟨fun x => g.val ((h₀ : ↥d.G)⁻¹ * x * h₁), translate_mem_weakSchwartzChi g.property h₀ h₁⟩
-        obtain ⟨hg'n, hg's⟩ := hC₂ g.val hgn h₀ rfl h₁ rfl
-        have hc1 : ‖c‖ = 1 := by
-          simp only [c, norm_mul, norm_inv, xi, Circle.norm_coe, inv_one, mul_one]
-        change ‖c * ℓ g'‖ ≤ _
-        rw [norm_mul, hc1, one_mul]
-        calc ‖ℓ g'‖ ≤ C₁ * d.weakSeminorm IW n g'.val := hC₁ g' (hbi g.val hgK) hg'n
-          _ ≤ max C₁ 0 * d.weakSeminorm IW n g'.val :=
-              mul_le_mul_of_nonneg_right (le_max_left _ _) (weakSeminorm_nonneg n _)
-          _ ≤ max C₁ 0 * (C₂ * d.weakSeminorm IW n g.val) :=
-              mul_le_mul_of_nonneg_left hg's (le_max_right _ _)
-          _ = max C₁ 0 * C₂ * d.weakSeminorm IW n g.val := by ring
-      · -- Agreement with the integral on `𝒞` by change of variables on `H/A_{G,H}`.
-        change c * ℓ ⟨fun x => g.val ((h₀ : ↥d.G)⁻¹ * x * h₁), _⟩ = _
-        rw [hℓ.eq_integral _ (translate_mem_HCSchwartzChi hg h₀ h₁),
-          integral_translate_xi ψ g.property.1 h₀ h₁]
-        simp only [c]
-        field_simp [hξ0, hξ1]
-    have heq := congrArg (fun φ : ↥(d.WeakSchwartzChi χ IW) →ₗ[ℂ] ℂ => φ ⟨f, hf⟩) (hU ℓ' ℓ hℓ' hℓ)
-    change c * ℓ ⟨fun g => f ((h₀ : ↥d.G)⁻¹ * g * h₁), hf'⟩ = ℓ ⟨f, hf⟩ at heq
-    rw [← heq]
-    simp only [c]
-    field_simp [hξ0, hξ1]
+  · have hℓ := isXiExtension_xiExtension hE
+    have hc : d.xi ψ.toAddChar h₀ * (d.xi ψ.toAddChar h₁)⁻¹ ≠ 0 :=
+      mul_ne_zero (Circle.coe_ne_zero _) (inv_ne_zero (Circle.coe_ne_zero _))
+    -- the translate of the extension, divided by `ξ(h₀) ξ(h₁)⁻¹`, is again an extension
+    have h := hU _ _ ⟨continuous_smul_comp_translateWeak hℓ.continuous
+      (d.xi ψ.toAddChar h₀ * (d.xi ψ.toAddChar h₁)⁻¹)⁻¹ h₀ h₁, fun g hg => by
+        have h1 := (hℓ.eq_integral (translateWeak d χ IW h₀ h₁ g)
+          (translate_mem_HCSchwartzChi hg h₀ h₁)).trans (integral_translate_xi ψ g.property.1 h₀ h₁)
+        rw [LinearMap.smul_apply, LinearMap.comp_apply, h1, smul_eq_mul,
+          inv_mul_cancel_left₀ hc]⟩ hℓ
+    exact (inv_mul_eq_iff_eq_mul₀ hc).1 (LinearMap.congr_fun h ⟨f, hf⟩)
   · simp [xiExtension, dite_eq_right hE]
+
+/-- Conjugation-inversion `f ↦ (g ↦ conj f(g⁻¹))` as a conjugate-linear map on
+`𝒞^w(A_G(F)\G(F), χ⁻¹)`. -/
+private def conjInvWeak (d : GGPData F) (χ : CentralCharOn d) (IW : d.IwasawaDatum) :
+    ↥(d.WeakSchwartzChi χ IW) →ₗ⋆[ℂ] ↥(d.WeakSchwartzChi χ IW) where
+  toFun g := ⟨fun x => star (g.val x⁻¹), conj_inv_mem_weakSchwartzChi g.property⟩
+  map_add' _ _ := Subtype.ext (funext fun _ => star_add _ _)
+  map_smul' _ _ := Subtype.ext (funext fun _ => star_mul' _ _)
+
+/-- Continuity is stable under `ℓ ↦ (g ↦ conj ℓ(g^*))` (the only non-archimedean step in the
+Hermitian symmetry of the `ξ`-integral). -/
+private theorem continuous_star_comp_conjInvWeak {ℓ : ↥(d.WeakSchwartzChi χ IW) →ₗ[ℂ] ℂ}
+    (hℓ : LocalIsWeakContinuous F IW.xiHC d.logNormModAG (d.WeakSchwartzChi χ IW) ℓ) :
+    LocalIsWeakContinuous F IW.xiHC d.logNormModAG (d.WeakSchwartzChi χ IW)
+      ((starLinearEquiv ℂ : ℂ ≃ₗ⋆[ℂ] ℂ).toLinearMap.comp (ℓ.comp (conjInvWeak d χ IW))) := by
+  have := d.isMulRightInvariant_haar_G
+  refine localIsWeakContinuous_iff.2 fun K' hK'o hK'c n => ?_
+  obtain ⟨C, hC⟩ := localIsWeakContinuous_iff.1 hℓ K' hK'o hK'c n
+  refine ⟨C, fun g hgK hgn => ?_⟩
+  have hxi : ∀ g, IW.xiHC g⁻¹ = IW.xiHC g := IW.toIwasawaDecomp.xi_inv
+  change ‖star (ℓ (conjInvWeak d χ IW g))‖ ≤ _
+  rw [norm_star, ← growthSeminorm_conj_inv hxi d.isLogNorm_logNormModAG.inv_eq n g.val]
+  exact hC (conjInvWeak d χ IW g) (isBiInvariant_conj_inv hgK)
+    (hgn.conj_inv hxi d.isLogNorm_logNormModAG.inv_eq)
 
 /-- **Hermitian symmetry of the `ξ`-integral**: `𝒫_{H,ξ}(g ↦ conj f(g⁻¹)) = conj 𝒫_{H,ξ}(f)`,
 assuming only uniqueness of the continuous extension (if none exists, both sides are `0`). -/
@@ -884,79 +885,35 @@ theorem xiIntegral_conj_inv_of_unique {ψ : NontrivialAddChar F}
     (hU : ∀ ℓ₁ ℓ₂, d.IsXiExtension χ ψ IW ℓ₁ → d.IsXiExtension χ ψ IW ℓ₂ → ℓ₁ = ℓ₂)
     {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchwartzChi χ IW) :
     d.xiIntegral χ ψ IW (fun g => star (f g⁻¹)) = star (d.xiIntegral χ ψ IW f) := by
-  classical
-  have hf' : (fun g => star (f g⁻¹)) ∈ d.WeakSchwartzChi χ IW := conj_inv_mem_weakSchwartzChi hf
-  rw [xiIntegral_of_mem ψ hf, xiIntegral_of_mem ψ hf']
+  rw [xiIntegral_of_mem ψ hf, xiIntegral_of_mem ψ (conj_inv_mem_weakSchwartzChi hf)]
   by_cases hE : ∃ ℓ, d.IsXiExtension χ ψ IW ℓ
   · -- When an extension `ℓ` exists, `g ↦ conj ℓ(g^*)` is again a `ℂ`-linear extension.
     set ℓ := d.xiExtension χ ψ IW
     have hℓ : d.IsXiExtension χ ψ IW ℓ := isXiExtension_xiExtension hE
     let ℓ' : ↥(d.WeakSchwartzChi χ IW) →ₗ[ℂ] ℂ :=
-      { toFun := fun g => star (ℓ ⟨fun x => star (g.val x⁻¹),
-          conj_inv_mem_weakSchwartzChi g.property⟩)
-        map_add' := fun g₁ g₂ => by
-          have e : (⟨fun x => star ((g₁ + g₂).val x⁻¹),
-              conj_inv_mem_weakSchwartzChi (g₁ + g₂).property⟩ : ↥(d.WeakSchwartzChi χ IW)) =
-              ⟨fun x => star (g₁.val x⁻¹), conj_inv_mem_weakSchwartzChi g₁.property⟩ +
-              ⟨fun x => star (g₂.val x⁻¹), conj_inv_mem_weakSchwartzChi g₂.property⟩ :=
-            Subtype.ext (funext fun x => star_add _ _)
-          rw [e, map_add, star_add]
-        map_smul' := fun a g => by
-          have e : (⟨fun x => star ((a • g).val x⁻¹),
-              conj_inv_mem_weakSchwartzChi (a • g).property⟩ : ↥(d.WeakSchwartzChi χ IW)) =
-              star a • ⟨fun x => star (g.val x⁻¹), conj_inv_mem_weakSchwartzChi g.property⟩ :=
-            Subtype.ext (funext fun x => star_mul' _ _)
-          rw [e, map_smul, smul_eq_mul, star_mul', star_star, RingHom.id_apply, smul_eq_mul] }
+      (starLinearEquiv ℂ : ℂ ≃ₗ⋆[ℂ] ℂ).toLinearMap.comp (ℓ.comp (conjInvWeak d χ IW))
     have hℓ' : d.IsXiExtension χ ψ IW ℓ' := by
-      have := d.isMulRightInvariant_haar_G
-      refine ⟨localIsWeakContinuous_iff.2 fun K' hK'o hK'c n => ?_, fun g hg => ?_⟩
-      · -- Continuity of `ℓ'` on each step `(K', n)` via invariance of `Ξ`, `σ` under inversion.
-        obtain ⟨C, hC⟩ := localIsWeakContinuous_iff.1 hℓ.continuous K' hK'o hK'c n
-        refine ⟨C, fun g hgK hgn => ?_⟩
-        let g' : ↥(d.WeakSchwartzChi χ IW) :=
-          ⟨fun x => star (g.val x⁻¹), conj_inv_mem_weakSchwartzChi g.property⟩
-        have hg'eq : (fun x : ↥d.G => ‖g'.val x‖ * (IW.xiHC x)⁻¹ * (d.logNormModAG x ^ n)⁻¹) =
-            fun x : ↥d.G => ‖g.val x⁻¹‖ * (IW.xiHC x⁻¹)⁻¹ * (d.logNormModAG x⁻¹ ^ n)⁻¹ := by
-          funext x
-          simp only [g', norm_star, ← d.isLogNorm_logNormModAG.inv_eq x,
-            show IW.xiHC x = IW.xiHC x⁻¹ from (IW.toIwasawaDecomp.xi_inv x).symm]
-        have hg'n : HasGrowth IW.xiHC d.logNormModAG n g'.val := by
-          obtain ⟨M, hM⟩ := hgn
-          refine ⟨M, ?_⟩
-          rintro _ ⟨x, rfl⟩
-          dsimp only
-          rw [congrFun hg'eq x]
-          exact hM ⟨x⁻¹, rfl⟩
-        have hsem : growthSeminorm IW.xiHC d.logNormModAG n g'.val =
-            growthSeminorm IW.xiHC d.logNormModAG n g.val := by
-          unfold growthSeminorm
-          rw [hg'eq]
-          exact (Equiv.inv ↥d.G).iSup_comp
-            (g := fun x => ‖g.val x‖ * (IW.xiHC x)⁻¹ * (d.logNormModAG x ^ n)⁻¹)
-        change ‖star (ℓ g')‖ ≤ _
-        rw [norm_star, ← hsem]
-        exact hC g' (isBiInvariant_conj_inv hgK) hg'n
-      · -- Agreement with the integral on `𝒞` by inversion invariance of Haar measure.
-        have := d.isMulRightInvariant_haar_HmodAGH
-        have : MeasurableMul₂ d.HmodAGH := ContinuousMul.measurableMul₂
-        have := Measure.isInvInvariant_of_isMulRightInvariant (Measure.haar : Measure d.HmodAGH)
-        change star (ℓ ⟨fun x => star (g.val x⁻¹), _⟩) = _
-        rw [hℓ.eq_integral _ (conj_inv_mem_HCSchwartzChi hg)]
-        have hpt : ∀ h : ↥d.H, star (g.val (h : ↥d.G)⁻¹) * d.xi ψ.toAddChar h =
-            starRingEnd ℂ (g.val (h⁻¹ : ↥d.H) * d.xi ψ.toAddChar h⁻¹) := fun h => by
-          rw [map_mul, d.xi_inv, xi, ← Circle.coe_inv, ← Circle.coe_inv_eq_conj, inv_inv]
-          rfl
-        simp_rw [hpt]
-        rw [integral_conj, Complex.star_def, starRingEnd_self_apply,
-          ← integral_inv_eq_self _ (Measure.haar : Measure d.HmodAGH)]
-        refine integral_congr_ae (Eventually.of_forall fun q => ?_)
-        have hmk : (QuotientGroup.mk (Quotient.out (q⁻¹ : d.HmodAGH) : ↥d.H)⁻¹ : d.HmodAGH) =
-            QuotientGroup.mk (Quotient.out q) := by
-          simp only [QuotientGroup.mk_inv, QuotientGroup.out_eq', inv_inv]
-        simp only [d.apply_eq_of_mk_eq g.property.1 hmk, xi, d.lam_eq_of_mk_eq hmk]
-    have heq := congrArg (fun φ : ↥(d.WeakSchwartzChi χ IW) →ₗ[ℂ] ℂ => φ ⟨f, hf⟩) (hU ℓ' ℓ hℓ' hℓ)
-    have hres := congrArg star heq
-    simpa [ℓ'] using hres
+      refine ⟨continuous_star_comp_conjInvWeak hℓ.continuous, fun g hg => ?_⟩
+      -- Agreement with the integral on `𝒞` by inversion invariance of Haar measure.
+      have := d.isMulRightInvariant_haar_HmodAGH
+      have : MeasurableMul₂ d.HmodAGH := ContinuousMul.measurableMul₂
+      have := Measure.isInvInvariant_of_isMulRightInvariant (Measure.haar : Measure d.HmodAGH)
+      change star (ℓ (conjInvWeak d χ IW g)) = _
+      rw [hℓ.eq_integral _ (conj_inv_mem_HCSchwartzChi hg)]
+      have hpt : ∀ h : ↥d.H, star (g.val (h : ↥d.G)⁻¹) * d.xi ψ.toAddChar h =
+          starRingEnd ℂ (g.val (h⁻¹ : ↥d.H) * d.xi ψ.toAddChar h⁻¹) := fun h => by
+        rw [map_mul, d.xi_inv, xi, ← Circle.coe_inv, ← Circle.coe_inv_eq_conj, inv_inv]
+        rfl
+      simp_rw [conjInvWeak, LinearMap.coe_mk, AddHom.coe_mk, hpt]
+      rw [integral_conj, Complex.star_def, starRingEnd_self_apply,
+        ← integral_inv_eq_self _ (Measure.haar : Measure d.HmodAGH)]
+      refine integral_congr_ae (Eventually.of_forall fun q => ?_)
+      have hmk : (QuotientGroup.mk (Quotient.out (q⁻¹ : d.HmodAGH) : ↥d.H)⁻¹ : d.HmodAGH) =
+          QuotientGroup.mk (Quotient.out q) := by
+        simp only [QuotientGroup.mk_inv, QuotientGroup.out_eq', inv_inv]
+      simp only [d.apply_eq_of_mk_eq g.property.1 hmk, xi, d.lam_eq_of_mk_eq hmk]
+    have hres := congrArg star (LinearMap.congr_fun (hU ℓ' ℓ hℓ' hℓ) ⟨f, hf⟩)
+    simpa [ℓ', conjInvWeak] using hres
   · simp [xiExtension, dite_eq_right hE]
 
 /-! ## 5. Truncated integrals and non-archimedean existence -/
@@ -1355,16 +1312,12 @@ private theorem isXiExtension_xiTruncLimLinear (d : GGPData F) (χ : CentralChar
     exact ⟨C, fun f hfK hn => hC f.val f.property hfK hn⟩
   eq_integral f hf := d.xiTruncLim_eq_integral ψ (integrable_of_mem_HCSchwartzChi ψ hf)
 
-/-- **Existence and uniqueness of the `ξ`-integral** for `F` non-archimedean (Beuzart-Plessis,
-Astérisque 418, Prop. 7.1.1, pp. 159–161, and (1.5.1), p. 27; Thesis Prop. 9.1.1): there is a
-unique continuous linear form on `𝒞^w(A_G(F)\G(F), χ⁻¹)` extending `f ↦ ∫_{H/A_{G,H}} f ξ`.
-Over `ℝ` and `ℂ` existence and uniqueness are not yet proved here (the real statement is
-Beuzart-Plessis, Prop. 7.1.1 and Lemma 7.1.2 for the archimedean `𝒞^w`). -/
-theorem existsUnique_isXiExtension (d : GGPData F) (χ : CentralCharOn d) (ψ : NontrivialAddChar F)
-    (IW : d.IwasawaDatum) : ∃! ℓ, d.IsXiExtension χ ψ IW ℓ := by
-  let ℓ₀ := d.xiTruncLimLinear χ ψ IW
-  have hℓ₀ := d.isXiExtension_xiTruncLimLinear χ ψ IW
-  refine ⟨ℓ₀, hℓ₀, fun ℓ hℓ => LinearMap.ext fun f => ?_⟩
+/-- **Uniqueness of the continuous extension** for `F` non-archimedean: `𝒞` is dense in `𝒞^w`
+(Beuzart-Plessis, Astérisque 418, (1.5.1), p. 27). Uses no convergence estimates. -/
+theorem IsXiExtension.unique {ψ : NontrivialAddChar F}
+    {ℓ ℓ₀ : ↥(d.WeakSchwartzChi χ IW) →ₗ[ℂ] ℂ} (hℓ : d.IsXiExtension χ ψ IW ℓ)
+    (hℓ₀ : d.IsXiExtension χ ψ IW ℓ₀) : ℓ = ℓ₀ := by
+  refine LinearMap.ext fun f => ?_
   obtain ⟨⟨K', hK'o, hK'c, hfK⟩, -, n, hn⟩ := mem_weakSchwartzChi_iff.1 f.property
   obtain ⟨F', hF', -, htend⟩ := exists_compactSupport_approx f.property hK'o hK'c hfK hn
   let G' : ℕ → ↥(d.WeakSchwartzChi χ IW) := fun j => ⟨F' j, (hF' j).1⟩
@@ -1382,13 +1335,25 @@ theorem existsUnique_isXiExtension (d : GGPData F) (χ : CentralCharOn d) (ψ : 
     ((tendsto_of_localIsWeakContinuous hℓ₀.continuous hK'o hK'c hfK hG'K hgn htend).congr
       fun j => (heq j).symm)
 
+/-- **Existence and uniqueness of the `ξ`-integral** for `F` non-archimedean (Beuzart-Plessis,
+Astérisque 418, Prop. 7.1.1, pp. 159–161, and (1.5.1), p. 27; Thesis Prop. 9.1.1): there is a
+unique continuous linear form on `𝒞^w(A_G(F)\G(F), χ⁻¹)` extending `f ↦ ∫_{H/A_{G,H}} f ξ`.
+Existence uses the convergence statements of Thesis Lemma 8.2.1(ii) and (iii) (`lemma_6_5_1_ii`
+and `lemma_6_5_1_iii`); uniqueness is `IsXiExtension.unique`. Over `ℝ` and `ℂ` existence and
+uniqueness are not yet proved here (the real statement is Beuzart-Plessis, Prop. 7.1.1 and
+(1.5.1), for the archimedean `𝒞^w`). -/
+theorem existsUnique_isXiExtension (d : GGPData F) (χ : CentralCharOn d) (ψ : NontrivialAddChar F)
+    (IW : d.IwasawaDatum) : ∃! ℓ, d.IsXiExtension χ ψ IW ℓ :=
+  ⟨_, d.isXiExtension_xiTruncLimLinear χ ψ IW,
+    fun _ hℓ => hℓ.unique (d.isXiExtension_xiTruncLimLinear χ ψ IW)⟩
+
 /-- In the non-archimedean case, `xiIntegral` on `𝒞^w` equals the limit of the truncated integrals
 `xiTrunc`. Non-archimedean by nature (over `ℝ` the regularization uses an elliptic operator,
 Beuzart-Plessis, Prop. 7.1.1, pp. 160–161). -/
 theorem xiIntegral_eq_limUnder {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchwartzChi χ IW) :
     d.xiIntegral χ ψ IW f = limUnder atTop fun c : ℝ => d.xiTrunc ψ c f := by
   rw [xiIntegral_of_mem ψ hf,
-    xiExtension_eq_of_isXiExtension (fun _ _ => (d.existsUnique_isXiExtension χ ψ IW).unique)
+    xiExtension_eq_of_isXiExtension (fun _ _ => IsXiExtension.unique)
       (d.isXiExtension_xiTruncLimLinear χ ψ IW)]
   rfl
 
@@ -1407,13 +1372,13 @@ Beuzart-Plessis, Lemma 7.1.2(i)): `𝒫_{H,ξ}(f(h₀⁻¹ · h₁)) = ξ(h₀) 
 theorem xiIntegral_translate {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchwartzChi χ IW) (h₀ h₁ : ↥d.H) :
     d.xiIntegral χ ψ IW (fun g => f ((h₀ : ↥d.G)⁻¹ * g * h₁)) =
       d.xi ψ.toAddChar h₀ * (d.xi ψ.toAddChar h₁)⁻¹ * d.xiIntegral χ ψ IW f :=
-  xiIntegral_translate_of_unique (fun _ _ => (d.existsUnique_isXiExtension χ ψ IW).unique) hf h₀ h₁
+  xiIntegral_translate_of_unique (fun _ _ => IsXiExtension.unique) hf h₀ h₁
 
 /-- **Hermitian symmetry of the `ξ`-integral** for `F` non-archimedean:
 `𝒫_{H,ξ}(g ↦ conj f(g⁻¹)) = conj 𝒫_{H,ξ}(f)`. -/
 theorem xiIntegral_conj_inv {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchwartzChi χ IW) :
     d.xiIntegral χ ψ IW (fun g => star (f g⁻¹)) = star (d.xiIntegral χ ψ IW f) :=
-  xiIntegral_conj_inv_of_unique (fun _ _ => (d.existsUnique_isXiExtension χ ψ IW).unique) hf
+  xiIntegral_conj_inv_of_unique (fun _ _ => IsXiExtension.unique) hf
 
 /-- On `𝒞(A_G(F)\G(F), χ⁻¹)` the `ξ`-integral is `K(f, 1) = ∫_{H(F)/A_{G,H}(F)} f(h) ξ(h) dh`
 for `F` non-archimedean (Thesis Prop. 9.1.1 and §10.1). -/
@@ -1422,7 +1387,8 @@ theorem xiIntegral_eq_kernelK {f : ↥d.G → ℂ} (hf : f ∈ d.HCSchwartzChi �
   xiIntegral_eq_kernelK_of_exists (d.existsUnique_isXiExtension χ ψ IW).exists hf
 
 /-- If `f ∈ 𝒞^w` and `f ξ` is integrable on `H(F)/A_{G,H}(F)` then the `ξ`-integral is its integral
-(Thesis Prop. 9.1.1, non-archimedean form). -/
+(Thesis Prop. 9.1.1). (Proved here in the non-archimedean case from `xiIntegral_eq_limUnder`;
+true over `ℝ` as well via bounded smooth cutoffs and dominated convergence.) -/
 theorem xiIntegral_eq_integral {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchwartzChi χ IW)
     (hi : Integrable (fun q : d.HmodAGH =>
       f (Quotient.out q : ↥d.H) * d.xi ψ.toAddChar (Quotient.out q)) Measure.haar) :
