@@ -2,6 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.Foundations.SetAtoms
 import GSpinGGP.TraceFormula.DescentLocalSpan
 import GSpinGGP.TraceFormula.DescentSplit
 import GSpinGGP.TraceFormula.MGeomGluing
@@ -221,44 +222,17 @@ theorem exists_global_germ_split (ψ : NontrivialAddChar F)
   -- atoms
   let A : (M → Bool) → Set ↥(d').G := fun s => ⋂ m, if s m then ΩM m else (ΩM m)ᶜ
   let B : (M → Bool) → Set (d.TorusQuot S.val) := fun τ => ⋂ m, if τ m then VM m else (VM m)ᶜ
-  have hA : ∀ s, IsInvariantClopen (d') (A s) := fun s =>
-    IsInvariantClopen.iInter (d') fun m => by
-      by_cases h : s m = true
-      · rw [ite_eq_left h]; exact hΩd m.1 m.2.1.1 m.2.1.2
-      · rw [ite_eq_right h]; exact (hΩd m.1 m.2.1.1 m.2.1.2).compl
-  have hB : ∀ τ, MeasurableSet (B τ) := fun τ =>
-    MeasurableSet.iInter fun m => by
-      by_cases h : τ m = true
-      · rw [ite_eq_left h]; exact (hVd m.1 m.2.1.1 m.2.1.2).measurableSet
-      · rw [ite_eq_right h]; exact (hVd m.1 m.2.1.1 m.2.1.2).measurableSet.compl
-  have memA : ∀ g s, g ∈ A s ↔ s = fun m => decide (g ∈ ΩM m) := by
-    intro g s
-    simp only [A, Set.mem_iInter]
-    constructor
-    · intro h
-      funext m
-      have hm := h m
-      cases hsm : s m
-      · rw [hsm, ite_eq_right Bool.false_ne_true] at hm; exact (decide_eq_false hm).symm
-      · rw [hsm, ite_eq_left rfl] at hm; exact (decide_eq_true hm).symm
-    · rintro rfl m
-      by_cases hg : g ∈ ΩM m
-      · rw [ite_eq_left (decide_eq_true hg)]; exact hg
-      · rw [ite_eq_right fun h => hg (of_decide_eq_true h)]; exact hg
-  have memB : ∀ q τ, q ∈ B τ ↔ τ = fun m => decide (q ∈ VM m) := by
-    intro q τ
-    simp only [B, Set.mem_iInter]
-    constructor
-    · intro h
-      funext m
-      have hm := h m
-      cases hτm : τ m
-      · rw [hτm, ite_eq_right Bool.false_ne_true] at hm; exact (decide_eq_false hm).symm
-      · rw [hτm, ite_eq_left rfl] at hm; exact (decide_eq_true hm).symm
-    · rintro rfl m
-      by_cases hq : q ∈ VM m
-      · rw [ite_eq_left (decide_eq_true hq)]; exact hq
-      · rw [ite_eq_right fun h => hq (of_decide_eq_true h)]; exact hq
+  have hA : ∀ s, IsInvariantClopen (d') (A s) :=
+    iInter_ite_compl_of_forall (fun _ hf => IsInvariantClopen.iInter (d') hf)
+      (fun m => (hΩd m.1 m.2.1.1 m.2.1.2).compl) fun m => hΩd m.1 m.2.1.1 m.2.1.2
+  have hB : ∀ τ, MeasurableSet (B τ) :=
+    iInter_ite_compl_of_forall (fun _ hf => MeasurableSet.iInter hf)
+      (fun m => (hVd m.1 m.2.1.1 m.2.1.2).measurableSet.compl)
+      fun m => (hVd m.1 m.2.1.1 m.2.1.2).measurableSet
+  have memA : ∀ g s, g ∈ A s ↔ s = fun m => decide (g ∈ ΩM m) := fun g s =>
+    mem_iInter_ite_compl_iff ΩM s g
+  have memB : ∀ q τ, q ∈ B τ ↔ τ = fun m => decide (q ∈ VM m) := fun q τ =>
+    mem_iInter_ite_compl_iff VM τ q
   -- pairs of atoms inside one piece of the cover
   let P := {p : (M → Bool) × (M → Bool) // ∃ m, p.1 m = true ∧ p.2 m = true}
   choose mP hmP using fun p : P => p.2

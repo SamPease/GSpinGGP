@@ -1215,7 +1215,8 @@ private theorem txScalar_mul_mem_txEllRegSet_of (c : Fˣ) {t : ↥(d.torusOf x)}
     obtain ⟨k, hk, a, hka⟩ := hCs s hst
     exact ⟨(k : ↥(GSpin d.QW)), ⟨k, hk, rfl⟩, a, hka⟩
 
-private theorem txScalar_mul_mem_txEllRegSet_iff (c : Fˣ) (t : ↥(d.torusOf x)) :
+/-- Multiplication by a central scalar preserves the elliptic regular set of `T_x(F)`. -/
+theorem txScalar_mul_mem_txEllRegSet_iff (c : Fˣ) (t : ↥(d.torusOf x)) :
     d.txScalar x c * t ∈ d.txEllRegSet x ↔ t ∈ d.txEllRegSet x := by
   refine ⟨fun h => ?_, d.txScalar_mul_mem_txEllRegSet_of x c⟩
   have h1 := d.txScalar_mul_mem_txEllRegSet_of x c⁻¹ h
