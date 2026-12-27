@@ -62,11 +62,11 @@ section Jordan
 /-- **The semisimple part `s` of `c = s e^N` is a limit of conjugates of `c`**: for `α → 0`,
 `α²N = h N h⁻¹` with `h` commuting with `s` (`kottwitz_nilpotent_sq_smul`), so
 `h c h⁻¹ = s e^{α²N} → s`. -/
-theorem exists_conj_mem_of_semisimplePart {c s : ↥d.G}
+theorem exists_commute_conj_mem_of_semisimplePart {c s : ↥d.G}
     (hs : IsSS F ((s : d.ambientˣ) : d.ambient)) {N : d.ambient}
     (hN : N ∈ lieCentralizer d.lie ((s : d.ambientˣ) : d.ambient)) (hNil : IsNilpotent N)
     (hc : ((c : d.ambientˣ) : d.ambient) = ((s : d.ambientˣ) : d.ambient) * expA F N)
-    {U : Set ↥d.G} (hU : U ∈ 𝓝 s) : ∃ h : ↥d.G, h * c * h⁻¹ ∈ U := by
+    {U : Set ↥d.G} (hU : U ∈ 𝓝 s) : ∃ h : ↥d.G, h * s = s * h ∧ h * c * h⁻¹ ∈ U := by
   have := isTopologicalRing_of_moduleTopology F d.ambient
   have : ContinuousSMul F d.ambient := IsModuleTopology.toContinuousSMul F d.ambient
   have hev := eventually_mul_expA_mem (F := F) hU
@@ -80,7 +80,7 @@ theorem exists_conj_mem_of_semisimplePart {c s : ↥d.G}
     ((eventually_nhdsWithin_of_eventually_nhds (s := {0}ᶜ) hpre).and
       (self_mem_nhdsWithin (s := {0}ᶜ) (a := (0 : F)))).exists
   obtain ⟨h, hhs, hhN⟩ := kottwitz_nilpotent_sq_smul d s hs hN hNil hα0
-  refine ⟨h, hαU _ ?_⟩
+  refine ⟨h, hhs, hαU _ ?_⟩
   have hcomm : ((h : d.ambientˣ) : d.ambient) * ((s : d.ambientˣ) : d.ambient) =
       ((s : d.ambientˣ) : d.ambient) * ((h : d.ambientˣ) : d.ambient) := by
     simpa using congrArg (fun g : ↥d.G => ((g : d.ambientˣ) : d.ambient)) hhs
@@ -88,6 +88,14 @@ theorem exists_conj_mem_of_semisimplePart {c s : ↥d.G}
     ((h⁻¹ : ↥d.G) : d.ambientˣ) = _
   rw [← hhN, expA_conj_G, hc, ← mul_assoc, hcomm, mul_assoc, mul_assoc, mul_assoc]
   simp
+
+/-- `exists_commute_conj_mem_of_semisimplePart` without the clause that `h` commutes with `s`. -/
+theorem exists_conj_mem_of_semisimplePart {c s : ↥d.G}
+    (hs : IsSS F ((s : d.ambientˣ) : d.ambient)) {N : d.ambient}
+    (hN : N ∈ lieCentralizer d.lie ((s : d.ambientˣ) : d.ambient)) (hNil : IsNilpotent N)
+    (hc : ((c : d.ambientˣ) : d.ambient) = ((s : d.ambientˣ) : d.ambient) * expA F N)
+    {U : Set ↥d.G} (hU : U ∈ 𝓝 s) : ∃ h : ↥d.G, h * c * h⁻¹ ∈ U :=
+  (exists_commute_conj_mem_of_semisimplePart d hs hN hNil hc hU).imp fun _ h => h.2
 
 /-- An open invariant set containing the semisimple part `s` of `c` contains `c`. -/
 theorem mem_of_semisimplePart_mem {Ω : Set ↥d.G} (hΩo : IsOpen Ω)

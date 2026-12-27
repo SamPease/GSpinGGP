@@ -168,6 +168,24 @@ theorem expA_eq_exp_of_isNilpotent {A : Type*} [Ring A] [Algebra F A] [Module.Fi
   let _ := isTopologicalRing_of_moduleTopology F A
   exact normedSpace_exp_eq_exp hX
 
+/-- Algebra maps commute with `expA` on nilpotent elements (no smallness needed). -/
+theorem map_expA_of_isNilpotent {A B : Type*} [Ring A] [Algebra F A] [Module.Finite F A]
+    [TopologicalSpace A] [IsModuleTopology F A] [Ring B] [Algebra F B] [Module.Finite F B]
+    [TopologicalSpace B] [IsModuleTopology F B] (φ : A →ₐ[F] B) {N : A} (hN : IsNilpotent N) :
+    φ (expA F N) = expA F (φ N) := by
+  let _ : Algebra ℚ A := Algebra.compHom A (algebraMap ℚ F)
+  let _ : Algebra ℚ B := Algebra.compHom B (algebraMap ℚ F)
+  rw [expA_eq_exp_of_isNilpotent hN, expA_eq_exp_of_isNilpotent (hN.map φ)]
+  exact hN.map_exp φ.toRingHom
+
+/-- `e^N` is unipotent for nilpotent `N`. -/
+theorem isNilpotent_expA_sub_one {A : Type*} [Ring A] [Algebra F A] [Module.Finite F A]
+    [TopologicalSpace A] [IsModuleTopology F A] {N : A} (hN : IsNilpotent N) :
+    IsNilpotent (expA F N - 1) := by
+  let _ : Algebra ℚ A := Algebra.compHom A (algebraMap ℚ F)
+  rw [expA_eq_exp_of_isNilpotent hN]
+  exact IsNilpotent.isNilpotent_exp_sub_one hN
+
 namespace GGPData
 
 variable (d : GGPData F)

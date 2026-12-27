@@ -863,11 +863,14 @@ attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativ
 nilpotent. From `c = s u` (`exists_jordan_G`), `u = 1 + x` with `x = s⁻¹(c − s)` nilpotent and
 commuting with `s` (`s ∈ F[c]`), and `N = log u ∈ F[x]` (`exists_expA_nsmul_eq_one_add_pow`), so `N`
 commutes with `s`; `N ∈ 𝔤` because `e^{mᵏN} = u^{mᵏ} ∈ G(F)` with `mᵏN → 0`
-(`eventually_mem_lie_of_expA_mem`). -/
-theorem exists_eq_mul_expA_nilpotent (c : ↥d.G) :
-    ∃ sG : ↥d.G, IsSS F ((sG : d.ambientˣ) : d.ambient) ∧ ∃ N : d.ambient,
-      N ∈ lieCentralizer d.lie ((sG : d.ambientˣ) : d.ambient) ∧ IsNilpotent N ∧
-      ((c : d.ambientˣ) : d.ambient) = ((sG : d.ambientˣ) : d.ambient) * expA F N := by
+(`eventually_mem_lie_of_expA_mem`).  Both `s` and `N` lie in `F[c]`, so they commute with everything
+that commutes with `c`. -/
+theorem exists_eq_mul_expA_nilpotent_adjoin (c : ↥d.G) :
+    ∃ sG : ↥d.G, IsSS F ((sG : d.ambientˣ) : d.ambient) ∧
+      ((sG : d.ambientˣ) : d.ambient) ∈ Algebra.adjoin F {((c : d.ambientˣ) : d.ambient)} ∧
+      ∃ N : d.ambient, N ∈ Algebra.adjoin F {((c : d.ambientˣ) : d.ambient)} ∧
+        N ∈ lieCentralizer d.lie ((sG : d.ambientˣ) : d.ambient) ∧ IsNilpotent N ∧
+        ((c : d.ambientˣ) : d.ambient) = ((sG : d.ambientˣ) : d.ambient) * expA F N := by
   have := isTopologicalRing_of_moduleTopology F d.ambient
   have : ContinuousSMul F d.ambient := IsModuleTopology.toContinuousSMul F d.ambient
   obtain ⟨sG, hs, hss, hn⟩ := exists_jordan_G d c
@@ -911,7 +914,21 @@ theorem exists_eq_mul_expA_nilpotent (c : ↥d.G) :
       rw [Nat.cast_pow]; exact pow_ne_zero _ (norm_pos_iff.mp hm0)
     have := d.lie.smul_mem (((m ^ k : ℕ) : F)⁻¹) hmem
     rwa [smul_smul, inv_mul_cancel₀ hne, one_smul] at this
-  exact ⟨sG, hss, N, mem_lieCentralizer.mpr ⟨hNlie, hsN.eq⟩, ⟨n, hNn⟩, by rw [hexp1]; exact hau⟩
+  -- `N ∈ F[x] ⊆ F[c]`, as `s⁻¹ ∈ F[c]`
+  have hxc : x ∈ Algebra.adjoin F {a} :=
+    Subalgebra.mul_mem _ (Units.inv_mem_adjoin_of_mem_adjoin hs)
+      (Subalgebra.sub_mem _ (Algebra.self_mem_adjoin_singleton F a) hs)
+  exact ⟨sG, hss, hs, N, Algebra.adjoin_le (Set.singleton_subset_iff.2 hxc) hNadj,
+    mem_lieCentralizer.mpr ⟨hNlie, hsN.eq⟩, ⟨n, hNn⟩, by rw [hexp1]; exact hau⟩
+
+attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativeAlgebra in
+/-- `exists_eq_mul_expA_nilpotent_adjoin` without the clauses `s, N ∈ F[c]`. -/
+theorem exists_eq_mul_expA_nilpotent (c : ↥d.G) :
+    ∃ sG : ↥d.G, IsSS F ((sG : d.ambientˣ) : d.ambient) ∧ ∃ N : d.ambient,
+      N ∈ lieCentralizer d.lie ((sG : d.ambientˣ) : d.ambient) ∧ IsNilpotent N ∧
+      ((c : d.ambientˣ) : d.ambient) = ((sG : d.ambientˣ) : d.ambient) * expA F N :=
+  let ⟨sG, hss, _, N, _, h⟩ := exists_eq_mul_expA_nilpotent_adjoin d c
+  ⟨sG, hss, N, h⟩
 
 /-- **Translation by a small central semisimple `e^Y` preserves the germ** (an ingredient, not
 written out in the Thesis, of the proof of Thesis Prop 12.1.1(i)): if `diag t = diag x · e^Y`
