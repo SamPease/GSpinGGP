@@ -219,6 +219,9 @@ import GSpinGGP.TraceFormula.LuoTorusExp
 import GSpinGGP.TraceFormula.LuoTorusIntegral
 import GSpinGGP.TraceFormula.LuoTorusConj
 import GSpinGGP.TraceFormula.ParIndClass
+import GSpinGGP.TraceFormula.TorusConjugation
+import GSpinGGP.GGP.CentralChar
+import GSpinGGP.TraceFormula.ParIndRegroup
 import GSpinGGP.TraceFormula.LeviGammaCount
 import GSpinGGP.TraceFormula.LeviDiagClass
 import GSpinGGP.TraceFormula.LuoTorusHyps

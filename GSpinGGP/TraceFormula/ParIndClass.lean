@@ -12,14 +12,18 @@ import GSpinGGP.Foundations.SubgroupTransport
 For an isometric embedding `j : W̃ → W` (the first space of a Levi datum, Thesis §5.1.2, §9.3) and
 `μ = GSpin.map j`, the map `gammaClassMap j : Γ(G̃,H̃)/conj → Γ(G,H)/conj` (`GGP/TorusEmbed.lean`)
 is intended to regroup the class sum of `m_{geom,s}` (Thesis Lemma 7.3.1; for special orthogonal
-groups Waldspurger, *Une formule intégrale reliée à la conjecture locale de Gross–Prasad, 2e partie*,
-arXiv 0904.0314, §7.2, Lemme, (5)–(8)).
+groups Waldspurger, *Une formule intégrale reliée à la conjecture locale de Gross–Prasad,
+2e partie*, arXiv 0904.0314, §7.2, Lemme, (5)–(8)).
 
 * `exists_conj_out_gammaClassMap`: the representative torus of `φ[T]` is conjugate to `μ(T)`.
 * `mem_range_gammaClassMap_iff`: a class of `Γ(G,H)` is in the image iff its torus is conjugate into
   `μ(GSpin(W̃))`.
 * `torusIntegral_map_eq_integral`: the integral over `μ(T)(F)/A(F)` is an integral over `T(F)/A(F)`
   (probability Haar measures correspond).
+* `gammaConjPreimage`, `torusFibreEquiv`, `fibOn_gammaConjPreimage_eq_empty`,
+  `fibOn_gammaConjPreimage_equiv`, `finite_fibOn_gammaConjPreimage`: for generic `t ∈ T_c`,
+  `fibOn (gammaConjPreimage j t) c'` is empty outside `φ⁻¹(c)` and in bijection with `W(T_c)`
+  for `c' ∈ φ⁻¹(c)`.
 * `card_conjOn_eq_sum_fibre`: the orbit count over a fibre of `φ`: the `y ∈ Γ(G̃,H̃)` with `μ y`
   conjugate to `μ t₀` form `|W(c₀)| Σ_{c ∈ φ⁻¹(c₀)} |W(c)|⁻¹` classes.
 -/
@@ -29,6 +33,85 @@ open MeasureTheory
 namespace GSpinGGP
 
 namespace GGPData
+
+section LocalFieldFibre
+
+variable {F : Type} [NontriviallyNormedField F] [LocalField F]
+variable {d d' : GGPData F} (j : d'.QW →qᵢ d.QW)
+
+/-- The elements `y ∈ Γ(G̃,H̃)` whose image `μ y` is `GSpin(W)(F)`-conjugate to `t`. -/
+abbrev gammaConjPreimage (t : ↥(GSpin d.QW)) : Set ↥(GSpin d'.QW) :=
+  {y | d'.IsGammaElt y ∧ ∃ g : ↥(GSpin d.QW), GSpin.map j d'.nondeg y = g * t * g⁻¹}
+
+/-- If `k` conjugates `μ(T')` onto `T` and `n ∈ N(T)`, then `k⁻¹ * n` conjugates `T` onto
+`μ(T')`. -/
+theorem map_conj_inv_mul_normalizer {T : Subgroup ↥(GSpin d.QW)} {T' : Subgroup ↥(GSpin d'.QW)}
+    {k : ↥(GSpin d.QW)}
+    (hk : T = (T'.map (GSpin.map j d'.nondeg)).map (MulAut.conj k).toMonoidHom)
+    (n : ↥(Subgroup.normalizer (T : Set ↥(GSpin d.QW)))) :
+    T.map (MulAut.conj (k⁻¹ * (n : ↥(GSpin d.QW)))).toMonoidHom =
+      T'.map (GSpin.map j d'.nondeg) := by
+  have hmul : (MulAut.conj (k⁻¹ * (n : ↥(GSpin d.QW)))).toMonoidHom =
+      (MulAut.conj k⁻¹).toMonoidHom.comp (MulAut.conj (n : ↥(GSpin d.QW))).toMonoidHom := by
+    ext x; simp [MulAut.conj_apply, mul_assoc]
+  have hnT : T.map (MulAut.conj (n : ↥(GSpin d.QW))).toMonoidHom = T :=
+    Subgroup.mem_normalizer_iff_map_conj_eq.1 n.property
+  rw [hmul, ← Subgroup.map_map, hnT, hk]
+  exact Subgroup.map_conj_inv_map_conj _ k
+
+/-- For `g` conjugating `T` onto `μ(T')`, the continuous group isomorphism `T ≃ₜ* T'`
+characterized by `μ (e t) = g * t * g⁻¹`. -/
+noncomputable def torusFibreEquiv (T : Subgroup ↥(GSpin d.QW)) (T' : Subgroup ↥(GSpin d'.QW))
+    (g : ↥(GSpin d.QW))
+    (hg : T.map (MulAut.conj g).toMonoidHom = T'.map (GSpin.map j d'.nondeg)) :
+    ↥T ≃ₜ* ↥T' :=
+  let conjAut : ↥(GSpin d.QW) ≃ₜ* ↥(GSpin d.QW) :=
+    { MulAut.conj g with
+      continuous_toFun := by
+        change Continuous fun t : ↥(GSpin d.QW) => g * t * g⁻¹
+        fun_prop
+      continuous_invFun := by
+        change Continuous fun t : ↥(GSpin d.QW) => g⁻¹ * t * g⁻¹⁻¹
+        fun_prop }
+  (conjAut.ofSubgroups T (T'.map (GSpin.map j d'.nondeg)) hg).trans (torusMapEquiv j T').symm
+
+/-- Characterizing equation of `torusFibreEquiv`: `μ (e t) = g * t * g⁻¹`. -/
+theorem map_torusFibreEquiv (T : Subgroup ↥(GSpin d.QW)) (T' : Subgroup ↥(GSpin d'.QW))
+    (g : ↥(GSpin d.QW))
+    (hg : T.map (MulAut.conj g).toMonoidHom = T'.map (GSpin.map j d'.nondeg)) (t : ↥T) :
+    GSpin.map j d'.nondeg (torusFibreEquiv j T T' g hg t : ↥(GSpin d'.QW)) =
+      g * (t : ↥(GSpin d.QW)) * g⁻¹ := by
+  rw [torusFibreEquiv, ContinuousMulEquiv.trans_apply, ← coe_torusMapEquiv,
+    ContinuousMulEquiv.apply_symm_apply, ContinuousMulEquiv.coe_ofSubgroups_apply]
+  rfl
+
+/-- `torusFibreEquiv` carries the scalars of `T` onto the scalars of `T'`. -/
+theorem scalarsIn_map_torusFibreEquiv (T : Subgroup ↥(GSpin d.QW)) (T' : Subgroup ↥(GSpin d'.QW))
+    (g : ↥(GSpin d.QW))
+    (hg : T.map (MulAut.conj g).toMonoidHom = T'.map (GSpin.map j d'.nondeg)) :
+    (d.scalarsIn T).map (torusFibreEquiv j T T' g hg).toMulEquiv.toMonoidHom = d'.scalarsIn T' := by
+  have hsc : ∀ c : Fˣ, g * scalarGSpin d.QW c * g⁻¹ = scalarGSpin d.QW c := fun c => by
+    rw [(scalarGSpin_commute d.QW c g).eq.symm, mul_inv_cancel_right]
+  ext t'
+  simp only [Subgroup.mem_map, scalarsIn, Subgroup.mem_subgroupOf, MonoidHom.mem_range]
+  constructor
+  · rintro ⟨t, ⟨c, hc⟩, rfl⟩
+    refine ⟨c, GSpin.map_injective j d'.nondeg ?_⟩
+    change GSpin.map j d'.nondeg (scalarGSpin d'.QW c) =
+      GSpin.map j d'.nondeg (torusFibreEquiv j T T' g hg t : ↥(GSpin d'.QW))
+    rw [map_scalarGSpin, map_torusFibreEquiv, ← hc, hsc]
+  · rintro ⟨c, hc⟩
+    refine ⟨(torusFibreEquiv j T T' g hg).symm t', ⟨c, ?_⟩,
+      (torusFibreEquiv j T T' g hg).apply_symm_apply t'⟩
+    have h1 : GSpin.map j d'.nondeg (t' : ↥(GSpin d'.QW)) =
+        g * ((torusFibreEquiv j T T' g hg).symm t' : ↥(GSpin d.QW)) * g⁻¹ := by
+      have h2 := map_torusFibreEquiv j T T' g hg ((torusFibreEquiv j T T' g hg).symm t')
+      rw [ContinuousMulEquiv.apply_symm_apply] at h2
+      exact h2
+    rw [← hc, map_scalarGSpin, ← hsc c] at h1
+    exact mul_left_cancel (mul_right_cancel h1)
+
+end LocalFieldFibre
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 variable {d d' : GGPData F} (j : d'.QW →qᵢ d.QW)
@@ -87,42 +170,12 @@ theorem torusIntegral_map_eq_integral (ψ : NontrivialAddChar F) (θ : ↥d.G �
     haveI : BorelSpace (d'.TorusQuot T) := ⟨rfl⟩
     torusIntegral ψ d θ (T.map (GSpin.map j d'.nondeg)) s =
       ∫ q, gammaIntegrand ψ d θ (T.map (GSpin.map j d'.nondeg)) s
-        (GSpin.map j d'.nondeg (Quotient.out q : ↥T)) ∂(probHaar (d'.TorusQuot T)) := by
-  let _ : MeasurableSpace (d'.TorusQuot T) := borel _
-  have _ : BorelSpace (d'.TorusQuot T) := ⟨rfl⟩
-  set T₂ := T.map (GSpin.map j d'.nondeg) with hT₂
-  let _ : MeasurableSpace (d.TorusQuot T₂) := borel _
-  have _ : BorelSpace (d.TorusQuot T₂) := ⟨rfl⟩
-  set f : ↥(GSpin d.QW) → ℂ := gammaIntegrand ψ d θ T₂ s with hf
-  change (∫ q, f ((Quotient.out q : ↥T₂) : ↥(GSpin d.QW)) ∂(probHaar (d.TorusQuot T₂))) = _
-  by_cases hcpt : CompactSpace (d'.TorusQuot T)
-  · have := hcpt
-    have : CompactSpace (d.TorusQuot T₂) := (compactSpace_torusQuot_map_iff j T).2 hcpt
-    let E := (torusMapEquiv j T).quotientCongr _ _ (scalarsIn_map_torusMapEquiv j T)
-    have hval : ∀ q : d'.TorusQuot T,
-        f ((Quotient.out (E q) : ↥T₂) : ↥(GSpin d.QW)) =
-          f (GSpin.map j d'.nondeg (Quotient.out q : ↥T)) := by
-      intro q
-      have hq : ((torusMapEquiv j T (Quotient.out q) : ↥T₂) : d.TorusQuot T₂) = E q := by
-        conv_rhs => rw [← QuotientGroup.out_eq' q]
-        exact ((torusMapEquiv j T).quotientCongr_mk _ _ (scalarsIn_map_torusMapEquiv j T) _).symm
-      have h := QuotientGroup.leftRel_apply.mp
-        (Quotient.exact (hq.trans (QuotientGroup.out_eq' _).symm))
-      obtain ⟨c, hc⟩ := (Subgroup.mem_subgroupOf).mp h
-      have hout : ((Quotient.out (E q) : ↥T₂) : ↥(GSpin d.QW)) =
-          GSpin.map j d'.nondeg (Quotient.out q : ↥T) * scalarGSpin d.QW c := by
-        rw [hc]
-        simp only [Subgroup.coe_mul, Subgroup.coe_inv, coe_torusMapEquiv, mul_inv_cancel_left]
-      rw [hout, hinv _ ⟨_, (Quotient.out q).property, rfl⟩]
-    rw [← map_probHaar E]
-    exact ((E.toHomeomorph.measurableEmbedding).integral_map _).trans
-      (integral_congr_ae (Filter.Eventually.of_forall hval))
-  · have h1 : probHaar (d'.TorusQuot T) = 0 := by simp [probHaar, hcpt]
-    have h2 : probHaar (d.TorusQuot T₂) = 0 := by
-      have : ¬ CompactSpace (d.TorusQuot T₂) := fun h =>
-        hcpt ((compactSpace_torusQuot_map_iff j T).1 h)
-      simp [probHaar, this]
-    rw [h1, h2, integral_zero_measure, integral_zero_measure]
+        (GSpin.map j d'.nondeg (Quotient.out q : ↥T)) ∂(probHaar (d'.TorusQuot T)) :=
+  (integral_torusQuot_comp_mulEquiv (torusMapEquiv j T) (scalarsIn_map_torusMapEquiv j T)
+    (fun t a ha => by
+      obtain ⟨c, hc⟩ := Subgroup.mem_subgroupOf.mp ha
+      rw [Subgroup.coe_mul, ← hc]
+      exact hinv t t.property c)).symm
 
 /-- `μ(T_{t₀})` is the torus of `μ t₀`, as an element of `𝒯`. -/
 theorem gammaClassMap_mk_torusOf {t₀ : ↥(GSpin d'.QW)} (ht₀ : d'.IsGammaElt t₀) :
@@ -147,6 +200,180 @@ theorem mk_torusOf_conj {x : ↥(GSpin d.QW)} (hx : d.IsGammaElt x) (g : ↥(GSp
       GammaClass d) = Quot.mk _ ⟨d.torusOf x, x, hx, rfl⟩ :=
   (Quot.sound ⟨g, (torusOf_conj x g)⟩).symm
 
+/-- `torusFibreEquiv` preserves and reflects the genericity condition `t ∈ T_♮`. -/
+theorem gammaCond_torusFibreEquiv_iff {T : Subgroup ↥(GSpin d.QW)}
+    {T' : Subgroup ↥(GSpin d'.QW)} {g : ↥(GSpin d.QW)}
+    (hg : T.map (MulAut.conj g).toMonoidHom = T'.map (GSpin.map j d'.nondeg)) (t : ↥T) :
+    (d'.IsGammaElt (torusFibreEquiv j T T' g hg t : ↥(GSpin d'.QW)) ∧
+        d'.torusOf (torusFibreEquiv j T T' g hg t : ↥(GSpin d'.QW)) = T') ↔
+      (d.IsGammaElt t ∧ d.torusOf t = T) := by
+  rw [← gammaCond_map_iff j T', map_torusFibreEquiv, ← hg, torusOf_conj]
+  refine and_congr ?_ ?_
+  · exact ⟨fun h => by simpa [mul_assoc] using d.isGammaElt_conj h g⁻¹,
+      fun h => d.isGammaElt_conj h g⟩
+  · exact ⟨fun h => by
+        have := congrArg (Subgroup.map (MulAut.conj g⁻¹).toMonoidHom) h
+        rwa [Subgroup.map_conj_inv_map_conj, Subgroup.map_conj_inv_map_conj] at this,
+      fun h => by rw [h]⟩
+
+/-- For `t ∈ Γ(G,H)` with `T_t = T_c`, classes `c'` outside `φ⁻¹(c)` have empty fibre in
+`gammaConjPreimage j t`. -/
+theorem fibOn_gammaConjPreimage_eq_empty {c : GammaClass d} {t : ↥(GSpin d.QW)}
+    (ht : d.IsGammaElt t) (htT : d.torusOf t = (Quot.out c).val)
+    {c' : GammaClass d'} (hc' : gammaClassMap j c' ≠ c) :
+    fibOn (gammaConjPreimage j t) c' = ∅ := by
+  refine Set.eq_empty_of_forall_notMem fun y ⟨⟨hyΓ, h, hh⟩, hyT⟩ => hc' ?_
+  rw [gammaClassMap_eq_of_torusOf_eq j hyΓ hyT]
+  have h1 := mk_torusOf_conj ht h
+  simp only [← hh] at h1
+  rw [h1]
+  exact (congrArg (Quot.mk d.TorusConj) (Subtype.ext htT)).trans
+    (Quot.out_eq (c : Quot d.TorusConj))
+
+private noncomputable def fibOnGammaConjPreimageToFun {c : GammaClass d} {t : ↥(GSpin d.QW)}
+    (ht : d.IsGammaElt t) (htT : d.torusOf t = (Quot.out c).val)
+    {c' : GammaClass d'} {k : ↥(GSpin d.QW)}
+    (hk : (Quot.out c).val =
+      ((Quot.out c').val.map (GSpin.map j d'.nondeg)).map (MulAut.conj k).toMonoidHom)
+    (w : d.WeylQuot (Quot.out c).val) : fibOn (gammaConjPreimage j t) c' :=
+  let n := Quotient.out w
+  let hg := map_conj_inv_mul_normalizer j hk n
+  let y : ↥(Quot.out c').val :=
+    torusFibreEquiv j (Quot.out c).val (Quot.out c').val
+      (k⁻¹ * (n : ↥(GSpin d.QW))) hg ⟨t, htT ▸ d.self_mem_torusOf t⟩
+  have hyCond : d'.IsGammaElt y ∧ d'.torusOf y = (Quot.out c').val :=
+    (gammaCond_torusFibreEquiv_iff j hg ⟨t, htT ▸ d.self_mem_torusOf t⟩).2 ⟨ht, htT⟩
+  ⟨y, ⟨⟨hyCond.1, k⁻¹ * (n : ↥(GSpin d.QW)),
+      map_torusFibreEquiv j (Quot.out c).val (Quot.out c').val _ hg
+        ⟨t, htT ▸ d.self_mem_torusOf t⟩⟩,
+    hyCond.2⟩⟩
+
+/-- **The fibre of `gammaConjPreimage j t` over a class `c' ∈ φ⁻¹(c)`** (extracted from the
+orbit count of Waldspurger, arXiv:0904.0314, §7.2, (8)): for `t ∈ Γ(G,H)` with `T_t = T_c` and
+`k` conjugating `μ(T_{c'})` onto `T_c`, the map
+`w ↦ μ⁻¹(k⁻¹ (n_w t n_w⁻¹) k)` is a bijection `W(T_c) ≃ fibOn (gammaConjPreimage j t) c'`.
+Unified in content (finite groups and conjugacy); `[PAdicField F]` is inherited from `fibOn`,
+`commute_torusOf_of_commute`, and `torusOf_conj`. -/
+noncomputable def fibOn_gammaConjPreimage_equiv {c : GammaClass d} {t : ↥(GSpin d.QW)}
+    (ht : d.IsGammaElt t) (htT : d.torusOf t = (Quot.out c).val)
+    {c' : GammaClass d'} {k : ↥(GSpin d.QW)}
+    (hk : (Quot.out c).val =
+      ((Quot.out c').val.map (GSpin.map j d'.nondeg)).map (MulAut.conj k).toMonoidHom) :
+    d.WeylQuot (Quot.out c).val ≃ fibOn (gammaConjPreimage j t) c' :=
+  Equiv.ofBijective (fibOnGammaConjPreimageToFun j ht htT hk) <| by
+    set T := (Quot.out c).val
+    have htmem : t ∈ T := htT ▸ d.self_mem_torusOf t
+    refine ⟨fun w₁ w₂ h => ?_, fun ⟨y, ⟨hyΓ, h, hh⟩, hyT⟩ => ?_⟩
+    · -- Injectivity: `N(T)` acts freely on `t` modulo `Z(T)` (`commute_torusOf_of_commute`).
+      set n₁ := Quotient.out w₁
+      set n₂ := Quotient.out w₂
+      have hval : (fibOnGammaConjPreimageToFun j ht htT hk w₁ : ↥(GSpin d'.QW)) =
+          (fibOnGammaConjPreimageToFun j ht htT hk w₂ : ↥(GSpin d'.QW)) :=
+        congrArg Subtype.val h
+      have hμ := congrArg (GSpin.map j d'.nondeg) hval
+      simp only [fibOnGammaConjPreimageToFun, map_torusFibreEquiv] at hμ
+      have hnt : (n₁ : ↥(GSpin d.QW)) * t * (n₁ : ↥(GSpin d.QW))⁻¹ =
+          (n₂ : ↥(GSpin d.QW)) * t * (n₂ : ↥(GSpin d.QW))⁻¹ := by
+        have h' := congrArg (fun x => k * x * k⁻¹) hμ
+        simpa [mul_assoc] using h'
+      have hcomm : Commute ((n₁ : ↥(GSpin d.QW))⁻¹ * n₂) t := by
+        change _ * _ = _ * _
+        calc ((n₁ : ↥(GSpin d.QW))⁻¹ * n₂) * t
+            = (n₁ : ↥(GSpin d.QW))⁻¹ * ((n₂ : ↥(GSpin d.QW)) * t *
+                (n₂ : ↥(GSpin d.QW))⁻¹) * n₂ := by group
+          _ = t * ((n₁ : ↥(GSpin d.QW))⁻¹ * n₂) := by rw [← hnt]; group
+      have hZ : n₁⁻¹ * n₂ ∈ (Subgroup.centralizer (T : Set ↥(GSpin d.QW))).subgroupOf
+          (Subgroup.normalizer (T : Set ↥(GSpin d.QW))) := by
+        rw [Subgroup.mem_subgroupOf, Subgroup.mem_centralizer_iff]
+        intro s hs
+        exact ((commute_torusOf_of_commute ht hcomm (htT ▸ hs)).eq).symm
+      rw [← QuotientGroup.out_eq' w₁, ← QuotientGroup.out_eq' w₂]
+      exact Quotient.sound (QuotientGroup.leftRel_apply.mpr hZ)
+    · -- Surjectivity: `n = k * h` normalizes `T` and sends `t` to `k * μ y * k⁻¹`.
+      have hn : k * h ∈ Subgroup.normalizer (T : Set ↥(GSpin d.QW)) := by
+        rw [Subgroup.mem_normalizer_iff_map_conj_eq]
+        change T.map (MulAut.conj (k * h)).toMonoidHom = T
+        have hconj_eq : T.map (MulAut.conj (k * h)).toMonoidHom =
+            d.torusOf (k * (h * t * h⁻¹) * k⁻¹) := by
+          rw [← htT, ← torusOf_conj]
+          congr 1; group
+        rw [hconj_eq, ← hh, torusOf_conj, torusOf_map, hyT, ← hk]
+      let n : ↥(Subgroup.normalizer (T : Set ↥(GSpin d.QW))) := ⟨k * h, hn⟩
+      let w : d.WeylQuot T := QuotientGroup.mk n
+      refine ⟨w, Subtype.ext (GSpin.map_injective j d'.nondeg ?_)⟩
+      change GSpin.map j d'.nondeg (fibOnGammaConjPreimageToFun j ht htT hk w : ↥(GSpin d'.QW)) =
+        GSpin.map j d'.nondeg y
+      simp only [fibOnGammaConjPreimageToFun, map_torusFibreEquiv]
+      obtain ⟨z, hz⟩ := QuotientGroup.mk_out_eq_mul
+        ((Subgroup.centralizer (T : Set ↥(GSpin d.QW))).subgroupOf
+          (Subgroup.normalizer (T : Set ↥(GSpin d.QW)))) n
+      have hzt : (z : ↥(GSpin d.QW)) * t = t * (z : ↥(GSpin d.QW)) :=
+        (Subgroup.mem_centralizer_iff.mp (Subgroup.mem_subgroupOf.mp z.property) t htmem).symm
+      set nw : ↥(Subgroup.normalizer (T : Set ↥(GSpin d.QW))) := Quotient.out w
+      have hnt : (nw : ↥(GSpin d.QW)) * t * (nw : ↥(GSpin d.QW))⁻¹ =
+          (n : ↥(GSpin d.QW)) * t * (n : ↥(GSpin d.QW))⁻¹ := by
+        have hnw : nw = n * (z : ↥(Subgroup.normalizer (T : Set ↥(GSpin d.QW)))) := hz
+        rw [hnw]
+        simp only [Subgroup.coe_mul]
+        calc (n : ↥(GSpin d.QW)) * (z : ↥(GSpin d.QW)) * t *
+              ((z : ↥(GSpin d.QW))⁻¹ * (n : ↥(GSpin d.QW))⁻¹)
+            = (n : ↥(GSpin d.QW)) * ((z : ↥(GSpin d.QW)) * t) *
+              (z : ↥(GSpin d.QW))⁻¹ * (n : ↥(GSpin d.QW))⁻¹ := by group
+          _ = (n : ↥(GSpin d.QW)) * (t * (z : ↥(GSpin d.QW))) *
+              (z : ↥(GSpin d.QW))⁻¹ * (n : ↥(GSpin d.QW))⁻¹ := by rw [hzt]
+          _ = (n : ↥(GSpin d.QW)) * t * (n : ↥(GSpin d.QW))⁻¹ := by group
+      calc (k⁻¹ * (nw : ↥(GSpin d.QW))) * t * (k⁻¹ * (nw : ↥(GSpin d.QW)))⁻¹
+          = k⁻¹ * ((nw : ↥(GSpin d.QW)) * t * (nw : ↥(GSpin d.QW))⁻¹) * k := by group
+        _ = k⁻¹ * ((k * h) * t * (k * h)⁻¹) * k := by rw [hnt]
+        _ = h * t * h⁻¹ := by group
+        _ = GSpin.map j d'.nondeg y := hh.symm
+
+/-- Explicit value of `fibOn_gammaConjPreimage_equiv` in terms of `torusFibreEquiv`. -/
+theorem fibOn_gammaConjPreimage_equiv_apply {c : GammaClass d} {t : ↥(GSpin d.QW)}
+    (ht : d.IsGammaElt t) (htT : d.torusOf t = (Quot.out c).val)
+    {c' : GammaClass d'} {k : ↥(GSpin d.QW)}
+    (hk : (Quot.out c).val =
+      ((Quot.out c').val.map (GSpin.map j d'.nondeg)).map (MulAut.conj k).toMonoidHom)
+    (w : d.WeylQuot (Quot.out c).val) :
+    (fibOn_gammaConjPreimage_equiv j ht htT hk w : ↥(GSpin d'.QW)) =
+      torusFibreEquiv j (Quot.out c).val (Quot.out c').val
+        (k⁻¹ * (Quotient.out w).val)
+        (map_conj_inv_mul_normalizer j hk (Quotient.out w))
+        ⟨t, htT ▸ d.self_mem_torusOf t⟩ :=
+  rfl
+
+/-- Each fibre `fibOn (gammaConjPreimage j t) c'` is finite for `t ∈ T_{c,♮}`. -/
+theorem finite_fibOn_gammaConjPreimage {c : GammaClass d} {t : ↥(GSpin d.QW)}
+    (ht : d.IsGammaElt t) (htT : d.torusOf t = (Quot.out c).val) (c' : GammaClass d') :
+    (fibOn (gammaConjPreimage j t) c').Finite := by
+  by_cases hc' : gammaClassMap j c' = c
+  · obtain ⟨k, hk⟩ := exists_conj_out_gammaClassMap j c'
+    rw [hc'] at hk
+    have : Finite (d.WeylQuot (Quot.out c).val) := by
+      have := finite_weylQuot ht
+      rwa [htT] at this
+    have : Finite (fibOn (gammaConjPreimage j t) c') :=
+      Finite.of_equiv _ (fibOn_gammaConjPreimage_equiv j ht htT hk)
+    exact Set.toFinite _
+  · rw [fibOn_gammaConjPreimage_eq_empty j ht htT hc']
+    exact Set.finite_empty
+
+/-- For any `t ∈ Γ(G,H)`, the rational classes of `gammaConjPreimage j t` are finite. -/
+theorem finite_quot_conjOn_gammaConjPreimage {t : ↥(GSpin d.QW)} (ht : d.IsGammaElt t) :
+    Finite (Quot (ConjOn (d := d') (gammaConjPreimage j t))) := by
+  obtain ⟨g₀, ht₀, ht₀T⟩ := exists_conj_torusOf_eq_out ht rfl
+  have hYeq : gammaConjPreimage j t = gammaConjPreimage j (g₀ * t * g₀⁻¹) := by
+    ext y
+    refine and_congr_right fun _ => ⟨fun ⟨g, hg⟩ => ⟨g * g₀⁻¹, by rw [hg]; group⟩,
+      fun ⟨g, hg⟩ => ⟨g * g₀, by rw [hg]; group⟩⟩
+  have hYc : ∀ y ∈ gammaConjPreimage j t, ∀ g : ↥(GSpin d'.QW),
+      d'.IsGammaElt (g * y * g⁻¹) → g * y * g⁻¹ ∈ gammaConjPreimage j t := by
+    rintro y ⟨-, h, hh⟩ g hg
+    exact ⟨hg, GSpin.map j d'.nondeg g * h, by rw [map_mul, map_mul, map_inv, hh]; group⟩
+  refine finite_quot_conjOn (fun _ hy => hy.1) hYc fun c' => ?_
+  rw [hYeq]
+  exact finite_fibOn_gammaConjPreimage j ht₀ ht₀T c'
+
 /-- **The orbit count for the torus-class map** (the group-theoretic part of Waldspurger,
 arXiv 0904.0314, §7.2, (8)): for `t₀ ∈ Γ(G̃,H̃)`, the elements `y ∈ Γ(G̃,H̃)` with `μ y`
 `GSpin(W)(F)`-conjugate to `μ t₀` form
@@ -161,111 +388,36 @@ theorem card_conjOn_eq_sum_fibre {t₀ : ↥(GSpin d'.QW)} (ht₀ : d'.IsGammaEl
           (Quot.mk _ ⟨d'.torusOf t₀, t₀, ht₀, rfl⟩)},
         (weylCard d (gammaClassMap j c.val) : ℚ) / weylCard d' c.val := by
   classical
-  set μ := GSpin.map j d'.nondeg with hμ
-  have hinj : Function.Injective μ := GSpin.map_injective j d'.nondeg
   set c₀ := gammaClassMap j (Quot.mk _ ⟨d'.torusOf t₀, t₀, ht₀, rfl⟩) with hc₀
-  set Y : Set ↥(GSpin d'.QW) :=
-    {y | d'.IsGammaElt y ∧ ∃ g : ↥(GSpin d.QW), μ y = g * μ t₀ * g⁻¹} with hY
-  set Yd : Set ↥(GSpin d.QW) :=
-    {t | d.IsGammaElt t ∧ ∃ g : ↥(GSpin d.QW), t = g * μ t₀ * g⁻¹} with hYd
-  have hμt₀ : d.IsGammaElt (μ t₀) := (isGammaElt_map_iff j t₀).2 ht₀
-  have hYΓ : ∀ y ∈ Y, d'.IsGammaElt y := fun y hy => hy.1
-  have hYc : ∀ y ∈ Y, ∀ g : ↥(GSpin d'.QW), d'.IsGammaElt (g * y * g⁻¹) → g * y * g⁻¹ ∈ Y := by
+  have hμt₀ : d.IsGammaElt (GSpin.map j d'.nondeg t₀) := (isGammaElt_map_iff j t₀).2 ht₀
+  obtain ⟨g₀, ht, htT⟩ := exists_conj_torusOf_eq_out hμt₀ (gammaClassMap_mk_torusOf j ht₀).symm
+  set t := g₀ * GSpin.map j d'.nondeg t₀ * g₀⁻¹
+  have hYeq : {y | d'.IsGammaElt y ∧ ∃ g : ↥(GSpin d.QW),
+      GSpin.map j d'.nondeg y = g * GSpin.map j d'.nondeg t₀ * g⁻¹} =
+      gammaConjPreimage j t := by
+    ext y
+    refine and_congr_right fun _ => ⟨fun ⟨g, hg⟩ => ⟨g * g₀⁻¹, by rw [hg]; simp only [t]; group⟩,
+      fun ⟨g, hg⟩ => ⟨g * g₀, by rw [hg]; simp only [t]; group⟩⟩
+  rw [hYeq]
+  have hYc : ∀ y ∈ gammaConjPreimage j t, ∀ g : ↥(GSpin d'.QW),
+      d'.IsGammaElt (g * y * g⁻¹) → g * y * g⁻¹ ∈ gammaConjPreimage j t := by
     rintro y ⟨-, h, hh⟩ g hg
-    exact ⟨hg, μ g * h, by rw [map_mul, map_mul, map_inv, hh]; group⟩
-  have hYdΓ : ∀ y ∈ Yd, d.IsGammaElt y := fun y hy => hy.1
-  have hYdc : ∀ y ∈ Yd, ∀ g : ↥(GSpin d.QW), d.IsGammaElt (g * y * g⁻¹) → g * y * g⁻¹ ∈ Yd := by
-    rintro y ⟨-, h, rfl⟩ g hg
-    exact ⟨hg, g * h, by group⟩
-  -- the fibre of `Yd` over `c₀`: finite, of cardinality `|W(c₀)|`
-  have hfinYd : (fibOn Yd c₀).Finite := by
-    rcases (fibOn Yd c₀).eq_empty_or_nonempty with h | ⟨x, hxY, hxT⟩
-    · rw [h]; exact Set.finite_empty
-    refine (finite_conj_torusOf (hYdΓ x hxY)).subset fun t ⟨htY, htT⟩ => ⟨?_, ?_⟩
-    · rw [hxT, ← htT]; exact d.self_mem_torusOf t
-    · obtain ⟨-, a, rfl⟩ := hxY
-      obtain ⟨-, b, rfl⟩ := htY
-      refine ⟨bcGSpin d.QW (b * a⁻¹), ?_⟩
-      simp only [map_mul, map_inv]; group
-  have hcardYd : Nat.card (fibOn Yd c₀) = weylCard d c₀ := by
-    have h := card_classOn_mul_weylCard hYdΓ hYdc c₀ hfinYd
-    have hone : Nat.card {q : Quot (ConjOn Yd) // classOn hYdΓ q = c₀} = 1 := by
-      have hmem : μ t₀ ∈ Yd := ⟨hμt₀, 1, by group⟩
-      refine Nat.card_eq_one_iff_exists.2 ⟨⟨Quot.mk _ ⟨_, hmem⟩, ?_⟩, ?_⟩
-      · change Quot.mk _ _ = c₀
-        rw [hc₀, gammaClassMap_mk_torusOf j ht₀]
-      · rintro ⟨q, -⟩
-        induction q using Quot.ind with
-        | mk y =>
-        obtain ⟨-, a, ha⟩ := y.property
-        exact Subtype.ext (Quot.sound ⟨a⁻¹, by rw [ha]; group⟩)
-    rw [hone, one_mul] at h
-    exact h.symm
-  -- the fibres of `Y` over the classes of the fibre of `φ`
-  have hequiv : ∀ c : GammaClass d', gammaClassMap j c = c₀ →
-      Nonempty (fibOn Y c ≃ fibOn Yd c₀) := by
-    intro c hc
-    obtain ⟨g, hg⟩ := exists_conj_out_gammaClassMap j c
-    rw [hc] at hg
-    have hto : ∀ y ∈ fibOn Y c, g * μ y * g⁻¹ ∈ fibOn Yd c₀ := by
-      rintro y ⟨⟨hyΓ, h, hh⟩, hyT⟩
-      refine ⟨⟨d.isGammaElt_conj ((isGammaElt_map_iff j y).2 hyΓ) g, g * h, by
-        rw [hh]; group⟩, ?_⟩
-      rw [torusOf_conj, torusOf_map, hyT, hg]
-    have hfrom : ∀ t ∈ fibOn Yd c₀, ∃ y ∈ fibOn Y c, g * μ y * g⁻¹ = t := by
-      rintro t ⟨⟨htΓ, h, rfl⟩, htT⟩
-      have hmem := d.self_mem_torusOf (h * μ t₀ * h⁻¹)
-      rw [htT, hg] at hmem
-      obtain ⟨_, ⟨y, hyc, rfl⟩, hy⟩ := hmem
-      have hy' : μ y = g⁻¹ * (h * μ t₀ * h⁻¹) * g := by
-        rw [← hy]; simp [MulAut.conj_apply]; group; rfl
-      have hyΓ : d'.IsGammaElt y := by
-        rw [← isGammaElt_map_iff j]
-        change d.IsGammaElt (μ y)
-        rw [hy']
-        simpa using d.isGammaElt_conj htΓ g⁻¹
-      refine ⟨y, ⟨⟨hyΓ, g⁻¹ * h, by rw [hy']; group⟩, ?_⟩, by rw [hy']; group⟩
-      apply Subgroup.map_injective hinj
-      rw [← torusOf_map, show GSpin.map j d'.nondeg y = μ y from rfl, hy',
-        show g⁻¹ * (h * μ t₀ * h⁻¹) * g = g⁻¹ * (h * μ t₀ * h⁻¹) * g⁻¹⁻¹ by group,
-        torusOf_conj, htT, hg, Subgroup.map_map]
-      rw [show ((MulAut.conj g⁻¹).toMonoidHom.comp (MulAut.conj g).toMonoidHom) =
-        MonoidHom.id _ from MonoidHom.ext fun x => by
-          change g⁻¹ * (g * x * g⁻¹) * g⁻¹⁻¹ = x; group]
-      exact Subgroup.map_id _
-    refine ⟨Equiv.ofBijective (fun y => ⟨_, hto y.val y.property⟩) ⟨fun a b hab => ?_, fun t => ?_⟩⟩
-    · apply Subtype.ext
-      apply hinj
-      have := congrArg Subtype.val hab
-      simpa using this
-    · obtain ⟨y, hy, hyt⟩ := hfrom t.val t.property
-      exact ⟨⟨y, hy⟩, Subtype.ext hyt⟩
-  have hempty : ∀ c : GammaClass d', gammaClassMap j c ≠ c₀ → fibOn Y c = ∅ := by
-    intro c hc
-    refine Set.eq_empty_of_forall_notMem fun y ⟨⟨hyΓ, h, hh⟩, hyT⟩ => hc ?_
-    rw [gammaClassMap_eq_of_torusOf_eq j hyΓ hyT, hc₀, gammaClassMap_mk_torusOf j ht₀]
-    have := mk_torusOf_conj hμt₀ h
-    simp only [← hh] at this
-    exact this
-  have hfin : ∀ c, (fibOn Y c).Finite := by
-    intro c
-    by_cases hc : gammaClassMap j c = c₀
-    · obtain ⟨e⟩ := hequiv c hc
-      have := hfinYd.to_subtype
-      have : Finite (fibOn Y c) := Finite.of_equiv _ e.symm
-      exact Set.toFinite _
-    · rw [hempty c hc]; exact Set.finite_empty
-  rw [card_quot_conjOn hYΓ hYc hfin]
+    exact ⟨hg, GSpin.map j d'.nondeg g * h, by rw [map_mul, map_mul, map_inv, hh]; group⟩
+  rw [card_quot_conjOn (Y := gammaConjPreimage j t) (fun _ hy => hy.1) hYc
+    (finite_fibOn_gammaConjPreimage j ht htT)]
   have := finite_gammaClass d'
   let _ : Fintype (GammaClass d') := Fintype.ofFinite _
   rw [tsum_fintype, tsum_fintype]
-  have hterm : ∀ b : GammaClass d', (Nat.card (fibOn Y b) : ℚ) / weylCard d' b =
-      if gammaClassMap j b = c₀ then (weylCard d c₀ : ℚ) / weylCard d' b else 0 := by
+  have hterm : ∀ b : GammaClass d',
+      (Nat.card (fibOn (gammaConjPreimage j t) b) : ℚ) / weylCard d' b =
+        if gammaClassMap j b = c₀ then (weylCard d c₀ : ℚ) / weylCard d' b else 0 := by
     intro b
     split_ifs with hb
-    · obtain ⟨e⟩ := hequiv b hb
-      rw [Nat.card_congr e, hcardYd]
-    · rw [hempty b hb]; simp
+    · obtain ⟨k, hk⟩ := exists_conj_out_gammaClassMap j b
+      rw [hb] at hk
+      rw [← Nat.card_congr (fibOn_gammaConjPreimage_equiv j ht htT hk)]
+      rfl
+    · rw [fibOn_gammaConjPreimage_eq_empty j ht htT hb]; simp
   rw [Finset.sum_congr rfl fun b _ => hterm b, ← Finset.sum_filter,
     Finset.sum_subtype (Finset.univ.filter fun b => gammaClassMap j b = c₀)
       (p := fun b => gammaClassMap j b = c₀) (by simp)]

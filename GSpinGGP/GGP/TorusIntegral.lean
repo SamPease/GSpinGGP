@@ -80,6 +80,96 @@ end ProbHaar
 
 namespace GGPData
 
+section LocalFieldTransport
+
+variable {F : Type*} [NontriviallyNormedField F] [LocalField F]
+
+/-- Helper: evaluating an `A'(F)`-invariant function on the chosen representative of `E q`
+(`E` induced by `e : T ≃ₜ* T'`) agrees with evaluating at `e (Quotient.out q)`. -/
+private theorem apply_out_quotientCongr_eq {d d' : GGPData F}
+    {T : Subgroup ↥(GSpin d.QW)} {T' : Subgroup ↥(GSpin d'.QW)} (e : ↥T ≃ₜ* ↥T')
+    (he : (d.scalarsIn T).map e.toMulEquiv.toMonoidHom = d'.scalarsIn T')
+    {f : ↥(GSpin d'.QW) → ℂ}
+    (hinv : ∀ t a : ↥T', a ∈ d'.scalarsIn T' →
+      f ((t * a : ↥T') : ↥(GSpin d'.QW)) = f (t : ↥(GSpin d'.QW)))
+    (q : d.TorusQuot T) :
+    f ((Quotient.out (e.quotientCongr (d.scalarsIn T) (d'.scalarsIn T') he q) : ↥T') :
+        ↥(GSpin d'.QW)) =
+      f ((e (Quotient.out q) : ↥T') : ↥(GSpin d'.QW)) := by
+  let E := e.quotientCongr (d.scalarsIn T) (d'.scalarsIn T') he
+  have hq : QuotientGroup.mk (e (Quotient.out q)) = E q := by
+    conv_rhs => rw [← QuotientGroup.out_eq' q]
+    rfl
+  rw [← hq]
+  obtain ⟨a, ha⟩ := QuotientGroup.mk_out_eq_mul (d'.scalarsIn T') (e (Quotient.out q))
+  rw [ha]
+  exact hinv (e (Quotient.out q)) a a.property
+
+/-- **Transport of integrability on `T(F)/A(F)`** along a continuous group isomorphism
+`e : T ≃ₜ* T'` matching scalars: holds unconditionally (when `T(F)/A(F)` is non-compact, both
+`probHaar` measures are `0`). -/
+theorem integrable_torusQuot_comp_mulEquiv {d d' : GGPData F}
+    {T : Subgroup ↥(GSpin d.QW)} {T' : Subgroup ↥(GSpin d'.QW)} (e : ↥T ≃ₜ* ↥T')
+    (he : (d.scalarsIn T).map e.toMulEquiv.toMonoidHom = d'.scalarsIn T')
+    {f : ↥(GSpin d'.QW) → ℂ}
+    (hinv : ∀ t a : ↥T', a ∈ d'.scalarsIn T' →
+      f ((t * a : ↥T') : ↥(GSpin d'.QW)) = f (t : ↥(GSpin d'.QW)))
+    (hint : letI : MeasurableSpace (d'.TorusQuot T') := borel _
+      haveI : BorelSpace (d'.TorusQuot T') := ⟨rfl⟩
+      Integrable (fun q' : d'.TorusQuot T' => f ((Quotient.out q' : ↥T') : ↥(GSpin d'.QW)))
+        (probHaar (d'.TorusQuot T'))) :
+    letI : MeasurableSpace (d.TorusQuot T) := borel _
+    haveI : BorelSpace (d.TorusQuot T) := ⟨rfl⟩
+    Integrable (fun q : d.TorusQuot T => f ((e (Quotient.out q) : ↥T') : ↥(GSpin d'.QW)))
+      (probHaar (d.TorusQuot T)) := by
+  let _ : MeasurableSpace (d.TorusQuot T) := borel _
+  have _ : BorelSpace (d.TorusQuot T) := ⟨rfl⟩
+  let _ : MeasurableSpace (d'.TorusQuot T') := borel _
+  have _ : BorelSpace (d'.TorusQuot T') := ⟨rfl⟩
+  let E := e.quotientCongr (d.scalarsIn T) (d'.scalarsIn T') he
+  by_cases hC : CompactSpace (d.TorusQuot T)
+  · have : CompactSpace (d.TorusQuot T) := hC
+    have : CompactSpace (d'.TorusQuot T') := E.toHomeomorph.compactSpace
+    rw [← map_probHaar E] at hint
+    have hcomp := (E.toHomeomorph.measurableEmbedding.integrable_map_iff).mp hint
+    exact hcomp.congr (Filter.Eventually.of_forall fun q =>
+      apply_out_quotientCongr_eq e he hinv q)
+  · simp only [probHaar, hC, ↓reduceDIte, integrable_zero_measure]
+
+/-- **Transport of integrals on `T(F)/A(F)`** along a continuous group isomorphism `e : T ≃ₜ* T'`
+matching scalars: holds unconditionally (when `T(F)/A(F)` is non-compact, both `probHaar` measures
+are `0`). -/
+theorem integral_torusQuot_comp_mulEquiv {d d' : GGPData F}
+    {T : Subgroup ↥(GSpin d.QW)} {T' : Subgroup ↥(GSpin d'.QW)} (e : ↥T ≃ₜ* ↥T')
+    (he : (d.scalarsIn T).map e.toMulEquiv.toMonoidHom = d'.scalarsIn T')
+    {f : ↥(GSpin d'.QW) → ℂ}
+    (hinv : ∀ t a : ↥T', a ∈ d'.scalarsIn T' →
+      f ((t * a : ↥T') : ↥(GSpin d'.QW)) = f (t : ↥(GSpin d'.QW))) :
+    letI : MeasurableSpace (d.TorusQuot T) := borel _
+    letI : MeasurableSpace (d'.TorusQuot T') := borel _
+    haveI : BorelSpace (d.TorusQuot T) := ⟨rfl⟩
+    haveI : BorelSpace (d'.TorusQuot T') := ⟨rfl⟩
+    ∫ q : d.TorusQuot T, f ((e (Quotient.out q) : ↥T') : ↥(GSpin d'.QW))
+        ∂(probHaar (d.TorusQuot T)) =
+      ∫ q' : d'.TorusQuot T', f ((Quotient.out q' : ↥T') : ↥(GSpin d'.QW))
+        ∂(probHaar (d'.TorusQuot T')) := by
+  let _ : MeasurableSpace (d.TorusQuot T) := borel _
+  have _ : BorelSpace (d.TorusQuot T) := ⟨rfl⟩
+  let _ : MeasurableSpace (d'.TorusQuot T') := borel _
+  have _ : BorelSpace (d'.TorusQuot T') := ⟨rfl⟩
+  let E := e.quotientCongr (d.scalarsIn T) (d'.scalarsIn T') he
+  by_cases hC : CompactSpace (d.TorusQuot T)
+  · have : CompactSpace (d.TorusQuot T) := hC
+    have : CompactSpace (d'.TorusQuot T') := E.toHomeomorph.compactSpace
+    rw [← map_probHaar E]
+    exact ((E.toHomeomorph.measurableEmbedding.integral_map _).trans
+      (integral_congr_ae (Filter.Eventually.of_forall fun q =>
+        apply_out_quotientCongr_eq e he hinv q))).symm
+  · have hC' : ¬ CompactSpace (d'.TorusQuot T') := fun h => hC (E.symm.toHomeomorph.compactSpace)
+    simp only [probHaar, hC, hC', ↓reduceDIte, integral_zero_measure]
+
+end LocalFieldTransport
+
 variable {F : Type*} [NontriviallyNormedField F] [PAdicField F]
 
 /-- **Transport of `torusIntegral`** along a continuous group isomorphism `e : T ≃ T'` carrying the
@@ -101,25 +191,9 @@ theorem torusIntegral_eq_of_mulEquiv {d d' : GGPData F} (ψ : NontrivialAddChar 
   have _ : BorelSpace (d.TorusQuot T) := ⟨rfl⟩
   let _ : MeasurableSpace (d'.TorusQuot T') := borel _
   have _ : BorelSpace (d'.TorusQuot T') := ⟨rfl⟩
-  let E := e.quotientCongr _ _ he
-  have hval : ∀ q : d.TorusQuot T,
-      gammaIntegrand ψ d' θ' T' s ((Quotient.out (E q) : ↥T') : ↥(GSpin d'.QW)) =
-        c * gammaIntegrand ψ d θ T s ((Quotient.out q : ↥T) : ↥(GSpin d.QW)) := by
-    intro q
-    have hq : ((e (Quotient.out q) : ↥T') : d'.TorusQuot T') = E q := by
-      conv_rhs => rw [← QuotientGroup.out_eq' q]
-      rfl
-    obtain ⟨a, ha, hout⟩ : ∃ a ∈ d'.scalarsIn T', Quotient.out (E q) = e (Quotient.out q) * a := by
-      have h := QuotientGroup.leftRel_apply.mp (Quotient.exact (hq.trans (QuotientGroup.out_eq' _).symm))
-      exact ⟨_, h, by group⟩
-    rw [hout, hinv _ _ ha, hrel]
-  change (∫ q, gammaIntegrand ψ d' θ' T' s ((Quotient.out q : ↥T') : ↥(GSpin d'.QW))
-      ∂(probHaar (d'.TorusQuot T'))) =
-    c * ∫ q, gammaIntegrand ψ d θ T s ((Quotient.out q : ↥T) : ↥(GSpin d.QW))
-      ∂(probHaar (d.TorusQuot T))
-  rw [← map_probHaar E, ← integral_const_mul]
-  exact ((E.toHomeomorph.measurableEmbedding).integral_map _).trans
-    (integral_congr_ae (Filter.Eventually.of_forall hval))
+  unfold torusIntegral
+  rw [← integral_torusQuot_comp_mulEquiv e he hinv, ← integral_const_mul]
+  exact integral_congr_ae (Filter.Eventually.of_forall fun q => hrel (Quotient.out q))
 
 end GGPData
 

@@ -19,9 +19,11 @@ Ingredients of the torus-class count (`torusClass_count`, Thesis (6.7.2)–(6.7.
 * `finite_conj_torusOf`: only finitely many `t ∈ T_x(F)` are `GSpin(W)(F̄)`-conjugate to `x`.
 * `finite_weylQuot`, `weylCardOf_pos`: `W(T_x)` is finite, so `|W(T_x)| ≥ 1`.
 * `torusOf_conj`, `isSS_conj`: conjugation moves tori and preserves semisimplicity.
-* `card_quot_conjOn`: for `Y ⊆ Γ(G,H)` stable under conjugation, the number of rational classes of
-  `Y` is `Σ_c |{y ∈ Y : T_y = T_c}| / |W(T_c)|` over the torus classes `c`
-  (`card_classOn_mul_weylCard`: `N(T_c)` acts freely modulo `Z(T_c)`).
+* `sum_quot_conjOn`, `card_quot_conjOn`: for `Y ⊆ Γ(G,H)` stable under conjugation, the sum of a
+  conjugation-invariant function over the rational classes of `Y` is
+  `Σ_c |W(T_c)|⁻¹ ∑_{y ∈ fibOn Y c} f y`, and in particular the number of rational classes of `Y`
+  is `Σ_c |{y ∈ Y : T_y = T_c}| / |W(T_c)|` (`card_classOn_mul_weylCard`: `N(T_c)` acts freely
+  modulo `Z(T_c)`).
 * `stableSet`, `stableWeight`, `Meets`, `card_quot_stableSet`: for `x ∈ Γ(G,H)` and an inner twist `τ`
   with torus transport (`HasTorusTransport`, from Thesis Prop. 6.6.1(ii)),
   `n_τ(x) = w(x) · Σ_{c meets x} |W(T_c)|⁻¹`; `meets_refl_iff`: the classes meeting `x` form a stable
@@ -365,6 +367,74 @@ theorem fibToClass_surjective (c : GammaClass d) : Function.Surjective (fibToCla
   obtain ⟨y, hy, rfl⟩ := exists_fibOn_of_classOn hYΓ hYc q hq
   exact ⟨⟨y, hy⟩, rfl⟩
 
+/-- Each fibre of `fibToClass` has cardinality `|W(T_c)|` (`N(T_c)` acts freely modulo
+`Z(T_c)`). -/
+private theorem card_fiber_fibToClass (c : GammaClass d)
+    (q : {q : Quot (ConjOn Y) // classOn hYΓ q = c}) :
+    Nat.card {y : fibOn Y c // fibToClass hYΓ c y = q} = weylCard d c := by
+  classical
+  set T := (Quot.out c).val
+  obtain ⟨y₀, rfl⟩ := fibToClass_surjective hYΓ hYc c q
+  have hy₀Γ := hYΓ _ y₀.property.1
+  have hy₀T : d.torusOf y₀ = T := y₀.property.2
+  let N := Subgroup.normalizer (T : Set ↥(GSpin d.QW))
+  let ψ0 : N → {y // fibToClass hYΓ c y = fibToClass hYΓ c y₀} := fun n =>
+    have hT : d.torusOf (n * y₀ * (n : ↥(GSpin d.QW))⁻¹) = T := by
+      rw [torusOf_conj, hy₀T]; exact Subgroup.mem_normalizer_iff_map_conj_eq.1 n.property
+    ⟨⟨n * y₀ * (n : ↥(GSpin d.QW))⁻¹, hYc _ y₀.property.1 n (isGammaElt_of_torusOf_eq hy₀Γ
+      ((isSS_conj _ _).2 hy₀Γ.1) (hT.trans hy₀T.symm)), hT⟩,
+      Subtype.ext (Quot.sound ⟨(n : ↥(GSpin d.QW))⁻¹, by simp [mul_assoc]⟩)⟩
+  have hcomm : ∀ a b : N, ψ0 a = ψ0 b ↔
+      (a : ↥(GSpin d.QW))⁻¹ * b ∈ Subgroup.centralizer (T : Set ↥(GSpin d.QW)) := by
+    intro a b
+    constructor
+    · intro hab
+      have h : (a : ↥(GSpin d.QW)) * y₀ * (a : ↥(GSpin d.QW))⁻¹ =
+          (b : ↥(GSpin d.QW)) * y₀ * (b : ↥(GSpin d.QW))⁻¹ :=
+        congrArg (fun z => ((z.val : fibOn Y c) : ↥(GSpin d.QW))) hab
+      have hc : Commute ((a : ↥(GSpin d.QW))⁻¹ * b) (y₀ : ↥(GSpin d.QW)) := by
+        change _ * _ = _ * _
+        calc ((a : ↥(GSpin d.QW))⁻¹ * b) * y₀ =
+            (a : ↥(GSpin d.QW))⁻¹ * (b * y₀ * (b : ↥(GSpin d.QW))⁻¹) * b := by group
+          _ = y₀ * ((a : ↥(GSpin d.QW))⁻¹ * b) := by rw [← h]; group
+      rw [Subgroup.mem_centralizer_iff]
+      intro t ht
+      rw [← hy₀T] at ht
+      exact ((commute_torusOf_of_commute hy₀Γ hc ht).eq).symm
+    · intro hab
+      rw [Subgroup.mem_centralizer_iff] at hab
+      have hc := hab y₀ (hy₀T ▸ d.self_mem_torusOf y₀)
+      apply Subtype.ext; apply Subtype.ext
+      change (a : ↥(GSpin d.QW)) * y₀ * (a : ↥(GSpin d.QW))⁻¹ =
+        (b : ↥(GSpin d.QW)) * y₀ * (b : ↥(GSpin d.QW))⁻¹
+      calc (a : ↥(GSpin d.QW)) * y₀ * (a : ↥(GSpin d.QW))⁻¹ =
+          a * (y₀ * ((a : ↥(GSpin d.QW))⁻¹ * b)) * (b : ↥(GSpin d.QW))⁻¹ := by group
+        _ = a * (((a : ↥(GSpin d.QW))⁻¹ * b) * y₀) * (b : ↥(GSpin d.QW))⁻¹ := by rw [hc]
+        _ = _ := by group
+  let ψ : N ⧸ (Subgroup.centralizer (T : Set ↥(GSpin d.QW))).subgroupOf N →
+      {y // fibToClass hYΓ c y = fibToClass hYΓ c y₀} :=
+    Quotient.lift ψ0 fun a b hab => (hcomm a b).2
+      (by have := QuotientGroup.leftRel_apply.mp hab; rwa [Subgroup.mem_subgroupOf] at this)
+  have hψ : Function.Bijective ψ := by
+    refine ⟨fun a b hab => ?_, fun y => ?_⟩
+    · induction a using Quotient.inductionOn
+      induction b using Quotient.inductionOn
+      exact Quotient.sound (QuotientGroup.leftRel_apply.mpr (by
+        rw [Subgroup.mem_subgroupOf]; exact (hcomm _ _).1 hab))
+    · obtain ⟨⟨y, hyY, hyT⟩, hy⟩ := y
+      have hq := congrArg Subtype.val hy
+      obtain ⟨g, hg⟩ := conjOn_of_mk_eq Y hq.symm
+      have hgN : g ∈ N := Subgroup.mem_normalizer_iff_map_conj_eq.2 (by
+        rw [← hy₀T]
+        change (d.torusOf y₀).map (MulAut.conj g).toMonoidHom = d.torusOf y₀
+        rw [← torusOf_conj]
+        change d.torusOf (g * y₀ * g⁻¹) = d.torusOf y₀
+        rw [← hg, hy₀T]; exact hyT)
+      refine ⟨Quotient.mk _ ⟨g, hgN⟩, Subtype.ext (Subtype.ext ?_)⟩
+      exact hg.symm
+  rw [← Nat.card_congr (Equiv.ofBijective ψ hψ)]
+  rfl
+
 /-- **Orbit count over one torus class**: the rational classes of `Y` over `c`, times `|W(T_c)|`,
 number the elements of `Y` with torus `T_c` (`N(T_c)` acts on them by conjugation, freely modulo
 `Z(T_c)`: `commute_torusOf_of_commute`). -/
@@ -372,98 +442,97 @@ theorem card_classOn_mul_weylCard (c : GammaClass d) (hfin : (fibOn Y c).Finite)
     Nat.card {q : Quot (ConjOn Y) // classOn hYΓ q = c} * weylCard d c =
       Nat.card (fibOn Y c) := by
   classical
-  set T := (Quot.out c).1 with hT
   have : Finite (fibOn Y c) := hfin.to_subtype
   have : Finite {q : Quot (ConjOn Y) // classOn hYΓ q = c} :=
     Finite.of_surjective _ (fibToClass_surjective hYΓ hYc c)
   let _ : Fintype {q : Quot (ConjOn Y) // classOn hYΓ q = c} := Fintype.ofFinite _
-  -- each fibre of `fibToClass` is `N(T)/Z(T)`
-  have hfib : ∀ q, Nat.card {y // fibToClass hYΓ c y = q} = weylCard d c := by
-    intro q
-    obtain ⟨y₀, rfl⟩ := fibToClass_surjective hYΓ hYc c q
-    have hy₀Γ := hYΓ _ y₀.2.1
-    have hy₀T : d.torusOf y₀ = T := y₀.2.2
-    let N := Subgroup.normalizer (T : Set ↥(GSpin d.QW))
-    let ψ0 : N → {y // fibToClass hYΓ c y = fibToClass hYΓ c y₀} := fun n =>
-      have hT : d.torusOf (n * y₀ * (n : ↥(GSpin d.QW))⁻¹) = T := by
-        rw [torusOf_conj, hy₀T]; exact Subgroup.mem_normalizer_iff_map_conj_eq.1 n.2
-      ⟨⟨n * y₀ * (n : ↥(GSpin d.QW))⁻¹, hYc _ y₀.2.1 n (isGammaElt_of_torusOf_eq hy₀Γ
-        ((isSS_conj _ _).2 hy₀Γ.1) (hT.trans hy₀T.symm)), hT⟩,
-        Subtype.ext (Quot.sound ⟨(n : ↥(GSpin d.QW))⁻¹, by simp [mul_assoc]⟩)⟩
-    have hcomm : ∀ a b : N, ψ0 a = ψ0 b ↔
-        (a : ↥(GSpin d.QW))⁻¹ * b ∈ Subgroup.centralizer (T : Set ↥(GSpin d.QW)) := by
-      intro a b
-      constructor
-      · intro hab
-        have h : (a : ↥(GSpin d.QW)) * y₀ * (a : ↥(GSpin d.QW))⁻¹ =
-            (b : ↥(GSpin d.QW)) * y₀ * (b : ↥(GSpin d.QW))⁻¹ :=
-          congrArg (fun z => ((z.1 : fibOn Y c) : ↥(GSpin d.QW))) hab
-        have hc : Commute ((a : ↥(GSpin d.QW))⁻¹ * b) (y₀ : ↥(GSpin d.QW)) := by
-          change _ * _ = _ * _
-          calc ((a : ↥(GSpin d.QW))⁻¹ * b) * y₀ =
-              (a : ↥(GSpin d.QW))⁻¹ * (b * y₀ * (b : ↥(GSpin d.QW))⁻¹) * b := by group
-            _ = y₀ * ((a : ↥(GSpin d.QW))⁻¹ * b) := by rw [← h]; group
-        rw [Subgroup.mem_centralizer_iff]
-        intro t ht
-        rw [← hy₀T] at ht
-        exact ((commute_torusOf_of_commute hy₀Γ hc ht).eq).symm
-      · intro hab
-        rw [Subgroup.mem_centralizer_iff] at hab
-        have hc := hab y₀ (hy₀T ▸ d.self_mem_torusOf y₀)
-        apply Subtype.ext; apply Subtype.ext
-        change (a : ↥(GSpin d.QW)) * y₀ * (a : ↥(GSpin d.QW))⁻¹ =
-          (b : ↥(GSpin d.QW)) * y₀ * (b : ↥(GSpin d.QW))⁻¹
-        calc (a : ↥(GSpin d.QW)) * y₀ * (a : ↥(GSpin d.QW))⁻¹ =
-            a * (y₀ * ((a : ↥(GSpin d.QW))⁻¹ * b)) * (b : ↥(GSpin d.QW))⁻¹ := by group
-          _ = a * (((a : ↥(GSpin d.QW))⁻¹ * b) * y₀) * (b : ↥(GSpin d.QW))⁻¹ := by rw [hc]
-          _ = _ := by group
-    let ψ : N ⧸ (Subgroup.centralizer (T : Set ↥(GSpin d.QW))).subgroupOf N →
-        {y // fibToClass hYΓ c y = fibToClass hYΓ c y₀} :=
-      Quotient.lift ψ0 fun a b hab => (hcomm a b).2
-        (by have := QuotientGroup.leftRel_apply.mp hab; rwa [Subgroup.mem_subgroupOf] at this)
-    have hψ : Function.Bijective ψ := by
-      refine ⟨fun a b hab => ?_, fun y => ?_⟩
-      · induction a using Quotient.inductionOn
-        induction b using Quotient.inductionOn
-        exact Quotient.sound (QuotientGroup.leftRel_apply.mpr (by
-          rw [Subgroup.mem_subgroupOf]; exact (hcomm _ _).1 hab))
-      · obtain ⟨⟨y, hyY, hyT⟩, hy⟩ := y
-        have hq := congrArg Subtype.val hy
-        obtain ⟨g, hg⟩ := conjOn_of_mk_eq Y hq.symm
-        have hgN : g ∈ N := Subgroup.mem_normalizer_iff_map_conj_eq.2 (by
-          rw [← hy₀T]
-          change (d.torusOf y₀).map (MulAut.conj g).toMonoidHom = d.torusOf y₀
-          rw [← torusOf_conj]
-          change d.torusOf (g * y₀ * g⁻¹) = d.torusOf y₀
-          rw [← hg, hy₀T]; exact hyT)
-        refine ⟨Quotient.mk _ ⟨g, hgN⟩, Subtype.ext (Subtype.ext ?_)⟩
-        exact hg.symm
-    rw [← Nat.card_congr (Equiv.ofBijective ψ hψ)]
-    rfl
   rw [← Nat.card_congr (Equiv.sigmaFiberEquiv (fibToClass hYΓ (Y := Y) c)), Nat.card_sigma]
-  simp only [hfib, Finset.sum_const, Finset.card_univ, smul_eq_mul, Nat.card_eq_fintype_card]
+  simp only [card_fiber_fibToClass hYΓ hYc c, Finset.sum_const, Finset.card_univ, smul_eq_mul,
+    Nat.card_eq_fintype_card]
+
+/-- `Quot (ConjOn Y)` is finite whenever each fibre `fibOn Y c` is finite. -/
+theorem finite_quot_conjOn (hfin : ∀ c, (fibOn Y c).Finite) : Finite (Quot (ConjOn Y)) := by
+  have := finite_gammaClass d
+  have hfinq : ∀ c, Finite {q : Quot (ConjOn Y) // classOn hYΓ q = c} := fun c =>
+    have : Finite (fibOn Y c) := (hfin c).to_subtype
+    Finite.of_surjective _ (fibToClass_surjective hYΓ hYc c)
+  exact Finite.of_equiv _ (Equiv.sigmaFiberEquiv (classOn hYΓ (Y := Y)))
+
+/-- **Weighted orbit count**: for `Y ⊆ Γ(G,H)` stable under rational conjugation with each
+`fibOn Y c` finite, and a conjugation-invariant function `f`,
+`∑ᶠ q : Quot (ConjOn Y), f (Quot.out q) = ∑' c, |W(T_c)|⁻¹ * ∑ᶠ y ∈ fibOn Y c, f y`.
+Unified in content (finite groups and conjugacy); `[PAdicField F]` is inherited from
+`finite_gammaClass`, `weylCardOf_pos`, and `commute_torusOf_of_commute`. -/
+theorem sum_quot_conjOn {𝕜 : Type*} [DivisionSemiring 𝕜] [CharZero 𝕜] [TopologicalSpace 𝕜]
+    (hfin : ∀ c, (fibOn Y c).Finite) (f : ↥(GSpin d.QW) → 𝕜)
+    (hf : ∀ y ∈ Y, ∀ g : ↥(GSpin d.QW), f (g * y * g⁻¹) = f y) :
+    ∑ᶠ q : Quot (ConjOn Y), f (Quot.out q).val =
+      ∑' c : GammaClass d, ((weylCard d c : 𝕜))⁻¹ * ∑ᶠ y ∈ fibOn Y c, f y := by
+  classical
+  have := finite_gammaClass d
+  let _ : Fintype (GammaClass d) := Fintype.ofFinite _
+  have := finite_quot_conjOn hYΓ hYc hfin
+  let _ : Fintype (Quot (ConjOn Y)) := Fintype.ofFinite _
+  rw [finsum_eq_sum_of_fintype, tsum_fintype,
+    ← Finset.sum_fiberwise Finset.univ (classOn hYΓ (Y := Y)) fun q => f (Quot.out q).val]
+  refine Finset.sum_congr rfl fun c _ => ?_
+  have : Finite (fibOn Y c) := (hfin c).to_subtype
+  let _ : Fintype (fibOn Y c) := Fintype.ofFinite _
+  have : Finite {q : Quot (ConjOn Y) // classOn hYΓ q = c} :=
+    Finite.of_surjective _ (fibToClass_surjective hYΓ hYc c)
+  let _ : Fintype {q : Quot (ConjOn Y) // classOn hYΓ q = c} := Fintype.ofFinite _
+  -- Step 1: evaluate `∑ᶠ y ∈ fibOn Y c, f y` by grouping along `fibToClass`.
+  have hsum_fib : ∑ᶠ y ∈ fibOn Y c, f y =
+      (weylCard d c : 𝕜) * ∑ q ∈ Finset.univ.filter (fun q => classOn hYΓ q = c),
+        f (Quot.out q).val := by
+    rw [finsum_mem_eq_finite_toFinset_sum _ (hfin c)]
+    have hsub : ∑ y ∈ (hfin c).toFinset, f y = ∑ y : fibOn Y c, f y.val := by
+      rw [← Finset.sum_subtype (hfin c).toFinset (by simp)]
+    rw [hsub, ← Finset.sum_fiberwise Finset.univ (fibToClass hYΓ (Y := Y) c) fun y => f y.val]
+    have hterm : ∀ q : {q : Quot (ConjOn Y) // classOn hYΓ q = c},
+        ∑ y ∈ Finset.univ.filter (fun y => fibToClass hYΓ c y = q), f y.val =
+          (weylCard d c : 𝕜) * f (Quot.out q.val).val := fun q => by
+      have hconst : ∀ y ∈ Finset.univ.filter (fun y => fibToClass hYΓ c y = q),
+          f y.val = f (Quot.out q.val).val := fun y hy => by
+        have hyq : Quot.mk (ConjOn Y) ⟨y.val, y.property.1⟩ = q.val :=
+          congrArg Subtype.val (Finset.mem_filter.mp hy).2
+        obtain ⟨g, hg⟩ := conjOn_of_mk_eq Y ((Quot.out_eq q.val).trans hyq.symm)
+        exact hg ▸ hf (Quot.out q.val).val (Quot.out q.val).property g
+      rw [Finset.sum_congr rfl hconst, Finset.sum_const, nsmul_eq_mul]
+      congr 1
+      have hcard : (Finset.univ.filter (fun y => fibToClass hYΓ c y = q)).card =
+          Nat.card {y : fibOn Y c // fibToClass hYΓ c y = q} := by
+        rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
+      rw [hcard, card_fiber_fibToClass hYΓ hYc c q]
+    rw [Finset.sum_congr rfl fun q _ => hterm q, ← Finset.mul_sum]
+    congr 1
+    exact (Finset.sum_subtype (p := fun q => classOn hYΓ q = c)
+      (Finset.univ.filter fun q => classOn hYΓ q = c)
+      (by simp) fun q => f (Quot.out q).val).symm
+  -- Step 2: cancel `|W(T_c)| ≠ 0`.
+  have hW : (weylCard d c : 𝕜) ≠ 0 := by
+    obtain ⟨x, hx, hxT⟩ := (Quot.out c).property
+    have := weylCardOf_pos hx
+    rw [hxT] at this
+    exact_mod_cast this.ne'
+  rw [hsum_fib, ← mul_assoc, inv_mul_cancel₀ hW, one_mul]
 
 /-- **The orbit count**: for `Y ⊆ Γ(G,H)` stable under rational conjugation with each `fibOn Y c`
-finite, the number of rational classes of `Y` is `Σ_c |fibOn Y c| / |W(T_c)|`. -/
+finite, the number of rational classes of `Y` is `Σ_c |fibOn Y c| / |W(T_c)|` (the case `f = 1` of
+`sum_quot_conjOn`). -/
 theorem card_quot_conjOn (hfin : ∀ c, (fibOn Y c).Finite) :
     (Nat.card (Quot (ConjOn Y)) : ℚ) =
       ∑' c : GammaClass d, (Nat.card (fibOn Y c) : ℚ) / weylCard d c := by
   classical
-  have := finite_gammaClass d
-  let _ : Fintype (GammaClass d) := Fintype.ofFinite _
-  have hfinq : ∀ c, Finite {q : Quot (ConjOn Y) // classOn hYΓ q = c} := fun c =>
-    have : Finite (fibOn Y c) := (hfin c).to_subtype
-    Finite.of_surjective _ (fibToClass_surjective hYΓ hYc c)
-  rw [tsum_fintype, ← Nat.card_congr (Equiv.sigmaFiberEquiv (classOn hYΓ (Y := Y))),
-    Nat.card_sigma, Nat.cast_sum]
-  refine Finset.sum_congr rfl fun c _ => ?_
-  have hW : (weylCard d c : ℚ) ≠ 0 := by
-    obtain ⟨x, hx, hxT⟩ := (Quot.out c).2
-    have := weylCardOf_pos hx
-    rw [hxT] at this
-    exact_mod_cast this.ne'
-  rw [eq_div_iff hW, ← card_classOn_mul_weylCard hYΓ hYc c (hfin c)]
-  push_cast; ring
+  have := finite_quot_conjOn hYΓ hYc hfin
+  let _ : Fintype (Quot (ConjOn Y)) := Fintype.ofFinite _
+  have h := sum_quot_conjOn hYΓ hYc hfin (fun _ => (1 : ℚ)) (fun _ _ _ => rfl)
+  rw [finsum_eq_sum_of_fintype, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one,
+    ← Nat.card_eq_fintype_card] at h
+  rw [h]
+  refine tsum_congr fun c => ?_
+  rw [finsum_mem_eq_finite_toFinset_sum _ (hfin c), Finset.sum_const, nsmul_eq_mul, mul_one,
+    ← Set.ncard_eq_toFinset_card _ (hfin c), Nat.card_coe_set_eq, ← div_eq_inv_mul]
 
 end Count
 
