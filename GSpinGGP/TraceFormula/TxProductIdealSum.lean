@@ -246,7 +246,7 @@ theorem centProd_conj_fixAmb (a' : ↥(d').G) (s₁ s₂ : ↥(d.torusOf x)) (Y'
 omit [IsUltrametricDist F] in
 /-- Conjugation by `centProd (a', s₁, s₂)` acts on `(S₁, j S₂)` as
 `(s₁ S₁ s₁⁻¹, j (s₂ S₂ s₂⁻¹))`. -/
-private theorem centProd_conj_txPair (a' : ↥(d').G) (s₁ s₂ : ↥(d.torusOf x))
+theorem centProd_conj_txPair (a' : ↥(d').G) (s₁ s₂ : ↥(d.torusOf x))
     {S₁ S₂ : CliffordAlgebra d.QW} (hS₁ : S₁ ∈ d.lieTx x) (hS₂ : S₂ ∈ d.lieTx x) :
     (((d.centProd hx (a', (s₁, s₂)) : ↥d.G) : d.ambientˣ) : d.ambient) * (S₁, j S₂) *
       ((((d.centProd hx (a', (s₁, s₂)) : ↥d.G) : d.ambientˣ)⁻¹ : d.ambientˣ) : d.ambient) =

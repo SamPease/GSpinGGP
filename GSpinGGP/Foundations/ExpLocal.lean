@@ -22,7 +22,12 @@ import GSpinGGP.Foundations.LocalGroups
 * `stabSubalgebra`, `expA_ad_eq`: `e^{ad Y} = Ad(e^Y)` near `0` in `End(A)`;
 * `exists_nhds_expA_conj_mem`: `e^X r e^{-X}` stays in any `ad X`-stable subspace for `X` near `0`;
 * `exists_logA`: a local logarithm `log`, continuous at `1`, with `e^{log u} = u` near `1`
-  (no logarithm series: the local inverse of `exp` on `End(F^d)` restricted to `A`).
+  (no logarithm series: the local inverse of `exp` on `End(F^d)` restricted to `A`);
+* `eventually_eq_zero_of_expA_eq_one`: `e^Z = 1` forces `Z = 0` for `Z` near `0`;
+* `expA_eq_exp_of_isNilpotent`, `map_expA_of_isNilpotent`, `isNilpotent_expA_sub_one`: on nilpotent
+  elements `expA` is the finite exponential, commutes with algebra maps and has unipotent values;
+* `continuousAt_expA_units_conj`, `continuousOn_expA_of_conj_mem`: `exp` is continuous at the
+  conjugates of the points of an open set on which it is continuous.
 -/
 
 noncomputable section
@@ -476,5 +481,80 @@ theorem eventually_isAdjointPair_neg_of_isOrthogonal_expA
   exact hmem (j Y) hYV _ hP
 
 end SkewExp
+
+/-- **`e^Z = 1` only for `Z = 0`**, for `Z` near `0`: `exp` is injective near `0` on `End(F^d)`
+(`exists_localInverse_exp`).  The same statement holds over `ℝ` and `ℂ`; the binder is that of
+`expA_aux`. -/
+theorem eventually_eq_zero_of_expA_eq_one :
+    ∀ᶠ Z in 𝓝 (0 : A), expA F Z = 1 → Z = 0 := by
+  obtain ⟨s, t, hs, h0, -, -, -, hinj, -⟩ := exists_localInverse_exp (𝕂 := F)
+    (E := (Fin (Module.finrank F A) → F) →L[F] (Fin (Module.finrank F A) → F))
+    (expSeries_radius_pos_of_pAdic F _)
+  obtain ⟨U, hU, -, h⟩ := expA_aux F (A := A)
+  have hp : lmulPi F ⁻¹' s ∈ 𝓝 (0 : A) := (continuous_lmulPi F).continuousAt.preimage_mem_nhds
+    (by rw [show lmulPi F (0 : A) = 0 from map_zero (lmulPiₗ F)]; exact hs.mem_nhds h0)
+  filter_upwards [hp, hU] with Z hZ hZU h1
+  have e := (h Z hZU).2.2
+  rw [h1, lmulPi_one] at e
+  have h2 : lmulPi F Z = 0 := hinj hZ h0 (by rw [← e, NormedSpace.exp_zero])
+  have := congrArg (lmulPiInv F) h2
+  rwa [lmulPiInv_lmulPi, map_zero] at this
+
+section Nilpotent
+
+variable {F}
+
+/-- On nilpotent elements of a finite-dimensional algebra, `expA` is the finite exponential. -/
+theorem expA_eq_exp_of_isNilpotent [Algebra ℚ A] {X : A} (hX : IsNilpotent X) :
+    expA F X = IsNilpotent.exp X := by
+  let _ := isTopologicalRing_of_moduleTopology F A
+  exact IsNilpotent.normedSpace_exp_eq_exp hX
+
+/-- Algebra maps commute with `expA` on nilpotent elements (no smallness needed).  The same
+statement holds over `ℝ` and `ℂ`. -/
+theorem map_expA_of_isNilpotent {B : Type*} [Ring B] [Algebra F B] [Module.Finite F B]
+    [TopologicalSpace B] [IsModuleTopology F B] (φ : A →ₐ[F] B) {N : A} (hN : IsNilpotent N) :
+    φ (expA F N) = expA F (φ N) := by
+  let _ : Algebra ℚ A := Algebra.compHom A (algebraMap ℚ F)
+  let _ : Algebra ℚ B := Algebra.compHom B (algebraMap ℚ F)
+  rw [expA_eq_exp_of_isNilpotent hN, expA_eq_exp_of_isNilpotent (hN.map φ)]
+  exact hN.map_exp φ.toRingHom
+
+/-- `e^N` is unipotent for nilpotent `N`.  The same statement holds over `ℝ` and `ℂ`. -/
+theorem isNilpotent_expA_sub_one {N : A} (hN : IsNilpotent N) : IsNilpotent (expA F N - 1) := by
+  let _ : Algebra ℚ A := Algebra.compHom A (algebraMap ℚ F)
+  rw [expA_eq_exp_of_isNilpotent hN]
+  exact IsNilpotent.isNilpotent_exp_sub_one hN
+
+end Nilpotent
+
+/-- **Continuity of `exp` at conjugates**: if `exp` is continuous on the open set `U` and
+`Z ∈ U`, then `exp` is continuous at every conjugate `u Z u⁻¹` (`expA_units_conj`).  Over `ℝ` and
+`ℂ`, `exp` is continuous everywhere. -/
+theorem continuousAt_expA_units_conj {U : Set A} (hUo : IsOpen U) (hUc : ContinuousOn (expA F) U)
+    (u : Aˣ) {Z : A} (hZ : Z ∈ U) :
+    ContinuousAt (expA F) ((u : A) * Z * ((u⁻¹ : Aˣ) : A)) := by
+  have := isTopologicalRing_of_moduleTopology F A
+  have hφZ : ((u⁻¹ : Aˣ) : A) * ((u : A) * Z * ((u⁻¹ : Aˣ) : A)) * (u : A) = Z := by
+    simp [mul_assoc]
+  have heq : expA F = fun W : A =>
+      (u : A) * expA F (((u⁻¹ : Aˣ) : A) * W * (u : A)) * ((u⁻¹ : Aˣ) : A) := by
+    funext W
+    rw [← expA_units_conj]
+    simp [mul_assoc]
+  rw [heq]
+  have hφ : Continuous fun W : A => ((u⁻¹ : Aˣ) : A) * W * (u : A) := by fun_prop
+  exact (continuousAt_const.mul (ContinuousAt.comp (g := expA F)
+    (f := fun W : A => ((u⁻¹ : Aˣ) : A) * W * (u : A))
+    (hUc.continuousAt (hUo.mem_nhds (hφZ.symm ▸ hZ))) hφ.continuousAt)).mul continuousAt_const
+
+/-- `exp` is continuous on a set `ω` of conjugates of elements of an open set on which it is
+continuous (`continuousAt_expA_units_conj`). -/
+theorem continuousOn_expA_of_conj_mem {U ω : Set A} (hUo : IsOpen U)
+    (hUc : ContinuousOn (expA F) U)
+    (hconj : ∀ Y ∈ ω, ∃ (u : Aˣ) (Z : A), Z ∈ U ∧ Y = (u : A) * Z * ((u⁻¹ : Aˣ) : A)) :
+    ContinuousOn (expA F) ω := fun Y hY =>
+  let ⟨u, _, hZ, hYZ⟩ := hconj Y hY
+  hYZ ▸ (continuousAt_expA_units_conj F hUo hUc u hZ).continuousWithinAt
 
 end GSpinGGP

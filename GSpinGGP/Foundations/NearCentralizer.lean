@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.RankSemicontinuity
 import GSpinGGP.Foundations.Determinant
+import GSpinGGP.Foundations.JordanAlgebra
 import GSpinGGP.Foundations.LocalGroups
 
 /-!
@@ -26,6 +27,11 @@ Proof (a Sylvester operator): `ad s = L_s − R_s` is semisimple, so `A = ker (a
 `(s, s)` by upper semicontinuity of the kernel dimension (`eventually_finrank_ker_le`).  If `y`
 and `z` commute with `s`, `T_{y,z}` commutes with `ad s`, so it preserves both summands; then
 `T_{y,z} g = 0` forces the `R`-component of `g` to vanish.
+
+**Unipotent factors.** `commute_of_commute_of_mul_unipotent`: if `p u` lies in `Z(s)` with `p`, `u`
+commuting units of `Z(s)`, `u` unipotent, and `Z(p u) ⊆ Z(s)`, then `Z(p) ⊆ Z(s)`.  It follows from
+two statements on commuting endomorphisms `P`, `U` with `U` unipotent:
+`ker_sub_one_eq_bot_of_mul_unipotent` and `ker_sub_one_le_ker_of_mul_unipotent`.
 -/
 
 open Filter Topology Module
@@ -235,5 +241,119 @@ theorem exists_isOpen_centralizer_le {s : A}
       exact (Submodule.mem_bot 𝕜).mp hmem
     rw [hy g₁ hg₁ (sub_eq_zero.mp h1), add_zero]
     exact (sub_eq_zero.mp hg₀').symm
+
+/-! ## Unipotent factors -/
+
+section Unipotent
+
+/-- **A commuting unipotent factor does not change `ker (P - 1) = 0`**: if `P` and `U` commute,
+`U - 1` is nilpotent and `ker (P U - 1) = 0`, then `ker (P - 1) = 0`.  If `P v = v` and
+`(U - 1)ⁿ v = 0`, then `v = 0` by induction on `n`: `(U - 1) v` is fixed by `P` and killed by
+`(U - 1)ⁿ⁻¹`, so it is `0`, and `P U v = v`.  Any module over any ring. -/
+theorem ker_sub_one_eq_bot_of_mul_unipotent {R V : Type*} [Ring R] [AddCommGroup V] [Module R V]
+    {P U : Module.End R V} (hcomm : Commute P U)
+    (hU : IsNilpotent (U - 1)) (hPU : LinearMap.ker (P * U - 1) = ⊥) :
+    LinearMap.ker (P - 1) = ⊥ := by
+  obtain ⟨n, hn⟩ := hU
+  have key : ∀ (n : ℕ) (v : V), P v = v → ((U - 1) ^ n) v = 0 → v = 0 := by
+    intro n
+    induction n with
+    | zero => exact fun v _ hv => hv
+    | succ k ih =>
+      intro v hPv hv
+      have hw : P ((U - 1) v) = (U - 1) v :=
+        (LinearMap.congr_fun (hcomm.sub_right (Commute.one_right P)).eq v).trans
+          (congrArg (⇑(U - 1)) hPv)
+      have hUv : U v = v := sub_eq_zero.1 (ih _ hw (by rw [pow_succ] at hv; exact hv))
+      refine (Submodule.mem_bot R).1 (hPU ▸ LinearMap.mem_ker.2 (sub_eq_zero.2 ?_))
+      exact (congrArg (⇑P) hUv).trans hPv
+  exact (Submodule.eq_bot_iff _).2 fun v hv =>
+    key n v (sub_eq_zero.1 (LinearMap.mem_ker.1 hv)) (by rw [hn]; rfl)
+
+/-- For commuting endomorphisms `P`, `U`, `D` with `U` unipotent and `ker D ∩ range D = 0` (for
+example `D` semisimple): if the fixed vectors of `P U` lie in `ker D`, so do those of `P`
+(`ker_sub_one_eq_bot_of_mul_unipotent` on `range D`).  Any module over any ring. -/
+theorem ker_sub_one_le_ker_of_mul_unipotent {R V : Type*} [Ring R] [AddCommGroup V] [Module R V]
+    {P U D : Module.End R V} (hPU : Commute P U) (hPD : Commute P D)
+    (hUD : Commute U D) (hU : IsNilpotent (U - 1))
+    (hD : Disjoint (LinearMap.ker D) (LinearMap.range D))
+    (h : LinearMap.ker (P * U - 1) ≤ LinearMap.ker D) :
+    LinearMap.ker (P - 1) ≤ LinearMap.ker D := by
+  have hst : ∀ {T : Module.End R V}, Commute T D → ∀ v ∈ LinearMap.range D,
+      T v ∈ LinearMap.range D := by
+    rintro T hT _ ⟨w, rfl⟩
+    exact ⟨T w, (LinearMap.congr_fun hT.eq w).symm⟩
+  have hbot := ker_sub_one_eq_bot_of_mul_unipotent (P := P.restrict (hst hPD))
+    (U := U.restrict (hst hUD))
+    (LinearMap.ext fun v => Subtype.ext (LinearMap.congr_fun hPU.eq v)) (by
+      obtain ⟨n, hn⟩ := hU
+      refine ⟨n, ?_⟩
+      have hst1 := hst (hUD.sub_left (Commute.one_left D))
+      rw [show U.restrict (hst hUD) - 1 = (U - 1).restrict hst1 from rfl,
+        Module.End.pow_restrict n]
+      exact LinearMap.ext fun v => Subtype.ext (LinearMap.congr_fun hn v))
+    (by
+      refine (Submodule.eq_bot_iff _).2 fun v hv => Subtype.ext ?_
+      exact Submodule.disjoint_def.1 hD v
+        (h (LinearMap.mem_ker.2 (congrArg Subtype.val (LinearMap.mem_ker.1 hv)))) v.2)
+  intro v hv
+  have hv' : P v = v := sub_eq_zero.1 (LinearMap.mem_ker.1 hv)
+  have hmem : (⟨D v, v, rfl⟩ : LinearMap.range D) ∈ LinearMap.ker (P.restrict (hst hPD) - 1) := by
+    refine LinearMap.mem_ker.2 (Subtype.ext (sub_eq_zero.2 ?_))
+    exact (LinearMap.congr_fun hPD.eq v).trans (congrArg D hv')
+  rw [hbot] at hmem
+  exact LinearMap.mem_ker.2 (congrArg Subtype.val ((Submodule.mem_bot R).1 hmem))
+
+/-- **The centralizer of the semisimple part.** Let `s` be semisimple in a finite-dimensional
+algebra, and `p`, `u` commuting units which commute with `s`, `u` unipotent.  If `Z(p u) ⊆ Z(s)`,
+then `Z(p) ⊆ Z(s)` (`ker_sub_one_le_ker_of_mul_unipotent` for `Ad p`, `Ad u` and `ad s`).  Over any
+perfect field. -/
+theorem commute_of_commute_of_mul_unipotent {F A : Type*} [Field F] [PerfectField F] [Ring A]
+    [Algebra F A] [FiniteDimensional F A] {s : A}
+    (hs : Module.End.IsSemisimple (LinearMap.mulLeft F s)) {p u : Aˣ}
+    (hpu : Commute (p : A) u) (hps : Commute (p : A) s) (hus : Commute (u : A) s)
+    (hu : IsNilpotent ((u : A) - 1))
+    (h : ∀ Z : A, Commute Z ((p : A) * u) → Commute Z s) {Z : A} (hZ : Commute Z p) :
+    Commute Z s := by
+  let c : Aˣ → Module.End F A := fun g => LinearMap.mulLeft F (g : A) *
+    LinearMap.mulRight F ((g⁻¹ : Aˣ) : A)
+  have hc : ∀ (g : Aˣ) (W : A), c g W = (g : A) * W * ((g⁻¹ : Aˣ) : A) := fun g W => by
+    simp [c, mul_assoc]
+  have hcfix : ∀ (g : Aˣ) (W : A), W ∈ LinearMap.ker (c g - 1) ↔ Commute W g := fun g W => by
+    rw [LinearMap.mem_ker, LinearMap.sub_apply, hc, sub_eq_zero, one_apply_eq_self,
+      Units.mul_inv_eq_iff_eq_mul]
+    exact eq_comm
+  let D : Module.End F A := LinearMap.mulLeft F s - LinearMap.mulRight F s
+  have hDker : ∀ W, W ∈ LinearMap.ker D ↔ Commute W s := fun W => by
+    rw [LinearMap.mem_ker, LinearMap.sub_apply, sub_eq_zero]
+    exact eq_comm
+  have hcD : ∀ {g : Aˣ}, Commute (g : A) s → Commute (c g) D := fun {g} hg => by
+    have hgi : ((g⁻¹ : Aˣ) : A) * s = s * ((g⁻¹ : Aˣ) : A) := hg.units_inv_left.eq
+    refine LinearMap.ext fun W => ?_
+    change c g (s * W - W * s) = s * c g W - c g W * s
+    rw [hc, hc, mul_sub, sub_mul]
+    congr 1
+    · rw [← mul_assoc, hg.eq]; simp only [mul_assoc]
+    · simp only [mul_assoc, hgi]
+  have hmul : c p * c u = c (p * u) := LinearMap.ext fun W => by
+    rw [mul_apply_eq_comp, hc, hc, hc]; simp [mul_assoc]
+  have hmul' : c u * c p = c (u * p) := LinearMap.ext fun W => by
+    rw [mul_apply_eq_comp, hc, hc, hc]; simp [mul_assoc]
+  have hDss : D.IsSemisimple :=
+    Module.End.IsSemisimple.sub_of_commute (LinearMap.commute_mulLeft_right s s) hs
+      (isSemisimple_mulRight_of_mulLeft hs)
+  have huc : IsNilpotent (c u - 1) := by
+    have h1 := (isNilpotent_conj_sub_conj (F := F) (x := u) (s := 1)
+      (by rw [Units.val_one]; exact Subalgebra.one_mem _) (by rwa [Units.val_one])).1
+    rwa [inv_one, Units.val_one, LinearMap.mulLeft_one, LinearMap.mulRight_one,
+      ← Module.End.one_eq_id, mul_one] at h1
+  refine (hDker Z).1 (ker_sub_one_le_ker_of_mul_unipotent (P := c p) (U := c u) ?_ (hcD hps)
+    (hcD hus) huc (isCompl_ker_range_of_isSemisimple hDss).disjoint (fun W hW => ?_)
+    ((hcfix p Z).2 hZ))
+  · exact hmul.trans ((congrArg c (Units.ext hpu.eq)).trans hmul'.symm)
+  · rw [hmul, hcfix, Units.val_mul] at hW
+    exact (hDker W).2 (h W hW)
+
+end Unipotent
 
 end GSpinGGP
