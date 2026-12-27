@@ -36,7 +36,7 @@ vectors of `i_P^G(σ)` in `ParIndData.smoothIndEquivParInd`). They are the axiom
 
 namespace GSpinGGP
 
-variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
+variable {F : Type} [NontriviallyNormedField F] [LocalField F] [IsUltrametricDist F]
 
 /-- **`σ` is admissible for a tempered induction datum** (`σ^K` finite-dimensional for every
 compact open `K`): `σ` is irreducible, so `σ^∞` is admissible by Cartier's Corollary 2.3 for the
