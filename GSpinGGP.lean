@@ -528,6 +528,7 @@ import GSpinGGP.Sanity.InvariantSetsAudit
 import GSpinGGP.Sanity.WeakCartanFrame
 import GSpinGGP.Sanity.RelativeXi
 import GSpinGGP.Sanity.AxiomRedTeam
+import GSpinGGP.Sanity.InducedContSpace
 import GSpinGGP.Sanity.LeviAudit
 import GSpinGGP.Sanity.RealEmbeddingAudit
 import GSpinGGP.Sanity.RealLieGroupAudit
