@@ -3,6 +3,9 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Sanity.Witnesses
+import GSpinGGP.TraceFormula.CentralCharKer
+import GSpinGGP.TraceFormula.ZeroOrbitAux
+import GSpinGGP.Foundations.RepresentationTwist
 
 /-!
 # Shared computations for the axiom checks
@@ -60,11 +63,29 @@ theorem traceOf_trivialRep {f : G → ℂ} (hf : f ∈ testFunctions G) :
   have : Module.finrank ℂ (trivialRep G).H = 1 := Module.finrank_self ℂ
   simp [this]
 
+/-- The one-dimensional unitary representation on `ℂ` given by a continuous unitary character `χ`
+(the twist of `trivialRep G` by `χ`). -/
+def charRep (χ : G →ₜ* Circle) : UnitaryRep G := (trivialRep G).twist χ
+
+omit [IsTopologicalGroup G] [LocallyCompactSpace G] [T2Space G] [TotallyDisconnectedSpace G]
+  [MeasurableSpace G] [BorelSpace G] in
+theorem charRep_ρ_apply (χ : G →ₜ* Circle) (g : G) (v : (charRep χ).H) :
+    (charRep χ).ρ g v = (χ g : ℂ) • v := rfl
+
+omit [IsTopologicalGroup G] [LocallyCompactSpace G] [T2Space G] [TotallyDisconnectedSpace G]
+  [MeasurableSpace G] [BorelSpace G] in
+theorem charRep_isIrreducible (χ : G →ₜ* Circle) : (charRep χ).IsIrreducible :=
+  (UnitaryRep.isIrreducible_twist_iff _ χ).2 (trivialRep_isIrreducible G)
+
+/-- A continuous unitary character `χ` gives `charRep χ` with character `χ`. -/
+theorem isCharacterOf_charRep (χ : G →ₜ* Circle) :
+    IsCharacterOf (charRep χ) (fun g => (χ g : ℂ)) :=
+  isCharacterOf_of_forall_smul _ χ (fun _ _ => rfl) (Module.finrank_self ℂ)
+
 /-- The trivial representation has character `1`. -/
 theorem isCharacterOf_trivialRep : IsCharacterOf (trivialRep G) (fun _ => (1 : ℂ)) := by
-  refine ⟨locallyIntegrable_const 1, fun f hf => ?_⟩
-  rw [traceOf_trivialRep hf]
-  simp
+  simpa using isCharacterOf_of_forall_smul (trivialRep G) 1
+    (fun g v => by simp [trivialRep_ρ_apply]) (Module.finrank_self ℂ)
 
 end TrivialRep
 
@@ -102,33 +123,25 @@ theorem toyD_expansion_coeff (ψ : NontrivialAddChar F) (θ : ↥(𝕋).G → �
     (c : NilOrbit (grpCentralizer (𝕋).G (x : (𝕋).ambientˣ))
       (lieCentralizer (𝕋).lie ((x : (𝕋).ambientˣ) : (𝕋).ambient)) → ℂ)
     (hc : HasGermExpansion (𝕋).G (𝕋).lie (𝕋).bilin ψ θ x c) (O) : c O = θ x := by
-  have hL : (lieCentralizer (𝕋).lie ((x : (𝕋).ambientˣ) : (𝕋).ambient)) ≤ (𝕋).lie := inf_le_left
-  haveI : Subsingleton (NilOrbit (grpCentralizer (𝕋).G (x : (𝕋).ambientˣ))
-      (lieCentralizer (𝕋).lie ((x : (𝕋).ambientˣ) : (𝕋).ambient))) :=
-    ⟨fun a b => (toyD_nilOrbit_eq_zero _ _ hL a).trans (toyD_nilOrbit_eq_zero _ _ hL b).symm⟩
-  have hsd : ∃ μ, IsSelfDual μ (restrictForm (lieCentralizer (𝕋).lie
-      ((x : (𝕋).ambientˣ) : (𝕋).ambient)) (𝕋).bilin) ψ := by
+  have hnd : (restrictForm (lieCentralizer (𝕋).lie ((x : (𝕋).ambientˣ) : (𝕋).ambient))
+      (𝕋).bilin).Nondegenerate := by
     rw [toy_lieCentralizer_eq]
-    exact exists_isSelfDual_toyLie ψ
-  obtain ⟨-, ω, hω, hexp⟩ := hc
-  have h0 := hexp 0 (mem_of_mem_nhds hω) (zero_mem _) (toyD_isRegularSS _ hL 0) x
-    (by rw [expA_zero, mul_one])
-  rw [finsum_eq_single _ (zeroOrbit _ _) (fun O' hO' => (hO' (Subsingleton.elim _ _)).elim),
-    jHat_zeroOrbit_eq_one _ _ _ ψ hsd (toyD_isRegularSS _ hL) (zero_mem _), mul_one,
-    ← Subsingleton.elim O (zeroOrbit _ _)] at h0
-  exact h0.symm
+    exact restrictForm_lie_nondegenerate (𝕋)
+  exact HasGermExpansion.coeff_eq (G := (𝕋).G) (𝔤 := (𝕋).lie)
+    (fun X => toyD_isRegularSS _ inf_le_left X) hnd hc O
 
 /-- On `toyD`, the germ of a quasi-character at `x` is its value at `x`. -/
 theorem toyD_germ_of_isQC (ψ : NontrivialAddChar F) {θ : ↥(𝕋).G → ℂ}
     (hθ : IsQuasiCharacter (𝕋).G (𝕋).lie (𝕋).bilin ψ θ) (x : ↥(𝕋).G) (O) :
     germ (𝕋).G (𝕋).lie (𝕋).bilin ψ θ x O = θ x := by
-  have hss : IsSS F ((x : (𝕋).ambientˣ) : (𝕋).ambient) :=
+  have hx : IsSS F ((x : (𝕋).ambientˣ) : (𝕋).ambient) :=
     (show x ∈ regularSet (𝕋).G (𝕋).lie by rw [toy_regularSet_eq_univ]; trivial).1
-  have hE := hθ.2 x hss
-  unfold germ
-  rw [ite_eq_left_of_eq_true _ _ (eq_true (toyD_mem_nilReg _ _ O)),
-    dite_eq_left_of_eq_true (eq_true hE)]
-  exact toyD_expansion_coeff ψ θ x _ hE.choose_spec O
+  have hnd : (restrictForm (lieCentralizer (𝕋).lie ((x : (𝕋).ambientˣ) : (𝕋).ambient))
+      (𝕋).bilin).Nondegenerate := by
+    rw [toy_lieCentralizer_eq]
+    exact restrictForm_lie_nondegenerate (𝕋)
+  exact IsQuasiCharacter.germ_eq (𝕋).conj_mem_lie_of_mem
+    (fun X => toyD_isRegularSS _ inf_le_left X) hnd hx hθ O
 
 end Toy
 

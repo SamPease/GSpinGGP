@@ -121,6 +121,8 @@ import GSpinGGP.Literature.ParabolicInductionFiniteLength
 import GSpinGGP.Literature.HarishChandraLevi
 import GSpinGGP.Literature.GermUniqueLevi
 import GSpinGGP.Literature.InducedOrbit
+import GSpinGGP.Literature.InducedCharacter
+import GSpinGGP.Literature.RodierGLPart
 import GSpinGGP.GGP.UnitaryCharacters
 import GSpinGGP.GGP.MultOne
 import GSpinGGP.GGP.Germs
@@ -426,6 +428,7 @@ import GSpinGGP.TraceFormula.Analytic
 import GSpinGGP.TraceFormula.FixCentralSummand
 import GSpinGGP.TraceFormula.FixCentralizerProduct
 import GSpinGGP.TraceFormula.FixCentralizerJHat
+import GSpinGGP.TraceFormula.QCContinuous
 import GSpinGGP.TraceFormula.DescentSplit
 import GSpinGGP.TraceFormula.FixGerm
 import GSpinGGP.TraceFormula.FixTorusIntegral
@@ -462,6 +465,7 @@ import GSpinGGP.TraceFormula.Geometric
 import GSpinGGP.TraceFormula.Lie
 import GSpinGGP.TraceFormula.MGeomInduction
 import GSpinGGP.TraceFormula.MGeomDescent
+import GSpinGGP.TraceFormula.TorusConjugation
 import GSpinGGP.TraceFormula.DescentConjugation
 import GSpinGGP.TraceFormula.DescentClassMatch
 import GSpinGGP.TraceFormula.DescentMGeom
@@ -477,6 +481,7 @@ import GSpinGGP.TraceFormula.HDescentLie
 import GSpinGGP.TraceFormula.HDescentTop
 import GSpinGGP.TraceFormula.HDescentQuot
 import GSpinGGP.TraceFormula.HDescentUnimod
+import GSpinGGP.TraceFormula.HDescentApply
 import GSpinGGP.TraceFormula.DiagNbhdScalar
 import GSpinGGP.TraceFormula.DiagNbhdSign
 import GSpinGGP.TraceFormula.DiagNbhdSignCore
@@ -539,6 +544,7 @@ import GSpinGGP.Sanity.WeightAudit
 import GSpinGGP.Sanity.GL2Elliptic
 import GSpinGGP.Sanity.GL2GoodK
 import GSpinGGP.Sanity.GL2IsMx
+import GSpinGGP.Sanity.GL2TorusLevi
 import GSpinGGP.Sanity.GL2SpecialK
 import GSpinGGP.Sanity.GL2Weight
 import GSpinGGP.Sanity.GL2Presentation

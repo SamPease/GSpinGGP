@@ -8,7 +8,7 @@ import GSpinGGP.Literature.Localization
 import GSpinGGP.Sanity.AxiomRedTeam.TxUnimodular
 import GSpinGGP.Sanity.TxHarmonicAudit
 import GSpinGGP.Sanity.Witnesses
-import GSpinGGP.TraceFormula.HDescentTop
+import GSpinGGP.TraceFormula.HDescentApply
 import GSpinGGP.TraceFormula.HDescentUnimod
 
 /-!
@@ -148,27 +148,13 @@ theorem descentJac_central_mul {c : ↥d.H} (hc : c ∈ d.AGHinH) (y : ↥d.H) :
   exact _root_.GSpinGGP.descentJac_central_mul _ hcomm _ _
 
 /-- **The hypotheses are satisfiable at every semisimple `x` of every datum**, with `diag x ∈ Ω`:
-the descent domain `descentDomainH`. -/
+the descent domain `descentDomainH` (`exists_isGoodDomainHbar`). -/
 theorem exists_hyps (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) :
     ∃ Ω : Set ↥d.H, d.diagH x ∈ Ω ∧ Hyps d x Ω := by
-  have hx := isNondeg_fixedSub_of_isSS d.nondeg x hss
-  obtain ⟨C, Ω', Ω'', hp, hs, -, hP⟩ :=
-    exists_isDiagProductDomain_isDiagSignDomain_isDiagScalarDomain_diag (d := d) (hx := hx) hss
-      Filter.univ_mem Filter.univ_mem Filter.univ_mem
-  have hg := hp.isGoodDomain
-  have hη := hg.descentJac_ne_zero
-  exact ⟨d.descentDomainH (d.centProdSet hx Ω' Ω''), mem_descentDomainH_of_mem hp.diag_mem,
-    { hss := hss
-      hsub := descentDomainH_subset_HxSub hg.commute
-      hopen := isOpen_descentDomainH hg
-      hclosed := isClosed_descentDomainH hp
-      hAGH := fun a ha y hy => mul_mem_descentDomainH (Subgroup.mem_subgroupOf.mp ha) hy
-      hNx := fun y hy n hn hn1 => mul_mem_descentDomainH_centProdSet hp hP hy hn hn1
-      hinv := fun g hg' y hy => exists_mem_descentDomainH_fst_eq hs.isDiagSignStable g hg' hy
-      hηW := fun y hy => descentJac_gspin_ne_zero_of_mem_descentDomainH hη hy
-      hrig := fun g y hy y' hy' c e => exists_conj_eq_scalar_mul_of_mem_descentDomainH
-        (fun _ h => diag_fst_mem_centProdSet hP h) hp.mem_centralizerModAG g hy hy' c e
-      hηH := fun y hy => descentJac_lieHZero_ne_zero_of_mem_descentDomainH hη hy }⟩
+  obtain ⟨Ω, hxΩ, h⟩ := exists_isGoodDomainHbar hss
+  exact ⟨Ω, hxΩ, ⟨hss, h.subset_HxSub, h.isOpen, h.isClosed, h.mul_mem_of_mem_AGHinH,
+    h.mul_mem_of_fst_eq_one, h.exists_fst_eq_conj, h.descentJac_gspin_ne_zero,
+    h.exists_conj_eq_of_conj_fst_eq⟩, h.descentJac_lieHZero_ne_zero⟩
 
 /-- If `diag x` is central in `H(F)`, `Ω` is stable under conjugation by `H(F)`. -/
 theorem mem_of_conj (h : Hyps d x Ω) (hc : d.HxSub x = ⊤) {z : ↥d.H} (hz : z ∈ Ω) (g : ↥d.H) :

@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.TraceFormula.MGeom
 import GSpinGGP.TraceFormula.OrbitChoiceDescent
 import GSpinGGP.GGP.GermTransfer
+import GSpinGGP.Foundations.CentralizerIsoProd
 
 /-!
 # Conjugation invariance of germs, `gammaIntegrand`, and `torusIntegral`
@@ -14,8 +15,8 @@ change of variables on `T/A`, and `torusIntegral` under `GSpin(W)(F)`-conjugatio
 Prop. 12.1.1(i), (12.1.7); BP Astérisque 418, §11.2, (11.2.11); Waldspurger 2010, §8.3,
 Lemme 8.3).
 
-* `ambConj`, `diagConjCentralizerIso`: ambient conjugation by `u ∈ G(F)` and `d.diag g` as a
-  `CentralizerIso`.
+* `ambConj`, `unitConjCentralizerIso`, `diagConjCentralizerIso`: ambient conjugation by `u ∈ G(F)`
+  and `d.diag g` as a `CentralizerIso`.
 * `fixedSub_conj_eq_map`, `prod_top_fixedSub_conj_eq_map`, `orbitSpec_conj_diag`,
   `nilOrbitEquiv_diagConj_orbitChoice`: transport of `OrbitSpec` and `orbitChoice`.
 * `germ_orbitChoice_conj`, `gammaIntegrand_conj`, `integral_torusQuot_conj_eq`,
@@ -61,71 +62,21 @@ theorem ambConj_inv_ambConj (u : ↥d.G) (a : d.ambient) :
     d.ambConj u⁻¹ (d.ambConj u a) = a := by
   simp [ambConj_apply, mul_assoc]
 
+/-- **Conjugation by `u ∈ G(F)` is a `CentralizerIso`** between the descent data at `x`
+and at `u * x * u⁻¹`. -/
+def unitConjCentralizerIso (u x : ↥d.G) :
+    CentralizerIso d.G d.lie d.bilin d.G d.lie d.bilin
+      (x : d.ambientˣ) ((u * x * u⁻¹ : ↥d.G) : d.ambientˣ) :=
+  GSpinGGP.unitConjCentralizerIso d.conj_mem_lie_of_mem u.2 (d.bilin_conj u) (x : d.ambientˣ)
+
 /-- **Conjugation by `d.diag g` is a `CentralizerIso`** between the descent data at `d.diag t`
 and at `d.diag (g * t * g⁻¹)`. -/
 def diagConjCentralizerIso (g t : ↥(GSpin d.QW)) :
     CentralizerIso d.G d.lie d.bilin d.G d.lie d.bilin
       ((d.diag t : ↥d.G) : d.ambientˣ)
-      ((d.diag (g * t * g⁻¹) : ↥d.G) : d.ambientˣ) := by
-  let u : ↥d.G := d.diag g
-  have hdt : ((d.diag (g * t * g⁻¹) : ↥d.G) : d.ambientˣ) =
-      (u : d.ambientˣ) * ((d.diag t : ↥d.G) : d.ambientˣ) * (u : d.ambientˣ)⁻¹ := by
-    simp [u, map_mul, map_inv]
-  have hdtA : (((d.diag (g * t * g⁻¹) : ↥d.G) : d.ambientˣ) : d.ambient) =
-      d.ambConj u (((d.diag t : ↥d.G) : d.ambientˣ) : d.ambient) := by
-    rw [hdt]; rfl
-  exact CentralizerIso.ofSubalgebra ⊤ ⊤ (d.ambConj u).toLinearMap (d.ambConj u⁻¹).toLinearMap
-    (fun _ _ => trivial) (fun _ _ => trivial) (map_one (d.ambConj u))
-    (fun a _ b _ => map_mul (d.ambConj u) a b)
-    (fun a _ => d.ambConj_inv_ambConj u a) (fun a _ => d.ambConj_ambConj_inv u a)
-    (fun _ _ => trivial) (fun _ _ => trivial)
-    (fun Y hY => by
-      obtain ⟨hY𝔤, hXY⟩ := mem_lieCentralizer.mp hY
-      refine mem_lieCentralizer.mpr ⟨d.conj_mem_lie_of_mem (u : d.ambientˣ) u.property Y hY𝔤, ?_⟩
-      rw [hdtA]
-      change d.ambConj u _ * d.ambConj u Y = d.ambConj u Y * d.ambConj u _
-      rw [← map_mul, ← map_mul, hXY])
-    (fun Y hY => by
-      obtain ⟨hY𝔤, hXY⟩ := mem_lieCentralizer.mp hY
-      refine mem_lieCentralizer.mpr ⟨?_, ?_⟩
-      · have h := d.conj_mem_lie_of_mem (u⁻¹ : d.ambientˣ) u⁻¹.property Y hY𝔤
-        simpa [ambConj_apply] using h
-      · rw [hdtA] at hXY
-        have h := congrArg (d.ambConj u⁻¹) hXY
-        simp only [map_mul, ambConj_inv_ambConj] at h
-        exact h)
-    (fun _ _ => trivial) (fun _ _ => trivial)
-    (fun v hv w hw => by
-      have hw' : w = (u : d.ambientˣ) * v * (u : d.ambientˣ)⁻¹ := Units.ext (by rw [hw]; rfl)
-      subst hw'
-      refine ⟨d.G.mul_mem (d.G.mul_mem u.property hv.1) (inv_mem u.property), ?_⟩
-      change _ ∈ Subgroup.centralizer {((d.diag (g * t * g⁻¹) : ↥d.G) : d.ambientˣ)}
-      rw [Subgroup.mem_centralizer_singleton_iff, hdt]
-      have hc := Subgroup.mem_centralizer_singleton_iff.mp hv.2
-      calc ((u : d.ambientˣ) * v * (u : d.ambientˣ)⁻¹) *
-            ((u : d.ambientˣ) * ((d.diag t : ↥d.G) : d.ambientˣ) * (u : d.ambientˣ)⁻¹)
-          = (u : d.ambientˣ) * (v * ((d.diag t : ↥d.G) : d.ambientˣ)) * (u : d.ambientˣ)⁻¹ := by
-              group
-        _ = (u : d.ambientˣ) * (((d.diag t : ↥d.G) : d.ambientˣ) * v) * (u : d.ambientˣ)⁻¹ := by
-              rw [hc]
-        _ = ((u : d.ambientˣ) * ((d.diag t : ↥d.G) : d.ambientˣ) * (u : d.ambientˣ)⁻¹) *
-            ((u : d.ambientˣ) * v * (u : d.ambientˣ)⁻¹) := by group)
-    (fun v hv w hw => by
-      have hw' : w = (u : d.ambientˣ)⁻¹ * v * (u : d.ambientˣ) := Units.ext (by
-        rw [hw]; exact d.ambConj_inv_apply u v)
-      subst hw'
-      refine ⟨d.G.mul_mem (d.G.mul_mem (inv_mem u.property) hv.1) u.property, ?_⟩
-      change _ ∈ Subgroup.centralizer {((d.diag t : ↥d.G) : d.ambientˣ)}
-      rw [Subgroup.mem_centralizer_singleton_iff]
-      have hc := Subgroup.mem_centralizer_singleton_iff.mp hv.2
-      rw [hdt] at hc
-      have hc' := congrArg (fun z : d.ambientˣ => (u : d.ambientˣ)⁻¹ * z * (u : d.ambientˣ)) hc
-      change Commute _ _
-      rw [Commute, SemiconjBy]
-      simpa [mul_assoc] using hc')
-    (fun Y _ Z _ => by
-      have h := d.bilin_conj u Y Z
-      simpa [ambConj_apply] using h)
+      ((d.diag (g * t * g⁻¹) : ↥d.G) : d.ambientˣ) :=
+  GSpinGGP.unitConjCentralizerIso d.conj_mem_lie_of_mem (d.diag g).2 (d.bilin_conj (d.diag g))
+    ((d.diag t : ↥d.G) : d.ambientˣ) (by simp [map_mul, map_inv])
 
 theorem diagConjCentralizerIso_lin (g t : ↥(GSpin d.QW)) (X : d.ambient) :
     (d.diagConjCentralizerIso g t).lin X = d.ambConj (d.diag g) X := rfl
@@ -399,12 +350,39 @@ theorem integral_torusQuot_conj_eq (T : Subgroup ↥(GSpin d.QW)) (g : ↥(GSpin
         f ((Quotient.out q : ↥(T.map (MulAut.conj g).toMonoidHom)) : ↥(GSpin d.QW))
         ∂(probHaar (d.TorusQuot (T.map (MulAut.conj g).toMonoidHom))) =
       ∫ q : d.TorusQuot T, f (g * ((Quotient.out q : ↥T) : ↥(GSpin d.QW)) * g⁻¹)
-        ∂(probHaar (d.TorusQuot T)) :=
-  (integral_torusQuot_comp_mulEquiv (d.torusConjHomeomorph T g)
-    (d.map_scalarsIn_torusConjHomeomorph T g) (fun t a ha => by
-      obtain ⟨c, hc⟩ := Subgroup.mem_subgroupOf.mp ha
-      rw [Subgroup.coe_mul, ← hc]
-      exact hf t t.property c)).symm
+        ∂(probHaar (d.TorusQuot T)) := by
+  let _ : MeasurableSpace (d.TorusQuot (T.map (MulAut.conj g).toMonoidHom)) := borel _
+  have _ : BorelSpace (d.TorusQuot (T.map (MulAut.conj g).toMonoidHom)) := ⟨rfl⟩
+  let _ : MeasurableSpace (d.TorusQuot T) := borel _
+  have _ : BorelSpace (d.TorusQuot T) := ⟨rfl⟩
+  let E := d.torusQuotConj T g
+  by_cases hC : CompactSpace (d.TorusQuot T)
+  · have : CompactSpace (d.TorusQuot T) := hC
+    have : CompactSpace (d.TorusQuot (T.map (MulAut.conj g).toMonoidHom)) :=
+      E.toHomeomorph.compactSpace
+    rw [← map_probHaar E]
+    refine (E.toHomeomorph.measurableEmbedding.integral_map _).trans
+      (integral_congr_ae (Filter.Eventually.of_forall fun q => ?_))
+    have hq : ((d.torusConjHomeomorph T g (Quotient.out q) :
+        ↥(T.map (MulAut.conj g).toMonoidHom)) :
+        d.TorusQuot (T.map (MulAut.conj g).toMonoidHom)) = E q := by
+      conv_rhs => rw [← QuotientGroup.out_eq' q]
+      rfl
+    obtain ⟨a, ha, hout⟩ : ∃ a ∈ d.scalarsIn (T.map (MulAut.conj g).toMonoidHom),
+        Quotient.out (E q) = d.torusConjHomeomorph T g (Quotient.out q) * a := by
+      have h := QuotientGroup.leftRel_apply.mp
+        (Quotient.exact (hq.trans (QuotientGroup.out_eq' _).symm))
+      exact ⟨_, h, by group⟩
+    obtain ⟨c, hc⟩ := Subgroup.mem_subgroupOf.mp ha
+    have hval : ((Quotient.out (E q) : ↥(T.map (MulAut.conj g).toMonoidHom)) : ↥(GSpin d.QW)) =
+        (g * ((Quotient.out q : ↥T) : ↥(GSpin d.QW)) * g⁻¹) * scalarGSpin d.QW c := by
+      rw [hout, Subgroup.coe_mul, d.coe_torusConjHomeomorph, ← hc]
+    change f ((Quotient.out (E q) : ↥(T.map (MulAut.conj g).toMonoidHom)) : ↥(GSpin d.QW)) = _
+    rw [hval]
+    exact hf _ (d.torusConjHomeomorph T g (Quotient.out q)).property c
+  · have hC' : ¬ CompactSpace (d.TorusQuot (T.map (MulAut.conj g).toMonoidHom)) := fun h =>
+      hC (E.symm.toHomeomorph.compactSpace)
+    simp only [probHaar, hC, hC', ↓reduceDIte, integral_zero_measure]
 
 /-- **`torusIntegral` is conjugation invariant** (`T ↦ g T g⁻¹`) for every `θ ∈ QC d χ`. -/
 theorem torusIntegral_conj (ψ : NontrivialAddChar F) {χ : CentralCharOn d} {θ : ↥d.G → ℂ}

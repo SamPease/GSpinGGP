@@ -35,7 +35,7 @@ namespace GGPData
 
 attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativeAlgebra
 
-/-! ## 2. Vanishing of germs and `gammaIntegrand` off a closed set `Ω` -/
+/-! ## 1. Vanishing of germs and `gammaIntegrand` off a closed set `Ω` -/
 
 section VanishingOffClosed
 

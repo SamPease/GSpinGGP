@@ -533,58 +533,64 @@ theorem continuous_xi (ψ : NontrivialAddChar F) : Continuous (d.xi ψ.toAddChar
 
 variable (ψ : NontrivialAddChar F)
 
-/-- **The integral defining `K(f,x)` converges** for `f ∈ ScuspTestFn d χ` (Thesis §10.1;
-for Schwartz `f` this is Lemma 8.2.1(ii), here it is elementary): the integrand
-`h ↦ f(x⁻¹hx) ξ(h)` on `H(F)/A_{G,H}(F)` is continuous and supported in the image of
-`H(F) ∩ x A_G(F) C x⁻¹`, which is compact modulo `A_{G,H}(F)` because
-`H(F)/A_{G,H}(F) → G(F)/A_G(F)` is a closed embedding (`isClosedEmbedding_toGmodAG`). -/
-theorem kernelK_integrable (f : ↥d.G → ℂ) (hf : f ∈ ScuspTestFn d χ) (x : ↥d.G) :
-    Integrable (fun q : d.HmodAGH => kernelIntegrand d ψ f x (Quotient.out q)) Measure.haar := by
-  obtain ⟨hlc, hchi, ⟨C, hC, hsupp⟩, -⟩ := hf
-  -- the integrand on `H(F)` is continuous
+/-- The integrand `h ↦ f(x⁻¹hx) ξ(h)` of `K(f,x)`, as a function on `H(F)/A_{G,H}(F)`, is
+continuous for `f` continuous and `χ⁻¹`-equivariant. -/
+theorem continuous_kernelIntegrand_out {f : ↥d.G → ℂ} (hf : Continuous f)
+    (hchi : IsChiEquivariant d χ f) (x : ↥d.G) :
+    Continuous fun q : d.HmodAGH => kernelIntegrand d ψ f x (Quotient.out q) := by
   let φ : ↥d.H → ℂ := fun h => kernelIntegrand d ψ f x h
   have hφ : Continuous φ :=
-    (hlc.continuous.comp ((continuous_const.mul continuous_subtypeVal).mul continuous_const)).mul
+    (hf.comp ((continuous_const.mul continuous_subtypeVal).mul continuous_const)).mul
       (d.continuous_xi ψ)
-  -- it descends to `H(F)/A_{G,H}(F)`
-  let φbar : d.HmodAGH → ℂ :=
-    Quotient.lift φ (fun a b hab => kernelIntegrand_eq_of_mk_eq d χ ψ f hchi x (Quotient.sound hab))
-  have hcont : Continuous φbar := continuous_quot_lift _ hφ
-  have heq : (fun q : d.HmodAGH => kernelIntegrand d ψ f x (Quotient.out q)) = φbar := by
-    funext q
-    conv_rhs => rw [← Quotient.out_eq q]
-    rfl
-  -- its support lies in the preimage of the compact set `x C x⁻¹ A_G / A_G`
+  refine (continuous_quot_lift (fun a b hab =>
+    kernelIntegrand_eq_of_mk_eq d χ ψ f hchi x (Quotient.sound hab)) hφ).congr fun q => ?_
+  conv_lhs => rw [← Quotient.out_eq q]
+  rfl
+
+/-- The integrand `h ↦ f(x⁻¹hx) ξ(h)` of `K(f,x)`, as a function on `H(F)/A_{G,H}(F)`, has compact
+support for `f` compactly supported modulo `A_G(F)`: it is supported in the image of
+`H(F) ∩ x A_G(F) C x⁻¹`, which is compact modulo `A_{G,H}(F)` because
+`H(F)/A_{G,H}(F) → G(F)/A_G(F)` is a closed embedding (`isClosedEmbedding_toGmodAG`). -/
+theorem hasCompactSupport_kernelIntegrand_out {f : ↥d.G → ℂ} (hf : HasCompactSupportModAG d f)
+    (x : ↥d.G) :
+    HasCompactSupport fun q : d.HmodAGH => kernelIntegrand d ψ f x (Quotient.out q) := by
+  obtain ⟨C, hC, hsupp⟩ := hf
   let Kc : Set d.GmodAG := QuotientGroup.mk '' ((fun c => x * c * x⁻¹) '' C)
   have hKc : IsCompact Kc :=
     (hC.image ((continuous_const.mul continuous_id).mul continuous_const)).image
       QuotientGroup.continuous_mk
-  have hS : IsCompact (d.toGmodAG ⁻¹' Kc) := d.isClosedEmbedding_toGmodAG.isCompact_preimage hKc
-  have hzero : ∀ q ∉ d.toGmodAG ⁻¹' Kc, φbar q = 0 := by
-    intro q hq
-    induction q using QuotientGroup.induction_on with
-    | H h =>
-      change f (x⁻¹ * (h : ↥d.G) * x) * d.xi ψ.toAddChar h = 0
-      by_contra hne
-      have hf0 : f (x⁻¹ * (h : ↥d.G) * x) ≠ 0 := left_ne_zero_of_mul hne
-      obtain ⟨a, ha, c, hc, hac⟩ := Set.mem_mul.mp (hsupp hf0)
-      apply hq
-      refine ⟨x * c * x⁻¹, ⟨c, hc, rfl⟩, ?_⟩
-      rw [toGmodAG_mk, QuotientGroup.eq]
-      have hcent : ∀ y : ↥d.G, a * y = y * a :=
-        fun y => (Subgroup.mem_center_iff.mp (d.AG_le_center ha) y).symm
-      have key : ∀ {G₀ : Type _} [Group G₀] (a c x h : G₀), (∀ y, a * y = y * a) →
-          a * c = x⁻¹ * h * x → (x * c * x⁻¹)⁻¹ * h = a := by
-        intro G₀ _ a c x h hca hac
-        have h' : h = a * (x * c * x⁻¹) := by
-          have e1 : h = x * (a * c) * x⁻¹ := by rw [hac]; group
-          rw [e1, ← mul_assoc x a c, ← hca x]
-          group
-        rw [h', ← mul_assoc, ← hca, mul_assoc, inv_mul_cancel, mul_one]
-      rw [key a c x (h : ↥d.G) hcent hac]
-      exact ha
-  rw [heq]
-  exact hcont.integrable_of_hasCompactSupport (HasCompactSupport.intro hS hzero)
+  refine HasCompactSupport.intro (d.isClosedEmbedding_toGmodAG.isCompact_preimage hKc)
+    fun q hq => ?_
+  obtain ⟨h, hh⟩ : ∃ h : ↥d.H, h = Quotient.out q := ⟨_, rfl⟩
+  have hqh : q = QuotientGroup.mk h := by rw [hh]; exact (Quotient.out_eq q).symm
+  rw [← hh]
+  subst hqh
+  by_contra hne
+  have hf0 : f (x⁻¹ * (h : ↥d.G) * x) ≠ 0 := left_ne_zero_of_mul hne
+  obtain ⟨a, ha, c, hc, hac⟩ := Set.mem_mul.mp (hsupp hf0)
+  apply hq
+  refine ⟨x * c * x⁻¹, ⟨c, hc, rfl⟩, ?_⟩
+  rw [toGmodAG_mk, QuotientGroup.eq]
+  have hcent : ∀ y : ↥d.G, a * y = y * a :=
+    fun y => (Subgroup.mem_center_iff.mp (d.AG_le_center ha) y).symm
+  have key : ∀ {G₀ : Type _} [Group G₀] (a c x h : G₀), (∀ y, a * y = y * a) →
+      a * c = x⁻¹ * h * x → (x * c * x⁻¹)⁻¹ * h = a := by
+    intro G₀ _ a c x h hca hac
+    have h' : h = a * (x * c * x⁻¹) := by
+      have e1 : h = x * (a * c) * x⁻¹ := by rw [hac]; group
+      rw [e1, ← mul_assoc x a c, ← hca x]
+      group
+    rw [h', ← mul_assoc, ← hca, mul_assoc, inv_mul_cancel, mul_one]
+  rw [key a c x (h : ↥d.G) hcent hac]
+  exact ha
+
+/-- **The integral defining `K(f,x)` converges** for `f ∈ ScuspTestFn d χ` (Thesis §10.1;
+for Schwartz `f` this is Lemma 8.2.1(ii), here it is elementary): the integrand
+`h ↦ f(x⁻¹hx) ξ(h)` on `H(F)/A_{G,H}(F)` is continuous with compact support. -/
+theorem kernelK_integrable (f : ↥d.G → ℂ) (hf : f ∈ ScuspTestFn d χ) (x : ↥d.G) :
+    Integrable (fun q : d.HmodAGH => kernelIntegrand d ψ f x (Quotient.out q)) Measure.haar :=
+  (continuous_kernelIntegrand_out d χ ψ hf.1.continuous hf.2.1 x).integrable_of_hasCompactSupport
+    (hasCompactSupport_kernelIntegrand_out d ψ hf.2.2.1 x)
 
 theorem kernelIntegrand_add (f g : ↥d.G → ℂ) (x : ↥d.G) (h : ↥d.H) :
     kernelIntegrand d ψ (f + g) x h = kernelIntegrand d ψ f x h + kernelIntegrand d ψ g x h := by
