@@ -1325,12 +1325,14 @@ private theorem isXiExtension_xiTruncLimLinear (d : GGPData F) (χ : CentralChar
     exact ⟨C, fun f hfK hn => hC f.val f.property hfK hn⟩
   eq_integral f hf := d.xiTruncLim_eq_integral ψ (integrable_of_mem_HCSchwartzChi ψ hf)
 
-/-- **Uniqueness of the continuous extension** for `F` non-archimedean: `𝒞` is dense in `𝒞^w`
-(Beuzart-Plessis, Astérisque 418, (1.5.1), p. 27). Uses no convergence estimates. -/
-theorem IsXiExtension.unique {ψ : NontrivialAddChar F}
-    {ℓ ℓ₀ : ↥(d.WeakSchwartzChi χ IW) →ₗ[ℂ] ℂ} (hℓ : d.IsXiExtension χ ψ IW ℓ)
-    (hℓ₀ : d.IsXiExtension χ ψ IW ℓ₀) : ℓ = ℓ₀ := by
-  refine LinearMap.ext fun f => ?_
+/-- Two continuous linear forms on `𝒞^w` agree at `f` if they agree on the functions in `𝒞`
+dominated by `|f|` (density of `𝒞` in `𝒞^w`, Beuzart-Plessis, Astérisque 418, (1.5.1), p. 27). -/
+private theorem apply_eq_of_eq_on_dominated {ℓ ℓ₀ : ↥(d.WeakSchwartzChi χ IW) →ₗ[ℂ] ℂ}
+    (hℓ : LocalIsWeakContinuous F IW.xiHC d.logNormModAG (d.WeakSchwartzChi χ IW) ℓ)
+    (hℓ₀ : LocalIsWeakContinuous F IW.xiHC d.logNormModAG (d.WeakSchwartzChi χ IW) ℓ₀)
+    (f : ↥(d.WeakSchwartzChi χ IW))
+    (h : ∀ f' : ↥(d.WeakSchwartzChi χ IW), f'.val ∈ d.HCSchwartzChi χ IW →
+      (∀ g, ‖f'.val g‖ ≤ ‖f.val g‖) → ℓ f' = ℓ₀ f') : ℓ f = ℓ₀ f := by
   obtain ⟨⟨K', hK'o, hK'c, hfK⟩, -, n, hn⟩ := mem_weakSchwartzChi_iff.1 f.property
   obtain ⟨F', hF', -, htend⟩ := exists_compactSupport_approx f.property hK'o hK'c hfK hn
   let G' : ℕ → ↥(d.WeakSchwartzChi χ IW) := fun j => ⟨F' j, (hF' j).1⟩
@@ -1340,13 +1342,20 @@ theorem IsXiExtension.unique {ψ : NontrivialAddChar F}
   have heq : ∀ j, ℓ (G' j) = ℓ₀ (G' j) := fun j => by
     have hlc : IsLocallyConstant (F' j) :=
       isLocallyConstant_of_mul_right_invariant hK'o fun x k hk => ((hF' j).2.1 k hk x).2
-    have hhc : F' j ∈ d.HCSchwartzChi χ IW :=
-      d.mem_HCSchwartzChi_of_hasCompactSupportModAG χ IW hlc (hF' j).1.1 (hF' j).2.2.1
-    rw [hℓ.eq_integral (G' j) hhc, hℓ₀.eq_integral (G' j) hhc]
+    exact h (G' j) (d.mem_HCSchwartzChi_of_hasCompactSupportModAG χ IW hlc (hF' j).1.1
+      (hF' j).2.2.1) (hF' j).2.2.2
   exact tendsto_nhds_unique
-    (tendsto_of_localIsWeakContinuous hℓ.continuous hK'o hK'c hfK hG'K hgn htend)
-    ((tendsto_of_localIsWeakContinuous hℓ₀.continuous hK'o hK'c hfK hG'K hgn htend).congr
+    (tendsto_of_localIsWeakContinuous hℓ hK'o hK'c hfK hG'K hgn htend)
+    ((tendsto_of_localIsWeakContinuous hℓ₀ hK'o hK'c hfK hG'K hgn htend).congr
       fun j => (heq j).symm)
+
+/-- **Uniqueness of the continuous extension** for `F` non-archimedean: `𝒞` is dense in `𝒞^w`
+(Beuzart-Plessis, Astérisque 418, (1.5.1), p. 27). Uses no convergence estimates. -/
+theorem IsXiExtension.unique {ψ : NontrivialAddChar F}
+    {ℓ ℓ₀ : ↥(d.WeakSchwartzChi χ IW) →ₗ[ℂ] ℂ} (hℓ : d.IsXiExtension χ ψ IW ℓ)
+    (hℓ₀ : d.IsXiExtension χ ψ IW ℓ₀) : ℓ = ℓ₀ :=
+  LinearMap.ext fun f => apply_eq_of_eq_on_dominated hℓ.continuous hℓ₀.continuous f
+    fun f' hf' _ => (hℓ.eq_integral f' hf').trans (hℓ₀.eq_integral f' hf').symm
 
 /-- **Existence and uniqueness of the `ξ`-integral** for `F` non-archimedean (Beuzart-Plessis,
 Astérisque 418, Prop. 7.1.1, pp. 159–161, and (1.5.1), p. 27; Thesis Prop. 9.1.1): there is a
@@ -1371,14 +1380,22 @@ theorem xiIntegral_eq_limUnder {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchwartzCh
   rfl
 
 /-- Two functions in `𝒞^w` that agree on `H(F)` have the same `ξ`-integral. (Proved here in the
-non-archimedean case from `xiIntegral_eq_limUnder`; true over `ℝ` as well via smooth cutoffs.) -/
+non-archimedean case by approximation by functions of compact support modulo `A_G(F)`, without
+convergence estimates; true over `ℝ` as well via smooth cutoffs.) -/
 theorem xiIntegral_congr_H {f f' : ↥d.G → ℂ} (hf : f ∈ d.WeakSchwartzChi χ IW)
     (hf' : f' ∈ d.WeakSchwartzChi χ IW) (h : ∀ x : ↥d.H, f x = f' x) :
     d.xiIntegral χ ψ IW f = d.xiIntegral χ ψ IW f' := by
-  rw [xiIntegral_eq_limUnder ψ hf, xiIntegral_eq_limUnder ψ hf']
-  congr 1
-  funext c
-  simp only [xiTrunc, h]
+  classical
+  rw [← sub_eq_zero, ← xiIntegral_sub ψ hf hf', xiIntegral_of_mem ψ (Submodule.sub_mem _ hf hf')]
+  by_cases hE : ∃ ℓ, d.IsXiExtension χ ψ IW ℓ
+  · refine apply_eq_of_eq_on_dominated (d.continuous_xiExtension χ ψ IW)
+      (LocalIsWeakContinuous.zero F IW.xiHC d.logNormModAG _ d.isClosed_G) _ fun f₁ hf₁ hle => ?_
+    -- a function dominated by `|f - f'|` vanishes on `H(F)`
+    have h0 : ∀ x : ↥d.H, f₁.val x = 0 := fun x =>
+      norm_le_zero_iff.1 ((hle x).trans (by simp [h x]))
+    rw [(isXiExtension_xiExtension hE).eq_integral f₁ hf₁]
+    simp [h0]
+  · rw [xiExtension, dite_eq_right hE, LinearMap.zero_apply]
 
 /-- **Equivariance of the `ξ`-integral** for `F` non-archimedean (Thesis Lemma 9.1.4(i);
 Beuzart-Plessis, Lemma 7.1.2(i)): `𝒫_{H,ξ}(f(h₀⁻¹ · h₁)) = ξ(h₀) ξ(h₁)⁻¹ 𝒫_{H,ξ}(f)`. -/

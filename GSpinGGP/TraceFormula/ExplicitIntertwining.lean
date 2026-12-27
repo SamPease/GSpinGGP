@@ -41,15 +41,16 @@ The converse `m(π) ≠ 0 ⇒ 𝓛_π ≠ 0` (Thesis Thm. 9.2.1) is not proved h
 
 The definitions and the statements about `π^∞` (`localSmoothVectors F π`) and `Hom_H(π^∞, ξ)`
 (`localEquivariantForms`) are written in the form valid over every local field. Matrix coefficients
-and `IsTemperedChi` are over `[LocalField F]`; from `Lpi` on, the file has the binder
-`[PAdicField F]` of `TraceFormula/XiIntegral.lean`. The non-archimedean inputs are:
+and `IsTemperedChi` are over `[LocalField F]`; from `IsTempCC.isTemperedChi` on, the file has the
+binder `[PAdicField F]` of `TraceFormula/XiIntegral.lean`. The non-archimedean inputs are:
 
 * `matCoeff_mem_weakSchwartzChi`;
 * the uniqueness of the extension defining the `ξ`-integral, an explicit hypothesis in the lemmas
   named `…_of_unique`;
-* the truncated integrals, through `xiIntegral_congr_H` (in `Lpi_eq_zero_of_inner_eq_zero`),
-  `xiIntegral_eq_limUnder` (in `Lpi_congr_datum`) and `exists_norm_xiIntegral_le` (in
-  `exists_norm_Lpi_le`);
+* the approximation by functions of compact support modulo `A_G(F)`, through `xiIntegral_congr_H`
+  (in `Lpi_eq_zero_of_inner_eq_zero`);
+* the truncated integrals, through `xiIntegral_eq_limUnder` (in `Lpi_congr_datum`) and
+  `exists_norm_xiIntegral_le` (in `exists_norm_Lpi_le`);
 * the fact that every linear form on `π^∞` is continuous (in `LpiForm`).
 
 ## Conventions
@@ -346,9 +347,11 @@ theorem Lpi_add_right {e e₁ e₂ : π.H} (he : e ∈ localSmoothVectors F π)
 omit hπ in
 /-- The conjugate-linear map `e' ↦ 𝓛_π(·, e')` from `π^∞` to the space `Hom_H(π^∞, ξ)` of
 continuous `(H, ξ)`-equivariant forms (Thesis §9.2; BP §7.2, p. 162). The type is the one for every
-local field. The continuity of `𝓛_π(·, e')` holds here because `F` is non-archimedean; over `ℝ` it
-is the continuity of `T ↦ Tr(π(g⁻¹)T)` with values in `𝒞^w` (BP (2.2.5), p. 43) and of the
-`ξ`-integral. -/
+local field. The construction uses three non-archimedean proofs: `matCoeff_mem_weakSchwartzChi` (for
+additivity), `IsXiExtension.unique` (for equivariance) and
+`localIsContinuousForm_of_isUltrametricDist` (for continuity). Over `ℝ` it needs the counterparts of
+all three: the continuity of `T ↦ Tr(π(g⁻¹)T)` with values in `𝒞^w` (BP (2.2.5), p. 43), and the
+uniqueness and the continuity of the `ξ`-integral. -/
 def LpiForm (d : GGPData F) {χ : CentralCharOn d} (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum)
     {π : UnitaryRep ↥d.G} (hπ : d.IsTemperedChi χ π) :
     ↥(localSmoothVectors F π) →ₗ⋆[ℂ] ↥(localEquivariantForms F π d.H (d.xi ψ.toAddChar)) where
