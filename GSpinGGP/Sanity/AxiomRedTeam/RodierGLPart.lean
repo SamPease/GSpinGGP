@@ -34,9 +34,6 @@ proved without `rodier_germ_one_glPart`.
 * **(V) Torus Levi (`gl2Data` / `gl2Levi`)** (`check_gl2Levi`): `L.glPart = L.Mamb` and
   `L.glLie = L.lie` are abelian, `hnd` holds (`gl2Levi_hnd`), all continuous unitary characters
   are tempered, and `c O = 1` holds for every `(ρ, θ, c, O)` without the axiom.
-* **(V) `hnd` satisfiable whenever there is a Levi map** (`hnd_glPart`): proved unconditionally
-  from `IsLeviMap.isIdealSum_levi`, `IsIdealSum.restrictForm_nondegenerate_left`, and
-  `IsLeviMap.restrictForm_glLie_nondegenerate`.
 * **(V) Uniqueness on `C`** (`germ_unique_glPart`): two expansions `c₁, c₂` of `θC` at `1` agree
   on `NilReg` via `hasGermExpansion_levi_prod` at a regular `g₀` and `germ_unique_levi` (without
   `rodier_germ_one_glPart`), so the universal quantifier over expansions `c` asserts nothing beyond
@@ -497,16 +494,9 @@ theorem check_gl2Levi (ψ : NontrivialAddChar F)
 
 end GL2Levi
 
-/-! ## 4. (V) `hnd` from any Levi map, and uniqueness of regular germs on `C` -/
+/-! ## 4. (V) Uniqueness of regular germs on `C` -/
 
 section LeviMapChecks
-
-/-- **(V) `hnd` is satisfiable whenever there is a Levi map `Φ`**: `L.glLie` is nondegenerate for
-`d.bilin` (`isIdealSum_levi`, `restrictForm_nondegenerate_left`, `restrictForm_glLie_nondegenerate`). -/
-theorem hnd_glPart {d d' : GGPData F} {L : d.FlagLeviDatum}
-    {Φ : d'.ambient →ₐ[F] d.ambient} (hΦ : L.IsLeviMap Φ) :
-    (restrictForm L.glLie d.bilin).Nondegenerate :=
-  hΦ.nondegenerate_restrictForm_glLie
 
 /-- **(V) Uniqueness of regular germs on `C` (without `rodier_germ_one_glPart`)**: if `θ(c · ι g)
 = θC c * θ' g` on regular elements and `θ'` has an expansion at a regular `g₀` with `θ' g₀ ≠ 0`,

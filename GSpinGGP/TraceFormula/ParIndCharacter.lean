@@ -8,7 +8,6 @@ import GSpinGGP.TraceFormula.LeviGammaCount
 import GSpinGGP.TraceFormula.ThetaF
 import GSpinGGP.Foundations.GermRegularCongr
 import GSpinGGP.Foundations.GSpinNearSemisimple
-import GSpinGGP.Foundations.HyperbolicSplit
 import GSpinGGP.Foundations.NontrivialAddChar
 
 /-!
@@ -19,28 +18,25 @@ Pointwise consequences of `bp_eq_3_4_3_parInd` and `waldspurger2010_lemme_2_3`
 datum `L`, Levi map `Φ`, isometric embedding `j : W̃ → W`, and hyperbolic decompositions from
 `IsLeviEmbedding`:
 
-* `GGPData.FlagLeviDatum.IsLeviMap.weylDisc_lie_grpHom`: `D^L(ι g) = D^{G̃}(g)` directly from
-  `hΦ : L.IsLeviMap Φ`, unifying the direct and swapped cases.
 * `GGPData.IsLeviEmbedding.exists_flagLeviDatum_isLeviMap`: extracts `L`, `j`, `v`, `Φ`,
   `hΦ : L.IsLeviMap Φ`, the quotient identification `L.equivLeviQuot (hΦ.grpHom g) = ι g`, the
   diagonal conjugacy `(1, v) · ι(diag' x) · (1, v)⁻¹ = diag (μ x)`, and the hyperbolic
   decompositions for the **same** `L`.
 * `GGPData.eqOn_charG_parInd`: for tempered `D.σ`, `d.indFun L θ_σ` is a quasi-character and
   agrees pointwise on `G_reg(F)` with `charG d (d.parInd D)`.
-* `GGPData.isQuasiCharacter_charG_parInd`: `charG d (d.parInd D)` is a quasi-character of `G(F)`.
 * `GGPData.germ_charG_parInd`: at every semisimple `x ∈ G(F)` and regular nilpotent orbit `O` of
   `𝔤_x`, `c_{θ_{i_P^G σ}, O}(x)` is given by Waldspurger's germ formula
   (`waldspurger2010_lemme_2_3`).
 * `GGPData.hasGermExpansion_indFun_elliptic`, `GGPData.indFun_eventually_zero`, and
   `vanDijk_charG_parInd_ell`: for a proper Levi subgroup `M`, `d.indFun L θM` vanishes near every
-  elliptic regular point (axiom-free), and hence `charG d (d.parInd D)` vanishes on `G_{ell,reg}(F)`
-  from `bp_eq_3_4_3_parInd` alone (without `waldspurger2010_lemme_2_3`).
+  elliptic regular point (from `waldspurger_goodNbhd`), and hence `charG d (d.parInd D)` vanishes
+  on `G_{ell,reg}(F)` from `bp_eq_3_4_3_parInd`, without `waldspurger2010_lemme_2_3`.
 
 Sources: Thesis §3.5.3, Lemma 7.3.1, Prop. 7.4.1(i); G. van Dijk, *Computation of certain induced
 characters of `p`-adic groups*, Math. Ann. 199 (1972), 229–240, Thms 2–3 and Remark, p. 238;
 Beuzart-Plessis, Astérisque 418 (2020), §3.4 (3.4.2)–(3.4.3), p. 70, and Prop. 4.7.1, p. 100;
-Waldspurger, arXiv:0904.0314, §2.3, Lemme, p. 15.  Non-archimedean with real counterpart: the same
-formulas hold over `ℝ` (Beuzart-Plessis §3.4, §4.7).
+Waldspurger, arXiv:0904.0314, §2.3, Lemme, p. 15.  Non-archimedean with real counterpart: the real
+counterparts are Beuzart-Plessis §3.4 (character) and Prop. 4.7.1 (averaged germs).
 -/
 
 noncomputable section
@@ -55,16 +51,7 @@ variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 
 namespace GGPData
 
-/-! ## 1. Discriminant along a Levi map and shared extraction from `IsLeviEmbedding` -/
-
-/-- **`D^L(ι g) = D^{G̃}(g)` along any Levi map `Φ`** (unifying `weylDisc_lie_pair_map` and
-`weylDisc_lie_pair_map_swap`). -/
-theorem FlagLeviDatum.IsLeviMap.weylDisc_lie_grpHom {d d' : GGPData F} {L : d.FlagLeviDatum}
-    {Φ : d'.ambient →ₐ[F] d.ambient} (hΦ : L.IsLeviMap Φ) (g : ↥d'.G) :
-    weylDisc L.lie (hΦ.grpHom g : d.ambientˣ) = weylDisc d'.lie (g : d'.ambientˣ) := by
-  rcases hΦ with ⟨jW, jV, hW0, hV0, rfl⟩ | ⟨jW, jV, hW0, hV0, rfl⟩
-  · exact L.weylDisc_lie_pair_map jW jV hW0 hV0 g
-  · exact L.weylDisc_lie_pair_map_swap jW jV hW0 hV0 g
+/-! ## 1. Shared extraction from `IsLeviEmbedding` -/
 
 /-- **Shared Levi datum, Levi map, embedding, and hyperbolic decompositions from
 `IsLeviEmbedding`**: constructs a single flag Levi datum `L` with flags `(FW, FV)`, an isometric
@@ -105,12 +92,9 @@ theorem IsLeviEmbedding.exists_flagLeviDatum_isLeviMap {d d' : GGPData F}
   have fW : ∀ e : GGPData F, finrank F (Fin e.m → F) = e.m := fun _ => finrank_fin_fun F
   have fV : ∀ e : GGPData F, finrank F e.V = e.m + (2 * e.r + 1) := fun e => by
     rw [finrank_prod, finrank_fin_fun, finrank_fin_fun]
-  have hconj : ∀ (v : ↥(GSpin d.QV)) (y : ↥(GSpin d.QW)) (z : ↥(GSpin d.QV)),
-      d.inr v * d.pair (y, z) * (d.inr v)⁻¹ = d.pair (y, v * z * v⁻¹) := fun v y z => by
-    simp only [inr, MonoidHom.coe_comp, Function.comp_apply, MonoidHom.inr_apply, ← map_mul,
-      ← map_inv, Prod.mk_mul_mk, Prod.inv_mk, one_mul, inv_one, mul_one]
   rcases hι with ⟨jW, jV, hjW, hjV, hdW, hdV, hg⟩ | ⟨jW, jV, hjW, hjV, hdW, hdV, hg⟩
-  · obtain ⟨L, rfl, rfl, hW0, hV0⟩ := exists_flagLeviDatum_wtSpan_zero d'.nondeg d'.nondeg_QV
+  · -- Direct case (`W̃ ⊆ W, Ṽ ⊆ V`): build `L`, `Φ`, the conjugator `v`, and hyperbolic splits.
+    obtain ⟨L, rfl, rfl, hW0, hV0⟩ := exists_flagLeviDatum_wtSpan_zero d'.nondeg d'.nondeg_QV
       jW jV hjW hjV (by rw [fW]; omega) (by rw [fV]; omega)
     let Φ : d'.ambient →ₐ[F] d.ambient :=
       ((CliffordAlgebra.map jW).comp (AlgHom.fst F _ _)).prod
@@ -131,13 +115,14 @@ theorem IsLeviEmbedding.exists_flagLeviDatum_isLeviMap {d d' : GGPData F}
           L.Mamb_le (hΦ.grpHom (d'.diag x)).property⟩ : ↥d.G) =
           d.pair (GSpin.map jW d'.nondeg x, GSpin.map jV d'.nondeg_QV (d'.incl x)) :=
         Subtype.ext (Units.ext rfl)
-      rw [hpair, hconj]
+      rw [hpair, d.inr_conj_pair]
       change d.pair (GSpin.map jW d'.nondeg x,
           v * GSpin.map jV d'.nondeg_QV (GSpin.map _ d'.nondeg x) * v⁻¹) =
         d.pair (GSpin.map jW d'.nondeg x,
           GSpin.map _ d.nondeg (GSpin.map jW d'.nondeg x))
       rw [← GSpin.map_comp, ← GSpin.map_comp, hv]
-  · obtain ⟨L, rfl, rfl, hW0, hV0⟩ := exists_flagLeviDatum_wtSpan_zero d'.nondeg_QV d'.nondeg
+  · -- Swapped case (`Ṽ ⊆ W, W̃ ⊆ V`): same construction with `j = jW ∘ (W̃ ⊆ Ṽ)`.
+    obtain ⟨L, rfl, rfl, hW0, hV0⟩ := exists_flagLeviDatum_wtSpan_zero d'.nondeg_QV d'.nondeg
       jW jV hjW hjV (by rw [fV]; omega) (by rw [fW]; omega)
     let Φ : d'.ambient →ₐ[F] d.ambient :=
       ((CliffordAlgebra.map jW).comp (AlgHom.snd F _ _)).prod
@@ -158,7 +143,7 @@ theorem IsLeviEmbedding.exists_flagLeviDatum_isLeviMap {d d' : GGPData F}
           L.Mamb_le (hΦ.grpHom (d'.diag x)).property⟩ : ↥d.G) =
           d.pair (GSpin.map jW d'.nondeg_QV (d'.incl x), GSpin.map jV d'.nondeg x) :=
         Subtype.ext (Units.ext rfl)
-      rw [hpair, hconj]
+      rw [hpair, d.inr_conj_pair]
       change d.pair (GSpin.map jW d'.nondeg_QV (GSpin.map _ d'.nondeg x),
           v * GSpin.map jV d'.nondeg x * v⁻¹) =
         d.pair (GSpin.map j d'.nondeg x,
@@ -170,7 +155,7 @@ theorem IsLeviEmbedding.exists_flagLeviDatum_isLeviMap {d d' : GGPData F}
 /-- **The character of `σ` transported to `M(F)` is a quasi-character**: for an irreducible
 unitary `D.σ` on `P/U` and matching flag Levi datum `L`, `characterOn σM M_reg` is a
 quasi-character of `M(F)` (`hc_character_isQuasiCharacter_admissible_levi`). -/
-theorem isQuasiCharacter_characterOn_levi (d : GGPData F) (ψ : NontrivialAddChar F)
+private theorem isQuasiCharacter_characterOn_levi (d : GGPData F) (ψ : NontrivialAddChar F)
     (D : d.ParIndData) (L : d.FlagLeviDatum)
     (hLW : L.FW = D.FW) (hLV : L.FV = D.FV) (hσ : D.σ.IsIrreducible) :
     IsQuasiCharacter L.Mamb L.lie d.bilin ψ
@@ -190,7 +175,8 @@ Beuzart-Plessis, Astérisque 418, §3.4 (3.4.2)–(3.4.3), p. 70; Waldspurger, a
 2. `charG d (d.parInd D)` agrees pointwise with `i_M^G(θ_σ)` on `G_reg(F)` (`bp_eq_3_4_3_parInd`,
    `eqOn_charG_of_isCharacterOf_continuousOn`).
 
-Non-archimedean with real counterpart: the same formula holds over `ℝ` (Beuzart-Plessis §3.4). -/
+Non-archimedean with real counterpart: the same formula holds over `ℝ` almost everywhere, hence on
+`G_reg(F)` by continuity (Beuzart-Plessis §3.4). -/
 theorem eqOn_charG_parInd (d : GGPData F) (ψ : NontrivialAddChar F)
     (D : d.ParIndData) (L : d.FlagLeviDatum)
     (hLW : L.FW = D.FW) (hLV : L.FV = D.FV) (hσ : IsTempered D.σ) :
@@ -224,7 +210,7 @@ theorem eqOn_charG_parInd (d : GGPData F) (ψ : NontrivialAddChar F)
 /-- **`charG d (d.parInd D)` is a quasi-character of `G(F)`** (Thesis §3.5.3; Waldspurger,
 arXiv:0904.0314, §2.3, Lemme (i), p. 15): it agrees on `G_reg(F)` with the quasi-character
 `i_M^G(θ_σ)` (`eqOn_charG_parInd`, `isQuasiCharacter_congr_regularSet_iff`). -/
-theorem isQuasiCharacter_charG_parInd (d : GGPData F) (ψ : NontrivialAddChar F)
+private theorem isQuasiCharacter_charG_parInd (d : GGPData F) (ψ : NontrivialAddChar F)
     (D : d.ParIndData) (hσ : IsTempered D.σ) :
     IsQuasiCharacter d.G d.lie d.bilin ψ (charG d (d.parInd D)) := by
   obtain ⟨L, hLW, hLV⟩ := d.exists_flagLeviDatum D.FW D.FV
@@ -238,8 +224,9 @@ datum `L`, semisimple `x ∈ G(F)`, arbitrary representatives `(r, g)` of `X^M(x
 nilpotent orbit `O` of `𝔤_x`, the germ `c_{θ_{i_P^G σ}, O}(x)` equals Waldspurger's induced-germ
 sum over `X^M(x)`.
 
-Non-archimedean with real counterpart: the same germ formula holds over `ℝ` (Beuzart-Plessis,
-Astérisque 418, Prop. 4.7.1, p. 100). -/
+Non-archimedean with real counterpart: over `ℝ` a formula for each orbit is needed;
+Beuzart-Plessis, Astérisque 418, Prop. 4.7.1, p. 100, prints it for the average `c_θ(x)` over the
+regular orbits. -/
 theorem germ_charG_parInd (d : GGPData F) (ψ : NontrivialAddChar F)
     (D : d.ParIndData) (L : d.FlagLeviDatum)
     (hLW : L.FW = D.FW) (hLV : L.FV = D.FV) (hσ : IsTempered D.σ)
@@ -355,8 +342,8 @@ theorem hasGermExpansion_indFun_elliptic (d : GGPData F) (ψ : NontrivialAddChar
   simp
 
 /-- **`d.indFun L θM` vanishes on a regular neighbourhood of every elliptic regular point**
-(from `hasGermExpansion_indFun_elliptic` and `exists_isOpen_forall_eq_conj_mul_expA`,
-axiom-free). -/
+(from `hasGermExpansion_indFun_elliptic` and `exists_isOpen_forall_eq_conj_mul_expA`; uses
+`waldspurger_goodNbhd`). -/
 theorem indFun_eventually_zero (d : GGPData F) (L : d.FlagLeviDatum)
     (hprop : d.IsProperFlagPair L.FW L.FV) (θM : ↥L.Mamb → ℂ) {x : ↥d.G} (hx : x ∈ d.ellRegSet) :
     ∀ᶠ y in 𝓝[regularSet d.G d.lie] x, d.indFun L θM y = 0 := by
@@ -377,8 +364,8 @@ end GGPData
 /-- **Van Dijk's formula: induced characters vanish on the elliptic set** (G. van Dijk,
 *Computation of certain induced characters of `p`-adic groups*, Math. Ann. 199 (1972), 229–240,
 Thms 2–3 and Remark, p. 238; Beuzart-Plessis, Astérisque 418 (2020), §3.4 (3.4.2)–(3.4.3), p. 70;
-Thesis (3.5.3.2)).  Proved from `bp_eq_3_4_3_parInd` and `GGPData.indFun_eventually_zero` alone
-(without `waldspurger2010_lemme_2_3`).
+Thesis (3.5.3.2)).  Proved from `bp_eq_3_4_3_parInd`, `GGPData.indFun_eventually_zero` and the
+density of `G_reg(F)` (`hc_regular_open_dense_conull`), without `waldspurger2010_lemme_2_3`.
 
 Non-archimedean with real counterpart: the same vanishing holds over `ℝ`
 (Beuzart-Plessis §3.4). -/

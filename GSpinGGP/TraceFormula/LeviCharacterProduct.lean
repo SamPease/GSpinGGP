@@ -254,9 +254,8 @@ theorem exists_smoothRep_projection (hΦ : L.IsLeviMap Φ) {σ : UnitaryRep ↥L
   have := subgroup_t2Space F d.ambient L.Mamb
   have := totallyDisconnectedSpace_subgroup F d.ambient L.Mamb
   have := hσ'.1
-  have hdense : Dense (smoothVectors σ : Set σ.H) := σ.dense_smoothVectors fun N hN => by
-    obtain ⟨K, hKo, -, hKN⟩ := exists_compactOpenSubgroup_subset N hN
-    exact ⟨K, hKo, hKN⟩
+  have hdense : Dense (smoothVectors σ : Set σ.H) :=
+    dense_smoothVectors_of_compactOpen exists_compactOpenSubgroup_subset σ
   exact exists_smoothRep_projection_of_isometry hΦ.continuous_grpHom hdense T hT
 
 /-- **The character of an irreducible unitary representation of `M(F)` containing `σ̃` along `ι` is
@@ -335,28 +334,5 @@ theorem characterOn_levi_eq_mul (hΦ : L.IsLeviMap Φ) (σ : UnitaryRep ↥L.Mam
     (hc'.continuousAt ((hc_regularSet_open_conull d').1.mem_nhds hg))
 
 end IsLeviMap
-
-/-- **A Levi embedding `ι : G̃(F) → P/U` comes from an algebra map** (Thesis §5.1.2, §9.3
-(9.3.1)–(9.3.3)): there are a flag Levi datum `L` with the given flags and a Levi map `Φ` such that
-`ι` is `Φ` on `G̃(F)` followed by `M(F) ≃ P/U`. -/
-theorem _root_.GSpinGGP.GGPData.IsLeviEmbedding.exists_isLeviMap {FW : IsotropicFlag d.QW}
-    {FV : IsotropicFlag d.QV} {ι : ↥d'.G →* d.LeviQuot FW FV}
-    (hι : d.IsLeviEmbedding FW FV d' ι) :
-    ∃ (L : d.FlagLeviDatum) (hW : L.FW = FW) (hV : L.FV = FV) (Φ : d'.ambient →ₐ[F] d.ambient)
-      (hΦ : L.IsLeviMap Φ), ∀ g, hW ▸ hV ▸ L.equivLeviQuot (hΦ.grpHom g) = ι g := by
-  have fW : finrank F (Fin d'.m → F) = d'.m := finrank_fin_fun F
-  have fV : finrank F d'.V = d'.m + (2 * d'.r + 1) := by
-    rw [finrank_prod, finrank_fin_fun, finrank_fin_fun]
-  rcases hι with ⟨jW, jV, hjW, hjV, hdW, hdV, hg⟩ | ⟨jW, jV, hjW, hjV, hdW, hdV, hg⟩
-  · obtain ⟨L, rfl, rfl, hW0, hV0⟩ := exists_flagLeviDatum_wtSpan_zero d'.nondeg d'.nondeg_QV
-      jW jV hjW hjV (by omega) (by omega)
-    refine ⟨L, rfl, rfl, _, Or.inl ⟨jW, jV, hW0, hV0, rfl⟩, fun g => ?_⟩
-    obtain ⟨p, hp, hιg⟩ := hg g
-    exact (L.equivLeviQuot_apply _ p (by rw [hp]; exact Units.ext rfl)).trans hιg.symm
-  · obtain ⟨L, rfl, rfl, hW0, hV0⟩ := exists_flagLeviDatum_wtSpan_zero d'.nondeg_QV d'.nondeg
-      jW jV hjW hjV (by omega) (by omega)
-    refine ⟨L, rfl, rfl, _, Or.inr ⟨jW, jV, hW0, hV0, rfl⟩, fun g => ?_⟩
-    obtain ⟨p, hp, hιg⟩ := hg g
-    exact (L.equivLeviQuot_apply _ p (by rw [hp]; exact Units.ext rfl)).trans hιg.symm
 
 end GSpinGGP.GGPData.FlagLeviDatum

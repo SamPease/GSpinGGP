@@ -39,8 +39,10 @@ a unitary representation `π` through its smooth part `π^∞` (Tau Ceti's
 * `Representation.IsAdmissible.comp_of_isOpenMap`,
   `Representation.IsAdmissible.comp_continuousMulEquiv`: admissibility pulls back along a continuous
   open homomorphism, in particular along an isomorphism of topological groups.
-* `GSpinGGP.nonempty_equiv_of_externalTensor_ne_zero`: an irreducible quotient of `ρ₁ ⊠ ρ₂`
-  restricted to `G₂`, `ρ₂` irreducible, is equivalent to `ρ₂`.
+* `GSpinGGP.nonempty_equiv_of_externalTensor_ne_zero`,
+  `GSpinGGP.nonempty_equiv_of_externalTensor_ne_zero_left`: an irreducible quotient of `ρ₁ ⊠ ρ₂`
+  restricted to `G₂` (resp. `G₁`), `ρ₂` (resp. `ρ₁`) irreducible, is equivalent to `ρ₂`
+  (resp. `ρ₁`).
 * `Representation.traceOf_eq`, `Representation.exists_traceDatum`: for admissible `ρ` a trace datum
   exists, and the trace does not depend on it.
 * `GSpinGGP.traceOf_smoothRep`, `GSpinGGP.isCharacterOf_smoothRep`,
@@ -111,6 +113,27 @@ theorem _root_.GSpinGGP.nonempty_equiv_of_externalTensor_ne_zero {ρ₁ : Repres
       rwa [externalTensor_apply_tmul, map_one] at this
   exact IsIrreducible.nonempty_equiv_of_ne_zero f fun h =>
     hv (congrArg IntertwiningMap.toLinearMap h)
+
+/-- **First-factor twin of `nonempty_equiv_of_externalTensor_ne_zero`**: an irreducible
+representation `σ` of `G₁` receiving a nonzero `G₁`-map from `ρ₁ ⊠ ρ₂` (`ρ₁` irreducible) is
+equivalent to `ρ₁`. -/
+theorem _root_.GSpinGGP.nonempty_equiv_of_externalTensor_ne_zero_left
+    {ρ₁ : Representation k G₁ V₁} {ρ₂ : Representation k G₂ V₂} (hρ₁ : ρ₁.IsIrreducible)
+    {σ : Representation k G₁ V} (hσ : σ.IsIrreducible) {B : V₁ ⊗[k] V₂ →ₗ[k] V} (hB0 : B ≠ 0)
+    (hB : ∀ g x, B (ρ₁.externalTensor ρ₂ (g, 1) x) = σ g (B x)) : Nonempty (ρ₁.Equiv σ) := by
+  let C : V₂ ⊗[k] V₁ →ₗ[k] V := B ∘ₗ (_root_.TensorProduct.comm k V₂ V₁).toLinearMap
+  have hC0 : C ≠ 0 := fun h => hB0 (LinearMap.ext fun x => by
+    have := LinearMap.congr_fun h ((_root_.TensorProduct.comm k V₁ V₂) x)
+    simpa [C] using this)
+  refine GSpinGGP.nonempty_equiv_of_externalTensor_ne_zero (ρ₁ := ρ₂) hρ₁ hσ (B := C) hC0
+    fun g x => ?_
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul v₂ v₁ =>
+    have h1 : C (ρ₂.externalTensor ρ₁ (1, g) (v₂ ⊗ₜ v₁)) =
+        B (ρ₁.externalTensor ρ₂ (g, 1) (v₁ ⊗ₜ v₂)) := by
+      simp [C]
+    exact h1.trans (hB g (v₁ ⊗ₜ v₂))
 
 end ExternalTensor
 

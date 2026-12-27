@@ -17,24 +17,17 @@ general linear factor (`TraceFormula/LeviGLPartRep.lean`).  Nothing here mention
 
 ## Main results
 
-* `exists_basis_of_commute_mul_general`: for `M = C · ι(H)` with `C` commuting with `ι(H)`, every
-  open subgroup `O ≤ M` contains a compact open `L ⊔ K'.map ι` with `L` compact open in
-  `centralizer (range ι)` and `K'` compact open in `H`, and for every compact open `K ≤ H`,
-  `L ⊔ K.map ι` is compact open in `M`.
 * `exists_tempered_subfactor_of_commute_mul`: if `ι : H →* M` is proper and continuous,
   `M = C · ι(H)`, and `σ` is an irreducible tempered unitary representation of `M` whose smooth
   representation is admissible, then `σ ∘ ι` contains an irreducible tempered admissible unitary
   subrepresentation `ρ` of `H`.
 * `exists_smoothRep_projection_of_isometry`: the adjoint of an isometric `H`-intertwiner
   `T : ρ → σ ∘ ι` restricts to a nonzero `H`-intertwining linear map `σ^∞ → ρ^∞`.
-* `nonempty_equiv_of_externalTensor_ne_zero_left`: the first-factor twin of
-  `nonempty_equiv_of_externalTensor_ne_zero`.
 -/
 
 noncomputable section
 
 open Topology
-open scoped TensorProduct
 
 namespace GSpinGGP
 
@@ -50,7 +43,7 @@ Suppose `ι : H →* M` is continuous and every `m ∈ M` factors as `c * ι h` 
 with `ι(H)`.  Then for every open subgroup `O ≤ M`, there exist `L ≤ M` commuting with `ι(H)` and
 compact open `K' ≤ H` such that `L ⊔ K'.map ι ≤ O`, and for every compact open subgroup `K ≤ H`,
 `L ⊔ K.map ι` is compact open in `M`. -/
-theorem exists_basis_of_commute_mul_general
+private theorem exists_basis_of_commute_mul_general
     (hH : ∀ U ∈ 𝓝 (1 : H), ∃ K : Subgroup H,
       IsOpen (K : Set H) ∧ IsCompact (K : Set H) ∧ (K : Set H) ⊆ U)
     (hM : ∀ U ∈ 𝓝 (1 : M), ∃ K : Subgroup M,
@@ -131,25 +124,22 @@ theorem exists_tempered_subfactor_of_commute_mul
     {σ : UnitaryRep M} (hσ : IsTempered σ) (hadm : (smoothRep σ).IsAdmissible) :
     ∃ ρ : UnitaryRep H, IsTempered ρ ∧ IsAdmissible ρ ∧
       ∃ T : ρ.H →ₗᵢ[ℂ] σ.H, ∀ h v, T (ρ.ρ h v) = σ.ρ (ι h) (T v) := by
+  -- Step 1: Pick a nonzero smooth vector `v` of `σ`, fixed by an open subgroup `O`, and shrink `O`
+  -- to `L ⊔ ι(K')` with `L` commuting with `ι(H)`.
   have hιc : Continuous ι := hιp.continuous
   set π := σ.comap ι hιc
   have hadmU : IsAdmissible σ := fun K hKo hKc => by
     have := hadm.2 K hKo hKc
     exact (invariantsSmoothEquiv σ hKo).finiteDimensional
-  have hdense : Dense (smoothVectors σ : Set σ.H) := σ.dense_smoothVectors fun N hN => by
-    obtain ⟨K, hKo, -, hKN⟩ := hM N hN
-    exact ⟨K, hKo, hKN⟩
+  have hdense : Dense (smoothVectors σ : Set σ.H) := dense_smoothVectors_of_compactOpen hM σ
   have : Nontrivial σ.H := hσ.1.1
-  have hne_sm : smoothVectors σ ≠ ⊥ := fun h => by
-    obtain ⟨w, hw⟩ := exists_ne (0 : σ.H)
-    have hc := hdense.closure_eq
-    rw [h, Submodule.bot_coe, closure_singleton] at hc
-    exact hw (Set.eq_univ_iff_forall.1 hc w)
-  obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne_sm
+  obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
+    (smoothVectors_ne_bot_of_dense hdense)
   obtain ⟨O, hO, hvO⟩ := (mem_smoothVectors_iff σ).1 hv
   obtain ⟨L, K', hLc, hK'o, hK'c, hle, hLK⟩ :=
     exists_basis_of_commute_mul_general hH hM hιc hstr O hO
-  -- `σ^L` is closed and `H`-invariant; its `K`-fixed vectors lie in `σ^{L ⊔ ι(K)}` for every `K`.
+  -- Step 2: `σ^L` is closed and `H`-invariant; its `K`-fixed vectors lie in `σ^{L ⊔ ι(K)}`,
+  -- which is finite-dimensional for every compact open `K ≤ H` and nonzero at `K = K'`.
   have hW₀i : ∀ h, ∀ w ∈ fixedSpace σ L, π.ρ h w ∈ fixedSpace σ L := by
     intro h w hw c hc
     change σ.ρ c (σ.ρ (ι h) w) = σ.ρ (ι h) w
@@ -174,6 +164,8 @@ theorem exists_tempered_subfactor_of_commute_mul
         fun k hk => hvO (ι k) (hle (Subgroup.mem_sup_right ⟨k, hk, rfl⟩))⟩
     rw [h, Submodule.mem_bot] at hvmem
     exact hv0 hvmem
+  -- Step 3: Extract an irreducible `H`-subrepresentation `ρ ≤ σ^L`; temperedness comes from
+  -- `σ ≺ λ_M` via properness of `ι`, and admissibility from `ρ^K ≤ σ^L ∩ π^K`.
   obtain ⟨W, hWc, hWi, hWle, hirr, -⟩ := UnitaryRep.exists_le_isIrreducible_subrep π K'
     (fixedSpace σ L) (UnitaryRep.isClosed_fixedSpace σ L) hW₀i (hfin K' hK'o hK'c) hne
   let ρ := π.subrep W hWc hWi
@@ -232,29 +224,6 @@ theorem exists_smoothRep_projection_of_isometry
   obtain ⟨v, hv⟩ := exists_ne (0 : ρ.H)
   refine hv (T.injective ?_)
   rw [map_zero, ← inner_self_eq_zero (𝕜 := ℂ), ← hA, hA0, inner_zero_left]
-
-/-- **First-factor twin of `nonempty_equiv_of_externalTensor_ne_zero`**: an irreducible
-representation `σ` of `G₁` receiving a nonzero `G₁`-map from `ρ₁ ⊠ ρ₂` (`ρ₁` irreducible) is
-equivalent to `ρ₁`. -/
-theorem nonempty_equiv_of_externalTensor_ne_zero_left
-    {k G₁ G₂ V V₁ V₂ : Type*} [Field k] [Group G₁] [Group G₂]
-    [AddCommGroup V] [Module k V] [AddCommGroup V₁] [Module k V₁] [AddCommGroup V₂] [Module k V₂]
-    {ρ₁ : Representation k G₁ V₁} {ρ₂ : Representation k G₂ V₂} (hρ₁ : ρ₁.IsIrreducible)
-    {σ : Representation k G₁ V} (hσ : σ.IsIrreducible)
-    {B : V₁ ⊗[k] V₂ →ₗ[k] V} (hB0 : B ≠ 0)
-    (hB : ∀ g x, B (ρ₁.externalTensor ρ₂ (g, 1) x) = σ g (B x)) : Nonempty (ρ₁.Equiv σ) := by
-  let C : V₂ ⊗[k] V₁ →ₗ[k] V := B ∘ₗ (TensorProduct.comm k V₂ V₁).toLinearMap
-  have hC0 : C ≠ 0 := fun h => hB0 (LinearMap.ext fun x => by
-    have := LinearMap.congr_fun h ((TensorProduct.comm k V₁ V₂) x)
-    simpa [C] using this)
-  refine nonempty_equiv_of_externalTensor_ne_zero (ρ₁ := ρ₂) hρ₁ hσ (B := C) hC0 fun g x => ?_
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul v₂ v₁ =>
-    have h1 : C (ρ₂.externalTensor ρ₁ (1, g) (v₂ ⊗ₜ v₁)) =
-        B (ρ₁.externalTensor ρ₂ (g, 1) (v₁ ⊗ₜ v₂)) := by
-      simp [C]
-    exact h1.trans (hB g (v₁ ⊗ₜ v₂))
 
 end SmoothProjection
 

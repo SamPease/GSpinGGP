@@ -119,7 +119,7 @@ private theorem exists_nilOrbitProd_eq_of_add_mem {d d' : GGPData F} {L : d.Flag
   have hO₁_reg : O₁ ∈ NilReg _ _ := ((hΦ.nilOrbitProd_mem_nilReg_iff t O₁ O₂).mp (hO₀_eq ▸ hO₀)).1
   exact ⟨O₁, hO₁_reg, hO₀_eq⟩
 
-/-! ## 2. Conjugation of `orbitChoice` as a set -/
+/-! ## 2. Conjugation of `orbitChoice` and diagonal elements -/
 
 /-- `conjAd (diag g) '' orbitChoice d t = orbitChoice d (g t g⁻¹)` as sets in `d.ambient`. -/
 private theorem conjAd_image_orbitChoice_diag (d : GGPData F) (g : ↥(GSpin d.QW))
@@ -139,7 +139,64 @@ private theorem conjAd_image_orbitChoice_diag (d : GGPData F) (g : ↥(GSpin d.Q
   · rintro ⟨X, hXO, hXZ⟩
     exact ⟨X.val, ⟨X, hXO, rfl⟩, hXZ⟩
 
+/-- `(1, v)⁻¹ diag(j a) (1, v) = Φ(diag a)`, from the conjugacy produced with the Levi map. -/
+private theorem inr_inv_conj_diag_eq {d d' : GGPData F} {L : d.FlagLeviDatum}
+    {j : d'.QW →qᵢ d.QW} {v : ↥(GSpin d.QV)} {Φ : d'.ambient →ₐ[F] d.ambient} (hΦ : L.IsLeviMap Φ)
+    (hconj_diag : ∀ a : ↥(GSpin d'.QW),
+      d.inr v * (⟨(hΦ.grpHom (d'.diag a) : d.ambientˣ),
+        L.Mamb_le (hΦ.grpHom (d'.diag a)).property⟩ : ↥d.G) * (d.inr v)⁻¹ =
+        d.diag (GSpin.map j d'.nondeg a)) (a : ↥(GSpin d'.QW)) :
+    (((d.inr v)⁻¹ : ↥d.G) : d.ambientˣ) *
+      ((d.diag (GSpin.map j d'.nondeg a) : ↥d.G) : d.ambientˣ) *
+      (((d.inr v)⁻¹ : ↥d.G) : d.ambientˣ)⁻¹ = (hΦ.grpHom (d'.diag a) : d.ambientˣ) := by
+  rw [← hconj_diag a]
+  push_cast
+  group
+
+/-- If `j a = g₁ t g₁⁻¹`, then `(1, v)⁻¹ diag(g₁)` conjugates `diag t` to `Φ(diag a)`. -/
+private theorem inr_inv_mul_diag_conj_eq {d d' : GGPData F} {L : d.FlagLeviDatum}
+    {j : d'.QW →qᵢ d.QW} {v : ↥(GSpin d.QV)} {Φ : d'.ambient →ₐ[F] d.ambient} (hΦ : L.IsLeviMap Φ)
+    (hconj_diag : ∀ a : ↥(GSpin d'.QW),
+      d.inr v * (⟨(hΦ.grpHom (d'.diag a) : d.ambientˣ),
+        L.Mamb_le (hΦ.grpHom (d'.diag a)).property⟩ : ↥d.G) * (d.inr v)⁻¹ =
+        d.diag (GSpin.map j d'.nondeg a))
+    {a : ↥(GSpin d'.QW)} {t g₁ : ↥(GSpin d.QW)}
+    (hg₁ : GSpin.map j d'.nondeg a = g₁ * t * g₁⁻¹) :
+    (((d.inr v)⁻¹ * d.diag g₁ : ↥d.G) : d.ambientˣ) * ((d.diag t : ↥d.G) : d.ambientˣ) *
+      (((d.inr v)⁻¹ * d.diag g₁ : ↥d.G) : d.ambientˣ)⁻¹ =
+        (hΦ.grpHom (d'.diag a) : d.ambientˣ) := by
+  rw [← inr_inv_conj_diag_eq hΦ hconj_diag a, hg₁]
+  simp only [map_mul, map_inv, Subgroup.coe_mul, Subgroup.coe_inv]
+  group
+
 /-! ## 3. Unified proof of the pointwise `√D · c_{θ, O}` identity -/
+
+open Classical in
+/-- Inner-sum collapse: when `IsInducedFrom 𝔲_y S O' ↔ O' = O₀` with `O₀ ∈ NilReg`, the sum over
+regular nilpotent orbits of `𝔩_y` reduces to the single term at `O₀`. -/
+private theorem finsum_induced_germ_eq_single {d : GGPData F} (ψ : NontrivialAddChar F)
+    (L : d.FlagLeviDatum) (θσ : ↥L.Mamb → ℂ) {y y₀ : ↥L.Mamb} (hy : y = y₀)
+    {S : Set d.ambient}
+    {O₀ : NilOrbit (grpCentralizer L.Mamb (y₀ : d.ambientˣ))
+      (lieCentralizer L.lie ((y₀ : d.ambientˣ) : d.ambient))}
+    (hO₀_reg : O₀ ∈ NilReg _ _)
+    (hiff : ∀ O', IsInducedFrom
+        (lieCentralizer (d.unipLie L.FW L.FV) ((y₀ : d.ambientˣ) : d.ambient) : Set d.ambient)
+        S (Subtype.val '' nilOrbitSet O') ↔ O' = O₀) :
+    (∑ᶠ O' ∈ NilReg (grpCentralizer L.Mamb (y : d.ambientˣ))
+        (lieCentralizer L.lie ((y : d.ambientˣ) : d.ambient)),
+      if IsInducedFrom
+          (lieCentralizer (d.unipLie L.FW L.FV) ((y : d.ambientˣ) : d.ambient) : Set d.ambient)
+          S (Subtype.val '' nilOrbitSet O')
+      then germ L.Mamb L.lie d.bilin ψ θσ y O' else 0) =
+      germ L.Mamb L.lie d.bilin ψ θσ y₀ O₀ := by
+  subst hy
+  simp_rw [hiff]
+  rw [finsum_eq_single
+    (f := fun O' => ∑ᶠ (_ : O' ∈ NilReg _ _),
+      if O' = O₀ then germ L.Mamb L.lie d.bilin ψ θσ y O' else 0)
+    O₀ (fun O' hne => by simp only [ite_eq_right hne, finsum_zero])]
+  simp only [hO₀_reg, finsum_true, ↓reduceIte]
 
 open Classical in
 /-- **Unified pointwise `√D · c_{θ, O}` identity** for both the direct and swapped Levi embeddings:
@@ -193,7 +250,8 @@ private theorem sqrt_weylDisc_mul_germ_charG_parInd_eq_of_data
     exact (d.diagConjCentralizerIso g₁ t).nilOrbitEquiv_mem_nilReg_iff
       d.conj_mem_lie_of_mem d.conj_mem_lie_of_mem (orbitChoice d t)
   by_cases hO : orbitChoice d t ∈ NilReg _ _
-  · -- Regular case: apply `germ_charG_parInd` with representatives `r c = hΦ.grpHom (d'.diag a)`.
+  · -- Step 1: Choose representatives `(r, g)` from the class bijection `e_cls` and expand via
+    -- `germ_charG_parInd`.
     have := subgroup_secondCountableTopology F d.ambient L.Mamb
     set σM := D.σ.comapCME (hLW ▸ hLV ▸ L.equivLeviQuot)
     have hσM : IsTempered σM := (isTempered_comapCME_iff _ D.σ).2 hσ
@@ -217,33 +275,18 @@ private theorem sqrt_weylDisc_mul_germ_charG_parInd_eq_of_data
       intro c hc
       simp only [r, g, dite_eq_left hc]
       set q := e_cls.symm ⟨c, hc⟩
-      set a := (Quot.out q).val
-      set g₁ := (Quot.out q).property.2.choose
-      have hg₁ : GSpin.map j d'.nondeg a = g₁ * t * g₁⁻¹ :=
+      have hg₁ : GSpin.map j d'.nondeg (Quot.out q).val =
+          (Quot.out q).property.2.choose * t * (Quot.out q).property.2.choose⁻¹ :=
         (Quot.out q).property.2.choose_spec
-      refine ⟨((d.inr v)⁻¹ * d.diag g₁).property, ?_⟩
-      have hG_eq : ((d.inr v)⁻¹ * d.diag g₁) * d.diag t * ((d.inr v)⁻¹ * d.diag g₁)⁻¹ =
-          ⟨(hΦ.grpHom (d'.diag a) : d.ambientˣ), L.Mamb_le (hΦ.grpHom (d'.diag a)).property⟩ := by
-        have h1 : d.diag g₁ * d.diag t * (d.diag g₁)⁻¹ = d.diag (GSpin.map j d'.nondeg a) := by
-          rw [hg₁, map_mul, map_mul, map_inv]
-        have h2 := hconj_diag a
-        calc ((d.inr v)⁻¹ * d.diag g₁) * d.diag t * ((d.inr v)⁻¹ * d.diag g₁)⁻¹
-            = (d.inr v)⁻¹ * (d.diag g₁ * d.diag t * (d.diag g₁)⁻¹) * d.inr v := by group
-          _ = (d.inr v)⁻¹ * d.diag (GSpin.map j d'.nondeg a) * d.inr v := by rw [h1]
-          _ = ⟨(hΦ.grpHom (d'.diag a) : d.ambientˣ),
-                L.Mamb_le (hΦ.grpHom (d'.diag a)).property⟩ := by
-              rw [← h2]; group
-      exact congrArg Subtype.val hG_eq
-    have hgerm := d.germ_charG_parInd ψ D L hLW hLV hσ (d.diag t) (isSS_diag_of_isSS d ht.1)
-      r g hr hg hO
-    rw [hgerm]
+      exact ⟨((d.inr v)⁻¹ * d.diag _).property, inr_inv_mul_diag_conj_eq hΦ hconj_diag hg₁⟩
+    rw [d.germ_charG_parInd ψ D L hLW hLV hσ (d.diag t) (isSS_diag_of_isSS d ht.1) r g hr hg hO]
     have hD_ne : (Real.sqrt (weylDisc d.lie ((d.diag t : ↥d.G) : d.ambientˣ)) : ℂ) ≠ 0 :=
       Complex.ofReal_ne_zero.2 (Real.sqrt_pos.2 (weylDisc_pos d (d.diag t))).ne'
-    rw [mul_inv_cancel_left₀ hD_ne]
-    -- Reindex the outer sum over `relConjClasses` along `e_cls`.
-    rw [← finsum_subtype_eq_finsum_cond
-      (p := (· ∈ relConjClasses L.Mamb d.G ((d.diag t : ↥d.G) : d.ambientˣ))),
+    rw [mul_inv_cancel_left₀ hD_ne,
+      ← finsum_subtype_eq_finsum_cond
+        (p := (· ∈ relConjClasses L.Mamb d.G ((d.diag t : ↥d.G) : d.ambientˣ))),
       ← finsum_comp_equiv e_cls]
+    -- Step 2: Match each summand `q` via orbit induction, product orbit, Rodier, and `weylDisc`.
     refine finsum_congr fun q => ?_
     set a := (Quot.out q).val
     have ha : d'.IsGammaElt a := (Quot.out q).property.1
@@ -258,7 +301,6 @@ private theorem sqrt_weylDisc_mul_germ_charG_parInd_eq_of_data
       simp only [g, dite_eq_left (e_cls q).property]
       exact congrArg (fun q' : Quot (ConjOn (d := d') (gammaConjPreimage j t)) =>
         (((d.inr v)⁻¹ * d.diag (Quot.out q').property.2.choose : ↥d.G) : d.ambientˣ)) hq'
-    -- Compute the inner sum at `q` using `hind_orbit`, product orbit, and Rodier on `L.glPart`.
     have hreg_a : orbitChoice d' a ∈ NilReg _ _ := (hreg_conj (Quot.out q).property).mpr hO
     obtain ⟨O₀, hO₀_reg, ⟨X, hX, C, hClie, hCcomm, hCΦX⟩, hiff⟩ := hind_orbit a ha hreg_a
     have hconj_set : conjAd F (g (e_cls q).val) '' (Subtype.val '' nilOrbitSet (orbitChoice d t)) =
@@ -266,51 +308,13 @@ private theorem sqrt_weylDisc_mul_germ_charG_parInd_eq_of_data
           (Subtype.val '' nilOrbitSet (orbitChoice d (GSpin.map j d'.nondeg a))) := by
       rw [hgq, hg₁, ← d.conjAd_image_orbitChoice_diag g₁ ht]
       simp only [Set.image_image]
-      refine Set.image_congr fun Y _ => ?_
-      simp [conjAd_apply, mul_assoc]
-    have hinner :
-        (∑ᶠ O' ∈ NilReg (grpCentralizer L.Mamb (r (e_cls q).val : d.ambientˣ))
-            (lieCentralizer L.lie ((r (e_cls q).val : d.ambientˣ) : d.ambient)),
-          if IsInducedFrom
-              (lieCentralizer (d.unipLie L.FW L.FV)
-                ((r (e_cls q).val : d.ambientˣ) : d.ambient) : Set d.ambient)
-              (conjAd F (g (e_cls q).val) '' (Subtype.val '' nilOrbitSet (orbitChoice d t)))
-              (Subtype.val '' nilOrbitSet O')
-          then germ L.Mamb L.lie d.bilin ψ θσ (r (e_cls q).val) O' else 0) =
-        germ L.Mamb L.lie d.bilin ψ θσ (hΦ.grpHom (d'.diag a)) O₀ := by
-      rw [hconj_set]
-      -- Transport `r (e_cls q).val = hΦ.grpHom (d'.diag a)` by rewriting.
-      have hbody : ∀ (y : ↥L.Mamb) (hy : y = hΦ.grpHom (d'.diag a)),
-          (∑ᶠ O' ∈ NilReg (grpCentralizer L.Mamb (y : d.ambientˣ))
-              (lieCentralizer L.lie ((y : d.ambientˣ) : d.ambient)),
-            if IsInducedFrom
-                (lieCentralizer (d.unipLie L.FW L.FV) ((y : d.ambientˣ) : d.ambient) :
-                  Set d.ambient)
-                (conjAd F (((d.inr v)⁻¹ : ↥d.G) : d.ambientˣ) ''
-                  (Subtype.val '' nilOrbitSet (orbitChoice d (GSpin.map j d'.nondeg a))))
-                (Subtype.val '' nilOrbitSet O')
-            then germ L.Mamb L.lie d.bilin ψ θσ y O' else 0) =
-          germ L.Mamb L.lie d.bilin ψ θσ (hΦ.grpHom (d'.diag a)) O₀ := by
-        rintro _ rfl
-        simp_rw [hiff]
-        rw [finsum_eq_single
-          (f := fun O' => ∑ᶠ (_ : O' ∈ NilReg _ _),
-            if O' = O₀ then germ L.Mamb L.lie d.bilin ψ θσ (hΦ.grpHom (d'.diag a)) O' else 0)
-          O₀ (fun O' hne => by simp only [ite_eq_right hne, finsum_zero])]
-        simp only [hO₀_reg, finsum_true, ↓reduceIte]
-      exact hbody (r (e_cls q).val) hrq
+      exact Set.image_congr fun Y _ => by simp [conjAd_apply, mul_assoc]
     obtain ⟨O₁, hO₁_reg, hO₀_prod⟩ :=
       exists_nilOrbitProd_eq_of_add_mem hΦ (d'.diag a) hO₀_reg hX hClie hCcomm hCΦX
-    have hgerm_eq : germ L.Mamb L.lie d.bilin ψ θσ (hΦ.grpHom (d'.diag a)) O₀ =
-        germ d'.G d'.lie d'.bilin ψ (charG d' σ') (d'.diag a) (orbitChoice d' a) := by
-      rw [hO₀_prod]
-      exact hΦ.germ_levi_prod_of_isTempered ψ hσM hσ' T hT (d'.diag a)
-        (isSS_diag_of_isSS d' ha.1) hO₁_reg (orbitChoice d' a)
-    have hD_eq : weylDisc L.lie (r (e_cls q).val : d.ambientˣ) =
-        weylDisc d'.lie ((d'.diag a : ↥d'.G) : d'.ambientˣ) := by
-      rw [hrq]
-      exact hΦ.weylDisc_lie_grpHom (d'.diag a)
-    rw [hinner, hgerm_eq, hD_eq]
+    rw [hconj_set, finsum_induced_germ_eq_single ψ L θσ hrq hO₀_reg hiff, hO₀_prod,
+      hΦ.germ_levi_prod_of_isTempered ψ hσM hσ' T hT (d'.diag a) (isSS_diag_of_isSS d' ha.1)
+        hO₁_reg (orbitChoice d' a),
+      hrq, hΦ.weylDisc_lie_grpHom (d'.diag a)]
   · -- Non-regular case: both sides vanish because `germ` is `0` off `NilReg`.
     have hlhs :
         germ d.G d.lie d.bilin ψ (charG d (d.parInd D)) (d.diag t) (orbitChoice d t) = 0 := by
@@ -327,8 +331,43 @@ private theorem sqrt_weylDisc_mul_germ_charG_parInd_eq_of_data
 
 /-! ## 4. Class bijection for direct and swapped Levi embeddings -/
 
-/-- Class bijection `Quot (ConjOn (gammaConjPreimage j t)) ≃ relConjClasses L.Mamb d.G (d.diag t)`
-for a direct Levi embedding (`j = jW`, `Φ = C(jW) × C(jV)`). -/
+/-- The class bijection `Quot (ConjOn (gammaConjPreimage j t)) ≃ relConjClasses L.Mamb d.G (diag t)`
+from its injectivity and surjectivity on representatives. -/
+private theorem exists_classEquiv {d d' : GGPData F} {L : d.FlagLeviDatum}
+    {j : d'.QW →qᵢ d.QW} {v : ↥(GSpin d.QV)} {Φ : d'.ambient →ₐ[F] d.ambient} (hΦ : L.IsLeviMap Φ)
+    (hconj_diag : ∀ a : ↥(GSpin d'.QW),
+      d.inr v * (⟨(hΦ.grpHom (d'.diag a) : d.ambientˣ),
+        L.Mamb_le (hΦ.grpHom (d'.diag a)).property⟩ : ↥d.G) * (d.inr v)⁻¹ =
+        d.diag (GSpin.map j d'.nondeg a)) (t : ↥(GSpin d.QW))
+    (hinj : ∀ a b, ConjClasses.mk (hΦ.grpHom (d'.diag a)) =
+      ConjClasses.mk (hΦ.grpHom (d'.diag b)) → IsConj a b)
+    (hsurj : (∀ a ∈ gammaConjPreimage j t, ConjClasses.mk (hΦ.grpHom (d'.diag a)) ∈
+        relConjClasses L.Mamb d.G ((d.diag t : ↥d.G) : d.ambientˣ)) →
+      ∀ c ∈ relConjClasses L.Mamb d.G ((d.diag t : ↥d.G) : d.ambientˣ),
+        ∃ a ∈ gammaConjPreimage j t, ConjClasses.mk (hΦ.grpHom (d'.diag a)) = c) :
+    ∃ e : Quot (ConjOn (d := d') (gammaConjPreimage j t)) ≃
+      ↥(relConjClasses L.Mamb d.G ((d.diag t : ↥d.G) : d.ambientˣ)),
+      ∀ q, (e q : ConjClasses ↥L.Mamb) =
+        ConjClasses.mk (hΦ.grpHom (d'.diag (Quot.out q).val)) := by
+  have hmem : ∀ a ∈ gammaConjPreimage j t, ConjClasses.mk (hΦ.grpHom (d'.diag a)) ∈
+      relConjClasses L.Mamb d.G ((d.diag t : ↥d.G) : d.ambientˣ) := fun a ⟨_, _, hg₁⟩ =>
+    (mem_relConjClasses_mk L.Mamb_le _).2
+      ⟨_, SetLike.coe_mem _, inr_inv_mul_diag_conj_eq hΦ hconj_diag hg₁⟩
+  let f : Quot (ConjOn (d := d') (gammaConjPreimage j t)) →
+      ↥(relConjClasses L.Mamb d.G ((d.diag t : ↥d.G) : d.ambientˣ)) :=
+    Quot.lift (fun y => ⟨ConjClasses.mk (hΦ.grpHom (d'.diag y.val)), hmem y.val y.property⟩)
+      fun a b ⟨k, hk⟩ => Subtype.ext <| ConjClasses.mk_eq_mk_iff_isConj.2 <|
+        (hΦ.grpHom.comp d'.diag).map_isConj (isConj_iff.2 ⟨k, hk.symm⟩ : IsConj a.val b.val)
+  have hf : Function.Bijective f := by
+    refine ⟨?_, fun ⟨c, hc⟩ => ?_⟩
+    · rintro ⟨a⟩ ⟨b⟩ hab
+      obtain ⟨k, hk⟩ := isConj_iff.1 (hinj _ _ (congrArg Subtype.val hab))
+      exact Quot.sound ⟨k, hk.symm⟩
+    · obtain ⟨a, ha, rfl⟩ := hsurj hmem c hc
+      exact ⟨Quot.mk _ ⟨a, ha⟩, rfl⟩
+  exact ⟨Equiv.ofBijective f hf, fun q =>
+    congrArg (fun x => (f x : ConjClasses ↥L.Mamb)) (Quot.out_eq q).symm⟩
+
 private theorem exists_classEquiv_direct {d d' : GGPData F} (L : d.FlagLeviDatum)
     (jW : d'.QW →qᵢ d.QW) (jV : d'.QV →qᵢ d.QV)
     (hW0 : wtSpan L.bW L.wtW 0 = LinearMap.range jW.toLinearMap)
@@ -346,91 +385,34 @@ private theorem exists_classEquiv_direct {d d' : GGPData F} (L : d.FlagLeviDatum
       ↥(relConjClasses L.Mamb d.G ((d.diag t : ↥d.G) : d.ambientˣ)),
       ∀ q, (e q : ConjClasses ↥L.Mamb) =
         ConjClasses.mk (hΦ.grpHom (d'.diag (Quot.out q).val)) := by
-  have hmem_pair : ∀ (a : ↥(GSpin d'.QW)) (b : ↥(GSpin d'.QV)),
-      ((d.pair (GSpin.map jW d'.nondeg a, GSpin.map jV d'.nondeg_QV b) : ↥d.G) : d.ambientˣ) ∈
-        L.Mamb := fun a b =>
-    ⟨d.pair (GSpin.map jW d'.nondeg a, GSpin.map jV d'.nondeg_QV b),
-      ⟨GSpin.map_mem_flagLevi jW d'.nondeg L.bW L.wtW L.hsW.orth hW0 a,
-       GSpin.map_mem_flagLevi jV d'.nondeg_QV L.bV L.wtV L.hsV.orth hV0 b⟩, rfl⟩
-  have hgrp_eq : ∀ a : ↥(GSpin d'.QW),
-      hΦ.grpHom (d'.diag a) = ⟨_, hmem_pair a (d'.incl a)⟩ := fun a => by
-    apply Subtype.ext; apply Units.ext
-    change Φ ((d'.diag a : d'.ambientˣ) : d'.ambient) = _
-    rw [hΦeq]; rfl
+  have hgrp : ∀ a : ↥(GSpin d'.QW), ∃ h, hΦ.grpHom (d'.diag a) =
+      ⟨((d.pair (GSpin.map jW d'.nondeg a, GSpin.map jV d'.nondeg_QV (d'.incl a)) : ↥d.G) :
+        d.ambientˣ), h⟩ := fun a =>
+    have h : (hΦ.grpHom (d'.diag a) : d.ambientˣ) = ((d.pair (GSpin.map jW d'.nondeg a,
+        GSpin.map jV d'.nondeg_QV (d'.incl a)) : ↥d.G) : d.ambientˣ) :=
+      Units.ext (by change Φ ((d'.diag a : d'.ambientˣ) : d'.ambient) = _; rw [hΦeq]; rfl)
+    ⟨h ▸ (hΦ.grpHom (d'.diag a)).property, Subtype.ext h⟩
   have hlt : finrank F (Fin d'.m → F) < finrank F d'.V := by
     rw [finrank_prod, finrank_fin_fun, finrank_fin_fun]; omega
-  -- Define the map `Quot → relConjClasses` by `a ↦ [hΦ.grpHom (d'.diag a)]`.
-  have hrel_mem : ∀ a ∈ gammaConjPreimage jW t,
-      ConjClasses.mk (hΦ.grpHom (d'.diag a)) ∈
-        relConjClasses L.Mamb d.G ((d.diag t : ↥d.G) : d.ambientˣ) := by
-    rintro a ⟨-, g₁, hg₁⟩
-    refine (mem_relConjClasses_mk L.Mamb_le _).2 ⟨((d.inr v)⁻¹ * d.diag g₁ : ↥d.G),
-      ((d.inr v)⁻¹ * d.diag g₁).property, ?_⟩
-    have hG_eq : ((d.inr v)⁻¹ * d.diag g₁) * d.diag t * ((d.inr v)⁻¹ * d.diag g₁)⁻¹ =
-        ⟨(hΦ.grpHom (d'.diag a) : d.ambientˣ), L.Mamb_le (hΦ.grpHom (d'.diag a)).property⟩ := by
-      have h1 : d.diag g₁ * d.diag t * (d.diag g₁)⁻¹ = d.diag (GSpin.map jW d'.nondeg a) := by
-        rw [hg₁, map_mul, map_mul, map_inv]
-      calc ((d.inr v)⁻¹ * d.diag g₁) * d.diag t * ((d.inr v)⁻¹ * d.diag g₁)⁻¹
-          = (d.inr v)⁻¹ * (d.diag g₁ * d.diag t * (d.diag g₁)⁻¹) * d.inr v := by group
-        _ = (d.inr v)⁻¹ * d.diag (GSpin.map jW d'.nondeg a) * d.inr v := by rw [h1]
-        _ = _ := by rw [← hconj_diag a]; group
-    exact congrArg Subtype.val hG_eq
-  let f : Quot (ConjOn (d := d') (gammaConjPreimage jW t)) →
-      ↥(relConjClasses L.Mamb d.G ((d.diag t : ↥d.G) : d.ambientˣ)) :=
-    Quot.lift (fun y => ⟨ConjClasses.mk (hΦ.grpHom (d'.diag y.val)), hrel_mem y.val y.property⟩)
-      fun a b ⟨k, hk⟩ => Subtype.ext <| by
-        rw [ConjClasses.mk_eq_mk_iff_isConj, isConj_iff]
-        refine ⟨hΦ.grpHom (d'.diag k), ?_⟩
-        rw [← map_inv, ← map_mul, ← map_mul, ← map_inv, ← map_mul, ← map_mul, hk]
-  have hf_bij : Function.Bijective f := by
-    refine ⟨fun p q hpq => ?_, fun ⟨c, hc⟩ => ?_⟩
-    · induction p using Quot.ind with | mk a => ?_
-      induction q using Quot.ind with | mk b => ?_
-      have hmk : ConjClasses.mk (hΦ.grpHom (d'.diag a.val)) =
-          ConjClasses.mk (hΦ.grpHom (d'.diag b.val)) := congrArg Subtype.val hpq
-      rw [hgrp_eq, hgrp_eq, L.mk_pair_map_eq_mk_iff d'.nondeg d'.nondeg_QV jW jV hW0 hV0] at hmk
-      obtain ⟨k, hk⟩ := isConj_iff.1 hmk.1
-      exact Quot.sound ⟨k, hk.symm⟩
-    · obtain ⟨a, b, hab, h1, h2, rfl⟩ :=
-        (L.mem_relConjClasses_diag_iff d'.nondeg d'.nondeg_QV jW jV hW0 hV0 ht c).1 hc
-      obtain ⟨g₁, hg₁⟩ := h1
-      have haΓ : d'.IsGammaElt a := by
-        rw [← isGammaElt_map_iff jW, hg₁]; exact d.isGammaElt_conj ht g₁
-      have ha_mem : a ∈ gammaConjPreimage jW t := ⟨haΓ, g₁, hg₁⟩
-      -- Both `b` and `d'.incl a` lie in the subsingleton `V`-factor class set.
-      have hsub := subsingleton_snd_of_finrank_lt d d'.nondeg d'.nondeg_QV jW jV ht hlt
-        ⟨_, a, rfl, g₁, hg₁⟩
-      have hV_incl : ∃ g, GSpin.map jV d'.nondeg_QV (d'.incl a) = g * d.incl t * g⁻¹ := by
-        have hpair : (⟨(hΦ.grpHom (d'.diag a) : d.ambientˣ),
-            L.Mamb_le (hΦ.grpHom (d'.diag a)).property⟩ : ↥d.G) =
-            d.pair (GSpin.map jW d'.nondeg a, GSpin.map jV d'.nondeg_QV (d'.incl a)) := by
-          apply Subtype.ext; apply Units.ext
-          change Φ ((d'.diag a : d'.ambientˣ) : d'.ambient) = _
-          rw [hΦeq]; rfl
-        have hcd := congrArg d.snd (hconj_diag a)
-        rw [hpair] at hcd
-        simp only [inr, MonoidHom.coe_comp, Function.comp_apply, MonoidHom.inr_apply,
-          map_mul, map_inv, snd_pair, snd_diag] at hcd
-        refine ⟨v⁻¹ * d.incl g₁, ?_⟩
-        have h1 : d.incl (GSpin.map jW d'.nondeg a) = d.incl g₁ * d.incl t * (d.incl g₁)⁻¹ := by
-          rw [hg₁, map_mul, map_mul, map_inv]
-        calc GSpin.map jV d'.nondeg_QV (d'.incl a)
-            = v⁻¹ * (v * GSpin.map jV d'.nondeg_QV (d'.incl a) * v⁻¹) * v := by group
-          _ = v⁻¹ * d.incl (GSpin.map jW d'.nondeg a) * v := by rw [hcd]
-          _ = v⁻¹ * (d.incl g₁ * d.incl t * (d.incl g₁)⁻¹) * v := by rw [h1]
-          _ = v⁻¹ * d.incl g₁ * d.incl t * (v⁻¹ * d.incl g₁)⁻¹ := by group
-      have hbc : IsConj (d'.incl a) b :=
-        ConjClasses.mk_eq_mk_iff_isConj.1 (hsub ⟨d'.incl a, rfl, hV_incl⟩ ⟨b, rfl, h2⟩)
-      refine ⟨Quot.mk _ ⟨a, ha_mem⟩, Subtype.ext ?_⟩
-      change ConjClasses.mk (hΦ.grpHom (d'.diag a)) = _
-      rw [hgrp_eq, L.mk_pair_map_eq_mk_iff d'.nondeg d'.nondeg_QV jW jV hW0 hV0]
-      exact ⟨IsConj.refl a, hbc⟩
-  refine ⟨Equiv.ofBijective f hf_bij, fun q => ?_⟩
-  conv_lhs => rw [← Quot.out_eq q]
-  rfl
+  refine exists_classEquiv hΦ hconj_diag t (fun a b hab => ?_) fun hmem c hc => ?_
+  · obtain ⟨_, ha⟩ := hgrp a
+    obtain ⟨_, hb⟩ := hgrp b
+    rw [ha, hb, L.mk_pair_map_eq_mk_iff d'.nondeg d'.nondeg_QV jW jV hW0 hV0] at hab
+    exact hab.1
+  · obtain ⟨a, b, hab, ⟨g₁, hg₁⟩, h2, rfl⟩ :=
+      (L.mem_relConjClasses_diag_iff d'.nondeg d'.nondeg_QV jW jV hW0 hV0 ht c).1 hc
+    have ha : a ∈ gammaConjPreimage jW t :=
+      ⟨by rw [← isGammaElt_map_iff jW, hg₁]; exact d.isGammaElt_conj ht g₁, g₁, hg₁⟩
+    -- `[Φ(diag a)]` is also a class `[(a', b')]`, and the `V`-factor class is unique.
+    obtain ⟨a', b', _, _, h2', he⟩ :=
+      (L.mem_relConjClasses_diag_iff d'.nondeg d'.nondeg_QV jW jV hW0 hV0 ht _).1 (hmem a ha)
+    obtain ⟨_, hga⟩ := hgrp a
+    refine ⟨a, ha, ?_⟩
+    rw [hga, L.mk_pair_map_eq_mk_iff d'.nondeg d'.nondeg_QV jW jV hW0 hV0] at he ⊢
+    exact ⟨.refl a, he.2.trans (ConjClasses.mk_eq_mk_iff_isConj.1
+      (subsingleton_snd_of_finrank_lt d d'.nondeg d'.nondeg_QV jW jV ht hlt
+        ⟨_, a, rfl, g₁, hg₁⟩ ⟨b', rfl, h2'⟩ ⟨b, rfl, h2⟩))⟩
 
-/-- Class bijection `Quot (ConjOn (gammaConjPreimage j t)) ≃ relConjClasses L.Mamb d.G (d.diag t)`
-for a swapped Levi embedding (`j = jW ∘ inl`, `Φ = (C(jW) ∘ snd, C(jV) ∘ fst)`). -/
 private theorem exists_classEquiv_swap {d d' : GGPData F} (L : d.FlagLeviDatum)
     (jW : d'.QV →qᵢ d.QW) (jV : d'.QW →qᵢ d.QV)
     (hW0 : wtSpan L.bW L.wtW 0 = LinearMap.range jW.toLinearMap)
@@ -449,76 +431,39 @@ private theorem exists_classEquiv_swap {d d' : GGPData F} (L : d.FlagLeviDatum)
       ↥(relConjClasses L.Mamb d.G ((d.diag t : ↥d.G) : d.ambientˣ)),
       ∀ q, (e q : ConjClasses ↥L.Mamb) =
         ConjClasses.mk (hΦ.grpHom (d'.diag (Quot.out q).val)) := by
-  set j : d'.QW →qᵢ d.QW := jW.comp (QuadraticMap.Isometry.inl d'.QW d'.QZ)
-  have hmem_pair : ∀ (a : ↥(GSpin d'.QV)) (b : ↥(GSpin d'.QW)),
-      ((d.pair (GSpin.map jW d'.nondeg_QV a, GSpin.map jV d'.nondeg b) : ↥d.G) : d.ambientˣ) ∈
-        L.Mamb := fun a b =>
-    ⟨d.pair (GSpin.map jW d'.nondeg_QV a, GSpin.map jV d'.nondeg b),
-      ⟨GSpin.map_mem_flagLevi jW d'.nondeg_QV L.bW L.wtW L.hsW.orth hW0 a,
-       GSpin.map_mem_flagLevi jV d'.nondeg L.bV L.wtV L.hsV.orth hV0 b⟩, rfl⟩
-  have hgrp_eq : ∀ a : ↥(GSpin d'.QW),
-      hΦ.grpHom (d'.diag a) = ⟨_, hmem_pair (d'.incl a) a⟩ := fun a => by
-    apply Subtype.ext; apply Units.ext
-    change Φ ((d'.diag a : d'.ambientˣ) : d'.ambient) = _
-    rw [hΦeq]; rfl
-  have hlt_V : finrank F (Fin d'.m → F) < finrank F d'.V := by
+  have hgrp : ∀ a : ↥(GSpin d'.QW), ∃ h, hΦ.grpHom (d'.diag a) =
+      ⟨((d.pair (GSpin.map jW d'.nondeg_QV (d'.incl a), GSpin.map jV d'.nondeg a) : ↥d.G) :
+        d.ambientˣ), h⟩ := fun a =>
+    have h : (hΦ.grpHom (d'.diag a) : d.ambientˣ) =
+        ((d.pair (GSpin.map jW d'.nondeg_QV (d'.incl a), GSpin.map jV d'.nondeg a) : ↥d.G) :
+          d.ambientˣ) :=
+      Units.ext (by change Φ ((d'.diag a : d'.ambientˣ) : d'.ambient) = _; rw [hΦeq]; rfl)
+    ⟨h ▸ (hΦ.grpHom (d'.diag a)).property, Subtype.ext h⟩
+  have hlt : finrank F (Fin d'.m → F) < finrank F d'.V := by
     rw [finrank_prod, finrank_fin_fun, finrank_fin_fun]; omega
   have hlt_W : finrank F (Fin d'.m → F) < d.m := by
     have h1 := LinearMap.finrank_le_finrank_of_injective (injective_of_isNondeg jW d'.nondeg_QV)
     simp only [finrank_prod, finrank_fin_fun] at h1 ⊢; omega
-  have hj_incl : ∀ a : ↥(GSpin d'.QW),
-      GSpin.map jW d'.nondeg_QV (d'.incl a) = GSpin.map j d'.nondeg a := fun a =>
-    (GSpin.map_comp jW _ d'.nondeg d'.nondeg_QV a).symm
-  have hrel_mem : ∀ a ∈ gammaConjPreimage j t,
-      ConjClasses.mk (hΦ.grpHom (d'.diag a)) ∈
-        relConjClasses L.Mamb d.G ((d.diag t : ↥d.G) : d.ambientˣ) := by
-    rintro a ⟨-, g₁, hg₁⟩
-    refine (mem_relConjClasses_mk L.Mamb_le _).2 ⟨((d.inr v)⁻¹ * d.diag g₁ : ↥d.G),
-      ((d.inr v)⁻¹ * d.diag g₁).property, ?_⟩
-    have hG_eq : ((d.inr v)⁻¹ * d.diag g₁) * d.diag t * ((d.inr v)⁻¹ * d.diag g₁)⁻¹ =
-        ⟨(hΦ.grpHom (d'.diag a) : d.ambientˣ), L.Mamb_le (hΦ.grpHom (d'.diag a)).property⟩ := by
-      have h1 : d.diag g₁ * d.diag t * (d.diag g₁)⁻¹ = d.diag (GSpin.map j d'.nondeg a) := by
-        rw [hg₁, map_mul, map_mul, map_inv]
-      calc ((d.inr v)⁻¹ * d.diag g₁) * d.diag t * ((d.inr v)⁻¹ * d.diag g₁)⁻¹
-          = (d.inr v)⁻¹ * (d.diag g₁ * d.diag t * (d.diag g₁)⁻¹) * d.inr v := by group
-        _ = (d.inr v)⁻¹ * d.diag (GSpin.map j d'.nondeg a) * d.inr v := by rw [h1]
-        _ = _ := by rw [← hconj_diag a]; group
-    exact congrArg Subtype.val hG_eq
-  let f : Quot (ConjOn (d := d') (gammaConjPreimage j t)) →
-      ↥(relConjClasses L.Mamb d.G ((d.diag t : ↥d.G) : d.ambientˣ)) :=
-    Quot.lift (fun y => ⟨ConjClasses.mk (hΦ.grpHom (d'.diag y.val)), hrel_mem y.val y.property⟩)
-      fun a b ⟨k, hk⟩ => Subtype.ext <| by
-        rw [ConjClasses.mk_eq_mk_iff_isConj, isConj_iff]
-        refine ⟨hΦ.grpHom (d'.diag k), ?_⟩
-        rw [← map_inv, ← map_mul, ← map_mul, ← map_inv, ← map_mul, ← map_mul, hk]
-  have hf_bij : Function.Bijective f := by
-    refine ⟨fun p q hpq => ?_, fun ⟨c, hc⟩ => ?_⟩
-    · induction p using Quot.ind with | mk a => ?_
-      induction q using Quot.ind with | mk b => ?_
-      have hmk : ConjClasses.mk (hΦ.grpHom (d'.diag a.val)) =
-          ConjClasses.mk (hΦ.grpHom (d'.diag b.val)) := congrArg Subtype.val hpq
-      rw [hgrp_eq, hgrp_eq, L.mk_pair_map_eq_mk_iff d'.nondeg_QV d'.nondeg jW jV hW0 hV0] at hmk
-      obtain ⟨k, hk⟩ := isConj_iff.1 hmk.2
-      exact Quot.sound ⟨k, hk.symm⟩
-    · obtain ⟨a, b, hab, h1, h2, rfl⟩ :=
-        (L.mem_relConjClasses_diag_iff d'.nondeg_QV d'.nondeg jW jV hW0 hV0 ht c).1 hc
-      obtain ⟨g₁, hg₁⟩ := (exists_conj_incl_iff d d'.nondeg jV j hlt_W b ht.1).1 h2
-      have hbΓ : d'.IsGammaElt b := by
-        rw [← isGammaElt_map_iff j, hg₁]; exact d.isGammaElt_conj ht g₁
-      have hb_mem : b ∈ gammaConjPreimage j t := ⟨hbΓ, g₁, hg₁⟩
-      have hsub := subsingleton_fst_of_finrank_lt d d'.nondeg_QV d'.nondeg jW jV ht hlt_V
-        ⟨_, b, rfl, h2⟩
-      have hW_incl : ∃ g, GSpin.map jW d'.nondeg_QV (d'.incl b) = g * t * g⁻¹ :=
-        ⟨g₁, (hj_incl b).trans hg₁⟩
-      have hac : IsConj (d'.incl b) a :=
-        ConjClasses.mk_eq_mk_iff_isConj.1 (hsub ⟨d'.incl b, rfl, hW_incl⟩ ⟨a, rfl, h1⟩)
-      refine ⟨Quot.mk _ ⟨b, hb_mem⟩, Subtype.ext ?_⟩
-      change ConjClasses.mk (hΦ.grpHom (d'.diag b)) = _
-      rw [hgrp_eq, L.mk_pair_map_eq_mk_iff d'.nondeg_QV d'.nondeg jW jV hW0 hV0]
-      exact ⟨hac, IsConj.refl b⟩
-  refine ⟨Equiv.ofBijective f hf_bij, fun q => ?_⟩
-  conv_lhs => rw [← Quot.out_eq q]
-  rfl
+  refine exists_classEquiv hΦ hconj_diag t (fun a b hab => ?_) fun hmem c hc => ?_
+  · obtain ⟨_, ha⟩ := hgrp a
+    obtain ⟨_, hb⟩ := hgrp b
+    rw [ha, hb, L.mk_pair_map_eq_mk_iff d'.nondeg_QV d'.nondeg jW jV hW0 hV0] at hab
+    exact hab.2
+  · obtain ⟨a, b, hab, h1, h2, rfl⟩ :=
+      (L.mem_relConjClasses_diag_iff d'.nondeg_QV d'.nondeg jW jV hW0 hV0 ht c).1 hc
+    obtain ⟨g₁, hg₁⟩ := (exists_conj_incl_iff d d'.nondeg jV _ hlt_W b ht.1).1 h2
+    have hb : b ∈ gammaConjPreimage (jW.comp (QuadraticMap.Isometry.inl d'.QW d'.QZ)) t :=
+      ⟨by rw [← isGammaElt_map_iff (jW.comp (QuadraticMap.Isometry.inl d'.QW d'.QZ)), hg₁]
+          exact d.isGammaElt_conj ht g₁, g₁, hg₁⟩
+    -- `[Φ(diag b)]` is also a class `[(a', b')]`, and the `W`-factor class is unique.
+    obtain ⟨a', b', _, h1', _, he⟩ :=
+      (L.mem_relConjClasses_diag_iff d'.nondeg_QV d'.nondeg jW jV hW0 hV0 ht _).1 (hmem b hb)
+    obtain ⟨_, hgb⟩ := hgrp b
+    refine ⟨b, hb, ?_⟩
+    rw [hgb, L.mk_pair_map_eq_mk_iff d'.nondeg_QV d'.nondeg jW jV hW0 hV0] at he ⊢
+    exact ⟨he.1.trans (ConjClasses.mk_eq_mk_iff_isConj.1
+      (subsingleton_fst_of_finrank_lt d d'.nondeg_QV d'.nondeg jW jV ht hlt
+        ⟨_, b, rfl, h2⟩ ⟨a', rfl, h1'⟩ ⟨a, rfl, h1⟩)), .refl b⟩
 
 /-! ## 5. Main theorem: `HasInducedGammaIntegrand` -/
 
@@ -528,8 +473,9 @@ Prop. 7.4.1(i); Waldspurger, arXiv:0904.0314, §7.2, (5)–(8); Beuzart-Plessis,
 embedding `j : d'.QW →qᵢ d.QW` (underlying the Levi embedding in `hf`) such that
 `HasInducedGammaIntegrand ψ j (charG d (d.parInd D)) (charG d' σ') s` holds for every `s : ℝ`.
 
-Non-archimedean with real counterpart: the same pointwise identity holds over `ℝ`
-(Beuzart-Plessis, Astérisque 418, §3.4, §4.7, §4.8, §11.3). -/
+Non-archimedean with real counterpart: over `ℝ` the corresponding identity is to be proved from the
+germ formula for each orbit; Beuzart-Plessis, Astérisque 418, §11.3, proves the analogue for the
+averaged `c_θ` and unitary groups. -/
 theorem exists_hasInducedGammaIntegrand_charG_parInd (ψ : NontrivialAddChar F) (d : GGPData F)
     {D : d.ParIndData} (hσ : IsTempered D.σ)
     {d' : GGPData F} {σ' : UnitaryRep ↥d'.G} (hσ' : IsTempered σ')
@@ -563,18 +509,12 @@ theorem exists_hasInducedGammaIntegrand_charG_parInd (ψ : NontrivialAddChar F) 
             ((d.pair (GSpin.map jW d'.nondeg a, GSpin.map jV d'.nondeg_QV (d'.incl a)) :
               ↥d.G) : d.ambientˣ) * 1⁻¹ = (hΦ.grpHom (d'.diag a) : d.ambientˣ) := by
           rw [one_mul, inv_one, mul_one]
-          exact Units.ext (by change _ = Φ ((d'.diag a : d'.ambientˣ) : d'.ambient); rw [hΦeq]; rfl)
-        have hgy : (((d.inr v)⁻¹ : ↥d.G) : d.ambientˣ) *
-            ((d.diag (GSpin.map jW d'.nondeg a) : ↥d.G) : d.ambientˣ) *
-            (((d.inr v)⁻¹ : ↥d.G) : d.ambientˣ)⁻¹ = (hΦ.grpHom (d'.diag a) : d.ambientˣ) := by
-          have h1 : (d.inr v)⁻¹ * d.diag (GSpin.map jW d'.nondeg a) * ((d.inr v)⁻¹)⁻¹ =
-              ⟨(hΦ.grpHom (d'.diag a) : d.ambientˣ),
-                L.Mamb_le (hΦ.grpHom (d'.diag a)).property⟩ := by
-            rw [← hconj_diag a]; group
-          exact congrArg Subtype.val h1
+          exact Units.ext (by
+            change _ = Φ ((d'.diag a : d'.ambientˣ) : d'.ambient); rw [hΦeq]; rfl)
         obtain ⟨O₀, hO₀_reg, ⟨X, hX, C, hClie, hCcomm, hCΦX⟩, hiff⟩ :=
           d.orbitChoice_isInducedFrom_iff_of_conj' L jW jV hW0 hV0 hhypW hhypV a ha hreg
-            L.Mamb.one_mem (d.inr v)⁻¹.property hmy hgy
+            L.Mamb.one_mem (d.inr v)⁻¹.property hmy
+            (inr_inv_conj_diag_eq hΦ hconj_diag a)
         have hΦ_eval : ∀ z : d'.ambient,
             Φ z = (CliffordAlgebra.map jW z.1, CliffordAlgebra.map jV z.2) := fun z => by
           rw [hΦeq]; rfl
@@ -593,21 +533,12 @@ theorem exists_hasInducedGammaIntegrand_charG_parInd (ψ : NontrivialAddChar F) 
             ((d.pair (GSpin.map jW d'.nondeg_QV (d'.incl a), GSpin.map jV d'.nondeg a) :
               ↥d.G) : d.ambientˣ) * 1⁻¹ = (hΦ.grpHom (d'.diag a) : d.ambientˣ) := by
           rw [one_mul, inv_one, mul_one]
-          exact Units.ext (by change _ = Φ ((d'.diag a : d'.ambientˣ) : d'.ambient); rw [hΦeq]; rfl)
-        have hgy : (((d.inr v)⁻¹ : ↥d.G) : d.ambientˣ) *
-            ((d.diag (GSpin.map (jW.comp (QuadraticMap.Isometry.inl d'.QW d'.QZ)) d'.nondeg a) :
-              ↥d.G) : d.ambientˣ) *
-            (((d.inr v)⁻¹ : ↥d.G) : d.ambientˣ)⁻¹ = (hΦ.grpHom (d'.diag a) : d.ambientˣ) := by
-          have h1 : (d.inr v)⁻¹ *
-              d.diag (GSpin.map (jW.comp (QuadraticMap.Isometry.inl d'.QW d'.QZ)) d'.nondeg a) *
-              ((d.inr v)⁻¹)⁻¹ =
-              ⟨(hΦ.grpHom (d'.diag a) : d.ambientˣ),
-                L.Mamb_le (hΦ.grpHom (d'.diag a)).property⟩ := by
-            rw [← hconj_diag a]; group
-          exact congrArg Subtype.val h1
+          exact Units.ext (by
+            change _ = Φ ((d'.diag a : d'.ambientˣ) : d'.ambient); rw [hΦeq]; rfl)
         obtain ⟨O₀, hO₀_reg, ⟨X, hX, C, hClie, hCcomm, hCΦX⟩, hiff⟩ :=
           d.orbitChoice_isInducedFrom_iff_of_conj_swap' L jW jV hW0 hV0 hhypW hhypV a ha hreg
-            L.Mamb.one_mem (d.inr v)⁻¹.property hmy hgy
+            L.Mamb.one_mem (d.inr v)⁻¹.property hmy
+            (inr_inv_conj_diag_eq hΦ hconj_diag a)
         have hΦ_eval : ∀ z : d'.ambient,
             Φ z = (CliffordAlgebra.map jW z.2, CliffordAlgebra.map jV z.1) := fun z => by
           rw [hΦeq]; rfl

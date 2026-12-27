@@ -20,13 +20,13 @@ tempered `σ'` of `G̃(F)` along `ι`, Flath's theorem (`characterOn_levi_eq_mul
 decomposition `σ^∞ ∘ p ≃ ρ_C ⊠ (σ')^∞`.  Here we prove the three properties of `ρ_C` needed to
 apply `germ_levi_prod` and `rodier_germ_one_glPart`:
 
-* `IsLeviMap.exists_isTempered_glPart`: `ρ_C` is the smooth representation of an irreducible
-  tempered unitary representation `ρ` of `C` (`exists_tempered_subfactor_of_commute_mul`).
-* `IsLeviMap.exists_isCharacterOf_glPart`: `ρ_C` admits a character function `θ_C` continuous on
-  `C_reg(F)` (`isCharacterOf_of_equiv_externalTensor` + `continuousOn_characterFactor`).
-* `IsLeviMap.exists_hasGermExpansion_glPart`: `θ_C` has a local germ expansion at `1`
-  (obtained by restricting the expansion of `θ_σ` at `ι(g₀)` for `g₀ ∈ G̃_reg(F)` with
-  `θ_{σ'}(g₀) ≠ 0` along `X = Z + Φ s'`, `Z ∈ glLieZero`, `s' ∈ scalarSub`).
+* `ρ_C` is the smooth representation of an irreducible tempered unitary representation `ρ` of `C`
+  (`exists_tempered_subfactor_of_commute_mul`);
+* `ρ_C` admits a character function `θ_C` continuous on `C_reg(F)`
+  (`isCharacterOf_of_equiv_externalTensor` + `continuousOn_characterFactor`);
+* `θ_C` has a local germ expansion at `1` (obtained by restricting the expansion of `θ_σ` at
+  `ι(g₀)` for `g₀ ∈ G̃_reg(F)` with `θ_{σ'}(g₀) ≠ 0` along `X = Z + Φ s'`, `Z ∈ glLieZero`,
+  `s' ∈ scalarSub`);
 * `IsLeviMap.germ_levi_prod_of_isTempered`: combining the three with `germ_levi_prod` and
   `rodier_germ_one_glPart` yields
   `germ_M θ_σ (ι t) (O₁ + ι O₂) = germ_{G̃} (charG d' σ') t O₂` for every regular `O₁` of `𝔠`.
@@ -48,7 +48,7 @@ variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 
 /-- **Non-vanishing of `charG` on `G_reg(F)`**: for an irreducible unitary representation `π` of
 `G(F)`, its character function `charG d π` does not vanish identically on `G_reg(F)`. -/
-theorem exists_mem_regularSet_charG_ne_zero (d : GGPData F) {π : UnitaryRep ↥d.G}
+private theorem exists_mem_regularSet_charG_ne_zero (d : GGPData F) {π : UnitaryRep ↥d.G}
     (hπ : π.IsIrreducible) : ∃ g₀ ∈ regularSet d.G d.lie, charG d π g₀ ≠ 0 := by
   by_contra h
   push Not at h
@@ -66,9 +66,8 @@ theorem exists_mem_regularSet_charG_ne_zero (d : GGPData F) {π : UnitaryRep ↥
   obtain ⟨-, hadm⟩ := smoothRep_isIrreducible_isAdmissible d hπ
   have := hadm.1
   have : Nontrivial π.H := hπ.1
-  have hdense : Dense (smoothVectors π : Set π.H) := π.dense_smoothVectors fun N hN => by
-    obtain ⟨K, hKo, -, hKN⟩ := exists_compactOpenSubgroup_subset N hN
-    exact ⟨K, hKo, hKN⟩
+  have hdense : Dense (smoothVectors π : Set π.H) :=
+    dense_smoothVectors_of_compactOpen exists_compactOpenSubgroup_subset π
   obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
     (smoothVectors_ne_bot_of_dense hdense)
   obtain ⟨U, hUo, hUv⟩ := (mem_smoothVectors_iff π).1 hv
@@ -81,62 +80,23 @@ theorem exists_mem_regularSet_charG_ne_zero (d : GGPData F) {π : UnitaryRep ↥
     refine integral_eq_zero_of_ae ?_
     filter_upwards [hae] with g hg
     simp [hg]
-  rw [traceOf_doubleCosetFun hadm hKo 1] at htr0
-  have hfix_id : (smoothRep π).fixedProj K ∘ₗ smoothRep π 1 ∘ₗ
-      (invariants ((smoothRep π).comp K.subtype)).subtype = LinearMap.id := by
-    ext ⟨w, hw⟩
-    simp only [LinearMap.comp_apply, map_one, one_apply_eq_self, Submodule.coe_subtype,
-      LinearMap.id_apply]
-    exact congrArg (fun x : ↥(invariants ((smoothRep π).comp K.subtype)) => (x.val : π.H))
-      ((smoothRep π).fixedProj_apply_coe K ⟨w, hw⟩)
-  have htr_dim : (smoothRep π).fixedTrace K 1 =
-      (Module.finrank ℂ ↥(invariants ((smoothRep π).comp K.subtype)) : ℂ) := by
-    rw [Representation.fixedTrace, hfix_id, LinearMap.trace_id]
-  rw [htr_dim, Nat.cast_eq_zero] at htr0
+  rw [traceOf_doubleCosetFun hadm hKo 1, fixedTrace_one, Nat.cast_eq_zero] at htr0
   have hvK : (⟨v, hv⟩ : ↥(smoothVectors π)) ∈ invariants ((smoothRep π).comp K.subtype) := by
     rw [mem_invariants]; intro k; exact Subtype.ext (hUv k (hKU k.property))
   have hpos : 0 < Module.finrank ℂ ↥(invariants ((smoothRep π).comp K.subtype)) :=
-    Module.finrank_pos_iff.2 ⟨⟨⟨⟨v, hv⟩, hvK⟩, 0, fun heq => hv0 (by
-      exact congrArg (fun x : ↥(invariants ((smoothRep π).comp K.subtype)) => (x.val : π.H)) heq)⟩⟩
+    Module.finrank_pos_iff.2 ⟨⟨⟨⟨v, hv⟩, hvK⟩, 0, fun heq => hv0
+      (congrArg (fun x : ↥(invariants ((smoothRep π).comp K.subtype)) => (x.val : π.H)) heq)⟩⟩
   omega
 
 namespace GGPData.FlagLeviDatum.IsLeviMap
 
 variable {d d' : GGPData F} {L : d.FlagLeviDatum} {Φ : d'.ambient →ₐ[F] d.ambient}
 
-/-- The kernel of `hΦ.mulHom : C × G̃(F) → M(F)` is central in `C × G̃(F)`. -/
-theorem ker_mulHom_le_center (hΦ : L.IsLeviMap Φ) :
-    ∀ z ∈ hΦ.mulHom.ker, ∀ x : ↥L.glPart × ↥d'.G, z * x = x * z := by
-  rintro ⟨c, g⟩ hcg ⟨c', g'⟩
-  have h1 : Subgroup.inclusion L.glPart_le c * hΦ.grpHom g = 1 := hcg
-  have hcg_val : (c : d.ambientˣ) * (hΦ.grpHom g : d.ambientˣ) = 1 := congrArg Subtype.val h1
-  have hc_inv : ((c : d.ambientˣ) : d.ambient) =
-      Φ (((g⁻¹ : ↥d'.G) : d'.ambientˣ) : d'.ambient) := by
-    have h2 : (c : d.ambientˣ) = (hΦ.grpHom g)⁻¹ := eq_inv_of_mul_eq_one_left hcg_val
-    rw [h2]; rfl
-  have hg_inv : Φ ((g : d'.ambientˣ) : d'.ambient) =
-      (((c⁻¹ : ↥L.glPart) : d.ambientˣ) : d.ambient) := by
-    have h2 : (hΦ.grpHom g : d.ambientˣ) = (c : d.ambientˣ)⁻¹ := eq_inv_of_mul_eq_one_right hcg_val
-    change ((hΦ.grpHom g : d.ambientˣ) : d.ambient) = _
-    rw [h2]; rfl
-  refine Prod.ext ?_ ?_
-  · apply Subtype.ext; apply Units.ext
-    change ((c : d.ambientˣ) : d.ambient) * ((c' : d.ambientˣ) : d.ambient) =
-      ((c' : d.ambientˣ) : d.ambient) * ((c : d.ambientˣ) : d.ambient)
-    rw [hc_inv]
-    exact (hΦ.commute_of_mem_glPart c'.property _).eq.symm
-  · apply Subtype.ext; apply Units.ext
-    apply hΦ.injective
-    change Φ (((g : d'.ambientˣ) : d'.ambient) * ((g' : d'.ambientˣ) : d'.ambient)) =
-      Φ (((g' : d'.ambientˣ) : d'.ambient) * ((g : d'.ambientˣ) : d'.ambient))
-    rw [map_mul, map_mul, hg_inv]
-    exact (hΦ.commute_of_mem_glPart (L.glPart.inv_mem c.property) _).eq
-
 /-- **Tempered unitary model for the `GL`-part factor `ρ_C`** (Thesis §9.3; Beuzart-Plessis,
 Astérisque 418, proof of Prop. 11.5.1(i), p. 249): if `σ` is an irreducible tempered unitary
 representation of `M(F)` whose smooth pullback along `hΦ.mulHom` is `ρ_C ⊠ (σ')^∞`, then `ρ_C` is
 equivalent to `ρ^∞` for an irreducible tempered unitary representation `ρ` of `C = L.glPart`. -/
-theorem exists_isTempered_glPart (hΦ : L.IsLeviMap Φ) {σ : UnitaryRep ↥L.Mamb}
+private theorem exists_isTempered_glPart (hΦ : L.IsLeviMap Φ) {σ : UnitaryRep ↥L.Mamb}
     (hσ : IsTempered σ) {σ' : UnitaryRep ↥d'.G}
     {VC : Type} [AddCommGroup VC] [Module ℂ VC]
     {ρC : Representation ℂ ↥L.glPart VC} (hirrC : ρC.IsIrreducible)
@@ -173,12 +133,10 @@ theorem exists_isTempered_glPart (hΦ : L.IsLeviMap Φ) {σ : UnitaryRep ↥L.Ma
   obtain ⟨ρ, hρ, hρadm, T, hT⟩ := exists_tempered_subfactor_of_commute_mul
     exists_compactOpenSubgroup_subset exists_compactOpenSubgroup_subset
     hincl_emb.isProperMap hstr hσ hadmM
-  have hdenseM : Dense (smoothVectors σ : Set σ.H) := σ.dense_smoothVectors fun N hN => by
-    obtain ⟨K, hKo, -, hKN⟩ := exists_compactOpenSubgroup_subset N hN
-    exact ⟨K, hKo, hKN⟩
-  have hdenseC : Dense (smoothVectors ρ : Set ρ.H) := ρ.dense_smoothVectors fun N hN => by
-    obtain ⟨K, hKo, -, hKN⟩ := exists_compactOpenSubgroup_subset N hN
-    exact ⟨K, hKo, hKN⟩
+  have hdenseM : Dense (smoothVectors σ : Set σ.H) :=
+    dense_smoothVectors_of_compactOpen exists_compactOpenSubgroup_subset σ
+  have hdenseC : Dense (smoothVectors ρ : Set ρ.H) :=
+    dense_smoothVectors_of_compactOpen exists_compactOpenSubgroup_subset ρ
   have : Nontrivial ρ.H := hρ.1.1
   have hirr_sm : (smoothRep ρ).IsIrreducible :=
     isIrreducible_smoothRep exists_compactOpenSubgroup_subset hρ.1
@@ -199,67 +157,6 @@ theorem exists_isTempered_glPart (hΦ : L.IsLeviMap Φ) {σ : UnitaryRep ↥L.Ma
     rw [h2] at h1
     exact (congrArg P h1).trans (hP c _)
 
-/-- Topological support of `doubleCosetFun K g₀` is contained in `K · g₀ · K`. -/
-private theorem tsupport_doubleCosetFun_subset {G : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] [T2Space G] [MeasurableSpace G] [BorelSpace G]
-    [LocallyCompactSpace G] (K : Subgroup G) (hKc : IsCompact (K : Set G)) (g₀ : G)
-    {S : Set G} (hS : ∀ k₁ ∈ K, ∀ k₂ ∈ K, k₁ * g₀ * k₂ ∈ S) :
-    tsupport (doubleCosetFun K g₀) ⊆ S := by
-  have hcpt : IsCompact (DoubleCoset.doubleCoset g₀ (K : Set G) K) := by
-    have heq : DoubleCoset.doubleCoset g₀ (K : Set G) K =
-        ((fun p : G × G => p.1 * g₀ * p.2) '' ((K : Set G) ×ˢ K)) := by
-      ext x
-      simp only [DoubleCoset.mem_doubleCoset, Set.mem_image, Set.mem_prod, Prod.exists]
-      exact ⟨fun ⟨k₁, hk₁, k₂, hk₂, hx⟩ => ⟨k₁, k₂, ⟨hk₁, hk₂⟩, hx.symm⟩,
-        fun ⟨k₁, k₂, ⟨hk₁, hk₂⟩, hx⟩ => ⟨k₁, hk₁, k₂, hk₂, hx.symm⟩⟩
-    rw [heq]
-    exact (hKc.prod hKc).image
-      ((_root_.continuous_fst.mul continuous_const).mul _root_.continuous_snd)
-  have hsub_dc : Function.support (doubleCosetFun K g₀) ⊆
-      DoubleCoset.doubleCoset g₀ (K : Set G) K := by
-    intro x hx
-    by_contra hnot
-    exact hx (by unfold doubleCosetFun; simp only [Pi.smul_apply, Set.indicator_of_notMem hnot,
-      smul_zero])
-  refine (closure_minimal hsub_dc hcpt.isClosed).trans fun x hx => ?_
-  obtain ⟨k₁, hk₁, k₂, hk₂, rfl⟩ := DoubleCoset.mem_doubleCoset.1 hx
-  exact hS k₁ hk₁ k₂ hk₂
-
-/-- Given a character function `θ` of an admissible smooth representation `π` that is continuous
-at `g₀ ∈ U` (`U` open) with `θ g₀ ≠ 0`, there is a test function `f₂` supported in `U` with
-`tr π(f₂) ≠ 0`. -/
-private theorem exists_testFun_traceOf_ne_zero_general {G : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] [T2Space G] [LocallyCompactSpace G] [TotallyDisconnectedSpace G]
-    [MeasurableSpace G] [BorelSpace G]
-    (hG : ∀ N ∈ 𝓝 (1 : G), ∃ K : Subgroup G, IsOpen (K : Set G) ∧ IsCompact (K : Set G) ∧
-      (K : Set G) ⊆ N)
-    {V : Type*} [AddCommGroup V] [Module ℂ V] {π : Representation ℂ G V}
-    (hadm : π.IsAdmissible) {θ : G → ℂ} (hθ : π.IsCharacterOf θ)
-    {U : Set G} (hUo : IsOpen U) {g₀ : G} (hg₀ : g₀ ∈ U)
-    (hθ_cont : ContinuousAt θ g₀) (hne0 : θ g₀ ≠ 0) :
-    ∃ f₂ : G → ℂ, f₂ ∈ testFunctions G ∧ Representation.traceOf π f₂ ≠ 0 ∧
-      tsupport f₂ ⊆ U := by
-  have := hadm.1
-  obtain ⟨N₁, hN₁, htr_near⟩ := exists_nhds_norm_fixedTrace_sub_le hadm hθ hθ_cont
-    (half_pos (norm_pos_iff.2 hne0))
-  have hm_cont : ContinuousAt (fun p : G × G => p.1 * g₀ * p.2) (1, 1) :=
-    ((_root_.continuous_fst.mul continuous_const).mul _root_.continuous_snd).continuousAt
-  have hN₂_prod : (fun p : G × G => p.1 * g₀ * p.2) ⁻¹' U ∈ 𝓝 ((1 : G), (1 : G)) :=
-    hm_cont.preimage_mem_nhds (by simpa using hUo.mem_nhds hg₀)
-  rw [nhds_prod_eq] at hN₂_prod
-  obtain ⟨N₂, hN₂, N₃, hN₃, hN₂₃⟩ := Filter.mem_prod_iff.1 hN₂_prod
-  obtain ⟨K₂, hK₂o, hK₂c, hK₂sub⟩ :=
-    hG (N₁ ∩ (N₂ ∩ N₃)) (Filter.inter_mem hN₁ (Filter.inter_mem hN₂ hN₃))
-  have : CompactSpace K₂ := isCompact_iff_compactSpace.1 hK₂c
-  refine ⟨doubleCosetFun K₂ g₀, (doubleCosetFun_mem hK₂o hK₂c g₀).1, ?_,
-    tsupport_doubleCosetFun_subset K₂ hK₂c g₀ fun k₁ hk₁ k₂ hk₂ =>
-      hN₂₃ (show (k₁, k₂) ∈ N₂ ×ˢ N₃ from ⟨(hK₂sub hk₁).2.1, (hK₂sub hk₂).2.2⟩)⟩
-  rw [traceOf_doubleCosetFun hadm hK₂o g₀]
-  intro h0
-  have hle := htr_near K₂ hK₂o fun k hk => (hK₂sub hk).1
-  rw [h0, zero_sub, norm_neg] at hle
-  linarith [norm_pos_iff.2 hne0]
-
 /-- Auxiliary helper: pick a test function `f₂` on `d'.G` supported in `regularSet d'.G d'.lie`
 with `tr (σ'^∞)(f₂) ≠ 0`. -/
 private theorem exists_testFun_traceOf_ne_zero (d' : GGPData F) {σ' : UnitaryRep ↥d'.G}
@@ -268,7 +165,6 @@ private theorem exists_testFun_traceOf_ne_zero (d' : GGPData F) {σ' : UnitaryRe
       Representation.traceOf (smoothRep σ') f₂ ≠ 0 ∧
       tsupport f₂ ⊆ regularSet d'.G d'.lie := by
   have := subgroup_t2Space F d'.ambient d'.G
-  have := totallyDisconnectedSpace_subgroup F d'.ambient d'.G
   obtain ⟨-, hadm'⟩ := smoothRep_isIrreducible_isAdmissible d' hσ'
   obtain ⟨hθ'_ch, hθ'_cont⟩ := hc_character_of_isIrreducible d' σ' hσ'
   rw [← charG_eq_characterOn] at hθ'_ch hθ'_cont
@@ -279,23 +175,10 @@ private theorem exists_testFun_traceOf_ne_zero (d' : GGPData F) {σ' : UnitaryRe
   exact exists_testFun_traceOf_ne_zero_general exists_compactOpenSubgroup_subset hadm' hθ'_sm
     hreg'_open hg₀ (hθ'_cont.continuousAt (hreg'_open.mem_nhds hg₀)) hne0
 
-/-- `regularSet L.glPart L.glLie` is open whenever `regularSet d'.G d'.lie` is nonempty. -/
-private theorem isOpen_regularSet_glPart (hΦ : L.IsLeviMap Φ)
-    {g₀ : ↥d'.G} (hg₀ : g₀ ∈ regularSet d'.G d'.lie) :
-    IsOpen (regularSet L.glPart L.glLie) := by
-  rw [isOpen_iff_mem_nhds]
-  intro c hc
-  have hnhds := L.regularSet_Mamb_mem_nhds (hΦ.mul_grpHom_mem_regularSet hc hg₀)
-  have hcont : Continuous fun c' : ↥L.glPart =>
-      Subgroup.inclusion L.glPart_le c' * hΦ.grpHom g₀ :=
-    (continuous_inclusion L.glPart_le).mul continuous_const
-  filter_upwards [hcont.continuousAt.preimage_mem_nhds hnhds] with c' h
-  exact hΦ.mem_regularSet_glPart_of_mul hg₀.1 h
-
 /-- **Existence of a continuous character function on `L.glPart`**: for `σ` irreducible unitary on
 `M(F)` and `σ'` irreducible unitary on `G̃(F)` with `σ^∞ ∘ mulHom ≃ ρ_C ⊠ (σ')^∞`, `ρ_C` admits a
 character function `θ_C` continuous on `regularSet L.glPart L.glLie`. -/
-theorem exists_isCharacterOf_glPart (hΦ : L.IsLeviMap Φ) {σ : UnitaryRep ↥L.Mamb}
+private theorem exists_isCharacterOf_glPart (hΦ : L.IsLeviMap Φ) {σ : UnitaryRep ↥L.Mamb}
     {σ' : UnitaryRep ↥d'.G} (hσ : σ.IsIrreducible) (hσ' : σ'.IsIrreducible)
     {VC : Type} [AddCommGroup VC] [Module ℂ VC]
     {ρC : Representation ℂ ↥L.glPart VC} (hadmC : ρC.IsAdmissible)
@@ -308,19 +191,16 @@ theorem exists_isCharacterOf_glPart (hΦ : L.IsLeviMap Φ) {σ : UnitaryRep ↥L
   have := subgroup_secondCountableTopology F d.ambient L.glPart
   have := subgroup_secondCountableTopology F d'.ambient d'.G
   have := totallyDisconnectedSpace_subgroup F d.ambient L.glPart
-  have := totallyDisconnectedSpace_subgroup F d'.ambient d'.G
   obtain ⟨hirrM, hadmM⟩ := L.smoothRep_isIrreducible_isAdmissible_Mamb hσ
   obtain ⟨-, hadm'⟩ := smoothRep_isIrreducible_isAdmissible d' hσ'
   obtain ⟨θM, hθM, hθM_cont⟩ := hc_character_exists_admissible_levi d L (smoothRep σ) hirrM hadmM
-  obtain ⟨g₀, hg₀, -⟩ := exists_mem_regularSet_charG_ne_zero d' hσ'
   obtain ⟨f₂, hf₂, ht₂, htsupp_sub⟩ := exists_testFun_traceOf_ne_zero d' hσ'
-  have hCreg_open : IsOpen (regularSet L.glPart L.glLie) := hΦ.isOpen_regularSet_glPart hg₀
   refine ⟨fun c => (Representation.traceOf (smoothRep σ') f₂)⁻¹ *
       ∫ g, f₂ g * θM (hΦ.mulHom (c, g)) ∂(Measure.haar : Measure ↥d'.G),
     isCharacterOf_of_equiv_externalTensor exists_compactOpenSubgroup_subset
-      exists_compactOpenSubgroup_subset ⟨hΦ.surjective_mulHom, hΦ.continuous_mulHom,
-        hΦ.isOpenMap_mulHom⟩ hΦ.ker_mulHom_le_center hadmM hadmC hadm' e hθM hf₂ ht₂,
-    continuousOn_characterFactor hΦ.continuous_mulHom hθM_cont hCreg_open hf₂
+      exists_compactOpenSubgroup_subset hΦ.continuous_mulHom hΦ.isOpenMap_mulHom hadmM hadmC hadm'
+      e hθM hf₂ ht₂,
+    continuousOn_characterFactor hΦ.continuous_mulHom hθM_cont hf₂
       (fun c hc g hg => hΦ.mul_grpHom_mem_regularSet hc (htsupp_sub hg)) _⟩
 
 /-- **Invariance of `ĵ` on `L.glLie` under adding a central scalar** `s ∈ d.scalarSub`:
@@ -337,56 +217,14 @@ private theorem jHat_glLie_add_scalar (hΦ : L.IsLeviMap Φ) (ψ : NontrivialAdd
         (lieCentralizer L.glLie ((1 : d.ambientˣ) : d.ambient)) d.bilin ψ O₁ (s + Z) =
       jHat (grpCentralizer L.glPart (1 : d.ambientˣ))
         (lieCentralizer L.glLie ((1 : d.ambientˣ) : d.ambient)) d.bilin ψ O₁ Z := by
-  have hS := hΦ.isIdealSum_levi t
-  have hyss : IsSS F ((hΦ.grpHom t : d.ambientˣ) : d.ambient) := isSS_algHom Φ ht
   have hΦY : Φ Y ∈ hΦ.lieMap t := (hΦ.mem_lieMap t).mpr ⟨Y, hY, rfl⟩
-  have hΦYr : IsRegularSS (hΦ.lieMap t) (Φ Y) :=
-    (isRegularSS_map_iff Φ hΦ.injective _ Y).mpr hYr
-  have hss := hΦ.isSS_comp_levi t
-  have horth := hΦ.forall_bilin_glLieZero_lieMap t
-  have hnd := L.restrictForm_lieCentralizer_nondegenerate (hΦ.grpHom t) hyss
-  have hnd₀ := hS.restrictForm_nondegenerate_left horth hnd
-  have hopen := L.isOpen_setOf_isRegularSS_lieCentralizer (hΦ.grpHom t) hyss
-  have hsurj := L.eventually_conj_eq_orbitMap_lieCentralizer (hΦ.grpHom t) hyss
-  have hJ := L.exists_isOrbitMeasure_isJHat (hΦ.grpHom t) hyss ψ
-  have hr : IsRegularSS (lieCentralizer L.lie ((hΦ.grpHom t : d.ambientˣ) : d.ambient)) (Z + Φ Y) :=
-    (hΦ.isRegularSS_glLie_add_iff t hs hZ hΦY hΦYr).mp hreg
-  have hr' : IsRegularSS (lieCentralizer L.lie ((hΦ.grpHom t : d.ambientˣ) : d.ambient))
-      (hS.sumEquiv (⟨Z, hZ⟩, ⟨Φ Y, hΦY⟩) : d.ambient) := by rw [hS.coe_sumEquiv_apply]; exact hr
-  set O' := L.nilOrbitGLZero.symm (nilOrbitCongr (grpCentralizer_one _) (lieCentralizer_one _) O₁)
-    with hO'
-  have hμ : ∃ μ, IsOrbitMeasure L.glPart L.glLieZero d.bilin ψ O' μ := by
-    have := hS.exists_isOrbitMeasure_left (O₁ := hΦ.nilOrbitGLLevi t O') (hJ _).1
-    rwa [nilOrbitGLLevi, isOrbitMeasure_nilOrbitCongrOfConj] at this
-  have hj : ∃ j, IsJHat L.glPart L.glLieZero d.bilin ψ O' j := by
-    have := hS.exists_isJHat_left horth d.bilin_lie_invariant hnd hsurj hopen
-      (V₂ := {W | IsRegularSS _ (hS.sumEquiv (⟨Z, hZ⟩, W) : d.ambient)})
-      (hopen.preimage (hS.sumHomeomorph.continuous.comp (Continuous.prodMk_right _)))
-      ⟨⟨Φ Y, hΦY⟩, hr'⟩ (fun W hW => ((hS.isRegularSS_sumEquiv_iff hss _).mp hW).2)
-      (O₁ := hΦ.nilOrbitGLLevi t O') (hJ _).1 (hJ _).2
-    rwa [nilOrbitGLLevi, isJHat_nilOrbitCongrOfConj] at this
-  have hOO : (Subtype.val '' nilOrbitSet (nilOrbitCongr (grpCentralizer_one L.glPart)
-      (lieCentralizer_one L.glLie) O₁) : Set d.ambient) = Subtype.val '' nilOrbitSet O' := by
-    rw [← L.image_nilOrbitSet_nilOrbitGLZero, hO', Equiv.apply_symm_apply]
-  have hopenC := hΦ.isOpen_setOf_isRegularSS_glLie t ht hΦY hΦYr
+  have hΦYr := (isRegularSS_map_iff Φ hΦ.injective _ Y).mpr hYr
   have hreg0 : IsRegularSS L.glLie (0 + Z) :=
-    (hΦ.isRegularSS_glLie_add_iff t (zero_mem _) hZ hΦY hΦYr).mpr hr
-  have e1 := jHat_eq_of_central_in ψ L.toSubmodule_glLie_eq L.disjoint_scalarSub_glLieZero
-    (fun W hW a _ => d.commute_of_mem_scalarSub hW a) (fun W hW => d.isSS_of_mem_scalarSub hW)
-    (fun W hW V hV => L.bilin_scalarSub_glLieZero hW hV) (restrictForm_glLie_nondegenerate hnd₀)
-    hnd₀ (fun g hg W hW => L.conj_mem_glLieZero hg hW) (L.isOrbitMeasure_unique_glLie ψ)
-    hopenC hOO hμ hj hs hZ hreg
-  have e2 := jHat_eq_of_central_in ψ L.toSubmodule_glLie_eq L.disjoint_scalarSub_glLieZero
-    (fun W hW a _ => d.commute_of_mem_scalarSub hW a) (fun W hW => d.isSS_of_mem_scalarSub hW)
-    (fun W hW V hV => L.bilin_scalarSub_glLieZero hW hV) (restrictForm_glLie_nondegenerate hnd₀)
-    hnd₀ (fun g hg W hW => L.conj_mem_glLieZero hg hW) (L.isOrbitMeasure_unique_glLie ψ)
-    hopenC hOO hμ hj (zero_mem _) hZ hreg0
-  rw [zero_add] at e2
-  have h1 := jHat_nilOrbitCongr (grpCentralizer_one L.glPart) (lieCentralizer_one L.glLie)
-    d.bilin ψ O₁ (s + Z)
-  have h2 := jHat_nilOrbitCongr (grpCentralizer_one L.glPart) (lieCentralizer_one L.glLie)
-    d.bilin ψ O₁ Z
-  exact h1.symm.trans (e1.trans (e2.symm.trans h2))
+    (hΦ.isRegularSS_glLie_add_iff t (zero_mem _) hZ hΦY hΦYr).mpr
+      ((hΦ.isRegularSS_glLie_add_iff t hs hZ hΦY hΦYr).mp hreg)
+  have h0 := hΦ.jHat_glLie_eq_glLieZero t ψ ht O₁ (zero_mem _) hZ hY hYr hreg0
+  rw [zero_add] at h0
+  exact (hΦ.jHat_glLie_eq_glLieZero t ψ ht O₁ hs hZ hY hYr hreg).trans h0.symm
 
 /-- Every scalar `(r, s) ∈ d.scalarSub` lifts along `Φ` to a scalar in `d'.scalarSub`. -/
 theorem exists_scalarSub_map_eq (hΦ : L.IsLeviMap Φ) {s : d.ambient} (hs : s ∈ d.scalarSub) :
@@ -454,7 +292,7 @@ private theorem finsum_levi_jHat_eq_glPart (hΦ : L.IsLeviMap Φ) (ψ : Nontrivi
 /-- **Existence of a local germ expansion at `1` on `L.glPart`**: if `θ` is a quasi-character on
 `M(F)` satisfying `θ(c · ι g) = θ_C(c) θ'(g)` on regular elements, and `θ'(g₀) ≠ 0` at some
 `g₀ ∈ G̃_reg(F)`, then `θ_C` has a local germ expansion at `1` in `L.glPart`. -/
-theorem exists_hasGermExpansion_glPart (hΦ : L.IsLeviMap Φ) (ψ : NontrivialAddChar F)
+private theorem exists_hasGermExpansion_glPart (hΦ : L.IsLeviMap Φ) (ψ : NontrivialAddChar F)
     {θ : ↥L.Mamb → ℂ} {θC : ↥L.glPart → ℂ} {θ' : ↥d'.G → ℂ}
     (hθ : IsQuasiCharacter L.Mamb L.lie d.bilin ψ θ)
     (hprod : ∀ c ∈ regularSet L.glPart L.glLie, ∀ g ∈ regularSet d'.G d'.lie,

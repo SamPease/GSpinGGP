@@ -87,7 +87,6 @@ import GSpinGGP.Foundations.SoCentralizerRank
 import GSpinGGP.Foundations.LieRegularNilpotent
 import GSpinGGP.Foundations.RegularNilpotent
 import GSpinGGP.Foundations.QuadraticForms
-import GSpinGGP.Foundations.HyperbolicSplit
 import GSpinGGP.Foundations.HypPairEigen
 import GSpinGGP.Foundations.SemisimpleTaylor
 import GSpinGGP.Foundations.QuasiSplitClass

@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Literature.InducedCharacter
 import GSpinGGP.TraceFormula.ParIndCharacter
+import GSpinGGP.TraceFormula.Spectral
 import GSpinGGP.TraceFormula.QCContinuous
 import GSpinGGP.TraceFormula.LeviProductGerm
 import GSpinGGP.TraceFormula.ThetaF
@@ -19,6 +20,7 @@ import GSpinGGP.Sanity.AxiomRedTeam.HarishChandraXi
 import GSpinGGP.Sanity.GL2GoodK
 import GSpinGGP.Sanity.GL2IsMx
 import GSpinGGP.Sanity.GL2TorusLevi
+import GSpinGGP.Sanity.GL2Weight
 
 /-!
 # Red-team checks: induced characters and their germs
@@ -40,18 +42,16 @@ Checks of `bp_eq_3_4_3_parInd` and `waldspurger2010_lemme_2_3`
   tempered `D.σ`, `hc_character_exists_admissible_levi` applies to `D.σ.comapCME …`, so
   `characterOn` is never the junk `0`; `weylDisc` is strictly positive on both `G` and `M`;
   `indFun` on `G_reg` sees only `θM` on `M_reg`.
-* **(C) Pointwise `charG = indFun` on `G_reg(F)`** (`eqOn_charG_parInd_check`): combining
-  `bp_eq_3_4_3_parInd` and `waldspurger2010_lemme_2_3` with
-  `continuousOn_regularSet_of_isQuasiCharacter` and `eqOn_charG_of_isCharacterOf_continuousOn`
-  identifies `charG d (d.parInd D)` with `d.indFun L θ_σ` pointwise on `G_reg(F)`.
-* **(C) Van Dijk vanishing on `G_{ell,reg}(F)`** (`check_vanDijk_ell`): delegates to
-  `vanDijk_charG_parInd_ell` (`TraceFormula/ParIndCharacter.lean`), proved from `bp_eq_3_4_3_parInd`
-  alone (without `waldspurger2010_lemme_2_3`) via `GGPData.indFun_eventually_zero`.
 * **(C) Torus Levi on `gl2Data` / `gl2Levi`** (`check_bp_gl2_torus`): for any continuous unitary
   character `χ` of the abelian Levi quotient `P/U` (proved tempered via Følner sets and character
   twisting in `L²`), `charG gl2Data (parInd D) t = D^G(t)^{-1/2} (χ(t) + χ(w t w⁻¹))` at every
   split regular `t = inr (gl2Torus c)` (`c ≠ 1`), with `D^G(t) = |(1 - c⁻¹)(1 - c)|_F` computed
   explicitly (`gl2_weylDisc_G_torus`).
+* **(V) Non-vacuity of `mGeom_charG_parInd_eq` on `gl2Data` / `gl2Levi`** (`gl2_proper`,
+  `hyps_of_trivial`, `check_hyps`, `check_mGeom_parInd`): the hypotheses of
+  `mGeom_charG_parInd_eq` hold for the unramified-type principal series with trivial inducing
+  character on the proper parabolic `gl2Flag` (`check_hyps` uses only
+  `cartier_admissible_leviQuot`).
 
 ## `waldspurger2010_lemme_2_3`
 
@@ -340,17 +340,6 @@ theorem check_weylDisc_and_regularSet (d : GGPData F) (L : d.FlagLeviDatum)
       d.indFun L θ₁ x = d.indFun L θ₂ x :=
   ⟨weylDisc_pos d x, L.weylDisc_lie_pos m, d.indFun_congr_regularSet L heq hx⟩
 
-/-- **(C) Pointwise identification of `charG (parInd D)` with `indFun`** (combining
-`bp_eq_3_4_3_parInd` and `waldspurger2010_lemme_2_3` via `continuousOn_regularSet_of_isQuasiCharacter`
-and `eqOn_charG_of_isCharacterOf_continuousOn`). -/
-theorem eqOn_charG_parInd_check (d : GGPData F) (ψ : NontrivialAddChar F)
-    (D : d.ParIndData) (L : d.FlagLeviDatum)
-    (hLW : L.FW = D.FW) (hLV : L.FV = D.FV) (hσ : IsTempered D.σ) :
-    let θσ := characterOn (D.σ.comapCME (hLW ▸ hLV ▸ L.equivLeviQuot)) (regularSet L.Mamb L.lie)
-    IsQuasiCharacter d.G d.lie d.bilin ψ (d.indFun L θσ) ∧
-      Set.EqOn (charG d (d.parInd D)) (d.indFun L θσ) (regularSet d.G d.lie) :=
-  d.eqOn_charG_parInd ψ D L hLW hLV hσ
-
 end Axiom1Consequences
 
 /-! ## 3. `waldspurger2010_lemme_2_3`: (V) zero function, `M = G` (empty flags), elliptic vanishing,
@@ -578,14 +567,6 @@ theorem check_waldspurger_elliptic (d : GGPData F) (ψ : NontrivialAddChar F)
   -- `GGPData.hasGermExpansion_indFun_elliptic`.
   refine ⟨d.hasGermExpansion_indFun_elliptic ψ L hprop θM hx, fun O => ?_⟩
   rw [L.relConjClasses_eq_empty_of_mem_ellRegSet hprop hx, finsum_mem_empty, mul_zero]
-
-/-- **(C) Van Dijk vanishing on the elliptic regular set** (delegates to
-`vanDijk_charG_parInd_ell`, proved from `bp_eq_3_4_3_parInd` alone without
-`waldspurger2010_lemme_2_3`). -/
-theorem check_vanDijk_ell (d : GGPData F) (η : CentralCharOn d) (D : d.ParIndData)
-    (hD : d.IsTempIndData η D) :
-    ∀ x ∈ d.ellRegSet, charG d (d.parInd D) x = 0 :=
-  vanDijk_charG_parInd_ell d η D hD
 
 end Axiom2General
 
@@ -1482,6 +1463,64 @@ private theorem gl2ParIndData_isTempered (χ : ↥(𝕄).Mamb →* Circle) (hχ 
     gl2_Mamb_comm ⟨χ, hχ⟩
   exact (isTempered_comapCME_iff (𝕄).equivLeviQuot.symm (charRep ⟨χ, hχ⟩)).2 h
 
+/-- `gl2Flag` is a proper flag pair of `gl2Data` (the Weyl element `gl2Weyl` does not stabilize
+`gl2Flag.FV`). -/
+theorem gl2_proper : (𝔾).IsProperFlagPair (𝕄).FW (𝕄).FV := by
+  intro h
+  have hw : gl2Weyl (F := F) ∈ (𝔾).whittB (𝕄).FW (𝕄).FV := h ▸ Subgroup.mem_top _
+  have h2 : (𝔾).snd (gl2Weyl (F := F)) ∈ flagStab (𝕄).FV := hw.2
+  have hlen : (𝕄).FV.len = 1 := rfl
+  rw [GGPData.gl2_mem_flagStab_iff hlen] at h2
+  have hm : 𝐟 2 ∈ (𝕄).FV.top := by
+    rw [GGPData.gl2Basis_eq]
+    refine Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨0, Nat.one_pos⟩, ?_⟩)
+    rw [GGPData.stdBasis_inr]
+    norm_num
+  have h3 := h2 _ hm
+  have h0 : specP (𝔾).QV (gl2WeylV (F := F)) (𝐟 2) = -(𝐟 0) := by
+    change (specP (𝔾).QV (gl2WeylV (F := F)) : (𝔾).V →ₗ[F] (𝔾).V) (𝐟 2) = _
+    rw [gl2WeylV, specP_gspinPair, mul_apply_eq_comp, quadReflection_apply, quadReflection_apply,
+      GGPData.gl2_QV_eq, GGPData.gl2_QV_eq, GGPData.gl2_polar, GGPData.gl2_polar]
+    simp
+  have hs : (𝔾).snd (gl2Weyl (F := F)) = gl2WeylV := by
+    simp only [gl2Weyl, GGPData.snd_inr]
+  rw [hs, h0] at h3
+  have h4 := (𝕄).FV.isotropic _ (𝐟 2 - (𝐟 0)) (by
+    rw [sub_eq_add_neg]; exact Submodule.add_mem _ hm h3)
+  rw [GGPData.gl2_QV_eq] at h4
+  simp at h4
+
+/-- If `D` is proper, `σ` is tempered and acts trivially, the hypotheses of
+`mGeom_charG_parInd_eq` hold for some `η`, `d'` and `σ'`. -/
+theorem hyps_of_trivial (d : GGPData F) (D : d.ParIndData) (hprop : d.IsProperFlagPair D.FW D.FV)
+    (hT : IsTempered D.σ) (h1 : ∀ m v, D.σ.ρ m v = v) :
+    ∃ (η : CentralCharOn d) (d' : GGPData F) (σ' : UnitaryRep ↥d'.G),
+      d.IsTempIndData η D ∧ IsTempered σ' ∧ d.IsLeviFactor D.FW D.FV d' D.σ σ' := by
+  let η : CentralCharOn d := ⟨1, continuous_one, fun _ _ => rfl⟩
+  have hD : d.IsTempIndData η D := by
+    refine ⟨hprop, hT, d.AG_le_whittB _ _, fun a => ?_⟩
+    refine ContinuousLinearMap.ext fun v => (h1 _ v).trans ?_
+    simp [η]
+  obtain ⟨ι, hι⟩ := d.exists_isLeviEmbedding D.FW D.FV (d.leviSmall_spec D.FW D.FV)
+  obtain ⟨σ', hσ', T, hTT⟩ := exists_leviFactor d hD hι
+  exact ⟨η, _, σ', hD, hσ', ι, hι, T, hTT⟩
+
+/-- Non-vacuity of the hypotheses of `mGeom_charG_parInd_eq` on `gl2Data` / `gl2Flag` (uses only
+`cartier_admissible_leviQuot`). -/
+theorem check_hyps :
+    ∃ (D : (𝔾).ParIndData) (η : CentralCharOn (𝔾)) (d' : GGPData F) (σ' : UnitaryRep ↥d'.G),
+      (𝔾).IsTempIndData η D ∧ IsTempered σ' ∧ (𝔾).IsLeviFactor D.FW D.FV d' D.σ σ' :=
+  ⟨gl2ParIndData 1 continuous_one, hyps_of_trivial (𝔾) (gl2ParIndData 1 continuous_one) gl2_proper
+    (gl2ParIndData_isTempered 1 continuous_one) fun _ v => one_smul ℂ v⟩
+
+/-- `mGeom_charG_parInd_eq` applies to a proper parabolic of `gl2Data`. -/
+theorem check_mGeom_parInd (ψ : NontrivialAddChar F) :
+    ∃ (D : (𝔾).ParIndData) (d' : GGPData F) (σ' : UnitaryRep ↥d'.G),
+      (𝔾).IsProperFlagPair D.FW D.FV ∧ IsTempered σ' ∧
+        mGeom ψ (𝔾) (charG (𝔾) ((𝔾).parInd D)) = mGeom ψ d' (charG d' σ') := by
+  obtain ⟨D, η, d', σ', hD, hσ', hf⟩ := check_hyps (F := F)
+  exact ⟨D, d', σ', hD.proper, hσ', mGeom_charG_parInd_eq ψ (𝔾) hD hσ' hf⟩
+
 /-- **(C) `bp_eq_3_4_3_parInd` on the torus Levi `gl2Data` / `gl2Levi`**: for every continuous
 unitary character `χ` of `M(F)` and every split regular `t = inr (gl2Torus c)` (`c ≠ 1`),
 `charG gl2Data (parInd D) t = D^G(t)^{-1/2} (χ(t) + χ(w t w⁻¹))` with
@@ -1496,12 +1535,12 @@ theorem check_bp_gl2_torus (χ : ↥(𝕄).Mamb →* Circle) (hχ : Continuous �
   obtain ⟨ψ⟩ := nonempty_nontrivialAddChar (F := F)
   let E := (𝕄).equivLeviQuot
   let χc : ↥(𝕄).Mamb →ₜ* Circle := ⟨χ, hχ⟩
-  -- Step 1: Identify `D.σ.comapCME E ≅ charRep χc` and apply `eqOn_charG_parInd_check`.
+  -- Step 1: Identify `D.σ.comapCME E ≅ charRep χc` and apply `GGPData.eqOn_charG_parInd`.
   have hequiv : UnitaryRep.IsEquivalent (D.σ.comapCME E) (charRep χc) :=
     ⟨LinearIsometryEquiv.refl ℂ _, fun g v => by
       change (charRep χc).ρ (E.symm (E g)) v = (charRep χc).ρ g v
       rw [E.symm_apply_apply]⟩
-  have heq := (eqOn_charG_parInd_check (𝔾) ψ D 𝕄 rfl rfl (gl2ParIndData_isTempered χ hχ)).2
+  have heq := ((𝔾).eqOn_charG_parInd ψ D 𝕄 rfl rfl (gl2ParIndData_isTempered χ hχ)).2
   rw [heq (GGPData.gl2_torus_mem_regularSet hc), gl2_indFun_torus _ hc]
   -- Step 3: `characterOn (charRep χc) M_reg = χ` everywhere (`M_reg = M`), and `D^G(t)` is explicit.
   have hMreg_univ : regularSet (𝕄).Mamb (𝕄).lie = Set.univ := Set.eq_univ_of_forall fun m =>

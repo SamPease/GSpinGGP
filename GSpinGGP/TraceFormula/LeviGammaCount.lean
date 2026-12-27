@@ -161,10 +161,6 @@ theorem IsLeviEmbedding.exists_flagLeviDatum_ncard_relConjClasses {FW : Isotropi
     subst hg
     rw [relConjClasses_diag_conj]
     exact hcount t₀ ht₀
-  have hconj : ∀ (v : ↥(GSpin d.QV)) (y : ↥(GSpin d.QW)) (z : ↥(GSpin d.QV)),
-      d.inr v * d.pair (y, z) * (d.inr v)⁻¹ = d.pair (y, v * z * v⁻¹) := fun v y z => by
-    simp only [inr, MonoidHom.coe_comp, Function.comp_apply, MonoidHom.inr_apply, ← map_mul,
-      ← map_inv, Prod.mk_mul_mk, Prod.inv_mk, one_mul, inv_one, mul_one]
   have hdiag : ∀ y : ↥(GSpin d.QW), d.diag y = d.pair (y, d.incl y) := fun _ => rfl
   have hinc : ∀ {e : GGPData F} (y : ↥(GSpin e.QW)),
       e.incl y = GSpin.map (QuadraticMap.Isometry.inl e.QW e.QZ) e.nondeg y := fun _ => rfl
@@ -220,7 +216,7 @@ theorem IsLeviEmbedding.exists_flagLeviDatum_ncard_relConjClasses {FW : Isotropi
       exact ⟨p, by rw [hp]; exact hM _ _, hιp⟩
     · obtain ⟨p, hp, hιp⟩ := hι (d'.diag x)
       refine ⟨p, by rw [hp]; exact hM _ _, hιp, ?_⟩
-      rw [hp, hconj, hdiag]
+      rw [hp, d.inr_conj_pair, hdiag]
       exact congrArg (fun z => d.pair (GSpin.map jW d'.nondeg x, z)) (hv' x)
   · obtain ⟨ιW, _, _, bW, wtW, hsW, hW0⟩ := exists_flagSplitting_wtSpan_zero_range d.nondeg
       d'.nondeg_QV FW jW hjW (by rw [hdV, Module.finrank_fin_fun]; omega)
@@ -273,7 +269,7 @@ theorem IsLeviEmbedding.exists_flagLeviDatum_ncard_relConjClasses {FW : Isotropi
       exact ⟨p, by rw [hp]; exact hM _ _, hιp⟩
     · obtain ⟨p, hp, hιp⟩ := hι (d'.diag x)
       refine ⟨p, by rw [hp]; exact hM _ _, hιp, ?_⟩
-      rw [hp, hconj, hdiag, hv]
+      rw [hp, d.inr_conj_pair, hdiag, hv]
       change d.pair (GSpin.map jW d'.nondeg_QV (d'.incl x), GSpin.map _ d'.nondeg x) = _
       rw [GSpin.map_comp _ j d'.nondeg d.nondeg, ← hj, ← hinc]
 
