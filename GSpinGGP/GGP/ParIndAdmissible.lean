@@ -95,7 +95,7 @@ theorem toFun_mem_fixedSpace {K₀ : Subgroup ↥d.G} (hKo : IsOpen (K₀ : Set 
     D.toFun f g ∈ fixedSpace D.σ (D.leviFix K₀ g) := by
   rintro m ⟨q, hq, rfl⟩
   have hq' := D.mem_conjFix.1 hq
-  have hδ : D.toIwasawaPair.delta q = 1 := by
+  have hδ : D.toIwasawaDecomp.delta q = 1 := by
     have := TauCeti.modularCharacter_eq_one_of_mem_of_isCompact (D.isCompact_conjFix hKc g) hq
     unfold IwasawaDecomp.delta
     exact (congrArg (fun x : NNReal => (x : ℝ)) this).trans NNReal.coe_one

@@ -10,7 +10,7 @@ import GSpinGGP.TraceFormula.Analytic
 
 Waldspurger 2003, Lemme II.1.5, is stated for a special maximal compact subgroup `K_s` and the
 log-norm of a `K_s`-integral embedding (`exists_iwasawaPair_xi_sq_integrable`). This file
-transfers it to `Ξ^G = IW.xiHC` for any Iwasawa datum `IW` (any compact open `K`) and to the
+transfers it to `Ξ^G = IW.xiHC` for any Iwasawa datum `IW` (any compact `K`) and to the
 log-norm `σ_G = logNormG` of the project:
 
 * `Ξ_K ≤ C Ξ_{K_s}` for the same minimal parabolic `P₀` (`IwasawaDecomp.exists_xi_le_mul_xi`);
@@ -39,13 +39,13 @@ theorem exists_integrable_xiHC_sq_mul_logNormG_inv_pow (IW : d.IwasawaDatum) :
       (Measure.haar : Measure ↥d.G) := by
   obtain ⟨I, hIP, b, D, hint⟩ :=
     exists_iwasawaPair_xi_sq_integrable d IW.FW IW.FV IW.fullW IW.fullV
-  obtain ⟨C, hC, hle⟩ := IW.toIwasawaPair.exists_xi_le_mul_xi I hIP.symm
+  obtain ⟨C, hC, hle⟩ := IW.toIwasawaDecomp.exists_xi_le_mul_xi I hIP.symm
   obtain ⟨C', hC', hσ⟩ := logNorm_equiv_entryMaxNorm b d.G
   refine ⟨D, (hint.const_mul (C ^ 2 * C' ^ D)).mono' ?_ (Filter.Eventually.of_forall fun g => ?_)⟩
-  · exact ((IW.toIwasawaPair.continuous_xi.pow 2).mul
+  · exact ((IW.toIwasawaDecomp.continuous_xi.pow 2).mul
       ((d.continuous_logNormG.pow D).inv₀ fun g =>
         (pow_pos (zero_lt_one.trans_le (d.one_le_logNormG g)) D).ne')).aestronglyMeasurable
-  · have hx0 : 0 ≤ IW.xiHC g := IW.toIwasawaPair.xi_nonneg g
+  · have hx0 : 0 ≤ IW.xiHC g := IW.toIwasawaDecomp.xi_nonneg g
     have hσ1 : 1 ≤ d.logNormG g := d.one_le_logNormG g
     have hE1 : 1 ≤ 1 + Real.log (entryMaxNorm b d.G g) := by
       linarith [Real.log_nonneg (one_le_entryMaxNorm b d.G g)]

@@ -11,26 +11,28 @@ import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 /-!
 # Matrix coefficients of tempered representations are bounded by `Ξ`
 
-Let `G` be a unimodular, second countable, locally compact Hausdorff group with an Iwasawa pair
-`G = P K` (`K` compact open), `Ξ` its Harish-Chandra function, and `π` a unitary representation
-weakly contained in the left regular representation `λ` of `G`.  Then `|⟨π(g) v, w⟩| ≤ C Ξ(g)` for
-smooth `v`, `w`.  This is the inequality (3.1.2.3) of the Thesis and
+Let `G` be a unimodular, second countable, locally compact Hausdorff group with an Iwasawa
+decomposition `G = P K` (`K` compact, not necessarily open), `Ξ` its Harish-Chandra function, and
+`π` a unitary representation weakly contained in the left regular representation `λ` of `G`.  Then
+`|⟨π(g) v, w⟩| ≤ C Ξ(g)` for smooth `v`, `w`.  This is the inequality (3.1.2.3) of the Thesis and
 (2.2.3) of Beuzart-Plessis, *A local trace formula for the GGP conjecture for unitary groups*
 (Astérisque 418, p. 43), where it defines temperedness; in this project a tempered
 representation is an irreducible one with `π ≺ λ` (`IsTempered`), and the inequality
 is a theorem.  The centre of `G` may be
 noncompact, and `π` need not be irreducible, so the result applies to parabolically induced
-representations and to Levi subgroups.  Since `K` is open, only the non-archimedean case of
-(2.2.3) is covered; the real case is not treated here.
+representations and to Levi subgroups.  The majoration averaged over `K × K` holds for
+every compact `K`.  The bounds for individual coefficients are for vectors fixed by an open
+subgroup, so they cover only the non-archimedean case of (2.2.3); the real case is not treated
+here.
 
 ## Main results
 
 * `WeaklyContainedIn.integral_norm_coeff_le`: for every vector `v`,
   `∫_K ∫_K |⟨π(k₁ g k₂) v, v⟩| dk₂ dk₁ ≤ vol(K)² ‖v‖² Ξ(g)`.
-* `IwasawaPair.exists_norm_coeff_le`: for `K'` open there is `C` with
+* `IwasawaDecomp.exists_norm_coeff_le`: for `K'` open there is `C` with
   `|⟨π(g) v, w⟩| ≤ C ‖v‖ ‖w‖ Ξ(g)` for all `K'`-fixed `v`, `w`.  The constant depends only on `K'`
-  and the Iwasawa pair, not on `π`.
-* `IwasawaPair.exists_norm_coeff_le_of_mem_smoothVectors`: the bound for smooth vectors.
+  and the Iwasawa decomposition, not on `π`.
+* `IwasawaDecomp.exists_norm_coeff_le_of_mem_smoothVectors`: the bound for smooth vectors.
 
 ## Method
 
@@ -111,9 +113,9 @@ private theorem regCoeff_one (f : G → ℂ) :
 
 /-! ## 3. Herz's majoration for `C_c(G)` -/
 
-namespace IwasawaPair
+namespace IwasawaDecomp
 
-variable (I : IwasawaPair G) {φ : G → ℂ}
+variable (I : IwasawaDecomp G) {φ : G → ℂ}
 
 /-- The `L²`-norm of `p ↦ φ(p x)` on `P`, for a left Haar measure. -/
 private def fibreNorm (φ : G → ℂ) (x : G) : ℝ :=
@@ -314,7 +316,7 @@ private theorem herz_majoration [T2Space G]
     (measureReal_nonneg (μ := (Measure.haar : Measure ↥I.K)) (s := Set.univ))) (I.xi_nonneg g))
   linarith
 
-end IwasawaPair
+end IwasawaDecomp
 
 /-! ## 4. Representations weakly contained in the regular representation -/
 
@@ -347,9 +349,9 @@ variable [SecondCountableTopology G]
 
 /-- **Herz's majoration, averaged over `K × K`**: if `π` is weakly contained in the regular
 representation, then `∫_K ∫_K |⟨π(k₁ g k₂) v, v⟩| dk₂ dk₁ ≤ vol(K)² ‖v‖² Ξ(g)` for every
-vector `v`. -/
+vector `v`.  `K` is any compact subgroup with `G = P K`, open or not. -/
 theorem WeaklyContainedIn.integral_norm_coeff_le [(Measure.haar : Measure G).IsMulRightInvariant]
-    (I : IwasawaPair G) {π : UnitaryRep G} (hπ : WeaklyContainedIn π (leftRegular G)) (v : π.H)
+    (I : IwasawaDecomp G) {π : UnitaryRep G} (hπ : WeaklyContainedIn π (leftRegular G)) (v : π.H)
     (g : G) :
     ∫ k₁ : ↥I.K, ∫ k₂ : ↥I.K, ‖⟪π.ρ (k₁ * g * k₂) v, v⟫_ℂ‖ ∂Measure.haar ∂Measure.haar ≤
       (Measure.haar : Measure ↥I.K).real Set.univ ^ 2 * (‖v‖ ^ 2 * I.xi g) := by
@@ -408,7 +410,7 @@ theorem WeaklyContainedIn.integral_norm_coeff_le [(Measure.haar : Measure G).IsM
     _ ≤ V ^ 2 * ((‖v‖ ^ 2 + ε) * I.xi g + ε) := by gcongr
     _ = V ^ 2 * (‖v‖ ^ 2 * I.xi g) + η := by rw [hεdef]; field_simp; ring
 
-namespace IwasawaPair
+namespace IwasawaDecomp
 
 /-- **Coefficients of `K'`-fixed vectors are bounded by `Ξ`**, uniformly in the representation: for
 `K'` open there is a constant `C` with `|⟨π(g) v, w⟩| ≤ C ‖v‖ ‖w‖ Ξ(g)` for all `π` weakly
@@ -418,9 +420,13 @@ contained in the regular representation, all `v, w ∈ π^{K'}` and all `g`.  Th
 The inequality (3.1.2.3) of the Thesis and (2.2.3) of Beuzart-Plessis (p. 43) has a constant
 depending on the vectors; this uniform form is of the type of Cowling, Haagerup and Howe,
 *Almost `L²` matrix coefficients*, J. reine angew. Math. 387 (1988), Theorem 2, which bounds
-coefficients of `K`-finite vectors by the dimensions of their `K`-spans. -/
+coefficients of `K`-finite vectors by the dimensions of their `K`-spans.
+
+Non-archimedean in content, as `v`, `w` are fixed by an open subgroup; for real groups the
+counterpart is BP (2.2.5)–(2.2.6), p. 43, for irreducible tempered `π`, with Sobolev norms of `v`,
+`w` in place of `‖v‖`, `‖w‖`. -/
 theorem exists_norm_coeff_le [(Measure.haar : Measure G).IsMulRightInvariant]
-    (I : IwasawaPair G) {K' : Subgroup G} (hK' : IsOpen (K' : Set G)) :
+    (I : IwasawaDecomp G) {K' : Subgroup G} (hK' : IsOpen (K' : Set G)) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ π : UnitaryRep G, WeaklyContainedIn π (leftRegular G) →
       ∀ v ∈ fixedSpace π K', ∀ w ∈ fixedSpace π K', ∀ g : G,
         ‖⟪π.ρ g v, w⟫_ℂ‖ ≤ C * ‖v‖ * ‖w‖ * I.xi g := by
@@ -460,9 +466,10 @@ theorem exists_norm_coeff_le [(Measure.haar : Measure G).IsMulRightInvariant]
 
 /-- **Coefficients of smooth vectors are bounded by `Ξ`** (Thesis (3.1.2.3); BP (2.2.3), p. 43): if
 `π` is weakly contained in the regular representation and `v`, `w` are smooth, then
-`|⟨π(g) v, w⟩| ≤ C Ξ(g)`. -/
+`|⟨π(g) v, w⟩| ≤ C Ξ(g)`.  Smooth means fixed by an open subgroup (the non-archimedean case); for
+real groups the counterpart is (2.2.3) for `C^∞` vectors, by the Sobolev norm bound (2.2.6). -/
 theorem exists_norm_coeff_le_of_mem_smoothVectors [(Measure.haar : Measure G).IsMulRightInvariant]
-    (I : IwasawaPair G) {π : UnitaryRep G} (hπ : WeaklyContainedIn π (leftRegular G)) {v w : π.H}
+    (I : IwasawaDecomp G) {π : UnitaryRep G} (hπ : WeaklyContainedIn π (leftRegular G)) {v w : π.H}
     (hv : v ∈ smoothVectors π) (hw : w ∈ smoothVectors π) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ g : G, ‖⟪π.ρ g v, w⟫_ℂ‖ ≤ C * I.xi g := by
   obtain ⟨U₁, hU₁, h₁⟩ := (mem_smoothVectors_iff π).1 hv
@@ -470,6 +477,6 @@ theorem exists_norm_coeff_le_of_mem_smoothVectors [(Measure.haar : Measure G).Is
   obtain ⟨C, hC, h⟩ := I.exists_norm_coeff_le (K' := U₁ ⊓ U₂) (hU₁.inter hU₂)
   exact ⟨C * ‖v‖ * ‖w‖, by positivity, h π hπ v (fun k hk => h₁ k hk.1) w fun k hk => h₂ k hk.2⟩
 
-end IwasawaPair
+end IwasawaDecomp
 
 end GSpinGGP

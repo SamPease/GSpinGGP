@@ -26,9 +26,10 @@ of Thesis Ch. 8 and 10 and proves the bookkeeping around it.
   §8.1–8.2), `logNormModAG` (modulo `A_G`, used in `𝒞(A_G(F)\G(F), χ⁻¹)`), and `logNormHG` on
   `H(F)\G(F)/A_G(F)` (Thesis §8.4, §10.1);
 * `xiHG`: the function `Ξ^{H\G}_C(x) = vol(xC)^{-1/2}` (Thesis §8.4);
-* `IwasawaDatum`: a minimal parabolic `P₀` (stabilizer of full isotropic flags), a compact open
-  subgroup `K` and `G = P₀ K`; its Iwasawa pair `toIwasawaPair` (`HarmonicAnalysis/HarishChandraXi`)
-  and Harish-Chandra's function `xiHC` (`Ξ^G`, BP §1.5), the `Ξ` of that pair;
+* `IwasawaDatum`: a minimal parabolic `P₀` (stabilizer of full isotropic flags), a compact
+  subgroup `K` and `G = P₀ K`; its Iwasawa decomposition `toIwasawaDecomp`
+  (`HarmonicAnalysis/HarishChandraXi`) and Harish-Chandra's function `xiHC` (`Ξ^G`, BP §1.5), the
+  `Ξ` of that decomposition;
 * the Harish-Chandra Schwartz space `HCSchwartzChi d χ IW` = `𝒞(A_G(F)\G(F), χ⁻¹)` (Thesis
   §2.3), its seminorms `schwartzSeminorm`, and the strongly cuspidal part `ScuspSchwartz`.
 
@@ -57,8 +58,8 @@ of Thesis Ch. 8 and 10 and proves the bookkeeping around it.
   Prop 8.1.1(i)) is proved from `TraceFormula/GoodParabolic.lean` except for the Haar-null
   complement of `H(F) P̄(F)` (an inline `sorry`).
 * From the derived literature axiom `tits_iwasawa` (Tits, Corvallis 1979, §3.3.2, with
-  Bruhat–Tits): `exists_iwasawaDatum`, with the general lemmas `exists_compactOpenSubgroup_ge`
-  (`Foundations/VanDantzig.lean`) and `IsotropicFlag.exists_isFull` (`Foundations/GSpin.lean`).
+  Bruhat–Tits): `exists_iwasawaDatum`, with the general lemma `IsotropicFlag.exists_isFull`
+  (`Foundations/GSpin.lean`).
 
 ## Conventions on `H\G` (see the docstrings of `logNormHG`, `lemma_6_5_1_i`)
 
@@ -329,10 +330,12 @@ def xiHG (C : Set ↥d.G) (q : d.HGQuot) : ℝ :=
 
 /-! ## 2. Iwasawa data and Harish-Chandra's `Ξ` (BP §1.5) -/
 
-/-- An Iwasawa datum (BP §1.5, Thesis §2.3): full isotropic flags `F_W`, `F_V` (so that
-`P₀ = whittB F_W F_V` is a minimal parabolic subgroup), a compact open subgroup `K` of `G(F)`, and
-the Iwasawa decomposition `G(F) = P₀(F) K`.  Its existence (with `K` containing a special
-subgroup) is Bruhat–Tits, as stated by Tits (`exists_iwasawaDatum`, used for
+/-- An Iwasawa datum (BP §1.5, p. 24; Thesis §2.3): full isotropic flags `F_W`, `F_V` (so that
+`P₀ = whittB F_W F_V` is a minimal parabolic subgroup), a compact subgroup `K` of `G(F)`, and
+the Iwasawa decomposition `G(F) = P₀(F) K`.  BP takes `K` maximal compact (special in the `p`-adic
+case); here `K` is not assumed maximal or open, since two compact `K` with the same `P₀` give
+equivalent `Ξ` (`IwasawaDecomp.exists_xi_equiv`).  Its existence for `p`-adic `F` (with `K`
+a special subgroup) is Bruhat–Tits, as stated by Tits (`exists_iwasawaDatum`, used for
 `distribJ_convergent`).  Harish-Chandra's
 `Ξ^G` built from different data are equivalent functions (they are matrix coefficients of
 positive `K`-fixed vectors of `i_{P₀}^G 1`).  The field `AG_le_P0` is automatic and recorded only
@@ -344,9 +347,8 @@ structure IwasawaDatum where
   FV : IsotropicFlag d.QV
   fullW : FW.IsFull
   fullV : FV.IsFull
-  /-- the compact open subgroup -/
+  /-- the compact subgroup (not assumed open or maximal) -/
   K : Subgroup ↥d.G
-  isOpen_K : IsOpen (K : Set ↥d.G)
   isCompact_K : IsCompact (K : Set ↥d.G)
   /-- the Iwasawa decomposition `G = P₀ K` -/
   mul_eq : ∀ g : ↥d.G, ∃ p ∈ d.whittB FW FV, ∃ k ∈ K, g = p * k
@@ -368,31 +370,30 @@ instance locallyCompactSpace_P0 : LocallyCompactSpace ↥IW.P0 :=
 instance compactSpace_K : CompactSpace ↥IW.K :=
   isCompact_iff_compactSpace.mp IW.isCompact_K
 
-/-- The Iwasawa pair `(P₀, K)` (`HarmonicAnalysis/HarishChandraXi.lean`).  Its `delta` is the
-modular character `δ_{P₀}` of `P₀(F)` (BP §1.5): Mathlib's `modularCharacter`,
+/-- The Iwasawa decomposition `G = P₀ K` (`HarmonicAnalysis/HarishChandraXi.lean`).  Its
+`delta` is the modular character `δ_{P₀}` of `P₀(F)` (BP §1.5): Mathlib's `modularCharacter`,
 `μ(E p⁻¹) = δ(p) μ(E)` for a left Haar measure `μ`; for `P₀ = M₀ U₀` this is
 `|det Ad(p)|_{𝔲₀}|` (e.g. for `F^× ⋉ F`, `δ(a) = |a|`). -/
-def toIwasawaPair : IwasawaPair ↥d.G where
+def toIwasawaDecomp : IwasawaDecomp ↥d.G where
   P := IW.P0
   K := IW.K
   isClosed_P := d.isClosed_whittB IW.FW IW.FV
-  isOpen_K := IW.isOpen_K
   isCompact_K := IW.isCompact_K
   mul_eq := IW.mul_eq
 
 /-- **Harish-Chandra's function** `Ξ^G(g) = ∫_K δ_{P₀}(p(kg))^{1/2} dk` (BP §1.5, Thesis §2.3),
 `dk` the probability Haar measure on `K`: the matrix coefficient of the spherical vector of
-`i_{P₀}^G 1`.  It is the `Ξ` of the Iwasawa pair `(P₀, K)` (`IwasawaDecomp.xi`), which gives its
+`i_{P₀}^G 1`.  It is the `Ξ` of the decomposition `G = P₀ K` (`IwasawaDecomp.xi`), which gives its
 bi-`K`-invariance, positivity and the doubling principle (Waldspurger 2003, Lemme II.1.3). -/
-def xiHC (g : ↥d.G) : ℝ := IW.toIwasawaPair.xi g
+def xiHC (g : ↥d.G) : ℝ := IW.toIwasawaDecomp.xi g
 
 /-- **`Ξ^G` depends on `K` only up to constants**: two Iwasawa data with the same flags (hence the
 same `P₀`) give equivalent functions, `c Ξ'(g) ≤ Ξ(g) ≤ C Ξ'(g)` (`IwasawaDecomp.exists_xi_equiv`;
-BP §1.5, p. 24, remark for special `K`; here any compact open `K`). -/
+BP §1.5, p. 24, remark for special `K`; here any compact `K`). -/
 theorem exists_xiHC_equiv (IW' : d.IwasawaDatum) (hW : IW.FW = IW'.FW) (hV : IW.FV = IW'.FV) :
     ∃ c C : ℝ, 0 < c ∧ 0 < C ∧
       ∀ g : ↥d.G, c * IW'.xiHC g ≤ IW.xiHC g ∧ IW.xiHC g ≤ C * IW'.xiHC g :=
-  IW.toIwasawaPair.exists_xi_equiv IW'.toIwasawaPair (by simp [toIwasawaPair, P0, hW, hV])
+  IW.toIwasawaDecomp.exists_xi_equiv IW'.toIwasawaDecomp (by simp [toIwasawaDecomp, P0, hW, hV])
 
 end IwasawaDatum
 
@@ -406,7 +407,7 @@ variable {d} (IW : d.IwasawaDatum)
 happens if its defining integrand were not integrable): `Ξ(g)⁻¹` is bounded on `A_G(F) C`. -/
 theorem exists_xiHC_inv_le (C : Set ↥d.G) (hC : IsCompact C) :
     ∃ B : ℝ, 0 ≤ B ∧ ∀ g ∈ (d.AG : Set ↥d.G) * C, (IW.xiHC g)⁻¹ ≤ B := by
-  set I := IW.toIwasawaPair
+  set I := IW.toIwasawaDecomp
   let S : Set ↥I.P :=
     Subtype.val ⁻¹' ((IW.K : Set ↥d.G) * C * (IW.K : Set ↥d.G))
   have hS : IsCompact S :=
@@ -449,19 +450,16 @@ theorem exists_xiHC_inv_le (C : Set ↥d.G) (hC : IsCompact C) :
 end IwasawaDatum
 
 /-- **An Iwasawa datum exists** (BP §1.5, Thesis §2.3): `G(F)` has a minimal parabolic subgroup
-`P₀` (the stabilizer of full isotropic flags of `W` and `V`) and a compact open subgroup `K` with
-`G(F) = P₀(F) K`.  From Tits's statement `G(F) = K₀ P₀(F)` with `K₀` compact (`tits_iwasawa`,
-Tits, Corvallis 1979, §3.3.2): invert, and enlarge `K₀` to a compact open subgroup
-(`exists_compactOpenSubgroup_ge`); `A_G ⊆ P₀` is `AG_le_whittB`. -/
+`P₀` (the stabilizer of full isotropic flags of `W` and `V`) and a compact subgroup `K` with
+`G(F) = P₀(F) K`.  From Tits's statement `G(F) = K P₀(F)` with `K` compact (`tits_iwasawa`,
+Tits, Corvallis 1979, §3.3.2), by inversion; `A_G ⊆ P₀` is `AG_le_whittB`. -/
 theorem exists_iwasawaDatum : Nonempty d.IwasawaDatum := by
-  have : TotallyDisconnectedSpace ↥d.G := totallyDisconnectedSpace_subgroup F d.ambient d.G
   obtain ⟨FW, hW⟩ := IsotropicFlag.exists_isFull d.QW
   obtain ⟨FV, hV⟩ := IsotropicFlag.exists_isFull d.QV
-  obtain ⟨K₀, hK₀, hdec⟩ := tits_iwasawa d FW FV hW hV
-  obtain ⟨K, hKo, hKc, hle⟩ := exists_compactOpenSubgroup_ge K₀ hK₀
-  refine ⟨⟨FW, FV, hW, hV, K, hKo, hKc, fun g => ?_, d.AG_le_whittB FW FV⟩⟩
+  obtain ⟨K, hKc, hdec⟩ := tits_iwasawa d FW FV hW hV
+  refine ⟨⟨FW, FV, hW, hV, K, hKc, fun g => ?_, d.AG_le_whittB FW FV⟩⟩
   obtain ⟨k, hk, p, hp, h⟩ := hdec g⁻¹
-  exact ⟨p⁻¹, inv_mem hp, k⁻¹, hle (inv_mem hk), by rw [← mul_inv_rev, ← h, inv_inv]⟩
+  exact ⟨p⁻¹, inv_mem hp, k⁻¹, inv_mem hk, by rw [← mul_inv_rev, ← h, inv_inv]⟩
 
 /-! ## 3. Harish-Chandra Schwartz spaces (Thesis §2.3) -/
 
@@ -764,7 +762,7 @@ theorem scuspTestFn_subset_scuspSchwartz (IW : d.IwasawaDatum) :
     by_cases hg : g ∈ (d.AG : Set ↥d.G) * C
     · have hBg := hB g hg
       obtain ⟨a, ha, c, hc, rfl⟩ := Set.mem_mul.mp hg
-      have hxi0 : 0 ≤ (IW.xiHC (a * c))⁻¹ := inv_nonneg.2 (IW.toIwasawaPair.xi_nonneg _)
+      have hxi0 : 0 ≤ (IW.xiHC (a * c))⁻¹ := inv_nonneg.2 (IW.toIwasawaDecomp.xi_nonneg _)
       have hσ : d.logNormModAG (a * c) ≤ max L 0 :=
         ((d.logNormModSub_mul_left d.AG ha c).trans_le (d.logNormModSub_le d.AG c)).trans
           ((hL' c hc).trans (le_max_left _ _))
