@@ -82,6 +82,7 @@ import GSpinGGP.Foundations.IsometryConj
 import GSpinGGP.Foundations.IsotropicFlagMap
 import GSpinGGP.Foundations.HypPlane
 import GSpinGGP.Foundations.HypFrame
+import GSpinGGP.Foundations.GLLift
 import GSpinGGP.Foundations.HypTorusNorm
 import GSpinGGP.Foundations.LogNormCompact
 import GSpinGGP.Foundations.SoCentralizer
