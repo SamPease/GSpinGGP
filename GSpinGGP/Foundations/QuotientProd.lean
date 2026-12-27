@@ -2,6 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.Foundations.WeilMeasureSES
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.Topology.Algebra.ContinuousMonoidHom
 import Mathlib.Topology.Algebra.Group.Quotient
@@ -11,7 +12,7 @@ import Mathlib.Topology.Algebra.Group.Quotient
 
 If `f : A × B → C` is a homomorphism of topological groups that is an open quotient map with kernel
 `N × M`, it induces an isomorphism of topological groups `A/N × B/M ≃ C`
-(`prodQuotientEquivOfKer`).
+(`prodQuotientEquivOfKer`); similarly for three factors (`prodProdQuotientEquivOfKer`).
 
 For an isomorphism `e : P × Q ≃ C`, integrals over `C` against the image of a product measure
 `μ ⊗ ν` are iterated integrals (`integral_map_prod`).  Any Haar measure on `C` is a multiple of the
@@ -47,6 +48,24 @@ def prodQuotientEquivOfKer [ContinuousMul A] [ContinuousMul B] (f : A × B →* 
 @[simp] theorem prodQuotientEquivOfKer_mk [ContinuousMul A] [ContinuousMul B] (f : A × B →* C)
     (hf : IsOpenQuotientMap f) (hker : f.ker = N.prod M) (a : A) (b : B) :
     prodQuotientEquivOfKer f hf hker (QuotientGroup.mk a, QuotientGroup.mk b) = f (a, b) := rfl
+
+/-- `prodQuotientEquivOfKer` for three factors: the isomorphism of topological groups
+`A/N × (B/M × B'/M') ≃ C` induced by a homomorphism `f : A × (B × B') → C` that is an open quotient
+map with kernel `N × (M × M')`. -/
+def prodProdQuotientEquivOfKer {B' : Type*} [Group B'] [TopologicalSpace B'] {M' : Subgroup B'}
+    [M'.Normal] [ContinuousMul A] [ContinuousMul B] [ContinuousMul B'] (f : A × (B × B') →* C)
+    (hf : IsOpenQuotientMap f) (hker : f.ker = N.prod (M.prod M')) :
+    (A ⧸ N) × ((B ⧸ M) × (B' ⧸ M')) ≃ₜ* C :=
+  ((ContinuousMulEquiv.refl (A ⧸ N)).prodCongr
+    (prodQuotientEquivOfKer (QuotientGroup.mk' (M.prod M')) QuotientGroup.isOpenQuotientMap_mk
+      (QuotientGroup.ker_mk' _))).trans (prodQuotientEquivOfKer f hf hker)
+
+@[simp] theorem prodProdQuotientEquivOfKer_mk {B' : Type*} [Group B'] [TopologicalSpace B']
+    {M' : Subgroup B'} [M'.Normal] [ContinuousMul A] [ContinuousMul B] [ContinuousMul B']
+    (f : A × (B × B') →* C) (hf : IsOpenQuotientMap f) (hker : f.ker = N.prod (M.prod M'))
+    (a : A) (b : B) (b' : B') :
+    prodProdQuotientEquivOfKer f hf hker
+      (QuotientGroup.mk a, (QuotientGroup.mk b, QuotientGroup.mk b')) = f (a, (b, b')) := rfl
 
 /-- **Integration against the image of a product measure** under a homeomorphism `e : P × Q ≃ C`:
 for `φ` integrable, almost every `p ↦ φ(e(p, q))` is integrable, its integral is an integrable
