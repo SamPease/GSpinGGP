@@ -267,4 +267,58 @@ theorem isRegularSS_zero_of_isLieAbelian {𝔤 : LieSubalgebra F A} (hab : IsLie
 
 end AbelianNilOrbit
 
+section UnitConjCentralizerIso
+
+variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {A : Type*} [Ring A] [Algebra F A]
+  [TopologicalSpace A] [Module.Finite F A] [IsModuleTopology F A]
+
+omit [PAdicField F] [TopologicalSpace A] [Module.Finite F A] [IsModuleTopology F A] in
+theorem conj_mem_lieCentralizer_conj {G : Subgroup Aˣ} {𝔤 : LieSubalgebra F A}
+    (hG : ∀ g ∈ G, ∀ Y ∈ 𝔤, (g : A) * Y * (↑g⁻¹ : A) ∈ 𝔤) {u x : Aˣ} (hu : u ∈ G) {Y : A}
+    (hY : Y ∈ lieCentralizer 𝔤 (x : A)) :
+    conjAd F u Y ∈ lieCentralizer 𝔤 ((u * x * u⁻¹ : Aˣ) : A) := by
+  obtain ⟨hY𝔤, hc⟩ := mem_lieCentralizer.1 hY
+  refine mem_lieCentralizer.2 ⟨hG u hu Y hY𝔤, ?_⟩
+  change conjAd F u (x : A) * conjAd F u Y = conjAd F u Y * conjAd F u (x : A)
+  rw [← map_mul, hc, map_mul]
+
+omit [NontriviallyNormedField F] [PAdicField F] [Algebra F A] [TopologicalSpace A]
+  [Module.Finite F A] [IsModuleTopology F A] in
+theorem conj_mem_grpCentralizer_conj {G : Subgroup Aˣ} {u x v : Aˣ} (hu : u ∈ G)
+    (hv : v ∈ grpCentralizer G x) : u * v * u⁻¹ ∈ grpCentralizer G (u * x * u⁻¹) := by
+  refine ⟨G.mul_mem (G.mul_mem hu hv.1) (inv_mem hu), ?_⟩
+  have hc : v * x = x * v := Subgroup.mem_centralizer_singleton_iff.1 hv.2
+  refine Subgroup.mem_centralizer_singleton_iff.2 ?_
+  calc u * v * u⁻¹ * (u * x * u⁻¹) = u * (v * x) * u⁻¹ := by group
+    _ = u * x * u⁻¹ * (u * v * u⁻¹) := by rw [hc]; group
+
+/-- **Conjugation by `u ∈ G` as a `CentralizerIso`** between the descent data at `x` and
+`y = u * x * u⁻¹`. -/
+def unitConjCentralizerIso {G : Subgroup Aˣ} {𝔤 : LieSubalgebra F A} {b : LinearMap.BilinForm F A}
+    (hG : ∀ g ∈ G, ∀ Y ∈ 𝔤, (g : A) * Y * (↑g⁻¹ : A) ∈ 𝔤) {u : Aˣ} (hu : u ∈ G)
+    (hb : ∀ Y Z : A, b (conjAd F u Y) (conjAd F u Z) = b Y Z) (x : Aˣ)
+    {y : Aˣ} (hy : u * x * u⁻¹ = y := by rfl) :
+    CentralizerIso G 𝔤 b G 𝔤 b x y :=
+  CentralizerIso.ofSubalgebra ⊤ ⊤ (conjAd F u).toLinearMap (conjAd F u⁻¹).toLinearMap
+    (fun _ _ => trivial) (fun _ _ => trivial) (map_one (conjAd F u))
+    (fun a _ c _ => map_mul (conjAd F u) a c)
+    (fun a _ => by simp [conjAd_apply, mul_assoc]) (fun a _ => by simp [conjAd_apply, mul_assoc])
+    (fun _ _ => trivial) (fun _ _ => trivial)
+    (fun Y hY => hy ▸ conj_mem_lieCentralizer_conj hG hu hY)
+    (fun Y hY => by
+      subst hy
+      simpa [mul_assoc] using conj_mem_lieCentralizer_conj hG (inv_mem hu) hY)
+    (fun _ _ => trivial) (fun _ _ => trivial)
+    (fun v hv w hw => by
+      subst hy
+      obtain rfl : w = u * v * u⁻¹ := Units.ext (by rw [hw]; rfl)
+      exact conj_mem_grpCentralizer_conj hu hv)
+    (fun v hv w hw => by
+      subst hy
+      obtain rfl : w = u⁻¹ * v * u⁻¹⁻¹ := Units.ext (by rw [hw]; rfl)
+      simpa [mul_assoc] using conj_mem_grpCentralizer_conj (inv_mem hu) hv)
+    (fun Y _ Z _ => hb Y Z)
+
+end UnitConjCentralizerIso
+
 end GSpinGGP
