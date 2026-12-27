@@ -582,7 +582,7 @@ theorem mem_smoothSpace_unramTwist_iff (D : d.ParIndData) (L : d.ReducedLeviDatu
     (hL : d.IsLevi D.FW D.FV L.M) (ν : L.aMDual) (f : ↥d.G → D.σ.H) :
     f ∈ (D.unramTwist L hL ν).smoothSpace ↔
       (∀ (p : ↥D.P) (g : ↥d.G), f ((p : ↥d.G) * g) =
-        ((Real.sqrt (D.toIwasawaPair.delta p) : ℝ) : ℂ) •
+        ((Real.sqrt (D.toIwasawaDecomp.delta p) : ℝ) : ℂ) •
           (Complex.exp (L.dualPair ν (L.HM (hL.proj p)) * Complex.I) •
             D.σ.ρ (QuotientGroup.mk p) (f g))) ∧
       ∃ K' : Subgroup ↥d.G, IsOpen (K' : Set ↥d.G) ∧ ∀ g : ↥d.G, ∀ k ∈ K', f (g * k) = f g := by

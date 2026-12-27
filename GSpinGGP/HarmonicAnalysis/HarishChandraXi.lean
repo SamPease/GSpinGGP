@@ -26,8 +26,8 @@ enters the definition, so this file works for any locally compact group `G`, clo
 the theory covers the real and complex groups as well as the `p`-adic ones; what holds only for
 open `K` is stated for an `IwasawaPair`.  Harish-Chandra's `Ξ^G` of
 `G = GSpin(W) × GSpin(V)` (`GGPData.IwasawaDatum.xiHC`, `TraceFormula/Analytic.lean`) is the `Ξ`
-of such a pair; `Ξ^M` for a Levi subgroup `M` and `Ξ^H` for `H = GSpin(W)` would be the `Ξ` of
-pairs of `M` and `H` (not built here).
+of such a decomposition; `Ξ^M` for a Levi subgroup `M` and `Ξ^H` for `H = GSpin(W)` would be
+the `Ξ` of decompositions of `M` and `H` (not built here).
 
 ## Main definitions
 
