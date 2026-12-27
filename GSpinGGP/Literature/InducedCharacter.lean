@@ -13,10 +13,12 @@ induced from a Levi subgroup `M(F) = L.Mamb` of `G(F) = GSpin(W) × GSpin(V)`:
 
 * `bp_eq_3_4_3_parInd`: the distribution character of `i_P^G(σ)` for an irreducible tempered
   representation `σ` of `M(F) ≃ P(F)/U(F)` is given by `i_M^G(θ_σ)` (`GGPData.indFun`;
-  Beuzart-Plessis (3.4.3), p. 70; van Dijk, Theorems 2–3 and Remark, pp. 233, 238).
+  Beuzart-Plessis (3.4.3), p. 70; van Dijk, Theorems 2–3 and Remark, pp. 233, 238).  Used in the
+  proof of Thesis Prop. 7.4.1(i).
 * `waldspurger2010_lemme_2_3`: the induced function `i_M^G(θ^M)` of a quasi-character `θ^M` of
   `M(F)` has a local expansion at every semisimple `x ∈ G(F)`, with regular nilpotent germs given
-  by Waldspurger's formula (Waldspurger, arXiv:0904.0314, §2.3, Lemme, p. 15).
+  by Waldspurger's formula (Waldspurger, arXiv:0904.0314, §2.3, Lemme, p. 15).  Used in the proof
+  of Thesis Lemma 7.3.1 (and Prop. 7.4.1(i)).
 -/
 
 noncomputable section
@@ -67,24 +69,39 @@ Steps from the sources to this statement (identifications):
    of `P` (`hLW`, `hLV`), and `hLW ▸ hLV ▸ L.equivLeviQuot : L.Mamb ≃ₜ* P(F)/U(F)`.  The
    representation `σ` of `M(F)` is `D.σ.comapCME (hLW ▸ hLV ▸ L.equivLeviQuot)`, irreducible and
    tempered with `D.σ`.
-2. *`Temp(M)`.* Beuzart-Plessis (§2.2, p. 43) defines temperedness by matrix-coefficient decay
-   `|(σ(m)e, e')| ≪ Ξ^M(m)` for smooth vectors; our `IsTempered` is irreducible unitary and weakly
-   contained in the left regular representation.  For reductive `p`-adic groups the two conditions
-   are equivalent (Cowling–Haagerup–Howe; Waldspurger 2003).  In particular `σ^∞` is irreducible
-   and admissible (`smoothRep_isIrreducible_isAdmissible_Mamb`), so van Dijk's Remark applies via
-   Harish-Chandra Thm 16.3.
+2. *`Temp(M)`.* Beuzart-Plessis (§2.2, p. 43, (2.2.3)) defines temperedness by matrix-coefficient
+   decay `|(σ(m)e, e')| ≪ Ξ^M(m)` for smooth vectors; our `IsTempered` is irreducible unitary and
+   weakly contained in the left regular representation.  Only the forward implication (weak
+   containment in `L²(M)` implies boundedness of matrix coefficients by `Ξ^M`) is needed here: for
+   unimodular locally compact groups with an Iwasawa pair, this is proved in
+   `IwasawaPair.exists_norm_coeff_le` (`HarmonicAnalysis/TemperedCoefficient.lean`), matching
+   M. Cowling, U. Haagerup & R. Howe, *Almost `L²` matrix coefficients*, J. reine angew. Math. 387
+   (1988), 97–110, Thm. 2, pp. 99–100 (eq. (8), stated there for semisimple algebraic groups and
+   cited by Beuzart-Plessis p. 43 next to (2.2.3)–(2.2.4)).  Moreover, the van Dijk route does not
+   need temperedness at all: `σ^∞` is irreducible and admissible
+   (`smoothRep_isIrreducible_isAdmissible_Mamb`), so van Dijk's Remark (p. 238) applies via
+   Harish-Chandra Thm. 16.3 (p. 75).
 3. *The induced representation.* `d.parInd D` acts by right translation on functions satisfying
    `f(pg) = δ_P(p)^{1/2} σ(p) f(g)` (`ParIndData.smoothSpace`, `ParIndData.preInner_rightTrans`),
    matching Beuzart-Plessis §2.3, p. 45 (van Dijk uses the equivalent left-translation model via
-   `g ↦ g⁻¹`).  Beuzart-Plessis takes `K` special in the definition of `f^{(P)}`, and remarks
-   (p. 70) that `T_P` does not depend on `P` or `K`; likewise the smooth space of `i_P^G(σ)` does
-   not depend on the choice of compact open `D.K` satisfying `G = P K`.
-4. *Characters and a.e. representatives.* `Representation.IsCharacterOf` asserts local
+   `g ↦ g⁻¹`).  For admissible `σ`, the smooth vectors of `d.parInd D` are identified with the
+   smooth parabolic induction `i_P^G(σ^∞)` in `ParIndData.smoothIndEquivParInd`
+   (`GGP/ParIndSmooth.lean`).  Beuzart-Plessis takes `K` special in the definition of `f^{(P)}`,
+   and remarks (p. 70) that `T_P` does not depend on `P` or `K`; for any compact open `D.K`
+   satisfying `G = P K`, the `L²`-norm defined by integration over `D.K` is a positive multiple of
+   Beuzart-Plessis's invariant norm on `P\G`, so the representation `d.parInd D` is unchanged up to
+   unitary equivalence.
+4. *Characters and invariance of the representative.* `Representation.IsCharacterOf` asserts local
    integrability and `∫ θ f = tr π^∞(f)` for test functions `f` (`isCharacterOf_smoothRep` equates
    this with `IsCharacterOf (d.parInd D)`).  Since this is an identity of distributions, equality
-   "for almost all `x ∈ G_sreg(F)`" in (3.4.2) suffices, and any representative of `θ_σ` up to
-   null sets yields the same induced function a.e.; the one used here is the representative
-   continuous on `M_reg(F)` (`characterOn`, non-junk by `hc_character_exists_admissible_levi`).
+   "for almost all `x ∈ G_sreg(F)`" in (3.4.2) suffices.  (3.4.2) is printed for an *invariant*
+   `F_M`, and `GGPData.indFun` evaluates `θM` at one chosen point of each class, so invariance is
+   needed.  The function used here, `characterOn … (regularSet L.Mamb L.lie)`, is continuous on
+   `M_reg(F)` (`hc_character_exists_admissible_levi`).  Its conjugate by any `m ∈ M(F)` is also a
+   character function of `σ` continuous on `M_reg(F)`; the two agree a.e., hence everywhere on the
+   open set `M_reg(F)`.  Thus it is conjugation-invariant on `M_reg(F)`, and coincides with
+   Beuzart-Plessis's `θ_σ` there.  For `x ∈ G_reg(F)` the sum reads only points of `M_reg(F)`
+   (`FlagLeviDatum.mem_regularSet_of_conj_mem_regularSet`).
 5. *The right-hand side.* `GGPData.indFun` is (3.4.2) solved for `F_G(x)`; `X^M(x)` is finite at
    every semisimple `x` (`FlagLeviDatum.finite_relConjClasses_of_isSS`).  Its values at
    non-regular `x` lie on a null set and are not seen by `IsCharacterOf`.
@@ -93,11 +110,11 @@ Not literally printed in the sources:
 * Beuzart-Plessis states (3.4.2)–(3.4.3) without proof; van Dijk proves Theorems 2–3 for
   supercuspidal `σ` and states the extension to admissible representations with locally integrable,
   locally constant character on `M'` as an unproved Remark (p. 238).
-* The algebraic-group identifications of `GSpin(W) × GSpin(V)`, `whittB`, `L.Mamb`, and the
-  equivalence of weak containment in `L²(M)` with matrix-coefficient temperedness are not
-  formalized.
+* The algebraic-group identifications of `GSpin(W) × GSpin(V)`, `whittB`, and `L.Mamb` are checked
+  in the docstring rather than formalized via algebraic groups.
 
-No properness of `P` is assumed: for empty flags (`M = G`) the statement is `θ_σ = θ_σ`. -/
+Used in the proof of Thesis Prop. 7.4.1(i).  No properness of `P` is assumed: for empty flags
+(`M = G`) the statement is `θ_σ = θ_σ`. -/
 axiom bp_eq_3_4_3_parInd {F : Type} [NontriviallyNormedField F] [PAdicField F]
     (d : GGPData F) (D : d.ParIndData) (L : d.FlagLeviDatum)
     (hLW : L.FW = D.FW) (hLV : L.FV = D.FV) (hσ : IsTempered D.σ) :
@@ -141,20 +158,25 @@ Hypothesis and conclusion map:
 
 Steps from the source to this statement (identifications and hypothesis checks):
 1. *The sum over `Γ_{x'}/G_x(F)` has one term and the index is `1`.*  `Γ_{x'}` is a principal
-   homogeneous space under `Z_G(x)(F)` (p. 15).  The derived group `Spin(W) × Spin(V)` of `G` is
-   simply connected, so `Z_G(x)` is connected for every semisimple `x` (Steinberg, Mem. AMS 80
-   (1968), Thm 8.1; concrete description proved in `steinberg_centralizer_connected'`), i.e.
-   `Z_G(x) = G_x`, and `Γ_{x'}/G_x(F)` is a singleton represented by `g c`.  Likewise
-   `Z_G(x') = G_{x'}`, and `Z_M(x') ∩ G_{x'} = M_{x'}` (Waldspurger, p. 16: "ces deux ensembles
-   sont égaux au commutant de `A_M` dans `G_{x'}`"), so `Z_M(x') = M_{x'}` and
-   `[Z_M(x')(F) : M_{x'}(F)] = 1`.
+   homogeneous space under `Z_G(x)(F)` (p. 15).  The derived group of `G` is `Spin(W) × Spin(V)`,
+   a factor of dimension `≤ 2` contributing the trivial group; it is simply connected, so `Z_G(x)`
+   is connected for every semisimple `x` (Steinberg's theorem: G. Malle & D. Testerman, *Linear
+   Algebraic Groups and Finite Groups of Lie Type*, Cambridge UP, 2011, Thm. 14.16(a), p. 117,
+   over an algebraically closed field; concrete description proved without literature axioms in
+   `steinberg_centralizer_connected'`, `GGP/Centralizers.lean`), i.e. `Z_G(x) = G_x`, and
+   `Γ_{x'}/G_x(F)` is a singleton represented by `g c`.  Likewise `Z_G(x') = G_{x'}`, and
+   `Z_M(x') ∩ G_{x'} = M_{x'}` (Waldspurger, p. 16: "ces deux ensembles sont égaux au commutant de
+   `A_M` dans `G_{x'}`"), so `Z_M(x') = M_{x'}` and `[Z_M(x')(F) : M_{x'}(F)] = 1`.
 2. *Only regular `O'`.*  Waldspurger (p. 15) remarks: "si `[O : O^M] = 1` et si l'une des deux
    orbites est régulière, l'autre l'est aussi"; thus for `O` regular the sum over `Nil(𝔪_{x'})`
    restricts to `Nil_reg(𝔪_{x'})`.
 3. *The parabolic subgroup of `G_{x'}`.*  `[g O : O']` is taken in `𝔤_{x'}` for a parabolic
    subgroup with Levi `M_{x'}`; any choice is allowed ("Fixons `P = MU ∈ 𝒫(M)`", p. 14).  We take
-   `P ∩ G_{x'}`, whose nilradical is `lieCentralizer (d.unipLie L.FW L.FV) (r c)`.  `IsInducedFrom`
-   is verbatim the printed condition on `O ∩ (O' + 𝔲(F))` for the module topology of `d.ambient`.
+   `P ∩ G_{x'}`, which is an `F`-parabolic subgroup of `G_{x'}` with Levi `M_{x'}` and nilradical
+   `lieCentralizer (d.unipLie L.FW L.FV) (r c)` (by the cocharacter argument written in
+   identifications 2–3 of `waldspurger_regular_isInducedFrom`, `Literature/InducedOrbit.lean`).
+   `IsInducedFrom` is verbatim the printed condition on `O ∩ (O' + 𝔲(F))` for the module topology
+   of `d.ambient`.
 4. *Finite sums.*  `X^M(x)` is finite for semisimple `x`
    (`FlagLeviDatum.finite_relConjClasses_of_isSS`), and for a given regular `O` at most one regular
    `O'` has `[g O : O'] = 1` (p. 17; `waldspurger_regular_isInducedFrom`).
@@ -166,8 +188,16 @@ Steps from the source to this statement (identifications and hypothesis checks):
 6. *(i) and (ii) together.*  The coefficients `c_{θ^M,O'}(x')` at regular `O'` are uniquely
    determined (`germ_unique_levi`), so `germ L.Mamb L.lie d.bilin ψ θM (r c) O'` reads
    `c_{θ^M,O'}(x')`.
-7. *The function.*  `GGPData.indFun` equals Waldspurger's (1), p. 14, on `G_reg(F)`; a germ
-   expansion reads only regular elements near `x`.
+7. *The function, and a.e. versus everywhere.*  `GGPData.indFun` equals Waldspurger's (1), p. 14,
+   at every point of `G_reg(F)`, and `x e^X` is regular in `G` for `X ∈ 𝔤_x` regular and small.
+   His expansion (2) holds for almost all `X`; `HasGermExpansion` asks for all regular `X` near
+   `0`.  Both sides are continuous there: `ĵ(O, ·)` is continuous on the regular set; `θM` is
+   locally constant on `M_reg(F)` (at a regular point only `O = 0` occurs), and near a regular
+   `x₀` every element is conjugate to some `t ∈ G_{x₀}(F)` near `x₀` with `G_t = G_{x₀}`, for
+   which `X^M(t)` is given by the same conjugating elements as `X^M(x₀)`, so `indFun` is locally
+   constant on `G_reg(F)` (cf. Compositio Math. 146 (2010), §4.1, p. 1194: a quasi-character is
+   "localement constant sur `G_reg(F)`").  An a.e. equality of continuous functions on an open set
+   holds everywhere.
 
 Not literally printed in the source:
 * At the end of his proof (pp. 17–18), Waldspurger cites his earlier Lemme 11.4 of Compositio
@@ -177,7 +207,9 @@ Not literally printed in the source:
   reductive groups.
 * The algebraic-group identifications of `G`, `M`, `G_x`, `M_{x'}`, `P ∩ G_{x'}`, and the
   connectedness of `Z_G(x)` for `GSpin` (dropping the `Γ_{x'}/G_x(F)` sum and index factor) are
-  checked in the docstring rather than formalized via algebraic groups. -/
+  checked in the docstring rather than formalized via algebraic groups.
+
+Used in the proof of Thesis Lemma 7.3.1 (and Prop. 7.4.1(i)). -/
 axiom waldspurger2010_lemme_2_3 {F : Type} [NontriviallyNormedField F] [PAdicField F]
     (d : GGPData F) (ψ : NontrivialAddChar F) (L : d.FlagLeviDatum)
     (θM : ↥L.Mamb → ℂ) (hθ : IsQuasiCharacter L.Mamb L.lie d.bilin ψ θM)
