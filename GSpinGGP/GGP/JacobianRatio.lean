@@ -17,7 +17,7 @@ representations of `GSpin(W)`, `so(V)` is an extension of `Hom(Z, W) ≅ W^{2r+1
 `so(W) ⊕ so(Z)`, with trivial action on `so(Z)`, and `𝔫 = Lie(N)` is an extension of `W^r` by a
 space with trivial action.  Hence, for `x` semisimple,
 
-  `J(so(V)) = J(so(W)) · J(W)^{2r+1}` (`jacDet_soSub_QV`), `J(𝔫) = J(W)^r` (`jacDet_flagUnipLie`).
+  `J(so(V)) = J(so(W)) · J(W)^{2r+1}` (`jacS_soSub_QV`), `J(𝔫) = J(W)^r` (`jacS_flagUnipLie`).
 
 This is the computation behind `D^G(x) D^H(x)^{-2} = det(1 − x)|_{W''_x}` (Beuzart-Plessis,
 Astérisque 418, (11.2.1), p. 239; Thesis (6.5.9)).
