@@ -186,31 +186,11 @@ variable {W : Submodule K V} {n : ℕ} {e f : Fin n → V}
 
 namespace IsHypFrame
 
-/-- The vectors `eᵢ` of a hyperbolic frame are isotropic. -/
-theorem map_e_eq_zero (hF : IsHypFrame Q W e f) (i : Fin n) : Q (e i) = 0 := by
-  have h := hF.polar_ee i i
-  rw [polar_self, two_nsmul, ← two_mul] at h
-  exact (mul_eq_zero.1 h).resolve_left (Invertible.ne_zero 2)
-
-omit [Invertible (2 : K)] in
-/-- Exchanging `e` and `f` in a hyperbolic frame. -/
-theorem symm (hF : IsHypFrame Q W e f) : IsHypFrame Q W f e where
-  polar_ee := hF.polar_ff
-  polar_ff := hF.polar_ee
-  polar_ef i j := by rw [hF.polar_fe]; simp only [eq_comm]
-  mem_iff v := (hF.mem_iff v).trans (forall_congr' fun _ => and_comm)
-
 /-- `Σ aᵢ eᵢ` is isotropic. -/
 theorem map_sum_e_eq_zero (hF : IsHypFrame Q W e f) (a : Fin n → K) :
-    Q (∑ i, a i • e i) = 0 := by
-  have h : polar Q (∑ i, a i • e i) (∑ i, a i • e i) = 0 := by
-    rw [← polarBilin_apply_apply, map_sum]
-    refine Finset.sum_eq_zero fun i _ => ?_
-    have := hF.polar_sum_e a 0 i
-    simp only [Pi.zero_apply, zero_smul, add_zero] at this
-    rw [map_smul, polarBilin_apply_apply, this, smul_zero]
-  rw [polar_self, two_nsmul, ← two_mul] at h
-  exact (mul_eq_zero.1 h).resolve_left (Invertible.ne_zero 2)
+    Q (∑ i, a i • e i) = 0 :=
+  hF.isTotallyIsotropic_span_e _
+    (Submodule.sum_smul_mem _ _ fun i _ => Submodule.subset_span ⟨i, rfl⟩)
 
 /-- **The right annihilated vectors of `Z'` are not all zero**: there is `x ≠ 0` in `C(V)` with
 `x eᵢ = 0` for all `i` (the product of the `eᵢ` over a suitable subset). -/
@@ -230,7 +210,7 @@ theorem exists_ne_zero_mul_ι_eq_zero (hF : IsHypFrame Q W e f) :
     · exact ⟨x, hx, fun i hi => (Finset.mem_insert.1 hi).elim (fun hia => hia ▸ hxa) (h i)⟩
     · refine ⟨x * ι Q (e a), hxa, fun i hi => ?_⟩
       rcases Finset.mem_insert.1 hi with rfl | hi
-      · rw [mul_assoc, ι_sq_scalar, hF.map_e_eq_zero, map_zero, mul_zero]
+      · rw [mul_assoc, ι_sq_scalar, hF.apply_e_eq_zero, map_zero, mul_zero]
       · rw [mul_assoc, ι_mul_ι_comm, hF.polar_ee, map_zero, zero_sub, mul_neg, ← mul_assoc,
           h i hi, zero_mul, neg_zero]
 
@@ -252,9 +232,7 @@ theorem specP_f_eq (hF : IsHypFrame Q W e f) {g : Matrix (Fin n) (Fin n) K} {s :
   have hpol : polar Q (specP Q s (f j)) (specP Q s (e k)) = polar Q (f j) (e k) := by
     simp only [QuadraticMap.polar, ← map_add, specP_isometry]
   rw [hF.polar_fe, he, ← hc, ← polarBilin_apply_apply, map_sum] at hpol
-  have hcoef : ∀ i, polar Q (∑ l, c l • f l) (e i) = c i := fun i => by
-    simpa using hF.polar_sum_e 0 c i
-  simp only [map_smul, polarBilin_apply_apply, hcoef, smul_eq_mul] at hpol
+  simp only [map_smul, polarBilin_apply_apply, hF.symm.polar_sum_e_f, smul_eq_mul] at hpol
   rw [Matrix.vecMul, dotProduct, Pi.single_apply, ← hpol]
   exact Finset.sum_congr rfl fun i _ => mul_comm _ _
 
@@ -361,14 +339,11 @@ theorem isGLLift_dyadGSpin (hF : IsHypFrame Q W e f) (a b : Fin n → K)
     IsGLLift Q W e f (1 + vecMulVec a b)
       (dyadGSpin (hF.map_sum_e_eq_zero a) (hF.symm.map_sum_e_eq_zero b) hp) where
   apply_e j := by
-    have h1 : polar Q (∑ j, b j • f j) (e j) = b j := by simpa using hF.polar_sum_e 0 b j
-    have h2 : polar Q (∑ i, a i • e i) (e j) = 0 := by simpa using hF.polar_sum_e a 0 j
-    rw [specP_dyadGSpin, h1, h2, mul_zero, zero_smul, sub_zero]
+    rw [specP_dyadGSpin, hF.symm.polar_sum_e_f, hF.polar_sum_e_e, mul_zero, zero_smul, sub_zero]
     simp [Matrix.add_apply, Matrix.one_apply, vecMulVec_apply, add_smul, Finset.sum_add_distrib,
       Finset.smul_sum, smul_smul, mul_comm]
   apply_f j := by
-    have h1 : polar Q (∑ j, b j • f j) (f j) = 0 := by simpa using hF.polar_sum_f 0 b j
-    rw [specP_dyadGSpin, h1, zero_smul, add_zero]
+    rw [specP_dyadGSpin, hF.symm.polar_sum_e_e, zero_smul, add_zero]
     exact Submodule.sub_mem _ (Submodule.subset_span ⟨j, rfl⟩) (Submodule.smul_mem _ _
       (Submodule.sum_mem _ fun i _ => Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)))
   apply_of_mem w hw := by
@@ -385,18 +360,8 @@ theorem isGLLift_dyadGSpin (hF : IsHypFrame Q W e f) (a b : Fin n → K)
     rw [coe_dyadGSpin, map_sum (ι Q) (fun i => a i • e i), Finset.sum_mul]
     simp only [map_smul, smul_mul_assoc, mul_smul_comm]⟩
 
-omit [Invertible (2 : K)] in
-/-- `polar(Σ aᵢ eᵢ, Σ bⱼ fⱼ) = Σ aᵢ bᵢ`. -/
-theorem IsHypFrame.polar_sum_sum (hF : IsHypFrame Q W e f) (a b : Fin n → K) :
-    polar Q (∑ i, a i • e i) (∑ j, b j • f j) = b ⬝ᵥ a := by
-  rw [← polarBilin_apply_apply, map_sum]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  have h : polar Q (∑ i, a i • e i) (f j) = a j := by simpa using hF.polar_sum_f a 0 j
-  rw [map_smul, polarBilin_apply_apply, h, smul_eq_mul]
-
-omit [Invertible (2 : K)] in
-theorem det_one_add_vecMulVec (a b : Fin n → K) :
-    (1 + vecMulVec a b).det = 1 + b ⬝ᵥ a := by
+theorem det_one_add_vecMulVec {R ι : Type*} [CommRing R] [Fintype ι] [DecidableEq ι]
+    (a b : ι → R) : (1 + vecMulVec a b).det = 1 + b ⬝ᵥ a := by
   rw [vecMulVec_eq (Fin 1), Matrix.det_one_add_replicateCol_mul_replicateRow]
 
 /-- **Existence of the normalized lift**, with its norm: every invertible `g` has a normalized
@@ -406,78 +371,50 @@ theorem exists_isGLLift (hF : IsHypFrame Q W e f) {g : Matrix (Fin n) (Fin n) K}
     (hg : g.det ≠ 0) : ∃ s : GSpin Q, IsGLLift Q W e f g s ∧
       reverse ((s : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) *
         ((s : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) = algebraMap K _ g.det := by
-  -- the statement for `1 + a bᵀ`
-  have dyad : ∀ a b : Fin n → K, (1 + vecMulVec a b).det ≠ 0 → ∃ s : GSpin Q,
-      IsGLLift Q W e f (1 + vecMulVec a b) s ∧
-        reverse ((s : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) *
-          ((s : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) =
-            algebraMap K _ (1 + vecMulVec a b).det := by
-    intro a b h
-    rw [det_one_add_vecMulVec, ← hF.polar_sum_sum] at h ⊢
-    exact ⟨_, isGLLift_dyadGSpin hF a b h, reverse_dyadGSpin_mul_self _ _ h⟩
-  -- the statement is multiplicative
-  have mul : ∀ A B : Matrix (Fin n) (Fin n) K, (∃ s : GSpin Q, IsGLLift Q W e f A s ∧
+  let P : Matrix (Fin n) (Fin n) K → Prop := fun g => ∃ s : GSpin Q, IsGLLift Q W e f g s ∧
       reverse ((s : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) *
-        ((s : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) = algebraMap K _ A.det) →
-      (∃ s : GSpin Q, IsGLLift Q W e f B s ∧
-        reverse ((s : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) *
-          ((s : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) = algebraMap K _ B.det) →
-      ∃ s : GSpin Q, IsGLLift Q W e f (A * B) s ∧
-        reverse ((s : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) *
-          ((s : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) = algebraMap K _ (A * B).det := by
+        ((s : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) = algebraMap K _ g.det
+  -- the statement for `1 + a bᵀ`
+  have dyad : ∀ a b : Fin n → K, 1 + b ⬝ᵥ a ≠ 0 → P (1 + vecMulVec a b) := fun a b h => by
+    rw [← hF.polar_sum_sum] at h
+    refine ⟨_, isGLLift_dyadGSpin hF a b h, ?_⟩
+    rw [reverse_dyadGSpin_mul_self, det_one_add_vecMulVec, hF.polar_sum_sum]
+  -- the statement is multiplicative
+  have mul : ∀ A B, P A → P B → P (A * B) := by
     rintro A B ⟨s, hs, hsN⟩ ⟨t, ht, htN⟩
     refine ⟨s * t, hs.mul ht, ?_⟩
     rw [Subgroup.coe_mul, Units.val_mul, reverse.map_mul, mul_assoc, ← mul_assoc (reverse _) _
       ((t : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q), hsN, Algebra.left_comm, htN, det_mul,
       map_mul]
-  refine diagonal_transvection_induction_of_det_ne_zero _ g hg (fun D hD => ?_) (fun t => ?_)
+  refine diagonal_transvection_induction_of_det_ne_zero P g hg (fun D hD => ?_) (fun t => ?_)
     fun A B _ _ => mul A B
   · -- a diagonal matrix is a product of diagonal matrices with one entry `≠ 1`
     rw [det_diagonal] at hD
-    have hD' : ∀ i, D i ≠ 0 := fun i => Finset.prod_ne_zero_iff.1 hD i (Finset.mem_univ i)
-    have key : ∀ S : Finset (Fin n), ∃ s : GSpin Q,
-        IsGLLift Q W e f (diagonal fun i => if i ∈ S then D i else 1) s ∧
-          reverse ((s : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) *
-            ((s : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) =
-              algebraMap K _ (diagonal fun i => if i ∈ S then D i else 1).det := by
+    have key : ∀ S : Finset (Fin n), P (diagonal fun i => if i ∈ S then D i else 1) := by
       intro S
       induction S using Finset.induction_on with
-      | empty =>
-        refine ⟨1, ?_, by simp⟩
-        simpa using IsGLLift.one (Q := Q) (W := W) (e := e) (f := f)
+      | empty => exact ⟨1, by simpa using IsGLLift.one, by simp⟩
       | insert a S ha ih =>
-        have hsplit : (diagonal fun i => if i ∈ insert a S then D i else 1) =
-            (1 + vecMulVec (Pi.single a (D a - 1)) (Pi.single a 1)) *
-              diagonal fun i => if i ∈ S then D i else 1 := by
-          rw [show (1 + vecMulVec (Pi.single a (D a - 1)) (Pi.single a 1) :
-              Matrix (Fin n) (Fin n) K) = diagonal fun i => if i = a then D a else 1 by
-            ext i j
-            by_cases hij : i = j
-            · subst hij
-              by_cases hia : i = a <;> simp [vecMulVec_apply, hia]
-            · by_cases hia : i = a
-              · subst hia; simp [vecMulVec_apply, hij, Ne.symm hij]
-              · simp [vecMulVec_apply, Pi.single_apply, hia, hij], diagonal_mul_diagonal]
-          congr 1; ext i
+        convert mul _ _ (dyad (Pi.single a (D a - 1)) (Pi.single a 1) (by
+          simpa using Finset.prod_ne_zero_iff.1 hD a (Finset.mem_univ a))) ih using 1
+        ext i j
+        rw [mul_diagonal]
+        by_cases hij : i = j
+        · subst hij
           by_cases hia : i = a
-          · subst hia; simp [ha]
-          · simp [hia]
-        rw [hsplit]
-        exact mul _ _ (dyad _ _ (by
-          rw [det_one_add_vecMulVec, single_one_dotProduct, Pi.single_eq_same,
-            add_sub_cancel]
-          exact hD' a)) ih
+          · subst hia; simp [vecMulVec_apply, ha]
+          · simp [vecMulVec_apply, hia]
+        · by_cases hia : i = a
+          · subst hia; simp [vecMulVec_apply, hij, Ne.symm hij]
+          · simp [vecMulVec_apply, hia, hij]
     simpa using key Finset.univ
   · -- a transvection `1 + c Eᵢⱼ`, `i ≠ j`
     have ht : t.toMatrix = 1 + vecMulVec (Pi.single t.i t.c) (Pi.single t.j 1) := by
-      rw [TransvectionStruct.toMatrix, transvection]
+      rw [TransvectionStruct.toMatrix, Matrix.transvection]
       congr 1; ext i j
-      by_cases hi : t.i = i <;> by_cases hj : t.j = j <;>
-        simp [vecMulVec_apply, hi, hj]
+      by_cases hi : t.i = i <;> by_cases hj : t.j = j <;> simp [vecMulVec_apply, hi, hj]
     rw [ht]
-    refine dyad _ _ ?_
-    rw [← ht, TransvectionStruct.det]
-    exact one_ne_zero
+    exact dyad _ _ (by simp [t.hij.symm])
 
 /-! ## 3. The homomorphism -/
 
@@ -532,16 +469,6 @@ theorem specP_glLift_f (g : GL (Fin n) K) (j : Fin n) :
 theorem specP_glLift_of_mem (g : GL (Fin n) K) {w : V} (hw : w ∈ W) :
     specP Q (glLift hQ hF g) w = w :=
   (isGLLift_glLift hQ hF g).apply_of_mem w hw
-
-omit [Invertible (2 : K)] [FiniteDimensional K V] in
-/-- The coordinates of `Σ aᵢ eᵢ` determine it. -/
-theorem IsHypFrame.sum_smul_e_injective (hF : IsHypFrame Q W e f) :
-    Function.Injective fun a : Fin n → K => ∑ i, a i • e i := fun a b hab => by
-  ext i
-  have h : ∀ a : Fin n → K, polar Q (∑ i, a i • e i) (f i) = a i := fun a => by
-    simpa using hF.polar_sum_f a 0 i
-  have := congrArg (fun v => polar Q v (f i)) hab
-  simpa only [h] using this
 
 omit [Invertible (2 : K)] [FiniteDimensional K V] in
 /-- The matrix of `g` is determined by the action of a lift. -/

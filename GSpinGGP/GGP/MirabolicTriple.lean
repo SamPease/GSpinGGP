@@ -2,8 +2,10 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.Foundations.GLMirabolic
 import GSpinGGP.GGP.GLLift
 import GSpinGGP.GGP.LeviDiagConj
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Corner
 
 /-!
 # The mirabolic subgroup and the GGP triple of a maximal parabolic subgroup
@@ -11,7 +13,8 @@ import GSpinGGP.GGP.LeviDiagConj
 Let `d` be a GGP datum `(W̃, Ṽ, r, ν)`, `Ṽ = W̃ ⊕ Z`, and let `V₁ = Ṽ ⊕ ⟨z₀'⟩` with
 `q(v + t z₀') = q(v) − t² ν`.  Then `(Ṽ, V₁)` is a GGP datum of codimension one (`d.auxData`), and
 `Z' = ⟨z_r, …, z₁, z₀ + z₀'⟩` is a totally isotropic subspace of `V₁` of dimension `r + 1`, with
-`Z' ∩ Ṽ = ⟨z_r, …, z₁⟩` and `Z'^⊥/Z' = W̃`.  Thesis §9.3 (9.3.10)–(9.3.15) and R. Beuzart-Plessis,
+`Z' ∩ Ṽ = ⟨z_r, …, z₁⟩` and `Z'^⊥/Z' = W̃`.  Thesis §9.3, Prop. 9.3.7
+((9.3.13)–(9.3.15) and the case (a, b) = (1, 0)) and R. Beuzart-Plessis,
 *A local trace formula for the Gan-Gross-Prasad conjecture for unitary groups*, Astérisque 418
 (2020), §7.4, intersect the subgroup `GSpin(Ṽ)` of `GSpin(V₁)` with the stabilizer `P` of `Z'` and
 recover the triple attached to `d`.
@@ -113,16 +116,22 @@ theorem auxData_QV_apply (v : d.V) (t : K) :
     polar_smul_right, polar_auxEmb_auxVec, h2, smul_zero, add_zero, smul_eq_mul]
   ring
 
+omit d in
+/-- For a datum of codimension one, `v = (v₁, 0) + v₂ z₀`. -/
+theorem eq_inl_add_smul_zV {m : ℕ} {q : QuadraticForm K (Fin m → K)} {h : IsNondeg q} {ν : Kˣ}
+    (v : (⟨m, q, h, 0, ν⟩ : GGPData K).V) :
+    v = (v.1, 0) + v.2 0 • (⟨m, q, h, 0, ν⟩ : GGPData K).zV 0 := by
+  refine Prod.ext (by change v.1 = v.1 + v.2 0 • (0 : Fin m → K); simp) (funext fun i => ?_)
+  obtain rfl : i = 0 := Subsingleton.elim (α := Fin 1) i 0
+  change v.2 0 = 0 + v.2 0 * zvec 0 0 0
+  simp [zvec]
+
 /-- **`V₁ = Ṽ ⊕ ⟨z₀'⟩`.** -/
 theorem exists_eq_auxEmb_add (u : d.auxData.V) : ∃ (v : d.V) (t : K),
-    u = d.auxEmb v + t • d.auxVec := by
-  refine ⟨d.auxIso.symm u.1, u.2 0, Prod.ext ?_ (funext fun i => ?_)⟩
-  · change u.1 = d.auxIso (d.auxIso.symm u.1) + u.2 0 • (0 : Fin _ → K)
-    rw [smul_zero, add_zero]
-    exact (d.auxIso.toLinearEquiv.apply_symm_apply u.1).symm
-  · obtain rfl : i = 0 := Subsingleton.elim (α := Fin 1) i 0
-    change u.2 0 = 0 + u.2 0 * zvec 0 0 0
-    simp [zvec]
+    u = d.auxEmb v + t • d.auxVec :=
+  ⟨d.auxIso.symm u.1, u.2 0, (eq_inl_add_smul_zV u).trans
+    (congrArg (fun x => ((x, 0) : d.auxData.V) + _)
+      (d.auxIso.toLinearEquiv.apply_symm_apply u.1).symm)⟩
 
 /-! ## 2. The frame of `Z'` -/
 
@@ -157,100 +166,80 @@ theorem polar_auxE_auxVec (k : Fin (d.r + 1)) : polar d.auxData.QV (d.auxE k) d.
   · exact d.polar_auxVec_auxVec
   · simp
 
-/-- The polar relations of the two families `auxE`, `auxF`. -/
-private theorem polar_aux :
-    (∀ k l, polar d.auxData.QV (d.auxE k) (d.auxE l) = 0) ∧
-    (∀ k l, polar d.auxData.QV (d.auxF k) (d.auxF l) = 0) ∧
-    ∀ k l, polar d.auxData.QV (d.auxE k) (d.auxF l) = if k = l then 1 else 0 := by
+/-- The basis `z_r, …, z₁` of `Z' ∩ Ṽ`. -/
+def flagE (k : Fin d.r) : d.V := d.zV ((d.r : ℤ) - (k : ℕ))
+
+/-- The dual basis `(2ν)⁻¹ z_{−r}, …, (2ν)⁻¹ z_{−1}`. -/
+def flagF (k : Fin d.r) : d.V := (2 * (d.ν : K))⁻¹ • d.zV ((k : ℕ) - (d.r : ℤ))
+
+theorem auxE_castSucc_eq (k : Fin d.r) : d.auxE k.castSucc = d.auxEmb (d.flagE k) :=
+  d.auxE_castSucc k
+
+theorem auxF_castSucc_eq (k : Fin d.r) : d.auxF k.castSucc = d.auxEmb (d.flagF k) := by
+  rw [auxF_castSucc, flagF, map_smul]
+
+/-- The frame of `Ṽ` given by `z_r, …, z₁`; its complement is `W̃ ⊕ ⟨z₀⟩`. -/
+theorem isHypFrame_flag :
+    IsHypFrame d.QV (orthFrame d.QV d.flagE d.flagF) d.flagE d.flagF := by
+  have h2 : 2 * (d.ν : K) ≠ 0 := mul_ne_zero (Invertible.ne_zero 2) d.ν.ne_zero
+  refine isHypFrame_orthFrame (fun k l => ?_) (fun k l => ?_) fun k l => ?_ <;>
+    simp only [flagE, flagF, polar_smul_left, polar_smul_right]
+  · rw [d.polar_QV_zV (by rw [abs_le]; omega) (by rw [abs_le]; omega), ite_eq_right (by omega)]
+  · rw [d.polar_QV_zV (by rw [abs_le]; omega) (by rw [abs_le]; omega), ite_eq_right (by omega),
+      smul_zero, smul_zero]
+  · rw [d.polar_QV_zV (by rw [abs_le]; omega) (by rw [abs_le]; omega)]
+    by_cases h : k = l
+    · subst h; rw [ite_eq_left (by ring), ite_eq_left rfl, smul_eq_mul, inv_mul_cancel₀ h2]
+    · rw [ite_eq_right (by omega), ite_eq_right h, smul_zero]
+
+theorem zV_zero_mem_orthFrame : d.zV 0 ∈ orthFrame d.QV d.flagE d.flagF := by
+  have h : ∀ l : ℤ, |l| ≤ d.r → l ≠ 0 → polar d.QV (d.zV 0) (d.zV l) = 0 := fun l hl h0 => by
+    rw [d.polar_QV_zV (by simp) hl, zero_add, ite_eq_right h0]
+  refine mem_orthFrame.2 fun k => ⟨h _ (by rw [abs_le]; omega) (by omega), ?_⟩
+  rw [flagF, polar_smul_right, h _ (by rw [abs_le]; omega) (by omega), smul_zero]
+
+/-- `auxE` is the frame `flagE` of `Ṽ` extended by `z₀ + z₀'`. -/
+private theorem auxE_eq_snoc : d.auxE = (Fin.snoc (d.auxEmb ∘ d.flagE)
+    (d.auxEmb (d.zV 0) + d.auxVec) : Fin (d.r + 1) → d.auxData.V) :=
+  funext fun k => by induction k using Fin.lastCases <;> simp [auxE_last, auxE_castSucc_eq]
+
+/-- `auxF` is `flagF` extended by `(4ν)⁻¹ (z₀ − z₀')`. -/
+private theorem auxF_eq_snoc : d.auxF = (Fin.snoc (d.auxEmb ∘ d.flagF)
+    ((4 * (d.ν : K))⁻¹ • (d.auxEmb (d.zV 0) - d.auxVec)) : Fin (d.r + 1) → d.auxData.V) :=
+  funext fun k => by induction k using Fin.lastCases <;> simp [auxF_last, auxF_castSucc_eq]
+
+/-- `e`, `f` form a hyperbolic frame. -/
+private theorem isHypFrame_orthFrame_aux :
+    IsHypFrame d.auxData.QV (orthFrame d.auxData.QV d.auxE d.auxF) d.auxE d.auxF := by
+  rw [auxE_eq_snoc, auxF_eq_snoc]
   have hν : (d.ν : K) ≠ 0 := d.ν.ne_zero
   have h2 : (2 : K) ≠ 0 := Invertible.ne_zero 2
-  have h4 : (4 : K) ≠ 0 := by
-    rw [show (4 : K) = 2 * 2 by norm_num]; exact mul_ne_zero h2 h2
-  have hz : ∀ {k l : ℤ}, |k| ≤ (d.r : ℤ) → |l| ≤ (d.r : ℤ) → polar d.auxData.QV (d.auxEmb (d.zV k))
-      (d.auxEmb (d.zV l)) = if k + l = 0 then 2 * (d.ν : K) else 0 := fun hk hl => by
-    rw [polar_auxEmb, d.polar_QV_zV hk hl]
+  have h4 : (4 : K) ≠ 0 := by rw [show (4 : K) = 2 * 2 by norm_num]; exact mul_ne_zero h2 h2
+  have h0 : d.auxEmb (d.zV 0) ∈ orthFrame d.auxData.QV (d.auxEmb ∘ d.flagE) (d.auxEmb ∘ d.flagF) :=
+    mem_orthFrame.2 fun k => by
+      simpa only [Function.comp, polar_auxEmb] using mem_orthFrame.1 d.zV_zero_mem_orthFrame k
+  have h1 : d.auxVec ∈ orthFrame d.auxData.QV (d.auxEmb ∘ d.flagE) (d.auxEmb ∘ d.flagF) :=
+    mem_orthFrame.2 fun k => by
+      simp only [Function.comp, polar_comm _ d.auxVec, polar_auxEmb_auxVec, and_self]
+  have hz : polar d.QV (d.zV 0) (d.zV 0) = 2 * (d.ν : K) := by
+    rw [d.polar_QV_zV (by simp) (by simp), add_zero, ite_eq_left rfl]
   have hv : ∀ x : d.V, polar d.auxData.QV d.auxVec (d.auxEmb x) = 0 := fun x => by
     rw [polar_comm, polar_auxEmb_auxVec]
-  have h0 : |(0 : ℤ)| ≤ d.r := by simp
-  have ha : ∀ k : Fin d.r, |(d.r : ℤ) - (k : ℕ)| ≤ d.r := fun k => by rw [abs_le]; omega
-  have hb : ∀ k : Fin d.r, |((k : ℕ) : ℤ) - (d.r : ℤ)| ≤ d.r := fun k => by rw [abs_le]; omega
-  refine ⟨fun k l => ?_, fun k l => ?_, fun k l => ?_⟩
-  · -- `polar(eₖ, eₗ) = 0`
-    induction k using Fin.lastCases with
-    | last =>
-      induction l using Fin.lastCases with
-      | last =>
-        rw [auxE_last]
-        simp only [polar_add_left, polar_add_right, hz h0 h0, polar_auxEmb_auxVec, hv,
-          polar_auxVec_auxVec]
-        simp
-      | cast l =>
-        rw [auxE_last, auxE_castSucc, polar_add_left, hz h0 (ha l), hv, ite_eq_right (by omega),
-          add_zero]
-    | cast k =>
-      induction l using Fin.lastCases with
-      | last =>
-        rw [auxE_last, auxE_castSucc, polar_add_right, hz (ha k) h0, polar_auxEmb_auxVec,
-          ite_eq_right (by omega), add_zero]
-      | cast l => rw [auxE_castSucc, auxE_castSucc, hz (ha k) (ha l), ite_eq_right (by omega)]
-  · -- `polar(fₖ, fₗ) = 0`
-    induction k using Fin.lastCases with
-    | last =>
-      induction l using Fin.lastCases with
-      | last =>
-        rw [auxF_last]
-        simp only [polar_smul_left, polar_smul_right, polar_sub_left, polar_sub_right, hz h0 h0,
-          polar_auxEmb_auxVec, hv, polar_auxVec_auxVec]
-        simp
-      | cast l =>
-        rw [auxF_last, auxF_castSucc, polar_smul_left, polar_smul_right, polar_sub_left,
-          hz h0 (hb l), hv, ite_eq_right (by omega), sub_zero, smul_zero, smul_zero]
-    | cast k =>
-      induction l using Fin.lastCases with
-      | last =>
-        rw [auxF_last, auxF_castSucc, polar_smul_left, polar_smul_right, polar_sub_right,
-          hz (hb k) h0, polar_auxEmb_auxVec, ite_eq_right (by omega), sub_zero, smul_zero,
-          smul_zero]
-      | cast l =>
-        rw [auxF_castSucc, auxF_castSucc, polar_smul_left, polar_smul_right, hz (hb k) (hb l),
-          ite_eq_right (by omega), smul_zero, smul_zero]
-  · -- `polar(eₖ, fₗ) = δₖₗ`
-    induction k using Fin.lastCases with
-    | last =>
-      induction l using Fin.lastCases with
-      | last =>
-        rw [auxE_last, auxF_last, ite_eq_left rfl]
-        simp only [polar_smul_right, polar_sub_right, polar_add_left, hz h0 h0,
-          polar_auxEmb_auxVec, hv, polar_auxVec_auxVec]
-        simp only [add_zero, ite_true, zero_add, sub_neg_eq_add, smul_eq_mul]
-        field_simp
-        norm_num
-      | cast l =>
-        rw [auxE_last, auxF_castSucc, polar_smul_right, polar_add_left, hz h0 (hb l), hv,
-          ite_eq_right (by omega), ite_eq_right (Fin.castSucc_lt_last l).ne', add_zero, smul_zero]
-    | cast k =>
-      induction l using Fin.lastCases with
-      | last =>
-        rw [auxE_castSucc, auxF_last, polar_smul_right, polar_sub_right, hz (ha k) h0,
-          polar_auxEmb_auxVec, ite_eq_right (by omega),
-          ite_eq_right (Fin.castSucc_lt_last k).ne, sub_zero, smul_zero]
-      | cast l =>
-        rw [auxE_castSucc, auxF_castSucc, polar_smul_right, hz (ha k) (hb l)]
-        by_cases hkl : k = l
-        · subst hkl
-          rw [ite_eq_left (by ring), ite_eq_left rfl, smul_eq_mul,
-            inv_mul_cancel₀ (mul_ne_zero h2 hν)]
-        · have hkl' : (k : ℕ) ≠ l := fun h => hkl (Fin.ext h)
-          rw [ite_eq_right (by omega), ite_eq_right fun h => hkl (Fin.castSucc_injective _ h),
-            smul_zero]
+  refine (d.isHypFrame_flag.orthFrame_comp d.auxEmb d.polar_auxEmb).snoc (add_mem h0 h1)
+    (Submodule.smul_mem _ _ (sub_mem h0 h1)) ?_ ?_ ?_ <;>
+    simp only [polar_add_left, polar_add_right, polar_sub_left, polar_sub_right, polar_smul_left,
+      polar_smul_right, polar_auxEmb, polar_auxEmb_auxVec, hv, hz, polar_auxVec_auxVec, smul_eq_mul]
+  · ring
+  · ring
+  · simp only [add_zero, zero_add, sub_neg_eq_add]
+    field_simp; norm_num
 
 /-- **`Z'` with its frame**: `e = (z_r, …, z₁, z₀ + z₀')` and its dual basis form a hyperbolic
 frame of `V₁` with orthogonal complement `W̃`.  Unified: any field with `2` invertible. -/
 theorem isHypFrame_aux : IsHypFrame d.auxData.QV (LinearMap.range d.auxEmbW.toLinearMap)
     d.auxE d.auxF := by
-  obtain ⟨hee, hff, hef⟩ := d.polar_aux
   -- the complement of the frame contains `W̃`, and has the same dimension
-  have hO := isHypFrame_orthFrame hee hff hef
+  have hO := d.isHypFrame_orthFrame_aux
   have hW : LinearMap.range d.auxEmbW.toLinearMap = orthFrame d.auxData.QV d.auxE d.auxF := by
     refine Submodule.eq_of_le_of_finrank_eq ?_ ?_
     · rintro _ ⟨w, rfl⟩
@@ -442,8 +431,9 @@ theorem exists_auxProj_eq {g : GL (Fin (d.r + 1)) K} (hg : g ∈ glMirabolic d.r
   -- `T s` fixes `z₀'`
   have hfix : specP d.auxData.QV (T * s) d.auxVec = d.auxVec := by
     have hTc : specP d.auxData.QV T c = c := by
-      rw [hT, hF.polar_eq_zero_of_mem_span_e (hZ _) hcZ, hF.polar_eq_zero_of_mem_span_e haZ hcZ,
-        zero_smul, zero_smul, add_zero, sub_zero]
+      rw [hT, hF.isTotallyIsotropic_span_e.polar_eq_zero (hZ _) hcZ,
+        hF.isTotallyIsotropic_span_e.polar_eq_zero haZ hcZ, zero_smul, zero_smul, add_zero,
+        sub_zero]
     have hTv : specP d.auxData.QV T d.auxVec = d.auxVec - (2 : K)⁻¹ • c := by
       rw [hT, ← her, hev, polar_smul_left, hcv, smul_zero, zero_smul, sub_zero, smul_smul,
         show -(2 * (d.ν : K)) * (4 * (d.ν : K))⁻¹ = -(2 : K)⁻¹ by field_simp; norm_num,
@@ -471,65 +461,27 @@ theorem range_auxProj : d.auxProj.range = (glMirabolic d.r K).prod ⊤ := by
 
 /-! ## 4. The two lifts of `GL(Z' ∩ Ṽ)` -/
 
-/-- The basis `z_r, …, z₁` of `Z' ∩ Ṽ`. -/
-def flagE (k : Fin d.r) : d.V := d.zV ((d.r : ℤ) - (k : ℕ))
-
-/-- The dual basis `(2ν)⁻¹ z_{−r}, …, (2ν)⁻¹ z_{−1}`. -/
-def flagF (k : Fin d.r) : d.V := (2 * (d.ν : K))⁻¹ • d.zV ((k : ℕ) - (d.r : ℤ))
-
-theorem auxE_castSucc_eq (k : Fin d.r) : d.auxE k.castSucc = d.auxEmb (d.flagE k) :=
-  d.auxE_castSucc k
-
-theorem auxF_castSucc_eq (k : Fin d.r) : d.auxF k.castSucc = d.auxEmb (d.flagF k) := by
-  rw [auxF_castSucc, flagF, map_smul]
-
-/-- The frame of `Ṽ` given by `z_r, …, z₁`; its complement is `W̃ ⊕ ⟨z₀⟩`. -/
-theorem isHypFrame_flag :
-    IsHypFrame d.QV (orthFrame d.QV d.flagE d.flagF) d.flagE d.flagF :=
-  isHypFrame_orthFrame
-    (fun k l => by
-      rw [← polar_auxEmb, ← auxE_castSucc_eq, ← auxE_castSucc_eq, d.isHypFrame_aux.polar_ee])
-    (fun k l => by
-      rw [← polar_auxEmb, ← auxF_castSucc_eq, ← auxF_castSucc_eq, d.isHypFrame_aux.polar_ff])
-    fun k l => by
-      rw [← polar_auxEmb, ← auxE_castSucc_eq, ← auxF_castSucc_eq, d.isHypFrame_aux.polar_ef]
-      simp
-
-theorem zV_zero_mem_orthFrame : d.zV 0 ∈ orthFrame d.QV d.flagE d.flagF := by
-  have h : ∀ l : ℤ, |l| ≤ d.r → l ≠ 0 → polar d.QV (d.zV 0) (d.zV l) = 0 := fun l hl h0 => by
-    rw [d.polar_QV_zV (by simp) hl, zero_add, ite_eq_right h0]
-  refine mem_orthFrame.2 fun k => ⟨h _ (by rw [abs_le]; omega) (by omega), ?_⟩
-  rw [flagF, polar_smul_right, h _ (by rw [abs_le]; omega) (by omega), smul_zero]
-
 theorem inl_mem_orthFrame (w : Fin d.m → K) :
     ((w, 0) : d.V) ∈ orthFrame d.QV d.flagE d.flagF := by
   refine mem_orthFrame.2 fun k => ⟨d.polar_QV_inl_zV _ _, ?_⟩
   rw [flagF, polar_smul_right, d.polar_QV_inl_zV, smul_zero]
 
 /-- **The lifts of `GL(Z' ∩ Ṽ)` through `GSpin(Ṽ)` and through `GSpin(V₁)` agree**: for
-`A ∈ GL_r(K)` and `B = diag(A, 1)`, the image in `GSpin(V₁)` of the lift of `A` to `GSpin(Ṽ)` is the
-lift of `B`.  Unified: any field with `2` invertible. -/
-theorem map_glLift_eq_glLift {A : GL (Fin d.r) K} {B : GL (Fin (d.r + 1)) K}
-    (hB : ∀ i k : Fin d.r, (B : Matrix (Fin (d.r + 1)) (Fin (d.r + 1)) K) i.castSucc k.castSucc =
-      (A : Matrix (Fin d.r) (Fin d.r) K) i k)
-    (hrow : ∀ k : Fin d.r,
-      (B : Matrix (Fin (d.r + 1)) (Fin (d.r + 1)) K) (Fin.last d.r) k.castSucc = 0)
-    (hcol : ∀ i : Fin d.r,
-      (B : Matrix (Fin (d.r + 1)) (Fin (d.r + 1)) K) i.castSucc (Fin.last d.r) = 0)
-    (hlast : (B : Matrix (Fin (d.r + 1)) (Fin (d.r + 1)) K) (Fin.last d.r) (Fin.last d.r) = 1) :
+`A ∈ GL_r(K)`, the image in `GSpin(V₁)` of the lift of `A` to `GSpin(Ṽ)` is the lift of
+`diag(A, 1)`.  Unified: any field with `2` invertible. -/
+theorem map_glLift_eq_glLift (A : GL (Fin d.r) K) :
     d.auxMap (glLift d.nondeg_QV d.isHypFrame_flag A) =
-      glLift d.auxData.nondeg_QV d.isHypFrame_aux B := by
+      glLift d.auxData.nondeg_QV d.isHypFrame_aux (TauCeti.leftCornerGL A 0) := by
   have hz0 := specP_glLift_of_mem d.nondeg_QV d.isHypFrame_flag A d.zV_zero_mem_orthFrame
   refine ((glLift_eq_iff _ _).2 ⟨fun k => ?_, fun k => ?_, ?_, ?_⟩).symm
   · induction k using Fin.lastCases with
     | last =>
       rw [auxE_last, map_add, specP_auxMap_auxVec, specP_auxMap_auxEmb, hz0,
-        Fin.sum_univ_castSucc, hlast, one_smul, auxE_last]
-      simp only [hcol, zero_smul, Finset.sum_const_zero, zero_add]
+        Fin.sum_univ_castSucc]
+      simp [auxE_last]
     | cast k =>
-      rw [auxE_castSucc_eq, specP_auxMap_auxEmb, specP_glLift_e, Fin.sum_univ_castSucc, hrow,
-        zero_smul, add_zero, map_sum]
-      simp only [hB, map_smul, auxE_castSucc_eq]
+      rw [auxE_castSucc_eq, specP_auxMap_auxEmb, specP_glLift_e, Fin.sum_univ_castSucc, map_sum]
+      simp [auxE_castSucc_eq]
   · induction k using Fin.lastCases with
     | last =>
       rw [auxF_last, map_smul, map_sub, specP_auxMap_auxVec, specP_auxMap_auxEmb, hz0, ← auxF_last]
@@ -619,11 +571,7 @@ theorem mem_N_iff_auxMap {n : GSpin d.QV} :
     · rintro _ ⟨w, rfl⟩
       change specP _ _ (d.auxEmb (w, 0)) - d.auxEmb (w, 0) ∈ _
       rw [specP_auxMap_auxEmb, ← map_sub, auxEmb_mem_span_auxE_iff]
-      refine hn.2.2.1 _ ?_
-      have h := map_mem_orthogonal_top d.isHypFrame_aux d.isHypFrame_aux.stepFlag_top w
-      refine LinearMap.BilinForm.mem_orthogonal_iff.2 fun z hz => ?_
-      rw [← bform_isometry d.auxEmb]
-      exact LinearMap.BilinForm.mem_orthogonal_iff.1 h _ (d.auxEmb_mem_span_auxE_iff.2 hz)
+      exact hn.2.2.1 _ (d.inl_mem_orthogonal_top w)
   · intro hn
     obtain ⟨h1, h2'⟩ := d.isHypFrame_aux.mem_flagUnipSO_fullFlag_iff.1
       (flagUnip_le_flagUnipSO _ hn)
@@ -669,9 +617,7 @@ theorem mem_N_iff_auxMap {n : GSpin d.QV} :
         rwa [show specP d.QV n (v - t • d.zV 0) - (v - t • d.zV 0) +
           t • (specP d.QV n (d.zV 0) - d.zV 0) = specP d.QV n v - v by
             rw [map_sub, map_smul, smul_sub]; abel] at h
-    · have h := hn.2.2.2
-      rw [auxMap, GSpin.coe_map, ← map_one (CliffordAlgebra.map d.auxEmb), ← map_sub] at h
-      exact (IsNilpotent.map_iff (map_injective_of_injective _ d.auxEmb_injective)).1 h
+    · exact (isNilpotent_map_sub_one_iff d.auxEmb d.auxEmb_injective d.nondeg_QV n).1 hn.2.2.2
 
 /-- `GSpin(W̃) ⊆ GSpin(Ṽ)` in `GSpin(V₁)`. -/
 theorem auxMap_incl (a : GSpin d.QW) : d.auxMap (d.incl a) =

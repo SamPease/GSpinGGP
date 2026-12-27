@@ -3,9 +3,10 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.GLLift
-import GSpinGGP.Foundations.GLMirabolic
 import GSpinGGP.GGP.TorusEmbed
 import GSpinGGP.GGP.LeviSubgroup
+import GSpinGGP.HarmonicAnalysis.LeviComplement
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 
 /-!
 # The Levi subgroup `GL(Z') × GSpin(Ṽ)` and the projection of its parabolic subgroup
@@ -81,17 +82,8 @@ theorem exists_eq_add_of_mem_orthogonal {W : Submodule K V} (hF : IsHypFrame Q W
     (hv : v ∈ (bform Q).orthogonal (Submodule.span K (Set.range e))) :
     ∃ w ∈ W, ∃ z ∈ Submodule.span K (Set.range e), v = w + z := by
   refine ⟨_, hF.proj_mem v, frameSum Q e f v, ?_, (sub_add_cancel _ _).symm⟩
-  have hve : ∀ k, polar Q v (e k) = 0 := fun k => by
-    rw [polar_comm, polar_eq_two_mul_bform, LinearMap.BilinForm.mem_orthogonal_iff.1 hv _
-      (Submodule.subset_span ⟨k, rfl⟩), mul_zero]
-  simp only [frameSum, hve, zero_smul, add_zero]
+  simp only [frameSum, mem_orthogonal_span_range_iff.1 hv, zero_smul, add_zero]
   exact Submodule.sum_smul_mem _ _ fun k _ => Submodule.subset_span ⟨k, rfl⟩
-
-omit [Invertible (2 : K)] in
-theorem linearIndependent_e {W : Submodule K V} (hF : IsHypFrame Q W e f) :
-    LinearIndependent K e :=
-  Fintype.linearIndependent_iff.2 fun a ha i =>
-    congrFun (hF.sum_smul_e_injective (a₁ := a) (a₂ := 0) (by simpa using ha)) i
 
 end IsHypFrame
 
@@ -328,18 +320,8 @@ theorem glLeviHom_mem_flagStab (x : GL (Fin n) K × GSpin Q') :
 
 omit [FiniteDimensional K V] [FiniteDimensional K V'] in
 include hF htop in
-theorem map_mem_orthogonal_top (y : V') : j y ∈ (bform Q).orthogonal FL.top := by
-  refine LinearMap.BilinForm.mem_orthogonal_iff.2 fun v hv => ?_
-  rw [htop] at hv
-  induction hv using Submodule.span_induction with
-  | mem v hv =>
-    obtain ⟨i, rfl⟩ := hv
-    have h := hF.polar_map_e y i
-    rw [polar_comm, polar_eq_two_mul_bform] at h
-    exact (mul_eq_zero.1 h).resolve_left (Invertible.ne_zero 2)
-  | zero => simp
-  | add v w _ _ hv hw => rw [map_add, LinearMap.add_apply, hv, hw, add_zero]
-  | smul a v _ hv => rw [map_smul, LinearMap.smul_apply, hv, smul_zero]
+theorem map_mem_orthogonal_top (y : V') : j y ∈ (bform Q).orthogonal FL.top :=
+  htop ▸ mem_orthogonal_span_range_iff.2 (hF.polar_map_e y)
 
 omit [FiniteDimensional K V] [FiniteDimensional K V'] in
 include hF hQ' htop in
@@ -420,28 +402,6 @@ theorem exists_glLeviHom_inv_mul_mem {p : GSpin Q} (hp : p ∈ flagStab FL) :
   exact (flagUnip FL).mul_mem (flagUnip_conj hstab ha) hu
 
 include hlen htop in
-/-- The Levi component of an element of `P` is unique. -/
-theorem glLeviHom_inv_mul_mem_unique {p : GSpin Q} {x y : GL (Fin n) K × GSpin Q'}
-    (hx : (glLeviHom hQ hQ' hF x)⁻¹ * p ∈ flagUnip FL)
-    (hy : (glLeviHom hQ hQ' hF y)⁻¹ * p ∈ flagUnip FL) : x = y := by
-  have h := (flagUnip FL).mul_mem hx ((flagUnip FL).inv_mem hy)
-  rw [show (glLeviHom hQ hQ' hF x)⁻¹ * p * ((glLeviHom hQ hQ' hF y)⁻¹ * p)⁻¹ =
-    glLeviHom hQ hQ' hF (x⁻¹ * y) by rw [map_mul, map_inv]; group] at h
-  exact inv_mul_eq_one.1 (eq_one_of_glLeviHom_mem_flagUnip hQ hQ' hF hlen htop h)
-
-omit [Invertible (2 : K)] [FiniteDimensional K V] in
-/-- `Z'` is orthogonal to itself. -/
-theorem IsHypFrame.polar_eq_zero_of_mem_span_e {W : Submodule K V} (hF : IsHypFrame Q W e f)
-    {z w : V} (hz : z ∈ Submodule.span K (Set.range e)) (hw : w ∈ Submodule.span K (Set.range e)) :
-    polar Q z w = 0 := by
-  obtain ⟨a, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun K).1 hz
-  obtain ⟨b, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun K).1 hw
-  rw [← polarBilin_apply_apply, map_sum]
-  refine Finset.sum_eq_zero fun i _ => ?_
-  have h : polar Q (∑ i, a i • e i) (e i) = 0 := by simpa using hF.polar_sum_e a 0 i
-  rw [map_smul, polarBilin_apply_apply, h, smul_zero]
-
-include hlen htop in
 /-- For `z, w ∈ Z'` the element `1 + z w` lies in the unipotent radical of the stabilizer of
 `Z'`. -/
 theorem dyadGSpin_mem_flagUnip {W : Submodule K V} (hF : IsHypFrame Q W e f) {z w : V}
@@ -455,11 +415,7 @@ theorem dyadGSpin_mem_flagUnip {W : Submodule K V} (hF : IsHypFrame Q W e f) {z 
       rw [polar_eq_two_mul_bform, LinearMap.BilinForm.mem_orthogonal_iff.1 hv x (htop ▸ hx),
         mul_zero]
     rw [specP_dyadGSpin, h z hz, h w hw, mul_zero, zero_smul, zero_smul, add_zero, sub_zero]
-  have hle : FL.top ≤ (bform Q).orthogonal FL.top := fun x hx =>
-    LinearMap.BilinForm.mem_orthogonal_iff.2 fun y hy => by
-      have h := hF.polar_eq_zero_of_mem_span_e (htop ▸ hy) (htop ▸ hx)
-      rw [polar_eq_two_mul_bform] at h
-      exact (mul_eq_zero.1 h).resolve_left (Invertible.ne_zero 2)
+  have hle : FL.top ≤ (bform Q).orthogonal FL.top := FL.sub_le_orthogonal _ _
   refine ⟨(mem_flagStab_iff_of_len_le_one hlen htop).2 fun k => ?_, fun i v hv => ?_,
     fun v hv => ?_, 2, ?_⟩
   · have hk : e k ∈ Submodule.span K (Set.range e) := Submodule.subset_span ⟨k, rfl⟩
@@ -468,7 +424,7 @@ theorem dyadGSpin_mem_flagUnip {W : Submodule K V} (hF : IsHypFrame Q W e f) {z 
   · rw [ho v hv, sub_self]; exact zero_mem _
   · rw [coe_dyadGSpin, add_sub_cancel_left, pow_two,
       ι_mul_ι_mul_self (hF.isTotallyIsotropic_span_e z hz),
-      hF.polar_eq_zero_of_mem_span_e hz hw, zero_smul]
+      hF.isTotallyIsotropic_span_e.polar_eq_zero hz hw, zero_smul]
 
 include hlen htop in
 /-- For `z, w ∈ Z'` there is an element of the unipotent radical of the stabilizer of `Z'` acting by
@@ -476,35 +432,26 @@ include hlen htop in
 theorem exists_mem_flagUnip_specP_eq {W : Submodule K V} (hF : IsHypFrame Q W e f) {z w : V}
     (hz : z ∈ Submodule.span K (Set.range e)) (hw : w ∈ Submodule.span K (Set.range e)) :
     ∃ T ∈ flagUnip FL, ∀ v, specP Q T v = v + polar Q w v • z - polar Q z v • w := by
-  have h0 := hF.polar_eq_zero_of_mem_span_e hz hw
+  have h0 := hF.isTotallyIsotropic_span_e.polar_eq_zero hz hw
   have hp : 1 + polar Q z w ≠ 0 := by rw [h0, add_zero]; exact one_ne_zero
   refine ⟨_, dyadGSpin_mem_flagUnip hlen htop hF hz hw hp, fun v => ?_⟩
   rw [specP_dyadGSpin, h0, add_zero, inv_one, one_mul]
 
+instance (FL : IsotropicFlag Q) : ((flagUnip FL).subgroupOf (flagStab FL)).Normal :=
+  ⟨fun _ hu p => flagUnip_conj p.2 hu⟩
+
 /-- **The projection `P → GL(Z') × GSpin(Ṽ)`** of the stabilizer `P` of `Z'` onto its Levi quotient:
 `p` goes to the `x` with `p ∈ glLeviHom x · N` (`flagProj_eq_iff`).
 Unified: any field with `2` invertible. -/
-def flagProj : ↥(flagStab FL) →* GL (Fin n) K × GSpin Q' where
-  toFun p := (exists_glLeviHom_inv_mul_mem hQ hQ' hF hlen htop p.2).choose
-  map_one' := glLeviHom_inv_mul_mem_unique hQ hQ' hF hlen htop
-    (exists_glLeviHom_inv_mul_mem hQ hQ' hF hlen htop (1 : ↥(flagStab FL)).2).choose_spec
-    (by simp)
-  map_mul' p q := glLeviHom_inv_mul_mem_unique hQ hQ' hF hlen htop
-    (exists_glLeviHom_inv_mul_mem hQ hQ' hF hlen htop (p * q).2).choose_spec (by
-      have hp := (exists_glLeviHom_inv_mul_mem hQ hQ' hF hlen htop p.2).choose_spec
-      have hq := (exists_glLeviHom_inv_mul_mem hQ hQ' hF hlen htop q.2).choose_spec
-      set x := (exists_glLeviHom_inv_mul_mem hQ hQ' hF hlen htop p.2).choose
-      set y := (exists_glLeviHom_inv_mul_mem hQ hQ' hF hlen htop q.2).choose
-      have h := (flagUnip FL).mul_mem (flagUnip_conj ((flagStab FL).inv_mem
-        (glLeviHom_mem_flagStab hQ hQ' hF hlen htop y)) hp) hq
-      convert h using 1
-      rw [map_mul, Subgroup.coe_mul]; group)
+def flagProj : ↥(flagStab FL) →* GL (Fin n) K × GSpin Q' :=
+  Subgroup.projOfSection ((flagUnip FL).subgroupOf (flagStab FL))
+    ((glLeviHom hQ hQ' hF).codRestrict _ (glLeviHom_mem_flagStab hQ hQ' hF hlen htop))
+    (fun _ h => eq_one_of_glLeviHom_mem_flagUnip hQ hQ' hF hlen htop h)
+    fun p => exists_glLeviHom_inv_mul_mem hQ hQ' hF hlen htop p.2
 
 theorem flagProj_eq_iff {p : ↥(flagStab FL)} {x : GL (Fin n) K × GSpin Q'} :
     flagProj hQ hQ' hF hlen htop p = x ↔ (glLeviHom hQ hQ' hF x)⁻¹ * p ∈ flagUnip FL :=
-  ⟨fun h => h ▸ (exists_glLeviHom_inv_mul_mem hQ hQ' hF hlen htop p.2).choose_spec,
-    fun h => glLeviHom_inv_mul_mem_unique hQ hQ' hF hlen htop
-      (exists_glLeviHom_inv_mul_mem hQ hQ' hF hlen htop p.2).choose_spec h⟩
+  Subgroup.projOfSection_eq_iff _ _
 
 /-- **The kernel of `P → GL(Z') × GSpin(Ṽ)` is the unipotent radical `N`.**
 (Unified: any field with `2` invertible.) -/
@@ -601,15 +548,8 @@ theorem mem_flagUnipSO_fullFlag_iff (hF : IsHypFrame Q W e f)
         rw [fullFlag_sub]; exact Submodule.subset_span ⟨k, Nat.lt_succ_self _, rfl⟩)
       rwa [fullFlag_sub] at h
     · rw [← hF.fullFlag_top]
-      refine h2 w (LinearMap.BilinForm.mem_orthogonal_iff.2 fun z hz => ?_)
-      rw [fullFlag_top] at hz
-      refine Submodule.span_induction (p := fun z _ => bform Q z w = 0) ?_ (by simp)
-        (fun x y _ _ hx hy => by rw [map_add, LinearMap.add_apply, hx, hy, add_zero])
-        (fun c x _ hx => by rw [map_smul, LinearMap.smul_apply, hx, smul_zero]) hz
-      rintro _ ⟨i, rfl⟩
-      have h := ((hF.mem_iff w).1 hw i).1
-      rw [polar_comm, polar_eq_two_mul_bform] at h
-      exact (mul_eq_zero.1 h).resolve_left (Invertible.ne_zero 2)
+      exact h2 w (hF.fullFlag_top ▸
+        mem_orthogonal_span_range_iff.2 fun i => ((hF.mem_iff w).1 hw i).1)
   · rintro ⟨h1, h2⟩
     -- `P(u) − 1` on the span of the first `i + 1` vectors
     have key : ∀ i : ℕ, ∀ v ∈ Submodule.span K (e '' {k | (k : ℕ) < i + 1}),
@@ -704,9 +644,7 @@ theorem mem_flagUnip_fullFlag_iff {p : GSpin Q} : p ∈ flagUnip hF.fullFlag ↔
             rintro _ ⟨l, hl, rfl⟩
             rw [hF.polar_ef, ite_eq_right (lt_of_lt_of_le hl hik).ne]
         have h2 := h1 _ (hSO.1 k)
-        have h3 : ∀ a : Fin n → K, polar Q (∑ i, a i • e i) (f i) = a i := fun a => by
-          simpa using hF.polar_sum_f a 0 i
-        rw [he, polar_sub_left, h3, hF.polar_ef, sub_eq_zero] at h2
+        rw [he, polar_sub_left, hF.polar_sum_e_f, hF.polar_ef, sub_eq_zero] at h2
         rw [h2]; simp only [eq_comm]
       refine TauCeti.UpperUnitriangularGroup.mem_iff.2 ((Matrix.isUpperUnitriangular_def _).2
         ⟨fun i k hik => ?_, fun i => ?_⟩)

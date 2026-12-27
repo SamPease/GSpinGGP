@@ -11,8 +11,8 @@ import GSpinGGP.Foundations.IsometryGrading
 
 `GGPData.auxData` attaches to a GGP datum `d = (W̃, Ṽ)` the datum `(Ṽ, V₁)` of codimension one and
 the totally isotropic subspace `Z' = ⟨auxE⟩` of `V₁`.  Here is the converse, which is the reduction
-step of Thesis §9.3 (9.3.10)–(9.3.12): if `d₁ = (W₁, V₁)` has codimension one and `Z'` is a totally
-isotropic subspace of `V₁` not contained in `W₁`, then `(d₁, Z')` is isometric to
+step of Thesis §9.3 (between (9.3.13) and (9.3.14)): if `d₁ = (W₁, V₁)` has codimension one and
+`Z'` is a totally isotropic subspace of `V₁` not contained in `W₁`, then `(d₁, Z')` is isometric to
 `(d.auxData, ⟨auxE⟩)` for a datum `d = (W̃, Ṽ)` with `Ṽ = W₁` and `dim Z' = d.r + 1`.
 
 ## Main results
@@ -48,12 +48,9 @@ theorem exists_frame_of_orthogonal (hQ : IsNondeg Q) {A : Submodule K V}
     (hA : IsTotallyIsotropic Q A) {w : V} (hw : Q w ≠ 0) (hAw : ∀ a ∈ A, polar Q w a = 0) :
     ∃ e f : Fin (finrank K A) → V, IsHypFrame Q (orthFrame Q e f) e f ∧
       Submodule.span K (Set.range e) = A ∧ w ∈ orthFrame Q e f := by
-  have h2 : (2 : K) ≠ 0 := Invertible.ne_zero 2
-  have hpol : ∀ {x y : V}, bform Q x y = 0 ↔ polar Q x y = 0 := fun {x y} => by
-    rw [polar_eq_two_mul_bform, mul_eq_zero, or_iff_right h2]
   set N := (bform Q).orthogonal (K ∙ w)
   have hN : ∀ {x : V}, x ∈ N ↔ polar Q w x = 0 := fun {x} => by
-    rw [mem_orthogonal_span_singleton, hpol]
+    rw [mem_orthogonal_span_singleton, bform_eq_zero_iff_polar]
   have hNd : IsNondeg (Q.comp N.subtype) := by
     obtain ⟨hsup, -, horth⟩ := span_sup_inf_orthogonal (Q := Q) (Submodule.mem_top (x := w)) hw
     rw [top_inf_eq] at hsup horth
@@ -67,10 +64,10 @@ theorem exists_frame_of_orthogonal (hQ : IsNondeg Q) {A : Submodule K V}
     (E := A) (E' := A')
     (fun x hx hx0 => by
       by_contra! h
-      exact hx0 (h1 x hx fun y hy => hpol.2 (by rw [polar_comm]; exact h y hy)))
+      exact hx0 (h1 x hx fun y hy => bform_eq_zero_iff_polar.2 (by rw [polar_comm]; exact h y hy)))
     (fun y hy hy0 => by
       by_contra! h
-      exact hy0 (h1' y hy fun x hx => hpol.2 (by rw [polar_comm]; exact h x hx)))
+      exact hy0 (h1' y hy fun x hx => bform_eq_zero_iff_polar.2 (by rw [polar_comm]; exact h x hx)))
   have hF : IsHypFrame Q (orthFrame Q e f) e f := isHypFrame_orthFrame
     (fun i j => QuadraticMap.IsTotallyIsotropic.polar_eq_zero hA (he i) (he j))
     (fun i j => QuadraticMap.IsTotallyIsotropic.polar_eq_zero hA' (hf i) (hf j))
@@ -161,9 +158,9 @@ end Splitting
 namespace GGPData
 
 /-- **Every isotropic subspace not contained in `W₁` comes from a mirabolic triple** (Thesis §9.3
-(9.3.10)–(9.3.12)): let `d₁ = (W₁, V₁)` have codimension one and let `Z'` be a totally isotropic
-subspace of `V₁` not contained in `W₁`.  There are a datum `d = (W̃, Ṽ)` with `ν = −ν₁`,
-`d.r + 1 = dim Z'`, and isometries `Ṽ ≅ W₁` and `V₁(d) ≅ V₁`, compatible with the embeddings and
+(between (9.3.13) and (9.3.14))): let `d₁ = (W₁, V₁)` have codimension one and let
+`Z'` be a totally isotropic subspace of `V₁` not contained in `W₁`.  There are a datum
+`d = (W̃, Ṽ)` with `ν = −ν₁`, `d.r + 1 = dim Z'`, and isometries `Ṽ ≅ W₁` and `V₁(d) ≅ V₁`, compatible with the embeddings and
 the vectors `z₀'`, that carry `⟨z_r, …, z₁, z₀ + z₀'⟩` to `Z'`.
 Unified: any field with `2` invertible. -/
 theorem exists_auxData (d₁ : GGPData K) (hr : d₁.r = 0) {Z' : Submodule K d₁.V}
@@ -180,12 +177,6 @@ theorem exists_auxData (d₁ : GGPData K) (hr : d₁.r = 0) {Z' : Submodule K d�
   intro Z' hZ u₀ hu₀ hu₀W
   have h2 : (2 : K) ≠ 0 := Invertible.ne_zero 2
   have hν₁ : (ν₁ : K) ≠ 0 := ν₁.ne_zero
-  have hsnd : ∀ v : d₁.V, v = (v.1, 0) + v.2 0 • d₁.zV 0 := fun v => by
-    refine Prod.ext ?_ (funext fun i => ?_)
-    · change v.1 = v.1 + v.2 0 • (0 : Fin m₁ → K); simp
-    · obtain rfl : i = 0 := Subsingleton.elim (α := Fin 1) i 0
-      change v.2 0 = 0 + v.2 0 * zvec 0 0 0
-      simp [zvec]
   have hzz : polar d₁.QV (d₁.zV 0) (d₁.zV 0) = 2 * (ν₁ : K) := by
     rw [d₁.polar_QV_zV (by simp) (by simp)]; simp [d₁]
   have hinl : ∀ x y : Fin m₁ → K, polar d₁.QV (x, 0) (y, 0) = polar QW₁ x y := fun x y =>
@@ -196,7 +187,7 @@ theorem exists_auxData (d₁ : GGPData K) (hr : d₁.r = 0) {Z' : Submodule K d�
     exact h)
   obtain ⟨w₀, hw₀⟩ : ∃ w₀ : Fin m₁ → K, ((w₀, 0) + d₁.zV 0 : d₁.V) ∈ Z' := by
     refine ⟨(u₀.2 0)⁻¹ • u₀.1, ?_⟩
-    have h := congrArg ((u₀.2 0)⁻¹ • ·) (hsnd u₀)
+    have h := congrArg ((u₀.2 0)⁻¹ • ·) (eq_inl_add_smul_zV u₀)
     simp only [smul_add, smul_smul, inv_mul_cancel₀ hc, one_smul] at h
     rw [show ((u₀.2 0)⁻¹ • (u₀.1, 0) : d₁.V) = ((u₀.2 0)⁻¹ • u₀.1, 0) from
       Prod.ext rfl (smul_zero _)] at h
@@ -260,7 +251,7 @@ theorem exists_auxData (d₁ : GGPData K) (hr : d₁.r = 0) {Z' : Submodule K d�
         exact (hE k).symm ▸ hA.1 (hspan ▸ Submodule.subset_span (Set.mem_range_self k))
     · -- `v − t u ∈ Z' ∩ W₁ = ⟨e⟩`
       have hv' : v = (v.1 - v.2 0 • w₀, 0) + v.2 0 • ((w₀, 0) + d₁.zV 0) := by
-        conv_lhs => rw [hsnd v]
+        conv_lhs => rw [eq_inl_add_smul_zV v]
         rw [smul_add, ← add_assoc]
         congr 1
         exact Prod.ext (sub_add_cancel _ _).symm (by simp)
