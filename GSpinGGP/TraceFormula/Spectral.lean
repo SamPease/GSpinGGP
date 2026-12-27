@@ -12,6 +12,7 @@ import GSpinGGP.GGP.LeviStructure
 import GSpinGGP.Foundations.RegularRestriction
 import GSpinGGP.GGP.LeviEmbeddingTopology
 import GSpinGGP.Foundations.DenseSmoothVectors
+import GSpinGGP.Foundations.TemperedSubfactor
 import GSpinGGP.Literature.SmoothRepresentationsLevi
 import GSpinGGP.TraceFormula.ParIndSmoothFiniteLength
 import GSpinGGP.TraceFormula.ParIndRegroup
@@ -100,59 +101,12 @@ theorem exists_basis_of_commute_mul {FW : IsotropicFlag d.QW} {FV : IsotropicFla
       (∀ c ∈ L, ∀ g, Commute c (ι g)) ∧ L ⊔ K'.map ι ≤ O ∧
       IsOpen ((L ⊔ K'.map ι : Subgroup _) : Set (d.LeviQuot FW FV)) ∧
       IsCompact ((L ⊔ K'.map ι : Subgroup _) : Set (d.LeviQuot FW FV)) := by
-  set C : Subgroup (d.LeviQuot FW FV) := Subgroup.centralizer (Set.range ι)
-  have hmemC : ∀ c : d.LeviQuot FW FV, c ∈ C ↔ ∀ g, Commute c (ι g) := fun c => by
-    rw [Subgroup.mem_centralizer_iff]
-    exact ⟨fun h g => (h _ ⟨g, rfl⟩).symm, fun h _ ⟨g, hg⟩ => hg ▸ (h g).symm⟩
-  have hCc : IsClosed (C : Set (d.LeviQuot FW FV)) := by
-    exact Set.isClosed_centralizer (Set.range ι)
-  -- the product map `C × G̃ → M`
-  let φ : ↥C × ↥d'.G →* d.LeviQuot FW FV := MonoidHom.noncommCoprod C.subtype ι
-    (fun c g => (hmemC c).1 c.2 g)
-  have hφ : ∀ c g, φ (c, g) = (c : (d.LeviQuot FW FV)) * ι g := fun _ _ => rfl
-  have hφc : Continuous φ :=
-    (continuous_subtypeVal.comp continuous_fst).mul (hιc.comp continuous_snd)
-  have hφs : Function.Surjective φ := fun m => by
-    obtain ⟨c, g, rfl, hc⟩ := hstr m
-    exact ⟨(⟨c, (hmemC c).2 hc⟩, g), rfl⟩
   have : T2Space (d.LeviQuot FW FV) := d.t2Space_leviQuot FW FV
-  have : R1Space (d.LeviQuot FW FV) := T2Space.r1Space
-  have : LocallyCompactSpace (d.LeviQuot FW FV) := inferInstance
-  have : BaireSpace (d.LeviQuot FW FV) := BaireSpace.of_t2Space_locallyCompactSpace
-  have : LocallyCompactSpace ↥C := hCc.locallyCompactSpace
-  have : SecondCountableTopology (d.LeviQuot FW FV) := inferInstance
-  have : SecondCountableTopology ↥C := Topology.IsEmbedding.subtypeVal.secondCountableTopology
-  have : SigmaCompactSpace ↥C := inferInstance
-  have : SigmaCompactSpace ↥d'.G := inferInstance
-  have : SigmaCompactSpace (↥C × ↥d'.G) := inferInstance
-  have hφo : IsOpenMap φ := φ.isOpenMap_of_sigmaCompact hφs hφc
-  -- a compact open `K_M ≤ O` and a compact open `K' ≤ ι⁻¹(K_M)`
-  obtain ⟨KM, hKMO, hKMo, hKMc⟩ := GGPData.exists_compactOpen_le_leviQuot d FW FV O hO
-  obtain ⟨K', hK'o, hK'c, hK'sub⟩ := exists_compactOpenSubgroup_subset (ι ⁻¹' (KM : Set (d.LeviQuot FW FV)))
-    ((hKMo.preimage hιc).mem_nhds (by rw [Set.mem_preimage, map_one]; exact KM.one_mem))
-  set S : Subgroup (↥C × ↥d'.G) := (KM.comap C.subtype).prod K'
-  have hSo : IsOpen (S : Set (↥C × ↥d'.G)) := by
-    rw [Subgroup.coe_prod]
-    exact (hKMo.preimage continuous_subtypeVal).prod hK'o
-  have hSc : IsCompact (S : Set (↥C × ↥d'.G)) := by
-    rw [Subgroup.coe_prod]
-    exact (hCc.isClosedEmbedding_subtypeVal.isCompact_preimage hKMc).prod hK'c
-  have hmap : S.map φ = (C ⊓ KM) ⊔ K'.map ι := by
-    apply le_antisymm
-    · rintro _ ⟨⟨c, g⟩, ⟨hc, hg⟩, rfl⟩
-      rw [hφ]
-      exact Subgroup.mul_mem _ (Subgroup.mem_sup_left ⟨c.2, hc⟩)
-        (Subgroup.mem_sup_right ⟨g, hg, rfl⟩)
-    · refine sup_le (fun m hm => ⟨(⟨m, hm.1⟩, 1), ⟨hm.2, K'.one_mem⟩, ?_⟩) ?_
-      · rw [hφ, map_one, mul_one]
-      · rintro _ ⟨k, hk, rfl⟩
-        exact ⟨(1, k), ⟨KM.one_mem, hk⟩, by rw [hφ]; simp⟩
-  refine ⟨C ⊓ KM, K', fun c hc => (hmemC c).1 hc.1, ?_, ?_, ?_⟩
-  · exact sup_le (inf_le_right.trans hKMO) (fun _ ⟨k, hk, hkm⟩ => hKMO (hkm ▸ hK'sub hk))
-  · rw [← hmap, Subgroup.coe_map]
-    exact hφo _ hSo
-  · rw [← hmap, Subgroup.coe_map]
-    exact hSc.image hφc
+  have := subgroup_secondCountableTopology F d'.ambient d'.G
+  obtain ⟨L, K', hLc, hK'o, hK'c, hle, hLK⟩ := exists_basis_of_commute_mul_general
+    exists_compactOpenSubgroup_subset
+    (d.exists_compactOpenSubgroup_subset_leviQuot FW FV) hιc hstr O hO
+  exact ⟨L, K', hLc, hle, hLK K' hK'o hK'c⟩
 
 /-- **Reduction of `exists_leviFactor`** to three inputs on the Levi `M = P/U`:
 * `hcart`: Cartier's Corollary 2.3 for the irreducible unitary representation `σ` of `M` (P. Cartier,

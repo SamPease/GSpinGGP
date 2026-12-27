@@ -70,6 +70,8 @@ import GSpinGGP.Foundations.RepresentationTwist
 import GSpinGGP.Foundations.SmoothRepresentations
 import GSpinGGP.Foundations.CharacterIndependence
 import GSpinGGP.Foundations.FixedTrace
+import GSpinGGP.Foundations.TemperedSubfactor
+import GSpinGGP.Foundations.ExternalTensorCharacter
 import GSpinGGP.Foundations.UnitarySchur
 import GSpinGGP.Foundations.GSpin
 import GSpinGGP.Foundations.WittIndexBound
@@ -616,6 +618,8 @@ import GSpinGGP.Foundations.GermRegularCongr
 import GSpinGGP.Foundations.EquivWittCancel
 import GSpinGGP.TraceFormula.InducedCharacter
 import GSpinGGP.TraceFormula.ParIndCharacter
+import GSpinGGP.TraceFormula.LeviGLPartRep
+import GSpinGGP.TraceFormula.ParIndPointwise
 import GSpinGGP.TraceFormula.GxThetaReadProduct
 import GSpinGGP.TraceFormula.GGPIsomAut
 import GSpinGGP.TraceFormula.DxTransport
