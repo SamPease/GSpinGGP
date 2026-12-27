@@ -43,7 +43,7 @@ variable {V : Type*} [AddCommGroup V] [Module K V] [FiniteDimensional K V] {Q : 
 
 /-- **A frame orthogonal to an anisotropic vector**: a totally isotropic subspace `A` of a
 nondegenerate space, orthogonal to `w` with `Q w ≠ 0`, has a basis `e` that is half of a hyperbolic
-frame `e, f` orthogonal to `w`. -/
+frame `e, f` orthogonal to `w`.  Unified: any field with `2` invertible. -/
 theorem exists_frame_of_orthogonal (hQ : IsNondeg Q) {A : Submodule K V}
     (hA : IsTotallyIsotropic Q A) {w : V} (hw : Q w ≠ 0) (hAw : ∀ a ∈ A, polar Q w a = 0) :
     ∃ e f : Fin (finrank K A) → V, IsHypFrame Q (orthFrame Q e f) e f ∧
@@ -81,7 +81,8 @@ theorem exists_frame_of_orthogonal (hQ : IsNondeg Q) {A : Submodule K V}
     (by rw [finrank_span_eq_card hF.linearIndependent_e, Fintype.card_fin])
 
 /-- **Splitting off `Z`**: vectors `b` with the Gram matrix of `z_{-r}, …, z_r` in a nondegenerate
-space give an isometry with an orthogonal sum `Q' ⊥ splitOddForm r ν` in coordinates. -/
+space give an isometry with an orthogonal sum `Q' ⊥ splitOddForm r ν` in coordinates.
+Unified: any field with `2` invertible. -/
 theorem exists_isometryEquiv_prod_splitOddForm (hQ : IsNondeg Q) {r : ℕ} {ν : K} (hν : ν ≠ 0)
     {b : Fin (2 * r + 1) → V}
     (hb : ∀ i j, bform Q (b i) (b j) = splitOddMatrix r ν i j) :
@@ -124,7 +125,7 @@ theorem exists_isometryEquiv_prod_splitOddForm (hQ : IsNondeg Q) {r : ℕ} {ν :
 
 /-- **Splitting off `Z` along a frame**: a hyperbolic frame `e, f` of a nondegenerate space and a
 vector `w` orthogonal to it with `Q w = ν ≠ 0` give an isometry `Q' ⊥ splitOddForm r ν ≅ Q` with
-`z₀ ↦ w` and `(z_r, …, z₁) ↦ e`. -/
+`z₀ ↦ w` and `(z_r, …, z₁) ↦ e`.  Unified: any field with `2` invertible. -/
 theorem exists_isometryEquiv_of_frame (hQ : IsNondeg Q) {r : ℕ} {e f : Fin r → V}
     (hF : IsHypFrame Q (orthFrame Q e f) e f) {w : V} (hw : w ∈ orthFrame Q e f) {ν : K}
     (hν : ν ≠ 0) (hQw : Q w = ν) :
@@ -163,7 +164,8 @@ namespace GGPData
 (9.3.10)–(9.3.12)): let `d₁ = (W₁, V₁)` have codimension one and let `Z'` be a totally isotropic
 subspace of `V₁` not contained in `W₁`.  There are a datum `d = (W̃, Ṽ)` with `ν = −ν₁`,
 `d.r + 1 = dim Z'`, and isometries `Ṽ ≅ W₁` and `V₁(d) ≅ V₁`, compatible with the embeddings and
-the vectors `z₀'`, that carry `⟨z_r, …, z₁, z₀ + z₀'⟩` to `Z'`. -/
+the vectors `z₀'`, that carry `⟨z_r, …, z₁, z₀ + z₀'⟩` to `Z'`.
+Unified: any field with `2` invertible. -/
 theorem exists_auxData (d₁ : GGPData K) (hr : d₁.r = 0) {Z' : Submodule K d₁.V}
     (hZ : IsTotallyIsotropic d₁.QV Z') {u₀ : d₁.V} (hu₀ : u₀ ∈ Z') (hu₀W : u₀.2 ≠ 0) :
     ∃ (d : GGPData K) (φ : d.QV.IsometryEquiv d₁.QW) (Φ : d.auxData.QV.IsometryEquiv d₁.QV),

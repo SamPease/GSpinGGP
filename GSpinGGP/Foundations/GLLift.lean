@@ -20,9 +20,9 @@ groups*, Canad. J. Math. 54 (2002), §2).
 The action on `V` determines the lift only up to a character of `GL(Z')`.  The normalization used
 here is `s ∈ 1 + Z' C(V)` in the Clifford algebra `C(V)` (`IsGLLift.exists_eq`), so that `x s = x`
 for every `x` with `x Z' = 0` (`IsGLLift.mul_eq`).  It implies `s̄ s = det g`, where `s̄` is the
-reversal of `s` (`reverse_glLift_mul_self`), that is `N(glLift g) = det g`.  The equation `N(s) = det g` alone
-determines `s` only up to a sign, and leaves the twists of the lift by the quadratic characters
-of `det`.
+reversal of `s` (`reverse_glLift_mul_self`), that is `N(glLift g) = det g`.  The
+equation `N(s) = det g` alone determines `s` only up to a sign, and leaves the twists of the lift
+by the quadratic characters of `det`.
 
 ## Main definitions and results
 
@@ -128,7 +128,8 @@ private theorem coe_inv_dyadUnit {z w : V} (hz : Q z = 0) (hp : 1 + polar Q z w 
   change 1 - (1 + polar Q z w)⁻¹ • (ι Q z * ι Q w) = 1 + ι Q (_ • z) * ι Q w
   rw [map_smul, smul_mul_assoc, neg_smul, sub_eq_add_neg]
 
-/-- **The element `1 + z w ∈ GSpin(V)`**, for `z, w` isotropic with `1 + polar(z, w) ≠ 0`. -/
+/-- **The element `1 + z w ∈ GSpin(V)`**, for `z, w` isotropic with `1 + polar(z, w) ≠ 0`.
+Unified: any field with `2` invertible. -/
 def dyadGSpin {z w : V} (hz : Q z = 0) (hw : Q w = 0) (hp : 1 + polar Q z w ≠ 0) : GSpin Q :=
   ⟨dyadUnit hz hp, by
     have key : ∀ {z : V} (hz : Q z = 0) (hp : 1 + polar Q z w ≠ 0) (v : V),
@@ -486,7 +487,8 @@ variable [FiniteDimensional K V] (hQ : IsNondeg Q) (hF : IsHypFrame Q W e f)
 
 /-- **The lift `GL(Z') → GSpin(V)`** in the frame `e, f`: `g` goes to its normalized lift, which
 acts by `g` on `Z' = ⟨eᵢ⟩`, by the contragredient on `Z'' = ⟨fᵢ⟩` and trivially on the complement
-`W`, and satisfies `N(glLift g) = det g` (`reverse_glLift_mul_self`). -/
+`W`, and satisfies `N(glLift g) = det g` (`reverse_glLift_mul_self`).
+Unified: any field with `2` invertible. -/
 def glLift : GL (Fin n) K →* GSpin Q :=
   have hdet : ∀ g : GL (Fin n) K, (g : Matrix (Fin n) (Fin n) K).det ≠ 0 :=
     fun g => (isUnits_det_units g).ne_zero
@@ -506,7 +508,8 @@ theorem glLift_eq_iff {g : GL (Fin n) K} {s : GSpin Q} :
   ⟨fun h => h ▸ isGLLift_glLift hQ hF g,
     fun h => (isGLLift_glLift hQ hF g).unique hQ hF (isUnits_det_units g) h⟩
 
-/-- **`N ∘ glLift = det`**: `s̄ s = det g` for `s = glLift g`. -/
+/-- **`N ∘ glLift = det`**: `s̄ s = det g` for `s = glLift g`.
+Unified: any field with `2` invertible. -/
 theorem reverse_glLift_mul_self (g : GL (Fin n) K) :
     reverse ((glLift hQ hF g : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) *
       ((glLift hQ hF g : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) =

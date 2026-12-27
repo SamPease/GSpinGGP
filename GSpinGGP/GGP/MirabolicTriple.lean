@@ -53,7 +53,7 @@ variable {K : Type*} [Field K] [Invertible (2 : K)] (d : GGPData K)
 /-! ## 1. The datum of codimension one -/
 
 /-- **The datum of codimension one** `(Ṽ, V₁)`, `V₁ = Ṽ ⊕ ⟨z₀'⟩`, `q(z₀') = −ν`, attached to
-`d = (W̃, Ṽ)`. -/
+`d = (W̃, Ṽ)`.  Unified: any field with `2` invertible. -/
 def auxData : GGPData K where
   m := d.m + (2 * d.r + 1)
   QW := d.QV.comp ((appendEquiv (K := K) d.m (2 * d.r + 1)).symm :
@@ -245,7 +245,7 @@ private theorem polar_aux :
             smul_zero]
 
 /-- **`Z'` with its frame**: `e = (z_r, …, z₁, z₀ + z₀')` and its dual basis form a hyperbolic
-frame of `V₁` with orthogonal complement `W̃`. -/
+frame of `V₁` with orthogonal complement `W̃`.  Unified: any field with `2` invertible. -/
 theorem isHypFrame_aux : IsHypFrame d.auxData.QV (LinearMap.range d.auxEmbW.toLinearMap)
     d.auxE d.auxF := by
   obtain ⟨hee, hff, hef⟩ := d.polar_aux
@@ -342,7 +342,7 @@ theorem mem_range_auxMap_iff {s : GSpin d.auxData.QV} :
 def auxStab : Subgroup (GSpin d.QV) := (flagStab d.isHypFrame_aux.stepFlag).comap d.auxMap
 
 /-- **The projection of `auxStab` to `GL(Z') × GSpin(W̃)`**, through the Levi quotient of the
-stabilizer of `Z'` in `GSpin(V₁)`. -/
+stabilizer of `Z'` in `GSpin(V₁)`.  Unified: any field with `2` invertible. -/
 def auxProj : ↥d.auxStab →* GL (Fin (d.r + 1)) K × GSpin d.QW :=
   (flagProj d.auxData.nondeg_QV d.nondeg d.isHypFrame_aux d.isHypFrame_aux.stepFlag_len
     d.isHypFrame_aux.stepFlag_top).comp
@@ -360,7 +360,8 @@ theorem auxProj_eq_iff {y : ↥d.auxStab} {x : GL (Fin (d.r + 1)) K × GSpin d.Q
   rw [auxProj_apply, flagProj_eq_iff]
 
 /-- **Exactness of `1 → U^♮ → auxStab → P_{Z'} × GSpin(W̃) → 1` in the middle**: the kernel `U^♮` is
-the intersection of `GSpin(Ṽ)` with the unipotent radical of the stabilizer of `Z'`. -/
+the intersection of `GSpin(Ṽ)` with the unipotent radical of the stabilizer of `Z'`.
+Unified: any field with `2` invertible. -/
 theorem auxProj_eq_one_iff {y : ↥d.auxStab} :
     d.auxProj y = 1 ↔ d.auxMap y ∈ flagUnip d.isHypFrame_aux.stepFlag := by
   rw [auxProj_apply, flagProj_eq_one_iff]
@@ -389,7 +390,8 @@ theorem auxProj_fst_mem (y : ↥d.auxStab) : (d.auxProj y).1 ∈ glMirabolic d.r
 
 /-- **Surjectivity of `auxStab → P_{Z'} × GSpin(W̃)`.**  For `g ∈ P_{Z'}` the element
 `s = glLift(g) h` moves `z₀'` to `z₀' + c/2` with `c = g e_r − e_r ∈ Z' ∩ Ṽ`; the element
-`1 + (4ν)⁻¹ c e_r` of the unipotent radical of the stabilizer of `Z'` moves it back. -/
+`1 + (4ν)⁻¹ c e_r` of the unipotent radical of the stabilizer of `Z'` moves it back.
+Unified: any field with `2` invertible. -/
 theorem exists_auxProj_eq {g : GL (Fin (d.r + 1)) K} (hg : g ∈ glMirabolic d.r K)
     (h : GSpin d.QW) : ∃ y, d.auxProj y = (g, h) := by
   have hF := d.isHypFrame_aux
@@ -458,7 +460,7 @@ theorem exists_auxProj_eq {g : GL (Fin (d.r + 1)) K} (hg : g ∈ glMirabolic d.r
 
 /-- **The exact sequence `1 → U^♮ → auxStab → P_{Z'} × GSpin(W̃) → 1`** (Thesis (9.3.14)): the image
 of `auxStab` in `GL(Z') × GSpin(W̃)` is `P_{Z'} × GSpin(W̃)`, `P_{Z'}` the mirabolic subgroup; the
-kernel is described in `auxProj_eq_one_iff`. -/
+kernel is described in `auxProj_eq_one_iff`.  Unified: any field with `2` invertible. -/
 theorem range_auxProj : d.auxProj.range = (glMirabolic d.r K).prod ⊤ := by
   ext ⟨g, h⟩
   constructor
@@ -506,7 +508,7 @@ theorem inl_mem_orthFrame (w : Fin d.m → K) :
 
 /-- **The lifts of `GL(Z' ∩ Ṽ)` through `GSpin(Ṽ)` and through `GSpin(V₁)` agree**: for
 `A ∈ GL_r(K)` and `B = diag(A, 1)`, the image in `GSpin(V₁)` of the lift of `A` to `GSpin(Ṽ)` is the
-lift of `B`. -/
+lift of `B`.  Unified: any field with `2` invertible. -/
 theorem map_glLift_eq_glLift {A : GL (Fin d.r) K} {B : GL (Fin (d.r + 1)) K}
     (hB : ∀ i k : Fin d.r, (B : Matrix (Fin (d.r + 1)) (Fin (d.r + 1)) K) i.castSucc k.castSucc =
       (A : Matrix (Fin d.r) (Fin d.r) K) i k)
@@ -602,7 +604,7 @@ theorem specP_auxMap_auxE_sub (y : GSpin d.QV) (k : Fin (d.r + 1)) :
   rw [auxE, map_add, h, specP_auxMap_auxEmb, map_sub, add_sub_add_right_eq_sub]
 
 /-- **`N` is the intersection of `GSpin(Ṽ)` with the unipotent radical of the full flag of
-`Z'`.** -/
+`Z'`.**  (Unified: any field with `2` invertible.) -/
 theorem mem_N_iff_auxMap {n : GSpin d.QV} :
     n ∈ d.N ↔ d.auxMap n ∈ flagUnip d.isHypFrame_aux.fullFlag := by
   constructor
@@ -686,7 +688,8 @@ theorem auxProj_incl (a : GSpin d.QW) : d.auxProj ⟨d.incl a, d.incl_mem_auxSta
 
 /-- **`H̃` is the preimage of `N_{Z'} × GSpin(W̃)`** (Thesis §9.3): `(a, y) ∈ GSpin(W̃) × GSpin(Ṽ)`
 lies in `H̃` iff `y` stabilizes `Z'`, its component in `GL(Z')` is upper unitriangular in the basis
-`z_r, …, z₁, z₀ + z₀'`, and its component in `GSpin(W̃)` is `a`. -/
+`z_r, …, z₁, z₀ + z₀'`, and its component in `GSpin(W̃)` is `a`.
+Unified: any field with `2` invertible. -/
 theorem mem_H_iff_auxProj {g : ↥d.G} : g ∈ d.H ↔ ∃ hy : d.snd g ∈ d.auxStab,
     (d.auxProj ⟨d.snd g, hy⟩).1 ∈ TauCeti.upperUnitriangularGroup (Fin (d.r + 1)) K ∧
       (d.auxProj ⟨d.snd g, hy⟩).2 = d.fst g := by
@@ -715,7 +718,8 @@ theorem mem_H_iff_auxProj {g : ↥d.G} : g ∈ d.H ↔ ∃ hy : d.snd g ∈ d.au
     exact ⟨hn, h1, h2⟩
 
 /-- **The character `λ̃`** on `H̃` is `ν` times the sum of the entries of the component in `GL(Z')`
-just above the diagonal, in the basis `z_r, …, z₁, z₀ + z₀'`. -/
+just above the diagonal, in the basis `z_r, …, z₁, z₀ + z₀'`.
+Unified: any field with `2` invertible. -/
 theorem lam_eq_sum_auxProj (h : ↥d.H) (hy : d.snd (h : ↥d.G) ∈ d.auxStab) :
     d.lam h = d.ν * ∑ i : Fin d.r, ((d.auxProj ⟨d.snd (h : ↥d.G), hy⟩).1 :
       Matrix (Fin (d.r + 1)) (Fin (d.r + 1)) K) i.castSucc i.succ := by

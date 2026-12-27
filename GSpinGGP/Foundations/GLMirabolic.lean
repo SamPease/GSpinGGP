@@ -24,7 +24,8 @@ namespace GSpinGGP
 variable {n : ℕ} {K : Type*} [Field K]
 
 variable (n K) in
-/-- **The mirabolic subgroup** of `GL_{n+1}(K)`: the matrices with last row `(0, …, 0, 1)`. -/
+/-- **The mirabolic subgroup** of `GL_{n+1}(K)`: the matrices with last row `(0, …, 0, 1)`.
+Unified: any field. -/
 def glMirabolic : Subgroup (GL (Fin (n + 1)) K) where
   carrier := {g | Pi.single (Fin.last n) 1 ᵥ* (g : Matrix (Fin (n + 1)) (Fin (n + 1)) K) =
     Pi.single (Fin.last n) 1}

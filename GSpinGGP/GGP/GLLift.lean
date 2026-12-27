@@ -103,7 +103,8 @@ omit [FiniteDimensional K V'] in
 theorem specP_glLift_map (g : GL (Fin n) K) (y : V') : specP Q (glLift hQ hF g) (j y) = j y :=
   specP_glLift_of_mem hQ hF g ⟨y, rfl⟩
 
-/-- **The Levi subgroup `GL(Z') × GSpin(Ṽ) → GSpin(V)`**, `(g, h) ↦ glLift g · GSpin.map j h`. -/
+/-- **The Levi subgroup `GL(Z') × GSpin(Ṽ) → GSpin(V)`**, `(g, h) ↦ glLift g · GSpin.map j h`.
+Unified: any field with `2` invertible. -/
 def glLeviHom : GL (Fin n) K × GSpin Q' →* GSpin Q :=
   MonoidHom.noncommCoprod (glLift hQ hF) (GSpin.map j hQ') fun g h =>
     GSpin.commute_map_of_specP_eq j hQ' (specP_glLift_map hQ hF g) h
@@ -194,7 +195,8 @@ variable {ι : Type*} {b : Basis ι K V} {wt : ι → ℤ}
 
 include hQ hQ' hF in
 /-- **`flagLevi = GL(Z') × GSpin(Ṽ)`**: for a basis of `V` with weights `1, 0, −1` spanning `Z'`,
-`Ṽ` and `Z''`, the Levi subgroup `flagLevi b wt` is the image of `glLeviHom`. -/
+`Ṽ` and `Z''`, the Levi subgroup `flagLevi b wt` is the image of `glLeviHom`.
+Unified: any field with `2` invertible. -/
 theorem range_glLeviHom_eq_flagLevi (hwt : ∀ i, wt i = 1 ∨ wt i = 0 ∨ wt i = -1)
     (h1 : wtSpan b wt 1 = Submodule.span K (Set.range e))
     (h0 : wtSpan b wt 0 = LinearMap.range j.toLinearMap)
@@ -231,7 +233,8 @@ end Splitting
 
 include hQ' in
 /-- **The elements of `GL(Z') × GSpin(Ṽ)` commuting with the vectors of `Ṽ`** are the products
-`glLift g · c` with `c` a scalar: the general linear group enlarged by the centre `K^×`. -/
+`glLift g · c` with `c` a scalar: the general linear group enlarged by the centre `K^×`.
+Unified: any field with `2` invertible. -/
 theorem mem_range_glLeviHom_and_commute_iff {m : GSpin Q} :
     (m ∈ (glLeviHom hQ hQ' hF).range ∧
       ∀ y, Commute (ι Q (j y)) ((m : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q)) ↔
@@ -479,7 +482,8 @@ theorem exists_mem_flagUnip_specP_eq {W : Submodule K V} (hF : IsHypFrame Q W e 
   rw [specP_dyadGSpin, h0, add_zero, inv_one, one_mul]
 
 /-- **The projection `P → GL(Z') × GSpin(Ṽ)`** of the stabilizer `P` of `Z'` onto its Levi quotient:
-`p` goes to the `x` with `p ∈ glLeviHom x · N` (`flagProj_eq_iff`). -/
+`p` goes to the `x` with `p ∈ glLeviHom x · N` (`flagProj_eq_iff`).
+Unified: any field with `2` invertible. -/
 def flagProj : ↥(flagStab FL) →* GL (Fin n) K × GSpin Q' where
   toFun p := (exists_glLeviHom_inv_mul_mem hQ hQ' hF hlen htop p.2).choose
   map_one' := glLeviHom_inv_mul_mem_unique hQ hQ' hF hlen htop
@@ -502,7 +506,8 @@ theorem flagProj_eq_iff {p : ↥(flagStab FL)} {x : GL (Fin n) K × GSpin Q'} :
     fun h => glLeviHom_inv_mul_mem_unique hQ hQ' hF hlen htop
       (exists_glLeviHom_inv_mul_mem hQ hQ' hF hlen htop p.2).choose_spec h⟩
 
-/-- **The kernel of `P → GL(Z') × GSpin(Ṽ)` is the unipotent radical `N`.** -/
+/-- **The kernel of `P → GL(Z') × GSpin(Ṽ)` is the unipotent radical `N`.**
+(Unified: any field with `2` invertible.) -/
 theorem flagProj_eq_one_iff {p : ↥(flagStab FL)} :
     flagProj hQ hQ' hF hlen htop p = 1 ↔ (p : GSpin Q) ∈ flagUnip FL := by
   rw [flagProj_eq_iff, map_one, inv_one, one_mul]
@@ -662,7 +667,7 @@ theorem glLift_mem_flagUnip_fullFlag {g : GL (Fin n) K}
 include hlen htop in
 /-- **The unipotent radical of the full flag** `⟨e₀⟩ ⊂ ⋯ ⊂ Z'` in terms of the projection
 `P → GL(Z') × GSpin(Ṽ)`: it is the preimage of `N_{Z'} × 1`, with `N_{Z'}` the upper unitriangular
-subgroup of `GL(Z')`. -/
+subgroup of `GL(Z')`.  Unified: any field with `2` invertible. -/
 theorem mem_flagUnip_fullFlag_iff {p : GSpin Q} : p ∈ flagUnip hF.fullFlag ↔
     ∃ hp : p ∈ flagStab FL, (flagProj hQ hQ' hF hlen htop ⟨p, hp⟩).1 ∈
       TauCeti.upperUnitriangularGroup (Fin n) K ∧
