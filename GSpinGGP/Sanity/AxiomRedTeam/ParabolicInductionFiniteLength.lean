@@ -170,7 +170,7 @@ theorem toyD_conclusion :
     IsFiniteLength (MonoidAlgebra ℂ ↥(toyD (F := F)).G)
       (emptyFlagData (toyD (F := F))
         (trivialRep ((toyD (F := F)).LeviQuot (emptyFlag _) (emptyFlag _)))).smoothInd.asModule :=
-  casselman_isFiniteLength_smoothInd _ toyD_hypotheses_check.1 toyD_hypotheses_check.2
+  casselman_isFiniteLength_smoothInd (F := F) _ toyD_hypotheses_check.1 toyD_hypotheses_check.2
 
 /-- **`P = G`: `i_P^G(σ^∞)` is finite-dimensional when `σ` is.** `f ↦ f(1)` is injective,
 since `f(g) = δ(g)^{1/2} σ(g) f(1)` for `g ∈ P = G`. -/
@@ -354,7 +354,7 @@ theorem toyD_botK_conclusion :
     IsFiniteLength (MonoidAlgebra ℂ ↥(toyD (F := F)).G)
       (emptyFlagBotData (toyD (F := F))
         (trivialRep ((toyD (F := F)).LeviQuot (emptyFlag _) (emptyFlag _)))).smoothInd.asModule :=
-  casselman_isFiniteLength_smoothInd _ toyD_botK_check.2.1 toyD_botK_check.2.2.1
+  casselman_isFiniteLength_smoothInd (F := F) _ toyD_botK_check.2.1 toyD_botK_check.2.2.1
 
 /-- Automation probe on `False` at `toyD` with non-open `K = ⊥`. -/
 theorem toyD_botK_probe (F : Type) [NontriviallyNormedField F] [PAdicField F] : True := by

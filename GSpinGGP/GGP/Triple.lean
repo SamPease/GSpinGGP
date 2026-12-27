@@ -598,6 +598,8 @@ def orbitChoice (d : GGPData F) (x : ↥(GSpin d.QW)) :
 
 end GammaOrbits
 
+section GeometricMultiplicity
+
 variable [PAdicField F]
 
 /-! ## 6. The geometric multiplicity (Thesis §7.2, Prop. 12.1.1) -/
@@ -667,6 +669,8 @@ def MultiplicityFormula (F : Type*) [NontriviallyNormedField F] [PAdicField F]
     IsTrivialOn π (d.AGH : Set ↥d.G) →
     mult ψ d π ≠ ⊤ ∧ ((mult ψ d π).toNat : ℂ) = mGeom ψ d (charG d π)
 
+end GeometricMultiplicity
+
 /-! ## 6a. Virtual tempered representations (Thesis §3.4, §7.2, §7.4)
 
 The space `R_temp(G, η) ⊗ ℂ` of virtual tempered representations with central character `η` on
@@ -677,6 +681,8 @@ of `m_geom` on irreducibles: it does not presuppose that `mGeom` is linear in `�
 (Thesis Prop. 12.1.1, not proved here). -/
 
 section Virtual
+
+variable [LocalField F]
 
 variable (d : GGPData F)
 
@@ -749,14 +755,14 @@ theorem TempClass.mk_eq_mk_iff {η : CentralCharOn d} {π π' : UnitaryRep ↥d.
   Quotient.eq (r := TempRepCC.setoid d η)
 
 /-- `m(π)` depends only on the class of `π`. -/
-theorem TempClass.mult_rep_mk (ψ : NontrivialAddChar F) {η : CentralCharOn d}
+theorem TempClass.mult_rep_mk [IsUltrametricDist F] (ψ : NontrivialAddChar F) {η : CentralCharOn d}
     (π : UnitaryRep ↥d.G) (hπ : IsTempCC d η π) :
     mult ψ d (TempClass.mk π hπ).rep = mult ψ d π := by
   rw [mult_eq_multiplicity, mult_eq_multiplicity]
   exact multiplicity_congr (TempClass.rep_equiv π hπ) _ _
 
 /-- `θ_π` depends only on the class of `π`. -/
-theorem TempClass.charG_rep_mk {η : CentralCharOn d} (π : UnitaryRep ↥d.G)
+theorem TempClass.charG_rep_mk [IsUltrametricDist F] {η : CentralCharOn d} (π : UnitaryRep ↥d.G)
     (hπ : IsTempCC d η π) :
     charG d (TempClass.mk π hπ).rep = charG d π := by
   rw [charG_eq_characterOn, charG_eq_characterOn]
@@ -775,6 +781,24 @@ def vMult (ψ : NontrivialAddChar F) (d : GGPData F) {η : CentralCharOn d} :
     VirtualTemp d η →ₗ[ℂ] ℂ :=
   Finsupp.linearCombination ℂ (fun c : TempClass d η => ((mult ψ d c.rep).toNat : ℂ))
 
+
+@[simp] theorem vChar_single {η : CentralCharOn d} (c : TempClass d η) (a : ℂ) :
+    vChar d (Finsupp.single c a) = a • charG d c.rep := by
+  simp [vChar]
+
+@[simp] theorem vMult_single (ψ : NontrivialAddChar F) {η : CentralCharOn d}
+    (c : TempClass d η) (a : ℂ) :
+    vMult ψ d (Finsupp.single c a) = a * ((mult ψ d c.rep).toNat : ℂ) := by
+  simp [vMult]
+
+end Virtual
+
+variable [PAdicField F]
+
+section VirtualGeometric
+
+variable {d : GGPData F}
+
 /-- `m_geom(Π) := Σ_c a_c m_geom(θ_{π_c})`, the linear extension of `π ↦ m_geom(θ_π)` from
 irreducibles (Thesis §7.2, "`m_geom(π) = m_geom(θ_π)` for all `π ∈ R_temp(G,χ)`").
 It agrees with `m_geom(θ_Π)` once `m_geom` is
@@ -789,16 +813,6 @@ representations (Thesis Prop. 7.4.1(ii) and §7.4): the multiplicity formula for
 def defect (ψ : NontrivialAddChar F) (d : GGPData F) {η : CentralCharOn d} :
     VirtualTemp d η →ₗ[ℂ] ℂ :=
   vMult ψ d - vMGeom ψ d
-
-
-@[simp] theorem vChar_single {η : CentralCharOn d} (c : TempClass d η) (a : ℂ) :
-    vChar d (Finsupp.single c a) = a • charG d c.rep := by
-  simp [vChar]
-
-@[simp] theorem vMult_single (ψ : NontrivialAddChar F) {η : CentralCharOn d}
-    (c : TempClass d η) (a : ℂ) :
-    vMult ψ d (Finsupp.single c a) = a * ((mult ψ d c.rep).toNat : ℂ) := by
-  simp [vMult]
 
 @[simp] theorem vMGeom_single (ψ : NontrivialAddChar F) {η : CentralCharOn d}
     (c : TempClass d η) (a : ℂ) :
@@ -820,7 +834,7 @@ theorem defect_single_one_eq_zero_iff (ψ : NontrivialAddChar F) {η : CentralCh
       ((mult ψ d c.rep).toNat : ℂ) = mGeom ψ d (charG d c.rep) := by
   rw [defect_single, one_mul, sub_eq_zero]
 
-end Virtual
+end VirtualGeometric
 
 /-- The multiplicity formula at one GGP datum `d` (the body of `MultiplicityFormula`;
 Thesis Thm. 7.2.2 (= Thm. 1.0.2)). -/

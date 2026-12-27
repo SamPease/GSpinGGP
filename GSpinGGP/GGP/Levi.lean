@@ -63,9 +63,11 @@ attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativ
 
 namespace GSpinGGP
 
-variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
-
 open LeviAux
+
+section Isomorphisms
+
+variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 
 /-! ## 1. Isomorphisms of GGP triples -/
 
@@ -769,6 +771,10 @@ theorem mGeom_congr_iso (Φ : GGPIso d d') (ψ : NontrivialAddChar F) (θ' : ↥
 
 end GGPIso
 
+end Isomorphisms
+
+variable {F : Type} [NontriviallyNormedField F] [LocalField F]
+
 /-! ## 4a. Quadratic-space lemmas for the Levi datum (own)
 
 `H^{a+b} ≅ H^a ⊥ H^b` (`hypAddEquiv`), `H^r ⊥ ⟨ν⟩ ≅ Z_{r,ν}` (`splitOddIso`), `⟨ν⟩ ⊥ ⟨-ν⟩ ≅ H`
@@ -963,7 +969,7 @@ abbrev IsotropicFlag.gr {Q : QuadraticForm F V} (FL : IsotropicFlag Q) (i : Fin 
 abbrev IsotropicFlag.glPart {Q : QuadraticForm F V} (FL : IsotropicFlag Q) : Type _ :=
   (i : Fin FL.len) → LinearMap.GeneralLinearGroup F (FL.gr i)
 
-omit [PAdicField F] in
+omit [LocalField F] in
 /-- The largest member of a nonempty isotropic flag is nonzero. -/
 theorem IsotropicFlag.one_le_finrank_top [FiniteDimensional F V] {Q : QuadraticForm F V}
     (FL : IsotropicFlag Q) (h : 0 < FL.len) : 1 ≤ finrank F ↥FL.top := by
@@ -1415,7 +1421,7 @@ instance secondCountableTopology_whittB : SecondCountableTopology ↥(d.whittB F
 
 /-- **van Dantzig for `M = P/U`**: every neighbourhood of `1` in the Levi quotient contains a
 compact open subgroup (the image of one of `P(F)` under the open quotient map). -/
-theorem exists_compactOpenSubgroup_subset_leviQuot :
+theorem exists_compactOpenSubgroup_subset_leviQuot [IsUltrametricDist F] :
     ∀ U ∈ 𝓝 (1 : d.LeviQuot FW FV), ∃ K : Subgroup (d.LeviQuot FW FV),
       IsOpen (K : Set (d.LeviQuot FW FV)) ∧ IsCompact (K : Set (d.LeviQuot FW FV)) ∧
       (K : Set (d.LeviQuot FW FV)) ⊆ U := by
@@ -1437,7 +1443,7 @@ theorem exists_compactOpenSubgroup_subset_leviQuot :
 
 /-- **Small compact open subgroups of the Levi quotient** `M = P/U`: every open subgroup of `M`
 contains a compact open subgroup (`exists_compactOpenSubgroup_subset_leviQuot`). -/
-theorem exists_compactOpen_le_leviQuot (O : Subgroup (d.LeviQuot FW FV))
+theorem exists_compactOpen_le_leviQuot [IsUltrametricDist F] (O : Subgroup (d.LeviQuot FW FV))
     (hO : IsOpen (O : Set (d.LeviQuot FW FV))) :
     ∃ K : Subgroup (d.LeviQuot FW FV), K ≤ O ∧ IsOpen (K : Set (d.LeviQuot FW FV)) ∧
       IsCompact (K : Set (d.LeviQuot FW FV)) :=
@@ -1485,7 +1491,7 @@ def toIwasawaDecomp : IwasawaDecomp ↥d.G where
 /-- The smooth vectors of `i_P^G(σ)`: functions `f : G(F) → H_σ` with
 `f(pg) = δ_P(p)^{1/2} σ(pU) f(g)` that are right invariant under an open subgroup (BZ 1977 §2,
 Thesis §3.2). -/
-def smoothSpace : Submodule ℂ (↥d.G → D.σ.H) where
+def smoothSpace [IsUltrametricDist F] : Submodule ℂ (↥d.G → D.σ.H) where
   carrier := {f | (∀ (p : ↥D.P) (g : ↥d.G),
       f ((p : ↥d.G) * g) =
         ((Real.sqrt (D.toIwasawaDecomp.delta p) : ℝ) : ℂ) • D.σ.ρ (QuotientGroup.mk p) (f g)) ∧
@@ -1502,7 +1508,8 @@ def smoothSpace : Submodule ℂ (↥d.G → D.σ.H) where
     · simp only [Pi.smul_apply, h p g, map_smul, smul_comm c]
     · simp only [Pi.smul_apply, i g k hk]
 
-theorem continuous_of_mem_smoothSpace {f : ↥d.G → D.σ.H} (hf : f ∈ D.smoothSpace) :
+theorem continuous_of_mem_smoothSpace [IsUltrametricDist F]
+    {f : ↥d.G → D.σ.H} (hf : f ∈ D.smoothSpace) :
     Continuous f := by
   obtain ⟨-, K', hK', i⟩ := hf
   exact (isLocallyConstant_of_mul_right_invariant hK' i).continuous
@@ -1527,7 +1534,7 @@ def contSpace : Submodule ℂ (↥d.G → D.σ.H) where
     refine ⟨fun p g => ?_, continuous_const.smul cf⟩
     simp only [Pi.smul_apply, h p g, map_smul, smul_comm c]
 
-theorem smoothSpace_le_contSpace : D.smoothSpace ≤ D.contSpace :=
+theorem smoothSpace_le_contSpace [IsUltrametricDist F] : D.smoothSpace ≤ D.contSpace :=
   fun _ hf => ⟨hf.1, D.continuous_of_mem_smoothSpace hf⟩
 
 private theorem eventually_forall_mem_K_norm_sub_lt {f : ↥d.G → D.σ.H} (hf : Continuous f)
@@ -1543,7 +1550,8 @@ private theorem eventually_forall_mem_K_norm_sub_lt {f : ↥d.G → D.σ.H} (hf 
 /-- **`p`-adic uniform approximation on `K` by smooth induced functions**: for any
 `f ∈ D.contSpace` and `δ > 0`, averaging `f` on the right over a small compact open subgroup
 `U ≤ G(F)` produces `f' ∈ D.smoothSpace` within `δ` of `f` uniformly on `K`. -/
-theorem exists_mem_smoothSpace_forall_mem_K_norm_sub_le {f : ↥d.G → D.σ.H} (hf : f ∈ D.contSpace)
+theorem exists_mem_smoothSpace_forall_mem_K_norm_sub_le [IsUltrametricDist F]
+    {f : ↥d.G → D.σ.H} (hf : f ∈ D.contSpace)
     {δ : ℝ} (hδ : 0 < δ) :
     ∃ f' ∈ D.smoothSpace, ∀ k : ↥D.K, ‖f' k - f k‖ ≤ δ := by
   -- a compact open `U` with `‖f(k u) - f(k)‖ < δ` for `k ∈ K`, `u ∈ U`
@@ -1668,7 +1676,8 @@ theorem inner_def (f₁ f₂ : D.Pre) : inner ℂ f₁ f₂ = D.preInner f₁ f�
 theorem norm_def (f : D.Pre) : ‖f‖ = Real.sqrt (RCLike.re (D.preInner f f)) := rfl
 
 /-- Right translation preserves the smooth induced space. -/
-theorem rightTrans_mem (g : ↥d.G) {f : ↥d.G → D.σ.H} (hf : f ∈ D.smoothSpace) :
+theorem rightTrans_mem [IsUltrametricDist F]
+    (g : ↥d.G) {f : ↥d.G → D.σ.H} (hf : f ∈ D.smoothSpace) :
     (fun x => f (x * g)) ∈ D.smoothSpace := by
   obtain ⟨h, K', hK', i⟩ := hf
   refine ⟨fun p x => by simp only [mul_assoc, h p (x * g)], K'.comap (MulAut.conj g⁻¹).toMonoidHom,
@@ -1882,7 +1891,7 @@ theorem continuous_rho_apply (v : D.Hil) : Continuous fun g : ↥d.G => D.rho g 
 a small compact open subgroup of `G(F)`).  Real counterpart: the `C^∞` equivariant functions
 `G(F) → σ^∞`, which are the smooth vectors of `i_P^G(σ)` (BP §2.3, p. 45), are dense, as the smooth
 vectors of any unitary representation are. -/
-theorem dense_smoothSpace :
+theorem dense_smoothSpace [IsUltrametricDist F] :
     Dense {v : D.Hil | ∃ f : D.Pre, D.toFun f ∈ D.smoothSpace ∧ (f : D.Hil) = v} := by
   refine Metric.dense_iff.2 fun v ε hε => ?_
   obtain ⟨w, ⟨f, rfl⟩, hvw⟩ :=
@@ -1909,7 +1918,7 @@ theorem dense_smoothSpace :
 
 /-- The smooth induced functions as a submodule of `D.Pre` (carrying the same `L²(K)` inner
 product). -/
-def smoothSubmodule : Submodule ℂ D.Pre where
+def smoothSubmodule [IsUltrametricDist F] : Submodule ℂ D.Pre where
   carrier := {f : D.Pre | D.toFun f ∈ D.smoothSpace}
   zero_mem' := D.smoothSpace.zero_mem
   add_mem' hf₁ hf₂ := D.smoothSpace.add_mem hf₁ hf₂
@@ -1917,7 +1926,8 @@ def smoothSubmodule : Submodule ℂ D.Pre where
 
 /-- Right translation `R_g` restricted to `D.smoothSubmodule`, as a continuous linear map
 (isometry). -/
-def smoothRightTransCLM (g : ↥d.G) : ↥D.smoothSubmodule →L[ℂ] ↥D.smoothSubmodule :=
+def smoothRightTransCLM [IsUltrametricDist F]
+    (g : ↥d.G) : ↥D.smoothSubmodule →L[ℂ] ↥D.smoothSubmodule :=
   LinearMap.mkContinuous
     { toFun := fun f => ⟨D.rightTransLin g f.val, D.rightTrans_mem g f.property⟩
       map_add' := fun _ _ => rfl
@@ -1931,7 +1941,8 @@ def smoothRightTransCLM (g : ↥d.G) : ↥D.smoothSubmodule →L[ℂ] ↥D.smoot
 isomorphic to `D.Hil` (the completion of `D.contSpace`), compatibly with the canonical inclusions
 (`smoothEquivHil_coe`) and with `D.rho` (`smoothEquivHil_rho`).  It records that the `p`-adic
 representation is the one obtained from smooth induced functions. -/
-def smoothEquivHil : UniformSpace.Completion ↥D.smoothSubmodule ≃ₗᵢ[ℂ] D.Hil :=
+def smoothEquivHil [IsUltrametricDist F] :
+    UniformSpace.Completion ↥D.smoothSubmodule ≃ₗᵢ[ℂ] D.Hil :=
   (LinearEquiv.refl ℂ ↥D.smoothSubmodule).extendOfIsometry
     (UniformSpace.Completion.toComplL :
       ↥D.smoothSubmodule →L[ℂ] UniformSpace.Completion ↥D.smoothSubmodule).toLinearMap
@@ -1955,12 +1966,13 @@ def smoothEquivHil : UniformSpace.Completion ↥D.smoothSubmodule ≃ₗᵢ[ℂ]
       rw [UniformSpace.Completion.norm_coe, UniformSpace.Completion.norm_coe]
       rfl)
 
-theorem smoothEquivHil_coe (f : ↥D.smoothSubmodule) :
+theorem smoothEquivHil_coe [IsUltrametricDist F] (f : ↥D.smoothSubmodule) :
     D.smoothEquivHil (f : UniformSpace.Completion ↥D.smoothSubmodule) = ((f : D.Pre) : D.Hil) := by
   unfold smoothEquivHil
   exact LinearEquiv.extendOfIsometry_eq _ _ _ _ _ _ f
 
-theorem smoothEquivHil_rho (g : ↥d.G) (v : UniformSpace.Completion ↥D.smoothSubmodule) :
+theorem smoothEquivHil_rho [IsUltrametricDist F]
+    (g : ↥d.G) (v : UniformSpace.Completion ↥D.smoothSubmodule) :
     D.smoothEquivHil ((D.smoothRightTransCLM g).completion v) = D.rho g (D.smoothEquivHil v) := by
   induction v using UniformSpace.Completion.induction_on with
   | hp =>
