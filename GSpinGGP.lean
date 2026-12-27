@@ -565,6 +565,7 @@ import GSpinGGP.Sanity.GL2Presentation
 import GSpinGGP.Sanity.WeightedOrbitalAudit
 import GSpinGGP.Sanity.ThetaFBPAudit
 import GSpinGGP.Sanity.DcQuotientAudit
+import GSpinGGP.Sanity.DescentLiftAudit
 import GSpinGGP.Sanity.ToyThetaF
 import GSpinGGP.Sanity.GammaGAudit
 import GSpinGGP.Sanity.WeylIntegrationL1Audit

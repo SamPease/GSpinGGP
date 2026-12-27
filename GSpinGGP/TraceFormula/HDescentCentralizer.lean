@@ -23,6 +23,10 @@ pass from there to `Ḡ_x̄\Ḡ` and `H̄_x̄\Ḡ_x̄` (Thesis, proof of Prop 12
   `J(f) = |C_x|⁻¹ ∫_{Ḡ_x̄\Ḡ} ∫_{H̄_x̄\Ḡ_x̄} I_f(k g) dk dg` (`distribJ_eq_descent_centralizer`).
 
 The integrability of `I_f` for functions that descend to `Ω_x` is in `HDescentLift.lean`.
+
+The definitions and formulas are the same for `F = ℝ` and `F = ℂ`, with `Ω_x` open and completely
+`G_x(F)`-invariant and `f` a Schwartz function.  They are given for `F` ultrametric because
+`G(F)/A_G(F)`, `H̄_x̄` and `distribJ_eq_descent` are.
 -/
 
 noncomputable section
@@ -50,12 +54,6 @@ abbrev GxbSub : Subgroup d.GmodAG :=
 /-- The inclusion `H̄_x̄(F) → G(F)/A_G(F)`. -/
 abbrev hxbToGbar : ↥(d.HxbSub x) →* d.GmodAG := d.toGmodAG.comp (d.HxbSub x).subtype
 
-variable {x} in
-omit [IsUltrametricDist F] in
-theorem coe_mem_centralizer {h : ↥d.H} (hh : h ∈ d.HxSub x) :
-    (h : ↥d.G) ∈ Subgroup.centralizer {d.diag x} :=
-  Subgroup.mem_centralizer_singleton_iff.2 (mem_HxSub_iff.1 hh)
-
 theorem hxbToGbar_mem (h : ↥(d.HxbSub x)) : d.hxbToGbar x h ∈ d.GxbSub x := by
   obtain ⟨_, y, hy, rfl⟩ := h
   exact ⟨y, d.coe_mem_centralizer hy, rfl⟩
@@ -71,11 +69,9 @@ theorem comap_mk_GxbSub :
   exact d.AG_le_center.trans (Subgroup.center_le_centralizer _)
 
 /-- `Ḡ_x̄(F)` is closed in `G(F)/A_G(F)`. -/
-theorem isClosed_GxbSub : IsClosed (d.GxbSub x : Set d.GmodAG) := by
-  rw [← (QuotientGroup.isQuotientMap_mk (N := d.AG)).isClosed_preimage]
-  change IsClosed ((d.GxbSub x).comap (QuotientGroup.mk' d.AG) : Set ↥d.G)
-  rw [comap_mk_GxbSub]
-  exact Set.isClosed_centralizer _
+theorem isClosed_GxbSub : IsClosed (d.GxbSub x : Set d.GmodAG) :=
+  isClosed_map_mk' (d.AG_le_center.trans (Subgroup.center_le_centralizer _))
+    (Set.isClosed_centralizer _)
 
 instance locallyCompactSpace_GxbSub : LocallyCompactSpace ↥(d.GxbSub x) :=
   (d.isClosed_GxbSub x).isClosedEmbedding_subtypeVal.locallyCompactSpace
@@ -109,6 +105,22 @@ theorem isMulRightInvariant_haar_GxbSub
     (Subgroup.mem_center_iff.1 (d.AG_le_center a.2) b).symm]
   exact Measure.modularCharacter_eq_one_of_isMulRightInvariant Measure.haar b
 
+variable {d x} in
+/-- Every Haar measure of `H̄_x̄(F)` is right invariant, for `x` semisimple. -/
+theorem isMulRightInvariant_HxbSub
+    (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+    (μx : Measure ↥(d.HxbSub x)) [μx.IsHaarMeasure] : μx.IsMulRightInvariant :=
+  have := isMulRightInvariant_haar_HxbSub hss
+  isMulRightInvariant_of_haar μx
+
+variable {d x} in
+/-- Every Haar measure of `Ḡ_x̄(F)` is right invariant, for `x` semisimple. -/
+theorem isMulRightInvariant_GxbSub
+    (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+    (μG : Measure ↥(d.GxbSub x)) [μG.IsHaarMeasure] : μG.IsMulRightInvariant :=
+  have := isMulRightInvariant_haar_GxbSub hss
+  isMulRightInvariant_of_haar μG
+
 end Group
 
 /-! ### The inner integral -/
@@ -134,7 +146,7 @@ def descentInner (Ωx : Set ↥d.G) (ψ : NontrivialAddChar F) (f : ↥d.G → �
 
 variable {d x} {Ωx : Set ↥d.G} {χ : CentralCharOn d} {ψ : NontrivialAddChar F} {f : ↥d.G → ℂ}
 
-theorem descentJac_lieHZero_mul_of_mem_AGHinH {a : ↥d.H} (ha : a ∈ d.AGHinH) (h : ↥d.H) :
+private theorem descentJac_lieHZero_mul_of_mem_AGHinH {a : ↥d.H} (ha : a ∈ d.AGHinH) (h : ↥d.H) :
     descentJac d.lieHZero (d.hUnit (d.diagH x)) (d.hUnit (a * h)) =
       descentJac d.lieHZero (d.hUnit (d.diagH x)) (d.hUnit h) := by
   obtain ⟨t, ht⟩ := exists_eq_diag_scalar_of_mem_AGH (Subgroup.mem_subgroupOf.1 ha)
@@ -152,19 +164,8 @@ theorem descentIntegrand_of_notMem {h : ↥d.H} (hh : h ∉ d.descentDomainH Ωx
     d.descentIntegrand x Ωx ψ f g h = 0 :=
   Set.indicator_of_notMem hh _
 
-/-- Elements of `H(F)` with the same class modulo `A_{G,H}(F)` differ by a left factor in
-`A_{G,H}(F)`. -/
-private theorem exists_eq_mul_of_mk_eq {h k : ↥d.H}
-    (hhk : (QuotientGroup.mk h : d.HmodAGH) = QuotientGroup.mk k) :
-    ∃ a ∈ d.AGHinH, k = a * h := by
-  have hm := QuotientGroup.eq.1 hhk
-  refine ⟨h⁻¹ * k, hm, Subtype.ext ?_⟩
-  have := Subgroup.mem_center_iff.1 (d.AGH_le_center (Subgroup.mem_subgroupOf.1 hm)) (h : ↥d.G)
-  rw [Subgroup.coe_mul, ← this]
-  simp
-
 /-- `Ω = A_{G,H}(F) (Ω_x ∩ H(F))` is saturated for `H(F) → H̄(F)`. -/
-theorem mem_descentDomainH_of_mk_eq {h k : ↥d.H}
+private theorem mem_descentDomainH_of_mk_eq {h k : ↥d.H}
     (hhk : (QuotientGroup.mk h : d.HmodAGH) = QuotientGroup.mk k)
     (hh : h ∈ d.descentDomainH Ωx) : k ∈ d.descentDomainH Ωx := by
   obtain ⟨a, ha, rfl⟩ := exists_eq_mul_of_mk_eq hhk
@@ -188,15 +189,7 @@ theorem descentIntegrand_eq_of_mk_eq_left {g g' : ↥d.G}
     (hg : (QuotientGroup.mk g : d.GmodAG) = QuotientGroup.mk g') (h : ↥d.H) :
     d.descentIntegrand x Ωx ψ f g h = d.descentIntegrand x Ωx ψ f g' h := by
   obtain ⟨a, ha, rfl⟩ : ∃ a ∈ d.AG, g' = g * a := ⟨g⁻¹ * g', QuotientGroup.eq.1 hg, by group⟩
-  have hc := Subgroup.mem_center_iff.1 (d.AG_le_center ha)
-  have e : (g * a)⁻¹ * (h : ↥d.G) * (g * a) = g⁻¹ * h * g := by
-    rw [mul_inv_rev, mul_assoc, mul_assoc, ← mul_assoc (h : ↥d.G), hc, ← mul_assoc g⁻¹, hc]
-    simp [mul_assoc]
-  have e' : kernelIntegrand d ψ f (g * a) h = kernelIntegrand d ψ f g h := by
-    simp only [kernelIntegrand, e]
-  by_cases hh : h ∈ d.descentDomainH Ωx
-  · rw [descentIntegrand_of_mem hh, descentIntegrand_of_mem hh, e']
-  · rw [descentIntegrand_of_notMem hh, descentIntegrand_of_notMem hh]
+  simp only [descentIntegrand, kernelIntegrand_mul_AG d ψ f g ha]
 
 /-- The integrand of `distribJ_eq_descent` is `descentIntegrand` at representatives. -/
 private theorem indicator_eq_descentIntegrand (g : ↥d.G) (y : ↥(d.HxbSub x)) :
@@ -226,34 +219,25 @@ private theorem descentIntegrand_mul_left (hΩ : IsGoodDomain d.G d.lie (d.diag 
     d.descentIntegrand x Ωx ψ f ((k : ↥d.G) * g) h =
       d.descentIntegrand x Ωx ψ f g (k⁻¹ * h * k) := by
   have hconj : ∀ {k : ↥d.H}, k ∈ d.HxSub x → ∀ {h : ↥d.H}, h ∈ d.descentDomainH Ωx →
-      k⁻¹ * h * k ∈ d.descentDomainH Ωx := by
+      k * h * k⁻¹ ∈ d.descentDomainH Ωx := by
     rintro k hk h ⟨c, hc, z, ⟨hz, hzH⟩, e⟩
-    have hc' := Subgroup.mem_center_iff.1 (d.AGH_le_center hc) (k : ↥d.G)⁻¹
-    refine ⟨c, hc, (k : ↥d.G)⁻¹ * z * k, ⟨?_, ?_⟩, ?_⟩
-    · have := hΩ.conj_mem (k : ↥d.G)⁻¹
-        (mem_HxSub_iff.1 ((d.HxSub x).inv_mem hk)) z hz
-      rwa [inv_inv] at this
-    · exact d.H.mul_mem (d.H.mul_mem (d.H.inv_mem k.2) hzH) k.2
-    · rw [Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv, e, ← mul_assoc, hc']
-      simp only [mul_assoc]
-  have hmem : k⁻¹ * h * k ∈ d.descentDomainH Ωx ↔ h ∈ d.descentDomainH Ωx := by
-    refine ⟨fun H => ?_, hconj hk⟩
-    have := hconj ((d.HxSub x).inv_mem hk) H
-    rwa [inv_inv, show k * (k⁻¹ * h * k) * k⁻¹ = h by group] at this
+    refine ⟨c, hc, k * z * (k : ↥d.G)⁻¹, ⟨hΩ.conj_mem k (mem_HxSub_iff.1 hk) z hz,
+      d.H.mul_mem (d.H.mul_mem k.2 hzH) (d.H.inv_mem k.2)⟩, ?_⟩
+    rw [Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv, e, ← mul_assoc (k : ↥d.G),
+      Subgroup.mem_center_iff.1 (d.AGH_le_center hc) k]
+    simp only [mul_assoc]
+  have hmem : k⁻¹ * h * k ∈ d.descentDomainH Ωx ↔ h ∈ d.descentDomainH Ωx :=
+    ⟨fun H => by simpa [mul_assoc] using hconj hk H,
+      fun H => by simpa using hconj ((d.HxSub x).inv_mem hk) H⟩
   have hη : descentJac d.lieHZero (d.hUnit (d.diagH x)) (d.hUnit (k⁻¹ * h * k)) =
-      descentJac d.lieHZero (d.hUnit (d.diagH x)) (d.hUnit h) := by
-    have := descentJac_conj d.lieHZero (x := d.hUnit (d.diagH x)) (g := d.hUnit k⁻¹)
+      descentJac d.lieHZero (d.hUnit (d.diagH x)) (d.hUnit h) :=
+    descentJac_conj d.lieHZero (x := d.hUnit (d.diagH x)) (g := d.hUnit k⁻¹)
       (d.conjAd_mem_lieHZero k⁻¹) (d.conjAd_mem_lieHZero k)
       (congrArg (fun u : ↥d.G => ((u : d.ambientˣ) : d.ambient))
         (mem_HxSub_iff.1 ((d.HxSub x).inv_mem hk))) (d.hUnit h)
-    exact this
-  have hK : kernelIntegrand d ψ f ((k : ↥d.G) * g) h =
-      kernelIntegrand d ψ f g (k⁻¹ * h * k) := by
-    unfold kernelIntegrand
-    rw [d.xi_conj]
-    simp only [Subgroup.coe_mul, Subgroup.coe_inv, mul_inv_rev, mul_assoc]
   by_cases hh : h ∈ d.descentDomainH Ωx
-  · rw [descentIntegrand_of_mem hh, descentIntegrand_of_mem (hmem.2 hh), hη, hK]
+  · rw [descentIntegrand_of_mem hh, descentIntegrand_of_mem (hmem.2 hh), hη,
+      kernelIntegrand_mul_left]
   · rw [descentIntegrand_of_notMem hh, descentIntegrand_of_notMem (hmem.not.2 hh)]
 
 /-- **`I_f` is left invariant under `H̄_x̄(F)`** (used in Beuzart-Plessis, Astérisque 418, p. 251,
@@ -264,8 +248,7 @@ theorem descentInner_mul_left
     (hΩ : IsGoodDomain d.G d.lie (d.diag x) Ωx) (hf : IsChiEquivariant d χ f)
     (μx : Measure ↥(d.HxbSub x)) [μx.IsHaarMeasure] (k : ↥(d.HxbSub x)) (u : d.GmodAG) :
     d.descentInner x Ωx ψ f μx (d.hxbToGbar x k * u) = d.descentInner x Ωx ψ f μx u := by
-  have := isMulRightInvariant_haar_HxbSub hss
-  have := isMulRightInvariant_of_haar μx
+  have := isMulRightInvariant_HxbSub hss μx
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective u
   obtain ⟨k', rfl⟩ := toHxb_surjective k
   let Φ : ↥(d.HxbSub x) → ℂ := fun y =>
@@ -309,6 +292,7 @@ theorem distribJ_eq_integral_descentInner (hW : ¬ IsHypPlane d.QW)
     distribJ d ψ f = (Nat.card (d.pmQuot x) : ℂ)⁻¹ *
       ∫ p, d.descentInner x (d.centProdSet hx Ω' Ω'') ψ f μx
         (CosetSpace.out (d.hxbToGbar x) p) ∂m₁ := by
+  -- not `isMulRightInvariant_HxbSub`: with it the unification below is much slower
   have := isMulRightInvariant_haar_HxbSub hss
   have := isMulRightInvariant_of_haar μx
   have := d.isMulRightInvariant_haar_HmodAGH
@@ -359,10 +343,8 @@ theorem distribJ_eq_descent_centralizer (hW : ¬ IsHypPlane d.QW)
       ∫ q, ∫ p, d.descentInner x (d.centProdSet hx Ω' Ω'') ψ f μx
         (((CosetSpace.out (d.hxbToGxb x) p : ↥(d.GxbSub x)) : d.GmodAG) *
           CosetSpace.out (d.GxbSub x).subtype q) ∂m₃ ∂m₂ := by
-  have := isMulRightInvariant_haar_HxbSub hss
-  have := isMulRightInvariant_of_haar μx
-  have := isMulRightInvariant_haar_GxbSub hss
-  have := isMulRightInvariant_of_haar μG
+  have := isMulRightInvariant_HxbSub hss μx
+  have := isMulRightInvariant_GxbSub hss μG
   rw [distribJ_eq_integral_descentInner hW hss hp hs hP μx χ ψ hfc hfχ hfs hf hm₁ hint]
   congr 1
   exact (integral_cosetSpace_stages_of_invariant (ι := d.hxbToGxb x) (j := (d.GxbSub x).subtype)

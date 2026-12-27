@@ -20,6 +20,14 @@ Astérisque 418, Prop. 5.7.1(ii), see `isDescentLift_chiProj`).  Put `φ_i' = (�
 `|C_x|⁻¹ ∑_i (∫_{Ḡ_x̄\Ḡ} α_i) (∫_{H̄_x̄\Ḡ_x̄} I_{φ_i'})` (`distribJ_eq_sum_of_isDescentLift`).
 These are the steps of Beuzart-Plessis, Astérisque 418, pp. 251–252, that do not use the product
 decomposition of `G_x` (Thesis, proof of Prop 12.3.1).
+
+For the convergence of `I_{φ_i'}(g)`, `g ∈ G_x(F)`, the support of `h ↦ φ_i(g⁻¹ h g)` on `H_x(F)`
+must not meet the boundary of `Ω = A_{G,H}(F) (Ω_x ∩ H(F))`.  This holds if that support lies in the
+open set `Ω`, as for `φ_i ∈ C_c^∞(Ω_x)` over any local field, and also if `Ω` is closed in `H_x(F)`,
+whatever `φ_i` is.  The second case occurs for `F` ultrametric (`isClosed_descentDomainH`) and is
+the one used in `distribJ_eq_sum_of_isDescentLift`.  Over `F = ℝ` and `F = ℂ` the domain `Ω_x` is
+open and completely invariant but not closed, the first case applies, and for `φ_i` a Schwartz
+function on `Ω_x` rapid decay at the boundary takes the place of the condition on the support.
 -/
 
 noncomputable section
@@ -61,18 +69,12 @@ theorem descentTwist_conj {g : ↥d.G} (hg : g ∈ Subgroup.centralizer {d.diag 
 
 /-! ### The integrand -/
 
-/-- `H_x(F) → H̄_x̄(F)` is an open quotient map: `H_x(F)` is saturated for `H(F) → H̄(F)`. -/
-private theorem isOpenQuotientMap_toHxb : IsOpenQuotientMap (d.toHxb x) := by
-  refine ⟨toHxb_surjective, continuous_toHxb, ?_⟩
-  rintro _ ⟨V, hV, rfl⟩
-  refine ⟨QuotientGroup.mk '' V, QuotientGroup.isOpenMap_coe _ hV, Set.ext fun y => ⟨?_, ?_⟩⟩
-  · rintro ⟨v, hv, e⟩
-    have hv' : v ∈ d.HxSub x := by
-      rw [← comap_mk_HxbSub, Subgroup.mem_comap]
-      exact (congrArg (· ∈ d.HxbSub x) e).mpr y.2
-    exact ⟨⟨v, hv'⟩, hv, Subtype.ext e⟩
-  · rintro ⟨h, hh, rfl⟩
-    exact ⟨h, hh, rfl⟩
+/-- `H_x(F) → H̄_x̄(F)` is an open quotient map (open mapping theorem). -/
+private theorem isOpenQuotientMap_toHxb : IsOpenQuotientMap (d.toHxb x) :=
+  have : LocallyCompactSpace ↥(d.HxSub x) :=
+    (Set.isClosed_centralizer {d.diagH x}).isClosedEmbedding_subtypeVal.locallyCompactSpace
+  ⟨toHxb_surjective, continuous_toHxb,
+    (d.toHxb x).isOpenMap_of_sigmaCompact toHxb_surjective continuous_toHxb⟩
 
 /-- The integrand of `I_f(g)` at the class of `h ∈ H_x(F)`. -/
 private theorem descentIntegrand_out_toHxb (hf : IsChiEquivariant d χ f) (g : ↥d.G)
@@ -135,17 +137,18 @@ private theorem continuous_descentJac_lieHZero : Continuous fun h : ↥(d.HxSub 
     fun h => congrArg (fun u : ↥d.G => ((u : d.ambientˣ) : d.ambient)) (mem_HxSub_iff.1 h.2)
 
 /-- On `H_x(F)`, the integrand of `I_{φ'}(g)`, `g ∈ G_x(F)`, is continuous when `φ` is continuous on
-`G_x(F)`. -/
+`G_x(F)` and the support of `h ↦ φ(g⁻¹ h g)` does not meet the boundary of `Ω`: it is the extension
+by `0` of a function continuous on `Ω`, where `η^G_x ≠ 0`. -/
 private theorem continuous_descentIntegrand_descentTwist
     (hΩ : IsGoodDomain d.G d.lie (d.diag x) Ωx)
-    (hcl : IsClosed (Subtype.val ⁻¹' d.descentDomainH Ωx : Set ↥(d.HxSub x)))
     (hφ : Continuous fun z : ↥(Subgroup.centralizer {d.diag x}) => φ z) {g : ↥d.G}
-    (hg : g ∈ Subgroup.centralizer {d.diag x}) :
+    (hg : g ∈ Subgroup.centralizer {d.diag x})
+    (hφΩ : Disjoint (tsupport fun h : ↥(d.HxSub x) => φ (g⁻¹ * h * g))
+      (frontier (Subtype.val ⁻¹' d.descentDomainH Ωx))) :
     Continuous fun h : ↥(d.HxSub x) =>
       d.descentIntegrand x Ωx ψ (d.descentTwist x φ) g h := by
   have hcoe : Continuous fun h : ↥(d.HxSub x) => ((h : ↥d.H) : ↥d.G) :=
     continuous_subtypeVal.comp continuous_subtypeVal
-  have hηH := continuous_descentJac_lieHZero (d := d) (x := x)
   have hηG : Continuous fun h : ↥(d.HxSub x) =>
       descentJac d.lie ((d.diag x : ↥d.G) : d.ambientˣ) (d.hUnit (h : ↥d.H)) :=
     continuous_descentJac _ (continuous_subtypeVal.comp hcoe)
@@ -154,41 +157,46 @@ private theorem continuous_descentIntegrand_descentTwist
   have hφg : Continuous fun h : ↥(d.HxSub x) => φ (g⁻¹ * ((h : ↥d.H) : ↥d.G) * g) :=
     hφ.comp (((continuous_const.mul hcoe).mul continuous_const).subtype_mk fun h =>
       mul_mem (mul_mem (inv_mem hg) (d.coe_mem_centralizer h.2)) hg)
-  refine continuous_iff_continuousAt.2 fun h₀ => ?_
-  by_cases hh : (h₀ : ↥d.H) ∈ d.descentDomainH Ωx
-  · have hne : (Real.sqrt (descentJac d.lie ((d.diag x : ↥d.G) : d.ambientˣ)
-        (d.hUnit (h₀ : ↥d.H))) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2
-      ((descentJac_nonneg _ _ _).lt_of_ne'
-        (descentJac_lie_ne_zero_of_mem_descentDomainH hΩ.descentJac_ne_zero hh)))
-    refine ContinuousAt.congr (f := fun h : ↥(d.HxSub x) =>
-      (descentJac d.lieHZero (d.hUnit (d.diagH x)) (d.hUnit (h : ↥d.H)) : ℂ) *
-        (((Real.sqrt (descentJac d.lie ((d.diag x : ↥d.G) : d.ambientˣ)
-          (d.hUnit (h : ↥d.H))) : ℂ)⁻¹ * φ (g⁻¹ * ((h : ↥d.H) : ↥d.G) * g)) *
-            d.xi ψ.toAddChar h)) ?_ ?_
-    · exact (Complex.continuous_ofReal.comp hηH).continuousAt.mul
-        ((((Complex.continuous_ofReal.comp hηG.sqrt).continuousAt.inv₀ hne).mul
-          hφg.continuousAt).mul ((d.continuous_xi ψ).comp continuous_subtypeVal).continuousAt)
-    · filter_upwards [(isOpen_descentDomainH hΩ).mem_nhds hh] with h hh'
-      rw [descentIntegrand_of_mem hh', kernelIntegrand, descentTwist_conj hg]
-  · refine (continuousAt_const (y := (0 : ℂ))).congr ?_
-    filter_upwards [hcl.isOpen_compl.mem_nhds hh] with h hh'
-    exact (descentIntegrand_of_notMem hh' g).symm
+  have hfr : ∀ h ∈ frontier (Subtype.val ⁻¹' d.descentDomainH Ωx : Set ↥(d.HxSub x)),
+      (fun h : ↥(d.HxSub x) => φ (g⁻¹ * h * g)) =ᶠ[𝓝 h] 0 := fun h hh =>
+    notMem_tsupport_iff_eventuallyEq.1 (hφΩ.notMem_of_mem_right hh)
+  refine continuous_indicator (s := Subtype.val ⁻¹' d.descentDomainH Ωx)
+    (f := fun h : ↥(d.HxSub x) => (descentJac d.lieHZero (d.hUnit (d.diagH x)) (d.hUnit h) : ℂ) *
+      kernelIntegrand d ψ (d.descentTwist x φ) g h) (fun h hh => ?_) fun h hh => ?_
+  · have h0 : φ (g⁻¹ * h * g) = 0 := (hfr h hh).eq_of_nhds
+    simp only [kernelIntegrand, descentTwist_conj hg, h0, mul_zero, zero_mul]
+  simp only [kernelIntegrand, descentTwist_conj hg]
+  refine ((Complex.continuous_ofReal.comp continuous_descentJac_lieHZero).continuousAt.mul
+    (ContinuousAt.mul ?_
+      ((d.continuous_xi ψ).comp continuous_subtypeVal).continuousAt)).continuousWithinAt
+  by_cases hh' : (h : ↥d.H) ∈ d.descentDomainH Ωx
+  · exact ((Complex.continuous_ofReal.comp hηG.sqrt).continuousAt.inv₀
+      (Complex.ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 ((descentJac_nonneg _ _ _).lt_of_ne'
+        (descentJac_lie_ne_zero_of_mem_descentDomainH hΩ.descentJac_ne_zero hh'))))).mul
+      hφg.continuousAt
+  · -- at a boundary point `h ↦ φ(g⁻¹ h g)` vanishes near `h`
+    refine (continuousAt_const (y := (0 : ℂ))).congr ?_
+    filter_upwards [hfr h ⟨hh, fun hi =>
+      hh' (interior_subset (s := Subtype.val ⁻¹' d.descentDomainH Ωx) hi)⟩] with k hk
+    exact (mul_eq_zero_of_right _ hk).symm
 
 /-- **The integral defining `I_{φ'}(g)` converges** for `g ∈ G_x(F)` and `φ` continuous on `G_x(F)`,
-`χ`-equivariant and compactly supported modulo `A_G(F)`. -/
+`χ`-equivariant and compactly supported modulo `A_G(F)`, if the support of `h ↦ φ(g⁻¹ h g)` on
+`H_x(F)` does not meet the boundary of `Ω`. -/
 theorem integrable_descentIntegrand_descentTwist (hW : ¬ IsHypPlane d.QW)
     (hV : ¬ IsHypPlane d.QV) (hΩ : IsGoodDomain d.G d.lie (d.diag x) Ωx)
-    (hcl : IsClosed (Subtype.val ⁻¹' d.descentDomainH Ωx : Set ↥(d.HxSub x)))
     (hφ : Continuous fun z : ↥(Subgroup.centralizer {d.diag x}) => φ z)
     (hφχ : IsChiEquivariant d χ φ) (hφs : HasCompactSupportModAG d φ)
     (μx : Measure ↥(d.HxbSub x)) [IsFiniteMeasureOnCompacts μx] {g : ↥d.G}
-    (hg : g ∈ Subgroup.centralizer {d.diag x}) :
+    (hg : g ∈ Subgroup.centralizer {d.diag x})
+    (hφΩ : Disjoint (tsupport fun h : ↥(d.HxSub x) => φ (g⁻¹ * h * g))
+      (frontier (Subtype.val ⁻¹' d.descentDomainH Ωx))) :
     Integrable (fun y : ↥(d.HxbSub x) => d.descentIntegrand x Ωx ψ (d.descentTwist x φ) g
       (Quotient.out (y : d.HmodAGH))) μx := by
   have hq := isOpenQuotientMap_toHxb (d := d) (x := x)
   refine Continuous.integrable_of_hasCompactSupport ?_ ?_
   · rw [hq.isQuotientMap.continuous_iff]
-    have := continuous_descentIntegrand_descentTwist (ψ := ψ) hΩ hcl hφ hg
+    have := continuous_descentIntegrand_descentTwist (ψ := ψ) hΩ hφ hg hφΩ
     simp only [← descentIntegrand_out_toHxb (hφχ.descentTwist hW hV) g] at this
     exact this
   · -- the support is contained in that of the integrand of `K(φ', g)`
@@ -242,11 +250,13 @@ theorem stronglyMeasurable_descentInner (hΩ : IsGoodDomain d.G d.lie (d.diag x)
 `(^{kg} f)_{x,Ω_x}` in (11.6.3)). -/
 theorem descentInner_eq_sum (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
     (hΩ : IsGoodDomain d.G d.lie (d.diag x) Ωx)
-    (hcl : IsClosed (Subtype.val ⁻¹' d.descentDomainH Ωx : Set ↥(d.HxSub x)))
     (hf : IsChiEquivariant d χ f) {ι : Type*} [Fintype ι] {α φ : ι → ↥d.G → ℂ}
     (hlift : d.IsDescentLift x Ωx f α φ)
     (hφc : ∀ i, Continuous fun z : ↥(Subgroup.centralizer {d.diag x}) => φ i z)
     (hφχ : ∀ i, IsChiEquivariant d χ (φ i)) (hφs : ∀ i, HasCompactSupportModAG d (φ i))
+    (hφΩ : ∀ i, ∀ g ∈ Subgroup.centralizer {d.diag x},
+      Disjoint (tsupport fun h : ↥(d.HxSub x) => φ i (g⁻¹ * h * g))
+        (frontier (Subtype.val ⁻¹' d.descentDomainH Ωx)))
     (ψ : NontrivialAddChar F) (μx : Measure ↥(d.HxbSub x)) [IsFiniteMeasureOnCompacts μx]
     (g : ↥d.G) :
     ∃ z : ι → ↥d.G, (∀ i, z i ∈ Subgroup.centralizer {d.diag x}) ∧
@@ -259,8 +269,8 @@ theorem descentInner_eq_sum (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
   rw [integral_congr_ae (Filter.Eventually.of_forall fun y =>
       descentIntegrand_eq_sum (ψ := ψ) hW hV hΩ hf hφχ hk hz (H k hk)
         (Quotient.out ((y : ↥(d.HxbSub x)) : d.HmodAGH))),
-    integral_finsetSum _ fun i _ => (integrable_descentIntegrand_descentTwist hW hV hΩ hcl (hφc i)
-      (hφχ i) (hφs i) μx (mul_mem hk (hz i))).const_mul _]
+    integral_finsetSum _ fun i _ => (integrable_descentIntegrand_descentTwist hW hV hΩ (hφc i)
+      (hφχ i) (hφs i) μx (mul_mem hk (hz i)) (hφΩ i _ (mul_mem hk (hz i)))).const_mul _]
   exact Finset.sum_congr rfl fun i _ => integral_const_mul _ _
 
 /-! ### The outer integrals -/
@@ -275,35 +285,25 @@ private theorem continuous_hasCompactSupport_alpha {α : ↥d.G → ℂ} (hα : 
         (fun q => α (Quotient.out (CosetSpace.out (d.GxbSub x).subtype q : d.GmodAG))) := by
   have : IsClosed ((d.GxbSub x).subtype.range : Set d.GmodAG) := by
     rw [Subgroup.range_subtype]; exact d.isClosed_GxbSub x
-  -- the function at the class of `g` is `α(g)`
-  have hval : ∀ g : ↥d.G, α (Quotient.out (CosetSpace.out (d.GxbSub x).subtype
-      (CosetSpace.mk (d.GxbSub x).subtype (QuotientGroup.mk g : d.GmodAG)) : d.GmodAG)) = α g := by
-    intro g
-    obtain ⟨⟨_, k, hk, rfl⟩, h⟩ := CosetSpace.exists_out_mk (d.GxbSub x).subtype
-      (QuotientGroup.mk g : d.GmodAG)
-    set u := CosetSpace.out (d.GxbSub x).subtype
-      (CosetSpace.mk (d.GxbSub x).subtype (QuotientGroup.mk g : d.GmodAG))
-    have h' : (QuotientGroup.mk (k * Quotient.out u) : d.GmodAG) = QuotientGroup.mk g := by
-      rw [QuotientGroup.mk_mul, QuotientGroup.out_eq']; exact h.symm
-    have ha := QuotientGroup.eq.1 h'
-    have hc := Subgroup.mem_center_iff.1 (d.AG_le_center ha) (k * Quotient.out u)
-    rw [mul_inv_cancel_left] at hc
-    conv_rhs => rw [hc]
-    rw [hαz _ (Subgroup.center_le_centralizer _ (d.AG_le_center ha)), hαz _ hk]
-  refine ⟨CosetSpace.continuous_of_comp_mk _
-    ((QuotientGroup.isQuotientMap_mk (N := d.AG)).continuous_iff.2 (hα.congr fun g =>
-      (hval g).symm)), ?_⟩
+  -- `α` as a function on `G(F)/A_G(F)`
+  have hval : ∀ g : ↥d.G, α (Quotient.out (QuotientGroup.mk g : d.GmodAG)) = α g :=
+    comp_out_mk_of_invariant d.AG fun g a ha => by
+      rw [Subgroup.mem_center_iff.1 (d.AG_le_center ha) g,
+        hαz _ (Subgroup.center_le_centralizer _ (d.AG_le_center ha))]
   obtain ⟨C, hC, hs⟩ := hαc
-  refine HasCompactSupport.intro ((hC.image (QuotientGroup.continuous_mk (N := d.AG))).image
-    (CosetSpace.continuous_mk (d.GxbSub x).subtype)) fun q hq => ?_
-  by_contra h0
-  obtain ⟨k, hk, c, hc, e⟩ := hs h0
-  refine hq ⟨_, ⟨c, hc, rfl⟩, ?_⟩
-  rw [← CosetSpace.mk_out (d.GxbSub x).subtype q, CosetSpace.mk_eq_mk_iff, CosetSpace.rel_iff]
-  refine ⟨⟨QuotientGroup.mk k, k, hk, rfl⟩, ?_⟩
-  have e' : k * c = Quotient.out (CosetSpace.out (d.GxbSub x).subtype q : d.GmodAG) := e
-  conv_lhs => rw [← QuotientGroup.out_eq' (CosetSpace.out (d.GxbSub x).subtype q : d.GmodAG)]
-  exact congrArg (QuotientGroup.mk : ↥d.G → d.GmodAG) e'.symm
+  refine ⟨CosetSpace.continuous_comp_out (d.GxbSub x).subtype
+      (Φ := fun u : d.GmodAG => α (Quotient.out u))
+      ((QuotientGroup.isQuotientMap_mk (N := d.AG)).continuous_iff.2
+        (hα.congr fun g => (hval g).symm)) ?_,
+    CosetSpace.hasCompactSupport_comp_out (d.GxbSub x).subtype
+      (Φ := fun u : d.GmodAG => α (Quotient.out u))
+      (hC.image (QuotientGroup.continuous_mk (N := d.AG))) fun u hu => ?_⟩
+  · rintro ⟨_, k, hk, rfl⟩ u
+    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective u
+    exact (hval (k * g)).trans ((hαz k hk g).trans (hval g).symm)
+  · obtain ⟨k, hk, c, hc, e⟩ := hs hu
+    exact ⟨⟨QuotientGroup.mk k, k, hk, rfl⟩, _, ⟨c, hc, rfl⟩,
+      (QuotientGroup.out_eq' u).symm.trans (congrArg QuotientGroup.mk e.symm)⟩
 
 section Outer
 
@@ -323,25 +323,25 @@ private theorem descentInner_translate (hΩ : IsGoodDomain d.G d.lie (d.diag x) 
         d.descentInner x Ωx ψ φ μx
           (CosetSpace.out (d.hxbToGxb x) (CosetSpace.mulRight (d.hxbToGxb x) z p) :
             ↥(d.GxbSub x)) := by
-  have := isMulRightInvariant_haar_HxbSub hss
-  have := isMulRightInvariant_of_haar μx
-  have := isMulRightInvariant_haar_GxbSub hss
-  have := isMulRightInvariant_of_haar μG
+  have := isMulRightInvariant_HxbSub hss μx
+  have := isMulRightInvariant_GxbSub hss μG
   refine ⟨hm₃.measurePreserving_mulRight (d.isClosedEmbedding_hxbToGxb x) z, fun p => ?_⟩
   conv_rhs => rw [← CosetSpace.mk_out (d.hxbToGxb x) p, CosetSpace.mulRight_mk]
-  obtain ⟨s, hs⟩ := CosetSpace.exists_out_mk (d.hxbToGxb x) (CosetSpace.out (d.hxbToGxb x) p * z)
-  conv_lhs => rw [hs]
-  exact descentInner_mul_left hss hΩ hφ μx s _
+  exact (CosetSpace.apply_out_mk (d.hxbToGxb x)
+    (Φ := fun u : ↥(d.GxbSub x) => d.descentInner x Ωx ψ φ μx u)
+    (fun s u => descentInner_mul_left hss hΩ hφ μx s u) _).symm
 
 /-- **The inner integral over `H̄_x̄(F)\Ḡ_x̄(F)`**: at `q ∈ Ḡ_x̄(F)\Ḡ(F)` the function
 `p ↦ I_f(p q)` is `∑_i α_i(q) G_i(p)`, where `G_i` is a right translate of `I_{φ_i'}`. -/
 private theorem exists_descentInner_eq_sum (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
     (hΩ : IsGoodDomain d.G d.lie (d.diag x) Ωx)
-    (hcl : IsClosed (Subtype.val ⁻¹' d.descentDomainH Ωx : Set ↥(d.HxSub x)))
     (hf : IsChiEquivariant d χ f) {ι : Type*} [Fintype ι] {α φ : ι → ↥d.G → ℂ}
     (hlift : d.IsDescentLift x Ωx f α φ)
     (hφc : ∀ i, Continuous fun z : ↥(Subgroup.centralizer {d.diag x}) => φ i z)
     (hφχ : ∀ i, IsChiEquivariant d χ (φ i)) (hφs : ∀ i, HasCompactSupportModAG d (φ i))
+    (hφΩ : ∀ i, ∀ g ∈ Subgroup.centralizer {d.diag x},
+      Disjoint (tsupport fun h : ↥(d.HxSub x) => φ i (g⁻¹ * h * g))
+        (frontier (Subtype.val ⁻¹' d.descentDomainH Ωx)))
     (hint : ∀ i, Integrable (fun p => d.descentInner x Ωx ψ (d.descentTwist x (φ i)) μx
       (CosetSpace.out (d.hxbToGxb x) p : ↥(d.GxbSub x))) m₃)
     (q : CosetSpace (d.GxbSub x).subtype) :
@@ -356,7 +356,8 @@ private theorem exists_descentInner_eq_sum (hW : ¬ IsHypPlane d.QW) (hV : ¬ Is
         ∫ p, G i p ∂m₃ = ∫ p, d.descentInner x Ωx ψ (d.descentTwist x (φ i)) μx
           (CosetSpace.out (d.hxbToGxb x) p : ↥(d.GxbSub x)) ∂m₃ := by
   set u : d.GmodAG := CosetSpace.out (d.GxbSub x).subtype q
-  obtain ⟨z, hz, H⟩ := descentInner_eq_sum hW hV hΩ hcl hf hlift hφc hφχ hφs ψ μx (Quotient.out u)
+  obtain ⟨z, hz, H⟩ := descentInner_eq_sum hW hV hΩ hf hlift hφc hφχ hφs hφΩ ψ μx
+    (Quotient.out u)
   let z' : ι → ↥(d.GxbSub x) := fun i => ⟨QuotientGroup.mk (z i), z i, hz i, rfl⟩
   have hT := fun i => descentInner_translate (ψ := ψ) hss hm₃ hΩ
     ((hφχ i).descentTwist (x := x) hW hV) (z' i)
@@ -390,8 +391,7 @@ private theorem integrable_alpha {ι : Type*} [Fintype ι] {α φ : ι → ↥d.
     (hlift : d.IsDescentLift x Ωx f α φ) (i : ι) :
     Integrable (fun q => α i (Quotient.out (CosetSpace.out (d.GxbSub x).subtype q : d.GmodAG)))
       m₂ := by
-  have := isMulRightInvariant_haar_GxbSub hss
-  have := isMulRightInvariant_of_haar μG
+  have := isMulRightInvariant_GxbSub hss μG
   have := hm₂.isFiniteMeasureOnCompacts continuous_subtypeVal
     (d.isClosed_GxbSub x).isClosedEmbedding_subtypeVal
   obtain ⟨h1, h2⟩ := continuous_hasCompactSupport_alpha (hlift.continuous i) (hlift.mul_left i)
@@ -401,11 +401,13 @@ private theorem integrable_alpha {ι : Type*} [Fintype ι] {α φ : ι → ↥d.
 /-- The iterated integral of `‖I_f‖` over `Ḡ_x̄(F)\Ḡ(F)` and `H̄_x̄(F)\Ḡ_x̄(F)` is finite. -/
 private theorem lintegral_descentInner_lt_top (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
     (hΩ : IsGoodDomain d.G d.lie (d.diag x) Ωx)
-    (hcl : IsClosed (Subtype.val ⁻¹' d.descentDomainH Ωx : Set ↥(d.HxSub x)))
     (hf : IsChiEquivariant d χ f) {ι : Type*} [Fintype ι]
     {α φ : ι → ↥d.G → ℂ} (hlift : d.IsDescentLift x Ωx f α φ)
     (hφc : ∀ i, Continuous fun z : ↥(Subgroup.centralizer {d.diag x}) => φ i z)
     (hφχ : ∀ i, IsChiEquivariant d χ (φ i)) (hφs : ∀ i, HasCompactSupportModAG d (φ i))
+    (hφΩ : ∀ i, ∀ g ∈ Subgroup.centralizer {d.diag x},
+      Disjoint (tsupport fun h : ↥(d.HxSub x) => φ i (g⁻¹ * h * g))
+        (frontier (Subtype.val ⁻¹' d.descentDomainH Ωx)))
     (hint : ∀ i, Integrable (fun p => d.descentInner x Ωx ψ (d.descentTwist x (φ i)) μx
       (CosetSpace.out (d.hxbToGxb x) p : ↥(d.GxbSub x))) m₃) :
     ∫⁻ q, ∫⁻ p, ‖d.descentInner x Ωx ψ f μx
@@ -421,8 +423,8 @@ private theorem lintegral_descentInner_lt_top (hW : ¬ IsHypPlane d.QW) (hV : ¬
       (((CosetSpace.out (d.hxbToGxb x) p : ↥(d.GxbSub x)) : d.GmodAG) *
         CosetSpace.out (d.GxbSub x).subtype q)‖ₑ ∂m₃ ≤ ∑ i, ‖β i q‖ₑ * C i := by
     intro q
-    obtain ⟨G, hG, hGi⟩ := exists_descentInner_eq_sum hss hm₃ hW hV hΩ hcl hf hlift hφc hφχ hφs
-      hint q
+    obtain ⟨G, hG, hGi⟩ := exists_descentInner_eq_sum hss hm₃ hW hV hΩ hf hlift hφc hφχ hφs
+      hφΩ hint q
     calc _ ≤ ∫⁻ p, ∑ i, ‖β i q‖ₑ * ‖G i p‖ₑ ∂m₃ := lintegral_mono fun p => by
           rw [hG]
           exact (eNorm_sum_le _ _).trans_eq (Finset.sum_congr rfl fun i _ => eNorm_mul _ _)
@@ -436,54 +438,34 @@ private theorem lintegral_descentInner_lt_top (hW : ¬ IsHypPlane d.QW) (hV : ¬
   rw [lintegral_mul_const'' _ (hβ i).aestronglyMeasurable.eNorm]
   exact ENNReal.mul_lt_top (hβ i).2 (hint i).2
 
-omit hm₃ hm₂ [μG.IsHaarMeasure] in
-/-- `I_f` as a function on `H̄_x̄(F)\Ḡ(F)` is measurable, and its value at the class of `u` is
-`I_f(u)`. -/
-private theorem stronglyMeasurable_descentInner_out
-    (hΩ : IsGoodDomain d.G d.lie (d.diag x) Ωx) (hfc : Continuous f)
-    (hf : IsChiEquivariant d χ f) :
-    (StronglyMeasurable fun p =>
-      d.descentInner x Ωx ψ f μx (CosetSpace.out (d.hxbToGbar x) p)) ∧
-    ∀ u, d.descentInner x Ωx ψ f μx
-      (CosetSpace.out (d.hxbToGbar x) (CosetSpace.mk (d.hxbToGbar x) u)) =
-        d.descentInner x Ωx ψ f μx u := by
-  have hinv := descentInner_mul_left (ψ := ψ) hss hΩ hf μx
-  have : IsClosed ((d.hxbToGbar x).range : Set d.GmodAG) := by
-    rw [MonoidHom.coe_range]; exact (d.isClosedEmbedding_hxbToGbar x).isClosed_range
-  refine ⟨CosetSpace.stronglyMeasurable_comp_out (d.hxbToGbar x)
-    (stronglyMeasurable_descentInner hΩ hf hfc μx) hinv, fun u => ?_⟩
-  obtain ⟨s, hs⟩ := CosetSpace.exists_out_mk (d.hxbToGbar x) u
-  conv_rhs => rw [hs]
-  exact (hinv s _).symm
-
 /-- **Convergence of the descent of `J`** (Beuzart-Plessis, Astérisque 418, pp. 251–252): if `f`
 descends to `(α_i, φ_i)` on `Ω_x` and every `I_{φ_i'}`, `φ_i' = (η^G_x)^{-1/2} φ_i`, is integrable
-on `H̄_x̄(F)\Ḡ_x̄(F)`, then `I_f` is integrable on `H̄_x̄(F)\Ḡ(F)`.  Beuzart-Plessis proves the
-integrability of `I_{φ_i'}` for tensors `φ_i = f' ⊗ f''` on `G'_x × G''_x`, from the convergence of
-`J` for the datum of `G'_x` (Thm 8.1.1(ii)) and of `J^A` for `T_x` (Thm 5.5.1(ii)). -/
+on `H̄_x̄(F)\Ḡ_x̄(F)`, then `I_f` is integrable on `H̄_x̄(F)\Ḡ(F)`, provided that on `H_x(F)` the
+supports of the conjugates of `φ_i` under `G_x(F)` do not meet the boundary of `Ω`.  Beuzart-Plessis
+proves the integrability of `I_{φ_i'}` for tensors `φ_i = f' ⊗ f''` on `G'_x × G''_x`, from the
+convergence of `J` for the datum of `G'_x` (Thm 8.1.1(ii)) and of `J^A` for `T_x`
+(Thm 5.5.1(ii)). -/
 theorem integrable_descentInner (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
     (hΩ : IsGoodDomain d.G d.lie (d.diag x) Ωx)
-    (hcl : IsClosed (Subtype.val ⁻¹' d.descentDomainH Ωx : Set ↥(d.HxSub x)))
     (hfc : Continuous f) (hf : IsChiEquivariant d χ f) {ι : Type*} [Fintype ι]
     {α φ : ι → ↥d.G → ℂ} (hlift : d.IsDescentLift x Ωx f α φ)
     (hφc : ∀ i, Continuous fun z : ↥(Subgroup.centralizer {d.diag x}) => φ i z)
     (hφχ : ∀ i, IsChiEquivariant d χ (φ i)) (hφs : ∀ i, HasCompactSupportModAG d (φ i))
+    (hφΩ : ∀ i, ∀ g ∈ Subgroup.centralizer {d.diag x},
+      Disjoint (tsupport fun h : ↥(d.HxSub x) => φ i (g⁻¹ * h * g))
+        (frontier (Subtype.val ⁻¹' d.descentDomainH Ωx)))
     (hint : ∀ i, Integrable (fun p => d.descentInner x Ωx ψ (d.descentTwist x (φ i)) μx
       (CosetSpace.out (d.hxbToGxb x) p : ↥(d.GxbSub x))) m₃)
     {m₁ : Measure (CosetSpace (d.hxbToGbar x))}
     (hm₁ : IsWeilMeasure (d.hxbToGbar x) d.measGmodAG μx m₁) :
     Integrable (fun p => d.descentInner x Ωx ψ f μx (CosetSpace.out (d.hxbToGbar x) p)) m₁ := by
-  have := isMulRightInvariant_haar_HxbSub hss
-  have := isMulRightInvariant_of_haar μx
-  have := isMulRightInvariant_haar_GxbSub hss
-  have := isMulRightInvariant_of_haar μG
-  obtain ⟨hmeas, hout⟩ := stronglyMeasurable_descentInner_out (μx := μx) (ψ := ψ) hss hΩ hfc hf
-  have hfin := lintegral_descentInner_lt_top (ψ := ψ) hss hm₃ hm₂ hW hV hΩ hcl hf hlift hφc hφχ
-    hφs hint
-  refine integrable_of_lintegral_stages_lt_top (ι := d.hxbToGxb x) (j := (d.GxbSub x).subtype)
-    (d.isClosedEmbedding_hxbToGxb x) (d.isClosed_GxbSub x).isClosedEmbedding_subtypeVal
-    hm₁ hm₃ hm₂ hmeas ((lintegral_congr fun q => lintegral_congr fun p => ?_).trans_lt hfin)
-  exact congrArg _ (hout _)
+  have := isMulRightInvariant_HxbSub hss μx
+  have := isMulRightInvariant_GxbSub hss μG
+  exact integrable_of_lintegral_stages_lt_top_of_invariant (ι := d.hxbToGxb x)
+    (j := (d.GxbSub x).subtype) (d.isClosedEmbedding_hxbToGxb x)
+    (d.isClosed_GxbSub x).isClosedEmbedding_subtypeVal hm₁ hm₃ hm₂
+    (stronglyMeasurable_descentInner hΩ hf hfc μx) (descentInner_mul_left hss hΩ hf μx)
+    (lintegral_descentInner_lt_top hss hm₃ hm₂ hW hV hΩ hf hlift hφc hφχ hφs hφΩ hint)
 
 /-- **The descent of `J` for a function that descends to `Ω_x`** (Beuzart-Plessis, Astérisque 418,
 (11.6.3) and p. 252; Thesis, proof of Prop 12.3.1): under the hypotheses of
@@ -507,13 +489,17 @@ theorem distribJ_eq_sum_of_isDescentLift {hx : IsNondeg (d.QW.comp (fixedSub x).
       (∫ q, α i (Quotient.out (CosetSpace.out (d.GxbSub x).subtype q : d.GmodAG)) ∂m₂) *
         ∫ p, d.descentInner x (d.centProdSet hx Ω' Ω'') ψ (d.descentTwist x (φ i)) μx
           (CosetSpace.out (d.hxbToGxb x) p : ↥(d.GxbSub x)) ∂m₃ := by
-  have := isMulRightInvariant_haar_HxbSub hss
-  have := isMulRightInvariant_of_haar μx
-  have hcl := isClosed_descentDomainH hp
+  have := isMulRightInvariant_HxbSub hss μx
+  -- `Ω` is open and closed in `H_x(F)`, so its boundary is empty
+  have hφΩ : ∀ i, ∀ g ∈ Subgroup.centralizer {d.diag x},
+      Disjoint (tsupport fun h : ↥(d.HxSub x) => φ i (g⁻¹ * h * g))
+        (frontier (Subtype.val ⁻¹' d.descentDomainH (d.centProdSet hx Ω' Ω''))) := fun _ _ _ => by
+    rw [IsClopen.frontier_eq ⟨isClosed_descentDomainH hp, isOpen_descentDomainH hp.isGoodDomain⟩]
+    exact Set.disjoint_empty _
   obtain ⟨m₁, hm₁, -⟩ := weil_quotient_radon (d.hxbToGbar x)
     (d.isClosedEmbedding_hxbToGbar x).continuous (d.isClosedEmbedding_hxbToGbar x) d.measGmodAG μx
   rw [distribJ_eq_descent_centralizer hW hss hp hs hP μx μG χ ψ hfc hf hfs hfΩ hm₁
-    (integrable_descentInner hss hm₃ hm₂ hW hV hp.isGoodDomain hcl hfc hf hlift hφc hφχ hφs hint
+    (integrable_descentInner hss hm₃ hm₂ hW hV hp.isGoodDomain hfc hf hlift hφc hφχ hφs hφΩ hint
       hm₁) hm₂ hm₃]
   congr 1
   have hβ := integrable_alpha hss hm₂ hlift
@@ -521,8 +507,8 @@ theorem distribJ_eq_sum_of_isDescentLift {hx : IsNondeg (d.QW.comp (fixedSub x).
         ∫ p, d.descentInner x (d.centProdSet hx Ω' Ω'') ψ (d.descentTwist x (φ i)) μx
           (CosetSpace.out (d.hxbToGxb x) p : ↥(d.GxbSub x)) ∂m₃ ∂m₂ := by
         refine integral_congr_ae (Filter.Eventually.of_forall fun q => ?_)
-        obtain ⟨G, hG, hGi⟩ := exists_descentInner_eq_sum hss hm₃ hW hV hp.isGoodDomain hcl hf
-          hlift hφc hφχ hφs hint q
+        obtain ⟨G, hG, hGi⟩ := exists_descentInner_eq_sum hss hm₃ hW hV hp.isGoodDomain hf
+          hlift hφc hφχ hφs hφΩ hint q
         simp only [hG]
         rw [integral_finsetSum _ fun i _ => (hGi i).1.const_mul _]
         exact Finset.sum_congr rfl fun i _ => by rw [integral_const_mul, (hGi i).2.2]

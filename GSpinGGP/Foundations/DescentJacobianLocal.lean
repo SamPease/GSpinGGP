@@ -74,7 +74,7 @@ theorem descentJac_central_mul (𝔤 : LieSubalgebra F A) {c : Aˣ}
 /-- **`η_x^𝔤(g y g⁻¹) = η_x^𝔤(y)`** for a unit `g` whose adjoint action preserves `𝔤` and the
 centralizer of `x` (`hgx`): `Ad g` induces a linear automorphism of `𝔤/𝔤_x` conjugating `1 − Ad y`
 to `1 − Ad(g y g⁻¹)`. -/
-theorem descentJac_conj_of_commute_iff (𝔤 : LieSubalgebra F A) {x g : Aˣ}
+private theorem descentJac_conj_of_commute_iff (𝔤 : LieSubalgebra F A) {x g : Aˣ}
     (hg : ∀ X ∈ 𝔤.toSubmodule, conjAd F g X ∈ 𝔤.toSubmodule)
     (hgi : ∀ X ∈ 𝔤.toSubmodule, conjAd F g⁻¹ X ∈ 𝔤.toSubmodule)
     (hgx : ∀ X : A, Commute (conjAd F g X) x ↔ Commute X x) (y : Aˣ) :

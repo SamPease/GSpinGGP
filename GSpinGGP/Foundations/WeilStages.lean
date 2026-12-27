@@ -20,9 +20,7 @@ for every integrable `φ` on `S\Γ` with values in a normed space, together with
 the inner function on almost every fibre and of the inner integral (`integral_cosetSpace_stages`).
 For measurable `φ ≥ 0` the formula holds without integrability (`lintegral_cosetSpace_stages`), so a
 strongly measurable `φ` whose norm has a finite iterated integral is integrable
-(`integrable_of_lintegral_stages_lt_top`); `stronglyMeasurable_integral_of_comp_surjective` gives
-the measurability of functions defined by integrals over a quotient.  Bourbaki, *Intégration*,
-VII §2 no. 8.
+(`integrable_of_lintegral_stages_lt_top`).  Bourbaki, *Intégration*, VII §2 no. 8.
 
 `WeilBind.lean` treats the graph of a homomorphism in a product, where the fibres are identified
 with a group.
@@ -32,25 +30,6 @@ open MeasureTheory Topology ProbabilityTheory
 open scoped ENNReal
 
 namespace GSpinGGP
-
-/-- **Measurability of a partial integral on quotients**: if `p : A → C` and `q : B → D` are
-continuous surjections and `(a, b) ↦ H (p a) (q b)` is measurable, then `c ↦ ∫ H c y dμ(y)` is
-strongly measurable (Souslin, `measurable_iff_comp_prodMap_of_surjective`). -/
-theorem stronglyMeasurable_integral_of_comp_surjective {A B C D : Type*}
-    [TopologicalSpace A] [LocallyCompactSpace A] [T2Space A] [SecondCountableTopology A]
-    [MeasurableSpace A] [BorelSpace A]
-    [TopologicalSpace B] [LocallyCompactSpace B] [T2Space B] [SecondCountableTopology B]
-    [MeasurableSpace B] [BorelSpace B]
-    [TopologicalSpace C] [T2Space C] [SecondCountableTopology C] [MeasurableSpace C] [BorelSpace C]
-    [TopologicalSpace D] [T2Space D] [SecondCountableTopology D] [MeasurableSpace D] [BorelSpace D]
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
-    [SecondCountableTopology E] {p : A → C} {q : B → D} (hp : Continuous p)
-    (hps : Function.Surjective p) (hq : Continuous q) (hqs : Function.Surjective q)
-    {H : C → D → E} (hH : Measurable fun z : A × B => H (p z.1) (q z.2)) (μ : Measure D)
-    [SFinite μ] : StronglyMeasurable fun c => ∫ y, H c y ∂μ := by
-  have : Measurable (Function.uncurry H) :=
-    (measurable_iff_comp_prodMap_of_surjective hp.measurable hps hq.measurable hqs).2 hH
-  exact this.stronglyMeasurable.integral_prod_right
 
 section Stages
 
@@ -207,6 +186,21 @@ theorem integrable_of_lintegral_stages_lt_top {E : Type*} [NormedAddCommGroup E]
     rw [HasFiniteIntegral, lintegral_cosetSpace_stages hι hj h h₁ h₂ hφ.eNorm]
     exact hfin⟩
 
+/-- **Integrability from the iterated integral, for an invariant function on the group**: the form
+of `integrable_of_lintegral_stages_lt_top` for `Φ` on `Γ`, left invariant under `S`. -/
+theorem integrable_of_lintegral_stages_lt_top_of_invariant {E : Type*} [NormedAddCommGroup E]
+    (hι : IsClosedEmbedding ι) (hj : IsClosedEmbedding j)
+    (h : IsWeilMeasure (j.comp ι) ν μS m)
+    (h₁ : IsWeilMeasure ι μB μS m₁) (h₂ : IsWeilMeasure j ν μB m₂)
+    {Φ : Γ → E} (hΦ : StronglyMeasurable Φ) (hinv : ∀ s x, Φ (j (ι s) * x) = Φ x)
+    (hfin : ∫⁻ q, ∫⁻ p, ‖Φ (j (CosetSpace.out ι p) * CosetSpace.out j q)‖ₑ ∂m₁ ∂m₂ < ∞) :
+    Integrable (fun q => Φ (CosetSpace.out (j.comp ι) q)) m := by
+  have : IsClosed ((j.comp ι).range : Set Γ) := by
+    rw [MonoidHom.coe_range]; exact (hj.comp hι).isClosed_range
+  refine integrable_of_lintegral_stages_lt_top hι hj h h₁ h₂
+    (CosetSpace.stronglyMeasurable_comp_out (j.comp ι) hΦ hinv) ?_
+  simpa only [CosetSpace.apply_out_mk (j.comp ι) hinv] using hfin
+
 /-- **Integration in stages over coset spaces** (Bourbaki, *Intégration*, VII §2 no. 8). For closed
 embeddings `S → B → Γ` of unimodular groups, with Weil measures `m`, `m₁`, `m₂` on `S\Γ`, `S\B`,
 `B\Γ`, and `φ` integrable on `S\Γ`: the function `p ↦ φ[j(out p) · out q]` is integrable on `S\B`
@@ -254,11 +248,8 @@ theorem integral_cosetSpace_stages_of_invariant {E : Type*} [NormedAddCommGroup 
       Integrable (fun q => ∫ p, Φ (j (CosetSpace.out ι p) * CosetSpace.out j q) ∂m₁) m₂ ∧
       ∫ q, Φ (CosetSpace.out (j.comp ι) q) ∂m =
         ∫ q, ∫ p, Φ (j (CosetSpace.out ι p) * CosetSpace.out j q) ∂m₁ ∂m₂ := by
-  have he : ∀ x, Φ (CosetSpace.out (j.comp ι) (CosetSpace.mk (j.comp ι) x)) = Φ x := fun x => by
-    obtain ⟨s, hs⟩ := CosetSpace.exists_out_mk (j.comp ι) x
-    conv_rhs => rw [hs]
-    exact (hinv s _).symm
-  simpa only [he] using integral_cosetSpace_stages hι hj h h₁ h₂ hΦ
+  simpa only [CosetSpace.apply_out_mk (j.comp ι) hinv] using
+    integral_cosetSpace_stages hι hj h h₁ h₂ hΦ
 
 end Stages
 

@@ -22,8 +22,8 @@ where `φ' = (η^G_x)^{-1/2} φ` and `K(f', ·)` is the kernel of `J` for the da
 Beuzart-Plessis, Astérisque 418, (11.6.3), last equality, p. 251, before the integration over
 `H_x(F)\G_x(F)` (Thesis, proof of Prop 12.3.1).
 
-The statements are the same for `F = ℝ` and `F = ℂ`.  They are given for `[PAdicField F]` because
-`hxProd` and `sqrt_descentJac_lie_hxProd` are.
+The statements are the same for `F = ℝ` and `F = ℂ`.  Those about `G'_x` are given for
+`[PAdicField F]` because `hxProd` and `sqrt_descentJac_lie_hxProd` are.
 -/
 
 noncomputable section
@@ -40,32 +40,27 @@ attribute [local instance 1100] normal_AGHinH_restrictFix locallyCompactSpace_Hm
   secondCountableTopology_HmodAGH_restrictFix borelSpace_HmodAGH_restrictFix
   measurableSpace_HmodAGH_restrictFix
 
+/-- The factor of the descent of `J` on `T_x`:
+`Δ(t)^{-1/2} f₁(t₁⁻¹ t t₁) f₂(t₂⁻¹ t t₂)`, `t ∈ T_x(F)`. -/
+def txDescentIntegrand {F : Type} [NontriviallyNormedField F] [LocalField F] {d : GGPData F}
+    {x : ↥(GSpin d.QW)} (f₁ f₂ : ↥(d.torusOf x) → ℂ) (t₁ t₂ t : ↥(d.torusOf x)) : ℂ :=
+  (Real.sqrt (deltaGGP d t) : ℂ)⁻¹ * (f₁ (t₁⁻¹ * t * t₁) * f₂ (t₂⁻¹ * t * t₂))
+
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 variable {d : GGPData F} {x : ↥(GSpin d.QW)} {hx : IsNondeg (d.QW.comp (fixedSub x).subtype)}
   {Ωx : Set ↥d.G} {χ : CentralCharOn d} {ψ : NontrivialAddChar F} {φ : ↥d.G → ℂ}
   {f' : ↥(d.restrictFix x hx).G → ℂ} {f₁ f₂ : ↥(d.torusOf x) → ℂ}
 
-/-- The factor of the descent of `J` on `T_x`:
-`Δ(t)^{-1/2} f₁(t₁⁻¹ t t₁) f₂(t₂⁻¹ t t₂)`, `t ∈ T_x(F)`. -/
-def txDescentIntegrand (f₁ f₂ : ↥(d.torusOf x) → ℂ) (t₁ t₂ t : ↥(d.torusOf x)) : ℂ :=
-  (Real.sqrt (deltaGGP d t) : ℂ)⁻¹ * (f₁ (t₁⁻¹ * t * t₁) * f₂ (t₂⁻¹ * t * t₂))
-
-theorem coe_hxProd_eq_centProd (h' : ↥(d.restrictFix x hx).H) (t : ↥(d.torusOf x)) :
+private theorem coe_hxProd_eq_centProd (h' : ↥(d.restrictFix x hx).H) (t : ↥(d.torusOf x)) :
     ((d.hxProd hx (h', t) : ↥d.H) : ↥d.G) =
       d.centProd hx ((h' : ↥(d.restrictFix x hx).G), (t, t)) := rfl
 
 /-- `ξ` is trivial on the diagonal `GSpin(W)(F) ⊆ H(F)`. -/
 theorem xi_diagToH (a : ↥(GSpin d.QW)) : d.xi ψ.toAddChar (d.diagToH a) = 1 := by
-  have h : d.lam (d.diagToH a) = d.lam 1 := by
-    have e : d.nPart ((d.diagToH a : ↥d.H) : ↥d.G) = d.nPart ((1 : ↥d.H) : ↥d.G) :=
-      (d.nPart_diag a).trans (by rw [Subgroup.coe_one, ← map_one d.diag, nPart_diag])
-    unfold lam
-    rw [e]
-  rw [xi, h]
-  exact d.xi_eq_one_of_mem_AGH' ψ.toAddChar 1 d.AGH.one_mem
+  rw [xi, d.lam_eq_zero_of_eq_diag (a := a) rfl, AddChar.map_zero_eq_one, Circle.coe_one]
 
 /-- `ξ(ι(h') diag(t)) = ξ'(h')`. -/
-theorem xi_hxProd (h' : ↥(d.restrictFix x hx).H) (t : ↥(d.torusOf x)) :
+private theorem xi_hxProd (h' : ↥(d.restrictFix x hx).H) (t : ↥(d.torusOf x)) :
     d.xi ψ.toAddChar (d.hxProd hx (h', t) : ↥d.H) =
       (d.restrictFix x hx).xi ψ.toAddChar h' := by
   have e : (d.hxProd hx (h', t) : ↥d.H) = d.fixEmbedH hx h' * d.diagToH t := rfl
@@ -121,17 +116,43 @@ private theorem coe_hxbEquiv
     ((d.hxbEquiv hx hss p : ↥(d.HxbSub x)) : d.HmodAGH) =
       QuotientGroup.mk (d.hxProd hx (Quotient.out p.1, Quotient.out p.2) : ↥d.H) := by
   obtain ⟨q, s⟩ := p
-  have hq : (QuotientGroup.mk (Quotient.out q) : (d.restrictFix x hx).HmodAGH) = q :=
-    Quotient.out_eq q
-  have hs : (QuotientGroup.mk (Quotient.out s) : d.TorusQuot (d.torusOf x)) = s :=
-    Quotient.out_eq s
-  calc _ = ((d.hxbEquiv hx hss (QuotientGroup.mk (Quotient.out q),
-        QuotientGroup.mk (Quotient.out s)) : ↥(d.HxbSub x)) : d.HmodAGH) := by rw [hq, hs]
-    _ = _ := rfl
+  induction q using QuotientGroup.induction_on with | H h =>
+  induction s using QuotientGroup.induction_on with | H t =>
+  conv_lhs => rw [← QuotientGroup.out_eq' (QuotientGroup.mk h : (d.restrictFix x hx).HmodAGH),
+    ← QuotientGroup.out_eq' (QuotientGroup.mk t : d.TorusQuot (d.torusOf x))]
+  rfl
 
-/-- `descentIntegrand_descentTwist_hxProd` at a representative of the class of `ι(h') diag(t)`. -/
-private theorem descentIntegrand_descentTwist_out (hW : ¬ IsHypPlane d.QW)
-    (hV : ¬ IsHypPlane d.QV)
+/-- For `g ∈ G_x(F)` the integrand of `I_{φ'}(g)` is `(η^G_x)^{-1/2}` times that of `I_φ(g)`. -/
+private theorem descentIntegrand_descentTwist {g : ↥d.G}
+    (hg : g ∈ Subgroup.centralizer {d.diag x}) (h : ↥d.H) :
+    d.descentIntegrand x Ωx ψ (d.descentTwist x φ) g h =
+      (Real.sqrt (descentJac d.lie ((d.diag x : ↥d.G) : d.ambientˣ) (d.hUnit h)) : ℂ)⁻¹ *
+        d.descentIntegrand x Ωx ψ φ g h := by
+  by_cases hh : h ∈ d.descentDomainH Ωx
+  · rw [descentIntegrand_of_mem hh, descentIntegrand_of_mem hh, kernelIntegrand, kernelIntegrand,
+      descentTwist_conj hg]
+    ring
+  · rw [descentIntegrand_of_notMem hh, descentIntegrand_of_notMem hh, mul_zero]
+
+/-- For `g ∈ G_x(F)` the integrand of `I_{φ'}(g)` depends only on the class of `h` modulo
+`A_{G,H}(F)`. -/
+private theorem descentIntegrand_descentTwist_eq_of_mk_eq (hφχ : IsChiEquivariant d χ φ)
+    {g : ↥d.G} (hg : g ∈ Subgroup.centralizer {d.diag x}) {h k : ↥d.H}
+    (hhk : (QuotientGroup.mk h : d.HmodAGH) = QuotientGroup.mk k) :
+    d.descentIntegrand x Ωx ψ (d.descentTwist x φ) g h =
+      d.descentIntegrand x Ωx ψ (d.descentTwist x φ) g k := by
+  rw [descentIntegrand_descentTwist hg, descentIntegrand_descentTwist hg,
+    descentIntegrand_eq_of_mk_eq hφχ g hhk]
+  obtain ⟨a, ha, rfl⟩ := exists_eq_mul_of_mk_eq hhk
+  obtain ⟨c, hc⟩ := exists_eq_diag_scalar_of_mem_AGH (Subgroup.mem_subgroupOf.1 ha)
+  have e : d.hUnit (a * h) =
+      ((d.diag (scalarGSpin d.QW c) : ↥d.G) : d.ambientˣ) * d.hUnit h := by
+    simp only [hUnit, Subgroup.coe_mul, hc]
+  rw [e, descentJac_central_mul d.lie (d.diag_scalarGSpin_commute c)]
+
+/-- `descentIntegrand_descentTwist_hxProd` at a representative of the class of `ι(h') diag(t)`.
+(This step and the next are kept apart: elaborating them as one is much slower.) -/
+private theorem descentIntegrand_descentTwist_out
     (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
     (hΩ : IsGoodDomain d.G d.lie (d.diag x) Ωx) (hφχ : IsChiEquivariant d χ φ)
     (hφ : ∀ p, φ (d.centProd hx p) = f' p.1 * f₁ p.2.1 * f₂ p.2.2)
@@ -144,11 +165,11 @@ private theorem descentIntegrand_descentTwist_out (hW : ¬ IsHypPlane d.QW)
         (Quotient.out y) =
       kernelIntegrand (d.restrictFix x hx) ψ f' g' h' * txDescentIntegrand f₁ f₂ t₁ t₂ t := by
   rw [← descentIntegrand_descentTwist_hxProd hss hΩ hφ hsupp g' t₁ t₂ h' t]
-  exact descentIntegrand_eq_of_mk_eq (hφχ.descentTwist hW hV) _ ((Quotient.out_eq y).trans hy)
+  exact descentIntegrand_descentTwist_eq_of_mk_eq hφχ
+    (by rw [← d.range_centProd hx hss]; exact ⟨_, rfl⟩) ((Quotient.out_eq y).trans hy)
 
 /-- `descentIntegrand_descentTwist_hxProd` at a point of `H̄_x̄(F)` given by `hxbEquiv`. -/
-private theorem descentIntegrand_descentTwist_hxbEquiv (hW : ¬ IsHypPlane d.QW)
-    (hV : ¬ IsHypPlane d.QV)
+private theorem descentIntegrand_descentTwist_hxbEquiv
     (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
     (hΩ : IsGoodDomain d.G d.lie (d.diag x) Ωx) (hφχ : IsChiEquivariant d χ φ)
     (hφ : ∀ p, φ (d.centProd hx p) = f' p.1 * f₁ p.2.1 * f₂ p.2.2)
@@ -160,7 +181,7 @@ private theorem descentIntegrand_descentTwist_hxbEquiv (hW : ¬ IsHypPlane d.QW)
         (Quotient.out ((d.hxbEquiv hx hss p : ↥(d.HxbSub x)) : d.HmodAGH)) =
       kernelIntegrand (d.restrictFix x hx) ψ f' g' (Quotient.out p.1) *
         txDescentIntegrand f₁ f₂ t₁ t₂ (Quotient.out p.2) :=
-  descentIntegrand_descentTwist_out hW hV hss hΩ hφχ hφ hsupp g' t₁ t₂ (coe_hxbEquiv hss p)
+  descentIntegrand_descentTwist_out hss hΩ hφχ hφ hsupp g' t₁ t₂ (coe_hxbEquiv hss p)
 
 /-- **The integral over `H̄_x̄(F)` for a tensor** (Beuzart-Plessis, Astérisque 418, (11.6.3), last
 equality, p. 251): if `φ` is `f' ⊗ f₁ ⊗ f₂` through `centProd`, and the conjugates of `φ` under
@@ -168,7 +189,7 @@ equality, p. 251): if `φ` is `f' ⊗ f₁ ⊗ f₂` through `centProd`, and the
 `I_{φ'}(centProd (g', t₁, t₂)) = K(f', g') ∫_{T_x(F)/F^×} Δ(t)^{-1/2} f₁(t₁⁻¹tt₁) f₂(t₂⁻¹tt₂) dt`,
 `φ' = (η^G_x)^{-1/2} φ`, for the measure on `H̄_x̄(F)` that is the image of the product of the Haar
 measure of `H'_x(F)/A_{G'_x,H'_x}(F)` and `μT`.  No integrability is assumed. -/
-theorem descentInner_descentTwist_centProd (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
+theorem descentInner_descentTwist_centProd
     (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
     (hΩ : IsGoodDomain d.G d.lie (d.diag x) Ωx) (hφχ : IsChiEquivariant d χ φ)
     (hφ : ∀ p, φ (d.centProd hx p) = f' p.1 * f₁ p.2.1 * f₂ p.2.2)
@@ -189,7 +210,7 @@ theorem descentInner_descentTwist_centProd (hW : ¬ IsHypPlane d.QW) (hV : ¬ Is
   refine ((d.hxbEquiv hx hss).toHomeomorph.measurableEmbedding.integral_map _).trans ?_
   rw [kernelK, ← integral_prod_mul]
   refine integral_congr_ae (Filter.Eventually.of_forall fun p => ?_)
-  exact descentIntegrand_descentTwist_hxbEquiv hW hV hss hΩ hφχ hφ hsupp g' t₁ t₂ p
+  exact descentIntegrand_descentTwist_hxbEquiv hss hΩ hφχ hφ hsupp g' t₁ t₂ p
 
 end GGPData
 
