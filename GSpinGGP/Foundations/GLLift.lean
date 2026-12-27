@@ -18,8 +18,8 @@ contragredient on `Z''` and trivially on `W` (M. Asgari, *Local L-functions for 
 groups*, Canad. J. Math. 54 (2002), §2).
 
 The action on `V` determines the lift only up to a character of `GL(Z')`.  The normalization used
-here is that `x s = x` in the Clifford algebra `C(V)` for every `x` with `x Z' = 0`
-(`IsGLLift.mul_eq`).  It implies `s̄ s = det g`, where `s̄` is the reversal of `s`
+here is `s ∈ 1 + Z' C(V)` in the Clifford algebra `C(V)` (`IsGLLift.exists_eq`), so that `x s = x`
+for every `x` with `x Z' = 0` (`IsGLLift.mul_eq`).  It implies `s̄ s = det g`, where `s̄` is the reversal of `s`
 (`reverse_glLift_mul_self`), that is `N(glLift g) = det g`.  The equation `N(s) = det g` alone
 determines `s` only up to a sign, and leaves the twists of the lift by the quadratic characters
 of `det`.
@@ -233,18 +233,42 @@ theorem exists_ne_zero_mul_ι_eq_zero (hF : IsHypFrame Q W e f) :
       · rw [mul_assoc, ι_mul_ι_comm, hF.polar_ee, map_zero, zero_sub, mul_neg, ← mul_assoc,
           h i hi, zero_mul, neg_zero]
 
+/-- **The contragredient action on `Z''`**: if `P(s)` acts by the matrix `g` on `Z'` and preserves
+`Z''`, then `P(s) fⱼ = Σ (g⁻¹)ⱼᵢ fᵢ`. -/
+theorem specP_f_eq (hF : IsHypFrame Q W e f) {g : Matrix (Fin n) (Fin n) K} {s : GSpin Q}
+    (he : ∀ j, specP Q s (e j) = ∑ i, g i j • e i)
+    (hf : ∀ j, specP Q s (f j) ∈ Submodule.span K (Set.range f)) (hg : IsUnit g.det)
+    (j : Fin n) : specP Q s (f j) = ∑ i, g⁻¹ j i • f i := by
+  obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun K).1 (hf j)
+  suffices hcg : c ᵥ* g = Pi.single j 1 by
+    have : c = g⁻¹ j := by
+      calc c = c ᵥ* g ᵥ* g⁻¹ := by
+            rw [Matrix.vecMul_vecMul, Matrix.mul_nonsing_inv g hg, Matrix.vecMul_one]
+        _ = g⁻¹ j := by rw [hcg, Matrix.single_one_vecMul]; rfl
+    rw [← hc, this]
+  ext k
+  -- pair `P(s) fⱼ` with `P(s) eₖ`
+  have hpol : polar Q (specP Q s (f j)) (specP Q s (e k)) = polar Q (f j) (e k) := by
+    simp only [QuadraticMap.polar, ← map_add, specP_isometry]
+  rw [hF.polar_fe, he, ← hc, ← polarBilin_apply_apply, map_sum] at hpol
+  have hcoef : ∀ i, polar Q (∑ l, c l • f l) (e i) = c i := fun i => by
+    simpa using hF.polar_sum_e 0 c i
+  simp only [map_smul, polarBilin_apply_apply, hcoef, smul_eq_mul] at hpol
+  rw [Matrix.vecMul, dotProduct, Pi.single_apply, ← hpol]
+  exact Finset.sum_congr rfl fun i _ => mul_comm _ _
+
 end IsHypFrame
 
 /-- **Normalized lifts.**  `s ∈ GSpin(V)` is the normalized lift of the matrix `g` in the frame
 `e, f` with complement `W`: `P(s)` acts by `g` on the `eᵢ`, preserves the span of the `fᵢ` and
-fixes `W`, and `x s = x` for every `x ∈ C(V)` with `x eᵢ = 0` for all `i`. -/
+fixes `W`, and `s` lies in `1 + Σ eᵢ C(V)`. -/
 structure IsGLLift (Q : QuadraticForm K V) (W : Submodule K V) (e f : Fin n → V)
     (g : Matrix (Fin n) (Fin n) K) (s : GSpin Q) : Prop where
   apply_e : ∀ j, specP Q s (e j) = ∑ i, g i j • e i
   apply_f : ∀ j, specP Q s (f j) ∈ Submodule.span K (Set.range f)
   apply_of_mem : ∀ w ∈ W, specP Q s w = w
-  mul_eq : ∀ x : CliffordAlgebra Q, (∀ i, x * ι Q (e i) = 0) →
-    x * ((s : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) = x
+  exists_eq : ∃ c : Fin n → CliffordAlgebra Q,
+    ((s : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) = 1 + ∑ i, ι Q (e i) * c i
 
 namespace IsGLLift
 
@@ -254,7 +278,7 @@ protected theorem one : IsGLLift Q W e f 1 1 where
   apply_e j := by simp [Matrix.one_apply]
   apply_f j := by simpa using Submodule.subset_span (Set.mem_range_self j)
   apply_of_mem _ _ := by simp
-  mul_eq _ _ := mul_one _
+  exists_eq := ⟨0, by simp⟩
 
 protected theorem mul (h : IsGLLift Q W e f g s) (h' : IsGLLift Q W e f g' s') :
     IsGLLift Q W e f (g * g') (s * s') where
@@ -270,30 +294,21 @@ protected theorem mul (h : IsGLLift Q W e f g s) (h' : IsGLLift Q W e f g' s') :
       Submodule.span_le.2 (Set.range_subset_iff.2 h.apply_f)
     exact hle (h'.apply_f j)
   apply_of_mem w hw := by rw [specP_mul_apply, h'.apply_of_mem w hw, h.apply_of_mem w hw]
-  mul_eq x hx := by
-    change x * (_ * _) = x
-    rw [← mul_assoc, h.mul_eq x hx, h'.mul_eq x hx]
+  exists_eq := by
+    obtain ⟨c, hc⟩ := h.exists_eq
+    obtain ⟨c', hc'⟩ := h'.exists_eq
+    refine ⟨fun i => c i * ((s' : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) + c' i, ?_⟩
+    simp only [Subgroup.coe_mul, Units.val_mul, mul_add, Finset.sum_add_distrib, ← mul_assoc,
+      ← Finset.sum_mul]
+    rw [hc, add_mul, one_mul, add_left_comm, ← hc', add_comm]
 
-/-- The contragredient action on `Z''`: `P(s) fⱼ = Σ (g⁻¹)ⱼᵢ fᵢ`. -/
-theorem apply_f_eq (hF : IsHypFrame Q W e f) (h : IsGLLift Q W e f g s) (hg : IsUnit g.det)
-    (j : Fin n) : specP Q s (f j) = ∑ i, g⁻¹ j i • f i := by
-  obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun K).1 (h.apply_f j)
-  suffices hcg : c ᵥ* g = Pi.single j 1 by
-    have : c = g⁻¹ j := by
-      calc c = c ᵥ* g ᵥ* g⁻¹ := by
-            rw [Matrix.vecMul_vecMul, Matrix.mul_nonsing_inv g hg, Matrix.vecMul_one]
-        _ = g⁻¹ j := by rw [hcg, Matrix.single_one_vecMul]; rfl
-    rw [← hc, this]
-  ext k
-  -- pair `P(s) fⱼ` with `P(s) eₖ`
-  have hpol : polar Q (specP Q s (f j)) (specP Q s (e k)) = polar Q (f j) (e k) := by
-    simp only [QuadraticMap.polar, ← map_add, specP_isometry]
-  rw [hF.polar_fe, h.apply_e, ← hc, ← polarBilin_apply_apply, map_sum] at hpol
-  have hcoef : ∀ i, polar Q (∑ l, c l • f l) (e i) = c i := fun i => by
-    simpa using hF.polar_sum_e 0 c i
-  simp only [map_smul, polarBilin_apply_apply, hcoef, smul_eq_mul] at hpol
-  rw [Matrix.vecMul, dotProduct, Pi.single_apply, ← hpol]
-  exact Finset.sum_congr rfl fun i _ => mul_comm _ _
+/-- A normalized lift acts trivially by right multiplication on the `x` with `x Z' = 0`. -/
+theorem mul_eq (h : IsGLLift Q W e f g s) {x : CliffordAlgebra Q}
+    (hx : ∀ i, x * ι Q (e i) = 0) :
+    x * ((s : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) = x := by
+  obtain ⟨c, hc⟩ := h.exists_eq
+  rw [hc, mul_add, mul_one, Finset.mul_sum, Finset.sum_eq_zero, add_zero]
+  exact fun i _ => by rw [← mul_assoc, hx, zero_mul]
 
 /-- A normalized lift times a scalar `c` is unipotent in `C(V)` only for `c = 1`: on the nonzero
 space of `x` with `x Z' = 0` right multiplication by `s c` is the scalar `c`. -/
@@ -305,7 +320,7 @@ theorem eq_one_of_isNilpotent (hF : IsHypFrame Q W e f) (h : IsGLLift Q W e f g 
   have hstep : x * ((((s * scalarGSpin Q c : GSpin Q) : (CliffordAlgebra Q)ˣ) :
       CliffordAlgebra Q) - 1) = ((c : K) - 1) • x := by
     change x * (_ * algebraMap K _ (c : K) - 1) = _
-    rw [mul_sub, ← mul_assoc, h.mul_eq x hx, mul_one, ← Algebra.commutes, ← Algebra.smul_def,
+    rw [mul_sub, ← mul_assoc, h.mul_eq hx, mul_one, ← Algebra.commutes, ← Algebra.smul_def,
       sub_smul, one_smul]
   have hpow : ∀ m : ℕ, x * ((((s * scalarGSpin Q c : GSpin Q) : (CliffordAlgebra Q)ˣ) :
       CliffordAlgebra Q) - 1) ^ m = ((c : K) - 1) ^ m • x := by
@@ -326,12 +341,13 @@ protected theorem unique [FiniteDimensional K V] (hQ : IsNondeg Q) (hF : IsHypFr
       fun i => ?_)
     · exact (h.apply_of_mem w hw).trans (h'.apply_of_mem w hw).symm
     · exact (h.apply_e i).trans (h'.apply_e i).symm
-    · exact (h.apply_f_eq hF hg i).trans (h'.apply_f_eq hF hg i).symm
+    · exact (hF.specP_f_eq h.apply_e h.apply_f hg i).trans
+        (hF.specP_f_eq h'.apply_e h'.apply_f hg i).symm
   obtain ⟨c, rfl⟩ := exists_eq_mul_scalarGSpin_of_specP_eq hQ hP
   obtain ⟨x, hx0, hx⟩ := hF.exists_ne_zero_mul_ι_eq_zero
-  have h1 := h.mul_eq x hx
+  have h1 := h.mul_eq hx
   change x * (_ * algebraMap K _ (c : K)) = x at h1
-  rw [← mul_assoc, h'.mul_eq x hx, ← Algebra.commutes, ← Algebra.smul_def] at h1
+  rw [← mul_assoc, h'.mul_eq hx, ← Algebra.commutes, ← Algebra.smul_def] at h1
   have h2 : ((c : K) - 1) • x = 0 := by rw [sub_smul, one_smul, h1, sub_self]
   have h3 : c = 1 := Units.ext (sub_eq_zero.1 ((smul_eq_zero.1 h2).resolve_right hx0))
   rw [h3, map_one, mul_one]
@@ -364,11 +380,9 @@ theorem isGLLift_dyadGSpin (hF : IsHypFrame Q W e f) (a b : Fin n → K)
       exact Finset.sum_eq_zero fun i _ => by
         rw [map_smul, polarBilin_apply_apply, ((hF.mem_iff w).1 hw i).1, smul_zero]
     rw [specP_dyadGSpin, h1, h2, mul_zero, zero_smul, zero_smul, add_zero, sub_zero]
-  mul_eq x hx := by
-    have h1 : x * ι Q (∑ i, a i • e i) = 0 := by
-      rw [map_sum, Finset.mul_sum]
-      exact Finset.sum_eq_zero fun i _ => by rw [map_smul, mul_smul_comm, hx, smul_zero]
-    rw [coe_dyadGSpin, mul_add, mul_one, ← mul_assoc, h1, zero_mul, add_zero]
+  exists_eq := ⟨fun i => a i • ι Q (∑ j, b j • f j), by
+    rw [coe_dyadGSpin, map_sum (ι Q) (fun i => a i • e i), Finset.sum_mul]
+    simp only [map_smul, smul_mul_assoc, mul_smul_comm]⟩
 
 omit [Invertible (2 : K)] in
 /-- `polar(Σ aᵢ eᵢ, Σ bⱼ fⱼ) = Σ aᵢ bᵢ`. -/
@@ -508,7 +522,8 @@ theorem specP_glLift_e (g : GL (Fin n) K) (j : Fin n) :
 theorem specP_glLift_f (g : GL (Fin n) K) (j : Fin n) :
     specP Q (glLift hQ hF g) (f j) =
       ∑ i, ((g⁻¹ : GL (Fin n) K) : Matrix (Fin n) (Fin n) K) j i • f i := by
-  rw [(isGLLift_glLift hQ hF g).apply_f_eq hF (isUnits_det_units g), Matrix.coe_units_inv]
+  have h := isGLLift_glLift hQ hF g
+  rw [hF.specP_f_eq h.apply_e h.apply_f (isUnits_det_units g), Matrix.coe_units_inv]
 
 /-- `P(glLift g)` fixes the orthogonal complement `W`. -/
 theorem specP_glLift_of_mem (g : GL (Fin n) K) {w : V} (hw : w ∈ W) :

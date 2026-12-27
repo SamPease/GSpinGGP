@@ -608,6 +608,7 @@ import GSpinGGP.TraceFormula.SOLieStages
 import GSpinGGP.Foundations.IsotropicChain
 import GSpinGGP.GGP.FlagBlock
 import GSpinGGP.GGP.LeviGLPart
+import GSpinGGP.GGP.GLLift
 import GSpinGGP.TraceFormula.GxParabolic
 import GSpinGGP.TraceFormula.GxScuspProdFn
 import GSpinGGP.TraceFormula.GxSaturation
