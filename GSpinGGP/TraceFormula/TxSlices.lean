@@ -23,6 +23,7 @@ p. 234; used on pp. 242 and 250; Waldspurger 2010, Compositio Math. 146, §4.3, 
 * **Factor central characters**: `GGPData.scalarPairHom`, `CentralCharOn.chiW`,
   `CentralCharOn.chiV`, `CentralCharOn.chiW_mul_chiV`, `CentralCharOn.restrictFix_scalarPair`.
 * **Domain helpers**: `isInvariantClopen_AG_mul_left`,
+  `exists_nhds_isDiagProductDomain_hcent_ambient`,
   `exists_nhds_isDiagProductDomain_hcent_fixedSub`, `eventually_sqrt_descentJac_centProd_eq`.
 * **`g'`-slices**: `exists_hasGermExpansion_centProd_fst`, `sliceFst_mem_QC`,
   `sliceFst_mul_sqrt_descentJac_mem_QC` — fixing regular `t₁, t₂ ∈ T_x(F)` with `W'_{tᵢ} = W'_x`,
@@ -131,9 +132,15 @@ theorem isInvariantClopen_AG_mul_left {M : Set ↥d.G} {M' : Set ↥(d').G}
     fun g hg => let ⟨s, k, hk, heq⟩ := hKconj g hg; ⟨s, k, hk, heq⟩
 
 /-- On any product good domain inside suitable neighbourhoods `M ∋ diag x`, `M'' ∋ x`, every
-`t ∈ Ω''` satisfies `W'_t = W'_x`, and every `g' ∈ A_{G'_x} · Ω'` (off hyperbolic planes) and
-`t₁, t₂ ∈ Ω''` satisfy `G_{centProd (g', t₁, t₂)} ⊆ G_x` and `η_x^G(centProd (g', t₁, t₂)) ≠ 0`. -/
-theorem exists_nhds_isDiagProductDomain_hcent_fixedSub
+`t ∈ Ω''` satisfies `W'_t = W'_x`, and for `g' ∈ A_{G'_x} · Ω'` (off hyperbolic planes) and
+`t₁, t₂ ∈ Ω''`, every element of the algebra `C(W) × C(V)` commuting with
+`y = centProd (g', t₁, t₂)` commutes with `diag x`, and `η_x^G(y) ≠ 0`.
+
+Non-archimedean through `IsDiagProductDomain`.  Real counterpart: the same inclusion of
+centralizers for `y` in a small `G`-good neighbourhood of `diag x` (Beuzart-Plessis,
+Astérisque 418, §3.2, p. 63); the ingredient `exists_isOpen_centralizer_le` holds over any
+local field. -/
+theorem exists_nhds_isDiagProductDomain_hcent_ambient
     (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
     (hW' : ¬ IsHypPlane (d').QW) (hV' : ¬ IsHypPlane (d').QV) :
     ∃ M ∈ 𝓝 (d.diag x), ∃ M'' ∈ 𝓝 (⟨x, d.self_mem_torusOf x⟩ : ↥(d.torusOf x)),
@@ -141,9 +148,9 @@ theorem exists_nhds_isDiagProductDomain_hcent_fixedSub
         d.IsDiagProductDomain hx M M' M'' Ω' Ω'' →
         (∀ t ∈ Ω'', fixedSub (t : ↥(GSpin d.QW)) = fixedSub x) ∧
         ∀ g' ∈ ((d').AG : Set ↥(d').G) * Ω', ∀ t₁ ∈ Ω'', ∀ t₂ ∈ Ω'',
-          (∀ g : ↥d.G,
-            g * d.centProd hx (g', (t₁, t₂)) = d.centProd hx (g', (t₁, t₂)) * g →
-            g * d.diag x = d.diag x * g) ∧
+          (∀ Z : d.ambient,
+            Commute Z (((d.centProd hx (g', (t₁, t₂)) : ↥d.G) : d.ambientˣ) : d.ambient) →
+            Commute Z (((d.diag x : ↥d.G) : d.ambientˣ) : d.ambient)) ∧
           descentJac d.lie ((d.diag x : ↥d.G) : d.ambientˣ)
             ((d.centProd hx (g', (t₁, t₂)) : ↥d.G) : d.ambientˣ) ≠ 0 := by
   have hdx := isSS_diag_of_isSS d hxss
@@ -173,40 +180,51 @@ theorem exists_nhds_isDiagProductDomain_hcent_fixedSub
     have hzc : ∀ w : d.ambient,
         ((d.scalarPair c₁ c₂ : ↥d.G) : d.ambientˣ) * w =
           w * ((d.scalarPair c₁ c₂ : ↥d.G) : d.ambientˣ) := fun w => d.scalarPair_commute c₁ c₂ w
-    have hzG : ∀ g : ↥d.G, d.scalarPair c₁ c₂ * g = g * d.scalarPair c₁ c₂ := fun g =>
-      Subtype.ext (Units.ext (by simp only [Subgroup.coe_mul, Units.val_mul]; exact hzc _))
-    refine ⟨fun g hg => ?_, ?_⟩
-    · rw [hy_eq] at hg
-      have hgy₀ : g * y₀ = y₀ * g := by
-        refine mul_left_cancel (a := d.scalarPair c₁ c₂) ?_
-        calc d.scalarPair c₁ c₂ * (g * y₀)
-            = g * (d.scalarPair c₁ c₂ * y₀) := by rw [← mul_assoc, hzG g, mul_assoc]
-          _ = d.scalarPair c₁ c₂ * y₀ * g := hg
-          _ = d.scalarPair c₁ c₂ * (y₀ * g) := by rw [mul_assoc]
+    refine ⟨fun Z hZ => ?_, ?_⟩
+    · -- Step 3: conjugate `y₀` into `S` by some `k ∈ G_x`
+      have hZy₀ : Commute Z ((y₀ : d.ambientˣ) : d.ambient) := by
+        have h : Commute Z ((((d.scalarPair c₁ c₂)⁻¹ : ↥d.G) : d.ambientˣ) : d.ambient) :=
+          (show Commute Z ((d.scalarPair c₁ c₂ : d.ambientˣ) : d.ambient) from
+            (hzc Z).symm).units_inv_right
+        have := h.mul_right hZ
+        rwa [← Units.val_mul, ← Subgroup.coe_mul, hy_eq, inv_mul_cancel_left] at this
       obtain ⟨k, hkx, hkyM⟩ := hP.small y₀ hy₀
-      have hky_x : Commute (((k * y₀ * k⁻¹ : ↥d.G) : d.ambientˣ) : d.ambient)
-          (((d.diag x : ↥d.G) : d.ambientˣ) : d.ambient) := by
-        have hy₀x : y₀ * d.diag x = d.diag x * y₀ := hP.isGoodDomain.commute y₀ hy₀
-        have hc : (k * y₀ * k⁻¹) * d.diag x = d.diag x * (k * y₀ * k⁻¹) := by
-          have hkxi : k⁻¹ * d.diag x = d.diag x * k⁻¹ :=
-            (Commute.inv_left (show Commute k (d.diag x) from hkx)).eq
-          calc k * y₀ * k⁻¹ * d.diag x = k * y₀ * (d.diag x * k⁻¹) := by rw [mul_assoc, hkxi]
-            _ = k * (d.diag x * y₀) * k⁻¹ := by
-              rw [← mul_assoc, ← mul_assoc, mul_assoc k, hy₀x, ← mul_assoc]
-            _ = d.diag x * (k * y₀ * k⁻¹) := by rw [← mul_assoc k, hkx]; group
-        exact congrArg (fun u : ↥d.G => ((u : d.ambientˣ) : d.ambient)) hc
-      have hkg : (k * g * k⁻¹) * (k * y₀ * k⁻¹) = (k * y₀ * k⁻¹) * (k * g * k⁻¹) := by
-        calc (k * g * k⁻¹) * (k * y₀ * k⁻¹) = k * (g * y₀) * k⁻¹ := by group
-          _ = k * (y₀ * g) * k⁻¹ := by rw [hgy₀]
-          _ = _ := by group
-      have hkgx : Commute (k * g * k⁻¹) (d.diag x) :=
-        Subtype.ext (Units.ext (hS _ hkyM hky_x _
-          (congrArg (fun u : ↥d.G => ((u : d.ambientˣ) : d.ambient)) hkg)).eq)
-      have hkx' : Commute k (d.diag x) := hkx
-      rw [show g = k⁻¹ * (k * g * k⁻¹) * k by group]
-      exact ((hkx'.inv_left.mul_left hkgx).mul_left hkx').eq
+      have hky : Commute (k * y₀ * k⁻¹) (d.diag x) :=
+        ((show Commute k (d.diag x) from hkx).mul_left (hP.isGoodDomain.commute y₀ hy₀)).mul_left
+          (show Commute k (d.diag x) from hkx).inv_left
+      let c := conjAd F (k : d.ambientˣ)
+      have hZk : Commute (c Z) (c ((y₀ : d.ambientˣ) : d.ambient)) := hZy₀.map c
+      have hkdx : c (((d.diag x : ↥d.G) : d.ambientˣ) : d.ambient) =
+          (((d.diag x : ↥d.G) : d.ambientˣ) : d.ambient) :=
+        (Units.mul_inv_eq_iff_eq_mul _).2
+          (congrArg (fun u : ↥d.G => ((u : d.ambientˣ) : d.ambient)) hkx)
+      have h := hS _ hkyM (congrArg (fun u : ↥d.G => ((u : d.ambientˣ) : d.ambient)) hky.eq) _ hZk
+      rw [← hkdx] at h
+      simpa using h.map c.symm
     · rw [hy_eq, Subgroup.coe_mul, descentJac_central_mul d.lie hzc]
       exact hP.isGoodDomain.descentJac_ne_zero y₀ hy₀
+
+/-- `exists_nhds_isDiagProductDomain_hcent_ambient` for elements of `G(F)`:
+`G_{centProd (g', t₁, t₂)} ⊆ G_x`. -/
+theorem exists_nhds_isDiagProductDomain_hcent_fixedSub
+    (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+    (hW' : ¬ IsHypPlane (d').QW) (hV' : ¬ IsHypPlane (d').QV) :
+    ∃ M ∈ 𝓝 (d.diag x), ∃ M'' ∈ 𝓝 (⟨x, d.self_mem_torusOf x⟩ : ↥(d.torusOf x)),
+      ∀ (M' : Set ↥(d').G) (Ω' : Set ↥(d').G) (Ω'' : Set ↥(d.torusOf x)),
+        d.IsDiagProductDomain hx M M' M'' Ω' Ω'' →
+        (∀ t ∈ Ω'', fixedSub (t : ↥(GSpin d.QW)) = fixedSub x) ∧
+        ∀ g' ∈ ((d').AG : Set ↥(d').G) * Ω', ∀ t₁ ∈ Ω'', ∀ t₂ ∈ Ω'',
+          (∀ g : ↥d.G,
+            g * d.centProd hx (g', (t₁, t₂)) = d.centProd hx (g', (t₁, t₂)) * g →
+            g * d.diag x = d.diag x * g) ∧
+          descentJac d.lie ((d.diag x : ↥d.G) : d.ambientˣ)
+            ((d.centProd hx (g', (t₁, t₂)) : ↥d.G) : d.ambientˣ) ≠ 0 := by
+  obtain ⟨M, hM, M'', hM'', h⟩ :=
+    d.exists_nhds_isDiagProductDomain_hcent_ambient hx hxss hW' hV'
+  refine ⟨M, hM, M'', hM'', fun M' Ω' Ω'' hP => ⟨(h M' Ω' Ω'' hP).1, fun g' hg' t₁ ht₁ t₂ ht₂ =>
+    ⟨fun g hg => ?_, ((h M' Ω' Ω'' hP).2 g' hg' t₁ ht₁ t₂ ht₂).2⟩⟩⟩
+  exact Subtype.ext (Units.ext (((h M' Ω' Ω'' hP).2 g' hg' t₁ ht₁ t₂ ht₂).1 _
+    (congrArg (fun u : ↥d.G => ((u : d.ambientˣ) : d.ambient)) hg)).eq)
 
 /-- At any `p = (g', t₁, t₂)` where `η_x^G(centProd p) ≠ 0`, `q ↦ √(η_x^G(centProd q))` is locally
 constant at `p`. -/

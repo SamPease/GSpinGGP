@@ -161,13 +161,6 @@ end Factor
 
 /-! ## 2. `G = GSpin(W) × GSpin(V)`: `exp : 𝔲 ≃ₜ U(F)` -/
 
-/-- On nilpotent elements of a finite-dimensional algebra, `expA` is the finite exponential. -/
-theorem expA_eq_exp_of_isNilpotent {A : Type*} [Ring A] [Algebra F A] [Module.Finite F A]
-    [TopologicalSpace A] [IsModuleTopology F A] [Algebra ℚ A] {X : A} (hX : IsNilpotent X) :
-    expA F X = exp X := by
-  let _ := isTopologicalRing_of_moduleTopology F A
-  exact normedSpace_exp_eq_exp hX
-
 namespace GGPData
 
 variable (d : GGPData F)

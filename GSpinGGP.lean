@@ -145,6 +145,7 @@ import GSpinGGP.Foundations.NilOrbitConj
 import GSpinGGP.Foundations.SemisimpleAdaptedBasis
 import GSpinGGP.Foundations.SemisimpleRank
 import GSpinGGP.Foundations.SemisimpleSup
+import GSpinGGP.Foundations.SetAtoms
 import GSpinGGP.Foundations.CentralizerQuotientCompact
 import GSpinGGP.Foundations.JointCentralizer
 import GSpinGGP.GGP.JointRank
@@ -572,6 +573,7 @@ import GSpinGGP.Sanity.LocalAnalysisAudit
 import GSpinGGP.Sanity.LocalSchwartzAudit
 import GSpinGGP.Sanity.StatementInvariance
 import GSpinGGP.Sanity.TxHarmonicAudit
+import GSpinGGP.Sanity.TxLocalChartAudit
 import GSpinGGP.Sanity.GxThetaBP
 import GSpinGGP.Sanity.GxScuspProdFn
 import GSpinGGP.TraceFormula.AGExpChart
@@ -642,3 +644,4 @@ import GSpinGGP.TraceFormula.TxExpChart
 import GSpinGGP.TraceFormula.TxProductIdealSum
 import GSpinGGP.TraceFormula.TxProductCentralizer
 import GSpinGGP.TraceFormula.TxSlices
+import GSpinGGP.TraceFormula.TxLocalChart
