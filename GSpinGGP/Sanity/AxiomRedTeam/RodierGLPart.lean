@@ -506,10 +506,7 @@ section LeviMapChecks
 theorem hnd_glPart {d d' : GGPData F} {L : d.FlagLeviDatum}
     {Φ : d'.ambient →ₐ[F] d.ambient} (hΦ : L.IsLeviMap Φ) :
     (restrictForm L.glLie d.bilin).Nondegenerate :=
-  GGPData.FlagLeviDatum.IsLeviMap.restrictForm_glLie_nondegenerate
-    ((hΦ.isIdealSum_levi 1).restrictForm_nondegenerate_left
-      (hΦ.forall_bilin_glLieZero_lieMap 1)
-      (L.restrictForm_lieCentralizer_nondegenerate (hΦ.grpHom 1) (isSS_algHom Φ (isSS_one F))))
+  hΦ.nondegenerate_restrictForm_glLie
 
 /-- **(V) Uniqueness of regular germs on `C` (without `rodier_germ_one_glPart`)**: if `θ(c · ι g)
 = θC c * θ' g` on regular elements and `θ'` has an expansion at a regular `g₀` with `θ' g₀ ≠ 0`,

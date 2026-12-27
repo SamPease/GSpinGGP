@@ -3,6 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Literature.InducedCharacter
+import GSpinGGP.TraceFormula.ParIndCharacter
 import GSpinGGP.TraceFormula.QCContinuous
 import GSpinGGP.TraceFormula.LeviProductGerm
 import GSpinGGP.TraceFormula.ThetaF
@@ -348,36 +349,8 @@ theorem eqOn_charG_parInd_check (d : GGPData F) (ψ : NontrivialAddChar F)
     (hLW : L.FW = D.FW) (hLV : L.FV = D.FV) (hσ : IsTempered D.σ) :
     let θσ := characterOn (D.σ.comapCME (hLW ▸ hLV ▸ L.equivLeviQuot)) (regularSet L.Mamb L.lie)
     IsQuasiCharacter d.G d.lie d.bilin ψ (d.indFun L θσ) ∧
-      Set.EqOn (charG d (d.parInd D)) (d.indFun L θσ) (regularSet d.G d.lie) := by
-  classical
-  intro θσ
-  set σM := D.σ.comapCME (hLW ▸ hLV ▸ L.equivLeviQuot)
-  have hσM : σM.IsIrreducible := (UnitaryRep.isIrreducible_comapCME _ D.σ).2 hσ.1
-  obtain ⟨hirr, hadm⟩ := L.smoothRep_isIrreducible_isAdmissible_Mamb hσM
-  have hθσ_qc : IsQuasiCharacter L.Mamb L.lie d.bilin ψ θσ := by
-    change IsQuasiCharacter L.Mamb L.lie d.bilin ψ (characterOn σM (regularSet L.Mamb L.lie))
-    rw [← characterOn_smoothRep]
-    exact hc_character_isQuasiCharacter_admissible_levi d L ψ (smoothRep σM) hirr hadm
-      L.restrictForm_lieCentralizer_nondegenerate
-  have hind_qc : IsQuasiCharacter d.G d.lie d.bilin ψ (d.indFun L θσ) := by
-    refine ⟨fun g y _ => d.indFun_conj L θσ g y, fun x hx => ?_⟩
-    let r : ConjClasses ↥L.Mamb → ↥L.Mamb := Quotient.out
-    have hr : ∀ c ∈ relConjClasses L.Mamb d.G (x : d.ambientˣ), ConjClasses.mk (r c) = c :=
-      fun c _ => Quotient.out_eq c
-    let g : ConjClasses ↥L.Mamb → d.ambientˣ := fun c =>
-      if hc : c ∈ relConjClasses L.Mamb d.G (x : d.ambientˣ) then
-        ((mem_relConjClasses_mk L.Mamb_le (r c)).1 ((hr c hc).symm ▸ hc)).choose
-      else 1
-    have hg : ∀ c ∈ relConjClasses L.Mamb d.G (x : d.ambientˣ),
-        g c ∈ d.G ∧ g c * (x : d.ambientˣ) * (g c)⁻¹ = (r c : d.ambientˣ) := fun c hc => by
-      simp only [g, dite_eq_left hc]
-      exact ((mem_relConjClasses_mk L.Mamb_le (r c)).1 ((hr c hc).symm ▸ hc)).choose_spec
-    obtain ⟨cx, hcx, -⟩ := waldspurger2010_lemme_2_3 d ψ L θσ hθσ_qc x hx r g hr hg
-    exact ⟨cx, hcx⟩
-  have hcont : ContinuousOn (d.indFun L θσ) (regularSet d.G d.lie) :=
-    d.continuousOn_regularSet_of_isQuasiCharacter ψ hind_qc
-  exact ⟨hind_qc, d.eqOn_charG_of_isCharacterOf_continuousOn (d.parInd D)
-    (bp_eq_3_4_3_parInd d D L hLW hLV hσ) hcont⟩
+      Set.EqOn (charG d (d.parInd D)) (d.indFun L θσ) (regularSet d.G d.lie) :=
+  d.eqOn_charG_parInd ψ D L hLW hLV hσ
 
 end Axiom1Consequences
 

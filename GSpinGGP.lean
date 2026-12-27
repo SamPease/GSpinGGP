@@ -85,6 +85,7 @@ import GSpinGGP.Foundations.SoCentralizerRank
 import GSpinGGP.Foundations.LieRegularNilpotent
 import GSpinGGP.Foundations.RegularNilpotent
 import GSpinGGP.Foundations.QuadraticForms
+import GSpinGGP.Foundations.HyperbolicSplit
 import GSpinGGP.Foundations.HypPairEigen
 import GSpinGGP.Foundations.SemisimpleTaylor
 import GSpinGGP.Foundations.QuasiSplitClass
@@ -614,6 +615,7 @@ import GSpinGGP.TraceFormula.XiLevi
 import GSpinGGP.Foundations.GermRegularCongr
 import GSpinGGP.Foundations.EquivWittCancel
 import GSpinGGP.TraceFormula.InducedCharacter
+import GSpinGGP.TraceFormula.ParIndCharacter
 import GSpinGGP.TraceFormula.GxThetaReadProduct
 import GSpinGGP.TraceFormula.GGPIsomAut
 import GSpinGGP.TraceFormula.DxTransport

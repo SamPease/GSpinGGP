@@ -824,6 +824,15 @@ theorem germ_levi_prod (hΦ : L.IsLeviMap Φ) (ψ : NontrivialAddChar F) (t : �
   · rw [germ, ite_eq_right fun h => h₁ (hiff.mp h).1, germ.eq_def L.glPart, ite_eq_right h₁,
       zero_mul]
 
+/-- **The trace form is nondegenerate on `𝔠`** whenever there is a Levi map `Φ`
+(`isIdealSum_levi`, `restrictForm_nondegenerate_left`, `restrictForm_glLie_nondegenerate`). -/
+theorem nondegenerate_restrictForm_glLie (hΦ : L.IsLeviMap Φ) :
+    (restrictForm L.glLie d.bilin).Nondegenerate :=
+  restrictForm_glLie_nondegenerate
+    ((hΦ.isIdealSum_levi 1).restrictForm_nondegenerate_left
+      (hΦ.forall_bilin_glLieZero_lieMap 1)
+      (L.restrictForm_lieCentralizer_nondegenerate (hΦ.grpHom 1) (isSS_algHom Φ (isSS_one F))))
+
 end IsLeviMap
 
 end GGPData.FlagLeviDatum
