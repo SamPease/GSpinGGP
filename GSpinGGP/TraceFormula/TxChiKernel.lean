@@ -11,9 +11,9 @@ import GSpinGGP.TraceFormula.TxSlices
 # The kernel of `J^A` on `T_x` with central character
 
 Let `χ` be a central character of `G(F)`, with factors `χ_W`, `χ_V = χ_W⁻¹` on `F^×`, and let
-`f₁`, `f₂` be strongly cuspidal functions on `T_x(F)`, equivariant for `χ_W`, `χ_V` and supported in
-`F^× Ω''` (`IsDiagProductDomain`, `IsDiagScalarDomain`).  This file gives the convergence and the
-geometric expansion of
+`f₁`, `f₂` be strongly cuspidal functions on `T_x(F)`, equivariant for `χ_W`, `χ_V`, with `f₂`
+supported in `F^× Ω''` (`IsDiagProductDomain`, `IsDiagScalarDomain`).  This file gives the
+convergence and the geometric expansion of
 
 `∫_{T_x(F)/F^×} ∫_{T_x(F)/F^×} f₁(q⁻¹ t q) f₂(t) dt dq`,
 
@@ -23,7 +23,8 @@ sides for `1_{Ω''} fᵢ` are `vol(C)` times the sides for `fᵢ`.
 
 * `txKernelChi`: the inner integral.
 * `txEllInt`, `TxEllIntegrable`: `Σ_S |W(T_x, S)|⁻¹ ∫_{S(F)/F^×} D^{T_x}(s) a(s) b(s) ds`, `S` over
-  the elliptic maximal tori of `T_x` up to conjugacy, and its convergence.
+  the elliptic maximal tori of `T_x` up to conjugacy, and its absolute convergence (of each integral
+  and of the sum over `S`).
 * `txKernelChi_spec`: the kernel is integrable, `txEllInt` converges for `a = θ_{f₁}`, `b = θ_{f₂}`,
   and the two are equal.
 -/
@@ -46,7 +47,9 @@ variable {F : Type} [NontriviallyNormedField F] [LocalField F]
 /-- **`Σ_S |W(T_x, S)|⁻¹ ∫_{S(F)/F^×} D^{T_x}(s) a(s) b(s) ds`**, `S` over the `T_x(F)`-conjugacy
 classes of elliptic maximal tori of `T_x`, for the measures of mass `1` on `S(F)/F^×`: the geometric
 side of Beuzart-Plessis, Astérisque 418, Theorem 5.5.1 (iv), p. 116, for `T_x` modulo `F^×`.  For
-`a b` invariant under `F^×` the integrand does not depend on the representative.
+`a b` invariant under `F^×` the integrand does not depend on the representative of a class in
+`S(F)/F^×`; for `a b` invariant under conjugation by `T_x(F)` the integral does not depend on the
+representative `S` of a conjugacy class of tori.
 
 Non-archimedean only through the binder of `txWeylCardOf`; the real counterpart is the same
 expression. -/
@@ -60,16 +63,25 @@ def txEllInt {F : Type} [NontriviallyNormedField F] [LocalField F] [IsUltrametri
         ((d.txAmbEquiv x t : ↥(d.txAmb x)) : (CliffordAlgebra d.QW)ˣ) : ℂ) * a t * b t)
         ((Quotient.out q : ↥(Quot.out c).val) : ↥(GSpin d.QW)) ∂(probHaar _)
 
-/-- Every integral in `txEllInt x a b` converges absolutely.
+/-- **Absolute convergence of `txEllInt x a b`**: every integral over `S(F)/F^×` converges
+absolutely, and so does the sum over `S`:
+`Σ_S |W(T_x, S)|⁻¹ |∫_{S(F)/F^×} D^{T_x}(s) a(s) b(s) ds|` converges.
 
-Unified: stated over every local field. -/
-def TxEllIntegrable (d : GGPData F) (x : ↥(GSpin d.QW)) (a b : ↥(d.torusOf x) → ℂ) : Prop :=
+Non-archimedean only through the binder of `txWeylCardOf`, as `txEllInt`; the real counterpart is
+the same statement. -/
+def TxEllIntegrable {F : Type} [NontriviallyNormedField F] [LocalField F] [IsUltrametricDist F]
+    (d : GGPData F) (x : ↥(GSpin d.QW)) (a b : ↥(d.torusOf x) → ℂ) : Prop :=
   letI : ∀ S : Subgroup ↥(GSpin d.QW), MeasurableSpace (d.TorusQuot S) := fun _ => borel _
   haveI : ∀ S : Subgroup ↥(GSpin d.QW), BorelSpace (d.TorusQuot S) := fun _ => ⟨rfl⟩
-  ∀ c : d.TxEllTorusClass x, Integrable (fun q : d.TorusQuot (Quot.out c).val =>
+  (∀ c : d.TxEllTorusClass x, Integrable (fun q : d.TorusQuot (Quot.out c).val =>
       d.txExt x (fun t => (weylDisc (d.lieTx x)
         ((d.txAmbEquiv x t : ↥(d.txAmb x)) : (CliffordAlgebra d.QW)ˣ) : ℂ) * a t * b t)
-        ((Quotient.out q : ↥(Quot.out c).val) : ↥(GSpin d.QW))) (probHaar _)
+        ((Quotient.out q : ↥(Quot.out c).val) : ↥(GSpin d.QW))) (probHaar _)) ∧
+    Summable fun c : d.TxEllTorusClass x => ((d.txWeylCardOf x (Quot.out c).val : ℝ))⁻¹ *
+      ‖∫ q : d.TorusQuot (Quot.out c).val,
+        d.txExt x (fun t => (weylDisc (d.lieTx x)
+          ((d.txAmbEquiv x t : ↥(d.txAmb x)) : (CliffordAlgebra d.QW)ˣ) : ℂ) * a t * b t)
+          ((Quotient.out q : ↥(Quot.out c).val) : ↥(GSpin d.QW)) ∂(probHaar _)‖
 
 /-- **`∫_{T_x(F)/F^×} f₁(q⁻¹ t q) f₂(t) dt`**, the kernel of `J^A` on `T_x` (Beuzart-Plessis,
 Astérisque 418, §5.5, p. 115) for `f₁`, `f₂` with inverse central characters on `F^×`; the integrand
@@ -101,7 +113,7 @@ theorem mul_txScalar_invariant (ha : d.IsTxChiEquivariant x χ.chiW a)
   rw [ha c s, hb c t, mul_mul_mul_comm, h, one_mul]
 
 /-- `D^{T_x} a b` is invariant under `F^×` for `a`, `b` equivariant for `χ_W`, `χ_V`. -/
-theorem weylDisc_mul_mul_txScalar_invariant (ha : d.IsTxChiEquivariant x χ.chiW a)
+private theorem weylDisc_mul_mul_txScalar_invariant (ha : d.IsTxChiEquivariant x χ.chiW a)
     (hb : d.IsTxChiEquivariant x χ.chiV b) (c : Fˣ) (t : ↥(d.torusOf x)) :
     (weylDisc (d.lieTx x) ((d.txAmbEquiv x (d.txScalar x c * t) : ↥(d.txAmb x)) :
         (CliffordAlgebra d.QW)ˣ) : ℂ) * a (d.txScalar x c * t) * b (d.txScalar x c * t) =
@@ -158,8 +170,7 @@ private theorem integral_kernel_indicator (hp : d.IsDiagProductDomain hx N N' N'
   refine integral_indicator_eq hp hc
     ((hf₁.comp (by fun_prop : Continuous fun t => y⁻¹ * t * y)).mul hf₂) (fun c t => ?_) ?_
     fun t ht => hs₂ t (right_ne_zero_of_mul ht)
-  · rw [show y⁻¹ * (d.txScalar x c * t) * y = d.txScalar x c * (y⁻¹ * t * y) by
-      rw [← mul_assoc, ← (d.txScalar_commute c y⁻¹).eq, mul_assoc, mul_assoc, mul_assoc]]
+  · rw [conj_mul_of_commute fun s => (d.txScalar_commute c s).eq]
     exact mul_txScalar_invariant h₁ h₂ c _ _
   · obtain ⟨K, hK, hfK⟩ := hfc
     exact ⟨K, hK, fun t ht => hfK (right_ne_zero_of_mul ht)⟩
@@ -184,54 +195,42 @@ private theorem aestronglyMeasurable_txExt_txEllIntegrand {S : Subgroup ↥(GSpi
     AEStronglyMeasurable (fun q : d.TorusQuot S =>
       d.txExt x (d.txEllIntegrand x f₁ f₂) ((Quotient.out q : ↥S) : ↥(GSpin d.QW))) μ := by
   let θθ : ↥(d.torusOf x) → ℂ := fun t => d.txThetaEll x f₁ t * d.txThetaEll x f₂ t
-  -- `S(F)/F^× → T_x(F)/F^×` is continuous
-  let j : d.TorusQuot S → d.TorusQuot (d.torusOf x) := fun q =>
-    QuotientGroup.mk ⟨(Quotient.out q : ↥S), hS (Quotient.out q : ↥S).property⟩
-  have hj : Continuous j := by
-    refine QuotientGroup.isOpenQuotientMap_mk.isQuotientMap.continuous_iff.2
-      ((QuotientGroup.continuous_mk.comp (continuous_subtypeVal.subtype_mk
-        fun s : ↥S => hS s.property)).congr fun s => ?_)
-    obtain ⟨⟨h, hh⟩, he⟩ := QuotientGroup.mk_out_eq_mul (d.scalarsIn S) s
-    obtain ⟨c, hc⟩ := Subgroup.mem_subgroupOf.1 hh
-    refine QuotientGroup.eq.2 (Subgroup.mem_subgroupOf.2 ⟨c, hc.trans ?_⟩)
-    have he' := congrArg (Subtype.val : ↥S → ↥(GSpin d.QW)) he
-    change (h : ↥(GSpin d.QW)) = (s : ↥(GSpin d.QW))⁻¹ *
-      ((Quotient.out (QuotientGroup.mk s : d.TorusQuot S) : ↥S) : ↥(GSpin d.QW))
-    exact eq_inv_mul_of_mul_eq he'.symm
-  have hinv : ∀ (c : Fˣ) t, θθ (d.txScalar x c * t) = θθ t := fun c t =>
+  have hout := apply_out_mk_of_invariant (φ := θθ) fun c t =>
     mul_txScalar_invariant (txThetaEll_txScalar_mul h₁) (txThetaEll_txScalar_mul h₂) c t t
   -- `θ_{f₁} θ_{f₂}` descends to a measurable function on `T_x(F)/F^×` (Souslin)
-  have hθ : Measurable fun q => θθ (Quotient.out (j q)) := by
+  have hθ : Measurable fun q : d.TorusQuot (d.torusOf x) => θθ (Quotient.out q) := by
     have := TauCeti.polishSpace_of_weaklyLocallyCompactSpace ↥(d.torusOf x)
-    refine Measurable.comp (g := fun q : d.TorusQuot (d.torusOf x) => θθ (Quotient.out q))
-      ((Measurable.measurable_comp_iff_of_surjective QuotientGroup.continuous_mk.measurable
-        (QuotientGroup.mk_surjective (s := d.scalarsIn (d.torusOf x)))).1 ?_) hj.measurable
+    refine (Measurable.measurable_comp_iff_of_surjective QuotientGroup.continuous_mk.measurable
+      (QuotientGroup.mk_surjective (s := d.scalarsIn (d.torusOf x)))).1 ?_
     convert ((stronglyMeasurable_txThetaEll hf₁).mul (stronglyMeasurable_txThetaEll hf₂)).measurable
       using 1
-    exact funext (apply_out_mk_of_invariant hinv)
-  -- the phase
-  have hph : ∀ t, d.txEllIntegrand x f₁ f₂ t =
-      (‖d.txEllIntegrand x f₁ f₂ t‖ : ℂ) * (θθ t / (‖θθ t‖ : ℂ)) := fun t => by
-    have h0 : 0 ≤ weylDisc (d.lieTx x)
-        ((d.txAmbEquiv x t : ↥(d.txAmb x)) : (CliffordAlgebra d.QW)ˣ) := by
-      unfold weylDisc; split_ifs <;> simp [absF_nonneg]
-    rw [txEllIntegrand, mul_assoc]
-    change _ * θθ t = (‖_ * θθ t‖ : ℂ) * _
-    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg h0, Complex.ofReal_mul]
-    by_cases h : θθ t = 0
-    · simp [h]
-    · rw [mul_assoc, mul_div_cancel₀ _ (Complex.ofReal_ne_zero.2 (norm_ne_zero_iff.2 h))]
+    exact funext hout
+  -- `S(F)/F^× → T_x(F)/F^×` is continuous
+  let j : d.TorusQuot S →* d.TorusQuot (d.torusOf x) :=
+    QuotientGroup.map _ _ (Subgroup.inclusion hS) fun _ h => h
+  have hj : Continuous j := QuotientGroup.isOpenQuotientMap_mk.isQuotientMap.continuous_iff.2
+    (QuotientGroup.continuous_mk.comp (continuous_inclusion hS))
+  have hθS : Measurable fun q : d.TorusQuot S => θθ (Subgroup.inclusion hS (Quotient.out q)) := by
+    convert hθ.comp hj.measurable using 1
+    funext q
+    conv_rhs => rw [← QuotientGroup.out_eq' q]
+    exact (hout _).symm
+  -- `D θθ = ‖D θθ‖ (θθ / ‖θθ‖)`
+  have hph : ∀ (D : ℝ) (z : ℂ), 0 ≤ D → (‖(D : ℂ) * z‖ : ℂ) * (z / (‖z‖ : ℂ)) = D * z := by
+    intro D z hD
+    rcases eq_or_ne z 0 with rfl | h
+    · simp
+    · rw [norm_mul, Complex.norm_of_nonneg hD, Complex.ofReal_mul, mul_assoc,
+        mul_div_cancel₀ _ (Complex.ofReal_ne_zero.2 (norm_ne_zero_iff.2 h))]
   refine ((Complex.continuous_ofReal.comp_aestronglyMeasurable hn).mul
-    (hθ.div (Complex.measurable_ofReal.comp hθ.norm)).aestronglyMeasurable).congr
+    (hθS.div (Complex.measurable_ofReal.comp hθS.norm)).aestronglyMeasurable).congr
     (.of_forall fun q => ?_)
-  have e := apply_out_mk_of_invariant hinv
-    ⟨(Quotient.out q : ↥S), hS (Quotient.out q : ↥S).property⟩
-  have e' : ∀ φ, d.txExt x φ ((Quotient.out q : ↥S) : ↥(GSpin d.QW)) =
-      φ ⟨(Quotient.out q : ↥S), hS (Quotient.out q : ↥S).property⟩ := fun φ =>
-    txExt_of_mem φ ⟨(Quotient.out q : ↥S), hS (Quotient.out q : ↥S).property⟩
-  change (‖d.txExt x _ _‖ : ℂ) * (θθ (Quotient.out (j q)) / (‖θθ (Quotient.out (j q))‖ : ℂ)) = _
-  rw [show θθ (Quotient.out (j q)) = _ from e, e', ← hph]
-  exact (e' _).symm
+  have e : d.txExt x (d.txEllIntegrand x f₁ f₂) ((Quotient.out q : ↥S) : ↥(GSpin d.QW)) =
+      _ * θθ (Subgroup.inclusion hS (Quotient.out q)) :=
+    (txExt_of_mem _ (Subgroup.inclusion hS (Quotient.out q))).trans (mul_assoc _ _ _)
+  change (‖d.txExt x _ _‖ : ℂ) * (θθ (Subgroup.inclusion hS (Quotient.out q)) / _) = d.txExt x _ _
+  rw [e]
+  exact hph _ (θθ (Subgroup.inclusion hS (Quotient.out q))) (weylDisc_nonneg (d.lieTx x) _)
 
 /-- `θ_f(t) ≠ 0` only on `F^× Ω''` if `f` is supported there. -/
 theorem mem_txSat_of_txThetaEll_ne_zero
@@ -252,7 +251,8 @@ theorem mem_txSat_of_txThetaEll_ne_zero
 (Beuzart-Plessis, Astérisque 418, Theorem 5.5.1 (ii) and (iv), p. 116): for `f₁`, `f₂` strongly
 cuspidal, equivariant for `χ_W`, `χ_V = χ_W⁻¹`, and `f₂` supported in `F^× Ω''`, the kernel
 `q ↦ ∫_{T_x/F^×} f₁(q⁻¹ t q) f₂(t) dt` is integrable on `T_x(F)/F^×`, the integrals of
-`D^{T_x} θ_{f₁} θ_{f₂}` over the elliptic maximal tori modulo `F^×` converge, and
+`D^{T_x} θ_{f₁} θ_{f₂}` over the elliptic maximal tori modulo `F^×` and their sum over the tori
+converge absolutely, and
 `∫_{T_x/F^×} ∫_{T_x/F^×} f₁(q⁻¹ t q) f₂(t) dt dq =
   Σ_S |W(T_x, S)|⁻¹ ∫_{S/F^×} D^{T_x} θ_{f₁} θ_{f₂}`.
 
@@ -285,7 +285,7 @@ theorem txKernelChi_spec
   have hK := integral_kernel_indicator hp hc h₁.1.continuous h₂.1.continuous h₁.2.1 h₂.2.1 h₂.2.2.1
     hs₂
   have hii := bp_thm_5_5_1_ii_tx d x hxss hell _ _ hg₁ hg₂ hsc₁
-  obtain ⟨-, hiv, -, heq⟩ := bp_thm_5_5_1_iv_tx_ell d x hxss hell _ _ hg₁ hg₂ hsc₁ hsc₂
+  obtain ⟨-, hiv, hsum, heq⟩ := bp_thm_5_5_1_iv_tx_ell d x hxss hell _ _ hg₁ hg₂ hsc₁ hsc₂
   simp only [hK] at hii heq
   -- the integrals over the scalars on the elliptic maximal tori
   set Φ := d.txEllIntegrand x f₁ f₂ with hΦ
@@ -295,7 +295,7 @@ theorem txKernelChi_spec
     weylDisc_mul_mul_txScalar_invariant hθ₁ hθ₂
   have hΦsat : ∀ t, Φ t ≠ 0 → (t : ↥(GSpin d.QW)) ∈ d.txSat x Ω'' := fun t ht =>
     mem_txSat_of_txThetaEll_ne_zero hp.conj_mem_right hs₂ (right_ne_zero_of_mul ht)
-  rw [txEllIntegrand_indicator hp.conj_mem_right, ← hΦ] at hiv heq
+  rw [txEllIntegrand_indicator hp.conj_mem_right, ← hΦ] at hiv hsum heq
   have hS : ∀ (c : d.TxEllTorusClass x) (s : ↥(Quot.out c).val),
       (s : ↥(GSpin d.QW)) ∈ d.torusOf x :=
     fun c s => le_torusOf_of_txEllTorus _ s.property
@@ -319,18 +319,18 @@ theorem txKernelChi_spec
     simp only [norm_indicator_eq_indicator_norm]
     rw [hc.integral_indicator_mul (φ := fun t => ‖Φ t‖) (fun c t => congrArg _ (hΦinv c t))
       fun t ht => hΦsat t (norm_ne_zero_iff.1 ht), hext', smul_eq_mul]
-  simp only [hext, hin, hnorm] at hiv heq
-  refine ⟨?_, fun c => ?_, ?_⟩
+  simp only [hext, hin, hnorm, integral_const_mul] at hiv hsum heq
+  refine ⟨?_, ⟨fun c => ?_, ?_⟩, ?_⟩
   · exact (integrable_const_mul_iff (isUnit_iff_ne_zero.2 hv') _).1 hii
   · have hn := (integrable_const_mul_iff (isUnit_iff_ne_zero.2 hv.ne') _).1 (hiv c)
     exact (integrable_norm_iff (aestronglyMeasurable_txExt_txEllIntegrand
       (le_torusOf_of_txEllTorus _) h₁.1.continuous h₂.1.continuous h₁.2.1 h₂.2.1 hn.1)).1 hn
-  · rw [integral_const_mul] at heq
-    refine mul_left_cancel₀ hv' (heq.trans ?_)
+  · refine (summable_mul_left_iff hv.ne').1 (hsum.congr fun c => ?_)
+    rw [norm_mul, Complex.norm_of_nonneg hv.le, mul_left_comm]
+    rfl
+  · refine mul_left_cancel₀ hv' (heq.trans ?_)
     rw [txEllInt, ← tsum_mul_left]
-    refine tsum_congr fun c => ?_
-    rw [integral_const_mul]
-    exact mul_left_comm _ _ _
+    exact tsum_congr fun c => mul_left_comm _ _ _
 
 end Spec
 

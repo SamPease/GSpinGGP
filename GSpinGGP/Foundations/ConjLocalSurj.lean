@@ -10,7 +10,8 @@ import GSpinGGP.Foundations.DescentJacobian
 Let `H ⊆ Aˣ` and `𝔥 ⊆ A` correspond under the exponential near `0`, let `x ∈ Aˣ` and let `z ∈ H`
 commute with `x`, with `η_x^H(z) = |det(1 − Ad z)|_{𝔥/𝔥_x}| ≠ 0` (`descentJac`).  Then every
 `k ∈ H` near `z` is `e^Q (z e^Y) e^{−Q}` with `Q ∈ 𝔥` and `Y ∈ 𝔥_x` small
-(`eventually_eq_expA_mul_expA_conj`).  The differential at `(0, 0)` of
+(`eventually_eq_expA_mul_expA_conj`; in the group: `eventually_eq_conj_of_descentJac_ne_zero`).  The
+differential at `(0, 0)` of
 `(Q, Y) ↦ e^Q z e^Y e^{−Q} z⁻¹` is `(Q, Y) ↦ (1 − Ad z) Q + Ad z Y`, which is onto `𝔥` exactly
 when `1 − Ad z` is injective on `𝔥/𝔥_x`; this is the submersion behind the analytic isomorphism
 `Ω_x ×^{Z_G(x)(F)} G(F) ≃ Ω_x^G` of Beuzart-Plessis, Astérisque 418, (3.2.3)–(3.2.4), p. 63.
@@ -299,6 +300,37 @@ theorem eventually_eq_expA_mul_expA_conj {H : Subgroup Aˣ} {𝔥 : LieSubalgebr
   simp only [mul_assoc, Units.inv_mul, mul_one] at this
   rw [← this]
   simp only [mul_assoc]
+
+/-- **Conjugation is locally onto at points with `η ≠ 0`, in the group** (the form of
+`eventually_eq_expA_mul_expA_conj` with `e^Q`, `z e^Y` lifted to `H`): every `g ∈ H` near `y₀` is
+`h y h⁻¹` with `h ∈ H` in a prescribed neighbourhood `V` of `1` and `y ∈ H` commuting with `s`, in a
+prescribed neighbourhood `O` of `y₀`. -/
+theorem eventually_eq_conj_of_descentJac_ne_zero {H : Subgroup Aˣ} {𝔥 : LieSubalgebra F A}
+    (hexp : ∀ᶠ Y in 𝓝 (0 : A), Y ∈ 𝔥 → ∃ g ∈ H, (g : A) = expA F Y)
+    (hlog : ∀ᶠ Y in 𝓝 (0 : A), ∀ g ∈ H, (g : A) = expA F Y → Y ∈ 𝔥)
+    {s y₀ : Aˣ} (hy₀ : y₀ ∈ H) (hys : Commute (y₀ : A) s)
+    (hAd : ∀ X ∈ 𝔥.toSubmodule, conjAd F y₀ X ∈ 𝔥.toSubmodule) (hη : descentJac 𝔥 s y₀ ≠ 0)
+    {O V : Set A} (hO : O ∈ 𝓝 (y₀ : A)) (hV : V ∈ 𝓝 (1 : A)) :
+    ∀ᶠ k in 𝓝 (y₀ : A), ∀ g ∈ H, (g : A) = k → ∃ h ∈ H, (h : A) ∈ V ∧
+      ∃ y ∈ H, Commute (y : A) s ∧ (y : A) ∈ O ∧ g = h * y * h⁻¹ := by
+  have := isTopologicalRing_of_moduleTopology F A
+  have hc : ContinuousAt (expA F : A → A) 0 := continuousAt_expA_at_zero (F := F)
+  have hUV : ∀ᶠ Y in 𝓝 (0 : A), expA F Y ∈ V :=
+    hc.preimage_mem_nhds (by rwa [expA_zero_eq_one])
+  have hUO : ∀ᶠ Y in 𝓝 (0 : A), (y₀ : A) * expA F Y ∈ O :=
+    (continuousAt_const.mul hc).preimage_mem_nhds (by simpa [expA_zero_eq_one] using hO)
+  obtain ⟨Ui, hUi, hinv⟩ := expA_mul_expA_neg F (A := A)
+  filter_upwards [eventually_eq_expA_mul_expA_conj F hexp hlog hy₀ hys hAd hη
+    (inter_mem (inter_mem (inter_mem hexp hUi) hUV) hUO)] with k hk g hg hgk
+  obtain ⟨Q, hQ, ⟨⟨⟨hQe, hQi⟩, hQV⟩, -⟩, Y, hY, hYs, ⟨⟨⟨hYe, -⟩, -⟩, hYO⟩, e⟩ := hk g hg hgk
+  obtain ⟨h, hh, hhQ⟩ := hQe hQ
+  obtain ⟨y, hy, hyY⟩ := hYe hY
+  have hi : ((h⁻¹ : Aˣ) : A) = expA F (-Q) :=
+    Units.inv_eq_of_mul_eq_one_right (by rw [hhQ]; exact hinv Q hQi)
+  refine ⟨h, hh, by rwa [hhQ], y₀ * y, H.mul_mem hy₀ hy, ?_, by rwa [Units.val_mul, hyY], ?_⟩
+  · rw [Units.val_mul, hyY]
+    exact hys.mul_left (commute_expA_of_commute (F := F) (show Commute (s : A) Y from hYs)).symm
+  · exact Units.ext (by simp only [Units.val_mul, hhQ, hyY, hi, hgk, e])
 
 variable (F) in
 /-- **`Ad H` preserves `𝔥`** when `H ⊆ Aˣ` and `𝔥 ⊆ A` correspond under the exponential near `0`

@@ -19,12 +19,12 @@ over `F^×` undoes it up to the factor `vol(C)`.
 * `txSat`: the set `F^× Ω''`.
 * `mul_mem_iff_of_mem_txUnip`: `p u ∈ Ω'' ↔ p ∈ Ω''` for `p ∈ T_x ∩ P_Fl`, `u ∈ T_x ∩ N_Fl`; hence
   `IsTxStronglyCuspidal.indicator`: `1_{Ω''} f` is strongly cuspidal if `f` is.
-* `indicator_mem_testFunctions`: `1_{Ω''} f ∈ C_c^∞(T_x(F))` for `f` locally constant and compactly
-  supported modulo `F^×`.
+* `IsDiagProductDomain.indicator_mem_testFunctions`: `1_{Ω''} f ∈ C_c^∞(T_x(F))` for `f` locally
+  constant and compactly supported modulo `F^×`.
 * `txThetaEll_indicator`: `θ_{1_{Ω''} f} = 1_{Ω''} θ_f`.
-* `txCutVol`: `vol(C)` for `d_c a`; `integral_indicator_scalars`:
-  `∫_{F^×} 1_{Ω''}(t a) d_c a = vol(C) 1_{F^× Ω''}(t)`.
-* `integral_indicator_eq_mul_integral_quot`: `∫_{T_x} 1_{Ω''} φ = vol(C) ∫_{T_x/F^×} φ` for `φ`
+* `txCutVol`: `vol(C)` for `d_c a`; `IsDiagScalarDomain.integral_indicator_mul`:
+  `∫_{F^×} 1_{Ω''}(t a) φ(t a) d_c a = vol(C) φ(t)`.
+* `integral_indicator_eq`: `∫_{T_x} 1_{Ω''} φ = vol(C) ∫_{T_x/F^×} φ` for `φ`
   invariant under `F^×`, supported in `F^× Ω''`.
 
 Non-archimedean by nature: over `ℝ` and `ℂ` there is no open and closed `Ω''` of this kind.  Real
@@ -148,8 +148,6 @@ theorem txThetaEll_indicator (hconj : ∀ s t : ↥(d.torusOf x), t ∈ Ω'' →
   rw [txThetaEll, e, Set.indicator_apply]
   split_ifs <;> simp [txThetaEll]
 
-/-! ## Integration over the scalars -/
-
 end Cut
 
 /-! ## The scalars of `T_x(F)` and the volume of `C` -/
@@ -171,9 +169,6 @@ def txScalarsEquiv {F : Type} [NontriviallyNormedField F] [LocalField F] (d : GG
     continuous_invFun := (e.toEquiv.toHomeomorphOfContinuousOpen (d.continuous_txScalarsMk x)
       ((d.txScalarsMk x).isOpenMap_of_sigmaCompact (d.surjective_txScalarsMk x)
         (d.continuous_txScalarsMk x))).symm.continuous }
-
-omit [IsUltrametricDist F] in
-@[simp] theorem txScalarsEquiv_apply (c : Fˣ) : d.txScalarsEquiv x c = d.txScalarsMk x c := rfl
 
 /-- The volume of `C ⊆ F^×` for the measure `d_c a` on the scalars of `T_x(F)` (`txDcA`).
 
@@ -198,13 +193,17 @@ section Invariant
 variable {E : Type*} {φ : ↥(d.torusOf x) → E}
 
 omit [IsUltrametricDist F] in
+private theorem apply_mul_of_invariant (hinv : ∀ (c : Fˣ) t, φ (d.txScalar x c * t) = φ t)
+    (t a : ↥(d.torusOf x)) (ha : a ∈ d.scalarsIn (d.torusOf x)) : φ (t * a) = φ t := by
+  obtain ⟨c, hc⟩ := Subgroup.mem_subgroupOf.1 ha
+  obtain rfl : d.txScalar x c = a := Subtype.ext hc
+  exact (congrArg φ (d.txScalar_commute c t).eq.symm).trans (hinv c t)
+
+omit [IsUltrametricDist F] in
 theorem apply_out_mk_of_invariant (hinv : ∀ (c : Fˣ) t, φ (d.txScalar x c * t) = φ t)
     (t : ↥(d.torusOf x)) :
     φ (Quotient.out (QuotientGroup.mk t : d.TorusQuot (d.torusOf x))) = φ t :=
-  comp_out_mk_of_invariant (d.scalarsIn (d.torusOf x)) (fun t a ha => by
-    obtain ⟨c, hc⟩ := Subgroup.mem_subgroupOf.1 ha
-    obtain rfl : d.txScalar x c = a := Subtype.ext hc
-    exact (congrArg φ (d.txScalar_commute c t).eq.symm).trans (hinv c t)) t
+  comp_out_mk_of_invariant (d.scalarsIn (d.torusOf x)) (apply_mul_of_invariant hinv) t
 
 omit [IsUltrametricDist F] in
 /-- A continuous `F^×`-invariant function on `T_x(F)` descends to a continuous function on
@@ -212,11 +211,11 @@ omit [IsUltrametricDist F] in
 theorem continuous_comp_out [TopologicalSpace E] (hφ : Continuous φ)
     (hinv : ∀ (c : Fˣ) t, φ (d.txScalar x c * t) = φ t) :
     Continuous fun q : d.TorusQuot (d.torusOf x) => φ (Quotient.out q) :=
-  QuotientGroup.isOpenQuotientMap_mk.isQuotientMap.continuous_iff.2
-    (hφ.congr fun t => (apply_out_mk_of_invariant hinv t).symm)
+  continuous_comp_out_of_invariant _ hφ (apply_mul_of_invariant hinv)
 
 omit [IsUltrametricDist F] in
-theorem hasCompactSupport_comp_out [Zero E] (hinv : ∀ (c : Fˣ) t, φ (d.txScalar x c * t) = φ t)
+private theorem hasCompactSupport_comp_out [Zero E]
+    (hinv : ∀ (c : Fˣ) t, φ (d.txScalar x c * t) = φ t)
     {K : Set ↥(d.torusOf x)} (hK : IsCompact K)
     (hφK : Function.support φ ⊆ ((d.txScalar x).range : Set ↥(d.torusOf x)) * K) :
     HasCompactSupport fun q : d.TorusQuot (d.torusOf x) => φ (Quotient.out q) := by
@@ -269,21 +268,6 @@ theorem IsDiagScalarDomain.integral_indicator_mul [NormedAddCommGroup E] [Normed
     (fun a => (d.txScalarsMk x '' (C : Set Fˣ)).indicator (fun _ => φ t) a),
     integral_indicator_const _ (isOpen_txScalarsMk_image hc.isOpen_scalars).measurableSet, txCutVol]
 
-/-- `∫_{T_x} 1_{Ω''} φ = vol(C) ∫_{T_x/F^×} φ`, for real `φ`. -/
-private theorem integral_indicator_eq_real (hp : d.IsDiagProductDomain hx N N' N'' Ω' Ω'')
-    (hc : d.IsDiagScalarDomain hx C Ω' Ω'') {φ : ↥(d.torusOf x) → ℝ} (hφ : Continuous φ)
-    (hinv : ∀ (c : Fˣ) t, φ (d.txScalar x c * t) = φ t)
-    {K : Set ↥(d.torusOf x)} (hK : IsCompact K)
-    (hφK : Function.support φ ⊆ ((d.txScalar x).range : Set ↥(d.torusOf x)) * K)
-    (hsat : ∀ t, φ t ≠ 0 → (t : ↥(GSpin d.QW)) ∈ d.txSat x Ω'') :
-    ∫ t, Ω''.indicator φ t ∂Measure.haar =
-      d.txCutVol x C * ∫ q, φ (Quotient.out q) ∂(d.txQuotMeasure x) := by
-  obtain ⟨μ, hμ, hW⟩ := d.isTxDcQuotient_txQuotMeasure x
-  obtain rfl := hμ.unique (d.isTxDcMeasure_txDcA x)
-  rw [hW _ (hφ.indicator (by simp [IsClopen.frontier_eq ⟨hp.isClosed_right, hp.isOpen_right⟩]))
-    (hp.hasCompactSupport_indicator hK hφK), ← integral_const_mul]
-  exact integral_congr_ae (.of_forall fun q => hc.integral_indicator_mul hinv hsat _)
-
 /-- **`∫_{T_x} 1_{Ω''} φ = vol(C) ∫_{T_x/F^×} φ`** for `φ` continuous, invariant under `F^×`,
 compactly supported modulo `F^×`, and supported in `F^× Ω''`. -/
 theorem integral_indicator_eq (hp : d.IsDiagProductDomain hx N N' N'' Ω' Ω'')
@@ -294,26 +278,24 @@ theorem integral_indicator_eq (hp : d.IsDiagProductDomain hx N N' N'' Ω' Ω'')
     ∫ t, Ω''.indicator φ t ∂Measure.haar =
       (d.txCutVol x C : ℂ) * ∫ q, φ (Quotient.out q) ∂(d.txQuotMeasure x) := by
   obtain ⟨K, hK, hφK⟩ := hφc
-  have hi : Integrable (Ω''.indicator φ) Measure.haar :=
-    (hφ.indicator (by simp [IsClopen.frontier_eq ⟨hp.isClosed_right, hp.isOpen_right⟩]))
-      |>.integrable_of_hasCompactSupport (hp.hasCompactSupport_indicator hK hφK)
-  have hq : Integrable (fun q : d.TorusQuot (d.torusOf x) => φ (Quotient.out q))
-      (d.txQuotMeasure x) :=
-    (continuous_comp_out hφ hinv).integrable_of_hasCompactSupport
-      (hasCompactSupport_comp_out hinv hK hφK)
+  obtain ⟨μ, hμ, hW⟩ := d.isTxDcQuotient_txQuotMeasure x
+  obtain rfl := hμ.unique (d.isTxDcMeasure_txDcA x)
+  have hi : Continuous (Ω''.indicator φ) :=
+    hφ.indicator (by simp [IsClopen.frontier_eq ⟨hp.isClosed_right, hp.isOpen_right⟩])
+  have hs := hp.hasCompactSupport_indicator hK hφK
+  have hq := (continuous_comp_out hφ hinv).integrable_of_hasCompactSupport
+    (μ := d.txQuotMeasure x) (hasCompactSupport_comp_out hinv hK hφK)
   -- the real and imaginary parts, each the image of `φ` under a real linear form `ℓ`
   have key : ∀ ℓ : ℂ →L[ℝ] ℝ, ℓ (∫ t, Ω''.indicator φ t ∂Measure.haar) =
       d.txCutVol x C * ℓ (∫ q, φ (Quotient.out q) ∂(d.txQuotMeasure x)) := fun ℓ => by
-    have hℓ : ∀ t, ℓ (φ t) ≠ 0 → φ t ≠ 0 := fun t h h0 => h (by rw [h0, map_zero])
-    rw [← ℓ.integral_comp_comm hi, ← ℓ.integral_comp_comm hq]
-    refine Eq.trans (integral_congr_ae (.of_forall fun t => ?_))
-      (integral_indicator_eq_real hp hc (φ := fun t => ℓ (φ t)) (ℓ.continuous.comp hφ)
-        (fun c t => congrArg ℓ (hinv c t)) hK (fun t ht => hφK (hℓ t ht))
-        fun t ht => hsat t (hℓ t ht))
-    exact congrFun (Set.indicator_comp_of_zero (map_zero ℓ)).symm t
-  refine Complex.ext ?_ ?_
-  · simpa using key Complex.reCLM
-  · simpa using key Complex.imCLM
+    rw [← ℓ.integral_comp_comm (hi.integrable_of_hasCompactSupport hs),
+      ← ℓ.integral_comp_comm hq, hW (fun t => ℓ (Ω''.indicator φ t)) (ℓ.continuous.comp hi)
+      (hs.comp_left (map_zero ℓ)), ← integral_const_mul]
+    refine integral_congr_ae (.of_forall fun q => Eq.trans (integral_congr_ae
+      (.of_forall fun a => ?_)) (hc.integral_indicator_mul (φ := fun t => ℓ (φ t))
+        (fun c t => congrArg ℓ (hinv c t)) (fun t h => hsat t fun h0 => h (by simp [h0])) _))
+    exact congrFun (Set.indicator_comp_of_zero (map_zero ℓ)).symm _
+  exact Complex.ext (by simpa using key Complex.reCLM) (by simpa using key Complex.imCLM)
 
 end Invariant
 

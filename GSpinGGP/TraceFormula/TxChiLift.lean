@@ -58,7 +58,8 @@ theorem scalarsIn_commute (a : ↥(d.scalarsIn (d.torusOf x))) (t : ↥(d.torusO
     (a : ↥(d.torusOf x)) * t = t * a :=
   (Subgroup.mem_center_iff.1 (d.scalarsIn_le_center _ a.property) t).symm
 
-theorem exists_mem_of_txChiProj_ne_zero {t : ↥(d.torusOf x)} (h : d.txChiProj x η f₀ t ≠ 0) :
+private theorem exists_mem_of_txChiProj_ne_zero {t : ↥(d.torusOf x)}
+    (h : d.txChiProj x η f₀ t ≠ 0) :
     ∃ c : Fˣ, f₀ (d.txScalar x c * t) ≠ 0 := by
   by_contra! h0
   refine h (integral_eq_zero_of_ae (.of_forall fun a => ?_))
@@ -142,27 +143,16 @@ theorem txChiProj_mem_txScuspTestFn
   · by_contra h
     obtain ⟨c, hc⟩ := exists_mem_of_txChiProj_ne_zero h
     exact hu (hmem (d.txScalarsMk x c) u hc).2
-  -- Fubini
-  let Φ : ↥(d.scalarsIn (d.torusOf x)) → ↥(d.txUnip x Fl) → ℂ := fun a u =>
-    (η ((d.txScalarsEquiv x).symm a) : ℂ) * f₀ (a * (p * u))
-  have hint : Integrable (Function.uncurry Φ) ((d.txDcA x).prod Measure.haar) := by
-    refine Continuous.integrable_of_hasCompactSupport
-      (((continuous_txChar hη).comp _root_.continuous_fst).mul
-        (hf₀.1.continuous.comp (by fun_prop)))
-      (HasCompactSupport.intro (hA.prod hU) fun q hq => ?_)
-    by_contra h
-    exact hq (hmem q.1 q.2 (right_ne_zero_of_mul h))
-  change ∫ u, ∫ a, Φ a u ∂(d.txDcA x) ∂Measure.haar = 0
-  rw [← integral_integral_swap hint]
-  refine integral_eq_zero_of_ae (.of_forall fun a => ?_)
+  let Φ : ↥(d.scalarsIn (d.torusOf x)) → ↥(d.txUnip x Fl) → ℂ := fun a u => f₀ (a * (p * u))
+  have hΦ : Continuous (Function.uncurry Φ) := hf₀.1.continuous.comp (by fun_prop)
+  change ∫ u, ∫ a, _ * Φ a u ∂(d.txDcA x) ∂Measure.haar = 0
+  rw [integral_integral_char_mul_swap _ _ (continuous_txChar hη) hΦ hA hU hmem]
+  refine integral_eq_zero_of_ae (.of_forall fun a => mul_eq_zero_of_right _ ?_)
   have hap : (a : ↥(d.torusOf x)) * p ∈ d.txParabolic x Fl := by
     obtain ⟨c, rfl⟩ := d.surjective_txScalarsMk x a
     exact (d.txParabolic x Fl).mul_mem (mem_txParabolic.2 (splitCentralGSpin_le_flagStab d.QW Fl
       (scalarGSpin_mem_splitCentralGSpin d.QW c))) hp
-  have h0 := (hsc Fl hFl _ hap).2
-  simp only [mul_assoc] at h0
-  change ∫ u, Φ a u ∂Measure.haar = 0
-  rw [integral_const_mul, h0, mul_zero]
+  simpa only [mul_assoc] using (hsc Fl hFl _ hap).2
 
 /-- **`θ` commutes with the average over `F^×`** at elliptic regular points of `T_x(F)`: Fubini's
 theorem over `F^× × T_x(F)/F^×`, where the integrand has compact support
@@ -172,38 +162,20 @@ theorem txThetaEll_txChiProj (hη : Continuous η) (hf₀ : f₀ ∈ testFunctio
     d.txThetaEll x (d.txChiProj x η f₀) t =
       ∫ a : ↥(d.scalarsIn (d.torusOf x)), (η ((d.txScalarsEquiv x).symm a) : ℂ) *
         d.txThetaEll x f₀ (a * t) ∂(d.txDcA x) := by
-  let Φ : ↥(d.scalarsIn (d.torusOf x)) → d.TorusQuot (d.torusOf x) → ℂ := fun a q =>
-    (η ((d.txScalarsEquiv x).symm a) : ℂ) * d.txOrbitFn x f₀ (a * t) q
-  have horb : ∀ (a : ↥(d.scalarsIn (d.torusOf x))) (y : ↥(d.torusOf x)),
-      y⁻¹ * (a * t) * y = a * (y⁻¹ * t * y) := fun a y => by
-    rw [← mul_assoc, ← scalarsIn_commute a y⁻¹]; simp only [mul_assoc]
-  have : SecondCountableTopology (d.TorusQuot (d.torusOf x)) :=
-    QuotientGroup.instSecondCountableTopology _
-  have hint : Integrable (Function.uncurry Φ) ((d.txDcA x).prod (d.txQuotMeasure x)) := by
-    obtain ⟨A, hA, K', hK', hsupp⟩ :=
-      exists_isCompact_scalars_mul_mem hf₀.2.isCompact (txNormAbs_pos t)
-    obtain ⟨L, hL, hLy⟩ := exists_isCompact_torusQuot_conj_mem ht hK'
-    refine Continuous.integrable_of_hasCompactSupport
-      (((continuous_txChar hη).comp _root_.continuous_fst).mul
-        ((continuous_uncurry_txOrbitFn hf₀.1.continuous).comp (by fun_prop :
-          Continuous fun q : ↥(d.scalarsIn (d.torusOf x)) × d.TorusQuot (d.torusOf x) =>
-            ((q.1 : ↥(d.torusOf x)) * t, q.2))))
-      (HasCompactSupport.intro (hA.prod hL) fun ⟨a, q⟩ hq => ?_)
+  obtain ⟨A, hA, K', hK', hsupp⟩ :=
+    exists_isCompact_scalars_mul_mem hf₀.2.isCompact (txNormAbs_pos t)
+  obtain ⟨L, hL, hLy⟩ := exists_isCompact_torusQuot_conj_mem ht hK'
+  refine Eq.trans (integral_congr_ae (.of_forall fun q => ?_)) (integral_integral_char_mul_swap
+    _ _ (continuous_txChar hη) (φ := fun a : ↥(d.scalarsIn (d.torusOf x)) =>
+      d.txOrbitFn x f₀ (a * t)) ((continuous_uncurry_txOrbitFn hf₀.1.continuous).comp (by fun_prop :
+        Continuous fun q : ↥(d.scalarsIn (d.torusOf x)) × d.TorusQuot (d.torusOf x) =>
+          ((q.1 : ↥(d.torusOf x)) * t, q.2))) hA hL fun a q h => ?_) <;>
     induction q using QuotientGroup.induction_on with | H y => ?_
-    by_contra h
-    have h' : f₀ (y⁻¹ * (a * t) * y) ≠ 0 := right_ne_zero_of_mul h
-    rw [horb] at h'
-    have h2 := hsupp a _ (by simpa using txNormAbs_conj y⁻¹ t) (subset_tsupport _ h')
-    exact hq ⟨h2.1, hLy y h2.2⟩
-  have e : ∀ q, d.txOrbitFn x (d.txChiProj x η f₀) t q = ∫ a, Φ a q ∂(d.txDcA x) := fun q => by
-    induction q using QuotientGroup.induction_on with | H y => ?_
-    refine integral_congr_ae (.of_forall fun a => ?_)
-    change _ * f₀ (a * (y⁻¹ * t * y)) = _ * f₀ (y⁻¹ * (a * t) * y)
-    rw [horb]
-  unfold txThetaEll
-  simp only [e]
-  rw [← integral_integral_swap hint]
-  exact integral_congr_ae (.of_forall fun a => integral_const_mul _ _)
+  · refine integral_congr_ae (.of_forall fun a => ?_)
+    exact congrArg (fun s => _ * f₀ s) (conj_mul_of_commute (scalarsIn_commute a) y t).symm
+  · rw [txOrbitFn_mk, conj_mul_of_commute (scalarsIn_commute a)] at h
+    have h2 := hsupp a _ (by simpa using txNormAbs_conj y⁻¹ t) (subset_tsupport _ h)
+    exact ⟨h2.1, hLy y h2.2⟩
 
 /-! ## The lift -/
 
@@ -249,8 +221,11 @@ in `ω_t`, every unitary character `η` of `F^×` and every quasi-character `b` 
 `f` on `T_x(F)`, supported in `F^× Ω''`, with `f(c t) = η(c)⁻¹ f(t)` and `θ_f(x e^Y) = b(Y)` for
 `Y ∈ ω''` with `x e^Y` elliptic regular.
 
-Non-archimedean, as `Ω''` is open and closed.  Real counterpart: the same statement on a
-`T_x`-excellent open set, for `b` with support compact modulo conjugation and `F^×`. -/
+Non-archimedean, as `Ω''` is open and closed and exact surjectivity uses Waldspurger 2010,
+Prop. 6.4.  Real counterpart: density of the `θ_f`, for `f` strongly cuspidal in the Schwartz space
+of `T_x(F)` modulo `F^×`, with `f(c t) = η(c)⁻¹ f(t)` and support in `F^× Ω''`, in the
+corresponding space of quasi-characters on a `T_x`-excellent open set (Beuzart-Plessis, Astérisque
+418, Prop. 5.6.1 (i), pp. 119–120, and Cor. 5.7.2 (i), pp. 125–126). -/
 theorem exists_nhds_txLift_chi (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
     (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
     (hell : (d.txEllRegSet x).Nonempty) :

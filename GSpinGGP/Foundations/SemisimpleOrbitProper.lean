@@ -49,44 +49,24 @@ theorem eventually_eq_conj_of_aeval_eq_zero
     ∀ᶠ g : ↥H in 𝓝 y₀, aeval ((g : Aˣ) : A) P = 0 → ∃ h ∈ N, g = h * y₀ * h⁻¹ := by
   have := isTopologicalRing_of_moduleTopology F A
   have := t2Space_of_moduleTopology F A
-  have := IsModuleTopology.toContinuousSMul F A
-  let ι : ↥H → A := fun g => ((g : Aˣ) : A)
-  have hemb : IsEmbedding ι := (isEmbedding_units_val F (A := A)).comp IsEmbedding.subtypeVal
+  have hemb : IsEmbedding fun g : ↥H => ((g : Aˣ) : A) :=
+    (isEmbedding_units_val F (A := A)).comp IsEmbedding.subtypeVal
   -- `y₀` is the only root of `P` commuting with `y₀` near `y₀`
-  have hroot : ∀ᶠ a in 𝓝 (ι y₀), Commute (ι y₀) a → aeval a P = 0 → a = ι y₀ := by
-    have ht : Tendsto (fun a => a - ι y₀) (𝓝 (ι y₀)) (𝓝 0) :=
-      tendsto_sub_nhds_zero_iff.2 tendsto_id
-    filter_upwards [ht.eventually (eventually_eq_zero_of_aeval_add_eq_zero P hy₀
-      (isUnit_aeval_derivative_of_squarefree hP hy₀))] with a ha hc ha0
-    exact sub_eq_zero.1 (ha (hc.sub_right (Commute.refl _)) (by rwa [add_sub_cancel]))
-  have hexpc : ContinuousAt (expA F : A → A) 0 := continuousAt_expA_at_zero (F := F)
-  have hrootY : ∀ᶠ Y in 𝓝 (0 : A), Commute (ι y₀) (ι y₀ * expA F Y) →
-      aeval (ι y₀ * expA F Y) P = 0 → ι y₀ * expA F Y = ι y₀ := by
-    have hc : Tendsto (fun Y : A => ι y₀ * expA F Y) (𝓝 0) (𝓝 (ι y₀)) :=
-      hexpc.tendsto.const_mul (ι y₀) |>.trans (by rw [expA_zero_eq_one, mul_one])
-    exact hc.eventually hroot
-  -- `N` contains the trace on `H` of a neighbourhood `V` of `1` in `A`
+  have hroot : ∀ᶠ a in 𝓝 ((y₀ : Aˣ) : A), Commute ((y₀ : Aˣ) : A) a → aeval a P = 0 →
+      a = ((y₀ : Aˣ) : A) := by
+    filter_upwards [(tendsto_sub_nhds_zero_iff.2 tendsto_id).eventually
+      (eventually_eq_zero_of_aeval_add_eq_zero P hy₀
+        (isUnit_aeval_derivative_of_squarefree hP hy₀))] with a ha hc ha0
+    exact sub_eq_zero.1 (ha (hc.sub_right (Commute.refl _)) (by rwa [id, add_sub_cancel]))
   obtain ⟨V, hV, hVN⟩ := (hemb.isInducing.nhds_eq_comap (1 : ↥H)) ▸ hN
-  have hUV : ∀ᶠ Y in 𝓝 (0 : A), expA F Y ∈ V :=
-    hexpc.preimage_mem_nhds (by rw [expA_zero_eq_one]; exact hV)
-  obtain ⟨Ui, hUi, hinv⟩ := expA_mul_expA_neg F (A := A)
-  -- every `g` near `y₀` is `e^Q (y₀ e^Y) e^{-Q}`
-  have hloc := eventually_eq_expA_mul_expA_conj F hexp hlog (x := (y₀ : Aˣ)) y₀.2 (Commute.refl _)
-    (fun X hX => hAd y₀ y₀.2 X hX)
-    (descentJac_self_ne_zero (isSS_of_aeval_eq_zero hP hy₀) fun X hX => hAd y₀ y₀.2 X hX)
-    (inter_mem (inter_mem (inter_mem hexp hUi) hUV) hrootY)
-  filter_upwards [(hemb.continuous.tendsto y₀).eventually hloc] with g hg hg0
-  obtain ⟨Q, hQ, ⟨⟨⟨hQe, hQi⟩, hQV⟩, -⟩, Y, -, hYy, ⟨-, hYr⟩, hgeq⟩ := hg (g : Aˣ) g.2 rfl
-  obtain ⟨h, hh, hhQ⟩ := hQe hQ
-  have hinvh : ((h⁻¹ : Aˣ) : A) = expA F (-Q) :=
-    Units.inv_eq_of_mul_eq_one_right (by rw [hhQ]; exact hinv Q hQi)
-  rw [← hhQ, ← hinvh] at hgeq
-  have hy : ι y₀ * expA F Y = ι y₀ := by
-    refine hYr ((Commute.refl _).mul_right (commute_expA_of_commute hYy)) ?_
-    refine aeval_eq_zero_of_aeval_conj h ?_
-    rw [← hgeq]; exact hg0
-  refine ⟨⟨h, hh⟩, hVN (show (h : A) ∈ V by rw [hhQ]; exact hQV), hemb.injective ?_⟩
-  exact hgeq.trans (by rw [show ((y₀ : Aˣ) : A) * expA F Y = _ from hy]; rfl)
+  filter_upwards [(hemb.continuous.tendsto y₀).eventually
+    (eventually_eq_conj_of_descentJac_ne_zero hexp hlog y₀.2 (Commute.refl _) (hAd y₀ y₀.2)
+      (descentJac_self_ne_zero (isSS_of_aeval_eq_zero hP hy₀) (hAd y₀ y₀.2)) hroot hV)]
+    with g hg hg0
+  obtain ⟨h, hh, hhV, y, -, hyc, hyO, e⟩ := hg g g.2 rfl
+  have hy : y = y₀ := Units.ext (hyO hyc.symm (aeval_eq_zero_of_aeval_conj h
+    (by rw [← Units.val_mul, ← Units.val_mul, ← e]; exact hg0)))
+  exact ⟨⟨h, hh⟩, hVN hhV, Subtype.ext (by rw [e, hy]; rfl)⟩
 
 /-- **The orbit map of a semisimple element is proper**: for `x ∈ H` semisimple in `A` and `C ⊆ H`
 compact, the `g ∈ H` with `g⁻¹ x g ∈ C` lie in `Z_H(x) C'` for a compact `C' ⊆ H`.

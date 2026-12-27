@@ -25,7 +25,7 @@ converges.
   compactly supported modulo `F^×`, and `t ∈ txEllRegSet x`.
 
 Proved here for non-archimedean `F` (the exponential chart, `‖N‖`); the real counterparts are the
-same statements.
+same statements, as recorded on each.
 -/
 
 noncomputable section
@@ -63,7 +63,10 @@ theorem continuous_txOrbitFn {f : ↥(d.torusOf x) → ℂ} (hf : Continuous f) 
 variable [IsUltrametricDist F]
 
 /-- **The orbit map of a semisimple `t ∈ T_x(F)` in `T_x(F)` is proper**: for `K ⊆ T_x(F)` compact,
-the `g ∈ T_x(F)` with `g⁻¹ t g ∈ K` lie in `Z_{T_x}(t) K'` for a compact `K'`. -/
+the `g ∈ T_x(F)` with `g⁻¹ t g ∈ K` lie in `Z_{T_x}(t) K'` for a compact `K'`.
+
+Proved for non-archimedean `F` (the exponential chart); the real counterpart is the same
+statement. -/
 theorem exists_isCompact_tx_conj_mem {t : ↥(d.torusOf x)}
     (ht : IsSS F (d.txU t : CliffordAlgebra d.QW)) {K : Set ↥(d.torusOf x)} (hK : IsCompact K) :
     ∃ K' : Set ↥(d.torusOf x), IsCompact K' ∧ ∀ g : ↥(d.torusOf x), g⁻¹ * t * g ∈ K →
@@ -83,7 +86,10 @@ theorem exists_isCompact_tx_conj_mem {t : ↥(d.torusOf x)}
   simpa using this
 
 /-- For `t` elliptic regular in `T_x(F)` and `K ⊆ T_x(F)` compact, the classes modulo `F^×` of the
-`y ∈ T_x(F)` with `y⁻¹ t y ∈ K` lie in a compact subset of `T_x(F)/F^×`. -/
+`y ∈ T_x(F)` with `y⁻¹ t y ∈ K` lie in a compact subset of `T_x(F)/F^×`.
+
+Proved for non-archimedean `F` (`exists_isCompact_tx_conj_mem`); the real counterpart is the same
+statement. -/
 theorem exists_isCompact_torusQuot_conj_mem {t : ↥(d.torusOf x)} (ht : t ∈ d.txEllRegSet x)
     {K : Set ↥(d.torusOf x)} (hK : IsCompact K) :
     ∃ L : Set (d.TorusQuot (d.torusOf x)), IsCompact L ∧
@@ -101,9 +107,11 @@ theorem exists_isCompact_torusQuot_conj_mem {t : ↥(d.torusOf x)} (ht : t ∈ d
 
 /-! ## Sets of bounded norm modulo the scalars -/
 
-/-- The elements `c k`, `c ∈ F^×`, `k ∈ K` compact, with `‖N(c k)‖ = r > 0` lie in a compact
-subset of `T_x(F)`, and so do their scalars `c` in `F^×`: `‖N(c k)‖ = ‖c‖ⁿ ‖N(k)‖`, and `‖N‖` is
-bounded above and below on `K`. -/
+/-- For `K ⊆ T_x(F)` compact and `r > 0`, the `c ∈ F^×` with `‖N(c k)‖ = r` for some `k ∈ K` lie in
+a compact subset of `F^×`: `‖N(c k)‖ = ‖c‖ⁿ ‖N(k)‖`, and `‖N‖` is bounded above and below on `K`.
+
+Proved for non-archimedean `F` (`txNormAbs`); the real counterpart is the same
+statement. -/
 theorem exists_isCompact_scalars_of_txNormAbs_eq {K : Set ↥(d.torusOf x)} (hK : IsCompact K)
     {r : ℝ} (hr : 0 < r) :
     ∃ A : Set Fˣ, IsCompact A ∧
@@ -123,6 +131,11 @@ theorem exists_isCompact_scalars_of_txNormAbs_eq {K : Set ↥(d.torusOf x)} (hK 
   · rw [div_mul_eq_mul_div, le_div_iff₀ hr, one_mul, ← h]
     exact mul_le_mul_of_nonneg_right (hb hk) hc
 
+/-- For `K ⊆ T_x(F)` compact and `r > 0`, the elements of `F^× K` with `‖N‖ = r` lie in a compact
+subset of `T_x(F)`.
+
+Proved for non-archimedean `F` (`txNormAbs`); the real counterpart is the same
+statement. -/
 theorem exists_isCompact_of_txNormAbs_eq {K : Set ↥(d.torusOf x)} (hK : IsCompact K)
     {r : ℝ} (hr : 0 < r) :
     ∃ K' : Set ↥(d.torusOf x), IsCompact K' ∧
@@ -135,9 +148,11 @@ theorem exists_isCompact_of_txNormAbs_eq {K : Set ↥(d.torusOf x)} (hK : IsComp
 
 /-! ## Convergence -/
 
-/-- **The orbital integral `θ_f(t)` on `T_x(F)` converges at elliptic regular `t`**: for `f`
-continuous and compactly supported modulo `F^×`, `y ↦ f(y⁻¹ t y)` is continuous with compact support
-on `T_x(F)/F^×`. -/
+/-- For `f` compactly supported modulo `F^×` and `t` elliptic regular, `y ↦ f(y⁻¹ t y)` has compact
+support on `T_x(F)/F^×`.
+
+Proved for non-archimedean `F` (the two preceding results); the real counterpart is the same
+statement. -/
 theorem hasCompactSupport_txOrbitFn {f : ↥(d.torusOf x) → ℂ}
     (hfc : d.HasCompactSupportModTxScalars x f) {t : ↥(d.torusOf x)} (ht : t ∈ d.txEllRegSet x) :
     HasCompactSupport (d.txOrbitFn x f t) := by
@@ -150,6 +165,12 @@ theorem hasCompactSupport_txOrbitFn {f : ↥(d.torusOf x) → ℂ}
   refine hq (hLy y (hsub _ (hfK hne) ?_))
   simpa using txNormAbs_conj y⁻¹ t
 
+/-- **The orbital integral `θ_f(t)` on `T_x(F)` converges at elliptic regular `t`**, for `f`
+continuous and compactly supported modulo `F^×`: `y ↦ f(y⁻¹ t y)` is continuous with compact support on
+`T_x(F)/F^×`.
+
+Proved for non-archimedean `F`; the real counterpart is the same statement, and it extends to
+Schwartz functions modulo `F^×`. -/
 theorem integrable_txOrbitFn {f : ↥(d.torusOf x) → ℂ} (hf : Continuous f)
     (hfc : d.HasCompactSupportModTxScalars x f) {t : ↥(d.torusOf x)} (ht : t ∈ d.txEllRegSet x) :
     Integrable (d.txOrbitFn x f t) (d.txQuotMeasure x) :=
