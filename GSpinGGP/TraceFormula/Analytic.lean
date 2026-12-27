@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.TraceFormula.Basic
 import GSpinGGP.Foundations.WeilQuotient
+import GSpinGGP.Foundations.LocalSchwartz
 import GSpinGGP.GGP.Germs
 import GSpinGGP.HarmonicAnalysis.LogNorm
 import GSpinGGP.TraceFormula.GoodParabolicLift
@@ -31,7 +32,9 @@ of Thesis Ch. 8 and 10 and proves the bookkeeping around it.
   (`HarmonicAnalysis/HarishChandraXi`) and Harish-Chandra's function `xiHC` (`Ξ^G`, BP §1.5), the
   `Ξ` of that decomposition;
 * the Harish-Chandra Schwartz space `HCSchwartzChi d χ IW` = `𝒞(A_G(F)\G(F), χ⁻¹)` (Thesis
-  §2.3), its seminorms `schwartzSeminorm`, and the strongly cuspidal part `ScuspSchwartz`.
+  §2.3), defined by case on the field through `Foundations/LocalSchwartz.lean`
+  (`mem_HCSchwartzChi_iff` is the non-archimedean description), its seminorms `schwartzSeminorm`,
+  and the strongly cuspidal part `ScuspSchwartz`.
 
 ## Results
 
@@ -465,24 +468,31 @@ theorem exists_iwasawaDatum : Nonempty d.IwasawaDatum := by
 
 variable (χ : CentralCharOn d)
 
-/-- `f` is bi-invariant under the subgroup `K'`. -/
-def IsBiInvariant (K' : Subgroup ↥d.G) (f : ↥d.G → ℂ) : Prop :=
-  ∀ k ∈ K', ∀ k' ∈ K', ∀ g : ↥d.G, f (k * g * k') = f g
-
-/-- The seminorm `sup_g |f(g)| Ξ^G(g)⁻¹ σ_{A_G\G}(g)^n` defining `𝒞(A_G(F)\G(F), χ⁻¹)` (`p`-adic
-case). -/
+/-- The seminorm `sup_g |f(g)| Ξ^G(g)⁻¹ σ_{A_G\G}(g)^n` of `𝒞(A_G(F)\G(F), χ⁻¹)`: the general
+`decaySeminorm` for `Ξ^G` and `σ_{A_G\G}`. For `F` non-archimedean these are the seminorms of the
+steps of `𝒞`; over `ℝ` and `ℂ` they are to be applied to the derivatives `R(u) L(v) f`. -/
 def schwartzSeminorm (IW : d.IwasawaDatum) (n : ℕ) (f : ↥d.G → ℂ) : ℝ :=
-  ⨆ g : ↥d.G, ‖f g‖ * (IW.xiHC g)⁻¹ * d.logNormModAG g ^ n
+  decaySeminorm IW.xiHC d.logNormModAG n f
 
-/-- **`𝒞(A_G(F)\G(F), χ⁻¹)`** (Thesis Ch. 1 and §2.3; BP §1.5 for the untwisted
-space), `p`-adic case: functions `f` that are bi-invariant under some compact open subgroup,
-satisfy `f(ag) = χ(a)⁻¹ f(g)` for `a ∈ A_G(F)`, and have all seminorms
-`sup |f| Ξ⁻¹ σ_{A_G\G}^n` finite.  (Its LF topology is the inductive limit over `K'` of the
-Fréchet spaces cut out by these seminorms.) -/
+/-- **`𝒞(A_G(F)\G(F), χ⁻¹)`** (Thesis Ch. 1 and §2.3; Beuzart-Plessis, Astérisque 418, §1.5,
+pp. 25–26, for the untwisted space): functions `f` with `f(ag) = χ(a)⁻¹ f(g)` for `a ∈ A_G(F)` that
+are Schwartz (`LocalIsSchwartz`) for the weights `Ξ^G` and `σ_{A_G\G}`. For `F` non-archimedean
+this means that `f` is bi-invariant under some compact open subgroup and all seminorms
+`sup |f| Ξ⁻¹ σ_{A_G\G}^n` are finite (`mem_HCSchwartzChi_iff`); its LF topology is the inductive
+limit over `K'` of the Fréchet spaces cut out by these seminorms. The archimedean clause asks for
+`f` smooth with these seminorms finite for all `R(u) L(v) f`, `u, v ∈ U(𝔤)`. -/
 def HCSchwartzChi (IW : d.IwasawaDatum) : Set (↥d.G → ℂ) :=
-  {f | (∃ K' : Subgroup ↥d.G, IsOpen (K' : Set ↥d.G) ∧ IsCompact (K' : Set ↥d.G) ∧
-      d.IsBiInvariant K' f) ∧ IsChiEquivariant d χ f ∧
-    ∀ n : ℕ, BddAbove (Set.range fun g : ↥d.G => ‖f g‖ * (IW.xiHC g)⁻¹ * d.logNormModAG g ^ n)}
+  {f | IsChiEquivariant d χ f ∧ LocalIsSchwartz F IW.xiHC d.logNormModAG f}
+
+/-- `𝒞(A_G(F)\G(F), χ⁻¹)` for `F` non-archimedean: bi-invariance under a compact open subgroup,
+`χ⁻¹`-equivariance, and finiteness of all `sup |f| Ξ⁻¹ σ_{A_G\G}^n`. -/
+theorem mem_HCSchwartzChi_iff {IW : d.IwasawaDatum} {f : ↥d.G → ℂ} :
+    f ∈ d.HCSchwartzChi χ IW ↔
+      (∃ K' : Subgroup ↥d.G, IsOpen (K' : Set ↥d.G) ∧ IsCompact (K' : Set ↥d.G) ∧
+        IsBiInvariant K' f) ∧ IsChiEquivariant d χ f ∧
+      ∀ n : ℕ, BddAbove (Set.range fun g : ↥d.G =>
+        ‖f g‖ * (IW.xiHC g)⁻¹ * d.logNormModAG g ^ n) :=
+  (and_congr_right' localIsSchwartz_iff).trans and_left_comm
 
 /-- **`𝒞_scusp(A_G(F)\G(F), χ⁻¹)`** (Thesis §4.5): the strongly cuspidal
 functions in `HCSchwartzChi`. -/
@@ -599,7 +609,7 @@ theorem kernelK_smul (c : ℂ) (f : ↥d.G → ℂ) (x : ↥d.G) :
 /-- `K(f,·)` is right `K'`-invariant when `f` is bi-`K'`-invariant:
 `f((xk)⁻¹ h x k) = f(k⁻¹ (x⁻¹ h x) k) = f(x⁻¹ h x)`. -/
 theorem kernelK_mul_right_of_isBiInvariant {K' : Subgroup ↥d.G} {f : ↥d.G → ℂ}
-    (hf : d.IsBiInvariant K' f) (x k : ↥d.G) (hk : k ∈ K') :
+    (hf : IsBiInvariant K' f) (x k : ↥d.G) (hk : k ∈ K') :
     kernelK d ψ f (x * k) = kernelK d ψ f x := by
   unfold kernelK kernelIntegrand
   congr 1
@@ -607,7 +617,7 @@ theorem kernelK_mul_right_of_isBiInvariant {K' : Subgroup ↥d.G} {f : ↥d.G �
   congr 1
   rw [show (x * k)⁻¹ * ((Quotient.out q : ↥d.H) : ↥d.G) * (x * k) =
       k⁻¹ * (x⁻¹ * ((Quotient.out q : ↥d.H) : ↥d.G) * x) * k by group]
-  exact hf _ (K'.inv_mem hk) _ hk _
+  exact isBiInvariant_iff_mul_mul.1 hf _ (K'.inv_mem hk) _ hk _
 
 /-! ## 5. The estimates of Thesis Ch. 8 and 10 (own work, adapted from BP Ch. 6, 8; stated, not proved) -/
 
@@ -623,7 +633,7 @@ compact set with nonempty interior gives an equivalent function (Thesis §8.4). 
 theorem kernelK_bound (IW : d.IwasawaDatum) (C₀ : Set ↥d.G) (hC₀ : IsCompact C₀)
     (hC₀' : (interior C₀).Nonempty) :
     ∃ d₀ : ℝ, 0 < d₀ ∧ ∀ K' : Subgroup ↥d.G, IsOpen (K' : Set ↥d.G) → IsCompact (K' : Set ↥d.G) →
-      ∃ (C : ℝ) (n : ℕ), ∀ f ∈ d.HCSchwartzChi χ IW, d.IsBiInvariant K' f → ∀ x : ↥d.G,
+      ∃ (C : ℝ) (n : ℕ), ∀ f ∈ d.HCSchwartzChi χ IW, IsBiInvariant K' f → ∀ x : ↥d.G,
         ‖kernelK d ψ f x‖ ≤
           C * d.schwartzSeminorm IW n f * d.xiHG C₀ (d.mkHG x) ^ 2 * d.logNormHG (d.mkHG x) ^ d₀ := by
   sorry
@@ -636,7 +646,7 @@ Continuous seminorms are encoded as in `kernelK_bound`.  `σ_{H\G}` is the log-n
 theorem kernelK_bound_scusp (IW : d.IwasawaDatum) (C₀ : Set ↥d.G) (hC₀ : IsCompact C₀)
     (hC₀' : (interior C₀).Nonempty) (d₀ : ℝ) (hd₀ : 0 < d₀) (K' : Subgroup ↥d.G)
     (hK'o : IsOpen (K' : Set ↥d.G)) (hK'c : IsCompact (K' : Set ↥d.G)) :
-    ∃ (C : ℝ) (n : ℕ), ∀ f ∈ d.ScuspSchwartz χ IW, d.IsBiInvariant K' f → ∀ x : ↥d.G,
+    ∃ (C : ℝ) (n : ℕ), ∀ f ∈ d.ScuspSchwartz χ IW, IsBiInvariant K' f → ∀ x : ↥d.G,
       ‖kernelK d ψ f x‖ ≤
         C * d.schwartzSeminorm IW n f * d.xiHG C₀ (d.mkHG x) ^ 2 *
           d.logNormHG (d.mkHG x) ^ (-d₀) := by
@@ -702,27 +712,26 @@ theorem exists_good_minimal_parabolic :
   -- complement of the open orbit)
   sorry
 
-/-- **`C_c^∞` strongly cuspidal functions are Harish-Chandra Schwartz**:
-`ScuspTestFn d χ ⊆ 𝒞_scusp(A_G(F)\G(F), χ⁻¹)`.  A locally constant function compactly supported
-modulo the centre is bi-invariant under a compact open subgroup (van Dantzig plus uniform local
-constancy on a compact set), and on its support `A_G C` the functions `|f|`, `Ξ⁻¹` and
-`σ_{A_G\G}` are bounded (`|χ| = 1`; `Ξ` is positive, continuous and `A_G`-invariant;
-`σ_{A_G\G}(a c) = σ_{A_G\G}(c) ≤ σ_G(c)`). -/
-theorem scuspTestFn_subset_scuspSchwartz (IW : d.IwasawaDatum) :
-    ScuspTestFn d χ ⊆ d.ScuspSchwartz χ IW := by
-  intro f hf
-  obtain ⟨hlc, hchi, ⟨C, hC, hsupp⟩, hcusp⟩ := hf
+/-- `C_c^∞(A_G(F)\G(F), χ⁻¹) ⊆ 𝒞(A_G(F)\G(F), χ⁻¹)`, for `F` non-archimedean. A locally constant
+function compactly supported modulo the centre is bi-invariant under a compact open subgroup (van
+Dantzig plus uniform local constancy on a compact set), and on its support `A_G C` the functions
+`|f|`, `Ξ⁻¹` and `σ_{A_G\G}` are bounded (`|χ| = 1`; `Ξ` is positive, continuous and
+`A_G`-invariant; `σ_{A_G\G}(a c) = σ_{A_G\G}(c) ≤ σ_G(c)`). -/
+theorem mem_HCSchwartzChi_of_hasCompactSupportModAG (IW : d.IwasawaDatum) {f : ↥d.G → ℂ}
+    (hlc : IsLocallyConstant f) (hchi : IsChiEquivariant d χ f)
+    (hs : HasCompactSupportModAG d f) : f ∈ d.HCSchwartzChi χ IW := by
+  obtain ⟨C, hC, hsupp⟩ := hs
   have hcentral : ∀ a ∈ d.AG, ∀ y : ↥d.G, y * a = a * y :=
     fun a ha y => Subgroup.mem_center_iff.mp (d.AG_le_center ha) y
   have hnorm : ∀ a ∈ d.AG, ∀ c : ↥d.G, ‖f (a * c)‖ = ‖f c‖ := by
     intro a ha c
     rw [show a * c = ((⟨a, ha⟩ : ↥d.AG) : ↥d.G) * c from rfl, hchi, norm_mul]
     simp
-  refine ⟨⟨?_, hchi, ?_⟩, hcusp⟩
+  refine (d.mem_HCSchwartzChi_iff χ).2 ⟨?_, hchi, ?_⟩
   · -- bi-invariance under a compact open subgroup
     have := totallyDisconnectedSpace_subgroup F d.ambient d.G
     obtain ⟨K', hK'o, hK'c, hK'⟩ := exists_subgroup_biInvariant_on f hlc C hC
-    refine ⟨K', hK'o, hK'c, ?_⟩
+    refine ⟨K', hK'o, hK'c, isBiInvariant_iff_mul_mul.2 ?_⟩
     have alg : ∀ {G₀ : Type _} [Group G₀] (a c k k' : G₀), (∀ y, y * a = a * y) →
         k * (a * c) * k' = a * (k * c * k') := by
       intro G₀ _ a c k k' hca
@@ -777,6 +786,13 @@ theorem scuspTestFn_subset_scuspSchwartz (IW : d.IwasawaDatum) :
         exact hg (hsupp h)
       simp only [h0, norm_zero, zero_mul]
       exact hpos
+
+/-- **`C_c^∞` strongly cuspidal functions are Harish-Chandra Schwartz**:
+`ScuspTestFn d χ ⊆ 𝒞_scusp(A_G(F)\G(F), χ⁻¹)`
+(`mem_HCSchwartzChi_of_hasCompactSupportModAG`). -/
+theorem scuspTestFn_subset_scuspSchwartz (IW : d.IwasawaDatum) :
+    ScuspTestFn d χ ⊆ d.ScuspSchwartz χ IW := fun _ hf =>
+  ⟨d.mem_HCSchwartzChi_of_hasCompactSupportModAG χ IW hf.1 hf.2.1 hf.2.2.1, hf.2.2.2⟩
 
 /-! ## 6. Convergence of `J` (Thesis §10.1) -/
 
@@ -877,7 +893,7 @@ under a compact open subgroup `K'`: it is right `K'`-invariant, hence locally co
 and it is left `H(F)`- and right `A_G(F)`-invariant (`kernelK_mul_left_H`, `kernelK_mul_AG`), so
 it descends to the quotient. -/
 theorem continuous_kernelK_repHG (f : ↥d.G → ℂ) (hchi : IsChiEquivariant d χ f)
-    {K' : Subgroup ↥d.G} (hK'o : IsOpen (K' : Set ↥d.G)) (hbi : d.IsBiInvariant K' f) :
+    {K' : Subgroup ↥d.G} (hK'o : IsOpen (K' : Set ↥d.G)) (hbi : IsBiInvariant K' f) :
     Continuous (fun q : d.HGQuot => kernelK d ψ f (d.repHG q)) := by
   -- continuity on `G(F)`
   have hG : Continuous (kernelK d ψ f) :=

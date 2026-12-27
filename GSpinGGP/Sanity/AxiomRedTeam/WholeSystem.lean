@@ -228,7 +228,7 @@ theorem toyD_xiHG (C₀ : Set ↥(𝕋).G) (hC₀ : C₀.Nonempty) (q : (𝕋).H
 theorem toyD_kernelK_bound_scusp (ψ : NontrivialAddChar F) (χ : CentralCharOn (𝕋))
     (IW : (𝕋).IwasawaDatum) (C₀ : Set ↥(𝕋).G) (hC₀' : (interior C₀).Nonempty) (d₀ : ℝ)
     (K' : Subgroup ↥(𝕋).G) :
-    ∃ (C : ℝ) (n : ℕ), ∀ f ∈ (𝕋).ScuspSchwartz χ IW, (𝕋).IsBiInvariant K' f → ∀ x : ↥(𝕋).G,
+    ∃ (C : ℝ) (n : ℕ), ∀ f ∈ (𝕋).ScuspSchwartz χ IW, IsBiInvariant K' f → ∀ x : ↥(𝕋).G,
       ‖kernelK (𝕋) ψ f x‖ ≤
         C * (𝕋).schwartzSeminorm IW n f * (𝕋).xiHG C₀ ((𝕋).mkHG x) ^ 2 *
           (𝕋).logNormHG ((𝕋).mkHG x) ^ (-d₀) := by
@@ -239,10 +239,10 @@ theorem toyD_kernelK_bound_scusp (ψ : NontrivialAddChar F) (χ : CentralCharOn 
   have hκ : 0 < κ := (𝕋).dcScaleAG_toReal_pos
   refine ⟨σ ^ d₀ * κ, 0, fun f hf _ x => ?_⟩
   have hx : (𝕋).mkHG x = (𝕋).mkHG 1 := Subsingleton.elim _ _
-  rw [hx, toyD_xiHG C₀ (hC₀'.mono interior_subset), toyD_kernelK χ ψ hf.1.2.1]
+  rw [hx, toyD_xiHG C₀ (hC₀'.mono interior_subset), toyD_kernelK χ ψ hf.1.1]
   have hν : ‖f 1‖ ≤ (𝕋).schwartzSeminorm IW 0 f := by
-    have hb := hf.1.2.2 0
-    unfold GGPData.schwartzSeminorm
+    have hb := (((𝕋).mem_HCSchwartzChi_iff χ).1 hf.1).2.2 0
+    unfold GGPData.schwartzSeminorm decaySeminorm
     refine le_trans ?_ (le_ciSup hb 1)
     simp [toyD_xiHC]
   have hσ0 : 0 < σ := lt_of_lt_of_le one_pos hσ

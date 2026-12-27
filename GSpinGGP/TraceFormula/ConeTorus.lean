@@ -260,7 +260,7 @@ theorem distribJ_convergent (f : ↥d.G → ℂ) (hf : f ∈ ScuspTestFn d χ) :
     Integrable (fun q : d.HGQuot => kernelK d ψ f (d.repHG q)) d.weilMeasureHG := by
   obtain ⟨IW⟩ := d.exists_iwasawaDatum
   have hf' := d.scuspTestFn_subset_scuspSchwartz χ IW hf
-  obtain ⟨⟨K', hK'o, hK'c, hbi⟩, hchi, -⟩ := hf'.1
+  obtain ⟨⟨K', hK'o, hK'c, hbi⟩, hchi, -⟩ := (d.mem_HCSchwartzChi_iff χ).1 hf'.1
   have hC₀' : (interior (K' : Set ↥d.G)).Nonempty :=
     ⟨1, mem_interior_iff_mem_nhds.2 (hK'o.mem_nhds K'.one_mem)⟩
   obtain ⟨d₀, hd₀, hint⟩ := d.prop_6_7_1_iii (K' : Set ↥d.G) hK'c hC₀'
