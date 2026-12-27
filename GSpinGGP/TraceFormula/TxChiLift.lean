@@ -107,6 +107,7 @@ theorem isTxChiEquivariant_txChiProj : d.IsTxChiEquivariant x η (d.txChiProj x 
   rw [e, ← Circle.coe_inv] at h
   exact h
 
+omit [IsUltrametricDist F] in
 private theorem continuous_txChar (hη : Continuous η) :
     Continuous fun a : ↥(d.scalarsIn (d.torusOf x)) => (η ((d.txScalarsEquiv x).symm a) : ℂ) :=
   continuous_subtypeVal.comp (hη.comp (d.txScalarsEquiv x).symm.continuous)
