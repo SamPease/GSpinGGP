@@ -247,32 +247,39 @@ theorem exists_isOpen_centralizer_le {s : A}
 section Unipotent
 
 /-- **A commuting unipotent factor does not change `ker (P - 1) = 0`**: if `P` and `U` commute,
-`U - 1` is nilpotent and `ker (P U - 1) = 0`, then `ker (P - 1) = 0`, since
-`P - 1 = (P U - 1) - P (U - 1)` is an invertible endomorphism minus a commuting nilpotent one.
-Pure linear algebra, over any field. -/
-theorem ker_sub_one_eq_bot_of_mul_unipotent {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
-    [FiniteDimensional K V] {P U : Module.End K V} (hcomm : Commute P U)
+`U - 1` is nilpotent and `ker (P U - 1) = 0`, then `ker (P - 1) = 0`.  If `P v = v` and
+`(U - 1)ⁿ v = 0`, then `v = 0` by induction on `n`: `(U - 1) v` is fixed by `P` and killed by
+`(U - 1)ⁿ⁻¹`, so it is `0`, and `P U v = v`.  Any module over any ring. -/
+theorem ker_sub_one_eq_bot_of_mul_unipotent {R V : Type*} [Ring R] [AddCommGroup V] [Module R V]
+    {P U : Module.End R V} (hcomm : Commute P U)
     (hU : IsNilpotent (U - 1)) (hPU : LinearMap.ker (P * U - 1) = ⊥) :
     LinearMap.ker (P - 1) = ⊥ := by
-  rw [← LinearMap.isUnit_iff_ker_eq_bot] at hPU ⊢
-  have hc : Commute P (U - 1) := hcomm.sub_right (Commute.one_right P)
-  have hU1 : Commute U (U - 1) := (Commute.refl U).sub_right (Commute.one_right U)
-  have hc' : Commute (P * (U - 1)) (P * U - 1) :=
-    (((Commute.refl P).mul_right hcomm).mul_left (hc.symm.mul_right hU1.symm)).sub_right
-      (Commute.one_right _)
-  have h := (hc.isNilpotent_mul_left hU).neg.isUnit_add_left_of_commute hPU hc'.neg_left
-  rwa [show P * U - 1 + -(P * (U - 1)) = P - 1 by noncomm_ring] at h
+  obtain ⟨n, hn⟩ := hU
+  have key : ∀ (n : ℕ) (v : V), P v = v → ((U - 1) ^ n) v = 0 → v = 0 := by
+    intro n
+    induction n with
+    | zero => exact fun v _ hv => hv
+    | succ k ih =>
+      intro v hPv hv
+      have hw : P ((U - 1) v) = (U - 1) v :=
+        (LinearMap.congr_fun (hcomm.sub_right (Commute.one_right P)).eq v).trans
+          (congrArg (⇑(U - 1)) hPv)
+      have hUv : U v = v := sub_eq_zero.1 (ih _ hw (by rw [pow_succ] at hv; exact hv))
+      refine (Submodule.mem_bot R).1 (hPU ▸ LinearMap.mem_ker.2 (sub_eq_zero.2 ?_))
+      exact (congrArg (⇑P) hUv).trans hPv
+  exact (Submodule.eq_bot_iff _).2 fun v hv =>
+    key n v (sub_eq_zero.1 (LinearMap.mem_ker.1 hv)) (by rw [hn]; rfl)
 
 /-- For commuting endomorphisms `P`, `U`, `D` with `U` unipotent and `ker D ∩ range D = 0` (for
 example `D` semisimple): if the fixed vectors of `P U` lie in `ker D`, so do those of `P`
-(`ker_sub_one_eq_bot_of_mul_unipotent` on `range D`).  Pure linear algebra, over any field. -/
-theorem ker_sub_one_le_ker_of_mul_unipotent {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
-    [FiniteDimensional K V] {P U D : Module.End K V} (hPU : Commute P U) (hPD : Commute P D)
+(`ker_sub_one_eq_bot_of_mul_unipotent` on `range D`).  Any module over any ring. -/
+theorem ker_sub_one_le_ker_of_mul_unipotent {R V : Type*} [Ring R] [AddCommGroup V] [Module R V]
+    {P U D : Module.End R V} (hPU : Commute P U) (hPD : Commute P D)
     (hUD : Commute U D) (hU : IsNilpotent (U - 1))
     (hD : Disjoint (LinearMap.ker D) (LinearMap.range D))
     (h : LinearMap.ker (P * U - 1) ≤ LinearMap.ker D) :
     LinearMap.ker (P - 1) ≤ LinearMap.ker D := by
-  have hst : ∀ {T : Module.End K V}, Commute T D → ∀ v ∈ LinearMap.range D,
+  have hst : ∀ {T : Module.End R V}, Commute T D → ∀ v ∈ LinearMap.range D,
       T v ∈ LinearMap.range D := by
     rintro T hT _ ⟨w, rfl⟩
     exact ⟨T w, (LinearMap.congr_fun hT.eq w).symm⟩
@@ -295,7 +302,7 @@ theorem ker_sub_one_le_ker_of_mul_unipotent {K V : Type*} [Field K] [AddCommGrou
     refine LinearMap.mem_ker.2 (Subtype.ext (sub_eq_zero.2 ?_))
     exact (LinearMap.congr_fun hPD.eq v).trans (congrArg D hv')
   rw [hbot] at hmem
-  exact LinearMap.mem_ker.2 (congrArg Subtype.val ((Submodule.mem_bot K).1 hmem))
+  exact LinearMap.mem_ker.2 (congrArg Subtype.val ((Submodule.mem_bot R).1 hmem))
 
 /-- **The centralizer of the semisimple part.** Let `s` be semisimple in a finite-dimensional
 algebra, and `p`, `u` commuting units which commute with `s`, `u` unipotent.  If `Z(p u) ⊆ Z(s)`,

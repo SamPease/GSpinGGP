@@ -5,7 +5,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.Foundations.NearCentralizer
 import GSpinGGP.TraceFormula.GoodNhdNonEll
 import GSpinGGP.TraceFormula.TxSlices
-import GSpinGGP.TraceFormula.UnipotentExp
 
 /-!
 # Local structure of `T_x(F)` near a semisimple point
@@ -104,7 +103,7 @@ Proved here for non-archimedean `F`; real counterpart: the same statement (over 
 theorem exists_tx_conj_mem_of_semisimplePart
     (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
     {k s : ↥(d.torusOf x)} (hs : IsSS F (d.txU s : CliffordAlgebra d.QW))
-    {N : CliffordAlgebra d.QW} (hN : N ∈ d.txS s) (hNnil : IsNilpotent N)
+    {N : CliffordAlgebra d.QW} (hN : N ∈ d.txT s) (hNnil : IsNilpotent N)
     (hk : (d.txU k : CliffordAlgebra d.QW) = (d.txU s : CliffordAlgebra d.QW) * expA F N)
     (hcent : ∀ Z : d.ambient,
       Commute Z (((d.centProd hx (1, (k, ⟨x, d.self_mem_torusOf x⟩)) : ↥d.G) : d.ambientˣ) :
@@ -133,7 +132,7 @@ theorem exists_tx_conj_mem_of_semisimplePart
   have hsN' : Commute (((e s : ↥d.G) : d.ambientˣ) : d.ambient) N' := by
     rw [hesV]; exact Prod.ext hNs (by simp [N'])
   have hN' : N' ∈ lieCentralizer d.lie (((e s : ↥d.G) : d.ambientˣ) : d.ambient) :=
-    mem_lieCentralizer.mpr ⟨⟨hNT.2.1, zero_mem _⟩, hsN'.eq⟩
+    mem_lieCentralizer.mpr ⟨⟨(mem_lieTx.mp hNT).1, zero_mem _⟩, hsN'.eq⟩
   have hess : IsSS F (((e s : ↥d.G) : d.ambientˣ) : d.ambient) :=
     d.isSS_centProd hx 1 s ⟨x, d.self_mem_torusOf x⟩ (isSS_one F) hs hxss
   -- `Z (e s) ⊆ Z (diag x)`
@@ -176,7 +175,7 @@ Proved here for non-archimedean `F`; real counterpart: the same statement. -/
 theorem semisimplePart_mem_and_mem_of_semisimplePart_tx
     (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
     {k s : ↥(d.torusOf x)} (hs : IsSS F (d.txU s : CliffordAlgebra d.QW))
-    {N : CliffordAlgebra d.QW} (hN : N ∈ d.txS s) (hNnil : IsNilpotent N)
+    {N : CliffordAlgebra d.QW} (hN : N ∈ d.txT s) (hNnil : IsNilpotent N)
     (hk : (d.txU k : CliffordAlgebra d.QW) = (d.txU s : CliffordAlgebra d.QW) * expA F N)
     (hcent : ∀ Z : d.ambient,
       Commute Z (((d.centProd hx (1, (k, ⟨x, d.self_mem_torusOf x⟩)) : ↥d.G) : d.ambientˣ) :

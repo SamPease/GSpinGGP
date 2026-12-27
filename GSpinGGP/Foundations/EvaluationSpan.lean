@@ -133,11 +133,10 @@ theorem exists_trilinear_eval_basis_of_mem_span
     [Finite κ₂] (F : X → Y → Z → K) (φ₁ : κ₁ → X → K) (φ₂ : κ₂ → Y → K)
     (h₁ : ∀ y z, (fun x => F x y z) ∈ span K (Set.range φ₁))
     (h₂ : ∀ x z, (fun y => F x y z) ∈ span K (Set.range φ₂)) :
-    ∃ (ι : Type) (_ : Fintype ι)
-      (y₀ : ι → Y) (z₀ : ι → Z)
-      (σ₁ : ι → Finset X) (β₁ : ι → X → K) (z₁ : ι → Z)
-      (σ₂ : ι → Finset (X × Y)) (β₂ : ι → X × Y → K),
-      ∀ x y z, F x y z = ∑ i : ι,
+    ∃ (n : ℕ) (y₀ : Fin n → Y) (z₀ : Fin n → Z)
+      (σ₁ : Fin n → Finset X) (β₁ : Fin n → X → K) (z₁ : Fin n → Z)
+      (σ₂ : Fin n → Finset (X × Y)) (β₂ : Fin n → X × Y → K),
+      ∀ x y z, F x y z = ∑ i : Fin n,
         F x (y₀ i) (z₀ i) *
           (∑ a ∈ σ₁ i, β₁ i a * F a y (z₁ i)) *
           (∑ p ∈ σ₂ i, β₂ i p * F p.1 p.2 z) := by
@@ -155,14 +154,17 @@ theorem exists_trilinear_eval_basis_of_mem_span
     exact Submodule.sum_mem _ fun a _ => Submodule.smul_mem _ _ (h₂ a z)
   choose m w τ γ hγ using fun j : Fin k =>
     exists_eval_basis_of_mem_span (fun z : Z => fun y : Y => G j y z) φ₂ (hG j)
-  refine ⟨Σ j : Fin k, Fin (m j), inferInstance,
-    fun i => (v i.1).1, fun i => (v i.1).2,
-    fun i => σ i.1, fun i => β i.1, fun i => w i.1 i.2,
-    fun i => σ i.1 ×ˢ τ i.1 i.2,
-    fun i p => γ i.1 i.2 p.2 * β i.1 p.1, fun x y z => ?_⟩
+  let e : (Σ j : Fin k, Fin (m j)) ≃ Fin (∑ j, m j) := finSigmaFinEquiv
+  refine ⟨∑ j, m j, fun i => (v (e.symm i).1).1, fun i => (v (e.symm i).1).2,
+    fun i => σ (e.symm i).1, fun i => β (e.symm i).1, fun i => w (e.symm i).1 (e.symm i).2,
+    fun i => σ (e.symm i).1 ×ˢ τ (e.symm i).1 (e.symm i).2,
+    fun i p => γ (e.symm i).1 (e.symm i).2 p.2 * β (e.symm i).1 p.1, fun x y z => ?_⟩
   have h1 := hβ (y, z) x
   dsimp only at h1
-  rw [h1, Fintype.sum_sigma]
+  refine h1.trans (Eq.trans ?_ (e.symm.sum_comp fun i => F x (v i.1).1 (v i.1).2 *
+    (∑ a ∈ σ i.1, β i.1 a * F a y (w i.1 i.2)) *
+    ∑ p ∈ σ i.1 ×ˢ τ i.1 i.2, γ i.1 i.2 p.2 * β i.1 p.1 * F p.1 p.2 z).symm)
+  rw [Fintype.sum_sigma]
   refine Finset.sum_congr rfl fun j _ => ?_
   have h2 := hγ j z y
   change G j y z * F x (v j).1 (v j).2 = _

@@ -10,6 +10,8 @@ import GSpinGGP.Foundations.NearCentralizer
 import GSpinGGP.Foundations.GSpinNearSemisimple
 import GSpinGGP.Foundations.Determinant
 import GSpinGGP.Foundations.DescentJacobian
+import GSpinGGP.Foundations.DetOnRange
+import GSpinGGP.Foundations.DescentJacobianDet
 import GSpinGGP.Foundations.DescentJacobianRestrict
 import GSpinGGP.Foundations.RangeAddDet
 import GSpinGGP.Foundations.CharpolyContinuous
@@ -70,6 +72,8 @@ import GSpinGGP.Foundations.RepresentationTwist
 import GSpinGGP.Foundations.SmoothRepresentations
 import GSpinGGP.Foundations.CharacterIndependence
 import GSpinGGP.Foundations.FixedTrace
+import GSpinGGP.Foundations.TemperedSubfactor
+import GSpinGGP.Foundations.ExternalTensorCharacter
 import GSpinGGP.Foundations.UnitarySchur
 import GSpinGGP.Foundations.GSpin
 import GSpinGGP.Foundations.WittIndexBound
@@ -412,6 +416,7 @@ import GSpinGGP.TraceFormula.CentProdFn
 import GSpinGGP.GGP.FixWeylDisc
 import GSpinGGP.GGP.LeviDiagConj
 import GSpinGGP.GGP.LeviTransport
+import GSpinGGP.GGP.JacobianRatio
 import GSpinGGP.GGP.LeviOpp
 import GSpinGGP.GGP.LeviPresentation
 import GSpinGGP.TraceFormula.Basic
@@ -482,6 +487,8 @@ import GSpinGGP.TraceFormula.HDescentLie
 import GSpinGGP.TraceFormula.HDescentTop
 import GSpinGGP.TraceFormula.HDescentQuot
 import GSpinGGP.TraceFormula.HDescentUnimod
+import GSpinGGP.TraceFormula.HDescentProduct
+import GSpinGGP.TraceFormula.DescentJacobianRatio
 import GSpinGGP.TraceFormula.HDescentApply
 import GSpinGGP.TraceFormula.DiagNbhdScalar
 import GSpinGGP.TraceFormula.DiagNbhdSign
@@ -516,6 +523,8 @@ import GSpinGGP.Foundations.CosetSpaceTopology
 import GSpinGGP.Foundations.CosetSpaceMeasurable
 import GSpinGGP.Foundations.WeilBind
 import GSpinGGP.Foundations.WeilMeasureSES
+import GSpinGGP.Foundations.WeilStages
+import GSpinGGP.Foundations.QuotientProd
 import GSpinGGP.Foundations.NontrivialAddChar
 import GSpinGGP.Foundations.NormDescent
 import GSpinGGP.Foundations.NuclearTraceHilbert
@@ -617,6 +626,9 @@ import GSpinGGP.TraceFormula.XiLevi
 import GSpinGGP.Foundations.GermRegularCongr
 import GSpinGGP.Foundations.EquivWittCancel
 import GSpinGGP.TraceFormula.InducedCharacter
+import GSpinGGP.TraceFormula.ParIndCharacter
+import GSpinGGP.TraceFormula.LeviGLPartRep
+import GSpinGGP.TraceFormula.ParIndPointwise
 import GSpinGGP.TraceFormula.GxThetaReadProduct
 import GSpinGGP.TraceFormula.GGPIsomAut
 import GSpinGGP.TraceFormula.DxTransport

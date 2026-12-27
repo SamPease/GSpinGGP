@@ -202,6 +202,25 @@ theorem fixedTrace_externalTensor [FiniteDimensional ℂ ↥(invariants (ρ.comp
 
 end Tensor
 
+/-- `tr(e_K | V^K) = dim V^K`. -/
+theorem fixedTrace_one (ρ : Representation ℂ G V) [ρ.IsSmooth] (K : Subgroup G)
+    [CompactSpace K] [FiniteDimensional ℂ ↥(invariants (ρ.comp K.subtype))] :
+    ρ.fixedTrace K 1 = Module.finrank ℂ ↥(invariants (ρ.comp K.subtype)) := by
+  have h : ρ.fixedProj K ∘ₗ ρ 1 ∘ₗ (invariants (ρ.comp K.subtype)).subtype = LinearMap.id :=
+    LinearMap.ext fun v => by
+      simp only [LinearMap.comp_apply, map_one, one_apply_eq_self, Submodule.coe_subtype,
+        LinearMap.id_apply]
+      exact ρ.fixedProj_apply_coe K v
+  rw [fixedTrace, h, LinearMap.trace_id]
+
+/-- `g ↦ tr(e_K ρ(g) | V^K)` is right `K`-invariant. -/
+theorem fixedTrace_mul_right (ρ : Representation ℂ G V) [ρ.IsSmooth]
+    (K : Subgroup G) [CompactSpace K] (g : G) {k : G} (hk : k ∈ K) :
+    ρ.fixedTrace K (g * k) = ρ.fixedTrace K g := by
+  refine congrArg (LinearMap.trace ℂ _) (LinearMap.ext fun v => congrArg (ρ.fixedProj K) ?_)
+  have hv : ρ k (v : V) = v := (mem_invariants _ _).1 v.property ⟨k, hk⟩
+  simp only [LinearMap.comp_apply, Submodule.subtype_apply, map_mul, mul_apply_eq_comp, hv]
+
 end Representation
 
 namespace GSpinGGP
@@ -392,5 +411,101 @@ theorem character_eq_mul_of_equiv_externalTensor
   exact (dist_triangle _ _ _).trans ((add_le_add h h₁₂.le).trans_eq (add_halves δ))
 
 end Product
+
+section TraceIntegral
+
+variable {G V : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G] [AddCommGroup V] [Module ℂ V]
+
+/-- **`tr ρ(f) = ∫ f(g) tr(e_K ρ(g) | V^K) dg`** for `f` a bi-`K`-invariant test function. -/
+theorem traceOf_eq_integral_fixedTrace {ρ : Representation ℂ G V} [ρ.IsSmooth]
+    (hρ : ρ.IsAdmissible) {K : Subgroup G} [CompactSpace K] (hKo : IsOpen (K : Set G))
+    {f : G → ℂ} (hf : f ∈ testFunctions G) (hfK : IsBiInvariant K f) :
+    Representation.traceOf ρ f = ∫ g, f g * ρ.fixedTrace K g ∂(Measure.haar : Measure G) := by
+  have hKc : IsCompact (K : Set G) := isCompact_iff_compactSpace.2 ‹_›
+  have := hρ.2 K hKo hKc
+  have hD : Representation.TraceDatum ρ f K := ⟨hKo, hKc, hfK, this, fun v hv =>
+    heckeOp_mem_invariants ρ hKo hf.2 (fun x k hk => (hfK k hk x).2)
+      (fun k hk x => (hfK k hk x).1) hv⟩
+  set S := (finite_setOf_out_ne_zero hKo hf.2).toFinset
+  have hS : ∀ c : G ⧸ K, f c.out ≠ 0 → c ∈ S := fun c hc => by simpa [S] using hc
+  have hint : ∫ g, f g * ρ.fixedTrace K g ∂(Measure.haar : Measure G) =
+      ((Measure.haar : Measure G) (K : Set G)).toReal •
+        ∑ c ∈ S, f c.out * ρ.fixedTrace K c.out := by
+    rw [integral_eq_smul_finsum_quotient (F := fun g => f g * ρ.fixedTrace K g) hKo
+        hKc.measure_lt_top.ne (fun g k hk => by rw [(hfK k hk g).2, ρ.fixedTrace_mul_right K g hk])
+        hf.2.mul_right,
+      finsum_eq_sum_of_support_subset _ (s := S) fun c hc => hS c (left_ne_zero_of_mul hc)]
+  -- on `V^K`, `ρ(f) = e_K ρ(f) = μ(K) ∑ f(c) e_K ρ(c)`
+  have hop : (Representation.heckeOp ρ f K).restrict hD.2.2.2.2 =
+      ((Measure.haar : Measure G) (K : Set G)).toReal • ∑ c ∈ S, f c.out •
+        (ρ.fixedProj K ∘ₗ ρ c.out ∘ₗ (invariants (ρ.comp K.subtype)).subtype) := by
+    refine LinearMap.ext fun v => ?_
+    rw [← ρ.fixedProj_apply_coe K ((Representation.heckeOp ρ f K).restrict hD.2.2.2.2 v),
+      LinearMap.coe_restrict_apply, Representation.heckeOp_apply_eq_finset_sum ρ S hS,
+      ← Complex.coe_smul, map_smul, map_sum]
+    simp [LinearMap.sum_apply]
+  rw [Representation.traceOf_eq ρ hf K hD, hop, hint, ← Complex.coe_smul, map_smul, map_sum,
+    Complex.real_smul, smul_eq_mul]
+  simp only [map_smul, smul_eq_mul, fixedTrace]
+
+/-- Topological support of `doubleCosetFun K g₀` is contained in `K · g₀ · K`. -/
+theorem tsupport_doubleCosetFun_subset [T2Space G] (K : Subgroup G) (hKc : IsCompact (K : Set G))
+    (g₀ : G) {S : Set G} (hS : ∀ k₁ ∈ K, ∀ k₂ ∈ K, k₁ * g₀ * k₂ ∈ S) :
+    tsupport (doubleCosetFun K g₀) ⊆ S := by
+  have hcpt : IsCompact (DoubleCoset.doubleCoset g₀ (K : Set G) K) := by
+    have heq : DoubleCoset.doubleCoset g₀ (K : Set G) K =
+        ((fun p : G × G => p.1 * g₀ * p.2) '' ((K : Set G) ×ˢ K)) := by
+      ext x
+      simp only [DoubleCoset.mem_doubleCoset, Set.mem_image, Set.mem_prod, Prod.exists]
+      exact ⟨fun ⟨k₁, hk₁, k₂, hk₂, hx⟩ => ⟨k₁, k₂, ⟨hk₁, hk₂⟩, hx.symm⟩,
+        fun ⟨k₁, k₂, ⟨hk₁, hk₂⟩, hx⟩ => ⟨k₁, hk₁, k₂, hk₂, hx.symm⟩⟩
+    rw [heq]
+    exact (hKc.prod hKc).image
+      ((_root_.continuous_fst.mul continuous_const).mul _root_.continuous_snd)
+  have hsub_dc : Function.support (doubleCosetFun K g₀) ⊆
+      DoubleCoset.doubleCoset g₀ (K : Set G) K := by
+    intro x hx
+    by_contra hnot
+    exact hx (by
+      unfold doubleCosetFun
+      simp only [Pi.smul_apply, Set.indicator_of_notMem hnot, smul_zero])
+  refine (closure_minimal hsub_dc hcpt.isClosed).trans fun x hx => ?_
+  obtain ⟨k₁, hk₁, k₂, hk₂, rfl⟩ := DoubleCoset.mem_doubleCoset.1 hx
+  exact hS k₁ hk₁ k₂ hk₂
+
+/-- Given a character function `θ` of an admissible smooth representation `π` that is continuous
+at `g₀ ∈ U` (`U` open) with `θ g₀ ≠ 0`, there is a test function `f₂` supported in `U` with
+`tr π(f₂) ≠ 0`. -/
+theorem exists_testFun_traceOf_ne_zero_general [T2Space G]
+    (hG : ∀ N ∈ 𝓝 (1 : G), ∃ K : Subgroup G, IsOpen (K : Set G) ∧ IsCompact (K : Set G) ∧
+      (K : Set G) ⊆ N)
+    {π : Representation ℂ G V} (hadm : π.IsAdmissible) {θ : G → ℂ} (hθ : π.IsCharacterOf θ)
+    {U : Set G} (hUo : IsOpen U) {g₀ : G} (hg₀ : g₀ ∈ U)
+    (hθ_cont : ContinuousAt θ g₀) (hne0 : θ g₀ ≠ 0) :
+    ∃ f₂ : G → ℂ, f₂ ∈ testFunctions G ∧ Representation.traceOf π f₂ ≠ 0 ∧
+      tsupport f₂ ⊆ U := by
+  have := hadm.1
+  obtain ⟨N₁, hN₁, htr_near⟩ := exists_nhds_norm_fixedTrace_sub_le hadm hθ hθ_cont
+    (half_pos (norm_pos_iff.2 hne0))
+  have hm_cont : ContinuousAt (fun p : G × G => p.1 * g₀ * p.2) (1, 1) :=
+    ((_root_.continuous_fst.mul continuous_const).mul _root_.continuous_snd).continuousAt
+  have hN₂_prod : (fun p : G × G => p.1 * g₀ * p.2) ⁻¹' U ∈ 𝓝 ((1 : G), (1 : G)) :=
+    hm_cont.preimage_mem_nhds (by simpa using hUo.mem_nhds hg₀)
+  rw [nhds_prod_eq] at hN₂_prod
+  obtain ⟨N₂, hN₂, N₃, hN₃, hN₂₃⟩ := Filter.mem_prod_iff.1 hN₂_prod
+  obtain ⟨K₂, hK₂o, hK₂c, hK₂sub⟩ :=
+    hG (N₁ ∩ (N₂ ∩ N₃)) (Filter.inter_mem hN₁ (Filter.inter_mem hN₂ hN₃))
+  have : CompactSpace K₂ := isCompact_iff_compactSpace.1 hK₂c
+  refine ⟨doubleCosetFun K₂ g₀, (doubleCosetFun_mem hK₂o hK₂c g₀).1, ?_,
+    tsupport_doubleCosetFun_subset K₂ hK₂c g₀ fun k₁ hk₁ k₂ hk₂ =>
+      hN₂₃ (show (k₁, k₂) ∈ N₂ ×ˢ N₃ from ⟨(hK₂sub hk₁).2.1, (hK₂sub hk₂).2.2⟩)⟩
+  rw [traceOf_doubleCosetFun hadm hK₂o g₀]
+  intro h0
+  have hle := htr_near K₂ hK₂o fun k hk => (hK₂sub hk).1
+  rw [h0, zero_sub, norm_neg] at hle
+  linarith [norm_pos_iff.2 hne0]
+
+end TraceIntegral
 
 end GSpinGGP

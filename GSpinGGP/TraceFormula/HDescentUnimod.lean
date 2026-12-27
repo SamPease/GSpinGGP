@@ -402,43 +402,50 @@ theorem isSES_hxbProd (hxn : IsNondeg (d.QW.comp (fixedSub x).subtype))
       simpa [MonoidHom.coe_ker] using h)
     fun _ => Iff.rfl
 
-/-- The kernel of `hxbProd` is central in `H'_x(F) × T_x(F)` (every element has `H'_x`-coordinate
-a scalar pair and `T_x`-coordinate a scalar, via `centProd_eq_one_iff`). -/
+/-- **The kernel of `H'_x(F) × T_x(F) → H̄_x̄(F)`** is `A_{G'_x,H'_x}(F) × F^×`:
+`[ι(h') · diag(t)] = 1` iff `h' = (c, c)` and `t` are scalars (`centProd_eq_one_iff`). -/
+theorem ker_hxbProd (hxn : IsNondeg (d.QW.comp (fixedSub x).subtype)) :
+    (d.hxbProd hxn).ker =
+      ((d.restrictFix x hxn).AGHinH).prod (d.scalarsIn (d.torusOf x)) := by
+  ext ⟨h', t⟩
+  have hval : d.hxbProd hxn (h', t) = 1 ↔ (d.hxProd hxn (h', t) : ↥d.H) ∈ d.AGHinH := by
+    rw [← QuotientGroup.eq_one_iff, ← Subtype.coe_inj]; rfl
+  rw [MonoidHom.mem_ker, hval, Subgroup.mem_prod, Subgroup.mem_subgroupOf]
+  constructor
+  · intro hmem
+    obtain ⟨c, hc⟩ := exists_eq_diag_scalar_of_mem_AGH hmem
+    have hcp : d.centProd hxn ((h' : ↥(d.restrictFix x hxn).G),
+        (t * d.txScalar x c⁻¹, t * d.txScalar x c⁻¹)) = 1 := by
+      have hmul : d.fixEmbed hxn (h' : ↥(d.restrictFix x hxn).G) *
+          d.diag (t : ↥(GSpin d.QW)) = d.diag (scalarGSpin d.QW c) := hc
+      rw [centProd_apply]
+      change d.fixEmbed hxn (h' : ↥(d.restrictFix x hxn).G) *
+          d.diag ((t : ↥(GSpin d.QW)) * scalarGSpin d.QW c⁻¹) = 1
+      rw [map_mul, ← mul_assoc, hmul, ← map_mul, ← map_mul, mul_inv_cancel, map_one, map_one]
+    obtain ⟨c₁, c₂, hh', h₁, h₂⟩ := (d.centProd_eq_one_iff hxn _ _).mp hcp
+    obtain rfl : c₁ = c₂ := inv_injective (scalarGSpin_injective d.QW (h₁.symm.trans h₂))
+    refine ⟨Subgroup.mem_subgroupOf.2 ⟨c₁, ?_⟩, Subgroup.mem_subgroupOf.2 ⟨c₁⁻¹ * c, ?_⟩⟩
+    · exact ((d.restrictFix x hxn).diag_scalarGSpin c₁).trans hh'.symm
+    · change (t : ↥(GSpin d.QW)) * scalarGSpin d.QW c⁻¹ = scalarGSpin d.QW c₁⁻¹ at h₁
+      rw [map_mul, ← h₁, mul_assoc, ← map_mul, inv_mul_cancel, map_one, mul_one]
+  · rintro ⟨hh, ht⟩
+    obtain ⟨c₁, hc₁⟩ := exists_eq_diag_scalar_of_mem_AGH (Subgroup.mem_subgroupOf.1 hh)
+    obtain ⟨c₂, hc₂⟩ := Subgroup.mem_subgroupOf.1 ht
+    refine ⟨c₁ * c₂, ?_⟩
+    change d.diag (scalarGSpin d.QW (c₁ * c₂)) =
+      d.fixEmbed hxn (h' : ↥(d.restrictFix x hxn).G) * d.diag (t : ↥(GSpin d.QW))
+    rw [hc₁, fixEmbed_diag_scalarGSpin, map_mul, map_mul]
+    exact congrArg (fun u => d.diag (scalarGSpin d.QW c₁) * d.diag u) hc₂
+
+/-- The kernel of `hxbProd` is central in `H'_x(F) × T_x(F)` (`ker_hxbProd`). -/
 theorem ker_hxbProd_le_center (hxn : IsNondeg (d.QW.comp (fixedSub x).subtype)) :
     (d.hxbProd hxn).ker ≤ Subgroup.center (↥(d.restrictFix x hxn).H × ↥(d.torusOf x)) := by
-  rintro ⟨h', t⟩ hk
-  rw [MonoidHom.mem_ker] at hk
-  have hmk : QuotientGroup.mk (d.hxProd hxn (h', t) : ↥d.H) = (1 : d.HmodAGH) :=
-    congrArg Subtype.val hk
-  have hmem : (d.hxProd hxn (h', t) : ↥d.H) ∈ d.AGHinH :=
-    (QuotientGroup.eq_one_iff _).mp hmk
-  obtain ⟨c, hc⟩ := exists_eq_diag_scalar_of_mem_AGH (Subgroup.mem_subgroupOf.mp hmem)
-  have hcp : d.centProd hxn ((h' : ↥(d.restrictFix x hxn).G),
-      (t * d.txScalar x c⁻¹, t * d.txScalar x c⁻¹)) = 1 := by
-    have hmul : d.fixEmbed hxn (h' : ↥(d.restrictFix x hxn).G) *
-        d.diag (t : ↥(GSpin d.QW)) = d.diag (scalarGSpin d.QW c) := hc
-    rw [centProd_apply]
-    change d.fixEmbed hxn (h' : ↥(d.restrictFix x hxn).G) *
-        d.diag ((t : ↥(GSpin d.QW)) * scalarGSpin d.QW c⁻¹) = 1
-    rw [map_mul, ← mul_assoc, hmul, ← map_mul, ← map_mul, mul_inv_cancel, map_one, map_one]
-  obtain ⟨c₁, c₂, hh', ht, -⟩ := (d.centProd_eq_one_iff hxn _ _).mp hcp
-  have ht' : (t : ↥(GSpin d.QW)) = scalarGSpin d.QW (c₁⁻¹ * c) := by
-    change (t : ↥(GSpin d.QW)) * scalarGSpin d.QW c⁻¹ = scalarGSpin d.QW c₁⁻¹ at ht
-    calc (t : ↥(GSpin d.QW))
-        = (t : ↥(GSpin d.QW)) * scalarGSpin d.QW c⁻¹ * scalarGSpin d.QW c := by
-            rw [mul_assoc, ← map_mul, inv_mul_cancel, map_one, mul_one]
-      _ = scalarGSpin d.QW (c₁⁻¹ * c) := by rw [ht, map_mul]
-  rw [Subgroup.mem_center_iff]
-  rintro ⟨a', s⟩
-  refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)
-  · change (a' : ↥(d.restrictFix x hxn).G) * (h' : ↥(d.restrictFix x hxn).G) =
-      (h' : ↥(d.restrictFix x hxn).G) * (a' : ↥(d.restrictFix x hxn).G)
-    rw [hh']
-    exact Subtype.ext (Units.ext ((d.restrictFix x hxn).scalarPair_commute c₁ c₂ _).symm)
-  · change (s : ↥(GSpin d.QW)) * (t : ↥(GSpin d.QW)) =
-      (t : ↥(GSpin d.QW)) * (s : ↥(GSpin d.QW))
-    rw [ht']
-    exact (scalarGSpin_commute d.QW (c₁⁻¹ * c) (s : ↥(GSpin d.QW))).symm.eq
+  rw [ker_hxbProd]
+  rintro ⟨h', t⟩ ⟨hh, ht⟩
+  refine Subgroup.mem_center_iff.2 fun p => Prod.ext (Subtype.ext ?_) ?_
+  · exact Subgroup.mem_center_iff.1
+      ((d.restrictFix x hxn).AGH_le_center (Subgroup.mem_subgroupOf.1 hh)) _
+  · exact Subgroup.mem_center_iff.1 (d.scalarsIn_le_center _ ht) p.2
 
 /-- **`Δ_{H̄_x̄}(diag t) = Δ_{T_x}(t)` for every semisimple `x` and `t ∈ T_x(F)`** (axiom-free):
 `hxbProd : H'_x(F) × T_x(F) → H̄_x̄(F)` is a short exact sequence with central kernel

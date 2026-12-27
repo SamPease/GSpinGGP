@@ -12,9 +12,11 @@ import GSpinGGP.GGP.LeviStructure
 import GSpinGGP.Foundations.RegularRestriction
 import GSpinGGP.GGP.LeviEmbeddingTopology
 import GSpinGGP.Foundations.DenseSmoothVectors
+import GSpinGGP.Foundations.TemperedSubfactor
 import GSpinGGP.Literature.SmoothRepresentationsLevi
 import GSpinGGP.TraceFormula.ParIndSmoothFiniteLength
 import GSpinGGP.TraceFormula.ParIndRegroup
+import GSpinGGP.TraceFormula.ParIndPointwise
 
 /-!
 # The spectral side: Thesis Prop 7.4.1(ii) in elliptic form
@@ -43,12 +45,14 @@ How the two are proved here:
   `casselman_isFiniteLength_smoothInd`), and the linearity of `m_geom`
   on `QCfin` (`MGeomLinear.lean`; `vMGeom_eq_mGeom_vChar`).  `mult_parInd_eq_mGeom` is proved from (HYP)
   at the Levi datum, the `G̃`-factor `σ̃` of `σ` (`exists_leviFactor`, proved from Cartier's
-  Corollary 2.3 for the Levi, the axiom `cartier_admissible_leviQuot`), and two SORRYs: Thesis
-  Cor 9.5.1(i) (`mult_parInd_eq_mult_leviFactor`) and the `m_geom` identity
-  (`mGeom_charG_parInd_eq`), with the Levi embedding of `GGP/Levi.lean` (`exists_isLeviEmbedding`,
-  SORRY).
+  Corollary 2.3 for the Levi, the axiom `cartier_admissible_leviQuot`), the `m_geom` identity
+  (`mGeom_charG_parInd_eq`, proved via `exists_hasInducedGammaIntegrand_charG_parInd` and
+  `mGeom_charG_parInd_eq_of_pointwise`), and Thesis Cor 9.5.1(i)
+  (`mult_parInd_eq_mult_leviFactor`, SORRY), with the Levi embedding of `GGP/Levi.lean`
+  (`exists_isLeviEmbedding`).
 * **The characterization** `R_ind(G, η) = {Π : θ_Π = 0 on G_ell,reg(F)}` (`mem_Rind_iff`, proved
-  from van Dijk and Arthur, `TraceFormula/EllipticRepresentations.lean`).
+  from van Dijk (`TraceFormula/ParIndCharacter.lean`) and Arthur
+  (`TraceFormula/EllipticRepresentations.lean`)).
 * **The spectral side**: `ellVirtual d η f`, a virtual representation with `θ = θ_f` on the
   elliptic set (BP Prop 5.6.1(ii) + Lemma 5.4.2(i), axiom), and Thesis Thm 10.2.1 + Prop 7.4.1(ii)
   in elliptic form for it (`thm_9_1_1_ell`, SORRY).
@@ -71,249 +75,32 @@ variable (ψ : NontrivialAddChar F) (d : GGPData F)
 
 /-! ## 2. The defect vanishes on `R_ind(G, η)` (Thesis Prop 7.4.1(i)) -/
 
-/-! ### The `G̃`-factor: reduction to the structure of the Levi
-
-`exists_leviFactor` is derived below (`exists_leviFactor_of_commute_mul`) from three inputs on the Levi
-`M = P/U`: Cartier's Corollary 2.3 for `M`, the decomposition `M = C · ι(G̃(F))` with `C` commuting with
-`ι(G̃(F))`, and the weak containment of the restricted regular representation.  The decomposition
-is proved (`GGPData.IsLeviEmbedding.exists_commute_mul`), giving `exists_leviFactor_of_cartier_of_reg`,
-and so is the weak containment (`GGPData.IsLeviEmbedding.weaklyContainedIn_leftRegular`), giving
-`exists_leviFactor_of_cartier`.  The density half of Cartier's corollary is proved too
-(`UnitaryRep.dense_smoothVectors`, giving `exists_leviFactor_of_admissible`).  The admissibility
-half for `M` is the literature axiom `cartier_admissible_leviQuot`, which closes
-`exists_leviFactor`. -/
-
-/-- **Compact open subgroups `L · ι(K̃)` of the Levi.**  Suppose every `m ∈ M` is `c · ι(g)` with
-`c` commuting with `ι(G̃(F))` (`M = C · ι(G̃)`, `C` the centralizer of `ι(G̃(F))`; this is not a
-direct product, `C ∩ ι(G̃(F))` contains the central scalars).  Then every open subgroup `O` of `M`
-contains a compact open subgroup `L ⊔ ι(K̃)` with `L` commuting with `ι(G̃(F))` and `K̃` a subgroup
-of `G̃(F)`.  Proof: the product map `C × G̃(F) → M` is a continuous surjective homomorphism from a
-σ-compact group onto a locally compact group, hence open (Mathlib's
-`MonoidHom.isOpenMap_of_sigmaCompact`); take `L = C ∩ K_M` for a compact open `K_M ≤ O` and `K̃` a
-compact open subgroup of `ι⁻¹(K_M)`. -/
-theorem exists_basis_of_commute_mul {FW : IsotropicFlag d.QW} {FV : IsotropicFlag d.QV}
-    {d' : GGPData F} {ι : ↥d'.G →* d.LeviQuot FW FV} (hιc : Continuous ι)
-    (hstr : ∀ m : d.LeviQuot FW FV, ∃ c : d.LeviQuot FW FV, ∃ g : ↥d'.G,
-      m = c * ι g ∧ ∀ g', Commute c (ι g'))
-    (O : Subgroup (d.LeviQuot FW FV)) (hO : IsOpen (O : Set (d.LeviQuot FW FV))) :
-    ∃ (L : Subgroup (d.LeviQuot FW FV)) (K' : Subgroup ↥d'.G),
-      (∀ c ∈ L, ∀ g, Commute c (ι g)) ∧ L ⊔ K'.map ι ≤ O ∧
-      IsOpen ((L ⊔ K'.map ι : Subgroup _) : Set (d.LeviQuot FW FV)) ∧
-      IsCompact ((L ⊔ K'.map ι : Subgroup _) : Set (d.LeviQuot FW FV)) := by
-  set C : Subgroup (d.LeviQuot FW FV) := Subgroup.centralizer (Set.range ι)
-  have hmemC : ∀ c : d.LeviQuot FW FV, c ∈ C ↔ ∀ g, Commute c (ι g) := fun c => by
-    rw [Subgroup.mem_centralizer_iff]
-    exact ⟨fun h g => (h _ ⟨g, rfl⟩).symm, fun h _ ⟨g, hg⟩ => hg ▸ (h g).symm⟩
-  have hCc : IsClosed (C : Set (d.LeviQuot FW FV)) := by
-    exact Set.isClosed_centralizer (Set.range ι)
-  -- the product map `C × G̃ → M`
-  let φ : ↥C × ↥d'.G →* d.LeviQuot FW FV := MonoidHom.noncommCoprod C.subtype ι
-    (fun c g => (hmemC c).1 c.2 g)
-  have hφ : ∀ c g, φ (c, g) = (c : (d.LeviQuot FW FV)) * ι g := fun _ _ => rfl
-  have hφc : Continuous φ :=
-    (continuous_subtypeVal.comp continuous_fst).mul (hιc.comp continuous_snd)
-  have hφs : Function.Surjective φ := fun m => by
-    obtain ⟨c, g, rfl, hc⟩ := hstr m
-    exact ⟨(⟨c, (hmemC c).2 hc⟩, g), rfl⟩
-  have : T2Space (d.LeviQuot FW FV) := d.t2Space_leviQuot FW FV
-  have : R1Space (d.LeviQuot FW FV) := T2Space.r1Space
-  have : LocallyCompactSpace (d.LeviQuot FW FV) := inferInstance
-  have : BaireSpace (d.LeviQuot FW FV) := BaireSpace.of_t2Space_locallyCompactSpace
-  have : LocallyCompactSpace ↥C := hCc.locallyCompactSpace
-  have : SecondCountableTopology (d.LeviQuot FW FV) := inferInstance
-  have : SecondCountableTopology ↥C := Topology.IsEmbedding.subtypeVal.secondCountableTopology
-  have : SigmaCompactSpace ↥C := inferInstance
-  have : SigmaCompactSpace ↥d'.G := inferInstance
-  have : SigmaCompactSpace (↥C × ↥d'.G) := inferInstance
-  have hφo : IsOpenMap φ := φ.isOpenMap_of_sigmaCompact hφs hφc
-  -- a compact open `K_M ≤ O` and a compact open `K' ≤ ι⁻¹(K_M)`
-  obtain ⟨KM, hKMO, hKMo, hKMc⟩ := GGPData.exists_compactOpen_le_leviQuot d FW FV O hO
-  obtain ⟨K', hK'o, hK'c, hK'sub⟩ := exists_compactOpenSubgroup_subset (ι ⁻¹' (KM : Set (d.LeviQuot FW FV)))
-    ((hKMo.preimage hιc).mem_nhds (by rw [Set.mem_preimage, map_one]; exact KM.one_mem))
-  set S : Subgroup (↥C × ↥d'.G) := (KM.comap C.subtype).prod K'
-  have hSo : IsOpen (S : Set (↥C × ↥d'.G)) := by
-    rw [Subgroup.coe_prod]
-    exact (hKMo.preimage continuous_subtypeVal).prod hK'o
-  have hSc : IsCompact (S : Set (↥C × ↥d'.G)) := by
-    rw [Subgroup.coe_prod]
-    exact (hCc.isClosedEmbedding_subtypeVal.isCompact_preimage hKMc).prod hK'c
-  have hmap : S.map φ = (C ⊓ KM) ⊔ K'.map ι := by
-    apply le_antisymm
-    · rintro _ ⟨⟨c, g⟩, ⟨hc, hg⟩, rfl⟩
-      rw [hφ]
-      exact Subgroup.mul_mem _ (Subgroup.mem_sup_left ⟨c.2, hc⟩)
-        (Subgroup.mem_sup_right ⟨g, hg, rfl⟩)
-    · refine sup_le (fun m hm => ⟨(⟨m, hm.1⟩, 1), ⟨hm.2, K'.one_mem⟩, ?_⟩) ?_
-      · rw [hφ, map_one, mul_one]
-      · rintro _ ⟨k, hk, rfl⟩
-        exact ⟨(1, k), ⟨KM.one_mem, hk⟩, by rw [hφ]; simp⟩
-  refine ⟨C ⊓ KM, K', fun c hc => (hmemC c).1 hc.1, ?_, ?_, ?_⟩
-  · exact sup_le (inf_le_right.trans hKMO) (fun _ ⟨k, hk, hkm⟩ => hKMO (hkm ▸ hK'sub hk))
-  · rw [← hmap, Subgroup.coe_map]
-    exact hφo _ hSo
-  · rw [← hmap, Subgroup.coe_map]
-    exact hSc.image hφc
-
-/-- **Reduction of `exists_leviFactor`** to three inputs on the Levi `M = P/U`:
-* `hcart`: Cartier's Corollary 2.3 for the irreducible unitary representation `σ` of `M` (P. Cartier,
-  *Representations of p-adic groups: a survey*, PSPUM 33 Part 1 (1979), §2.7, p. 133: the smooth
-  vectors are dense and `σ^∞` is admissible; `M` is the group of `F`-points of a connected reductive
-  group).  The same statement for `G(F)` is the axiom `cartier_smoothVectors_dense_admissible`;
-* `hstr`: `M = C · ι(G̃(F))` with `C` the centralizer of `ι(G̃(F))`, in the Clifford-algebra model of
-  `P/U` used here (M. Asgari, *Local L-functions for split spinor groups*, Canad. J. Math. 54 (2002),
-  673–693, §2, gives the abstract isomorphism `M ≅ ∏ GL × GSpin`; the decomposition in this model is
-  own work);
-* `hreg`: the restriction of the regular representation of `M` to `G̃(F)` is weakly contained in the
-  regular representation of `G̃(F)`.
-
-`hstr` is proved (`GGPData.IsLeviEmbedding.exists_commute_mul`), and so is `hreg`
-(`GGPData.IsLeviEmbedding.weaklyContainedIn_leftRegular`); `hcart` is the density theorem
-`UnitaryRep.dense_smoothVectors` together with the literature axiom `cartier_admissible_leviQuot`
-(see `exists_leviFactor`).
-
-Proof: a nonzero smooth vector `v` is fixed by an open subgroup `O`; take `L ⊔ ι(K̃) ≤ O` compact
-open with `L` commuting with `ι(G̃(F))` (`exists_basis_of_commute_mul`).  Then `σ^L` is a closed
-`G̃(F)`-invariant subspace whose `K̃`-fixed vectors lie in `σ^{L ⊔ ι(K̃)}`, which is
-finite-dimensional, and contain `v`; so `σ ∘ ι` has an irreducible subrepresentation `σ̃`
-(`UnitaryRep.exists_isIrreducible_of_fixedSpace`).  It is tempered: `σ ≺ λ_M` restricts to
-`σ ∘ ι ≺ λ_M ∘ ι ≺ λ_{G̃}`, and weak containment passes to subrepresentations. -/
-theorem exists_leviFactor_of_commute_mul {η : CentralCharOn d} {D : d.ParIndData}
-    (hD : d.IsTempIndData η D) {d' : GGPData F} {ι : ↥d'.G →* d.LeviQuot D.FW D.FV}
-    (hι : d.IsLeviEmbedding D.FW D.FV d' ι)
-    (hcart : Dense (smoothVectors D.σ : Set D.σ.H) ∧ (smoothRep D.σ).IsAdmissible)
-    (hstr : ∀ m : d.LeviQuot D.FW D.FV, ∃ c : d.LeviQuot D.FW D.FV, ∃ g : ↥d'.G,
-      m = c * ι g ∧ ∀ g', Commute c (ι g'))
-    (hreg : WeaklyContainedIn
-      ((leftRegular (d.LeviQuot D.FW D.FV)).comap ι (GGPData.IsLeviEmbedding.continuous d hι))
-      (leftRegular ↥d'.G)) :
-    ∃ σ' : UnitaryRep ↥d'.G, IsTempered σ' ∧
-      ∃ T : σ'.H →ₗᵢ[ℂ] D.σ.H, ∀ g v, T (σ'.ρ g v) = D.σ.ρ (ι g) (T v) := by
-  have hιc := GGPData.IsLeviEmbedding.continuous d hι
-  set π := D.σ.comap ι hιc
-  have hadm : IsAdmissible D.σ := fun K hKo hKc => by
-    have := hcart.2.2 K hKo hKc
-    exact (invariantsSmoothEquiv D.σ hKo).finiteDimensional
-  have : Nontrivial D.σ.H := hD.tempered.1.1
-  obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
-    (smoothVectors_ne_bot_of_dense hcart.1)
-  obtain ⟨O, hO, hvO⟩ := (mem_smoothVectors_iff D.σ).1 hv
-  obtain ⟨L, K', hLc, hle, hopen, hcpt⟩ := exists_basis_of_commute_mul d hιc hstr O hO
-  -- `σ^L` is closed and `G̃`-invariant, since `L` commutes with `ι(G̃)`
-  have hW₀i : ∀ g, ∀ w ∈ fixedSpace D.σ L, π.ρ g w ∈ fixedSpace D.σ L := by
-    intro g w hw c hc
-    change D.σ.ρ c (D.σ.ρ (ι g) w) = D.σ.ρ (ι g) w
-    have h := congrArg (fun m => D.σ.ρ m w) (hLc c hc g).eq
-    simp only [map_mul] at h
-    change D.σ.ρ c (D.σ.ρ (ι g) w) = D.σ.ρ (ι g) (D.σ.ρ c w) at h
-    rw [h, hw c hc]
-  have hsub : fixedSpace D.σ L ⊓ fixedSpace π K' ≤ fixedSpace D.σ (L ⊔ K'.map ι) := by
-    intro w hw
-    refine UnitaryRep.fixedSpace_inf_le_sup D.σ L (K'.map ι) ⟨hw.1, ?_⟩
-    rintro _ ⟨k, hk, rfl⟩
-    exact hw.2 k hk
-  have hfin : FiniteDimensional ℂ ↥(fixedSpace D.σ L ⊓ fixedSpace π K') :=
-    have := hadm _ hopen hcpt
-    Submodule.finiteDimensional_of_le hsub
-  have hne : fixedSpace D.σ L ⊓ fixedSpace π K' ≠ ⊥ := by
-    intro h
-    have hvmem : v ∈ fixedSpace D.σ L ⊓ fixedSpace π K' :=
-      ⟨fun c hc => hvO c (hle (Subgroup.mem_sup_left hc)),
-        fun k hk => hvO (ι k) (hle (Subgroup.mem_sup_right ⟨k, hk, rfl⟩))⟩
-    rw [h, Submodule.mem_bot] at hvmem
-    exact hv0 hvmem
-  obtain ⟨σ', hirr, T, hT⟩ := UnitaryRep.exists_isIrreducible_of_fixedSpace π K'
-    (fixedSpace D.σ L) (UnitaryRep.isClosed_fixedSpace D.σ L) hW₀i hfin hne
-  exact ⟨σ', ⟨hirr, ((hD.tempered.2.comap ι hιc).trans hreg).of_isometry T hT⟩, T, hT⟩
-
-/-- **`exists_leviFactor` from two inputs**: Cartier's Corollary 2.3 for `σ` on `M` and the weak
-containment of the restricted regular representation; the decomposition `M = C · ι(G̃(F))` is
-`GGPData.IsLeviEmbedding.exists_commute_mul`. -/
-theorem exists_leviFactor_of_cartier_of_reg {η : CentralCharOn d} {D : d.ParIndData}
-    (hD : d.IsTempIndData η D) {d' : GGPData F} {ι : ↥d'.G →* d.LeviQuot D.FW D.FV}
-    (hι : d.IsLeviEmbedding D.FW D.FV d' ι)
-    (hcart : Dense (smoothVectors D.σ : Set D.σ.H) ∧ (smoothRep D.σ).IsAdmissible)
-    (hreg : WeaklyContainedIn
-      ((leftRegular (d.LeviQuot D.FW D.FV)).comap ι (GGPData.IsLeviEmbedding.continuous d hι))
-      (leftRegular ↥d'.G)) :
-    ∃ σ' : UnitaryRep ↥d'.G, IsTempered σ' ∧
-      ∃ T : σ'.H →ₗᵢ[ℂ] D.σ.H, ∀ g v, T (σ'.ρ g v) = D.σ.ρ (ι g) (T v) :=
-  exists_leviFactor_of_commute_mul d hD hι hcart
-    (GGPData.IsLeviEmbedding.exists_commute_mul d hι) hreg
-
-namespace GGPData
-
-/-- **Restriction of `λ_M` to `G̃(F)`**: for a Levi embedding `ι`, `λ_M ∘ ι ≺ λ_{G̃}` (the input
-`hreg` of `exists_leviFactor_of_cartier_of_reg`): `weaklyContainedIn_comap_leftRegular`, with `ι`
-proper by `IsLeviEmbedding.isProperMap`. -/
-theorem IsLeviEmbedding.weaklyContainedIn_leftRegular {FW : IsotropicFlag d.QW}
-    {FV : IsotropicFlag d.QV} {d' : GGPData F} {ι : ↥d'.G →* d.LeviQuot FW FV}
-    (hι : d.IsLeviEmbedding FW FV d' ι) :
-    WeaklyContainedIn ((leftRegular (d.LeviQuot FW FV)).comap ι (IsLeviEmbedding.continuous d hι))
-      (leftRegular ↥d'.G) :=
-  weaklyContainedIn_comap_leftRegular ι (hι.isProperMap d)
-
-end GGPData
-
-/-- **`exists_leviFactor` from Cartier's Corollary 2.3 for `σ` on `M`** (P. Cartier,
-*Representations of p-adic groups: a survey*, PSPUM 33 Part 1 (1979), §2.7, Cor. 2.3, p. 133:
-the smooth vectors of `σ` are dense and `σ^∞` is admissible); the other two inputs of
-`exists_leviFactor_of_commute_mul` are proved (`IsLeviEmbedding.exists_commute_mul`,
-`IsLeviEmbedding.weaklyContainedIn_leftRegular`). -/
-theorem exists_leviFactor_of_cartier {η : CentralCharOn d} {D : d.ParIndData}
-    (hD : d.IsTempIndData η D) {d' : GGPData F} {ι : ↥d'.G →* d.LeviQuot D.FW D.FV}
-    (hι : d.IsLeviEmbedding D.FW D.FV d' ι)
-    (hcart : Dense (smoothVectors D.σ : Set D.σ.H) ∧ (smoothRep D.σ).IsAdmissible) :
-    ∃ σ' : UnitaryRep ↥d'.G, IsTempered σ' ∧
-      ∃ T : σ'.H →ₗᵢ[ℂ] D.σ.H, ∀ g v, T (σ'.ρ g v) = D.σ.ρ (ι g) (T v) :=
-  exists_leviFactor_of_cartier_of_reg d hD hι hcart (hι.weaklyContainedIn_leftRegular d)
-
-/-- **`exists_leviFactor` from the admissibility of `σ^∞` alone**: the density half of Cartier's
-Corollary 2.3 holds in every group with small open subgroups (`UnitaryRep.dense_smoothVectors`,
-with van Dantzig for `M`, `GGPData.exists_compactOpenSubgroup_subset_leviQuot`), so only the
-admissibility of the smooth representation of `σ` on `M` remains as an input. -/
-theorem exists_leviFactor_of_admissible {η : CentralCharOn d} {D : d.ParIndData}
-    (hD : d.IsTempIndData η D) {d' : GGPData F} {ι : ↥d'.G →* d.LeviQuot D.FW D.FV}
-    (hι : d.IsLeviEmbedding D.FW D.FV d' ι) (hadm : (smoothRep D.σ).IsAdmissible) :
-    ∃ σ' : UnitaryRep ↥d'.G, IsTempered σ' ∧
-      ∃ T : σ'.H →ₗᵢ[ℂ] D.σ.H, ∀ g v, T (σ'.ρ g v) = D.σ.ρ (ι g) (T v) := by
-  refine exists_leviFactor_of_cartier d hD hι ⟨D.σ.dense_smoothVectors fun N hN => ?_, hadm⟩
-  obtain ⟨K, hKo, -, hKN⟩ := d.exists_compactOpenSubgroup_subset_leviQuot D.FW D.FV N hN
-  exact ⟨K, hKo, hKN⟩
+/-! ### The `G̃`-factor of an irreducible tempered representation of the Levi -/
 
 /-- **The `G̃`-factor of an irreducible tempered representation of the Levi** (Thesis §9.3
 (9.3.4)–(9.3.6): `σ = σ^{GL} ⊠ σ̃`, with `σ̃` tempered).  Let `i_P^G(σ)` be properly induced with
 `σ` irreducible tempered on `M = P/U`, and let `ι : G̃(F) → M` be a Levi embedding.  Then some
 irreducible tempered `σ̃` of `G̃(F)` embeds isometrically and equivariantly into `σ ∘ ι`.
 
-Ingredients: `M(F) = C · ι(G̃(F))` with `C` (the general linear part) commuting with
-`ι(G̃(F))`, `C ∩ ι(G̃(F))` central (own, in the Clifford-algebra model of `P/U`; abstractly
-`M ≅ ∏ GL × GSpin`, M. Asgari, *Local L-functions for split spinor groups*, Canad. J. Math. 54
-(2002), 673–693, §2); admissibility of `σ` (Cartier's Corollary 2.3 for `M`), which gives an
-irreducible subrepresentation of `σ ∘ ι`; `σ̃` is tempered since `σ` is weakly contained in the
-regular representation of `M(F)`.  Proved from these three inputs in
-`exists_leviFactor_of_commute_mul`; the decomposition is proved
-(`GGPData.IsLeviEmbedding.exists_commute_mul`), giving `exists_leviFactor_of_cartier_of_reg`;
-the weak containment is proved as well (`exists_leviFactor_of_cartier`), and so is the density of
-smooth vectors (`exists_leviFactor_of_admissible`).  The admissibility of `σ^∞` is Cartier's
-Corollary 2.3 for `M`, the literature axiom `cartier_admissible_leviQuot` (`σ` is irreducible,
-being tempered). -/
+Proved by `exists_tempered_subfactor_of_commute_mul` (`Foundations/TemperedSubfactor.lean`), from
+`M(F) = C · ι(G̃(F))` (`GGPData.IsLeviEmbedding.exists_commute_mul`), properness of `ι`
+(`GGPData.IsLeviEmbedding.isProperMap`), van Dantzig on `G̃(F)` and `M(F)`
+(`exists_compactOpenSubgroup_subset`, `GGPData.exists_compactOpenSubgroup_subset_leviQuot`), and
+Cartier's Corollary 2.3 for `M` (`cartier_admissible_leviQuot`). -/
 theorem exists_leviFactor {η : CentralCharOn d} {D : d.ParIndData} (hD : d.IsTempIndData η D)
     {d' : GGPData F} {ι : ↥d'.G →* d.LeviQuot D.FW D.FV}
     (hι : d.IsLeviEmbedding D.FW D.FV d' ι) :
     ∃ σ' : UnitaryRep ↥d'.G, IsTempered σ' ∧
-      ∃ T : σ'.H →ₗᵢ[ℂ] D.σ.H, ∀ g v, T (σ'.ρ g v) = D.σ.ρ (ι g) (T v) :=
-  exists_leviFactor_of_admissible d hD hι
+      ∃ T : σ'.H →ₗᵢ[ℂ] D.σ.H, ∀ g v, T (σ'.ρ g v) = D.σ.ρ (ι g) (T v) := by
+  have : T2Space (d.LeviQuot D.FW D.FV) := d.t2Space_leviQuot D.FW D.FV
+  have := subgroup_secondCountableTopology F d'.ambient d'.G
+  have := subgroup_secondCountableTopology F d.ambient d.G
+  obtain ⟨σ', hσ', -, h⟩ := exists_tempered_subfactor_of_commute_mul
+    exists_compactOpenSubgroup_subset
+    (d.exists_compactOpenSubgroup_subset_leviQuot D.FW D.FV) (hι.isProperMap d)
+    (GGPData.IsLeviEmbedding.exists_commute_mul d hι) hD.tempered
     (cartier_admissible_leviQuot d D.FW D.FV D.σ hD.tempered.1)
-
-/-- **`exists_leviFactor` from admissibility of `σ`** (in the sense of unitary representations:
-`σ^K` finite-dimensional for every compact open `K`, equivalent to admissibility of `σ^∞` by
-`isAdmissible_iff_isAdmissible_smoothRep`). -/
-theorem exists_leviFactor_of_isAdmissible {η : CentralCharOn d} {D : d.ParIndData}
-    (hD : d.IsTempIndData η D) {d' : GGPData F} {ι : ↥d'.G →* d.LeviQuot D.FW D.FV}
-    (hι : d.IsLeviEmbedding D.FW D.FV d' ι) (hσ : IsAdmissible D.σ) :
-    ∃ σ' : UnitaryRep ↥d'.G, IsTempered σ' ∧
-      ∃ T : σ'.H →ₗᵢ[ℂ] D.σ.H, ∀ g v, T (σ'.ρ g v) = D.σ.ρ (ι g) (T v) :=
-  exists_leviFactor_of_admissible d hD hι ((isAdmissible_iff_isAdmissible_smoothRep D.σ).1 hσ)
+  exact ⟨σ', hσ', h⟩
 
 /-- **Thesis Cor 9.5.1(i)**: `m(i_Q^G σ) = m(σ̃)` for `σ` irreducible tempered on the Levi of a
 proper parabolic and `σ̃` its `G̃`-factor (`IsLeviFactor`), the multiplicity of `σ̃` being taken for
@@ -336,52 +123,34 @@ theorem mult_parInd_eq_mult_leviFactor {η : CentralCharOn d} {D : d.ParIndData}
     mult ψ d (d.parInd D) = mult ψ d' σ' := by
   sorry
 
-/-! ### `m_geom` of an induced character: reduction to a torus-by-torus identity
+/-! ### `m_geom` of an induced character
 
-`mGeom_eq_of_mGeomS_eq` and `mGeomS_eq_of_fiber` live in `TraceFormula/MGeom.lean`, and the
+`mGeom_eq_of_mGeomS_eq` and `mGeomS_eq_of_fiber` live in `TraceFormula/MGeom.lean`, the
 torus-by-torus regrouping `mGeom_charG_parInd_eq_of_pointwise` lives in
-`TraceFormula/ParIndRegroup.lean`. -/
-
-/-- **`mGeom_charG_parInd_eq` from a torus-by-torus identity.**  The conclusion of
-`mGeom_charG_parInd_eq` follows from a map `φ` from the classes of `Γ(G̃,H̃)` to those of `Γ(G,H)`
-such that, for every `s > 0` and every class `c` of `Γ(G,H)`, the term of `c` in
-`m_{geom,s}(θ_{i_Q^G σ})` is the sum of the terms of `m_{geom,s}^{G̃}(θ_σ̃)` over the fibre `φ⁻¹(c)`.
-This removes the limit `s → 0⁺` and the sum over classes; the hypothesis `hφ` still contains all of
-the representation theory (the character of `i_Q^G σ`, the germs of induced quasi-characters, the
-general linear factor) and the comparison of tori, Weyl groups and measures. -/
-theorem mGeom_charG_parInd_eq_of_fiber {D : d.ParIndData} {d' : GGPData F} {σ' : UnitaryRep ↥d'.G}
-    (φ : GammaClass d' → GammaClass d)
-    (hφ : ∀ s : ℝ, 0 < s → ∀ c : GammaClass d,
-      ((weylCard d c : ℂ))⁻¹ * torusIntegral ψ d (charG d (d.parInd D)) (Quot.out c).1 s =
-        ∑' c' : {c' : GammaClass d' // φ c' = c},
-          ((weylCard d' c'.1 : ℂ))⁻¹ * torusIntegral ψ d' (charG d' σ') (Quot.out c'.1).1 s) :
-    mGeom ψ d (charG d (d.parInd D)) = mGeom ψ d' (charG d' σ') :=
-  mGeom_eq_of_mGeomS_eq ψ fun s hs => mGeomS_eq_of_fiber ψ s φ (hφ s hs)
+`TraceFormula/ParIndRegroup.lean`, and the pointwise integrand identity
+`exists_hasInducedGammaIntegrand_charG_parInd` lives in `TraceFormula/ParIndPointwise.lean`. -/
 
 /-- **`m_geom` of an induced character** (Thesis Prop 7.4.1(i), second step):
 `m_geom(θ_{i_Q^G σ}) = m_geom^{G̃}(θ_σ̃)` for `σ` irreducible tempered on the Levi of a proper
 parabolic and `σ̃` its `G̃`-factor.
 
-Proof (thesis): `θ_{i_Q^G σ} = i_L^G(θ_σ)` (BP (3.4.3), van Dijk's formula); Thesis Lemma 7.3.1
-(for `GSpin`: own; for special orthogonal groups it is Waldspurger, *Une formule intégrale reliée à
-la conjecture locale de Gross–Prasad, 2e partie* (arXiv 0904.0314), §7.2, Lemme, p. 118, which Luo,
-*A local trace formula for the local Gan–Gross–Prasad conjecture for special orthogonal groups*,
-Lemma 7.2.2, cites) gives `m_geom(i_L^G θ_σ) = m_geom^{G̃}(θ_σ̃) ·
-c_{θ_{σ^{GL}}, O_1}(1)`; and `c_{θ_{σ^{GL}}, O_1}(1) = 1` by BP Prop 4.8.1(i) for the general linear
-factor (Rodier) and Zelevinsky 1980 Thm 9.7 (tempered representations of `GL_n` are generic).
-The three steps are stated together because the character `θ_{σ^{GL}}` of the general linear
-factor is not separately available here.
+Proved from the pointwise induced-character integrand identity
+(`GGPData.exists_hasInducedGammaIntegrand_charG_parInd`, combining `bp_eq_3_4_3_parInd`,
+`waldspurger2010_lemme_2_3`, `waldspurger_regular_isInducedFrom`, `characterOn_levi_eq_mul`,
+`germ_levi_prod`, and `rodier_germ_one_glPart`) and torus-by-torus regrouping
+(`mGeom_charG_parInd_eq_of_pointwise`; Thesis Lemma 7.3.1, Prop. 7.4.1(i); Waldspurger,
+*Une formule intégrale reliée à la conjecture locale de Gross–Prasad, 2e partie*,
+arXiv:0904.0314, §7.2, Lemme, p. 118; Beuzart-Plessis, Astérisque 418, Prop. 4.8.1(i), p. 103,
+§11.3, Lemma 11.3.1, and proof of Prop. 11.5.1(i), p. 249).
 Differs from the dissertation in one degenerate case: a hyperbolic-plane factor with a one-line
 flag is treated as `GL₁ × GSpin(0)` (`W̃ = 0`), where the thesis may keep `W̃ = W`; both give the
-same answer.
-`mGeom_charG_parInd_eq_of_fiber` reduces the statement, for every `s > 0` separately, to an identity
-class by class of `Γ(G,H)`; no convergence of `m_{geom,s}` as `s → 0⁺` is needed.
-Status: SORRY. -/
+same answer. -/
 theorem mGeom_charG_parInd_eq {η : CentralCharOn d} {D : d.ParIndData}
     (hD : d.IsTempIndData η D) {d' : GGPData F} {σ' : UnitaryRep ↥d'.G} (hσ' : IsTempered σ')
     (hf : d.IsLeviFactor D.FW D.FV d' D.σ σ') :
     mGeom ψ d (charG d (d.parInd D)) = mGeom ψ d' (charG d' σ') := by
-  sorry
+  obtain ⟨j, hj⟩ := d.exists_hasInducedGammaIntegrand_charG_parInd ψ hD.tempered hσ' hf
+  exact mGeom_charG_parInd_eq_of_pointwise ψ d hD hσ' hf j fun s _ => hj s
 
 /-- **Thesis Prop 7.4.1(i) at one induced representation**.  Assume (HYP).
 For `π = i_Q^G(σ)` with `Q` proper and `σ` tempered with central character `η`,

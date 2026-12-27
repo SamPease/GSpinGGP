@@ -3661,6 +3661,12 @@ def diag : GSpin d.QW →* d.G :=
 def inr : GSpin d.QV →* d.G :=
   d.pair.comp (MonoidHom.inr _ _)
 
+/-- Conjugation of `pair (y, z)` by `inr v = (1, v)` conjugates only the second factor. -/
+theorem inr_conj_pair (v : GSpin d.QV) (y : GSpin d.QW) (z : GSpin d.QV) :
+    d.inr v * d.pair (y, z) * (d.inr v)⁻¹ = d.pair (y, v * z * v⁻¹) := by
+  simp only [inr, MonoidHom.coe_comp, Function.comp_apply, MonoidHom.inr_apply, ← map_mul,
+    ← map_inv, Prod.mk_mul_mk, Prod.inv_mk, one_mul, inv_one, mul_one]
+
 /-- The vector `z_k ∈ V` (`k ∈ {-r, …, r}`) (Thesis (5.2.1)). -/
 def zV (k : ℤ) : d.V := (0, zvec d.r k)
 
