@@ -350,39 +350,12 @@ theorem integral_torusQuot_conj_eq (T : Subgroup ↥(GSpin d.QW)) (g : ↥(GSpin
         f ((Quotient.out q : ↥(T.map (MulAut.conj g).toMonoidHom)) : ↥(GSpin d.QW))
         ∂(probHaar (d.TorusQuot (T.map (MulAut.conj g).toMonoidHom))) =
       ∫ q : d.TorusQuot T, f (g * ((Quotient.out q : ↥T) : ↥(GSpin d.QW)) * g⁻¹)
-        ∂(probHaar (d.TorusQuot T)) := by
-  let _ : MeasurableSpace (d.TorusQuot (T.map (MulAut.conj g).toMonoidHom)) := borel _
-  have _ : BorelSpace (d.TorusQuot (T.map (MulAut.conj g).toMonoidHom)) := ⟨rfl⟩
-  let _ : MeasurableSpace (d.TorusQuot T) := borel _
-  have _ : BorelSpace (d.TorusQuot T) := ⟨rfl⟩
-  let E := d.torusQuotConj T g
-  by_cases hC : CompactSpace (d.TorusQuot T)
-  · have : CompactSpace (d.TorusQuot T) := hC
-    have : CompactSpace (d.TorusQuot (T.map (MulAut.conj g).toMonoidHom)) :=
-      E.toHomeomorph.compactSpace
-    rw [← map_probHaar E]
-    refine (E.toHomeomorph.measurableEmbedding.integral_map _).trans
-      (integral_congr_ae (Filter.Eventually.of_forall fun q => ?_))
-    have hq : ((d.torusConjHomeomorph T g (Quotient.out q) :
-        ↥(T.map (MulAut.conj g).toMonoidHom)) :
-        d.TorusQuot (T.map (MulAut.conj g).toMonoidHom)) = E q := by
-      conv_rhs => rw [← QuotientGroup.out_eq' q]
-      rfl
-    obtain ⟨a, ha, hout⟩ : ∃ a ∈ d.scalarsIn (T.map (MulAut.conj g).toMonoidHom),
-        Quotient.out (E q) = d.torusConjHomeomorph T g (Quotient.out q) * a := by
-      have h := QuotientGroup.leftRel_apply.mp
-        (Quotient.exact (hq.trans (QuotientGroup.out_eq' _).symm))
-      exact ⟨_, h, by group⟩
-    obtain ⟨c, hc⟩ := Subgroup.mem_subgroupOf.mp ha
-    have hval : ((Quotient.out (E q) : ↥(T.map (MulAut.conj g).toMonoidHom)) : ↥(GSpin d.QW)) =
-        (g * ((Quotient.out q : ↥T) : ↥(GSpin d.QW)) * g⁻¹) * scalarGSpin d.QW c := by
-      rw [hout, Subgroup.coe_mul, d.coe_torusConjHomeomorph, ← hc]
-    change f ((Quotient.out (E q) : ↥(T.map (MulAut.conj g).toMonoidHom)) : ↥(GSpin d.QW)) = _
-    rw [hval]
-    exact hf _ (d.torusConjHomeomorph T g (Quotient.out q)).property c
-  · have hC' : ¬ CompactSpace (d.TorusQuot (T.map (MulAut.conj g).toMonoidHom)) := fun h =>
-      hC (E.symm.toHomeomorph.compactSpace)
-    simp only [probHaar, hC, hC', ↓reduceDIte, integral_zero_measure]
+        ∂(probHaar (d.TorusQuot T)) :=
+  (integral_torusQuot_comp_mulEquiv (d.torusConjHomeomorph T g)
+    (d.map_scalarsIn_torusConjHomeomorph T g) (fun t a ha => by
+      obtain ⟨c, hc⟩ := Subgroup.mem_subgroupOf.mp ha
+      rw [Subgroup.coe_mul, ← hc]
+      exact hf t t.property c)).symm
 
 /-- **`torusIntegral` is conjugation invariant** (`T ↦ g T g⁻¹`) for every `θ ∈ QC d χ`. -/
 theorem torusIntegral_conj (ψ : NontrivialAddChar F) {χ : CentralCharOn d} {θ : ↥d.G → ℂ}

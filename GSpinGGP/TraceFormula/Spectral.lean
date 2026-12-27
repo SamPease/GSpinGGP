@@ -338,9 +338,9 @@ theorem mult_parInd_eq_mult_leviFactor {η : CentralCharOn d} {D : d.ParIndData}
 
 /-! ### `m_geom` of an induced character: reduction to a torus-by-torus identity
 
-`mGeom_eq_of_mGeomS_eq` and `mGeomS_eq_of_fiber` live in `TraceFormula/ParIndRegroup.lean`,
-together with the torus-by-torus regrouping `torusIntegral_charG_parInd_eq_sum_fiber` and
-`mGeom_charG_parInd_eq_of_pointwise`. -/
+`mGeom_eq_of_mGeomS_eq` and `mGeomS_eq_of_fiber` live in `TraceFormula/MGeom.lean`, and the
+torus-by-torus regrouping `mGeom_charG_parInd_eq_of_pointwise` lives in
+`TraceFormula/ParIndRegroup.lean`. -/
 
 /-- **`mGeom_charG_parInd_eq` from a torus-by-torus identity.**  The conclusion of
 `mGeom_charG_parInd_eq` follows from a map `φ` from the classes of `Γ(G̃,H̃)` to those of `Γ(G,H)`
