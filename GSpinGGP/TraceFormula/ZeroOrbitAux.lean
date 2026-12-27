@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.TraceFormula.SelfDual
 import GSpinGGP.Foundations.VanDantzig
+import GSpinGGP.Foundations.JordanSum
 import GSpinGGP.TraceFormula.JHatSelfDual
 
 /-!
@@ -531,6 +532,113 @@ theorem zeroOrbit_mem_nilReg_of_isLieAbelian {G : Subgroup Aˣ} {𝔤 : LieSubal
     unfold lieRank
     simp only [hf, ciInf_const]
   rw [hr, lieCentralizer_zero]
+
+/-- If every element of `𝔥` is regular semisimple, `0` is the only nilpotent element of `𝔥`, so
+`NilOrbit H 𝔥` is a subsingleton. -/
+theorem subsingleton_nilOrbit_of_forall_isRegularSS {H : Subgroup Aˣ} {𝔥 : LieSubalgebra F A}
+    (hreg : ∀ X : ↥𝔥, IsRegularSS 𝔥 (X : A)) : Subsingleton (NilOrbit H 𝔥) := ⟨fun O₁ O₂ => by
+  induction O₁ using Quotient.inductionOn with | h X => ?_
+  induction O₂ using Quotient.inductionOn with | h Y => ?_
+  exact congrArg _ (Subtype.ext
+    ((eq_zero_of_isSS_of_isNilpotent (hreg ⟨X.1, X.2.1⟩).1 X.2.2).trans
+      (eq_zero_of_isSS_of_isNilpotent (hreg ⟨Y.1, Y.2.1⟩).1 Y.2.2).symm))⟩
+
+/-- If every element of `𝔥` is regular semisimple, every nilpotent orbit of `𝔥` is regular. -/
+theorem mem_nilReg_of_forall_isRegularSS {H : Subgroup Aˣ} {𝔥 : LieSubalgebra F A}
+    (hH : ∀ g ∈ H, ∀ Y ∈ 𝔥, (g : A) * Y * (↑g⁻¹ : A) ∈ 𝔥)
+    (hreg : ∀ X : ↥𝔥, IsRegularSS 𝔥 (X : A)) (O : NilOrbit H 𝔥) : O ∈ NilReg H 𝔥 := by
+  have := subsingleton_nilOrbit_of_forall_isRegularSS (H := H) hreg
+  rw [Subsingleton.elim O (HypVAux.zeroOrbit H 𝔥)]
+  exact zeroOrbit_mem_nilReg_of_isLieAbelian hH
+    (lieCentralizer_zero (𝔤 := 𝔥) ▸ (hreg 0).2)
+
+/-- If every element of `𝔤_x` is regular semisimple, each coefficient of a local expansion of `θ`
+at `x` equals `θ x`. -/
+theorem HasGermExpansion.coeff_eq {G : Subgroup Aˣ} {𝔤 : LieSubalgebra F A}
+    {b : LinearMap.BilinForm F A} {ψ : NontrivialAddChar F} {θ : ↥G → ℂ} {x : ↥G}
+    (hreg : ∀ X : ↥(lieCentralizer 𝔤 ((x : Aˣ) : A)),
+      IsRegularSS (lieCentralizer 𝔤 ((x : Aˣ) : A)) (X : A))
+    (hnd : (restrictForm (lieCentralizer 𝔤 ((x : Aˣ) : A)) b).Nondegenerate)
+    {c} (hc : HasGermExpansion G 𝔤 b ψ θ x c) (O) : c O = θ x := by
+  have := subsingleton_nilOrbit_of_forall_isRegularSS (H := grpCentralizer G x) hreg
+  have hopen : IsOpen {Y : ↥(lieCentralizer 𝔤 ((x : Aˣ) : A)) |
+      IsRegularSS (lieCentralizer 𝔤 ((x : Aˣ) : A)) (Y : A)} := by
+    rw [show {Y : ↥(lieCentralizer 𝔤 ((x : Aˣ) : A)) |
+      IsRegularSS (lieCentralizer 𝔤 ((x : Aˣ) : A)) (Y : A)} = Set.univ from
+      Set.eq_univ_of_forall fun X => hreg X]
+    exact isOpen_univ
+  obtain ⟨-, ω, hω, hexp⟩ := hc
+  have h0 := hexp 0 (mem_of_mem_nhds hω) (zero_mem _) (hreg 0) x (by rw [expA_zero_eq_one, mul_one])
+  rw [finsum_eq_single _ (HypVAux.zeroOrbit _ _)
+      (fun O' hO' => (hO' (Subsingleton.elim _ _)).elim),
+    jHat_zeroOrbit_eq_one_of_isRegularSS_of_isOpen _ _ _ ψ hnd hopen (zero_mem _) (hreg 0),
+    mul_one, ← Subsingleton.elim O (HypVAux.zeroOrbit _ _)] at h0
+  exact h0.symm
+
+/-- With every element of `𝔤_x` regular semisimple, a function with an expansion at `x` is
+constant on `x · exp(𝔤_x)` near `x`. -/
+theorem HasGermExpansion.eventually_eq {G : Subgroup Aˣ} {𝔤 : LieSubalgebra F A}
+    {b : LinearMap.BilinForm F A} {ψ : NontrivialAddChar F} {θ : ↥G → ℂ} {x : ↥G}
+    (hreg : ∀ X : ↥(lieCentralizer 𝔤 ((x : Aˣ) : A)),
+      IsRegularSS (lieCentralizer 𝔤 ((x : Aˣ) : A)) (X : A))
+    (hnd : (restrictForm (lieCentralizer 𝔤 ((x : Aˣ) : A)) b).Nondegenerate)
+    {c} (hc : HasGermExpansion G 𝔤 b ψ θ x c) :
+    ∀ᶠ X in 𝓝 (0 : A), X ∈ lieCentralizer 𝔤 ((x : Aˣ) : A) →
+      ∀ y : ↥G, ((y : Aˣ) : A) = ((x : Aˣ) : A) * expA F X → θ y = θ x := by
+  have := subsingleton_nilOrbit_of_forall_isRegularSS (H := grpCentralizer G x) hreg
+  have hopen : IsOpen {Y : ↥(lieCentralizer 𝔤 ((x : Aˣ) : A)) |
+      IsRegularSS (lieCentralizer 𝔤 ((x : Aˣ) : A)) (Y : A)} := by
+    rw [show {Y : ↥(lieCentralizer 𝔤 ((x : Aˣ) : A)) |
+      IsRegularSS (lieCentralizer 𝔤 ((x : Aˣ) : A)) (Y : A)} = Set.univ from
+      Set.eq_univ_of_forall fun X => hreg X]
+    exact isOpen_univ
+  have h0 := HasGermExpansion.coeff_eq hreg hnd hc (HypVAux.zeroOrbit _ _)
+  obtain ⟨-, ω, hω, hexp⟩ := hc
+  filter_upwards [hω] with X hXω hX y hy
+  rw [hexp X hXω hX (hreg ⟨X, hX⟩) y hy, finsum_eq_single _ (HypVAux.zeroOrbit _ _)
+    (fun O' hO' => (hO' (Subsingleton.elim _ _)).elim),
+    jHat_zeroOrbit_eq_one_of_isRegularSS_of_isOpen _ _ _ ψ hnd hopen hX (hreg ⟨X, hX⟩),
+    mul_one, h0]
+
+/-- If every element of `𝔤_x` is regular semisimple, the germ of a quasi-character at `x` equals
+its value `θ x`. -/
+theorem IsQuasiCharacter.germ_eq {G : Subgroup Aˣ} {𝔤 : LieSubalgebra F A}
+    {b : LinearMap.BilinForm F A} {ψ : NontrivialAddChar F} {θ : ↥G → ℂ} {x : ↥G}
+    (hG : ∀ g ∈ G, ∀ Y ∈ 𝔤, (g : A) * Y * (↑g⁻¹ : A) ∈ 𝔤)
+    (hreg : ∀ X : ↥(lieCentralizer 𝔤 ((x : Aˣ) : A)),
+      IsRegularSS (lieCentralizer 𝔤 ((x : Aˣ) : A)) (X : A))
+    (hnd : (restrictForm (lieCentralizer 𝔤 ((x : Aˣ) : A)) b).Nondegenerate)
+    (hx : IsSS F ((x : Aˣ) : A)) (hθ : IsQuasiCharacter G 𝔤 b ψ θ) (O) :
+    germ G 𝔤 b ψ θ x O = θ x := by
+  have hE := hθ.2 x hx
+  unfold germ
+  rw [ite_eq_left_of_eq_true _ _ (eq_true (mem_nilReg_of_forall_isRegularSS
+    (fun g hg X hX => conj_mem_lieCentralizer hG hg hX) hreg O)),
+    dite_eq_left_of_eq_true (eq_true hE)]
+  exact HasGermExpansion.coeff_eq hreg hnd hE.choose_spec O
+
+/-- A function constant near `x` on `x · exp(𝔤_x)` has the constant expansion there when every
+element of `𝔤_x` is regular semisimple. -/
+theorem hasGermExpansion_const {G : Subgroup Aˣ} {𝔤 : LieSubalgebra F A}
+    {b : LinearMap.BilinForm F A} {ψ : NontrivialAddChar F} {θ : ↥G → ℂ} {x : ↥G}
+    (hreg : ∀ X : ↥(lieCentralizer 𝔤 ((x : Aˣ) : A)),
+      IsRegularSS (lieCentralizer 𝔤 ((x : Aˣ) : A)) (X : A))
+    (hnd : (restrictForm (lieCentralizer 𝔤 ((x : Aˣ) : A)) b).Nondegenerate) {a : ℂ}
+    (h : ∀ᶠ X in 𝓝 (0 : A), X ∈ lieCentralizer 𝔤 ((x : Aˣ) : A) →
+      ∀ y : ↥G, ((y : Aˣ) : A) = ((x : Aˣ) : A) * expA F X → θ y = a) :
+    HasGermExpansion G 𝔤 b ψ θ x (fun _ => a) := by
+  have := subsingleton_nilOrbit_of_forall_isRegularSS (H := grpCentralizer G x) hreg
+  have hopen : IsOpen {Y : ↥(lieCentralizer 𝔤 ((x : Aˣ) : A)) |
+      IsRegularSS (lieCentralizer 𝔤 ((x : Aˣ) : A)) (Y : A)} := by
+    rw [show {Y : ↥(lieCentralizer 𝔤 ((x : Aˣ) : A)) |
+      IsRegularSS (lieCentralizer 𝔤 ((x : Aˣ) : A)) (Y : A)} = Set.univ from
+      Set.eq_univ_of_forall fun X => hreg X]
+    exact isOpen_univ
+  refine ⟨Set.toFinite _, _, h, fun X hXω hX _ y hy => ?_⟩
+  rw [hXω hX y hy, finsum_eq_single _ (HypVAux.zeroOrbit _ _)
+    (fun O' hO' => (hO' (Subsingleton.elim _ _)).elim),
+    jHat_zeroOrbit_eq_one_of_isRegularSS_of_isOpen _ _ _ ψ hnd hopen hX (hreg ⟨X, hX⟩),
+    mul_one]
 
 end ZeroOrbit
 
