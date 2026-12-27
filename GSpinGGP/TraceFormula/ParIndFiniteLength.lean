@@ -31,7 +31,7 @@ Corollary 6.3.8, p. 60, for the smooth induction `i_P^G(σ^∞)`, which is ident
 vectors of `i_P^G(σ)` in `ParIndData.smoothIndEquivParInd`). They are the axioms
 `cartier_admissible_leviQuot` and `casselman_isFiniteLength_smoothInd`; the latter is applied in
 `TraceFormula/ParIndSmoothFiniteLength.lean`, which proves `hc_vMult_eq_mult_parInd`.
-`exists_leviFactor_of_isAdmissible` is in `TraceFormula/Spectral.lean`.
+`exists_leviFactor` is in `TraceFormula/Spectral.lean`.
 -/
 
 namespace GSpinGGP
@@ -58,9 +58,7 @@ theorem GGPData.smoothRep_isIrreducible_isAdmissible_leviQuot (d : GGPData F)
     (hπ : π.IsIrreducible) : (smoothRep π).IsIrreducible ∧ (smoothRep π).IsAdmissible := by
   have hadm := cartier_admissible_leviQuot d FW FV π hπ
   have hvd := d.exists_compactOpenSubgroup_subset_leviQuot FW FV
-  have hdense : Dense (smoothVectors π : Set π.H) := π.dense_smoothVectors fun N hN => by
-    obtain ⟨K, hKo, -, hKN⟩ := hvd N hN
-    exact ⟨K, hKo, hKN⟩
+  have hdense : Dense (smoothVectors π : Set π.H) := dense_smoothVectors_of_compactOpen hvd π
   have := hπ.1
   exact ⟨isIrreducible_smoothRep hvd hπ (smoothVectors_ne_bot_of_dense hdense)
     ((isAdmissible_iff_isAdmissible_smoothRep π).2 hadm), hadm⟩

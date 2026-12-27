@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Literature.HarishChandra
 import GSpinGGP.Literature.SmoothRepresentations
+import GSpinGGP.Foundations.DenseSmoothVectors
 import GSpinGGP.Foundations.VanDantzig
 
 /-!
@@ -34,16 +35,6 @@ open HarishChandra
 section Smooth
 
 variable {F : Type*} [NontriviallyNormedField F] [PAdicField F]
-
-/-- The smooth vectors of a nonzero unitary representation are nonzero when they are dense. -/
-theorem smoothVectors_ne_bot_of_dense {G : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] {π : UnitaryRep G} [Nontrivial π.H]
-    (hdense : Dense (smoothVectors π : Set π.H)) : smoothVectors π ≠ ⊥ := by
-  intro h0
-  obtain ⟨x, hx⟩ := exists_ne (0 : π.H)
-  have : x ∈ closure (smoothVectors π : Set π.H) := hdense x
-  rw [h0, Submodule.bot_coe, closure_singleton] at this
-  exact hx this
 
 /-- **`π^∞` is irreducible and admissible** for every irreducible unitary representation `π` of
 `G(F)`: Cartier's Corollary 2.3 (density and admissibility) and `isIrreducible_smoothRep`, with
