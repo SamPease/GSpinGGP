@@ -39,6 +39,11 @@ field of `X`. `LieRep.leftDerivWord L [Y₁, …, Y_k]` is `(-1)^k L(Y₁ ⋯ Y_
 `(L(Y) f)(g) = d/dt|₀ f(exp(-tY) g)` is minus the derivative along the right-invariant field of `Y`.
 The sign does not affect any of the bounds.
 
+In the archimedean case the Lie structure is the one `archLieStructure?` fixes; that the three
+conditions do not depend on the choices inside it is not yet proved.  The cited source takes `F` to
+be `p`-adic or `ℝ`; for `F = ℂ` the group is regarded as a real Lie group.  `LocalIsWeakContinuous`
+has no user yet.
+
 ## Main results
 
 * `localIsSchwartz_iff`, `localIsWeakSchwartz_iff`, `localIsWeakContinuous_iff`: the conditions for
@@ -143,7 +148,7 @@ noncomputable def derivWord {ι : Type*} (V : ι → ∀ g : G, TangentSpace �
   | X :: Xs, f => fun g => mvfderiv 𝓘(ℝ, L.E) (derivWord V Xs f) g (V X g)
 
 /-- `R(X₁ ⋯ X_k) f` for `X_i ∈ 𝔤`: the iterated derivative of `f` along the left-invariant fields,
-`(R(X) f)(g) = d/dt|₀ f(g exp(tX))` (Beuzart-Plessis, Astérisque 418, §1.5, p. 26). -/
+`(R(X) f)(g) = d/dt|₀ f(g exp(tX))` (Beuzart-Plessis, Astérisque 418, §1.1, p. 13; §1.5, p. 26). -/
 noncomputable def rightDerivWord :
     List (GroupLieAlgebra 𝓘(ℝ, L.E) G) → (G → ℂ) → G → ℂ :=
   derivWord L mulInvariantVectorField

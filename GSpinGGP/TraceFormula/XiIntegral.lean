@@ -82,8 +82,8 @@ variable (d : GGPData F) (χ : CentralCharOn d) (IW : d.IwasawaDatum) (ψ : Nont
 /-! ## 1. Growth conditions -/
 
 /-- The seminorm `sup_g |f(g)| Ξ^G(g)⁻¹ σ_{A_G\G}(g)⁻ⁿ` of the weak Harish-Chandra–Schwartz space
-(BP §1.5): the general `growthSeminorm` for `Ξ^G` and `σ_{A_G\G}`.  It is meaningful for `f` with
-`HasWeakGrowth IW n f`. -/
+(Beuzart-Plessis, Astérisque 418, §1.5, pp. 25, 27): the general `growthSeminorm` for `Ξ^G` and
+`σ_{A_G\G}`.  It is meaningful for `f` with `HasWeakGrowth IW n f`. -/
 def weakSeminorm (n : ℕ) (f : ↥d.G → ℂ) : ℝ :=
   growthSeminorm IW.xiHC d.logNormModAG n f
 
@@ -447,7 +447,9 @@ Beuzart-Plessis, Astérisque 418, §1.5, pp. 26–27, for the untwisted space): 
 the weights `Ξ^G` and `σ_{A_G\G}`. For `F` non-archimedean this means that `f` is bi-invariant
 under some compact open subgroup and bounded by a multiple of `Ξ^G σ_{A_G\G}ⁿ` for some `n`
 (`mem_weakSchwartzChi_iff`). The archimedean clause asks for `f` smooth and one `n` such that all
-`R(u) L(v) f`, `u, v ∈ U(𝔤)`, are bounded by multiples of `Ξ^G σ_{A_G\G}ⁿ`. -/
+`R(u) L(v) f`, `u, v ∈ U(𝔤)`, are bounded by multiples of `Ξ^G σ_{A_G\G}ⁿ`.
+This file still assumes `[PAdicField F]`, so the archimedean clause is at present reached only
+through `Foundations/LocalSchwartz.lean`. -/
 def WeakSchwartzChi : Submodule ℂ (↥d.G → ℂ) where
   carrier := {f | IsChiEquivariant d χ f ∧ LocalIsWeakSchwartz F IW.xiHC d.logNormModAG f}
   zero_mem' := ⟨fun _ _ => (mul_zero _).symm, .zero F _ _ d.isClosed_G⟩

@@ -480,7 +480,9 @@ are Schwartz (`LocalIsSchwartz`) for the weights `Ξ^G` and `σ_{A_G\G}`. For `F
 this means that `f` is bi-invariant under some compact open subgroup and all seminorms
 `sup |f| Ξ⁻¹ σ_{A_G\G}^n` are finite (`mem_HCSchwartzChi_iff`); its LF topology is the inductive
 limit over `K'` of the Fréchet spaces cut out by these seminorms. The archimedean clause asks for
-`f` smooth with these seminorms finite for all `R(u) L(v) f`, `u, v ∈ U(𝔤)`. -/
+`f` smooth with these seminorms finite for all `R(u) L(v) f`, `u, v ∈ U(𝔤)`.
+This file still assumes `[PAdicField F]`, so the archimedean clause is at present reached only
+through `Foundations/LocalSchwartz.lean`. -/
 def HCSchwartzChi (IW : d.IwasawaDatum) : Set (↥d.G → ℂ) :=
   {f | IsChiEquivariant d χ f ∧ LocalIsSchwartz F IW.xiHC d.logNormModAG f}
 
