@@ -10,6 +10,8 @@ import GSpinGGP.Foundations.NearCentralizer
 import GSpinGGP.Foundations.GSpinNearSemisimple
 import GSpinGGP.Foundations.Determinant
 import GSpinGGP.Foundations.DescentJacobian
+import GSpinGGP.Foundations.DetOnRange
+import GSpinGGP.Foundations.DescentJacobianDet
 import GSpinGGP.Foundations.DescentJacobianRestrict
 import GSpinGGP.Foundations.RangeAddDet
 import GSpinGGP.Foundations.CharpolyContinuous
@@ -412,6 +414,7 @@ import GSpinGGP.TraceFormula.CentProdFn
 import GSpinGGP.GGP.FixWeylDisc
 import GSpinGGP.GGP.LeviDiagConj
 import GSpinGGP.GGP.LeviTransport
+import GSpinGGP.GGP.JacobianRatio
 import GSpinGGP.GGP.LeviOpp
 import GSpinGGP.GGP.LeviPresentation
 import GSpinGGP.TraceFormula.Basic
@@ -482,6 +485,8 @@ import GSpinGGP.TraceFormula.HDescentLie
 import GSpinGGP.TraceFormula.HDescentTop
 import GSpinGGP.TraceFormula.HDescentQuot
 import GSpinGGP.TraceFormula.HDescentUnimod
+import GSpinGGP.TraceFormula.HDescentProduct
+import GSpinGGP.TraceFormula.DescentJacobianRatio
 import GSpinGGP.TraceFormula.HDescentApply
 import GSpinGGP.TraceFormula.DiagNbhdScalar
 import GSpinGGP.TraceFormula.DiagNbhdSign
@@ -516,6 +521,8 @@ import GSpinGGP.Foundations.CosetSpaceTopology
 import GSpinGGP.Foundations.CosetSpaceMeasurable
 import GSpinGGP.Foundations.WeilBind
 import GSpinGGP.Foundations.WeilMeasureSES
+import GSpinGGP.Foundations.WeilStages
+import GSpinGGP.Foundations.QuotientProd
 import GSpinGGP.Foundations.NontrivialAddChar
 import GSpinGGP.Foundations.NormDescent
 import GSpinGGP.Foundations.NuclearTraceHilbert
