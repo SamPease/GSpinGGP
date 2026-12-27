@@ -14,6 +14,7 @@ import GSpinGGP.GGP.LeviEmbeddingTopology
 import GSpinGGP.Foundations.DenseSmoothVectors
 import GSpinGGP.Literature.SmoothRepresentationsLevi
 import GSpinGGP.TraceFormula.ParIndSmoothFiniteLength
+import GSpinGGP.TraceFormula.ParIndRegroup
 
 /-!
 # The spectral side: Thesis Prop 7.4.1(ii) in elliptic form
@@ -337,53 +338,9 @@ theorem mult_parInd_eq_mult_leviFactor {η : CentralCharOn d} {D : d.ParIndData}
 
 /-! ### `m_geom` of an induced character: reduction to a torus-by-torus identity
 
-`mGeom` is a limit as `s → 0⁺` and a sum over the classes of `Γ(G,H)`.  The two lemmas below remove
-both from `mGeom_charG_parInd_eq`: equality of `m_{geom,s}` for every `s > 0` gives equality of the
-limits whether or not they exist, and the class sums agree as soon as the class sum for `G` can be
-regrouped along a map from the classes of `G̃` (the image of a torus of `G̃` under a Levi embedding),
-fibre by fibre.  This is the shape of Waldspurger's proof for special orthogonal groups (*Une
-formule intégrale reliée à la conjecture locale de Gross–Prasad, 2e partie*, arXiv 0904.0314, §7.2,
-Lemme, (5)–(8)): classes not meeting the Levi contribute `0` (empty fibre), and a class meeting it
-has one or two preimages. -/
-
-/-- **`m_geom` from `m_{geom,s}`**: if `m_{geom,s}(θ) = m_{geom,s}(θ')` for every `s > 0`, for two
-GGP data `d`, `d'`, then `m_geom(θ) = m_geom(θ')`.  No convergence is needed: the two limits are
-taken along the same filter of functions that agree on it. -/
-theorem mGeom_eq_of_mGeomS_eq {d d' : GGPData F} {θ : ↥d.G → ℂ} {θ' : ↥d'.G → ℂ}
-    (h : ∀ s : ℝ, 0 < s → mGeomS ψ d θ s = mGeomS ψ d' θ' s) :
-    mGeom ψ d θ = mGeom ψ d' θ' := by
-  unfold mGeom
-  have hev : mGeomS ψ d θ =ᶠ[𝓝[>] (0 : ℝ)] mGeomS ψ d' θ' :=
-    eventually_nhdsWithin_of_forall fun s hs => h s hs
-  simp only [limUnder, Filter.map_congr hev]
-
-/-- **Regrouping the class sum of `m_{geom,s}` along a map of classes.**  Let
-`φ : Γ(G̃,H̃)/conj → Γ(G,H)/conj`.  If, for every class `c` of `d`, the term
-`|W(c)|⁻¹ ∫_{T_c/A} …` of `m_{geom,s}(θ)` equals the sum of the terms of `m_{geom,s}(θ')` over the
-fibre `φ⁻¹(c)` (so it is `0` when the fibre is empty), then `m_{geom,s}(θ) = m_{geom,s}(θ')`.  Both
-class sets are finite (`finite_gammaClass`). -/
-theorem mGeomS_eq_of_fiber {d d' : GGPData F} {θ : ↥d.G → ℂ} {θ' : ↥d'.G → ℂ} (s : ℝ)
-    (φ : GammaClass d' → GammaClass d)
-    (hφ : ∀ c : GammaClass d,
-      ((weylCard d c : ℂ))⁻¹ * torusIntegral ψ d θ (Quot.out c).1 s =
-        ∑' c' : {c' : GammaClass d' // φ c' = c},
-          ((weylCard d' c'.1 : ℂ))⁻¹ * torusIntegral ψ d' θ' (Quot.out c'.1).1 s) :
-    mGeomS ψ d θ s = mGeomS ψ d' θ' s := by
-  have := finite_gammaClass d
-  have := finite_gammaClass d'
-  have : Fintype (GammaClass d) := Fintype.ofFinite _
-  have : Fintype (GammaClass d') := Fintype.ofFinite _
-  classical
-  unfold mGeomS
-  rw [tsum_fintype, tsum_fintype]
-  simp_rw [hφ]
-  rw [← Finset.sum_fiberwise Finset.univ φ (fun c' : GammaClass d' =>
-    ((weylCard d' c' : ℂ))⁻¹ * torusIntegral ψ d' θ' (Quot.out c').1 s)]
-  refine Finset.sum_congr rfl fun c _ => ?_
-  rw [tsum_fintype]
-  exact (Finset.sum_subtype (p := fun c' => φ c' = c) (Finset.univ.filter fun c' => φ c' = c)
-    (fun x => by simp) (fun c' : GammaClass d' =>
-      ((weylCard d' c' : ℂ))⁻¹ * torusIntegral ψ d' θ' (Quot.out c').1 s)).symm
+`mGeom_eq_of_mGeomS_eq` and `mGeomS_eq_of_fiber` live in `TraceFormula/MGeom.lean`, and the
+torus-by-torus regrouping `mGeom_charG_parInd_eq_of_pointwise` lives in
+`TraceFormula/ParIndRegroup.lean`. -/
 
 /-- **`mGeom_charG_parInd_eq` from a torus-by-torus identity.**  The conclusion of
 `mGeom_charG_parInd_eq` follows from a map `φ` from the classes of `Γ(G̃,H̃)` to those of `Γ(G,H)`

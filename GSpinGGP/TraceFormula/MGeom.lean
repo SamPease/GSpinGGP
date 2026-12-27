@@ -37,8 +37,9 @@ induction in `TraceFormula/DescentGlue.lean`; it and the statements built on it 
   set, by `exists_nhds_mul_expA_mem_regularSet`).
 * `charG_mem_QC`: `θ_π ∈ QC(G, η⁻¹)`-in-Lean-convention, i.e. `charG d π ∈ QC d η.inv`, for `π`
   tempered with central character `η` on `A_G(F)` (generalize `Main.charG_diag_scalar_mul`).
-* Proved here: `vChar_mem_QC`; in `MGeomLinear.lean`: `tendsto_mGeomS_mGeom`, `mGeom_add`,
-  `mGeom_smul`, `mGeom_finset_sum_of_mem`.
+* Proved here: `vChar_mem_QC`, `mGeom_eq_of_mGeomS_eq`, `mGeomS_eq_of_fiber`; in
+  `MGeomLinear.lean`: `tendsto_mGeomS_mGeom`, `mGeom_add`, `mGeom_smul`,
+  `mGeom_finset_sum_of_mem`.
 -/
 
 noncomputable section
@@ -626,5 +627,45 @@ theorem vChar_mem_QC {η : CentralCharOn d} (P : VirtualTemp d η) : vChar d P �
   | single c a =>
     rw [vChar_single]
     exact Submodule.smul_mem _ a (charG_mem_QC d c.isTempCC_rep)
+
+/-- **`m_geom` from `m_{geom,s}`**: if `m_{geom,s}(θ) = m_{geom,s}(θ')` for every `s > 0`, for two
+GGP data `d`, `d'`, then `m_geom(θ) = m_geom(θ')`.  No convergence is needed: the two limits are
+taken along the same filter of functions that agree on it. -/
+theorem mGeom_eq_of_mGeomS_eq (ψ : NontrivialAddChar F) {d d' : GGPData F}
+    {θ : ↥d.G → ℂ} {θ' : ↥d'.G → ℂ}
+    (h : ∀ s : ℝ, 0 < s → mGeomS ψ d θ s = mGeomS ψ d' θ' s) :
+    mGeom ψ d θ = mGeom ψ d' θ' := by
+  unfold mGeom
+  have hev : mGeomS ψ d θ =ᶠ[𝓝[>] (0 : ℝ)] mGeomS ψ d' θ' :=
+    eventually_nhdsWithin_of_forall fun s hs => h s hs
+  simp only [limUnder, Filter.map_congr hev]
+
+/-- **Regrouping the class sum of `m_{geom,s}` along a map of classes.**  Let
+`φ : Γ(G̃,H̃)/conj → Γ(G,H)/conj`.  If, for every class `c` of `d`, the term
+`|W(c)|⁻¹ ∫_{T_c/A} …` of `m_{geom,s}(θ)` equals the sum of the terms of `m_{geom,s}(θ')` over the
+fibre `φ⁻¹(c)` (so it is `0` when the fibre is empty), then `m_{geom,s}(θ) = m_{geom,s}(θ')`.  Both
+class sets are finite (`finite_gammaClass`). -/
+theorem mGeomS_eq_of_fiber (ψ : NontrivialAddChar F) {d d' : GGPData F}
+    {θ : ↥d.G → ℂ} {θ' : ↥d'.G → ℂ} (s : ℝ) (φ : GammaClass d' → GammaClass d)
+    (hφ : ∀ c : GammaClass d,
+      ((weylCard d c : ℂ))⁻¹ * torusIntegral ψ d θ (Quot.out c).val s =
+        ∑' c' : {c' : GammaClass d' // φ c' = c},
+          ((weylCard d' c'.val : ℂ))⁻¹ * torusIntegral ψ d' θ' (Quot.out c'.val).val s) :
+    mGeomS ψ d θ s = mGeomS ψ d' θ' s := by
+  have := finite_gammaClass d
+  have := finite_gammaClass d'
+  have : Fintype (GammaClass d) := Fintype.ofFinite _
+  have : Fintype (GammaClass d') := Fintype.ofFinite _
+  classical
+  unfold mGeomS
+  rw [tsum_fintype, tsum_fintype]
+  simp_rw [hφ]
+  rw [← Finset.sum_fiberwise Finset.univ φ (fun c' : GammaClass d' =>
+    ((weylCard d' c' : ℂ))⁻¹ * torusIntegral ψ d' θ' (Quot.out c').val s)]
+  refine Finset.sum_congr rfl fun c _ => ?_
+  rw [tsum_fintype]
+  exact (Finset.sum_subtype (p := fun c' => φ c' = c) (Finset.univ.filter fun c' => φ c' = c)
+    (fun _ => by simp) (fun c' : GammaClass d' =>
+      ((weylCard d' c' : ℂ))⁻¹ * torusIntegral ψ d' θ' (Quot.out c').val s)).symm
 
 end GSpinGGP
