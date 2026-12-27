@@ -426,6 +426,58 @@ theorem glLeviHom_inv_mul_mem_unique {p : GSpin Q} {x y : GL (Fin n) K × GSpin 
     glLeviHom hQ hQ' hF (x⁻¹ * y) by rw [map_mul, map_inv]; group] at h
   exact inv_mul_eq_one.1 (eq_one_of_glLeviHom_mem_flagUnip hQ hQ' hF hlen htop h)
 
+omit [Invertible (2 : K)] [FiniteDimensional K V] in
+/-- `Z'` is orthogonal to itself. -/
+theorem IsHypFrame.polar_eq_zero_of_mem_span_e {W : Submodule K V} (hF : IsHypFrame Q W e f)
+    {z w : V} (hz : z ∈ Submodule.span K (Set.range e)) (hw : w ∈ Submodule.span K (Set.range e)) :
+    polar Q z w = 0 := by
+  obtain ⟨a, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun K).1 hz
+  obtain ⟨b, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun K).1 hw
+  rw [← polarBilin_apply_apply, map_sum]
+  refine Finset.sum_eq_zero fun i _ => ?_
+  have h : polar Q (∑ i, a i • e i) (e i) = 0 := by simpa using hF.polar_sum_e a 0 i
+  rw [map_smul, polarBilin_apply_apply, h, smul_zero]
+
+include hlen htop in
+/-- For `z, w ∈ Z'` the element `1 + z w` lies in the unipotent radical of the stabilizer of
+`Z'`. -/
+theorem dyadGSpin_mem_flagUnip {W : Submodule K V} (hF : IsHypFrame Q W e f) {z w : V}
+    (hz : z ∈ Submodule.span K (Set.range e)) (hw : w ∈ Submodule.span K (Set.range e))
+    (hp : 1 + polar Q z w ≠ 0) :
+    dyadGSpin (hF.isTotallyIsotropic_span_e z hz) (hF.isTotallyIsotropic_span_e w hw) hp ∈
+      flagUnip FL := by
+  have ho : ∀ v ∈ (bform Q).orthogonal FL.top, specP Q (dyadGSpin (hF.isTotallyIsotropic_span_e
+      z hz) (hF.isTotallyIsotropic_span_e w hw) hp) v = v := fun v hv => by
+    have h : ∀ x ∈ Submodule.span K (Set.range e), polar Q x v = 0 := fun x hx => by
+      rw [polar_eq_two_mul_bform, LinearMap.BilinForm.mem_orthogonal_iff.1 hv x (htop ▸ hx),
+        mul_zero]
+    rw [specP_dyadGSpin, h z hz, h w hw, mul_zero, zero_smul, zero_smul, add_zero, sub_zero]
+  have hle : FL.top ≤ (bform Q).orthogonal FL.top := fun x hx =>
+    LinearMap.BilinForm.mem_orthogonal_iff.2 fun y hy => by
+      have h := hF.polar_eq_zero_of_mem_span_e (htop ▸ hy) (htop ▸ hx)
+      rw [polar_eq_two_mul_bform] at h
+      exact (mul_eq_zero.1 h).resolve_left (Invertible.ne_zero 2)
+  refine ⟨(mem_flagStab_iff_of_len_le_one hlen htop).2 fun k => ?_, fun i v hv => ?_,
+    fun v hv => ?_, 2, ?_⟩
+  · have hk : e k ∈ Submodule.span K (Set.range e) := Submodule.subset_span ⟨k, rfl⟩
+    rw [ho _ (hle (htop ▸ hk))]; exact hk
+  · rw [ho v (hle (FL.strictMono.monotone (Fin.le_last _) hv)), sub_self]; exact zero_mem _
+  · rw [ho v hv, sub_self]; exact zero_mem _
+  · rw [coe_dyadGSpin, add_sub_cancel_left, pow_two,
+      ι_mul_ι_mul_self (hF.isTotallyIsotropic_span_e z hz),
+      hF.polar_eq_zero_of_mem_span_e hz hw, zero_smul]
+
+include hlen htop in
+/-- For `z, w ∈ Z'` there is an element of the unipotent radical of the stabilizer of `Z'` acting by
+`v ↦ v + polar(w, v) z − polar(z, v) w`, namely `1 + z w` (`dyadGSpin_mem_flagUnip`). -/
+theorem exists_mem_flagUnip_specP_eq {W : Submodule K V} (hF : IsHypFrame Q W e f) {z w : V}
+    (hz : z ∈ Submodule.span K (Set.range e)) (hw : w ∈ Submodule.span K (Set.range e)) :
+    ∃ T ∈ flagUnip FL, ∀ v, specP Q T v = v + polar Q w v • z - polar Q z v • w := by
+  have h0 := hF.polar_eq_zero_of_mem_span_e hz hw
+  have hp : 1 + polar Q z w ≠ 0 := by rw [h0, add_zero]; exact one_ne_zero
+  refine ⟨_, dyadGSpin_mem_flagUnip hlen htop hF hz hw hp, fun v => ?_⟩
+  rw [specP_dyadGSpin, h0, add_zero, inv_one, one_mul]
+
 /-- **The projection `P → GL(Z') × GSpin(Ṽ)`** of the stabilizer `P` of `Z'` onto its Levi quotient:
 `p` goes to the `x` with `p ∈ glLeviHom x · N` (`flagProj_eq_iff`). -/
 def flagProj : ↥(flagStab FL) →* GL (Fin n) K × GSpin Q' where

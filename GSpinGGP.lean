@@ -609,6 +609,7 @@ import GSpinGGP.Foundations.IsotropicChain
 import GSpinGGP.GGP.FlagBlock
 import GSpinGGP.GGP.LeviGLPart
 import GSpinGGP.GGP.GLLift
+import GSpinGGP.GGP.MirabolicTriple
 import GSpinGGP.TraceFormula.GxParabolic
 import GSpinGGP.TraceFormula.GxScuspProdFn
 import GSpinGGP.TraceFormula.GxSaturation
