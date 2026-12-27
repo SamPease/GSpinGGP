@@ -15,12 +15,13 @@ quotient `M = P/U`, then the unitary induction `i_P^G(σ)` (`GGPData.parInd`) is
 groups*, 1995 notes, Thm. 2.4.1(d), p. 26 (proof p. 27), and §3.1, p. 32).
 
 For a compact open `K₀ ⊆ G(F)`:
-* `ParIndData.finiteDimensional_preFix`: the `K₀`-fixed smooth induced functions form a
+* `ParIndData.finiteDimensional_preFix`: the `K₀`-fixed induced functions form a
   finite-dimensional space. Such an `f` is determined by its values at representatives of the finite
   set `K / (K ∩ K₀)` (`G = P K`), and `f(g)` is fixed by the image in `M` of `P ∩ g K₀ g⁻¹`, a
   compact open subgroup of `M` (`ParIndData.toFun_mem_fixedSpace`; `δ_P` is trivial on it).
 * `ParIndData.fixedSpace_parInd_le`: every `K₀`-fixed vector of the completion lies in the closure
-  of the image of those functions (averaging over `K₀` with `Representation.smoothAverage`).
+  of the image of those functions (averaging smooth induced functions over `K₀` with
+  `Representation.smoothAverage`, then using density of `smoothSpace`).
 -/
 
 open MeasureTheory Topology
@@ -33,7 +34,8 @@ namespace GGPData.ParIndData
 
 variable (D : d.ParIndData)
 
-/-- The `K₀`-fixed smooth induced functions. -/
+/-- The `K₀`-fixed continuous induced functions (automatically in `D.smoothSpace` when `K₀` is
+open). -/
 def preFix (K₀ : Subgroup ↥d.G) : Submodule ℂ D.Pre where
   carrier := {f | ∀ k ∈ K₀, D.rightTransLin k f = f}
   zero_mem' := fun k _ => map_zero _
@@ -142,39 +144,49 @@ theorem finiteDimensional_preFix (hσ : IsAdmissible D.σ) {K₀ : Subgroup ↥d
   exact Module.Finite.of_injective Φ hΦ
 
 /-- Right translation by a subgroup `K₀`, as a representation of `K₀` on the smooth induced
-functions. -/
-def rightTransRep (K₀ : Subgroup ↥d.G) : Representation ℂ ↥K₀ D.Pre where
-  toFun k := D.rightTransLin k
-  map_one' := LinearMap.ext D.rightTransLin_one
-  map_mul' g h := LinearMap.ext (D.rightTransLin_mul g h)
+functions `D.smoothSpace`.  (On `D.Pre = ↥D.contSpace` the action is not smooth in general.) -/
+def smoothTransRep (K₀ : Subgroup ↥d.G) : Representation ℂ ↥K₀ ↥D.smoothSpace where
+  toFun k :=
+    { toFun := fun f => ⟨fun x => f.val (x * k), D.rightTrans_mem k f.property⟩
+      map_add' := fun _ _ => rfl
+      map_smul' := fun _ _ => rfl }
+  map_one' := by
+    ext f x
+    exact congrArg f.val (mul_one x)
+  map_mul' g h := by
+    ext f x
+    exact congrArg f.val (mul_assoc x g h).symm
 
-theorem rightTransRep_apply (K₀ : Subgroup ↥d.G) (k : ↥K₀) (f : D.Pre) :
-    D.rightTransRep K₀ k f = D.rightTransLin k f := rfl
+theorem smoothTransRep_apply (K₀ : Subgroup ↥d.G) (k : ↥K₀) (f : ↥D.smoothSpace) (x : ↥d.G) :
+    (D.smoothTransRep K₀ k f).val x = f.val (x * k) := rfl
 
-instance isSmooth_rightTransRep (K₀ : Subgroup ↥d.G) : (D.rightTransRep K₀).IsSmooth where
+instance isSmooth_smoothTransRep (K₀ : Subgroup ↥d.G) : (D.smoothTransRep K₀).IsSmooth where
   isOpen_stabilizer f := by
-    obtain ⟨-, K', hK', i⟩ := D.toFun_mem f
+    obtain ⟨-, K', hK', i⟩ := f.property
     refine Subgroup.isOpen_mono (H₁ := K'.subgroupOf K₀) (fun k hk => ?_)
       (hK'.preimage continuous_subtypeVal)
     refine Representation.mem_stabilizer.2 (Subtype.ext ?_)
     funext x
     exact i x k hk
 
-theorem mem_invariants_rightTransRep {K₀ : Subgroup ↥d.G} {f : D.Pre} :
-    f ∈ Representation.invariants (D.rightTransRep K₀) ↔ f ∈ D.preFix K₀ := by
+theorem mem_invariants_smoothTransRep {K₀ : Subgroup ↥d.G} {f : ↥D.smoothSpace} :
+    f ∈ Representation.invariants (D.smoothTransRep K₀) ↔
+      (Submodule.inclusion D.smoothSpace_le_contSpace f : D.Pre) ∈ D.preFix K₀ := by
   rw [Representation.mem_invariants]
-  exact ⟨fun h k hk => h ⟨k, hk⟩, fun h k => h k k.property⟩
+  refine ⟨fun h k hk => Subtype.ext (congrArg (fun φ : ↥D.smoothSpace => φ.val) (h ⟨k, hk⟩)),
+    fun h k => Subtype.ext (congrArg D.toFun (h k k.property))⟩
 
 /-- **The `K₀`-fixed vectors of `i_P^G(σ)` lie in the closure of the image of the `K₀`-fixed
-smooth induced functions.** For `v` fixed, `⟨v, ·⟩` is constant on `K₀`-orbits, so it takes the
+induced functions.** For `v` fixed, `⟨v, ·⟩` is constant on `K₀`-orbits, so it takes the
 same value at a smooth `f` and at its average over `K₀` (`Representation.smoothAverage`), which is
 `K₀`-fixed; hence the component of `v` orthogonal to that closure is orthogonal to the dense image
-of the smooth functions. -/
+of `smoothSpace` (`ParIndData.dense_smoothSpace`). -/
 theorem fixedSpace_parInd_le {K₀ : Subgroup ↥d.G} (hKc : IsCompact (K₀ : Set ↥d.G)) :
     fixedSpace (d.parInd D) K₀ ≤
       ((D.preFix K₀).map
         (UniformSpace.Completion.toComplL : D.Pre →L[ℂ] D.Hil).toLinearMap).topologicalClosure := by
   set ι : D.Pre →L[ℂ] D.Hil := UniformSpace.Completion.toComplL
+  set j : ↥D.smoothSpace →ₗ[ℂ] D.Pre := Submodule.inclusion D.smoothSpace_le_contSpace
   set C := ((D.preFix K₀).map ι.toLinearMap).topologicalClosure
   have : CompactSpace ↥K₀ := isCompact_iff_compactSpace.1 hKc
   have hK : TauCeti.HasUnitProOrder ℂ ↥K₀ := TauCeti.hasUnitProOrder_of_algebra ℚ
@@ -190,22 +202,23 @@ theorem fixedSpace_parInd_le {K₀ : Subgroup ↥d.G} (hKc : IsCompact (K₀ : S
     have := (fixedSpace (d.parInd D) K₀).sub_mem hv (hCfix hy)
     have e : y + w - y = w := add_sub_cancel_left y w
     exact e ▸ this
-  -- `⟨w, ι f⟩ = 0` for every smooth `f`
-  have hperp : ∀ f : D.Pre, inner ℂ w (f : D.Hil) = 0 := by
+  -- `⟨w, ι (j f)⟩ = 0` for every smooth `f`
+  have hperp : ∀ f : ↥D.smoothSpace, inner ℂ w ((j f : D.Pre) : D.Hil) = 0 := by
     intro f
-    let φ : D.Pre →ₗ[ℂ] ℂ := (innerSL ℂ w).toLinearMap.comp ι.toLinearMap
-    have hφ : ∀ k : ↥K₀, φ (D.rightTransRep K₀ k f) = φ f := by
+    let φ : ↥D.smoothSpace →ₗ[ℂ] ℂ := ((innerSL ℂ w).toLinearMap.comp ι.toLinearMap).comp j
+    have hφ : ∀ k : ↥K₀, φ (D.smoothTransRep K₀ k f) = φ f := by
       intro k
-      change inner ℂ w ((D.rightTransLin k f : D.Pre) : D.Hil) = inner ℂ w (f : D.Hil)
+      change inner ℂ w ((D.rightTransLin k (j f) : D.Pre) : D.Hil) =
+        inner ℂ w ((j f : D.Pre) : D.Hil)
       rw [← rho_coe]
       have hwk : D.rho k w = w := hwfix k k.property
       conv_lhs => rw [← hwk]
-      exact D.inner_rho k w (f : D.Hil)
-    have h1 := (D.rightTransRep K₀).map_smoothAverage_of_forall_apply_eq hK φ hφ
-    have hmem : ((D.rightTransRep K₀).smoothAverage hK f : D.Hil) ∈ C :=
-      Submodule.le_topologicalClosure _ ⟨_, D.mem_invariants_rightTransRep.1
-        ((D.rightTransRep K₀).smoothAverage_apply_mem_invariants hK f), rfl⟩
-    have h2 : inner ℂ w ((D.rightTransRep K₀).smoothAverage hK f : D.Hil) = 0 :=
+      exact D.inner_rho k w ((j f : D.Pre) : D.Hil)
+    have h1 := (D.smoothTransRep K₀).map_smoothAverage_of_forall_apply_eq hK φ hφ
+    have hmem : ((j ((D.smoothTransRep K₀).smoothAverage hK f) : D.Pre) : D.Hil) ∈ C :=
+      Submodule.le_topologicalClosure _ ⟨_, D.mem_invariants_smoothTransRep.1
+        ((D.smoothTransRep K₀).smoothAverage_apply_mem_invariants hK f), rfl⟩
+    have h2 : inner ℂ w ((j ((D.smoothTransRep K₀).smoothAverage hK f) : D.Pre) : D.Hil) = 0 :=
       Submodule.inner_left_of_mem_orthogonal hmem hw
     change φ _ = 0 at h2
     change φ f = 0
@@ -213,10 +226,16 @@ theorem fixedSpace_parInd_le {K₀ : Subgroup ↥d.G} (hKc : IsCompact (K₀ : S
     exact h2
   have hw0 : w = 0 := by
     have hall : ∀ x : D.Hil, inner ℂ w x = 0 := by
+      have hcl : IsClosed {x : D.Hil | inner ℂ w x = 0} :=
+        isClosed_eq (continuous_const.inner continuous_id) continuous_const
+      have hsub : {u : D.Hil | ∃ f : D.Pre, D.toFun f ∈ D.smoothSpace ∧ (f : D.Hil) = u} ⊆
+          {x : D.Hil | inner ℂ w x = 0} := by
+        rintro _ ⟨f, hfs, rfl⟩
+        exact hperp ⟨D.toFun f, hfs⟩
       intro x
-      induction x using UniformSpace.Completion.induction_on with
-      | hp => exact isClosed_eq (continuous_const.inner continuous_id) continuous_const
-      | ih f => exact hperp f
+      have hx : x ∈ closure {x : D.Hil | inner ℂ w x = 0} :=
+        closure_mono hsub (D.dense_smoothSpace x)
+      rwa [hcl.closure_eq] at hx
     exact inner_self_eq_zero.1 (hall w)
   rw [hw0, add_zero]
   exact hy
