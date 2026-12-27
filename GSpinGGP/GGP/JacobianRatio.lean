@@ -196,6 +196,50 @@ def jacSoW {x t : GSpin d.QW} (h : Commute x t) : F :=
     (conjAdOn (soSub d.QW).toSubmodule (t : (CliffordAlgebra d.QW)ˣ) fun _ => conj_mem_soSub t)
     (commute_conjAdOn (h.map (GSpin d.QW).subtype) _ _)
 
+/-- The functions `i ↦ (X z_{-i-1})_W`, `0 ≤ i < r`, for `X ∈ 𝔫`, are all functions `Fin r → W`. -/
+private theorem exists_mem_flagUnipLie_adV_fst_eq (w : Fin d.r → Fin d.m → F) :
+    ∃ X ∈ (flagUnipLie d.QV d.flag).toSubmodule, ∀ i : Fin d.r,
+      (adV d.QV X ((0, zvec d.r (-(i : ℤ) - 1)) : d.V)).1 = w i := by
+  have hν : (4 * (d.ν : F)) ≠ 0 := by
+    have h2 : (2 : F) ≠ 0 := (isUnit_of_invertible (2 : F)).ne_zero
+    rw [show (4 : F) = 2 * 2 by norm_num]
+    exact mul_ne_zero (mul_ne_zero h2 h2) d.ν.ne_zero
+  -- `X = Σ_j [ι z_{j+1}, ι(c w_j)]` with `c = −(4ν)⁻¹`
+  let u : Fin d.r → d.V := fun j => (-(4 * (d.ν : F))⁻¹ • w j, 0)
+  refine ⟨∑ j : Fin d.r, (ι d.QV (d.zV ((j : ℤ) + 1)) * ι d.QV (u j) -
+    ι d.QV (u j) * ι d.QV (d.zV ((j : ℤ) + 1))), sum_mem fun j _ =>
+      commutator_ι_mem_flagUnipLie ?_ ?_, fun i => ?_⟩
+  · rw [flagWt_flag_one]
+    change _ ∈ Submodule.span F (Set.range fun k : Fin d.r => d.zV ((d.r : ℤ) - (k : ℕ)))
+    exact Submodule.subset_span ⟨⟨d.r - 1 - j, by omega⟩, congrArg d.zV (by
+      change (d.r : ℤ) - ((d.r - 1 - (j : ℕ) : ℕ) : ℤ) = (j : ℤ) + 1
+      omega)⟩
+  · rw [flagWt_flag_zero]
+    exact d.inl_mem_orthogonal_top _
+  · have hpu : ∀ j, QuadraticMap.polar d.QV (u j)
+        ((0, zvec d.r (-(i : ℤ) - 1)) : d.V) = 0 := fun j => by simp [u]
+    have hpz : ∀ j : Fin d.r, QuadraticMap.polar d.QV (d.zV ((j : ℤ) + 1))
+        ((0, zvec d.r (-(i : ℤ) - 1)) : d.V) = if j = i then 2 * (d.ν : F) else 0 := fun j => by
+      rw [polar_eq_two_mul_bform]
+      change 2 * bform d.QV (d.zV _) (d.zV (-(i : ℤ) - 1)) = _
+      rw [d.bform_QV_zV, QZ, bform_splitOddForm_zvec _ _ (by rw [abs_le]; omega)
+        (by rw [abs_le]; omega)]
+      by_cases hji : j = i
+      · rw [ite_eq_left hji, ite_eq_left (by rw [hji]; ring)]
+      · rw [ite_eq_right hji, ite_eq_right fun h0 => hji (Fin.ext (by omega)), mul_zero]
+    rw [map_sum, LinearMap.sum_apply, Prod.fst_sum, Finset.sum_eq_single i]
+    · rw [map_sub, LinearMap.sub_apply, adV_ι_mul_ι, adV_ι_mul_ι, hpu, hpz, ite_eq_left rfl]
+      simp only [zero_smul, zero_sub, sub_zero, u, Prod.fst_sub, Prod.fst_neg, Prod.smul_fst,
+        smul_smul]
+      rw [← neg_smul, ← sub_smul]
+      convert one_smul F (w i) using 2
+      field_simp
+      ring
+    · intro j _ hj
+      rw [map_sub, LinearMap.sub_apply, adV_ι_mul_ι, adV_ι_mul_ι, hpu, hpz, ite_eq_right hj]
+      simp
+    · simp
+
 section Semisimple
 
 variable {x t : GSpin d.QW} (h : Commute x t)
@@ -244,47 +288,9 @@ theorem jacS_soSub_QV :
 /-- **`J(𝔫) = J(W)^r`.** -/
 theorem jacS_flagUnipLie : jacS flagUnipLie_inclStable h = d.jacW h ^ d.r := by
   let z : Fin d.r → d.Z := fun i => zvec d.r (-(i : ℤ) - 1)
-  have hν : (4 * (d.ν : F)) ≠ 0 := by
-    have h2 : (2 : F) ≠ 0 := (isUnit_of_invertible (2 : F)).ne_zero
-    rw [show (4 : F) = 2 * 2 by norm_num]
-    exact mul_ne_zero (mul_ne_zero h2 h2) d.ν.ne_zero
-  have hsurj : ∀ w : Fin d.r → Fin d.m → F, ∃ X ∈ (flagUnipLie d.QV d.flag).toSubmodule,
-      ∀ i, (adV d.QV X ((0, z i) : d.V)).1 = w i := fun w => by
-    -- `X = Σ_j [ι z_{j+1}, ι(c w_j)]` with `c = −(4ν)⁻¹`
-    let u : Fin d.r → d.V := fun j => (-(4 * (d.ν : F))⁻¹ • w j, 0)
-    refine ⟨∑ j : Fin d.r, (ι d.QV (d.zV ((j : ℤ) + 1)) * ι d.QV (u j) -
-      ι d.QV (u j) * ι d.QV (d.zV ((j : ℤ) + 1))), sum_mem fun j _ =>
-        commutator_ι_mem_flagUnipLie ?_ ?_, fun i => ?_⟩
-    · rw [flagWt_flag_one]
-      change _ ∈ Submodule.span F (Set.range fun k : Fin d.r => d.zV ((d.r : ℤ) - (k : ℕ)))
-      exact Submodule.subset_span ⟨⟨d.r - 1 - j, by omega⟩, congrArg d.zV (by
-        change (d.r : ℤ) - ((d.r - 1 - (j : ℕ) : ℕ) : ℤ) = (j : ℤ) + 1
-        omega)⟩
-    · rw [flagWt_flag_zero]
-      exact d.inl_mem_orthogonal_top _
-    · have hpu : ∀ j, QuadraticMap.polar d.QV (u j) ((0, z i) : d.V) = 0 := fun j => by simp [u]
-      have hpz : ∀ j : Fin d.r, QuadraticMap.polar d.QV (d.zV ((j : ℤ) + 1)) ((0, z i) : d.V) =
-          if j = i then 2 * (d.ν : F) else 0 := fun j => by
-        rw [polar_eq_two_mul_bform]
-        change 2 * bform d.QV (d.zV _) (d.zV (-(i : ℤ) - 1)) = _
-        rw [d.bform_QV_zV, QZ, bform_splitOddForm_zvec _ _ (by rw [abs_le]; omega)
-          (by rw [abs_le]; omega)]
-        by_cases hji : j = i
-        · rw [ite_eq_left hji, ite_eq_left (by rw [hji]; ring)]
-        · rw [ite_eq_right hji, ite_eq_right fun h0 => hji (Fin.ext (by omega)), mul_zero]
-      rw [map_sum, LinearMap.sum_apply, Prod.fst_sum, Finset.sum_eq_single i]
-      · rw [map_sub, LinearMap.sub_apply, adV_ι_mul_ι, adV_ι_mul_ι, hpu, hpz, ite_eq_left rfl]
-        simp only [zero_smul, zero_sub, sub_zero, u, Prod.fst_sub, Prod.fst_neg, Prod.smul_fst,
-          smul_smul]
-        rw [← neg_smul, ← sub_smul]
-        convert one_smul F (w i) using 2
-        field_simp
-        ring
-      · intro j _ hj
-        rw [map_sub, LinearMap.sub_apply, adV_ι_mul_ι, adV_ι_mul_ι, hpu, hpz, ite_eq_right hj]
-        simp
-      · simp
-  rw [jacS_eq_mul flagUnipLie_inclStable (fun X hX => hX.1) z hsurj h hs, Fintype.card_fin]
+  -- restrict to the corner `X ↦ (X z_{-i-1})_W`; what is left has trivial Jacobian
+  rw [jacS_eq_mul flagUnipLie_inclStable (fun X hX => hX.1) z
+    exists_mem_flagUnipLie_adV_fst_eq h hs, Fintype.card_fin]
   convert one_mul _
   refine jacDet_eq_one _ fun X => sub_eq_zero.1 (Subtype.ext ?_)
   obtain ⟨hX, hXz⟩ := mem_cornerKer.1 X.2
@@ -304,6 +310,7 @@ theorem jacS_flagUnipLie : jacS flagUnipLie_inclStable h = d.jacW h ^ d.r := by
           ((0, zvec d.r l) : d.V)).1) e).symm.trans this
       · exact fst_eq_zero_of_mem_flag_top
           (hXtop _ (d.zV_nonneg_mem_orthogonal_top (s := (k : ℤ) - d.r) (by omega)))
+  -- so `Ad x X − X` comes from some `Y ∈ so(W)`, and `Y = 0` as `X` maps `W` into the flag
   obtain ⟨Y, hY, hYX, hXY⟩ := exists_conj_sub_eq_map hXso fun z => LinearMap.congr_fun hL z
   have hY0 : Y = 0 := eq_of_mem_soSub_of_adV_eq d.nondeg hY (zero_mem _) (LinearMap.ext fun w => by
     rw [hYX, map_zero]

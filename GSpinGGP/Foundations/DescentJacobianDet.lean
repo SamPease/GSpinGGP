@@ -45,9 +45,8 @@ theorem commute_conjAdOn {S : Submodule F A} {x y : Aˣ} (hxy : Commute x y)
     (h y x).symm)
 
 /-- For `x` semisimple, `ker(Ad x − 1) ∩ im(Ad x − 1) = 0` on every `Ad x`-stable subspace. -/
-theorem disjoint_ker_range_conjAdOn [LocalField F] [FiniteDimensional F A] {S : Submodule F A}
-    {x : Aˣ}
-    (hs : IsSS F (x : A)) (hx : ∀ X ∈ S, conjAd F x X ∈ S) :
+theorem disjoint_ker_range_conjAdOn [PerfectField F] [FiniteDimensional F A] {S : Submodule F A}
+    {x : Aˣ} (hs : IsSS F (x : A)) (hx : ∀ X ∈ S, conjAd F x X ∈ S) :
     Disjoint (LinearMap.ker (conjAdOn S x hx - 1)) (LinearMap.range (conjAdOn S x hx - 1)) := by
   set D : Module.End F A := LinearMap.mulLeft F (x : A) - LinearMap.mulRight F (x : A)
   have hD : Disjoint (LinearMap.ker D) (LinearMap.range D) :=
@@ -60,7 +59,6 @@ theorem disjoint_ker_range_conjAdOn [LocalField F] [FiniteDimensional F A] {S : 
   rw [Submodule.disjoint_def]
   rintro _ hk ⟨X, rfl⟩
   set v := (conjAdOn S x hx - 1) X
-  have h1 : (v : A) * x * x = x * v * x - (x : A) * v * x + v * x * x := by abel
   have h0 : D v = 0 := by rw [← key v, LinearMap.mem_ker.1 hk]; simp
   have h2 : D ((v : A) * x) = 0 := by
     have : D ((v : A) * x) = D v * x := by

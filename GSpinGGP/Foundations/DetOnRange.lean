@@ -29,11 +29,6 @@ namespace GSpinGGP
 variable {K : Type*} [Field K] {M M' M'' : Type*} [AddCommGroup M] [Module K M]
   [AddCommGroup M'] [Module K M'] [AddCommGroup M''] [Module K M'']
 
-theorem mapsTo_range_of_commute {D T : Module.End K M} (h : Commute D T) :
-    ∀ v ∈ LinearMap.range D, T v ∈ LinearMap.range D := by
-  rintro _ ⟨w, rfl⟩
-  exact ⟨T w, LinearMap.congr_fun h.eq w⟩
-
 /-- The determinant of `T` on `im D`, for commuting endomorphisms `D` and `T`. -/
 def detOnRange (D T : Module.End K M) (h : Commute D T) : K :=
   LinearMap.det (T.restrict (mapsTo_range_of_commute h))
@@ -142,26 +137,20 @@ theorem detOnRange_piMap {ι : Type*} [Fintype ι] [FiniteDimensional K M] {D T 
       (LinearMap.piMap fun _ : ι => T)) :
     detOnRange (LinearMap.piMap fun _ : ι => D) (LinearMap.piMap fun _ : ι => T) hpi =
       detOnRange D T h ^ Fintype.card ι := by
-  let f : (ι → ↥(LinearMap.range D)) →ₗ[K] (ι → M) :=
-    LinearMap.piMap fun _ => (LinearMap.range D).subtype
-  have hf : Function.Injective f := fun a b hab =>
-    funext fun j => Subtype.ext (congrFun hab j)
-  have hr : LinearMap.range f = LinearMap.range (LinearMap.piMap fun _ : ι => D) := by
+  have hr : Submodule.pi Set.univ (fun _ : ι => LinearMap.range D) =
+      LinearMap.range (LinearMap.piMap fun _ : ι => D) := by
     ext v
     constructor
-    · rintro ⟨a, rfl⟩
-      choose b hb using fun j => (a j).2
+    · intro hv
+      choose b hb using fun j => hv j (Set.mem_univ j)
       exact ⟨b, funext hb⟩
-    · rintro ⟨a, rfl⟩
-      exact ⟨fun j => ⟨D (a j), a j, rfl⟩, rfl⟩
-  let e := (LinearEquiv.ofInjective f hf).trans (LinearEquiv.ofEq _ _ hr)
+    · rintro ⟨a, rfl⟩ j _
+      exact ⟨a j, rfl⟩
+  let e := (Submodule.piEquiv (R := K) (fun _ : ι => LinearMap.range D)).symm.trans
+    (LinearEquiv.ofEq _ _ hr)
   rw [detOnRange, detOnRange, ← Finset.card_univ, ← Finset.prod_const, ← LinearMap.det_piMap,
     ← LinearMap.det_conj _ e]
   congr 1
-  refine LinearMap.ext fun v => ?_
-  obtain ⟨a, rfl⟩ := e.surjective v
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
-  rfl
 
 /-! ### The Jacobian `det(1 − Y)` on `M/M^X` -/
 

@@ -27,6 +27,12 @@ through the projection to the torus component (`Δ` is Thesis (6.5.9)).
 * A general `y` is reduced to `diag(y_W)` by contraction (`descentJac_eq_diag_fst`): conjugation by
   `(1, T^k)`, for `T` a cocharacter of the flag fixing `W`, preserves the Jacobians and takes `y` to
   `diag(y_W)` in the limit.
+
+The statements are the same for `F = ℝ` and `F = ℂ`.  The part at diagonal elements is proved for
+every local field.  `descentJac_eq_diag_fst` assumes `F` ultrametric only for the continuity of the
+normalized absolute value (`continuous_absF`), and the statements at elements of `H_x(F)` assume `F`
+`p`-adic because `𝔥⁰`, `hUnit` and `hxProd` are defined there (`HDescentLie.lean`,
+`HDescentQuot.lean`, `HDescentUnimod.lean`).
 -/
 
 open Module Filter Topology CliffordAlgebra
@@ -176,6 +182,19 @@ section Contract
 variable {F : Type} [NontriviallyNormedField F] [LocalField F] [IsUltrametricDist F]
   {d : GGPData F} {x : GSpin d.QW}
 
+omit [IsUltrametricDist F] in
+/-- If `Ad (1, S)` preserves `𝔰`, so does `Ad (1, S^k)`. -/
+private theorem conjAd_inr_pow_mem {𝔰 : Submodule F d.ambient} {S : GSpin d.QV}
+    (hS : ∀ X ∈ 𝔰, conjAd F ((d.inr S : ↥d.G) : d.ambientˣ) X ∈ 𝔰) (k : ℕ) :
+    ∀ X ∈ 𝔰, conjAd F ((d.inr (S ^ k) : ↥d.G) : d.ambientˣ) X ∈ 𝔰 := by
+  induction k with
+  | zero => intro X hX; simpa [conjAd_apply] using hX
+  | succ k ih =>
+    intro X hX
+    have := hS _ (ih X hX)
+    rw [pow_succ', map_mul]
+    simpa [conjAd_apply, mul_assoc] using this
+
 /-- **Reduction to the diagonal**: for a Lie algebra `𝔰` stable under `Ad H(F)` and under
 `Ad (1, T)` for the `T ∈ P_V` fixing `W`, `η^𝔰_{diag x}(y) = η^𝔰_{diag x}(diag(y_W))` for
 `y ∈ H(F)` commuting with `diag x`. -/
@@ -187,6 +206,7 @@ theorem descentJac_eq_diag_fst (𝔰 : LieSubalgebra F d.ambient)
     {y : ↥d.G} (hy : y ∈ d.H) (hyx : y * d.diag x = d.diag x * y) :
     descentJac 𝔰 ((d.diag x : ↥d.G) : d.ambientˣ) (y : d.ambientˣ) =
       descentJac 𝔰 ((d.diag x : ↥d.G) : d.ambientˣ) ((d.diag (d.fst y) : ↥d.G) : d.ambientˣ) := by
+  -- a cocharacter `T` of the flag fixing `W` and contracting `N`
   obtain ⟨T, hTP, hTf, hTN⟩ := d.exists_cochar_specP_inl
   have hTc : ∀ a, T * d.incl a = d.incl a * T := fun a =>
     (GSpin.commute_map_of_specP_eq _ d.nondeg hTf a).eq
@@ -194,21 +214,11 @@ theorem descentJac_eq_diag_fst (𝔰 : LieSubalgebra F d.ambient)
     := inv_mem fun _ ⟨w, hw⟩ => hw ▸ hTf w
   -- `g_k = (1, T^k)` and `g_k⁻¹` preserve `𝔰` and commute with `diag x`
   set g : ℕ → ↥d.G := fun k => d.inr (T ^ k) with hg
-  have hpow : ∀ (S : GSpin d.QV), (∀ X ∈ 𝔰.toSubmodule,
-      conjAd F ((d.inr S : ↥d.G) : d.ambientˣ) X ∈ 𝔰.toSubmodule) → ∀ k : ℕ, ∀ X ∈ 𝔰.toSubmodule,
-      conjAd F ((d.inr (S ^ k) : ↥d.G) : d.ambientˣ) X ∈ 𝔰.toSubmodule := fun S hS k => by
-    induction k with
-    | zero => intro X hX; simpa [conjAd_apply] using hX
-    | succ k ih =>
-      intro X hX
-      have := hS _ (ih X hX)
-      rw [pow_succ', map_mul]
-      simpa [conjAd_apply, mul_assoc] using this
   have hgs : ∀ k, ∀ X ∈ 𝔰.toSubmodule, conjAd F (g k : d.ambientˣ) X ∈ 𝔰.toSubmodule :=
-    hpow T (hT T hTP hTf)
+    conjAd_inr_pow_mem (hT T hTP hTf)
   have hgs' : ∀ k, ∀ X ∈ 𝔰.toSubmodule, conjAd F (g k : d.ambientˣ)⁻¹ X ∈ 𝔰.toSubmodule :=
     fun k X hX => by
-      have := hpow T⁻¹ (hT T⁻¹ (inv_mem hTP) fun w => hTf' _ ⟨w, rfl⟩) k X hX
+      have := conjAd_inr_pow_mem (hT T⁻¹ (inv_mem hTP) fun w => hTf' _ ⟨w, rfl⟩) k X hX
       rwa [inv_pow, map_inv] at this
   have hgx : ∀ k, g k * d.diag x = d.diag x * g k := fun k =>
     d.inr_mul_diag (fun a => ((show Commute T (d.incl a) from hTc a).pow_left k).eq) x
@@ -220,6 +230,7 @@ theorem descentJac_eq_diag_fst (𝔰 : LieSubalgebra F d.ambient)
       ((g k * y * (g k)⁻¹ : ↥d.G) : d.ambientˣ) =
       descentJac 𝔰 ((d.diag x : ↥d.G) : d.ambientˣ) (y : d.ambientˣ) := fun k =>
     descentJac_conj 𝔰 (hgs k) (hgs' k) (hamb (hgx k)) _
+  -- on the elements `E` preserving `𝔰` and commuting with `diag x`, `η = |δ|` with `δ` continuous
   obtain ⟨δ, hδ, hJ⟩ := exists_continuous_descentJac_eq 𝔰 ((d.diag x : ↥d.G) : d.ambientˣ)
   let E := {u : d.ambientˣ // (∀ X ∈ 𝔰.toSubmodule, conjAd F u X ∈ 𝔰.toSubmodule) ∧
     Commute (u : d.ambient) (((d.diag x : ↥d.G) : d.ambientˣ) : d.ambient)}
@@ -229,12 +240,14 @@ theorem descentJac_eq_diag_fst (𝔰 : LieSubalgebra F d.ambient)
       (fun a => ((show Commute T (d.incl a) from hTc a).pow_left k).eq) hy,
       (((show Commute (g k) (d.diag x) from hgx k).mul_left hyx).mul_left
         (show Commute (g k) (d.diag x) from hgx k).inv_left).eq⟩
+  -- `e k = g_k y g_k⁻¹` converges in `E` to `e₀ = diag(y_W)`
   have hyW : d.fst y * x = x * d.fst y := congrArg d.fst hyx
   let e : ℕ → E := fun k => ⟨_, hH _ (hk k).1, hamb (hk k).2⟩
   let e₀ : E := ⟨((d.diag (d.fst y) : ↥d.G) : d.ambientˣ), hH _ (d.diag_mem_H _),
     hamb (by rw [← map_mul, ← map_mul, hyW])⟩
   have he : Tendsto e atTop (𝓝 e₀) := tendsto_subtype_rng.2
     (((continuous_subtypeVal (p := (· ∈ d.G))).tendsto _).comp (d.tendsto_inr_pow_conj hTc hTN hy))
+  -- so the constant value is the value at the limit
   have hlim := ((continuous_absF.comp hδ).tendsto e₀).comp he
   refine tendsto_nhds_unique (tendsto_const_nhds.congr fun k => ?_) (hlim.trans_eq ?_)
   · exact (hconst k).symm.trans (hJ (e k))

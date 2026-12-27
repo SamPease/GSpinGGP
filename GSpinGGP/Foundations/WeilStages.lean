@@ -18,7 +18,9 @@ a copy of `S\B` in `S\Γ`, namely `p ↦ [j(out p) · out q]`. This file shows t
 
 for every integrable `φ` on `S\Γ` with values in a normed space, together with the integrability of
 the inner function on almost every fibre and of the inner integral (`integral_cosetSpace_stages`).
-Bourbaki, *Intégration*, VII §2 no. 8.
+For measurable `φ ≥ 0` the formula holds without integrability (`lintegral_cosetSpace_stages`), so a
+strongly measurable `φ` whose norm has a finite iterated integral is integrable
+(`integrable_of_lintegral_stages_lt_top`).  Bourbaki, *Intégration*, VII §2 no. 8.
 
 `WeilBind.lean` treats the graph of a homomorphism in a product, where the fibres are identified
 with a group.
@@ -61,10 +63,9 @@ theorem CosetSpace.mk_comp_out_mk_mul (ι : S →* B) (j : B →* Γ) (b : B) (x
   simp [mul_assoc]
 
 omit [T2Space S] [IsTopologicalGroup S] [LocallyCompactSpace S] [SecondCountableTopology S]
-  [MeasurableSpace S] [BorelSpace S] [LocallyCompactSpace Γ] [T2Space Γ] in
+  [MeasurableSpace S] [BorelSpace S] in
 /-- The map `(x, p) ↦ [j(out p) · x]` from `Γ × S\B` to `S\Γ` is measurable. -/
-private theorem measurable_stagesMap [LocallyCompactSpace Γ] [T2Space Γ]
-    (hι : IsClosedEmbedding ι) (hj : Continuous j) :
+private theorem measurable_stagesMap (hι : IsClosedEmbedding ι) (hj : Continuous j) :
     Measurable fun z : Γ × CosetSpace ι =>
       CosetSpace.mk (j.comp ι) (j (CosetSpace.out ι z.2) * z.1) := by
   have : IsClosed (ι.range : Set B) := by rw [MonoidHom.coe_range]; exact hι.isClosed_range
@@ -150,6 +151,34 @@ theorem IsWeilMeasure.eq_bind_stages (hι : IsClosedEmbedding ι) (hj : IsClosed
       CosetSpace.mk (j.comp ι) (j (CosetSpace.out ι p) * CosetSpace.out j q) :=
   have hemb : IsClosedEmbedding (j.comp ι) := hj.comp hι
   h.unique hemb.continuous hemb (h₁.bind_stages hι hj h₂)
+
+/-- **Integration in stages for a nonnegative function** (Bourbaki, *Intégration*, VII §2 no. 8):
+for `f ≥ 0` measurable on `S\Γ`, `∫_{S\Γ} f = ∫_{B\Γ} ∫_{S\B} f[j(out p) · out q] dm₁(p) dm₂(q)`,
+with no integrability assumption. -/
+theorem lintegral_cosetSpace_stages (hι : IsClosedEmbedding ι) (hj : IsClosedEmbedding j)
+    (h : IsWeilMeasure (j.comp ι) ν μS m)
+    (h₁ : IsWeilMeasure ι μB μS m₁) (h₂ : IsWeilMeasure j ν μB m₂)
+    {f : CosetSpace (j.comp ι) → ℝ≥0∞} (hf : Measurable f) :
+    ∫⁻ q, f q ∂m = ∫⁻ q, ∫⁻ p,
+      f (CosetSpace.mk (j.comp ι) (j (CosetSpace.out ι p) * CosetSpace.out j q)) ∂m₁ ∂m₂ := by
+  rw [h.eq_bind_stages hι hj h₁ h₂,
+    Measure.lintegral_bind (h₁.measurable_stagesFibre hι hj).aemeasurable hf.aemeasurable]
+  exact lintegral_congr fun q => lintegral_map hf (measurable_stagesMap_right hι hj.continuous _)
+
+/-- **Integrability from the iterated integral** (Bourbaki, *Intégration*, VII §2 no. 8): a strongly
+measurable `φ` on `S\Γ` with `∫_{B\Γ} ∫_{S\B} ‖φ[j(out p) · out q]‖ dm₁(p) dm₂(q) < ∞` is
+integrable. -/
+theorem integrable_of_lintegral_stages_lt_top {E : Type*} [NormedAddCommGroup E]
+    (hι : IsClosedEmbedding ι) (hj : IsClosedEmbedding j)
+    (h : IsWeilMeasure (j.comp ι) ν μS m)
+    (h₁ : IsWeilMeasure ι μB μS m₁) (h₂ : IsWeilMeasure j ν μB m₂)
+    {φ : CosetSpace (j.comp ι) → E} (hφ : StronglyMeasurable φ)
+    (hfin : ∫⁻ q, ∫⁻ p, ‖φ (CosetSpace.mk (j.comp ι)
+      (j (CosetSpace.out ι p) * CosetSpace.out j q))‖ₑ ∂m₁ ∂m₂ < ∞) :
+    Integrable φ m :=
+  ⟨hφ.aestronglyMeasurable, by
+    rw [HasFiniteIntegral, lintegral_cosetSpace_stages hι hj h h₁ h₂ hφ.eNorm]
+    exact hfin⟩
 
 /-- **Integration in stages over coset spaces** (Bourbaki, *Intégration*, VII §2 no. 8). For closed
 embeddings `S → B → Γ` of unimodular groups, with Weil measures `m`, `m₁`, `m₂` on `S\Γ`, `S\B`,

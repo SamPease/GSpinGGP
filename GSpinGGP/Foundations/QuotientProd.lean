@@ -11,9 +11,12 @@ import Mathlib.Topology.Algebra.Group.Quotient
 
 If `f : A × B → C` is a homomorphism of topological groups that is an open quotient map with kernel
 `N × M`, it induces an isomorphism of topological groups `A/N × B/M ≃ C`
-(`prodQuotientEquivOfKer`). For groups with Haar measures, any left invariant measure on `C` finite
-on compact sets is then a multiple of the image of the product measure
-(`exists_eq_smul_map_prod`), which gives iterated integrals over `C`.
+(`prodQuotientEquivOfKer`).
+
+For an isomorphism `e : P × Q ≃ C`, integrals over `C` against the image of a product measure
+`μ ⊗ ν` are iterated integrals (`integral_map_prod`).  Any Haar measure on `C` is a multiple of the
+image of a product of Haar measures, and the formula holds for it with that multiple, a Haar scalar
+factor, in front (`integral_eq_haarScalarFactor_smul_of_prod`).
 -/
 
 open MeasureTheory Topology
@@ -45,47 +48,51 @@ def prodQuotientEquivOfKer [ContinuousMul A] [ContinuousMul B] (f : A × B →* 
     (hf : IsOpenQuotientMap f) (hker : f.ker = N.prod M) (a : A) (b : B) :
     prodQuotientEquivOfKer f hf hker (QuotientGroup.mk a, QuotientGroup.mk b) = f (a, b) := rfl
 
-/-- **Haar measure through a product decomposition**: for an isomorphism of topological groups
-`e : P × Q ≃ C`, with Haar measures `μ`, `ν` on `P`, `Q`, a Haar measure `ρ` on `C` is a positive
-multiple of the image of `μ ⊗ ν`. -/
-theorem exists_eq_smul_map_prod {P Q : Type*} [Group P] [Group Q]
+/-- **Integration against the image of a product measure** under a homeomorphism `e : P × Q ≃ C`:
+for `φ` integrable, almost every `p ↦ φ(e(p, q))` is integrable, its integral is an integrable
+function of `q`, and `∫ φ d(e_*(μ ⊗ ν)) = ∫_q ∫_p φ(e(p, q)) dμ dν`. -/
+theorem integral_map_prod {P Q C : Type*}
+    [TopologicalSpace P] [MeasurableSpace P] [BorelSpace P] [SecondCountableTopology P]
+    [TopologicalSpace Q] [MeasurableSpace Q] [BorelSpace Q] [SecondCountableTopology Q]
+    [TopologicalSpace C] [MeasurableSpace C] [BorelSpace C]
+    (e : P × Q ≃ₜ C) (μ : Measure P) [SFinite μ] (ν : Measure Q) [SFinite ν]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {φ : C → E} (hφ : Integrable φ ((μ.prod ν).map e)) :
+    (∀ᵐ q ∂ν, Integrable (fun p => φ (e (p, q))) μ) ∧
+      Integrable (fun q => ∫ p, φ (e (p, q)) ∂μ) ν ∧
+      ∫ x, φ x ∂((μ.prod ν).map e) = ∫ q, ∫ p, φ (e (p, q)) ∂μ ∂ν := by
+  let e' := e.toMeasurableEquiv
+  have hi : Integrable (fun p => φ (e p)) (μ.prod ν) := (integrable_map_equiv e' φ).1 hφ
+  exact ⟨hi.prod_left_ae, hi.integral_prod_right,
+    (integral_map_equiv e' φ).trans (integral_prod_symm _ hi)⟩
+
+/-- **Integration through a product decomposition**: for an isomorphism of topological groups
+`e : P × Q ≃ C`, Haar measures `μ`, `ν`, `ρ` on `P`, `Q`, `C`, and `φ` integrable on `C`, almost
+every `p ↦ φ(e(p, q))` is integrable, its integral is an integrable function of `q`, and
+`∫ φ dρ = c ∫_q ∫_p φ(e(p, q)) dμ dν`, where `c` is the Haar scalar factor of `ρ` with respect to
+the image of `μ ⊗ ν`. -/
+theorem integral_eq_haarScalarFactor_smul_of_prod {P Q : Type*} [Group P] [Group Q]
     [TopologicalSpace P] [IsTopologicalGroup P] [LocallyCompactSpace P] [SecondCountableTopology P]
     [MeasurableSpace P] [BorelSpace P]
     [TopologicalSpace Q] [IsTopologicalGroup Q] [LocallyCompactSpace Q] [SecondCountableTopology Q]
     [MeasurableSpace Q] [BorelSpace Q]
     [IsTopologicalGroup C] [MeasurableSpace C] [BorelSpace C] (e : P × Q ≃ₜ* C)
     (μ : Measure P) [μ.IsHaarMeasure] (ν : Measure Q) [ν.IsHaarMeasure]
-    (ρ : Measure C) [ρ.IsHaarMeasure] :
-    ∃ c : NNReal, 0 < c ∧ ρ = c • (μ.prod ν).map e := by
+    (ρ : Measure C) [ρ.IsHaarMeasure] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {φ : C → E} (hφ : Integrable φ ρ) :
+    (∀ᵐ q ∂ν, Integrable (fun p => φ (e (p, q))) μ) ∧
+      Integrable (fun q => ∫ p, φ (e (p, q)) ∂μ) ν ∧
+      ∫ x, φ x ∂ρ = (Measure.haarScalarFactor ρ ((μ.prod ν).map e) : ℝ) •
+        ∫ q, ∫ p, φ (e (p, q)) ∂μ ∂ν := by
   have : LocallyCompactSpace C := e.symm.toHomeomorph.isClosedEmbedding.locallyCompactSpace
   have : SecondCountableTopology C := e.symm.toHomeomorph.secondCountableTopology
-  exact ⟨_, Measure.haarScalarFactor_pos_of_isHaarMeasure ρ ((μ.prod ν).map e),
-    Measure.isMulLeftInvariant_eq_smul _ _⟩
-
-/-- **Integration through a product decomposition** `e : P × Q ≃ C`: there is `c > 0` such that for
-every integrable `φ` on `C`, almost every `p ↦ φ(e(p, q))` is integrable, its integral is an
-integrable function of `q`, and `∫ φ = c ∫_q ∫_p φ(e(p, q))`. -/
-theorem exists_integral_eq_of_prod {P Q : Type*} [Group P] [Group Q]
-    [TopologicalSpace P] [IsTopologicalGroup P] [LocallyCompactSpace P] [SecondCountableTopology P]
-    [MeasurableSpace P] [BorelSpace P]
-    [TopologicalSpace Q] [IsTopologicalGroup Q] [LocallyCompactSpace Q] [SecondCountableTopology Q]
-    [MeasurableSpace Q] [BorelSpace Q]
-    [IsTopologicalGroup C] [MeasurableSpace C] [BorelSpace C] (e : P × Q ≃ₜ* C)
-    (μ : Measure P) [μ.IsHaarMeasure] (ν : Measure Q) [ν.IsHaarMeasure]
-    (ρ : Measure C) [ρ.IsHaarMeasure] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] :
-    ∃ c : ℝ, 0 < c ∧ ∀ φ : C → E, Integrable φ ρ →
-      (∀ᵐ q ∂ν, Integrable (fun p => φ (e (p, q))) μ) ∧
-      Integrable (fun q => ∫ p, φ (e (p, q)) ∂μ) ν ∧
-      ∫ x, φ x ∂ρ = c • ∫ q, ∫ p, φ (e (p, q)) ∂μ ∂ν := by
-  obtain ⟨c, hc, hρ⟩ := exists_eq_smul_map_prod e μ ν ρ
-  refine ⟨c, hc, fun φ hφ => ?_⟩
-  let e' := e.toHomeomorph.toMeasurableEquiv
-  have hρ' : ρ = (c : ENNReal) • (μ.prod ν).map e' := hρ
-  have hi : Integrable (fun p => φ (e p)) (μ.prod ν) := by
-    rw [hρ', integrable_smul_measure (by simpa using hc.ne') ENNReal.coe_ne_top] at hφ
-    exact (integrable_map_equiv e' φ).1 hφ
-  refine ⟨hi.prod_left_ae, hi.integral_prod_right, ?_⟩
-  rw [hρ', integral_smul_measure, integral_map_equiv]
-  exact congrArg _ (integral_prod_symm _ hi)
+  set c := Measure.haarScalarFactor ρ ((μ.prod ν).map e)
+  have hc : 0 < c := Measure.haarScalarFactor_pos_of_isHaarMeasure ρ ((μ.prod ν).map e)
+  have hρ : ρ = (c : ENNReal) • (μ.prod ν).map e := Measure.isMulLeftInvariant_eq_smul _ _
+  rw [hρ, integrable_smul_measure (by simpa using hc.ne') ENNReal.coe_ne_top] at hφ
+  obtain ⟨h1, h2, h3⟩ := integral_map_prod e.toHomeomorph μ ν hφ
+  refine ⟨h1, h2, ?_⟩
+  rw [hρ, integral_smul_measure]
+  exact congrArg ((c : ℝ) • ·) h3
 
 end GSpinGGP
