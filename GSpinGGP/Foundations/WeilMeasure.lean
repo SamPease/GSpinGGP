@@ -22,6 +22,8 @@ where `ι` is the closed embedding `H/A_{G,H} ↪ G/A_G`. The Haar measure on
 ## Contents
 * `CosetSpace ι` (a `def`, see the note below), `CosetSpace.mk`, `CosetSpace.out`,
   `CosetSpace.ind`, its quotient topology and Borel σ-algebra;
+* `CosetSpace.apply_out_mk`, `comp_out_mk_of_invariant`: an invariant function at the chosen
+  representative of the class of `x` is its value at `x` (for `ι(S)\Γ` and for `G/N`);
 * `IsWeilMeasure ι ν μ m`;
 * `integral_fibre_eq_of_rel`, `integral_fibre_out_mk`: the fibre integral `∫_S φ(ι(s)γ) dμ(s)`
   does not depend on the representative `γ` of the coset (right invariance of `μ`);
@@ -131,6 +133,12 @@ theorem rel_iff (x y : Γ) :
 theorem exists_out_mk (γ : Γ) : ∃ s : S, γ = ι s * out ι (mk ι γ) :=
   (rel_iff ι _ _).1 (rel_out_mk ι γ)
 
+/-- A left `ι(S)`-invariant function at the representative `out (mk x)` is its value at `x`. -/
+theorem apply_out_mk {β : Type*} {Φ : Γ → β} (hinv : ∀ s x, Φ (ι s * x) = Φ x) (x : Γ) :
+    Φ (out ι (mk ι x)) = Φ x := by
+  obtain ⟨s, hs⟩ := exists_out_mk ι x
+  conv_rhs => rw [hs, hinv]
+
 /-- A function on `Γ` is continuous on the quotient (e.g. after composing with `out`) as soon
 as its composite with `mk` is continuous (quotient topology). -/
 theorem continuous_of_comp_mk [TopologicalSpace Γ] {X : Type*} [TopologicalSpace X]
@@ -140,6 +148,20 @@ theorem continuous_of_comp_mk [TopologicalSpace Γ] {X : Type*} [TopologicalSpac
 end CosetSpace
 
 end CosetSpace
+
+/-- Evaluating an `N`-invariant function on coset representatives gives its descent:
+`f (out (mk g)) = f g`. -/
+theorem comp_out_mk_of_invariant {G : Type*} [Group G] (N : Subgroup G) {β : Type*} {f : G → β}
+    (hinv : ∀ g, ∀ n ∈ N, f (g * n) = f g) (g : G) :
+    f (Quotient.out (QuotientGroup.mk g : G ⧸ N)) = f g := by
+  obtain ⟨n, hn⟩ := QuotientGroup.mk_out_eq_mul N g
+  rw [hn]
+  exact hinv g n n.2
+
+/-- Elements with the same class modulo a normal subgroup `N` differ by a left factor in `N`. -/
+theorem exists_eq_mul_of_mk_eq {G : Type*} [Group G] {N : Subgroup G} [N.Normal] {h k : G}
+    (hhk : (QuotientGroup.mk h : G ⧸ N) = QuotientGroup.mk k) : ∃ a ∈ N, k = a * h :=
+  ⟨k / h, QuotientGroup.eq_iff_div_mem.1 hhk.symm, (div_mul_cancel k h).symm⟩
 
 section Weil
 

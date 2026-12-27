@@ -488,8 +488,12 @@ import GSpinGGP.TraceFormula.HDescentTop
 import GSpinGGP.TraceFormula.HDescentQuot
 import GSpinGGP.TraceFormula.HDescentUnimod
 import GSpinGGP.TraceFormula.HDescentProduct
+import GSpinGGP.TraceFormula.HDescentTensor
 import GSpinGGP.TraceFormula.DescentJacobianRatio
+import GSpinGGP.TraceFormula.DescentLift
 import GSpinGGP.TraceFormula.HDescentApply
+import GSpinGGP.TraceFormula.HDescentCentralizer
+import GSpinGGP.TraceFormula.HDescentLift
 import GSpinGGP.TraceFormula.DiagNbhdScalar
 import GSpinGGP.TraceFormula.DiagNbhdSign
 import GSpinGGP.TraceFormula.DiagNbhdSignCore
@@ -561,6 +565,7 @@ import GSpinGGP.Sanity.GL2Presentation
 import GSpinGGP.Sanity.WeightedOrbitalAudit
 import GSpinGGP.Sanity.ThetaFBPAudit
 import GSpinGGP.Sanity.DcQuotientAudit
+import GSpinGGP.Sanity.DescentLiftAudit
 import GSpinGGP.Sanity.ToyThetaF
 import GSpinGGP.Sanity.GammaGAudit
 import GSpinGGP.Sanity.WeylIntegrationL1Audit

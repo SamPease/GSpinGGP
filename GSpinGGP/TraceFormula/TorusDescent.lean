@@ -47,15 +47,6 @@ section Descent
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
-/-- Evaluating an `N`-invariant function on coset representatives gives its descent:
-`f (out (mk g)) = f g`. -/
-theorem comp_out_mk_of_invariant (N : Subgroup G) {β : Type*} {f : G → β}
-    (hinv : ∀ g, ∀ n ∈ N, f (g * n) = f g) (g : G) :
-    f (Quotient.out (QuotientGroup.mk g : G ⧸ N)) = f g := by
-  obtain ⟨n, hn⟩ := QuotientGroup.mk_out_eq_mul N g
-  rw [hn]
-  exact hinv g n n.2
-
 /-- **Descent of measurability to `G/N`.**  Let `f : G → ℂ` be invariant under right
 multiplication by `N`, continuous on an open set `U` and `0` off `U`.  Then
 `q ↦ f (Quotient.out q)` is a.e.-strongly measurable on `G/N` (Borel σ-algebra) for every
