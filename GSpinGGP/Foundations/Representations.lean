@@ -315,6 +315,13 @@ def IsAdmissible (π : UnitaryRep G) : Prop :=
 def IsBiInvariant (K : Subgroup G) (f : G → ℂ) : Prop :=
   ∀ k ∈ K, ∀ g, f (k * g) = f g ∧ f (g * k) = f g
 
+omit [TopologicalSpace G] in
+/-- Bi-`K`-invariance, with the two translations at once. -/
+theorem isBiInvariant_iff_mul_mul {K : Subgroup G} {f : G → ℂ} :
+    IsBiInvariant K f ↔ ∀ k ∈ K, ∀ k' ∈ K, ∀ g, f (k * g * k') = f g :=
+  ⟨fun h k hk k' hk' g => (h k' hk' (k * g)).2.trans (h k hk g).1, fun h k hk g =>
+    ⟨by simpa using h k hk 1 K.one_mem g, by simpa using h 1 K.one_mem k hk g⟩⟩
+
 section Characters
 
 attribute [local instance] Classical.propDecidable
