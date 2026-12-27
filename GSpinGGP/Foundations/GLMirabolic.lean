@@ -11,8 +11,8 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 `glMirabolic n K` is the group of the invertible matrices of size `n + 1` with last row
 `(0, …, 0, 1)`: in the basis `e₀, …, eₙ` of `K^{n+1}`, the `g` preserving `U = ⟨e₀, …, e_{n−1}⟩`
 and acting trivially on `K^{n+1}/U` (I. N. Bernstein, A. V. Zelevinsky, *Representations of the
-group `GL(n, F)`, where `F` is a non-archimedean local field*, Russian Math. Surveys 31 (1976),
-§5.1).  For `n = 1` it is Tau Ceti's `GL2Mirabolic` (`glMirabolic_one`).  Any field `K`.
+group `GL(n, F)`, where `F` is a non-archimedean local field*, Russian Math. Surveys 31
+(1976)).  For `n = 1` it is Tau Ceti's `GL2Mirabolic` (`glMirabolic_one`).  Any field `K`.
 -/
 
 noncomputable section

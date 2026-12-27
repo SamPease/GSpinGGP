@@ -20,7 +20,8 @@ recover the triple attached to `d`.
 
 * `GGPData.auxData`, `GGPData.auxEmb`, `GGPData.auxVec`: the datum of codimension one, the embedding
   `Ṽ ⊆ V₁` and the vector `z₀'`; `GGPData.auxE`, `GGPData.auxF`: the frame of `Z'`
-  (`GGPData.isHypFrame_aux`).
+  (`GGPData.isHypFrame_aux`); `GGPData.polar_auxEmbW_eq_zero_and_finrank`: `(W̃, Ṽ)` is the Levi
+  triple of the parabolic subgroup, with the two factors exchanged.
 * `GGPData.auxStab`, `GGPData.auxProj`: the stabilizer of `Z'` in `GSpin(Ṽ)` and its projection to
   `GL(Z') × GSpin(W̃)`.  **The exact sequence**
   `1 → U^♮ → auxStab → P_{Z'} × GSpin(W̃) → 1` (Thesis (9.3.14)), `P_{Z'}` the mirabolic subgroup of
@@ -113,7 +114,8 @@ theorem auxData_QV_apply (v : d.V) (t : K) :
   ring
 
 /-- **`V₁ = Ṽ ⊕ ⟨z₀'⟩`.** -/
-theorem exists_eq_auxEmb_add (u : d.auxData.V) : ∃ (v : d.V) (t : K), u = d.auxEmb v + t • d.auxVec := by
+theorem exists_eq_auxEmb_add (u : d.auxData.V) : ∃ (v : d.V) (t : K),
+    u = d.auxEmb v + t • d.auxVec := by
   refine ⟨d.auxIso.symm u.1, u.2 0, Prod.ext ?_ (funext fun i => ?_)⟩
   · change u.1 = d.auxIso (d.auxIso.symm u.1) + u.2 0 • (0 : Fin _ → K)
     rw [smul_zero, add_zero]
@@ -155,10 +157,11 @@ theorem polar_auxE_auxVec (k : Fin (d.r + 1)) : polar d.auxData.QV (d.auxE k) d.
   · exact d.polar_auxVec_auxVec
   · simp
 
-/-- **`Z'` with its frame**: `e = (z_r, …, z₁, z₀ + z₀')` and its dual basis form a hyperbolic
-frame of `V₁` with orthogonal complement `W̃`. -/
-theorem isHypFrame_aux : IsHypFrame d.auxData.QV (LinearMap.range d.auxEmbW.toLinearMap)
-    d.auxE d.auxF := by
+/-- The polar relations of the two families `auxE`, `auxF`. -/
+private theorem polar_aux :
+    (∀ k l, polar d.auxData.QV (d.auxE k) (d.auxE l) = 0) ∧
+    (∀ k l, polar d.auxData.QV (d.auxF k) (d.auxF l) = 0) ∧
+    ∀ k l, polar d.auxData.QV (d.auxE k) (d.auxF l) = if k = l then 1 else 0 := by
   have hν : (d.ν : K) ≠ 0 := d.ν.ne_zero
   have h2 : (2 : K) ≠ 0 := Invertible.ne_zero 2
   have h4 : (4 : K) ≠ 0 := by
@@ -171,7 +174,8 @@ theorem isHypFrame_aux : IsHypFrame d.auxData.QV (LinearMap.range d.auxEmbW.toLi
   have h0 : |(0 : ℤ)| ≤ d.r := by simp
   have ha : ∀ k : Fin d.r, |(d.r : ℤ) - (k : ℕ)| ≤ d.r := fun k => by rw [abs_le]; omega
   have hb : ∀ k : Fin d.r, |((k : ℕ) : ℤ) - (d.r : ℤ)| ≤ d.r := fun k => by rw [abs_le]; omega
-  have hee : ∀ k l, polar d.auxData.QV (d.auxE k) (d.auxE l) = 0 := fun k l => by
+  refine ⟨fun k l => ?_, fun k l => ?_, fun k l => ?_⟩
+  · -- `polar(eₖ, eₗ) = 0`
     induction k using Fin.lastCases with
     | last =>
       induction l using Fin.lastCases with
@@ -189,7 +193,7 @@ theorem isHypFrame_aux : IsHypFrame d.auxData.QV (LinearMap.range d.auxEmbW.toLi
         rw [auxE_last, auxE_castSucc, polar_add_right, hz (ha k) h0, polar_auxEmb_auxVec,
           ite_eq_right (by omega), add_zero]
       | cast l => rw [auxE_castSucc, auxE_castSucc, hz (ha k) (ha l), ite_eq_right (by omega)]
-  have hff : ∀ k l, polar d.auxData.QV (d.auxF k) (d.auxF l) = 0 := fun k l => by
+  · -- `polar(fₖ, fₗ) = 0`
     induction k using Fin.lastCases with
     | last =>
       induction l using Fin.lastCases with
@@ -210,8 +214,7 @@ theorem isHypFrame_aux : IsHypFrame d.auxData.QV (LinearMap.range d.auxEmbW.toLi
       | cast l =>
         rw [auxF_castSucc, auxF_castSucc, polar_smul_left, polar_smul_right, hz (hb k) (hb l),
           ite_eq_right (by omega), smul_zero, smul_zero]
-  have hef : ∀ k l, polar d.auxData.QV (d.auxE k) (d.auxF l) = if k = l then 1 else 0 :=
-      fun k l => by
+  · -- `polar(eₖ, fₗ) = δₖₗ`
     induction k using Fin.lastCases with
     | last =>
       induction l using Fin.lastCases with
@@ -240,6 +243,12 @@ theorem isHypFrame_aux : IsHypFrame d.auxData.QV (LinearMap.range d.auxEmbW.toLi
         · have hkl' : (k : ℕ) ≠ l := fun h => hkl (Fin.ext h)
           rw [ite_eq_right (by omega), ite_eq_right fun h => hkl (Fin.castSucc_injective _ h),
             smul_zero]
+
+/-- **`Z'` with its frame**: `e = (z_r, …, z₁, z₀ + z₀')` and its dual basis form a hyperbolic
+frame of `V₁` with orthogonal complement `W̃`. -/
+theorem isHypFrame_aux : IsHypFrame d.auxData.QV (LinearMap.range d.auxEmbW.toLinearMap)
+    d.auxE d.auxF := by
+  obtain ⟨hee, hff, hef⟩ := d.polar_aux
   -- the complement of the frame contains `W̃`, and has the same dimension
   have hO := isHypFrame_orthFrame hee hff hef
   have hW : LinearMap.range d.auxEmbW.toLinearMap = orthFrame d.auxData.QV d.auxE d.auxF := by
@@ -266,6 +275,23 @@ theorem isHypFrame_aux : IsHypFrame d.auxData.QV (LinearMap.range d.auxEmbW.toLi
       omega
   rw [hW]
   exact hO
+
+/-- **`(W̃, Ṽ)` is the Levi triple of `(Ṽ, V₁)` for the flags `0` and `0 ⊂ Z'`, with the two
+factors exchanged**: `Ṽ` is all of the small space of `d.auxData`, and `W̃` embeds in `V₁`
+orthogonally to `Z'`, in the dimension of `Z'^⊥/Z'`.  Unified in the non-archimedean, real and
+complex cases. -/
+theorem polar_auxEmbW_eq_zero_and_finrank :
+    (∀ w, ∀ z ∈ d.isHypFrame_aux.stepFlag.top, polar d.auxData.QV (d.auxEmbW w) z = 0) ∧
+      d.m + 2 * finrank K ↥d.isHypFrame_aux.stepFlag.top =
+        d.auxData.m + 2 * d.auxData.r + 1 := by
+  rw [d.isHypFrame_aux.stepFlag_top]
+  refine ⟨fun w z hz => ?_, ?_⟩
+  · refine (Submodule.span_le (p := LinearMap.ker (polarBilin d.auxData.QV (d.auxEmbW w)))).2 ?_ hz
+    rintro _ ⟨k, rfl⟩
+    exact d.isHypFrame_aux.polar_map_e w k
+  · rw [finrank_span_eq_card d.isHypFrame_aux.linearIndependent_e, Fintype.card_fin]
+    change d.m + 2 * (d.r + 1) = d.m + (2 * d.r + 1) + 2 * 0 + 1
+    omega
 
 /-- `z₀ + z₀'` is the only vector of the basis of `Z'` not in `Ṽ`: for `v = Σ aᵢ eᵢ ∈ Z'`, the
 coefficient `a_r` is `−(2ν)⁻¹ polar(v, z₀')`. -/

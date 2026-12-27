@@ -83,6 +83,7 @@ import GSpinGGP.Foundations.IsotropicFlagMap
 import GSpinGGP.Foundations.HypPlane
 import GSpinGGP.Foundations.HypFrame
 import GSpinGGP.Foundations.GLLift
+import GSpinGGP.Foundations.GLMirabolic
 import GSpinGGP.Foundations.HypTorusNorm
 import GSpinGGP.Foundations.LogNormCompact
 import GSpinGGP.Foundations.SoCentralizer
@@ -559,6 +560,7 @@ import GSpinGGP.Sanity.GL2TorusLevi
 import GSpinGGP.Sanity.GL2SpecialK
 import GSpinGGP.Sanity.GL2Weight
 import GSpinGGP.Sanity.GL2Presentation
+import GSpinGGP.Sanity.GLLiftAudit
 import GSpinGGP.Sanity.WeightedOrbitalAudit
 import GSpinGGP.Sanity.ThetaFBPAudit
 import GSpinGGP.Sanity.DcQuotientAudit
@@ -610,6 +612,7 @@ import GSpinGGP.GGP.FlagBlock
 import GSpinGGP.GGP.LeviGLPart
 import GSpinGGP.GGP.GLLift
 import GSpinGGP.GGP.MirabolicTriple
+import GSpinGGP.GGP.MirabolicTripleExists
 import GSpinGGP.TraceFormula.GxParabolic
 import GSpinGGP.TraceFormula.GxScuspProdFn
 import GSpinGGP.TraceFormula.GxSaturation

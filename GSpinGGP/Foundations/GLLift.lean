@@ -19,8 +19,8 @@ groups*, Canad. J. Math. 54 (2002), §2).
 
 The action on `V` determines the lift only up to a character of `GL(Z')`.  The normalization used
 here is `s ∈ 1 + Z' C(V)` in the Clifford algebra `C(V)` (`IsGLLift.exists_eq`), so that `x s = x`
-for every `x` with `x Z' = 0` (`IsGLLift.mul_eq`).  It implies `s̄ s = det g`, where `s̄` is the reversal of `s`
-(`reverse_glLift_mul_self`), that is `N(glLift g) = det g`.  The equation `N(s) = det g` alone
+for every `x` with `x Z' = 0` (`IsGLLift.mul_eq`).  It implies `s̄ s = det g`, where `s̄` is the
+reversal of `s` (`reverse_glLift_mul_self`), that is `N(glLift g) = det g`.  The equation `N(s) = det g` alone
 determines `s` only up to a sign, and leaves the twists of the lift by the quadratic characters
 of `det`.
 
