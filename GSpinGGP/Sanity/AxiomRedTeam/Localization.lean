@@ -36,7 +36,8 @@ The axiom of `Literature/Localization.lean`: Beuzart-Plessis's (3.2.5) at `H̄ =
   (`preHyps_and_descentJac_eq_zero`), with an instance: `W` split of dimension `4`, `r = 1`,
   `P(x) = −1` (`split4r1_preHyps_and_descentJac_eq_zero`).
 * **Automation probes** at `toyD`, `x = 1`, and on every datum with the hypotheses destructured,
-  the second together with `renard_isMulRightInvariant_haar_torusOf` (`automation_probe`,
+  the first with `bp_3_2_5_HmodAGH` alone (`isMulRightInvariant_haar_HxbSub_one`), the second
+  together with `renard_isMulRightInvariant_haar_torusOf` (`automation_probe`,
   `automation_probe_general`): `simp_all` does not prove `False`, and does when the negation of the
   axiom's instance is planted (checked outside the library).
 
@@ -183,6 +184,28 @@ theorem mem_of_conj (h : Hyps d x Ω) (hc : d.HxSub x = ⊤) {z : ↥d.H} (hz : 
   have h1 := h.hNx y' hy' (y'⁻¹ * (a * (g * z * g⁻¹))) (by rw [hc]; trivial) (by
     simp only [Subgroup.coe_mul, Subgroup.coe_inv, map_mul, map_inv, e, a, fst_diag]
     group)
+  rw [mul_inv_cancel_left] at h1
+  have h2 := h.hAGH a⁻¹ (inv_mem ha) _ h1
+  rwa [inv_mul_cancel_left] at h2
+
+/-- For `Hyps d x Ω`, `Ω` is stable under conjugation by `HxSub x`. -/
+theorem hyps_conj_HxSub_mem (h : Hyps d x Ω) {y : ↥d.H} (hy : y ∈ Ω) {hx : ↥d.H} (hhx : hx ∈ d.HxSub x) :
+    hx * y * hx⁻¹ ∈ Ω := by
+  have hgx : d.fst (hx : ↥d.G) * x * (d.fst (hx : ↥d.G))⁻¹ = scalarGSpin d.QW 1 * x := by
+    have e := congrArg d.fst (mem_HxSub_iff.mp hhx)
+    rw [map_mul, map_mul, fst_diag] at e
+    rw [e, mul_inv_cancel_right, map_one, one_mul]
+  obtain ⟨y', hy', c, e⟩ := h.hinv _ ⟨1, hgx⟩ y hy
+  set a : ↥d.H := d.diagH (scalarGSpin d.QW c)
+  have ha : a ∈ d.AGHinH := Subgroup.mem_subgroupOf.mpr ⟨c, rfl⟩
+  have hconj_mem : hx * y * hx⁻¹ ∈ d.HxSub x :=
+    (d.HxSub x).mul_mem ((d.HxSub x).mul_mem hhx (h.hsub hy)) ((d.HxSub x).inv_mem hhx)
+  have h1 := h.hNx y' hy' (y'⁻¹ * (a * (hx * y * hx⁻¹)))
+    ((d.HxSub x).mul_mem ((d.HxSub x).inv_mem (h.hsub hy'))
+      ((d.HxSub x).mul_mem (AGHinH_le_HxSub ha) hconj_mem))
+    (by
+      simp only [Subgroup.coe_mul, Subgroup.coe_inv, map_mul, map_inv, e, a, fst_diag]
+      group)
   rw [mul_inv_cancel_left] at h1
   have h2 := h.hAGH a⁻¹ (inv_mem ha) _ h1
   rwa [inv_mul_cancel_left] at h2
@@ -472,14 +495,30 @@ def Conclusion (d : GGPData F) (x : ↥(GSpin d.QW)) (Ω : Set ↥d.H) : Prop :=
 theorem axiom_eq (h : Hyps d x Ω) : Conclusion d x Ω :=
   bp_3_2_5_HmodAGH d x h.hss Ω h.hsub h.hopen h.hclosed h.hAGH h.hNx h.hinv h.hηW h.hrig h.hηH
 
-/-- **Automation probe** at `toyD`, `x = 1`, `Ω = H(F)`, for every `f`. -/
+/-- `HxbSub 1` is unimodular without any literature axiom: `torusOf 1` consists of scalars, so
+`torusToHxb 1 t = 1`. -/
+theorem isMulRightInvariant_haar_HxbSub_one (d : GGPData F) :
+    (Measure.haar : Measure ↥(d.HxbSub 1)).IsMulRightInvariant := by
+  refine isMulRightInvariant_haar_HxbSub_of_torus (isSS_one_W d) fun t => ?_
+  have hP : specP d.QW (t : ↥(GSpin d.QW)) = 1 :=
+    LinearEquiv.ext fun v => t.property.2 v (by simp [fixedSub])
+  have hker : (t : ↥(GSpin d.QW)) ∈ (specP d.QW).ker := hP
+  rw [ker_specP d.nondeg] at hker
+  obtain ⟨c, hc⟩ := hker
+  have h1 : d.torusToHxb 1 t = 1 :=
+    toHxb_eq_one_of_eq_diag_scalar (c := c) (by
+      show d.diag (t : ↥(GSpin d.QW)) = d.diag (scalarGSpin d.QW c)
+      rw [hc])
+  rw [h1, map_one]
+
+/-- **Automation probe** at `toyD`, `x = 1`, `Ω = H(F)`, for every `f` (uses `bp_3_2_5_HmodAGH`
+only, not `renard_isMulRightInvariant_haar_torusOf`). -/
 theorem automation_probe {F : Type} [NontriviallyNormedField F] [PAdicField F]
     (f : (toyD (F := F)).HmodAGH → ℂ) (hfc : Continuous f) (hfs : HasCompactSupport f)
     (hsupp : Function.support f ⊆ sat (toyD (F := F)) Set.univ) : True := by
-  have hss := isSS_one_W (toyD (F := F))
   have := (toyD (F := F)).isMulRightInvariant_haar_HmodAGH
-  have := isMulRightInvariant_haar_HxbSub hss
-  obtain ⟨m, hm⟩ := exists_isWeilMeasure_HxbSub_haar hss
+  have := isMulRightInvariant_haar_HxbSub_one (toyD (F := F))
+  obtain ⟨m, hm⟩ := exists_isWeilMeasure_HxbSub (d := toyD (F := F)) (x := 1) Measure.haar
   have hax := axiom_eq hyps_one Measure.haar Measure.haar m hm f hfc hfs hsupp
   rw [rhs] at hax
   fail_if_success (exfalso; simp_all; done)

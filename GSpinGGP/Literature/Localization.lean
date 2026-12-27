@@ -92,37 +92,57 @@ there, assuming in addition
 2. *The point.*  `x̄ ∈ H̄_ss(F)`, as `x` is semisimple (`hss`; `C(W)` is a faithful representation
    of `GSpin(W)`).
 3. *Centralizers.*  `Z_H(diag x) = Z_{GSpin(W)}(x) ⋉ N_x`, `N_x = Z_N(diag x)`, is connected
-   (docstring of `HxSub`), so its image in `H̄` is `H̄_x̄ = Z_{H̄}(x̄)^0`, and `H̄_x̄(F)` is the
-   image `HxbSub` of `Z_H(diag x)(F)` (docstring of `HxbSub`).  `Z_{H̄}(x̄)(F)` is the centralizer
-   of `x̄` in `H̄(F)`; the index `[Z_{H̄}(x̄)(F) : H̄_x̄(F)]` is finite (`finiteIndex_HxbSub`).
+   (for `dim W ≤ 2`, `GSpin(W)` is a torus so `Z_{GSpin(W)}(x) = GSpin(W)`; for `dim W ≥ 3`,
+   `Spin(W)` is simply connected so Steinberg's theorem applies, cf. docstring of `HxSub`; and
+   `N_x` is unipotent in char `0`).  If `h ∈ H(F̄)` satisfies `h (diag x) h⁻¹ = c · diag x` with
+   `c ∈ F̄^×`, taking the spinor norm on the `W`-component gives `c² = 1`, so `c ∈ {±1}` and
+   `Z_H(diag x)/A_{G,H}` has index `≤ 2` in `Z_{H̄}(x̄)` over `F̄`.  Being connected of finite index
+   in `Z_{H̄}(x̄)`, it equals `H̄_x̄ = Z_{H̄}(x̄)^0`, and by Hilbert 90 `H̄_x̄(F)` is the image `HxbSub`
+   of `Z_H(diag x)(F)`.  `Z_{H̄}(x̄)(F)` is the centralizer of `x̄` in `H̄(F)`; the index
+   `[Z_{H̄}(x̄)(F) : H̄_x̄(F)]` is finite (`finiteIndex_HxbSub`).
 4. *The set.*  A subset `Ω_x` of `H̄_x̄(F)` is given by its preimage `Ω ⊆ Z_H(diag x)(F)`, stable
-   under `A_{G,H}(F)` (`hsub`, `hAGH`); it is open if and only if `Ω` is (`hopen`).
-   `H̄_{x̄,u} = N_x`, since `Z_{GSpin(W)}(x)` is reductive; its points are the `n ∈ Z_H(diag x)(F)`
-   with `n_W = 1`, and `hNx` is the invariance by translation (`N_x` is normal, so left and right
-   agree).
+   under `A_{G,H}(F)` (`hsub`, `hAGH`); since `H(F) → H̄(F)` is an open quotient map and `H_x(F)`
+   is `A_{G,H}(F)`-saturated, `Ω_x` is open (resp. closed) in `H̄_x̄(F)` if and only if `Ω` is in
+   `H_x(F)` (`hopen`, `hclosed`).  `H̄_{x̄,u} = N_x`, since `Z_{GSpin(W)}(x)` is reductive; its
+   points are the `n ∈ Z_H(diag x)(F)` with `n_W = 1`, and `hNx` is the invariance by translation
+   (`N_x` is normal, so left and right agree).
 5. *The image in `SO(W)_x̄(F)` is `SO(W)`-good*, by the three conditions of p. 63.  A subset of
    `SO(W)(F)` is an `F^×`-stable subset of `GSpin(W)(F)`, and `g ∈ GSpin(W)(F)` maps into
-   `Z_{SO(W)}(x̄)(F)` if and only if `g x g⁻¹ ∈ F^× x`.  So `hinv` is invariance under
-   `Z_{SO(W)}(x̄)(F)`; the image is closed because `Ω`, which is its full preimage by step 4, is
-   (`hclosed`), hence it is completely invariant (p. 31).  `hηW` is the second condition:
-   `gspin(W) = F·1 ⊕ so(W)` and `F·1` centralizes `x`, so `descentJac (gspin W) x` is
-   `η^{SO(W)}_x̄`.  (It also follows from `hηH`, and is kept because it is a printed condition.)
-   `hrig` is the third condition, "only if"; the "if" follows from `hinv` for nonempty `Ω`, and for
-   `Ω = ∅` both sides of the formula are `0`.
-6. *The Jacobian.*  For `y ∈ Ω`, `descentJac 𝔥⁰ (diag x) y = |det(1 − Ad y)|_{𝔥⁰/𝔥⁰_x}|` is
-   `η^{H̄}_x̄(ȳ)`: `Ad` of `H(F)` on `𝔥⁰` factors through `H̄(F)`.  So the representative
-   `Quotient.out ȳ`, which differs from `y` by an element of the central `A_{G,H}(F)`, gives the
-   same value.  `absF` is BP's normalized absolute value (p. 11).
+   `Z_{SO(W)}(x̄)(F)` if and only if `g x g⁻¹ ∈ F^× x`.  The projection
+   `H_x(F) → Z_{GSpin(W)}(x)(F) → Z_{GSpin(W)}(x)(F)/F^× = SO(W)_x̄(F)` is an open quotient map
+   (the first map has continuous section `g ↦ diag g`, the second is a topological group quotient)
+   with kernel `A_{G,H}(F) · N_x(F)`; by `hAGH` and `hNx`, `Ω` is the full preimage of its image
+   in `SO(W)_x̄(F)`, so that image is open (`hopen`) and closed (`hclosed`) in `SO(W)_x̄(F)`.
+   `hinv` is invariance of the image under `Z_{SO(W)}(x̄)(F)`, hence in particular under the
+   connected group `SO(W)_x̄(F)`; being closed and `SO(W)_x̄(F)`-invariant, it contains the
+   semisimple part of each of its elements (p. 31), so together with `hinv` it is completely
+   `Z_{SO(W)}(x̄)(F)`-invariant.  `hηW` is the second condition: `gspin(W) = F·1 ⊕ so(W)` and
+   `F·1` centralizes `x`, so `descentJac (gspin W) x` is `η^{SO(W)}_x̄`.  (It also follows from
+   `hηH`, and is kept because it is a printed condition.)  `hrig` is the third condition, "only
+   if"; the "if" follows from `hinv` for nonempty `Ω`, and for `Ω = ∅` both sides of the formula
+   are `0`.
+6. *The Jacobian.*  Since `x̄` is semisimple in characteristic `0`, `Lie(H̄_x̄) = (𝔥⁰)^{Ad x̄}` is
+   `lieCentralizerIn 𝔥⁰ (diag x)`.  For `ȳ ∈ H̄_x̄(F)`, `Quotient.out ȳ ∈ H_x(F)`
+   (`comap_mk_HxbSub`), so it commutes with `diag x`, and `Ad(H(F))` preserves `𝔥⁰`
+   (`conjAd_mem_lieHZero`); hence `descentJac` never takes its default `0` branch, and for
+   `y ∈ Ω`, `descentJac 𝔥⁰ (diag x) y = |det(1 − Ad y)|_{𝔥⁰/𝔥⁰_x}|` is `η^{H̄}_x̄(ȳ)`.  Because
+   `Ad` of `H(F)` on `𝔥⁰` factors through `H̄(F)`, `Quotient.out ȳ` (which differs from `y` by an
+   element of central `A_{G,H}(F)`) gives the same value.  `absF` is BP's normalized absolute
+   value (p. 11).
 7. *Measures.*  `μH`, `μx` are any Haar measures on `H̄(F)`, `H̄_x̄(F)` and `m` is the quotient
-   measure on the space of right cosets `H̄_x̄(F)\H̄(F)` (`IsWeilMeasure`, which determines `m`).
-   BP fixes the Haar measures; the formula for one choice gives it for all, both sides being
-   multiplied by `c` when `μH` is and unchanged when `μx` is, `m` changing accordingly.
+   measure on the space of right cosets `H̄_x̄(F)\H̄(F)` (`IsWeilMeasure`, which determines `m`
+   uniquely among all Borel measures, `IsWeilMeasure.unique`).  BP fixes the Haar measures; the
+   formula for one choice gives it for all, both sides being multiplied by `c` when `μH` is and
+   unchanged when `μx` is, `m` changing accordingly.
 8. *The integrals.*  `f ∈ C_c(H̄(F))` vanishes off `Ω_x^{H̄}` (`hsupp`), so the left side is
    `∫_{Ω_x^{H̄}} f`.  On the right the integral over `Ω_x` is that of the indicator function of the
    image of `Ω`, and `g` is the representative `CosetSpace.out q`: the inner integral depends only
-   on the coset, since `Ω_x`, `η^{H̄}_x̄` and `μx` are invariant under conjugation by `H̄_x̄(F)`.
-   It is a continuous function of the coset, `Ω_x` being open and closed in `H̄_x̄(F)`, and
-   integrable (the formula for `|f|`), so no integral takes Lean's default value `0`.
+   on the coset, since `Ω_x` (as the full preimage of its `Z_{SO(W)}(x̄)(F)`-invariant image in
+   `SO(W)_x̄(F)`), `η^{H̄}_x̄` and `μx` (by right invariance) are invariant under conjugation by
+   `H̄_x̄(F)`.  Since `H̄_x̄(F)` is closed in `H̄(F)` (`isClosed_HxbSub`), `Ω_x` is open and closed
+   in `H̄_x̄(F)`, and `f` has compact support, the inner integrand is continuous with compact
+   support on `H̄_x̄(F)` for every `q`, its integral is a continuous function of the coset `q`, and
+   it is `m`-integrable (by the formula for `|f|`), so no integral takes Lean's default value `0`.
 
 **Weaker than the print**, besides (H1) and (H2): `Ω_x` is assumed closed, not only completely
 invariant after projection, `f` is in `C_c` rather than `L¹(Ω)`, and only the second expression of
@@ -133,7 +153,9 @@ to be proved where the axiom is applied.
 the formula is the same, with the real groups, measures and normalized absolute value; what changes
 is `hclosed`, which has to be replaced by complete invariance of the image of `Ω` in `SO(W)(ℝ)`,
 because an open and closed subset of `H̄_x̄(ℝ)` is a union of connected components, too large for
-(H1) in general.  The other hypotheses and the conclusion have the same form over `ℝ`. -/
+(H1) in general.  The other hypotheses and the conclusion have the same form over `ℝ`.  The source
+does not treat `F = ℂ`; there the same formula holds for the groups of complex points regarded as
+real Lie groups, with the normalized absolute value `|z|_ℂ = z z̄`. -/
 axiom bp_3_2_5_HmodAGH (d : GGPData F) (x : ↥(GSpin d.QW))
     (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
     (Ω : Set ↥d.H)
