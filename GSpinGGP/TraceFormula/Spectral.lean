@@ -51,7 +51,8 @@ How the two are proved here:
   (`mult_parInd_eq_mult_leviFactor`, SORRY), with the Levi embedding of `GGP/Levi.lean`
   (`exists_isLeviEmbedding`, SORRY).
 * **The characterization** `R_ind(G, η) = {Π : θ_Π = 0 on G_ell,reg(F)}` (`mem_Rind_iff`, proved
-  from van Dijk and Arthur, `TraceFormula/EllipticRepresentations.lean`).
+  from van Dijk (`TraceFormula/ParIndCharacter.lean`) and Arthur
+  (`TraceFormula/EllipticRepresentations.lean`)).
 * **The spectral side**: `ellVirtual d η f`, a virtual representation with `θ = θ_f` on the
   elliptic set (BP Prop 5.6.1(ii) + Lemma 5.4.2(i), axiom), and Thesis Thm 10.2.1 + Prop 7.4.1(ii)
   in elliptic form for it (`thm_9_1_1_ell`, SORRY).
@@ -292,27 +293,12 @@ theorem mult_parInd_eq_mult_leviFactor {η : CentralCharOn d} {D : d.ParIndData}
     mult ψ d (d.parInd D) = mult ψ d' σ' := by
   sorry
 
-/-! ### `m_geom` of an induced character: reduction to a torus-by-torus identity
+/-! ### `m_geom` of an induced character
 
-`mGeom_eq_of_mGeomS_eq` and `mGeomS_eq_of_fiber` live in `TraceFormula/MGeom.lean`, and the
+`mGeom_eq_of_mGeomS_eq` and `mGeomS_eq_of_fiber` live in `TraceFormula/MGeom.lean`, the
 torus-by-torus regrouping `mGeom_charG_parInd_eq_of_pointwise` lives in
-`TraceFormula/ParIndRegroup.lean`. -/
-
-/-- **`mGeom_charG_parInd_eq` from a torus-by-torus identity.**  The conclusion of
-`mGeom_charG_parInd_eq` follows from a map `φ` from the classes of `Γ(G̃,H̃)` to those of `Γ(G,H)`
-such that, for every `s > 0` and every class `c` of `Γ(G,H)`, the term of `c` in
-`m_{geom,s}(θ_{i_Q^G σ})` is the sum of the terms of `m_{geom,s}^{G̃}(θ_σ̃)` over the fibre `φ⁻¹(c)`.
-This removes the limit `s → 0⁺` and the sum over classes; the hypothesis `hφ` still contains all of
-the representation theory (the character of `i_Q^G σ`, the germs of induced quasi-characters, the
-general linear factor) and the comparison of tori, Weyl groups and measures. -/
-theorem mGeom_charG_parInd_eq_of_fiber {D : d.ParIndData} {d' : GGPData F} {σ' : UnitaryRep ↥d'.G}
-    (φ : GammaClass d' → GammaClass d)
-    (hφ : ∀ s : ℝ, 0 < s → ∀ c : GammaClass d,
-      ((weylCard d c : ℂ))⁻¹ * torusIntegral ψ d (charG d (d.parInd D)) (Quot.out c).1 s =
-        ∑' c' : {c' : GammaClass d' // φ c' = c},
-          ((weylCard d' c'.1 : ℂ))⁻¹ * torusIntegral ψ d' (charG d' σ') (Quot.out c'.1).1 s) :
-    mGeom ψ d (charG d (d.parInd D)) = mGeom ψ d' (charG d' σ') :=
-  mGeom_eq_of_mGeomS_eq ψ fun s hs => mGeomS_eq_of_fiber ψ s φ (hφ s hs)
+`TraceFormula/ParIndRegroup.lean`, and the pointwise integrand identity
+`exists_hasInducedGammaIntegrand_charG_parInd` lives in `TraceFormula/ParIndPointwise.lean`. -/
 
 /-- **`m_geom` of an induced character** (Thesis Prop 7.4.1(i), second step):
 `m_geom(θ_{i_Q^G σ}) = m_geom^{G̃}(θ_σ̃)` for `σ` irreducible tempered on the Levi of a proper

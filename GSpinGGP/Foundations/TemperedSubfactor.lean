@@ -70,7 +70,7 @@ theorem exists_basis_of_commute_mul_general
     rw [Subgroup.mem_centralizer_iff]
     exact ⟨fun hc h => (hc _ ⟨h, rfl⟩).symm, fun hc _ ⟨h, hh⟩ => hh ▸ (hc h).symm⟩
   have hCc : IsClosed (C : Set M) := Set.isClosed_centralizer (Set.range ι)
-  let φ : ↥C × H →* M := MonoidHom.noncommCoprod C.subtype ι fun c h => (hmemC c).1 c.2 h
+  let φ : ↥C × H →* M := MonoidHom.noncommCoprod C.subtype ι fun c h => (hmemC c).1 c.property h
   have hφ : ∀ c h, φ (c, h) = (c : M) * ι h := fun _ _ => rfl
   have hφc : Continuous φ :=
     (continuous_subtypeVal.comp continuous_fst).mul (hιc.comp continuous_snd)
@@ -92,7 +92,7 @@ theorem exists_basis_of_commute_mul_general
     apply le_antisymm
     · rintro _ ⟨⟨c, h⟩, ⟨hc, hh⟩, rfl⟩
       rw [hφ]
-      exact Subgroup.mul_mem _ (Subgroup.mem_sup_left ⟨c.2, hc⟩)
+      exact Subgroup.mul_mem _ (Subgroup.mem_sup_left ⟨c.property, hc⟩)
         (Subgroup.mem_sup_right ⟨h, hh, rfl⟩)
     · refine sup_le (fun m hm => ⟨(⟨m, hm.1⟩, 1), ⟨hm.2, K.one_mem⟩, ?_⟩) ?_
       · rw [hφ, map_one, mul_one]
@@ -225,7 +225,7 @@ theorem exists_smoothRep_projection_of_isometry
     obtain ⟨U, hU, hUx⟩ := (mem_smoothVectors_iff σ).1 hx
     refine (mem_smoothVectors_iff ρ).2 ⟨U.comap ι, hU.preimage hιc, fun u hu => ?_⟩
     rw [← hAρ, hUx _ hu]
-  refine ⟨(A.toLinearMap ∘ₗ (smoothVectors σ).subtype).codRestrict _ fun x => hAs x x.2,
+  refine ⟨(A.toLinearMap ∘ₗ (smoothVectors σ).subtype).codRestrict _ fun x => hAs x x.property,
     fun h0 => ?_, fun h v => Subtype.ext (hAρ h v)⟩
   have hA0 : (A : σ.H → ρ.H) = fun _ => 0 := A.continuous.ext_on hdense continuous_const
     fun x hx => congrArg Subtype.val (LinearMap.congr_fun h0 ⟨x, hx⟩)

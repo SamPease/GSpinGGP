@@ -9,7 +9,6 @@ import GSpinGGP.TraceFormula.LeviProductGerm
 import GSpinGGP.TraceFormula.ThetaF
 import GSpinGGP.TraceFormula.CentralCharKer
 import GSpinGGP.TraceFormula.TorusConjugation
-import GSpinGGP.Foundations.GSpinNearSemisimple
 import GSpinGGP.Foundations.GermRegularCongr
 import GSpinGGP.Foundations.RepresentationTwist
 import GSpinGGP.Sanity.AxiomRedTeam.Common
@@ -45,9 +44,9 @@ Checks of `bp_eq_3_4_3_parInd` and `waldspurger2010_lemme_2_3`
   `bp_eq_3_4_3_parInd` and `waldspurger2010_lemme_2_3` with
   `continuousOn_regularSet_of_isQuasiCharacter` and `eqOn_charG_of_isCharacterOf_continuousOn`
   identifies `charG d (d.parInd D)` with `d.indFun L θ_σ` pointwise on `G_reg(F)`.
-* **(C) Van Dijk vanishing on `G_{ell,reg}(F)`** (`check_vanDijk_ell`): proved from
-  `bp_eq_3_4_3_parInd` alone (without `waldspurger2010_lemme_2_3`), using that `d.indFun L θM`
-  vanishes on an open regular neighbourhood of any `x ∈ d.ellRegSet` (`indFun_eventually_zero`).
+* **(C) Van Dijk vanishing on `G_{ell,reg}(F)`** (`check_vanDijk_ell`): delegates to
+  `vanDijk_charG_parInd_ell` (`TraceFormula/ParIndCharacter.lean`), proved from `bp_eq_3_4_3_parInd`
+  alone (without `waldspurger2010_lemme_2_3`) via `GGPData.indFun_eventually_zero`.
 * **(C) Torus Levi on `gl2Data` / `gl2Levi`** (`check_bp_gl2_torus`): for any continuous unitary
   character `χ` of the abelian Levi quotient `P/U` (proved tempered via Følner sets and character
   twisting in `L²`), `charG gl2Data (parInd D) t = D^G(t)^{-1/2} (χ(t) + χ(w t w⁻¹))` at every
@@ -575,129 +574,18 @@ theorem check_waldspurger_elliptic (d : GGPData F) (ψ : NontrivialAddChar F)
                     Set d.ambient)
                   (conjAd F (g c) '' (Subtype.val '' nilOrbitSet O)) (Subtype.val '' nilOrbitSet O')
               then germ L.Mamb L.lie d.bilin ψ θM (r c) O' else 0) = 0 := by
-  -- Step 1: The class set `X^M(x)` is empty, giving `RHS = 0` immediately.
-  have hempty := L.relConjClasses_eq_empty_of_mem_ellRegSet hprop hx
-  refine ⟨?_, fun O => by rw [hempty, finsum_mem_empty, mul_zero]⟩
-  -- Step 2: Build a neighbourhood of `0 ∈ 𝔤_x` where `y = x e^X` is regular and lies in the
-  -- centralizer-shrinking neighbourhoods `UW`, `UV` on both `W` and `V`.
-  have hxss : IsSS F ((x : d.ambientˣ) : d.ambient) := hx.1.1
-  have hxW_ss : IsSS F (((d.fst x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) :=
-    isSS_algHom (AlgHom.fst F (CliffordAlgebra d.QW) (CliffordAlgebra d.QV)) hxss
-  have hxV_ss : IsSS F (((d.snd x : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV)) :=
-    isSS_algHom (AlgHom.snd F (CliffordAlgebra d.QW) (CliffordAlgebra d.QV)) hxss
-  obtain ⟨UW, hUW, hcentW⟩ := exists_nhds_centralizer_le_of_isSS (d.fst x) hxW_ss
-  obtain ⟨UV, hUV, hcentV⟩ := exists_nhds_centralizer_le_of_isSS (d.snd x) hxV_ss
-  obtain ⟨ω₁, hω₁, hreg⟩ := exists_nhds_mul_expA_mem_regularSet d x hxss
-  have hnbhd : {y : ↥d.G | d.fst y ∈ UW ∧ d.snd y ∈ UV} ∈ 𝓝 x :=
-    Filter.inter_mem (d.continuous_fst.continuousAt.preimage_mem_nhds hUW)
-      (d.continuous_snd.continuousAt.preimage_mem_nhds hUV)
-  have hω₂ := eventually_mul_expA_mem F (G := d.G) (x := x) hnbhd
-  refine ⟨by simp, ω₁ ∩ _, Filter.inter_mem hω₁ hω₂, fun X hX hXc hXr y hy => ?_⟩
-  have hy_reg : y ∈ regularSet d.G d.lie := hreg X hX.1 hXc hXr y hy
-  have ⟨hyW, hyV⟩ : d.fst y ∈ UW ∧ d.snd y ∈ UV := hX.2 y hy
-  -- Step 3: `y = x e^X` commutes with `x`, so `Z_G(y) ≤ Z_G(x)` on both factors.
-  have hcomm_yx : y * x = x * y := by
-    have hXcomm : Commute ((x : d.ambientˣ) : d.ambient) X := (mem_lieCentralizer.1 hXc).2
-    have hecomm : Commute ((x : d.ambientˣ) : d.ambient) (expA F X) :=
-      commute_expA_of_commute hXcomm
-    refine Subtype.ext (Units.ext ?_)
-    simp only [Subgroup.coe_mul, Units.val_mul, hy]
-    rw [mul_assoc, ← hecomm.eq, ← mul_assoc]
-  have hle : (Subgroup.centralizer ({y} : Set ↥d.G) : Set ↥d.G) ⊆
-      (Subgroup.centralizer ({x} : Set ↥d.G) : Set ↥d.G) := by
-    intro k hk
-    rw [SetLike.mem_coe, Subgroup.mem_centralizer_iff] at hk ⊢
-    intro z hz
-    rw [Set.mem_singleton_iff.1 hz]
-    have hky : k * y = y * k := (hk y (Set.mem_singleton y)).symm
-    have hkW : d.fst k * d.fst x = d.fst x * d.fst k :=
-      hcentW (d.fst y) hyW (by simpa [map_mul] using congrArg d.fst hcomm_yx)
-        (d.fst k) (by simpa [map_mul] using congrArg d.fst hky)
-    have hkV : d.snd k * d.snd x = d.snd x * d.snd k :=
-      hcentV (d.snd y) hyV (by simpa [map_mul] using congrArg d.snd hcomm_yx)
-        (d.snd k) (by simpa [map_mul] using congrArg d.snd hky)
-    have hkx : k * x = x * k := by
-      rw [← d.pair_fst_snd k, ← d.pair_fst_snd x, ← map_mul, ← map_mul,
-        Prod.mk_mul_mk, Prod.mk_mul_mk, hkW, hkV]
-    exact hkx.symm
-  -- Step 4: `mk '' Z_G(y)` is closed in `G/A_G`, hence compact as a closed subset of `mk '' Z_G(x)`,
-  -- so `y ∈ d.ellRegSet` and `indFun L θM y = 0`.
-  have hclosed_img : IsClosed ((QuotientGroup.mk ''
-      (Subgroup.centralizer ({y} : Set ↥d.G) : Set ↥d.G)) : Set (↥d.G ⧸ d.AG)) := by
-    rw [← (QuotientGroup.isQuotientMap_mk (N := d.AG)).isClosed_preimage]
-    have hpre : (QuotientGroup.mk : ↥d.G → ↥d.G ⧸ d.AG) ⁻¹'
-        (QuotientGroup.mk '' (Subgroup.centralizer ({y} : Set ↥d.G) : Set ↥d.G)) =
-        (Subgroup.centralizer ({y} : Set ↥d.G) : Set ↥d.G) := by
-      ext k
-      refine ⟨fun ⟨z, hz, hzk⟩ => ?_, fun hk => ⟨k, hk, rfl⟩⟩
-      have ha : z⁻¹ * k ∈ d.AG := QuotientGroup.eq.1 hzk
-      have hk_eq : k = z * (z⁻¹ * k) := by group
-      rw [SetLike.mem_coe, Subgroup.mem_centralizer_iff] at hz ⊢
-      intro w hw
-      rw [Set.mem_singleton_iff.1 hw, hk_eq]
-      have hz' := hz y (Set.mem_singleton y)
-      have ha' := Subgroup.mem_center_iff.mp (d.AG_le_center ha) y
-      rw [← mul_assoc, hz', mul_assoc, ha', ← mul_assoc]
-    rw [hpre]
-    haveI := subgroup_t2Space F d.ambient d.G
-    have hset : (Subgroup.centralizer ({y} : Set ↥d.G) : Set ↥d.G) = {k : ↥d.G | y * k = k * y} := by
-      ext k; simp [Subgroup.mem_centralizer_iff]
-    rw [hset]
-    exact isClosed_eq (continuous_const.mul continuous_id) (continuous_id.mul continuous_const)
-  have hy_ell : y ∈ d.ellRegSet :=
-    ⟨hy_reg, hx.2.of_isClosed_subset hclosed_img (Set.image_mono hle)⟩
-  rw [d.indFun_eq_zero_of_mem_ellRegSet L hprop θM hy_ell]
-  simp
+  -- Step 1: The class set `X^M(x)` is empty, giving `RHS = 0` immediately; the zero expansion is
+  -- `GGPData.hasGermExpansion_indFun_elliptic`.
+  refine ⟨d.hasGermExpansion_indFun_elliptic ψ L hprop θM hx, fun O => ?_⟩
+  rw [L.relConjClasses_eq_empty_of_mem_ellRegSet hprop hx, finsum_mem_empty, mul_zero]
 
-/-- `indFun` vanishes near an elliptic regular point (from the axiom-free expansion `0`). -/
-theorem indFun_eventually_zero (d : GGPData F) (L : d.FlagLeviDatum)
-    (hprop : d.IsProperFlagPair L.FW L.FV) (θM : ↥L.Mamb → ℂ) {x : ↥d.G} (hx : x ∈ d.ellRegSet) :
-    ∀ᶠ y in 𝓝[regularSet d.G d.lie] x, d.indFun L θM y = 0 := by
-  obtain ⟨ψ⟩ := nonempty_nontrivialAddChar (F := F)
-  have hxr : x ∈ regularSet d.G d.lie := d.ellRegSet_subset_regularSet hx
-  obtain ⟨-, ω, hω, hexp⟩ := (check_waldspurger_elliptic d ψ L
-    hprop θM hx (fun _ => 1) (fun _ => 1)).1
-  obtain ⟨Ω, hΩo, hgΩ, hΩ⟩ := d.exists_isOpen_forall_eq_conj_mul_expA x hxr.1 hω
-  filter_upwards [inter_mem_nhdsWithin _ (hΩo.mem_nhds hgΩ)] with r ⟨hrreg, hrΩ⟩
-  obtain ⟨k, z, -, rfl, Y, hYω, hYl, hzY⟩ := hΩ r hrΩ
-  have hv : (((x * z : ↥d.G) : d.ambientˣ) : d.ambient) =
-      ((x : d.ambientˣ) : d.ambient) * expA F Y := by rw [← hzY]; rfl
-  rw [d.indFun_conj, hexp Y hYω hYl (GGPData.isRegularSS_lieCentralizer_of_mem_regularSet d hxr hYl) _ hv]
-  simp
-
-/-- **(C) Van Dijk vanishing on the elliptic regular set** (from `bp_eq_3_4_3_parInd` alone,
-without `waldspurger2010_lemme_2_3`, matching the statement of `vanDijk_charG_parInd_ell`). -/
+/-- **(C) Van Dijk vanishing on the elliptic regular set** (delegates to
+`vanDijk_charG_parInd_ell`, proved from `bp_eq_3_4_3_parInd` alone without
+`waldspurger2010_lemme_2_3`). -/
 theorem check_vanDijk_ell (d : GGPData F) (η : CentralCharOn d) (D : d.ParIndData)
     (hD : d.IsTempIndData η D) :
-    ∀ x ∈ d.ellRegSet, charG d (d.parInd D) x = 0 := by
-  obtain ⟨L, hLW, hLV⟩ := d.exists_flagLeviDatum D.FW D.FV
-  have hprop : d.IsProperFlagPair L.FW L.FV := by rw [hLW, hLV]; exact hD.proper
-  intro x hx
-  have hxr : x ∈ regularSet d.G d.lie := d.ellRegSet_subset_regularSet hx
-  set θ := d.indFun L (characterOn (D.σ.comapCME (hLW ▸ hLV ▸ L.equivLeviQuot))
-    (regularSet L.Mamb L.lie)) with hθdef
-  have hbp : IsCharacterOf (d.parInd D) θ :=
-    (congrFun (isCharacterOf_smoothRep (d.parInd D)) θ).mp
-      (bp_eq_3_4_3_parInd d D L hLW hLV hD.tempered)
-  rw [charG_eq_characterOn]
-  by_cases h : ∃ θ', IsCharacterOf (d.parInd D) θ' ∧ ContinuousOn θ' (regularSet d.G d.lie)
-  · obtain ⟨hch, hcont⟩ := characterOn_spec (d.parInd D) (regularSet d.G d.lie) h
-    have hro : IsOpen (regularSet d.G d.lie) := (hc_regularSet_open_conull d).1
-    have hev : ∀ᶠ y in 𝓝 x, y ∈ regularSet d.G d.lie ∧ θ y = 0 := by
-      have h0 := indFun_eventually_zero d L hprop (characterOn
-        (D.σ.comapCME (hLW ▸ hLV ▸ L.equivLeviQuot)) (regularSet L.Mamb L.lie)) hx
-      rw [hro.nhdsWithin_eq hxr] at h0
-      filter_upwards [hro.mem_nhds hxr, h0] with y h1 h2 using ⟨h1, h2⟩
-    obtain ⟨V, hV, hVo, hxV⟩ := eventually_nhds_iff.1 hev
-    have hae : ∀ᵐ y ∂(Measure.haar : Measure ↥d.G).restrict V,
-        characterOn (d.parInd D) (regularSet d.G d.lie) y = (fun _ => (0 : ℂ)) y := by
-      filter_upwards [ae_restrict_of_ae (hch.ae_eq hbp), ae_restrict_mem hVo.measurableSet]
-        with y hy hyV
-      rw [hy, (hV y hyV).2]
-    exact MeasureTheory.Measure.eqOn_open_of_ae_eq hae hVo
-      (hcont.mono fun y hy => (hV y hy).1) continuousOn_const hxV
-  · unfold characterOn
-    rw [dite_eq_right h]; rfl
+    ∀ x ∈ d.ellRegSet, charG d (d.parInd D) x = 0 :=
+  vanDijk_charG_parInd_ell d η D hD
 
 end Axiom2General
 

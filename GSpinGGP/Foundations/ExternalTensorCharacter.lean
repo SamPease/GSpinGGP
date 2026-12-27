@@ -675,6 +675,8 @@ private def quotientProdEquiv (K₁ : Subgroup G₁) (K₂ : Subgroup G₂) :
       Prod.ext h1 h2
     rw [hpair, mk_mul_eq_mk_of_mem (K := K₁.prod K₂) ⟨hk₁, hk₂⟩, QuotientGroup.out_eq']
 
+omit [T2Space G₁] [SecondCountableTopology G₁] [T2Space G₂] [SecondCountableTopology G₂]
+  [T2Space M] [SecondCountableTopology M] in
 open Classical in
 /-- Action of `heckeOp ρ FM KM` on a pure tensor under `e : ρ ∘ p ≃ ρ₁ ⊠ ρ₂`. -/
 private theorem map_heckeOp_fibrePushforward
@@ -819,6 +821,7 @@ private theorem map_heckeOp_fibrePushforward
     Complex.ofReal_mul, mul_comm (((Measure.haar : Measure G₁) (K₁ : Set G₁)).toReal : ℂ),
     mul_smul, TensorProduct.smul_tmul']
 
+omit [T2Space G₁] [SecondCountableTopology G₁] [T2Space G₂] [SecondCountableTopology G₂] in
 open Classical in
 /-- Trace multiplicativity `tr ρ(FM) = tr ρ₁(f₁) * tr ρ₂(f₂)` for the fibre pushforward `FM`. -/
 private theorem traceOf_fibrePushforward_eq
