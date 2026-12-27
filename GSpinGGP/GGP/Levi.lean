@@ -4,6 +4,7 @@ import GSpinGGP.GGP.Germs
 import GSpinGGP.GGP.Descent
 import GSpinGGP.TraceFormula.Basic
 import GSpinGGP.HarmonicAnalysis.HarishChandraXi
+import Mathlib.Analysis.Convex.Integral
 
 /-!
 # Isomorphisms of GGP triples, and the Levi subgroups of `G`
@@ -1545,59 +1546,39 @@ private theorem eventually_forall_mem_K_norm_sub_lt {f : ↥d.G → D.σ.H} (hf 
 theorem exists_mem_smoothSpace_forall_mem_K_norm_sub_le {f : ↥d.G → D.σ.H} (hf : f ∈ D.contSpace)
     {δ : ℝ} (hδ : 0 < δ) :
     ∃ f' ∈ D.smoothSpace, ∀ k : ↥D.K, ‖f' k - f k‖ ≤ δ := by
+  -- a compact open `U` with `‖f(k u) - f(k)‖ < δ` for `k ∈ K`, `u ∈ U`
   have hev : ∀ᶠ g in 𝓝 (1 : ↥d.G), ∀ k ∈ (D.K : Set ↥d.G), ‖f (k * g) - f k‖ < δ := by
     simpa only [mul_one] using D.eventually_forall_mem_K_norm_sub_lt hf.2 1 hδ
   have : T2Space ↥d.G := subgroup_t2Space F d.ambient d.G
   have : TotallyDisconnectedSpace ↥d.G := totallyDisconnectedSpace_subgroup F d.ambient d.G
   obtain ⟨U, hUo, hUc, hUN⟩ := exists_compactOpenSubgroup_subset _ hev
   have : CompactSpace ↥U := isCompact_iff_compactSpace.mp hUc
-  have : LocallyCompactSpace ↥U := hUo.locallyCompactSpace
   have : SecondCountableTopology ↥U := Topology.IsEmbedding.subtypeVal.secondCountableTopology
   let μ : Measure ↥U := Measure.haar
   have : IsFiniteMeasure μ := ⟨isCompact_univ.measure_lt_top⟩
-  have hμ_pos : 0 < μ Set.univ := isOpen_univ.measure_pos μ Set.univ_nonempty
-  have hc_pos : 0 < μ.real Set.univ := ENNReal.toReal_pos hμ_pos.ne' (measure_ne_top μ Set.univ)
-  let f' : ↥d.G → D.σ.H := fun x => (μ.real Set.univ)⁻¹ • ∫ u : ↥U, f (x * (u : ↥d.G)) ∂μ
   have hint : ∀ x : ↥d.G, Integrable (fun u : ↥U => f (x * (u : ↥d.G))) μ := fun x =>
     (hf.2.comp (continuous_const.mul continuous_subtypeVal)).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)
-  have hf'_mem : f' ∈ D.smoothSpace := by
-    refine ⟨fun p x => ?_, U, hUo, fun x v hv => ?_⟩
-    · let T : D.σ.H →L[ℂ] D.σ.H :=
-        ((Real.sqrt (D.toIwasawaDecomp.delta p) : ℝ) : ℂ) • D.σ.ρ (QuotientGroup.mk p)
-      have heq : (fun u : ↥U => f ((p : ↥d.G) * x * (u : ↥d.G))) =
-          fun u : ↥U => T (f (x * (u : ↥d.G))) := by
-        funext u
-        rw [mul_assoc]
-        exact hf.1 p (x * (u : ↥d.G))
-      change (μ.real Set.univ)⁻¹ • ∫ u : ↥U, f ((p : ↥d.G) * x * (u : ↥d.G)) ∂μ = T (f' x)
-      rw [heq, T.integral_comp_comm (hint x)]
-      exact ((T.restrictScalars ℝ).map_smul _ _).symm
-    · change (μ.real Set.univ)⁻¹ • ∫ u : ↥U, f (x * v * (u : ↥d.G)) ∂μ =
-        (μ.real Set.univ)⁻¹ • ∫ u : ↥U, f (x * (u : ↥d.G)) ∂μ
-      congr 1
-      have hmul : (fun u : ↥U => f (x * v * (u : ↥d.G))) =
-          fun u : ↥U => f (x * ((⟨v, hv⟩ * u : ↥U) : ↥d.G)) := by
-        funext u
-        simp only [Subgroup.coe_mul, mul_assoc]
-      rw [hmul]
-      exact integral_mul_left_eq_self (fun u : ↥U => f (x * (u : ↥d.G))) ⟨v, hv⟩
-  refine ⟨f', hf'_mem, fun k => ?_⟩
-  have hsub : f' k - f k = (μ.real Set.univ)⁻¹ • ∫ u : ↥U, (f ((k : ↥d.G) * u) - f k) ∂μ := by
-    dsimp only [f']
-    rw [integral_sub (hint k) (integrable_const (f k)), integral_const, smul_sub,
-      smul_smul, inv_mul_cancel₀ hc_pos.ne', one_smul]
-  rw [hsub, norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.2 hc_pos)]
-  calc (μ.real Set.univ)⁻¹ * ‖∫ u : ↥U, (f ((k : ↥d.G) * u) - f k) ∂μ‖
-      ≤ (μ.real Set.univ)⁻¹ * ∫ u : ↥U, ‖f ((k : ↥d.G) * u) - f k‖ ∂μ :=
-        mul_le_mul_of_nonneg_left (norm_integral_le_integral_norm _) (by positivity)
-    _ ≤ (μ.real Set.univ)⁻¹ * ∫ _ : ↥U, δ ∂μ :=
-        mul_le_mul_of_nonneg_left
-          (integral_mono ((hint k).sub (integrable_const _)).norm (integrable_const δ)
-            fun u => (hUN u.property k k.property).le)
-          (by positivity)
-    _ = δ := by
-        rw [integral_const, smul_eq_mul, inv_mul_cancel_left₀ hc_pos.ne']
+  -- the average `f'(x) = ⨍_U f(x u) du`
+  refine ⟨fun x => ⨍ u : ↥U, f (x * (u : ↥d.G)) ∂μ, ⟨fun p x => ?_, U, hUo, fun x v hv => ?_⟩,
+    fun k => ?_⟩
+  · -- equivariance: `δ_P(p)^{1/2} σ(p)` is a continuous linear map
+    let T : D.σ.H →L[ℂ] D.σ.H :=
+      ((Real.sqrt (D.toIwasawaDecomp.delta p) : ℝ) : ℂ) • D.σ.ρ (QuotientGroup.mk p)
+    refine Eq.trans ?_ (T.integral_comp_comm (hint x).to_average)
+    refine integral_congr_ae (.of_forall fun u => ?_)
+    change f ((p : ↥d.G) * x * u) = T (f (x * u))
+    rw [mul_assoc]
+    exact hf.1 p _
+  · -- right invariance under `U`: left invariance of Haar measure
+    simp only [average_eq]
+    congr 1
+    simpa only [Subgroup.coe_mul, mul_assoc] using
+      integral_mul_left_eq_self (μ := μ) (fun u : ↥U => f (x * (u : ↥d.G))) ⟨v, hv⟩
+  · -- the average stays in the closed ball of radius `δ` about `f(k)`
+    exact mem_closedBall_iff_norm.1 ((convex_closedBall (f k) δ).average_mem
+      Metric.isClosed_closedBall
+      (.of_forall fun u => mem_closedBall_iff_norm.2 (hUN u.property k k.property).le) (hint k))
 
 /-- The pre-Hilbert space of continuous induced functions (a type synonym, so that the `Pi`
 topology of `G(F) → H_σ` does not leak into the norm topology). -/
@@ -1896,10 +1877,11 @@ theorem continuous_rho_apply (v : D.Hil) : Continuous fun g : ↥d.G => D.rho g 
     exact hvw
   | ih f => exact D.continuous_rho_coe f
 
-/-- **`p`-adic density of smooth induced functions** (BP §2.3, p. 45): over a `p`-adic field,
-the image of `D.smoothSpace` is dense in `D.Hil` (proved by right-averaging any continuous
-induced function over a small compact open subgroup of `G(F)`).  Real counterpart: the `C^∞`
-equivariant functions are dense in `i_P^G(σ)` (BP p. 45). -/
+/-- **`p`-adic density of smooth induced functions**: over a `p`-adic field, the image of
+`D.smoothSpace` is dense in `D.Hil` (proved by right-averaging any continuous induced function over
+a small compact open subgroup of `G(F)`).  Real counterpart: the `C^∞` equivariant functions
+`G(F) → σ^∞`, which are the smooth vectors of `i_P^G(σ)` (BP §2.3, p. 45), are dense, as the smooth
+vectors of any unitary representation are. -/
 theorem dense_smoothSpace :
     Dense {v : D.Hil | ∃ f : D.Pre, D.toFun f ∈ D.smoothSpace ∧ (f : D.Hil) = v} := by
   refine Metric.dense_iff.2 fun v ε hε => ?_
@@ -1947,7 +1929,8 @@ def smoothRightTransCLM (g : ↥d.G) : ↥D.smoothSubmodule →L[ℂ] ↥D.smoot
 /-- **`p`-adic comparison of the completions**: in the `p`-adic case, the completion of
 `D.smoothSubmodule` (the smooth induced space with the `L²(K)` inner product) is isometrically
 isomorphic to `D.Hil` (the completion of `D.contSpace`), compatibly with the canonical inclusions
-(`smoothEquivHil_coe`) and with `D.rho` (`smoothEquivHil_rho`). -/
+(`smoothEquivHil_coe`) and with `D.rho` (`smoothEquivHil_rho`).  It records that the `p`-adic
+representation is the one obtained from smooth induced functions. -/
 def smoothEquivHil : UniformSpace.Completion ↥D.smoothSubmodule ≃ₗᵢ[ℂ] D.Hil :=
   (LinearEquiv.refl ℂ ↥D.smoothSubmodule).extendOfIsometry
     (UniformSpace.Completion.toComplL :

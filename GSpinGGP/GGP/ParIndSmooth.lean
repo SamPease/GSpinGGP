@@ -29,7 +29,7 @@ groups*, 1995 notes, §2.4, p. 26: for a closed subgroup `H` of `G` and a smooth
   vector of the completion is fixed by a compact open `K₀`, hence lies in the image of the
   finite-dimensional space of `K₀`-fixed induced functions, whose values lie in `σ^∞`);
   `ParIndData.injective_smoothIndToParInd`: it is injective (the `L²(K)` seminorm is a norm on
-  smooth induced functions, `ParIndData.eq_zero_of_norm_eq_zero`); so
+  continuous induced functions, `ParIndData.eq_zero_of_norm_eq_zero`); so
   `ParIndData.smoothIndEquivParInd : i_P^G(σ^∞) ≅ i_P^G(σ)^∞` for admissible `σ`.
 * `GGPData.isFiniteLength_smoothRep_parInd_of_smoothInd`: finite length of `i_P^G(σ^∞)` implies
   finite length of `i_P^G(σ)^∞`.
