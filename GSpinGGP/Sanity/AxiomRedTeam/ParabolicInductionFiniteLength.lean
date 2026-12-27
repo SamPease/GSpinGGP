@@ -247,6 +247,15 @@ example (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV)
     (GGPData.ParIndData.mk FW FV K₁ hK₁ hm₁ σ).smoothSpace =
     (GGPData.ParIndData.mk FW FV K₂ hK₂ hm₂ σ).smoothSpace := rfl
 
+/-- `ParIndData.contSpace` is definitionally independent of `K`, `isCompact_K`, `mul_eq`. -/
+example (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV)
+    (K₁ K₂ : Subgroup ↥d.G) (hK₁ : IsCompact (K₁ : Set ↥d.G)) (hK₂ : IsCompact (K₂ : Set ↥d.G))
+    (hm₁ : ∀ g : ↥d.G, ∃ p ∈ d.whittB FW FV, ∃ k ∈ K₁, g = p * k)
+    (hm₂ : ∀ g : ↥d.G, ∃ p ∈ d.whittB FW FV, ∃ k ∈ K₂, g = p * k)
+    (σ : UnitaryRep (d.LeviQuot FW FV)) :
+    (GGPData.ParIndData.mk FW FV K₁ hK₁ hm₁ σ).contSpace =
+    (GGPData.ParIndData.mk FW FV K₂ hK₂ hm₂ σ).contSpace := rfl
+
 /-- For two `ParIndData` with the same `FW`, `FV`, `σ` and different compact `K₁`, `K₂`,
 `preInner` differs by a positive constant `c > 0` (from `IwasawaDecomp.exists_integral_K_eq_mul`). -/
 theorem exists_preInner_eq_mul (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV)
@@ -261,8 +270,8 @@ theorem exists_preInner_eq_mul (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.Q
   intro D₁ D₂
   obtain ⟨c, hc, h⟩ := D₁.toIwasawaDecomp.exists_integral_K_eq_mul D₂.toIwasawaDecomp rfl
   refine ⟨c, hc, fun f₁ f₂ => ?_⟩
-  have hc₁ := D₁.continuous_of_mem_smoothSpace (D₁.toFun_mem f₁)
-  have hc₂ := D₁.continuous_of_mem_smoothSpace (D₁.toFun_mem f₂)
+  have hc₁ := D₁.continuous_toFun f₁
+  have hc₂ := D₁.continuous_toFun f₂
   exact h (fun x => inner ℂ (D₁.toFun f₁ x) (D₁.toFun f₂ x)) (hc₁.inner hc₂)
     (fun p x => D₁.inner_toFun_mul f₁ f₂ p x)
 
