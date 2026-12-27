@@ -139,7 +139,7 @@ theorem exists_nhds_tensor_split_centProd
             IsLieQuasiCharacter (d.txAmb x) (d.lieTx x) (cliffTraceBilin d.QW) ψ (b i) ∧
             IsLieQuasiCharacter (d.txAmb x) (d.lieTx x) (cliffTraceBilin d.QW) ψ (c i)) ∧
           (∀ i (Y : ↥(d.lieTx x)), (Y : CliffordAlgebra d.QW) ∉ ω'' → b i Y = 0 ∧ c i Y = 0) ∧
-          (∀ i, ∀ r ∈ U_C, ∀ c₀ ∈ C, (c₀ : F) = expA F r →
+          (∀ i, ∀ r ∈ U_C, ∀ c₀ : Fˣ, (c₀ : F) = expA F r →
             ∀ Y : ↥(d.lieTx x), IsRegularSS (d.lieTx x) (Y : CliffordAlgebra d.QW) →
               b i (Y + ⟨algebraMap F (CliffordAlgebra d.QW) r, d.algebraMap_mem_lieTx r⟩) =
                 (((χ.chiW c₀)⁻¹ : Circle) : ℂ) * b i Y ∧
@@ -242,7 +242,7 @@ theorem exists_nhds_tensor_split_centProd
       (fun h => hg' (hAΩ _ (hAm _ h))) _⟩,
     fun i ψ => ⟨(hb _).1 ψ, (hc _).1 ψ⟩,
     fun i Y hY => ⟨Finset.sum_eq_zero fun a _ => ?_, Finset.sum_eq_zero fun p _ => ?_⟩,
-    fun i r hr c₀ _ hcr Y hYr => ⟨(hb _).2 r hr c₀ hcr Y hYr, (hc _).2 r hr c₀ hcr Y hYr⟩,
+    fun i r hr c₀ hcr Y hYr => ⟨(hb _).2 r hr c₀ hcr Y hYr, (hc _).2 r hr c₀ hcr Y hYr⟩,
     fun g' Y₁ Y₂ t₁ t₂ hg' hg'Ω hY₁ hY₂ ht₁ ht₂ hr₁ hr₂ => ?_⟩
   · have h₁ := (t₁₀ (m (e.symm i).1) (e.symm i).2).property
     have h₂ := (t₂₀ (m (e.symm i).1) (e.symm i).2).property
@@ -307,7 +307,7 @@ theorem exists_tensor_split_ell
             IsLieQuasiCharacter (d.txAmb x) (d.lieTx x) (cliffTraceBilin d.QW) ψ (b i) ∧
             IsLieQuasiCharacter (d.txAmb x) (d.lieTx x) (cliffTraceBilin d.QW) ψ (c i)) ∧
           (∀ i (Y : ↥(d.lieTx x)), (Y : CliffordAlgebra d.QW) ∉ ω'' → b i Y = 0 ∧ c i Y = 0) ∧
-          (∀ i, ∀ r ∈ U_C, ∀ c₀ ∈ C, (c₀ : F) = expA F r →
+          (∀ i, ∀ r ∈ U_C, ∀ c₀ : Fˣ, (c₀ : F) = expA F r →
             ∀ Y : ↥(d.lieTx x), IsRegularSS (d.lieTx x) (Y : CliffordAlgebra d.QW) →
               b i (Y + ⟨algebraMap F (CliffordAlgebra d.QW) r, d.algebraMap_mem_lieTx r⟩) =
                 (((χ.chiW c₀)⁻¹ : Circle) : ℂ) * b i Y ∧

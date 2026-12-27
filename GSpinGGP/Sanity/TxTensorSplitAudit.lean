@@ -2,6 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.Sanity.AxiomRedTeam.ScuspLift
 import GSpinGGP.Sanity.TxExpDomainAudit
 import GSpinGGP.TraceFormula.TxTensorSplit
 
@@ -15,8 +16,11 @@ not commutative: `W = F⁴` split and `P(x₀) = −1`, so `T_{x₀} = GSpin(W)`
 * `exists_isRegularSS_gspin`: `gspin(W)` has a regular semisimple element.
 * `exists_tensor_split_split4`: every `θ ∈ QC d χ` splits on some domain with `0 ∈ ω''`, and the
   set of regular `(g', x₀ e^{Y₁}, x₀ e^{Y₂})` over which the identity is stated is not empty.
-  The domain comes from `exists_isDiagProductDomain_isTxExpDomain`, so this check depends on
-  the axiom `waldspurger_goodNbhd`, and on `hc_regular_open_dense_conull` for the regular points.
+* `exists_tensor_split_split4_const_one`: for `χ = 1`, `θ = 1` the split function has a nonzero
+  value at such a point, so the sum has at least one term.
+
+The domain comes from `exists_isDiagProductDomain_isTxExpDomain`, so these checks depend
+on the axiom `waldspurger_goodNbhd`, and on `hc_regular_open_dense_conull` for the regular points.
 -/
 
 noncomputable section
@@ -141,6 +145,57 @@ theorem exists_tensor_split_split4 {χ : CentralCharOn (split4Data (F := F))}
     (d.restrictFix negX isNondeg_fixedSub_negX)).2.1.inter_open_nonempty Ω' hP.isOpen_left
       ⟨1, hP.one_mem_left⟩
   exact ⟨g', hg'Ω, (hcDisc_ne_zero_iff_mem_regularSet _ g').1 hg'⟩
+
+/-- The constant `1` is in `QC d 1`. -/
+theorem const_one_mem_QC (d : GGPData F) :
+    (fun _ : ↥d.G => (1 : ℂ)) ∈ QC d (CentralCharOn.one d) :=
+  ⟨fun ψ => AxiomRedTeam.isQuasiCharacter_const_one d ψ, fun _ _ _ => by simp [CentralCharOn.one]⟩
+
+/-- The splitting for `χ = 1`, `θ = 1`: at some regular `(g', x₀ e^Y, x₀ e^Y)` in the domain the
+split function is `η_{x₀}^G(centProd (g', t, t))^{1/2} ≠ 0`, so the sum is not empty. -/
+theorem exists_tensor_split_split4_const_one :
+    ∃ (Ω' : Set ↥((split4Data (F := F)).restrictFix negX isNondeg_fixedSub_negX).G)
+      (ω'' : Set (CliffordAlgebra (split4Data (F := F)).QW)) (n : ℕ)
+      (θ' : Fin n → ↥((split4Data (F := F)).restrictFix negX isNondeg_fixedSub_negX).G → ℂ)
+      (b c : Fin n → ↥((split4Data (F := F)).lieTx negX) → ℂ)
+      (g' : ↥((split4Data (F := F)).restrictFix negX isNondeg_fixedSub_negX).G)
+      (Y : ↥((split4Data (F := F)).lieTx negX))
+      (t : ↥((split4Data (F := F)).torusOf negX)),
+      0 < n ∧
+      0 ∈ ω'' ∧ g' ∈ Ω' ∧ (Y : CliffordAlgebra (split4Data (F := F)).QW) ∈ ω'' ∧
+      (split4Data (F := F)).IsTxExp negX t Y ∧
+      (split4Data (F := F)).descendCentProd isNondeg_fixedSub_negX (fun _ => 1) g' t t ≠ 0 ∧
+      (split4Data (F := F)).descendCentProd isNondeg_fixedSub_negX (fun _ => 1) g' t t =
+        ∑ i, θ' i g' * b i Y * c i Y := by
+  let d := split4Data (F := F)
+  obtain ⟨M, hM, M'', hM'', ω₀, hω₀, h⟩ := d.exists_nhds_tensor_split_centProd
+    isNondeg_fixedSub_negX isSS_negX not_isHypPlane_split4.1 not_isHypPlane_split4.2
+  obtain ⟨C, Ω', Ω'', ω'', U_C, hP, -, hC, -, hE, h0, -⟩ :=
+    d.exists_isDiagProductDomain_isTxExpDomain isNondeg_fixedSub_negX isSS_negX hM univ_mem hM''
+      hω₀ (ω_t := Set.univ) univ_mem fun _ _ _ => Set.mem_univ _
+  obtain ⟨n, θ', b, c, -, -, -, -, hsum⟩ := h hP hC hE (const_one_mem_QC d)
+  obtain ⟨g', hg'Ω, hg'⟩ := (hc_regular_open_dense_conull
+    (d.restrictFix negX isNondeg_fixedSub_negX)).2.1.inter_open_nonempty Ω' hP.isOpen_left
+      ⟨1, hP.one_mem_left⟩
+  have hg'reg : g' ∈ regularSet (d.restrictFix negX isNondeg_fixedSub_negX).G
+      (d.restrictFix negX isNondeg_fixedSub_negX).lie :=
+    (hcDisc_ne_zero_iff_mem_regularSet _ g').1 hg'
+  obtain ⟨Y, t, hY, ht, htreg⟩ := exists_regular_isTxExp_split4 hE h0
+  have htΩ : t ∈ Ω'' := by
+    obtain ⟨t', ht', ht'e⟩ := hE.exp_mem _ hY
+    exact ht.eq ht'e ▸ ht'
+  have heq := hsum g' Y Y t t hg'reg ⟨1, one_mem _, g', hg'Ω, one_mul g'⟩ hY hY ht ht htreg htreg
+  have hη : descentJac d.lie ((d.diag negX : ↥d.G) : d.ambientˣ)
+      ((d.centProd isNondeg_fixedSub_negX (g', (t, t)) : ↥d.G) : d.ambientˣ) ≠ 0 :=
+    hP.isGoodDomain.descentJac_ne_zero _ ⟨(g', (t, t)), ⟨hg'Ω, htΩ, htΩ⟩, rfl⟩
+  have hne : d.descendCentProd isNondeg_fixedSub_negX (fun _ => 1) g' t t ≠ 0 := by
+    unfold descendCentProd
+    rw [mul_one, Complex.ofReal_ne_zero]
+    exact (Real.sqrt_pos.2 (lt_of_le_of_ne (descentJac_nonneg _ _ _) hη.symm)).ne'
+  have hn : 0 < n := Nat.pos_of_ne_zero fun hn => by
+    subst hn
+    exact hne (heq.trans Finset.sum_empty)
+  exact ⟨Ω', ω'', n, θ', b, c, g', Y, t, hn, h0, hg'Ω, hY, ht, hne, heq⟩
 
 end Sanity
 

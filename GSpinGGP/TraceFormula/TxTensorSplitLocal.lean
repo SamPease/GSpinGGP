@@ -70,7 +70,9 @@ local notation "j" => CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ)
 /-! ## 1. Equivariance of the descended function -/
 
 /-- Multiplying `g'` by `(a₁, a₂)`, `t₁` by `c₁` and `t₂` by `c₂`, and conjugating the three
-variables, multiplies `θ_x` by `χ_W(a₁ c₁)⁻¹ χ_V(a₂ c₂)⁻¹` at regular points. -/
+variables, multiplies `θ_x` by `χ_W(a₁ c₁)⁻¹ χ_V(a₂ c₂)⁻¹` at regular points.
+
+The statement is the same over the three fields; it is non-archimedean here only through `QC`. -/
 theorem descendCentProd_mul_conj
     (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
     {χ : CentralCharOn d} {θ : ↥d.G → ℂ} (hθ : θ ∈ QC d χ) (a₁ a₂ c₁ c₂ : Fˣ)
@@ -310,14 +312,6 @@ private theorem exists_isTxClopen_forall_eq
     exact ⟨c, k, z, Z, rfl, hZω, hZ, hz⟩
 
 /-! ## 4. The splitting near a point -/
-
-omit [IsUltrametricDist F] in
-/-- `G_{centProd q} ⊆ G_x` from the same inclusion for centralizers in `C(W) × C(V)`. -/
-theorem isCentGood_of_commute {q : ↥(d').G × (↥(d.torusOf x) × ↥(d.torusOf x))}
-    (h : ∀ Z : d.ambient, Commute Z (((d.centProd hx q : ↥d.G) : d.ambientˣ) : d.ambient) →
-      Commute Z (((d.diag x : ↥d.G) : d.ambientˣ) : d.ambient)) : d.IsCentGood hx q :=
-  fun _ hg => Subtype.ext (Units.ext (h _
-    (congrArg (fun u : ↥d.G => ((u : d.ambientˣ) : d.ambient)) hg)).eq)
 
 /-- A finite sum of products of functions of `a`, `b`, `c` is a finite sum of products of slices
 (`exists_trilinear_eval_basis_of_mem_span`). -/
