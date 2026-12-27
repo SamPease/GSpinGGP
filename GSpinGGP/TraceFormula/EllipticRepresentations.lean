@@ -70,7 +70,7 @@ product; transported to the `χ`-equivariant setting).  Write `Π = Π_ind + Σ 
 with `π ∈ 𝒳_ell(G, η)`; `θ_{Π_ind} = 0` on `G_ell,reg(F)` by van Dijk; so `θ_Π = 0` there forces
 all `c_π = 0` by orthogonality.  Only the vanishing is used, not the value of the elliptic norms.
 
-Implicit content: a generator of `Rind` carries a `ParIndData`, i.e. a compact open `K` with
+Implicit content: a generator of `Rind` carries a `ParIndData`, i.e. a compact `K` with
 `G(F) = P(F) K`; the statement therefore also asserts that such `K` exist for the parabolic subgroups
 involved (Bruhat–Tits: a good maximal compact subgroup; Thesis §2.3, BP §1.5).
 

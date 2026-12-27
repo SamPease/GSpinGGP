@@ -113,7 +113,7 @@ private theorem exists_weakSchwartzChi_on_AG_mul (IW : d.IwasawaDatum) {K' : Sub
   have hmem : f ∈ d.WeakSchwartzChi χ IW := by
     obtain ⟨B, hB0, hB⟩ := IW.exists_xiHC_inv_le K' hK'c
     refine mem_weakSchwartzChi_of_isOpen hK'o hbi hχ (n := 0) (hasWeakGrowth_iff.2 ⟨B, fun g => ?_⟩)
-    have hξ := IW.toIwasawaPair.xi_pos g
+    have hξ := IW.toIwasawaDecomp.xi_pos g
     rw [pow_zero, mul_one]
     by_cases hg : f g = 0
     · rw [hg, norm_zero]; exact mul_nonneg hB0 hξ.le

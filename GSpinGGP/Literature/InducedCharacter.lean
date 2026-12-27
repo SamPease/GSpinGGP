@@ -73,8 +73,8 @@ Steps from the sources to this statement (identifications):
    decay `|(σ(m)e, e')| ≪ Ξ^M(m)` for smooth vectors; our `IsTempered` is irreducible unitary and
    weakly contained in the left regular representation.  Only the forward implication (weak
    containment in `L²(M)` implies boundedness of matrix coefficients by `Ξ^M`) is needed here: for
-   unimodular locally compact groups with an Iwasawa pair, this is proved in
-   `IwasawaPair.exists_norm_coeff_le` (`HarmonicAnalysis/TemperedCoefficient.lean`), matching
+   unimodular locally compact groups with an Iwasawa decomposition, this is proved in
+   `IwasawaDecomp.exists_norm_coeff_le` (`HarmonicAnalysis/TemperedCoefficient.lean`), matching
    M. Cowling, U. Haagerup & R. Howe, *Almost `L²` matrix coefficients*, J. reine angew. Math. 387
    (1988), 97–110, Thm. 2, pp. 99–100 (eq. (8), stated there for semisimple algebraic groups and
    cited by Beuzart-Plessis p. 43 next to (2.2.3)–(2.2.4)).  Moreover, the van Dijk route does not
@@ -87,10 +87,10 @@ Steps from the sources to this statement (identifications):
    `g ↦ g⁻¹`).  For admissible `σ`, the smooth vectors of `d.parInd D` are identified with the
    smooth parabolic induction `i_P^G(σ^∞)` in `ParIndData.smoothIndEquivParInd`
    (`GGP/ParIndSmooth.lean`).  Beuzart-Plessis takes `K` special in the definition of `f^{(P)}`,
-   and remarks (p. 70) that `T_P` does not depend on `P` or `K`; for any compact open `D.K`
+   and remarks (p. 70) that `T_P` does not depend on `P` or `K`; for any compact `D.K`
    satisfying `G = P K`, the `L²`-norm defined by integration over `D.K` is a positive multiple of
-   Beuzart-Plessis's invariant norm on `P\G`, so the representation `d.parInd D` is unchanged up to
-   unitary equivalence.
+   Beuzart-Plessis's invariant norm on `P\G` (`IwasawaDecomp.exists_integral_K_eq_mul`), so the
+   representation `d.parInd D` is unchanged up to unitary equivalence.
 4. *Characters and invariance of the representative.* `Representation.IsCharacterOf` asserts local
    integrability and `∫ θ f = tr π^∞(f)` for test functions `f` (`isCharacterOf_smoothRep` equates
    this with `IsCharacterOf (d.parInd D)`).  Since this is an identity of distributions, equality

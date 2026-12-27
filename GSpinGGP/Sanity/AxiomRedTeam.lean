@@ -79,7 +79,9 @@ the axiom it tests.  `local_ggp` does not import this file.
   is not vacuous; V for every finite-dimensional `σ` at `P = G`, in particular there
   (`isFiniteLength_smoothInd_of_top`, `toyD_conclusion_axiomFree`); joint consequences with
   `smoothIndEquivParInd` and `isAdmissible_parInd`, derived under `IsTempIndData` (not inhabited in
-  `Sanity/`, so an argument, not a check), are true statements. Not covered: proper
+  `Sanity/`, so an argument, not a check), are true statements. C and V also for a compact `K`
+  that is not open (`emptyFlagBotData`, `not_isOpen_bot_G`, `toyD_botK_check`,
+  `toyD_botK_conclusion`); `smoothInd` does not depend on `K` (`rfl`). Not covered: proper
   parabolics, infinite-dimensional `σ`.
 * `hc_character_exists_admissible_levi`, `hc_character_isQuasiCharacter_admissible_levi`,
   `germ_unique_levi` (`AxiomRedTeam/HarishChandraLevi.lean`): C at empty flags (`M = G`), where the

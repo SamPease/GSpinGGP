@@ -32,7 +32,7 @@ Checks of `bp_eq_3_4_3_parInd` and `waldspurger2010_lemme_2_3`
   `D.σ.comapCME E` (`E : G(F) ≃ₜ* P(F)/U(F)`), proved completely axiom-free (the modular character
   is `1` by unimodularity of `G`, and `f ↦ (vol K)^{1/2} f(1)` extends to a surjective intertwining
   isometry).
-* **Junk-value checks** (`check_characterOn_nonjunk_parInd`, `check_weylDisc_pos`): for any
+* **Junk-value checks** (`check_characterOn_nonjunk_parInd`, `check_weylDisc_and_regularSet`): for any
   tempered `D.σ`, `hc_character_exists_admissible_levi` applies to `D.σ.comapCME …`, so
   `characterOn` is never the junk `0`; `weylDisc` is strictly positive on both `G` and `M`;
   `indFun` on `G_reg` sees only `θM` on `M_reg`.
@@ -197,7 +197,7 @@ theorem check_parInd_empty (d : GGPData F) (D : d.ParIndData)
   let E : ↥d.G ≃ₜ* d.LeviQuot D.FW D.FV := emptyFlagEquivOfLenZero d D.FW D.FV hW hV
   have hPtop : D.P = ⊤ := whittB_of_len_eq_zero d D.FW D.FV hW hV
   -- Step 1: `δ_P = 1` because `P = G` and `G` is unimodular.
-  have hdelta : ∀ p : ↥D.P, D.toIwasawaPair.delta p = 1 := fun p => by
+  have hdelta : ∀ p : ↥D.P, D.toIwasawaDecomp.delta p = 1 := fun p => by
     haveI := d.isMulRightInvariant_haar_G
     let eP : ↥D.P ≃ₜ* ↥d.G :=
       { toFun := fun q => q.1
@@ -2313,7 +2313,6 @@ def gl2ParIndData (χ : ↥(𝕄).Mamb →* Circle) (hχ : Continuous χ) :
   FW := (𝕄).FW
   FV := (𝕄).FV
   K := GGPData.gl2K
-  isOpen_K := (𝔾).isOpen_latticeK _ _
   isCompact_K := (𝔾).isCompact_latticeK _ _
   mul_eq := GGPData.gl2_iwasawa (𝕄).FW (𝕄).FV
   σ := (charRep χ hχ).comapCME (𝕄).equivLeviQuot.symm
@@ -2482,8 +2481,6 @@ theorem check_compat_germ_levi_prod {d d' : GGPData F} {L : d.FlagLeviDatum}
 
 /-! ## 6. Live automation probes -/
 
-set_option maxHeartbeats 400000 in
--- Live `grind`/`simp_all` probe over `gl2Data` / `gl2Levi` needs extra heartbeats.
 /-- **Live automation probe on `bp_eq_3_4_3_parInd`** instantiated at `gl2Data` / `gl2Levi` with
 the trivial character: `grind` and `simp_all` do not derive `False`. -/
 theorem automation_probe_bp (F : Type) [NontriviallyNormedField F] [PAdicField F] : True := by
@@ -2525,8 +2522,6 @@ theorem automation_probe_bp (F : Type) [NontriviallyNormedField F] [PAdicField F
   fail_if_success (exfalso; simp_all; done)
   trivial
 
-set_option maxHeartbeats 400000 in
--- Live `grind`/`simp_all` probe over `gl2Data` / `gl2Levi` needs extra heartbeats.
 /-- **Live automation probe on `waldspurger2010_lemme_2_3`** instantiated at `gl2Data` / `gl2Levi`,
 `x = 1`, `θM = 0`, and the nonzero regular orbit of `InducedOrbitCheck.check_gl2Data_properLevi`:
 `grind` and `simp_all` do not derive `False`. -/

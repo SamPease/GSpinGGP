@@ -89,9 +89,10 @@ Steps from the sources to this statement (identifications):
    external tensor product of irreducible admissible representations of the `GL(Z_i/Z_{i-1})`
    factors and a unitary character of `F^× × F^×` (`flath_tensor_decomposition`), each factor
    tempered (`IsTempered` implies the `Ξ`-bound on matrix coefficients of Beuzart-Plessis §2.2,
-   p. 43, (2.2.3), by `IwasawaPair.exists_norm_coeff_le`, `HarmonicAnalysis/TemperedCoefficient.lean`,
-   cf. M. Cowling, U. Haagerup & R. Howe, *Almost `L²` matrix coefficients*, J. reine angew. Math.
-   387 (1988), 97–110, Thm. 2, pp. 99–100).  On each `GL` factor, by Waldspurger 2003,
+   p. 43, (2.2.3), by `IwasawaDecomp.exists_norm_coeff_le`
+   (`HarmonicAnalysis/TemperedCoefficient.lean`), cf. M. Cowling, U. Haagerup & R. Howe, *Almost
+   `L²` matrix coefficients*, J. reine angew. Math. 387 (1988), 97–110, Thm. 2, pp. 99–100).  On
+   each `GL` factor, by Waldspurger 2003,
    Prop. III.4.1(i), p. 269, an irreducible admissible tempered representation is a subquotient of
    a representation parabolically induced from an irreducible square-integrable representation `ω`
    of a Levi subgroup.  By Zelevinsky Thm. 9.3, p. 198, `ω` is `⟨Δ_1⟩^t ⊗ ⋯ ⊗ ⟨Δ_r⟩^t`; since `ω`

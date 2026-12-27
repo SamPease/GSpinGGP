@@ -398,7 +398,7 @@ the special subgroup, the normalizations of `dg`) are written in the docstrings.
   Thm 16.3: the distribution character of `i_P^G(σ)` for an irreducible tempered representation `σ`
   of `P/U ≃ M` is represented by `i_M^G(θ_σ)` (`GGPData.indFun`). The algebraic-group
   identifications of `G`, `P`, `M`, the invariance of the continuous representative `characterOn`,
-  and the independence of the choice of compact open `D.K` are checked in the docstring.
+  and the independence of the choice of compact `D.K` are checked in the docstring.
 - `waldspurger2010_lemme_2_3`: Waldspurger, arXiv 0904.0314, §2.3, Lemme, p. 15: the induced
   function `i_M^G(θ^M)` of a quasi-character of `M(F)` has a local expansion at every semisimple
   `x ∈ G(F)` with regular nilpotent germs given by Waldspurger's formula. The `Γ_{x'}/G_x(F)` sum

@@ -41,6 +41,13 @@ What was tried, and the outcome:
   property of `i_P^G(σ^∞)`.
 * **Automation.** `exact?` and `aesop` on `False`, with `toyD_conclusion` and
   `toyD_hypotheses_check` in context, found nothing (2026-12-04).
+* **A compact `K` that is not open.** The induction datum asks only for a compact `K` with
+  `G = PK`. `i_P^G(σ^∞)` does not depend on `K` (`rfl` on `SmoothIndV`, `smoothInd`, `smoothSpace`),
+  and two compact `K` give proportional inner products on the induced space
+  (`exists_preInner_eq_mul`). At `P = G` the trivial subgroup is such a `K` (`emptyFlagBotData`), and
+  it is not open (`not_isOpen_bot_G`); at `toyD` the hypotheses and the conclusion hold there without
+  the axiom (`toyD_botK_check`), the axiom applies (`toyD_botK_conclusion`), and `simp_all` on `False`
+  with both in context finds nothing (`toyD_botK_probe`).
 
 Not covered: a proper parabolic subgroup, and an infinite-dimensional `σ` (no such datum can be
 built here); at `P = G` with infinite-dimensional `σ`, the conclusion without the axiom
@@ -126,11 +133,6 @@ def emptyFlagData (σ : UnitaryRep (d.LeviQuot (emptyFlag d.QW) (emptyFlag d.QV)
     have := subgroup_locallyCompactSpace_of_isClosed F d.ambient d.G d.isClosed_G
     have := totallyDisconnectedSpace_subgroup F d.ambient d.G
     exact (exists_compactOpenSubgroup_subset (G₀ := ↥d.G) Set.univ Filter.univ_mem).choose)
-  isOpen_K := by
-    have := subgroup_t2Space F d.ambient d.G
-    have := subgroup_locallyCompactSpace_of_isClosed F d.ambient d.G d.isClosed_G
-    have := totallyDisconnectedSpace_subgroup F d.ambient d.G
-    exact (exists_compactOpenSubgroup_subset (G₀ := ↥d.G) Set.univ Filter.univ_mem).choose_spec.1
   isCompact_K := by
     have := subgroup_t2Space F d.ambient d.G
     have := subgroup_locallyCompactSpace_of_isClosed F d.ambient d.G d.isClosed_G
@@ -213,5 +215,145 @@ theorem toyD_conclusion_axiomFree :
   isFiniteLength_smoothInd_of_top _ (whittB_emptyFlag _)
 
 end Levi
+
+section CheckSmoothIndIndepOfK
+
+variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {d : GGPData F}
+
+/-- `ParIndData.SmoothIndV` is definitionally independent of `K`, `isCompact_K`, `mul_eq`. -/
+example (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV)
+    (K₁ K₂ : Subgroup ↥d.G) (hK₁ : IsCompact (K₁ : Set ↥d.G)) (hK₂ : IsCompact (K₂ : Set ↥d.G))
+    (hm₁ : ∀ g : ↥d.G, ∃ p ∈ d.whittB FW FV, ∃ k ∈ K₁, g = p * k)
+    (hm₂ : ∀ g : ↥d.G, ∃ p ∈ d.whittB FW FV, ∃ k ∈ K₂, g = p * k)
+    (σ : UnitaryRep (d.LeviQuot FW FV)) :
+    (GGPData.ParIndData.mk FW FV K₁ hK₁ hm₁ σ).SmoothIndV =
+    (GGPData.ParIndData.mk FW FV K₂ hK₂ hm₂ σ).SmoothIndV := rfl
+
+/-- `ParIndData.smoothInd` is definitionally independent of `K`, `isCompact_K`, `mul_eq`. -/
+example (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV)
+    (K₁ K₂ : Subgroup ↥d.G) (hK₁ : IsCompact (K₁ : Set ↥d.G)) (hK₂ : IsCompact (K₂ : Set ↥d.G))
+    (hm₁ : ∀ g : ↥d.G, ∃ p ∈ d.whittB FW FV, ∃ k ∈ K₁, g = p * k)
+    (hm₂ : ∀ g : ↥d.G, ∃ p ∈ d.whittB FW FV, ∃ k ∈ K₂, g = p * k)
+    (σ : UnitaryRep (d.LeviQuot FW FV)) :
+    (GGPData.ParIndData.mk FW FV K₁ hK₁ hm₁ σ).smoothInd =
+    (GGPData.ParIndData.mk FW FV K₂ hK₂ hm₂ σ).smoothInd := rfl
+
+/-- `ParIndData.smoothSpace` is definitionally independent of `K`, `isCompact_K`, `mul_eq`. -/
+example (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV)
+    (K₁ K₂ : Subgroup ↥d.G) (hK₁ : IsCompact (K₁ : Set ↥d.G)) (hK₂ : IsCompact (K₂ : Set ↥d.G))
+    (hm₁ : ∀ g : ↥d.G, ∃ p ∈ d.whittB FW FV, ∃ k ∈ K₁, g = p * k)
+    (hm₂ : ∀ g : ↥d.G, ∃ p ∈ d.whittB FW FV, ∃ k ∈ K₂, g = p * k)
+    (σ : UnitaryRep (d.LeviQuot FW FV)) :
+    (GGPData.ParIndData.mk FW FV K₁ hK₁ hm₁ σ).smoothSpace =
+    (GGPData.ParIndData.mk FW FV K₂ hK₂ hm₂ σ).smoothSpace := rfl
+
+/-- For two `ParIndData` with the same `FW`, `FV`, `σ` and different compact `K₁`, `K₂`,
+`preInner` differs by a positive constant `c > 0` (from `IwasawaDecomp.exists_integral_K_eq_mul`). -/
+theorem exists_preInner_eq_mul (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV)
+    (K₁ K₂ : Subgroup ↥d.G) (hK₁ : IsCompact (K₁ : Set ↥d.G)) (hK₂ : IsCompact (K₂ : Set ↥d.G))
+    (hm₁ : ∀ g : ↥d.G, ∃ p ∈ d.whittB FW FV, ∃ k ∈ K₁, g = p * k)
+    (hm₂ : ∀ g : ↥d.G, ∃ p ∈ d.whittB FW FV, ∃ k ∈ K₂, g = p * k)
+    (σ : UnitaryRep (d.LeviQuot FW FV)) :
+    let D₁ : d.ParIndData := ⟨FW, FV, K₁, hK₁, hm₁, σ⟩
+    let D₂ : d.ParIndData := ⟨FW, FV, K₂, hK₂, hm₂, σ⟩
+    ∃ c : ℝ, 0 < c ∧ ∀ (f₁ f₂ : D₁.Pre),
+      D₁.preInner f₁ f₂ = (c : ℂ) * D₂.preInner f₁ f₂ := by
+  intro D₁ D₂
+  obtain ⟨c, hc, h⟩ := D₁.toIwasawaDecomp.exists_integral_K_eq_mul D₂.toIwasawaDecomp rfl
+  refine ⟨c, hc, fun f₁ f₂ => ?_⟩
+  have hc₁ := D₁.continuous_of_mem_smoothSpace (D₁.toFun_mem f₁)
+  have hc₂ := D₁.continuous_of_mem_smoothSpace (D₁.toFun_mem f₂)
+  exact h (fun x => inner ℂ (D₁.toFun f₁ x) (D₁.toFun f₂ x)) (hc₁.inner hc₂)
+    (fun p x => D₁.inner_toFun_mul f₁ f₂ p x)
+
+end CheckSmoothIndIndepOfK
+
+section CheckTrivialK
+
+variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
+
+/-- Non-open compact `K = ⊥` in `ParIndData` (at `P = G`). -/
+def emptyFlagBotData (d : GGPData F)
+    (σ : UnitaryRep (d.LeviQuot (emptyFlag d.QW) (emptyFlag d.QV))) : d.ParIndData where
+  FW := emptyFlag d.QW
+  FV := emptyFlag d.QV
+  K := ⊥
+  isCompact_K := by simp
+  mul_eq g := ⟨g, by rw [whittB_emptyFlag]; trivial, 1, Subgroup.one_mem _, (mul_one g).symm⟩
+  σ := σ
+
+/-- `K = ⊥` is NOT open in `d.G` for any `GGPData F` (since `Fˣ` embeds continuously into `d.G`
+via diagonal scalars and `F` is a nondiscrete normed field). -/
+theorem not_isOpen_bot_G (d : GGPData F) : ¬ IsOpen ((⊥ : Subgroup ↥d.G) : Set ↥d.G) := by
+  intro hopen
+  have h1 : ({(1 : ↥d.G)} : Set ↥d.G) ∈ nhds (1 : ↥d.G) := by
+    simpa [Subgroup.coe_bot] using hopen.mem_nhds (Subgroup.one_mem _)
+  let ψ : Fˣ → ↥d.G := fun c => d.pair (scalarGSpin d.QW c, 1)
+  have hcont : Continuous ψ :=
+    d.continuous_pair.comp ((continuous_scalarGSpin d.QW).prodMk continuous_const)
+  have hpre : ψ ⁻¹' {(1 : ↥d.G)} ∈ nhds (1 : Fˣ) := by
+    have : ψ 1 = 1 := by dsimp [ψ]; rw [map_one]; exact map_one d.pair
+    exact hcont.continuousAt.preimage_mem_nhds (this.symm ▸ h1)
+  have hsub : ψ ⁻¹' {(1 : ↥d.G)} ⊆ {(1 : Fˣ)} := by
+    intro c hc
+    have hEq : d.pair (scalarGSpin d.QW c, 1) = 1 := hc
+    have hW : scalarGSpin d.QW c = 1 := by
+      have := congrArg d.fst hEq
+      rwa [d.fst_pair, map_one] at this
+    have hA : algebraMap F (CliffordAlgebra d.QW) (c : F) = 1 :=
+      congrArg (fun g : ↥(GSpin d.QW) => ((g : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) hW
+    have hc1 : (c : F) = 1 := by
+      rw [← map_one (algebraMap F (CliffordAlgebra d.QW))] at hA
+      exact (algebraMap F (CliffordAlgebra d.QW)).injective hA
+    exact Set.mem_singleton_iff.2 (Units.ext hc1)
+  have h1u : ({(1 : Fˣ)} : Set Fˣ) ∈ nhds (1 : Fˣ) := Filter.mem_of_superset hpre hsub
+  have h1F : ({(1 : F)} : Set F) ∈ nhds (1 : F) := by
+    have hopenU : IsOpen ({(1 : Fˣ)} : Set Fˣ) := by
+      rw [isOpen_singleton_iff_nhds_eq_pure]
+      exact le_antisymm (by rwa [Filter.le_pure_iff]) (pure_le_nhds _)
+    have hopen_img := (Units.isOpenEmbedding_val (R := F)).isOpenMap _ hopenU
+    rw [Set.image_singleton, Units.val_one] at hopen_img
+    exact hopen_img.mem_nhds rfl
+  rw [Metric.mem_nhds_iff] at h1F
+  obtain ⟨ε, hε, hball⟩ := h1F
+  obtain ⟨x, hx0, hxε⟩ := NormedField.exists_norm_lt F hε
+  have hmem : 1 + x ∈ Metric.ball (1 : F) ε := by
+    rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left]
+    exact hxε
+  have : 1 + x = 1 := hball hmem
+  have hx : x = 0 := by linear_combination this
+  rw [hx, norm_zero] at hx0
+  exact lt_irrefl 0 hx0
+
+/-- At `toyD` with non-open `K = ⊥`, the hypotheses and conclusion of
+`casselman_isFiniteLength_smoothInd` hold without the axiom, and `K = ⊥` is genuinely non-open. -/
+theorem toyD_botK_check :
+    let D := emptyFlagBotData (toyD (F := F))
+      (trivialRep ((toyD (F := F)).LeviQuot (emptyFlag _) (emptyFlag _)))
+    ¬ IsOpen (D.K : Set ↥(toyD (F := F)).G) ∧
+    (smoothRep D.σ).IsIrreducible ∧
+    (smoothRep D.σ).IsAdmissible ∧
+    IsFiniteLength (MonoidAlgebra ℂ ↥(toyD (F := F)).G) D.smoothInd.asModule := by
+  refine ⟨not_isOpen_bot_G _, toyD_hypotheses_check.1, toyD_hypotheses_check.2, ?_⟩
+  have : FiniteDimensional ℂ (emptyFlagBotData (toyD (F := F))
+      (trivialRep ((toyD (F := F)).LeviQuot (emptyFlag _) (emptyFlag _)))).σ.H :=
+    inferInstanceAs (FiniteDimensional ℂ ℂ)
+  exact isFiniteLength_smoothInd_of_top _ (whittB_emptyFlag _)
+
+/-- The axiom applied at non-open `K = ⊥` on `toyD`. -/
+theorem toyD_botK_conclusion :
+    IsFiniteLength (MonoidAlgebra ℂ ↥(toyD (F := F)).G)
+      (emptyFlagBotData (toyD (F := F))
+        (trivialRep ((toyD (F := F)).LeviQuot (emptyFlag _) (emptyFlag _)))).smoothInd.asModule :=
+  casselman_isFiniteLength_smoothInd _ toyD_botK_check.2.1 toyD_botK_check.2.2.1
+
+/-- Automation probe on `False` at `toyD` with non-open `K = ⊥`. -/
+theorem toyD_botK_probe (F : Type) [NontriviallyNormedField F] [PAdicField F] : True := by
+  have _h1 := toyD_botK_check (F := F)
+  have _h2 := toyD_botK_conclusion (F := F)
+  fail_if_success (exfalso; simp_all; done)
+  trivial
+
+end CheckTrivialK
 
 end GSpinGGP.AxiomRedTeam

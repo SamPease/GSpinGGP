@@ -214,7 +214,7 @@ theorem toyD_multFormula_trivialRep (ψ : NontrivialAddChar F) :
 /-! ## `kernelK_bound_scusp` -/
 
 theorem toyD_xiHC (IW : (𝕋).IwasawaDatum) (g : ↥(𝕋).G) : IW.xiHC g = 1 :=
-  IW.toIwasawaPair.xi_eq_one_of_comm toyD_G_comm g
+  IW.toIwasawaDecomp.xi_eq_one_of_comm toyD_G_comm g
 
 theorem toyD_xiHG (C₀ : Set ↥(𝕋).G) (hC₀ : C₀.Nonempty) (q : (𝕋).HGQuot) :
     (𝕋).xiHG C₀ q = (𝕋).dcScaleAG.toReal ^ (-(1 / 2 : ℝ)) := by

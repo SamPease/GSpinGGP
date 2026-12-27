@@ -1877,8 +1877,6 @@ end GL2StepSharpness
 
 /-! ## 6. Live automation probes -/
 
-set_option maxHeartbeats 400000 in
--- Live `grind`/`simp_all` probe at `toyD` over `ℚ_[2]` needs extra heartbeats.
 /-- **Live automation probe on `rodier_germ_one_glPart`** at `toyD` over `ℚ_[2]` (residue
 characteristic `2`, non-compact centre): `grind` and `simp_all` do not derive `False`. -/
 theorem automation_probe_rodier_toyD (ψ : NontrivialAddChar ℚ_[2]) : True := by
@@ -1888,8 +1886,6 @@ theorem automation_probe_rodier_toyD (ψ : NontrivialAddChar ℚ_[2]) : True := 
   fail_if_success (exfalso; simp_all; done)
   trivial
 
-set_option maxHeartbeats 400000 in
--- Live `grind`/`simp_all` probe on `gl2Data` / `gl2Levi` needs extra heartbeats.
 /-- **Live automation probe on `rodier_germ_one_glPart`** on the proper torus Levi
 `gl2Data` / `gl2Levi`: `grind` and `simp_all` do not derive `False`. -/
 theorem automation_probe_rodier_gl2Levi (ψ : NontrivialAddChar F) : True := by

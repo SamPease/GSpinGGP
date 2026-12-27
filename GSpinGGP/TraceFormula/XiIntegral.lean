@@ -343,14 +343,14 @@ end Scaling
 
 private theorem weakTerm_nonneg (n : ℕ) (f : ↥d.G → ℂ) (g : ↥d.G) :
     0 ≤ ‖f g‖ * (IW.xiHC g)⁻¹ * (d.logNormModAG g ^ n)⁻¹ :=
-  mul_nonneg (mul_nonneg (norm_nonneg _) (inv_nonneg.2 (IW.toIwasawaPair.xi_nonneg g)))
+  mul_nonneg (mul_nonneg (norm_nonneg _) (inv_nonneg.2 (IW.toIwasawaDecomp.xi_nonneg g)))
     (inv_nonneg.2 (pow_nonneg (d.isLogNorm_logNormModAG.nonneg g) n))
 
 private theorem weakTerm_le_iff {n : ℕ} {f : ↥d.G → ℂ} {g : ↥d.G} {C : ℝ} :
     ‖f g‖ * (IW.xiHC g)⁻¹ * (d.logNormModAG g ^ n)⁻¹ ≤ C ↔
       ‖f g‖ ≤ C * (IW.xiHC g * d.logNormModAG g ^ n) := by
   rw [mul_assoc, ← mul_inv, ← div_eq_mul_inv]
-  exact div_le_iff₀ (mul_pos (IW.toIwasawaPair.xi_pos g)
+  exact div_le_iff₀ (mul_pos (IW.toIwasawaDecomp.xi_pos g)
     (pow_pos (d.isLogNorm_logNormModAG.pos g) n))
 
 /-- `HasWeakGrowth` as a pointwise bound. -/
@@ -373,14 +373,14 @@ theorem weakSeminorm_le {n : ℕ} {f : ↥d.G → ℂ} {C : ℝ}
   ciSup_le fun g => weakTerm_le_iff.2 (hC g)
 
 private theorem weight_nonneg (n : ℕ) (g : ↥d.G) : 0 ≤ IW.xiHC g * d.logNormModAG g ^ n :=
-  mul_nonneg (IW.toIwasawaPair.xi_nonneg g) (pow_nonneg (d.isLogNorm_logNormModAG.nonneg g) n)
+  mul_nonneg (IW.toIwasawaDecomp.xi_nonneg g) (pow_nonneg (d.isLogNorm_logNormModAG.nonneg g) n)
 
 /-- The growth condition weakens as `n` grows, since `σ ≥ 1`. -/
 theorem HasWeakGrowth.mono {n m : ℕ} (hnm : n ≤ m) {f : ↥d.G → ℂ} (hf : d.HasWeakGrowth IW n f) :
     d.HasWeakGrowth IW m f :=
   hasWeakGrowth_iff.2 ⟨_, fun g => (hf.norm_le g).trans (mul_le_mul_of_nonneg_left
     (mul_le_mul_of_nonneg_left (pow_le_pow_right₀ (d.isLogNorm_logNormModAG.one_le g) hnm)
-      (IW.toIwasawaPair.xi_nonneg g)) (weakSeminorm_nonneg n f))⟩
+      (IW.toIwasawaDecomp.xi_nonneg g)) (weakSeminorm_nonneg n f))⟩
 
 /-- The growth condition is stable under sums. -/
 theorem HasWeakGrowth.add {n : ℕ} {f f' : ↥d.G → ℂ} (hf : d.HasWeakGrowth IW n f)
@@ -414,7 +414,7 @@ theorem exists_weakSeminorm_translate_le (n : ℕ) {K₁ K₂ : Set ↥d.G} (hK�
       d.HasWeakGrowth IW n (fun g => f (x⁻¹ * g * y)) ∧
         d.weakSeminorm IW n (fun g => f (x⁻¹ * g * y)) ≤ C * d.weakSeminorm IW n f := by
   have := d.isMulRightInvariant_haar_G
-  obtain ⟨C, hC0, hC⟩ := IW.toIwasawaPair.exists_xi_mul_mul_le hK₁.inv hK₂
+  obtain ⟨C, hC0, hC⟩ := IW.toIwasawaDecomp.exists_xi_mul_mul_le hK₁.inv hK₂
   obtain ⟨c, hc1, hc⟩ := d.isLogNorm_logNormModAG.exists_mul_mul_le_mul (hK₁.inv.union hK₂)
   refine ⟨C * c ^ n, by positivity, fun f hf x hx y hy => ?_⟩
   have key : ∀ g, ‖f (x⁻¹ * g * y)‖ ≤
@@ -425,7 +425,8 @@ theorem exists_weakSeminorm_translate_le (n : ℕ) {K₁ K₂ : Set ↥d.G} (hK�
     rw [mul_pow] at hσ
     refine (hf.norm_le (x⁻¹ * g * y)).trans ((mul_le_mul_of_nonneg_left
       (mul_le_mul (hC g _ hx' _ hy) hσ (pow_nonneg (d.isLogNorm_logNormModAG.nonneg _) n)
-        (mul_nonneg hC0.le (IW.toIwasawaPair.xi_nonneg g))) (weakSeminorm_nonneg n f)).trans_eq ?_)
+        (mul_nonneg hC0.le (IW.toIwasawaDecomp.xi_nonneg g)))
+      (weakSeminorm_nonneg n f)).trans_eq ?_)
     change _ * (C * IW.xiHC g * _) = _
     ring
   exact ⟨hasWeakGrowth_iff.2 ⟨_, key⟩, weakSeminorm_le key⟩
@@ -521,7 +522,7 @@ theorem conj_inv_mem_weakSchwartzChi {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchw
     rfl
   · have := d.isMulRightInvariant_haar_G
     have h := hn.norm_le g⁻¹
-    rw [d.isLogNorm_logNormModAG.inv_eq, IwasawaDatum.xiHC, IW.toIwasawaPair.xi_inv] at h
+    rw [d.isLogNorm_logNormModAG.inv_eq, IwasawaDatum.xiHC, IW.toIwasawaDecomp.xi_inv] at h
     rwa [norm_star]
 
 /-! ## 4. The truncated integrals and the `ξ`-integral -/
@@ -580,7 +581,7 @@ theorem exists_integrable_majorant (n : ℕ) (c : ℝ) :
   have hI0 : ∀ q : d.HmodAGH, 0 ≤ IW.xiHC (Quotient.out q : ↥d.H) *
       Real.exp (ε * d.logNormMod (Quotient.out q : ↥d.H)) *
         (1 + ‖d.lam (Quotient.out q)‖) ^ (-1 : ℝ) := fun q =>
-    mul_nonneg (mul_nonneg (IW.toIwasawaPair.xi_nonneg _) (Real.exp_nonneg _))
+    mul_nonneg (mul_nonneg (IW.toIwasawaDecomp.xi_nonneg _) (Real.exp_nonneg _))
       (Real.rpow_nonneg (by positivity) _)
   refine ⟨_, hint.const_mul ((n.factorial / ε ^ n) * (1 + max c 0)),
     fun q => mul_nonneg (by positivity) (hI0 q), fun q hq => ?_⟩
@@ -601,10 +602,10 @@ theorem exists_integrable_majorant (n : ℕ) (c : ℝ) :
     linarith [le_max_left c 0]
   calc IW.xiHC g * d.logNormModAG g ^ n
       ≤ IW.xiHC g * (n.factorial / ε ^ n * Real.exp (ε * d.logNormMod g)) :=
-        mul_le_mul_of_nonneg_left h1 (IW.toIwasawaPair.xi_nonneg g)
+        mul_le_mul_of_nonneg_left h1 (IW.toIwasawaDecomp.xi_nonneg g)
     _ ≤ IW.xiHC g * (n.factorial / ε ^ n * Real.exp (ε * d.logNormMod g)) *
           ((1 + max c 0) * (1 + t) ^ (-1 : ℝ)) :=
-        le_mul_of_one_le_right (mul_nonneg (IW.toIwasawaPair.xi_nonneg g) (by positivity)) h2
+        le_mul_of_one_le_right (mul_nonneg (IW.toIwasawaDecomp.xi_nonneg g) (by positivity)) h2
     _ = _ := by ring
 
 /-- **The truncated integrals converge absolutely** for `f ∈ 𝒞^w` (Thesis Lemma 8.2.1(iii);
@@ -1029,7 +1030,7 @@ private theorem integrable_of_mem_HCSchwartzChi {f : ↥d.G → ℂ} (hf : f ∈
   obtain ⟨C₁, hC₁, hσ⟩ := d.exists_logNormMod_le_logNormModAG
   set N := ⌈d₀⌉₊
   obtain ⟨C, hC⟩ := hf.2.2 N
-  have hξ0 := IW.toIwasawaPair.xi_nonneg
+  have hξ0 := IW.toIwasawaDecomp.xi_nonneg
   refine (hint.const_mul (C * C₁ ^ N)).mono'
     (continuous_integrand ψ (HCSchwartzChi_subset_weakSchwartzChi d χ IW hf)).aestronglyMeasurable
     (Eventually.of_forall fun q => ?_)
@@ -1044,7 +1045,7 @@ private theorem integrable_of_mem_HCSchwartzChi {f : ↥d.G → ℂ} (hf : f ∈
           Real.rpow_le_rpow_of_exponent_le (d.isLogNorm_logNormMod.one_le h) (Nat.le_ceil d₀)
       _ = d.logNormMod h ^ N := Real.rpow_natCast _ _
       _ ≤ _ := pow_le_pow_left₀ hM.le (hσ h h.2) N
-  have hξ := IW.toIwasawaPair.xi_pos (h : ↥d.G)
+  have hξ := IW.toIwasawaDecomp.xi_pos (h : ↥d.G)
   have h2 : ‖f h‖ * d.logNormModAG h ^ N ≤ C * IW.xiHC h := by
     rw [mul_right_comm, ← div_eq_mul_inv] at hCh
     exact (div_le_iff₀ hξ).1 hCh
