@@ -21,13 +21,15 @@ Astérisque 418, Prop. 5.7.1(ii), see `isDescentLift_chiProj`).  Put `φ_i' = (�
 These are the steps of Beuzart-Plessis, Astérisque 418, pp. 251–252, that do not use the product
 decomposition of `G_x` (Thesis, proof of Prop 12.3.1).
 
-For the convergence of `I_{φ_i'}(g)`, `g ∈ G_x(F)`, the support of `h ↦ φ_i(g⁻¹ h g)` on `H_x(F)`
-must not meet the boundary of `Ω = A_{G,H}(F) (Ω_x ∩ H(F))`.  This holds if that support lies in the
-open set `Ω`, as for `φ_i ∈ C_c^∞(Ω_x)` over any local field, and also if `Ω` is closed in `H_x(F)`,
-whatever `φ_i` is.  The second case occurs for `F` ultrametric (`isClosed_descentDomainH`) and is
-the one used in `distribJ_eq_sum_of_isDescentLift`.  Over `F = ℝ` and `F = ℂ` the domain `Ω_x` is
-open and completely invariant but not closed, the first case applies, and for `φ_i` a Schwartz
-function on `Ω_x` rapid decay at the boundary takes the place of the condition on the support.
+For the convergence of `I_{φ_i'}(g)`, `g ∈ G_x(F)`, the closed support (`tsupport`) of
+`h ↦ φ_i(g⁻¹ h g)` on `H_x(F)` must not meet the boundary of `Ω = A_{G,H}(F) (Ω_x ∩ H(F))`.  This
+holds if that closed support lies in the open set `Ω`, as for `φ_i ∈ C_c^∞(Ω_x)` over any local
+field, and also if `Ω` is closed in `H_x(F)`, whatever `φ_i` is.  The second case occurs for `F`
+ultrametric (`isClosed_descentDomainH`) and is the one used in `distribJ_eq_sum_of_isDescentLift`.
+Over `F = ℝ` and `F = ℂ` the domain `Ω_x` is open and completely invariant but not closed, and the
+first case applies: a Schwartz function on `Ω_x` (Beuzart-Plessis, §3.1) has its closed support in
+`Ω_x`.  What rapid decay replaces there is compactness of the support modulo `A_G(F)`
+(`HasCompactSupportModAG`), not the condition at the boundary.
 -/
 
 noncomputable section

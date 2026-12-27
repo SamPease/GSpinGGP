@@ -9,14 +9,16 @@ import GSpinGGP.TraceFormula.HDescentTensor
 /-!
 # Sanity checks for the descent of `J` through `G_x`
 
-The hypotheses of the theorems of `TraceFormula/DescentLift.lean`, `HDescentCentralizer.lean`,
-`HDescentLift.lean` and `HDescentTensor.lean` can be satisfied.
+Hypotheses of the theorems of `TraceFormula/DescentLift.lean`, `HDescentCentralizer.lean`,
+`HDescentLift.lean` and `HDescentTensor.lean` can be satisfied.  Only the formula for a tensor
+(`descentInner_descentTwist_centProd`) is applied to a concrete datum here; the theorems of
+`HDescentLift.lean` and `HDescentCentralizer.lean` are not instantiated.
 
 * `exists_isDescentLift_chiProj`: the lift of a tensor on `G'_x × T_x × T_x`, projected to a central
   character, descends to `Ω_x`.
 * `exists_isWeilMeasure_GxbSub`: the quotient measures exist for every semisimple `x`.
-* `disjoint_tsupport_frontier_descentDomainH`: the support condition of `integrable_descentInner`
-  holds for functions with support in `Ω`.
+* `disjoint_tsupport_frontier_descentDomainH`: the condition on the closed support in
+  `integrable_descentInner` holds for functions with closed support in `Ω`.
 * `exists_isDescentLift_toyD`, `descentInner_toyD`: for the datum `toyD` the hypotheses hold
   together for a function with `J(f) ≠ 0`, and the formula for a tensor applies to it.
 -/
