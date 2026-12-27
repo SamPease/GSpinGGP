@@ -231,27 +231,24 @@ theorem diag_central_commute (t : ↥(GSpin d.QW)) (ht : IsCentralW d t) (a : d.
   rw [GGPData.coe_diag_scalarGSpin c]
   exact Algebra.commutes _ _
 
+/-- `D^G(x) = 1` as soon as `x` commutes with `𝔤`: `Ad x = 1` on `𝔤`, so the trailing
+coefficient is that of `X^{dim 𝔤}`. -/
+theorem weylDisc_of_commute (𝔤 : LieSubalgebra F d.ambient) (x : d.ambientˣ)
+    (hx : ∀ a ∈ 𝔤, (x : d.ambient) * a = a * x) : weylDisc 𝔤 x = 1 := by
+  have hid : ∀ X ∈ 𝔤, conjAd F x X = X := fun X hX => by
+    change (x : d.ambient) * X * (↑x⁻¹ : d.ambient) = X
+    rw [hx X hX, mul_assoc, Units.mul_inv, mul_one]
+  have hst : ∀ X ∈ 𝔤.toSubmodule, conjAd F x X ∈ 𝔤.toSubmodule := fun X hX => by
+    rw [hid X hX]; exact hX
+  have h0 : (1 - (conjAd F x).toLinearEquiv.toLinearMap.restrict hst) = 0 :=
+    LinearMap.ext fun X => Subtype.ext (sub_eq_zero.2 (hid X.1 X.2).symm)
+  rw [weylDisc, dite_eq_left_of_eq_true (eq_true hst), h0, LinearMap.charpoly_zero,
+    Polynomial.trailingCoeff_X_pow, absF_one]
+
 /-- `D^G(z) = 1` for central `z`: `Ad z = 1`, so the trailing coefficient is that of `X^{dim 𝔤}`. -/
 theorem weylDisc_of_central (𝔤 : LieSubalgebra F d.ambient) (x : d.ambientˣ)
-    (hx : ∀ a : d.ambient, (x : d.ambient) * a = a * x) : weylDisc 𝔤 x = 1 := by
-  have hid : ∀ X, conjAd F x X = X := by
-    intro X
-    show (x : d.ambient) * X * (↑x⁻¹ : d.ambient) = X
-    rw [hx X, mul_assoc, Units.mul_inv, mul_one]
-  have hst : ∀ X ∈ 𝔤.toSubmodule, conjAd F x X ∈ 𝔤.toSubmodule := fun X hX => by
-    rw [hid]; exact hX
-  unfold weylDisc
-  rw [dite_eq_left hst]
-  have h0 : (1 - (conjAd F x).toLinearEquiv.toLinearMap.restrict hst) = 0 := by
-    refine LinearMap.ext fun X => Subtype.ext ?_
-    simp only [LinearMap.sub_apply, one_apply_eq_self, Submodule.coe_sub,
-      LinearMap.zero_apply, Submodule.coe_zero]
-    exact sub_eq_zero.2 (hid X).symm
-  have htc : ∀ n : ℕ, (Polynomial.X ^ n : Polynomial F).trailingCoeff = 1 := fun n => by
-    rw [← Polynomial.monomial_one_right_eq_X_pow, Polynomial.trailingCoeff,
-      Polynomial.natTrailingDegree_monomial one_ne_zero, Polynomial.coeff_monomial_same]
-  rw [h0, LinearMap.charpoly_zero, htc, absF_of_ne_zero one_ne_zero]
-  simp
+    (hx : ∀ a : d.ambient, (x : d.ambient) * a = a * x) : weylDisc 𝔤 x = 1 :=
+  weylDisc_of_commute 𝔤 x fun a _ => hx a
 
 /-- At a central `t`, `D^G(t)^{1/2} = Δ(t)^{s-1/2} = 1`, so the `Γ`-integrand on `T_1` is the germ `c_{θ,O_t}(t)`. -/
 theorem gammaIntegrand_central (θ : ↥d.G → ℂ) (s : ℝ) (t : ↥(GSpin d.QW))

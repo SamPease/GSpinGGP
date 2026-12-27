@@ -538,6 +538,7 @@ import GSpinGGP.Sanity.WeightAudit
 import GSpinGGP.Sanity.GL2Elliptic
 import GSpinGGP.Sanity.GL2GoodK
 import GSpinGGP.Sanity.GL2IsMx
+import GSpinGGP.Sanity.GL2TorusLevi
 import GSpinGGP.Sanity.GL2SpecialK
 import GSpinGGP.Sanity.GL2Weight
 import GSpinGGP.Sanity.GL2Presentation

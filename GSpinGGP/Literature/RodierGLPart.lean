@@ -31,7 +31,7 @@ Sources (printed statements):
 * R. Beuzart-Plessis, *A local trace formula for the Gan-Gross-Prasad conjecture for unitary
   groups: the archimedean case*, Astérisque 418 (2020), Prop. 4.8.1(i), p. 103, for `G` connected
   reductive: "Let `π ∈ Temp(G)`. Then, for all `O ∈ Nil_reg(g)`, we have `c_{π,O}(1) = 1` if `π`
-  has a Whittaker model of type `O`, `0` otherwise."  For every smooth finite-length (in particular
+  has a Whittaker model of type `O`, `0` otherwise."  For every smooth irreducible (in particular
   every irreducible tempered) representation of a connected reductive `p`-adic group, this is
   C. Mœglin & J.-L. Waldspurger, *Modèles de Whittaker dégénérés pour des groupes `p`-adiques*,
   Math. Z. 196 (1987), 427–452, Thm. I.16 and Cor. I.17, p. 440 (assuming residue characteristic
@@ -80,19 +80,26 @@ Steps from the sources to this statement (identifications):
    complement `W̃^⊥` (resp. `Ṽ^⊥`), which is a sum of `r` hyperbolic planes, hence split of
    dimension `2r`; there it lies in the Levi subgroup stabilizing the isotropic flag of `Z_W`
    (resp. `Z_V`).  For `r = 0` this gives `F^×`; for `r = 1` (`GSpin` of a hyperbolic plane) it is
-   the split torus `GL_1(F) × F^×`; for `r ≥ 2` it is a Levi subgroup of split `GSpin_{2r}` with
-   `m_0 = 0`, isomorphic to `∏_i GL(Z_i/Z_{i-1}) × GSpin_0(F)` with `GSpin_0 = GL_1` (M. Asgari,
-   *Local L-functions for split spinor groups*, Canad. J. Math. 54 (2002), 673–693, Def. 2.3
-   p. 678 and Thm. 2.7 p. 679).  Thus `C` is `∏_i GL(Z_i/Z_{i-1}) × F^× × F^×`, the group of
-   `F`-points of a split connected reductive group with Lie algebra `𝔠 = L.glLie`.
+   the split torus `GL_1(F) × F^×`; for `r ≥ 2`, our `GSpin` of the split `2r`-dimensional space
+   (defined inside the even Clifford algebra) is the quotient `(GL_1 × Spin_{2r})/{(1,1),(-1,c)}`
+   of Asgari's Def. 2.3 (p. 678), and our subgroup is its Levi subgroup with `m_0 = 0`, isomorphic
+   to `∏_i GL(Z_i/Z_{i-1}) × GSpin_0(F)` with `GSpin_0 = GL_1` (M. Asgari, *Local L-functions for
+   split spinor groups*, Canad. J. Math. 54 (2002), 673–693, Def. 2.3 p. 678 and Thm. 2.7 p. 679).
+   Thus `C` is `∏_i GL(Z_i/Z_{i-1}) × F^× × F^×`, the group of `F`-points of a split connected
+   reductive group with Lie algebra `𝔠 = L.glLie`.
 2. *Tempered implies generic.*  Under the product decomposition of step 1, `ρ^∞` decomposes as an
    external tensor product of irreducible admissible representations of the `GL(Z_i/Z_{i-1})`
    factors and a unitary character of `F^× × F^×` (`flath_tensor_decomposition`), each factor
    tempered (`IsTempered` implies the `Ξ`-bound on matrix coefficients of Beuzart-Plessis §2.2,
    p. 43, (2.2.3), by `IwasawaDecomp.exists_norm_coeff_le`
    (`HarmonicAnalysis/TemperedCoefficient.lean`), cf. M. Cowling, U. Haagerup & R. Howe, *Almost
-   `L²` matrix coefficients*, J. reine angew. Math. 387 (1988), 97–110, Thm. 2, pp. 99–100).  On
-   each `GL` factor, by Waldspurger 2003,
+   `L²` matrix coefficients*, J. reine angew. Math. 387 (1988), 97–110, Thm. 2, pp. 99–100).  The
+   bound passes to each factor: `Ξ^C` is the product of the functions `Ξ` of the factors (and is
+   `1` on the central torus), and a coefficient of an external tensor product is the product of
+   coefficients, so fixing vectors with nonzero coefficient at `1` in the other factors and
+   restricting to one factor gives the bound for that factor.  This is stronger than the condition
+   `|f(g)| ≤ c Ξ(g)(1 + σ(g))^r` in the definition of Waldspurger 2003, §III.2, p. 265, so each
+   factor is tempered in the sense of Waldspurger 2003.  On each `GL` factor, by Waldspurger 2003,
    Prop. III.4.1(i), p. 269, an irreducible admissible tempered representation is a subquotient of
    a representation parabolically induced from an irreducible square-integrable representation `ω`
    of a Levi subgroup.  By Zelevinsky Thm. 9.3, p. 198, `ω` is `⟨Δ_1⟩^t ⊗ ⋯ ⊗ ⟨Δ_r⟩^t`; since `ω`
@@ -107,7 +114,10 @@ Steps from the sources to this statement (identifications):
    `GL_n(F)`-orbit (and `0` is the sole nilpotent element of the centre `F × F`), so `𝔠` has a
    unique regular nilpotent orbit, there is a unique Whittaker datum, and "of type `O`" holds
    automatically.
-4. *Every expansion.*  For small `X ∈ 𝔠`, `expA F X ∈ C`
+4. *Every expansion.*  The function `θ` and the character function `θ_ρ` of the source represent
+   the same distribution, so they agree almost everywhere; both are continuous on the open set
+   `C_reg(F)`, so they agree at every point of it.  For `X` regular near `0`, `expA F X` lies in
+   `C_reg(F)`, so `hc` is a local expansion of `θ_ρ` at `1`.  For small `X ∈ 𝔠`, `expA F X ∈ C`
    (`FlagLeviDatum.eventually_expA_mem_glPart`, `TraceFormula/LeviProductGerm.lean`), so a local
    expansion `hc` constrains `θ` on a nonempty open neighbourhood of `0` in `𝔠`.  By linear
    independence of the `ĵ(O, ·)` on `V ∩ 𝔠_reg` for any open neighbourhood `V` of `0` in `𝔠` with

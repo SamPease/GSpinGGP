@@ -337,15 +337,15 @@ the axiom it tests.  `local_ggp` does not import this file.
   for `bp_eq_3_4_3_parInd`, V at `M = G` (empty flags) on both the function side
   (`check_indFun_empty`) and the representation side (`check_parInd_empty`, axiom-free unitary
   equivalence); junk-value checks (`check_characterOn_nonjunk_parInd`,
-  `check_weylDisc_and_regularSet`); C with `waldspurger2010_lemme_2_3` giving pointwise
-  `charG = indFun` on `G_reg` (`eqOn_charG_parInd_check`), van Dijk vanishing on `G_{ell,reg}`
-  (`check_vanDijk_ell`), and the explicit split-torus formula on `gl2Data` / `gl2Levi`
-  (`check_bp_gl2_torus`, with `D^G(t)` computed in `gl2_weylDisc_G_torus`).  For
-  `waldspurger2010_lemme_2_3`, V for `θM = 0` (`check_waldspurger_zero`), V at `M = G` for
-  arbitrary `(r, g)` (`check_waldspurger_empty_flags`), V at elliptic regular `x`
-  (`check_waldspurger_elliptic`), V at split regular `x` on `gl2Data` / `gl2Levi`
-  (`check_waldspurger_gl2_torus`); C for independence of `(r, g)` (`check_waldspurger_indep_rg`)
-  and compatibility with `germ_levi_prod` (`check_compat_germ_levi_prod`); live automation probes
+  `check_weylDisc_and_regularSet`); C from `bp_eq_3_4_3_parInd` alone giving van Dijk vanishing
+  on `G_{ell,reg}` (`check_vanDijk_ell`); C with `waldspurger2010_lemme_2_3` giving pointwise
+  `charG = indFun` on `G_reg` (`eqOn_charG_parInd_check`) and the explicit split-torus formula
+  on `gl2Data` / `gl2Levi` (`check_bp_gl2_torus`, with `D^G(t)` computed in
+  `gl2_weylDisc_G_torus`).  For `waldspurger2010_lemme_2_3`, V for `θM = 0`
+  (`check_waldspurger_zero`), V at `M = G` for arbitrary `(r, g)`
+  (`check_waldspurger_empty_flags`), V at elliptic regular `x` (`check_waldspurger_elliptic`),
+  V at split regular `x` on `gl2Data` / `gl2Levi` (`check_waldspurger_gl2_torus`); C for
+  independence of `(r, g)` (`check_waldspurger_indep_rg`); live automation probes
   (`automation_probe_bp`, `automation_probe_waldspurger`).  Not covered in Lean: the value test
   at `gl2Data` / `gl2Levi`, `x = 1`, `θM = 1` (checked by hand, see file header).
 * `rodier_germ_one_glPart` (`AxiomRedTeam/RodierGLPart.lean`): V for abelian `L.glPart` / `L.glLie`

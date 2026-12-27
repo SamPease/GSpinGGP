@@ -89,7 +89,8 @@ Steps from the sources to this statement (identifications):
    (`GGP/ParIndSmooth.lean`).  Beuzart-Plessis takes `K` special in the definition of `f^{(P)}`,
    and remarks (p. 70) that `T_P` does not depend on `P` or `K`; for any compact `D.K`
    satisfying `G = P K`, the `L²`-norm defined by integration over `D.K` is a positive multiple of
-   Beuzart-Plessis's invariant norm on `P\G` (`IwasawaDecomp.exists_integral_K_eq_mul`), so the
+   Beuzart-Plessis's invariant norm on `P\G` (`IwasawaDecomp.exists_integral_K_eq_mul`, applied
+   with Beuzart-Plessis's special maximal compact subgroup as the second compact subgroup), so the
    representation `d.parInd D` is unchanged up to unitary equivalence.
 4. *Characters and invariance of the representative.* `Representation.IsCharacterOf` asserts local
    integrability and `∫ θ f = tr π^∞(f)` for test functions `f` (`isCharacterOf_smoothRep` equates
@@ -184,12 +185,23 @@ Steps from the source to this statement (identifications and hypothesis checks):
    (2010), §1.2: a nondegenerate invariant symmetric bilinear form on `𝔤` (`d.bilin`), its
    restrictions to `𝔤_x` and `𝔪_{x'}`, and self-dual measures.  Nondegeneracy on `𝔤_x` and
    `𝔪_{x'}` holds unconditionally (`restrictForm_lieCentralizer_nondegenerate`,
-   `FlagLeviDatum.restrictForm_lieCentralizer_nondegenerate`).
+   `FlagLeviDatum.restrictForm_lieCentralizer_nondegenerate`).  The coefficients also depend on the
+   measure on each nilpotent orbit.  Compositio Math. 146 (2010), §1.2, p. 1186, gives an orbit
+   `O` the self-dual ("autoduale") measure of the symplectic form induced at `X ∈ O` by
+   `(Y, Z) ↦ ⟨X, [Y, Z]⟩` on `𝔤/𝔤_X`.  `LocalGroups.IsOrbitMeasure` uses `(Y, Z) ↦ ⟨Y, [X, Z]⟩`,
+   which by invariance is the same form up to sign, and the sign does not change the self-dual
+   measure.  This normalization is used on both `G_x` and `M_{x'}`, with the same `ψ`.
 6. *(i) and (ii) together.*  The coefficients `c_{θ^M,O'}(x')` at regular `O'` are uniquely
    determined (`germ_unique_levi`), so `germ L.Mamb L.lie d.bilin ψ θM (r c) O'` reads
    `c_{θ^M,O'}(x')`.
 7. *The function, and a.e. versus everywhere.*  `GGPData.indFun` equals Waldspurger's (1), p. 14,
    at every point of `G_reg(F)`, and `x e^X` is regular in `G` for `X ∈ 𝔤_x` regular and small.
+   Here `IsQuasiCharacter` gives the invariance of `θM` only on `M_reg(F)`.  Replace `θM` by its
+   product with the indicator function of `M_reg(F)`, which is stable under conjugation and has
+   null complement: the product is invariant on `M(F)` and has the same local expansions, hence
+   the same germs.  For `x ∈ G_reg(F)` every element of `M(F)` conjugate to `x` in `G(F)` lies in
+   `M_reg(F)` (`FlagLeviDatum.mem_regularSet_of_conj_mem_regularSet`), so `indFun` at `x` is the
+   same for both functions and does not depend on the representatives chosen in `X^M(x)`.
    His expansion (2) holds for almost all `X`; `HasGermExpansion` asks for all regular `X` near
    `0`.  Both sides are continuous there: `ĵ(O, ·)` is continuous on the regular set; `θM` is
    locally constant on `M_reg(F)` (at a regular point only `O = 0` occurs), and near a regular

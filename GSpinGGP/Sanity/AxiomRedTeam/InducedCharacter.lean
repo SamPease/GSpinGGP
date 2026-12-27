@@ -6,8 +6,11 @@ import GSpinGGP.Literature.InducedCharacter
 import GSpinGGP.TraceFormula.QCContinuous
 import GSpinGGP.TraceFormula.LeviProductGerm
 import GSpinGGP.TraceFormula.ThetaF
+import GSpinGGP.TraceFormula.CentralCharKer
+import GSpinGGP.TraceFormula.TorusConjugation
 import GSpinGGP.Foundations.GSpinNearSemisimple
 import GSpinGGP.Foundations.GermRegularCongr
+import GSpinGGP.Foundations.RepresentationTwist
 import GSpinGGP.Sanity.AxiomRedTeam.Common
 import GSpinGGP.Sanity.AxiomRedTeam.HarishChandraLevi
 import GSpinGGP.Sanity.AxiomRedTeam.InducedOrbit
@@ -15,6 +18,7 @@ import GSpinGGP.Sanity.AxiomRedTeam.SmoothRepresentationsLevi
 import GSpinGGP.Sanity.AxiomRedTeam.HarishChandraXi
 import GSpinGGP.Sanity.GL2GoodK
 import GSpinGGP.Sanity.GL2IsMx
+import GSpinGGP.Sanity.GL2TorusLevi
 
 /-!
 # Red-team checks: induced characters and their germs
@@ -22,7 +26,7 @@ import GSpinGGP.Sanity.GL2IsMx
 Checks of `bp_eq_3_4_3_parInd` and `waldspurger2010_lemme_2_3`
 (`Literature/InducedCharacter.lean`).
 
-## Axiom 1 (`bp_eq_3_4_3_parInd`)
+## `bp_eq_3_4_3_parInd`
 
 * **(V) `M = G` on the function side** (`check_indFun_empty`): for empty flags `L` and any
   quasi-character `θM`, `d.indFun L θM x = θM x` on `G_reg(F)` (`indFun_of_len_eq_zero`), without
@@ -36,18 +40,20 @@ Checks of `bp_eq_3_4_3_parInd` and `waldspurger2010_lemme_2_3`
   tempered `D.σ`, `hc_character_exists_admissible_levi` applies to `D.σ.comapCME …`, so
   `characterOn` is never the junk `0`; `weylDisc` is strictly positive on both `G` and `M`;
   `indFun` on `G_reg` sees only `θM` on `M_reg`.
-* **(C) Van Dijk vanishing on `G_{ell,reg}(F)`** (`eqOn_charG_parInd_check`, `check_vanDijk_ell`):
-  combining `bp_eq_3_4_3_parInd` and `waldspurger2010_lemme_2_3` with
+* **(C) Pointwise `charG = indFun` on `G_reg(F)`** (`eqOn_charG_parInd_check`): combining
+  `bp_eq_3_4_3_parInd` and `waldspurger2010_lemme_2_3` with
   `continuousOn_regularSet_of_isQuasiCharacter` and `eqOn_charG_of_isCharacterOf_continuousOn`
-  identifies `charG d (d.parInd D)` with `d.indFun L θ_σ` pointwise on `G_reg(F)`, hence shows
-  `charG d (d.parInd D) x = 0` for every `x ∈ d.ellRegSet` under `IsTempIndData`.
+  identifies `charG d (d.parInd D)` with `d.indFun L θ_σ` pointwise on `G_reg(F)`.
+* **(C) Van Dijk vanishing on `G_{ell,reg}(F)`** (`check_vanDijk_ell`): proved from
+  `bp_eq_3_4_3_parInd` alone (without `waldspurger2010_lemme_2_3`), using that `d.indFun L θM`
+  vanishes on an open regular neighbourhood of any `x ∈ d.ellRegSet` (`indFun_eventually_zero`).
 * **(C) Torus Levi on `gl2Data` / `gl2Levi`** (`check_bp_gl2_torus`): for any continuous unitary
   character `χ` of the abelian Levi quotient `P/U` (proved tempered via Følner sets and character
   twisting in `L²`), `charG gl2Data (parInd D) t = D^G(t)^{-1/2} (χ(t) + χ(w t w⁻¹))` at every
   split regular `t = inr (gl2Torus c)` (`c ≠ 1`), with `D^G(t) = |(1 - c⁻¹)(1 - c)|_F` computed
   explicitly (`gl2_weylDisc_G_torus`).
 
-## Axiom 2 (`waldspurger2010_lemme_2_3`)
+## `waldspurger2010_lemme_2_3`
 
 * **(V) Zero function** (`check_waldspurger_zero`): `d.indFun L 0 = 0` has the zero expansion,
   and every germ of `0` on `M` vanishes (`germ_levi_zero`).
@@ -67,9 +73,6 @@ Checks of `bp_eq_3_4_3_parInd` and `waldspurger2010_lemme_2_3`
   proved without `waldspurger2010_lemme_2_3`.
 * **(C) Independence of `(r, g)`** (`check_waldspurger_indep_rg`): two valid choices `(r₁, g₁)`
   and `(r₂, g₂)` produce the same right-hand side by `germ_unique`.
-* **(C) Compatibility with `germ_levi_prod`** (`check_compat_germ_levi_prod`): the summand germ
-  at `r c = hΦ.grpHom t` and `O' = hΦ.nilOrbitProd t (O₁, O₂)` factors as the product of the
-  `glPart` germ at `1` and the `G̃` germ at `t`.
 * **Live automation probes** (`automation_probe_bp`, `automation_probe_waldspurger`): both axioms
   instantiated on concrete data; `grind` and `simp_all` do not derive `False`.
 
@@ -95,7 +98,7 @@ namespace GSpinGGP.AxiomRedTeam.InducedCharacterCheck
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 
-/-! ## 1. Axiom 1: (V) `M = G` (empty flags) on function and representation sides -/
+/-! ## 1. `bp_eq_3_4_3_parInd`: (V) `M = G` (empty flags) on function and representation sides -/
 
 section EmptyFlags
 
@@ -169,7 +172,7 @@ theorem emptyFlagEquivOfLenZero_apply (d : GGPData F) (FW : IsotropicFlag d.QW)
     emptyFlagEquivOfLenZero d FW FV hW hV g =
       QuotientGroup.mk ⟨g, (whittB_of_len_eq_zero d FW FV hW hV).ge (Subgroup.mem_top g)⟩ := rfl
 
-/-- **(V) Axiom 1 at `M = G` (function side, axiom-free)**: for empty flags and any
+/-- **(V) `bp_eq_3_4_3_parInd` at `M = G` (function side, axiom-free)**: for empty flags and any
 quasi-character `θM`, `d.indFun L θM x = θM x` on `G_reg(F)` (`indFun_of_len_eq_zero`). -/
 theorem check_indFun_empty (d : GGPData F) (L : d.FlagLeviDatum)
     (hW : L.FW.len = 0) (hV : L.FV.len = 0) (ψ : NontrivialAddChar F)
@@ -186,10 +189,10 @@ theorem check_indFun_empty (d : GGPData F) (L : d.FlagLeviDatum)
     exact hx
   exact hθ.1 m ⟨(x : d.ambientˣ), hxM⟩ hxreg
 
-/-- **(V) Axiom 1 at `M = G` (representation side, axiom-free)**: for any `ParIndData` with empty
-flags (`P = G`, `U = 1`) and any unitary representation `D.σ`, `d.parInd D` is unitarily equivalent
-to `D.σ.comapCME E` (`E : G(F) ≃ₜ* P/U`).  Hence both sides of `bp_eq_3_4_3_parInd` compute the
-character of `D.σ.comapCME E`. -/
+/-- **(V) `bp_eq_3_4_3_parInd` at `M = G` (representation side, axiom-free)**: for any `ParIndData`
+with empty flags (`P = G`, `U = 1`) and any unitary representation `D.σ`, `d.parInd D` is unitarily
+equivalent to `D.σ.comapCME E` (`E : G(F) ≃ₜ* P/U`).  Hence both sides of `bp_eq_3_4_3_parInd`
+compute the character of `D.σ.comapCME E`. -/
 theorem check_parInd_empty (d : GGPData F) (D : d.ParIndData)
     (hW : D.FW.len = 0) (hV : D.FV.len = 0) :
     UnitaryRep.IsEquivalent (d.parInd D)
@@ -309,7 +312,7 @@ theorem check_parInd_empty (d : GGPData F) (D : d.ParIndData)
 
 end EmptyFlags
 
-/-! ## 2. Axiom 1: junk-value checks and (C) consequences (`charG`, van Dijk vanishing) -/
+/-! ## 2. `bp_eq_3_4_3_parInd`: junk-value checks and pointwise `charG = indFun` -/
 
 section Axiom1Consequences
 
@@ -376,27 +379,15 @@ theorem eqOn_charG_parInd_check (d : GGPData F) (ψ : NontrivialAddChar F)
   exact ⟨hind_qc, d.eqOn_charG_of_isCharacterOf_continuousOn (d.parInd D)
     (bp_eq_3_4_3_parInd d D L hLW hLV hσ) hcont⟩
 
-/-- **(C) Van Dijk vanishing on the elliptic regular set** (from `bp_eq_3_4_3_parInd` and
-`waldspurger2010_lemme_2_3`, matching the statement of `vanDijk_charG_parInd_ell`). -/
-theorem check_vanDijk_ell (d : GGPData F) (η : CentralCharOn d) (D : d.ParIndData)
-    (hD : d.IsTempIndData η D) :
-    ∀ x ∈ d.ellRegSet, charG d (d.parInd D) x = 0 := by
-  obtain ⟨L, hLW, hLV⟩ := d.exists_flagLeviDatum D.FW D.FV
-  obtain ⟨ψ⟩ := nonempty_nontrivialAddChar (F := F)
-  have heq := (eqOn_charG_parInd_check d ψ D L hLW hLV hD.tempered).2
-  have hprop : d.IsProperFlagPair L.FW L.FV := by rw [hLW, hLV]; exact hD.proper
-  intro x hx
-  rw [heq hx.1]
-  exact d.indFun_eq_zero_of_mem_ellRegSet L hprop _ hx
-
 end Axiom1Consequences
 
-/-! ## 3. Axiom 2: (V) zero function, `M = G` (empty flags), and elliptic vanishing -/
+/-! ## 3. `waldspurger2010_lemme_2_3`: (V) zero function, `M = G` (empty flags), elliptic vanishing,
+and van Dijk vanishing -/
 
 section Axiom2General
 
-/-- **(V) Axiom 2 for the zero function** (without `waldspurger2010_lemme_2_3`): `indFun L 0 = 0`
-has the zero expansion, and every germ of `0` on `M` vanishes (`germ_levi_zero`). -/
+/-- **(V) `waldspurger2010_lemme_2_3` for the zero function** (without `waldspurger2010_lemme_2_3`):
+`indFun L 0 = 0` has the zero expansion, and every germ of `0` on `M` vanishes (`germ_levi_zero`). -/
 theorem check_waldspurger_zero (d : GGPData F) (ψ : NontrivialAddChar F) (L : d.FlagLeviDatum)
     (x : ↥d.G) (hx : IsSS F ((x : d.ambientˣ) : d.ambient))
     (r : ConjClasses ↥L.Mamb → ↥L.Mamb) (g : ConjClasses ↥L.Mamb → d.ambientˣ)
@@ -416,73 +407,6 @@ theorem check_waldspurger_zero (d : GGPData F) (ψ : NontrivialAddChar F) (L : d
       rw [← hgx]
       exact (isSS_units_conj (g c) _).2 hx
     exact germ_levi_zero L ψ (r c) hss_rc (L.restrictForm_lieCentralizer_nondegenerate (r c) hss_rc) O'
-
-/-- Conjugation by `u ∈ d.G` is a `CentralizerIso` from `x` to `u * x * u⁻¹`. -/
-private def conjCentralizerIso (d : GGPData F) (u x : ↥d.G) :
-    CentralizerIso d.G d.lie d.bilin d.G d.lie d.bilin
-      (x : d.ambientˣ) ((u * x * u⁻¹ : ↥d.G) : d.ambientˣ) := by
-  let φ : d.ambient ≃ₐ[F] d.ambient := unitConj F (u : d.ambientˣ)
-  let φi : d.ambient ≃ₐ[F] d.ambient := unitConj F ((u⁻¹ : ↥d.G) : d.ambientˣ)
-  have hux : ((u * x * u⁻¹ : ↥d.G) : d.ambientˣ) =
-      (u : d.ambientˣ) * (x : d.ambientˣ) * (u : d.ambientˣ)⁻¹ := by simp
-  have huxA : (((u * x * u⁻¹ : ↥d.G) : d.ambientˣ) : d.ambient) =
-      φ ((x : d.ambientˣ) : d.ambient) := by rw [hux]; rfl
-  have hinv1 : ∀ a, φi (φ a) = a := fun a => by simp [φ, φi, unitConj]
-  have hinv2 : ∀ a, φ (φi a) = a := fun a => by simp [φ, φi, unitConj]
-  have hφ_val : ∀ a, φ a = ((u : d.ambientˣ) : d.ambient) * a * (((u : d.ambientˣ)⁻¹ : d.ambientˣ) :
-      d.ambient) := fun _ => rfl
-  have hφi_val : ∀ a, φi a = (((u : d.ambientˣ)⁻¹ : d.ambientˣ) : d.ambient) * a *
-      ((u : d.ambientˣ) : d.ambient) := fun _ => rfl
-  exact CentralizerIso.ofSubalgebra ⊤ ⊤ φ.toLinearMap φi.toLinearMap
-    (fun _ _ => trivial) (fun _ _ => trivial) (map_one φ)
-    (fun a _ b _ => map_mul φ a b) (fun a _ => hinv1 a) (fun a _ => hinv2 a)
-    (fun _ _ => trivial) (fun _ _ => trivial)
-    (fun Y hY => by
-      obtain ⟨hY𝔤, hXY⟩ := mem_lieCentralizer.mp hY
-      refine mem_lieCentralizer.mpr ⟨?_, ?_⟩
-      · change φ Y ∈ d.lie; rw [hφ_val]; exact d.conj_mem_lie_of_mem (u : d.ambientˣ) u.property Y hY𝔤
-      · rw [huxA]
-        change φ _ * φ Y = φ Y * φ _
-        rw [← map_mul, ← map_mul, hXY])
-    (fun Y hY => by
-      obtain ⟨hY𝔤, hXY⟩ := mem_lieCentralizer.mp hY
-      refine mem_lieCentralizer.mpr ⟨?_, ?_⟩
-      · change φi Y ∈ d.lie; rw [hφi_val]
-        simpa using d.conj_mem_lie_of_mem (u⁻¹ : d.ambientˣ) u⁻¹.property Y hY𝔤
-      · rw [huxA] at hXY
-        have h := congrArg φi hXY
-        simpa [map_mul, hinv1] using h)
-    (fun _ _ => trivial) (fun _ _ => trivial)
-    (fun v hv w hw => by
-      have hw' : w = (u : d.ambientˣ) * v * (u : d.ambientˣ)⁻¹ := Units.ext (by rw [hw]; rfl)
-      subst hw'
-      refine ⟨d.G.mul_mem (d.G.mul_mem u.property hv.1) (inv_mem u.property), ?_⟩
-      change _ ∈ Subgroup.centralizer {((u * x * u⁻¹ : ↥d.G) : d.ambientˣ)}
-      rw [Subgroup.mem_centralizer_singleton_iff, hux]
-      have hc := Subgroup.mem_centralizer_singleton_iff.mp hv.2
-      calc ((u : d.ambientˣ) * v * (u : d.ambientˣ)⁻¹) *
-            ((u : d.ambientˣ) * (x : d.ambientˣ) * (u : d.ambientˣ)⁻¹)
-          = (u : d.ambientˣ) * (v * (x : d.ambientˣ)) * (u : d.ambientˣ)⁻¹ := by group
-        _ = (u : d.ambientˣ) * ((x : d.ambientˣ) * v) * (u : d.ambientˣ)⁻¹ := by rw [hc]
-        _ = ((u : d.ambientˣ) * (x : d.ambientˣ) * (u : d.ambientˣ)⁻¹) *
-            ((u : d.ambientˣ) * v * (u : d.ambientˣ)⁻¹) := by group)
-    (fun v hv w hw => by
-      have hw' : w = (u : d.ambientˣ)⁻¹ * v * (u : d.ambientˣ) :=
-        Units.ext (by rw [hw]; exact hφi_val (v : d.ambient))
-      subst hw'
-      refine ⟨d.G.mul_mem (d.G.mul_mem (inv_mem u.property) hv.1) u.property, ?_⟩
-      change _ ∈ Subgroup.centralizer {(x : d.ambientˣ)}
-      rw [Subgroup.mem_centralizer_singleton_iff]
-      have hc := Subgroup.mem_centralizer_singleton_iff.mp hv.2
-      rw [hux] at hc
-      have hc' := congrArg (fun z : d.ambientˣ => (u : d.ambientˣ)⁻¹ * z * (u : d.ambientˣ)) hc
-      change Commute _ _
-      rw [Commute, SemiconjBy]
-      simpa [mul_assoc] using hc')
-    (fun Y _ Z _ => by
-      change d.bilin (φ Y) (φ Z) = d.bilin Y Z
-      rw [hφ_val, hφ_val]
-      exact d.bilin_conj u Y Z)
 
 /-- Transport of `IsQuasiCharacter` along equal subgroups and Lie subalgebras. -/
 private theorem isQuasiCharacter_congr_eq {A : Type*} [Ring A] [Algebra F A] [TopologicalSpace A]
@@ -507,11 +431,18 @@ private theorem nilOrbit_germ_congr_eq {A : Type*} [Ring A] [Algebra F A] [Topol
   obtain rfl : x₁ = x₂ := Subtype.ext hx
   exact ⟨O₂, Iff.rfl, rfl, rfl⟩
 
+/-- `relConjClasses` along equal subgroups `H = G` is the singleton `{[x]}`. -/
+private theorem relConjClasses_of_eq {A : Type*} [Ring A] {H G : Subgroup Aˣ} (hHG : H = G)
+    (x : ↥G) :
+    relConjClasses H G (x : Aˣ) = {ConjClasses.mk (⟨x.1, hHG.symm ▸ x.2⟩ : ↥H)} := by
+  subst hHG
+  exact relConjClasses_self x.2
+
 open Classical in
-/-- **(V) Axiom 2 at `M = G` (empty flags), without `waldspurger2010_lemme_2_3`**: for any
-quasi-character `θM`, semisimple `x`, and arbitrary representatives `(r, g)`, `d.indFun L θM` has
-a local expansion at `x`, and the right-hand side of `waldspurger2010_lemme_2_3` at every regular
-`O` equals `germ d.G d.lie d.bilin ψ (d.indFun L θM) x O`. -/
+/-- **(V) `waldspurger2010_lemme_2_3` at `M = G` (empty flags), without
+`waldspurger2010_lemme_2_3`**: for any quasi-character `θM`, semisimple `x`, and arbitrary
+representatives `(r, g)`, `d.indFun L θM` has a local expansion at `x`, and the right-hand side of
+`waldspurger2010_lemme_2_3` at every regular `O` equals `germ d.G d.lie d.bilin ψ (d.indFun L θM) x O`. -/
 theorem check_waldspurger_empty_flags (d : GGPData F) (ψ : NontrivialAddChar F)
     (L : d.FlagLeviDatum) (hW : L.FW.len = 0) (hV : L.FV.len = 0)
     (θM : ↥L.Mamb → ℂ) (hθ : IsQuasiCharacter L.Mamb L.lie d.bilin ψ θM)
@@ -549,16 +480,8 @@ theorem check_waldspurger_empty_flags (d : GGPData F) (ψ : NontrivialAddChar F)
       (Filter.Eventually.of_forall fun y hy => (hind_eq hy).symm)).1 hcx⟩
   refine ⟨hexp, fun O hO => ?_⟩
   -- Step 2: `relConjClasses` is the singleton `{c₀}`.
-  let xM : ↥L.Mamb := ⟨x.1, hM.symm ▸ x.2⟩
-  let c₀ : ConjClasses ↥L.Mamb := ConjClasses.mk xM
-  have hrel : relConjClasses L.Mamb d.G (x : d.ambientˣ) = {c₀} := by
-    ext c
-    refine ⟨fun ⟨h, hh, k, hk, hkm⟩ => ?_,
-      fun hc => ⟨xM, hc.symm, 1, d.G.one_mem, by simp [xM]⟩⟩
-    rw [Set.mem_singleton_iff, ← hh, ConjClasses.mk_eq_mk_iff_isConj, isConj_iff]
-    refine ⟨⟨k, hM.symm ▸ hk⟩⁻¹, Subtype.ext ?_⟩
-    simp only [Subgroup.coe_mul, Subgroup.coe_inv, inv_inv]
-    rw [← hkm]; change k⁻¹ * (k * (x : d.ambientˣ) * k⁻¹) * k = (x : d.ambientˣ); group
+  let c₀ : ConjClasses ↥L.Mamb := ConjClasses.mk ⟨x.1, hM.symm ▸ x.2⟩
+  have hrel : relConjClasses L.Mamb d.G (x : d.ambientˣ) = {c₀} := relConjClasses_of_eq hM x
   have hc₀ : c₀ ∈ relConjClasses L.Mamb d.G (x : d.ambientˣ) := by rw [hrel]; exact Set.mem_singleton _
   obtain ⟨hgG, hgx⟩ := hg c₀ hc₀
   let u : ↥d.G := ⟨g c₀, hgG⟩
@@ -566,13 +489,7 @@ theorem check_waldspurger_empty_flags (d : GGPData F) (ψ : NontrivialAddChar F)
   rw [hrel, finsum_mem_singleton]
   have hD : weylDisc L.lie (r c₀ : d.ambientˣ) = weylDisc d.lie (x : d.ambientˣ) := by
     rw [hL, ← hgx]
-    refine weylDisc_units_conj d.lie _ (le_antisymm ?_ fun X hX => ?_) _
-    · rintro _ ⟨X, hX, rfl⟩; exact lie_conj_stable d u X hX
-    · refine ⟨_, lie_conj_stable d u⁻¹ X hX, ?_⟩
-      change ((u : d.ambientˣ) : d.ambient) *
-          ((((u : d.ambientˣ)⁻¹ : d.ambientˣ) : d.ambient) * X * ((u : d.ambientˣ) : d.ambient)) *
-          (((u : d.ambientˣ)⁻¹ : d.ambientˣ) : d.ambient) = X
-      simp [mul_assoc]
+    simpa [u] using GGPData.weylDisc_conj (d := d) (x := x) u
   rw [hD, ← mul_assoc, inv_mul_cancel₀
     (Complex.ofReal_ne_zero.2 (Real.sqrt_pos.2 (weylDisc_pos d x)).ne'), one_mul]
   -- Step 4: `𝔲_{r c₀} = {0}` and `IsInducedFrom {0} (conjAd u '' O) O' ↔ O' = u·O`.
@@ -586,7 +503,7 @@ theorem check_waldspurger_empty_flags (d : GGPData F) (ψ : NontrivialAddChar F)
   let yG : ↥d.G := u * x * u⁻¹
   have hyG_eq : (yG : d.ambientˣ) = (r c₀ : d.ambientˣ) := by
     simp [yG, u, hgx]
-  let ι := conjCentralizerIso d u x
+  let ι := d.unitConjCentralizerIso u x
   let O_y : NilOrbit (grpCentralizer d.G (yG : d.ambientˣ))
       (lieCentralizer d.lie ((yG : d.ambientˣ) : d.ambient)) :=
     ι.nilOrbitEquiv d.conj_mem_lie_of_mem O
@@ -638,9 +555,9 @@ theorem check_waldspurger_empty_flags (d : GGPData F) (ψ : NontrivialAddChar F)
     have hexp_conj : expA F (ι.lin X) =
         ((u : d.ambientˣ) : d.ambient) * expA F X *
           (((u : d.ambientˣ)⁻¹ : d.ambientˣ) : d.ambient) := by
-      change expA F (unitConj F (u : d.ambientˣ) X) = unitConj F (u : d.ambientˣ) (expA F X)
-      exact (map_expA_of_algHom_injective (unitConj F (u : d.ambientˣ)).toAlgHom
-        (unitConj F (u : d.ambientˣ)).injective X).symm
+      change expA F (conjAd F (u : d.ambientˣ) X) = conjAd F (u : d.ambientˣ) (expA F X)
+      exact (map_expA_of_algHom_injective (conjAd F (u : d.ambientˣ)).toAlgHom
+        (conjAd F (u : d.ambientˣ)).injective X).symm
     have hconj_y' : (((u⁻¹ * y' * u : ↥d.G) : d.ambientˣ) : d.ambient) =
         ((x : d.ambientˣ) : d.ambient) * expA F X := by
       have h1 : (((u⁻¹ * y' * u : ↥d.G) : d.ambientˣ) : d.ambient) =
@@ -664,10 +581,10 @@ theorem check_waldspurger_empty_flags (d : GGPData F) (ψ : NontrivialAddChar F)
     (Filter.Eventually.of_forall fun y hy => (hind_eq hy).symm) O
 
 open Classical in
-/-- **(V) Axiom 2 for an empty class set at elliptic regular `x`** (without
-`waldspurger2010_lemme_2_3`): for any proper Levi `L`, any `θM`, and `x ∈ d.ellRegSet`, `X^M(x) = ∅`
-so the right-hand side is `0`, and `d.indFun L θM` vanishes on a regular neighbourhood of `x` (so
-`HasGermExpansion … (d.indFun L θM) x 0`). -/
+/-- **(V) `waldspurger2010_lemme_2_3` for an empty class set at elliptic regular `x`** (without
+`waldspurger2010_lemme_2_3`): for any proper Levi `L`, any `θM`, and `x ∈ d.ellRegSet`,
+`X^M(x) = ∅` so the right-hand side is `0`, and `d.indFun L θM` vanishes on a regular
+neighbourhood of `x` (so `HasGermExpansion … (d.indFun L θM) x 0`). -/
 theorem check_waldspurger_elliptic (d : GGPData F) (ψ : NontrivialAddChar F)
     (L : d.FlagLeviDatum) (hprop : d.IsProperFlagPair L.FW L.FV)
     (θM : ↥L.Mamb → ℂ) {x : ↥d.G} (hx : x ∈ d.ellRegSet)
@@ -685,10 +602,11 @@ theorem check_waldspurger_elliptic (d : GGPData F) (ψ : NontrivialAddChar F)
                     Set d.ambient)
                   (conjAd F (g c) '' (Subtype.val '' nilOrbitSet O)) (Subtype.val '' nilOrbitSet O')
               then germ L.Mamb L.lie d.bilin ψ θM (r c) O' else 0) = 0 := by
+  -- Step 1: The class set `X^M(x)` is empty, giving `RHS = 0` immediately.
   have hempty := L.relConjClasses_eq_empty_of_mem_ellRegSet hprop hx
   refine ⟨?_, fun O => by rw [hempty, finsum_mem_empty, mul_zero]⟩
-  -- For `X ∈ 𝔤_x` small and regular, `y = x e^X` is regular and has `Z_G(y) ≤ Z_G(x)`, hence
-  -- `y ∈ d.ellRegSet` and `d.indFun L θM y = 0`.
+  -- Step 2: Build a neighbourhood of `0 ∈ 𝔤_x` where `y = x e^X` is regular and lies in the
+  -- centralizer-shrinking neighbourhoods `UW`, `UV` on both `W` and `V`.
   have hxss : IsSS F ((x : d.ambientˣ) : d.ambient) := hx.1.1
   have hxW_ss : IsSS F (((d.fst x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) :=
     isSS_algHom (AlgHom.fst F (CliffordAlgebra d.QW) (CliffordAlgebra d.QV)) hxss
@@ -704,7 +622,7 @@ theorem check_waldspurger_elliptic (d : GGPData F) (ψ : NontrivialAddChar F)
   refine ⟨by simp, ω₁ ∩ _, Filter.inter_mem hω₁ hω₂, fun X hX hXc hXr y hy => ?_⟩
   have hy_reg : y ∈ regularSet d.G d.lie := hreg X hX.1 hXc hXr y hy
   have ⟨hyW, hyV⟩ : d.fst y ∈ UW ∧ d.snd y ∈ UV := hX.2 y hy
-  -- `X ∈ 𝔤_x` commutes with `x`, so `y = x e^X` commutes with `x`.
+  -- Step 3: `y = x e^X` commutes with `x`, so `Z_G(y) ≤ Z_G(x)` on both factors.
   have hcomm_yx : y * x = x * y := by
     have hXcomm : Commute ((x : d.ambientˣ) : d.ambient) X := (mem_lieCentralizer.1 hXc).2
     have hecomm : Commute ((x : d.ambientˣ) : d.ambient) (expA F X) :=
@@ -712,7 +630,6 @@ theorem check_waldspurger_elliptic (d : GGPData F) (ψ : NontrivialAddChar F)
     refine Subtype.ext (Units.ext ?_)
     simp only [Subgroup.coe_mul, Units.val_mul, hy]
     rw [mul_assoc, ← hecomm.eq, ← mul_assoc]
-  -- Hence `Z_G(y) ≤ Z_G(x)` on both factors.
   have hle : (Subgroup.centralizer ({y} : Set ↥d.G) : Set ↥d.G) ⊆
       (Subgroup.centralizer ({x} : Set ↥d.G) : Set ↥d.G) := by
     intro k hk
@@ -730,7 +647,8 @@ theorem check_waldspurger_elliptic (d : GGPData F) (ψ : NontrivialAddChar F)
       rw [← d.pair_fst_snd k, ← d.pair_fst_snd x, ← map_mul, ← map_mul,
         Prod.mk_mul_mk, Prod.mk_mul_mk, hkW, hkV]
     exact hkx.symm
-  -- `mk '' Z_G(y)` is closed in `G/A_G` (since `A_G ≤ Z_G(y)` is central and `Z_G(y)` is closed).
+  -- Step 4: `mk '' Z_G(y)` is closed in `G/A_G`, hence compact as a closed subset of `mk '' Z_G(x)`,
+  -- so `y ∈ d.ellRegSet` and `indFun L θM y = 0`.
   have hclosed_img : IsClosed ((QuotientGroup.mk ''
       (Subgroup.centralizer ({y} : Set ↥d.G) : Set ↥d.G)) : Set (↥d.G ⧸ d.AG)) := by
     rw [← (QuotientGroup.isQuotientMap_mk (N := d.AG)).isClosed_preimage]
@@ -758,213 +676,66 @@ theorem check_waldspurger_elliptic (d : GGPData F) (ψ : NontrivialAddChar F)
   rw [d.indFun_eq_zero_of_mem_ellRegSet L hprop θM hy_ell]
   simp
 
+/-- `indFun` vanishes near an elliptic regular point (from the axiom-free expansion `0`). -/
+theorem indFun_eventually_zero (d : GGPData F) (L : d.FlagLeviDatum)
+    (hprop : d.IsProperFlagPair L.FW L.FV) (θM : ↥L.Mamb → ℂ) {x : ↥d.G} (hx : x ∈ d.ellRegSet) :
+    ∀ᶠ y in 𝓝[regularSet d.G d.lie] x, d.indFun L θM y = 0 := by
+  obtain ⟨ψ⟩ := nonempty_nontrivialAddChar (F := F)
+  have hxr : x ∈ regularSet d.G d.lie := d.ellRegSet_subset_regularSet hx
+  obtain ⟨-, ω, hω, hexp⟩ := (check_waldspurger_elliptic d ψ L
+    hprop θM hx (fun _ => 1) (fun _ => 1)).1
+  obtain ⟨Ω, hΩo, hgΩ, hΩ⟩ := d.exists_isOpen_forall_eq_conj_mul_expA x hxr.1 hω
+  filter_upwards [inter_mem_nhdsWithin _ (hΩo.mem_nhds hgΩ)] with r ⟨hrreg, hrΩ⟩
+  obtain ⟨k, z, -, rfl, Y, hYω, hYl, hzY⟩ := hΩ r hrΩ
+  have hv : (((x * z : ↥d.G) : d.ambientˣ) : d.ambient) =
+      ((x : d.ambientˣ) : d.ambient) * expA F Y := by rw [← hzY]; rfl
+  rw [d.indFun_conj, hexp Y hYω hYl (GGPData.isRegularSS_lieCentralizer_of_mem_regularSet d hxr hYl) _ hv]
+  simp
+
+/-- **(C) Van Dijk vanishing on the elliptic regular set** (from `bp_eq_3_4_3_parInd` alone,
+without `waldspurger2010_lemme_2_3`, matching the statement of `vanDijk_charG_parInd_ell`). -/
+theorem check_vanDijk_ell (d : GGPData F) (η : CentralCharOn d) (D : d.ParIndData)
+    (hD : d.IsTempIndData η D) :
+    ∀ x ∈ d.ellRegSet, charG d (d.parInd D) x = 0 := by
+  obtain ⟨L, hLW, hLV⟩ := d.exists_flagLeviDatum D.FW D.FV
+  have hprop : d.IsProperFlagPair L.FW L.FV := by rw [hLW, hLV]; exact hD.proper
+  intro x hx
+  have hxr : x ∈ regularSet d.G d.lie := d.ellRegSet_subset_regularSet hx
+  set θ := d.indFun L (characterOn (D.σ.comapCME (hLW ▸ hLV ▸ L.equivLeviQuot))
+    (regularSet L.Mamb L.lie)) with hθdef
+  have hbp : IsCharacterOf (d.parInd D) θ :=
+    (congrFun (isCharacterOf_smoothRep (d.parInd D)) θ).mp
+      (bp_eq_3_4_3_parInd d D L hLW hLV hD.tempered)
+  rw [charG_eq_characterOn]
+  by_cases h : ∃ θ', IsCharacterOf (d.parInd D) θ' ∧ ContinuousOn θ' (regularSet d.G d.lie)
+  · obtain ⟨hch, hcont⟩ := characterOn_spec (d.parInd D) (regularSet d.G d.lie) h
+    have hro : IsOpen (regularSet d.G d.lie) := (hc_regularSet_open_conull d).1
+    have hev : ∀ᶠ y in 𝓝 x, y ∈ regularSet d.G d.lie ∧ θ y = 0 := by
+      have h0 := indFun_eventually_zero d L hprop (characterOn
+        (D.σ.comapCME (hLW ▸ hLV ▸ L.equivLeviQuot)) (regularSet L.Mamb L.lie)) hx
+      rw [hro.nhdsWithin_eq hxr] at h0
+      filter_upwards [hro.mem_nhds hxr, h0] with y h1 h2 using ⟨h1, h2⟩
+    obtain ⟨V, hV, hVo, hxV⟩ := eventually_nhds_iff.1 hev
+    have hae : ∀ᵐ y ∂(Measure.haar : Measure ↥d.G).restrict V,
+        characterOn (d.parInd D) (regularSet d.G d.lie) y = (fun _ => (0 : ℂ)) y := by
+      filter_upwards [ae_restrict_of_ae (hch.ae_eq hbp), ae_restrict_mem hVo.measurableSet]
+        with y hy hyV
+      rw [hy, (hV y hyV).2]
+    exact MeasureTheory.Measure.eqOn_open_of_ae_eq hae hVo
+      (hcont.mono fun y hy => (hV y hy).1) continuousOn_const hxV
+  · unfold characterOn
+    rw [dite_eq_right h]; rfl
+
 end Axiom2General
 
-/-! ## 4. Torus Levi on `gl2Data` / `gl2Levi`: (V) Axiom 2 and (C) Axiom 1 -/
+/-! ## 4. Torus Levi on `gl2Data` / `gl2Levi`: (V) `waldspurger2010_lemme_2_3` and (C) `bp_eq_3_4_3_parInd` -/
 
 section GL2TorusLevi
-
-/-- Flag Levi datum of the torus Levi on `gl2Data`. -/
-abbrev gl2Flag : (GGPData.gl2Data (F := F)).FlagLeviDatum :=
-  (GGPData.gl2Levi (F := F)).toFlagLeviDatum
 
 local notation "𝔾" => (GGPData.gl2Data (F := F))
 local notation "𝐟" => (GGPData.gl2Basis (F := F))
 local notation "𝕃" => (GGPData.gl2Levi (F := F))
 local notation "𝕄" => (gl2Flag (F := F))
-
-/-- `gl2E ≠ 0` and `gl2E ≠ 1`, since `gl2E` acts as `1` on `𝐟 0` and `0` on `𝐟 2` via `adV`. -/
-private theorem gl2E_adV_f0 : adV (𝔾).QV (GGPData.gl2E (F := F)) (𝐟 0) = 𝐟 0 := by
-  rw [GGPData.gl2E, adV_ι_mul_ι, GGPData.gl2_polar, GGPData.gl2_polar]
-  simp
-
-private theorem gl2E_adV_f1 : adV (𝔾).QV (GGPData.gl2E (F := F)) (𝐟 1) = 0 := by
-  rw [GGPData.gl2E, adV_ι_mul_ι, GGPData.gl2_polar, GGPData.gl2_polar]
-  simp
-
-private theorem gl2E_adV_f2 : adV (𝔾).QV (GGPData.gl2E (F := F)) (𝐟 2) = -(𝐟 2) := by
-  rw [GGPData.gl2E, adV_ι_mul_ι, GGPData.gl2_polar, GGPData.gl2_polar]
-  simp
-
-private theorem gl2E_ne_zero : (GGPData.gl2E (F := F)) ≠ 0 := fun h => by
-  have := gl2E_adV_f0 (F := F)
-  rw [h, map_zero, LinearMap.zero_apply] at this
-  exact 𝐟.ne_zero 0 this.symm
-
-private theorem gl2E_ne_one : (GGPData.gl2E (F := F)) ≠ 1 := fun h => by
-  have := gl2E_adV_f0 (F := F)
-  rw [h, show (1 : CliffordAlgebra (𝔾).QV) = algebraMap F _ 1 from rfl,
-    adV_algebraMap, LinearMap.zero_apply] at this
-  exact 𝐟.ne_zero 0 this.symm
-
-/-- Linear independence of `1 - gl2E` and `gl2E` in `C(V)`. -/
-private theorem gl2_idempotent_eq_zero {a b : F}
-    (h : a • (1 - GGPData.gl2E (F := F)) + b • GGPData.gl2E = 0) : a = 0 ∧ b = 0 := by
-  have he := GGPData.gl2E_mul_self (F := F)
-  have h1 := congrArg (· * GGPData.gl2E (F := F)) h
-  simp only [add_mul, smul_mul_assoc, sub_mul, one_mul, he, sub_self, smul_zero, zero_add,
-    zero_mul] at h1
-  have hb : b = 0 := (smul_eq_zero.1 h1).resolve_right gl2E_ne_zero
-  rw [hb, zero_smul, add_zero] at h
-  have ha : a = 0 := (smul_eq_zero.1 h).resolve_right (sub_ne_zero.2 gl2E_ne_one.symm)
-  exact ⟨ha, hb⟩
-
-/-- Every element of `flagLevi (𝔾).stdBasis (𝔾).stdWt` has the form `scalarGSpin s * gl2Torus e`. -/
-theorem gl2_flagLevi_eq_scalar_mul_torus {m : GSpin (𝔾).QV}
-    (hm : m ∈ flagLevi (Q := (𝔾).QV) (𝔾).stdBasis (𝔾).stdWt) :
-    ∃ s e : Fˣ, m = scalarGSpin (𝔾).QV s * GGPData.gl2Torus e := by
-  have h02 := GGPData.gl2Eig_zero_mul_two hm
-  have he0 : GGPData.gl2Eig m 0 ≠ 0 := left_ne_zero_of_mul_eq_one h02
-  let e : Fˣ := Units.mk0 (GGPData.gl2Eig m 0) he0
-  have he2 : GGPData.gl2Eig m 2 = (e : F)⁻¹ :=
-    eq_inv_of_mul_eq_one_right (by simpa [e] using h02)
-  have hspec : specP (𝔾).QV m = specP (𝔾).QV (GGPData.gl2Torus e) := by
-    refine LinearEquiv.ext fun v => ?_
-    refine LinearMap.congr_fun (𝐟.ext fun i => ?_) v
-    change specP (𝔾).QV m (𝐟 i) = specP (𝔾).QV (GGPData.gl2Torus e) (𝐟 i)
-    rw [GGPData.gl2_levi_apply hm i, GGPData.gl2_torus_apply e i]
-    fin_cases i
-    · rfl
-    · simp [GGPData.gl2Eig_one hm]
-    · simp [he2]
-  have hker : m * (GGPData.gl2Torus e)⁻¹ ∈ (specP (𝔾).QV).ker := by
-    rw [MonoidHom.mem_ker, map_mul, map_inv, hspec, mul_inv_cancel]
-  rw [ker_specP (𝔾).nondeg_QV] at hker
-  obtain ⟨s, hs⟩ := hker
-  exact ⟨s, e, by rw [hs, inv_mul_cancel_right]⟩
-
-/-- `gl2Levi.Mamb` is abelian. -/
-theorem gl2_Mamb_comm (m₁ m₂ : ↥(𝕄).Mamb) : m₁ * m₂ = m₂ * m₁ := by
-  obtain ⟨g₁, hg₁, hm₁⟩ := m₁.2
-  obtain ⟨g₂, hg₂, hm₂⟩ := m₂.2
-  obtain ⟨s₁, e₁, hV₁⟩ := gl2_flagLevi_eq_scalar_mul_torus hg₁.2
-  obtain ⟨s₂, e₂, hV₂⟩ := gl2_flagLevi_eq_scalar_mul_torus hg₂.2
-  have hWcomm : (𝔾).fst g₁ * (𝔾).fst g₂ = (𝔾).fst g₂ * (𝔾).fst g₁ :=
-    Subtype.ext (Units.ext (toyData_cliffW_comm (K := F) _ _).eq)
-  have hVcomm : (𝔾).snd g₁ * (𝔾).snd g₂ = (𝔾).snd g₂ * (𝔾).snd g₁ := by
-    rw [hV₁, hV₂]
-    have hs₁ : ∀ y, scalarGSpin (𝔾).QV s₁ * y = y * scalarGSpin (𝔾).QV s₁ := fun y =>
-      (Subgroup.mem_center_iff.mp (scalarGSpin_mem_center (𝔾).QV s₁) y).symm
-    have hs₂ : ∀ y, scalarGSpin (𝔾).QV s₂ * y = y * scalarGSpin (𝔾).QV s₂ := fun y =>
-      (Subgroup.mem_center_iff.mp (scalarGSpin_mem_center (𝔾).QV s₂) y).symm
-    calc scalarGSpin (𝔾).QV s₁ * GGPData.gl2Torus e₁ * (scalarGSpin (𝔾).QV s₂ * GGPData.gl2Torus e₂)
-        = scalarGSpin (𝔾).QV s₁ * scalarGSpin (𝔾).QV s₂ *
-            (GGPData.gl2Torus e₁ * GGPData.gl2Torus e₂) := by
-          rw [mul_assoc, ← mul_assoc (GGPData.gl2Torus e₁), ← hs₂, mul_assoc, mul_assoc]
-      _ = scalarGSpin (𝔾).QV s₂ * scalarGSpin (𝔾).QV s₁ *
-            (GGPData.gl2Torus e₂ * GGPData.gl2Torus e₁) := by
-          rw [hs₁, (GGPData.gl2Torus_commute e₁ e₂).eq]
-      _ = scalarGSpin (𝔾).QV s₂ * GGPData.gl2Torus e₂ *
-            (scalarGSpin (𝔾).QV s₁ * GGPData.gl2Torus e₁) := by
-          rw [mul_assoc, ← mul_assoc (scalarGSpin (𝔾).QV s₁), hs₁, mul_assoc, mul_assoc]
-  have hgcomm : g₁ * g₂ = g₂ * g₁ := by
-    rw [← (𝔾).pair_fst_snd g₁, ← (𝔾).pair_fst_snd g₂, ← map_mul, ← map_mul,
-      Prod.mk_mul_mk, Prod.mk_mul_mk, hWcomm, hVcomm]
-  refine Subtype.ext ?_
-  change m₁.1 * m₂.1 = m₂.1 * m₁.1
-  rw [← hm₁, ← hm₂]
-  exact congrArg Subtype.val hgcomm
-
-/-- The Weyl element `w = ι(𝐟 0 + 𝐟 2) ι(𝐟 1) ∈ GSpin(V)` swapping `𝐟 0 ↔ -𝐟 2`. -/
-def gl2WeylV : GSpin (𝔾).QV :=
-  gspinPair (𝔾).QV (u := 𝐟 0 + 𝐟 2) (w := 𝐟 1)
-    (by rw [GGPData.gl2_QV_eq]; simp) (by rw [GGPData.gl2_QV_eq]; simp)
-
-/-- The Weyl element `inr gl2WeylV ∈ G(F)`. -/
-def gl2Weyl : ↥(𝔾).G := (𝔾).inr gl2WeylV
-
-private theorem gl2WeylV_specP_f0 : specP (𝔾).QV (gl2WeylV (F := F)) (𝐟 0) = -(𝐟 2) := by
-  change (specP (𝔾).QV (gl2WeylV (F := F)) : (𝔾).V →ₗ[F] (𝔾).V) (𝐟 0) = _
-  rw [gl2WeylV, specP_gspinPair, mul_apply_eq_comp, quadReflection_apply, quadReflection_apply,
-    GGPData.gl2_QV_eq, GGPData.gl2_QV_eq, GGPData.gl2_polar, GGPData.gl2_polar]
-  simp
-
-private theorem gl2WeylV_specP_f2 : specP (𝔾).QV (gl2WeylV (F := F)) (𝐟 2) = -(𝐟 0) := by
-  change (specP (𝔾).QV (gl2WeylV (F := F)) : (𝔾).V →ₗ[F] (𝔾).V) (𝐟 2) = _
-  rw [gl2WeylV, specP_gspinPair, mul_apply_eq_comp, quadReflection_apply, quadReflection_apply,
-    GGPData.gl2_QV_eq, GGPData.gl2_QV_eq, GGPData.gl2_polar, GGPData.gl2_polar]
-  simp
-
-/-- Conjugation by `gl2WeylV` sends `gl2Torus c` to `scalarGSpin c * gl2Torus c⁻¹`. -/
-theorem gl2WeylV_conj_torus (c : Fˣ) :
-    gl2WeylV * GGPData.gl2Torus c * gl2WeylV⁻¹ =
-      scalarGSpin (𝔾).QV c * GGPData.gl2Torus c⁻¹ := by
-  let wv : (CliffordAlgebra (𝔾).QV)ˣ := (gl2WeylV (F := F) : (CliffordAlgebra (𝔾).QV)ˣ)
-  have hE : (wv : CliffordAlgebra (𝔾).QV) * GGPData.gl2E * ((wv⁻¹ : (CliffordAlgebra (𝔾).QV)ˣ) :
-      CliffordAlgebra (𝔾).QV) = 1 - GGPData.gl2E := by
-    have h0 : -(ι (𝔾).QV (𝐟 2)) = (wv : CliffordAlgebra (𝔾).QV) * ι (𝔾).QV (𝐟 0) *
-        ((wv⁻¹ : (CliffordAlgebra (𝔾).QV)ˣ) : CliffordAlgebra (𝔾).QV) := by
-      have h := ι_specP (Q := (𝔾).QV) (gl2WeylV (F := F)) (𝐟 0)
-      rwa [gl2WeylV_specP_f0, map_neg] at h
-    have h2 : -(ι (𝔾).QV (𝐟 0)) = (wv : CliffordAlgebra (𝔾).QV) * ι (𝔾).QV (𝐟 2) *
-        ((wv⁻¹ : (CliffordAlgebra (𝔾).QV)ˣ) : CliffordAlgebra (𝔾).QV) := by
-      have h := ι_specP (Q := (𝔾).QV) (gl2WeylV (F := F)) (𝐟 2)
-      rwa [gl2WeylV_specP_f2, map_neg] at h
-    calc (wv : CliffordAlgebra (𝔾).QV) * GGPData.gl2E * ((wv⁻¹ : (CliffordAlgebra (𝔾).QV)ˣ) :
-          CliffordAlgebra (𝔾).QV)
-        = ((wv : CliffordAlgebra (𝔾).QV) * ι (𝔾).QV (𝐟 0) *
-            ((wv⁻¹ : (CliffordAlgebra (𝔾).QV)ˣ) : CliffordAlgebra (𝔾).QV)) *
-          ((wv : CliffordAlgebra (𝔾).QV) * ι (𝔾).QV (𝐟 2) *
-            ((wv⁻¹ : (CliffordAlgebra (𝔾).QV)ˣ) : CliffordAlgebra (𝔾).QV)) := by
-          simp only [GGPData.gl2E, mul_assoc, Units.inv_mul_cancel_left]
-      _ = (-ι (𝔾).QV (𝐟 2)) * (-ι (𝔾).QV (𝐟 0)) := by rw [← h0, ← h2]
-      _ = 1 - GGPData.gl2E := by rw [neg_mul_neg, GGPData.gl2_swap]
-  refine Subtype.ext (Units.ext ?_)
-  change (wv : CliffordAlgebra (𝔾).QV) *
-      ((GGPData.gl2Torus c : (CliffordAlgebra (𝔾).QV)ˣ) : CliffordAlgebra (𝔾).QV) *
-      ((wv⁻¹ : (CliffordAlgebra (𝔾).QV)ˣ) : CliffordAlgebra (𝔾).QV) =
-    algebraMap F _ (c : F) *
-      ((GGPData.gl2Torus c⁻¹ : (CliffordAlgebra (𝔾).QV)ˣ) : CliffordAlgebra (𝔾).QV)
-  rw [GGPData.gl2Torus_val, GGPData.gl2Torus_val]
-  simp only [mul_add, add_mul, mul_one, Units.mul_inv, mul_smul_comm, smul_mul_assoc, hE,
-    Algebra.algebraMap_eq_smul_one, one_mul, Units.val_inv_eq_inv_val]
-  rw [smul_sub, smul_smul, sub_mul, inv_mul_cancel₀ c.ne_zero, one_mul]
-  module
-
-/-- The second torus element `w · inr(gl2Torus c) · w⁻¹ ∈ M(F)`. -/
-def gl2TorusConjM (c : Fˣ) : ↥(𝕄).Mamb :=
-  ⟨((𝔾).inr (scalarGSpin (𝔾).QV c * GGPData.gl2Torus c⁻¹) : (𝔾).ambientˣ), by
-    have hW : (1 : GSpin (𝔾).QW) ∈ flagLevi (Q := (𝔾).QW) (𝕄).bW (𝕄).wtW := Subgroup.one_mem _
-    have hV : scalarGSpin (𝔾).QV c * GGPData.gl2Torus c⁻¹ ∈
-        flagLevi (Q := (𝔾).QV) (𝕄).bV (𝕄).wtV := by
-      refine Subgroup.mul_mem _ ?_ (GGPData.gl2_torus_mem_M c⁻¹).2
-      rw [mem_flagLevi_iff]
-      intro j i hi
-      simp [specP_scalarGSpin_eq_one,
-        (show j ≠ i from fun h => by subst h; exact hi rfl)]
-    exact ⟨(𝔾).inr (scalarGSpin (𝔾).QV c * GGPData.gl2Torus c⁻¹), ⟨hW, hV⟩, rfl⟩⟩
-
-/-- The first torus element `inr(gl2Torus c) ∈ M(F)`. -/
-def gl2TorusM (c : Fˣ) : ↥(𝕄).Mamb :=
-  ⟨((𝔾).inr (GGPData.gl2Torus c) : (𝔾).ambientˣ), ⟨_, GGPData.gl2_torus_mem_M c, rfl⟩⟩
-
-theorem gl2Weyl_conj_torusM (c : Fˣ) :
-    ((gl2Weyl (F := F) : (𝔾).ambientˣ)) * (gl2TorusM c : (𝔾).ambientˣ) *
-      ((gl2Weyl (F := F) : (𝔾).ambientˣ))⁻¹ = (gl2TorusConjM c : (𝔾).ambientˣ) := by
-  have h : gl2Weyl * (𝔾).inr (GGPData.gl2Torus c) * gl2Weyl⁻¹ =
-      (𝔾).inr (scalarGSpin (𝔾).QV c * GGPData.gl2Torus c⁻¹) := by
-    simp only [gl2Weyl, ← map_inv, ← map_mul, gl2WeylV_conj_torus]
-  exact congrArg Subtype.val h
-
-/-- For `c ≠ 1`, `gl2TorusM c` and `gl2TorusConjM c` are distinct elements of `M(F)` (hence
-distinct `M`-conjugacy classes since `M` is abelian). -/
-theorem gl2TorusM_ne_conjM {c : Fˣ} (hc : (c : F) ≠ 1) :
-    gl2TorusM c ≠ gl2TorusConjM c := by
-  intro h
-  have h2 : ((GGPData.gl2Torus c : (CliffordAlgebra (𝔾).QV)ˣ) : CliffordAlgebra (𝔾).QV) =
-      algebraMap F _ (c : F) *
-        ((GGPData.gl2Torus c⁻¹ : (CliffordAlgebra (𝔾).QV)ˣ) : CliffordAlgebra (𝔾).QV) :=
-    congrArg (fun m : ↥(𝕄).Mamb => ((m : (𝔾).ambientˣ) : (𝔾).ambient).2) h
-  rw [GGPData.gl2Torus_val, GGPData.gl2Torus_val, Algebra.algebraMap_eq_smul_one, smul_mul_assoc,
-    one_mul, smul_add, smul_smul, Units.val_inv_eq_inv_val, mul_sub, mul_inv_cancel₀ c.ne_zero] at h2
-  simp only [mul_one] at h2
-  have hsub : (1 - (c : F)) • (1 - GGPData.gl2E (F := F)) + ((c : F) - 1) • GGPData.gl2E = 0 := by
-    have hdiff : ((1 : CliffordAlgebra (𝔾).QV) + ((c : F) - 1) • GGPData.gl2E) -
-        ((c : F) • (1 : CliffordAlgebra (𝔾).QV) + (1 - (c : F)) • GGPData.gl2E) = 0 :=
-      sub_eq_zero.2 h2
-    rw [← hdiff]; module
-  have h1 := (gl2_idempotent_eq_zero hsub).2
-  exact hc (sub_eq_zero.1 h1)
 
 /-- **`X^M(inr (gl2Torus c))` has exactly two distinct classes `{[t], [w t w⁻¹]}`** for every
 `c ≠ 1` (including `c = -1`). -/
@@ -972,178 +743,147 @@ theorem gl2_relConjClasses_torus {c : Fˣ} (hc : (c : F) ≠ 1) :
     relConjClasses (𝕄).Mamb (𝔾).G (((𝔾).inr (GGPData.gl2Torus c) : ↥(𝔾).G) : (𝔾).ambientˣ) =
       {ConjClasses.mk (gl2TorusM c), ConjClasses.mk (gl2TorusConjM c)} ∧
     ConjClasses.mk (gl2TorusM c) ≠ ConjClasses.mk (gl2TorusConjM c) := by
-  refine ⟨?_, fun h => gl2TorusM_ne_conjM hc ?_⟩
-  · ext q
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
-    constructor
-    · rintro ⟨m, rfl, g, hg, hgm⟩
-      -- Decompose `m = (a, s * gl2Torus e)`.
-      obtain ⟨mG, hmM, hm_eq⟩ := m.2
-      obtain ⟨s, e, hV⟩ := gl2_flagLevi_eq_scalar_mul_torus hmM.2
-      have hgm' : g * (((𝔾).inr (GGPData.gl2Torus c) : ↥(𝔾).G) : (𝔾).ambientˣ) * g⁻¹ =
-          (mG : (𝔾).ambientˣ) := hgm.trans hm_eq.symm
-      -- On `W = 0`, `C(W)` is commutative, so `m.1 = 1`.
-      have hW1 : (𝔾).fst mG = 1 := by
-        have h1 := congrArg (fun u : (𝔾).ambientˣ => (u : (𝔾).ambient).1) hgm'
-        have h1' : (g : (𝔾).ambient).1 * 1 * ((g⁻¹ : (𝔾).ambientˣ) : (𝔾).ambient).1 =
-            ((mG : (𝔾).ambientˣ) : (𝔾).ambient).1 := by
-          simpa [GGPData.gl2_inr_val] using h1
-        have hinv : (g : (𝔾).ambient).1 * ((g⁻¹ : (𝔾).ambientˣ) : (𝔾).ambient).1 = 1 :=
-          congrArg Prod.fst (Units.mul_inv g)
-        rw [mul_one, hinv] at h1'
-        exact Subtype.ext (Units.ext h1'.symm)
-      -- On `V`, `m_V = s (1 - e₀) + s e e₀` satisfies `(T - 1)(T - c) = 0` and is non-scalar.
-      have hV_conj : (g : (𝔾).ambient).2 *
-          ((GGPData.gl2Torus c : (CliffordAlgebra (𝔾).QV)ˣ) : CliffordAlgebra (𝔾).QV) *
-          ((g⁻¹ : (𝔾).ambientˣ) : (𝔾).ambient).2 =
-          ((mG : (𝔾).ambientˣ) : (𝔾).ambient).2 := by
-        simpa [GGPData.gl2_inr_val] using
-          congrArg (fun u : (𝔾).ambientˣ => (u : (𝔾).ambient).2) hgm'
-      have hmV_val : ((mG : (𝔾).ambientˣ) : (𝔾).ambient).2 =
-          (s : F) • (1 - GGPData.gl2E) + ((s : F) * (e : F)) • GGPData.gl2E := by
-        change (((𝔾).snd mG : (CliffordAlgebra (𝔾).QV)ˣ) : CliffordAlgebra (𝔾).QV) = _
-        rw [hV, Subgroup.coe_mul, Units.val_mul, GGPData.gl2Torus_val]
-        change algebraMap F _ (s : F) * (1 + ((e : F) - 1) • GGPData.gl2E) = _
-        rw [Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul, smul_add, smul_smul,
-          smul_sub]
+  refine ⟨?_, fun h => gl2TorusM_ne_conjM hc (gl2_mk_inj h)⟩
+  ext q
+  simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
+  constructor
+  · rintro ⟨m, rfl, g, hg, hgm⟩
+    -- Step 1: Decompose `m = (a, s * gl2Torus e)`; since `W = 0` is commutative, `a = 1`.
+    obtain ⟨mG, hmM, hm_eq⟩ := m.2
+    obtain ⟨s, e, hV⟩ := gl2_flagLevi_eq_scalar_mul_torus hmM.2
+    have hgm' : g * (((𝔾).inr (GGPData.gl2Torus c) : ↥(𝔾).G) : (𝔾).ambientˣ) * g⁻¹ =
+        (mG : (𝔾).ambientˣ) := hgm.trans hm_eq.symm
+    have hW1 : (𝔾).fst mG = 1 := by
+      have h1 := congrArg (fun u : (𝔾).ambientˣ => (u : (𝔾).ambient).1) hgm'
+      have h1' : (g : (𝔾).ambient).1 * 1 * ((g⁻¹ : (𝔾).ambientˣ) : (𝔾).ambient).1 =
+          ((mG : (𝔾).ambientˣ) : (𝔾).ambient).1 := by
+        simpa [GGPData.gl2_inr_val] using h1
+      have hinv : (g : (𝔾).ambient).1 * ((g⁻¹ : (𝔾).ambientˣ) : (𝔾).ambient).1 = 1 :=
+        congrArg Prod.fst (Units.mul_inv g)
+      rw [mul_one, hinv] at h1'
+      exact Subtype.ext (Units.ext h1'.symm)
+    -- Step 2: `m_V = s(1 - gl2E) + se·gl2E` is conjugate to `gl2Torus c`, hence satisfies
+    -- `(T - 1)(T - c) = 0`, forcing `s, s e ∈ {1, c}`.
+    have hV_conj : (g : (𝔾).ambient).2 *
+        ((GGPData.gl2Torus c : (CliffordAlgebra (𝔾).QV)ˣ) : CliffordAlgebra (𝔾).QV) *
+        ((g⁻¹ : (𝔾).ambientˣ) : (𝔾).ambient).2 =
+        ((mG : (𝔾).ambientˣ) : (𝔾).ambient).2 := by
+      simpa [GGPData.gl2_inr_val] using
+        congrArg (fun u : (𝔾).ambientˣ => (u : (𝔾).ambient).2) hgm'
+    have hmV_val : ((mG : (𝔾).ambientˣ) : (𝔾).ambient).2 =
+        (s : F) • (1 - GGPData.gl2E) + ((s : F) * (e : F)) • GGPData.gl2E := by
+      change (((𝔾).snd mG : (CliffordAlgebra (𝔾).QV)ˣ) : CliffordAlgebra (𝔾).QV) = _
+      rw [hV, Subgroup.coe_mul, Units.val_mul, GGPData.gl2Torus_val]
+      change algebraMap F _ (s : F) * (1 + ((e : F) - 1) • GGPData.gl2E) = _
+      rw [Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul, smul_add, smul_smul,
+        smul_sub]
+      module
+    have haeval : (((mG : (𝔾).ambientˣ) : (𝔾).ambient).2 - 1) *
+        (((mG : (𝔾).ambientˣ) : (𝔾).ambient).2 - algebraMap F _ (c : F)) = 0 := by
+      have hgi : ((g⁻¹ : (𝔾).ambientˣ) : (𝔾).ambient).2 * (g : (𝔾).ambient).2 = 1 :=
+        congrArg Prod.snd (Units.inv_mul g)
+      have hgi' : (g : (𝔾).ambient).2 * ((g⁻¹ : (𝔾).ambientˣ) : (𝔾).ambient).2 = 1 :=
+        congrArg Prod.snd (Units.mul_inv g)
+      set gv : CliffordAlgebra (𝔾).QV := (g : (𝔾).ambient).2
+      set gvi : CliffordAlgebra (𝔾).QV := ((g⁻¹ : (𝔾).ambientˣ) : (𝔾).ambient).2
+      set tv : CliffordAlgebra (𝔾).QV :=
+        ((GGPData.gl2Torus c : (CliffordAlgebra (𝔾).QV)ˣ) : CliffordAlgebra (𝔾).QV)
+      have hccomm : gv * algebraMap F (CliffordAlgebra (𝔾).QV) (c : F) * gvi =
+          algebraMap F (CliffordAlgebra (𝔾).QV) (c : F) := by
+        rw [← Algebra.commutes (c : F) gv, mul_assoc, hgi']; exact mul_one _
+      have hfac1 : gv * tv * gvi - 1 = gv * (tv - 1) * gvi := by
+        simp only [mul_sub, sub_mul, mul_one, hgi']
+      have hfac2 : gv * tv * gvi - algebraMap F _ (c : F) =
+          gv * (tv - algebraMap F _ (c : F)) * gvi := by
+        rw [mul_sub, sub_mul, hccomm]
+      have hfac : (gv * tv * gvi - 1) * (gv * tv * gvi - algebraMap F _ (c : F)) =
+          gv * ((tv - 1) * (tv - algebraMap F _ (c : F))) * gvi := by
+        rw [hfac1, hfac2]
+        calc (gv * (tv - 1) * gvi) * (gv * (tv - algebraMap F _ (c : F)) * gvi)
+            = gv * (tv - 1) * (gvi * gv) * (tv - algebraMap F _ (c : F)) * gvi := by
+              simp only [mul_assoc]
+          _ = gv * ((tv - 1) * (tv - algebraMap F _ (c : F))) * gvi := by
+              rw [hgi]; simp only [mul_one, mul_assoc]
+      rw [← hV_conj]
+      change (gv * tv * gvi - 1) * (gv * tv * gvi - algebraMap F _ (c : F)) = 0
+      rw [hfac, GGPData.gl2Torus_aeval, mul_zero, zero_mul]
+    rw [hmV_val, Algebra.algebraMap_eq_smul_one] at haeval
+    have he := GGPData.gl2E_mul_self (F := F)
+    have hrel_idem : (((s : F) - 1) * ((s : F) - (c : F))) • (1 - GGPData.gl2E (F := F)) +
+        (((s : F) * (e : F) - 1) * ((s : F) * (e : F) - (c : F))) • GGPData.gl2E = 0 := by
+      have hcalc : ((s : F) • (1 - GGPData.gl2E (F := F)) + ((s : F) * (e : F)) • GGPData.gl2E - 1) *
+          ((s : F) • (1 - GGPData.gl2E) + ((s : F) * (e : F)) • GGPData.gl2E - (c : F) • 1) =
+          (((s : F) - 1) * ((s : F) - (c : F))) • (1 - GGPData.gl2E) +
+          (((s : F) * (e : F) - 1) * ((s : F) * (e : F) - (c : F))) • GGPData.gl2E := by
+        simp only [sub_mul, mul_sub, add_mul, mul_add, smul_mul_assoc, mul_smul_comm,
+          one_mul, mul_one, he]
         module
-      have haeval : (((mG : (𝔾).ambientˣ) : (𝔾).ambient).2 - 1) *
-          (((mG : (𝔾).ambientˣ) : (𝔾).ambient).2 - algebraMap F _ (c : F)) = 0 := by
-        have hgi : ((g⁻¹ : (𝔾).ambientˣ) : (𝔾).ambient).2 * (g : (𝔾).ambient).2 = 1 :=
-          congrArg Prod.snd (Units.inv_mul g)
-        have hgi' : (g : (𝔾).ambient).2 * ((g⁻¹ : (𝔾).ambientˣ) : (𝔾).ambient).2 = 1 :=
-          congrArg Prod.snd (Units.mul_inv g)
-        set gv : CliffordAlgebra (𝔾).QV := (g : (𝔾).ambient).2
-        set gvi : CliffordAlgebra (𝔾).QV := ((g⁻¹ : (𝔾).ambientˣ) : (𝔾).ambient).2
-        set tv : CliffordAlgebra (𝔾).QV :=
-          ((GGPData.gl2Torus c : (CliffordAlgebra (𝔾).QV)ˣ) : CliffordAlgebra (𝔾).QV)
-        have hccomm : gv * algebraMap F (CliffordAlgebra (𝔾).QV) (c : F) * gvi =
-            algebraMap F (CliffordAlgebra (𝔾).QV) (c : F) := by
-          rw [← Algebra.commutes (c : F) gv, mul_assoc, hgi']; exact mul_one _
-        have hfac1 : gv * tv * gvi - 1 = gv * (tv - 1) * gvi := by
-          simp only [mul_sub, sub_mul, mul_one, hgi']
-        have hfac2 : gv * tv * gvi - algebraMap F _ (c : F) =
-            gv * (tv - algebraMap F _ (c : F)) * gvi := by
-          rw [mul_sub, sub_mul, hccomm]
-        have hfac : (gv * tv * gvi - 1) * (gv * tv * gvi - algebraMap F _ (c : F)) =
-            gv * ((tv - 1) * (tv - algebraMap F _ (c : F))) * gvi := by
-          rw [hfac1, hfac2]
-          calc (gv * (tv - 1) * gvi) * (gv * (tv - algebraMap F _ (c : F)) * gvi)
-              = gv * (tv - 1) * (gvi * gv) * (tv - algebraMap F _ (c : F)) * gvi := by
-                simp only [mul_assoc]
-            _ = gv * ((tv - 1) * (tv - algebraMap F _ (c : F))) * gvi := by
-                rw [hgi]; simp only [mul_one, mul_assoc]
-        rw [← hV_conj]
-        change (gv * tv * gvi - 1) * (gv * tv * gvi - algebraMap F _ (c : F)) = 0
-        rw [hfac, GGPData.gl2Torus_aeval, mul_zero, zero_mul]
-      rw [hmV_val, Algebra.algebraMap_eq_smul_one] at haeval
-      have he := GGPData.gl2E_mul_self (F := F)
-      have hrel_idem : (((s : F) - 1) * ((s : F) - (c : F))) • (1 - GGPData.gl2E (F := F)) +
-          (((s : F) * (e : F) - 1) * ((s : F) * (e : F) - (c : F))) • GGPData.gl2E = 0 := by
-        have hcalc : ((s : F) • (1 - GGPData.gl2E (F := F)) + ((s : F) * (e : F)) • GGPData.gl2E - 1) *
-            ((s : F) • (1 - GGPData.gl2E) + ((s : F) * (e : F)) • GGPData.gl2E - (c : F) • 1) =
-            (((s : F) - 1) * ((s : F) - (c : F))) • (1 - GGPData.gl2E) +
-            (((s : F) * (e : F) - 1) * ((s : F) * (e : F) - (c : F))) • GGPData.gl2E := by
-          simp only [sub_mul, mul_sub, add_mul, mul_add, smul_mul_assoc, mul_smul_comm,
-            one_mul, mul_one, he]
-          module
-        rw [← hcalc]
-        exact haeval
-      obtain ⟨hs_root, hse_root⟩ := gl2_idempotent_eq_zero hrel_idem
-      -- Also `m_V` is not a scalar (since `gl2Torus c` is not a scalar), so `e ≠ 1`.
-      have he_ne_one : (e : F) ≠ 1 := by
-        intro he1
-        have hscal : ((mG : (𝔾).ambientˣ) : (𝔾).ambient).2 =
-            algebraMap F (CliffordAlgebra (𝔾).QV) (s : F) := by
-          rw [hmV_val, he1, show (s : F) * 1 = s from mul_one _, Algebra.algebraMap_eq_smul_one]
-          module
-        have hgi : ((g⁻¹ : (𝔾).ambientˣ) : (𝔾).ambient).2 * (g : (𝔾).ambient).2 = 1 :=
-          congrArg Prod.snd (Units.inv_mul g)
-        have ht_scal : ((GGPData.gl2Torus c : (CliffordAlgebra (𝔾).QV)ˣ) :
-            CliffordAlgebra (𝔾).QV) = algebraMap F (CliffordAlgebra (𝔾).QV) (s : F) := by
-          calc _ = ((g⁻¹ : (𝔾).ambientˣ) : (𝔾).ambient).2 *
-                ((mG : (𝔾).ambientˣ) : (𝔾).ambient).2 * (g : (𝔾).ambient).2 := by
-                rw [← hV_conj]; simp only [mul_assoc, hgi, mul_one]
-                rw [← mul_assoc, hgi, one_mul]
-            _ = algebraMap F (CliffordAlgebra (𝔾).QV) (s : F) := by
-                rw [hscal, ← Algebra.commutes (s : F), mul_assoc, hgi]; exact mul_one _
-        rw [GGPData.gl2Torus_val, Algebra.algebraMap_eq_smul_one] at ht_scal
-        have h0 : (1 - (s : F)) • (1 - GGPData.gl2E (F := F)) +
-            ((c : F) - (s : F)) • GGPData.gl2E = 0 := by
-          have hdiff : ((1 : CliffordAlgebra (𝔾).QV) + ((c : F) - 1) • GGPData.gl2E) -
-              (s : F) • (1 : CliffordAlgebra (𝔾).QV) = 0 := sub_eq_zero.2 ht_scal
-          rw [← hdiff]; module
-        have ⟨h1s, hcs⟩ := gl2_idempotent_eq_zero h0
-        exact hc (by linear_combination hcs - h1s)
-      have hs_ne_se : (s : F) ≠ (s : F) * (e : F) := fun h =>
-        he_ne_one (mul_left_cancel₀ s.ne_zero (by simpa using h.symm))
-      rcases mul_eq_zero.1 hs_root with hs1 | hsc
-      · have hs' : s = 1 := Units.ext (sub_eq_zero.1 hs1)
-        have hse_c : (s : F) * (e : F) = (c : F) := by
-          rcases mul_eq_zero.1 hse_root with h1 | h2
-          · rw [hs', Units.val_one, one_mul, sub_eq_zero] at h1
-            exact absurd h1 he_ne_one
-          · exact sub_eq_zero.1 h2
-        have he' : e = c := Units.ext (by simpa [hs'] using hse_c)
-        left
-        congr 1
-        refine Subtype.ext ?_
-        rw [← hm_eq]
-        have hmG_eq : mG = (𝔾).inr (GGPData.gl2Torus c) := by
-          rw [← (𝔾).pair_fst_snd mG, hW1, hV, hs', he', map_one, one_mul]; rfl
-        rw [hmG_eq]; rfl
-      · have hs' : s = c := Units.ext (sub_eq_zero.1 hsc)
-        have hse_1 : (s : F) * (e : F) = 1 := by
-          rcases mul_eq_zero.1 hse_root with h1 | h2
-          · exact sub_eq_zero.1 h1
-          · rw [sub_eq_zero] at h2
-            exact absurd (by rw [h2, hs']) hs_ne_se
-        have he' : e = c⁻¹ := Units.ext (by
-          rw [Units.val_inv_eq_inv_val]
-          exact eq_inv_of_mul_eq_one_right (by simpa [hs'] using hse_1))
-        right
-        congr 1
-        refine Subtype.ext ?_
-        rw [← hm_eq]
-        have hmG_eq : mG = (𝔾).inr (scalarGSpin (𝔾).QV c * GGPData.gl2Torus c⁻¹) := by
-          rw [← (𝔾).pair_fst_snd mG, hW1, hV, hs', he']; rfl
-        rw [hmG_eq]; rfl
-    · rintro (rfl | rfl)
-      · exact ⟨gl2TorusM c, rfl, 1, (𝔾).G.one_mem, by simp [gl2TorusM]⟩
-      · exact ⟨gl2TorusConjM c, rfl, ((gl2Weyl (F := F) : ↥(𝔾).G) : (𝔾).ambientˣ), gl2Weyl.2,
-          gl2Weyl_conj_torusM c⟩
-  · obtain ⟨k, hk⟩ := isConj_iff.1 (ConjClasses.mk_eq_mk_iff_isConj.1 h)
-    rw [gl2_Mamb_comm k _, mul_inv_cancel_right] at hk
-    exact hk
-
-/-- For every `m ∈ gl2Levi.Mamb`, `m` commutes with `gl2Levi.lie`, so `weylDisc (𝕄).lie m = 1`. -/
-theorem gl2_weylDisc_levi_eq_one (m : ↥(𝕄).Mamb) :
-    weylDisc (𝕄).lie (m : (𝔾).ambientˣ) = 1 := by
-  obtain ⟨mG, hmM, hm_eq⟩ := m.2
-  obtain ⟨s, e, hV⟩ := gl2_flagLevi_eq_scalar_mul_torus hmM.2
-  have hstab : ∀ X ∈ (𝕄).lie.toSubmodule, conjAd F (m : (𝔾).ambientˣ) X ∈ (𝕄).lie.toSubmodule :=
-    fun _ hX => (𝕄).conj_mem_lie m.2 hX
-  have hconj_id : ∀ X ∈ (𝕄).lie.toSubmodule, conjAd F (m : (𝔾).ambientˣ) X = X := by
-    intro X hX
-    have hcomm : ((m : (𝔾).ambientˣ) : (𝔾).ambient) * X = X * ((m : (𝔾).ambientˣ) : (𝔾).ambient) := by
-      refine Prod.ext (toyData_cliffW_comm (K := F) _ _).eq ?_
-      change ((m : (𝔾).ambientˣ) : (𝔾).ambient).2 * X.2 = X.2 * ((m : (𝔾).ambientˣ) : (𝔾).ambient).2
+      rw [← hcalc]
+      exact haeval
+    obtain ⟨hs_root, hse_root⟩ := gl2_idempotent_eq_zero hrel_idem
+    -- Step 3: `m_V` is not scalar (since `gl2Torus c` is not scalar), so `e ≠ 1` and `s ≠ s e`.
+    have he_ne_one : (e : F) ≠ 1 := by
+      intro he1
+      have hscal : ((mG : (𝔾).ambientˣ) : (𝔾).ambient).2 =
+          algebraMap F (CliffordAlgebra (𝔾).QV) (s : F) := by
+        rw [hmV_val, he1, show (s : F) * 1 = s from mul_one _, Algebra.algebraMap_eq_smul_one]
+        module
+      have hgi : ((g⁻¹ : (𝔾).ambientˣ) : (𝔾).ambient).2 * (g : (𝔾).ambient).2 = 1 :=
+        congrArg Prod.snd (Units.inv_mul g)
+      have ht_scal : ((GGPData.gl2Torus c : (CliffordAlgebra (𝔾).QV)ˣ) :
+          CliffordAlgebra (𝔾).QV) = algebraMap F (CliffordAlgebra (𝔾).QV) (s : F) := by
+        calc _ = ((g⁻¹ : (𝔾).ambientˣ) : (𝔾).ambient).2 *
+              ((mG : (𝔾).ambientˣ) : (𝔾).ambient).2 * (g : (𝔾).ambient).2 := by
+              rw [← hV_conj]; simp only [mul_assoc, hgi, mul_one]
+              rw [← mul_assoc, hgi, one_mul]
+          _ = algebraMap F (CliffordAlgebra (𝔾).QV) (s : F) := by
+              rw [hscal, ← Algebra.commutes (s : F), mul_assoc, hgi]; exact mul_one _
+      rw [GGPData.gl2Torus_val, Algebra.algebraMap_eq_smul_one] at ht_scal
+      have h0 : (1 - (s : F)) • (1 - GGPData.gl2E (F := F)) +
+          ((c : F) - (s : F)) • GGPData.gl2E = 0 := by
+        have hdiff : ((1 : CliffordAlgebra (𝔾).QV) + ((c : F) - 1) • GGPData.gl2E) -
+            (s : F) • (1 : CliffordAlgebra (𝔾).QV) = 0 := sub_eq_zero.2 ht_scal
+        rw [← hdiff]; module
+      have ⟨h1s, hcs⟩ := gl2_idempotent_eq_zero h0
+      exact hc (by linear_combination hcs - h1s)
+    have hs_ne_se : (s : F) ≠ (s : F) * (e : F) := fun h =>
+      he_ne_one (mul_left_cancel₀ s.ne_zero (by simpa using h.symm))
+    -- Step 4: The two ordered pairs `(s, e) ∈ {(1, c), (c, c⁻¹)}` give `gl2TorusM c` and `gl2TorusConjM c`.
+    rcases mul_eq_zero.1 hs_root with hs1 | hsc
+    · have hs' : s = 1 := Units.ext (sub_eq_zero.1 hs1)
+      have hse_c : (s : F) * (e : F) = (c : F) := by
+        rcases mul_eq_zero.1 hse_root with h1 | h2
+        · rw [hs', Units.val_one, one_mul, sub_eq_zero] at h1
+          exact absurd h1 he_ne_one
+        · exact sub_eq_zero.1 h2
+      have he' : e = c := Units.ext (by simpa [hs'] using hse_c)
+      left
+      congr 1
+      refine Subtype.ext ?_
       rw [← hm_eq]
-      change (((𝔾).snd mG : (CliffordAlgebra (𝔾).QV)ˣ) : CliffordAlgebra (𝔾).QV) * X.2 =
-        X.2 * (((𝔾).snd mG : (CliffordAlgebra (𝔾).QV)ˣ) : CliffordAlgebra (𝔾).QV)
-      rw [commute_iff_adV (𝔾).nondeg_QV _ hX.2.1]
-      exact (GGPData.gl2_diag_commute
-        (fun i => ⟨_, InducedOrbitCheck.gl2_flagLeviLie_diag hX.2 i⟩)
-        (fun i => ⟨_, GGPData.gl2_levi_apply hmM.2 i⟩)).symm
-    change ((m : (𝔾).ambientˣ) : (𝔾).ambient) * X * (((m : (𝔾).ambientˣ)⁻¹ : (𝔾).ambientˣ) :
-      (𝔾).ambient) = X
-    rw [hcomm, mul_assoc, Units.mul_inv, mul_one]
-  have hzero : (1 - (conjAd F (m : (𝔾).ambientˣ)).toLinearEquiv.toLinearMap.restrict hstab) = 0 := by
-    refine LinearMap.ext fun X => Subtype.ext ?_
-    change X.1 - conjAd F (m : (𝔾).ambientˣ) X.1 = 0
-    rw [hconj_id X.1 X.2, sub_self]
-  rw [weylDisc, dite_eq_left_of_eq_true (eq_true hstab), hzero, LinearMap.charpoly_zero,
-    Polynomial.trailingCoeff_X_pow, absF_one]
+      have hmG_eq : mG = (𝔾).inr (GGPData.gl2Torus c) := by
+        rw [← (𝔾).pair_fst_snd mG, hW1, hV, hs', he', map_one, one_mul]; rfl
+      rw [hmG_eq]; rfl
+    · have hs' : s = c := Units.ext (sub_eq_zero.1 hsc)
+      have hse_1 : (s : F) * (e : F) = 1 := by
+        rcases mul_eq_zero.1 hse_root with h1 | h2
+        · exact sub_eq_zero.1 h1
+        · rw [sub_eq_zero] at h2
+          exact absurd (by rw [h2, hs']) hs_ne_se
+      have he' : e = c⁻¹ := Units.ext (by
+        rw [Units.val_inv_eq_inv_val]
+        exact eq_inv_of_mul_eq_one_right (by simpa [hs'] using hse_1))
+      right
+      congr 1
+      refine Subtype.ext ?_
+      rw [← hm_eq]
+      have hmG_eq : mG = (𝔾).inr (scalarGSpin (𝔾).QV c * GGPData.gl2Torus c⁻¹) := by
+        rw [← (𝔾).pair_fst_snd mG, hW1, hV, hs', he']; rfl
+      rw [hmG_eq]; rfl
+  · rintro (rfl | rfl)
+    · exact ⟨gl2TorusM c, rfl, 1, (𝔾).G.one_mem, by simp [gl2TorusM]⟩
+    · exact ⟨gl2TorusConjM c, rfl, ((gl2Weyl (F := F) : ↥(𝔾).G) : (𝔾).ambientˣ), gl2Weyl.2,
+        gl2Weyl_conj_torusM c⟩
 
 /-- The lower root vector `F₀ = ι(𝐟 0) ι(𝐟 1) ∈ gspin(V)`. -/
 private def gl2F0 : CliffordAlgebra (𝔾).QV :=
@@ -1152,14 +892,10 @@ private def gl2F0 : CliffordAlgebra (𝔾).QV :=
 private theorem gl2F0_mem_gspin : gl2F0 (F := F) ∈ gspin (𝔾).QV :=
   ι_mul_ι_mem_gspin _ _ _
 
-private theorem gl2F0_adV_f0 : adV (𝔾).QV (gl2F0 (F := F)) (𝐟 0) = 0 := by
-  rw [gl2F0, adV_ι_mul_ι, GGPData.gl2_polar, GGPData.gl2_polar]; simp
-
-private theorem gl2F0_adV_f1 : adV (𝔾).QV (gl2F0 (F := F)) (𝐟 1) = (2 : F) • 𝐟 0 := by
-  rw [gl2F0, adV_ι_mul_ι, GGPData.gl2_polar, GGPData.gl2_polar]; simp
-
-private theorem gl2F0_adV_f2 : adV (𝔾).QV (gl2F0 (F := F)) (𝐟 2) = -(𝐟 1) := by
-  rw [gl2F0, adV_ι_mul_ι, GGPData.gl2_polar, GGPData.gl2_polar]; simp
+private theorem gl2F0_adV (j : Fin 3) :
+    adV (𝔾).QV (gl2F0 (F := F)) (𝐟 j) = ![0, (2 : F) • 𝐟 0, -(𝐟 1)] j := by
+  rw [gl2F0, adV_ι_mul_ι, GGPData.gl2_polar, GGPData.gl2_polar]
+  fin_cases j <;> simp
 
 private theorem gl2Torus_conj_gl2F0 (c : Fˣ) :
     ((GGPData.gl2Torus c : (CliffordAlgebra (𝔾).QV)ˣ) : CliffordAlgebra (𝔾).QV) *
@@ -1185,6 +921,134 @@ private theorem gl2Torus_conj_gl2F0 (c : Fˣ) :
     _ = ((c : F) • ι (𝔾).QV (𝐟 0)) * ι (𝔾).QV (𝐟 1) := by rw [← h0, ← h1]
     _ = (c : F) • gl2F0 := smul_mul_assoc _ _ _
 
+/-- The 5-element root-space basis `(1, 0), (0, 1), (0, gl2E), (0, gl2E0), (0, gl2F0)` of
+`gl2Data.lie`. -/
+private def gl2LieVec : Fin 5 → ↥(𝔾).lie.toSubmodule :=
+  ![⟨(1, 0), ⟨one_mem_gspin _, zero_mem _⟩⟩,
+    ⟨(0, 1), ⟨zero_mem _, one_mem_gspin _⟩⟩,
+    ⟨(0, GGPData.gl2E), ⟨zero_mem _, ι_mul_ι_mem_gspin _ _ _⟩⟩,
+    ⟨(0, InducedOrbitCheck.gl2E0), ⟨zero_mem _, InducedOrbitCheck.gl2E0_mem_gspin⟩⟩,
+    ⟨(0, gl2F0), ⟨zero_mem _, gl2F0_mem_gspin⟩⟩]
+
+private theorem gl2LieVec_linearIndependent : LinearIndependent F (gl2LieVec (F := F)) := by
+  rw [Fintype.linearIndependent_iff]
+  intro k hk
+  have h1 := congrArg (fun X : ↥(𝔾).lie.toSubmodule => X.1.1) hk
+  have h2 := congrArg (fun X : ↥(𝔾).lie.toSubmodule => X.1.2) hk
+  simp only [Fin.sum_univ_five, gl2LieVec, Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.cons_val, Submodule.coe_add, Submodule.coe_smul,
+    Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_zero, add_zero, zero_add,
+    ZeroMemClass.coe_zero, Prod.fst_zero, Prod.snd_zero] at h1 h2
+  have hk0 : k 0 = 0 := (smul_eq_zero.1 h1).resolve_right one_ne_zero
+  have had := congrArg (adV (𝔾).QV) h2
+  simp only [map_add, map_smul, show (1 : CliffordAlgebra (𝔾).QV) = algebraMap F _ 1 from rfl,
+    adV_algebraMap, smul_zero, zero_add, map_zero] at had
+  have hf0 := LinearMap.congr_fun had (𝐟 0)
+  have hf2 := LinearMap.congr_fun had (𝐟 2)
+  have hE0 := gl2E_adV (F := F) 0; have hE2 := gl2E_adV (F := F) 2
+  have hF0 := gl2F0_adV (F := F) 0; have hF2 := gl2F0_adV (F := F) 2
+  simp only [LinearMap.add_apply, LinearMap.smul_apply, LinearMap.zero_apply,
+    hE0, hE2, hF0, hF2, InducedOrbitCheck.gl2E0_adV_f0, InducedOrbitCheck.gl2E0_adV_f2,
+    Matrix.cons_val_zero, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons,
+    smul_zero, add_zero, smul_neg] at hf0 hf2
+  have r00 := congrArg (fun v => 𝐟.repr v 0) hf0
+  have r01 := congrArg (fun v => 𝐟.repr v 1) hf0
+  have r21 := congrArg (fun v => 𝐟.repr v 1) hf2
+  simp only [map_add, map_neg, map_smul, map_zero, Basis.repr_self, add_apply,
+    neg_apply, smul_apply, zero_apply, Finsupp.single_apply,
+    Fin.isValue, ite_true, Fin.reduceEq, ite_false, smul_eq_mul, mul_one, mul_zero,
+    add_zero, zero_add, neg_zero] at r00 r01 r21
+  have hk2 : k 2 = 0 := r00
+  have hk3 : k 3 = 0 := neg_eq_zero.1 r01
+  have hk4 : k 4 = 0 := neg_eq_zero.1 r21
+  rw [hk2, hk3, hk4, zero_smul, zero_smul, zero_smul, add_zero, add_zero, add_zero] at h2
+  have hk1 : k 1 = 0 := (smul_eq_zero.1 h2).resolve_right one_ne_zero
+  intro i; fin_cases i <;> assumption
+
+private theorem gl2LieVec_span : ⊤ ≤ Submodule.span F (Set.range (gl2LieVec (F := F))) := by
+  intro X _
+  -- Step 1: Identify `X.1.1` as a scalar and read off the 3 coordinates `a2, a3, a4` of `adV X.1.2`.
+  obtain ⟨r0, hr0⟩ := eq_algebraMap_of_adV_eq_zero (𝔾).nondeg X.2.1
+    (LinearMap.ext fun v => Subsingleton.elim _ _)
+  set a2 := 𝐟.repr (adV (𝔾).QV X.1.2 (𝐟 0)) 0
+  set a3 := -(𝐟.repr (adV (𝔾).QV X.1.2 (𝐟 0)) 1)
+  set a4 := -(𝐟.repr (adV (𝔾).QV X.1.2 (𝐟 2)) 1)
+  -- Step 2: Skew-symmetry of `adV X.1.2` fixes the remaining matrix entries.
+  have hpol : ∀ u w, QuadraticMap.polar (𝔾).QV (adV (𝔾).QV X.1.2 u) w =
+      -QuadraticMap.polar (𝔾).QV u (adV (𝔾).QV X.1.2 w) := fun u w => by
+    have h := bform_adV X.2.2 u w
+    rw [polar_eq_two_mul_bform, polar_eq_two_mul_bform]; linear_combination 2 * h
+  have h02 : 𝐟.repr (adV (𝔾).QV X.1.2 (𝐟 0)) 2 = 0 := by
+    have h := hpol (𝐟 0) (𝐟 0)
+    rw [GGPData.gl2_polar, GGPData.gl2_polar] at h
+    simp only [Basis.repr_self, Finsupp.single_apply, Fin.isValue, ite_true, Fin.reduceEq,
+      ite_false, mul_zero, zero_mul, add_zero, zero_add, one_mul] at h
+    exact CharZero.eq_neg_self_iff.1 h
+  have h20 : 𝐟.repr (adV (𝔾).QV X.1.2 (𝐟 2)) 0 = 0 := by
+    have h := hpol (𝐟 2) (𝐟 2)
+    rw [GGPData.gl2_polar, GGPData.gl2_polar] at h
+    simp only [Basis.repr_self, Finsupp.single_apply, Fin.isValue, ite_true, Fin.reduceEq,
+      ite_false, mul_zero, zero_mul, add_zero, zero_add, mul_one] at h
+    exact CharZero.eq_neg_self_iff.1 h
+  have h11 : 𝐟.repr (adV (𝔾).QV X.1.2 (𝐟 1)) 1 = 0 := by
+    have h := hpol (𝐟 1) (𝐟 1)
+    rw [GGPData.gl2_polar, GGPData.gl2_polar] at h
+    simp only [Basis.repr_self, Finsupp.single_apply, Fin.isValue, ite_true, Fin.reduceEq,
+      ite_false, mul_zero, zero_mul, add_zero, zero_add, mul_one, one_mul] at h
+    exact (mul_eq_zero.1 (CharZero.eq_neg_self_iff.1 h)).resolve_left two_ne_zero
+  have h22 : 𝐟.repr (adV (𝔾).QV X.1.2 (𝐟 2)) 2 = -a2 := by
+    have h := hpol (𝐟 0) (𝐟 2)
+    rw [GGPData.gl2_polar, GGPData.gl2_polar] at h
+    simp only [Basis.repr_self, Finsupp.single_apply, Fin.isValue, ite_true, Fin.reduceEq,
+      ite_false, mul_zero, zero_mul, add_zero, mul_one, one_mul] at h
+    dsimp [a2]; linear_combination h
+  have h12 : 𝐟.repr (adV (𝔾).QV X.1.2 (𝐟 1)) 2 = 2 * a3 := by
+    have h := hpol (𝐟 0) (𝐟 1)
+    rw [GGPData.gl2_polar, GGPData.gl2_polar] at h
+    simp only [Basis.repr_self, Finsupp.single_apply, Fin.isValue, ite_true, Fin.reduceEq,
+      ite_false, mul_zero, zero_mul, add_zero, zero_add, mul_one, one_mul] at h
+    dsimp [a3]; linear_combination h
+  have h10 : 𝐟.repr (adV (𝔾).QV X.1.2 (𝐟 1)) 0 = 2 * a4 := by
+    have h := hpol (𝐟 2) (𝐟 1)
+    rw [GGPData.gl2_polar, GGPData.gl2_polar] at h
+    simp only [Basis.repr_self, Finsupp.single_apply, Fin.isValue, ite_true, Fin.reduceEq,
+      ite_false, mul_zero, zero_mul, add_zero, zero_add, mul_one] at h
+    dsimp [a4]; linear_combination h
+  -- Step 3: Subtract `a2 • gl2E + a3 • gl2E0 + a4 • gl2F0`; the remainder has `adV = 0`, hence scalar.
+  let rem := X.1.2 - (a2 • GGPData.gl2E + a3 • InducedOrbitCheck.gl2E0 + a4 • gl2F0)
+  have hrem_mem : rem ∈ gspin (𝔾).QV :=
+    sub_mem X.2.2 (add_mem (add_mem ((gspin _).smul_mem _ (ι_mul_ι_mem_gspin _ _ _))
+      ((gspin _).smul_mem _ InducedOrbitCheck.gl2E0_mem_gspin))
+      ((gspin _).smul_mem _ gl2F0_mem_gspin))
+  have hrem_ad : adV (𝔾).QV rem = 0 := by
+    have hE0 := gl2E_adV (F := F) 0; have hE1 := gl2E_adV (F := F) 1; have hE2 := gl2E_adV (F := F) 2
+    have hF0 := gl2F0_adV (F := F) 0; have hF1 := gl2F0_adV (F := F) 1; have hF2 := gl2F0_adV (F := F) 2
+    refine 𝐟.ext fun j => 𝐟.ext_elem fun i => ?_
+    simp only [rem, map_sub, map_add, map_smul, LinearMap.sub_apply, LinearMap.add_apply,
+      LinearMap.smul_apply, LinearMap.zero_apply, sub_apply, add_apply, smul_apply]
+    fin_cases j <;> fin_cases i <;>
+      simp [hE0, hE1, hE2, hF0, hF1, hF2,
+        InducedOrbitCheck.gl2E0_adV_f0, InducedOrbitCheck.gl2E0_adV_f1,
+        InducedOrbitCheck.gl2E0_adV_f2, h02, h20, h11, h22, h12, h10, a2, a3, a4, mul_comm]
+  obtain ⟨r1, hr1⟩ := eq_algebraMap_of_adV_eq_zero (𝔾).nondeg_QV hrem_mem hrem_ad
+  have hXeq : X = r0 • gl2LieVec 0 + r1 • gl2LieVec 1 + a2 • gl2LieVec 2 +
+      a3 • gl2LieVec 3 + a4 • gl2LieVec 4 := by
+    apply Subtype.ext
+    refine Prod.ext ?_ ?_
+    · simp [gl2LieVec, hr0, Algebra.algebraMap_eq_smul_one]
+    · have h2 : X.1.2 = algebraMap F _ r1 + (a2 • GGPData.gl2E + a3 • InducedOrbitCheck.gl2E0 +
+          a4 • gl2F0) := eq_add_of_sub_eq hr1
+      simp [gl2LieVec, h2, Algebra.algebraMap_eq_smul_one, add_assoc]
+  rw [hXeq]
+  refine add_mem (add_mem (add_mem (add_mem ?_ ?_) ?_) ?_) ?_ <;>
+    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, rfl⟩)
+
+private def gl2LieBasis : Basis (Fin 5) F ↥(𝔾).lie.toSubmodule :=
+  Basis.mk (gl2LieVec_linearIndependent (F := F)) (gl2LieVec_span (F := F))
+
+private theorem gl2LieBasis_apply (i : Fin 5) : gl2LieBasis (F := F) i = gl2LieVec i :=
+  Basis.mk_apply _ _ i
+
 /-- **Explicit Weyl discriminant on `gl2Data`** at any split regular torus element
 `m = (a, s * gl2Torus c)` (`c ≠ 1`): `D^G(m) = |(1 - c⁻¹)(1 - c)|_F`. -/
 theorem gl2_weylDisc_G_torus {m : ↥(𝕄).Mamb} {a s c : Fˣ} (hc : (c : F) ≠ 1)
@@ -1192,217 +1056,77 @@ theorem gl2_weylDisc_G_torus {m : ↥(𝕄).Mamb} {a s c : Fˣ} (hc : (c : F) �
       ((𝔾).pair (scalarGSpin (𝔾).QW a, scalarGSpin (𝔾).QV s * GGPData.gl2Torus c) :
         (𝔾).ambientˣ)) :
     weylDisc (𝔾).lie (m : (𝔾).ambientˣ) = absF ((1 - (c : F)⁻¹) * (1 - (c : F))) := by
-  -- Build the explicit 5-element eigenbasis of `𝔾.lie`: `(1,0), (0,1), (0,gl2E), (0,gl2E0), (0,gl2F0)`.
-  let v0 : ↥(𝔾).lie.toSubmodule := ⟨(1, 0), ⟨one_mem_gspin _, zero_mem _⟩⟩
-  let v1 : ↥(𝔾).lie.toSubmodule := ⟨(0, 1), ⟨zero_mem _, one_mem_gspin _⟩⟩
-  let v2 : ↥(𝔾).lie.toSubmodule := ⟨(0, GGPData.gl2E), ⟨zero_mem _, ι_mul_ι_mem_gspin _ _ _⟩⟩
-  let v3 : ↥(𝔾).lie.toSubmodule := ⟨(0, InducedOrbitCheck.gl2E0),
-    ⟨zero_mem _, InducedOrbitCheck.gl2E0_mem_gspin⟩⟩
-  let v4 : ↥(𝔾).lie.toSubmodule := ⟨(0, gl2F0), ⟨zero_mem _, gl2F0_mem_gspin⟩⟩
-  let vec : Fin 5 → ↥(𝔾).lie.toSubmodule := ![v0, v1, v2, v3, v4]
-  have hli : LinearIndependent F vec := by
-    rw [Fintype.linearIndependent_iff]
-    intro k hk
-    have h1 := congrArg (fun X : ↥(𝔾).lie.toSubmodule => X.1.1) hk
-    have h2 := congrArg (fun X : ↥(𝔾).lie.toSubmodule => X.1.2) hk
-    simp only [Fin.sum_univ_five, vec, v0, v1, v2, v3, v4, Matrix.cons_val_zero,
-      Matrix.cons_val_one, Matrix.cons_val, Submodule.coe_add, Submodule.coe_smul,
-      Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_zero, add_zero, zero_add,
-      ZeroMemClass.coe_zero, Prod.fst_zero, Prod.snd_zero] at h1 h2
-    have hk0 : k 0 = 0 := (smul_eq_zero.1 h1).resolve_right one_ne_zero
-    have had := congrArg (adV (𝔾).QV) h2
-    simp only [map_add, map_smul, show (1 : CliffordAlgebra (𝔾).QV) = algebraMap F _ 1 from rfl,
-      adV_algebraMap, smul_zero, zero_add, map_zero] at had
-    have hf0 := LinearMap.congr_fun had (𝐟 0)
-    have hf2 := LinearMap.congr_fun had (𝐟 2)
-    simp only [LinearMap.add_apply, LinearMap.smul_apply, LinearMap.zero_apply,
-      gl2E_adV_f0, gl2E_adV_f2, InducedOrbitCheck.gl2E0_adV_f0, InducedOrbitCheck.gl2E0_adV_f2,
-      gl2F0_adV_f0, gl2F0_adV_f2, smul_zero, add_zero, smul_neg] at hf0 hf2
-    have r00 := congrArg (fun v => 𝐟.repr v 0) hf0
-    have r01 := congrArg (fun v => 𝐟.repr v 1) hf0
-    have r21 := congrArg (fun v => 𝐟.repr v 1) hf2
-    simp only [map_add, map_neg, map_smul, map_zero, Basis.repr_self, add_apply,
-      neg_apply, smul_apply, zero_apply, Finsupp.single_apply,
-      Fin.isValue, ite_true, Fin.reduceEq, ite_false, smul_eq_mul, mul_one, mul_zero,
-      add_zero, zero_add, neg_zero] at r00 r01 r21
-    have hk2 : k 2 = 0 := r00
-    have hk3 : k 3 = 0 := neg_eq_zero.1 r01
-    have hk4 : k 4 = 0 := neg_eq_zero.1 r21
-    rw [hk2, hk3, hk4, zero_smul, zero_smul, zero_smul, add_zero, add_zero, add_zero] at h2
-    have hk1 : k 1 = 0 := (smul_eq_zero.1 h2).resolve_right one_ne_zero
-    intro i; fin_cases i <;> assumption
-  have hsp : ⊤ ≤ Submodule.span F (Set.range vec) := by
-    intro X _
-    -- Decompose `X.1.1 = r0 • 1` and `X.1.2 = r1 • 1 + a2 • gl2E + a3 • gl2E0 + a4 • gl2F0`.
-    obtain ⟨r0, hr0⟩ := eq_algebraMap_of_adV_eq_zero (𝔾).nondeg X.2.1
-      (LinearMap.ext fun v => Subsingleton.elim _ _)
-    set a2 := 𝐟.repr (adV (𝔾).QV X.1.2 (𝐟 0)) 0
-    set a3 := -(𝐟.repr (adV (𝔾).QV X.1.2 (𝐟 0)) 1)
-    set a4 := -(𝐟.repr (adV (𝔾).QV X.1.2 (𝐟 2)) 1)
-    have hpol : ∀ u w, QuadraticMap.polar (𝔾).QV (adV (𝔾).QV X.1.2 u) w =
-        -QuadraticMap.polar (𝔾).QV u (adV (𝔾).QV X.1.2 w) := fun u w => by
-      have h := bform_adV X.2.2 u w
-      rw [polar_eq_two_mul_bform, polar_eq_two_mul_bform]; linear_combination 2 * h
-    have h02 : 𝐟.repr (adV (𝔾).QV X.1.2 (𝐟 0)) 2 = 0 := by
-      have h := hpol (𝐟 0) (𝐟 0)
-      rw [GGPData.gl2_polar, GGPData.gl2_polar] at h
-      simp only [Basis.repr_self, Finsupp.single_apply, Fin.isValue, ite_true, Fin.reduceEq,
-        ite_false, mul_zero, zero_mul, add_zero, zero_add, one_mul] at h
-      exact CharZero.eq_neg_self_iff.1 h
-    have h20 : 𝐟.repr (adV (𝔾).QV X.1.2 (𝐟 2)) 0 = 0 := by
-      have h := hpol (𝐟 2) (𝐟 2)
-      rw [GGPData.gl2_polar, GGPData.gl2_polar] at h
-      simp only [Basis.repr_self, Finsupp.single_apply, Fin.isValue, ite_true, Fin.reduceEq,
-        ite_false, mul_zero, zero_mul, add_zero, zero_add, mul_one] at h
-      exact CharZero.eq_neg_self_iff.1 h
-    have h11 : 𝐟.repr (adV (𝔾).QV X.1.2 (𝐟 1)) 1 = 0 := by
-      have h := hpol (𝐟 1) (𝐟 1)
-      rw [GGPData.gl2_polar, GGPData.gl2_polar] at h
-      simp only [Basis.repr_self, Finsupp.single_apply, Fin.isValue, ite_true, Fin.reduceEq,
-        ite_false, mul_zero, zero_mul, add_zero, zero_add, mul_one, one_mul] at h
-      exact (mul_eq_zero.1 (CharZero.eq_neg_self_iff.1 h)).resolve_left two_ne_zero
-    have h22 : 𝐟.repr (adV (𝔾).QV X.1.2 (𝐟 2)) 2 = -a2 := by
-      have h := hpol (𝐟 0) (𝐟 2)
-      rw [GGPData.gl2_polar, GGPData.gl2_polar] at h
-      simp only [Basis.repr_self, Finsupp.single_apply, Fin.isValue, ite_true, Fin.reduceEq,
-        ite_false, mul_zero, zero_mul, add_zero, mul_one, one_mul] at h
-      dsimp [a2]; linear_combination h
-    have h12 : 𝐟.repr (adV (𝔾).QV X.1.2 (𝐟 1)) 2 = 2 * a3 := by
-      have h := hpol (𝐟 0) (𝐟 1)
-      rw [GGPData.gl2_polar, GGPData.gl2_polar] at h
-      simp only [Basis.repr_self, Finsupp.single_apply, Fin.isValue, ite_true, Fin.reduceEq,
-        ite_false, mul_zero, zero_mul, add_zero, zero_add, mul_one, one_mul] at h
-      dsimp [a3]; linear_combination h
-    have h10 : 𝐟.repr (adV (𝔾).QV X.1.2 (𝐟 1)) 0 = 2 * a4 := by
-      have h := hpol (𝐟 2) (𝐟 1)
-      rw [GGPData.gl2_polar, GGPData.gl2_polar] at h
-      simp only [Basis.repr_self, Finsupp.single_apply, Fin.isValue, ite_true, Fin.reduceEq,
-        ite_false, mul_zero, zero_mul, add_zero, zero_add, mul_one] at h
-      dsimp [a4]; linear_combination h
-    let rem := X.1.2 - (a2 • GGPData.gl2E + a3 • InducedOrbitCheck.gl2E0 + a4 • gl2F0)
-    have hrem_mem : rem ∈ gspin (𝔾).QV :=
-      sub_mem X.2.2 (add_mem (add_mem ((gspin _).smul_mem _ (ι_mul_ι_mem_gspin _ _ _))
-        ((gspin _).smul_mem _ InducedOrbitCheck.gl2E0_mem_gspin))
-        ((gspin _).smul_mem _ gl2F0_mem_gspin))
-    have hrem_ad : adV (𝔾).QV rem = 0 := by
-      refine 𝐟.ext fun j => 𝐟.ext_elem fun i => ?_
-      simp only [rem, map_sub, map_add, map_smul, LinearMap.sub_apply, LinearMap.add_apply,
-        LinearMap.smul_apply, LinearMap.zero_apply, sub_apply, add_apply,
-        smul_apply]
-      fin_cases j <;> fin_cases i <;>
-        simp [gl2E_adV_f0, gl2E_adV_f1, gl2E_adV_f2,
-          InducedOrbitCheck.gl2E0_adV_f0, InducedOrbitCheck.gl2E0_adV_f1,
-          InducedOrbitCheck.gl2E0_adV_f2, gl2F0_adV_f0, gl2F0_adV_f1, gl2F0_adV_f2,
-          h02, h20, h11, h22, h12, h10, a2, a3, a4, mul_comm]
-    obtain ⟨r1, hr1⟩ := eq_algebraMap_of_adV_eq_zero (𝔾).nondeg_QV hrem_mem hrem_ad
-    have hXeq : X = r0 • vec 0 + r1 • vec 1 + a2 • vec 2 + a3 • vec 3 + a4 • vec 4 := by
-      apply Subtype.ext
-      refine Prod.ext ?_ ?_
-      · simp [vec, v0, v1, v2, v3, v4, hr0, Algebra.algebraMap_eq_smul_one]
-      · have h2 : X.1.2 = algebraMap F _ r1 + (a2 • GGPData.gl2E + a3 • InducedOrbitCheck.gl2E0 +
-            a4 • gl2F0) := eq_add_of_sub_eq hr1
-        simp [vec, v0, v1, v2, v3, v4, h2, Algebra.algebraMap_eq_smul_one, add_assoc]
-    rw [hXeq]
-    refine add_mem (add_mem (add_mem (add_mem ?_ ?_) ?_) ?_) ?_ <;>
-      exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, rfl⟩)
-  let B : Basis (Fin 5) F ↥(𝔾).lie.toSubmodule := Basis.mk hli hsp
-  have hB : ∀ i, B i = vec i := fun i => Basis.mk_apply hli hsp i
-  -- Compute `(1 - Ad m)` on `B`: diagonal with entries `![0, 0, 0, 1 - c⁻¹, 1 - c]`.
-  have hstab : ∀ X ∈ (𝔾).lie.toSubmodule, conjAd F (m : (𝔾).ambientˣ) X ∈ (𝔾).lie.toSubmodule :=
-    fun _ hX => (𝔾).conj_mem_lie_of_mem m.1 ((𝕄).Mamb_le m.2) _ hX
+  -- Step 1: Strip the central scalar factor `(a, s)` using `weylDisc_units_central_mul`.
+  let z : (𝔾).ambientˣ := ((𝔾).pair (scalarGSpin (𝔾).QW a, scalarGSpin (𝔾).QV s) : (𝔾).ambientˣ)
+  let t : (𝔾).ambientˣ := ((𝔾).inr (GGPData.gl2Torus c) : (𝔾).ambientˣ)
+  have hmt : (m : (𝔾).ambientˣ) = z * t := by
+    rw [hm]
+    have hp : (scalarGSpin (𝔾).QW a, scalarGSpin (𝔾).QV s * GGPData.gl2Torus c) =
+        (scalarGSpin (𝔾).QW a, scalarGSpin (𝔾).QV s) * (1, GGPData.gl2Torus c) := by
+      simp [Prod.mk_mul_mk]
+    exact Units.ext (by change ((𝔾).pair _ : (𝔾).ambient) = _; rw [hp, map_mul]; rfl)
+  rw [hmt, weylDisc_units_central_mul (𝔾).lie z t fun X =>
+    Prod.ext (Algebra.commutes (a : F) X.1) (Algebra.commutes (s : F) X.2)]
+  -- Step 2: Compute `(1 - Ad t)` on `gl2LieBasis`: diagonal with entries `(0, 0, 0, 1 - c⁻¹, 1 - c)`.
+  have hstab : ∀ X ∈ (𝔾).lie.toSubmodule, conjAd F t X ∈ (𝔾).lie.toSubmodule :=
+    fun _ hX => (𝔾).conj_mem_lie_of_mem t ((𝔾).inr (GGPData.gl2Torus c)).2 _ hX
   let T : Module.End F ↥(𝔾).lie.toSubmodule :=
-    1 - (conjAd F (m : (𝔾).ambientˣ)).toLinearEquiv.toLinearMap.restrict hstab
-  have hconjV : ∀ Y : CliffordAlgebra (𝔾).QV,
-      (conjAd F (m : (𝔾).ambientˣ) (0, Y)).2 =
-        ((GGPData.gl2Torus c : (CliffordAlgebra (𝔾).QV)ˣ) : CliffordAlgebra (𝔾).QV) * Y *
-          (((GGPData.gl2Torus c : (CliffordAlgebra (𝔾).QV)ˣ)⁻¹ : (CliffordAlgebra (𝔾).QV)ˣ) :
-            CliffordAlgebra (𝔾).QV) := fun Y => by
-    set tv : CliffordAlgebra (𝔾).QV :=
-      ((GGPData.gl2Torus c : (CliffordAlgebra (𝔾).QV)ˣ) : CliffordAlgebra (𝔾).QV)
-    set tvi : CliffordAlgebra (𝔾).QV :=
-      (((GGPData.gl2Torus c : (CliffordAlgebra (𝔾).QV)ˣ)⁻¹ : (CliffordAlgebra (𝔾).QV)ˣ) :
-        CliffordAlgebra (𝔾).QV)
-    have hms : ((m : (𝔾).ambientˣ) : (𝔾).ambient).2 =
-        algebraMap F (CliffordAlgebra (𝔾).QV) (s : F) * tv := by
-      rw [hm]; rfl
-    have hmsi : (((m : (𝔾).ambientˣ)⁻¹ : (𝔾).ambientˣ) : (𝔾).ambient).2 =
-        tvi * algebraMap F (CliffordAlgebra (𝔾).QV) ((s⁻¹ : Fˣ) : F) := by
-      have hmul : ((m : (𝔾).ambientˣ) : (𝔾).ambient).2 *
-          (tvi * algebraMap F (CliffordAlgebra (𝔾).QV) ((s⁻¹ : Fˣ) : F)) = 1 := by
-        rw [hms, mul_assoc, ← mul_assoc tv, Units.mul_inv, one_mul, ← map_mul, Units.mul_inv,
-          map_one]
-      have hinv := congrArg (fun z => (((m : (𝔾).ambientˣ)⁻¹ : (𝔾).ambientˣ) : (𝔾).ambient).2 * z)
-        hmul
-      have hmi : (((m : (𝔾).ambientˣ)⁻¹ : (𝔾).ambientˣ) : (𝔾).ambient).2 *
-          ((m : (𝔾).ambientˣ) : (𝔾).ambient).2 = 1 :=
-        congrArg Prod.snd (Units.inv_mul (m : (𝔾).ambientˣ))
-      simp only [← mul_assoc, hmi, one_mul, mul_one] at hinv
-      exact hinv.symm
-    change ((m : (𝔾).ambientˣ) : (𝔾).ambient).2 * Y *
-        (((m : (𝔾).ambientˣ)⁻¹ : (𝔾).ambientˣ) : (𝔾).ambient).2 = tv * Y * tvi
-    rw [hms, hmsi]
-    calc (algebraMap F (CliffordAlgebra (𝔾).QV) (s : F) * tv) * Y *
-          (tvi * algebraMap F (CliffordAlgebra (𝔾).QV) ((s⁻¹ : Fˣ) : F))
-        = (algebraMap F (CliffordAlgebra (𝔾).QV) (s : F) * (tv * Y * tvi)) *
-            algebraMap F (CliffordAlgebra (𝔾).QV) ((s⁻¹ : Fˣ) : F) := by simp only [mul_assoc]
-      _ = (tv * Y * tvi) * (algebraMap F (CliffordAlgebra (𝔾).QV) (s : F) *
-            algebraMap F (CliffordAlgebra (𝔾).QV) ((s⁻¹ : Fˣ) : F)) := by
-          rw [Algebra.commutes (s : F) (tv * Y * tvi), mul_assoc]
-      _ = tv * Y * tvi := by rw [← map_mul, Units.mul_inv, map_one]; exact mul_one _
-  have hdiag : LinearMap.toMatrix B B T =
+    1 - (conjAd F t).toLinearEquiv.toLinearMap.restrict hstab
+  have hdiag : LinearMap.toMatrix (gl2LieBasis (F := F)) (gl2LieBasis (F := F)) T =
       Matrix.diagonal ![(0 : F), 0, 0, 1 - (c : F)⁻¹, 1 - (c : F)] := by
-    have hT : ∀ i : Fin 5, T (B i) = (![(0 : F), 0, 0, 1 - (c : F)⁻¹, 1 - (c : F)] i) • B i := by
+    have hT : ∀ i : Fin 5, T (gl2LieBasis i) =
+        (![(0 : F), 0, 0, 1 - (c : F)⁻¹, 1 - (c : F)] i) • gl2LieBasis i := by
       intro i
-      rw [hB i]
+      rw [gl2LieBasis_apply]
       apply Subtype.ext
       fin_cases i
-      · -- `(1, 0)`
-        change ((1 : CliffordAlgebra (𝔾).QW), (0 : CliffordAlgebra (𝔾).QV)) -
-          conjAd F (m : (𝔾).ambientˣ) (1, 0) = (0 : F) • (1, 0)
+      · change ((1 : CliffordAlgebra (𝔾).QW), (0 : CliffordAlgebra (𝔾).QV)) -
+          conjAd F t (1, 0) = (0 : F) • (1, 0)
         rw [zero_smul, sub_eq_zero]
         refine Prod.ext ?_ (by simp [conjAd])
-        change (1 : CliffordAlgebra (𝔾).QW) = ((m : (𝔾).ambientˣ) : (𝔾).ambient).1 * 1 *
-          (((m : (𝔾).ambientˣ)⁻¹ : (𝔾).ambientˣ) : (𝔾).ambient).1
-        rw [mul_one]
-        exact (congrArg Prod.fst (Units.mul_inv (m : (𝔾).ambientˣ))).symm
-      · -- `(0, 1)`
-        change ((0 : CliffordAlgebra (𝔾).QW), (1 : CliffordAlgebra (𝔾).QV)) -
-          conjAd F (m : (𝔾).ambientˣ) (0, 1) = (0 : F) • (0, 1)
+        change (1 : CliffordAlgebra (𝔾).QW) = (t : (𝔾).ambient).1 * 1 * ((t⁻¹ : (𝔾).ambientˣ) : (𝔾).ambient).1
+        rw [mul_one]; exact (congrArg Prod.fst (Units.mul_inv t)).symm
+      · change ((0 : CliffordAlgebra (𝔾).QW), (1 : CliffordAlgebra (𝔾).QV)) -
+          conjAd F t (0, 1) = (0 : F) • (0, 1)
         rw [zero_smul, sub_eq_zero]
         refine Prod.ext (by simp [conjAd]) ?_
-        change (1 : CliffordAlgebra (𝔾).QV) = ((m : (𝔾).ambientˣ) : (𝔾).ambient).2 * 1 *
-          (((m : (𝔾).ambientˣ)⁻¹ : (𝔾).ambientˣ) : (𝔾).ambient).2
-        simp only [mul_one]
-        exact (congrArg Prod.snd (Units.mul_inv (m : (𝔾).ambientˣ))).symm
-      · -- `(0, gl2E)`
-        change ((0 : CliffordAlgebra (𝔾).QW), GGPData.gl2E) -
-          conjAd F (m : (𝔾).ambientˣ) (0, GGPData.gl2E) = (0 : F) • (0, GGPData.gl2E)
+        change (1 : CliffordAlgebra (𝔾).QV) = (t : (𝔾).ambient).2 * 1 * ((t⁻¹ : (𝔾).ambientˣ) : (𝔾).ambient).2
+        rw [mul_one ((t : (𝔾).ambient).2)]; exact (congrArg Prod.snd (Units.mul_inv t)).symm
+      · change ((0 : CliffordAlgebra (𝔾).QW), GGPData.gl2E) -
+          conjAd F t (0, GGPData.gl2E) = (0 : F) • (0, GGPData.gl2E)
         rw [zero_smul, sub_eq_zero]
         refine Prod.ext (by simp [conjAd]) ?_
-        rw [hconjV GGPData.gl2E]
         have hcomm : ((GGPData.gl2Torus c : (CliffordAlgebra (𝔾).QV)ˣ) : CliffordAlgebra (𝔾).QV) *
             GGPData.gl2E = GGPData.gl2E * ((GGPData.gl2Torus c : (CliffordAlgebra (𝔾).QV)ˣ) :
               CliffordAlgebra (𝔾).QV) := by
           rw [GGPData.gl2Torus_val]; simp [mul_add, add_mul]
+        change GGPData.gl2E = ((GGPData.gl2Torus c : (CliffordAlgebra (𝔾).QV)ˣ) : CliffordAlgebra (𝔾).QV) *
+          GGPData.gl2E * (((GGPData.gl2Torus c : (CliffordAlgebra (𝔾).QV)ˣ)⁻¹ :
+            (CliffordAlgebra (𝔾).QV)ˣ) : CliffordAlgebra (𝔾).QV)
         simp only [hcomm, mul_assoc, Units.mul_inv, mul_one]
-      · -- `(0, gl2E0)`
-        change ((0 : CliffordAlgebra (𝔾).QW), InducedOrbitCheck.gl2E0) -
-          conjAd F (m : (𝔾).ambientˣ) (0, InducedOrbitCheck.gl2E0) =
-            (1 - (c : F)⁻¹) • (0, InducedOrbitCheck.gl2E0)
+      · change ((0 : CliffordAlgebra (𝔾).QW), InducedOrbitCheck.gl2E0) -
+          conjAd F t (0, InducedOrbitCheck.gl2E0) = (1 - (c : F)⁻¹) • (0, InducedOrbitCheck.gl2E0)
         refine Prod.ext (by simp [conjAd]) ?_
-        rw [Prod.snd_sub, hconjV InducedOrbitCheck.gl2E0, InducedOrbitCheck.gl2Torus_conj_gl2E0,
-          Prod.smul_snd, sub_smul, one_smul]
-      · -- `(0, gl2F0)`
-        change ((0 : CliffordAlgebra (𝔾).QW), gl2F0) -
-          conjAd F (m : (𝔾).ambientˣ) (0, gl2F0) = (1 - (c : F)) • (0, gl2F0)
+        change InducedOrbitCheck.gl2E0 -
+          ((GGPData.gl2Torus c : (CliffordAlgebra (𝔾).QV)ˣ) : CliffordAlgebra (𝔾).QV) *
+          InducedOrbitCheck.gl2E0 * (((GGPData.gl2Torus c : (CliffordAlgebra (𝔾).QV)ˣ)⁻¹ :
+            (CliffordAlgebra (𝔾).QV)ˣ) : CliffordAlgebra (𝔾).QV) = _
+        rw [InducedOrbitCheck.gl2Torus_conj_gl2E0, Prod.smul_snd, sub_smul, one_smul]
+      · change ((0 : CliffordAlgebra (𝔾).QW), gl2F0) -
+          conjAd F t (0, gl2F0) = (1 - (c : F)) • (0, gl2F0)
         refine Prod.ext (by simp [conjAd]) ?_
-        rw [Prod.snd_sub, hconjV gl2F0, gl2Torus_conj_gl2F0, Prod.smul_snd, sub_smul, one_smul]
+        change gl2F0 -
+          ((GGPData.gl2Torus c : (CliffordAlgebra (𝔾).QV)ˣ) : CliffordAlgebra (𝔾).QV) *
+          gl2F0 * (((GGPData.gl2Torus c : (CliffordAlgebra (𝔾).QV)ˣ)⁻¹ :
+            (CliffordAlgebra (𝔾).QV)ˣ) : CliffordAlgebra (𝔾).QV) = _
+        rw [gl2Torus_conj_gl2F0, Prod.smul_snd, sub_smul, one_smul]
     ext i j
     rw [LinearMap.toMatrix_apply, hT j, map_smul, Basis.repr_self, smul_apply,
       Finsupp.single_apply, Matrix.diagonal_apply, smul_eq_mul]
     by_cases h : j = i
     · subst h; simp
     · simp [Ne.symm h]
+  -- Step 3: Read off the trailing coefficient of the diagonal characteristic polynomial.
   rw [weylDisc, dite_eq_left_of_eq_true (eq_true hstab)]
   change absF T.charpoly.trailingCoeff = _
   have hXtc : (Polynomial.X : Polynomial F).trailingCoeff = 1 := by
@@ -1411,7 +1135,7 @@ theorem gl2_weylDisc_G_torus {m : ↥(𝕄).Mamb} {a s c : Fˣ} (hc : (c : F) �
     Polynomial.trailingCoeff_X_sub_C (sub_ne_zero.2 (Ne.symm (by rwa [ne_eq, inv_eq_one])))
   have htc2 : (Polynomial.X - Polynomial.C (1 - (c : F))).trailingCoeff = -(1 - (c : F)) :=
     Polynomial.trailingCoeff_X_sub_C (sub_ne_zero.2 hc.symm)
-  rw [← LinearMap.charpoly_toMatrix T B, hdiag, Matrix.charpoly_diagonal, Fin.prod_univ_five]
+  rw [← LinearMap.charpoly_toMatrix T gl2LieBasis, hdiag, Matrix.charpoly_diagonal, Fin.prod_univ_five]
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, map_zero, sub_zero,
     Polynomial.trailingCoeff_mul, hXtc, htc1, htc2]
   congr 1; ring
@@ -1424,13 +1148,9 @@ theorem gl2_indFun_torus (θM : ↥(𝕄).Mamb → ℂ) {c : Fˣ} (hc : (c : F) 
         (𝔾).ambientˣ)) : ℂ))⁻¹ * (θM (gl2TorusM c) + θM (gl2TorusConjM c)) := by
   have ⟨hrel, hne⟩ := gl2_relConjClasses_torus hc
   unfold GGPData.indFun
-  rw [hrel, finsum_mem_insert _ (by simpa using hne) (Set.finite_singleton _), finsum_mem_singleton]
-  have hout : ∀ m : ↥(𝕄).Mamb, Quotient.out (ConjClasses.mk m) = m := fun m => by
-    have hq := Quotient.out_eq (ConjClasses.mk m)
-    obtain ⟨k, hk⟩ := isConj_iff.1 (ConjClasses.mk_eq_mk_iff_isConj.1 hq)
-    rw [gl2_Mamb_comm k _, mul_inv_cancel_right] at hk
-    exact hk
-  rw [hout (gl2TorusM c), hout (gl2TorusConjM c),
+  rw [hrel, finsum_mem_insert _ (by simpa using hne) (Set.finite_singleton _), finsum_mem_singleton,
+    gl2_mk_inj (Quotient.out_eq (ConjClasses.mk (gl2TorusM c))),
+    gl2_mk_inj (Quotient.out_eq (ConjClasses.mk (gl2TorusConjM c))),
     gl2_weylDisc_levi_eq_one, gl2_weylDisc_levi_eq_one, Real.sqrt_one, Complex.ofReal_one,
     one_mul, one_mul]
 
@@ -1441,151 +1161,30 @@ private theorem gl2_levi_qc_locallyConstant (ψ : NontrivialAddChar F)
     (m : ↥(𝕄).Mamb) :
     (∀ O, germ (𝕄).Mamb (𝕄).lie (𝔾).bilin ψ θM m O = θM m) ∧
       ∀ᶠ m' in 𝓝 m, θM m' = θM m := by
-  have hm_ss : IsSS F ((m : (𝔾).ambientˣ) : (𝔾).ambient) := by
-    obtain ⟨mG, hmM, hm_eq⟩ := m.2
-    obtain ⟨s, e, hV⟩ := gl2_flagLevi_eq_scalar_mul_torus hmM.2
-    obtain ⟨a, ha⟩ := toy_gspinW_mem_range (K := F) ((𝔾).fst mG)
-    have hval : ((m : (𝔾).ambientˣ) : (𝔾).ambient) =
-        (algebraMap F _ (a : F),
-          algebraMap F _ (s : F) * ((GGPData.gl2Torus e : (CliffordAlgebra (𝔾).QV)ˣ) :
-            CliffordAlgebra (𝔾).QV)) := by
-      rw [← hm_eq]
-      refine Prod.ext ?_ ?_
-      · change (((𝔾).fst mG : (CliffordAlgebra (𝔾).QW)ˣ) : CliffordAlgebra (𝔾).QW) = _
-        rw [← ha]; rfl
-      · change (((𝔾).snd mG : (CliffordAlgebra (𝔾).QV)ˣ) : CliffordAlgebra (𝔾).QV) = _
-        rw [hV]; rfl
-    rw [hval]
-    refine isSS_prod (isSS_algebraMap (a : F)) ?_
-    refine isSS_mul_of_commute (Algebra.commutes (s : F) _) (isSS_algebraMap (s : F)) ?_
-    by_cases he : (e : F) = 1
-    · have : e = 1 := Units.ext he
-      rw [this, GGPData.gl2Torus_val]; simp [isSS_one]
-    · simpa [GGPData.gl2_inr_val] using
-        isSS_algHom (AlgHom.snd F (CliffordAlgebra (𝔾).QW) (CliffordAlgebra (𝔾).QV))
-          (GGPData.gl2_isSS_torus he)
-  have hL_comm : ∀ X ∈ lieCentralizer (𝕄).lie ((m : (𝔾).ambientˣ) : (𝔾).ambient),
-      ∀ Y ∈ lieCentralizer (𝕄).lie ((m : (𝔾).ambientˣ) : (𝔾).ambient), X * Y = Y * X :=
-    fun X hX Y hY => InducedOrbitCheck.gl2_levi_lie_comm
-      (mem_lieCentralizer.1 hX).1 (mem_lieCentralizer.1 hY).1
-  have hnil0 : ∀ X ∈ lieCentralizer (𝕄).lie ((m : (𝔾).ambientˣ) : (𝔾).ambient),
-      IsNilpotent X → X = 0 := fun X hX hn =>
-    InducedOrbitCheck.gl2_levi_part_eq_zero_of_isNilpotent_add
-      (mem_lieCentralizer.1 hX).1 (zero_mem _) (by simpa using hn)
-  have hreg_all : ∀ X : ↥(lieCentralizer (𝕄).lie ((m : (𝔾).ambientˣ) : (𝔾).ambient)),
-      IsRegularSS (lieCentralizer (𝕄).lie ((m : (𝔾).ambientˣ) : (𝔾).ambient)) (X : (𝔾).ambient) := by
-    intro X
-    have hX_ss : IsSS F (X : (𝔾).ambient) := by
-      have hXlie := (mem_lieCentralizer.1 X.2).1
-      have hW_scal : ∃ r : F, X.1.1 = algebraMap F _ r :=
-        eq_algebraMap_of_adV_eq_zero (𝔾).nondeg hXlie.1.1 (LinearMap.ext fun v => Subsingleton.elim _ _)
-      have hV_lin : ∃ r b : F, X.1.2 = algebraMap F _ r + b • GGPData.gl2E := by
-        set b := 𝐟.repr (adV (𝔾).QV X.1.2 (𝐟 0)) 0
-        have hvals := InducedOrbitCheck.gl2_flagLeviLie_diag_vals hXlie.2
-        have had : adV (𝔾).QV (X.1.2 - b • GGPData.gl2E) = 0 := by
-          refine 𝐟.ext fun j => ?_
-          rw [map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.zero_apply,
-            sub_eq_zero, InducedOrbitCheck.gl2_flagLeviLie_diag hXlie.2 j]
-          fin_cases j
-          · simp [gl2E_adV_f0, b]
-          · simp [gl2E_adV_f1, hvals.1]
-          · simp [gl2E_adV_f2, show 𝐟.repr (adV (𝔾).QV X.1.2 (𝐟 2)) 2 = -b from by
-              dsimp [b]; rw [hvals.2, neg_neg], neg_smul]
-        obtain ⟨r, hr⟩ := eq_algebraMap_of_adV_eq_zero (𝔾).nondeg_QV
-          (sub_mem hXlie.2.1 ((gspin _).smul_mem _ (ι_mul_ι_mem_gspin _ _ _))) had
-        exact ⟨r, b, eq_add_of_sub_eq hr⟩
-      obtain ⟨rW, hrW⟩ := hW_scal
-      obtain ⟨rV, bV, hrV⟩ := hV_lin
-      refine isSS_prod (hrW ▸ isSS_algebraMap rW) ?_
-      rw [hrV]
-      refine isSS_add_of_commute (Algebra.commutes rV _) (isSS_algebraMap rV) ?_
-      by_cases hb : bV = 0
-      · rw [hb, zero_smul]; exact isSS_zero F
-      · have hcop : IsCoprime (Polynomial.X : Polynomial F) (Polynomial.X - Polynomial.C bV) :=
-          ⟨Polynomial.C bV⁻¹, -Polynomial.C bV⁻¹, by
-            simp [mul_sub, ← map_mul, inv_mul_cancel₀ hb]⟩
-        refine isSS_of_aeval_eq_zero (p := Polynomial.X * (Polynomial.X - Polynomial.C bV))
-          (Polynomial.separable_X.mul Polynomial.separable_X_sub_C hcop).squarefree ?_
-        simp only [map_mul, map_sub, Polynomial.aeval_X, Polynomial.aeval_C, mul_sub,
-          smul_mul_assoc, mul_smul_comm, GGPData.gl2E_mul_self, smul_smul,
-          Algebra.algebraMap_eq_smul_one, mul_one, sub_self]
-    exact ⟨hX_ss, isLieAbelian_iff_forall_commute.2 fun a ha b hb =>
-      hL_comm a (mem_lieCentralizer.1 ha).1 b (mem_lieCentralizer.1 hb).1⟩
-  have hsub : Subsingleton (NilOrbit (grpCentralizer (𝕄).Mamb (m : (𝔾).ambientˣ))
-      (lieCentralizer (𝕄).lie ((m : (𝔾).ambientˣ) : (𝔾).ambient))) := ⟨fun a b => by
-    induction a using Quotient.inductionOn with | h a =>
-    induction b using Quotient.inductionOn with | h b =>
-    have ha0 : a.1 = 0 := hnil0 a.1 a.2.1 a.2.2
-    have hb0 : b.1 = 0 := hnil0 b.1 b.2.1 b.2.2
-    exact Quotient.sound ⟨1, Subgroup.one_mem _, by simp [ha0, hb0]⟩⟩
-  have hreg_O : ∀ O : NilOrbit (grpCentralizer (𝕄).Mamb (m : (𝔾).ambientˣ))
-      (lieCentralizer (𝕄).lie ((m : (𝔾).ambientˣ) : (𝔾).ambient)), O ∈ NilReg _ _ := fun O => by
-    rw [Subsingleton.elim O (zeroOrbit _ _)]
-    refine (mk_mem_nilReg_iff (fun g hg X hX =>
-      conj_mem_lieCentralizer (fun k hk _ hY => (𝕄).conj_mem_lie hk hY) hg hX)
-      ⟨0, zero_mem _, IsNilpotent.zero⟩).2 ⟨zero_mem _, IsNilpotent.zero, ?_⟩
-    have hcent : ∀ X ∈ lieCentralizer (𝕄).lie ((m : (𝔾).ambientˣ) : (𝔾).ambient),
-        lieCentralizer (lieCentralizer (𝕄).lie ((m : (𝔾).ambientˣ) : (𝔾).ambient)) X =
-          lieCentralizer (𝕄).lie ((m : (𝔾).ambientˣ) : (𝔾).ambient) := fun X hX =>
-      le_antisymm inf_le_left fun Z hZ => mem_lieCentralizer.2 ⟨hZ, hL_comm X hX Z hZ⟩
-    have : Nonempty ↥(lieCentralizer (𝕄).lie ((m : (𝔾).ambientˣ) : (𝔾).ambient)) := ⟨⟨0, zero_mem _⟩⟩
-    unfold lieRank
-    have hfun : (fun X : ↥(lieCentralizer (𝕄).lie ((m : (𝔾).ambientˣ) : (𝔾).ambient)) =>
-        finrank F ↥(lieCentralizer (lieCentralizer (𝕄).lie ((m : (𝔾).ambientˣ) : (𝔾).ambient))
-          (X : (𝔾).ambient))) =
-        fun _ => finrank F ↥(lieCentralizer (𝕄).lie ((m : (𝔾).ambientˣ) : (𝔾).ambient)) :=
-      funext fun X => congrArg (fun L : LieSubalgebra F (𝔾).ambient => finrank F ↥L)
-        (hcent X.1 X.2)
-    rw [hfun, ciInf_const, hcent 0 (zero_mem _)]
-  have hsd : ∃ μ, IsSelfDual μ (restrictForm
-      (lieCentralizer (𝕄).lie ((m : (𝔾).ambientˣ) : (𝔾).ambient)) (𝔾).bilin) ψ :=
-    ⟨_, isSelfDual_selfDualHaar_of_nondegenerate _
-      ((𝕄).restrictForm_lieCentralizer_nondegenerate m hm_ss) ψ⟩
-  have hcoeff : ∀ c, HasGermExpansion (𝕄).Mamb (𝕄).lie (𝔾).bilin ψ θM m c →
-      ∀ O, c O = θM m := fun c ⟨_, ω, hω, hexp⟩ O => by
-    have h0 := hexp 0 (mem_of_mem_nhds hω) (zero_mem _) (hreg_all 0) m (by simp [expA_zero_eq_one])
-    rw [finsum_eq_single _ (zeroOrbit _ _) (fun O' hO' => (hO' (Subsingleton.elim _ _)).elim),
-      jHat_zeroOrbit_eq_one _ _ _ ψ hsd hreg_all (zero_mem _), mul_one,
-      ← Subsingleton.elim O (zeroOrbit _ _)] at h0
-    exact h0.symm
-  refine ⟨fun O => ?_, ?_⟩
-  · have hE := hθ.2 m hm_ss
-    unfold germ
-    rw [ite_eq_left_of_eq_true _ _ (eq_true (hreg_O O)), dite_eq_left_of_eq_true (eq_true hE)]
-    exact hcoeff _ hE.choose_spec O
-  · obtain ⟨c, hcfin, ω, hω, hexp⟩ := hθ.2 m hm_ss
-    have hc0 : c (zeroOrbit _ _) = θM m := hcoeff c ⟨hcfin, ω, hω, hexp⟩ _
-    obtain ⟨log, hlc, hl1, hle⟩ := exists_logA F (A := (𝔾).ambient)
-    let u : ↥(𝕄).Mamb → (𝔾).ambient := fun y =>
-      (((m : (𝔾).ambientˣ)⁻¹ : (𝔾).ambientˣ) : (𝔾).ambient) * ((y : (𝔾).ambientˣ) : (𝔾).ambient)
-    have hucont : Continuous u := continuous_const.mul (Units.continuous_val.comp continuous_subtypeVal)
-    have hu1 : Tendsto u (𝓝 m) (𝓝 1) := by
-      have : u m = 1 := by simp [u]
-      simpa [this] using hucont.tendsto m
-    have hlog0 : Tendsto (fun y => log (u y)) (𝓝 m) (𝓝 0) := by
-      have := hlc.tendsto.comp hu1; rwa [hl1] at this
-    filter_upwards [hu1.eventually hle, hlog0.eventually hω,
-      hlog0.eventually (𝕄).eventually_mem_lie_of_expA_mem_Mamb] with y hy1 hy2 hy3
-    have hYlie : log (u y) ∈ (𝕄).lie :=
-      hy3 (m⁻¹ * y : ↥(𝕄).Mamb) (m⁻¹ * y).2 (by rw [hy1]; simp [u])
-    -- Since `m ∈ L.Mamb` commutes with `L.lie`, `log (u y) ∈ 𝔪_m`.
-    have hYc : log (u y) ∈ lieCentralizer (𝕄).lie ((m : (𝔾).ambientˣ) : (𝔾).ambient) := by
-      refine mem_lieCentralizer.2 ⟨hYlie, ?_⟩
-      obtain ⟨mG, hmM, hm_eq⟩ := m.2
-      refine Prod.ext (toyData_cliffW_comm (K := F) _ _).eq ?_
-      rw [← hm_eq]
-      change (((𝔾).snd mG : (CliffordAlgebra (𝔾).QV)ˣ) : CliffordAlgebra (𝔾).QV) * (log (u y)).2 =
-        (log (u y)).2 * (((𝔾).snd mG : (CliffordAlgebra (𝔾).QV)ˣ) : CliffordAlgebra (𝔾).QV)
-      rw [commute_iff_adV (𝔾).nondeg_QV _ hYlie.2.1]
-      exact (GGPData.gl2_diag_commute
-        (fun i => ⟨_, InducedOrbitCheck.gl2_flagLeviLie_diag hYlie.2 i⟩)
-        (fun i => ⟨_, GGPData.gl2_levi_apply hmM.2 i⟩)).symm
-    have hyx : ((y : (𝔾).ambientˣ) : (𝔾).ambient) =
-        ((m : (𝔾).ambientˣ) : (𝔾).ambient) * expA F (log (u y)) := by
-      rw [hy1]; simp [u]
-    have h := hexp _ hy2 hYc (hreg_all ⟨_, hYc⟩) y hyx
-    rw [h, finsum_eq_single _ (zeroOrbit _ _) (fun O' hO' => (hO' (Subsingleton.elim _ _)).elim),
-      jHat_zeroOrbit_eq_one _ _ _ ψ hsd hreg_all hYc, mul_one, hc0]
+  have hm_ss := gl2_isSS_Mamb m
+  have hnd := (𝕄).restrictForm_lieCentralizer_nondegenerate m hm_ss
+  refine ⟨IsQuasiCharacter.germ_eq (fun _ hg _ hY => (𝕄).conj_mem_lie hg hY)
+    (gl2_isRegularSS_levi m) hnd hm_ss hθ, ?_⟩
+  obtain ⟨c, hc⟩ := hθ.2 m hm_ss
+  have hω := HasGermExpansion.eventually_eq (gl2_isRegularSS_levi m) hnd hc
+  obtain ⟨log, hlc, hl1, hle⟩ := exists_logA F (A := (𝔾).ambient)
+  let u : ↥(𝕄).Mamb → (𝔾).ambient := fun y =>
+    (((m : (𝔾).ambientˣ)⁻¹ : (𝔾).ambientˣ) : (𝔾).ambient) * ((y : (𝔾).ambientˣ) : (𝔾).ambient)
+  have hucont : Continuous u := continuous_const.mul (Units.continuous_val.comp continuous_subtypeVal)
+  have hu1 : Tendsto u (𝓝 m) (𝓝 1) := by
+    have : u m = 1 := by simp [u]
+    simpa [this] using hucont.tendsto m
+  have hlog0 : Tendsto (fun y => log (u y)) (𝓝 m) (𝓝 0) := by
+    have := hlc.tendsto.comp hu1; rwa [hl1] at this
+  filter_upwards [hu1.eventually hle, hlog0.eventually hω,
+    hlog0.eventually (𝕄).eventually_mem_lie_of_expA_mem_Mamb] with y hy1 hy2 hy3
+  have hYlie : log (u y) ∈ (𝕄).lie :=
+    hy3 (m⁻¹ * y : ↥(𝕄).Mamb) (m⁻¹ * y).2 (by rw [hy1]; simp [u])
+  have hYc := mem_lieCentralizer.2 ⟨hYlie, gl2_Mamb_commute_lie m hYlie⟩
+  have hyx : ((y : (𝔾).ambientˣ) : (𝔾).ambient) =
+      ((m : (𝔾).ambientˣ) : (𝔾).ambient) * expA F (log (u y)) := by
+    rw [hy1]; simp [u]
+  exact hy2 hYc y hyx
 
 /-- Helper: conjugacy classes in `M` of a central scalar times a split regular torus element. -/
 private theorem gl2_relConjClasses_scalar_mul_torus {zM yM : ↥(𝕄).Mamb} {e : Fˣ}
@@ -1608,10 +1207,6 @@ private theorem gl2_relConjClasses_scalar_mul_torus {zM yM : ↥(𝕄).Mamb} {e 
       (zM : (𝔾).ambientˣ) * (gl2TorusConjM e : (𝔾).ambientˣ)
     rw [hyM_split, Subgroup.coe_mul, ← mul_assoc, hz_cent w gl2Weyl.2,
       mul_assoc (zM : (𝔾).ambientˣ), mul_assoc (zM : (𝔾).ambientˣ), gl2Weyl_conj_torusM e])
-  have hsub : ∀ p₁ p₂ : ↥(𝕄).Mamb, ConjClasses.mk p₁ = ConjClasses.mk p₂ → p₁ = p₂ :=
-    fun p₁ p₂ hp => by
-      obtain ⟨k', hk'⟩ := isConj_iff.1 (ConjClasses.mk_eq_mk_iff_isConj.1 hp)
-      rwa [gl2_Mamb_comm k' _, mul_inv_cancel_right] at hk'
   refine ⟨?_, fun heq => ?_⟩
   · ext q
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
@@ -1630,14 +1225,14 @@ private theorem gl2_relConjClasses_scalar_mul_torus {zM yM : ↥(𝕄).Mamb} {e 
       rw [hxe.1] at hrel_m
       rcases hrel_m with h1 | h2
       · left; exact congrArg ConjClasses.mk (by
-          have := hsub _ _ h1; rw [hyM_split, ← this, mul_inv_cancel_left])
+          have := gl2_mk_inj h1; rw [hyM_split, ← this, mul_inv_cancel_left])
       · right; exact congrArg ConjClasses.mk (by
-          have := hsub _ _ h2; rw [hconj_z, ← this, mul_inv_cancel_left])
+          have := gl2_mk_inj h2; rw [hconj_z, ← this, mul_inv_cancel_left])
     · rintro (rfl | rfl)
       · exact ⟨yM, rfl, 1, (𝔾).G.one_mem, by simp⟩
       · exact ⟨conjW yM, rfl, ((gl2Weyl (F := F) : ↥(𝔾).G) : (𝔾).ambientˣ), gl2Weyl.2,
           (hconjW yM).symm⟩
-  · have h := hsub _ _ heq
+  · have h := gl2_mk_inj heq
     rw [hconj_z, hyM_split] at h
     exact gl2TorusM_ne_conjM he_ne1 (mul_left_cancel h)
 
@@ -1651,7 +1246,7 @@ private theorem gl2_hasGermExpansion_indFun_torus (ψ : NontrivialAddChar F)
   intro x
   have hxreg : x ∈ regularSet (𝔾).G (𝔾).lie := GGPData.gl2_torus_mem_regularSet hc
   have hxss : IsSS F ((x : (𝔾).ambientˣ) : (𝔾).ambient) := hxreg.1
-  -- Step 1: On `gl2Data` at `x`, `𝔤_x = 𝔪`, abelian, with sole nilpotent orbit `zeroOrbit`.
+  -- Step 1: On `gl2Data` at `x`, `𝔤_x ≤ 𝔪` and every element of `𝔤_x` is regular semisimple.
   have hlie_le : lieCentralizer (𝔾).lie ((x : (𝔾).ambientˣ) : (𝔾).ambient) ≤ (𝕄).lie := by
     intro Z hZ
     have hZ1 := (mem_lieCentralizer.1 hZ).1
@@ -1681,21 +1276,9 @@ private theorem gl2_hasGermExpansion_indFun_torus (ψ : NontrivialAddChar F)
   have hreg_x : ∀ X : ↥(lieCentralizer (𝔾).lie ((x : (𝔾).ambientˣ) : (𝔾).ambient)),
       IsRegularSS (lieCentralizer (𝔾).lie ((x : (𝔾).ambientˣ) : (𝔾).ambient)) (X : (𝔾).ambient) :=
     fun X => (𝔾).isRegularSS_lieCentralizer_of_mem_regularSet hxreg X.2
-  have hsub_x : Subsingleton (NilOrbit (grpCentralizer (𝔾).G (x : (𝔾).ambientˣ))
-      (lieCentralizer (𝔾).lie ((x : (𝔾).ambientˣ) : (𝔾).ambient))) := ⟨fun a b => by
-    induction a using Quotient.inductionOn with | h a =>
-    induction b using Quotient.inductionOn with | h b =>
-    have ha0 : a.1 = 0 := eq_zero_of_isSS_of_isNilpotent (hreg_x ⟨a.1, a.2.1⟩).1 a.2.2
-    have hb0 : b.1 = 0 := eq_zero_of_isSS_of_isNilpotent (hreg_x ⟨b.1, b.2.1⟩).1 b.2.2
-    exact Quotient.sound ⟨1, Subgroup.one_mem _, by simp [ha0, hb0]⟩⟩
-  have hsd_x : ∃ μ, IsSelfDual μ (restrictForm
-      (lieCentralizer (𝔾).lie ((x : (𝔾).ambientˣ) : (𝔾).ambient)) (𝔾).bilin) ψ :=
-    ⟨_, isSelfDual_selfDualHaar_of_nondegenerate _
-      (restrictForm_lieCentralizer_nondegenerate 𝔾 x hxss) ψ⟩
-  -- Step 2: `indFun L θM` is constant on `x * e^X` for small `X ∈ 𝔤_x = 𝔪`.
+  -- Step 2: Local constancy of `θM`, `eig0 ≠ 0, 1`, and `|(1 - eig0⁻¹)(1 - eig0)|_F` near `gl2TorusM c`.
   have hθ1_lc := (gl2_levi_qc_locallyConstant ψ hθ (gl2TorusM c)).2
   have hθ2_lc := (gl2_levi_qc_locallyConstant ψ hθ (gl2TorusConjM c)).2
-  -- Continuous eigenvalue map `e₀ : M → F` on `gl2Levi.Mamb` with `e₀ (gl2TorusM c) = c`.
   let eig0 : ↥(𝕄).Mamb → F := fun m =>
     𝐟.repr (specP (𝔾).QV ((𝔾).snd ⟨m.1, (𝕄).Mamb_le m.2⟩) (𝐟 0)) 0
   have heig0_cont : Continuous eig0 :=
@@ -1719,7 +1302,7 @@ private theorem gl2_hasGermExpansion_indFun_torus (ψ : NontrivialAddChar F)
         (sub_ne_zero.2 hc.symm)
     have hev := hcont_d.eventually (eventually_absF_eq hd_ne)
     simpa [heig0_at] using hev
-  -- Conjugation by `gl2Weyl` maps `gl2TorusM c ↦ gl2TorusConjM c` continuously on `M`.
+  -- Step 3: Conjugation `conjW` by `gl2Weyl` maps `M → M` continuously and sends `t₁ ↦ t₂`.
   have hwM : ∀ m : ↥(𝕄).Mamb, (((gl2Weyl (F := F) : ↥(𝔾).G) : (𝔾).ambientˣ) * (m : (𝔾).ambientˣ) *
       ((gl2Weyl (F := F) : ↥(𝔾).G) : (𝔾).ambientˣ)⁻¹) ∈ (𝕄).Mamb := fun m => by
     obtain ⟨mG, hmM, hm_eq⟩ := m.2
@@ -1770,6 +1353,7 @@ private theorem gl2_hasGermExpansion_indFun_torus (ψ : NontrivialAddChar F)
   have hθ2_pull : ∀ᶠ m in 𝓝 (gl2TorusM c), θM (conjW m) = θM (gl2TorusConjM c) :=
     (show Tendsto conjW (𝓝 (gl2TorusM c)) (𝓝 (gl2TorusConjM c)) from
       hconjW_at ▸ hconjW_cont.continuousAt).eventually hθ2_lc
+  -- Step 4: Pull back the neighbourhood of `gl2TorusM c` via `expA` and evaluate `indFun` at `y = x e^X`.
   have hM_nbhd : {m : ↥(𝕄).Mamb | θM m = θM (gl2TorusM c) ∧
       θM (conjW m) = θM (gl2TorusConjM c) ∧ eig0 m ≠ 0 ∧ eig0 m ≠ 1 ∧
       absF ((1 - (eig0 m)⁻¹) * (1 - eig0 m)) = absF ((1 - (c : F)⁻¹) * (1 - (c : F)))} ∈
@@ -1777,85 +1361,119 @@ private theorem gl2_hasGermExpansion_indFun_torus (ψ : NontrivialAddChar F)
     Filter.inter_mem hθ1_lc (Filter.inter_mem hθ2_pull (Filter.inter_mem
       (heig0_ne.mono fun _ h => h.1) (Filter.inter_mem (heig0_ne.mono fun _ h => h.2) hdisc_lc)))
   have hω_M := eventually_mul_expA_mem F (G := (𝕄).Mamb) (x := gl2TorusM c) hM_nbhd
-  have hexp_ind : HasGermExpansion (𝔾).G (𝔾).lie (𝔾).bilin ψ ((𝔾).indFun 𝕄 θM) x
-      (fun _ => (𝔾).indFun 𝕄 θM x) := by
-    refine ⟨Set.toFinite _, _ ∩ _, Filter.inter_mem hω_M (𝕄).eventually_expA_mem_Mamb,
-      fun X hX hXc hXr y hy => ?_⟩
-    obtain ⟨mExp, hmExp⟩ := hX.2 (hlie_le hXc)
-    let yM : ↥(𝕄).Mamb := gl2TorusM c * mExp
-    have hyM_val : (yM : (𝔾).ambientˣ) = (y : (𝔾).ambientˣ) := by
-      refine Units.ext ?_
-      change ((x : (𝔾).ambientˣ) : (𝔾).ambient) * ((mExp : (𝔾).ambientˣ) : (𝔾).ambient) =
-        ((y : (𝔾).ambientˣ) : (𝔾).ambient)
-      rw [hmExp, hy]
-    have ⟨hθ1, hθ2, he0, he1, hdisc⟩ := hX.1 yM (by rw [hyM_val, hy]; rfl)
-    -- Compute `indFun 𝕄 θM y` using `yM = (a, s * gl2Torus e)` where `e = eig0 yM ≠ 1`.
-    obtain ⟨mG, hmM, hm_eq⟩ := yM.2
-    obtain ⟨s, e, hV⟩ := gl2_flagLevi_eq_scalar_mul_torus hmM.2
-    obtain ⟨a, ha⟩ := toy_gspinW_mem_range (K := F) ((𝔾).fst mG)
-    have hm_pair : (yM : (𝔾).ambientˣ) =
-        ((𝔾).pair (scalarGSpin (𝔾).QW a, scalarGSpin (𝔾).QV s * GGPData.gl2Torus e) :
-          (𝔾).ambientˣ) := by
-      rw [← hm_eq, ← (𝔾).pair_fst_snd mG, ← ha, hV]; rfl
-    have he_eq : (e : F) = eig0 yM := by
-      have hG : (⟨yM.1, (𝕄).Mamb_le yM.2⟩ : ↥(𝔾).G) = mG := Subtype.ext hm_eq.symm
-      change (e : F) = 𝐟.repr (specP (𝔾).QV ((𝔾).snd ⟨yM.1, (𝕄).Mamb_le yM.2⟩) (𝐟 0)) 0
-      rw [hG, hV, map_mul, specP_scalarGSpin_eq_one, one_mul, GGPData.gl2_torus_apply e 0]; simp
-    have he_ne1 : (e : F) ≠ 1 := he_eq.symm ▸ he1
-    -- `y = z * inr (gl2Torus e)` with `z = (scalarGSpin a, scalarGSpin s)` central in `G(F)`.
-    let zM : ↥(𝕄).Mamb :=
-      ⟨((𝔾).pair (scalarGSpin (𝔾).QW a, scalarGSpin (𝔾).QV s) : (𝔾).ambientˣ), by
-        refine ⟨(𝔾).pair (scalarGSpin (𝔾).QW a, scalarGSpin (𝔾).QV s), ⟨?_, ?_⟩, rfl⟩
-        · intro j; exact LinearMap.ext fun v => Subsingleton.elim _ _
-        · change (𝔾).snd ((𝔾).pair (scalarGSpin (𝔾).QW a, scalarGSpin (𝔾).QV s)) ∈
-            flagLevi (Q := (𝔾).QV) (𝕄).bV (𝕄).wtV
-          rw [GGPData.snd_pair, mem_flagLevi_iff]; intro j i hi
-          simp [specP_scalarGSpin_eq_one,
-            (show j ≠ i from fun h => by subst h; exact hi rfl)]⟩
-    have hz_cent : ∀ g' : (𝔾).ambientˣ, g' ∈ (𝔾).G →
-        g' * (zM : (𝔾).ambientˣ) = (zM : (𝔾).ambientˣ) * g' := fun g' _ =>
-      Units.ext (Prod.ext (Algebra.commutes (a : F) _).symm (Algebra.commutes (s : F) _).symm)
-    have hyM_split : yM = zM * gl2TorusM e := Subtype.ext (Units.ext (by
-      change ((yM : (𝔾).ambientˣ) : (𝔾).ambient) =
-        (((zM * gl2TorusM e : ↥(𝕄).Mamb) : (𝔾).ambientˣ) : (𝔾).ambient)
-      have hpair_mul : (scalarGSpin (𝔾).QW a, scalarGSpin (𝔾).QV s * GGPData.gl2Torus e) =
-          (scalarGSpin (𝔾).QW a, scalarGSpin (𝔾).QV s) * (1, GGPData.gl2Torus e) := by
-        simp [Prod.mk_mul_mk]
-      rw [hm_pair, hpair_mul, map_mul]
-      rfl))
-    have hrel_y : relConjClasses (𝕄).Mamb (𝔾).G (y : (𝔾).ambientˣ) =
-        {ConjClasses.mk yM, ConjClasses.mk (conjW yM)} ∧
-        ConjClasses.mk yM ≠ ConjClasses.mk (conjW yM) := by
-      rw [← hyM_val]
-      exact gl2_relConjClasses_scalar_mul_torus he_ne1 hz_cent hyM_split conjW (fun _ => rfl)
-    -- Evaluate `indFun 𝕄 θM y` and match `indFun 𝕄 θM x`.
-    have hout : ∀ m : ↥(𝕄).Mamb, Quotient.out (ConjClasses.mk m) = m := fun m => by
-      have hq := Quotient.out_eq (ConjClasses.mk m)
-      obtain ⟨k, hk⟩ := isConj_iff.1 (ConjClasses.mk_eq_mk_iff_isConj.1 hq)
-      rw [gl2_Mamb_comm k _, mul_inv_cancel_right] at hk
-      exact hk
-    have hDy : weylDisc (𝔾).lie (y : (𝔾).ambientˣ) = weylDisc (𝔾).lie (x : (𝔾).ambientˣ) := by
-      rw [← hyM_val, gl2_weylDisc_G_torus he_ne1 hm_pair, he_eq, hdisc]
-      have hx_pair : (gl2TorusM c : (𝔾).ambientˣ) =
-          ((𝔾).pair (scalarGSpin (𝔾).QW 1, scalarGSpin (𝔾).QV 1 * GGPData.gl2Torus c) :
-            (𝔾).ambientˣ) := by simp [gl2TorusM, GGPData.inr]
-      exact (gl2_weylDisc_G_torus hc hx_pair).symm
-    have hind_y : (𝔾).indFun 𝕄 θM y = (𝔾).indFun 𝕄 θM x := by
-      unfold GGPData.indFun
-      rw [hrel_y.1, finsum_mem_insert _ (by simpa using hrel_y.2) (Set.finite_singleton _),
-        finsum_mem_singleton, hout yM, hout (conjW yM), gl2_weylDisc_levi_eq_one,
-        gl2_weylDisc_levi_eq_one, Real.sqrt_one, Complex.ofReal_one, one_mul, one_mul, hθ1, hθ2,
-        hDy]
-      exact (gl2_indFun_torus θM hc).symm
-    rw [hind_y, finsum_eq_single _ (zeroOrbit _ _) (fun O' hO' => (hO' (Subsingleton.elim _ _)).elim),
-      jHat_zeroOrbit_eq_one _ _ _ ψ hsd_x hreg_x hXc, mul_one]
-  exact hexp_ind
+  refine hasGermExpansion_const hreg_x (restrictForm_lieCentralizer_nondegenerate 𝔾 x hxss)
+    (Filter.mem_of_superset (Filter.inter_mem hω_M (𝕄).eventually_expA_mem_Mamb)
+      fun X hX hXc y hy => ?_)
+  obtain ⟨mExp, hmExp⟩ := hX.2 (hlie_le hXc)
+  let yM : ↥(𝕄).Mamb := gl2TorusM c * mExp
+  have hyM_val : (yM : (𝔾).ambientˣ) = (y : (𝔾).ambientˣ) := by
+    refine Units.ext ?_
+    change ((x : (𝔾).ambientˣ) : (𝔾).ambient) * ((mExp : (𝔾).ambientˣ) : (𝔾).ambient) =
+      ((y : (𝔾).ambientˣ) : (𝔾).ambient)
+    rw [hmExp, hy]
+  have ⟨hθ1, hθ2, he0, he1, hdisc⟩ := hX.1 yM (by rw [hyM_val, hy]; rfl)
+  obtain ⟨mG, hmM, hm_eq⟩ := yM.2
+  obtain ⟨s, e, hV⟩ := gl2_flagLevi_eq_scalar_mul_torus hmM.2
+  obtain ⟨a, ha⟩ := toy_gspinW_mem_range (K := F) ((𝔾).fst mG)
+  have hm_pair : (yM : (𝔾).ambientˣ) =
+      ((𝔾).pair (scalarGSpin (𝔾).QW a, scalarGSpin (𝔾).QV s * GGPData.gl2Torus e) :
+        (𝔾).ambientˣ) := by
+    rw [← hm_eq, ← (𝔾).pair_fst_snd mG, ← ha, hV]; rfl
+  have he_eq : (e : F) = eig0 yM := by
+    have hG : (⟨yM.1, (𝕄).Mamb_le yM.2⟩ : ↥(𝔾).G) = mG := Subtype.ext hm_eq.symm
+    change (e : F) = 𝐟.repr (specP (𝔾).QV ((𝔾).snd ⟨yM.1, (𝕄).Mamb_le yM.2⟩) (𝐟 0)) 0
+    rw [hG, hV, map_mul, specP_scalarGSpin_eq_one, one_mul, GGPData.gl2_torus_apply e 0]; simp
+  have he_ne1 : (e : F) ≠ 1 := he_eq.symm ▸ he1
+  let zM : ↥(𝕄).Mamb :=
+    ⟨((𝔾).pair (scalarGSpin (𝔾).QW a, scalarGSpin (𝔾).QV s) : (𝔾).ambientˣ), by
+      refine ⟨(𝔾).pair (scalarGSpin (𝔾).QW a, scalarGSpin (𝔾).QV s), ⟨?_, ?_⟩, rfl⟩
+      · intro j; exact LinearMap.ext fun v => Subsingleton.elim _ _
+      · change (𝔾).snd ((𝔾).pair (scalarGSpin (𝔾).QW a, scalarGSpin (𝔾).QV s)) ∈
+          flagLevi (Q := (𝔾).QV) (𝕄).bV (𝕄).wtV
+        rw [GGPData.snd_pair, mem_flagLevi_iff]; intro j i hi
+        simp [specP_scalarGSpin_eq_one,
+          (show j ≠ i from fun h => by subst h; exact hi rfl)]⟩
+  have hz_cent : ∀ g' : (𝔾).ambientˣ, g' ∈ (𝔾).G →
+      g' * (zM : (𝔾).ambientˣ) = (zM : (𝔾).ambientˣ) * g' := fun g' _ =>
+    Units.ext (Prod.ext (Algebra.commutes (a : F) _).symm (Algebra.commutes (s : F) _).symm)
+  have hyM_split : yM = zM * gl2TorusM e := Subtype.ext (Units.ext (by
+    have hpair_mul : (scalarGSpin (𝔾).QW a, scalarGSpin (𝔾).QV s * GGPData.gl2Torus e) =
+        (scalarGSpin (𝔾).QW a, scalarGSpin (𝔾).QV s) * (1, GGPData.gl2Torus e) := by
+      simp [Prod.mk_mul_mk]
+    rw [hm_pair, hpair_mul, map_mul]
+    rfl))
+  have hrel_y : relConjClasses (𝕄).Mamb (𝔾).G (y : (𝔾).ambientˣ) =
+      {ConjClasses.mk yM, ConjClasses.mk (conjW yM)} ∧
+      ConjClasses.mk yM ≠ ConjClasses.mk (conjW yM) := by
+    rw [← hyM_val]
+    exact gl2_relConjClasses_scalar_mul_torus he_ne1 hz_cent hyM_split conjW (fun _ => rfl)
+  have hDy : weylDisc (𝔾).lie (y : (𝔾).ambientˣ) = weylDisc (𝔾).lie (x : (𝔾).ambientˣ) := by
+    rw [← hyM_val, gl2_weylDisc_G_torus he_ne1 hm_pair, he_eq, hdisc]
+    have hx_pair : (gl2TorusM c : (𝔾).ambientˣ) =
+        ((𝔾).pair (scalarGSpin (𝔾).QW 1, scalarGSpin (𝔾).QV 1 * GGPData.gl2Torus c) :
+          (𝔾).ambientˣ) := by simp [gl2TorusM, GGPData.inr]
+    exact (gl2_weylDisc_G_torus hc hx_pair).symm
+  unfold GGPData.indFun
+  rw [hrel_y.1, finsum_mem_insert _ (by simpa using hrel_y.2) (Set.finite_singleton _),
+    finsum_mem_singleton, gl2_mk_inj (Quotient.out_eq (ConjClasses.mk yM)),
+    gl2_mk_inj (Quotient.out_eq (ConjClasses.mk (conjW yM))), gl2_weylDisc_levi_eq_one,
+    gl2_weylDisc_levi_eq_one, Real.sqrt_one, Complex.ofReal_one, one_mul, one_mul, hθ1, hθ2, hDy]
+  exact (gl2_indFun_torus θM hc).symm
+
+/-- For `m ∈ {gl2TorusM c, gl2TorusConjM c}` (`c ≠ 1`), the unipotent centralizer `𝔲_m` is `{0}`
+(both elements act on the root vector `gl2E0` by `c⁻¹ ≠ 1` or `c ≠ 1`). -/
+private theorem gl2_unipLie_centralizer_torus_eq_zero {c : Fˣ} (hc : (c : F) ≠ 1)
+    {m : ↥(𝕄).Mamb} (hm : m = gl2TorusM c ∨ m = gl2TorusConjM c) :
+    (lieCentralizer ((𝔾).unipLie (𝕄).FW (𝕄).FV) ((m : (𝔾).ambientˣ) : (𝔾).ambient) :
+      Set (𝔾).ambient) = {0} := by
+  ext N
+  simp only [SetLike.mem_coe, mem_lieCentralizer, Set.mem_singleton_iff]
+  refine ⟨fun ⟨hNu, hNc⟩ => ?_, fun h => h ▸ ⟨zero_mem _, by simp⟩⟩
+  have hN1 : N.1 = 0 := by
+    have h0 : flagUnipLie (𝔾).QW (𝕄).FW = ⊥ := flagUnipLie_of_len_eq_zero (𝔾).nondeg rfl
+    exact (LieSubalgebra.mem_bot (R := F) N.1).1 (h0 ▸ hNu.1)
+  obtain ⟨a, ha⟩ := InducedOrbitCheck.mem_gl2_flagUnipLie_iff.1 hNu.2
+  have hconjN : conjAd F (m : (𝔾).ambientˣ) N = N := by
+    rw [conjAd_apply, hNc, mul_assoc, Units.mul_inv, mul_one]
+  have ha0 : a = 0 := by
+    rcases hm with rfl | rfl
+    · have h2 := congrArg Prod.snd hconjN
+      change ((GGPData.gl2Torus c : (CliffordAlgebra (𝔾).QV)ˣ) : CliffordAlgebra (𝔾).QV) * N.2 *
+        (((GGPData.gl2Torus c : (CliffordAlgebra (𝔾).QV)ˣ)⁻¹ : (CliffordAlgebra (𝔾).QV)ˣ) :
+          CliffordAlgebra (𝔾).QV) = N.2 at h2
+      rw [ha, mul_smul_comm, smul_mul_assoc, InducedOrbitCheck.gl2Torus_conj_gl2E0, smul_smul] at h2
+      have hsub0 : (a * (c : F)⁻¹ - a) • InducedOrbitCheck.gl2E0 (F := F) = 0 := by
+        rw [sub_smul, h2, sub_self]
+      have hcoef := (smul_eq_zero.1 hsub0).resolve_right InducedOrbitCheck.gl2E0_ne_zero
+      by_contra ha0
+      exact hc (inv_eq_one.1 (mul_left_cancel₀ ha0 (by linear_combination hcoef)))
+    · -- Strip the central scalar `(1, c)` via `conjAd_central_mul`.
+      let z : (𝔾).ambientˣ := ((𝔾).inr (scalarGSpin (𝔾).QV c) : (𝔾).ambientˣ)
+      let t : (𝔾).ambientˣ := ((𝔾).inr (GGPData.gl2Torus c⁻¹) : (𝔾).ambientˣ)
+      have hmt : (gl2TorusConjM c : (𝔾).ambientˣ) = z * t :=
+        Units.ext (by change ((𝔾).inr _ : (𝔾).ambient) = _; rw [map_mul]; rfl)
+      rw [hmt, conjAd_central_mul z t (fun X =>
+        Prod.ext (by change (1 : CliffordAlgebra (𝔾).QW) * X.1 = X.1 * 1; simp)
+          (Algebra.commutes (c : F) X.2))] at hconjN
+      have h2 := congrArg Prod.snd hconjN
+      change ((GGPData.gl2Torus c⁻¹ : (CliffordAlgebra (𝔾).QV)ˣ) : CliffordAlgebra (𝔾).QV) * N.2 *
+        (((GGPData.gl2Torus c⁻¹ : (CliffordAlgebra (𝔾).QV)ˣ)⁻¹ : (CliffordAlgebra (𝔾).QV)ˣ) :
+          CliffordAlgebra (𝔾).QV) = N.2 at h2
+      rw [ha, mul_smul_comm, smul_mul_assoc, InducedOrbitCheck.gl2Torus_conj_gl2E0, smul_smul] at h2
+      simp only [Units.val_inv_eq_inv_val, inv_inv] at h2
+      have hsub0 : (a * (c : F) - a) • InducedOrbitCheck.gl2E0 (F := F) = 0 := by
+        rw [sub_smul, h2, sub_self]
+      have hcoef := (smul_eq_zero.1 hsub0).resolve_right InducedOrbitCheck.gl2E0_ne_zero
+      by_contra ha0
+      exact hc (mul_left_cancel₀ ha0 (by linear_combination hcoef))
+  exact Prod.ext hN1 (by rw [ha, ha0, zero_smul]; rfl)
 
 open Classical in
-/-- **(V) Axiom 2 on the proper torus Levi `gl2Data` / `gl2Levi` at split regular
-`x = inr (gl2Torus c)` (`c ≠ 1`)**, proved **without `waldspurger2010_lemme_2_3`**: `X^M(x)` has
-two distinct classes `{[t₁], [t₂]}`, `indFun L θM` has an explicit local expansion at `x`, and its
-regular germ equals both `indFun L θM x` and the right-hand side of `waldspurger2010_lemme_2_3`. -/
+/-- **(V) `waldspurger2010_lemme_2_3` on the proper torus Levi `gl2Data` / `gl2Levi` at split
+regular `x = inr (gl2Torus c)` (`c ≠ 1`)**, proved **without `waldspurger2010_lemme_2_3`**:
+`X^M(x)` has two distinct classes `{[t₁], [t₂]}`, `indFun L θM` has an explicit local expansion
+at `x`, and its regular germ equals both `indFun L θM x` and the right-hand side of
+`waldspurger2010_lemme_2_3`. -/
 theorem check_waldspurger_gl2_torus (ψ : NontrivialAddChar F)
     (θM : ↥(𝕄).Mamb → ℂ) (hθ : IsQuasiCharacter (𝕄).Mamb (𝕄).lie (𝔾).bilin ψ θM)
     {c : Fˣ} (hc : (c : F) ≠ 1)
@@ -1882,26 +1500,20 @@ theorem check_waldspurger_gl2_torus (ψ : NontrivialAddChar F)
                   (conjAd F (g q) '' (Subtype.val '' nilOrbitSet O)) (Subtype.val '' nilOrbitSet O')
               then germ (𝕄).Mamb (𝕄).lie (𝔾).bilin ψ θM (r q) O' else 0 := by
   intro x
+  -- Step 1: Constant expansion of `indFun 𝕄 θM` at `x`, and `Nil(𝔤_x) = {0}`.
   have hxreg : x ∈ regularSet (𝔾).G (𝔾).lie := GGPData.gl2_torus_mem_regularSet hc
   have hreg_x : ∀ X : ↥(lieCentralizer (𝔾).lie ((x : (𝔾).ambientˣ) : (𝔾).ambient)),
       IsRegularSS (lieCentralizer (𝔾).lie ((x : (𝔾).ambientˣ) : (𝔾).ambient)) (X : (𝔾).ambient) :=
     fun X => (𝔾).isRegularSS_lieCentralizer_of_mem_regularSet hxreg X.2
-  have hsub_x : Subsingleton (NilOrbit (grpCentralizer (𝔾).G (x : (𝔾).ambientˣ))
-      (lieCentralizer (𝔾).lie ((x : (𝔾).ambientˣ) : (𝔾).ambient))) := ⟨fun a b => by
-    induction a using Quotient.inductionOn with | h a =>
-    induction b using Quotient.inductionOn with | h b =>
-    have ha0 : a.1 = 0 := eq_zero_of_isSS_of_isNilpotent (hreg_x ⟨a.1, a.2.1⟩).1 a.2.2
-    have hb0 : b.1 = 0 := eq_zero_of_isSS_of_isNilpotent (hreg_x ⟨b.1, b.2.1⟩).1 b.2.2
-    exact Quotient.sound ⟨1, Subgroup.one_mem _, by simp [ha0, hb0]⟩⟩
+  have hsub_x := subsingleton_nilOrbit_of_forall_isRegularSS (H := grpCentralizer (𝔾).G x) hreg_x
   refine ⟨fun _ => (𝔾).indFun 𝕄 θM x, gl2_hasGermExpansion_indFun_torus ψ θM hθ hc,
     fun O hO => ⟨rfl, ?_⟩⟩
-  -- Step 3: Evaluate the RHS of `waldspurger2010_lemme_2_3` and match `indFun 𝕄 θM x`.
+  -- Step 2: Expand both sides over the 2-element class set `{[t₁], [t₂]}`.
   have ⟨hrel, hne⟩ := gl2_relConjClasses_torus hc
   rw [gl2_indFun_torus θM hc, hrel,
     finsum_mem_insert _ (by simpa using hne) (Set.finite_singleton _), finsum_mem_singleton]
-  congr 1
-  -- For any `m ∈ M` that is `G`-conjugate to `x`, `r [m] = m`, `D^M(m) = 1`, `𝔲_m = {0}`,
-  -- `Nil(𝔪_m) = {0}`, `IsInducedFrom {0} {0} {0}`, and `germ_M θM m 0 = θM m`.
+  -- Step 3: Evaluate each summand at `m ∈ {t₁, t₂}` using `D^M = 1`, `𝔲_m = {0}`, `Nil(𝔪_m) = {0}`,
+  -- and `germ_M θM m 0 = θM m`.
   have hterm : ∀ (m : ↥(𝕄).Mamb) (hm : ConjClasses.mk m ∈
       relConjClasses (𝕄).Mamb (𝔾).G (x : (𝔾).ambientˣ)),
       (Real.sqrt (weylDisc (𝕄).lie (r (ConjClasses.mk m) : (𝔾).ambientˣ)) : ℂ) *
@@ -1915,321 +1527,38 @@ theorem check_waldspurger_gl2_torus (ψ : NontrivialAddChar F)
           then germ (𝕄).Mamb (𝕄).lie (𝔾).bilin ψ θM (r (ConjClasses.mk m)) O' else 0) =
       θM m := by
     intro m hm
-    have hrm : r (ConjClasses.mk m) = m := by
-      obtain ⟨k, hk⟩ := isConj_iff.1 (ConjClasses.mk_eq_mk_iff_isConj.1 (hr _ hm))
-      rwa [gl2_Mamb_comm k _, mul_inv_cancel_right] at hk
+    have hrm : r (ConjClasses.mk m) = m := gl2_mk_inj (hr _ hm)
     rw [hrm, gl2_weylDisc_levi_eq_one, Real.sqrt_one, Complex.ofReal_one, one_mul]
-    obtain ⟨hgG, hgx⟩ := hg _ hm
-    -- `Nil(𝔤_x)` has only `zeroOrbit` with underlying set `{0}`, so `conjAd g '' {0} = {0}`.
     have hO_set : Subtype.val '' nilOrbitSet O = {0} := by
-      ext Z; constructor
-      · rintro ⟨W, ⟨hWn, -⟩, rfl⟩
-        exact eq_zero_of_isSS_of_isNilpotent (hreg_x W).1 hWn
-      · rintro rfl
-        rw [Subsingleton.elim O (zeroOrbit _ _)]
-        exact ⟨0, ⟨IsNilpotent.zero, rfl⟩, rfl⟩
+      rw [Subsingleton.elim O (zeroOrbit _ _)]; exact (𝔾).image_val_nilOrbitSet_zero
     have hconj_O : conjAd F (g (ConjClasses.mk m)) '' (Subtype.val '' nilOrbitSet O) = {0} := by
       rw [hO_set, Set.image_singleton, map_zero]
-    -- `Nil(𝔪_m)` has only `zeroOrbit`, with underlying set `{0}`, and it is regular.
-    have hnil_m : ∀ Z ∈ lieCentralizer (𝕄).lie ((m : (𝔾).ambientˣ) : (𝔾).ambient),
-        IsNilpotent Z → Z = 0 := fun Z hZ hn =>
-      InducedOrbitCheck.gl2_levi_part_eq_zero_of_isNilpotent_add
-        (mem_lieCentralizer.1 hZ).1 (zero_mem _) (by simpa using hn)
     let O₀ := zeroOrbit (F := F) (grpCentralizer (𝕄).Mamb (m : (𝔾).ambientˣ))
       (lieCentralizer (𝕄).lie ((m : (𝔾).ambientˣ) : (𝔾).ambient))
-    have hsub_m : Subsingleton (NilOrbit (grpCentralizer (𝕄).Mamb (m : (𝔾).ambientˣ))
-        (lieCentralizer (𝕄).lie ((m : (𝔾).ambientˣ) : (𝔾).ambient))) := ⟨fun a b => by
-      induction a using Quotient.inductionOn with | h a =>
-      induction b using Quotient.inductionOn with | h b =>
-      exact Quotient.sound ⟨1, Subgroup.one_mem _, by
-        simp [hnil_m a.1 a.2.1 a.2.2, hnil_m b.1 b.2.1 b.2.2]⟩⟩
-    have hO₀_reg : O₀ ∈ NilReg _ _ := by
-      refine (mk_mem_nilReg_iff (fun k hk X hX =>
-        conj_mem_lieCentralizer (fun j hj _ hY => (𝕄).conj_mem_lie hj hY) hk hX)
-        ⟨0, zero_mem _, IsNilpotent.zero⟩).2 ⟨zero_mem _, IsNilpotent.zero, ?_⟩
-      have hcent : ∀ X ∈ lieCentralizer (𝕄).lie ((m : (𝔾).ambientˣ) : (𝔾).ambient),
-          lieCentralizer (lieCentralizer (𝕄).lie ((m : (𝔾).ambientˣ) : (𝔾).ambient)) X =
-            lieCentralizer (𝕄).lie ((m : (𝔾).ambientˣ) : (𝔾).ambient) := fun X hX =>
-        le_antisymm inf_le_left fun Z hZ => mem_lieCentralizer.2
-          ⟨hZ, InducedOrbitCheck.gl2_levi_lie_comm
-            (mem_lieCentralizer.1 hX).1 (mem_lieCentralizer.1 hZ).1⟩
-      have : Nonempty ↥(lieCentralizer (𝕄).lie ((m : (𝔾).ambientˣ) : (𝔾).ambient)) :=
-        ⟨⟨0, zero_mem _⟩⟩
-      unfold lieRank
-      have hfun : (fun X : ↥(lieCentralizer (𝕄).lie ((m : (𝔾).ambientˣ) : (𝔾).ambient)) =>
-          finrank F ↥(lieCentralizer (lieCentralizer (𝕄).lie ((m : (𝔾).ambientˣ) : (𝔾).ambient))
-            (X : (𝔾).ambient))) =
-          fun _ => finrank F ↥(lieCentralizer (𝕄).lie ((m : (𝔾).ambientˣ) : (𝔾).ambient)) :=
-        funext fun X => congrArg (fun L : LieSubalgebra F (𝔾).ambient => finrank F ↥L)
-          (hcent X.1 X.2)
-      rw [hfun, ciInf_const, hcent 0 (zero_mem _)]
-    have hO₀_set : Subtype.val '' nilOrbitSet O₀ = {0} := by
-      ext Z; constructor
-      · rintro ⟨W, ⟨hWn, -⟩, rfl⟩; exact hnil_m W.1 W.2 hWn
-      · rintro rfl; exact ⟨0, ⟨IsNilpotent.zero, rfl⟩, rfl⟩
-    -- `𝔲_m = {0}`: `m` is `t₁` or `t₂`, both have non-1 torus eigenvalue `c` or `c⁻¹` on `gl2E0`.
-    have hUm0 : (lieCentralizer ((𝔾).unipLie (𝕄).FW (𝕄).FV) ((m : (𝔾).ambientˣ) : (𝔾).ambient) :
-        Set (𝔾).ambient) = {0} := by
-      have hm_cases : m = gl2TorusM c ∨ m = gl2TorusConjM c := by
-        rw [hrel] at hm
-        have hsub : ∀ p₁ p₂ : ↥(𝕄).Mamb, ConjClasses.mk p₁ = ConjClasses.mk p₂ → p₁ = p₂ :=
-          fun p₁ p₂ hp => by
-            obtain ⟨k, hk⟩ := isConj_iff.1 (ConjClasses.mk_eq_mk_iff_isConj.1 hp)
-            rwa [gl2_Mamb_comm k _, mul_inv_cancel_right] at hk
-        rcases hm with h1 | h2
-        · exact Or.inl (hsub _ _ h1)
-        · exact Or.inr (hsub _ _ h2)
-      ext N
-      simp only [SetLike.mem_coe, mem_lieCentralizer, Set.mem_singleton_iff]
-      refine ⟨fun ⟨hNu, hNc⟩ => ?_, fun h => h ▸ ⟨zero_mem _, by simp⟩⟩
-      have hN1 : N.1 = 0 := by
-        have h0 : flagUnipLie (𝔾).QW (𝕄).FW = ⊥ := flagUnipLie_of_len_eq_zero (𝔾).nondeg rfl
-        exact (LieSubalgebra.mem_bot (R := F) N.1).1 (h0 ▸ hNu.1)
-      obtain ⟨a, ha⟩ := InducedOrbitCheck.mem_gl2_flagUnipLie_iff.1 hNu.2
-      have hcomm2 : ((m : (𝔾).ambientˣ) : (𝔾).ambient).2 * N.2 *
-          (((m : (𝔾).ambientˣ)⁻¹ : (𝔾).ambientˣ) : (𝔾).ambient).2 = N.2 := by
-        have h2 := congrArg Prod.snd hNc
-        have h1 : ((m : (𝔾).ambientˣ) : (𝔾).ambient).2 *
-            (((m : (𝔾).ambientˣ)⁻¹ : (𝔾).ambientˣ) : (𝔾).ambient).2 = 1 :=
-          congrArg Prod.snd (show ((m : (𝔾).ambientˣ) : (𝔾).ambient) *
-            (((m : (𝔾).ambientˣ)⁻¹ : (𝔾).ambientˣ) : (𝔾).ambient) = 1 from by
-              rw [← Units.val_mul, mul_inv_cancel, Units.val_one])
-        calc ((m : (𝔾).ambientˣ) : (𝔾).ambient).2 * N.2 *
-              (((m : (𝔾).ambientˣ)⁻¹ : (𝔾).ambientˣ) : (𝔾).ambient).2
-            = (N.2 * ((m : (𝔾).ambientˣ) : (𝔾).ambient).2) *
-                (((m : (𝔾).ambientˣ)⁻¹ : (𝔾).ambientˣ) : (𝔾).ambient).2 :=
-              congrArg (· * _) h2
-          _ = N.2 * (((m : (𝔾).ambientˣ) : (𝔾).ambient).2 *
-                (((m : (𝔾).ambientˣ)⁻¹ : (𝔾).ambientˣ) : (𝔾).ambient).2) := mul_assoc _ _ _
-          _ = N.2 := (congrArg (N.2 * ·) h1).trans (mul_one N.2)
-      have ha0 : a = 0 := by
-        rcases hm_cases with rfl | rfl
-        · rw [ha, mul_smul_comm, smul_mul_assoc] at hcomm2
-          change a • (((GGPData.gl2Torus c : (CliffordAlgebra (𝔾).QV)ˣ) : CliffordAlgebra (𝔾).QV) *
-            InducedOrbitCheck.gl2E0 * (((GGPData.gl2Torus c : (CliffordAlgebra (𝔾).QV)ˣ)⁻¹ :
-              (CliffordAlgebra (𝔾).QV)ˣ) : CliffordAlgebra (𝔾).QV)) = a • InducedOrbitCheck.gl2E0
-            at hcomm2
-          rw [InducedOrbitCheck.gl2Torus_conj_gl2E0, smul_smul] at hcomm2
-          have hsub0 : (a * (c : F)⁻¹ - a) • InducedOrbitCheck.gl2E0 (F := F) = 0 := by
-            rw [sub_smul, hcomm2, sub_self]
-          have hcoef := (smul_eq_zero.1 hsub0).resolve_right InducedOrbitCheck.gl2E0_ne_zero
-          by_contra ha0
-          have : (c : F)⁻¹ = 1 := mul_left_cancel₀ ha0 (by linear_combination hcoef)
-          exact hc (inv_eq_one.1 this)
-        · -- `gl2TorusConjM c` has V-part `scalarGSpin c * gl2Torus c⁻¹`, conjugating `gl2E0` by `c`.
-          have hmV : ((gl2TorusConjM c : (𝔾).ambientˣ) : (𝔾).ambient).2 * N.2 *
-              (((gl2TorusConjM c : (𝔾).ambientˣ)⁻¹ : (𝔾).ambientˣ) : (𝔾).ambient).2 =
-              ((GGPData.gl2Torus c⁻¹ : (CliffordAlgebra (𝔾).QV)ˣ) : CliffordAlgebra (𝔾).QV) * N.2 *
-              (((GGPData.gl2Torus c⁻¹ : (CliffordAlgebra (𝔾).QV)ˣ)⁻¹ :
-                (CliffordAlgebra (𝔾).QV)ˣ) : CliffordAlgebra (𝔾).QV) := by
-            change (algebraMap F (CliffordAlgebra (𝔾).QV) (c : F) *
-                ((GGPData.gl2Torus c⁻¹ : (CliffordAlgebra (𝔾).QV)ˣ) : CliffordAlgebra (𝔾).QV)) * N.2 *
-                ((((GGPData.gl2Torus c⁻¹ : (CliffordAlgebra (𝔾).QV)ˣ)⁻¹ :
-                  (CliffordAlgebra (𝔾).QV)ˣ) : CliffordAlgebra (𝔾).QV) *
-                  algebraMap F (CliffordAlgebra (𝔾).QV) ((c⁻¹ : Fˣ) : F)) = _
-            set t := ((GGPData.gl2Torus c⁻¹ : (CliffordAlgebra (𝔾).QV)ˣ) : CliffordAlgebra (𝔾).QV)
-            set ti := (((GGPData.gl2Torus c⁻¹ : (CliffordAlgebra (𝔾).QV)ˣ)⁻¹ :
-              (CliffordAlgebra (𝔾).QV)ˣ) : CliffordAlgebra (𝔾).QV)
-            calc (algebraMap F (CliffordAlgebra (𝔾).QV) (c : F) * t) * N.2 *
-                  (ti * algebraMap F (CliffordAlgebra (𝔾).QV) ((c⁻¹ : Fˣ) : F))
-                = algebraMap F (CliffordAlgebra (𝔾).QV) (c : F) *
-                    ((t * N.2 * ti) * algebraMap F (CliffordAlgebra (𝔾).QV) ((c⁻¹ : Fˣ) : F)) := by
-                  simp only [mul_assoc]
-              _ = algebraMap F (CliffordAlgebra (𝔾).QV) (c : F) *
-                    (algebraMap F (CliffordAlgebra (𝔾).QV) ((c⁻¹ : Fˣ) : F) * (t * N.2 * ti)) := by
-                  rw [← Algebra.commutes ((c⁻¹ : Fˣ) : F) (t * N.2 * ti)]
-              _ = (algebraMap F (CliffordAlgebra (𝔾).QV) (c : F) *
-                    algebraMap F (CliffordAlgebra (𝔾).QV) ((c⁻¹ : Fˣ) : F)) * (t * N.2 * ti) := by
-                  rw [← mul_assoc]
-              _ = t * N.2 * ti := by
-                  rw [← map_mul, show (c : F) * ((c⁻¹ : Fˣ) : F) = 1 from by
-                    rw [← Units.val_mul, mul_inv_cancel, Units.val_one], map_one, one_mul]
-          rw [hmV, ha, mul_smul_comm, smul_mul_assoc,
-            InducedOrbitCheck.gl2Torus_conj_gl2E0, smul_smul] at hcomm2
-          simp only [Units.val_inv_eq_inv_val, inv_inv] at hcomm2
-          have hsub0 : (a * (c : F) - a) • InducedOrbitCheck.gl2E0 (F := F) = 0 := by
-            rw [sub_smul, hcomm2, sub_self]
-          have hcoef := (smul_eq_zero.1 hsub0).resolve_right InducedOrbitCheck.gl2E0_ne_zero
-          by_contra ha0
-          exact hc (mul_left_cancel₀ ha0 (by linear_combination hcoef))
-      exact Prod.ext hN1 (by rw [ha, ha0, zero_smul]; rfl)
-    have hsum_O : (∑ᶠ O' ∈ NilReg (grpCentralizer (𝕄).Mamb (m : (𝔾).ambientˣ))
-        (lieCentralizer (𝕄).lie ((m : (𝔾).ambientˣ) : (𝔾).ambient)),
-        if IsInducedFrom
-            (lieCentralizer ((𝔾).unipLie (𝕄).FW (𝕄).FV) ((m : (𝔾).ambientˣ) : (𝔾).ambient) :
-              Set (𝔾).ambient)
-            (conjAd F (g (ConjClasses.mk m)) '' (Subtype.val '' nilOrbitSet O))
-            (Subtype.val '' nilOrbitSet O')
-        then germ (𝕄).Mamb (𝕄).lie (𝔾).bilin ψ θM m O' else 0) = θM m := by
-      rw [finsum_eq_single
-          (f := fun O' => ∑ᶠ (_ : O' ∈ NilReg (grpCentralizer (𝕄).Mamb (m : (𝔾).ambientˣ))
-            (lieCentralizer (𝕄).lie ((m : (𝔾).ambientˣ) : (𝔾).ambient))),
-            if IsInducedFrom
-                (lieCentralizer ((𝔾).unipLie (𝕄).FW (𝕄).FV) ((m : (𝔾).ambientˣ) : (𝔾).ambient) :
-                  Set (𝔾).ambient)
-                (conjAd F (g (ConjClasses.mk m)) '' (Subtype.val '' nilOrbitSet O))
-                (Subtype.val '' nilOrbitSet O')
-            then germ (𝕄).Mamb (𝕄).lie (𝔾).bilin ψ θM m O' else 0)
-          O₀ (fun O' hne => (hne (Subsingleton.elim O' O₀)).elim)]
-      simp only [hO₀_reg, finsum_true]
-      rw [hUm0, hconj_O, hO₀_set,
-        ite_eq_left_of_eq_true _ _ (eq_true (isInducedFrom_zero_self (Set.singleton_nonempty 0))),
-        (gl2_levi_qc_locallyConstant ψ hθ m).1 O₀]
-    exact hsum_O
+    have hsub_m := subsingleton_nilOrbit_of_forall_isRegularSS
+      (H := grpCentralizer (𝕄).Mamb m) (gl2_isRegularSS_levi m)
+    have hO₀_reg : O₀ ∈ NilReg _ _ := mem_nilReg_of_forall_isRegularSS (fun _ hk _ hX =>
+      conj_mem_lieCentralizer (fun _ hj _ hY => (𝕄).conj_mem_lie hj hY) hk hX)
+      (gl2_isRegularSS_levi m) O₀
+    have hUm0 := gl2_unipLie_centralizer_torus_eq_zero hc (by
+      rw [hrel] at hm; exact hm.imp gl2_mk_inj gl2_mk_inj)
+    rw [finsum_eq_single
+        (f := fun O' => ∑ᶠ (_ : O' ∈ NilReg (grpCentralizer (𝕄).Mamb (m : (𝔾).ambientˣ))
+          (lieCentralizer (𝕄).lie ((m : (𝔾).ambientˣ) : (𝔾).ambient))),
+          if IsInducedFrom
+              (lieCentralizer ((𝔾).unipLie (𝕄).FW (𝕄).FV) ((m : (𝔾).ambientˣ) : (𝔾).ambient) :
+                Set (𝔾).ambient)
+              (conjAd F (g (ConjClasses.mk m)) '' (Subtype.val '' nilOrbitSet O))
+              (Subtype.val '' nilOrbitSet O')
+          then germ (𝕄).Mamb (𝕄).lie (𝔾).bilin ψ θM m O' else 0)
+        O₀ (fun O' hne => (hne (Subsingleton.elim O' O₀)).elim)]
+    simp only [hO₀_reg, finsum_true]
+    have hO₀_set : Subtype.val '' nilOrbitSet O₀ = {0} := (𝔾).image_val_nilOrbitSet_zero
+    rw [hUm0, hconj_O, hO₀_set,
+      ite_eq_left_of_eq_true _ _ (eq_true (isInducedFrom_zero_self (Set.singleton_nonempty 0))),
+      (gl2_levi_qc_locallyConstant ψ hθ m).1 O₀]
   rw [hterm (gl2TorusM c) (by rw [hrel]; exact Set.mem_insert _ _),
     hterm (gl2TorusConjM c) (by rw [hrel]; exact Set.mem_insert_of_mem _ (Set.mem_singleton _))]
-
-/-- A continuous unitary character `χ : G →* Circle` as a 1-dimensional `UnitaryRep G`. -/
-def charRep {G : Type} [Group G] [TopologicalSpace G] (χ : G →* Circle) (hχ : Continuous χ) :
-    UnitaryRep G :=
-  .ofMonoidHom ℂ
-    { toFun := fun g => (χ g : ℂ) • ContinuousLinearMap.id ℂ ℂ
-      map_one' := by ext; simp
-      map_mul' := fun g₁ g₂ => by ext; simp [mul_comm] }
-    (fun g => by
-      have hstar : star ((χ g : ℂ) • ContinuousLinearMap.id ℂ ℂ) =
-          (star (χ g : ℂ)) • ContinuousLinearMap.id ℂ ℂ := by
-        ext
-        refine ext_inner_left ℂ fun w => ?_
-        rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right]
-        simp
-      refine Unitary.mem_iff.2 ⟨?_, ?_⟩
-      · change star ((χ g : ℂ) • ContinuousLinearMap.id ℂ ℂ) *
-            ((χ g : ℂ) • ContinuousLinearMap.id ℂ ℂ) = 1
-        rw [hstar]
-        ext
-        change (star (χ g : ℂ)) * ((χ g : ℂ) * (1 : ℂ)) = 1
-        rw [mul_one, show star (χ g : ℂ) * (χ g : ℂ) = 1 from by
-          simpa [Complex.star_def, Circle.norm_coe] using Complex.conj_mul' (χ g : ℂ)]
-      · change ((χ g : ℂ) • ContinuousLinearMap.id ℂ ℂ) *
-            star ((χ g : ℂ) • ContinuousLinearMap.id ℂ ℂ) = 1
-        rw [hstar]
-        ext
-        change (χ g : ℂ) * ((star (χ g : ℂ)) * (1 : ℂ)) = 1
-        rw [mul_one, mul_comm, show star (χ g : ℂ) * (χ g : ℂ) = 1 from by
-          simpa [Complex.star_def, Circle.norm_coe] using Complex.conj_mul' (χ g : ℂ)])
-    (fun v => (continuous_subtypeVal.comp hχ).smul continuous_const)
-
-theorem charRep_ρ_apply {G : Type} [Group G] [TopologicalSpace G] (χ : G →* Circle)
-    (hχ : Continuous χ) (g : G) (v : (charRep χ hχ).H) :
-    (charRep χ hχ).ρ g v = ((χ g : ℂ) • v) := rfl
-
-theorem charRep_isIrreducible {G : Type} [Group G] [TopologicalSpace G] (χ : G →* Circle)
-    (hχ : Continuous χ) : (charRep χ hχ).IsIrreducible := by
-  refine ⟨inferInstanceAs (Nontrivial ℂ), fun W _ _ => ?_⟩
-  by_cases h : W = ⊥
-  · exact Or.inl h
-  · right
-    obtain ⟨w, hw, hw0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot h
-    rw [eq_top_iff]
-    intro x _
-    let w' : ℂ := w
-    let x' : ℂ := x
-    have hw0' : w' ≠ 0 := hw0
-    have hx : x = (x' * w'⁻¹) • w := by
-      change x' = (x' * w'⁻¹) * w'
-      rw [inv_mul_cancel_right₀ hw0']
-    rw [hx]
-    exact W.smul_mem _ hw
-
-/-- The character of `charRep χ` is `g ↦ (χ g : ℂ)` (axiom-free). -/
-theorem isCharacterOf_charRep {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-    [LocallyCompactSpace G] [T2Space G] [MeasurableSpace G] [BorelSpace G]
-    [TotallyDisconnectedSpace G] (χ : G →* Circle) (hχ : Continuous χ) :
-    IsCharacterOf (charRep χ hχ) (fun g => (χ g : ℂ)) := by
-  refine ⟨(continuous_subtypeVal.comp hχ).locallyIntegrable, fun f hf => ?_⟩
-  obtain ⟨K, hKo, hKc, hKb⟩ := exists_biInvariant exists_compactOpenSubgroup_subset hf
-  have : FiniteDimensional ℂ (charRep χ hχ).H := inferInstanceAs (FiniteDimensional ℂ ℂ)
-  -- `K` may not act trivially on `χ`; shrink `K` to `K ⊓ ker χ` using continuity of `χ`.
-  have hker_open : IsOpen ((χ.ker : Subgroup G) : Set G) := by
-    have hnb : {z : Circle | ‖(z : ℂ) - 1‖ < 1} ∈ 𝓝 (1 : Circle) :=
-      (isOpen_lt ((continuous_subtypeVal.sub continuous_const).norm) continuous_const).mem_nhds
-        (by show ‖((1 : Circle) : ℂ) - 1‖ < 1; simp)
-    obtain ⟨U, hUo, -, hUsub⟩ := exists_compactOpenSubgroup_subset (χ ⁻¹' {z : Circle | ‖(z : ℂ) - 1‖ < 1})
-      (hχ.continuousAt.preimage_mem_nhds (by simpa using hnb))
-    have hUle : U ≤ χ.ker := fun u hu => by
-      by_contra hne
-      have harg : ∀ n : ℕ, ‖((χ (u ^ n) : ℂ)) - 1‖ < 1 := fun n => hUsub (U.pow_mem hu n)
-      have h1 : (χ u : ℂ) ≠ 1 := fun h => hne (Subtype.ext h)
-      set θ := Complex.arg (χ u : ℂ)
-      have hθ0 : θ ≠ 0 := fun h => h1 (by
-        have hnorm : ‖(χ u : ℂ)‖ = 1 := Circle.norm_coe _
-        have hre : 0 ≤ (χ u : ℂ).re := (Complex.arg_eq_zero_iff.1 h).1
-        have him : (χ u : ℂ).im = 0 := (Complex.arg_eq_zero_iff.1 h).2
-        have hval : (χ u : ℂ) = ((χ u : ℂ).re : ℂ) := Complex.ext rfl (by simp [him])
-        rw [hval, Complex.norm_of_nonneg hre] at hnorm
-        rw [hval, hnorm, Complex.ofReal_one])
-      have hθ_abs_pos : 0 < |θ| := abs_pos.2 hθ0
-      have hθ_le : |θ| ≤ Real.pi := abs_le.2 ⟨(Complex.neg_pi_lt_arg _).le, Complex.arg_le_pi _⟩
-      let n : ℕ := Nat.floor (Real.pi / |θ|)
-      have hn_pos : 1 ≤ n := Nat.le_floor (by rw [Nat.cast_one, one_le_div hθ_abs_pos]; exact hθ_le)
-      have hn_le : (n : ℝ) * |θ| ≤ Real.pi :=
-        (mul_le_mul_of_nonneg_right (Nat.floor_le (div_nonneg Real.pi_pos.le hθ_abs_pos.le))
-          hθ_abs_pos.le).trans (by rw [div_mul_cancel₀ _ hθ_abs_pos.ne'])
-      have hn_gt : Real.pi / 2 < (n : ℝ) * |θ| := by
-        by_cases hhalf : |θ| ≤ Real.pi / 2
-        · have hlt := Nat.lt_floor_add_one (Real.pi / |θ|)
-          have h1' : Real.pi < ((n : ℝ) + 1) * |θ| := by
-            have := mul_lt_mul_of_pos_right hlt hθ_abs_pos
-            rwa [div_mul_cancel₀ _ hθ_abs_pos.ne'] at this
-          linarith
-        · push Not at hhalf
-          have hn1 : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn_pos
-          nlinarith
-      have hcos_neg : Real.cos ((n : ℝ) * θ) < 0 := by
-        have habs : Real.cos ((n : ℝ) * θ) = Real.cos ((n : ℝ) * |θ|) := by
-          rcases le_or_gt 0 θ with h | h
-          · rw [abs_of_nonneg h]
-          · rw [abs_of_neg h, mul_neg, Real.cos_neg]
-        rw [habs]
-        exact Real.cos_neg_of_pi_div_two_lt_of_lt hn_gt (lt_of_le_of_lt hn_le (by linarith [Real.pi_pos]))
-      have hpow : (χ (u ^ n) : ℂ) = Complex.exp ((((n : ℝ) * θ : ℝ) : ℂ) * Complex.I) := by
-        rw [map_pow, Circle.coe_pow]
-        have hu_exp : (χ u : ℂ) = Complex.exp ((θ : ℂ) * Complex.I) := by
-          have := Complex.norm_mul_exp_arg_mul_I (χ u : ℂ)
-          simpa [Circle.norm_coe, θ] using this.symm
-        rw [hu_exp, ← Complex.exp_natCast_mul]
-        congr 1; push_cast; ring
-      have hnorm_ge : 1 ≤ ‖(χ (u ^ n) : ℂ) - 1‖ := by
-        rw [hpow]
-        have hre : (Complex.exp ((((n : ℝ) * θ : ℝ) : ℂ) * Complex.I) - 1).re =
-            Real.cos ((n : ℝ) * θ) - 1 := by
-          rw [Complex.sub_re, Complex.exp_ofReal_mul_I_re, Complex.one_re]
-        have habs_re := Complex.abs_re_le_norm
-          (Complex.exp ((((n : ℝ) * θ : ℝ) : ℂ) * Complex.I) - 1)
-        rw [hre] at habs_re
-        have : 1 < |Real.cos ((n : ℝ) * θ) - 1| := by
-          rw [abs_of_neg (by linarith)]; linarith
-        linarith
-      linarith [harg n]
-    exact Subgroup.isOpen_mono hUle hUo
-  let K' : Subgroup G := K ⊓ χ.ker
-  have hK'o : IsOpen (K' : Set G) := hKo.inter hker_open
-  have hK'c : IsCompact (K' : Set G) :=
-    hKc.of_isClosed_subset (Subgroup.isClosed_of_isOpen K' hK'o) Set.inter_subset_left
-  have hK'b : ∀ k ∈ K', ∀ g, f (k * g) = f g ∧ f (g * k) = f g := fun k hk g => hKb k hk.1 g
-  have hfix : fixedSpace (charRep χ hχ) K' = ⊤ := eq_top_iff.2 fun v _ k hk => by
-    rw [charRep_ρ_apply, show χ k = 1 from hk.2, Circle.coe_one, one_smul]
-  have hTD : TraceDatum (charRep χ hχ) f K' :=
-    ⟨hK'o, hK'c, hK'b, inferInstance, fun v hv => opOf_mem_fixedSpace _ hf hK'b hv⟩
-  rw [traceOf_eq _ _ K' hTD]
-  have hop : ∀ v : (charRep χ hχ).H, opOf (charRep χ hχ) f v =
-      (∫ g, (χ g : ℂ) * f g ∂(Measure.haar : Measure G)) • v := fun v => by
-    rw [opOf_apply _ (opIntegrable_of_mem_testFunctions _ hf)]
-    have hfun : (fun g => f g • (charRep χ hχ).ρ g v) =
-        fun g => ((χ g : ℂ) * f g) • v := by
-      funext g
-      rw [charRep_ρ_apply, smul_smul, mul_comm]
-    rw [hfun, integral_smul_const]
-  have hres : (opOf (charRep χ hχ) f).toLinearMap.restrict hTD.2.2.2.2 =
-      (∫ g, (χ g : ℂ) * f g ∂(Measure.haar : Measure G)) • LinearMap.id := by
-    ext v
-    simp only [LinearMap.coe_restrict_apply, ContinuousLinearMap.coe_coe, LinearMap.smul_apply,
-      LinearMap.id_coe, id_eq, Submodule.coe_smul]
-    exact hop v
-  rw [hres, map_smul, LinearMap.trace_id, hfix, finrank_top]
-  have hfr : Module.finrank ℂ (charRep χ hχ).H = 1 := Module.finrank_self ℂ
-  simp [hfr]
 
 /-- Every continuous unitary character of a closed commutative subgroup `Gs ≤ Aˣ` is tempered
 (twist the Følner approximation of the trivial representation in `L²(Gs)` by `χ⁻¹`). -/
@@ -2237,74 +1566,43 @@ theorem isTempered_charRep_of_isClosed_comm {A : Type} [Ring A] [Algebra F A]
     [Module.Finite F A] [TopologicalSpace A] [IsModuleTopology F A]
     (Gs : Subgroup Aˣ) (hG : IsClosed (Gs : Set Aˣ)) (hcomm : ∀ a b : Gs, a * b = b * a)
     [IsTopologicalGroup Gs] [LocallyCompactSpace Gs] [T2Space Gs]
-    (χ : Gs →* Circle) (hχ : Continuous χ) :
-    IsTempered (charRep χ hχ) := by
-  refine ⟨charRep_isIrreducible χ hχ, ?_⟩
-  have htriv : WeaklyContainedIn (trivialRep Gs) (leftRegular Gs) :=
-    weaklyContainedIn_leftRegular_of_isClosed_comm F Gs hG hcomm (trivialRep Gs) (trivialRep_ρ_apply _)
-  intro v K hK ε hε
-  obtain ⟨n, w, hw⟩ := htriv v K hK ε hε
-  -- Twist each `w i ∈ L²(Gs)` by `x ↦ (χ x⁻¹ : ℂ)`.
-  have hχinv_cont : Continuous (fun x : Gs => ((χ x⁻¹ : Circle) : ℂ)) :=
-    continuous_subtypeVal.comp (hχ.comp continuous_inv)
-  let toLp : (leftRegular Gs).H → Lp ℂ 2 (Measure.haar : Measure Gs) := id
-  have hmem : ∀ f : (leftRegular Gs).H,
-      MemLp (fun x : Gs => (χ x⁻¹ : ℂ) * (toLp f : Gs → ℂ) x) 2 Measure.haar := fun f =>
-    (Lp.memLp (toLp f)).mono
-      (hχinv_cont.aestronglyMeasurable.mul (Lp.aestronglyMeasurable (toLp f)))
-      (Filter.Eventually.of_forall fun x => by simp)
-  let twist : (leftRegular Gs).H → (leftRegular Gs).H :=
-    fun f => MemLp.toLp (fun x => (χ x⁻¹ : ℂ) * (toLp f : Gs → ℂ) x) (hmem f)
-  have htwist_inner : ∀ (g : Gs) (f : (leftRegular Gs).H),
-      inner ℂ ((leftRegular Gs).ρ g (twist f)) (twist f) =
-        ((starRingEnd ℂ) (χ g : ℂ)) * inner ℂ ((leftRegular Gs).ρ g f) f := by
-    intro g f
-    let fLp : Lp ℂ 2 (Measure.haar : Measure Gs) := toLp f
-    let tfLp : Lp ℂ 2 (Measure.haar : Measure Gs) := toLp (twist f)
-    change inner ℂ (toLp ((leftRegular Gs).ρ g (twist f))) tfLp =
-      ((starRingEnd ℂ) (χ g : ℂ)) * inner ℂ (toLp ((leftRegular Gs).ρ g f)) fLp
-    rw [L2.inner_def, L2.inner_def, ← integral_const_mul]
-    have hae1 : ∀ᵐ x ∂(Measure.haar : Measure Gs),
-        (tfLp : Gs → ℂ) x = (χ x⁻¹ : ℂ) * (fLp : Gs → ℂ) x :=
-      MemLp.coeFn_toLp (hmem f)
-    have hL1 := Measure.coeFn_leftRegular (Measure.haar : Measure Gs) (𝕜 := ℂ) (E := ℂ) 2 g tfLp
-    have hL2 := Measure.coeFn_leftRegular (Measure.haar : Measure Gs) (𝕜 := ℂ) (E := ℂ) 2 g fLp
-    have hcomp : ∀ᵐ x ∂(Measure.haar : Measure Gs),
-        (tfLp : Gs → ℂ) (g⁻¹ * x) = (χ (g⁻¹ * x)⁻¹ : ℂ) * (fLp : Gs → ℂ) (g⁻¹ * x) :=
-      (MeasureTheory.measurePreserving_mul_left (Measure.haar : Measure Gs) g⁻¹).quasiMeasurePreserving.ae
-        hae1
-    refine integral_congr_ae ?_
-    filter_upwards [hae1, hL1, hL2, hcomp] with x hx1 hLx1 hLx2 hxc
-    change inner ℂ ((((Measure.haar : Measure Gs).leftRegular ℂ ℂ 2 g tfLp :
-        Lp ℂ 2 (Measure.haar : Measure Gs)) : Gs → ℂ) x) ((tfLp : Gs → ℂ) x) =
-      (starRingEnd ℂ) (χ g : ℂ) *
-        inner ℂ ((((Measure.haar : Measure Gs).leftRegular ℂ ℂ 2 g fLp :
-          Lp ℂ 2 (Measure.haar : Measure Gs)) : Gs → ℂ) x) ((fLp : Gs → ℂ) x)
-    rw [hLx1, hLx2, hxc, hx1]
-    simp only [RCLike.inner_apply, mul_inv_rev, inv_inv, map_mul, Circle.coe_mul, map_inv,
-      Circle.coe_inv_eq_conj, Complex.conj_conj, RingHomCompTriple.comp_apply,
-      RingHom.id_apply]
-    have h1 : (χ x : ℂ) * (starRingEnd ℂ) (χ x : ℂ) = 1 := by
-      rw [mul_comm, Complex.conj_mul', Circle.norm_coe]; norm_num
-    calc (starRingEnd ℂ) (χ x : ℂ) * (fLp : Gs → ℂ) x *
-          ((χ x : ℂ) * (starRingEnd ℂ) (χ g : ℂ) * (starRingEnd ℂ) ((fLp : Gs → ℂ) (g⁻¹ * x)))
-        = (starRingEnd ℂ) (χ g : ℂ) * (((χ x : ℂ) * (starRingEnd ℂ) (χ x : ℂ)) *
-            ((fLp : Gs → ℂ) x * (starRingEnd ℂ) ((fLp : Gs → ℂ) (g⁻¹ * x)))) := by ring
-      _ = (starRingEnd ℂ) (χ g : ℂ) *
-            ((fLp : Gs → ℂ) x * (starRingEnd ℂ) ((fLp : Gs → ℂ) (g⁻¹ * x))) := by
-          rw [h1, one_mul]
-  refine ⟨n, fun i => twist (w i), fun g hg => ?_⟩
-  simp_rw [htwist_inner g, ← Finset.mul_sum]
-  have hlhs : inner ℂ ((charRep χ hχ).ρ g v) v =
-      (starRingEnd ℂ) (χ g : ℂ) * inner ℂ ((trivialRep Gs).ρ g v) v := by
-    change inner ℂ ((χ g : ℂ) • v) v = (starRingEnd ℂ) (χ g : ℂ) * inner ℂ v v
-    exact inner_smul_left v v (χ g : ℂ)
-  rw [hlhs, ← mul_sub, norm_mul, Complex.norm_conj, Circle.norm_coe, one_mul]
-  exact hw g hg
+    (χ : Gs →ₜ* Circle) :
+    IsTempered (charRep χ) :=
+  ⟨charRep_isIrreducible χ, WeaklyContainedIn.twist_leftRegular
+    (weaklyContainedIn_leftRegular_of_isClosed_comm F Gs hG hcomm (trivialRep Gs)
+      (trivialRep_ρ_apply _)) χ⟩
 
 private local instance gl2_whittU_normal :
     (((𝔾).whittU (𝕄).FW (𝕄).FV).subgroupOf ((𝔾).whittB (𝕄).FW (𝕄).FV)).Normal :=
   (𝔾).whittU_normal (𝕄).FW (𝕄).FV
+
+private local instance gl2_Mamb_t2 : T2Space ↥(𝕄).Mamb :=
+  subgroup_t2Space F (𝔾).ambient (𝕄).Mamb
+
+private local instance gl2_Mamb_locallyCompact : LocallyCompactSpace ↥(𝕄).Mamb :=
+  subgroup_locallyCompactSpace_of_isClosed F (𝔾).ambient (𝕄).Mamb (𝕄).isClosed_Mamb
+
+private local instance gl2_Mamb_sigmaCompact : SigmaCompactSpace ↥(𝕄).Mamb :=
+  subgroup_sigmaCompactSpace_of_isClosed F (𝔾).ambient (𝕄).Mamb (𝕄).isClosed_Mamb
+
+private local instance gl2_Mamb_secondCountable : SecondCountableTopology ↥(𝕄).Mamb :=
+  subgroup_secondCountableTopology F (𝔾).ambient (𝕄).Mamb
+
+private local instance gl2_leviQuot_t2 : T2Space ((𝔾).LeviQuot (𝕄).FW (𝕄).FV) :=
+  (𝔾).t2Space_leviQuot (𝕄).FW (𝕄).FV
+
+private local instance gl2_leviQuot_measurable : MeasurableSpace ((𝔾).LeviQuot (𝕄).FW (𝕄).FV) :=
+  borel _
+
+private local instance gl2_leviQuot_borel : BorelSpace ((𝔾).LeviQuot (𝕄).FW (𝕄).FV) := ⟨rfl⟩
+
+private local instance gl2_leviQuot_locallyCompact :
+    LocallyCompactSpace ((𝔾).LeviQuot (𝕄).FW (𝕄).FV) :=
+  (𝕄).equivLeviQuot.toHomeomorph.isOpenQuotientMap.locallyCompactSpace
+
+private local instance gl2_leviQuot_secondCountable :
+    SecondCountableTopology ((𝔾).LeviQuot (𝕄).FW (𝕄).FV) :=
+  (𝕄).equivLeviQuot.symm.toHomeomorph.isEmbedding.secondCountableTopology
 
 /-- Parabolic induction datum on `gl2Data` / `gl2Levi` from any continuous unitary character `χ`
 of the Levi subgroup `M(F)`, transported to the Levi quotient `P/U` via `equivLeviQuot.symm`. -/
@@ -2315,10 +1613,16 @@ def gl2ParIndData (χ : ↥(𝕄).Mamb →* Circle) (hχ : Continuous χ) :
   K := GGPData.gl2K
   isCompact_K := (𝔾).isCompact_latticeK _ _
   mul_eq := GGPData.gl2_iwasawa (𝕄).FW (𝕄).FV
-  σ := (charRep χ hχ).comapCME (𝕄).equivLeviQuot.symm
+  σ := (charRep ⟨χ, hχ⟩).comapCME (𝕄).equivLeviQuot.symm
 
-/-- **(C) Axiom 1 on the torus Levi `gl2Data` / `gl2Levi`**: for every continuous unitary
-character `χ` of `M(F)` and every split regular `t = inr (gl2Torus c)` (`c ≠ 1`),
+private theorem gl2ParIndData_isTempered (χ : ↥(𝕄).Mamb →* Circle) (hχ : Continuous χ) :
+    IsTempered ((charRep (⟨χ, hχ⟩ : ↥(𝕄).Mamb →ₜ* Circle)).comapCME (𝕄).equivLeviQuot.symm) := by
+  have h := isTempered_charRep_of_isClosed_comm (F := F) (𝕄).Mamb (𝕄).isClosed_Mamb
+    gl2_Mamb_comm ⟨χ, hχ⟩
+  exact (isTempered_comapCME_iff (𝕄).equivLeviQuot.symm (charRep ⟨χ, hχ⟩)).2 h
+
+/-- **(C) `bp_eq_3_4_3_parInd` on the torus Levi `gl2Data` / `gl2Levi`**: for every continuous
+unitary character `χ` of `M(F)` and every split regular `t = inr (gl2Torus c)` (`c ≠ 1`),
 `charG gl2Data (parInd D) t = D^G(t)^{-1/2} (χ(t) + χ(w t w⁻¹))` with
 `D^G(t) = |(1 - c⁻¹)(1 - c)|_F`. -/
 theorem check_bp_gl2_torus (χ : ↥(𝕄).Mamb →* Circle) (hχ : Continuous χ)
@@ -2329,75 +1633,29 @@ theorem check_bp_gl2_torus (χ : ↥(𝕄).Mamb →* Circle) (hχ : Continuous �
         ((χ (gl2TorusM c) : ℂ) + (χ (gl2TorusConjM c) : ℂ)) := by
   intro D
   obtain ⟨ψ⟩ := nonempty_nontrivialAddChar (F := F)
-  haveI := subgroup_t2Space F (𝔾).ambient (𝕄).Mamb
-  haveI := subgroup_locallyCompactSpace_of_isClosed F (𝔾).ambient (𝕄).Mamb (𝕄).isClosed_Mamb
-  haveI := subgroup_sigmaCompactSpace_of_isClosed F (𝔾).ambient (𝕄).Mamb (𝕄).isClosed_Mamb
-  haveI := subgroup_secondCountableTopology F (𝔾).ambient (𝕄).Mamb
-  haveI : T2Space ((𝔾).LeviQuot (𝕄).FW (𝕄).FV) := (𝔾).t2Space_leviQuot (𝕄).FW (𝕄).FV
-  haveI : R1Space ((𝔾).LeviQuot (𝕄).FW (𝕄).FV) := T2Space.r1Space
-  letI : MeasurableSpace ((𝔾).LeviQuot (𝕄).FW (𝕄).FV) := borel _
-  haveI : BorelSpace ((𝔾).LeviQuot (𝕄).FW (𝕄).FV) := ⟨rfl⟩
-  letI : (((𝔾).whittU D.FW D.FV).subgroupOf ((𝔾).whittB D.FW D.FV)).Normal :=
-    (𝔾).whittU_normal D.FW D.FV
-  haveI : T2Space ((𝔾).LeviQuot D.FW D.FV) := (𝔾).t2Space_leviQuot D.FW D.FV
-  letI : MeasurableSpace ((𝔾).LeviQuot D.FW D.FV) := borel _
-  haveI : BorelSpace ((𝔾).LeviQuot D.FW D.FV) := ⟨rfl⟩
   let E := (𝕄).equivLeviQuot
-  haveI : LocallyCompactSpace ((𝔾).LeviQuot (𝕄).FW (𝕄).FV) :=
-    E.toHomeomorph.isOpenQuotientMap.locallyCompactSpace
-  haveI : LocallyCompactSpace ((𝔾).LeviQuot D.FW D.FV) :=
-    E.toHomeomorph.isOpenQuotientMap.locallyCompactSpace
-  haveI : SecondCountableTopology ((𝔾).LeviQuot (𝕄).FW (𝕄).FV) :=
-    E.symm.toHomeomorph.isEmbedding.secondCountableTopology
-  haveI : SecondCountableTopology ((𝔾).LeviQuot D.FW D.FV) :=
-    E.symm.toHomeomorph.isEmbedding.secondCountableTopology
-  -- `D.σ.comapCME E` is unitarily equivalent to `charRep χ hχ` since `E.symm (E m) = m`.
-  have hequiv : UnitaryRep.IsEquivalent (D.σ.comapCME E) (charRep χ hχ) :=
+  let χc : ↥(𝕄).Mamb →ₜ* Circle := ⟨χ, hχ⟩
+  -- Step 1: Identify `D.σ.comapCME E ≅ charRep χc` and apply `eqOn_charG_parInd_check`.
+  have hequiv : UnitaryRep.IsEquivalent (D.σ.comapCME E) (charRep χc) :=
     ⟨LinearIsometryEquiv.refl ℂ _, fun g v => by
-      change (charRep χ hχ).ρ (E.symm (E g)) v = (charRep χ hχ).ρ g v
+      change (charRep χc).ρ (E.symm (E g)) v = (charRep χc).ρ g v
       rw [E.symm_apply_apply]⟩
-  have htempM : IsTempered (charRep χ hχ) :=
-    isTempered_charRep_of_isClosed_comm (F := F) (𝕄).Mamb (𝕄).isClosed_Mamb gl2_Mamb_comm χ hχ
-  have htemp : IsTempered D.σ := (isTempered_comapCME_iff E D.σ).1 ((isTempered_congr hequiv).2 htempM)
-  have heq := (eqOn_charG_parInd_check (𝔾) ψ D 𝕄 rfl rfl htemp).2
+  have heq := (eqOn_charG_parInd_check (𝔾) ψ D 𝕄 rfl rfl (gl2ParIndData_isTempered χ hχ)).2
   rw [heq (GGPData.gl2_torus_mem_regularSet hc), gl2_indFun_torus _ hc]
-  -- `characterOn (charRep χ) M_reg = χ` on `M_reg` (in fact everywhere since `M_reg = M`).
-  have hMreg_univ : regularSet (𝕄).Mamb (𝕄).lie = Set.univ := Set.eq_univ_of_forall fun m => by
-    obtain ⟨mG, hmM, hm_eq⟩ := m.2
-    obtain ⟨s, e, hV⟩ := gl2_flagLevi_eq_scalar_mul_torus hmM.2
-    obtain ⟨a, ha⟩ := toy_gspinW_mem_range (K := F) ((𝔾).fst mG)
-    refine ⟨?_, isLieAbelian_iff_forall_commute.2 fun X hX Y hY =>
+  -- Step 3: `characterOn (charRep χc) M_reg = χ` everywhere (`M_reg = M`), and `D^G(t)` is explicit.
+  have hMreg_univ : regularSet (𝕄).Mamb (𝕄).lie = Set.univ := Set.eq_univ_of_forall fun m =>
+    ⟨gl2_isSS_Mamb m, isLieAbelian_iff_forall_commute.2 fun X hX Y hY =>
       InducedOrbitCheck.gl2_levi_lie_comm (mem_lieCentralizer.1 hX).1 (mem_lieCentralizer.1 hY).1⟩
-    have hval : ((m : (𝔾).ambientˣ) : (𝔾).ambient) =
-        (algebraMap F _ (a : F),
-          algebraMap F _ (s : F) * ((GGPData.gl2Torus e : (CliffordAlgebra (𝔾).QV)ˣ) :
-            CliffordAlgebra (𝔾).QV)) := by
-      rw [← hm_eq]
-      refine Prod.ext ?_ ?_
-      · change (((𝔾).fst mG : (CliffordAlgebra (𝔾).QW)ˣ) : CliffordAlgebra (𝔾).QW) = _
-        rw [← ha]; rfl
-      · change (((𝔾).snd mG : (CliffordAlgebra (𝔾).QV)ˣ) : CliffordAlgebra (𝔾).QV) = _
-        rw [hV]; rfl
-    rw [hval]
-    refine isSS_prod (isSS_algebraMap (a : F)) (isSS_mul_of_commute (Algebra.commutes (s : F) _)
-      (isSS_algebraMap (s : F)) ?_)
-    by_cases he : (e : F) = 1
-    · have : e = 1 := Units.ext he
-      rw [this, GGPData.gl2Torus_val]; simp [isSS_one]
-    · simpa [GGPData.gl2_inr_val] using
-        isSS_algHom (AlgHom.snd F (CliffordAlgebra (𝔾).QW) (CliffordAlgebra (𝔾).QV))
-          (GGPData.gl2_isSS_torus he)
   have hchar_eq : characterOn (D.σ.comapCME E) (regularSet (𝕄).Mamb (𝕄).lie) =
       fun m => (χ m : ℂ) := by
     rw [characterOn_congr hequiv]
-    haveI := subgroup_t2Space F (𝔾).ambient (𝕄).Mamb
     haveI := totallyDisconnectedSpace_subgroup F (𝔾).ambient (𝕄).Mamb
-    have hch := isCharacterOf_charRep χ hχ
+    have hch := isCharacterOf_charRep χc
     have hcont : ContinuousOn (fun m => (χ m : ℂ)) (regularSet (𝕄).Mamb (𝕄).lie) :=
       (continuous_subtypeVal.comp hχ).continuousOn
     obtain ⟨hch_on, hcont_on⟩ :=
-      characterOn_spec (charRep χ hχ) (regularSet (𝕄).Mamb (𝕄).lie) ⟨_, hch, hcont⟩
-    have hcont_on' : Continuous (characterOn (charRep χ hχ) (regularSet (𝕄).Mamb (𝕄).lie)) :=
+      characterOn_spec (charRep χc) (regularSet (𝕄).Mamb (𝕄).lie) ⟨_, hch, hcont⟩
+    have hcont_on' : Continuous (characterOn (charRep χc) (regularSet (𝕄).Mamb (𝕄).lie)) :=
       continuousOn_univ.1 (hMreg_univ ▸ hcont_on)
     exact (Continuous.ae_eq_iff_eq _ hcont_on' (continuous_subtypeVal.comp hχ)).1
       (hch_on.ae_eq hch)
@@ -2414,7 +1672,7 @@ theorem check_bp_gl2_torus (χ : ↥(𝕄).Mamb →* Circle) (hχ : Continuous �
 
 end GL2TorusLevi
 
-/-! ## 5. Axiom 2: (C) independence of `(r, g)`, compatibility with `germ_levi_prod`, and probes -/
+/-! ## 5. `waldspurger2010_lemme_2_3`: (C) independence of `(r, g)` and live automation probes -/
 
 section Axiom2Consistency
 
@@ -2460,64 +1718,13 @@ theorem check_waldspurger_indep_rg (d : GGPData F) (ψ : NontrivialAddChar F)
   rw [← hform₁ O hO, ← hform₂ O hO]
   exact germ_unique d ψ (d.indFun L θM) x hx cx₁ cx₂ hcx₁ hcx₂ O hO
 
-/-- **(C) Compatibility with `germ_levi_prod`**: the summand germ of `waldspurger2010_lemme_2_3` at
-`r c = hΦ.grpHom t` and `O' = hΦ.nilOrbitProd t (O₁, O₂)` factors as the product of the `glPart`
-germ at `1` and the `G̃` germ at `t`. -/
-theorem check_compat_germ_levi_prod {d d' : GGPData F} {L : d.FlagLeviDatum}
-    {Φ : d'.ambient →ₐ[F] d.ambient} (hΦ : L.IsLeviMap Φ) (ψ : NontrivialAddChar F)
-    (t : ↥d'.G) (ht : IsSS F ((t : d'.ambientˣ) : d'.ambient))
-    {θM : ↥L.Mamb → ℂ} {θC : ↥L.glPart → ℂ} {θ' : ↥d'.G → ℂ}
-    (hθ : ∀ c ∈ regularSet L.glPart L.glLie, ∀ g ∈ regularSet d'.G d'.lie,
-      θM (Subgroup.inclusion L.glPart_le c * hΦ.grpHom g) = θC c * θ' g)
-    (hC : ∃ c, HasGermExpansion L.glPart L.glLie d.bilin ψ θC 1 c)
-    (h' : ∃ c, HasGermExpansion d'.G d'.lie d'.bilin ψ θ' t c)
-    (O₁ : NilOrbit (grpCentralizer L.glPart (1 : ↥L.glPart))
-      (lieCentralizer L.glLie (((1 : ↥L.glPart) : d.ambientˣ) : d.ambient)))
-    (O₂ : NilOrbit (grpCentralizer d'.G t)
-      (lieCentralizer d'.lie ((t : d'.ambientˣ) : d'.ambient))) :
-    germ L.Mamb L.lie d.bilin ψ θM (hΦ.grpHom t) (hΦ.nilOrbitProd t (O₁, O₂)) =
-      germ L.glPart L.glLie d.bilin ψ θC 1 O₁ * germ d'.G d'.lie d'.bilin ψ θ' t O₂ :=
-  hΦ.germ_levi_prod ψ t ht hθ hC h' O₁ O₂
-
-/-! ## 6. Live automation probes -/
-
 /-- **Live automation probe on `bp_eq_3_4_3_parInd`** instantiated at `gl2Data` / `gl2Levi` with
 the trivial character: `grind` and `simp_all` do not derive `False`. -/
 theorem automation_probe_bp (F : Type) [NontriviallyNormedField F] [PAdicField F] : True := by
   let L := gl2Flag (F := F)
-  letI : (((GGPData.gl2Data (F := F)).whittU L.FW L.FV).subgroupOf
-      ((GGPData.gl2Data (F := F)).whittB L.FW L.FV)).Normal :=
-    (GGPData.gl2Data (F := F)).whittU_normal L.FW L.FV
-  haveI := subgroup_t2Space F (GGPData.gl2Data (F := F)).ambient L.Mamb
-  haveI := subgroup_locallyCompactSpace_of_isClosed F (GGPData.gl2Data (F := F)).ambient
-    L.Mamb L.isClosed_Mamb
-  haveI := subgroup_secondCountableTopology F (GGPData.gl2Data (F := F)).ambient L.Mamb
-  haveI : T2Space ((GGPData.gl2Data (F := F)).LeviQuot L.FW L.FV) :=
-    (GGPData.gl2Data (F := F)).t2Space_leviQuot L.FW L.FV
-  letI : MeasurableSpace ((GGPData.gl2Data (F := F)).LeviQuot L.FW L.FV) := borel _
-  haveI : BorelSpace ((GGPData.gl2Data (F := F)).LeviQuot L.FW L.FV) := ⟨rfl⟩
-  haveI : LocallyCompactSpace ((GGPData.gl2Data (F := F)).LeviQuot L.FW L.FV) :=
-    L.equivLeviQuot.toHomeomorph.isOpenQuotientMap.locallyCompactSpace
-  haveI : SecondCountableTopology ((GGPData.gl2Data (F := F)).LeviQuot L.FW L.FV) :=
-    L.equivLeviQuot.symm.toHomeomorph.isEmbedding.secondCountableTopology
   let D := gl2ParIndData (F := F) 1 continuous_const
-  letI : (((GGPData.gl2Data (F := F)).whittU D.FW D.FV).subgroupOf
-      ((GGPData.gl2Data (F := F)).whittB D.FW D.FV)).Normal :=
-    (GGPData.gl2Data (F := F)).whittU_normal D.FW D.FV
-  haveI : T2Space ((GGPData.gl2Data (F := F)).LeviQuot D.FW D.FV) :=
-    (GGPData.gl2Data (F := F)).t2Space_leviQuot D.FW D.FV
-  haveI : R1Space ((GGPData.gl2Data (F := F)).LeviQuot D.FW D.FV) := T2Space.r1Space
-  letI : MeasurableSpace ((GGPData.gl2Data (F := F)).LeviQuot D.FW D.FV) := borel _
-  haveI : BorelSpace ((GGPData.gl2Data (F := F)).LeviQuot D.FW D.FV) := ⟨rfl⟩
-  haveI : LocallyCompactSpace ((GGPData.gl2Data (F := F)).LeviQuot D.FW D.FV) :=
-    L.equivLeviQuot.toHomeomorph.isOpenQuotientMap.locallyCompactSpace
-  haveI : SecondCountableTopology ((GGPData.gl2Data (F := F)).LeviQuot D.FW D.FV) :=
-    L.equivLeviQuot.symm.toHomeomorph.isEmbedding.secondCountableTopology
-  have htemp : IsTempered D.σ := by
-    have h := isTempered_charRep_of_isClosed_comm (F := F) L.Mamb L.isClosed_Mamb gl2_Mamb_comm
-      (1 : ↥L.Mamb →* Circle) continuous_const
-    exact (isTempered_comapCME_iff L.equivLeviQuot.symm (charRep 1 continuous_const)).2 h
-  have hbp := bp_eq_3_4_3_parInd (GGPData.gl2Data (F := F)) D L rfl rfl htemp
+  have hbp := bp_eq_3_4_3_parInd (GGPData.gl2Data (F := F)) D L rfl rfl
+    (gl2ParIndData_isTempered (F := F) 1 continuous_const)
   fail_if_success (exfalso; grind)
   fail_if_success (exfalso; simp_all; done)
   trivial
@@ -2541,12 +1748,10 @@ theorem automation_probe_waldspurger (ψ : NontrivialAddChar F) : True := by
     intro c hc
     refine ⟨d.G.one_mem, ?_⟩
     obtain ⟨m, rfl, k, -, hkm⟩ := hc
-    have hq := Quotient.out_eq (ConjClasses.mk m)
-    obtain ⟨j, hj⟩ := isConj_iff.1 (ConjClasses.mk_eq_mk_iff_isConj.1 hq)
-    rw [gl2_Mamb_comm j _, mul_inv_cancel_right] at hj
     have hm1 : (m : d.ambientˣ) = 1 := by simpa using hkm.symm
     change 1 * 1 * 1⁻¹ = (r (ConjClasses.mk m) : d.ambientˣ)
-    rw [show r (ConjClasses.mk m) = m from hj, hm1]; simp
+    rw [show r (ConjClasses.mk m) = m from gl2_mk_inj (Quotient.out_eq (ConjClasses.mk m)), hm1]
+    simp
   obtain ⟨cx, hcx, hform⟩ := waldspurger2010_lemme_2_3 d ψ L 0 hθ0 1 h1ss r g hr hg
   have hO' := hform O hO
   fail_if_success (exfalso; grind)

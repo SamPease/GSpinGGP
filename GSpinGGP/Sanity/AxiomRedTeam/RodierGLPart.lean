@@ -5,8 +5,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.Literature.RodierGLPart
 import GSpinGGP.TraceFormula.LeviProductGerm
 import GSpinGGP.TraceFormula.LuoTransfer
+import GSpinGGP.TraceFormula.CentralCharKer
+import GSpinGGP.TraceFormula.ZeroOrbitAux
 import GSpinGGP.Foundations.UnitarySchur
-import GSpinGGP.Sanity.AxiomRedTeam.InducedCharacter
+import GSpinGGP.Sanity.AxiomRedTeam.Common
+import GSpinGGP.Sanity.AxiomRedTeam.HarishChandraLevi
+import GSpinGGP.Sanity.GL2TorusLevi
 import GSpinGGP.Sanity.TxHarmonicAudit
 
 /-!
@@ -36,7 +40,7 @@ proved without `rodier_germ_one_glPart`.
 * **(V) Uniqueness on `C`** (`germ_unique_glPart`): two expansions `c₁, c₂` of `θC` at `1` agree
   on `NilReg` via `hasGermExpansion_levi_prod` at a regular `g₀` and `germ_unique_levi` (without
   `rodier_germ_one_glPart`), so the universal quantifier over expansions `c` asserts nothing beyond
-  `germ_unique_levi`.
+  `germ_unique_levi` whenever such a Levi map and `θ'` exist.
 * **(V) Sharpness of `IsTempered` on a `GL₂`-step** (`check_gl2_step_trivial_germ_zero`,
   `check_gl2_step_not_isTempered`): on `split4Data` (`W = F⁴` with `q(v) = v₀v₁ + v₂v₃`) with
   the 2-dimensional isotropic flag `span {e₀, e₂}` on `W` and the empty flag on `V`, `L.glLie` has
@@ -71,74 +75,6 @@ variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 /-! ## 1. Shared (V) check for abelian `L.glPart` and `L.glLie` -/
 
 section AbelianGLPart
-
-/-- The kernel of a continuous homomorphism from a totally disconnected locally compact group
-into `Circle` is open (no small subgroups in `Circle`). -/
-private theorem isOpen_ker_circle {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-    [LocallyCompactSpace G] [T2Space G] [TotallyDisconnectedSpace G]
-    (χ : G →* Circle) (hχ : Continuous χ) : IsOpen ((χ.ker : Subgroup G) : Set G) := by
-  have hnb : {z : Circle | ‖(z : ℂ) - 1‖ < 1} ∈ 𝓝 (1 : Circle) :=
-    (isOpen_lt ((continuous_subtypeVal.sub continuous_const).norm) continuous_const).mem_nhds
-      (by show ‖((1 : Circle) : ℂ) - 1‖ < 1; simp)
-  obtain ⟨U, hUo, -, hUsub⟩ := exists_compactOpenSubgroup_subset
-    (χ ⁻¹' {z : Circle | ‖(z : ℂ) - 1‖ < 1})
-    (hχ.continuousAt.preimage_mem_nhds (by simpa using hnb))
-  have hUle : U ≤ χ.ker := fun u hu => by
-    by_contra hne
-    have harg : ∀ n : ℕ, ‖((χ (u ^ n) : ℂ)) - 1‖ < 1 := fun n => hUsub (U.pow_mem hu n)
-    have h1 : (χ u : ℂ) ≠ 1 := fun h => hne (Subtype.ext h)
-    set θ := Complex.arg (χ u : ℂ)
-    have hθ0 : θ ≠ 0 := fun h => h1 (by
-      have hnorm : ‖(χ u : ℂ)‖ = 1 := Circle.norm_coe _
-      have hre : 0 ≤ (χ u : ℂ).re := (Complex.arg_eq_zero_iff.1 h).1
-      have him : (χ u : ℂ).im = 0 := (Complex.arg_eq_zero_iff.1 h).2
-      have hval : (χ u : ℂ) = ((χ u : ℂ).re : ℂ) := Complex.ext rfl (by simp [him])
-      rw [hval, Complex.norm_of_nonneg hre] at hnorm
-      rw [hval, hnorm, Complex.ofReal_one])
-    have hθ_abs_pos : 0 < |θ| := abs_pos.2 hθ0
-    have hθ_le : |θ| ≤ Real.pi := abs_le.2 ⟨(Complex.neg_pi_lt_arg _).le, Complex.arg_le_pi _⟩
-    let n : ℕ := Nat.floor (Real.pi / |θ|)
-    have hn_pos : 1 ≤ n := Nat.le_floor (by rw [Nat.cast_one, one_le_div hθ_abs_pos]; exact hθ_le)
-    have hn_le : (n : ℝ) * |θ| ≤ Real.pi :=
-      (mul_le_mul_of_nonneg_right (Nat.floor_le (div_nonneg Real.pi_pos.le hθ_abs_pos.le))
-        hθ_abs_pos.le).trans (by rw [div_mul_cancel₀ _ hθ_abs_pos.ne'])
-    have hn_gt : Real.pi / 2 < (n : ℝ) * |θ| := by
-      by_cases hhalf : |θ| ≤ Real.pi / 2
-      · have hlt := Nat.lt_floor_add_one (Real.pi / |θ|)
-        have h1' : Real.pi < ((n : ℝ) + 1) * |θ| := by
-          have := mul_lt_mul_of_pos_right hlt hθ_abs_pos
-          rwa [div_mul_cancel₀ _ hθ_abs_pos.ne'] at this
-        linarith
-      · push Not at hhalf
-        have hn1 : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn_pos
-        nlinarith
-    have hcos_neg : Real.cos ((n : ℝ) * θ) < 0 := by
-      have habs : Real.cos ((n : ℝ) * θ) = Real.cos ((n : ℝ) * |θ|) := by
-        rcases le_or_gt 0 θ with h | h
-        · rw [abs_of_nonneg h]
-        · rw [abs_of_neg h, mul_neg, Real.cos_neg]
-      rw [habs]
-      exact Real.cos_neg_of_pi_div_two_lt_of_lt hn_gt (lt_of_le_of_lt hn_le (by linarith [Real.pi_pos]))
-    have hpow : (χ (u ^ n) : ℂ) = Complex.exp ((((n : ℝ) * θ : ℝ) : ℂ) * Complex.I) := by
-      rw [map_pow, Circle.coe_pow]
-      have hu_exp : (χ u : ℂ) = Complex.exp ((θ : ℂ) * Complex.I) := by
-        have := Complex.norm_mul_exp_arg_mul_I (χ u : ℂ)
-        simpa [Circle.norm_coe, θ] using this.symm
-      rw [hu_exp, ← Complex.exp_natCast_mul]
-      congr 1; push_cast; ring
-    have hnorm_ge : 1 ≤ ‖(χ (u ^ n) : ℂ) - 1‖ := by
-      rw [hpow]
-      have hre : (Complex.exp ((((n : ℝ) * θ : ℝ) : ℂ) * Complex.I) - 1).re =
-          Real.cos ((n : ℝ) * θ) - 1 := by
-        rw [Complex.sub_re, Complex.exp_ofReal_mul_I_re, Complex.one_re]
-      have habs_re := Complex.abs_re_le_norm
-        (Complex.exp ((((n : ℝ) * θ : ℝ) : ℂ) * Complex.I) - 1)
-      rw [hre] at habs_re
-      have : 1 < |Real.cos ((n : ℝ) * θ) - 1| := by
-        rw [abs_of_neg (by linarith)]; linarith
-      linarith
-    linarith [harg n]
-  exact Subgroup.isOpen_mono hUle hUo
 
 /-- **(V) Shared check for abelian `L.glPart` and `L.glLie` (axiom-free)**: if `C = L.glPart` and
 `𝔠 = L.glLie` are abelian, every element of `C` and `𝔠` is semisimple, and `0` is the only
@@ -217,41 +153,8 @@ theorem check_rodier_glPart_of_comm (d : GGPData F) (ψ : NontrivialAddChar F)
     rw [← finrank_top, ← hspan_top, finrank_span_singleton hv₀]
   haveI : FiniteDimensional ℂ ρ.H := Module.finite_of_finrank_pos (by omega)
   -- Step 3: `χ` is a character of `ρ`, hence `θ = χ` everywhere (`C_reg = univ`).
-  have hchar_χ : IsCharacterOf ρ (fun g => (χ g : ℂ)) := by
-    refine ⟨(continuous_subtypeVal.comp hχ_cont).locallyIntegrable, fun f hf => ?_⟩
-    obtain ⟨K, hKo, hKc, hKb⟩ := exists_biInvariant exists_compactOpenSubgroup_subset hf
-    have hker_o := isOpen_ker_circle χ hχ_cont
-    let K' : Subgroup ↥L.glPart := K ⊓ χ.ker
-    have hK'o : IsOpen (K' : Set ↥L.glPart) := hKo.inter hker_o
-    have hK'c : IsCompact (K' : Set ↥L.glPart) :=
-      hKc.of_isClosed_subset (Subgroup.isClosed_of_isOpen K' hK'o) Set.inter_subset_left
-    have hK'b : ∀ k ∈ K', ∀ g, f (k * g) = f g ∧ f (g * k) = f g := fun k hk g => hKb k hk.1 g
-    have hfix : fixedSpace ρ K' = ⊤ := eq_top_iff.2 fun v _ k hk => by
-      rw [hlam k]
-      change lam k • v = v
-      have hk1 : lam k = 1 := congrArg Subtype.val hk.2
-      rw [hk1, one_smul]
-    have hTD : TraceDatum ρ f K' :=
-      ⟨hK'o, hK'c, hK'b, inferInstance, fun v hv => opOf_mem_fixedSpace _ hf hK'b hv⟩
-    rw [traceOf_eq _ _ K' hTD]
-    have hop : ∀ v : ρ.H, opOf ρ f v =
-        (∫ g, (χ g : ℂ) * f g ∂(Measure.haar : Measure ↥L.glPart)) • v := fun v => by
-      rw [opOf_apply _ (opIntegrable_of_mem_testFunctions _ hf)]
-      have hfun : (fun g : ↥L.glPart => f g • ρ.ρ g v) =
-          fun g => ((χ g : ℂ) * f g) • v := by
-        funext g
-        rw [hlam g]
-        change f g • (lam g • v) = (lam g * f g) • v
-        rw [smul_smul, mul_comm (f g) (lam g)]
-      rw [hfun, integral_smul_const]
-    have hres : (opOf ρ f).toLinearMap.restrict hTD.2.2.2.2 =
-        (∫ g, (χ g : ℂ) * f g ∂(Measure.haar : Measure ↥L.glPart)) • LinearMap.id := by
-      ext v
-      simp only [LinearMap.coe_restrict_apply, ContinuousLinearMap.coe_coe, LinearMap.smul_apply,
-        LinearMap.id_coe, id_eq, Submodule.coe_smul]
-      exact hop v
-    rw [hres, map_smul, LinearMap.trace_id, hfix, finrank_top, hfinrank]
-    simp
+  have hchar_χ : IsCharacterOf ρ (fun g => (χ g : ℂ)) :=
+    isCharacterOf_of_forall_smul ρ ⟨χ, hχ_cont⟩ (fun g v => by rw [hlam g]; rfl) hfinrank
   have hCreg_univ : regularSet L.glPart L.glLie = Set.univ := Set.eq_univ_of_forall fun g =>
     ⟨hss_G g, isLieAbelian_iff_forall_commute.2 fun X hX Y hY =>
       hcomm_L X (mem_lieCentralizer.1 hX).1 Y (mem_lieCentralizer.1 hY).1⟩
@@ -270,26 +173,10 @@ theorem check_rodier_glPart_of_comm (d : GGPData F) (ψ : NontrivialAddChar F)
       isLieAbelian_iff_forall_commute.2 fun a ha b hb =>
         hcomm_L a (mem_lieCentralizer.1 (mem_lieCentralizer.1 ha).1).1
           b (mem_lieCentralizer.1 (mem_lieCentralizer.1 hb).1).1⟩
-  have hsub : Subsingleton (NilOrbit (grpCentralizer L.glPart (1 : ↥L.glPart))
-      (lieCentralizer L.glLie (((1 : ↥L.glPart) : d.ambientˣ) : d.ambient))) := ⟨fun a b => by
-    induction a using Quotient.inductionOn with | h a =>
-    induction b using Quotient.inductionOn with | h b =>
-    have ha0 : a.1 = 0 := hnil_L a.1 (mem_lieCentralizer.1 a.2.1).1 a.2.2
-    have hb0 : b.1 = 0 := hnil_L b.1 (mem_lieCentralizer.1 b.2.1).1 b.2.2
-    exact Quotient.sound ⟨1, Subgroup.one_mem _, by simp [ha0, hb0]⟩⟩
   have hnd1 : (restrictForm (lieCentralizer L.glLie
       (((1 : ↥L.glPart) : d.ambientˣ) : d.ambient)) d.bilin).Nondegenerate := by
     rw [hlie1]; exact hnd
-  have hsd : ∃ μ, IsSelfDual μ (restrictForm
-      (lieCentralizer L.glLie (((1 : ↥L.glPart) : d.ambientˣ) : d.ambient)) d.bilin) ψ :=
-    ⟨_, isSelfDual_selfDualHaar_of_nondegenerate _ hnd1 ψ⟩
-  obtain ⟨-, ω, hω, hexp⟩ := hc
-  have h0 := hexp 0 (mem_of_mem_nhds hω) (zero_mem _) (hreg_all 0) 1
-    (by rw [expA_zero_eq_one, mul_one])
-  rw [hθ1, finsum_eq_single _ (zeroOrbit _ _) (fun O' hO' => (hO' (Subsingleton.elim _ _)).elim),
-    jHat_zeroOrbit_eq_one _ _ _ ψ hsd hreg_all (zero_mem _), mul_one,
-    ← Subsingleton.elim O (zeroOrbit _ _)] at h0
-  exact h0.symm
+  exact (HasGermExpansion.coeff_eq hreg_all hnd1 hc O).trans hθ1
 
 end AbelianGLPart
 
@@ -297,31 +184,42 @@ end AbelianGLPart
 
 section EmptyFlags
 
+/-- Helper: when all weights of a basis vanish, `wtSpan b wt 0 = ⊤`. -/
+private theorem wtSpan_zero_eq_top {V : Type*} [AddCommGroup V] [Module F V] {ι : Type*}
+    (b : Basis ι F V) (wt : ι → ℤ) (h : ∀ i, wt i = 0) : wtSpan b wt 0 = ⊤ := by
+  rw [wtSpan, show {i | wt i = 0} = Set.univ from Set.eq_univ_of_forall h,
+    Set.image_univ, Basis.span_eq]
+
+/-- Helper (one quadratic space): an element of `gspin Q` commuting with every `ι v` is scalar. -/
+private theorem eq_algebraMap_of_commute_ι {V : Type*} [AddCommGroup V] [Module F V]
+    [Module.Finite F V] {Q : QuadraticForm F V} (hQ : IsNondeg Q) {X : CliffordAlgebra Q}
+    (hX : X ∈ gspin Q) (hcomm : ∀ v : V, Commute X (ι Q v)) : ∃ r : F, X = algebraMap F _ r :=
+  eq_algebraMap_of_adV_eq_zero hQ hX (LinearMap.ext fun v =>
+    ι_injective Q (by rw [LinearMap.zero_apply, map_zero, ι_adV hX]; exact sub_eq_zero.2 (hcomm v).eq))
+
+/-- Helper (one quadratic space): an element of `GSpin Q` commuting with every `ι v` is scalar. -/
+private theorem eq_scalarGSpin_of_commute_ι {V : Type*} [AddCommGroup V] [Module F V]
+    [Module.Finite F V] {Q : QuadraticForm F V} (hQ : IsNondeg Q) {g : GSpin Q}
+    (hcomm : ∀ v : V, Commute ((g : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) (ι Q v)) :
+    ∃ a : Fˣ, ((g : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) = algebraMap F _ (a : F) := by
+  have hspec : specP Q g = 1 := LinearEquiv.ext fun v => ι_injective Q (by
+    rw [ι_specP, (hcomm v).eq, mul_assoc, Units.mul_inv, mul_one]; rfl)
+  obtain ⟨a, ha⟩ : g ∈ (scalarGSpin Q).range := by rw [← ker_specP hQ]; exact hspec
+  exact ⟨a, by rw [← ha]; rfl⟩
+
 /-- For empty flags, every element of `L.glLie` is a pair of scalars `(r, s) ∈ F × F`. -/
 theorem empty_flags_mem_glLie_iff (d : GGPData F) (L : d.FlagLeviDatum)
     (hW : L.FW.len = 0) (hV : L.FV.len = 0) {X : d.ambient} :
     X ∈ L.glLie ↔ ∃ r s : F, X = (algebraMap F _ r, algebraMap F _ s) := by
-  have hwtW0 : wtSpan L.bW L.wtW 0 = ⊤ := by
-    rw [wtSpan, show {i | L.wtW i = 0} = Set.univ from
-      Set.eq_univ_of_forall (FlagLeviDatumCheck.wtW_eq_zero L hW), Set.image_univ, Basis.span_eq]
-  have hwtV0 : wtSpan L.bV L.wtV 0 = ⊤ := by
-    rw [wtSpan, show {i | L.wtV i = 0} = Set.univ from
-      Set.eq_univ_of_forall (FlagLeviDatumCheck.wtV_eq_zero L hV), Set.image_univ, Basis.span_eq]
+  have hwtW0 := wtSpan_zero_eq_top L.bW L.wtW (FlagLeviDatumCheck.wtW_eq_zero L hW)
+  have hwtV0 := wtSpan_zero_eq_top L.bV L.wtV (FlagLeviDatumCheck.wtV_eq_zero L hV)
   constructor
   · intro hX
     obtain ⟨hXl, hXc⟩ := L.mem_glLie.1 hX
     obtain ⟨hcW, hcV⟩ := L.forall_wtZeroVec_iff.1 hXc
     have hXlie : X ∈ d.lie := L.lie_le hXl
-    have hadW : adV d.QW X.1 = 0 := LinearMap.ext fun w =>
-      ι_injective d.QW (by
-        rw [LinearMap.zero_apply, map_zero, ι_adV hXlie.1]
-        exact sub_eq_zero.2 (hcW w (hwtW0 ▸ trivial)).eq)
-    have hadV : adV d.QV X.2 = 0 := LinearMap.ext fun v =>
-      ι_injective d.QV (by
-        rw [LinearMap.zero_apply, map_zero, ι_adV hXlie.2]
-        exact sub_eq_zero.2 (hcV v (hwtV0 ▸ trivial)).eq)
-    obtain ⟨r, hr⟩ := eq_algebraMap_of_adV_eq_zero d.nondeg hXlie.1 hadW
-    obtain ⟨s, hs⟩ := eq_algebraMap_of_adV_eq_zero d.nondeg_QV hXlie.2 hadV
+    obtain ⟨r, hr⟩ := eq_algebraMap_of_commute_ι d.nondeg hXlie.1 fun w => hcW w (hwtW0 ▸ trivial)
+    obtain ⟨s, hs⟩ := eq_algebraMap_of_commute_ι d.nondeg_QV hXlie.2 fun v => hcV v (hwtV0 ▸ trivial)
     exact ⟨r, s, Prod.ext hr hs⟩
   · rintro ⟨r, s, rfl⟩
     exact L.scalar_mem_glLie r s
@@ -330,44 +228,17 @@ theorem empty_flags_mem_glLie_iff (d : GGPData F) (L : d.FlagLeviDatum)
 theorem empty_flags_mem_glPart_iff (d : GGPData F) (L : d.FlagLeviDatum)
     (hW : L.FW.len = 0) (hV : L.FV.len = 0) {c : d.ambientˣ} :
     c ∈ L.glPart ↔ ∃ a b : Fˣ, (c : d.ambient) = (algebraMap F _ (a : F), algebraMap F _ (b : F)) := by
-  have hwtW0 : wtSpan L.bW L.wtW 0 = ⊤ := by
-    rw [wtSpan, show {i | L.wtW i = 0} = Set.univ from
-      Set.eq_univ_of_forall (FlagLeviDatumCheck.wtW_eq_zero L hW), Set.image_univ, Basis.span_eq]
-  have hwtV0 : wtSpan L.bV L.wtV 0 = ⊤ := by
-    rw [wtSpan, show {i | L.wtV i = 0} = Set.univ from
-      Set.eq_univ_of_forall (FlagLeviDatumCheck.wtV_eq_zero L hV), Set.image_univ, Basis.span_eq]
+  have hwtW0 := wtSpan_zero_eq_top L.bW L.wtW (FlagLeviDatumCheck.wtW_eq_zero L hW)
+  have hwtV0 := wtSpan_zero_eq_top L.bV L.wtV (FlagLeviDatumCheck.wtV_eq_zero L hV)
   constructor
   · intro hc
-    obtain ⟨hcM, hcw⟩ := L.mem_glPart.1 hc
+    obtain ⟨⟨g, -, hg⟩, hcw⟩ := L.mem_glPart.1 hc
     obtain ⟨hcW, hcV⟩ := L.forall_wtZeroVec_iff.1 hcw
-    obtain ⟨g, -, hg⟩ := hcM
-    have hspecW : specP d.QW (d.fst g) = 1 := LinearEquiv.ext fun w => ι_injective d.QW (by
-      rw [ι_specP]
-      have h1 : ((g : d.ambientˣ) : d.ambient).1 =
-          ((d.fst g : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) := rfl
-      have hcomm : Commute ((d.fst g : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)
-          (ι d.QW w) := by
-        have := hcW w (hwtW0 ▸ trivial)
-        rwa [← hg] at this
-      rw [hcomm.eq, mul_assoc, Units.mul_inv, mul_one]; rfl)
-    have hspecV : specP d.QV (d.snd g) = 1 := LinearEquiv.ext fun v => ι_injective d.QV (by
-      rw [ι_specP]
-      have hcomm : Commute ((d.snd g : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV)
-          (ι d.QV v) := by
-        have := hcV v (hwtV0 ▸ trivial)
-        rwa [← hg] at this
-      rw [hcomm.eq, mul_assoc, Units.mul_inv, mul_one]; rfl)
-    obtain ⟨a, ha⟩ : d.fst g ∈ (scalarGSpin d.QW).range := by
-      rw [← ker_specP d.nondeg]; exact hspecW
-    obtain ⟨b, hb⟩ : d.snd g ∈ (scalarGSpin d.QV).range := by
-      rw [← ker_specP d.nondeg_QV]; exact hspecV
-    refine ⟨a, b, ?_⟩
-    rw [← hg]
-    refine Prod.ext ?_ ?_
-    · change ((d.fst g : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) = _
-      rw [← ha]; rfl
-    · change ((d.snd g : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV) = _
-      rw [← hb]; rfl
+    obtain ⟨a, ha⟩ := eq_scalarGSpin_of_commute_ι d.nondeg (g := d.fst g) fun w => by
+      have := hcW w (hwtW0 ▸ trivial); rwa [← hg] at this
+    obtain ⟨b, hb⟩ := eq_scalarGSpin_of_commute_ι d.nondeg_QV (g := d.snd g) fun v => by
+      have := hcV v (hwtV0 ▸ trivial); rwa [← hg] at this
+    exact ⟨a, b, by rw [← hg]; exact Prod.ext ha hb⟩
   · rintro ⟨a, b, hab⟩
     have hM : L.Mamb = d.G := FlagLeviDatumCheck.Mamb_eq_of_len_eq_zero L hW hV
     have hcG : c ∈ d.G := by
@@ -378,6 +249,23 @@ theorem empty_flags_mem_glPart_iff (d : GGPData F) (L : d.FlagLeviDatum)
     refine L.mem_glPart.2 ⟨hM.symm ▸ hcG, fun z _ => ?_⟩
     rw [hab]
     exact (d.commute_scalar (a : F) (b : F) z).eq.symm
+
+private theorem empty_flags_glPart_comm (d : GGPData F) (L : d.FlagLeviDatum)
+    (hW : L.FW.len = 0) (hV : L.FV.len = 0) (g₁ g₂ : ↥L.glPart) : g₁ * g₂ = g₂ * g₁ := by
+  obtain ⟨a₁, b₁, h₁⟩ := (empty_flags_mem_glPart_iff d L hW hV).1 g₁.2
+  obtain ⟨a₂, b₂, h₂⟩ := (empty_flags_mem_glPart_iff d L hW hV).1 g₂.2
+  refine Subtype.ext (Units.ext ?_)
+  change ((g₁ : d.ambientˣ) : d.ambient) * ((g₂ : d.ambientˣ) : d.ambient) =
+    ((g₂ : d.ambientˣ) : d.ambient) * ((g₁ : d.ambientˣ) : d.ambient)
+  rw [h₁, h₂, Prod.mk_mul_mk, Prod.mk_mul_mk, ← map_mul, ← map_mul, ← map_mul, ← map_mul,
+    mul_comm (a₁ : F), mul_comm (b₁ : F)]
+
+private theorem empty_flags_glLie_comm (d : GGPData F) (L : d.FlagLeviDatum)
+    (hW : L.FW.len = 0) (hV : L.FV.len = 0) {X Y : d.ambient}
+    (hX : X ∈ L.glLie) (hY : Y ∈ L.glLie) : X * Y = Y * X := by
+  obtain ⟨r₁, s₁, rfl⟩ := (empty_flags_mem_glLie_iff d L hW hV).1 hX
+  obtain ⟨r₂, s₂, rfl⟩ := (empty_flags_mem_glLie_iff d L hW hV).1 hY
+  exact (d.commute_scalar r₁ s₁ _).eq
 
 /-- **(V) For empty flags, `(restrictForm L.glLie d.bilin).Nondegenerate` holds** (axiom-free). -/
 theorem empty_flags_hnd (d : GGPData F) (L : d.FlagLeviDatum)
@@ -398,8 +286,8 @@ theorem empty_flags_hnd (d : GGPData F) (L : d.FlagLeviDatum)
     fun X h => Subtype.ext (key X.1 X.2 fun Y hY => ?_)⟩
   rw [ggp_bilin_symm]; exact h ⟨Y, hY⟩
 
-/-- **(V) Axiom 4 at empty flags (any datum `d`, axiom-free)**: `c O = 1` for every irreducible
-unitary `ρ`, continuous character `θ`, expansion `c`, and orbit `O`. -/
+/-- **(V) `rodier_germ_one_glPart` at empty flags (any datum `d`, axiom-free)**: `c O = 1` for
+every irreducible unitary `ρ`, continuous character `θ`, expansion `c`, and orbit `O`. -/
 theorem check_empty_flags (d : GGPData F) (ψ : NontrivialAddChar F) (L : d.FlagLeviDatum)
     (hW : L.FW.len = 0) (hV : L.FV.len = 0)
     (ρ : UnitaryRep ↥L.glPart) (hρ : ρ.IsIrreducible)
@@ -412,18 +300,8 @@ theorem check_empty_flags (d : GGPData F) (ψ : NontrivialAddChar F) (L : d.Flag
       (lieCentralizer L.glLie (((1 : ↥L.glPart) : d.ambientˣ) : d.ambient))) :
     c O = 1 := by
   refine check_rodier_glPart_of_comm d ψ L (empty_flags_hnd d L hW hV)
-    (fun g₁ g₂ => ?_) (fun X hX Y hY => ?_) (fun g => ?_) (fun X hX => ?_) (fun X hX hn => ?_)
-    ρ hρ θ hθ hcont c hc O
-  · obtain ⟨a₁, b₁, h₁⟩ := (empty_flags_mem_glPart_iff d L hW hV).1 g₁.2
-    obtain ⟨a₂, b₂, h₂⟩ := (empty_flags_mem_glPart_iff d L hW hV).1 g₂.2
-    refine Subtype.ext (Units.ext ?_)
-    change ((g₁ : d.ambientˣ) : d.ambient) * ((g₂ : d.ambientˣ) : d.ambient) =
-      ((g₂ : d.ambientˣ) : d.ambient) * ((g₁ : d.ambientˣ) : d.ambient)
-    rw [h₁, h₂, Prod.mk_mul_mk, Prod.mk_mul_mk, ← map_mul, ← map_mul, ← map_mul, ← map_mul,
-      mul_comm (a₁ : F), mul_comm (b₁ : F)]
-  · obtain ⟨r₁, s₁, rfl⟩ := (empty_flags_mem_glLie_iff d L hW hV).1 hX
-    obtain ⟨r₂, s₂, rfl⟩ := (empty_flags_mem_glLie_iff d L hW hV).1 hY
-    exact (d.commute_scalar r₁ s₁ _).eq
+    (empty_flags_glPart_comm d L hW hV) (fun _ hX _ hY => empty_flags_glLie_comm d L hW hV hX hY)
+    (fun g => ?_) (fun X hX => ?_) (fun X hX hn => ?_) ρ hρ θ hθ hcont c hc O
   · obtain ⟨a, b, hab⟩ := (empty_flags_mem_glPart_iff d L hW hV).1 g.2
     rw [hab]; exact isSS_prod (isSS_algebraMap (a : F)) (isSS_algebraMap (b : F))
   · obtain ⟨r, s, rfl⟩ := (empty_flags_mem_glLie_iff d L hW hV).1 hX
@@ -458,6 +336,7 @@ theorem check_toyD_q2 (ψ : NontrivialAddChar ℚ_[2]) :
         (lieCentralizer L.glLie (((1 : ↥L.glPart) : d.ambientˣ) : d.ambient))),
       O ∈ NilReg _ _ ∧ c O = 1 := by
   intro d
+  -- Step 1: Empty-flag Levi `L` on `toyD` over `ℚ_[2]` with nondegenerate form and tempered `1`.
   obtain ⟨L, hW, hV⟩ := d.exists_flagLeviDatum (emptyFlag d.QW) (emptyFlag d.QV)
   have hW0 : L.FW.len = 0 := by rw [hW]; rfl
   have hV0 : L.FV.len = 0 := by rw [hV]; rfl
@@ -465,70 +344,35 @@ theorem check_toyD_q2 (ψ : NontrivialAddChar ℚ_[2]) :
   haveI := subgroup_t2Space ℚ_[2] d.ambient L.glPart
   haveI := totallyDisconnectedSpace_subgroup ℚ_[2] d.ambient L.glPart
   haveI := subgroup_sigmaCompactSpace_of_isClosed ℚ_[2] d.ambient L.glPart L.isClosed_glPart
-  have hcomm_G : ∀ a b : ↥L.glPart, a * b = b * a := fun g₁ g₂ => by
-    obtain ⟨a₁, b₁, h₁⟩ := (empty_flags_mem_glPart_iff d L hW0 hV0).1 g₁.2
-    obtain ⟨a₂, b₂, h₂⟩ := (empty_flags_mem_glPart_iff d L hW0 hV0).1 g₂.2
-    refine Subtype.ext (Units.ext ?_)
-    change ((g₁ : d.ambientˣ) : d.ambient) * ((g₂ : d.ambientˣ) : d.ambient) =
-      ((g₂ : d.ambientˣ) : d.ambient) * ((g₁ : d.ambientˣ) : d.ambient)
-    rw [h₁, h₂, Prod.mk_mul_mk, Prod.mk_mul_mk, ← map_mul, ← map_mul, ← map_mul, ← map_mul,
-      mul_comm (a₁ : ℚ_[2]), mul_comm (b₁ : ℚ_[2])]
   have htemp : IsTempered (trivialRep ↥L.glPart) :=
     ⟨trivialRep_isIrreducible _,
-      weaklyContainedIn_leftRegular_of_isClosed_comm ℚ_[2] L.glPart L.isClosed_glPart hcomm_G _
-        (trivialRep_ρ_apply _)⟩
+      weaklyContainedIn_leftRegular_of_isClosed_comm ℚ_[2] L.glPart L.isClosed_glPart
+        (empty_flags_glPart_comm d L hW0 hV0) _ (trivialRep_ρ_apply _)⟩
   have hch : IsCharacterOf (trivialRep ↥L.glPart) (fun _ => 1) := isCharacterOf_trivialRep
   have hcont : ContinuousOn (fun _ : ↥L.glPart => (1 : ℂ)) (regularSet L.glPart L.glLie) :=
     continuousOn_const
+  -- Step 2: Every element of `L.glLie` is regular semisimple, so `0 ∈ NilReg` and `1` has expansion `1`.
   have hlie1 : lieCentralizer L.glLie (((1 : ↥L.glPart) : d.ambientˣ) : d.ambient) = L.glLie :=
     lieCentralizer_one L.glLie
   have hnd1 : (restrictForm (lieCentralizer L.glLie
       (((1 : ↥L.glPart) : d.ambientˣ) : d.ambient)) d.bilin).Nondegenerate := by
     rw [hlie1]; exact hnd
-  have hsd : ∃ μ, IsSelfDual μ (restrictForm
-      (lieCentralizer L.glLie (((1 : ↥L.glPart) : d.ambientˣ) : d.ambient)) d.bilin) ψ :=
-    ⟨_, isSelfDual_selfDualHaar_of_nondegenerate _ hnd1 ψ⟩
-  have hcomm_L : ∀ X ∈ L.glLie, ∀ Y ∈ L.glLie, X * Y = Y * X := fun X hX Y hY => by
-    obtain ⟨r₁, s₁, rfl⟩ := (empty_flags_mem_glLie_iff d L hW0 hV0).1 hX
-    obtain ⟨r₂, s₂, rfl⟩ := (empty_flags_mem_glLie_iff d L hW0 hV0).1 hY
-    exact (d.commute_scalar r₁ s₁ _).eq
   have hreg_all : ∀ X : ↥(lieCentralizer L.glLie (((1 : ↥L.glPart) : d.ambientˣ) : d.ambient)),
       IsRegularSS (lieCentralizer L.glLie (((1 : ↥L.glPart) : d.ambientˣ) : d.ambient))
         (X : d.ambient) := fun X => by
     obtain ⟨r, s, hrs⟩ := (empty_flags_mem_glLie_iff d L hW0 hV0).1 (mem_lieCentralizer.1 X.2).1
     exact ⟨hrs ▸ isSS_prod (isSS_algebraMap r) (isSS_algebraMap s),
       isLieAbelian_iff_forall_commute.2 fun a ha b hb =>
-        hcomm_L a (mem_lieCentralizer.1 (mem_lieCentralizer.1 ha).1).1
-          b (mem_lieCentralizer.1 (mem_lieCentralizer.1 hb).1).1⟩
+        empty_flags_glLie_comm d L hW0 hV0
+          (mem_lieCentralizer.1 (mem_lieCentralizer.1 ha).1).1
+          (mem_lieCentralizer.1 (mem_lieCentralizer.1 hb).1).1⟩
   let O := zeroOrbit (F := ℚ_[2]) (grpCentralizer L.glPart (1 : ↥L.glPart))
     (lieCentralizer L.glLie (((1 : ↥L.glPart) : d.ambientˣ) : d.ambient))
-  have hO_reg : O ∈ NilReg _ _ := by
-    refine (mk_mem_nilReg_iff (fun g hg X hX =>
-      conj_mem_lieCentralizer (fun k hk _ hY => L.conj_mem_glLie hk hY) hg hX)
-      ⟨0, zero_mem _, IsNilpotent.zero⟩).2 ⟨zero_mem _, IsNilpotent.zero, ?_⟩
-    have hcent : ∀ X ∈ lieCentralizer L.glLie (((1 : ↥L.glPart) : d.ambientˣ) : d.ambient),
-        lieCentralizer (lieCentralizer L.glLie (((1 : ↥L.glPart) : d.ambientˣ) : d.ambient)) X =
-          lieCentralizer L.glLie (((1 : ↥L.glPart) : d.ambientˣ) : d.ambient) := fun X hX =>
-      le_antisymm inf_le_left fun Z hZ => mem_lieCentralizer.2
-        ⟨hZ, hcomm_L X (mem_lieCentralizer.1 hX).1 Z (mem_lieCentralizer.1 hZ).1⟩
-    have : Nonempty ↥(lieCentralizer L.glLie (((1 : ↥L.glPart) : d.ambientˣ) : d.ambient)) :=
-      ⟨⟨0, zero_mem _⟩⟩
-    unfold lieRank
-    have hfun : (fun X : ↥(lieCentralizer L.glLie (((1 : ↥L.glPart) : d.ambientˣ) : d.ambient)) =>
-        finrank ℚ_[2] ↥(lieCentralizer (lieCentralizer L.glLie
-          (((1 : ↥L.glPart) : d.ambientˣ) : d.ambient)) (X : d.ambient))) =
-        fun _ => finrank ℚ_[2] ↥(lieCentralizer L.glLie
-          (((1 : ↥L.glPart) : d.ambientˣ) : d.ambient)) :=
-      funext fun X => congrArg (fun M : LieSubalgebra ℚ_[2] d.ambient => finrank ℚ_[2] ↥M)
-        (hcent X.1 X.2)
-    rw [hfun, ciInf_const, hcent 0 (zero_mem _)]
-  have hexp : HasGermExpansion L.glPart L.glLie d.bilin ψ (fun _ => 1) 1 (Pi.single O 1) := by
-    refine ⟨(Set.finite_singleton O).subset fun O' hO' => by
-      by_contra h; exact hO' (Pi.single_eq_of_ne h _), Set.univ, Filter.univ_mem,
-      fun X _ hXc _ _ _ => ?_⟩
-    rw [finsum_eq_single _ O (fun O' hO' => by rw [Pi.single_eq_of_ne hO', zero_mul]),
-      Pi.single_eq_same, one_mul, jHat_zeroOrbit_eq_one _ _ _ ψ hsd hreg_all hXc]
-  exact ⟨L, hnd, trivialRep ↥L.glPart, htemp, fun _ => 1, hch, hcont, Pi.single O 1, hexp, O,
+  have hO_reg : O ∈ NilReg _ _ := mem_nilReg_of_forall_isRegularSS (fun _ hg _ hX =>
+    conj_mem_lieCentralizer (fun _ hk _ hY => L.conj_mem_glLie hk hY) hg hX) hreg_all O
+  have hexp : HasGermExpansion L.glPart L.glLie d.bilin ψ (fun _ => 1) 1 (fun _ => 1) :=
+    hasGermExpansion_const hreg_all hnd1 (.of_forall fun _ _ _ _ => rfl)
+  exact ⟨L, hnd, trivialRep ↥L.glPart, htemp, fun _ => 1, hch, hcont, fun _ => 1, hexp, O,
     hO_reg, check_empty_flags d ψ L hW0 hV0 _ htemp.1 _ hch hcont _ hexp O⟩
 
 end EmptyFlags
@@ -539,13 +383,13 @@ section GL2Levi
 
 local notation "𝔾" => (GGPData.gl2Data (F := F))
 local notation "𝐟" => (GGPData.gl2Basis (F := F))
-local notation "𝕄" => (InducedCharacterCheck.gl2Flag (F := F))
+local notation "𝕄" => (gl2Flag (F := F))
 
 /-- On `gl2Levi`, every element of `wtSpan bV wtV 0` is a multiple of `𝐟 1`. -/
 private theorem gl2_mem_wtSpan_zero_iff {v : (𝔾).V} :
     v ∈ wtSpan (𝕄).bV (𝕄).wtV 0 ↔ ∃ r : F, v = r • 𝐟 1 := by
   have hwt : ∀ j : Fin 3, (𝕄).wtV (Sum.inr j) = ![(-1 : ℤ), 0, 1] j := fun j => by
-    dsimp [InducedCharacterCheck.gl2Flag, GGPData.gl2Levi, GGPData.stdWt, GGPData.gl2Data]
+    dsimp [gl2Flag, GGPData.gl2Levi, GGPData.stdWt, GGPData.gl2Data]
     fin_cases j <;> decide
   constructor
   · intro hv
@@ -627,8 +471,9 @@ private local instance gl2Levi_glPart_locallyCompact :
     LocallyCompactSpace ↥((𝕄).glPart (F := F)) :=
   subgroup_locallyCompactSpace_of_isClosed F (𝔾).ambient (𝕄).glPart (𝕄).isClosed_glPart
 
-/-- **(V) Axiom 4 on the torus Levi `gl2Data` / `gl2Levi` (axiom-free)**: `c O = 1` for every
-irreducible unitary `ρ`, continuous character `θ`, expansion `c`, and orbit `O`. -/
+/-- **(V) `rodier_germ_one_glPart` on the torus Levi `gl2Data` / `gl2Levi` (axiom-free)**:
+`c O = 1` for every irreducible unitary `ρ`, continuous character `θ`, expansion `c`, and
+orbit `O`. -/
 theorem check_gl2Levi (ψ : NontrivialAddChar F)
     (ρ : UnitaryRep ↥(𝕄).glPart) (hρ : ρ.IsIrreducible)
     (θ : ↥(𝕄).glPart → ℂ) (hθ : IsCharacterOf ρ θ)
@@ -642,69 +487,11 @@ theorem check_gl2Levi (ψ : NontrivialAddChar F)
   refine check_rodier_glPart_of_comm (𝔾) ψ 𝕄 gl2Levi_hnd
     (fun a b => ?_) (fun X hX Y hY => ?_) (fun g => ?_) (fun X hX => ?_) (fun X hX hn => ?_)
     ρ hρ θ hθ hcont c hc O
-  · have h := InducedCharacterCheck.gl2_Mamb_comm ⟨a.1, (𝕄).glPart_le a.2⟩ ⟨b.1, (𝕄).glPart_le b.2⟩
+  · have h := gl2_Mamb_comm ⟨a.1, (𝕄).glPart_le a.2⟩ ⟨b.1, (𝕄).glPart_le b.2⟩
     exact Subtype.ext (congrArg (fun m : ↥(𝕄).Mamb => (m : (𝔾).ambientˣ)) h)
   · exact InducedOrbitCheck.gl2_levi_lie_comm ((𝕄).glLie_le hX) ((𝕄).glLie_le hY)
-  · obtain ⟨mG, hmM, hm_eq⟩ := (𝕄).glPart_le g.2
-    obtain ⟨s, e, hV⟩ := InducedCharacterCheck.gl2_flagLevi_eq_scalar_mul_torus hmM.2
-    obtain ⟨a, ha⟩ := toy_gspinW_mem_range (K := F) ((𝔾).fst mG)
-    have hval : ((g : (𝔾).ambientˣ) : (𝔾).ambient) =
-        (algebraMap F _ (a : F),
-          algebraMap F _ (s : F) * ((GGPData.gl2Torus e : (CliffordAlgebra (𝔾).QV)ˣ) :
-            CliffordAlgebra (𝔾).QV)) := by
-      rw [← hm_eq]
-      refine Prod.ext ?_ ?_
-      · change (((𝔾).fst mG : (CliffordAlgebra (𝔾).QW)ˣ) : CliffordAlgebra (𝔾).QW) = _
-        rw [← ha]; rfl
-      · change (((𝔾).snd mG : (CliffordAlgebra (𝔾).QV)ˣ) : CliffordAlgebra (𝔾).QV) = _
-        rw [hV]; rfl
-    rw [hval]
-    refine isSS_prod (isSS_algebraMap (a : F)) (isSS_mul_of_commute (Algebra.commutes (s : F) _)
-      (isSS_algebraMap (s : F)) ?_)
-    by_cases he : (e : F) = 1
-    · have : e = 1 := Units.ext he
-      rw [this, GGPData.gl2Torus_val]; simp [isSS_one]
-    · simpa [GGPData.gl2_inr_val] using
-        isSS_algHom (AlgHom.snd F (CliffordAlgebra (𝔾).QW) (CliffordAlgebra (𝔾).QV))
-          (GGPData.gl2_isSS_torus he)
-  · have hXlie := (𝕄).glLie_le hX
-    obtain ⟨rW, hrW⟩ := eq_algebraMap_of_adV_eq_zero (𝔾).nondeg hXlie.1.1
-      (LinearMap.ext fun v => Subsingleton.elim _ _)
-    set b := 𝐟.repr (adV (𝔾).QV X.2 (𝐟 0)) 0
-    have hvals := InducedOrbitCheck.gl2_flagLeviLie_diag_vals hXlie.2
-    have had : adV (𝔾).QV (X.2 - b • GGPData.gl2E) = 0 := by
-      refine 𝐟.ext fun j => ?_
-      rw [map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.zero_apply,
-        sub_eq_zero, InducedOrbitCheck.gl2_flagLeviLie_diag hXlie.2 j]
-      fin_cases j
-      · have h0 : adV (𝔾).QV (GGPData.gl2E (F := F)) (𝐟 0) = 𝐟 0 := by
-          rw [GGPData.gl2E, adV_ι_mul_ι, GGPData.gl2_polar, GGPData.gl2_polar]; simp
-        simp [h0, b]
-      · have h1 : adV (𝔾).QV (GGPData.gl2E (F := F)) (𝐟 1) = 0 := by
-          rw [GGPData.gl2E, adV_ι_mul_ι, GGPData.gl2_polar, GGPData.gl2_polar]; simp
-        simp [h1, hvals.1]
-      · have h2 : adV (𝔾).QV (GGPData.gl2E (F := F)) (𝐟 2) = -(𝐟 2) := by
-          rw [GGPData.gl2E, adV_ι_mul_ι, GGPData.gl2_polar, GGPData.gl2_polar]; simp
-        simp [h2, show 𝐟.repr (adV (𝔾).QV X.2 (𝐟 2)) 2 = -b from by
-          dsimp [b]; rw [hvals.2, neg_neg], neg_smul]
-    obtain ⟨rV, hrV⟩ := eq_algebraMap_of_adV_eq_zero (𝔾).nondeg_QV
-      (sub_mem hXlie.2.1 ((gspin _).smul_mem _ (ι_mul_ι_mem_gspin _ _ _))) had
-    refine isSS_prod (hrW ▸ isSS_algebraMap rW) ?_
-    rw [eq_add_of_sub_eq hrV]
-    refine isSS_add_of_commute (Algebra.commutes rV _) (isSS_algebraMap rV) ?_
-    by_cases hb : b = 0
-    · rw [hb, zero_smul]; exact isSS_zero F
-    · have hcop : IsCoprime (Polynomial.X : Polynomial F) (Polynomial.X - Polynomial.C b) :=
-        ⟨Polynomial.C b⁻¹, -Polynomial.C b⁻¹, by
-          simp [mul_sub, ← map_mul, inv_mul_cancel₀ hb]⟩
-      have hE2 : GGPData.gl2E (F := F) * GGPData.gl2E = GGPData.gl2E := GGPData.gl2E_mul_self
-      refine isSS_of_aeval_eq_zero (p := Polynomial.X * (Polynomial.X - Polynomial.C b))
-        (Polynomial.separable_X.mul Polynomial.separable_X_sub_C hcop).squarefree ?_
-      change Polynomial.aeval (b • GGPData.gl2E (F := F))
-          (Polynomial.X * (Polynomial.X - Polynomial.C b)) = 0
-      simp only [map_mul, map_sub, Polynomial.aeval_X, Polynomial.aeval_C, mul_sub,
-        Algebra.algebraMap_eq_smul_one, smul_mul_assoc, mul_smul_comm, smul_smul,
-        hE2, mul_one, sub_self]
+  · exact gl2_isSS_Mamb ⟨g.1, (𝕄).glPart_le g.2⟩
+  · exact gl2_isSS_lie ((𝕄).glLie_le hX)
   · exact InducedOrbitCheck.gl2_levi_part_eq_zero_of_isNilpotent_add ((𝕄).glLie_le hX)
       (zero_mem _) (by simpa using hn)
 
@@ -728,7 +515,8 @@ theorem hnd_glPart {d d' : GGPData F} {L : d.FlagLeviDatum}
 = θC c * θ' g` on regular elements and `θ'` has an expansion at a regular `g₀` with `θ' g₀ ≠ 0`,
 then any two expansions `c₁, c₂` of `θC` at `1` agree on `NilReg` (via
 `hasGermExpansion_levi_prod` and `germ_unique_levi`).  Hence the `∀ c` quantification in
-`rodier_germ_one_glPart` asserts nothing beyond `germ_unique_levi`. -/
+`rodier_germ_one_glPart` asserts nothing beyond `germ_unique_levi` whenever such a Levi map and
+`θ'` exist. -/
 theorem germ_unique_glPart {d d' : GGPData F} {L : d.FlagLeviDatum}
     {Φ : d'.ambient →ₐ[F] d.ambient} (hΦ : L.IsLeviMap Φ) (ψ : NontrivialAddChar F)
     {θ : ↥L.Mamb → ℂ} {θC : ↥L.glPart → ℂ} {θ' : ↥d'.G → ℂ}
@@ -752,42 +540,10 @@ theorem germ_unique_glPart {d d' : GGPData F} {L : d.FlagLeviDatum}
   have hreg_g₀ : ∀ X : ↥(lieCentralizer d'.lie ((g₀ : d'.ambientˣ) : d'.ambient)),
       IsRegularSS (lieCentralizer d'.lie ((g₀ : d'.ambientˣ) : d'.ambient)) (X : d'.ambient) :=
     fun X => d'.isRegularSS_lieCentralizer_of_mem_regularSet hg₀ X.2
-  have hsub₂ : Subsingleton (NilOrbit (grpCentralizer d'.G g₀)
-      (lieCentralizer d'.lie ((g₀ : d'.ambientˣ) : d'.ambient))) := ⟨fun a b => by
-    induction a using Quotient.inductionOn with | h a =>
-    induction b using Quotient.inductionOn with | h b =>
-    have ha0 : a.1 = 0 := eq_zero_of_isSS_of_isNilpotent (hreg_g₀ ⟨a.1, a.2.1⟩).1 a.2.2
-    have hb0 : b.1 = 0 := eq_zero_of_isSS_of_isNilpotent (hreg_g₀ ⟨b.1, b.2.1⟩).1 b.2.2
-    exact Quotient.sound ⟨1, Subgroup.one_mem _, by simp [ha0, hb0]⟩⟩
-  have hO₂_reg : O₂ ∈ NilReg _ _ := by
-    refine (mk_mem_nilReg_iff (fun g hg X hX =>
-      conj_mem_lieCentralizer d'.conj_mem_lie_of_mem hg hX)
-      ⟨0, zero_mem _, IsNilpotent.zero⟩).2 ⟨zero_mem _, IsNilpotent.zero, ?_⟩
-    have hab := isLieAbelian_iff_forall_commute.1 hg₀.2
-    have hcent : ∀ X ∈ lieCentralizer d'.lie ((g₀ : d'.ambientˣ) : d'.ambient),
-        lieCentralizer (lieCentralizer d'.lie ((g₀ : d'.ambientˣ) : d'.ambient)) X =
-          lieCentralizer d'.lie ((g₀ : d'.ambientˣ) : d'.ambient) := fun X hX =>
-      le_antisymm inf_le_left fun Z hZ => mem_lieCentralizer.2 ⟨hZ, hab X hX Z hZ⟩
-    have : Nonempty ↥(lieCentralizer d'.lie ((g₀ : d'.ambientˣ) : d'.ambient)) := ⟨⟨0, zero_mem _⟩⟩
-    unfold lieRank
-    have hfun : (fun X : ↥(lieCentralizer d'.lie ((g₀ : d'.ambientˣ) : d'.ambient)) =>
-        finrank F ↥(lieCentralizer (lieCentralizer d'.lie ((g₀ : d'.ambientˣ) : d'.ambient))
-          (X : d'.ambient))) =
-        fun _ => finrank F ↥(lieCentralizer d'.lie ((g₀ : d'.ambientˣ) : d'.ambient)) :=
-      funext fun X => congrArg (fun M : LieSubalgebra F d'.ambient => finrank F ↥M)
-        (hcent X.1 X.2)
-    rw [hfun, ciInf_const, hcent 0 (zero_mem _)]
-  have hsd₂ : ∃ μ, IsSelfDual μ (restrictForm
-      (lieCentralizer d'.lie ((g₀ : d'.ambientˣ) : d'.ambient)) d'.bilin) ψ :=
-    ⟨_, isSelfDual_selfDualHaar_of_nondegenerate _
-      (restrictForm_lieCentralizer_nondegenerate d' g₀ hg₀.1) ψ⟩
-  have hc'O₂ : c' O₂ = θ' g₀ := by
-    obtain ⟨-, ω', hω', hexp'⟩ := h'
-    have hval := hexp' 0 (mem_of_mem_nhds hω') (zero_mem _) (hreg_g₀ 0) g₀
-      (by rw [expA_zero_eq_one, mul_one])
-    rw [finsum_eq_single _ O₂ (fun O' hO' => (hO' (Subsingleton.elim _ _)).elim),
-      jHat_zeroOrbit_eq_one _ _ _ ψ hsd₂ hreg_g₀ (zero_mem _), mul_one] at hval
-    exact hval.symm
+  have hO₂_reg : O₂ ∈ NilReg _ _ := mem_nilReg_of_forall_isRegularSS (fun _ hg _ hX =>
+    conj_mem_lieCentralizer d'.conj_mem_lie_of_mem hg hX) hreg_g₀ O₂
+  have hc'O₂ : c' O₂ = θ' g₀ := HasGermExpansion.coeff_eq hreg_g₀
+    (restrictForm_lieCentralizer_nondegenerate d' g₀ hg₀.1) h' O₂
   -- Lift both expansions to `M` at `hΦ.grpHom g₀` and apply `germ_unique_levi`.
   have hexp₁ := hΦ.hasGermExpansion_levi_prod ψ g₀ hg₀.1 hθ hc₁ h'
   have hexp₂ := hΦ.hasGermExpansion_levi_prod ψ g₀ hg₀.1 hθ hc₂ h'
@@ -850,9 +606,8 @@ private theorem split4GL2_wtSpan_W : wtSpan (𝕃₄).bW (𝕃₄).wtW 0 = ⊥ :
   rw [wtSpan, show {i : (𝕃₄).ιW | (𝕃₄).wtW i = 0} = ∅ from Set.eq_empty_of_forall_notMem fun i => by
     change ![(1 : ℤ), -1, 1, -1] i ≠ 0; fin_cases i <;> decide, Set.image_empty, Submodule.span_empty]
 
-private theorem split4GL2_wtSpan_V : wtSpan (𝕃₄).bV (𝕃₄).wtV 0 = ⊤ := by
-  rw [wtSpan, show {j | (𝕃₄).wtV j = 0} = Set.univ from Set.eq_univ_of_forall fun _ => rfl,
-    Set.image_univ, Basis.span_eq]
+private theorem split4GL2_wtSpan_V : wtSpan (𝕃₄).bV (𝕃₄).wtV 0 = ⊤ :=
+  wtSpan_zero_eq_top (𝕃₄).bV (𝕃₄).wtV fun _ => rfl
 
 /-- `X ∈ (𝕃₄).glLie ↔ X.1 ∈ flagLeviLie QW bW wtW ∧ ∃ r, X.2 = algebraMap F _ r`. -/
 theorem split4GL2_mem_glLie_iff {X : (𝕊).ambient} :
@@ -861,12 +616,8 @@ theorem split4GL2_mem_glLie_iff {X : (𝕊).ambient} :
   rw [(𝕃₄).mem_glLie, (𝕃₄).forall_wtZeroVec_iff]
   constructor
   · rintro ⟨⟨hX1, hX2⟩, -, hcV⟩
-    refine ⟨hX1, ?_⟩
-    have hadV : adV (𝕊).QV X.2 = 0 := LinearMap.ext fun v =>
-      ι_injective (𝕊).QV (by
-        rw [LinearMap.zero_apply, map_zero, ι_adV hX2.1]
-        exact sub_eq_zero.2 (hcV v ((split4GL2_wtSpan_V (F := F)) ▸ trivial)).eq)
-    exact eq_algebraMap_of_adV_eq_zero (𝕊).nondeg_QV hX2.1 hadV
+    exact ⟨hX1, eq_algebraMap_of_commute_ι (𝕊).nondeg_QV hX2.1 fun v =>
+      hcV v ((split4GL2_wtSpan_V (F := F)) ▸ trivial)⟩
   · rintro ⟨hX1, r, hr⟩
     refine ⟨⟨hX1, ?_⟩, fun w hw => ?_, fun v _ => ?_⟩
     · rw [hr]
@@ -926,51 +677,16 @@ private theorem split4N0W_adV (j : Fin 4) :
   rw [polar_split4Form, polar_split4Form]
   fin_cases j <;> simp [b4]
 
-private theorem split4N0_mem_glLie : split4N0 (F := F) ∈ (𝕃₄).glLie := by
-  refine split4GL2_mem_glLie_iff.2 ⟨⟨ι_mul_ι_mem_gspin _ _ _, fun w => ?_⟩, 0, (map_zero _).symm⟩
-  refine (Pi.basisFun F (Fin 4)).ext fun j => ?_
-  change adV (𝕊).QW split4N0W (wtProj (𝕃₄).bW (𝕃₄).wtW w ((𝕃₄).bW (j : (𝕃₄).ιW))) =
-    wtProj (𝕃₄).bW (𝕃₄).wtW w (adV (𝕊).QW split4N0W (b4 j))
-  rw [wtProj_basis (b := (𝕃₄).bW) (wt := (𝕃₄).wtW) w (j : (𝕃₄).ιW)]
-  match j with
-  | 0 =>
-    have h0 : adV (𝕊).QW (split4N0W (F := F)) (b4 0) = 0 := split4N0W_adV 0
-    change adV (𝕊).QW split4N0W (if (1 : ℤ) = w then b4 0 else 0) =
-      wtProj (𝕃₄).bW (𝕃₄).wtW w (adV (𝕊).QW split4N0W (b4 0))
-    rw [h0, map_zero]
-    split_ifs
-    · exact h0
-    · exact map_zero _
-  | 1 =>
-    have h1 : adV (𝕊).QW (split4N0W (F := F)) (b4 1) = -(b4 3) := split4N0W_adV 1
-    change adV (𝕊).QW split4N0W (if (-1 : ℤ) = w then b4 1 else 0) =
-      wtProj (𝕃₄).bW (𝕃₄).wtW w (adV (𝕊).QW split4N0W (b4 1))
-    rw [h1, map_neg]
-    dsimp only [split4GL2Levi]
-    rw [wtProj_basis]
-    change adV (𝕊).QW split4N0W (if (-1 : ℤ) = w then b4 1 else 0) = -(if (-1 : ℤ) = w then b4 3 else 0)
-    split_ifs
-    · exact h1
-    · simp
-  | 2 =>
-    have h2 : adV (𝕊).QW (split4N0W (F := F)) (b4 2) = b4 0 := split4N0W_adV 2
-    change adV (𝕊).QW split4N0W (if (1 : ℤ) = w then b4 2 else 0) =
-      wtProj (𝕃₄).bW (𝕃₄).wtW w (adV (𝕊).QW split4N0W (b4 2))
-    rw [h2]
-    dsimp only [split4GL2Levi]
-    rw [wtProj_basis]
-    change adV (𝕊).QW split4N0W (if (1 : ℤ) = w then b4 2 else 0) = if (1 : ℤ) = w then b4 0 else 0
-    split_ifs
-    · exact h2
-    · simp
-  | 3 =>
-    have h3 : adV (𝕊).QW (split4N0W (F := F)) (b4 3) = 0 := split4N0W_adV 3
-    change adV (𝕊).QW split4N0W (if (-1 : ℤ) = w then b4 3 else 0) =
-      wtProj (𝕃₄).bW (𝕃₄).wtW w (adV (𝕊).QW split4N0W (b4 3))
-    rw [h3, map_zero]
-    split_ifs
-    · exact h3
-    · exact map_zero _
+/-- `ι(e_i) ι(e_k)` with opposite weights lies in `(𝕃₄).glLie`. -/
+private theorem split4_ι_mul_ι_mem_glLie (i k : Fin 4)
+    (h : ![(1 : ℤ), -1, 1, -1] i + ![(1 : ℤ), -1, 1, -1] k = 0) :
+    ((ι (𝕊).QW (b4 i) * ι (𝕊).QW (b4 k), 0) : (𝕊).ambient) ∈ (𝕃₄).glLie :=
+  split4GL2_mem_glLie_iff.2 ⟨ι_mul_ι_mem_flagLeviLie (𝕃₄).hsW.orth h
+    (basis_mem_wtSpan (b := (𝕃₄).bW) (wt := (𝕃₄).wtW) i)
+    (basis_mem_wtSpan (b := (𝕃₄).bW) (wt := (𝕃₄).wtW) k), 0, (map_zero _).symm⟩
+
+private theorem split4N0_mem_glLie : split4N0 (F := F) ∈ (𝕃₄).glLie :=
+  split4_ι_mul_ι_mem_glLie 0 3 rfl
 
 private theorem split4N0_isNilpotent : IsNilpotent (split4N0 (F := F)) := by
   refine ⟨2, Prod.ext ?_ (by simp [split4N0])⟩
@@ -1016,41 +732,8 @@ private theorem split4HIW_adV (j : Fin 4) :
   fin_cases j <;> simp [b4]
 
 private theorem split4HI_mem_glLie : ((split4HIW (F := F), 0) : (𝕊).ambient) ∈ (𝕃₄).glLie := by
-  refine split4GL2_mem_glLie_iff.2 ⟨⟨add_mem (ι_mul_ι_mem_gspin _ _ _) (ι_mul_ι_mem_gspin _ _ _),
-    fun w => ?_⟩, 0, (map_zero _).symm⟩
-  refine (Pi.basisFun F (Fin 4)).ext fun j => ?_
-  change adV (𝕊).QW split4HIW (wtProj (𝕃₄).bW (𝕃₄).wtW w ((𝕃₄).bW (j : (𝕃₄).ιW))) =
-    wtProj (𝕃₄).bW (𝕃₄).wtW w (adV (𝕊).QW split4HIW (b4 j))
-  rw [wtProj_basis (b := (𝕃₄).bW) (wt := (𝕃₄).wtW) w (j : (𝕃₄).ιW)]
-  match j with
-  | 0 =>
-    have h0 : adV (𝕊).QW (split4HIW (F := F)) (b4 0) = b4 0 := split4HIW_adV 0
-    rw [h0]; dsimp only [split4GL2Levi]; rw [wtProj_basis]
-    change adV (𝕊).QW split4HIW (if (1 : ℤ) = w then b4 0 else 0) = if (1 : ℤ) = w then b4 0 else 0
-    split_ifs
-    · exact h0
-    · exact map_zero _
-  | 1 =>
-    have h1 : adV (𝕊).QW (split4HIW (F := F)) (b4 1) = -(b4 1) := split4HIW_adV 1
-    rw [h1, map_neg]; dsimp only [split4GL2Levi]; rw [wtProj_basis]
-    change adV (𝕊).QW split4HIW (if (-1 : ℤ) = w then b4 1 else 0) = -(if (-1 : ℤ) = w then b4 1 else 0)
-    split_ifs
-    · exact h1
-    · simp
-  | 2 =>
-    have h2 : adV (𝕊).QW (split4HIW (F := F)) (b4 2) = b4 2 := split4HIW_adV 2
-    rw [h2]; dsimp only [split4GL2Levi]; rw [wtProj_basis]
-    change adV (𝕊).QW split4HIW (if (1 : ℤ) = w then b4 2 else 0) = if (1 : ℤ) = w then b4 2 else 0
-    split_ifs
-    · exact h2
-    · exact map_zero _
-  | 3 =>
-    have h3 : adV (𝕊).QW (split4HIW (F := F)) (b4 3) = -(b4 3) := split4HIW_adV 3
-    rw [h3, map_neg]; dsimp only [split4GL2Levi]; rw [wtProj_basis]
-    change adV (𝕊).QW split4HIW (if (-1 : ℤ) = w then b4 3 else 0) = -(if (-1 : ℤ) = w then b4 3 else 0)
-    split_ifs
-    · exact h3
-    · simp
+  simpa [split4HIW] using
+    add_mem (split4_ι_mul_ι_mem_glLie (F := F) 0 1 rfl) (split4_ι_mul_ι_mem_glLie 2 3 rfl)
 
 /-- Helper: weight-`w` projection of a vector `v : Fin 4 → F` on `split4GL2Levi` zeroes coordinates
 whose weight differs from `w`. -/
@@ -1111,6 +794,36 @@ private theorem split4_adV_skew_entries {X : CliffordAlgebra (𝕊).QW}
   · have h := hpol (b4 3) (b4 2); rw [polar_split4Form, polar_split4Form] at h
     simp only [b4, Pi.basisFun_apply] at h ⊢; simp at h; linear_combination h
 
+/-- An element of `flagLeviLie` acts on `W` through its `2 × 2` block on `span {e₀, e₂}`. -/
+private theorem split4_adV_ext {X Y : CliffordAlgebra (𝕊).QW}
+    (hX : X ∈ flagLeviLie (𝕊).QW (𝕃₄).bW (𝕃₄).wtW) (hY : Y ∈ flagLeviLie (𝕊).QW (𝕃₄).bW (𝕃₄).wtW)
+    (h00 : adV (𝕊).QW X (b4 0) 0 = adV (𝕊).QW Y (b4 0) 0)
+    (h02 : adV (𝕊).QW X (b4 0) 2 = adV (𝕊).QW Y (b4 0) 2)
+    (h20 : adV (𝕊).QW X (b4 2) 0 = adV (𝕊).QW Y (b4 2) 0)
+    (h22 : adV (𝕊).QW X (b4 2) 2 = adV (𝕊).QW Y (b4 2) 2) : adV (𝕊).QW X = adV (𝕊).QW Y := by
+  obtain ⟨x0, x2, x1, x3⟩ := split4_wt_entries hX
+  obtain ⟨y0, y2, y1, y3⟩ := split4_wt_entries hY
+  obtain ⟨x11, x13, x31, x33⟩ := split4_adV_skew_entries hX
+  obtain ⟨y11, y13, y31, y33⟩ := split4_adV_skew_entries hY
+  refine (Pi.basisFun F (Fin 4)).ext fun j => funext fun i => ?_
+  match j, i with
+  | 0, 0 => exact h00
+  | 0, 1 => exact x0.1.trans y0.1.symm
+  | 0, 2 => exact h02
+  | 0, 3 => exact x0.2.trans y0.2.symm
+  | 1, 0 => exact x1.1.trans y1.1.symm
+  | 1, 1 => exact x11.trans (h00 ▸ y11.symm)
+  | 1, 2 => exact x1.2.trans y1.2.symm
+  | 1, 3 => exact x13.trans (h20 ▸ y13.symm)
+  | 2, 0 => exact h20
+  | 2, 1 => exact x2.1.trans y2.1.symm
+  | 2, 2 => exact h22
+  | 2, 3 => exact x2.2.trans y2.2.symm
+  | 3, 0 => exact x3.1.trans y3.1.symm
+  | 3, 1 => exact x31.trans (h02 ▸ y31.symm)
+  | 3, 2 => exact x3.2.trans y3.2.symm
+  | 3, 3 => exact x33.trans (h22 ▸ y33.symm)
+
 private theorem split4HI_comm {Z : (𝕊).ambient} (hZ : Z ∈ (𝕃₄).glLie) :
     ((split4HIW (F := F), 0) : (𝕊).ambient) * Z = Z * (split4HIW, 0) := by
   obtain ⟨hZ1, -, -⟩ := split4GL2_mem_glLie_iff.1 hZ
@@ -1123,54 +836,11 @@ private theorem split4HI_comm {Z : (𝕊).ambient} (hZ : Z ∈ (𝕃₄).glLie) 
     conv_lhs => rw [hs]
     rw [Fin.sum_univ_four, map_add, map_add, map_add, map_smul, map_smul, map_smul, map_smul,
       split4HIW_adV 0, split4HIW_adV 1, split4HIW_adV 2, split4HIW_adV 3]
-    funext k
-    simp only [Pi.basisFun_repr, Pi.add_apply, Pi.smul_apply, smul_eq_mul, Matrix.cons_val_zero,
-      Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons,
-      Matrix.cons_val]
-    match k with
-    | 0 => simp [b4]
-    | 1 => simp [b4]
-    | 2 => simp [b4]
-    | 3 => simp [b4]
+    funext k; fin_cases k <;> simp [b4]
   refine (Pi.basisFun F (Fin 4)).ext fun j => funext fun i => ?_
   rw [mul_apply_eq_comp, mul_apply_eq_comp, split4HIW_adV j, hHI_eval]
-  match j with
-  | 0 =>
-    change (![adV (𝕊).QW Z.1 (b4 0) 0, -(adV (𝕊).QW Z.1 (b4 0) 1),
-      adV (𝕊).QW Z.1 (b4 0) 2, -(adV (𝕊).QW Z.1 (b4 0) 3)] : Fin 4 → F) i = adV (𝕊).QW Z.1 (b4 0) i
-    match i with
-    | 0 => rfl
-    | 1 => change -(adV (𝕊).QW Z.1 (b4 0) 1) = _; rw [hw0.1, neg_zero]
-    | 2 => rfl
-    | 3 => change -(adV (𝕊).QW Z.1 (b4 0) 3) = _; rw [hw0.2, neg_zero]
-  | 1 =>
-    change (![adV (𝕊).QW Z.1 (b4 1) 0, -(adV (𝕊).QW Z.1 (b4 1) 1),
-      adV (𝕊).QW Z.1 (b4 1) 2, -(adV (𝕊).QW Z.1 (b4 1) 3)] : Fin 4 → F) i =
-        adV (𝕊).QW Z.1 (-(b4 1)) i
-    rw [map_neg, Pi.neg_apply]
-    match i with
-    | 0 => change adV (𝕊).QW Z.1 (b4 1) 0 = -(adV (𝕊).QW Z.1 (b4 1) 0); rw [hw1.1, neg_zero]
-    | 1 => rfl
-    | 2 => change adV (𝕊).QW Z.1 (b4 1) 2 = -(adV (𝕊).QW Z.1 (b4 1) 2); rw [hw1.2, neg_zero]
-    | 3 => rfl
-  | 2 =>
-    change (![adV (𝕊).QW Z.1 (b4 2) 0, -(adV (𝕊).QW Z.1 (b4 2) 1),
-      adV (𝕊).QW Z.1 (b4 2) 2, -(adV (𝕊).QW Z.1 (b4 2) 3)] : Fin 4 → F) i = adV (𝕊).QW Z.1 (b4 2) i
-    match i with
-    | 0 => rfl
-    | 1 => change -(adV (𝕊).QW Z.1 (b4 2) 1) = _; rw [hw2.1, neg_zero]
-    | 2 => rfl
-    | 3 => change -(adV (𝕊).QW Z.1 (b4 2) 3) = _; rw [hw2.2, neg_zero]
-  | 3 =>
-    change (![adV (𝕊).QW Z.1 (b4 3) 0, -(adV (𝕊).QW Z.1 (b4 3) 1),
-      adV (𝕊).QW Z.1 (b4 3) 2, -(adV (𝕊).QW Z.1 (b4 3) 3)] : Fin 4 → F) i =
-        adV (𝕊).QW Z.1 (-(b4 3)) i
-    rw [map_neg, Pi.neg_apply]
-    match i with
-    | 0 => change adV (𝕊).QW Z.1 (b4 3) 0 = -(adV (𝕊).QW Z.1 (b4 3) 0); rw [hw3.1, neg_zero]
-    | 1 => rfl
-    | 2 => change adV (𝕊).QW Z.1 (b4 3) 2 = -(adV (𝕊).QW Z.1 (b4 3) 2); rw [hw3.2, neg_zero]
-    | 3 => rfl
+  fin_cases j <;> fin_cases i <;>
+    simp [-Pi.basisFun_apply, hw0.1, hw0.2, hw1.1, hw1.2, hw2.1, hw2.2, hw3.1, hw3.2]
 
 /-- Every `X ∈ flagLeviLie QW bW wtW` on `split4Data` has `adV X` completely determined by its
 `2×2` matrix on `span {e₀, e₂}` (weights `+1`), and its centralizer with `split4N0W` has dim ≤ 3
@@ -1179,6 +849,7 @@ private theorem split4_cent_N0_eq_span {Z : (𝕊).ambient}
     (hZ : Z ∈ lieCentralizer (𝕃₄).glLie (split4N0 (F := F))) :
     ∃ rW rV a b : F,
       Z = (algebraMap F _ rW + a • split4HIW + b • split4N0W, algebraMap F _ rV) := by
+  -- Step 1: Commutation with `N₀` forces the `+1` block of `adV Z.1` to be upper-triangular scalar.
   obtain ⟨hZg, hZc⟩ := mem_lieCentralizer.1 hZ
   obtain ⟨hZ1, rV, hrV⟩ := split4GL2_mem_glLie_iff.1 hZg
   obtain ⟨hw0, hw2, hw1, hw3⟩ := split4_wt_entries hZ1
@@ -1215,46 +886,21 @@ private theorem split4_cent_N0_eq_span {Z : (𝕊).ambient}
     simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, hb00, hb30,
       mul_one, mul_zero, sub_zero] at this
     exact this
+  -- Step 2: Match `adV Z.1` against `a • H_I + b • N₀` via `split4_adV_ext` and peel off the scalar.
   set a := adV (𝕊).QW Z.1 (b4 0) 0
   set b := adV (𝕊).QW Z.1 (b4 2) 0
-  have hp30 : adV (𝕊).QW Z.1 (b4 3) 1 = 0 := by rw [hp30', hz02, neg_zero]
-  have hp32 : adV (𝕊).QW Z.1 (b4 3) 3 = -a := by rw [hp32', hdiag]
   have had_eq : adV (𝕊).QW (Z.1 - (a • split4HIW + b • split4N0W)) = 0 := by
-    refine (Pi.basisFun F (Fin 4)).ext fun j => funext fun i => ?_
-    simp only [map_sub, map_add, map_smul, LinearMap.sub_apply, LinearMap.add_apply,
-      LinearMap.smul_apply, LinearMap.zero_apply, Pi.sub_apply, Pi.add_apply, Pi.smul_apply,
-      Pi.zero_apply, sub_eq_zero]
-    change adV (𝕊).QW Z.1 (b4 j) i =
-      a * adV (𝕊).QW split4HIW (b4 j) i + b * adV (𝕊).QW split4N0W (b4 j) i
-    match j with
-    | 0 =>
-      rw [split4HIW_adV 0, split4N0W_adV 0]
-      match i with
-      | 0 => simp [a, b4]
-      | 1 => rw [hw0.1]; simp [b4]
-      | 2 => rw [hz02]; simp [b4]
-      | 3 => rw [hw0.2]; simp [b4]
-    | 1 =>
-      rw [split4HIW_adV 1, split4N0W_adV 1]
-      match i with
-      | 0 => rw [hw1.1]; simp [b4]
-      | 1 => rw [hp10]; simp [a, b4]
-      | 2 => rw [hw1.2]; simp [b4]
-      | 3 => rw [hp12]; simp [b, b4]
-    | 2 =>
-      rw [split4HIW_adV 2, split4N0W_adV 2]
-      match i with
-      | 0 => simp [b, b4]
-      | 1 => rw [hw2.1]; simp [b4]
-      | 2 => rw [hdiag]; simp [a, b4]
-      | 3 => rw [hw2.2]; simp [b4]
-    | 3 =>
-      rw [split4HIW_adV 3, split4N0W_adV 3]
-      match i with
-      | 0 => rw [hw3.1]; simp [b4]
-      | 1 => rw [hp30]; simp [b4]
-      | 2 => rw [hw3.2]; simp [b4]
-      | 3 => rw [hp32]; simp [a, b4]
+    have ev : ∀ j i, adV (𝕊).QW (a • split4HIW + b • split4N0W) (b4 j) i =
+        a * ![b4 0, -(b4 1), b4 2, -(b4 3)] j i + b * ![0, -(b4 3), b4 0, 0] j i := fun j i => by
+      rw [← split4HIW_adV, ← split4N0W_adV, map_add, map_smul, map_smul]; rfl
+    rw [map_sub, sub_eq_zero]
+    refine split4_adV_ext hZ1 (add_mem
+      ((flagLeviLie _ _ _).smul_mem _ (split4GL2_mem_glLie_iff.1 split4HI_mem_glLie).1)
+      ((flagLeviLie _ _ _).smul_mem _ (split4GL2_mem_glLie_iff.1 split4N0_mem_glLie).1)) ?_ ?_ ?_ ?_
+    · rw [ev]; simp [a, b4]
+    · rw [ev, hz02]; simp [b4]
+    · rw [ev]; simp [b, b4]
+    · rw [ev, hdiag]; simp [a, b4]
   have hmem_sub : Z.1 - (a • split4HIW + b • split4N0W) ∈ gspin (𝕊).QW :=
     sub_mem hZ1.1 (add_mem ((gspin _).smul_mem _ (split4GL2_mem_glLie_iff.1 split4HI_mem_glLie).1.1)
       ((gspin _).smul_mem _ (split4GL2_mem_glLie_iff.1 split4N0_mem_glLie).1.1))
@@ -1266,6 +912,7 @@ theorem split4GL2_exists_regNil_ne_zero :
     ∃ O : NilOrbit (grpCentralizer (𝕃₄).glPart (1 : ↥(𝕃₄).glPart))
         (lieCentralizer (𝕃₄).glLie (((1 : ↥(𝕃₄).glPart) : (𝕊).ambientˣ) : (𝕊).ambient)),
       O ≠ zeroOrbit _ _ ∧ O ∈ NilReg _ _ := by
+  -- Step 1: Form the orbit `O` of `split4N0` and verify `O ≠ 0`.
   have hN0_c : split4N0 (F := F) ∈ lieCentralizer (𝕃₄).glLie
       (((1 : ↥(𝕃₄).glPart) : (𝕊).ambientˣ) : (𝕊).ambient) :=
     mem_lieCentralizer.2 ⟨split4N0_mem_glLie, by simp⟩
@@ -1282,7 +929,8 @@ theorem split4GL2_exists_regNil_ne_zero :
   refine (mk_mem_nilReg_iff (fun g hg X hX =>
     conj_mem_lieCentralizer (fun k hk _ hY => (𝕃₄).conj_mem_glLie hk hY) hg hX)
     ⟨split4N0, hN0_c, split4N0_isNilpotent⟩).2 ⟨hN0_c, split4N0_isNilpotent, ?_⟩
-  -- Every `Z ∈ 𝔠_1` has `finrank (lieCentralizer 𝔠_1 Z) ≥ 4`, while `finrank (lieCentralizer 𝔠_1 N₀) ≤ 4`.
+  -- Step 2: Every `Z ∈ 𝔠_1` has `dim Z_{𝔠_1}(Z) ≥ 4` (spanned by `(1,0),(0,1),(H_I,0)` plus
+  -- either `Z` itself or `N₀`).
   have hge4 : ∀ Z ∈ lieCentralizer (𝕃₄).glLie (((1 : ↥(𝕃₄).glPart) : (𝕊).ambientˣ) : (𝕊).ambient),
       4 ≤ finrank F ↥(lieCentralizer (lieCentralizer (𝕃₄).glLie
         (((1 : ↥(𝕃₄).glPart) : (𝕊).ambientˣ) : (𝕊).ambient)) Z) := by
@@ -1298,7 +946,6 @@ theorem split4GL2_exists_regNil_ne_zero :
     have hHI : ((split4HIW (F := F), 0) : (𝕊).ambient) ∈ lieCentralizer 𝔠₁ Z :=
       mem_lieCentralizer.2 ⟨mem_lieCentralizer.2 ⟨split4HI_mem_glLie, by simp⟩,
         (split4HI_comm hZg).symm⟩
-    -- Helper: if `adV v.1` is not a scalar multiple of `adV split4HIW`, then `(1,0),(0,1),(HI,0),v` are LI.
     have hli : ∀ v : (𝕊).ambient,
         v ∈ lieCentralizer 𝔠₁ Z →
         (∀ c : F, adV (𝕊).QW v.1 ≠ c • adV (𝕊).QW split4HIW) →
@@ -1322,7 +969,7 @@ theorem split4GL2_exists_regNil_ne_zero :
           eq_neg_of_add_eq_zero_right had
         have := congrArg ((k 3)⁻¹ • ·) h'
         simp only [smul_smul, inv_mul_cancel₀ hk3, one_smul, smul_neg] at this
-        simpa [div_eq_inv_mul, neg_smul] using this
+        rw [this, div_eq_inv_mul]; exact (neg_smul _ _).symm
       rw [hk3, zero_smul, add_zero] at had h1 h2
       have hk2 : k 2 = 0 := by
         have h0 := LinearMap.congr_fun had (b4 0)
@@ -1334,7 +981,6 @@ theorem split4GL2_exists_regNil_ne_zero :
       intro i; fin_cases i <;> assumption
     by_cases hprop : ∃ c : F, adV (𝕊).QW Z.1 = c • adV (𝕊).QW split4HIW
     · obtain ⟨c, hc⟩ := hprop
-      -- Then `Z.1 = r • 1 + c • split4HIW` commutes with `split4N0W`, so `split4N0` is in the centralizer.
       have hZ1_eq : ∃ r : F, Z.1 = algebraMap F _ r + c • split4HIW := by
         have hsub : Z.1 - c • split4HIW ∈ gspin (𝕊).QW :=
           sub_mem (split4GL2_mem_glLie_iff.1 hZg).1.1
@@ -1371,6 +1017,7 @@ theorem split4GL2_exists_regNil_ne_zero :
         hli4.of_comp (lieCentralizer 𝔠₁ Z).toSubmodule.subtype
       change 4 ≤ finrank F ↥(lieCentralizer 𝔠₁ Z)
       simpa using hli_sub.fintype_card_le_finrank
+  -- Step 3: `dim Z_{𝔠_1}(N₀) ≤ 4` from `split4_cent_N0_eq_span`, so `dim Z_{𝔠_1}(N₀) = 4 = rank 𝔠_1`.
   have hle4 : finrank F ↥(lieCentralizer (lieCentralizer (𝕃₄).glLie
       (((1 : ↥(𝕃₄).glPart) : (𝕊).ambientˣ) : (𝕊).ambient)) (split4N0 (F := F))) ≤ 4 := by
     let φ : (Fin 4 → F) →ₗ[F] (𝕊).ambient :=
@@ -1499,35 +1146,8 @@ private theorem split4GL2_M0_sq {Y : (𝕊).ambient} (hYg : Y ∈ (𝕃₄).glLi
   refine (Pi.basisFun F (Fin 4)).ext fun j => funext fun i => ?_
   simp only [mul_apply_eq_comp, LinearMap.comp_apply, LinearMap.smul_apply, Module.End.one_apply,
     Pi.smul_apply, smul_eq_mul, hdisc]
-  match j with
-  | 0 =>
-    rw [hb0, map_add, map_smul, map_smul, hb0, hb2]
-    match i with
-    | 0 => simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, b4, Pi.basisFun_apply, Pi.single_eq_same, Pi.single_eq_of_ne (by decide : (0 : Fin 4) ≠ 2)]; ring
-    | 1 => simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, b4, Pi.basisFun_apply, Pi.single_eq_of_ne (by decide : (1 : Fin 4) ≠ 0), Pi.single_eq_of_ne (by decide : (1 : Fin 4) ≠ 2)]; ring
-    | 2 => simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, b4, Pi.basisFun_apply, Pi.single_eq_same, Pi.single_eq_of_ne (by decide : (2 : Fin 4) ≠ 0)]; ring
-    | 3 => simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, b4, Pi.basisFun_apply, Pi.single_eq_of_ne (by decide : (3 : Fin 4) ≠ 0), Pi.single_eq_of_ne (by decide : (3 : Fin 4) ≠ 2)]; ring
-  | 1 =>
-    rw [hb1, map_add, map_smul, map_smul, hb1, hb3]
-    match i with
-    | 0 => simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, b4, Pi.basisFun_apply, Pi.single_eq_of_ne (by decide : (0 : Fin 4) ≠ 1), Pi.single_eq_of_ne (by decide : (0 : Fin 4) ≠ 3)]; ring
-    | 1 => simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, b4, Pi.basisFun_apply, Pi.single_eq_same, Pi.single_eq_of_ne (by decide : (1 : Fin 4) ≠ 3)]; ring
-    | 2 => simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, b4, Pi.basisFun_apply, Pi.single_eq_of_ne (by decide : (2 : Fin 4) ≠ 1), Pi.single_eq_of_ne (by decide : (2 : Fin 4) ≠ 3)]; ring
-    | 3 => simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, b4, Pi.basisFun_apply, Pi.single_eq_same, Pi.single_eq_of_ne (by decide : (3 : Fin 4) ≠ 1)]; ring
-  | 2 =>
-    rw [hb2, map_add, map_smul, map_smul, hb0, hb2]
-    match i with
-    | 0 => simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, b4, Pi.basisFun_apply, Pi.single_eq_same, Pi.single_eq_of_ne (by decide : (0 : Fin 4) ≠ 2)]; ring
-    | 1 => simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, b4, Pi.basisFun_apply, Pi.single_eq_of_ne (by decide : (1 : Fin 4) ≠ 0), Pi.single_eq_of_ne (by decide : (1 : Fin 4) ≠ 2)]; ring
-    | 2 => simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, b4, Pi.basisFun_apply, Pi.single_eq_same, Pi.single_eq_of_ne (by decide : (2 : Fin 4) ≠ 0)]; ring
-    | 3 => simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, b4, Pi.basisFun_apply, Pi.single_eq_of_ne (by decide : (3 : Fin 4) ≠ 0), Pi.single_eq_of_ne (by decide : (3 : Fin 4) ≠ 2)]; ring
-  | 3 =>
-    rw [hb3, map_add, map_smul, map_smul, hb1, hb3]
-    match i with
-    | 0 => simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, b4, Pi.basisFun_apply, Pi.single_eq_of_ne (by decide : (0 : Fin 4) ≠ 1), Pi.single_eq_of_ne (by decide : (0 : Fin 4) ≠ 3)]; ring
-    | 1 => simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, b4, Pi.basisFun_apply, Pi.single_eq_same, Pi.single_eq_of_ne (by decide : (1 : Fin 4) ≠ 3)]; ring
-    | 2 => simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, b4, Pi.basisFun_apply, Pi.single_eq_of_ne (by decide : (2 : Fin 4) ≠ 1), Pi.single_eq_of_ne (by decide : (2 : Fin 4) ≠ 3)]; ring
-    | 3 => simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, b4, Pi.basisFun_apply, Pi.single_eq_same, Pi.single_eq_of_ne (by decide : (3 : Fin 4) ≠ 1)]; ring
+  fin_cases j <;> simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, hb0, hb1, hb2, hb3,
+    map_add, map_smul] <;> fin_cases i <;> simp [b4] <;> ring
 
 private theorem split4GL2_isRegularSS_mp
     {Y : ↥(lieCentralizer (𝕃₄).glLie
@@ -1535,6 +1155,7 @@ private theorem split4GL2_isRegularSS_mp
     (hreg : IsRegularSS (lieCentralizer (𝕃₄).glLie
       (((1 : ↥(𝕃₄).glPart) : (𝕊).ambientˣ) : (𝕊).ambient)) (Y : (𝕊).ambient)) :
     split4GL2_disc Y.1 ≠ 0 := by
+  -- Step 1: If `disc Y = 0`, then `M0 Y` is both semisimple and nilpotent, hence `0`.
   intro hdisc0
   have hYg : Y.1 ∈ (𝕃₄).glLie := (mem_lieCentralizer.1 Y.2).1
   obtain ⟨hY1, rV, hrV⟩ := split4GL2_mem_glLie_iff.1 hYg
@@ -1553,6 +1174,7 @@ private theorem split4GL2_isRegularSS_mp
     have hM0_isSS : IsSS F (split4GL2_M0 Y.1) :=
       isSS_sub_of_commute hcomm_YHI hY_isSS (isSS_smul tr2 split4HI_isSS)
     exact eq_zero_of_isSS_of_isNilpotent hM0_isSS ⟨2, by rw [pow_two]; exact hM0_sq0⟩
+  -- Step 2: Therefore `Y` is central in `glLie`, so `N₀` and `N₁ = ι(e₂)ι(e₁)` lie in `Z(Y)`.
   have hY_cent : ∀ Z ∈ (𝕃₄).glLie, Y.1 * Z = Z * Y.1 := by
     have hsub_ad : adV (𝕊).QW (Y.1.1 - tr2 • split4HIW) = 0 := by
       rw [map_sub, map_smul]; exact hM0_0
@@ -1568,47 +1190,15 @@ private theorem split4GL2_isRegularSS_mp
         mul_smul_comm, hHI_Z]
     · change Y.1.2 * Z.2 = Z.2 * Y.1.2
       rw [hrV]; exact Algebra.commutes rV _
+  -- Step 3: Abelianness of `Z(Y)` forces `[N₀, N₁] = 0`, contradicting `adV N₀ (adV N₁ e₀) = e₀`.
   let N1W : CliffordAlgebra (𝕊).QW := ι (𝕊).QW (b4 2) * ι (𝕊).QW (b4 1)
   have hN1_adV : ∀ j : Fin 4, adV (𝕊).QW N1W (b4 j) = ![b4 2, 0, 0, -(b4 1)] j := fun j => by
     rw [adV_ι_mul_ι]
     change QuadraticMap.polar (split4Form (F := F)) (b4 1) (b4 j) • b4 2 -
         QuadraticMap.polar (split4Form (F := F)) (b4 2) (b4 j) • b4 1 = _
     rw [polar_split4Form, polar_split4Form]; fin_cases j <;> simp [b4]
-  have hN1_mem : (N1W, (0 : CliffordAlgebra (𝕊).QV)) ∈ (𝕃₄).glLie := by
-    refine split4GL2_mem_glLie_iff.2 ⟨⟨ι_mul_ι_mem_gspin _ _ _, fun w => ?_⟩, 0, (map_zero _).symm⟩
-    refine (Pi.basisFun F (Fin 4)).ext fun j => ?_
-    change adV (𝕊).QW N1W (wtProj (𝕃₄).bW (𝕃₄).wtW w ((𝕃₄).bW (j : (𝕃₄).ιW))) =
-      wtProj (𝕃₄).bW (𝕃₄).wtW w (adV (𝕊).QW N1W (b4 j))
-    rw [wtProj_basis (b := (𝕃₄).bW) (wt := (𝕃₄).wtW) w (j : (𝕃₄).ιW)]
-    match j with
-    | 0 =>
-      have h0 : adV (𝕊).QW N1W (b4 0) = b4 2 := hN1_adV 0
-      rw [h0]; dsimp only [split4GL2Levi]; rw [wtProj_basis]
-      change adV (𝕊).QW N1W (if (1 : ℤ) = w then b4 0 else 0) = if (1 : ℤ) = w then b4 2 else 0
-      split_ifs
-      · exact h0
-      · exact map_zero _
-    | 1 =>
-      have h1 : adV (𝕊).QW N1W (b4 1) = 0 := hN1_adV 1
-      rw [h1, map_zero]
-      change adV (𝕊).QW N1W (if (-1 : ℤ) = w then b4 1 else 0) = 0
-      split_ifs
-      · exact h1
-      · exact map_zero _
-    | 2 =>
-      have h2 : adV (𝕊).QW N1W (b4 2) = 0 := hN1_adV 2
-      rw [h2, map_zero]
-      change adV (𝕊).QW N1W (if (1 : ℤ) = w then b4 2 else 0) = 0
-      split_ifs
-      · exact h2
-      · exact map_zero _
-    | 3 =>
-      have h3 : adV (𝕊).QW N1W (b4 3) = -(b4 1) := hN1_adV 3
-      rw [h3, map_neg]; dsimp only [split4GL2Levi]; rw [wtProj_basis]
-      change adV (𝕊).QW N1W (if (-1 : ℤ) = w then b4 3 else 0) = -(if (-1 : ℤ) = w then b4 1 else 0)
-      split_ifs
-      · exact h3
-      · simp
+  have hN1_mem : (N1W, (0 : CliffordAlgebra (𝕊).QV)) ∈ (𝕃₄).glLie :=
+    split4_ι_mul_ι_mem_glLie 2 1 rfl
   have hab := isLieAbelian_iff_forall_commute.1 hreg.2
   have hcomm_N : split4N0 (F := F) * (N1W, 0) = (N1W, 0) * split4N0 :=
     hab split4N0 (mem_lieCentralizer.2 ⟨mem_lieCentralizer.2 ⟨split4N0_mem_glLie, by simp⟩,
@@ -1630,6 +1220,7 @@ private theorem split4GL2_isRegularSS_mpr
     (hdisc_ne : split4GL2_disc Y.1 ≠ 0) :
     IsRegularSS (lieCentralizer (𝕃₄).glLie
       (((1 : ↥(𝕃₄).glPart) : (𝕊).ambientˣ) : (𝕊).ambient)) (Y : (𝕊).ambient) := by
+  -- Step 1: `disc Y ≠ 0` implies `M0 Y` satisfies `X² - disc/4 = 0`, so `Y.1` is semisimple.
   have hYg : Y.1 ∈ (𝕃₄).glLie := (mem_lieCentralizer.1 Y.2).1
   obtain ⟨hY1, rV, hrV⟩ := split4GL2_mem_glLie_iff.1 hYg
   set a := adV (𝕊).QW Y.1.1 (b4 0) 0
@@ -1665,6 +1256,7 @@ private theorem split4GL2_isRegularSS_mpr
   have hdisc_eq : split4GL2_disc Y.1 = (a - d0) ^ 2 + 4 * b * c := rfl
   refine ⟨isSS_prod hY1_ss (hrV ▸ isSS_algebraMap rV),
     isLieAbelian_iff_forall_commute.2 fun Z₁ hZ₁ Z₂ hZ₂ => ?_⟩
+  -- Step 2: Every `Z ∈ Z_{𝔠_1}(Y)` lies in `span {1, H_I, Y - tr2·H_I} × F`.
   have hspan_cent : ∀ Z ∈ lieCentralizer (lieCentralizer (𝕃₄).glLie
       (((1 : ↥(𝕃₄).glPart) : (𝕊).ambientˣ) : (𝕊).ambient)) Y.1,
       ∃ (rW rV α β : F), Z = (algebraMap F _ rW + α • split4HIW + β • (Y.1.1 - tr2 • split4HIW),
@@ -1719,52 +1311,26 @@ private theorem split4GL2_isRegularSS_mpr
       rw [div_mul_eq_mul_div, div_eq_iff hden]; linear_combination -u * eq3 + b * eq1
     have hβc : β * c = z20 := by
       rw [div_mul_eq_mul_div, div_eq_iff hden]; linear_combination -u * eq2
+    have hHI := (split4GL2_mem_glLie_iff.1 (split4HI_mem_glLie (F := F))).1
     have had_eq : adV (𝕊).QW (Z.1 - (α • split4HIW + β • (Y.1.1 - tr2 • split4HIW))) = 0 := by
-      refine (Pi.basisFun F (Fin 4)).ext fun j => funext fun i => ?_
-      simp only [map_sub, map_add, map_smul, LinearMap.sub_apply, LinearMap.add_apply,
-        LinearMap.smul_apply, LinearMap.zero_apply, Pi.sub_apply, Pi.add_apply, Pi.smul_apply,
-        Pi.zero_apply, sub_eq_zero]
-      change adV (𝕊).QW Z.1 (b4 j) i =
-        α * adV (𝕊).QW split4HIW (b4 j) i + β * split4GL2_M0 Y.1 (b4 j) i
-      match j with
-      | 0 =>
-        have hhi0 : adV (𝕊).QW (split4HIW (F := F)) (b4 0) = b4 0 := split4HIW_adV 0
-        rw [hZ_b0, hhi0, hM0_b0]
-        match i with
-        | 0 => simp [b4, hβu, α, v]; ring
-        | 1 => simp [b4]
-        | 2 => simp [b4, hβc]
-        | 3 => simp [b4]
-      | 1 =>
-        have hhi1 : adV (𝕊).QW (split4HIW (F := F)) (b4 1) = -(b4 1) := split4HIW_adV 1
-        rw [hhi1, hM0_b1]
-        match i with
-        | 0 => rw [hzw1.1]; simp [b4]
-        | 1 => rw [hz11]; change -z00 = _; simp [b4, hβu, α, v]; ring
-        | 2 => rw [hzw1.2]; simp [b4]
-        | 3 => rw [hz13]; change -z02 = _; simp [b4, hβb]
-      | 2 =>
-        have hhi2 : adV (𝕊).QW (split4HIW (F := F)) (b4 2) = b4 2 := split4HIW_adV 2
-        rw [hZ_b2, hhi2, hM0_b2]
-        match i with
-        | 0 => simp [b4, hβb]
-        | 1 => simp [b4]
-        | 2 => simp [b4, hβu, α, v]; ring
-        | 3 => simp [b4]
-      | 3 =>
-        have hhi3 : adV (𝕊).QW (split4HIW (F := F)) (b4 3) = -(b4 3) := split4HIW_adV 3
-        rw [hhi3, hM0_b3]
-        match i with
-        | 0 => rw [hzw3.1]; simp [b4]
-        | 1 => rw [hz31]; change -z20 = _; simp [b4, hβc]
-        | 2 => rw [hzw3.2]; simp [b4]
-        | 3 => rw [hz33]; change -z22 = _; simp [b4, hβu, α, v]; ring
+      have ev : ∀ j i, adV (𝕊).QW (α • split4HIW + β • (Y.1.1 - tr2 • split4HIW)) (b4 j) i =
+          α * ![b4 0, -(b4 1), b4 2, -(b4 3)] j i + β * split4GL2_M0 Y.1 (b4 j) i := fun j i => by
+        rw [← split4HIW_adV, map_add, map_smul, map_smul, map_sub, map_smul]; rfl
+      rw [map_sub, sub_eq_zero]
+      refine split4_adV_ext hZ1 (add_mem ((flagLeviLie _ _ _).smul_mem _ hHI)
+        ((flagLeviLie _ _ _).smul_mem _ (sub_mem hY1 ((flagLeviLie _ _ _).smul_mem _ hHI))))
+        ?_ ?_ ?_ ?_
+      · rw [ev, hM0_b0]; change z00 = _; simp [b4, hβu, α, v]; ring
+      · rw [ev, hM0_b0]; change z20 = _; simp [b4, hβc]
+      · rw [ev, hM0_b2]; change z02 = _; simp [b4, hβb]
+      · rw [ev, hM0_b2]; change z22 = _; simp [b4, hβu, α, v]; ring
     have hsub_mem : Z.1 - (α • split4HIW + β • (Y.1.1 - tr2 • split4HIW)) ∈ gspin (𝕊).QW :=
       sub_mem hZ1.1 (add_mem ((gspin _).smul_mem _ (split4GL2_mem_glLie_iff.1 split4HI_mem_glLie).1.1)
         ((gspin _).smul_mem _ (sub_mem hY1.1
           ((gspin _).smul_mem _ (split4GL2_mem_glLie_iff.1 split4HI_mem_glLie).1.1))))
     obtain ⟨rW, hrW⟩ := eq_algebraMap_of_adV_eq_zero (𝕊).nondeg hsub_mem had_eq
     exact ⟨rW, rVZ, α, β, Prod.ext ((eq_add_of_sub_eq hrW).trans (add_assoc _ _ _).symm) hrVZ⟩
+  -- Step 3: Since `{1, H_I, Y - tr2·H_I}` pairwise commute, any two elements of `Z_{𝔠_1}(Y)` commute.
   obtain ⟨rW₁, rV₁, α₁, β₁, rfl⟩ := hspan_cent Z₁ hZ₁
   obtain ⟨rW₂, rV₂, α₂, β₂, rfl⟩ := hspan_cent Z₂ hZ₂
   have hHI_Y : split4HIW (F := F) * Y.1.1 = Y.1.1 * split4HIW :=
@@ -1862,7 +1428,8 @@ theorem check_gl2_step_trivial_germ_zero (ψ : NontrivialAddChar F) :
     continuousOn_const, hexp, Pi.single_eq_of_ne hOne _⟩
 
 /-- **(C) `IsTempered` cannot be weakened to `ρ.IsIrreducible`**: under `rodier_germ_one_glPart`,
-the trivial representation of `split4GL2Levi.glPart` is not tempered. -/
+the trivial representation of `split4GL2Levi.glPart` is not tempered (this is a consequence of
+the axiom, with no independent verification here that `trivialRep` is not tempered). -/
 theorem check_gl2_step_not_isTempered (F : Type) [NontriviallyNormedField F] [PAdicField F] :
     ¬ IsTempered (trivialRep ↥((split4GL2Levi (F := F)).glPart)) := by
   intro htemp
@@ -1890,13 +1457,13 @@ theorem automation_probe_rodier_toyD (ψ : NontrivialAddChar ℚ_[2]) : True := 
 `gl2Data` / `gl2Levi`: `grind` and `simp_all` do not derive `False`. -/
 theorem automation_probe_rodier_gl2Levi (ψ : NontrivialAddChar F) : True := by
   let d := GGPData.gl2Data (F := F)
-  let L := InducedCharacterCheck.gl2Flag (F := F)
+  let L := gl2Flag (F := F)
   haveI := subgroup_t2Space F d.ambient L.glPart
   haveI := totallyDisconnectedSpace_subgroup F d.ambient L.glPart
   haveI := subgroup_locallyCompactSpace_of_isClosed F d.ambient L.glPart L.isClosed_glPart
   have hcomm : ∀ a b : ↥L.glPart, a * b = b * a := fun a b =>
     Subtype.ext (congrArg (fun m : ↥L.Mamb => (m : d.ambientˣ))
-      (InducedCharacterCheck.gl2_Mamb_comm ⟨a.1, L.glPart_le a.2⟩ ⟨b.1, L.glPart_le b.2⟩))
+      (gl2_Mamb_comm ⟨a.1, L.glPart_le a.2⟩ ⟨b.1, L.glPart_le b.2⟩))
   have htemp : IsTempered (trivialRep ↥L.glPart) :=
     ⟨trivialRep_isIrreducible _,
       weaklyContainedIn_leftRegular_of_isClosed_comm F L.glPart L.isClosed_glPart hcomm _
