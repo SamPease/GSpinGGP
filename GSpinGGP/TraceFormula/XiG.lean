@@ -14,7 +14,7 @@ special maximal compact subgroup `K_s` and lattice-basis embedding `entryMaxNorm
 `IwasawaDatum` and the project's log-norm `d.logNormG`:
 
 * `GGPData.exists_xi_le_sqrt_rho_transfer`: transferring the bound of
-  `exists_iwasawaPair_xi_le_sqrt_rho` from one pair `(I, b)` to any `(J, b')` with `J.P = I.P`.
+  `exists_iwasawaPair_xi_le_sqrt_rho` from one decomposition `(I, b)` to any `(J, b')` with `J.P = I.P`.
 * `GGPData.IwasawaDatum.exists_xiHC_le_sqrt_rho`: BP Prop. 1.5.1(ii) / W2003 Lemme II.4.4
   for any `IW : d.IwasawaDatum` and `d.logNormG`.
 * `GGPData.IwasawaDatum.exists_xiHC_le_sqrt_delta`: consequence of BP Prop. 1.5.1(ii) at

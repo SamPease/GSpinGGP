@@ -335,7 +335,7 @@ def xiHG (C : Set ↥d.G) (q : d.HGQuot) : ℝ :=
 the Iwasawa decomposition `G(F) = P₀(F) K`.  BP takes `K` maximal compact (special in the `p`-adic
 case); here `K` is not assumed maximal or open, since two compact `K` with the same `P₀` give
 equivalent `Ξ` (`IwasawaDecomp.exists_xi_equiv`).  Its existence for `p`-adic `F` (with `K`
-containing a special subgroup) is Bruhat–Tits, as stated by Tits (`exists_iwasawaDatum`, used for
+a special subgroup) is Bruhat–Tits, as stated by Tits (`exists_iwasawaDatum`, used for
 `distribJ_convergent`).  Harish-Chandra's
 `Ξ^G` built from different data are equivalent functions (they are matrix coefficients of
 positive `K`-fixed vectors of `i_{P₀}^G 1`).  The field `AG_le_P0` is automatic and recorded only

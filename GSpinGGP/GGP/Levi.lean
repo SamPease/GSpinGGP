@@ -1449,8 +1449,10 @@ pp. 44–45): a parabolic subgroup `P = P_{F_W} × P_{F_V}` (`whittB`, Thesis §
 parabolic subgroup of `G` is of this form up to conjugacy), a compact subgroup `K` with
 `G(F) = P(F) K` (the norm of `i_P^G(σ)` is taken on `K`), and a unitary representation `σ` of the
 Levi quotient `M = P/U` (`LeviQuot`, the canonical model of the Levi factor).  BP takes `K` maximal
-compact (special in the `p`-adic case); here `K` is not assumed maximal or open (two compact `K`
-with the same `P` give equivalent `Ξ`: `IwasawaDecomp.exists_xi_equiv`). -/
+compact (special in the `p`-adic case); here `K` is not assumed maximal or open: two compact `K`
+with the same `P` give proportional inner products on the induced space
+(`IwasawaDecomp.exists_integral_K_eq_mul`), hence unitarily isomorphic `i_P^G(σ)`, and `smoothInd`
+does not depend on `K`. -/
 structure ParIndData where
   FW : IsotropicFlag d.QW
   FV : IsotropicFlag d.QV
