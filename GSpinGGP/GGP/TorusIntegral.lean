@@ -26,14 +26,19 @@ variable (Q : Type*) [Group Q] [TopologicalSpace Q] [IsTopologicalGroup Q]
 
 variable {Q}
 
-/-- A continuous group isomorphism of compact groups carries probability Haar measure to
-probability Haar measure (`Measure.isHaarMeasure_eq_of_isProbabilityMeasure`). -/
-theorem map_probHaar {R : Type*} [CompactSpace Q] [Group R] [TopologicalSpace R]
-    [IsTopologicalGroup R] [MeasurableSpace R] [BorelSpace R] [CompactSpace R] (e : Q ≃ₜ* R) :
+/-- A continuous group isomorphism carries `probHaar` to `probHaar`
+(`Measure.isHaarMeasure_eq_of_isProbabilityMeasure`; if the groups are not compact both measures
+are `0`). -/
+theorem map_probHaar {R : Type*} [Group R] [TopologicalSpace R]
+    [IsTopologicalGroup R] [MeasurableSpace R] [BorelSpace R] (e : Q ≃ₜ* R) :
     (probHaar Q).map e = probHaar R := by
-  have : IsProbabilityMeasure ((probHaar Q).map e) :=
-    (Measure.isProbabilityMeasure_map_iff e.continuous.measurable.aemeasurable).mpr inferInstance
-  exact Measure.isHaarMeasure_eq_of_isProbabilityMeasure _ _
+  by_cases hQ : CompactSpace Q
+  · have : CompactSpace R := e.toHomeomorph.compactSpace
+    have : IsProbabilityMeasure ((probHaar Q).map e) :=
+      (Measure.isProbabilityMeasure_map_iff e.continuous.measurable.aemeasurable).mpr inferInstance
+    exact Measure.isHaarMeasure_eq_of_isProbabilityMeasure _ _
+  · have hR : ¬ CompactSpace R := fun _ => hQ e.symm.toHomeomorph.compactSpace
+    simp only [probHaar, hQ, hR, ↓reduceDIte, Measure.map_zero]
 
 /-- `probHaar Q (e⁻¹ t) = probHaar R t` for a continuous group isomorphism `e` of compact groups
 (`map_probHaar`). -/
@@ -122,19 +127,11 @@ theorem integrable_torusQuot_comp_mulEquiv {d d' : GGPData F}
     haveI : BorelSpace (d.TorusQuot T) := ⟨rfl⟩
     Integrable (fun q : d.TorusQuot T => f ((e (Quotient.out q) : ↥T') : ↥(GSpin d'.QW)))
       (probHaar (d.TorusQuot T)) := by
-  let _ : MeasurableSpace (d.TorusQuot T) := borel _
-  have _ : BorelSpace (d.TorusQuot T) := ⟨rfl⟩
-  let _ : MeasurableSpace (d'.TorusQuot T') := borel _
-  have _ : BorelSpace (d'.TorusQuot T') := ⟨rfl⟩
+  borelize (d.TorusQuot T) (d'.TorusQuot T')
   let E := e.quotientCongr (d.scalarsIn T) (d'.scalarsIn T') he
-  by_cases hC : CompactSpace (d.TorusQuot T)
-  · have : CompactSpace (d.TorusQuot T) := hC
-    have : CompactSpace (d'.TorusQuot T') := E.toHomeomorph.compactSpace
-    rw [← map_probHaar E] at hint
-    have hcomp := (E.toHomeomorph.measurableEmbedding.integrable_map_iff).mp hint
-    exact hcomp.congr (Filter.Eventually.of_forall fun q =>
-      apply_out_quotientCongr_eq e he hinv q)
-  · simp only [probHaar, hC, ↓reduceDIte, integrable_zero_measure]
+  rw [← map_probHaar E] at hint
+  exact ((E.toHomeomorph.measurableEmbedding.integrable_map_iff).mp hint).congr
+    (Filter.Eventually.of_forall fun q => apply_out_quotientCongr_eq e he hinv q)
 
 /-- **Transport of integrals on `T(F)/A(F)`** along a continuous group isomorphism `e : T ≃ₜ* T'`
 matching scalars: holds unconditionally (when `T(F)/A(F)` is non-compact, both `probHaar` measures
@@ -153,20 +150,12 @@ theorem integral_torusQuot_comp_mulEquiv {d d' : GGPData F}
         ∂(probHaar (d.TorusQuot T)) =
       ∫ q' : d'.TorusQuot T', f ((Quotient.out q' : ↥T') : ↥(GSpin d'.QW))
         ∂(probHaar (d'.TorusQuot T')) := by
-  let _ : MeasurableSpace (d.TorusQuot T) := borel _
-  have _ : BorelSpace (d.TorusQuot T) := ⟨rfl⟩
-  let _ : MeasurableSpace (d'.TorusQuot T') := borel _
-  have _ : BorelSpace (d'.TorusQuot T') := ⟨rfl⟩
+  borelize (d.TorusQuot T) (d'.TorusQuot T')
   let E := e.quotientCongr (d.scalarsIn T) (d'.scalarsIn T') he
-  by_cases hC : CompactSpace (d.TorusQuot T)
-  · have : CompactSpace (d.TorusQuot T) := hC
-    have : CompactSpace (d'.TorusQuot T') := E.toHomeomorph.compactSpace
-    rw [← map_probHaar E]
-    exact ((E.toHomeomorph.measurableEmbedding.integral_map _).trans
-      (integral_congr_ae (Filter.Eventually.of_forall fun q =>
-        apply_out_quotientCongr_eq e he hinv q))).symm
-  · have hC' : ¬ CompactSpace (d'.TorusQuot T') := fun h => hC (E.symm.toHomeomorph.compactSpace)
-    simp only [probHaar, hC, hC', ↓reduceDIte, integral_zero_measure]
+  rw [← map_probHaar E]
+  exact ((E.toHomeomorph.measurableEmbedding.integral_map _).trans
+    (integral_congr_ae (Filter.Eventually.of_forall fun q =>
+      apply_out_quotientCongr_eq e he hinv q))).symm
 
 end LocalFieldTransport
 

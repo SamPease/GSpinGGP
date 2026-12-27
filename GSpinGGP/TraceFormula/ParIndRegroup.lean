@@ -14,16 +14,15 @@ For an isometric embedding `j : W̃ → W` between the first spaces of two GGP d
 `μ = GSpin.map j`, the class map `φ = gammaClassMap j : Γ(G̃,H̃)/conj → Γ(G,H)/conj` regroups the
 torus-by-torus integrals of `m_{geom,s}` (Thesis Lemma 7.3.1, Prop. 7.4.1(i); for special
 orthogonal groups, Waldspurger, *Une formule intégrale reliée à la conjecture locale de
-Gross–Prasad, 2e partie*, arXiv:0904.0314, §7.2, Lemme, (5)–(8); for the archimedean counterpart,
-Beuzart-Plessis, Astérisque 418, §11.3, Lemma 11.3.1).
+Gross–Prasad, 2e partie*, arXiv:0904.0314, §7.2, Lemme p. 118, (5)–(8) pp. 120–122, (9) p. 122,
+(10) p. 123; the analogue for unitary groups over `ℝ` is Beuzart-Plessis, Astérisque 418,
+Lemma 11.3.1, p. 247).
 
 Assuming a pointwise integrand identity (`HasInducedGammaIntegrand ψ j θ θ' s`) expressing
 `gammaIntegrand ψ d θ (d.torusOf t) s t` as the finite sum over `GSpin(W̃)(F)`-conjugacy classes of
 `a ∈ Γ(G̃,H̃)` with `μ a ~ t` of `gammaIntegrand ψ d' θ' (d'.torusOf a) s a`, and using invariance
 and torus integrability on the smaller datum `d'` only (with no quasi-character assumption on `θ`):
 
-* `mGeom_eq_of_mGeomS_eq`, `mGeomS_eq_of_fiber`: reduction of `m_geom` equality to a
-  fibre-by-fibre torus-integral identity along `φ`.
 * `HasInducedGammaIntegrand`: the pointwise integrand hypothesis, together with
   `hasInducedGammaIntegrand_of_germ_eq` (the `s`-independent `√D · c_{θ, O}` form) and
   `hasInducedGammaIntegrand_id_of_isQuasiCharacter` (the `M = G` check).
@@ -33,8 +32,8 @@ and torus integrability on the smaller datum `d'` only (with no quasi-character 
   identity of `mGeomS_eq_of_fiber` with `φ = gammaClassMap j`.
 * `torusIntegral_eq_sum_fiber_of_mem_QC`, `mGeom_eq_of_hasInducedGammaIntegrand`: specialization
   to `θ' ∈ QC d' χ'` and `s > 0`.
-* `torusIntegral_charG_parInd_eq_sum_fiber`, `mGeom_charG_parInd_eq_of_pointwise`: specialization
-  to `θ = charG d (d.parInd D)` and `θ' = charG d' σ'` for a Levi factor `σ'` of `D.σ`.
+* `mGeom_charG_parInd_eq_of_pointwise`: specialization to `θ = charG d (d.parInd D)` and
+  `θ' = charG d' σ'` for a Levi factor `σ'` of `D.σ`.
 -/
 
 noncomputable section
@@ -45,59 +44,23 @@ namespace GSpinGGP
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 
-/-! ## 1. Reduction of `m_geom` equality to a fibre-by-fibre identity -/
-
-/-- **`m_geom` from `m_{geom,s}`**: if `m_{geom,s}(θ) = m_{geom,s}(θ')` for every `s > 0`, for two
-GGP data `d`, `d'`, then `m_geom(θ) = m_geom(θ')`.  No convergence is needed: the two limits are
-taken along the same filter of functions that agree on it. -/
-theorem mGeom_eq_of_mGeomS_eq (ψ : NontrivialAddChar F) {d d' : GGPData F}
-    {θ : ↥d.G → ℂ} {θ' : ↥d'.G → ℂ}
-    (h : ∀ s : ℝ, 0 < s → mGeomS ψ d θ s = mGeomS ψ d' θ' s) :
-    mGeom ψ d θ = mGeom ψ d' θ' := by
-  unfold mGeom
-  have hev : mGeomS ψ d θ =ᶠ[𝓝[>] (0 : ℝ)] mGeomS ψ d' θ' :=
-    eventually_nhdsWithin_of_forall fun s hs => h s hs
-  simp only [limUnder, Filter.map_congr hev]
-
-/-- **Regrouping the class sum of `m_{geom,s}` along a map of classes.**  Let
-`φ : Γ(G̃,H̃)/conj → Γ(G,H)/conj`.  If, for every class `c` of `d`, the term
-`|W(c)|⁻¹ ∫_{T_c/A} …` of `m_{geom,s}(θ)` equals the sum of the terms of `m_{geom,s}(θ')` over the
-fibre `φ⁻¹(c)` (so it is `0` when the fibre is empty), then `m_{geom,s}(θ) = m_{geom,s}(θ')`.  Both
-class sets are finite (`finite_gammaClass`). -/
-theorem mGeomS_eq_of_fiber (ψ : NontrivialAddChar F) {d d' : GGPData F}
-    {θ : ↥d.G → ℂ} {θ' : ↥d'.G → ℂ} (s : ℝ) (φ : GammaClass d' → GammaClass d)
-    (hφ : ∀ c : GammaClass d,
-      ((weylCard d c : ℂ))⁻¹ * torusIntegral ψ d θ (Quot.out c).val s =
-        ∑' c' : {c' : GammaClass d' // φ c' = c},
-          ((weylCard d' c'.val : ℂ))⁻¹ * torusIntegral ψ d' θ' (Quot.out c'.val).val s) :
-    mGeomS ψ d θ s = mGeomS ψ d' θ' s := by
-  have := finite_gammaClass d
-  have := finite_gammaClass d'
-  have : Fintype (GammaClass d) := Fintype.ofFinite _
-  have : Fintype (GammaClass d') := Fintype.ofFinite _
-  classical
-  unfold mGeomS
-  rw [tsum_fintype, tsum_fintype]
-  simp_rw [hφ]
-  rw [← Finset.sum_fiberwise Finset.univ φ (fun c' : GammaClass d' =>
-    ((weylCard d' c' : ℂ))⁻¹ * torusIntegral ψ d' θ' (Quot.out c').val s)]
-  refine Finset.sum_congr rfl fun c _ => ?_
-  rw [tsum_fintype]
-  exact (Finset.sum_subtype (p := fun c' => φ c' = c) (Finset.univ.filter fun c' => φ c' = c)
-    (fun _ => by simp) (fun c' : GammaClass d' =>
-      ((weylCard d' c' : ℂ))⁻¹ * torusIntegral ψ d' θ' (Quot.out c').val s)).symm
-
-/-! ## 2. The pointwise integrand hypothesis -/
+/-! ## 1. The pointwise integrand hypothesis -/
 
 /-- **Pointwise induced-character integrand identity** along an isometric embedding `j : W̃ → W`:
 for every `t ∈ Γ(G,H)`, the `m_{geom,s}` integrand of `θ` at `t` equals the finite sum over the
 `GSpin(W̃)(F)`-conjugacy classes of elements `a ∈ Γ(G̃,H̃)` with `μ a` conjugate to `t` in
 `GSpin(W)(F)` of the `m_{geom,s}` integrand of `θ'` at `a`.
 
-In the proof of Thesis Lemma 7.3.1 (Waldspurger, arXiv:0904.0314, §7.2, (5)–(8)), this identity is
-supplied by the induced-character germ formula and Rodier's theorem on the general linear factor.
-Non-archimedean with real counterpart: the same statement over `ℝ` once `gammaIntegrand` is
-stated over `LocalField`. -/
+`j` must be the embedding underlying the Levi embedding that relates `θ` and `θ'` (`j = jW`, or
+`jW ∘ (W̃ ⊆ Ṽ)` in the swapped case, `IsLeviEmbedding.exists_flagLeviDatum_ncard_relConjClasses`):
+if `dim W̃ = dim W` is even, changing `j` by an isometry of determinant `−1` changes the statement.
+
+In the proof of Thesis Lemma 7.3.1 (Waldspurger, arXiv:0904.0314, §7.2, Lemme p. 118, (5)–(8)
+pp. 120–122, (9) p. 122, (10) p. 123), this identity is supplied by the induced-character germ
+formula and Rodier's theorem on the general linear factor.
+Non-archimedean with real counterpart: the analogue for unitary groups over `ℝ` is
+Beuzart-Plessis, Astérisque 418, Lemma 11.3.1, p. 247 (using `c_θ` rather than a chosen orbit
+`O_x`). -/
 def HasInducedGammaIntegrand (ψ : NontrivialAddChar F) {d d' : GGPData F}
     (j : d'.QW →qᵢ d.QW) (θ : ↥d.G → ℂ) (θ' : ↥d'.G → ℂ) (s : ℝ) : Prop :=
   ∀ t : ↥(GSpin d.QW), d.IsGammaElt t →
@@ -166,7 +129,7 @@ theorem hasInducedGammaIntegrand_id_of_isQuasiCharacter (ψ : NontrivialAddChar 
   rw [hval, d.torusOf_conj]
   exact (d.gammaIntegrand_conj ψ hθ (d.torusOf t) s g⁻¹ t).symm
 
-/-! ## 3. Torus-by-torus regrouping -/
+/-! ## 2. Torus-by-torus regrouping -/
 
 namespace GGPData
 
@@ -207,12 +170,8 @@ theorem gammaIntegrand_eq_sum_fiber_weyl (ψ : NontrivialAddChar F) {d d' : GGPD
   · -- Step 1: Generic `t ∈ T_{c,♮}`: apply the pointwise hypothesis and the weighted orbit count.
     obtain ⟨ht, htT⟩ := hcond
     rw [congrArg (fun S => gammaIntegrand ψ d θ S s (t : ↥(GSpin d.QW))) htT.symm, hpt t ht]
-    have hYc : ∀ y ∈ gammaConjPreimage j t, ∀ g : ↥(GSpin d'.QW),
-        d'.IsGammaElt (g * y * g⁻¹) → g * y * g⁻¹ ∈ gammaConjPreimage j t := by
-      rintro y ⟨-, h, hh⟩ g hg
-      exact ⟨hg, GSpin.map j d'.nondeg g * h, by rw [map_mul, map_mul, map_inv, hh]; group⟩
-    rw [sum_quot_conjOn (Y := gammaConjPreimage j t) (fun _ hy => hy.1) hYc
-        (finite_fibOn_gammaConjPreimage j ht htT)
+    rw [sum_quot_conjOn (Y := gammaConjPreimage j t) (fun _ hy => hy.1)
+        (conj_mem_gammaConjPreimage j) (finite_fibOn_gammaConjPreimage j ht htT)
         (fun a => gammaIntegrand ψ d' θ' (d'.torusOf a) s a) (fun a _ g => hconj' a g),
       tsum_fintype]
     -- Step 2: Evaluate each class `b` of `Γ(G̃,H̃)`: empty outside `φ⁻¹(c)`, `W(T_c)`-orbit inside.
@@ -272,15 +231,15 @@ theorem gammaIntegrand_eq_sum_fiber_weyl (ψ : NontrivialAddChar F) {d d' : GGPD
     unfold gammaIntegrand; simp [hnot]
 
 /-- **Torus-by-torus regrouping for an induced integrand** (abstract form; Thesis Lemma 7.3.1,
-Waldspurger, arXiv:0904.0314, §7.2, (5)–(8)).
+Waldspurger, arXiv:0904.0314, §7.2, Lemme p. 118, (5)–(8) pp. 120–122, (9) p. 122, (10) p. 123).
 
 Assuming `HasInducedGammaIntegrand ψ j θ θ' s` and, on the smaller datum `d'` only, conjugation
 invariance, scalar invariance on the fibre `φ⁻¹(c)`, and torus integrability on the fibre `φ⁻¹(c)`
 (no quasi-character assumption on `θ`), the term of `c` in `m_{geom,s}(θ)` equals the sum of the
 terms of `m_{geom,s}(θ')` over `φ⁻¹(c)` for `φ = gammaClassMap j`.
 
-Non-archimedean with real counterpart: the same Weyl regrouping over the tori of `Γ(G,H)` holds
-over `ℝ` (Beuzart-Plessis, Astérisque 418, §11.3, Lemma 11.3.1). -/
+Non-archimedean with real counterpart: the analogue for unitary groups over `ℝ` is
+Beuzart-Plessis, Astérisque 418, Lemma 11.3.1, p. 247. -/
 theorem torusIntegral_eq_sum_fiber (ψ : NontrivialAddChar F) {d d' : GGPData F}
     (j : d'.QW →qᵢ d.QW) {θ : ↥d.G → ℂ} {θ' : ↥d'.G → ℂ} {s : ℝ}
     (hpt : HasInducedGammaIntegrand ψ j θ θ' s)
@@ -429,36 +388,16 @@ theorem mGeom_eq_of_hasInducedGammaIntegrand (ψ : NontrivialAddChar F) {d d' : 
 
 end GGPData
 
-/-! ## 4. Application to `charG d (d.parInd D)` and `charG d' σ'` -/
-
-/-- **Fibre-by-fibre torus-integral identity for an induced character** (the exact hypothesis `hφ`
-of `mGeom_charG_parInd_eq_of_fiber` with `φ = gammaClassMap j`): given a Levi factor `σ'` of `D.σ`,
-an isometric embedding `j : W̃ → W`, and the pointwise integrand formula for every `s > 0`, the
-torus-integral identity holds for every `s > 0` and every class `c` of `Γ(G,H)`. -/
-theorem torusIntegral_charG_parInd_eq_sum_fiber (ψ : NontrivialAddChar F) (d : GGPData F)
-    {η : CentralCharOn d} {D : d.ParIndData} (hD : d.IsTempIndData η D)
-    {d' : GGPData F} {σ' : UnitaryRep ↥d'.G} (hσ' : IsTempered σ')
-    (hf : d.IsLeviFactor D.FW D.FV d' D.σ σ')
-    (j : d'.QW →qᵢ d.QW)
-    (hpt : ∀ s : ℝ, 0 < s →
-      HasInducedGammaIntegrand ψ j (charG d (d.parInd D)) (charG d' σ') s) :
-    ∀ s : ℝ, 0 < s → ∀ c : GammaClass d,
-      ((weylCard d c : ℂ))⁻¹ * torusIntegral ψ d (charG d (d.parInd D)) (Quot.out c).val s =
-        ∑' c' : {c' : GammaClass d' // GGPData.gammaClassMap j c' = c},
-          ((weylCard d' c'.val : ℂ))⁻¹ * torusIntegral ψ d' (charG d' σ') (Quot.out c'.val).val s :=
-  fun s hs c =>
-    GGPData.torusIntegral_eq_sum_fiber_of_mem_QC ψ j
-      (charG_mem_QC d' (centralCharOf_spec d' σ' hσ'
-        (GGPData.IsLeviFactor.isTrivialOn_AGH d hD hf)))
-      hs (hpt s hs) c
+/-! ## 3. Application to `charG d (d.parInd D)` and `charG d' σ'` -/
 
 /-- **`m_geom` of an induced character from the pointwise integrand formula** (Thesis
-Prop. 7.4.1(i), Lemma 7.3.1): in the form of `mGeom_charG_parInd_eq`, assuming only the pointwise
-integrand identity `HasInducedGammaIntegrand ψ j (charG d (d.parInd D)) (charG d' σ') s` for every
-`s > 0`.
+Prop. 7.4.1(i), Lemma 7.3.1; Waldspurger, arXiv:0904.0314, §7.2, Lemme p. 118, (5)–(8)
+pp. 120–122, (9) p. 122, (10) p. 123): in the form of `mGeom_charG_parInd_eq`, assuming only the
+pointwise integrand identity `HasInducedGammaIntegrand ψ j (charG d (d.parInd D)) (charG d' σ') s`
+for every `s > 0`, for the `j` of the Levi embedding in `hf`.
 
-Non-archimedean with real counterpart: the same reduction holds over `ℝ` (Beuzart-Plessis,
-Astérisque 418, §11.3, Lemma 11.3.1). -/
+Non-archimedean with real counterpart: the analogue for unitary groups over `ℝ` is
+Beuzart-Plessis, Astérisque 418, Lemma 11.3.1, p. 247. -/
 theorem mGeom_charG_parInd_eq_of_pointwise (ψ : NontrivialAddChar F) (d : GGPData F)
     {η : CentralCharOn d} {D : d.ParIndData} (hD : d.IsTempIndData η D)
     {d' : GGPData F} {σ' : UnitaryRep ↥d'.G} (hσ' : IsTempered σ')
