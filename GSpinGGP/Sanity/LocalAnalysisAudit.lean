@@ -170,4 +170,38 @@ example (p : ℕ) [Fact p.Prime] :
     localMultiplicity ℚ_[p] (trivialRep ↥(⊤ : Subgroup ℚ_[p]ˣ)) ⊤ (fun _ => 1) = 1 :=
   localMultiplicity_trivialRep_top
 
+section EquivariantForms
+
+open GSpinGGP.LieRep.Audit GSpinGGP.Sanity.RealEmbeddingAudit
+
+/-! `Hom_S(π^∞, ξ)` for the trivial representation of `Fˣ`: nonzero for the trivial character over
+`ℝ`, `ℂ` and `ℚ_p`, zero for the sign character over `ℝ`. -/
+
+example : localEquivariantForms ℝ (trivialRep ↥(⊤ : Subgroup ℝˣ)) ⊤ (fun _ => 1) ≠ ⊥ := by
+  rw [← localHasModel_iff_ne_bot, localHasModel_iff_localMultiplicity_ne_zero,
+    localMultiplicity_of_not_isUltrametricDist not_isUltrametricDist_real isClosed_univ,
+    multiplicity_trivialRep_one]
+  exact one_ne_zero
+
+example : localEquivariantForms ℝ (trivialRep ↥(⊤ : Subgroup ℝˣ)) ⊤ sign = ⊥ := by
+  have h : localMultiplicity ℝ (trivialRep ↥(⊤ : Subgroup ℝˣ)) ⊤ sign = 0 := by
+    rw [localMultiplicity_of_not_isUltrametricDist not_isUltrametricDist_real isClosed_univ]
+    exact multiplicity_trivialRep_eq_zero (s := ⟨⟨-1, Subgroup.mem_top _⟩, Subgroup.mem_top _⟩) _
+      (by norm_num [sign])
+  rwa [localMultiplicity_eq_rank, Cardinal.toENat_eq_zero, Submodule.rank_eq_zero] at h
+
+example : localEquivariantForms ℂ (trivialRep ↥(⊤ : Subgroup ℂˣ)) ⊤ (fun _ => 1) ≠ ⊥ := by
+  rw [← localHasModel_iff_ne_bot, localHasModel_iff_localMultiplicity_ne_zero,
+    localMultiplicity_of_not_isUltrametricDist not_isUltrametricDist_complex isClosed_univ,
+    multiplicity_trivialRep_one]
+  exact one_ne_zero
+
+example (p : ℕ) [Fact p.Prime] :
+    localEquivariantForms ℚ_[p] (trivialRep ↥(⊤ : Subgroup ℚ_[p]ˣ)) ⊤ (fun _ => 1) ≠ ⊥ := by
+  rw [← localHasModel_iff_ne_bot, localHasModel_iff_localMultiplicity_ne_zero,
+    localMultiplicity_trivialRep_top]
+  exact one_ne_zero
+
+end EquivariantForms
+
 end GSpinGGP.Sanity.LocalAnalysisAudit
