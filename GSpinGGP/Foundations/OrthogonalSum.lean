@@ -223,6 +223,20 @@ theorem mem_orthogonal_span_singleton {e x : V} :
   rw [LinearMap.BilinForm.orthogonal_span_singleton_eq_toLin_ker]; rfl
 
 omit [FiniteDimensional K V] in
+theorem bform_eq_zero_iff_polar {x y : V} : bform Q x y = 0 ↔ QuadraticMap.polar Q x y = 0 := by
+  rw [polar_eq_two_mul_bform, mul_eq_zero, or_iff_right (Invertible.ne_zero 2)]
+
+omit [FiniteDimensional K V] in
+/-- `v` is orthogonal to the span of a family iff it is orthogonal to its members. -/
+theorem mem_orthogonal_span_range_iff {ι : Type*} {e : ι → V} {v : V} :
+    v ∈ (bform Q).orthogonal (Submodule.span K (Set.range e)) ↔
+      ∀ i, QuadraticMap.polar Q v (e i) = 0 := by
+  simp only [QuadraticMap.polar_comm Q v, ← bform_eq_zero_iff_polar]
+  refine ⟨fun h i => h _ (Submodule.subset_span ⟨i, rfl⟩), fun h x hx => ?_⟩
+  exact (Submodule.span_le (p := LinearMap.ker ((bform Q).flip v))).2
+    (Set.range_subset_iff.2 h) hx
+
+omit [FiniteDimensional K V] in
 /-- An anisotropic vector `e ∈ U` splits `U = K e ⊥ (U ∩ e^⊥)`. -/
 theorem span_sup_inf_orthogonal {U : Submodule K V} {e : V} (he : e ∈ U) (hQe : Q e ≠ 0) :
     (K ∙ e) ⊔ (U ⊓ (bform Q).orthogonal (K ∙ e)) = U ∧
