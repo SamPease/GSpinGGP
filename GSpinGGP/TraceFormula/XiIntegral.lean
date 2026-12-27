@@ -38,8 +38,9 @@ non-archimedean case.
 ## Results
 
 * `GGPData.xiIntegral_zero`, `GGPData.xiIntegral_add`, `GGPData.xiIntegral_smul`,
-  `GGPData.xiIntegral_sub`, `GGPData.xiIntegral_congr_datum`: linearity and independence of the
-  compact subgroup `K` of the Iwasawa datum (requiring neither existence nor uniqueness).
+  `GGPData.xiIntegral_sub`, `GGPData.xiIntegral_sum`, `GGPData.xiIntegral_congr_datum`: linearity
+  and independence of the compact subgroup `K` of the Iwasawa datum (requiring neither existence nor
+  uniqueness).
 * `GGPData.xiIntegral_translate_of_unique`, `GGPData.xiIntegral_conj_inv_of_unique`: equivariance
   under `H(F) × H(F)` (Beuzart-Plessis, Lemma 7.1.2(i); Thesis Lemma 9.1.4(i)) and Hermitian
   symmetry, assuming only uniqueness of the extension.
@@ -704,6 +705,18 @@ theorem xiIntegral_sub {f f' : ↥d.G → ℂ} (hf : f ∈ d.WeakSchwartzChi χ 
     d.xiIntegral χ ψ IW (f - f') = d.xiIntegral χ ψ IW f - d.xiIntegral χ ψ IW f' := by
   rw [xiIntegral_of_mem ψ (sub_mem hf hf'), xiIntegral_of_mem ψ hf, xiIntegral_of_mem ψ hf']
   exact map_sub (d.xiExtension χ ψ IW) ⟨f, hf⟩ ⟨f', hf'⟩
+
+/-- The `ξ`-integral of a finite sum. -/
+theorem xiIntegral_sum {ι : Type*} (s : Finset ι) {f : ι → ↥d.G → ℂ}
+    (hf : ∀ i ∈ s, f i ∈ d.WeakSchwartzChi χ IW) :
+    d.xiIntegral χ ψ IW (∑ i ∈ s, f i) = ∑ i ∈ s, d.xiIntegral χ ψ IW (f i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => exact d.xiIntegral_zero χ ψ IW
+  | insert i s hi ih =>
+    have hs := fun j hj => hf j (Finset.mem_insert_of_mem hj)
+    rw [Finset.sum_insert hi, Finset.sum_insert hi, ← ih hs,
+      xiIntegral_add ψ (hf i (Finset.mem_insert_self i s)) (Submodule.sum_mem _ hs)]
 
 private theorem choose_congr {V : Type*} [AddCommGroup V] [Module ℂ V]
     {W W' : Submodule ℂ V} (hW : W = W')
