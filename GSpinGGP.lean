@@ -577,6 +577,7 @@ import GSpinGGP.Sanity.TxHarmonicAudit
 import GSpinGGP.Sanity.TxExpDomainAudit
 import GSpinGGP.Sanity.TxTensorSplitAudit
 import GSpinGGP.Sanity.TxLocalChartAudit
+import GSpinGGP.Sanity.TxChiAudit
 import GSpinGGP.Sanity.GxThetaBP
 import GSpinGGP.Sanity.GxScuspProdFn
 import GSpinGGP.TraceFormula.AGExpChart
@@ -654,3 +655,4 @@ import GSpinGGP.TraceFormula.TxTensorSplit
 import GSpinGGP.TraceFormula.TxOrbitIntegrable
 import GSpinGGP.TraceFormula.TxChiCut
 import GSpinGGP.TraceFormula.TxChiKernel
+import GSpinGGP.TraceFormula.TxChiLift

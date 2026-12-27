@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.TraceFormula.DiagNbhdScalar
 import GSpinGGP.TraceFormula.GxSaturation
+import GSpinGGP.TraceFormula.TorusDescent
 import GSpinGGP.TraceFormula.TxOrbitIntegrable
 
 /-!
@@ -190,16 +191,6 @@ theorem txCutVol_pos {C : Subgroup Fˣ} (ho : IsOpen (C : Set Fˣ)) (hc : IsComp
 
 /-! ## Functions on `T_x(F)/F^×` -/
 
-omit [IsUltrametricDist F] in
-/-- The chosen representative of the class of `t` is `c t` for some `c ∈ F^×`. -/
-theorem exists_out_mk_eq (t : ↥(d.torusOf x)) : ∃ c : Fˣ,
-    (Quotient.out (QuotientGroup.mk t : d.TorusQuot (d.torusOf x)) : ↥(d.torusOf x)) =
-      d.txScalar x c * t := by
-  obtain ⟨⟨h, hh⟩, he⟩ := QuotientGroup.mk_out_eq_mul (d.scalarsIn (d.torusOf x)) t
-  obtain ⟨c, hc⟩ := Subgroup.mem_subgroupOf.1 hh
-  refine ⟨c, he.trans (Eq.trans ?_ (d.txScalar_commute c t).eq.symm)⟩
-  exact congrArg (fun s => t * s) (Subtype.ext hc.symm)
-
 section Invariant
 
 variable {E : Type*} {φ : ↥(d.torusOf x) → E}
@@ -207,9 +198,11 @@ variable {E : Type*} {φ : ↥(d.torusOf x) → E}
 omit [IsUltrametricDist F] in
 theorem apply_out_mk_of_invariant (hinv : ∀ (c : Fˣ) t, φ (d.txScalar x c * t) = φ t)
     (t : ↥(d.torusOf x)) :
-    φ (Quotient.out (QuotientGroup.mk t : d.TorusQuot (d.torusOf x))) = φ t := by
-  obtain ⟨c, hc⟩ := exists_out_mk_eq t
-  exact (congrArg φ hc).trans (hinv c t)
+    φ (Quotient.out (QuotientGroup.mk t : d.TorusQuot (d.torusOf x))) = φ t :=
+  comp_out_mk_of_invariant (d.scalarsIn (d.torusOf x)) (fun t a ha => by
+    obtain ⟨c, hc⟩ := Subgroup.mem_subgroupOf.1 ha
+    obtain rfl : d.txScalar x c = a := Subtype.ext hc
+    exact (congrArg φ (d.txScalar_commute c t).eq.symm).trans (hinv c t)) t
 
 omit [IsUltrametricDist F] in
 /-- A continuous `F^×`-invariant function on `T_x(F)` descends to a continuous function on

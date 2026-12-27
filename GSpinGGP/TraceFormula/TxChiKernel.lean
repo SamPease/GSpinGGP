@@ -2,6 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.Foundations.CosetSpaceMeasurable
 import GSpinGGP.Literature.TxHarmonic
 import GSpinGGP.TraceFormula.TxChiCut
 import GSpinGGP.TraceFormula.TxSlices
@@ -111,43 +112,13 @@ theorem weylDisc_mul_mul_txScalar_invariant (ha : d.IsTxChiEquivariant x χ.chiW
 
 variable [IsUltrametricDist F]
 
-/-- **`θ_{f₁} θ_{f₂}` is measurable on `T_x(F)/F^×`**: it is the integral over
-`(q₁, q₂) ∈ (T_x(F)/F^×)²` of `f₁(q₁⁻¹ t q₁) f₂(q₂⁻¹ t q₂)`, which is continuous in
-`(t, q₁, q₂) ∈ (T_x(F)/F^×)³`. -/
-theorem stronglyMeasurable_txThetaEll_mul_out {f₁ f₂ : ↥(d.torusOf x) → ℂ} (hf₁ : Continuous f₁)
-    (hf₂ : Continuous f₂) (h₁ : d.IsTxChiEquivariant x χ.chiW f₁)
-    (h₂ : d.IsTxChiEquivariant x χ.chiV f₂) :
-    StronglyMeasurable fun q : d.TorusQuot (d.torusOf x) =>
-      d.txThetaEll x f₁ (Quotient.out q) * d.txThetaEll x f₂ (Quotient.out q) := by
-  let Q := d.TorusQuot (d.torusOf x)
-  have : SecondCountableTopology Q := QuotientGroup.instSecondCountableTopology _
-  let φ : ↥(d.torusOf x) × (Q × Q) → ℂ := fun p =>
-    d.txOrbitFn x f₁ p.1 p.2.1 * d.txOrbitFn x f₂ p.1 p.2.2
-  have hφ : Continuous φ :=
-    ((continuous_uncurry_txOrbitFn hf₁).comp (by fun_prop :
-      Continuous fun p : ↥(d.torusOf x) × (Q × Q) => (p.1, p.2.1))).mul
-    ((continuous_uncurry_txOrbitFn hf₂).comp (by fun_prop :
-      Continuous fun p : ↥(d.torusOf x) × (Q × Q) => (p.1, p.2.2)))
-  have hinv : ∀ (c : Fˣ) t r, φ (d.txScalar x c * t, r) = φ (t, r) := by
-    rintro c t ⟨q₁, q₂⟩
-    induction q₁ using QuotientGroup.induction_on with | H y₁ => ?_
-    induction q₂ using QuotientGroup.induction_on with | H y₂ => ?_
-    have e : ∀ y : ↥(d.torusOf x), y⁻¹ * (d.txScalar x c * t) * y =
-        d.txScalar x c * (y⁻¹ * t * y) := fun y => by
-      rw [← mul_assoc, ← (d.txScalar_commute c y⁻¹).eq, mul_assoc, mul_assoc, mul_assoc]
-    change f₁ (y₁⁻¹ * _ * y₁) * f₂ (y₂⁻¹ * _ * y₂) = f₁ (y₁⁻¹ * t * y₁) * f₂ (y₂⁻¹ * t * y₂)
-    rw [e, e, mul_txScalar_invariant h₁ h₂]
-  let ψ : Q × (Q × Q) → ℂ := fun p => φ (Quotient.out p.1, p.2)
-  have hψ : Continuous ψ := by
-    have hq : IsOpenQuotientMap (Prod.map QuotientGroup.mk id :
-        ↥(d.torusOf x) × (Q × Q) → Q × (Q × Q)) :=
-      QuotientGroup.isOpenQuotientMap_mk.prodMap IsOpenQuotientMap.id
-    refine hq.isQuotientMap.continuous_iff.2 (hφ.congr fun p => ?_)
-    exact (apply_out_mk_of_invariant (φ := fun t => φ (t, p.2)) (fun c t => hinv c t p.2) p.1).symm
-  convert hψ.stronglyMeasurable.integral_prod_right'
-    (ν := (d.txQuotMeasure x).prod (d.txQuotMeasure x)) using 2 with q
-  exact (integral_prod_mul (d.txOrbitFn x f₁ (Quotient.out q))
-    (d.txOrbitFn x f₂ (Quotient.out q))).symm
+/-- `θ_f` is measurable on `T_x(F)` for `f` continuous: it is an integral of the continuous function
+`(t, y) ↦ f(y⁻¹ t y)`. -/
+theorem stronglyMeasurable_txThetaEll {f : ↥(d.torusOf x) → ℂ} (hf : Continuous f) :
+    StronglyMeasurable (d.txThetaEll x f) :=
+  have : SecondCountableTopology (d.TorusQuot (d.torusOf x)) :=
+    QuotientGroup.instSecondCountableTopology _
+  (continuous_uncurry_txOrbitFn hf).stronglyMeasurable.integral_prod_right'
 
 end Invariant
 
@@ -227,9 +198,17 @@ private theorem aestronglyMeasurable_txExt_txEllIntegrand {S : Subgroup ↥(GSpi
     change (h : ↥(GSpin d.QW)) = (s : ↥(GSpin d.QW))⁻¹ *
       ((Quotient.out (QuotientGroup.mk s : d.TorusQuot S) : ↥S) : ↥(GSpin d.QW))
     exact eq_inv_mul_of_mul_eq he'.symm
-  have hθ := (stronglyMeasurable_txThetaEll_mul_out hf₁ hf₂ h₁ h₂).comp_measurable hj.measurable
   have hinv : ∀ (c : Fˣ) t, θθ (d.txScalar x c * t) = θθ t := fun c t =>
     mul_txScalar_invariant (txThetaEll_txScalar_mul h₁) (txThetaEll_txScalar_mul h₂) c t t
+  -- `θ_{f₁} θ_{f₂}` descends to a measurable function on `T_x(F)/F^×` (Souslin)
+  have hθ : Measurable fun q => θθ (Quotient.out (j q)) := by
+    have := TauCeti.polishSpace_of_weaklyLocallyCompactSpace ↥(d.torusOf x)
+    refine Measurable.comp (g := fun q : d.TorusQuot (d.torusOf x) => θθ (Quotient.out q))
+      ((Measurable.measurable_comp_iff_of_surjective QuotientGroup.continuous_mk.measurable
+        (QuotientGroup.mk_surjective (s := d.scalarsIn (d.torusOf x)))).1 ?_) hj.measurable
+    convert ((stronglyMeasurable_txThetaEll hf₁).mul (stronglyMeasurable_txThetaEll hf₂)).measurable
+      using 1
+    exact funext (apply_out_mk_of_invariant hinv)
   -- the phase
   have hph : ∀ t, d.txEllIntegrand x f₁ f₂ t =
       (‖d.txEllIntegrand x f₁ f₂ t‖ : ℂ) * (θθ t / (‖θθ t‖ : ℂ)) := fun t => by
@@ -243,8 +222,7 @@ private theorem aestronglyMeasurable_txExt_txEllIntegrand {S : Subgroup ↥(GSpi
     · simp [h]
     · rw [mul_assoc, mul_div_cancel₀ _ (Complex.ofReal_ne_zero.2 (norm_ne_zero_iff.2 h))]
   refine ((Complex.continuous_ofReal.comp_aestronglyMeasurable hn).mul
-    (hθ.measurable.div (Complex.measurable_ofReal.comp
-      hθ.measurable.norm)).aestronglyMeasurable).congr (.of_forall fun q => ?_)
+    (hθ.div (Complex.measurable_ofReal.comp hθ.norm)).aestronglyMeasurable).congr (.of_forall fun q => ?_)
   have e := apply_out_mk_of_invariant hinv
     ⟨(Quotient.out q : ↥S), hS (Quotient.out q : ↥S).property⟩
   have e' : ∀ φ, d.txExt x φ ((Quotient.out q : ↥S) : ↥(GSpin d.QW)) =
