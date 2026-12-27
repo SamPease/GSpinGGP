@@ -8,7 +8,7 @@ import GSpinGGP.TraceFormula.Spectral
 import GSpinGGP.TraceFormula.Analytic
 import GSpinGGP.TraceFormula.ConeTorus
 import GSpinGGP.GGP.Descent
-import GSpinGGP.Literature.Localization
+import GSpinGGP.TraceFormula.Interface
 import GSpinGGP.TraceFormula.InvariantSets
 import GSpinGGP.Foundations.NontrivialAddChar
 
