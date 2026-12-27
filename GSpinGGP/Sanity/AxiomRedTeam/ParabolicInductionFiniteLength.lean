@@ -126,11 +126,6 @@ def emptyFlagData (σ : UnitaryRep (d.LeviQuot (emptyFlag d.QW) (emptyFlag d.QV)
     have := subgroup_locallyCompactSpace_of_isClosed F d.ambient d.G d.isClosed_G
     have := totallyDisconnectedSpace_subgroup F d.ambient d.G
     exact (exists_compactOpenSubgroup_subset (G₀ := ↥d.G) Set.univ Filter.univ_mem).choose)
-  isOpen_K := by
-    have := subgroup_t2Space F d.ambient d.G
-    have := subgroup_locallyCompactSpace_of_isClosed F d.ambient d.G d.isClosed_G
-    have := totallyDisconnectedSpace_subgroup F d.ambient d.G
-    exact (exists_compactOpenSubgroup_subset (G₀ := ↥d.G) Set.univ Filter.univ_mem).choose_spec.1
   isCompact_K := by
     have := subgroup_t2Space F d.ambient d.G
     have := subgroup_locallyCompactSpace_of_isClosed F d.ambient d.G d.isClosed_G

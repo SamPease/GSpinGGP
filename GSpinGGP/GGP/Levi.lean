@@ -1444,17 +1444,17 @@ theorem exists_compactOpen_le_leviQuot (O : Subgroup (d.LeviQuot FW FV))
 
 end LeviTop
 
-/-- **Data of a parabolically induced representation** `i_P^G(σ)` (Thesis §3.2, §5.1.2; BP §1.5):
-a parabolic subgroup `P = P_{F_W} × P_{F_V}` (`whittB`, Thesis §5.1.2: every parabolic subgroup of
-`G` is of this form up to conjugacy), a compact open subgroup `K` with `G(F) = P(F) K` (the norm
-of `i_P^G(σ)` is taken on `K`; Bruhat–Tits gives such a `K`, a good maximal compact subgroup, but
-this is not needed to *define* `i_P^G(σ)`), and a unitary representation `σ` of the Levi quotient
-`M = P/U` (`LeviQuot`, the canonical model of the Levi factor). -/
+/-- **Data of a parabolically induced representation** `i_P^G(σ)` (Thesis §3.2, §5.1.2; BP §2.3,
+pp. 44–45): a parabolic subgroup `P = P_{F_W} × P_{F_V}` (`whittB`, Thesis §5.1.2: every
+parabolic subgroup of `G` is of this form up to conjugacy), a compact subgroup `K` with
+`G(F) = P(F) K` (the norm of `i_P^G(σ)` is taken on `K`), and a unitary representation `σ` of the
+Levi quotient `M = P/U` (`LeviQuot`, the canonical model of the Levi factor).  BP takes `K` maximal
+compact (special in the `p`-adic case); here `K` is not assumed maximal or open (two compact `K`
+with the same `P` give equivalent `Ξ`: `IwasawaDecomp.exists_xi_equiv`). -/
 structure ParIndData where
   FW : IsotropicFlag d.QW
   FV : IsotropicFlag d.QV
   K : Subgroup ↥d.G
-  isOpen_K : IsOpen (K : Set ↥d.G)
   isCompact_K : IsCompact (K : Set ↥d.G)
   mul_eq : ∀ g : ↥d.G, ∃ p ∈ d.whittB FW FV, ∃ k ∈ K, g = p * k
   σ : UnitaryRep (d.LeviQuot FW FV)
@@ -1466,15 +1466,14 @@ variable {d} (D : d.ParIndData)
 /-- The parabolic subgroup `P(F)`. -/
 abbrev P : Subgroup ↥d.G := d.whittB D.FW D.FV
 
-/-- `(P(F), K)` as an Iwasawa pair (`HarmonicAnalysis/HarishChandraXi.lean`). Its `delta` is the
-modular character `δ_P` of `P(F) = P_{F_W} × P_{F_V}` (BP §1.5; Mathlib's `modularCharacter`,
-`μ(E p⁻¹) = δ_P(p) μ(E)` for a left Haar measure `μ`, so that `δ_P(p) = |det Ad(p)|_{𝔲}|`;
-checked on `F^× ⋉ F` below). -/
-def toIwasawaPair : IwasawaPair ↥d.G where
+/-- `G(F) = P(F) K` as an Iwasawa decomposition (`HarmonicAnalysis/HarishChandraXi.lean`).
+Its `delta` is the modular character `δ_P` of `P(F) = P_{F_W} × P_{F_V}` (BP §1.5; Mathlib's
+`modularCharacter`, `μ(E p⁻¹) = δ_P(p) μ(E)` for a left Haar measure `μ`, so that
+`δ_P(p) = |det Ad(p)|_{𝔲}|`; checked on `F^× ⋉ F` below). -/
+def toIwasawaDecomp : IwasawaDecomp ↥d.G where
   P := D.P
   K := D.K
   isClosed_P := d.isClosed_whittB D.FW D.FV
-  isOpen_K := D.isOpen_K
   isCompact_K := D.isCompact_K
   mul_eq := D.mul_eq
 
@@ -1484,7 +1483,7 @@ Thesis §3.2). -/
 def smoothSpace : Submodule ℂ (↥d.G → D.σ.H) where
   carrier := {f | (∀ (p : ↥D.P) (g : ↥d.G),
       f ((p : ↥d.G) * g) =
-        ((Real.sqrt (D.toIwasawaPair.delta p) : ℝ) : ℂ) • D.σ.ρ (QuotientGroup.mk p) (f g)) ∧
+        ((Real.sqrt (D.toIwasawaDecomp.delta p) : ℝ) : ℂ) • D.σ.ρ (QuotientGroup.mk p) (f g)) ∧
     ∃ K' : Subgroup ↥d.G, IsOpen (K' : Set ↥d.G) ∧ ∀ g : ↥d.G, ∀ k ∈ K', f (g * k) = f g}
   zero_mem' := ⟨fun p g => by simp, ⊤, isOpen_univ, fun _ _ _ => rfl⟩
   add_mem' := by
@@ -1623,14 +1622,14 @@ theorem inner_sqrt_smul_unitary {E : Type*} [NormedAddCommGroup E] [InnerProduct
 /-- The equivariance `f(p x) = δ_P(p)^{1/2} σ(p) f(x)` of a smooth vector. -/
 theorem apply_mul_of_mem {f : ↥d.G → D.σ.H} (hf : f ∈ D.smoothSpace) (p : ↥D.P) (x : ↥d.G) :
     f ((p : ↥d.G) * x) =
-      ((Real.sqrt (D.toIwasawaPair.delta p) : ℝ) : ℂ) • D.σ.ρ (QuotientGroup.mk p) (f x) := by
+      ((Real.sqrt (D.toIwasawaDecomp.delta p) : ℝ) : ℂ) • D.σ.ρ (QuotientGroup.mk p) (f x) := by
   obtain ⟨h, -⟩ := hf
   exact h p x
 
 /-- `⟨f₁(p x), f₂(p x)⟩ = δ_P(p) ⟨f₁(x), f₂(x)⟩` (`σ` is unitary and `δ_P^{1/2}` is real). -/
 theorem inner_toFun_mul (f₁ f₂ : D.Pre) (p : ↥D.P) (x : ↥d.G) :
     inner ℂ (D.toFun f₁ ((p : ↥d.G) * x)) (D.toFun f₂ ((p : ↥d.G) * x)) =
-      (D.toIwasawaPair.delta p : ℂ) * inner ℂ (D.toFun f₁ x) (D.toFun f₂ x) := by
+      (D.toIwasawaDecomp.delta p : ℂ) * inner ℂ (D.toFun f₁ x) (D.toFun f₂ x) := by
   have e1 := D.apply_mul_of_mem (D.toFun_mem f₁) p x
   have e2 := D.apply_mul_of_mem (D.toFun_mem f₂) p x
   have h := inner_sqrt_smul_unitary (D.σ.isUnitary (QuotientGroup.mk p))
@@ -1656,7 +1655,7 @@ theorem preInner_rightTrans (g : ↥d.G) (f₁ f₂ : D.Pre) :
     D.preInner (D.rightTransLin g f₁) (D.rightTransLin g f₂) = D.preInner f₁ f₂ := by
   have hc₁ := D.continuous_of_mem_smoothSpace (D.toFun_mem f₁)
   have hc₂ := D.continuous_of_mem_smoothSpace (D.toFun_mem f₂)
-  exact D.toIwasawaPair.integral_K_mul_right (φ := fun x => inner ℂ (D.toFun f₁ x) (D.toFun f₂ x))
+  exact D.toIwasawaDecomp.integral_K_mul_right (φ := fun x => inner ℂ (D.toFun f₁ x) (D.toFun f₂ x))
     (hc₁.inner hc₂) (fun p x => D.inner_toFun_mul f₁ f₂ p x) g
 
 theorem norm_rightTransLin (g : ↥d.G) (f : D.Pre) : ‖D.rightTransLin g f‖ = ‖f‖ := by

@@ -51,17 +51,17 @@ variable (D : d.ParIndData)
 p. 32), with the same `δ_P` as in `ParIndData.smoothSpace`. -/
 def normTwist {V : Type*} [AddCommGroup V] [Module ℂ V]
     (τ : Representation ℂ (d.LeviQuot D.FW D.FV) V) : Representation ℂ ↥D.P V where
-  toFun p := ((Real.sqrt (D.toIwasawaPair.delta p) : ℝ) : ℂ) • τ (QuotientGroup.mk p)
+  toFun p := ((Real.sqrt (D.toIwasawaDecomp.delta p) : ℝ) : ℂ) • τ (QuotientGroup.mk p)
   map_one' := by
-    have h1 : D.toIwasawaPair.delta (1 : ↥D.P) = 1 := by
+    have h1 : D.toIwasawaDecomp.delta (1 : ↥D.P) = 1 := by
       unfold IwasawaDecomp.delta
       exact (congrArg (fun x : NNReal => (x : ℝ)) (map_one _)).trans NNReal.coe_one
     rw [h1]
     simp
   map_mul' p q := by
-    have hm : D.toIwasawaPair.delta (p * q : ↥D.P) =
-        D.toIwasawaPair.delta p * D.toIwasawaPair.delta q := D.toIwasawaPair.delta_mul p q
-    rw [hm, Real.sqrt_mul (D.toIwasawaPair.delta_pos p).le,
+    have hm : D.toIwasawaDecomp.delta (p * q : ↥D.P) =
+        D.toIwasawaDecomp.delta p * D.toIwasawaDecomp.delta q := D.toIwasawaDecomp.delta_mul p q
+    rw [hm, Real.sqrt_mul (D.toIwasawaDecomp.delta_pos p).le,
       Complex.ofReal_mul, QuotientGroup.mk_mul, map_mul, smul_mul_smul_comm]
 
 /-- **Normalized smooth parabolic induction** `i_P^G τ = Ind_P^G(τ δ_P^{1/2})` of a

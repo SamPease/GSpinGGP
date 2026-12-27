@@ -37,7 +37,7 @@ variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {d : GGPData F}
 
 /-- **Transfer of the `Ξ ≤ C √ρ (1 + log entryMaxNorm)^D` bound** from one `(I, b)` to any
 `(J, b')` with `J.P = I.P` and any basis `b'` of `d.ambient`. -/
-theorem exists_xi_le_sqrt_rho_transfer {I J : IwasawaPair ↥d.G} (hP : I.P = J.P)
+theorem exists_xi_le_sqrt_rho_transfer {I J : IwasawaDecomp ↥d.G} (hP : I.P = J.P)
     {b b' : Module.Basis (Fin (Module.finrank F d.ambient)) F d.ambient}
     {C : ℝ} {D : ℕ} (hC : 0 < C)
     (hI : ∀ g : ↥d.G, I.xi g ≤ C * Real.sqrt (I.rho g) *
@@ -80,11 +80,11 @@ Waldspurger 2003 Lemme II.4.4), transferred to an arbitrary `IW : d.IwasawaDatum
 `d.logNormG`. -/
 theorem exists_xiHC_le_sqrt_rho (IW : d.IwasawaDatum) :
     ∃ (C : ℝ) (D : ℕ), 0 < C ∧ ∀ g : ↥d.G,
-      IW.xiHC g ≤ C * Real.sqrt (IW.toIwasawaPair.rho g) * d.logNormG g ^ D := by
+      IW.xiHC g ≤ C * Real.sqrt (IW.toIwasawaDecomp.rho g) * d.logNormG g ^ D := by
   obtain ⟨I, hIP, b, C, D, hC, hI⟩ :=
     exists_iwasawaPair_xi_le_sqrt_rho d IW.FW IW.FV IW.fullW IW.fullV
   obtain ⟨C', hC', htr⟩ :=
-    exists_xi_le_sqrt_rho_transfer (J := IW.toIwasawaPair) hIP (b' := b) hC hI
+    exists_xi_le_sqrt_rho_transfer (J := IW.toIwasawaDecomp) hIP (b' := b) hC hI
   obtain ⟨C₃, hC₃, hσ⟩ := logNorm_equiv_entryMaxNorm b d.G
   refine ⟨C' * C₃ ^ D, D, by positivity, fun g => ?_⟩
   have hE0 : 0 ≤ 1 + Real.log (entryMaxNorm b d.G g) := by
@@ -92,9 +92,10 @@ theorem exists_xiHC_le_sqrt_rho (IW : d.IwasawaDatum) :
   have hEpow : (1 + Real.log (entryMaxNorm b d.G g)) ^ D ≤ C₃ ^ D * d.logNormG g ^ D := by
     rw [← mul_pow]; exact pow_le_pow_left₀ hE0 (hσ g).2 D
   calc IW.xiHC g
-      ≤ C' * Real.sqrt (IW.toIwasawaPair.rho g) * (1 + Real.log (entryMaxNorm b d.G g)) ^ D := htr g
-    _ ≤ C' * Real.sqrt (IW.toIwasawaPair.rho g) * (C₃ ^ D * d.logNormG g ^ D) := by gcongr
-    _ = C' * C₃ ^ D * Real.sqrt (IW.toIwasawaPair.rho g) * d.logNormG g ^ D := by ring
+      ≤ C' * Real.sqrt (IW.toIwasawaDecomp.rho g) * (1 + Real.log (entryMaxNorm b d.G g)) ^ D :=
+        htr g
+    _ ≤ C' * Real.sqrt (IW.toIwasawaDecomp.rho g) * (C₃ ^ D * d.logNormG g ^ D) := by gcongr
+    _ = C' * C₃ ^ D * Real.sqrt (IW.toIwasawaDecomp.rho g) * d.logNormG g ^ D := by ring
 
 /-- **Consequence of Beuzart-Plessis Prop. 1.5.1(ii) at `g = p ∈ P₀`**:
 `Ξ^G(p) ≤ C δ₀(p)^{1/2} σ_G(p)^D` for all `p : ↥IW.P0` (on `M̄₀⁺` this implies the upper bound of
@@ -102,11 +103,11 @@ Waldspurger 2003 Lemme II.1.1 / Beuzart-Plessis Prop. 1.5.1(i)). -/
 theorem exists_xiHC_le_sqrt_delta (IW : d.IwasawaDatum) :
     ∃ (C : ℝ) (D : ℕ), 0 < C ∧ ∀ p : ↥IW.P0,
       IW.xiHC (p : ↥d.G) ≤
-        C * Real.sqrt (IW.toIwasawaPair.delta p) * d.logNormG (p : ↥d.G) ^ D := by
+        C * Real.sqrt (IW.toIwasawaDecomp.delta p) * d.logNormG (p : ↥d.G) ^ D := by
   obtain ⟨C, D, hC, h⟩ := IW.exists_xiHC_le_sqrt_rho
   refine ⟨C, D, hC, fun p => ?_⟩
   have := h (p : ↥d.G)
-  rwa [IW.toIwasawaPair.rho_of_mem p] at this
+  rwa [IW.toIwasawaDecomp.rho_of_mem p] at this
 
 end IwasawaDatum
 
@@ -131,7 +132,7 @@ theorem exists_integral_oppU_xiHC_le (L : d.FlagLeviDatum) (IW : d.IwasawaDatum)
   obtain ⟨I, hIP, IM, hIM, b, hbound⟩ :=
     exists_iwasawaPair_integral_oppU_xi_le d L IW.FW IW.FV IW.fullW IW.fullV hP0
   obtain ⟨D', C, hC, hm⟩ := hbound D
-  obtain ⟨C₁, hC₁, hxiG⟩ := IW.toIwasawaPair.exists_xi_le_mul_xi I hIP.symm
+  obtain ⟨C₁, hC₁, hxiG⟩ := IW.toIwasawaDecomp.exists_xi_le_mul_xi I hIP.symm
   obtain ⟨C₂, hC₂, hxiM⟩ := IM.exists_xi_le_mul_xi IM' (hIM.trans hIMP.symm)
   obtain ⟨C₃, hC₃, hσ⟩ := logNorm_equiv_entryMaxNorm b d.G
   refine ⟨D', C₁ * C₃ ^ D' * C * C₂ * C₃ ^ D, by positivity, fun m => ?_⟩
@@ -171,12 +172,12 @@ theorem exists_integral_oppU_xiHC_le (L : d.FlagLeviDatum) (IW : d.IwasawaDatum)
     refine (hint_I.const_mul (C₁ * C₃ ^ D')).mono' ?_ (Filter.Eventually.of_forall fun u => ?_)
     · have hmul : Continuous fun u : ↥L.opp.U => (m : ↥d.G) * (u : ↥d.G) :=
         continuous_const.mul continuous_subtypeVal
-      exact ((IW.toIwasawaPair.continuous_xi.comp hmul).mul
+      exact ((IW.toIwasawaDecomp.continuous_xi.comp hmul).mul
         (((d.continuous_logNormG.comp hmul).pow D').inv₀ fun u =>
           (pow_pos (zero_lt_one.trans_le (d.one_le_logNormG _)) D').ne')).aestronglyMeasurable
     · have hpos : 0 ≤ IW.xiHC ((m : ↥d.G) * (u : ↥d.G)) *
           (d.logNormG ((m : ↥d.G) * (u : ↥d.G)) ^ D')⁻¹ :=
-        mul_nonneg (IW.toIwasawaPair.xi_nonneg _)
+        mul_nonneg (IW.toIwasawaDecomp.xi_nonneg _)
           (inv_nonneg.2 (pow_nonneg (zero_le_one.trans (d.one_le_logNormG _)) D'))
       rw [Real.norm_of_nonneg hpos]
       exact hpt u
