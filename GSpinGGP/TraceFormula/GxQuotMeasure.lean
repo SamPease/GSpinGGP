@@ -15,7 +15,8 @@ import GSpinGGP.Foundations.WeilSESStages
 The descent formula for `J` uses the measure `gxbMeasure` on `Ḡ_x̄(F) = G_x(F)/A_G(F)`: the image of
 the product of the measures `dg'/d_c a` and `dt/d_c a` (twice) under `gxbEquiv`.  The lift from
 `G_x(F)` to `G(F)` uses `gxFactorMeasure` on `G_x(F)`: the quotient of `dg' ⊗ dt ⊗ dt` by the
-measure `d_c k` on the kernel of `centProd`.  This file proves that they correspond, with constant `1`:
+measure `d_c k` on the kernel of `centProd`.  This file proves that they correspond, with
+constant `1`:
 
 * `isWeilSES_gxbMeasure`: `gxbMeasure` is the quotient of `gxFactorMeasure` by the measure `d_c a`
   on `A_G(F)`.  Indeed `A_{G'_x}(F) × F^× × F^× → A_G(F)`, with kernel that of `centProd`, maps the

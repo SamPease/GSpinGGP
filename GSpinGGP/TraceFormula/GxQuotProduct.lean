@@ -208,8 +208,8 @@ theorem hxbGxbHomeomorph_mk (u : (d.restrictFix x hx).GmodAG)
   exact congrArg (CosetSpace.mapHomeomorph _ (d.hxbToGxb x) _ _ _) h
 
 /-- **The quotient measure on `H̄_x̄(F)\Ḡ_x̄(F)` is a product**, for the product measures on
-`H̄_x̄(F)` and `Ḡ_x̄(F)`: it is the image of `weilMeasureHG` for the datum of `G'_x` times the measure of
-`T_x(F)/F^×`, with constant `1`. -/
+`H̄_x̄(F)` and `Ḡ_x̄(F)`: it is the image of `weilMeasureHG` for the datum of `G'_x` times the
+measure of `T_x(F)/F^×`, with constant `1`. -/
 theorem _root_.GSpinGGP.IsWeilMeasure.eq_map_hxbGxbHomeomorph
     {m₃ : Measure (CosetSpace (d.hxbToGxb x))}
     (hm₃ : IsWeilMeasure (d.hxbToGxb x) (d.gxbMeasure hx hss hW hV hW' hV')
