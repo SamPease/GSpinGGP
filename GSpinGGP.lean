@@ -473,6 +473,7 @@ import GSpinGGP.TraceFormula.HDescentLie
 import GSpinGGP.TraceFormula.HDescentTop
 import GSpinGGP.TraceFormula.HDescentQuot
 import GSpinGGP.TraceFormula.HDescentUnimod
+import GSpinGGP.TraceFormula.HDescentApply
 import GSpinGGP.TraceFormula.DiagNbhdScalar
 import GSpinGGP.TraceFormula.DiagNbhdSign
 import GSpinGGP.TraceFormula.DiagNbhdSignCore
