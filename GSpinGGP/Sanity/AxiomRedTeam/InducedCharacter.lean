@@ -291,7 +291,7 @@ theorem check_parInd_empty (d : GGPData F) (D : d.ParIndData)
           have hk' : D.σ.ρ (E k) v = v := hUv (E k) hk
           change (c⁻¹ : ℂ) • D.σ.ρ (E g) (D.σ.ρ (E k) v) = (c⁻¹ : ℂ) • D.σ.ρ (E g) v
           rw [hk']
-      let fPre : D.Pre := ⟨fv, hfv_mem⟩
+      let fPre : D.Pre := (⟨fv, D.smoothSpace_le_contSpace hfv_mem⟩ : ↥D.contSpace)
       refine ⟨(fPre : D.Hil), ?_⟩
       change TMap (fPre : D.Hil) = v
       rw [hTMap_coe]
