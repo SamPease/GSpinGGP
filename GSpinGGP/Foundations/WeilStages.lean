@@ -88,6 +88,13 @@ private theorem measurable_stagesMap_right (hι : IsClosedEmbedding ι) (hj : Co
       CosetSpace.mk (j.comp ι) (j (CosetSpace.out ι p) * x) :=
   (measurable_stagesMap hι hj).comp measurable_prodMk_left
 
+/-- **Right translation by `b ∈ B` preserves a Weil measure on `S\B`** when `B` is unimodular. -/
+theorem IsWeilMeasure.measurePreserving_mulRight
+    (hι : IsClosedEmbedding ι) (h₁ : IsWeilMeasure ι μB μS m₁) (b : B) :
+    MeasurePreserving (CosetSpace.mulRight ι b) m₁ m₁ :=
+  ⟨(CosetSpace.mulRight ι b).continuous.measurable,
+    (h₁.unique hι.continuous hι (h₁.map_mulRight b)).symm⟩
+
 /-- The fibre measures `q ↦ (p ↦ [j(out p) · out q])_* m₁` of `S\Γ` over `B\Γ` form a measurable
 map, for a Weil measure `m₁` on `S\B`. -/
 theorem IsWeilMeasure.measurable_stagesFibre (hι : IsClosedEmbedding ι) (hj : IsClosedEmbedding j)
@@ -109,8 +116,7 @@ theorem IsWeilMeasure.measurable_stagesFibre (hι : IsClosedEmbedding ι) (hj : 
     CosetSpace.mk (j.comp ι) (j (CosetSpace.out ι p) * x)) ⁻¹' E))
     (measurable_measure_prodMk_left (hM hE)) fun b x => ?_
   -- replacing `x` by `j b · x` is right translation by `b` on `S\B`, which preserves `m₁`
-  have hinv : m₁.map (CosetSpace.mulRight ι b) = m₁ :=
-    (h₁.unique hι.continuous hι (h₁.map_mulRight b)).symm
+  have hinv : m₁.map (CosetSpace.mulRight ι b) = m₁ := (h₁.measurePreserving_mulRight hι b).map_eq
   conv_rhs => rw [← hinv, Measure.map_apply (CosetSpace.mulRight ι b).continuous.measurable
     (measurable_stagesMap_right hι hj.continuous x hE)]
   congr 1
@@ -180,6 +186,21 @@ theorem integrable_of_lintegral_stages_lt_top {E : Type*} [NormedAddCommGroup E]
     rw [HasFiniteIntegral, lintegral_cosetSpace_stages hι hj h h₁ h₂ hφ.eNorm]
     exact hfin⟩
 
+/-- **Integrability from the iterated integral, for an invariant function on the group**: the form
+of `integrable_of_lintegral_stages_lt_top` for `Φ` on `Γ`, left invariant under `S`. -/
+theorem integrable_of_lintegral_stages_lt_top_of_invariant {E : Type*} [NormedAddCommGroup E]
+    (hι : IsClosedEmbedding ι) (hj : IsClosedEmbedding j)
+    (h : IsWeilMeasure (j.comp ι) ν μS m)
+    (h₁ : IsWeilMeasure ι μB μS m₁) (h₂ : IsWeilMeasure j ν μB m₂)
+    {Φ : Γ → E} (hΦ : StronglyMeasurable Φ) (hinv : ∀ s x, Φ (j (ι s) * x) = Φ x)
+    (hfin : ∫⁻ q, ∫⁻ p, ‖Φ (j (CosetSpace.out ι p) * CosetSpace.out j q)‖ₑ ∂m₁ ∂m₂ < ∞) :
+    Integrable (fun q => Φ (CosetSpace.out (j.comp ι) q)) m := by
+  have : IsClosed ((j.comp ι).range : Set Γ) := by
+    rw [MonoidHom.coe_range]; exact (hj.comp hι).isClosed_range
+  refine integrable_of_lintegral_stages_lt_top hι hj h h₁ h₂
+    (CosetSpace.stronglyMeasurable_comp_out (j.comp ι) hΦ hinv) ?_
+  simpa only [CosetSpace.apply_out_mk (j.comp ι) hinv] using hfin
+
 /-- **Integration in stages over coset spaces** (Bourbaki, *Intégration*, VII §2 no. 8). For closed
 embeddings `S → B → Γ` of unimodular groups, with Weil measures `m`, `m₁`, `m₂` on `S\Γ`, `S\B`,
 `B\Γ`, and `φ` integrable on `S\Γ`: the function `p ↦ φ[j(out p) · out q]` is integrable on `S\B`
@@ -227,11 +248,8 @@ theorem integral_cosetSpace_stages_of_invariant {E : Type*} [NormedAddCommGroup 
       Integrable (fun q => ∫ p, Φ (j (CosetSpace.out ι p) * CosetSpace.out j q) ∂m₁) m₂ ∧
       ∫ q, Φ (CosetSpace.out (j.comp ι) q) ∂m =
         ∫ q, ∫ p, Φ (j (CosetSpace.out ι p) * CosetSpace.out j q) ∂m₁ ∂m₂ := by
-  have he : ∀ x, Φ (CosetSpace.out (j.comp ι) (CosetSpace.mk (j.comp ι) x)) = Φ x := fun x => by
-    obtain ⟨s, hs⟩ := CosetSpace.exists_out_mk (j.comp ι) x
-    conv_rhs => rw [hs]
-    exact (hinv s _).symm
-  simpa only [he] using integral_cosetSpace_stages hι hj h h₁ h₂ hΦ
+  simpa only [CosetSpace.apply_out_mk (j.comp ι) hinv] using
+    integral_cosetSpace_stages hι hj h h₁ h₂ hΦ
 
 end Stages
 

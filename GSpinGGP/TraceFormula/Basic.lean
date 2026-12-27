@@ -267,13 +267,17 @@ theorem xi_conj (ψ : AddChar F Circle) (h k : ↥d.H) : d.xi ψ (h⁻¹ * k * h
   rw [d.xi_mul, d.xi_mul, mul_comm (d.xi ψ h⁻¹), mul_assoc, ← d.xi_mul, inv_mul_cancel, xi_one,
     mul_one]
 
-/-- `λ` is trivial on `A_{G,H}(F)`: for `h = (c, c)` the unipotent part is `1`. -/
-theorem lam_eq_zero_of_mem_AGH {h : ↥d.H} (hh : (h : ↥d.G) ∈ d.AGH) : d.lam h = 0 := by
-  obtain ⟨c, hc⟩ := hh
+/-- `λ` is trivial on the diagonal `GSpin(W)(F)`: the unipotent part of `diag a` is `1`. -/
+theorem lam_eq_zero_of_eq_diag {h : ↥d.H} {a : ↥(GSpin d.QW)} (ha : (h : ↥d.G) = d.diag a) :
+    d.lam h = 0 := by
   have hn : d.nPart (h : ↥d.G) = d.nPart ((1 : ↥d.H) : ↥d.G) := by
-    rw [← hc, OneMemClass.coe_one, ← map_one d.diag, nPart_diag]
-    exact d.nPart_diag _
+    rw [ha, OneMemClass.coe_one, ← map_one d.diag, nPart_diag, nPart_diag]
   rw [← d.lam_one, lam, lam, hn]
+
+/-- `λ` is trivial on `A_{G,H}(F)`, whose elements are the diagonal `(c, c)`. -/
+theorem lam_eq_zero_of_mem_AGH {h : ↥d.H} (hh : (h : ↥d.G) ∈ d.AGH) : d.lam h = 0 :=
+  have ⟨_, hc⟩ := hh
+  d.lam_eq_zero_of_eq_diag hc.symm
 
 /-- `ξ` is trivial on `A_{G,H}(F)` (`lam_eq_zero_of_mem_AGH`).  (Same statement as
 `GGPData.xi_eq_one_of_mem_AGH` of `GGP/Triple.lean`, which this layer cannot import.) -/
@@ -2272,30 +2276,30 @@ theorem kernelIntegrand_mul_AGH (f : ↥d.G → ℂ) (hf : IsChiEquivariant d χ
 theorem kernelIntegrand_eq_of_mk_eq (f : ↥d.G → ℂ) (hf : IsChiEquivariant d χ f) (x : ↥d.G)
     {h k : ↥d.H} (hhk : (QuotientGroup.mk h : d.HmodAGH) = QuotientGroup.mk k) :
     kernelIntegrand d ψ f x h = kernelIntegrand d ψ f x k := by
-  rw [QuotientGroup.eq] at hhk
-  -- `k = h * a = a * h` with `a = h⁻¹ k ∈ A_{G,H}` central
-  set a : ↥d.H := h⁻¹ * k
-  have hk : k = a * h := by
-    have hcent := Subgroup.mem_center_iff.mp (d.AGH_le_center (Subgroup.mem_subgroupOf.mp hhk))
-      (h : ↥d.G)
-    apply Subtype.ext
-    have : ((h : ↥d.G) * (a : ↥d.G)) = (a : ↥d.G) * h := hcent
-    simp only [Subgroup.coe_mul] at this ⊢
-    rw [← this]
-    simp [a]
-  rw [hk, kernelIntegrand_mul_AGH d χ ψ f hf x a h hhk]
+  obtain ⟨a, ha, rfl⟩ := exists_eq_mul_of_mk_eq hhk
+  rw [kernelIntegrand_mul_AGH d χ ψ f hf x a h ha]
 
-/-- `K(f, x a) = K(f, x)` for `a ∈ A_G(F)` (`a` is central: `(xa)⁻¹ h (xa) = x⁻¹ h x`). -/
+/-- The integrand of `K(f, x a)`, `a ∈ A_G(F)`, is that of `K(f, x)` (`a` is central:
+`(xa)⁻¹ h (xa) = x⁻¹ h x`). -/
+theorem kernelIntegrand_mul_AG (f : ↥d.G → ℂ) (x : ↥d.G) {a : ↥d.G} (ha : a ∈ d.AG) (h : ↥d.H) :
+    kernelIntegrand d ψ f (x * a) h = kernelIntegrand d ψ f x h := by
+  have e : (x * a)⁻¹ * (h : ↥d.G) * (x * a) = x⁻¹ * h * x := by
+    rw [show (x * a)⁻¹ * (h : ↥d.G) * (x * a) = a⁻¹ * (x⁻¹ * h * x * a) by group,
+      Subgroup.mem_center_iff.1 (d.AG_le_center ha), inv_mul_cancel_left]
+  simp only [kernelIntegrand, e]
+
+/-- The integrand of `K(f, k x)`, `k ∈ H(F)`, at `h` is that of `K(f, x)` at `k⁻¹ h k` (`ξ` is a
+character). -/
+theorem kernelIntegrand_mul_left (f : ↥d.G → ℂ) (k : ↥d.H) (x : ↥d.G) (h : ↥d.H) :
+    kernelIntegrand d ψ f ((k : ↥d.G) * x) h = kernelIntegrand d ψ f x (k⁻¹ * h * k) := by
+  unfold kernelIntegrand
+  rw [d.xi_conj]
+  simp only [Subgroup.coe_mul, Subgroup.coe_inv, mul_inv_rev, mul_assoc]
+
+/-- `K(f, x a) = K(f, x)` for `a ∈ A_G(F)` (`kernelIntegrand_mul_AG`). -/
 theorem kernelK_mul_AG (f : ↥d.G → ℂ) (x : ↥d.G) (a : ↥d.G) (ha : a ∈ d.AG) :
     kernelK d ψ f (x * a) = kernelK d ψ f x := by
-  have hcent := Subgroup.mem_center_iff.mp (d.AG_le_center ha)
-  unfold kernelK kernelIntegrand
-  congr 1
-  funext q
-  congr 2
-  have e : (x * a)⁻¹ * ((Quotient.out q : ↥d.H) : ↥d.G) * (x * a) =
-      a⁻¹ * ((x⁻¹ * ((Quotient.out q : ↥d.H) : ↥d.G) * x) * a) := by group
-  rw [e, hcent, ← mul_assoc, inv_mul_cancel, one_mul]
+  simp only [kernelK, kernelIntegrand_mul_AG d ψ f x ha]
 
 /-- The integrand of `K(f, h x)` at the representative of `q ∈ H(F)/A_{G,H}(F)` is that of `K(f, x)`
 at the representative of `h̄⁻¹ q h̄` (`h ∈ H(F)`; `ξ` is a character). -/
@@ -2303,15 +2307,8 @@ theorem kernelIntegrand_mul_left_out (f : ↥d.G → ℂ) (hf : IsChiEquivariant
     (x : ↥d.G) (q : d.HmodAGH) :
     kernelIntegrand d ψ f ((h : ↥d.G) * x) (Quotient.out q) =
       kernelIntegrand d ψ f x
-        (Quotient.out ((h : d.HmodAGH)⁻¹ * q * (h : d.HmodAGH) : d.HmodAGH)) := by
-  have e1 : kernelIntegrand d ψ f ((h : ↥d.G) * x) (Quotient.out q) =
-      kernelIntegrand d ψ f x (h⁻¹ * Quotient.out q * h) := by
-    unfold kernelIntegrand
-    rw [d.xi_conj]
-    congr 2
-    simp only [Subgroup.coe_mul, Subgroup.coe_inv, mul_inv_rev, mul_assoc]
-  refine e1.trans ?_
-  exact kernelIntegrand_eq_of_mk_eq d χ ψ f hf x
+        (Quotient.out ((h : d.HmodAGH)⁻¹ * q * (h : d.HmodAGH) : d.HmodAGH)) :=
+  (kernelIntegrand_mul_left d ψ f h x _).trans <| kernelIntegrand_eq_of_mk_eq d χ ψ f hf x
     ((QuotientGroup.mk_conj_out d.AGHinH h q).trans (QuotientGroup.out_eq' _).symm)
 
 /-- `K(f, h x) = K(f, x)` for `h ∈ H(F)` (substitute `h' ↦ h⁻¹ h' h` in `H(F)/A_{G,H}(F)`;
