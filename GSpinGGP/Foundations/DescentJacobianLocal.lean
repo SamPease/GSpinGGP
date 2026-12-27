@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.DescentJacobianRestrict
 import GSpinGGP.Foundations.Determinant
+import GSpinGGP.Foundations.TorusIntegrability
 
 /-!
 # Invariance and local constancy of `descentJac`
@@ -13,7 +14,9 @@ General properties of `descentJac 𝔤 x y = |det(1 − Ad y)|_{𝔤/𝔤_x}|_F`
 
 * `descentJac_central_mul`: `η_x^𝔤(c y) = η_x^𝔤(y)` for central units `c`;
 * `descentJac_conj`: `η_x^𝔤(g y g⁻¹) = η_x^𝔤(y)` for units `g` commuting with `x` and normalizing
-  `𝔤`;
+  `𝔤`; more generally for `g` with `g x g⁻¹ = c x`, `c` central (`descentJac_conj_of_conj_eq`);
+* `continuous_descentJac`: over an ultrametric local field, `y ↦ η_x^𝔤(y)` is continuous on the
+  elements that commute with `x` and preserve `𝔤`;
 * `eventually_descentJac_eq_of_ne_zero`: over an ultrametric local field, `y ↦ η_x^𝔤(y)` is locally
   constant on `Z_G(x)(F)` at every point where `η_x^𝔤(y) ≠ 0`.
 -/
@@ -178,6 +181,17 @@ theorem exists_continuous_descentJac_eq [FiniteDimensional F A] [TopologicalSpac
         (Units.continuous_val.comp (continuous_inv.comp continuous_subtypeVal))))
   · unfold descentJac
     rw [dite_eq_left z.2]
+
+/-- `t ↦ |det(1 − Ad (u t))|_{𝔤/𝔤_x}|` is continuous for a continuous family `u` of elements that
+commute with `x` and preserve `𝔤`. -/
+theorem continuous_descentJac [IsUltrametricDist F] [FiniteDimensional F A] [TopologicalSpace A]
+    [IsModuleTopology F A] {T : Type*} [TopologicalSpace T] (𝔤 : LieSubalgebra F A) {x : Aˣ}
+    {u : T → Aˣ} (hu : Continuous u)
+    (hAd : ∀ t, ∀ X ∈ 𝔤.toSubmodule, conjAd F (u t) X ∈ 𝔤.toSubmodule)
+    (hux : ∀ t, Commute (u t : A) x) : Continuous fun t => descentJac 𝔤 x (u t) := by
+  obtain ⟨δ, hδ, hJ⟩ := exists_continuous_descentJac_eq 𝔤 x
+  refine ((continuous_absF.comp hδ).comp (hu.subtype_mk fun t => ⟨hAd t, hux t⟩)).congr fun t => ?_
+  exact (hJ ⟨u t, hAd t, hux t⟩).symm
 
 /-- **Local constancy of `descentJac` on `Z_G(x)(F)` where `η_x^𝔤 ≠ 0`** (`F` ultrametric):
 `z ↦ det(1 − Ad z)|_{𝔤/𝔤_x}` is continuous into `F` (`exists_continuous_descentJac_eq`), and spheres

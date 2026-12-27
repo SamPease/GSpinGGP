@@ -20,7 +20,8 @@ for every integrable `φ` on `S\Γ` with values in a normed space, together with
 the inner function on almost every fibre and of the inner integral (`integral_cosetSpace_stages`).
 For measurable `φ ≥ 0` the formula holds without integrability (`lintegral_cosetSpace_stages`), so a
 strongly measurable `φ` whose norm has a finite iterated integral is integrable
-(`integrable_of_lintegral_stages_lt_top`).  Bourbaki, *Intégration*, VII §2 no. 8.
+(`integrable_of_lintegral_stages_lt_top`); `stronglyMeasurable_integral_of_comp_surjective` gives the
+measurability of functions defined by integrals over a quotient.  Bourbaki, *Intégration*, VII §2 no. 8.
 
 `WeilBind.lean` treats the graph of a homomorphism in a product, where the fibres are identified
 with a group.
@@ -30,6 +31,25 @@ open MeasureTheory Topology ProbabilityTheory
 open scoped ENNReal
 
 namespace GSpinGGP
+
+/-- **Measurability of a partial integral on quotients**: if `p : A → C` and `q : B → D` are
+continuous surjections and `(a, b) ↦ H (p a) (q b)` is measurable, then `c ↦ ∫ H c y dμ(y)` is
+strongly measurable (Souslin, `measurable_iff_comp_prodMap_of_surjective`). -/
+theorem stronglyMeasurable_integral_of_comp_surjective {A B C D : Type*}
+    [TopologicalSpace A] [LocallyCompactSpace A] [T2Space A] [SecondCountableTopology A]
+    [MeasurableSpace A] [BorelSpace A]
+    [TopologicalSpace B] [LocallyCompactSpace B] [T2Space B] [SecondCountableTopology B]
+    [MeasurableSpace B] [BorelSpace B]
+    [TopologicalSpace C] [T2Space C] [SecondCountableTopology C] [MeasurableSpace C] [BorelSpace C]
+    [TopologicalSpace D] [T2Space D] [SecondCountableTopology D] [MeasurableSpace D] [BorelSpace D]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+    [SecondCountableTopology E] {p : A → C} {q : B → D} (hp : Continuous p)
+    (hps : Function.Surjective p) (hq : Continuous q) (hqs : Function.Surjective q)
+    {H : C → D → E} (hH : Measurable fun z : A × B => H (p z.1) (q z.2)) (μ : Measure D)
+    [SFinite μ] : StronglyMeasurable fun c => ∫ y, H c y ∂μ := by
+  have : Measurable (Function.uncurry H) :=
+    (measurable_iff_comp_prodMap_of_surjective hp.measurable hps hq.measurable hqs).2 hH
+  exact this.stronglyMeasurable.integral_prod_right
 
 section Stages
 
@@ -88,6 +108,13 @@ private theorem measurable_stagesMap_right (hι : IsClosedEmbedding ι) (hj : Co
       CosetSpace.mk (j.comp ι) (j (CosetSpace.out ι p) * x) :=
   (measurable_stagesMap hι hj).comp measurable_prodMk_left
 
+/-- **Right translation by `b ∈ B` preserves a Weil measure on `S\B`** when `B` is unimodular. -/
+theorem IsWeilMeasure.measurePreserving_mulRight
+    (hι : IsClosedEmbedding ι) (h₁ : IsWeilMeasure ι μB μS m₁) (b : B) :
+    MeasurePreserving (CosetSpace.mulRight ι b) m₁ m₁ :=
+  ⟨(CosetSpace.mulRight ι b).continuous.measurable,
+    (h₁.unique hι.continuous hι (h₁.map_mulRight b)).symm⟩
+
 /-- The fibre measures `q ↦ (p ↦ [j(out p) · out q])_* m₁` of `S\Γ` over `B\Γ` form a measurable
 map, for a Weil measure `m₁` on `S\B`. -/
 theorem IsWeilMeasure.measurable_stagesFibre (hι : IsClosedEmbedding ι) (hj : IsClosedEmbedding j)
@@ -109,8 +136,7 @@ theorem IsWeilMeasure.measurable_stagesFibre (hι : IsClosedEmbedding ι) (hj : 
     CosetSpace.mk (j.comp ι) (j (CosetSpace.out ι p) * x)) ⁻¹' E))
     (measurable_measure_prodMk_left (hM hE)) fun b x => ?_
   -- replacing `x` by `j b · x` is right translation by `b` on `S\B`, which preserves `m₁`
-  have hinv : m₁.map (CosetSpace.mulRight ι b) = m₁ :=
-    (h₁.unique hι.continuous hι (h₁.map_mulRight b)).symm
+  have hinv : m₁.map (CosetSpace.mulRight ι b) = m₁ := (h₁.measurePreserving_mulRight hι b).map_eq
   conv_rhs => rw [← hinv, Measure.map_apply (CosetSpace.mulRight ι b).continuous.measurable
     (measurable_stagesMap_right hι hj.continuous x hE)]
   congr 1

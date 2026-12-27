@@ -488,6 +488,8 @@ import GSpinGGP.TraceFormula.HDescentProduct
 import GSpinGGP.TraceFormula.DescentJacobianRatio
 import GSpinGGP.TraceFormula.DescentLift
 import GSpinGGP.TraceFormula.HDescentApply
+import GSpinGGP.TraceFormula.HDescentCentralizer
+import GSpinGGP.TraceFormula.HDescentLift
 import GSpinGGP.TraceFormula.DiagNbhdScalar
 import GSpinGGP.TraceFormula.DiagNbhdSign
 import GSpinGGP.TraceFormula.DiagNbhdSignCore
