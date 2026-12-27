@@ -12,9 +12,9 @@ import GSpinGGP.TraceFormula.TxLocalChart
 Let `x ∈ GSpin(W)(F)` be semisimple with `W'_x` nondegenerate, `d' = d.restrictFix x hx`,
 `θ ∈ QC d χ`, and let `Ω_x = Ω' × (Ω'' × Ω'')` be a small product good domain at `diag x`.  The
 function `θ_x = (η_x^G)^{1/2} θ` on `G_x(F)`, evaluated at `centProd (g', t₁, t₂)`
-(`descendCentProd`), is, near any point of `Ω_x`, a finite sum of products of functions of `g'`, of `t₁` and of `t₂`
-(Beuzart-Plessis, Astérisque 418, Prop. 4.4.1(v), pp. 91–92, printed for `F = ℝ`, and proof of
-Prop. 11.6.1, p. 250).
+(`descendCentProd`), is, near any point of `Ω_x`, a finite sum of products of functions of `g'`,
+of `t₁` and of `t₂` (Beuzart-Plessis, Astérisque 418, Prop. 4.4.1(v), pp. 91–92, printed for
+`F = ℝ`, and proof of Prop. 11.6.1, p. 250).
 
 * `descendCentProd`: the function `θ_x` in the coordinates of `centProd`.
 * `descendCentProd_mul_conj`: its behaviour under `A_G(F)` and conjugation.
