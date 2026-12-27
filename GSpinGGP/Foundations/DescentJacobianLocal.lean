@@ -125,10 +125,40 @@ theorem descentJac_conj (𝔤 : LieSubalgebra F A) {x g : Aˣ}
   · have h' := mt (And.imp hst.mp hcomm.mp) h
     rw [dite_eq_right h', dite_eq_right h]
 
+/-- **`η_x^𝔤` is the absolute value of a continuous function** `y ↦ det(1 − Ad y)|_{𝔤/𝔤_x}` on the
+units `y` commuting with `x` whose adjoint action preserves `𝔤`. -/
+theorem exists_continuous_descentJac_eq [FiniteDimensional F A] [TopologicalSpace A]
+    [IsModuleTopology F A] (𝔤 : LieSubalgebra F A) (x : Aˣ) :
+    ∃ δ : {y : Aˣ // (∀ X ∈ 𝔤.toSubmodule, conjAd F y X ∈ 𝔤.toSubmodule) ∧ Commute (y : A) x} → F,
+      Continuous δ ∧ ∀ y, descentJac 𝔤 x y.1 = absF (δ y) := by
+  have := isTopologicalRing_of_moduleTopology F A
+  set N := lieCentralizerIn 𝔤 (x : A)
+  let op := fun z : {y : Aˣ // (∀ X ∈ 𝔤.toSubmodule, conjAd F y X ∈ 𝔤.toSubmodule) ∧
+      Commute (y : A) x} =>
+    N.mapQ N (oneSubConjOn 𝔤 z.1 z.2.1) (le_comap_oneSubConjOn z.2.1 z.2.2)
+  refine ⟨fun z => LinearMap.det (op z), ?_, fun z => ?_⟩
+  · let b := Module.finBasis F (𝔤.toSubmodule ⧸ N)
+    refine continuous_det_of_continuous_repr b op fun v i => ?_
+    obtain ⟨w, rfl⟩ := Submodule.Quotient.mk_surjective N v
+    let φ : 𝔤.toSubmodule →ₗ[F] F := (b.coord i).comp N.mkQ
+    obtain ⟨ψ, hψ⟩ := LinearMap.exists_extend φ
+    have hψc : Continuous ψ := IsModuleTopology.continuous_of_linearMap ψ
+    have hfun : (fun z => b.repr (op z (Submodule.Quotient.mk w)) i) =
+        fun z => ψ ((w : A) - (z.1 : A) * (w : A) * ((z.1⁻¹ : Aˣ) : A)) := by
+      funext z
+      change φ (oneSubConjOn 𝔤 z.1 z.2.1 w) = _
+      exact (LinearMap.congr_fun hψ (oneSubConjOn 𝔤 z.1 z.2.1 w)).symm
+    rw [hfun]
+    exact hψc.comp (continuous_const.sub
+      (((Units.continuous_val.comp continuous_subtypeVal).mul continuous_const).mul
+        (Units.continuous_val.comp (continuous_inv.comp continuous_subtypeVal))))
+  · unfold descentJac
+    rw [dite_eq_left z.2]
+
 /-- **Local constancy of `descentJac` on `Z_G(x)(F)` where `η_x^𝔤 ≠ 0`** (`F` ultrametric):
-`z ↦ det(1 − Ad z)|_{𝔤/𝔤_x}` is continuous into `F`, and spheres around `0` are open in an
-ultrametric field (`IsUltrametricDist.isOpen_sphere`), so `|det(1 − Ad z)|_F` is constant near
-every point where it is nonzero (`absF_eq_of_norm_eq`). -/
+`z ↦ det(1 − Ad z)|_{𝔤/𝔤_x}` is continuous into `F` (`exists_continuous_descentJac_eq`), and spheres
+around `0` are open in an ultrametric field (`IsUltrametricDist.isOpen_sphere`), so
+`|det(1 − Ad z)|_F` is constant near every point where it is nonzero (`absF_eq_of_norm_eq`). -/
 theorem eventually_descentJac_eq_of_ne_zero [IsUltrametricDist F] [FiniteDimensional F A]
     [TopologicalSpace A] [IsModuleTopology F A] {G : Subgroup Aˣ} (𝔤 : LieSubalgebra F A)
     (hG : ∀ g ∈ G, ∀ X ∈ 𝔤.toSubmodule, conjAd F g X ∈ 𝔤.toSubmodule) {x : ↥G}
@@ -136,56 +166,20 @@ theorem eventually_descentJac_eq_of_ne_zero [IsUltrametricDist F] [FiniteDimensi
     (hη : descentJac 𝔤 (x : Aˣ) ((y : ↥G) : Aˣ) ≠ 0) :
     ∀ᶠ z : ↥(Subgroup.centralizer ({x} : Set ↥G)) in 𝓝 y,
       descentJac 𝔤 (x : Aˣ) ((z : ↥G) : Aˣ) = descentJac 𝔤 (x : Aˣ) ((y : ↥G) : Aˣ) := by
-  -- Step 1: express `η_x^𝔤(z)` as `|det(op z)|_F` on the finite-dimensional quotient `Q = 𝔤/𝔤_x`
-  have := isTopologicalRing_of_moduleTopology F A
-  set N := lieCentralizerIn 𝔤 ((x : Aˣ) : A)
-  set Q := 𝔤.toSubmodule ⧸ N
-  have hst : ∀ z : ↥(Subgroup.centralizer ({x} : Set ↥G)),
-      ∀ X ∈ 𝔤.toSubmodule, conjAd F ((z : ↥G) : Aˣ) X ∈ 𝔤.toSubmodule :=
-    fun z => hG ((z : ↥G) : Aˣ) (z : ↥G).property
-  have hcx : ∀ z : ↥(Subgroup.centralizer ({x} : Set ↥G)),
-      Commute (((z : ↥G) : Aˣ) : A) ((x : Aˣ) : A) := fun z =>
-    congrArg (fun g : ↥G => ((g : Aˣ) : A)) (Subgroup.mem_centralizer_singleton_iff.mp z.property)
-  let op : ↥(Subgroup.centralizer ({x} : Set ↥G)) → Module.End F Q := fun z =>
-    N.mapQ N (oneSubConjOn 𝔤 ((z : ↥G) : Aˣ) (hst z)) (le_comap_oneSubConjOn (hst z) (hcx z))
-  have hdet_eq : ∀ z : ↥(Subgroup.centralizer ({x} : Set ↥G)),
-      descentJac 𝔤 (x : Aˣ) ((z : ↥G) : Aˣ) = absF (LinearMap.det (op z)) := fun z => by
-    unfold descentJac
-    rw [dite_eq_left ⟨hst z, hcx z⟩]
-  -- Step 2: `z ↦ det(op z)` is continuous into `F`, and spheres around `0` are open (ultrametric)
-  let b := Module.finBasis F Q
-  have hcont_det : Continuous (fun z : ↥(Subgroup.centralizer ({x} : Set ↥G)) =>
-      LinearMap.det (op z)) := by
-    refine continuous_det_of_continuous_repr b op fun v i => ?_
-    obtain ⟨w, rfl⟩ := Submodule.Quotient.mk_surjective N v
-    let φ : 𝔤.toSubmodule →ₗ[F] F := (b.coord i).comp N.mkQ
-    obtain ⟨ψ, hψ⟩ := LinearMap.exists_extend φ
-    have hψc : Continuous ψ := IsModuleTopology.continuous_of_linearMap ψ
-    have hfun : (fun z : ↥(Subgroup.centralizer ({x} : Set ↥G)) =>
-        b.repr (op z (Submodule.Quotient.mk w)) i) =
-        fun z : ↥(Subgroup.centralizer ({x} : Set ↥G)) =>
-          ψ ((w : A) - (((z : ↥G) : Aˣ) : A) * (w : A) * ((((z : ↥G) : Aˣ)⁻¹ : Aˣ) : A)) := by
-      funext z
-      change φ (oneSubConjOn 𝔤 ((z : ↥G) : Aˣ) (hst z) w) = _
-      exact (LinearMap.congr_fun hψ (oneSubConjOn 𝔤 ((z : ↥G) : Aˣ) (hst z) w)).symm
-    rw [hfun]
-    have hzc : Continuous (fun z : ↥(Subgroup.centralizer ({x} : Set ↥G)) =>
-        ((z : ↥G) : Aˣ)) := continuous_subtypeVal.comp continuous_subtypeVal
-    exact hψc.comp (continuous_const.sub
-      (((Units.continuous_val.comp hzc).mul continuous_const).mul
-        (Units.continuous_val.comp (continuous_inv.comp hzc))))
-  have hdy : LinearMap.det (op y) ≠ 0 := by
-    intro h0
-    rw [hdet_eq y, h0, absF_zero] at hη
-    exact hη rfl
-  have hopen : IsOpen (Metric.sphere (0 : F) ‖LinearMap.det (op y)‖) :=
+  obtain ⟨δ, hδ, hJ⟩ := exists_continuous_descentJac_eq 𝔤 (x : Aˣ)
+  let e := fun z : ↥(Subgroup.centralizer ({x} : Set ↥G)) =>
+    (⟨((z : ↥G) : Aˣ), hG _ (z : ↥G).property, congrArg (fun g : ↥G => ((g : Aˣ) : A))
+      (Subgroup.mem_centralizer_singleton_iff.mp z.property)⟩ :
+        {y : Aˣ // (∀ X ∈ 𝔤.toSubmodule, conjAd F y X ∈ 𝔤.toSubmodule) ∧ Commute (y : A) (x : Aˣ)})
+  have he : Continuous e := (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _
+  have hdy : δ (e y) ≠ 0 := fun h0 => hη (by rw [hJ (e y), h0, absF_zero])
+  have hopen : IsOpen (Metric.sphere (0 : F) ‖δ (e y)‖) :=
     IsUltrametricDist.isOpen_sphere (0 : F) (norm_pos_iff.mpr hdy).ne'
-  have hmem : (fun z => LinearMap.det (op z)) ⁻¹'
-      Metric.sphere (0 : F) ‖LinearMap.det (op y)‖ ∈ 𝓝 y :=
-    (hopen.preimage hcont_det).mem_nhds (by simp)
+  have hmem : (δ ∘ e) ⁻¹' Metric.sphere (0 : F) ‖δ (e y)‖ ∈ 𝓝 y :=
+    (hopen.preimage (hδ.comp he)).mem_nhds (mem_sphere_zero_iff_norm.2 rfl)
   filter_upwards [hmem] with z hz
-  rw [hdet_eq z, hdet_eq y]
-  exact absF_eq_of_norm_eq hdy (by simpa using hz)
+  rw [hJ (e z), hJ (e y)]
+  exact absF_eq_of_norm_eq hdy (mem_sphere_zero_iff_norm.1 hz)
 
 end DescentJacProps
 
