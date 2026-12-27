@@ -98,6 +98,7 @@ def rankTwo : GGPData K where
 def transvection₀₁ (c : K) : GL (Fin 3) K :=
   .mkOfDetNeZero (transvection 0 1 c) (by rw [det_transvection_of_ne _ _ (by decide)]; simp)
 
+omit [Invertible (2 : K)] in
 theorem coe_transvection₀₁ (c : K) : (transvection₀₁ c : Matrix (Fin 3) (Fin 3) K) =
     !![1, c, 0; 0, 1, 0; 0, 0, 1] := by
   change Matrix.transvection 0 1 c = _

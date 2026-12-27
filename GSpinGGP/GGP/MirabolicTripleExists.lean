@@ -158,10 +158,10 @@ end Splitting
 namespace GGPData
 
 /-- **Every isotropic subspace not contained in `W₁` comes from a mirabolic triple** (Thesis §9.3
-(between (9.3.13) and (9.3.14))): let `d₁ = (W₁, V₁)` have codimension one and let
-`Z'` be a totally isotropic subspace of `V₁` not contained in `W₁`.  There are a datum
-`d = (W̃, Ṽ)` with `ν = −ν₁`, `d.r + 1 = dim Z'`, and isometries `Ṽ ≅ W₁` and `V₁(d) ≅ V₁`, compatible with the embeddings and
-the vectors `z₀'`, that carry `⟨z_r, …, z₁, z₀ + z₀'⟩` to `Z'`.
+(between (9.3.13) and (9.3.14))): let `d₁ = (W₁, V₁)` have codimension one and let `Z'` be a
+totally isotropic subspace of `V₁` not contained in `W₁`.  There are a datum `d = (W̃, Ṽ)` with
+`ν = −ν₁`, `d.r + 1 = dim Z'`, and isometries `Ṽ ≅ W₁` and `V₁(d) ≅ V₁`, compatible with the
+embeddings and the vectors `z₀'`, that carry `⟨z_r, …, z₁, z₀ + z₀'⟩` to `Z'`.
 Unified: any field with `2` invertible. -/
 theorem exists_auxData (d₁ : GGPData K) (hr : d₁.r = 0) {Z' : Submodule K d₁.V}
     (hZ : IsTotallyIsotropic d₁.QV Z') {u₀ : d₁.V} (hu₀ : u₀ ∈ Z') (hu₀W : u₀.2 ≠ 0) :
