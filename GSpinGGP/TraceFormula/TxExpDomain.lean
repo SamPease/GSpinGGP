@@ -16,8 +16,9 @@ the Lie algebra `𝔱_x`.  This file presents `Ω''_x` as `x exp(ω'')` with `ω
 and invariant (Beuzart-Plessis, Astérisque 418, §3.3, pp. 66–67, and proof of Prop. 11.6.1,
 p. 250; Waldspurger 2010, §3.1).
 
-* `IsTxExpDomain`: the presentation, together with the action of the scalars: `C = exp(U_C)` acts
-  on `Ω''` by multiplication and `U_C` on `ω''` by `Y ↦ Y + r · 1`.
+* `IsTxExpDomain`: the presentation, a homeomorphism `Y ↦ x e^Y` from `ω''` to `Ω''`, together with
+  the action of the scalars: `C = exp(U_C)` acts on `Ω''` by multiplication
+  (`IsTxExpDomain.txScalar_mul_mem`) and `U_C` on `ω''` by `Y ↦ Y + r · 1`.
 * `exists_txExpHomeo`: `Y ↦ x e^Y` is a homeomorphism between arbitrarily small invariant open and
   closed neighbourhoods of `0` in `𝔱_x` and of `x` in `T_x(F)`.
 * `exists_isDiagProductDomain_isTxExpDomain`: small product good domains with such a presentation.
@@ -42,26 +43,30 @@ variable (d : GGPData F) {x : ↥(GSpin d.QW)}
 /-- **Exponential presentation of a domain `Ω'' ⊆ T_x(F)`** by `ω'' ⊆ 𝔱_x`, with the scalars:
 
 * `ω''` is open and closed in `𝔱_x`, `T_x(F)`-invariant, and contained in the `T_x(F)`-conjugates
-  of `ω₀`; `exp` is continuous on it, and `Y ↦ x e^Y` maps `ω''` onto `Ω''`;
+  of `ω₀`; `Y ↦ x e^Y` is a homeomorphism from `ω''` to `Ω''`, and `Ω''` is compact modulo
+  conjugation by `T_x(F)` (hence so is `ω''`, `IsTxExpDomain.exists_isCompact_lie`);
 * `U_C` is a neighbourhood of `0` in `F` with `exp(U_C) = C`; adding `r · 1`, `r ∈ U_C`, preserves
   `ω''`, and `e^{Y + r · 1} = e^Y e^r` there.
 
-Injectivity of `Y ↦ x e^Y` on `ω''` is not part of the structure, and neither is `0 ∈ ω''`; the
-domains of `exists_isDiagProductDomain_isTxExpDomain` contain `0`, but the pieces into which
-`IsTxExpDomain.preimage_tx` cuts them need not.
+The first item is conditions (1) and (2) of Waldspurger 2010, §3.1, for the group `T_x`, with
+`exp(ω'')` translated by the central element `x`, except that `0 ∈ ω''` is not required and that
+`Ω''` is not asserted to be open and closed in `T_x(F)` (this is part of `IsDiagProductDomain`).
+The domains of `exists_isDiagProductDomain_isTxExpDomain` contain `0`, but the pieces into which
+`IsTxExpDomain.preimage_tx` cuts them need not, and may be empty.
 
-Non-archimedean, whence `[IsUltrametricDist F]`: over `ℝ` a small `ω''` is not closed, and `F^×`
-has no small open subgroup `C`.  Real counterpart: `Ω'' = x exp(ω'')` for a `G`-excellent open set
-`ω''` (Beuzart-Plessis, Astérisque 418, §3.3, pp. 66–67), without the clauses on `C` and `U_C`. -/
+Non-archimedean, whence `[IsUltrametricDist F]`: over `ℝ` and `ℂ` a small `ω''` is not closed, and
+`F^×` has no small open subgroup `C`.  Real counterpart: `Ω'' = x exp(ω'')` for a `T_x`-excellent
+open set `ω''` (Beuzart-Plessis, Astérisque 418, §3.3, pp. 66–67), without the clauses on `C` and
+`U_C`. -/
 structure IsTxExpDomain {F : Type} [NontriviallyNormedField F] [LocalField F]
     [IsUltrametricDist F] (d : GGPData F) (x : ↥(GSpin d.QW)) (ω₀ : Set (CliffordAlgebra d.QW))
     (C : Subgroup Fˣ) (Ω'' : Set ↥(d.torusOf x)) (ω'' : Set (CliffordAlgebra d.QW))
     (U_C : Set F) : Prop where
   isTxNbhd : d.IsTxNbhd x ω₀ ω''
   subset_lieTx : ω'' ⊆ d.lieTx x
-  exp_mem : ∀ Y ∈ ω'', ∃ t ∈ Ω'', d.IsTxExp x t Y
-  exists_exp : ∀ t ∈ Ω'', ∃ Y ∈ ω'', d.IsTxExp x t Y
-  continuousOn_expA : ContinuousOn (expA F) ω''
+  exists_homeo : ∃ e : ↥ω'' ≃ₜ ↥Ω'', ∀ Y, d.IsTxExp x (e Y).val Y.val
+  exists_isCompact : ∃ K ⊆ Ω'', IsCompact K ∧
+    ∀ t ∈ Ω'', ∃ s : ↥(d.torusOf x), ∃ k ∈ K, t = s * k * s⁻¹
   mem_nhds_scalars : U_C ∈ 𝓝 (0 : F)
   scalars_exp : ∀ c ∈ C, ∃ r ∈ U_C, (c : F) = expA F r
   exp_mem_scalars : ∀ r ∈ U_C, ∃ c ∈ C, (c : F) = expA F r
@@ -102,6 +107,85 @@ theorem torusConj_inv_torusConj (s : ↥(d.torusOf x)) (Y : CliffordAlgebra d.QW
   simp [torusConj, mul_assoc]
 
 end IsTxExp
+
+/-! ## Consequences of an exponential presentation -/
+
+namespace IsTxExpDomain
+
+variable {d} {ω₀ ω'' : Set (CliffordAlgebra d.QW)} {C : Subgroup Fˣ} {Ω'' : Set ↥(d.torusOf x)}
+  {U_C : Set F}
+
+/-- `x e^Y ∈ Ω''` for `Y ∈ ω''`. -/
+theorem exp_mem (hE : d.IsTxExpDomain x ω₀ C Ω'' ω'' U_C) (Y : CliffordAlgebra d.QW)
+    (hY : Y ∈ ω'') : ∃ t ∈ Ω'', d.IsTxExp x t Y :=
+  let ⟨e, he⟩ := hE.exists_homeo
+  ⟨_, (e ⟨Y, hY⟩).property, he ⟨Y, hY⟩⟩
+
+/-- Every `t ∈ Ω''` is `x e^Y` with `Y ∈ ω''`. -/
+theorem exists_exp (hE : d.IsTxExpDomain x ω₀ C Ω'' ω'' U_C) (t : ↥(d.torusOf x)) (ht : t ∈ Ω'') :
+    ∃ Y ∈ ω'', d.IsTxExp x t Y := by
+  obtain ⟨e, he⟩ := hE.exists_homeo
+  refine ⟨_, (e.symm ⟨t, ht⟩).property, ?_⟩
+  simpa only [e.apply_symm_apply] using he (e.symm ⟨t, ht⟩)
+
+/-- `Y ↦ x e^Y` is injective on `ω''`. -/
+theorem exp_inj (hE : d.IsTxExpDomain x ω₀ C Ω'' ω'' U_C) {Y₁ Y₂ : CliffordAlgebra d.QW}
+    (h₁ : Y₁ ∈ ω'') (h₂ : Y₂ ∈ ω'') {t : ↥(d.torusOf x)} (ht₁ : d.IsTxExp x t Y₁)
+    (ht₂ : d.IsTxExp x t Y₂) : Y₁ = Y₂ := by
+  obtain ⟨e, he⟩ := hE.exists_homeo
+  exact congrArg Subtype.val (e.injective (a₁ := ⟨Y₁, h₁⟩) (a₂ := ⟨Y₂, h₂⟩)
+    (Subtype.ext (((he ⟨Y₁, h₁⟩).eq ht₁).trans ((he ⟨Y₂, h₂⟩).eq ht₂).symm)))
+
+/-- `exp` is continuous on `ω''`, as `e^Y = x⁻¹ (x e^Y)`. -/
+theorem continuousOn_expA (hE : d.IsTxExpDomain x ω₀ C Ω'' ω'' U_C) :
+    ContinuousOn (expA F) ω'' := by
+  have := isTopologicalRing_of_moduleTopology F (CliffordAlgebra d.QW)
+  obtain ⟨e, he⟩ := hE.exists_homeo
+  refine continuousOn_iff_continuous_domRestrict.2 (Continuous.congr
+    ((continuous_const (y := (((x : (CliffordAlgebra d.QW)ˣ)⁻¹ : (CliffordAlgebra d.QW)ˣ) :
+      CliffordAlgebra d.QW))).mul (Units.continuous_val.comp (continuous_subtypeVal.comp
+        (continuous_subtypeVal.comp (continuous_subtypeVal.comp e.continuous))))) fun Y => ?_)
+  exact (Units.inv_mul_eq_iff_eq_mul _).2 (he Y)
+
+/-- `ω''` is compact modulo conjugation by `T_x(F)`. -/
+theorem exists_isCompact_lie (hE : d.IsTxExpDomain x ω₀ C Ω'' ω'' U_C) :
+    ∃ K : Set ↥(d.lieTx x), IsCompact K ∧ (∀ Y ∈ K, (Y : CliffordAlgebra d.QW) ∈ ω'') ∧
+      ∀ Y : ↥(d.lieTx x), (Y : CliffordAlgebra d.QW) ∈ ω'' →
+        ∃ s : ↥(d.torusOf x), ∃ k ∈ K, (Y : CliffordAlgebra d.QW) = d.torusConj x s k := by
+  obtain ⟨e, he⟩ := hE.exists_homeo
+  obtain ⟨K, hKΩ, hK, hKc⟩ := hE.exists_isCompact
+  let ψ : ↥Ω'' → ↥(d.lieTx x) := fun t => ⟨(e.symm t).val, hE.subset_lieTx (e.symm t).property⟩
+  have hψ : Continuous ψ := (continuous_subtypeVal.comp e.symm.continuous).subtype_mk _
+  have hK' : IsCompact (Subtype.val ⁻¹' K : Set ↥Ω'') := by
+    rwa [IsEmbedding.subtypeVal.isCompact_iff, Subtype.image_preimage_coe,
+      Set.inter_eq_right.2 hKΩ]
+  refine ⟨ψ '' (Subtype.val ⁻¹' K), hK'.image hψ, ?_, fun Y hY => ?_⟩
+  · rintro _ ⟨t, -, rfl⟩
+    exact (e.symm t).property
+  · obtain ⟨s, k, hk, hYk⟩ := hKc _ (e ⟨Y, hY⟩).property
+    have hZ := he (e.symm ⟨k, hKΩ hk⟩)
+    rw [e.apply_symm_apply] at hZ
+    refine ⟨s, _, ⟨⟨k, hKΩ hk⟩, hk, rfl⟩, hE.exp_inj hY
+      (hE.isTxNbhd.conj_mem s _ (e.symm ⟨k, hKΩ hk⟩).property) (he ⟨Y, hY⟩) ?_⟩
+    rw [hYk]
+    exact hZ.conj s
+
+/-- `Ω''` is stable under multiplication by `C`. -/
+theorem txScalar_mul_mem (hE : d.IsTxExpDomain x ω₀ C Ω'' ω'' U_C) {c : Fˣ} (hc : c ∈ C)
+    {t : ↥(d.torusOf x)} (ht : t ∈ Ω'') : d.txScalar x c * t ∈ Ω'' := by
+  obtain ⟨Y, hY, hYt⟩ := hE.exists_exp t ht
+  obtain ⟨r, hr, hcr⟩ := hE.scalars_exp c hc
+  obtain ⟨t', ht', hYt'⟩ := hE.exp_mem _ ((hE.add_mem_iff r hr Y).2 hY)
+  rwa [(hYt.txScalar_mul hcr (hE.exp_add r hr Y hY)).eq hYt']
+
+/-- `Ω''` is stable under conjugation by `T_x(F)`. -/
+theorem conj_mem_right (hE : d.IsTxExpDomain x ω₀ C Ω'' ω'' U_C) (s : ↥(d.torusOf x))
+    {t : ↥(d.torusOf x)} (ht : t ∈ Ω'') : s * t * s⁻¹ ∈ Ω'' := by
+  obtain ⟨Y, hY, hYt⟩ := hE.exists_exp t ht
+  obtain ⟨t', ht', hYt'⟩ := hE.exp_mem _ (hE.isTxNbhd.conj_mem s Y hY)
+  rwa [(hYt.conj s).eq hYt']
+
+end IsTxExpDomain
 
 /-! ## Cutting `ω` by a subset of `T_x(F)` -/
 
@@ -157,12 +241,37 @@ private theorem add_mem_cut_iff (hexp : ∀ Y ∈ ω, ∃ t : ↥(d.torusOf x), 
   · rintro ⟨hY, t, ht, hte⟩
     exact ⟨hadd.2 hY, _, hBC c hcC t ht, hte.txScalar_mul hc (hexpadd hY)⟩
 
+/-- A homeomorphism `Y ↦ x e^Y` from `ω` to `Ω` restricts to one from the cut set to `B ⊆ Ω`. -/
+private theorem exists_homeo_cut {Ω : Set ↥(d.torusOf x)} (e : ↥ω ≃ₜ ↥Ω)
+    (he : ∀ Y, d.IsTxExp x (e Y).val Y.val) (hB : B ⊆ Ω) :
+    ∃ e' : ↥{Y | Y ∈ ω ∧ ∃ t ∈ B, d.IsTxExp x t Y} ≃ₜ ↥B,
+      ∀ Y, d.IsTxExp x (e' Y).val Y.val := by
+  have hmem : ∀ Y : ↥{Y | Y ∈ ω ∧ ∃ t ∈ B, d.IsTxExp x t Y},
+      (e ⟨Y.val, Y.property.1⟩).val ∈ B := fun Y => by
+    obtain ⟨t, ht, hte⟩ := Y.property.2
+    rwa [(he ⟨Y.val, Y.property.1⟩).eq hte]
+  have hsymm : ∀ t : ↥B, d.IsTxExp x t.val (e.symm ⟨t.val, hB t.property⟩).val := fun t => by
+    simpa only [e.apply_symm_apply] using he (e.symm ⟨t.val, hB t.property⟩)
+  exact ⟨{
+    toFun := fun Y => ⟨_, hmem Y⟩
+    invFun := fun t => ⟨_, (e.symm ⟨t.val, hB t.property⟩).property, t.val, t.property, hsymm t⟩
+    left_inv := fun Y => Subtype.ext
+      (congrArg (fun u : ↥ω => u.val) (e.symm_apply_apply ⟨Y.val, Y.property.1⟩))
+    right_inv := fun t => Subtype.ext
+      (congrArg (fun u : ↥Ω => u.val) (e.apply_symm_apply ⟨t.val, hB t.property⟩))
+    continuous_toFun := (continuous_subtypeVal.comp
+      (e.continuous.comp (continuous_subtypeVal.subtype_mk _))).subtype_mk _
+    continuous_invFun := (continuous_subtypeVal.comp
+      (e.symm.continuous.comp (continuous_subtypeVal.subtype_mk _))).subtype_mk _ },
+    fun Y => he ⟨Y.val, Y.property.1⟩⟩
+
 end Cut
 
 variable {d} in
 /-- **Restriction of an exponential presentation**: if `B ⊆ Ω''` is open, closed,
 `T_x(F)`-invariant and `C`-stable, then `ω_B = {Y ∈ ω'' : x e^Y ∈ B}` presents `B`, with the same
-`U_C`; and for `t = x e^Y`, `Y ∈ ω''`, one has `Y ∈ ω_B` iff `t ∈ B`.
+`U_C`; and for `t = x e^Y`, `Y ∈ ω''`, one has `Y ∈ ω_B` iff `t ∈ B`.  If `Ω''` is the union of the
+conjugates of the compact set `K`, then `B` is that of `K ∩ B`.
 
 Non-archimedean.  Real counterpart: the same statement for open invariant sets, with smooth
 invariant functions in place of characteristic functions of open and closed sets. -/
@@ -177,13 +286,18 @@ theorem IsTxExpDomain.preimage_tx {ω₀ : Set (CliffordAlgebra d.QW)} {C : Subg
         (Y ∈ {Y | Y ∈ ω'' ∧ ∃ t ∈ B, d.IsTxExp x t Y} ↔ t ∈ B) := by
   have hexp : ∀ Y ∈ ω'', ∃ t : ↥(d.torusOf x), d.IsTxExp x t Y := fun Y hY =>
     let ⟨t, _, h⟩ := hE.exp_mem Y hY; ⟨t, h⟩
+  obtain ⟨e, he⟩ := hE.exists_homeo
+  obtain ⟨K, hKΩ, hK, hKc⟩ := hE.exists_isCompact
   refine ⟨⟨isTxNbhd_cut hE.isTxNbhd hE.continuousOn_expA hexp hBo hBc hBinv,
-    fun Y hY => hE.subset_lieTx hY.1, fun Y hY => hY.2, fun t ht => ?_,
-    hE.continuousOn_expA.mono fun Y hY => hY.1, hE.mem_nhds_scalars, hE.scalars_exp,
+    fun Y hY => hE.subset_lieTx hY.1, exists_homeo_cut e he hBsub,
+    ⟨K ∩ B, Set.inter_subset_right, hK.inter_right hBc, fun t ht => ?_⟩,
+    hE.mem_nhds_scalars, hE.scalars_exp,
     hE.exp_mem_scalars, fun r hr Y => ?_, fun r hr Y hY => hE.exp_add r hr Y hY.1⟩,
     fun Y hY t ht => ⟨fun ⟨_, t', ht', h⟩ => ht.eq h ▸ ht', fun h => ⟨hY, t, h, ht⟩⟩⟩
-  · obtain ⟨Y, hY, h⟩ := hE.exists_exp t (hBsub ht)
-    exact ⟨Y, ⟨hY, t, ht, h⟩, h⟩
+  · obtain ⟨s, k, hk, rfl⟩ := hKc t (hBsub ht)
+    refine ⟨s, k, ⟨hk, ?_⟩, rfl⟩
+    have h := hBinv s⁻¹ _ ht
+    rwa [show s⁻¹ * (s * k * s⁻¹) * s⁻¹⁻¹ = k by group] at h
   · obtain ⟨c, hcC, hc⟩ := hE.exp_mem_scalars r hr
     exact add_mem_cut_iff hexp hBC hcC hc (hE.add_mem_iff r hr Y) (hE.exp_add r hr Y)
 
@@ -286,7 +400,7 @@ of `0` in `𝔤_{diag x}` (`waldspurger_goodNbhd`).  If `(x⁻¹ t, 1) = e^X` wi
 `X_V = 0`, as `exp` is injective near `0` (`eventually_eq_zero_of_expA_eq_one`), and `X_W ∈ 𝔱_x`
 (`eventually_mem_lieTx_of_expA_mem`), both after conjugating `X` near `0`.
 
-Non-archimedean, as the sets are open and closed.  Real counterpart: `exp` on a `G`-excellent open
+Non-archimedean, as the sets are open and closed.  Real counterpart: `exp` on a `T_x`-excellent open
 set (Beuzart-Plessis, Astérisque 418, §3.3, pp. 66–67). -/
 theorem exists_txExpHomeo
     (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
@@ -474,7 +588,7 @@ the trace ball `tr(x⁻¹ t) ∈ B(tr 1, r₀ |tr 1|)`; for `c ∈ C` both `x` a
 `|c - 1| < r₀`, and `log c ∈ U_E` for `r₀` small.  Then `ω''` is the preimage of `Ω''` in `ω_E`.
 
 Non-archimedean.  Real counterpart: product good neighbourhoods whose second factor is
-`x exp(ω'')`, `ω''` a `G`-excellent open set, without `C`. -/
+`x exp(ω'')`, `ω''` a `T_x`-excellent open set, without `C`. -/
 theorem exists_isDiagProductDomain_isTxExpDomain
     (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
     (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
@@ -552,6 +666,9 @@ theorem exists_isDiagProductDomain_isTxExpDomain
     have h := conj_mem_gspinTraceBall d.QW hsx hsR
     change (t : ↥(GSpin d.QW)) ∈ gspinTraceBall d.QW x⁻¹ r₀
     rw [← hts]; exact h
+  have hΩE : Ω'' ⊆ Ω_E := fun t ht => by
+    obtain ⟨Y, hYE, -, hY⟩ := (hΩA t ht).1
+    exact hY.eq (he ⟨Y, hYE⟩) ▸ (e ⟨Y, hYE⟩).property
   have hlogC : ∀ c ∈ C, log c ∈ U_E ∩ U₀ ∧ expA F (log c) = c := fun c hc => by
     have h1 := norm_sub_one_lt_of_mem_gspinTraceBall d.QW (min_le_right _ _)
       (hΩA _ hP.self_mem_right).2 (hΩA _ (hC.txScalar_mul_mem_right c hc _ hP.self_mem_right)).2
@@ -559,15 +676,13 @@ theorem exists_isDiagProductDomain_isTxExpDomain
   refine ⟨C, Ω', Ω'', {Y | Y ∈ ω_E ∧ ∃ t ∈ Ω'', d.IsTxExp x t Y},
     {r | r ∈ U_E ∩ U₀ ∧ ∃ c ∈ C, (c : F) = expA F r},
     hP.mono subset_rfl subset_rfl Set.inter_subset_left, hS, hC, hdiag,
-    ⟨?_, fun Y hY => hEl hY.1, fun Y hY => hY.2, fun t ht => ?_, hcont.mono fun Y hY => hY.1, ?_,
+    ⟨?_, fun Y hY => hEl hY.1, exists_homeo_cut e he hΩE, hP.exists_isCompact_right, ?_,
       fun c hc => ⟨log c, ⟨(hlogC c hc).1, c, hc, (hlogC c hc).2.symm⟩, (hlogC c hc).2.symm⟩,
       fun r hr => hr.2, ?_, fun r hr Y hY => hexpadd r hr.1.2 Y hY.1⟩,
     ⟨h0E, xT, hP.self_mem_right, hx0⟩, ?_⟩
   · have h := isTxNbhd_cut hE hcont hexp hP.isOpen_right hP.isClosed_right hP.conj_mem_right
     exact ⟨h.isOpen, h.isClosed, h.conj_mem, fun Y hY =>
       let ⟨s, Z, hZ, hYZ⟩ := h.small Y hY; ⟨s, Z, hZ.1, hYZ⟩⟩
-  · obtain ⟨Y, hYE, -, hY⟩ := (hΩA t ht).1
-    exact ⟨Y, ⟨hYE, t, ht, hY⟩, hY⟩
   · -- `U_C` is a neighbourhood of `0`: `C` is open and `exp` is continuous at `0`
     refine Filter.Eventually.and (inter_mem hU_E hU₀) ?_
     have hCn : Units.val '' (C : Set Fˣ) ∈ 𝓝 (1 : F) :=

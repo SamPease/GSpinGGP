@@ -923,8 +923,9 @@ private theorem descendTx_add_algebraMap_core {ω : Set (CliffordAlgebra d.QW)} 
       (Y : CliffordAlgebra d.QW) + algebraMap F (CliffordAlgebra d.QW) r ∈ ω ↔
         (Y : CliffordAlgebra d.QW) ∈ ω)
     {r : F} (hrU : r ∈ U) {c : Fˣ} (hc : (c : F) = expA F r) {Y : ↥(d.lieTx x)}
-    (hadd : expA F ((Y : CliffordAlgebra d.QW) + algebraMap F (CliffordAlgebra d.QW) r) =
-      expA F (Y : CliffordAlgebra d.QW) * algebraMap F (CliffordAlgebra d.QW) (expA F r))
+    (hadd : (Y : CliffordAlgebra d.QW) ∈ ω →
+      expA F ((Y : CliffordAlgebra d.QW) + algebraMap F (CliffordAlgebra d.QW) r) =
+        expA F (Y : CliffordAlgebra d.QW) * algebraMap F (CliffordAlgebra d.QW) (expA F r))
     (f : ↥(d.torusOf x) → ℂ) (lam : ℂ)
     (hf : (Y : CliffordAlgebra d.QW) ∈ ω → ∃ t : ↥(d.torusOf x),
       d.IsTxExp x t Y ∧ f (d.txScalar x c * t) = lam * f t) :
@@ -939,7 +940,7 @@ private theorem descendTx_add_algebraMap_core {ω : Set (CliffordAlgebra d.QW)} 
       rw [hYadd]; exact (hωadd r hrU Y).mpr hYω
     obtain ⟨t, ht, hft⟩ := hf hYω
     have ht' : d.IsTxExp x (d.txScalar x c * t) (Y' : CliffordAlgebra d.QW) :=
-      ht.txScalar_mul hc hadd
+      ht.txScalar_mul hc (hadd hYω)
     rw [d.descendTx_eq f hYrω ht', d.descendTx_eq f hYω ht, hft]
   · have hYrω : (Y' : CliffordAlgebra d.QW) ∉ ω := by
       rw [hYadd]; exact mt (hωadd r hrU Y).mp hYω
@@ -992,8 +993,9 @@ theorem slice_add_algebraMap
         d.IsCentGood hx (p t))
     {r : F} (hrU : r ∈ U) (hc : (c : F) = expA F r)
     {Y : ↥(d.lieTx x)} (hYr : IsRegularSS (d.lieTx x) (Y : CliffordAlgebra d.QW))
-    (hadd : expA F ((Y : CliffordAlgebra d.QW) + algebraMap F (CliffordAlgebra d.QW) r) =
-      expA F (Y : CliffordAlgebra d.QW) * algebraMap F (CliffordAlgebra d.QW) (expA F r)) :
+    (hadd : (Y : CliffordAlgebra d.QW) ∈ ω →
+      expA F ((Y : CliffordAlgebra d.QW) + algebraMap F (CliffordAlgebra d.QW) r) =
+        expA F (Y : CliffordAlgebra d.QW) * algebraMap F (CliffordAlgebra d.QW) (expA F r)) :
     d.descendTx x ω (fun t => κ (d.centProd hx (p t)) * θ (d.centProd hx (p t)))
         (Y + ⟨algebraMap F (CliffordAlgebra d.QW) r, d.algebraMap_mem_lieTx r⟩) =
       (((χ.toHom ⟨d.scalarPair c₁ c₂, d.scalarPair_mem_AG c₁ c₂⟩)⁻¹ : Circle) : ℂ) *
