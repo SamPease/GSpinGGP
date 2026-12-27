@@ -204,6 +204,18 @@ theorem exists_nhds_isDiagProductDomain_hcent_ambient
     · rw [hy_eq, Subgroup.coe_mul, descentJac_central_mul d.lie hzc]
       exact hP.isGoodDomain.descentJac_ne_zero y₀ hy₀
 
+/-- `G_{centProd q} ⊆ G_x`. -/
+def IsCentGood (q : ↥(d').G × (↥(d.torusOf x) × ↥(d.torusOf x))) : Prop :=
+  ∀ g : ↥d.G, g * d.centProd hx q = d.centProd hx q * g → g * d.diag x = d.diag x * g
+
+omit [IsUltrametricDist F] in
+/-- `G_{centProd q} ⊆ G_x` from the same inclusion for centralizers in `C(W) × C(V)`. -/
+theorem isCentGood_of_commute {q : ↥(d').G × (↥(d.torusOf x) × ↥(d.torusOf x))}
+    (h : ∀ Z : d.ambient, Commute Z (((d.centProd hx q : ↥d.G) : d.ambientˣ) : d.ambient) →
+      Commute Z (((d.diag x : ↥d.G) : d.ambientˣ) : d.ambient)) : d.IsCentGood hx q :=
+  fun _ hg => Subtype.ext (Units.ext (h _
+    (congrArg (fun u : ↥d.G => ((u : d.ambientˣ) : d.ambient)) hg)).eq)
+
 /-- `exists_nhds_isDiagProductDomain_hcent_ambient` for elements of `G(F)`:
 `G_{centProd (g', t₁, t₂)} ⊆ G_x`. -/
 theorem exists_nhds_isDiagProductDomain_hcent_fixedSub
@@ -222,9 +234,8 @@ theorem exists_nhds_isDiagProductDomain_hcent_fixedSub
   obtain ⟨M, hM, M'', hM'', h⟩ :=
     d.exists_nhds_isDiagProductDomain_hcent_ambient hx hxss hW' hV'
   refine ⟨M, hM, M'', hM'', fun M' Ω' Ω'' hP => ⟨(h M' Ω' Ω'' hP).1, fun g' hg' t₁ ht₁ t₂ ht₂ =>
-    ⟨fun g hg => ?_, ((h M' Ω' Ω'' hP).2 g' hg' t₁ ht₁ t₂ ht₂).2⟩⟩⟩
-  exact Subtype.ext (Units.ext (((h M' Ω' Ω'' hP).2 g' hg' t₁ ht₁ t₂ ht₂).1 _
-    (congrArg (fun u : ↥d.G => ((u : d.ambientˣ) : d.ambient)) hg)).eq)
+    ⟨d.isCentGood_of_commute hx ((h M' Ω' Ω'' hP).2 g' hg' t₁ ht₁ t₂ ht₂).1,
+      ((h M' Ω' Ω'' hP).2 g' hg' t₁ ht₁ t₂ ht₂).2⟩⟩⟩
 
 /-- At any `p = (g', t₁, t₂)` where `η_x^G(centProd p) ≠ 0`, `q ↦ √(η_x^G(centProd q))` is locally
 constant at `p`. -/
@@ -564,10 +575,6 @@ theorem exists_nhds_isLieQuasiCharacter_descendTx
     exact hgerm t X hX hy hys
 
 /-! ## 5. Unified weighted slices in the `(Y₁, Y₂)` variables and central-scalar equivariance -/
-
-/-- `G_{centProd q} ⊆ G_x`. -/
-def IsCentGood (q : ↥(d').G × (↥(d.torusOf x) × ↥(d.torusOf x))) : Prop :=
-  ∀ g : ↥d.G, g * d.centProd hx q = d.centProd hx q * g → g * d.diag x = d.diag x * g
 
 /-- The two `T_x`-slice embeddings `t ↦ (g', (t, t₂))` and `t ↦ (g', (t₁, t))` with regular
 frozen coordinates. -/
