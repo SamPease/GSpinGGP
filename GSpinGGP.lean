@@ -485,6 +485,7 @@ import GSpinGGP.TraceFormula.HDescentTop
 import GSpinGGP.TraceFormula.HDescentQuot
 import GSpinGGP.TraceFormula.HDescentUnimod
 import GSpinGGP.TraceFormula.HDescentProduct
+import GSpinGGP.TraceFormula.HDescentTensor
 import GSpinGGP.TraceFormula.DescentJacobianRatio
 import GSpinGGP.TraceFormula.DescentLift
 import GSpinGGP.TraceFormula.HDescentApply
