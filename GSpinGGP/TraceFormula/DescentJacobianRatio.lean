@@ -134,8 +134,9 @@ theorem jacDet_of_mem_iff {𝔥 : Submodule F d.ambient}
   · exact ⟨⟨(Y, CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ) Y),
       (h𝔥 _).2 ⟨Y.2, by rw [sub_self]; exact zero_mem _⟩⟩, rfl⟩
 
-/-- **`η^G(diag t) = η^H(diag t)² · |det(1 − t)|_{W''_x}|`** for commuting `x`, `t ∈ GSpin(W)(F)`, `x`
-semisimple, with `η^H` computed on `𝔥⁰ = {(X, φ(X) + n) : X ∈ so(W), n ∈ 𝔫}`. -/
+/-- **`η^G(diag t) = η^H(diag t)² · |det(1 − t)|_{W''_x}|`** for commuting
+`x`, `t ∈ GSpin(W)(F)`, `x` semisimple, with `η^H` computed on
+`𝔥⁰ = {(X, φ(X) + n) : X ∈ so(W), n ∈ 𝔫}`. -/
 theorem descentJac_lie_diag_eq_sq_mul {𝔥 : LieSubalgebra F d.ambient}
     (h𝔥 : ∀ X, X ∈ 𝔥 ↔ X.1 ∈ soSub d.QW ∧
       X.2 - CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ) X.1 ∈
@@ -341,8 +342,9 @@ theorem descentJac_lie_hxProd (hxn : IsNondeg (d.QW.comp (fixedSub x).subtype))
         deltaGGP d t :=
   descentJac_lie_eq_sq_mul_deltaGGP hs _ t.2 (fun _ => specP_fst_hxProd hxn h' t) h0
 
-/-- **`η^G(y)^{1/2} = η^H(y) · Δ(t)^{1/2}`** for `y = ι(h') · diag(t)` as in `descentJac_lie_hxProd`:
-the factor by which `(^{hg}f)_{x,Ω_x}` and `η^H_x` differ in Beuzart-Plessis, Astérisque 418,
+/-- **`η^G(y)^{1/2} = η^H(y) · Δ(t)^{1/2}`** for `y = ι(h') · diag(t)` as in
+`descentJac_lie_hxProd`: the factor by which `(^{hg}f)_{x,Ω_x}` and
+`η^H_x` differ in Beuzart-Plessis, Astérisque 418,
 (11.6.3), p. 251. -/
 theorem sqrt_descentJac_lie_hxProd (hxn : IsNondeg (d.QW.comp (fixedSub x).subtype))
     (h' : ↥(d.restrictFix x hxn).H) (t : ↥(d.torusOf x))
