@@ -34,3 +34,4 @@ GSpinGGP.renard_isMulRightInvariant_haar_torusOf
 GSpinGGP.bp_eq_3_4_3_parInd
 GSpinGGP.waldspurger2010_lemme_2_3
 GSpinGGP.rodier_germ_one_glPart
+GSpinGGP.bp_3_2_5_HmodAGH

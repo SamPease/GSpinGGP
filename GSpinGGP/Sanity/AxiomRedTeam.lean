@@ -36,6 +36,7 @@ import GSpinGGP.Sanity.AxiomRedTeam.ScuspLiftExamples
 import GSpinGGP.Sanity.AxiomRedTeam.ScuspLiftRegular
 import GSpinGGP.Sanity.AxiomRedTeam.InducedCharacter
 import GSpinGGP.Sanity.AxiomRedTeam.RodierGLPart
+import GSpinGGP.Sanity.AxiomRedTeam.Localization
 
 /-!
 # Checks of the literature axioms on small instances
@@ -357,6 +358,17 @@ the axiom it tests.  `local_ggp` does not import this file.
   `check_gl2_step_not_isTempered`); live automation probes (`automation_probe_rodier_toyD`,
   `automation_probe_rodier_gl2Levi`).  Not covered in Lean: an infinite-dimensional tempered
   representation on a nonabelian `GL_n`-step (`n ≥ 2`).
+* `bp_3_2_5_HmodAGH` (`AxiomRedTeam/Localization.lean`, the integration formula (3.2.5) of
+  semisimple descent at `H/A_{G,H}` and `x̄`): the hypotheses hold at every semisimple `x` of every
+  datum, with `diag x ∈ Ω` (`exists_hyps`); V for `Ω = ∅` (`check_empty`), V at `x = 1` on every
+  datum, for every `Ω`, `f` and all measures (`check_one`), more generally for `diag x` central
+  (`check_central`); homogeneity in both measures (`check_smul_left`, `check_smul_right`); the index
+  is not `0` (`index_ne_zero`) and the lift `Quotient.out` does not matter
+  (`descentJac_central_mul`); the exponent of the Jacobian on `G_m ⋉ F²` (`model_fibre_check`);
+  the hypothesis `η^{H̄}_x̄ ≠ 0` does not follow from the others
+  (`preHyps_and_descentJac_eq_zero`, `split4r1_preHyps_and_descentJac_eq_zero`); automation
+  probes (`automation_probe`, `automation_probe_general`, live). Not covered: V at `diag x` not
+  central, an index other than `1`, a nontrivial Jacobian on a GGP datum.
 
 `WholeSystem.lean` also proves, at `toyD`, the conclusions of several `sorry` statements on the
 path of the main theorem and the multiplicity formula for the trivial representation, with both
