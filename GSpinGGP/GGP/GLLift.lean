@@ -3,6 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.GLLift
+import GSpinGGP.Foundations.GLMirabolic
 import GSpinGGP.GGP.TorusEmbed
 import GSpinGGP.GGP.LeviSubgroup
 
@@ -25,6 +26,9 @@ Math. 54 (2002), §2; Thesis §5.1.2, §9.3).
 * `flagProj : P →* GL(Z') × GSpin(Ṽ)`, the projection with kernel the unipotent radical `N`
   (`flagProj_eq_one_iff`) and section `glLeviHom` (`flagProj_glLeviHom`), with its description by
   the action on `Z'` and on `Z'^⊥/Z'` (`specP_e_of_mem_flagStab`, `specP_sub_mem_of_mem_flagStab`).
+* `IsHypFrame.stepFlag`, `IsHypFrame.fullFlag`: the flag `0 ⊂ Z'` and the full flag of the `eᵢ`;
+  the unipotent radical of the full flag is the preimage in `P` of the upper unitriangular subgroup
+  of `GL(Z')` (`mem_flagUnip_fullFlag_iff`).
 
 Everything here holds over any field with `2` invertible, so in the non-archimedean, real and
 complex cases alike.  The frame may be empty (`n = 0`): then `P = GSpin(V) = GSpin(Ṽ)`.
@@ -71,6 +75,17 @@ theorem eq_frameSum_of_orth (hF : IsHypFrame Q (LinearMap.range j.toLinearMap) e
   rw [polar_eq_two_mul_bform, bform_isometry] at h2
   rw [bform_comm]
   exact (mul_eq_zero.1 h2).resolve_left (Invertible.ne_zero 2)
+
+/-- `Z'^⊥ = W + Z'`. -/
+theorem exists_eq_add_of_mem_orthogonal {W : Submodule K V} (hF : IsHypFrame Q W e f) {v : V}
+    (hv : v ∈ (bform Q).orthogonal (Submodule.span K (Set.range e))) :
+    ∃ w ∈ W, ∃ z ∈ Submodule.span K (Set.range e), v = w + z := by
+  refine ⟨_, hF.proj_mem v, frameSum Q e f v, ?_, (sub_add_cancel _ _).symm⟩
+  have hve : ∀ k, polar Q v (e k) = 0 := fun k => by
+    rw [polar_comm, polar_eq_two_mul_bform, LinearMap.BilinForm.mem_orthogonal_iff.1 hv _
+      (Submodule.subset_span ⟨k, rfl⟩), mul_zero]
+  simp only [frameSum, hve, zero_smul, add_zero]
+  exact Submodule.sum_smul_mem _ _ fun k _ => Submodule.subset_span ⟨k, rfl⟩
 
 omit [Invertible (2 : K)] in
 theorem linearIndependent_e {W : Submodule K V} (hF : IsHypFrame Q W e f) :
@@ -382,16 +397,10 @@ theorem exists_glLeviHom_inv_mul_mem {p : GSpin Q} (hp : p ∈ flagStab FL) :
       rw [hve]; exact Submodule.subset_span ⟨k, rfl⟩, fun i z hz => ?_, fun z hz => ?_⟩
     · rw [hvt z (FL.strictMono.monotone (Fin.le_last _) hz), sub_self]; exact zero_mem _
     · -- `Z'^⊥ = Z' ⊕ Ṽ`
-      obtain ⟨y, hy⟩ := hF.proj_mem z
-      have hze : ∀ k, polar Q z (e k) = 0 := fun k => by
-        rw [polar_comm, polar_eq_two_mul_bform, LinearMap.BilinForm.mem_orthogonal_iff.1 hz _
-          (htop ▸ Submodule.subset_span ⟨k, rfl⟩), mul_zero]
-      have hfr : IsHypFrame.frameSum Q e f z ∈ FL.top := by
-        simp only [IsHypFrame.frameSum, hze, zero_smul, add_zero, htop]
-        exact Submodule.sum_smul_mem _ _ fun k _ => Submodule.subset_span ⟨k, rfl⟩
-      have hz' : z = j y + IsHypFrame.frameSum Q e f z := by
-        rw [show j y = z - IsHypFrame.frameSum Q e f z from hy, sub_add_cancel]
-      rw [hz', map_add, hvj, hvt _ hfr, sub_self]; exact zero_mem _
+      rw [htop] at hz
+      obtain ⟨_, ⟨y, rfl⟩, t, ht, rfl⟩ := hF.exists_eq_add_of_mem_orthogonal hz
+      change specP Q v (j y + t) - (j y + t) ∈ _
+      rw [map_add, hvj, hvt _ (htop ▸ ht), sub_self]; exact zero_mem _
   obtain ⟨a, ha⟩ := exists_mul_scalarGSpin_mem_flagUnip_of_mem_flagUnipSO hQ hvSO
   refine ⟨(g, scalarGSpin Q' a⁻¹ * h), ?_⟩
   have hcen := Subgroup.mem_center_iff.mp (scalarGSpin_mem_center Q a)
@@ -476,5 +485,205 @@ theorem specP_sub_mem_of_mem_flagStab (p : ↥(flagStab FL)) (y : V') :
     specP_glLeviHom_map hQ hQ' hF x.1 x.2 y] at h2
 
 end Proj
+
+/-! ## 3. The flags of a frame and the maximal unipotent subgroup -/
+
+namespace IsHypFrame
+
+variable {W : Submodule K V}
+
+/-- The flag `0 ⊂ Z'` with one step, for a nonempty frame. -/
+def stepFlag {e f : Fin (n + 1) → V} (hF : IsHypFrame Q W e f) : IsotropicFlag Q where
+  len := 1
+  sub := ![⊥, Submodule.span K (Set.range e)]
+  sub_zero := rfl
+  strictMono := Fin.strictMono_iff_lt_succ.2 fun i => by
+    rw [Fin.fin_one_eq_zero i]
+    refine bot_lt_iff_ne_bot.2 fun h => hF.linearIndependent_e.ne_zero 0 ?_
+    exact (Submodule.mem_bot K).1 (h ▸ Submodule.subset_span ⟨0, rfl⟩)
+  isotropic := Fin.forall_fin_two.2
+    ⟨fun u hu => by rw [(Submodule.mem_bot K).1 hu, map_zero], fun u hu =>
+      hF.isTotallyIsotropic_span_e u hu⟩
+
+omit [FiniteDimensional K V] in
+theorem stepFlag_len {e f : Fin (n + 1) → V} (hF : IsHypFrame Q W e f) : hF.stepFlag.len ≤ 1 :=
+  le_rfl
+
+omit [FiniteDimensional K V] in
+theorem stepFlag_top {e f : Fin (n + 1) → V} (hF : IsHypFrame Q W e f) :
+    hF.stepFlag.top = Submodule.span K (Set.range e) := rfl
+
+/-- The full flag `⟨e₀⟩ ⊂ ⟨e₀, e₁⟩ ⊂ ⋯ ⊂ Z'` of a frame. -/
+def fullFlag (hF : IsHypFrame Q W e f) : IsotropicFlag Q :=
+  .ofFamily e hF.linearIndependent_e hF.isTotallyIsotropic_span_e
+
+omit [FiniteDimensional K V] in
+theorem fullFlag_top (hF : IsHypFrame Q W e f) :
+    hF.fullFlag.top = Submodule.span K (Set.range e) := IsotropicFlag.ofFamily_top
+
+omit [FiniteDimensional K V] in
+theorem fullFlag_sub (hF : IsHypFrame Q W e f) (i : Fin (hF.fullFlag.len + 1)) :
+    hF.fullFlag.sub i = Submodule.span K (e '' {k | (k : ℕ) < i}) := by
+  change Submodule.span K (Set.range (e ∘ Fin.castLE _)) = _
+  congr 1
+  ext v
+  constructor
+  · rintro ⟨k, rfl⟩; exact ⟨Fin.castLE (Fin.is_le i) k, k.isLt, rfl⟩
+  · rintro ⟨k, hk, rfl⟩; exact ⟨⟨k, hk⟩, rfl⟩
+
+/-- **The unipotent radical of the full flag of a frame, on generators**: `P(u)` is upper
+unitriangular on `e₀, e₁, …` and trivial on `Z'^⊥/Z' = W`. -/
+theorem mem_flagUnipSO_fullFlag_iff (hF : IsHypFrame Q W e f)
+    {u : GSpin Q} : u ∈ flagUnipSO hF.fullFlag ↔
+      (∀ k, specP Q u (e k) - e k ∈ Submodule.span K (e '' {i | i < k})) ∧
+        ∀ w ∈ W, specP Q u w - w ∈ Submodule.span K (Set.range e) := by
+  constructor
+  · rintro ⟨-, h1, h2⟩
+    refine ⟨fun k => ?_, fun w hw => ?_⟩
+    · have h := h1 k (e k) (by
+        rw [fullFlag_sub]; exact Submodule.subset_span ⟨k, Nat.lt_succ_self _, rfl⟩)
+      rwa [fullFlag_sub] at h
+    · rw [← hF.fullFlag_top]
+      refine h2 w (LinearMap.BilinForm.mem_orthogonal_iff.2 fun z hz => ?_)
+      rw [fullFlag_top] at hz
+      refine Submodule.span_induction (p := fun z _ => bform Q z w = 0) ?_ (by simp)
+        (fun x y _ _ hx hy => by rw [map_add, LinearMap.add_apply, hx, hy, add_zero])
+        (fun c x _ hx => by rw [map_smul, LinearMap.smul_apply, hx, smul_zero]) hz
+      rintro _ ⟨i, rfl⟩
+      have h := ((hF.mem_iff w).1 hw i).1
+      rw [polar_comm, polar_eq_two_mul_bform] at h
+      exact (mul_eq_zero.1 h).resolve_left (Invertible.ne_zero 2)
+  · rintro ⟨h1, h2⟩
+    -- `P(u) − 1` on the span of the first `i + 1` vectors
+    have key : ∀ i : ℕ, ∀ v ∈ Submodule.span K (e '' {k | (k : ℕ) < i + 1}),
+        specP Q u v - v ∈ Submodule.span K (e '' {k | (k : ℕ) < i}) := fun i v hv => by
+      refine Submodule.span_induction (p := fun v _ => specP Q u v - v ∈
+        Submodule.span K (e '' {k | (k : ℕ) < i})) ?_ (by simp)
+        (fun a b _ _ ha hb => by rw [map_add, add_sub_add_comm]; exact add_mem ha hb)
+        (fun c a _ ha => by rw [map_smul, ← smul_sub]; exact Submodule.smul_mem _ _ ha) hv
+      rintro _ ⟨k, hk, rfl⟩
+      refine Submodule.span_mono (Set.image_mono fun l hl => ?_) (h1 k)
+      have hl' : (l : ℕ) < k := hl
+      have hk' : (k : ℕ) < i + 1 := hk
+      exact show (l : ℕ) < i by omega
+    have key' : ∀ i : ℕ, ∀ v ∈ Submodule.span K (e '' {k | (k : ℕ) < i}),
+        specP Q u v - v ∈ Submodule.span K (e '' {k | (k : ℕ) < i}) := fun i v hv =>
+      key i v (Submodule.span_mono (Set.image_mono fun l hl => Nat.lt_succ_of_lt hl) hv)
+    refine ⟨mem_flagStab_iff.2 fun i v hv => ?_, fun i v hv => ?_, fun v hv => ?_⟩
+    · rw [fullFlag_sub] at hv ⊢
+      simpa using add_mem (key' i v hv) hv
+    · rw [fullFlag_sub] at hv ⊢
+      exact key i v hv
+    · rw [fullFlag_top] at hv ⊢
+      obtain ⟨w, hw, z, hz, rfl⟩ := hF.exists_eq_add_of_mem_orthogonal hv
+      rw [map_add, add_sub_add_comm]
+      have hr : e '' {k | (k : ℕ) < n} = Set.range e := by
+        rw [← Set.image_univ]; congr 1; ext k; simp
+      exact add_mem (h2 w hw) (hr ▸ key' n z (hr.symm ▸ hz))
+
+end IsHypFrame
+
+section FullFlag
+
+variable {FL : IsotropicFlag Q} (hlen : FL.len ≤ 1)
+  (htop : FL.top = Submodule.span K (Set.range e))
+
+omit [FiniteDimensional K V'] in
+/-- The lift of an upper unitriangular matrix lies in the unipotent radical of the full flag. -/
+theorem glLift_mem_flagUnip_fullFlag {g : GL (Fin n) K}
+    (hg : g ∈ TauCeti.upperUnitriangularGroup (Fin n) K) :
+    glLift hQ hF g ∈ flagUnip hF.fullFlag := by
+  have hg' := (Matrix.isUpperUnitriangular_def _).1 (TauCeti.UpperUnitriangularGroup.mem_iff.1 hg)
+  have hSO : glLift hQ hF g ∈ flagUnipSO hF.fullFlag := by
+    refine hF.mem_flagUnipSO_fullFlag_iff.2 ⟨fun k => ?_, fun w hw => ?_⟩
+    · rw [specP_glLift_e, ← Finset.add_sum_erase _ _ (Finset.mem_univ k), hg'.2, one_smul,
+        add_sub_cancel_left]
+      refine Submodule.sum_mem _ fun i hi => ?_
+      rcases lt_or_gt_of_ne (Finset.ne_of_mem_erase hi) with h | h
+      · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, h, rfl⟩)
+      · rw [show (g : Matrix (Fin n) (Fin n) K) i k = 0 from hg'.1 h, zero_smul]
+        exact zero_mem _
+    · rw [specP_glLift_of_mem hQ hF g hw, sub_self]; exact zero_mem _
+  obtain ⟨c, hc⟩ := exists_mul_scalarGSpin_mem_flagUnip_of_mem_flagUnipSO hQ hSO
+  rwa [(isGLLift_glLift hQ hF g).eq_one_of_isNilpotent hF hc.2.2.2, map_one, mul_one] at hc
+
+include hlen htop in
+/-- **The unipotent radical of the full flag** `⟨e₀⟩ ⊂ ⋯ ⊂ Z'` in terms of the projection
+`P → GL(Z') × GSpin(Ṽ)`: it is the preimage of `N_{Z'} × 1`, with `N_{Z'}` the upper unitriangular
+subgroup of `GL(Z')`. -/
+theorem mem_flagUnip_fullFlag_iff {p : GSpin Q} : p ∈ flagUnip hF.fullFlag ↔
+    ∃ hp : p ∈ flagStab FL, (flagProj hQ hQ' hF hlen htop ⟨p, hp⟩).1 ∈
+      TauCeti.upperUnitriangularGroup (Fin n) K ∧
+        (flagProj hQ hQ' hF hlen htop ⟨p, hp⟩).2 = 1 := by
+  -- the unipotent radical of `Z'` lies in that of the full flag
+  have hle : flagUnip FL ≤ flagUnip hF.fullFlag := fun u hu => by
+    have hSO := flagUnip_le_flagUnipSO FL hu
+    refine mem_flagUnip_iff_flagUnipSO.2 ⟨hF.mem_flagUnipSO_fullFlag_iff.2
+      ⟨fun k => ?_, ?_⟩, hu.2.2.2⟩
+    · rw [specP_eq_self_of_mem_flagUnipSO hlen hSO (htop ▸ Submodule.subset_span ⟨k, rfl⟩),
+        sub_self]
+      exact zero_mem _
+    · rintro _ ⟨y, rfl⟩
+      exact htop ▸ hSO.2.2 _ (map_mem_orthogonal_top hF htop y)
+  constructor
+  · intro hu
+    have hSO := hF.mem_flagUnipSO_fullFlag_iff.1 (flagUnip_le_flagUnipSO _ hu)
+    have hp : p ∈ flagStab FL := (mem_flagStab_iff_of_len_le_one hlen htop).2 fun k => by
+      simpa using add_mem (Submodule.span_mono (Set.image_subset_range _ _) (hSO.1 k))
+        (Submodule.subset_span ⟨k, rfl⟩ : e k ∈ Submodule.span K (Set.range e))
+    refine ⟨hp, ?_⟩
+    have hx := (flagProj_eq_iff hQ hQ' hF hlen htop (p := ⟨p, hp⟩)).1 rfl
+    have he := specP_e_of_mem_flagStab hQ hQ' hF hlen htop ⟨p, hp⟩
+    set x := flagProj hQ hQ' hF hlen htop ⟨p, hp⟩
+    -- the matrix is unitriangular
+    have hx1 : x.1 ∈ TauCeti.upperUnitriangularGroup (Fin n) K := by
+      have hcoef : ∀ i k, k ≤ i → (x.1 : Matrix (Fin n) (Fin n) K) i k =
+          if i = k then 1 else 0 := fun i k hik => by
+        have h1 : ∀ v ∈ Submodule.span K (e '' {l | l < k}), polar Q v (f i) = 0 :=
+          fun v hv => by
+            refine Submodule.span_induction (p := fun v _ => polar Q v (f i) = 0) ?_ (by simp)
+              (fun a b _ _ ha hb => by rw [polar_add_left, ha, hb, add_zero])
+              (fun c a _ ha => by rw [polar_smul_left, ha, smul_zero]) hv
+            rintro _ ⟨l, hl, rfl⟩
+            rw [hF.polar_ef, ite_eq_right (lt_of_lt_of_le hl hik).ne]
+        have h2 := h1 _ (hSO.1 k)
+        have h3 : ∀ a : Fin n → K, polar Q (∑ i, a i • e i) (f i) = a i := fun a => by
+          simpa using hF.polar_sum_f a 0 i
+        rw [he, polar_sub_left, h3, hF.polar_ef, sub_eq_zero] at h2
+        rw [h2]; simp only [eq_comm]
+      refine TauCeti.UpperUnitriangularGroup.mem_iff.2 ((Matrix.isUpperUnitriangular_def _).2
+        ⟨fun i k hik => ?_, fun i => ?_⟩)
+      · rw [hcoef i k (le_of_lt hik)]; exact ite_eq_right (ne_of_gt hik)
+      · rw [hcoef i i le_rfl, ite_eq_left rfl]
+    refine ⟨hx1, ?_⟩
+    -- the component in `GSpin(Ṽ)` is unipotent and acts trivially
+    have hh : GSpin.map j hQ' x.2 ∈ flagUnip hF.fullFlag := by
+      have h := (flagUnip _).mul_mem ((flagUnip _).inv_mem
+        (glLift_mem_flagUnip_fullFlag hQ hF hx1)) ((flagUnip _).mul_mem hu
+          ((flagUnip _).inv_mem (hle hx)))
+      convert h using 1
+      rw [show glLeviHom hQ hQ' hF x = glLift hQ hF x.1 * GSpin.map j hQ' x.2 from rfl]
+      group
+    have hP : specP Q (GSpin.map j hQ' x.2) = 1 := by
+      refine LinearEquiv.toLinearMap_injective (hF.linearMap_ext ?_ (fun i => ?_) fun i => ?_)
+      · rintro _ ⟨y, rfl⟩
+        have h1 := hh.2.2.1 (j y) (map_mem_orthogonal_top hF hF.fullFlag_top y)
+        rw [specP_map_apply, ← map_sub] at h1
+        have h2 := eq_zero_of_map_mem_top hQ' hF hF.fullFlag_top h1
+        change specP Q (GSpin.map j hQ' x.2) (j y) = j y
+        rw [specP_map_apply, sub_eq_zero.1 h2]
+      · exact specP_map_apply_of_orth j hQ' _ fun y => hF.polar_map_e y i
+      · exact specP_map_apply_of_orth j hQ' _ fun y => hF.polar_map_f y i
+    exact GSpin.map_injective j hQ' ((eq_one_of_specP_eq_one hQ hP hh.2.2.2).trans
+      (map_one _).symm)
+  · rintro ⟨hp, h1, h2⟩
+    have hx := (flagProj_eq_iff hQ hQ' hF hlen htop (p := ⟨p, hp⟩)).1 rfl
+    set x := flagProj hQ hQ' hF hlen htop ⟨p, hp⟩
+    have h := (flagUnip _).mul_mem (glLift_mem_flagUnip_fullFlag hQ hF h1) (hle hx)
+    rwa [show glLeviHom hQ hQ' hF x = glLift hQ hF x.1 by
+      rw [show glLeviHom hQ hQ' hF x = glLift hQ hF x.1 * GSpin.map j hQ' x.2 from rfl, h2,
+        map_one, mul_one], mul_inv_cancel_left] at h
+
+end FullFlag
 
 end GSpinGGP
