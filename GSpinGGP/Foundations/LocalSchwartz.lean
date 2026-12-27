@@ -41,8 +41,7 @@ The sign does not affect any of the bounds.
 
 In the archimedean case the Lie structure is the one `archLieStructure?` fixes; that the three
 conditions do not depend on the choices inside it is not yet proved.  The cited source takes `F` to
-be `p`-adic or `ℝ`; for `F = ℂ` the group is regarded as a real Lie group.  `LocalIsWeakContinuous`
-has no user yet.
+be `p`-adic or `ℝ`; for `F = ℂ` the group is regarded as a real Lie group.
 
 ## Main results
 
@@ -50,8 +49,10 @@ has no user yet.
   `F` non-archimedean; `…_iff_of_not_isUltrametricDist`: for `F` archimedean and `G` closed.
 * `LocalIsWeakSchwartz.zero`, `.add`, `.smul`: weak Schwartz functions form a vector space.
 * `LocalIsSchwartz.localIsWeakSchwartz`: `𝒞 ⊆ 𝒞^w`.
-* `LieRep.IsSchwartz.of_mem_testFunctions`: `C_c^∞(G) ⊆ 𝒞(G)` for a real Lie group.
--/
+* `LocalIsSchwartz.of_le_weight`, `LocalIsWeakSchwartz.of_le_weight`,
+  `LocalIsWeakContinuous.of_le_weight`: monotonicity in the weight `Ξ`, hence invariance under
+  equivalent weights.
+* `LieRep.IsSchwartz.of_mem_testFunctions`: `C_c^∞(G) ⊆ 𝒞(G)` for a real Lie group. -/
 
 open Manifold
 open scoped ContDiff Manifold
@@ -125,6 +126,69 @@ theorem HasGrowth.mono (hΞ : ∀ g, 0 ≤ Ξ g) (hσ : ∀ g, 1 ≤ σ g) (hnm 
   have h0 := zero_lt_one.trans_le (hσ g)
   exact mul_le_mul_of_nonneg_left (inv_anti₀ (pow_pos h0 n) (pow_le_pow_right₀ (hσ g) hnm))
     (mul_nonneg (norm_nonneg _) (inv_nonneg.2 (hΞ g)))
+
+/-- The seminorm `p_{-n}(f)` is nonnegative for nonnegative weights. -/
+theorem growthSeminorm_nonneg (hΞ : ∀ g, 0 ≤ Ξ g) (hσ : ∀ g, 0 ≤ σ g) (n : ℕ) (f : G → ℂ) :
+    0 ≤ growthSeminorm Ξ σ n f :=
+  Real.iSup_nonneg fun g =>
+    mul_nonneg (mul_nonneg (norm_nonneg _) (inv_nonneg.2 (hΞ g)))
+      (inv_nonneg.2 (pow_nonneg (hσ g) n))
+
+private theorem mul_inv_mul_le_of_le {a s c x x' : ℝ} (ha : 0 ≤ a) (hs : 0 ≤ s) (hc : 0 < c)
+    (hx' : 0 < x') (hle : c * x' ≤ x) : a * x⁻¹ * s ≤ c⁻¹ * (a * x'⁻¹ * s) := by
+  have h : x⁻¹ ≤ c⁻¹ * x'⁻¹ := mul_inv c x' ▸ inv_anti₀ (mul_pos hc hx') hle
+  calc a * x⁻¹ * s ≤ a * (c⁻¹ * x'⁻¹) * s := by gcongr
+    _ = _ := by ring
+
+/-- Decay passes to a larger weight `Ξ ≥ c Ξ'`. -/
+theorem HasDecay.of_le_weight {Ξ' : G → ℝ} (hΞ' : ∀ g, 0 < Ξ' g) (hσ : ∀ g, 0 ≤ σ g) {c : ℝ}
+    (hc : 0 < c) (hle : ∀ g, c * Ξ' g ≤ Ξ g) (hf : HasDecay Ξ' σ n f) : HasDecay Ξ σ n f := by
+  obtain ⟨M, hM⟩ := hf
+  exact ⟨c⁻¹ * M, Set.forall_mem_range.2 fun g => (mul_inv_mul_le_of_le (norm_nonneg _)
+    (pow_nonneg (hσ g) n) hc (hΞ' g) (hle g)).trans
+      (mul_le_mul_of_nonneg_left (hM ⟨g, rfl⟩) (inv_nonneg.2 hc.le))⟩
+
+/-- Growth passes to a larger weight `Ξ ≥ c Ξ'`. -/
+theorem HasGrowth.of_le_weight {Ξ' : G → ℝ} (hΞ' : ∀ g, 0 < Ξ' g) (hσ : ∀ g, 0 ≤ σ g) {c : ℝ}
+    (hc : 0 < c) (hle : ∀ g, c * Ξ' g ≤ Ξ g) (hf : HasGrowth Ξ' σ n f) : HasGrowth Ξ σ n f := by
+  obtain ⟨M, hM⟩ := hf
+  exact ⟨c⁻¹ * M, Set.forall_mem_range.2 fun g => (mul_inv_mul_le_of_le (norm_nonneg _)
+    (inv_nonneg.2 (pow_nonneg (hσ g) n)) hc (hΞ' g) (hle g)).trans
+      (mul_le_mul_of_nonneg_left (hM ⟨g, rfl⟩) (inv_nonneg.2 hc.le))⟩
+
+/-- Comparison of growth seminorms for `Ξ ≥ c Ξ'`. -/
+theorem growthSeminorm_le_of_le_weight {Ξ' : G → ℝ} (hΞ' : ∀ g, 0 < Ξ' g) (hσ : ∀ g, 0 ≤ σ g)
+    {c : ℝ} (hc : 0 < c) (hle : ∀ g, c * Ξ' g ≤ Ξ g) (hf : HasGrowth Ξ' σ n f) :
+    growthSeminorm Ξ σ n f ≤ c⁻¹ * growthSeminorm Ξ' σ n f :=
+  Real.iSup_le (fun g => (mul_inv_mul_le_of_le (norm_nonneg _)
+      (inv_nonneg.2 (pow_nonneg (hσ g) n)) hc (hΞ' g) (hle g)).trans
+      (mul_le_mul_of_nonneg_left (le_ciSup hf g) (inv_nonneg.2 hc.le)))
+    (mul_nonneg (inv_nonneg.2 hc.le) (growthSeminorm_nonneg (fun g => (hΞ' g).le) hσ n f))
+
+/-- Decay is preserved by `f ↦ (g ↦ conj f(g⁻¹))` for inversion-invariant weights. -/
+theorem HasDecay.conj_inv [Group G] (hΞ : ∀ g, Ξ g⁻¹ = Ξ g) (hσ : ∀ g, σ g⁻¹ = σ g)
+    (hf : HasDecay Ξ σ n f) : HasDecay Ξ σ n fun g => star (f g⁻¹) := by
+  obtain ⟨M, hM⟩ := hf
+  refine ⟨M, Set.forall_mem_range.2 fun g => ?_⟩
+  simpa only [norm_star, ← hΞ g, ← hσ g] using hM ⟨g⁻¹, rfl⟩
+
+/-- Growth is preserved by `f ↦ (g ↦ conj f(g⁻¹))` for inversion-invariant weights. -/
+theorem HasGrowth.conj_inv [Group G] (hΞ : ∀ g, Ξ g⁻¹ = Ξ g) (hσ : ∀ g, σ g⁻¹ = σ g)
+    (hf : HasGrowth Ξ σ n f) : HasGrowth Ξ σ n fun g => star (f g⁻¹) := by
+  obtain ⟨M, hM⟩ := hf
+  refine ⟨M, Set.forall_mem_range.2 fun g => ?_⟩
+  simpa only [norm_star, ← hΞ g, ← hσ g] using hM ⟨g⁻¹, rfl⟩
+
+/-- The growth seminorm is preserved by `f ↦ (g ↦ conj f(g⁻¹))` for inversion-invariant weights. -/
+theorem growthSeminorm_conj_inv [Group G] (hΞ : ∀ g, Ξ g⁻¹ = Ξ g) (hσ : ∀ g, σ g⁻¹ = σ g)
+    (n : ℕ) (f : G → ℂ) :
+    growthSeminorm Ξ σ n (fun g => star (f g⁻¹)) = growthSeminorm Ξ σ n f := by
+  have heq : (fun g => ‖star (f g⁻¹)‖ * (Ξ g)⁻¹ * (σ g ^ n)⁻¹) =
+      fun g => ‖f g⁻¹‖ * (Ξ g⁻¹)⁻¹ * (σ g⁻¹ ^ n)⁻¹ := by
+    funext g; simp only [norm_star, hΞ g, hσ g]
+  unfold growthSeminorm
+  rw [heq]
+  exact (Equiv.inv G).iSup_comp (g := fun g => ‖f g‖ * (Ξ g)⁻¹ * (σ g ^ n)⁻¹)
 
 end Weights
 
@@ -297,6 +361,40 @@ theorem IsSchwartz.of_mem_testFunctions (hΞ : Continuous Ξ) (hΞ0 : ∀ g, Ξ 
     (hσ.pow n)).bddAbove_range_of_hasCompactSupport
     ((h.2.norm.mul_right (f' := fun g => (Ξ g)⁻¹)).mul_right (f' := fun g => σ g ^ n))
 
+/-- The Schwartz condition passes to a larger weight `Ξ ≥ c Ξ'`. -/
+theorem IsSchwartz.of_le_weight {Ξ' : G → ℝ} (hΞ' : ∀ g, 0 < Ξ' g) (hσ : ∀ g, 0 ≤ σ g) {c : ℝ}
+    (hc : 0 < c) (hle : ∀ g, c * Ξ' g ≤ Ξ g) (hf : IsSchwartz L Ξ' σ f) : IsSchwartz L Ξ σ f :=
+  ⟨hf.1, fun Xs Ys n => (hf.2 Xs Ys n).of_le_weight hΞ' hσ hc hle⟩
+
+/-- The weak Schwartz condition of degree `n` passes to a larger weight `Ξ ≥ c Ξ'`. -/
+theorem IsWeakSchwartzOfDegree.of_le_weight {Ξ' : G → ℝ} (hΞ' : ∀ g, 0 < Ξ' g) (hσ : ∀ g, 0 ≤ σ g)
+    {c : ℝ} (hc : 0 < c) (hle : ∀ g, c * Ξ' g ≤ Ξ g) (hf : IsWeakSchwartzOfDegree L Ξ' σ n f) :
+    IsWeakSchwartzOfDegree L Ξ σ n f :=
+  ⟨hf.1, fun Xs Ys => (hf.2 Xs Ys).of_le_weight hΞ' hσ hc hle⟩
+
+/-- Continuity of a linear form passes to a smaller weight `Ξ' ≤ c⁻¹ Ξ`. -/
+theorem IsWeakContinuous.of_le_weight {Ξ' : G → ℝ} {W : Submodule ℂ (G → ℂ)} {ℓ : ↥W →ₗ[ℂ] ℂ}
+    (hΞ' : ∀ g, 0 < Ξ' g) (hσ : ∀ g, 0 ≤ σ g) {c : ℝ} (hc : 0 < c) (hle : ∀ g, c * Ξ' g ≤ Ξ g)
+    (hℓ : IsWeakContinuous L Ξ σ W ℓ) : IsWeakContinuous L Ξ' σ W ℓ := by
+  intro n
+  obtain ⟨s, C, hC⟩ := hℓ n
+  refine ⟨s, max C 0 * c⁻¹, fun f hf' => ?_⟩
+  have hΞ0 : ∀ g, 0 ≤ Ξ g := fun g => (mul_pos hc (hΞ' g)).le.trans (hle g)
+  calc ‖ℓ f‖ ≤ C * ∑ w ∈ s, growthSeminorm Ξ σ n
+          (rightDerivWord L w.1 (leftDerivWord L w.2 f.val)) :=
+        hC f (hf'.of_le_weight hΞ' hσ hc hle)
+    _ ≤ max C 0 * ∑ w ∈ s, growthSeminorm Ξ σ n
+          (rightDerivWord L w.1 (leftDerivWord L w.2 f.val)) :=
+        mul_le_mul_of_nonneg_right (le_max_left _ _)
+          (Finset.sum_nonneg fun w _ => growthSeminorm_nonneg hΞ0 hσ n _)
+    _ ≤ max C 0 * ∑ w ∈ s, (c⁻¹ * growthSeminorm Ξ' σ n
+          (rightDerivWord L w.1 (leftDerivWord L w.2 f.val))) :=
+        mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun w _ =>
+          growthSeminorm_le_of_le_weight hΞ' hσ hc hle (hf'.2 w.1 w.2)) (le_max_right _ _)
+    _ = max C 0 * c⁻¹ * ∑ w ∈ s, growthSeminorm Ξ' σ n
+          (rightDerivWord L w.1 (leftDerivWord L w.2 f.val)) := by
+        rw [← Finset.mul_sum, mul_assoc]
+
 end LieRep
 
 /-! ### By case on the field -/
@@ -461,6 +559,71 @@ theorem LocalIsWeakSchwartz.smul (a : ℂ) (hf : LocalIsWeakSchwartz F Ξ σ f) 
       rw [hL] at hf
       obtain ⟨n, hn⟩ := hf
       exact ⟨n, hn.smul a⟩
+
+/-! #### Monotonicity in the weight `Ξ` -/
+
+/-- The Schwartz condition passes to a larger weight `Ξ ≥ c Ξ'`. -/
+theorem LocalIsSchwartz.of_le_weight {Ξ' : ↥G → ℝ} (hΞ' : ∀ g, 0 < Ξ' g) (hσ : ∀ g, 0 ≤ σ g)
+    {c : ℝ} (hc : 0 < c) (hle : ∀ g, c * Ξ' g ≤ Ξ g) (hf : LocalIsSchwartz F Ξ' σ f) :
+    LocalIsSchwartz F Ξ σ f := by
+  unfold LocalIsSchwartz at hf ⊢
+  split_ifs at hf ⊢
+  · exact ⟨hf.1, fun n => (hf.2 n).of_le_weight hΞ' hσ hc hle⟩
+  · cases hL : archLieStructure? F G with
+    | none => rw [hL] at hf; exact hf
+    | some L => rw [hL] at hf; exact hf.of_le_weight hΞ' hσ hc hle
+
+/-- The weak Schwartz condition passes to a larger weight `Ξ ≥ c Ξ'`. -/
+theorem LocalIsWeakSchwartz.of_le_weight {Ξ' : ↥G → ℝ} (hΞ' : ∀ g, 0 < Ξ' g) (hσ : ∀ g, 0 ≤ σ g)
+    {c : ℝ} (hc : 0 < c) (hle : ∀ g, c * Ξ' g ≤ Ξ g) (hf : LocalIsWeakSchwartz F Ξ' σ f) :
+    LocalIsWeakSchwartz F Ξ σ f := by
+  unfold LocalIsWeakSchwartz at hf ⊢
+  split_ifs at hf ⊢
+  · obtain ⟨hK, n, hn⟩ := hf
+    exact ⟨hK, n, hn.of_le_weight hΞ' hσ hc hle⟩
+  · cases hL : archLieStructure? F G with
+    | none => rw [hL] at hf; exact hf
+    | some L =>
+      rw [hL] at hf
+      obtain ⟨n, hn⟩ := hf
+      exact ⟨n, hn.of_le_weight hΞ' hσ hc hle⟩
+
+/-- Continuity of a linear form passes to a smaller weight `Ξ' ≤ c⁻¹ Ξ`. -/
+theorem LocalIsWeakContinuous.of_le_weight {Ξ' : ↥G → ℝ} (hΞ' : ∀ g, 0 < Ξ' g) (hσ : ∀ g, 0 ≤ σ g)
+    {c : ℝ} (hc : 0 < c) (hle : ∀ g, c * Ξ' g ≤ Ξ g) (hℓ : LocalIsWeakContinuous F Ξ σ W ℓ) :
+    LocalIsWeakContinuous F Ξ' σ W ℓ := by
+  unfold LocalIsWeakContinuous at hℓ ⊢
+  split_ifs at hℓ ⊢
+  · intro K hKo hKc n
+    obtain ⟨C, hC⟩ := hℓ K hKo hKc n
+    have hΞ0 : ∀ g, 0 ≤ Ξ g := fun g => (mul_pos hc (hΞ' g)).le.trans (hle g)
+    refine ⟨max C 0 * c⁻¹, fun f hfK hf' => ?_⟩
+    calc ‖ℓ f‖ ≤ C * growthSeminorm Ξ σ n f.val := hC f hfK (hf'.of_le_weight hΞ' hσ hc hle)
+      _ ≤ max C 0 * growthSeminorm Ξ σ n f.val :=
+          mul_le_mul_of_nonneg_right (le_max_left _ _) (growthSeminorm_nonneg hΞ0 hσ n f.val)
+      _ ≤ max C 0 * (c⁻¹ * growthSeminorm Ξ' σ n f.val) :=
+          mul_le_mul_of_nonneg_left (growthSeminorm_le_of_le_weight hΞ' hσ hc hle hf')
+            (le_max_right _ _)
+      _ = max C 0 * c⁻¹ * growthSeminorm Ξ' σ n f.val := by ring
+  · cases hL : archLieStructure? F G with
+    | none => rw [hL] at hℓ; exact hℓ
+    | some L => rw [hL] at hℓ; exact hℓ.of_le_weight hΞ' hσ hc hle
+
+/-- Transport of `LocalIsWeakContinuous` across an equality of submodules. -/
+theorem LocalIsWeakContinuous.congr_submodule {W' : Submodule ℂ (↥G → ℂ)} (hW : W = W') :
+    LocalIsWeakContinuous F Ξ σ W ℓ ↔
+      LocalIsWeakContinuous F Ξ σ W' (ℓ.comp (LinearEquiv.ofEq W W' hW).symm.toLinearMap) := by
+  subst hW
+  rfl
+
+variable (F Ξ σ W) in
+/-- The zero linear form is continuous on any space of weak Schwartz functions, for closed `G`. -/
+theorem LocalIsWeakContinuous.zero (hG : IsClosed (G : Set Aˣ)) :
+    LocalIsWeakContinuous F Ξ σ W 0 := by
+  by_cases h : IsUltrametricDist F
+  · exact localIsWeakContinuous_iff.2 fun _ _ _ _ => ⟨0, fun _ _ _ => by simp⟩
+  · exact (localIsWeakContinuous_iff_of_not_isUltrametricDist h hG).2 fun _ =>
+      ⟨∅, 0, fun _ _ => by simp⟩
 
 end Local
 

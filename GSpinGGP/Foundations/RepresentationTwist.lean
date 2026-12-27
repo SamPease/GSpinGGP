@@ -176,4 +176,55 @@ theorem isIrreducible_twist_iff (π : UnitaryRep G) (χ : G →ₜ* Circle) :
 
 end UnitaryRep
 
+section TwistLeftRegular
+
+open MeasureTheory
+
+variable {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
+  [T2Space G] [MeasurableSpace G] [BorelSpace G]
+
+/-- **Weak containment in the regular representation is stable under a unitary twist**: multiply
+the approximating `L²` functions by `x ↦ χ(x)⁻¹`. -/
+theorem WeaklyContainedIn.twist_leftRegular {π : UnitaryRep G}
+    (h : WeaklyContainedIn π (leftRegular G)) (χ : G →ₜ* Circle) :
+    WeaklyContainedIn (π.twist χ) (leftRegular G) := by
+  intro v K hK ε hε
+  obtain ⟨n, w, hw⟩ := h v K hK ε hε
+  have hmem : ∀ f : Lp ℂ 2 (Measure.haar : Measure G),
+      MemLp (fun x : G => (χ x⁻¹ : ℂ) * f x) 2 Measure.haar := fun f =>
+    (Lp.memLp f).mono (((continuous_subtypeVal.comp
+      (χ.continuous.comp continuous_inv)).aestronglyMeasurable).mul (Lp.aestronglyMeasurable f))
+      (.of_forall fun x => by simp)
+  let tw : Lp ℂ 2 (Measure.haar : Measure G) → Lp ℂ 2 (Measure.haar : Measure G) :=
+    fun f => (hmem f).toLp
+  have key : ∀ (g : G) (f : Lp ℂ 2 (Measure.haar : Measure G)),
+      ⟪(Measure.haar : Measure G).leftRegular ℂ ℂ 2 g (tw f), tw f⟫_ℂ =
+        (starRingEnd ℂ) (χ g : ℂ) * ⟪(Measure.haar : Measure G).leftRegular ℂ ℂ 2 g f, f⟫_ℂ := by
+    intro g f
+    rw [L2.inner_def, L2.inner_def, ← integral_const_mul]
+    have h1 := (hmem f).coeFn_toLp
+    refine integral_congr_ae ?_
+    filter_upwards [h1, Measure.coeFn_leftRegular (Measure.haar : Measure G) (𝕜 := ℂ) (E := ℂ) 2 g
+        (tw f), Measure.coeFn_leftRegular (Measure.haar : Measure G) (𝕜 := ℂ) (E := ℂ) 2 g f,
+      (measurePreserving_mul_left (Measure.haar : Measure G) g⁻¹).quasiMeasurePreserving.ae h1]
+      with x hx1 hx2 hx3 hx4
+    have hx1' : (tw f) x = (χ x⁻¹ : ℂ) * f x := hx1
+    have hx4' : (tw f) (g⁻¹ * x) = (χ (g⁻¹ * x)⁻¹ : ℂ) * f (g⁻¹ * x) := hx4
+    rw [hx2, hx3, hx4', hx1']
+    have h2 : (χ x : ℂ) * (starRingEnd ℂ) (χ x : ℂ) = 1 := by
+      rw [mul_comm, Complex.conj_mul', Circle.norm_coe]; norm_num
+    simp only [RCLike.inner_apply, mul_inv_rev, inv_inv, map_mul, Circle.coe_mul, map_inv,
+      Circle.coe_inv_eq_conj, Complex.conj_conj]
+    linear_combination ((starRingEnd ℂ) (χ g : ℂ) * f x * (starRingEnd ℂ) (f (g⁻¹ * x))) * h2
+  refine ⟨n, fun i => tw (w i), fun g hg => ?_⟩
+  have hl : ⟪(π.twist χ).ρ g v, v⟫_ℂ = (starRingEnd ℂ) (χ g : ℂ) * ⟪π.ρ g v, v⟫_ℂ :=
+    inner_smul_left _ _ _
+  have hr : ∀ i, ⟪(leftRegular G).ρ g (tw (w i)), tw (w i)⟫_ℂ =
+      (starRingEnd ℂ) (χ g : ℂ) * ⟪(leftRegular G).ρ g (w i), w i⟫_ℂ := fun i => key g (w i)
+  rw [hl, Finset.sum_congr rfl fun i _ => hr i, ← Finset.mul_sum, ← mul_sub, norm_mul,
+    Complex.norm_conj, Circle.norm_coe, one_mul]
+  exact hw g hg
+
+end TwistLeftRegular
+
 end GSpinGGP
