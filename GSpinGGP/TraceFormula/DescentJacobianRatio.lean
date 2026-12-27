@@ -298,8 +298,8 @@ theorem descentJac_lie_eq_sq_mul (y : ↥(d.HxSub x)) (hyx : Commute x (d.fst ((
   exact hd
 
 /-- **`η^G_{diag x}(y) = η^{H̄}_{x̄}(y)² · Δ(t)`** for `x` semisimple, `y ∈ H_x(F)` and
-`t ∈ T_x(F)` with `y_W = t` on `W''_x`, where `η^G_{diag x}(y) ≠ 0`.  (Where `η^G = 0`, `Δ(t)`,
-computed on `W''_t ⊊ W''_x`, is not `0`.) -/
+`t ∈ T_x(F)` with `y_W = t` on `W''_x`, where `η^G_{diag x}(y) ≠ 0`.  (The last condition excludes
+`W''_t ⊊ W''_x`, where `Δ(t)` is a determinant on a smaller space than `W''_x`.) -/
 theorem descentJac_lie_eq_sq_mul_deltaGGP (y : ↥(d.HxSub x)) {t : ↥(GSpin d.QW)}
     (ht : t ∈ d.torusOf x)
     (hyt : ∀ v ∈ movedSub x, specP d.QW (d.fst ((y : ↥d.H) : ↥d.G)) v = specP d.QW t v)
