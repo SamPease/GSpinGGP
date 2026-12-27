@@ -91,6 +91,7 @@ import GSpinGGP.Foundations.RegularNilpotent
 import GSpinGGP.Foundations.QuadraticForms
 import GSpinGGP.Foundations.HypPairEigen
 import GSpinGGP.Foundations.SemisimpleTaylor
+import GSpinGGP.Foundations.SemisimpleOrbitProper
 import GSpinGGP.Foundations.QuasiSplitClass
 import GSpinGGP.Foundations.ReflectionCharacter
 import GSpinGGP.Foundations.GSpinLipschitz
@@ -650,3 +651,4 @@ import GSpinGGP.TraceFormula.TxExpDomain
 import GSpinGGP.TraceFormula.TxLocalChart
 import GSpinGGP.TraceFormula.TxTensorSplitLocal
 import GSpinGGP.TraceFormula.TxTensorSplit
+import GSpinGGP.TraceFormula.TxOrbitIntegrable
