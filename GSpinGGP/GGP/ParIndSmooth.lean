@@ -29,7 +29,7 @@ groups*, 1995 notes, §2.4, p. 26: for a closed subgroup `H` of `G` and a smooth
   vector of the completion is fixed by a compact open `K₀`, hence lies in the image of the
   finite-dimensional space of `K₀`-fixed induced functions, whose values lie in `σ^∞`);
   `ParIndData.injective_smoothIndToParInd`: it is injective (the `L²(K)` seminorm is a norm on
-  smooth induced functions, `ParIndData.eq_zero_of_norm_eq_zero`); so
+  continuous induced functions, `ParIndData.eq_zero_of_norm_eq_zero`); so
   `ParIndData.smoothIndEquivParInd : i_P^G(σ^∞) ≅ i_P^G(σ)^∞` for admissible `σ`.
 * `GGPData.isFiniteLength_smoothRep_parInd_of_smoothInd`: finite length of `i_P^G(σ^∞)` implies
   finite length of `i_P^G(σ)^∞`.
@@ -87,13 +87,14 @@ def smoothInd : Representation ℂ ↥d.G D.SmoothIndV := D.smoothIndOf (smoothR
 
 /-- The underlying smooth induced function with values in `H_σ`. -/
 def smoothIndToPre : D.SmoothIndV →ₗ[ℂ] D.Pre where
-  toFun f := (⟨fun g => ((f.val.val g : ↥(smoothVectors D.σ)) : D.σ.H), by
-    refine ⟨fun p g => congrArg Subtype.val (f.val.property p g), ?_⟩
-    refine ⟨(Representation.coind D.P.subtype (D.normTwist (smoothRep D.σ))).stabilizer f.val,
-      f.property, fun g k hk => ?_⟩
-    have := Representation.mem_stabilizer.1 hk
-    exact congrArg (fun φ : ↥(Representation.coindV D.P.subtype (D.normTwist (smoothRep D.σ))) =>
-      ((φ.val g : ↥(smoothVectors D.σ)) : D.σ.H)) this⟩ : ↥D.smoothSpace)
+  toFun f := Submodule.inclusion D.smoothSpace_le_contSpace
+    ⟨fun g => ((f.val.val g : ↥(smoothVectors D.σ)) : D.σ.H), by
+      refine ⟨fun p g => congrArg Subtype.val (f.val.property p g), ?_⟩
+      refine ⟨(Representation.coind D.P.subtype (D.normTwist (smoothRep D.σ))).stabilizer f.val,
+        f.property, fun g k hk => ?_⟩
+      have := Representation.mem_stabilizer.1 hk
+      exact congrArg (fun φ : ↥(Representation.coindV D.P.subtype (D.normTwist (smoothRep D.σ))) =>
+        ((φ.val g : ↥(smoothVectors D.σ)) : D.σ.H)) this⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
@@ -168,10 +169,10 @@ theorem surjective_smoothIndToParInd (hσ : IsAdmissible D.σ) :
     exact Subtype.ext (D.toFun_mul_of_mem_preFix hf g hk)
   exact ⟨⟨φ, hφ⟩, Subtype.ext rfl⟩
 
-/-- **The seminorm of `Pre` is a norm**: `∫_K ‖f(k)‖² dk = 0` for a locally constant `f` forces
+/-- **The seminorm of `Pre` is a norm**: `∫_K ‖f(k)‖² dk = 0` for a continuous `f` forces
 `f = 0` on `K` (Haar measure charges open sets), hence on `G = P K`. -/
 theorem eq_zero_of_norm_eq_zero {f : D.Pre} (h : ‖f‖ = 0) : f = 0 := by
-  have hc := D.continuous_of_mem_smoothSpace (D.toFun_mem f)
+  have hc := D.continuous_toFun f
   have hcK : Continuous fun k : ↥D.K => D.toFun f k := hc.comp continuous_subtypeVal
   have h0 : RCLike.re (D.preInner f f) = 0 := by
     rw [norm_def, Real.sqrt_eq_zero (D.preInner_re_nonneg f)] at h
