@@ -82,8 +82,8 @@ private theorem exists_weakSchwartzChi_on_AG_mul (IW : d.IwasawaDatum) {K' : Sub
     obtain ⟨a, ha⟩ := not_not.1 fun h => hg (hf0 g h)
     exact ⟨a, a.2, _, ha, mul_inv_cancel_left _ _⟩
   -- bi-invariance under `K'` and equivariance under `A_G(F)`
-  have hbi : d.IsBiInvariant K' f := by
-    intro k hk k' hk' g
+  have hbi : IsBiInvariant K' f := by
+    refine isBiInvariant_iff_mul_mul.2 fun k hk k' hk' g => ?_
     have hiff : ∀ a : ↥d.AG, (a : ↥d.G)⁻¹ * (k * g * k') ∈ K' ↔ (a : ↥d.G)⁻¹ * g ∈ K' := fun a => by
       have e : (a : ↥d.G)⁻¹ * (k * g * k') = k * ((a : ↥d.G)⁻¹ * g) * k' := by
         have := hcent a⁻¹ k

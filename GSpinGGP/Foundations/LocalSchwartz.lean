@@ -1,0 +1,467 @@
+/-
+Copyright (c) 2026 Samantha Pease. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+import GSpinGGP.Foundations.LocalAnalysis
+import TauCeti.Geometry.Lie.RightInvariantVectorField
+import TauCeti.Geometry.Lie.InvariantVectorField.Basic
+import TauCeti.Geometry.Lie.TestFunction.Topology
+
+/-!
+# Schwartz and weak Schwartz functions on `G(F)`, by case on the field
+
+Let `F` be a local field, `G` a subgroup of `Aˣ` for a finite-dimensional `F`-algebra `A`, and
+`Ξ, σ : G → ℝ` two weights (in the applications Harish-Chandra's function `Ξ^G` and the log-norm).
+This file defines the conditions of Beuzart-Plessis, Astérisque 418, §1.5, pp. 25–27, on a function
+`f : G → ℂ`, with `p_n(f) = sup_g |f(g)| Ξ(g)⁻¹ σ(g)ⁿ`:
+
+* `LocalIsSchwartz F Ξ σ f` (the space `𝒞(G(F))`, pp. 25–26). For `F` non-archimedean: `f` is
+  bi-invariant under a compact open subgroup and `p_n(f) < ∞` for all `n`. For `F` archimedean: `f`
+  is smooth and `p_n(R(u) L(v) f) < ∞` for all `u, v ∈ U(𝔤)` and all `n`.
+* `LocalIsWeakSchwartz F Ξ σ f` (the space `𝒞^w(G(F))`, pp. 26–27). For `F` non-archimedean: `f` is
+  bi-invariant under a compact open subgroup and `p_{-n}(f) < ∞` for some `n`. For `F`
+  archimedean: `f` is smooth and there is one `n` with `p_{-n}(R(u) L(v) f) < ∞` for all
+  `u, v ∈ U(𝔤)`.
+* `LocalIsWeakContinuous F Ξ σ W ℓ`: the linear form `ℓ` on a space `W` of weak Schwartz functions
+  is continuous for the LF topology of `𝒞^w(G(F))` (p. 27), written with the seminorms on each step.
+
+The source takes real exponents `d > 0`; for `σ ≥ 1` natural exponents give the same conditions.
+It takes `F` to be `p`-adic or `ℝ`; for `F = ℂ` the archimedean definition is used with `G`
+regarded as a real Lie group and `𝔤` its real Lie algebra, as in
+`GSpinGGP/Foundations/LocalAnalysis.lean`.
+
+## The derivatives `R(u) L(v) f`
+
+`U(𝔤)` is spanned by the products `X₁ ⋯ X_k` of elements of `𝔤`, so a bound for all `u, v ∈ U(𝔤)`
+is the same as a bound for all pairs of finite words in `𝔤`. `LieRep.rightDerivWord L [X₁, …, X_k]`
+is `R(X₁ ⋯ X_k)`: `(R(X) f)(g) = d/dt|₀ f(g exp(tX))` is the derivative along the left-invariant
+field of `X`. `LieRep.leftDerivWord L [Y₁, …, Y_k]` is `(-1)^k L(Y₁ ⋯ Y_k)`: the source's
+`(L(Y) f)(g) = d/dt|₀ f(exp(-tY) g)` is minus the derivative along the right-invariant field of `Y`.
+The sign does not affect any of the bounds.
+
+In the archimedean case the Lie structure is the one `archLieStructure?` fixes; that the three
+conditions do not depend on the choices inside it is not yet proved.  The cited source takes `F` to
+be `p`-adic or `ℝ`; for `F = ℂ` the group is regarded as a real Lie group.  `LocalIsWeakContinuous`
+has no user yet.
+
+## Main results
+
+* `localIsSchwartz_iff`, `localIsWeakSchwartz_iff`, `localIsWeakContinuous_iff`: the conditions for
+  `F` non-archimedean; `…_iff_of_not_isUltrametricDist`: for `F` archimedean and `G` closed.
+* `LocalIsWeakSchwartz.zero`, `.add`, `.smul`: weak Schwartz functions form a vector space.
+* `LocalIsSchwartz.localIsWeakSchwartz`: `𝒞 ⊆ 𝒞^w`.
+* `LieRep.IsSchwartz.of_mem_testFunctions`: `C_c^∞(G) ⊆ 𝒞(G)` for a real Lie group.
+-/
+
+open Manifold
+open scoped ContDiff Manifold
+
+namespace GSpinGGP
+
+universe u
+
+/-! ### Growth conditions for a pair of weights -/
+
+section Weights
+
+variable {G : Type*}
+
+/-- The seminorm `p_n(f) = sup_g |f(g)| Ξ(g)⁻¹ σ(g)ⁿ` (Beuzart-Plessis, Astérisque 418, §1.5,
+p. 25). It is meaningful for `f` with `HasDecay Ξ σ n f`. -/
+noncomputable def decaySeminorm (Ξ σ : G → ℝ) (n : ℕ) (f : G → ℂ) : ℝ :=
+  ⨆ g, ‖f g‖ * (Ξ g)⁻¹ * σ g ^ n
+
+/-- `p_n(f) < ∞`, i.e. `|f| ≤ C Ξ σ⁻ⁿ` for some `C`. -/
+def HasDecay (Ξ σ : G → ℝ) (n : ℕ) (f : G → ℂ) : Prop :=
+  BddAbove (Set.range fun g => ‖f g‖ * (Ξ g)⁻¹ * σ g ^ n)
+
+/-- The seminorm `p_{-n}(f) = sup_g |f(g)| Ξ(g)⁻¹ σ(g)⁻ⁿ` (Beuzart-Plessis, Astérisque 418, §1.5,
+pp. 25, 27). It is meaningful for `f` with `HasGrowth Ξ σ n f`. -/
+noncomputable def growthSeminorm (Ξ σ : G → ℝ) (n : ℕ) (f : G → ℂ) : ℝ :=
+  ⨆ g, ‖f g‖ * (Ξ g)⁻¹ * (σ g ^ n)⁻¹
+
+/-- `p_{-n}(f) < ∞`, i.e. `|f| ≤ C Ξ σⁿ` for some `C`. -/
+def HasGrowth (Ξ σ : G → ℝ) (n : ℕ) (f : G → ℂ) : Prop :=
+  BddAbove (Set.range fun g => ‖f g‖ * (Ξ g)⁻¹ * (σ g ^ n)⁻¹)
+
+variable {Ξ σ : G → ℝ} {n m : ℕ} {f f' : G → ℂ}
+
+/-- Decay of order `0` is growth of order `0`. -/
+theorem HasDecay.hasGrowth_zero (hf : HasDecay Ξ σ 0 f) : HasGrowth Ξ σ 0 f := by
+  simpa only [HasGrowth, HasDecay, pow_zero, inv_one] using hf
+
+theorem HasGrowth.zero (Ξ σ : G → ℝ) (n : ℕ) : HasGrowth Ξ σ n (0 : G → ℂ) :=
+  ⟨0, by rintro _ ⟨g, rfl⟩; simp⟩
+
+theorem HasGrowth.add (hΞ : ∀ g, 0 ≤ Ξ g) (hσ : ∀ g, 0 ≤ σ g) (hf : HasGrowth Ξ σ n f)
+    (hf' : HasGrowth Ξ σ n f') : HasGrowth Ξ σ n (f + f') := by
+  obtain ⟨C, hC⟩ := hf
+  obtain ⟨C', hC'⟩ := hf'
+  refine ⟨C + C', ?_⟩
+  rintro _ ⟨g, rfl⟩
+  refine le_trans ?_ (add_le_add (hC ⟨g, rfl⟩) (hC' ⟨g, rfl⟩))
+  have h1 := inv_nonneg.2 (hΞ g)
+  have h2 := inv_nonneg.2 (pow_nonneg (hσ g) n)
+  simp only [← add_mul]
+  gcongr
+  exact norm_add_le _ _
+
+theorem HasGrowth.smul (a : ℂ) (hf : HasGrowth Ξ σ n f) : HasGrowth Ξ σ n (a • f) := by
+  obtain ⟨C, hC⟩ := hf
+  refine ⟨‖a‖ * C, ?_⟩
+  rintro _ ⟨g, rfl⟩
+  simp only [Pi.smul_apply, norm_smul, mul_assoc]
+  refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg a)
+  rw [← mul_assoc]
+  exact hC ⟨g, rfl⟩
+
+/-- The growth condition weakens as `n` grows, for `σ ≥ 1`. -/
+theorem HasGrowth.mono (hΞ : ∀ g, 0 ≤ Ξ g) (hσ : ∀ g, 1 ≤ σ g) (hnm : n ≤ m)
+    (hf : HasGrowth Ξ σ n f) : HasGrowth Ξ σ m f := by
+  obtain ⟨C, hC⟩ := hf
+  refine ⟨C, ?_⟩
+  rintro _ ⟨g, rfl⟩
+  refine le_trans ?_ (hC ⟨g, rfl⟩)
+  have h0 := zero_lt_one.trans_le (hσ g)
+  exact mul_le_mul_of_nonneg_left (inv_anti₀ (pow_pos h0 n) (pow_le_pow_right₀ (hσ g) hnm))
+    (mul_nonneg (norm_nonneg _) (inv_nonneg.2 (hΞ g)))
+
+end Weights
+
+/-! ### Real Lie groups -/
+
+namespace LieRep
+
+attribute [local instance] RealLieStructure.normedAddCommGroup RealLieStructure.normedSpace
+  RealLieStructure.finiteDimensional RealLieStructure.chartedSpace RealLieStructure.lieGroup
+
+variable {G : Type u} [Group G] [TopologicalSpace G] (L : RealLieStructure G)
+
+/-! #### Iterated derivatives along vector fields -/
+
+/-- The iterated derivative `V_{X₁} (⋯ (V_{X_k} f))` of `f : G → ℂ` along a word `[X₁, …, X_k]` in
+the index set of a family `V` of vector fields on `G`. It is used for the two families of invariant
+fields (`rightDerivWord`, `leftDerivWord`). -/
+noncomputable def derivWord {ι : Type*} (V : ι → ∀ g : G, TangentSpace 𝓘(ℝ, L.E) g) :
+    List ι → (G → ℂ) → G → ℂ
+  | [], f => f
+  | X :: Xs, f => fun g => mvfderiv 𝓘(ℝ, L.E) (derivWord V Xs f) g (V X g)
+
+/-- `R(X₁ ⋯ X_k) f` for `X_i ∈ 𝔤`: the iterated derivative of `f` along the left-invariant fields,
+`(R(X) f)(g) = d/dt|₀ f(g exp(tX))` (Beuzart-Plessis, Astérisque 418, §1.1, p. 13; §1.5, p. 26). -/
+noncomputable def rightDerivWord :
+    List (GroupLieAlgebra 𝓘(ℝ, L.E) G) → (G → ℂ) → G → ℂ :=
+  derivWord L mulInvariantVectorField
+
+/-- `(-1)^k L(Y₁ ⋯ Y_k) f` for `Y_i ∈ 𝔤`: the iterated derivative of `f` along the right-invariant
+fields. The source's `(L(Y) f)(g) = d/dt|₀ f(exp(-tY) g)` (Beuzart-Plessis, Astérisque 418, §1.5,
+p. 26) is minus the derivative along the right-invariant field of `Y`; the sign does not affect
+bounds. -/
+noncomputable def leftDerivWord :
+    List (GroupLieAlgebra 𝓘(ℝ, L.E) G) → (G → ℂ) → G → ℂ :=
+  derivWord L mulRightInvariantVectorField
+
+@[simp]
+theorem rightDerivWord_nil (f : G → ℂ) : rightDerivWord L [] f = f := rfl
+
+@[simp]
+theorem leftDerivWord_nil (f : G → ℂ) : leftDerivWord L [] f = f := rfl
+
+theorem rightDerivWord_cons (X : GroupLieAlgebra 𝓘(ℝ, L.E) G)
+    (Xs : List (GroupLieAlgebra 𝓘(ℝ, L.E) G)) (f : G → ℂ) (g : G) :
+    rightDerivWord L (X :: Xs) f g =
+      mvfderiv 𝓘(ℝ, L.E) (rightDerivWord L Xs f) g (mulInvariantVectorField X g) := rfl
+
+theorem leftDerivWord_cons (Y : GroupLieAlgebra 𝓘(ℝ, L.E) G)
+    (Ys : List (GroupLieAlgebra 𝓘(ℝ, L.E) G)) (f : G → ℂ) (g : G) :
+    leftDerivWord L (Y :: Ys) f g =
+      mvfderiv 𝓘(ℝ, L.E) (leftDerivWord L Ys f) g (mulRightInvariantVectorField Y g) := rfl
+
+section DerivWord
+
+variable {ι : Type*} {V : ι → ∀ g : G, TangentSpace 𝓘(ℝ, L.E) g} {f f' : G → ℂ}
+
+theorem derivWord_smul (a : ℂ) (f : G → ℂ) (Xs : List ι) :
+    derivWord L V Xs (a • f) = a • derivWord L V Xs f := by
+  induction Xs with
+  | nil => rfl
+  | cons X Xs ih =>
+    funext g
+    simp only [derivWord, ih, Pi.smul_apply]
+    rw [TauCeti.mvfderiv_const_smul_field, smul_apply]
+
+variable (hV : ∀ X, ContMDiff 𝓘(ℝ, L.E) 𝓘(ℝ, L.E).tangent ∞
+  (fun g => (V X g : TangentBundle 𝓘(ℝ, L.E) G)))
+include hV
+
+theorem contMDiff_derivWord (hf : ContMDiff 𝓘(ℝ, L.E) 𝓘(ℝ, ℂ) ∞ f) (Xs : List ι) :
+    ContMDiff 𝓘(ℝ, L.E) 𝓘(ℝ, ℂ) ∞ (derivWord L V Xs f) := by
+  induction Xs with
+  | nil => exact hf
+  | cons X Xs ih => exact (ih.contMDiff_mvfderiv_apply (by simp)).comp (hV X)
+
+theorem derivWord_add (hf : ContMDiff 𝓘(ℝ, L.E) 𝓘(ℝ, ℂ) ∞ f)
+    (hf' : ContMDiff 𝓘(ℝ, L.E) 𝓘(ℝ, ℂ) ∞ f') (Xs : List ι) :
+    derivWord L V Xs (f + f') = derivWord L V Xs f + derivWord L V Xs f' := by
+  induction Xs with
+  | nil => rfl
+  | cons X Xs ih =>
+    funext g
+    simp only [derivWord, ih, Pi.add_apply]
+    rw [mvfderiv_add ((contMDiff_derivWord L hV hf Xs).mdifferentiable (by simp) g)
+      ((contMDiff_derivWord L hV hf' Xs).mdifferentiable (by simp) g)]
+    rfl
+
+/-- Derivatives along smooth fields preserve `C_c^∞(G)`. -/
+theorem derivWord_mem_testFunctions (hf : f ∈ testFunctions L) (Xs : List ι) :
+    derivWord L V Xs f ∈ testFunctions L := by
+  induction Xs with
+  | nil => exact hf
+  | cons X Xs ih =>
+    obtain ⟨a, ha⟩ := ih
+    refine ⟨TauCeti.LieTestFunction.vectorFieldDeriv (V X) (hV X) a, ?_⟩
+    simp only [derivWord, ← ha]
+    rfl
+
+end DerivWord
+
+/-! #### Schwartz and weak Schwartz functions -/
+
+/-- **`𝒞(G)` for a real Lie group `G`** (Beuzart-Plessis, Astérisque 418, §1.5, p. 26, `F = ℝ`): `f`
+is smooth and `p_n(R(u) L(v) f) < ∞` for all `u, v ∈ U(𝔤)` and all `n`. The derivatives are taken
+along words in `𝔤`, which span `U(𝔤)`; `leftDerivWord` is `L(v)` up to sign. -/
+def IsSchwartz (Ξ σ : G → ℝ) (f : G → ℂ) : Prop :=
+  ContMDiff 𝓘(ℝ, L.E) 𝓘(ℝ, ℂ) ∞ f ∧
+    ∀ Xs Ys n, HasDecay Ξ σ n (rightDerivWord L Xs (leftDerivWord L Ys f))
+
+/-- **`𝒞^w_n(G)` for a real Lie group `G`** (Beuzart-Plessis, Astérisque 418, §1.5, p. 27, `F = ℝ`):
+`f` is smooth and `p_{-n}(R(u) L(v) f) < ∞` for all `u, v ∈ U(𝔤)`, with the same `n` for all
+derivatives. The space `𝒞^w(G)` is the union over `n`. -/
+def IsWeakSchwartzOfDegree (Ξ σ : G → ℝ) (n : ℕ) (f : G → ℂ) : Prop :=
+  ContMDiff 𝓘(ℝ, L.E) 𝓘(ℝ, ℂ) ∞ f ∧
+    ∀ Xs Ys, HasGrowth Ξ σ n (rightDerivWord L Xs (leftDerivWord L Ys f))
+
+/-- The linear form `ℓ` on a space `W` of weak Schwartz functions is continuous for the LF topology
+of `𝒞^w(G) = ⋃_n 𝒞^w_n(G)` (Beuzart-Plessis, Astérisque 418, §1.5, p. 27, `F = ℝ`): on each step
+`𝒞^w_n(G)` it is bounded by finitely many of the seminorms `p_{-n}(R(u) L(v) f)`. -/
+def IsWeakContinuous (Ξ σ : G → ℝ) (W : Submodule ℂ (G → ℂ)) (ℓ : ↥W →ₗ[ℂ] ℂ) : Prop :=
+  ∀ n, ∃ (s : Finset (List (GroupLieAlgebra 𝓘(ℝ, L.E) G) × List (GroupLieAlgebra 𝓘(ℝ, L.E) G)))
+    (C : ℝ), ∀ f : ↥W, IsWeakSchwartzOfDegree L Ξ σ n f →
+      ‖ℓ f‖ ≤ C * ∑ w ∈ s, growthSeminorm Ξ σ n (rightDerivWord L w.1 (leftDerivWord L w.2 f))
+
+variable {L} {Ξ σ : G → ℝ} {n m : ℕ} {f f' : G → ℂ}
+
+/-- `𝒞(G) ⊆ 𝒞^w_0(G)`. -/
+theorem IsSchwartz.isWeakSchwartzOfDegree_zero (hf : IsSchwartz L Ξ σ f) :
+    IsWeakSchwartzOfDegree L Ξ σ 0 f :=
+  ⟨hf.1, fun Xs Ys => (hf.2 Xs Ys 0).hasGrowth_zero⟩
+
+/-- The zero function is a weak Schwartz function. -/
+theorem IsWeakSchwartzOfDegree.zero (L : RealLieStructure G) (Ξ σ : G → ℝ) (n : ℕ) :
+    IsWeakSchwartzOfDegree L Ξ σ n 0 := by
+  have h0 : ∀ {V : GroupLieAlgebra 𝓘(ℝ, L.E) G → ∀ g : G, TangentSpace 𝓘(ℝ, L.E) g} (Xs),
+      derivWord L V Xs 0 = 0 := fun {V} Xs => by
+    simpa only [zero_smul] using derivWord_smul L (V := V) 0 0 Xs
+  refine ⟨contMDiff_const, fun Xs Ys => ?_⟩
+  rw [leftDerivWord, h0, rightDerivWord, h0]
+  exact .zero Ξ σ n
+
+theorem IsWeakSchwartzOfDegree.add (hΞ : ∀ g, 0 ≤ Ξ g) (hσ : ∀ g, 0 ≤ σ g)
+    (hf : IsWeakSchwartzOfDegree L Ξ σ n f) (hf' : IsWeakSchwartzOfDegree L Ξ σ n f') :
+    IsWeakSchwartzOfDegree L Ξ σ n (f + f') := by
+  refine ⟨hf.1.add hf'.1, fun Xs Ys => ?_⟩
+  have h := fun {f₀ : G → ℂ} (h₀ : ContMDiff 𝓘(ℝ, L.E) 𝓘(ℝ, ℂ) ∞ f₀) =>
+    contMDiff_derivWord L contMDiff_mulRightInvariantVectorField_infty h₀ Ys
+  rw [leftDerivWord, derivWord_add L contMDiff_mulRightInvariantVectorField_infty hf.1 hf'.1,
+    rightDerivWord, derivWord_add L contMDiff_mulInvariantVectorField_infty (h hf.1) (h hf'.1)]
+  exact (hf.2 Xs Ys).add hΞ hσ (hf'.2 Xs Ys)
+
+theorem IsWeakSchwartzOfDegree.smul (a : ℂ) (hf : IsWeakSchwartzOfDegree L Ξ σ n f) :
+    IsWeakSchwartzOfDegree L Ξ σ n (a • f) := by
+  refine ⟨(a • ContinuousLinearMap.id ℝ ℂ).contDiff.contMDiff.comp hf.1, fun Xs Ys => ?_⟩
+  rw [leftDerivWord, derivWord_smul, rightDerivWord, derivWord_smul]
+  exact (hf.2 Xs Ys).smul a
+
+theorem IsWeakSchwartzOfDegree.mono (hΞ : ∀ g, 0 ≤ Ξ g) (hσ : ∀ g, 1 ≤ σ g) (hnm : n ≤ m)
+    (hf : IsWeakSchwartzOfDegree L Ξ σ n f) : IsWeakSchwartzOfDegree L Ξ σ m f :=
+  ⟨hf.1, fun Xs Ys => (hf.2 Xs Ys).mono hΞ hσ hnm⟩
+
+/-- `C_c^∞(G) ⊆ 𝒞(G)`, for continuous weights with `Ξ` nowhere zero. -/
+theorem IsSchwartz.of_mem_testFunctions (hΞ : Continuous Ξ) (hΞ0 : ∀ g, Ξ g ≠ 0)
+    (hσ : Continuous σ) (hf : f ∈ testFunctions L) : IsSchwartz L Ξ σ f := by
+  refine ⟨((mem_testFunctions L).1 hf).1, fun Xs Ys n => ?_⟩
+  have h := (mem_testFunctions L).1 (derivWord_mem_testFunctions L
+    contMDiff_mulInvariantVectorField_infty (derivWord_mem_testFunctions L
+      contMDiff_mulRightInvariantVectorField_infty hf Ys) Xs)
+  exact ((h.1.continuous.norm.mul (hΞ.inv₀ hΞ0)).mul
+    (hσ.pow n)).bddAbove_range_of_hasCompactSupport
+    ((h.2.norm.mul_right (f' := fun g => (Ξ g)⁻¹)).mul_right (f' := fun g => σ g ^ n))
+
+end LieRep
+
+/-! ### By case on the field -/
+
+section Local
+
+variable (F : Type*) [NontriviallyNormedField F] [LocalField F]
+  {A : Type*} [Ring A] [Algebra F A] [Module.Finite F A] [TopologicalSpace A] [IsModuleTopology F A]
+  {G : Subgroup Aˣ}
+
+/-- **Schwartz functions on `G(F)`** (Beuzart-Plessis, Astérisque 418, §1.5, pp. 25–26), for the
+weights `Ξ` and `σ`. For `F` non-archimedean: `f` is bi-invariant under a compact open subgroup and
+all `p_n(f) = sup |f| Ξ⁻¹ σⁿ` are finite. For `F` archimedean: `LieRep.IsSchwartz`, i.e. `f` is
+smooth and all `p_n(R(u) L(v) f)`, `u, v ∈ U(𝔤)`, are finite (`False` in the unreachable case
+without a Lie structure). -/
+def LocalIsSchwartz (Ξ σ : ↥G → ℝ) (f : ↥G → ℂ) : Prop :=
+  open scoped Classical in
+  if IsUltrametricDist F then
+    (∃ K : Subgroup ↥G, IsOpen (K : Set ↥G) ∧ IsCompact (K : Set ↥G) ∧ IsBiInvariant K f) ∧
+      ∀ n, HasDecay Ξ σ n f
+  else (archLieStructure? F G).elim False fun L => LieRep.IsSchwartz L Ξ σ f
+
+/-- **Weak Schwartz functions on `G(F)`** (Beuzart-Plessis, Astérisque 418, §1.5, pp. 26–27), for
+the weights `Ξ` and `σ`. For `F` non-archimedean: `f` is bi-invariant under a compact open subgroup
+and `p_{-n}(f) = sup |f| Ξ⁻¹ σ⁻ⁿ` is finite for some `n`. For `F` archimedean:
+`LieRep.IsWeakSchwartzOfDegree` for some `n`, i.e. `f` is smooth and `p_{-n}(R(u) L(v) f)` is finite
+for all `u, v ∈ U(𝔤)`, with one `n` for all derivatives (`False` in the unreachable case without a
+Lie structure). -/
+def LocalIsWeakSchwartz (Ξ σ : ↥G → ℝ) (f : ↥G → ℂ) : Prop :=
+  open scoped Classical in
+  if IsUltrametricDist F then
+    (∃ K : Subgroup ↥G, IsOpen (K : Set ↥G) ∧ IsCompact (K : Set ↥G) ∧ IsBiInvariant K f) ∧
+      ∃ n, HasGrowth Ξ σ n f
+  else (archLieStructure? F G).elim False fun L => ∃ n, LieRep.IsWeakSchwartzOfDegree L Ξ σ n f
+
+/-- The linear form `ℓ` on a space `W` of weak Schwartz functions is continuous for the LF topology
+of `𝒞^w(G(F))` (Beuzart-Plessis, Astérisque 418, §1.5, p. 27): a linear form on an inductive limit
+is continuous when its restriction to each step is. For `F` non-archimedean the steps are the
+normed spaces of the bi-`K`-invariant `f` with `p_{-n}(f) < ∞`, for `K` compact open and `n : ℕ`;
+for `F` archimedean see `LieRep.IsWeakContinuous` (`False` in the unreachable case without a Lie
+structure). -/
+def LocalIsWeakContinuous (Ξ σ : ↥G → ℝ) (W : Submodule ℂ (↥G → ℂ)) (ℓ : ↥W →ₗ[ℂ] ℂ) : Prop :=
+  open scoped Classical in
+  if IsUltrametricDist F then
+    ∀ K : Subgroup ↥G, IsOpen (K : Set ↥G) → IsCompact (K : Set ↥G) → ∀ n, ∃ C : ℝ,
+      ∀ f : ↥W, IsBiInvariant K (f : ↥G → ℂ) → HasGrowth Ξ σ n f →
+        ‖ℓ f‖ ≤ C * growthSeminorm Ξ σ n f
+  else (archLieStructure? F G).elim False fun L => LieRep.IsWeakContinuous L Ξ σ W ℓ
+
+variable {F} {Ξ σ : ↥G → ℝ} {f f' : ↥G → ℂ} {W : Submodule ℂ (↥G → ℂ)} {ℓ : ↥W →ₗ[ℂ] ℂ}
+
+/-! #### Reduction in the non-archimedean case -/
+
+theorem localIsSchwartz_iff [IsUltrametricDist F] :
+    LocalIsSchwartz F Ξ σ f ↔
+      (∃ K : Subgroup ↥G, IsOpen (K : Set ↥G) ∧ IsCompact (K : Set ↥G) ∧ IsBiInvariant K f) ∧
+        ∀ n, HasDecay Ξ σ n f :=
+  iff_of_eq (ite_eq_left ‹_›)
+
+theorem localIsWeakSchwartz_iff [IsUltrametricDist F] :
+    LocalIsWeakSchwartz F Ξ σ f ↔
+      (∃ K : Subgroup ↥G, IsOpen (K : Set ↥G) ∧ IsCompact (K : Set ↥G) ∧ IsBiInvariant K f) ∧
+        ∃ n, HasGrowth Ξ σ n f :=
+  iff_of_eq (ite_eq_left ‹_›)
+
+theorem localIsWeakContinuous_iff [IsUltrametricDist F] :
+    LocalIsWeakContinuous F Ξ σ W ℓ ↔
+      ∀ K : Subgroup ↥G, IsOpen (K : Set ↥G) → IsCompact (K : Set ↥G) → ∀ n, ∃ C : ℝ,
+        ∀ f : ↥W, IsBiInvariant K (f : ↥G → ℂ) → HasGrowth Ξ σ n f →
+          ‖ℓ f‖ ≤ C * growthSeminorm Ξ σ n f :=
+  iff_of_eq (ite_eq_left ‹_›)
+
+/-! #### Reduction in the archimedean case
+
+As in `GSpinGGP/Foundations/LocalAnalysis.lean`, the real embedding `φ` is an optional argument. -/
+
+section Archimedean
+
+variable (h : ¬ IsUltrametricDist F) (hG : IsClosed (G : Set Aˣ))
+
+theorem localIsSchwartz_iff_of_not_isUltrametricDist
+    (φ : RealEmbedding F := (nonempty_realEmbedding_of_not_isUltrametricDist h).some) :
+    LocalIsSchwartz F Ξ σ f ↔ LieRep.IsSchwartz (φ.realLieStructure G hG) Ξ σ f := by
+  rw [LocalIsSchwartz, ite_eq_right h, archLieStructure?_eq_some F φ G hG]
+  rfl
+
+theorem localIsWeakSchwartz_iff_of_not_isUltrametricDist
+    (φ : RealEmbedding F := (nonempty_realEmbedding_of_not_isUltrametricDist h).some) :
+    LocalIsWeakSchwartz F Ξ σ f ↔
+      ∃ n, LieRep.IsWeakSchwartzOfDegree (φ.realLieStructure G hG) Ξ σ n f := by
+  rw [LocalIsWeakSchwartz, ite_eq_right h, archLieStructure?_eq_some F φ G hG]
+  rfl
+
+theorem localIsWeakContinuous_iff_of_not_isUltrametricDist
+    (φ : RealEmbedding F := (nonempty_realEmbedding_of_not_isUltrametricDist h).some) :
+    LocalIsWeakContinuous F Ξ σ W ℓ ↔
+      LieRep.IsWeakContinuous (φ.realLieStructure G hG) Ξ σ W ℓ := by
+  rw [LocalIsWeakContinuous, ite_eq_right h, archLieStructure?_eq_some F φ G hG]
+  rfl
+
+end Archimedean
+
+/-! #### The vector space of weak Schwartz functions -/
+
+/-- `𝒞(G(F)) ⊆ 𝒞^w(G(F))` (Beuzart-Plessis, Astérisque 418, §1.5, p. 27). -/
+theorem LocalIsSchwartz.localIsWeakSchwartz (hf : LocalIsSchwartz F Ξ σ f) :
+    LocalIsWeakSchwartz F Ξ σ f := by
+  unfold LocalIsSchwartz at hf
+  unfold LocalIsWeakSchwartz
+  split_ifs at hf ⊢
+  · exact ⟨hf.1, 0, (hf.2 0).hasGrowth_zero⟩
+  · cases hL : archLieStructure? F G with
+    | none => rw [hL] at hf; exact hf
+    | some L => rw [hL] at hf; exact ⟨0, hf.isWeakSchwartzOfDegree_zero⟩
+
+variable (F Ξ σ) in
+/-- `0` is a weak Schwartz function, for closed `G`. -/
+theorem LocalIsWeakSchwartz.zero (hG : IsClosed (G : Set Aˣ)) :
+    LocalIsWeakSchwartz F Ξ σ (0 : ↥G → ℂ) := by
+  by_cases h : IsUltrametricDist F
+  · have := isTopologicalRing_of_moduleTopology F A
+    have := t2Space_of_moduleTopology F A
+    have := subgroup_locallyCompactSpace_of_isClosed F A G hG
+    have := totallyDisconnectedSpace_subgroup F A G
+    obtain ⟨K, hKo, hKc, -⟩ := exists_compactOpenSubgroup_subset (Set.univ : Set ↥G)
+      Filter.univ_mem
+    exact localIsWeakSchwartz_iff.2 ⟨⟨K, hKo, hKc, fun _ _ _ => ⟨rfl, rfl⟩⟩, 0, .zero Ξ σ 0⟩
+  · exact (localIsWeakSchwartz_iff_of_not_isUltrametricDist h hG).2 ⟨0, .zero _ Ξ σ 0⟩
+
+theorem LocalIsWeakSchwartz.add (hΞ : ∀ g, 0 ≤ Ξ g) (hσ : ∀ g, 1 ≤ σ g)
+    (hf : LocalIsWeakSchwartz F Ξ σ f) (hf' : LocalIsWeakSchwartz F Ξ σ f') :
+    LocalIsWeakSchwartz F Ξ σ (f + f') := by
+  have hσ0 : ∀ g, 0 ≤ σ g := fun g => zero_le_one.trans (hσ g)
+  unfold LocalIsWeakSchwartz at hf hf' ⊢
+  split_ifs at hf hf' ⊢
+  · have := isTopologicalRing_of_moduleTopology F A
+    obtain ⟨⟨K₁, h₁o, h₁c, h₁⟩, n, hn⟩ := hf
+    obtain ⟨⟨K₂, h₂o, -, h₂⟩, m, hm⟩ := hf'
+    exact ⟨⟨K₁ ⊓ K₂, h₁o.inter h₂o, h₁c.inter_right (K₂.isClosed_of_isOpen h₂o), fun k hk g =>
+      ⟨congrArg₂ (· + ·) (h₁ k hk.1 g).1 (h₂ k hk.2 g).1,
+        congrArg₂ (· + ·) (h₁ k hk.1 g).2 (h₂ k hk.2 g).2⟩⟩,
+      max n m, (hn.mono hΞ hσ (le_max_left _ _)).add hΞ hσ0 (hm.mono hΞ hσ (le_max_right _ _))⟩
+  · cases hL : archLieStructure? F G with
+    | none => rw [hL] at hf; exact hf
+    | some L =>
+      rw [hL] at hf hf'
+      obtain ⟨n, hn⟩ := hf
+      obtain ⟨m, hm⟩ := hf'
+      exact ⟨max n m,
+        (hn.mono hΞ hσ (le_max_left _ _)).add hΞ hσ0 (hm.mono hΞ hσ (le_max_right _ _))⟩
+
+theorem LocalIsWeakSchwartz.smul (a : ℂ) (hf : LocalIsWeakSchwartz F Ξ σ f) :
+    LocalIsWeakSchwartz F Ξ σ (a • f) := by
+  unfold LocalIsWeakSchwartz at hf ⊢
+  split_ifs at hf ⊢
+  · obtain ⟨⟨K, hKo, hKc, hK⟩, n, hn⟩ := hf
+    exact ⟨⟨K, hKo, hKc, fun k hk g =>
+      ⟨congrArg (a • ·) (hK k hk g).1, congrArg (a • ·) (hK k hk g).2⟩⟩, n, hn.smul a⟩
+  · cases hL : archLieStructure? F G with
+    | none => rw [hL] at hf; exact hf
+    | some L =>
+      rw [hL] at hf
+      obtain ⟨n, hn⟩ := hf
+      exact ⟨n, hn.smul a⟩
+
+end Local
+
+end GSpinGGP
