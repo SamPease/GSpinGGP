@@ -2297,6 +2297,23 @@ theorem kernelK_mul_AG (f : ↥d.G → ℂ) (x : ↥d.G) (a : ↥d.G) (ha : a �
       a⁻¹ * ((x⁻¹ * ((Quotient.out q : ↥d.H) : ↥d.G) * x) * a) := by group
   rw [e, hcent, ← mul_assoc, inv_mul_cancel, one_mul]
 
+/-- The integrand of `K(f, h x)` at the representative of `q ∈ H(F)/A_{G,H}(F)` is that of `K(f, x)`
+at the representative of `h̄⁻¹ q h̄` (`h ∈ H(F)`; `ξ` is a character). -/
+theorem kernelIntegrand_mul_left_out (f : ↥d.G → ℂ) (hf : IsChiEquivariant d χ f) (h : ↥d.H)
+    (x : ↥d.G) (q : d.HmodAGH) :
+    kernelIntegrand d ψ f ((h : ↥d.G) * x) (Quotient.out q) =
+      kernelIntegrand d ψ f x
+        (Quotient.out ((h : d.HmodAGH)⁻¹ * q * (h : d.HmodAGH) : d.HmodAGH)) := by
+  have e1 : kernelIntegrand d ψ f ((h : ↥d.G) * x) (Quotient.out q) =
+      kernelIntegrand d ψ f x (h⁻¹ * Quotient.out q * h) := by
+    unfold kernelIntegrand
+    rw [d.xi_conj]
+    congr 2
+    simp only [Subgroup.coe_mul, Subgroup.coe_inv, mul_inv_rev, mul_assoc]
+  refine e1.trans ?_
+  exact kernelIntegrand_eq_of_mk_eq d χ ψ f hf x
+    ((QuotientGroup.mk_conj_out d.AGHinH h q).trans (QuotientGroup.out_eq' _).symm)
+
 /-- `K(f, h x) = K(f, x)` for `h ∈ H(F)` (substitute `h' ↦ h⁻¹ h' h` in `H(F)/A_{G,H}(F)`;
 `ξ` is a character, and `H(F)/A_{G,H}(F)` is unimodular
 (`isMulRightInvariant_haar_HmodAGH`); Thesis §7.1). -/
@@ -2304,20 +2321,9 @@ theorem kernelK_mul_left_H (f : ↥d.G → ℂ) (hf : IsChiEquivariant d χ f) (
     (x : ↥d.G) : kernelK d ψ f ((h : ↥d.G) * x) = kernelK d ψ f x := by
   have hR := d.isMulRightInvariant_haar_HmodAGH
   let φ : d.HmodAGH → ℂ := fun q => kernelIntegrand d ψ f x (Quotient.out q)
-  -- the integrand at `h x`, at the representative of `q`, equals the integrand at `x`
-  -- at the representative of `h̄⁻¹ q h̄`
   have key : ∀ q : d.HmodAGH, kernelIntegrand d ψ f ((h : ↥d.G) * x) (Quotient.out q) =
-      φ ((h : d.HmodAGH)⁻¹ * q * (h : d.HmodAGH)) := by
-    intro q
-    have e1 : kernelIntegrand d ψ f ((h : ↥d.G) * x) (Quotient.out q) =
-        kernelIntegrand d ψ f x (h⁻¹ * Quotient.out q * h) := by
-      unfold kernelIntegrand
-      rw [d.xi_conj]
-      congr 2
-      simp only [Subgroup.coe_mul, Subgroup.coe_inv, mul_inv_rev, mul_assoc]
-    refine e1.trans ?_
-    exact kernelIntegrand_eq_of_mk_eq d χ ψ f hf x
-      ((QuotientGroup.mk_conj_out d.AGHinH h q).trans (QuotientGroup.out_eq' _).symm)
+      φ ((h : d.HmodAGH)⁻¹ * q * (h : d.HmodAGH)) :=
+    kernelIntegrand_mul_left_out d χ ψ f hf h x
   have h1 : ∫ q, φ ((h : d.HmodAGH)⁻¹ * q * (h : d.HmodAGH)) ∂(Measure.haar : Measure d.HmodAGH) =
       ∫ q, φ (q * (h : d.HmodAGH)) ∂(Measure.haar : Measure d.HmodAGH) :=
     integral_mul_left_eq_self (fun q => φ (q * (h : d.HmodAGH))) (h : d.HmodAGH)⁻¹
