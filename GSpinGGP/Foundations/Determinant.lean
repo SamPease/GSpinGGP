@@ -20,8 +20,8 @@ import GSpinGGP.Foundations.CharpolyContinuous
   `± det (f|_C)`; for `P = ker f`, `det (f|_C) ≠ 0`;
 * `disjoint_ker_range_of_isSemisimple`, `isCompl_ker_range_of_isSemisimple`: `E = ker f ⊕ im f` for
   semisimple `f`;
-* `mapsTo_ker_sub_one_of_commute`, `mapsTo_range_sub_one_of_commute`: endomorphisms commuting with
-  `A` preserve `ker (A − 1)` and `im (A − 1)`;
+* `mapsTo_range_of_commute`, `mapsTo_ker_sub_one_of_commute`, `mapsTo_range_sub_one_of_commute`:
+  endomorphisms commuting with `A` preserve `im A`, `ker (A − 1)` and `im (A − 1)`;
 * `comp_comp_subtype_eq_restrict`, `continuous_det_comp_comp_subtype`: restrictions as
   compressions `π ∘ M ∘ ι` by a projection, and continuity of their determinant;
 * `det_eq_det_restrict_mul_det_restrict`: `det M = det(M|_K) det(M|_R)` for `V = K ⊕ R`, both
@@ -180,11 +180,16 @@ theorem mapsTo_ker_sub_one_of_commute {A M : Module.End K V} (h : Commute A M) :
   rw [Module.End.genEigenspace_one, one_smul] at this
   exact fun v hv => this hv
 
+/-- An endomorphism commuting with `A` preserves `im A`. -/
+theorem mapsTo_range_of_commute {A M : Module.End K V} (h : Commute A M) :
+    ∀ v ∈ LinearMap.range A, M v ∈ LinearMap.range A := by
+  rintro _ ⟨w, rfl⟩
+  exact ⟨M w, LinearMap.congr_fun h.eq w⟩
+
 /-- An endomorphism commuting with `A` preserves `im (A − 1)`. -/
 theorem mapsTo_range_sub_one_of_commute {A M : Module.End K V} (h : Commute A M) :
-    ∀ v ∈ LinearMap.range (A - 1), M v ∈ LinearMap.range (A - 1) := by
-  rintro _ ⟨w, rfl⟩
-  exact ⟨M w, LinearMap.congr_fun (h.sub_left (Commute.one_left M)) w⟩
+    ∀ v ∈ LinearMap.range (A - 1), M v ∈ LinearMap.range (A - 1) :=
+  mapsTo_range_of_commute (h.sub_left (Commute.one_left M))
 
 /-- For `M` preserving `P` and `π` a retraction onto `P`, `π ∘ M ∘ ι = M|_P`. -/
 theorem comp_comp_subtype_eq_restrict {P : Submodule K V} {π : V →ₗ[K] P}

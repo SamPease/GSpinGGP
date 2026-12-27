@@ -273,6 +273,31 @@ theorem movedSub_le_of_mem_torusOf {x t : ↥(GSpin d.QW)}
     ((hc.sub_right (Commute.one_right _)).sub_left (Commute.one_left (P x - 1))).eq w
   exact this.symm
 
+/-- **`Δ(t)` computed on `W''_x`**: for `x` semisimple and `t ∈ T_x(F)` with `P(t) − 1` invertible
+on `W''_x`, `W''_t = W''_x` and `Δ(t) = |det((P(t) − 1)|_{W''_x})|_F`. -/
+theorem deltaGGP_eq_absF_det_of_ne_zero {x t : ↥(GSpin d.QW)}
+    (hss : IsSS F (((x : (CliffordAlgebra d.QW)ˣ)) : CliffordAlgebra d.QW))
+    (ht : t ∈ d.torusOf x)
+    (hmaps : ∀ v ∈ movedSub x,
+      ((specP d.QW t : (Fin d.m → F) →ₗ[F] (Fin d.m → F)) - 1) v ∈ movedSub x)
+    (h0 : LinearMap.det
+      (((specP d.QW t : (Fin d.m → F) →ₗ[F] (Fin d.m → F)) - 1).restrict hmaps) ≠ 0) :
+    deltaGGP d t = absF (LinearMap.det
+      (((specP d.QW t : (Fin d.m → F) →ₗ[F] (Fin d.m → F)) - 1).restrict hmaps)) := by
+  have hinj : Function.Injective
+      (((specP d.QW t : (Fin d.m → F) →ₗ[F] (Fin d.m → F)) - 1).restrict hmaps) := by
+    rw [← LinearMap.ker_eq_bot, ← not_not (a := _ = ⊥), ← Ne,
+      ← LinearMap.det_eq_zero_iff_ker_ne_bot]
+    exact h0
+  have hsurj := LinearMap.injective_iff_surjective.mp hinj
+  have heq : movedSub t = movedSub x := by
+    refine le_antisymm (d.movedSub_le_of_mem_torusOf hss ht) fun m hm => ?_
+    obtain ⟨w, hw⟩ := hsurj ⟨m, hm⟩
+    exact ⟨w, congrArg Subtype.val hw⟩
+  unfold deltaGGP
+  congr 1
+  exact det_restrict_congr (by rw [Module.End.one_eq_id]) heq _ _
+
 end GGPData
 
 end Conj
@@ -325,19 +350,7 @@ theorem exists_nhds_deltaGGP_eq {x : ↥(GSpin d.QW)}
   have hΔ : ∀ u ∈ d.torusOf x, δ u ≠ 0 → deltaGGP d u = absF (δ u) := by
     intro u hu hu0
     rw [hδ u hu] at hu0 ⊢
-    have hinj : Function.Injective ((P u - 1).restrict (hmaps u hu)) := by
-      rw [← LinearMap.ker_eq_bot, ← not_not (a := _ = ⊥), ← Ne,
-        ← LinearMap.det_eq_zero_iff_ker_ne_bot]
-      exact hu0
-    have hsurj := LinearMap.injective_iff_surjective.mp hinj
-    have heq : movedSub u = M := by
-      refine le_antisymm (d.movedSub_le_of_mem_torusOf hss hu) fun m hm => ?_
-      obtain ⟨w, hw⟩ := hsurj ⟨m, hm⟩
-      refine ⟨w, ?_⟩
-      exact congrArg Subtype.val hw
-    unfold deltaGGP
-    congr 1
-    exact det_restrict_congr (by rw [Module.End.one_eq_id]) heq _ _
+    exact d.deltaGGP_eq_absF_det_of_ne_zero hss hu _ hu0
   refine ⟨_, inter_mem (eventually_absF_eq_of_tendsto (hδc.tendsto x) hx0)
     (hδc.continuousAt.eventually_ne hx0), fun u ⟨h1, h2⟩ hu => ?_⟩
   rw [hΔ u hu h2, hΔ x (d.self_mem_torusOf x) hx0, h1]

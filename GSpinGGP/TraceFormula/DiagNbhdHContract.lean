@@ -168,14 +168,14 @@ section Cochar
 
 variable {F : Type} [NontriviallyNormedField F] [LocalField F] (d : GGPData F)
 
-/-- **A cocharacter of the flag commuting with `GSpin(W)`** (Thesis §5.2: `GSpin(W)` lies in the
-Levi component `M_V` of `P_V`, `N` is the unipotent radical of `P_V`): there is `T ∈ P_V`
-commuting with `GSpin(W)` such that `T^k u T^{-k} → 1` for every `u ∈ N`.  `T` lifts the cocharacter
-`λ(τ) : bᵢ ↦ τ^{wtᵢ} bᵢ` (`0 < |τ| < 1`) of a splitting of the flag `Z_•` in which `W` has weight
-`0` (`exists_flagSplitting_of_orth`); `P(T)` fixes `W`, so `T` commutes with `GSpin(W)`
-(`GSpin.commute_map_of_specP_eq`). -/
-theorem exists_cochar_commute_incl :
-    ∃ T : GSpin d.QV, T ∈ flagStab d.flag ∧ (∀ a : GSpin d.QW, T * d.incl a = d.incl a * T) ∧
+/-- **A cocharacter of the flag fixing `W`** (Thesis §5.2: `N` is the unipotent radical of `P_V`):
+there is `T ∈ P_V` with `P(T)` the identity on `W` such that `T^k u T^{-k} → 1` for every `u ∈ N`.
+`T` lifts the cocharacter `λ(τ) : bᵢ ↦ τ^{wtᵢ} bᵢ` (`0 < |τ| < 1`) of a splitting of the flag `Z_•`
+in which `W` has weight `0` (`exists_flagSplitting_of_orth`). -/
+theorem exists_cochar_specP_inl :
+    ∃ T : GSpin d.QV, T ∈ flagStab d.flag ∧
+      (∀ w : Fin d.m → F, specP d.QV T (QuadraticMap.Isometry.inl d.QW d.QZ w) =
+        QuadraticMap.Isometry.inl d.QW d.QZ w) ∧
       ∀ u ∈ d.N, Tendsto (fun k : ℕ => T ^ k * u * (T ^ k)⁻¹) atTop (𝓝 1) := by
   classical
   set Wt : Submodule F d.V := LinearMap.range (LinearMap.inl F (Fin d.m → F) d.Z) with hWtdef
@@ -212,13 +212,20 @@ theorem exists_cochar_commute_incl :
     · rw [hi, zpow_zero, one_mul]
     · rw [show b.repr (QuadraticMap.Isometry.inl d.QW d.QZ w) i = 0 from hW0 _ ⟨w, rfl⟩ i hi,
         mul_zero]
-  refine ⟨T, ?_, fun a => ?_, fun u hu =>
+  refine ⟨T, mem_flagStab_iff.2 fun i v hv => ?_, hfix, fun u hu =>
     tendsto_conj_pow_of_mem_flagUnip d.nondeg_QV hs hτ hτ1 hT hu⟩
-  · refine mem_flagStab_iff.2 fun i v hv => ?_
-    rw [d.flag.sub_eq_flagWt, hs.mem_flagWt_iff] at hv ⊢
-    intro j hj
-    rw [hrepr, hv j hj, mul_zero]
-  · exact (GSpin.commute_map_of_specP_eq _ d.nondeg hfix a).eq
+  rw [d.flag.sub_eq_flagWt, hs.mem_flagWt_iff] at hv ⊢
+  intro j hj
+  rw [hrepr, hv j hj, mul_zero]
+
+/-- **A cocharacter of the flag commuting with `GSpin(W)`** (Thesis §5.2: `GSpin(W)` lies in the
+Levi component `M_V` of `P_V`): `T` of `exists_cochar_specP_inl` fixes `W`, so it commutes with
+`GSpin(W)` (`GSpin.commute_map_of_specP_eq`). -/
+theorem exists_cochar_commute_incl :
+    ∃ T : GSpin d.QV, T ∈ flagStab d.flag ∧ (∀ a : GSpin d.QW, T * d.incl a = d.incl a * T) ∧
+      ∀ u ∈ d.N, Tendsto (fun k : ℕ => T ^ k * u * (T ^ k)⁻¹) atTop (𝓝 1) := by
+  obtain ⟨T, hT, hfix, hN⟩ := d.exists_cochar_specP_inl
+  exact ⟨T, hT, fun a => (GSpin.commute_map_of_specP_eq _ d.nondeg hfix a).eq, hN⟩
 
 /-- **Contraction of `H(F)` onto the diagonal**: for `T` as in `exists_cochar_commute_incl` and
 `g ∈ H(F)`, `(1, T^k) g (1, T^k)⁻¹ → diag(g_W)`. -/
