@@ -97,7 +97,8 @@ there, assuming in addition
    `N_x` is unipotent in char `0`).  If `h ∈ H(F̄)` satisfies `h (diag x) h⁻¹ = c · diag x` with
    `c ∈ F̄^×`, taking the spinor norm on the `W`-component gives `c² = 1`, so `c ∈ {±1}` and
    `Z_H(diag x)/A_{G,H}` has index `≤ 2` in `Z_{H̄}(x̄)` over `F̄`.  Being connected of finite index
-   in `Z_{H̄}(x̄)`, it equals `H̄_x̄ = Z_{H̄}(x̄)^0`, and by Hilbert 90 `H̄_x̄(F)` is the image `HxbSub`
+   in `Z_{H̄}(x̄)`, it equals `H̄_x̄ = Z_{H̄}(x̄)^0`, and by Hilbert 90 `H̄_x̄(F)` is the image
+   `HxbSub`
    of `Z_H(diag x)(F)`.  `Z_{H̄}(x̄)(F)` is the centralizer of `x̄` in `H̄(F)`; the index
    `[Z_{H̄}(x̄)(F) : H̄_x̄(F)]` is finite (`finiteIndex_HxbSub`).
 4. *The set.*  A subset `Ω_x` of `H̄_x̄(F)` is given by its preimage `Ω ⊆ Z_H(diag x)(F)`, stable

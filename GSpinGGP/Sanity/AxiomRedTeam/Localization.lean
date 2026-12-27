@@ -189,7 +189,8 @@ theorem mem_of_conj (h : Hyps d x Ω) (hc : d.HxSub x = ⊤) {z : ↥d.H} (hz : 
   rwa [inv_mul_cancel_left] at h2
 
 /-- For `Hyps d x Ω`, `Ω` is stable under conjugation by `HxSub x`. -/
-theorem hyps_conj_HxSub_mem (h : Hyps d x Ω) {y : ↥d.H} (hy : y ∈ Ω) {hx : ↥d.H} (hhx : hx ∈ d.HxSub x) :
+theorem hyps_conj_HxSub_mem (h : Hyps d x Ω) {y : ↥d.H} (hy : y ∈ Ω) {hx : ↥d.H}
+    (hhx : hx ∈ d.HxSub x) :
     hx * y * hx⁻¹ ∈ Ω := by
   have hgx : d.fst (hx : ↥d.G) * x * (d.fst (hx : ↥d.G))⁻¹ = scalarGSpin d.QW 1 * x := by
     have e := congrArg d.fst (mem_HxSub_iff.mp hhx)
