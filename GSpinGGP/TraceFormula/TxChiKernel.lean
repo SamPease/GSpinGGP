@@ -222,7 +222,8 @@ private theorem aestronglyMeasurable_txExt_txEllIntegrand {S : Subgroup ↥(GSpi
     · simp [h]
     · rw [mul_assoc, mul_div_cancel₀ _ (Complex.ofReal_ne_zero.2 (norm_ne_zero_iff.2 h))]
   refine ((Complex.continuous_ofReal.comp_aestronglyMeasurable hn).mul
-    (hθ.div (Complex.measurable_ofReal.comp hθ.norm)).aestronglyMeasurable).congr (.of_forall fun q => ?_)
+    (hθ.div (Complex.measurable_ofReal.comp hθ.norm)).aestronglyMeasurable).congr
+    (.of_forall fun q => ?_)
   have e := apply_out_mk_of_invariant hinv
     ⟨(Quotient.out q : ↥S), hS (Quotient.out q : ↥S).property⟩
   have e' : ∀ φ, d.txExt x φ ((Quotient.out q : ↥S) : ↥(GSpin d.QW)) =

@@ -154,12 +154,12 @@ end Cut
 
 /-! ## The scalars of `T_x(F)` and the volume of `C` -/
 
-variable (d x) in
 /-- `F^× ≃ {c · 1}` as topological groups, onto the scalars of `T_x(F)` (open mapping theorem).
 
-Unified. -/
-def txScalarsEquiv : Fˣ ≃ₜ* ↥(d.scalarsIn (d.torusOf x)) :=
-  have := properSpace_F (F := F)
+Unified: stated over every local field. -/
+def txScalarsEquiv {F : Type} [NontriviallyNormedField F] [LocalField F] (d : GGPData F)
+    (x : ↥(GSpin d.QW)) : Fˣ ≃ₜ* ↥(d.scalarsIn (d.torusOf x)) :=
+  have : ProperSpace F := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace F
   have : SecondCountableTopology Fˣ :=
     Units.isOpenEmbedding_val.isEmbedding.secondCountableTopology
   have hinj : Function.Injective (d.txScalarsMk x) := fun _ _ h =>
@@ -172,6 +172,7 @@ def txScalarsEquiv : Fˣ ≃ₜ* ↥(d.scalarsIn (d.torusOf x)) :=
       ((d.txScalarsMk x).isOpenMap_of_sigmaCompact (d.surjective_txScalarsMk x)
         (d.continuous_txScalarsMk x))).symm.continuous }
 
+omit [IsUltrametricDist F] in
 @[simp] theorem txScalarsEquiv_apply (c : Fˣ) : d.txScalarsEquiv x c = d.txScalarsMk x c := rfl
 
 /-- The volume of `C ⊆ F^×` for the measure `d_c a` on the scalars of `T_x(F)` (`txDcA`).
@@ -181,6 +182,7 @@ def txCutVol {F : Type} [NontriviallyNormedField F] [LocalField F] [IsUltrametri
     (d : GGPData F) (x : ↥(GSpin d.QW)) (C : Subgroup Fˣ) : ℝ :=
   (d.txDcA x).real (d.txScalarsMk x '' (C : Set Fˣ))
 
+omit [IsUltrametricDist F] in
 theorem isOpen_txScalarsMk_image {A : Set Fˣ} (hA : IsOpen A) : IsOpen (d.txScalarsMk x '' A) :=
   (d.txScalarsEquiv x).toHomeomorph.isOpenMap A hA
 
