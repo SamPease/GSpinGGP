@@ -27,6 +27,7 @@ GSpinGGP.exists_iwasawaPair_integral_oppU_xi_le
 GSpinGGP.bp_thm_5_5_1_ii_tx
 GSpinGGP.bp_thm_5_5_1_iv_tx_ell
 GSpinGGP.waldspurger2010_lift_tx_ell
+GSpinGGP.waldspurger2010_lift_ell
 GSpinGGP.bp_prop_5_7_1_diag
 GSpinGGP.waldspurger2010_7_9_locallyIntegrable
 GSpinGGP.renard_isMulRightInvariant_haar_torusOf

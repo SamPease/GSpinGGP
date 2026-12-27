@@ -117,7 +117,7 @@ steps below.
 (c) *`δ₀`, `I.rho`, and `I.xi`.* Beuzart-Plessis's `δ_{P_min}` (§1.1, p. 11:
   `d_L(gg'^{-1}) = δ(g') d_L g`) and Waldspurger's `δ₀ = δ_{P₀}` (p. 240: `δ_H` the module of `H`;
   p. 241: `δ₀ = δ_{P₀}`; p. 253: `δ_P(m) = |det Ad(m)|_{𝔲}|_F`) both match Mathlib's
-  `Measure.modularCharacter` (`IwasawaPair.delta`), using the intrinsic normalized absolute value
+  `Measure.modularCharacter` (`IwasawaDecomp.delta`), using the intrinsic normalized absolute value
   `|·|_F`.  Since `δ_{P₀}` is trivial on `U₀` (a union of compact subgroups) and `M₀` normalizes
   `U₀`, writing `g = u₀(g) m₀(g) k₀(g) ∈ m₀(g) U₀ K_s` gives
   `δ₀(m₀(g)) = δ_{P₀}(u₀(g) m₀(g)) = I.rho g`.  With probability Haar measure on `K_s`, `I.xi`

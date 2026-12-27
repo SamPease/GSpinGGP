@@ -54,7 +54,7 @@ def normTwist {V : Type*} [AddCommGroup V] [Module ℂ V]
   toFun p := ((Real.sqrt (D.toIwasawaPair.delta p) : ℝ) : ℂ) • τ (QuotientGroup.mk p)
   map_one' := by
     have h1 : D.toIwasawaPair.delta (1 : ↥D.P) = 1 := by
-      unfold IwasawaPair.delta
+      unfold IwasawaDecomp.delta
       exact (congrArg (fun x : NNReal => (x : ℝ)) (map_one _)).trans NNReal.coe_one
     rw [h1]
     simp

@@ -667,6 +667,13 @@ theorem finrank_prod_of_mem_iff {K B : Type*} [Field K] [Algebra K A] [Ring B] [
   simp [mem_lieCentralizer]
 
 omit [Algebra F A] in
+/-- `𝔤_1 = 𝔤`. -/
+theorem lieCentralizer_one {K : Type*} [Field K] [Algebra K A] (𝔤 : LieSubalgebra K A) :
+    lieCentralizer 𝔤 (1 : A) = 𝔤 := by
+  ext X
+  simp [mem_lieCentralizer]
+
+omit [Algebra F A] in
 /-- `(𝔤_x)_X = 𝔤_y` when the commutant of `y` is the intersection of those of `x` and `X`
 (for `y = x e^X`: `exists_nhds_commute_mul_expA_conj_iff`). -/
 theorem lieCentralizer_lieCentralizer_eq {K : Type*} [Field K] [Algebra K A]
@@ -751,6 +758,12 @@ theorem isLieAbelian_iff_forall_commute {K : Type*} [Field K] [Algebra K A]
 /-- The centralizer `G_x = Z_G(x)` of `x` in `G` (Thesis §2.1). -/
 def grpCentralizer (G : Subgroup Aˣ) (x : Aˣ) : Subgroup Aˣ :=
   G ⊓ Subgroup.centralizer {x}
+
+omit [Algebra F A] in
+/-- `G_1 = G`. -/
+theorem grpCentralizer_one (G : Subgroup Aˣ) : grpCentralizer G 1 = G := by
+  ext g
+  simp [grpCentralizer, Subgroup.mem_centralizer_iff]
 
 /-- `x` is regular semisimple for `𝔤`: semisimple, and `𝔤_x` is abelian. In characteristic `0`
 with connected reductive centralizers (true for `GSpin`, Steinberg), `G_x^0` is then a maximal

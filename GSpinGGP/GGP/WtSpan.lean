@@ -64,6 +64,11 @@ theorem isHomog_iff_mem_wtSpan {u : ℤ} {x : V} : IsHomog b wt x u ↔ x ∈ wt
     by_contra h
     exact (Finsupp.mem_support_iff.1 hi) (hx i h), isHomog_of_mem_wtSpan⟩
 
+/-- The weight projection `wtProj w` takes values in the weight-`w` space. -/
+theorem wtProj_mem_wtSpan (b : Basis ι K V) (wt : ι → ℤ) (w : ℤ) (v : V) :
+    wtProj b wt w v ∈ wtSpan b wt w :=
+  isHomog_iff_mem_wtSpan.1 fun i hi => by rw [repr_wtProj, ite_eq_right hi]
+
 /-- Weight spaces of different weights meet in `0`. -/
 theorem disjoint_wtSpan {u v : ℤ} (h : u ≠ v) : Disjoint (wtSpan b wt u) (wtSpan b wt v) :=
   b.linearIndependent.disjoint_span_image (Set.disjoint_left.2 fun _ hu hv => h (hu.symm.trans hv))
@@ -170,6 +175,14 @@ section WtSpanQ
 variable {K : Type*} [Field K] [Invertible (2 : K)]
 variable {V : Type*} [AddCommGroup V] [Module K V] {Q : QuadraticForm K V}
 variable {ι ι' : Type*} {b : Basis ι K V} {wt : ι → ℤ} {b' : Basis ι' K V} {wt' : ι' → ℤ}
+
+/-- The Levi subgroup preserves every weight space. -/
+theorem mapsTo_wtSpan_of_mem_flagLevi {m : GSpin Q} (hm : m ∈ flagLevi (Q := Q) b wt) (w : ℤ) :
+    ∀ v ∈ wtSpan b wt w, (specP Q m : Module.End K V) v ∈ wtSpan b wt w := by
+  intro v hv
+  have h := LinearMap.congr_fun (hm w) v
+  simp only [LinearMap.comp_apply, wtProj_apply_of_mem_wtSpan hv, ↓reduceIte] at h
+  exact h ▸ wtProj_mem_wtSpan b wt w _
 
 /-- **The Levi subgroup depends only on the weight spaces** (up to relabelling). -/
 theorem flagLevi_eq_of_wtSpan_eq (h : ∀ u, ∃ u', wtSpan b wt u = wtSpan b' wt' u')

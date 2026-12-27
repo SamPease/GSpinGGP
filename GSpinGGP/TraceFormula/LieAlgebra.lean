@@ -358,6 +358,41 @@ theorem hasGermExpansionLie_zero_of_notMem_isClosed {G : Subgroup Aˣ} {𝔤 : L
   rw [hθ Z (hY Z hZ)]
   simp
 
+/-- Multiplying a function with a local Lie germ expansion at `X` by a function locally constant
+at `X` scales the germ coefficients by `κ X`. -/
+theorem HasGermExpansionLie.mul_of_eventually_eq {G : Subgroup Aˣ} {𝔤 : LieSubalgebra F A}
+    {b : LinearMap.BilinForm F A} {ψ : NontrivialAddChar F} {κ θ : ↥𝔤 → ℂ} {X : ↥𝔤}
+    (hκ : ∀ᶠ Z in 𝓝 X, κ Z = κ X)
+    {c : NilOrbit (lieGrpCentralizer G (X : A)) (lieCentralizer 𝔤 (X : A)) → ℂ}
+    (hc : HasGermExpansionLie G 𝔤 b ψ θ (X : A) c) :
+    HasGermExpansionLie G 𝔤 b ψ (fun Z => κ Z * θ Z) (X : A) (fun O => κ X * c O) := by
+  have := isTopologicalRing_of_moduleTopology F A
+  obtain ⟨hfin, ω, hω, hexp⟩ := hc
+  obtain ⟨U, hU, hUκ⟩ := hκ.exists_mem
+  obtain ⟨V, hV, hVU⟩ := (mem_nhds_subtype _ _ _).mp hU
+  have hadd : {Y : A | (X : A) + Y ∈ V} ∈ 𝓝 (0 : A) :=
+    (continuous_const.add continuous_id).continuousAt.preimage_mem_nhds (by simpa using hV)
+  refine ⟨hfin.subset fun O hO => fun h => hO (by simp [h]),
+    ω ∩ {Y : A | (X : A) + Y ∈ V}, inter_mem hω hadd, fun Y hY hYc hYr Z hZ => ?_⟩
+  have hZU : Z ∈ U := hVU (by change (Z : A) ∈ V; rw [hZ]; exact hY.2)
+  dsimp only
+  rw [hUκ Z hZU, hexp Y hY.1 hYc hYr Z hZ, mul_finsum]
+  simp only [mul_assoc]
+
+/-- **A Lie quasi-character times a locally constant `G`-invariant function is a Lie
+quasi-character** (Beuzart-Plessis, Astérisque 418, §4.1, p. 74). -/
+theorem IsLieQuasiCharacter.mul_of_isLocallyConstant {G : Subgroup Aˣ} {𝔤 : LieSubalgebra F A}
+    {b : LinearMap.BilinForm F A} {ψ : NontrivialAddChar F} {κ θ : ↥𝔤 → ℂ}
+    (hκ : IsLocallyConstant κ)
+    (hconj : ∀ g ∈ G, ∀ Y Z : ↥𝔤, (Z : A) = (g : A) * Y * (↑g⁻¹ : A) → κ Z = κ Y)
+    (hθ : IsLieQuasiCharacter G 𝔤 b ψ θ) :
+    IsLieQuasiCharacter G 𝔤 b ψ (fun Z => κ Z * θ Z) := by
+  refine ⟨fun g hg Y Z hYr hZ => ?_, fun X hXss => ?_⟩
+  · dsimp only
+    rw [hconj g hg Y Z hZ, hθ.1 g hg Y Z hYr hZ]
+  · obtain ⟨c, hc⟩ := hθ.2 X hXss
+    exact ⟨_, hc.mul_of_eventually_eq (hκ.eventually_eq X)⟩
+
 open Classical in
 /-- The germ `c_{θ,O}(X)`, `O ∈ Nil_reg(𝔤_X)` (BP §4.5, Lie-algebra case; Thesis §4.2): the
 coefficient of `ĵ(O,·)` in the local expansion of `θ` at `X`; `0` if `O ∉ Nil_reg(𝔤_X)` or if

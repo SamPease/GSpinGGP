@@ -26,8 +26,8 @@ Cor 5.7.2(i)).
   `Ω ⊇ G_ell,reg`, compact modulo conjugation and `A_G(F)`, on which `S_scusp(Ω) → QC_c(Ω)` is onto.
   It is proved here (finite subcover and gluing, `LitTF.scuspSurjOn_iUnion`) from the theorem
   `LitTF.exists_isCompact_ellRegSet_modConjAG` (`StronglyCuspidal.lean`) and the theorem
-  `LitTF.exists_scuspSurjOn_nhd_ell` (`EllipticLocalSurj.lean`), whose only `sorry` is the lift
-  `exists_scusp_lift_ell` from `𝔤_x(F)`.
+  `LitTF.exists_scuspSurjOn_nhd_ell` (`EllipticLocalSurj.lean`), which uses the lift
+  `exists_scusp_lift_ell` from `𝔤_x(F)`, proved from the axiom `waldspurger2010_lift_ell`.
   The own **`χ`-transfer** (`exists_scusp_of_qc_bp`, §3): `θ₀ = κ θ` for the `A_G`-cutoff `κ`
   (`exists_isAGCutoff`), `f₀` from BP Cor 5.7.2(i), `f = P_χ f₀`, and `θ_f = ∫ χ(a) θ₀(a ·) da = θ`
   (`isThetaF_chiProj_avg`).  Consequence: `exists_scusp_ell_bp`, which has exactly the type of the
@@ -109,8 +109,9 @@ rescales `θ_{f₀}` by a positive constant (see `bp_thetaF_exists`), which is a
 (`TraceFormula/StronglyCuspidal.lean`; the elliptic regular set is relatively compact modulo
 conjugation and `A_G(F)`) and `exists_scuspSurjOn_nhd_ell` (`TraceFormula/EllipticLocalSurj.lean`;
 local surjectivity on an `A_G(F)`-stable invariant clopen neighbourhood of each point of the closure
-of the elliptic regular set).  The second depends on the `sorry` statement `exists_scusp_lift_ell`
-(Waldspurger 2010 Prop. 6.4, Lemme 6.2 and §3.1).  The covering argument is proved: a finite
+of the elliptic regular set).  The second uses the axiom `waldspurger2010_lift_ell`
+(Waldspurger 2010 Prop. 6.4, Lemme 6.2 and §3.1), through `exists_scusp_lift_ell`.
+The covering argument is proved: a finite
 subcover of the compact `K` gives `Ω = ⋃ U_i`; for a given `θ₀`, `θ₀ = 1_{U_1} θ₀ + 1_{U_1ᶜ} θ₀`
 with both pieces again quasi-characters supported in a compact set modulo conjugation (`U_1` is
 invariant and clopen), and the solutions are added (`scuspSurjOn_iUnion`; integrability of the

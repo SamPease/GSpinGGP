@@ -382,12 +382,12 @@ def toIwasawaPair : IwasawaPair ↥d.G where
 
 /-- **Harish-Chandra's function** `Ξ^G(g) = ∫_K δ_{P₀}(p(kg))^{1/2} dk` (BP §1.5, Thesis §2.3),
 `dk` the probability Haar measure on `K`: the matrix coefficient of the spherical vector of
-`i_{P₀}^G 1`.  It is the `Ξ` of the Iwasawa pair `(P₀, K)` (`IwasawaPair.xi`), which gives its
+`i_{P₀}^G 1`.  It is the `Ξ` of the Iwasawa pair `(P₀, K)` (`IwasawaDecomp.xi`), which gives its
 bi-`K`-invariance, positivity and the doubling principle (Waldspurger 2003, Lemme II.1.3). -/
 def xiHC (g : ↥d.G) : ℝ := IW.toIwasawaPair.xi g
 
 /-- **`Ξ^G` depends on `K` only up to constants**: two Iwasawa data with the same flags (hence the
-same `P₀`) give equivalent functions, `c Ξ'(g) ≤ Ξ(g) ≤ C Ξ'(g)` (`IwasawaPair.exists_xi_equiv`;
+same `P₀`) give equivalent functions, `c Ξ'(g) ≤ Ξ(g) ≤ C Ξ'(g)` (`IwasawaDecomp.exists_xi_equiv`;
 BP §1.5, p. 24, remark for special `K`; here any compact open `K`). -/
 theorem exists_xiHC_equiv (IW' : d.IwasawaDatum) (hW : IW.FW = IW'.FW) (hV : IW.FV = IW'.FV) :
     ∃ c C : ℝ, 0 < c ∧ 0 < C ∧
@@ -434,7 +434,7 @@ theorem exists_xiHC_inv_le (C : Set ↥d.G) (hC : IsCompact C) :
     have hca' : ∀ y : ↥I.P, y * a' = a' * y := fun y => Subtype.ext (hcent y)
     have hp : I.iwP ((k : ↥d.G) * (a * c)) =
         a' * (a'⁻¹ * I.iwP ((k : ↥d.G) * (a * c))) := by group
-    rw [IwasawaPair.rho, hp, I.delta_mul, I.delta_eq_one_of_central a' hca', one_mul]
+    rw [IwasawaDecomp.rho, hp, I.delta_mul, I.delta_eq_one_of_central a' hca', one_mul]
     apply hmS
     obtain ⟨k1, hk1, hkp⟩ := (IW.mul_eq ((k : ↥d.G) * (a * c))).choose_spec.2
     have hval : ((a'⁻¹ * I.iwP ((k : ↥d.G) * (a * c)) : ↥I.P) : ↥d.G) =
@@ -799,8 +799,6 @@ theorem logNormModAG_le_logNormHG_of_forall {C : ℝ} (hC : 0 ≤ C) {x : ↥d.G
   rw [e]
   exact (hI h hh).trans (mul_le_mul_of_nonneg_left h2 hC)
 
--- The products in `SO(W) × SO(V)` make instance search slow here.
-set_option maxHeartbeats 400000 in
 open WeakCartan in
 /-- **`σ_{A_G\G} ≪ σ_{H\G}` on the chamber of `G₀`** (Thesis Prop. 8.4.1(ii)(b) = BP
 Prop. 6.7.1(ii)(b), for `G = G₀`, i.e. `r = 0`): for `x ∈ G` whose `V₀`-component

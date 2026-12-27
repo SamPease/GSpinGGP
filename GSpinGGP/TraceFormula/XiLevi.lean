@@ -261,7 +261,7 @@ theorem xi_eq_integral_K {FW0 : IsotropicFlag d.QW} {FV0 : IsotropicFlag d.QV}
         mul_comm, Real.sqrt_mul (NNReal.coe_nonneg _)]
     simp_rw [hpt]
     rw [integral_const_mul]
-    unfold IwasawaPair.xi
+    unfold IwasawaDecomp.xi
     ring
   simp_rw [hinner]
   rw [integral_const_mul]
@@ -285,7 +285,7 @@ theorem xi_eq_integral_K {FW0 : IsotropicFlag d.QW} {FV0 : IsotropicFlag d.QV}
     simpa only [Subgroup.coe_mul, mul_assoc] using htr
   simp_rw [hshift]
   rw [integral_const, smul_eq_mul, Measure.real]
-  unfold IwasawaPair.xi
+  unfold IwasawaDecomp.xi
   have hμKM : (μKM Set.univ).toReal ≠ 0 := IM.haar_K_toReal_pos.ne'
   field_simp
   rfl
@@ -1052,7 +1052,7 @@ theorem exists_sqrt_delta_le_xi_of_adOppUnip_le (I : IwasawaPair ↥d.G) (hIP : 
     (integrable_const (Real.sqrt δm)).indicator hW_open.measurableSet
   have hmono := integral_mono hint_ind (I.integrable_sqrt_rho_mul (m : ↥d.G)) hpt
   rw [integral_indicator_const _ hW_open.measurableSet, smul_eq_mul, Measure.real] at hmono
-  unfold IwasawaPair.xi
+  unfold IwasawaDecomp.xi
   have hμ : 0 ≤ (μK Set.univ).toReal⁻¹ := inv_nonneg.2 ENNReal.toReal_nonneg
   calc (μK Set.univ).toReal⁻¹ * (μK W_K).toReal * Real.sqrt δm
       = (μK Set.univ).toReal⁻¹ * ((μK W_K).toReal * Real.sqrt δm) := by ring

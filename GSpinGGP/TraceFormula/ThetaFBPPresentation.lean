@@ -22,13 +22,12 @@ Such a `ψ` exists when the families of weight spaces of `L` and `L'` have the s
 datum `L.opp` (`opp_thetaFBP`, `TraceFormula/ThetaFBPOpp.lean`, a corollary) and every
 relabelling of the weight spaces by a signed permutation of the weights.
 
-**What is not proved here.**  That two reduced data with the same Levi subgroup `M` have the same
-weight spaces up to relabelling (the weight spaces are the isotypic components of `A_M`):
-`sameWtSpaces_of_M_eq` is a `sorry` with a proof sketch (`GGP/LeviPresentation.lean`), off the path
-of the main theorem.  With it, `thetaFBP` depends on `L` only through `L.M`
-(`thetaFBP_eq_of_M_eq`).  The independence of `K` (for special `K`) and
-the conjugation invariance are not touched: they come from `waldspurger2010_lemme_5_3`
-(`Literature/BPThetaF.lean`).
+Two reduced data with the same Levi subgroup `M` have the same weight spaces up to relabelling
+(`sameWtSpaces_of_M_eq`, `GGP/LeviPresentation.lean`), so `thetaFBP` depends on `L` only through
+`L.M` (`thetaFBP_eq_of_M_eq`).
+
+**What is not proved here.**  The independence of `K` (for special `K`) and the conjugation
+invariance: they come from `waldspurger2010_lemme_5_3` (`Literature/BPThetaF.lean`).
 
 ## Main results
 
@@ -37,7 +36,7 @@ the conjugation invariance are not touched: they come from `waldspurger2010_lemm
 * `thetaFBP_eq_of_equiv`: `θ_f` agrees, given `ψ`.
 * `thetaFBP_eq_of_sameWtSpaces`: `θ_f` agrees for the same weight spaces up to relabelling;
   `rebase_thetaFBP`: reindexed and rescaled bases.
-* `thetaFBP_eq_of_M_eq`: `θ_f` agrees for the same `M` (from the `sorry` `sameWtSpaces_of_M_eq`).
+* `thetaFBP_eq_of_M_eq`: `θ_f` agrees for the same `M`.
 -/
 
 noncomputable section
@@ -165,9 +164,8 @@ theorem rebase_thetaFBP {κW κV : Type} [Fintype κW] [Fintype κV] (eW : L.ιW
     (L.sameWtSpaces_rebase eW uW eV uV).2 K _ rfl f x
 
 /-- **`θ_f` depends on the presentation `L` only through `L.M`**, for good subgroups with the same
-underlying `K`.  Proved from `sameWtSpaces_of_M_eq` (the weight spaces are intrinsic to `M`), which
-is a `sorry`; everything else is proved (`thetaFBP_eq_of_sameWtSpaces`).  Not on the path of the
-main theorem. -/
+underlying `K`: the weight spaces are intrinsic to `M` (`sameWtSpaces_of_M_eq`), and `θ_f` depends
+on `L` only through them (`thetaFBP_eq_of_sameWtSpaces`). -/
 theorem thetaFBP_eq_of_M_eq (hM : L'.M = L.M) (K : d.GoodK L.toFlagLeviDatum)
     (K' : d.GoodK L'.toFlagLeviDatum) (hK : K'.K = K.K) (f : ↥d.G → ℂ) (x : ↥d.G) :
     L'.thetaFBP K' f x = L.thetaFBP K f x :=

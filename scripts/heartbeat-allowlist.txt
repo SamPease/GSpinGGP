@@ -1,0 +1,4 @@
+# Overrides above the limits of scripts/check-heartbeats.py: 400000 for `maxHeartbeats`, 40000 for
+# `synthInstance.maxHeartbeats`, or 0 (no limit). Add a line only when a proof cannot reasonably be split
+# or sped up. For K overrides that agree in the first four fields, write the value as `N x K`.
+# file | declaration | option | value | reason

@@ -387,6 +387,7 @@ import GSpinGGP.GGP.DiagCentralizer
 import GSpinGGP.GGP.DiagSignTransport
 import GSpinGGP.TraceFormula.DiagGoodNbhd
 import GSpinGGP.TraceFormula.GoodDomainSat
+import GSpinGGP.TraceFormula.SemisimpleOrbit
 import GSpinGGP.TraceFormula.TxHarmonic
 import GSpinGGP.TraceFormula.TxMeasure
 import GSpinGGP.TraceFormula.TxEllTorus
@@ -453,6 +454,7 @@ import GSpinGGP.Literature.WeylIntegration
 import GSpinGGP.TraceFormula.WeylIntegration
 import GSpinGGP.TraceFormula.BPThetaF
 import GSpinGGP.Literature.BPThetaF
+import GSpinGGP.Literature.WaldspurgerLift
 import GSpinGGP.TraceFormula.BPGeomExpansion
 import GSpinGGP.TraceFormula.WeylIntegrationL1
 import GSpinGGP.TraceFormula.Geometric
@@ -500,6 +502,7 @@ import GSpinGGP.HarmonicAnalysis.LatticeGrowth
 import GSpinGGP.HarmonicAnalysis.QuotientUnimodular
 import GSpinGGP.Foundations.CompactOpenExt
 import GSpinGGP.HarmonicAnalysis.HarishChandraXi
+import GSpinGGP.HarmonicAnalysis.TemperedCoefficient
 import GSpinGGP.HarmonicAnalysis.LeviComplement
 import GSpinGGP.HarmonicAnalysis.HullVolume
 import GSpinGGP.Foundations.CosetSpaceTranslate
@@ -532,6 +535,7 @@ import GSpinGGP.Sanity.LeviAudit
 import GSpinGGP.Sanity.RealEmbeddingAudit
 import GSpinGGP.Sanity.RealLieGroupAudit
 import GSpinGGP.Sanity.WeightAudit
+import GSpinGGP.Sanity.GL2Elliptic
 import GSpinGGP.Sanity.GL2GoodK
 import GSpinGGP.Sanity.GL2IsMx
 import GSpinGGP.Sanity.GL2SpecialK
@@ -605,3 +609,14 @@ import GSpinGGP.TraceFormula.InducedCharacter
 import GSpinGGP.TraceFormula.GxThetaReadProduct
 import GSpinGGP.TraceFormula.GGPIsomAut
 import GSpinGGP.TraceFormula.DxTransport
+import GSpinGGP.Foundations.CharacterAverage
+import GSpinGGP.GGP.SpecPOpen
+import GSpinGGP.TraceFormula.LogNormH
+import GSpinGGP.TraceFormula.XiIntegral
+import GSpinGGP.Sanity.XiIntegral
+import GSpinGGP.Foundations.CentralizerIsoProd
+import GSpinGGP.Foundations.DescentJacobianLocal
+import GSpinGGP.TraceFormula.TxExpChart
+import GSpinGGP.TraceFormula.TxProductIdealSum
+import GSpinGGP.TraceFormula.TxProductCentralizer
+import GSpinGGP.TraceFormula.TxSlices

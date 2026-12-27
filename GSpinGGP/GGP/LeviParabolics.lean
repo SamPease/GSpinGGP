@@ -3,6 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.GGP.FlagRefinement
+import GSpinGGP.Foundations.HypPairEigen
 import GSpinGGP.Foundations.OrthogonalSum
 
 /-!
@@ -29,6 +30,15 @@ subgroup (`M₀ ≤ flagStab F'` and `flagStab F' = M₀ · flagUnip F'`):
   same weight spaces as `wt` (and the same weight-`0` space) whose flag `F''` has
   `flagStab F'' = flagStab F'` and `flagUnip F'' = flagUnip F'`
   (`exists_isWtGrading_flagStab_eq_of_isLevi`).
+
+Two consequences of the first three points:
+
+* the weight spaces are determined by `M₀` up to relabelling, among reduced splittings
+  (`range_wtSpan_eq_of_flagLevi_eq`);
+* for any splitting, reduced or not, there are finitely many `M₀`-invariant totally isotropic
+  subspaces (`finite_flagLevi_inv_isTotallyIsotropic`), hence finitely many flag stabilizers
+  containing `M₀` (`finite_flagStab_ge_flagLevi`), and `𝒫(M)` is finite
+  (`GGPData.FlagLeviDatum.finite_parabolics`).
 -/
 
 noncomputable section
@@ -173,6 +183,164 @@ theorem inf_wtSpan_zero_eq_bot_of_isTotallyIsotropic (hQ : IsNondeg Q)
   simp only [map_sub, map_add, map_smul, bform_eq_zero_of_isTotallyIsotropic hiso hvZ hvZ,
     hvu', hvv'', smul_eq_mul, mul_zero, add_zero, zero_sub, mul_one, neg_eq_zero] at hb0
   exact (mul_eq_zero.1 hb0).elim (two_ne_zero' K) huQ'
+
+/-! ### The weight spaces are determined by the Levi subgroup -/
+
+section SameLevi
+
+variable {F₀' : IsotropicFlag Q} {ι' : Type*} [Fintype ι'] {b' : Basis ι' K V} {wt' : ι' → ℤ}
+
+/-- For two reduced splittings with the same Levi subgroup, every nonzero weight space of nonzero
+weight of the first is a weight space of nonzero weight of the second: it is invariant and totally
+isotropic, so it meets some `V'_{u'}`, `u' ≠ 0`, and both are irreducible. -/
+private theorem exists_wtSpan_eq_of_flagLevi_eq (hQ : IsNondeg Q) (hs : IsFlagSplitting F₀ b wt)
+    (hs' : IsFlagSplitting F₀' b' wt') (hred' : ¬ IsHypPlane (Q.comp (wtSpan b' wt' 0).subtype))
+    (hτ : ∃ τ : K, τ ≠ 0 ∧ Function.Injective (fun k : ℤ => τ ^ k))
+    (h : flagLevi (Q := Q) b' wt' = flagLevi (Q := Q) b wt) {u : ℤ} (hu : u ≠ 0)
+    (hne : wtSpan b wt u ≠ ⊥) : ∃ u', u' ≠ 0 ∧ wtSpan b wt u = wtSpan b' wt' u' := by
+  have hinv : ∀ m ∈ flagLevi (Q := Q) b' wt', ∀ z ∈ wtSpan b wt u, specP Q m z ∈ wtSpan b wt u :=
+    fun m hm => mapsTo_wtSpan_of_mem_flagLevi (h ▸ hm) u
+  have hiso : IsTotallyIsotropic Q (wtSpan b wt u) :=
+    isTotallyIsotropic_span_of_orth hs.orth fun i hi j hj => by
+      simp only [Set.mem_ofPred_eq] at hi hj; omega
+  -- some `V'_{u'}`-component `y ≠ 0` of a vector of `V_u`; it lies in `V_u ∩ V'_{u'}`
+  obtain ⟨x, hx, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne
+  obtain ⟨u', hy0⟩ : ∃ u', wtProj b' wt' u' x ≠ 0 := by
+    by_contra! h0
+    exact hx0 (by rw [← sum_wtProj_eq_self (b := b') (wt := wt') x]; simp [h0])
+  have hy := wtProj_mem_of_flagLevi_inv hQ hs' hτ hinv hx u'
+  have hy' := wtProj_mem_wtSpan b' wt' u' x
+  have hu' : u' ≠ 0 := by
+    rintro rfl
+    have := inf_wtSpan_zero_eq_bot_of_isTotallyIsotropic hQ hs' hred' hinv hiso
+    exact hy0 ((Submodule.mem_bot K).1 (this ▸ ⟨hy, hy'⟩))
+  exact ⟨u', hu', le_antisymm
+    (wtSpan_le_of_flagLevi_inv hQ hs hu
+      (fun m hm => mapsTo_wtSpan_of_mem_flagLevi (h ▸ hm) u') hy' hy hy0)
+    (wtSpan_le_of_flagLevi_inv hQ hs' hu' hinv hy hy' hy0)⟩
+
+/-- For two reduced splittings with the same Levi subgroup, `V_0 ⊆ V'_0`: a component of `V_0` in
+`V'_{u'}`, `u' ≠ 0`, would lie in `V_0 ∩ V_v` for some `v ≠ 0`. -/
+private theorem wtSpan_zero_le_of_flagLevi_eq (hQ : IsNondeg Q) (hs : IsFlagSplitting F₀ b wt)
+    (hs' : IsFlagSplitting F₀' b' wt') (hred : ¬ IsHypPlane (Q.comp (wtSpan b wt 0).subtype))
+    (hτ : ∃ τ : K, τ ≠ 0 ∧ Function.Injective (fun k : ℤ => τ ^ k))
+    (h : flagLevi (Q := Q) b' wt' = flagLevi (Q := Q) b wt) :
+    wtSpan b wt 0 ≤ wtSpan b' wt' 0 := by
+  intro x hx
+  rw [← sum_wtProj_eq_self (b := b') (wt := wt') x]
+  refine Submodule.sum_mem _ fun u' _ => ?_
+  by_cases hu' : u' = 0
+  · exact hu' ▸ wtProj_mem_wtSpan b' wt' u' x
+  suffices h0 : wtProj b' wt' u' x = 0 by rw [h0]; exact zero_mem _
+  by_contra hy0
+  have hy : wtProj b' wt' u' x ∈ wtSpan b wt 0 := wtProj_mem_of_flagLevi_inv hQ hs' hτ
+    (fun m hm => mapsTo_wtSpan_of_mem_flagLevi (h ▸ hm) 0) hx u'
+  have hy' := wtProj_mem_wtSpan b' wt' u' x
+  obtain ⟨v, hv, he⟩ := exists_wtSpan_eq_of_flagLevi_eq hQ hs' hs hred hτ h.symm hu'
+    fun hbot => hy0 ((Submodule.mem_bot K).1 (hbot ▸ hy'))
+  exact hy0 (Submodule.disjoint_def.1 (disjoint_wtSpan hv) _ (he ▸ hy') hy)
+
+/-- One inclusion of `range_wtSpan_eq_of_flagLevi_eq`. -/
+private theorem range_wtSpan_subset_of_flagLevi_eq (hQ : IsNondeg Q) (hs : IsFlagSplitting F₀ b wt)
+    (hs' : IsFlagSplitting F₀' b' wt') (hred : ¬ IsHypPlane (Q.comp (wtSpan b wt 0).subtype))
+    (hred' : ¬ IsHypPlane (Q.comp (wtSpan b' wt' 0).subtype))
+    (hτ : ∃ τ : K, τ ≠ 0 ∧ Function.Injective (fun k : ℤ => τ ^ k))
+    (h : flagLevi (Q := Q) b' wt' = flagLevi (Q := Q) b wt) :
+    Set.range (wtSpan b wt) ⊆ Set.range (wtSpan b' wt') := by
+  rintro _ ⟨u, rfl⟩
+  by_cases hne : wtSpan b wt u = ⊥
+  · -- a weight that does not occur in `wt'` has weight space `0`
+    obtain ⟨u', hu'⟩ := Infinite.exists_notMem_finset (Finset.univ.image wt')
+    refine ⟨u', hne ▸ by_contra fun hne' => hu' ?_⟩
+    obtain ⟨j, hj⟩ := exists_wt_eq_of_wtSpan_ne_bot hne'
+    exact Finset.mem_image.2 ⟨j, Finset.mem_univ j, hj⟩
+  by_cases hu : u = 0
+  · subst hu
+    exact ⟨0, le_antisymm (wtSpan_zero_le_of_flagLevi_eq hQ hs' hs hred' hτ h.symm)
+      (wtSpan_zero_le_of_flagLevi_eq hQ hs hs' hred hτ h)⟩
+  obtain ⟨u', -, hu'⟩ := exists_wtSpan_eq_of_flagLevi_eq hQ hs hs' hred' hτ h hu hne
+  exact ⟨u', hu'.symm⟩
+
+/-- **The weight spaces are intrinsic to the Levi subgroup**: two reduced splittings with the same
+Levi subgroup have the same weight spaces, up to relabelling the weights. -/
+theorem range_wtSpan_eq_of_flagLevi_eq (hQ : IsNondeg Q) (hs : IsFlagSplitting F₀ b wt)
+    (hs' : IsFlagSplitting F₀' b' wt') (hred : ¬ IsHypPlane (Q.comp (wtSpan b wt 0).subtype))
+    (hred' : ¬ IsHypPlane (Q.comp (wtSpan b' wt' 0).subtype))
+    (hτ : ∃ τ : K, τ ≠ 0 ∧ Function.Injective (fun k : ℤ => τ ^ k))
+    (h : flagLevi (Q := Q) b' wt' = flagLevi (Q := Q) b wt) :
+    Set.range (wtSpan b' wt') = Set.range (wtSpan b wt) :=
+  (range_wtSpan_subset_of_flagLevi_eq hQ hs' hs hred' hred hτ h.symm).antisymm
+    (range_wtSpan_subset_of_flagLevi_eq hQ hs hs' hred hred' hτ h)
+
+end SameLevi
+
+/-! ### Finitely many flag stabilizers contain a given Levi subgroup -/
+
+/-- **A Levi subgroup has finitely many invariant totally isotropic subspaces**: such a `Z` is
+determined by the `V_w`, `w ≠ 0`, that it contains and by `Z ∩ V_0`; the latter is `0` unless `V_0`
+is a hyperbolic plane, which has finitely many totally isotropic subspaces. -/
+theorem finite_flagLevi_inv_isTotallyIsotropic (hQ : IsNondeg Q) (hs : IsFlagSplitting F₀ b wt)
+    (hτ : ∃ τ : K, τ ≠ 0 ∧ Function.Injective (fun k : ℤ => τ ^ k)) :
+    {Z : Submodule K V | (∀ m ∈ flagLevi (Q := Q) b wt, ∀ z ∈ Z, specP Q m z ∈ Z) ∧
+      IsTotallyIsotropic Q Z}.Finite := by
+  classical
+  have := Module.Finite.of_basis b
+  set 𝒵 := {Z : Submodule K V | (∀ m ∈ flagLevi (Q := Q) b wt, ∀ z ∈ Z, specP Q m z ∈ Z) ∧
+    IsTotallyIsotropic Q Z}
+  let φ : Submodule K V → Finset ℤ := fun Z => (Finset.univ.image wt).filter (wtSpan b wt · ≤ Z)
+  let ψ : Submodule K V → Submodule K (wtSpan b wt 0) := fun Z => Z.comap (wtSpan b wt 0).subtype
+  -- the weight-`0` parts form a finite set
+  have hψ : (ψ '' 𝒵).Finite := by
+    by_cases hred : IsHypPlane (Q.comp (wtSpan b wt 0).subtype)
+    · exact (finite_isTotallyIsotropic_of_isHypPlane hred).subset <| by
+        rintro _ ⟨Z, hZ, rfl⟩ v hv; exact hZ.2 _ hv
+    · refine (Set.finite_singleton ⊥).subset ?_
+      rintro _ ⟨Z, hZ, rfl⟩
+      refine (Submodule.eq_bot_iff _).2 fun v hv => Subtype.ext ?_
+      exact (Submodule.mem_bot K).1
+        (inf_wtSpan_zero_eq_bot_of_isTotallyIsotropic hQ hs hred hZ.1 hZ.2 ▸ ⟨hv, v.property⟩)
+  -- `Z` is determined by the two parts, as it is the sum of its weight components
+  have hle : ∀ Z ∈ 𝒵, ∀ Z' : Submodule K V, φ Z = φ Z' → ψ Z = ψ Z' → Z ≤ Z' := by
+    intro Z hZ Z' h1 h2 z hz
+    rw [← sum_wtProj_eq_self (b := b) (wt := wt) z]
+    refine Submodule.sum_mem _ fun w hw => ?_
+    have hzw := wtProj_mem_of_flagLevi_inv hQ hs hτ hZ.1 hz w
+    have hzw' := wtProj_mem_wtSpan b wt w z
+    by_cases hw0 : w = 0
+    · subst hw0
+      exact (h2 ▸ hzw : (⟨_, hzw'⟩ : wtSpan b wt 0) ∈ ψ Z')
+    by_cases h0 : wtProj b wt w z = 0
+    · rw [h0]; exact zero_mem _
+    have hmem : w ∈ φ Z :=
+      Finset.mem_filter.2 ⟨hw, wtSpan_le_of_flagLevi_inv hQ hs hw0 hZ.1 hzw hzw' h0⟩
+    rw [h1] at hmem
+    exact (Finset.mem_filter.1 hmem).2 hzw'
+  refine Set.Finite.of_injOn (f := fun Z => (φ Z, ψ Z))
+    (t := ↑(Finset.univ.image wt).powerset ×ˢ (ψ '' 𝒵))
+    (fun Z hZ => ⟨Finset.mem_coe.2 (Finset.mem_powerset.2 (Finset.filter_subset _ _)),
+      Z, hZ, rfl⟩) (fun Z hZ Z' hZ' he => ?_) ((Finset.finite_toSet _).prod hψ)
+  exact le_antisymm (hle Z hZ Z' (congrArg Prod.fst he) (congrArg Prod.snd he))
+    (hle Z' hZ' Z (congrArg Prod.fst he).symm (congrArg Prod.snd he).symm)
+
+/-- **Finitely many flag stabilizers contain a given Levi subgroup** `flagLevi b wt`: the members of
+such a flag are invariant totally isotropic subspaces
+(`finite_flagLevi_inv_isTotallyIsotropic`). -/
+theorem finite_flagStab_ge_flagLevi (hQ : IsNondeg Q) (hs : IsFlagSplitting F₀ b wt)
+    (hτ : ∃ τ : K, τ ≠ 0 ∧ Function.Injective (fun k : ℤ => τ ^ k)) :
+    {S : Subgroup (GSpin Q) | flagLevi (Q := Q) b wt ≤ S ∧
+      ∃ F' : IsotropicFlag Q, S = flagStab F'}.Finite := by
+  have := Module.Finite.of_basis b
+  -- the stabilizer of a flag is the common stabilizer of the set of its members
+  let σ : Set (Submodule K V) → Set (GSpin Q) := fun R => {g | ∀ Z ∈ R, ∀ z ∈ Z, specP Q g z ∈ Z}
+  refine Set.Finite.of_finite_image (f := ((↑) : Subgroup (GSpin Q) → Set (GSpin Q)))
+    (((finite_flagLevi_inv_isTotallyIsotropic hQ hs hτ).finite_subsets.image σ).subset ?_)
+    SetLike.coe_injective.injOn
+  rintro _ ⟨_, ⟨hle, F', rfl⟩, rfl⟩
+  refine ⟨Set.range F'.sub, ?_, ?_⟩
+  · rintro _ ⟨i, rfl⟩
+    exact ⟨fun m hm z hz => flagStab_mapsTo (hle hm) i hz, F'.isotropic i⟩
+  · ext g
+    simp only [σ, Set.forall_mem_range, Set.mem_ofPred_eq, SetLike.mem_coe, mem_flagStab_iff]
 
 omit [Invertible (2 : K)] [Fintype ι] in
 /-- `wtProj b wt w` vanishes on `⨆ u ∈ T, wtSpan b wt u` when `w ∉ T`. -/
@@ -402,10 +570,7 @@ private theorem exists_stepSeq_of_isLevi (hQ : IsNondeg Q) (hs : IsFlagSplitting
       refine Submodule.sum_mem _ fun w hw => ?_
       have hpw : wtProj b wt w v ∈ F'.sub k :=
         wtProj_mem_of_flagLevi_inv hQ hs hτ (hinv k) hv w
-      have hpw_wt : wtProj b wt w v ∈ wtSpan b wt w :=
-        isHomog_iff_mem_wtSpan.1 ((isHomog_iff_wtProj _ _).2 (by
-          have := congr($(wtProj_comp_self (b := b) (wt := wt) w) v)
-          simpa using this))
+      have hpw_wt : wtProj b wt w v ∈ wtSpan b wt w := wtProj_mem_wtSpan b wt w v
       by_cases h0 : wtProj b wt w v = 0
       · rw [h0]; exact Submodule.zero_mem _
       · have hwne0 : w ≠ 0 := by
@@ -986,13 +1151,7 @@ theorem exists_isWtGrading_flagStab_eq_of_isLevi (hQ : IsNondeg Q) (hs : IsFlagS
       have hvR : v ∈ R := Submodule.mem_sup_left (Submodule.mem_iSup_of_mem w
         (Submodule.mem_iSup_of_mem hw hv))
       have hdiff : specP Q u v - v ∈ F'.top := huU.2.2.1 v (hR_orth hvR)
-      have hmv : specP Q m v ∈ wtSpan b wt w := by
-        have hv' := isHomog_of_mem_wtSpan hv
-        rw [isHomog_iff_wtProj] at hv'
-        refine isHomog_iff_mem_wtSpan.1 ((isHomog_iff_wtProj _ _).2 ?_)
-        have := congr($(hmM w) v)
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at this
-        rw [← this, hv']
+      have hmv : specP Q m v ∈ wtSpan b wt w := mapsTo_wtSpan_of_mem_flagLevi hmM w v hv
       have hmR : specP Q m v ∈ R := Submodule.mem_sup_left (Submodule.mem_iSup_of_mem w
         (Submodule.mem_iSup_of_mem hw hmv))
       have hmdiff_F : specP Q m (specP Q u v - v) ∈ F'.top :=
@@ -1070,5 +1229,23 @@ theorem exists_isWtGrading_flagStab_eq_of_isLevi (hQ : IsNondeg Q) (hs : IsFlagS
       · obtain ⟨j, -, hj⟩ := Finset.mem_image.1 h; exact Or.inl ⟨j, Or.inr (by omega)⟩
 
 end LeviParabolics
+
+namespace GGPData.FlagLeviDatum
+
+variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {d : GGPData F}
+
+/-- **`𝒫(M)` is finite**: if `M ⊆ P_{F_W} × P_{F_V}`, the two stabilizers contain the factors of
+`M`, and there are finitely many such stabilizers in each factor (`finite_flagStab_ge_flagLevi`). -/
+theorem finite_parabolics (L : d.FlagLeviDatum) : (d.parabolics L.M).Finite := by
+  have hτ : ∃ τ : F, τ ≠ 0 ∧ Function.Injective (fun k : ℤ => τ ^ k) :=
+    ⟨2, two_ne_zero, two_zpow_injective⟩
+  refine ((finite_flagStab_ge_flagLevi d.nondeg L.hsW hτ).image2
+    (fun A B => A.comap d.fst ⊓ B.comap d.snd)
+    (finite_flagStab_ge_flagLevi d.nondeg_QV L.hsV hτ)).subset ?_
+  rintro _ ⟨FW, FV, rfl, hL⟩
+  obtain ⟨hW, hV⟩ := comap_fst_inf_comap_snd_le_iff.1 hL.le
+  exact ⟨_, ⟨hW, FW, rfl⟩, _, ⟨hV, FV, rfl⟩, rfl⟩
+
+end GGPData.FlagLeviDatum
 
 end GSpinGGP

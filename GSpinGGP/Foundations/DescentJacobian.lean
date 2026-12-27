@@ -25,7 +25,7 @@ with `x` or `Ad y` does not preserve `𝔤`.
   under conjugation by the units commuting with `x`, such that `η_x^G(y) ≠ 0` for every unit
   `y ∈ S` commuting with `x` with `Ad y` preserving `𝔤` (the clause "`η_x^G(y) ≠ 0` for all
   `y ∈ Ω_x`" of a `G`-good neighbourhood, BP p. 63).  `S` is the set of
-  `exists_isOpen_centralizer_le`.
+  `exists_isOpen_centralizer_le`.  In particular `η_x^G(x) ≠ 0` (`descentJac_self_ne_zero`).
 -/
 
 noncomputable section
@@ -201,6 +201,12 @@ theorem exists_isOpen_descentJac_ne_zero (𝔤 : LieSubalgebra F A) {x : Aˣ}
     exact (Submodule.mem_bot F).mp hmem
   rw [hY₁0, add_zero]
   exact hY₀'
+
+/-- **`η_x^G(x) ≠ 0` for `x` semisimple**: `1 − Ad x` is injective on `𝔤/𝔤_x`. -/
+theorem descentJac_self_ne_zero {𝔤 : LieSubalgebra F A} {x : Aˣ} (hs : IsSS F (x : A))
+    (h : ∀ X ∈ 𝔤.toSubmodule, conjAd F x X ∈ 𝔤.toSubmodule) : descentJac 𝔤 x x ≠ 0 := by
+  obtain ⟨S, -, hxS, -, hS⟩ := exists_isOpen_descentJac_ne_zero 𝔤 hs
+  exact hS x hxS (Commute.refl _) h
 
 /-- **A `G`-good domain at `x`** (Beuzart-Plessis, Astérisque 418, §3.2, p. 63, the definition
 after (3.2.3) and its three-condition criterion): a subset `Ω` of `Z_G(x)(F)`, open and closed in

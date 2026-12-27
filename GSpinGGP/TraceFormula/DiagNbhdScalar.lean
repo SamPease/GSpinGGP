@@ -168,11 +168,6 @@ theorem scalarPair_mul_centProd (c₁ c₂ : Fˣ) (g' : ↥(d.restrictFix x hx).
   rw [scalarPair, ← map_mul, Prod.mk_mul_mk, Subgroup.coe_mul, Subgroup.coe_mul, coe_txScalar,
     coe_txScalar, map_mul, incl_scalarGSpin]
 
-/-- `(a₁, a₂) (c₁, c₂) = (a₁ c₁, a₂ c₂)`. -/
-theorem scalarPair_mul_scalarPair (a₁ a₂ c₁ c₂ : Fˣ) :
-    d.scalarPair a₁ a₂ * d.scalarPair c₁ c₂ = d.scalarPair (a₁ * c₁) (a₂ * c₂) := by
-  rw [scalarPair, scalarPair, scalarPair, ← map_mul, Prod.mk_mul_mk, map_mul, map_mul]
-
 /-- `(c₁, c₂) ↦ (c₁, c₂) ∈ G(F)` is injective. -/
 theorem scalarPair_injective {a₁ a₂ c₁ c₂ : Fˣ} (h : d.scalarPair a₁ a₂ = d.scalarPair c₁ c₂) :
     a₁ = c₁ ∧ a₂ = c₂ :=

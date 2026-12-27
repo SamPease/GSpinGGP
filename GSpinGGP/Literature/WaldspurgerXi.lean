@@ -68,7 +68,7 @@ identifications: a choice of torus, compact subgroup and lattice basis, and nota
   `1 + log entryMaxNorm` as for Waldspurger's `1 + σ`.
 (c) *`δ` and `Ξ`.* Waldspurger's `δ_H` (p. 240; see the integration formula (2) there) is the
   module of `H` for left Haar measure, the
-  convention of `IwasawaPair.delta` (Mathlib's `modularCharacter`: `μ(E p⁻¹) = δ(p) μ(E)`).  The
+  convention of `IwasawaDecomp.delta` (Mathlib's `modularCharacter`: `μ(E p⁻¹) = δ(p) μ(E)`).  The
   module of `P₀` is trivial on `U₀` (a union of compact subgroups), so
   `δ₀(m₀(g)) = δ_{P₀}(u₀(g) m₀(g))`, and with `dk` of total mass `1` Waldspurger's `Ξ` is
   `I.xi`.

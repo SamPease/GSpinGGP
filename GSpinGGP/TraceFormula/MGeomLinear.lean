@@ -298,7 +298,6 @@ theorem exists_isJqc (h : HYP ψ d) (χ : CentralCharOn d) : ∃ J, IsJqc ψ d �
 
 end Existence
 
-set_option maxHeartbeats 400000 in
 /-- **Uniqueness of `J_qc`** (Thesis Prop 12.2.3, unicity; BP Cor 5.7.2(i)).  Two linear forms
 with `IsJqc` agree: since `J − m_geom` only sees `θ` on `G_ell,reg(F)` (`eq_mGeom_of_eqOn_ell`),
 `J(θ) = m_geom(θ) + J(f) − m_geom(θ_f)` for any `f` with `θ_f = θ` there (`exists_scusp_eqOn_ell`).

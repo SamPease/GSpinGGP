@@ -58,23 +58,8 @@ theorem regularSet_Mamb_mem_nhds (L : d.FlagLeviDatum) {m : ↥L.Mamb}
     rw [hzm] at hab ⊢
     exact fun Y hY => isRegularSS_lieCentralizer_of_mem_regularSet d (g := z) ⟨hz, hab⟩ hY
   obtain ⟨U, hU, hUreg⟩ := exists_nhds_isRegularSS_mul_expA F L.lie hss (m : d.ambientˣ).isUnit
-  -- `1 - Ad m` is injective on `𝔪 / 𝔪_m`, since `ad m` is semisimple
-  have hη : descentJac L.lie (m : d.ambientˣ) (m : d.ambientˣ) ≠ 0 := by
-    refine (descentJac_ne_zero_iff (fun X hX => L.conj_mem_lie m.2 hX) (Commute.refl _)).mpr
-      fun Y _ hY => ?_
-    set a : d.ambient := ((m : d.ambientˣ) : d.ambient)
-    set ai : d.ambient := (((m : d.ambientˣ)⁻¹ : d.ambientˣ) : d.ambient)
-    have hia : ai * a = 1 := Units.inv_mul _
-    have h1 : a * Y - Y * a = -((Y - a * Y * ai) * a) := by
-      rw [sub_mul, mul_assoc (a * Y), hia, mul_one, neg_sub]
-    have h2 : (LieAlgebra.ad F d.ambient a ^ 2) Y = 0 := by
-      rw [pow_two, mul_apply_eq_comp, LieAlgebra.ad_apply, LieAlgebra.ad_apply, Ring.lie_def,
-        Ring.lie_def, h1, mul_neg, neg_mul, ← mul_assoc, hY, sub_self]
-    have h3 : Y ∈ LinearMap.ker (LieAlgebra.ad F d.ambient a) := by
-      rw [← ker_pow_eq_ker_of_isSemisimple
-        (LieAlgebra.ad_isSemisimple_of_isSemisimple_mulLeft hss) two_pos]
-      exact h2
-    exact sub_eq_zero.mp h3
+  have hη : descentJac L.lie (m : d.ambientˣ) (m : d.ambientˣ) ≠ 0 :=
+    descentJac_self_ne_zero hss fun X hX => L.conj_mem_lie m.2 hX
   obtain ⟨U', hU', hneg⟩ := expA_mul_expA_neg F (A := d.ambient)
   have hev := eventually_eq_expA_mul_expA_conj (F := F) (H := L.Mamb) (𝔥 := L.lie)
     (L.eventually_expA_mem_Mamb.mono fun X h hX => (h hX).elim fun g hg => ⟨g, g.2, hg⟩)

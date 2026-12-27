@@ -17,7 +17,8 @@ Beuzart-Plessis, Astérisque 418, (3.2.3)–(3.2.4), p. 63, the map `Ω ×^{Z_G(
 * `eventually_conj_mem_of_descentJac_ne_zero`: for a subgroup `K ⊆ G(F)` with exponential chart
   onto `𝔨`, every element of `K` near `y ∈ Ω ∩ K` with `η_s^K(y) ≠ 0` is `h y' h⁻¹` with `h ∈ K`,
   `y' ∈ Ω ∩ K` (`eventually_eq_expA_mul_expA_conj`: it is `e^Q (y e^Y) e^{−Q}` with
-  `e^Y ∈ Z_K(s)(F)` near `1`);
+  `e^Y ∈ Z_K(s)(F)` near `1`); `eventually_conj_mem_nhds_of_descentJac_ne_zero` moreover gives `h`
+  in a prescribed neighbourhood of `1`;
 * `isOpen_conjSat_of_descentJac_ne_zero`: `Ω^G` is open, for `Ω` open in `Z_G(s)(F)` with
   `η_s^G ≠ 0` on `Ω` (the case `K = G(F)`);
 * `isClosed_conjSat_of_subset`: if `Ω₀` is a `G`-good domain at `s` with `Ω₀^G` closed, then
@@ -68,9 +69,9 @@ variable [IsUltrametricDist F]
 `Ad K`, and `Ω ⊆ Z_G(s)(F)` open in `Z_G(s)(F)`: if `η_s^K(y₀) ≠ 0` (`descentJac 𝔨`) at
 `y₀ ∈ Ω ∩ K`, every `g ∈ K` near `y₀` is `h y h⁻¹` with `h ∈ K` and `y ∈ Ω ∩ K`.  Each such `g` is
 `e^Q (y₀ e^Y) e^{−Q}` with `Q ∈ 𝔨`, `Y ∈ 𝔨_s` small (`eventually_eq_expA_mul_expA_conj`), and
-`y₀ e^Y ∈ Ω ∩ K`.  The case `K = G(F)` gives `isOpen_conjSat_of_descentJac_ne_zero`.  The binder
-`[IsUltrametricDist F]` comes from the exponential chart. -/
-theorem eventually_conj_mem_of_descentJac_ne_zero {K : Subgroup ↥d.G}
+`y₀ e^Y ∈ Ω ∩ K`; as `Q` is small, `h = e^Q` lies in any prescribed neighbourhood `N` of `1`.  The
+binder `[IsUltrametricDist F]` comes from the exponential chart. -/
+theorem eventually_conj_mem_nhds_of_descentJac_ne_zero {K : Subgroup ↥d.G}
     {𝔨 : LieSubalgebra F d.ambient}
     (hexp : ∀ᶠ Y in 𝓝 (0 : d.ambient), Y ∈ 𝔨 →
       ∃ g ∈ K.map d.G.subtype, (g : d.ambient) = expA F Y)
@@ -81,8 +82,9 @@ theorem eventually_conj_mem_of_descentJac_ne_zero {K : Subgroup ↥d.G}
     {s : ↥d.G} {Ω : Set ↥d.G} (hcomm : ∀ y ∈ Ω, y * s = s * y)
     (hΩo : IsOpen (Subtype.val ⁻¹' Ω : Set ↥(Subgroup.centralizer {s})))
     {y₀ : ↥d.G} (hy₀ : y₀ ∈ Ω ∩ (K : Set ↥d.G))
-    (hη : descentJac 𝔨 (s : d.ambientˣ) (y₀ : d.ambientˣ) ≠ 0) :
-    ∀ᶠ g in 𝓝 y₀, g ∈ K → ∃ h ∈ K, ∃ y ∈ Ω ∩ (K : Set ↥d.G), g = h * y * h⁻¹ := by
+    (hη : descentJac 𝔨 (s : d.ambientˣ) (y₀ : d.ambientˣ) ≠ 0)
+    {N : Set ↥d.G} (hN : N ∈ 𝓝 (1 : ↥d.G)) :
+    ∀ᶠ g in 𝓝 y₀, g ∈ K → ∃ h ∈ K, h ∈ N ∧ ∃ y ∈ Ω ∩ (K : Set ↥d.G), g = h * y * h⁻¹ := by
   classical
   have := isTopologicalRing_of_moduleTopology F d.ambient
   set ι : ↥d.G → d.ambient := fun g => ((g : d.ambientˣ) : d.ambient) with hι
@@ -103,6 +105,11 @@ theorem eventually_conj_mem_of_descentJac_ne_zero {K : Subgroup ↥d.G}
   have hy₀O : ι y₀ ∈ O := by
     have : (⟨y₀, hy₀c⟩ : ↥(Subgroup.centralizer {s})) ∈ (Subtype.val ⁻¹' Ω) := hy₀.1
     rw [← hOΩ] at this; exact this
+  -- `N` contains the trace on `G(F)` of a neighbourhood `V` of `1` in the ambient algebra
+  obtain ⟨V, hV, hVN⟩ := (((isEmbedding_units_val F (A := d.ambient)).comp
+    Topology.IsEmbedding.subtypeVal).isInducing.nhds_eq_comap (1 : ↥d.G)) ▸ hN
+  have hUV : expA F ⁻¹' V ∈ 𝓝 (0 : d.ambient) :=
+    (continuousAt_expA_at_zero (F := F)).preimage_mem_nhds (by rw [expA_zero_eq_one]; exact hV)
   -- the neighbourhood `U` of `0`
   obtain ⟨Ue, hUe, hexp'⟩ := hexp.exists_mem
   obtain ⟨Ui, hUi, hinv⟩ := expA_mul_expA_neg F (A := d.ambient)
@@ -114,9 +121,9 @@ theorem eventually_conj_mem_of_descentJac_ne_zero {K : Subgroup ↥d.G}
   have hloc := eventually_eq_expA_mul_expA_conj F hexp hlog (x := (s : d.ambientˣ))
     (z := (y₀ : d.ambientˣ)) ⟨y₀, hy₀.2, rfl⟩
     (congrArg (fun g : ↥d.G => ((g : d.ambientˣ) : d.ambient)) hys)
-    (fun X hX => hAd y₀ hy₀.2 X hX) hη (inter_mem (inter_mem hUe hUi) hUO)
+    (fun X hX => hAd y₀ hy₀.2 X hX) hη (inter_mem (inter_mem (inter_mem hUe hUi) hUO) hUV)
   filter_upwards [(hιc.tendsto y₀).eventually hloc] with g hg hgK
-  obtain ⟨Q, hQl, ⟨⟨hQe, hQi⟩, -⟩, Y, hYl, hYs, ⟨⟨hYe, -⟩, hYO⟩, hgeq⟩ :=
+  obtain ⟨Q, hQl, ⟨⟨⟨hQe, hQi⟩, -⟩, hQV⟩, Y, hYl, hYs, ⟨⟨⟨hYe, -⟩, hYO⟩, -⟩, hgeq⟩ :=
     hg (g : d.ambientˣ) ⟨g, hgK, rfl⟩ rfl
   obtain ⟨_, ⟨gQ, hgQK, rfl⟩, hgQ⟩ := hexp' Q hQe hQl
   obtain ⟨_, ⟨gY, hgYK, rfl⟩, hgY⟩ := hexp' Y hYe hYl
@@ -136,7 +143,8 @@ theorem eventually_conj_mem_of_descentJac_ne_zero {K : Subgroup ↥d.G}
     change (((y₀ * gY : ↥d.G) : d.ambientˣ) : d.ambient) = _
     rw [Subgroup.coe_mul, Units.val_mul]; exact congrArg _ hgY
   have hcΩ : c ∈ Ω := hOmem ⟨c, hcs⟩ (by change ι c ∈ O; rw [hcι]; exact hYO)
-  refine ⟨gQ, hgQK, c, ⟨hcΩ, K.mul_mem hy₀.2 hgYK⟩, ?_⟩
+  refine ⟨gQ, hgQK, hVN (by change ι gQ ∈ V; rw [hgQ]; exact hQV), c,
+    ⟨hcΩ, K.mul_mem hy₀.2 hgYK⟩, ?_⟩
   apply Subtype.ext; apply Units.ext
   change ι g = ι (gQ * c * gQ⁻¹)
   have hQinv : ι gQ⁻¹ = expA F (-Q) := by
@@ -150,11 +158,52 @@ theorem eventually_conj_mem_of_descentJac_ne_zero {K : Subgroup ↥d.G}
   change _ = ι gQ * ι c * ι gQ⁻¹
   rw [hQinv, hgQ, hcι]
 
+/-- `eventually_conj_mem_nhds_of_descentJac_ne_zero` without the control on `h`. -/
+theorem eventually_conj_mem_of_descentJac_ne_zero {K : Subgroup ↥d.G}
+    {𝔨 : LieSubalgebra F d.ambient}
+    (hexp : ∀ᶠ Y in 𝓝 (0 : d.ambient), Y ∈ 𝔨 →
+      ∃ g ∈ K.map d.G.subtype, (g : d.ambient) = expA F Y)
+    (hlog : ∀ᶠ Y in 𝓝 (0 : d.ambient), ∀ g ∈ K.map d.G.subtype,
+      (g : d.ambient) = expA F Y → Y ∈ 𝔨)
+    (hAd : ∀ k ∈ K, ∀ X ∈ 𝔨, ((k : d.ambientˣ) : d.ambient) * X *
+      (((k : d.ambientˣ)⁻¹ : d.ambientˣ) : d.ambient) ∈ 𝔨)
+    {s : ↥d.G} {Ω : Set ↥d.G} (hcomm : ∀ y ∈ Ω, y * s = s * y)
+    (hΩo : IsOpen (Subtype.val ⁻¹' Ω : Set ↥(Subgroup.centralizer {s})))
+    {y₀ : ↥d.G} (hy₀ : y₀ ∈ Ω ∩ (K : Set ↥d.G))
+    (hη : descentJac 𝔨 (s : d.ambientˣ) (y₀ : d.ambientˣ) ≠ 0) :
+    ∀ᶠ g in 𝓝 y₀, g ∈ K → ∃ h ∈ K, ∃ y ∈ Ω ∩ (K : Set ↥d.G), g = h * y * h⁻¹ := by
+  filter_upwards [eventually_conj_mem_nhds_of_descentJac_ne_zero hexp hlog hAd hcomm hΩo hy₀ hη
+    univ_mem] with g hg hgK
+  obtain ⟨h, hhK, -, hy⟩ := hg hgK
+  exact ⟨h, hhK, hy⟩
+
+/-- The case `K = G(F)` of `eventually_conj_mem_nhds_of_descentJac_ne_zero`. -/
+theorem eventually_conj_mem_nhds_of_descentJac_lie_ne_zero {s : ↥d.G} {Ω : Set ↥d.G}
+    (hcomm : ∀ y ∈ Ω, y * s = s * y)
+    (hΩo : IsOpen (Subtype.val ⁻¹' Ω : Set ↥(Subgroup.centralizer {s}))) {y₀ : ↥d.G} (hy₀ : y₀ ∈ Ω)
+    (hη : descentJac d.lie (s : d.ambientˣ) (y₀ : d.ambientˣ) ≠ 0)
+    {N : Set ↥d.G} (hN : N ∈ 𝓝 (1 : ↥d.G)) :
+    ∀ᶠ g in 𝓝 y₀, ∃ h ∈ N, ∃ y ∈ Ω, g = h * y * h⁻¹ := by
+  have hexp : ∀ᶠ Y in 𝓝 (0 : d.ambient), Y ∈ d.lie →
+      ∃ g ∈ (⊤ : Subgroup ↥d.G).map d.G.subtype, (g : d.ambient) = expA F Y := by
+    filter_upwards [eventually_expA_mem_G d] with Y hY hYl
+    obtain ⟨g, hg⟩ := hY hYl
+    exact ⟨g, ⟨g, Subgroup.mem_top g, rfl⟩, hg⟩
+  have hlog : ∀ᶠ Y in 𝓝 (0 : d.ambient), ∀ g ∈ (⊤ : Subgroup ↥d.G).map d.G.subtype,
+      (g : d.ambient) = expA F Y → Y ∈ d.lie := by
+    filter_upwards [eventually_mem_lie_of_expA_mem d] with Y hY g hg hgY
+    obtain ⟨g, -, rfl⟩ := hg
+    exact hY g hgY
+  filter_upwards [eventually_conj_mem_nhds_of_descentJac_ne_zero hexp hlog
+    (fun k _ X hX => d.conj_mem_lie k hX) hcomm hΩo ⟨hy₀, Subgroup.mem_top y₀⟩ hη hN] with g hg
+  obtain ⟨h, -, hhN, y, hy, e⟩ := hg (Subgroup.mem_top g)
+  exact ⟨h, hhN, y, hy.1, e⟩
+
 /-- **The saturation of an open subset of `Z_G(s)(F)` on which `η_s^G ≠ 0` is open in `G(F)`**
 (Beuzart-Plessis, Astérisque 418, (3.2.3)–(3.2.4), p. 63: the Jacobian of
 `(y, g) ↦ g⁻¹ y g` at `(y, g)` is `η_s^G(y)`).  The statement holds over every local field; the
 binder `[IsUltrametricDist F]` comes from the exponential chart it is proved with
-(`eventually_conj_mem_of_descentJac_ne_zero` with `K = G(F)`). -/
+(`eventually_conj_mem_nhds_of_descentJac_lie_ne_zero`). -/
 theorem isOpen_conjSat_of_descentJac_ne_zero {s : ↥d.G} {Ω : Set ↥d.G}
     (hcomm : ∀ y ∈ Ω, y * s = s * y)
     (hΩo : IsOpen (Subtype.val ⁻¹' Ω : Set ↥(Subgroup.centralizer {s})))
@@ -173,21 +222,9 @@ theorem isOpen_conjSat_of_descentJac_ne_zero {s : ↥d.G} {Ω : Set ↥d.G}
     have := conj_mem_conjSat hg h
     simpa [mul_assoc] using this
   intro y₀ hy₀
-  have hexp : ∀ᶠ Y in 𝓝 (0 : d.ambient), Y ∈ d.lie →
-      ∃ g ∈ (⊤ : Subgroup ↥d.G).map d.G.subtype, (g : d.ambient) = expA F Y := by
-    filter_upwards [eventually_expA_mem_G d] with Y hY hYl
-    obtain ⟨g, hg⟩ := hY hYl
-    exact ⟨g, ⟨g, Subgroup.mem_top g, rfl⟩, hg⟩
-  have hlog : ∀ᶠ Y in 𝓝 (0 : d.ambient), ∀ g ∈ (⊤ : Subgroup ↥d.G).map d.G.subtype,
-      (g : d.ambient) = expA F Y → Y ∈ d.lie := by
-    filter_upwards [eventually_mem_lie_of_expA_mem d] with Y hY g hg hgY
-    obtain ⟨g, -, rfl⟩ := hg
-    exact hY g hgY
-  filter_upwards [eventually_conj_mem_of_descentJac_ne_zero hexp hlog
-    (fun k _ X hX => d.conj_mem_lie k hX) hcomm hΩo ⟨hy₀, Subgroup.mem_top y₀⟩ (hη y₀ hy₀)]
-    with g hg
-  obtain ⟨h, -, y, hy, e⟩ := hg (Subgroup.mem_top g)
-  exact ⟨h, y, hy.1, e⟩
+  filter_upwards [eventually_conj_mem_nhds_of_descentJac_lie_ne_zero hcomm hΩo hy₀ (hη y₀ hy₀)
+    univ_mem] with g ⟨h, _, y, hy, e⟩
+  exact ⟨h, y, hy, e⟩
 
 /-- **Saturations of subdomains of a good domain are closed**: if `Ω₀` is a `G`-good domain at
 `s` (`IsGoodDomain`) with `Ω₀^G` closed, and `Ω ⊆ Ω₀` is `Z_G(s)(F)`-invariant and closed in

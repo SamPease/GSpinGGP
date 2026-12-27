@@ -279,10 +279,7 @@ variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 at a regular read point `y = centProd (g', s₁, s₂) ∈ Ω_x` of a scalar-rigid product good
 domain, there exist a presentation `L` of `M(y)` and a special admissible `K_x` such that
 `L.thetaGxBP K_x (gxFactorMeasure) (1_{Ω_x} · prodFn f' f₁ f₂) y =`
-`θ^{G'_x}_{f'}(g') · θ^{T_x}_{f₁}(s₁) · θ^{T_x}_{f₂}(s₂)`.
-
-Depends on the unproved `exists_isCompact_conj_mem` (`TraceFormula/WeightedOrbital.lean`) through
-`thetaGxBP_eq_gxThetaRead`. -/
+`θ^{G'_x}_{f'}(g') · θ^{T_x}_{f₁}(s₁) · θ^{T_x}_{f₂}(s₂)`. -/
 theorem thetaGxBP_indicator_prodFn_eq (d : GGPData F) {x : ↥(GSpin d.QW)}
     (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
     (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
@@ -331,10 +328,7 @@ Weil integral `1` (relative to `gxFactorMeasure`) such that:
   `η_x^G(y)^{1/2} θ_{ft}(y) = θ^{G'_x}_{f'}(g') · θ^{T_x}_{f₁}(s₁) · θ^{T_x}_{f₂}(s₂)`;
   (i) says nothing at regular points of `Ω_x` that are not read points;
 * (ii) for every `g ∈ G(F)`, there exists `z ∈ G_x(F)` with
-  `η_x^G(y)^{1/2} ft((z g)⁻¹ y (z g)) = α(g) (1_{Ω_x} · prodFn f' f₁ f₂)(y)` on `Ω_x`.
-
-Depends on the unproved `exists_isCompact_conj_mem` (`TraceFormula/WeightedOrbital.lean`) through
-`thetaGxBP_eq_gxThetaRead`. -/
+  `η_x^G(y)^{1/2} ft((z g)⁻¹ y (z g)) = α(g) (1_{Ω_x} · prodFn f' f₁ f₂)(y)` on `Ω_x`. -/
 theorem exists_lift_indicator_prodFn (d : GGPData F) {x : ↥(GSpin d.QW)}
     (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
     (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)

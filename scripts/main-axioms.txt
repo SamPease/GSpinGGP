@@ -28,6 +28,7 @@ GSpinGGP.waldspurger2010_7_9_locallyIntegrable
 GSpinGGP.waldspurger2010_cor_5_9
 GSpinGGP.waldspurger2010_lemme_5_3
 GSpinGGP.waldspurger2010_lemme_6_1_exists_thetaF
+GSpinGGP.waldspurger2010_lift_ell
 GSpinGGP.waldspurger2010_thm_7_9
 GSpinGGP.waldspurger_goodNbhd
 GSpinGGP.weyl_integration_exists

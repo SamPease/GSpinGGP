@@ -2,6 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.GGP.LeviParabolics
 import GSpinGGP.GGP.WeightVM
 import GSpinGGP.GGP.WtSpan
 
@@ -37,9 +38,8 @@ independent signs), then:
 A good `K` for `L` is good for `L'` (`goodKOfSameWtSpaces`).  Examples: `rebase` (reindexed and
 rescaled bases, `sameWtSpaces_rebase`) and `L.opp` (`sameWtSpaces_opp`).
 
-**Not proved here** (`sameWtSpaces_of_M_eq`, a `sorry` with a proof sketch, off the path of the
-main theorem): two reduced data with the same Levi subgroup have the same weight spaces up to
-relabelling.
+Conversely, two reduced data with the same Levi subgroup have the same weight spaces up to
+relabelling (`sameWtSpaces_of_M_eq`).
 -/
 
 noncomputable section
@@ -489,31 +489,17 @@ theorem sameWtSpaces_opp : SameWtSpacesW L L.opp ∧ SameWtSpacesV L L.opp := by
       funext fun w => wtSpan_neg_wt w]
     exact neg_surjective.range_comp _
 
-/-- **The weight spaces are intrinsic to `M`** (`sorry`): two reduced data with the same Levi
-subgroup have the same weight spaces up to relabelling.  Not on the path of the main theorem.
-Sketch (`G = GSpin(W) × GSpin(V)`, so `M` determines `flagLevi` of each factor; argue for `V`):
-1. *Compatibility.*  For `w ≥ 1` the lift `T` of the one-weight cocharacter
-   (`IsFlagSplitting.exists_oneWt_lift`, `‖τ‖ < 1`) lies in `M = M'`, so `P(T)` commutes with every
-   `wtProj` of `L'`; `P(T)` is diagonal in `b` with eigenvalues `τ` on `V_w`, `τ⁻¹` on `V_{−w}`, `1`
-   elsewhere, and `τ ≠ τ⁻¹`, `τ ≠ 1`.  So each `wtProj' u'` preserves the `τ^{±1}`-eigenspaces
-   `V_{±w}` and the common `1`-eigenspace `V_0`: every `V_u = ⊕_{u'} (V_u ∩ V'_{u'})`, and
-   symmetrically.
-2. *`u ≠ 0`: one piece.*  If `x ∈ V_u ∩ V'_{u'}`, `x' ∈ V_u ∩ V'_{v'}` are nonzero with
-   `u' ≠ v'`, choose `e ∈ V_{−u}` with `b(x, e) = 0`, `b(x', e) = 1` (`V_u × V_{−u}` is a perfect
-   pairing).  The Eichler transformation `v ↦ v + b(v, e) x − b(v, x) e` preserves every `V_w`,
-   lies in `SO(V)` with determinant `1` and lifts to `GSpin` (`exists_specP_eq_of_det_eq_one`),
-   so it lies in `M = M'`; it sends `x'` to `x' + x ∉ V'_{v'}`, a contradiction.
-3. *`u = 0`: reducedness.*  If `0 ≠ x ∈ V_0 ∩ V'_{u'}` with `u' ≠ 0`, `x` is isotropic, so
-   `V_0` (nondegenerate, not a hyperbolic plane) has dimension `≥ 3`; take `e ∈ V_0` with
-   `b(x, e) = 1`, `Q(e) = 0`, and `f ∈ V_0` anisotropic orthogonal to `x`, `e` (`b = bform Q`,
-   so `b(v, v) = Q(v)`).  The Eichler transformation
-   `v ↦ v + b(v, e) f − b(v, f) e − (Q(f)/2) b(v, e) e` acts on `V_0` only, so lies in `M = M'`,
-   and sends `x` to `x' = x + f − (Q(f)/2) e` with `b(x, x') = −Q(f)/2 ≠ 0`; but `V'_{u'}` is
-   totally isotropic and contains `x` and `x'`, a contradiction.
-From 1–3 each nonzero `V_u` lies in one `V'_{u'}` and each nonzero `V'_{u'}` in one `V_v`, hence
-`V_u = V'_{u'}` (`disjoint_wtSpan`). -/
+/-- **The weight spaces are intrinsic to `M`**: two reduced data with the same Levi subgroup have
+the same weight spaces up to relabelling (`range_wtSpan_eq_of_flagLevi_eq` on each factor). -/
 theorem sameWtSpaces_of_M_eq (hM : L'.M = L.M) : SameWtSpacesW L L' ∧ SameWtSpacesV L L' := by
-  sorry
+  have hτ : ∃ τ : F, τ ≠ 0 ∧ Function.Injective (fun k : ℤ => τ ^ k) :=
+    ⟨2, two_ne_zero, two_zpow_injective⟩
+  obtain ⟨hW, hV⟩ := comap_fst_inf_comap_snd_le_iff.1 hM.le
+  obtain ⟨hW', hV'⟩ := comap_fst_inf_comap_snd_le_iff.1 hM.ge
+  exact ⟨range_wtSpan_eq_of_flagLevi_eq d.nondeg L.hsW L'.hsW L.reducedW L'.reducedW hτ
+      (hW.antisymm hW'),
+    range_wtSpan_eq_of_flagLevi_eq d.nondeg_QV L.hsV L'.hsV L.reducedV L'.reducedV hτ
+      (hV.antisymm hV')⟩
 
 end ReducedLeviDatum
 

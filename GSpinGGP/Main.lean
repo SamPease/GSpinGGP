@@ -864,7 +864,6 @@ theorem gspinProdBC_oneSubAd' (d : GGPData F) (t : ↥d.G)
           (gspinProdBC d.QW d.QV d.lie.toSubmodule u) := by
   rw [gspinProdBC_oneSubAd, coe_fst_val, coe_fst_inv_val, coe_snd_val, coe_snd_inv_val]
 
-set_option maxHeartbeats 400000 in
 /-- `D^G` is unchanged under stable conjugacy through isometries `φ_W, φ_V` (general form of
 `weylDisc_eq_of_stablyConjG`, stated for two arbitrary GGP data so that nothing is unfolded). -/
 theorem weylDisc_eq_of_conj (d d₂ : GGPData F)

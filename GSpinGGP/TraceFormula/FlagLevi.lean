@@ -192,6 +192,18 @@ variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {d : GGPData F}
 
 section LeviG
 
+/-- Inclusion of product subgroups `A × B ≤ A' × B'` of `G = GSpin(W) × GSpin(V)`, factorwise.
+Both `d.whittB F_W F_V` and `d.flagLeviG b_W wt_W b_V wt_V` are of this form. -/
+theorem comap_fst_inf_comap_snd_le_iff {A A' : Subgroup (GSpin d.QW)}
+    {B B' : Subgroup (GSpin d.QV)} :
+    A.comap d.fst ⊓ B.comap d.snd ≤ A'.comap d.fst ⊓ B'.comap d.snd ↔ A ≤ A' ∧ B ≤ B' := by
+  refine ⟨fun h => ⟨fun g hg => ?_, fun g hg => ?_⟩,
+    fun h => inf_le_inf (Subgroup.comap_mono h.1) (Subgroup.comap_mono h.2)⟩
+  · have := (@h (d.pair (g, 1)) ⟨by simpa [d.fst_pair] using hg, by simp [d.snd_pair]⟩).1
+    simpa [d.fst_pair] using this
+  · have := (@h (d.pair (1, g)) ⟨by simp [d.fst_pair], by simpa [d.snd_pair] using hg⟩).2
+    simpa [d.snd_pair] using this
+
 variable (d)
 variable {ιW ιV : Type*} [Fintype ιW] [Fintype ιV]
 

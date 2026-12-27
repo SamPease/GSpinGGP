@@ -11,69 +11,177 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request cancels the run of the previous one. On `main` every commit has a group of its
+# own, so that no run is ever cancelled: its compiled project is what pull requests start from.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  # Lake's store of downloaded Tau Ceti outputs, inside the workspace so that it can be cached.
+  LAKE_CACHE_DIR: ${{ github.workspace }}/.lake/lake-cache
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
+      # Depth 2 includes both parents of a pull request's merge commit, so the blueprint change check
+      # can diff HEAD against its base without an extra fetch.
       - uses: actions/checkout@v7
-      # lean-action's own cache of `.lake` is switched off: the next step fetches the prebuilt Mathlib and Tau Ceti
-      # in under two minutes anyway, and that cache (about 2.8 GB per branch) filled the repository's 10 GB limit
-      # and pushed out the compiled project saved from `main`, so that pull requests compiled everything again.
-      - uses: leanprover/lean-action@v1
+        with:
+          fetch-depth: 2
+      # The sources of the dependencies and the prebuilt Tau Ceti outputs this project uses. One entry (under 1 GB) per
+      # toolchain and manifest, saved by the first run that lacks it and shared by all pull requests once `main` has
+      # it. Mathlib's prebuilt outputs are not in it: Mathlib's own cache delivers them faster.
+      - name: Restore the dependencies
+        id: deps
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            .lake/packages/*/*
+            !.lake/packages/*/.lake
+            .lake/lake-cache
+          key: deps-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}
+      # Installs Lean. The prebuilt dependencies are fetched by the step after it, and lean-action's own cache of `.lake`
+      # (about 2.8 GB per branch) would fill the repository's 10 GB limit. The installation is a download that fails
+      # now and then, so it is tried twice.
+      - name: Install Lean
+        id: lean
+        continue-on-error: true
+        uses: leanprover/lean-action@v1
         with:
           build: false
+          test: false
+          lint: false
           use-github-cache: false
-      # Prebuilt Mathlib and Tau Ceti outputs; without them Tau Ceti would be compiled from source.
+          use-mathlib-cache: false
+      - name: Wait before retrying Lean installation
+        if: steps.lean.outcome == 'failure'
+        run: sleep 15
+      - name: Install Lean (second attempt)
+        if: steps.lean.outcome == 'failure'
+        uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+          lint: false
+          use-github-cache: false
+          use-mathlib-cache: false
+      # Prebuilt Mathlib and Tau Ceti outputs; without them Tau Ceti would be compiled from source. For Tau Ceti only the
+      # index is fetched (it is part of the restored dependencies, if there are any): `lake build` then downloads the
+      # outputs of the modules this project imports, about 2,000 out of 50,000.
       - name: Fetch build caches
-        run: PATH="$HOME/.elan/bin:$PATH" bash scripts/get-cache.sh
-      # Pull requests start from the compiled project of the latest run on `main`, so that Lake recompiles only the modules that changed and those importing
-      # them. `main` is always compiled from scratch, and its result is what later runs start from.
-      - name: Restore the compiled project (pull requests)
-        if: github.event_name == 'pull_request'
+        env:
+          DEPS_RESTORED: ${{ steps.deps.outputs.cache-hit }}
+        run: |
+          export PATH="$HOME/.elan/bin:$PATH"
+          fetch() {
+            if [ "$DEPS_RESTORED" = true ]; then lake exe cache get; else bash scripts/get-cache.sh --mappings-only; fi
+          }
+          fetch || { echo "Fetching failed; trying once more."; sleep 15; fetch; }
+      # Everything except `main` starts from a compiled project: that of the previous run of the same pull request, or
+      # else that of the latest run on `main`. Lake compares the hash of each module's source, imports, options and
+      # toolchain with the one recorded when it was compiled, and recompiles the modules for which they differ.
+      # `main` is always compiled from scratch.
+      - name: Restore the compiled project (except on main)
+        if: github.ref != 'refs/heads/main'
         uses: actions/cache/restore@v4
         with:
           path: .lake/build
-          key: project-build-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-${{ github.sha }}
+          key: project-build-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
+            project-build-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-${{ github.ref_name }}-
             project-build-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-
-      # Compiled files of modules whose source no longer exists (deleted or renamed since the restored run).
+      # Compiled files of modules whose source no longer exists (deleted or renamed since the restored run). Lake would
+      # not look at them, but an `import` of the deleted module could still find them.
       - name: Remove compiled files without a source
-        if: github.event_name == 'pull_request'
+        if: github.ref != 'refs/heads/main'
         run: |
-          if [ -d .lake/build/lib/lean ]; then
-            find .lake/build/lib/lean -type f | while read -r f; do
-              rel="${f#.lake/build/lib/lean/}"
-              [ -f "${rel%%.*}.lean" ] || rm -f "$f"
+          for dir in .lake/build/lib/lean .lake/build/ir; do
+            [ -d "$dir" ] || continue
+            find "$dir" -type f | while read -r f; do
+              rel="${f#"$dir"/}"
+              [ -f "${rel%%.*}.lean" ] || { echo "removing $f"; rm -f "$f"; }
             done
-          fi
+          done
       - name: Build
+        id: build
         run: |
           set -o pipefail
           ~/.elan/bin/lake build 2>&1 | tee build.log
-      # Not part of the check: a failure to save (for instance when a run is repeated on the same
-      # commit, whose entry already exists) only makes later runs compile more.
+      # Saving is not part of the check: if it fails, later runs only compile more.
+      - name: Save the dependencies
+        if: steps.deps.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .lake/packages/*/*
+            !.lake/packages/*/.lake
+            .lake/lake-cache
+          key: deps-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}
       - name: Save the compiled project (main)
-        if: github.event_name == 'push'
+        if: github.ref == 'refs/heads/main'
         continue-on-error: true
         uses: actions/cache/save@v4
         with:
           path: .lake/build
           key: project-build-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-${{ github.sha }}
+      # Also after a failed or cancelled build, so that the next push does not compile the finished modules again. Lake
+      # deletes a module's record before compiling it and writes it only on success, so an unfinished or failed module
+      # is compiled again. Entries of a pull request are visible to that pull request only.
+      - name: Save the compiled project (except on main)
+        if: always() && github.ref != 'refs/heads/main' && contains(fromJSON('["success", "failure", "cancelled"]'), steps.build.outcome)
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: .lake/build
+          key: project-build-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
       # Axioms only in Literature/, local_ggp's axioms as listed in scripts/main-axioms.txt, and the
       # README's sorry and axiom counts up to date.
       - name: Check assumptions and README counts
         run: LAKE=~/.elan/bin/lake bash scripts/check-assumptions.sh build.log
+
+      # Build the blueprint (web + PDF) on `main`, and elsewhere only when `blueprint/` or this workflow changed.
+      # `checkdecls` runs every time against `blueprint/lean_decls`, which is checked against the
+      # regenerated list whenever the blueprint is built.
+      - name: Check whether the blueprint changed
+        id: blueprint
+        run: |
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            echo "build=true" | tee -a "$GITHUB_OUTPUT"
+          elif [ "$GITHUB_EVENT_NAME" = "pull_request" ] && git rev-parse --verify -q HEAD^2 >/dev/null; then
+            changed=$(git diff --name-only HEAD^1 HEAD -- blueprint/ .github/workflows/lean_action_ci.yml)
+            if [ -n "$changed" ]; then
+              echo "The blueprint or this workflow changed:"
+              echo "$changed"
+              echo "build=true" | tee -a "$GITHUB_OUTPUT"
+            else
+              echo "Blueprint and workflow unchanged; skipping PDF and web build."
+              echo "build=false" | tee -a "$GITHUB_OUTPUT"
+            fi
+          elif git fetch --no-tags --depth=1 origin main && git rev-parse --verify -q FETCH_HEAD >/dev/null; then
+            changed=$(git diff --name-only FETCH_HEAD HEAD -- blueprint/ .github/workflows/lean_action_ci.yml)
+            if [ -n "$changed" ]; then
+              echo "The blueprint or this workflow differs from main:"
+              echo "$changed"
+              echo "build=true" | tee -a "$GITHUB_OUTPUT"
+            else
+              echo "Blueprint and workflow match main; skipping PDF and web build."
+              echo "build=false" | tee -a "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "Could not determine blueprint changes; building blueprint."
+            echo "build=true" | tee -a "$GITHUB_OUTPUT"
+          fi
 
       # Build the blueprint (web + PDF) into site/, next to the static landing page.
       # These are the steps of leanprover-community/docgen-action, except that pygraphviz is
       # installed with LDFLAGS instead of `--global-option` (removed from recent pip, which breaks that action).
       # API docs are not built: for a Mathlib-based project they exceed the runner's memory.
       - name: Build blueprint
+        if: steps.blueprint.outputs.build == 'true'
         uses: xu-cheng/texlive-action@f886de8159e5952a131848a5fa9c3196a2132b5d # v2
         with:
           docker_image: ghcr.io/xu-cheng/texlive-full:20250401
@@ -86,21 +194,56 @@ jobs:
             source env/bin/activate
             pip install requests wheel
             LDFLAGS="-L/usr/lib/graphviz -Wl,-rpath,/usr/lib/graphviz" pip install pygraphviz
-            pip install leanblueprint
+            pip install leanblueprint==0.0.20
             leanblueprint pdf
             mkdir -p site
             cp blueprint/print/print.pdf site/blueprint.pdf
+            rm blueprint/lean_decls  # written again by the next command
             leanblueprint web
             cp -r blueprint/web site/blueprint
 
       - name: Check that the blueprint's Lean declarations exist
         run: ~/.elan/bin/lake exe checkdecls blueprint/lean_decls
 
+      - name: Check that blueprint/lean_decls is up to date
+        if: steps.blueprint.outputs.build == 'true'
+        run: |
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          git show HEAD:blueprint/lean_decls | sed '/^$/d' | LC_ALL=C sort -u > "$tmp/committed"
+          sed '/^$/d' blueprint/lean_decls | LC_ALL=C sort -u > "$tmp/generated"
+          if ! diff -u "$tmp/committed" "$tmp/generated"; then
+            echo "ERROR: blueprint/lean_decls does not match the declarations in blueprint/src/ (diff above)."
+            echo "Update blueprint/lean_decls so that pull requests skipping the blueprint build check the same declarations."
+            exit 1
+          fi
+
       - name: Upload site
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: site/
+
+  # Keep one compiled project (about 0.5 GB) per pull request; those of `main`, and of closed pull requests, leave by
+  # GitHub's rules (the least recently used first above 10 GB, and all after a week without use). A separate job, because
+  # deleting needs a permission that the job running the repository's code should not have.
+  prune:
+    if: ${{ !cancelled() && github.ref != 'refs/heads/main' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Delete older compiled projects of this pull request
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REF: ${{ github.ref }}
+        run: |
+          gh cache list --ref "$REF" --key project-build- --sort created_at --order desc --limit 100 \
+            --json id,key --jq '.[1:][] | "\(.id) \(.key)"' |
+            while read -r id key; do echo "deleting $key"; gh cache delete "$id" </dev/null; done
 
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -113,6 +256,14 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      # Runs on `main` can finish out of order; only the latest commit is deployed.
+      - name: Check that this is the latest commit
+        id: latest
+        run: |
+          tip=$(git ls-remote "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" refs/heads/main | cut -f1)
+          [ -n "$tip" ] || { echo "Could not read the tip of main; run this job again."; exit 1; }
+          echo "deploy=$([ "$tip" = "$GITHUB_SHA" ] && echo true || echo false)" | tee -a "$GITHUB_OUTPUT"
       - name: Deploy to GitHub Pages
+        if: steps.latest.outputs.deploy == 'true'
         id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5

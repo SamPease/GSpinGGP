@@ -2,8 +2,9 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.Foundations.CentralizerIsoProd
 import GSpinGGP.TraceFormula.FixLieCentralizer
-import GSpinGGP.TraceFormula.JHatScale
+import GSpinGGP.TraceFormula.JHatCentral
 
 /-!
 # `ĵ` under change of group and along algebra embeddings
@@ -14,7 +15,12 @@ Thesis §4.1.1), all consequences of the uniqueness of the objects defining them
 * `nilOrbitCongrOfConj`, `jHat_nilOrbitCongrOfConj`: a group enters `Nil(𝔪)`, the orbit measures and
   `ĵ` only through the transformations it induces on `𝔪`;
 * `CentralizerIso.ofAlgHom`, `nilOrbitMapEquiv`, `jHat_nilOrbitMapEquiv`: for an injective algebra
-  map `Φ : A → A'`, `ĵ_{Φ(𝔫), b'}(Φ O, Φ X) = ĵ_{𝔫, b' ∘ Φ}(O, X)`.
+  map `Φ : A → A'`, `ĵ_{Φ(𝔫), b'}(Φ O, Φ X) = ĵ_{𝔫, b' ∘ Φ}(O, X)` (specialized from
+  `CentralizerIso.ofNonUnital`);
+* `nilOrbitEmbed`, `nilOrbitEmbed_mem_nilReg_iff`, `jHat_nilOrbitEmbed`,
+  `exists_isOrbitMeasure_isJHat_nilOrbitEmbed_iff`: the same transport for any injective non-unital
+  algebra map `e : A →ₙₐ[F] A'` and any group `G ≤ A'ˣ` inducing the same conjugation action on
+  `e(𝔫)` as `H`.
 -/
 
 noncomputable section
@@ -111,40 +117,24 @@ variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
   [IsModuleTopology F A']
 
 /-- **An injective algebra map `Φ` as an isomorphism of descent data**, from `(H, 𝔫)` with the
-pulled-back form to `(Φ(H), Φ(𝔫))`. -/
+pulled-back form to `(Φ(H), Φ(𝔫))` (the unital specialization of `CentralizerIso.ofNonUnital`). -/
 def CentralizerIso.ofAlgHom (Φ : A →ₐ[F] A') (hΦ : Function.Injective Φ) (H : Subgroup Aˣ)
     (𝔫 : LieSubalgebra F A) (b : LinearMap.BilinForm F A) (b' : LinearMap.BilinForm F A')
     (hb : ∀ X Y, b' (Φ X) (Φ Y) = b X Y) :
-    CentralizerIso H 𝔫 b (H.map (Units.map Φ.toMonoidHom)) (𝔫.map Φ.toLieHom) b' 1 1 where
-  lin := Φ.toLinearMap
-  bijOn := by
-    rw [Units.val_one, Units.val_one, lieCentralizer_one, lieCentralizer_one]
-    refine ⟨fun Y hY => (LieSubalgebra.mem_map _ _ _).mpr ⟨Y, hY, rfl⟩, hΦ.injOn, fun X hX => ?_⟩
-    obtain ⟨Y, hY, e⟩ := (LieSubalgebra.mem_map _ _ _).mp hX
-    exact ⟨Y, hY, e⟩
-  map_commutator := fun X _ Y _ => by
-    change Φ _ = Φ X * Φ Y - Φ Y * Φ X
-    rw [map_sub, map_mul, map_mul]
-  map_bilin := fun X _ Y _ => hb X Y
-  isNilpotent_iff := fun X _ => IsNilpotent.map_iff (f := Φ) hΦ
-  isRegularSS_iff := fun X _ => by
-    rw [Units.val_one, Units.val_one, lieCentralizer_one, lieCentralizer_one]
-    exact isRegularSS_map_iff Φ hΦ 𝔫 X
-  map_orbitMap := by
-    obtain ⟨U, hU, h⟩ := exists_nhds_map_orbitMap Φ
-    exact ⟨U, hU, fun X _ Y _ hY => h X Y hY⟩
-  grp := Units.map Φ.toMonoidHom
-  grp_mapsTo := fun g hg => by
-    rw [grpCentralizer_one] at hg ⊢
-    exact Subgroup.mem_map_of_mem _ hg
-  grp_surjOn := fun g hg => by
-    rw [grpCentralizer_one] at hg
-    obtain ⟨h, hh, rfl⟩ := hg
-    exact ⟨h, by rw [grpCentralizer_one]; exact hh, rfl⟩
-  map_conj := fun g _ X _ => by
-    change Φ _ = _
-    rw [map_mul, map_mul]
-    rfl
+    CentralizerIso H 𝔫 b (H.map (Units.map Φ.toMonoidHom)) (𝔫.map Φ.toLieHom) b' 1 1 :=
+  let h := CentralizerIso.ofNonUnital (Φ : A →ₙₐ[F] A') hΦ H (fun _ => LieSubalgebra.mem_map _ _ _)
+    (fun X _ Y _ => hb X Y)
+  { lin := Φ.toLinearMap
+    bijOn := h.bijOn
+    map_commutator := h.map_commutator
+    map_bilin := h.map_bilin
+    isNilpotent_iff := h.isNilpotent_iff
+    isRegularSS_iff := h.isRegularSS_iff
+    map_orbitMap := h.map_orbitMap
+    grp := Units.map Φ.toMonoidHom
+    grp_mapsTo := by rw [← unitsExt_algHom Φ]; exact h.grp_mapsTo
+    grp_surjOn := by rw [← unitsExt_algHom Φ]; exact h.grp_surjOn
+    map_conj := by simp only [← unitsExt_algHom Φ]; exact h.map_conj }
 
 end AlgHom
 
@@ -245,5 +235,105 @@ theorem jHat_nilOrbitMapEquiv {b : LinearMap.BilinForm F A} {b' : LinearMap.Bili
     (lieCentralizer_one _) hnd hopen hu O hX hXr
 
 end AlgHomOrbits
+
+/-! ## Nilpotent orbits and `ĵ` along an injective non-unital algebra map -/
+
+section NonUnitalOrbits
+
+variable {F : Type} [NontriviallyNormedField F] [LocalField F] [IsUltrametricDist F]
+  {A : Type*} [Ring A] [Algebra F A] [TopologicalSpace A] [Module.Finite F A] [IsModuleTopology F A]
+  {A' : Type*} [Ring A'] [Algebra F A'] [TopologicalSpace A'] [Module.Finite F A']
+  [IsModuleTopology F A']
+  (e : A →ₙₐ[F] A') (he : Function.Injective e) {H : Subgroup Aˣ} {G : Subgroup A'ˣ}
+  {𝔫 : LieSubalgebra F A} {𝔪 : LieSubalgebra F A'} (h𝔪 : ∀ Z, Z ∈ 𝔪 ↔ ∃ X ∈ 𝔫, e X = Z)
+  (hH : ∀ g ∈ H, ∀ Y ∈ 𝔫, (g : A) * Y * (↑g⁻¹ : A) ∈ 𝔫)
+  (hHG : ∀ h ∈ H, ∃ g ∈ G, ∀ X ∈ 𝔫,
+    e ((h : A) * X * (↑h⁻¹ : A)) = (g : A') * e X * (↑g⁻¹ : A'))
+  (hGH : ∀ g ∈ G, ∃ h ∈ H, ∀ X ∈ 𝔫,
+    e ((h : A) * X * (↑h⁻¹ : A)) = (g : A') * e X * (↑g⁻¹ : A'))
+
+set_option linter.unusedSectionVars false in
+include h𝔪 hHG in
+theorem embed_conj₁₂ : ∀ g ∈ H.map (unitsExt e), ∃ k ∈ G, ∀ Y ∈ 𝔪,
+    (g : A') * Y * (↑g⁻¹ : A') = (k : A') * Y * (↑k⁻¹ : A') := by
+  rintro _ ⟨h, hh, rfl⟩
+  obtain ⟨g, hg, hgh⟩ := hHG h hh
+  refine ⟨g, hg, fun Y hY => ?_⟩
+  obtain ⟨X, hX, rfl⟩ := (h𝔪 Y).mp hY
+  rw [← hgh X hX, unitsExt_conj]
+
+set_option linter.unusedSectionVars false in
+include h𝔪 hGH in
+theorem embed_conj₂₁ : ∀ g ∈ G, ∃ k ∈ H.map (unitsExt e), ∀ Y ∈ 𝔪,
+    (g : A') * Y * (↑g⁻¹ : A') = (k : A') * Y * (↑k⁻¹ : A') := by
+  intro g hg
+  obtain ⟨h, hh, hgh⟩ := hGH g hg
+  refine ⟨_, Subgroup.mem_map_of_mem _ hh, fun Y hY => ?_⟩
+  obtain ⟨X, hX, rfl⟩ := (h𝔪 Y).mp hY
+  rw [← hgh X hX, unitsExt_conj]
+
+/-- **`Nil(H, 𝔫) ≃ Nil(G, e 𝔫)`** along an injective non-unital algebra map `e` when `H` and `G`
+induce the same conjugation transformations on `e 𝔫`. -/
+def nilOrbitEmbed : NilOrbit H 𝔫 ≃ NilOrbit G 𝔪 :=
+  ((nilOrbitCongr (grpCentralizer_one _).symm (lieCentralizer_one _).symm).trans
+    ((CentralizerIso.ofNonUnital e he H h𝔪 (b := 0) (b' := 0) fun _ _ _ _ => rfl).nilOrbitEquiv
+      hH)).trans ((nilOrbitCongr (grpCentralizer_one _) (lieCentralizer_one _)).trans
+        (nilOrbitCongrOfConj (embed_conj₁₂ e h𝔪 hHG) (embed_conj₂₁ e h𝔪 hGH)))
+
+theorem nilOrbitEmbed_eq {b : LinearMap.BilinForm F A} {b' : LinearMap.BilinForm F A'}
+    (hb : ∀ X ∈ 𝔫, ∀ Y ∈ 𝔫, b' (e X) (e Y) = b X Y) (O : NilOrbit H 𝔫) :
+    nilOrbitEmbed e he h𝔪 hH hHG hGH O =
+      nilOrbitCongrOfConj (embed_conj₁₂ e h𝔪 hHG) (embed_conj₂₁ e h𝔪 hGH)
+        (nilOrbitCongr (grpCentralizer_one _) (lieCentralizer_one _)
+          ((CentralizerIso.ofNonUnital e he H h𝔪 hb).nilOrbitEquiv hH
+            (nilOrbitCongr (grpCentralizer_one _).symm (lieCentralizer_one _).symm O))) := rfl
+
+theorem nilOrbitEmbed_mem_nilReg_iff (hG : ∀ g ∈ G, ∀ Y ∈ 𝔪, (g : A') * Y * (↑g⁻¹ : A') ∈ 𝔪)
+    (O : NilOrbit H 𝔫) :
+    nilOrbitEmbed e he h𝔪 hH hHG hGH O ∈ NilReg G 𝔪 ↔ O ∈ NilReg H 𝔫 := by
+  have hG' : ∀ g ∈ H.map (unitsExt e), ∀ Y ∈ 𝔪, (g : A') * Y * (↑g⁻¹ : A') ∈ 𝔪 :=
+    fun g hg Y hY => by
+      obtain ⟨k, hk, h⟩ := embed_conj₁₂ e h𝔪 hHG g hg
+      rw [h Y hY]; exact hG k hk Y hY
+  rw [nilOrbitEmbed_eq e he h𝔪 hH hHG hGH (b := 0) (b' := 0) fun _ _ _ _ => rfl,
+    nilOrbitCongrOfConj_mem_nilReg_iff _ _ hG']
+  exact (nilOrbitCongr_mem_nilReg_iff _ _ _).trans
+    (((CentralizerIso.ofNonUnital e he H h𝔪 _).nilOrbitEquiv_mem_nilReg_iff hH hG' _).trans
+      (nilOrbitCongr_mem_nilReg_iff _ _ _))
+
+variable {b : LinearMap.BilinForm F A} {b' : LinearMap.BilinForm F A'}
+  (hb : ∀ X ∈ 𝔫, ∀ Y ∈ 𝔫, b' (e X) (e Y) = b X Y) (ψ : NontrivialAddChar F)
+  (hu : ∀ O μ ν, IsOrbitMeasure H 𝔫 b ψ O μ → IsOrbitMeasure H 𝔫 b ψ O ν → μ = ν)
+
+include hb hu in
+/-- **`ĵ` along an injective non-unital algebra map** (Beuzart-Plessis, Astérisque 418, §1.8):
+`ĵ_{e(𝔫), b'}(e O, e X) = ĵ_{𝔫, b}(O, X)` for `X ∈ 𝔫` regular semisimple. -/
+theorem jHat_nilOrbitEmbed (hnd : (restrictForm 𝔪 b').Nondegenerate)
+    (hopen : IsOpen {Z : ↥𝔫 | IsRegularSS 𝔫 (Z : A)})
+    (O : NilOrbit H 𝔫) {X : A} (hX : X ∈ 𝔫) (hXr : IsRegularSS 𝔫 X) :
+    jHat G 𝔪 b' ψ (nilOrbitEmbed e he h𝔪 hH hHG hGH O) (e X) = jHat H 𝔫 b ψ O X := by
+  rw [nilOrbitEmbed_eq e he h𝔪 hH hHG hGH hb, jHat_nilOrbitCongrOfConj]
+  exact (CentralizerIso.ofNonUnital e he H h𝔪 hb).jHat_map_of_eq_left hH ψ
+    (grpCentralizer_one _).symm (lieCentralizer_one _).symm (grpCentralizer_one _)
+    (lieCentralizer_one _) hnd hopen hu O hX hXr
+
+include hb hu in
+/-- Existence of orbit measures and `ĵ` transfers across an injective non-unital algebra map. -/
+theorem exists_isOrbitMeasure_isJHat_nilOrbitEmbed_iff (O : NilOrbit H 𝔫) :
+    ((∃ μ, IsOrbitMeasure G 𝔪 b' ψ (nilOrbitEmbed e he h𝔪 hH hHG hGH O) μ) ∧
+      ∃ j, IsJHat G 𝔪 b' ψ (nilOrbitEmbed e he h𝔪 hH hHG hGH O) j) ↔
+    ((∃ μ, IsOrbitMeasure H 𝔫 b ψ O μ) ∧ ∃ j, IsJHat H 𝔫 b ψ O j) := by
+  let ι := CentralizerIso.ofNonUnital e he H h𝔪 hb
+  have hu₁ : ∀ O' μ ν,
+      IsOrbitMeasure (grpCentralizer H 1) (lieCentralizer 𝔫 (1 : Aˣ)) b ψ O' μ →
+      IsOrbitMeasure _ _ b ψ O' ν → μ = ν := by
+    rw [grpCentralizer_one, Units.val_one, lieCentralizer_one]; exact hu
+  rw [nilOrbitEmbed_eq e he h𝔪 hH hHG hGH hb, isOrbitMeasure_nilOrbitCongrOfConj,
+    isJHat_nilOrbitCongrOfConj]
+  exact (exists_isOrbitMeasure_nilOrbitCongr_iff _ _ _ _ _).trans
+    ((ι.exists_isOrbitMeasure_isJHat_iff hH ψ (ι.isOrbitMeasure_unique hH ψ hu₁) _).trans
+      (exists_isOrbitMeasure_nilOrbitCongr_iff _ _ _ _ _))
+
+end NonUnitalOrbits
 
 end GSpinGGP

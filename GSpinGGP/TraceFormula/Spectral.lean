@@ -243,15 +243,13 @@ namespace GGPData
 
 /-- **Restriction of `λ_M` to `G̃(F)`**: for a Levi embedding `ι`, `λ_M ∘ ι ≺ λ_{G̃}` (the input
 `hreg` of `exists_leviFactor_of_cartier_of_reg`): `weaklyContainedIn_comap_leftRegular`, with `ι`
-proper by `IsLeviEmbedding.isProperMap` and van Dantzig for `M`
-(`GGPData.exists_compactOpenSubgroup_subset_leviQuot`). -/
+proper by `IsLeviEmbedding.isProperMap`. -/
 theorem IsLeviEmbedding.weaklyContainedIn_leftRegular {FW : IsotropicFlag d.QW}
     {FV : IsotropicFlag d.QV} {d' : GGPData F} {ι : ↥d'.G →* d.LeviQuot FW FV}
     (hι : d.IsLeviEmbedding FW FV d' ι) :
     WeaklyContainedIn ((leftRegular (d.LeviQuot FW FV)).comap ι (IsLeviEmbedding.continuous d hι))
       (leftRegular ↥d'.G) :=
-  weaklyContainedIn_comap_leftRegular (d.exists_compactOpenSubgroup_subset_leviQuot FW FV) ι
-    (hι.isProperMap d)
+  weaklyContainedIn_comap_leftRegular ι (hι.isProperMap d)
 
 end GGPData
 

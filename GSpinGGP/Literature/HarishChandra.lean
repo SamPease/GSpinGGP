@@ -498,15 +498,4 @@ axiom rodier_germ_one (d : GGPData F) (hqs : d.IsQuasiSplit) (ψ : NontrivialAdd
         (¬ HasModel π w.U w.χ →
           germ d.G d.lie d.bilin ψ (characterOn π (regularSet d.G d.lie)) x O = 0)
 
-/-- `G_1 = G`. -/
-theorem grpCentralizer_one {A : Type*} [Ring A] (G : Subgroup Aˣ) : grpCentralizer G 1 = G := by
-  ext g
-  simp [grpCentralizer, Subgroup.mem_centralizer_iff]
-
-/-- `𝔤_1 = 𝔤`. -/
-theorem lieCentralizer_one {A : Type*} [Ring A] [Algebra F A] (𝔤 : LieSubalgebra F A) :
-    lieCentralizer 𝔤 (1 : A) = 𝔤 := by
-  ext X
-  simp [mem_lieCentralizer]
-
 end GSpinGGP

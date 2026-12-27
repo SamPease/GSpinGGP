@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import Mathlib
 import TauCeti.MeasureTheory.Group.Conjugation
+import TauCeti.MeasureTheory.Measure.Haar.Unique
 
 /-!
 # Haar measures are determined near the identity
@@ -15,6 +16,8 @@ import TauCeti.MeasureTheory.Group.Conjugation
 * `Measure.map_eq_of_chart_conj`: an automorphism intertwined near `0`, through a local chart
   carrying a measure `μ` to a Haar measure `μK`, with a `μ`-preserving additive automorphism,
   preserves `μK`.
+* `map_haar_eq_self_of_image_eq`: an automorphism mapping some compact set with nonempty interior
+  onto itself preserves every Haar measure.
 * `mulEquivHaarChar_eq_one_of_map_eq`: an automorphism preserving a Haar measure has modulus `1`.
 * `Measure.measure_eq_card_mul_of_vadd`, `Measure.eq_of_forall_vadd_coset`: two finite measures
   carried by a compact open subgroup `L₀`, with the same mass on `L₀`, and each giving every coset
@@ -119,6 +122,22 @@ theorem map_eq_of_chart_conj {V : Type*} [AddCommGroup V] [TopologicalSpace V]
 end MeasureTheory.Measure
 
 namespace MeasureTheory
+
+/-- An automorphism of a locally compact group which maps a compact set with nonempty interior
+onto itself preserves every Haar measure. -/
+theorem map_haar_eq_self_of_image_eq {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [LocallyCompactSpace G] [SecondCountableTopology G]
+    [MeasurableSpace G] [BorelSpace G] (μ : Measure G) [μ.IsHaarMeasure] (φ : G ≃ₜ* G) {C : Set G}
+    (hC : IsCompact C) (hCi : (interior C).Nonempty) (hφ : φ '' C = C) : μ.map φ = μ := by
+  have : (μ.map φ).IsHaarMeasure := φ.isHaarMeasure_map μ
+  refine Measure.isMulLeftInvariant_eq_of_apply_eq _ _
+    (Measure.measure_pos_of_nonempty_interior μ hCi).ne' hC.measure_lt_top.ne ?_
+  have h : φ ⁻¹' C = C := by
+    conv_lhs => rw [← hφ]
+    exact φ.injective.preimage_image C
+  have hm := φ.toHomeomorph.toMeasurableEquiv.map_apply (μ := μ) C
+  change μ.map φ C = μ (φ ⁻¹' C) at hm
+  rw [hm, h]
 
 /-- **An automorphism preserving a Haar measure has modulus `1`** (`mulEquivHaarChar_eq`). -/
 @[to_additive addEquivAddHaarChar_eq_one_of_map_eq

@@ -6,10 +6,12 @@ import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Field.Basic
 import Mathlib.Algebra.Order.Group.Abs
 import Mathlib.Algebra.Order.Group.Int
+import Mathlib.Data.Rat.Cast.CharZero
 import Mathlib.Data.Fintype.Sum
 import Mathlib.Data.Int.Interval
 import Mathlib.Topology.Order
 import Mathlib.Tactic.Group
+import Mathlib.Tactic.NormNum
 
 /-!
 # Small generic lemmas
@@ -20,6 +22,7 @@ import Mathlib.Tactic.Group
   `f(a) f(−a) = 1` for `a ≠ 0` is `f(0)`.
 * `mem_iff_of_tendsto_of_isClopen`: an open, closed set invariant under maps `φ k` contains `x` iff
   it contains `y` when `φ k x` and `φ k y` have the same limit.
+* `two_zpow_injective`: `w ↦ 2^w` is injective on `ℤ` in characteristic `0`.
 * `inv_conj_eq_mul_of_conj_eq_mul`, `commute_inv_mul_of_conj_eq_mul`,
   `commute_inv_conj_of_conj_eq_mul`: group identities for `n x n⁻¹ = x s`, `s` a central involution.
 -/
@@ -40,6 +43,14 @@ theorem Finset.prod_eq_of_mul_neg {K : Type*} [Field K] {S : Finset ℤ} (hS : �
       hS a (Finset.mem_of_mem_erase ha)⟩
 
 namespace GSpinGGP
+
+/-- `w ↦ 2^w` is injective (characteristic `0`). -/
+theorem two_zpow_injective {F : Type*} [Field F] [CharZero F] :
+    Function.Injective fun w : ℤ => (2 : F) ^ w := by
+  intro m n hmn
+  have h : (((2 : ℚ) ^ m : ℚ) : F) = (((2 : ℚ) ^ n : ℚ) : F) := by
+    simpa only [Rat.cast_zpow, Rat.cast_ofNat] using hmn
+  exact zpow_right_injective₀ (by norm_num : (0 : ℚ) < 2) (by norm_num) (Rat.cast_injective h)
 
 /-- Every `i ∈ ℤ` with `1 ≤ |i| ≤ n` is `±(k + 1)` for some `k : Fin n`. -/
 theorem exists_fin_of_one_le_abs {n : ℕ} {i : ℤ} (h1 : 1 ≤ |i|) (h2 : |i| ≤ n) :

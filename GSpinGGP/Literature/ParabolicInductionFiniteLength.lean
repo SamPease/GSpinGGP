@@ -81,7 +81,7 @@ finite extension of some `ℚ_p`, so both settings cover it.
    Its smooth vectors (`Representation.smoothVectors`: open stabilizer under right translation)
    are Casselman's (ii), since in the totally disconnected `G(F)` every open subgroup contains a
    compact open one (`exists_compactOpenSubgroup_subset`). The modulus character is the
-   `IwasawaPair.delta` of the unitary induction, `|det Ad(p)|_𝔲|` (Casselman's `δ_P`; see
+   `IwasawaDecomp.delta` of the unitary induction, `|det Ad(p)|_𝔲|` (Casselman's `δ_P`; see
    `ParIndData.preInner_rightTrans`). The conclusion does not depend on this convention: for
    `δ_P^{−1/2}` in place of `δ_P^{1/2}` the representation induced is that of `σ^∞ δ_P^{−1}`,
    again irreducible admissible on `M`, so the printed statement applies equally.

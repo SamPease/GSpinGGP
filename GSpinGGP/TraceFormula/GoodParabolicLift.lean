@@ -82,8 +82,6 @@ theorem extZ_mem_fixer (hb0 : ∀ i : Fin n, (i : ℕ) = 0 → (b i).1 = 0)
 
 /-! ## The first inequality (BP (6.4.1)) -/
 
--- The products in `SO(W) × SO(V)` make instance search slow here.
-set_option maxHeartbeats 400000 in
 include hb in
 /-- **Thesis Prop. 8.1.1(iii), first inequality, for `SO(W) × SO(V₀)` in log-norm form**
 (BP Prop. 6.4.1(iii), (6.4.1)): with `σ_{SO} = logNormSO`, for `h ∈ H` and `y = (y_W, y_V)` with
@@ -276,8 +274,6 @@ theorem logNormModScalars_add_le (hr : d.r = 0)
         mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left e3 hC₀) hC
     _ = C * C₀ * c * infLeft (logNorm F d.G) d.scalars (h * x) := by ring
 
--- The products in `SO(W) × SO(V)` make instance search slow here.
-set_option maxHeartbeats 400000 in
 /-- **From `σ_{SO}` to `σ_{A_G\G}`** (any GGP datum): if `σ_{SO}(P̄ h) + σ_{SO}(y) ≤ C₀ σ_{SO}(P̄(h) y)`
 for `h ∈ H` and all `y` whose `V`-component satisfies a predicate `P`, then
 `σ_{A_G\G}(x) ≤ C σ_{A_G\G}(h x)` for `h ∈ H` and `P (P̄(x)_V)`. If `V` is a hyperbolic plane then

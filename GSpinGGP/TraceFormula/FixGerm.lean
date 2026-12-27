@@ -135,8 +135,6 @@ theorem nilScale_two_pow_eq (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : Cli
     (fun Y hY => by rw [← Algebra.smul_def]; exact LieSubalgebra.smul_mem _ _ hY)]
   exact nilScale_sq_eq (d') h' hss (pow_ne_zero _ two_ne_zero) O _
 
-set_option maxHeartbeats 400000 in
--- the statement unifies several large centralizer types of the two ambient algebras
 /-- `jHat_eq_jHat_nilScale_of_centralizerIso_fixAmb` at `Z = 0`, with `2^k E O' = E O'`
 (`nilScale_two_pow_eq`): `ĵ_{𝔥, b}(O, Φ Y') = ĵ_{𝔤'_{h'}, b'}(E O', Y')`. -/
 theorem jHat_eq_jHat_of_centralizerIso_fixAmb (ψ : NontrivialAddChar F)

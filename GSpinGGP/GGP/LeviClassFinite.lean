@@ -53,11 +53,6 @@ private theorem finite_monic_dvd {P : K[X]} (hP : P ≠ 0) :
   · rw [UniqueFactorizationMonoid.prod_normalizedFactors_eq hd0, hd_mon.normalize_eq_self]
 
 omit [CharZero K] [FiniteDimensional K V] in
-private theorem wtProj_mem_wtSpan {ι : Type*} (b : Basis ι K V) (wt : ι → ℤ)
-    (w : ℤ) (v : V) : wtProj b wt w v ∈ wtSpan b wt w :=
-  isHomog_iff_mem_wtSpan.1 fun i hi => by rw [repr_wtProj, ite_eq_right hi]
-
-omit [CharZero K] [FiniteDimensional K V] in
 private theorem wtProj_idem {ι : Type*} (b : Basis ι K V) (wt : ι → ℤ)
     (w : ℤ) (v : V) : wtProj b wt w (wtProj b wt w v) = wtProj b wt w v := by
   rw [wtProj_apply_of_mem_wtSpan (wtProj_mem_wtSpan b wt w v), ite_eq_left rfl]
@@ -68,17 +63,6 @@ private theorem polarBilin_wtSpan_eq_zero {Fl : IsotropicFlag Q} {ι : Type*} [F
     {u v : V} (hu : u ∈ wtSpan b wt w₁) (hv : v ∈ wtSpan b wt w₂) : Q.polarBilin u v = 0 := by
   rw [QuadraticMap.polarBilin_apply_apply, polar_eq_two_mul_bform,
     bform_eq_zero_of_mem_wtSpan hs.orth hu hv h, mul_zero]
-
-omit [FiniteDimensional K V] in
-private theorem mapsTo_wtSpan_of_mem_flagLevi {ι : Type*} {b : Basis ι K V}
-    {wt : ι → ℤ} {m : GSpin Q} (hm : m ∈ flagLevi (Q := Q) b wt) (w : ℤ) :
-    ∀ v ∈ wtSpan b wt w, (specP Q m : Module.End K V) v ∈ wtSpan b wt w := by
-  intro v hv
-  rw [← isHomog_iff_mem_wtSpan, isHomog_iff_wtProj]
-  have h := LinearMap.congr_fun (hm w) v
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at h
-  change wtProj b wt w (specP Q m v) = specP Q m v
-  rw [← h, wtProj_apply_of_mem_wtSpan hv, ite_eq_left rfl]
 
 omit [FiniteDimensional K V] in
 private theorem mapsTo_ker_wtProj_of_mem_flagLevi {ι : Type*} {b : Basis ι K V}

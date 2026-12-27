@@ -1315,22 +1315,10 @@ theorem exists_isLevi_extendFix_of_isLevi {FW' : IsotropicFlag (d.restrictFix x 
       ((d.restrictFix x hx).whittU FW' FV').map (d.fixEmbed hx) ≤ d.whittU FW FV := by
   let d' := d.restrictFix x hx
   let L := d.extendFix hx L'.toFlagLeviDatum rW rV
-  have hτ : ∃ τ : F, τ ≠ 0 ∧ Function.Injective (fun k : ℤ => τ ^ k) := by
-    obtain ⟨τ, hτ0, hτ1⟩ := NormedField.exists_norm_lt_one F
-    refine ⟨τ, norm_pos_iff.1 hτ0, fun k₁ k₂ hk => ?_⟩
-    dsimp only at hk
-    have hnorm : ‖τ‖ ^ k₁ = ‖τ‖ ^ k₂ := by rw [← norm_zpow, ← norm_zpow, hk]
-    exact (zpow_right_strictAnti₀ hτ0 hτ1).injective hnorm
+  have hτ : ∃ τ : F, τ ≠ 0 ∧ Function.Injective (fun k : ℤ => τ ^ k) :=
+    ⟨2, two_ne_zero, two_zpow_injective⟩
   -- Extract factorwise `hle` and `hmul` on `W'_x` and `V'_x`.
-  have hleW : flagLevi (Q := d'.QW) L'.bW L'.wtW ≤ flagStab FW' := fun m hm => by
-    have hmM : d'.pair (m, 1) ∈ L'.M :=
-      ⟨show d'.fst (d'.pair (m, 1)) ∈ flagLevi (Q := d'.QW) L'.bW L'.wtW by
-          rw [fst_pair]; exact hm,
-       show d'.snd (d'.pair (m, 1)) ∈ flagLevi (Q := d'.QV) L'.bV L'.wtV by
-          rw [snd_pair]; exact (flagLevi L'.bV L'.wtV).one_mem⟩
-    have h1 : d'.fst (d'.pair (m, 1)) ∈ flagStab FW' := (hL'.le hmM).1
-    rw [fst_pair] at h1
-    exact h1
+  obtain ⟨hleW, hleV⟩ := comap_fst_inf_comap_snd_le_iff.1 hL'.le
   have hmulW : ∀ p ∈ flagStab FW', ∃ m ∈ flagLevi (Q := d'.QW) L'.bW L'.wtW,
       ∃ u ∈ flagUnip FW', p = m * u := fun p hp => by
     have hpB : d'.pair (p, 1) ∈ d'.whittB FW' FV' :=
@@ -1341,15 +1329,6 @@ theorem exists_isLevi_extendFix_of_isLevi {FW' : IsotropicFlag (d.restrictFix x 
     have h1 := congrArg d'.fst hmu
     rw [fst_pair, map_mul] at h1
     exact ⟨d'.fst m, hm.1, d'.fst u, hu.1, h1⟩
-  have hleV : flagLevi (Q := d'.QV) L'.bV L'.wtV ≤ flagStab FV' := fun m hm => by
-    have hmM : d'.pair (1, m) ∈ L'.M :=
-      ⟨show d'.fst (d'.pair (1, m)) ∈ flagLevi (Q := d'.QW) L'.bW L'.wtW by
-          rw [fst_pair]; exact (flagLevi L'.bW L'.wtW).one_mem,
-       show d'.snd (d'.pair (1, m)) ∈ flagLevi (Q := d'.QV) L'.bV L'.wtV by
-          rw [snd_pair]; exact hm⟩
-    have h1 : d'.snd (d'.pair (1, m)) ∈ flagStab FV' := (hL'.le hmM).2
-    rw [snd_pair] at h1
-    exact h1
   have hmulV : ∀ p ∈ flagStab FV', ∃ m ∈ flagLevi (Q := d'.QV) L'.bV L'.wtV,
       ∃ u ∈ flagUnip FV', p = m * u := fun p hp => by
     have hpB : d'.pair (1, p) ∈ d'.whittB FW' FV' :=
