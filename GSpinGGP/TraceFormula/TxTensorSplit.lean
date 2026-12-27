@@ -120,8 +120,8 @@ Such domains exist inside any neighbourhoods, with `0 ∈ ω''`
 
 Non-archimedean.  Real counterpart: Beuzart-Plessis, Astérisque 418, Prop. 4.4.1(v), pp. 91–92,
 `QC(Ω₁ × Ω₂) ≃ QC(Ω₁) ⊗̂ QC(Ω₂)`.  There the tensor product is completed, so `θ_x` is a limit of
-finite sums, and continuity of the two sides of the trace formula on `QC` is needed besides; there is
-no compact open group `C`. -/
+finite sums, and the two sides of the trace formula must also be continuous on `QC`; and there is no
+compact open group `C`. -/
 theorem exists_nhds_tensor_split_centProd
     (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
     (hW' : ¬ IsHypPlane (d').QW) (hV' : ¬ IsHypPlane (d').QV) :
