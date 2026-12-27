@@ -60,7 +60,7 @@ As of December 2026:
   depends on 8 of them. A `sorry` is a step this project still owes.
 - **Assumed results.** Results from the literature are assumed as `axiom`s in `GSpinGGP/Literature/`, each
   with a docstring citing its source. They are where the formalization stops, and are not meant to be
-  proved here. There are 46; `local_ggp` uses 34 of the 46. All of them enter through its non-archimedean
+  proved here. There are 49; `local_ggp` uses 34 of the 49. All of them enter through its non-archimedean
   case. They are described under [Literature axioms](#literature-axioms).
 - **Definitions are never axiomatized.** `GSpinGGP/Sanity/` checks key definitions on small cases (a
   few of these checks are hand computations recorded as `sorry` statements).
@@ -123,12 +123,12 @@ There are two classes of axiom:
   stated without proof in their sources.)
 - A **derived** axiom is a short, explicit combination of such statements, or a printed statement
   whose hypotheses are checked for our object in the docstring only; the docstring quotes the
-  ingredients and gives the steps. 33 of the 46 are derived (`scripts/derived-axioms.txt`); each is
+  ingredients and gives the steps. 36 of the 49 are derived (`scripts/derived-axioms.txt`); each is
   described [below](#the-derived-axioms).
 
 ### Axioms not used by the main theorem
 
-Twelve of the 46 are not used by `local_ggp`. They are inputs of steps not yet assembled.
+Fifteen of the 49 are not used by `local_ggp`. They are inputs of steps not yet assembled.
 
 | Axiom | Source | Intended for |
 |---|---|---|
@@ -139,6 +139,9 @@ Twelve of the 46 are not used by `local_ggp`. They are inputs of steps not yet a
 | `hc_character_isQuasiCharacter_admissible_levi` | Harish-Chandra's character theorems, for a Levi subgroup of `G` | Thesis Lemma 7.3.1 |
 | `germ_unique_levi` | Harish-Chandra's uniqueness of germs, for a Levi subgroup of `G` | Thesis Lemma 7.3.1 |
 | `waldspurger_regular_isInducedFrom` | Waldspurger's induction of regular nilpotent orbits from a Levi subgroup | Thesis Lemma 7.3.1 |
+| `bp_eq_3_4_3_parInd` | Beuzart-Plessis (3.4.3) and (3.4.2); van Dijk, Thms 2–3 and Remark | Thesis Prop. 7.4.1(i) |
+| `waldspurger2010_lemme_2_3` | Waldspurger, arXiv:0904.0314, §2.3, Lemme | Thesis Lemma 7.3.1 (and Prop. 7.4.1(i)) |
+| `rodier_germ_one_glPart` | Beuzart-Plessis Prop 4.8.1(i) & p. 249; Mœglin–Waldspurger; Varma; Zelevinsky | Thesis Prop. 7.4.1(i) |
 | `bp_thm_5_5_1_ii_tx` | Beuzart-Plessis, Thm 5.5.1(ii), for the centralizer `T_x` | geometric expansion near elliptic semisimple points (Thesis Ch. 12) |
 | `bp_thm_5_5_1_iv_tx_ell` | Beuzart-Plessis, Thm 5.5.1(iv), for `T_x` | the same |
 | `waldspurger2010_lift_tx_ell` | Waldspurger 2010, §3.1, Prop 6.4 and Lemme 6.2, for `T_x` | the same |
@@ -384,6 +387,36 @@ the special subgroup, the normalizations of `dg`) are written in the docstrings.
   docstring. Applied to the centralizers `G_y`, `M_y` of a semisimple `y` in a Levi subgroup `M`;
   that these are connected reductive with `M_y` a Levi subgroup of `G_y`, and the other
   identifications, are written in the docstring.
+
+</details>
+
+<details>
+<summary>Induced characters and their germs (3)</summary>
+
+- `bp_eq_3_4_3_parInd`: Beuzart-Plessis (3.4.3) and (3.4.2), p. 70 (stated without proof there),
+  and van Dijk, Math. Ann. 199 (1972), Thms 2–3 and unproved Remark on p. 238, with Harish-Chandra
+  Thm 16.3: the distribution character of `i_P^G(σ)` for an irreducible tempered representation `σ`
+  of `P/U ≃ M` is represented by `i_M^G(θ_σ)` (`GGPData.indFun`). The algebraic-group
+  identifications of `G`, `P`, `M`, the invariance of the continuous representative `characterOn`,
+  and the independence of the choice of compact open `D.K` are checked in the docstring.
+- `waldspurger2010_lemme_2_3`: Waldspurger, arXiv 0904.0314, §2.3, Lemme, p. 15: the induced
+  function `i_M^G(θ^M)` of a quasi-character of `M(F)` has a local expansion at every semisimple
+  `x ∈ G(F)` with regular nilpotent germs given by Waldspurger's formula. The `Γ_{x'}/G_x(F)` sum
+  and `[Z_M(x')(F) : M_{x'}(F)]` factor drop because `Z_G(x)` is connected for `GSpin` (Steinberg's
+  theorem: Malle–Testerman Thm 14.16(a); `steinberg_centralizer_connected'`), and the a.e. expansion
+  upgrades to every regular `X` near `0` by local constancy. Waldspurger's proof cites his earlier
+  Lemme 11.4 proved for `SO`, noting it does not use that particularity, and states the existence of
+  a regular inducing orbit without proof.
+- `rodier_germ_one_glPart`: Beuzart-Plessis Prop 4.8.1(i), p. 103, and proof of Prop 11.5.1(i),
+  p. 249, Mœglin–Waldspurger Thm I.16 & Cor I.17 (with Varma Thm 1 removing residue characteristic
+  `≠ 2`), Waldspurger 2003 Prop III.4.1(i), and Zelevinsky Thms 9.3 and 9.7(a) (the converse of
+  Thm 9.3 stated without proof): for an irreducible tempered representation `ρ` of the `GL`-part
+  `C = L.glPart` of a Levi subgroup, every local expansion of its character `θ` at `1` has regular
+  nilpotent germ coefficient `1`. The structure `C ≅ ∏ GL(Z_i/Z_{i-1}) × F^× × F^×` (Asgari 2002,
+  §2, applied to the split orthogonal complement of `W̃`, `Ṽ`), the passage from `C` to its factors,
+  the unlinkedness of the unitary-centred segments, `expA F X ∈ C` for small `X`
+  (`eventually_expA_mem_glPart`), and the normalization by the arbitrary nondegenerate invariant
+  form `d.bilin|_𝔠` are written in the docstring.
 
 </details>
 

@@ -34,6 +34,8 @@ import GSpinGGP.Sanity.AxiomRedTeam.GxLift
 import GSpinGGP.Sanity.AxiomRedTeam.ScuspLift
 import GSpinGGP.Sanity.AxiomRedTeam.ScuspLiftExamples
 import GSpinGGP.Sanity.AxiomRedTeam.ScuspLiftRegular
+import GSpinGGP.Sanity.AxiomRedTeam.InducedCharacter
+import GSpinGGP.Sanity.AxiomRedTeam.RodierGLPart
 
 /-!
 # Checks of the literature axioms on small instances
@@ -328,6 +330,31 @@ the axiom it tests.  `local_ggp` does not import this file.
   at `toyD`, alone and with the three axioms on `T_x`, specializing (i), (ii) and `∫ α = 1`
   (`automation_probe`, `automation_probe_with_siblings`, live). Not covered: `x` not central;
   at `x = 1`, `K_x` other than those from an Iwasawa subgroup of `G` on a datum with `M ≠ G`.
+* `bp_eq_3_4_3_parInd` and `waldspurger2010_lemme_2_3` (`AxiomRedTeam/InducedCharacter.lean`):
+  for `bp_eq_3_4_3_parInd`, V at `M = G` (empty flags) on both the function side
+  (`check_indFun_empty`) and the representation side (`check_parInd_empty`, axiom-free unitary
+  equivalence); junk-value checks (`check_characterOn_nonjunk_parInd`,
+  `check_weylDisc_and_regularSet`); C with `waldspurger2010_lemme_2_3` giving pointwise
+  `charG = indFun` on `G_reg` (`eqOn_charG_parInd_check`), van Dijk vanishing on `G_{ell,reg}`
+  (`check_vanDijk_ell`), and the explicit split-torus formula on `gl2Data` / `gl2Levi`
+  (`check_bp_gl2_torus`, with `D^G(t)` computed in `gl2_weylDisc_G_torus`).  For
+  `waldspurger2010_lemme_2_3`, V for `θM = 0` (`check_waldspurger_zero`), V at `M = G` for
+  arbitrary `(r, g)` (`check_waldspurger_empty_flags`), V at elliptic regular `x`
+  (`check_waldspurger_elliptic`), V at split regular `x` on `gl2Data` / `gl2Levi`
+  (`check_waldspurger_gl2_torus`); C for independence of `(r, g)` (`check_waldspurger_indep_rg`)
+  and compatibility with `germ_levi_prod` (`check_compat_germ_levi_prod`); live automation probes
+  (`automation_probe_bp`, `automation_probe_waldspurger`).  Not covered in Lean: the value test
+  at `gl2Data` / `gl2Levi`, `x = 1`, `θM = 1` (checked by hand, see file header).
+* `rodier_germ_one_glPart` (`AxiomRedTeam/RodierGLPart.lean`): V for abelian `L.glPart` / `L.glLie`
+  (`check_rodier_glPart_of_comm`), specialized to empty flags on every datum (`check_empty_flags`,
+  `empty_flags_hnd`), to `toyD` over `ℚ_[2]` (residue characteristic `2`, non-compact centre,
+  `check_toyD_q2`), and to the proper torus Levi `gl2Data` / `gl2Levi` (`check_gl2Levi`,
+  `gl2Levi_hnd`); V that `hnd` holds whenever there is a Levi map (`hnd_glPart`); V that regular
+  germs on `L.glPart` are unique without the axiom (`germ_unique_glPart`); V + C showing
+  sharpness of `IsTempered` on a `GL₂`-step (`split4Data`, `check_gl2_step_trivial_germ_zero`,
+  `check_gl2_step_not_isTempered`); live automation probes (`automation_probe_rodier_toyD`,
+  `automation_probe_rodier_gl2Levi`).  Not covered in Lean: an infinite-dimensional tempered
+  representation on a nonabelian `GL_n`-step (`n ≥ 2`).
 
 `WholeSystem.lean` also proves, at `toyD`, the conclusions of several `sorry` statements on the
 path of the main theorem and the multiplicity formula for the trivial representation, with both
