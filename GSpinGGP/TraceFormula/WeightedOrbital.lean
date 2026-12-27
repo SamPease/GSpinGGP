@@ -191,10 +191,8 @@ theorem centG_mul_AG {a : ↥d.G} (ha : a ∈ d.AG) : d.centG (a * x) = d.centG 
 its value at `g`. -/
 theorem apply_out_mk_of_mul_left {α : Type*} {Φ : ↥d.G → α}
     (hΦ : ∀ c ∈ d.centG x, ∀ g, Φ (c * g) = Φ g) (g : ↥d.G) :
-    Φ (CosetSpace.out _ (CosetSpace.mk (d.centG x).subtype g)) = Φ g := by
-  obtain ⟨c, hc⟩ := CosetSpace.exists_out_mk (d.centG x).subtype g
-  conv_rhs => rw [hc]
-  exact (hΦ c c.2 _).symm
+    Φ (CosetSpace.out _ (CosetSpace.mk (d.centG x).subtype g)) = Φ g :=
+  CosetSpace.apply_out_mk (d.centG x).subtype (fun c => hΦ c c.2) g
 
 theorem isClosed_centG : IsClosed (d.centG x : Set ↥d.G) := Set.isClosed_centralizer _
 

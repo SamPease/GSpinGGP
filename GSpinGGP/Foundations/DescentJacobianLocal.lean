@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.DescentJacobianRestrict
 import GSpinGGP.Foundations.Determinant
+import GSpinGGP.Foundations.TorusIntegrability
 
 /-!
 # Invariance and local constancy of `descentJac`
@@ -13,7 +14,9 @@ General properties of `descentJac 𝔤 x y = |det(1 − Ad y)|_{𝔤/𝔤_x}|_F`
 
 * `descentJac_central_mul`: `η_x^𝔤(c y) = η_x^𝔤(y)` for central units `c`;
 * `descentJac_conj`: `η_x^𝔤(g y g⁻¹) = η_x^𝔤(y)` for units `g` commuting with `x` and normalizing
-  `𝔤`;
+  `𝔤`; more generally for `g` with `g x g⁻¹ = c x`, `c` central (`descentJac_conj_of_conj_eq`);
+* `continuous_descentJac`: over an ultrametric local field, `y ↦ η_x^𝔤(y)` is continuous on the
+  elements that commute with `x` and preserve `𝔤`;
 * `eventually_descentJac_eq_of_ne_zero`: over an ultrametric local field, `y ↦ η_x^𝔤(y)` is locally
   constant on `Z_G(x)(F)` at every point where `η_x^𝔤(y) ≠ 0`.
 -/
@@ -68,13 +71,13 @@ theorem descentJac_central_mul (𝔤 : LieSubalgebra F A) {c : Aˣ}
         Commute ((c * y : Aˣ) : A) x) := fun ⟨h1, h2⟩ => h ⟨hst.mp h1, hcomm.mp h2⟩
     rw [dite_eq_right h', dite_eq_right h]
 
-/-- **`η_x^𝔤(g y g⁻¹) = η_x^𝔤(y)`** for any unit `g` commuting with `x` whose adjoint action
-preserves `𝔤`: `Ad g` induces a linear automorphism of `𝔤/𝔤_x` conjugating `1 − Ad y` to
-`1 − Ad(g y g⁻¹)`. -/
-theorem descentJac_conj (𝔤 : LieSubalgebra F A) {x g : Aˣ}
+/-- **`η_x^𝔤(g y g⁻¹) = η_x^𝔤(y)`** for a unit `g` whose adjoint action preserves `𝔤` and the
+centralizer of `x` (`hgx`): `Ad g` induces a linear automorphism of `𝔤/𝔤_x` conjugating `1 − Ad y`
+to `1 − Ad(g y g⁻¹)`. -/
+private theorem descentJac_conj_of_commute_iff (𝔤 : LieSubalgebra F A) {x g : Aˣ}
     (hg : ∀ X ∈ 𝔤.toSubmodule, conjAd F g X ∈ 𝔤.toSubmodule)
     (hgi : ∀ X ∈ 𝔤.toSubmodule, conjAd F g⁻¹ X ∈ 𝔤.toSubmodule)
-    (hgx : Commute (g : A) x) (y : Aˣ) :
+    (hgx : ∀ X : A, Commute (conjAd F g X) x ↔ Commute X x) (y : Aˣ) :
     descentJac 𝔤 x (g * y * g⁻¹) = descentJac 𝔤 x y := by
   have hconj : ∀ (u v : Aˣ) (X : A), conjAd F (u * v) X = conjAd F u (conjAd F v X) :=
     fun u v X => by simp only [conjAd_apply, mul_inv_rev, Units.val_mul, mul_assoc]
@@ -82,11 +85,8 @@ theorem descentJac_conj (𝔤 : LieSubalgebra F A) {x g : Aˣ}
     rw [← hconj, mul_inv_cancel]; simp [conjAd_apply]
   have hinv' : ∀ X : A, conjAd F g⁻¹ (conjAd F g X) = X := fun X => by
     rw [← hconj, inv_mul_cancel]; simp [conjAd_apply]
-  have hgx' : Commute g x := Units.ext hgx.eq
   have hcomm : Commute ((g * y * g⁻¹ : Aˣ) : A) x ↔ Commute (y : A) x := by
-    rw [Commute.units_val_iff, Commute.units_val_iff]
-    refine ⟨fun h => ?_, fun h => (hgx'.mul_left h).mul_left hgx'.inv_left⟩
-    simpa [mul_assoc] using (hgx'.inv_left.mul_left h).mul_left hgx'
+    rw [← hgx y, conjAd_apply, Units.val_mul, Units.val_mul]
   have hst : (∀ X ∈ 𝔤.toSubmodule, conjAd F (g * y * g⁻¹) X ∈ 𝔤.toSubmodule) ↔
       ∀ X ∈ 𝔤.toSubmodule, conjAd F y X ∈ 𝔤.toSubmodule := by
     refine ⟨fun h X hX => ?_, fun h X hX => ?_⟩
@@ -106,9 +106,9 @@ theorem descentJac_conj (𝔤 : LieSubalgebra F A) {x g : Aˣ}
         lieCentralizerIn 𝔤 (x : A) := by
       ext X
       rw [Submodule.mem_map_equiv, mem_lieCentralizerIn, mem_lieCentralizerIn]
-      have h1 := commute_units_conj_iff g⁻¹ (x : A) (X : A)
-      rw [inv_inv, hgx.eq, Units.mul_inv_cancel_right] at h1
-      exact h1
+      have h1 := hgx (conjAd F g⁻¹ X)
+      rw [hinv] at h1
+      exact ⟨fun h => (h1.2 (Commute.symm h)).symm, fun h => (h1.1 (Commute.symm h)).symm⟩
     have hEq : (lieCentralizerIn 𝔤 (x : A)).mapQ (lieCentralizerIn 𝔤 (x : A))
           (oneSubConjOn 𝔤 (g * y * g⁻¹) h'.1) (le_comap_oneSubConjOn h'.1 h'.2) =
         (Submodule.Quotient.equiv _ _ e he).conj ((lieCentralizerIn 𝔤 (x : A)).mapQ _
@@ -124,6 +124,33 @@ theorem descentJac_conj (𝔤 : LieSubalgebra F A) {x g : Aˣ}
     rw [hEq, LinearMap.det_conj']
   · have h' := mt (And.imp hst.mp hcomm.mp) h
     rw [dite_eq_right h', dite_eq_right h]
+
+/-- **`η_x^𝔤(g y g⁻¹) = η_x^𝔤(y)` for `g x g⁻¹ = c x` with `c` central**: `g` normalizes the
+centralizer of `x`. -/
+theorem descentJac_conj_of_conj_eq (𝔤 : LieSubalgebra F A) {x g c : Aˣ}
+    (hg : ∀ X ∈ 𝔤.toSubmodule, conjAd F g X ∈ 𝔤.toSubmodule)
+    (hgi : ∀ X ∈ 𝔤.toSubmodule, conjAd F g⁻¹ X ∈ 𝔤.toSubmodule)
+    (hc : ∀ a : A, (c : A) * a = a * c) (hgx : g * x * g⁻¹ = c * x) (y : Aˣ) :
+    descentJac 𝔤 x (g * y * g⁻¹) = descentJac 𝔤 x y := by
+  refine descentJac_conj_of_commute_iff 𝔤 hg hgi (fun X => ?_) y
+  have h1 : Commute (conjAd F g X) ((g * x * g⁻¹ : Aˣ) : A) ↔ Commute X x := by
+    rw [Units.val_mul, Units.val_mul, commute_units_conj_iff, conjAd_apply]
+    simp [mul_assoc]
+  rw [← h1, hgx, Units.val_mul]
+  have hcX : Commute (conjAd F g X) (c : A) := (hc _).symm
+  refine ⟨fun h => hcX.mul_right h, fun h => ?_⟩
+  have := hcX.units_inv_right.mul_right h
+  rwa [Units.inv_mul_cancel_left] at this
+
+/-- **`η_x^𝔤(g y g⁻¹) = η_x^𝔤(y)`** for a unit `g` commuting with `x` whose adjoint action
+preserves `𝔤`. -/
+theorem descentJac_conj (𝔤 : LieSubalgebra F A) {x g : Aˣ}
+    (hg : ∀ X ∈ 𝔤.toSubmodule, conjAd F g X ∈ 𝔤.toSubmodule)
+    (hgi : ∀ X ∈ 𝔤.toSubmodule, conjAd F g⁻¹ X ∈ 𝔤.toSubmodule)
+    (hgx : Commute (g : A) x) (y : Aˣ) :
+    descentJac 𝔤 x (g * y * g⁻¹) = descentJac 𝔤 x y :=
+  descentJac_conj_of_conj_eq 𝔤 hg hgi (c := 1) (fun a => by simp) (by
+    rw [one_mul, (Units.ext hgx.eq : g * x = x * g), mul_inv_cancel_right]) y
 
 /-- **`η_x^𝔤` is the absolute value of a continuous function** `y ↦ det(1 − Ad y)|_{𝔤/𝔤_x}` on the
 units `y` commuting with `x` whose adjoint action preserves `𝔤`. -/
@@ -154,6 +181,17 @@ theorem exists_continuous_descentJac_eq [FiniteDimensional F A] [TopologicalSpac
         (Units.continuous_val.comp (continuous_inv.comp continuous_subtypeVal))))
   · unfold descentJac
     rw [dite_eq_left z.2]
+
+/-- `t ↦ |det(1 − Ad (u t))|_{𝔤/𝔤_x}|` is continuous for a continuous family `u` of elements that
+commute with `x` and preserve `𝔤`. -/
+theorem continuous_descentJac [IsUltrametricDist F] [FiniteDimensional F A] [TopologicalSpace A]
+    [IsModuleTopology F A] {T : Type*} [TopologicalSpace T] (𝔤 : LieSubalgebra F A) {x : Aˣ}
+    {u : T → Aˣ} (hu : Continuous u)
+    (hAd : ∀ t, ∀ X ∈ 𝔤.toSubmodule, conjAd F (u t) X ∈ 𝔤.toSubmodule)
+    (hux : ∀ t, Commute (u t : A) x) : Continuous fun t => descentJac 𝔤 x (u t) := by
+  obtain ⟨δ, hδ, hJ⟩ := exists_continuous_descentJac_eq 𝔤 x
+  refine ((continuous_absF.comp hδ).comp (hu.subtype_mk fun t => ⟨hAd t, hux t⟩)).congr fun t => ?_
+  exact (hJ ⟨u t, hAd t, hux t⟩).symm
 
 /-- **Local constancy of `descentJac` on `Z_G(x)(F)` where `η_x^𝔤 ≠ 0`** (`F` ultrametric):
 `z ↦ det(1 − Ad z)|_{𝔤/𝔤_x}` is continuous into `F` (`exists_continuous_descentJac_eq`), and spheres

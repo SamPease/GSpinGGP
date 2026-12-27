@@ -69,6 +69,8 @@ set_option linter.unusedSectionVars false
 
 namespace GSpinGGP
 
+section PAdicPart
+
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 
 /-! ### Closedness of the split centre -/
@@ -267,13 +269,17 @@ theorem xi_conj (ψ : AddChar F Circle) (h k : ↥d.H) : d.xi ψ (h⁻¹ * k * h
   rw [d.xi_mul, d.xi_mul, mul_comm (d.xi ψ h⁻¹), mul_assoc, ← d.xi_mul, inv_mul_cancel, xi_one,
     mul_one]
 
-/-- `λ` is trivial on `A_{G,H}(F)`: for `h = (c, c)` the unipotent part is `1`. -/
-theorem lam_eq_zero_of_mem_AGH {h : ↥d.H} (hh : (h : ↥d.G) ∈ d.AGH) : d.lam h = 0 := by
-  obtain ⟨c, hc⟩ := hh
+/-- `λ` is trivial on the diagonal `GSpin(W)(F)`: the unipotent part of `diag a` is `1`. -/
+theorem lam_eq_zero_of_eq_diag {h : ↥d.H} {a : ↥(GSpin d.QW)} (ha : (h : ↥d.G) = d.diag a) :
+    d.lam h = 0 := by
   have hn : d.nPart (h : ↥d.G) = d.nPart ((1 : ↥d.H) : ↥d.G) := by
-    rw [← hc, OneMemClass.coe_one, ← map_one d.diag, nPart_diag]
-    exact d.nPart_diag _
+    rw [ha, OneMemClass.coe_one, ← map_one d.diag, nPart_diag, nPart_diag]
   rw [← d.lam_one, lam, lam, hn]
+
+/-- `λ` is trivial on `A_{G,H}(F)`, whose elements are the diagonal `(c, c)`. -/
+theorem lam_eq_zero_of_mem_AGH {h : ↥d.H} (hh : (h : ↥d.G) ∈ d.AGH) : d.lam h = 0 :=
+  have ⟨_, hc⟩ := hh
+  d.lam_eq_zero_of_eq_diag hc.symm
 
 /-- `ξ` is trivial on `A_{G,H}(F)` (`lam_eq_zero_of_mem_AGH`).  (Same statement as
 `GGPData.xi_eq_one_of_mem_AGH` of `GGP/Triple.lean`, which this layer cannot import.) -/
@@ -1518,6 +1524,14 @@ end ConjVector
 
 end HaarRightInvariance
 
+end PAdicPart
+
+/-! ### Unimodularity of `G(F)`, over any local field -/
+
+section Unimodular
+
+variable {F : Type} [NontriviallyNormedField F] [LocalField F]
+
 namespace GGPData
 
 variable (d : GGPData F)
@@ -1537,39 +1551,6 @@ theorem inr_mem_H {n : GSpin d.QV} (hn : n ∈ d.N) : d.inr n ∈ d.H := by
     show (d.incl 1)⁻¹ * n = n
     rw [map_one, inv_one, one_mul]
   rw [e]; exact hn
-
-/-- If all powers of `h ∈ H(F)` lie in a compact set, right translation by its image preserves the
-Haar measure of `H(F)/A_{G,H}(F)`. -/
-theorem map_mul_mk_haar_HmodAGH_of_zpow {h : ↥d.H} {C : Set ↥d.H} (hC : IsCompact C)
-    (hk : ∀ k : ℤ, h ^ k ∈ C) :
-    Measure.map (· * (QuotientGroup.mk h : d.HmodAGH)) Measure.haar = Measure.haar :=
-  map_mul_right_haar_of_zpow_mem_compact (hC.image QuotientGroup.continuous_mk)
-    fun k => ⟨_, hk k, (QuotientGroup.mk_zpow _ _ _).symm⟩
-
-/-- **Unimodularity of `H(F)/A_{G,H}(F)`, the unipotent half**: right translation by (the image of) `(1, n)`, `n ∈ N`, preserves
-the Haar measure of `H(F)/A_{G,H}(F)`.  The powers of `n` stay in a compact set
-(`exists_isCompact_zpow_of_isNilpotent`: `n − 1` is nilpotent and `F` is non-archimedean), so the
-closure of the cyclic group they generate in `H/A_{G,H}` is a compact subgroup
-(`map_mul_right_haar_of_zpow_mem_compact`). -/
-theorem map_mul_inr_haar_HmodAGH {n : GSpin d.QV} (hn : n ∈ d.N) :
-    Measure.map (· * (QuotientGroup.mk ⟨d.inr n, d.inr_mem_H hn⟩ : d.HmodAGH)) Measure.haar =
-      Measure.haar := by
-  obtain ⟨C, hC, hCn⟩ : ∃ C : Set (CliffordAlgebra d.QV)ˣ, IsCompact C ∧
-      ∀ k : ℤ, ((n : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ) ^ k ∈ C := by
-    have : ProperSpace F := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace F
-    have : T2Space (CliffordAlgebra d.QV) := IsTopologicalAddGroup.t2Space_iff_zero_closed.mpr
-      (by simpa using isClosed_submodule_of_moduleTopology (⊥ : Submodule F (CliffordAlgebra d.QV)))
-    exact exists_isCompact_zpow_of_isNilpotent (K := F) _ hn.2.2.2
-  -- a compact subset of `H/A_{G,H}` containing all powers of the image of `(1, n)`
-  have hCV : IsCompact (Subtype.val ⁻¹' C : Set (GSpin d.QV)) :=
-    (isClosed_GSpin d.QV).isClosedEmbedding_subtypeVal.isCompact_preimage hC
-  have hCH : IsCompact (Subtype.val ⁻¹' (d.inr '' (Subtype.val ⁻¹' C)) : Set ↥d.H) :=
-    d.isClosed_H_in_G.isClosedEmbedding_subtypeVal.isCompact_preimage (hCV.image d.continuous_inr)
-  refine d.map_mul_mk_haar_HmodAGH_of_zpow hCH fun k => ?_
-  refine ⟨n ^ k, ?_, ?_⟩
-  · show ((n ^ k : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ) ∈ C
-    rw [Subgroup.coe_zpow]; exact hCn k
-  · exact (map_zpow d.inr n k).trans (Subgroup.coe_zpow d.H ⟨d.inr n, d.inr_mem_H hn⟩ k).symm
 
 section LeviInvolution
 
@@ -1605,79 +1586,6 @@ theorem polar_inl_eq_zero_of_mem_flag {w : Fin d.m → F} {i : Fin (d.flag.len +
   rw [polar_eq_two_mul_bform, bform_prod, h1]
   simp
 
-/-- **Conjugation by `w ∈ W` preserves `N`** (it acts on `V` by `−s_w`, which is `−1` on `Z ⊇` the
-flag and preserves `Z_rᗮ`). -/
-theorem conjιGSpin_mem_N {w : Fin d.m → F} (hw : d.QW w ≠ 0) {n : GSpin d.QV} (hn : n ∈ d.N) :
-    conjιGSpin d.QV (QV_inl_ne_zero hw) n ∈ d.N := by
-  set w' := QuadraticMap.Isometry.inl d.QW d.QZ w
-  have hw' : d.QV w' ≠ 0 := QV_inl_ne_zero hw
-  obtain ⟨hA, hB, hC, hD⟩ := (d.mem_N_iff_NCond n).mp hn
-  set c := ((ιUnit d.QV hw' : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV)
-  set c' := (((ιUnit d.QV hw')⁻¹ : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV)
-  set nv := ((n : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV)
-  set ni := (((n : (CliffordAlgebra d.QV)ˣ)⁻¹ : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV)
-  have hcc : c * c' = 1 := Units.mul_inv _
-  have hc'c : c' * c = 1 := Units.inv_mul _
-  have hperp : ∀ v, QuadraticMap.polar d.QV w' v = 0 → c' * ι d.QV v * c = -ι d.QV v := by
-    intro v hv
-    rw [ιUnit_inv_conj_ι, hv, zero_smul, zero_sub, smul_neg, smul_smul, inv_mul_cancel₀ hw',
-      one_smul, map_neg]
-  have hperp2 : ∀ v, QuadraticMap.polar d.QV w' v = 0 → c * ι d.QV v * c' = -ι d.QV v :=
-    fun v hv => ιUnit_conj_ι_of_polar_eq_zero hw' hv
-  have hy : ((conjιGSpin d.QV hw' n : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ) =
-      ιUnit d.QV hw' * (n : (CliffordAlgebra d.QV)ˣ) * (ιUnit d.QV hw')⁻¹ := rfl
-  rw [d.mem_N_iff_NCond, hy, mul_inv_rev, mul_inv_rev, inv_inv]
-  show d.NCond (c * nv * c') (c * (ni * c'))
-  -- `y X y' = c (n (c' X c) n⁻¹) c'`
-  have hconj : ∀ X : CliffordAlgebra d.QV, c * nv * c' * X * (c * (ni * c')) =
-      c * (nv * (c' * X * c) * ni) * c' := fun X => by simp only [mul_assoc]
-  refine ⟨fun i v hv => ?_, fun i v hv => ?_, fun v hv => ?_, ?_⟩
-  · rw [hconj, hperp v (polar_inl_eq_zero_of_mem_flag hv), mul_neg, neg_mul]
-    obtain ⟨f, hf, hfe⟩ := hA i v hv
-    rw [← hfe, mul_neg, neg_mul, hperp2 f (polar_inl_eq_zero_of_mem_flag hf), neg_neg]
-    exact ⟨f, hf, rfl⟩
-  · rw [hconj, hperp v (polar_inl_eq_zero_of_mem_flag hv), mul_neg, neg_mul]
-    obtain ⟨f, hf, hfe⟩ := hB i v hv
-    rw [eq_sub_iff_add_eq] at hfe
-    rw [← hfe, ← map_add, mul_neg, neg_mul, hperp2 _ (by
-      rw [QuadraticMap.polar_add_right, polar_inl_eq_zero_of_mem_flag hf,
-        polar_inl_eq_zero_of_mem_flag hv, add_zero]),
-      neg_neg, map_add, add_sub_cancel_right]
-    exact ⟨f, hf, rfl⟩
-  · set v1 := (d.QV w')⁻¹ • (QuadraticMap.polar d.QV w' v • w' - d.QV w' • v)
-    have h1 : c' * ι d.QV v * c = ι d.QV v1 := ιUnit_inv_conj_ι hw' v
-    have h2 : c * ι d.QV v1 * c' = ι d.QV v := by
-      rw [← h1]
-      calc c * (c' * ι d.QV v * c) * c' = (c * c') * ι d.QV v * (c * c') := by
-            simp only [mul_assoc]
-        _ = _ := by rw [hcc, one_mul, mul_one]
-    have hv1 : v1 ∈ (bform d.QV).orthogonal d.flag.top := by
-      rw [LinearMap.BilinForm.mem_orthogonal_iff]
-      intro z hz
-      have hzw : bform d.QV z w' = 0 := by
-        have h1 : z.1 = 0 := (d.span_flag_le _ hz).1
-        rw [bform_prod, h1]; simp [w']
-      have hzv : bform d.QV z v = 0 := (LinearMap.BilinForm.mem_orthogonal_iff.mp hv) z hz
-      show bform d.QV z v1 = 0
-      simp only [v1, map_smul, map_sub, hzw, hzv, smul_zero, sub_zero]
-    obtain ⟨f, hf, hfe⟩ := hC v1 hv1
-    rw [eq_sub_iff_add_eq] at hfe
-    rw [hconj, h1, ← hfe, mul_add, add_mul, h2,
-      hperp2 f (polar_inl_eq_zero_of_mem_flag hf), add_sub_cancel_right, ← map_neg]
-    exact ⟨-f, neg_mem hf, rfl⟩
-  · have hpow : ∀ k : ℕ, (c * nv * c' - 1) ^ k = c * (nv - 1) ^ k * c' := by
-      intro k
-      induction k with
-      | zero => simp [hcc]
-      | succ k ih =>
-        rw [pow_succ, ih, pow_succ]
-        calc c * (nv - 1) ^ k * c' * (c * nv * c' - 1)
-            = c * (nv - 1) ^ k * (c' * c) * nv * c' - c * (nv - 1) ^ k * c' := by
-              simp only [mul_sub, mul_one, mul_assoc]
-          _ = c * ((nv - 1) ^ k * (nv - 1)) * c' := by
-              rw [hc'c, mul_one]; simp only [mul_sub, sub_mul, mul_one, mul_assoc]
-    rw [hpow, hD, mul_zero, zero_mul]
-
 /-- Conjugation by `w ∈ W` (anisotropic) on `G = GSpin(W) × GSpin(V)`, componentwise (in `C(V)`,
 by the image `(w, 0)` of `w`).  An outer automorphism: `w` is odd. -/
 def conjιG {w : Fin d.m → F} (hw : d.QW w ≠ 0) : d.G →* d.G :=
@@ -1701,84 +1609,6 @@ theorem nPart_conjιG {w : Fin d.m → F} (hw : d.QW w ≠ 0) (g : d.G) :
   show (d.incl (conjιGSpin d.QW hw (d.fst g)))⁻¹ * conjιGSpin d.QV _ (d.snd g) = _
   rw [incl_conjιGSpin, ← map_inv, ← map_mul]
   rfl
-
-/-- `conjιG` restricted to `H` (it preserves `N`, `conjιGSpin_mem_N`). -/
-def conjιH {w : Fin d.m → F} (hw : d.QW w ≠ 0) : d.H →* d.H :=
-  ((conjιG hw).comp d.H.subtype).codRestrict d.H fun h => by
-    show d.nPart (conjιG hw (h : d.G)) ∈ d.N
-    rw [nPart_conjιG]
-    exact conjιGSpin_mem_N hw h.2
-
-/-- `conjιH` fixes `A_{G,H}` (the diagonal scalars) pointwise. -/
-theorem conjιH_eq_self_of_mem_AGHinH {w : Fin d.m → F} (hw : d.QW w ≠ 0) {h : d.H}
-    (hh : h ∈ d.AGHinH) : conjιH hw h = h := by
-  obtain ⟨c, hc⟩ := Subgroup.mem_subgroupOf.mp hh
-  apply Subtype.ext
-  show conjιG hw (h : d.G) = h
-  rw [← hc, MonoidHom.comp_apply, conjιG_diag, conjιGSpin_scalarGSpin]
-
-/-- The induced automorphism of `H(F)/A_{G,H}(F)`. -/
-def conjιHmod {w : Fin d.m → F} (hw : d.QW w ≠ 0) : d.HmodAGH →* d.HmodAGH :=
-  QuotientGroup.map d.AGHinH d.AGHinH (conjιH hw) fun h hh => by
-    show conjιH hw h ∈ d.AGHinH
-    rw [conjιH_eq_self_of_mem_AGHinH hw hh]; exact hh
-
-theorem conjιHmod_mk {w : Fin d.m → F} (hw : d.QW w ≠ 0) (h : d.H) :
-    conjιHmod hw (QuotientGroup.mk h) = QuotientGroup.mk (conjιH hw h) := rfl
-
-theorem continuous_conjιHmod {w : Fin d.m → F} (hw : d.QW w ≠ 0) : Continuous (conjιHmod hw) :=
-  continuous_coinduced_dom.2 (QuotientGroup.continuous_mk.comp
-    (continuous_induced_rng.2 ((continuous_conjιG hw).comp continuous_subtypeVal)))
-
-theorem conjιHmod_conjιHmod {w : Fin d.m → F} (hw : d.QW w ≠ 0) (q : d.HmodAGH) :
-    conjιHmod hw (conjιHmod hw q) = q := by
-  induction q using QuotientGroup.induction_on with
-  | H h =>
-    rw [conjιHmod_mk, conjιHmod_mk]
-    congr 1
-    exact Subtype.ext (conjιG_conjιG hw h)
-
-theorem mk'_diagToH_scalarGSpin (c : Fˣ) :
-    QuotientGroup.mk' d.AGHinH (d.diagToH (scalarGSpin d.QW c)) = 1 :=
-  (QuotientGroup.eq_one_iff _).mpr (Subgroup.mem_subgroupOf.mpr ⟨c, rfl⟩)
-
-theorem mk_diagToH_scalarGSpin (c : Fˣ) :
-    (QuotientGroup.mk (d.diagToH (scalarGSpin d.QW c)) : d.HmodAGH) = 1 :=
-  (QuotientGroup.eq_one_iff _).mpr (Subgroup.mem_subgroupOf.mpr ⟨c, rfl⟩)
-
-/-- **`Δ(u w) = 1`** for the modular character `Δ` of `H(F)/A_{G,H}(F)` and `u, w ∈ W`
-anisotropic: conjugation by `w` is a continuous involutive automorphism mapping the image of
-`(uw, uw)` to its inverse (`conjιGSpin_gspinPair`), so `Δ(uw) = Δ(uw)⁻¹`. -/
-theorem modularCharacter_mk_diagToH_gspinPair {u w : Fin d.m → F} (hu : d.QW u ≠ 0)
-    (hw : d.QW w ≠ 0) :
-    Measure.modularCharacter (QuotientGroup.mk (d.diagToH (gspinPair d.QW hu hw)) : d.HmodAGH) =
-      1 := by
-  refine modularCharacter_eq_one_of_involutive_inv (conjιHmod hw) (continuous_conjιHmod hw)
-    (conjιHmod_conjιHmod hw) ?_
-  rw [conjιHmod_mk]
-  have e : conjιH hw (d.diagToH (gspinPair d.QW hu hw)) =
-      d.diagToH (conjιGSpin d.QW hw (gspinPair d.QW hu hw)) :=
-    Subtype.ext (conjιG_diag hw _)
-  rw [e, conjιGSpin_gspinPair]
-  exact map_mul_inv_of_map_eq_one ((QuotientGroup.mk' d.AGHinH).comp d.diagToH)
-    (mk'_diagToH_scalarGSpin _) _
-
-/-- **Unimodularity of `H(F)/A_{G,H}(F)`, the Levi half** (from Cartan–Dieudonné): `Δ(a, a) = 1` for all `a ∈ GSpin(W)`.  `Δ ∘ diag`
-is a homomorphism, trivial on the scalars (they lie in `A_{G,H}`) and on the products `u w` of
-anisotropic vectors (`modularCharacter_mk_diagToH_gspinPair`), which generate `GSpin(W)` with the
-scalars (`closure_scalarGSpin_gspinPair`). -/
-theorem modularCharacter_mk_diagToH (a : GSpin d.QW) :
-    Measure.modularCharacter (QuotientGroup.mk (d.diagToH a) : d.HmodAGH) = 1 := by
-  let χ : GSpin d.QW →* NNReal :=
-    Measure.modularCharacter.comp ((QuotientGroup.mk' d.AGHinH).comp d.diagToH)
-  have hχ : χ = 1 := by
-    refine MonoidHom.eq_of_eqOn_dense (closure_scalarGSpin_gspinPair d.nondeg) ?_
-    rintro x (⟨c, rfl⟩ | ⟨u, w, hu, hw, rfl⟩)
-    · show Measure.modularCharacter
-        (QuotientGroup.mk (d.diagToH (scalarGSpin d.QW c)) : d.HmodAGH) = 1
-      rw [mk_diagToH_scalarGSpin, map_one]
-    · exact modularCharacter_mk_diagToH_gspinPair hu hw
-  exact congr($hχ a)
 
 /-- Conjugation by an anisotropic `w ∈ V` on the `GSpin(V)` factor of `G` (for `w ∈ W`, `conjιG`
 conjugates both factors). -/
@@ -1914,6 +1744,210 @@ theorem modularCharacter_GSpin_eq_one (d : GGPData F)
     · rw [map_mul, map_mul, hsnd_inr, d.snd_pair (g, 1), one_mul, mul_one]
   rw [d.fst_pair (g, 1), d.modularCharacter_G] at heq
   exact heq.symm
+
+end GGPData
+
+end Unimodular
+
+section PAdicPart
+
+variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
+
+namespace GGPData
+
+variable (d : GGPData F)
+
+/-- If all powers of `h ∈ H(F)` lie in a compact set, right translation by its image preserves the
+Haar measure of `H(F)/A_{G,H}(F)`. -/
+theorem map_mul_mk_haar_HmodAGH_of_zpow {h : ↥d.H} {C : Set ↥d.H} (hC : IsCompact C)
+    (hk : ∀ k : ℤ, h ^ k ∈ C) :
+    Measure.map (· * (QuotientGroup.mk h : d.HmodAGH)) Measure.haar = Measure.haar :=
+  map_mul_right_haar_of_zpow_mem_compact (hC.image QuotientGroup.continuous_mk)
+    fun k => ⟨_, hk k, (QuotientGroup.mk_zpow _ _ _).symm⟩
+
+/-- **Unimodularity of `H(F)/A_{G,H}(F)`, the unipotent half**: right translation by (the image of) `(1, n)`, `n ∈ N`, preserves
+the Haar measure of `H(F)/A_{G,H}(F)`.  The powers of `n` stay in a compact set
+(`exists_isCompact_zpow_of_isNilpotent`: `n − 1` is nilpotent and `F` is non-archimedean), so the
+closure of the cyclic group they generate in `H/A_{G,H}` is a compact subgroup
+(`map_mul_right_haar_of_zpow_mem_compact`). -/
+theorem map_mul_inr_haar_HmodAGH {n : GSpin d.QV} (hn : n ∈ d.N) :
+    Measure.map (· * (QuotientGroup.mk ⟨d.inr n, d.inr_mem_H hn⟩ : d.HmodAGH)) Measure.haar =
+      Measure.haar := by
+  obtain ⟨C, hC, hCn⟩ : ∃ C : Set (CliffordAlgebra d.QV)ˣ, IsCompact C ∧
+      ∀ k : ℤ, ((n : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ) ^ k ∈ C := by
+    have : ProperSpace F := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace F
+    have : T2Space (CliffordAlgebra d.QV) := IsTopologicalAddGroup.t2Space_iff_zero_closed.mpr
+      (by simpa using isClosed_submodule_of_moduleTopology (⊥ : Submodule F (CliffordAlgebra d.QV)))
+    exact exists_isCompact_zpow_of_isNilpotent (K := F) _ hn.2.2.2
+  -- a compact subset of `H/A_{G,H}` containing all powers of the image of `(1, n)`
+  have hCV : IsCompact (Subtype.val ⁻¹' C : Set (GSpin d.QV)) :=
+    (isClosed_GSpin d.QV).isClosedEmbedding_subtypeVal.isCompact_preimage hC
+  have hCH : IsCompact (Subtype.val ⁻¹' (d.inr '' (Subtype.val ⁻¹' C)) : Set ↥d.H) :=
+    d.isClosed_H_in_G.isClosedEmbedding_subtypeVal.isCompact_preimage (hCV.image d.continuous_inr)
+  refine d.map_mul_mk_haar_HmodAGH_of_zpow hCH fun k => ?_
+  refine ⟨n ^ k, ?_, ?_⟩
+  · show ((n ^ k : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ) ∈ C
+    rw [Subgroup.coe_zpow]; exact hCn k
+  · exact (map_zpow d.inr n k).trans (Subgroup.coe_zpow d.H ⟨d.inr n, d.inr_mem_H hn⟩ k).symm
+
+section LeviInvolution
+
+open CliffordAlgebra
+
+variable {d}
+
+/-- **Conjugation by `w ∈ W` preserves `N`** (it acts on `V` by `−s_w`, which is `−1` on `Z ⊇` the
+flag and preserves `Z_rᗮ`). -/
+theorem conjιGSpin_mem_N {w : Fin d.m → F} (hw : d.QW w ≠ 0) {n : GSpin d.QV} (hn : n ∈ d.N) :
+    conjιGSpin d.QV (QV_inl_ne_zero hw) n ∈ d.N := by
+  set w' := QuadraticMap.Isometry.inl d.QW d.QZ w
+  have hw' : d.QV w' ≠ 0 := QV_inl_ne_zero hw
+  obtain ⟨hA, hB, hC, hD⟩ := (d.mem_N_iff_NCond n).mp hn
+  set c := ((ιUnit d.QV hw' : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV)
+  set c' := (((ιUnit d.QV hw')⁻¹ : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV)
+  set nv := ((n : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV)
+  set ni := (((n : (CliffordAlgebra d.QV)ˣ)⁻¹ : (CliffordAlgebra d.QV)ˣ) : CliffordAlgebra d.QV)
+  have hcc : c * c' = 1 := Units.mul_inv _
+  have hc'c : c' * c = 1 := Units.inv_mul _
+  have hperp : ∀ v, QuadraticMap.polar d.QV w' v = 0 → c' * ι d.QV v * c = -ι d.QV v := by
+    intro v hv
+    rw [ιUnit_inv_conj_ι, hv, zero_smul, zero_sub, smul_neg, smul_smul, inv_mul_cancel₀ hw',
+      one_smul, map_neg]
+  have hperp2 : ∀ v, QuadraticMap.polar d.QV w' v = 0 → c * ι d.QV v * c' = -ι d.QV v :=
+    fun v hv => ιUnit_conj_ι_of_polar_eq_zero hw' hv
+  have hy : ((conjιGSpin d.QV hw' n : GSpin d.QV) : (CliffordAlgebra d.QV)ˣ) =
+      ιUnit d.QV hw' * (n : (CliffordAlgebra d.QV)ˣ) * (ιUnit d.QV hw')⁻¹ := rfl
+  rw [d.mem_N_iff_NCond, hy, mul_inv_rev, mul_inv_rev, inv_inv]
+  show d.NCond (c * nv * c') (c * (ni * c'))
+  -- `y X y' = c (n (c' X c) n⁻¹) c'`
+  have hconj : ∀ X : CliffordAlgebra d.QV, c * nv * c' * X * (c * (ni * c')) =
+      c * (nv * (c' * X * c) * ni) * c' := fun X => by simp only [mul_assoc]
+  refine ⟨fun i v hv => ?_, fun i v hv => ?_, fun v hv => ?_, ?_⟩
+  · rw [hconj, hperp v (polar_inl_eq_zero_of_mem_flag hv), mul_neg, neg_mul]
+    obtain ⟨f, hf, hfe⟩ := hA i v hv
+    rw [← hfe, mul_neg, neg_mul, hperp2 f (polar_inl_eq_zero_of_mem_flag hf), neg_neg]
+    exact ⟨f, hf, rfl⟩
+  · rw [hconj, hperp v (polar_inl_eq_zero_of_mem_flag hv), mul_neg, neg_mul]
+    obtain ⟨f, hf, hfe⟩ := hB i v hv
+    rw [eq_sub_iff_add_eq] at hfe
+    rw [← hfe, ← map_add, mul_neg, neg_mul, hperp2 _ (by
+      rw [QuadraticMap.polar_add_right, polar_inl_eq_zero_of_mem_flag hf,
+        polar_inl_eq_zero_of_mem_flag hv, add_zero]),
+      neg_neg, map_add, add_sub_cancel_right]
+    exact ⟨f, hf, rfl⟩
+  · set v1 := (d.QV w')⁻¹ • (QuadraticMap.polar d.QV w' v • w' - d.QV w' • v)
+    have h1 : c' * ι d.QV v * c = ι d.QV v1 := ιUnit_inv_conj_ι hw' v
+    have h2 : c * ι d.QV v1 * c' = ι d.QV v := by
+      rw [← h1]
+      calc c * (c' * ι d.QV v * c) * c' = (c * c') * ι d.QV v * (c * c') := by
+            simp only [mul_assoc]
+        _ = _ := by rw [hcc, one_mul, mul_one]
+    have hv1 : v1 ∈ (bform d.QV).orthogonal d.flag.top := by
+      rw [LinearMap.BilinForm.mem_orthogonal_iff]
+      intro z hz
+      have hzw : bform d.QV z w' = 0 := by
+        have h1 : z.1 = 0 := (d.span_flag_le _ hz).1
+        rw [bform_prod, h1]; simp [w']
+      have hzv : bform d.QV z v = 0 := (LinearMap.BilinForm.mem_orthogonal_iff.mp hv) z hz
+      show bform d.QV z v1 = 0
+      simp only [v1, map_smul, map_sub, hzw, hzv, smul_zero, sub_zero]
+    obtain ⟨f, hf, hfe⟩ := hC v1 hv1
+    rw [eq_sub_iff_add_eq] at hfe
+    rw [hconj, h1, ← hfe, mul_add, add_mul, h2,
+      hperp2 f (polar_inl_eq_zero_of_mem_flag hf), add_sub_cancel_right, ← map_neg]
+    exact ⟨-f, neg_mem hf, rfl⟩
+  · have hpow : ∀ k : ℕ, (c * nv * c' - 1) ^ k = c * (nv - 1) ^ k * c' := by
+      intro k
+      induction k with
+      | zero => simp [hcc]
+      | succ k ih =>
+        rw [pow_succ, ih, pow_succ]
+        calc c * (nv - 1) ^ k * c' * (c * nv * c' - 1)
+            = c * (nv - 1) ^ k * (c' * c) * nv * c' - c * (nv - 1) ^ k * c' := by
+              simp only [mul_sub, mul_one, mul_assoc]
+          _ = c * ((nv - 1) ^ k * (nv - 1)) * c' := by
+              rw [hc'c, mul_one]; simp only [mul_sub, sub_mul, mul_one, mul_assoc]
+    rw [hpow, hD, mul_zero, zero_mul]
+
+/-- `conjιG` restricted to `H` (it preserves `N`, `conjιGSpin_mem_N`). -/
+def conjιH {w : Fin d.m → F} (hw : d.QW w ≠ 0) : d.H →* d.H :=
+  ((conjιG hw).comp d.H.subtype).codRestrict d.H fun h => by
+    show d.nPart (conjιG hw (h : d.G)) ∈ d.N
+    rw [nPart_conjιG]
+    exact conjιGSpin_mem_N hw h.2
+
+/-- `conjιH` fixes `A_{G,H}` (the diagonal scalars) pointwise. -/
+theorem conjιH_eq_self_of_mem_AGHinH {w : Fin d.m → F} (hw : d.QW w ≠ 0) {h : d.H}
+    (hh : h ∈ d.AGHinH) : conjιH hw h = h := by
+  obtain ⟨c, hc⟩ := Subgroup.mem_subgroupOf.mp hh
+  apply Subtype.ext
+  show conjιG hw (h : d.G) = h
+  rw [← hc, MonoidHom.comp_apply, conjιG_diag, conjιGSpin_scalarGSpin]
+
+/-- The induced automorphism of `H(F)/A_{G,H}(F)`. -/
+def conjιHmod {w : Fin d.m → F} (hw : d.QW w ≠ 0) : d.HmodAGH →* d.HmodAGH :=
+  QuotientGroup.map d.AGHinH d.AGHinH (conjιH hw) fun h hh => by
+    show conjιH hw h ∈ d.AGHinH
+    rw [conjιH_eq_self_of_mem_AGHinH hw hh]; exact hh
+
+theorem conjιHmod_mk {w : Fin d.m → F} (hw : d.QW w ≠ 0) (h : d.H) :
+    conjιHmod hw (QuotientGroup.mk h) = QuotientGroup.mk (conjιH hw h) := rfl
+
+theorem continuous_conjιHmod {w : Fin d.m → F} (hw : d.QW w ≠ 0) : Continuous (conjιHmod hw) :=
+  continuous_coinduced_dom.2 (QuotientGroup.continuous_mk.comp
+    (continuous_induced_rng.2 ((continuous_conjιG hw).comp continuous_subtypeVal)))
+
+theorem conjιHmod_conjιHmod {w : Fin d.m → F} (hw : d.QW w ≠ 0) (q : d.HmodAGH) :
+    conjιHmod hw (conjιHmod hw q) = q := by
+  induction q using QuotientGroup.induction_on with
+  | H h =>
+    rw [conjιHmod_mk, conjιHmod_mk]
+    congr 1
+    exact Subtype.ext (conjιG_conjιG hw h)
+
+theorem mk'_diagToH_scalarGSpin (c : Fˣ) :
+    QuotientGroup.mk' d.AGHinH (d.diagToH (scalarGSpin d.QW c)) = 1 :=
+  (QuotientGroup.eq_one_iff _).mpr (Subgroup.mem_subgroupOf.mpr ⟨c, rfl⟩)
+
+theorem mk_diagToH_scalarGSpin (c : Fˣ) :
+    (QuotientGroup.mk (d.diagToH (scalarGSpin d.QW c)) : d.HmodAGH) = 1 :=
+  (QuotientGroup.eq_one_iff _).mpr (Subgroup.mem_subgroupOf.mpr ⟨c, rfl⟩)
+
+/-- **`Δ(u w) = 1`** for the modular character `Δ` of `H(F)/A_{G,H}(F)` and `u, w ∈ W`
+anisotropic: conjugation by `w` is a continuous involutive automorphism mapping the image of
+`(uw, uw)` to its inverse (`conjιGSpin_gspinPair`), so `Δ(uw) = Δ(uw)⁻¹`. -/
+theorem modularCharacter_mk_diagToH_gspinPair {u w : Fin d.m → F} (hu : d.QW u ≠ 0)
+    (hw : d.QW w ≠ 0) :
+    Measure.modularCharacter (QuotientGroup.mk (d.diagToH (gspinPair d.QW hu hw)) : d.HmodAGH) =
+      1 := by
+  refine modularCharacter_eq_one_of_involutive_inv (conjιHmod hw) (continuous_conjιHmod hw)
+    (conjιHmod_conjιHmod hw) ?_
+  rw [conjιHmod_mk]
+  have e : conjιH hw (d.diagToH (gspinPair d.QW hu hw)) =
+      d.diagToH (conjιGSpin d.QW hw (gspinPair d.QW hu hw)) :=
+    Subtype.ext (conjιG_diag hw _)
+  rw [e, conjιGSpin_gspinPair]
+  exact map_mul_inv_of_map_eq_one ((QuotientGroup.mk' d.AGHinH).comp d.diagToH)
+    (mk'_diagToH_scalarGSpin _) _
+
+/-- **Unimodularity of `H(F)/A_{G,H}(F)`, the Levi half** (from Cartan–Dieudonné): `Δ(a, a) = 1` for all `a ∈ GSpin(W)`.  `Δ ∘ diag`
+is a homomorphism, trivial on the scalars (they lie in `A_{G,H}`) and on the products `u w` of
+anisotropic vectors (`modularCharacter_mk_diagToH_gspinPair`), which generate `GSpin(W)` with the
+scalars (`closure_scalarGSpin_gspinPair`). -/
+theorem modularCharacter_mk_diagToH (a : GSpin d.QW) :
+    Measure.modularCharacter (QuotientGroup.mk (d.diagToH a) : d.HmodAGH) = 1 := by
+  let χ : GSpin d.QW →* NNReal :=
+    Measure.modularCharacter.comp ((QuotientGroup.mk' d.AGHinH).comp d.diagToH)
+  have hχ : χ = 1 := by
+    refine MonoidHom.eq_of_eqOn_dense (closure_scalarGSpin_gspinPair d.nondeg) ?_
+    rintro x (⟨c, rfl⟩ | ⟨u, w, hu, hw, rfl⟩)
+    · show Measure.modularCharacter
+        (QuotientGroup.mk (d.diagToH (scalarGSpin d.QW c)) : d.HmodAGH) = 1
+      rw [mk_diagToH_scalarGSpin, map_one]
+    · exact modularCharacter_mk_diagToH_gspinPair hu hw
+  exact congr($hχ a)
+
+end LeviInvolution
 
 /-- **Unimodularity of `H(F)/A_{G,H}(F)`, the Levi half**: right translation by (the image of) `(a, a)`, `a ∈ GSpin(W)`, preserves
 the Haar measure of `H(F)/A_{G,H}(F)`.  The thesis argues through `Δ_H(a) = Δ_{GSpin(W)}(a) ·
@@ -2272,30 +2306,30 @@ theorem kernelIntegrand_mul_AGH (f : ↥d.G → ℂ) (hf : IsChiEquivariant d χ
 theorem kernelIntegrand_eq_of_mk_eq (f : ↥d.G → ℂ) (hf : IsChiEquivariant d χ f) (x : ↥d.G)
     {h k : ↥d.H} (hhk : (QuotientGroup.mk h : d.HmodAGH) = QuotientGroup.mk k) :
     kernelIntegrand d ψ f x h = kernelIntegrand d ψ f x k := by
-  rw [QuotientGroup.eq] at hhk
-  -- `k = h * a = a * h` with `a = h⁻¹ k ∈ A_{G,H}` central
-  set a : ↥d.H := h⁻¹ * k
-  have hk : k = a * h := by
-    have hcent := Subgroup.mem_center_iff.mp (d.AGH_le_center (Subgroup.mem_subgroupOf.mp hhk))
-      (h : ↥d.G)
-    apply Subtype.ext
-    have : ((h : ↥d.G) * (a : ↥d.G)) = (a : ↥d.G) * h := hcent
-    simp only [Subgroup.coe_mul] at this ⊢
-    rw [← this]
-    simp [a]
-  rw [hk, kernelIntegrand_mul_AGH d χ ψ f hf x a h hhk]
+  obtain ⟨a, ha, rfl⟩ := exists_eq_mul_of_mk_eq hhk
+  rw [kernelIntegrand_mul_AGH d χ ψ f hf x a h ha]
 
-/-- `K(f, x a) = K(f, x)` for `a ∈ A_G(F)` (`a` is central: `(xa)⁻¹ h (xa) = x⁻¹ h x`). -/
+/-- The integrand of `K(f, x a)`, `a ∈ A_G(F)`, is that of `K(f, x)` (`a` is central:
+`(xa)⁻¹ h (xa) = x⁻¹ h x`). -/
+theorem kernelIntegrand_mul_AG (f : ↥d.G → ℂ) (x : ↥d.G) {a : ↥d.G} (ha : a ∈ d.AG) (h : ↥d.H) :
+    kernelIntegrand d ψ f (x * a) h = kernelIntegrand d ψ f x h := by
+  have e : (x * a)⁻¹ * (h : ↥d.G) * (x * a) = x⁻¹ * h * x := by
+    rw [show (x * a)⁻¹ * (h : ↥d.G) * (x * a) = a⁻¹ * (x⁻¹ * h * x * a) by group,
+      Subgroup.mem_center_iff.1 (d.AG_le_center ha), inv_mul_cancel_left]
+  simp only [kernelIntegrand, e]
+
+/-- The integrand of `K(f, k x)`, `k ∈ H(F)`, at `h` is that of `K(f, x)` at `k⁻¹ h k` (`ξ` is a
+character). -/
+theorem kernelIntegrand_mul_left (f : ↥d.G → ℂ) (k : ↥d.H) (x : ↥d.G) (h : ↥d.H) :
+    kernelIntegrand d ψ f ((k : ↥d.G) * x) h = kernelIntegrand d ψ f x (k⁻¹ * h * k) := by
+  unfold kernelIntegrand
+  rw [d.xi_conj]
+  simp only [Subgroup.coe_mul, Subgroup.coe_inv, mul_inv_rev, mul_assoc]
+
+/-- `K(f, x a) = K(f, x)` for `a ∈ A_G(F)` (`kernelIntegrand_mul_AG`). -/
 theorem kernelK_mul_AG (f : ↥d.G → ℂ) (x : ↥d.G) (a : ↥d.G) (ha : a ∈ d.AG) :
     kernelK d ψ f (x * a) = kernelK d ψ f x := by
-  have hcent := Subgroup.mem_center_iff.mp (d.AG_le_center ha)
-  unfold kernelK kernelIntegrand
-  congr 1
-  funext q
-  congr 2
-  have e : (x * a)⁻¹ * ((Quotient.out q : ↥d.H) : ↥d.G) * (x * a) =
-      a⁻¹ * ((x⁻¹ * ((Quotient.out q : ↥d.H) : ↥d.G) * x) * a) := by group
-  rw [e, hcent, ← mul_assoc, inv_mul_cancel, one_mul]
+  simp only [kernelK, kernelIntegrand_mul_AG d ψ f x ha]
 
 /-- The integrand of `K(f, h x)` at the representative of `q ∈ H(F)/A_{G,H}(F)` is that of `K(f, x)`
 at the representative of `h̄⁻¹ q h̄` (`h ∈ H(F)`; `ξ` is a character). -/
@@ -2303,15 +2337,8 @@ theorem kernelIntegrand_mul_left_out (f : ↥d.G → ℂ) (hf : IsChiEquivariant
     (x : ↥d.G) (q : d.HmodAGH) :
     kernelIntegrand d ψ f ((h : ↥d.G) * x) (Quotient.out q) =
       kernelIntegrand d ψ f x
-        (Quotient.out ((h : d.HmodAGH)⁻¹ * q * (h : d.HmodAGH) : d.HmodAGH)) := by
-  have e1 : kernelIntegrand d ψ f ((h : ↥d.G) * x) (Quotient.out q) =
-      kernelIntegrand d ψ f x (h⁻¹ * Quotient.out q * h) := by
-    unfold kernelIntegrand
-    rw [d.xi_conj]
-    congr 2
-    simp only [Subgroup.coe_mul, Subgroup.coe_inv, mul_inv_rev, mul_assoc]
-  refine e1.trans ?_
-  exact kernelIntegrand_eq_of_mk_eq d χ ψ f hf x
+        (Quotient.out ((h : d.HmodAGH)⁻¹ * q * (h : d.HmodAGH) : d.HmodAGH)) :=
+  (kernelIntegrand_mul_left d ψ f h x _).trans <| kernelIntegrand_eq_of_mk_eq d χ ψ f hf x
     ((QuotientGroup.mk_conj_out d.AGHinH h q).trans (QuotientGroup.out_eq' _).symm)
 
 /-- `K(f, h x) = K(f, x)` for `h ∈ H(F)` (substitute `h' ↦ h⁻¹ h' h` in `H(F)/A_{G,H}(F)`;
@@ -2422,5 +2449,7 @@ theorem haar_pairing_of_isThetaF {f θ : ↥d.G → ℂ} (h : IsThetaF d f θ) :
     funext g; simp [mul_assoc]
   rw [e1, integral_const_mul, h.2.2 f' hf', orbitalPairing_eq_haar, Complex.real_smul,
     ← mul_assoc, inv_mul_cancel₀ hc, one_mul]
+
+end PAdicPart
 
 end GSpinGGP

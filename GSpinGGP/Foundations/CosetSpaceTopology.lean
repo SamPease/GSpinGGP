@@ -20,7 +20,11 @@ It is compact exactly when some compact subset of `Γ` meets every coset
 (`CosetSpace.compactSpace_of_forall_eq_mul`, and `CosetSpace.exists_isCompact_forall_eq_mul` for
 locally compact `Γ`).  Any open quotient map `f : Γ → Y` whose fibres are the right cosets of
 `ι(S)` induces a homeomorphism `ι(S)\Γ ≃ₜ Y` (`CosetSpace.homeomorphOfIsOpenQuotientMap`).
-`exists_isCompact_of_locally_conj` is a criterion for `Z_Γ(x)\Γ → Γ`, `g ↦ g⁻¹ x g`, to be proper.
+An invariant continuous function on `Γ` gives a continuous function on `ι(S)\Γ`, with compact
+support if its support is contained in `ι(S) C`, `C` compact (`CosetSpace.continuous_comp_out`,
+`CosetSpace.hasCompactSupport_comp_out`).  `isClosed_map_mk'` is the closedness of the image in
+`Γ/N` of a closed subgroup containing `N`.  `exists_isCompact_of_locally_conj` is a criterion for
+`Z_Γ(x)\Γ → Γ`, `g ↦ g⁻¹ x g`, to be proper.
 
 Consequently, when `Γ` is locally compact and second countable and `ι(S)` is closed, instance
 search shows every Borel measure on `ι(S)\Γ` that is finite on compact sets to be outer regular
@@ -107,7 +111,31 @@ noncomputable def homeomorphOfIsOpenQuotientMap {Y : Type*} [TopologicalSpace Y]
     (hrel : ∀ a b, f a = f b ↔ QuotientGroup.rightRel ι.range a b) (γ : Γ) :
     homeomorphOfIsOpenQuotientMap ι hf hrel (mk ι γ) = f γ := rfl
 
+/-- A continuous left `ι(S)`-invariant function on `Γ`, read on representatives, is continuous on
+`ι(S)\Γ`. -/
+theorem continuous_comp_out {β : Type*} [TopologicalSpace β] {Φ : Γ → β}
+    (hΦ : Continuous Φ) (hinv : ∀ s x, Φ (ι s * x) = Φ x) : Continuous fun q => Φ (out ι q) :=
+  continuous_of_comp_mk ι (hΦ.congr fun x => (apply_out_mk ι hinv x).symm)
+
+/-- A function on `Γ` supported in `ι(S) C`, `C` compact, read on representatives, has compact
+support on `ι(S)\Γ`. -/
+theorem hasCompactSupport_comp_out [IsTopologicalGroup Γ] [IsClosed (ι.range : Set Γ)]
+    {β : Type*} [Zero β] {Φ : Γ → β} {C : Set Γ} (hC : IsCompact C)
+    (hs : ∀ x, Φ x ≠ 0 → ∃ s, ∃ c ∈ C, x = ι s * c) : HasCompactSupport fun q => Φ (out ι q) := by
+  refine HasCompactSupport.intro (hC.image (continuous_mk ι)) fun q hq => ?_
+  by_contra h0
+  obtain ⟨s, c, hc, e⟩ := hs _ h0
+  exact hq ⟨c, hc, by rw [← mk_out ι q, mk_eq_mk_iff, rel_iff]; exact ⟨s, e⟩⟩
+
 end CosetSpace
+
+/-- The image in `Γ/N` of a closed subgroup that contains `N` is closed. -/
+theorem isClosed_map_mk' {Γ : Type*} [Group Γ] [TopologicalSpace Γ] {N S : Subgroup Γ} [N.Normal]
+    (h : N ≤ S) (hS : IsClosed (S : Set Γ)) :
+    IsClosed (S.map (QuotientGroup.mk' N) : Set (Γ ⧸ N)) := by
+  rw [← (QuotientGroup.isQuotientMap_mk (N := N)).isClosed_preimage]
+  exact (congrArg (fun T : Subgroup Γ => IsClosed (T : Set Γ))
+    (Subgroup.comap_map_eq_self ((QuotientGroup.ker_mk' N).trans_le h))).mpr hS
 
 /-- **A criterion for properness of an orbit map** `Z_Γ(x)\Γ → Γ`, `g ↦ g⁻¹ x g`.  Suppose that for
 every `y₀` in the compact set `C` there is a compact `N ⊆ Γ` such that every conjugate of `x` near

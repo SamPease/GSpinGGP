@@ -90,8 +90,7 @@ private theorem exists_bounds_nuW {hx : IsNondeg (d.QW.comp (fixedSub x).subtype
 
 /-- The inclusion `H_x(F) → G_x(F)`. -/
 private def HxToGx (y : ↥(d.HxSub x)) : ↥(Subgroup.centralizer {d.diag x}) :=
-  ⟨((y : ↥d.H) : ↥d.G), Subgroup.mem_centralizer_singleton_iff.mpr
-    (mem_HxSub_iff.mp y.2)⟩
+  ⟨((y : ↥d.H) : ↥d.G), d.coe_mem_centralizer y.2⟩
 
 omit [IsUltrametricDist F] in
 private theorem continuous_HxToGx : Continuous (HxToGx (d := d) (x := x)) :=
