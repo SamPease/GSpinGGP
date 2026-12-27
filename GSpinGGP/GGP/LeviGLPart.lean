@@ -713,6 +713,14 @@ theorem grpHom_mem_grpCentralizer (hΦ : L.IsLeviMap Φ) (t : ↥d'.G) {h : ↥d
   exact (map_mul (Units.map Φ.toMonoidHom) _ _).symm.trans
     ((congrArg (Units.map Φ.toMonoidHom) this).trans (map_mul (Units.map Φ.toMonoidHom) _ _))
 
+/-- **`D^L(ι g) = D^{G̃}(g)` along any Levi map `Φ`** (unifying `weylDisc_lie_pair_map` and
+`weylDisc_lie_pair_map_swap`). -/
+theorem weylDisc_lie_grpHom (hΦ : L.IsLeviMap Φ) (g : ↥d'.G) :
+    weylDisc L.lie (hΦ.grpHom g : d.ambientˣ) = weylDisc d'.lie (g : d'.ambientˣ) := by
+  rcases hΦ with ⟨jW, jV, hW0, hV0, rfl⟩ | ⟨jW, jV, hW0, hV0, rfl⟩
+  · exact L.weylDisc_lie_pair_map jW jV hW0 hV0 g
+  · exact L.weylDisc_lie_pair_map_swap jW jV hW0 hV0 g
+
 end IsLeviMap
 
 end FlagLeviDatum

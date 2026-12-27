@@ -286,7 +286,8 @@ theorem exists_pair_decomp {FW : IsotropicFlag d.QW} {FV : IsotropicFlag d.QV}
     congr 1
     exact Prod.ext hW'.eq hV'.eq
 
-/-- **The Levi quotient is `C · ι(G̃(F))`** (the input `hstr` of `exists_leviFactor_of_commute_mul`):
+/-- **The Levi quotient is `C · ι(G̃(F))`** (input to `exists_tempered_subfactor_of_commute_mul`
+for `exists_leviFactor`):
 every `m ∈ M = P/U` is `c · ι(g)` with `c` commuting with `ι(G̃(F))`.  Both the direct and the
 swapped Levi embeddings are covered. -/
 theorem IsLeviEmbedding.exists_commute_mul {FW : IsotropicFlag d.QW} {FV : IsotropicFlag d.QV}

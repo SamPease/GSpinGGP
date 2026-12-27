@@ -582,11 +582,68 @@ theorem isOpen_setOf_isRegularSS_glLie (ht : IsSS F ((t : d'.ambientˣ) : d'.amb
   have := hΦ.isRegularSS_glLie_add_iff t (d.mem_scalarSub.mpr ⟨_, _, (hp Z).symm⟩) (hmem Z) hY hYr
   rwa [add_sub_cancel] at this
 
+include hΦ in
+/-- **`ĵ` on `𝔠` in terms of `glLieZero`**: `ĵ_𝔠(O₁, s + Z) = ĵ_{glLieZero}(O₁, Z)` for `s`
+scalar, `Z ∈ glLieZero` and `s + Z` regular. -/
+theorem jHat_glLie_eq_glLieZero (ψ : NontrivialAddChar F)
+    (ht : IsSS F ((t : d'.ambientˣ) : d'.ambient))
+    (O₁ : NilOrbit (grpCentralizer L.glPart (1 : d.ambientˣ))
+      (lieCentralizer L.glLie ((1 : d.ambientˣ) : d.ambient)))
+    {s Z : d.ambient} (hs : s ∈ d.scalarSub) (hZ : Z ∈ L.glLieZero)
+    {Y : d'.ambient} (hY : Y ∈ lieCentralizer d'.lie ((t : d'.ambientˣ) : d'.ambient))
+    (hYr : IsRegularSS (lieCentralizer d'.lie ((t : d'.ambientˣ) : d'.ambient)) Y)
+    (hreg : IsRegularSS L.glLie (s + Z)) :
+    jHat (grpCentralizer L.glPart (1 : d.ambientˣ))
+        (lieCentralizer L.glLie ((1 : d.ambientˣ) : d.ambient)) d.bilin ψ O₁ (s + Z) =
+      jHat L.glPart L.glLieZero d.bilin ψ (L.nilOrbitGLZero.symm
+        (nilOrbitCongr (grpCentralizer_one _) (lieCentralizer_one _) O₁)) Z := by
+  have hS := hΦ.isIdealSum_levi t
+  have hyss : IsSS F ((hΦ.grpHom t : d.ambientˣ) : d.ambient) := isSS_algHom Φ ht
+  have hΦY : Φ Y ∈ hΦ.lieMap t := (hΦ.mem_lieMap t).mpr ⟨Y, hY, rfl⟩
+  have hΦYr : IsRegularSS (hΦ.lieMap t) (Φ Y) :=
+    (isRegularSS_map_iff Φ hΦ.injective _ Y).mpr hYr
+  have hss := hΦ.isSS_comp_levi t
+  have horth := hΦ.forall_bilin_glLieZero_lieMap t
+  have hnd := L.restrictForm_lieCentralizer_nondegenerate (hΦ.grpHom t) hyss
+  have hnd₀ := hS.restrictForm_nondegenerate_left horth hnd
+  have hopen := L.isOpen_setOf_isRegularSS_lieCentralizer (hΦ.grpHom t) hyss
+  have hsurj := L.eventually_conj_eq_orbitMap_lieCentralizer (hΦ.grpHom t) hyss
+  have hJ := L.exists_isOrbitMeasure_isJHat (hΦ.grpHom t) hyss ψ
+  have hr : IsRegularSS (lieCentralizer L.lie ((hΦ.grpHom t : d.ambientˣ) : d.ambient))
+      (Z + Φ Y) :=
+    (hΦ.isRegularSS_glLie_add_iff t hs hZ hΦY hΦYr).mp hreg
+  have hr' : IsRegularSS (lieCentralizer L.lie ((hΦ.grpHom t : d.ambientˣ) : d.ambient))
+      (hS.sumEquiv (⟨Z, hZ⟩, ⟨Φ Y, hΦY⟩) : d.ambient) := by
+    rw [hS.coe_sumEquiv_apply]; exact hr
+  set O' := L.nilOrbitGLZero.symm (nilOrbitCongr (grpCentralizer_one _) (lieCentralizer_one _) O₁)
+    with hO'
+  have hμ : ∃ μ, IsOrbitMeasure L.glPart L.glLieZero d.bilin ψ O' μ := by
+    have := hS.exists_isOrbitMeasure_left (O₁ := hΦ.nilOrbitGLLevi t O') (hJ _).1
+    rwa [nilOrbitGLLevi, isOrbitMeasure_nilOrbitCongrOfConj] at this
+  have hj : ∃ j, IsJHat L.glPart L.glLieZero d.bilin ψ O' j := by
+    have := hS.exists_isJHat_left horth d.bilin_lie_invariant hnd hsurj hopen
+      (V₂ := {W | IsRegularSS _ (hS.sumEquiv (⟨Z, hZ⟩, W) : d.ambient)})
+      (hopen.preimage (hS.sumHomeomorph.continuous.comp (Continuous.prodMk_right _)))
+      ⟨⟨Φ Y, hΦY⟩, hr'⟩ (fun W hW => ((hS.isRegularSS_sumEquiv_iff hss _).mp hW).2)
+      (O₁ := hΦ.nilOrbitGLLevi t O') (hJ _).1 (hJ _).2
+    rwa [nilOrbitGLLevi, isJHat_nilOrbitCongrOfConj] at this
+  have hOO : (Subtype.val '' nilOrbitSet (nilOrbitCongr (grpCentralizer_one L.glPart)
+      (lieCentralizer_one L.glLie) O₁) : Set d.ambient) = Subtype.val '' nilOrbitSet O' := by
+    rw [← L.image_nilOrbitSet_nilOrbitGLZero, hO', Equiv.apply_symm_apply]
+  have hopenC := hΦ.isOpen_setOf_isRegularSS_glLie t ht hΦY hΦYr
+  exact (jHat_nilOrbitCongr (grpCentralizer_one L.glPart) (lieCentralizer_one L.glLie)
+    d.bilin ψ O₁ (s + Z)).symm.trans <|
+    jHat_eq_of_central_in ψ L.toSubmodule_glLie_eq L.disjoint_scalarSub_glLieZero
+      (fun W hW a _ => d.commute_of_mem_scalarSub hW a) (fun W hW => d.isSS_of_mem_scalarSub hW)
+      (fun W hW V hV => L.bilin_scalarSub_glLieZero hW hV) (restrictForm_glLie_nondegenerate hnd₀)
+      hnd₀ (fun g hg W hW => L.conj_mem_glLieZero hg hW) (L.isOrbitMeasure_unique_glLie ψ)
+      hopenC hOO hμ hj hs hZ hreg
+
 /-- **The product formula for `ĵ` on the Levi subgroup**:
 `ĵ_{𝔩_{ι t}}(O₁ + ι O₂, Z + Φ Y) = ĵ_𝔠(O₁, Z) ĵ_{𝔤̃_t}(O₂, Y)` for `Z ∈ glLieZero`, `Y ∈ 𝔤̃_t` with
 `Z + Φ Y` regular.  `IsIdealSum.jHat_sumEquiv_of_forall` for `isIdealSum_levi`; on `Φ(𝔤̃_t)`,
 `jHat_nilOrbitMapEquiv` and `jHat_scaleForm_sq` (the trace form pulls back to a rescaling by
-squares, `exists_bilin_map`); on `glLieZero`, `jHat_eq_of_central_in`. -/
+squares, `exists_bilin_map`); on `glLieZero`, `jHat_glLie_eq_glLieZero`. -/
 theorem jHat_nilOrbitProd (ψ : NontrivialAddChar F) (ht : IsSS F ((t : d'.ambientˣ) : d'.ambient))
     (O₁ : NilOrbit (grpCentralizer L.glPart (1 : d.ambientˣ))
       (lieCentralizer L.glLie ((1 : d.ambientˣ) : d.ambient)))
@@ -620,35 +677,14 @@ theorem jHat_nilOrbitProd (ψ : NontrivialAddChar F) (ht : IsSS F ((t : d'.ambie
     (O₁ := hΦ.nilOrbitGL t O₁) (O₂ := hΦ.nilOrbitGS t O₂) (⟨Z, hZ⟩, ⟨Φ Y, hΦY⟩) hr').trans
     (congrArg₂ (· * ·) ?_ ?_)
   · -- the `GL`-part
-    have hnd₀ := hS.restrictForm_nondegenerate_left horth hnd
-    set O' := L.nilOrbitGLZero.symm (nilOrbitCongr (grpCentralizer_one _) (lieCentralizer_one _) O₁)
-      with hO'
-    have hμ : ∃ μ, IsOrbitMeasure L.glPart L.glLieZero d.bilin ψ O' μ := by
-      have := hS.exists_isOrbitMeasure_left (O₁ := hΦ.nilOrbitGLLevi t O') (hJ _).1
-      rwa [nilOrbitGLLevi, isOrbitMeasure_nilOrbitCongrOfConj] at this
-    have hj : ∃ j, IsJHat L.glPart L.glLieZero d.bilin ψ O' j := by
-      have := hS.exists_isJHat_left horth d.bilin_lie_invariant hnd hsurj hopen
-        (V₂ := {W | IsRegularSS _ (hS.sumEquiv (⟨Z, hZ⟩, W) : d.ambient)})
-        (hopen.preimage (hS.sumHomeomorph.continuous.comp (Continuous.prodMk_right _)))
-        ⟨⟨Φ Y, hΦY⟩, hr'⟩ (fun W hW => ((hS.isRegularSS_sumEquiv_iff hss _).mp hW).2)
-        (O₁ := hΦ.nilOrbitGLLevi t O') (hJ _).1 (hJ _).2
-      rwa [nilOrbitGLLevi, isJHat_nilOrbitCongrOfConj] at this
     have e1 : jHat (grpCentralizer L.Mamb (hΦ.grpHom t : d.ambientˣ)) L.glLieZero d.bilin ψ
-        (hΦ.nilOrbitGL t O₁) Z = jHat L.glPart L.glLieZero d.bilin ψ O' Z :=
+        (hΦ.nilOrbitGL t O₁) Z = jHat L.glPart L.glLieZero d.bilin ψ _ Z :=
       jHat_nilOrbitCongrOfConj (hΦ.exists_grpCentralizer_conj_eq_of_mem_glPart t)
         (hΦ.exists_glPart_conj_eq t) _ _ _ _
-    have hOO : (Subtype.val '' nilOrbitSet (nilOrbitCongr (grpCentralizer_one L.glPart)
-        (lieCentralizer_one L.glLie) O₁) : Set d.ambient) = Subtype.val '' nilOrbitSet O' := by
-      rw [← L.image_nilOrbitSet_nilOrbitGLZero, hO', Equiv.apply_symm_apply]
-    have hreg0 : IsRegularSS L.glLie (0 + Z) :=
-      (hΦ.isRegularSS_glLie_add_iff t (zero_mem _) hZ hΦY hΦYr).mpr hr
-    have e2 := jHat_eq_of_central_in ψ L.toSubmodule_glLie_eq L.disjoint_scalarSub_glLieZero
-      (fun W hW a _ => d.commute_of_mem_scalarSub hW a) (fun W hW => d.isSS_of_mem_scalarSub hW)
-      (fun W hW V hV => L.bilin_scalarSub_glLieZero hW hV) (restrictForm_glLie_nondegenerate hnd₀)
-      hnd₀ (fun g hg W hW => L.conj_mem_glLieZero hg hW) (L.isOrbitMeasure_unique_glLie ψ)
-      (hΦ.isOpen_setOf_isRegularSS_glLie t ht hΦY hΦYr) hOO hμ hj (zero_mem _) hZ hreg0
+    have e2 := hΦ.jHat_glLie_eq_glLieZero t ψ ht O₁ (zero_mem _) hZ hY hYr
+      ((hΦ.isRegularSS_glLie_add_iff t (zero_mem _) hZ hΦY hΦYr).mpr hr)
     rw [zero_add] at e2
-    exact e1.trans (e2.symm.trans (jHat_nilOrbitCongr _ _ _ ψ O₁ Z))
+    exact e1.trans e2.symm
   · -- the factor `Φ(𝔤̃_t)`
     obtain ⟨α, β, hα, hβ, hαβ⟩ := hΦ.exists_bilin_map
     refine (jHat_nilOrbitCongrOfConj (hΦ.exists_grpCentralizer_conj_eq_of_mem_map t)
@@ -823,6 +859,15 @@ theorem germ_levi_prod (hΦ : L.IsLeviMap Φ) (ψ : NontrivialAddChar F) (t : �
         mul_zero]
   · rw [germ, ite_eq_right fun h => h₁ (hiff.mp h).1, germ.eq_def L.glPart, ite_eq_right h₁,
       zero_mul]
+
+/-- **The trace form is nondegenerate on `𝔠`** whenever there is a Levi map `Φ`
+(`isIdealSum_levi`, `restrictForm_nondegenerate_left`, `restrictForm_glLie_nondegenerate`). -/
+theorem nondegenerate_restrictForm_glLie (hΦ : L.IsLeviMap Φ) :
+    (restrictForm L.glLie d.bilin).Nondegenerate :=
+  restrictForm_glLie_nondegenerate
+    ((hΦ.isIdealSum_levi 1).restrictForm_nondegenerate_left
+      (hΦ.forall_bilin_glLieZero_lieMap 1)
+      (L.restrictForm_lieCentralizer_nondegenerate (hΦ.grpHom 1) (isSS_algHom Φ (isSS_one F))))
 
 end IsLeviMap
 
