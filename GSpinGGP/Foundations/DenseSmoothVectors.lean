@@ -105,4 +105,21 @@ theorem dense_smoothVectors (π : UnitaryRep G)
 
 end UnitaryRep
 
+/-- Density of smooth vectors, from a basis of compact open subgroups. -/
+theorem dense_smoothVectors_of_compactOpen {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] (hG : ∀ U ∈ 𝓝 (1 : G), ∃ K : Subgroup G,
+      IsOpen (K : Set G) ∧ IsCompact (K : Set G) ∧ (K : Set G) ⊆ U) (π : UnitaryRep G) :
+    Dense (smoothVectors π : Set π.H) :=
+  π.dense_smoothVectors fun N hN => (hG N hN).imp fun _ h => ⟨h.1, h.2.2⟩
+
+/-- The smooth vectors of a nonzero unitary representation are nonzero when they are dense. -/
+theorem smoothVectors_ne_bot_of_dense {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] {π : UnitaryRep G} [Nontrivial π.H]
+    (hdense : Dense (smoothVectors π : Set π.H)) : smoothVectors π ≠ ⊥ := by
+  intro h0
+  obtain ⟨x, hx⟩ := exists_ne (0 : π.H)
+  have : x ∈ closure (smoothVectors π : Set π.H) := hdense x
+  rw [h0, Submodule.bot_coe, closure_singleton] at this
+  exact hx this
+
 end GSpinGGP

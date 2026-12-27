@@ -10,14 +10,14 @@ import GSpinGGP.GGP.Levi
 
 The facts from Arthur's elliptic theory used by `TraceFormula/Spectral.lean`.  None of them is
 verbatim in the literature (each is a composite of, or an adaptation of, published results; see
-the docstrings), so each is a `sorry` theorem naming its exact ingredients.  They are stated for the objects of `GGP/Levi.lean` §6–§7: normalized
-parabolic induction `parInd` (a real definition) and `R_ind(G, η)` (`Rind`, defined at the level of
-characters).  The statement that a virtual representation with the character of `i_P^G(σ)` has
-the multiplicity of `i_P^G(σ)`, `hc_vMult_eq_mult_parInd`, is proved in
-`TraceFormula/ParIndSmoothFiniteLength.lean`.
+the docstrings), so each is a `sorry` theorem naming its exact ingredients.  They are stated for
+the objects of `GGP/Levi.lean` §6–§7: normalized parabolic induction `parInd` (a real definition)
+and `R_ind(G, η)` (`Rind`, defined at the level of characters).  The statement that a virtual
+representation with the character of `i_P^G(σ)` has the multiplicity of `i_P^G(σ)`,
+`hc_vMult_eq_mult_parInd`, is proved in `TraceFormula/ParIndSmoothFiniteLength.lean`, and van Dijk's
+vanishing on the elliptic regular set, `vanDijk_charG_parInd_ell`, is proved in
+`TraceFormula/ParIndCharacter.lean`.
 
-* `vanDijk_charG_parInd_ell` (van Dijk 1972; BP (3.4.3)): induced characters vanish on the elliptic
-  regular set.
 * `arthur_mem_Rind_of_vChar_ell` (Arthur, Acta Math. 171 (1993); BP §2.7, (2.7.1)): a virtual
   tempered representation whose character vanishes on the elliptic regular set is properly
   induced.
@@ -37,25 +37,6 @@ set_option linter.unusedSectionVars false
 namespace GSpinGGP
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
-
-/-- **Van Dijk's formula: induced characters vanish on the elliptic set** (G. van Dijk,
-*Computation of certain induced characters of `p`-adic groups*, Math. Ann. 199 (1972), 229–240;
-BP (3.4.2)/(3.4.3) = Thesis (3.5.3.2)).  The character of `i_P^G(σ)` at a regular `x` is a sum over
-the `M(F)`-conjugacy classes of `M(F)`-elements `G(F)`-conjugate to `x`; for `P` proper the split
-centre `A_M` of `M` strictly contains `A_G`, so an elliptic `x` (centralizer compact modulo
-`A_G(F)`) is conjugate to no element of `M(F)`, and `θ_{i_P^G σ}(x) = 0`.
-
-**Status: `sorry`, not a literature axiom** (the statement is not verbatim in a source). Van Dijk's
-formula for induced characters, plus the fact that a regular elliptic element is not conjugate into
-a proper Levi subgroup. Van Dijk works with `G` a connected reductive linear algebraic group over a
-`p`-adic field of characteristic zero; his Theorems 2 (p. 233) and 3 (p. 238) are stated for
-supercuspidal representations of `M`, and the Remark on p. 238 says that they remain true for every
-admissible representation of `M` whose character is a locally integrable function, locally constant
-on the regular set. Beuzart-Plessis, Astérisque 418, (3.4.2)–(3.4.3), p. 70, states the formula
-for tempered `σ`. -/
-theorem vanDijk_charG_parInd_ell (d : GGPData F) (η : CentralCharOn d) (D : d.ParIndData)
-    (hD : d.IsTempIndData η D) : ∀ x ∈ d.ellRegSet, charG d (d.parInd D) x = 0 := by
-  sorry
 
 /-- **Virtual representations with vanishing elliptic character are properly induced**
 (J. Arthur, *On elliptic tempered characters*, Acta Math. 171 (1993), 73–138: the virtual

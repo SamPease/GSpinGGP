@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.ConjLocalSurj
 import GSpinGGP.Foundations.FixedTrace
+import GSpinGGP.Foundations.TemperedSubfactor
 import GSpinGGP.Literature.HarishChandraLevi
 import GSpinGGP.Literature.SmoothRepresentations
 import GSpinGGP.TraceFormula.LeviProductGerm
@@ -243,42 +244,19 @@ theorem isOpenMap_mulHom (hΦ : L.IsLeviMap Φ) : IsOpenMap hΦ.mulHom := by
   have : BaireSpace ↥L.Mamb := BaireSpace.of_t2Space_locallyCompactSpace
   exact hΦ.mulHom.isOpenMap_of_sigmaCompact hΦ.surjective_mulHom hΦ.continuous_mulHom
 
-/-- **The projection `σ^∞ → σ̃^∞`**: the adjoint of an isometric `G̃(F)`-embedding `T : σ̃ → σ ∘ ι`
-maps smooth vectors to smooth vectors, is `G̃(F)`-equivariant, and is nonzero on `σ^∞`, which is
-dense. -/
+/-- **The projection `σ^∞ → σ̃^∞`**: specialization of `exists_smoothRep_projection_of_isometry`
+to `hΦ.grpHom : G̃(F) → M(F)`. -/
 theorem exists_smoothRep_projection (hΦ : L.IsLeviMap Φ) {σ : UnitaryRep ↥L.Mamb}
     {σ' : UnitaryRep ↥d'.G} (hσ' : σ'.IsIrreducible)
     (T : σ'.H →ₗᵢ[ℂ] σ.H) (hT : ∀ g v, T (σ'.ρ g v) = σ.ρ (hΦ.grpHom g) (T v)) :
     ∃ P : ↥(smoothVectors σ) →ₗ[ℂ] ↥(smoothVectors σ'), P ≠ 0 ∧
       ∀ g v, P (smoothRep σ (hΦ.grpHom g) v) = smoothRep σ' g (P v) := by
-  set A : σ.H →L[ℂ] σ'.H := ContinuousLinearMap.adjoint T.toContinuousLinearMap
-  have hA : ∀ x v, inner ℂ (A x) v = inner ℂ x (T v) := fun x v =>
-    ContinuousLinearMap.adjoint_inner_left _ v x
-  have hAρ : ∀ g x, A (σ.ρ (hΦ.grpHom g) x) = σ'.ρ g (A x) := fun g x => by
-    refine ext_inner_right ℂ fun v => ?_
-    obtain ⟨w, rfl⟩ : ∃ w, σ'.ρ g w = v := ⟨σ'.ρ g⁻¹ v, by
-      rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one]; rfl⟩
-    rw [hA, hT]
-    exact (σ.isUnitary.inner_map_map _ _ _).trans
-      ((hA x w).symm.trans (σ'.isUnitary.inner_map_map _ _ _).symm)
-  have hAs : ∀ x ∈ smoothVectors σ, A x ∈ smoothVectors σ' := fun x hx => by
-    obtain ⟨U, hU, hUx⟩ := (mem_smoothVectors_iff σ).1 hx
-    refine (mem_smoothVectors_iff σ').2 ⟨U.comap hΦ.grpHom, hU.preimage hΦ.continuous_grpHom,
-      fun u hu => ?_⟩
-    rw [← hAρ, hUx _ hu]
-  refine ⟨(A.toLinearMap ∘ₗ (smoothVectors σ).subtype).codRestrict _ fun x => hAs x x.2,
-    fun h0 => ?_, fun g v => Subtype.ext (hAρ g v)⟩
   have := subgroup_t2Space F d.ambient L.Mamb
   have := totallyDisconnectedSpace_subgroup F d.ambient L.Mamb
-  have hdense : Dense (smoothVectors σ : Set σ.H) := σ.dense_smoothVectors fun N hN => by
-    obtain ⟨K, hKo, -, hKN⟩ := exists_compactOpenSubgroup_subset N hN
-    exact ⟨K, hKo, hKN⟩
-  have hA0 : (A : σ.H → σ'.H) = fun _ => 0 := A.continuous.ext_on hdense continuous_const
-    fun x hx => congrArg Subtype.val (LinearMap.congr_fun h0 ⟨x, hx⟩)
   have := hσ'.1
-  obtain ⟨v, hv⟩ := exists_ne (0 : σ'.H)
-  refine hv (T.injective ?_)
-  rw [map_zero, ← inner_self_eq_zero (𝕜 := ℂ), ← hA, hA0, inner_zero_left]
+  have hdense : Dense (smoothVectors σ : Set σ.H) :=
+    dense_smoothVectors_of_compactOpen exists_compactOpenSubgroup_subset σ
+  exact exists_smoothRep_projection_of_isometry hΦ.continuous_grpHom hdense T hT
 
 /-- **The character of an irreducible unitary representation of `M(F)` containing `σ̃` along `ι` is
 a product**: `σ^∞` pulled back along `(c, g) ↦ c · ι g` is `ρ_C ⊠ σ̃^∞` for an irreducible
@@ -356,28 +334,5 @@ theorem characterOn_levi_eq_mul (hΦ : L.IsLeviMap Φ) (σ : UnitaryRep ↥L.Mam
     (hc'.continuousAt ((hc_regularSet_open_conull d').1.mem_nhds hg))
 
 end IsLeviMap
-
-/-- **A Levi embedding `ι : G̃(F) → P/U` comes from an algebra map** (Thesis §5.1.2, §9.3
-(9.3.1)–(9.3.3)): there are a flag Levi datum `L` with the given flags and a Levi map `Φ` such that
-`ι` is `Φ` on `G̃(F)` followed by `M(F) ≃ P/U`. -/
-theorem _root_.GSpinGGP.GGPData.IsLeviEmbedding.exists_isLeviMap {FW : IsotropicFlag d.QW}
-    {FV : IsotropicFlag d.QV} {ι : ↥d'.G →* d.LeviQuot FW FV}
-    (hι : d.IsLeviEmbedding FW FV d' ι) :
-    ∃ (L : d.FlagLeviDatum) (hW : L.FW = FW) (hV : L.FV = FV) (Φ : d'.ambient →ₐ[F] d.ambient)
-      (hΦ : L.IsLeviMap Φ), ∀ g, hW ▸ hV ▸ L.equivLeviQuot (hΦ.grpHom g) = ι g := by
-  have fW : finrank F (Fin d'.m → F) = d'.m := finrank_fin_fun F
-  have fV : finrank F d'.V = d'.m + (2 * d'.r + 1) := by
-    rw [finrank_prod, finrank_fin_fun, finrank_fin_fun]
-  rcases hι with ⟨jW, jV, hjW, hjV, hdW, hdV, hg⟩ | ⟨jW, jV, hjW, hjV, hdW, hdV, hg⟩
-  · obtain ⟨L, rfl, rfl, hW0, hV0⟩ := exists_flagLeviDatum_wtSpan_zero d'.nondeg d'.nondeg_QV
-      jW jV hjW hjV (by omega) (by omega)
-    refine ⟨L, rfl, rfl, _, Or.inl ⟨jW, jV, hW0, hV0, rfl⟩, fun g => ?_⟩
-    obtain ⟨p, hp, hιg⟩ := hg g
-    exact (L.equivLeviQuot_apply _ p (by rw [hp]; exact Units.ext rfl)).trans hιg.symm
-  · obtain ⟨L, rfl, rfl, hW0, hV0⟩ := exists_flagLeviDatum_wtSpan_zero d'.nondeg_QV d'.nondeg
-      jW jV hjW hjV (by omega) (by omega)
-    refine ⟨L, rfl, rfl, _, Or.inr ⟨jW, jV, hW0, hV0, rfl⟩, fun g => ?_⟩
-    obtain ⟨p, hp, hιg⟩ := hg g
-    exact (L.equivLeviQuot_apply _ p (by rw [hp]; exact Units.ext rfl)).trans hιg.symm
 
 end GSpinGGP.GGPData.FlagLeviDatum

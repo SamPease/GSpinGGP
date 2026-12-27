@@ -421,12 +421,42 @@ theorem exists_hypSplit {V : Type*} [AddCommGroup V] [Module K V] [FiniteDimensi
   obtain ⟨e⟩ := key
   exact ⟨_, Q', isNondeg_prod_right (isNondeg_of_isometryEquiv e hQ), ⟨e⟩⟩
 
+/-- If `W̃ ⊆ U^⊥` is a nondegenerate subspace of dimension `dim V - 2 dim U` and `U` is totally
+isotropic, then `Q ≅ H^{dim U} ⊥ Q|_W̃`. -/
+theorem equivalent_hypForm_prod_restrict {V : Type*} [AddCommGroup V] [Module K V]
+    [FiniteDimensional K V] (Q : QuadraticForm K V) (hQ : IsNondeg Q) (U : Submodule K V)
+    (hU : IsTotallyIsotropic Q U) (Wt : Submodule K V) (hWn : (Q.restrict Wt).Nondegenerate)
+    (horth : ∀ w ∈ Wt, ∀ u ∈ U, polar Q w u = 0)
+    (hdim : finrank K Wt + 2 * finrank K U = finrank K V) :
+    Q.Equivalent ((hypForm K (finrank K U)).prod (Q.restrict Wt)) := by
+  have hQn : Q.Nondegenerate := (isNondeg_iff_nondegenerate Q).mp hQ
+  set R := LinearMap.BilinForm.orthogonal (polarBilin Q) Wt
+  have hRn : (Q.restrict R).Nondegenerate := hQn.nondegenerate_restrict_orthogonal hWn
+  have hUR : U ≤ R := fun u hu =>
+    LinearMap.BilinForm.mem_orthogonal_iff.2 fun w hw => horth w hw u hu
+  have hU'dim : finrank K (U.comap R.subtype) = finrank K U := by
+    rw [← Submodule.finrank_map_subtype_eq, Submodule.map_comap_subtype, inf_eq_right.mpr hUR]
+  obtain ⟨k, Q'', -, ⟨e2⟩⟩ := exists_hypSplit (Q.restrict R)
+    ((isNondeg_iff_nondegenerate _).mpr hRn) (U.comap R.subtype) fun u hu => hU _ hu
+  rw [hU'dim] at e2
+  have dR : finrank K R = finrank K V - finrank K Wt :=
+    LinearMap.BilinForm.finrank_orthogonal (nondegenerate_polar_iff.mpr hQn) Wt
+  have de2 := e2.toLinearEquiv.finrank_eq
+  simp only [finrank_prod, finrank_fin_fun] at de2
+  obtain rfl : k = 0 := by omega
+  obtain rfl : Q'' = 0 := by ext x; rw [Subsingleton.elim x 0, map_zero, zero_apply]
+  let e0 : ((hypForm K (finrank K U)).prod (0 : QuadraticForm K (Fin 0 → K))).IsometryEquiv
+      (hypForm K (finrank K U)) :=
+    { LinearEquiv.prodUnique with map_app' := fun p => by simp }
+  exact (Equivalent.trans ⟨(IsometryEquiv.prodRestrictOrthogonal Q Wt hWn.isCompl_orthogonal).symm⟩
+    (equiv_prod (.refl _) ⟨e2.trans e0⟩)).trans (equiv_comm _ _)
+
 /-- **The anisotropic-side factor sits orthogonally to a totally isotropic subspace** (Lam Ch. I
 §3–4; Thesis §5.1.2: `V = (Z ⊕ Z') ⊥ Ṽ` with `Ṽ ⊆ Z^⊥`): if `Q` is nondegenerate, `U` is totally
 isotropic and `Q ≅ H^{dim U} ⊥ Q'`, then `Q'` embeds isometrically into `Q` with image orthogonal to
-`U`.  Proof: a complement `W̃` of `U` in `U^⊥` is nondegenerate (`U^⊥⊥ = U`), `W̃^⊥` is
-nondegenerate of dimension `2 dim U` and contains `U`, so `W̃^⊥ ≅ H^{dim U}` (`exists_hypSplit`);
-then `Q ≅ W̃ ⊥ H^{dim U}` and Witt cancellation gives `Q' ≅ W̃`. -/
+`U`.  Proof: a complement `W̃` of `U` in `U^⊥` is nondegenerate (`U^⊥⊥ = U`), so
+`Q ≅ H^{dim U} ⊥ Q|_W̃` (`equivalent_hypForm_prod_restrict`), and Witt cancellation gives
+`Q' ≅ W̃`. -/
 theorem exists_isometry_orthogonal_of_equivalent_hypForm_prod {V X : Type*} [AddCommGroup V]
     [Module K V] [FiniteDimensional K V] [AddCommGroup X] [Module K X] [FiniteDimensional K X]
     (Q : QuadraticForm K V) (hQ : IsNondeg Q) (U : Submodule K V) (hU : IsTotallyIsotropic Q U)
@@ -435,7 +465,6 @@ theorem exists_isometry_orthogonal_of_equivalent_hypForm_prod {V X : Type*} [Add
   have hQn : Q.Nondegenerate := (isNondeg_iff_nondegenerate Q).mp hQ
   have hBn : LinearMap.BilinForm.Nondegenerate (polarBilin Q) := nondegenerate_polar_iff.mpr hQn
   have hBr : LinearMap.BilinForm.IsRefl (polarBilin Q) := (isSymm_polarBilin Q).isRefl
-  have hsymm : ∀ x y, polarBilin Q x y = polarBilin Q y x := fun x y => polar_comm Q x y
   set P := LinearMap.BilinForm.orthogonal (polarBilin Q) U with hP
   have hUP : U ≤ P := QuadraticMap.IsTotallyIsotropic.le_orthogonal_polarBilin hU
   -- a complement `W̃` of `U` in `U^⊥`
@@ -464,56 +493,48 @@ theorem exists_isometry_orthogonal_of_equivalent_hypForm_prod {V X : Type*} [Add
     rw [hP, LinearMap.BilinForm.orthogonal_orthogonal hBn hBr] at h2
     have h3 : w ∈ U ⊓ Wt := ⟨h2, hw⟩
     rwa [hinf, Submodule.mem_bot] at h3
-  -- `R = W̃^⊥` is nondegenerate, contains `U`, and is hyperbolic of rank `dim U`
-  have hcomp := hWn.isCompl_orthogonal
-  set R := LinearMap.BilinForm.orthogonal (polarBilin Q) Wt with hR
-  have hRn : (Q.restrict R).Nondegenerate := hQn.nondegenerate_restrict_orthogonal hWn
-  have hUR : U ≤ R := fun u hu => by
-    rw [LinearMap.BilinForm.mem_orthogonal_iff]
-    intro w hw
-    rw [hsymm]
-    exact (LinearMap.BilinForm.mem_orthogonal_iff.mp (hWtP hw)) u hu
-  set U' := U.comap R.subtype
-  have hU'iso : IsTotallyIsotropic (Q.restrict R) U' := fun u hu => hU _ hu
-  have hU'dim : finrank K U' = finrank K U := by
-    rw [← Submodule.finrank_map_subtype_eq, Submodule.map_comap_subtype, inf_eq_right.mpr hUR]
-  obtain ⟨k, Q'', -, ⟨e2⟩⟩ := exists_hypSplit (Q.restrict R)
-    ((isNondeg_iff_nondegenerate _).mpr hRn) U' hU'iso
-  rw [hU'dim] at e2
   have dP : finrank K P = finrank K V - finrank K U := LinearMap.BilinForm.finrank_orthogonal hBn U
-  have dR : finrank K R = finrank K V - finrank K Wt :=
-    LinearMap.BilinForm.finrank_orthogonal hBn Wt
   have dsum := Submodule.finrank_sup_add_finrank_inf_eq U Wt
   rw [hsup, hinf, finrank_bot] at dsum
   have dUP := Submodule.finrank_mono hUP
   have dPV := Submodule.finrank_le P
-  have de2 := e2.toLinearEquiv.finrank_eq
-  simp only [finrank_prod, finrank_fin_fun] at de2
-  have hk : k = 0 := by omega
-  subst hk
-  have hQ'' : Q'' = 0 := by
-    ext x
-    rw [Subsingleton.elim x 0, map_zero, zero_apply]
-  subst hQ''
-  -- `H^{dim U} ⊥ Q' ≅ Q ≅ W̃ ⊥ H^{dim U}`; cancel
-  have e3 : ((hypForm K (finrank K U)).prod Q').Equivalent ((hypForm K (finrank K U)).prod
-      ((Q.restrict Wt).prod (0 : QuadraticForm K (Fin 0 → K)))) := by
-    have a1 : Q.Equivalent ((Q.restrict Wt).prod ((hypForm K (finrank K U)).prod
-        (0 : QuadraticForm K (Fin 0 → K)))) :=
-      Equivalent.trans ⟨(IsometryEquiv.prodRestrictOrthogonal Q Wt hcomp).symm⟩
-        (equiv_prod (Equivalent.refl _) ⟨e2⟩)
-    exact e.symm.trans (a1.trans ((equiv_comm _ _).trans ((equiv_assoc _ _ _).trans
-      (equiv_prod (Equivalent.refl _) (equiv_comm _ _)))))
+  -- `H^{dim U} ⊥ Q' ≅ Q ≅ H^{dim U} ⊥ W̃`; cancel
+  have e3 := e.symm.trans (equivalent_hypForm_prod_restrict Q hQ U hU Wt hWn
+    (fun w hw u hu => (polar_comm Q w u).trans
+      (LinearMap.BilinForm.mem_orthogonal_iff.mp (hWtP hw) u hu)) (by omega))
   obtain ⟨c⟩ := witt_cancellation _ _ _ e3
   let ιW : (Q.restrict Wt) →qᵢ Q := ⟨Wt.subtype, fun _ => rfl⟩
-  refine ⟨ιW.comp ((Isometry.fst _ _).comp c.toIsometry), fun x z hz => ?_⟩
-  change polar Q (((c x).1 : Wt) : V) z = 0
+  refine ⟨ιW.comp c.toIsometry, fun x z hz => ?_⟩
+  change polar Q ((c x : Wt) : V) z = 0
   rw [polar_comm]
-  exact LinearMap.BilinForm.mem_orthogonal_iff.mp (hWtP (c x).1.property) z hz
+  exact LinearMap.BilinForm.mem_orthogonal_iff.mp (hWtP (c x).property) z hz
 
 end Split
 
 end LeviAux
+
+/-- **Hyperbolic splitting from an orthogonal isometric embedding** (converse of
+`LeviAux.exists_isometry_orthogonal_of_equivalent_hypForm_prod`): if `Q` and `Q'` are
+nondegenerate, `U ≤ V` is totally isotropic, and `j : Q' →qᵢ Q` has image orthogonal to `U` with
+`finrank K X + 2 * finrank K U = finrank K V`, then `Q` is isometric to
+`(hypForm K (finrank K U)).prod Q'`. -/
+theorem equivalent_hypForm_prod_of_isometry_orthogonal [Invertible (2 : K)] {V X : Type*}
+    [AddCommGroup V] [Module K V] [FiniteDimensional K V] [AddCommGroup X] [Module K X]
+    (Q : QuadraticForm K V) (hQ : IsNondeg Q)
+    (U : Submodule K V) (hU : IsTotallyIsotropic Q U)
+    {Q' : QuadraticForm K X} (hQ' : IsNondeg Q')
+    (j : Q' →qᵢ Q) (hj : ∀ x, ∀ z ∈ U, polar Q (j x) z = 0)
+    (hdim : finrank K X + 2 * finrank K U = finrank K V) :
+    Q.Equivalent ((hypForm K (finrank K U)).prod Q') := by
+  let eWt : Q'.IsometryEquiv (Q.restrict (LinearMap.range j.toLinearMap)) :=
+    { toLinearEquiv := LinearEquiv.ofInjective j.toLinearMap (injective_of_isNondeg j hQ')
+      map_app' := fun x => j.map_app x }
+  have dWt := eWt.toLinearEquiv.finrank_eq
+  refine (LeviAux.equivalent_hypForm_prod_restrict Q hQ U hU _
+    (eWt.nondegenerate_iff.mp ((isNondeg_iff_nondegenerate Q').mp hQ')) ?_ (by omega)).trans
+    (LeviAux.equiv_prod (.refl _) ⟨eWt.symm⟩)
+  rintro _ ⟨x, rfl⟩ u hu
+  exact hj x u hu
 
 end HypSplit
 
