@@ -18,10 +18,14 @@ Non-vacuity and non-degeneracy of `GGPData.IsGeomDescentDomain` and
   `diag x₀`, and `F^× Ω''` contains elements of `T_{x₀}(F)` that are not scalar multiples of `x₀`.
   The descent identity `IsGeomDescentDomain.mGeomS_descent` applies directly to this triple
   (`mGeomS_descent_split4_negX`).
-* `exists_isGeomDescentDomain_split4_one`: at `x = 1`, where `W'_1 = W = F⁴ ≠ 0` and
-  `T_1 = F^×`, the saturated triple `(A_{G'_1} Ω', F^× Ω'', A_G Ω_1^G)` satisfies
-  `IsGeomDescentDomain` while `F^× Ω''` is **not** open in `Z(1) = GSpin(W)`, demonstrating that
-  `IsGeomDescentDomain` is strictly weaker than `IsDescentDomain`.
+* `exists_isGeomDescentDomain_split4_one`: at `x = 1`, where `dim W'_1 = 4` and `T_1 = F^×`,
+  the saturated triple `(A_{G'_1} Ω', F^× Ω'', A_G Ω_1^G)` satisfies `IsGeomDescentDomain` while
+  `F^× Ω''` is **not** open in `Z(1) = GSpin(W)`, demonstrating (together with
+  `IsDescentDomain.isGeomDescentDomain`) that `IsGeomDescentDomain` is strictly weaker than
+  `IsDescentDomain`.
+* `exists_isGeomDescentDomain_split4_mid`: at `x_mid` acting by `+1` on `span{e₀, e₁}` and `−1` on
+  `span{e₂, e₃}`, where both factors are nontrivial (`dim W'_{x_mid} = 2` and `x_mid ∉ F^×`),
+  the saturated triple satisfies `IsGeomDescentDomain`.
 -/
 
 noncomputable section
@@ -54,7 +58,7 @@ private theorem exists_mem_not_scalar_of_mem_nhds_one
     {U : Set ↥(GSpin (split4Data (F := F)).QW)}
     (hU : U ∈ 𝓝 (1 : ↥(GSpin (split4Data (F := F)).QW))) :
     ∃ g ∈ U, ∀ c : Fˣ, g ≠ scalarGSpin (split4Data (F := F)).QW c := by
-  -- Step 1: `Y = e₀ e₂ ∈ gspin(Q)` has square zero and is not a scalar
+  -- Step 1: `Y = e₀ e₂ ∈ gspin(Q)` has square zero and is not a scalar (`mul_e0_e2_ne_algebraMap`)
   let Q := (split4Data (F := F)).QW
   let Y : CliffordAlgebra Q := ι Q (Pi.single 0 1) * ι Q (Pi.single 2 1)
   have hY : Y ∈ gspin Q := ι_mul_ι_mem_gspin Q _ _
@@ -72,22 +76,6 @@ private theorem exists_mem_not_scalar_of_mem_nhds_one
       _ = -(ι Q (Pi.single 0 1) * ι Q (Pi.single 0 1) *
             (ι Q (Pi.single 2 1) * ι Q (Pi.single 2 1))) := by rw [h20]; noncomm_ring
       _ = 0 := by rw [h0, h2]; simp
-  have hYns : ∀ c : F, Y ≠ algebraMap F (CliffordAlgebra Q) c := fun c hc => by
-    have hcomm : Y * ι Q (Pi.single 1 1) = ι Q (Pi.single 1 1) * Y := by
-      rw [hc]; exact Algebra.commutes c _
-    have h21 : ι Q (Pi.single 2 1) * ι Q (Pi.single 1 1) =
-        -(ι Q (Pi.single 1 1) * ι Q (Pi.single 2 1)) := by
-      rw [ι_mul_ι_comm, show QuadraticMap.polar Q (Pi.single 2 1) (Pi.single 1 1) = 0 by
-        rw [show Q = split4Form from rfl, polar_split4Form]; simp, map_zero, zero_sub]
-    have h01 : ι Q (Pi.single 0 1) * ι Q (Pi.single 1 1) =
-        1 - ι Q (Pi.single 1 1) * ι Q (Pi.single 0 1) := by
-      rw [ι_mul_ι_comm, show QuadraticMap.polar Q (Pi.single 0 1) (Pi.single 1 1) = 1 by
-        rw [show Q = split4Form from rfl, polar_split4Form]; simp, map_one]
-    simp only [Y] at hcomm
-    rw [mul_assoc, h21, mul_neg, ← mul_assoc, h01, sub_mul, one_mul, neg_sub, mul_assoc,
-      sub_eq_self] at hcomm
-    have h := congrFun (ι_injective Q (hcomm.trans (map_zero (ι Q)).symm)) 2
-    simp at h
   -- Step 2: `expA F (r • Y) = 1 + r • Y` and lies in `GSpin(Q)` for small `r`
   obtain ⟨U₁, hU₁, hG⟩ := MovedPart.exists_nhds_expA_mem_GSpin (F := F) Q
   have : ContinuousSMul F (CliffordAlgebra Q) := IsModuleTopology.toContinuousSMul F _
@@ -129,7 +117,7 @@ private theorem exists_mem_not_scalar_of_mem_nhds_one
     rw [← hexp r, ← hg, hc]; rfl
   have hrY : r • Y = algebraMap F (CliffordAlgebra Q) ((c : F) - 1) := by
     rw [map_sub, map_one, ← hval, add_sub_cancel_left]
-  refine hYns (r⁻¹ * ((c : F) - 1)) ?_
+  refine mul_e0_e2_ne_algebraMap (r⁻¹ * ((c : F) - 1)) ?_
   rw [map_mul, ← Algebra.smul_def, ← hrY, inv_smul_smul₀ hr0]
 
 /-- **`IsGeomDescentDomain` holds on `split4Data` at `x₀` (`P(x₀) = −1`)**, with `T_{x₀} = GSpin(W)`
@@ -209,7 +197,7 @@ theorem mGeomS_descent_split4_negX (ψ : NontrivialAddChar F)
   exact ⟨_, _, _, hG, hxU, hxΩ, fun hθ0 => hG.mGeomS_descent ψ isSS_negX hθ hθ0 hs⟩
 
 /-- **`IsGeomDescentDomain` is strictly weaker than `IsDescentDomain`**: on `split4Data` at
-`x = 1` (`W'_1 = F⁴ ≠ 0`, `T_1 = F^×`), the saturated triple `(A_{G'_1} Ω', F^× Ω'', A_G Ω_1^G)`
+`x = 1` (`dim W'_1 = 4`, `T_1 = F^×`), the saturated triple `(A_{G'_1} Ω', F^× Ω'', A_G Ω_1^G)`
 satisfies `IsGeomDescentDomain`, while `F^× Ω''` is not open in `Z(1) = GSpin(W)`. -/
 theorem exists_isGeomDescentDomain_split4_one :
     let d := split4Data (F := F)
@@ -243,6 +231,114 @@ theorem exists_isGeomDescentDomain_split4_one :
     rw [← ker_specP d.nondeg]
     exact (mem_torusOf_one_iff g).1 hgT
   exact hgns c hc.symm
+
+/-! ## Both factors nontrivial: `dim W'_x = 2` on `W = F⁴` -/
+
+omit [IsUltrametricDist F] in
+/-- Lift of `s_{e₂ + e₃} s_{e₂ − e₃}` to `GSpin(F⁴)`: acts as `+1` on `span{e₀, e₁}` and `−1` on
+`span{e₂, e₃}`. -/
+private theorem exists_midX :
+    ∃ x : ↥(GSpin (split4Data (F := F)).QW),
+      ∀ v : Fin 4 → F, specP (split4Data (F := F)).QW x v = ![v 0, v 1, -v 2, -v 3] := by
+  let Q := (split4Data (F := F)).QW
+  have h1 : Q ![0, 0, 1, 1] ≠ 0 := by simp [Q, split4Data, split4Form_apply]
+  have h2 : Q ![0, 0, 1, -1] ≠ 0 := by simp [Q, split4Data, split4Form_apply]
+  refine ⟨gspinPair Q h1 h2, fun v => ?_⟩
+  have h := LinearMap.congr_fun (specP_gspinPair Q h1 h2) v
+  change (specP Q (gspinPair Q h1 h2) : (Fin 4 → F) →ₗ[F] (Fin 4 → F)) v = _ at h
+  rw [show specP Q (gspinPair Q h1 h2) v =
+      quadReflection Q ![0, 0, 1, 1] (quadReflection Q ![0, 0, 1, -1] v) from h]
+  funext i
+  fin_cases i <;>
+    simp [quadReflection_apply, Q, split4Data, polar_split4Form, split4Form_apply,
+      Matrix.vecHead, Matrix.vecTail]
+
+omit [IsUltrametricDist F] in
+private theorem isSS_of_specP_midX {x : ↥(GSpin (split4Data (F := F)).QW)}
+    (hspec : ∀ v : Fin 4 → F, specP (split4Data (F := F)).QW x v = ![v 0, v 1, -v 2, -v 3]) :
+    IsSS F ((x : (CliffordAlgebra (split4Data (F := F)).QW)ˣ) :
+      CliffordAlgebra (split4Data (F := F)).QW) := by
+  refine isSS_of_isSemisimple_specP_baseChange (split4Data (F := F)).nondeg _ ?_
+  set P : (Fin 4 → F) →ₗ[F] (Fin 4 → F) := (specP (split4Data (F := F)).QW x).toLinearMap
+  have hsq : P ^ 2 = 1 := LinearMap.ext fun v => funext fun i => by
+    change P (P v) i = v i
+    have h1 : P v = ![v 0, v 1, -v 2, -v 3] := hspec v
+    have h2 : P (P v) = ![P v 0, P v 1, -P v 2, -P v 3] := hspec (P v)
+    rw [h2, h1]
+    fin_cases i <;> simp
+  let K := AlgebraicClosure F
+  have hpoly : Polynomial.aeval (P.baseChange K)
+      ((Polynomial.X - 1) * (Polynomial.X + 1) : Polynomial K) = 0 := by
+    rw [map_mul, map_sub, map_add, map_one, Polynomial.aeval_X]
+    have hsq' : P.baseChange K ^ 2 = 1 := by
+      rw [← LinearMap.baseChange_pow, hsq, LinearMap.baseChange_one]
+    calc (P.baseChange K - 1) * (P.baseChange K + 1)
+        = P.baseChange K ^ 2 - 1 := by noncomm_ring
+      _ = 0 := by rw [hsq', sub_self]
+  have hsep : ((Polynomial.X - 1) * (Polynomial.X + 1) : Polynomial K).Separable := by
+    have h1 : (Polynomial.X - 1 : Polynomial K).Separable := by
+      simpa using Polynomial.separable_X_sub_C (x := (1 : K))
+    have h2 : (Polynomial.X + 1 : Polynomial K).Separable := by
+      simpa [sub_neg_eq_add] using Polynomial.separable_X_sub_C (x := (-1 : K))
+    refine h1.mul h2 ⟨-Polynomial.C (2 : K)⁻¹, Polynomial.C (2 : K)⁻¹, ?_⟩
+    have h20 : (2 : K) ≠ 0 := two_ne_zero
+    calc -Polynomial.C (2 : K)⁻¹ * (Polynomial.X - 1) +
+            Polynomial.C (2 : K)⁻¹ * (Polynomial.X + 1)
+        = Polynomial.C (2 : K)⁻¹ * Polynomial.C (2 : K) := by
+            rw [map_ofNat]; ring
+      _ = 1 := by rw [← map_mul, inv_mul_cancel₀ h20, map_one]
+  exact Module.End.isSemisimple_of_squarefree_aeval_eq_zero hsep.squarefree hpoly
+
+/-- **`IsGeomDescentDomain` with both factors nontrivial**: on `split4Data`, there is `x` with
+`dim W'_x = 2` (so `0 < dim W'_x < 4`) and `x ∉ F^×` such that the saturated triple satisfies
+`IsGeomDescentDomain` and `x ∈ F^× · Ω''`. -/
+theorem exists_isGeomDescentDomain_split4_mid :
+    let d := split4Data (F := F)
+    ∃ (x : ↥(GSpin d.QW)) (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
+      (Ω' : Set ↥(d.restrictFix x hx).G) (Ω'' : Set ↥(d.torusOf x)),
+      d.IsGeomDescentDomain hx
+        (((d.restrictFix x hx).AG : Set ↥(d.restrictFix x hx).G) * Ω')
+        (d.txSat x Ω'')
+        ((d.AG : Set ↥d.G) * d.conjSat (d.centProdSet hx Ω' Ω'')) ∧
+      Module.finrank F ↥(fixedSub x) = 2 ∧
+      x ∈ d.txSat x Ω'' ∧
+      (∀ c : Fˣ, x ≠ scalarGSpin d.QW c) := by
+  let d := split4Data (F := F)
+  obtain ⟨x, hspec⟩ := exists_midX (F := F)
+  have hss := isSS_of_specP_midX hspec
+  have hx := isNondeg_fixedSub_of_isSS d.nondeg x hss
+  obtain ⟨M', hM', M'', hM'', hsat⟩ :=
+    d.exists_nhds_isGeomDescentDomain_sat hx hss not_isHypPlane_split4_W
+  obtain ⟨C, Ω', Ω'', hP, hs, hc, hdiag⟩ :=
+    d.exists_isDiagProductDomain_isDiagSignDomain_isDiagScalarDomain_diag (hx := hx) hss
+      univ_mem hM' hM''
+  refine ⟨x, hx, Ω', Ω'', hsat hP hs hc hdiag, ?_, coe_mem_txSat hP.self_mem_right,
+    fun c hc => ?_⟩
+  · -- `fixedSub x ≃ₗ[F] (Fin 2 → F)` via `(v₀, v₁) ↦ ![v₀, v₁, 0, 0]`
+    let e : (Fin 2 → F) ≃ₗ[F] ↥(fixedSub x) :=
+      { toFun := fun w => ⟨![w 0, w 1, 0, 0], by
+          rw [mem_fixedSub_iff]
+          change specP d.QW x ![w 0, w 1, 0, 0] = ![w 0, w 1, 0, 0]
+          rw [hspec]; funext i; fin_cases i <;> simp⟩
+        map_add' := fun a b => Subtype.ext (by funext i; fin_cases i <;> simp)
+        map_smul' := fun r a => Subtype.ext (by funext i; fin_cases i <;> simp)
+        invFun := fun v => ![v.1 0, v.1 1]
+        left_inv := fun w => by funext i; fin_cases i <;> simp
+        right_inv := fun ⟨v, hv⟩ => Subtype.ext (by
+          rw [mem_fixedSub_iff] at hv
+          have h : specP d.QW x v = v := hv
+          rw [hspec] at h
+          have h2 : -v 2 = v 2 := congrFun h 2
+          have h3 : -v 3 = v 3 := congrFun h 3
+          have hv2 : v 2 = 0 := self_eq_neg.mp h2.symm
+          have hv3 : v 3 = 0 := self_eq_neg.mp h3.symm
+          funext i; fin_cases i <;> simp [hv2, hv3]) }
+    rw [← LinearEquiv.finrank_eq e, Module.finrank_fin_fun]
+  · have hP := congrArg (fun g => specP d.QW g (Pi.single 2 (1 : F))) hc
+    rw [hspec, specP_scalarGSpin_eq_one] at hP
+    have h2 := congrFun hP 2
+    simp at h2
+    exact one_ne_zero (self_eq_neg.mp h2.symm)
 
 end Sanity
 

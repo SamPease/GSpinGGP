@@ -10,10 +10,12 @@ import GSpinGGP.TraceFormula.TxSlices
 
 Let `x ∈ GSpin(W)(F)` be semisimple with `W'_x` nondegenerate and `W` not a hyperbolic plane.
 For the semisimple descent of `m_{geom}` at `diag x` (Thesis Prop. 12.3.1; Beuzart-Plessis,
-Astérisque 418, §11.2 and Prop. 11.6.1, pp. 242 and 250–252), the geometric descent theorem
+Astérisque 418, §11.2 and Prop. 11.6.1, pp. 243 and 250–252), the geometric descent theorem
 `mGeomS_descent_of_exists_descentDomain` (`TraceFormula/DescentMGeom.lean`) applies to any triple
-`(ω', U, Ω)` satisfying its hypotheses — strictly weaker than `IsDescentDomain`, since `U` only
-needs to be open in `T_x(F)` rather than in the full centralizer `Z(x) ⊆ GSpin(W)(F)`.
+`(ω', U, Ω)` satisfying its hypotheses — weaker than `IsDescentDomain`
+(`IsDescentDomain.isGeomDescentDomain`): `U` only needs to be open in `T_x(F)` rather than in the
+full centralizer `Z(x) ⊆ GSpin(W)(F)`, and the clauses `x ∈ U`, `diag x ∈ Ω`, `U` closed, `Ω` open
+and invariant, and smallness are dropped.
 
 For a product `G`-good domain `Ω_x = centProdSet Ω' Ω''` (`IsDiagProductDomain`) that is
 sign-stable (`IsDiagSignDomain`), scalar-rigid (`IsDiagScalarDomain`), and diagonally stable on
@@ -22,12 +24,16 @@ sign-stable (`IsDiagSignDomain`), scalar-rigid (`IsDiagScalarDomain`), and diago
 (A_{G'_x}(F) · Ω', F^× · Ω'', A_G(F) · Ω_x^G)
 ```
 satisfies these hypotheses (`IsGeomDescentDomain`) whenever `Ω'`, `Ω''` lie in sufficiently small
-neighbourhoods of `1` in `G'_x(F)` and `x` in `T_x(F)` up to conjugation.  When `W'_x ≠ 0`, the
-set `F^× · Ω'' ⊆ T_x(F)` is not open in `Z(x)`, so this triple is not an `IsDescentDomain`.
+neighbourhoods of `1` in `G'_x(F)` and `x` in `T_x(F)` up to conjugation.  The set `F^× · Ω''` is
+open in `T_x(F)` but in general not in `Z(x)` (for `x = 1` and `W = F⁴` it is not:
+`Sanity/GeomDescentDomainAudit.lean`), so this triple need not be an `IsDescentDomain`.
 
 * `GGPData.txSat`: `F^× · Ω''` inside `GSpin(W)(F)` (unified across all local fields).
 * `GGPData.IsGeomDescentDomain`: the eleven hypotheses on `(ω', U, Ω)` of
-  `mGeomS_descent_of_exists_descentDomain` (non-archimedean by nature: `ω'` is open and closed).
+  `mGeomS_descent_of_exists_descentDomain` (non-archimedean by nature: `ω'` is open and closed,
+  and `Ω` is closed).
+* `GGPData.IsDescentDomain.isGeomDescentDomain`: every `IsDescentDomain` is an
+  `IsGeomDescentDomain`.
 * `GGPData.IsGeomDescentDomain.mGeomS_descent`: feeds `IsGeomDescentDomain` into
   `mGeomS_descent_of_exists_descentDomain`.
 * `GGPData.exists_nhds_isGeomDescentDomain_sat`: for small enough product good domains with sign,
@@ -146,13 +152,17 @@ section GeomDescentDomain
 
 /-- The hypotheses on `(ω', U, Ω)` of `mGeomS_descent_of_exists_descentDomain`
 (`TraceFormula/DescentMGeom.lean`; Thesis Prop. 12.1.1(i), (12.1.7); Beuzart-Plessis, Astérisque
-418, §11.2, (11.2.11)).  Strictly weaker than `IsDescentDomain`: `U` is required to be open in
-`T_x(F)` only, not in the full centralizer `Z(x) ⊆ GSpin(W)(F)`, which fails for `F^× · Ω''`
-whenever `W'_x ≠ 0`.
+418, §11.2, (11.2.11), p. 243).  Weaker than `IsDescentDomain`
+(`IsDescentDomain.isGeomDescentDomain`): `U` is required to be open in `T_x(F)` only, not in the
+full centralizer `Z(x) ⊆ GSpin(W)(F)`, which can fail for `F^× · Ω''`; and the clauses `x ∈ U`,
+`diag x ∈ Ω`, `U` closed, `Ω` open and invariant, and smallness are dropped.  Together with
+semisimplicity of `x`, its algebraic clauses supply `DescentDomainProps`
+(`TraceFormula/DescentClassMatch.lean`).
 
-Non-archimedean by nature (`isInvariantClopen_left` requires `ω'` to be open and closed, so that
-its indicator cuts quasi-characters); over `ℝ` and `ℂ` the counterpart uses completely invariant
-open sets paired with smooth cutoff functions instead of indicator functions. -/
+Non-archimedean by nature (`isInvariantClopen_left` requires `ω'` to be open and closed so that
+its indicator cuts quasi-characters, and `isClosed` requires `Ω` to be closed); over `ℝ` and `ℂ`
+the counterpart uses completely invariant open sets paired with smooth cutoff functions instead of
+indicator functions. -/
 structure IsGeomDescentDomain {F : Type} [NontriviallyNormedField F] [LocalField F]
     [IsUltrametricDist F] (d : GGPData F) {x : ↥(GSpin d.QW)}
     (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
@@ -198,6 +208,13 @@ structure IsGeomDescentDomain {F : Type} [NontriviallyNormedField F] [LocalField
 
 variable {F : Type} [NontriviallyNormedField F] [LocalField F] [IsUltrametricDist F]
 variable {d : GGPData F} {x : ↥(GSpin d.QW)} {hx : IsNondeg (d.QW.comp (fixedSub x).subtype)}
+
+/-- Every `IsDescentDomain` satisfies `IsGeomDescentDomain` (non-archimedean). -/
+theorem IsDescentDomain.isGeomDescentDomain {N : Set ↥(GSpin d.QW)}
+    {N' ω' : Set ↥(d.restrictFix x hx).G} {U : Set ↥(GSpin d.QW)} {Ω : Set ↥d.G}
+    (h : d.IsDescentDomain hx N N' ω' U Ω) : d.IsGeomDescentDomain hx ω' U Ω := by
+  obtain ⟨h1, h2, -, -, -, h6, h7, h8, h9, -, h11, h12, h13, h14, h15, -⟩ := h
+  exact ⟨h1, h2, h6, h7, h8, h9.2.1, h11, h12, h13, h14, h15⟩
 
 open Classical in
 /-- **`IsGeomDescentDomain` feeds `mGeomS_descent_of_exists_descentDomain`**: for any
@@ -337,35 +354,25 @@ theorem exists_nhds_isGeomDescentDomain_sat (hx : IsNondeg (d.QW.comp (fixedSub 
         (∀ g' ∈ Ω', (d.restrictFix x hx).diag ((d.restrictFix x hx).fst g') ∈ Ω') →
         d.IsGeomDescentDomain hx (((d.restrictFix x hx).AG : Set _) * Ω')
           (d.txSat x Ω'') ((d.AG : Set ↥d.G) * d.conjSat (d.centProdSet hx Ω' Ω'')) := by
-  obtain ⟨ω'₀, U₀, -, hω'₀, h1ω'₀, hxU₀, -, -, hUoT₀, hUsc₀, hUpm₀, -, -, hUfix₀, -, hrig₀, -,
-    htr₀, -, -, -⟩ := d.exists_descentDomain hx hxss hW univ_mem univ_mem
-  refine ⟨ω'₀, hω'₀.1.mem_nhds h1ω'₀, Subtype.val ⁻¹' U₀, hUoT₀.mem_nhds hxU₀,
-    fun {M C Ω' Ω''} hP hs hc hdiag => ?_⟩
-  -- `A_{G'_x}(F) · Ω' ⊆ ω'₀` via conjugation into `M' = ω'₀` and `A_{G'_x}`-stability
+  obtain ⟨ω'₀, U₀, Ω₀, hD⟩ := d.exists_isDescentDomain hx hxss hW univ_mem univ_mem
+  have hG₀ := hD.isGeomDescentDomain
+  have hxU₀ : x ∈ U₀ := hD.2.2.1
+  refine ⟨ω'₀, hG₀.isInvariantClopen_left.1.mem_nhds hG₀.one_mem, Subtype.val ⁻¹' U₀,
+    hG₀.isOpen_right.mem_nhds hxU₀, fun {M C Ω' Ω''} hP hs hc hdiag => ?_⟩
+  -- `A_{G'_x}(F) · Ω' ⊆ ω'₀` via `IsDiagProductDomain.left_subset` and `A_{G'_x}`-stability
   have hsub' : ((d.restrictFix x hx).AG : Set _) * Ω' ⊆ ω'₀ := by
     rintro _ ⟨a', ha', g', hg', rfl⟩
-    obtain ⟨k', hk'⟩ := hP.small_left g' hg'
-    have hg'₀ : g' ∈ ω'₀ := by
-      have := hω'₀.2.2.1 k'⁻¹ _ hk'
-      rwa [show k'⁻¹ * (k' * g' * k'⁻¹) * k'⁻¹⁻¹ = g' by group] at this
-    exact hω'₀.2.2.2 ⟨a', ha'⟩ g' hg'₀
-  -- `F^× · Ω'' ⊆ U₀` via `T_x`-conjugation into `M'' = U₀ ∩ T_x` and `F^×`-stability
+    exact hG₀.isInvariantClopen_left.2.2.2 ⟨a', ha'⟩ g'
+      (hP.left_subset subset_rfl hG₀.isInvariantClopen_left.2.2.1 hg')
+  -- `F^× · Ω'' ⊆ U₀` via `IsDiagProductDomain.right_subset` and `F^×`-stability
   have hsubU : d.txSat x Ω'' ⊆ U₀ := by
     rintro _ ⟨c, t, ht, rfl⟩
-    obtain ⟨s, hs⟩ := hP.small_right t ht
-    have hsx : ((s : ↥(GSpin d.QW)))⁻¹ * x * ((s : ↥(GSpin d.QW))⁻¹)⁻¹ = x := by
-      have hcomm : (s : ↥(GSpin d.QW)) * x = x * s :=
-        Subgroup.mem_centralizer_singleton_iff.mp s.property.1
-      calc ((s : ↥(GSpin d.QW)))⁻¹ * x * ((s : ↥(GSpin d.QW))⁻¹)⁻¹
-          = (s : ↥(GSpin d.QW))⁻¹ * (x * s) := by group
-        _ = x := by rw [← hcomm]; group
-    have ht₀ : (t : ↥(GSpin d.QW)) ∈ U₀ := by
-      have := hUpm₀ (s : ↥(GSpin d.QW))⁻¹ (Or.inl hsx) _ hs
-      rwa [show ((s : ↥(GSpin d.QW)))⁻¹ * ((s * t * s⁻¹ : ↥(d.torusOf x)) : ↥(GSpin d.QW)) *
-        ((s : ↥(GSpin d.QW))⁻¹)⁻¹ = t by simp only [Subgroup.coe_mul, Subgroup.coe_inv]; group]
-        at this
+    have ht₀ : (t : ↥(GSpin d.QW)) ∈ U₀ :=
+      hP.right_subset subset_rfl (fun s _ h =>
+        hG₀.conj_mem s (Or.inl (mul_inv_eq_iff_eq_mul.mpr
+          (Subgroup.mem_centralizer_singleton_iff.mp s.2.1))) _ h) ht
     rw [(scalarGSpin_commute d.QW c (t : ↥(GSpin d.QW))).eq]
-    exact hUsc₀ _ ht₀ c
+    exact hG₀.scalar_mem _ ht₀ c
   exact
     { isInvariantClopen_left := d.isInvariantClopen_AG_mul_left hx hP
       one_mem := ⟨1, (d.restrictFix x hx).AG.one_mem, 1, hP.one_mem_left, one_mul 1⟩
@@ -373,12 +380,13 @@ theorem exists_nhds_isGeomDescentDomain_sat (hx : IsNondeg (d.QW.comp (fixedSub 
       scalar_mem := fun _ hu c => txSat_mul_scalarGSpin hu c
       conj_mem := fun _ hg _ hu => txSat_conj_mem_of_isDiagSignDomain hs hg hu
       isClosed := hP.isInvariantClopen.2.1
-      fix := fun u hu huT => hUfix₀ u (hsubU hu) huT
+      fix := fun u hu huT => hG₀.fix u (hsubU hu) huT
       cover := fun _ ht => cover_sat_of_isDiagScalarDomain hW hc hdiag ht
       rigid := fun y'₁ y'₂ u₁ u₂ hu₁ hu₁T hy'₁ hu₂ hu₂T hy'₂ g c heq =>
-        hrig₀ y'₁ y'₂ u₁ u₂ (hsubU hu₁) hu₁T (hsub' hy'₁) (hsubU hu₂) hu₂T (hsub' hy'₂) g c heq
+        hG₀.rigid y'₁ y'₂ u₁ u₂ (hsubU hu₁) hu₁T (hsub' hy'₁) (hsubU hu₂) hu₂T (hsub' hy'₂)
+          g c heq
       twist := fun _ hg _ _ heq h1 => twist_AG_mul_of_isDiagSignDomain hs hg heq h1
-      transport := fun y' u hu huT hy' => htr₀ y' u (hsubU hu) huT (hsub' hy') }
+      transport := fun y' u hu huT hy' => hG₀.transport y' u (hsubU hu) huT (hsub' hy') }
 
 end GeomDescentDomain
 

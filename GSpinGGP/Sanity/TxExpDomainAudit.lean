@@ -42,13 +42,12 @@ theorem lieTx_negX : (split4Data (F := F)).lieTx negX = gspin (split4Data (F := 
     rw [fixedSub_negX, Submodule.mem_bot] at hw
     rw [hw, map_zero]
 
-/-- `𝔱_{x₀}` contains `e₀ e₂`, which is not a scalar: `[e₀ e₂, e₁] = -e₂`. -/
-theorem exists_mem_lieTx_negX_not_scalar :
-    ∃ Y ∈ (split4Data (F := F)).lieTx negX,
-      ∀ c : F, Y ≠ algebraMap F (CliffordAlgebra (split4Data (F := F)).QW) c := by
+/-- `e₀ e₂` is not a scalar in `C(F⁴)`: `[e₀ e₂, e₁] = −e₂`. -/
+theorem mul_e0_e2_ne_algebraMap (c : F) :
+    ι (split4Data (F := F)).QW (Pi.single 0 1) * ι (split4Data (F := F)).QW (Pi.single 2 1) ≠
+      algebraMap F (CliffordAlgebra (split4Data (F := F)).QW) c := by
   let Q := (split4Data (F := F)).QW
-  refine ⟨ι Q (Pi.single 0 1) * ι Q (Pi.single 2 1), ?_, fun c hc => ?_⟩
-  · rw [lieTx_negX]; exact ι_mul_ι_mem_gspin Q _ _
+  intro hc
   have hcomm : ι Q (Pi.single 0 1) * ι Q (Pi.single 2 1) * ι Q (Pi.single 1 1) =
       ι Q (Pi.single 1 1) * (ι Q (Pi.single 0 1) * ι Q (Pi.single 2 1)) := by
     rw [hc]; exact Algebra.commutes c _
@@ -64,6 +63,12 @@ theorem exists_mem_lieTx_negX_not_scalar :
     sub_eq_self] at hcomm
   have h := congrFun (ι_injective Q (hcomm.trans (map_zero (ι Q)).symm)) 2
   simp at h
+
+/-- `𝔱_{x₀}` contains `e₀ e₂`, which is not a scalar (`mul_e0_e2_ne_algebraMap`). -/
+theorem exists_mem_lieTx_negX_not_scalar :
+    ∃ Y ∈ (split4Data (F := F)).lieTx negX,
+      ∀ c : F, Y ≠ algebraMap F (CliffordAlgebra (split4Data (F := F)).QW) c :=
+  ⟨_, by rw [lieTx_negX]; exact ι_mul_ι_mem_gspin _ _ _, mul_e0_e2_ne_algebraMap⟩
 
 variable [IsUltrametricDist F]
 
