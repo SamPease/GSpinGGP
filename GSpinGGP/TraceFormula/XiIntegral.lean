@@ -1063,6 +1063,71 @@ theorem xiIntegral_eq_kernelK {f : ↥d.G → ℂ} (hf : f ∈ d.HCSchwartzChi �
   rw [d.xiIntegral_eq_integral ψ (integrable_of_mem_HCSchwartzChi ψ hf)]
   simp only [kernelK, kernelIntegrand, inv_one, one_mul, mul_one]
 
+/-! ## 8. Continuous extension characterization -/
+
+/-- The defining property of the `ξ`-integral (Beuzart-Plessis, Astérisque 418, Prop. 7.1.1,
+pp. 159–161; Thesis Prop. 9.1.1): `ℓ` is a linear form on `𝒞^w(A_G(F)\G(F), χ⁻¹)`, continuous for
+its LF topology (`LocalIsWeakContinuous`), which agrees with `f ↦ ∫_{H/A_{G,H}} f(h) ξ(h) dh` on
+`𝒞(A_G(F)\G(F), χ⁻¹)`. -/
+structure IsXiExtension (d : GGPData F) (χ : CentralCharOn d) (ψ : NontrivialAddChar F)
+    (IW : d.IwasawaDatum) (ℓ : ↥(d.WeakSchwartzChi χ IW) →ₗ[ℂ] ℂ) : Prop where
+  continuous : LocalIsWeakContinuous F IW.xiHC d.logNormModAG (d.WeakSchwartzChi χ IW) ℓ
+  eq_integral : ∀ f : ↥(d.WeakSchwartzChi χ IW), (f : ↥d.G → ℂ) ∈ d.HCSchwartzChi χ IW →
+    ℓ f = ∫ q : d.HmodAGH, (f : ↥d.G → ℂ) (Quotient.out q : ↥d.H) *
+      d.xi ψ.toAddChar (Quotient.out q) ∂Measure.haar
+
+/-- Passage to the limit under any `LocalIsWeakContinuous` linear form on `𝒞^w`. -/
+private theorem tendsto_of_localIsWeakContinuous {ℓ : ↥(d.WeakSchwartzChi χ IW) →ₗ[ℂ] ℂ}
+    (hℓ : LocalIsWeakContinuous F IW.xiHC d.logNormModAG (d.WeakSchwartzChi χ IW) ℓ)
+    {f : ↥(d.WeakSchwartzChi χ IW)} {K' : Subgroup ↥d.G} (hK'o : IsOpen (K' : Set ↥d.G))
+    (hK'c : IsCompact (K' : Set ↥d.G)) (hfK : IsBiInvariant K' f.val)
+    {F' : ℕ → ↥(d.WeakSchwartzChi χ IW)} (hF'K : ∀ j, IsBiInvariant K' (F' j).val) {n : ℕ}
+    (hn : ∀ j, d.HasWeakGrowth IW n (f.val - (F' j).val))
+    (h : Tendsto (fun j => d.weakSeminorm IW n (f.val - (F' j).val)) atTop (𝓝 0)) :
+    Tendsto (fun j => ℓ (F' j)) atTop (𝓝 (ℓ f)) := by
+  obtain ⟨C, hC⟩ := localIsWeakContinuous_iff.1 hℓ K' hK'o hK'c n
+  refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ => norm_nonneg _) (fun j => ?_)
+    (by simpa using h.const_mul C))
+  rw [norm_sub_rev, ← map_sub]
+  exact hC (f - F' j)
+    (fun k hk g => ⟨congrArg₂ (· - ·) (hfK k hk g).1 (hF'K j k hk g).1,
+      congrArg₂ (· - ·) (hfK k hk g).2 (hF'K j k hk g).2⟩) (hn j)
+
+/-- **Existence and uniqueness of the `ξ`-integral** for `F` non-archimedean (Beuzart-Plessis,
+Astérisque 418, Prop. 7.1.1, pp. 159–161, and (1.5.1), p. 27; Thesis Prop. 9.1.1): there is a
+unique continuous linear form on `𝒞^w(A_G(F)\G(F), χ⁻¹)` extending `f ↦ ∫_{H/A_{G,H}} f ξ`.
+Over `ℝ` and `ℂ` existence and uniqueness are not yet proved here (the real statement is
+Beuzart-Plessis, Prop. 7.1.1 and (1.5.1) for the archimedean `𝒞^w`). -/
+theorem existsUnique_isXiExtension (d : GGPData F) (χ : CentralCharOn d) (ψ : NontrivialAddChar F)
+    (IW : d.IwasawaDatum) : ∃! ℓ, d.IsXiExtension χ ψ IW ℓ := by
+  let ℓ₀ : ↥(d.WeakSchwartzChi χ IW) →ₗ[ℂ] ℂ :=
+    { toFun := fun f => d.xiIntegral ψ f.val
+      map_add' := fun f f' => xiIntegral_add ψ f.property f'.property
+      map_smul' := fun a f => xiIntegral_smul ψ a f.property }
+  have hℓ₀ : d.IsXiExtension χ ψ IW ℓ₀ :=
+    { continuous := localIsWeakContinuous_iff.2 fun K' hK'o hK'c n => by
+        obtain ⟨C, -, hC⟩ := d.exists_norm_xiIntegral_le χ IW ψ K' hK'o hK'c n
+        exact ⟨C, fun f hfK hn => hC f.val f.property hfK hn⟩
+      eq_integral := fun f hf =>
+        d.xiIntegral_eq_integral ψ (integrable_of_mem_HCSchwartzChi ψ hf) }
+  refine ⟨ℓ₀, hℓ₀, fun ℓ hℓ => LinearMap.ext fun f => ?_⟩
+  obtain ⟨⟨K', hK'o, hK'c, hfK⟩, -, n, hn⟩ := mem_weakSchwartzChi_iff.1 f.property
+  obtain ⟨F', hF', -, htend⟩ := exists_compactSupport_approx f.property hK'o hK'c hfK hn
+  let G' : ℕ → ↥(d.WeakSchwartzChi χ IW) := fun j => ⟨F' j, (hF' j).1⟩
+  have hG'K : ∀ j, IsBiInvariant K' (G' j).val := fun j => (hF' j).2.1
+  have hgn : ∀ j, d.HasWeakGrowth IW (n + 1) (f.val - (G' j).val) := fun j =>
+    (hn.mono (Nat.le_succ n)).sub ((hn.of_norm_le (hF' j).2.2.2).mono (Nat.le_succ n))
+  have heq : ∀ j, ℓ (G' j) = ℓ₀ (G' j) := fun j => by
+    have hlc : IsLocallyConstant (F' j) :=
+      isLocallyConstant_of_mul_right_invariant hK'o fun x k hk => ((hF' j).2.1 k hk x).2
+    have hhc : F' j ∈ d.HCSchwartzChi χ IW :=
+      d.mem_HCSchwartzChi_of_hasCompactSupportModAG χ IW hlc (hF' j).1.1 (hF' j).2.2.1
+    rw [hℓ.eq_integral (G' j) hhc, hℓ₀.eq_integral (G' j) hhc]
+  exact tendsto_nhds_unique
+    (tendsto_of_localIsWeakContinuous hℓ.continuous hK'o hK'c hfK hG'K hgn htend)
+    ((tendsto_of_localIsWeakContinuous hℓ₀.continuous hK'o hK'c hfK hG'K hgn htend).congr
+      fun j => (heq j).symm)
+
 end GGPData
 
 end GSpinGGP
