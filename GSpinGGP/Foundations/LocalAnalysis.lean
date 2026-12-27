@@ -16,16 +16,22 @@ disconnected) and those of `GSpinGGP/Foundations/LieRepresentations.lean` when `
 norm of `F` is ultrametric:
 
 * `localTestFunctions F G`: `C_c^∞(G)` (locally constant, resp. smooth, with compact support);
+* `localSmoothVectors F π`: `π^∞` (open stabilizer, resp. smooth orbit map), with action
+  `localSmoothAction F π g`;
+* `LocalIsContinuousForm F π ℓ`, `localEquivariantForms F π S ξ`: continuous
+  `(S, ξ)`-equivariant forms on `π^∞` (all linear forms in the `p`-adic case, continuous for the
+  Fréchet topology in the archimedean case; Beuzart-Plessis, Astérisque 418, §2.1–2.2, pp. 40–42;
+  Thesis Ch. 1, §5.5);
 * `localMultiplicity F π S ξ`: `dim Hom_S(π^∞, ξ)` (all forms, resp. continuous forms);
 * `LocalHasModel F π S ξ`: a nonzero `(S, ξ)`-equivariant form exists;
 * `localTraceOf F π f`: `tr π(f)`;
 * `LocalIsCharacterOf F π θ`, `localCharacterOn F π S`: the Harish-Chandra character.
 
-Only notions whose type does not depend on the case are split (not `π^∞` or the space of forms).
 The field `F` is an explicit argument, since it cannot be read off `G` or `π`; otherwise each
 notion has the argument order and the instance arguments of its `p`-adic namesake, except
 `localTraceOf`, which takes neither `[LocalField F]` nor the algebra instances on `A` (neither of
-its branches needs a Lie structure).
+its branches needs a Lie structure), and `localEquivariantForms`, which needs only
+`[SeparatelyContinuousMul ↥G]`.
 
 In the archimedean case the Lie structure on `G` is `archLieStructure? F G`: the structure
 `φ.realLieStructure G hG` of `GSpinGGP/Foundations/RealLieStructureOfClosed.lean`, for the real
@@ -46,12 +52,14 @@ and `…_of_not_isUltrametricDist` (the notion of `LieRep` at `φ.realLieStructu
 ## Main definitions
 
 * `archLieStructure? F G : Option (RealLieStructure G)`.
-* `localTestFunctions`, `localMultiplicity`, `LocalHasModel`, `localTraceOf`,
+* `localTestFunctions`, `localSmoothVectors`, `localSmoothAction`, `LocalIsContinuousForm`,
+  `localEquivariantForms`, `localMultiplicity`, `LocalHasModel`, `localTraceOf`,
   `LocalIsCharacterOf`, `localCharacterOn`.
 
 ## Main results
 
 * `archLieStructure?_eq_some`, `isSome_archLieStructure?_iff`.
+* `rho_mem_localSmoothVectors`, `localSmoothVectors_eq_of_some`, `localMultiplicity_eq_rank`.
 * `…_of_isUltrametricDist` and `…_of_not_isUltrametricDist` for each notion.
 * `localHasModel_iff_localMultiplicity_ne_zero`, and invariance under unitary equivalence:
   `localMultiplicity_congr`, `localHasModel_congr`, `localTraceOf_congr`,
@@ -113,6 +121,141 @@ variable (F) in
 noncomputable def localTestFunctions (G : Subgroup Aˣ) : Submodule ℂ (↥G → ℂ) :=
   if IsUltrametricDist F then testFunctions ↥G
   else (archLieStructure? F G).elim ⊥ LieRep.testFunctions
+
+section SmoothVectors
+
+variable [SeparatelyContinuousMul ↥G]
+
+variable (F) in
+/-- The space of smooth vectors `π^∞` of `π` (Beuzart-Plessis, Astérisque 418, §2.1–2.2,
+pp. 40–41; Thesis Ch. 1): vectors with open stabilizer (`smoothVectors`) if `F` is
+non-archimedean, vectors with smooth orbit map (`LieRep.smoothVectors`) if `F` is archimedean (`⊥`
+in the unreachable case without a Lie structure). -/
+noncomputable def localSmoothVectors (π : UnitaryRep ↥G) : Submodule ℂ π.H :=
+  if IsUltrametricDist F then smoothVectors π
+  else (archLieStructure? F G).elim ⊥ fun L => LieRep.smoothVectors L π
+
+/-- `π^∞` is stable under `π(g)`. -/
+theorem rho_mem_localSmoothVectors (π : UnitaryRep ↥G) {v : π.H}
+    (hv : v ∈ localSmoothVectors F π) (g : ↥G) : π.ρ g v ∈ localSmoothVectors F π := by
+  unfold localSmoothVectors at hv ⊢
+  split_ifs at hv ⊢
+  · exact π.toRepresentation.apply_mem_smoothVectors hv g
+  · cases hL : archLieStructure? F G with
+    | none =>
+      rw [hL] at hv
+      simp only [Option.elim_none, Submodule.mem_bot] at hv ⊢
+      rw [hv, map_zero]
+    | some L =>
+      rw [hL] at hv
+      exact LieRep.rho_mem_smoothVectors L π hv g
+
+variable (F) in
+/-- The action of `G` on `π^∞` (`localSmoothVectors F π`). -/
+noncomputable def localSmoothAction (π : UnitaryRep ↥G) (g : ↥G) :
+    ↥(localSmoothVectors F π) →ₗ[ℂ] ↥(localSmoothVectors F π) where
+  toFun v := ⟨π.ρ g v, rho_mem_localSmoothVectors π v.property g⟩
+  map_add' v w := Subtype.ext (map_add (π.ρ g) (v : π.H) w)
+  map_smul' c v := Subtype.ext (map_smul (π.ρ g) c (v : π.H))
+
+@[simp]
+theorem localSmoothAction_apply (π : UnitaryRep ↥G) (g : ↥G)
+    (v : ↥(localSmoothVectors F π)) :
+    (localSmoothAction F π g v : π.H) = π.ρ g v := rfl
+
+/-- When `G` has the archimedean Lie structure `L`, `localSmoothVectors F π` is
+`LieRep.smoothVectors L π`. -/
+theorem localSmoothVectors_eq_of_some (π : UnitaryRep ↥G) {L : RealLieStructure ↥G}
+    (hL : archLieStructure? F G = some L) :
+    localSmoothVectors F π = LieRep.smoothVectors L π := by
+  have h : ¬ IsUltrametricDist F := fun _ =>
+    nomatch (archLieStructure?_eq_none F G).symm.trans hL
+  rw [localSmoothVectors, ite_eq_right h, hL]
+  rfl
+
+variable (F) in
+/-- `ℓ` is continuous for the topology of `π^∞` (Beuzart-Plessis, Astérisque 418, §2.2,
+pp. 41–42; Thesis Ch. 1): in the non-archimedean case `π^∞` carries its finest locally convex
+topology so every linear form is continuous; in the archimedean case this is
+`LieRep.IsContinuousForm` for `archLieStructure? F G`. -/
+def LocalIsContinuousForm (π : UnitaryRep ↥G)
+    (ℓ : Module.Dual ℂ ↥(localSmoothVectors F π)) : Prop :=
+  ∀ (L : RealLieStructure ↥G) (hL : archLieStructure? F G = some L),
+    LieRep.IsContinuousForm L π
+      (ℓ ∘ₗ (LinearEquiv.ofEq _ _ (localSmoothVectors_eq_of_some π hL).symm).toLinearMap)
+
+variable (F) in
+/-- The space `Hom_S(π^∞, ξ)` of continuous `(S, ξ)`-equivariant linear forms on `π^∞`
+(Beuzart-Plessis, Astérisque 418, §2.2, pp. 41–42; Thesis Ch. 1, §5.5): all equivariant linear
+forms in the non-archimedean case, and continuous ones for the Fréchet topology of `π^∞` in the
+archimedean case. -/
+noncomputable def localEquivariantForms (π : UnitaryRep ↥G) (S : Subgroup ↥G)
+    (ξ : ↥S → ℂ) :
+    Submodule ℂ (Module.Dual ℂ ↥(localSmoothVectors F π)) where
+  carrier := {ℓ | (∀ s : ↥S, ∀ v, ℓ (localSmoothAction F π s v) = ξ s * ℓ v) ∧
+    LocalIsContinuousForm F π ℓ}
+  zero_mem' := ⟨fun _ _ => by simp, fun L hL => by
+    rw [LinearMap.zero_comp]
+    exact (LieRep.continuousForms L π).zero_mem⟩
+  add_mem' := by
+    rintro ℓ ℓ' ⟨hℓ, cℓ⟩ ⟨hℓ', cℓ'⟩
+    refine ⟨fun s v => by simp only [LinearMap.add_apply, hℓ s v, hℓ' s v, mul_add],
+      fun L hL => ?_⟩
+    rw [LinearMap.add_comp]
+    exact (LieRep.continuousForms L π).add_mem (cℓ L hL) (cℓ' L hL)
+  smul_mem' := by
+    rintro c ℓ ⟨hℓ, cℓ⟩
+    refine ⟨fun s v => by simp only [LinearMap.smul_apply, hℓ s v, smul_eq_mul]; ring,
+      fun L hL => ?_⟩
+    rw [LinearMap.smul_comp]
+    exact (LieRep.continuousForms L π).smul_mem c (cℓ L hL)
+
+theorem mem_localEquivariantForms (π : UnitaryRep ↥G) (S : Subgroup ↥G) (ξ : ↥S → ℂ)
+    {ℓ : Module.Dual ℂ ↥(localSmoothVectors F π)} :
+    ℓ ∈ localEquivariantForms F π S ξ ↔
+      (∀ s : ↥S, ∀ v, ℓ (localSmoothAction F π s v) = ξ s * ℓ v) ∧
+        LocalIsContinuousForm F π ℓ :=
+  Iff.rfl
+
+private theorem forall_equivariant_iff_of_eq (π : UnitaryRep ↥G) {W : Submodule ℂ π.H}
+    (h : localSmoothVectors F π = W) (act : ↥G → ↥W →ₗ[ℂ] ↥W)
+    (hact : ∀ g w, (act g w : π.H) = π.ρ g w) (S : Subgroup ↥G) (ξ : ↥S → ℂ)
+    (ℓ : Module.Dual ℂ ↥(localSmoothVectors F π)) :
+    (∀ s : ↥S, ∀ v, ℓ (localSmoothAction F π s v) = ξ s * ℓ v) ↔
+      ∀ s : ↥S, ∀ w,
+        (LinearEquiv.ofEq _ _ h.symm).dualMap ℓ (act s w) =
+          ξ s * (LinearEquiv.ofEq _ _ h.symm).dualMap ℓ w := by
+  set e := LinearEquiv.ofEq _ _ h.symm
+  have he : ∀ (s : ↥S) (w : ↥W), e (act s w) = localSmoothAction F π s (e w) := fun s w =>
+    Subtype.ext (hact s w)
+  refine ⟨fun hℓ s w => ?_, fun hℓ s v => ?_⟩
+  · simp only [LinearEquiv.dualMap_apply, he, hℓ]
+  · have h' := hℓ s (e.symm v)
+    simp only [LinearEquiv.dualMap_apply, he, LinearEquiv.apply_symm_apply] at h'
+    exact h'
+
+private theorem localIsContinuousForm_iff_of_some (π : UnitaryRep ↥G) {L : RealLieStructure ↥G}
+    (hL : archLieStructure? F G = some L) (ℓ : Module.Dual ℂ ↥(localSmoothVectors F π)) :
+    LocalIsContinuousForm F π ℓ ↔
+      LieRep.IsContinuousForm L π
+        ((LinearEquiv.ofEq _ _ (localSmoothVectors_eq_of_some π hL).symm).dualMap ℓ) := by
+  refine ⟨fun hc => hc L hL, fun hc L' hL' => ?_⟩
+  cases Option.some.inj (hL.symm.trans hL')
+  exact hc
+
+private theorem localEquivariantForms_eq_comap_of_some (π : UnitaryRep ↥G)
+    {L : RealLieStructure ↥G} (hL : archLieStructure? F G = some L) (S : Subgroup ↥G)
+    (ξ : ↥S → ℂ) :
+    localEquivariantForms F π S ξ =
+      (LieRep.equivariantForms L π S ξ).comap
+        (LinearEquiv.ofEq _ _ (localSmoothVectors_eq_of_some π hL).symm).dualMap.toLinearMap := by
+  ext ℓ
+  rw [mem_localEquivariantForms, Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
+    LieRep.mem_equivariantForms, localIsContinuousForm_iff_of_some π hL,
+    forall_equivariant_iff_of_eq π (localSmoothVectors_eq_of_some π hL)
+      (LieRep.smoothAction L π) (LieRep.smoothAction_apply L π)]
+
+end SmoothVectors
 
 section Multiplicity
 
@@ -181,7 +324,49 @@ theorem localTestFunctions_of_isUltrametricDist :
     localTestFunctions F G = testFunctions ↥G :=
   ite_eq_left ‹_›
 
+section SmoothVectors
+
+variable [SeparatelyContinuousMul ↥G]
+
+@[simp]
+theorem localSmoothVectors_of_isUltrametricDist (π : UnitaryRep ↥G) :
+    localSmoothVectors F π = smoothVectors π :=
+  ite_eq_left ‹_›
+
+theorem localSmoothAction_of_isUltrametricDist (π : UnitaryRep ↥G) (g : ↥G) :
+    localSmoothAction F π g =
+      (LinearEquiv.ofEq _ _ (localSmoothVectors_of_isUltrametricDist (F := F) π)).symm.conj
+        (smoothAction π g) :=
+  LinearMap.ext fun _ => Subtype.ext rfl
+
+@[simp]
+theorem localIsContinuousForm_of_isUltrametricDist (π : UnitaryRep ↥G)
+    (ℓ : Module.Dual ℂ ↥(localSmoothVectors F π)) :
+    LocalIsContinuousForm F π ℓ := fun _ hL =>
+  nomatch (archLieStructure?_eq_none F G).symm.trans hL
+
+@[simp]
+theorem mem_localEquivariantForms_of_isUltrametricDist (π : UnitaryRep ↥G) (S : Subgroup ↥G)
+    (ξ : ↥S → ℂ) {ℓ : Module.Dual ℂ ↥(localSmoothVectors F π)} :
+    ℓ ∈ localEquivariantForms F π S ξ ↔
+      ∀ s : ↥S, ∀ v, ℓ (localSmoothAction F π s v) = ξ s * ℓ v := by
+  simp [mem_localEquivariantForms]
+
+end SmoothVectors
+
 variable [IsTopologicalGroup ↥G]
+
+theorem localEquivariantForms_of_isUltrametricDist (π : UnitaryRep ↥G) (S : Subgroup ↥G)
+    (ξ : ↥S → ℂ) :
+    localEquivariantForms F π S ξ =
+      (equivariantForms π S ξ).comap
+        (LinearEquiv.ofEq _ _
+          (localSmoothVectors_of_isUltrametricDist (F := F) π).symm).dualMap.toLinearMap := by
+  ext ℓ
+  rw [mem_localEquivariantForms_of_isUltrametricDist, Submodule.mem_comap,
+    LinearEquiv.coe_toLinearMap]
+  exact forall_equivariant_iff_of_eq π (localSmoothVectors_of_isUltrametricDist (F := F) π)
+    (smoothAction π) (smoothAction_apply π) S ξ ℓ
 
 @[simp]
 theorem localMultiplicity_of_isUltrametricDist (π : UnitaryRep ↥G) (S : Subgroup ↥G)
@@ -232,6 +417,43 @@ theorem localTestFunctions_of_not_isUltrametricDist
   rw [localTestFunctions, ite_eq_right h, archLieStructure?_eq_some F φ G hG]
   rfl
 
+section SmoothVectors
+
+variable [SeparatelyContinuousMul ↥G]
+
+theorem localSmoothVectors_of_not_isUltrametricDist (π : UnitaryRep ↥G)
+    (φ : RealEmbedding F := (nonempty_realEmbedding_of_not_isUltrametricDist h).some) :
+    localSmoothVectors F π = LieRep.smoothVectors (φ.realLieStructure G hG) π :=
+  localSmoothVectors_eq_of_some π (archLieStructure?_eq_some F φ G hG)
+
+theorem localSmoothAction_of_not_isUltrametricDist (π : UnitaryRep ↥G) (g : ↥G)
+    (φ : RealEmbedding F := (nonempty_realEmbedding_of_not_isUltrametricDist h).some) :
+    localSmoothAction F π g =
+      (LinearEquiv.ofEq _ _
+        (localSmoothVectors_of_not_isUltrametricDist h hG π φ)).symm.conj
+        (LieRep.smoothAction (φ.realLieStructure G hG) π g) :=
+  LinearMap.ext fun _ => Subtype.ext rfl
+
+theorem localIsContinuousForm_of_not_isUltrametricDist (π : UnitaryRep ↥G)
+    (ℓ : Module.Dual ℂ ↥(localSmoothVectors F π))
+    (φ : RealEmbedding F := (nonempty_realEmbedding_of_not_isUltrametricDist h).some) :
+    LocalIsContinuousForm F π ℓ ↔
+      LieRep.IsContinuousForm (φ.realLieStructure G hG) π
+        (ℓ ∘ₗ (LinearEquiv.ofEq _ _
+          (localSmoothVectors_of_not_isUltrametricDist h hG π φ).symm).toLinearMap) :=
+  localIsContinuousForm_iff_of_some π (archLieStructure?_eq_some F φ G hG) ℓ
+
+theorem localEquivariantForms_of_not_isUltrametricDist (π : UnitaryRep ↥G) (S : Subgroup ↥G)
+    (ξ : ↥S → ℂ)
+    (φ : RealEmbedding F := (nonempty_realEmbedding_of_not_isUltrametricDist h).some) :
+    localEquivariantForms F π S ξ =
+      (LieRep.equivariantForms (φ.realLieStructure G hG) π S ξ).comap
+        (LinearEquiv.ofEq _ _
+          (localSmoothVectors_of_not_isUltrametricDist h hG π φ).symm).dualMap.toLinearMap :=
+  localEquivariantForms_eq_comap_of_some π (archLieStructure?_eq_some F φ G hG) S ξ
+
+end SmoothVectors
+
 variable [IsTopologicalGroup ↥G]
 
 theorem localMultiplicity_of_not_isUltrametricDist (π : UnitaryRep ↥G) (S : Subgroup ↥G)
@@ -275,6 +497,36 @@ end Archimedean
 section Relations
 
 variable {G : Subgroup Aˣ} [IsTopologicalGroup ↥G] {π π' : UnitaryRep ↥G}
+
+/-- `localMultiplicity F π S ξ` is the `ℂ`-rank of `localEquivariantForms F π S ξ`, without
+assuming `G` is closed: in the degenerate non-ultrametric case with no Lie structure,
+`localSmoothVectors F π = ⊥` and both sides are `0`. -/
+theorem localMultiplicity_eq_rank (π : UnitaryRep ↥G) (S : Subgroup ↥G) (ξ : ↥S → ℂ) :
+    localMultiplicity F π S ξ =
+      Cardinal.toENat (Module.rank ℂ ↥(localEquivariantForms F π S ξ)) := by
+  by_cases hF : IsUltrametricDist F
+  · rw [localMultiplicity_of_isUltrametricDist, multiplicity,
+      localEquivariantForms_of_isUltrametricDist]
+    exact congrArg Cardinal.toENat (equivOfForallMemIff _ (fun _ => Iff.rfl)).rank_eq.symm
+  · unfold localMultiplicity
+    rw [ite_eq_right hF]
+    cases hL : archLieStructure? F G with
+    | none =>
+      have hbot : localSmoothVectors F π = ⊥ := by
+        rw [localSmoothVectors, ite_eq_right hF, hL]
+        rfl
+      have : Subsingleton ↥(localSmoothVectors F π) :=
+        ⟨fun x y => Subtype.ext (by
+          have hx : (x : π.H) ∈ (⊥ : Submodule ℂ π.H) := hbot ▸ x.property
+          have hy : (y : π.H) ∈ (⊥ : Submodule ℂ π.H) := hbot ▸ y.property
+          rw [(Submodule.mem_bot ℂ).1 hx, (Submodule.mem_bot ℂ).1 hy])⟩
+      have : Subsingleton (Module.Dual ℂ ↥(localSmoothVectors F π)) :=
+        ⟨fun f g => LinearMap.ext fun v => by rw [Subsingleton.elim v 0, map_zero, map_zero]⟩
+      have : Subsingleton ↥(localEquivariantForms F π S ξ) := inferInstance
+      simp [rank_subsingleton']
+    | some L =>
+      rw [Option.elim_some, LieRep.multiplicity, localEquivariantForms_eq_comap_of_some π hL]
+      exact congrArg Cardinal.toENat (equivOfForallMemIff _ (fun _ => Iff.rfl)).rank_eq.symm
 
 theorem localHasModel_iff_localMultiplicity_ne_zero (π : UnitaryRep ↥G) (S : Subgroup ↥G)
     (ξ : ↥S → ℂ) : LocalHasModel F π S ξ ↔ localMultiplicity F π S ξ ≠ 0 := by
