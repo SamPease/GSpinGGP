@@ -76,7 +76,8 @@ theorem strict_of_top (hP : D.P = ⊤) {v : D.σ.H} (hv : v ∉ smoothVectors D.
 induced function would be smooth.  So that action is not smooth whenever `strict_of_top` applies,
 and `smoothTransRep` is stated on `smoothSubmodule`. -/
 theorem le_of_smooth {K₀ : Subgroup ↥d.G} (hK₀ : IsOpen (K₀ : Set ↥d.G))
-    (h : ∀ f : D.Pre, IsOpen {k : ↥K₀ | D.rightTransLin k f = f}) : D.contSpace ≤ D.smoothSpace := by
+    (h : ∀ f : D.Pre, IsOpen {k : ↥K₀ | D.rightTransLin k f = f}) :
+    D.contSpace ≤ D.smoothSpace := by
   intro f hf
   let fP : D.Pre := (⟨f, hf⟩ : ↥D.contSpace)
   refine ⟨hf.1, Subgroup.closure (Subtype.val '' {k : ↥K₀ | D.rightTransLin k fP = fP}), ?_, ?_⟩
