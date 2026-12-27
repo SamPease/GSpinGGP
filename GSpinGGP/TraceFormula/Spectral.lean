@@ -16,6 +16,7 @@ import GSpinGGP.Foundations.TemperedSubfactor
 import GSpinGGP.Literature.SmoothRepresentationsLevi
 import GSpinGGP.TraceFormula.ParIndSmoothFiniteLength
 import GSpinGGP.TraceFormula.ParIndRegroup
+import GSpinGGP.TraceFormula.ParIndPointwise
 
 /-!
 # The spectral side: Thesis Prop 7.4.1(ii) in elliptic form
@@ -44,10 +45,11 @@ How the two are proved here:
   `casselman_isFiniteLength_smoothInd`), and the linearity of `m_geom`
   on `QCfin` (`MGeomLinear.lean`; `vMGeom_eq_mGeom_vChar`).  `mult_parInd_eq_mGeom` is proved from (HYP)
   at the Levi datum, the `G̃`-factor `σ̃` of `σ` (`exists_leviFactor`, proved from Cartier's
-  Corollary 2.3 for the Levi, the axiom `cartier_admissible_leviQuot`), and two SORRYs: Thesis
-  Cor 9.5.1(i) (`mult_parInd_eq_mult_leviFactor`) and the `m_geom` identity
-  (`mGeom_charG_parInd_eq`), with the Levi embedding of `GGP/Levi.lean` (`exists_isLeviEmbedding`,
-  SORRY).
+  Corollary 2.3 for the Levi, the axiom `cartier_admissible_leviQuot`), the `m_geom` identity
+  (`mGeom_charG_parInd_eq`, proved via `exists_hasInducedGammaIntegrand_charG_parInd` and
+  `mGeom_charG_parInd_eq_of_pointwise`), and Thesis Cor 9.5.1(i)
+  (`mult_parInd_eq_mult_leviFactor`, SORRY), with the Levi embedding of `GGP/Levi.lean`
+  (`exists_isLeviEmbedding`, SORRY).
 * **The characterization** `R_ind(G, η) = {Π : θ_Π = 0 on G_ell,reg(F)}` (`mem_Rind_iff`, proved
   from van Dijk and Arthur, `TraceFormula/EllipticRepresentations.lean`).
 * **The spectral side**: `ellVirtual d η f`, a virtual representation with `θ = θ_f` on the
@@ -316,26 +318,23 @@ theorem mGeom_charG_parInd_eq_of_fiber {D : d.ParIndData} {d' : GGPData F} {σ' 
 `m_geom(θ_{i_Q^G σ}) = m_geom^{G̃}(θ_σ̃)` for `σ` irreducible tempered on the Levi of a proper
 parabolic and `σ̃` its `G̃`-factor.
 
-Proof (thesis): `θ_{i_Q^G σ} = i_L^G(θ_σ)` (BP (3.4.3), van Dijk's formula); Thesis Lemma 7.3.1
-(for `GSpin`: own; for special orthogonal groups it is Waldspurger, *Une formule intégrale reliée à
-la conjecture locale de Gross–Prasad, 2e partie* (arXiv 0904.0314), §7.2, Lemme, p. 118, which Luo,
-*A local trace formula for the local Gan–Gross–Prasad conjecture for special orthogonal groups*,
-Lemma 7.2.2, cites) gives `m_geom(i_L^G θ_σ) = m_geom^{G̃}(θ_σ̃) ·
-c_{θ_{σ^{GL}}, O_1}(1)`; and `c_{θ_{σ^{GL}}, O_1}(1) = 1` by BP Prop 4.8.1(i) for the general linear
-factor (Rodier) and Zelevinsky 1980 Thm 9.7 (tempered representations of `GL_n` are generic).
-The three steps are stated together because the character `θ_{σ^{GL}}` of the general linear
-factor is not separately available here.
+Proved from the pointwise induced-character integrand identity
+(`GGPData.exists_hasInducedGammaIntegrand_charG_parInd`, combining `bp_eq_3_4_3_parInd`,
+`waldspurger2010_lemme_2_3`, `waldspurger_regular_isInducedFrom`, `characterOn_levi_eq_mul`,
+`germ_levi_prod`, and `rodier_germ_one_glPart`) and torus-by-torus regrouping
+(`mGeom_charG_parInd_eq_of_pointwise`; Thesis Lemma 7.3.1, Prop. 7.4.1(i); Waldspurger,
+*Une formule intégrale reliée à la conjecture locale de Gross–Prasad, 2e partie*,
+arXiv:0904.0314, §7.2, Lemme, p. 118; Beuzart-Plessis, Astérisque 418, Prop. 4.8.1(i), p. 103,
+§11.3, Lemma 11.3.1, and proof of Prop. 11.5.1(i), p. 249).
 Differs from the dissertation in one degenerate case: a hyperbolic-plane factor with a one-line
 flag is treated as `GL₁ × GSpin(0)` (`W̃ = 0`), where the thesis may keep `W̃ = W`; both give the
-same answer.
-`mGeom_charG_parInd_eq_of_fiber` reduces the statement, for every `s > 0` separately, to an identity
-class by class of `Γ(G,H)`; no convergence of `m_{geom,s}` as `s → 0⁺` is needed.
-Status: SORRY. -/
+same answer. -/
 theorem mGeom_charG_parInd_eq {η : CentralCharOn d} {D : d.ParIndData}
     (hD : d.IsTempIndData η D) {d' : GGPData F} {σ' : UnitaryRep ↥d'.G} (hσ' : IsTempered σ')
     (hf : d.IsLeviFactor D.FW D.FV d' D.σ σ') :
     mGeom ψ d (charG d (d.parInd D)) = mGeom ψ d' (charG d' σ') := by
-  sorry
+  obtain ⟨j, hj⟩ := d.exists_hasInducedGammaIntegrand_charG_parInd ψ hD.tempered hσ' hf
+  exact mGeom_charG_parInd_eq_of_pointwise ψ d hD hσ' hf j fun s _ => hj s
 
 /-- **Thesis Prop 7.4.1(i) at one induced representation**.  Assume (HYP).
 For `π = i_Q^G(σ)` with `Q` proper and `σ` tempered with central character `η`,

@@ -56,11 +56,11 @@ present, a single unproved step (`sorry`).
 
 As of December 2026:
 
-- **Unproved steps.** The project builds with 23 declarations containing `sorry`. The main theorem `local_ggp`
-  depends on 8 of them. A `sorry` is a step this project still owes.
+- **Unproved steps.** The project builds with 22 declarations containing `sorry`. The main theorem `local_ggp`
+  depends on 7 of them. A `sorry` is a step this project still owes.
 - **Assumed results.** Results from the literature are assumed as `axiom`s in `GSpinGGP/Literature/`, each
   with a docstring citing its source. They are where the formalization stops, and are not meant to be
-  proved here. There are 50; `local_ggp` uses 34 of the 50. All of them enter through its non-archimedean
+  proved here. There are 50; `local_ggp` uses 41 of the 50. All of them enter through its non-archimedean
   case. They are described under [Literature axioms](#literature-axioms).
 - **Definitions are never axiomatized.** `GSpinGGP/Sanity/` checks key definitions on small cases (a
   few of these checks are hand computations recorded as `sorry` statements).
@@ -72,10 +72,10 @@ import GSpinGGP
 #print axioms GSpinGGP.local_ggp
 ```
 
-### The 8 unproved steps under the main theorem
+### The 7 unproved steps under the main theorem
 
 - One is the whole case `F = ℝ, ℂ`, `local_ggp_of_not_isUltrametricDist`.
-- The other 7 are on the path of the non-archimedean case. They are of two kinds, plus some smaller
+- The other 6 are on the path of the non-archimedean case. They are of two kinds, plus some smaller
   lemmas:
   - the analytic core of the local trace formula (Thesis Ch. 8–12, e.g. the bound on the kernel of
     the distribution `J` and its spectral expansion);
@@ -128,20 +128,13 @@ There are two classes of axiom:
 
 ### Axioms not used by the main theorem
 
-Sixteen of the 50 are not used by `local_ggp`. They are inputs of steps not yet assembled.
+Nine of the 50 are not used by `local_ggp`. They are inputs of steps not yet assembled.
 
 | Axiom | Source | Intended for |
 |---|---|---|
 | `exists_iwasawaPair_xi_sq_integrable` | Waldspurger 2003, Lemme II.1.5 | estimates of Thesis Ch. 8 and 10 |
 | `exists_iwasawaPair_xi_le_sqrt_rho` | Beuzart-Plessis, Prop 1.5.1(ii); Waldspurger 2003, Lemme II.4.4 | estimates of Thesis Ch. 8 and 10 |
 | `exists_iwasawaPair_integral_oppU_xi_le` | Waldspurger 2003, Prop II.4.5; cf. Beuzart-Plessis, Prop 1.5.1(iv) | estimates of Thesis Ch. 8 and 10 |
-| `hc_character_exists_admissible_levi` | Harish-Chandra's character theorems, for a Levi subgroup of `G` | Thesis Lemma 7.3.1 |
-| `hc_character_isQuasiCharacter_admissible_levi` | Harish-Chandra's character theorems, for a Levi subgroup of `G` | Thesis Lemma 7.3.1 |
-| `germ_unique_levi` | Harish-Chandra's uniqueness of germs, for a Levi subgroup of `G` | Thesis Lemma 7.3.1 |
-| `waldspurger_regular_isInducedFrom` | Waldspurger's induction of regular nilpotent orbits from a Levi subgroup | Thesis Lemma 7.3.1 |
-| `bp_eq_3_4_3_parInd` | Beuzart-Plessis (3.4.3) and (3.4.2); van Dijk, Thms 2–3 and Remark | Thesis Prop. 7.4.1(i) |
-| `waldspurger2010_lemme_2_3` | Waldspurger, arXiv:0904.0314, §2.3, Lemme | Thesis Lemma 7.3.1 (and Prop. 7.4.1(i)) |
-| `rodier_germ_one_glPart` | Beuzart-Plessis Prop 4.8.1(i) & p. 249; Mœglin–Waldspurger; Varma; Zelevinsky | Thesis Prop. 7.4.1(i) |
 | `bp_thm_5_5_1_ii_tx` | Beuzart-Plessis, Thm 5.5.1(ii), for the centralizer `T_x` | geometric expansion near elliptic semisimple points (Thesis Ch. 12) |
 | `bp_thm_5_5_1_iv_tx_ell` | Beuzart-Plessis, Thm 5.5.1(iv), for `T_x` | the same |
 | `waldspurger2010_lift_tx_ell` | Waldspurger 2010, §3.1, Prop 6.4 and Lemme 6.2, for `T_x` | the same |
@@ -179,6 +172,13 @@ Sixteen of the 50 are not used by `local_ggp`. They are inputs of steps not yet 
 - **Lifting near elliptic points.** `waldspurger2010_lift_ell` (Waldspurger 2010, §3.1, Prop 6.4
   and Lemme 6.2), the lift of a quasi-character of `𝔤_x(F)`, `x` elliptic, to a strongly cuspidal
   function on `G(F)`, enters through `exists_scusp_lift_ell`.
+- **Geometric multiplicity of an induced character.** `mGeom_charG_parInd_eq` (Thesis Lemma 7.3.1,
+  Prop. 7.4.1(i)) uses seven axioms on Levi subgroups and induced characters:
+  `hc_character_exists_admissible_levi`, `hc_character_isQuasiCharacter_admissible_levi` and
+  `germ_unique_levi` (Harish-Chandra on `M`), `waldspurger_regular_isInducedFrom` (induction of
+  regular nilpotent orbits), `bp_eq_3_4_3_parInd` and `waldspurger2010_lemme_2_3` (the character of
+  `i_P^G(σ)` and its germs), and `rodier_germ_one_glPart` (Rodier's theorem on the `GL`-part of
+  `M`).
 
 That the three axioms on `θ_f` and `waldspurger2010_lift_ell` say what the sources say rests in part
 on three theorems proved here: `finite_parabolics` (so that the weight `v_M` in `θ_f` is not a junk value),

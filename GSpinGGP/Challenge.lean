@@ -10,6 +10,7 @@ import GSpinGGP.Literature.GxLift
 import GSpinGGP.Literature.HarishChandra
 import GSpinGGP.Literature.HarishChandraLevi
 import GSpinGGP.Literature.HarishChandraXi
+import GSpinGGP.Literature.InducedCharacter
 import GSpinGGP.Literature.InducedOrbit
 import GSpinGGP.Literature.Kottwitz
 import GSpinGGP.Literature.Kottwitz1986
@@ -18,6 +19,7 @@ import GSpinGGP.Literature.Localization
 import GSpinGGP.Literature.Luo
 import GSpinGGP.Literature.Parabolic
 import GSpinGGP.Literature.ParabolicInductionFiniteLength
+import GSpinGGP.Literature.RodierGLPart
 import GSpinGGP.Literature.SmoothRepresentations
 import GSpinGGP.Literature.SmoothRepresentationsLevi
 import GSpinGGP.Literature.SpecialKIwasawa
