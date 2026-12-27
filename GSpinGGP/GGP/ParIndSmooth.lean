@@ -41,7 +41,7 @@ noncomputable section
 
 namespace GSpinGGP
 
-variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {d : GGPData F}
+variable {F : Type} [NontriviallyNormedField F] [LocalField F] {d : GGPData F}
 
 namespace GGPData.ParIndData
 
@@ -69,24 +69,25 @@ representation `τ` of `M = P/U` (Casselman 1995, §2.4, p. 26, and §3.1, p. 32
 `f : G → V` with `f(pg) = δ_P(p)^{1/2} τ(pU) f(g)` and open stabilizer under right translation.
 The twist is written out (rather than through a character twist) so that it agrees definitionally
 with the one in the unitary induction.  For `asModule`, use `smoothInd` below. -/
-abbrev smoothIndOf {V : Type*} [AddCommGroup V] [Module ℂ V]
+abbrev smoothIndOf [IsUltrametricDist F] {V : Type*} [AddCommGroup V] [Module ℂ V]
     (τ : Representation ℂ (d.LeviQuot D.FW D.FV) V) :=
   ((D.normTwist τ).coind D.P.subtype).smoothVectors.toRepresentation
 
 /-- The space of `i_P^G(σ^∞)` (a type synonym, as for `ParIndData.Pre`). -/
-def SmoothIndV : Type :=
+def SmoothIndV [IsUltrametricDist F] : Type :=
   ↥((D.normTwist (smoothRep D.σ)).coind D.P.subtype).smoothVectors.toSubmodule
 
-instance : AddCommGroup D.SmoothIndV := inferInstanceAs
+instance [IsUltrametricDist F] : AddCommGroup D.SmoothIndV := inferInstanceAs
   (AddCommGroup ↥((D.normTwist (smoothRep D.σ)).coind D.P.subtype).smoothVectors.toSubmodule)
-instance : Module ℂ D.SmoothIndV := inferInstanceAs
+instance [IsUltrametricDist F] : Module ℂ D.SmoothIndV := inferInstanceAs
   (Module ℂ ↥((D.normTwist (smoothRep D.σ)).coind D.P.subtype).smoothVectors.toSubmodule)
 
 /-- `i_P^G(σ^∞)`: normalized smooth induction of the smooth part of `σ`. -/
-def smoothInd : Representation ℂ ↥d.G D.SmoothIndV := D.smoothIndOf (smoothRep D.σ)
+def smoothInd [IsUltrametricDist F] :
+    Representation ℂ ↥d.G D.SmoothIndV := D.smoothIndOf (smoothRep D.σ)
 
 /-- The underlying smooth induced function with values in `H_σ`. -/
-def smoothIndToPre : D.SmoothIndV →ₗ[ℂ] D.Pre where
+def smoothIndToPre [IsUltrametricDist F] : D.SmoothIndV →ₗ[ℂ] D.Pre where
   toFun f := Submodule.inclusion D.smoothSpace_le_contSpace
     ⟨fun g => ((f.val.val g : ↥(smoothVectors D.σ)) : D.σ.H), by
       refine ⟨fun p g => congrArg Subtype.val (f.val.property p g), ?_⟩
@@ -98,11 +99,11 @@ def smoothIndToPre : D.SmoothIndV →ₗ[ℂ] D.Pre where
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
-theorem toFun_smoothIndToPre
+theorem toFun_smoothIndToPre [IsUltrametricDist F]
     (f : D.SmoothIndV) (g : ↥d.G) :
     D.toFun (D.smoothIndToPre f) g = ((f.val.val g : ↥(smoothVectors D.σ)) : D.σ.H) := rfl
 
-theorem smoothIndToPre_smoothInd (g : ↥d.G)
+theorem smoothIndToPre_smoothInd [IsUltrametricDist F] (g : ↥d.G)
     (f : D.SmoothIndV) :
     D.smoothIndToPre (D.smoothInd g f) = D.rightTransLin g (D.smoothIndToPre f) := rfl
 
@@ -114,7 +115,7 @@ theorem preToParInd_rightTransLin (g : ↥d.G) (f : D.Pre) :
     D.preToParInd (D.rightTransLin g f) = (d.parInd D).ρ g (D.preToParInd f) :=
   (D.rho_coe g f).symm
 
-theorem smoothIndToPre_mem_smoothVectors
+theorem smoothIndToPre_mem_smoothVectors [IsUltrametricDist F]
     (f : D.SmoothIndV) :
     D.preToParInd (D.smoothIndToPre f) ∈ smoothVectors (d.parInd D) := by
   rw [mem_smoothVectors_iff]
@@ -126,25 +127,26 @@ theorem smoothIndToPre_mem_smoothVectors
     (Subtype.ext (Representation.mem_stabilizer.1 hk))
 
 /-- The comparison map as a linear map. -/
-def smoothIndToParIndLin : D.SmoothIndV →ₗ[ℂ] ↥(smoothVectors (d.parInd D)) :=
+def smoothIndToParIndLin [IsUltrametricDist F] : D.SmoothIndV →ₗ[ℂ] ↥(smoothVectors (d.parInd D)) :=
   (D.preToParInd ∘ₗ D.smoothIndToPre).codRestrict (smoothVectors (d.parInd D))
     D.smoothIndToPre_mem_smoothVectors
 
 /-- **The comparison map** `i_P^G(σ^∞) → i_P^G(σ)^∞`, `f ↦ f` (a smooth induced function with
 values in `σ^∞` is a smooth vector of the unitary induction). -/
-def smoothIndToParInd : D.smoothInd.IntertwiningMap (smoothRep (d.parInd D)) :=
+def smoothIndToParInd [IsUltrametricDist F] :
+    D.smoothInd.IntertwiningMap (smoothRep (d.parInd D)) :=
   ⟨D.smoothIndToParIndLin, fun g => by
     ext f
     exact D.preToParInd_rightTransLin g (D.smoothIndToPre f)⟩
 
-theorem coe_smoothIndToParInd
+theorem coe_smoothIndToParInd [IsUltrametricDist F]
     (f : D.SmoothIndV) :
     ((D.smoothIndToParInd f : ↥(smoothVectors (d.parInd D))) : (d.parInd D).H) =
       D.preToParInd (D.smoothIndToPre f) := rfl
 
 /-- **Every smooth vector of `i_P^G(σ)` is a smooth induced function with values in `σ^∞`**
 when `σ` is admissible. -/
-theorem surjective_smoothIndToParInd (hσ : IsAdmissible D.σ) :
+theorem surjective_smoothIndToParInd [IsUltrametricDist F] (hσ : IsAdmissible D.σ) :
     Function.Surjective D.smoothIndToParInd := by
   rintro ⟨v, hv⟩
   have := totallyDisconnectedSpace_subgroup F d.ambient d.G
@@ -199,7 +201,8 @@ theorem eq_zero_of_norm_eq_zero {f : D.Pre} (h : ‖f‖ = 0) : f = 0 := by
   change D.toFun f ((⟨p, hp⟩ : ↥D.P) * k) = 0
   rw [D.apply_mul_of_mem (D.toFun_mem f), hK ⟨k, hk⟩, map_zero, smul_zero]
 
-theorem injective_smoothIndToParInd : Function.Injective D.smoothIndToParInd := by
+theorem injective_smoothIndToParInd [IsUltrametricDist F] :
+    Function.Injective D.smoothIndToParInd := by
   change Function.Injective D.smoothIndToParIndLin
   rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
   intro f hf
@@ -214,13 +217,14 @@ theorem injective_smoothIndToParInd : Function.Injective D.smoothIndToParInd := 
   exact Subtype.ext (congrFun (congrArg Subtype.val h2) g)
 
 /-- **`i_P^G(σ)^∞ ≅ i_P^G(σ^∞)`** for admissible `σ`. -/
-def smoothIndEquivParInd (hσ : IsAdmissible D.σ) :
+def smoothIndEquivParInd [IsUltrametricDist F] (hσ : IsAdmissible D.σ) :
     D.smoothInd.Equiv (smoothRep (d.parInd D)) :=
   D.smoothIndToParInd.ofBijective ⟨D.injective_smoothIndToParInd, D.surjective_smoothIndToParInd hσ⟩
 
 end GGPData.ParIndData
 
-theorem GGPData.isFiniteLength_smoothRep_parInd_of_smoothInd (D : d.ParIndData)
+theorem GGPData.isFiniteLength_smoothRep_parInd_of_smoothInd [IsUltrametricDist F]
+    (D : d.ParIndData)
     (hσ : IsAdmissible D.σ)
     (h : IsFiniteLength (MonoidAlgebra ℂ ↥d.G) D.smoothInd.asModule) :
     IsFiniteLength (MonoidAlgebra ℂ ↥d.G) (smoothRep (d.parInd D)).asModule :=
