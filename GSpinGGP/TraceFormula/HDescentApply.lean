@@ -25,8 +25,8 @@ his (11.6.3), p. 251 (Thesis, proof of Prop 12.3.1).
 * `kernelK_eq_descent`: the formula for `K(f, g)`, `f` supported in `A_G(F) Ω_x^{G(F)}`;
 * `distribJ_eq_descent`: the resulting expression of `J(f)`.
 
-`F` is non-archimedean here: the domains are open and closed.  Over `ℝ` the formulas are the same,
-for `Ω_x` open with completely invariant image in `SO(W)`.
+`F` is non-archimedean here: the domains are open and closed.  Over `ℝ` and `ℂ` the formulas are
+the same, for `Ω_x` open with completely invariant image in `SO(W)`.
 -/
 
 noncomputable section
@@ -43,8 +43,8 @@ namespace GGPData
 Astérisque 418, §3.2, p. 63 and Remark p. 66, with the condition `η^{H̄}_x̄ ≠ 0` on `Ω` itself), for
 `Ω` the preimage in `H_x(F)` of a subset of `H̄_x̄(F)`; these are the hypotheses on `Ω` of
 `bp_3_2_5_HmodAGH`, where they are compared with the source.  For `F` non-archimedean, complete
-invariance is replaced by the stronger condition that `Ω` is closed; over `ℝ` it has to be complete
-invariance of the image of `Ω` in `SO(W)(ℝ)`, the other conditions being the same. -/
+invariance is replaced by the stronger condition that `Ω` is closed; over `ℝ` and `ℂ` it has to be
+complete invariance of the image of `Ω` in `SO(W)(F)`, the other conditions being the same. -/
 structure IsGoodDomainHbar {F : Type} [NontriviallyNormedField F] [LocalField F]
     [IsUltrametricDist F] (d : GGPData F) (x : ↥(GSpin d.QW)) (Ω : Set ↥d.H) : Prop where
   /-- `Ω ⊆ H_x(F)`. -/
@@ -248,7 +248,11 @@ theorem kernelK_eq_descent (hW : ¬ IsHypPlane d.QW)
 
 /-- **Semisimple descent of `J(f)` at `diag x`** (Beuzart-Plessis, Astérisque 418, (11.6.3), p. 251,
 second equality; Thesis, proof of Prop 12.3.1): `kernelK_eq_descent` under the integral over
-`H(F)\G(F)/A_G(F)`, for a strongly cuspidal test function `f` supported in `A_G(F) Ω_x^{G(F)}`. -/
+`H(F)\G(F)/A_G(F)`, for `f` continuous, `χ`-equivariant and compactly supported modulo `A_G(F)`,
+supported in `A_G(F) Ω_x^{G(F)}`; the factor `|C_x|⁻¹` is the index of `kernelK_eq_descent`.
+Strong cuspidality is not used here: it enters with the convergence of the outer integral.  Over
+`ℝ` and `ℂ` the statement is the same for strongly cuspidal Schwartz functions whose support has
+closure in `A_G(F) Ω_x^{G(F)}`. -/
 theorem distribJ_eq_descent (hW : ¬ IsHypPlane d.QW)
     (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
     {N : Set ↥d.G} {N' : Set ↥(d.restrictFix x hx).G} {N'' : Set ↥(d.torusOf x)}
@@ -258,7 +262,8 @@ theorem distribJ_eq_descent (hW : ¬ IsHypPlane d.QW)
     (μx : Measure ↥(d.HxbSub x)) [μx.IsHaarMeasure]
     {m : Measure (CosetSpace (d.HxbSub x).subtype)}
     (hm : IsWeilMeasure (d.HxbSub x).subtype (Measure.haar : Measure d.HmodAGH) μx m)
-    (χ : CentralCharOn d) (ψ : NontrivialAddChar F) {f : ↥d.G → ℂ} (hfS : f ∈ ScuspTestFn d χ)
+    (χ : CentralCharOn d) (ψ : NontrivialAddChar F) {f : ↥d.G → ℂ} (hfc : Continuous f)
+    (hfχ : IsChiEquivariant d χ f) (hfs : HasCompactSupportModAG d f)
     (hf : Function.support f ⊆ (d.AG : Set ↥d.G) * d.conjSat (d.centProdSet hx Ω' Ω'')) :
     distribJ d ψ f = (Nat.card (d.pmQuot x) : ℂ)⁻¹ *
       ∫ p : d.HGQuot, ∫ q, ∫ y : ↥(d.HxbSub x),
@@ -272,8 +277,8 @@ theorem distribJ_eq_descent (hW : ¬ IsHypPlane d.QW)
                   ↥d.H) : ↥d.G) *
                   Quotient.out (CosetSpace.out d.toGmodAG p : d.GmodAG))
                 (Quotient.out (y : d.HmodAGH))) y ∂μx ∂m ∂d.weilMeasureHG := by
-  simp only [distribJ, kernelK_eq_descent hW hss hp hs hP μx hm χ ψ hfS.1.continuous hfS.2.1
-    hfS.2.2.1 hf, integral_const_mul]
+  simp only [distribJ, kernelK_eq_descent hW hss hp hs hP μx hm χ ψ hfc hfχ hfs hf,
+    integral_const_mul]
 
 end GGPData
 
