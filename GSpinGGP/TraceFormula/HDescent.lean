@@ -80,6 +80,12 @@ theorem mem_HxSub_iff {y : ↥d.H} :
   rw [Subgroup.mem_centralizer_singleton_iff]
   exact ⟨fun h => congrArg Subtype.val h, fun h => Subtype.ext h⟩
 
+variable (d) in
+/-- `H_x(F) ⊆ G_x(F) = Z_G(diag x)(F)`. -/
+theorem coe_mem_centralizer {h : ↥d.H} (hh : h ∈ d.HxSub x) :
+    (h : ↥d.G) ∈ Subgroup.centralizer {d.diag x} :=
+  Subgroup.mem_centralizer_singleton_iff.2 (mem_HxSub_iff.1 hh)
+
 private theorem mul_comm_of_mem_AGH {c : ↥d.G} (hc : c ∈ d.AGH) (g : ↥d.G) : g * c = c * g :=
   (Subgroup.mem_center_iff.mp (d.AG_le_center (d.AGH_le_AG hc)) g)
 

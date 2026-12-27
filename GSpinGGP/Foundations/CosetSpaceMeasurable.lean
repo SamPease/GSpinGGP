@@ -22,6 +22,7 @@ by `Quotient.out` and need not be measurable itself.
 
 * `CosetSpace.measurable_iff_comp_mk`, `measurable_iff_comp_prodMap_of_surjective`;
 * `CosetSpace.measurable_comp_out`, `CosetSpace.stronglyMeasurable_comp_out`;
+* `stronglyMeasurable_integral_of_comp_surjective`: functions defined by integrals over a quotient;
 * `Prod.instMeasurableMul`: product instance of `MeasurableMul` (and `MeasurableAdd`);
 * `Topology.IsClosedEmbedding.prodMk_of_continuous`: `x ↦ (f x, g x)` is a closed embedding when `f`
   is continuous into a Hausdorff space and `g` is a closed embedding;
@@ -53,10 +54,7 @@ theorem measurable_comp_out {β : Type*} [MeasurableSpace β] {G : Γ → β} (h
     (hinv : ∀ s x, G (ι s * x) = G x) : Measurable fun q => G (out ι q) := by
   refine (measurable_iff_comp_mk ι).2 ?_
   convert hG using 1
-  funext x
-  obtain ⟨s, hs⟩ := exists_out_mk ι x
-  simp only [Function.comp_apply]
-  conv_rhs => rw [hs, hinv]
+  exact funext (apply_out_mk ι hinv)
 
 /-- The strongly measurable form of `measurable_comp_out` (any pseudo-metrizable codomain). -/
 theorem stronglyMeasurable_comp_out {E : Type*} [TopologicalSpace E]
@@ -104,6 +102,25 @@ theorem measurable_iff_comp_prodMap_of_surjective {X₁ X₂ Y₁ Y₂ β : Type
     Measurable h ↔ Measurable (h ∘ Prod.map f g) := by
   have := TauCeti.polishSpace_of_weaklyLocallyCompactSpace (X₁ × X₂)
   exact (Measurable.measurable_comp_iff_of_surjective (hf.prodMap hg) (hfs.prodMap hgs)).symm
+
+/-- **Measurability of a partial integral on quotients**: if `p : A → C` and `q : B → D` are
+continuous surjections and `(a, b) ↦ H (p a) (q b)` is measurable, then `c ↦ ∫ H c y dμ(y)` is
+strongly measurable (Souslin, `measurable_iff_comp_prodMap_of_surjective`). -/
+theorem stronglyMeasurable_integral_of_comp_surjective {A B C D : Type*}
+    [TopologicalSpace A] [LocallyCompactSpace A] [T2Space A] [SecondCountableTopology A]
+    [MeasurableSpace A] [BorelSpace A]
+    [TopologicalSpace B] [LocallyCompactSpace B] [T2Space B] [SecondCountableTopology B]
+    [MeasurableSpace B] [BorelSpace B]
+    [TopologicalSpace C] [T2Space C] [SecondCountableTopology C] [MeasurableSpace C] [BorelSpace C]
+    [TopologicalSpace D] [T2Space D] [SecondCountableTopology D] [MeasurableSpace D] [BorelSpace D]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+    [SecondCountableTopology E] {p : A → C} {q : B → D} (hp : Continuous p)
+    (hps : Function.Surjective p) (hq : Continuous q) (hqs : Function.Surjective q)
+    {H : C → D → E} (hH : Measurable fun z : A × B => H (p z.1) (q z.2)) (μ : Measure D)
+    [SFinite μ] : StronglyMeasurable fun c => ∫ y, H c y ∂μ := by
+  have : Measurable (Function.uncurry H) :=
+    (measurable_iff_comp_prodMap_of_surjective hp.measurable hps hq.measurable hqs).2 hH
+  exact this.stronglyMeasurable.integral_prod_right
 
 @[to_additive]
 instance _root_.Prod.instMeasurableMul {A B : Type*} [Mul A] [MeasurableSpace A] [MeasurableMul A]

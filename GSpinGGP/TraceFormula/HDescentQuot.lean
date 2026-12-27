@@ -137,13 +137,8 @@ theorem finiteIndex_HxbSub :
   ⟨by rw [index_HxbSub]; exact Nat.card_pos.ne'⟩
 
 /-- **`H̄_x̄(F)` is closed in `H̄(F)`**: its preimage `H_x(F)` (a centralizer) is closed. -/
-theorem isClosed_HxbSub : IsClosed (d.HxbSub x : Set d.HmodAGH) := by
-  rw [← (QuotientGroup.isQuotientMap_mk (N := d.AGHinH)).isClosed_preimage]
-  have : (QuotientGroup.mk : ↥d.H → d.HmodAGH) ⁻¹' (d.HxbSub x : Set d.HmodAGH) =
-      (d.HxSub x : Set ↥d.H) := by
-    rw [← comap_mk_HxbSub]; rfl
-  rw [this]
-  exact Set.isClosed_centralizer {d.diagH x}
+theorem isClosed_HxbSub : IsClosed (d.HxbSub x : Set d.HmodAGH) :=
+  isClosed_map_mk' AGHinH_le_HxSub (Set.isClosed_centralizer {d.diagH x})
 
 instance locallyCompactSpace_HxbSub : LocallyCompactSpace ↥(d.HxbSub x) :=
   isClosed_HxbSub.isClosedEmbedding_subtypeVal.locallyCompactSpace
