@@ -573,6 +573,7 @@ import GSpinGGP.Sanity.LocalAnalysisAudit
 import GSpinGGP.Sanity.LocalSchwartzAudit
 import GSpinGGP.Sanity.StatementInvariance
 import GSpinGGP.Sanity.TxHarmonicAudit
+import GSpinGGP.Sanity.TxExpDomainAudit
 import GSpinGGP.Sanity.TxLocalChartAudit
 import GSpinGGP.Sanity.GxThetaBP
 import GSpinGGP.Sanity.GxScuspProdFn
@@ -644,4 +645,5 @@ import GSpinGGP.TraceFormula.TxExpChart
 import GSpinGGP.TraceFormula.TxProductIdealSum
 import GSpinGGP.TraceFormula.TxProductCentralizer
 import GSpinGGP.TraceFormula.TxSlices
+import GSpinGGP.TraceFormula.TxExpDomain
 import GSpinGGP.TraceFormula.TxLocalChart
