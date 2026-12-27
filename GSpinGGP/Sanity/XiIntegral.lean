@@ -139,11 +139,16 @@ private theorem chi_inv_mul_xi_eq_one {K₁ : Subgroup ↥d.G}
   rw [map_mul, map_inv, χ.trivial_AGH _ hb', inv_one, mul_one] at hab
   rw [hab, hξ, inv_one, Circle.coe_one, one_mul]
 
-/-- There is `f ∈ 𝒞(A_G(F)\G(F), χ⁻¹)` with `∫_{H/A_{G,H}} f(h) ξ(h) dh ≠ 0`. -/
-private theorem exists_hcSchwartzChi_integral_ne_zero (IW : d.IwasawaDatum) :
-    ∃ f ∈ d.HCSchwartzChi χ IW,
-      ∫ q : d.HmodAGH, f (Quotient.out q : ↥d.H) *
-        d.xi ψ.toAddChar (Quotient.out q) ∂Measure.haar ≠ 0 := by
+/-- There is a compact open subgroup `K'` such that the function `f ∈ 𝒞(A_G(F)\G(F), χ⁻¹)`
+supported on `A_G(F) K'` with value `χ(a)⁻¹` at `a k` satisfies
+`∫_{H/A_{G,H}} f(h) ξ(h) dh ≠ 0`. -/
+theorem exists_subgroup_hcSchwartzChi_integral_ne_zero (IW : d.IwasawaDatum) :
+    ∃ K' : Subgroup ↥d.G, IsOpen (K' : Set ↥d.G) ∧ IsCompact (K' : Set ↥d.G) ∧
+      ∃ f ∈ d.HCSchwartzChi χ IW,
+        (∀ (a : ↥d.AG) g, (a : ↥d.G)⁻¹ * g ∈ K' → f g = (((χ.toHom a)⁻¹ : Circle) : ℂ)) ∧
+        (∀ g, (¬ ∃ a : ↥d.AG, (a : ↥d.G)⁻¹ * g ∈ K') → f g = 0) ∧
+        ∫ q : d.HmodAGH, f (Quotient.out q : ↥d.H) *
+          d.xi ψ.toAddChar (Quotient.out q) ∂Measure.haar ≠ 0 := by
   have := totallyDisconnectedSpace_subgroup F d.ambient d.G
   have hcent : ∀ (a : ↥d.AG) (y : ↥d.G), y * a = a * y :=
     fun a => Subgroup.mem_center_iff.1 (d.AG_le_center a.property)
@@ -161,7 +166,7 @@ private theorem exists_hcSchwartzChi_integral_ne_zero (IW : d.IwasawaDatum) :
       ((QuotientGroup.continuous_mk (N := d.AG)).tendsto' 1 1 rfl hV))
   obtain ⟨f, hmem, hf, hf0⟩ := exists_hcSchwartzChi_on_AG_mul χ IW hK'o hK'c
     fun a ha => hK₁χ a (hK' ha).1
-  refine ⟨f, hmem, ?_⟩
+  refine ⟨K', hK'o, hK'c, f, hmem, hf, hf0, ?_⟩
   -- on `H(F)/A_{G,H}(F)` the function `f ξ` is the indicator of an open set with compact closure
   let E : Set d.HmodAGH := d.toGmodAG ⁻¹' (QuotientGroup.mk '' (K' : Set ↥d.G))
   have hEo : IsOpen E := (QuotientGroup.isOpenMap_coe _ hK'o).preimage d.continuous_toGmodAG
@@ -203,7 +208,8 @@ private theorem exists_hcSchwartzChi_integral_ne_zero (IW : d.IwasawaDatum) :
 /-- **The `ξ`-integral is not zero**, for every GGP datum and every `χ`. -/
 theorem exists_xiIntegral_ne_zero (IW : d.IwasawaDatum) :
     ∃ f ∈ d.WeakSchwartzChi χ IW, d.xiIntegral χ ψ IW f ≠ 0 := by
-  obtain ⟨f, hmem, hne⟩ := exists_hcSchwartzChi_integral_ne_zero ψ χ IW
+  obtain ⟨-, -, -, f, hmem, -, -, hne⟩ :=
+    exists_subgroup_hcSchwartzChi_integral_ne_zero ψ χ IW
   refine ⟨f, HCSchwartzChi_subset_weakSchwartzChi d χ IW hmem, ?_⟩
   rwa [d.xiIntegral_eq_integral_of_exists (d.existsUnique_isXiExtension χ ψ IW).exists hmem]
 
@@ -240,7 +246,8 @@ theorem exists_isXiExtension_ne_zero (IW : d.IwasawaDatum) :
 theorem not_isXiExtension_zero (IW : d.IwasawaDatum) :
     ¬ d.IsXiExtension χ ψ IW 0 := by
   intro h0
-  obtain ⟨f, hmem, hne⟩ := exists_hcSchwartzChi_integral_ne_zero ψ χ IW
+  obtain ⟨-, -, -, f, hmem, -, -, hne⟩ :=
+    exists_subgroup_hcSchwartzChi_integral_ne_zero ψ χ IW
   exact hne (h0.eq_integral ⟨f, HCSchwartzChi_subset_weakSchwartzChi d χ IW hmem⟩ hmem).symm
 
 /-- The extension predicate `IsXiExtension` also rejects the nonzero wrong form
@@ -248,7 +255,8 @@ theorem not_isXiExtension_zero (IW : d.IwasawaDatum) :
 theorem not_isXiExtension_neg (IW : d.IwasawaDatum) :
     ¬ d.IsXiExtension χ ψ IW (-d.xiExtension χ ψ IW) := by
   intro hneg
-  obtain ⟨f, hmem, hne⟩ := exists_hcSchwartzChi_integral_ne_zero ψ χ IW
+  obtain ⟨-, -, -, f, hmem, -, -, hne⟩ :=
+    exists_subgroup_hcSchwartzChi_integral_ne_zero ψ χ IW
   have h1 := (isXiExtension_xiExtension ⟨_, hneg⟩).eq_integral
     ⟨f, HCSchwartzChi_subset_weakSchwartzChi d χ IW hmem⟩ hmem
   have h2 := hneg.eq_integral ⟨f, HCSchwartzChi_subset_weakSchwartzChi d χ IW hmem⟩ hmem

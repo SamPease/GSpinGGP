@@ -626,7 +626,9 @@ import GSpinGGP.Foundations.CharacterAverage
 import GSpinGGP.GGP.SpecPOpen
 import GSpinGGP.TraceFormula.LogNormH
 import GSpinGGP.TraceFormula.XiIntegral
+import GSpinGGP.TraceFormula.ExplicitIntertwining
 import GSpinGGP.Sanity.XiIntegral
+import GSpinGGP.Sanity.ExplicitIntertwining
 import GSpinGGP.Foundations.CentralizerIsoProd
 import GSpinGGP.Foundations.DescentJacobianLocal
 import GSpinGGP.TraceFormula.TxExpChart
