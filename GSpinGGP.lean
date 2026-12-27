@@ -108,6 +108,7 @@ import GSpinGGP.Foundations.RealEmbeddingClassification
 import GSpinGGP.Foundations.RealLieGroup
 import GSpinGGP.Foundations.RealLieStructureOfClosed
 import GSpinGGP.Foundations.LocalAnalysis
+import GSpinGGP.Foundations.LocalSchwartz
 import GSpinGGP.Foundations.PAdicQuadraticForms
 import GSpinGGP.Foundations.PAdicSquareClass
 import GSpinGGP.Foundations.WeilMeasure
@@ -549,6 +550,7 @@ import GSpinGGP.Sanity.KottwitzSignAudit
 import GSpinGGP.Sanity.HilbertTraceAudit
 import GSpinGGP.Sanity.LieRepresentationsAudit
 import GSpinGGP.Sanity.LocalAnalysisAudit
+import GSpinGGP.Sanity.LocalSchwartzAudit
 import GSpinGGP.Sanity.StatementInvariance
 import GSpinGGP.Sanity.TxHarmonicAudit
 import GSpinGGP.Sanity.GxThetaBP

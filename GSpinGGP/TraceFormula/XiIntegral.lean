@@ -82,13 +82,14 @@ variable (d : GGPData F) (χ : CentralCharOn d) (IW : d.IwasawaDatum) (ψ : Nont
 /-! ## 1. Growth conditions -/
 
 /-- The seminorm `sup_g |f(g)| Ξ^G(g)⁻¹ σ_{A_G\G}(g)⁻ⁿ` of the weak Harish-Chandra–Schwartz space
-(BP §1.5).  It is meaningful for `f` with `HasWeakGrowth IW n f`. -/
+(Beuzart-Plessis, Astérisque 418, §1.5, pp. 25, 27): the general `growthSeminorm` for `Ξ^G` and
+`σ_{A_G\G}`.  It is meaningful for `f` with `HasWeakGrowth IW n f`. -/
 def weakSeminorm (n : ℕ) (f : ↥d.G → ℂ) : ℝ :=
-  ⨆ g : ↥d.G, ‖f g‖ * (IW.xiHC g)⁻¹ * (d.logNormModAG g ^ n)⁻¹
+  growthSeminorm IW.xiHC d.logNormModAG n f
 
 /-- `|f| ≤ C Ξ^G σ_{A_G\G}ⁿ` for some `C`, i.e. the seminorm `weakSeminorm IW n f` is finite. -/
 def HasWeakGrowth (n : ℕ) (f : ↥d.G → ℂ) : Prop :=
-  BddAbove (Set.range fun g : ↥d.G => ‖f g‖ * (IW.xiHC g)⁻¹ * (d.logNormModAG g ^ n)⁻¹)
+  HasGrowth IW.xiHC d.logNormModAG n f
 
 /-! ## 2. The one-parameter group scaling `λ` -/
 
@@ -321,7 +322,7 @@ private theorem exists_scaling {K' : Subgroup ↥d.G} (hK'o : IsOpen (K' : Set �
     ∃ ρ : ℝ, 0 < ρ ∧ ρ < 1 ∧ ∀ s : F, ‖s‖ ≤ ρ → ∃ T : d.HmodAGH ≃ₜ* d.HmodAGH,
       MeasurePreserving T Measure.haar Measure.haar ∧
       (∀ (χ : CentralCharOn d) (f : ↥d.G → ℂ), IsChiEquivariant d χ f →
-        d.IsBiInvariant K' f →
+        IsBiInvariant K' f →
         ∀ q, f (Quotient.out (T q) : ↥d.H) = f (Quotient.out q : ↥d.H)) ∧
       ∀ q, d.lam (Quotient.out (T q)) = (1 + s) * d.lam (Quotient.out q) := by
   obtain ⟨ρ, hρ, hρ1, hlift⟩ := d.exists_torus_lift hK'o
@@ -332,7 +333,7 @@ private theorem exists_scaling {K' : Subgroup ↥d.G} (hK'o : IsOpen (K' : Set �
   · obtain ⟨h, rfl⟩ := QuotientGroup.mk_surjective q
     rw [hT, apply_out_mk (Φ := fun h : ↥d.H => f h) fun _ _ => d.apply_eq_of_mk_eq hχ,
       apply_out_mk (Φ := fun h : ↥d.H => f h) fun _ _ => d.apply_eq_of_mk_eq hχ, he]
-    exact hf _ hSK _ (K'.inv_mem hSK) _
+    exact isBiInvariant_iff_mul_mul.1 hf _ hSK _ (K'.inv_mem hSK) _
   · obtain ⟨h, rfl⟩ := QuotientGroup.mk_surjective q
     rw [hT, apply_out_mk fun _ _ => d.lam_eq_of_mk_eq, apply_out_mk fun _ _ => d.lam_eq_of_mk_eq,
       lam_conj_of_torus hS (he h), hu]
@@ -356,7 +357,7 @@ private theorem weakTerm_le_iff {n : ℕ} {f : ↥d.G → ℂ} {g : ↥d.G} {C :
 /-- `HasWeakGrowth` as a pointwise bound. -/
 theorem hasWeakGrowth_iff {n : ℕ} {f : ↥d.G → ℂ} :
     d.HasWeakGrowth IW n f ↔ ∃ C, ∀ g, ‖f g‖ ≤ C * (IW.xiHC g * d.logNormModAG g ^ n) := by
-  simp only [HasWeakGrowth, bddAbove_def, Set.forall_mem_range, weakTerm_le_iff]
+  simp only [HasWeakGrowth, HasGrowth, bddAbove_def, Set.forall_mem_range, weakTerm_le_iff]
 
 /-- `|f| ≤ ‖f‖_n Ξ^G σ_{A_G\G}ⁿ`. -/
 theorem HasWeakGrowth.norm_le {n : ℕ} {f : ↥d.G → ℂ} (hf : d.HasWeakGrowth IW n f) (g : ↥d.G) :
@@ -378,22 +379,17 @@ private theorem weight_nonneg (n : ℕ) (g : ↥d.G) : 0 ≤ IW.xiHC g * d.logNo
 /-- The growth condition weakens as `n` grows, since `σ ≥ 1`. -/
 theorem HasWeakGrowth.mono {n m : ℕ} (hnm : n ≤ m) {f : ↥d.G → ℂ} (hf : d.HasWeakGrowth IW n f) :
     d.HasWeakGrowth IW m f :=
-  hasWeakGrowth_iff.2 ⟨_, fun g => (hf.norm_le g).trans (mul_le_mul_of_nonneg_left
-    (mul_le_mul_of_nonneg_left (pow_le_pow_right₀ (d.isLogNorm_logNormModAG.one_le g) hnm)
-      (IW.toIwasawaDecomp.xi_nonneg g)) (weakSeminorm_nonneg n f))⟩
+  HasGrowth.mono IW.toIwasawaDecomp.xi_nonneg d.isLogNorm_logNormModAG.one_le hnm hf
 
 /-- The growth condition is stable under sums. -/
 theorem HasWeakGrowth.add {n : ℕ} {f f' : ↥d.G → ℂ} (hf : d.HasWeakGrowth IW n f)
     (hf' : d.HasWeakGrowth IW n f') : d.HasWeakGrowth IW n (f + f') :=
-  hasWeakGrowth_iff.2 ⟨_, fun g => (norm_add_le _ _).trans
-    ((add_le_add (hf.norm_le g) (hf'.norm_le g)).trans_eq (add_mul _ _ _).symm)⟩
+  HasGrowth.add IW.toIwasawaDecomp.xi_nonneg d.isLogNorm_logNormModAG.nonneg hf hf'
 
 /-- The growth condition is stable under scalar multiples. -/
 theorem HasWeakGrowth.smul {n : ℕ} (a : ℂ) {f : ↥d.G → ℂ} (hf : d.HasWeakGrowth IW n f) :
     d.HasWeakGrowth IW n (a • f) :=
-  hasWeakGrowth_iff.2 ⟨‖a‖ * d.weakSeminorm IW n f, fun g => by
-    rw [Pi.smul_apply, norm_smul, mul_assoc]
-    exact mul_le_mul_of_nonneg_left (hf.norm_le g) (norm_nonneg a)⟩
+  HasGrowth.smul a hf
 
 /-- The growth condition is stable under differences. -/
 theorem HasWeakGrowth.sub {n : ℕ} {f f' : ↥d.G → ℂ} (hf : d.HasWeakGrowth IW n f)
@@ -438,10 +434,6 @@ theorem HasWeakGrowth.translate {n : ℕ} {f : ↥d.G → ℂ} (hf : d.HasWeakGr
     (isCompact_singleton (x := x)) (isCompact_singleton (x := y))
   exact (h f hf x rfl y rfl).1
 
-private theorem IsBiInvariant.mono {K' K'' : Subgroup ↥d.G} (h : K'' ≤ K') {f : ↥d.G → ℂ}
-    (hf : d.IsBiInvariant K' f) : d.IsBiInvariant K'' f :=
-  fun k hk k' hk' => hf k (h hk) k' (h hk')
-
 variable (d) in
 private theorem exists_compactOpen_le {K' : Subgroup ↥d.G} (hK'o : IsOpen (K' : Set ↥d.G)) :
     ∃ K'' : Subgroup ↥d.G, IsOpen (K'' : Set ↥d.G) ∧ IsCompact (K'' : Set ↥d.G) ∧ K'' ≤ K' := by
@@ -449,55 +441,59 @@ private theorem exists_compactOpen_le {K' : Subgroup ↥d.G} (hK'o : IsOpen (K' 
   exact exists_compactOpenSubgroup_subset (K' : Set ↥d.G) (hK'o.mem_nhds K'.one_mem)
 
 variable (d χ IW) in
-/-- **The weak Harish-Chandra–Schwartz space `𝒞^w(A_G(F)\G(F), χ⁻¹)`** (Thesis §9.1; BP §1.5),
-`p`-adic case: the functions `f` that are bi-invariant under some compact open subgroup, satisfy
-`f(ag) = χ(a)⁻¹ f(g)` for `a ∈ A_G(F)`, and are bounded by a multiple of `Ξ^G σ_{A_G\G}ⁿ` for some
-`n`. -/
+/-- **The weak Harish-Chandra–Schwartz space `𝒞^w(A_G(F)\G(F), χ⁻¹)`** (Thesis §9.1;
+Beuzart-Plessis, Astérisque 418, §1.5, pp. 26–27, for the untwisted space): the functions `f` with
+`f(ag) = χ(a)⁻¹ f(g)` for `a ∈ A_G(F)` that are weak Schwartz functions (`LocalIsWeakSchwartz`) for
+the weights `Ξ^G` and `σ_{A_G\G}`. For `F` non-archimedean this means that `f` is bi-invariant
+under some compact open subgroup and bounded by a multiple of `Ξ^G σ_{A_G\G}ⁿ` for some `n`
+(`mem_weakSchwartzChi_iff`). The archimedean clause asks for `f` smooth and one `n` such that all
+`R(u) L(v) f`, `u, v ∈ U(𝔤)`, are bounded by multiples of `Ξ^G σ_{A_G\G}ⁿ`.
+This file still assumes `[PAdicField F]`, so the archimedean clause is at present reached only
+through `Foundations/LocalSchwartz.lean`. -/
 def WeakSchwartzChi : Submodule ℂ (↥d.G → ℂ) where
-  carrier := {f | (∃ K' : Subgroup ↥d.G, IsOpen (K' : Set ↥d.G) ∧ IsCompact (K' : Set ↥d.G) ∧
-      d.IsBiInvariant K' f) ∧ IsChiEquivariant d χ f ∧ ∃ n, d.HasWeakGrowth IW n f}
-  zero_mem' := by
-    obtain ⟨K', hK'o, hK'c, -⟩ := d.exists_compactOpen_le (K' := ⊤) isOpen_univ
-    exact ⟨⟨K', hK'o, hK'c, fun _ _ _ _ _ => rfl⟩, fun _ _ => (mul_zero _).symm, 0,
-      hasWeakGrowth_iff.2 ⟨0, fun g => by simp⟩⟩
+  carrier := {f | IsChiEquivariant d χ f ∧ LocalIsWeakSchwartz F IW.xiHC d.logNormModAG f}
+  zero_mem' := ⟨fun _ _ => (mul_zero _).symm, .zero F _ _ d.isClosed_G⟩
   add_mem' := by
-    rintro f f' ⟨⟨K₁, h₁o, h₁c, h₁⟩, hf, n, hn⟩ ⟨⟨K₂, h₂o, h₂c, h₂⟩, hf', m, hm⟩
-    refine ⟨⟨K₁ ⊓ K₂, h₁o.inter h₂o, h₁c.inter_right (K₂.isClosed_of_isOpen h₂o), ?_⟩, ?_, ?_⟩
-    · intro k hk k' hk' g
-      exact congrArg₂ (· + ·) (h₁ k hk.1 k' hk'.1 g) (h₂ k hk.2 k' hk'.2 g)
-    · intro a g
-      rw [Pi.add_apply, Pi.add_apply, hf, hf', mul_add]
-    · exact ⟨max n m, (hn.mono (le_max_left _ _)).add (hm.mono (le_max_right _ _))⟩
+    rintro f f' ⟨hf, hn⟩ ⟨hf', hm⟩
+    refine ⟨fun a g => ?_, hn.add IW.toIwasawaDecomp.xi_nonneg d.isLogNorm_logNormModAG.one_le hm⟩
+    rw [Pi.add_apply, Pi.add_apply, hf, hf', mul_add]
   smul_mem' := by
-    rintro a f ⟨⟨K', hK'o, hK'c, hK'⟩, hf, n, hn⟩
-    refine ⟨⟨K', hK'o, hK'c, fun k hk k' hk' g => ?_⟩, fun b g => ?_, n, hn.smul a⟩
-    · exact congrArg (a • ·) (hK' k hk k' hk' g)
-    · rw [Pi.smul_apply, Pi.smul_apply, hf, smul_eq_mul, smul_eq_mul, mul_left_comm]
+    rintro a f ⟨hf, hn⟩
+    refine ⟨fun b g => ?_, hn.smul a⟩
+    rw [Pi.smul_apply, Pi.smul_apply, hf, smul_eq_mul, smul_eq_mul, mul_left_comm]
+
+/-- `𝒞^w(A_G(F)\G(F), χ⁻¹)` for `F` non-archimedean: bi-invariance under a compact open subgroup,
+`χ⁻¹`-equivariance, and `|f| ≤ C Ξ^G σ_{A_G\G}ⁿ` for some `n` and `C`. -/
+theorem mem_weakSchwartzChi_iff {f : ↥d.G → ℂ} :
+    f ∈ d.WeakSchwartzChi χ IW ↔
+      (∃ K' : Subgroup ↥d.G, IsOpen (K' : Set ↥d.G) ∧ IsCompact (K' : Set ↥d.G) ∧
+        IsBiInvariant K' f) ∧ IsChiEquivariant d χ f ∧ ∃ n, d.HasWeakGrowth IW n f :=
+  (and_congr_right' localIsWeakSchwartz_iff).trans and_left_comm
 
 /-- Membership in `𝒞^w(A_G(F)\G(F), χ⁻¹)` from bi-invariance under an open subgroup, not necessarily
 compact. -/
 theorem mem_weakSchwartzChi_of_isOpen {f : ↥d.G → ℂ} {K' : Subgroup ↥d.G}
-    (hK'o : IsOpen (K' : Set ↥d.G)) (hK' : d.IsBiInvariant K' f) (hf : IsChiEquivariant d χ f)
+    (hK'o : IsOpen (K' : Set ↥d.G)) (hK' : IsBiInvariant K' f) (hf : IsChiEquivariant d χ f)
     {n : ℕ} (hn : d.HasWeakGrowth IW n f) : f ∈ d.WeakSchwartzChi χ IW := by
   obtain ⟨K'', ho, hc, hle⟩ := d.exists_compactOpen_le hK'o
-  exact ⟨⟨K'', ho, hc, hK'.mono hle⟩, hf, n, hn⟩
+  exact mem_weakSchwartzChi_iff.2 ⟨⟨K'', ho, hc, fun k hk => hK' k (hle hk)⟩, hf, n, hn⟩
 
 variable (d χ IW) in
 /-- `𝒞(A_G(F)\G(F), χ⁻¹) ⊆ 𝒞^w(A_G(F)\G(F), χ⁻¹)`. -/
 theorem HCSchwartzChi_subset_weakSchwartzChi :
     d.HCSchwartzChi χ IW ⊆ d.WeakSchwartzChi χ IW :=
-  fun f hf => ⟨hf.1, hf.2.1, 0, by simpa only [HasWeakGrowth, pow_zero, inv_one] using hf.2.2 0⟩
+  fun _ hf => ⟨hf.1, hf.2.localIsWeakSchwartz⟩
 
 /-- `𝒞^w(A_G(F)\G(F), χ⁻¹)` is stable under left and right translation. -/
 theorem translate_mem_weakSchwartzChi {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchwartzChi χ IW)
     (x y : ↥d.G) : (fun g => f (x⁻¹ * g * y)) ∈ d.WeakSchwartzChi χ IW := by
-  obtain ⟨⟨K', hK'o, -, hK'⟩, hχ, n, hn⟩ := hf
+  obtain ⟨⟨K', hK'o, -, hK'⟩, hχ, n, hn⟩ := mem_weakSchwartzChi_iff.1 hf
   have hconj : ∀ z : ↥d.G, Continuous fun g : ↥d.G => z⁻¹ * g * z⁻¹⁻¹ := fun z => by fun_prop
   refine mem_weakSchwartzChi_of_isOpen (n := n)
     (K' := K'.comap (MulAut.conj x⁻¹).toMonoidHom ⊓ K'.comap (MulAut.conj y⁻¹).toMonoidHom)
     ((hK'o.preimage (hconj x)).inter (hK'o.preimage (hconj y))) ?_ ?_ ?_
-  · intro k hk k' hk' g
-    have h := hK' _ hk.1 _ hk'.2 (x⁻¹ * g * y)
+  · refine isBiInvariant_iff_mul_mul.2 fun k hk k' hk' g => ?_
+    have h := isBiInvariant_iff_mul_mul.1 hK' _ hk.1 _ hk'.2 (x⁻¹ * g * y)
     simp only [MulEquiv.coe_toMonoidHom, MulAut.conj_apply] at h
     exact (congrArg f (by group)).trans h
   · intro a g
@@ -509,11 +505,13 @@ theorem translate_mem_weakSchwartzChi {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSch
 /-- `𝒞^w(A_G(F)\G(F), χ⁻¹)` is stable under `f ↦ (g ↦ conj f(g⁻¹))`. -/
 theorem conj_inv_mem_weakSchwartzChi {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchwartzChi χ IW) :
     (fun g => star (f g⁻¹)) ∈ d.WeakSchwartzChi χ IW := by
-  obtain ⟨⟨K', hK'o, hK'c, hK'⟩, hχ, n, hn⟩ := hf
-  refine ⟨⟨K', hK'o, hK'c, fun k hk k' hk' g => congrArg star ?_⟩, fun a g => ?_, n,
-    hasWeakGrowth_iff.2 ⟨d.weakSeminorm IW n f, fun g => ?_⟩⟩
-  · rw [mul_inv_rev, mul_inv_rev, ← mul_assoc]
-    exact hK' _ (K'.inv_mem hk') _ (K'.inv_mem hk) _
+  obtain ⟨⟨K', hK'o, hK'c, hK'⟩, hχ, n, hn⟩ := mem_weakSchwartzChi_iff.1 hf
+  refine mem_weakSchwartzChi_iff.2 ⟨⟨K', hK'o, hK'c, fun k hk g => ⟨congrArg star ?_,
+    congrArg star ?_⟩⟩, fun a g => ?_, n, hasWeakGrowth_iff.2 ⟨d.weakSeminorm IW n f, fun g => ?_⟩⟩
+  · rw [mul_inv_rev]
+    exact (hK' _ (K'.inv_mem hk) _).2
+  · rw [mul_inv_rev]
+    exact (hK' _ (K'.inv_mem hk) _).1
   · have ha : ((a : ↥d.G) * g)⁻¹ = ((a⁻¹ : ↥d.AG) : ↥d.G) * g⁻¹ := by
       rw [mul_inv_rev, Subgroup.coe_inv]
       exact Subgroup.mem_center_iff.1 (inv_mem (d.AG_le_center a.2)) g⁻¹
@@ -556,9 +554,8 @@ private theorem measurableSet_trunc (c : ℝ) :
 /-- Elements of `𝒞^w` are continuous. -/
 private theorem continuous_of_mem {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchwartzChi χ IW) :
     Continuous f := by
-  obtain ⟨⟨K', hK'o, -, hK'⟩, -⟩ := hf
-  exact (isLocallyConstant_of_mul_right_invariant hK'o fun x k hk => by
-    simpa using hK' 1 K'.one_mem k hk x).continuous
+  obtain ⟨⟨K', hK'o, -, hK'⟩, -⟩ := mem_weakSchwartzChi_iff.1 hf
+  exact (isLocallyConstant_of_mul_right_invariant hK'o fun x k hk => (hK' k hk x).2).continuous
 
 /-- `f ξ` is continuous on `H(F)/A_{G,H}(F)`. -/
 private theorem continuous_integrand {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchwartzChi χ IW) :
@@ -567,7 +564,7 @@ private theorem continuous_integrand {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchw
   continuous_out (Φ := fun h : ↥d.H => f h * d.xi ψ.toAddChar h)
     (((continuous_of_mem hf).comp continuous_subtypeVal).mul (d.continuous_xi ψ))
     fun h k hhk => by
-      simp only [d.apply_eq_of_mk_eq hf.2.1 hhk, xi, d.lam_eq_of_mk_eq hhk]
+      simp only [d.apply_eq_of_mk_eq hf.1 hhk, xi, d.lam_eq_of_mk_eq hhk]
 
 variable (IW) in
 /-- **Domination of the truncated integrals**: on `{|λ| ≤ c}` the function `Ξ^G σ_{A_G\G}ⁿ` has an
@@ -614,7 +611,7 @@ theorem integrableOn_xiTrunc {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchwartzChi 
     IntegrableOn (fun q : d.HmodAGH =>
       f (Quotient.out q : ↥d.H) * d.xi ψ.toAddChar (Quotient.out q))
       {q | ‖d.lam (Quotient.out q)‖ ≤ c} Measure.haar := by
-  obtain ⟨n, hn⟩ := hf.2.2
+  obtain ⟨n, hn⟩ := (mem_weakSchwartzChi_iff.1 hf).2.2
   obtain ⟨B, hB, -, hle⟩ := exists_integrable_majorant IW n c
   refine Integrable.mono' (hB.const_mul (d.weakSeminorm IW n f)).integrableOn
     (continuous_integrand ψ hf).aestronglyMeasurable
@@ -661,7 +658,7 @@ private theorem integrableOn_apply_out {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSc
       {q | ‖d.lam (Quotient.out q)‖ ≤ c} Measure.haar :=
   Integrable.mono (integrableOn_xiTrunc ψ hf c)
     (continuous_out (Φ := fun h : ↥d.H => f h) ((continuous_of_mem hf).comp continuous_subtypeVal)
-      fun _ _ => d.apply_eq_of_mk_eq hf.2.1).aestronglyMeasurable
+      fun _ _ => d.apply_eq_of_mk_eq hf.1).aestronglyMeasurable
     (Eventually.of_forall fun q => by rw [norm_mul, norm_xi, mul_one])
 
 variable (d) in
@@ -671,7 +668,7 @@ private theorem exists_setIntegral_average {K' : Subgroup ↥d.G}
     (hK'o : IsOpen (K' : Set ↥d.G)) (hK'c : IsCompact (K' : Set ↥d.G))
     [MeasurableSpace F] [BorelSpace F] (ν : Measure F) [ν.IsAddHaarMeasure] :
     ∃ ρ : ℝ, 0 < ρ ∧ ρ < 1 ∧ ∀ ρ', 0 < ρ' → ρ' ≤ ρ → ∀ (χ : CentralCharOn d) (IW : d.IwasawaDatum),
-      ∀ f ∈ d.WeakSchwartzChi χ IW, d.IsBiInvariant K' f → ∀ c : ℝ, ∀ s ⊆ Set.Iic c,
+      ∀ f ∈ d.WeakSchwartzChi χ IW, IsBiInvariant K' f → ∀ c : ℝ, ∀ s ⊆ Set.Iic c,
       MeasurableSet s →
       ∫ q in {q : d.HmodAGH | ‖d.lam (Quotient.out q)‖ ∈ s}, f (Quotient.out q : ↥d.H) *
         ⨍ t in Metric.closedBall (0 : F) ρ', ψ ((1 + t) * d.lam (Quotient.out q)) ∂ν
@@ -690,7 +687,7 @@ private theorem exists_setIntegral_average {K' : Subgroup ↥d.G}
   have hu : ‖1 + t‖ = 1 := by
     simpa using TauCeti.norm_one_sub_of_norm_lt_one (x := -t)
       (by rw [norm_neg]; exact ht'.trans_lt hρ1)
-  refine ⟨T.toHomeomorph.toMeasurableEquiv, hTμ, ?_, hTf χ f hf.2.1 hfK, hTl⟩
+  refine ⟨T.toHomeomorph.toMeasurableEquiv, hTμ, ?_, hTf χ f hf.1 hfK, hTl⟩
   ext q
   change ‖d.lam (Quotient.out (T q))‖ ∈ s ↔ ‖d.lam (Quotient.out q)‖ ∈ s
   rw [hTl, norm_mul, hu, one_mul]
@@ -700,7 +697,7 @@ variable (d) in
 private theorem exists_xiTrunc_eq {K' : Subgroup ↥d.G}
     (hK'o : IsOpen (K' : Set ↥d.G)) (hK'c : IsCompact (K' : Set ↥d.G)) :
     ∃ c₀ : ℝ, 0 ≤ c₀ ∧ ∀ (χ : CentralCharOn d) (IW : d.IwasawaDatum),
-      ∀ f ∈ d.WeakSchwartzChi χ IW, d.IsBiInvariant K' f → ∀ c ≥ c₀,
+      ∀ f ∈ d.WeakSchwartzChi χ IW, IsBiInvariant K' f → ∀ c ≥ c₀,
         d.xiTrunc ψ c f = d.xiTrunc ψ c₀ f := by
   let _ : MeasurableSpace F := borel F
   have : BorelSpace F := ⟨rfl⟩
@@ -734,7 +731,7 @@ integral for every `c ≥ c₀`, with `c₀` depending only on `K'` (and `ψ`), 
 theorem exists_xiIntegral_eq_xiTrunc (K' : Subgroup ↥d.G) (hK'o : IsOpen (K' : Set ↥d.G))
     (hK'c : IsCompact (K' : Set ↥d.G)) :
     ∃ c₀ : ℝ, 0 ≤ c₀ ∧ ∀ (χ : CentralCharOn d) (IW : d.IwasawaDatum),
-      ∀ f ∈ d.WeakSchwartzChi χ IW, d.IsBiInvariant K' f → ∀ c ≥ c₀,
+      ∀ f ∈ d.WeakSchwartzChi χ IW, IsBiInvariant K' f → ∀ c ≥ c₀,
         d.xiIntegral ψ f = d.xiTrunc ψ c f := by
   obtain ⟨c₀, hc₀, h⟩ := d.exists_xiTrunc_eq ψ hK'o hK'c
   refine ⟨c₀, hc₀, fun χ IW f hf hfK c hc => ?_⟩
@@ -745,7 +742,7 @@ theorem exists_xiIntegral_eq_xiTrunc (K' : Subgroup ↥d.G) (hK'o : IsOpen (K' :
 /-- The truncated integrals converge to the `ξ`-integral. -/
 theorem tendsto_xiTrunc {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchwartzChi χ IW) :
     Tendsto (fun c => d.xiTrunc ψ c f) atTop (𝓝 (d.xiIntegral ψ f)) := by
-  obtain ⟨K', hK'o, hK'c, hfK⟩ := hf.1
+  obtain ⟨K', hK'o, hK'c, hfK⟩ := (mem_weakSchwartzChi_iff.1 hf).1
   obtain ⟨c₀, -, h⟩ := d.exists_xiIntegral_eq_xiTrunc ψ K' hK'o hK'c
   exact tendsto_const_nhds.congr' ((eventually_ge_atTop c₀).mono (h χ IW f hf hfK))
 
@@ -783,7 +780,7 @@ variable (d χ IW) in
 `K'`, it is bounded by each seminorm of `𝒞^w`. -/
 theorem exists_norm_xiIntegral_le (K' : Subgroup ↥d.G) (hK'o : IsOpen (K' : Set ↥d.G))
     (hK'c : IsCompact (K' : Set ↥d.G)) (n : ℕ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ f ∈ d.WeakSchwartzChi χ IW, d.IsBiInvariant K' f →
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ f ∈ d.WeakSchwartzChi χ IW, IsBiInvariant K' f →
       d.HasWeakGrowth IW n f → ‖d.xiIntegral ψ f‖ ≤ C * d.weakSeminorm IW n f := by
   obtain ⟨c₀, -, h⟩ := d.exists_xiIntegral_eq_xiTrunc ψ K' hK'o hK'c
   obtain ⟨C, hC, hle⟩ := exists_norm_xiTrunc_le IW ψ n c₀
@@ -792,9 +789,9 @@ theorem exists_norm_xiIntegral_le (K' : Subgroup ↥d.G) (hK'o : IsOpen (K' : Se
 /-- **Passage to the limit**: if the functions `F' j` are bi-invariant under a fixed `K'` and
 converge to `f` for one of the seminorms, then their `ξ`-integrals converge to that of `f`. -/
 theorem tendsto_xiIntegral {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchwartzChi χ IW) {K' : Subgroup ↥d.G}
-    (hK'o : IsOpen (K' : Set ↥d.G)) (hK'c : IsCompact (K' : Set ↥d.G)) (hfK : d.IsBiInvariant K' f)
+    (hK'o : IsOpen (K' : Set ↥d.G)) (hK'c : IsCompact (K' : Set ↥d.G)) (hfK : IsBiInvariant K' f)
     {F' : ℕ → ↥d.G → ℂ} (hF' : ∀ j, F' j ∈ d.WeakSchwartzChi χ IW)
-    (hF'K : ∀ j, d.IsBiInvariant K' (F' j)) {n : ℕ} (hn : ∀ j, d.HasWeakGrowth IW n (f - F' j))
+    (hF'K : ∀ j, IsBiInvariant K' (F' j)) {n : ℕ} (hn : ∀ j, d.HasWeakGrowth IW n (f - F' j))
     (h : Tendsto (fun j => d.weakSeminorm IW n (f - F' j)) atTop (𝓝 0)) :
     Tendsto (fun j => d.xiIntegral ψ (F' j)) atTop (𝓝 (d.xiIntegral ψ f)) := by
   obtain ⟨C, -, hC⟩ := d.exists_norm_xiIntegral_le χ IW ψ K' hK'o hK'c n
@@ -802,7 +799,8 @@ theorem tendsto_xiIntegral {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchwartzChi χ
     (by simpa using h.const_mul C))
   rw [norm_sub_rev, ← xiIntegral_sub ψ hf (hF' j)]
   exact hC _ (sub_mem hf (hF' j))
-    (fun k hk k' hk' g => congrArg₂ (· - ·) (hfK k hk k' hk' g) (hF'K j k hk k' hk' g)) (hn j)
+    (fun k hk g => ⟨congrArg₂ (· - ·) (hfK k hk g).1 (hF'K j k hk g).1,
+      congrArg₂ (· - ·) (hfK k hk g).2 (hF'K j k hk g).2⟩) (hn j)
 
 /-! ### Translations and inversion -/
 
@@ -871,7 +869,7 @@ theorem xiIntegral_translate {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchwartzChi 
   refine tendsto_nhds_unique (tendsto_xiTrunc ψ (translate_mem_weakSchwartzChi hf _ _))
     (((tendsto_xiTrunc ψ hf).const_mul _).congr' ?_)
   filter_upwards [eventually_ge_atTop ‖d.lam h₀‖, eventually_ge_atTop ‖d.lam h₁‖] with c hc₀ hc₁
-  exact (xiTrunc_translate ψ hf.2.1 h₀ h₁ hc₀ hc₁).symm
+  exact (xiTrunc_translate ψ hf.1 h₀ h₁ hc₀ hc₁).symm
 
 /-- The truncated integrals of `g ↦ conj f(g⁻¹)`. -/
 private theorem xiTrunc_conj_inv {f : ↥d.G → ℂ} (hf : IsChiEquivariant d χ f) (c : ℝ) :
@@ -897,7 +895,7 @@ private theorem xiTrunc_conj_inv {f : ↥d.G → ℂ} (hf : IsChiEquivariant d �
 theorem xiIntegral_conj_inv {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchwartzChi χ IW) :
     d.xiIntegral ψ (fun g => star (f g⁻¹)) = star (d.xiIntegral ψ f) :=
   tendsto_nhds_unique (tendsto_xiTrunc ψ (conj_inv_mem_weakSchwartzChi hf))
-    ((tendsto_xiTrunc ψ hf).star.congr fun c => (xiTrunc_conj_inv ψ hf.2.1 c).symm)
+    ((tendsto_xiTrunc ψ hf).star.congr fun c => (xiTrunc_conj_inv ψ hf.1 c).symm)
 
 variable (d χ IW) in
 /-- **The regularization by averaging** (Thesis (9.1.2); BP Prop. 7.1.1): for `ρ'` small,
@@ -909,7 +907,7 @@ theorem xiIntegral_eq_average [MeasurableSpace F] [BorelSpace F] (ν : Measure F
     [ν.IsAddHaarMeasure] (K' : Subgroup ↥d.G) (hK'o : IsOpen (K' : Set ↥d.G))
     (hK'c : IsCompact (K' : Set ↥d.G)) :
     ∃ ρ : ℝ, 0 < ρ ∧ ρ < 1 ∧ ∀ ρ', 0 < ρ' → ρ' ≤ ρ →
-      ∀ f ∈ d.WeakSchwartzChi χ IW, d.IsBiInvariant K' f →
+      ∀ f ∈ d.WeakSchwartzChi χ IW, IsBiInvariant K' f →
       Integrable (fun q : d.HmodAGH => f (Quotient.out q : ↥d.H) *
         ⨍ s in Metric.closedBall (0 : F) ρ', ψ ((1 + s) * d.lam (Quotient.out q)) ∂ν)
         Measure.haar ∧
@@ -982,8 +980,8 @@ bi-invariant under the same `K'` and dominated by `|f|` (BP §1.5, for the densi
 of `𝒞` in `𝒞^w`). -/
 theorem exists_compactSupport_approx {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchwartzChi χ IW)
     {K' : Subgroup ↥d.G} (hK'o : IsOpen (K' : Set ↥d.G)) (hK'c : IsCompact (K' : Set ↥d.G))
-    (hfK : d.IsBiInvariant K' f) {n : ℕ} (hn : d.HasWeakGrowth IW n f) :
-    ∃ F' : ℕ → ↥d.G → ℂ, (∀ j, F' j ∈ d.WeakSchwartzChi χ IW ∧ d.IsBiInvariant K' (F' j) ∧
+    (hfK : IsBiInvariant K' f) {n : ℕ} (hn : d.HasWeakGrowth IW n f) :
+    ∃ F' : ℕ → ↥d.G → ℂ, (∀ j, F' j ∈ d.WeakSchwartzChi χ IW ∧ IsBiInvariant K' (F' j) ∧
         HasCompactSupportModAG d (F' j) ∧ ∀ g, ‖F' j g‖ ≤ ‖f g‖) ∧
       (∀ g, ∀ᶠ j in atTop, F' j g = f g) ∧
       Tendsto (fun j => d.weakSeminorm IW (n + 1) (f - F' j)) atTop (𝓝 0) := by
@@ -993,11 +991,13 @@ theorem exists_compactSupport_approx {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchw
   have hmem : ∀ {j : ℕ} {g}, d.logNormModAG g ≤ j → g ∈ d.cutoffSet K' j := fun {j g} h =>
     ⟨1, K'.one_mem, 1, K'.one_mem, by rwa [one_mul, mul_one]⟩
   refine ⟨fun j => (d.cutoffSet K' j).indicator f, fun j => ?_, fun g => ?_, ?_⟩
-  · have hbi : d.IsBiInvariant K' ((d.cutoffSet K' j).indicator f) := fun k hk k' hk' g => by
-      simp only [Set.indicator, mul_mul_mem_cutoffSet_iff hk hk', hfK k hk k' hk']
+  · have hbi : IsBiInvariant K' ((d.cutoffSet K' j).indicator f) :=
+      isBiInvariant_iff_mul_mul.2 fun k hk k' hk' g => by
+        simp only [Set.indicator, mul_mul_mem_cutoffSet_iff hk hk',
+          isBiInvariant_iff_mul_mul.1 hfK k hk k' hk']
     refine ⟨mem_weakSchwartzChi_of_isOpen hK'o hbi (fun a g => ?_)
       (hn.of_norm_le (hle j)), hbi, ?_, hle j⟩
-    · simp only [Set.indicator, AG_mul_mem_cutoffSet_iff, hf.2.1 a g, mul_ite, mul_zero]
+    · simp only [Set.indicator, AG_mul_mem_cutoffSet_iff, hf.1 a g, mul_ite, mul_zero]
     · obtain ⟨C, hC, hsub⟩ := exists_cutoffSet_subset hK'c j
       exact ⟨C, hC, Set.support_indicator_subset.trans hsub⟩
   · obtain ⟨j₀, hj₀⟩ := exists_nat_ge (d.logNormModAG g)
@@ -1029,7 +1029,7 @@ private theorem integrable_of_mem_HCSchwartzChi {f : ↥d.G → ℂ} (hf : f ∈
   obtain ⟨d₀, -, hint⟩ := d.lemma_6_5_1_ii IW
   obtain ⟨C₁, hC₁, hσ⟩ := d.exists_logNormMod_le_logNormModAG
   set N := ⌈d₀⌉₊
-  obtain ⟨C, hC⟩ := hf.2.2 N
+  obtain ⟨C, hC⟩ := ((d.mem_HCSchwartzChi_iff χ).1 hf).2.2 N
   have hξ0 := IW.toIwasawaDecomp.xi_nonneg
   refine (hint.const_mul (C * C₁ ^ N)).mono'
     (continuous_integrand ψ (HCSchwartzChi_subset_weakSchwartzChi d χ IW hf)).aestronglyMeasurable
