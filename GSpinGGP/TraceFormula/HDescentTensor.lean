@@ -15,7 +15,8 @@ through `centProd`, then, since `η^H_x (η^G_x)^{-1/2} = Δ^{-1/2}` on `H_x(F)`
 (`sqrt_descentJac_lie_hxProd`), the integral over `H̄_x̄(F)` separates
 (`descentInner_descentTwist_centProd`):
 
-  `I_{φ'}(centProd (g', t₁, t₂)) = K(f', g') ∫_{T_x(F)/F^×} Δ(t)^{-1/2} f₁(t₁⁻¹ t t₁) f₂(t₂⁻¹ t t₂) dt`,
+  `I_{φ'}(centProd (g', t₁, t₂))`
+    `= K(f', g') ∫_{T_x(F)/F^×} Δ(t)^{-1/2} f₁(t₁⁻¹ t t₁) f₂(t₂⁻¹ t t₂) dt`,
 
 where `φ' = (η^G_x)^{-1/2} φ` and `K(f', ·)` is the kernel of `J` for the datum of `G'_x`.  This is
 Beuzart-Plessis, Astérisque 418, (11.6.3), last equality, p. 251, before the integration over

@@ -256,8 +256,9 @@ private theorem descentIntegrand_mul_left (hΩ : IsGoodDomain d.G d.lie (d.diag 
   · rw [descentIntegrand_of_mem hh, descentIntegrand_of_mem (hmem.2 hh), hη, hK]
   · rw [descentIntegrand_of_notMem hh, descentIntegrand_of_notMem (hmem.not.2 hh)]
 
-/-- **`I_f` is left invariant under `H̄_x̄(F)`** (used in Beuzart-Plessis, Astérisque 418, p. 251, to
-combine the outer integrals of (11.6.3)): substitute `y ↦ k⁻¹ y k`, with `H̄_x̄(F)` unimodular. -/
+/-- **`I_f` is left invariant under `H̄_x̄(F)`** (used in Beuzart-Plessis, Astérisque 418, p. 251,
+to combine the outer integrals of (11.6.3)): substitute `y ↦ k⁻¹ y k`, with `H̄_x̄(F)`
+unimodular. -/
 theorem descentInner_mul_left
     (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
     (hΩ : IsGoodDomain d.G d.lie (d.diag x) Ωx) (hf : IsChiEquivariant d χ f)

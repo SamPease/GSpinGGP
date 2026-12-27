@@ -196,9 +196,9 @@ private theorem sqrt_mul_eq_sum_dxReps {Ωx : Set ↥d.G}
 /-- **The descent property of `P_χ f̃`** (Beuzart-Plessis, Astérisque 418, Prop. 5.7.1(ii), p. 121,
 for functions with a central character).  Let `Ω_x` be a good domain at `diag x`, rigid modulo
 `A_G(F)` (`hrig`; a field of `IsDiagProductDomain`), `φ ∈ C_c(G_x(F))` supported in `Ω_x`, and `f̃`
-supported in `Ω_x^G` with `(^{zg} f̃)_{x,Ω_x} = α(g) φ` for some `z = z(g) ∈ G_x(F)` (`hlift`).  Then
-`P_χ f̃` descends to the family `φ_w(y) = (P_χ φ)(w⁻¹ y w)`, `α_w(g) = α(w⁻¹ g)`, indexed by the
-representatives `w` of `D_x = Z̃_G(diag x)/G_x`. -/
+supported in `Ω_x^G` with `(^{zg} f̃)_{x,Ω_x} = α(g) φ` for some `z = z(g) ∈ G_x(F)` (`hlift`).
+Then `P_χ f̃` descends to the family `φ_w(y) = (P_χ φ)(w⁻¹ y w)`, `α_w(g) = α(w⁻¹ g)`, indexed by
+the representatives `w` of `D_x = Z̃_G(diag x)/G_x`. -/
 theorem isDescentLift_chiProj (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
     (χ : CentralCharOn d) {Ωx : Set ↥d.G} (hΩ : IsGoodDomain d.G d.lie (d.diag x) Ωx)
     (hrig : ∀ g : ↥d.G, ∀ a ∈ d.AG, ∀ y ∈ Ωx, ∀ z ∈ Ωx, g * y * g⁻¹ = a * z →

@@ -20,8 +20,9 @@ for every integrable `φ` on `S\Γ` with values in a normed space, together with
 the inner function on almost every fibre and of the inner integral (`integral_cosetSpace_stages`).
 For measurable `φ ≥ 0` the formula holds without integrability (`lintegral_cosetSpace_stages`), so a
 strongly measurable `φ` whose norm has a finite iterated integral is integrable
-(`integrable_of_lintegral_stages_lt_top`); `stronglyMeasurable_integral_of_comp_surjective` gives the
-measurability of functions defined by integrals over a quotient.  Bourbaki, *Intégration*, VII §2 no. 8.
+(`integrable_of_lintegral_stages_lt_top`); `stronglyMeasurable_integral_of_comp_surjective` gives
+the measurability of functions defined by integrals over a quotient.  Bourbaki, *Intégration*,
+VII §2 no. 8.
 
 `WeilBind.lean` treats the graph of a homomorphism in a product, where the fibres are identified
 with a group.
