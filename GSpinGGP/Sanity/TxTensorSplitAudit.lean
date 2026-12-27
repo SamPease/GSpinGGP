@@ -15,8 +15,8 @@ not commutative: `W = F⁴` split and `P(x₀) = −1`, so `T_{x₀} = GSpin(W)`
 * `exists_isRegularSS_gspin`: `gspin(W)` has a regular semisimple element.
 * `exists_tensor_split_split4`: every `θ ∈ QC d χ` splits on some domain with `0 ∈ ω''`, and the
   set of regular `(g', x₀ e^{Y₁}, x₀ e^{Y₂})` over which the identity is stated is not empty.
-  The domain comes from `exists_isDiagProductDomain_isTxExpDomain`, so this check depends on the
-  axiom `waldspurger_goodNbhd`, and on `hc_regular_open_dense_conull` for the regular points.
+  The domain comes from `exists_isDiagProductDomain_isTxExpDomain`, so this check depends on
+  the axiom `waldspurger_goodNbhd`, and on `hc_regular_open_dense_conull` for the regular points.
 -/
 
 noncomputable section
