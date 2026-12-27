@@ -60,7 +60,7 @@ As of December 2026:
   depends on 8 of them. A `sorry` is a step this project still owes.
 - **Assumed results.** Results from the literature are assumed as `axiom`s in `GSpinGGP/Literature/`, each
   with a docstring citing its source. They are where the formalization stops, and are not meant to be
-  proved here. There are 46; `local_ggp` uses 34 of the 46. All of them enter through its non-archimedean
+  proved here. There are 47; `local_ggp` uses 34 of the 47. All of them enter through its non-archimedean
   case. They are described under [Literature axioms](#literature-axioms).
 - **Definitions are never axiomatized.** `GSpinGGP/Sanity/` checks key definitions on small cases (a
   few of these checks are hand computations recorded as `sorry` statements).
@@ -123,12 +123,12 @@ There are two classes of axiom:
   stated without proof in their sources.)
 - A **derived** axiom is a short, explicit combination of such statements, or a printed statement
   whose hypotheses are checked for our object in the docstring only; the docstring quotes the
-  ingredients and gives the steps. 33 of the 46 are derived (`scripts/derived-axioms.txt`); each is
+  ingredients and gives the steps. 34 of the 47 are derived (`scripts/derived-axioms.txt`); each is
   described [below](#the-derived-axioms).
 
 ### Axioms not used by the main theorem
 
-Twelve of the 46 are not used by `local_ggp`. They are inputs of steps not yet assembled.
+Thirteen of the 47 are not used by `local_ggp`. They are inputs of steps not yet assembled.
 
 | Axiom | Source | Intended for |
 |---|---|---|
@@ -144,6 +144,7 @@ Twelve of the 46 are not used by `local_ggp`. They are inputs of steps not yet a
 | `waldspurger2010_lift_tx_ell` | Waldspurger 2010, §3.1, Prop 6.4 and Lemme 6.2, for `T_x` | the same |
 | `renard_isMulRightInvariant_haar_torusOf` | Renard, V.5.4, unimodularity of `T_x(F)` | the same |
 | `bp_prop_5_7_1_diag` | Beuzart-Plessis, Prop 5.7.1, at `diag x` | the same |
+| `bp_3_2_5_HmodAGH` | Beuzart-Plessis, (3.2.5) and the Remark at the end of §3.2, for `H/A_{G,H}` at the image of `diag x` | the same |
 
 ### Where some of the used axioms enter
 
@@ -388,7 +389,7 @@ the special subgroup, the normalizations of `dg`) are written in the docstrings.
 </details>
 
 <details>
-<summary>Harmonic analysis near a semisimple point (6)</summary>
+<summary>Harmonic analysis near a semisimple point (7)</summary>
 
 Three are on the centralizer `T_x = torusOf x` of a semisimple `x`, a connected reductive group with
 an elliptic regular element. That `T_x` is connected reductive with split centre `F^×`, and the
@@ -405,7 +406,7 @@ identification of its parabolic subgroups, are argued in the docstrings.
   §3.1, is stated without proof there, and the exponential is identified with the exponential series
   as for `waldspurger_goodNbhd`.
 
-The other three:
+The other four:
 
 - `waldspurger2010_lift_ell`: the same results of Waldspurger 2010 on `G` itself, at a semisimple
   `x` whose centralizer contains that of an elliptic regular `y`: a Lie quasi-character on `𝔤_x(F)`
@@ -428,6 +429,12 @@ The other three:
   every semisimple `x ∈ GSpin(W)(F)`. The identification of `T_x` as the `F`-points of a connected
   reductive algebraic group over `F` is argued in the docstring, and unimodularity of `T_x(F)/F^×`,
   `H̄_x̄(F)` and `G_x(F)` are proved from it in `TraceFormula/HDescentUnimod.lean`.
+- `bp_3_2_5_HmodAGH`: Beuzart-Plessis (3.2.5), the integration formula of semisimple descent, for
+  the non-reductive group `H̄ = H/A_{G,H} = SO(W) ⋉ N` at the image `x̄` of `diag x`, through the
+  Remark at the end of his §3.2, stated without proof there. The axiom has two hypotheses that the
+  printed Remark does not state: `η^{H̄}_x̄(y) ≠ 0` for every `y` in the open set, and the
+  unimodularity of `H̄(F)` and `H̄_x̄(F)`. The identification of the groups, of the unipotent
+  radical of `H̄_x̄` and of the conditions on the image in `SO(W)` is argued in the docstring.
 
 </details>
 
