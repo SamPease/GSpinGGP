@@ -905,14 +905,27 @@ theorem exists_nhds_add_algebraMap_mem_iff {ω : Set (CliffordAlgebra d.QW)}
   have h1 := hfwd (-r) hrn (Y + ⟨algebraMap F (CliffordAlgebra d.QW) r, d.algebraMap_mem_lieTx r⟩) h
   simpa [map_neg, add_assoc] using h1
 
+/-- If `t = x e^Y` and `e^{Y + r·1} = e^Y e^r`, then `c t = x e^{Y + r·1}` for `c = e^r`. -/
+theorem IsTxExp.txScalar_mul {t : ↥(d.torusOf x)} {Y : CliffordAlgebra d.QW}
+    (ht : d.IsTxExp x t Y) {r : F} {c : Fˣ} (hc : (c : F) = expA F r)
+    (hadd : expA F (Y + algebraMap F (CliffordAlgebra d.QW) r) =
+      expA F Y * algebraMap F (CliffordAlgebra d.QW) (expA F r)) :
+    d.IsTxExp x (d.txScalar x c * t) (Y + algebraMap F (CliffordAlgebra d.QW) r) := by
+  have hsc : (d.txU (d.txScalar x c * t) : CliffordAlgebra d.QW) =
+      algebraMap F (CliffordAlgebra d.QW) (c : F) * (d.txU t : CliffordAlgebra d.QW) := by
+    simp [txU, coe_txScalar, scalarGSpin]
+  change (d.txU (d.txScalar x c * t) : CliffordAlgebra d.QW) = _
+  rw [hsc, ht, hadd, ← hc, Algebra.commutes (c : F), mul_assoc]
+
 /-- Shared core for central-scalar equivariance of `descendTx` slices. -/
 private theorem descendTx_add_algebraMap_core {ω : Set (CliffordAlgebra d.QW)} {U : Set F}
     (hωadd : ∀ r ∈ U, ∀ Y : ↥(d.lieTx x),
       (Y : CliffordAlgebra d.QW) + algebraMap F (CliffordAlgebra d.QW) r ∈ ω ↔
         (Y : CliffordAlgebra d.QW) ∈ ω)
     {r : F} (hrU : r ∈ U) {c : Fˣ} (hc : (c : F) = expA F r) {Y : ↥(d.lieTx x)}
-    (hadd : expA F ((Y : CliffordAlgebra d.QW) + algebraMap F (CliffordAlgebra d.QW) r) =
-      expA F (Y : CliffordAlgebra d.QW) * algebraMap F (CliffordAlgebra d.QW) (expA F r))
+    (hadd : (Y : CliffordAlgebra d.QW) ∈ ω →
+      expA F ((Y : CliffordAlgebra d.QW) + algebraMap F (CliffordAlgebra d.QW) r) =
+        expA F (Y : CliffordAlgebra d.QW) * algebraMap F (CliffordAlgebra d.QW) (expA F r))
     (f : ↥(d.torusOf x) → ℂ) (lam : ℂ)
     (hf : (Y : CliffordAlgebra d.QW) ∈ ω → ∃ t : ↥(d.torusOf x),
       d.IsTxExp x t Y ∧ f (d.txScalar x c * t) = lam * f t) :
@@ -926,16 +939,23 @@ private theorem descendTx_add_algebraMap_core {ω : Set (CliffordAlgebra d.QW)} 
   · have hYrω : (Y' : CliffordAlgebra d.QW) ∈ ω := by
       rw [hYadd]; exact (hωadd r hrU Y).mpr hYω
     obtain ⟨t, ht, hft⟩ := hf hYω
-    have ht' : d.IsTxExp x (d.txScalar x c * t) (Y' : CliffordAlgebra d.QW) := by
-      have hsc : (d.txU (d.txScalar x c * t) : CliffordAlgebra d.QW) =
-          algebraMap F (CliffordAlgebra d.QW) (c : F) * (d.txU t : CliffordAlgebra d.QW) := by
-        simp [txU, coe_txScalar, scalarGSpin]
-      change (d.txU (d.txScalar x c * t) : CliffordAlgebra d.QW) = _
-      rw [hsc, ht, hYadd, hadd, ← hc, Algebra.commutes (c : F), mul_assoc]
+    have ht' : d.IsTxExp x (d.txScalar x c * t) (Y' : CliffordAlgebra d.QW) :=
+      ht.txScalar_mul hc (hadd hYω)
     rw [d.descendTx_eq f hYrω ht', d.descendTx_eq f hYω ht, hft]
   · have hYrω : (Y' : CliffordAlgebra d.QW) ∉ ω := by
       rw [hYadd]; exact mt (hωadd r hrU Y).mp hYω
     rw [d.descendTx_of_notMem f hYrω, d.descendTx_of_notMem f hYω, mul_zero]
+
+omit [IsUltrametricDist F] in
+/-- `(𝔱_x)_Y = 𝔱_{x, t}` when an element of `C(W)` commutes with `t` iff it commutes with `x` and
+`Y` (`exists_nhds_mul_expA_conj_tx`, for `t = x e^Y`). -/
+theorem lieCentralizer_lieTx_eq_txT {t : ↥(d.torusOf x)} {Y : CliffordAlgebra d.QW}
+    (htc : ∀ W : CliffordAlgebra d.QW,
+      Commute W (d.txU t : CliffordAlgebra d.QW) ↔
+        Commute W ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) ∧ Commute W Y) :
+    lieCentralizer (d.lieTx x) Y = d.txT t := by
+  unfold txT
+  rw [← lieCentralizer_lieCentralizer_eq (𝔤 := d.lieTx x) htc, ← d.lieTx_eq_lieCentralizer]
 
 omit [IsUltrametricDist F] in
 private theorem mem_regularSet_tx_of_commute_iff {t : ↥(d.torusOf x)} {Y : ↥(d.lieTx x)}
@@ -947,11 +967,8 @@ private theorem mem_regularSet_tx_of_commute_iff {t : ↥(d.torusOf x)} {Y : ↥
     (hYr : IsRegularSS (d.lieTx x) (Y : CliffordAlgebra d.QW)) :
     d.txAmbEquiv x t ∈ regularSet (d.txAmb x) (d.lieTx x) :=
   ⟨htss, by
-    have h𝔤 : lieCentralizer (d.lieTx x) (Y : CliffordAlgebra d.QW) = d.txT t := by
-      unfold txT
-      rw [← lieCentralizer_lieCentralizer_eq (𝔤 := d.lieTx x) htc, ← d.lieTx_eq_lieCentralizer]
     change IsLieAbelian ↥(d.txT t)
-    exact h𝔤 ▸ hYr.2⟩
+    exact d.lieCentralizer_lieTx_eq_txT htc ▸ hYr.2⟩
 
 /-- **Central-scalar equivariance of weighted `T_x`-slices**: adding `r · 1` (with `c = e^r ∈ Fˣ`)
 to a regular `Y ∈ 𝔱_x` multiplies the weighted slice by `χ(scalarPair c₁ c₂)⁻¹` (namely
@@ -976,8 +993,9 @@ theorem slice_add_algebraMap
         d.IsCentGood hx (p t))
     {r : F} (hrU : r ∈ U) (hc : (c : F) = expA F r)
     {Y : ↥(d.lieTx x)} (hYr : IsRegularSS (d.lieTx x) (Y : CliffordAlgebra d.QW))
-    (hadd : expA F ((Y : CliffordAlgebra d.QW) + algebraMap F (CliffordAlgebra d.QW) r) =
-      expA F (Y : CliffordAlgebra d.QW) * algebraMap F (CliffordAlgebra d.QW) (expA F r)) :
+    (hadd : (Y : CliffordAlgebra d.QW) ∈ ω →
+      expA F ((Y : CliffordAlgebra d.QW) + algebraMap F (CliffordAlgebra d.QW) r) =
+        expA F (Y : CliffordAlgebra d.QW) * algebraMap F (CliffordAlgebra d.QW) (expA F r)) :
     d.descendTx x ω (fun t => κ (d.centProd hx (p t)) * θ (d.centProd hx (p t)))
         (Y + ⟨algebraMap F (CliffordAlgebra d.QW) r, d.algebraMap_mem_lieTx r⟩) =
       (((χ.toHom ⟨d.scalarPair c₁ c₂, d.scalarPair_mem_AG c₁ c₂⟩)⁻¹ : Circle) : ℂ) *

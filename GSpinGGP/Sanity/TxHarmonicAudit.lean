@@ -113,22 +113,26 @@ theorem specP_negX (v : Fin 4 → F) : specP (split4Data (F := F)).QW negX v = -
   rw [this]
   rfl
 
-/-- `x₀` anticommutes with the vectors, hence commutes with the even part of `C(W)`, which
-contains `GSpin(W)`: `x₀` is central in `GSpin(W)`. -/
-theorem commute_negX (t : ↥(GSpin (split4Data (F := F)).QW)) : Commute negX t := by
+/-- `x₀` anticommutes with the vectors, hence commutes with the even part of `C(W)`. -/
+theorem commute_negX_of_mem_evenOdd {y : CliffordAlgebra (split4Data (F := F)).QW}
+    (hy : y ∈ evenOdd (split4Data (F := F)).QW 0) :
+    Commute (((negX (F := F)) : (CliffordAlgebra (split4Data (F := F)).QW)ˣ) :
+      CliffordAlgebra (split4Data (F := F)).QW) y := by
   let Q := (split4Data (F := F)).QW
   let a : CliffordAlgebra Q := (((negX : ↥(GSpin Q)) : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q)
   have hanti : ∀ v, a * ι Q v = -(ι Q v * a) := fun v => by
     rw [mul_ι_eq_ι_specP_mul, LinearEquiv.coe_coe, specP_negX, map_neg, neg_mul]
-  have key : ∀ y (hy : y ∈ evenOdd Q 0), a * y = y * a := by
-    intro y hy
-    induction y, hy using even_induction with
-    | algebraMap r => exact (Algebra.commutes r a).symm
-    | add y z _ _ hy hz => rw [mul_add, add_mul, hy, hz]
-    | ι_mul_ι_mul m₁ m₂ y _ hy =>
-      rw [← mul_assoc, ← mul_assoc, hanti, neg_mul, mul_assoc, hanti, mul_neg, neg_neg,
-        mul_assoc, mul_assoc, hy, ← mul_assoc, ← mul_assoc]
-  exact Subtype.ext (Units.ext (key _ (mem_evenOdd_zero_of_mem_GSpin t)))
+  change a * y = y * a
+  induction y, hy using even_induction with
+  | algebraMap r => exact (Algebra.commutes r a).symm
+  | add y z _ _ hy hz => rw [mul_add, add_mul, hy, hz]
+  | ι_mul_ι_mul m₁ m₂ y _ hy =>
+    rw [← mul_assoc, ← mul_assoc, hanti, neg_mul, mul_assoc, hanti, mul_neg, neg_neg,
+      mul_assoc, mul_assoc, hy, ← mul_assoc, ← mul_assoc]
+
+/-- `x₀` is central in `GSpin(W)`, which lies in the even part of `C(W)`. -/
+theorem commute_negX (t : ↥(GSpin (split4Data (F := F)).QW)) : Commute negX t :=
+  Subtype.ext (Units.ext (commute_negX_of_mem_evenOdd (mem_evenOdd_zero_of_mem_GSpin t)))
 
 theorem fixedSub_negX : fixedSub (negX (F := F)) = ⊥ := by
   rw [eq_bot_iff]
