@@ -26,7 +26,9 @@ are finitely many indices `v_j` and, for each `j`, finitely many points `σ_j �
 a basis of the span of the family (`exists_linearIndependent'`), and each coordinate in that basis
 is a combination of finitely many values (`exists_finset_coord_eq_sum_eval`).
 
-* `exists_eval_basis_of_mem_span`.
+* `exists_eval_basis_of_mem_span`;
+* `exists_trilinear_eval_basis_of_mem_span`: applied twice, it splits a function of three variables
+  into a finite sum of products of one-variable slices.
 
 Used to bound one germ by finitely many values of a local expansion (Thesis Prop 12.1.1(i), proof
 of (12.1.2)), and for the finite decomposition of the descended quasi-characters near a point of
@@ -120,6 +122,61 @@ theorem exists_eval_basis_of_mem_span (f : ι → S → K) (φ : κ → S → K)
   rw [hσβ j c]
   simp only [hfi]
   rfl
+
+/-- **Splitting a function of three variables.** If the slices `x ↦ F(x, y, z)` lie in the span of
+finitely many functions and so do the slices `y ↦ F(x, y, z)`, then `F(x, y, z)` is a finite sum of
+products of an `x`-slice, a linear combination of finitely many `y`-slices and a linear combination
+of finitely many `z`-slices (`exists_eval_basis_of_mem_span`, first for `x` against `(y, z)`, then
+for `y` against `z`).  Pure linear algebra, over any field. -/
+theorem exists_trilinear_eval_basis_of_mem_span
+    {K X Y Z κ₁ κ₂ : Type*} [Field K] [Finite κ₁]
+    [Finite κ₂] (F : X → Y → Z → K) (φ₁ : κ₁ → X → K) (φ₂ : κ₂ → Y → K)
+    (h₁ : ∀ y z, (fun x => F x y z) ∈ span K (Set.range φ₁))
+    (h₂ : ∀ x z, (fun y => F x y z) ∈ span K (Set.range φ₂)) :
+    ∃ (ι : Type) (_ : Fintype ι)
+      (y₀ : ι → Y) (z₀ : ι → Z)
+      (σ₁ : ι → Finset X) (β₁ : ι → X → K) (z₁ : ι → Z)
+      (σ₂ : ι → Finset (X × Y)) (β₂ : ι → X × Y → K),
+      ∀ x y z, F x y z = ∑ i : ι,
+        F x (y₀ i) (z₀ i) *
+          (∑ a ∈ σ₁ i, β₁ i a * F a y (z₁ i)) *
+          (∑ p ∈ σ₂ i, β₂ i p * F p.1 p.2 z) := by
+  classical
+  -- Step 1: separate `x` from `(y, z)`
+  obtain ⟨k, v, σ, β, hβ⟩ :=
+    exists_eval_basis_of_mem_span (fun p : Y × Z => fun x => F x p.1 p.2) φ₁
+      (fun p => h₁ p.1 p.2)
+  -- Step 2: for each `j : Fin k`, separate `y` from `z` in `G j y z = ∑ a ∈ σ j, β j a * F a y z`
+  let G : Fin k → Y → Z → K := fun j y z => ∑ a ∈ σ j, β j a * F a y z
+  have hG : ∀ j z, (fun y => G j y z) ∈ span K (Set.range φ₂) := fun j z => by
+    have hfun : (fun y => G j y z) = ∑ a ∈ σ j, β j a • (fun y => F a y z) := by
+      funext y; simp [G, Finset.sum_apply, smul_eq_mul]
+    rw [hfun]
+    exact Submodule.sum_mem _ fun a _ => Submodule.smul_mem _ _ (h₂ a z)
+  choose m w τ γ hγ using fun j : Fin k =>
+    exists_eval_basis_of_mem_span (fun z : Z => fun y : Y => G j y z) φ₂ (hG j)
+  refine ⟨Σ j : Fin k, Fin (m j), inferInstance,
+    fun i => (v i.1).1, fun i => (v i.1).2,
+    fun i => σ i.1, fun i => β i.1, fun i => w i.1 i.2,
+    fun i => σ i.1 ×ˢ τ i.1 i.2,
+    fun i p => γ i.1 i.2 p.2 * β i.1 p.1, fun x y z => ?_⟩
+  have h1 := hβ (y, z) x
+  dsimp only at h1
+  rw [h1, Fintype.sum_sigma]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  have h2 := hγ j z y
+  change G j y z * F x (v j).1 (v j).2 = _
+  rw [h2, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun l _ => ?_
+  have hsum : ∑ p ∈ σ j ×ˢ τ j l, γ j l p.2 * β j p.1 * F p.1 p.2 z =
+      ∑ b ∈ τ j l, γ j l b * G j b z := by
+    rw [Finset.sum_product_right]
+    refine Finset.sum_congr rfl fun b _ => ?_
+    simp only [G, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun a _ => by ring
+  rw [hsum]
+  dsimp only [G]
+  ring
 
 end Basis
 

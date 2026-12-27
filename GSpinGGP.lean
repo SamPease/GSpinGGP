@@ -141,6 +141,7 @@ import GSpinGGP.Foundations.NilOrbitConj
 import GSpinGGP.Foundations.SemisimpleAdaptedBasis
 import GSpinGGP.Foundations.SemisimpleRank
 import GSpinGGP.Foundations.SemisimpleSup
+import GSpinGGP.Foundations.SetAtoms
 import GSpinGGP.Foundations.CentralizerQuotientCompact
 import GSpinGGP.Foundations.JointCentralizer
 import GSpinGGP.GGP.JointRank
