@@ -122,7 +122,9 @@ theorem isMulRightInvariant_GxbSub
   isMulRightInvariant_of_haar μG
 
 variable {d x} in
-/-- The quotient measures on `Ḡ_x̄(F)\Ḡ(F)` and `H̄_x̄(F)\Ḡ_x̄(F)` exist for `x` semisimple. -/
+/-- The quotient measures on `Ḡ_x̄(F)\Ḡ(F)` and `H̄_x̄(F)\Ḡ_x̄(F)` exist for `x` semisimple.
+
+Same statement over `ℝ` and `ℂ`; ultrametric `F` here only through the groups and measures. -/
 theorem exists_isWeilMeasure_GxbSub
     (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
     (μx : Measure ↥(d.HxbSub x)) [μx.IsHaarMeasure]
@@ -230,7 +232,8 @@ theorem descentInner_mk (μx : Measure ↥(d.HxbSub x)) (g : ↥d.G) :
   integral_congr_ae (Filter.Eventually.of_forall fun _ =>
     descentIntegrand_eq_of_mk_eq_left (QuotientGroup.out_eq' _) _)
 
-/-- `I_{c f} = c I_f`. -/
+/-- `I_{c f} = c I_f`.  Same statement over `ℝ` and `ℂ`; ultrametric `F` here only through
+`descentInner`. -/
 theorem descentInner_smul (c : ℂ) (f : ↥d.G → ℂ) (μx : Measure ↥(d.HxbSub x)) (u : d.GmodAG) :
     d.descentInner x Ωx ψ (c • f) μx u = c * d.descentInner x Ωx ψ f μx u := by
   rw [descentInner, descentInner, ← integral_const_mul]

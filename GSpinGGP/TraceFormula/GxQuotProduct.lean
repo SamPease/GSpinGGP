@@ -281,7 +281,9 @@ theorem _root_.GSpinGGP.IsWeilMeasure.eq_map_hxbGxbHomeomorph
 /-! ### Integrals over `H̄_x̄(F)\Ḡ_x̄(F)` -/
 
 omit hx x in
-/-- The measure `weilMeasureHG` on `H(F)\G(F)/A_G(F)` is s-finite.  Unified. -/
+/-- The measure `weilMeasureHG` on `H(F)\G(F)/A_G(F)` is s-finite.
+
+Same statement over `ℝ` and `ℂ`; ultrametric `F` here only through `weilMeasureHG`. -/
 theorem sFinite_weilMeasureHG : SFinite d.weilMeasureHG := by
   have := d.isFiniteMeasureOnCompacts_weilMeasureHG
   have : IsClosed (d.toGmodAG.range : Set d.GmodAG) := by

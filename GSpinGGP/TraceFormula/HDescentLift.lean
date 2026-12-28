@@ -70,6 +70,7 @@ theorem descentTwist_conj {g : ↥d.G} (hg : g ∈ Subgroup.centralizer {d.diag 
   rw [descentTwist, this]
 
 omit [IsUltrametricDist F] in
+/-- `(c φ)' = c φ'` for `φ' = (η^G_x)^{-1/2} φ` (`descentTwist`).  Unified. -/
 theorem descentTwist_smul (c : ℂ) (φ : ↥d.G → ℂ) :
     d.descentTwist x (c • φ) = c • d.descentTwist x φ :=
   funext fun _ => mul_left_comm _ _ _

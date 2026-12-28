@@ -182,7 +182,7 @@ private theorem descent_smul_prodFn
             ∫ q, d.txKernelChi x f₁ f₂ q ∂(d.txQuotMeasure x)) := by
   have hP' := chiProj_indicator_prodFn_eq_smul hW hc hf' h₁ h₂ hs' hs₁ hs₂
   obtain ⟨hI, hI'⟩ := integral_descentInner_tensor hxss hW hW' hV' hp hs hP χ ψ h₁.2.1 h₂.2.1
-    hs' hs₁ hs₂ hf' hm₃ hΔ (txKernelChi_spec hxss hell hp hc h₁ h₂ hs₂).1
+    hs' hs₁ hs₂ hf' hm₃ hΔ (integrable_txKernelChi hxss hell hp hc h₁ h₂ hs₂)
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · rw [hφ]
     exact continuous_const.mul (isLocallyConstant_prodFn_centralizer hxss hf'.2.1 h₁.2.1 h₂.2.1
@@ -334,12 +334,9 @@ theorem exists_lift_distribJ_chiProj
   obtain ⟨ft, hft, hsc, hfts, hθ, α, hα, hαz, hαc, hα1, hlift⟩ :=
     exists_lift_indicator_prodFn d hx hW hV hxss hell hp hc
       (χ.restrictFix_scalarPair hx hW' hV') hf' h₁ h₂
-  have hfts' : ∀ g, ft g ≠ 0 → g ∈ d.conjSat (d.centProdSet hx Ω' Ω'') := fun g hg => by
-    obtain ⟨h, y, hy, e⟩ := hfts g hg
-    exact ⟨h, y, hy, e⟩
-  exact ⟨ft, hft, hsc, hfts', hθ, distribJ_chiProj_lift_prodFn hxss
+  exact ⟨ft, hft, hsc, hfts, hθ, distribJ_chiProj_lift_prodFn hxss
     (d.txEllRegSet_nonempty_of_mem_closure hV hxss hell) hW hW' hV' hp hs hc hP χ ψ hf' h₁ h₂
-    hs' hs₁ hs₂ hΔ hft hfts' hα.continuous hαz hαc hα1 hlift⟩
+    hs' hs₁ hs₂ hΔ hft hfts hα.continuous hαz hαc hα1 hlift⟩
 
 end GGPData
 
