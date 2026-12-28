@@ -548,6 +548,7 @@ import GSpinGGP.Foundations.WeilStages
 import GSpinGGP.Foundations.RealBounds
 import GSpinGGP.Foundations.SemidirectHaar
 import GSpinGGP.Foundations.CentralQuotientIntegrable
+import GSpinGGP.Foundations.CentralQuotientFubini
 import GSpinGGP.Foundations.QuotientProd
 import GSpinGGP.Foundations.NontrivialAddChar
 import GSpinGGP.Foundations.NormDescent
@@ -679,6 +680,7 @@ import GSpinGGP.TraceFormula.XiDiagonal
 import GSpinGGP.TraceFormula.XiRestrictH
 import GSpinGGP.TraceFormula.XiBase
 import GSpinGGP.TraceFormula.XiIntegrableH
+import GSpinGGP.TraceFormula.HModAGHFubini
 import GSpinGGP.TraceFormula.XiIntegral
 import GSpinGGP.TraceFormula.ExplicitIntertwining
 import GSpinGGP.Sanity.XiIntegral

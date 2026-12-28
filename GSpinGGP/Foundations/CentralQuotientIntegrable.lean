@@ -32,7 +32,7 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Loca
 omit [IsTopologicalGroup G] [LocallyCompactSpace G] [T2Space G] [SecondCountableTopology G]
   [BorelSpace G] in
 /-- A left Haar measure on a central subgroup is right invariant. -/
-private theorem isMulRightInvariant_of_le_center {S : Subgroup G} (hSc : S ≤ Subgroup.center G)
+theorem isMulRightInvariant_of_le_center {S : Subgroup G} (hSc : S ≤ Subgroup.center G)
     (μ : Measure S) [μ.IsHaarMeasure] : μ.IsMulRightInvariant := ⟨fun s => by
   rw [show (· * s) = (s * ·) from funext fun x =>
     Subtype.ext (Subgroup.mem_center_iff.1 (hSc s.2) x)]
