@@ -30,6 +30,27 @@ open scoped ENNReal Topology
 
 namespace GSpinGGP
 
+/-- If `a` is central up to central elements of square `1`, then `a²` is central. -/
+theorem mul_self_mem_center_of_sign {G : Type*} [Group G] {a : G}
+    (hc : ∀ g, ∃ z ∈ Subgroup.center G, z * z = 1 ∧ g * a = z * a * g) :
+    a * a ∈ Subgroup.center G := Subgroup.mem_center_iff.2 fun g => by
+  obtain ⟨z, hz, hzz, h⟩ := hc g
+  have hz' := Subgroup.mem_center_iff.1 hz a
+  calc g * (a * a) = z * a * (g * a) :=
+        (mul_assoc _ _ _).symm.trans ((congrArg (· * a) h).trans (mul_assoc _ _ _))
+    _ = z * a * (z * a * g) := congrArg (z * a * ·) h
+    _ = z * (a * z) * a * g := by group
+    _ = z * z * (a * a) * g := by rw [hz']; group
+    _ = a * a * g := by rw [hzz, one_mul]
+
+/-- `δ(a) = 1` if `a²` is central. -/
+theorem modularCharacter_eq_one_of_mul_self_mem_center {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [LocallyCompactSpace G] {a : G} (h : a * a ∈ Subgroup.center G) :
+    modularCharacter a = 1 := by
+  have h1 := TauCeti.modularCharacter_eq_one_of_mem_center h
+  rw [map_mul, ← sq] at h1
+  exact (pow_eq_one_iff_of_nonneg zero_le two_ne_zero).1 h1
+
 /-- **`Ξ(a g) = Ξ(g)` for `a ∈ P` central up to signs**: `g a = z a g` with `z = z(g)` a central
 element of `P` of square `1`. Then `a²` is central, so `δ_P(a) = 1`. -/
 theorem IwasawaDecomp.xi_mul_left_of_sign {G : Type*} [Group G] [TopologicalSpace G]
@@ -40,19 +61,11 @@ theorem IwasawaDecomp.xi_mul_left_of_sign {G : Type*} [Group G] [TopologicalSpac
   have hcen : ∀ {z : G}, z ∈ Subgroup.center G → ∀ (hz : z ∈ I.P), I.delta ⟨z, hz⟩ = 1 :=
     fun h hz => I.delta_eq_one_of_central _ fun y =>
       Subtype.ext (Subgroup.mem_center_iff.1 h y)
-  have h2 : a * a ∈ Subgroup.center G := Subgroup.mem_center_iff.2 fun g => by
-    obtain ⟨z, -, hz, hzz, h⟩ := hc g
-    have hz' := Subgroup.mem_center_iff.1 hz a
-    calc g * (a * a) = z * a * (g * a) :=
-          (mul_assoc _ _ _).symm.trans ((congrArg (· * a) h).trans (mul_assoc _ _ _))
-      _ = z * a * (z * a * g) := congrArg (z * a * ·) h
-      _ = z * (a * z) * a * g := by group
-      _ = z * z * (a * a) * g := by rw [hz']; group
-      _ = a * a * g := by rw [hzz, one_mul]
-  have hδ : I.delta ⟨a, ha⟩ = 1 := by
-    have h := hcen h2 (I.P.mul_mem ha ha)
-    rw [show (⟨a * a, _⟩ : ↥I.P) = ⟨a, ha⟩ * ⟨a, ha⟩ from rfl, I.delta_mul] at h
-    nlinarith [I.delta_pos ⟨a, ha⟩]
+  have h2 : a * a ∈ Subgroup.center G :=
+    mul_self_mem_center_of_sign fun g => (hc g).imp fun _ h => h.2
+  have hδ : I.delta ⟨a, ha⟩ = 1 := congrArg NNReal.toReal
+    (modularCharacter_eq_one_of_mul_self_mem_center (Subgroup.mem_center_iff.2 fun y =>
+      Subtype.ext (Subgroup.mem_center_iff.1 h2 y)))
   have h : ∀ k : ↥I.K, I.rho ((k : G) * (a * g)) = I.rho ((k : G) * g) := fun k => by
     obtain ⟨z, hzP, hz, -, h⟩ := hc k
     rw [← mul_assoc, h, mul_assoc,
