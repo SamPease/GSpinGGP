@@ -21,7 +21,8 @@ factor (Beuzart-Plessis, Astérisque 418, §3.2, p. 63, Prop. 4.1.1(iv), (vi), p
 p. 234; used on pp. 242 and 250; Waldspurger 2010, Compositio Math. 146, §4.3, p. 1195):
 
 * **Factor central characters**: `GGPData.scalarPairHom`, `CentralCharOn.chiW`,
-  `CentralCharOn.chiV`, `CentralCharOn.chiW_mul_chiV`, `CentralCharOn.restrictFix_scalarPair`.
+  `CentralCharOn.chiV`, `CentralCharOn.continuous_chiW`, `CentralCharOn.continuous_chiV`,
+  `CentralCharOn.chiW_mul_chiV`, `CentralCharOn.restrictFix_scalarPair`.
 * **Domain helpers**: `isInvariantClopen_AG_mul_left`,
   `exists_nhds_isDiagProductDomain_hcent_ambient`,
   `exists_nhds_isDiagProductDomain_hcent_fixedSub`, `eventually_sqrt_descentJac_centProd_eq`.
@@ -78,6 +79,16 @@ theorem chiW_apply (χ : CentralCharOn d) (c : Fˣ) :
 
 theorem chiV_apply (χ : CentralCharOn d) (c : Fˣ) :
     χ.chiV c = χ.toHom ⟨d.scalarPair 1 c, d.scalarPair_mem_AG 1 c⟩ := rfl
+
+/-- `χ_W` is continuous. -/
+theorem continuous_chiW (χ : CentralCharOn d) : Continuous χ.chiW :=
+  χ.continuous.comp
+    ((d.continuous_scalarPair.subtype_mk _).comp (continuous_id.prodMk continuous_const))
+
+/-- `χ_V` is continuous. -/
+theorem continuous_chiV (χ : CentralCharOn d) : Continuous χ.chiV :=
+  χ.continuous.comp
+    ((d.continuous_scalarPair.subtype_mk _).comp (continuous_const.prodMk continuous_id))
 
 /-- `χ_W(c) · χ_V(c) = 1`, since `(c, c) = diag(c) ∈ A_{G,H}(F)` and `χ` is trivial on
 `A_{G,H}(F)`. -/
