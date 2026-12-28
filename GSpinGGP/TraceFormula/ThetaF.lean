@@ -1082,6 +1082,23 @@ theorem thetaF_add {f g : ↥d.G → ℂ} (hf : f ∈ ScuspTestFn d χ) (hg : g 
     (thetaF_spec d χ hg).1 (fun _ hf' => integrable_orbitalInner_scusp d χ hf hf')
     (fun _ hf' => integrable_orbitalInner_scusp d χ hg hf'))
 
+/-- `∑ f_i ∈ 𝒞_scusp(G, χ⁻¹)` and `θ_{∑ f_i} = ∑ θ_{f_i}` on `G_reg(F)`. -/
+theorem sum_mem_scuspTestFn_and_thetaF_sum {ι : Type*} (s : Finset ι)
+    {f : ι → ↥d.G → ℂ} (hf : ∀ i ∈ s, f i ∈ ScuspTestFn d χ) :
+    ∑ i ∈ s, f i ∈ ScuspTestFn d χ ∧
+      Set.EqOn (thetaF d (∑ i ∈ s, f i)) (∑ i ∈ s, thetaF d (f i)) (regularSet d.G d.lie) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    simp only [Finset.sum_empty]
+    exact ⟨zero_mem_scuspTestFn d χ, thetaF_zero d⟩
+  | insert i s hi ih =>
+    obtain ⟨h1, h2⟩ := ih fun j hj => hf j (Finset.mem_insert_of_mem hj)
+    have h3 := hf i (Finset.mem_insert_self i s)
+    rw [Finset.sum_insert hi, Finset.sum_insert hi]
+    refine ⟨add_mem_scuspTestFn d χ h3 h1, fun y hy => ?_⟩
+    rw [thetaF_add d χ h3 h1 hy, Pi.add_apply, Pi.add_apply, h2 hy]
+
 /-- `θ_f` is conjugation invariant on the regular set. -/
 theorem thetaF_conj (ψ : NontrivialAddChar F) {f : ↥d.G → ℂ} (hf : f ∈ ScuspTestFn d χ)
     (g y : ↥d.G) (hy : y ∈ regularSet d.G d.lie) :

@@ -5,7 +5,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.TraceFormula.CentProdEllRegular
 import GSpinGGP.TraceFormula.CentralizerSymmetry
 import GSpinGGP.TraceFormula.DescentLift
-import GSpinGGP.TraceFormula.GxThetaReadProduct
 import GSpinGGP.TraceFormula.TxSlices
 
 /-!
@@ -65,7 +64,9 @@ variable {d : GGPData F}
 theorem continuous_scalarPairHom : Continuous d.scalarPairHom :=
   d.continuous_scalarPair.subtype_mk _
 
-/-- `F^× × F^× → A_G(F)` is open if `W` and `V` are not hyperbolic planes: it is then onto. -/
+/-- `F^× × F^× → A_G(F)` is open if `W` and `V` are not hyperbolic planes: it is then onto.
+The statement and the argument are the same over every local field; `[IsUltrametricDist F]` is here
+only because the instance used for the local compactness of `A_G(F)` requires it. -/
 theorem isOpenMap_scalarPairHom [IsUltrametricDist F] (hW : ¬ IsHypPlane d.QW)
     (hV : ¬ IsHypPlane d.QV) : IsOpenMap d.scalarPairHom := by
   have : ProperSpace F := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace F
@@ -297,7 +298,8 @@ end DxConj
 /-- `θ^{G'_x}_{f'} ⊗ θ^{T_x}_{f₁} ⊗ θ^{T_x}_{f₂}` as a function on `G_x(F)`, extended by `0` to
 `G(F)`.  It is `χ`-equivariant if the factors have the central characters `χ'`, `χ_W`, `χ_V`
 (`isChiEquivariant_thetaTensor`).  Defined over ultrametric `F` because `thetaF` and `txThetaEll`
-are; real counterpart: the same formula with Harish-Chandra's `θ`. -/
+are; real and complex counterpart: the same formula with the functions `θ_f` of strongly cuspidal
+`f` (Beuzart-Plessis, Astérisque 418, §5.2). -/
 def thetaTensor [IsUltrametricDist F] (d : GGPData F) {x : ↥(GSpin d.QW)}
     (hx : IsNondeg (d.QW.comp (fixedSub x).subtype)) (f' : ↥(d.restrictFix x hx).G → ℂ)
     (f₁ f₂ : ↥(d.torusOf x) → ℂ) : ↥d.G → ℂ :=
@@ -503,23 +505,6 @@ theorem sqrt_descentJac_mul_thetaF_inv_conj {χ : CentralCharOn d} {f : ↥d.G �
   rw [inv_inv] at h1 h2
   rw [h1, h2]
 
-/-- `∑ f_i ∈ 𝒞_scusp(G, χ⁻¹)` and `θ_{∑ f_i} = ∑ θ_{f_i}` on `G_reg(F)`. -/
-theorem sum_mem_scuspTestFn_and_thetaF_sum (χ : CentralCharOn d) {ι : Type*} (s : Finset ι)
-    {f : ι → ↥d.G → ℂ} (hf : ∀ i ∈ s, f i ∈ ScuspTestFn d χ) :
-    ∑ i ∈ s, f i ∈ ScuspTestFn d χ ∧
-      Set.EqOn (thetaF d (∑ i ∈ s, f i)) (∑ i ∈ s, thetaF d (f i)) (regularSet d.G d.lie) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-    simp only [Finset.sum_empty]
-    exact ⟨zero_mem_scuspTestFn d χ, thetaF_zero d⟩
-  | insert i s hi ih =>
-    obtain ⟨h1, h2⟩ := ih fun j hj => hf j (Finset.mem_insert_of_mem hj)
-    have h3 := hf i (Finset.mem_insert_self i s)
-    rw [Finset.sum_insert hi, Finset.sum_insert hi]
-    refine ⟨add_mem_scuspTestFn d χ h3 h1, fun y hy => ?_⟩
-    rw [thetaF_add d χ h3 h1 hy, Pi.add_apply, Pi.add_apply, h2 hy]
-
 /-- **The averaged lift has the character of `f₀` on `G_ell,reg(F)`** (Thesis Prop. 12.3.1; the
 reduction to lifted functions in Beuzart-Plessis, Astérisque 418, (11.6.1), pp. 250–251).  Let
 `f₀ ∈ 𝒞_scusp(G, χ⁻¹)` be supported in `A_G(F) Ω_x^G`, with
@@ -528,8 +513,8 @@ lift of the `i`-th tensor as in `sqrt_descentJac_mul_thetaF_chiProj`.  Then
 `f = (vol(C × C) |D_x|)⁻¹ ∑_i P_χ(f̃_i)` lies in `𝒞_scusp(G, χ⁻¹)` and `θ_f = θ_{f₀}` on
 `G_ell,reg(F)`: `η^{1/2} θ_{f₀}` is invariant under `D_x`, so each `w ∈ D_x` contributes the same.
 
-Non-archimedean by nature, as `sqrt_descentJac_mul_thetaF_chiProj`.  Over `ℝ` the sum over `i` is
-replaced by a limit of finite sums (Beuzart-Plessis, Prop. 4.4.1(v)). -/
+Non-archimedean by nature, as `sqrt_descentJac_mul_thetaF_chiProj`.  Over `ℝ` and `ℂ` the sum
+over `i` is replaced by a limit of finite sums (Beuzart-Plessis, Prop. 4.4.1(v)). -/
 theorem thetaF_average_eqOn_ellRegSet (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
     (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
     (hW' : ¬ IsHypPlane (d.restrictFix x hx).QW) (hV' : ¬ IsHypPlane (d.restrictFix x hx).QV)
@@ -564,13 +549,12 @@ theorem thetaF_average_eqOn_ellRegSet (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPl
   have hm0 : m ≠ 0 := mul_ne_zero
     (Complex.ofReal_ne_zero.2 (agVol_pos hW hV hc.isOpen_scalars hc.isCompact_scalars).ne')
     (Nat.cast_ne_zero.2 (d.card_dxReps_pos x).ne')
-  obtain ⟨hsum, hθsum⟩ := sum_mem_scuspTestFn_and_thetaF_sum χ Finset.univ
+  obtain ⟨hsum, hθsum⟩ := sum_mem_scuspTestFn_and_thetaF_sum d χ Finset.univ
     fun i _ => chiProj_mem_scusp d χ (hft i) (hcusp i).inline
   have hf := smul_mem_scuspTestFn d χ m⁻¹ hsum
   refine ⟨hf, fun y hy => ?_⟩
   have hSinv : ∀ g z : ↥d.G, z ∈ (d.AG : Set ↥d.G) * d.conjSat Ωx →
-      g * z * g⁻¹ ∈ (d.AG : Set ↥d.G) * d.conjSat Ωx := fun g z =>
-    (hP.isInvariantClopen.conj_mem_iff g z).2
+      g * z * g⁻¹ ∈ (d.AG : Set ↥d.G) * d.conjSat Ωx := hP.isInvariantClopen.2.2.1
   by_cases hyΩ : y ∈ (d.AG : Set ↥d.G) * d.conjSat Ωx
   swap
   · -- off `A_G(F) Ω_x^G` both sides vanish

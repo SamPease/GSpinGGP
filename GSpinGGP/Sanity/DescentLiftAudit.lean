@@ -138,7 +138,7 @@ private theorem isDescentLift_toyD (Ωx : Set ↥(𝕋).G) :
     rw [toyD_descentJac_one y, Real.sqrt_one, Complex.ofReal_one]⟩
 
 /-- The trivial central character of `toyD`. -/
-private def toyChi : CentralCharOn (𝕋) where
+def toyChi : CentralCharOn (𝕋) where
   toHom := 1
   continuous := continuous_const
   trivial_AGH _ _ := rfl
