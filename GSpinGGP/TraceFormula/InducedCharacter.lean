@@ -334,11 +334,9 @@ theorem indFun_conj (L : d.FlagLeviDatum) (θM : ↥L.Mamb → ℂ) (g x : ↥d.
   have hcoe : ((g * x * g⁻¹ : ↥d.G) : d.ambientˣ) =
       (g : d.ambientˣ) * (x : d.ambientˣ) * (g : d.ambientˣ)⁻¹ := by simp
   have hD : weylDisc d.lie ((g * x * g⁻¹ : ↥d.G) : d.ambientˣ) =
-      weylDisc d.lie (x : d.ambientˣ) := by
-    rw [hcoe]
-    refine weylDisc_units_conj d.lie _ (le_antisymm ?_ fun X hX => ?_) _
-    · rintro _ ⟨X, hX, rfl⟩; exact lie_conj_stable d g X hX
-    · exact ⟨_, lie_conj_stable d g⁻¹ X hX, by simp [mul_assoc]⟩
+      weylDisc d.lie (x : d.ambientˣ) :=
+    weylDisc_units_conj_of_mem d.lie (g : d.ambientˣ) (lie_conj_stable d g)
+      (lie_conj_stable d g⁻¹) _
   rw [hD, hcoe, relConjClasses_conj g.property]
 
 /-- `i_M^G(0) = 0`. -/

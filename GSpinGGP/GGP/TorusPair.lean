@@ -3,6 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.GGP.TorusCount
+import GSpinGGP.GGP.CentralizerSign
 
 /-!
 # Elements commuting with two elements of a torus
@@ -30,28 +31,20 @@ namespace Steinberg
 variable {K : Type*} [Field K] [CharZero K] [Invertible (2 : K)]
   {V : Type*} [AddCommGroup V] [Module K V] [FiniteDimensional K V] {Q : QuadraticForm K V}
 
-omit [CharZero K] [FiniteDimensional K V] in
+omit [CharZero K] [FiniteDimensional K V] [Invertible (2 : K)] in
 /-- The reflection in `e − b f`, for a hyperbolic pair `e, f` and `b ≠ 0`, exchanges `e` with `b f`
 and `f` with `b⁻¹ e`. -/
-private theorem quadReflection_hypPair {e f : V} (he : polar Q e e = 0) (hf : polar Q f f = 0)
+private theorem quadReflection_hypPair {e f : V} (he : Q e = 0) (hf : Q f = 0)
     (hef : polar Q e f = 1) {b : K} (hb : b ≠ 0) :
     Q (e - b • f) = -b ∧ quadReflection Q (e - b • f) e = b • f ∧
       quadReflection Q (e - b • f) f = b⁻¹ • e := by
-  have hfe : polar Q f e = 1 := by rw [polar_comm, hef]
-  have hQ : Q (e - b • f) = -b := by
-    have h : (2 : K) * Q (e - b • f) = 2 * -b := by
-      have h := polar_self Q (e - b • f)
-      rw [two_nsmul, ← two_mul] at h
-      rw [← h]
-      simp only [polar_sub_left, polar_sub_right, polar_smul_left, polar_smul_right, he, hf, hef,
-        hfe, smul_eq_mul]
-      ring
-    exact mul_left_cancel₀ (Invertible.ne_zero (2 : K)) h
-  refine ⟨hQ, ?_, ?_⟩ <;>
-    rw [quadReflection_apply, hQ] <;>
-    simp only [polar_sub_left, polar_smul_left, he, hf, hef, hfe, smul_eq_mul, smul_sub, smul_smul]
-  · match_scalars <;> field_simp <;> ring
-  · match_scalars <;> field_simp <;> ring
+  have hf' : Q (b • f) = 0 := by rw [QuadraticMap.map_smul, hf, smul_zero]
+  have hp : polar Q e (b • f) = b := by rw [polar_smul_right, hef, smul_eq_mul, mul_one]
+  have hQ : Q (e - b • f) = -b := by rw [quadForm_sub_of_isotropic Q he hf', hp]
+  have h1 := quadReflection_sub_apply_self Q he hf' (by rwa [hp])
+  refine ⟨hQ, h1, ?_⟩
+  have h2 := quadReflection_quadReflection Q (hQ ▸ neg_ne_zero.2 hb) e
+  rwa [h1, map_smul, ← eq_inv_smul_iff₀ hb] at h2
 
 variable {x y s : GSpin Q} {n : ℕ} {e f : Fin n → V} {μ ν : Fin n → Kˣ}
 
@@ -183,7 +176,7 @@ private theorem false_of_one_swap (hF : IsHypFrame Q W e f) (hW : ∀ w ∈ W, s
     {i : Fin n} {b : K} (hb : b ≠ 0) (he : specP Q s (e i) = b • f i)
     (hf : specP Q s (f i) = b⁻¹ • e i)
     (h : ∀ j, j ≠ i → specP Q s (e j) = e j ∧ specP Q s (f j) = f j) : False := by
-  obtain ⟨hv, hre, hrf⟩ := quadReflection_hypPair (hF.polar_ee i i) (hF.polar_ff i i)
+  obtain ⟨hv, hre, hrf⟩ := quadReflection_hypPair (hF.apply_e_eq_zero i) (hF.apply_f_eq_zero i)
     (hF.polar_ef_self i) hb
   obtain ⟨hrW, hrj⟩ := quadReflection_frame hF i b
   have hP : (specP Q s : V →ₗ[K] V) = quadReflection Q (e i - b • f i) := by
@@ -210,9 +203,9 @@ private theorem false_of_two_swaps (hQ : IsNondeg Q) (hF : IsHypFrame Q W e f)
     (h : ∀ k, k ≠ i → k ≠ j → specP Q s (e k) = e k ∧ specP Q s (f k) = f k)
     (hε : ε * ε = 1) (hy : specP Q y (e i) = ε • e i ∧ specP Q y (f i) = ε • f i)
     (hy' : specP Q y (e j) = (-ε) • e j ∧ specP Q y (f j) = (-ε) • f j) : False := by
-  obtain ⟨hv, hre, hrf⟩ := quadReflection_hypPair (hF.polar_ee i i) (hF.polar_ff i i)
+  obtain ⟨hv, hre, hrf⟩ := quadReflection_hypPair (hF.apply_e_eq_zero i) (hF.apply_f_eq_zero i)
     (hF.polar_ef_self i) hb
-  obtain ⟨hv', hre', hrf'⟩ := quadReflection_hypPair (hF.polar_ee j j) (hF.polar_ff j j)
+  obtain ⟨hv', hre', hrf'⟩ := quadReflection_hypPair (hF.apply_e_eq_zero j) (hF.apply_f_eq_zero j)
     (hF.polar_ef_self j) hb'
   obtain ⟨hrW, hrj⟩ := quadReflection_frame hF i b
   obtain ⟨hrW', hrj'⟩ := quadReflection_frame hF j b'
@@ -248,12 +241,10 @@ private theorem false_of_two_swaps (hQ : IsNondeg Q) (hF : IsHypFrame Q W e f)
   -- `y` anticommutes with `ι(v) ι(v')`
   set Y := ((y : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) with hY
   have hanti : Y * (ι Q v * ι Q v') = -(ι Q v * ι Q v' * Y) := by
-    have e1 : Y * ι Q v = ε • ι Q v * Y := by
-      rw [mul_ι_eq_ι_specP_mul, LinearEquiv.coe_toLinearMap, hyv, map_smul]
-    have e2 : Y * ι Q v' = (-ε) • ι Q v' * Y := by
-      rw [mul_ι_eq_ι_specP_mul, LinearEquiv.coe_toLinearMap, hyv', map_smul]
-    rw [← mul_assoc, e1, mul_assoc, e2, smul_mul_assoc, smul_mul_assoc, mul_smul_comm, smul_smul,
-      mul_neg, hε, neg_one_smul, mul_assoc]
+    rw [← mul_assoc, CentralizerSign.mul_ι_of_specP_eq_smul y hyv, mul_assoc, mul_assoc,
+      CentralizerSign.mul_ι_of_specP_eq_smul y hyv']
+    simp only [← Algebra.smul_def, mul_smul_comm, smul_smul, neg_mul, hε, neg_one_smul, hY,
+      mul_assoc]
   have hcomm : ι Q v * ι Q v' * Y = Y * (ι Q v * ι Q v') := by
     rw [← hr1]
     exact congrArg (fun k : GSpin Q => ((k : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q)) hry.eq

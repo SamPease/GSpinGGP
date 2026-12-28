@@ -37,12 +37,12 @@ variable {F : Type} [NontriviallyNormedField F] [LocalField F]
 Unified (any local field). -/
 theorem txEllTorusConj_equivalence (d : GGPData F) (x : ↥(GSpin d.QW)) :
     Equivalence (d.TxEllTorusConj x) :=
-  equivalence_exists_map_conj (d.torusOf x) Subtype.val
+  equivalence_exists_map_conj (d.torusOf x).subtype Subtype.val
 
 variable [IsUltrametricDist F] {d : GGPData F} {x : ↥(GSpin d.QW)}
 
 /-- The term `|W_{T_x}(S)|⁻¹ ∫_{S/F^×} φ` of a torus `S ⊆ T_x`. -/
-private def txTorusTerm (φ : ↥(d.torusOf x) → ℂ) (S : Subgroup ↥(GSpin d.QW)) : ℂ :=
+def txTorusTerm (φ : ↥(d.torusOf x) → ℂ) (S : Subgroup ↥(GSpin d.QW)) : ℂ :=
   letI : MeasurableSpace (d.TorusQuot S) := borel _
   haveI : BorelSpace (d.TorusQuot S) := ⟨rfl⟩
   ((d.txWeylCardOf x S : ℂ))⁻¹ * ∫ q : d.TorusQuot S,
@@ -62,7 +62,6 @@ private theorem txTorusTerm_map_conj {φ : ↥(d.torusOf x) → ℂ}
     rw [hφc, ← txExt_of_mem φ] at h
     exact h
   · obtain ⟨s₀, hs₀, rfl⟩ := hs
-    have hsT : t * ⟨s₀, hS hs₀⟩ * t⁻¹ ∈ (⊤ : Subgroup ↥(d.torusOf x)) := trivial
     have h := d.txExt_of_mem φ (d.txScalar x c * (t * ⟨s₀, hS hs₀⟩ * t⁻¹))
     rw [hφF, ← txExt_of_mem φ, Subgroup.coe_mul, coe_txScalar,
       (scalarGSpin_commute d.QW c _).eq] at h

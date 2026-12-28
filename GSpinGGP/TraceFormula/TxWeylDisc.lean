@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.Foundations.WeylDiscAlgHom
 import GSpinGGP.Foundations.WeylDiscDescent
 import GSpinGGP.TraceFormula.TxSlices
+import GSpinGGP.TraceFormula.FixLieCentralizer
 
 /-!
 # The Weyl discriminant of `G` on `diag T_x`
@@ -39,36 +40,6 @@ variable {F : Type} [NontriviallyNormedField F] [LocalField F]
 variable {d : GGPData F} {x : ↥(GSpin d.QW)}
 
 local notation "j" => CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ)
-
-/-- An element `D` of `gspin(V)` commuting with `x` and with `V'_x = W'_x ⊕ Z` is `j(Y)`, `Y ∈ 𝔱_x`,
-up to an element commuting with `j(C(W))`: `ad_V D` kills `Z`, so (being skew) preserves `W`. -/
-private theorem exists_mem_lieTx_commute_sub {D : CliffordAlgebra d.QV} (hD : D ∈ gspin d.QV)
-    (hDx : Commute D (j ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)))
-    (hDι : ∀ w ∈ fixedSub x, ∀ z, Commute D (ι d.QV (w, z))) :
-    ∃ Y ∈ d.lieTx x, ∀ b, Commute (D - j Y) (j b) := by
-  have hZ : ∀ z : d.Z, adV d.QV D (0, z) = 0 := fun z => by
-    apply ι_injective d.QV
-    rw [ι_adV hD, (hDι 0 (zero_mem _) z).eq, sub_self, map_zero]
-  have hAR : ∀ v ∈ LinearMap.range (QuadraticMap.Isometry.inl d.QW d.QZ).toLinearMap,
-      adV d.QV D v ∈ LinearMap.range (QuadraticMap.Isometry.inl d.QW d.QZ).toLinearMap := by
-    rintro _ ⟨w, rfl⟩
-    have h2 : (adV d.QV D (QuadraticMap.Isometry.inl d.QW d.QZ w)).2 = 0 := by
-      refine (isNondeg_splitOddForm d.r d.ν.ne_zero).1 _ fun z => ?_
-      have e := bform_adV hD (QuadraticMap.Isometry.inl d.QW d.QZ w) (0, z)
-      rw [hZ z, map_zero, neg_zero] at e
-      simpa [bform, QuadraticMap.associated_prod] using e
-    exact ⟨_, Prod.ext rfl h2.symm⟩
-  obtain ⟨Y, hY, hYc⟩ := exists_commute_map_sub_of_adV_mem_range _ d.nondeg hD hAR
-  have hcomm : ∀ b, Commute D (j b) → Commute Y b := fun b hb => by
-    have h : Commute (j Y) (j b) := by
-      simpa using hb.sub_left (hYc b)
-    exact d.inl_injective (by rw [map_mul, map_mul, h.eq])
-  refine ⟨Y, mem_lieTx.2 ⟨hY, (hcomm _ hDx).eq, fun w hw => ?_⟩, hYc⟩
-  apply ι_injective d.QW
-  rw [ι_adV hY, map_zero, sub_eq_zero]
-  refine (hcomm _ ?_).eq
-  rw [CliffordAlgebra.map_apply_ι]
-  exact hDι w hw 0
 
 /-- **`D^{G_x}(diag t) = D^{T_x}(t)²`** for every `t ∈ T_x(F)` (Beuzart-Plessis, Astérisque 418,
 proof of Prop. 11.6.1, pp. 250–252: `G_x = G'_x × T_x × T_x` up to centre, and `diag t` acts
@@ -117,24 +88,15 @@ theorem weylDisc_lieCentralizer_diag (hx : IsNondeg (d.QW.comp (fixedSub x).subt
         map_mem_gspin_of_isNondeg _ (d.restrictFix x hx).nondeg_QV hY'.2⟩
     have hCx : Commute (X - ΦY) (((d.diag x : ↥d.G) : d.ambientˣ) : d.ambient) :=
       (show Commute X _ from hXx.symm).sub_left (d.commute_fixAmb_of_fixedSub_le hx le_rfl Y').symm
-    -- `X - Φ Y'` commutes with `W'_x` and `V'_x`
-    have hCW : ∀ w ∈ fixedSub x, Commute (X - ΦY).1 (ι d.QW w) := fun w hw => by
-      obtain ⟨u, rfl⟩ := d.fixIsoW_surj x hw
-      have h := congrArg Prod.fst (hC (ι _ u, 0)).eq
-      change _ * CliffordAlgebra.map (d.fixIsoW x) (ι _ u) =
-        CliffordAlgebra.map (d.fixIsoW x) (ι _ u) * _ at h
-      rwa [CliffordAlgebra.map_apply_ι] at h
-    have hCV : ∀ w ∈ fixedSub x, ∀ z, Commute (X - ΦY).2 (ι d.QV (w, z)) := fun w hw z => by
-      obtain ⟨u, rfl⟩ := d.fixIsoW_surj x hw
-      have h := congrArg Prod.snd (hC (0, ι _ (u, z))).eq
-      change _ * CliffordAlgebra.map (d.fixIsoV hx) (ι _ (u, z)) =
-        CliffordAlgebra.map (d.fixIsoV hx) (ι _ (u, z)) * _ at h
-      rwa [CliffordAlgebra.map_apply_ι] at h
-    have hC1 : (X - ΦY).1 ∈ d.lieTx x := mem_lieTx.2 ⟨hCl.1, congrArg Prod.fst hCx.eq, fun w hw =>
-      ι_injective d.QW (by rw [ι_adV hCl.1, map_zero, (hCW w hw).eq, sub_self])⟩
-    obtain ⟨Y₂, hY₂, hY₂c⟩ :=
-      exists_mem_lieTx_commute_sub hCl.2 (congrArg Prod.snd hCx.eq) hCV
-    refine ⟨((X - ΦY).1, Y₂), ⟨hC1, hY₂⟩, ?_⟩
+    have hC1 : (X - ΦY).1 ∈ d.lieTx x := mem_lieTx_iff_commute.2
+      ⟨hCl.1, congrArg Prod.fst hCx.eq, fun w hw => by
+        obtain ⟨u, rfl⟩ := d.fixIsoW_surj x hw
+        have h : _ * CliffordAlgebra.map (d.fixIsoW x) (ι _ u) = _ :=
+          congrArg Prod.fst (hC (ι _ u, 0)).eq
+        rwa [CliffordAlgebra.map_apply_ι] at h⟩
+    obtain ⟨Y₂, hY₂, hY₂w, r, hr⟩ := d.exists_snd_eq_map_inl_add hx rfl hCl hC hCx
+    refine ⟨((X - ΦY).1, Y₂), ⟨hC1, mem_lieTx_iff_commute.2 ⟨(mem_lieCentralizer.1 hY₂).1,
+      (mem_lieCentralizer.1 hY₂).2.symm, fun w hw => sub_eq_zero.1 (hY₂w w hw)⟩⟩, ?_⟩
     have hΦt := d.commute_fixAmb_of_fixedSub_le hx hfix Y'
     have he : X - Ψ ((X - ΦY).1, Y₂) = ΦY + (0, (X - ΦY).2 - j Y₂) := by
       refine Prod.ext ?_ ?_
@@ -143,7 +105,11 @@ theorem weylDisc_lieCentralizer_diag (hx : IsNondeg (d.QW.comp (fixedSub x).subt
       · change X.2 - j Y₂ = ΦY.2 + (X.2 - ΦY.2 - j Y₂)
         abel
     rw [he]
-    exact (hΦt.add_right (Prod.ext (by simp) (hY₂c _).symm.eq)).eq
+    have hsc : Commute (((d.diag (t : ↥(GSpin d.QW)) : ↥d.G) : d.ambientˣ) : d.ambient)
+        (0, (X - ΦY).2 - j Y₂) :=
+      Prod.ext (by simp) (by
+        rw [hr, add_sub_cancel_left]; exact (Algebra.commute_algebraMap_right r _).eq)
+    exact (hΦt.add_right hsc).eq
 
 /-- **`D^G(diag t) = η_x^G(diag t) · D^{T_x}(t)²`** for `t ∈ T_x(F)` with `η_x^G(diag t) ≠ 0`
 (`weylDisc_eq_descentJac_mul`, `weylDisc_lieCentralizer_diag`; Beuzart-Plessis, Astérisque 418,

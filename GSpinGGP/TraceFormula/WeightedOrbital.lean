@@ -494,16 +494,8 @@ variable {d} {L : d.ReducedLeviDatum} {K : d.IwasawaK L.toFlagLeviDatum} {x : �
 
 /-- `D^G(m x m⁻¹) = D^G(x)` for `m ∈ G(F)`. -/
 theorem weylDisc_conj (m : ↥d.G) :
-    weylDisc d.lie ((m * x * m⁻¹ : ↥d.G) : d.ambientˣ) = weylDisc d.lie (x : d.ambientˣ) := by
-  have e : ((m * x * m⁻¹ : ↥d.G) : d.ambientˣ) =
-      (m : d.ambientˣ) * (x : d.ambientˣ) * (m : d.ambientˣ)⁻¹ := by simp
-  rw [e]
-  refine weylDisc_units_conj d.lie _ (le_antisymm ?_ fun X hX => ?_) _
-  · rintro _ ⟨X, hX, rfl⟩
-    exact lie_conj_stable d m X hX
-  · have h := lie_conj_stable d m⁻¹ X hX
-    refine ⟨_, h, ?_⟩
-    simp [mul_assoc]
+    weylDisc d.lie ((m * x * m⁻¹ : ↥d.G) : d.ambientˣ) = weylDisc d.lie (x : d.ambientˣ) :=
+  weylDisc_units_conj_of_mem d.lie (m : d.ambientˣ) (lie_conj_stable d m) (lie_conj_stable d m⁻¹) _
 
 /-- **`J_M(x, f)` is invariant under conjugation of `x` by `M(F)`** (Beuzart-Plessis §1.10;
 Waldspurger 2010, §2.3, Lemme (i)): `J_M(m x m⁻¹, f) = J_M(x, f)` for `m ∈ M(F)`, when
