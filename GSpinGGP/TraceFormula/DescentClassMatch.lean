@@ -2,6 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.Foundations.SubgroupConj
 import GSpinGGP.TraceFormula.DescentConjugation
 import GSpinGGP.TraceFormula.TorusSliceExp
 import GSpinGGP.TraceFormula.ParIndClass
@@ -234,30 +235,8 @@ def TxTorusConj (x : ↥(GSpin d.QW)) (U : Set ↥(GSpin d.QW)) (S₁ S₂ : d.T
   ∃ t : ↥(d.torusOf x), S₂.val = S₁.val.map (MulAut.conj (t : ↥(GSpin d.QW))).toMonoidHom
 
 theorem txTorusConj_equivalence (x : ↥(GSpin d.QW)) (U : Set ↥(GSpin d.QW)) :
-    Equivalence (d.TxTorusConj x U) where
-  refl S := ⟨1, by ext z; simp⟩
-  symm := by
-    rintro S₁ S₂ ⟨t, ht⟩
-    refine ⟨t⁻¹, ?_⟩
-    rw [ht, Subgroup.map_map]
-    have e : (MulAut.conj ((t⁻¹ : ↥(d.torusOf x)) : ↥(GSpin d.QW))).toMonoidHom.comp
-        (MulAut.conj (t : ↥(GSpin d.QW))).toMonoidHom = MonoidHom.id _ := by
-      apply MonoidHom.ext; intro a
-      change (t : ↥(GSpin d.QW))⁻¹ * ((t : ↥(GSpin d.QW)) * a * (t : ↥(GSpin d.QW))⁻¹) *
-        (t : ↥(GSpin d.QW))⁻¹⁻¹ = a
-      group
-    rw [e, Subgroup.map_id]
-  trans := by
-    rintro S₁ S₂ S₃ ⟨t₁, ht₁⟩ ⟨t₂, ht₂⟩
-    refine ⟨t₂ * t₁, ?_⟩
-    rw [ht₂, ht₁, Subgroup.map_map]
-    congr 1
-    apply MonoidHom.ext; intro a
-    change (t₂ : ↥(GSpin d.QW)) * ((t₁ : ↥(GSpin d.QW)) * a * (t₁ : ↥(GSpin d.QW))⁻¹) *
-      (t₂ : ↥(GSpin d.QW))⁻¹ =
-      ((t₂ : ↥(GSpin d.QW)) * (t₁ : ↥(GSpin d.QW))) * a *
-      ((t₂ : ↥(GSpin d.QW)) * (t₁ : ↥(GSpin d.QW)))⁻¹
-    group
+    Equivalence (d.TxTorusConj x U) :=
+  equivalence_exists_map_conj (d.torusOf x).subtype Subtype.val
 
 /-- The `T_x`-conjugacy classes of `Γ`-tori `S ≤ T_x` meeting `U ∩ S_♮`. -/
 def TxGammaClass (x : ↥(GSpin d.QW)) (U : Set ↥(GSpin d.QW)) : Type _ :=
