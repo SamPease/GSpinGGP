@@ -277,7 +277,8 @@ theorem exists_setLIntegral_H_le_lintegral_K (H : Subgroup G) [LocallyCompactSpa
   simp only [h3] at h
   rw [lintegral_indicator hC.measurableSet] at h
   calc _ ≤ _ := h
-    _ ≤ c₂ * ∫⁻ g, B * (b g * φ g) ∂haar := by exact mul_le_mul_right (setLIntegral_le_lintegral _ _) _
+    _ ≤ c₂ * ∫⁻ g, B * (b g * φ g) ∂haar :=
+      mul_le_mul_right (setLIntegral_le_lintegral _ _) _
     _ = _ := by rw [lintegral_const_mul' _ _ hB, hc₁ φ hφ hφP]; ring
 
 end IwasawaDecomp

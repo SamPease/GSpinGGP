@@ -65,6 +65,8 @@ import GSpinGGP.Foundations.LieIdealSum
 import GSpinGGP.Foundations.ModuleTopologyPAdic
 import GSpinGGP.HarmonicAnalysis.EquivariantKernel
 import GSpinGGP.HarmonicAnalysis.QuotientIntegral
+import GSpinGGP.GGP.FullFlagUnipotent
+import GSpinGGP.TraceFormula.GoodLevi
 import GSpinGGP.TraceFormula.JHatSelfDual
 import GSpinGGP.TraceFormula.JHatTransport
 import GSpinGGP.Foundations.Representations
@@ -561,6 +563,7 @@ import GSpinGGP.TraceFormula.LogNormDescent
 import GSpinGGP.TraceFormula.AMinGrowth
 import GSpinGGP.Main
 import GSpinGGP.Sanity.Witnesses
+import GSpinGGP.Sanity.OpenProductHaar
 import GSpinGGP.Sanity.NilpotentOrbit
 import GSpinGGP.Sanity.InducedOrbit
 import GSpinGGP.Sanity.LeviTransportInst

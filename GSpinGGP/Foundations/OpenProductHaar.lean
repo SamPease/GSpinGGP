@@ -284,7 +284,8 @@ theorem exists_setLIntegral_mul_eq (Q H : Subgroup G) [LocallyCompactSpace ↥Q]
   exact lintegral_inv_eq_self (fun h : ↥H => ∫⁻ q : ↥Q, E (q, h) ∂haar)
 
 /-- The inequality form of `exists_setLIntegral_mul_eq`: if
-`∫_{H ∩ Q} E(q s⁻¹, s h) d_R s ≤ ψ(q h)`, then `∫_H ∫_Q E(q, h) d_L q dh ≤ c ∫_{Q H} ψ(g) dg`, with `c < ∞` independent of `E` and `ψ`. -/
+`∫_{H ∩ Q} E(q s⁻¹, s h) d_R s ≤ ψ(q h)`, then `∫_H ∫_Q E(q, h) d_L q dh ≤ c ∫_{Q H} ψ(g) dg`,
+with `c < ∞` independent of `E` and `ψ`. -/
 theorem exists_lintegral_lintegral_le_setLIntegral_mul (Q H : Subgroup G) [LocallyCompactSpace ↥Q]
     [LocallyCompactSpace ↥H] [LocallyCompactSpace ↥(H ⊓ Q)] (hQ : IsClosed (Q : Set G))
     (hH : IsClosed (H : Set G)) [(haar : Measure G).IsMulRightInvariant]
