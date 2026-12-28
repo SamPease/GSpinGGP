@@ -3,6 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.GGP.TorusCommute
+import TauCeti.LinearAlgebra.TensorProduct.Kernel
 
 /-!
 # Centralizers in `gspin(V)` under base change to `K̄`
@@ -256,25 +257,6 @@ theorem exists_movedCent_lift {Q : QuadraticForm K V} (hQ : IsNondeg Q) (x : GSp
     rw [hf w hw, map_zero, sub_eq_zero] at this
     exact this
 
-/-- **Kernels commute with flat base change, for two maps at once**:
-`(ker f)_L ⊓ (ker g)_L ≤ (ker f ⊓ ker g)_L`. -/
-theorem ker_baseChange_inf_le {K L : Type*} [Field K] [Field L] [Algebra K L]
-    {M N N' : Type*} [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
-    [AddCommGroup N'] [Module K N'] (f : M →ₗ[K] N) (g : M →ₗ[K] N') :
-    (LinearMap.ker f).baseChange L ⊓ (LinearMap.ker g).baseChange L ≤
-      (LinearMap.ker f ⊓ LinearMap.ker g).baseChange L := by
-  rw [← LinearMap.ker_prod, ← LinearMap.ker_baseChange_of_flat, ← LinearMap.ker_baseChange_of_flat,
-    ← LinearMap.ker_baseChange_of_flat]
-  have h : ∀ u : L ⊗[K] M, TensorProduct.prodRight K L L N N' ((f.prod g).baseChange L u) =
-      (f.baseChange L u, g.baseChange L u) := fun u => by
-    induction u using TensorProduct.inductionOn with
-    | tmul z m => simp
-    | add a b ha hb => simp only [map_add, ha, hb, Prod.mk_add_mk]
-  rintro u ⟨hf, hg⟩
-  rw [LinearMap.mem_ker]
-  apply (TensorProduct.prodRight K L L N N').injective
-  rw [h, map_zero, LinearMap.mem_ker.1 hf, LinearMap.mem_ker.1 hg, Prod.mk_zero_zero]
-
 omit [FiniteDimensional K V] in
 /-- Elements of the base change of a subspace `p ⊆ gspin(V)` of commuting elements commute. -/
 theorem gspinBC_commute_of_forall_commute {Q : QuadraticForm K V}
@@ -334,7 +316,7 @@ theorem commute_baseChange_of_commute_pair {Q : QuadraticForm K V} (hQ : IsNonde
     have hfu : ∀ w ∈ U, gspinBC Q u * ι _ (1 ⊗ₜ w) = ι _ (1 ⊗ₜ w) * gspinBC Q u := fun w hw => by
       rw [← sub_eq_zero, hZ, hf w hw, map_zero]
     rw [← specP_bcGSpin] at hy
-    refine ⟨u, ker_baseChange_inf_le _ _ ⟨hu, mem_movedCent_baseChange Q y U u
+    refine ⟨u, (Submodule.baseChange_inf_of_flat ..).ge ⟨hu, mem_movedCent_baseChange Q y U u
       (commute_of_lift hQL (bcGSpin Q y) hy (hmem u) hZ) hfu⟩, ?_⟩
     exact LinearMap.ext fun v => by rw [adV_apply, hZ, ιInv_ι]
   obtain ⟨u₁, hu₁, rfl⟩ := lift Y₁ hs₁ hx₁ hy₁ hf₁
