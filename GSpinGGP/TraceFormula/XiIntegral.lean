@@ -214,8 +214,7 @@ variable {d} in
 private theorem continuous_out {Y : Type*} [TopologicalSpace Y] {Φ : ↥d.H → Y} (hc : Continuous Φ)
     (hΦ : ∀ h k, (QuotientGroup.mk h : d.HmodAGH) = QuotientGroup.mk k → Φ h = Φ k) :
     Continuous fun q : d.HmodAGH => Φ (Quotient.out q) :=
-  (QuotientGroup.isQuotientMap_mk d.AGHinH).continuous_iff.2
-    (hc.congr fun h => (apply_out_mk hΦ h).symm)
+  continuous_comp_out_of_invariant _ hc fun _ _ hn => hΦ _ _ (QuotientGroup.mk_mul_of_mem _ hn)
 
 private theorem continuous_lam_out : Continuous fun q : d.HmodAGH => d.lam (Quotient.out q) :=
   continuous_out d.continuous_lam fun _ _ => d.lam_eq_of_mk_eq
