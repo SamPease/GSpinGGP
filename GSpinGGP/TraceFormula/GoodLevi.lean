@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.GGP.FullFlagUnipotent
 import GSpinGGP.HarmonicAnalysis.EquivariantKernel
+import GSpinGGP.TraceFormula.GoodParabolicOpen
 import GSpinGGP.TraceFormula.XiIntegrableH
 import GSpinGGP.TraceFormula.XiLevi
 
@@ -16,14 +17,17 @@ Let `Q̄ = L U` be a parabolic subgroup of `G` with `H Q̄` open, and `H_Q̄ = H
 
 * `GGPData.HQ_inf_whittU` ((i)): `H_Q̄ ∩ U = 1` if `Q̄` contains a minimal parabolic subgroup
   `P̄_min` with `H ∩ Ū_min = 1`; so `H_Q̄` is isomorphic to its image `H_L` in `L`.
-* `GGPData.modularCharacter_HQ` ((ii)): `δ_Q̄ = δ_{H_Q̄}` on `H_Q̄(F)`.
+* `GGPData.modularCharacter_HQ` ((ii), first assertion): `δ_Q̄ = δ_{H_Q̄}` on `H_Q̄(F)`.
 * `GGPData.exists_integrable_xiHQ` ((iii)):
-  `∫_{H_L/A_{G,H}} Ξ^L(h) σ(h)^{-D} δ_{H_L}(h)^{1/2} d_L h` converges for some `D`.
+  `∫_{H_Q̄/A_{G,H}} Ξ^L(l(h)) σ(h)^{-D} δ_{H_Q̄}(h)^{1/2} d_L h` converges for some `D`.
 * `GGPData.integrable_xiHQ_of_r_eq_zero` ((iii), codimension one): for `r = 0`,
-  `∫_{H_L/A_{G,H}} Ξ^L(h) σ(h)^D δ_{H_L}(h)^{1/2} d_L h` converges for every `D`.
+  `∫_{H_Q̄/A_{G,H}} Ξ^L(l(h)) σ(h)^D δ_{H_Q̄}(h)^{1/2} d_L h` converges for every `D`.
+* `GGPData.prop_8_5_1_of_good`: these statements for the parabolic subgroups that contain the explicit
+  good minimal parabolic subgroup of Thesis Prop. 8.1.1(i).
 
 The integrals are over `H_Q̄/A_{G,H}`, which `H_Q̄ → H_L` identifies with `H_L/A_{G,H}`; `Ξ^L` on it
-is `h ↦ Ξ^L(l(h))` (`GGPData.xiHQ`), with `l : Q̄ → L` the projection.
+is `h ↦ Ξ^L(l(h))` (`GGPData.xiHQ`), with `l : Q̄ → L` the projection. `σ = σ_{A_{G,H}\G}` is
+evaluated on `H_Q̄ ⊆ G`.
 
 **Proof of (iii).** Let `K` be the compact group of an Iwasawa decomposition for a minimal
 parabolic subgroup contained in `Q̄`, and `g ∈ l(g) U K`. The kernel
@@ -62,10 +66,8 @@ abbrev AGHinHQ (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV) : Subgroup �
   d.AGH.subgroupOf (d.HQ FW FV)
 
 instance AGHinHQ_normal (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV) :
-    (d.AGHinHQ FW FV).Normal := by
-  have h : d.AGH ≤ Subgroup.center ↥d.G := d.center_inf_H_eq_AGH ▸ inf_le_left
-  exact Subgroup.normal_of_le_center fun a ha => Subgroup.mem_center_iff.2 fun g =>
-    Subtype.ext (Subgroup.mem_center_iff.1 (h ha) g)
+    (d.AGHinHQ FW FV).Normal :=
+  inferInstance
 
 end Definitions
 
@@ -74,24 +76,26 @@ section LocalField
 variable {F : Type} [NontriviallyNormedField F] [LocalField F] {d : GGPData F}
 
 variable (d) in
-private theorem isClosed_H_aux : IsClosed (d.H : Set ↥d.G) := by
-  convert d.isClosed_H.preimage continuous_subtypeVal
-  ext x
-  simp
-
-variable (d) in
 /-- `H_Q̄(F)` is closed in `G(F)`. -/
 theorem isClosed_HQ (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV) :
     IsClosed (d.HQ FW FV : Set ↥d.G) :=
-  (d.isClosed_H_aux).inter (d.isClosed_whittB FW FV)
+  d.isClosed_H_in_G.inter (d.isClosed_whittB FW FV)
 
 instance locallyCompactSpace_HQ (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV) :
     LocallyCompactSpace ↥(d.HQ FW FV) :=
   (d.isClosed_HQ FW FV).locallyCompactSpace
 
+/-- The Borel σ-algebra on `H_Q̄(F)/A_{G,H}(F)` (high priority, as for `HmodAGH`). -/
+instance (priority := 1100) measurableSpace_HQmodAGH (FW : IsotropicFlag d.QW)
+    (FV : IsotropicFlag d.QV) : MeasurableSpace (↥(d.HQ FW FV) ⧸ d.AGHinHQ FW FV) := borel _
+
+instance borelSpace_HQmodAGH (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV) :
+    BorelSpace (↥(d.HQ FW FV) ⧸ d.AGHinHQ FW FV) := ⟨rfl⟩
+
 /-- **Thesis Prop. 8.5.1(i)** (Beuzart-Plessis, Prop. 6.8.1(i), p. 154): `H_Q̄ ∩ U_Q̄ = 1` if `Q̄`
 contains a minimal parabolic subgroup `P̄_min` with `H ∩ Ū_min = 1`, since then
-`U_Q̄ ⊆ Ū_min` (`flagUnip_le_flagUnip_of_isFull`). -/
+`U_Q̄ ⊆ Ū_min` (`flagUnip_le_flagUnip_of_isFull`). For `Q̄` with `H Q̄` open these hypotheses are
+Thesis Prop. 8.1.1(i), (ii). -/
 theorem HQ_inf_whittU {FW₀ FW : IsotropicFlag d.QW} {FV₀ FV : IsotropicFlag d.QV}
     (hW₀ : FW₀.IsFull) (hV₀ : FV₀.IsFull) (hle : d.whittB FW₀ FV₀ ≤ d.whittB FW FV)
     (h0 : d.H ⊓ d.whittU FW₀ FV₀ = ⊥) : d.HQ FW FV ⊓ d.whittU FW FV = ⊥ := by
@@ -106,22 +110,23 @@ theorem HQ_inf_whittU {FW₀ FW : IsotropicFlag d.QW} {FV₀ FV : IsotropicFlag 
     flagUnip_le_flagUnip_of_isFull d.nondeg hW₀ hW two_ne_zero two_zpow_injective hg.2.1,
     flagUnip_le_flagUnip_of_isFull d.nondeg_QV hV₀ hV two_ne_zero two_zpow_injective hg.2.2⟩
 
-/-- **Thesis Prop. 8.5.1(ii)** (Beuzart-Plessis, Prop. 6.8.1(ii), p. 154): `δ_Q̄ = δ_{H_Q̄}` on
-`H_Q̄(F)`, if `H Q̄` is open in `G` and `H` is unimodular (`isMulRightInvariant_haar_H`). The proof
-compares Haar measures on the open set `H Q̄` (`modularCharacter_inf_eq`) instead of computing
-`det Ad` on `𝔮̄/𝔥_Q̄ ≅ 𝔤/𝔥`. -/
+/-- **Thesis Prop. 8.5.1(ii), first assertion** (Beuzart-Plessis, Prop. 6.8.1(ii), p. 154):
+`δ_Q̄ = δ_{H_Q̄}` on `H_Q̄(F)`, if `H Q̄` is open in `G` and `H` is unimodular
+(`isMulRightInvariant_haar_H`). The proof compares Haar measures on the open set `H Q̄`
+(`modularCharacter_inf_eq`) instead of computing `det Ad` on `𝔮̄/𝔥_Q̄ ≅ 𝔤/𝔥`. The assertions for
+`H_L` and for `H^Q = H_L ⋉ U_Q` are not stated here. -/
 theorem modularCharacter_HQ {FW : IsotropicFlag d.QW} {FV : IsotropicFlag d.QV}
-    [LocallyCompactSpace ↥(d.whittB FW FV)] [LocallyCompactSpace ↥d.H]
-    [(haar : Measure ↥d.H).IsMulRightInvariant]
+    [LocallyCompactSpace ↥d.H] [(haar : Measure ↥d.H).IsMulRightInvariant]
     (hopen : IsOpen ((d.H : Set ↥d.G) * (d.whittB FW FV : Set ↥d.G))) (s : ↥(d.HQ FW FV)) :
     modularCharacter (⟨s, s.2.2⟩ : ↥(d.whittB FW FV)) = modularCharacter s :=
-  modularCharacter_inf_eq _ _ (d.isClosed_whittB FW FV) d.isClosed_H_aux hopen s
+  modularCharacter_inf_eq _ _ (d.isClosed_whittB FW FV) d.isClosed_H_in_G hopen s
 
 end LocalField
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {d : GGPData F}
 
-/-- `Ξ^L(l(s))` for `s ∈ H_Q̄`, with `l : Q̄ → L` the projection. -/
+/-- `Ξ^L(l(s))` for `s ∈ H_Q̄`, with `l : Q̄ → L` the projection. For a non-archimedean `F`, because
+`FlagLeviDatum` is defined there; the definition is the same over `ℝ` and `ℂ`. -/
 def xiHQ (L : d.FlagLeviDatum) (IM : IwasawaDecomp ↥L.M) (s : ↥(d.HQ L.FW L.FV)) : ℝ :=
   IM.xi (L.isLevi.proj ⟨s, s.2.2⟩)
 
@@ -131,14 +136,11 @@ namespace FlagLeviDatum
 
 variable (L : d.FlagLeviDatum)
 
-private theorem proj_of_mem (m : ↥L.M) : L.isLevi.proj ⟨m, L.isLevi.le m.2⟩ = m := by
-  simpa using L.isLevi.proj_mul m (one_mem L.U)
-
 /-- `l(a)` is central in `L` if `a ∈ Q̄` is central in `G`. -/
 private theorem mul_proj_comm {a : ↥d.G} (ha : a ∈ L.P) (hac : ∀ g, g * a = a * g) (m : ↥L.M) :
     m * L.isLevi.proj ⟨a, ha⟩ = L.isLevi.proj ⟨a, ha⟩ * m := by
-  conv_lhs => rw [← L.proj_of_mem m]
-  conv_rhs => rw [← L.proj_of_mem m]
+  conv_lhs => rw [← L.isLevi.proj_coe m]
+  conv_rhs => rw [← L.isLevi.proj_coe m]
   rw [← map_mul, ← map_mul]
   exact congrArg _ (Subtype.ext (hac _))
 
@@ -172,7 +174,7 @@ private def imageK (K : Subgroup ↥d.G) : Subgroup ↥L.M := (K.subgroupOf L.P)
   mul_eq m := by
     obtain ⟨p, hp, k, hk, h⟩ := IM.mul_eq m
     rw [hK] at hk
-    exact ⟨p, hp, k, ⟨⟨k, L.isLevi.le k.2⟩, hk, L.proj_of_mem k⟩, h⟩
+    exact ⟨p, hp, k, ⟨⟨k, L.isLevi.le k.2⟩, hk, L.isLevi.proj_coe k⟩, h⟩
 
 variable {L} {K : Subgroup ↥d.G}
 
@@ -210,18 +212,6 @@ private theorem proj_mem_of_mem {k : ↥d.G} (hk : k ∈ K) : l k ∈ L.imageK K
   obtain ⟨p, h, k', hk', e, -⟩ := exists_eq_mul hl k
   have := proj_inv_mul_proj_mem (p := 1) (p' := p) hk hk' (by simpa using e)
   rwa [map_one, inv_one, one_mul, h] at this
-
-omit hl in
-/-- `Ξ(a g) = Ξ(g)` for `a ∈ P` central. -/
-private theorem xi_mul_left_of_central {G : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G]
-    (I : IwasawaDecomp G) {a : G} (ha : a ∈ I.P) (hc : ∀ g, g * a = a * g) (g : G) :
-    I.xi (a * g) = I.xi g := by
-  have h : ∀ k : ↥I.K, I.rho ((k : G) * (a * g)) = I.rho ((k : G) * g) := fun k => by
-    rw [← mul_assoc, hc, mul_assoc, show a = ((⟨a, ha⟩ : ↥I.P) : G) from rfl, I.rho_mul_left,
-      I.delta_eq_one_of_central _ fun y => Subtype.ext (hc y), one_mul]
-  unfold IwasawaDecomp.xi
-  simp only [h]
 
 variable {I : IwasawaDecomp ↥d.G} (hIP : I.P ≤ L.P) (J : IwasawaDecomp ↥L.M)
 
@@ -282,18 +272,15 @@ private theorem kernel_mul_central {a : ↥d.G} (ha : a ∈ L.P) (hac : ∀ g, g
     have e : (l x)⁻¹ * l (a * y) = L.isLevi.proj ⟨a, ha⟩ * ((l x)⁻¹ * l y) *
         ((l (a * y))⁻¹ * (L.isLevi.proj ⟨a, ha⟩ * l y))⁻¹ := by
       rw [← mul_assoc (L.isLevi.proj ⟨a, ha⟩), ← hc (l x)⁻¹]; group
-    rw [e, J.xi_mul_right_mem_K _ (hJK ▸ inv_mem h), xi_mul_left_of_central J haJ hc]
+    rw [e, J.xi_mul_right_mem_K _ (hJK ▸ inv_mem h), J.xi_mul_left_of_central haJ hc]
   unfold kernel
   rw [hρ, hxi]
 
 /-- `T(k, k h) = δ_Q̄(l(k h))^{1/2} Ξ^L(l(k h))` for `k ∈ K`. -/
 private theorem kernel_of_mem {k : ↥d.G} (hk : k ∈ I.K) (h : ↥d.G) :
     kernel l hIP J k (k * h) = √((L.iwasawaP I hIP).rho (k * h)) * J.xi (l (k * h)) := by
-  have h1 : (L.iwasawaP I hIP).rho k = 1 := by
-    rw [(L.iwasawaP I hIP).rho_eq_delta (p := 1) hk (by simp)]
-    exact (L.iwasawaP I hIP).delta_eq_one_of_mem _ (one_mem _)
   unfold kernel
-  rw [h1, Real.sqrt_one, one_mul,
+  rw [(L.iwasawaP I hIP).rho_eq_one_of_mem hk, Real.sqrt_one, one_mul,
     J.xi_mul_left_mem_K (hJK ▸ inv_mem (proj_mem_of_mem hl hk))]
 
 /-- `δ_Q̄(s)^{1/2} Ξ^L(l(s)) ≤ C T(x, s y)` for `s ∈ Q̄`, with `C` depending on `x` and `y`. -/
@@ -326,13 +313,6 @@ end KernelEquivariance
 
 /-! ## 3. The convergence of `∫ Ξ^L` over `H_Q̄/A_{G,H}` -/
 
-/-- The Borel σ-algebra on `H_Q̄(F)/A_{G,H}(F)` (high priority, as for `HmodAGH`). -/
-instance (priority := 1100) measurableSpace_HQmodAGH (FW : IsotropicFlag d.QW)
-    (FV : IsotropicFlag d.QV) : MeasurableSpace (↥(d.HQ FW FV) ⧸ d.AGHinHQ FW FV) := borel _
-
-instance borelSpace_HQmodAGH (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV) :
-    BorelSpace (↥(d.HQ FW FV) ⧸ d.AGHinHQ FW FV) := ⟨rfl⟩
-
 /-- `A_{G,H}(F)` is closed in `H_Q̄(F)`. -/
 instance isClosed_AGHinHQ (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV) :
     IsClosed (d.AGHinHQ FW FV : Set ↥(d.HQ FW FV)) :=
@@ -355,6 +335,7 @@ private theorem exists_lintegral_kernel_le (L : d.FlagLeviDatum) (IW : d.Iwasawa
   have hv := (I : IwasawaDecomp ↥d.G).haar_K_toReal_pos
   set v := ((haar : Measure ↥I.K) Set.univ).toReal
   refine ⟨C₁ * v * C₂, by positivity, fun h => ?_⟩
+  -- `f(k) = δ_Q̄(l(k h))^{1/2} Ξ^L(l(k h))`, whose integral over `K` is `vol(K) Ξ^G(h)`
   set f : ↥I.K → ℝ := fun k => √(modularCharacter
     (⟨(l ((k : ↥d.G) * h) : ↥d.G), L.isLevi.le (l _).property⟩ : ↥L.P) : ℝ) *
       IM.xi (l ((k : ↥d.G) * h))
@@ -385,6 +366,7 @@ private theorem exists_lintegral_kernel_le (L : d.FlagLeviDatum) (IW : d.Iwasawa
             L.isLevi.le (l _).property⟩ : ↥L.P) : ℝ) * (C₁ * IM.xi (l ((k : ↥d.G) * h))) := by
           gcongr; exact h₁ _
       _ = _ := by ring
+  -- integrate over `K` and compare the two versions of `Ξ^G`
   have hxi := L.xi_eq_integral_K IW.fullW IW.fullV hP I hI IM hIMP hIMK l hl h
   have hint : Integrable f haar :=
     hfc.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
@@ -412,7 +394,7 @@ private theorem xiHQ_mul_AGH (L : d.FlagLeviDatum) (IW : d.IwasawaDatum) (hP : I
     rw [← hm, ← map_mul]; rfl
   unfold xiHQ
   rw [e]
-  refine FlagLeviDatum.xi_mul_left_of_central IM ?_ hm _
+  refine IM.xi_mul_left_of_central ?_ hm _
   rw [hIM]
   exact L.coe_proj_mem IW.fullW IW.fullV hP (IW.AG_le_P0 (d.AGH_le_AG ha))
 
@@ -540,9 +522,12 @@ private theorem measurable_logNormMod_H : Measurable fun h : ↥d.H => d.logNorm
 
 /-- **Thesis Prop. 8.5.1(iii)** (Beuzart-Plessis, Prop. 6.8.1(iii), pp. 154–157): let `Q̄ = L U` be
 a parabolic subgroup with `H Q̄` open that contains the minimal parabolic subgroup `P₀` of `IW`.
-Then `∫_{H_L/A_{G,H}} Ξ^L(h) σ(h)^{-D} δ_{H_L}(h)^{1/2} d_L h` converges for some `D`, where
-`H_L ≅ H_Q̄ = H ∩ Q̄` and `σ = σ_{A_{G,H}\G}`. Here `Ξ^L` is taken with respect to any Iwasawa
-decomposition of `L` for `P₀ ∩ L`. -/
+Then `∫_{H_Q̄/A_{G,H}} Ξ^L(l(h)) σ(h)^{-D} δ_{H_Q̄}(h)^{1/2} d_L h` converges for some `D`, where
+`l : Q̄ → L` is the projection and `σ = σ_{A_{G,H}\G}` is evaluated at `h ∈ H_Q̄ ⊆ G`. This is the
+integral at the end of the proof in the sources. It is the integral over `H_L/A_{H_L}` of the
+statement after the identifications `H_Q̄ ≅ H_L` (`HQ_inf_whittU`), `A_{H_L} = A_G ∩ H_L = A_{G,H}`
+and `σ(h) ∼ σ(l(h))` on `H_Q̄` (Beuzart-Plessis (6.8.6), p. 157), which are not used here. `Ξ^L` is
+taken with respect to any Iwasawa decomposition of `L` for `P₀ ∩ L`. -/
 theorem exists_integrable_xiHQ (L : d.FlagLeviDatum)
     (hopen : IsOpen ((d.H : Set ↥d.G) * (L.P : Set ↥d.G))) (IW : d.IwasawaDatum)
     (hP : IW.P0 ≤ L.P) (IM : IwasawaDecomp ↥L.M) (hIM : IM.P = IW.P0.subgroupOf L.M) :
@@ -556,13 +541,9 @@ theorem exists_integrable_xiHQ (L : d.FlagLeviDatum)
     (w := fun h => (d.logNormMod h ^ ⌈d₀⌉₊)⁻¹) (measurable_logNormMod_H.pow_const _).inv
     (fun h => inv_nonneg.2 (pow_nonneg (hσ.nonneg _) _))
     (fun h a ha => by rw [logNormMod_mul_AGH h a ha]) (fun x y => ?_) ?_⟩
-  · refine ⟨(1 + (d.logNormMod x + d.logNormMod y)) ^ ⌈d₀⌉₊,
-      by have := hσ.nonneg x; have := hσ.nonneg y; positivity, fun s =>
-      inv_pow_le_of_le_mul (hσ.pos _) (hσ.pos _) ?_ _⟩
-    have h1 := hσ.mul_le (x * s : ↥d.G) y
-    have h2 := hσ.mul_le (x : ↥d.G) s
-    exact le_trans (by push_cast; linarith)
-      (hσ.add_le_mul (add_nonneg (hσ.nonneg x) (hσ.nonneg y)) (s : ↥d.G))
+  · obtain ⟨C, hC, h⟩ := hσ.exists_mul_mul_le (x : ↥d.G) y
+    exact ⟨C ^ ⌈d₀⌉₊, by positivity, fun s =>
+      inv_pow_le_of_le_mul (hσ.pos _) (hσ.pos _) (h s) _⟩
   · refine hd₀.mono' ((d.measurable_xiHC_out IW).mul
       (d.measurable_logNormMod_out.pow_const _).inv).aestronglyMeasurable (.of_forall fun q => ?_)
     have hξ : 0 ≤ IW.xiHC (Quotient.out q : ↥d.H) := IW.toIwasawaDecomp.xi_nonneg _
@@ -573,8 +554,9 @@ theorem exists_integrable_xiHQ (L : d.FlagLeviDatum)
       (neg_le_neg (Nat.le_ceil d₀))) hξ
 
 /-- **Thesis Prop. 8.5.1(iii), the codimension-one case** (Beuzart-Plessis, Prop. 6.8.1(iii),
-pp. 154–157): if `r = 0`, then `∫_{H_L/A_{G,H}} Ξ^L(h) σ(h)^D δ_{H_L}(h)^{1/2} d_L h` converges for
-every `D`, with the notation of `exists_integrable_xiHQ`. -/
+pp. 154–157): if `r = 0`, then
+`∫_{H_Q̄/A_{G,H}} Ξ^L(l(h)) σ(h)^D δ_{H_Q̄}(h)^{1/2} d_L h` converges for every `D`, with the
+notation of `exists_integrable_xiHQ`. -/
 theorem integrable_xiHQ_of_r_eq_zero (hr : d.r = 0) (L : d.FlagLeviDatum)
     (hopen : IsOpen ((d.H : Set ↥d.G) * (L.P : Set ↥d.G))) (IW : d.IwasawaDatum)
     (hP : IW.P0 ≤ L.P) (IM : IwasawaDecomp ↥L.M) (hIM : IM.P = IW.P0.subgroupOf L.M) (D : ℕ) :
@@ -588,14 +570,10 @@ theorem integrable_xiHQ_of_r_eq_zero (hr : d.r = 0) (L : d.FlagLeviDatum)
     (w := fun h => d.logNormMod h ^ D) (measurable_logNormMod_H.pow_const _)
     (fun h => pow_nonneg (hσ.nonneg _) _)
     (fun h a ha => by rw [logNormMod_mul_AGH h a ha]) (fun x y => ?_) ?_
-  · refine ⟨(1 + (d.logNormMod x + d.logNormMod y)) ^ D,
-      by have := hσ.nonneg x; have := hσ.nonneg y; positivity, fun s => ?_⟩
+  · obtain ⟨C', hC', h⟩ := hσ.exists_le_mul_mul (x : ↥d.G) y
+    refine ⟨C' ^ D, by positivity, fun s => ?_⟩
     rw [← mul_pow]
-    refine pow_le_pow_left₀ (hσ.nonneg _) ?_ _
-    have h1 := hσ.le_mul_add (x * s : ↥d.G) y
-    have h2 := hσ.le_mul_add' (x : ↥d.G) s
-    exact le_trans (by linarith)
-      (hσ.add_le_mul (add_nonneg (hσ.nonneg x) (hσ.nonneg y)) (x * s * y : ↥d.G))
+    exact pow_le_pow_left₀ (hσ.nonneg _) (h s) _
   · refine (hint.const_mul C).mono' ((d.measurable_xiHC_out IW).mul
       (d.measurable_logNormMod_out.pow_const _)).aestronglyMeasurable (.of_forall fun q => ?_)
     have hξ : 0 ≤ IW.xiHC (Quotient.out q : ↥d.H) := IW.toIwasawaDecomp.xi_nonneg _
@@ -605,6 +583,54 @@ theorem integrable_xiHQ_of_r_eq_zero (hr : d.r = 0) (L : d.FlagLeviDatum)
     have h := hexp _ hpos
     rwa [Real.exp_neg, ← div_eq_mul_inv, le_div_iff₀ (pow_pos hpos _),
       inv_mul_le_iff₀ (Real.exp_pos _), mul_comm (Real.exp _)] at h
+
+/-! ## 4. Parabolic subgroups containing the explicit good minimal parabolic subgroup -/
+
+section Good
+
+open WeakCartan
+
+variable {n l : ℕ} {b : Module.Basis (Fin n) F d.V0}
+  (hb : IsOrthoBasis d.Q0 b) (hf : WeakCartan.IsFrame d.Q0 b (d.Q0 d.z00) l)
+  (h0 : ∀ h, b ⟨0, h⟩ = d.z00)
+
+include hb hf h0 in
+/-- **Thesis Prop. 8.5.1(i), (ii) (first assertion) and (iii)** for a parabolic subgroup `Q̄ = L U`
+that contains the explicit good minimal parabolic subgroup `P̄_min` of Thesis Prop. 8.1.1(i) (the
+stabilizer of `flagW`, `flagV`): then `H Q̄` is open (`isOpen_H_mul_whittB`), so
+`HQ_inf_whittU`, `modularCharacter_HQ`, `exists_integrable_xiHQ` and `integrable_xiHQ_of_r_eq_zero`
+apply. -/
+theorem prop_8_5_1_of_good (L : d.FlagLeviDatum)
+    (hle : d.whittB (flagW hb hf h0) (flagV hb hf h0) ≤ L.P) :
+    d.HQ L.FW L.FV ⊓ d.whittU L.FW L.FV = ⊥ ∧
+    (∀ s : ↥(d.HQ L.FW L.FV),
+      modularCharacter (⟨s, s.2.2⟩ : ↥(d.whittB L.FW L.FV)) = modularCharacter s) ∧
+    ∃ IM : IwasawaDecomp ↥L.M, (∃ D : ℕ,
+      Integrable (fun q : ↥(d.HQ L.FW L.FV) ⧸ d.AGHinHQ L.FW L.FV =>
+        xiHQ L IM (Quotient.out q) * (d.logNormMod (Quotient.out q : ↥(d.HQ L.FW L.FV)) ^ D)⁻¹ *
+          √(modularCharacter (Quotient.out q) : ℝ)) haar) ∧
+      (d.r = 0 → ∀ D : ℕ,
+        Integrable (fun q : ↥(d.HQ L.FW L.FV) ⧸ d.AGHinHQ L.FW L.FV =>
+        xiHQ L IM (Quotient.out q) * d.logNormMod (Quotient.out q : ↥(d.HQ L.FW L.FV)) ^ D *
+          √(modularCharacter (Quotient.out q) : ℝ)) haar) := by
+  have := d.isMulRightInvariant_haar_H
+  have hopen : IsOpen ((d.H : Set ↥d.G) * (L.P : Set ↥d.G)) :=
+    (isOpen_and_haar_compl_eq_zero_of_whittB_le hle (isOpen_H_mul_whittB hb hf h0)
+      (haar_H_mul_whittB_compl_eq_zero hb hf h0)).1
+  refine ⟨HQ_inf_whittU (isFull_flagW hb hf h0) (isFull_flagV hb hf h0) hle
+    (H_inf_whittU_eq_bot hb hf h0), fun s => modularCharacter_HQ hopen s, ?_⟩
+  obtain ⟨IW, hW, hV⟩ := exists_iwasawaDatum_of_isFull (d := d) (isFull_flagW hb hf h0)
+    (isFull_flagV hb hf h0)
+  have hP : IW.P0 ≤ L.P := by
+    change d.whittB IW.FW IW.FV ≤ _
+    rw [hW, hV]; exact hle
+  obtain ⟨I, IM, hI, hIMP, -⟩ :=
+    L.exists_compatible_iwasawaPairs IW.FW IW.FV IW.fullW IW.fullV hP
+  have hIM : (IM : IwasawaDecomp ↥L.M).P = IW.P0.subgroupOf L.M := by rw [hIMP, hI]
+  exact ⟨IM, exists_integrable_xiHQ L hopen IW hP _ hIM,
+    fun hr D => integrable_xiHQ_of_r_eq_zero hr L hopen IW hP _ hIM D⟩
+
+end Good
 
 end GGPData
 

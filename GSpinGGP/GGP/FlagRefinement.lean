@@ -147,46 +147,43 @@ variable {K : Type*} [Field K] [Invertible (2 : K)]
 variable {V : Type*} [AddCommGroup V] [Module K V] [FiniteDimensional K V]
 variable {Q : QuadraticForm K V}
 
+/-- For a full isotropic flag, every isotropic vector of `Z_lenᗮ` lies in `Z_len`. -/
+theorem IsotropicFlag.IsFull.mem_top {F₀ : IsotropicFlag Q} (h₀ : F₀.IsFull) {x : V}
+    (hx : x ∈ (bform Q).orthogonal F₀.top) (hQx : Q x = 0) : x ∈ F₀.top := by
+  have hiso : IsTotallyIsotropic Q (F₀.top ⊔ Submodule.span K {x}) := by
+    intro u hu
+    obtain ⟨z, hz, y, hy, rfl⟩ := Submodule.mem_sup.1 hu
+    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hy
+    have hzx : bform Q z x = 0 := hx z hz
+    rw [QuadraticMap.map_add (⇑Q), F₀.isotropic _ z hz, QuadraticMap.map_smul, hQx, smul_zero,
+      zero_add, zero_add, QuadraticMap.polar_smul_right, polar_eq_two_mul_bform, hzx, mul_zero,
+      smul_zero]
+  have hdim : finrank K F₀.top = wittIndex Q := by
+    rw [IsotropicFlag.top, h₀.2, Fin.val_last, h₀.1]
+  have heq := Submodule.eq_of_le_of_finrank_le (le_sup_left : F₀.top ≤ _)
+    ((le_csSup (wittIndex_bdd Q) ⟨_, hiso, rfl⟩).trans_eq hdim.symm)
+  rw [heq]
+  exact Submodule.mem_sup_right (Submodule.mem_span_singleton_self x)
+
 /-- For a full isotropic flag `F₀` with splitting `(b₀, wt₀)`, `wtSpan b₀ wt₀ 0` is anisotropic. -/
 theorem IsFlagSplitting.wtSpan_zero_anisotropic {F₀ : IsotropicFlag Q} {ι : Type*} [Fintype ι]
     {b₀ : Basis ι K V} {wt₀ : ι → ℤ} (h₀ : F₀.IsFull) (hs₀ : IsFlagSplitting F₀ b₀ wt₀)
     {x : V} (hx : x ∈ wtSpan b₀ wt₀ 0) (hQx : Q x = 0) : x = 0 := by
-  by_contra hx0
-  have hdisj : x ∉ F₀.top := by
-    intro htop
-    rw [← F₀.flagWt_one, hs₀.mem_flagWt_iff] at htop
-    apply hx0
-    apply b₀.repr.injective
-    ext i
-    rw [map_zero, Finsupp.zero_apply]
-    by_cases hi : wt₀ i = 0
-    · exact htop i (by omega)
-    · exact isHomog_of_mem_wtSpan hx i hi
-  set U := F₀.top ⊔ Submodule.span K {x}
-  have hiso : IsTotallyIsotropic Q U := by
-    intro u hu
-    rw [Submodule.mem_sup] at hu
-    obtain ⟨z, hz, y, hy, rfl⟩ := hu
-    rw [Submodule.mem_span_singleton] at hy
-    obtain ⟨c, rfl⟩ := hy
-    have hzx : bform Q z x = 0 := by
-      rw [← F₀.flagWt_one] at hz
-      rw [← b₀.sum_repr z, map_sum, LinearMap.sum_apply]
-      refine Finset.sum_eq_zero fun j _ => ?_
-      rw [map_smul, LinearMap.smul_apply, smul_eq_mul]
-      by_cases hj : wt₀ j < 1
-      · rw [hs₀.repr_eq_zero 1 z hz j hj, zero_mul]
-      · rw [bform_eq_zero_of_mem_wtSpan hs₀.orth (basis_mem_wtSpan j) hx (by omega), mul_zero]
-    rw [QuadraticMap.map_add (⇑Q), F₀.isotropic _ z hz, QuadraticMap.map_smul, hQx, smul_zero,
-      zero_add, zero_add, QuadraticMap.polar_smul_right, polar_eq_two_mul_bform, hzx, mul_zero,
-      smul_zero]
-  have hle : finrank K U ≤ wittIndex Q := le_csSup (wittIndex_bdd Q) ⟨U, hiso, rfl⟩
-  have htop_dim : finrank K F₀.top = wittIndex Q := by
-    rw [IsotropicFlag.top, h₀.2, Fin.val_last, h₀.1]
-  have hlt : finrank K F₀.top < finrank K U :=
-    Submodule.finrank_lt_finrank_of_lt (lt_of_le_of_ne le_sup_left fun h => hdisj (by
-      rw [h]; exact Submodule.mem_sup_right (Submodule.subset_span (Set.mem_singleton x))))
-  omega
+  have htop : x ∈ F₀.top := h₀.mem_top (fun z hz => by
+    rw [← F₀.flagWt_one] at hz
+    change bform Q z x = 0
+    rw [← b₀.sum_repr z, map_sum, LinearMap.sum_apply]
+    refine Finset.sum_eq_zero fun j _ => ?_
+    rw [map_smul, LinearMap.smul_apply, smul_eq_mul]
+    by_cases hj : wt₀ j < 1
+    · rw [hs₀.repr_eq_zero 1 z hz j hj, zero_mul]
+    · rw [bform_eq_zero_of_mem_wtSpan hs₀.orth (basis_mem_wtSpan j) hx (by omega), mul_zero]) hQx
+  rw [← F₀.flagWt_one, hs₀.mem_flagWt_iff] at htop
+  refine b₀.repr.injective (Finsupp.ext fun i => ?_)
+  rw [map_zero, Finsupp.zero_apply]
+  by_cases hi : wt₀ i = 0
+  · exact htop i (by omega)
+  · exact isHomog_of_mem_wtSpan hx i hi
 
 omit [FiniteDimensional K V] in
 /-- For a full isotropic flag `F₀` with splitting `(b₀, wt₀)`, each positive weight `w ∈ [1, len]`

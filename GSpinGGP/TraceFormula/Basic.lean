@@ -217,19 +217,11 @@ instance locallyCompactSpace_parabolicU (FW : IsotropicFlag d.QW) (FV : Isotropi
   (d.isClosed_parabolicU FW FV).locallyCompactSpace
 
 /-- `H(F)` is closed in `G(F)` (from `GGPData.isClosed_H`, closedness in `(C(W) × C(V))ˣ`). -/
-theorem isClosed_H_in_G : IsClosed (d.H : Set ↥d.G) := by
-  have h := d.isClosed_H.preimage (continuous_subtypeVal (p := fun x => x ∈ d.G))
-  have he : (Subtype.val ⁻¹' ((d.H.map d.G.subtype : Subgroup d.ambientˣ) : Set d.ambientˣ) :
-      Set ↥d.G) = (d.H : Set ↥d.G) := by
-    ext x
-    simp only [Set.mem_preimage, SetLike.mem_coe, Subgroup.mem_map]
-    constructor
-    · rintro ⟨y, hy, hyx⟩
-      have : y = x := Subtype.ext hyx
-      exact this ▸ hy
-    · intro hx
-      exact ⟨x, hx, rfl⟩
-  rwa [he] at h
+theorem isClosed_H_in_G {F : Type} [NontriviallyNormedField F] [LocalField F] (d : GGPData F) :
+    IsClosed (d.H : Set ↥d.G) := by
+  convert d.isClosed_H.preimage continuous_subtypeVal
+  ext x
+  simp
 
 instance locallyCompactSpace_H : LocallyCompactSpace ↥d.H :=
   d.isClosed_H_in_G.locallyCompactSpace
@@ -290,12 +282,14 @@ theorem xi_eq_one_of_mem_AGH' (ψ : AddChar F Circle) (h : ↥d.H) (hh : (h : �
 /-- `A_{G,H}(F)` as a (normal, central) subgroup of `H(F)`. -/
 abbrev AGHinH : Subgroup ↥d.H := d.AGH.subgroupOf d.H
 
-/-- `A_{G,H}` is normal in `H`, being central in `G`.  Unified: any field with `2` invertible. -/
+/-- `A_{G,H}` is normal in `G`, being central.  Unified: any field with `2` invertible. -/
+instance AGH_normal {K : Type*} [Field K] [Invertible (2 : K)] (d : GGPData K) : d.AGH.Normal :=
+  Subgroup.normal_of_le_center (d.center_inf_H_eq_AGH ▸ inf_le_left)
+
+/-- `A_{G,H}` is normal in `H`. -/
 instance AGHinH_normal {K : Type*} [Field K] [Invertible (2 : K)] (d : GGPData K) :
-    (d.AGH.subgroupOf d.H).Normal := by
-  have h : d.AGH ≤ Subgroup.center ↥d.G := d.center_inf_H_eq_AGH ▸ inf_le_left
-  exact Subgroup.normal_of_le_center fun a ha => Subgroup.mem_center_iff.2 fun g =>
-    Subtype.ext (Subgroup.mem_center_iff.1 (h ha) g)
+    (d.AGH.subgroupOf d.H).Normal :=
+  inferInstance
 
 /-- The quotient group `H(F)/A_{G,H}(F)` (Thesis §7.1). -/
 abbrev HmodAGH : Type _ := ↥d.H ⧸ d.AGHinH

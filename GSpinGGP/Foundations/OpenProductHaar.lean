@@ -11,7 +11,8 @@ import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 # Haar measure on an open product of two closed subgroups
 
 Let `G` be a unimodular, locally compact, Hausdorff, second countable group and `Q`, `H` closed
-subgroups with `H` unimodular and `Q H` open in `G`. Put `S = H ∩ Q`, which need not be unimodular.
+subgroups with `H` unimodular and `Q H` open in `G`. (The first statement below only needs Haar
+measure of `G` to be right invariant under `H`.) Put `S = H ∩ Q`, which need not be unimodular.
 Then `Q H` is the quotient of `Q × H` by the action `s (q, h) = (q s⁻¹, s h)` of `S`, and Haar
 measure of `G` on `Q H` is, up to a constant, the quotient of `d_L q dh` by the right Haar measure
 of `S` (Bourbaki, *Intégration*, Ch. VII, §2, for the general theory of quotient measures).
@@ -34,6 +35,12 @@ open scoped ENNReal NNReal Pointwise
 noncomputable section
 
 namespace GSpinGGP
+
+/-- For subgroups `H` and `Q`, `Q H = (H Q)⁻¹` is open if `H Q` is. -/
+theorem isOpen_mul_comm {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+    {H Q : Subgroup G} (hopen : IsOpen ((H : Set G) * (Q : Set G))) :
+    IsOpen ((Q : Set G) * (H : Set G)) := by
+  simpa only [mul_inv_rev, inv_coe_set] using hopen.inv
 
 section OpenProduct
 
@@ -151,9 +158,7 @@ integral is finite. -/
 private theorem lintegral_descend_indicator_lt_top (hQ : IsClosed (Q : Set G))
     (hH : IsClosed (H : Set G)) {C : Set (↥Q × ↥H)} (hC : IsCompact C) :
     ∫⁻ g, descend (C.indicator 1) g ∂(haar : Measure G) < ⊤ := by
-  have hemb : IsClosedEmbedding (Subgroup.inclusion (inf_le_left : H ⊓ Q ≤ H)) :=
-    (IsClosedEmbedding.of_comp_iff hH.isClosedEmbedding_subtypeVal).1
-      (hH.inter hQ).isClosedEmbedding_subtypeVal
+  have hemb := (hH.inter hQ).isClosedEmbedding_inclusion (inf_le_left : H ⊓ Q ≤ H)
   obtain ⟨B, hB, hle⟩ := exists_measure_mul_mem_le hemb (haar : Measure ↥(H ⊓ Q)).inv
     (hC.image continuous_snd)
   have hπ : Continuous fun x : ↥Q × ↥H => (x.1 : G) * x.2 := by fun_prop
@@ -183,13 +188,14 @@ private theorem lintegral_descend_indicator_lt_top (hQ : IsClosed (Q : Set G))
   rw [lintegral_indicator_const hK.measurableSet]
   exact ENNReal.mul_lt_top hB.lt_top hK.measure_lt_top
 
-/-- **Integration over an open product `Q H ≅ (Q × H)/(H ∩ Q)`** of closed subgroups, `G` and `H`
-unimodular: if `ψ(q h) = ∫_{H ∩ Q} E(q s⁻¹, s h) d_R s`, then
+/-- **Integration over an open product `Q H ≅ (Q × H)/(H ∩ Q)`** of closed subgroups, `H`
+unimodular and Haar measure of `G` right invariant under `H` (for instance `G` unimodular): if
+`ψ(q h) = ∫_{H ∩ Q} E(q s⁻¹, s h) d_R s`, then
 `∫_{Q H} ψ(g) dg = c ∫_H ∫_Q E(q, h) d_L q dh`, with `0 < c < ∞` independent of `E` and `ψ`. For
 `H ∩ Q = 1` this is `∫_{Q H} ψ(g) dg = c ∫_H ∫_Q ψ(q h) d_L q dh`. -/
 theorem exists_setLIntegral_mul_eq (Q H : Subgroup G) [LocallyCompactSpace ↥Q]
     [LocallyCompactSpace ↥H] [LocallyCompactSpace ↥(H ⊓ Q)] (hQ : IsClosed (Q : Set G))
-    (hH : IsClosed (H : Set G)) [(haar : Measure G).IsMulRightInvariant]
+    (hH : IsClosed (H : Set G)) (hGH : ∀ h : ↥H, (haar : Measure G).map (· * (h : G)) = haar)
     [(haar : Measure ↥H).IsMulRightInvariant] (hopen : IsOpen ((Q : Set G) * (H : Set G))) :
     ∃ c : ℝ≥0∞, c ≠ 0 ∧ c ≠ ⊤ ∧ ∀ (E : ↥Q × ↥H → ℝ≥0∞) (ψ : G → ℝ≥0∞), Measurable E →
       (∀ (q : ↥Q) (h : ↥H), ψ (q * h) = ∫⁻ s : ↥(H ⊓ Q),
@@ -198,6 +204,10 @@ theorem exists_setLIntegral_mul_eq (Q H : Subgroup G) [LocallyCompactSpace ↥Q]
         c * ∫⁻ h : ↥H, ∫⁻ q : ↥Q, E (q, h) ∂haar ∂haar := by
   classical
   have : (haar : Measure ↥H).IsInvInvariant := isInvInvariant_of_isMulRightInvariant _
+  have hGR : ∀ (f : G → ℝ≥0∞) (h : ↥H), ∫⁻ g, f (g * h) ∂(haar : Measure G) = ∫⁻ g, f g ∂haar :=
+    fun f h => by
+      conv_rhs => rw [← hGH h]
+      exact (lintegral_map_equiv f (MeasurableEquiv.mulRight (h : G))).symm
   -- Step 1: the measure `M` on `Q × H` with `∫ E dM = ∫_G descend E`
   let κ : G → Measure (↥Q × ↥H) := fun g =>
     if h : ∃ x : ↥Q × ↥H, (x.1 : G) * x.2 = g then
@@ -240,7 +250,7 @@ theorem exists_setLIntegral_mul_eq (Q H : Subgroup G) [LocallyCompactSpace ↥Q]
       funext x
       simp [Prod.mul_def]
     exact (lintegral_congr h1).trans
-      ((lintegral_mul_right_eq_self (fun g => D (y.1 * g)) _).trans
+      ((hGR (fun g => D (y.1 * g)) y.2⁻¹).trans
         (lintegral_mul_left_eq_self D _))⟩
   have hfin : IsFiniteMeasureOnCompacts M' := ⟨fun C hC => by
     rw [← lintegral_indicator_one hC.measurableSet,
@@ -295,7 +305,8 @@ theorem exists_lintegral_lintegral_le_setLIntegral_mul (Q H : Subgroup G) [Local
         E (q * (⟨s, s.2.2⟩ : ↥Q)⁻¹, ⟨s, s.2.1⟩ * h) ∂(haar : Measure ↥(H ⊓ Q)).inv ≤ ψ (q * h)) →
       ∫⁻ h : ↥H, ∫⁻ q : ↥Q, E (q, h) ∂haar ∂haar ≤
         c * ∫⁻ g in (Q : Set G) * (H : Set G), ψ g ∂haar := by
-  obtain ⟨c, hc0, hct, hc⟩ := exists_setLIntegral_mul_eq Q H hQ hH hopen
+  obtain ⟨c, hc0, hct, hc⟩ := exists_setLIntegral_mul_eq Q H hQ hH
+    (fun h => map_mul_right_eq_self haar (h : G)) hopen
   refine ⟨c⁻¹, ENNReal.inv_ne_top.2 hc0, fun E ψ hE hψ => ?_⟩
   rw [← ENNReal.mul_le_iff_le_inv hc0 hct, ← hc E (descend E) hE fun q h => descend_mul E (q, h)]
   refine setLIntegral_mono' hopen.measurableSet fun g hg => ?_
@@ -340,9 +351,8 @@ theorem modularCharacter_inf_eq (Q H : Subgroup G) [LocallyCompactSpace ↥Q]
     (hH : IsClosed (H : Set G)) [(haar : Measure G).IsMulRightInvariant]
     [(haar : Measure ↥H).IsMulRightInvariant] (hopen : IsOpen ((H : Set G) * (Q : Set G)))
     (s : ↥(H ⊓ Q)) : modularCharacter (⟨s, s.2.2⟩ : ↥Q) = modularCharacter s := by
-  have hopen' : IsOpen ((Q : Set G) * (H : Set G)) := by
-    simpa only [mul_inv_rev, inv_coe_set] using hopen.inv
-  obtain ⟨c, hc0, hct, hc⟩ := exists_setLIntegral_mul_eq Q H hQ hH hopen'
+  obtain ⟨c, hc0, hct, hc⟩ := exists_setLIntegral_mul_eq Q H hQ hH
+    (fun h => map_mul_right_eq_self haar (h : G)) (isOpen_mul_comm hopen)
   -- a test function `E = 1_C` with integral in `(0, ∞)`
   obtain ⟨C, hC, hC1⟩ := exists_compact_mem_nhds (1 : ↥Q × ↥H)
   set E : ↥Q × ↥H → ℝ≥0∞ := C.indicator 1

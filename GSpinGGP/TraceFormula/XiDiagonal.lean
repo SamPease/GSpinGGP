@@ -85,17 +85,9 @@ theorem delta_scalars (IW : d.IwasawaDatum) {z : ↥d.G} (hz : z ∈ d.scalars) 
 
 /-- `Ξ^G` is invariant under the central scalars. -/
 theorem xiHC_scalars_mul (IW : d.IwasawaDatum) {z : ↥d.G} (hz : z ∈ d.scalars) (g : ↥d.G) :
-    IW.xiHC (z * g) = IW.xiHC g := by
-  have hc := Subgroup.mem_center_iff.1 (d.AG_le_center (d.scalars_le_AG hz))
-  let p : ↥IW.P0 := ⟨z, IW.AG_le_P0 (d.scalars_le_AG hz)⟩
-  have hp : IW.toIwasawaDecomp.delta p = 1 := IW.delta_scalars hz
-  have h : ∀ k : ↥IW.K, IW.toIwasawaDecomp.rho ((k : ↥d.G) * (z * g)) =
-      IW.toIwasawaDecomp.rho ((k : ↥d.G) * g) := fun k => by
-    rw [← mul_assoc, hc, mul_assoc]
-    exact (IW.toIwasawaDecomp.rho_mul_left p _).trans (by rw [hp, one_mul])
-  change _ * ∫ k : ↥IW.K, √(IW.toIwasawaDecomp.rho ((k : ↥d.G) * (z * g))) ∂_ = _
-  simp only [h]
-  rfl
+    IW.xiHC (z * g) = IW.xiHC g :=
+  IW.toIwasawaDecomp.xi_mul_left_of_central (IW.AG_le_P0 (d.scalars_le_AG hz))
+    (Subgroup.mem_center_iff.1 (d.AG_le_center (d.scalars_le_AG hz))) g
 
 end IwasawaDatum
 

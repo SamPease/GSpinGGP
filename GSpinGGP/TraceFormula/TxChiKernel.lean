@@ -209,16 +209,15 @@ private theorem aestronglyMeasurable_txExt_txEllIntegrand {S : Subgroup ↥(GSpi
     AEStronglyMeasurable (fun q : d.TorusQuot S =>
       d.txExt x (d.txEllIntegrand x f₁ f₂) ((Quotient.out q : ↥S) : ↥(GSpin d.QW))) μ := by
   let θθ : ↥(d.torusOf x) → ℂ := fun t => d.txThetaEll x f₁ t * d.txThetaEll x f₂ t
-  have hout := apply_out_mk_of_invariant (φ := θθ) fun c t =>
+  have hinv : ∀ (c : Fˣ) t, θθ (d.txScalar x c * t) = θθ t := fun c t =>
     mul_txScalar_invariant (txThetaEll_txScalar_mul h₁) (txThetaEll_txScalar_mul h₂) c t t
+  have hout := apply_out_mk_of_invariant hinv
   -- `θ_{f₁} θ_{f₂}` descends to a measurable function on `T_x(F)/F^×` (Souslin)
-  have hθ : Measurable fun q : d.TorusQuot (d.torusOf x) => θθ (Quotient.out q) := by
-    have := TauCeti.polishSpace_of_weaklyLocallyCompactSpace ↥(d.torusOf x)
-    refine (Measurable.measurable_comp_iff_of_surjective QuotientGroup.continuous_mk.measurable
-      (QuotientGroup.mk_surjective (s := d.scalarsIn (d.torusOf x)))).1 ?_
-    convert ((stronglyMeasurable_txThetaEll hf₁).mul (stronglyMeasurable_txThetaEll hf₂)).measurable
-      using 1
-    exact funext hout
+  have := d.isClosed_scalarsIn_torusOf x
+  have hθ : Measurable fun q : d.TorusQuot (d.torusOf x) => θθ (Quotient.out q) :=
+    measurable_comp_out_of_invariant (d.scalarsIn (d.torusOf x))
+      ((stronglyMeasurable_txThetaEll hf₁).mul (stronglyMeasurable_txThetaEll hf₂)).measurable
+      (apply_mul_of_invariant hinv)
   -- `S(F)/F^× → T_x(F)/F^×` is continuous
   let j : d.TorusQuot S →* d.TorusQuot (d.torusOf x) :=
     QuotientGroup.map _ _ (Subgroup.inclusion hS) fun _ h => h

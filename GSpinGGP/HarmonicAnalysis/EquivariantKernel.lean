@@ -2,8 +2,6 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import GSpinGGP.Foundations.CosetSpaceMeasurable
-import GSpinGGP.Foundations.WeilMeasure
 import GSpinGGP.HarmonicAnalysis.QuotientIntegral
 
 /-!
@@ -16,16 +14,13 @@ on `G × G` with `T(p x, p y) = δ_P(p) T(x, y)`.
 * `IwasawaDecomp.exists_lintegral_inf_lt_top`: if
   `∫_{H/A} ω(h) ∫_K T(k, k h) dk dh < ∞`, then `∫_{(H ∩ P)/A} ω(x⁻¹ s y) T(x, s y) d_L s < ∞` for
   some `x, y ∈ H`.
-* `exists_lintegral_subgroup_mul_lt_top`: if `∫_{X/A} Ψ < ∞`, then `∫_{S/A} Ψ(s y) ds < ∞` for
-  some `y ∈ X`, for `S` a closed subgroup of `X` containing `A`.
 
 This is the argument of Beuzart-Plessis, Astérisque 418, proof of Prop. 6.8.1(iii), pp. 155–157
 (Thesis Prop. 8.5.1(iii)), with two applications of Fubini's theorem:
 `∫_K T(k, k h) dk` dominates `∫_C T(x, x h) dx` for `C ⊆ H` compact, so `h ↦ ω(h) T(x, x h)` is
 integrable over `H/A` for almost all `x ∈ C`; and the integral of `h ↦ ω(x⁻¹ h) T(x, h)` over `H/A`
-dominates its integral over `((H ∩ P)/A) y` for almost all `y`.
-
-* `isClosedEmbedding_quotientMap`: `S/A → X/A` is a closed embedding if `S → X` is.
+dominates its integral over `((H ∩ P)/A) y` for almost all `y`
+(`exists_lintegral_subgroup_mul_lt_top`).
 -/
 
 open MeasureTheory MeasureTheory.Measure Topology Set
@@ -34,88 +29,6 @@ open scoped ENNReal NNReal Pointwise
 noncomputable section
 
 namespace GSpinGGP
-
-/-! ## Quotients by a common normal subgroup -/
-
-section Quotient
-
-variable {X : Type*} [Group X] [TopologicalSpace X] [IsTopologicalGroup X]
-
-/-- If `ι : S → X` is a closed embedding of groups and `A ⊆ ι(S)` is normal in `X`, then
-`S/ι⁻¹(A) → X/A` is a closed embedding. -/
-theorem isClosedEmbedding_quotientMap {S : Type*} [Group S] [TopologicalSpace S]
-    [IsTopologicalGroup S] {ι : S →* X} (hι : IsClosedEmbedding ι) (B : Subgroup S) [B.Normal]
-    (A : Subgroup X) [A.Normal] (hB : B = A.comap ι) (hA : A ≤ ι.range) :
-    IsClosedEmbedding (QuotientGroup.map B A ι hB.le) := by
-  refine .of_continuous_injective_isClosedMap ?_ ?_ fun Z hZ => ?_
-  · exact QuotientGroup.isOpenQuotientMap_mk.isQuotientMap.continuous_iff.2
-      (QuotientGroup.continuous_mk.comp hι.continuous)
-  · rw [injective_iff_map_eq_one]
-    intro q hq
-    obtain ⟨s, rfl⟩ := QuotientGroup.mk_surjective q
-    rw [QuotientGroup.map_mk, QuotientGroup.eq_one_iff] at hq
-    exact (QuotientGroup.eq_one_iff s).2 (hB ▸ hq)
-  · rw [← QuotientGroup.isOpenQuotientMap_mk.isQuotientMap.isClosed_preimage]
-    convert hι.isClosedMap _ (hZ.preimage (QuotientGroup.continuous_mk (N := B))) using 1
-    ext x
-    constructor
-    · rintro ⟨q, hq, hqx⟩
-      obtain ⟨s, rfl⟩ := QuotientGroup.mk_surjective q
-      rw [QuotientGroup.map_mk, QuotientGroup.eq] at hqx
-      obtain ⟨t, ht⟩ := hA hqx
-      refine ⟨s * t, ?_, by rw [map_mul, ht, mul_inv_cancel_left]⟩
-      have ht' : t ∈ B := by rw [hB, Subgroup.mem_comap, ht]; exact hqx
-      change (QuotientGroup.mk (s * t) : S ⧸ B) ∈ Z
-      rwa [QuotientGroup.mk_mul_of_mem s ht']
-    · rintro ⟨s, hs, rfl⟩
-      exact ⟨_, hs, rfl⟩
-
-variable [LocallyCompactSpace X] [T2Space X] [SecondCountableTopology X] [MeasurableSpace X]
-  [BorelSpace X] (A : Subgroup X) [IsClosed (A : Set X)] [MeasurableSpace (X ⧸ A)]
-  [BorelSpace (X ⧸ A)]
-
-/-- A measurable `A`-invariant function on `X` descends to a measurable function on `X/A`
-(Souslin). -/
-theorem measurable_comp_out_of_invariant {β : Type*} [MeasurableSpace β] {f : X → β}
-    (hf : Measurable f) (hinv : ∀ x, ∀ a ∈ A, f (x * a) = f x) :
-    Measurable fun q : X ⧸ A => f (Quotient.out q) := by
-  have := TauCeti.polishSpace_of_weaklyLocallyCompactSpace X
-  refine (Measurable.measurable_comp_iff_of_surjective
-    (QuotientGroup.continuous_mk (N := A)).measurable QuotientGroup.mk_surjective).1 ?_
-  convert hf using 1
-  exact funext (comp_out_mk_of_invariant A hinv)
-
-/-- Let `S → X` be a closed embedding of groups, `A ⊆ S` closed and normal in `X`, and `Ψ ≥ 0`
-measurable on `X`, right invariant under `A`, with `∫_{X/A} Ψ < ∞`. Then `∫_{S/A} Ψ(s y) ds < ∞`
-for some `y ∈ X`. -/
-theorem exists_lintegral_subgroup_mul_lt_top [A.Normal]
-    {S : Type*} [Group S] [TopologicalSpace S]
-    [IsTopologicalGroup S] {ι : S →* X} (hι : IsClosedEmbedding ι) (B : Subgroup S) [B.Normal]
-    (hB : B = A.comap ι) (hA : A ≤ ι.range) [MeasurableSpace (S ⧸ B)] [BorelSpace (S ⧸ B)]
-    [LocallyCompactSpace (S ⧸ B)] (μ : Measure (S ⧸ B)) [μ.IsMulLeftInvariant]
-    [IsFiniteMeasureOnCompacts μ] {Ψ : X → ℝ≥0∞} (hΨ : Measurable Ψ)
-    (hΨA : ∀ x, ∀ a ∈ A, Ψ (x * a) = Ψ x)
-    (hfin : ∫⁻ q : X ⧸ A, Ψ (Quotient.out q) ∂haar < ⊤) :
-    ∃ y : X, ∫⁻ q : S ⧸ B, Ψ (ι (Quotient.out q) * y) ∂μ < ⊤ := by
-  have hemb := isClosedEmbedding_quotientMap hι B A hB hA
-  obtain ⟨C, hC, hC1⟩ := exists_compact_mem_nhds (1 : X ⧸ A)
-  obtain ⟨M, hM, hle⟩ := exists_setLIntegral_lintegral_subgroup_le hemb hC μ
-    (haar : Measure (X ⧸ A))
-  have h4 := (hle _ (measurable_comp_out_of_invariant A hΨ hΨA)).trans_lt
-    (ENNReal.mul_lt_top hM.lt_top hfin)
-  obtain ⟨y', hy'⟩ : ∃ y' : X ⧸ A, ∫⁻ q : S ⧸ B,
-      Ψ (Quotient.out (QuotientGroup.map B A ι hB.le q * y')) ∂μ < ⊤ := by
-    by_contra! h
-    simp only [top_le_iff] at h
-    simp only [h, setLIntegral_const] at h4
-    rw [ENNReal.top_mul (measure_pos_of_mem_nhds _ hC1).ne'] at h4
-    exact lt_irrefl _ h4
-  obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective y'
-  refine ⟨y, lt_of_le_of_lt (le_of_eq (lintegral_congr fun q => ?_)) hy'⟩
-  conv_rhs => rw [← QuotientGroup.out_eq' q]
-  rw [QuotientGroup.map_mk, ← QuotientGroup.mk_mul, comp_out_mk_of_invariant A hΨA]
-
-end Quotient
 
 /-! ## The integral over `(H ∩ P)/A` -/
 
@@ -226,9 +139,8 @@ theorem exists_lintegral_inf_lt_top (I : IwasawaDecomp G) (H : Subgroup G) [Loca
   obtain ⟨x, hx⟩ := I.exists_lintegral_quotient_lt_top H hH hopen (A.subgroupOf H) haar hT hTP hTA'
     hω hωA hfin
   rw [← lintegral_quotient_translate (A.subgroupOf H) hTA' hωA x] at hx
-  have hemb : IsClosedEmbedding (Subgroup.inclusion (inf_le_left : H ⊓ I.P ≤ H)) :=
-    (IsClosedEmbedding.of_comp_iff hH.isClosedEmbedding_subtypeVal).1
-      (hH.inter I.isClosed_P).isClosedEmbedding_subtypeVal
+  have hemb := (hH.inter I.isClosed_P).isClosedEmbedding_inclusion
+    (inf_le_left : H ⊓ I.P ≤ H)
   have hc : Continuous fun h : ↥H => ((x : G), (h : G)) := by fun_prop
   obtain ⟨y, hy⟩ := exists_lintegral_subgroup_mul_lt_top (A.subgroupOf H) hemb
     (A.subgroupOf (H ⊓ I.P)) rfl (fun a ha => ⟨⟨a, a.2, hAP ha⟩, rfl⟩) haar

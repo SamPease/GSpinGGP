@@ -22,6 +22,7 @@ by `Quotient.out` and need not be measurable itself.
 
 * `CosetSpace.measurable_iff_comp_mk`, `measurable_iff_comp_prodMap_of_surjective`;
 * `CosetSpace.measurable_comp_out`, `CosetSpace.stronglyMeasurable_comp_out`;
+* `measurable_comp_out_of_invariant`: the same for the quotient `X/A` by a closed subgroup;
 * `stronglyMeasurable_integral_of_comp_surjective`: functions defined by integrals over a quotient;
 * `Prod.instMeasurableMul`: product instance of `MeasurableMul` (and `MeasurableAdd`);
 * `Topology.IsClosedEmbedding.prodMk_of_continuous`: `x ↦ (f x, g x)` is a closed embedding when `f`
@@ -66,6 +67,20 @@ theorem stronglyMeasurable_comp_out {E : Type*} [TopologicalSpace E]
       hG.isSeparable_range.mono (Set.range_comp_subset_range (out ι) G)⟩
 
 end CosetSpace
+
+/-- A measurable right `A`-invariant function on `X` descends to a measurable function on `X/A`
+(Souslin); `CosetSpace.measurable_comp_out` is the same for `ι(S)\X`. -/
+theorem measurable_comp_out_of_invariant {X : Type*} [Group X] [TopologicalSpace X]
+    [IsTopologicalGroup X] [LocallyCompactSpace X] [T2Space X] [SecondCountableTopology X]
+    [MeasurableSpace X] [BorelSpace X] (A : Subgroup X) [IsClosed (A : Set X)]
+    [MeasurableSpace (X ⧸ A)] [BorelSpace (X ⧸ A)] {β : Type*} [MeasurableSpace β] {f : X → β}
+    (hf : Measurable f) (hinv : ∀ x, ∀ a ∈ A, f (x * a) = f x) :
+    Measurable fun q : X ⧸ A => f (Quotient.out q) := by
+  have := TauCeti.polishSpace_of_weaklyLocallyCompactSpace X
+  refine (Measurable.measurable_comp_iff_of_surjective
+    (QuotientGroup.continuous_mk (N := A)).measurable QuotientGroup.mk_surjective).1 ?_
+  convert hf using 1
+  exact funext (comp_out_mk_of_invariant A hinv)
 
 /-- If `f : X → Y` is continuous with `Y` Hausdorff and `g : X → Z` is a closed embedding, then
 `x ↦ (f x, g x)` is a closed embedding. -/

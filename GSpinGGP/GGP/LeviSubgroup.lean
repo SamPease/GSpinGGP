@@ -631,6 +631,9 @@ theorem proj_mul (hL : d.IsLevi FW FV M) (m : ↥M) {u : ↥d.G} (hu : u ∈ d.w
       ⟨u, d.whittU_le_whittB FW FV hu⟩ from rfl, this]
   rfl
 
+theorem proj_coe (hL : d.IsLevi FW FV M) (m : ↥M) : hL.proj ⟨m, hL.le m.2⟩ = m := by
+  simpa using hL.proj_mul m (one_mem (d.whittU FW FV))
+
 /-- **`M ≅ P/U`**: a Levi subgroup is isomorphic to the Levi quotient `LeviQuot` used by `parInd`
 (`Subgroup.IsComplement'.QuotientMulEquiv`). -/
 def leviQuotEquiv (hL : d.IsLevi FW FV M) : ↥M ≃* d.LeviQuot FW FV :=
