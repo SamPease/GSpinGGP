@@ -60,7 +60,7 @@ As of December 2026:
   depends on 7 of them. A `sorry` is a step this project still owes.
 - **Assumed results.** Results from the literature are assumed as `axiom`s in `GSpinGGP/Literature/`, each
   with a docstring citing its source. They are where the formalization stops, and are not meant to be
-  proved here. There are 50; `local_ggp` uses 41 of the 50. All of them enter through its non-archimedean
+  proved here. There are 54; `local_ggp` uses 41 of the 54. All of them enter through its non-archimedean
   case. They are described under [Literature axioms](#literature-axioms).
 - **Definitions are never axiomatized.** `GSpinGGP/Sanity/` checks key definitions on small cases (a
   few of these checks are hand computations recorded as `sorry` statements).
@@ -127,12 +127,12 @@ There are two classes of axiom:
   stated without proof in their sources.)
 - A **derived** axiom is a short, explicit combination of such statements, or a printed statement
   whose hypotheses are checked for our object in the docstring only; the docstring quotes the
-  ingredients and gives the steps. 37 of the 50 are derived (`scripts/derived-axioms.txt`); each is
+  ingredients and gives the steps. 41 of the 54 are derived (`scripts/derived-axioms.txt`); each is
   described [below](#the-derived-axioms).
 
 ### Axioms not used by the main theorem
 
-Nine of the 50 are not used by `local_ggp`. They are inputs of steps not yet assembled.
+Thirteen of the 54 are not used by `local_ggp`. They are inputs of steps not yet assembled.
 
 | Axiom | Source | Intended for |
 |---|---|---|
@@ -145,6 +145,10 @@ Nine of the 50 are not used by `local_ggp`. They are inputs of steps not yet ass
 | `renard_isMulRightInvariant_haar_torusOf` | Renard, V.5.4, unimodularity of `T_x(F)` | the same |
 | `bp_prop_5_7_1_diag` | Beuzart-Plessis, Prop 5.7.1, at `diag x` | the same |
 | `bp_3_2_5_HmodAGH` | Beuzart-Plessis, (3.2.5) and the Remark at the end of §3.2, for `H/A_{G,H}` at the image of `diag x` | the same |
+| `waldspurger2010_whittaker_line` | Waldspurger 2010 (*2ème partie*), §3.5, p. 26 | the Whittaker expansion of the inducing data in Thesis Prop. 9.3.7 |
+| `waldspurger2010_lemme_3_7_i` | Waldspurger 2010 (*2ème partie*), Lemme 3.7(i), p. 31 | the same |
+| `waldspurger2010_lemme_3_7_ii_top` | Waldspurger 2010 (*2ème partie*), Lemme 3.7(ii), p. 31, for `h = k`, and Lemme 3.6, p. 27 | the same |
+| `waldspurger2010_kirillov` | Waldspurger 2010 (*2ème partie*), p. 73 | the same |
 
 ### Where some of the used axioms enter
 
@@ -422,6 +426,32 @@ the special subgroup, the normalizations of `dg`) are written in the docstrings.
   the unlinkedness of the unitary-centred segments, `expA F X ∈ C` for small `X`
   (`eventually_expA_mem_glPart`), and the normalization by the arbitrary nondegenerate invariant
   form `d.bilin|_𝔠` are written in the docstring.
+
+</details>
+
+<details>
+<summary>Whittaker and Kirillov models of <code>GL_k</code> (4)</summary>
+
+All four are printed for irreducible tempered representations of `GL_k(F)`, `F` `p`-adic, in
+Waldspurger, *Une formule intégrale reliée à la conjecture locale de Gross–Prasad, 2ème partie*
+(arXiv:0904.0314). They are stated for the smooth vectors of an irreducible unitary representation
+weakly contained in the regular representation; that this is an irreducible tempered representation
+in the sense of the source (Bernstein's admissibility theorem, and the bound on coefficients) is
+argued in the docstring of the module.
+
+- `waldspurger2010_whittaker_line`: the Whittaker functionals form a line (§3.5, p. 26, stated
+  without proof there).
+- `waldspurger2010_lemme_3_7_i`: the bound of Whittaker functions on the diagonal torus (p. 31), with
+  `1 + ∑ |log |a_i||` for the source's `σ(a)`.
+- `waldspurger2010_lemme_3_7_ii_top`: the inner product as an integral over `U_{k−1}\GL_{k−1}`:
+  Lemme 3.7(ii), p. 31, for `h = k`, where the outer group and `U^h` are trivial, with the absolute
+  convergence from Lemme 3.6, p. 27.
+- `waldspurger2010_kirillov`: the Kirillov model contains the functions with compact support modulo
+  `U_{k−1}` (p. 73, stated without proof there).
+
+From the bound on the torus, `lintegral_whittakerFn_mul_lt_top`
+(`HarmonicAnalysis/WhittakerIntegrability.lean`) proves that a Whittaker function times a function of
+tempered growth is absolutely integrable over `U_{k−1}\GL_{k−1}`.
 
 </details>
 
