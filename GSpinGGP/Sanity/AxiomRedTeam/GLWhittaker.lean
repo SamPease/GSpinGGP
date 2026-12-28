@@ -76,23 +76,19 @@ private theorem whittakerFn_charRep (φ : Module.Dual ℂ ↥(smoothVectors (cha
     whittakerFn φ e g = (χ g : ℂ) * φ e := by
   rw [whittakerFn, smoothAction_charRep, map_smul, smul_eq_mul]
 
-/-- `χ` has a nonzero smooth vector (smooth vectors are dense). -/
-theorem exists_smoothVector_charRep : ∃ e : ↥(smoothVectors (charRep χ)), val χ e = 1 := by
+/-- Every vector of `χ` is smooth (smooth vectors are dense, and `ℂ` is finite-dimensional). -/
+theorem smoothVectors_charRep : smoothVectors (charRep χ) = ⊤ := by
   have : TotallyDisconnectedSpace (GL (Fin (0 + 1)) F) :=
     units_totallyDisconnectedSpace F (Matrix (Fin (0 + 1)) (Fin (0 + 1)) F)
+  have : FiniteDimensional ℂ (charRep χ).H := inferInstanceAs (FiniteDimensional ℂ ℂ)
   have hd := dense_smoothVectors_of_compactOpen exists_compactOpenSubgroup_subset (charRep χ)
-  obtain ⟨v, hv, hv0⟩ : ∃ v ∈ smoothVectors (charRep χ), v ≠ 0 := by
-    by_contra! h
-    have hbot : smoothVectors (charRep χ) = ⊥ := (Submodule.eq_bot_iff _).2 h
-    rw [hbot, Submodule.bot_coe, dense_iff_closure_eq, closure_singleton] at hd
-    have h1 : (1 : ℂ) ∈ ({0} : Set ℂ) := hd ▸ Set.mem_univ _
-    exact one_ne_zero h1
-  obtain ⟨z, hz⟩ : ∃ z : ℂ, z = v := ⟨v, rfl⟩
-  have hz0 : z ≠ 0 := fun h => hv0 (hz.symm.trans h)
-  refine ⟨z⁻¹ • ⟨v, hv⟩, ?_⟩
-  change z⁻¹ • v = (1 : ℂ)
-  rw [← hz]
-  exact inv_mul_cancel₀ hz0
+  exact SetLike.coe_injective
+    ((smoothVectors (charRep χ)).isClosed_of_finiteDimensional.closure_eq.symm.trans hd.closure_eq)
+
+/-- `χ` has a smooth vector of value `1`. -/
+theorem exists_smoothVector_charRep :
+    ∃ e : ↥(smoothVectors (charRep χ)), val χ e = 1 :=
+  ⟨⟨show (charRep χ).H from (1 : ℂ), smoothVectors_charRep χ ▸ Submodule.mem_top⟩, rfl⟩
 
 private theorem apply_eq (φ : Module.Dual ℂ ↥(smoothVectors (charRep χ)))
     {e₁ : ↥(smoothVectors (charRep χ))} (h₁ : val χ e₁ = 1)
@@ -106,21 +102,13 @@ private theorem apply_eq (φ : Module.Dual ℂ ↥(smoothVectors (charRep χ)))
 theorem check_gl1_line (ψ : NontrivialAddChar F) :
     multiplicity (charRep χ) (upperUnitriangularGroup (Fin (0 + 1)) F)
       (fun u => (glWhittakerChar ψ 0 u : ℂ)) = 1 := by
-  obtain ⟨e₁, h₁⟩ := exists_smoothVector_charRep χ
   have htop : whittakerForms ψ (charRep χ) = ⊤ := eq_top_iff.2 fun φ _ u v => by
     rw [Subsingleton.elim u 1]
     simp
-  have hV : Module.finrank ℂ ↥(smoothVectors (charRep χ)) = 1 := by
-    refine finrank_eq_one e₁ (fun h => ?_) fun e => ⟨val χ e, Subtype.ext ?_⟩
-    · rw [h] at h₁
-      exact zero_ne_one (α := ℂ) h₁
-    · change val χ e * val χ e₁ = val χ e
-      rw [h₁, mul_one]
-  have : Module.Finite ℂ ↥(smoothVectors (charRep χ)) :=
-    Module.finite_of_finrank_pos (by omega)
+  have e : ↥(smoothVectors (charRep χ)) ≃ₗ[ℂ] ℂ := LinearEquiv.ofTop _ (smoothVectors_charRep χ)
+  have : Module.Finite ℂ ↥(smoothVectors (charRep χ)) := Module.Finite.equiv e.symm
   change Cardinal.toENat (Module.rank ℂ ↥(whittakerForms ψ (charRep χ))) = 1
-  rw [htop, rank_top, ← Module.finrank_eq_rank, Subspace.dual_finrank_eq, hV]
-  simp
+  rw [htop, rank_top, Module.dual_rank_eq, Cardinal.lift_id, e.rank_eq, Module.rank_self, map_one]
 
 /-- **The conclusion of `waldspurger2010_lemme_3_7_i` for `GL_1(F)`**, with `R = 0`. -/
 theorem check_gl1_bound (φ : Module.Dual ℂ ↥(smoothVectors (charRep χ))) :

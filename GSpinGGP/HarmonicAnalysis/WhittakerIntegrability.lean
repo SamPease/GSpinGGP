@@ -3,6 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.CosetSpaceTopology
+import GSpinGGP.Foundations.GLIwasawa
 import GSpinGGP.Foundations.TorusIntegrability
 import GSpinGGP.Foundations.UnitriangularHaar
 import GSpinGGP.Foundations.ValueGroup
@@ -10,9 +11,11 @@ import GSpinGGP.Foundations.WeilQuotient
 import GSpinGGP.HarmonicAnalysis.HarishChandraXi
 import GSpinGGP.Literature.GLWhittaker
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.PiProd
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Stable
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 
 /-!
@@ -22,7 +25,8 @@ Let `μ` be a tempered representation of `GL_{n+1}(F)`, `F` a `p`-adic field, an
 its Whittaker model.  If `Θ` is a function on `N_n(F)\GL_n(F)` with
 `|Θ(ak)| ≤ C δ_B(a)^{1/2} (1 + ∑ |log |a_i||)^N` for `a` diagonal and `k` in a compact subgroup `K`
 with `GL_n(F) = B(F) K`, then `∫ |W(γ) Θ(γ)| dγ < ∞` over `N_n(F)\GL_n(F)`
-(`lintegral_whittakerFn_mul_lt_top`).
+(`lintegral_whittakerFn_mul_lt_top_of_iwasawa`; `lintegral_whittakerFn_mul_lt_top` is the case
+`K = GL_n(𝒪)`).
 
 This is the usual majorization (Waldspurger, arXiv:0904.0314, Lemme 3.6 and its proof): by
 Lemme 3.7(i) the integrand at `ak` is at most
@@ -36,8 +40,9 @@ geometric series with polynomial factors.
 * `lintegral_out_lt_top_of_diagonal_mul_le`: the integration step, for an arbitrary invariant
   function with the resulting bound on `T K`.
 
-*The three cases.*  `p`-adic, because Lemme 3.7(i) of the source is; the volume bound is stated for
-every local field.
+*The three cases.*  Non-archimedean, because Lemme 3.7(i) of the source is; the volume bound is
+stated for every local field.  Real counterpart of the convergence theorem: R. Beuzart-Plessis,
+Astérisque 418 (2020), (7.4.17), pp. 177–178, by his Lemma B.2.1, p. 282, in place of Lemme 3.7(i).
 -/
 
 noncomputable section
@@ -57,7 +62,7 @@ variable {F : Type} [NontriviallyNormedField F] [LocalField F] {n : ℕ}
 /-- **Volumes in `N_n(F)\GL_n(F)`**: for `Ω` compact, the image of `aΩ` has measure at most
 `D δ_B(a)⁻¹`, with `D` finite and independent of the diagonal matrix `a`. -/
 theorem exists_measure_mk_diagonal_mul_le {ν : Measure (GL (Fin n) F)} [ν.IsHaarMeasure]
-    (μU : Measure ↥(upperUnitriangularGroup (Fin n) F)) [μU.IsHaarMeasure] [μU.IsMulRightInvariant]
+    (μU : Measure ↥(upperUnitriangularGroup (Fin n) F)) [μU.IsHaarMeasure]
     {m : Measure (CosetSpace (upperUnitriangularGroup (Fin n) F).subtype)}
     (hm : IsWeilMeasure (upperUnitriangularGroup (Fin n) F).subtype ν μU m)
     {Ω : Set (GL (Fin n) F)} (hΩ : IsCompact Ω) :
@@ -68,9 +73,11 @@ theorem exists_measure_mk_diagonal_mul_le {ν : Measure (GL (Fin n) F)} [ν.IsHa
   have : BorelSpace F := ⟨rfl⟩
   have hemb : IsClosedEmbedding (upperUnitriangularGroup (Fin n) F).subtype :=
     (isClosed_upperUnitriangularGroup _ _).isClosedEmbedding_subtypeVal
+  have := isMulRightInvariant_unitriangular μU
   have := hemb.locallyCompactSpace
   have := secondCountableTopology_GL F (Fin n)
   have := hemb.isEmbedding.secondCountableTopology
+  -- `S` is a compact neighbourhood of `1` in `N_n(F)`; then `D = ν(SΩ) / μU(S)`
   obtain ⟨S, hS, hS1⟩ := exists_compact_mem_nhds (1 : ↥(upperUnitriangularGroup (Fin n) F))
   have hS0 : μU S ≠ 0 := (Measure.measure_pos_of_mem_nhds μU hS1).ne'
   have hSΩ : IsCompact ((upperUnitriangularGroup (Fin n) F).subtype '' S * Ω) :=
@@ -93,7 +100,7 @@ theorem exists_measure_mk_diagonal_mul_le {ν : Measure (GL (Fin n) F)} [ν.IsHa
     have hc : IsCompact (UpperUnitriangularGroup.diagGLConj (R := F) a '' S) :=
       hS.image (continuous_diagGLConj a)
     refine Set.mem_ofPred_eq.mpr (le_of_le_of_eq ?_ (lintegral_fibre_out_mk _ μU f _).symm)
-    rw [← haar_diagGLConj_image μU a hS.measurableSet, ← lintegral_indicator_one hc.measurableSet]
+    rw [← haar_diagGLConj_image μU a S, ← lintegral_indicator_one hc.measurableSet]
     refine lintegral_mono fun s => ?_
     by_cases hs : s ∈ UpperUnitriangularGroup.diagGLConj (R := F) a '' S
     · obtain ⟨s₀, hs₀, rfl⟩ := hs
@@ -107,11 +114,13 @@ theorem exists_measure_mk_diagonal_mul_le {ν : Measure (GL (Fin n) F)} [ν.IsHa
     · rw [Set.indicator_of_notMem hs]
       exact zero_le
   have hδ := diagModulus_pos a
+  -- hence `δ_B(a) μU(S) m(image of aΩ) ≤ ν(E) = ν(SΩ)` by Markov and the Weil formula
   have key : ENNReal.ofReal (diagModulus a) * μU S *
       m (CosetSpace.mk _ '' ((GeneralLinearGroup.diagonal a * ·) '' Ω)) ≤ ν E := by
     refine (mul_le_mul_right (measure_mono hfib) _).trans
       ((mul_meas_ge_le_lintegral (measurable_lintegral_fibre hemb hfm) _).trans_eq ?_)
     rw [← hm.lintegral_eq_of_measurable hemb hfm, hf, lintegral_indicator_one hEc.measurableSet]
+  -- divide by `δ_B(a) μU(S)`, which is neither `0` nor `∞`
   rw [ENNReal.ofReal_inv_of_pos hδ, ← hν, mul_assoc, ← ENNReal.mul_inv (Or.inl hS0)
     (Or.inl hS.measure_lt_top.ne), ← div_eq_mul_inv, ENNReal.le_div_iff_mul_le]
   · rwa [mul_comm, mul_comm (μU S)]
@@ -131,10 +140,6 @@ end Volume
 
 /-! ## The series -/
 
-private theorem sqrt_pow_eq {ρ : ℝ} (h0 : 0 < ρ) (k : ℕ) : √(ρ ^ k) = √ρ ^ k := by
-  rw [Real.sqrt_eq_iff_eq_sq (pow_nonneg h0.le _) (pow_nonneg (Real.sqrt_nonneg _) _), ← pow_mul,
-    mul_comm, pow_mul, Real.sq_sqrt h0.le]
-
 private theorem one_add_abs_log_pow_le (ρ : ℝ) (k : ℕ) :
     1 + |Real.log (ρ ^ k)| ≤ (1 + |Real.log ρ|) * ((k + 1 : ℕ) : ℝ) := by
   rw [Real.log_pow, abs_mul, Nat.abs_cast]
@@ -152,42 +157,33 @@ private theorem summable_sqrt_pow_mul_log {ρ : ℝ} (h0 : 0 < ρ) (h1 : ρ < 1)
   have hs := ((summable_nat_add_iff 1).2 hs0).mul_left ((1 + |Real.log ρ|) ^ M * (√ρ)⁻¹)
   refine hs.of_nonneg_of_le
     (fun k => mul_nonneg (Real.sqrt_nonneg _) (pow_nonneg (by positivity) _)) fun k => ?_
-  rw [sqrt_pow_eq h0]
+  rw [Real.sqrt_pow h0.le]
   refine (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity)
     (one_add_abs_log_pow_le ρ k) M) (pow_nonneg hr0.le k)).trans_eq ?_
   rw [mul_pow, pow_succ (√ρ)]
   field_simp
 
-/-- `∑_{l ∈ ℤ, ρ^l ≤ B} ρ^{l/2} (1 + |log ρ^l|)^M` converges for `0 < ρ < 1`. -/
-private theorem summable_sqrt_zpow_mul_log {ρ : ℝ} (h0 : 0 < ρ) (h1 : ρ < 1) (B : ℝ) (M : ℕ) :
-    Summable fun l : ℤ =>
-      if ρ ^ l ≤ B then √(ρ ^ l) * (1 + |Real.log (ρ ^ l)|) ^ M else 0 := by
-  refine Summable.of_nat_of_neg ?_ ?_
-  · refine Summable.of_nonneg_of_le (fun k => ?_) (fun k => ?_) (summable_sqrt_pow_mul_log h0 h1 M)
-    · split_ifs
-      · positivity
-      · exact le_rfl
-    · simp only [zpow_natCast]
-      split_ifs
-      · exact le_rfl
-      · positivity
-  · -- only finitely many `l < 0` satisfy `ρ ^ l ≤ B`
-    obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt B ((one_lt_inv₀ h0).2 h1)
-    refine summable_of_ne_finset_zero (s := Finset.range N) fun k hk => ite_eq_right ?_
-    rw [_root_.zpow_neg, zpow_natCast, ← inv_pow, not_le]
-    exact hN.trans_le (pow_le_pow_right₀ ((one_lt_inv₀ h0).2 h1).le (by simpa using hk))
-
 /-- The value `f(l) = ρ^{l/2} (1 + |log ρ^l|)^M` if `ρ^l ≤ B`, and `0` otherwise. -/
 private def seriesTerm (ρ B : ℝ) (M : ℕ) (l : ℤ) : ℝ :=
   if ρ ^ l ≤ B then √(ρ ^ l) * (1 + |Real.log (ρ ^ l)|) ^ M else 0
 
-private theorem seriesTerm_nonneg {ρ : ℝ} (h0 : 0 < ρ) (B : ℝ) (M : ℕ) (l : ℤ) :
-    0 ≤ seriesTerm ρ B M l := by
-  rw [seriesTerm]
-  split_ifs
-  · positivity
-  · exact le_rfl
+private theorem seriesTerm_nonneg {ρ : ℝ} (B : ℝ) (M : ℕ) (l : ℤ) : 0 ≤ seriesTerm ρ B M l := by
+  unfold seriesTerm; positivity
 
+/-- `∑_{l ∈ ℤ, ρ^l ≤ B} ρ^{l/2} (1 + |log ρ^l|)^M` converges for `0 < ρ < 1`. -/
+private theorem summable_seriesTerm {ρ : ℝ} (h0 : 0 < ρ) (h1 : ρ < 1) (B : ℝ) (M : ℕ) :
+    Summable (seriesTerm ρ B M) := by
+  refine Summable.of_nat_of_neg ((summable_sqrt_pow_mul_log h0 h1 M).of_nonneg_of_le
+    (fun k => seriesTerm_nonneg B M k) fun k => ?_) ?_
+  · simp only [seriesTerm, zpow_natCast]
+    split_ifs
+    exacts [le_rfl, by positivity]
+  · -- only finitely many `l < 0` satisfy `ρ ^ l ≤ B`
+    have h := (one_lt_inv₀ h0).2 h1
+    obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt B h
+    refine summable_of_ne_finset_zero (s := Finset.range N) fun k hk => ite_eq_right ?_
+    rw [_root_.zpow_neg, zpow_natCast, ← inv_pow, not_le]
+    exact hN.trans_le (pow_le_pow_right₀ h.le (by simpa using hk))
 /-- The summation step: a cover by sets `A l`, `l ∈ ℤ^n`, of measure at most `D δ(l)⁻¹`, on which
 `f ≤ δ(l) c ∏ f(l_i)`. -/
 private theorem lintegral_lt_top_of_cover {X : Type*} [MeasurableSpace X] {m : Measure X} {n : ℕ}
@@ -206,8 +202,8 @@ private theorem lintegral_lt_top_of_cover {X : Type*} [MeasurableSpace X] {m : M
       mul_assoc, ← mul_assoc (ENNReal.ofReal (δ l)),
       ENNReal.mul_inv_cancel (ENNReal.ofReal_pos.2 (hδ l)).ne' ENNReal.ofReal_ne_top, one_mul]
   have hsum : Summable fun l : Fin n → ℤ => c * ∏ i, seriesTerm ρ B M (l i) :=
-    (Summable.prod_pi_of_nonneg (fun _ => summable_sqrt_zpow_mul_log h0 h1 B M) fun _ l =>
-      seriesTerm_nonneg h0 B M l).mul_left _
+    (Summable.prod_pi_of_nonneg (fun _ => summable_seriesTerm h0 h1 B M) fun _ l =>
+      seriesTerm_nonneg B M l).mul_left _
   have h2 := lintegral_iUnion_le (μ := m) A f
   have h3 : ∑' l : Fin n → ℤ, ∫⁻ q in A l, f q ∂m ≤
       ∑' l : Fin n → ℤ, ENNReal.ofReal (c * ∏ i, seriesTerm ρ B M (l i)) * D := tsum_le_tsum hint
@@ -219,9 +215,9 @@ private theorem lintegral_lt_top_of_cover {X : Type*} [MeasurableSpace X] {m : M
 
 section Whittaker
 
-variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {n : ℕ}
+variable {F : Type} [NontriviallyNormedField F] [LocalField F] [IsUltrametricDist F] {n : ℕ}
 
-omit [PAdicField F] in
+omit [LocalField F] [IsUltrametricDist F] in
 /-- `a ⊕ 1` for a diagonal matrix `a`. -/
 private theorem leftCornerGL_diagonal (a : Fin n → Fˣ) :
     leftCornerGL (GeneralLinearGroup.diagonal a) 0 =
@@ -230,75 +226,34 @@ private theorem leftCornerGL_diagonal (a : Fin n → Fˣ) :
   induction i using Fin.lastCases <;> induction j using Fin.lastCases <;>
     simp [Fin.castSucc_ne_last, (Fin.castSucc_ne_last _).symm]
 
-omit [PAdicField F] in
-private theorem leftCornerGL_mul_zero (g h : GL (Fin n) F) :
-    leftCornerGL (g * h) 0 = leftCornerGL g 0 * leftCornerGL h 0 := by
-  rw [leftCornerGL_mul_leftCornerGL]
-  simp
-
-omit [PAdicField F] in
-omit [PAdicField F] in
-private theorem continuous_leftCornerGL_zero :
-    Continuous fun g : GL (Fin n) F => leftCornerGL g 0 := by
-  have : IsOpenUnits F := inferInstance
-  refine IsOpenUnits.isOpenEmbedding_unitsVal.isEmbedding.continuous_iff.2
-    (continuous_matrix fun i j => ?_)
-  induction i using Fin.lastCases with
-  | last => induction j using Fin.lastCases <;> simp [continuous_const]
-  | cast i =>
-    induction j using Fin.lastCases with
-    | last => simp [continuous_const]
-    | cast j =>
-      simp only [Function.comp_def, coe_leftCornerGL_castSucc_castSucc]
-      exact Units.continuous_val.matrix_elem i j
-
-omit [PAdicField F] in
+omit [LocalField F] [IsUltrametricDist F] in
 private theorem leftCornerGL_mem {u : GL (Fin n) F} (hu : u ∈ upperUnitriangularGroup (Fin n) F) :
     leftCornerGL u 0 ∈ upperUnitriangularGroup (Fin (n + 1)) F := by
   rw [UpperUnitriangularGroup.mem_iff] at hu ⊢
-  refine ⟨fun i j hij => ?_, fun i => ?_⟩
-  · induction i using Fin.lastCases with
-    | last =>
-      induction j using Fin.lastCases with
-      | last => exact absurd hij (lt_irrefl _)
-      | cast j => simp
-    | cast i =>
-      induction j using Fin.lastCases with
-      | last => exact absurd hij (not_lt.2 (Fin.le_last _))
-      | cast j => simpa using hu.1 (Fin.castSucc_lt_castSucc_iff.1 hij)
-  · induction i using Fin.lastCases with
-    | last => simp
-    | cast i => simpa using hu.2 i
-
-omit [PAdicField F] in
-/-- The units of absolute value `1` form a compact set. -/
-private theorem isCompact_units_norm_eq_one [ProperSpace F] :
-    IsCompact {x : Fˣ | ‖(x : F)‖ = 1} := by
-  rw [Units.isEmbedding_val₀.isCompact_iff]
-  convert isCompact_sphere (0 : F) 1 using 1
-  ext x
-  refine ⟨?_, fun hx => ⟨Units.mk0 x (norm_ne_zero_iff.mp ?_), by simpa using hx, rfl⟩⟩
-  · rintro ⟨y, hy, rfl⟩
-    simpa using hy
-  · simp_all
+  refine ⟨fun i j hij => ?_, Fin.lastCases (by simp) fun i => by simpa using hu.2 i⟩
+  induction i using Fin.lastCases <;> induction j using Fin.lastCases
+  case cast.cast i j => simpa using hu.1 (Fin.castSucc_lt_castSucc_iff.1 hij)
+  all_goals simp_all [Fin.le_last, not_lt_of_ge]
 
 variable {ψ : NontrivialAddChar F} {μ : UnitaryRep (GL (Fin (n + 1)) F)}
 
-omit [PAdicField F] in
-private theorem smoothAction_mul (g h : GL (Fin (n + 1)) F) (e : ↥(smoothVectors μ)) :
-    smoothAction μ (g * h) e = smoothAction μ g (smoothAction μ h e) :=
-  LinearMap.congr_fun (map_mul (smoothRep μ) g h) e
+omit [LocalField F] [IsUltrametricDist F] in
+private theorem smoothAction_leftCornerGL_mul (g h : GL (Fin n) F) (e : ↥(smoothVectors μ)) :
+    smoothAction μ (leftCornerGL (g * h) 0) e =
+      smoothAction μ (leftCornerGL g 0) (smoothAction μ (leftCornerGL h 0) e) := by
+  simp only [leftCornerGL_zero, map_mul, mul_apply_eq_comp]
 
+omit [LocalField F] in
 /-- `|W|` is left invariant under the upper unitriangular group. -/
 private theorem norm_whittakerFn_leftCornerGL_mul {φ : Module.Dual ℂ ↥(smoothVectors μ)}
     (hφ : φ ∈ whittakerForms ψ μ) (e : ↥(smoothVectors μ)) {u : GL (Fin n) F}
     (hu : u ∈ upperUnitriangularGroup (Fin n) F) (g : GL (Fin n) F) :
     ‖whittakerFn φ e (leftCornerGL (u * g) 0)‖ = ‖whittakerFn φ e (leftCornerGL g 0)‖ := by
   have h := hφ ⟨_, leftCornerGL_mem hu⟩ (smoothAction μ (leftCornerGL g 0) e)
-  rw [leftCornerGL_mul_zero, whittakerFn, smoothAction_mul]
+  rw [whittakerFn, smoothAction_leftCornerGL_mul]
   exact (congrArg norm h).trans (by rw [norm_mul, Circle.norm_coe, one_mul, whittakerFn])
 
-omit [PAdicField F] in
+omit [LocalField F] [IsUltrametricDist F] in
 /-- The vectors `(k ⊕ 1) e`, `k ∈ K` compact, form a finite set. -/
 private theorem exists_finset_smoothAction_mem {K : Subgroup (GL (Fin n) F)}
     (hK : IsCompact (K : Set (GL (Fin n) F))) (e : ↥(smoothVectors μ)) :
@@ -306,13 +261,16 @@ private theorem exists_finset_smoothAction_mem {K : Subgroup (GL (Fin n) F)}
   obtain ⟨V, hV, hVe⟩ := (mem_smoothVectors_iff μ).1 e.property
   have hlc : IsLocallyConstant fun g => smoothAction μ g e :=
     isLocallyConstant_of_mul_right_invariant hV fun x k hk => by
-      rw [smoothAction_mul]
+      rw [smoothAction, map_mul, mul_apply_eq_comp]
       exact congrArg _ (Subtype.ext (hVe k hk))
   have : CompactSpace K := isCompact_iff_compactSpace.1 hK
   have hfin := (hlc.comp_continuous
-    (continuous_leftCornerGL_zero.comp (continuous_subtypeVal (p := (· ∈ K))))).range_finite
-  exact ⟨hfin.toFinset, fun k hk => hfin.mem_toFinset.2 ⟨⟨k, hk⟩, rfl⟩⟩
+    ((continuous_stabilizeGL (Nat.le_succ n)).comp
+      (continuous_subtypeVal (p := (· ∈ K))))).range_finite
+  exact ⟨hfin.toFinset, fun k hk => hfin.mem_toFinset.2
+    ⟨⟨k, hk⟩, by simp only [Function.comp_apply, leftCornerGL_zero]⟩⟩
 
+omit [IsUltrametricDist F] in
 /-- If `|b_i| ≤ c |b_{i+1}|` for all `i` and `b_n = 1`, then `|b_i| ≤ c^n` (`c ≥ 1`). -/
 private theorem absF_le_pow_of_ratio_le {c : ℝ} (hc : 1 ≤ c) {b : Fin (n + 1) → Fˣ}
     (hb : b (Fin.last n) = 1)
@@ -353,7 +311,7 @@ theorem exists_norm_whittakerFn_leftCornerGL_le (hμ : IsTempered μ)
   set e' := smoothAction μ (leftCornerGL k 0) e
   have hW : whittakerFn φ e (leftCornerGL (GeneralLinearGroup.diagonal a * k) 0) =
       whittakerFn φ e' (GeneralLinearGroup.diagonal (Fin.snoc (α := fun _ => Fˣ) a 1)) := by
-    rw [leftCornerGL_mul_zero, whittakerFn, smoothAction_mul, leftCornerGL_diagonal, whittakerFn]
+    rw [whittakerFn, smoothAction_leftCornerGL_mul, leftCornerGL_diagonal, whittakerFn]
   have h := hbd e' (Fin.snoc (α := fun _ => Fˣ) a 1)
   rw [← hW, diagModulus_snoc_one, diagLogNorm_snoc_one] at h
   refine h.trans ?_
@@ -373,7 +331,8 @@ theorem exists_norm_whittakerFn_leftCornerGL_le (hμ : IsTempered μ)
   · rw [ite_eq_right hcond, zero_mul, zero_mul, zero_mul]
     split_ifs <;> positivity
 
-omit [PAdicField F] [MeasurableSpace (GL (Fin (n + 1)) F)] [BorelSpace (GL (Fin (n + 1)) F)] in
+omit [LocalField F] [IsUltrametricDist F] [MeasurableSpace (GL (Fin (n + 1)) F)]
+  [BorelSpace (GL (Fin (n + 1)) F)] in
 /-- `GL_n(F)` is covered by the sets `N_n(F) ϖ^λ Ω`, `λ ∈ ℤ^n`, with `Ω = T(𝒪) K`. -/
 private theorem exists_eq_mul_diagonal_zpow_mul {K : Subgroup (GL (Fin n) F)}
     (hBK : ∀ g : GL (Fin n) F, ∃ b ∈ upperTriangularGroup (Fin n) F, ∃ k ∈ K, g = b * k)
@@ -399,9 +358,10 @@ private theorem exists_eq_mul_diagonal_zpow_mul {K : Subgroup (GL (Fin n) F)}
     rw [← mul_assoc (GeneralLinearGroup.diagonal _), ← this]
     group
 
-omit [MeasurableSpace (GL (Fin (n + 1)) F)] [BorelSpace (GL (Fin (n + 1)) F)] in
+omit [IsUltrametricDist F] [MeasurableSpace (GL (Fin (n + 1)) F)]
+  [BorelSpace (GL (Fin (n + 1)) F)] in
 /-- `1_{|a_i| ≤ B} |det a|^{1/2} (1 + ∑ |log |a_i||)^M ≤ ∏ f(l_i)` if `|a_i| = ρ^{l_i}`. -/
-private theorem indicator_mul_sqrt_mul_pow_le {ρ B : ℝ} (h0 : 0 < ρ) (M : ℕ) {a : Fin n → Fˣ}
+private theorem indicator_mul_sqrt_mul_pow_le {ρ B : ℝ} (M : ℕ) {a : Fin n → Fˣ}
     {l : Fin n → ℤ} (ha : ∀ i, absF (a i : F) = ρ ^ l i) :
     (if ∀ i, absF (a i : F) ≤ B then 1 else 0) * √(∏ i, absF (a i : F)) * diagLogNorm a ^ M ≤
       ∏ i, seriesTerm ρ B M (l i) := by
@@ -417,7 +377,7 @@ private theorem indicator_mul_sqrt_mul_pow_le {ρ B : ℝ} (h0 : 0 < ρ) (M : �
     have := zero_le_one.trans (one_le_diagLogNorm a)
     gcongr
   · rw [ite_eq_right h, zero_mul, zero_mul]
-    exact Finset.prod_nonneg fun i _ => seriesTerm_nonneg h0 B M _
+    exact Finset.prod_nonneg fun i _ => seriesTerm_nonneg B M _
 
 omit [MeasurableSpace (GL (Fin (n + 1)) F)] [BorelSpace (GL (Fin (n + 1)) F)] in
 /-- **Integrability over `N_n(F)\GL_n(F)` from a bound on `T K`**: let `GL_n(F) = B(F) K` with `K`
@@ -426,7 +386,7 @@ compact and let `f ≥ 0` be left `N_n(F)`-invariant with
 `f(ak) = 0` unless `|a_i| ≤ B` for all `i`.  Then `∫ f < ∞`. -/
 theorem lintegral_out_lt_top_of_diagonal_mul_le
     [MeasurableSpace (GL (Fin n) F)] [BorelSpace (GL (Fin n) F)]
-    (μU : Measure ↥(upperUnitriangularGroup (Fin n) F)) [μU.IsHaarMeasure] [μU.IsMulRightInvariant]
+    (μU : Measure ↥(upperUnitriangularGroup (Fin n) F)) [μU.IsHaarMeasure]
     {m : Measure (CosetSpace (upperUnitriangularGroup (Fin n) F).subtype)}
     (hm : IsWeilMeasure (upperUnitriangularGroup (Fin n) F).subtype Measure.haar μU m)
     {K : Subgroup (GL (Fin n) F)} (hK : IsCompact (K : Set (GL (Fin n) F)))
@@ -443,7 +403,7 @@ theorem lintegral_out_lt_top_of_diagonal_mul_le
   set ρ := absF (ϖ : F) with hρ
   -- the compact set `Ω = T(𝒪) K`
   set T : Set (Fin n → Fˣ) := Set.univ.pi fun _ => {x : Fˣ | ‖(x : F)‖ = 1} with hT
-  have hTc : IsCompact T := isCompact_univ_pi fun _ => isCompact_units_norm_eq_one
+  have hTc : IsCompact T := isCompact_univ_pi fun _ => isCompact_unitSphere
   set Ω : Set (GL (Fin n) F) := GeneralLinearGroup.diagonal '' T * (K : Set (GL (Fin n) F))
   have hΩ : IsCompact Ω := (hTc.image continuous_diagGL).mul hK
   obtain ⟨D, hD, hvol⟩ := exists_measure_mk_diagonal_mul_le μU hm hΩ
@@ -474,7 +434,7 @@ theorem lintegral_out_lt_top_of_diagonal_mul_le
     refine (hf _ k hk).trans ?_
     rw [Pi.mul_def, hδ]
     exact mul_le_mul_right (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left
-      (indicator_mul_sqrt_mul_pow_le (absF_pos ϖ.ne_zero) M habs) hc)) _
+      (indicator_mul_sqrt_mul_pow_le M habs) hc)) _
   exact lintegral_lt_top_of_cover (absF_pos ϖ.ne_zero) (absF_lt_one_of_norm_lt_one hϖ1)
     (fun l => measurableSet_mk_image (hΩ.image (continuous_const_mul _))) hcover hD
     (fun _ => diagModulus_pos _) (fun l => hvol _) hbound
@@ -483,10 +443,10 @@ theorem lintegral_out_lt_top_of_diagonal_mul_le
 model of a tempered representation of `GL_{n+1}(F)` and `Θ` a left `N_n(F)`-invariant function
 with `|Θ(ak)| ≤ C δ_B(a)^{1/2} (1 + ∑ |log |a_i||)^N`, where `GL_n(F) = B(F) K` with `K` compact.
 (Majorization as in Waldspurger, arXiv:0904.0314, Lemme 3.6.) -/
-theorem lintegral_whittakerFn_mul_lt_top (hμ : IsTempered μ)
+theorem lintegral_whittakerFn_mul_lt_top_of_iwasawa (hμ : IsTempered μ)
     {φ : Module.Dual ℂ ↥(smoothVectors μ)} (hφ : φ ∈ whittakerForms ψ μ)
     [MeasurableSpace (GL (Fin n) F)] [BorelSpace (GL (Fin n) F)]
-    (μU : Measure ↥(upperUnitriangularGroup (Fin n) F)) [μU.IsHaarMeasure] [μU.IsMulRightInvariant]
+    (μU : Measure ↥(upperUnitriangularGroup (Fin n) F)) [μU.IsHaarMeasure]
     {m : Measure (CosetSpace (upperUnitriangularGroup (Fin n) F).subtype)}
     (hm : IsWeilMeasure (upperUnitriangularGroup (Fin n) F).subtype Measure.haar μU m)
     {K : Subgroup (GL (Fin n) F)} (hK : IsCompact (K : Set (GL (Fin n) F)))
@@ -513,6 +473,24 @@ theorem lintegral_whittakerFn_mul_lt_top (hμ : IsTempered μ)
     · rw [Real.sqrt_mul hδ, pow_add]
       linear_combination ((if ∀ i, absF (a i : F) ≤ B then 1 else 0) * C₁ * |C| *
         √(∏ i, absF (a i : F)) * diagLogNorm a ^ R * diagLogNorm a ^ N) * Real.mul_self_sqrt hδ
+
+/-- **Absolute convergence of `∫ W(γ) Θ(γ) dγ` over `N_n(F)\GL_n(F)`**, with the bound on `Θ` for
+`k ∈ GL_n(𝒪)`: `lintegral_whittakerFn_mul_lt_top_of_iwasawa` for `K = GL_n(𝒪)`, where
+`GL_n(F) = B(F) K` is the Iwasawa decomposition (`exists_eq_mul_mem_integralGL`). -/
+theorem lintegral_whittakerFn_mul_lt_top (hμ : IsTempered μ)
+    {φ : Module.Dual ℂ ↥(smoothVectors μ)} (hφ : φ ∈ whittakerForms ψ μ)
+    [MeasurableSpace (GL (Fin n) F)] [BorelSpace (GL (Fin n) F)]
+    (μU : Measure ↥(upperUnitriangularGroup (Fin n) F)) [μU.IsHaarMeasure]
+    {m : Measure (CosetSpace (upperUnitriangularGroup (Fin n) F).subtype)}
+    (hm : IsWeilMeasure (upperUnitriangularGroup (Fin n) F).subtype Measure.haar μU m)
+    {Θ : GL (Fin n) F → ℝ}
+    (hΘU : ∀ u ∈ upperUnitriangularGroup (Fin n) F, ∀ g, Θ (u * g) = Θ g) {C : ℝ} {N : ℕ}
+    (hΘb : ∀ a : Fin n → Fˣ, ∀ k ∈ integralGL F n, |Θ (GeneralLinearGroup.diagonal a * k)| ≤
+      C * √(diagModulus a) * diagLogNorm a ^ N) (e : ↥(smoothVectors μ)) :
+    ∫⁻ q, ‖whittakerFn φ e (leftCornerGL (CosetSpace.out _ q) 0) * Θ (CosetSpace.out _ q)‖ₑ ∂m
+      < ∞ :=
+  lintegral_whittakerFn_mul_lt_top_of_iwasawa hμ hφ μU hm (isCompact_integralGL F n)
+    exists_eq_mul_mem_integralGL hΘU hΘb e
 
 end Whittaker
 

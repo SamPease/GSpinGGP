@@ -118,7 +118,15 @@ linéaire `φ : E_µ → C` telle que `φ(µ(u)e) = ξ(u)φ(e)` pour tous `u ∈
 le sait, l'espace des fonctionnelles de Whittaker sur `E_µ` est une droite."
 
 The source gives neither proof nor reference.  Existence is also in A. V. Zelevinsky, *Induced
-representations of reductive `p`-adic groups II*, Ann. Sci. ÉNS (4) 13 (1980), Thm. 9.7, p. 199.
+representations of reductive `p`-adic groups II*, Ann. Sci. ÉNS (4) 13 (1980), Thm. 9.7(a), p. 199,
+which applies to `μ` by his Thm. 9.3, p. 198, and J.-L. Waldspurger, *La formule de Plancherel pour
+les groupes `p`-adiques*, J. Inst. Math. Jussieu 2 (2003), Prop. III.4.1(i), p. 269; the steps are
+written in `Literature/RodierGLPart.lean`.
+
+See also, for uniqueness (not consulted here): J. A. Shalika, *The multiplicity one theorem for
+`GL_n`*, Ann. of Math. (2) 100 (1974), Thm. 5.9; I. M. Gelfand and D. A. Kazhdan, *Representations
+of the group `GL(n, K)` where `K` is a local field*, in *Lie Groups and Their Representations*
+(Budapest, 1971), 1975, Thm. 2.
 
 Hypothesis and conclusion map: `hμ` is "`µ ∈ Temp(G)`" (see the module docstring); the space is
 `whittakerForms ψ μ`, and "est une droite" is `multiplicity … = 1`, its dimension in `ℕ∞`.  For
@@ -149,7 +157,7 @@ Hypothesis and conclusion map:
 * `δ_B(a) = diagModulus a`; `σ(a) ≤ const · diagLogNorm a`, the constant being absorbed in `C`.
 
 Real counterpart: Beuzart-Plessis, Astérisque 418, Lemma B.2.1, p. 282, of a different shape: for
-`a_k = 1` and every `R > 0`, `|φ(μ(a)e)| ≤ ν_R(e) Ξ^G(a) ∏_{i<k} max(1, |a_i / a_{i+1}|)^{-R}` for a
+`a_k = 1` and every `R > 0`, `|φ(μ(a)e)| ≤ ν_R(e) Ξ^G(a) ∏_{i<k} max(1, |a_i|)^{-R}` for a
 continuous semi-norm `ν_R`. -/
 axiom waldspurger2010_lemme_3_7_i (hμ : IsTempered μ) {φ : Module.Dual ℂ ↥(smoothVectors μ)}
     (hφ : φ ∈ whittakerForms ψ μ) (hφ0 : φ ≠ 0) :
@@ -208,8 +216,14 @@ Kirillov de `µ`. Ce modèle contient toutes les fonctions localement constantes
 gauche par `U_{k−1}(F)` selon le caractère `ξ` et de support d'image compacte dans
 `U_{k−1}(F)\GL_{k−1}(F)`."
 
-The source gives neither proof nor reference; Kemarsky (cited below, p. 2) and others attribute the
-result to I. M. Gelfand and D. A. Kazhdan.
+The source gives neither proof nor reference; A. Kemarsky, *A note on the Kirillov model for
+representations of `GL_n(ℂ)`*, arXiv:1412.0406, p. 2, and others attribute the result to
+I. M. Gelfand and D. A. Kazhdan.
+
+See also (not consulted here): I. M. Gelfand and D. A. Kazhdan, *Representations of the group
+`GL(n, K)` where `K` is a local field*, in *Lie Groups and Their Representations* (Budapest, 1971),
+1975, Thm. 6; I. N. Bernstein and A. V. Zelevinsky, *Representations of the group `GL(n, F)`, where
+`F` is a non-archimedean local field*, Russian Math. Surveys 31:3 (1976), §5.21.
 
 Hypothesis and conclusion map:
 * `hf`: `f` is locally constant.

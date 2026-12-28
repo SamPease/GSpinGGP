@@ -426,7 +426,7 @@ the special subgroup, the normalizations of `dg`) are written in the docstrings.
 </details>
 
 <details>
-<summary>Whittaker and Kirillov models of `GL_k` (4)</summary>
+<summary>Whittaker and Kirillov models of <code>GL_k</code> (4)</summary>
 
 All four are printed for irreducible tempered representations of `GL_k(F)`, `F` `p`-adic, in
 Waldspurger, *Une formule intégrale reliée à la conjecture locale de Gross–Prasad, 2ème partie*
