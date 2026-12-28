@@ -70,6 +70,29 @@ theorem polar_sum_f (hF : IsHypFrame Q W e f) (a b : Fin n → K) (i : Fin n) :
     hF.polar_ff, hF.polar_ef, smul_eq_mul, mul_zero, add_zero, mul_ite, mul_one]
   simp
 
+/-- `polar(Σ aᵢ eᵢ, eⱼ) = 0`. -/
+theorem polar_sum_e_e (hF : IsHypFrame Q W e f) (a : Fin n → K) (j : Fin n) :
+    polar Q (∑ i, a i • e i) (e j) = 0 := by simpa using hF.polar_sum_e a 0 j
+
+/-- `polar(Σ aᵢ eᵢ, fⱼ) = aⱼ`. -/
+theorem polar_sum_e_f (hF : IsHypFrame Q W e f) (a : Fin n → K) (j : Fin n) :
+    polar Q (∑ i, a i • e i) (f j) = a j := by simpa using hF.polar_sum_f a 0 j
+
+open Matrix in
+/-- `polar(Σ aᵢ eᵢ, Σ bⱼ fⱼ) = Σ aᵢ bᵢ`. -/
+theorem polar_sum_sum (hF : IsHypFrame Q W e f) (a b : Fin n → K) :
+    polar Q (∑ i, a i • e i) (∑ j, b j • f j) = b ⬝ᵥ a := by
+  rw [← polarBilin_apply_apply, map_sum]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [map_smul, polarBilin_apply_apply, hF.polar_sum_e_f, smul_eq_mul]
+
+/-- Exchanging `e` and `f` in a hyperbolic frame. -/
+theorem symm (hF : IsHypFrame Q W e f) : IsHypFrame Q W f e where
+  polar_ee := hF.polar_ff
+  polar_ff := hF.polar_ee
+  polar_ef i j := by rw [hF.polar_fe]; simp only [eq_comm]
+  mem_iff v := (hF.mem_iff v).trans (forall_congr' fun _ => and_comm)
+
 /-- The frame part of `v`. -/
 def frameSum (Q : QuadraticForm K V) (e f : Fin n → V) (v : V) : V :=
   ∑ j, (polar Q v (f j) • e j + polar Q v (e j) • f j)
@@ -557,6 +580,14 @@ theorem linearIndependent (hF : IsHypFrame Q W e f) : LinearIndependent K (Sum.e
   · have := hF.polar_sum_e (fun j => g (Sum.inl j)) (fun j => g (Sum.inr j)) i
     rwa [hs, polar_zero_left, eq_comm] at this
 
+theorem linearIndependent_e (hF : IsHypFrame Q W e f) : LinearIndependent K e :=
+  hF.linearIndependent.comp Sum.inl Sum.inl_injective
+
+/-- The coordinates of `Σ aᵢ eᵢ` determine it. -/
+theorem sum_smul_e_injective (hF : IsHypFrame Q W e f) :
+    Function.Injective fun a : Fin n → K => ∑ i, a i • e i :=
+  linearIndependent_iff_injective_fintypeLinearCombination.1 hF.linearIndependent_e
+
 theorem frameSum_mem_span (v : V) : frameSum Q e f v ∈ span K e f :=
   Submodule.sum_mem _ fun j _ => Submodule.add_mem _
     (Submodule.smul_mem _ _ (Submodule.subset_span ⟨Sum.inl j, rfl⟩))
@@ -819,6 +850,20 @@ theorem IsHypFrame.orthFrame_comp {V' : Type*} [AddCommGroup V'] [Module K V']
     IsHypFrame Q (orthFrame Q (ι ∘ e) (ι ∘ f)) (ι ∘ e) (ι ∘ f) :=
   isHypFrame_orthFrame (fun i j => (hι _ _).trans (hF.polar_ee i j))
     (fun i j => (hι _ _).trans (hF.polar_ff i j)) (fun i j => (hι _ _).trans (hF.polar_ef i j))
+
+variable {Q : QuadraticForm K V} {W : Submodule K V} {n : ℕ} {e f : Fin n → V}
+
+/-- A frame extended by a hyperbolic pair of its complement. -/
+theorem IsHypFrame.snoc (hF : IsHypFrame Q W e f) {u v : V} (hu : u ∈ W) (hv : v ∈ W)
+    (huu : polar Q u u = 0) (hvv : polar Q v v = 0) (huv : polar Q u v = 1) :
+    IsHypFrame Q (orthFrame Q (Fin.snoc e u : Fin (n + 1) → V) (Fin.snoc f v : Fin (n + 1) → V))
+      (Fin.snoc e u : Fin (n + 1) → V) (Fin.snoc f v : Fin (n + 1) → V) := by
+  have hu' := (hF.mem_iff u).1 hu
+  have hv' := (hF.mem_iff v).1 hv
+  refine isHypFrame_orthFrame (fun i j => ?_) (fun i j => ?_) fun i j => ?_ <;>
+    induction i using Fin.lastCases <;> induction j using Fin.lastCases <;>
+    simp [huu, hvv, huv, hu', hv', polar_comm Q (e _) u, polar_comm Q (f _) v, polar_comm Q (e _) v,
+      hF.polar_ee, hF.polar_ff, hF.polar_ef, Fin.castSucc_ne_last, (Fin.castSucc_ne_last _).symm]
 
 end OrthFrame
 
