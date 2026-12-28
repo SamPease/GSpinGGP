@@ -2,6 +2,8 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import Mathlib.GroupTheory.QuotientGroup.Basic
+import Mathlib.Topology.Algebra.ContinuousMonoidHom
 import Mathlib.Topology.Algebra.Group.OpenMapping
 import Mathlib.Topology.Algebra.Group.Quotient
 import Mathlib.Topology.Baire.LocallyCompactRegular
@@ -9,12 +11,15 @@ import Mathlib.Topology.Baire.LocallyCompactRegular
 /-!
 # Homomorphisms with a continuous section are open quotient maps
 
-Let `f : P → A` be a homomorphism of locally compact Hausdorff groups with closed kernel and a
-continuous homomorphic section, `A` σ-compact.  Then `f` is continuous, open and surjective
-(`isOpenQuotientMap_of_section`): the section induces a continuous bijective homomorphism
-`A → P / ker f`, open by the open mapping theorem for σ-compact groups.  So the projection of a
-closed semidirect product `P = N ⋊ A` onto `A` is an open quotient map, and its continuity is a
-conclusion.
+Let `f : P → A` be a homomorphism of topological groups with closed kernel and a continuous
+homomorphic section, `P / ker f` locally compact and `A` σ-compact.  Then `f` is continuous, open
+and surjective (`isOpenQuotientMap_of_section`): the section induces a continuous bijective
+homomorphism `A → P / ker f`, open by the open mapping theorem for σ-compact groups.  So the
+projection of a closed semidirect product `P = N ⋊ A` onto `A` is an open quotient map, and its
+continuity is a conclusion.
+
+Two open quotient homomorphisms with the same kernel have isomorphic targets
+(`exists_continuousMulEquiv_of_isOpenQuotientMap`).
 -/
 
 open Topology
@@ -22,29 +27,41 @@ open Topology
 namespace GSpinGGP
 
 /-- **A homomorphism with closed kernel and a continuous homomorphic section is an open quotient
-map**, for locally compact Hausdorff groups with σ-compact target.  Continuity of `f` is not
-assumed. -/
+map**, for topological groups `P`, `A` with `P ⧸ ker f` locally compact and `A` σ-compact.
+Continuity of `f` is not assumed. -/
 theorem isOpenQuotientMap_of_section {P A : Type*} [Group P] [TopologicalSpace P]
-    [IsTopologicalGroup P] [LocallyCompactSpace P] [T2Space P]
-    [Group A] [TopologicalSpace A] [IsTopologicalGroup A] [LocallyCompactSpace A] [T2Space A]
-    [SigmaCompactSpace A] (f : P →* A) (s : A →* P) (hs : Continuous s)
-    (hfs : ∀ a, f (s a) = a) (hker : IsClosed (f.ker : Set P)) : IsOpenQuotientMap f := by
-  have : T2Space (P ⧸ f.ker) := inferInstance
+    [IsTopologicalGroup P] [Group A] [TopologicalSpace A] [IsTopologicalGroup A]
+    [SigmaCompactSpace A] (f : P →* A) [LocallyCompactSpace (P ⧸ f.ker)] (s : A →* P)
+    (hs : Continuous s) (hfs : ∀ a, f (s a) = a) (hker : IsClosed (f.ker : Set P)) :
+    IsOpenQuotientMap f := by
   let σ : A →* P ⧸ f.ker := (QuotientGroup.mk' f.ker).comp s
   have hσ : Continuous σ := QuotientGroup.continuous_mk.comp hs
-  have hmk : ∀ p, σ (f p) = QuotientGroup.mk p := fun p =>
-    QuotientGroup.eq.2 (by rw [MonoidHom.mem_ker, map_mul, map_inv, hfs, inv_mul_cancel])
-  have hinj : Function.Injective σ := fun a b h => by
-    have h' := QuotientGroup.eq.1 h
-    rwa [MonoidHom.mem_ker, map_mul, map_inv, hfs, hfs, inv_mul_eq_one] at h'
-  have hsurj : Function.Surjective σ := fun q => by
-    obtain ⟨p, rfl⟩ := QuotientGroup.mk_surjective q
-    exact ⟨f p, hmk p⟩
-  let e : A ≃ₜ P ⧸ f.ker := (Equiv.ofBijective σ ⟨hinj, hsurj⟩).toHomeomorphOfContinuousOpen hσ
-    (σ.isOpenMap_of_sigmaCompact hsurj hσ)
-  have hf : (f : P → A) = e.symm ∘ (QuotientGroup.mk : P → P ⧸ f.ker) :=
-    funext fun p => (e.symm_apply_eq.2 (hmk p).symm).symm
-  rw [hf]
-  exact e.symm.isOpenQuotientMap.comp QuotientGroup.isOpenQuotientMap_mk
+  let E := QuotientGroup.quotientKerEquivOfRightInverse f s hfs
+  have hE : ∀ a, σ a = E.symm a := fun _ => rfl
+  have hsurj : Function.Surjective σ := fun q => ⟨E q, by rw [hE, E.symm_apply_apply]⟩
+  let e : P ⧸ f.ker ≃ₜ A := (E.symm.toEquiv.toHomeomorphOfContinuousOpen hσ
+    (σ.isOpenMap_of_sigmaCompact hsurj hσ)).symm
+  exact e.isOpenQuotientMap.comp QuotientGroup.isOpenQuotientMap_mk
+
+/-- Two open quotient homomorphisms with the same kernel have isomorphic targets.
+(Stated for arbitrary topological groups.) -/
+theorem exists_continuousMulEquiv_of_isOpenQuotientMap {A B C : Type*} [Group A] [Group B]
+    [Group C] [TopologicalSpace A] [TopologicalSpace B] [TopologicalSpace C] {f : A →* B}
+    {g : A →* C} (hf : IsOpenQuotientMap f) (hg : IsOpenQuotientMap g)
+    (h : ∀ a, f a = 1 ↔ g a = 1) : ∃ e : B ≃ₜ* C, ∀ a, e (f a) = g a := by
+  have hker : f.ker = g.ker := Subgroup.ext h
+  let e : B ≃* C := (QuotientGroup.quotientKerEquivOfSurjective f hf.surjective).symm.trans
+    ((QuotientGroup.quotientMulEquivOfEq hker).trans
+      (QuotientGroup.quotientKerEquivOfSurjective g hg.surjective))
+  have he : ∀ a, e (f a) = g a := fun a => by
+    have : (QuotientGroup.quotientKerEquivOfSurjective f hf.surjective).symm (f a) =
+        QuotientGroup.mk a := (MulEquiv.symm_apply_eq _).2 rfl
+    simp only [e, MulEquiv.trans_apply, this]
+    rfl
+  have he' : ∀ a, e.symm (g a) = f a := fun a => (MulEquiv.symm_apply_eq _).2 (he a).symm
+  exact ⟨{ e with
+    continuous_toFun := hf.continuous_comp_iff.1 (hg.continuous.congr fun a => (he a).symm)
+    continuous_invFun := hg.continuous_comp_iff.1 (hf.continuous.congr fun a => (he' a).symm) },
+    he⟩
 
 end GSpinGGP

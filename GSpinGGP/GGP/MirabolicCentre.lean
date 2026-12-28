@@ -28,27 +28,6 @@ open CliffordAlgebra Module QuadraticMap Topology MeasureTheory MeasureTheory.Me
 
 namespace GSpinGGP
 
-/-- Two open quotient homomorphisms with the same kernel have isomorphic targets.
-(Stated for arbitrary topological groups.) -/
-theorem exists_continuousMulEquiv_of_isOpenQuotientMap {A B C : Type*} [Group A] [Group B]
-    [Group C] [TopologicalSpace A] [TopologicalSpace B] [TopologicalSpace C] {f : A →* B}
-    {g : A →* C} (hf : IsOpenQuotientMap f) (hg : IsOpenQuotientMap g)
-    (h : ∀ a, f a = 1 ↔ g a = 1) : ∃ e : B ≃ₜ* C, ∀ a, e (f a) = g a := by
-  have hker : f.ker = g.ker := Subgroup.ext h
-  let e : B ≃* C := (QuotientGroup.quotientKerEquivOfSurjective f hf.surjective).symm.trans
-    ((QuotientGroup.quotientMulEquivOfEq hker).trans
-      (QuotientGroup.quotientKerEquivOfSurjective g hg.surjective))
-  have he : ∀ a, e (f a) = g a := fun a => by
-    have : (QuotientGroup.quotientKerEquivOfSurjective f hf.surjective).symm (f a) =
-        QuotientGroup.mk a := (MulEquiv.symm_apply_eq _).2 rfl
-    simp only [e, MulEquiv.trans_apply, this]
-    rfl
-  have he' : ∀ a, e.symm (g a) = f a := fun a => (MulEquiv.symm_apply_eq _).2 (he a).symm
-  exact ⟨{ e with
-    continuous_toFun := hf.continuous_comp_iff.1 (hg.continuous.congr fun a => (he a).symm)
-    continuous_invFun := hg.continuous_comp_iff.1 (hf.continuous.congr fun a => (he' a).symm) },
-    he⟩
-
 namespace GGPData
 
 section Algebra

@@ -2,9 +2,10 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.Foundations.BindIntegral
 import GSpinGGP.Foundations.ModularCharacter
 import GSpinGGP.Foundations.WeilMeasureSES
-import GSpinGGP.Foundations.WeilStages
+import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 
 /-!
 # Weil measures for non-unimodular groups and the unfolding of a matrix coefficient
@@ -37,40 +38,12 @@ namespace GSpinGGP
 
 section Comap
 
-/-- **Weil's formula for a short exact sequence**, any Haar measures on the three groups. -/
-private theorem exists_integral_eq_mul_integral_pushforward {A B C : Type*}
-    [Group A] [Group B] [Group C]
-    [TopologicalSpace A] [TopologicalSpace B] [TopologicalSpace C]
-    [IsTopologicalGroup A] [IsTopologicalGroup B] [IsTopologicalGroup C]
-    [LocallyCompactSpace B] [LocallyCompactSpace C] [T2Space B]
-    [MeasurableSpace A] [BorelSpace A] [MeasurableSpace B] [BorelSpace B]
-    [MeasurableSpace C] [BorelSpace C]
-    {φ : A →* B} {ψ : B →* C} (H : TopologicalGroup.IsSES φ ψ)
-    (μA : Measure A) [μA.IsHaarMeasure] (μB : Measure B) [μB.IsHaarMeasure]
-    (μC : Measure C) [μC.IsHaarMeasure] :
-    ∃ c : ℝ≥0, c ≠ 0 ∧ ∀ f : CompactlySupportedContinuousMap B ℝ,
-      ∫ b, f b ∂μB = c * ∫ y, H.pushforward μA f y ∂μC := by
-  refine ⟨haarScalarFactor μB (H.inducedMeasure μA μC),
-    (haarScalarFactor_pos_of_isHaarMeasure _ _).ne', fun f => ?_⟩
-  have h := integral_isMulLeftInvariant_eq_smul_of_hasCompactSupport μB (H.inducedMeasure μA μC)
-    f.continuous f.hasCompactSupport
-  rw [integral_smul_nnreal_measure] at h
-  refine h.trans (congrArg (_ * ·) ?_)
-  exact (H.integral_inducedMeasure μA μC f).trans (H.integrate_apply μA μC f)
-
-/-- A unimodular group: `∫ f(x⁻¹) dx = ∫ f(x) dx`. -/
-private theorem integral_inv_eq_self_of_unimodular {G : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] [LocallyCompactSpace G] [T2Space G] [SecondCountableTopology G]
-    [MeasurableSpace G] [BorelSpace G]
-    (μ : Measure G) [μ.IsHaarMeasure] [μ.IsMulRightInvariant] (f : G → ℝ) :
-    ∫ x, f x⁻¹ ∂μ = ∫ x, f x ∂μ := by
-  rw [TauCeti.integral_inv_eq_integral_modularCharacter_smul_of_regular]
-  simp [modularCharacter_eq_one_of_isMulRightInvariant μ]
-
 /-- **The Weil measure on `p⁻¹(S)\D` from the one on `S\G`**: for a short exact sequence
 `1 → K → D →ᵖ G → 1` and a closed subgroup `S` of `G`, `G`, `S` and `p⁻¹(S)` unimodular, the
 image under `S\G ≃ p⁻¹(S)\D` of a Weil measure is, up to a constant in `(0, ∞)`, a Weil measure
 for the right Haar measure `δ_D · μ_D` of `D`.  (Bourbaki, *Intégration*, Ch. VII, §2.)
+That `δ_D = 1` on `p⁻¹(S)`, which the existence of an invariant measure on `p⁻¹(S)\D` requires, is a
+consequence of the unimodularity of `G`, `S` and `p⁻¹(S)` and is not a hypothesis.
 Unified: no field occurs. -/
 theorem isWeilMeasure_comap_of_isSES {K D G : Type*} [Group K] [Group D] [Group G]
     [TopologicalSpace K] [TopologicalSpace D] [TopologicalSpace G]
@@ -96,9 +69,12 @@ theorem isWeilMeasure_comap_of_isSES {K D G : Type*} [Group K] [Group D] [Group 
   have hT : IsClosed (S.comap p : Set D) := hS.preimage H.isOpenQuotientMap.continuous
   have : LocallyCompactSpace ↥(S.comap p) := hT.isClosedEmbedding_subtypeVal.locallyCompactSpace
   borelize K
+  have := isInvInvariant_of_isMulRightInvariant μG
+  have := isInvInvariant_of_isMulRightInvariant μS
+  have := isInvInvariant_of_isMulRightInvariant μT
   have HT := H.comap hS
-  obtain ⟨c₀, h₀, hD⟩ := exists_integral_eq_mul_integral_pushforward H (haar : Measure K) μD μG
-  obtain ⟨c₁, h₁, hT'⟩ := exists_integral_eq_mul_integral_pushforward HT (haar : Measure K) μT μS
+  obtain ⟨c₀, h₀, hD⟩ := H.exists_integral_eq_mul_integral_pushforward (haar : Measure K) μD μG
+  obtain ⟨c₁, h₁, hT'⟩ := HT.exists_integral_eq_mul_integral_pushforward (haar : Measure K) μT μS
   refine ⟨((c₀ / c₁ : ℝ≥0) : ℝ≥0∞), by simp [h₀, h₁], ENNReal.coe_ne_top, fun f hf hfc => ?_⟩
   -- `P (p x) = ∫_K f((x k)⁻¹) dk`
   let fi : CompactlySupportedContinuousMap D ℝ :=
@@ -114,8 +90,8 @@ theorem isWeilMeasure_comap_of_isSES {K D G : Type*} [Group K] [Group D] [Group 
         hfc.comp_isClosedEmbedding (((Homeomorph.mulRight y).isClosedEmbedding.comp
           (Homeomorph.inv D).isClosedEmbedding).comp hT.isClosedEmbedding_subtypeVal)⟩
     have h1 := hT' g
-    rw [← integral_inv_eq_self_of_unimodular μT fun t : ↥(S.comap p) => f ((t : D) * y),
-      ← integral_inv_eq_self_of_unimodular μS fun s : ↥S => P ((s : G) * p y)⁻¹]
+    rw [← integral_inv_eq_self (fun t : ↥(S.comap p) => f ((t : D) * y)) μT,
+      ← integral_inv_eq_self (fun s : ↥S => P ((s : G) * p y)⁻¹) μS]
     refine h1.trans (congrArg _ (integral_congr_ae (.of_forall fun s => ?_)))
     obtain ⟨t, rfl⟩ := HT.isOpenQuotientMap.surjective s
     have h2 : ((((p.subgroupComap S t)⁻¹ : ↥S) : G) * p y)⁻¹ = p (y⁻¹ * t) := by
@@ -135,7 +111,7 @@ theorem isWeilMeasure_comap_of_isSES {K D G : Type*} [Group K] [Group D] [Group 
     integral_smul_measure,
     (CosetSpace.quotHomeomorphOfSES H S).symm.measurableEmbedding.integral_map]
   refine (hD fi).trans ?_
-  rw [← integral_inv_eq_self_of_unimodular μG, hF, ENNReal.coe_toReal, NNReal.coe_div, smul_eq_mul,
+  rw [← integral_inv_eq_self _ μG, hF, ENNReal.coe_toReal, NNReal.coe_div, smul_eq_mul,
     ← integral_const_mul, ← integral_const_mul]
   refine integral_congr_ae (.of_forall fun q => ?_)
   -- `p` of the representative of the image of `q` is in the coset `q`
@@ -177,29 +153,17 @@ theorem IsWeilMeasure.integrable_fibre_and_integral_eq {E : Type*} [NormedAddCom
   have : LocallyCompactSpace S := hemb.locallyCompactSpace
   have hmul : ∀ q, Measurable fun s => ι s * CosetSpace.out ι q := fun q =>
     (hemb.continuous.mul continuous_const).measurable
-  -- the fibre measures form a kernel `κ`, and `ν = κ ∘ₘ m`
   have hap : ∀ E, MeasurableSet E → ∀ q, (μ.map fun s => ι s * CosetSpace.out ι q) E =
       ∫⁻ s, E.indicator 1 (ι s * CosetSpace.out ι q) ∂μ := fun E hE q => by
     rw [← lintegral_map (measurable_one.indicator hE) (hmul q), lintegral_indicator_one hE]
-  let κ : Kernel (CosetSpace ι) Γ := ⟨fun q => μ.map fun s => ι s * CosetSpace.out ι q,
+  have hκ : Measurable fun q => μ.map fun s => ι s * CosetSpace.out ι q :=
     Measure.measurable_of_measurable_coe _ fun E hE => by
       simp_rw [hap E hE]
-      exact measurable_lintegral_fibre hemb (measurable_one.indicator hE)⟩
-  have hν : ν = κ ∘ₘ m := by
-    ext E hE
-    rw [Measure.bind_apply hE κ.aemeasurable, ← lintegral_indicator_one hE,
-      h.lintegral_eq_of_measurable hemb (measurable_one.indicator hE)]
-    exact lintegral_congr fun q => (hap E hE q).symm
-  rw [hν, Measure.comp_eq_comp_const_apply] at hf ⊢
-  have hae : ∀ᵐ q ∂m, Integrable f (κ q) := by simpa using hf.ae_of_comp
-  have hfib : (fun q => ∫ x, f x ∂κ q) =ᵐ[m] fun q => ∫ s, f (ι s * CosetSpace.out ι q) ∂μ :=
-    hae.mono fun q hq => integral_map (hmul q).aemeasurable hq.1
-  refine ⟨hae.mono fun q hq => hq.comp_measurable (hmul q), ?_, ?_⟩
-  · have := hf.integral_comp
-    rw [Kernel.const_apply] at this
-    exact this.congr hfib
-  · rw [Kernel.integral_comp hf, Kernel.const_apply]
-    exact integral_congr_ae hfib
+      exact measurable_lintegral_fibre hemb (measurable_one.indicator hE)
+  refine integral_of_eq_bind_map hmul hκ (Measure.ext fun E hE => ?_) hf
+  rw [Measure.bind_apply hE hκ.aemeasurable, ← lintegral_indicator_one hE,
+    h.lintegral_eq_of_measurable hemb (measurable_one.indicator hE)]
+  exact lintegral_congr fun q => (hap E hE q).symm
 
 end Integrable
 
@@ -211,13 +175,168 @@ variable {D : Type*} [Group D] [TopologicalSpace D]
     [IsTopologicalGroup D] [LocallyCompactSpace D] [T2Space D] [SecondCountableTopology D]
     [MeasurableSpace D] [BorelSpace D]
 
-private theorem isOpenPos_and_isFinite_withDensity_modularCharacter (μD : Measure D)
-    [μD.IsHaarMeasure] :
-    (μD.withDensity fun y => (modularCharacter y : ℝ≥0∞)).IsOpenPosMeasure ∧
-      IsFiniteMeasureOnCompacts (μD.withDensity fun y => (modularCharacter y : ℝ≥0∞)) := by
-  rw [← Measure.inv_eq_withDensity_modularCharacter_of_regular]
-  exact ⟨(Homeomorph.inv D).continuous.isOpenPosMeasure_map (Homeomorph.inv D).surjective,
-    IsFiniteMeasureOnCompacts.map μD (Homeomorph.inv D)⟩
+/-- The square root `δ^{1/2}` of the modular character. -/
+private def sqrtMod : D →* ℝ where
+  toFun y := (modularCharacter y : ℝ) ^ (1 / 2 : ℝ)
+  map_one' := by simp
+  map_mul' x y := by
+    simp only [map_mul, NNReal.coe_mul]
+    exact Real.mul_rpow (modularCharacter x).2 (modularCharacter y).2
+
+private theorem sqrtMod_pos (y : D) : 0 < sqrtMod y :=
+  Real.rpow_pos_of_pos (NNReal.coe_pos.2 (modularCharacterFun_pos y)) _
+
+private theorem rpow_neg_half_modularCharacter (y : D) :
+    (modularCharacter y : ℝ) ^ (-(1 / 2) : ℝ) = (sqrtMod y)⁻¹ :=
+  Real.rpow_neg (modularCharacter y).2 _
+
+private theorem sqrtMod_mul_self (y : D) : sqrtMod y * sqrtMod y = modularCharacter y := by
+  change (modularCharacter y : ℝ) ^ (1 / 2 : ℝ) * (modularCharacter y : ℝ) ^ (1 / 2 : ℝ) = _
+  have h : 0 < (modularCharacter y : ℝ) := NNReal.coe_pos.2 (modularCharacterFun_pos y)
+  rw [← Real.rpow_add h]; norm_num
+
+private theorem sqrtMod_inv (x : D) : sqrtMod x⁻¹ = (sqrtMod x)⁻¹ :=
+  eq_inv_of_mul_eq_one_left (by rw [← map_mul, inv_mul_cancel, map_one])
+
+private theorem measurable_sqrtMod : Measurable (sqrtMod : D → ℝ) :=
+  TauCeti.continuous_modularCharacter.measurable.coe_nnreal_real.pow_const _
+
+/-- The integrand `W(x) W̄'(x y) φ(y) δ(y)^{1/2}` of the left side of the unfolding identity. -/
+private def unfoldL (W W' φ : D → ℂ) (x y : D) : ℂ :=
+  W x * conj (W' (x * y)) * φ y * (sqrtMod y : ℂ)
+
+/-- The integrand `W(x) W̄'(y) φ(x⁻¹ y) δ(x)^{-1/2} δ(y)^{-1/2}` after the substitution
+`y ↦ x⁻¹ y`. -/
+private def unfoldR (W W' φ : D → ℂ) (x y : D) : ℂ :=
+  W x * conj (W' y) * φ (x⁻¹ * y) * (((sqrtMod x)⁻¹ * (sqrtMod y)⁻¹ : ℝ) : ℂ)
+
+/-- The substitution `y ↦ x⁻¹ y`. -/
+private theorem unfoldL_inv_mul (W W' φ : D → ℂ) (x y : D) :
+    unfoldL W W' φ x (x⁻¹ * y) = (modularCharacter y : ℝ≥0) • unfoldR W W' φ x y := by
+  have h1 : (sqrtMod y : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (sqrtMod_pos y).ne'
+  rw [NNReal.smul_def, ← sqrtMod_mul_self, Complex.real_smul]
+  simp only [unfoldL, unfoldR, mul_inv_cancel_left, map_mul, sqrtMod_inv]
+  push_cast
+  field_simp
+
+private theorem measurable_unfoldR {W' φ : D → ℂ} (W : D → ℂ) (hWm' : Measurable W')
+    (hφ : Measurable φ) (x : D) : Measurable (unfoldR W W' φ x) := by
+  have h1 : Measurable fun y => conj (W' y) := Complex.continuous_conj.measurable.comp hWm'
+  exact ((h1.const_mul _).mul (hφ.comp (measurable_const_mul _))).mul
+    (Complex.measurable_ofReal.comp (measurable_sqrtMod.inv.const_mul _))
+
+section Subgroup
+
+variable {S : Subgroup D} (ζ : ↥S →* Circle) {W W' φ : D → ℂ}
+
+/-- The integrand of the left side is a function of the coset of `x`. -/
+private theorem unfoldL_smul (hW : ∀ (s : ↥S) x, W (s * x) = conj (ζ s : ℂ) * W x)
+    (hW' : ∀ (s : ↥S) x, W' (s * x) = conj (ζ s : ℂ) * W' x) (s : ↥S) (x y : D) :
+    unfoldL W W' φ (s * x) y = unfoldL W W' φ x y := by
+  have hζ : (ζ s : ℂ) * conj (ζ s : ℂ) = 1 := by
+    rw [Complex.mul_conj, Circle.normSq_coe, Complex.ofReal_one]
+  simp only [unfoldL, hW, mul_assoc (s : D), hW', map_mul, Complex.conj_conj]
+  linear_combination (W x * conj (W' (x * y)) * φ y * (sqrtMod y : ℂ)) * hζ
+
+/-- The integrand after the substitution, on the coset `S x'`. -/
+private theorem unfoldR_smul (hδ : ∀ s : ↥S, modularCharacter (s : D) = 1)
+    (hW' : ∀ (s : ↥S) x, W' (s * x) = conj (ζ s : ℂ) * W' x) (x : D) (s : ↥S) (x' : D) :
+    unfoldR W W' φ x (s * x') = W x * conj (W' x') * (φ (x⁻¹ * s * x') * (ζ s : ℂ)) *
+      (((sqrtMod x)⁻¹ * (sqrtMod x')⁻¹ : ℝ) : ℂ) := by
+  have hs : sqrtMod (s : D) = 1 := by simp [sqrtMod, hδ s]
+  simp only [unfoldR, hW', map_mul, hs, one_mul, Complex.conj_conj, mul_assoc]; ring
+
+/-- Joint measurability on `D × S\D` of the integrand of the left side. -/
+private theorem measurable_unfoldL_out (hS : IsClosed (S : Set D))
+    (hW : ∀ (s : ↥S) x, W (s * x) = conj (ζ s : ℂ) * W x)
+    (hW' : ∀ (s : ↥S) x, W' (s * x) = conj (ζ s : ℂ) * W' x)
+    (hWm : Measurable W) (hWm' : Measurable W') (hφ : Measurable φ) :
+    Measurable fun z : D × CosetSpace S.subtype =>
+      unfoldL W W' φ (CosetSpace.out S.subtype z.2) z.1 := by
+  have : IsClosed (S.subtype.range : Set D) := by rwa [S.range_subtype]
+  refine (measurable_iff_comp_prodMap_of_surjective (f := (id : D → D)) measurable_id
+    Function.surjective_id (CosetSpace.measurable_mk S.subtype)
+    fun q => ⟨CosetSpace.out S.subtype q, CosetSpace.mk_out S.subtype q⟩).2 ?_
+  have he : (fun z : D × CosetSpace S.subtype =>
+      unfoldL W W' φ (CosetSpace.out S.subtype z.2) z.1) ∘
+      Prod.map id (CosetSpace.mk S.subtype) = fun z => unfoldL W W' φ z.2 z.1 := funext fun z =>
+    CosetSpace.apply_out_mk S.subtype (Φ := fun x => unfoldL W W' φ x z.1)
+      (fun s x => unfoldL_smul ζ hW hW' s x z.1) z.2
+  rw [he]
+  have h1 : Measurable fun z : D × D => conj (W' (z.2 * z.1)) :=
+    Complex.continuous_conj.measurable.comp (hWm'.comp (measurable_snd.mul measurable_fst))
+  exact (((hWm.comp measurable_snd).mul h1).mul (hφ.comp measurable_fst)).mul
+    (Complex.measurable_ofReal.comp (measurable_sqrtMod.comp measurable_fst))
+
+/-- The integral over `y` of the absolute value of the integrand of the left side. -/
+private theorem lintegral_enorm_unfoldL [MeasurableSpace ↥S] [BorelSpace ↥S]
+    (hS : IsClosed (S : Set D)) (μD : Measure D) [μD.IsHaarMeasure]
+    (μS : Measure ↥S) [μS.IsHaarMeasure] [μS.IsMulRightInvariant]
+    (hδ : ∀ s : ↥S, modularCharacter (s : D) = 1) {m : Measure (CosetSpace S.subtype)}
+    (hm : IsWeilMeasure S.subtype (μD.withDensity fun y => (modularCharacter y : ℝ≥0∞)) μS m)
+    (hW' : ∀ (s : ↥S) x, W' (s * x) = conj (ζ s : ℂ) * W' x)
+    (hWm' : Measurable W') (hφ : Measurable φ) (x : D) :
+    ∫⁻ y, ‖unfoldL W W' φ x y‖ₑ ∂μD =
+      ∫⁻ q', ‖W x‖ₑ * ‖W' (CosetSpace.out S.subtype q')‖ₑ *
+        (∫⁻ s : ↥S, ‖φ (x⁻¹ * s * CosetSpace.out S.subtype q')‖ₑ ∂μS) *
+        ENNReal.ofReal ((sqrtMod x)⁻¹ * (sqrtMod (CosetSpace.out S.subtype q'))⁻¹) ∂m := by
+  have hemb : IsClosedEmbedding S.subtype := hS.isClosedEmbedding_subtypeVal
+  have hδm : Measurable fun y : D => modularCharacter y :=
+    TauCeti.continuous_modularCharacter.measurable
+  have hθm := (measurable_unfoldR W hWm' hφ x).eNorm
+  calc ∫⁻ y, ‖unfoldL W W' φ x y‖ₑ ∂μD = ∫⁻ y, ‖unfoldL W W' φ x (x⁻¹ * y)‖ₑ ∂μD :=
+        (lintegral_mul_left_eq_self (fun y => ‖unfoldL W W' φ x y‖ₑ) x⁻¹).symm
+    _ = ∫⁻ y, ‖unfoldR W W' φ x y‖ₑ ∂(μD.withDensity fun y => (modularCharacter y : ℝ≥0∞)) := by
+        rw [lintegral_withDensity_eq_lintegral_mul _ hδm.coe_nnreal_ennreal hθm]
+        refine lintegral_congr fun y => ?_
+        rw [unfoldL_inv_mul, NNReal.smul_def, Complex.real_smul, eNorm_mul]
+        simp [eNorm_eq_nnNorm]
+    _ = _ := by
+        rw [← Measure.inv_eq_withDensity_modularCharacter_of_regular] at hm ⊢
+        rw [hm.lintegral_eq_of_measurable hemb hθm]
+        refine lintegral_congr fun q' => ?_
+        rw [← lintegral_const_mul' _ _ (by finiteness),
+          ← lintegral_mul_const' _ _ (by finiteness)]
+        refine lintegral_congr fun s => ?_
+        have hz : ‖(ζ s : ℂ)‖ₑ = 1 := by simp [eNorm_eq_nnNorm]
+        have hr : 0 ≤ (sqrtMod x)⁻¹ * (sqrtMod (CosetSpace.out S.subtype q'))⁻¹ :=
+          mul_nonneg (inv_nonneg.2 (sqrtMod_pos _).le) (inv_nonneg.2 (sqrtMod_pos _).le)
+        rw [Subgroup.coe_subtype, unfoldR_smul ζ hδ hW']
+        simp only [eNorm_mul, hz, mul_one, RCLike.eNorm_conj]
+        congr 1
+        rw [← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg hr]
+
+/-- The integral over `y` of the integrand of the left side: the substitution `y ↦ x⁻¹ y` and
+Weil's formula. -/
+private theorem integral_unfoldL [MeasurableSpace ↥S] [BorelSpace ↥S]
+    (hS : IsClosed (S : Set D)) (μD : Measure D) [μD.IsHaarMeasure]
+    (μS : Measure ↥S) [μS.IsHaarMeasure] [μS.IsMulRightInvariant]
+    (hδ : ∀ s : ↥S, modularCharacter (s : D) = 1) {m : Measure (CosetSpace S.subtype)}
+    (hm : IsWeilMeasure S.subtype (μD.withDensity fun y => (modularCharacter y : ℝ≥0∞)) μS m)
+    (hW' : ∀ (s : ↥S) x, W' (s * x) = conj (ζ s : ℂ) * W' x) {x : D}
+    (hx : Integrable (unfoldL W W' φ x) μD) :
+    ∫ y, unfoldL W W' φ x y ∂μD =
+      ∫ q', W x * conj (W' (CosetSpace.out S.subtype q')) *
+        (∫ s : ↥S, φ (x⁻¹ * s * CosetSpace.out S.subtype q') * (ζ s : ℂ) ∂μS) *
+        (((sqrtMod x)⁻¹ * (sqrtMod (CosetSpace.out S.subtype q'))⁻¹ : ℝ) : ℂ) ∂m := by
+  have hemb : IsClosedEmbedding S.subtype := hS.isClosedEmbedding_subtypeVal
+  have hδm : Measurable fun y : D => modularCharacter y :=
+    TauCeti.continuous_modularCharacter.measurable
+  have hθi : Integrable (unfoldR W W' φ x)
+      (μD.withDensity fun y => (modularCharacter y : ℝ≥0∞)) := by
+    rw [integrable_withDensity_iff_integrable_smul hδm]
+    exact (hx.comp_mul_left x⁻¹).congr (.of_forall (unfoldL_inv_mul W W' φ x))
+  rw [← integral_mul_left_eq_self (fun y => unfoldL W W' φ x y) x⁻¹]
+  simp_rw [unfoldL_inv_mul]
+  rw [← integral_withDensity_eq_integral_smul hδm]
+  rw [← Measure.inv_eq_withDensity_modularCharacter_of_regular] at hm hθi ⊢
+  rw [(hm.integrable_fibre_and_integral_eq hemb hθi).2.2]
+  refine integral_congr_ae (.of_forall fun q' => ?_)
+  dsimp only
+  rw [← integral_const_mul, ← integral_mul_const]
+  exact integral_congr_ae (.of_forall fun s => unfoldR_smul ζ hδ hW' x s _)
+
+end Subgroup
 
 /-- **The unfolding identity** (Thesis (9.3.15), Beuzart-Plessis §7.4): see the module docstring.
 `hfin` is the absolute convergence of the right side; `CosetSpace.out` is a choice of
@@ -246,113 +365,28 @@ theorem integral_mul_coefficient_eq {S : Subgroup D} [MeasurableSpace ↥S] [Bor
         (((modularCharacter (CosetSpace.out S.subtype q) : ℝ) ^ (-(1 / 2) : ℝ) *
           (modularCharacter (CosetSpace.out S.subtype q') : ℝ) ^ (-(1 / 2) : ℝ) : ℝ) : ℂ)
           ∂m ∂m := by
-  obtain ⟨_, _⟩ := isOpenPos_and_isFinite_withDensity_modularCharacter μD
-  have hemb : IsClosedEmbedding S.subtype := hS.isClosedEmbedding_subtypeVal
-  have : IsClosed (S.subtype.range : Set D) := by rwa [S.range_subtype]
-  have hδm : Measurable fun y : D => modularCharacter y :=
-    TauCeti.continuous_modularCharacter.measurable
-  -- the square root `c` of `δ`
-  set c : D → ℝ := fun y => (modularCharacter y : ℝ) ^ (1 / 2 : ℝ) with hc
-  have hδ0 : ∀ y : D, 0 < (modularCharacter y : ℝ) := fun y =>
-    NNReal.coe_pos.2 (modularCharacterFun_pos y)
-  have hc0 : ∀ y, 0 < c y := fun y => Real.rpow_pos_of_pos (hδ0 y) _
-  have hcn : ∀ y : D, (modularCharacter y : ℝ) ^ (-(1 / 2) : ℝ) = (c y)⁻¹ := fun y =>
-    Real.rpow_neg (hδ0 y).le _
-  have hcc : ∀ y, c y * c y = modularCharacter y := fun y => by
-    rw [hc, ← Real.rpow_add (hδ0 y)]; norm_num
-  have hcmul : ∀ x y, c (x * y) = c x * c y := fun x y => by
-    simp only [hc, map_mul, NNReal.coe_mul]; exact Real.mul_rpow (hδ0 x).le (hδ0 y).le
-  have hcS : ∀ (s : ↥S) x, c (s * x) = c x := fun s x => by
-    rw [hcmul]; simp [hc, hδ s]
-  have hcinv : ∀ x, c x⁻¹ = (c x)⁻¹ := fun x => by
-    refine eq_inv_of_mul_eq_one_left ?_
-    rw [← hcmul, inv_mul_cancel]; simp [hc]
-  have hcm : Measurable c := hδm.coe_nnreal_real.pow_const _
-  have hζ : ∀ s : ↥S, (ζ s : ℂ) * conj (ζ s : ℂ) = 1 := fun s => by
-    rw [Complex.mul_conj, Circle.normSq_coe, Complex.ofReal_one]
-  simp only [hcn] at hfin ⊢
-  -- the integrand `Ψ` on `D × D`, and its form `θ` after `y ↦ x⁻¹ y`
-  let Ψ : D → D → ℂ := fun x y => W x * conj (W' (x * y)) * φ y * (c y : ℂ)
-  let θ : D → D → ℂ := fun x y => W x * conj (W' y) * φ (x⁻¹ * y) * (((c x)⁻¹ * (c y)⁻¹ : ℝ) : ℂ)
-  have hΨinv : ∀ (s : ↥S) x y, Ψ (s * x) y = Ψ x y := fun s x y => by
-    simp only [Ψ, hW, mul_assoc (s : D), hW', map_mul, Complex.conj_conj]
-    linear_combination (W x * conj (W' (x * y)) * φ y * (c y : ℂ)) * hζ s
-  have hΨθ : ∀ x y, Ψ x (x⁻¹ * y) = (modularCharacter y : ℝ≥0) • θ x y := fun x y => by
-    have h1 : (c y : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (hc0 y).ne'
-    rw [NNReal.smul_def, ← hcc, Complex.real_smul]
-    simp only [Ψ, θ, mul_inv_cancel_left, hcmul, hcinv]
-    push_cast
-    field_simp
-  have hθm : ∀ x, Measurable (θ x) := fun x => by
-    have h1 : Measurable fun y => conj (W' y) := Complex.continuous_conj.measurable.comp hWm'
-    exact ((h1.const_mul _).mul (hφ.comp (measurable_const_mul _))).mul
-      (Complex.measurable_ofReal.comp (hcm.inv.const_mul _))
-  have hθS : ∀ x (s : ↥S) x', θ x (s * x') = W x * conj (W' x') * (φ (x⁻¹ * s * x') * (ζ s : ℂ)) *
-      (((c x)⁻¹ * (c x')⁻¹ : ℝ) : ℂ) := fun x s x' => by
-    simp only [θ, hW', hcS, map_mul, Complex.conj_conj, mul_assoc]; ring
-  -- joint measurability on `D × S\D`
-  have hGm : Measurable fun z : D × CosetSpace S.subtype =>
-      Ψ (CosetSpace.out S.subtype z.2) z.1 := by
-    refine (measurable_iff_comp_prodMap_of_surjective (f := (id : D → D)) measurable_id
-      Function.surjective_id (CosetSpace.measurable_mk S.subtype)
-      fun q => ⟨CosetSpace.out S.subtype q, CosetSpace.mk_out S.subtype q⟩).2 ?_
-    have he : (fun z : D × CosetSpace S.subtype => Ψ (CosetSpace.out S.subtype z.2) z.1) ∘
-        Prod.map id (CosetSpace.mk S.subtype) = fun z => Ψ z.2 z.1 := funext fun z =>
-      CosetSpace.apply_out_mk S.subtype (Φ := fun x => Ψ x z.1) (fun s x => hΨinv s x z.1) z.2
-    rw [he]
-    have h1 : Measurable fun z : D × D => conj (W' (z.2 * z.1)) :=
-      Complex.continuous_conj.measurable.comp (hWm'.comp (measurable_snd.mul measurable_fst))
-    exact (((hWm.comp measurable_snd).mul h1).mul (hφ.comp measurable_fst)).mul
-      (Complex.measurable_ofReal.comp (hcm.comp measurable_fst))
+  simp only [rpow_neg_half_modularCharacter] at hfin ⊢
   -- absolute convergence of the left side
+  have hGm := measurable_unfoldL_out ζ hS hW hW' hWm hWm' hφ
   have hG : Integrable (fun z : D × CosetSpace S.subtype =>
-      Ψ (CosetSpace.out S.subtype z.2) z.1) (μD.prod m) := by
+      unfoldL W W' φ (CosetSpace.out S.subtype z.2) z.1) (μD.prod m) := by
     refine ⟨hGm.aestronglyMeasurable, ?_⟩
     rw [HasFiniteIntegral, lintegral_prod_symm _ hGm.eNorm.aemeasurable]
     refine lt_of_eq_of_lt (lintegral_congr fun q => ?_) hfin
     dsimp only
-    set x := CosetSpace.out S.subtype q
-    calc ∫⁻ y, ‖Ψ x y‖ₑ ∂μD = ∫⁻ y, ‖Ψ x (x⁻¹ * y)‖ₑ ∂μD :=
-          (lintegral_mul_left_eq_self (fun y => ‖Ψ x y‖ₑ) x⁻¹).symm
-      _ = ∫⁻ y, ‖θ x y‖ₑ ∂(μD.withDensity fun y => (modularCharacter y : ℝ≥0∞)) := by
-          rw [lintegral_withDensity_eq_lintegral_mul _ hδm.coe_nnreal_ennreal (hθm x).eNorm]
-          refine lintegral_congr fun y => ?_
-          rw [hΨθ, NNReal.smul_def, Complex.real_smul, eNorm_mul]; simp [eNorm_eq_nnNorm]
-      _ = _ := by
-          rw [hm.lintegral_eq_of_measurable hemb (hθm x).eNorm]
-          refine lintegral_congr fun q' => ?_
-          rw [← lintegral_const_mul' _ _ (by finiteness),
-            ← lintegral_mul_const' _ _ (by finiteness)]
-          refine lintegral_congr fun s => ?_
-          have hz : ‖(ζ s : ℂ)‖ₑ = 1 := by simp [eNorm_eq_nnNorm]
-          have hr : 0 ≤ (c x)⁻¹ * (c (CosetSpace.out S.subtype q'))⁻¹ :=
-            mul_nonneg (inv_nonneg.2 (hc0 _).le) (inv_nonneg.2 (hc0 _).le)
-          rw [Subgroup.coe_subtype, hθS]
-          simp only [eNorm_mul, hz, mul_one, RCLike.eNorm_conj]
-          congr 1
-          rw [← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg hr]
+    exact lintegral_enorm_unfoldL ζ hS μD μS hδ hm hW' hWm' hφ _
   -- Fubini, the substitution, and Weil's formula
-  calc _ = ∫ y, ∫ q, Ψ (CosetSpace.out S.subtype q) y ∂m ∂μD := by
+  calc _ = ∫ y, ∫ q, unfoldL W W' φ (CosetSpace.out S.subtype q) y ∂m ∂μD := by
         refine integral_congr_ae (.of_forall fun y => ?_)
         dsimp only
         rw [mul_comm (φ y), mul_assoc, ← integral_mul_const]
-        exact integral_congr_ae (.of_forall fun q => by simp only [Ψ, mul_assoc]; rfl)
-    _ = ∫ q, ∫ y, Ψ (CosetSpace.out S.subtype q) y ∂μD ∂m := integral_integral_swap hG
+        exact integral_congr_ae (.of_forall fun q => by simp only [unfoldL, mul_assoc]; rfl)
+    _ = ∫ q, ∫ y, unfoldL W W' φ (CosetSpace.out S.subtype q) y ∂μD ∂m :=
+        integral_integral_swap hG
     _ = _ := by
         refine integral_congr_ae (hG.prod_left_ae.mono fun q hq => ?_)
         dsimp only at hq ⊢
-        set x := CosetSpace.out S.subtype q
-        have hθi : Integrable (θ x) (μD.withDensity fun y => (modularCharacter y : ℝ≥0∞)) := by
-          rw [integrable_withDensity_iff_integrable_smul hδm]
-          exact (hq.comp_mul_left x⁻¹).congr (.of_forall (hΨθ x))
-        rw [← integral_mul_left_eq_self (fun y => Ψ x y) x⁻¹]
-        simp_rw [hΨθ]
-        rw [← integral_withDensity_eq_integral_smul hδm,
-          (hm.integrable_fibre_and_integral_eq hemb hθi).2.2]
-        refine integral_congr_ae (.of_forall fun q' => ?_)
-        dsimp only
-        rw [← integral_const_mul, ← integral_mul_const]
-        exact integral_congr_ae (.of_forall fun s => hθS x s _)
+        exact integral_unfoldL ζ hS μD μS hδ hm hW' hq
 
 end Unfolding
 

@@ -2,8 +2,8 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.Foundations.BindIntegral
 import GSpinGGP.Foundations.CosetSpaceTranslate
-import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 
 /-!
 # Integration in stages over coset spaces
@@ -216,23 +216,9 @@ theorem integral_cosetSpace_stages {E : Type*} [NormedAddCommGroup E] [NormedSpa
       Integrable (fun q => ∫ p,
         φ (CosetSpace.mk (j.comp ι) (j (CosetSpace.out ι p) * CosetSpace.out j q)) ∂m₁) m₂ ∧
       ∫ q, φ q ∂m = ∫ q, ∫ p,
-        φ (CosetSpace.mk (j.comp ι) (j (CosetSpace.out ι p) * CosetSpace.out j q)) ∂m₁ ∂m₂ := by
-  -- the fibre measures form a kernel `κ`, and `m = κ ∘ₘ m₂`
-  let κ : Kernel (CosetSpace j) (CosetSpace (j.comp ι)) :=
-    ⟨_, h₁.measurable_stagesFibre hι hj⟩
-  have hmeq : m = κ ∘ₘ m₂ := h.eq_bind_stages hι hj h₁ h₂
-  have hM := fun q => measurable_stagesMap_right hι hj.continuous (CosetSpace.out j q)
-  rw [hmeq, Measure.comp_eq_comp_const_apply] at hφ ⊢
-  have hae : ∀ᵐ q ∂m₂, Integrable φ (κ q) := by simpa using hφ.ae_of_comp
-  have hfib : (fun q => ∫ x, φ x ∂κ q) =ᵐ[m₂] fun q => ∫ p,
-      φ (CosetSpace.mk (j.comp ι) (j (CosetSpace.out ι p) * CosetSpace.out j q)) ∂m₁ :=
-    hae.mono fun q hq => integral_map (hM q).aemeasurable hq.1
-  refine ⟨hae.mono fun q hq => hq.comp_measurable (hM q), ?_, ?_⟩
-  · have := hφ.integral_comp
-    rw [Kernel.const_apply] at this
-    exact this.congr hfib
-  · rw [Kernel.integral_comp hφ, Kernel.const_apply]
-    exact integral_congr_ae hfib
+        φ (CosetSpace.mk (j.comp ι) (j (CosetSpace.out ι p) * CosetSpace.out j q)) ∂m₁ ∂m₂ :=
+  integral_of_eq_bind_map (fun _ => measurable_stagesMap_right hι hj.continuous _)
+    (h₁.measurable_stagesFibre hι hj) (h.eq_bind_stages hι hj h₁ h₂) hφ
 
 /-- **Integration in stages for an invariant function on the group**: the form of
 `integral_cosetSpace_stages` for `Φ` on `Γ`, left invariant under `S`, with `Φ (out q)` integrable

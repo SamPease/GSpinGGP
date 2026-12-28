@@ -527,6 +527,7 @@ import GSpinGGP.HarmonicAnalysis.HullVolume
 import GSpinGGP.Foundations.CosetSpaceTranslate
 import GSpinGGP.Foundations.CosetSpaceTopology
 import GSpinGGP.Foundations.CosetSpaceMeasurable
+import GSpinGGP.Foundations.BindIntegral
 import GSpinGGP.Foundations.WeilBind
 import GSpinGGP.Foundations.WeilMeasureSES
 import GSpinGGP.Foundations.WeilStages
