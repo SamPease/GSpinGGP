@@ -30,6 +30,8 @@ General lemmas on `MeasureTheory.Measure.modularCharacter` for locally compact t
   `Δ_B(b) = Δ_C(ψ b) · mulEquivHaarChar (conj_b|_A)` (Bourbaki, *Intégration*, Ch. VII, §2,
   n° 7, Corollary of Prop. 11). Bourbaki's modulus is the inverse of Mathlib's, and his `i_x` is
   `s ↦ x⁻¹ s x`, so both sides are inverted and the formula is the same.
+* `TopologicalGroup.IsSES.modularCharacter_eq_mul_mulEquivHaarChar_of_le`: the same formula for
+  closed `N ≤ D` inside a topological group and an open quotient map `D → C` with kernel `N`.
 * `TopologicalGroup.IsSES.modularCharacter_eq_of_commute`: specialization when `b` commutes with
   `φ(A)`.
 * `MeasureTheory.Measure.modularCharacter_prod`, `MeasureTheory.Measure.modularCharacter_pi`:
@@ -172,6 +174,24 @@ theorem modularCharacter_eq_mul_mulEquivHaarChar {A B C : Type*} [Group A] [Grou
       ((Measure.modularCharacter (ψ b) : ℝ) * (mulEquivHaarChar α : ℝ)) * ∫ x, g x ∂ν := by
     linarith [hL, hR]
   exact NNReal.coe_injective (by simpa [NNReal.coe_mul] using mul_right_cancel₀ hfi hEq)
+
+/-- **Modular character of a group with a closed normal subgroup**, inside a topological group `G`:
+for `N ≤ D ≤ G`, `N` closed, an open quotient homomorphism `ψ : D → C` with kernel `N`, and `y ∈ D`
+acting on `N` by the automorphism `α : a ↦ y a y⁻¹`, `Δ_D(y) = Δ_C(ψ y) · mulEquivHaarChar α`. -/
+theorem modularCharacter_eq_mul_mulEquivHaarChar_of_le {G C : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [Group C] [TopologicalSpace C] [IsTopologicalGroup C]
+    [LocallyCompactSpace C] {N D : Subgroup G} [LocallyCompactSpace ↥D] [T2Space ↥D]
+    [LocallyCompactSpace ↥N] [MeasurableSpace ↥N] [BorelSpace ↥N]
+    (hNc : IsClosed (N : Set G)) (hN : N ≤ D) {ψ : ↥D →* C} (hψ : IsOpenQuotientMap ψ)
+    (hker : ∀ y, ψ y = 1 ↔ (y : G) ∈ N) (y : ↥D) (α : ↥N ≃ₜ* ↥N)
+    (hα : ∀ a, (α a : G) = y * a * (y : G)⁻¹) :
+    Measure.modularCharacter y = Measure.modularCharacter (ψ y) * mulEquivHaarChar α := by
+  have H : TopologicalGroup.IsSES (Subgroup.inclusion hN) ψ :=
+    { isClosedEmbedding := .inclusion hN (hNc.preimage continuous_subtypeVal)
+      isOpenQuotientMap := hψ
+      mulExact := fun x => (hker x).trans
+        ⟨fun h => ⟨⟨x, h⟩, rfl⟩, by rintro ⟨u, rfl⟩; exact u.property⟩ }
+  exact H.modularCharacter_eq_mul_mulEquivHaarChar y _ fun a => Subtype.ext (hα a)
 
 /-- **Modular character along a short exact sequence at an element commuting with the kernel**:
 for a short exact sequence `1 → A →^φ B →^ψ C → 1` of locally compact topological groups with `B`

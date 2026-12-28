@@ -3,6 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import Mathlib
+import GSpinGGP.Foundations.OpenQuotientSection
 
 /-!
 # The projection onto a complement of a normal subgroup
@@ -77,24 +78,15 @@ theorem projOfSection_eq_iff {M : Type*} [Group M] [N.Normal] {s : M →* G}
 variable [TopologicalSpace G] [IsTopologicalGroup G]
 
 /-- **The projection onto a complement is continuous** when `H` is σ-compact and `G ⧸ N` is a
-locally compact Hausdorff space: the continuous bijective homomorphism `H → G ⧸ N` is open by the
-open mapping theorem (`MonoidHom.isOpenMap_of_sigmaCompact`), so its inverse is continuous. -/
+locally compact Hausdorff space: the inclusion of `H` is a continuous section
+(`GSpinGGP.isOpenQuotientMap_of_section`, by the open mapping theorem). -/
 theorem IsComplement'.continuous_proj [N.Normal] (h : H.IsComplement' N) [SigmaCompactSpace H]
     [LocallyCompactSpace (G ⧸ N)] [T2Space (G ⧸ N)] : Continuous h.proj := by
-  set f : H →* G ⧸ N := (QuotientGroup.mk' N).comp H.subtype
-  have hf : Continuous f := continuous_quotient_mk'.comp continuous_subtypeVal
-  have hfe : ∀ q, f (h.QuotientMulEquiv q) = q := h.mk_quotientMulEquiv
-  have hef : ∀ x, h.QuotientMulEquiv (f x) = x := h.quotientMulEquiv_mk
-  have hsurj : Function.Surjective f := fun q => ⟨_, hfe q⟩
-  have hopen : IsOpenMap f := f.isOpenMap_of_sigmaCompact hsurj hf
-  have he : Continuous h.QuotientMulEquiv := by
-    rw [continuous_def]
-    intro S hS
-    convert hopen S hS using 1
-    ext q
-    refine ⟨fun hq => ⟨_, hq, hfe q⟩, ?_⟩
-    rintro ⟨x, hx, rfl⟩
-    simpa [Set.mem_preimage, hef] using hx
-  exact he.comp continuous_quotient_mk'
+  have hk : h.proj.ker = N := by
+    ext g
+    exact ⟨fun hg => by simpa [MonoidHom.mem_ker.1 hg] using h.inv_proj_mul_mem g, h.proj_eq_one⟩
+  have : LocallyCompactSpace (G ⧸ h.proj.ker) := by rw [hk]; infer_instance
+  exact (GSpinGGP.isOpenQuotientMap_of_section h.proj H.subtype continuous_subtypeVal h.proj_coe
+    (by rw [hk]; exact QuotientGroup.t1Space_iff.1 inferInstance)).continuous
 
 end Subgroup

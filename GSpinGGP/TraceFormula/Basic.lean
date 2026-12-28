@@ -290,15 +290,12 @@ theorem xi_eq_one_of_mem_AGH' (ψ : AddChar F Circle) (h : ↥d.H) (hh : (h : �
 /-- `A_{G,H}(F)` as a (normal, central) subgroup of `H(F)`. -/
 abbrev AGHinH : Subgroup ↥d.H := d.AGH.subgroupOf d.H
 
-instance AGHinH_normal : d.AGHinH.Normal := by
-  refine Subgroup.normal_of_le_center ?_
-  intro a ha
-  rw [Subgroup.mem_center_iff]
-  intro h
-  apply Subtype.ext
-  have hc := Subgroup.mem_center_iff.mp (d.AGH_le_center (Subgroup.mem_subgroupOf.mp ha))
-    (h : ↥d.G)
-  simpa using hc
+/-- `A_{G,H}` is normal in `H`, being central in `G`.  Unified: any field with `2` invertible. -/
+instance AGHinH_normal {K : Type*} [Field K] [Invertible (2 : K)] (d : GGPData K) :
+    (d.AGH.subgroupOf d.H).Normal := by
+  have h : d.AGH ≤ Subgroup.center ↥d.G := d.center_inf_H_eq_AGH ▸ inf_le_left
+  exact Subgroup.normal_of_le_center fun a ha => Subgroup.mem_center_iff.2 fun g =>
+    Subtype.ext (Subgroup.mem_center_iff.1 (h ha) g)
 
 /-- The quotient group `H(F)/A_{G,H}(F)` (Thesis §7.1). -/
 abbrev HmodAGH : Type _ := ↥d.H ⧸ d.AGHinH
