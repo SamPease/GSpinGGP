@@ -175,11 +175,11 @@ theorem defect_eq_zero_of_vChar_eq_zero_ell (h : HYP ψ d) (η : CentralCharOn d
 
 /-! ## 3. Existence and uniqueness of `J_qc` (Thesis Prop 12.2.3) -/
 
-private theorem distribJ_zero : distribJ d ψ (0 : ↥d.G → ℂ) = 0 := by
+theorem distribJ_zero : distribJ d ψ (0 : ↥d.G → ℂ) = 0 := by
   have := GGPData.distribJ_smul d ψ 0 (0 : ↥d.G → ℂ)
   simpa using this
 
-private theorem mGeom_zero : mGeom ψ d (0 : ↥d.G → ℂ) = 0 := by
+theorem mGeom_zero : mGeom ψ d (0 : ↥d.G → ℂ) = 0 := by
   have := mGeom_smul ψ d 0 (Submodule.zero_mem (QCfin d))
   simpa using this
 
