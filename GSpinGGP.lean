@@ -688,6 +688,7 @@ import GSpinGGP.GGP.MirabolicTopology
 import GSpinGGP.GGP.MirabolicCentre
 import GSpinGGP.GGP.GLLiftLevi
 import GSpinGGP.TraceFormula.TxOrbitIntegrable
+import GSpinGGP.TraceFormula.TxEllScalarIntegral
 import GSpinGGP.TraceFormula.TxChiCut
 import GSpinGGP.TraceFormula.TxChiKernel
 import GSpinGGP.TraceFormula.TxChiLift
@@ -699,4 +700,6 @@ import GSpinGGP.GGP.TorusPair
 import GSpinGGP.TraceFormula.TxGammaElliptic
 import GSpinGGP.TraceFormula.TxGammaSum
 import GSpinGGP.TraceFormula.TxWeylDisc
+import GSpinGGP.TraceFormula.GeomTensor
 import GSpinGGP.Sanity.TxGammaSumAudit
+import GSpinGGP.Sanity.GeomTensorAudit

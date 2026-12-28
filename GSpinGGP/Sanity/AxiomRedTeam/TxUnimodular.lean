@@ -413,7 +413,7 @@ theorem automation_probe_with_siblings {F : Type} [NontriviallyNormedField F] [P
   have hM := isMulRightInvariant_txQuotMeasure (d := d) hss
   have h2 := bp_thm_5_5_1_ii_tx d 1 hss hell 0 0 (zero_mem _) (zero_mem _)
     isTxStronglyCuspidal_zero
-  obtain ⟨h3a, h3b, h3c, h3d⟩ := bp_thm_5_5_1_iv_tx_ell d 1 hss hell 0 0
+  obtain ⟨h3a, h3b, h3c⟩ := bp_thm_5_5_1_iv_tx_ell d 1 hss hell 0 0
     (zero_mem _) (zero_mem _) isTxStronglyCuspidal_zero isTxStronglyCuspidal_zero
   fail_if_success (exfalso; simp_all; done)
   trivial

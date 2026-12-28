@@ -21,8 +21,9 @@ integrand.
   the derived group of `T_x` is simply connected).
 * `TxEllTorusConj`, `TxEllTorusClass`: `T_x(F)`-conjugacy and its classes.
 * `txExt`: extension by zero from `T_x(F)` to `GSpin(W)(F)`.
-* `txEllIntegrand f₁ f₂`: `t ↦ D^{T_x}(t) θ_{f₁}(t) θ_{f₂}(t)` (`weylDisc` for `𝔱_x`,
-  `txThetaEll`).
+* `txEllProd a b`: `t ↦ D^{T_x}(t) a(t) b(t)` on the elliptic regular set `txEllRegSet x`, and `0`
+  off it (`weylDisc` for `𝔱_x`).
+* `txEllIntegrand f₁ f₂`: `txEllProd` for `a = θ_{f₁}`, `b = θ_{f₂}` (`txThetaEll`).
 
 No statement about these objects is made here; they are used by the axiom
 `bp_thm_5_5_1_iv_tx_ell` (`Literature/TxHarmonic.lean`).
@@ -71,21 +72,58 @@ variable {d x} in
   classical
   simp [txExt]
 
+/-- **`t ↦ D^{T_x}(t) a(t) b(t)` on the elliptic regular set of `T_x(F)`, and `0` off it**, with
+`D^{T_x} = weylDisc` for `𝔱_x`: the integrand over the elliptic maximal tori `S` of `T_x`, where
+`θ_f` is defined at regular elements only (Beuzart-Plessis, Astérisque 418, §5.2, p. 109).
+
+On an elliptic maximal torus `S` of `T_x` the regular elements are `S(F) ∩ txEllRegSet x`: for
+`s ∈ S(F)` regular in `T_x` the centralizer of `s` in `T_x` is `S`, compact modulo `F^×`; the
+converse holds as `txEllRegSet x` consists of regular elements.
+
+The same definition for `F` `p`-adic, real or complex. -/
+def txEllProd (a b : ↥(d.torusOf x) → ℂ) : ↥(d.torusOf x) → ℂ :=
+  (d.txEllRegSet x).indicator fun t =>
+    (weylDisc (d.lieTx x) ((d.txAmbEquiv x t : ↥(d.txAmb x)) : (CliffordAlgebra d.QW)ˣ) : ℂ) *
+      a t * b t
+
+variable {d x} in
+theorem txEllProd_of_mem (a b : ↥(d.torusOf x) → ℂ) {t : ↥(d.torusOf x)}
+    (ht : t ∈ d.txEllRegSet x) :
+    d.txEllProd x a b t =
+      (weylDisc (d.lieTx x) ((d.txAmbEquiv x t : ↥(d.txAmb x)) : (CliffordAlgebra d.QW)ˣ) : ℂ) *
+        a t * b t :=
+  Set.indicator_of_mem ht _
+
+variable {d x} in
+theorem txEllProd_of_notMem (a b : ↥(d.torusOf x) → ℂ) {t : ↥(d.torusOf x)}
+    (ht : t ∉ d.txEllRegSet x) : d.txEllProd x a b t = 0 :=
+  Set.indicator_of_notMem ht _
+
+variable {d x} in
+/-- `txEllProd x a b` is supported on the elliptic regular set and on the supports of `a`, `b`. -/
+theorem of_txEllProd_ne_zero {a b : ↥(d.torusOf x) → ℂ} {t : ↥(d.torusOf x)}
+    (h : d.txEllProd x a b t ≠ 0) : t ∈ d.txEllRegSet x ∧ a t ≠ 0 ∧ b t ≠ 0 := by
+  obtain ⟨ht, h⟩ := Set.indicator_apply_ne_zero.1 h
+  exact ⟨ht, right_ne_zero_of_mul (left_ne_zero_of_mul h), right_ne_zero_of_mul h⟩
+
 section Ultrametric
 
 variable [IsUltrametricDist F]
 
-/-- `t ↦ D^{T_x}(t) θ_{f₁}(t) θ_{f₂}(t)` on `T_x(F)`, with `D^{T_x} = weylDisc` for `𝔱_x` and
-`θ_{fᵢ} = txThetaEll` (Beuzart-Plessis' `θ_f` at elliptic regular points). -/
-def txEllIntegrand (f₁ f₂ : ↥(d.torusOf x) → ℂ) (t : ↥(d.torusOf x)) : ℂ :=
-  (weylDisc (d.lieTx x) ((d.txAmbEquiv x t : ↥(d.txAmb x)) : (CliffordAlgebra d.QW)ˣ) : ℂ) *
-    d.txThetaEll x f₁ t * d.txThetaEll x f₂ t
+/-- `t ↦ D^{T_x}(t) θ_{f₁}(t) θ_{f₂}(t)` on the elliptic regular set of `T_x(F)`, and `0` off it
+(`txEllProd`), with `θ_{fᵢ} = txThetaEll`, Beuzart-Plessis' `θ_f` at elliptic regular points.
+
+Non-archimedean only through the measure of `txThetaEll`; the real counterpart is the same
+expression. -/
+def txEllIntegrand {F : Type} [NontriviallyNormedField F] [LocalField F] [IsUltrametricDist F]
+    (d : GGPData F) (x : ↥(GSpin d.QW)) (f₁ f₂ : ↥(d.torusOf x) → ℂ) : ↥(d.torusOf x) → ℂ :=
+  d.txEllProd x (d.txThetaEll x f₁) (d.txThetaEll x f₂)
 
 variable {d x} in
 theorem txEllIntegrand_zero_left (f₂ : ↥(d.torusOf x) → ℂ) :
     d.txEllIntegrand x 0 f₂ = 0 := by
   funext t
-  simp [txEllIntegrand, txThetaEll_zero]
+  simp [txEllIntegrand, txEllProd, txThetaEll_zero]
 
 end Ultrametric
 

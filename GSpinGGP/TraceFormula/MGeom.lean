@@ -596,6 +596,25 @@ theorem mGeomS_smul (c : ℂ) {θ : ↥d.G → ℂ} (hθ : θ ∈ QCfin d) {s : 
   have _hs := hs
   exact mGeomS_smul_of_isQuasiCharacter ψ d c (isQuasiCharacter_of_mem_QCfin d hθ ψ) s
 
+/-- **`m_{geom,s}` of a finite linear combination** of elements of `QCfin d`, `s > 0` (Thesis
+Prop 12.1.1(i): `m_{geom,s}` is a linear form).
+
+Non-archimedean only through the binders of `mGeomS_add`; the real counterpart is the same
+statement. -/
+theorem mGeomS_finset_sum_smul {ι : Type*} (I : Finset ι) (c : ι → ℂ) (θ : ι → ↥d.G → ℂ)
+    (h : ∀ i ∈ I, θ i ∈ QCfin d) {s : ℝ} (hs : 0 < s) :
+    mGeomS ψ d (∑ i ∈ I, c i • θ i) s = ∑ i ∈ I, c i * mGeomS ψ d (θ i) s := by
+  classical
+  induction I using Finset.induction_on with
+  | empty => simp only [Finset.sum_empty, mGeomS_zero]
+  | insert i I hi ih =>
+    have hI : ∀ j ∈ I, θ j ∈ QCfin d := fun j hj => h j (Finset.mem_insert_of_mem hj)
+    have hi' := h i (Finset.mem_insert_self i I)
+    rw [Finset.sum_insert hi, Finset.sum_insert hi,
+      mGeomS_add ψ d (Submodule.smul_mem _ _ hi')
+        (Submodule.sum_mem _ fun j hj => Submodule.smul_mem _ _ (hI j hj)) hs,
+      mGeomS_smul ψ d _ hi' hs, ih hI]
+
 /-- **`m_geom` depends only on the values on `G_reg(F)`** (Thesis §6.5: `c_{θ,O}(x)` is defined
 by the local expansion of `θ` on regular elements near `x`; `hasGermExpansion_congr_nhds_regularSet`
 makes the two germ predicates for `θ` and `θ'` coincide at every semisimple `x`).
