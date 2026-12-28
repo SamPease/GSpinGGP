@@ -158,6 +158,13 @@ theorem comp_out_mk_of_invariant {G : Type*} [Group G] (N : Subgroup G) {β : Ty
   rw [hn]
   exact hinv g n n.2
 
+/-- A continuous `N`-invariant function on `G` descends to a continuous function on `G ⧸ N`. -/
+theorem continuous_comp_out_of_invariant {G Y : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [TopologicalSpace Y] (N : Subgroup G) {f : G → Y} (hf : Continuous f)
+    (hinv : ∀ g, ∀ n ∈ N, f (g * n) = f g) : Continuous fun q : G ⧸ N => f (Quotient.out q) :=
+  QuotientGroup.isOpenQuotientMap_mk.isQuotientMap.continuous_iff.2
+    (hf.congr fun g => (comp_out_mk_of_invariant N hinv g).symm)
+
 /-- Elements with the same class modulo a normal subgroup `N` differ by a left factor in `N`. -/
 theorem exists_eq_mul_of_mk_eq {G : Type*} [Group G] {N : Subgroup G} [N.Normal] {h k : G}
     (hhk : (QuotientGroup.mk h : G ⧸ N) = QuotientGroup.mk k) : ∃ a ∈ N, k = a * h :=

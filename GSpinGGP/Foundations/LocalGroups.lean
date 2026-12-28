@@ -814,6 +814,10 @@ def weylDisc (𝔤 : LieSubalgebra F A) (x : Aˣ) : ℝ :=
       (1 - (conjAd F x).toLinearEquiv.toLinearMap.restrict h)).trailingCoeff
   else 0
 
+/-- `D^G ≥ 0`. -/
+theorem weylDisc_nonneg (𝔤 : LieSubalgebra F A) (x : Aˣ) : 0 ≤ weylDisc 𝔤 x := by
+  unfold weylDisc; split_ifs <;> simp [absF_nonneg]
+
 /-- The Lie algebra Weyl discriminant `D^G(X) = |det(ad X)|_{𝔤/𝔤_X}|_F` (Thesis §2.1), via the
 trailing coefficient of the characteristic polynomial of `ad X` on `𝔤`; `0` if `X ∉ 𝔤`. -/
 def weylDiscLie (𝔤 : LieSubalgebra F A) (X : A) : ℝ :=
