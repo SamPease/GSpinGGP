@@ -198,7 +198,7 @@ structure IsTxNbhd (ω₀ ω : Set (CliffordAlgebra d.QW)) : Prop where
   conj_mem : ∀ s : ↥(d.torusOf x), ∀ Y ∈ ω, d.torusConj x s Y ∈ ω
   small : ∀ Y ∈ ω, ∃ s : ↥(d.torusOf x), ∃ Z ∈ ω₀, Y = d.torusConj x s Z
 
-variable {d x} in
+variable {d} in
 /-- `IsTxNbhd` is monotone in `ω₀`. -/
 theorem IsTxNbhd.mono {ω₀ ω₀' ω : Set (CliffordAlgebra d.QW)} (h : d.IsTxNbhd x ω₀ ω)
     (hω : ω₀ ⊆ ω₀') : d.IsTxNbhd x ω₀' ω :=
