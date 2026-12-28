@@ -93,6 +93,7 @@ import GSpinGGP.Foundations.RegularNilpotent
 import GSpinGGP.Foundations.QuadraticForms
 import GSpinGGP.Foundations.HypPairEigen
 import GSpinGGP.Foundations.SemisimpleTaylor
+import GSpinGGP.Foundations.SemisimpleOrbitProper
 import GSpinGGP.Foundations.QuasiSplitClass
 import GSpinGGP.Foundations.ReflectionCharacter
 import GSpinGGP.Foundations.GSpinLipschitz
@@ -398,7 +399,6 @@ import GSpinGGP.GGP.DiagCentralizer
 import GSpinGGP.GGP.DiagSignTransport
 import GSpinGGP.TraceFormula.DiagGoodNbhd
 import GSpinGGP.TraceFormula.GoodDomainSat
-import GSpinGGP.TraceFormula.SemisimpleOrbit
 import GSpinGGP.TraceFormula.TxHarmonic
 import GSpinGGP.TraceFormula.TxMeasure
 import GSpinGGP.TraceFormula.TxEllTorus
@@ -584,6 +584,7 @@ import GSpinGGP.Sanity.TxHarmonicAudit
 import GSpinGGP.Sanity.TxExpDomainAudit
 import GSpinGGP.Sanity.TxTensorSplitAudit
 import GSpinGGP.Sanity.TxLocalChartAudit
+import GSpinGGP.Sanity.TxChiAudit
 import GSpinGGP.Sanity.GxThetaBP
 import GSpinGGP.Sanity.GxScuspProdFn
 import GSpinGGP.TraceFormula.AGExpChart
@@ -677,5 +678,9 @@ import GSpinGGP.GGP.GLLiftModulus
 import GSpinGGP.GGP.MirabolicTopology
 import GSpinGGP.GGP.MirabolicCentre
 import GSpinGGP.GGP.GLLiftLevi
+import GSpinGGP.TraceFormula.TxOrbitIntegrable
+import GSpinGGP.TraceFormula.TxChiCut
+import GSpinGGP.TraceFormula.TxChiKernel
+import GSpinGGP.TraceFormula.TxChiLift
 import GSpinGGP.TraceFormula.GeomDescentDomain
 import GSpinGGP.Sanity.GeomDescentDomainAudit
