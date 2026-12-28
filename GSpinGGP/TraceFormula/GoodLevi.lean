@@ -605,12 +605,12 @@ theorem prop_8_5_1_of_good (L : d.FlagLeviDatum)
     d.HQ L.FW L.FV ⊓ d.whittU L.FW L.FV = ⊥ ∧
     (∀ s : ↥(d.HQ L.FW L.FV),
       modularCharacter (⟨s, s.2.2⟩ : ↥(d.whittB L.FW L.FV)) = modularCharacter s) ∧
-    ∃ IM : IwasawaDecomp ↥L.M, (∃ D : ℕ,
-      Integrable (fun q : ↥(d.HQ L.FW L.FV) ⧸ d.AGHinHQ L.FW L.FV =>
+    ∀ IM : IwasawaDecomp ↥L.M,
+      IM.P = (d.whittB (flagW hb hf h0) (flagV hb hf h0)).subgroupOf L.M →
+      (∃ D : ℕ, Integrable (fun q : ↥(d.HQ L.FW L.FV) ⧸ d.AGHinHQ L.FW L.FV =>
         xiHQ L IM (Quotient.out q) * (d.logNormMod (Quotient.out q : ↥(d.HQ L.FW L.FV)) ^ D)⁻¹ *
           √(modularCharacter (Quotient.out q) : ℝ)) haar) ∧
-      (d.r = 0 → ∀ D : ℕ,
-        Integrable (fun q : ↥(d.HQ L.FW L.FV) ⧸ d.AGHinHQ L.FW L.FV =>
+      (d.r = 0 → ∀ D : ℕ, Integrable (fun q : ↥(d.HQ L.FW L.FV) ⧸ d.AGHinHQ L.FW L.FV =>
         xiHQ L IM (Quotient.out q) * d.logNormMod (Quotient.out q : ↥(d.HQ L.FW L.FV)) ^ D *
           √(modularCharacter (Quotient.out q) : ℝ)) haar) := by
   have := d.isMulRightInvariant_haar_H
@@ -618,17 +618,15 @@ theorem prop_8_5_1_of_good (L : d.FlagLeviDatum)
     (isOpen_and_haar_compl_eq_zero_of_whittB_le hle (isOpen_H_mul_whittB hb hf h0)
       (haar_H_mul_whittB_compl_eq_zero hb hf h0)).1
   refine ⟨HQ_inf_whittU (isFull_flagW hb hf h0) (isFull_flagV hb hf h0) hle
-    (H_inf_whittU_eq_bot hb hf h0), fun s => modularCharacter_HQ hopen s, ?_⟩
+    (H_inf_whittU_eq_bot hb hf h0), fun s => modularCharacter_HQ hopen s, fun IM hIM => ?_⟩
   obtain ⟨IW, hW, hV⟩ := exists_iwasawaDatum_of_isFull (d := d) (isFull_flagW hb hf h0)
     (isFull_flagV hb hf h0)
-  have hP : IW.P0 ≤ L.P := by
-    change d.whittB IW.FW IW.FV ≤ _
-    rw [hW, hV]; exact hle
-  obtain ⟨I, IM, hI, hIMP, -⟩ :=
-    L.exists_compatible_iwasawaPairs IW.FW IW.FV IW.fullW IW.fullV hP
-  have hIM : (IM : IwasawaDecomp ↥L.M).P = IW.P0.subgroupOf L.M := by rw [hIMP, hI]
-  exact ⟨IM, exists_integrable_xiHQ L hopen IW hP _ hIM,
-    fun hr D => integrable_xiHQ_of_r_eq_zero hr L hopen IW hP _ hIM D⟩
+  have hP₀ : IW.P0 = d.whittB (flagW hb hf h0) (flagV hb hf h0) := by
+    change d.whittB IW.FW IW.FV = _
+    rw [hW, hV]
+  rw [← hP₀] at hle hIM
+  exact ⟨exists_integrable_xiHQ L hopen IW hle IM hIM,
+    fun hr D => integrable_xiHQ_of_r_eq_zero hr L hopen IW hle IM hIM D⟩
 
 end Good
 
