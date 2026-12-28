@@ -570,7 +570,7 @@ theorem gammaIntegrand_fixMap_mul (ψ : NontrivialAddChar F)
   unfold gammaIntegrand
   simp only [hyΓ, hy', and_self, ↓reduceIte]
   rw [hgerm, hD, hΔ,
-    Real.sqrt_mul (by unfold weylDisc; split_ifs <;> simp [absF_nonneg]),
+    Real.sqrt_mul (weylDisc_nonneg _ _),
     Real.mul_rpow (deltaGGP_nonneg _ _) (deltaGGP_nonneg _ _)]
   push_cast
   ring

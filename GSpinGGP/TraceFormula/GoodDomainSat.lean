@@ -68,7 +68,8 @@ variable [IsUltrametricDist F]
 `G(F)` with exponential and logarithm onto a Lie subalgebra `𝔨` near `1`, `𝔨` stable under
 `Ad K`, and `Ω ⊆ Z_G(s)(F)` open in `Z_G(s)(F)`: if `η_s^K(y₀) ≠ 0` (`descentJac 𝔨`) at
 `y₀ ∈ Ω ∩ K`, every `g ∈ K` near `y₀` is `h y h⁻¹` with `h ∈ K` and `y ∈ Ω ∩ K`.  Each such `g` is
-`e^Q (y₀ e^Y) e^{−Q}` with `Q ∈ 𝔨`, `Y ∈ 𝔨_s` small (`eventually_eq_expA_mul_expA_conj`), and
+`e^Q (y₀ e^Y) e^{−Q}` with `Q ∈ 𝔨`, `Y ∈ 𝔨_s` small
+(`eventually_eq_conj_of_descentJac_ne_zero`), and
 `y₀ e^Y ∈ Ω ∩ K`; as `Q` is small, `h = e^Q` lies in any prescribed neighbourhood `N` of `1`.  The
 binder `[IsUltrametricDist F]` comes from the exponential chart. -/
 theorem eventually_conj_mem_nhds_of_descentJac_ne_zero {K : Subgroup ↥d.G}
@@ -85,78 +86,23 @@ theorem eventually_conj_mem_nhds_of_descentJac_ne_zero {K : Subgroup ↥d.G}
     (hη : descentJac 𝔨 (s : d.ambientˣ) (y₀ : d.ambientˣ) ≠ 0)
     {N : Set ↥d.G} (hN : N ∈ 𝓝 (1 : ↥d.G)) :
     ∀ᶠ g in 𝓝 y₀, g ∈ K → ∃ h ∈ K, h ∈ N ∧ ∃ y ∈ Ω ∩ (K : Set ↥d.G), g = h * y * h⁻¹ := by
-  classical
-  have := isTopologicalRing_of_moduleTopology F d.ambient
-  set ι : ↥d.G → d.ambient := fun g => ((g : d.ambientˣ) : d.ambient) with hι
-  have hιc : Continuous ι := Units.continuous_val.comp continuous_subtypeVal
-  -- `Ω` near `y₀` is cut out of `Z_G(s)(F)` by an open `O` of the ambient algebra
-  have hemb : Topology.IsEmbedding (fun c : ↥(Subgroup.centralizer {s}) =>
-      (((c : ↥d.G) : d.ambientˣ) : d.ambient)) :=
-    ((isEmbedding_units_val F (A := d.ambient)).comp Topology.IsEmbedding.subtypeVal).comp
-      Topology.IsEmbedding.subtypeVal
-  obtain ⟨O, hOo, hOΩ⟩ := hemb.isInducing.isOpen_iff.mp hΩo
-  have hOmem : ∀ c : ↥(Subgroup.centralizer {s}), (((c : ↥d.G) : d.ambientˣ) : d.ambient) ∈ O →
-      (c : ↥d.G) ∈ Ω := fun c hc => by
-    have : c ∈ (fun c : ↥(Subgroup.centralizer {s}) =>
-        (((c : ↥d.G) : d.ambientˣ) : d.ambient)) ⁻¹' O := hc
-    rw [hOΩ] at this; exact this
-  have hys : y₀ * s = s * y₀ := hcomm y₀ hy₀.1
-  have hy₀c : y₀ ∈ Subgroup.centralizer {s} := Subgroup.mem_centralizer_singleton_iff.mpr hys
-  have hy₀O : ι y₀ ∈ O := by
-    have : (⟨y₀, hy₀c⟩ : ↥(Subgroup.centralizer {s})) ∈ (Subtype.val ⁻¹' Ω) := hy₀.1
-    rw [← hOΩ] at this; exact this
-  -- `N` contains the trace on `G(F)` of a neighbourhood `V` of `1` in the ambient algebra
-  obtain ⟨V, hV, hVN⟩ := (((isEmbedding_units_val F (A := d.ambient)).comp
-    Topology.IsEmbedding.subtypeVal).isInducing.nhds_eq_comap (1 : ↥d.G)) ▸ hN
-  have hUV : expA F ⁻¹' V ∈ 𝓝 (0 : d.ambient) :=
-    (continuousAt_expA_at_zero (F := F)).preimage_mem_nhds (by rw [expA_zero_eq_one]; exact hV)
-  -- the neighbourhood `U` of `0`
-  obtain ⟨Ue, hUe, hexp'⟩ := hexp.exists_mem
-  obtain ⟨Ui, hUi, hinv⟩ := expA_mul_expA_neg F (A := d.ambient)
-  have hUO : (fun Y : d.ambient => ι y₀ * expA F Y) ⁻¹' O ∈ 𝓝 (0 : d.ambient) := by
-    have hc : ContinuousAt (fun Y : d.ambient => ι y₀ * expA F Y) 0 :=
-      continuousAt_const.mul (continuousAt_expA_at_zero (F := F))
-    refine hc.preimage_mem_nhds ?_
-    simpa [expA_zero_eq_one] using hOo.mem_nhds hy₀O
-  have hloc := eventually_eq_expA_mul_expA_conj F hexp hlog (x := (s : d.ambientˣ))
-    (z := (y₀ : d.ambientˣ)) ⟨y₀, hy₀.2, rfl⟩
-    (congrArg (fun g : ↥d.G => ((g : d.ambientˣ) : d.ambient)) hys)
-    (fun X hX => hAd y₀ hy₀.2 X hX) hη (inter_mem (inter_mem (inter_mem hUe hUi) hUO) hUV)
-  filter_upwards [(hιc.tendsto y₀).eventually hloc] with g hg hgK
-  obtain ⟨Q, hQl, ⟨⟨⟨hQe, hQi⟩, -⟩, hQV⟩, Y, hYl, hYs, ⟨⟨⟨hYe, -⟩, hYO⟩, -⟩, hgeq⟩ :=
-    hg (g : d.ambientˣ) ⟨g, hgK, rfl⟩ rfl
-  obtain ⟨_, ⟨gQ, hgQK, rfl⟩, hgQ⟩ := hexp' Q hQe hQl
-  obtain ⟨_, ⟨gY, hgYK, rfl⟩, hgY⟩ := hexp' Y hYe hYl
-  replace hgQ : ι gQ = expA F Q := hgQ
-  replace hgY : ι gY = expA F Y := hgY
-  -- `gY` commutes with `s`
-  have hgYs : gY * s = s * gY := by
-    apply Subtype.ext; apply Units.ext
-    change ι gY * ι s = ι s * ι gY
-    rw [hgY]
-    exact (commute_expA_of_commute (F := F) (show Commute _ Y from hYs)).eq.symm
-  set c : ↥d.G := y₀ * gY with hc
-  have hcs : c ∈ Subgroup.centralizer {s} :=
-    Subgroup.mem_centralizer_singleton_iff.mpr (show y₀ * gY * s = s * (y₀ * gY) by
-      rw [mul_assoc, hgYs, ← mul_assoc, hys, mul_assoc])
-  have hcι : ι c = ι y₀ * expA F Y := by
-    change (((y₀ * gY : ↥d.G) : d.ambientˣ) : d.ambient) = _
-    rw [Subgroup.coe_mul, Units.val_mul]; exact congrArg _ hgY
-  have hcΩ : c ∈ Ω := hOmem ⟨c, hcs⟩ (by change ι c ∈ O; rw [hcι]; exact hYO)
-  refine ⟨gQ, hgQK, hVN (by change ι gQ ∈ V; rw [hgQ]; exact hQV), c,
-    ⟨hcΩ, K.mul_mem hy₀.2 hgYK⟩, ?_⟩
-  apply Subtype.ext; apply Units.ext
-  change ι g = ι (gQ * c * gQ⁻¹)
-  have hQinv : ι gQ⁻¹ = expA F (-Q) := by
-    have h1 : ι gQ * expA F (-Q) = 1 := by rw [hgQ]; exact hinv Q hQi
-    change (((gQ⁻¹ : ↥d.G) : d.ambientˣ) : d.ambient) = _
-    rw [Subgroup.coe_inv]
-    exact (Units.inv_eq_of_mul_eq_one_right h1 :)
-  rw [hgeq]
-  change _ = (((gQ * c * gQ⁻¹ : ↥d.G) : d.ambientˣ) : d.ambient)
-  rw [Subgroup.coe_mul, Subgroup.coe_mul, Units.val_mul, Units.val_mul]
-  change _ = ι gQ * ι c * ι gQ⁻¹
-  rw [hQinv, hgQ, hcι]
+  have hemb : IsEmbedding fun g : ↥d.G => ((g : d.ambientˣ) : d.ambient) :=
+    (isEmbedding_units_val F (A := d.ambient)).comp IsEmbedding.subtypeVal
+  have hz : ∀ y : ↥d.G, Commute ((y : d.ambientˣ) : d.ambient) ((s : d.ambientˣ) : d.ambient) →
+      y ∈ Subgroup.centralizer {s} := fun y h =>
+    Subgroup.mem_centralizer_singleton_iff.2 (hemb.injective h)
+  have hys : Commute ((y₀ : d.ambientˣ) : d.ambient) ((s : d.ambientˣ) : d.ambient) :=
+    congrArg (fun g : ↥d.G => ((g : d.ambientˣ) : d.ambient)) (hcomm y₀ hy₀.1)
+  -- `Ω` is cut out of `Z_G(s)(F)` by an open `O` of the ambient algebra; `N` contains the trace
+  -- of `V`
+  obtain ⟨O, hOo, hOΩ⟩ := (hemb.comp IsEmbedding.subtypeVal).isInducing.isOpen_iff.1 hΩo
+  obtain ⟨V, hV, hVN⟩ := (hemb.isInducing.nhds_eq_comap (1 : ↥d.G)) ▸ hN
+  have hO := hOo.mem_nhds ((Set.ext_iff.1 hOΩ ⟨y₀, hz y₀ hys⟩).2 hy₀.1)
+  filter_upwards [(hemb.continuous.tendsto y₀).eventually
+    (eventually_eq_conj_of_descentJac_ne_zero hexp hlog ⟨y₀, hy₀.2, rfl⟩ hys
+      (hAd y₀ hy₀.2) hη hO hV)] with g hg hgK
+  obtain ⟨_, ⟨h, hh, rfl⟩, hhV, _, ⟨y, hy, rfl⟩, hyc, hyO, e⟩ := hg g ⟨g, hgK, rfl⟩ rfl
+  exact ⟨h, hh, hVN hhV, y, ⟨(Set.ext_iff.1 hOΩ ⟨y, hz y hyc⟩).1 hyO, hy⟩, Subtype.ext e⟩
 
 /-- `eventually_conj_mem_nhds_of_descentJac_ne_zero` without the control on `h`. -/
 theorem eventually_conj_mem_of_descentJac_ne_zero {K : Subgroup ↥d.G}

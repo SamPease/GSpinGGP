@@ -73,6 +73,22 @@ theorem integral_char_mul_central {S B : Type*} [Group S] [Group B] [MeasurableS
   simp_rw [key]
   rw [integral_const_mul, integral_mul_left_eq_self φ a']
 
+/-- **Fubini for an average against a character**: `∫_X ∫_S c(a) φ(a, u) da du =
+∫_S c(a) ∫_X φ(a, u) du da` for `c`, `φ` continuous and `φ` supported in a compact `A × K`. -/
+theorem integral_integral_char_mul_swap {S X : Type*} [TopologicalSpace S] [MeasurableSpace S]
+    [OpensMeasurableSpace S] [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
+    [T2Space S] [T2Space X]
+    (μ : Measure S) [IsFiniteMeasureOnCompacts μ] (ν : Measure X) [IsFiniteMeasureOnCompacts ν]
+    {c : S → ℂ} (hc : Continuous c) {φ : S → X → ℂ} (hφ : Continuous (Function.uncurry φ))
+    {A : Set S} (hA : IsCompact A) {K : Set X} (hK : IsCompact K)
+    (hsupp : ∀ a u, φ a u ≠ 0 → a ∈ A ∧ u ∈ K) :
+    ∫ u, ∫ a, c a * φ a u ∂μ ∂ν = ∫ a, c a * ∫ u, φ a u ∂ν ∂μ := by
+  rw [← integral_integral_swap_of_hasCompactSupport (f := fun a u => c a * φ a u)
+    ((hc.comp _root_.continuous_fst).mul hφ) (HasCompactSupport.intro (hA.prod hK) fun q hq => ?_)]
+  · simp only [integral_const_mul]
+  · by_contra h
+    exact hq (hsupp q.1 q.2 (right_ne_zero_of_mul h))
+
 /-- Conjugation commutes with multiplication by a central element (abstract group; on the
 concrete subgroup towers `group` times out). -/
 theorem conj_mul_of_commute {B : Type*} [Group B] {a : B} (ha : ∀ x, a * x = x * a) (y g : B) :
@@ -458,50 +474,20 @@ theorem chiProj_isStronglyCuspidal {f₀ : ↥d.G → ℂ} (hf₀ : f₀ ∈ tes
     (hcusp : IsStronglyCuspidalInline d f₀) : IsStronglyCuspidal d (chiProj d χ f₀) := by
   intro FW FV hFV p hp
   obtain ⟨Ap, hAp, Up, hUp, hsupp⟩ := exists_isCompact_AG_support d hf₀.2 FW FV p
-  have hφc : Continuous (chiProj d χ f₀) := (chiProj_isLocallyConstant d χ hf₀).continuous
-  have hcontU : Continuous (fun u : ↥(d.whittU FW FV) => p * (u : ↥d.G)) :=
-    continuous_const.mul continuous_subtypeVal
-  refine ⟨?_, ?_⟩
-  · -- integrability: continuous with compact support `Up`
-    refine (hφc.comp hcontU).integrable_of_hasCompactSupport (HasCompactSupport.intro hUp ?_)
-    intro u hu
-    simp only [Function.comp_apply, chiProj]
-    refine integral_eq_zero_of_ae (Eventually.of_forall fun a => ?_)
-    by_contra h
-    have h' : f₀ ((a : ↥d.G) * (p * u)) ≠ 0 := fun h0 => h (by simp [h0])
-    exact hu (hsupp a u h').2
-  · -- Fubini over `A_G(F) × U(F)`
-    set Φ : ↥d.AG → ↥(d.whittU FW FV) → ℂ :=
-      fun a u => ((χ.toHom a : Circle) : ℂ) * f₀ ((a : ↥d.G) * (p * u))
-    have hΦc : Continuous (Function.uncurry Φ) := by
-      refine ((continuous_subtypeVal.comp (χ.continuous.comp continuous_fst))).mul
-        (hf₀.1.continuous.comp ?_)
-      exact (continuous_subtypeVal.comp continuous_fst).mul
-        (continuous_const.mul (continuous_subtypeVal.comp continuous_snd))
-    have hΦs : HasCompactSupport (Function.uncurry Φ) := by
-      refine HasCompactSupport.intro (hAp.prod hUp) fun x hx => ?_
-      by_contra h
-      have h' : f₀ ((x.1 : ↥d.G) * (p * x.2)) ≠ 0 := fun h0 =>
-        h (show Φ x.1 x.2 = 0 by simp only [Φ, h0, mul_zero])
-      exact hx ⟨(hsupp x.1 x.2 h').1, (hsupp x.1 x.2 h').2⟩
-    have : SecondCountableTopology ↥d.AG :=
-      Topology.IsEmbedding.subtypeVal.secondCountableTopology
-    have : SecondCountableTopology ↥(d.whittU FW FV) :=
-      Topology.IsEmbedding.subtypeVal.secondCountableTopology
-    have hint : Integrable (Function.uncurry Φ) (Measure.haar.prod Measure.haar) :=
-      hΦc.integrable_of_hasCompactSupport hΦs
-    have h1 : (fun u : ↥(d.whittU FW FV) => chiProj d χ f₀ (p * u)) =
-        fun u => ∫ a, Φ a u ∂Measure.haar := rfl
-    rw [h1, ← integral_integral_swap hint]
-    refine integral_eq_zero_of_ae (Eventually.of_forall fun a => ?_)
-    simp only [Φ]
-    rw [integral_const_mul]
-    have hap : (a : ↥d.G) * p ∈ d.whittB FW FV :=
-      (d.whittB FW FV).mul_mem (d.AG_le_whittB FW FV a.2) hp
-    have := hcusp FW FV hFV _ hap
-    simp only [mul_assoc] at this
-    rw [this, mul_zero]
-    rfl
+  refine ⟨((chiProj_isLocallyConstant d χ hf₀).continuous.comp (continuous_const.mul
+    continuous_subtypeVal)).integrable_of_hasCompactSupport (HasCompactSupport.intro hUp
+      fun u hu => integral_eq_zero_of_ae (.of_forall fun a => ?_)), ?_⟩
+  · by_contra h
+    exact hu (hsupp a u (right_ne_zero_of_mul h)).2
+  let Φ : ↥d.AG → ↥(d.whittU FW FV) → ℂ := fun a u => f₀ ((a : ↥d.G) * (p * u))
+  have hΦ : Continuous (Function.uncurry Φ) := hf₀.1.continuous.comp (by fun_prop)
+  change ∫ u, ∫ a, _ * Φ a u ∂Measure.haar ∂Measure.haar = 0
+  have hχ : Continuous fun a : ↥d.AG => ((χ.toHom a : Circle) : ℂ) :=
+    continuous_subtypeVal.comp χ.continuous
+  rw [integral_integral_char_mul_swap _ _ hχ hΦ hAp hUp hsupp]
+  refine integral_eq_zero_of_ae (.of_forall fun a => mul_eq_zero_of_right _ ?_)
+  simpa only [mul_assoc] using hcusp FW FV hFV _
+    ((d.whittB FW FV).mul_mem (d.AG_le_whittB FW FV a.2) hp)
 
 /-- `P_χ` maps strongly cuspidal `f₀ ∈ C_c^∞(G(F))` into `𝒞_scusp(G, χ⁻¹)` (`ScuspTestFn d χ`;
 Thesis §7.1). -/
