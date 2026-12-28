@@ -206,8 +206,8 @@ private theorem sqrt_mul_mGeomS_indicator_eq (ψ : NontrivialAddChar F)
 /-- **The geometric side on finite sums of products** (Beuzart-Plessis, Astérisque 418, proof of
 Prop. 11.6.1, p. 252, last display: `m_{geom,x}(θ_f) = m_geom(θ_{f'_x}) ∫_{Γ_ani(H''_x)} …`, here
 for a finite sum; Thesis Prop. 12.3.1).  Let `x` be semisimple with `W'_x` nondegenerate and
-`(Ω', Ω'')` a small product good domain at `diag x`.  Let `θ ∈ QC(G, χ)` vanish on the regular elements off
-`A_G(F) Ω_x^G`, and suppose
+`(Ω', Ω'')` a small product good domain at `diag x`.  Let `θ ∈ QC(G, χ)` vanish on the regular
+elements off `A_G(F) Ω_x^G`, and suppose
 `η_x^G(y)^{1/2} θ(y) = Σ_i θ'_i(g') a_i(t) b_i(t)` at `y = centProd(g', t, t)`
 for `g' ∈ A_{G'_x}(F) Ω'` regular and `t ∈ Ω''` elliptic regular in `T_x`, where
 `θ'_i ∈ QC(G'_x, χ')` is supported in `A_{G'_x}(F) Ω'`, and `a_i`, `b_i` are conjugation-invariant
