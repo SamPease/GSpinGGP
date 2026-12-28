@@ -127,6 +127,10 @@ theorem polar_eq_two_mul_bform (Q : QuadraticForm K V) (x y : V) :
   simp only [LinearMap.smul_apply, QuadraticMap.polarBilin_apply_apply] at h
   rw [← h, two_nsmul, two_mul]
 
+/-- `q(v) = b(v, v)`. -/
+theorem quad_eq_bform (Q : QuadraticForm K V) (v : V) : Q v = bform Q v v :=
+  (QuadraticMap.associated_eq_self_apply K Q v).symm
+
 /-- Gram matrix of the split odd space `Z` of dimension `2r+1`: index `i : Fin (2r+1)` stands for
 `z_{i-r}`, and `b(z_i, z_j) = ν δ_{i,-j}` (Thesis (5.2.1)). -/
 def splitOddMatrix (r : ℕ) (ν : K) : Matrix (Fin (2 * r + 1)) (Fin (2 * r + 1)) K :=
@@ -701,6 +705,10 @@ theorem map_isometryEquiv_congr {V₁ V₂ : Type*} [AddCommGroup V₁] [Module 
 theorem specP_inv_apply_apply {Q : QuadraticForm K V} (g : GSpin Q) (v : V) :
     specP Q g (specP Q g⁻¹ v) = v := by
   rw [← specP_mul_apply, mul_inv_cancel, map_one]; rfl
+
+theorem specP_inv_apply_self {Q : QuadraticForm K V} (g : GSpin Q) (v : V) :
+    specP Q g⁻¹ (specP Q g v) = v := by
+  rw [← specP_mul_apply, inv_mul_cancel, map_one]; rfl
 
 /-- `P(g)` preserves the bilinear form (Thesis §5.1.2). -/
 theorem bform_specP {Q : QuadraticForm K V} (g : GSpin Q) (x y : V) :
@@ -1938,6 +1946,27 @@ theorem mem_flagStab_iff [FiniteDimensional K V] {Q : QuadraticForm K V} {F : Is
   refine Submodule.eq_of_le_of_finrank_eq ?_ ?_
   · rintro _ ⟨v, hv, rfl⟩; exact h i v hv
   · exact LinearEquiv.finrank_map_eq (specP Q g) (F.sub i)
+
+/-- `g` stabilizes the flag of initial segments of `v` if it sends each `v_j` into
+`⟨v₀, …, v_j⟩`. -/
+theorem mem_flagStab_ofFamily [FiniteDimensional K V] {Q : QuadraticForm K V} {k : ℕ}
+    {v : Fin k → V} {hv : LinearIndependent K v}
+    {hiso : IsTotallyIsotropic Q (Submodule.span K (Set.range v))} {g : GSpin Q}
+    (h : ∀ j : Fin k, specP Q g (v j) ∈ Submodule.span K (v '' {i | i ≤ j})) :
+    g ∈ flagStab (IsotropicFlag.ofFamily v hv hiso) := by
+  rw [mem_flagStab_iff]
+  intro i x hx
+  have hle : Submodule.span K (Set.range (v ∘ Fin.castLE (Fin.is_le i))) ≤
+      ((IsotropicFlag.ofFamily v hv hiso).sub i).comap (specP Q g : V →ₗ[K] V) := by
+    rw [Submodule.span_le]
+    rintro _ ⟨j, rfl⟩
+    have h1 := h (Fin.castLE (Fin.is_le i) j)
+    refine (Submodule.span_le.2 ?_ :
+      Submodule.span K (v '' {i' | i' ≤ Fin.castLE (Fin.is_le i) j}) ≤
+      (IsotropicFlag.ofFamily v hv hiso).sub i) h1
+    rintro _ ⟨j', hj', rfl⟩
+    exact IsotropicFlag.mem_ofFamily_sub (lt_of_le_of_lt (Fin.le_iff_val_le_val.1 hj') j.2)
+  exact hle hx
 
 theorem flagStab_mapsTo {Q : QuadraticForm K V} {F : IsotropicFlag Q} {g : GSpin Q}
     (hg : g ∈ flagStab F) (i : Fin (F.len + 1)) {v : V} (hv : v ∈ F.sub i) :
@@ -3804,6 +3833,11 @@ theorem incl_mem_flagStab (a : GSpin d.QW) : d.incl a ∈ flagStab d.flag := by
 `g ∈ H` iff `n ∈ N`, and then `g = diag(a) · (1, n)`. -/
 def nPart (g : d.G) : GSpin d.QV := (d.incl (d.fst g))⁻¹ * d.snd g
 
+/-- The unipotent part of `(1, n) ∈ G` is `n`. -/
+theorem nPart_inr (n : GSpin d.QV) : d.nPart (d.inr n) = n := by
+  show (d.incl 1)⁻¹ * n = n
+  rw [map_one, inv_one, one_mul]
+
 /-- `H = GSpin(W) ⋉ N ⊆ G` (Thesis §5.2): the pairs `(a, a n)` with `n ∈ N`.
 Closure under products uses that `GSpin(W)` normalizes `N`. -/
 def H : Subgroup d.G where
@@ -3848,14 +3882,21 @@ theorem H_eq_sup : d.H = d.diag.range ⊔ d.N.map d.inr := by
       rw [this]; exact d.N.one_mem
     · rintro _ ⟨n, hn, rfl⟩
       show d.nPart _ ∈ d.N
-      have : d.nPart (d.inr n) = n := by
-        show (d.incl 1)⁻¹ * n = n
-        rw [map_one, inv_one, one_mul]
-      rw [this]; exact hn
+      rwa [d.nPart_inr]
 
 theorem bform_QV_zV (k l : ℤ) :
     bform d.QV (d.zV k) (d.zV l) = bform d.QZ (zvec d.r k) (zvec d.r l) := by
   simp [zV]
+
+variable {d} in
+/-- Thesis (5.2.1) in `V`: `b(z_i, z_j) = ν δ_{i,-j}`. -/
+theorem bform_zV_zV {i j : ℤ} (hi : |i| ≤ d.r) (hj : |j| ≤ d.r) :
+    bform d.QV (d.zV i) (d.zV j) = if i + j = 0 then (d.ν : K) else 0 := by
+  rw [bform_QV_zV]; exact bform_splitOddForm_zvec _ _ hi hj
+
+/-- `z_k` is isotropic for `k ≠ 0`. -/
+theorem QV_zV_of_ne_zero {k : ℤ} (hk : k ≠ 0) (hkr : |k| ≤ d.r) : d.QV (d.zV k) = 0 := by
+  rw [quad_eq_bform, bform_zV_zV hkr hkr, ite_eq_right (by omega)]
 
 /-- `z_{-i-1} ⊥ Z_m` for `m ≤ r - i - 1`. -/
 theorem bform_zV_neg_flag (i : Fin d.r) (m : ℕ) (hm : m + i + 1 ≤ d.r) {v : d.V}

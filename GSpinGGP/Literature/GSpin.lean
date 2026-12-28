@@ -236,7 +236,7 @@ theorem gspin_specP_surjective_SO_of_cartanDieudonne [FiniteDimensional K V]
     (Q : QuadraticForm K V) (hQ : IsNondeg Q)
     (g : V ≃ₗ[K] V) (hg : ∀ v, Q (g v) = Q v) (hdet : LinearMap.det (g : V →ₗ[K] V) = 1) :
     ∃ x : GSpin Q, specP Q x = g := by
-  obtain ⟨l, hl, hgl⟩ := cartan_dieudonne_even Q hQ g hg hdet
+  obtain ⟨l, hl, -, hgl⟩ := cartan_dieudonne_even Q hQ g hg hdet
   have key : ∀ l : List (V × V), (∀ p ∈ l, Q p.1 ≠ 0 ∧ Q p.2 ≠ 0) →
       ∃ x : GSpin Q, (specP Q x : V →ₗ[K] V) =
         (l.map fun p => quadReflection Q p.1 * quadReflection Q p.2).prod := by
