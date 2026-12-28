@@ -111,8 +111,11 @@ Assume (HYP). Every $c$ whose semisimple part is not in $A_G(F)$ has an invarian
 either contains no elliptic regular element or on which the geometric expansion holds.
 \end{lemma}
 \begin{proof}
-Not yet formalized. Semisimple descent to $G_x=G'_x\cdot G''_x$: (HYP) for the smaller GGP triple
-$(G'_x,H'_x,\xi'_x)$ and Arthur's local trace formula on $G''_x$ (Thesis (12.3.3), Thm.~4.7.1).
+\leanok
+\uses{GammaClass, GeomAt, H, IsGammaElt, IsQuasiCharacter, LIT-germ_unique, LIT-hc_exists_isOrbitMeasure_isJHat, LIT-hc_regular_open_dense_conull, MultAt, N, QC, bp_scusp_surj_ell, cartan_dieudonne_even, deltaGGP, distribJ_add, distribJ_convergent, distribJ_sub_mGeom_eq_of_eqOn_ell, exists_conj_of_isRegularNil_diag, exists_isSelfDual, finite_gammaClass, finrank_lieCentralizer_eq_lieRank, germ, hcDisc_ne_zero_iff_mem_regularSet, hc_exists_invariantClopen_nearCentral, hc_regularSet_open_conull, isMulRightInvariant_haar_G, isOpen_torusNat, isSS_of_isSemisimple_specP_baseChange, isSemisimple_specP_baseChange, isThetaF_chiProj, isTorusIntegrable_of_mem_QC, jHat, jantzen_finrank_soCentMat_ge, lieAbelian_specP_baseChange, mGeom_add, mem_mul_parabolicU_iff, orbitChoice, steinberg_centralizer_connected, steinberg_sign, tendsto_mGeomS, thetaF_mem_QC, thetaF_spec, torusBarFbar_commute, weil_quotient, weil_quotient_radon, weylDisc, xi}
+Reduction to $c=\operatorname{diag}(x)$ with $x\in\GSpin(W)(F)$ elliptic, then semisimple descent to
+$G_x=G'_x\cdot G''_x$: (HYP) for the smaller GGP triple $(G'_x,H'_x,\xi'_x)$ and Arthur's local trace formula
+on $G''_x$ (Thesis (12.3.3), Thm.~4.7.1; Lean: \texttt{TraceFormula/GoodNhdDiagEll.lean}).
 \end{proof}
 
 \begin{proposition}[Thesis Prop.~12.3.1]

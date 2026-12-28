@@ -56,11 +56,11 @@ present, a single unproved step (`sorry`).
 
 As of December 2026:
 
-- **Unproved steps.** The project builds with 19 declarations containing `sorry`. The main theorem `local_ggp`
-  depends on 7 of them. A `sorry` is a step this project still owes.
+- **Unproved steps.** The project builds with 18 declarations containing `sorry`. The main theorem `local_ggp`
+  depends on 6 of them. A `sorry` is a step this project still owes.
 - **Assumed results.** Results from the literature are assumed as `axiom`s in `GSpinGGP/Literature/`, each
   with a docstring citing its source. They are where the formalization stops, and are not meant to be
-  proved here. There are 54; `local_ggp` uses 41 of the 54. All of them enter through its non-archimedean
+  proved here. There are 54; `local_ggp` uses 47 of the 54. All of them enter through its non-archimedean
   case. They are described under [Literature axioms](#literature-axioms).
 - **Definitions are never axiomatized.** `GSpinGGP/Sanity/` checks key definitions on small cases (a
   few of these checks are hand computations recorded as `sorry` statements).
@@ -72,10 +72,10 @@ import GSpinGGP
 #print axioms GSpinGGP.local_ggp
 ```
 
-### The 7 unproved steps under the main theorem
+### The 6 unproved steps under the main theorem
 
 - One is the whole case `F = ℝ, ℂ`, `local_ggp_of_not_isUltrametricDist`.
-- The other 6 are on the path of the non-archimedean case. They are of two kinds, plus some smaller
+- The other 5 are on the path of the non-archimedean case. They are of two kinds, plus some smaller
   lemmas:
   - the analytic core of the local trace formula (Thesis Ch. 8–12, e.g. the bound on the kernel of
     the distribution `J` and its spectral expansion);
@@ -132,19 +132,13 @@ There are two classes of axiom:
 
 ### Axioms not used by the main theorem
 
-Thirteen of the 54 are not used by `local_ggp`. They are inputs of steps not yet assembled.
+Seven of the 54 are not used by `local_ggp`. They are inputs of steps not yet assembled.
 
 | Axiom | Source | Intended for |
 |---|---|---|
 | `exists_iwasawaPair_xi_sq_integrable` | Waldspurger 2003, Lemme II.1.5 | estimates of Thesis Ch. 8 and 10 |
 | `exists_iwasawaPair_xi_le_sqrt_rho` | Beuzart-Plessis, Prop 1.5.1(ii); Waldspurger 2003, Lemme II.4.4 | estimates of Thesis Ch. 8 and 10 |
 | `exists_iwasawaPair_integral_oppU_xi_le` | Waldspurger 2003, Prop II.4.5; cf. Beuzart-Plessis, Prop 1.5.1(iv) | estimates of Thesis Ch. 8 and 10 |
-| `bp_thm_5_5_1_ii_tx` | Beuzart-Plessis, Thm 5.5.1(ii), for the centralizer `T_x` | geometric expansion near elliptic semisimple points (Thesis Ch. 12) |
-| `bp_thm_5_5_1_iv_tx_ell` | Beuzart-Plessis, Thm 5.5.1(iv), for `T_x` | the same |
-| `waldspurger2010_lift_tx_ell` | Waldspurger 2010, §3.1, Prop 6.4 and Lemme 6.2, for `T_x` | the same |
-| `renard_isMulRightInvariant_haar_torusOf` | Renard, V.5.4, unimodularity of `T_x(F)` | the same |
-| `bp_prop_5_7_1_diag` | Beuzart-Plessis, Prop 5.7.1, at `diag x` | the same |
-| `bp_3_2_5_HmodAGH` | Beuzart-Plessis, (3.2.5) and the Remark at the end of §3.2, for `H/A_{G,H}` at the image of `diag x` | the same |
 | `waldspurger2010_whittaker_line` | Waldspurger 2010 (*2ème partie*), §3.5, p. 26 | the Whittaker expansion of the inducing data in Thesis Prop. 9.3.7 |
 | `waldspurger2010_lemme_3_7_i` | Waldspurger 2010 (*2ème partie*), Lemme 3.7(i), p. 31 | the same |
 | `waldspurger2010_lemme_3_7_ii_top` | Waldspurger 2010 (*2ème partie*), Lemme 3.7(ii), p. 31, for `h = k`, and Lemme 3.6, p. 27 | the same |
@@ -180,6 +174,17 @@ Thirteen of the 54 are not used by `local_ggp`. They are inputs of steps not yet
 - **Lifting near elliptic points.** `waldspurger2010_lift_ell` (Waldspurger 2010, §3.1, Prop 6.4
   and Lemme 6.2), the lift of a quasi-character of `𝔤_x(F)`, `x` elliptic, to a strongly cuspidal
   function on `G(F)`, enters through `exists_scusp_lift_ell`.
+- **The geometric expansion near elliptic semisimple points** (Thesis Prop 12.3.1,
+  `exists_good_nhd_of_diag_ell`, `TraceFormula/GoodNhdDiagEll.lean`). Six axioms enter here, all by
+  descent to `G_x = G'_x · (T_x × T_x)` at `diag x`, `x ∈ GSpin(W)(F)` elliptic:
+  - `bp_prop_5_7_1_diag` (Beuzart-Plessis, Prop 5.7.1), the lift from `G_x(F)` to `G(F)`;
+  - `bp_3_2_5_HmodAGH` (Beuzart-Plessis, (3.2.5)), the integration formula of semisimple descent for
+    `H/A_{G,H}`;
+  - `bp_thm_5_5_1_ii_tx` and `bp_thm_5_5_1_iv_tx_ell` (Beuzart-Plessis, Thm 5.5.1(ii), (iv)),
+    Arthur's local trace formula on `T_x`;
+  - `waldspurger2010_lift_tx_ell` (Waldspurger 2010, §3.1, Prop 6.4 and Lemme 6.2), the lift of a
+    quasi-character of `𝔱_x(F)` to `T_x(F)`;
+  - `renard_isMulRightInvariant_haar_torusOf` (Renard, V.5.4), unimodularity of `T_x(F)`.
 - **Geometric multiplicity of an induced character.** `mGeom_charG_parInd_eq` (Thesis Lemma 7.3.1,
   Prop. 7.4.1(i)) uses seven axioms on Levi subgroups and induced characters:
   `hc_character_exists_admissible_levi`, `hc_character_isQuasiCharacter_admissible_levi` and
@@ -192,8 +197,7 @@ That the three axioms on `θ_f` and `waldspurger2010_lift_ell` say what the sour
 on three theorems proved here: `finite_parabolics` (so that the weight `v_M` in `θ_f` is not a junk value),
 `exists_isCompact_conj_mem` (convergence of the orbital integrals) and `sameWtSpaces_of_M_eq`
 (independence of the presentation of `M`). The first two are used in the same way for
-`bp_prop_5_7_1_diag`, not used by `local_ggp`, whose `thetaGxBP` uses the same weight and orbital
-integrals.
+`bp_prop_5_7_1_diag`, whose `thetaGxBP` uses the same weight and orbital integrals.
 
 ### Two remarks on what the axioms say
 
