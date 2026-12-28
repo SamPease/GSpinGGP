@@ -218,7 +218,7 @@ theorem lintegral_N_conj (x : ↥d.flagLeviZ.M) {f : ↥d.G → ℝ≥0∞} (hf 
         ∫⁻ n : ↥d.N, f (d.inr n) ∂haar := by
   have : LocallyCompactSpace ↥d.flagLeviZ.U := (d.isClosed_whittU _ _).locallyCompactSpace
   obtain ⟨κ, hκ, h⟩ := d.exists_lintegral_equivU
-  have hfU : Measurable fun u : ↥d.flagLeviZ.U => f u := hf.comp measurable_subtype_coe
+  have hfU : Measurable fun u : ↥d.flagLeviZ.U => f u := hf.comp measurable_subtypeVal
   have hc : Measurable fun u : ↥d.flagLeviZ.U => f ((x : ↥d.G)⁻¹ * u * x) :=
     hf.comp ((continuous_const.mul continuous_subtypeVal).mul continuous_const).measurable
   refine (h _ hc).trans (Eq.trans ?_ (congrArg (_ * ·) (h _ hfU).symm))

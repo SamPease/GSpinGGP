@@ -35,14 +35,6 @@ open WeakCartan
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {d : GGPData F}
 
-/-- `x⁻¹ v x = g₀⁻¹ v g₀` for `x = a g₀` and `v ∈ G₀(F)`. -/
-theorem conj_baseToG_eq {x a : ↥d.G} {g₀ : ↥d.base.G} {τ : Fin d.r → Fˣ} (ha₁ : (d.Pbar a).1 = 1)
-    (ha₂ : ((d.Pbar a).2 : d.V ≃ₗ[F] d.V) = d.torusZ τ) (hxa : x = a * d.baseToG g₀)
-    (v : ↥d.base.G) : x⁻¹ * d.baseToG v * x = d.baseToG (g₀⁻¹ * v * g₀) := by
-  rw [hxa, map_mul, map_mul, map_inv, mul_inv_rev]
-  calc _ = (d.baseToG g₀)⁻¹ * a⁻¹ * (d.baseToG v * a) * d.baseToG g₀ := by group
-    _ = _ := by rw [← (commute_baseToG ha₁ ha₂ v).eq]; group
-
 private theorem coe_modularCharacter_inv {G : Type*} [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] {P : Subgroup G} [LocallyCompactSpace ↥P] {g : G} (hP : g ∈ P)
     (hP' : g⁻¹ ∈ P) : (modularCharacter (⟨g⁻¹, hP'⟩ : ↥P) : ℝ) =

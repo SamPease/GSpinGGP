@@ -264,11 +264,7 @@ theorem exists_relVol_le_modularCharacter {C : Set ↥d.G} (hC : IsCompact C)
     have e2 : w ∈ baseP (isHypFrame_coneV hb hf) (coneFW hb hf h0) :=
       (baseToG_mem_jointP_iff _ _ _).1 (e1 ▸ s.2.2)
     refine ⟨_, h₂ x hx a g₀ τ ha₁ ha₂ hxa _ e2 hwV, ?_⟩
-    change _ = x⁻¹ * (s : ↥d.G) * x
-    have e3 := (commute_baseToG ha₁ ha₂ w).eq
-    rw [e1, hxa, map_mul, map_mul, map_inv, mul_inv_rev]
-    calc _ = (d.baseToG g₀)⁻¹ * a⁻¹ * (a * d.baseToG w) * d.baseToG g₀ := by group
-      _ = _ := by rw [e3]; group
+    exact (conj_baseToG_eq ha₁ ha₂ hxa w).symm.trans (congrArg (fun y => x⁻¹ * y * x) e1.symm)
   have h₆ := h₅ ⟨x, hxP⟩ D' hD' hsK
   -- the volume of `H x D`
   set Y : Set ↥d.G := (x * ·) '' D

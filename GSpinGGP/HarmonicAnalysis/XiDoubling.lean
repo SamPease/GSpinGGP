@@ -45,7 +45,8 @@ theorem lintegral_xi_mul_mul (x g : G) : ∫⁻ k : ↥I.K, ENNReal.ofReal (I.xi
 variable {H : Subgroup G} {S : Subgroup ↥H} [S.Normal]
   [MeasurableSpace (↥H ⧸ S)] [BorelSpace (↥H ⧸ S)] [SecondCountableTopology (↥H ⧸ S)]
 
-omit [MeasurableSpace (↥H ⧸ S)] [BorelSpace (↥H ⧸ S)] [SecondCountableTopology (↥H ⧸ S)] in
+omit [S.Normal] [MeasurableSpace (↥H ⧸ S)] [BorelSpace (↥H ⧸ S)]
+  [SecondCountableTopology (↥H ⧸ S)] in
 private theorem xi_out_mk (hS : ∀ s ∈ S, (s : G) ∈ I.P ∧ (s : G) ∈ Subgroup.center G) (u y : G)
     (h : ↥H) : I.xi (u * (Quotient.out (QuotientGroup.mk h : ↥H ⧸ S) : ↥H) * y) =
       I.xi (u * h * y) := by

@@ -177,6 +177,14 @@ theorem baseToG_mem_H {h : ↥d.base.G} (hh : h ∈ d.base.H) : d.baseToG h ∈ 
   rw [eq_diag_of_mem_base_H hh, d.baseToG_diag]
   exact d.diag_mem_H _
 
+/-- `x⁻¹ v x = g₀⁻¹ v g₀` for `x = a g₀` and `v ∈ G₀(F)`. -/
+theorem conj_baseToG_eq {x a : ↥d.G} {g₀ : ↥d.base.G} {τ : Fin d.r → Fˣ} (ha₁ : (d.Pbar a).1 = 1)
+    (ha₂ : ((d.Pbar a).2 : d.V ≃ₗ[F] d.V) = d.torusZ τ) (hxa : x = a * d.baseToG g₀)
+    (v : ↥d.base.G) : x⁻¹ * d.baseToG v * x = d.baseToG (g₀⁻¹ * v * g₀) := by
+  rw [hxa, map_mul, map_mul, map_inv, mul_inv_rev]
+  calc _ = (d.baseToG g₀)⁻¹ * a⁻¹ * (d.baseToG v * a) * d.baseToG g₀ := by group
+    _ = _ := by rw [← (commute_baseToG ha₁ ha₂ v).eq]; group
+
 section Cone
 
 variable {n l : ℕ} {b : Module.Basis (Fin n) F d.V0} (hb : IsOrthoBasis d.Q0 b)
