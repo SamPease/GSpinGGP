@@ -63,6 +63,8 @@ import GSpinGGP.Foundations.ClopenFamily
 import GSpinGGP.Foundations.UnitsBall
 import GSpinGGP.Foundations.LieIdealSum
 import GSpinGGP.Foundations.ModuleTopologyPAdic
+import GSpinGGP.HarmonicAnalysis.EquivariantKernel
+import GSpinGGP.HarmonicAnalysis.QuotientIntegral
 import GSpinGGP.TraceFormula.JHatSelfDual
 import GSpinGGP.TraceFormula.JHatTransport
 import GSpinGGP.Foundations.Representations
