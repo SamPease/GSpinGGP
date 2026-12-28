@@ -280,6 +280,17 @@ theorem _root_.GSpinGGP.IsWeilMeasure.eq_map_hxbGxbHomeomorph
 
 /-! ### Integrals over `H̄_x̄(F)\Ḡ_x̄(F)` -/
 
+omit hx x in
+/-- The measure `weilMeasureHG` on `H(F)\G(F)/A_G(F)` is s-finite.
+
+Same statement over `ℝ` and `ℂ`; ultrametric `F` here only through `weilMeasureHG`. -/
+theorem sFinite_weilMeasureHG : SFinite d.weilMeasureHG := by
+  have := d.isFiniteMeasureOnCompacts_weilMeasureHG
+  have : IsClosed (d.toGmodAG.range : Set d.GmodAG) := by
+    rw [MonoidHom.coe_range]; exact d.isClosedEmbedding_toGmodAG.isClosed_range
+  have : SigmaCompactSpace d.HGQuot := sigmaCompactSpace_of_locallyCompact_secondCountable
+  infer_instance
+
 section Integral
 
 variable {E : Type*} [NormedAddCommGroup E]
@@ -342,14 +353,31 @@ theorem integral_out_hxbToGxb
     ∫ q, K (CosetSpace.out (d.hxbToGxb x) q) ∂m₃ =
       ∫ u, ∫ q, K (d.gxbEquiv hx hss hW hW' hV' (CosetSpace.out _ u, (q, 1)))
         ∂d.txQuotMeasure x ∂(d.restrictFix x hx).weilMeasureHG := by
-  have := (d.restrictFix x hx).isFiniteMeasureOnCompacts_weilMeasureHG
-  have : IsClosed ((d.restrictFix x hx).toGmodAG.range : Set (d.restrictFix x hx).GmodAG) := by
-    rw [MonoidHom.coe_range]; exact (d.restrictFix x hx).isClosedEmbedding_toGmodAG.isClosed_range
-  have : SigmaCompactSpace (d.restrictFix x hx).HGQuot :=
-    sigmaCompactSpace_of_locallyCompact_secondCountable
+  have := (d.restrictFix x hx).sFinite_weilMeasureHG
   rw [d.integral_out_hxbToGxb_eq_integral_prod hx hss hW hW' hV' hm₃ hK]
   exact integral_prod _
     ((d.integrable_out_hxbToGxb_iff hx hss hW hW' hV' hm₃ hK).1 hKi)
+
+include hm₃ in
+/-- **The integral over `H̄_x̄(F)\Ḡ_x̄(F)` of a function that is a product `k(g') t(q)` at the
+representatives `(g', (q, 1))`**: it converges absolutely if `k` and `t` are integrable, and is
+`∫ k ∫ t` (Beuzart-Plessis, Astérisque 418, (11.6.3), p. 251).
+
+Same statement over `ℝ` and `ℂ`; ultrametric `F` here only through the groups and measures. -/
+theorem integral_out_hxbToGxb_of_eq_mul {K : ↥(d.GxbSub x) → ℂ}
+    (hK : ∀ s y, K (d.hxbToGxb x s * y) = K y)
+    {k : CosetSpace (d.restrictFix x hx).toGmodAG → ℂ} {t : d.TorusQuot (d.torusOf x) → ℂ}
+    (hkt : ∀ u q, K (d.gxbEquiv hx hss hW hW' hV' (CosetSpace.out _ u, (q, 1))) = k u * t q)
+    (hk : Integrable k (d.restrictFix x hx).weilMeasureHG)
+    (ht : Integrable t (d.txQuotMeasure x)) :
+    Integrable (fun p => K (CosetSpace.out (d.hxbToGxb x) p)) m₃ ∧
+      ∫ p, K (CosetSpace.out (d.hxbToGxb x) p) ∂m₃ =
+        (∫ u, k u ∂(d.restrictFix x hx).weilMeasureHG) * ∫ q, t q ∂(d.txQuotMeasure x) := by
+  have := (d.restrictFix x hx).sFinite_weilMeasureHG
+  rw [d.integrable_out_hxbToGxb_iff hx hss hW hW' hV' hm₃ hK,
+    d.integral_out_hxbToGxb_eq_integral_prod hx hss hW hW' hV' hm₃ hK]
+  simp only [hkt]
+  exact ⟨hk.mul_prod ht, integral_prod_mul _ _⟩
 
 end Integral
 
