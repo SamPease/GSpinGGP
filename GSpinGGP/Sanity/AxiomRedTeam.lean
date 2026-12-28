@@ -333,10 +333,15 @@ the axiom it tests.  `local_ggp` does not import this file.
   `bp_prop_5_7_1_diag_check_one_zero`); the
   conclusion for `μ` gives it for `c μ` (`bp_prop_5_7_1_diag_smul_measure`); the hypotheses of
   (i) are satisfiable at `toyD` (`toyD_exists_isMx_isSpecialVia`, axiom-free); V at `toyD`,
-  `x = 1`, for every `φ`, `μ` and `(L, K_x)` (`bp_prop_5_7_1_diag_check_toyD`); automation probes
-  at `toyD`, alone and with the three axioms on `T_x`, specializing (i), (ii) and `∫ α = 1`
-  (`automation_probe`, `automation_probe_with_siblings`, live). Not covered: `x` not central;
-  at `x = 1`, `K_x` other than those from an Iwasawa subgroup of `G` on a datum with `M ≠ G`.
+  `x = 1`, for every `φ`, `μ` and `(L, K_x)` (`bp_prop_5_7_1_diag_check_toyD`); presentation
+  independence forced by (i) (`bp_prop_5_7_1_diag_forces_thetaGxBP_eq`), and axiom-free checks on
+  every datum for `L'.M = L.M` and `Kx.K ≤ Kx'.K` (`thetaGxBP_eq_of_M_eq_of_K_le`) and on `toyD`
+  at `x = 1` for all pairs (`toyD_thetaGxBP_indep`, with two distinct `IsSpecialVia` subgroups
+  `toyD_exists_two_distinct_isSpecialVia`); automation probes at `toyD`, alone and with the three
+  axioms on `T_x`, specializing (i), (ii) and `∫ α = 1` (`automation_probe`,
+  `automation_probe_with_siblings`, live). Not covered: `x` not central; incomparable `K_x`,
+  `K_x'` when `M ≠ G` and `v^{G_x}_{M_x}` differs pointwise; at `x = 1`, `K_x` other than those
+  from an Iwasawa subgroup of `G` on a datum with `M ≠ G`.
 * `bp_eq_3_4_3_parInd` and `waldspurger2010_lemme_2_3` (`AxiomRedTeam/InducedCharacter.lean`):
   for `bp_eq_3_4_3_parInd`, V at `M = G` (empty flags) on both the function side
   (`check_indFun_empty`) and the representation side (`check_parInd_empty`, axiom-free unitary

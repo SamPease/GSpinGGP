@@ -198,6 +198,12 @@ structure IsTxNbhd (ω₀ ω : Set (CliffordAlgebra d.QW)) : Prop where
   conj_mem : ∀ s : ↥(d.torusOf x), ∀ Y ∈ ω, d.torusConj x s Y ∈ ω
   small : ∀ Y ∈ ω, ∃ s : ↥(d.torusOf x), ∃ Z ∈ ω₀, Y = d.torusConj x s Z
 
+variable {d} in
+/-- `IsTxNbhd` is monotone in `ω₀`. -/
+theorem IsTxNbhd.mono {ω₀ ω₀' ω : Set (CliffordAlgebra d.QW)} (h : d.IsTxNbhd x ω₀ ω)
+    (hω : ω₀ ⊆ ω₀') : d.IsTxNbhd x ω₀' ω :=
+  { h with small := fun Y hY => let ⟨s, Z, hZ, e⟩ := h.small Y hY; ⟨s, Z, hω hZ, e⟩ }
+
 /-- Conjugating `t ∈ T_x` by `s ∈ T_x` preserves the property `fixedSub t = fixedSub x`. -/
 theorem fixedSub_eq_of_conj_torusOf {s t : ↥(d.torusOf x)}
     (h : fixedSub ((s * t * s⁻¹ : ↥(d.torusOf x)) : ↥(GSpin d.QW)) = fixedSub x) :
