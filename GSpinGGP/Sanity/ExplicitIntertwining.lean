@@ -125,15 +125,13 @@ theorem exists_lam_eq (d : GGPData F) (hr : 0 < d.r) (a : F) : ∃ h : ↥d.H, d
     · rw [hs w (hw _ hz), sub_sub_cancel_left]
       exact Submodule.neg_mem _ (Submodule.smul_mem _ _ hz)
   obtain ⟨c, hc⟩ := d.exists_mul_scalarGSpin_mem_N_of_mem_flagUnipSO hSO
-  have hn : ∀ y, d.nPart (d.inr y) = y := fun y => by
-    simp only [nPart, fst_inr_eq_one, map_one, inv_one, one_mul, snd_inr]
-  refine ⟨⟨d.inr (s * scalarGSpin d.QV c), show d.nPart _ ∈ d.N by rwa [hn]⟩, ?_⟩
+  refine ⟨⟨d.inr (s * scalarGSpin d.QV c), show d.nPart _ ∈ d.N by rwa [d.nPart_inr]⟩, ?_⟩
   -- only the term `i = 0` of `λ` is nonzero
   have hν : (d.ν : F) ≠ 0 := d.ν.ne_zero
   have hm : |(-1 : ℤ)| ≤ d.r := by rwa [abs_neg]
   rw [lam, Finset.sum_eq_single (⟨0, hr⟩ : Fin d.r)]
   · change bform d.QV (d.zV (-1)) (specP d.QV (d.nPart (d.inr _)) (d.zV 0)) = a
-    rw [hn, specP_mul_apply, specP_scalarGSpin_eq_one, FunLike.coe_one_eq_id, id, hs _ (by
+    rw [d.nPart_inr, specP_mul_apply, specP_scalarGSpin_eq_one, FunLike.coe_one_eq_id, id, hs _ (by
       rw [hb 1 0 h1 h0]; simp)]
     simp only [v, map_sub, map_smul, LinearMap.smul_apply, hb 0 0 h0 h0, hb (-1) 0 hm h0,
       hb (-1) 1 hm h1]
@@ -144,7 +142,7 @@ theorem exists_lam_eq (d : GGPData F) (hr : 0 < d.r) (a : F) : ∃ h : ↥d.H, d
     have hi' : |((i : ℕ) : ℤ)| ≤ d.r := by rw [abs_le]; omega
     have hi'' : |-((i : ℕ) : ℤ) - 1| ≤ d.r := by rw [abs_le]; omega
     change bform d.QV _ (specP d.QV (d.nPart (d.inr _)) _) = 0
-    rw [hn, specP_mul_apply, specP_scalarGSpin_eq_one, FunLike.coe_one_eq_id, id, hs _ (by
+    rw [d.nPart_inr, specP_mul_apply, specP_scalarGSpin_eq_one, FunLike.coe_one_eq_id, id, hs _ (by
       rw [hb 1 _ h1 hi', ite_eq_right (by omega)])]
     simp only [v, map_sub, map_smul, LinearMap.smul_apply, hb 0 _ h0 hi', hb _ _ hi'' hi']
     rw [ite_eq_right (by omega), ite_eq_right (by omega)]

@@ -1484,7 +1484,7 @@ theorem closure_scalarGSpin_gspinPair [Module.Finite K V] {Q : QuadraticForm K V
       {g | ∃ (u w : V) (hu : Q u ≠ 0) (hw : Q w ≠ 0), gspinPair Q hu hw = g}
   rw [eq_top_iff]
   intro g _
-  obtain ⟨l, hl, hgl⟩ := cartan_dieudonne_even Q hQ (specP Q g) (specP_isometry g)
+  obtain ⟨l, hl, -, hgl⟩ := cartan_dieudonne_even Q hQ (specP Q g) (specP_isometry g)
     (det_specP g)
   have key : ∀ l : List (V × V), (∀ p ∈ l, Q p.1 ≠ 0 ∧ Q p.2 ≠ 0) →
       ∃ x ∈ Subgroup.closure S, (specP Q x : V →ₗ[K] V) =
@@ -1538,10 +1538,7 @@ theorem continuous_inr : Continuous d.inr := by
 /-- `(1, n) ∈ H` for `n ∈ N`. -/
 theorem inr_mem_H {n : GSpin d.QV} (hn : n ∈ d.N) : d.inr n ∈ d.H := by
   show d.nPart (d.inr n) ∈ d.N
-  have e : d.nPart (d.inr n) = n := by
-    show (d.incl 1)⁻¹ * n = n
-    rw [map_one, inv_one, one_mul]
-  rw [e]; exact hn
+  rwa [d.nPart_inr]
 
 section LeviInvolution
 

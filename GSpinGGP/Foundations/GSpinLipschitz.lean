@@ -21,10 +21,14 @@ Lipschitz group is trivial.
 This file also records the canonical inclusion `spinGroupToGSpin : spinGroup Q →* GSpin Q`
 (valid with no dimension or nondegeneracy assumption), its compatibility with `specP` and
 Tau Ceti's `spinVectorAction`, and the resulting `GSpin` lift `gspinTransvection` of Tau Ceti's
-Eichler/Siegel transvections `CliffordAlgebra.spinTransvection`.
+Eichler/Siegel transvections `CliffordAlgebra.spinTransvection`. For `E(u, v) = gspinTransvection`
+it gives the value `1 + ι(v) ι(u)` in `C(V)`, the one-parameter groups `t ↦ E(u, t v)` with the
+conjugation action on them (`exists_oneParam_gspinTransvection`), and a criterion for `E(u, v)` to
+lie in the unipotent radical of the stabilizer of a flag (`gspinTransvection_mem_flagUnip`). All of
+this holds over any field with `2` invertible.
 -/
 
-open CliffordAlgebra
+open Module QuadraticMap CliffordAlgebra
 
 namespace GSpinGGP
 
@@ -111,5 +115,112 @@ theorem mem_GSpin_iff_mem_lipschitzGroup (Q : QuadraticForm K V) (hQ : IsNondeg 
     exact hconj m
   · rintro ⟨hL, heven⟩
     exact mem_GSpin_of_mem_lipschitzGroup hL heven
+
+/-! ### Transvections: values in `C(V)`, products, conjugation, flags -/
+
+section Transvection
+
+variable {K : Type*} [Field K] [Invertible (2 : K)] {V : Type*} [AddCommGroup V] [Module K V]
+  {Q : QuadraticForm K V} (hQ : IsNondeg Q) {u v : V} (hu : Q u = 0)
+
+/-- `E(u, v) = 1 + ι(v) ι(u)` in `C(V)`. -/
+theorem coe_gspinTransvection (huv : bform Q u v = 0) :
+    (((gspinTransvection hQ hu huv : GSpin Q) : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) =
+      1 + ι Q v * ι Q u := by
+  exact coe_spinTransvection ((isNondeg_iff_nondegenerate Q).1 hQ) hu
+    (by rw [polar_eq_two_mul_bform, huv, mul_zero])
+
+include hu in
+/-- `(ι(v) ι(u))² = 0` for `u` isotropic and `v ⊥ u`. -/
+theorem ι_mul_ι_mul_self_eq_zero (huv : bform Q u v = 0) :
+    ι Q v * ι Q u * (ι Q v * ι Q u) = 0 := by
+  rw [mul_assoc, ← mul_assoc (ι Q u), ι_mul_ι_mul_ι]
+  simp [polar_eq_two_mul_bform, huv, hu]
+
+/-- `E(u, v) E(u, w) = E(u, v + w)`. -/
+theorem gspinTransvection_mul {w : V} (huv : bform Q u v = 0) (huw : bform Q u w = 0)
+    (huvw : bform Q u (v + w) = 0) :
+    gspinTransvection hQ hu huv * gspinTransvection hQ hu huw = gspinTransvection hQ hu huvw := by
+  rw [gspinTransvection, gspinTransvection, gspinTransvection, ← map_mul, spinTransvection_add]
+
+/-- If `P(a) u = α u` and `P(a) v = μ v`, then `a⁻¹ E(u, s v) a = E(u, (α μ)⁻¹ s v)`. -/
+theorem inv_mul_gspinTransvection_mul {a : GSpin Q} {α μ : Kˣ} (hα : specP Q a u = (α : K) • u)
+    (hμ : specP Q a v = (μ : K) • v) {s s' : K} (hs : s' = ((α : K) * μ)⁻¹ * s)
+    (h : bform Q u (s • v) = 0) (h' : bform Q u (s' • v) = 0) :
+    a⁻¹ * gspinTransvection hQ hu h * a = gspinTransvection hQ hu h' := by
+  have hinv : ∀ (x : V) (β : Kˣ), specP Q a x = (β : K) • x →
+      specP Q a⁻¹ x = (β : K)⁻¹ • x := fun x β hx => by
+    have h1 := specP_inv_apply_self a x
+    rw [hx, map_smul] at h1
+    rw [eq_inv_smul_iff₀ β.ne_zero, h1]
+  have hι : ∀ x : V, ι Q (specP Q a⁻¹ x) =
+      (((a : (CliffordAlgebra Q)ˣ)⁻¹ : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) *
+        ι Q x * ((a : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) := fun x => by
+    rw [ι_specP]; simp
+  refine Subtype.ext (Units.ext ?_)
+  have e : (((a : (CliffordAlgebra Q)ˣ)⁻¹ : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) *
+      (ι Q v * ι Q u) * ((a : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) =
+      ((α : K) * μ)⁻¹ • (ι Q v * ι Q u) := by
+    have := congrArg₂ (· * ·) (hι v) (hι u)
+    simp only [hinv v μ hμ, hinv u α hα, map_smul, smul_mul_smul_comm] at this
+    rw [mul_inv, mul_comm (α : K)⁻¹, this]
+    simp only [mul_assoc, Units.mul_inv_cancel_left]
+  simp only [Subgroup.coe_mul, Subgroup.coe_inv, Units.val_mul, coe_gspinTransvection]
+  rw [mul_add, add_mul, mul_one, Units.inv_mul, map_smul, map_smul, smul_mul_assoc, smul_mul_assoc,
+    mul_smul_comm, smul_mul_assoc, e, smul_smul, hs, mul_comm s]
+
+/-- **The one-parameter group `g(t) = E(u, t v) = 1 + t ι(v) ι(u)`** of transvections along
+`u`, `v`, and the action on it of an `a` having `u` and `v` as eigenvectors. -/
+theorem exists_oneParam_gspinTransvection (huv : bform Q u v = 0) :
+    ∃ g : K → GSpin Q, (∀ t (h : bform Q u (t • v) = 0), g t = gspinTransvection hQ hu h) ∧
+      (∀ t, (((g t : GSpin Q) : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) =
+        1 + t • (ι Q v * ι Q u)) ∧
+      g 0 = 1 ∧ (∀ s t, g (s + t) = g s * g t) ∧
+      ∀ (a : GSpin Q) (α μ : Kˣ), specP Q a u = (α : K) • u → specP Q a v = (μ : K) • v →
+        ∀ t, a⁻¹ * g t * a = g (((α : K) * μ)⁻¹ * t) := by
+  have h : ∀ t : K, bform Q u (t • v) = 0 := fun t => by rw [map_smul, huv, smul_zero]
+  have hmul : ∀ s t, gspinTransvection hQ hu (h (s + t)) =
+      gspinTransvection hQ hu (h s) * gspinTransvection hQ hu (h t) := fun s t => by
+    rw [gspinTransvection_mul hQ hu (h s) (h t) (by rw [← add_smul]; exact h _)]
+    simp only [add_smul]
+  refine ⟨fun t => gspinTransvection hQ hu (h t), fun _ _ => rfl, fun t => ?_, ?_, hmul,
+    fun a α μ hα hμ t => inv_mul_gspinTransvection_mul hQ hu hα hμ rfl _ _⟩
+  · rw [coe_gspinTransvection, map_smul, smul_mul_assoc]
+  · have := hmul 0 0
+    simpa only [add_zero, left_eq_mul] using this
+
+/-- `E(u, v)` lies in the unipotent radical `N_F` of the stabilizer of a flag `F` if `u ∈ Z_len`
+and `b(v, x) u ∈ Z_{i-1}` for `x ∈ Z_i`. -/
+theorem gspinTransvection_mem_flagUnip [FiniteDimensional K V] {F : IsotropicFlag Q}
+    (huv : bform Q u v = 0)
+    (hut : u ∈ F.top)
+    (hF : ∀ i : Fin F.len, ∀ x ∈ F.sub i.succ, bform Q v x • u ∈ F.sub i.castSucc) :
+    gspinTransvection hQ hu huv ∈ flagUnip F := by
+  have hP : ∀ x, bform Q u x = 0 →
+      specP Q (gspinTransvection hQ hu huv) x - x = (-2 : K) • bform Q v x • u := fun x hx => by
+    rw [specP_gspinTransvection, hx]; module
+  have hux : ∀ i, ∀ x ∈ F.sub i, bform Q u x = 0 := fun i x hx => by
+    have hx' : x ∈ F.top := F.strictMono.monotone (Fin.le_last i) hx
+    have h1 : Q (u + x) = 0 := F.isotropic _ _ (add_mem hut hx')
+    have h2 := polar_eq_two_mul_bform (Q := Q) u x
+    rw [polar, h1, hu, F.isotropic _ _ hx, sub_zero, sub_zero] at h2
+    exact (mul_eq_zero.1 h2.symm).resolve_left (Invertible.ne_zero 2)
+  have hgr : ∀ i : Fin F.len, ∀ x ∈ F.sub i.succ,
+      specP Q (gspinTransvection hQ hu huv) x - x ∈ F.sub i.castSucc := fun i x hx => by
+    rw [hP x (hux _ x hx)]
+    exact Submodule.smul_mem _ _ (hF i x hx)
+  refine ⟨?_, hgr, fun x hx => ?_, 2, ?_⟩
+  · rw [mem_flagStab_iff]
+    refine Fin.cases (fun x hx => ?_) fun i x hx => ?_
+    · rw [F.sub_zero, Submodule.mem_bot] at hx ⊢
+      rw [hx, map_zero]
+    · have := add_mem (F.strictMono.monotone (Fin.castSucc_le_succ i) (hgr i x hx)) hx
+      rwa [sub_add_cancel] at this
+  · rw [hP x (hx u hut)]
+    exact Submodule.smul_mem _ _ (Submodule.smul_mem _ _ hut)
+  · rw [coe_gspinTransvection, add_sub_cancel_left, pow_two]
+    exact ι_mul_ι_mul_self_eq_zero hu huv
+
+end Transvection
 
 end GSpinGGP

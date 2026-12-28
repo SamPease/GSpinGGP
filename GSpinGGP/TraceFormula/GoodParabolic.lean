@@ -27,17 +27,14 @@ Results:
 * `H_inf_whittU_eq_bot`: `H ∩ Ū_min = 1`. The thesis shows `H ∩ P̄_min = GSpin(W_an)`; for the
   unipotent radical: `N ∩ P̄ = 1` (`specP_eq_one_of_mem_N_of_fix`), then the frame induction
   (`A0_eq_id`) and the unipotence on `W_an`.
-* `isOpen_H_mul_whittB`: `H(F) P̄_min(F)` is open in `G(F)`, from the statement that
-  `P̄_W N P̄_V` is a neighbourhood of `1` in `GSpin(V)` (`flagStab_mul_N_mul_flagStab_mem_nhds`,
-  `sorry`): `H P̄ = {g : g_W⁻¹ g_V ∈ P̄_W N P̄_V}` (`mem_H_mul_whittB_of_nPart`), and a product of
-  two subgroups that is a neighbourhood of `1` is open (`isOpen_subgroup_mul_of_mem_nhds_one`).
+* `mem_H_mul_whittB_of_nPart`: `g ∈ H P̄` if `g_W⁻¹ g_V ∈ P̄_W N P̄_V`. This reduces the openness of
+  `H(F) P̄_min(F)` in `G(F)`, and the nullity of its complement, to `GSpin(V)`; both are proved in
+  `GSpinGGP.TraceFormula.GoodParabolicOpen`.
 
 General helpers used here live in Foundations: `IsotropicFlag.ofFamily` (`GSpin.lean`),
 `orthFrame`/`isHypFrame_orthFrame` (`HypFrame.lean`).
 
-The Haar-null complement of `H(F) P̄_min(F)` (the remaining clause of
-`exists_good_minimal_parabolic`) and the `H(F)`-conjugacy of good minimal parabolics are not
-treated here.
+The `H(F)`-conjugacy of good minimal parabolics is not treated here.
 -/
 
 noncomputable section
@@ -79,6 +76,9 @@ def pi0 : d.V →ₗ[F] d.V0 :=
   LinearMap.prodMap LinearMap.id ((LinearMap.proj ⟨d.r, by omega⟩).smulRight (zvec 0 0))
 
 theorem iota0_apply (x : d.V0) : d.iota0 x = (x.1, x.2 0 • zvec d.r 0) := rfl
+
+theorem iota0_z00 : d.iota0 d.z00 = d.zV 0 := by
+  rw [iota0_apply]; simp [z00, zV, zvec]
 
 theorem fin_one_eq (c : Fin (2 * 0 + 1) → F) : c = c 0 • zvec 0 0 := by
   ext i
@@ -713,9 +713,9 @@ end HU
 
 end GGPData
 
-/-! ## 4. Openness of `H·P̄_min` -/
+/-! ## 4. Membership in `H·P̄` -/
 
-open scoped Pointwise Topology
+open scoped Pointwise
 
 
 namespace GGPData
@@ -744,36 +744,6 @@ theorem mem_H_mul_whittB_of_nPart {FW : IsotropicFlag d.QW} {FV : IsotropicFlag 
       rw [this, ← he]
       simp only [a, map_mul]
       group
-
-section Open
-
-variable {d} {n l : ℕ} {b : Module.Basis (Fin n) F d.V0}
-  (hb : IsOrthoBasis d.Q0 b) (hf : WeakCartan.IsFrame d.Q0 b (d.Q0 d.z00) l)
-  (h0 : ∀ h, b ⟨0, h⟩ = d.z00)
-
-/-- **`P̄_W N P̄_V` is a neighbourhood of `1` in `GSpin(V)`** for the explicit flags (equivalently,
-`H·P̄_min` is open in `G`; Thesis Prop. 8.1.1(i), (8.1.4) and its consequence (8.1.5) for
-`P̄_min = P̄₀ T N̄`). The thesis shows `H₀ ∩ P̄₀ = GSpin(W_an)` (8.1.4), deduces that `H₀ P̄₀` is
-Zariski open by a dimension count, and then (8.1.5). A direct proof: for `x ∈ GSpin(V)` near `1`, solve
-`x · F_V = q n · F_V` (`q ∈ P̄_W`, `n ∈ N`) for the flag `F_V` vector by vector, alternating
-between the flag of `V` and that of `W` as in the frame induction; each step divides by a pairing
-which is nonzero at `x = 1`, and Witt's extension theorem produces `q` and `n`. -/
-theorem flagStab_mul_N_mul_flagStab_mem_nhds :
-    (d.incl '' (flagStab (flagW hb hf h0) : Set (GSpin d.QW))) * (d.N : Set _) *
-      (flagStab (flagV hb hf h0) : Set (GSpin d.QV)) ∈ 𝓝 (1 : GSpin d.QV) := by
-  sorry
-
-/-- **`H·P̄_min` is open in `G(F)`** for the explicit good minimal parabolic (Thesis Prop.
-8.1.1(i)). -/
-theorem isOpen_H_mul_whittB :
-    IsOpen ((d.H : Set d.G) * (d.whittB (flagW hb hf h0) (flagV hb hf h0) : Set d.G)) := by
-  refine isOpen_subgroup_mul_of_mem_nhds_one _ _ ?_
-  have hc : ContinuousAt d.nPart 1 := d.continuous_nPart_GSpin.continuousAt
-  have h1 : d.nPart 1 = 1 := by simp [nPart]
-  have hpre := hc.preimage_mem_nhds (h1 ▸ flagStab_mul_N_mul_flagStab_mem_nhds hb hf h0)
-  exact Filter.mem_of_superset hpre fun g hg => d.mem_H_mul_whittB_of_nPart hg
-
-end Open
 
 end GGPData
 
