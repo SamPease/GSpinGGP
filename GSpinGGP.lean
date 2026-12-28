@@ -661,3 +661,5 @@ import GSpinGGP.TraceFormula.TxExpDomain
 import GSpinGGP.TraceFormula.TxLocalChart
 import GSpinGGP.TraceFormula.TxTensorSplitLocal
 import GSpinGGP.TraceFormula.TxTensorSplit
+import GSpinGGP.TraceFormula.GeomDescentDomain
+import GSpinGGP.Sanity.GeomDescentDomainAudit
