@@ -349,6 +349,26 @@ theorem txKernelChi_spec
     rw [txEllInt, ← tsum_mul_left]
     exact tsum_congr fun c => mul_left_comm _ _ _
 
+/-- **Convergence of `J^A` on `T_x` with central character** (Beuzart-Plessis, Astérisque 418,
+Theorem 5.5.1 (ii), p. 116): the first clause of `txKernelChi_spec`, from (ii) alone.
+
+Non-archimedean, as `Ω''` is open and closed.  Real counterpart: the same statement for Schwartz
+functions modulo `F^×`, with a smooth cutoff in place of `1_{Ω''}`. -/
+theorem integrable_txKernelChi
+    (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+    (hell : (d.txEllRegSet x).Nonempty)
+    (hp : d.IsDiagProductDomain hx N N' N'' Ω' Ω'') (hc : d.IsDiagScalarDomain hx C Ω' Ω'')
+    (h₁ : f₁ ∈ d.TxScuspTestFn x χ.chiW) (h₂ : f₂ ∈ d.TxScuspTestFn x χ.chiV)
+    (hs₂ : ∀ t, f₂ t ≠ 0 → (t : ↥(GSpin d.QW)) ∈ d.txSat x Ω'') :
+    Integrable (d.txKernelChi x f₁ f₂) (d.txQuotMeasure x) := by
+  have hv := txCutVol_pos (d := d) (x := x) hc.isOpen_scalars hc.isCompact_scalars
+  have hii := bp_thm_5_5_1_ii_tx d x hxss hell _ _
+    (hp.indicator_mem_testFunctions h₁.1 h₁.2.2.1) (hp.indicator_mem_testFunctions h₂.1 h₂.2.2.1)
+    (h₁.2.2.2.indicator hxss hp.isOpen_right hp.isClosed_right hp.conj_mem_right)
+  simp only [integral_kernel_indicator hp hc h₁.1.continuous h₂.1.continuous h₁.2.1 h₂.2.1
+    h₂.2.2.1 hs₂] at hii
+  exact (integrable_const_mul_iff (isUnit_iff_ne_zero.2 (Complex.ofReal_ne_zero.2 hv.ne')) _).1 hii
+
 end Spec
 
 end GGPData

@@ -16,7 +16,6 @@ Hypotheses of the theorems of `TraceFormula/DescentLift.lean`, `HDescentCentrali
 
 * `exists_isDescentLift_chiProj`: the lift of a tensor on `G'_x × T_x × T_x`, projected to a central
   character, descends to `Ω_x`.
-* `exists_isWeilMeasure_GxbSub`: the quotient measures exist for every semisimple `x`.
 * `disjoint_tsupport_frontier_descentDomainH`: the condition on the closed support in
   `integrable_descentInner` holds for functions with closed support in `Ω`.
 * `exists_isDescentLift_toyD`, `descentInner_toyD`: for the datum `toyD` the hypotheses hold
@@ -83,26 +82,9 @@ theorem exists_isDescentLift_chiProj (d : GGPData F) {x : ↥(GSpin d.QW)}
 
 end Wiring
 
-section WeilExist
+section Frontier
 
 variable {F : Type} [NontriviallyNormedField F] [LocalField F] [IsUltrametricDist F]
-
-/-- The Weil measures on `Ḡ_x̄(F)\Ḡ(F)` and `H̄_x̄(F)\Ḡ_x̄(F)` exist for every semisimple `x`. -/
-theorem exists_isWeilMeasure_GxbSub (d : GGPData F) (x : ↥(GSpin d.QW))
-    (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
-    (μx : Measure ↥(d.HxbSub x)) [μx.IsHaarMeasure]
-    (μG : Measure ↥(d.GxbSub x)) [μG.IsHaarMeasure] :
-    (∃ m₂ : Measure (CosetSpace (d.GxbSub x).subtype),
-      IsWeilMeasure (d.GxbSub x).subtype d.measGmodAG μG m₂) ∧
-    (∃ m₃ : Measure (CosetSpace (d.hxbToGxb x)),
-      IsWeilMeasure (d.hxbToGxb x) μG μx m₃) := by
-  have := isMulRightInvariant_HxbSub hss μx
-  have := isMulRightInvariant_GxbSub hss μG
-  obtain ⟨m₂, hm₂, -⟩ := weil_quotient_radon (d.GxbSub x).subtype
-    continuous_subtypeVal (d.isClosed_GxbSub x).isClosedEmbedding_subtypeVal d.measGmodAG μG
-  obtain ⟨m₃, hm₃, -⟩ := weil_quotient_radon (d.hxbToGxb x)
-    (d.isClosedEmbedding_hxbToGxb x).continuous (d.isClosedEmbedding_hxbToGxb x) μG μx
-  exact ⟨⟨m₂, hm₂⟩, ⟨m₃, hm₃⟩⟩
 
 /-- The condition of `integrable_descentInner` on the boundary of `Ω` holds for functions whose
 conjugates have support in `Ω` on `H_x(F)`; `Ω` need not be closed. -/
@@ -113,7 +95,7 @@ theorem disjoint_tsupport_frontier_descentDomainH {d : GGPData F} {x : ↥(GSpin
   Set.disjoint_of_subset_left h
     (Set.disjoint_iff_inter_eq_empty.2 (isOpen_descentDomainH hΩ).inter_frontier_eq)
 
-end WeilExist
+end Frontier
 
 section ToyTensor
 
