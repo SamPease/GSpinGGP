@@ -14,7 +14,7 @@ import GSpinGGP.TraceFormula.XiSecondFactor
 
 `GGPData.exists_lintegral_N_xiHC_exp_lt_top`: for every `δ > 0` there is `ε > 0` with
 `∫_N Ξ^G(1, n) e^{ε σ(n)} (1 + |λ(n)|)^{-δ} dn < ∞` (Beuzart-Plessis, Astérisque 418, proof of
-Lemma 6.5.1(iii), pp. 141–143).
+Lemma 6.5.1(iii), pp. 141–142).
 
 **Proof.** `Ξ^G(1, n) ≤ C Ξ^{GSpin(V)}(n)`, and for a non-degenerate additive character of the
 unipotent radical of a minimal parabolic subgroup inside the stabilizer of `Z_•` the integral
@@ -61,32 +61,19 @@ private theorem exists_xi_exp_conj_le (J : IwasawaDecomp (GSpin d.QV)) {ε : ℝ
       ENNReal.ofReal (J.xi (a * n * a⁻¹) * Real.exp (ε * logNorm F (GSpin d.QV) (a * n * a⁻¹))) ≤
         C * ENNReal.ofReal (J.xi n * Real.exp (ε * logNorm F (GSpin d.QV) n)) := by
   have hσ : IsLogNorm (logNorm F (GSpin d.QV)) := isLogNorm_logNorm _
-  obtain ⟨C, α, hC, hα, h⟩ := J.exists_xi_mul_le_exp (F := F)
+  obtain ⟨C, hC, h⟩ := J.exists_xi_mul_mul_le hS hS.inv
   obtain ⟨M, hM0, hM⟩ := hσ.exists_le_of_isCompact hS
-  refine ⟨ENNReal.ofReal ((C * Real.exp (α * M)) ^ 2 * Real.exp (ε * (2 * M))),
-    ENNReal.ofReal_ne_top, fun a ha n => ?_⟩
+  refine ⟨ENNReal.ofReal (C * Real.exp (ε * (2 * M))), ENNReal.ofReal_ne_top, fun a ha n => ?_⟩
   rw [← ENNReal.ofReal_mul (by positivity)]
   refine ENNReal.ofReal_le_ofReal ?_
-  have hx := J.xi_nonneg n
-  have h1 : J.xi (a * n * a⁻¹) ≤ (C * Real.exp (α * M)) ^ 2 * J.xi n := by
-    have h2 := (h (a * n) a⁻¹).1
-    have h3 := (h n a).2
-    rw [hσ.inv_eq] at h2
-    have h4 : C * Real.exp (α * logNorm F (GSpin d.QV) a) ≤ C * Real.exp (α * M) := by
-      have := hM a ha
-      gcongr
-    calc _ ≤ C * Real.exp (α * M) * (C * Real.exp (α * M) * J.xi n) := by
-          refine h2.trans (mul_le_mul h4 (h3.trans ?_) (J.xi_nonneg _) (by positivity))
-          exact mul_le_mul_of_nonneg_right h4 hx
-      _ = _ := by ring
   have h5 : logNorm F (GSpin d.QV) (a * n * a⁻¹) ≤ 2 * M + logNorm F (GSpin d.QV) n := by
     have h6 := hσ.mul_le (a * n) a⁻¹
     rw [hσ.inv_eq] at h6
     linarith [hσ.mul_le a n, hM a ha]
-  calc _ ≤ (C * Real.exp (α * M)) ^ 2 * J.xi n *
-        Real.exp (ε * (2 * M + logNorm F (GSpin d.QV) n)) :=
-        mul_le_mul h1 (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left h5 hε.le)) (Real.exp_pos _).le
-          (by positivity)
+  calc _ ≤ C * J.xi n * Real.exp (ε * (2 * M + logNorm F (GSpin d.QV) n)) :=
+        mul_le_mul (h n a ha _ (Set.inv_mem_inv.2 ha))
+          (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left h5 hε.le)) (Real.exp_pos _).le
+          (mul_nonneg hC.le (J.xi_nonneg n))
     _ = _ := by rw [mul_add, Real.exp_add]; ring
 
 /-- The statement for `Ξ^{GSpin(V)}`, `r ≥ 1`. -/
@@ -124,7 +111,7 @@ private theorem exists_lintegral_N_xi_lt_top (hr : 0 < d.r) (J : IwasawaDecomp (
       ((isHypFrame_up hF).isFull_flag d.nondeg_QV hW') J hFl hJ hφ (flagStab_up_le hF)
       μ hδ'
     refine ⟨ε, hε, lt_of_eq_of_lt (lintegral_congr fun n => ?_) hint.lintegral_lt_top⟩
-    rw [← frameChar_joint n.2 hr e f c w hs]
+    rw [← frameChar_joint n.property hr e f c w hs]
   rcases Nat.eq_zero_or_pos s with rfl | hs
   · -- `V₀` anisotropic
     have hz0 : d.z00 ≠ 0 := fun h => d.ν.ne_zero (by rw [← d.Q0_z00, h, map_zero])
@@ -192,9 +179,7 @@ theorem exists_lintegral_N_xiHC_exp_lt_top (IW : d.IwasawaDatum) {δ : ℝ} (hδ
       (IW.xiHC (d.inr n) * Real.exp (ε * d.logNormG (d.inr n)) *
         (1 + ‖d.lam (d.inrToH n)‖) ^ (-δ)) ∂haar < ⊤ := by
   rcases Nat.eq_zero_or_pos d.r with hr | hr
-  · have : Subsingleton ↥d.N :=
-      ⟨fun a b => (d.eq_one_of_mem_N_of_r_eq_zero hr a).trans
-        (d.eq_one_of_mem_N_of_r_eq_zero hr b).symm⟩
+  · have := d.subsingleton_N_of_r_eq_zero hr
     refine ⟨1, one_pos, ?_⟩
     let g : ↥d.N → ℝ≥0∞ := fun n => ENNReal.ofReal (IW.xiHC (d.inr n) *
       Real.exp (1 * d.logNormG (d.inr n)) * (1 + ‖d.lam (d.inrToH n)‖) ^ (-δ))

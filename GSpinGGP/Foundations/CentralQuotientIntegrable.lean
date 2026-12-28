@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.Foundations.WeilMeasureSES
 import GSpinGGP.Foundations.WeilQuotient
 import GSpinGGP.Foundations.HaarNormalQuotient
+import GSpinGGP.Foundations.ModularCharacter
 import GSpinGGP.HarmonicAnalysis.LogNorm
 
 /-!
@@ -33,10 +34,9 @@ omit [IsTopologicalGroup G] [LocallyCompactSpace G] [T2Space G] [SecondCountable
   [BorelSpace G] in
 /-- A left Haar measure on a central subgroup is right invariant. -/
 theorem isMulRightInvariant_of_le_center {S : Subgroup G} (hSc : S ≤ Subgroup.center G)
-    (μ : Measure S) [μ.IsHaarMeasure] : μ.IsMulRightInvariant := ⟨fun s => by
-  rw [show (· * s) = (s * ·) from funext fun x =>
-    Subtype.ext (Subgroup.mem_center_iff.1 (hSc s.2) x)]
-  exact map_mul_left_eq_self _ _⟩
+    (μ : Measure S) [μ.IsHaarMeasure] : μ.IsMulRightInvariant :=
+  isMulRightInvariant_of_forall_commute
+    (fun a b => Subtype.ext (Subgroup.mem_center_iff.1 (hSc b.property) a)) μ
 
 /-- **The quotient formula for a closed central subgroup**, for every measurable `f ≥ 0`:
 `∫_G f dg = c ∫_{G ⧸ S} ∫_S f(s q̃) ds dq` with one `c ∈ (0, ∞)`. -/

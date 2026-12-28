@@ -39,6 +39,8 @@ General lemmas on `MeasureTheory.Measure.modularCharacter` for locally compact t
 * `MeasureTheory.Measure.modularCharacter_GL_eq_one`,
   `MeasureTheory.Measure.isMulRightInvariant_haar_GL`: `GL_n(K)` is unimodular over every locally
   compact Hausdorff topological field `K`.
+* `GSpinGGP.isMulRightInvariant_of_forall_commute`: a left invariant measure on a commutative group
+  is right invariant.
 -/
 
 noncomputable section
@@ -384,3 +386,16 @@ theorem modularCharacter_congr {G : Type*} [Group G] [TopologicalSpace G]
   subst h; rfl
 
 end MeasureTheory.Measure
+
+namespace GSpinGGP
+
+/-- A left invariant measure on a group whose elements commute is right invariant. -/
+theorem isMulRightInvariant_of_forall_commute {H : Type*} [Group H] [MeasurableSpace H]
+    (hc : ∀ a b : H, Commute a b) (μ : Measure H) [μ.IsMulLeftInvariant] :
+    μ.IsMulRightInvariant := by
+  refine ⟨fun c => ?_⟩
+  have e : (fun a : H => a * c) = (fun a => c * a) := funext fun a => (hc a c).eq
+  rw [e]
+  exact map_mul_left_eq_self μ c
+
+end GSpinGGP

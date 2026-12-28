@@ -11,9 +11,8 @@ import GSpinGGP.HarmonicAnalysis.LogNorm
 # `Ξ` moves by at most an exponential of the log-norm
 
 For a closed subgroup `G ⊆ A^×` with an Iwasawa decomposition `G = P K` and the log-norm `σ` of
-`G`: `δ_P(p) ≤ C e^{α σ(p)}` (`IwasawaDecomp.exists_delta_le_exp`), and
-`Ξ(g g') ≤ C e^{α σ(g')} Ξ(g)`, `Ξ(g' g) ≤ C e^{α σ(g')} Ξ(g)`
-(`IwasawaDecomp.exists_xi_mul_le_exp`). `isLogNorm_logNorm`: `σ` is a log-norm (`IsLogNorm`).
+`G`: `δ_P(p) ≤ C e^{α σ(p)}`, and `Ξ(g g') ≤ C e^{α σ(g')} Ξ(g)`, `Ξ(g' g) ≤ C e^{α σ(g')} Ξ(g)`
+(`IwasawaDecomp.exists_xi_mul_le_exp`).
 The case `g' = g⁻¹` contains the lower bound `Ξ(g) ≥ c e^{-α σ(g)}`.
 
 The arguments are the same over every local field; the binder `[PAdicField F]` is that of `logNorm`.
@@ -48,29 +47,12 @@ private theorem isInducing_lmulPiUnits : IsInducing (lmulPiUnits F A) := by
   rw [e]
   exact h2
 
-/-- `σ` is continuous. -/
-theorem continuous_logNorm (G : Subgroup Aˣ) [IsTopologicalGroup ↥G] :
-    Continuous (logNorm F G) := by
-  have hv : Continuous fun g : ↥G => ((g : Aˣ) : A) :=
-    Units.continuous_val.comp continuous_subtypeVal
-  exact continuous_const.add ((continuous_const.max (((continuous_lmulPi F).comp hv).norm.max
-    ((continuous_lmulPi F).comp (hv.comp continuous_inv)).norm)).log fun g =>
-      (zero_lt_one.trans_le (one_le_maxNorm (F := F) G g)).ne')
-
-/-- `σ` is a log-norm in the sense of `IsLogNorm`. -/
-theorem isLogNorm_logNorm (G : Subgroup Aˣ) [IsTopologicalGroup ↥G] :
-    IsLogNorm (logNorm F G) where
-  one_le := one_le_logNorm G
-  mul_le := logNorm_mul_le G
-  inv_eq := logNorm_inv G
-  bddAbove_image _ hK := hK.bddAbove_image (continuous_logNorm G).continuousOn
-
 namespace IwasawaDecomp
 
 variable {G : Subgroup Aˣ} [IsTopologicalGroup ↥G] [LocallyCompactSpace ↥G] (I : IwasawaDecomp ↥G)
 
 /-- `δ_P(p) ≤ C e^{α σ(p)}`. -/
-theorem exists_delta_le_exp : ∃ C α : ℝ, 0 < C ∧ 0 < α ∧ ∀ p : ↥I.P,
+private theorem exists_delta_le_exp : ∃ C α : ℝ, 0 < C ∧ 0 < α ∧ ∀ p : ↥I.P,
     I.delta p ≤ C * Real.exp (α * logNorm F G p) := by
   have : ProperSpace F := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace F
   have := FiniteDimensional.proper F
@@ -93,7 +75,7 @@ theorem exists_delta_le_exp : ∃ C α : ℝ, 0 < C ∧ 0 < α ∧ ∀ p : ↥I.
 variable [MeasurableSpace ↥G] [BorelSpace ↥G]
 
 /-- **`Ξ` moves by at most an exponential**: `Ξ(g g') ≤ C e^{α σ(g')} Ξ(g)`. -/
-theorem exists_xi_mul_right_le_exp :
+private theorem exists_xi_mul_right_le_exp :
     ∃ C α : ℝ, 0 < C ∧ 0 < α ∧ ∀ g g' : ↥G,
       I.xi (g * g') ≤ C * Real.exp (α * logNorm F G g') * I.xi g := by
   have hσ := isLogNorm_logNorm (F := F) G
@@ -107,22 +89,13 @@ theorem exists_xi_mul_right_le_exp :
       rw [Subgroup.coe_inv, eq_mul_inv_iff_mul_eq, I.iwP_mul_iwK]
     have h2 : logNorm F G (I.iwP (k * g')) ≤ 2 * M + logNorm F G g' := by
       rw [h1]
-      linarith [hσ.mul_le (k * g') ((I.iwK (k * g'))⁻¹ : ↥I.K), hσ.mul_le k g', hM k k.2,
-        hM _ ((I.iwK (k * g'))⁻¹).2]
+      linarith [hσ.mul_le (k * g') ((I.iwK (k * g'))⁻¹ : ↥I.K), hσ.mul_le k g', hM k k.property,
+        hM _ ((I.iwK (k * g'))⁻¹).property]
     rw [mul_assoc, ← Real.exp_add, ← mul_add]
     gcongr
   refine ⟨√(C * Real.exp (α * (2 * M))), α / 2, by positivity, by positivity, fun g g' => ?_⟩
-  set T := √(C * Real.exp (α * (2 * M))) * Real.exp (α / 2 * logNorm F G g')
-  have hpt : ∀ k : ↥I.K, √(I.rho ((k : ↥G) * (g * g'))) ≤ T * √(I.rho ((k : ↥G) * g)) := fun k => by
-    rw [← mul_assoc, I.rho_mul, Real.sqrt_mul (I.rho_pos _).le, mul_comm]
-    refine mul_le_mul_of_nonneg_right ?_ (Real.sqrt_nonneg _)
-    refine (Real.sqrt_le_sqrt (hρ _ g')).trans_eq ?_
-    rw [Real.sqrt_mul (by positivity), ← Real.exp_half, mul_div_right_comm]
-  have hint := integral_mono (I.integrable_sqrt_rho_mul (g * g'))
-    ((I.integrable_sqrt_rho_mul g).const_mul T) hpt
-  rw [integral_const_mul] at hint
-  refine (mul_le_mul_of_nonneg_left hint (inv_nonneg.2 ENNReal.toReal_nonneg)).trans_eq ?_
-  exact mul_left_comm _ _ _
+  refine I.xi_mul_le_of_sqrt_rho_le (fun k => (Real.sqrt_le_sqrt (hρ k g')).trans_eq ?_) g
+  rw [Real.sqrt_mul (by positivity), ← Real.exp_half, mul_div_right_comm]
 
 /-- **`Ξ` moves by at most an exponential**, on both sides, for `G` unimodular. -/
 theorem exists_xi_mul_le_exp [T2Space ↥G] [SecondCountableTopology ↥G]

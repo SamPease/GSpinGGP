@@ -92,7 +92,8 @@ the axiom it tests.  `local_ggp` does not import this file.
   three instances are proved from `hc_character_exists_admissible`,
   `hc_character_isQuasiCharacter_admissible` and `germ_unique`
   (`hc_character_exists_admissible_levi_of_len_eq_zero`,
-  `hc_character_isQuasiCharacter_admissible_levi_of_len_eq_zero`, `germ_unique_levi_of_len_eq_zero`);
+  `hc_character_isQuasiCharacter_admissible_levi_of_len_eq_zero`,
+  `germ_unique_levi_of_len_eq_zero`);
   hypotheses satisfiable on every datum for the trivial representation, and the nondegeneracy
   hypothesis at empty flags (`nondegenerate_of_len_eq_zero`); θ = 0 has zero germs on `M(F)`
   (`germ_levi_zero`). Not covered: proper Levi subgroups, nonzero nilpotent orbits.
@@ -121,7 +122,8 @@ the axiom it tests.  `local_ggp` does not import this file.
 * `rodier_germ_one`: V at `toyD`, `π = 1` (`toyD_rodier_trivialRep`); C
   (`toyD_charG_trivialRep_one`). Not covered: `π` without models.
 * `waldspurger_goodNbhd`: C, smoke tests (`toyD_goodNbhd_smoke`, and `toyD_goodNbhd_exp_clopen`
-  for the clause "`exp(ω)` open and closed in `Z_G(x)(F)`"). Not covered: the exponential-homeomorphism clause.
+  for the clause "`exp(ω)` open and closed in `Z_G(x)(F)`"). Not covered: the
+  exponential-homeomorphism clause.
 * `germLie_unique_SO` (`AxiomRedTeam/Luo.lean`): V on the smallest Luo datum, every `θ`
   (`L0_germLie_unique`), nonvacuous (`L0_hasGermExpansionLie`); the hypothesis `X ∈ 𝔤` is needed
   (`L0_germLie_unique_needs_mem_lie`); consequences on any Luo datum
@@ -130,9 +132,9 @@ the axiom it tests.  `local_ggp` does not import this file.
   (`luo_conclusion_L0`; `luo_lie_geomExpansion_SO` is now a theorem in
   `TraceFormula/LuoExpansion.lean`). Not covered: several orbits.
 * `waldspurger2010_thm_7_9`: C, junk values: `I_N` vanishes for `f = 0` or `θ = 0`, so
-  the axiom forces `I(θ, τ) = 0` there (`Igeom_eq_zero_of_f_zero`, nonvacuous: `isVeryCuspidal_zero`,
-  `isThetaFW1_zero`; `Igeom_zero_left`). Not covered: a constructed `W1Input` (special lattices,
-  measures) with both sides computed.
+  the axiom forces `I(θ, τ) = 0` there (`Igeom_eq_zero_of_f_zero`, nonvacuous:
+  `isVeryCuspidal_zero`, `isThetaFW1_zero`; `Igeom_zero_left`). Not covered: a
+  constructed `W1Input` (special lattices, measures) with both sides computed.
 * `waldspurger2010_lemme_6_1_exists_thetaF` (`AxiomRedTeam/WaldspurgerLie.lean`): V on the
   smallest Luo datum, every `μG` and `f` (`exists_thetaF_conclusion_L0`), hypotheses satisfiable
   (`L0_nondeg_QV`, `L0_not_isHypPlane_QV`, `w1_isVeryCuspidal`); P, the axiom's `τ` has
@@ -184,8 +186,8 @@ the axiom it tests.  `local_ggp` does not import this file.
   `FlagLeviDatum.exists_iwasawaPair_of_le`, using `tits_iwasawa_specialStab`). C: one witness at
   `toyD` satisfies all three `Ξ` axioms simultaneously (`toyD_joint_all_three_xi_axioms`,
   axiom-free). The `GL₂` opposite-unipotent integral (sign of `δ_P(m)^{-1/2}` and convergence
-  threshold `D' ≥ max(3, D + 2)`) is verified by hand, not in Lean. Not covered in Lean: non-constant
-  `Ξ`, non-trivial `δ_P`, and non-compact `Ū` in the conclusions.
+  threshold `D' ≥ max(3, D + 2)`) is verified by hand, not in Lean. Not covered in Lean:
+  non-constant `Ξ`, non-trivial `δ_P`, and non-compact `Ū` in the conclusions.
 * `kottwitz_nilpotent_sq_smul`: V for `N = 0` and on `toyData` (`kottwitz_sq_smul_toy`). Not
   covered: `N ≠ 0`.
 * `exists_isSelfDual`, now a theorem (`Foundations/SelfDualExists.lean`): hypothesis needed
@@ -223,9 +225,9 @@ the axiom it tests.  `local_ggp` does not import this file.
   nonabelian `𝔰𝔩₂` model for the nonzero regular nilpotent orbit `regOrbit`
   (`jHat_conj_eq_of_isOrbitMeasure`, `sl2_jHat_regOrbit_locallyConstant`,
   `sl2_isLieQuasiCharacter_jHat_regOrbit`, proved without `bp_prop_4_1_1_i_jHat` or
-  `hc_exists_isOrbitMeasure_isJHat`); type-checks of `GGPData.jHatQC` with `GGPData.end_step_of_jHat`
-  and `bp_sqrt_weylDiscLie_mul_locallyBounded`. Not covered on a `GGPData`: nonzero non-regular
-  nilpotent orbits.
+  `hc_exists_isOrbitMeasure_isJHat`); type-checks of `GGPData.jHatQC` with
+  `GGPData.end_step_of_jHat` and `bp_sqrt_weylDiscLie_mul_locallyBounded`. Not covered on a
+  `GGPData`: nonzero non-regular nilpotent orbits.
 * `bp_eq_3_4_6_gspin` (`AxiomRedTeam/BPRegNilVanish.lean`): V for `f = 0` on every split odd space
   (`bp_eq_3_4_6_gspin_zero_check`, axiom-free), in dimension `1` (`bp_eq_3_4_6_gspin_dim_one_check`,
   where `splitCartanGSpin Q w 0 = gspin Q` forces `f = 0`), for empty `NilReg` on `soSub Q`
@@ -394,10 +396,11 @@ the axiom it tests.  `local_ggp` does not import this file.
   covered: the full group in a case with a proper chamber.
 * `bp_unipotent_xi_integrable` (`AxiomRedTeam/UnipotentXi.lean`): V for `P = G`
   (`unipotentXi_check_trivial`) and for `Q` anisotropic, where the hypotheses hold with `φ = 0`
-  (`unipotentXi_check_anisotropic`); the hypothesis `IsNondegAddChar` allows `φ = 0` for a
-  hyperbolic plane (`isNondegAddChar_zero_of_plane`), excludes it when there is a proper parabolic
-  subgroup (`not_isNondegAddChar_zero`), and for the split form in dimension `4` excludes one simple
-  root coordinate alone (`not_isNondegAddChar_splitFour`) but not the sum of both
+  (`unipotentXi_check_anisotropic`), and for a hyperbolic plane, where they also hold with `φ = 0`
+  and `N = 1` (`isNondegAddChar_zero_of_plane`, `eq_one_of_mem_flagUnip_plane`,
+  `unipotentXi_check_plane`); the hypothesis `IsNondegAddChar` excludes `φ = 0` when there is a
+  proper parabolic subgroup (`not_isNondegAddChar_zero`), and for the split form in
+  dimension `4` excludes one simple root coordinate alone (`not_isNondegAddChar_splitFour`) but not the sum of both
   (`isNondegAddChar_splitFour`); automation probes. Not covered: convergence for `N ≠ 1`.
 
 `WholeSystem.lean` also proves, at `toyD`, the conclusions of several `sorry` statements on the

@@ -11,8 +11,9 @@ import GSpinGGP.Literature.UnipotentXi
 * (V) `unipotentXi_check_trivial`: for an empty second flag, i.e. `P = G`, `N = 1`, the conclusion
   holds; proved without the axiom.  `unipotentXi_check_anisotropic`: for `Q` anisotropic the
   hypotheses hold with `φ = 0`, and so does the conclusion; proved without the axiom.
-* `isNondegAddChar_zero_of_plane`: the hypotheses hold with `φ = 0` for a hyperbolic plane, where
-  `GSpin(V)` is a torus.
+* (V) `unipotentXi_check_plane`: for a hyperbolic plane, where `GSpin(V)` is a torus, the hypotheses
+  hold with `φ = 0` (`isNondegAddChar_zero_of_plane`) for a flag of length `1`, and so does the
+  conclusion, because `N = 1` (`eq_one_of_mem_flagUnip_plane`); proved without the axiom.
 * `not_isNondegAddChar_zero`: `φ = 0` is excluded as soon as there is a proper parabolic subgroup
   containing the stabilizer of the flag (for `dim V = 3` isotropic, say).  Otherwise the axiom would
   claim the convergence of `∫_N Ξ e^{εσ}`.
@@ -79,8 +80,36 @@ theorem isNondegAddChar_zero_of_plane (hQ : IsNondeg Q) {e f : Fin 1 → V}
     (c := fun _ => 1) (fun _ => one_ne_zero) (w := 0) (zero_mem _) (c' := 1)
     (Or.inr ⟨rfl, one_ne_zero⟩)
   have h0 : frameChar Q e f (fun _ => 1) 0 1 = 0 := LinearMap.ext fun A => by
-    simp [frameChar_apply, IsHypFrame.succVec]
+    simp [frameChar_apply, succVec]
   rwa [h0] at h
+
+/-- For a hyperbolic plane the unipotent radical of the flag of the frame is trivial. -/
+theorem eq_one_of_mem_flagUnip_plane (hQ : IsNondeg Q) {e f : Fin 1 → V}
+    (hF : IsHypFrame Q ⊥ e f) {n : GSpin Q} (hn : n ∈ flagUnip (hF.flag hQ)) : n = 1 := by
+  have hdim : finrank K V = 2 := by have := hF.finrank_add; rw [finrank_bot] at this; omega
+  obtain ⟨t, ht, ht'⟩ := exists_smul_of_isometry_det_one hdim (hF.apply_e_eq_zero 0)
+    (hF.apply_f_eq_zero 0) (hF.polar_ef_self 0) (specP Q n : V →ₗ[K] V) (specP_isometry n)
+    (det_specP n)
+  rw [LinearEquiv.coe_toLinearMap] at ht ht'
+  have he0 : e 0 ≠ 0 := fun h => by
+    have := hF.polar_ef_self 0; rw [h] at this; simp at this
+  -- `P(n) e₀ - e₀ ∈ Z₀ = 0`
+  have h1 := hn.2.1 (⟨0, by rw [hF.flag_len]; omega⟩ : Fin (hF.flag hQ).len) (e 0) (by
+    change e 0 ∈ (hF.flag hQ).sub (1 : Fin 2)
+    rw [hF.flag_sub hQ]; exact Submodule.subset_span ⟨0, by simp, rfl⟩)
+  rw [show (⟨0, by rw [hF.flag_len]; omega⟩ : Fin (hF.flag hQ).len).castSucc = 0 from rfl,
+    (hF.flag hQ).sub_zero, Submodule.mem_bot, sub_eq_zero] at h1
+  have ht1 : ((t⁻¹ : Kˣ) : K) = 1 := by
+    have h2 : (((t⁻¹ : Kˣ) : K) - 1) • e 0 = 0 := by rw [sub_smul, one_smul, ← ht, h1, sub_self]
+    exact sub_eq_zero.1 ((smul_eq_zero.1 h2).resolve_right he0)
+  have ht2 : (t : K) = 1 := by
+    have : t⁻¹ = 1 := Units.ext ht1
+    rw [inv_eq_one.1 this]; rfl
+  refine eq_one_of_specP_eq_one hQ (LinearEquiv.ext fun v => ?_) hn.2.2.2
+  have h := hF.proj_mem v
+  rw [Submodule.mem_bot, sub_eq_zero, IsHypFrame.frameSum, Fin.sum_univ_one] at h
+  rw [h, map_add, map_smul, map_smul, ht, ht', ht1, ht2, one_smul, one_smul]
+  rfl
 
 /-- For `W = 0`, `n = 2` the sum of both simple root coordinates is non-degenerate. -/
 theorem isNondegAddChar_splitFour (hQ : IsNondeg Q) {e f : Fin 2 → V} (hF : IsHypFrame Q ⊥ e f) :
@@ -138,7 +167,7 @@ theorem not_isNondegAddChar_splitFour (hQ : IsNondeg Q) {e f : Fin 2 → V}
     exact (Submodule.mem_bot K).1 h1
   have hA : ((specP Q n : V →ₗ[K] V) - 1 : Module.End K V) (e 0) = 0 := he
   rw [frameChar_apply, Fin.sum_univ_two, hA]
-  simp [IsHypFrame.succVec]
+  simp [succVec]
 
 end Algebra
 
@@ -153,7 +182,7 @@ theorem unipotentXi_check_trivial (hQ : IsNondeg Q) (I : IwasawaDecomp (GSpin Q)
       I.xi (n : GSpin Q) * Real.exp (ε * logNorm F (GSpin Q) n) *
         (1 + ‖φ ((specP Q n : V →ₗ[F] V) - 1)‖) ^ (-δ)) μ := by
   have : Subsingleton ↥(flagUnip Fl') := ⟨fun a b => Subtype.ext
-    ((eq_one_of_mem_flagUnip hQ h a.2).trans (eq_one_of_mem_flagUnip hQ h b.2).symm)⟩
+    ((eq_one_of_mem_flagUnip hQ h a.property).trans (eq_one_of_mem_flagUnip hQ h b.property).symm)⟩
   have : IsFiniteMeasure μ := ⟨isCompact_univ.measure_lt_top⟩
   exact ⟨1, one_pos, Integrable.of_finite⟩
 
@@ -170,6 +199,21 @@ theorem unipotentXi_check_anisotropic (hQ : IsNondeg Q) (han : Q.Anisotropic)
     flagStab_eq_top_of_len_eq_zero _ (len_eq_zero_of_anisotropic han Fl)
   exact ⟨(isNondegAddChar_zero_iff Fl).2 fun Fl' _ => h Fl', by rw [h, h],
     unipotentXi_check_trivial hQ I 0 (len_eq_zero_of_anisotropic han Fl') μ δ⟩
+
+/-- **(V) hyperbolic plane**: the hypotheses of the axiom hold with `φ = 0`, and the conclusion
+holds; proved without the axiom. -/
+theorem unipotentXi_check_plane (hQ : IsNondeg Q) {e f : Fin 1 → V} (hF : IsHypFrame Q ⊥ e f)
+    (I : IwasawaDecomp (GSpin Q)) [LocallyCompactSpace (GSpin Q)]
+    (μ : Measure ↥(flagUnip (hF.flag hQ))) [μ.IsHaarMeasure] (δ : ℝ) :
+    IsNondegAddChar (hF.flag hQ) 0 ∧
+    ∃ ε : ℝ, 0 < ε ∧ Integrable (fun n : ↥(flagUnip (hF.flag hQ)) =>
+      I.xi (n : GSpin Q) * Real.exp (ε * logNorm F (GSpin Q) n) *
+        (1 + ‖(0 : Module.End F V →ₗ[F] F) ((specP Q n : V →ₗ[F] V) - 1)‖) ^ (-δ)) μ := by
+  have : Subsingleton ↥(flagUnip (hF.flag hQ)) := ⟨fun a b => Subtype.ext
+    ((eq_one_of_mem_flagUnip_plane hQ hF a.property).trans
+      (eq_one_of_mem_flagUnip_plane hQ hF b.property).symm)⟩
+  have : IsFiniteMeasure μ := ⟨isCompact_univ.measure_lt_top⟩
+  exact ⟨isNondegAddChar_zero_of_plane hQ hF, 1, one_pos, Integrable.of_finite⟩
 
 /-- Automation probe: the axiom in context does not close `False`. -/
 example (hQ : IsNondeg Q) {Fl : IsotropicFlag Q} (hFl : Fl.IsFull) (I : IwasawaDecomp (GSpin Q))

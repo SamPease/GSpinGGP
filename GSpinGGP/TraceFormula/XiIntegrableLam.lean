@@ -38,26 +38,6 @@ namespace GGPData
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F] (d : GGPData F)
 
-/-- `σ_G(a, a) ≤ C σ_{G₀}(a, a)` on `GSpin(W)`. -/
-private theorem exists_logNormG_diag_le_base :
-    ∃ C : ℝ, 1 ≤ C ∧ ∀ a : GSpin d.QW,
-      d.logNormG (d.diag a) ≤ C * d.base.logNormG (d.base.diag a) := by
-  obtain ⟨C, hC, h⟩ := exists_logNorm_le_of_affine (F := F)
-    ((LinearMap.inl F (CliffordAlgebra d.QW) (CliffordAlgebra d.QV) +
-      LinearMap.inr F (CliffordAlgebra d.QW) (CliffordAlgebra d.QV) ∘ₗ
-        (CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ)).toLinearMap) ∘ₗ
-      LinearMap.fst F (CliffordAlgebra d.QW) (CliffordAlgebra d.base.QV)) (0 : d.ambient)
-  have key : ∀ a : GSpin d.QW, (((d.diag a : ↥d.G) : d.ambientˣ) : d.ambient) =
-      ((LinearMap.inl F (CliffordAlgebra d.QW) (CliffordAlgebra d.QV) +
-        LinearMap.inr F (CliffordAlgebra d.QW) (CliffordAlgebra d.QV) ∘ₗ
-          (CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ)).toLinearMap) ∘ₗ
-        LinearMap.fst F (CliffordAlgebra d.QW) (CliffordAlgebra d.base.QV))
-          (((d.base.diag a : ↥d.base.G) : d.base.ambientˣ) : d.base.ambient) + 0 := fun a =>
-    Prod.ext ((add_zero _).trans (add_zero _)).symm ((add_zero _).trans (zero_add _)).symm
-  refine ⟨C, hC, fun a => h _ _ _ _ (key a) ?_⟩
-  rw [← map_inv, ← map_inv]
-  exact key a⁻¹
-
 /-- `Ξ^{G₀}(a) ≥ c e^{-α σ(a)}`. -/
 private theorem exists_exp_neg_le_xiHC (IW : d.IwasawaDatum) :
     ∃ C α : ℝ, 0 < C ∧ 0 < α ∧ ∀ g, Real.exp (-(α * d.logNormG g)) ≤ C * IW.xiHC g := by
@@ -83,13 +63,10 @@ private theorem lamIntegrand_nonneg (IW : d.IwasawaDatum) (ε δ : ℝ) (h : ↥
 private theorem lamIntegrand_AGHinH_mul (IW : d.IwasawaDatum) (ε δ : ℝ) {s : ↥d.H}
     (hs : s ∈ d.AGHinH) (h : ↥d.H) : lamIntegrand d IW ε δ (s * h) = lamIntegrand d IW ε δ h := by
   have h1 : d.logNormMod ((s * h : ↥d.H) : ↥d.G) = d.logNormMod h :=
-    d.isLogNorm_logNormG.infLeft_mul_left (S := d.AGH) (s := (s : ↥d.G)) hs _
+    d.logNormModSub_mul_left d.AGH hs _
   have h2 : d.lam (s * h) = d.lam h := by
     rw [d.lam_mul, d.lam_eq_zero_of_mem_AGH hs, zero_add]
   rw [lamIntegrand, d.xiHC_AGHinH_mul IW hs, h1, h2]; rfl
-
-private theorem diagToH_scalarGSpin_mem (c : Fˣ) : d.diagToH (scalarGSpin d.QW c) ∈ d.AGHinH :=
-  ⟨c, rfl⟩
 
 /-- The pointwise estimate, for real numbers: `x = Ξ^G(a n)`, `x' = Ξ^G(n)`, `m`, `σ` the log-norms
 of `a n` modulo `A_{G,H}` and in `G`, `t` that of `n`, `S` that of `a`. -/
@@ -232,7 +209,7 @@ private theorem exists_lintegral_N_le_aux (IW : d.IwasawaDatum) (IW₀ : d.base.
 `G₀ = GSpin(W) × GSpin(V₀)`, with `σ`, `σ₀` the log-norms of `G`, `G₀` modulo `A_{G,H}`.
 
 Non-archimedean proof; the statement has the same form over `ℝ` and `ℂ`. -/
-theorem exists_lintegral_N_xiHC_exp_le (IW : d.IwasawaDatum) (IW₀ : d.base.IwasawaDatum)
+private theorem exists_lintegral_N_xiHC_exp_le (IW : d.IwasawaDatum) (IW₀ : d.base.IwasawaDatum)
     {δ ε₀ : ℝ} (hδ : 0 < δ) (hε₀ : 0 < ε₀) : ∃ ε C : ℝ, 0 < ε ∧ 0 < C ∧ ∀ a : GSpin d.QW,
       ∫⁻ n : ↥d.N, ENNReal.ofReal (IW.xiHC (d.diagToH a * d.inrToH n : ↥d.H) *
           Real.exp (ε * d.logNormMod (d.diagToH a * d.inrToH n : ↥d.H)) *
@@ -250,10 +227,10 @@ theorem exists_lintegral_N_xiHC_exp_le (IW : d.IwasawaDatum) (IW₀ : d.base.Iwa
     rw [map_mul]; exact hs.le
   have h1 : IW₀.xiHC (d.base.diag (scalarGSpin d.QW c * a)) = IW₀.xiHC (d.base.diag a) := by
     rw [map_mul]
-    exact d.base.xiHC_AGHinH_mul IW₀ (d.base.diagToH_scalarGSpin_mem c) (d.base.diagToH a)
+    exact d.base.xiHC_AGHinH_mul IW₀ (d.base.mem_AGHinH_iff.2 ⟨c, rfl⟩) (d.base.diagToH a)
   have h2 : ∀ n : ↥d.N, lamIntegrand d IW ε δ (d.diagToH (scalarGSpin d.QW c * a) * d.inrToH n) =
       lamIntegrand d IW ε δ (d.diagToH a * d.inrToH n) := fun n => by
-    rw [map_mul, mul_assoc, d.lamIntegrand_AGHinH_mul IW ε δ (d.diagToH_scalarGSpin_mem c)]
+    rw [map_mul, mul_assoc, d.lamIntegrand_AGHinH_mul IW ε δ (d.mem_AGHinH_iff.2 ⟨c, rfl⟩)]
   have h3 := h (scalarGSpin d.QW c * a)
   simp only [h2] at h3
   refine h3.trans (ENNReal.ofReal_le_ofReal ?_)
@@ -273,8 +250,8 @@ private theorem measurable_of_out {Y : Type*} [MeasurableSpace Y] {f : ↥d.H �
   have h1 : f = (fun q : d.HmodAGH => f (Quotient.out q)) ∘ QuotientGroup.mk := funext fun h => by
     obtain ⟨s, hs⟩ := QuotientGroup.mk_out_eq_mul d.AGHinH h
     change f h = f (Quotient.out (QuotientGroup.mk h : d.HmodAGH))
-    rw [hs, Subgroup.mem_center_iff.1 (d.AGHinH_le_center s.2) h]
-    exact (hf s s.2 h).symm
+    rw [hs, Subgroup.mem_center_iff.1 (d.AGHinH_le_center s.property) h]
+    exact (hf s s.property h).symm
   rw [h1]
   exact hm.comp QuotientGroup.continuous_mk.measurable
 
@@ -299,7 +276,7 @@ private theorem lintegral_quot_lt_top_of_r_eq_zero (hr : d.r = 0) (IW : d.Iwasaw
   let f : ↥d.H → ℝ≥0∞ := fun h => ENNReal.ofReal (IW.xiHC h * Real.exp (ε * d.logNormMod h))
   have hf : ∀ s ∈ d.AGHinH, ∀ h, f (s * h) = f h := fun s hs h => by
     have h1 : d.logNormMod ((s * h : ↥d.H) : ↥d.G) = d.logNormMod h :=
-      d.isLogNorm_logNormG.infLeft_mul_left (S := d.AGH) (s := (s : ↥d.G)) hs _
+      d.logNormModSub_mul_left d.AGH hs _
     simp only [f]
     rw [d.xiHC_AGHinH_mul IW hs, h1]
   have hfm : Measurable f := d.measurable_of_out hf
@@ -314,8 +291,7 @@ private theorem lintegral_quot_lt_top_of_r_eq_zero (hr : d.r = 0) (IW : d.Iwasaw
     refine lintegral_congr fun n => ?_
     rw [d.eq_one_of_mem_N_of_r_eq_zero hr n, map_one, mul_one]
   have : Subsingleton ↥d.N :=
-    ⟨fun a b => (d.eq_one_of_mem_N_of_r_eq_zero hr a).trans
-      (d.eq_one_of_mem_N_of_r_eq_zero hr b).symm⟩
+    d.subsingleton_N_of_r_eq_zero hr
   simp only [h2] at h1
   rw [lintegral_mul_const' _ _ isCompact_univ.measure_ne_top] at h1
   exact ENNReal.lt_top_of_mul_ne_top_left (ENNReal.lt_top_of_mul_ne_top_right h1.ne hc0).ne

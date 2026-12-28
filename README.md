@@ -285,7 +285,8 @@ Lean statement. The docstrings give the full detail.
   it, stated for connected reductive groups over `p`-adic fields and `ℝ` and applied to `GSpin(V)`
   over `p`-adic fields. The identification of parabolic subgroups with stabilizers of isotropic
   flags, of `Ξ`, and of non-degeneracy (nontrivial on the unipotent radical of every proper
-  parabolic subgroup containing the minimal one) is written in the docstring.
+  parabolic subgroup containing the minimal one) is written in the docstring; the source does not
+  define "non-degenerate", and the usual meaning is used.
 
 </details>
 

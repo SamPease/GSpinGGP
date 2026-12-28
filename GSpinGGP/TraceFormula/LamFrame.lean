@@ -43,44 +43,23 @@ theorem isHypFrame_up (hF : IsHypFrame d.Q0 W' e f) :
     IsHypFrame d.QV (W'.map d.iota0Isom.toLinearMap) (jointF e) (jointE f) :=
   (isHypFrame_joint hF.symm).symm
 
-theorem jointF_natAdd (e : Fin s → d.V0) (j : Fin d.r) :
-    jointF e (Fin.natAdd s j) = (2 * (d.ν : F))⁻¹ • d.zV ((j : ℤ) + 1) := by
-  rw [jointF, Fin.append_right, Function.comp_apply, zbD]
-  congr 2
-  have := j.2
-  rw [Fin.val_rev]; omega
-
-theorem jointE_natAdd (f : Fin s → d.V0) (j : Fin d.r) :
-    jointE f (Fin.natAdd s j) = d.zV (-(j : ℤ) - 1) := by
-  rw [jointE, Fin.append_right, Function.comp_apply, zb]
-  congr 1
-  have := j.2
-  rw [Fin.val_rev]; omega
-
-theorem jointF_castAdd (e : Fin s → d.V0) (i : Fin s) :
-    jointF e (Fin.castAdd d.r i) = d.iota0 (e i) := by
-  rw [jointF, Fin.append_left, Function.comp_apply]
-
-theorem jointE_castAdd (f : Fin s → d.V0) (i : Fin s) :
-    jointE f (Fin.castAdd d.r i) = d.iota0 (f i) := by
-  rw [jointE, Fin.append_left, Function.comp_apply]
+theorem zV_eq_smul_jointF (e : Fin s → d.V0) (j : Fin d.r) :
+    d.zV ((j : ℤ) + 1) = (2 * (d.ν : F)) • jointF e (Fin.natAdd s j) := by
+  rw [jointF_natAdd, smul_smul, mul_inv_cancel₀ (mul_ne_zero two_ne_zero d.ν.ne_zero), one_smul]
 
 /-- The flag of the frame refines `Z_•`. -/
 theorem flagStab_up_le (hF : IsHypFrame d.Q0 W' e f) :
     flagStab ((isHypFrame_up hF).flag d.nondeg_QV) ≤ flagStab d.flag := by
   intro g hg
   rw [IsHypFrame.mem_flagStab_flag_iff] at hg
-  have h2 : (2 * (d.ν : F)) ≠ 0 := mul_ne_zero two_ne_zero d.ν.ne_zero
   refine mem_flagStab_iff.2 fun i v hv => ?_
-  have hi : (i : ℕ) < d.r + 1 := i.2
+  have hi : (i : ℕ) < d.r + 1 := i.isLt
   refine Submodule.span_induction (p := fun v _ => specP d.QV g v ∈ d.flag.sub i) ?_
     (by rw [map_zero]; exact zero_mem _) (fun x y _ _ hx hy => by rw [map_add]; exact add_mem hx hy)
     (fun c x _ hx => by rw [map_smul]; exact Submodule.smul_mem _ _ hx) hv
   rintro _ ⟨j, rfl⟩
-  have hj := j.2
-  have hz : ∀ k : Fin d.r, d.zV ((k : ℤ) + 1) = (2 * (d.ν : F)) • jointF e (Fin.natAdd s k) :=
-    fun k => by rw [jointF_natAdd, smul_smul, mul_inv_cancel₀ h2, one_smul]
-  have hzj := hz ⟨d.r - 1 - j, by omega⟩
+  have hj := j.isLt
+  have hzj := zV_eq_smul_jointF e (⟨d.r - 1 - j, by omega⟩ : Fin d.r)
   rw [show (((⟨d.r - 1 - j, by omega⟩ : Fin d.r) : ℕ) : ℤ) + 1 = (d.r : ℤ) - (j : ℕ) by
     simp only; omega] at hzj
   change specP d.QV g (d.zV ((d.r : ℤ) - (j : ℕ))) ∈ _
@@ -89,10 +68,10 @@ theorem flagStab_up_le (hF : IsHypFrame d.Q0 W' e f) :
   rintro _ ⟨l, hl, rfl⟩
   have hl' : s + (d.r - 1 - j) ≤ (l : ℕ) := Fin.le_def.1 (Set.mem_ofPred_eq ▸ hl)
   induction l using Fin.addCases with
-  | left l => have := l.2; simp only [Fin.val_castAdd] at hl'; omega
+  | left l => have := l.isLt; simp only [Fin.val_castAdd] at hl'; omega
   | right l =>
     simp only [Fin.val_natAdd] at hl'
-    have hl2 := l.2
+    have hl2 := l.isLt
     rw [jointF_natAdd]
     refine Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨d.r - 1 - l, by omega⟩, ?_⟩)
     simp only
@@ -160,7 +139,7 @@ variable {n : GSpin d.QV} (hn : n ∈ d.N)
 include hn
 
 /-- `(n - 1) ι₀(x) ⊥ ι₀(V₀)`. -/
-theorem bform_iota0_sub (x y : d.V0) :
+private theorem bform_iota0_sub (x y : d.V0) :
     bform d.QV (d.iota0 y) (((specP d.QV n : d.V →ₗ[F] d.V) - 1 : Module.End F d.V)
       (d.iota0 x)) = 0 := by
   rw [bform_comm]
@@ -168,7 +147,7 @@ theorem bform_iota0_sub (x y : d.V0) :
     (hn.2.2.1 _ (d.iota0_mem_orthogonal_top x))
 
 omit hn in
-theorem bform_neg_one_sub (hr : 0 < d.r) (x : d.V0) :
+private theorem bform_neg_one_sub (hr : 0 < d.r) (x : d.V0) :
     bform d.QV (d.zV (-1)) (((specP d.QV n : d.V →ₗ[F] d.V) - 1 : Module.End F d.V)
       (d.iota0 x)) = ell n x := by
   change bform d.QV (d.zV (-1)) (specP d.QV n (d.iota0 x) - d.iota0 x) = _
@@ -188,29 +167,31 @@ theorem frameChar_joint (hr : 0 < d.r) (e f : Fin s → d.V0) (c : Fin s → F) 
   have h2 : (2 * (d.ν : F)) ≠ 0 := mul_ne_zero two_ne_zero d.ν.ne_zero
   rw [frameChar_apply, Fin.sum_univ_add]
   congr 1
-  · refine Finset.sum_congr rfl fun i _ => ?_
+  · -- the vectors `ι₀ eᵢ`: only the last one is moved out of `ι₀(V₀)^⊥`
+    refine Finset.sum_congr rfl fun i _ => ?_
     rw [Fin.append_left, jointF_castAdd, jointE_castAdd, Fin.val_castAdd,
       bform_iota0_sub hn, zero_add]
-    have hi := i.2
+    have hi := i.isLt
     rcases eq_or_ne ((i : ℕ) + 1) s with h | h
-    · have hs : IsHypFrame.succVec (jointE f) (Fin.castAdd d.r i) = d.zV (-1) := by
-        rw [IsHypFrame.succVec, dite_eq_left (by simp only [Fin.val_castAdd]; omega)]
+    · have hs : succVec (jointE f) (Fin.castAdd d.r i) = d.zV (-1) := by
+        rw [succVec, dite_eq_left (by simp only [Fin.val_castAdd]; omega)]
         rw [show (⟨(Fin.castAdd d.r i : ℕ) + 1, by simp only [Fin.val_castAdd]; omega⟩ :
           Fin (s + d.r)) = Fin.natAdd s ⟨0, hr⟩ from Fin.ext (by simpa using h), jointE_natAdd]
         rfl
       rw [ite_eq_left h, hs, bform_neg_one_sub hr, bform_neg_one_sub hr]
-    · have hs : IsHypFrame.succVec (jointE f) (Fin.castAdd d.r i) =
+    · have hs : succVec (jointE f) (Fin.castAdd d.r i) =
           d.iota0 (f ⟨i + 1, by omega⟩) := by
-        rw [IsHypFrame.succVec, dite_eq_left (by simp only [Fin.val_castAdd]; omega)]
+        rw [succVec, dite_eq_left (by simp only [Fin.val_castAdd]; omega)]
         exact jointE_castAdd f ⟨i + 1, by omega⟩
       rw [ite_eq_right h, hs, bform_iota0_sub hn, bform_iota0_sub hn]
       simp
-  · have h3 : ∀ j : Fin d.r, 2 * (d.ν : F) * bform d.QV
-        (IsHypFrame.succVec (jointE f) (Fin.natAdd s j)) (A (jointF e (Fin.natAdd s j))) =
+  · -- the vectors `z_{j+1}`: their first terms sum to `λ'`
+    have h3 : ∀ j : Fin d.r, 2 * (d.ν : F) * bform d.QV
+        (succVec (jointE f) (Fin.natAdd s j)) (A (jointF e (Fin.natAdd s j))) =
         if (j : ℕ) + 1 < d.r then
           bform d.QV (d.zV (-(j : ℤ) - 2)) (specP d.QV n (d.zV ((j : ℤ) + 1))) else 0 := by
       intro j
-      rw [IsHypFrame.succVec]
+      rw [succVec]
       split_ifs with h h' h'
       · rw [show (⟨(Fin.natAdd s j : ℕ) + 1, h⟩ : Fin (s + d.r)) = Fin.natAdd s ⟨j + 1, h'⟩ from
           Fin.ext (by simp [add_assoc]), jointE_natAdd, jointF_natAdd, map_smul, map_smul,
@@ -229,6 +210,7 @@ theorem frameChar_joint (hr : 0 < d.r) (e f : Fin s → d.V0) (c : Fin s → F) 
       · simp only [Fin.val_natAdd] at h; omega
       · simp
     simp only [Fin.append_right, h3, Finset.sum_add_distrib]
+    -- the terms `b(f₀, A w)` and `c' b(f₁, A f₀)`, present here for `s = 0` only
     rw [add_comm]
     congr 1
     split_ifs with hs
@@ -245,43 +227,32 @@ end FrameChar
 
 /-! ### The torus -/
 
-/-- The diagonal matrix with entries `t^{i-s}`. -/
-private def lamDiag (s n : ℕ) (t : Fˣ) : GL (Fin n) F where
-  val := Matrix.diagonal fun i => ((t ^ ((i : ℤ) - s) : Fˣ) : F)
-  inv := Matrix.diagonal fun i => ((t ^ ((s : ℤ) - i) : Fˣ) : F)
-  val_inv := by
-    rw [Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
-    congr 1; funext i
-    rw [← Units.val_mul, ← zpow_add]; simp
-  inv_val := by
-    rw [Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
-    congr 1; funext i
-    rw [← Units.val_mul, ← zpow_add]; simp
-
 /-- The torus `a(t)` acting by `t^{i-s}` on the `i`-th vector of the frame of `V`. -/
 def lamTorus (hF : IsHypFrame d.Q0 W' e f) (t : Fˣ) : GSpin d.QV :=
-  glLift d.nondeg_QV (isHypFrame_up hF) (lamDiag s _ t)
+  glLift d.nondeg_QV (isHypFrame_up hF)
+    (Matrix.GeneralLinearGroup.diagonal fun i => t ^ ((i : ℤ) - s))
 
 theorem continuous_lamTorus (hF : IsHypFrame d.Q0 W' e f) : Continuous (lamTorus hF) := by
   refine (isClosedEmbedding_glLift d.nondeg_QV (isHypFrame_up hF)).continuous.comp ?_
   have h : ∀ k : Fin (s + d.r) → ℤ, Continuous fun t : Fˣ =>
       Matrix.diagonal fun i => ((t ^ k i : Fˣ) : F) := fun k =>
     (continuous_pi fun i => Units.continuous_val.comp (continuous_zpow _)).matrix_diagonal
-  exact Units.continuous_iff.2 ⟨h _, h _⟩
+  refine Units.continuous_iff.2 ⟨h _, ?_⟩
+  convert h fun i => -((i : ℤ) - s) using 2 with t
+  simp only [zpow_neg]
+  rw [← map_inv]; rfl
 
-theorem specP_lamTorus_e (hF : IsHypFrame d.Q0 W' e f) (t : Fˣ) (i : Fin (s + d.r)) :
+private theorem specP_lamTorus_e (hF : IsHypFrame d.Q0 W' e f) (t : Fˣ) (i : Fin (s + d.r)) :
     specP d.QV (lamTorus hF t) (jointF e i) = ((t ^ ((i : ℤ) - s) : Fˣ) : F) • jointF e i := by
   rw [lamTorus, specP_glLift_e]
-  change ∑ j, Matrix.diagonal (fun i : Fin (s + d.r) => ((t ^ ((i : ℤ) - s) : Fˣ) : F)) j i •
-    jointF e j = _
-  simp [Matrix.diagonal_apply, ite_smul]
+  simp [ite_smul]
 
-theorem specP_lamTorus_f (hF : IsHypFrame d.Q0 W' e f) (t : Fˣ) (i : Fin (s + d.r)) :
+private theorem specP_lamTorus_f (hF : IsHypFrame d.Q0 W' e f) (t : Fˣ) (i : Fin (s + d.r)) :
     specP d.QV (lamTorus hF t) (jointE f i) = ((t ^ ((s : ℤ) - i) : Fˣ) : F) • jointE f i := by
-  rw [lamTorus, specP_glLift_f]
-  change ∑ j, Matrix.diagonal (fun i : Fin (s + d.r) => ((t ^ ((s : ℤ) - i) : Fˣ) : F)) i j •
+  rw [lamTorus, specP_glLift_f, ← map_inv]
+  change ∑ j, Matrix.diagonal (fun i : Fin (s + d.r) => (((t ^ ((i : ℤ) - s))⁻¹ : Fˣ) : F)) i j •
     jointE f j = _
-  simp [Matrix.diagonal_apply, ite_smul]
+  simp [Matrix.diagonal_apply, ite_smul, ← zpow_neg]
 
 theorem lamTorus_mem (hF : IsHypFrame d.Q0 W' e f) (t : Fˣ) :
     lamTorus hF t ∈ flagStab d.flag := by
@@ -296,18 +267,18 @@ private theorem specP_inv_of_smul {g : GSpin d.QV} {x : d.V} {c c' : Fˣ} (hc : 
   rw [h, map_smul] at h1
   conv_rhs => rw [← h1, smul_smul, ← Units.val_mul, hc, Units.val_one, one_smul]
 
-theorem specP_lamTorus_inv_e (hF : IsHypFrame d.Q0 W' e f) (t : Fˣ) (i : Fin (s + d.r)) :
+private theorem specP_lamTorus_inv_e (hF : IsHypFrame d.Q0 W' e f) (t : Fˣ) (i : Fin (s + d.r)) :
     specP d.QV (lamTorus hF t)⁻¹ (jointF e i) =
       ((t ^ ((s : ℤ) - i) : Fˣ) : F) • jointF e i :=
   specP_inv_of_smul (by rw [← zpow_add]; simp) (specP_lamTorus_e hF t i)
 
-theorem specP_lamTorus_inv_f (hF : IsHypFrame d.Q0 W' e f) (t : Fˣ) (i : Fin (s + d.r)) :
+private theorem specP_lamTorus_inv_f (hF : IsHypFrame d.Q0 W' e f) (t : Fˣ) (i : Fin (s + d.r)) :
     specP d.QV (lamTorus hF t)⁻¹ (jointE f i) =
       ((t ^ ((i : ℤ) - s) : Fˣ) : F) • jointE f i :=
   specP_inv_of_smul (by rw [← zpow_add]; simp) (specP_lamTorus_f hF t i)
 
 /-- `b(f_i, a n a⁻¹ e_j) = t^{i-j} b(f_i, n e_j)`, and similarly for `f_j` in place of `e_j`. -/
-theorem bform_lamTorus_conj (hF : IsHypFrame d.Q0 W' e f) (t : Fˣ) (n : GSpin d.QV) {k : ℤ}
+private theorem bform_lamTorus_conj (hF : IsHypFrame d.Q0 W' e f) (t : Fˣ) (n : GSpin d.QV) {k : ℤ}
     (i : Fin (s + d.r)) {x : d.V} (hx : specP d.QV (lamTorus hF t)⁻¹ x = ((t ^ k : Fˣ) : F) • x) :
     bform d.QV (jointE f i) (specP d.QV (lamTorus hF t * n * (lamTorus hF t)⁻¹) x) =
       ((t ^ ((i : ℤ) - s + k) : Fˣ) : F) * bform d.QV (jointE f i) (specP d.QV n x) := by
@@ -344,15 +315,12 @@ theorem ell_conj_f (hr : 0 < d.r) (hF : IsHypFrame d.Q0 W' e f) (t : Fˣ) (n : G
 
 theorem lam'_conj (hF : IsHypFrame d.Q0 W' e f) (t : Fˣ) (n : GSpin d.QV) :
     lam' (lamTorus hF t * n * (lamTorus hF t)⁻¹) = t * lam' n := by
-  have h2 : (2 * (d.ν : F)) ≠ 0 := mul_ne_zero two_ne_zero d.ν.ne_zero
   rw [lam', lam', Finset.mul_sum]
   refine Finset.sum_congr rfl fun j _ => ?_
   split_ifs with hj
-  · have hz : d.zV ((j : ℤ) + 1) = (2 * (d.ν : F)) • jointF e (Fin.natAdd s j) := by
-      rw [jointF_natAdd, smul_smul, mul_inv_cancel₀ h2, one_smul]
-    have h := bform_lamTorus_conj hF t n (Fin.natAdd s ⟨j + 1, hj⟩)
+  · have h := bform_lamTorus_conj hF t n (Fin.natAdd s ⟨j + 1, hj⟩)
       (x := d.zV ((j : ℤ) + 1)) (k := (s : ℤ) - (Fin.natAdd s j : ℕ)) (by
-        rw [hz, map_smul, specP_lamTorus_inv_e, smul_comm])
+        rw [zV_eq_smul_jointF e j, map_smul, specP_lamTorus_inv_e, smul_comm])
     rw [jointE_natAdd, show ((Fin.natAdd s (⟨j + 1, hj⟩ : Fin d.r) : ℕ) : ℤ) - s +
       ((s : ℤ) - (Fin.natAdd s j : ℕ)) = 1 by simp only [Fin.val_natAdd]; push_cast; ring,
       zpow_one, show -(((⟨j + 1, hj⟩ : Fin d.r) : ℕ) : ℤ) - 1 = -(j : ℤ) - 2 by

@@ -20,16 +20,6 @@ open scoped ENNReal
 
 namespace GSpinGGP
 
-/-- The scalars are central in `GSpin(Q)`. -/
-theorem range_scalarGSpin_le_center {K V : Type*} [Field K] [Invertible (2 : K)] [AddCommGroup V]
-    [Module K V] (Q : QuadraticForm K V) :
-    (scalarGSpin Q).range ≤ Subgroup.center (GSpin Q) := by
-  rintro _ ⟨c, rfl⟩; exact scalarGSpin_mem_center Q c
-
-instance normal_range_scalarGSpin {K V : Type*} [Field K] [Invertible (2 : K)] [AddCommGroup V]
-    [Module K V] (Q : QuadraticForm K V) : (scalarGSpin Q).range.Normal :=
-  Subgroup.normal_of_le_center (range_scalarGSpin_le_center Q)
-
 namespace GGPData
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F] (d : GGPData F)
@@ -45,13 +35,13 @@ theorem continuous_inrToH : Continuous d.inrToH :=
 
 private theorem fst_mem_range (s : ↥d.AGHinH) :
     d.fst (s : ↥d.H) ∈ (scalarGSpin d.QW).range ∧ d.diagToH (d.fst (s : ↥d.H)) = s := by
-  obtain ⟨c, hc⟩ := d.mem_AGHinH_iff.1 s.2
+  obtain ⟨c, hc⟩ := d.mem_AGHinH_iff.1 s.property
   rw [← hc]
   exact ⟨⟨c, rfl⟩, rfl⟩
 
 private theorem diagToH_mem (z : ↥(scalarGSpin d.QW).range) :
     d.diagToH z ∈ d.AGHinH := by
-  obtain ⟨c, hc⟩ := z.2
+  obtain ⟨c, hc⟩ := z.property
   exact d.mem_AGHinH_iff.2 ⟨c, congrArg d.diagToH hc⟩
 
 /-- `A_{G,H} ≃ F^×`, as the scalars of `GSpin(W)`. -/
@@ -88,7 +78,7 @@ theorem exists_lintegral_HmodAGH
     ((d.continuous_diagToH.comp _root_.continuous_fst).mul
       (d.continuous_inrToH.comp _root_.continuous_snd)).measurable (fun x => mul_one x.1)
     (fun s a n => ?_) d.exists_lintegral_H
-  obtain ⟨c, hc⟩ := d.mem_AGHinH_iff.1 s.2
+  obtain ⟨c, hc⟩ := d.mem_AGHinH_iff.1 s.property
   rw [← hc, ← mul_assoc, ← map_mul]; rfl
 
 end GGPData

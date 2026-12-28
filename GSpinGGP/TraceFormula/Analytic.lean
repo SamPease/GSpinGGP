@@ -55,8 +55,8 @@ of Thesis Ch. 8 and 10 and proves the bookkeeping around it.
   `xiHG_mkHG` (`xiHG` is the abstract `Ξ^{H\G}`), `logNormHG_eq_fiberInf_logNormModAG`, and
   `prop_6_7_1_iii_of_weakCartanData` (Prop 8.4.1(iii) from weak Cartan data; the outer
   regularity of the Weil measure it uses is the instance `GGPData.weaklyRegular_weilMeasureHG`).
-* `sorry` (own work, Thesis Ch. 8 and 10, adapted from BP Ch. 6, 8): `kernelK_bound` (Thm 10.1.1(i)),
-  `kernelK_bound_scusp` (Thm 10.1.1(ii)).
+* `sorry` (own work, Thesis Ch. 8 and 10, adapted from BP Ch. 6, 8): `kernelK_bound`
+  (Thm 10.1.1(i)), `kernelK_bound_scusp` (Thm 10.1.1(ii)).
 * `exists_good_minimal_parabolic` (Thesis Prop 8.1.1(i)), from `TraceFormula/GoodParabolic.lean`
   (the flags; `H ∩ Ū_min = 1`) and `TraceFormula/GoodParabolicOpen.lean` (`H(F) P̄(F)` is open with
   Haar-null complement).
@@ -129,16 +129,7 @@ def logNormG (g : ↥d.G) : ℝ := logNorm F d.G g
 theorem one_le_logNormG (g : ↥d.G) : 1 ≤ d.logNormG g := one_le_logNorm _ g
 
 /-- `σ_G` is continuous. -/
-theorem continuous_logNormG : Continuous d.logNormG := by
-  have hv : Continuous fun g : ↥d.G => ((g : d.ambientˣ) : d.ambient) :=
-    Units.continuous_val.comp continuous_subtypeVal
-  have h1 : Continuous fun g : ↥d.G => ‖lmulPi F ((g : d.ambientˣ) : d.ambient)‖ :=
-    ((continuous_lmulPi F).comp hv).norm
-  have h2 : Continuous fun g : ↥d.G => ‖lmulPi F (((g⁻¹ : ↥d.G) : d.ambientˣ) : d.ambient)‖ :=
-    ((continuous_lmulPi F).comp (hv.comp continuous_inv)).norm
-  have h3 : Continuous fun g : ↥d.G => maxNorm F d.G g := continuous_const.max (h1.max h2)
-  exact continuous_const.add
-    (h3.log fun g => (zero_lt_one.trans_le (one_le_maxNorm (F := F) d.G g)).ne')
+theorem continuous_logNormG : Continuous d.logNormG := continuous_logNorm d.G
 
 /-- `σ_G^{-D}` is continuous. -/
 theorem continuous_inv_logNormG_pow (D : ℕ) : Continuous fun g : ↥d.G => (d.logNormG g ^ D)⁻¹ :=
@@ -155,34 +146,8 @@ theorem logNormG_mul_le (g h : ↥d.G) : d.logNormG (g * h) ≤ d.logNormG g + d
 /-- `σ_G(g⁻¹) = σ_G(g)`. -/
 theorem logNormG_inv (g : ↥d.G) : d.logNormG g⁻¹ = d.logNormG g := logNorm_inv _ g
 
-/-- `log max(1, ‖g‖, ‖g⁻¹‖)` is a group seminorm on `G(F)` (`maxNorm_mul_le`, `maxNorm_inv`),
-and `σ_G = 1 + logMaxNorm`. -/
-def logMaxNorm : GroupSeminorm ↥d.G where
-  toFun g := Real.log (maxNorm F d.G g)
-  map_one' := by
-    have h : maxNorm F d.G 1 = 1 := by
-      have hn : ‖lmulPi F (((1 : ↥d.G) : d.ambientˣ) : d.ambient)‖ ≤ 1 := by
-        simp only [OneMemClass.coe_one, Units.val_one, lmulPi_one]
-        exact ContinuousLinearMap.norm_id_le
-      simp only [maxNorm, inv_one]
-      exact max_eq_left (max_le hn hn)
-    simp [h]
-  mul_le' g h := by
-    have hg := one_le_maxNorm (F := F) d.G g
-    have hh := one_le_maxNorm (F := F) d.G h
-    rw [← Real.log_mul (by positivity) (by positivity)]
-    exact Real.log_le_log (by linarith [one_le_maxNorm (F := F) d.G (g * h)])
-      (maxNorm_mul_le d.G g h)
-  inv' g := by simp only [maxNorm_inv]
-
-/-- `σ_G` is a log-norm on `G(F)` in the sense of `IsLogNorm`: it is `1 + logMaxNorm` with
-`logMaxNorm` a group seminorm, and it is continuous. -/
-theorem isLogNorm_logNormG : IsLogNorm d.logNormG :=
-  GroupSeminorm.isLogNorm_one_add d.logMaxNorm fun _ hK =>
-    hK.bddAbove_image (by
-      have : Continuous fun g : ↥d.G => d.logNormG g - 1 :=
-        d.continuous_logNormG.sub continuous_const
-      exact (this.congr fun g => by simp [logNormG, logNorm]; rfl).continuousOn)
+/-- `σ_G` is a log-norm on `G(F)` in the sense of `IsLogNorm`. -/
+theorem isLogNorm_logNormG : IsLogNorm d.logNormG := isLogNorm_logNorm d.G
 
 /-- The log-norm modulo a subgroup `S` (BP §1.2, Thesis §2.2):
 `σ_{S\G}(g) = inf_{a ∈ S} σ_G(a g)`. -/
@@ -633,7 +598,8 @@ theorem kernelK_mul_right_of_isBiInvariant {K' : Subgroup ↥d.G} {f : ↥d.G �
       k⁻¹ * (x⁻¹ * ((Quotient.out q : ↥d.H) : ↥d.G) * x) * k by group]
   exact isBiInvariant_iff_mul_mul.1 hf _ (K'.inv_mem hk) _ hk _
 
-/-! ## 5. The estimates of Thesis Ch. 8 and 10 (own work, adapted from BP Ch. 6, 8; stated, not proved) -/
+/-! ## 5. The estimates of Thesis Ch. 8 and 10 (own work, adapted from BP Ch. 6, 8; stated, not
+proved) -/
 
 /-- **Thesis Thm 10.1.1(i)** (adapted from BP Thm 8.1.1(i)): there is `d₀ > 0`
 and a continuous seminorm `ν` on `𝒞(A_G(F)\G(F), χ⁻¹)` with
@@ -649,7 +615,8 @@ theorem kernelK_bound (IW : d.IwasawaDatum) (C₀ : Set ↥d.G) (hC₀ : IsCompa
     ∃ d₀ : ℝ, 0 < d₀ ∧ ∀ K' : Subgroup ↥d.G, IsOpen (K' : Set ↥d.G) → IsCompact (K' : Set ↥d.G) →
       ∃ (C : ℝ) (n : ℕ), ∀ f ∈ d.HCSchwartzChi χ IW, IsBiInvariant K' f → ∀ x : ↥d.G,
         ‖kernelK d ψ f x‖ ≤
-          C * d.schwartzSeminorm IW n f * d.xiHG C₀ (d.mkHG x) ^ 2 * d.logNormHG (d.mkHG x) ^ d₀ := by
+          C * d.schwartzSeminorm IW n f * d.xiHG C₀ (d.mkHG x) ^ 2 *
+            d.logNormHG (d.mkHG x) ^ d₀ := by
   sorry
 
 /-- **Thesis Thm 10.1.1(ii)** (adapted from BP Thm 8.1.1(ii)): for every
@@ -735,7 +702,8 @@ theorem mem_HCSchwartzChi_of_hasCompactSupportModAG (IW : d.IwasawaDatum) {f : �
   · -- the seminorms are finite
     intro n
     obtain ⟨B, hB0, hB⟩ := IW.exists_xiHC_inv_le C hC
-    obtain ⟨M, hM⟩ := (hC.image_of_continuousOn hlc.continuous.norm.continuousOn).isBounded.subset_closedBall 0
+    obtain ⟨M, hM⟩ :=
+      (hC.image_of_continuousOn hlc.continuous.norm.continuousOn).isBounded.subset_closedBall 0
     obtain ⟨L, hL⟩ := (hC.image_of_continuousOn d.continuous_logNormG.continuousOn).bddAbove
     have hM' : ∀ c ∈ C, ‖f c‖ ≤ M := fun c hc => by
       have := hM ⟨c, hc, rfl⟩
@@ -754,7 +722,8 @@ theorem mem_HCSchwartzChi_of_hasCompactSupportModAG (IW : d.IwasawaDatum) {f : �
           ((hL' c hc).trans (le_max_left _ _))
       have hσ0 : 0 ≤ d.logNormModAG (a * c) :=
         zero_le_one.trans (d.isLogNorm_logNormG.one_le_infLeft d.AG _)
-      have hf' : ‖f (a * c)‖ ≤ max M 0 := (hnorm a ha c).trans_le ((hM' c hc).trans (le_max_left _ _))
+      have hf' : ‖f (a * c)‖ ≤ max M 0 :=
+        (hnorm a ha c).trans_le ((hM' c hc).trans (le_max_left _ _))
       exact mul_le_mul (mul_le_mul hf' hBg hxi0 (le_max_right _ _))
         (pow_le_pow_left₀ hσ0 hσ n) (pow_nonneg hσ0 n)
         (mul_nonneg (le_max_right _ _) hB0)

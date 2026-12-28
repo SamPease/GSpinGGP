@@ -2,7 +2,6 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import GSpinGGP.Foundations.ModularCharacter
 import GSpinGGP.HarmonicAnalysis.XiConjugate
 import GSpinGGP.HarmonicAnalysis.XiExpBound
 import GSpinGGP.TraceFormula.XiIntegrableH
@@ -30,9 +29,7 @@ variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {d : GGPData F}
 /-- `GSpin(V)(F)` is unimodular. -/
 instance isMulRightInvariant_haar_GSpin_QV :
     (Measure.haar : Measure (GSpin d.QV)).IsMulRightInvariant :=
-  Measure.isMulRightInvariant_haar_of_modularCharacter_eq_one fun v => by
-    have h := Measure.modularCharacter_continuousMulEquiv d.pairEquiv (1, v)
-    rwa [Measure.modularCharacter_prod, map_one, one_mul, d.modularCharacter_G, eq_comm] at h
+  Measure.isMulRightInvariant_haar_of_modularCharacter_eq_one d.modularCharacter_GSpin_QV_eq_one
 
 namespace IwasawaDatum
 
@@ -50,11 +47,11 @@ def sndDecomp : IwasawaDecomp (GSpin d.QV) where
 
 /-- `P₀ = P_W × P_V`. -/
 private def prodEquivP0 : (↥(flagStab IW.FW) × ↥(flagStab IW.FV)) ≃ₜ* ↥IW.toIwasawaDecomp.P where
-  toFun p := ⟨d.pair (p.1, p.2), p.1.2, p.2.2⟩
-  invFun x := (⟨d.fst x, x.2.1⟩, ⟨d.snd x, x.2.2⟩)
+  toFun p := ⟨d.pair (p.1, p.2), p.1.property, p.2.property⟩
+  invFun x := (⟨d.fst x, x.property.1⟩, ⟨d.snd x, x.property.2⟩)
   left_inv _ := rfl
   right_inv x := Subtype.ext (d.pair_fst_snd x)
-  map_mul' p q := Subtype.ext (map_mul d.pair (p.1.1, p.2.1) (q.1.1, q.2.1))
+  map_mul' p q := Subtype.ext (map_mul d.pair (p.1.val, p.2.val) (q.1.val, q.2.val))
   continuous_toFun := (d.continuous_pair.comp ((continuous_subtypeVal.comp
     _root_.continuous_fst).prodMk (continuous_subtypeVal.comp
       _root_.continuous_snd))).subtype_mk _
@@ -63,7 +60,8 @@ private def prodEquivP0 : (↥(flagStab IW.FW) × ↥(flagStab IW.FV)) ≃ₜ* �
 
 /-- `δ_{P₀}(1, p) = δ_{P_V}(p)`. -/
 private theorem delta_inr (p : ↥(flagStab IW.FV)) :
-    IW.toIwasawaDecomp.delta ⟨d.inr p, one_mem (flagStab IW.FW), p.2⟩ = IW.sndDecomp.delta p := by
+    IW.toIwasawaDecomp.delta ⟨d.inr p, one_mem (flagStab IW.FW), p.property⟩ =
+      IW.sndDecomp.delta p := by
   have : LocallyCompactSpace ↥(flagStab IW.FW) := (isClosed_flagStab IW.FW).locallyCompactSpace
   have : LocallyCompactSpace ↥(flagStab IW.FV) := (isClosed_flagStab IW.FV).locallyCompactSpace
   have h := Measure.modularCharacter_continuousMulEquiv IW.prodEquivP0 (1, p)
@@ -86,7 +84,7 @@ theorem exists_xiHC_inr_le (IW : d.IwasawaDatum) :
   obtain ⟨M, hM⟩ := hS.exists_bound_of_continuousOn I.continuous_rho.continuousOn
   have hpt : ∀ (k : ↥IW.K) (v : GSpin d.QV), √(I.rho ((k : ↥d.G) * d.inr v)) ≤
       √M * √(J.rho (d.snd k * v)) := fun k v => by
-    obtain ⟨k', hk', hk''⟩ := (J.iwK (d.snd k * v)).2
+    obtain ⟨k', hk', hk''⟩ := (J.iwK (d.snd k * v)).property
     set p := J.iwP (d.snd k * v)
     have h1 : (k : ↥d.G) * d.inr v = d.inr p * d.pair (d.fst k, d.snd k') := by
       refine d.G_ext ?_ ?_
@@ -97,11 +95,11 @@ theorem exists_xiHC_inr_le (IW : d.IwasawaDatum) :
     have h2 : I.rho ((k : ↥d.G) * d.inr v) = J.rho (d.snd k * v) *
         I.rho (d.pair (d.fst k, d.snd k')) := by
       rw [h1]
-      refine (I.rho_mul_left ⟨d.inr p, one_mem (flagStab IW.FW), p.2⟩ _).trans ?_
+      refine (I.rho_mul_left ⟨d.inr p, one_mem (flagStab IW.FW), p.property⟩ _).trans ?_
       rw [IW.delta_inr p]; rfl
     rw [h2, Real.sqrt_mul (J.rho_pos _).le, mul_comm]
     refine mul_le_mul_of_nonneg_right (Real.sqrt_le_sqrt ?_) (Real.sqrt_nonneg _)
-    exact (le_abs_self _).trans (hM _ ⟨(k, k'), ⟨k.2, hk'⟩, rfl⟩)
+    exact (le_abs_self _).trans (hM _ ⟨(k, k'), ⟨k.property, hk'⟩, rfl⟩)
   refine ⟨√M + 1, by positivity, fun v => ?_⟩
   have hc : Continuous fun x : GSpin d.QV => √(J.rho (x * v)) :=
     Real.continuous_sqrt.comp (J.continuous_rho.comp (continuous_id.mul continuous_const))

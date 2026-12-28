@@ -135,7 +135,7 @@ end IsLogNorm
 
 /-- If `f` is a group seminorm on `G` (Mathlib's `GroupSeminorm`) that is bounded on compact
 sets, then `1 + f` is a log-norm. (The log-norm `1 + log max(1, ‖g‖, ‖g⁻¹‖)` of a linear group is
-of this form; see `GGPData.logMaxNorm`.) -/
+of this form; see `isLogNorm_logNorm`.) -/
 theorem _root_.GroupSeminorm.isLogNorm_one_add (f : GroupSeminorm G)
     (hf : ∀ K : Set G, IsCompact K → BddAbove (f '' K)) : IsLogNorm fun g => 1 + f g where
   one_le g := le_add_of_nonneg_right (apply_nonneg f g)

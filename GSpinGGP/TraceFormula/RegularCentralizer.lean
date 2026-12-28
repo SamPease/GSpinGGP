@@ -62,15 +62,6 @@ theorem centG_le_centG_of_mem {a y : ↥d.G} (hy : y ∈ regularSet d.G d.lie)
   Subgroup.mem_centralizer_singleton_iff.2 (commute_of_mem_centG hy hz
     (Subgroup.mem_centralizer_singleton_iff.2 (Subgroup.mem_centralizer_singleton_iff.1 hya).symm))
 
-/-- A left invariant measure on a group whose elements commute is right invariant. -/
-theorem isMulRightInvariant_of_forall_commute {H : Type*} [Group H] [MeasurableSpace H]
-    [MeasurableMul H] (hc : ∀ a b : H, Commute a b) (μ : Measure H) [μ.IsMulLeftInvariant] :
-    μ.IsMulRightInvariant := by
-  refine ⟨fun c => ?_⟩
-  have e : (fun a : H => a * c) = (fun a => c * a) := funext fun a => (hc a c).eq
-  rw [e]
-  exact map_mul_left_eq_self μ c
-
 /-- **Every Haar measure on a subgroup of `G_x(F)` is right invariant, for `x ∈ G_reg(F)`**:
 `G_x(F)` is commutative (`commute_of_mem_centG`).  Not an instance, the regularity of `x` being a
 hypothesis; consumers use it with `have`. -/

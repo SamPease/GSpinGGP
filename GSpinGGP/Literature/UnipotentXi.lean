@@ -36,7 +36,8 @@ variable {F : Type*} [NontriviallyNormedField F] [PAdicField F]
 
 **Ingredient (printed).** R. Beuzart-Plessis, *A local trace formula for the Gan–Gross–Prasad
 conjecture for unitary groups: the Archimedean case*, Astérisque 418 (2020), Corollary B.3.2,
-p. 291 (proof pp. 291–293):
+p. 291 (proof pp. 292–293; the proof of Proposition B.3.1, on which it rests, uses the holomorphic
+continuation of the Jacquet integral, which is recalled on p. 285 without proof or reference):
 
 "Let `P = MN ⊇ P_min = M_min N_min` be a parabolic subgroup of `G` containing `P_min`.  Then, for
 all `δ > 0` there exists `ε > 0` such that the integral
@@ -57,15 +58,25 @@ Standing hypotheses.
    group `GSpin(V)` is connected reductive (a central extension of `SO(V)` by `𝔾_m`; for `dim V ≤ 2`
    a torus).
 2. *Parabolic subgroups.*  The parabolic subgroups of `GSpin(V)` are the stabilizers `flagStab` of
-   isotropic flags, and `flagUnip` is the group of `F`-points of the unipotent radical: it acts
+   isotropic flags (for `V` split of even dimension a parabolic subgroup containing `P_min` may be
+   the stabilizer of a flag that is not a subflag of `Fl`; `IsNondegAddChar` quantifies over all
+   flags), and `flagUnip` is the group of `F`-points of the unipotent radical: it acts
    trivially on the graded pieces, and `n - 1` is nilpotent in `C(V)`, which excludes the central
    scalars.  The stabilizer of a full flag (`IsFull`) is a minimal parabolic subgroup.  So
    `P_min = flagStab Fl`, `N = flagUnip Fl'`, and `P ⊇ P_min` is `hle` (`F`-points are Zariski
    dense).
 3. *Character.*  `n ↦ φ(P(n) - 1)`, `φ` a linear form on `End(V)`, is a regular function on `N_min`,
    and is additive on `N_min(F)`, which is Zariski dense in `N_min`; so it is a homomorphism
-   `N_min → 𝔾_a` of algebraic groups.  It is non-degenerate, i.e. nontrivial on every simple root
-   space: see `IsNondegAddChar`.
+   `N_min → 𝔾_a` of algebraic groups.
+   *Non-degenerate.* The source does not define the word.  It uses it in the usual sense,
+   nontrivial on the root space of every simple root of `A_min` in `N_min`: p. 283, for `GL_d`,
+   "by the hypothesis that `ξ` is generic we have `dξ(u′_i) ≠ 0` for all `1 ≤ i ≤ d − 1`"; p. 141,
+   where the corollary is applied to a unitary group whose minimal Levi subgroup need not be a
+   torus, "since in this case `λ` is a generic additive character of `N`".  The same definition
+   for a minimal parabolic subgroup of a real reductive group: N. Wallach, *Real Reductive Groups
+   II*, §15.2.3, p. 371.  `IsNondegAddChar` is equivalent to it (see its docstring).  For
+   `GSpin(V)` such a character also has a Zariski-open orbit under `M_min` (a nonzero vector of
+   the anisotropic kernel is anisotropic), so the other meaning in use gives the same condition.
 4. *`Ξ`.*  `I.xi` is the integral `∫_K δ(p(k g))^{1/2} dk`, which is the matrix coefficient above,
    for the minimal parabolic subgroup `flagStab Flo` and some compact `K` with `G = P K`.  Minimal
    parabolic subgroups are conjugate, and any compact `K` gives an equivalent function

@@ -593,42 +593,27 @@ theorem xi_inv [T2Space G] [SecondCountableTopology G]
   unfold xi
   rw [hR]
 
+/-- If `√ρ(k s) ≤ T` for all `k ∈ K`, then `Ξ(g s) ≤ T Ξ(g)`. -/
+theorem xi_mul_le_of_sqrt_rho_le {T : ℝ} {s : G} (h : ∀ k : ↥I.K, √(I.rho (k * s)) ≤ T) (g : G) :
+    I.xi (g * s) ≤ T * I.xi g := by
+  have hpt : ∀ k : ↥I.K, √(I.rho ((k : G) * (g * s))) ≤ T * √(I.rho ((k : G) * g)) := fun k => by
+    rw [← mul_assoc, I.rho_mul, Real.sqrt_mul (I.rho_pos _).le, mul_comm]
+    exact mul_le_mul_of_nonneg_right (h _) (Real.sqrt_nonneg _)
+  have hint := integral_mono (I.integrable_sqrt_rho_mul (g * s))
+    ((I.integrable_sqrt_rho_mul g).const_mul T) hpt
+  rw [integral_const_mul] at hint
+  exact (mul_le_mul_of_nonneg_left hint (inv_nonneg.2 ENNReal.toReal_nonneg)).trans_eq
+    (mul_left_comm _ _ _)
+
 /-- **Right translates of `Ξ` on a compact set** (sharper form of Waldspurger 2003, Lemme II.1.2,
 p. 251: no factor `(1 + σ(g))^d`, constant uniform on compact sets): for every compact `S ⊆ G`,
 there exists `C > 0` such that `Ξ(g s) ≤ C Ξ(g)` for all `g ∈ G` and `s ∈ S`. -/
 theorem exists_xi_mul_le {S : Set G} (hS : IsCompact S) :
     ∃ C : ℝ, 0 < C ∧ ∀ g s : G, s ∈ S → I.xi (g * s) ≤ C * I.xi g := by
-  rcases S.eq_empty_or_nonempty with rfl | hSne
-  · exact ⟨1, one_pos, fun _ _ h => False.elim h⟩
-  have hKS : IsCompact ((I.K : Set G) ×ˢ S) := I.isCompact_K.prod hS
-  have hKS_ne : ((I.K : Set G) ×ˢ S).Nonempty := ⟨(1, hSne.some), I.K.one_mem, hSne.some_mem⟩
-  have hcont : Continuous fun p : G × G => Real.sqrt (I.rho (p.1 * p.2)) :=
-    Real.continuous_sqrt.comp (I.continuous_rho.comp continuous_mul)
-  obtain ⟨p₀, hp₀, hmax⟩ := hKS.exists_isMaxOn hKS_ne hcont.continuousOn
-  set C : ℝ := Real.sqrt (I.rho (p₀.1 * p₀.2))
-  have hC : 0 < C := Real.sqrt_pos.2 (I.rho_pos _)
-  refine ⟨C, hC, fun g s hs => ?_⟩
-  have hpt : ∀ k : ↥I.K,
-      Real.sqrt (I.rho ((k : G) * (g * s))) ≤ C * Real.sqrt (I.rho ((k : G) * g)) := fun k => by
-    rw [← mul_assoc, I.rho_mul, Real.sqrt_mul (I.rho_pos _).le, mul_comm]
-    have hmem : ((I.iwK ((k : G) * g) : G), s) ∈ (I.K : Set G) ×ˢ S :=
-      ⟨(I.iwK _).property, hs⟩
-    have hle : Real.sqrt (I.rho ((I.iwK ((k : G) * g) : G) * s)) ≤ C :=
-      isMaxOn_iff.1 hmax ((I.iwK ((k : G) * g) : G), s) hmem
-    exact mul_le_mul_of_nonneg_right hle (Real.sqrt_nonneg _)
-  unfold xi
-  have hμ : 0 ≤ ((Measure.haar : Measure ↥I.K) Set.univ).toReal⁻¹ :=
-    inv_nonneg.2 ENNReal.toReal_nonneg
-  have hint := integral_mono (I.integrable_sqrt_rho_mul (g * s))
-    ((I.integrable_sqrt_rho_mul g).const_mul C) hpt
-  rw [integral_const_mul] at hint
-  calc ((Measure.haar : Measure ↥I.K) Set.univ).toReal⁻¹ *
-          ∫ k : ↥I.K, Real.sqrt (I.rho ((k : G) * (g * s))) ∂Measure.haar
-      ≤ ((Measure.haar : Measure ↥I.K) Set.univ).toReal⁻¹ *
-          (C * ∫ k : ↥I.K, Real.sqrt (I.rho ((k : G) * g)) ∂Measure.haar) :=
-        mul_le_mul_of_nonneg_left hint hμ
-    _ = C * (((Measure.haar : Measure ↥I.K) Set.univ).toReal⁻¹ *
-          ∫ k : ↥I.K, Real.sqrt (I.rho ((k : G) * g)) ∂Measure.haar) := by ring
+  obtain ⟨C, hC⟩ := (I.isCompact_K.prod hS).exists_bound_of_continuousOn
+    (Real.continuous_sqrt.comp (I.continuous_rho.comp continuous_mul)).continuousOn
+  exact ⟨max C 1, by positivity, fun g s hs => I.xi_mul_le_of_sqrt_rho_le (fun k =>
+    ((le_abs_self _).trans (hC (k, s) ⟨k.2, hs⟩)).trans (le_max_left _ _)) g⟩
 
 /-- **Two-sided translates of `Ξ` on compact sets** (sharper form of Waldspurger 2003,
 Lemme II.1.2, p. 251: no factor `(1 + σ(g))^d`, constant uniform on compact sets): on a unimodular

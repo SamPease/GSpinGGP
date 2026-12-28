@@ -13,7 +13,7 @@ import TauCeti.MeasureTheory.Measure.Haar.Unique
 on `N` changes by bounded factors under `c_t` for `t` in a compact set and
 `∫_N Θ (1 + |x|)^{-δ'} < ∞`, then `∫_N Θ (1 + |x + y|)^{-δ} < ∞`: average over `t` and apply
 `exists_integral_one_add_norm_rpow_le` (BP Lemma B.1.1).  This is an argument of BP, Astérisque 418,
-proof of Lemma 6.5.1(iii), pp. 141–143, for every local field.
+proof of Lemma 6.5.1(iii), pp. 141–142, for every local field.
 -/
 
 noncomputable section
@@ -39,25 +39,16 @@ theorem exists_lintegral_le_comp_of_isCompact {T : Type*} [TopologicalSpace T]
   have hS : IsCompact ((fun p : T × N => c p.1 p.2) '' U ×ˢ B) := (hU.prod hB).image hc
   refine ⟨μ ((fun p : T × N => c p.1 p.2) '' U ×ˢ B) / μ B,
     ENNReal.div_ne_top hS.measure_ne_top hB0, fun t ht f hf => ?_⟩
-  -- `μ = κ (c_t)_* μ`
-  have hm : Measurable (c t) := (c t).continuous.measurable
-  have := (c t).isHaarMeasure_map μ
-  have : (μ.map (c t)).Regular := Regular.map (c t).toHomeomorph
-  have hκ : μ = haarScalarFactor μ (μ.map (c t)) • μ.map (c t) :=
-    isMulLeftInvariant_eq_smul_of_regular _ _
-  set κ := haarScalarFactor μ (μ.map (c t))
-  have h1 : (κ : ℝ≥0∞) * μ B ≤ μ ((fun p : T × N => c p.1 p.2) '' U ×ˢ B) := by
-    have h2 : μ (c t '' B) = κ * μ B := by
-      conv_lhs => rw [hκ]
-      have h3 : μ.map (c t) (c t '' B) = μ (c t ⁻¹' (c t '' B)) :=
-        (c t).toHomeomorph.toMeasurableEquiv.map_apply _
-      rw [Set.preimage_image_eq _ (c t).injective] at h3
-      rw [← h3]; rfl
-    rw [← h2]
+  have h1 : (mulEquivHaarChar (c t) : ℝ≥0∞) * μ B ≤
+      μ ((fun p : T × N => c p.1 p.2) '' U ×ˢ B) := by
+    have h := mulEquivHaarChar_smul_preimage μ (c t) (X := c t '' B)
+    rw [Set.preimage_image_eq _ (c t).injective, ENNReal.smul_def, smul_eq_mul] at h
+    rw [h]
     exact measure_mono (Set.image_subset_iff.2 fun b hb => ⟨(t, b), ⟨ht, hb⟩, rfl⟩)
-  calc ∫⁻ n, f n ∂μ = κ * ∫⁻ n, f (c t n) ∂μ := by
-        conv_lhs => rw [hκ]
-        rw [lintegral_smul_measure, lintegral_map hf hm]; rfl
+  calc ∫⁻ n, f n ∂μ = mulEquivHaarChar (c t) * ∫⁻ n, f (c t n) ∂μ := by
+        conv_lhs => rw [← mulEquivHaarChar_smul_map μ (c t)]
+        rw [lintegral_smul_measure, lintegral_map hf
+          (show Measurable (c t) from (c t).continuous.measurable)]; rfl
     _ ≤ _ := by gcongr; exact (ENNReal.le_div_iff_mul_le (.inl hB0) (.inl hB.measure_ne_top)).2 h1
 
 variable {F : Type*} [NontriviallyNormedField F] [LocalField F]

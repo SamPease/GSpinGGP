@@ -34,50 +34,37 @@ variable {F : Type*} [NontriviallyNormedField F] [LocalField F] [MeasurableSpace
 theorem exists_haar_closedBall_le (μ : Measure F) [μ.IsAddHaarMeasure] :
     ∃ C κ : ℝ, 0 < C ∧ 0 < κ ∧ ∀ (a : F) (ρ : ℝ), 0 ≤ ρ →
       μ (closedBall a ρ) ≤ ENNReal.ofReal (C * ρ ^ κ) := by
-  obtain ⟨t, ht0, ht1⟩ := NormedField.exists_norm_lt_one F
+  obtain ⟨t, ht1⟩ := NormedField.exists_one_lt_norm F
+  have ht0 : 0 < ‖t‖ := one_pos.trans ht1
   have ht : t ≠ 0 := norm_pos_iff.1 ht0
-  have hα0 : 0 < absF t := absF_pos ht
-  have hl : Real.log ‖t‖ < 0 := Real.log_neg ht0 ht1
-  have hl' : Real.log (absF t) < 0 := Real.log_neg hα0 (absF_lt_one_of_norm_lt_one ht1)
+  have hl : 0 < Real.log ‖t‖ := Real.log_pos ht1
+  have hα : 1 < absF t := lt_of_not_ge fun h => ht1.not_ge ((absF_le_one_iff t).1 h)
   set κ := Real.log (absF t) / Real.log ‖t‖
-  have hκ : 0 < κ := div_pos_of_neg_of_neg hl' hl
+  have hκ : 0 < κ := div_pos (Real.log_pos hα) hl
   have hpow : absF t = ‖t‖ ^ κ := by
-    rw [Real.rpow_def_of_pos ht0, mul_div_cancel₀ _ hl.ne, Real.exp_log hα0]
+    rw [Real.rpow_def_of_pos ht0, mul_div_cancel₀ _ hl.ne', Real.exp_log (absF_pos ht)]
   have : ProperSpace F := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace F
   set M := μ (closedBall 0 1)
   have hM : M ≠ ⊤ := measure_closedBall_lt_top.ne
-  refine ⟨(M.toReal + 1) * (‖t‖ ^ κ)⁻¹, κ, by positivity, hκ, fun a ρ hρ => ?_⟩
+  refine ⟨(M.toReal + 1) * ‖t‖ ^ κ, κ, by positivity, hκ, fun a ρ hρ => ?_⟩
   rcases hρ.eq_or_lt with rfl | hρ
   · simp
-  -- `‖t‖^(n+1) < ρ ≤ ‖t‖^n`, and `B(0, ρ) ⊆ t^n B(0, 1)`
-  obtain ⟨n, hn1, hn2⟩ : ∃ n : ℤ, ‖t‖ ^ (n + 1) < ρ ∧ ρ ≤ ‖t‖ ^ n := by
-    obtain ⟨n, h1, h2⟩ := exists_mem_Ioc_zpow hρ ((one_lt_inv₀ ht0).2 ht1)
-    refine ⟨-(n + 1), ?_, ?_⟩
-    · rwa [show -(n + 1) + 1 = -n by ring, zpow_neg, ← inv_zpow]
-    · rwa [zpow_neg, ← inv_zpow]
-  have hn0 : t ^ n ≠ 0 := zpow_ne_zero n ht
-  have hsub : closedBall (0 : F) ρ ⊆ (t ^ n) • closedBall (0 : F) 1 := by
-    intro x hx
-    rw [mem_closedBall_zero_iff] at hx
-    refine ⟨(t ^ n)⁻¹ * x, ?_, mul_inv_cancel_left₀ hn0 x⟩
-    rw [mem_closedBall_zero_iff, norm_mul, norm_inv, norm_zpow, inv_mul_le_one₀ (zpow_pos ht0 n)]
-    exact hx.trans hn2
-  have hvol : μ (closedBall 0 ρ) ≤ ENNReal.ofReal (absF t ^ n) * M := by
-    refine (measure_mono hsub).trans_eq ?_
-    rw [← absF_zpow, ← absF_haar μ hn0]
-  have ha : μ (closedBall a ρ) = μ (closedBall 0 ρ) := by
-    rw [← measure_preimage_add μ a (closedBall a ρ)]; simp
-  rw [ha]
-  refine hvol.trans ?_
-  rw [← ENNReal.ofReal_toReal hM, ← ENNReal.ofReal_mul (by positivity),
-    ENNReal.toReal_ofReal ENNReal.toReal_nonneg]
+  -- `‖t‖^n < ρ ≤ ‖t‖^(n+1)`, and `B(0, ρ) ⊆ t^(n+1) B(0, 1)`
+  obtain ⟨n, hn1, hn2⟩ := exists_mem_Ioc_zpow hρ ht1
+  have hn0 : t ^ (n + 1) ≠ 0 := zpow_ne_zero _ ht
+  have hsub : closedBall (0 : F) ρ ⊆ (t ^ (n + 1)) • closedBall (0 : F) 1 := by
+    rw [smul_closedBall' hn0, smul_zero, mul_one, norm_zpow]
+    exact closedBall_subset_closedBall hn2
+  rw [Measure.addHaar_closedBall_center μ a ρ]
+  refine (measure_mono hsub).trans ?_
+  rw [absF_haar μ hn0, absF_zpow, show μ (closedBall 0 1) = ENNReal.ofReal M.toReal from
+    (ENNReal.ofReal_toReal hM).symm, ← ENNReal.ofReal_mul (zpow_nonneg (absF_pos ht).le _)]
   refine ENNReal.ofReal_le_ofReal ?_
-  have h1 : absF t ^ n ≤ (‖t‖ ^ κ)⁻¹ * ρ ^ κ := by
-    rw [le_inv_mul_iff₀ (by positivity), hpow, ← zpow_one_add₀ (by positivity),
-      ← Real.rpow_intCast, ← Real.rpow_mul ht0.le, mul_comm κ, Real.rpow_mul ht0.le,
-      Real.rpow_intCast, add_comm]
-    exact Real.rpow_le_rpow (by positivity) hn1.le hκ.le
-  calc _ ≤ ((‖t‖ ^ κ)⁻¹ * ρ ^ κ) * (M.toReal + 1) := by gcongr; linarith
+  have h1 : absF t ^ (n + 1) ≤ ‖t‖ ^ κ * ρ ^ κ := by
+    rw [hpow, ← Real.rpow_intCast, ← Real.rpow_mul ht0.le, mul_comm κ, Real.rpow_mul ht0.le,
+      Real.rpow_intCast, ← Real.mul_rpow ht0.le hρ.le, zpow_add_one₀ ht0.ne', mul_comm]
+    gcongr
+  calc _ ≤ (‖t‖ ^ κ * ρ ^ κ) * (M.toReal + 1) := by gcongr; linarith
     _ = _ := by ring
 
 /-- For `k = 1, 2`, the set of `t` with `‖t^k - t₀^k‖ ≤ r` has measure `O(r^κ)`, uniformly in
