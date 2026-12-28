@@ -3,6 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.ModularCharacter
+import GSpinGGP.Foundations.HaarCoordinates
 import GSpinGGP.Foundations.HaarNormalQuotient
 import GSpinGGP.GGP.LeviOpp
 import GSpinGGP.GGP.ParabolicLie
@@ -1917,51 +1918,16 @@ theorem modularCharacter_flagStab_apply (m : ↥L.M) :
     have hnil : IsNilpotent (N : d.ambient) :=
       ⟨finrank F d.ambient, d.pow_finrank_eq_zero_of_mem_lieUnip N.property⟩
     exact IsNilpotent.map_exp hnil conjRing
-  -- Step 2: transport `LinearEquiv.map_addHaar_eq_smul` along `e` to compute `haar.map (conjU m)`.
+  -- Step 2: `conjU m` is linear in the coordinate `e`, so its modulus is `|det Ad(m)|_F`.
   let μ𝔲 : Measure ↥(d.lieUnip L.FW L.FV) := Measure.addHaar
-  obtain ⟨c, hc0, hc⟩ :=
-    d.exists_map_expHomeomorph_eq_smul e he he' μ𝔲 (Measure.haar : Measure ↥L.U)
-  let δ : NNReal := distribHaarChar F (L.adUnipEquiv m).det
-  have hmeas_e : Measurable e := e.continuous.measurable
-  have hmeas_ad : Measurable (L.adUnipEquiv m :
-      ↥(d.lieUnip L.FW L.FV) → ↥(d.lieUnip L.FW L.FV)) :=
-    (IsModuleTopology.continuous_of_linearMap (L.adUnipEquiv m).toLinearMap).measurable
-  have hmeas_c : Measurable (L.conjU m) := (L.conjU m).continuous.measurable
-  have hmap : (Measure.haar : Measure ↥L.U).map (L.conjU m) =
-      δ⁻¹ • (Measure.haar : Measure ↥L.U) := by
-    have h1' : (c • (Measure.haar : Measure ↥L.U)).map (L.conjU m) =
-        c • (δ⁻¹ • (Measure.haar : Measure ↥L.U)) := by
-      calc (c • (Measure.haar : Measure ↥L.U)).map (L.conjU m)
-          = (μ𝔲.map e).map (L.conjU m) := by rw [hc]
-        _ = μ𝔲.map (L.conjU m ∘ e) := Measure.map_map hmeas_c hmeas_e
-        _ = μ𝔲.map (e ∘ (L.adUnipEquiv m)) := by congr 1; exact funext hconj_e
-        _ = (μ𝔲.map (L.adUnipEquiv m)).map e := (Measure.map_map hmeas_e hmeas_ad).symm
-        _ = (distribHaarChar F (L.adUnipEquiv m).det⁻¹ • μ𝔲).map e := by
-              rw [LinearEquiv.map_addHaar_eq_smul]
-        _ = distribHaarChar F (L.adUnipEquiv m).det⁻¹ • (μ𝔲.map e) :=
-              Measure.map_smul _ hmeas_e.aemeasurable
-        _ = δ⁻¹ • (c • (Measure.haar : Measure ↥L.U)) := by rw [hc, map_inv]
-        _ = c • (δ⁻¹ • (Measure.haar : Measure ↥L.U)) := smul_comm _ _ _
-    rw [Measure.map_smul _ hmeas_c.aemeasurable] at h1'
-    have h2' := congrArg (fun ν : Measure ↥L.U => c⁻¹ • ν) h1'
-    simp only [smul_smul, ← mul_assoc, inv_mul_cancel₀ hc0, one_mul, one_smul] at h2'
-    exact h2'
-  -- Step 3: read off `mulEquivHaarChar (L.conjU m) = δ = |det Ad(m)|_F`.
-  have hchar : mulEquivHaarChar (L.conjU m) = δ := by
-    have h1 := mulEquivHaarChar_smul_map (Measure.haar : Measure ↥L.U) (L.conjU m)
-    rw [hmap, smul_smul] at h1
-    have hsf : Measure.haarScalarFactor
-        ((mulEquivHaarChar (L.conjU m) * δ⁻¹) • (Measure.haar : Measure ↥L.U)) Measure.haar =
-        1 := by
-      simp only [h1, Measure.haarScalarFactor_self]
-    rw [Measure.haarScalarFactor_smul, Measure.haarScalarFactor_self, smul_eq_mul, mul_one] at hsf
-    exact (mul_inv_eq_one₀ distribHaarChar_pos.ne').1 hsf
+  have hH : (μ𝔲.map e).IsHaarMeasure := d.isHaarMeasure_map_expHomeomorph e he he' μ𝔲
+  have hchar : mulEquivHaarChar (L.conjU m) = distribHaarChar F (L.adUnipEquiv m).det :=
+    mulEquivHaarChar_eq_distribHaarChar_det e (μ := μ𝔲) (L.conjU m) (L.adUnipEquiv m) hconj_e
   rw [hchar]
   have hdet_ne : LinearMap.det
       (L.adUnipEquiv m : ↥(d.lieUnip L.FW L.FV) →ₗ[F] ↥(d.lieUnip L.FW L.FV)) ≠ 0 := by
     rw [← LinearEquiv.coe_det]; exact Units.ne_zero _
   rw [absF_of_ne_zero hdet_ne]
-  dsimp only [δ]
   congr 2
   exact Units.ext (LinearEquiv.coe_det _)
 

@@ -79,7 +79,8 @@ theorem isWeilMeasure_comap_of_isSES {K D G : Type*} [Group K] [Group D] [Group 
     [T2Space D] [T2Space G] [SecondCountableTopology D] [SecondCountableTopology G]
     [MeasurableSpace D] [BorelSpace D] [MeasurableSpace G] [BorelSpace G]
     {φ : K →* D} {p : D →* G} (H : TopologicalGroup.IsSES φ p)
-    {S : Subgroup G} (hS : IsClosed (S : Set G))
+    {S : Subgroup G} [MeasurableSpace ↥S] [BorelSpace ↥S]
+    [MeasurableSpace ↥(S.comap p)] [BorelSpace ↥(S.comap p)] (hS : IsClosed (S : Set G))
     (μG : Measure G) [μG.IsHaarMeasure] [μG.IsMulRightInvariant]
     (μS : Measure ↥S) [μS.IsHaarMeasure] [μS.IsMulRightInvariant]
     (m : Measure (CosetSpace S.subtype)) (hm : IsWeilMeasure S.subtype μG μS m)
@@ -130,7 +131,9 @@ theorem isWeilMeasure_comap_of_isSES {K D G : Type*} [Group K] [Group D] [Group 
       (P.hasCompactSupport.comp_homeomorph (Homeomorph.inv G))
   have hinv : ∫ y, f y ∂μD.inv = ∫ y, f y⁻¹ ∂μD :=
     (MeasurableEquiv.inv D).measurableEmbedding.integral_map f
-  rw [← Measure.inv_eq_withDensity_modularCharacter_of_regular, hinv, integral_smul_measure, (CosetSpace.quotHomeomorphOfSES H S).symm.measurableEmbedding.integral_map]
+  rw [← Measure.inv_eq_withDensity_modularCharacter_of_regular, hinv,
+    integral_smul_measure,
+    (CosetSpace.quotHomeomorphOfSES H S).symm.measurableEmbedding.integral_map]
   refine (hD fi).trans ?_
   rw [← integral_inv_eq_self_of_unimodular μG, hF, ENNReal.coe_toReal, NNReal.coe_div, smul_eq_mul,
     ← integral_const_mul, ← integral_const_mul]
@@ -219,7 +222,8 @@ private theorem isOpenPos_and_isFinite_withDensity_modularCharacter (μD : Measu
 /-- **The unfolding identity** (Thesis (9.3.15), Beuzart-Plessis §7.4): see the module docstring.
 `hfin` is the absolute convergence of the right side; `CosetSpace.out` is a choice of
 representatives, on which the integrands do not depend.  Unified: no field occurs. -/
-theorem integral_mul_coefficient_eq {S : Subgroup D} (hS : IsClosed (S : Set D))
+theorem integral_mul_coefficient_eq {S : Subgroup D} [MeasurableSpace ↥S] [BorelSpace ↥S]
+    (hS : IsClosed (S : Set D))
     (μD : Measure D) [μD.IsHaarMeasure]
     (μS : Measure ↥S) [μS.IsHaarMeasure] [μS.IsMulRightInvariant]
     (hδ : ∀ s : ↥S, modularCharacter (s : D) = 1)
@@ -240,11 +244,13 @@ theorem integral_mul_coefficient_eq {S : Subgroup D} (hS : IsClosed (S : Set D))
         (∫ s : ↥S, φ ((CosetSpace.out S.subtype q)⁻¹ * s * CosetSpace.out S.subtype q') *
           (ζ s : ℂ) ∂μS) *
         (((modularCharacter (CosetSpace.out S.subtype q) : ℝ) ^ (-(1 / 2) : ℝ) *
-          (modularCharacter (CosetSpace.out S.subtype q') : ℝ) ^ (-(1 / 2) : ℝ) : ℝ) : ℂ) ∂m ∂m := by
+          (modularCharacter (CosetSpace.out S.subtype q') : ℝ) ^ (-(1 / 2) : ℝ) : ℝ) : ℂ)
+          ∂m ∂m := by
   obtain ⟨_, _⟩ := isOpenPos_and_isFinite_withDensity_modularCharacter μD
   have hemb : IsClosedEmbedding S.subtype := hS.isClosedEmbedding_subtypeVal
   have : IsClosed (S.subtype.range : Set D) := by rwa [S.range_subtype]
-  have hδm : Measurable fun y : D => modularCharacter y := TauCeti.continuous_modularCharacter.measurable
+  have hδm : Measurable fun y : D => modularCharacter y :=
+    TauCeti.continuous_modularCharacter.measurable
   -- the square root `c` of `δ`
   set c : D → ℝ := fun y => (modularCharacter y : ℝ) ^ (1 / 2 : ℝ) with hc
   have hδ0 : ∀ y : D, 0 < (modularCharacter y : ℝ) := fun y =>
@@ -315,7 +321,8 @@ theorem integral_mul_coefficient_eq {S : Subgroup D} (hS : IsClosed (S : Set D))
       _ = _ := by
           rw [hm.lintegral_eq_of_measurable hemb (hθm x).eNorm]
           refine lintegral_congr fun q' => ?_
-          rw [← lintegral_const_mul' _ _ (by finiteness), ← lintegral_mul_const' _ _ (by finiteness)]
+          rw [← lintegral_const_mul' _ _ (by finiteness),
+            ← lintegral_mul_const' _ _ (by finiteness)]
           refine lintegral_congr fun s => ?_
           have hz : ‖(ζ s : ℂ)‖ₑ = 1 := by simp [eNorm_eq_nnNorm]
           have hr : 0 ≤ (c x)⁻¹ * (c (CosetSpace.out S.subtype q'))⁻¹ :=

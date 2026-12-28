@@ -60,7 +60,8 @@ def glMirabolicCorner (n : ℕ) (K : Type*) [Field K] : ↥(glMirabolic n K) →
 column.  Unified: any field. -/
 theorem eq_leftCornerGL (g : ↥(glMirabolic n K)) :
     (g : GL (Fin (n + 1)) K) = leftCornerGL (glMirabolicCorner n K g) fun i =>
-      ((g : GL (Fin (n + 1)) K) : Matrix (Fin (n + 1)) (Fin (n + 1)) K) i.castSucc (Fin.last n) := by
+      ((g : GL (Fin (n + 1)) K) : Matrix (Fin (n + 1)) (Fin (n + 1)) K) i.castSucc (Fin.last n) :=
+    by
   ext i j
   induction i using Fin.lastCases with
   | last =>
@@ -121,7 +122,8 @@ theorem auxLeviProj_snd (y : ↥d.auxStab) : (d.auxLeviProj y).2 = (d.auxProj y)
 private theorem auxMap_glLift_mul_incl (A : GL (Fin d.r) K) (h : GSpin d.QW) :
     d.auxMap (glLift d.nondeg_QV d.isHypFrame_flag A * d.incl h) =
       glLeviHom d.auxData.nondeg_QV d.nondeg d.isHypFrame_aux (leftCornerGL A 0, h) := by
-  rw [map_mul, map_glLift_eq_glLift, auxMap_incl, glLeviHom_apply, glLeviHom_apply, map_one, one_mul]
+  rw [map_mul, map_glLift_eq_glLift, auxMap_incl, glLeviHom_apply, glLeviHom_apply, map_one,
+    one_mul]
 
 /-- **The Levi subgroup `GL(Z' ∩ Ṽ) × GSpin(W̃) → H_{Q̄}`**, `(A, h) ↦ glLift A · h`.
 Unified: any field with `2` invertible. -/
