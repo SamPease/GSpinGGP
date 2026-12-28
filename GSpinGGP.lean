@@ -560,6 +560,7 @@ import GSpinGGP.Sanity.RelativeXi
 import GSpinGGP.Sanity.AxiomRedTeam
 import GSpinGGP.Sanity.InducedContSpace
 import GSpinGGP.Sanity.LeviAudit
+import GSpinGGP.Sanity.ParIndMultAudit
 import GSpinGGP.Sanity.RealEmbeddingAudit
 import GSpinGGP.Sanity.RealLieGroupAudit
 import GSpinGGP.Sanity.WeightAudit

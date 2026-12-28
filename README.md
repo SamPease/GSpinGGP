@@ -82,6 +82,10 @@ import GSpinGGP
   - published results that the dissertation adapts to general spin groups (see
     [the rule for axioms](#the-rule-for-axioms)).
 
+  One of them, `m(i_Q^G σ) = m(σ̃)` for a parabolically induced representation (Thesis
+  Cor. 9.5.1(i), `mult_parInd_eq_mult_leviFactor`), is stated for every local field of
+  characteristic zero.
+
 ### Proved here from Tau Ceti and Mathlib
 
 Several classical results that were once assumed are now proved, mostly from the
