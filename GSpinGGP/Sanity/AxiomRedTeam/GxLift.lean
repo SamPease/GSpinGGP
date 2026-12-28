@@ -39,6 +39,15 @@ The axiom of `Literature/GxLift.lean` (Beuzart-Plessis Prop. 5.7.1 at `diag x`).
   reduced Levi datum `L` with `L.IsMx 1` and a `K_x` with `IsSpecialVia` (the image of a special
   `K'` of `G'_1` built without the Iwasawa axiom, `exists_specialK_of_eq_top`), axiom-free.  So
   the hypotheses of (i) are satisfiable.
+* **Presentation independence forced by the axiom, and axiom-free checks**
+  (`bp_prop_5_7_1_diag_forces_thetaGxBP_eq`, `thetaGxBP_eq_of_M_eq_of_K_le`,
+  `toyD_thetaGxBP_indep`, `toyD_exists_two_distinct_isSpecialVia`): conclusion (i) holds for
+  every admissible pair `(L, K_x)`, so the axiom forces
+  `L.thetaGxBP Kx μ φ y = L'.thetaGxBP Kx' μ φ y` for any two such pairs.  Without the axiom,
+  that equality holds on every datum and at every `x` whenever `L'.M = L.M` and `Kx.K ≤ Kx'.K`
+  (covering e.g. `L' = L.opp` on nonabelian data with `M ≠ G` and `v^{G_x}_{M_x} ≠ 1`), and on
+  `toyD` at `x = 1` for all pairs `(L, Kx)`, `(L', Kx')` (with two genuinely distinct subgroups
+  `⊥ ≠ fixEmbed(K')` satisfying `IsSpecialVia`, though `v^{G_1}_{M_1} ≡ 1` there).
 * **Measure scaling** (`bp_prop_5_7_1_diag_smul_measure`): if `(f̃, α)` witness the conclusion
   for `μ`, then `(c f̃, c α)` witness it for `c μ` (`0 < c < ∞`), for `μ` right invariant.  So
   the statement for one Haar measure `μ` gives it for all, and is homogeneous of the right
@@ -64,10 +73,10 @@ at `μ = gxFactorMeasure`, `thetaGxBP_eq_gxThetaRead`, and the three `TxHarmonic
 context on the toy datum at `x = y = 1`.
 
 Not covered: `diag x` not central (the content of the axiom: a lift from a proper subgroup
-`G_x`, and the existence of `α` on the non-trivial quotient `G_x(F)\G(F)`); `IsSpecialVia` for the
-`K_x` of `GxThetaBPCheck.gxIwasawaKOne` on a datum with `M ≠ G`; and (i) at `x = 1` for `K_x`
-other than those of `GxThetaBPCheck.gxIwasawaKOne` on a datum with `M ≠ G` (on the toy datum
-`M = G`, the weight is `1` and `η_1^G ≡ 1`, so every `K_x` gives the same value).
+`G_x`, and the existence of `α` on the non-trivial quotient `G_x(F)\G(F)`); `K_x`-independence
+for incomparable `K_x`, `K_x'` when `M ≠ G` and `v^{G_x}_{M_x}` differs pointwise (which needs
+the `(G,M)`-family weight identity and cuspidal vanishing along unipotent radicals); and (i) at
+`x = 1` for `K_x` other than those of `GxThetaBPCheck.gxIwasawaKOne` on a datum with `M ≠ G`.
 -/
 
 noncomputable section
@@ -81,6 +90,91 @@ namespace GSpinGGP.AxiomRedTeam.GxLiftCheck
 open GGPData GGPData.ReducedLeviDatum
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
+
+/-- **Presentation independence forced by `bp_prop_5_7_1_diag`**: conclusion (i) holds for every
+admissible pair `(L, K_x)` (`L.IsMx y` and `Kx.IsSpecialVia hx`), so the axiom forces
+`L.thetaGxBP Kx μ φ y = L'.thetaGxBP Kx' μ φ y` for any two such pairs. -/
+theorem bp_prop_5_7_1_diag_forces_thetaGxBP_eq (d : GGPData F) {x : ↥(GSpin d.QW)}
+    (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
+    (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
+    (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+    (hell : d.diag x ∈ closure d.ellRegSet)
+    {Ωx : Set ↥d.G} (hgood : IsGoodDomain d.G d.lie (d.diag x) Ωx) (hxΩ : d.diag x ∈ Ωx)
+    (hrc : ∃ K : Set ↥d.G, IsCompact K ∧
+      ∀ y ∈ Ωx, ∃ g : ↥d.G, g * d.diag x = d.diag x * g ∧ ∃ k ∈ K, y = g * k * g⁻¹)
+    {φ : ↥d.G → ℂ} (hφΩ : ∀ g, φ g ≠ 0 → g ∈ Ωx) (hφc : HasCompactSupport φ)
+    (hφlc : IsLocallyConstant fun z : ↥(Subgroup.centralizer {d.diag x}) => φ z)
+    (hφsc : d.IsGxStronglyCuspidal x φ)
+    (μ : Measure ↥(Subgroup.centralizer {d.diag x})) [μ.IsHaarMeasure]
+    {y : ↥d.G} (hyΩ : y ∈ Ωx) (hyreg : y ∈ regularSet d.G d.lie)
+    {L L' : d.ReducedLeviDatum} (Kx : d.GxIwasawaK x L.M) (Kx' : d.GxIwasawaK x L'.M)
+    (hL : L.IsMx y) (hKx : Kx.IsSpecialVia hx)
+    (hL' : L'.IsMx y) (hKx' : Kx'.IsSpecialVia hx) :
+    L.thetaGxBP Kx μ φ y = L'.thetaGxBP Kx' μ φ y := by
+  obtain ⟨ft, -, -, -, hi, -⟩ :=
+    bp_prop_5_7_1_diag d hx hW hV hxss hell hgood hxΩ hrc hφΩ hφc hφlc hφsc μ
+  exact (hi y hyΩ hyreg L Kx hL hKx).symm.trans (hi y hyΩ hyreg L' Kx' hL' hKx')
+
+private theorem proj_val_eq_of_M_eq {d : GGPData F} {M M' : Subgroup ↥d.G} (hM : M' = M)
+    (P : ↥(d.parabolics M)) {p : ↥d.G} (hp : p ∈ P.val) :
+    let P' : ↥(d.parabolics M') := ⟨P.val, hM.symm ▸ P.property⟩
+    (P'.property.choose_spec.choose_spec.2.proj
+        ⟨p, P'.property.choose_spec.choose_spec.1 ▸ hp⟩ : ↥d.G) =
+      (P.property.choose_spec.choose_spec.2.proj
+        ⟨p, P.property.choose_spec.choose_spec.1 ▸ hp⟩ : ↥d.G) := by
+  subst hM; rfl
+
+/-- **Axiom-free presentation independence for `L'.M = L.M` and `Kx.K ≤ Kx'.K`**, on every datum
+`d` and at every `x` (central or not, including `M ≠ G` and `v^{G_x}_{M_x} ≠ 1`, e.g. `L' = L.opp`
+or a smaller Iwasawa subgroup `Kx.K ≤ Kx'.K`): every Iwasawa decomposition `g = p k` for `Kx` is
+one for `Kx'`, so `v^{G_x}_{M_x}` is carried by the canonical isomorphism `a_M^L ≃ a_M^{L'}`. -/
+theorem thetaGxBP_eq_of_M_eq_of_K_le {d : GGPData F} {x : ↥(GSpin d.QW)}
+    {L L' : d.ReducedLeviDatum} (hM : L'.M = L.M)
+    (Kx : d.GxIwasawaK x L.M) (Kx' : d.GxIwasawaK x L'.M) (hK : Kx.K ≤ Kx'.K)
+    (μ : Measure ↥(Subgroup.centralizer {d.diag x})) (φ : ↥d.G → ℂ) (y : ↥d.G) :
+    L'.thetaGxBP Kx' μ φ y = L.thetaGxBP Kx μ φ y := by
+  have hsw := sameWtSpaces_of_M_eq hM
+  obtain ⟨ψ, hψ⟩ := exists_aMEquiv_of_sameWtSpaces hsw.1 hsw.2
+  have hA := AMF_eq_of_sameWtSpaces hsw.1 hsw.2
+  have hv (g : ↥d.G) (hg : g ∈ Subgroup.centralizer {d.diag x}) :
+      L'.vMGx Kx' g = L.vMGx Kx g := by
+    let eQ := aMGEquiv ψ hM hψ
+    have hhPar (P : ↥(d.parabolics L.M)) :
+        L'.aG.mkQ (L'.hParGx Kx' ⟨P.val, hM.symm ▸ P.property⟩ g) =
+          eQ (L.aG.mkQ (L.hParGx Kx P g)) := by
+      obtain ⟨p, hp, k, hk, rfl⟩ := Kx.mul_eq P.val P.property g hg
+      let P' : ↥(d.parabolics L'.M) := ⟨P.val, hM.symm ▸ P.property⟩
+      have h1 := L.hParGx_mul Kx P ⟨p, P.property.choose_spec.choose_spec.1 ▸ hp⟩ hk
+      have h2 := L'.hParGx_mul Kx' P' ⟨p, P'.property.choose_spec.choose_spec.1 ▸ hp⟩ (hK hk)
+      change L'.aG.mkQ (L'.hParGx Kx' P' (p * k)) = eQ (L.aG.mkQ (L.hParGx Kx P (p * k)))
+      rw [h1, h2, hψ _ _ (proj_val_eq_of_M_eq hM P hp)]
+      rfl
+    have hS : (Set.range fun P' : ↥(d.parabolics L'.M) => L'.aG.mkQ (L'.hParGx Kx' P' g)) =
+        eQ '' Set.range fun P : ↥(d.parabolics L.M) => L.aG.mkQ (L.hParGx Kx P g) := by
+      ext v; constructor
+      · rintro ⟨P', rfl⟩
+        exact ⟨_, ⟨⟨P'.val, hM ▸ P'.property⟩, rfl⟩, (hhPar ⟨P'.val, hM ▸ P'.property⟩).symm⟩
+      · rintro ⟨_, ⟨P, rfl⟩, rfl⟩
+        exact ⟨⟨P.val, hM.symm ▸ P.property⟩, hhPar P⟩
+    obtain ⟨D, hD, -⟩ := L'.exists_isAddFundamentalDomain_latticeHaar_eq_one
+    have hcount : Countable ↥(L'.latticeMG.toIntSubmodule) := by
+      obtain ⟨h1, h2⟩ := L'.latticeMG_isLattice
+      have : IsZLattice ℝ L'.latticeMG.toIntSubmodule := ⟨h2⟩
+      infer_instance
+    simp only [ReducedLeviDatum.vMGx]
+    rw [hS]
+    have hlat := latticeMG_eq_map ψ hM hA hψ
+    have : Countable ↥(L.latticeMG.map (eQ : L.aMG →+ L'.aMG)) := by rw [← hlat]; exact hcount
+    rw [hlat] at hD ⊢
+    exact Measure.hullVolume_map eQ hD _
+  unfold ReducedLeviDatum.thetaGxBP
+  split_ifs with h
+  · rw [finrank_aMG_eq ψ hM hψ, dcMeasure_eq_of_equiv ψ hM hA hψ]
+    congr 1
+    refine integral_congr_ae (Filter.Eventually.of_forall fun q => ?_)
+    dsimp only
+    rw [hv _ (CosetSpace.out _ q).property]
+  · rfl
 
 /-! ## `φ = 0` -/
 
@@ -479,6 +573,51 @@ theorem toyD_thetaGxBP_congr (L : (𝕋).ReducedLeviDatum) (Kx Kx' : (𝕋).GxIw
     L.thetaGxBP Kx μ φ y = L.thetaGxBP Kx' μ φ y := by
   unfold thetaGxBP
   simp only [toyD_vMGx_eq_one]
+
+/-- On the toy datum at `x = 1`, `thetaGxBP` does not depend on the pair `(L, K_x)`, proved
+without `bp_prop_5_7_1_diag` (all reduced Levi data have `M = G` and `v^{G_1}_{M_1} ≡ 1`). -/
+theorem toyD_thetaGxBP_indep (L L' : (𝕋).ReducedLeviDatum) (Kx : (𝕋).GxIwasawaK 1 L.M)
+    (Kx' : (𝕋).GxIwasawaK 1 L'.M) (μ : Measure ↥(Subgroup.centralizer {(𝕋).diag 1}))
+    (φ : ↥(𝕋).G → ℂ) (y : ↥(𝕋).G) :
+    L.thetaGxBP Kx μ φ y = L'.thetaGxBP Kx' μ φ y := by
+  have hM : L'.M = L.M := (toyD_M_eq_top L').trans (toyD_M_eq_top L).symm
+  have hsw := sameWtSpaces_of_M_eq hM
+  obtain ⟨ψ, hψ⟩ := exists_aMEquiv_of_sameWtSpaces hsw.1 hsw.2
+  have hA := AMF_eq_of_sameWtSpaces hsw.1 hsw.2
+  unfold thetaGxBP
+  simp only [toyD_vMGx_eq_one, finrank_aMG_eq ψ hM hψ, dcMeasure_eq_of_equiv ψ hM hA hψ]
+
+/-- On the toy datum at `x = 1`, there are two distinct `GxIwasawaK` (`⊥` and `fixEmbed(K')`),
+both satisfying `IsSpecialVia` (though `v^{G_1}_{M_1} ≡ 1` for both, as `G` is a torus). -/
+theorem toyD_exists_two_distinct_isSpecialVia :
+    ∃ (L : (𝕋).ReducedLeviDatum) (Kx₁ Kx₂ : (𝕋).GxIwasawaK 1 L.M),
+      L.IsMx 1 ∧ Kx₁.IsSpecialVia (isNondeg_fixedSub_one _) ∧
+      Kx₂.IsSpecialVia (isNondeg_fixedSub_one _) ∧ Kx₁.K ≠ Kx₂.K := by
+  obtain ⟨L, -, hMx, L', K', hK', hM', -⟩ := toyD_exists_isMx_isSpecialVia (F := F)
+  let hx := isNondeg_fixedSub_one (𝕋)
+  let d' := (𝕋).restrictFix 1 hx
+  let Kx₁ := gxIwasawaKOfEqTop (𝕋) (toyD_M_eq_top L) ⊥ (by
+    rw [Subgroup.coe_bot]; exact isCompact_singleton)
+  let Kx₂ := gxIwasawaKOfEqTop (𝕋) (toyD_M_eq_top L) K'.K K'.isCompact
+  refine ⟨L, Kx₁, Kx₂, hMx, ⟨L', K', hK', hM', ?_⟩, ⟨L', K', hK', hM', le_rfl⟩, ?_⟩
+  · change (⊥ : Subgroup _).map _ ≤ _
+    rw [Subgroup.map_bot]
+    exact bot_le
+  · intro heq
+    have hmem : d'.pair (scalarGSpin d'.QW (-1), 1) ∈ K'.K :=
+      hK'.pair_scalarGSpin_mem (u := -1) (by simp)
+    have h1 : (𝕋).fixEmbed hx (d'.pair (scalarGSpin d'.QW (-1), 1)) ∈ Kx₁.K :=
+      heq ▸ Subgroup.mem_map_of_mem _ hmem
+    change _ ∈ (⊥ : Subgroup _).map _ at h1
+    rw [Subgroup.map_bot, Subgroup.mem_bot] at h1
+    have h2 : d'.pair (scalarGSpin d'.QW (-1), 1) = 1 :=
+      (𝕋).fixEmbed_injective hx (h1.trans (map_one _).symm)
+    have h3 := congrArg (fun g => ((detChar d'.QW (d'.fst g) : Fˣ) : F)) h2
+    rw [fst_pair, detChar_scalarGSpin, finrank_cliffordAlgebra, Module.finrank_fin_fun,
+      map_one, map_one] at h3
+    have hm' : d'.m = 0 := Module.finrank_eq_zero_of_subsingleton F _
+    rw [hm', pow_zero, pow_one] at h3
+    norm_num at h3
 
 /-- The Weil measure on the point `G_1(F)\G(F)` for `Measure.haar` and the Haar measure of `G(F)`
 carried to `G_1(F)` has mass `1` (`isWeilMeasure_id_dirac`, transported). -/
