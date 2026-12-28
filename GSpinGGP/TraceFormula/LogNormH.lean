@@ -152,7 +152,7 @@ private theorem exists_maxNorm_scalarPair_le : ∃ K, 1 ≤ K ∧ ∀ s : Fˣ,
       (max_le_max le_rfl (le_max_right _ _)) hC).trans hBC)
 
 /-- `σ_{A_{G,H}\G}(h) ≪ σ_G(z h)` for `h ∈ H` and scalars `z = (c₁, c₂)`. -/
-private theorem exists_logNormMod_le_scalars : ∃ C, 0 ≤ C ∧ ∀ h ∈ d.H, ∀ z ∈ d.scalars,
+theorem exists_logNormMod_le_scalars : ∃ C, 0 ≤ C ∧ ∀ h ∈ d.H, ∀ z ∈ d.scalars,
     d.logNormMod h ≤ C * d.logNormG (z * h) := by
   obtain ⟨K, hK, hr⟩ := d.exists_norm_ratio_le
   obtain ⟨K', hK', hs⟩ := d.exists_maxNorm_scalarPair_le

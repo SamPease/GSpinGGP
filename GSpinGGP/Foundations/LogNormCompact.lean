@@ -46,4 +46,44 @@ theorem isCompact_logNorm_le {G : Subgroup Aˣ} (hG : IsClosed (G : Set Aˣ)) (B
     Subgroup.coe_inv]
   exact ⟨fun h => ⟨h.2.1, h.2.2⟩, fun h => ⟨hs, h.1, h.2⟩⟩
 
+/-- **Comparison of log-norms along an affine map of the algebras**: if `g = f(g') + c` and
+`g⁻¹ = f(g'⁻¹) + c` for a linear map `f : B → A` and `c : A`, then `σ(g) ≤ C σ(g')`, with `C`
+depending only on `f` and `c` (`f` a retraction of an embedding of groups, for instance). -/
+theorem exists_logNorm_le_of_affine {B : Type*} [Ring B] [Algebra F B] [Module.Finite F B]
+    [TopologicalSpace B] [IsModuleTopology F B] (f : B →ₗ[F] A) (c : A) :
+    ∃ C : ℝ, 1 ≤ C ∧ ∀ (G : Subgroup Aˣ) (G' : Subgroup Bˣ) (g : ↥G) (g' : ↥G'),
+      ((g : Aˣ) : A) = f ((g' : Bˣ) : B) + c →
+      (((g⁻¹ : ↥G) : Aˣ) : A) = f (((g'⁻¹ : ↥G') : Bˣ) : B) + c →
+      logNorm F G g ≤ C * logNorm F G' g' := by
+  set T := LinearMap.toContinuousLinearMap
+    (lmulPiₗ F (A := A) ∘ₗ f ∘ₗ (lmulPiInv F (A := B)).toLinearMap)
+  have hT : ∀ b : B, ‖lmulPi F (f b + c)‖ ≤ ‖T‖ * ‖lmulPi F b‖ + ‖lmulPi F c‖ := fun b => by
+    have h1 : lmulPi F (f b + c) = T (lmulPi F b) + lmulPi F c := by
+      have h2 : T (lmulPi F b) = lmulPi F (f b) :=
+        congrArg (fun x => lmulPi F (f x)) (lmulPiInv_lmulPi F b)
+      rw [h2]; exact map_add (lmulPiₗ F) _ _
+    rw [h1]
+    exact (norm_add_le _ _).trans (by gcongr; exact T.le_opNorm _)
+  set M := 1 + ‖T‖ + ‖lmulPi F c‖
+  have hM : 1 ≤ M := by have := norm_nonneg T; have := norm_nonneg (lmulPi F c); linarith
+  refine ⟨1 + Real.log M, by linarith [Real.log_nonneg hM], fun G G' g g' h h' => ?_⟩
+  have h1 := one_le_maxNorm (F := F) G' g'
+  have key : ∀ b : B, ‖lmulPi F b‖ ≤ maxNorm F G' g' →
+      ‖lmulPi F (f b + c)‖ ≤ M * maxNorm F G' g' := fun b hb => by
+    have := norm_nonneg T
+    have := norm_nonneg (lmulPi F c)
+    calc _ ≤ ‖T‖ * ‖lmulPi F b‖ + ‖lmulPi F c‖ := hT b
+      _ ≤ ‖T‖ * maxNorm F G' g' + ‖lmulPi F c‖ * maxNorm F G' g' := by gcongr; nlinarith
+      _ ≤ _ := by nlinarith
+  have hmax : maxNorm F G g ≤ M * maxNorm F G' g' := by
+    refine max_le (one_le_mul_of_one_le_of_one_le hM h1) (max_le ?_ ?_)
+    · rw [h]; exact key _ ((le_max_left _ _).trans (le_max_right _ _))
+    · rw [h']; exact key _ ((le_max_right _ _).trans (le_max_right _ _))
+  have h2 := Real.log_le_log (zero_lt_one.trans_le (one_le_maxNorm (F := F) G g)) hmax
+  rw [Real.log_mul (by positivity) (by positivity)] at h2
+  have h3 := Real.log_nonneg h1
+  have h4 := Real.log_nonneg hM
+  unfold logNorm
+  nlinarith
+
 end GSpinGGP

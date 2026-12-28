@@ -29,7 +29,10 @@ For $r=0$ there is $\epsilon>0$ with $\int_{H_0(F)/A_{G,H}(F)}\Xi^{G_0}(h_0)e^{\
 This differs from Thesis Lemma~8.2.1(i), which integrates over $H_0(F)/A_{H_0}(F)$.
 \end{lemma}
 \begin{proof}
-Not yet formalized (adapted from \cite{BP} Lemma 6.5.1(i)).
+\leanok
+Proved from the convergence of $\int_G\Xi^2\sigma^{-D}$ and the bound
+$\Xi^G(h,h)\ll\Xi^G(h,1)^2e^{-\epsilon\sigma(h)}$, which follows from the Cartan decomposition of $\GSpin(W)$
+(compare \cite{BP} Lemma 6.5.1(i)).
 \end{proof}
 
 \begin{lemma}[Thesis Lemma~8.2.1(ii)]
@@ -40,7 +43,10 @@ Not yet formalized (adapted from \cite{BP} Lemma 6.5.1(i)).
 There is $d>0$ with $\int_{H(F)/A_{G,H}(F)}\Xi^G(h)\sigma(h)^{-d}\,dh<\infty$.
 \end{lemma}
 \begin{proof}
-Not yet formalized (adapted from \cite{BP} Lemma 6.5.1(ii)).
+\leanok
+With $G_0=\GSpin(W)\times\GSpin(V_0)$, the integral of $\Xi^G\sigma^{-D'}$ over $aN$ is
+$\ll\Xi^{G_0}(a)\sigma(a)^{-D}$ for $a\in\GSpin(W)$, and the bound of Lemma~\ref{lemma_6_5_1_i} for $G_0$ applies
+(compare \cite{BP} Lemma 6.5.1(ii)).
 \end{proof}
 
 \begin{lemma}[Thesis Lemma~8.2.1(iii)]

@@ -497,7 +497,7 @@ omit [LocallyCompactSpace G] [T2Space G] [SecondCountableTopology G]
   [MeasurableSpace G] [BorelSpace G] in
 /-- For a normal subgroup `N ≤ G`, left and right cosets coincide, giving a homeomorphism
 `(G ⧸ N) ≃ₜ CosetSpace N.subtype`. -/
-private def normalQuotHomeomorph (N : Subgroup G) [hN : N.Normal] :
+def normalQuotHomeomorph (N : Subgroup G) [hN : N.Normal] :
     (G ⧸ N) ≃ₜ CosetSpace N.subtype :=
   (CosetSpace.homeomorphOfIsOpenQuotientMap N.subtype (QuotientGroup.isOpenQuotientMap_mk (N := N))
     fun a b => by
@@ -514,7 +514,8 @@ private def normalQuotHomeomorph (N : Subgroup G) [hN : N.Normal] :
 
 omit [LocallyCompactSpace G] [T2Space G] [SecondCountableTopology G]
   [MeasurableSpace G] [BorelSpace G] in
-private theorem normalQuotHomeomorph_mk (N : Subgroup G) [N.Normal] (g : G) :
+/-- `normalQuotHomeomorph` carries the class `g N` to the class `N g`. -/
+theorem normalQuotHomeomorph_mk (N : Subgroup G) [N.Normal] (g : G) :
     normalQuotHomeomorph N (QuotientGroup.mk g) = CosetSpace.mk N.subtype g :=
   (normalQuotHomeomorph N).symm.symm_apply_apply (CosetSpace.mk N.subtype g)
 

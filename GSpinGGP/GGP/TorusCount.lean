@@ -6,6 +6,7 @@ import GSpinGGP.Foundations.SubgroupConj
 import GSpinGGP.GGP.GammaClassFinite
 import GSpinGGP.GGP.TwistSymm
 import TauCeti.Topology.Algebra.Group.ClosedSubgroup
+import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 
 /-!
 # Counting elements of `Γ(G,H)` torus by torus
@@ -909,14 +910,7 @@ variable (d : GGPData F)
 /-- Conjugation by `g` as an isomorphism of topological groups `T ≃ gTg⁻¹`. -/
 def torusConjHomeomorph (T : Subgroup ↥(GSpin d.QW)) (g : ↥(GSpin d.QW)) :
     ↥T ≃ₜ* ↥(T.map (MulAut.conj g).toMonoidHom) :=
-  ContinuousMulEquiv.subgroupMap
-    { MulAut.conj g with
-      continuous_toFun := by
-        change Continuous fun t : ↥(GSpin d.QW) => g * t * g⁻¹
-        fun_prop
-      continuous_invFun := by
-        change Continuous fun t : ↥(GSpin d.QW) => g⁻¹ * t * g⁻¹⁻¹
-        fun_prop } T
+  (TauCeti.ContinuousAut.conj g).subgroupMap T
 
 @[simp] theorem coe_torusConjHomeomorph (T : Subgroup ↥(GSpin d.QW)) (g : ↥(GSpin d.QW))
     (t : ↥T) : ((d.torusConjHomeomorph T g t : ↥(T.map (MulAut.conj g).toMonoidHom)) :
