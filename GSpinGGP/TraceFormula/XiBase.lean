@@ -263,6 +263,17 @@ theorem baseToG_mem_jointP_iff (g : ↥d.base.G) : d.baseToG g ∈ jointP hF FW 
       rw [h3]
       exact Submodule.subset_span ⟨_, le_refl (Fin.natAdd n i), rfl⟩
 
+/-- The torus `A` preserves the lines of the joint frame. -/
+theorem torusZ_jointE (τ : Fin d.r → Fˣ) (e : Fin n → d.V0) (i : Fin (n + d.r)) :
+    ∃ c : F, d.torusZ τ (jointE e i) = c • jointE e i := by
+  induction i using Fin.addCases with
+  | left i => exact ⟨1, by rw [jointE, Fin.append_left, one_smul]; exact d.torusZ_iota0 τ _⟩
+  | right i =>
+    refine ⟨d.torusCoeff τ ⟨(-((d.r : ℤ) - (i.rev : ℕ)) + d.r).toNat, ?_⟩, ?_⟩
+    · have := i.rev.2; omega
+    · rw [jointE, Fin.append_right]
+      exact d.torusZ_zV τ (abs_neg_le _)
+
 /-- `M = (P₀ ∩ M) G₀`. -/
 theorem exists_mul_baseToG {m : ↥d.G} (hm : m ∈ d.flagLeviZ.M) :
     ∃ p ∈ jointP hF FW, ∃ g, m = p * d.baseToG g := by
@@ -272,17 +283,9 @@ theorem exists_mul_baseToG {m : ↥d.G} (hm : m ∈ d.flagLeviZ.M) :
   change d.snd m * (d.inclV0 y)⁻¹ ∈ flagStab _
   rw [IsHypFrame.mem_flagStab_flag_iff, map_mul, map_inv, h, mul_inv_cancel_right]
   intro i
-  suffices h' : ∃ c : F, d.torusZ τ (jointE e i) = c • jointE e i by
-    obtain ⟨c, hc⟩ := h'
-    rw [hc]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, le_refl i, rfl⟩)
-  induction i using Fin.addCases with
-  | left i => exact ⟨1, by rw [jointE, Fin.append_left, one_smul]; exact d.torusZ_iota0 τ _⟩
-  | right i =>
-    refine ⟨d.torusCoeff τ ⟨(-((d.r : ℤ) - (i.rev : ℕ)) + d.r).toNat, ?_⟩, ?_⟩
-    · have := i.rev.2; omega
-    · rw [jointE, Fin.append_right]
-      exact d.torusZ_zV τ (abs_neg_le _)
+  obtain ⟨c, hc⟩ := torusZ_jointE τ e i
+  rw [hc]
+  exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, le_refl i, rfl⟩)
 
 /-- The minimal parabolic subgroup of the joint frame lies in the stabilizer opposite to that
 of `Z_•`: the joint flag begins with `⟨z_{-r}⟩ ⊂ ⋯ ⊂ ⟨z_{-r}, …, z_{-1}⟩`. -/

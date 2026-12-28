@@ -33,6 +33,29 @@ namespace GSpinGGP
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 
+/-- A diagonal element with `‖tⱼ‖ ≤ ‖tᵢ‖`, `‖tⱼ tᵢ‖ ≤ 1` for `i < j`, and `‖tᵢ‖ ≤ 1` if the
+anisotropic part `W` is nonzero, lies in the closed chamber of the flag of the frame. -/
+theorem IsHypFrame.inFactorChamber_of_rel {V : Type*} [AddCommGroup V] [Module F V]
+    [FiniteDimensional F V] {Q : QuadraticForm F V} {W : Submodule F V} {n : ℕ} {e f : Fin n → V}
+    (hF : IsHypFrame Q W e f) (hQ : IsNondeg Q)
+    (m : ↥(flagLevi (Q := Q) hF.frameBasis (IsHypFrame.wt n (finrank F W)))) {t : Fin n → Fˣ}
+    (hm : IsHypFrame.IsDiag Q W e f m.val t)
+    (hrel : ∀ i j, i < j → ‖(t j : F)‖ ≤ ‖(t i : F)‖ ∧ ‖(t j : F)‖ * ‖(t i : F)‖ ≤ 1)
+    (h1 : W ≠ ⊥ → ∀ i, ‖(t i : F)‖ ≤ 1) :
+    GGPData.FlagLeviDatum.InFactorChamber (hF.flag hQ) m := by
+  have h : ∀ i : Fin n, wtDet (Q := Q) hF.frameBasis (IsHypFrame.wt n (finrank F W))
+    ((i : ℤ) + 1) m = t i := hm.wtDet hF
+  refine ⟨fun i j hij => by rw [h i, h j]; exact hrel i j hij, fun h0 i => ?_⟩
+  rw [h i]
+  refine h1 (fun hW => h0 ?_) i
+  rw [wtSpan, Submodule.span_eq_bot]
+  rintro _ ⟨j, hj, rfl⟩
+  rcases j with j | j | j
+  · subst hW
+    exact (Nat.not_lt_zero _ (j.2.trans_eq (finrank_bot F V))).elim
+  · simp [IsHypFrame.wt, IsHypFrame.frameWts] at hj; omega
+  · simp [IsHypFrame.wt, IsHypFrame.frameWts] at hj; omega
+
 /-- A diagonal element with `‖tⱼ‖ ≤ ‖tᵢ‖ ≤ 1` for `i < j` lies in the closed chamber of the flag of
 the frame. -/
 theorem IsHypFrame.inFactorChamber {V : Type*} [AddCommGroup V] [Module F V]
@@ -42,12 +65,8 @@ theorem IsHypFrame.inFactorChamber {V : Type*} [AddCommGroup V] [Module F V]
     (hm : IsHypFrame.IsDiag Q W e f m.val t) (hmono : ∀ i j, i < j → ‖(t j : F)‖ ≤ ‖(t i : F)‖)
     (h1 : ∀ i, ‖(t i : F)‖ ≤ 1) :
     GGPData.FlagLeviDatum.InFactorChamber (hF.flag hQ) m := by
-  have h : ∀ i : Fin n, wtDet (Q := Q) hF.frameBasis (IsHypFrame.wt n (finrank F W))
-    ((i : ℤ) + 1) m = t i := hm.wtDet hF
-  refine ⟨fun i j hij => ?_, fun _ i => ?_⟩
-  · rw [h i, h j]
-    exact ⟨hmono i j hij, by nlinarith [h1 i, h1 j, norm_nonneg (t i : F), norm_nonneg (t j : F)]⟩
-  · rw [h i]; exact h1 i
+  refine hF.inFactorChamber_of_rel hQ m hm (fun i j hij => ⟨hmono i j hij, ?_⟩) fun _ => h1
+  nlinarith [h1 i, h1 j, norm_nonneg (t i : F), norm_nonneg (t j : F)]
 
 namespace GGPData
 
