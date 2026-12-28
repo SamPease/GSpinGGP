@@ -13,8 +13,9 @@ Thesis (9.3.14).  The scalars `F^× ⊆ GSpin(Ṽ)` lie in `D`; write `D̄ = D /
 
 * `GGPData.auxBarProj : D̄ → GL_r`, an open quotient map (`GGPData.isOpenQuotientMap_auxBarProj`),
   and the modular character `|det|^{m + r}` of `D̄` (`GGPData.modularCharacter_auxBar`).
+* `GGPData.auxBarMirabolic : D̄ → P_{Z'}`, of which `auxBarProj` is the corner.
 * `GGPData.auxBarH`, the preimage of the unitriangular group `N_r`, is `H̃ / A_{G̃,H̃}`
-  (`GGPData.exists_auxBarH_equiv`).
+  (`GGPData.exists_auxBarH_equiv`); it is closed and the modular character is `1` on it.
 * `GGPData.isWeilMeasure_auxBar`: the invariant measure on `(H̃/A)\D̄` for a right Haar measure of
   `D̄` is, up to a positive constant, the invariant measure of `N_r\GL_r`.
 
@@ -55,12 +56,24 @@ theorem auxProj_of_mem_auxCent {z : ↥d.auxStab} (hz : z ∈ d.auxCent) :
     Subtype.ext (hc'.trans (d.incl_scalarGSpin c).symm)
   exact ⟨c, hc', this ▸ d.auxProj_incl _⟩
 
+/-- The component in the mirabolic subgroup `P_{Z'}` of `GL(Z')` is trivial on the scalars. -/
+theorem auxProj_fst_of_mem_auxCent {z : ↥d.auxStab} (hz : z ∈ d.auxCent) :
+    (⟨(d.auxProj z).1, d.auxProj_fst_mem z⟩ : ↥(glMirabolic d.r K)) = 1 := by
+  obtain ⟨c, -, h⟩ := d.auxProj_of_mem_auxCent hz
+  exact Subtype.ext (congrArg (fun x => x.1) h :)
+
 theorem auxLeviProj_fst_of_mem_auxCent {z : ↥d.auxStab} (hz : z ∈ d.auxCent) :
     (d.auxLeviProj z).1 = 1 := by
-  obtain ⟨c, -, h⟩ := d.auxProj_of_mem_auxCent hz
-  have : (⟨(d.auxProj z).1, d.auxProj_fst_mem z⟩ : ↥(glMirabolic d.r K)) = 1 :=
-    Subtype.ext (congrArg (fun x => x.1) h :)
-  rw [auxLeviProj_fst, this, map_one]
+  rw [auxLeviProj_fst, d.auxProj_fst_of_mem_auxCent hz, map_one]
+
+/-- The group `H_{Q̄} / K^×`. -/
+abbrev auxBar : Type _ := ↥d.auxStab ⧸ d.auxCent
+
+/-- **The projection `H_{Q̄} / K^× → P_{Z'}`** onto the mirabolic subgroup of `GL(Z')`.
+Unified: any field with `2` invertible. -/
+def auxBarMirabolic : d.auxBar →* ↥(glMirabolic d.r K) :=
+  QuotientGroup.lift d.auxCent
+    (((MonoidHom.fst _ _).comp d.auxProj).codRestrict _ d.auxProj_fst_mem) fun _ hz => d.auxProj_fst_of_mem_auxCent hz
 
 /-- **The projection `H_{Q̄} / K^× → GL(Z' ∩ Ṽ)`.**  Unified: any field with `2` invertible. -/
 def auxBarProj : ↥d.auxStab ⧸ d.auxCent →* GL (Fin d.r) K :=
@@ -69,6 +82,10 @@ def auxBarProj : ↥d.auxStab ⧸ d.auxCent →* GL (Fin d.r) K :=
 
 theorem auxBarProj_mk (y : ↥d.auxStab) : d.auxBarProj (QuotientGroup.mk y) =
     glMirabolicCorner d.r K ⟨(d.auxProj y).1, d.auxProj_fst_mem y⟩ := rfl
+
+/-- `auxBarProj` is the block of the first `r` rows and columns of `auxBarMirabolic`. -/
+theorem auxBarProj_eq_comp : d.auxBarProj = (glMirabolicCorner d.r K).comp d.auxBarMirabolic :=
+  QuotientGroup.monoidHom_ext _ (MonoidHom.ext fun _ => rfl)
 
 /-- **`H̃ / A_{G̃,H̃}` in `H_{Q̄} / K^×`** (`exists_auxBarH_equiv`): the preimage of the upper
 unitriangular group.  Unified: any field with `2` invertible. -/
@@ -93,11 +110,6 @@ theorem auxToG_mem_AGH_iff {y : ↥d.auxStab} : d.auxToG y ∈ d.AGH ↔ y ∈ d
     rw [auxToG_apply, h1, h2, ← incl_scalarGSpin]
     rfl
 
-instance normal_AGH_subgroupOf_H : (d.AGH.subgroupOf d.H).Normal := by
-  have h : d.AGH ≤ Subgroup.center ↥d.G := d.center_inf_H_eq_AGH ▸ inf_le_left
-  exact Subgroup.normal_of_le_center fun a ha => Subgroup.mem_center_iff.2 fun g =>
-    Subtype.ext (Subgroup.mem_center_iff.1 (h ha) g)
-
 end Algebra
 
 section LocalField
@@ -110,12 +122,22 @@ instance isClosed_auxCent : IsClosed (d.auxCent : Set ↥d.auxStab) :=
 instance locallyCompactSpace_auxBar : LocallyCompactSpace (↥d.auxStab ⧸ d.auxCent) :=
   inferInstance
 
+/-- The Borel σ-algebra on `H_{Q̄} / F^×` (high priority, to beat Mathlib's pushforward σ-algebra
+`QuotientGroup.measurableSpace`, as for `HmodAGH`). -/
+instance (priority := 1100) measurableSpace_auxBar : MeasurableSpace d.auxBar := borel _
+
+instance borelSpace_auxBar : BorelSpace d.auxBar := ⟨rfl⟩
+
 /-- **`H_{Q̄} / F^× → GL_r` is an open quotient map.**  Unified: every local field. -/
 theorem isOpenQuotientMap_auxBarProj : IsOpenQuotientMap d.auxBarProj := by
   have h : IsOpenQuotientMap (d.auxBarProj ∘ (QuotientGroup.mk : ↥d.auxStab → _)) :=
     (show IsOpenQuotientMap (Prod.fst : GL (Fin d.r) F × GSpin d.QW → _) from
       isOpenQuotientMap_fst).comp d.isOpenQuotientMap_auxLeviProj
   exact QuotientGroup.isOpenQuotientMap_mk.of_comp_iff.1 h
+
+/-- `H̃ / A_{G̃,H̃}` is closed in `H_{Q̄} / F^×`.  Unified: every local field. -/
+theorem isClosed_auxBarH : IsClosed (d.auxBarH : Set d.auxBar) :=
+  (isClosed_upperUnitriangularGroup _ _).preimage d.isOpenQuotientMap_auxBarProj.continuous
 
 /-- **The modular character of `H_{Q̄} / F^×`** is `|det|^{m + r}` of the component in `GL_r`; same
 convention as `modularCharacter_auxStab`.  Unified: every local field. -/
@@ -132,10 +154,16 @@ theorem modularCharacter_auxBar (y : ↥d.auxStab ⧸ d.auxCent) :
   rw [← h, modularCharacter_auxStab]
   rfl
 
+/-- **The modular character of `H_{Q̄} / F^×` is `1` on `H̃ / A_{G̃,H̃}`.**
+Unified: every local field. -/
+theorem modularCharacter_auxBarH (s : ↥d.auxBarH) : modularCharacter (s : d.auxBar) = 1 := by
+  apply NNReal.coe_injective
+  rw [modularCharacter_auxBar, (UpperUnitriangularGroup.mem_iff.1 s.2).det_eq_one, absF_one,
+    one_pow, NNReal.coe_one]
+
 /-- **The invariant measure on `(H̃/A)\(H_{Q̄}/F^×)` is that of `N_r\GL_r`** up to a positive
 constant, for the right Haar measure `δ · μD` of `H_{Q̄}/F^×`.  Unified: every local field. -/
 theorem isWeilMeasure_auxBar
-    [MeasurableSpace (↥d.auxStab ⧸ d.auxCent)] [BorelSpace (↥d.auxStab ⧸ d.auxCent)]
     [MeasurableSpace (GL (Fin d.r) F)] [BorelSpace (GL (Fin d.r) F)]
     (μD : Measure (↥d.auxStab ⧸ d.auxCent)) [μD.IsHaarMeasure]
     (μS : Measure ↥d.auxBarH) [μS.IsHaarMeasure] [μS.IsMulRightInvariant]
@@ -171,46 +199,27 @@ theorem exists_auxBarH_equiv : ∃ e : ↥d.auxBarH ≃ₜ* (↥d.H ⧸ d.AGH.su
     ∀ (y : ↥d.auxStab) (hy : QuotientGroup.mk y ∈ d.auxBarH) (h : ↥d.H),
       (h : ↥d.G) = d.pair ((d.auxProj y).2, (y : GSpin d.QV)) →
         e ⟨QuotientGroup.mk y, hy⟩ = QuotientGroup.mk h := by
-  -- `f : H̃ ⊆ D → auxBarH` and `k : H̃ ⊆ D → H̃`
-  let f : ↥d.auxH →* ↥d.auxBarH := ((QuotientGroup.mk' d.auxCent).comp d.auxH.subtype).codRestrict _
-    fun y => d.mk_mem_auxBarH_iff.2 y.2
-  let k : ↥d.auxH →* ↥d.H := (d.auxToG.comp d.auxH.subtype).codRestrict _
-    fun y => d.auxToG_mem_H_iff.2 y.2
-  have hpre : d.auxH = d.auxBarH.comap (QuotientGroup.mk' d.auxCent) :=
-    Subgroup.ext fun _ => d.mk_mem_auxBarH_iff.symm
-  have hf : IsOpenQuotientMap f := by
-    refine ⟨?_, (QuotientGroup.continuous_mk.comp continuous_subtypeVal).subtype_mk _, ?_⟩
-    · rintro ⟨x, hx⟩
-      obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective x
-      exact ⟨⟨y, d.mk_mem_auxBarH_iff.1 hx⟩, rfl⟩
-    · intro U hU
-      obtain ⟨V, hV, rfl⟩ := isOpen_induced_iff.1 hU
-      refine isOpen_induced_iff.2 ⟨_, QuotientGroup.isOpenMap_coe V hV, ?_⟩
-      ext ⟨x, hx⟩
-      constructor
-      · rintro ⟨y, hy, rfl⟩
-        exact ⟨⟨y, d.mk_mem_auxBarH_iff.1 hx⟩, hy, rfl⟩
-      · rintro ⟨y, hy, h⟩
-        exact ⟨y, hy, congrArg Subtype.val h⟩
+  -- `f : S → auxBarH` and `k : S → H̃`, `S = auxH` as the preimage of `auxBarH`
+  let S := d.auxBarH.comap (QuotientGroup.mk' d.auxCent)
+  let k : ↥S →* ↥d.H := (d.auxToG.comp S.subtype).codRestrict _
+    fun y => d.auxToG_mem_H_iff.2 (d.mk_mem_auxBarH_iff.1 y.2)
+  have hS : IsClosed (S : Set ↥d.auxStab) := d.isClosed_auxBarH.preimage QuotientGroup.continuous_mk
   have hk : IsOpenQuotientMap k := by
-    have hemb : IsClosedEmbedding (Subtype.val ∘ k : ↥d.auxH → ↥d.G) :=
-      d.isClosedEmbedding_auxToG.comp (((isClosed_upperUnitriangularGroup _ _).preimage
-        (_root_.continuous_fst.comp d.continuous_auxProj)).isClosedEmbedding_subtypeVal)
-    have hsurj : Function.Surjective k := fun h => by
-      obtain ⟨y, hy, hyh⟩ := d.map_auxToG_auxH.ge h.2
-      exact ⟨⟨y, hy⟩, Subtype.ext hyh⟩
-    exact (IsInducing.subtypeVal.of_comp_iff.1 hemb.isInducing).isOpenQuotientMap_of_surjective
-      hsurj
-  obtain ⟨e, he⟩ := exists_continuousMulEquiv_of_isOpenQuotientMap (f := f)
-    (g := (QuotientGroup.mk' (d.AGH.subgroupOf d.H)).comp k) hf
+    have hemb : IsClosedEmbedding (Subtype.val ∘ k : ↥S → ↥d.G) :=
+      d.isClosedEmbedding_auxToG.comp hS.isClosedEmbedding_subtypeVal
+    refine (IsInducing.subtypeVal.of_comp_iff.1 hemb.isInducing).isOpenQuotientMap_of_surjective
+      fun h => ?_
+    obtain ⟨y, hy, hyh⟩ := d.map_auxToG_auxH.ge h.2
+    exact ⟨⟨y, d.mk_mem_auxBarH_iff.2 hy⟩, Subtype.ext hyh⟩
+  obtain ⟨e, he⟩ := exists_continuousMulEquiv_of_isOpenQuotientMap
+    (g := (QuotientGroup.mk' (d.AGH.subgroupOf d.H)).comp k)
+    ((QuotientGroup.isOpenQuotientMap_mk (N := d.auxCent)).subgroupComap
+      (ψ := QuotientGroup.mk' d.auxCent) d.auxBarH)
     (QuotientGroup.isOpenQuotientMap_mk.comp hk) fun y => by
       rw [← Subtype.val_inj]
-      exact (QuotientGroup.eq_one_iff _).trans
-        (d.auxToG_mem_AGH_iff.symm.trans
-          (QuotientGroup.eq_one_iff (N := d.AGH.subgroupOf d.H) (k y)).symm)
-  refine ⟨e, fun y hy h hh => ?_⟩
-  rw [show h = k ⟨y, d.mk_mem_auxBarH_iff.1 hy⟩ from Subtype.ext hh]
-  exact he ⟨y, d.mk_mem_auxBarH_iff.1 hy⟩
+      exact (QuotientGroup.eq_one_iff _).trans (d.auxToG_mem_AGH_iff.symm.trans
+        (QuotientGroup.eq_one_iff (N := d.AGH.subgroupOf d.H) (k y)).symm)
+  exact ⟨e, fun y hy h hh => by rw [show h = k ⟨y, hy⟩ from Subtype.ext hh]; exact he ⟨y, hy⟩⟩
 
 end LocalField
 

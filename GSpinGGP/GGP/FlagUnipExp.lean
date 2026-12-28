@@ -44,18 +44,18 @@ variable {V : Type*} [AddCommGroup V] [Module K V] [Module.Finite K V] {Q : Quad
 
 omit [CharZero K] [Invertible (2 : K)] [Module.Finite K V] [Module ℚ V] [IsScalarTower ℚ K V] in
 /-- Commutators with `X ∈ gspin(V)` preserve `ι(V)`. -/
-theorem mul_sub_mul_mem_range_ι {X : CliffordAlgebra Q} (hX : X ∈ gspin Q) {s : CliffordAlgebra Q}
-    (hs : s ∈ LinearMap.range (ι Q)) : X * s - s * X ∈ LinearMap.range (ι Q) := by
+private theorem mul_sub_mul_mem_range_ι {X : CliffordAlgebra Q} (hX : X ∈ gspin Q)
+    {s : CliffordAlgebra Q} (hs : s ∈ LinearMap.range (ι Q)) : X * s - s * X ∈ LinearMap.range (ι Q) := by
   obtain ⟨w, rfl⟩ := hs
   rw [← Ring.lie_def]
   exact hX.2 w
 
 omit [Invertible (2 : K)] [Module.Finite K V] in
-theorem exp_mem_even {X : CliffordAlgebra Q} (hX : X ∈ even Q) : exp X ∈ even Q :=
+private theorem exp_mem_even {X : CliffordAlgebra Q} (hX : X ∈ even Q) : exp X ∈ even Q :=
   exp_mem_subalgebra_of_mem _ hX
 
 omit [Invertible (2 : K)] [Module.Finite K V] in
-theorem log_mem_even {u : CliffordAlgebra Q} (hu : u ∈ even Q) : log u ∈ even Q :=
+private theorem log_mem_even {u : CliffordAlgebra Q} (hu : u ∈ even Q) : log u ∈ even Q :=
   log_mem_subalgebra_of_mem _ hu
 
 omit [Invertible (2 : K)] [Module.Finite K V] in
@@ -76,13 +76,13 @@ theorem exp_mem_GSpin {X : CliffordAlgebra Q} (hX : X ∈ gspin Q) (hn : IsNilpo
 
 omit [CharZero K] [Module.Finite K V] [Module ℚ V] [IsScalarTower ℚ K V] in
 /-- `x ∈ ι(Z)` for a subspace `Z` and `x = ι v` forces `v ∈ Z`. -/
-theorem mem_of_ι_mem_map {Z : Submodule K V} {v : V} (h : ι Q v ∈ Z.map (ι Q)) : v ∈ Z := by
+private theorem mem_of_ι_mem_map {Z : Submodule K V} {v : V} (h : ι Q v ∈ Z.map (ι Q)) : v ∈ Z := by
   obtain ⟨w, hw, he⟩ := h
   rwa [← ι_injective Q he]
 
 omit [CharZero K] [Module.Finite K V] [Module ℚ V] [IsScalarTower ℚ K V] in
 /-- Conjugation by `u ∈ GSpin(V)` on `ι(V)` is `ι ∘ P(u)`. -/
-theorem conj_ι_sub_mem_map {u : GSpin Q} {Z Z' : Submodule K V}
+private theorem conj_ι_sub_mem_map {u : GSpin Q} {Z Z' : Submodule K V}
     (h : ∀ w ∈ Z, specP Q u w - w ∈ Z') {s : CliffordAlgebra Q} (hs : s ∈ Z.map (ι Q)) :
     ((u : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) * s *
       ((((u : (CliffordAlgebra Q)ˣ))⁻¹ : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) - s ∈
@@ -137,17 +137,14 @@ theorem exists_exp_mem_flagUnip (hQ : IsNondeg Q) {Fl : IsotropicFlag Q} {X : Cl
   have hX1 := mem_wtFil_one_of_mem_flagUnipLie hQ hX
   have hn := isNilpotent_of_mem_wtFil_one Fl.isWtFil hX1
   have hg := exp_mem_GSpin hX.1.1 hn
-  refine ⟨hn, hg, mem_flagUnip_of_sub_one_mem_wtFil ?_ ?_⟩
-  · simpa using exp_sub_one_mem_of_filtration (wtFil Q (flagWt Fl)) (fun _ _ h => wtFil_anti h)
-      (fun _ _ _ _ hx hy => mul_mem_wtFil hx hy)
-      (by simpa using algebraMap_mem_wtFil (Q := Q) (Vf := flagWt Fl) (1 : K) le_rfl) hX1 hn
-  · have h := exp_sub_one_mem_of_filtration (wtFil Q (flagWt Fl)) (fun _ _ h => wtFil_anti h)
-      (fun _ _ _ _ hx hy => mul_mem_wtFil hx hy)
-      (by simpa using algebraMap_mem_wtFil (Q := Q) (Vf := flagWt Fl) (1 : K) le_rfl)
-      (neg_mem hX1) hn.neg
-    have h1 : (1 : CliffordAlgebra Q) ∈ wtFil Q (flagWt Fl) 0 := by
-      simpa using algebraMap_mem_wtFil (Q := Q) (Vf := flagWt Fl) (1 : K) le_rfl
-    simpa using add_mem (wtFil_anti (show (0 : ℤ) ≤ 1 by norm_num) h) h1
+  have h1 : (1 : CliffordAlgebra Q) ∈ wtFil Q (flagWt Fl) 0 := by
+    simpa using algebraMap_mem_wtFil (Q := Q) (Vf := flagWt Fl) (1 : K) le_rfl
+  have hexp : ∀ Y ∈ wtFil Q (flagWt Fl) 1, IsNilpotent Y → exp Y - 1 ∈ wtFil Q (flagWt Fl) 1 :=
+    fun Y hY hYn => by
+      simpa using exp_sub_one_mem_of_filtration (wtFil Q (flagWt Fl)) (fun _ _ h => wtFil_anti h)
+        (fun _ _ _ _ hx hy => mul_mem_wtFil hx hy) h1 hY hYn
+  refine ⟨hn, hg, mem_flagUnip_of_sub_one_mem_wtFil (hexp X hX1 hn) ?_⟩
+  simpa using add_mem (wtFil_anti (show (0 : ℤ) ≤ 1 by norm_num) (hexp _ (neg_mem hX1) hn.neg)) h1
 
 omit [CharZero K] [Module ℚ V] [IsScalarTower ℚ K V] in
 /-- The weight filtration of `C(V)` attached to a weight filtration of `V` with weights in

@@ -43,6 +43,20 @@ variable {K : Type*} [Field K] [Invertible (2 : K)]
 variable {V : Type*} [AddCommGroup V] [Module K V] [FiniteDimensional K V] {Q : QuadraticForm K V}
   {W : Submodule K V} {n : ℕ} {e f : Fin n → V}
 
+/-- The inclusion of a subspace `W` as an isometry `(W, Q|_W) → (V, Q)`. -/
+def inclIsometry (Q : QuadraticForm K V) (W : Submodule K V) : Q.comp W.subtype →qᵢ Q :=
+  ⟨W.subtype, fun _ => rfl⟩
+
+omit [Invertible (2 : K)] [FiniteDimensional K V] in
+theorem range_inclIsometry (Q : QuadraticForm K V) (W : Submodule K V) :
+    LinearMap.range (inclIsometry Q W).toLinearMap = W := W.range_subtype
+
+omit [Invertible (2 : K)] [FiniteDimensional K V] in
+/-- The frame, its complement written as the range of `inclIsometry`. -/
+theorem range_isometry (hF : IsHypFrame Q W e f) :
+    IsHypFrame Q (LinearMap.range (inclIsometry Q W).toLinearMap) e f :=
+  (range_inclIsometry Q W).symm ▸ hF
+
 /-- The basis of `V` made of a basis of `W` and the frame. -/
 def frameBasis (hF : IsHypFrame Q W e f) :
     Basis (Fin (finrank K W) ⊕ (Fin n ⊕ Fin n)) K V :=
@@ -139,13 +153,11 @@ theorem mem_flagLevi_of_mem_span (hQ : IsNondeg Q) (hF : IsHypFrame Q W e f) {m 
     (he : ∀ i, specP Q m (e i) ∈ Submodule.span K (Set.range e))
     (hf : ∀ i, specP Q m (f i) ∈ Submodule.span K (Set.range f)) :
     m ∈ flagLevi (Q := Q) hF.frameBasis (frameWt _ n) := by
-  let j : Q.comp W.subtype →qᵢ Q := ⟨W.subtype, fun _ => rfl⟩
-  have hj : LinearMap.range j.toLinearMap = W := W.range_subtype
   have hW := hF.isNondeg_comp_subtype hQ
-  have hF' : IsHypFrame Q (LinearMap.range j.toLinearMap) e f := hj.symm ▸ hF
+  have hF' := hF.range_isometry
   rw [← range_glLeviHom_eq_flagLevi hQ hW hF' (fun i => by
-    rcases i with i | i | i <;> simp [frameWt]) hF.wtSpan_one (hF.wtSpan_zero.trans hj.symm)
-    hF.wtSpan_neg_one]
+    rcases i with i | i | i <;> simp [frameWt]) hF.wtSpan_one
+    (hF.wtSpan_zero.trans (range_inclIsometry Q W).symm) hF.wtSpan_neg_one]
   exact (mem_range_glLeviHom_iff hQ hW hF').2 ⟨he, hf⟩
 
 /-- The indices of weight `0`. -/
@@ -220,7 +232,20 @@ theorem IsotropicFlag.eq_of_len_le_one {F₁ F₂ : IsotropicFlag Q} (h₁ : F�
     fin_cases i
     exacts [z₁.trans z₂.symm, h]
 
+/-- The stabilizer of a flag normalizes its unipotent radical. -/
+theorem flagStab_le_normalizer : flagStab FL ≤ Subgroup.normalizer (flagUnip FL : Set (GSpin Q)) :=
+  (Subgroup.normal_subgroupOf_iff_le_normalizer (flagUnip_le_flagStab FL)).1 inferInstance
+
 variable [FiniteDimensional K V]
+
+/-- An element of the unipotent radical of a flag fixing its top pointwise is in the unipotent
+radical of every flag with the same top.  Unified: any field with `2` invertible. -/
+theorem mem_flagUnip_of_top_eq {F₁ F₂ : IsotropicFlag Q} (h : F₁.top = F₂.top) {u : GSpin Q}
+    (hu : u ∈ flagUnip F₁) (hfix : ∀ v ∈ F₁.top, specP Q u v = v) : u ∈ flagUnip F₂ := by
+  have hs : ∀ i, ∀ v ∈ F₂.sub i, specP Q u v = v := fun i v hv =>
+    hfix v (h ▸ F₂.sub_mono (Fin.le_last i) hv)
+  exact ⟨mem_flagStab_iff.2 fun i v hv => by rwa [hs i v hv],
+    fun i v hv => by rw [hs _ v hv, sub_self]; exact zero_mem _, h ▸ hu.2.2.1, hu.2.2.2⟩
 
 /-- `Ad(p)`, `X ↦ p X p⁻¹`, on the Lie algebra `𝔫_F` of the unipotent radical, for `p` in the
 stabilizer of the flag; on a Levi subgroup it is `adFlagUnipEquiv`.
@@ -247,51 +272,38 @@ theorem det_adFlagStab_mul (p q : ↥(flagStab FL)) :
   ext X
   simp [coe_adFlagStab, mul_assoc]
 
-/-- **`det Ad(u) = 1` for `u` in the unipotent radical**: `Ad(u) − 1` raises the weight filtration
-of `C(V)`, hence is nilpotent.  Unified: any field with `2` invertible. -/
-theorem det_adFlagStab_of_mem_flagUnip (hQ : IsNondeg Q) {p : ↥(flagStab FL)}
-    (hp : (p : GSpin Q) ∈ flagUnip FL) :
+/-- **`det Ad(u) = 1` for `u` in the unipotent radical**: `Ad(u)` is unipotent, being the
+restriction of the product of the commuting unipotent maps `x ↦ u x` and `x ↦ x u⁻¹` of `C(V)`.
+Unified: any field with `2` invertible. -/
+theorem det_adFlagStab_of_mem_flagUnip {p : ↥(flagStab FL)} (hp : (p : GSpin Q) ∈ flagUnip FL) :
     LinearMap.det (adFlagStab p : ↥(flagUnipLie Q FL) →ₗ[K] ↥(flagUnipLie Q FL)) = 1 := by
-  set A : ↥(flagUnipLie Q FL) →ₗ[K] ↥(flagUnipLie Q FL) := (adFlagStab p).toLinearMap with hA
-  set u : CliffordAlgebra Q := (((p : GSpin Q) : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q)
-  set v : CliffordAlgebra Q :=
-    ((((p : GSpin Q) : (CliffordAlgebra Q)ˣ)⁻¹ : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q)
-  have hu : u - 1 ∈ wtFil Q (flagWt FL) 1 := sub_one_mem_wtFil_of_mem_flagUnip hQ hp
-  have hv : v - 1 ∈ wtFil Q (flagWt FL) 1 :=
-    sub_one_mem_wtFil_of_mem_flagUnip hQ ((flagUnip FL).inv_mem hp)
-  have h1 : (1 : CliffordAlgebra Q) ∈ wtFil Q (flagWt FL) 0 := by
-    simpa using algebraMap_mem_wtFil (Q := Q) (Vf := flagWt FL) (1 : K) le_rfl
-  have hv0 : v ∈ wtFil Q (flagWt FL) 0 := by
-    simpa using add_mem (wtFil_anti (show (0 : ℤ) ≤ 1 by norm_num) hv) h1
-  -- `Ad(u) X − X = (u − 1) X u⁻¹ + X (u⁻¹ − 1)` has larger weight than `X`
-  have hstep : ∀ (k : ℕ) (X : ↥(flagUnipLie Q FL)),
-      (((A - 1) ^ k) X : CliffordAlgebra Q) ∈ wtFil Q (flagWt FL) k := by
-    intro k
-    induction k with
-    | zero =>
-      intro X
-      exact wtFil_anti (by norm_num) (mem_wtFil_one_of_mem_flagUnipLie hQ X.2)
-    | succ k ih =>
-      intro X
-      set Y := ((A - 1) ^ k) X
-      have hY : (Y : CliffordAlgebra Q) ∈ wtFil Q (flagWt FL) k := ih X
-      have he : (((A - 1) ^ (k + 1)) X : CliffordAlgebra Q) = (u - 1) * Y * v + Y * (v - 1) := by
-        rw [pow_succ']
-        change u * (Y : CliffordAlgebra Q) * v - Y = _
-        noncomm_ring
-      rw [he]
-      refine add_mem ?_ ?_
-      · have := mul_mem_wtFil (mul_mem_wtFil hu hY) hv0
-        rwa [add_zero, add_comm, ← Nat.cast_succ] at this
-      · have := mul_mem_wtFil hY hv
-        rwa [← Nat.cast_succ] at this
-  have hnil : IsNilpotent (A - 1) := by
-    refine ⟨FL.len * finrank K V + 1, LinearMap.ext fun X => Subtype.ext ?_⟩
-    have := hstep (FL.len * finrank K V + 1) X
-    rwa [wtFil_eq_bot_of_isWtFil FL.isWtFil (by push_cast; omega), Submodule.mem_bot] at this
-  have := LinearMap.det_id_add_of_isNilpotent hnil
-  rwa [show LinearMap.id + (A - 1) = A from add_sub_cancel _ _] at this
-
+  set A : ↥(flagUnipLie Q FL) →ₗ[K] ↥(flagUnipLie Q FL) := (adFlagStab p).toLinearMap
+  let g : (CliffordAlgebra Q)ˣ := (p : GSpin Q)
+  let L := LinearMap.mulLeft K (g : CliffordAlgebra Q)
+  let R := LinearMap.mulRight K ((g⁻¹ : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q)
+  have hL : IsNilpotent (L - 1) := by
+    rw [show L - 1 = LinearMap.mulLeft K ((g : CliffordAlgebra Q) - 1) by ext; simp [L, sub_mul]]
+    exact (LinearMap.isNilpotent_mulLeft_iff K _).2 hp.2.2.2
+  have hR : IsNilpotent (R - 1) := by
+    rw [show R - 1 =
+        LinearMap.mulRight K (((g⁻¹ : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) - 1) by
+      ext; simp [R, mul_sub]]
+    exact (LinearMap.isNilpotent_mulRight_iff K _).2 ((flagUnip FL).inv_mem hp).2.2.2
+  have hc : Commute (L - 1) R :=
+    (LinearMap.commute_mulLeft_right _ _).sub_left (Commute.one_left _)
+  have hLR : IsNilpotent (L * R - 1) := by
+    rw [show L * R - 1 = (L - 1) * R + (R - 1) by noncomm_ring]
+    exact ((hc.sub_right (Commute.one_right _)).mul_left
+      ((Commute.refl R).sub_right (Commute.one_right _))).isNilpotent_add
+        (hc.isNilpotent_mul_right hL) hR
+  have hA : IsNilpotent (A - 1) := by
+    obtain ⟨k, hk⟩ := hLR
+    have h := Module.End.commute_pow_left_of_commute (f := (flagUnipLie Q FL).toSubmodule.subtype)
+      (g := A - 1) (g₂ := L * R - 1) (LinearMap.ext fun X =>
+        congrArg (· - (X : CliffordAlgebra Q)) (mul_assoc _ _ _).symm) k
+    refine ⟨k, LinearMap.ext fun X => Subtype.ext ?_⟩
+    simpa [hk] using (LinearMap.congr_fun h X).symm
+  simpa [Module.End.one_eq_id] using LinearMap.det_id_add_of_isNilpotent hA
 end Adjoint
 
 /-! ## 3. The modulus on the unipotent radical -/
@@ -306,19 +318,7 @@ variable {V : Type*} [AddCommGroup V] [Module F V] [FiniteDimensional F V] {Q : 
 Unified: every local field. -/
 def conjFlagUnip (p : ↥(flagStab FL)) : ↥(flagUnip FL) ≃ₜ* ↥(flagUnip FL) :=
   have : IsTopologicalGroup (GSpin Q) := subgroup_isTopologicalGroup F _ _
-  { toFun := fun u => ⟨(p : GSpin Q) * u * (p : GSpin Q)⁻¹, flagUnip_conj p.2 u.2⟩
-    invFun := fun u => ⟨((p⁻¹ : ↥(flagStab FL)) : GSpin Q) * u * ((p⁻¹ : ↥(flagStab FL)) :
-      GSpin Q)⁻¹, flagUnip_conj (p⁻¹).2 u.2⟩
-    left_inv := fun u => Subtype.ext (by simp [mul_assoc])
-    right_inv := fun u => Subtype.ext (by simp [mul_assoc])
-    map_mul' := fun u v => Subtype.ext (by simp [mul_assoc])
-    continuous_toFun :=
-      ((continuous_const.mul continuous_subtypeVal).mul continuous_const).subtype_mk _
-    continuous_invFun :=
-      ((continuous_const.mul continuous_subtypeVal).mul continuous_const).subtype_mk _ }
-
-theorem coe_conjFlagUnip (p : ↥(flagStab FL)) (u : ↥(flagUnip FL)) :
-    (conjFlagUnip p u : GSpin Q) = p * u * (p : GSpin Q)⁻¹ := rfl
+  (flagUnip FL).normalizerConj ⟨p, flagStab_le_normalizer p.2⟩
 
 /-- **The modulus of conjugation by `p` on the unipotent radical is `|det Ad(p)|`**: conjugation is
 `Ad(p)` in exponential coordinates.  Unified: every local field. -/
@@ -389,7 +389,7 @@ theorem mulEquivHaarChar_conjFlagUnip_eq (hQ : IsNondeg Q) (hQ' : IsNondeg Q')
       LinearMap.det (adFlagUnipEquiv hs ⟨_, hm⟩ :
         ↥(flagUnipLie Q FL) →ₗ[F] ↥(flagUnipLie Q FL)) := by
     conv_lhs => rw [← mul_inv_cancel_left m p]
-    rw [det_adFlagStab_mul, det_adFlagStab_of_mem_flagUnip hQ hu, mul_one]
+    rw [det_adFlagStab_mul, det_adFlagStab_of_mem_flagUnip hu, mul_one]
     rfl
   -- Step 2: the determinant on the Levi subgroup.
   have hW : finrank F ↥(LinearMap.range j.toLinearMap) = finrank F V' :=
@@ -420,17 +420,9 @@ theorem modularCharacter_eq_mul_conjFlagUnip {D : Subgroup (GSpin Q)}
     (hker : ∀ y, ψ y = 1 ↔ (y : GSpin Q) ∈ flagUnip FL) (y : ↥D) :
     modularCharacter y =
       modularCharacter (ψ y) * mulEquivHaarChar (conjFlagUnip ⟨y, hP y.2⟩) := by
-  have hrange : Set.range (Subgroup.inclusion hN) =
-      (Subtype.val : ↥D → GSpin Q) ⁻¹' (flagUnip FL : Set (GSpin Q)) := by
-    ext x
-    exact ⟨by rintro ⟨u, rfl⟩; exact u.2, fun hx => ⟨⟨x, hx⟩, rfl⟩⟩
-  have hSES : TopologicalGroup.IsSES (Subgroup.inclusion hN) ψ :=
-    { isClosedEmbedding := ⟨⟨.of_comp (continuous_subtypeVal.subtype_mk _) continuous_subtypeVal
-        Topology.IsInducing.subtypeVal, Subgroup.inclusion_injective hN⟩,
-        hrange ▸ (isClosed_flagUnip FL).preimage continuous_subtypeVal⟩
-      isOpenQuotientMap := hψ
-      mulExact := fun x => (hker x).trans (Set.ext_iff.1 hrange x).symm }
-  exact hSES.modularCharacter_eq_mul_mulEquivHaarChar y _ fun _ => rfl
+  have : IsTopologicalGroup (GSpin Q) := subgroup_isTopologicalGroup F _ _
+  exact TopologicalGroup.IsSES.modularCharacter_eq_mul_mulEquivHaarChar_of_le (isClosed_flagUnip FL)
+    hN hψ hker y _ (Subgroup.coe_normalizerConj_apply _ _)
 
 end LocalField
 

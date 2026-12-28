@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.Foundations.ModularCharacter
 import GSpinGGP.Foundations.HaarCoordinates
 import GSpinGGP.Foundations.HaarNormalQuotient
+import GSpinGGP.Foundations.OpenQuotientSection
 import GSpinGGP.GGP.LeviOpp
 import GSpinGGP.GGP.ParabolicLie
 import GSpinGGP.TraceFormula.UnipotentExp
@@ -12,6 +13,7 @@ import GSpinGGP.TraceFormula.W1InputMeasures
 import Mathlib.LinearAlgebra.Matrix.Bilinear
 import TauCeti.LinearAlgebra.Pi
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar.LinearEquiv
+import TauCeti.Topology.Algebra.Group.Conjugacy
 
 /-!
 # Unimodularity of Levi subgroups and modular characters of parabolic subgroups
@@ -1713,25 +1715,10 @@ theorem conj_mem_U (m : ↥L.M) {u : ↥d.G} (hu : u ∈ L.U) :
   (Subgroup.normal_subgroupOf_iff (d.whittU_le_whittB L.FW L.FV)).1
     (d.whittU_normal L.FW L.FV) u (m : ↥d.G) hu (L.isLevi.le m.property)
 
-/-- Inverse conjugation by `m ∈ L.M` preserves `L.U`. -/
-theorem inv_conj_mem_U (m : ↥L.M) {u : ↥d.G} (hu : u ∈ L.U) :
-    (m : ↥d.G)⁻¹ * u * (m : ↥d.G) ∈ L.U := by
-  simpa [inv_inv] using L.conj_mem_U m⁻¹ hu
-
 /-- Conjugation `u ↦ m u m⁻¹` on `L.U` by `m ∈ L.M`, as a topological group automorphism. -/
 def conjU (m : ↥L.M) : ↥L.U ≃ₜ* ↥L.U :=
-  { toFun := fun u => ⟨(m : ↥d.G) * (u : ↥d.G) * (m : ↥d.G)⁻¹, L.conj_mem_U m u.property⟩
-    invFun := fun u => ⟨(m : ↥d.G)⁻¹ * (u : ↥d.G) * (m : ↥d.G), L.inv_conj_mem_U m u.property⟩
-    left_inv := fun u => Subtype.ext (by simp [mul_assoc])
-    right_inv := fun u => Subtype.ext (by simp [mul_assoc])
-    map_mul' := fun u v => Subtype.ext (by
-      change (m : ↥d.G) * ((u : ↥d.G) * (v : ↥d.G)) * (m : ↥d.G)⁻¹ =
-        ((m : ↥d.G) * (u : ↥d.G) * (m : ↥d.G)⁻¹) * ((m : ↥d.G) * (v : ↥d.G) * (m : ↥d.G)⁻¹)
-      simp [mul_assoc])
-    continuous_toFun := by
-      exact ((continuous_const.mul continuous_subtypeVal).mul continuous_const).subtype_mk _
-    continuous_invFun := by
-      exact ((continuous_const.mul continuous_subtypeVal).mul continuous_const).subtype_mk _ }
+  L.U.normalizerConj ⟨m, (Subgroup.normal_subgroupOf_iff_le_normalizer
+    (d.whittU_le_whittB L.FW L.FV)).1 (d.whittU_normal L.FW L.FV) (L.isLevi.le m.property)⟩
 
 /-- Adjoint action `X ↦ m X m⁻¹` of `m ∈ L.M` on `𝔲 = d.lieUnip L.FW L.FV`, as an `F`-linear
 automorphism. -/
@@ -1771,94 +1758,35 @@ private theorem modularCharacter_le_eq_mul_mulEquivHaarChar {P0 : Subgroup ↥d.
     (hU : L.U ≤ P0) (hP0 : P0 ≤ L.P) (p : ↥(P0.subgroupOf L.M)) :
     Measure.modularCharacter (⟨(p : ↥d.G), Subgroup.mem_subgroupOf.1 p.property⟩ : ↥P0) =
       Measure.modularCharacter p * mulEquivHaarChar (L.conjU p.val) := by
-  -- Step 1: define the inclusion `φ : L.U →* P₀` and Levi projection `ψ : P₀ →* P₀ ∩ L.M`.
-  let φ : ↥L.U →* ↥P0 := Subgroup.inclusion hU
-  let incP : ↥P0 →* ↥L.P := Subgroup.inclusion hP0
-  have hproj_mem : ∀ x : ↥P0, (L.isLevi.proj (incP x) : ↥L.M).val ∈ P0 := by
-    intro x
-    have hu : ((L.isLevi.proj (incP x) : ↥L.M) : ↥d.G)⁻¹ * x.val ∈ L.U :=
-      L.isLevi.inv_proj_mul_mem (incP x)
-    have hm : ((L.isLevi.proj (incP x) : ↥L.M) : ↥d.G) =
-        x.val * (((L.isLevi.proj (incP x) : ↥L.M) : ↥d.G)⁻¹ * x.val)⁻¹ := by group
-    rw [hm]
-    exact P0.mul_mem x.property (P0.inv_mem (hU hu))
-  let ψ : ↥P0 →* ↥(P0.subgroupOf L.M) :=
-    { toFun := fun x => ⟨L.isLevi.proj (incP x), Subgroup.mem_subgroupOf.2 (hproj_mem x)⟩
-      map_one' := Subtype.ext (by
-        change L.isLevi.proj (incP 1) = 1; rw [map_one, map_one])
-      map_mul' := fun x y => Subtype.ext (by
-        change L.isLevi.proj (incP (x * y)) = L.isLevi.proj (incP x) * L.isLevi.proj (incP y)
-        rw [map_mul, map_mul]) }
-  have hcont : Continuous ψ :=
-    (L.isLevi.continuous_proj.comp (continuous_subtypeVal.subtype_mk _)).subtype_mk _
-  have hsurj : Function.Surjective ψ := fun q =>
-    ⟨⟨q.val.val, Subgroup.mem_subgroupOf.1 q.property⟩,
-      Subtype.ext (by
-        change L.isLevi.proj ⟨q.val.val, hP0 (Subgroup.mem_subgroupOf.1 q.property)⟩ = q.val
-        simpa using L.isLevi.proj_mul q.val L.U.one_mem)⟩
-  -- Step 2: verify `φ` is a closed embedding, `ψ` is an open quotient map, and apply Bourbaki's
-  -- SES modular character formula.
-  have hopen_proj : IsOpenMap L.isLevi.proj := by
-    have hfact : (L.isLevi.proj : ↥L.P → ↥L.M) =
-        L.isLevi.leviQuotContinuousMulEquiv.symm ∘ QuotientGroup.mk := funext fun q =>
-      (L.isLevi.leviQuotEquiv_symm_mk q).symm
-    rw [hfact]
-    exact L.isLevi.leviQuotContinuousMulEquiv.symm.toHomeomorph.isOpenMap.comp
-      QuotientGroup.isOpenMap_coe
-  have hopen : IsOpenMap ψ := by
-    intro U hUopen
-    have hIndP : Topology.IsInducing incP :=
-      Topology.IsInducing.of_comp (f := incP) (g := (Subtype.val : ↥L.P → ↥d.G))
-        (continuous_subtypeVal.subtype_mk _) continuous_subtypeVal Topology.IsInducing.subtypeVal
-    obtain ⟨V, hVopen, hVU⟩ := hIndP.isOpen_iff.1 hUopen
-    have himg : ψ '' U =
-        (Subtype.val : ↥(P0.subgroupOf L.M) → ↥L.M) ⁻¹' (L.isLevi.proj '' V) := by
-      ext q
-      constructor
-      · rintro ⟨x, hxU, rfl⟩
-        exact ⟨incP x, by rw [← hVU] at hxU; exact hxU, rfl⟩
-      · rintro ⟨x, hxV, hxq⟩
-        have hu : ((q.val : ↥L.M) : ↥d.G)⁻¹ * x.val ∈ L.U := by
-          rw [← hxq]; exact L.isLevi.inv_proj_mul_mem x
-        have hxP0 : x.val ∈ P0 := by
-          have heq : x.val = ((q.val : ↥L.M) : ↥d.G) * (((q.val : ↥L.M) : ↥d.G)⁻¹ * x.val) := by
-            group
-          rw [heq]
-          exact P0.mul_mem (Subgroup.mem_subgroupOf.1 q.property) (hU hu)
-        exact ⟨⟨x.val, hxP0⟩, by rw [← hVU]; exact hxV, Subtype.ext hxq⟩
-    rw [himg]
-    exact (hopen_proj V hVopen).preimage continuous_subtypeVal
-  have hInd : Topology.IsInducing φ :=
-    Topology.IsInducing.of_comp (f := φ) (g := (Subtype.val : ↥P0 → ↥d.G))
-      (continuous_subtypeVal.subtype_mk _) continuous_subtypeVal Topology.IsInducing.subtypeVal
-  have hrange : Set.range φ = (Subtype.val : ↥P0 → ↥d.G) ⁻¹' (L.U : Set ↥d.G) := by
-    ext x
-    exact ⟨by rintro ⟨u, rfl⟩; exact u.property, fun hx => ⟨⟨x.val, hx⟩, Subtype.ext rfl⟩⟩
-  have hcl : IsClosed (Set.range φ) := by
-    rw [hrange]; exact (d.isClosed_whittU L.FW L.FV).preimage continuous_subtypeVal
-  have hSES : TopologicalGroup.IsSES φ ψ :=
-    { isClosedEmbedding := ⟨⟨hInd, Subgroup.inclusion_injective hU⟩, hcl⟩
-      isOpenQuotientMap := ⟨hsurj, hcont, hopen⟩
-      mulExact := fun x => by
-        constructor
-        · intro hx
-          have h1 : L.isLevi.proj ⟨x.val, hP0 x.property⟩ = 1 := congrArg Subtype.val hx
-          have hmem : x.val ∈ L.U := by
-            have := L.isLevi.inv_proj_mul_mem ⟨x.val, hP0 x.property⟩
-            simpa [h1] using this
-          exact ⟨⟨x.val, hmem⟩, Subtype.ext rfl⟩
-        · rintro ⟨u, rfl⟩
-          apply Subtype.ext
-          change L.isLevi.proj ⟨u.val, hP0 (hU u.property)⟩ = 1
-          simpa using L.isLevi.proj_mul 1 u.property }
-  let pP0 : ↥P0 := ⟨(p : ↥d.G), Subgroup.mem_subgroupOf.1 p.property⟩
-  have hψp : ψ pP0 = p := by
-    apply Subtype.ext
-    change L.isLevi.proj ⟨(p : ↥d.G), hP0 (Subgroup.mem_subgroupOf.1 p.property)⟩ = p.val
-    simpa using L.isLevi.proj_mul p.val L.U.one_mem
-  have hmod := hSES.modularCharacter_eq_mul_mulEquivHaarChar pP0 (L.conjU p.val)
-    fun _ => Subtype.ext rfl
-  rwa [hψp] at hmod
+  -- the Levi projection `ψ : P₀ → P₀ ∩ L.M` and its section `s`
+  let q : ↥P0 →* ↥L.M := L.isLevi.proj.comp (Subgroup.inclusion hP0)
+  have hq : ∀ x, ((q x : ↥L.M) : ↥d.G)⁻¹ * x ∈ L.U := fun x => L.isLevi.inv_proj_mul_mem _
+  let ψ : ↥P0 →* ↥(P0.subgroupOf L.M) := q.codRestrict _ fun x => Subgroup.mem_subgroupOf.2 (by
+    simpa using P0.mul_mem x.2 (P0.inv_mem (hU (hq x))))
+  let s : ↥(P0.subgroupOf L.M) →* ↥P0 :=
+    (L.M.subtype.comp (P0.subgroupOf L.M).subtype).codRestrict _ fun x => x.2
+  have hψs : ∀ x, ψ (s x) = x := fun x => Subtype.ext
+    ((congrArg L.isLevi.proj (Subtype.ext (mul_one _).symm)).trans
+      (L.isLevi.proj_mul x.val L.U.one_mem))
+  have hker : ∀ x, ψ x = 1 ↔ (x : ↥d.G) ∈ L.U := fun x => by
+    refine ⟨fun h => ?_, fun h => Subtype.ext
+      ((congrArg L.isLevi.proj (Subtype.ext (one_mul _).symm)).trans (L.isLevi.proj_mul 1 h))⟩
+    have := hq x
+    rwa [show q x = 1 from congrArg Subtype.val h, Subgroup.coe_one, inv_one, one_mul] at this
+  have hUc := d.isClosed_whittU L.FW L.FV
+  have : LocallyCompactSpace ↥L.U := hUc.locallyCompactSpace
+  have : SecondCountableTopology ↥L.M := TopologicalSpace.Subtype.secondCountableTopology _
+  have : SecondCountableTopology ↥(P0.subgroupOf L.M) :=
+    TopologicalSpace.Subtype.secondCountableTopology _
+  have : SigmaCompactSpace ↥(P0.subgroupOf L.M) :=
+    sigmaCompactSpace_of_locallyCompact_secondCountable
+  have hψ : IsOpenQuotientMap ψ := isOpenQuotientMap_of_section ψ s
+    ((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _) hψs
+    ((Set.ext hker : (ψ.ker : Set ↥P0) = Subtype.val ⁻¹' (L.U : Set ↥d.G)) ▸
+      hUc.preimage continuous_subtypeVal)
+  have h := TopologicalGroup.IsSES.modularCharacter_eq_mul_mulEquivHaarChar_of_le hUc hU hψ hker
+    (s p) (L.conjU p.val) (Subgroup.coe_normalizerConj_apply _ _)
+  rwa [hψs] at h
 
 /-- **The modulus of conjugation on `L.U` equals `δ_{L.P}(m)`** (since `L.P = L.M ⋉ L.U` and
 `L.M` is unimodular). -/

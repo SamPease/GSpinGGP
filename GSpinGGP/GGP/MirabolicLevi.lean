@@ -11,8 +11,8 @@ Notation of `GSpinGGP.GGP.MirabolicTriple`: `d = (W̃, Ṽ)`, `r = dim (Z' ∩ �
 is the stabilizer of `Z'` in `GSpin(Ṽ)`, the group `H_{Q̄}` of Thesis (9.3.14), with
 `D / U^♮ = P_{Z'} × GSpin(W̃)`.
 
-* `glMirabolicCorner : P_{Z'} →* GL_r`, the block of the first `r` rows and columns
-  (`eq_leftCornerGL`: `g` is `[[A, y], [0, 1]]` with `A` the corner of `g`).
+* `glMirabolicCorner : P_{Z'} →* GL_r`, the block `A` of the first `r` rows and columns
+  of `[[A, y], [0, 1]]`.
 * `GGPData.auxLeviProj : D →* GL_r × GSpin(W̃)`, with the homomorphic section `GGPData.auxLevi`,
   `(A, h) ↦ glLift A · h`; its kernel is the subgroup of the unipotent radical `N` fixing
   `Z' ∩ Ṽ` pointwise (`GGPData.mem_ker_auxLeviProj_iff`).
@@ -55,23 +55,6 @@ def glMirabolicCorner (n : ℕ) (K : Type*) [Field K] : ↥(glMirabolic n K) →
     (glMirabolicCorner n K g : Matrix (Fin n) (Fin n) K) i j =
       ((g : GL (Fin (n + 1)) K) : Matrix (Fin (n + 1)) (Fin (n + 1)) K) i.castSucc j.castSucc :=
   rfl
-
-/-- An element of the mirabolic subgroup is `[[A, y], [0, 1]]`, `A` its corner and `y` its last
-column.  Unified: any field. -/
-theorem eq_leftCornerGL (g : ↥(glMirabolic n K)) :
-    (g : GL (Fin (n + 1)) K) = leftCornerGL (glMirabolicCorner n K g) fun i =>
-      ((g : GL (Fin (n + 1)) K) : Matrix (Fin (n + 1)) (Fin (n + 1)) K) i.castSucc (Fin.last n) :=
-    by
-  ext i j
-  induction i using Fin.lastCases with
-  | last =>
-    rw [mem_glMirabolic_iff.1 g.2]
-    induction j using Fin.lastCases <;> simp [(Fin.castSucc_lt_last _).ne]
-  | cast i => induction j using Fin.lastCases <;> simp
-
-theorem leftCornerGL_mem_glMirabolic (A : GL (Fin n) K) (y : Fin n → K) :
-    leftCornerGL A y ∈ glMirabolic n K := by
-  rw [← SetLike.mem_coe, ← range_uncurry_leftCornerGL]; exact ⟨(A, y), rfl⟩
 
 @[simp] theorem glMirabolicCorner_leftCornerGL (A : GL (Fin n) K) (y : Fin n → K)
     (h : leftCornerGL A y ∈ glMirabolic n K) : glMirabolicCorner n K ⟨leftCornerGL A y, h⟩ = A := by
@@ -150,9 +133,6 @@ theorem auxLeviProj_auxLevi (x : GL (Fin d.r) K × GSpin d.QW) :
   refine Prod.ext ?_ (congrArg (fun z => z.2) hp :)
   rw [auxLeviProj_fst]
   simp only [hp, glMirabolicCorner_leftCornerGL]
-
-theorem auxLeviProj_surjective : Function.Surjective d.auxLeviProj :=
-  fun x => ⟨_, d.auxLeviProj_auxLevi x⟩
 
 /-- `y ∈ H_{Q̄}` acts on `Z' ∩ Ṽ` by its component in `GL(Z' ∩ Ṽ)`. -/
 theorem specP_flagE (y : ↥d.auxStab) (k : Fin d.r) : specP d.QV y (d.flagE k) =

@@ -70,33 +70,16 @@ theorem continuous_auxLevi : Continuous d.auxLevi := by
 theorem auxLeviProj_eq_one_iff {FL : IsotropicFlag d.QV} (hlen : FL.len ≤ 1)
     (htop : FL.top = Submodule.span F (Set.range d.flagE)) (y : ↥d.auxStab) :
     d.auxLeviProj y = 1 ↔ (y : GSpin d.QV) ∈ flagUnip FL := by
-  have ht : FL.top = d.flag.top := htop.trans d.isHypFrame_flag.fullFlag_top.symm
+  have ht : d.flag.top = FL.top := d.isHypFrame_flag.fullFlag_top.trans htop.symm
   rw [← MonoidHom.mem_ker, mem_ker_auxLeviProj_iff]
-  constructor
-  · rintro ⟨hN, hfix⟩
-    -- `y` fixes the top pointwise, hence every member of the flag
-    have hfix' : ∀ v ∈ FL.top, specP d.QV y v = v := fun v hv => by
-      rw [htop] at hv
-      induction hv using Submodule.span_induction with
-      | mem v hv => obtain ⟨k, rfl⟩ := hv; exact hfix k
-      | zero => exact map_zero _
-      | add v w _ _ hv hw => rw [map_add, hv, hw]
-      | smul c v _ hv => rw [map_smul, hv]
-    have hsub : ∀ i, ∀ v ∈ FL.sub i, specP d.QV y v = v := fun i v hv =>
-      hfix' v (FL.sub_mono (Fin.le_last i) hv)
-    refine ⟨mem_flagStab_iff.2 fun i v hv => by rwa [hsub i v hv], fun i v hv => ?_,
-      fun v hv => ?_, hN.2.2.2⟩
-    · rw [hsub _ v hv, sub_self]; exact zero_mem _
-    · rw [ht] at hv ⊢; exact hN.2.2.1 v hv
-  · intro hu
-    have hfix : ∀ v ∈ FL.top, specP d.QV y v = v := fun v hv =>
+  refine ⟨fun ⟨hN, hfix⟩ => mem_flagUnip_of_top_eq ht hN fun v hv => ?_, fun hu => ?_⟩
+  · rw [ht, htop] at hv
+    exact LinearMap.eqOn_span (f := (specP d.QV y : d.V →ₗ[F] d.V)) (g := LinearMap.id)
+      (by rintro _ ⟨k, rfl⟩; exact hfix k) hv
+  · have hfix : ∀ v ∈ FL.top, specP d.QV y v = v := fun v hv =>
       specP_eq_self_of_mem_flagUnipSO hlen (flagUnip_le_flagUnipSO FL hu) hv
-    have hsub : ∀ i, ∀ v ∈ d.flag.sub i, specP d.QV y v = v := fun i v hv =>
-      hfix v (ht ▸ d.flag.sub_mono (Fin.le_last i) hv)
-    refine ⟨⟨mem_flagStab_iff.2 fun i v hv => by rwa [hsub i v hv], fun i v hv => ?_,
-      fun v hv => ?_, hu.2.2.2⟩, fun k => hfix _ (htop ▸ Submodule.subset_span ⟨k, rfl⟩)⟩
-    · rw [hsub _ v hv, sub_self]; exact zero_mem _
-    · rw [← ht] at hv ⊢; exact hu.2.2.1 v hv
+    exact ⟨mem_flagUnip_of_top_eq ht.symm hu hfix,
+      fun k => hfix _ (htop ▸ Submodule.subset_span ⟨k, rfl⟩)⟩
 
 /-- **`H_{Q̄} → GL_r × GSpin(W̃)` is an open quotient map**, `auxLevi` being a continuous section.
 Unified: every local field. -/
@@ -127,25 +110,16 @@ theorem modularCharacter_auxStab (y : ↥d.auxStab) :
   obtain ⟨FL, hlen', htop, -⟩ := d.isHypFrame_flag.exists_flag_splitting d.nondeg_QV
   have hlen : FL.len ≤ 1 := hlen'.trans_le (min_le_right _ _)
   have hker := d.auxLeviProj_eq_one_iff hlen htop
-  have hN : flagUnip FL ≤ d.auxStab := fun u hu => by
-    refine d.N_le_auxStab ⟨mem_flagStab_iff.2 fun i v hv => ?_, fun i v hv => ?_,
-      fun v hv => ?_, hu.2.2.2⟩ <;>
-    have ht : FL.top = d.flag.top := htop.trans d.isHypFrame_flag.fullFlag_top.symm
-    all_goals have hfix : ∀ v ∈ d.flag.top, specP d.QV u v = v := fun v hv =>
-      specP_eq_self_of_mem_flagUnipSO hlen (flagUnip_le_flagUnipSO FL hu) (ht ▸ hv)
-    · rwa [hfix v (d.flag.sub_mono (Fin.le_last i) hv)]
-    · rw [hfix v (d.flag.sub_mono (Fin.le_last _) hv), sub_self]; exact zero_mem _
-    · rw [← ht] at hv ⊢; exact hu.2.2.1 v hv
+  have hN : flagUnip FL ≤ d.auxStab := fun _ hu => d.N_le_auxStab (mem_flagUnip_of_top_eq
+    (htop.trans d.isHypFrame_flag.fullFlag_top.symm) hu fun _ hv =>
+      specP_eq_self_of_mem_flagUnipSO hlen (flagUnip_le_flagUnipSO FL hu) hv)
   have hP : d.auxStab ≤ flagStab FL := fun y hy => by
     refine (mem_flagStab_iff_of_len_le_one hlen htop).2 fun k => ?_
     rw [d.specP_flagE ⟨y, hy⟩ k]
     exact Submodule.sum_smul_mem _ _ fun i _ => Submodule.subset_span ⟨i, rfl⟩
   -- the frame `flagE`, `flagF` with its complement `W̃ ⊕ ⟨z₀⟩`
   let W := orthFrame d.QV d.flagE d.flagF
-  let j : d.QV.comp W.subtype →qᵢ d.QV := ⟨W.subtype, fun _ => rfl⟩
-  have hj : LinearMap.range j.toLinearMap = W := W.range_subtype
-  have hF : IsHypFrame d.QV (LinearMap.range j.toLinearMap) d.flagE d.flagF :=
-    hj.symm ▸ d.isHypFrame_flag
+  have hF := d.isHypFrame_flag.range_isometry
   have hW := d.isHypFrame_flag.isNondeg_comp_subtype d.nondeg_QV
   have hrank : finrank F W = d.m + 1 := by
     have h := d.isHypFrame_flag.finrank_add
@@ -176,35 +150,21 @@ theorem modularCharacter_auxH (y : ↥d.auxH) : modularCharacter (y : ↥d.auxSt
 
 /-! ## 3. The graph `H_{Q̄} → G̃` and the character `ξ̃` -/
 
-/-- **`auxToG : H_{Q̄} → G̃` is a closed embedding**: the projection `G̃ → GSpin(Ṽ)` is a left
-inverse on the closed image.  Unified: every local field. -/
+/-- **`auxToG : H_{Q̄} → G̃` is a closed embedding**: composed with the projection
+`G̃ → GSpin(Ṽ)` it is the inclusion of a closed subgroup.  Unified: every local field. -/
 theorem isClosedEmbedding_auxToG : IsClosedEmbedding d.auxToG := by
   have hc : Continuous d.auxToG := d.continuous_pair.comp
     ((_root_.continuous_snd.comp d.continuous_auxProj).prodMk continuous_subtypeVal)
-  -- the image is `{g | g_V ∈ D, g_W = auxProj(g_V)₂}`
-  let S : Set ↥d.G := d.snd ⁻¹' (d.auxStab : Set (GSpin d.QV))
-  have hS : IsClosed S := d.isClosed_auxStab.preimage d.continuous_snd
-  let p : S → ↥d.auxStab := fun g => ⟨d.snd g.1, g.2⟩
-  have hp : Continuous p := (d.continuous_snd.comp continuous_subtypeVal).subtype_mk _
-  have hrange : Set.range d.auxToG = Subtype.val '' {g : S | d.auxToG (p g) = g.1} := by
-    ext g
-    constructor
-    · rintro ⟨y, rfl⟩
-      refine ⟨⟨d.auxToG y, by change d.snd _ ∈ d.auxStab; rw [snd_auxToG]; exact y.2⟩, ?_, rfl⟩
-      exact congrArg d.auxToG (Subtype.ext (d.snd_auxToG y))
-    · rintro ⟨g, hg, rfl⟩; exact ⟨_, hg⟩
-  have hcl : IsClosed (Set.range d.auxToG) := hrange ▸ hS.isClosedEmbedding_subtypeVal.isClosedMap _
-    (isClosed_eq (hc.comp hp) continuous_subtypeVal)
-  refine ⟨⟨⟨le_antisymm hc.le_induced ?_⟩, d.auxToG_injective⟩, hcl⟩
-  have h : (Subtype.val : ↥d.auxStab → GSpin d.QV) = d.snd ∘ d.auxToG :=
-    funext fun y => (d.snd_auxToG y).symm
-  rw [show (instTopologicalSpaceSubtype : TopologicalSpace ↥d.auxStab) =
-    TopologicalSpace.induced Subtype.val inferInstance from rfl, h, ← induced_compose]
-  exact induced_mono d.continuous_snd.le_induced
+  have h : IsProperMap (d.snd ∘ d.auxToG) := by
+    rw [show d.snd ∘ d.auxToG = Subtype.val from funext d.snd_auxToG]
+    exact d.isClosed_auxStab.isClosedEmbedding_subtypeVal.isProperMap
+  exact .of_continuous_injective_isClosedMap hc d.auxToG_injective
+    (isProperMap_of_comp_of_t2 hc d.continuous_snd h).isClosedMap
 
 /-- **The character `ξ̃` on `H̃`** is the generic character of the unitriangular component in
 `GL(Z')` with all coefficients `ν`.  Unified: every local field. -/
-theorem auxH_xi (ψ : NontrivialAddChar F) (y : ↥d.auxH) (hy : d.auxToG y ∈ d.H) :
+theorem auxH_xi (ψ : NontrivialAddChar F) (y : ↥d.auxH)
+    (hy : d.auxToG y ∈ d.H := d.auxToG_mem_H_iff.2 y.2) :
     d.xi ψ.toAddChar ⟨d.auxToG y, hy⟩ =
       UpperUnitriangularGroup.adjacentChar ψ.toAddChar (fun _ => (d.ν : F))
         ⟨(d.auxProj y).1, y.2⟩ := by

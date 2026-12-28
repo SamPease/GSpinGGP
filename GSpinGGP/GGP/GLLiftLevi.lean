@@ -20,8 +20,8 @@ tops `Z_W`, `Z_V`, and `d'` a triple with a Levi embedding `ι : G̃'(F) → M =
   groups, `ι` being the inclusion of the last factor and `glLift` that of the general linear groups.
 * `GGPData.exists_isLeviEmbedding_auxData`: `(W̃, Ṽ)` is the Levi triple of the triple `(Ṽ, V₁)` for
   the flags `0` and `0 ⊂ Z'`, the two factors being exchanged.
-* `GGPData.FlagLeviDatum.mem_glPart_iff_exists_glLift`: for flags with one step, the `GL`-part of
-  the Levi subgroup is `GL(Z_W) × GL(Z_V)` times the centre `F^× × F^×`.
+* `GGPData.FlagLeviDatum.mem_glPart_iff_exists_glLift`: for flags with at most one step, the
+  `GL`-part of the Levi subgroup is `GL(Z_W) × GL(Z_V)` times the centre `F^× × F^×`.
 -/
 
 noncomputable section
@@ -88,57 +88,41 @@ private theorem exists_leviQuot_equiv {FW : IsotropicFlag d.QW} {FV : IsotropicF
       ∀ x y, ∃ p : ↥(d.whittB FW FV), (p : ↥d.G) =
         d.pair (glLeviHom d.nondeg hX hFW x, glLeviHom d.nondeg_QV hY hFV y) ∧
           Θ (x, y) = QuotientGroup.mk p := by
-  have : IsTopologicalGroup (GSpin QX) := subgroup_isTopologicalGroup F _ _
-  have : IsTopologicalGroup (GSpin QY) := subgroup_isTopologicalGroup F _ _
-  have : T2Space (GSpin QX) := subgroup_t2Space F _ _
-  have : T2Space (GSpin QY) := subgroup_t2Space F _ _
-  have : LocallyCompactSpace (GSpin QX) :=
-    subgroup_locallyCompactSpace_of_isClosed F _ _ (isClosed_GSpin QX)
-  have : LocallyCompactSpace (GSpin QY) :=
-    subgroup_locallyCompactSpace_of_isClosed F _ _ (isClosed_GSpin QY)
-  have : SigmaCompactSpace (GSpin QX) :=
-    subgroup_sigmaCompactSpace_of_isClosed F _ _ (isClosed_GSpin QX)
-  have : SigmaCompactSpace (GSpin QY) :=
-    subgroup_sigmaCompactSpace_of_isClosed F _ _ (isClosed_GSpin QY)
-  have : ProperSpace F := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace F
-  have : LocallyCompactSpace ↥(d.whittB FW FV) := (d.isClosed_whittB FW FV).locallyCompactSpace
-  -- the projection `π : P → (GL × GSpin(X)) × (GL × GSpin(Y))` and its section `s`
-  let π : ↥(d.whittB FW FV) →* (GL (Fin a) F × GSpin QX) × (GL (Fin b) F × GSpin QY) :=
-    ((flagProj d.nondeg hX hFW hW heW).comp
-      ((d.fst.comp (d.whittB FW FV).subtype).codRestrict _ fun p => p.2.1)).prod
-    ((flagProj d.nondeg_QV hY hFV hV heV).comp
-      ((d.snd.comp (d.whittB FW FV).subtype).codRestrict _ fun p => p.2.2))
-  let s : (GL (Fin a) F × GSpin QX) × (GL (Fin b) F × GSpin QY) →* ↥(d.whittB FW FV) :=
-    (d.pair.comp ((glLeviHom d.nondeg hX hFW).prodMap (glLeviHom d.nondeg_QV hY hFV))).codRestrict _
-      fun x => ⟨glLeviHom_mem_flagStab d.nondeg hX hFW hW heW x.1,
-        glLeviHom_mem_flagStab d.nondeg_QV hY hFV hV heV x.2⟩
-  have hs : Continuous s := (d.continuous_pair.comp
-    ((continuous_glLeviHom d.nondeg hX hFW).prodMap
-      (continuous_glLeviHom d.nondeg_QV hY hFV))).subtype_mk _
-  have hπs : ∀ x, π (s x) = x := fun x =>
-    Prod.ext (flagProj_glLeviHom d.nondeg hX hFW hW heW x.1)
-      (flagProj_glLeviHom d.nondeg_QV hY hFV hV heV x.2)
-  have hker : ∀ p, π p = 1 ↔ (p : ↥d.G) ∈ d.whittU FW FV := fun p =>
-    Prod.ext_iff.trans (and_congr (flagProj_eq_one_iff d.nondeg hX hFW hW heW)
-      (flagProj_eq_one_iff d.nondeg_QV hY hFV hV heV))
-  have hπ : IsOpenQuotientMap π := by
-    refine isOpenQuotientMap_of_section π s hs hπs ?_
-    have : (π.ker : Set ↥(d.whittB FW FV)) = Subtype.val ⁻¹' (d.whittU FW FV : Set ↥d.G) :=
-      Set.ext hker
-    exact this ▸ (d.isClosed_whittU FW FV).preimage continuous_subtypeVal
+  -- `P ≅ P_{F_W} × P_{F_V}`, followed by the projections of the two factors
+  let σ : ↥(d.whittB FW FV) →* ↥(flagStab FW) × ↥(flagStab FV) :=
+    ((d.fst.comp (d.whittB FW FV).subtype).codRestrict _ fun p => p.2.1).prod
+      ((d.snd.comp (d.whittB FW FV).subtype).codRestrict _ fun p => p.2.2)
+  have hσ : IsOpenQuotientMap σ := Homeomorph.isOpenQuotientMap
+    { toFun := σ
+      invFun := fun x => ⟨d.pair (x.1, x.2), x.1.2, x.2.2⟩
+      left_inv := fun p => Subtype.ext (d.pair_fst_snd _)
+      right_inv := fun _ => rfl
+      continuous_toFun := ((d.continuous_fst.comp continuous_subtypeVal).subtype_mk _).prodMk
+        ((d.continuous_snd.comp continuous_subtypeVal).subtype_mk _)
+      continuous_invFun := (d.continuous_pair.comp
+        (continuous_subtypeVal.prodMap continuous_subtypeVal)).subtype_mk _ }
+  let π := ((flagProj d.nondeg hX hFW hW heW).prodMap (flagProj d.nondeg_QV hY hFV hV heV)).comp σ
+  have hπ : IsOpenQuotientMap π := ((isOpenQuotientMap_flagProj d.nondeg hX hFW hW heW).prodMap
+    (isOpenQuotientMap_flagProj d.nondeg_QV hY hFV hV heV)).comp hσ
   obtain ⟨Θ, hΘ⟩ := exists_continuousMulEquiv_of_isOpenQuotientMap (f := π)
     (g := QuotientGroup.mk' ((d.whittU FW FV).subgroupOf (d.whittB FW FV))) hπ
-    QuotientGroup.isOpenQuotientMap_mk fun p => (hker p).trans
+    QuotientGroup.isOpenQuotientMap_mk fun p => (Prod.ext_iff.trans
+      (and_congr (flagProj_eq_one_iff d.nondeg hX hFW hW heW)
+        (flagProj_eq_one_iff d.nondeg_QV hY hFV hV heV))).trans
       (QuotientGroup.eq_one_iff (N := (d.whittU FW FV).subgroupOf (d.whittB FW FV)) p).symm
-  exact ⟨Θ, fun x y => ⟨s (x, y), rfl, by
-    rw [← hπs (x, y), hΘ, hπs]; rfl⟩⟩
+  refine ⟨Θ, fun x y => ⟨⟨d.pair (glLeviHom d.nondeg hX hFW x, glLeviHom d.nondeg_QV hY hFV y),
+    glLeviHom_mem_flagStab d.nondeg hX hFW hW heW x,
+    glLeviHom_mem_flagStab d.nondeg_QV hY hFV hV heV y⟩, rfl, ?_⟩⟩
+  refine Eq.trans (congrArg Θ (Prod.ext ?_ ?_)) (hΘ _)
+  · exact (flagProj_glLeviHom d.nondeg hX hFW hW heW x).symm
+  · exact (flagProj_glLeviHom d.nondeg_QV hY hFV hV heV y).symm
 
 /-- **`M = (GL(Z_W) × GL(Z_V)) × G̃'(F)`** (Thesis §9.3), for flags with at most one step (possibly
 none, when the general linear group is trivial): a Levi embedding `ι` extends to an isomorphism of
 topological groups whose restriction to the general linear groups is `glLift` for frames of the tops
 of the flags.  Unified: every local field. -/
-theorem IsLeviEmbedding.exists_mulEquiv {FW : IsotropicFlag d.QW} {FV : IsotropicFlag d.QV}
-    (hW : FW.len ≤ 1) (hV : FV.len ≤ 1) {d' : GGPData F} {ι : ↥d'.G →* d.LeviQuot FW FV}
+theorem IsLeviEmbedding.exists_mulEquiv {d : GGPData F} {FW : IsotropicFlag d.QW}
+    {FV : IsotropicFlag d.QV} (hW : FW.len ≤ 1) (hV : FV.len ≤ 1) {d' : GGPData F} {ι : ↥d'.G →* d.LeviQuot FW FV}
     (hι : d.IsLeviEmbedding FW FV d' ι) :
     ∃ (eW fW : Fin (finrank F ↥FW.top) → Fin d.m → F) (eV fV : Fin (finrank F ↥FV.top) → d.V)
       (W₀ : Submodule F (Fin d.m → F)) (V₀ : Submodule F d.V)
@@ -239,10 +223,9 @@ private theorem mem_flagLevi_and_commute_iff {V : Type*} [AddCommGroup V] [Modul
     (m ∈ flagLevi (Q := Q) b wt ∧ ∀ v ∈ wtSpan b wt 0,
       Commute (ι Q v) ((m : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q)) ↔
       ∃ (A : GL (Fin n) F) (a : Fˣ), m = glLift hQ hF A * scalarGSpin Q a := by
-  let j : Q.comp (wtSpan b wt 0).subtype →qᵢ Q := ⟨(wtSpan b wt 0).subtype, fun _ => rfl⟩
-  have hj : LinearMap.range j.toLinearMap = wtSpan b wt 0 := Submodule.range_subtype _
+  have hj := IsHypFrame.range_inclIsometry Q (wtSpan b wt 0)
   have hW := hF.isNondeg_comp_subtype hQ
-  have hF' : IsHypFrame Q (LinearMap.range j.toLinearMap) e f := hj.symm ▸ hF
+  have hF' := hF.range_isometry
   rw [← range_glLeviHom_eq_flagLevi hQ hW hF' hwt h1 hj.symm h2]
   refine Iff.trans (and_congr_right fun _ => ?_)
     ((mem_range_glLeviHom_and_commute_iff hQ hW hF').trans ?_)
@@ -252,7 +235,7 @@ private theorem mem_flagLevi_and_commute_iff {V : Type*} [AddCommGroup V] [Modul
       rintro _ _ rfl _ _; rfl
     rw [h hj hF' hF]
 
-/-- **The `GL`-part of the Levi subgroup for flags with one step** (Thesis §9.3): it is
+/-- **The `GL`-part of the Levi subgroup for flags with at most one step** (Thesis §9.3): it is
 `GL(Z_W) × GL(Z_V)`, embedded by `glLift`, times the centre `F^× × F^×`.  The scalars are needed,
 since `glLift` meets the centre trivially.
 For a non-archimedean `F`, because `FlagLeviDatum` is defined there; the real and complex

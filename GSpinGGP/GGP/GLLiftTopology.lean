@@ -121,16 +121,11 @@ theorem isOpenQuotientMap_flagProj (hQ : IsNondeg Q) (hQ' : IsNondeg Q')
     IsOpenQuotientMap (flagProj hQ hQ' hF hlen htop) := by
   have : IsTopologicalGroup (GSpin Q) := subgroup_isTopologicalGroup F _ _
   have : IsTopologicalGroup (GSpin Q') := subgroup_isTopologicalGroup F _ _
-  have : T2Space (GSpin Q) := subgroup_t2Space F _ _
-  have : T2Space (GSpin Q') := subgroup_t2Space F _ _
   have : LocallyCompactSpace (GSpin Q) :=
     subgroup_locallyCompactSpace_of_isClosed F _ _ (isClosed_GSpin Q)
-  have : LocallyCompactSpace (GSpin Q') :=
-    subgroup_locallyCompactSpace_of_isClosed F _ _ (isClosed_GSpin Q')
   have : SigmaCompactSpace (GSpin Q') :=
     subgroup_sigmaCompactSpace_of_isClosed F _ _ (isClosed_GSpin Q')
   have : ProperSpace F := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace F
-  have : SigmaCompactSpace (GL (Fin n) F) := inferInstance
   have : LocallyCompactSpace ↥(flagStab FL) := (isClosed_flagStab FL).locallyCompactSpace
   refine isOpenQuotientMap_of_section _
     ((glLeviHom hQ hQ' hF).codRestrict _ (glLeviHom_mem_flagStab hQ hQ' hF hlen htop))
