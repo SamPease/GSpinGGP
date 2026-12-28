@@ -28,10 +28,10 @@ is `h ↦ Ξ^L(l(h))` (`GGPData.xiHQ`), with `l : Q̄ → L` the projection.
 **Proof of (iii).** Let `K` be the compact group of an Iwasawa decomposition for a minimal
 parabolic subgroup contained in `Q̄`, and `g ∈ l(g) U K`. The kernel
 `T(x, y) = δ_Q̄(l(x))^{1/2} δ_Q̄(l(y))^{1/2} Ξ^L(l(x)⁻¹ l(y))` satisfies
-`T(q x, q y) = δ_Q̄(q) T(x, y)` for `q ∈ Q̄`, and `∫_K T(k, k h) dk ≍ Ξ^G(h)` (`FlagLeviDatum.xi_eq_integral_K`). So the convergence
-of `∫_{H/A_{G,H}} Ξ^G σ^{-D}` (Thesis Lemma 8.2.1) gives that of
-`∫_{H_Q̄/A_{G,H}} σ(x⁻¹ s y)^{-D} T(x, s y) d_L s` for some `x`, `y`
-(`IwasawaDecomp.exists_lintegral_inf_lt_top`), and `T(x, s y) ≍ δ_Q̄(s)^{1/2} Ξ^L(l(s))`.
+`T(q x, q y) = δ_Q̄(q) T(x, y)` for `q ∈ Q̄`, and `∫_K T(k, k h) dk ≍ Ξ^G(h)`
+(`FlagLeviDatum.xi_eq_integral_K`). So the convergence of `∫_{H/A_{G,H}} Ξ^G σ^{-D}`
+(Thesis Lemma 8.2.1) gives that of `∫_{H_Q̄/A_{G,H}} σ(x⁻¹ s y)^{-D} T(x, s y) d_L s` for some `x`,
+`y` (`IwasawaDecomp.exists_lintegral_inf_lt_top`), and `T(x, s y) ≍ δ_Q̄(s)^{1/2} Ξ^L(l(s))`.
 
 The statements of (iii) have the same form over `ℝ` and `ℂ`; the proof here is non-archimedean in
 two places: `xi_eq_integral_K` is proved for an Iwasawa pair, whose `K` is open, and
@@ -235,7 +235,8 @@ private theorem continuous_kernel (hlc : Continuous l) :
     Continuous (Function.uncurry (kernel l hIP J)) :=
   ((Real.continuous_sqrt.comp ((L.iwasawaP I hIP).continuous_rho.comp _root_.continuous_fst)).mul
     (Real.continuous_sqrt.comp ((L.iwasawaP I hIP).continuous_rho.comp _root_.continuous_snd))).mul
-    (J.continuous_xi.comp ((hlc.comp _root_.continuous_fst).inv.mul (hlc.comp _root_.continuous_snd)))
+    (J.continuous_xi.comp
+      ((hlc.comp _root_.continuous_fst).inv.mul (hlc.comp _root_.continuous_snd)))
 
 end FlagLeviDatum
 
