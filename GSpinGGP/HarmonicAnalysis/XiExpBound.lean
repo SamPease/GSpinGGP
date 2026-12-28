@@ -12,7 +12,8 @@ import GSpinGGP.HarmonicAnalysis.LogNorm
 
 For a closed subgroup `G ⊆ A^×` with an Iwasawa decomposition `G = P K` and the log-norm `σ` of
 `G`: `δ_P(p) ≤ C e^{α σ(p)}` (`IwasawaDecomp.exists_delta_le_exp`), and
-`Ξ(g g') ≤ C e^{α σ(g')} Ξ(g)`, `Ξ(g' g) ≤ C e^{α σ(g')} Ξ(g)` (`IwasawaDecomp.exists_xi_mul_le_exp`).
+`Ξ(g g') ≤ C e^{α σ(g')} Ξ(g)`, `Ξ(g' g) ≤ C e^{α σ(g')} Ξ(g)`
+(`IwasawaDecomp.exists_xi_mul_le_exp`).
 The case `g' = g⁻¹` contains the lower bound `Ξ(g) ≥ c e^{-α σ(g)}`.
 
 The arguments are the same over every local field; the binder `[PAdicField F]` is that of `logNorm`.

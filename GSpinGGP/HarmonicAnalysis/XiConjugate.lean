@@ -47,13 +47,15 @@ variable [IsTopologicalGroup G] [LocallyCompactSpace G]
 
 variable [MeasurableSpace G] [BorelSpace G]
 
-/-- **`Ξ` along a homomorphism**: let `G = P K`, `M = P' K'` and `φ : G → M` a continuous
-homomorphism with `φ(P) ⊆ P'`, `δ_{P'} ∘ φ = δ_P` on `P` and `K' = φ(K)`.  Then `Ξ^M ∘ φ = Ξ^G`. -/
-theorem xi_map {M : Type*} [Group M] [TopologicalSpace M] [IsTopologicalGroup M]
-    [LocallyCompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
-    (J : IwasawaDecomp M) (φ : G →* M) (hφ : Continuous φ) (hP : ∀ p : ↥I.P, φ p ∈ J.P)
-    (hδ : ∀ p : ↥I.P, J.delta ⟨φ p, hP p⟩ = I.delta p) (hK : J.K = I.K.map φ) (g : G) :
-    J.xi (φ g) = I.xi g := by
+omit [LocallyCompactSpace G] in
+/-- **Averages over `K` along a homomorphism**: for `φ : G → M` continuous with `K' = φ(K)`, the
+average over `K'` of a continuous function `h` is the average over `K` of `h ∘ φ`. -/
+theorem average_K_comp {M : Type*} [Group M] [TopologicalSpace M] [IsTopologicalGroup M]
+    [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
+    (J : IwasawaDecomp M) (φ : G →* M) (hφ : Continuous φ) (hK : J.K = I.K.map φ)
+    {h : M → ℝ} (hh : Continuous h) :
+    ((Measure.haar : Measure ↥J.K) Set.univ).toReal⁻¹ * ∫ k : ↥J.K, h k ∂Measure.haar =
+      ((Measure.haar : Measure ↥I.K) Set.univ).toReal⁻¹ * ∫ k : ↥I.K, h (φ k) ∂Measure.haar := by
   have hKmem : ∀ k : ↥I.K, φ k ∈ J.K := fun k => hK ▸ Subgroup.mem_map_of_mem φ k.2
   let ψ : ↥I.K →* ↥J.K := (φ.comp I.K.subtype).codRestrict J.K hKmem
   have hψ : Continuous ψ := (hφ.comp continuous_subtypeVal).subtype_mk _
@@ -70,25 +72,32 @@ theorem xi_map {M : Type*} [Group M] [TopologicalSpace M] [IsTopologicalGroup M]
   set c := Measure.haarScalarFactor (Measure.haar : Measure ↥J.K) ν
   have hc0 : (c : ℝ) ≠ 0 :=
     NNReal.coe_ne_zero.2 (Measure.haarScalarFactor_pos_of_isHaarMeasure _ _).ne'
-  have hrho : ∀ x, J.rho (φ x) = I.rho x := fun x => by
-    have h : φ x = φ (I.iwP x) * φ (I.iwK x) := by rw [← map_mul, I.iwP_mul_iwK]
-    rw [J.rho_eq_delta (p := ⟨φ (I.iwP x), hP _⟩) (hKmem (I.iwK x)) h, hδ]
-    rfl
-  have hint : ∫ k : ↥J.K, Real.sqrt (J.rho ((k : M) * φ g)) ∂ν =
-      ∫ k : ↥I.K, Real.sqrt (I.rho ((k : G) * g)) ∂Measure.haar := by
-    rw [hν, integral_map hψ.measurable.aemeasurable]
-    · refine integral_congr_ae (.of_forall fun k => ?_)
-      change Real.sqrt (J.rho (φ k * φ g)) = _
-      rw [← map_mul, hrho]
-    · exact (Real.continuous_sqrt.comp (J.continuous_rho.comp
-        (continuous_subtypeVal.mul continuous_const))).aestronglyMeasurable
+  have hint : ∫ k : ↥J.K, h k ∂ν = ∫ k : ↥I.K, h (φ k) ∂Measure.haar := by
+    have hm : Continuous fun k : ↥J.K => h k := hh.comp continuous_subtypeVal
+    exact integral_map hψ.measurable.aemeasurable hm.aestronglyMeasurable
   have huniv : ν Set.univ = (Measure.haar : Measure ↥I.K) Set.univ := by
     rw [hν, Measure.map_apply hψ.measurable MeasurableSet.univ, Set.preimage_univ]
-  unfold xi
   rw [hc, integral_smul_nnreal_measure, hint, smul_apply, huniv, NNReal.smul_def,
     ENNReal.smul_def, smul_eq_mul, smul_eq_mul, ENNReal.toReal_mul, ENNReal.coe_toReal, mul_inv]
   field_simp
 
+/-- **`Ξ` along a homomorphism**: let `G = P K`, `M = P' K'` and `φ : G → M` a continuous
+homomorphism with `φ(P) ⊆ P'`, `δ_{P'} ∘ φ = δ_P` on `P` and `K' = φ(K)`.  Then `Ξ^M ∘ φ = Ξ^G`. -/
+theorem xi_map {M : Type*} [Group M] [TopologicalSpace M] [IsTopologicalGroup M]
+    [LocallyCompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
+    (J : IwasawaDecomp M) (φ : G →* M) (hφ : Continuous φ) (hP : ∀ p : ↥I.P, φ p ∈ J.P)
+    (hδ : ∀ p : ↥I.P, J.delta ⟨φ p, hP p⟩ = I.delta p) (hK : J.K = I.K.map φ) (g : G) :
+    J.xi (φ g) = I.xi g := by
+  have hrho : ∀ x, J.rho (φ x) = I.rho x := fun x => by
+    have h : φ x = φ (I.iwP x) * φ (I.iwK x) := by rw [← map_mul, I.iwP_mul_iwK]
+    rw [J.rho_eq_delta (p := ⟨φ (I.iwP x), hP _⟩) (hK ▸ Subgroup.mem_map_of_mem φ (I.iwK x).2) h,
+      hδ]
+    rfl
+  refine (I.average_K_comp J φ hφ hK (h := fun m => Real.sqrt (J.rho (m * φ g)))
+    (Real.continuous_sqrt.comp (J.continuous_rho.comp
+      (continuous_id.mul continuous_const)))).trans ?_
+  simp only [← map_mul, hrho]
+  rfl
 
 /-- **`Ξ` is the same for `G = P K` and `G = (k P k⁻¹) K`**, `k ∈ K`. -/
 theorem xi_conj [SecondCountableTopology G] {k : G} (hk : k ∈ I.K) (g : G) :

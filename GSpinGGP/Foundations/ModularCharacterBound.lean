@@ -12,7 +12,7 @@ import TauCeti.MeasureTheory.Group.ModularCharacter
 field and `P` a locally compact group with a homomorphism `φ : P → R^×` inducing its topology. Then
 `Δ_P(p) ≤ C (‖φ(p)‖ ‖φ(p)⁻¹‖)^α`.
 
-**Proof.** Let `E_s = {x ∈ P : ‖φ(x) - 1‖ ≤ s}`, `D = ‖φ(p)‖ ‖φ(p)⁻¹‖`, and `ε` with `E_ε` relatively
+**Proof.** Let `E_s = {x ∈ P : ‖φ(x) - 1‖ ≤ s}`, `D = ‖φ(p)‖ ‖φ(p)⁻¹‖`, `ε` with `E_ε` relatively
 compact. Then `p E_{ε/D} p⁻¹ ⊆ E_ε`, so that `Δ_P(p) μ(E_{ε/D}) ≤ μ(E_ε)`. The unit ball of `R` is
 covered by `M^k` translates of its multiple by `t^k` (`exists_cover_smul_pow`), so `E_ε` is covered
 by `M^k` left translates of `E_{ε/D}` for `‖t‖^k` of the order of `1/D`, and `Δ_P(p) ≤ M^k`.
@@ -27,7 +27,8 @@ namespace GSpinGGP
 
 /-- The unit ball of a finite-dimensional space is covered by `M^k` translates of its multiple by
 `t^k`. -/
-private theorem exists_cover_smul_pow {F : Type*} [NontriviallyNormedField F] {E : Type*} [NormedAddCommGroup E] [NormedSpace F E]
+private theorem exists_cover_smul_pow {F : Type*} [NontriviallyNormedField F] {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace F E]
     [ProperSpace E] {t : F} (ht : t ≠ 0) :
     ∃ M : ℕ, 2 ≤ M ∧ ∀ k : ℕ, ∃ Y : Finset E, Y.card ≤ M ^ k ∧
       closedBall (0 : E) 1 ⊆ ⋃ y ∈ Y, closedBall y (‖t‖ ^ k) := by

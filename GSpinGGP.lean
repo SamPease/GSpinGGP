@@ -4,6 +4,7 @@ import GSpinGGP.Foundations.WeylDiscAlgHom
 import GSpinGGP.Foundations.ValueGroup
 import GSpinGGP.Foundations.HaarLocal
 import GSpinGGP.Foundations.HaarBall
+import GSpinGGP.Foundations.TorusAverage
 import GSpinGGP.Foundations.HaarNormalQuotient
 import GSpinGGP.Foundations.ModularCharacter
 import GSpinGGP.Foundations.ModularCharacterBound
@@ -385,8 +386,11 @@ import GSpinGGP.GGP.FlagRefinement
 import GSpinGGP.GGP.FrameFlag
 import GSpinGGP.Foundations.AbsFNorm
 import GSpinGGP.Foundations.FrameAppend
+import GSpinGGP.Foundations.FrameLast
 import GSpinGGP.Foundations.FrameBasis
 import GSpinGGP.Literature.Cartan
+import GSpinGGP.GGP.NondegChar
+import GSpinGGP.Literature.UnipotentXi
 import GSpinGGP.GGP.LeviIwasawa
 import GSpinGGP.GGP.SpecialStabSO
 import GSpinGGP.GGP.SpecialLatticeMax
