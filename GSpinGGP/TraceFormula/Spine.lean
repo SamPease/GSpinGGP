@@ -11,6 +11,7 @@ import GSpinGGP.TraceFormula.Scusp
 import GSpinGGP.TraceFormula.Spectral
 import GSpinGGP.TraceFormula.Geometric
 import GSpinGGP.TraceFormula.MGeomLinear
+import GSpinGGP.TraceFormula.GeomAtAway
 import GSpinGGP.TraceFormula.Lie
 import GSpinGGP.GGP.Triple
 import GSpinGGP.GGP.Germs
@@ -31,7 +32,7 @@ precisely stated statements of the dissertation's own analytic work, by the stro
 * The three analytic statements, the whole analytic content of Thesis Ch. 8–12, are **proved here
   from the interface statements** of the other `TraceFormula/` files:
   - `geomAt_of_hyp` (Thesis Thm 12.2.1 under (HYP)) from `geomAt_near` (`Lie.lean`),
-    `geomAt_away` (`MGeomLinear.lean`), `exists_scusp_cut` (`Scusp.lean`), `mGeom_add`
+    `geomAt_away` (`GeomAtAway.lean`), `exists_scusp_cut` (`Scusp.lean`), `mGeom_add`
     (`MGeomLinear.lean`) and `mGeom_congr_regularSet` (`MGeom.lean`);
   - `prop_11_5_1_ii_ell` (Thesis Prop 7.4.1(ii), restricted to the elliptic set) from
     `exists_virtual_spectral_ell` (`Spectral.lean`) and `defect_eq_zero_of_vChar_eq_zero_ell`
