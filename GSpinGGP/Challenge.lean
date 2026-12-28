@@ -18,7 +18,6 @@ import GSpinGGP.Literature.Kottwitz1986
 import GSpinGGP.Literature.KottwitzClay
 import GSpinGGP.Literature.Localization
 import GSpinGGP.Literature.Luo
-import GSpinGGP.Literature.Parabolic
 import GSpinGGP.Literature.ParabolicInductionFiniteLength
 import GSpinGGP.Literature.RodierGLPart
 import GSpinGGP.Literature.SmoothRepresentations

@@ -173,7 +173,7 @@ the axiom it tests.  `local_ggp` does not import this file.
   (`toyD_exists_iwasawaPair_xi_le_sqrt_rho`, `C = 1`, `D = 0`) and on any anisotropic datum
   (`exists_iwasawaPair_xi_le_sqrt_rho_of_anisotropic`), both axiom-free; `I.xi g ≤ 1` on unimodular
   `G` (`xi_le_one_check`) and transfer across `(J, b')` with `J.P = I.P`
-  (`xi_le_sqrt_rho_transfer_check`), both using `integral_eq_mul_integral_compact_integral`;
+  (`xi_le_sqrt_rho_transfer_check`), both axiom-free;
   non-vacuity at `gl2Data` with proper Borel `gl2Levi.P` (`gl2_xi_le_sqrt_rho_hyps`, axiom-free).
   For Axiom 2, V for `L.M = ⊤` on any datum (`exists_iwasawaPair_integral_oppU_xi_le_of_M_eq_top`,
   `D' = D`, `C = 1`) and at `toyD` (`toyD_exists_iwasawaPair_integral_oppU_xi_le`), both axiom-free;
@@ -191,8 +191,8 @@ the axiom it tests.  `local_ggp` does not import this file.
   (`not_isSelfDual_zero`); its measure on the zero space is `δ_0`.
 * `weil_quotient_radon`, now a theorem (`Foundations/WeilQuotient.lean`): its measure for `S = Γ` is
   the point mass (`weil_id_eq`), scaling (`weil_id_two`).
-* `integral_eq_mul_integral_compact_integral`: V for `P = G`, `K = 1` (`integral_formula_top_bot`).
-  Not covered: proper `P`.
+* `integral_eq_mul_integral_compact_integral`, now a theorem (`Foundations/OpenProductHaar.lean`):
+  its hypotheses hold for the circle, `P = 1`, `K = G`.
 * `bp_sqrt_weylDisc_mul_locallyBounded`: V at `toyD`, every quasi-character
   (`toyD_locallyBounded`); nonvacuous for `θ = 1`. Not covered: nonzero nilpotent orbits.
 * `bp_sqrt_weylDiscLie_mul_locallyBounded` (`AxiomRedTeam/BPQuasiCharacterLie.lean`): V at `toyD`,

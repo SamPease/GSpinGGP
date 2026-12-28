@@ -46,8 +46,9 @@ a totally isotropic subspace (`LeviAux.exists_isometry_orthogonal_of_equivalent_
 ## 6–7. Parabolic induction and `R_ind`
 
 `GGPData.parInd`: normalized parabolic induction `i_P^G(σ)` as a `UnitaryRep` (real data; proved
-from the integration formula for `G = P K`, `Literature/Parabolic.lean`, and the unimodularity of `G(F)`).  `GGPData.Rind`: the properly induced virtual representations, defined at the
-level of characters.
+from the integration formula for `G = P K`, `Foundations/OpenProductHaar.lean`, and the
+unimodularity of `G(F)`).  `GGPData.Rind`: the properly induced virtual representations, defined at
+the level of characters.
 
 Design note: `GGPIso` has no factor swap `GSpin(W̃)×GSpin(Ṽ) ≅ GSpin(Ṽ)×GSpin(W̃)`.  Between two
 `GGPData` it can never occur (`dim W < dim V` always); the swap lives in `LeviSpec` (its second
@@ -1380,7 +1381,7 @@ the continuous induced space for the norm `∫_K ‖f(k)‖² dk`, `G(F) = P(F) 
 right translation.  Proved: the inner-product structure, `ρ(1) = 1`, `ρ(gh) = ρ(g)ρ(h)`, unitarity
 of each `ρ(g)`, the invariance of the inner product under right translation
 (`ParIndData.preInner_rightTrans`, the place where `δ_P^{1/2}` and `G = PK` enter; from the
-literature axiom `integral_eq_mul_integral_compact_integral` and the unimodularity of `G(F)`),
+integration formula `integral_eq_mul_integral_compact_integral` and the unimodularity of `G(F)`),
 strong continuity (`ParIndData.continuous_rho_apply`), and in the `p`-adic case the density of
 `smoothSpace` (`ParIndData.dense_smoothSpace`) and the isometric equivalence of the completions
 (`ParIndData.smoothEquivHil`). -/
@@ -1742,7 +1743,7 @@ Convention check (as for `IwasawaDecomp.delta`): for `P = F^× ⋉ F`, `(a, x)(b
 the left Haar measure is `|a|⁻¹ d^×a dx` and `μ(E p⁻¹) = |b| μ(E)` for `p = (b, y)`, i.e.
 `δ_P(b, y) = |b| = |det Ad(p)|_𝔲|`, the normalization for which `δ_P^{1/2}` makes the induction
 unitary.  Status: proved from `IwasawaDecomp.integral_K_mul_right` (the integration
-formula for `G = P K`, literature axiom `integral_eq_mul_integral_compact_integral`, and the
+formula for `G = P K`, `integral_eq_mul_integral_compact_integral`, and the
 unimodularity of `G(F)`,
 `GGPData.isMulRightInvariant_haar_G`); the convention for `δ_P` is the one for which the proof
 goes through, so no convention is assumed. -/

@@ -22,7 +22,11 @@ of `S` (Bourbaki, *Intégration*, Ch. VII, §2, for the general theory of quotie
 * `exists_setLIntegral_mul_eq`: if `ψ(q h) = ∫_S E(q s⁻¹, s h) d_R s`, then
   `∫_{Q H} ψ(g) dg = c ∫_H ∫_Q E(q, h) d_L q dh` with `0 < c < ∞` independent of `E`;
 * `exists_lintegral_lintegral_le_setLIntegral_mul`: the same with `≤`;
-* `modularCharacter_inf_eq`: `δ_Q = δ_{H ∩ Q}` on `H ∩ Q`.
+* `modularCharacter_inf_eq`: `δ_Q = δ_{H ∩ Q}` on `H ∩ Q`;
+* `exists_haar_eq_smul_map_prod`: if `G = P K` with `K` compact, Haar measure of `G` is a multiple
+  of the image of `d_L p dk` under `(p, k) ↦ p k`. Here `G` need not be unimodular;
+* `integral_eq_mul_integral_compact_integral`: hence `∫_G f = c ∫_K ∫_P f(p k) d_L p dk` for `f`
+  continuous with compact support.
 
 **Proof of the first statement.** `E ↦ ∫_{Q H} ψ_E(g) dg` is given by a measure on `Q × H`, finite
 on compact sets and invariant under left translation by `Q` and right translation by `H`. So it is
@@ -379,6 +383,72 @@ theorem modularCharacter_inf_eq (Q H : Subgroup G) [LocallyCompactSpace ↥Q]
   rw [inv_inv] at h
   exact (congrArg modularCharacter (Subtype.ext (inv_inv (s : G)).symm)).trans h
 
+omit [LocallyCompactSpace ↥(H ⊓ Q)] in
+/-- **Haar measure on `G = P K`**, `P` closed and `K` compact: it is `c` times the image of
+`d_L p dk` under `(p, k) ↦ p k`, with `0 < c < ∞`. Neither `G` nor `P` need be unimodular: the
+modular function of `G` is trivial on `K`. -/
+theorem exists_haar_eq_smul_map_prod (P K : Subgroup G) (hP : IsClosed (P : Set G))
+    [LocallyCompactSpace ↥P] [CompactSpace ↥K] (hPK : ∀ g : G, ∃ p ∈ P, ∃ k ∈ K, g = p * k) :
+    ∃ c : ℝ≥0∞, c ≠ 0 ∧ c ≠ ⊤ ∧ (haar : Measure G) =
+      c • ((haar : Measure ↥P).prod (haar : Measure ↥K)).map fun x => (x.1 : G) * x.2 := by
+  have hK : IsCompact (K : Set G) := isCompact_iff_compactSpace.2 inferInstance
+  have : CompactSpace ↥(K ⊓ P) := isCompact_iff_compactSpace.1 (hK.inter_right hP)
+  have := isMulRightInvariant_of_isHaarMeasure_of_isFiniteMeasure (haar : Measure ↥K)
+  have huniv : (P : Set G) * (K : Set G) = univ := eq_univ_of_forall fun g => by
+    obtain ⟨p, hp, k, hk, rfl⟩ := hPK g
+    exact mul_mem_mul hp hk
+  obtain ⟨c, hc0, hct, hc⟩ := exists_setLIntegral_mul_eq P K hP hK.isClosed (fun k => by
+    rw [map_right_mul_eq_modularCharacter_smul_of_regular,
+      TauCeti.modularCharacter_eq_one_of_mem_of_isCompact hK k.2, one_smul]) (huniv ▸ isOpen_univ)
+  rw [huniv] at hc
+  -- `K ∩ P` is compact, so constant functions have finite integral over it
+  set v := (haar : Measure ↥(K ⊓ P)).inv univ with hv
+  have hv' : v = (haar : Measure ↥(K ⊓ P)) univ := by rw [hv, Measure.inv_apply, inv_univ]
+  have hv0 : v ≠ 0 := hv' ▸ (Measure.measure_univ_pos.2 (NeZero.ne _)).ne'
+  have hvt : v ≠ ⊤ := hv' ▸ measure_ne_top _ _
+  have hπ : Continuous fun x : ↥P × ↥K => (x.1 : G) * x.2 := by fun_prop
+  refine ⟨c * v⁻¹, mul_ne_zero hc0 (ENNReal.inv_ne_zero.2 hvt),
+    ENNReal.mul_ne_top hct (ENNReal.inv_ne_top.2 hv0), ext_of_lintegral _ fun f hf => ?_⟩
+  have hm : Measurable fun x : ↥P × ↥K => f (x.1 * x.2) := hf.comp hπ.measurable
+  have h := hc (fun x => v⁻¹ * f (x.1 * x.2)) f (hm.const_mul _) fun p k => by
+    simp only [Subgroup.coe_mul, Subgroup.coe_inv, mul_assoc, inv_mul_cancel_left]
+    rw [lintegral_const, ← hv, mul_right_comm, ENNReal.inv_mul_cancel hv0 hvt, one_mul]
+  rw [setLIntegral_univ] at h
+  simp only [lintegral_const_mul' _ _ (ENNReal.inv_ne_top.2 hv0)] at h
+  rw [h, lintegral_smul_measure, lintegral_map hf hπ.measurable, lintegral_prod_symm' _ hm,
+    smul_eq_mul, mul_assoc]
+
 end OpenProduct
+
+/-- **The integration formula for `G = P K`** (Bourbaki, *Integration* II, Ch. VII §2 no. 9,
+Prop. 13 and its Corollary, formula (23), p. VII.49, for `X = P` and `Y = K` compact). Let `G` be a
+locally compact, Hausdorff, second countable group, `P` a closed subgroup and `K` a compact subgroup
+with `G = P K`. Then for left Haar measures `dx`, `dp` on `G`, `P` and the Haar measure `dk` on `K`
+there is `c > 0` with `∫_G f(x) dx = c ∫_K ∫_P f(p k) dp dk` for every continuous compactly
+supported `f`.
+
+No unimodularity of `G` or `P` is needed; `dp` is *left* Haar measure, which matters when `P` is not
+unimodular. The constant absorbs the normalizations of the three Haar measures. The instance
+`[LocallyCompactSpace ↥P]` follows from `P` being closed; it is a binder for convenience. -/
+theorem integral_eq_mul_integral_compact_integral {G : Type*}
+    [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G] [T2Space G]
+    [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G]
+    (P K : Subgroup G) (hP : IsClosed (P : Set G)) [LocallyCompactSpace ↥P] [CompactSpace ↥K]
+    (hPK : ∀ g : G, ∃ p ∈ P, ∃ k ∈ K, g = p * k) :
+    ∃ c : ℝ, 0 < c ∧ ∀ f : G → ℂ, Continuous f → HasCompactSupport f →
+      ∫ x, f x ∂(Measure.haar : Measure G) =
+        c * ∫ k : ↥K, ∫ p : ↥P, f ((p : G) * (k : G)) ∂(Measure.haar : Measure ↥P)
+          ∂(Measure.haar : Measure ↥K) := by
+  have : SecondCountableTopology ↥P := TopologicalSpace.Subtype.secondCountableTopology (P : Set G)
+  have : SecondCountableTopology ↥K := TopologicalSpace.Subtype.secondCountableTopology (K : Set G)
+  obtain ⟨c, hc0, hct, hmap⟩ := exists_haar_eq_smul_map_prod P K hP hPK
+  have hπ : Continuous fun x : ↥P × ↥K => (x.1 : G) * x.2 := by fun_prop
+  refine ⟨c.toReal, ENNReal.toReal_pos hc0 hct, fun f hf hfs => ?_⟩
+  have h := hf.integrable_of_hasCompactSupport (μ := (haar : Measure G)) hfs
+  rw [hmap, integrable_smul_measure hc0 hct,
+    integrable_map_measure hf.aestronglyMeasurable hπ.aemeasurable] at h
+  conv_lhs => rw [hmap]
+  rw [integral_smul_measure, integral_map hπ.aemeasurable hf.aestronglyMeasurable,
+    integral_prod_symm (fun x : ↥P × ↥K => f ((x.1 : G) * x.2)) h, Complex.real_smul]
 
 end GSpinGGP

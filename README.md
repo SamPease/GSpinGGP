@@ -60,7 +60,7 @@ As of December 2026:
   depends on 6 of them. A `sorry` is a step this project still owes.
 - **Assumed results.** Results from the literature are assumed as `axiom`s in `GSpinGGP/Literature/`, each
   with a docstring citing its source. They are where the formalization stops, and are not meant to be
-  proved here. There are 55; `local_ggp` uses 47 of the 55. All of them enter through its non-archimedean
+  proved here. There are 54; `local_ggp` uses 46 of the 54. All of them enter through its non-archimedean
   case. They are described under [Literature axioms](#literature-axioms).
 - **Definitions are never axiomatized.** `GSpinGGP/Sanity/` checks key definitions on small cases (a
   few of these checks are hand computations recorded as `sorry` statements).
@@ -104,6 +104,9 @@ Several classical results that were once assumed are now proved, mostly from the
   self-dual measure of a pairing.
 - Weil's quotient-measure formula for unimodular groups (existence and uniqueness of the measure on
   `S\Γ`; `weil_quotient_radon`, `Foundations/WeilQuotient.lean`), from Tau Ceti's coset measures.
+- The integration formula `∫_G f = c ∫_K ∫_P f(p k) dp dk` for `G = P K` with `P` closed and `K`
+  compact (`integral_eq_mul_integral_compact_integral`, `Foundations/OpenProductHaar.lean`), from
+  the uniqueness of Haar measure on `P × K`.
 - The rank lower bound on centralizers in `so(V)` over an algebraically closed field of
   characteristic zero (`jantzen_finrank_soCentMat_ge`, `Foundations/SoCentralizerRank.lean`) and the
   Jordan partition of regular nilpotent elements (`jantzen_regularNil_partition`,
@@ -127,12 +130,12 @@ There are two classes of axiom:
   stated without proof in their sources.)
 - A **derived** axiom is a short, explicit combination of such statements, or a printed statement
   whose hypotheses are checked for our object in the docstring only; the docstring quotes the
-  ingredients and gives the steps. 42 of the 55 are derived (`scripts/derived-axioms.txt`); each is
+  ingredients and gives the steps. 42 of the 54 are derived (`scripts/derived-axioms.txt`); each is
   described [below](#the-derived-axioms).
 
 ### Axioms not used by the main theorem
 
-Eight of the 55 are not used by `local_ggp`. They are inputs of steps not yet assembled.
+Eight of the 54 are not used by `local_ggp`. They are inputs of steps not yet assembled.
 
 | Axiom | Source | Intended for |
 |---|---|---|

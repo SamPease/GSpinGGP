@@ -9,7 +9,7 @@ import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Topology.Algebra.Group.Cocompact
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import GSpinGGP.Foundations.ClosedMulLocal
-import GSpinGGP.Literature.Parabolic
+import GSpinGGP.Foundations.OpenProductHaar
 
 /-!
 # Harish-Chandra's function `Ξ` for an Iwasawa decomposition `G = P K`
@@ -71,9 +71,8 @@ the `Ξ` of decompositions of `M` and `H` (not built here).
   `(1 + σ(g))^d`, constant uniform on compact sets).
 
 `exists_xi_equiv`, `integral_K_mul_right`, `xi_inv`, and `exists_xi_mul_mul_le` use the integration
-formula for `G = P K` (Bourbaki, the literature axiom
-`integral_eq_mul_integral_compact_integral`, `Literature/Parabolic.lean`), hence assume `G`
-Hausdorff and second countable.  The rest of the file needs only Mathlib and Tau Ceti.
+formula for `G = P K` (`integral_eq_mul_integral_compact_integral`,
+`Foundations/OpenProductHaar.lean`), hence assume `G` Hausdorff and second countable.
 
 ## Not here
 
