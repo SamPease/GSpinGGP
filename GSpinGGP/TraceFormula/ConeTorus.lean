@@ -33,7 +33,8 @@ this file comes after `Analytic.lean`.
   `V`-component of the cone lie in the torus of the joint frame.
 * `GGPData.cone_subset_frameTorus`, `GGPData.exists_growth_cone`: the cone lies in `frameTorus`,
   and its polynomial growth modulo `A_G` in the shape of `WeakCartanData.growth`.
-* `GGPData.prop_6_7_1_iii`, `GGPData.distribJ_convergent`, `GGPData.distribJ_add`.
+* `GGPData.prop_6_7_1_iii`, `GGPData.distribJ_convergent`, `GGPData.distribJ_add`,
+  `GGPData.distribJ_finset_sum`.
 -/
 
 noncomputable section
@@ -284,6 +285,22 @@ theorem distribJ_add (f g : ↥d.G → ℂ) (hf : f ∈ ScuspTestFn d χ) (hg : 
       ∫ q, kernelK d ψ g (d.repHG q) ∂d.weilMeasureHG
   simp_rw [e]
   exact integral_add (d.distribJ_convergent χ ψ f hf) (d.distribJ_convergent χ ψ g hg)
+
+/-- `J` of a finite sum in `ScuspTestFn d χ` (Thesis §10.1: `J` is a linear form). -/
+theorem distribJ_finset_sum {ι : Type*} (s : Finset ι) {f : ι → ↥d.G → ℂ}
+    (hf : ∀ i ∈ s, f i ∈ ScuspTestFn d χ) :
+    distribJ d ψ (∑ i ∈ s, f i) = ∑ i ∈ s, distribJ d ψ (f i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    simpa using d.distribJ_smul ψ 0 (0 : ↥d.G → ℂ)
+  | insert i s hi ih =>
+    have hs := fun j hj => hf j (Finset.mem_insert_of_mem hj)
+    have hsum : ∑ j ∈ s, f j ∈ ScuspTestFn d χ :=
+      Finset.sum_induction f (· ∈ ScuspTestFn d χ) (fun _ _ => add_mem_scuspTestFn d χ)
+        (zero_mem_scuspTestFn d χ) hs
+    rw [Finset.sum_insert hi, Finset.sum_insert hi,
+      d.distribJ_add χ ψ _ _ (hf i (Finset.mem_insert_self i s)) hsum, ih hs]
 
 end GGPData
 
