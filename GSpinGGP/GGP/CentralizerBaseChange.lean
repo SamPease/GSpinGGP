@@ -13,7 +13,8 @@ of `gspin(V)` commuting with `x` and with `ι(U)` are cut out by `K`-linear equa
 (flatness; `gspin(V_{K̄})` is spanned by `gspin(V)`, `range_gspinBC`).  Consequently
 (`commute_baseChange_of_lie_eq_zero`): if those elements commute over `K`, then the `b`-skew
 endomorphisms of `V_{K̄}` commuting with `P(x)_{K̄}` and vanishing on `U` commute (they are `ad` of
-such elements, `exists_movedCent_lift`).  For `U = W'_x = ker (P(x) − 1)` this is the moved part
+such elements, `exists_movedCent_lift`); likewise for the elements commuting with two elements `x`,
+`y` (`commute_baseChange_of_commute_pair`).  For `U = W'_x = ker (P(x) − 1)` this is the moved part
 (`lieAbelian_specP_baseChange_of_lie_eq_zero`); for `U = 0`, the whole Lie centralizer.
 Also `isSemisimple_specP_baseChange`: `P(x)_{K̄}` is semisimple for `x` semisimple on `C(V)`.
 -/
@@ -207,43 +208,6 @@ theorem mem_ker_movedCentMap [Module.Finite K V] {Q : QuadraticForm K V} {x : GS
   have := LinearMap.congr_fun hℓ ⟨v, hv⟩
   simpa [ℓ, sub_eq_zero] using this
 
-/-- Elements of the base change of `ker (movedCentMap Q x U)` commute, if the elements of
-`gspin(V)_x` commuting with `ι(U)` do. -/
-theorem gspinBC_commute_of_mem [Module.Finite K V] {Q : QuadraticForm K V} {x : GSpin Q}
-    {U : Submodule K V}
-    (hA : ∀ X ∈ lieCentralizer (gspin Q) ((x : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q),
-      ∀ Y ∈ lieCentralizer (gspin Q) ((x : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q),
-      (∀ v ∈ U, ⁅X, ι Q v⁆ = 0) → (∀ v ∈ U, ⁅Y, ι Q v⁆ = 0) → ⁅X, Y⁆ = 0)
-    {u u' : AlgebraicClosure K ⊗[K] (gspin Q).toSubmodule}
-    (hu : u ∈ (LinearMap.ker (movedCentMap Q x U)).baseChange (AlgebraicClosure K))
-    (hu' : u' ∈ (LinearMap.ker (movedCentMap Q x U)).baseChange (AlgebraicClosure K)) :
-    gspinBC Q u * gspinBC Q u' = gspinBC Q u' * gspinBC Q u := by
-  have gen : ∀ X ∈ LinearMap.ker (movedCentMap Q x U), ∀ X' ∈ LinearMap.ker (movedCentMap Q x U),
-      gspinBC Q (1 ⊗ₜ X) * gspinBC Q (1 ⊗ₜ X') = gspinBC Q (1 ⊗ₜ X') * gspinBC Q (1 ⊗ₜ X) := by
-    intro X hX X' hX'
-    obtain ⟨hc, hf⟩ := mem_ker_movedCentMap hX
-    obtain ⟨hc', hf'⟩ := mem_ker_movedCentMap hX'
-    have := hA X (mem_lieCentralizer.2 ⟨X.2, hc⟩) X' (mem_lieCentralizer.2 ⟨X'.2, hc'⟩)
-      (fun v hv => by rw [Ring.lie_def, hf v hv, sub_self])
-      (fun v hv => by rw [Ring.lie_def, hf' v hv, sub_self])
-    rw [Ring.lie_def, sub_eq_zero] at this
-    rw [gspinBC_tmul, gspinBC_tmul, ← map_mul, ← map_mul, Algebra.TensorProduct.tmul_mul_tmul,
-      Algebra.TensorProduct.tmul_mul_tmul, this]
-  rw [Submodule.baseChange_eq_span] at hu hu'
-  induction hu using Submodule.span_induction with
-  | mem y hy =>
-    obtain ⟨X, hX, rfl⟩ := hy
-    induction hu' using Submodule.span_induction with
-    | mem y' hy' =>
-      obtain ⟨X', hX', rfl⟩ := hy'
-      exact gen X hX X' hX'
-    | zero => simp
-    | add a b _ _ ha hb => rw [map_add, mul_add, add_mul, ha, hb]
-    | smul c a _ ha => rw [map_smul, mul_smul_comm, smul_mul_assoc, ha]
-  | zero => simp
-  | add a b _ _ ha hb => rw [map_add, mul_add, add_mul, ha, hb]
-  | smul c a _ ha => rw [map_smul, mul_smul_comm, smul_mul_assoc, ha]
-
 end WD
 
 section Lift
@@ -292,10 +256,99 @@ theorem exists_movedCent_lift {Q : QuadraticForm K V} (hQ : IsNondeg Q) (x : GSp
     rw [hf w hw, map_zero, sub_eq_zero] at this
     exact this
 
+/-- **Kernels commute with flat base change, for two maps at once**:
+`(ker f)_L ⊓ (ker g)_L ≤ (ker f ⊓ ker g)_L`. -/
+theorem ker_baseChange_inf_le {K L : Type*} [Field K] [Field L] [Algebra K L]
+    {M N N' : Type*} [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
+    [AddCommGroup N'] [Module K N'] (f : M →ₗ[K] N) (g : M →ₗ[K] N') :
+    (LinearMap.ker f).baseChange L ⊓ (LinearMap.ker g).baseChange L ≤
+      (LinearMap.ker f ⊓ LinearMap.ker g).baseChange L := by
+  rw [← LinearMap.ker_prod, ← LinearMap.ker_baseChange_of_flat, ← LinearMap.ker_baseChange_of_flat,
+    ← LinearMap.ker_baseChange_of_flat]
+  have h : ∀ u : L ⊗[K] M, TensorProduct.prodRight K L L N N' ((f.prod g).baseChange L u) =
+      (f.baseChange L u, g.baseChange L u) := fun u => by
+    induction u using TensorProduct.inductionOn with
+    | tmul z m => simp
+    | add a b ha hb => simp only [map_add, ha, hb, Prod.mk_add_mk]
+  rintro u ⟨hf, hg⟩
+  rw [LinearMap.mem_ker]
+  apply (TensorProduct.prodRight K L L N N').injective
+  rw [h, map_zero, LinearMap.mem_ker.1 hf, LinearMap.mem_ker.1 hg, Prod.mk_zero_zero]
+
+omit [FiniteDimensional K V] in
+/-- Elements of the base change of a subspace `p ⊆ gspin(V)` of commuting elements commute. -/
+theorem gspinBC_commute_of_forall_commute {Q : QuadraticForm K V}
+    {p : Submodule K (gspin Q).toSubmodule}
+    (hp : ∀ X ∈ p, ∀ X' ∈ p, Commute (X : CliffordAlgebra Q) X')
+    {u u' : Kb ⊗[K] (gspin Q).toSubmodule} (hu : u ∈ p.baseChange Kb)
+    (hu' : u' ∈ p.baseChange Kb) : Commute (gspinBC Q u) (gspinBC Q u') := by
+  rw [Submodule.baseChange_eq_span] at hu hu'
+  induction hu, hu' using Submodule.span_induction₂ with
+  | mem_mem y y' hy hy' =>
+    obtain ⟨X, hX, rfl⟩ := hy
+    obtain ⟨X', hX', rfl⟩ := hy'
+    rw [TensorProduct.mk_apply, TensorProduct.mk_apply, gspinBC_tmul, gspinBC_tmul]
+    exact Commute.map (by
+      rw [Commute, SemiconjBy, Algebra.TensorProduct.tmul_mul_tmul,
+        Algebra.TensorProduct.tmul_mul_tmul, (hp X hX X' hX').eq]) _
+  | zero_left _ _ => rw [map_zero]; exact Commute.zero_left _
+  | zero_right _ _ => rw [map_zero]; exact Commute.zero_right _
+  | add_left _ _ _ _ _ _ h h' => rw [map_add]; exact h.add_left h'
+  | add_right _ _ _ _ _ _ h h' => rw [map_add]; exact h.add_right h'
+  | smul_left c _ _ _ _ h => rw [map_smul]; exact h.smul_left c
+  | smul_right c _ _ _ _ h => rw [map_smul]; exact h.smul_right c
+
+/-- **Commutativity of the centralizer of a pair survives base change to `K̄`** (own work): if the
+elements of `gspin(V)` commuting with `x`, `y ∈ GSpin(V)` and with `ι(U)` commute, then so do the
+`b`-skew endomorphisms of `V_{K̄}` commuting with `P(x)_{K̄}` and `P(y)_{K̄}` and vanishing on `U`.
+They are `ad` of elements of the `K̄`-span of the former (`exists_movedCent_lift`,
+`gspinBC_commute_of_forall_commute`). -/
+theorem commute_baseChange_of_commute_pair {Q : QuadraticForm K V} (hQ : IsNondeg Q)
+    (x y : GSpin Q) (U : Submodule K V)
+    (hA : ∀ X ∈ gspin Q, ∀ X' ∈ gspin Q,
+      Commute ((x : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) X →
+      Commute ((y : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) X → (∀ v ∈ U, Commute X (ι Q v)) →
+      Commute ((x : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) X' →
+      Commute ((y : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) X' → (∀ v ∈ U, Commute X' (ι Q v)) →
+      Commute X X')
+    {Y₁ Y₂ : Module.End Kb (Kb ⊗[K] V)}
+    (hs₁ : (bform (Q.baseChange Kb)).IsSkewAdjoint Y₁)
+    (hs₂ : (bform (Q.baseChange Kb)).IsSkewAdjoint Y₂)
+    (hx₁ : Commute ((specP Q x : V →ₗ[K] V).baseChange Kb) Y₁)
+    (hx₂ : Commute ((specP Q x : V →ₗ[K] V).baseChange Kb) Y₂)
+    (hy₁ : Commute ((specP Q y : V →ₗ[K] V).baseChange Kb) Y₁)
+    (hy₂ : Commute ((specP Q y : V →ₗ[K] V).baseChange Kb) Y₂)
+    (hf₁ : ∀ w ∈ U, Y₁ ((1 : Kb) ⊗ₜ[K] w) = 0) (hf₂ : ∀ w ∈ U, Y₂ ((1 : Kb) ⊗ₜ[K] w) = 0) :
+    Commute Y₁ Y₂ := by
+  have hQL := isNondeg_baseChange Q hQ
+  have hmem : ∀ u, gspinBC Q u ∈ gspin (Q.baseChange Kb) := fun u => by
+    rw [← LieSubalgebra.mem_toSubmodule, ← range_gspinBC Q hQL]; exact ⟨u, rfl⟩
+  have lift : ∀ Y : Module.End Kb (Kb ⊗[K] V), (bform (Q.baseChange Kb)).IsSkewAdjoint Y →
+      Commute ((specP Q x : V →ₗ[K] V).baseChange Kb) Y →
+      Commute ((specP Q y : V →ₗ[K] V).baseChange Kb) Y →
+      (∀ w ∈ U, Y ((1 : Kb) ⊗ₜ[K] w) = 0) →
+      ∃ u ∈ (LinearMap.ker (movedCentMap Q x U) ⊓ LinearMap.ker (movedCentMap Q y U)).baseChange Kb,
+        Y = adV (Q.baseChange Kb) (gspinBC Q u) := by
+    intro Y hs hx hy hf
+    obtain ⟨u, hu, hZ⟩ := exists_movedCent_lift hQ x U Y hs hx hf
+    have hfu : ∀ w ∈ U, gspinBC Q u * ι _ (1 ⊗ₜ w) = ι _ (1 ⊗ₜ w) * gspinBC Q u := fun w hw => by
+      rw [← sub_eq_zero, hZ, hf w hw, map_zero]
+    rw [← specP_bcGSpin] at hy
+    refine ⟨u, ker_baseChange_inf_le _ _ ⟨hu, mem_movedCent_baseChange Q y U u
+      (commute_of_lift hQL (bcGSpin Q y) hy (hmem u) hZ) hfu⟩, ?_⟩
+    exact LinearMap.ext fun v => by rw [adV_apply, hZ, ιInv_ι]
+  obtain ⟨u₁, hu₁, rfl⟩ := lift Y₁ hs₁ hx₁ hy₁ hf₁
+  obtain ⟨u₂, hu₂, rfl⟩ := lift Y₂ hs₂ hx₂ hy₂ hf₂
+  refine adV_commute_of_commute (hmem u₁) (hmem u₂)
+    (gspinBC_commute_of_forall_commute (fun X hX X' hX' => ?_) hu₂ hu₁)
+  obtain ⟨h1, h2⟩ := mem_ker_movedCentMap hX.1
+  obtain ⟨h1', h2'⟩ := mem_ker_movedCentMap hX'.1
+  exact hA X X.2 X' X'.2 h1 (mem_ker_movedCentMap hX.2).1 h2 h1' (mem_ker_movedCentMap hX'.2).1 h2'
+
 /-- **Commutativity survives base change to `K̄`** (own work): if the elements of `gspin(V)_x`
 commuting with `ι(U)` commute, then so do the `b`-skew endomorphisms of `V_{K̄}` commuting with
-`P(x)_{K̄}` and vanishing on `U`.  They are `ad` of elements of the `K̄`-span of the former
-(`exists_movedCent_lift`, `gspinBC_commute_of_mem`).  For `U = 0` this is the base change of the
+`P(x)_{K̄}` and vanishing on `U`.  The case `y = 1` of
+`commute_baseChange_of_commute_pair`.  For `U = 0` this is the base change of the
 abelianness of `so(V)_{P(x)}` (`soCent`), which `commute_soCentMat_map` (`GGP/RegularRank.lean`)
 does at the matrix level; the route through `gspin` here also covers the moved part (`U = W'_x`). -/
 theorem commute_baseChange_of_lie_eq_zero {Q : QuadraticForm K V} (hQ : IsNondeg Q)
@@ -310,17 +363,17 @@ theorem commute_baseChange_of_lie_eq_zero {Q : QuadraticForm K V} (hQ : IsNondeg
     (hc₂ : Commute ((specP Q x : V →ₗ[K] V).baseChange Kb) Y₂)
     (hf₁ : ∀ w ∈ U, Y₁ ((1 : Kb) ⊗ₜ[K] w) = 0) (hf₂ : ∀ w ∈ U, Y₂ ((1 : Kb) ⊗ₜ[K] w) = 0) :
     Commute Y₁ Y₂ := by
-  obtain ⟨u₁, hu₁, h₁⟩ := exists_movedCent_lift hQ x U Y₁ hs₁ hc₁ hf₁
-  obtain ⟨u₂, hu₂, h₂⟩ := exists_movedCent_lift hQ x U Y₂ hs₂ hc₂ hf₂
-  have h12 := gspinBC_commute_of_mem hA hu₁ hu₂
-  refine LinearMap.ext fun v => ι_injective (Q.baseChange Kb) ?_
-  rw [mul_apply_eq_comp, mul_apply_eq_comp, ← sub_eq_zero, ← h₁, ← h₂, ← h₂, ← h₁]
-  set A := gspinBC Q u₁
-  set B := gspinBC Q u₂
-  have e : A * (B * ι _ v - ι _ v * B) - (B * ι _ v - ι _ v * B) * A -
-      (B * (A * ι _ v - ι _ v * A) - (A * ι _ v - ι _ v * A) * B) =
-      (A * B - B * A) * ι _ v - ι _ v * (A * B - B * A) := by noncomm_ring
-  rw [e, h12, sub_self, zero_mul, mul_zero, sub_zero]
+  have h1 : ∀ Y : Module.End Kb (Kb ⊗[K] V),
+      Commute ((specP Q 1 : V →ₗ[K] V).baseChange Kb) Y := fun Y => by
+    rw [map_one]
+    exact (LinearMap.baseChange_id (R := K) (A := Kb) (M := V)).symm ▸ Commute.one_left Y
+  exact commute_baseChange_of_commute_pair hQ x 1 U
+    (fun X hX X' hX' hx _ hf hx' _ hf' => by
+      have := hA X (mem_lieCentralizer.2 ⟨hX, hx⟩) X' (mem_lieCentralizer.2 ⟨hX', hx'⟩)
+        (fun v hv => by rw [Ring.lie_def, (hf v hv).eq, sub_self])
+        (fun v hv => by rw [Ring.lie_def, (hf' v hv).eq, sub_self])
+      rwa [Ring.lie_def, sub_eq_zero] at this)
+    hs₁ hs₂ hc₁ hc₂ (h1 Y₁) (h1 Y₂) hf₁ hf₂
 
 /-- **The moved part of the Lie centralizer of `P(x)` over `K̄` is abelian** if the moved part
 `{X ∈ gspin(V)_x : [X, ι(W'_x)] = 0}` is (`commute_baseChange_of_lie_eq_zero` with
