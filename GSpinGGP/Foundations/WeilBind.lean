@@ -2,8 +2,8 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.Foundations.BindIntegral
 import GSpinGGP.Foundations.WeilQuotient
-import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 
 /-!
 # The Weil measure on a graph quotient, in stages
@@ -197,32 +197,15 @@ theorem integral_cosetSpace_graph {E : Type*} [NormedAddCommGroup E] [NormedSpac
     Integrable (fun q' => ∫ a, Φ (a, CosetSpace.out S.subtype q') ∂μA) m' ∧
       ∫ q, Φ (CosetSpace.out (ρ.prod S.subtype) q) ∂m =
         ∫ q', ∫ a, Φ (a, CosetSpace.out S.subtype q') ∂μA ∂m' := by
-  have hemb : IsClosedEmbedding (ρ.prod S.subtype) := isClosedEmbedding_prod_subtype hS hρ
-  have : IsClosed ((ρ.prod S.subtype).range : Set (A × B)) := by
-    rw [MonoidHom.coe_range]; exact hemb.isClosed_range
-  -- the fibre measures form a kernel, and `m` is its composite with `m'`
-  let κ : Kernel (CosetSpace S.subtype) (CosetSpace (ρ.prod S.subtype)) :=
-    ⟨fun q' => μA.map fun a =>
-      CosetSpace.mk (ρ.prod S.subtype) (a, CosetSpace.out S.subtype q'),
-      measurable_graphFibre (ρ := ρ) hS μA⟩
-  have hmeq : m = κ ∘ₘ m' := hm.eq_bind_graph hS hρ μA μB μS hm'
-  have hG : StronglyMeasurable fun q => Φ (CosetSpace.out (ρ.prod S.subtype) q) :=
-    CosetSpace.stronglyMeasurable_comp_out (ρ.prod S.subtype) hΦm hΦ
-  have hfib : ∀ q', ∫ q, Φ (CosetSpace.out (ρ.prod S.subtype) q) ∂κ q' =
-      ∫ a, Φ (a, CosetSpace.out S.subtype q') ∂μA := by
-    intro q'
-    refine (integral_map ((CosetSpace.measurable_mk (ρ.prod S.subtype)).comp
-      measurable_prodMk_right).aemeasurable hG.aestronglyMeasurable).trans
-      (integral_congr_ae (Filter.Eventually.of_forall fun a => ?_))
-    obtain ⟨s, hs⟩ := CosetSpace.exists_out_mk (ρ.prod S.subtype)
-      (a, CosetSpace.out S.subtype q')
-    exact (hΦ s _).symm.trans (congrArg Φ hs.symm)
-  rw [hmeq, Measure.comp_eq_comp_const_apply] at hint ⊢
-  have h1 := hint.integral_comp
-  rw [Kernel.const_apply] at h1
-  refine ⟨h1.congr (Filter.Eventually.of_forall hfib), ?_⟩
-  rw [Kernel.integral_comp hint, Kernel.const_apply]
-  exact integral_congr_ae (Filter.Eventually.of_forall hfib)
+  have hout : ∀ q' a, Φ (CosetSpace.out (ρ.prod S.subtype)
+      (CosetSpace.mk (ρ.prod S.subtype) (a, CosetSpace.out S.subtype q'))) =
+        Φ (a, CosetSpace.out S.subtype q') := fun q' a => by
+    obtain ⟨s, hs⟩ := CosetSpace.exists_out_mk (ρ.prod S.subtype) (a, CosetSpace.out S.subtype q')
+    exact ((congrArg Φ hs).trans (hΦ s _)).symm
+  have h := (integral_of_eq_bind_map (fun q' => (CosetSpace.measurable_mk (ρ.prod S.subtype)).comp
+    measurable_prodMk_right) (measurable_graphFibre (ρ := ρ) hS μA)
+    (hm.eq_bind_graph hS hρ μA μB μS hm') hint).2
+  simpa only [Function.comp_apply, hout] using h
 
 end Graph
 
