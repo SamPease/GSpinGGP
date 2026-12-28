@@ -682,3 +682,4 @@ import GSpinGGP.GGP.TorusPair
 import GSpinGGP.TraceFormula.TxGammaElliptic
 import GSpinGGP.TraceFormula.TxGammaSum
 import GSpinGGP.TraceFormula.TxWeylDisc
+import GSpinGGP.Sanity.TxGammaSumAudit
