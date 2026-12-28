@@ -13,7 +13,7 @@ import GSpinGGP.HarmonicAnalysis.LogNorm
 For a closed subgroup `G ⊆ A^×` with an Iwasawa decomposition `G = P K` and the log-norm `σ` of
 `G`: `δ_P(p) ≤ C e^{α σ(p)}` (`IwasawaDecomp.exists_delta_le_exp`), and
 `Ξ(g g') ≤ C e^{α σ(g')} Ξ(g)`, `Ξ(g' g) ≤ C e^{α σ(g')} Ξ(g)`
-(`IwasawaDecomp.exists_xi_mul_le_exp`).
+(`IwasawaDecomp.exists_xi_mul_le_exp`). `isLogNorm_logNorm`: `σ` is a log-norm (`IsLogNorm`).
 The case `g' = g⁻¹` contains the lower bound `Ξ(g) ≥ c e^{-α σ(g)}`.
 
 The arguments are the same over every local field; the binder `[PAdicField F]` is that of `logNorm`.
@@ -48,6 +48,23 @@ private theorem isInducing_lmulPiUnits : IsInducing (lmulPiUnits F A) := by
   rw [e]
   exact h2
 
+/-- `σ` is continuous. -/
+theorem continuous_logNorm (G : Subgroup Aˣ) [IsTopologicalGroup ↥G] :
+    Continuous (logNorm F G) := by
+  have hv : Continuous fun g : ↥G => ((g : Aˣ) : A) :=
+    Units.continuous_val.comp continuous_subtypeVal
+  exact continuous_const.add ((continuous_const.max (((continuous_lmulPi F).comp hv).norm.max
+    ((continuous_lmulPi F).comp (hv.comp continuous_inv)).norm)).log fun g =>
+      (zero_lt_one.trans_le (one_le_maxNorm (F := F) G g)).ne')
+
+/-- `σ` is a log-norm in the sense of `IsLogNorm`. -/
+theorem isLogNorm_logNorm (G : Subgroup Aˣ) [IsTopologicalGroup ↥G] :
+    IsLogNorm (logNorm F G) where
+  one_le := one_le_logNorm G
+  mul_le := logNorm_mul_le G
+  inv_eq := logNorm_inv G
+  bddAbove_image _ hK := hK.bddAbove_image (continuous_logNorm G).continuousOn
+
 namespace IwasawaDecomp
 
 variable {G : Subgroup Aˣ} [IsTopologicalGroup ↥G] [LocallyCompactSpace ↥G] (I : IwasawaDecomp ↥G)
@@ -76,9 +93,10 @@ theorem exists_delta_le_exp : ∃ C α : ℝ, 0 < C ∧ 0 < α ∧ ∀ p : ↥I.
 variable [MeasurableSpace ↥G] [BorelSpace ↥G]
 
 /-- **`Ξ` moves by at most an exponential**: `Ξ(g g') ≤ C e^{α σ(g')} Ξ(g)`. -/
-theorem exists_xi_mul_right_le_exp (hσ : IsLogNorm (logNorm F G)) :
+theorem exists_xi_mul_right_le_exp :
     ∃ C α : ℝ, 0 < C ∧ 0 < α ∧ ∀ g g' : ↥G,
       I.xi (g * g') ≤ C * Real.exp (α * logNorm F G g') * I.xi g := by
+  have hσ := isLogNorm_logNorm (F := F) G
   obtain ⟨C, α, hC, hα, hδ⟩ := I.exists_delta_le_exp (F := F)
   obtain ⟨M, hM0, hM⟩ := hσ.exists_le_of_isCompact I.isCompact_K
   -- `ρ(k g') ≤ C e^{α(2M + σ(g'))}` for `k ∈ K`
@@ -108,14 +126,14 @@ theorem exists_xi_mul_right_le_exp (hσ : IsLogNorm (logNorm F G)) :
 
 /-- **`Ξ` moves by at most an exponential**, on both sides, for `G` unimodular. -/
 theorem exists_xi_mul_le_exp [T2Space ↥G] [SecondCountableTopology ↥G]
-    [(Measure.haar : Measure ↥G).IsMulRightInvariant] (hσ : IsLogNorm (logNorm F G)) :
+    [(Measure.haar : Measure ↥G).IsMulRightInvariant] :
     ∃ C α : ℝ, 0 < C ∧ 0 < α ∧ ∀ g g' : ↥G,
       I.xi (g * g') ≤ C * Real.exp (α * logNorm F G g') * I.xi g ∧
       I.xi (g' * g) ≤ C * Real.exp (α * logNorm F G g') * I.xi g := by
-  obtain ⟨C, α, hC, hα, h⟩ := I.exists_xi_mul_right_le_exp hσ
+  obtain ⟨C, α, hC, hα, h⟩ := I.exists_xi_mul_right_le_exp (F := F)
   refine ⟨C, α, hC, hα, fun g g' => ⟨h g g', ?_⟩⟩
   have := h g⁻¹ g'⁻¹
-  rwa [← mul_inv_rev, I.xi_inv, I.xi_inv, hσ.inv_eq] at this
+  rwa [← mul_inv_rev, I.xi_inv, I.xi_inv, logNorm_inv] at this
 
 end IwasawaDecomp
 

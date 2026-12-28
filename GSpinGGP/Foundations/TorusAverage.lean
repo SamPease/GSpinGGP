@@ -66,11 +66,11 @@ variable {F : Type*} [NontriviallyNormedField F] [LocalField F]
 theorem lintegral_lt_top_of_torus [SecondCountableTopology N] (μ : Measure N) [μ.IsHaarMeasure]
     (c : Fˣ → N ≃ₜ* N) (hc : Continuous fun p : Fˣ × N => c p.1 p.2) {x y : N → F}
     (hx : Continuous x) (hy : Continuous y) (hcx : ∀ t n, x (c t n) = t * x n)
-    (hcy : ∀ t n, y (c t n) = (t : F)⁻¹ * y n) {Θ : N → ℝ≥0∞} (hΘ : Measurable Θ)
-    (hcΘ : ∀ U : Set Fˣ, IsCompact U → ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ t ∈ U, ∀ n, Θ (c t n) ≤ C * Θ n)
-    {δ : ℝ} (hδ : 0 < δ) : ∃ δ' : ℝ, 0 < δ' ∧
-      (∫⁻ n, Θ n * ENNReal.ofReal ((1 + ‖x n‖) ^ (-δ')) ∂μ < ⊤ →
-        ∫⁻ n, Θ n * ENNReal.ofReal ((1 + ‖x n + y n‖) ^ (-δ)) ∂μ < ⊤) := by
+    (hcy : ∀ t n, y (c t n) = (t : F)⁻¹ * y n) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ δ' : ℝ, 0 < δ' ∧ ∀ Θ : N → ℝ≥0∞, Measurable Θ →
+      (∀ U : Set Fˣ, IsCompact U → ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ t ∈ U, ∀ n, Θ (c t n) ≤ C * Θ n) →
+      ∫⁻ n, Θ n * ENNReal.ofReal ((1 + ‖x n‖) ^ (-δ')) ∂μ < ⊤ →
+        ∫⁻ n, Θ n * ENNReal.ofReal ((1 + ‖x n + y n‖) ^ (-δ)) ∂μ < ⊤ := by
   borelize F
   have : ProperSpace F := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace F
   have : SecondCountableTopology F := secondCountable_of_proper
@@ -83,9 +83,9 @@ theorem lintegral_lt_top_of_torus [SecondCountableTopology N] (μ : Measure N) [
   have hνU : ν U' ≠ 0 := (measure_pos_of_mem_nhds ν
     (Units.isOpenEmbedding_val.isOpenMap.image_mem_nhds hU1)).ne'
   obtain ⟨C₁, hC₁, h₁⟩ := exists_lintegral_le_comp_of_isCompact μ c hc hU
-  obtain ⟨C₂, hC₂, h₂⟩ := hcΘ U hU
   obtain ⟨C₃, δ', hC₃, hδ', h₃⟩ := exists_integral_one_add_norm_rpow_le ν hU' hU0 hδ
-  refine ⟨δ', hδ', fun hfin => ?_⟩
+  refine ⟨δ', hδ', fun Θ hΘ hcΘ hfin => ?_⟩
+  obtain ⟨C₂, hC₂, h₂⟩ := hcΘ U hU
   let g : F → ℝ≥0∞ := fun z => ENNReal.ofReal ((1 + ‖z‖) ^ (-δ))
   have hg : Measurable g := by
     have : Continuous fun z : F => (1 + ‖z‖) ^ (-δ) :=
