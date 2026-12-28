@@ -34,26 +34,6 @@ namespace GSpinGGP
 
 variable {F : Type} [NontriviallyNormedField F] [LocalField F] [IsUltrametricDist F]
 
-/-- **`m_{geom,s}` of a finite linear combination** of elements of `QCfin d`, `s > 0` (Thesis
-Prop 12.1.1(i): `m_{geom,s}` is a linear form).
-
-Non-archimedean only through the binders of `mGeomS_add`; the real counterpart is the same
-statement. -/
-theorem mGeomS_finset_sum_smul (ψ : NontrivialAddChar F) {d : GGPData F} {ι : Type*}
-    (I : Finset ι) (c : ι → ℂ) (θ : ι → ↥d.G → ℂ) (h : ∀ i ∈ I, θ i ∈ QCfin d) {s : ℝ}
-    (hs : 0 < s) :
-    mGeomS ψ d (∑ i ∈ I, c i • θ i) s = ∑ i ∈ I, c i * mGeomS ψ d (θ i) s := by
-  classical
-  induction I using Finset.induction_on with
-  | empty => simp only [Finset.sum_empty, mGeomS_zero]
-  | insert i I hi ih =>
-    have hI : ∀ j ∈ I, θ j ∈ QCfin d := fun j hj => h j (Finset.mem_insert_of_mem hj)
-    have hi' := h i (Finset.mem_insert_self i I)
-    rw [Finset.sum_insert hi, Finset.sum_insert hi,
-      mGeomS_add ψ d (Submodule.smul_mem _ _ hi')
-        (Submodule.sum_mem _ fun j hj => Submodule.smul_mem _ _ (hI j hj)) hs,
-      mGeomS_smul ψ d _ hi' hs, ih hI]
-
 namespace GGPData
 
 variable {d : GGPData F} {x : ↥(GSpin d.QW)}
@@ -70,46 +50,29 @@ private theorem weylDisc_lieTx_conj (s t : ↥(d.torusOf x)) :
     weylDisc (d.lieTx x)
         ((d.txAmbEquiv x (s * t * s⁻¹) : ↥(d.txAmb x)) : (CliffordAlgebra d.QW)ˣ) =
       weylDisc (d.lieTx x) ((d.txAmbEquiv x t : ↥(d.txAmb x)) : (CliffordAlgebra d.QW)ˣ) := by
-  rw [map_mul, map_mul, map_inv, Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv]
-  refine weylDisc_units_conj (d.lieTx x) _ (le_antisymm ?_ fun X hX => ?_) _
-  · rintro _ ⟨X, hX, rfl⟩
-    exact conj_mem_lieTx s hX
-  · refine ⟨conjAd F ((s : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ)⁻¹ X,
-      conj_mem_lieTx s⁻¹ hX, ?_⟩
-    simp [mul_assoc]
+  exact weylDisc_units_conj_of_mem (d.lieTx x) _ (fun _ => conj_mem_lieTx s)
+    (fun _ => conj_mem_lieTx s⁻¹) _
 
 /-- **Exchange of `Σ_i` with `Σ_S ∫`**: `Σ_S |W(T_x, S)|⁻¹ ∫ Σ_i m_i D^{T_x} a_i b_i` equals
 `Σ_i m_i · txEllInt x (a_i) (b_i)` when each `txEllInt x (a_i) (b_i)` converges absolutely. -/
-private theorem tsum_txExt_sum_eq {ι : Type} [Fintype ι] (m : ι → ℂ)
+private theorem tsum_txExt_sum_eq {ι : Type*} [Fintype ι] (m : ι → ℂ)
     {a b : ι → ↥(d.torusOf x) → ℂ} (h : ∀ i, d.TxEllIntegrable x (a i) (b i)) :
-    letI : ∀ S : Subgroup ↥(GSpin d.QW), MeasurableSpace (d.TorusQuot S) := fun _ => borel _
-    haveI : ∀ S : Subgroup ↥(GSpin d.QW), BorelSpace (d.TorusQuot S) := fun _ => ⟨rfl⟩
-    ∑' c : d.TxEllTorusClass x, ((d.txWeylCardOf x (Quot.out c).val : ℂ))⁻¹ *
-        ∫ q : d.TorusQuot (Quot.out c).val,
-          d.txExt x (fun t => ∑ i, m i * (Dₓ t * a i t * b i t))
-            (Quotient.out q : ↥(Quot.out c).val) ∂(probHaar _) =
+    ∑' c : d.TxEllTorusClass x,
+        txTorusTerm (fun t => ∑ i, m i * (Dₓ t * a i t * b i t)) (Quot.out c).val =
       ∑ i, m i * d.txEllInt x (a i) (b i) := by
-  let _ : ∀ S : Subgroup ↥(GSpin d.QW), MeasurableSpace (d.TorusQuot S) := fun _ => borel _
-  have : ∀ S : Subgroup ↥(GSpin d.QW), BorelSpace (d.TorusQuot S) := fun _ => ⟨rfl⟩
   have hext : ∀ g, d.txExt x (fun t => ∑ i, m i * (Dₓ t * a i t * b i t)) g =
       ∑ i, m i * d.txExt x (fun t => Dₓ t * a i t * b i t) g := fun g => by
     classical
     by_cases hg : g ∈ d.torusOf x <;> simp [txExt, hg]
-  have hint : ∀ c : d.TxEllTorusClass x, ((d.txWeylCardOf x (Quot.out c).val : ℂ))⁻¹ *
-      ∫ q : d.TorusQuot (Quot.out c).val, d.txExt x (fun t => ∑ i, m i * (Dₓ t * a i t * b i t))
-        (Quotient.out q : ↥(Quot.out c).val) ∂(probHaar _) =
-      ∑ i, m i * (((d.txWeylCardOf x (Quot.out c).val : ℂ))⁻¹ *
-        ∫ q : d.TorusQuot (Quot.out c).val, d.txExt x (fun t => Dₓ t * a i t * b i t)
-          (Quotient.out q : ↥(Quot.out c).val) ∂(probHaar _)) := fun c => by
-    simp only [hext]
+  have hint : ∀ c : d.TxEllTorusClass x,
+      txTorusTerm (fun t => ∑ i, m i * (Dₓ t * a i t * b i t)) (Quot.out c).val =
+        ∑ i, m i * txTorusTerm (fun t => Dₓ t * a i t * b i t) (Quot.out c).val := fun c => by
+    simp only [txTorusTerm, hext]
     rw [integral_finsetSum _ fun i _ => ((h i).1 c).const_mul (m i), Finset.mul_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [integral_const_mul, mul_left_comm]
+    exact Finset.sum_congr rfl fun i _ => by rw [integral_const_mul, mul_left_comm]
   have hsum : ∀ i, Summable fun c : d.TxEllTorusClass x =>
-      ((d.txWeylCardOf x (Quot.out c).val : ℂ))⁻¹ *
-        ∫ q : d.TorusQuot (Quot.out c).val, d.txExt x (fun t => Dₓ t * a i t * b i t)
-          (Quotient.out q : ↥(Quot.out c).val) ∂(probHaar _) := fun i =>
-    .of_norm ((h i).2.congr fun c => by rw [norm_mul, norm_inv, Complex.norm_natCast])
+      txTorusTerm (fun t => Dₓ t * a i t * b i t) (Quot.out c).val := fun i =>
+    .of_norm ((h i).2.congr fun c => by rw [txTorusTerm, norm_mul, norm_inv, Complex.norm_natCast])
   rw [tsum_congr hint, Summable.tsum_finsetSum fun i _ => (hsum i).mul_left (m i)]
   exact Finset.sum_congr rfl fun i _ => tsum_mul_left
 
@@ -133,7 +96,7 @@ private theorem sqrt_mul_mGeomS_indicator_eq (ψ : NontrivialAddChar F)
         weylDisc (d.lieTx x) ((d.txAmbEquiv x t : ↥(d.txAmb x)) : (CliffordAlgebra d.QW)ˣ) *
           Real.sqrt (descentJac d.lie ((d.diag x : ↥d.G) : d.ambientˣ)
             ((d.centProd hx (g', (t, t)) : ↥d.G) : d.ambientˣ)))
-    {χ : CentralCharOn d} {θ : ↥d.G → ℂ} (hθ : θ ∈ QC d χ) {ι : Type} [Fintype ι]
+    {χ : CentralCharOn d} {θ : ↥d.G → ℂ} (hθ : θ ∈ QC d χ) {ι : Type*} [Fintype ι]
     {θ' : ι → ↥(d.restrictFix x hx).G → ℂ} {a b : ι → ↥(d.torusOf x) → ℂ}
     (hθ' : ∀ i, θ' i ∈ QC (d.restrictFix x hx) (χ.restrictFix hx hW' hV') ∧
       ∀ g' ∉ ω', θ' i g' = 0)
@@ -198,7 +161,7 @@ private theorem sqrt_mul_mGeomS_indicator_eq (ψ : NontrivialAddChar F)
       _ = (R : ℂ)⁻¹ * (R * θ (d.centProd hx (g', (t, t)))) := by
           rw [← hT, ← mul_assoc (Dₓ t), ← Complex.ofReal_mul, ← hη g' hω t ht]
       _ = θ (d.centProd hx (g', (t, t))) := inv_mul_cancel_left₀ hR0 _
-  rw [mGeomS_congr_regularSet ψ _ hEq, mGeomS_finset_sum_smul ψ _ _ _
+  rw [mGeomS_congr_regularSet ψ _ hEq, mGeomS_finset_sum_smul ψ _ _ _ _
     (fun i _ => mem_QCfin_of_mem_QC _ (hθ' i).1) hs, Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [mul_assoc, mul_inv_cancel_left₀ hR0, mul_comm]
@@ -220,9 +183,10 @@ classes of `Γ`-tori of `T_x`; the integrand is `D^{T_x} Σ_i m_{geom,s}(θ'_i) 
 (`sqrt_mul_mGeomS_indicator_eq`), so `tsum_txGammaClass_eq_tsum_txEllTorusClass` turns the sum into
 `Σ_i m_{geom,s}(θ'_i) txEllInt x (a_i) (b_i)`.  Let `s → 0⁺`.
 
-Non-archimedean: `Ω'`, `Ω''` are open and closed.  Real counterpart: the same formula on completely
-invariant open sets with smooth cutoffs, finite sums being replaced by limits (density of tensors
-and continuity of `m_geom`). -/
+Non-archimedean: `Ω'`, `Ω''` are open and closed, and `η_x^G` and `Δ` are locally constant near
+`diag x`.  Real counterpart: on completely invariant open sets with smooth cutoffs, finite sums
+replaced by limits (density of tensors and continuity of `m_geom`), and `Δ(t)^{-1/2}` kept inside
+the integral over `S/F^×` rather than factored out as `Δ(x)^{-1/2}` (Beuzart-Plessis, p. 252). -/
 theorem exists_nhds_mGeom_eq_sum_tensor (ψ : NontrivialAddChar F)
     (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
     (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
@@ -237,7 +201,7 @@ theorem exists_nhds_mGeom_eq_sum_tensor (ψ : NontrivialAddChar F)
         ∀ {χ : CentralCharOn d} {θ : ↥d.G → ℂ}, θ ∈ QC d χ →
         (∀ g ∈ regularSet d.G d.lie,
           g ∉ (d.AG : Set ↥d.G) * d.conjSat (d.centProdSet hx Ω' Ω'') → θ g = 0) →
-        ∀ {ι : Type} [Fintype ι] (θ' : ι → ↥(d.restrictFix x hx).G → ℂ)
+        ∀ {ι : Type*} [Fintype ι] (θ' : ι → ↥(d.restrictFix x hx).G → ℂ)
           (a b : ι → ↥(d.torusOf x) → ℂ),
         (∀ i, θ' i ∈ QC (d.restrictFix x hx) (χ.restrictFix hx hW' hV') ∧
           ∀ g' ∉ ((d.restrictFix x hx).AG : Set _) * Ω', θ' i g' = 0) →
@@ -276,18 +240,21 @@ theorem exists_nhds_mGeom_eq_sum_tensor (ψ : NontrivialAddChar F)
         (Dₓ t * a i t * b i t) ≠ 0 → ∃ i, a i t * b i t ≠ 0 := fun t ht => by
       obtain ⟨i, -, hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero ht
       exact ⟨i, right_ne_zero_of_mul (mul_assoc (Dₓ t) _ _ ▸ right_ne_zero_of_mul hi)⟩
-    rw [← tsum_txGammaClass_eq_tsum_txEllTorusClass (U := d.txSat x Ω'')
-      (fun u hu huT => (hG.fix u hu huT).1) (fun u hu huT _ hg => hG.commute_of_commute hu huT hg)
-      (fun c t => Finset.sum_congr rfl fun i _ => by
-        rw [weylDisc_mul_mul_txScalar_invariant (hab i).1 (hab i).2 c t])
-      (fun r t => Finset.sum_congr rfl fun i _ => by
-        rw [weylDisc_lieTx_conj, (habc i r t).1, (habc i r t).2])
-      (fun t ht => by
-        obtain ⟨i, hi⟩ := hne t ht
-        exact not_imp_comm.1 (haU i t) (left_ne_zero_of_mul hi))
-      (fun t ht => by
-        obtain ⟨i, hi⟩ := hne t ht
-        exact not_imp_comm.1 (habE i t) hi)]
+    have hT : _ = ∑' c : d.TxEllTorusClass x, txTorusTerm _ (Quot.out c).val :=
+      tsum_txGammaClass_eq_tsum_txEllTorusClass (U := d.txSat x Ω'')
+        (φ := fun t => ∑ i, mGeomS ψ (d.restrictFix x hx) (θ' i) s * (Dₓ t * a i t * b i t))
+        (fun u hu huT => (hG.fix u hu huT).1) (fun u hu huT _ hg => hG.commute_of_commute hu huT hg)
+        (fun c t => Finset.sum_congr rfl fun i _ => by
+          rw [weylDisc_mul_mul_txScalar_invariant (hab i).1 (hab i).2 c t])
+        (fun r t => Finset.sum_congr rfl fun i _ => by
+          rw [weylDisc_lieTx_conj, (habc i r t).1, (habc i r t).2])
+        (fun t ht => by
+          obtain ⟨i, hi⟩ := hne t ht
+          exact not_imp_comm.1 (haU i t) (left_ne_zero_of_mul hi))
+        (fun t ht => by
+          obtain ⟨i, hi⟩ := hne t ht
+          exact not_imp_comm.1 (habE i t) hi)
+    rw [← hT]
     -- compare the integrands at each class of `Γ`-tori
     refine congrArg _ (tsum_congr fun cl => congrArg _ (integral_congr_ae (.of_forall fun q => ?_)))
     have hqT : ((Quotient.out q : ↥(Quot.out cl).val) : ↥(GSpin d.QW)) ∈ d.torusOf x :=

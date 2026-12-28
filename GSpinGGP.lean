@@ -684,3 +684,4 @@ import GSpinGGP.TraceFormula.TxGammaSum
 import GSpinGGP.TraceFormula.TxWeylDisc
 import GSpinGGP.TraceFormula.GeomTensor
 import GSpinGGP.Sanity.TxGammaSumAudit
+import GSpinGGP.Sanity.GeomTensorAudit
