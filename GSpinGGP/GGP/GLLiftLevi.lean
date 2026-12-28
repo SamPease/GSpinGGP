@@ -11,7 +11,8 @@ import GSpinGGP.GGP.TwistToForm
 # The Levi quotient `P/U` as `GL(Z_W) × GL(Z_V) × G̃`
 
 Let `P = P_{F_W} × P_{F_V}` be the stabilizer of two isotropic flags with at most one step, with
-tops `Z_W`, `Z_V`, and `d'` a triple with a Levi embedding `ι : G̃'(F) → M = P/U` (Thesis §5.1.2, §9.3).
+tops `Z_W`, `Z_V`, and `d'` a triple with a Levi embedding `ι : G̃'(F) → M = P/U`
+(Thesis §5.1.2, §9.3).
 
 * `exists_isHypFrame_of_orth`: `Z` has a hyperbolic frame whose complement is a given nondegenerate
   subspace orthogonal to `Z` of dimension `dim V − 2 dim Z`.

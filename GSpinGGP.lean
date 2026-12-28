@@ -642,6 +642,12 @@ import GSpinGGP.TraceFormula.ParIndCharacter
 import GSpinGGP.TraceFormula.LeviGLPartRep
 import GSpinGGP.TraceFormula.ParIndPointwise
 import GSpinGGP.TraceFormula.GxThetaReadProduct
+import GSpinGGP.Foundations.HaarConjFinite
+import GSpinGGP.Foundations.WeilGraph
+import GSpinGGP.Foundations.WeilSESStages
+import GSpinGGP.TraceFormula.GxQuotProduct
+import GSpinGGP.TraceFormula.GxQuotMeasure
+import GSpinGGP.Sanity.GxQuotMeasureAudit
 import GSpinGGP.TraceFormula.GGPIsomAut
 import GSpinGGP.TraceFormula.DxTransport
 import GSpinGGP.Foundations.CharacterAverage
@@ -671,3 +677,5 @@ import GSpinGGP.GGP.GLLiftModulus
 import GSpinGGP.GGP.MirabolicTopology
 import GSpinGGP.GGP.MirabolicCentre
 import GSpinGGP.GGP.GLLiftLevi
+import GSpinGGP.TraceFormula.GeomDescentDomain
+import GSpinGGP.Sanity.GeomDescentDomainAudit
