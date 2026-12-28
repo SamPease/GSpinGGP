@@ -35,3 +35,7 @@ GSpinGGP.bp_eq_3_4_3_parInd
 GSpinGGP.waldspurger2010_lemme_2_3
 GSpinGGP.rodier_germ_one_glPart
 GSpinGGP.bp_3_2_5_HmodAGH
+GSpinGGP.waldspurger2010_whittaker_line
+GSpinGGP.waldspurger2010_lemme_3_7_i
+GSpinGGP.waldspurger2010_lemme_3_7_ii_top
+GSpinGGP.waldspurger2010_kirillov

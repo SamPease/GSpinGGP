@@ -36,6 +36,7 @@ import GSpinGGP.Sanity.AxiomRedTeam.ScuspLiftExamples
 import GSpinGGP.Sanity.AxiomRedTeam.ScuspLiftRegular
 import GSpinGGP.Sanity.AxiomRedTeam.InducedCharacter
 import GSpinGGP.Sanity.AxiomRedTeam.RodierGLPart
+import GSpinGGP.Sanity.AxiomRedTeam.GLWhittaker
 import GSpinGGP.Sanity.AxiomRedTeam.Localization
 
 /-!
@@ -287,9 +288,11 @@ the axiom it tests.  `local_ggp` does not import this file.
   (`AxiomRedTeam/TxHarmonic.lean`, on the centralizer `T_x = torusOf x`): the hypotheses hold on
   every datum at `x = 1` (`T_1 = F^×`, `one_mem_txEllRegSet_one`, `hell_one`), so none is vacuous;
   V at `x = 1` on every datum (`bp_thm_5_5_1_ii_tx_check_one`), V for `f₁ = 0` on every datum and
-  every `x`, the axiom's instance exactly (`bp_thm_5_5_1_iv_tx_ell_check_zero`), V for `b = 0` on
-  every datum and every `x` (`waldspurger2010_lift_tx_ell_check_zero`); automation probes at
-  `toyD`, `x = 1` (`automation_probe_kernel`, `automation_probe_lift`, live). Not covered:
+  every `x`, the axiom's instance exactly (`bp_thm_5_5_1_iv_tx_ell_check_zero`), V with the constant
+  for `T_x` commutative with every element elliptic regular and any `f₁`, `f₂`
+  (`bp_thm_5_5_1_iv_tx_ell_check_of_comm`, met at `x = 1`), V for `b = 0` on every datum and
+  every `x` (`waldspurger2010_lift_tx_ell_check_zero`); automation probes at `toyD`, `x = 1`
+  (`automation_probe_kernel`, `automation_probe_lift`, live). Not covered:
   `T_x` nonabelian or `T_x(F)/F^×` not a point, nonzero `b`.
 * `waldspurger2010_lift_ell` (`AxiomRedTeam/ScuspLift.lean`, the lift on `G` near an elliptic `x`):
   V for `θ' = 0` on every datum and every semisimple `x` (`waldspurger2010_lift_ell_check_zero`),
@@ -357,6 +360,14 @@ the axiom it tests.  `local_ggp` does not import this file.
   `check_gl2_step_trivial_germ_zero`, `check_gl2_step_not_isTempered`); live automation probes
   (`automation_probe_rodier_toyD`, `automation_probe_rodier_gl2Levi`).  Not covered in Lean: an
   infinite-dimensional tempered representation on a nonabelian `GL_n`-step (`n ≥ 2`).
+* `waldspurger2010_whittaker_line`, `waldspurger2010_lemme_3_7_i`,
+  `waldspurger2010_lemme_3_7_ii_top`, `waldspurger2010_kirillov` (`AxiomRedTeam/GLWhittaker.lean`):
+  V for every unitary character of `GL_1(F)`, every `p`-adic `F` (`isTempered_charRep_gl1`,
+  `check_gl1_line`, `check_gl1_bound`, `check_gl1_inner`, `check_gl1_kirillov`); V that the
+  hypothesis `φ ≠ 0` is needed (`gl1_inner_zero_false`, `gl1_kirillov_zero_false`) and that
+  `IsTempered` cannot be weakened to irreducibility (`gl2_trivialRep_multiplicity`); C between the
+  last two (`eq_zero_of_whittakerFn_eq_zero`, `existsUnique_kirillov`).  Not covered in Lean: an
+  infinite-dimensional tempered representation of `GL_k(F)`, `k ≥ 2`.
 * `bp_3_2_5_HmodAGH` (`AxiomRedTeam/Localization.lean`, the integration formula (3.2.5) of
   semisimple descent at `H/A_{G,H}` and `x̄`): the hypotheses hold at every semisimple `x` of every
   datum, with `diag x ∈ Ω` (`exists_hyps`); V for `Ω = ∅` (`check_empty`), V at `x = 1` on every

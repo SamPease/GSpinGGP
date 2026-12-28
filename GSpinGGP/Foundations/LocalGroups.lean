@@ -209,6 +209,17 @@ theorem absF_eq_one_of_norm_eq_one [LocallyCompactSpace F] {u : F} (hu : ‖u‖
   have h1 : ENNReal.ofReal (absF u) = 1 := (ENNReal.mul_eq_right hpos.ne' hfin.ne).mp h.symm
   rwa [ENNReal.ofReal_eq_one] at h1
 
+/-- The compact set `{c ∈ F^× : ‖c‖ = 1}`. -/
+theorem isCompact_unitSphere [LocallyCompactSpace F] : IsCompact {c : Fˣ | ‖(c : F)‖ = 1} := by
+  have : ProperSpace F := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace F
+  rw [Units.isEmbedding_val₀.isCompact_iff]
+  convert isCompact_sphere (0 : F) 1 using 1
+  ext x
+  refine ⟨?_, fun hx => ⟨Units.mk0 x (norm_ne_zero_iff.mp ?_), by simpa using hx, rfl⟩⟩
+  · rintro ⟨y, hy, rfl⟩
+    simpa using hy
+  · simp_all
+
 /-- `|a|_F` only depends on `‖a‖`. -/
 theorem absF_eq_of_norm_eq [LocallyCompactSpace F] {a b : F} (ha : a ≠ 0) (h : ‖b‖ = ‖a‖) :
     absF b = absF a := by
@@ -891,6 +902,13 @@ theorem weylDisc_units_conj (𝔤 : LieSubalgebra F A) (u : Aˣ)
   · have hx' : ¬ ∀ X ∈ 𝔤.toSubmodule, conjAd F (u * x * u⁻¹) X ∈ 𝔤.toSubmodule := fun h =>
       hx fun X hX => by rw [hc']; exact hu' _ (h _ (hu _ hX))
     rw [dite_eq_right_of_eq_false (eq_false hx), dite_eq_right_of_eq_false (eq_false hx')]
+
+/-- `weylDisc_units_conj` with two inclusions as hypothesis: `Ad u` and `Ad u⁻¹` preserve `𝔤`. -/
+theorem weylDisc_units_conj_of_mem (𝔤 : LieSubalgebra F A) (u : Aˣ)
+    (hu : ∀ X ∈ 𝔤, conjAd F u X ∈ 𝔤) (hu' : ∀ X ∈ 𝔤, conjAd F u⁻¹ X ∈ 𝔤) (x : Aˣ) :
+    weylDisc 𝔤 (u * x * u⁻¹) = weylDisc 𝔤 x :=
+  weylDisc_units_conj 𝔤 u (le_antisymm (Submodule.map_le_iff_le_comap.2 hu)
+    fun X hX => ⟨_, hu' X hX, by simp [mul_assoc]⟩) x
 
 /-- `D^G(u x) = D^G(x)` for a unit `u` central in the ambient algebra (`Ad(u x) = Ad x`). -/
 theorem weylDisc_units_central_mul (𝔤 : LieSubalgebra F A) (u x : Aˣ)
