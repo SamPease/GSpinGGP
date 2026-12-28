@@ -518,9 +518,11 @@ import GSpinGGP.Literature.GxLift
 import GSpinGGP.TraceFormula.DescentQC
 import GSpinGGP.TraceFormula.DescentLocalSpan
 import GSpinGGP.TraceFormula.GoodNhdNonEll
+import GSpinGGP.TraceFormula.GoodNhdDiagEll
 import GSpinGGP.TraceFormula.GoodNhdAwayH
 import GSpinGGP.TraceFormula.DescentGlue
 import GSpinGGP.TraceFormula.MGeomLinear
+import GSpinGGP.TraceFormula.GeomAtAway
 import GSpinGGP.TraceFormula.HypPlaneSoW
 import GSpinGGP.TraceFormula.Spine
 import GSpinGGP.TraceFormula
