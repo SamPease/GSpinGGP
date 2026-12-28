@@ -22,8 +22,8 @@ Let `Q̄ = L U` be a parabolic subgroup of `G` with `H Q̄` open, and `H_Q̄ = H
   `∫_{H_Q̄/A_{G,H}} Ξ^L(l(h)) σ(h)^{-D} δ_{H_Q̄}(h)^{1/2} d_L h` converges for some `D`.
 * `GGPData.integrable_xiHQ_of_r_eq_zero` ((iii), codimension one): for `r = 0`,
   `∫_{H_Q̄/A_{G,H}} Ξ^L(l(h)) σ(h)^D δ_{H_Q̄}(h)^{1/2} d_L h` converges for every `D`.
-* `GGPData.prop_8_5_1_of_good`: these statements for the parabolic subgroups that contain the explicit
-  good minimal parabolic subgroup of Thesis Prop. 8.1.1(i).
+* `GGPData.prop_8_5_1_of_good`: these statements for the parabolic subgroups that contain the
+  explicit good minimal parabolic subgroup of Thesis Prop. 8.1.1(i).
 
 The integrals are over `H_Q̄/A_{G,H}`, which `H_Q̄ → H_L` identifies with `H_L/A_{G,H}`; `Ξ^L` on it
 is `h ↦ Ξ^L(l(h))` (`GGPData.xiHQ`), with `l : Q̄ → L` the projection. `σ = σ_{A_{G,H}\G}` is
