@@ -3,6 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.TraceFormula.DiagNbhdScalar
+import GSpinGGP.TraceFormula.GeomDescentDomain
 import GSpinGGP.TraceFormula.GxSaturation
 import GSpinGGP.TraceFormula.TorusDescent
 import GSpinGGP.TraceFormula.TxOrbitIntegrable
@@ -16,7 +17,7 @@ Let `(Ω', Ω'')` be a product domain at `diag x` (`IsDiagProductDomain`) with s
 central character, supported in `F^× Ω''`, into a compactly supported function, and integration
 over `F^×` undoes it up to the factor `vol(C)`.
 
-* `txSat`: the set `F^× Ω''`.
+* `coe_mem_txSat_iff`: membership of a point of `T_x(F)` in `F^× Ω''` (`txSat`).
 * `mul_mem_iff_of_mem_txUnip`: `p u ∈ Ω'' ↔ p ∈ Ω''` for `p ∈ T_x ∩ P_Fl`, `u ∈ T_x ∩ N_Fl`; hence
   `IsTxStronglyCuspidal.indicator`: `1_{Ω''} f` is strongly cuspidal if `f` is.
 * `IsDiagProductDomain.indicator_mem_testFunctions`: `1_{Ω''} f ∈ C_c^∞(T_x(F))` for `f` locally
@@ -43,12 +44,6 @@ namespace GSpinGGP
 namespace GGPData
 
 variable {F : Type} [NontriviallyNormedField F] [LocalField F]
-
-/-- **`F^× Ω''`** as a subset of `GSpin(W)(F)`, for `Ω'' ⊆ T_x(F)`.
-
-Unified: the definition makes sense over every local field. -/
-def txSat (d : GGPData F) (x : ↥(GSpin d.QW)) (Ω'' : Set ↥(d.torusOf x)) : Set ↥(GSpin d.QW) :=
-  {u | ∃ c : Fˣ, ∃ t ∈ Ω'', u = scalarGSpin d.QW c * (t : ↥(GSpin d.QW))}
 
 variable {d : GGPData F} {x : ↥(GSpin d.QW)} {Ω'' : Set ↥(d.torusOf x)}
 

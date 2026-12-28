@@ -59,6 +59,21 @@ theorem IsComplement'.inv_proj_mul_mem [N.Normal] (h : H.IsComplement' N) (g : G
     ((h.proj g : H) : G)⁻¹ * g ∈ N :=
   QuotientGroup.eq.mp (h.mk_quotientMulEquiv (g : G ⧸ N))
 
+/-- **The projection attached to a section**: a homomorphism `s : M → G` meeting the normal subgroup
+`N` trivially and with `s(M) N = G` gives the projection `G → M` with kernel `N`. -/
+def projOfSection {M : Type*} [Group M] (N : Subgroup G) [N.Normal] (s : M →* G)
+    (h1 : ∀ x, s x ∈ N → x = 1) (h2 : ∀ p, ∃ x, (s x)⁻¹ * p ∈ N) : G →* M :=
+  (MulEquiv.ofBijective ((QuotientGroup.mk' N).comp s)
+    ⟨(injective_iff_map_eq_one _).2 fun x hx => h1 x ((QuotientGroup.eq_one_iff _).1 hx),
+      fun q => q.inductionOn fun p => (h2 p).imp fun _ => QuotientGroup.eq.2⟩).symm.toMonoidHom.comp
+    (QuotientGroup.mk' N)
+
+theorem projOfSection_eq_iff {M : Type*} [Group M] [N.Normal] {s : M →* G}
+    (h1 : ∀ x, s x ∈ N → x = 1) (h2 : ∀ p, ∃ x, (s x)⁻¹ * p ∈ N) {p : G} {x : M} :
+    projOfSection N s h1 h2 p = x ↔ (s x)⁻¹ * p ∈ N := by
+  rw [projOfSection, MonoidHom.comp_apply]
+  exact (MulEquiv.symm_apply_eq _).trans (eq_comm.trans QuotientGroup.eq)
+
 variable [TopologicalSpace G] [IsTopologicalGroup G]
 
 /-- **The projection onto a complement is continuous** when `H` is σ-compact and `G ⧸ N` is a
