@@ -46,13 +46,36 @@ theorem _root_.TopologicalGroup.IsSES.ofIsOpenQuotientMap {B C : Type*} [Group B
   isOpenQuotientMap := hψ
   mulExact y := ⟨fun h => ⟨⟨y, (hker y).1 h⟩, rfl⟩, by rintro ⟨k, rfl⟩; exact (hker _).2 k.prop⟩
 
+/-- **Weil's formula for a short exact sequence**, any Haar measures on the three groups:
+`∫_B f db = c ∫_C ∫_A f(y a) da dy` with one `c > 0` for all `f ∈ C_c(B)`.  The Haar measure
+`TopologicalGroup.IsSES.inducedMeasure` on `B` is a positive multiple of `μB`. -/
+theorem _root_.TopologicalGroup.IsSES.exists_integral_eq_mul_integral_pushforward
+    {A B C : Type*} [Group A] [Group B] [Group C]
+    [TopologicalSpace A] [TopologicalSpace B] [TopologicalSpace C]
+    [IsTopologicalGroup A] [IsTopologicalGroup B] [IsTopologicalGroup C]
+    [LocallyCompactSpace B] [LocallyCompactSpace C] [T2Space B]
+    [MeasurableSpace A] [BorelSpace A] [MeasurableSpace B] [BorelSpace B]
+    [MeasurableSpace C] [BorelSpace C]
+    {φ : A →* B} {ψ : B →* C} (H : TopologicalGroup.IsSES φ ψ)
+    (μA : Measure A) [μA.IsHaarMeasure] (μB : Measure B) [μB.IsHaarMeasure]
+    (μC : Measure C) [μC.IsHaarMeasure] :
+    ∃ c : ℝ≥0, c ≠ 0 ∧ ∀ f : CompactlySupportedContinuousMap B ℝ,
+      ∫ b, f b ∂μB = c * ∫ y, H.pushforward μA f y ∂μC := by
+  refine ⟨haarScalarFactor μB (H.inducedMeasure μA μC),
+    (haarScalarFactor_pos_of_isHaarMeasure _ _).ne', fun f => ?_⟩
+  have h := integral_isMulLeftInvariant_eq_smul_of_hasCompactSupport μB (H.inducedMeasure μA μC)
+    f.continuous f.hasCompactSupport
+  rw [integral_smul_nnreal_measure] at h
+  refine h.trans (congrArg (_ * ·) ?_)
+  exact (H.integral_inducedMeasure μA μC f).trans (H.integrate_apply μA μC f)
+
 /-- **Weil's formula for a short exact sequence** `1 → A → B → C → 1` of locally compact groups:
 for Haar measures `μA` on `A` and `μB` on `B`, there is `c ∈ (0, ∞)` such that
 `∫_B f db = ∫_C ∫_A f(s(y) φ(a)) dμA(a) d(c · dy)(y)` for every continuous compactly supported
 `f : B → ℝ` and every section `s` of `ψ` (`dy = Measure.haar` on `C`).
 
-The Haar measure `TopologicalGroup.IsSES.inducedMeasure` on `B` is a positive multiple of `μB`
-(`MeasureTheory.Measure.isMulLeftInvariant_eq_smul`); no unimodularity is needed. -/
+This is `TopologicalGroup.IsSES.exists_integral_eq_mul_integral_pushforward` with the pushforward
+written through a section; no unimodularity is needed. -/
 theorem _root_.TopologicalGroup.IsSES.exists_integral_eq_integral_smul_haar
     {A B C : Type*} [Group A] [Group B] [Group C]
     [TopologicalSpace A] [TopologicalSpace B] [TopologicalSpace C]
@@ -65,20 +88,11 @@ theorem _root_.TopologicalGroup.IsSES.exists_integral_eq_integral_smul_haar
     ∃ c : ℝ≥0∞, c ≠ 0 ∧ c ≠ ⊤ ∧ ∀ s : C → B, (∀ y, ψ (s y) = y) →
       ∀ f : B → ℝ, Continuous f → HasCompactSupport f →
         ∫ b, f b ∂μB = ∫ y, ∫ a, f (s y * φ a) ∂μA ∂(c • (Measure.haar : Measure C)) := by
-  set ν : Measure B := H.inducedMeasure μA Measure.haar
-  set κ : ℝ≥0 := haarScalarFactor μB ν
-  refine ⟨(κ : ℝ≥0∞), by simpa using (haarScalarFactor_pos_of_isHaarMeasure μB ν).ne',
-    ENNReal.coe_ne_top, fun s hs f hf hfc => ?_⟩
-  set g : CompactlySupportedContinuousMap B ℝ := ⟨⟨f, hf⟩, hfc⟩
-  rw [integral_isMulLeftInvariant_eq_smul_of_hasCompactSupport _ ν hf hfc,
-    integral_smul_nnreal_measure, integral_smul_measure, ENNReal.coe_toReal, NNReal.smul_def]
-  congr 1
-  have h1 : ∫ b, f b ∂ν = ∫ b, g b ∂ν := rfl
-  rw [h1, TopologicalGroup.IsSES.integral_inducedMeasure, TopologicalGroup.IsSES.integrate_apply]
-  refine integral_congr_ae (Filter.Eventually.of_forall fun y => ?_)
-  simp only
-  rw [← hs y, TopologicalGroup.IsSES.pushforward_apply_apply, hs y]
-  rfl
+  obtain ⟨c, hc, h⟩ := H.exists_integral_eq_mul_integral_pushforward μA μB haar
+  refine ⟨c, by simpa, ENNReal.coe_ne_top, fun s hs f hf hfc => (h ⟨⟨f, hf⟩, hfc⟩).trans ?_⟩
+  rw [integral_smul_measure, ENNReal.coe_toReal, smul_eq_mul]
+  refine congrArg _ (integral_congr_ae (.of_forall fun y => ?_))
+  exact (congrArg _ (hs y)).symm.trans (H.pushforward_apply_apply μA _ (s y))
 
 /-- **The quotient formula for a closed normal subgroup**: for `μN` a Haar measure on `N`, there
 is `c ∈ (0, ∞)` such that `∫_G φ dg = ∫_{G/N} ∫_N φ(q̃ n) dμN(n) d(c · dq)` for every continuous

@@ -528,6 +528,7 @@ import GSpinGGP.HarmonicAnalysis.HullVolume
 import GSpinGGP.Foundations.CosetSpaceTranslate
 import GSpinGGP.Foundations.CosetSpaceTopology
 import GSpinGGP.Foundations.CosetSpaceMeasurable
+import GSpinGGP.Foundations.BindIntegral
 import GSpinGGP.Foundations.WeilBind
 import GSpinGGP.Foundations.WeilMeasureSES
 import GSpinGGP.Foundations.WeilStages
@@ -567,6 +568,7 @@ import GSpinGGP.Sanity.GL2SpecialK
 import GSpinGGP.Sanity.GL2Weight
 import GSpinGGP.Sanity.GL2Presentation
 import GSpinGGP.Sanity.GLLiftAudit
+import GSpinGGP.Sanity.MirabolicAudit
 import GSpinGGP.Sanity.WeightedOrbitalAudit
 import GSpinGGP.Sanity.ThetaFBPAudit
 import GSpinGGP.Sanity.DcQuotientAudit
@@ -671,6 +673,16 @@ import GSpinGGP.TraceFormula.TxExpDomain
 import GSpinGGP.TraceFormula.TxLocalChart
 import GSpinGGP.TraceFormula.TxTensorSplitLocal
 import GSpinGGP.TraceFormula.TxTensorSplit
+import GSpinGGP.Foundations.OpenQuotientSection
+import GSpinGGP.Foundations.WeilUnfolding
+import GSpinGGP.GGP.MirabolicLevi
+import GSpinGGP.GGP.GLLiftTopology
+import GSpinGGP.Foundations.HaarCoordinates
+import GSpinGGP.GGP.FlagUnipExp
+import GSpinGGP.GGP.GLLiftModulus
+import GSpinGGP.GGP.MirabolicTopology
+import GSpinGGP.GGP.MirabolicCentre
+import GSpinGGP.GGP.GLLiftLevi
 import GSpinGGP.TraceFormula.TxOrbitIntegrable
 import GSpinGGP.TraceFormula.TxChiCut
 import GSpinGGP.TraceFormula.TxChiKernel

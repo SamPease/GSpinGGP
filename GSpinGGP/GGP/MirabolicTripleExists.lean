@@ -41,25 +41,25 @@ section Splitting
 
 variable {V : Type*} [AddCommGroup V] [Module K V] [FiniteDimensional K V] {Q : QuadraticForm K V}
 
-/-- **A frame orthogonal to an anisotropic vector**: a totally isotropic subspace `A` of a
-nondegenerate space, orthogonal to `w` with `Q w ≠ 0`, has a basis `e` that is half of a hyperbolic
-frame `e, f` orthogonal to `w`.  Unified: any field with `2` invertible. -/
-theorem exists_frame_of_orthogonal (hQ : IsNondeg Q) {A : Submodule K V}
-    (hA : IsTotallyIsotropic Q A) {w : V} (hw : Q w ≠ 0) (hAw : ∀ a ∈ A, polar Q w a = 0) :
+/-- **A frame orthogonal to a nondegenerate subspace**: a totally isotropic subspace `A` of a
+nondegenerate space, orthogonal to `B` with `V = B + B^⊥`, has a basis `e` that is half of a
+hyperbolic frame `e, f` orthogonal to `B`.  Unified: any field with `2` invertible. -/
+theorem exists_frame_of_sup_orthogonal (hQ : IsNondeg Q) {A B : Submodule K V}
+    (hA : IsTotallyIsotropic Q A) (hsup : B ⊔ (bform Q).orthogonal B = ⊤)
+    (hBA : ∀ b ∈ B, ∀ a ∈ A, polar Q b a = 0) :
     ∃ e f : Fin (finrank K A) → V, IsHypFrame Q (orthFrame Q e f) e f ∧
-      Submodule.span K (Set.range e) = A ∧ w ∈ orthFrame Q e f := by
-  set N := (bform Q).orthogonal (K ∙ w)
-  have hN : ∀ {x : V}, x ∈ N ↔ polar Q w x = 0 := fun {x} => by
-    rw [mem_orthogonal_span_singleton, bform_eq_zero_iff_polar]
-  have hNd : IsNondeg (Q.comp N.subtype) := by
-    obtain ⟨hsup, -, horth⟩ := span_sup_inf_orthogonal (Q := Q) (Submodule.mem_top (x := w)) hw
-    rw [top_inf_eq] at hsup horth
-    exact isNondeg_comp_of_sup (U := ⊤) (B := K ∙ w)
+      Submodule.span K (Set.range e) = A ∧ B ≤ orthFrame Q e f := by
+  set N := (bform Q).orthogonal B
+  have hN : ∀ {x : V}, x ∈ N ↔ ∀ b ∈ B, polar Q b x = 0 := fun {x} =>
+    LinearMap.BilinForm.mem_orthogonal_iff.trans
+      (forall₂_congr fun _ _ => bform_eq_zero_iff_polar)
+  have hNd : IsNondeg (Q.comp N.subtype) :=
+    isNondeg_comp_of_sup (U := ⊤) (B := B)
       (fun x _ hx => (isNondeg_iff Q).1 hQ x fun y => hx y trivial) (sup_comm N _ ▸ hsup)
-      fun a ha b hb => by rw [bform_comm]; exact horth b hb a ha
+      fun a ha b hb => by rw [bform_comm]; exact bform_eq_zero_iff_polar.2 (hN.1 ha b hb)
   obtain ⟨A', hA'N, -, hA', h1, h1', -⟩ := exists_isotropic_dual (s := LinearMap.id)
     Function.injective_id (fun _ => rfl) Module.End.isSemisimple_id (fun _ h => h)
-    hNd (fun a ha => hN.2 (hAw a ha)) (fun _ h => h) hA
+    hNd (fun a ha => hN.2 fun b hb => hBA b hb a ha) (fun _ h => h) hA
   obtain ⟨-, e, f, he, hf, hfe⟩ := IsomCent.exists_dual_family (B := polarBilin Q)
     (E := A) (E' := A')
     (fun x hx hx0 => by
@@ -72,10 +72,23 @@ theorem exists_frame_of_orthogonal (hQ : IsNondeg Q) {A : Submodule K V}
     (fun i j => QuadraticMap.IsTotallyIsotropic.polar_eq_zero hA (he i) (he j))
     (fun i j => QuadraticMap.IsTotallyIsotropic.polar_eq_zero hA' (hf i) (hf j))
     fun i j => by rw [polar_comm]; simpa [eq_comm] using hfe j i
-  refine ⟨e, f, hF, ?_, fun i => ⟨hAw _ (he i), hN.1 (hA'N (hf i))⟩⟩
+  refine ⟨e, f, hF, ?_, fun b hb i => ⟨hBA b hb _ (he i), hN.1 (hA'N (hf i)) b hb⟩⟩
   exact Submodule.eq_of_le_of_finrank_eq
     (Submodule.span_le.2 (Set.range_subset_iff.2 he))
     (by rw [finrank_span_eq_card hF.linearIndependent_e, Fintype.card_fin])
+
+/-- **A frame orthogonal to an anisotropic vector** `w`: the case `B = K w` of
+`exists_frame_of_sup_orthogonal`.  Unified: any field with `2` invertible. -/
+theorem exists_frame_of_orthogonal (hQ : IsNondeg Q) {A : Submodule K V}
+    (hA : IsTotallyIsotropic Q A) {w : V} (hw : Q w ≠ 0) (hAw : ∀ a ∈ A, polar Q w a = 0) :
+    ∃ e f : Fin (finrank K A) → V, IsHypFrame Q (orthFrame Q e f) e f ∧
+      Submodule.span K (Set.range e) = A ∧ w ∈ orthFrame Q e f := by
+  have hsup := (span_sup_inf_orthogonal (Q := Q) (Submodule.mem_top (x := w)) hw).1
+  rw [top_inf_eq] at hsup
+  obtain ⟨e, f, hF, he, hB⟩ := exists_frame_of_sup_orthogonal hQ hA hsup fun b hb a ha => by
+    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hb
+    rw [polar_smul_left, hAw a ha, smul_zero]
+  exact ⟨e, f, hF, he, hB (Submodule.mem_span_singleton_self w)⟩
 
 /-- **Splitting off `Z`**: vectors `b` with the Gram matrix of `z_{-r}, …, z_r` in a nondegenerate
 space give an isometry with an orthogonal sum `Q' ⊥ splitOddForm r ν` in coordinates.
