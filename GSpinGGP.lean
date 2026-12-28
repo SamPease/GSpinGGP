@@ -674,5 +674,6 @@ import GSpinGGP.TraceFormula.TxOrbitIntegrable
 import GSpinGGP.TraceFormula.TxChiCut
 import GSpinGGP.TraceFormula.TxChiKernel
 import GSpinGGP.TraceFormula.TxChiLift
+import GSpinGGP.TraceFormula.DistribJTensor
 import GSpinGGP.TraceFormula.GeomDescentDomain
 import GSpinGGP.Sanity.GeomDescentDomainAudit

@@ -121,6 +121,23 @@ theorem isMulRightInvariant_GxbSub
   have := isMulRightInvariant_haar_GxbSub hss
   isMulRightInvariant_of_haar μG
 
+variable {d x} in
+/-- The quotient measures on `Ḡ_x̄(F)\Ḡ(F)` and `H̄_x̄(F)\Ḡ_x̄(F)` exist for `x` semisimple. -/
+theorem exists_isWeilMeasure_GxbSub
+    (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+    (μx : Measure ↥(d.HxbSub x)) [μx.IsHaarMeasure]
+    (μG : Measure ↥(d.GxbSub x)) [μG.IsHaarMeasure] :
+    (∃ m₂ : Measure (CosetSpace (d.GxbSub x).subtype),
+      IsWeilMeasure (d.GxbSub x).subtype d.measGmodAG μG m₂) ∧
+    (∃ m₃ : Measure (CosetSpace (d.hxbToGxb x)),
+      IsWeilMeasure (d.hxbToGxb x) μG μx m₃) := by
+  have := isMulRightInvariant_HxbSub hss μx
+  have := isMulRightInvariant_GxbSub hss μG
+  have h₂ := (d.isClosed_GxbSub x).isClosedEmbedding_subtypeVal
+  have h₃ := d.isClosedEmbedding_hxbToGxb x
+  exact ⟨(weil_quotient (d.GxbSub x).subtype h₂.continuous h₂ _ _).exists,
+    (weil_quotient (d.hxbToGxb x) h₃.continuous h₃ _ _).exists⟩
+
 end Group
 
 /-! ### The inner integral -/
@@ -212,6 +229,16 @@ theorem descentInner_mk (μx : Measure ↥(d.HxbSub x)) (g : ↥d.G) :
       ∫ y : ↥(d.HxbSub x), d.descentIntegrand x Ωx ψ f g (Quotient.out (y : d.HmodAGH)) ∂μx :=
   integral_congr_ae (Filter.Eventually.of_forall fun _ =>
     descentIntegrand_eq_of_mk_eq_left (QuotientGroup.out_eq' _) _)
+
+/-- `I_{c f} = c I_f`. -/
+theorem descentInner_smul (c : ℂ) (f : ↥d.G → ℂ) (μx : Measure ↥(d.HxbSub x)) (u : d.GmodAG) :
+    d.descentInner x Ωx ψ (c • f) μx u = c * d.descentInner x Ωx ψ f μx u := by
+  rw [descentInner, descentInner, ← integral_const_mul]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun y => ?_)
+  beta_reduce
+  by_cases hy : Quotient.out (y : d.HmodAGH) ∈ d.descentDomainH Ωx
+  · rw [descentIntegrand_of_mem hy, descentIntegrand_of_mem hy, kernelIntegrand_smul, mul_left_comm]
+  · rw [descentIntegrand_of_notMem hy, descentIntegrand_of_notMem hy, mul_zero]
 
 /-- The integrand at `k g`, `k ∈ H_x(F)`, is the integrand at `g`, conjugated by `k`. -/
 private theorem descentIntegrand_mul_left (hΩ : IsGoodDomain d.G d.lie (d.diag x) Ωx)
