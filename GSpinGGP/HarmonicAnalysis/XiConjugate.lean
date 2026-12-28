@@ -6,13 +6,15 @@ import GSpinGGP.HarmonicAnalysis.HarishChandraXi
 import GSpinGGP.Foundations.ModularCharacter
 
 /-!
-# `Ξ` and conjugate parabolic subgroups
+# Change of the Iwasawa decomposition in `Ξ`
 
 For an Iwasawa decomposition `G = P K` and `k ∈ K`, also `G = (k P k⁻¹) K`, and the two
 decompositions have the same function `Ξ` (`IwasawaDecomp.xi_conj`).  Since every conjugate of `P`
 is of the form `k P k⁻¹`, decompositions with conjugate subgroups `P` (and any compact `K`) have
 equivalent functions `Ξ` (`IwasawaDecomp.exists_xi_equiv_of_conj`; Beuzart-Plessis, Astérisque 418,
 §1.5, p. 24, remarks without proof that `Ξ^G` is independent of the choices up to equivalence).
+
+`IwasawaDecomp.xi_map` compares the functions `Ξ` of two groups along a homomorphism.
 
 The results are for general locally compact groups.
 -/
@@ -97,6 +99,48 @@ theorem exists_xi_equiv_of_conj [T2Space G] [SecondCountableTopology G] (J : Iwa
       exact ⟨p⁻¹ * q * p, I.P.mul_mem (I.P.mul_mem (I.P.inv_mem hp) hq) hp, by rw [hy]; group⟩
   obtain ⟨c, C, hc, hC, h⟩ := (I.conj (I.K.inv_mem hk)).exists_xi_equiv J hP'
   exact ⟨c, C, hc, hC, fun g => by simpa only [xi_conj] using h g⟩
+
+/-- **`Ξ` along a homomorphism**: let `G = P K`, `M = P' K'` and `φ : G → M` a continuous
+homomorphism with `φ(P) ⊆ P'`, `δ_{P'} ∘ φ = δ_P` on `P` and `K' = φ(K)`.  Then `Ξ^M ∘ φ = Ξ^G`. -/
+theorem xi_map {M : Type*} [Group M] [TopologicalSpace M] [IsTopologicalGroup M]
+    [LocallyCompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
+    (J : IwasawaDecomp M) (φ : G →* M) (hφ : Continuous φ) (hP : ∀ p : ↥I.P, φ p ∈ J.P)
+    (hδ : ∀ p : ↥I.P, J.delta ⟨φ p, hP p⟩ = I.delta p) (hK : J.K = I.K.map φ) (g : G) :
+    J.xi (φ g) = I.xi g := by
+  have hKmem : ∀ k : ↥I.K, φ k ∈ J.K := fun k => hK ▸ Subgroup.mem_map_of_mem φ k.2
+  let ψ : ↥I.K →* ↥J.K := (φ.comp I.K.subtype).codRestrict J.K hKmem
+  have hψ : Continuous ψ := (hφ.comp continuous_subtypeVal).subtype_mk _
+  have hψs : Function.Surjective ψ := fun ⟨x, hx⟩ => by
+    obtain ⟨k, hk, rfl⟩ := hK ▸ hx
+    exact ⟨⟨k, hk⟩, rfl⟩
+  have : (Measure.map ψ (Measure.haar : Measure ↥I.K)).IsHaarMeasure :=
+    Measure.isHaarMeasure_map _ ψ hψ hψs (by simp [Filter.cocompact_eq_bot])
+  set ν := Measure.map ψ (Measure.haar : Measure ↥I.K) with hν
+  have : SecondCountableTopology ↥J.K :=
+    TopologicalSpace.Subtype.secondCountableTopology (J.K : Set M)
+  have hc : (Measure.haar : Measure ↥J.K) = Measure.haarScalarFactor Measure.haar ν • ν :=
+    Measure.isMulLeftInvariant_eq_smul _ _
+  set c := Measure.haarScalarFactor (Measure.haar : Measure ↥J.K) ν
+  have hc0 : (c : ℝ) ≠ 0 :=
+    NNReal.coe_ne_zero.2 (Measure.haarScalarFactor_pos_of_isHaarMeasure _ _).ne'
+  have hrho : ∀ x, J.rho (φ x) = I.rho x := fun x => by
+    have h : φ x = φ (I.iwP x) * φ (I.iwK x) := by rw [← map_mul, I.iwP_mul_iwK]
+    rw [J.rho_eq_delta (p := ⟨φ (I.iwP x), hP _⟩) (hKmem (I.iwK x)) h, hδ]
+    rfl
+  have hint : ∫ k : ↥J.K, Real.sqrt (J.rho ((k : M) * φ g)) ∂ν =
+      ∫ k : ↥I.K, Real.sqrt (I.rho ((k : G) * g)) ∂Measure.haar := by
+    rw [hν, integral_map hψ.measurable.aemeasurable]
+    · refine integral_congr_ae (.of_forall fun k => ?_)
+      change Real.sqrt (J.rho (φ k * φ g)) = _
+      rw [← map_mul, hrho]
+    · exact (Real.continuous_sqrt.comp (J.continuous_rho.comp
+        (continuous_subtypeVal.mul continuous_const))).aestronglyMeasurable
+  have huniv : ν Set.univ = (Measure.haar : Measure ↥I.K) Set.univ := by
+    rw [hν, Measure.map_apply hψ.measurable MeasurableSet.univ, Set.preimage_univ]
+  unfold xi
+  rw [hc, integral_smul_nnreal_measure, hint, smul_apply, huniv, NNReal.smul_def,
+    ENNReal.smul_def, smul_eq_mul, smul_eq_mul, ENNReal.toReal_mul, ENNReal.coe_toReal, mul_inv]
+  field_simp
 
 end IwasawaDecomp
 

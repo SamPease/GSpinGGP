@@ -57,20 +57,19 @@ of Thesis Ch. 8 and 10 and proves the bookkeeping around it.
   regularity of the Weil measure it uses is the instance `GGPData.weaklyRegular_weilMeasureHG`).
 * `sorry` (own work, Thesis Ch. 8 and 10, adapted from BP Ch. 6, 8): `kernelK_bound` (Thm 10.1.1(i)),
   `kernelK_bound_scusp` (Thm 10.1.1(ii)),
-  `lemma_6_5_1_i/ii/iii` (Thesis Lemma 8.2.1); `exists_good_minimal_parabolic` (Thesis
+  `lemma_6_5_1_iii` (Thesis Lemma 8.2.1(iii); parts (i) and (ii) are proved in
+  `TraceFormula/XiIntegrableH.lean`); `exists_good_minimal_parabolic` (Thesis
   Prop 8.1.1(i)) is proved from `TraceFormula/GoodParabolic.lean` except for the Haar-null
   complement of `H(F) P̄(F)` (an inline `sorry`).
 * From the derived literature axiom `tits_iwasawa` (Tits, Corvallis 1979, §3.3.2, with
   Bruhat–Tits): `exists_iwasawaDatum`, with the general lemma `IsotropicFlag.exists_isFull`
   (`Foundations/GSpin.lean`).
 
-## Conventions on `H\G` (see the docstrings of `logNormHG`, `lemma_6_5_1_i`)
+## Conventions on `H\G` (see the docstring of `logNormHG`)
 
 * All functions on `H(F)\G(F)` in Thesis Ch. 8 and 10 are used on `H(F)\G(F)/A_G(F)`; the log-norm
   `σ_{H\G}` there must be read as the log-norm of `H(F)\G(F)/A_G(F)` (the infimum over
   `H(F) x A_G(F)`), otherwise Thm 10.1.1(ii) forces `K(f,·) = 0`.
-* Lemma 8.2.1(i) integrates over `H₀(F)/A_{G,H}(F)`, not `H₀(F)/A_{H₀}(F)` (they differ when `W`
-  is a hyperbolic plane).
 -/
 
 open MeasureTheory Topology Filter
@@ -658,31 +657,6 @@ theorem kernelK_bound_scusp (IW : d.IwasawaDatum) (C₀ : Set ↥d.G) (hC₀ : I
       ‖kernelK d ψ f x‖ ≤
         C * d.schwartzSeminorm IW n f * d.xiHG C₀ (d.mkHG x) ^ 2 *
           d.logNormHG (d.mkHG x) ^ (-d₀) := by
-  sorry
-
-/-- **Thesis Lemma 8.2.1(i)** (adapted from BP Lemma 6.5.1(i) and
-Waldspurger 2012 Lemma 4.9): there is `ε > 0` with
-`∫_{H₀(F)/A_{G,H}(F)} Ξ^{G₀}(h₀) e^{ε σ(h₀)} dh₀ < ∞`.
-
-Here `G₀ = GSpin(W) × GSpin(V₀)`, `H₀ = GSpin(W)`: these are `G`, `H` for a datum with `r = 0`,
-so the lemma is stated for `d` with `d.r = 0` (no loss of generality, `d` being arbitrary).
-This differs from Thesis Lemma 8.2.1(i), which integrates over `H₀(F)/A_{H₀}(F)`: when `W` is a
-hyperbolic plane, `A_{H₀} = H₀ = GSpin(W)` (a split torus) is strictly bigger than
-`A_{G,H} = A_{G₀,H₀}` (the scalars), and the integrand is not `A_{H₀}(F)`-invariant; the quotient
-here is by `A_{G,H}`, which is also what Lemma 8.2.1(ii) needs (`H/A_{G,H} = H₀/A_{G,H} × N`).
-In all other cases `A_{H₀} = A_{G,H}`. -/
-theorem lemma_6_5_1_i (hr : d.r = 0) (IW : d.IwasawaDatum) :
-    ∃ ε : ℝ, 0 < ε ∧ Integrable (fun q : d.HmodAGH =>
-      IW.xiHC (Quotient.out q : ↥d.H) * Real.exp (ε * d.logNormMod (Quotient.out q : ↥d.H)))
-      Measure.haar := by
-  sorry
-
-/-- **Thesis Lemma 8.2.1(ii)** (adapted from BP Lemma 6.5.1(ii)):
-there is `d₀ > 0` with `∫_{H(F)/A_{G,H}(F)} Ξ^G(h) σ(h)^{-d₀} dh < ∞`. -/
-theorem lemma_6_5_1_ii (IW : d.IwasawaDatum) :
-    ∃ d₀ : ℝ, 0 < d₀ ∧ Integrable (fun q : d.HmodAGH =>
-      IW.xiHC (Quotient.out q : ↥d.H) * d.logNormMod (Quotient.out q : ↥d.H) ^ (-d₀))
-      Measure.haar := by
   sorry
 
 /-- **Thesis Lemma 8.2.1(iii)** (adapted from BP Lemma 6.5.1(iii)):

@@ -69,6 +69,25 @@ theorem exists_lintegral_eq_lintegral_central_quotient [(haar : Measure G).IsMul
   rw [← hθ, lintegral_fibre_out_mk]
   rfl
 
+omit [LocallyCompactSpace G] [T2Space G] [SecondCountableTopology G] [MeasurableSpace G]
+  [BorelSpace G] in
+/-- The infimum of a continuous log-norm along a central subgroup is measurable on the quotient. -/
+theorem measurable_infLeft_out (S : Subgroup G) (hSc : S ≤ Subgroup.center G)
+    [MeasurableSpace (G ⧸ S)] [BorelSpace (G ⧸ S)] {τ : G → ℝ} (hτ : IsLogNorm τ)
+    (hτc : Continuous τ) : Measurable fun q : G ⧸ S => infLeft τ S (Quotient.out q) := by
+  refine UpperSemicontinuous.measurable (upperSemicontinuous_iff_isOpen_preimage.2 fun a => ?_)
+  rw [← QuotientGroup.isOpenQuotientMap_mk.isQuotientMap.isOpen_preimage]
+  have h : (QuotientGroup.mk : G → G ⧸ S) ⁻¹'
+      ((fun q => infLeft τ S (Quotient.out q)) ⁻¹' Set.Iio a) = infLeft τ S ⁻¹' Set.Iio a := by
+    ext g
+    simp only [Set.mem_preimage]
+    rw [comp_out_mk_of_invariant S (f := infLeft τ S) fun g s hs => by
+      rw [Subgroup.mem_center_iff.1 (hSc hs) g]; exact hτ.infLeft_mul_left S hs g]
+  rw [h]
+  exact upperSemicontinuous_iff_isOpen_preimage.1
+    (upperSemicontinuous_ciInf (fun g => hτ.bddBelow_infLeft S g) fun _ : S =>
+      (hτc.comp (continuous_const.mul continuous_id)).upperSemicontinuous) a
+
 /-- **Integrability modulo a closed central subgroup** `S`: for a continuous log-norm `τ` and a
 measurable `S`-invariant `ξ ≥ 0`, integrability of `ξ τ^{-D}` on `G` implies integrability of
 `ξ (inf_{s ∈ S} τ(s ·))^{-D}` on `G ⧸ S`. -/
@@ -91,20 +110,7 @@ theorem integrable_quotient_of_integrable_central [(haar : Measure G).IsMulRight
     have hcomm : ∀ s ∈ S, ∀ g, g * s = s * g := fun s hs g => Subgroup.mem_center_iff.1 (hSc hs) g
     have hξm := (continuous_comp_out_of_invariant S hξc
       fun g s hs => by rw [hcomm s hs, hξS s hs]).measurable
-    have hιm : Measurable fun q : G ⧸ S => ι (Quotient.out q) := by
-      refine UpperSemicontinuous.measurable (upperSemicontinuous_iff_isOpen_preimage.2 fun a => ?_)
-      rw [← QuotientGroup.isOpenQuotientMap_mk.isQuotientMap.isOpen_preimage]
-      have h : (QuotientGroup.mk : G → G ⧸ S) ⁻¹' ((fun q => ι (Quotient.out q)) ⁻¹' Set.Iio a) =
-          ι ⁻¹' Set.Iio a := by
-        ext g
-        simp only [Set.mem_preimage]
-        rw [comp_out_mk_of_invariant S (f := ι) fun g s hs => by
-          rw [hcomm s hs]; exact hτ.infLeft_mul_left S hs g]
-      rw [h]
-      exact upperSemicontinuous_iff_isOpen_preimage.1
-        (upperSemicontinuous_ciInf (fun g => hτ.bddBelow_infLeft S g) fun _ : S =>
-          (hτc.comp (continuous_const.mul continuous_id)).upperSemicontinuous) a
-    exact hξm.mul (hιm.pow_const D).inv
+    exact hξm.mul ((measurable_infLeft_out S hSc hτ hτc).pow_const D).inv
   -- a compact neighbourhood `U` of `1` in `S`, where `τ ≤ M`
   obtain ⟨U, hUc, hU1⟩ := exists_compact_mem_nhds (1 : S)
   obtain ⟨M, hM0, hM⟩ := hτ.exists_le_of_isCompact (hUc.image continuous_subtypeVal)
