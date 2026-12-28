@@ -698,6 +698,7 @@ import GSpinGGP.Foundations.WeilUnfolding
 import GSpinGGP.GGP.MirabolicLevi
 import GSpinGGP.GGP.GLLiftTopology
 import GSpinGGP.Foundations.HaarCoordinates
+import GSpinGGP.Foundations.OpenProductHaar
 import GSpinGGP.GGP.FlagUnipExp
 import GSpinGGP.GGP.GLLiftModulus
 import GSpinGGP.GGP.MirabolicTopology
@@ -714,6 +715,7 @@ import GSpinGGP.Sanity.DistribJLiftAudit
 import GSpinGGP.TraceFormula.GeomDescentDomain
 import GSpinGGP.Sanity.GeomDescentDomainAudit
 import GSpinGGP.Foundations.SubgroupConj
+import GSpinGGP.Foundations.SubgroupTranslate
 import GSpinGGP.Foundations.WeylDiscDescent
 import GSpinGGP.GGP.TorusPair
 import GSpinGGP.TraceFormula.TxGammaElliptic
