@@ -66,13 +66,8 @@ theorem exists_txScalar_eq_one (t : ↥(d.torusOf 1)) : ∃ c : Fˣ, d.txScalar 
 
 /-- `θ_f = m f` on `T_1(F)`, which is commutative. -/
 theorem txThetaEll_eq_mul (f : ↥(d.torusOf 1) → ℂ) (t : ↥(d.torusOf 1)) :
-    d.txThetaEll 1 f t = ((d.txQuotMeasure 1).real Set.univ : ℂ) * f t := by
-  have e : d.txOrbitFn 1 f t = fun _ => f t := by
-    funext q
-    induction q using QuotientGroup.induction_on with | H y => ?_
-    obtain ⟨c, rfl⟩ := exists_txScalar_eq_one d t
-    rw [txOrbitFn_mk, mul_assoc, (d.txScalar_commute c y).eq, inv_mul_cancel_left]
-  rw [txThetaEll, e, integral_const, Complex.real_smul]
+    d.txThetaEll 1 f t = ((d.txQuotMeasure 1).real Set.univ : ℂ) * f t :=
+  txThetaEll_of_comm (torusOf_one_comm d) f t
 
 /-- `θ_1 = m`. -/
 theorem txThetaEll_one (t : ↥(d.torusOf 1)) :
@@ -282,11 +277,10 @@ theorem charFn_mul_charFn_inv (η : Fˣ →* Circle) (t : ↥(d.torusOf 1)) :
 /-- The integrand of `txEllInt` at `x = 1` is the constant `m²` for `f₁ f₂ = 1`. -/
 private theorem txExt_integrand_of_mul_eq_one {f₁ f₂ : ↥(d.torusOf 1) → ℂ}
     (h : ∀ t, f₁ t * f₂ t = 1) (t : ↥(d.torusOf 1)) :
-    d.txExt 1 (fun t => (weylDisc (d.lieTx 1)
-      ((d.txAmbEquiv 1 t : ↥(d.txAmb 1)) : (CliffordAlgebra d.QW)ˣ) : ℂ) *
-        d.txThetaEll 1 f₁ t * d.txThetaEll 1 f₂ t) (t : ↥(GSpin d.QW)) =
+    d.txExt 1 (d.txEllProd 1 (d.txThetaEll 1 f₁) (d.txThetaEll 1 f₂)) (t : ↥(GSpin d.QW)) =
       ((d.txQuotMeasure 1).real Set.univ : ℂ) ^ 2 := by
-  rw [txExt_of_mem _ t, weylDisc_lieTx_one, txThetaEll_eq_mul, txThetaEll_eq_mul,
+  rw [txExt_of_mem _ t, txEllProd_of_mem _ _ (mem_txEllRegSet_one d t), weylDisc_lieTx_one,
+    txThetaEll_eq_mul, txThetaEll_eq_mul,
     Complex.ofReal_one, one_mul, mul_mul_mul_comm, h, mul_one, sq]
 
 /-- **`txEllInt = m²`** at `x = 1` for `f₁ f₂ = 1`, computed from the definition. -/

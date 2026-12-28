@@ -138,7 +138,8 @@ both strongly cuspidal** (derived axiom; **stated without proof in the source**;
   `x ∉ M(F)_ell`, we have `J^G_M(x, f) = 0`" ("This is proved in [59] when `F` is `p`-adic",
   [59] = W1, §5.2 Lemme (iii), p. 1196: "Si `A_{G_x} ≠ A_M`, alors `J_M(x, f) = 0`").  Used at
   `M = G`, where `J^G_G(x, f) = J_G(x, f)` (weight `1`).
-* BP §5.2, p. 109: `θ_f(x) = (−1)^{a_G − a_{M(x)}} ν(G_x)⁻¹ D^G(x)^{−1/2} J^G_{M(x)}(x, f)`; §1.8,
+* BP §5.2, p. 109, for `x ∈ G_reg(F)`:
+  `θ_f(x) = (−1)^{a_G − a_{M(x)}} ν(G_x)⁻¹ D^G(x)^{−1/2} J^G_{M(x)}(x, f)`; §1.8,
   p. 33: `J_G(x, f) = D^G(x)^{1/2} ∫_{G_x(F)\G(F)} f(g⁻¹xg) dg`; §1.6, p. 30: `d_c a`, and "`d_c t`
   is the unique Haar measure on `T(F)` such that the quotient measure `d_c t/d_c a` gives
   `T(F)/A_T(F)` the measure 1", "`d_c t = ν(T) dt`"; §1.7, p. 32:
@@ -154,10 +155,11 @@ both strongly cuspidal** (derived axiom; **stated without proof in the source**;
   for `bp_thm_5_5_1_iv`.
 
 **The statement.**  For `f₁, f₂ ∈ C_c^∞(T_x(F))` strongly cuspidal, with
-`Φ = txExt (txEllIntegrand f₁ f₂)` (`t ↦ D^{T_x}(t) θ_{f₁}(t) θ_{f₂}(t)` on `T_x(F)`) and, for a
-class `c` of elliptic maximal tori with representative `S = Quot.out c`,
-`I(c) = ∫_{S(F)/F^×} ∫_{F^×} Φ(q a) d_c a d(probHaar)(q)`: the inner integral converges for every
-`q`; `q ↦ ∫ ‖Φ(q a)‖ d_c a` is integrable; `Σ_c |W(T_x, S)|⁻¹ ‖I(c)‖` converges; and
+`Φ = txExt (txEllIntegrand f₁ f₂)` (`t ↦ D^{T_x}(t) θ_{f₁}(t) θ_{f₂}(t)` at the elliptic regular
+elements of `T_x(F)`, `0` elsewhere) and, for a class `c` of elliptic maximal tori with
+representative `S = Quot.out c`,
+`I(c) = ∫_{S(F)/F^×} ∫_{F^×} Φ(q a) d_c a d(probHaar)(q)`: `q ↦ ∫ ‖Φ(q a)‖ d_c a` is integrable;
+`Σ_c |W(T_x, S)|⁻¹ ‖I(c)‖` converges; and
 `∫_{T_x(F)/F^×} K^A_{f₁,f₂}(q, q) d(txQuotMeasure) = Σ'_c |W(T_x, S)|⁻¹ I(c)`.
 
 **Identification steps.**
@@ -183,19 +185,16 @@ class `c` of elliptic maximal tori with representative `S = Quot.out c`,
    (BP §1.8 with `dg / ds = ν(S) dg / d_c s`).  So
    `D(s)^{1/2} θ_{f₁}(s) J_{T_x}(s, f₂) ds = D(s) txThetaEll f₁ s · txThetaEll f₂ s · d_c s`
    with `D = weylDisc` for `𝔱_x`, i.e. `Φ(s) d_c s`; and `d_c s = probHaar(S(F)/F^×) ⊗ d_c a`
-   (T4).  The singular part of `S(F)` is null, so the values of `Φ` there do not matter.
+   (T4).  For `s ∈ S_reg(F)` the centralizer of `s` in `T_x` is `S` (step 2), compact modulo
+   `F^×`, so `S_reg(F) = S(F) ∩ txEllRegSet x`: `Φ` is the source's integrand at every regular
+   element of `S(F)`, and is `0` at the singular ones, which form a null set and where the source
+   does not define `θ_f`.
 4. **Constants.**  With `Measure.haar = λ · dg`: the left side is `λ²` times BP's `J^A` (kernel
    and quotient measure), and `Φ` is `λ²` times BP's integrand (two factors `θ_f`, (T5)); `d_c a`,
    `d_c s` and `probHaar` are canonical.  So the equality is equivalent to BP's, with constant `1`.
 5. **"Absolutely convergent".**  BP's absolute convergence is
    `∫_{S(F)} |Φ| d_c s < ∞` for each class and the convergence of the weighted sum; by Tonelli
-   for `d_c s = probHaar ⊗ d_c a` it gives the second conjunct and the inner integrability for
-   almost every `q`, and `TxEllTorusClass x` is finite.  The first conjunct, inner integrability
-   for **every** `q`, is beyond the "almost every" of Tonelli and follows from the definitions:
-   for fixed `q`, `a ↦ Φ(q a)` is locally constant (each `f_i` is right invariant under a compact
-   open subgroup of `T_x(F)`, which contains a compact open subgroup of the central `F^×`; and
-   `weylDisc` is constant on `F^×`-cosets) and has compact support in `F^×` (the spinor norm
-   `N(y⁻¹ q a y) = a² N(q)` must lie in the compact set `N(supp f_i)`), so it is integrable.
+   for `d_c s = probHaar ⊗ d_c a` it gives the first conjunct, and `TxEllTorusClass x` is finite.
    The summability conjunct is weaker than BP's absolute convergence of the sum.
 6. **Binders.**  The Borel σ-algebra on `S(F)/F^×` is put by `letI` (the same as the instance on
    `T_x(F)/F^×`); `d_c a` is `txDcA x` (T4).
@@ -218,10 +217,6 @@ axiom bp_thm_5_5_1_iv_tx_ell (d : GGPData F) (x : ↥(GSpin d.QW))
           Φ (((Quotient.out q : ↥(Quot.out c).val) : ↥(GSpin d.QW)) *
             ((a : ↥(d.torusOf x)) : ↥(GSpin d.QW))) ∂(d.txDcA x)
         ∂(probHaar (d.TorusQuot (Quot.out c).val))
-    (∀ c : d.TxEllTorusClass x, ∀ q : d.TorusQuot (Quot.out c).val,
-        Integrable (fun a : ↥(d.scalarsIn (d.torusOf x)) =>
-          Φ (((Quotient.out q : ↥(Quot.out c).val) : ↥(GSpin d.QW)) *
-            ((a : ↥(d.torusOf x)) : ↥(GSpin d.QW)))) (d.txDcA x)) ∧
     (∀ c : d.TxEllTorusClass x, Integrable (fun q : d.TorusQuot (Quot.out c).val =>
         ∫ a : ↥(d.scalarsIn (d.torusOf x)),
           ‖Φ (((Quotient.out q : ↥(Quot.out c).val) : ↥(GSpin d.QW)) *

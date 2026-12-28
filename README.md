@@ -461,8 +461,9 @@ identification of its parabolic subgroups, are argued in the docstrings.
 - `bp_thm_5_5_1_ii_tx`: Beuzart-Plessis Thm 5.5.1(ii), integrability of `K^A_{f,f'}(x, x)` on
   `T_x(F)/F^×` for strongly cuspidal `f`, stated without proof in its source.
 - `bp_thm_5_5_1_iv_tx_ell`: Beuzart-Plessis Thm 5.5.1(iv), stated without proof in its source, for
-  `f, f'` both strongly cuspidal, with Lemma 5.2.1(iii) to keep only the elliptic maximal tori. The
-  measure on `A_{T_x}(F) = F^×` is Arthur's `d_c a`, as for `bp_thm_5_5_1_iv`.
+  `f, f'` both strongly cuspidal, with Lemma 5.2.1(iii) to keep only the elliptic maximal tori, the
+  integrand being taken at their regular elements. The measure on `A_{T_x}(F) = F^×` is Arthur's
+  `d_c a`, as for `bp_thm_5_5_1_iv`.
 - `waldspurger2010_lift_tx_ell`: Waldspurger 2010, Prop 6.4 and Lemme 6.2 at the central point `x`:
   a Lie quasi-character on `𝔱_x` supported in a good neighbourhood of `0` is `θ_f(x exp ·)` for a
   strongly cuspidal `f` on `T_x`, at elliptic regular points. The existence of good neighbourhoods,

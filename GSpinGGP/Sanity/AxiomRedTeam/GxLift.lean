@@ -641,7 +641,7 @@ theorem automation_probe_with_siblings {F : Type} [NontriviallyNormedField F] [P
   have hell := TxHarmonicCheck.hell_one (Sanity.toyD (F := F))
   have h2 := bp_thm_5_5_1_ii_tx (Sanity.toyD (F := F)) 1 hss hell 0 0 (zero_mem _) (zero_mem _)
     isTxStronglyCuspidal_zero
-  obtain ⟨h3a, h3b, h3c, h3d⟩ := bp_thm_5_5_1_iv_tx_ell (Sanity.toyD (F := F)) 1 hss hell 0 0
+  obtain ⟨h3a, h3b, h3c⟩ := bp_thm_5_5_1_iv_tx_ell (Sanity.toyD (F := F)) 1 hss hell 0 0
     (zero_mem _) (zero_mem _) isTxStronglyCuspidal_zero isTxStronglyCuspidal_zero
   obtain ⟨ω, h4a, h4b, h4c, h4d⟩ :=
     waldspurger2010_lift_tx_ell (Sanity.toyD (F := F)) 1 hss hell Filter.univ_mem
@@ -742,7 +742,7 @@ theorem automation_probe_with_gxThetaRead_and_siblings {F : Type} [NontriviallyN
   have hss := isSS_one_W d
   have hell := TxHarmonicCheck.hell_one d
   have h2 := bp_thm_5_5_1_ii_tx d 1 hss hell 0 0 (zero_mem _) (zero_mem _) isTxStronglyCuspidal_zero
-  obtain ⟨h3a, h3b, h3c, h3d⟩ := bp_thm_5_5_1_iv_tx_ell d 1 hss hell 0 0
+  obtain ⟨h3a, h3b, h3c⟩ := bp_thm_5_5_1_iv_tx_ell d 1 hss hell 0 0
     (zero_mem _) (zero_mem _) isTxStronglyCuspidal_zero isTxStronglyCuspidal_zero
   obtain ⟨ω, h4a, h4b, h4c, h4d⟩ := waldspurger2010_lift_tx_ell d 1 hss hell Filter.univ_mem
   let : ∀ S : Subgroup ↥(GSpin d.QW), MeasurableSpace (d.TorusQuot S) := fun _ => borel _
