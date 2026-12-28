@@ -16,7 +16,7 @@ For a short exact sequence `1 → A → B → C → 1` of locally compact groups
 every section `s`.  Given two of the measures the third is determined.  This file computes it:
 
 * `IsWeilSES.of_integral_eq`: it suffices to check the formula for one section and one `f` with
-  `∫ f ≠ 0`;
+  `∫ f ≠ 0` (`IsWeilSES.of_section`: or for one section and all `f`);
 * `IsWeilSES.unique_right`: `μA` and `μB` determine `μC`;
 * `IsWeilSES.of_isCompact_isOpen`: the measures are compatible if some compact open subgroup
   `U ≤ B`, its preimage in `A` and its image in `C` all have measure `1`;
@@ -64,20 +64,24 @@ theorem IsWeilSES.of_integral_eq [SecondCountableTopology C]
   rw [← e]
   exact hc
 
+/-- Haar measures on a short exact sequence are compatible as soon as Weil's formula holds for one
+section and every `f ∈ C_c(B)`. -/
+theorem IsWeilSES.of_section [SecondCountableTopology C]
+    (H : TopologicalGroup.IsSES φ ψ) {s : C → B} (hs : ∀ y, ψ (s y) = y)
+    (h : ∀ f : B → ℝ, Continuous f → HasCompactSupport f →
+      ∫ b, f b ∂μB = ∫ y, ∫ a, f (s y * φ a) ∂μA ∂μC) : IsWeilSES φ ψ μA μB μC := by
+  obtain ⟨f, hf, hfc, h0⟩ := exists_integral_pos_of_isOpenPosMeasure μB
+  exact .of_integral_eq H hs hf hfc h0.ne' (h f hf hfc)
+
+omit [TopologicalSpace A] [T2Space B] [IsTopologicalGroup A] [BorelSpace A] [μA.IsHaarMeasure] in
 /-- The measure on the quotient is determined by those on `A` and `B`. -/
-theorem IsWeilSES.unique_right [SecondCountableTopology C] (H : TopologicalGroup.IsSES φ ψ)
+theorem IsWeilSES.unique_right [SecondCountableTopology C] (hψ : Function.Surjective ψ)
     {μC' : Measure C} [μC'.IsHaarMeasure] (h : IsWeilSES φ ψ μA μB μC)
     (h' : IsWeilSES φ ψ μA μB μC') : μC = μC' := by
-  have hs := Function.surjInv_eq H.isOpenQuotientMap.surjective
   obtain ⟨f, hf, hfc, h0⟩ := exists_integral_pos_of_isOpenPosMeasure μB
-  obtain ⟨c, hc0, hct, hc⟩ := H.exists_integral_eq_integral_smul_haar μA μB
-  have : (c • (haar : Measure C)).IsHaarMeasure := IsHaarMeasure.smul _ hc0 hct
-  have h1 := hc _ hs f hf hfc
-  have key : ∀ (ν : Measure C) [ν.IsHaarMeasure], IsWeilSES φ ψ μA μB ν →
-      c • (haar : Measure C) = ν := fun ν _ hν => by
-    have h2 := hν _ hs f hf hfc
-    exact Measure.eq_haar_of_integral_eq (h1.symm.trans h2) (by rw [← h2]; exact h0.ne')
-  exact (key μC h).symm.trans (key μC' h')
+  have hs := Function.surjInv_eq hψ
+  have h2 := h' _ hs f hf hfc
+  exact eq_haar_of_integral_eq ((h _ hs f hf hfc).symm.trans h2) (h2 ▸ h0.ne')
 
 /-- **Compatibility from a compact open subgroup**: if `U ≤ B` is a compact open subgroup and `U`,
 `U ∩ A` and the image of `U` in `C` have measure `1`, the three Haar measures are compatible. -/
@@ -86,43 +90,33 @@ theorem IsWeilSES.of_isCompact_isOpen [SecondCountableTopology C]
     (hUc : IsCompact (U : Set B)) (hUo : IsOpen (U : Set B)) (hA : μA (φ ⁻¹' U) = 1)
     (hB : μB U = 1) (hC : μC (ψ '' U) = 1) : IsWeilSES φ ψ μA μB μC := by
   have hs := Function.surjInv_eq H.isOpenQuotientMap.surjective
-  have hUcl : IsClopen (U : Set B) := ⟨U.isClosed_of_isOpen hUo, hUo⟩
-  have hUm : MeasurableSet (U : Set B) := hUo.measurableSet
-  have hCm : MeasurableSet (ψ '' U) := (H.isOpenQuotientMap.isOpenMap _ hUo).measurableSet
+  set s := Function.surjInv H.isOpenQuotientMap.surjective
   have hBint : ∫ b, (U : Set B).indicator (1 : B → ℝ) b ∂μB = 1 := by
-    rw [integral_indicator_one hUm, measureReal_def, hB, ENNReal.toReal_one]
+    simp [integral_indicator_one hUo.measurableSet, measureReal_def, hB]
   refine .of_integral_eq H hs (f := (U : Set B).indicator 1)
-    ((continuous_one).indicator (by simp [hUcl.frontier_eq]))
-    (HasCompactSupport.of_support_subset_isCompact hUc Set.support_indicator_subset)
-    (by rw [hBint]; exact one_ne_zero) ?_
+    (continuous_one.indicator (by simp [IsClopen.frontier_eq ⟨U.isClosed_of_isOpen hUo, hUo⟩]))
+    (.of_support_subset_isCompact hUc Set.support_indicator_subset) (by simp [hBint]) ?_
   -- the fibre integral of `1_U` is the indicator of the image of `U`
-  have hfib : ∀ y, ∫ a, (U : Set B).indicator (1 : B → ℝ)
-      (Function.surjInv H.isOpenQuotientMap.surjective y * φ a) ∂μA =
-        (ψ '' U).indicator (1 : C → ℝ) y := fun y => by
-    set b := Function.surjInv H.isOpenQuotientMap.surjective y
-    have hb : ψ b = y := hs y
+  have hfib : ∀ y, ∫ a, (U : Set B).indicator (1 : B → ℝ) (s y * φ a) ∂μA =
+      (ψ '' U).indicator (1 : C → ℝ) y := fun y => by
     by_cases hy : y ∈ ψ '' (U : Set B)
-    · obtain ⟨u, hu, hu'⟩ := hy
-      obtain ⟨a₀, ha₀⟩ := (H.mulExact (b⁻¹ * u)).1 (by rw [map_mul, map_inv, hb, hu',
-        inv_mul_cancel])
-      have e : ∀ a, (U : Set B).indicator (1 : B → ℝ) (b * φ a) =
-          (φ ⁻¹' (U : Set B)).indicator 1 (a₀⁻¹ * a) := fun a => by
-        have : b * φ a = u * φ (a₀⁻¹ * a) := by rw [map_mul, map_inv, ha₀]; group
-        have hiff : b * φ a ∈ U ↔ φ (a₀⁻¹ * a) ∈ U := by
-          rw [this]; exact U.mul_mem_cancel_left hu
+    · obtain ⟨u, hu, rfl⟩ := hy
+      obtain ⟨a₀, ha₀⟩ := (H.mulExact (u⁻¹ * s (ψ u))).1 (by simp [hs])
+      have e : ∀ a, (U : Set B).indicator (1 : B → ℝ) (s (ψ u) * φ a) =
+          (φ ⁻¹' (U : Set B)).indicator 1 (a₀ * a) := fun a => by
         classical
-        simp only [Set.indicator_apply, SetLike.mem_coe, Set.mem_preimage, hiff, Pi.one_apply]
+        simp [Set.indicator_apply, ha₀, mul_assoc, U.mul_mem_cancel_left (U.inv_mem hu)]
       simp_rw [e]
       rw [integral_mul_left_eq_self (fun a => (φ ⁻¹' (U : Set B)).indicator (1 : A → ℝ) a),
         integral_indicator_one (hUo.preimage H.isClosedEmbedding.continuous).measurableSet,
-        measureReal_def, hA, ENNReal.toReal_one,
-        Set.indicator_of_mem (show y ∈ ψ '' (U : Set B) from ⟨u, hu, hu'⟩), Pi.one_apply]
-    · rw [Set.indicator_of_notMem hy]
-      have h : ∀ a, b * φ a ∉ (U : Set B) := fun a ha => hy
-        ⟨_, ha, by rw [map_mul, H.mulExact.apply_apply_eq_one, mul_one, hb]⟩
-      simp [Set.indicator_of_notMem (h _)]
+        measureReal_def, hA, Set.indicator_of_mem (Set.mem_image_of_mem ψ hu)]
+      simp
+    · have h : ∀ a, s y * φ a ∉ (U : Set B) := fun a ha => hy
+        ⟨_, ha, by rw [map_mul, H.mulExact.apply_apply_eq_one, mul_one, hs]⟩
+      simp [Set.indicator_of_notMem (h _), Set.indicator_of_notMem hy]
   simp_rw [hfib]
-  rw [hBint, integral_indicator_one hCm, measureReal_def, hC, ENNReal.toReal_one]
+  rw [hBint, integral_indicator_one (H.isOpenQuotientMap.isOpenMap _ hUo).measurableSet,
+    measureReal_def, hC, ENNReal.toReal_one]
 
 omit [TopologicalSpace A] [IsTopologicalGroup A] [IsTopologicalGroup B] [IsTopologicalGroup C]
   [LocallyCompactSpace B] [LocallyCompactSpace C] [T2Space B] [BorelSpace A] [BorelSpace B]
@@ -174,10 +168,8 @@ theorem _root_.TopologicalGroup.IsSES.prodMap (H₁ : TopologicalGroup.IsSES φ�
 
 variable [IsTopologicalGroup A₁] [IsTopologicalGroup B₁] [IsTopologicalGroup C₁]
   [IsTopologicalGroup A₂] [IsTopologicalGroup B₂] [IsTopologicalGroup C₂]
-  [LocallyCompactSpace B₁] [LocallyCompactSpace C₁] [T2Space B₁]
-  [LocallyCompactSpace B₂] [LocallyCompactSpace C₂] [T2Space B₂]
-  [SecondCountableTopology A₁] [SecondCountableTopology B₁] [SecondCountableTopology C₁]
-  [SecondCountableTopology A₂] [SecondCountableTopology B₂] [SecondCountableTopology C₂]
+  [LocallyCompactSpace B₁] [T2Space B₁] [LocallyCompactSpace B₂] [T2Space B₂]
+  [SecondCountableTopology B₁] [SecondCountableTopology B₂]
   [MeasurableSpace A₁] [BorelSpace A₁] [MeasurableSpace B₁] [BorelSpace B₁]
   [MeasurableSpace C₁] [BorelSpace C₁] [MeasurableSpace A₂] [BorelSpace A₂]
   [MeasurableSpace B₂] [BorelSpace B₂] [MeasurableSpace C₂] [BorelSpace C₂]
@@ -192,6 +184,12 @@ theorem IsWeilSES.prod (H₁ : TopologicalGroup.IsSES φ₁ ψ₁) (H₂ : Topol
       (μC₁.prod μC₂) := by
   have : LocallyCompactSpace A₁ := H₁.isClosedEmbedding.locallyCompactSpace
   have : LocallyCompactSpace A₂ := H₂.isClosedEmbedding.locallyCompactSpace
+  have := H₁.isClosedEmbedding.isEmbedding.secondCountableTopology
+  have := H₂.isClosedEmbedding.isEmbedding.secondCountableTopology
+  have := H₁.isOpenQuotientMap.secondCountableTopology
+  have := H₂.isOpenQuotientMap.secondCountableTopology
+  have : LocallyCompactSpace C₁ := H₁.isOpenQuotientMap.locallyCompactSpace
+  have : LocallyCompactSpace C₂ := H₂.isOpenQuotientMap.locallyCompactSpace
   have hs₁ := Function.surjInv_eq H₁.isOpenQuotientMap.surjective
   have hs₂ := Function.surjInv_eq H₂.isOpenQuotientMap.surjective
   -- compare both sides on a tensor `f₁ ⊗ f₂` with positive integral

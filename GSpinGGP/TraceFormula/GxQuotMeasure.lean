@@ -32,8 +32,14 @@ constant `1`:
 This is the comparison of measures implicit in Beuzart-Plessis, Astérisque 418, (11.6.3), p. 251,
 where `∫ α = 1` is used on `G_x(F)\G(F)`; there the centre is trivial and `Z_G(x) = G_x`.
 
-The statements are the same for `F = ℝ` and `F = ℂ`, with the measures on split tori fixed there.
-The proof of `isWeilSES_dcA_kerDc` uses the compact open subgroups of an ultrametric field.
+Three cases.  The statements are given for ultrametric `F` because `GxbSub`, `dcA`, `txDcA`,
+`kerDc`, `gxFactorMeasure`, `measGmodAG` and `txQuotMeasure` are.  The real and complex
+counterparts are the same statements, provided `dcA`, `txDcA` and `kerDc` are fixed from one Haar
+measure on `F^×`, used for every coordinate; with unrelated normalizations the constant need not be
+`1`.  Two steps have a non-archimedean proof: `isWeilSES_dcA_kerDc` uses compact open subgroups
+(over `ℝ` and `ℂ`: Fubini and the substitution `tᵢ = bᵢ cᵢ⁻¹` in the coordinates of
+`(F^×)⁴ → (F^×)²`), and the unimodularity of `T_x(F)` is `renard_isMulRightInvariant_haar_torusOf`
+(there: real reductive groups are unimodular).
 -/
 
 noncomputable section
@@ -48,35 +54,35 @@ variable {F : Type} [NontriviallyNormedField F] [LocalField F] [IsUltrametricDis
 
 /-! ### The quotients by `A_G(F)` and `F^×` -/
 
-/-- `measGmodAG` is the quotient of `dg` by `d_c a`, for every section of `G(F) → G(F)/A_G(F)`. -/
+/-- `measGmodAG` is the quotient of `dg` by `d_c a`, for every section of `G(F) → G(F)/A_G(F)`.
+
+Same statement over `ℝ` and `ℂ`; ultrametric `F` here only through `dcA` and `measGmodAG`. -/
 theorem isWeilSES_measGmodAG (d : GGPData F) :
     IsWeilSES d.AG.subtype (QuotientGroup.mk' d.AG) d.dcA Measure.haar d.measGmodAG := by
   obtain ⟨μ, hμ, h⟩ := d.isDcQuotientAG_measGmodAG
   obtain rfl := IsDcMeasureAG.unique d hμ d.isDcMeasureAG_dcA
-  obtain ⟨f, hf, hfc, h0⟩ :=
-    exists_integral_pos_of_isOpenPosMeasure (Measure.haar : Measure ↥d.G)
-  exact .of_integral_eq (TopologicalGroup.IsSES.ofClosedSubgroup d.AG d.isClosed_AG)
-    QuotientGroup.out_eq' hf hfc h0.ne' (h f hf hfc)
+  exact .of_section (.ofClosedSubgroup d.AG d.isClosed_AG) QuotientGroup.out_eq' h
 
 variable (d : GGPData F) (x : ↥(GSpin d.QW))
 
 /-- `txQuotMeasure` is the quotient of `dt` by `d_c a`, for every section of
-`T_x(F) → T_x(F)/F^×`. -/
+`T_x(F) → T_x(F)/F^×`.
+
+Same statement over `ℝ` and `ℂ`; ultrametric `F` here only through `txDcA` and `txQuotMeasure`. -/
 theorem isWeilSES_txQuotMeasure :
     IsWeilSES (d.scalarsIn (d.torusOf x)).subtype (QuotientGroup.mk' (d.scalarsIn (d.torusOf x)))
       (d.txDcA x) Measure.haar (d.txQuotMeasure x) := by
   obtain ⟨μ, hμ, h⟩ := d.isTxDcQuotient_txQuotMeasure x
   obtain rfl := hμ.unique (d.isTxDcMeasure_txDcA x)
-  obtain ⟨f, hf, hfc, h0⟩ :=
-    exists_integral_pos_of_isOpenPosMeasure (Measure.haar : Measure ↥(d.torusOf x))
-  exact .of_integral_eq (TopologicalGroup.IsSES.ofClosedSubgroup _ (d.isClosed_scalarsIn_torusOf x))
-    QuotientGroup.out_eq' hf hfc h0.ne' (h f hf hfc)
+  exact .of_section (.ofClosedSubgroup _ (d.isClosed_scalarsIn_torusOf x)) QuotientGroup.out_eq' h
 
-/-- `scalarPair c₁ c₂` lies in the maximal compact subgroup of `A_G(F)` iff `‖c₁‖ = ‖c₂‖ = 1`. -/
-theorem scalarPair_mem_ker_hcA_iff (d : GGPData F) (c₁ c₂ : Fˣ) :
-    (⟨d.scalarPair c₁ c₂, d.scalarPair_mem_AG c₁ c₂⟩ : ↥d.AG) ∈ d.hcA.ker ↔
-      ‖(c₁ : F)‖ = 1 ∧ ‖(c₂ : F)‖ = 1 := by
-  have hs : Continuous d.scalarPairHom := d.continuous_scalarPair.subtype_mk _
+/-- If `scalarPair c₁ c₂` lies in the maximal compact subgroup of `A_G(F)`, then
+`‖c₁‖ = ‖c₂‖ = 1`.
+
+Same statement over `ℝ` and `ℂ`; ultrametric `F` here only through `hcA`. -/
+theorem norm_eq_one_of_scalarPair_mem_ker_hcA (d : GGPData F) (c₁ c₂ : Fˣ)
+    (h : (⟨d.scalarPair c₁ c₂, d.scalarPair_mem_AG c₁ c₂⟩ : ↥d.AG) ∈ d.hcA.ker) :
+    ‖(c₁ : F)‖ = 1 ∧ ‖(c₂ : F)‖ = 1 := by
   have hnorm : ∀ {V : Type} [AddCommGroup V] [Module F V] [FiniteDimensional F V]
       (Q : QuadraticForm F V) (p : ↥d.AG →* ↥(GSpin Q)), Continuous p → ∀ c : Fˣ,
       ∀ a ∈ d.hcA.ker, p a = scalarGSpin Q c → ‖(c : F)‖ = 1 := fun Q p hp c a ha hac => by
@@ -85,24 +91,10 @@ theorem scalarPair_mem_ker_hcA_iff (d : GGPData F) (c₁ c₂ : Fˣ) :
       fun n => d.hcA.ker.zpow_mem ha n
     rw [MonoidHom.comp_apply, hac, detChar_scalarGSpin, norm_pow] at h
     exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) (finrank_cliffordAlgebra_ne_zero Q)).1 h
-  constructor
-  · intro h
-    exact ⟨hnorm d.QW (d.fst.comp d.AG.subtype) (d.continuous_fst.comp continuous_subtypeVal)
-        c₁ _ h rfl,
-      hnorm d.QV (d.snd.comp d.AG.subtype) (d.continuous_snd.comp continuous_subtypeVal)
-        c₂ _ h rfl⟩
-  · -- the pairs of units form a compact group, so their image lies in the maximal compact subgroup
-    rintro ⟨h₁, h₂⟩
-    let U : Subgroup Fˣ := (Units.map (normHom (α := F) : F →* ℝ)).ker
-    have hU : ∀ c : Fˣ, c ∈ U ↔ ‖(c : F)‖ = 1 := fun c => by
-      rw [MonoidHom.mem_ker, Units.ext_iff]; rfl
-    have hUc : IsCompact (U : Set Fˣ) := by
-      convert isCompact_unitSphere (F := F) using 1
-      ext c; exact hU c
-    refine d.isMaxCompact_ker_hcA ((U.prod U).map d.scalarPairHom) ?_
-      ⟨(c₁, c₂), ⟨(hU _).2 h₁, (hU _).2 h₂⟩, rfl⟩
-    rw [Subgroup.coe_map, Subgroup.coe_prod]
-    exact (hUc.prod hUc).image hs
+  exact ⟨hnorm d.QW (d.fst.comp d.AG.subtype) (d.continuous_fst.comp continuous_subtypeVal)
+      c₁ _ h rfl,
+    hnorm d.QV (d.snd.comp d.AG.subtype) (d.continuous_snd.comp continuous_subtypeVal)
+      c₂ _ h rfl⟩
 
 /-! ### The torus `A_{G'_x}(F) × F^× × F^×` and its quotient `A_G(F)` -/
 
@@ -112,8 +104,8 @@ attribute [local instance 1100] normal_AG_restrictFix measurableSpace_GmodAG_res
 
 variable {x} (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
   (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
-  (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d.QV)
-  (hW' : ¬ IsHypPlane (d.restrictFix x hx).QW) (hV' : ¬ IsHypPlane (d.restrictFix x hx).QV)
+  (hW : ¬ IsHypPlane d.QW) (hW' : ¬ IsHypPlane (d.restrictFix x hx).QW)
+  (hV' : ¬ IsHypPlane (d.restrictFix x hx).QV)
 
 /-- `A_{G'_x}(F) × (F^× × F^×)`, the kernel of `gxbProd` (`ker_gxbProd`) as a product of groups. -/
 private abbrev CentreDom : Type :=
@@ -135,13 +127,13 @@ private theorem locallyCompactSpace_centreDom : LocallyCompactSpace (d.CentreDom
 /-- The map `A_{G'_x}(F) × (F^× × F^×) → A_G(F)` induced by `centProd`. -/
 private def centreProd : d.CentreDom hx →* ↥d.AG :=
   ((d.centProd hx).comp (d.centreIncl hx)).codRestrict d.AG fun e =>
-    (d.centProd_mem_AG_iff hx hW hV hW' hV' _).2 ⟨e.1.2, e.2.1.2, e.2.2.2⟩
+    (d.centProd_mem_AG_iff hx hW hW' hV' _).2 ⟨e.1.2, e.2.1.2, e.2.2.2⟩
 
 /-- The kernel of `centProd` lies in `A_{G'_x}(F) × (F^× × F^×)`. -/
 private def kerToCentre : ↥(d.kerCentProd hx) →* d.CentreDom hx :=
   have h : ∀ k : ↥(d.kerCentProd hx), (k : d.CentProdDom hx) ∈ (d.restrictFix x hx).AG.prod
       ((d.scalarsIn (d.torusOf x)).prod (d.scalarsIn (d.torusOf x))) := fun k =>
-    (d.centProd_mem_AG_iff hx hW hV hW' hV' _).1 (by
+    (d.centProd_mem_AG_iff hx hW hW' hV' _).1 (by
       rw [show d.centProd hx k = 1 from k.2]; exact one_mem _)
   (((MonoidHom.fst _ _).comp (d.kerCentProd hx).subtype).codRestrict _ fun k => (h k).1).prod
     ((((MonoidHom.fst _ _).comp ((MonoidHom.snd _ _).comp
@@ -150,22 +142,23 @@ private def kerToCentre : ↥(d.kerCentProd hx) →* d.CentreDom hx :=
         (d.kerCentProd hx).subtype)).codRestrict _ fun k => (h k).2.2))
 
 private theorem isSES_centreProd :
-    TopologicalGroup.IsSES (d.kerToCentre hx hW hV hW' hV') (d.centreProd hx hW hV hW' hV') where
+    TopologicalGroup.IsSES (d.kerToCentre hx hW hW' hV') (d.centreProd hx hW hW' hV') where
   isClosedEmbedding := (IsClosedEmbedding.of_comp_iff (d.isClosedEmbedding_centreIncl hx)).1
     (d.isClosed_kerCentProd hx).isClosedEmbedding_subtypeVal
   isOpenQuotientMap := by
-    have hs : Function.Surjective (d.centreProd hx hW hV hW' hV') := fun a => by
-      obtain ⟨c₁, c₂, h⟩ := d.exists_eq_scalarPair_of_mem_AG hW hV a.2
+    have hs : Function.Surjective (d.centreProd hx hW hW' hV') := fun a => by
+      obtain ⟨c₁, c₂, h⟩ := d.exists_eq_scalarPair_of_mem_AG hW
+        (d.not_isHypPlane_QV_of_restrictFix hx hV') a.2
       exact ⟨(1, (d.txScalarsMk x c₁, d.txScalarsMk x c₂)),
         Subtype.ext ((d.centProd_one_txScalar hx c₁ c₂).trans h.symm)⟩
-    have hc : Continuous (d.centreProd hx hW hV hW' hV') :=
+    have hc : Continuous (d.centreProd hx hW hW' hV') :=
       ((d.continuous_centProd hx).comp (d.isClosedEmbedding_centreIncl hx).continuous).subtype_mk _
     have := d.locallyCompactSpace_centreDom hx
     have : SecondCountableTopology (d.CentreDom hx) :=
       (d.isClosedEmbedding_centreIncl hx).isEmbedding.secondCountableTopology
     have : SigmaCompactSpace (d.CentreDom hx) :=
       sigmaCompactSpace_of_locallyCompact_secondCountable
-    exact ⟨hs, hc, (d.centreProd hx hW hV hW' hV').isOpenMap_of_sigmaCompact hs hc⟩
+    exact ⟨hs, hc, (d.centreProd hx hW hW' hV').isOpenMap_of_sigmaCompact hs hc⟩
   mulExact e := by
     constructor
     · intro h
@@ -173,69 +166,84 @@ private theorem isSES_centreProd :
     · rintro ⟨k, rfl⟩
       exact Subtype.ext k.2
 
+/-- The maximal compact subgroup of `A_{G'_x}(F) × (F^× × F^×)`. -/
+private def centreUnits : Subgroup (d.CentreDom hx) :=
+  (d.restrictFix x hx).hcA.ker.prod ((d.txUnitScalars x).prod (d.txUnitScalars x))
+
+private theorem le_centreUnits_of_isCompact (K : Subgroup (d.CentreDom hx))
+    (hK : IsCompact (K : Set (d.CentreDom hx))) : K ≤ d.centreUnits hx := fun k hk =>
+  ⟨(d.restrictFix x hx).isMaxCompact_ker_hcA (K.map (MonoidHom.fst _ _))
+      (hK.image _root_.continuous_fst) ⟨k, hk, rfl⟩,
+    d.le_txUnitScalars_of_isCompact x (K.map ((MonoidHom.fst _ _).comp (MonoidHom.snd _ _)))
+      (hK.image (_root_.continuous_fst.comp _root_.continuous_snd)) ⟨k, hk, rfl⟩,
+    d.le_txUnitScalars_of_isCompact x (K.map ((MonoidHom.snd _ _).comp (MonoidHom.snd _ _)))
+      (hK.image (_root_.continuous_snd.comp _root_.continuous_snd)) ⟨k, hk, rfl⟩⟩
+
+private theorem isCompact_centreUnits : IsCompact (d.centreUnits hx : Set (d.CentreDom hx)) :=
+  (d.restrictFix x hx).isCompact_ker_hcA.prod
+    ((d.isCompact_txUnitScalars x).prod (d.isCompact_txUnitScalars x))
+
+/-- The maximal compact subgroup meets the kernel of `centProd` in its maximal compact subgroup. -/
+private theorem preimage_centreUnits :
+    d.kerToCentre hx hW hW' hV' ⁻¹' d.centreUnits hx = d.kerUnits hx :=
+  have H := (d.isSES_centreProd hx hW hW' hV').isClosedEmbedding
+  Set.Subset.antisymm (d.le_kerUnits_of_isCompact hx ((d.centreUnits hx).comap _)
+    (H.isCompact_preimage (d.isCompact_centreUnits hx))) fun k hk =>
+      d.le_centreUnits_of_isCompact hx ((d.kerUnits hx).map (d.kerToCentre hx hW hW' hV'))
+        ((d.isCompact_kerUnits hx).image H.continuous) ⟨k, hk, rfl⟩
+
+/-- The maximal compact subgroup maps onto that of `A_G(F)`. -/
+private theorem image_centreUnits :
+    d.centreProd hx hW hW' hV' '' d.centreUnits hx = d.hcA.ker := by
+  refine Set.Subset.antisymm (d.isMaxCompact_ker_hcA ((d.centreUnits hx).map _)
+    ((d.isCompact_centreUnits hx).image
+      (d.isSES_centreProd hx hW hW' hV').isOpenQuotientMap.continuous)) fun a ha => ?_
+  obtain ⟨c₁, c₂, h⟩ := d.exists_eq_scalarPair_of_mem_AG hW
+    (d.not_isHypPlane_QV_of_restrictFix hx hV') a.2
+  obtain rfl : a = ⟨d.scalarPair c₁ c₂, d.scalarPair_mem_AG c₁ c₂⟩ := Subtype.ext h
+  obtain ⟨h₁, h₂⟩ := d.norm_eq_one_of_scalarPair_mem_ker_hcA c₁ c₂ ha
+  have hT := d.mem_txUnitScalars_iff x
+  exact ⟨(1, (d.txScalarsMk x c₁, d.txScalarsMk x c₂)),
+    ⟨one_mem _, (hT _).2 ⟨c₁, h₁, rfl⟩, (hT _).2 ⟨c₂, h₂, rfl⟩⟩,
+    Subtype.ext (d.centProd_one_txScalar hx c₁ c₂)⟩
+
 /-- **The measures on the split tori are compatible**: the quotient of
 `d_c a' ⊗ d_c t₁ ⊗ d_c t₂` on `A_{G'_x}(F) × F^× × F^×` by `d_c k` on the kernel of `centProd` is
-`d_c a` on `A_G(F)`.  The maximal compact subgroup of `A_{G'_x}(F) × F^× × F^×` meets the kernel in
-its maximal compact subgroup and maps onto that of `A_G(F)`. -/
+`d_c a` on `A_G(F)`.
+
+Non-archimedean proof; same statement over `ℝ` and `ℂ` if the three measures come
+from one Haar measure on `F^×`. -/
 private theorem isWeilSES_dcA_kerDc :
-    IsWeilSES (d.kerToCentre hx hW hV hW' hV') (d.centreProd hx hW hV hW' hV') (d.kerDc hx)
+    IsWeilSES (d.kerToCentre hx hW hW' hV') (d.centreProd hx hW hW' hV') (d.kerDc hx)
       ((d.restrictFix x hx).dcA.prod ((d.txDcA x).prod (d.txDcA x))) d.dcA := by
-  have H := d.isSES_centreProd hx hW hV hW' hV'
-  have hT := d.mem_txUnitScalars_iff x
-  have : SecondCountableTopology ↥(d.scalarsIn (d.torusOf x)) := inferInstance
   have := (d.restrictFix x hx).isHaarMeasure_dcA
   have := d.locallyCompactSpace_centreDom hx
   have := Measure.prod.instIsHaarMeasure (d.txDcA x) (d.txDcA x)
   have := Measure.prod.instIsHaarMeasure (d.restrictFix x hx).dcA ((d.txDcA x).prod (d.txDcA x))
-  let U : Subgroup (d.CentreDom hx) :=
-    (d.restrictFix x hx).hcA.ker.prod ((d.txUnitScalars x).prod (d.txUnitScalars x))
-  have hUcoe : (U : Set (d.CentreDom hx)) = ((d.restrictFix x hx).hcA.ker : Set _) ×ˢ
-      ((d.txUnitScalars x : Set _) ×ˢ (d.txUnitScalars x : Set _)) := rfl
-  have hUc : IsCompact (U : Set (d.CentreDom hx)) := (d.restrictFix x hx).isCompact_ker_hcA.prod
-    ((d.isCompact_txUnitScalars x).prod (d.isCompact_txUnitScalars x))
-  have hUo : IsOpen (U : Set (d.CentreDom hx)) := (d.restrictFix x hx).isOpen_ker_hcA.prod
-    ((d.isOpen_txUnitScalars x).prod (d.isOpen_txUnitScalars x))
-  -- the maximal compact subgroup meets the kernel in the pairs of units
-  have hA : d.kerToCentre hx hW hV hW' hV' ⁻¹' U = d.kerUnits hx := by
-    ext k
-    rw [Set.mem_preimage, SetLike.mem_coe, SetLike.mem_coe, mem_kerUnits_iff]
-    constructor
-    · intro h
-      obtain ⟨c, rfl⟩ := d.surjective_kerMk hx k
-      have h' := ((d.restrictFix x hx).scalarPair_mem_ker_hcA_iff c.1 c.2).1 h.1
-      exact ⟨c, h'.1, h'.2, rfl⟩
-    · rintro ⟨c, h₁, h₂, rfl⟩
-      refine ⟨((d.restrictFix x hx).scalarPair_mem_ker_hcA_iff c.1 c.2).2 ⟨h₁, h₂⟩,
-        (hT _).2 ⟨c.1⁻¹, ?_, rfl⟩, (hT _).2 ⟨c.2⁻¹, ?_, rfl⟩⟩
-      · rw [Units.val_inv_eq_inv_val, norm_inv, h₁, inv_one]
-      · rw [Units.val_inv_eq_inv_val, norm_inv, h₂, inv_one]
-  -- and maps onto the maximal compact subgroup of `A_G(F)`
-  have hC : d.centreProd hx hW hV hW' hV' '' U = d.hcA.ker := by
-    refine Set.Subset.antisymm ?_ fun a ha => ?_
-    · have h := d.isMaxCompact_ker_hcA (U.map (d.centreProd hx hW hV hW' hV'))
-        (by rw [Subgroup.coe_map]; exact hUc.image H.isOpenQuotientMap.continuous)
-      exact fun a ha => h ha
-    · obtain ⟨c₁, c₂, h⟩ := d.exists_eq_scalarPair_of_mem_AG hW hV a.2
-      obtain rfl : a = ⟨d.scalarPair c₁ c₂, d.scalarPair_mem_AG c₁ c₂⟩ := Subtype.ext h
-      obtain ⟨h₁, h₂⟩ := (d.scalarPair_mem_ker_hcA_iff c₁ c₂).1 ha
-      exact ⟨(1, (d.txScalarsMk x c₁, d.txScalarsMk x c₂)),
-        ⟨one_mem _, (hT _).2 ⟨c₁, h₁, rfl⟩, (hT _).2 ⟨c₂, h₂, rfl⟩⟩,
-        Subtype.ext (d.centProd_one_txScalar hx c₁ c₂)⟩
-  refine .of_isCompact_isOpen H U hUc hUo ?_ ?_ ?_
-  · rw [hA]; exact d.kerDc_kerUnits hx
-  · rw [hUcoe, Measure.prod_prod, Measure.prod_prod, dcA_ker, txDcA_txUnitScalars, one_mul, one_mul]
-  · rw [hC]; exact d.dcA_ker
+  refine .of_isCompact_isOpen (d.isSES_centreProd hx hW hW' hV') (d.centreUnits hx)
+    (d.isCompact_centreUnits hx) ((d.restrictFix x hx).isOpen_ker_hcA.prod
+      ((d.isOpen_txUnitScalars x).prod (d.isOpen_txUnitScalars x))) ?_ ?_ ?_
+  · rw [preimage_centreUnits]; exact d.kerDc_kerUnits hx
+  · rw [show (d.centreUnits hx : Set (d.CentreDom hx)) = ((d.restrictFix x hx).hcA.ker : Set _) ×ˢ
+      ((d.txUnitScalars x : Set _) ×ˢ (d.txUnitScalars x : Set _)) from rfl, Measure.prod_prod,
+      Measure.prod_prod, dcA_ker, txDcA_txUnitScalars, one_mul, one_mul]
+  · rw [image_centreUnits]; exact d.dcA_ker
 
 /-- **`gxbMeasure = gxFactorMeasure / d_c a`, with constant `1`**: Weil's formula
 `∫_{G_x(F)} f dμ = ∫_{Ḡ_x̄(F)} ∫_{A_G(F)} f(s(y) a) d_c a dy` holds for `μ = gxFactorMeasure` on
 `G_x(F)` and the product measure `dy = gxbMeasure` on `Ḡ_x̄(F)`.  Both are quotients of
 `dg' ⊗ dt₁ ⊗ dt₂` on `G'_x(F) × T_x(F) × T_x(F)`, and the measures on the kernels are compatible
-(`isWeilSES_dcA_kerDc`). -/
+(`isWeilSES_dcA_kerDc`).
+
+Non-archimedean proof; same statement over `ℝ` and `ℂ` provided the measures `dcA`, `txDcA` and
+`kerDc` are fixed from one Haar measure on `F^×`, used for every coordinate: that is what the
+constant `1` needs, since `(F^×)⁴ → (F^×)²`, `(a₁, a₂, t₁, t₂) ↦ (a₁ t₁, a₂ t₂)`, then has quotient
+constant `1`.  Here this common normalization is `vol(𝒪^×) = 1`. -/
 theorem isWeilSES_gxbMeasure :
     IsWeilSES (Subgroup.inclusion (d.AG_le_center.trans (Subgroup.center_le_centralizer
         {d.diag x})))
       ((QuotientGroup.mk' d.AG).subgroupMap (Subgroup.centralizer {d.diag x})) d.dcA
-      (d.gxFactorMeasure hx hss) (d.gxbMeasure hx hss hW hV hW' hV') := by
+      (d.gxFactorMeasure hx hss) (d.gxbMeasure hx hss hW hW' hV') := by
   have := (d.restrictFix x hx).isHaarMeasure_dcA
   have := (d.restrictFix x hx).isHaarMeasure_measGmodAG
   have := Measure.prod.instIsHaarMeasure (d.txDcA x) (d.txDcA x)
@@ -246,13 +254,13 @@ theorem isWeilSES_gxbMeasure :
   have hQ := ((d.restrictFix x hx).isWeilSES_measGmodAG.prod
     (.ofClosedSubgroup _ (d.restrictFix x hx).isClosed_AG) (hT.prodMap hT)
     ((d.isWeilSES_txQuotMeasure x).prod hT hT (d.isWeilSES_txQuotMeasure x))).map_right
-      (d.gxbEquiv hx hss hW hV hW' hV') (ψ' := d.gxbProd hx hss) fun _ => rfl
+      (d.gxbEquiv hx hss hW hW' hV') (ψ' := d.gxbProd hx hss) fun _ => rfl
   exact .stages (d.isSES_centProdCent hx hss) (d.isClosedEmbedding_centreIncl hx)
-    (d.isSES_centreProd hx hW hV hW' hV').isOpenQuotientMap.surjective (fun _ => rfl)
+    (d.isSES_centreProd hx hW hW' hV').isOpenQuotientMap.surjective (fun _ => rfl)
     (fun _ => rfl)
     (fun s hs f hf hfc =>
       (d.isGxFactorMeasure_gxFactorMeasure hx hss).integral_eq s hs f hf hfc)
-    hQ (d.isWeilSES_dcA_kerDc hx hW hV hW' hV')
+    hQ (d.isWeilSES_dcA_kerDc hx hW hW' hV')
 
 /-! ### The quotients `G_x(F)\G(F)` and `Ḡ_x̄(F)\Ḡ(F)` -/
 
@@ -267,7 +275,9 @@ private theorem coe_centralizerEquivComap (z : ↥(Subgroup.centralizer {d.diag 
     (d.centralizerEquivComap x z : ↥d.G) = z := ContinuousMulEquiv.coe_ofSubgroups_apply _ _ z
 
 variable (x) in
-/-- **`G_x(F)\G(F) ≃ Ḡ_x̄(F)\Ḡ(F)`**, `[g] ↦ [ḡ]`. -/
+/-- **`G_x(F)\G(F) ≃ Ḡ_x̄(F)\Ḡ(F)`**, `[g] ↦ [ḡ]`.
+
+Same statement over `ℝ` and `ℂ`; ultrametric `F` here only through `GxbSub`. -/
 def gxCosetHomeomorph : CosetSpace (Subgroup.centralizer {d.diag x}).subtype ≃ₜ
     CosetSpace (d.GxbSub x).subtype :=
   (CosetSpace.mapHomeomorph _ _ (d.centralizerEquivComap x).toMulEquiv
@@ -278,15 +288,18 @@ theorem gxCosetHomeomorph_mk (g : ↥d.G) :
     d.gxCosetHomeomorph x (CosetSpace.mk _ g) = CosetSpace.mk _ (QuotientGroup.mk g) := rfl
 
 /-- **Quotient measures on `G_x(F)\G(F)` and `Ḡ_x̄(F)\Ḡ(F)`**: a quotient measure for `dg` and
-`gxFactorMeasure` is one for `measGmodAG` and `gxbMeasure`, with constant `1`. -/
+`gxFactorMeasure` is one for `measGmodAG` and `gxbMeasure`, with constant `1`.
+
+Non-archimedean proof; same statement over `ℝ` and `ℂ` under
+the condition of `isWeilSES_gxbMeasure`. -/
 theorem isWeilMeasure_GxbSub
     {m : Measure (CosetSpace (Subgroup.centralizer {d.diag x}).subtype)}
     (hm : IsWeilMeasure (Subgroup.centralizer {d.diag x}).subtype Measure.haar
       (d.gxFactorMeasure hx hss) m) :
-    IsWeilMeasure (d.GxbSub x).subtype d.measGmodAG (d.gxbMeasure hx hss hW hV hW' hV')
+    IsWeilMeasure (d.GxbSub x).subtype d.measGmodAG (d.gxbMeasure hx hss hW hW' hV')
       (m.map (d.gxCosetHomeomorph x)) := by
   have := d.isMulRightInvariant_gxFactorMeasure hx hss
-  have := isMulRightInvariant_GxbSub hss (d.gxbMeasure hx hss hW hV hW' hV')
+  have := isMulRightInvariant_GxbSub hss (d.gxbMeasure hx hss hW hW' hV')
   have H := TopologicalGroup.IsSES.ofClosedSubgroup d.AG d.isClosed_AG
   have h := hm.map (ι' := ((d.GxbSub x).comap (QuotientGroup.mk' d.AG)).subtype)
     (d.centralizerEquivComap x) (ContinuousMulEquiv.refl ↥d.G) d.coe_centralizerEquivComap
@@ -294,8 +307,8 @@ theorem isWeilMeasure_GxbSub
   have hS : IsWeilSES (H.comapIncl (d.GxbSub x))
       ((QuotientGroup.mk' d.AG).subgroupComap (d.GxbSub x)) d.dcA
       ((d.gxFactorMeasure hx hss).map (d.centralizerEquivComap x))
-      (d.gxbMeasure hx hss hW hV hW' hV') :=
-    (d.isWeilSES_gxbMeasure hx hss hW hV hW' hV').map_middle (d.centralizerEquivComap x)
+      (d.gxbMeasure hx hss hW hW' hV') :=
+    (d.isWeilSES_gxbMeasure hx hss hW hW' hV').map_middle (d.centralizerEquivComap x)
       (fun a => Subtype.ext (by rw [coe_centralizerEquivComap]; rfl)) fun z =>
         Subtype.ext (congrArg QuotientGroup.mk (d.coe_centralizerEquivComap z))
   have h' := isWeilMeasure_map_of_isSES_central H
@@ -306,33 +319,22 @@ theorem isWeilMeasure_GxbSub
 
 /-! ### Conjugation by `Z̃_G(diag x)` -/
 
-/-- Conjugation by `w ∈ Z̃_G(diag x)`, as an automorphism of `G_x(F)`. -/
-private def conjCentralizer {w : ↥d.G} (hw : w ∈ d.centralizerModAG (d.diag x)) :
-    ↥(Subgroup.centralizer {d.diag x}) ≃ₜ* ↥(Subgroup.centralizer {d.diag x}) :=
-  (d.conjG w).ofSubgroups _ _ (Subgroup.ext fun z => by
-    constructor
-    · rintro ⟨y, hy, rfl⟩
-      exact d.conj_mem_centralizer_of_mem_centralizerModAG hw hy
-    · intro hz
-      refine ⟨w⁻¹ * z * w, ?_, ?_⟩
-      · simpa using d.conj_mem_centralizer_of_mem_centralizerModAG (inv_mem hw) hz
-      · change w * (w⁻¹ * z * w) * w⁻¹ = z
-        group)
-
-private theorem coe_conjCentralizer {w : ↥d.G} (hw : w ∈ d.centralizerModAG (d.diag x))
-    (z : ↥(Subgroup.centralizer {d.diag x})) :
-    (d.conjCentralizer hw z : ↥d.G) = w * z * w⁻¹ :=
-  ContinuousMulEquiv.coe_ofSubgroups_apply _ _ z
+omit [IsUltrametricDist F] in
+private theorem mem_normalizer {w : ↥d.G} (hw : w ∈ d.centralizerModAG (d.diag x)) :
+    w ∈ Subgroup.normalizer (Subgroup.centralizer {d.diag x} : Set ↥d.G) :=
+  Subgroup.le_normalizer_of_normal_subgroupOf (d.centralizer_le_centralizerModAG _) hw
 
 /-- **Conjugation by an element of `Z̃_G(diag x)` preserves `gxFactorMeasure`**: `w²` lies in the
-unimodular group `G_x(F)`. -/
-theorem map_conj_gxFactorMeasure {w : ↥d.G} (hw : w ∈ d.centralizerModAG (d.diag x))
-    (φ : ↥(Subgroup.centralizer {d.diag x}) ≃ₜ* ↥(Subgroup.centralizer {d.diag x}))
-    (hφ : ∀ z, (φ z : ↥d.G) = w * z * w⁻¹) :
-    (d.gxFactorMeasure hx hss).map φ = d.gxFactorMeasure hx hss := by
+unimodular group `G_x(F)`.
+
+Non-archimedean proof; same statement over `ℝ` and `ℂ` (the
+unimodularity of `G_x(F)` is cited for non-archimedean `F`). -/
+theorem map_conj_gxFactorMeasure {w : ↥d.G} (hw : w ∈ d.centralizerModAG (d.diag x)) :
+    (d.gxFactorMeasure hx hss).map ((Subgroup.centralizer {d.diag x}).normalizerConj
+      ⟨w, d.mem_normalizer hw⟩) = d.gxFactorMeasure hx hss := by
   have := d.isMulRightInvariant_gxFactorMeasure hx hss
   have : (d.gxFactorMeasure hx hss).Regular := Measure.Regular.smul (d.gxFactorScale_ne_top hx hss)
-  refine map_eq_self_of_conj_of_pow_mem _ φ hφ two_ne_zero ?_
+  refine map_normalizerConj_eq_self_of_pow_mem (d.gxFactorMeasure hx hss) _ two_ne_zero ?_
   have h2 : ∀ ζ : rootsOfUnity 2 F, ζ ^ 2 = 1 := fun ζ =>
     Subtype.ext ((mem_rootsOfUnity 2 _).1 ζ.2)
   have h : (⟨w, hw⟩ : ↥(d.centralizerModAG (d.diag x))) ^ 2 ∈ (d.dxSignHom x).ker := by
@@ -344,7 +346,10 @@ theorem map_conj_gxFactorMeasure {w : ↥d.G} (hw : w ∈ d.centralizerModAG (d.
 /-! ### The normalization of `α` -/
 
 /-- Left translation by `w⁻¹`, `w ∈ Z̃_G(diag x)`, does not change the integral over
-`G_x(F)\G(F)` of a left `G_x(F)`-invariant function. -/
+`G_x(F)\G(F)` of a left `G_x(F)`-invariant function.
+
+Non-archimedean proof; same statement over `ℝ` and `ℂ` (as for
+`map_conj_gxFactorMeasure`). -/
 theorem integral_inv_mul_out_centralizer
     {m : Measure (CosetSpace (Subgroup.centralizer {d.diag x}).subtype)}
     (hm : IsWeilMeasure (Subgroup.centralizer {d.diag x}).subtype Measure.haar
@@ -356,40 +361,35 @@ theorem integral_inv_mul_out_centralizer
   have := d.isMulRightInvariant_gxFactorMeasure hx hss
   have hcl : IsClosedEmbedding (Subgroup.centralizer {d.diag x}).subtype :=
     (Set.isClosed_centralizer _).isClosedEmbedding_subtypeVal
+  let e := (Subgroup.centralizer {d.diag x}).normalizerConj ⟨w⁻¹, d.mem_normalizer (inv_mem hw)⟩
+  have he : ∀ s, (Subgroup.centralizer {d.diag x}).subtype (e s) = d.conjG w⁻¹ s :=
+    Subgroup.coe_normalizerConj_apply _ _
   -- conjugation by `w⁻¹` preserves `m`
-  have h := hm.map (ι' := (Subgroup.centralizer {d.diag x}).subtype)
-    (d.conjCentralizer (inv_mem hw)) (d.conjG w⁻¹) (d.coe_conjCentralizer _)
-  rw [d.map_conjG_haar, d.map_conj_gxFactorMeasure hx hss (inv_mem hw) _
-    (d.coe_conjCentralizer _)] at h
-  have e := hm.unique hcl.continuous hcl h
-  -- `α(w⁻¹ g) = K(w⁻¹ g w)` with `K(g) = α(g w⁻¹)`
-  have h1 := integral_map_mapHomeomorph (ι := (Subgroup.centralizer {d.diag x}).subtype)
-    (ι' := (Subgroup.centralizer {d.diag x}).subtype) (d.conjCentralizer (inv_mem hw)).toMulEquiv
-    (d.conjG w⁻¹) (d.coe_conjCentralizer _) m (fun g => α (g * w⁻¹)) fun s g => by
-      rw [mul_assoc]; exact hαz _ s.2 _
-  rw [← e] at h1
-  calc ∫ q, α (w⁻¹ * CosetSpace.out (Subgroup.centralizer {d.diag x}).subtype q) ∂m
-      = ∫ q, α (CosetSpace.out (Subgroup.centralizer {d.diag x}).subtype q * w⁻¹) ∂m := by
-        rw [h1]
-        refine integral_congr_ae (.of_forall fun q => ?_)
-        simp only [conjG_apply, inv_inv, mul_inv_cancel_right]
-    _ = ∫ q, α (CosetSpace.out (Subgroup.centralizer {d.diag x}).subtype
-          (CosetSpace.mulRight _ w⁻¹ q)) ∂m := by
-        refine integral_congr_ae (.of_forall fun q => ?_)
-        conv_rhs => rw [← CosetSpace.mk_out _ q]
-        exact (CosetSpace.apply_out_mk _ (fun s g => hαz _ s.2 g) _).symm
-    _ = _ := (hm.measurePreserving_mulRight hcl w⁻¹).integral_comp
-        (CosetSpace.mulRight _ w⁻¹).measurableEmbedding
-          fun q => α (CosetSpace.out (Subgroup.centralizer {d.diag x}).subtype q)
+  have h := hm.map (ι' := (Subgroup.centralizer {d.diag x}).subtype) e (d.conjG w⁻¹) he
+  rw [d.map_conjG_haar, d.map_conj_gxFactorMeasure hx hss (inv_mem hw)] at h
+  -- so `[g] ↦ [w⁻¹ g w] ↦ [w⁻¹ g]` does
+  let L := (CosetSpace.mapHomeomorph (Subgroup.centralizer {d.diag x}).subtype
+    (Subgroup.centralizer {d.diag x}).subtype e.toMulEquiv (d.conjG w⁻¹) he).trans
+    (CosetSpace.mulRight _ w⁻¹)
+  have hL : MeasurePreserving L m m := (hm.measurePreserving_mulRight hcl w⁻¹).comp
+    ⟨(Homeomorph.continuous _).measurable, (hm.unique hcl.continuous hcl h).symm⟩
+  refine (integral_congr_ae (.of_forall fun q => ?_)).trans
+    (hL.integral_comp L.measurableEmbedding fun q => α (CosetSpace.out _ q))
+  conv_rhs => rw [← CosetSpace.mk_out _ q]
+  refine Eq.trans ?_ (CosetSpace.apply_out_mk _ (fun s g => hαz _ s.2 g) _).symm
+  simp
 
 /-- **`∫ α_w = 1`**: if the left `G_x(F)`-invariant function `α` has integral `1` over `G_x(F)\G(F)`
 for `dg` and `gxFactorMeasure`, then for every `w ∈ Z̃_G(diag x)` the function `α(w⁻¹ ·)` has
 integral `1` over `Ḡ_x̄(F)\Ḡ(F)` for `measGmodAG` and the product measure `gxbMeasure`
-(Beuzart-Plessis, Astérisque 418, (11.6.3), p. 251, where `∫ α = 1`). -/
+(Beuzart-Plessis, Astérisque 418, (11.6.3), p. 251, where `∫ α = 1`).
+
+Non-archimedean proof; same statement over `ℝ` and `ℂ` under
+the condition of `isWeilSES_gxbMeasure`. -/
 theorem integral_alpha_eq_one
     {m₂ : Measure (CosetSpace (d.GxbSub x).subtype)}
     (hm₂ : IsWeilMeasure (d.GxbSub x).subtype d.measGmodAG
-      (d.gxbMeasure hx hss hW hV hW' hV') m₂)
+      (d.gxbMeasure hx hss hW hW' hV') m₂)
     {α : ↥d.G → ℂ} (hαz : ∀ z ∈ Subgroup.centralizer {d.diag x}, ∀ g, α (z * g) = α g)
     (hα1 : ∀ m : Measure (CosetSpace (Subgroup.centralizer {d.diag x}).subtype),
       IsWeilMeasure (Subgroup.centralizer {d.diag x}).subtype Measure.haar
@@ -398,14 +398,14 @@ theorem integral_alpha_eq_one
     ∫ q, α ((w : ↥d.G)⁻¹ *
       Quotient.out (CosetSpace.out (d.GxbSub x).subtype q : d.GmodAG)) ∂m₂ = 1 := by
   have := d.isMulRightInvariant_gxFactorMeasure hx hss
-  have := isMulRightInvariant_GxbSub hss (d.gxbMeasure hx hss hW hV hW' hV')
+  have := isMulRightInvariant_GxbSub hss (d.gxbMeasure hx hss hW hW' hV')
   have hcl : IsClosedEmbedding (Subgroup.centralizer {d.diag x}).subtype :=
     (Set.isClosed_centralizer _).isClosedEmbedding_subtypeVal
   have hcl' : IsClosedEmbedding (d.GxbSub x).subtype :=
     (d.isClosed_GxbSub x).isClosedEmbedding_subtypeVal
   obtain ⟨m, hm, -⟩ := weil_quotient_radon _ hcl.continuous hcl
     (Measure.haar : Measure ↥d.G) (d.gxFactorMeasure hx hss)
-  obtain rfl := hm₂.unique hcl'.continuous hcl' (d.isWeilMeasure_GxbSub hx hss hW hV hW' hV' hm)
+  obtain rfl := hm₂.unique hcl'.continuous hcl' (d.isWeilMeasure_GxbSub hx hss hW hW' hV' hm)
   rw [(d.gxCosetHomeomorph x).measurableEmbedding.integral_map]
   refine Eq.trans ?_ ((d.integral_inv_mul_out_centralizer hx hss hm hαz w.2).trans (hα1 m hm))
   refine integral_congr_ae (.of_forall fun q => ?_)
@@ -418,11 +418,9 @@ theorem integral_alpha_eq_one
     group
   have hout : ∀ g : ↥d.G, α ((w : ↥d.G)⁻¹ * Quotient.out (QuotientGroup.mk g : d.GmodAG)) =
       α ((w : ↥d.G)⁻¹ * g) := fun g => by
-    obtain ⟨a, ha⟩ := QuotientGroup.mk_out_eq_mul d.AG g
-    have hc := Subgroup.mem_center_iff.1 (d.AG_le_center a.2) g
-    change α (_ * Quotient.out (QuotientGroup.mk g : ↥d.G ⧸ d.AG)) = _
-    rw [ha, hc]
-    exact hinv _ (Subgroup.center_le_centralizer _ (d.AG_le_center a.2)) g
+    refine comp_out_mk_of_invariant d.AG (f := fun g => α ((w : ↥d.G)⁻¹ * g)) (fun g a ha => ?_) g
+    rw [Subgroup.mem_center_iff.1 (d.AG_le_center ha) g]
+    exact hinv _ (Subgroup.center_le_centralizer _ (d.AG_le_center ha)) g
   induction q using CosetSpace.ind with | h g =>
   beta_reduce
   rw [gxCosetHomeomorph_mk, CosetSpace.apply_out_mk (d.GxbSub x).subtype
