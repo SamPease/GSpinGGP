@@ -450,6 +450,7 @@ import GSpinGGP.TraceFormula.FlagLevi
 import GSpinGGP.TraceFormula.GoodParabolic
 import GSpinGGP.TraceFormula.GoodParabolicOpen
 import GSpinGGP.TraceFormula.WeakCartan
+import GSpinGGP.TraceFormula.SimpleRootChar
 import GSpinGGP.TraceFormula.ConeTorus
 import GSpinGGP.TraceFormula.Interface
 import GSpinGGP.TraceFormula.GermTranslate
