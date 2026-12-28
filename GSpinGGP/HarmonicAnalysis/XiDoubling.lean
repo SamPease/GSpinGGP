@@ -2,17 +2,17 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.Foundations.CosetSpaceMeasurable
 import GSpinGGP.HarmonicAnalysis.HarishChandraXi
 
 /-!
 # Integrals of `Ξ(u h g)` over a subgroup
 
-`IwasawaDecomp.exists_lintegral_xi_quotient_mul_le`: `∫_{H/S} Ξ(u h g) dh ≤ C Ξ(g) ∫_{H/S} Ξ(u h)
-dh`
-for a subgroup `H` of `G`, a central subgroup `S` of `H`, and the `g` such that the `g⁻¹ h⁻¹ k g`
-stay in a fixed compact set for `k ∈ K` close to `1` and suitable `h = h(k) ∈ H`. When `H` is
-spherical this holds uniformly for `g` in a cone: the argument of the proof of
-BP, Prop. 6.7.1(v), Astérisque 418, p. 152.
+`IwasawaDecomp.exists_lintegral_xi_quotient_mul_le`:
+`∫_{H/S} Ξ(u h g) dh ≤ C Ξ(g) ∫_{H/S} Ξ(u h) dh` for a subgroup `H` of `G`, a central subgroup `S`
+of `H`, and the `g` such that the `g⁻¹ h⁻¹ k g` stay in a fixed compact set for `k ∈ K` close to `1`
+and suitable `h = h(k) ∈ H`. When `H` is spherical this holds uniformly for `g` in a cone: the
+argument of the proof of BP, Prop. 6.7.1(v), Astérisque 418, p. 152.
 
 The integral `J(y) = ∫_{H/S} Ξ(u h y) dh` is left `H`-invariant, so `J(g) ≤ C J(k g)` for `k` close
 to `1`; then integrate over `K` and use `∫_K Ξ(x k g) dk = Ξ(x) Ξ(g)`. Nothing here is special to
@@ -47,13 +47,11 @@ variable {H : Subgroup G} {S : Subgroup ↥H} [S.Normal]
 
 omit [S.Normal] [MeasurableSpace (↥H ⧸ S)] [BorelSpace (↥H ⧸ S)]
   [SecondCountableTopology (↥H ⧸ S)] in
-private theorem xi_out_mk (hS : ∀ s ∈ S, (s : G) ∈ I.P ∧ (s : G) ∈ Subgroup.center G) (u y : G)
-    (h : ↥H) : I.xi (u * (Quotient.out (QuotientGroup.mk h : ↥H ⧸ S) : ↥H) * y) =
-      I.xi (u * h * y) := by
-  obtain ⟨s, hs⟩ := QuotientGroup.mk_out_eq_mul S h
-  obtain ⟨hP, hc⟩ := hS s s.2
+private theorem xi_mul_of_mem (hS : ∀ s ∈ S, (s : G) ∈ I.P ∧ (s : G) ∈ Subgroup.center G) (u y : G)
+    (h s : ↥H) (hs : s ∈ S) : I.xi (u * ((h * s : ↥H) : G) * y) = I.xi (u * h * y) := by
+  obtain ⟨hP, hc⟩ := hS s hs
   have hc' := Subgroup.mem_center_iff.1 hc
-  rw [hs, show u * ((h * s : ↥H) : G) * y = (s : ↥H) * (u * h * y) by
+  rw [show u * ((h * s : ↥H) : G) * y = s * (u * h * y) by
     rw [Subgroup.coe_mul, ← mul_assoc, hc', mul_assoc]]
   exact I.xi_mul_left_of_central hP hc' _
 
@@ -83,13 +81,10 @@ theorem exists_lintegral_xi_quotient_mul_le
     ∫⁻ q : ↥H ⧸ S, ENNReal.ofReal (I.xi (u * (Quotient.out q : ↥H) * y)) ∂μ with hJ
   -- `J` is left `H`-invariant
   have hJH : ∀ (h : ↥H) (y : G), J (h * y) = J y := fun h y => by
-    refine Eq.trans (lintegral_congr fun q => ?_) (lintegral_mul_right_eq_self
-      (fun q : ↥H ⧸ S => ENNReal.ofReal (I.xi (u * (Quotient.out q : ↥H) * y)))
-      (QuotientGroup.mk h : ↥H ⧸ S))
-    induction q using QuotientGroup.induction_on with
-    | H h' =>
-      rw [← QuotientGroup.mk_mul, I.xi_out_mk hS, I.xi_out_mk hS, Subgroup.coe_mul]
-      simp only [mul_assoc]
+    refine Eq.trans (lintegral_congr fun q => ?_) (lintegral_out_mul_right_of_invariant μ
+      (f := fun h : ↥H => ENNReal.ofReal (I.xi (u * h * y)))
+      (fun h s hs => congrArg _ (I.xi_mul_of_mem hS u y h s hs)) h)
+    simp only [Subgroup.coe_mul, mul_assoc]
   have hJk : ∀ k ∈ W', J g ≤ ENNReal.ofReal C * J (k * g) := fun k hk => by
     obtain ⟨h, hh, hd⟩ := hg k (hW₁ hk)
     have e : J (k * g) = J (h⁻¹ * k * g) := by
@@ -109,7 +104,9 @@ theorem exists_lintegral_xi_quotient_mul_le
     refine ((IsOpenQuotientMap.id (X := ↥I.K)).prodMap
       (QuotientGroup.isOpenQuotientMap_mk (N := S))).isQuotientMap.continuous_iff.2 ?_
     refine Continuous.congr (f := fun p : ↥I.K × ↥H => I.xi (u * p.2 * (p.1 * g)))
-      (I.continuous_xi.comp (by fun_prop)) fun p => (I.xi_out_mk hS _ _ _).symm
+      (I.continuous_xi.comp (by fun_prop)) fun p =>
+        (comp_out_mk_of_invariant S (f := fun h : ↥H => I.xi (u * h * (p.1 * g)))
+          (I.xi_mul_of_mem hS _ _) p.2).symm
   have key : J g * haar W' ≤ ENNReal.ofReal C * (haar (Set.univ : Set ↥I.K) *
       (ENNReal.ofReal (I.xi g) *
         ∫⁻ q : ↥H ⧸ S, ENNReal.ofReal (I.xi (u * (Quotient.out q : ↥H))) ∂μ)) :=

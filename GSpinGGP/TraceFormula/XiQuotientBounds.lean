@@ -55,8 +55,7 @@ theorem prop_8_4_1_iv (C₀ : Set ↥d.G) (hC₀' : (interior C₀).Nonempty) {e
         (fun q => d.xiHG C₀ q ^ 2 * d.logNormHG q ^ e) q) ∂d.weilMeasureHG ≤
         ENNReal.ofReal (A * c ^ R) := by
   obtain ⟨n, l, b, hb, hf, h0⟩ := d.exists_isFrame_z00
-  have hb0 : ∀ i : Fin n, (i : ℕ) = 0 → (b i).1 = 0 := fun i hi => by
-    rw [show i = ⟨0, (Nat.zero_le l).trans_lt hf.lt⟩ from Fin.ext hi, h0]; rfl
+  have hb0 := fst_eq_zero_of_z00 h0
   obtain ⟨CS, hCS, M, N, hg⟩ := exists_growth_cone hb hf h0
   let W := d.weakCartanData hb hf hb0 CS hCS M N hg
   obtain ⟨M', N', hg'⟩ := W.hasPolynomialGrowth d.isLogNorm_logNormModAG d.mkHG_surjective

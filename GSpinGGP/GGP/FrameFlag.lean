@@ -166,6 +166,26 @@ theorem IsDiag.mem_flagLevi (ha : IsDiag Q W e f a t) (hF : IsHypFrame Q W e f)
   rw [ha.apply_basis hF, map_smul, smul_apply, Basis.repr_self,
     Finsupp.single_eq_of_ne (by rintro rfl; exact hi rfl), smul_zero]
 
+/-- A diagonal element acts by a scalar on each weight space, so it commutes with the Levi
+subgroup. -/
+theorem IsDiag.commute_specP (hF : IsHypFrame Q W e f) (ha : IsDiag Q W e f a t) {y : GSpin Q}
+    (hy : y ∈ flagLevi (Q := Q) hF.frameBasis (wt n (finrank K W))) :
+    Commute (specP Q y) (specP Q a) := by
+  -- the scalar by which `a` acts in weight `k`
+  let c : ℤ → K := fun k => if h : k.natAbs - 1 < n then
+    (if 0 < k then (t ⟨_, h⟩ : K) else if k < 0 then ((t ⟨_, h⟩)⁻¹ : Kˣ) else 1) else 1
+  refine LinearEquiv.toLinearMap_injective (commute_of_mem_flagLevi hy (c := c) fun j =>
+    (ha.apply_basis hF j).trans (congrArg (· • hF.frameBasis j) ?_)).symm
+  rcases j with i | i | i
+  · simp [c, wt, frameWts]
+  · have h1 : ((i : ℤ) + 1).natAbs - 1 = i := by omega
+    have h2 : (0 : ℤ) < (i : ℤ) + 1 := by omega
+    simp [c, wt, frameWts, h1, h2]
+  · have h1 : (-1 + -(i : ℤ)).natAbs - 1 = i := by omega
+    have h2 : ¬ (0 : ℤ) < -1 + -(i : ℤ) := by omega
+    have h3 : -1 + -(i : ℤ) < 0 := by omega
+    simp [c, wt, frameWts, h1, h2, h3]
+
 /-- `det(a | V_{i+1}) = tᵢ` for `a` diagonal with parameters `t`. -/
 theorem IsDiag.wtDet (ha : IsDiag Q W e f a t) (hF : IsHypFrame Q W e f) (i : Fin n) :
     (GSpinGGP.wtDet (Q := Q) hF.frameBasis (wt n (finrank K W)) ((i : ℤ) + 1)

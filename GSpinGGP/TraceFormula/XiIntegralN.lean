@@ -19,7 +19,7 @@ Let `P = M N` be the stabilizer of `Z_•`, with `M = G₀ A` (`GGPData.flagLevi
 the proof of Prop. 6.7.1(v)). The case `a = 1`, `g₀ ∈ GSpin(W)`, with `σ_G` for `σ_{A_G\G}`, is
 `GGPData.exists_lintegral_N_xiHC_le`.
 
-`A(F)` commutes with `M(F)` up to signs (`exists_conj_eq_scalar_mul_of_mem_flagLeviZ`), which is
+`A(F)` commutes with `M(F)` up to signs (`exists_mul_eq_scalarPair_mul`), which is
 enough for `Ξ^M(a m) = Ξ^M(m)`.
 -/
 
@@ -29,50 +29,6 @@ open MeasureTheory MeasureTheory.Measure
 open scoped ENNReal Topology
 
 namespace GSpinGGP
-
-/-- If `a` is central up to central elements of square `1`, then `a²` is central. -/
-theorem mul_self_mem_center_of_sign {G : Type*} [Group G] {a : G}
-    (hc : ∀ g, ∃ z ∈ Subgroup.center G, z * z = 1 ∧ g * a = z * a * g) :
-    a * a ∈ Subgroup.center G := Subgroup.mem_center_iff.2 fun g => by
-  obtain ⟨z, hz, hzz, h⟩ := hc g
-  have hz' := Subgroup.mem_center_iff.1 hz a
-  calc g * (a * a) = z * a * (g * a) :=
-        (mul_assoc _ _ _).symm.trans ((congrArg (· * a) h).trans (mul_assoc _ _ _))
-    _ = z * a * (z * a * g) := congrArg (z * a * ·) h
-    _ = z * (a * z) * a * g := by group
-    _ = z * z * (a * a) * g := by rw [hz']; group
-    _ = a * a * g := by rw [hzz, one_mul]
-
-/-- `δ(a) = 1` if `a²` is central. -/
-theorem modularCharacter_eq_one_of_mul_self_mem_center {G : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] [LocallyCompactSpace G] {a : G} (h : a * a ∈ Subgroup.center G) :
-    modularCharacter a = 1 := by
-  have h1 := TauCeti.modularCharacter_eq_one_of_mem_center h
-  rw [map_mul, ← sq] at h1
-  exact (pow_eq_one_iff_of_nonneg zero_le two_ne_zero).1 h1
-
-/-- **`Ξ(a g) = Ξ(g)` for `a ∈ P` central up to signs**: `g a = z a g` with `z = z(g)` a central
-element of `P` of square `1`. Then `a²` is central, so `δ_P(a) = 1`. -/
-theorem IwasawaDecomp.xi_mul_left_of_sign {G : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G]
-    (I : IwasawaDecomp G) {a : G} (ha : a ∈ I.P)
-    (hc : ∀ g, ∃ z ∈ I.P, z ∈ Subgroup.center G ∧ z * z = 1 ∧ g * a = z * a * g) (g : G) :
-    I.xi (a * g) = I.xi g := by
-  have hcen : ∀ {z : G}, z ∈ Subgroup.center G → ∀ (hz : z ∈ I.P), I.delta ⟨z, hz⟩ = 1 :=
-    fun h hz => I.delta_eq_one_of_central _ fun y =>
-      Subtype.ext (Subgroup.mem_center_iff.1 h y)
-  have h2 : a * a ∈ Subgroup.center G :=
-    mul_self_mem_center_of_sign fun g => (hc g).imp fun _ h => h.2
-  have hδ : I.delta ⟨a, ha⟩ = 1 := congrArg NNReal.toReal
-    (modularCharacter_eq_one_of_mul_self_mem_center (Subgroup.mem_center_iff.2 fun y =>
-      Subtype.ext (Subgroup.mem_center_iff.1 h2 y)))
-  have h : ∀ k : ↥I.K, I.rho ((k : G) * (a * g)) = I.rho ((k : G) * g) := fun k => by
-    obtain ⟨z, hzP, hz, -, h⟩ := hc k
-    rw [← mul_assoc, h, mul_assoc,
-      show z * a = ((⟨z, hzP⟩ * ⟨a, ha⟩ : ↥I.P) : G) from rfl, I.rho_mul_left, I.delta_mul,
-      hcen hz hzP, hδ, one_mul, one_mul]
-  unfold IwasawaDecomp.xi
-  simp only [h]
 
 namespace GGPData
 
@@ -192,7 +148,7 @@ theorem mem_jointP_of_torusZ : a ∈ jointP hF FW := by
 include ha₁ ha₂ in
 /-- **`Ξ^M(z a g₀) = Ξ^M(g₀)`** for `z ∈ A_G`, `a ∈ A(F)` and `g₀ ∈ G₀(F)`: `z` is central and `a`
 is central up to signs. -/
-theorem xi_eq_xi_baseToM (IM : IwasawaPair ↥d.flagLeviZ.M)
+private theorem xi_eq_xi_baseToM (IM : IwasawaPair ↥d.flagLeviZ.M)
     (hIM : IM.P = (jointP hF FW).subgroupOf d.flagLeviZ.M) {z : ↥d.G} (hz : z ∈ d.AG)
     {m : ↥d.flagLeviZ.M} {g₀ : ↥d.base.G} (hm : (m : ↥d.G) = z * (a * d.baseToG g₀)) :
     IM.xi m = IM.xi (d.baseToM g₀) := by
@@ -359,7 +315,8 @@ theorem exists_lintegral_N_xiHC_baseToG_le (IW : d.IwasawaDatum) (IW₀ : d.base
   set m : ↥d.G := a * d.baseToG g₀
   have hm : m ∈ d.flagLeviZ.M := mul_mem a.2 (d.baseToG_mem g₀)
   -- `z ∈ A_G` with `σ_G(z m) ≤ σ_{A_G\G}(m) + 1`
-  obtain ⟨⟨z, hz⟩, hzm⟩ := exists_lt_of_ciInf_lt (lt_add_one (d.logNormModAG m))
+  obtain ⟨z, hz, hzm⟩ : ∃ z ∈ d.AG, d.logNormG (z * m) < d.logNormModAG m + 1 :=
+    exists_mem_lt_infLeft_add_one _ _ _
   have hzc := Subgroup.mem_center_iff.1 (d.AG_le_center hz)
   have hzM : z * m ∈ d.flagLeviZ.M := mul_mem (d.AG_le_flagLeviZ_M hz) hm
   have hinf : ∀ s ∈ d.AG, ∀ g, d.logNormModAG g ≤ d.logNormG (s * g) := fun _ hs g =>
@@ -380,7 +337,7 @@ theorem exists_lintegral_N_xiHC_baseToG_le (IW : d.IwasawaDatum) (IW₀ : d.base
       have h3 := d.one_le_logNormG (d.inr n)
       have h4 := le_max_left (d.logNormModAG m) (d.logNormG (d.inr n))
       have h5 := le_max_right (d.logNormModAG m) (d.logNormG (d.inr n))
-      exact max_le (by change d.logNormG (z * m) < _ at hzm; linarith) (by linarith)
+      exact max_le (by linarith) (by linarith)
     calc _ ≤ C₁ * max (d.logNormG (z * m)) (d.logNormG (d.inr n)) := (hσ _ hzM _ hn).2
       _ ≤ C₁ * (2 * (c₁⁻¹ * d.logNormModAG (m * d.inr n))) := by
           gcongr

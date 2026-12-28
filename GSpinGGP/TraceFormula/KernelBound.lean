@@ -10,8 +10,9 @@ import GSpinGGP.TraceFormula.XiQuotientBounds
 # The bound for `K(f, x)`
 
 * `prop_8_4_1_v`, `prop_8_4_1_vi`: Thesis Prop. 8.4.1(v), (vi) (BP, Prop. 6.7.1(v), (vi),
-  Astérisque 418, p. 147): the integrals over `H/A_{G,H}` of `Ξ^G(x⁻¹hx) σ(x⁻¹hx)^{-D}` and
-  `Ξ^G(hx) σ(hx)^{-D}` in terms of `Ξ^{H\G}(x)` and `σ_{H\G}(x)`.
+  Astérisque 418, p. 147): the integrals over `H/A_{G,H}` of
+  `Ξ^G(x⁻¹hx) σ_{A_G\G}(x⁻¹hx)^{-D}` and `Ξ^G(hx) σ_{A_G\G}(hx)^{-D}` in terms of `Ξ^{H\G}(x)` and
+  `σ_{H\G}(x)`.
 * `exists_norm_kernelK_le`, `kernelK_bound_of_hasLIntegralHmodAGH`: the resulting bound for
   `K(f, x)` (Thesis Thm 10.1.1(i), BP, Thm 8.1.1(i)).
 
@@ -34,26 +35,19 @@ open WeakCartan
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {d : GGPData F}
 
-/-- `Ξ^G(k₁ y k₂) σ(k₁ y k₂)^{-D} ≤ C Ξ^G(y) σ(y)^{-D}` for `k₁`, `k₂` in compact sets. -/
+/-- `Ξ^G(k₁ y k₂) σ(k₁ y k₂)^{-D} ≤ C Ξ^G(y) σ(y)^{-D}`, `σ = σ_{A_G\G}`, for `k₁`, `k₂` in compact
+sets. -/
 theorem IwasawaDatum.exists_weight_mul_mul_le (IW : d.IwasawaDatum) (D : ℕ) {K₁ K₂ : Set ↥d.G}
     (hK₁ : IsCompact K₁) (hK₂ : IsCompact K₂) :
     ∃ C : ℝ, 0 < C ∧ ∀ k₁ ∈ K₁, ∀ k₂ ∈ K₂, ∀ y,
       IW.weight D (k₁ * y * k₂) ≤ C * IW.weight D y := by
-  obtain ⟨C₁, hC₁, h₁⟩ := IW.toIwasawaDecomp.exists_xi_mul_le hK₁.inv
-  obtain ⟨C₂, hC₂, h₂⟩ := IW.toIwasawaDecomp.exists_xi_mul_le hK₂
+  obtain ⟨C, hC, h₁⟩ := IW.toIwasawaDecomp.exists_xi_mul_mul_le hK₁ hK₂
   obtain ⟨B₁, hB₁⟩ := d.isLogNorm_logNormModAG.bddAbove_image _ hK₁
   obtain ⟨B₂, hB₂⟩ := d.isLogNorm_logNormModAG.bddAbove_image _ hK₂
   set B := 1 + |B₁| + |B₂|
-  refine ⟨C₂ * C₁ * B ^ D, by positivity, fun k₁ hk₁ k₂ hk₂ y => ?_⟩
+  refine ⟨C * B ^ D, by positivity, fun k₁ hk₁ k₂ hk₂ y => ?_⟩
   have hσ := d.isLogNorm_logNormModAG
-  have hxi : IW.xiHC (k₁ * y * k₂) ≤ C₂ * C₁ * IW.xiHC y := by
-    have e1 : IW.xiHC (k₁ * y) = IW.xiHC (y⁻¹ * k₁⁻¹) := by
-      rw [← mul_inv_rev]; exact (IW.toIwasawaDecomp.xi_inv _).symm
-    have e2 : IW.xiHC y⁻¹ = IW.xiHC y := IW.toIwasawaDecomp.xi_inv _
-    calc _ ≤ C₂ * IW.xiHC (k₁ * y) := h₂ _ _ hk₂
-      _ ≤ C₂ * (C₁ * IW.xiHC y⁻¹) := by
-          rw [e1]; exact mul_le_mul_of_nonneg_left (h₁ _ _ (Set.inv_mem_inv.2 hk₁)) hC₂.le
-      _ = _ := by rw [e2, mul_assoc]
+  have hxi : IW.xiHC (k₁ * y * k₂) ≤ C * IW.xiHC y := h₁ y k₁ hk₁ k₂ hk₂
   have hlog : d.logNormModAG y ≤ B * d.logNormModAG (k₁ * y * k₂) := by
     have h3 := hσ.mul_le k₁⁻¹ (k₁ * y * k₂ * k₂⁻¹)
     have h4 := hσ.mul_le (k₁ * y * k₂) k₂⁻¹
@@ -68,7 +62,7 @@ theorem IwasawaDatum.exists_weight_mul_mul_le (IW : d.IwasawaDatum) (D : ℕ) {K
   have h9 := inv_pow_le_of_le_mul (hσ.pos (k₁ * y * k₂)) (hσ.pos y) hlog D
   have h10 : 0 ≤ IW.xiHC y := IW.toIwasawaDecomp.xi_nonneg _
   have h11 : 0 ≤ (d.logNormModAG (k₁ * y * k₂) ^ D)⁻¹ := inv_nonneg.2 (pow_nonneg (hσ.nonneg _) _)
-  calc _ ≤ C₂ * C₁ * IW.xiHC y * (B ^ D * (d.logNormModAG y ^ D)⁻¹) :=
+  calc _ ≤ C * IW.xiHC y * (B ^ D * (d.logNormModAG y ^ D)⁻¹) :=
         mul_le_mul hxi h9 h11 (by positivity)
     _ = _ := by unfold weight; ring
 
@@ -119,8 +113,7 @@ theorem exists_cone_decomposition (C₀ : Set ↥d.G) (hC₀ : IsCompact C₀)
         IW₀.xiHC g₀ * Real.sqrt (modularCharacter
           (⟨(a : ↥d.G), d.flagLeviZ.isLevi.le a.2⟩ : ↥d.flagLeviZ.P) : ℝ) ≤
         C * d.logNormHG (d.mkHG x) ^ D * d.xiHG C₀ (d.mkHG x) := by
-  have hb0 : ∀ i : Fin n, (i : ℕ) = 0 → (b i).1 = 0 := fun i hi => by
-    rw [show i = ⟨0, (Nat.zero_le l).trans_lt hf.lt⟩ from Fin.ext hi, h0]; rfl
+  have hb0 := fst_eq_zero_of_z00 h0
   obtain ⟨K, hK, hKd⟩ := d.exists_weakCartan hb hf hb0
   obtain ⟨D, C₁, hC₁, h₁⟩ := prop_8_4_1_ii_a_lower hb hf h0 C₀ hC₀ hC₀' IW₀
   obtain ⟨C₂, hC₂, h₂⟩ := d.exists_logNormModAG_base_le
@@ -133,9 +126,8 @@ theorem exists_cone_decomposition (C₀ : Set ↥d.G) (hC₀ : IsCompact C₀)
   refine ⟨⟨h, hh⟩, y, hy, k, hk, a, g₀, τ, ha₁, ha₂, hya, hx, ?_⟩
   have e : d.mkHG (y * k) = d.mkHG x :=
     (d.mkHG_eq_mkHG_iff _ _).2 ⟨h, hh, 1, one_mem _, by rw [hx, mul_one, mul_assoc]⟩
-  have hσ₁ : 1 ≤ d.logNormHG (d.mkHG x) :=
-    d.isLogNorm_logNormG.one_le_fiberInf_of_surjective _ d.mkHG_surjective _
-  have hξ : 0 ≤ d.xiHG C₀ (d.mkHG x) := by rw [xiHG_mkHG]; exact relXi_nonneg _ _
+  have hσ₁ : 1 ≤ d.logNormHG (d.mkHG x) := d.one_le_logNormHG _
+  have hξ := d.xiHG_nonneg C₀ (d.mkHG x)
   have h₆ : d.logNormHG (d.mkHG y) ≤ (1 + C₄) * d.logNormHG (d.mkHG x) := by
     have := (h₄ y k hk).2
     rw [e] at this
@@ -156,12 +148,12 @@ theorem exists_cone_decomposition (C₀ : Set ↥d.G) (hC₀ : IsCompact C₀)
     _ ≤ C₁ * ((C₂ * C₃ * (1 + C₄) + 1) * d.logNormHG (d.mkHG x)) ^ D *
         (C₅ * d.xiHG C₀ (d.mkHG x)) :=
           mul_le_mul (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ h₉ h₈ D) hC₁.le) h₁₀
-            (by rw [xiHG_mkHG]; exact relXi_nonneg _ _) (by positivity)
+            (d.xiHG_nonneg _ _) (by positivity)
     _ = _ := by rw [mul_pow]; ring
 
 /-- A function `h ↦ φ(u h v)`, `φ` left `A_G`-invariant, is `A_{G,H}`-invariant and its integral
 over `H/A_{G,H}` is unchanged if `h` is replaced by `h₁ h h₂`. -/
-theorem lintegralH_translate {φ : ↥d.G → ℝ≥0∞} (hφ : ∀ z ∈ d.AG, ∀ y, φ (z * y) = φ y)
+private theorem lintegralH_translate {φ : ↥d.G → ℝ≥0∞} (hφ : ∀ z ∈ d.AG, ∀ y, φ (z * y) = φ y)
     (u v : ↥d.G) (h₁ h₂ : ↥d.H) :
     d.lintegralH (fun h => φ (u * h₁ * h * (h₂ * v))) = d.lintegralH (fun h => φ (u * h * v)) := by
   have hL := lintegralH_mul_left (f := fun h : ↥d.H => φ (u * h * (h₂ * v)))
@@ -172,8 +164,22 @@ theorem lintegralH_translate {φ : ↥d.G → ℝ≥0∞} (hφ : ∀ z ∈ d.AG,
   · refine congrArg d.lintegralH (funext fun h => congrArg φ ?_)
     rw [Subgroup.coe_mul]; group
 
-theorem lintegralH_mono {f g : ↥d.H → ℝ≥0∞} (h : ∀ x, f x ≤ g x) :
-    d.lintegralH f ≤ d.lintegralH g := lintegral_mono fun _ => h _
+/-- For `k₁`, `k₂` in compact sets, `u, v ∈ G` and `h₁, h₂ ∈ H`,
+`∫_{H/A_{G,H}} (Ξ^G σ^{-D})(k₁ u h₁ h h₂ v k₂) dh ≤ C ∫_{H/A_{G,H}} (Ξ^G σ^{-D})(u h v) dh`,
+`σ = σ_{A_G\G}`. -/
+theorem IwasawaDatum.exists_lintegralH_weight_mul_mul_le (IW : d.IwasawaDatum) (D : ℕ)
+    {K₁ K₂ : Set ↥d.G} (hK₁ : IsCompact K₁) (hK₂ : IsCompact K₂) :
+    ∃ C : ℝ, 0 < C ∧ ∀ k₁ ∈ K₁, ∀ k₂ ∈ K₂, ∀ (u v : ↥d.G) (h₁ h₂ : ↥d.H),
+      d.lintegralH (fun h => ENNReal.ofReal
+        (IW.weight D (k₁ * (u * h₁ * h * (h₂ * v)) * k₂))) ≤
+        ENNReal.ofReal C * d.lintegralH (fun h => ENNReal.ofReal (IW.weight D (u * h * v))) := by
+  obtain ⟨C, hC, hle⟩ := IW.exists_weight_mul_mul_le D hK₁ hK₂
+  refine ⟨C, hC, fun k₁ hk₁ k₂ hk₂ u v h₁ h₂ => ?_⟩
+  rw [← lintegralH_translate (φ := fun z => ENNReal.ofReal (IW.weight D z))
+    (fun z hz y => congrArg _ (IW.weight_mul_left D hz y)) u v h₁ h₂]
+  refine le_trans (lintegral_mono fun q => ?_) (lintegral_const_mul' _ _ ENNReal.ofReal_ne_top).le
+  rw [← ENNReal.ofReal_mul hC.le]
+  exact ENNReal.ofReal_le_ofReal (hle _ hk₁ _ hk₂ _)
 
 variable (h : d.HasLIntegralHmodAGH) (h₀ : d.base.HasLIntegralHmodAGH)
 include h h₀
@@ -189,27 +195,19 @@ theorem exists_lintegralH_conj_le (C₀ : Set ↥d.G) (hC₀ : IsCompact C₀)
   obtain ⟨IW₀, -, -⟩ := exists_iwasawaDatum_of_isFull (d := d.base) IW.fullW hFV₀
   obtain ⟨K, D₁, C₁, hK, hC₁, h₁⟩ := exists_cone_decomposition C₀ hC₀ hC₀' IW₀ hb hf h0
   obtain ⟨D, C₂, hC₂, h₂⟩ := exists_lintegralH_conj_cone_le hb hf h0 h h₀ IW IW₀
-  obtain ⟨C₃, hC₃, h₃⟩ := IW.exists_weight_mul_mul_le D hK.inv hK
+  obtain ⟨C₃, hC₃, h₃⟩ := IW.exists_lintegralH_weight_mul_mul_le D hK.inv hK
   refine ⟨D, C₃ * C₂ * C₁ ^ 2, ((2 * D₁ + 1 : ℕ) : ℝ), by positivity, by positivity, fun x => ?_⟩
   obtain ⟨h', y, hy, k, hk, a, g₀, τ, ha₁, ha₂, hya, rfl, hle⟩ := h₁ x
   set x := (h' : ↥d.G) * y * k
-  have hσ₁ : 1 ≤ d.logNormHG (d.mkHG x) :=
-    d.isLogNorm_logNormG.one_le_fiberInf_of_surjective _ d.mkHG_surjective _
+  have hσ₁ : 1 ≤ d.logNormHG (d.mkHG x) := d.one_le_logNormHG _
   have hξ₀ : 0 ≤ IW₀.xiHC g₀ := IW₀.toIwasawaDecomp.xi_nonneg _
-  have e : d.lintegralH (fun h => ENNReal.ofReal
-      (IW.weight D (y⁻¹ * (h'⁻¹ : ↥d.H) * h * (h' * y)))) =
-      d.lintegralH (fun h => ENNReal.ofReal (IW.weight D (y⁻¹ * h * y))) :=
-    lintegralH_translate (φ := fun z => ENNReal.ofReal (IW.weight D z))
-      (fun z hz y => congrArg _ (IW.weight_mul_left D hz y)) _ _ _ _
-  calc _ ≤ d.lintegralH (fun h => ENNReal.ofReal C₃ * ENNReal.ofReal
-        (IW.weight D (y⁻¹ * (h'⁻¹ : ↥d.H) * h * (h' * y)))) := lintegralH_mono fun h => by
-        rw [← ENNReal.ofReal_mul hC₃.le]
-        refine ENNReal.ofReal_le_ofReal (le_trans (le_of_eq (congrArg _ ?_))
-          (h₃ _ (Set.inv_mem_inv.2 hk) _ hk _))
+  calc _ = d.lintegralH (fun h => ENNReal.ofReal
+        (IW.weight D (k⁻¹ * (y⁻¹ * (h'⁻¹ : ↥d.H) * h * (h' * y)) * k))) := by
+        refine congrArg d.lintegralH (funext fun h => congrArg (ENNReal.ofReal <| IW.weight D ·) ?_)
         simp only [x, Subgroup.coe_inv]
         group
-    _ = ENNReal.ofReal C₃ * d.lintegralH (fun h => ENNReal.ofReal (IW.weight D (y⁻¹ * h * y))) := by
-        rw [← e]; exact lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
+    _ ≤ ENNReal.ofReal C₃ * d.lintegralH (fun h => ENNReal.ofReal (IW.weight D (y⁻¹ * h * y))) :=
+        h₃ _ (Set.inv_mem_inv.2 hk) _ hk _ _ _ _
     _ ≤ ENNReal.ofReal C₃ * ENNReal.ofReal _ :=
         mul_le_mul' le_rfl (h₂ y hy a g₀ τ ha₁ ha₂ hya)
     _ ≤ _ := by
@@ -235,12 +233,12 @@ theorem exists_lintegralH_mul_le (C₀ : Set ↥d.G) (hC₀ : IsCompact C₀)
   obtain ⟨IW₀, -, -⟩ := exists_iwasawaDatum_of_isFull (d := d.base) IW.fullW hFV₀
   obtain ⟨K, D₁, C₁, hK, hC₁, h₁⟩ := exists_cone_decomposition C₀ hC₀ hC₀' IW₀ hb hf h0
   obtain ⟨D, C₂, hC₂, h₂⟩ := exists_lintegralH_mul_cone_le hb hf h0 h h₀ IW IW₀
-  obtain ⟨C₃, hC₃, h₃⟩ := IW.exists_weight_mul_mul_le D (isCompact_singleton (x := 1)) hK
+  obtain ⟨C₃, hC₃, h₃⟩ :=
+    IW.exists_lintegralH_weight_mul_mul_le D (isCompact_singleton (x := 1)) hK
   refine ⟨D + (k + D₁), C₃ * C₂ * C₁, by positivity, fun x => ?_⟩
   obtain ⟨h', y, hy, k', hk, a, g₀, τ, ha₁, ha₂, hya, rfl, hle⟩ := h₁ x
   set x := (h' : ↥d.G) * y * k'
-  have hσ₁ : 1 ≤ d.logNormHG (d.mkHG x) :=
-    d.isLogNorm_logNormG.one_le_fiberInf_of_surjective _ d.mkHG_surjective _
+  have hσ₁ : 1 ≤ d.logNormHG (d.mkHG x) := d.one_le_logNormHG _
   have hσ₀ : 0 < d.logNormHG (d.mkHG x) := zero_lt_one.trans_le hσ₁
   set s := (d.logNormHG (d.mkHG x) ^ (k + D₁))⁻¹
   have hs : 0 ≤ s := by positivity
@@ -254,21 +252,18 @@ theorem exists_lintegralH_mul_le (C₀ : Set ↥d.G) (hC₀ : IsCompact C₀)
     calc _ = (d.logNormModAG (h * x) ^ (k + D₁))⁻¹ * IW.weight D (h * x) := by
           unfold IwasawaDatum.weight; rw [pow_add, mul_inv]; ring
       _ ≤ _ := mul_le_mul_of_nonneg_right h5 (IW.weight_nonneg D _)
-  have e : d.lintegralH (fun h => ENNReal.ofReal
-      (IW.weight D (1 * (1 : ↥d.H) * h * (h' * y)))) =
-      d.lintegralH (fun h => ENNReal.ofReal (IW.weight D (1 * h * y))) :=
-    lintegralH_translate (φ := fun z => ENNReal.ofReal (IW.weight D z))
-      (fun z hz y => congrArg _ (IW.weight_mul_left D hz y)) _ _ _ _
-  simp only [Subgroup.coe_one, one_mul] at e
-  calc _ ≤ d.lintegralH (fun h => ENNReal.ofReal (s * C₃) * ENNReal.ofReal
-        (IW.weight D (h * (h' * y)))) := lintegralH_mono fun h => by
-        rw [← ENNReal.ofReal_mul (by positivity), mul_assoc]
-        refine ENNReal.ofReal_le_ofReal ((hw h).trans (mul_le_mul_of_nonneg_left ?_ hs))
-        refine le_trans (le_of_eq (congrArg _ ?_)) (h₃ 1 rfl _ hk _)
-        simp only [x]
-        group
-    _ = ENNReal.ofReal (s * C₃) * d.lintegralH (fun h => ENNReal.ofReal (IW.weight D (h * y))) := by
-        rw [← e]; exact lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
+  have h₅ := h₃ 1 rfl k' hk 1 y 1 h'
+  simp only [Subgroup.coe_one, one_mul] at h₅
+  calc _ ≤ d.lintegralH (fun h => ENNReal.ofReal s *
+        ENNReal.ofReal (IW.weight D (h * (h' * y) * k'))) := lintegral_mono fun q => by
+        dsimp only
+        rw [← ENNReal.ofReal_mul hs, mul_assoc _ _ k']
+        exact ENNReal.ofReal_le_ofReal (hw _)
+    _ = ENNReal.ofReal s * d.lintegralH (fun h => ENNReal.ofReal
+        (IW.weight D (h * (h' * y) * k'))) := lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
+    _ ≤ ENNReal.ofReal (s * C₃) * d.lintegralH (fun h => ENNReal.ofReal (IW.weight D (h * y))) := by
+        rw [ENNReal.ofReal_mul hs, mul_assoc]
+        exact mul_le_mul' le_rfl h₅
     _ ≤ ENNReal.ofReal (s * C₃) * ENNReal.ofReal _ :=
         mul_le_mul' le_rfl (h₂ y hy a g₀ τ ha₁ ha₂ hya)
     _ ≤ _ := by
@@ -282,29 +277,25 @@ theorem exists_lintegralH_mul_le (C₀ : Set ↥d.G) (hC₀ : IsCompact C₀)
               field_simp
 
 omit h h₀ in
-/-- An `A_{G,H}`-invariant measurable function on `H` is measurable on `H/A_{G,H}`. -/
-theorem measurable_out_of_invariant {f : ↥d.H → ℝ} (hf : Measurable f)
-    (hfs : ∀ s ∈ d.AGHinH, ∀ h, f (s * h) = f h) :
-    Measurable fun q : d.HmodAGH => f (Quotient.out q) := by
-  have := d.isClosed_AGHinH
-  exact measurable_comp_out_of_invariant d.AGHinH hf fun h s hs => by
-    rw [Subgroup.mem_center_iff.1 (d.AGHinH_le_center hs) h, hfs s hs]
-
-omit h h₀ in
 private theorem integrable_and_integral_le {f : ↥d.H → ℝ} (hf : Measurable f)
     (hfs : ∀ s ∈ d.AGHinH, ∀ h, f (s * h) = f h) (hf0 : ∀ h, 0 ≤ f h) {M : ℝ} (hM : 0 ≤ M)
     (hle : d.lintegralH (fun h => ENNReal.ofReal (f h)) ≤ ENNReal.ofReal M) :
     Integrable (fun q : d.HmodAGH => f (Quotient.out q)) haar ∧
       ∫ q : d.HmodAGH, f (Quotient.out q) ∂haar ≤ M := by
-  have hm := (measurable_out_of_invariant hf hfs).aestronglyMeasurable (μ := haar)
+  have := d.isClosed_AGHinH
+  have hm := (measurable_comp_out_of_invariant d.AGHinH hf fun h s hs => by
+    rw [Subgroup.mem_center_iff.1 (d.AGHinH_le_center hs) h, hfs s hs]).aestronglyMeasurable
+      (μ := haar)
   refine ⟨⟨hm, ?_⟩, ?_⟩
   · rw [hasFiniteIntegral_iff_ofReal (.of_forall fun _ => hf0 _)]
     exact hle.trans_lt ENNReal.ofReal_lt_top
   · rw [integral_eq_lintegral_of_nonneg_ae (.of_forall fun _ => hf0 _) hm]
     exact ENNReal.toReal_le_of_le_ofReal hM hle
 
-/-- **Thesis Prop. 8.4.1(v)** (BP, Prop. 6.7.1(v)): for suitable `D` and `d'`,
-`∫_{H/A_{G,H}} Ξ^G(x⁻¹hx) σ(x⁻¹hx)^{-D} dh ≤ C Ξ^{H\G}(x)² σ_{H\G}(x)^{d'}`. -/
+/-- **Thesis Prop. 8.4.1(v)** (BP, Prop. 6.7.1(v)), under the hypothesis `HasLIntegralHmodAGH` for
+`(W, V)` and `(W, V₀)`: for suitable `D` and `d'`,
+`∫_{H/A_{G,H}} Ξ^G(x⁻¹hx) σ_{A_G\G}(x⁻¹hx)^{-D} dh ≤ C Ξ^{H\G}(x)² σ_{H\G}(x)^{d'}`.
+The weight is the log-norm modulo `A_G`; as `σ_{A_G\G} ≤ σ_G`, this implies the bound with `σ_G`. -/
 theorem prop_8_4_1_v (C₀ : Set ↥d.G) (hC₀ : IsCompact C₀) (hC₀' : (interior C₀).Nonempty)
     (IW : d.IwasawaDatum) :
     ∃ (D : ℕ) (C d' : ℝ), 0 < C ∧ 0 < d' ∧ ∀ x : ↥d.G,
@@ -319,12 +310,14 @@ theorem prop_8_4_1_v (C₀ : Set ↥d.G) (hC₀ : IsCompact C₀) (hC₀' : (int
       ((continuous_const.mul continuous_subtypeVal).mul continuous_const).measurable)
     (invariant_AGHinH (fun _ hz => IW.weight_mul_left D hz) _ _)
     (fun _ => IW.weight_nonneg D _) ?_ (hle x)⟩
-  have : 0 ≤ d.logNormHG (d.mkHG x) := zero_le_one.trans
-    (d.isLogNorm_logNormG.one_le_fiberInf_of_surjective _ d.mkHG_surjective _)
+  have : 0 ≤ d.logNormHG (d.mkHG x) := zero_le_one.trans (d.one_le_logNormHG _)
   positivity
 
-/-- **Thesis Prop. 8.4.1(vi)** (BP, Prop. 6.7.1(vi)): for every `k` there is `D` with
-`∫_{H/A_{G,H}} Ξ^G(hx) σ(hx)^{-D} dh ≤ C Ξ^{H\G}(x) σ_{H\G}(x)^{-k}`. -/
+/-- **Thesis Prop. 8.4.1(vi)** (BP, Prop. 6.7.1(vi)), under the hypothesis `HasLIntegralHmodAGH` for
+`(W, V)` and `(W, V₀)`: for every `k` there is `D` with
+`∫_{H/A_{G,H}} Ξ^G(hx) σ_{A_G\G}(hx)^{-D} dh ≤ C Ξ^{H\G}(x) σ_{H\G}(x)^{-k}`.
+The weight is the log-norm modulo `A_G`, so that both sides are right `A_G`-invariant in `x`; as
+`σ_{A_G\G} ≤ σ_G`, this implies the bound with `σ_G`. -/
 theorem prop_8_4_1_vi (C₀ : Set ↥d.G) (hC₀ : IsCompact C₀) (hC₀' : (interior C₀).Nonempty)
     (IW : d.IwasawaDatum) (k : ℕ) :
     ∃ (D : ℕ) (C : ℝ), 0 < C ∧ ∀ x : ↥d.G,
@@ -340,13 +333,14 @@ theorem prop_8_4_1_vi (C₀ : Set ↥d.G) (hC₀ : IsCompact C₀) (hC₀' : (in
     (fun s hs h => ?_) (fun _ => IW.weight_nonneg D _) ?_ (hle x)⟩
   · simpa only [one_mul] using
       invariant_AGHinH (φ := IW.weight D) (fun _ hz => IW.weight_mul_left D hz) 1 x s hs h
-  · have h1 : 0 ≤ d.logNormHG (d.mkHG x) := zero_le_one.trans
-      (d.isLogNorm_logNormG.one_le_fiberInf_of_surjective _ d.mkHG_surjective _)
-    have h2 : 0 ≤ d.xiHG C₀ (d.mkHG x) := by rw [xiHG_mkHG]; exact relXi_nonneg _ _
+  · have h1 : 0 ≤ d.logNormHG (d.mkHG x) := zero_le_one.trans (d.one_le_logNormHG _)
+    have h2 := d.xiHG_nonneg C₀ (d.mkHG x)
     positivity
 
 /-- **The bound for `K(f, x)`** (BP, proof of Thm 8.1.1(i)): if `|f| ≤ M Ξ^G σ_{A_G\G}^{-D}` then
-`|K(f, x)| ≤ C M Ξ^{H\G}(x)² σ_{H\G}(x)^{d'}`; `f` need not be measurable. -/
+`|K(f, x)| ≤ C M Ξ^{H\G}(x)² σ_{H\G}(x)^{d'}`; `f` need not be measurable. This form involves no
+compact open subgroup and is the one to use over `ℝ` and `ℂ`. Assumes `HasLIntegralHmodAGH` for
+`(W, V)` and `(W, V₀)`. -/
 theorem exists_norm_kernelK_le (ψ : NontrivialAddChar F) (C₀ : Set ↥d.G) (hC₀ : IsCompact C₀)
     (hC₀' : (interior C₀).Nonempty) (IW : d.IwasawaDatum) :
     ∃ (D : ℕ) (C d' : ℝ), 0 < C ∧ 0 < d' ∧ ∀ (f : ↥d.G → ℂ) (M : ℝ), 0 ≤ M →

@@ -95,6 +95,13 @@ theorem symm (hF : IsHypFrame Q W e f) : IsHypFrame Q W f e where
   polar_ef i j := by rw [hF.polar_fe]; simp only [eq_comm]
   mem_iff v := (hF.mem_iff v).trans (forall_congr' fun _ => and_comm)
 
+/-- Reversing a hyperbolic frame. -/
+theorem comp_rev (hF : IsHypFrame Q W e f) : IsHypFrame Q W (e ∘ Fin.rev) (f ∘ Fin.rev) where
+  polar_ee _ _ := hF.polar_ee _ _
+  polar_ff _ _ := hF.polar_ff _ _
+  polar_ef i j := by simp only [Function.comp_apply, hF.polar_ef, Fin.rev_inj]
+  mem_iff v := (hF.mem_iff v).trans Fin.rev_surjective.forall
+
 /-- The frame part of `v`. -/
 def frameSum (Q : QuadraticForm K V) (e f : Fin n → V) (v : V) : V :=
   ∑ j, (polar Q v (f j) • e j + polar Q v (e j) • f j)

@@ -2,6 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.TraceFormula.ConeFrame
 import GSpinGGP.TraceFormula.LogNormBase
 import GSpinGGP.TraceFormula.WeakCartan
 
@@ -141,28 +142,6 @@ private theorem exists_norm_trace_le (E : Type*) [NormedAddCommGroup E] [NormedS
   exact ⟨‖T‖, norm_nonneg _, fun φ => (T.le_opNorm (LinearMap.toContinuousLinearMap
     (φ : E →ₗ[F] E))).trans (mul_le_mul_of_nonneg_left (norm_le_glMaxNorm φ) (norm_nonneg _))⟩
 
-/-- The components of `P̄(g₀)` for a point `a g₀` of the cone. -/
-private theorem exists_Pbar_base_eq_of_mem_cone {x a : ↥d.G} {g₀ : ↥d.base.G} {τ : Fin d.r → Fˣ}
-    (hx : x ∈ d.cone hb hf) (ha₁ : (d.Pbar a).1 = 1)
-    (ha₂ : ((d.Pbar a).2 : d.V ≃ₗ[F] d.V) = d.torusZ τ) (hxa : x = a * d.baseToG g₀) :
-    ∃ s t : List Fˣ, InChamber n l 1 s ∧ InChamber n l 0 t ∧
-      d.base.extZ ((d.base.Pbar g₀).1 : (Fin d.m → F) ≃ₗ[F] (Fin d.m → F)) =
-        (multiTorus hb hf 1 s)⁻¹ ∧
-      ((d.base.Pbar g₀).2 : d.V0 ≃ₗ[F] d.V0) = (multiTorus hb hf 0 t)⁻¹ := by
-  obtain ⟨s, t, τ', hs, ht, h1, h2⟩ := hx
-  refine ⟨s, t, hs, ht, ?_, ?_⟩
-  · rw [← h1, hxa, map_mul, Prod.fst_mul, ha₁, one_mul]
-    rfl
-  · have h3 : d.torusZ τ * d.extV0 (specP d.Q0 (d.base.snd g₀)) =
-        d.torusZ τ' * d.extV0 (multiTorus hb hf 0 t)⁻¹ := by
-      rw [← h2, hxa, ← ha₂]
-      exact (congrArg (specP d.QV (d.snd a) * ·) (d.specP_inclV0 _).symm).trans
-        (map_mul (specP d.QV) _ _).symm
-    refine LinearEquiv.ext fun u => ?_
-    have h5 := congrArg (fun φ : d.V ≃ₗ[F] d.V => d.pi0 (φ (d.iota0 u))) h3
-    simp only [mul_apply_eq_comp, extV0_iota0, torusZ_iota0, pi0_iota0] at h5
-    exact h5
-
 /-- The norm of `P(w)` is bounded if `g₀⁻¹ w g₀ ∈ K A_G`. -/
 private theorem exists_logNormSO_diag_le_of_conj_mem
     (hb0 : ∀ i : Fin n, (i : ℕ) = 0 → (b i).1 = 0) {K : Set ↥d.base.G} (hK : IsCompact K) :
@@ -233,13 +212,12 @@ theorem exists_mul_scalar_mem_of_conj_mem (h0 : ∀ h, b ⟨0, h⟩ = d.z00) {K 
       (τ : Fin d.r → Fˣ), (d.Pbar a).1 = 1 → ((d.Pbar a).2 : d.V ≃ₗ[F] d.V) = d.torusZ τ →
       x = a * d.baseToG g₀ → ∀ w : GSpin d.QW, ∀ k ∈ K, ∀ z, d.baseToG z ∈ d.AG →
         g₀⁻¹ * d.base.diag w * g₀ = k * z → ∃ c : Fˣ, scalarGSpin d.QW c * w ∈ E := by
-  have hb0 : ∀ i : Fin n, (i : ℕ) = 0 → (b i).1 = 0 := fun i hi => by
-    rw [show i = ⟨0, (Nat.zero_le l).trans_lt hf.lt⟩ from Fin.ext hi, h0]; rfl
+  have hb0 := fst_eq_zero_of_z00 h0
   obtain ⟨M, hM⟩ := exists_logNormSO_diag_le_of_conj_mem hb hf hb0 hK
   obtain ⟨K', hK', h⟩ := d.base.exists_isCompact_lift M
   refine ⟨d.base.fst '' K', hK'.image d.base.continuous_fst,
     fun x hx a g₀ τ ha₁ ha₂ hxa w k hk z hz e => ?_⟩
-  obtain ⟨s, t, hs, ht, h1, h2⟩ := exists_Pbar_base_eq_of_mem_cone hb hf hx ha₁ ha₂ hxa
+  obtain ⟨s, t, hs, ht, h1, h2⟩ := exists_Pbar_base_eq_of_mem_cone hx ha₁ ha₂ hxa
   obtain ⟨_, ⟨⟨c, c'⟩, rfl⟩, hz'⟩ := h _ (hM w g₀ s t hs ht h1 h2 k hk z hz e)
   exact ⟨c, _, hz', rfl⟩
 

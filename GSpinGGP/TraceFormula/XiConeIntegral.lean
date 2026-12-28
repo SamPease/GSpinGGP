@@ -10,9 +10,9 @@ import GSpinGGP.TraceFormula.ConeVolume
 
 For `x = a g₀` in the cone of the weak Cartan decomposition, `a ∈ A(F)`, `g₀ ∈ G₀(F)`:
 
-* `exists_lintegralH_conj_cone_le`: `∫_{H/A_{G,H}} Ξ^G(x⁻¹hx) σ(x⁻¹hx)^{-D} dh
+* `exists_lintegralH_conj_cone_le`: `∫_{H/A_{G,H}} Ξ^G(x⁻¹hx) σ_{A_G\G}(x⁻¹hx)^{-D} dh
   ≤ C Ξ^{G₀}(g₀)² δ_P(a)`;
-* `exists_lintegralH_mul_cone_le`: `∫_{H/A_{G,H}} Ξ^G(hx) σ(hx)^{-D} dh
+* `exists_lintegralH_mul_cone_le`: `∫_{H/A_{G,H}} Ξ^G(hx) σ_{A_G\G}(hx)^{-D} dh
   ≤ C Ξ^{G₀}(g₀) δ_P(a)^{1/2}`.
 
 These are the estimates in the proof of BP, Prop. 6.7.1(v), (vi), Astérisque 418, pp. 151–153. One
@@ -62,29 +62,20 @@ section Invariance
 variable {d : GGPData F} {f : ↥d.H → ℝ≥0∞} (hf : ∀ s ∈ d.AGHinH, ∀ h, f (s * h) = f h)
 include hf
 
+private theorem mul_of_mem_AGHinH (h s : ↥d.H) (hs : s ∈ d.AGHinH) : f (h * s) = f h := by
+  rw [Subgroup.mem_center_iff.1 (d.AGHinH_le_center hs) h, hf s hs]
+
 private theorem out_mk_eq (h : ↥d.H) : f (Quotient.out (QuotientGroup.mk h : d.HmodAGH)) = f h :=
-  comp_out_mk_of_invariant d.AGHinH (fun g s hs => by
-    rw [Subgroup.mem_center_iff.1 (d.AGHinH_le_center hs) g, hf s hs]) h
+  comp_out_mk_of_invariant d.AGHinH (mul_of_mem_AGHinH hf) h
 
 /-- `∫_{H/A_{G,H}} f(h h₁) dh = ∫_{H/A_{G,H}} f(h) dh`. -/
-theorem lintegralH_mul_right (h₁ : ↥d.H) : d.lintegralH (fun h => f (h * h₁)) = d.lintegralH f := by
+theorem lintegralH_mul_right (h₁ : ↥d.H) : d.lintegralH (fun h => f (h * h₁)) = d.lintegralH f :=
   have := d.isMulRightInvariant_haar_HmodAGH
-  refine Eq.trans (lintegral_congr fun q => ?_) (lintegral_mul_right_eq_self
-    (fun q : d.HmodAGH => f (Quotient.out q)) (QuotientGroup.mk h₁))
-  induction q using QuotientGroup.induction_on with
-  | H h =>
-    rw [← QuotientGroup.mk_mul, out_mk_eq hf]
-    exact out_mk_eq (f := fun h => f (h * h₁)) (fun s hs h => by rw [mul_assoc, hf s hs]) h
+  lintegral_out_mul_right_of_invariant haar (mul_of_mem_AGHinH hf) h₁
 
 /-- `∫_{H/A_{G,H}} f(h₁ h) dh = ∫_{H/A_{G,H}} f(h) dh`. -/
-theorem lintegralH_mul_left (h₁ : ↥d.H) : d.lintegralH (fun h => f (h₁ * h)) = d.lintegralH f := by
-  refine Eq.trans (lintegral_congr fun q => ?_) (lintegral_mul_left_eq_self
-    (fun q : d.HmodAGH => f (Quotient.out q)) (QuotientGroup.mk h₁))
-  induction q using QuotientGroup.induction_on with
-  | H h =>
-    rw [← QuotientGroup.mk_mul, out_mk_eq hf]
-    refine out_mk_eq (f := fun h => f (h₁ * h)) (fun s hs h => ?_) h
-    rw [← mul_assoc, Subgroup.mem_center_iff.1 (d.AGHinH_le_center hs) h₁, mul_assoc, hf s hs]
+theorem lintegralH_mul_left (h₁ : ↥d.H) : d.lintegralH (fun h => f (h₁ * h)) = d.lintegralH f :=
+  lintegral_out_mul_left_of_invariant haar (mul_of_mem_AGHinH hf) h₁
 
 /-- `∫_{H/A_{G,H}} f(h⁻¹) dh = ∫_{H/A_{G,H}} f(h) dh`. -/
 theorem lintegralH_inv : d.lintegralH (fun h => f h⁻¹) = d.lintegralH f := by
@@ -249,14 +240,10 @@ theorem IwasawaDatum.weight_mul_left (IW : d.IwasawaDatum) (D : ℕ) {z : ↥d.G
     d.logNormModSub_mul_left _ hz y]
 
 /-- `σ_{A_G\G}` is measurable. -/
-theorem measurable_logNormModAG (d : GGPData F) : Measurable d.logNormModAG := by
-  have h := measurable_infLeft_out d.AG d.AG_le_center d.isLogNorm_logNormG d.continuous_logNormG
-  refine (congrArg Measurable (funext fun g => ?_)).mp
-    (h.comp (QuotientGroup.continuous_mk (N := d.AG)).measurable)
-  obtain ⟨z, hz⟩ := QuotientGroup.mk_out_eq_mul d.AG g
-  change d.logNormModAG (Quotient.out (QuotientGroup.mk g : ↥d.G ⧸ d.AG)) = _
-  rw [hz, Subgroup.mem_center_iff.1 (d.AG_le_center z.2) g]
-  exact d.logNormModSub_mul_left _ z.2 g
+theorem measurable_logNormModAG (d : GGPData F) : Measurable d.logNormModAG :=
+  measurable_of_comp_out d.AG (fun g z hz => by
+    rw [Subgroup.mem_center_iff.1 (d.AG_le_center hz) g]; exact d.logNormModSub_mul_left _ hz g)
+    (measurable_infLeft_out d.AG d.AG_le_center d.isLogNorm_logNormG d.continuous_logNormG)
 
 theorem IwasawaDatum.measurable_weight (IW : d.IwasawaDatum) (D : ℕ) : Measurable (IW.weight D) :=
   IW.toIwasawaDecomp.continuous_xi.measurable.mul (d.measurable_logNormModAG.pow_const D).inv
@@ -310,7 +297,7 @@ private theorem mul_ofReal_mul_le {c L : ℝ≥0∞} (hc : c ≠ ⊤) {K M : ℝ
   exact ENNReal.ofReal_le_ofReal (by linarith)
 
 /-- **From `H₀` to `H`**: a bound for `∫_{H₀/A_{G,H}} Ξ^{G₀}(u₀ h g₀) dh` gives one for
-`∫_{H/A_{G,H}} Ξ^G(u h x) σ(u h x)^{-D} dh`, if `x = a g₀` and `u w x = a' u₀ w g₀` for
+`∫_{H/A_{G,H}} Ξ^G(u h x) σ_{A_G\G}(u h x)^{-D} dh`, if `x = a g₀` and `u w x = a' u₀ w g₀` for
 `w ∈ GSpin(W)`. -/
 theorem exists_lintegralH_weight_le (h : d.HasLIntegralHmodAGH)
     (h₀ : d.base.HasLIntegralHmodAGH) (IW : d.IwasawaDatum) (IW₀ : d.base.IwasawaDatum) :
@@ -385,8 +372,8 @@ theorem exists_lintegralH_xi_base_le (IW₀ : d.base.IwasawaDatum) :
   exact h₁ x hx a g₀ τ ha₁ ha₂ hxa p hp hpV
 
 include h0 in
-/-- **`∫_{H/A_{G,H}} Ξ^G(x⁻¹hx) σ(x⁻¹hx)^{-D} dh ≤ C Ξ^{G₀}(g₀)² δ_P(a)`** for `x = a g₀` in the
-cone (BP, proof of Prop. 6.7.1(v), pp. 151–152). -/
+/-- **`∫_{H/A_{G,H}} Ξ^G(x⁻¹hx) σ_{A_G\G}(x⁻¹hx)^{-D} dh ≤ C Ξ^{G₀}(g₀)² δ_P(a)`** for
+`x = a g₀` in the cone (BP, proof of Prop. 6.7.1(v), pp. 151–152). -/
 theorem exists_lintegralH_conj_cone_le (h : d.HasLIntegralHmodAGH)
     (h₀ : d.base.HasLIntegralHmodAGH) (IW : d.IwasawaDatum) (IW₀ : d.base.IwasawaDatum) :
     ∃ (D : ℕ) (C : ℝ), 0 < C ∧ ∀ x ∈ d.cone hb hf, ∀ (a : ↥d.flagLeviZ.M) (g₀ : ↥d.base.G)
@@ -415,8 +402,8 @@ theorem exists_lintegralH_conj_cone_le (h : d.HasLIntegralHmodAGH)
       _ = _ := by rw [← e]; group
 
 include h0 in
-/-- **`∫_{H/A_{G,H}} Ξ^G(hx) σ(hx)^{-D} dh ≤ C Ξ^{G₀}(g₀) δ_P(a)^{1/2}`** for `x = a g₀` in the
-cone (BP, proof of Prop. 6.7.1(vi), p. 153). -/
+/-- **`∫_{H/A_{G,H}} Ξ^G(hx) σ_{A_G\G}(hx)^{-D} dh ≤ C Ξ^{G₀}(g₀) δ_P(a)^{1/2}`** for
+`x = a g₀` in the cone (BP, proof of Prop. 6.7.1(vi), p. 153). -/
 theorem exists_lintegralH_mul_cone_le (h : d.HasLIntegralHmodAGH)
     (h₀ : d.base.HasLIntegralHmodAGH) (IW : d.IwasawaDatum) (IW₀ : d.base.IwasawaDatum) :
     ∃ (D : ℕ) (C : ℝ), 0 < C ∧ ∀ x ∈ d.cone hb hf, ∀ (a : ↥d.flagLeviZ.M) (g₀ : ↥d.base.G)

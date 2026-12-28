@@ -76,9 +76,7 @@ private theorem eq_baseToG_diag_of_mul_eq {x h y y' z : ↥d.G} (hx : x ∈ P₁
   have hP : h ∈ P₁ := by
     rw [eq_mul_inv_of_mul_eq e]
     exact mul_mem (mul_mem (mul_mem hx hy') (d.AG_le_whittB _ _ hz)) (inv_mem (mul_mem hx hy))
-  rw [d.baseToG_diag]
-  exact eq_diag_of_mul_mem_flagLeviZ _ _ hh (inv_mem hP)
-    (by rw [mul_inv_cancel]; exact one_mem _)
+  exact eq_baseToG_diag_of_mem _ _ hh hP
 
 /-- **`vol_G(B x D) ≤ c vol_{G/A_G}(B x D)`** on the cone, for a small compact neighbourhood `B` of
 `1` in `H`. -/
@@ -220,30 +218,6 @@ theorem exists_modularCharacter_le_relVol {C : Set ↥d.G} (hC : (interior C).No
           ((h₃ x hx a g₀ τ ha₁ ha₂ hxa hxP).trans (mul_le_mul' le_rfl (h₄ x))))))
     _ = _ := by ring
 
-/-- `Ξ^{H\G}(x) ≤ √c δ₀^{-1/2} δ^{1/2}` if `δ₀ δ⁻¹ ≤ c vol_{H\G}(x C)`. -/
-private theorem xiHG_le_mul_sqrt {C : Set ↥d.G} {x : ↥d.G} {c : ℝ≥0∞} (hc : c ≠ ⊤)
-    {δ δ₀ : NNReal} (hδ : 0 < δ) (hδ₀ : 0 < δ₀)
-    (h : ((δ₀ * δ⁻¹ : NNReal) : ℝ≥0∞) ≤ c * relVol d.mkHG d.weilMeasureHG C x) :
-    d.xiHG C (d.mkHG x) ≤ Real.sqrt c.toReal * (Real.sqrt (δ₀ : ℝ)⁻¹ * Real.sqrt δ) := by
-  have hξ : 0 ≤ d.xiHG C (d.mkHG x) := by rw [xiHG_mkHG]; exact relXi_nonneg _ _
-  have hδ' : (0 : ℝ) < δ := hδ
-  have hδ₀' : (0 : ℝ) < δ₀ := hδ₀
-  rw [← Real.sqrt_mul (by positivity), ← Real.sqrt_mul ENNReal.toReal_nonneg]
-  refine Real.le_sqrt_of_sq_le ?_
-  rw [xiHG_mkHG, relXi_sq, ENNReal.toReal_inv]
-  rcases eq_or_ne (relVol d.mkHG d.weilMeasureHG C x) ⊤ with hv | hv
-  · rw [hv, ENNReal.toReal_top, inv_zero]; positivity
-  have h' := ENNReal.toReal_mono (ENNReal.mul_ne_top hc hv) h
-  rw [ENNReal.toReal_mul, ENNReal.coe_toReal, NNReal.coe_mul, NNReal.coe_inv] at h'
-  set v := (relVol d.mkHG d.weilMeasureHG C x).toReal
-  have hv0 : 0 ≤ v := ENNReal.toReal_nonneg
-  have h1 : 0 < c.toReal * v := lt_of_lt_of_le (by positivity) h'
-  have hv1 : 0 < v := pos_of_mul_pos_right h1 ENNReal.toReal_nonneg
-  rw [inv_le_iff_one_le_mul₀ hv1]
-  calc 1 = (δ₀ : ℝ)⁻¹ * δ * (δ₀ * (δ : ℝ)⁻¹) := by field_simp
-    _ ≤ (δ₀ : ℝ)⁻¹ * δ * (c.toReal * v) := by gcongr
-    _ = _ := by ring
-
 include h0 in
 /-- **BP, Prop. 6.7.1(ii)(a)**, Astérisque 418, p. 147 (Thesis Prop. 8.4.1(ii)), the upper bound for
 `Ξ^{H\G}`: for `x = a g₀` in the cone, `Ξ^{H\G}(x) ≤ C Ξ^{G₀}(g₀) δ_P(a)^{1/2}`. -/
@@ -278,7 +252,11 @@ theorem prop_8_4_1_ii_a_upper (C₀ : Set ↥d.G) (hC₀' : (interior C₀).None
 
 include h0 in
 /-- **BP, Prop. 6.7.1(ii)(a)**, Astérisque 418, p. 147 (Thesis Prop. 8.4.1(ii)): for `x = a g₀` in
-the cone, `Ξ^{G₀}(g₀) δ_P(a)^{1/2} σ(g₀)^{-D} ≪ Ξ^{H\G}(x) ≪ Ξ^{G₀}(g₀) δ_P(a)^{1/2}`. -/
+the cone, `Ξ^{G₀}(g₀) δ_P(a)^{1/2} σ_{A_{G₀}\G₀}(g₀)^{-D} ≪ Ξ^{H\G}(x) ≪ Ξ^{G₀}(g₀) δ_P(a)^{1/2}`.
+Stated for the good minimal parabolic subgroup `P̄₀` of `G₀` of a frame of `V₀` beginning with `z₀`
+(`exists_isFrame_z00`), not for an arbitrary one; `a` is any element of `M(F)` with image
+`(1, a(τ))` in `SO(W) × SO(V)`; the log-norm of `g₀` is taken modulo `A_{G₀}`, which is at most
+`σ_{G₀}`. -/
 theorem prop_8_4_1_ii_a (C₀ : Set ↥d.G) (hC₀ : IsCompact C₀) (hC₀' : (interior C₀).Nonempty)
     (IW₀ : d.base.IwasawaDatum) :
     ∃ (D : ℕ) (C : ℝ), 0 < C ∧ ∀ x ∈ d.cone hb hf, ∀ (a : ↥d.flagLeviZ.M) (g₀ : ↥d.base.G)
@@ -294,8 +272,8 @@ theorem prop_8_4_1_ii_a (C₀ : Set ↥d.G) (hC₀ : IsCompact C₀) (hC₀' : (
   refine ⟨D, max C₁ C₂, lt_max_of_lt_left hC₁, fun x hx a g₀ τ ha₁ ha₂ hxa =>
     ⟨(h₁ x hx a g₀ τ ha₁ ha₂ hxa).trans ?_, (h₂ x hx a g₀ τ ha₁ ha₂ hxa).trans ?_⟩⟩
   · have hσ := pow_nonneg (d.base.isLogNorm_logNormModAG.nonneg g₀) D
-    have hξ : 0 ≤ d.xiHG C₀ (d.mkHG x) := by rw [xiHG_mkHG]; exact relXi_nonneg _ _
-    exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (le_max_left _ _) hσ) hξ
+    exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (le_max_left _ _) hσ)
+      (d.xiHG_nonneg _ _)
   · exact mul_le_mul_of_nonneg_right (le_max_right _ _)
       (mul_nonneg (IW₀.toIwasawaDecomp.xi_nonneg g₀) (Real.sqrt_nonneg _))
 

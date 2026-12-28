@@ -527,6 +527,27 @@ theorem IsFlagSplitting.finrank_flagWt_eq_card {K V : Type*} [Field K] [Invertib
     rw [hs.flagWt_eq_span]; congr 1; ext v; simp
   rw [heq, finrank_span_eq_card (b.linearIndependent.comp _ Subtype.val_injective)]
 
+/-- The opposite of a full flag is full. -/
+theorem IsFlagSplitting.isFull_oppFlag {K V : Type*} [Field K] [Invertible (2 : K)]
+    [AddCommGroup V] [Module K V] [FiniteDimensional K V] {Q : QuadraticForm K V}
+    {Fl : IsotropicFlag Q} {ι : Type*} [Fintype ι] {b : Basis ι K V} {wt : ι → ℤ}
+    (hQ : IsNondeg Q) (hs : IsFlagSplitting Fl b wt) (h : Fl.IsFull) : (hs.oppFlag hQ).IsFull := by
+  classical
+  refine ⟨h.1, fun i => ?_⟩
+  have hs' := hs.isFlagSplitting_oppFlag hQ
+  let e : ι ≃ ι := Equiv.ofFiberEquiv (f := -wt) (g := wt) fun c =>
+    (Equiv.subtypeEquivRight fun j => by simp [neg_eq_iff_eq_neg]).trans
+      (Fintype.equivOfCardEq (hs.card_wt_neg hQ c))
+  have he : ∀ j, wt (e j) = -wt j := fun j => Equiv.ofFiberEquiv_map _ j
+  rw [IsotropicFlag.sub_eq_flagWt, hs'.finrank_flagWt_eq_card]
+  refine Eq.trans ?_ (h.2 i)
+  refine Eq.trans ?_ (congrArg (fun U : Submodule K V => finrank K U)
+    (Fl.sub_eq_flagWt (i : Fin (Fl.len + 1)))).symm
+  rw [hs.finrank_flagWt_eq_card]
+  refine Fintype.card_congr (e.subtypeEquiv fun j => ?_)
+  rw [he]
+  rfl
+
 /-- The number of positive-weight basis vectors equals the number of negative-weight ones. -/
 theorem IsFlagSplitting.card_wt_pos_eq_neg {K V : Type*} [Field K] [Invertible (2 : K)]
     [AddCommGroup V] [Module K V] {Q : QuadraticForm K V} {Fl : IsotropicFlag Q}

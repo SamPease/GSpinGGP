@@ -108,6 +108,16 @@ end Weil
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
   [T2Space G] [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G]
 
+private theorem haar_map_image_mk (S : Subgroup G) [S.Normal] [MeasurableSpace (G ⧸ S)]
+    [BorelSpace (G ⧸ S)] (c : ℝ≥0∞) (B : Set G) :
+    ((c • (haar : Measure (G ⧸ S))).map (normalQuotHomeomorph S)) (CosetSpace.mk S.subtype '' B) =
+      c * (haar : Measure (G ⧸ S)) (QuotientGroup.mk '' B) := by
+  have e : CosetSpace.mk S.subtype '' B = normalQuotHomeomorph S '' (QuotientGroup.mk '' B) := by
+    rw [image_image]; exact image_congr fun g _ => (normalQuotHomeomorph_mk S g).symm
+  rw [e, (normalQuotHomeomorph S).measurableEmbedding.map_apply,
+    preimage_image_eq _ (normalQuotHomeomorph S).injective]
+  rfl
+
 /-- For `S` closed and central, `Z` a compact neighbourhood of `1` in `S` and `B` compact,
 `vol_{G/S}(B S) ≤ c vol_G(B Z)`, with `c < ∞` independent of `B`. -/
 theorem exists_haar_image_mk_le_haar_mul [(haar : Measure G).IsMulRightInvariant]
@@ -117,37 +127,16 @@ theorem exists_haar_image_mk_le_haar_mul [(haar : Measure G).IsMulRightInvariant
     ∃ c : ℝ≥0∞, c ≠ ⊤ ∧ ∀ B : Set G, IsCompact B →
       (haar : Measure (G ⧸ S)) (QuotientGroup.mk '' B) ≤
         c * (haar : Measure G) (B * (Subtype.val '' Z)) := by
-  obtain ⟨c, hc0, hct, hc⟩ := exists_lintegral_eq_lintegral_central_quotient S hS hSc
+  have := isMulRightInvariant_of_le_center hSc (haar : Measure S)
+  have : SecondCountableTopology S := TopologicalSpace.Subtype.secondCountableTopology _
+  obtain ⟨c, hc0, hct, hW⟩ := exists_isWeilMeasure_central_quotient S hS hSc
   have hZ0 : (haar : Measure S) Z ≠ 0 := (measure_pos_of_mem_nhds _ hZ1).ne'
-  have hZt : (haar : Measure S) Z ≠ ⊤ := hZ.measure_ne_top
-  refine ⟨(c * haar Z)⁻¹, ENNReal.inv_ne_top.2 (mul_ne_zero hc0 hZ0), fun B hB => ?_⟩
-  have hA : MeasurableSet (B * (Subtype.val '' Z)) :=
-    (hB.mul (hZ.image continuous_subtypeVal)).measurableSet
-  have hB' : MeasurableSet ((QuotientGroup.mk : G → G ⧸ S) '' B) :=
-    (hB.image QuotientGroup.continuous_mk).measurableSet
-  rw [← ENNReal.mul_le_iff_le_inv (mul_ne_zero hc0 hZ0) (ENNReal.mul_ne_top hct hZt),
-    ← lintegral_indicator_one hA, hc _ (measurable_one.indicator hA), mul_assoc]
-  refine mul_le_mul' le_rfl ?_
-  rw [← setLIntegral_const, ← lintegral_indicator hB']
-  refine lintegral_mono fun q => ?_
-  by_cases hq : q ∈ (QuotientGroup.mk : G → G ⧸ S) '' B
-  · obtain ⟨b, hb, e⟩ := hq
-    -- `out q = b t` with `t ∈ S`
-    let t : S := ⟨b⁻¹ * Quotient.out q,
-      QuotientGroup.eq.1 (e.trans (QuotientGroup.out_eq' q).symm)⟩
-    have hc' : ∀ s : S, (s : G) * Quotient.out q = b * (t * s : S) := fun s => by
-      change _ = b * (b⁻¹ * Quotient.out q * s)
-      rw [mul_assoc, mul_inv_cancel_left]
-      exact (Subgroup.mem_center_iff.1 (hSc s.2) _).symm
-    rw [indicator_of_mem (show q ∈ (QuotientGroup.mk : G → G ⧸ S) '' B from ⟨b, hb, e⟩),
-      ← lintegral_indicator_one hZ.measurableSet, ← lintegral_mul_left_eq_self (Z.indicator 1) t]
-    refine lintegral_mono fun s => ?_
-    by_cases hs : t * s ∈ Z
-    · rw [indicator_of_mem hs, hc',
-        indicator_of_mem (Set.mul_mem_mul hb (Set.mem_image_of_mem _ hs))]
-      exact le_rfl
-    · rw [indicator_of_notMem hs]; exact zero_le
-  · rw [indicator_of_notMem hq]; exact zero_le
+  refine ⟨(haar Z * c)⁻¹, ENNReal.inv_ne_top.2 (mul_ne_zero hZ0 hc0), fun B hB => ?_⟩
+  have h := hW.measure_mul_measure_image_le hS.isClosedEmbedding_subtypeVal (C := Z) (Y := B)
+    (hB.mul (hZ.image continuous_subtypeVal)).measurableSet fun s hs y hy =>
+      ⟨y, hy, s, ⟨s, hs, rfl⟩, Subgroup.mem_center_iff.1 (hSc s.2) y⟩
+  rwa [haar_map_image_mk, ← mul_assoc, ENNReal.mul_le_iff_le_inv (mul_ne_zero hZ0 hc0)
+    (ENNReal.mul_ne_top hZ.measure_ne_top hct)] at h
 
 /-- For `S` closed and central and `Z ⊆ S` compact, `vol_G(B) ≤ c vol_{G/S}(B S)` for all compact
 `B` with `B⁻¹ B ∩ S ⊆ Z`, with `c < ∞` independent of `B`. -/
@@ -157,34 +146,15 @@ theorem exists_haar_le_haar_image_mk [(haar : Measure G).IsMulRightInvariant]
     {Z : Set S} (hZ : IsCompact Z) :
     ∃ c : ℝ≥0∞, c ≠ ⊤ ∧ ∀ B : Set G, IsCompact B → (∀ b ∈ B, ∀ s : S, b * s ∈ B → s ∈ Z) →
       (haar : Measure G) B ≤ c * (haar : Measure (G ⧸ S)) (QuotientGroup.mk '' B) := by
-  obtain ⟨c, -, hct, hc⟩ := exists_lintegral_eq_lintegral_central_quotient S hS hSc
-  refine ⟨c * haar Z, ENNReal.mul_ne_top hct hZ.measure_ne_top, fun B hB hBZ => ?_⟩
-  have hB' : MeasurableSet ((QuotientGroup.mk : G → G ⧸ S) '' B) :=
-    (hB.image QuotientGroup.continuous_mk).measurableSet
-  rw [← lintegral_indicator_one hB.measurableSet,
-    hc _ (measurable_one.indicator hB.measurableSet), mul_assoc, ← lintegral_indicator_const hB']
-  refine mul_le_mul' le_rfl (lintegral_mono fun q => ?_)
-  have hcom : ∀ (s : S) (g : G), (s : G) * g = g * s := fun s g =>
-    (Subgroup.mem_center_iff.1 (hSc s.2) _).symm
-  by_cases hq : q ∈ (QuotientGroup.mk : G → G ⧸ S) '' B
-  · obtain ⟨b, hb, e⟩ := id hq
-    -- `out q = b t` with `t ∈ S`
-    let t : S := ⟨b⁻¹ * Quotient.out q,
-      QuotientGroup.eq.1 (e.trans (QuotientGroup.out_eq' q).symm)⟩
-    have hc' : ∀ s : S, (s : G) * Quotient.out q = b * (t * s : S) := fun s => by
-      change _ = b * (b⁻¹ * Quotient.out q * s)
-      rw [mul_assoc, mul_inv_cancel_left, hcom]
-    rw [indicator_of_mem hq, ← lintegral_indicator_one hZ.measurableSet,
-      ← lintegral_mul_left_eq_self (Z.indicator 1) t]
-    refine lintegral_mono fun s => ?_
-    by_cases hs : b * (t * s : S) ∈ B
-    · rw [indicator_of_mem (hBZ b hb _ hs)]
-      exact indicator_le_self' (fun _ _ => zero_le) _
-    · rw [hc', indicator_of_notMem hs]; exact zero_le
-  · rw [indicator_of_notMem hq]
-    refine (lintegral_eq_zero_of_ae_eq_zero (.of_forall fun s => ?_)).le
-    refine indicator_of_notMem (fun hs => hq ⟨_, hs, ?_⟩) _
-    rw [hcom, QuotientGroup.mk_mul_of_mem _ s.2]
-    exact QuotientGroup.out_eq' q
+  have := isMulRightInvariant_of_le_center hSc (haar : Measure S)
+  have : SecondCountableTopology S := TopologicalSpace.Subtype.secondCountableTopology _
+  obtain ⟨c, -, hct, hW⟩ := exists_isWeilMeasure_central_quotient S hS hSc
+  have : IsClosed (S.subtype.range : Set G) := by rwa [Subgroup.range_subtype]
+  refine ⟨haar Z * c, ENNReal.mul_ne_top hZ.measure_ne_top hct, fun B hB hBZ => ?_⟩
+  have h := hW.measure_le_mul_measure_image hS.isClosedEmbedding_subtypeVal (A := Z) (Y := B)
+    hB.measurableSet (hB.image (CosetSpace.continuous_mk _)).measurableSet
+    (fun g hg => ⟨g, hg, rfl⟩) fun y hy s hs => hBZ y hy s
+      ((Subgroup.mem_center_iff.1 (hSc s.2) y).symm ▸ hs)
+  rwa [haar_map_image_mk, ← mul_assoc] at h
 
 end GSpinGGP

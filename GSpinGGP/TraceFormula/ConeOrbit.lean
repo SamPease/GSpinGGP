@@ -15,7 +15,8 @@ import GSpinGGP.TraceFormula.XiIntegrableH
 Let `x = a g₀`, `a ∈ A(F)`, `g₀ ∈ G₀(F)`, be a point of the cone, so that `g₀⁻¹` is diagonal and
 lies in the closed positive chamber of the good minimal parabolic subgroup `P̄₀` of `G₀`.
 
-* `GGPData.FlagLeviDatum.isFull_opp`: the opposite of a full flag is full.
+* `GGPData.FlagLeviDatum.isFull_opp_FW`, `GGPData.FlagLeviDatum.isFull_opp_FV`: the opposites of
+  full flags are full.
 * `GGPData.exists_conj_mem_of_mem_cone`: `g₀⁻¹ p g₀` stays in a compact subset of `P̄₀` for
   `p ∈ P̄₀` close to `1`.
 * `GGPData.exists_mul_eq_mul_of_mem_cone`: **`x V ⊆ H x D`** for a neighbourhood `V` of `1` in `G`
@@ -29,73 +30,6 @@ open Module QuadraticMap MeasureTheory Topology
 open scoped Pointwise
 
 namespace GSpinGGP
-
-/-- The opposite of a full flag is full. -/
-theorem IsFlagSplitting.isFull_oppFlag {K V : Type*} [Field K] [Invertible (2 : K)]
-    [AddCommGroup V] [Module K V] [FiniteDimensional K V] {Q : QuadraticForm K V}
-    {Fl : IsotropicFlag Q} {ι : Type*} [Fintype ι] {b : Basis ι K V} {wt : ι → ℤ}
-    (hQ : IsNondeg Q) (hs : IsFlagSplitting Fl b wt) (h : Fl.IsFull) : (hs.oppFlag hQ).IsFull := by
-  classical
-  refine ⟨h.1, fun i => ?_⟩
-  have hs' := hs.isFlagSplitting_oppFlag hQ
-  let e : ι ≃ ι := Equiv.ofFiberEquiv (f := -wt) (g := wt) fun c =>
-    (Equiv.subtypeEquivRight fun j => by simp [neg_eq_iff_eq_neg]).trans
-      (Fintype.equivOfCardEq (hs.card_wt_neg hQ c))
-  have he : ∀ j, wt (e j) = -wt j := fun j => Equiv.ofFiberEquiv_map _ j
-  rw [IsotropicFlag.sub_eq_flagWt, hs'.finrank_flagWt_eq_card]
-  refine Eq.trans ?_ (h.2 i)
-  refine Eq.trans ?_ (congrArg (fun U : Submodule K V => finrank K U)
-    (Fl.sub_eq_flagWt (i : Fin (Fl.len + 1)))).symm
-  rw [hs.finrank_flagWt_eq_card]
-  refine Fintype.card_congr (e.subtypeEquiv fun j => ?_)
-  rw [he]
-  rfl
-
-/-- An element acting by a scalar on each weight space commutes with the Levi subgroup. -/
-theorem IsHypFrame.IsDiag.commute_specP {K V : Type*} [Field K] [Invertible (2 : K)]
-    [AddCommGroup V] [Module K V] [FiniteDimensional K V] {Q : QuadraticForm K V}
-    {W : Submodule K V} {n : ℕ} {e f : Fin n → V} (hF : IsHypFrame Q W e f) {a y : GSpin Q}
-    {t : Fin n → Kˣ} (ha : IsHypFrame.IsDiag Q W e f a t)
-    (hy : y ∈ flagLevi (Q := Q) hF.frameBasis (IsHypFrame.wt n (finrank K W))) :
-    Commute (specP Q y) (specP Q a) := by
-  classical
-  -- `a` acts on the span of the basis vectors of the weight of `b_j` by one scalar
-  have key : ∀ j, ∃ c : K, ∀ i, IsHypFrame.wt n (finrank K W) i =
-      IsHypFrame.wt n (finrank K W) j → specP Q a (hF.frameBasis i) = c • hF.frameBasis i := by
-    rintro (j | j | j)
-    · refine ⟨1, ?_⟩
-      rintro (i | i | i) hi
-      · rw [IsHypFrame.frameBasis_inl, one_smul]
-        exact ha.1 _ (finBasis K W i).2
-      · simp [IsHypFrame.wt, IsHypFrame.frameWts] at hi; omega
-      · simp [IsHypFrame.wt, IsHypFrame.frameWts] at hi; omega
-    · refine ⟨t j, ?_⟩
-      rintro (i | i | i) hi
-      · simp [IsHypFrame.wt, IsHypFrame.frameWts] at hi; omega
-      · obtain rfl : i = j := Fin.ext (by simp [IsHypFrame.wt, IsHypFrame.frameWts] at hi; omega)
-        rw [IsHypFrame.frameBasis_inr]
-        exact (ha.2 i).1
-      · simp [IsHypFrame.wt, IsHypFrame.frameWts] at hi; omega
-    · refine ⟨((t j)⁻¹ : Kˣ), ?_⟩
-      rintro (i | i | i) hi
-      · simp [IsHypFrame.wt, IsHypFrame.frameWts] at hi; omega
-      · simp [IsHypFrame.wt, IsHypFrame.frameWts] at hi; omega
-      · obtain rfl : i = j := Fin.ext (by simp [IsHypFrame.wt, IsHypFrame.frameWts] at hi; omega)
-        rw [IsHypFrame.frameBasis_inr]
-        exact (ha.2 i).2
-  suffices h : ((specP Q y * specP Q a : V ≃ₗ[K] V) : V →ₗ[K] V) = (specP Q a * specP Q y :
-      V ≃ₗ[K] V) from LinearEquiv.toLinearMap_injective h
-  refine hF.frameBasis.ext fun j => ?_
-  obtain ⟨c, hc⟩ := key j
-  change specP Q y (specP Q a (hF.frameBasis j)) = specP Q a (specP Q y (hF.frameBasis j))
-  rw [hc j rfl, map_smul]
-  have hh := mem_flagLevi_iff.1 hy j
-  rw [← hF.frameBasis.sum_repr (specP Q y (hF.frameBasis j)), map_sum, Finset.smul_sum]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [map_smul]
-  by_cases hi : IsHypFrame.wt n (finrank K W) i = IsHypFrame.wt n (finrank K W) j
-  · rw [hc i hi, smul_comm]
-  · rw [hh i hi, zero_smul, smul_zero, zero_smul]
 
 namespace GGPData
 
@@ -113,7 +47,7 @@ theorem FlagLeviDatum.isFull_opp_FV {L : d.FlagLeviDatum} (h : L.FV.IsFull) : L.
 def signs (d : GGPData F) : Set ↥d.G :=
   (fun p : Fˣ × Fˣ => d.scalarPair p.1 p.2) '' {p | p.1 ^ 2 = 1 ∧ p.2 ^ 2 = 1}
 
-theorem isCompact_signs : IsCompact d.signs := by
+private theorem isCompact_signs : IsCompact d.signs := by
   have h : {c : Fˣ | c ^ 2 = 1}.Finite := by
     refine (Set.toFinite ({1, -1} : Set Fˣ)).subset fun c hc => ?_
     have h : (c : F) ^ 2 = 1 := by rw [← Units.val_pow_eq_pow_val, hc, Units.val_one]

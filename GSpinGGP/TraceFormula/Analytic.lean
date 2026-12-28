@@ -839,6 +839,10 @@ theorem xiHG_mkHG (C : Set ↥d.G) (g : ↥d.G) :
   unfold xiHG relXi relVol
   rw [e]
 
+theorem xiHG_nonneg (C : Set ↥d.G) (q : d.HGQuot) : 0 ≤ d.xiHG C q := by
+  obtain ⟨g, rfl⟩ := d.mkHG_surjective q
+  rw [xiHG_mkHG]; exact relXi_nonneg _ _
+
 /-- `σ_{H\G}` (`logNormHG`) is the push-forward of `σ_{A_G\G}` along `mkHG`. -/
 theorem logNormHG_eq_fiberInf_logNormModAG :
     d.logNormHG = fiberInf d.logNormModAG d.mkHG := by

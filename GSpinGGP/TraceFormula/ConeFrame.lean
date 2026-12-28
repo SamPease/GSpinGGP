@@ -27,46 +27,6 @@ open scoped Pointwise
 
 namespace GSpinGGP
 
-/-- Reversing a hyperbolic frame. -/
-theorem IsHypFrame.comp_rev {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
-    {Q : QuadraticForm K V} {W : Submodule K V} {n : ℕ} {e f : Fin n → V}
-    (hF : IsHypFrame Q W e f) : IsHypFrame Q W (e ∘ Fin.rev) (f ∘ Fin.rev) where
-  polar_ee _ _ := hF.polar_ee _ _
-  polar_ff _ _ := hF.polar_ff _ _
-  polar_ef i j := by simp only [Function.comp_apply, hF.polar_ef, Fin.rev_inj]
-  mem_iff v := (hF.mem_iff v).trans Fin.rev_surjective.forall
-
-/-- The stabilizer of the flag `⟨v₀⟩ ⊂ ⟨v₀, v₁⟩ ⊂ ⋯`. -/
-theorem mem_flagStab_ofFamily_iff {K V : Type*} [Field K] [Invertible (2 : K)] [AddCommGroup V]
-    [Module K V] [FiniteDimensional K V] {Q : QuadraticForm K V} {k : ℕ} {v : Fin k → V}
-    {hv : LinearIndependent K v} {hiso : IsTotallyIsotropic Q (Submodule.span K (Set.range v))}
-    {g : GSpin Q} : g ∈ flagStab (IsotropicFlag.ofFamily v hv hiso) ↔
-      ∀ j : Fin k, specP Q g (v j) ∈ Submodule.span K (v '' {i | i ≤ j}) := by
-  refine ⟨fun hg j => ?_, mem_flagStab_ofFamily⟩
-  have e : Set.range (v ∘ Fin.castLE (Fin.is_le (⟨j + 1, by omega⟩ : Fin (k + 1)))) =
-      v '' {i | i ≤ j} := by
-    ext x
-    constructor
-    · rintro ⟨i, rfl⟩
-      exact ⟨_, Fin.le_def.2 (Nat.lt_succ_iff.1 i.2), rfl⟩
-    · rintro ⟨i, hi, rfl⟩
-      exact ⟨⟨i, Nat.lt_succ_iff.2 (Fin.le_def.1 hi)⟩, rfl⟩
-  rw [← e]
-  refine mem_flagStab_iff.1 hg ⟨j + 1, by change _ < k + 1; omega⟩ (v j) ?_
-  exact Submodule.subset_span ⟨⟨j, Nat.lt_succ_self _⟩, rfl⟩
-
-/-- **`P ∩ P̄ = M`**: an element stabilizing a flag and its opposite lies in the Levi subgroup. -/
-theorem IsFlagSplitting.mem_flagLevi_of_mem_oppFlag {K V : Type*} [Field K] [Invertible (2 : K)]
-    [AddCommGroup V] [Module K V] [FiniteDimensional K V] {Q : QuadraticForm K V}
-    {Fl : IsotropicFlag Q} {ι : Type*} [Fintype ι] {b : Basis ι K V} {wt : ι → ℤ}
-    (hQ : IsNondeg Q) (hs : IsFlagSplitting Fl b wt) {g : GSpin Q} (hg : g ∈ flagStab Fl)
-    (hg' : g ∈ flagStab (hs.oppFlag hQ)) : g ∈ flagLevi (Q := Q) b wt := by
-  refine mem_flagLevi_iff.2 fun j i hij => ?_
-  have hs' := hs.isFlagSplitting_oppFlag hQ
-  rcases lt_or_gt_of_ne hij with h | h
-  · exact hs.repr_eq_zero _ _ (flagStab_mapsTo_flagWt hg _ (hs.mem j)) i h
-  · exact hs'.repr_eq_zero _ _ (flagStab_mapsTo_flagWt hg' _ (hs'.mem j)) i (neg_lt_neg h)
-
 namespace GGPData
 
 /-- `U ∩ P̄ = 1`. -/
@@ -118,7 +78,7 @@ private theorem image_comp_rev {V : Type*} {k : ℕ} (e : Fin k → V) (i : Fin 
   exact ⟨by rintro ⟨x, hx, rfl⟩; exact Fin.rev_le_rev.1 (by rwa [Fin.rev_rev]),
     fun h => ⟨j.rev, Fin.rev_le_rev.2 h, Fin.rev_rev j⟩⟩
 
-theorem whittB_flagW_flagV_le : d.whittB (flagW hb hf h0) (flagV hb hf h0) ≤
+private theorem whittB_flagW_flagV_le : d.whittB (flagW hb hf h0) (flagV hb hf h0) ≤
     jointP (isHypFrame_coneV hb hf) (coneFW hb hf h0) := by
   rintro g ⟨h1, h2⟩
   replace h1 : d.fst g ∈ flagStab (flagW hb hf h0) := h1
@@ -196,8 +156,15 @@ theorem eq_diag_of_mul_mem_flagLeviZ {h p : ↥d.G} (hh : h ∈ d.H) (hp : p ∈
   have h4 : d.inr n = 1 := d.flagLeviZ.eq_one_of_mem_U_of_mem_opp_P (inr_mem_flagLeviZ_U hn) h3
   rwa [h4, one_mul] at e
 
+/-- `H ∩ P̄₁ ⊆ H₀`. -/
+theorem eq_baseToG_diag_of_mem {h : ↥d.G} (hh : h ∈ d.H) (hP : h ∈ jointP hF FW) :
+    h = d.baseToG (d.base.diag (d.fst h)) := by
+  rw [d.baseToG_diag]
+  exact eq_diag_of_mul_mem_flagLeviZ hF FW hh (inv_mem hP)
+    (by rw [mul_inv_cancel]; exact one_mem _)
+
 /-- `G₀ ∩ H P̄₁ = H₀ (G₀ ∩ P̄₁)`. -/
-theorem exists_diag_mul_of_baseToG_eq {g : ↥d.base.G} {h p : ↥d.G} (hh : h ∈ d.H)
+private theorem exists_diag_mul_of_baseToG_eq {g : ↥d.base.G} {h p : ↥d.G} (hh : h ∈ d.H)
     (hp : p ∈ jointP hF FW) (hg : d.baseToG g = h * p) :
     ∃ q ∈ baseP hF FW, g = d.base.diag (d.fst h) * q := by
   have h1 := eq_diag_of_mul_mem_flagLeviZ hF FW hh hp (hg ▸ d.baseToG_mem g)
@@ -260,6 +227,28 @@ private theorem rel_revCoord {j : ℕ} {ts : List Fˣ} (h : InChamber n l j ts) 
 
 variable {hb hf} {x a : ↥d.G} {g₀ : ↥d.base.G} {τ : Fin d.r → Fˣ}
 
+/-- The components of `P̄(g₀)` for a point `a g₀` of the cone. -/
+theorem exists_Pbar_base_eq_of_mem_cone
+    (hx : x ∈ d.cone hb hf) (ha₁ : (d.Pbar a).1 = 1)
+    (ha₂ : ((d.Pbar a).2 : d.V ≃ₗ[F] d.V) = d.torusZ τ) (hxa : x = a * d.baseToG g₀) :
+    ∃ s t : List Fˣ, InChamber n l 1 s ∧ InChamber n l 0 t ∧
+      d.base.extZ ((d.base.Pbar g₀).1 : (Fin d.m → F) ≃ₗ[F] (Fin d.m → F)) =
+        (multiTorus hb hf 1 s)⁻¹ ∧
+      ((d.base.Pbar g₀).2 : d.V0 ≃ₗ[F] d.V0) = (multiTorus hb hf 0 t)⁻¹ := by
+  obtain ⟨s, t, τ', hs, ht, h1, h2⟩ := hx
+  refine ⟨s, t, hs, ht, ?_, ?_⟩
+  · rw [← h1, hxa, map_mul, Prod.fst_mul, ha₁, one_mul]
+    rfl
+  · have h3 : d.torusZ τ * d.extV0 (specP d.Q0 (d.base.snd g₀)) =
+        d.torusZ τ' * d.extV0 (multiTorus hb hf 0 t)⁻¹ := by
+      rw [← h2, hxa, ← ha₂]
+      exact (congrArg (specP d.QV (d.snd a) * ·) (d.specP_inclV0 _).symm).trans
+        (map_mul (specP d.QV) _ _).symm
+    refine LinearEquiv.ext fun u => ?_
+    have h5 := congrArg (fun φ : d.V ≃ₗ[F] d.V => d.pi0 (φ (d.iota0 u))) h3
+    simp only [mul_apply_eq_comp, extV0_iota0, torusZ_iota0, pi0_iota0] at h5
+    exact h5
+
 /-- **The `G₀`-component of a point of the cone**: if `x = a g₀` with `a ∈ A(F)`, then `g₀⁻¹` is
 diagonal in the frames of `W` and `V₀`, with coordinates in the contracting chambers. -/
 theorem exists_isDiag_of_mem_cone (h0 : ∀ h, b ⟨0, h⟩ = d.z00) (hx : x ∈ d.cone hb hf)
@@ -270,29 +259,16 @@ theorem exists_isDiag_of_mem_cone (h0 : ∀ h, b ⟨0, h⟩ = d.z00) (hx : x ∈
         (d.base.fst g₀⁻¹) (revCoord hs.1) ∧
       IsHypFrame.IsDiag d.Q0 (pairCompl b l 0) (pairE hf 0 ∘ Fin.rev) (pairF hf 0 ∘ Fin.rev)
         (d.base.snd g₀⁻¹) (revCoord ht.1) := by
-  obtain ⟨s, t, τ', hs, ht, h1, h2⟩ := hx
+  obtain ⟨s, t, hs, ht, h1, h2⟩ := exists_Pbar_base_eq_of_mem_cone hx ha₁ ha₂ hxa
   -- the components of `g₀⁻¹`
   have e1 : ∀ w, (specP d.QW (d.base.fst g₀⁻¹) w, (0 : Fin (2 * 0 + 1) → F)) =
       multiTorus hb hf 1 s (w, 0) := fun w => by
-    have h3 : specP d.QW (d.fst x) = specP d.QW (d.base.fst g₀) := by
-      rw [hxa, map_mul, map_mul, show specP d.QW (d.fst a) = 1 from congrArg Subtype.val ha₁,
-        one_mul]
-      rfl
-    have h4 : (multiTorus hb hf 1 s) = d.base.extZ (specP d.QW (d.base.fst g₀⁻¹)) := by
-      rw [map_inv, map_inv, map_inv, ← h3, ← inv_eq_iff_eq_inv]
-      exact h1.symm
-    rw [h4]; rfl
+    rw [← inv_inv (multiTorus hb hf 1 s), ← h1, ← map_inv]
+    change _ = d.base.extZ (specP d.QW (d.base.fst g₀))⁻¹ (w, 0)
+    rw [← map_inv, ← map_inv]; rfl
   have e2 : ∀ v : d.V0, specP d.Q0 (d.base.snd g₀⁻¹) v = multiTorus hb hf 0 t v := fun v => by
-    have h3 : d.torusZ τ * d.extV0 (specP d.Q0 (d.base.snd g₀)) =
-        d.torusZ τ' * d.extV0 (multiTorus hb hf 0 t)⁻¹ := by
-      rw [← h2, hxa, ← ha₂]
-      exact (congrArg (specP d.QV (d.snd a) * ·) (d.specP_inclV0 _).symm).trans
-        (map_mul (specP d.QV) _ _).symm
-    have h4 : ∀ u : d.V0, specP d.Q0 (d.base.snd g₀) u = (multiTorus hb hf 0 t)⁻¹ u := fun u => by
-      have h5 := congrArg (fun φ : d.V ≃ₗ[F] d.V => d.pi0 (φ (d.iota0 u))) h3
-      simpa only [mul_apply_eq_comp, extV0_iota0, torusZ_iota0, pi0_iota0] using h5
-    have h5 : specP d.Q0 (d.base.snd g₀) = (multiTorus hb hf 0 t)⁻¹ := LinearEquiv.ext h4
-    rw [map_inv, map_inv, h5, inv_inv]
+    rw [map_inv, map_inv, show specP d.Q0 (d.base.snd g₀) = (multiTorus hb hf 0 t)⁻¹ from h2,
+      inv_inv]
   refine ⟨s, t, hs, ht, ⟨fun w hw => ?_, fun i => ⟨?_, ?_⟩⟩, ⟨fun v hv => ?_, fun i => ⟨?_, ?_⟩⟩⟩
   · have hw' : ((w, 0) : d.V0) ∈ pairCompl b l 1 := by
       rw [(isHypFrame_pair hb hf 1).mem_iff]
