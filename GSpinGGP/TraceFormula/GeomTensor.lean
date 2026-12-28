@@ -45,33 +45,42 @@ local notation "Dₓ" t:max => ((weylDisc (d.lieTx x)
   ((d.txAmbEquiv x t : ↥(d.txAmb x)) : (CliffordAlgebra d.QW)ˣ) : ℝ) : ℂ)
 
 omit [IsUltrametricDist F] in
-/-- `D^{T_x}(s t s⁻¹) = D^{T_x}(t)`. -/
-private theorem weylDisc_lieTx_conj (s t : ↥(d.torusOf x)) :
-    weylDisc (d.lieTx x)
+/-- The restricted integrand `txEllProd x a b` is conjugation-invariant for `a`, `b`
+conjugation-invariant. -/
+private theorem txEllProd_conj {a b : ↥(d.torusOf x) → ℂ}
+    (h : ∀ s t, a (s * t * s⁻¹) = a t ∧ b (s * t * s⁻¹) = b t) (s t : ↥(d.torusOf x)) :
+    d.txEllProd x a b (s * t * s⁻¹) = d.txEllProd x a b t := by
+  have hE : s * t * s⁻¹ ∈ d.txEllRegSet x ↔ t ∈ d.txEllRegSet x :=
+    d.txConj_mem_txEllRegSet_iff x ⟨s, d.torusOf_le_pmNormalizer s.2⟩ t
+  by_cases ht : t ∈ d.txEllRegSet x
+  · have hD : weylDisc (d.lieTx x)
         ((d.txAmbEquiv x (s * t * s⁻¹) : ↥(d.txAmb x)) : (CliffordAlgebra d.QW)ˣ) =
-      weylDisc (d.lieTx x) ((d.txAmbEquiv x t : ↥(d.txAmb x)) : (CliffordAlgebra d.QW)ˣ) := by
-  exact weylDisc_units_conj_of_mem (d.lieTx x) _ (fun _ => conj_mem_lieTx s)
-    (fun _ => conj_mem_lieTx s⁻¹) _
+        weylDisc (d.lieTx x) ((d.txAmbEquiv x t : ↥(d.txAmb x)) : (CliffordAlgebra d.QW)ˣ) :=
+      weylDisc_units_conj_of_mem (d.lieTx x) _ (fun _ => conj_mem_lieTx s)
+        (fun _ => conj_mem_lieTx s⁻¹) _
+    rw [txEllProd_of_mem _ _ ht, txEllProd_of_mem _ _ (hE.2 ht), hD, (h s t).1, (h s t).2]
+  · rw [txEllProd_of_notMem _ _ ht, txEllProd_of_notMem _ _ (mt hE.1 ht)]
 
-/-- **Exchange of `Σ_i` with `Σ_S ∫`**: `Σ_S |W(T_x, S)|⁻¹ ∫ Σ_i m_i D^{T_x} a_i b_i` equals
+/-- **Exchange of `Σ_i` with `Σ_S ∫`**: `Σ_S |W(T_x, S)|⁻¹ ∫ Σ_i m_i D^{T_x} a_i b_i` (the
+integrand `0` off the elliptic regular set) equals
 `Σ_i m_i · txEllInt x (a_i) (b_i)` when each `txEllInt x (a_i) (b_i)` converges absolutely. -/
 private theorem tsum_txExt_sum_eq {ι : Type*} [Fintype ι] (m : ι → ℂ)
     {a b : ι → ↥(d.torusOf x) → ℂ} (h : ∀ i, d.TxEllIntegrable x (a i) (b i)) :
     ∑' c : d.TxEllTorusClass x,
-        txTorusTerm (fun t => ∑ i, m i * (Dₓ t * a i t * b i t)) (Quot.out c).val =
+        txTorusTerm (fun t => ∑ i, m i * d.txEllProd x (a i) (b i) t) (Quot.out c).val =
       ∑ i, m i * d.txEllInt x (a i) (b i) := by
-  have hext : ∀ g, d.txExt x (fun t => ∑ i, m i * (Dₓ t * a i t * b i t)) g =
-      ∑ i, m i * d.txExt x (fun t => Dₓ t * a i t * b i t) g := fun g => by
+  have hext : ∀ g, d.txExt x (fun t => ∑ i, m i * d.txEllProd x (a i) (b i) t) g =
+      ∑ i, m i * d.txExt x (d.txEllProd x (a i) (b i)) g := fun g => by
     classical
     by_cases hg : g ∈ d.torusOf x <;> simp [txExt, hg]
   have hint : ∀ c : d.TxEllTorusClass x,
-      txTorusTerm (fun t => ∑ i, m i * (Dₓ t * a i t * b i t)) (Quot.out c).val =
-        ∑ i, m i * txTorusTerm (fun t => Dₓ t * a i t * b i t) (Quot.out c).val := fun c => by
+      txTorusTerm (fun t => ∑ i, m i * d.txEllProd x (a i) (b i) t) (Quot.out c).val =
+        ∑ i, m i * txTorusTerm (d.txEllProd x (a i) (b i)) (Quot.out c).val := fun c => by
     simp only [txTorusTerm, hext]
     rw [integral_finsetSum _ fun i _ => ((h i).1 c).const_mul (m i), Finset.mul_sum]
     exact Finset.sum_congr rfl fun i _ => by rw [integral_const_mul, mul_left_comm]
   have hsum : ∀ i, Summable fun c : d.TxEllTorusClass x =>
-      txTorusTerm (fun t => Dₓ t * a i t * b i t) (Quot.out c).val := fun i =>
+      txTorusTerm (d.txEllProd x (a i) (b i)) (Quot.out c).val := fun i =>
     .of_norm ((h i).2.congr fun c => by rw [txTorusTerm, norm_mul, norm_inv, Complex.norm_natCast])
   rw [tsum_congr hint, Summable.tsum_finsetSum fun i _ => (hsum i).mul_left (m i)]
   exact Finset.sum_congr rfl fun i _ => tsum_mul_left
@@ -174,8 +183,8 @@ elements off `A_G(F) Ω_x^G`, and suppose
 `η_x^G(y)^{1/2} θ(y) = Σ_i θ'_i(g') a_i(t) b_i(t)` at `y = centProd(g', t, t)`
 for `g' ∈ A_{G'_x}(F) Ω'` regular and `t ∈ Ω''` elliptic regular in `T_x`, where
 `θ'_i ∈ QC(G'_x, χ')` is supported in `A_{G'_x}(F) Ω'`, and `a_i`, `b_i` are conjugation-invariant
-functions on `T_x(F)`, equivariant for `χ_W`, `χ_V`, with `a_i` supported in `F^× Ω''`, `a_i b_i`
-in the elliptic regular set, and `txEllInt x (a_i) (b_i)` absolutely convergent.  Then
+functions on `T_x(F)`, equivariant for `χ_W`, `χ_V`, with `a_i` supported in `F^× Ω''` and
+`txEllInt x (a_i) (b_i)` absolutely convergent.  Then
 `m_geom(θ) = |C_x|⁻¹ Δ(x)^{-1/2} Σ_i m_geom(θ'_i) · txEllInt x (a_i) (b_i)`.
 
 Proof.  For `s > 0`, `IsGeomDescentDomain.mGeomS_descent` writes `m_{geom,s}(θ)` as a sum over
@@ -207,7 +216,6 @@ theorem exists_nhds_mGeom_eq_sum_tensor (ψ : NontrivialAddChar F)
           ∀ g' ∉ ((d.restrictFix x hx).AG : Set _) * Ω', θ' i g' = 0) →
         (∀ i, d.IsTxChiEquivariant x χ.chiW (a i) ∧ d.IsTxChiEquivariant x χ.chiV (b i)) →
         (∀ i (t : ↥(d.torusOf x)), (t : ↥(GSpin d.QW)) ∉ d.txSat x Ω'' → a i t = 0) →
-        (∀ i (t : ↥(d.torusOf x)), t ∉ d.txEllRegSet x → a i t * b i t = 0) →
         (∀ i s t, a i (s * t * s⁻¹) = a i t ∧ b i (s * t * s⁻¹) = b i t) →
         (∀ i, d.TxEllIntegrable x (a i) (b i)) →
         (∀ g' ∈ regularSet (d.restrictFix x hx).G (d.restrictFix x hx).lie,
@@ -224,7 +232,7 @@ theorem exists_nhds_mGeom_eq_sum_tensor (ψ : NontrivialAddChar F)
     d.exists_nhds_isDiagProductDomain_hcent_fixedSub hx hxss hW' hV'
   obtain ⟨M₃, hM₃, hsqrt⟩ := sqrt_weylDisc_diag_eq hx hxss hW' hV'
   refine ⟨M₂ ∩ M₃, inter_mem hM₂ hM₃, M', hM', M₁'' ∩ M₂'', inter_mem hM₁'' hM₂'', ?_⟩
-  intro C Ω' Ω'' hP hS hC hdiag χ θ hθ hθ0 ι _ θ' a b hθ' hab haU habE habc hint htensor
+  intro C Ω' Ω'' hP hS hC hdiag χ θ hθ hθ0 ι _ θ' a b hθ' hab haU habc hint htensor
   have hG := hgeom (hP.mono subset_rfl subset_rfl Set.inter_subset_left) hS hC hdiag
   have hc := hcent _ _ _ (hP.mono Set.inter_subset_left subset_rfl Set.inter_subset_right)
   have hη := hsqrt (hP.mono Set.inter_subset_right subset_rfl subset_rfl)
@@ -237,23 +245,23 @@ theorem exists_nhds_mGeom_eq_sum_tensor (ψ : NontrivialAddChar F)
     have : ∀ S : Subgroup ↥(GSpin d.QW), BorelSpace (d.TorusQuot S) := fun _ => ⟨rfl⟩
     rw [hG.mGeomS_descent ψ hxss hθ hθ0 hs, ← tsum_txExt_sum_eq _ hint]
     have hne : ∀ t : ↥(d.torusOf x), ∑ i, mGeomS ψ (d.restrictFix x hx) (θ' i) s *
-        (Dₓ t * a i t * b i t) ≠ 0 → ∃ i, a i t * b i t ≠ 0 := fun t ht => by
+        d.txEllProd x (a i) (b i) t ≠ 0 → t ∈ d.txEllRegSet x ∧ ∃ i, a i t ≠ 0 := fun t ht => by
       obtain ⟨i, -, hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero ht
-      exact ⟨i, right_ne_zero_of_mul (mul_assoc (Dₓ t) _ _ ▸ right_ne_zero_of_mul hi)⟩
+      have h := of_txEllProd_ne_zero (right_ne_zero_of_mul hi)
+      exact ⟨h.1, i, h.2.1⟩
     have hT : _ = ∑' c : d.TxEllTorusClass x, txTorusTerm _ (Quot.out c).val :=
       tsum_txGammaClass_eq_tsum_txEllTorusClass (U := d.txSat x Ω'')
-        (φ := fun t => ∑ i, mGeomS ψ (d.restrictFix x hx) (θ' i) s * (Dₓ t * a i t * b i t))
+        (φ := fun t => ∑ i, mGeomS ψ (d.restrictFix x hx) (θ' i) s *
+          d.txEllProd x (a i) (b i) t)
         (fun u hu huT => (hG.fix u hu huT).1) (fun u hu huT _ hg => hG.commute_of_commute hu huT hg)
         (fun c t => Finset.sum_congr rfl fun i _ => by
-          rw [weylDisc_mul_mul_txScalar_invariant (hab i).1 (hab i).2 c t])
+          rw [txEllProd_txScalar_mul (hab i).1 (hab i).2 c t])
         (fun r t => Finset.sum_congr rfl fun i _ => by
-          rw [weylDisc_lieTx_conj, (habc i r t).1, (habc i r t).2])
+          rw [txEllProd_conj (habc i) r t])
         (fun t ht => by
-          obtain ⟨i, hi⟩ := hne t ht
-          exact not_imp_comm.1 (haU i t) (left_ne_zero_of_mul hi))
-        (fun t ht => by
-          obtain ⟨i, hi⟩ := hne t ht
-          exact not_imp_comm.1 (habE i t) hi)
+          obtain ⟨-, i, hi⟩ := hne t ht
+          exact not_imp_comm.1 (haU i t) hi)
+        (fun t ht => (hne t ht).1)
     rw [← hT]
     -- compare the integrands at each class of `Γ`-tori
     refine congrArg _ (tsum_congr fun cl => congrArg _ (integral_congr_ae (.of_forall fun q => ?_)))
@@ -262,11 +270,12 @@ theorem exists_nhds_mGeom_eq_sum_tensor (ψ : NontrivialAddChar F)
     dsimp only
     split_ifs with hq
     · have huE := (hG.isGammaElt_iff_mem_txEllRegSet (u := ⟨_, hqT⟩) hq.1).1 hq.2.1
-      exact (sqrt_mul_mGeomS_indicator_eq ψ hxss hc.1
+      refine (sqrt_mul_mGeomS_indicator_eq ψ hxss hc.1
         (fun g' hg' t ht => (hc.2 g' hg' t ht t ht).1) hη hθ hθ' (fun i => (hab i).1)
         (fun i => (hab i).2) htensor (u := ⟨_, hqT⟩) hq.1 huE hs).trans
-        (txExt_of_mem (fun t => ∑ i, mGeomS ψ (d.restrictFix x hx) (θ' i) s *
-          (Dₓ t * a i t * b i t)) ⟨_, hqT⟩).symm
+        (.trans ?_ (txExt_of_mem (fun t => ∑ i, mGeomS ψ (d.restrictFix x hx) (θ' i) s *
+          d.txEllProd x (a i) (b i) t) ⟨_, hqT⟩).symm)
+      simp only [txEllProd_of_mem _ _ huE]
     · exact zero_mul _
   -- Step 3: `s → 0⁺`
   have hΔ := deltaGGP_pos d x hxss

@@ -287,9 +287,11 @@ the axiom it tests.  `local_ggp` does not import this file.
   (`AxiomRedTeam/TxHarmonic.lean`, on the centralizer `T_x = torusOf x`): the hypotheses hold on
   every datum at `x = 1` (`T_1 = F^×`, `one_mem_txEllRegSet_one`, `hell_one`), so none is vacuous;
   V at `x = 1` on every datum (`bp_thm_5_5_1_ii_tx_check_one`), V for `f₁ = 0` on every datum and
-  every `x`, the axiom's instance exactly (`bp_thm_5_5_1_iv_tx_ell_check_zero`), V for `b = 0` on
-  every datum and every `x` (`waldspurger2010_lift_tx_ell_check_zero`); automation probes at
-  `toyD`, `x = 1` (`automation_probe_kernel`, `automation_probe_lift`, live). Not covered:
+  every `x`, the axiom's instance exactly (`bp_thm_5_5_1_iv_tx_ell_check_zero`), V with the constant
+  for `T_x` commutative with every element elliptic regular and any `f₁`, `f₂`
+  (`bp_thm_5_5_1_iv_tx_ell_check_of_comm`, met at `x = 1`), V for `b = 0` on every datum and
+  every `x` (`waldspurger2010_lift_tx_ell_check_zero`); automation probes at `toyD`, `x = 1`
+  (`automation_probe_kernel`, `automation_probe_lift`, live). Not covered:
   `T_x` nonabelian or `T_x(F)/F^×` not a point, nonzero `b`.
 * `waldspurger2010_lift_ell` (`AxiomRedTeam/ScuspLift.lean`, the lift on `G` near an elliptic `x`):
   V for `θ' = 0` on every datum and every semisimple `x` (`waldspurger2010_lift_ell_check_zero`),

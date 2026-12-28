@@ -87,7 +87,7 @@ theorem mGeom_eq_sum_tensor_split4_negX (ψ : NontrivialAddChar F) (χ : Central
     hmain hP hS hC hdiag (χ := χ) (QC d χ).zero_mem (fun _ _ _ => rfl)
       (ι := Fin 0) Fin.elim0 Fin.elim0 Fin.elim0
       (fun i => Fin.elim0 i) (fun i => Fin.elim0 i) (fun i => Fin.elim0 i)
-      (fun i => Fin.elim0 i) (fun i => Fin.elim0 i) (fun i => Fin.elim0 i)
+      (fun i => Fin.elim0 i) (fun i => Fin.elim0 i)
       (fun _ _ _ _ _ _ => by simp)⟩
 
 /-- Every function on a point is integrable for a finite measure. -/
@@ -149,7 +149,7 @@ theorem mGeom_eq_sum_tensor_split4_one (ψ : NontrivialAddChar F) :
   refine hmain hP hS hC hdiag (χ := χ) (QC (𝐝) χ).zero_mem (fun _ _ _ => rfl) (ι := Fin 1)
     (fun _ => 0) (fun _ _ => 1) (fun _ _ => 1) (fun _ => ⟨(QC _ _).zero_mem, fun _ _ => rfl⟩)
     (fun _ => ⟨fun c t => ?_, fun c t => ?_⟩) (fun _ t ht => (ht ?_).elim)
-    (fun _ t ht => (ht (mem_txEllRegSet_split4_one t)).elim) (fun _ _ _ => ⟨rfl, rfl⟩)
+    (fun _ _ _ => ⟨rfl, rfl⟩)
     (fun _ => ⟨fun c => ?_, ?_⟩) (fun _ _ _ _ _ _ => by simp)
   · change (1 : ℂ) = (((1 : Circle)⁻¹ : Circle) : ℂ) * 1
     simp
