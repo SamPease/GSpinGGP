@@ -699,6 +699,8 @@ import GSpinGGP.TraceFormula.ConeFrame
 import GSpinGGP.TraceFormula.ConeOrbit
 import GSpinGGP.TraceFormula.ConeVolume
 import GSpinGGP.TraceFormula.LogNormBase
+import GSpinGGP.TraceFormula.ConeFibre
+import GSpinGGP.TraceFormula.ConeVolumeLower
 import GSpinGGP.TraceFormula.XiConeIntegral
 import GSpinGGP.TraceFormula.KernelBound
 import GSpinGGP.TraceFormula.XiIntegrableH

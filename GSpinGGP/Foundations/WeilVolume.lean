@@ -10,9 +10,13 @@ import GSpinGGP.Foundations.WeilQuotient
 
 * `IsWeilMeasure.measure_mul_measure_image_le`: `μ(C) m(mk Y) ≤ ν(B)` if `C Y ⊆ B`, for a Weil
   measure `m` on `S\Γ`.
+* `IsWeilMeasure.measure_le_mul_measure_image`: `ν(B) ≤ μ(A) m(mk Y)` if `B ⊆ S Y` and
+  `{s | s y ∈ B} ⊆ A` for `y ∈ Y`.
 * `IsWeilMeasure.measure_image_pos`: `m` is positive on the images of sets with nonempty interior.
 * `exists_haar_image_mk_le_haar_mul`: `vol_{G/S}(B S) ≤ c vol_G(B Z)` for `S` closed and central and
   `Z` a neighbourhood of `1` in `S`.
+* `exists_haar_le_haar_image_mk`: `vol_G(B) ≤ c vol_{G/S}(B S)` if `B⁻¹ B ∩ S` lies in a fixed
+  compact set.
 -/
 
 open MeasureTheory MeasureTheory.Measure Topology Set
@@ -46,6 +50,33 @@ theorem IsWeilMeasure.measure_mul_measure_image_le [SFinite μ] (hemb : IsClosed
   calc μ C ≤ μ {s | ι s * y ∈ B} := measure_mono fun s hs => hCY s hs y hy
     _ = ∫⁻ s, {s | ι s * y ∈ B}.indicator 1 s ∂μ := (lintegral_indicator_one hB').symm
     _ = _ := rfl
+
+omit [SecondCountableTopology S] in
+/-- If `B ⊆ ι(S) Y` and `{s | ι(s) y ∈ B} ⊆ A` for `y ∈ Y`, then `ν(B) ≤ μ(A) m(mk Y)`. -/
+theorem IsWeilMeasure.measure_le_mul_measure_image [SFinite μ] (hemb : IsClosedEmbedding ι)
+    (h : IsWeilMeasure ι ν μ m) {A : Set S} {Y B : Set Γ} (hB : MeasurableSet B)
+    (hY : MeasurableSet (CosetSpace.mk ι '' Y))
+    (hBY : ∀ g ∈ B, CosetSpace.mk ι g ∈ CosetSpace.mk ι '' Y)
+    (hA : ∀ y ∈ Y, ∀ s, ι s * y ∈ B → s ∈ A) : ν B ≤ μ A * m (CosetSpace.mk ι '' Y) := by
+  rw [← lintegral_indicator_one hB,
+    h.lintegral_eq_of_measurable hemb (measurable_one.indicator hB),
+    ← lintegral_indicator_const hY]
+  refine lintegral_mono fun q => ?_
+  by_cases hq : q ∈ CosetSpace.mk ι '' Y
+  · obtain ⟨y, hy, rfl⟩ := hq
+    rw [lintegral_fibre_out_mk, indicator_of_mem (Set.mem_image_of_mem _ hy)]
+    have hB' : MeasurableSet {s | ι s * y ∈ B} :=
+      (hemb.continuous.mul continuous_const).measurable hB
+    calc _ = ∫⁻ s, {s | ι s * y ∈ B}.indicator 1 s ∂μ := rfl
+      _ = μ {s | ι s * y ∈ B} := lintegral_indicator_one hB'
+      _ ≤ μ A := measure_mono fun s hs => hA y hy s hs
+  · rw [indicator_of_notMem hq]
+    refine (lintegral_eq_zero_of_ae_eq_zero (.of_forall fun s => ?_)).le
+    refine indicator_of_notMem (fun hs => hq ?_) _
+    have h3 : CosetSpace.mk ι (ι s * CosetSpace.out ι q) = q :=
+      ((CosetSpace.mk_eq_mk_iff ι _ _).2 ((CosetSpace.rel_iff ι _ _).2 ⟨s, rfl⟩)).symm.trans
+        (CosetSpace.mk_out ι q)
+    exact h3 ▸ hBY _ hs
 
 omit [IsTopologicalGroup S] [SecondCountableTopology S] in
 /-- A Weil measure is positive on the image of a set with nonempty interior. -/
@@ -117,5 +148,43 @@ theorem exists_haar_image_mk_le_haar_mul [(haar : Measure G).IsMulRightInvariant
       exact le_rfl
     · rw [indicator_of_notMem hs]; exact zero_le
   · rw [indicator_of_notMem hq]; exact zero_le
+
+/-- For `S` closed and central and `Z ⊆ S` compact, `vol_G(B) ≤ c vol_{G/S}(B S)` for all compact
+`B` with `B⁻¹ B ∩ S ⊆ Z`, with `c < ∞` independent of `B`. -/
+theorem exists_haar_le_haar_image_mk [(haar : Measure G).IsMulRightInvariant]
+    (S : Subgroup G) [S.Normal] [LocallyCompactSpace S] (hS : IsClosed (S : Set G))
+    (hSc : S ≤ Subgroup.center G) [MeasurableSpace (G ⧸ S)] [BorelSpace (G ⧸ S)]
+    {Z : Set S} (hZ : IsCompact Z) :
+    ∃ c : ℝ≥0∞, c ≠ ⊤ ∧ ∀ B : Set G, IsCompact B → (∀ b ∈ B, ∀ s : S, b * s ∈ B → s ∈ Z) →
+      (haar : Measure G) B ≤ c * (haar : Measure (G ⧸ S)) (QuotientGroup.mk '' B) := by
+  obtain ⟨c, -, hct, hc⟩ := exists_lintegral_eq_lintegral_central_quotient S hS hSc
+  refine ⟨c * haar Z, ENNReal.mul_ne_top hct hZ.measure_ne_top, fun B hB hBZ => ?_⟩
+  have hB' : MeasurableSet ((QuotientGroup.mk : G → G ⧸ S) '' B) :=
+    (hB.image QuotientGroup.continuous_mk).measurableSet
+  rw [← lintegral_indicator_one hB.measurableSet,
+    hc _ (measurable_one.indicator hB.measurableSet), mul_assoc, ← lintegral_indicator_const hB']
+  refine mul_le_mul' le_rfl (lintegral_mono fun q => ?_)
+  have hcom : ∀ (s : S) (g : G), (s : G) * g = g * s := fun s g =>
+    (Subgroup.mem_center_iff.1 (hSc s.2) _).symm
+  by_cases hq : q ∈ (QuotientGroup.mk : G → G ⧸ S) '' B
+  · obtain ⟨b, hb, e⟩ := id hq
+    -- `out q = b t` with `t ∈ S`
+    let t : S := ⟨b⁻¹ * Quotient.out q,
+      QuotientGroup.eq.1 (e.trans (QuotientGroup.out_eq' q).symm)⟩
+    have hc' : ∀ s : S, (s : G) * Quotient.out q = b * (t * s : S) := fun s => by
+      change _ = b * (b⁻¹ * Quotient.out q * s)
+      rw [mul_assoc, mul_inv_cancel_left, hcom]
+    rw [indicator_of_mem hq, ← lintegral_indicator_one hZ.measurableSet,
+      ← lintegral_mul_left_eq_self (Z.indicator 1) t]
+    refine lintegral_mono fun s => ?_
+    by_cases hs : b * (t * s : S) ∈ B
+    · rw [indicator_of_mem (hBZ b hb _ hs)]
+      exact indicator_le_self' (fun _ _ => zero_le) _
+    · rw [hc', indicator_of_notMem hs]; exact zero_le
+  · rw [indicator_of_notMem hq]
+    refine (lintegral_eq_zero_of_ae_eq_zero (.of_forall fun s => ?_)).le
+    refine indicator_of_notMem (fun hs => hq ⟨_, hs, ?_⟩) _
+    rw [hcom, QuotientGroup.mk_mul_of_mem _ s.2]
+    exact QuotientGroup.out_eq' q
 
 end GSpinGGP

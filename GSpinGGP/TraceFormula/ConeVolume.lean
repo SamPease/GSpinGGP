@@ -96,7 +96,8 @@ theorem modularCharacter_jointP (hFW : FW.IsFull) (hW' : (d.Q0.restrict W').Anis
 
 end Modulus
 
-private theorem image_mkHG (S : Set ↥d.G) : d.mkHG '' S =
+/-- `mkHG` as the composite `G → G/A_G → H\G/A_G`, on sets. -/
+theorem image_mkHG (S : Set ↥d.G) : d.mkHG '' S =
     CosetSpace.mk d.toGmodAG '' ((QuotientGroup.mk : ↥d.G → d.GmodAG) '' S) :=
   Set.image_comp (CosetSpace.mk d.toGmodAG) (QuotientGroup.mk : ↥d.G → d.GmodAG) S
 
