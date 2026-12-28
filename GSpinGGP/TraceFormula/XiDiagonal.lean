@@ -15,7 +15,8 @@ import GSpinGGP.TraceFormula.XiLevi
 * `GGPData.IwasawaDatum.exists_xiHC_equiv_of_isFull`: the functions `Ξ^G` of any two Iwasawa data
   (any full flags, any compact subgroups) are equivalent.
 * `GGPData.frameLevi`: the flag Levi datum of a frame of `W` and a frame of `V`.
-* `GGPData.modularCharacter_frameLevi`: `δ_{P₀}(a, b) = ∏ |tᵢ|^{dim W_an + 2i} ∏ |sⱼ|^{dim V_an + 2j}`.
+* `GGPData.modularCharacter_frameLevi`:
+  `δ_{P₀}(a, b) = ∏ |tᵢ|^{dim W_an + 2i} ∏ |sⱼ|^{dim V_an + 2j}`.
 * `GGPData.exists_xiHC_diag_le`, `GGPData.exists_le_xiHC_diag`: the resulting upper bound for
   `Ξ^G(a, b)` and the lower bound for `Ξ^G(a, 1)`, `a` in the closed chamber
   (Beuzart-Plessis, Astérisque 418, Prop. 1.5.1(i)–(ii)).
@@ -175,7 +176,8 @@ theorem exists_xiHC_diag_le (IW : d.IwasawaDatum) (hW : (d.QW.restrict W).Anisot
   let p : ↥IW'.toIwasawaDecomp.P := ⟨d.pair (a, b), hm⟩
   let q : ↥IW'.toIwasawaDecomp.P := ⟨z, IW'.AG_le_P0 (d.scalars_le_AG hz)⟩
   have hδ : IW'.toIwasawaDecomp.delta (q * p) =
-      (∏ i, absF (t i : F) ^ (finrank F W + 2 * (i : ℕ))) * ∏ j, absF (s j : F) ^ (finrank F U + 2 * (j : ℕ)) := by
+      (∏ i, absF (t i : F) ^ (finrank F W + 2 * (i : ℕ))) *
+        ∏ j, absF (s j : F) ^ (finrank F U + 2 * (j : ℕ)) := by
     rw [IW'.toIwasawaDecomp.delta_mul, IW'.delta_scalars hz, one_mul,
       ← modularCharacter_frameLevi hF hF' ha hb]
     exact congrArg _ (modularCharacter_congr hP _ _ _)

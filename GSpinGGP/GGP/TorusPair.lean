@@ -34,7 +34,7 @@ variable {K : Type*} [Field K] [CharZero K] [Invertible (2 : K)]
 omit [CharZero K] [FiniteDimensional K V] [Invertible (2 : K)] in
 /-- The reflection in `e − b f`, for a hyperbolic pair `e, f` and `b ≠ 0`, exchanges `e` with `b f`
 and `f` with `b⁻¹ e`. -/
-private theorem quadReflection_hypPair {e f : V} (he : Q e = 0) (hf : Q f = 0)
+theorem quadReflection_hypPair {e f : V} (he : Q e = 0) (hf : Q f = 0)
     (hef : polar Q e f = 1) {b : K} (hb : b ≠ 0) :
     Q (e - b • f) = -b ∧ quadReflection Q (e - b • f) e = b • f ∧
       quadReflection Q (e - b • f) f = b⁻¹ • e := by

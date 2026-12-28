@@ -55,7 +55,8 @@ variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 namespace IsHypFrame
 
 /-- Exchanging `e_{i₀}` and `f_{i₀}` inverts the parameter `t_{i₀}`. -/
-theorem IsDiag.swap {K V : Type*} [Field K] [Invertible (2 : K)] [AddCommGroup V] [Module K V] {Q : QuadraticForm K V}
+theorem IsDiag.swap {K V : Type*} [Field K] [Invertible (2 : K)] [AddCommGroup V]
+    [Module K V] {Q : QuadraticForm K V}
     {W : Submodule K V} {n : ℕ} {e f : Fin n → V} {a : GSpin Q} {t : Fin n → Kˣ}
     (ha : IsDiag Q W e f a t) (i₀ : Fin n) :
     IsDiag Q W (Function.update e i₀ (f i₀)) (Function.update f i₀ (e i₀)) a

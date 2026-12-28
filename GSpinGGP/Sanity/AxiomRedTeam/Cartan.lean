@@ -14,8 +14,8 @@ import GSpinGGP.Literature.Cartan
 * (V) `cartan_check_split_plane`: for a hyperbolic plane (`n = 1`, `W = 0`) the group is the torus
   of the frame, and the conclusion holds with `Γ = {1}`; proved without the axiom.  The chamber
   is the whole torus here, which is why the axiom asks `‖tᵢ‖ ≤ 1` only for `W ≠ 0`.
-* (C) `cartan_frame_swap`: the hypotheses are symmetric under the exchange of `e` and `f`, so the
-  axiom gives the decomposition for the opposite chamber as well, as it should (`g ↦ g⁻¹`).
+* (C) `cartan_frame_swap`: the hypotheses are symmetric under the exchange of `e` and `f`,
+  so the axiom gives the decomposition for the opposite chamber as well, as it should (`g ↦ g⁻¹`).
 
 Not covered: proper chambers (`n = 1`, `W ≠ 0`, or `n ≥ 2`), where the axiom has content.
 -/
@@ -25,6 +25,8 @@ noncomputable section
 open Module QuadraticMap
 
 namespace GSpinGGP.AxiomRedTeam
+
+open Steinberg
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
   {V : Type*} [AddCommGroup V] [Module F V] [FiniteDimensional F V]

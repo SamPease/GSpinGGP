@@ -34,8 +34,8 @@ non-archimedean local field, applied to `GSpin(V)`.
   over `F`, `A₀` a maximal split torus, `M₀` its centralizer, `P₀` a minimal parabolic subgroup with
   Levi factor `M₀`, `Δ₀` the simple roots;
   `ā₀⁺ = {H ; ∀ α ∈ Δ₀, ⟨α, H⟩ ≥ 0}` (p. 239), `q^{-⟨χ, H_G(g)⟩} = |χ|_F(g)` for a rational
-  character `χ`, `M̄₀⁺ = H_{M₀}⁻¹(ā₀⁺)` and `Ā₀⁺ = M̄₀⁺ ∩ A₀` (p. 240); `K` is the fixer of a special
-  point of the apartment of `A₀`, a compact (open) subgroup (p. 240).
+  character `χ`, `M̄₀⁺ = H_{M₀}⁻¹(ā₀⁺)` and `Ā₀⁺ = M̄₀⁺ ∩ A₀` (p. 240); `K` is the fixer of a
+  special point of the apartment of `A₀`, a compact (open) subgroup (p. 240).
 * §I.1 (4), p. 241 (**recalled there without proof**): "Rappelons que le groupe `M₀¹` est compact et
   que l'on a la décomposition en union disjointe `G = ⊔_{m ∈ M̄₀⁺/M₀¹} K m K`."
 * Proof of Lemme II.3.2, p. 255: "Soit `Γ` un sous-ensemble compact de `M₀` tel que

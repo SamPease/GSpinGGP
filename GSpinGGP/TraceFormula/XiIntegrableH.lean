@@ -98,7 +98,8 @@ theorem exists_lintegral_H : ∃ c : ℝ≥0∞, c ≠ 0 ∧ c ≠ ⊤ ∧ ∀ f
 theorem isMulRightInvariant_haar_H : (Measure.haar : Measure ↥d.H).IsMulRightInvariant := by
   have := d.isMulRightInvariant_haar_HmodAGH
   refine Measure.isMulRightInvariant_haar_of_modularCharacter_eq_one fun h => ?_
-  rw [(TopologicalGroup.IsSES.ofClosedSubgroup d.AGHinH d.isClosed_AGHinH).modularCharacter_eq_of_commute
+  rw [(TopologicalGroup.IsSES.ofClosedSubgroup d.AGHinH d.isClosed_AGHinH
+    ).modularCharacter_eq_of_commute
     (b := h) fun a => Subtype.ext (Subgroup.mem_center_iff.mp (d.AGH_le_center a.2) h).symm]
   exact Measure.modularCharacter_eq_one_of_isMulRightInvariant Measure.haar _
 
@@ -129,7 +130,8 @@ theorem integrable_HmodAGH_of_integrable_H {ξ : ↥d.H → ℝ} (hξc : Continu
       ξ (Quotient.out q) * (d.logNormMod (Quotient.out q : ↥d.H) ^ D)⁻¹) Measure.haar := by
   have := d.isMulRightInvariant_haar_H
   have key := integrable_quotient_of_integrable_central d.AGHinH d.isClosed_AGHinH
-    d.AGHinH_le_center hξc hξ0 hξA d.isLogNorm_logNormG_H (d.continuous_logNormG.comp continuous_subtypeVal) D hint
+    d.AGHinH_le_center hξc hξ0 hξA d.isLogNorm_logNormG_H
+    (d.continuous_logNormG.comp continuous_subtypeVal) D hint
   simpa only [d.infLeft_AGHinH] using key
 
 theorem xiHC_nonneg (IW : d.IwasawaDatum) (g : ↥d.G) : 0 ≤ IW.xiHC g :=
@@ -321,7 +323,9 @@ This differs from Thesis Lemma 8.2.1(i), which integrates over `H₀(F)/A_{H₀}
 hyperbolic plane, `A_{H₀} = H₀ = GSpin(W)` (a split torus) is strictly bigger than
 `A_{G,H} = A_{G₀,H₀}` (the scalars), and the integrand is not `A_{H₀}(F)`-invariant; the quotient
 here is by `A_{G,H}`, which is also what Lemma 8.2.1(ii) needs (`H/A_{G,H} = H₀/A_{G,H} × N`).
-In all other cases `A_{H₀} = A_{G,H}`. -/
+In all other cases `A_{H₀} = A_{G,H}`.
+
+Non-archimedean proof; the statement has the same form over `ℝ` and `ℂ`. -/
 theorem lemma_6_5_1_i (hr : d.r = 0) (IW : d.IwasawaDatum) :
     ∃ ε : ℝ, 0 < ε ∧ Integrable (fun q : d.HmodAGH =>
       IW.xiHC (Quotient.out q : ↥d.H) * Real.exp (ε * d.logNormMod (Quotient.out q : ↥d.H)))
@@ -497,7 +501,9 @@ theorem exists_logNormG_base_diag_le :
   exact key a⁻¹
 
 /-- **Thesis Lemma 8.2.1(ii)** (adapted from BP Lemma 6.5.1(ii)):
-there is `d₀ > 0` with `∫_{H(F)/A_{G,H}(F)} Ξ^G(h) σ(h)^{-d₀} dh < ∞`. -/
+there is `d₀ > 0` with `∫_{H(F)/A_{G,H}(F)} Ξ^G(h) σ(h)^{-d₀} dh < ∞`.
+
+Non-archimedean proof; the statement has the same form over `ℝ` and `ℂ`. -/
 theorem lemma_6_5_1_ii (IW : d.IwasawaDatum) :
     ∃ d₀ : ℝ, 0 < d₀ ∧ Integrable (fun q : d.HmodAGH =>
       IW.xiHC (Quotient.out q : ↥d.H) * d.logNormMod (Quotient.out q : ↥d.H) ^ (-d₀))

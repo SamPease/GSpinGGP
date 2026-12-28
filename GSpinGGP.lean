@@ -5,6 +5,7 @@ import GSpinGGP.Foundations.ValueGroup
 import GSpinGGP.Foundations.HaarLocal
 import GSpinGGP.Foundations.HaarNormalQuotient
 import GSpinGGP.Foundations.ModularCharacter
+import GSpinGGP.Foundations.ModularCharacterNormal
 import GSpinGGP.Foundations.UnitriangularHaar
 import GSpinGGP.Foundations.GLIwasawa
 import GSpinGGP.Foundations.RankSemicontinuity
@@ -380,6 +381,9 @@ import GSpinGGP.Literature.SpecialKIwasawa
 import GSpinGGP.GGP.SpecialK
 import GSpinGGP.GGP.FlagRefinement
 import GSpinGGP.GGP.FrameFlag
+import GSpinGGP.Foundations.AbsFNorm
+import GSpinGGP.Foundations.FrameAppend
+import GSpinGGP.Literature.Cartan
 import GSpinGGP.GGP.LeviIwasawa
 import GSpinGGP.GGP.SpecialStabSO
 import GSpinGGP.GGP.SpecialLatticeMax
@@ -666,6 +670,10 @@ import GSpinGGP.TraceFormula.DxTransport
 import GSpinGGP.Foundations.CharacterAverage
 import GSpinGGP.GGP.SpecPOpen
 import GSpinGGP.TraceFormula.LogNormH
+import GSpinGGP.TraceFormula.XiDiagonal
+import GSpinGGP.TraceFormula.XiRestrictH
+import GSpinGGP.TraceFormula.XiBase
+import GSpinGGP.TraceFormula.XiIntegrableH
 import GSpinGGP.TraceFormula.XiIntegral
 import GSpinGGP.TraceFormula.ExplicitIntertwining
 import GSpinGGP.Sanity.XiIntegral
