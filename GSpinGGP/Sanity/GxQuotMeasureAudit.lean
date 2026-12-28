@@ -11,9 +11,8 @@ import GSpinGGP.TraceFormula.GxQuotMeasure
 * `eq_gxbMeasure_of_isWeilSES`: Weil's formula in `isWeilSES_gxbMeasure` determines the measure on
   `Ḡ_x̄(F)`, so the constant `1` there is not a convention;
 * `not_isWeilSES_smul_gxbMeasure`: the formula fails for `c • gxbMeasure`, `c ≠ 1`;
-* `exists_isWeilMeasure_gxbMeasure`, `exists_integral_out_centralizer_eq_one`,
-  `exists_isWeilMeasure_hxbToGxb`: the quotient measures and the function `α` that
-  `integral_alpha_eq_one` and `integral_out_hxbToGxb` assume exist;
+* `exists_integral_out_centralizer_eq_one`: the function `α` that `integral_alpha_eq_one` assumes
+  exists (for the quotient measures see `exists_isWeilMeasure_GxbSub`);
 * `exists_datum_gxbMeasure`: all the hypotheses hold together for `W = F⁴` split and
   `P(x₀) = −1`.
 -/
@@ -79,15 +78,6 @@ theorem not_isWeilSES_smul_gxbMeasure {c : ℝ≥0∞} (h1 : c ≠ 1) :
     smul_eq_mul, eq_comm, mul_eq_right₀ h0.ne'] at e
   exact h1 ((ENNReal.toReal_eq_one_iff c).1 e)
 
-include hx hss in
-/-- The quotient measure on `Ḡ_x̄(F)\Ḡ(F)` in `integral_alpha_eq_one` exists. -/
-theorem exists_isWeilMeasure_gxbMeasure :
-    ∃ m₂, IsWeilMeasure (d.GxbSub x).subtype d.measGmodAG
-      (d.gxbMeasure hx hss hW hW' hV') m₂ := by
-  have := isMulRightInvariant_GxbSub hss (d.gxbMeasure hx hss hW hW' hV')
-  have hcl := (d.isClosed_GxbSub x).isClosedEmbedding_subtypeVal
-  exact (weil_quotient (d.GxbSub x).subtype hcl.continuous hcl _ _).exists
-
 /-- The functions `α` that `integral_alpha_eq_one` assumes exist: the integral over `G_x(F)` of an
 `f ∈ C_c(G(F))` with `∫ f = 1`. -/
 theorem exists_integral_out_centralizer_eq_one :
@@ -110,19 +100,6 @@ theorem exists_integral_out_centralizer_eq_one :
     exact_mod_cast (congrArg ((∫ y, f y ∂Measure.haar)⁻¹ * ·) (hm f hf hfc).symm).trans
       (inv_mul_cancel₀ h0.ne')
 
-/-- The quotient measure on `H̄_x̄(F)\Ḡ_x̄(F)` in `integral_out_hxbToGxb` exists. -/
-theorem exists_isWeilMeasure_hxbToGxb :
-    ∃ m₃, IsWeilMeasure (d.hxbToGxb x) (d.gxbMeasure hx hss hW hW' hV')
-      (((Measure.haar : Measure (d.restrictFix x hx).HmodAGH).prod (d.txQuotMeasure x)).map
-        (d.hxbEquiv hx hss)) m₃ := by
-  have := d.isHaarMeasure_map_hxbEquiv hx hss Measure.haar (d.txQuotMeasure x)
-  have := isMulRightInvariant_HxbSub hss
-    (((Measure.haar : Measure (d.restrictFix x hx).HmodAGH).prod (d.txQuotMeasure x)).map
-      (d.hxbEquiv hx hss))
-  have := isMulRightInvariant_GxbSub hss (d.gxbMeasure hx hss hW hW' hV')
-  have hcl := d.isClosedEmbedding_hxbToGxb x
-  exact (weil_quotient (d.hxbToGxb x) hcl.continuous hcl _ _).exists
-
 /-- The quotient measures and the function `α` of `integral_alpha_eq_one` and
 `integral_out_hxbToGxb` exist together. -/
 private theorem exists_measures_and_alpha :
@@ -134,8 +111,10 @@ private theorem exists_measures_and_alpha :
           (d.hxbEquiv hx hss)) m₃ ∧
       ∀ w : ↥(d.centralizerModAG (d.diag x)), ∫ q, α ((w : ↥d.G)⁻¹ *
         Quotient.out (CosetSpace.out (d.GxbSub x).subtype q : d.GmodAG)) ∂m₂ = 1 := by
-  obtain ⟨m₂, h₂⟩ := d.exists_isWeilMeasure_gxbMeasure hx hss hW hW' hV'
-  obtain ⟨m₃, h₃⟩ := d.exists_isWeilMeasure_hxbToGxb hx hss hW hW' hV'
+  have := d.isHaarMeasure_map_hxbEquiv hx hss Measure.haar (d.txQuotMeasure x)
+  obtain ⟨⟨m₂, h₂⟩, m₃, h₃⟩ := exists_isWeilMeasure_GxbSub hss
+    (((Measure.haar : Measure (d.restrictFix x hx).HmodAGH).prod (d.txQuotMeasure x)).map
+      (d.hxbEquiv hx hss)) (d.gxbMeasure hx hss hW hW' hV')
   obtain ⟨α, hαz, hα1⟩ := d.exists_integral_out_centralizer_eq_one hx hss
   exact ⟨m₂, m₃, α, h₂, h₃, d.integral_alpha_eq_one hx hss hW hW' hV' h₂ hαz hα1⟩
 

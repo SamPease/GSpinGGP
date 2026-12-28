@@ -114,7 +114,40 @@ private theorem setOf_mul_mem_eq (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d
     rw [← e]
     exact hc.scalarPair_mul_mem hcC.1 hcC.2 hz
 
+/-- **The support of `f' ⊗ f₁ ⊗ f₂` lies in `A_G(F) Ω_x`** for `f'` supported in `A_{G'_x}(F) Ω'`
+and `f₁`, `f₂` in `F^× Ω''`: `(a₁, a₂) z · (c₁⁻¹ t₁, c₂⁻¹ t₂)`, `z ∈ Ω'`, `tᵢ ∈ Ω''`, is
+`(a₁ c₁⁻¹, a₂ c₂⁻¹) centProd (z, t₁, t₂)`.  Unified: the same over every local field. -/
+theorem support_prodFn_subset_AG_mul (hW' : ¬ IsHypPlane (d.restrictFix x hx).QW)
+    (hV' : ¬ IsHypPlane (d.restrictFix x hx).QV)
+    {f' : ↥(d.restrictFix x hx).G → ℂ} {f₁ f₂ : ↥(d.torusOf x) → ℂ}
+    (hs' : ∀ g', f' g' ≠ 0 → g' ∈ ((d.restrictFix x hx).AG : Set ↥(d.restrictFix x hx).G) * Ω')
+    (hs₁ : ∀ t, f₁ t ≠ 0 → ∃ c : Fˣ, d.txScalar x c * t ∈ Ω'')
+    (hs₂ : ∀ t, f₂ t ≠ 0 → ∃ c : Fˣ, d.txScalar x c * t ∈ Ω'') :
+    Function.support (d.prodFn hx f' f₁ f₂) ⊆ (d.AG : Set ↥d.G) * d.centProdSet hx Ω' Ω'' := by
+  intro y hy
+  obtain ⟨⟨g', t₁, t₂⟩, ⟨hg', ht₁, ht₂⟩, rfl⟩ := support_prodFn_subset f' f₁ f₂ hy
+  obtain ⟨a, ha, z, hz, rfl⟩ := hs' g' hg'
+  obtain ⟨a₁, a₂, rfl⟩ := (d.restrictFix x hx).exists_eq_scalarPair_of_mem_AG hW' hV' ha
+  obtain ⟨c₁, hc₁⟩ := hs₁ t₁ ht₁
+  obtain ⟨c₂, hc₂⟩ := hs₂ t₂ ht₂
+  refine ⟨_, d.scalarPair_mem_AG (a₁ * c₁⁻¹) (a₂ * c₂⁻¹), _,
+    ⟨(z, (d.txScalar x c₁ * t₁, d.txScalar x c₂ * t₂)), ⟨hz, hc₁, hc₂⟩, rfl⟩, ?_⟩
+  change d.scalarPair _ _ * d.centProd hx (z, _) = d.centProd hx (_ * z, _)
+  rw [← scalarPair_mul_centProd, ← mul_assoc, scalarPair_mul_scalarPair, inv_mul_cancel_right,
+    inv_mul_cancel_right, centProd_apply, centProd_apply, map_mul, fixEmbed_scalarPair, mul_assoc]
+
 variable [IsUltrametricDist F]
+
+/-- `P_χ f` is supported in `A_G(F) S` if `f` is supported in `S`.  Ultrametric `F` only through
+`chiProj`. -/
+theorem support_chiProj_subset {χ : CentralCharOn d} {f : ↥d.G → ℂ} {S : Set ↥d.G}
+    (hf : Function.support f ⊆ S) :
+    Function.support (chiProj d χ f) ⊆ (d.AG : Set ↥d.G) * S := by
+  intro g hg
+  obtain ⟨a, ha⟩ : ∃ a : ↥d.AG, f (a * g) ≠ 0 := by
+    by_contra! h
+    exact hg (by simp only [GSpinGGP.chiProj, h, mul_zero, integral_zero])
+  exact ⟨_, inv_mem a.2, _, hf ha, inv_mul_cancel_left _ _⟩
 
 /-- The integrand of `P_χ (1_{Ω_x} φ)(y)` is the constant `φ(y)` on `{a : a y ∈ Ω_x}`. -/
 private theorem chi_mul_indicator {χ : CentralCharOn d} {φ : ↥d.G → ℂ}
@@ -203,18 +236,7 @@ theorem chiProj_indicator_prodFn (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPlane d
   by_cases hy : d.prodFn hx f' f₁ f₂ y = 0
   · rw [hy, mul_zero]
     simp only [GSpinGGP.chiProj, chi_mul_indicator hφ, hy, Set.indicator_zero, integral_zero]
-  · refine chiProj_indicator hW hV hc hφ ?_
-    -- `y = (a₁ c₁⁻¹, a₂ c₂⁻¹) centProd (z, c₁ t₁, c₂ t₂)`
-    obtain ⟨⟨g', t₁, t₂⟩, ⟨hg', ht₁, ht₂⟩, rfl⟩ := support_prodFn_subset f' f₁ f₂ hy
-    obtain ⟨a, ha, z, hz, rfl⟩ := hs' g' hg'
-    obtain ⟨a₁, a₂, rfl⟩ := (d.restrictFix x hx).exists_eq_scalarPair_of_mem_AG hW' hV' ha
-    obtain ⟨c₁, hc₁⟩ := hs₁ t₁ ht₁
-    obtain ⟨c₂, hc₂⟩ := hs₂ t₂ ht₂
-    refine ⟨_, d.scalarPair_mem_AG (a₁ * c₁⁻¹) (a₂ * c₂⁻¹), _,
-      ⟨(z, (d.txScalar x c₁ * t₁, d.txScalar x c₂ * t₂)), ⟨hz, hc₁, hc₂⟩, rfl⟩, ?_⟩
-    change d.scalarPair _ _ * d.centProd hx (z, _) = d.centProd hx (_ * z, _)
-    rw [← scalarPair_mul_centProd, ← mul_assoc, scalarPair_mul_scalarPair, inv_mul_cancel_right,
-      inv_mul_cancel_right, centProd_apply, centProd_apply, map_mul, fixEmbed_scalarPair, mul_assoc]
+  · exact chiProj_indicator hW hV hc hφ (support_prodFn_subset_AG_mul hW' hV' hs' hs₁ hs₂ hy)
 
 end Indicator
 
@@ -248,6 +270,53 @@ theorem centProd_dxConj
     (p : ↥(d.restrictFix x hx).G × (↥(d.torusOf x) × ↥(d.torusOf x))) :
     d.centProd hx (d.dxConj hx hxss w p) = (w : ↥d.G) * d.centProd hx p * (w : ↥d.G)⁻¹ :=
   (d.centProd_conj_of_mem_centralizerModAG hx hxss w p.1 p.2.1 p.2.2).symm
+
+/-- **`(a ⊗ b ⊗ c)(w⁻¹ y w)` at `y = centProd p`** is the value of `a ∘ Ad(w⁻¹)`, `b ∘ Ad(w₁⁻¹)`,
+`c ∘ Ad(w₂⁻¹)` at `p`, for `a`, `b`, `c` with matching central characters.  Same statement and proof
+over `ℝ` and `ℂ`; ultrametric `F` only through `prodFn_centProd`. -/
+theorem prodFn_inv_conj_centProd [IsUltrametricDist F]
+    (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+    {hW' : ¬ IsHypPlane (d.restrictFix x hx).QW} {hV' : ¬ IsHypPlane (d.restrictFix x hx).QV}
+    {χ : CentralCharOn d} {a : ↥(d.restrictFix x hx).G → ℂ} {b c : ↥(d.torusOf x) → ℂ}
+    (ha : IsChiEquivariant (d.restrictFix x hx) (χ.restrictFix hx hW' hV') a)
+    (hb : d.IsTxChiEquivariant x χ.chiW b) (hc : d.IsTxChiEquivariant x χ.chiV c)
+    (w : ↥(d.centralizerModAG (d.diag x)))
+    (p : ↥(d.restrictFix x hx).G × (↥(d.torusOf x) × ↥(d.torusOf x))) :
+    d.prodFn hx a b c ((w : ↥d.G)⁻¹ * d.centProd hx p * w) =
+      (a ∘ d.fixConj hx w⁻¹) p.1 *
+        (b ∘ d.txConj ⟨d.fst ((w⁻¹ : ↥(d.centralizerModAG (d.diag x))) : ↥d.G),
+          d.fst_mem_pmNormalizer_of_mem_centralizerModAG x w⁻¹⟩) p.2.1 *
+        (c ∘ d.txConjV x hxss (d.snd_conj_incl_eq x w⁻¹)) p.2.2 := by
+  have h := centProd_dxConj hxss w⁻¹ p
+  rw [Subgroup.coe_inv, inv_inv] at h
+  rw [← h, prodFn_centProd ha hb hc (χ.restrictFix_scalarPair hx hW' hV'), dxConj_apply]
+  rfl
+
+/-- **`(a ⊗ b ⊗ c) ∘ Ad(w⁻¹) = (a ∘ Ad(w⁻¹)) ⊗ (b ∘ Ad(w₁⁻¹)) ⊗ (c ∘ Ad(w₂⁻¹))`** on `G(F)`, for
+`w ∈ Z̃_G(diag x)` and `a`, `b`, `c` with matching central characters; off `G_x(F)`, which `w`
+normalizes, both sides vanish.  Same statement and proof over `ℝ` and `ℂ`, as for
+`prodFn_inv_conj_centProd`. -/
+theorem prodFn_inv_conj [IsUltrametricDist F]
+    (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
+    {hW' : ¬ IsHypPlane (d.restrictFix x hx).QW} {hV' : ¬ IsHypPlane (d.restrictFix x hx).QV}
+    {χ : CentralCharOn d} {a : ↥(d.restrictFix x hx).G → ℂ} {b c : ↥(d.torusOf x) → ℂ}
+    (ha : IsChiEquivariant (d.restrictFix x hx) (χ.restrictFix hx hW' hV') a)
+    (hb : d.IsTxChiEquivariant x χ.chiW b) (hc : d.IsTxChiEquivariant x χ.chiV c)
+    (w : ↥(d.centralizerModAG (d.diag x))) (y : ↥d.G) :
+    d.prodFn hx a b c ((w : ↥d.G)⁻¹ * y * w) =
+      d.prodFn hx (a ∘ d.fixConj hx w⁻¹)
+        (b ∘ d.txConj ⟨d.fst ((w⁻¹ : ↥(d.centralizerModAG (d.diag x))) : ↥d.G),
+          d.fst_mem_pmNormalizer_of_mem_centralizerModAG x w⁻¹⟩)
+        (c ∘ d.txConjV x hxss (d.snd_conj_incl_eq x w⁻¹)) y := by
+  classical
+  by_cases hy : ∃ p, d.centProd hx p = y
+  · conv_lhs => rw [← hy.choose_spec, prodFn_inv_conj_centProd hxss ha hb hc]
+    rw [prodFn, dite_eq_left_of_eq_true (eq_true hy)]
+  · rw [prodFn_of_not_mem_range _ _ _ fun ⟨p, hp⟩ => hy ⟨p, hp⟩, prodFn_of_not_mem_range]
+    rintro ⟨p, hp⟩
+    refine hy ⟨d.dxConj hx hxss w p, ?_⟩
+    rw [centProd_dxConj, show d.centProd hx p = _ from hp]
+    group
 
 /-- For `S` stable under `Z̃_G(diag x)` up to signs and `w (diag x) w⁻¹ = a diag x`:
 `a w⁻¹ y w ∈ S` for `y ∈ S`. -/
@@ -476,10 +545,11 @@ theorem thetaTensor_inv_conj_centProd
         d.txThetaEll x (f₁ ∘ d.txConj ⟨d.fst ((w⁻¹ : ↥(d.centralizerModAG (d.diag x))) : ↥d.G),
           d.fst_mem_pmNormalizer_of_mem_centralizerModAG x w⁻¹⟩) p.2.1 *
         d.txThetaEll x (f₂ ∘ d.txConjV x hxss (d.snd_conj_incl_eq x w⁻¹)) p.2.2 := by
-  have h := centProd_dxConj hxss w⁻¹ p
-  rw [Subgroup.coe_inv, inv_inv] at h
-  rw [← h, thetaTensor_centProd hf'.2.1 h₁ h₂, dxConj_apply, d.thetaF_comp_fixConj hx hW' hV' _ hf',
-    d.txThetaEll_comp_txConj x hxss, d.txThetaEll_comp_txConjV x hxss]
+  rw [thetaTensor, prodFn_inv_conj_centProd hxss (thetaF_mul_AG_of_isChiEquivariant _ hf'.2.1)
+      (txThetaEll_txScalar_mul h₁) (txThetaEll_txScalar_mul h₂),
+    Function.comp_apply, Function.comp_apply, Function.comp_apply,
+    d.thetaF_comp_fixConj hx hW' hV' _ hf', d.txThetaEll_comp_txConj x hxss,
+    d.txThetaEll_comp_txConjV x hxss]
 
 end Character
 
@@ -560,11 +630,8 @@ theorem thetaF_average_eqOn_ellRegSet (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPl
   · -- off `A_G(F) Ω_x^G` both sides vanish
     rw [thetaF_eq_zero_of_support_subset_invariant d hSinv hf₀s hyΩ, thetaF_const_smul,
       hθsum (d.ellRegSet_subset_regularSet hy), Finset.sum_apply, Finset.sum_eq_zero, mul_zero]
-    refine fun i _ => thetaF_eq_zero_of_support_subset_invariant d hSinv (fun g hg => ?_) hyΩ
-    obtain ⟨a, ha⟩ : ∃ a : ↥d.AG, ft i (a * g) ≠ 0 := by
-      by_contra! h
-      exact hg (by simp only [GSpinGGP.chiProj, h, mul_zero, integral_zero])
-    exact ⟨_, inv_mem a.2, _, hsupp i _ ha, inv_mul_cancel_left _ _⟩
+    exact fun i _ => thetaF_eq_zero_of_support_subset_invariant d hSinv
+      (support_chiProj_subset (hsupp i)) hyΩ
   -- Step 1: conjugate `y` into `A_G(F) Ω_x`
   obtain ⟨a, ha, _, ⟨h, z, hz, rfl⟩, rfl⟩ := hyΩ
   have hey : a * (h * z * h⁻¹) = h * (a * z) * h⁻¹ := by
