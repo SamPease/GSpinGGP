@@ -141,7 +141,8 @@ theorem exists_xiHC_le_sqrt_modularCharacter_inv (IW : d.IwasawaDatum) {FW : Iso
   rw [mul_assoc, mul_assoc, ← mul_assoc C₂]
   refine mul_le_mul_of_nonneg_left ?_ hC₁.le
   have h := h₂ p⁻¹
-  have e1 : I.toIwasawaDecomp.delta p⁻¹ = (modularCharacter p : ℝ)⁻¹ := I.toIwasawaDecomp.delta_inv p
+  have e1 : I.toIwasawaDecomp.delta p⁻¹ = (modularCharacter p : ℝ)⁻¹ :=
+    I.toIwasawaDecomp.delta_inv p
   have e2 : I.xiHC ((p⁻¹ : ↥I.P0) : ↥d.G) = I.xiHC p := I.toIwasawaDecomp.xi_inv _
   have e3 : d.logNormModAG ((p⁻¹ : ↥I.P0) : ↥d.G) = d.logNormModAG p :=
     d.isLogNorm_logNormModAG.inv_eq _
@@ -210,7 +211,8 @@ theorem exists_relVol_le_modularCharacter {C : Set ↥d.G} (hC : IsCompact C)
   have hPe := hPc.isClosedEmbedding_subtypeVal
   have hHe := d.isClosed_H_in_G.isClosedEmbedding_subtypeVal
   obtain ⟨I, -⟩ := exists_iwasawaPair_xi_le_sqrt_rho d.base (coneFW hb hf h0) _
-    (isFull_coneFW hb hf h0) (isFull_coneLevi_FV hb hf h0)
+    (isFull_coneFW hb hf h0)
+    (isFull_coneLevi_FV hb hf h0)
   obtain ⟨V, hV, D, hD, hDP, h₁⟩ := exists_mul_eq_mul_of_mem_cone hb hf h0 I
   obtain ⟨V₀, hV₀, D₀, hD₀, hD₀P, h₂⟩ := exists_conj_mem_of_mem_cone hb hf h0
   obtain ⟨n, -, h₃⟩ := d.isInvariantQuotient_mkHG.exists_relVol_le hC
@@ -318,7 +320,8 @@ theorem prop_8_4_1_ii_a_lower (C₀ : Set ↥d.G) (hC₀ : IsCompact C₀)
   have : LocallyCompactSpace ↥(baseP (isHypFrame_coneV hb hf) (coneFW hb hf h0)) :=
     (d.base.isClosed_whittB _ _).locallyCompactSpace
   obtain ⟨C₂, D, hC₂, h₂⟩ := exists_xiHC_le_sqrt_modularCharacter_inv IW₀
-    (FV := (isHypFrame_coneV hb hf).flag d.base.nondeg_QV) (isFull_coneFW hb hf h0) (isFull_coneLevi_FV hb hf h0)
+    (FV := (isHypFrame_coneV hb hf).flag d.base.nondeg_QV) (isFull_coneFW hb hf h0)
+    (isFull_coneLevi_FV hb hf h0)
   obtain ⟨c, hc, h₃⟩ := exists_relVol_le_modularCharacter hb hf h0 hC₀
   refine ⟨D, C₂ * (Real.sqrt c.toReal + 1), by positivity,
     fun x hx a g₀ τ ha₁ ha₂ hxa => ?_⟩

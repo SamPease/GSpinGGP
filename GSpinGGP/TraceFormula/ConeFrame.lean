@@ -262,7 +262,8 @@ variable {hb hf} {x a : ↥d.G} {g₀ : ↥d.base.G} {τ : Fin d.r → Fˣ}
 
 /-- **The `G₀`-component of a point of the cone**: if `x = a g₀` with `a ∈ A(F)`, then `g₀⁻¹` is
 diagonal in the frames of `W` and `V₀`, with coordinates in the contracting chambers. -/
-theorem exists_isDiag_of_mem_cone (h0 : ∀ h, b ⟨0, h⟩ = d.z00) (hx : x ∈ d.cone hb hf) (ha₁ : (d.Pbar a).1 = 1)
+theorem exists_isDiag_of_mem_cone (h0 : ∀ h, b ⟨0, h⟩ = d.z00) (hx : x ∈ d.cone hb hf)
+    (ha₁ : (d.Pbar a).1 = 1)
     (ha₂ : ((d.Pbar a).2 : d.V ≃ₗ[F] d.V) = d.torusZ τ) (hxa : x = a * d.baseToG g₀) :
     ∃ (s t : List Fˣ) (hs : InChamber n l 1 s) (ht : InChamber n l 0 t),
       IsHypFrame.IsDiag d.QW (orthFrame d.QW (eW hf) (fW hf)) (eW hf ∘ Fin.rev) (fW hf ∘ Fin.rev)

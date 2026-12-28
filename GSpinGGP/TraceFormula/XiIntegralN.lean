@@ -164,7 +164,8 @@ theorem exists_mul_eq_scalarPair_mul {m : ↥d.G} (hm : m ∈ d.flagLeviZ.M) :
     exact ((d.commute_torusZ τ' τ).mul_left (d.torusZ_mul_extV0 τ _).symm)
   obtain ⟨c, hc, h⟩ := CentralizerSign.exists_conj_eq_smul d.nondeg_QV hcomm
   refine ⟨c, hc, d.G_ext ?_ ?_⟩
-  · rw [map_mul, map_mul, map_mul, show d.fst (d.scalarPair 1 c) = 1 from map_one (scalarGSpin d.QW), one_mul]
+  · rw [map_mul, map_mul, map_mul,
+      show d.fst (d.scalarPair 1 c) = 1 from map_one (scalarGSpin d.QW), one_mul]
     exact (fst_mem_center ha₁ (d.fst m)).symm.eq
   · rw [map_mul, map_mul, map_mul]
     exact mul_inv_eq_iff_eq_mul.1 h
@@ -189,8 +190,8 @@ theorem mem_jointP_of_torusZ : a ∈ jointP hF FW := by
     exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, le_refl i, rfl⟩)
 
 include ha₁ ha₂ in
-/-- **`Ξ^M(z a g₀) = Ξ^M(g₀)`** for `z ∈ A_G`, `a ∈ A(F)` and `g₀ ∈ G₀(F)`: `z` is central and `a` is
-central up to signs. -/
+/-- **`Ξ^M(z a g₀) = Ξ^M(g₀)`** for `z ∈ A_G`, `a ∈ A(F)` and `g₀ ∈ G₀(F)`: `z` is central and `a`
+is central up to signs. -/
 theorem xi_eq_xi_baseToM (IM : IwasawaPair ↥d.flagLeviZ.M)
     (hIM : IM.P = (jointP hF FW).subgroupOf d.flagLeviZ.M) {z : ↥d.G} (hz : z ∈ d.AG)
     {m : ↥d.flagLeviZ.M} {g₀ : ↥d.base.G} (hm : (m : ↥d.G) = z * (a * d.baseToG g₀)) :

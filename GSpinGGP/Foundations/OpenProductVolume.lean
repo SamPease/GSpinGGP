@@ -71,7 +71,9 @@ theorem exists_haar_mul_mul_le (Q H : Subgroup G) [LocallyCompactSpace ↥Q]
       rw [indicator_of_mem hg, ← hS']
       refine lintegral_mono fun s => ?_
       by_cases hs : s * t ∈ S
-      · have hq : q * (⟨s, s.2.2⟩ : ↥Q)⁻¹ * x = (x⁻¹ * ⟨(s * t : ↥(H ⊓ Q)), (s * t).2.2⟩ * x * d)⁻¹ := by
+      · have hq : q * (⟨s, s.2.2⟩ : ↥Q)⁻¹ * x =
+            (x⁻¹ * ⟨(s * t : ↥(H ⊓ Q)), (s * t).2.2⟩ * x * d)⁻¹ :=
+          by
           refine Subtype.ext ?_
           change (q : G) * (s : G)⁻¹ * x = ((x : G)⁻¹ * (s * (y * k)) * x * d)⁻¹
           rw [e1]; group
@@ -93,7 +95,8 @@ theorem exists_haar_mul_mul_le (Q H : Subgroup G) [LocallyCompactSpace ↥Q]
       rw [← lintegral_indicator_one hK.inv.measurableSet,
         ← TauCeti.lintegral_mul_right_eq_modularCharacter_mul_of_regular]
       exact lintegral_mul_const (T.indicator 1 h)
-        (f := fun q : ↥Q => K⁻¹.indicator (1 : ↥Q → ℝ≥0∞) (q * x)) ((measurable_one.indicator hK.inv.measurableSet).comp
+        (f := fun q : ↥Q => K⁻¹.indicator (1 : ↥Q → ℝ≥0∞) (q * x))
+        ((measurable_one.indicator hK.inv.measurableSet).comp
         (measurable_mul_const x))
     rw [lintegral_congr h3, lintegral_const_mul _ (measurable_one.indicator hT.measurableSet),
       lintegral_indicator_one hT.measurableSet]

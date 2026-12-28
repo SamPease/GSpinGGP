@@ -7,7 +7,9 @@ import GSpinGGP.TraceFormula.XiLevi
 /-!
 # Conjugation by the closed positive chamber
 
-Let `P` be a minimal parabolic subgroup of `G` with Levi subgroup `M`, `P̄ = M Ū` the opposite one, and `M^+ ⊆ M` the closed positive chamber of `P` (`FlagLeviDatum.InChamber`).
+Let `P` be a minimal parabolic subgroup of `G` with Levi subgroup `M`, `P̄ = M Ū` the opposite
+one, and `M^+ ⊆ M` the closed positive chamber of `P`
+(`FlagLeviDatum.InChamber`).
 
 * `FlagLeviDatum.exists_nhds_conj_mem_of_mem_chamber`: `ū ↦ m⁻¹ ū m`, `m ∈ M^+`, is equicontinuous
   at `1` on `Ū(F)`.

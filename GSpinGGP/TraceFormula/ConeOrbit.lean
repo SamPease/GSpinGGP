@@ -12,12 +12,12 @@ import GSpinGGP.TraceFormula.XiIntegrableH
 /-!
 # The orbits `H x V` for `x` in the cone
 
-Let `x = a g₀`, `a ∈ A(F)`, `g₀ ∈ G₀(F)`, be a point of the cone, so that `g₀⁻¹` is diagonal and lies
-in the closed positive chamber of the good minimal parabolic subgroup `P̄₀` of `G₀`.
+Let `x = a g₀`, `a ∈ A(F)`, `g₀ ∈ G₀(F)`, be a point of the cone, so that `g₀⁻¹` is diagonal and
+lies in the closed positive chamber of the good minimal parabolic subgroup `P̄₀` of `G₀`.
 
 * `GGPData.FlagLeviDatum.isFull_opp`: the opposite of a full flag is full.
-* `GGPData.exists_conj_mem_of_mem_cone`: `g₀⁻¹ p g₀` stays in a compact subset of `P̄₀` for `p ∈ P̄₀`
-  close to `1`.
+* `GGPData.exists_conj_mem_of_mem_cone`: `g₀⁻¹ p g₀` stays in a compact subset of `P̄₀` for
+  `p ∈ P̄₀` close to `1`.
 * `GGPData.exists_mul_eq_mul_of_mem_cone`: **`x V ⊆ H x D`** for a neighbourhood `V` of `1` in `G`
   and a compact subset `D` of `P̄_min`, both independent of `x` (Beuzart-Plessis, Astérisque 418,
   proof of Prop. 6.7.1(ii)).
@@ -122,8 +122,8 @@ theorem isCompact_signs : IsCompact d.signs := by
     · exact Or.inr (Units.ext (by simpa using h))
   exact ((h.prod h).image _).isCompact
 
-/-- **Conjugation of `P` by an element of the chamber that commutes with `M` up to signs**: `m p m⁻¹`
-stays in a compact subset of `P` for `p ∈ P` close to `1`. -/
+/-- **Conjugation of `P` by an element of the chamber that commutes with `M` up to signs**:
+`m p m⁻¹` stays in a compact subset of `P` for `p ∈ P` close to `1`. -/
 theorem FlagLeviDatum.exists_conj_mem_of_mem_chamber (L : d.FlagLeviDatum) (hW : L.FW.IsFull)
     (hV : L.FV.IsFull) :
     ∃ V ∈ 𝓝 (1 : ↥d.G), ∃ D : Set ↥d.G, IsCompact D ∧ D ⊆ L.P ∧ ∀ m : ↥L.M, L.InChamber m →
@@ -207,8 +207,8 @@ theorem exists_conj_mem_of_mem_cone :
     · simp only [map_mul, map_inv] at e' ⊢
       exact e'
 
-/-- **`x V ⊆ H x D`** with `V` a neighbourhood of `1` in `G` and `D ⊆ P̄_min` compact, for all `x` in
-the cone. -/
+/-- **`x V ⊆ H x D`** with `V` a neighbourhood of `1` in `G` and `D ⊆ P̄_min` compact, for all `x`
+in the cone. -/
 theorem exists_mul_eq_mul_of_mem_cone (I : IwasawaPair ↥d.base.G) :
     ∃ V ∈ 𝓝 (1 : ↥d.G), ∃ D : Set ↥d.G, IsCompact D ∧
       D ⊆ jointP (isHypFrame_coneV hb hf) (coneFW hb hf h0) ∧

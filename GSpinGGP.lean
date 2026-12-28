@@ -542,6 +542,7 @@ import GSpinGGP.HarmonicAnalysis.QuotientUnimodular
 import GSpinGGP.Foundations.CompactOpenExt
 import GSpinGGP.HarmonicAnalysis.HarishChandraXi
 import GSpinGGP.HarmonicAnalysis.XiConjugate
+import GSpinGGP.HarmonicAnalysis.XiDoubling
 import GSpinGGP.HarmonicAnalysis.TemperedCoefficient
 import GSpinGGP.HarmonicAnalysis.LeviComplement
 import GSpinGGP.HarmonicAnalysis.HullVolume
@@ -697,6 +698,9 @@ import GSpinGGP.TraceFormula.ChamberConj
 import GSpinGGP.TraceFormula.ConeFrame
 import GSpinGGP.TraceFormula.ConeOrbit
 import GSpinGGP.TraceFormula.ConeVolume
+import GSpinGGP.TraceFormula.LogNormBase
+import GSpinGGP.TraceFormula.XiConeIntegral
+import GSpinGGP.TraceFormula.KernelBound
 import GSpinGGP.TraceFormula.XiIntegrableH
 import GSpinGGP.TraceFormula.XiIntegral
 import GSpinGGP.TraceFormula.ExplicitIntertwining
