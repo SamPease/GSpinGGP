@@ -3,10 +3,13 @@ import GSpinGGP.Foundations.ScalarTraceCommutant
 import GSpinGGP.Foundations.WeylDiscAlgHom
 import GSpinGGP.Foundations.ValueGroup
 import GSpinGGP.Foundations.HaarLocal
+import GSpinGGP.Foundations.HaarBall
+import GSpinGGP.Foundations.TorusAverage
 import GSpinGGP.Foundations.HaarNullParam
 import GSpinGGP.Foundations.RegularAt
 import GSpinGGP.Foundations.HaarNormalQuotient
 import GSpinGGP.Foundations.ModularCharacter
+import GSpinGGP.Foundations.ModularCharacterBound
 import GSpinGGP.Foundations.ModularCharacterNormal
 import GSpinGGP.Foundations.UnitriangularHaar
 import GSpinGGP.Foundations.GLIwasawa
@@ -389,8 +392,11 @@ import GSpinGGP.GGP.FlagRefinement
 import GSpinGGP.GGP.FrameFlag
 import GSpinGGP.Foundations.AbsFNorm
 import GSpinGGP.Foundations.FrameAppend
+import GSpinGGP.Foundations.FrameLast
 import GSpinGGP.Foundations.FrameBasis
 import GSpinGGP.Literature.Cartan
+import GSpinGGP.GGP.NondegChar
+import GSpinGGP.Literature.UnipotentXi
 import GSpinGGP.GGP.LeviIwasawa
 import GSpinGGP.GGP.SpecialStabSO
 import GSpinGGP.GGP.SpecialLatticeMax
@@ -542,6 +548,7 @@ import GSpinGGP.HarmonicAnalysis.QuotientUnimodular
 import GSpinGGP.Foundations.CompactOpenExt
 import GSpinGGP.HarmonicAnalysis.HarishChandraXi
 import GSpinGGP.HarmonicAnalysis.XiConjugate
+import GSpinGGP.HarmonicAnalysis.XiExpBound
 import GSpinGGP.HarmonicAnalysis.TemperedCoefficient
 import GSpinGGP.HarmonicAnalysis.LeviComplement
 import GSpinGGP.HarmonicAnalysis.HullVolume
@@ -556,6 +563,7 @@ import GSpinGGP.Foundations.WeilStages
 import GSpinGGP.Foundations.RealBounds
 import GSpinGGP.Foundations.SemidirectHaar
 import GSpinGGP.Foundations.CentralQuotientIntegrable
+import GSpinGGP.Foundations.CentralQuotientFubini
 import GSpinGGP.Foundations.QuotientProd
 import GSpinGGP.Foundations.NontrivialAddChar
 import GSpinGGP.Foundations.NormDescent
@@ -692,6 +700,11 @@ import GSpinGGP.TraceFormula.XiDiagonal
 import GSpinGGP.TraceFormula.XiRestrictH
 import GSpinGGP.TraceFormula.XiBase
 import GSpinGGP.TraceFormula.XiIntegrableH
+import GSpinGGP.TraceFormula.HModAGHFubini
+import GSpinGGP.TraceFormula.XiSecondFactor
+import GSpinGGP.TraceFormula.LamFrame
+import GSpinGGP.TraceFormula.XiUnipotent
+import GSpinGGP.TraceFormula.XiIntegrableLam
 import GSpinGGP.TraceFormula.XiIntegral
 import GSpinGGP.TraceFormula.ExplicitIntertwining
 import GSpinGGP.Sanity.XiIntegral

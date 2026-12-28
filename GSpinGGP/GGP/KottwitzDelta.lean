@@ -116,8 +116,8 @@ theorem galObstruction_mul_central (t μ : GalF F → GSpin (Q.baseChange Kb))
     rintro σ _ ⟨c, rfl⟩
     rw [galGS_scalarGSpin]; exact scalarGSpin_mem_center _ _
   have hc : ∀ z ∈ (scalarGSpin (Q.baseChange Kb)).range,
-      z ∈ Subgroup.center (GSpin (Q.baseChange Kb)) := by
-    rintro _ ⟨c, rfl⟩; exact scalarGSpin_mem_center _ _
+      z ∈ Subgroup.center (GSpin (Q.baseChange Kb)) := fun _ hz =>
+    range_scalarGSpin_le_center _ hz
   have ha := hc _ (hμ σ)
   have hb := hZ σ _ (hμ τ)
   have hk : μ σ * galGS Q σ (μ τ) * (μ (σ * τ))⁻¹ ∈ Subgroup.center (GSpin (Q.baseChange Kb)) :=

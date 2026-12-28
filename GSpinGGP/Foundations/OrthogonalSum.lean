@@ -227,6 +227,12 @@ theorem bform_eq_zero_iff_polar {x y : V} : bform Q x y = 0 ↔ QuadraticMap.pol
   rw [polar_eq_two_mul_bform, mul_eq_zero, or_iff_right (Invertible.ne_zero 2)]
 
 omit [FiniteDimensional K V] in
+/-- `v` is orthogonal to the span of a set iff it is orthogonal to its elements. -/
+theorem mem_orthogonal_span_iff {s : Set V} {v : V} :
+    v ∈ (bform Q).orthogonal (Submodule.span K s) ↔ ∀ x ∈ s, bform Q x v = 0 :=
+  Submodule.mem_orthogonalBilin_span
+
+omit [FiniteDimensional K V] in
 /-- `v` is orthogonal to the span of a family iff it is orthogonal to its members. -/
 theorem mem_orthogonal_span_range_iff {ι : Type*} {e : ι → V} {v : V} :
     v ∈ (bform Q).orthogonal (Submodule.span K (Set.range e)) ↔

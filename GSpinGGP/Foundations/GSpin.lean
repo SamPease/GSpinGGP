@@ -958,6 +958,16 @@ theorem scalarGSpin_mem_center (Q : QuadraticForm K V) (c : Kˣ) :
   simp [scalarGSpin, Algebra.commutes]
 
 omit [Invertible (2 : K)] in
+/-- The group of scalars is central in `GSpin(V)`. -/
+theorem range_scalarGSpin_le_center (Q : QuadraticForm K V) :
+    (scalarGSpin Q).range ≤ Subgroup.center (GSpin Q) := by
+  rintro _ ⟨c, rfl⟩; exact scalarGSpin_mem_center Q c
+
+omit [Invertible (2 : K)] in
+instance normal_range_scalarGSpin (Q : QuadraticForm K V) : (scalarGSpin Q).range.Normal :=
+  Subgroup.normal_of_le_center (range_scalarGSpin_le_center Q)
+
+omit [Invertible (2 : K)] in
 /-- `c g = c • g` in `C(V)` for a scalar `c`. -/
 theorem coe_scalarGSpin_mul {Q : QuadraticForm K V} (c : Kˣ) (g : GSpin Q) :
     (((scalarGSpin Q c * g : GSpin Q) : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) =
