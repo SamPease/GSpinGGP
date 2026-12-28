@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.TraceFormula.ConeFibre
 import GSpinGGP.TraceFormula.ConeVolume
+import GSpinGGP.TraceFormula.HModAGHFubini
 import GSpinGGP.TraceFormula.XiDiagonal
 
 /-!
@@ -136,7 +137,7 @@ private theorem exists_measGmodAG_le_relVol {D : Set ↥d.G} (hD : IsCompact D) 
   obtain ⟨E, hE, h⟩ := exists_mul_scalar_mem_of_conj_mem hb hf h0
     (d.isClosedEmbedding_baseToG.isCompact_preimage (hD.mul hD.inv))
   set A : Set d.HmodAGH := QuotientGroup.mk '' (B * (d.diagToH '' E))
-  have hA : IsCompact A := (hB.mul (hE.image ((continuous_diag d).subtype_mk _))).image
+  have hA : IsCompact A := (hB.mul (hE.image d.continuous_diagToH)).image
     QuotientGroup.continuous_mk
   refine ⟨haar A, hA.measure_ne_top, fun x hx a g₀ τ ha₁ ha₂ hxa hxP => ?_⟩
   have hY : IsCompact ((x * ·) '' D) := hD.image (continuous_const.mul continuous_id)

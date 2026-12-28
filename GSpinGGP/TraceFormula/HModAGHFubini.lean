@@ -9,7 +9,8 @@ import GSpinGGP.TraceFormula.XiIntegrableH
 # Haar measure on `H/A_{G,H} = GSpin(W)/A_{G,H} ⋉ N`
 
 `exists_lintegral_HmodAGH`: integrals over `H(F)/A_{G,H}(F)` are iterated integrals over
-`GSpin(W)/F^×` and `N` (Thesis §8.2, `H/A_{G,H} = H₀/A_{G,H} ⋉ N`). The argument is the same over
+`GSpin(W)/F^×` and `N` (Thesis §8.2, `H/A_{G,H} = H₀/A_{G,H} ⋉ N`);
+`exists_lintegral_HmodAGH_of_r_eq_zero` is the case `N = 1`. The argument is the same over
 every local field.
 -/
 
@@ -80,6 +81,30 @@ theorem exists_lintegral_HmodAGH
     (fun s a n => ?_) d.exists_lintegral_H
   obtain ⟨c, hc⟩ := d.mem_AGHinH_iff.1 s.property
   rw [← hc, ← mul_assoc, ← map_mul]; rfl
+
+/-- For `r = 0`, `H = GSpin(W)` and integration over `H/A_{G,H}` is integration over
+`GSpin(W)/F^×`, up to a constant. -/
+theorem exists_lintegral_HmodAGH_of_r_eq_zero (hr : d.r = 0)
+    [MeasurableSpace (GSpin d.QW ⧸ (scalarGSpin d.QW).range)]
+    [BorelSpace (GSpin d.QW ⧸ (scalarGSpin d.QW).range)] :
+    ∃ c : ℝ≥0∞, c ≠ 0 ∧ c ≠ ⊤ ∧ ∀ f : ↥d.H → ℝ≥0∞, Measurable f →
+      (∀ s ∈ d.AGHinH, ∀ h, f (s * h) = f h) →
+      ∫⁻ q : d.HmodAGH, f (Quotient.out q) ∂haar =
+        c * ∫⁻ q : GSpin d.QW ⧸ (scalarGSpin d.QW).range, f (d.diagToH (Quotient.out q)) ∂haar := by
+  obtain ⟨c, hc, hct, h⟩ := d.exists_lintegral_HmodAGH
+  have hκ : (haar : Measure ↥d.N) Set.univ ≠ 0 := (measure_univ_pos.2 (NeZero.ne _)).ne'
+  have hκt : (haar : Measure ↥d.N) Set.univ ≠ ⊤ := by
+    have := d.subsingleton_N_of_r_eq_zero hr
+    exact isCompact_univ.measure_ne_top
+  refine ⟨c * haar (Set.univ : Set ↥d.N), mul_ne_zero hc hκ, ENNReal.mul_ne_top hct hκt,
+    fun f hf hfs => (h f hf hfs).trans ?_⟩
+  rw [mul_assoc, ← lintegral_const_mul' _ _ hκt]
+  congr 1
+  refine lintegral_congr fun q => ?_
+  have e : ∀ n : ↥d.N, f (d.diagToH (Quotient.out q) * d.inrToH n) =
+      f (d.diagToH (Quotient.out q)) := fun n => by
+    rw [d.eq_one_of_mem_N_of_r_eq_zero hr n, map_one, mul_one]
+  rw [lintegral_congr e, lintegral_const, mul_comm]
 
 end GGPData
 

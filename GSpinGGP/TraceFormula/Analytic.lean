@@ -55,8 +55,8 @@ of Thesis Ch. 8 and 10 and proves the bookkeeping around it.
   `xiHG_mkHG` (`xiHG` is the abstract `Ξ^{H\G}`), `logNormHG_eq_fiberInf_logNormModAG`, and
   `prop_6_7_1_iii_of_weakCartanData` (Prop 8.4.1(iii) from weak Cartan data; the outer
   regularity of the Weil measure it uses is the instance `GGPData.weaklyRegular_weilMeasureHG`).
-* `sorry` (own work, Thesis Ch. 8 and 10, adapted from BP Ch. 6, 8): `kernelK_bound`
-  (Thm 10.1.1(i)), `kernelK_bound_scusp` (Thm 10.1.1(ii)).
+* `sorry` (own work, Thesis Ch. 8 and 10, adapted from BP Ch. 6, 8): `kernelK_bound_scusp`
+  (Thm 10.1.1(ii)). Thm 10.1.1(i) is `kernelK_bound` in `TraceFormula/KernelBound.lean`.
 * `exists_good_minimal_parabolic` (Thesis Prop 8.1.1(i)), from `TraceFormula/GoodParabolic.lean`
   (the flags; `H ∩ Ū_min = 1`) and `TraceFormula/GoodParabolicOpen.lean` (`H(F) P̄(F)` is open with
   Haar-null complement).
@@ -599,24 +599,6 @@ theorem kernelK_mul_right_of_isBiInvariant {K' : Subgroup ↥d.G} {f : ↥d.G �
 
 /-! ## 5. The estimates of Thesis Ch. 8 and 10 (own work, adapted from BP Ch. 6, 8; stated, not
 proved) -/
-
-/-- **Thesis Thm 10.1.1(i)** (adapted from BP Thm 8.1.1(i)): there is `d₀ > 0`
-and a continuous seminorm `ν` on `𝒞(A_G(F)\G(F), χ⁻¹)` with
-`|K(f,x)| ≤ ν(f) Ξ^{H\G}(x)² σ_{H\G}(x)^{d₀}`.
-
-Formalization of "continuous seminorm on the LF space `𝒞 = lim_{K'} 𝒞_{K'}`": a seminorm is
-continuous iff its restriction to each Fréchet step `𝒞_{K'}` (bi-`K'`-invariant functions) is
-bounded by `C · schwartzSeminorm n` for some `C`, `n` (the seminorms increase with `n` since
-`σ ≥ 1`).  Hence: `∃ d₀, ∀ K', ∃ C n, …`.  `C₀` is the compact set defining `Ξ^{H\G}`; any
-compact set with nonempty interior gives an equivalent function (Thesis §8.4). -/
-theorem kernelK_bound (IW : d.IwasawaDatum) (C₀ : Set ↥d.G) (hC₀ : IsCompact C₀)
-    (hC₀' : (interior C₀).Nonempty) :
-    ∃ d₀ : ℝ, 0 < d₀ ∧ ∀ K' : Subgroup ↥d.G, IsOpen (K' : Set ↥d.G) → IsCompact (K' : Set ↥d.G) →
-      ∃ (C : ℝ) (n : ℕ), ∀ f ∈ d.HCSchwartzChi χ IW, IsBiInvariant K' f → ∀ x : ↥d.G,
-        ‖kernelK d ψ f x‖ ≤
-          C * d.schwartzSeminorm IW n f * d.xiHG C₀ (d.mkHG x) ^ 2 *
-            d.logNormHG (d.mkHG x) ^ d₀ := by
-  sorry
 
 /-- **Thesis Thm 10.1.1(ii)** (adapted from BP Thm 8.1.1(ii)): for every
 `d₀ > 0` there is a continuous seminorm `ν_{d₀}` on `𝒞(A_G(F)\G(F), χ⁻¹)` with

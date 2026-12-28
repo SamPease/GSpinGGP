@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.HarmonicAnalysis.XiDoubling
 import GSpinGGP.TraceFormula.ConeVolume
+import GSpinGGP.TraceFormula.HModAGHFubini
 
 /-!
 # Integrals of `Ξ^G` over `H/A_{G,H}` on the cone
@@ -20,8 +21,8 @@ integrates first over `N`, which gives `Ξ^{G₀}` (`exists_lintegral_N_xiHC_bas
 `H₀/A_{G,H}` (`IwasawaDecomp.exists_lintegral_xi_quotient_mul_le` and `lemma_6_5_1_i` for the datum
 `(W, V₀)`).
 
-The decomposition `H/A_{G,H} = GSpin(W)/F^× ⋉ N` of the Haar measure is taken as the hypothesis
-`HasLIntegralHmodAGH`.
+The Haar measure of `H/A_{G,H} = GSpin(W)/F^× ⋉ N` is decomposed by `exists_lintegral_HmodAGH`, for
+the data `(W, V)` and `(W, V₀)`.
 -/
 
 noncomputable section
@@ -31,27 +32,11 @@ open scoped ENNReal Topology Pointwise
 
 namespace GSpinGGP
 
-/-- The scalars are a normal subgroup of `GSpin(Q)`. -/
-instance normal_scalarGSpin_range {K V : Type*} [Field K] [Invertible (2 : K)] [AddCommGroup V]
-    [Module K V] (Q : QuadraticForm K V) : (scalarGSpin Q).range.Normal :=
-  Subgroup.normal_of_le_center (by rintro _ ⟨c, rfl⟩; exact scalarGSpin_mem_center Q c)
-
 namespace GGPData
 
 open WeakCartan
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
-
-/-- **Haar measure on `H/A_{G,H}`**: `∫_{H/A_{G,H}} f = c ∫_{GSpin(W)/F^×} ∫_N f(a n) dn da` for
-measurable `A_{G,H}`-invariant `f ≥ 0`, with one `c ∈ (0, ∞)` (Thesis §8.2). -/
-def HasLIntegralHmodAGH (d : GGPData F) : Prop :=
-  ∀ [MeasurableSpace (GSpin d.QW ⧸ (scalarGSpin d.QW).range)]
-    [BorelSpace (GSpin d.QW ⧸ (scalarGSpin d.QW).range)],
-    ∃ c : ℝ≥0∞, c ≠ 0 ∧ c ≠ ⊤ ∧ ∀ f : ↥d.H → ℝ≥0∞, Measurable f →
-      (∀ s ∈ d.AGHinH, ∀ h, f (s * h) = f h) →
-      ∫⁻ q : d.HmodAGH, f (Quotient.out q) ∂haar =
-        c * ∫⁻ q : GSpin d.QW ⧸ (scalarGSpin d.QW).range, ∫⁻ n : ↥d.N,
-          f (d.diagToH (Quotient.out q) * d.inrToH n) ∂haar ∂haar
 
 /-- `∫_{H/A_{G,H}} f`, for an `A_{G,H}`-invariant function `f` on `H`. -/
 def lintegralH (d : GGPData F) (f : ↥d.H → ℝ≥0∞) : ℝ≥0∞ :=
@@ -93,37 +78,11 @@ theorem lintegralH_inv : d.lintegralH (fun h => f h⁻¹) = d.lintegralH f := by
 
 end Invariance
 
-/-- For `r = 0`, `H = GSpin(W)` and integration over `H/A_{G,H}` is integration over
-`GSpin(W)/F^×`, up to a constant. -/
-private theorem HasLIntegralHmodAGH.exists_lintegralH_eq {d : GGPData F}
-    (h : d.HasLIntegralHmodAGH) (hr : d.r = 0)
-    [MeasurableSpace (GSpin d.QW ⧸ (scalarGSpin d.QW).range)]
-    [BorelSpace (GSpin d.QW ⧸ (scalarGSpin d.QW).range)] :
-    ∃ c : ℝ≥0∞, c ≠ 0 ∧ c ≠ ⊤ ∧ ∀ f : ↥d.H → ℝ≥0∞, Measurable f →
-      (∀ s ∈ d.AGHinH, ∀ h, f (s * h) = f h) → d.lintegralH f =
-        c * ∫⁻ q : GSpin d.QW ⧸ (scalarGSpin d.QW).range, f (d.diagToH (Quotient.out q)) ∂haar := by
-  obtain ⟨c, hc, hct, h⟩ := h
-  have hκ : (haar : Measure ↥d.N) Set.univ ≠ 0 := (measure_univ_pos.2 (NeZero.ne _)).ne'
-  have hκt : (haar : Measure ↥d.N) Set.univ ≠ ⊤ := by
-    have : Subsingleton ↥d.N := ⟨fun x y => (d.eq_one_of_mem_N_of_r_eq_zero hr x).trans
-      (d.eq_one_of_mem_N_of_r_eq_zero hr y).symm⟩
-    exact (Set.subsingleton_univ.isCompact).measure_ne_top
-  refine ⟨c * haar (Set.univ : Set ↥d.N), mul_ne_zero hc hκ, ENNReal.mul_ne_top hct hκt,
-    fun f hf hfs => (h f hf hfs).trans ?_⟩
-  rw [mul_assoc, ← lintegral_const_mul' _ _ hκt]
-  congr 1
-  refine lintegral_congr fun q => ?_
-  have e : ∀ n : ↥d.N, f (d.diagToH (Quotient.out q) * d.inrToH n) =
-      f (d.diagToH (Quotient.out q)) := fun n => by
-    rw [d.eq_one_of_mem_N_of_r_eq_zero hr n, map_one, mul_one]
-  rw [lintegral_congr e, lintegral_const, mul_comm]
-
 variable {d : GGPData F}
 
 /-- **Integration over `H/A_{G,H}` is bounded by integration over `H₀/A_{G,H}`**: if
 `∫_N f(w n) dn ≤ f₀(w)` for `w ∈ GSpin(W)`, then `∫_{H/A_{G,H}} f ≤ c ∫_{H₀/A_{G,H}} f₀`. -/
-theorem HasLIntegralHmodAGH.exists_lintegralH_le (h : d.HasLIntegralHmodAGH)
-    (h₀ : d.base.HasLIntegralHmodAGH) :
+theorem exists_lintegralH_le (d : GGPData F) :
     ∃ c : ℝ≥0∞, c ≠ ⊤ ∧ ∀ (f : ↥d.H → ℝ≥0∞) (f₀ : ↥d.base.H → ℝ≥0∞), Measurable f →
       Measurable f₀ → (∀ s ∈ d.AGHinH, ∀ h, f (s * h) = f h) →
       (∀ s ∈ d.base.AGHinH, ∀ h, f₀ (s * h) = f₀ h) →
@@ -131,12 +90,14 @@ theorem HasLIntegralHmodAGH.exists_lintegralH_le (h : d.HasLIntegralHmodAGH)
         f₀ (d.base.diagToH w)) → d.lintegralH f ≤ c * d.base.lintegralH f₀ := by
   let _ : MeasurableSpace (GSpin d.QW ⧸ (scalarGSpin d.QW).range) := borel _
   have hB : BorelSpace (GSpin d.QW ⧸ (scalarGSpin d.QW).range) := ⟨rfl⟩
-  obtain ⟨c, -, hc, h⟩ := h
-  obtain ⟨c₀, hc₀, hc₀t, h₀⟩ := @HasLIntegralHmodAGH.exists_lintegralH_eq _ _ _ d.base h₀ rfl _ hB
+  obtain ⟨c, -, hc, h⟩ := d.exists_lintegral_HmodAGH
+  obtain ⟨c₀, hc₀, hc₀t, h₀⟩ :=
+    @exists_lintegral_HmodAGH_of_r_eq_zero _ _ _ d.base rfl _ hB
   refine ⟨c * c₀⁻¹, ENNReal.mul_ne_top hc (ENNReal.inv_ne_top.2 hc₀),
     fun f f₀ hf hf₀ hfs hf₀s hle => ?_⟩
   refine (h f hf hfs).trans_le ?_
-  rw [h₀ f₀ hf₀ hf₀s, mul_assoc, ← mul_assoc c₀⁻¹, ENNReal.inv_mul_cancel hc₀ hc₀t, one_mul]
+  rw [lintegralH, h₀ f₀ hf₀ hf₀s, mul_assoc, ← mul_assoc c₀⁻¹,
+    ENNReal.inv_mul_cancel hc₀ hc₀t, one_mul]
   exact mul_le_mul' le_rfl (lintegral_mono fun q => hle _)
 
 /-- **Integrals of translates of `Ξ` over `H/A_{G,H}`, for `r = 0`** (BP, p. 152):
@@ -299,8 +260,7 @@ private theorem mul_ofReal_mul_le {c L : ℝ≥0∞} (hc : c ≠ ⊤) {K M : ℝ
 /-- **From `H₀` to `H`**: a bound for `∫_{H₀/A_{G,H}} Ξ^{G₀}(u₀ h g₀) dh` gives one for
 `∫_{H/A_{G,H}} Ξ^G(u h x) σ_{A_G\G}(u h x)^{-D} dh`, if `x = a g₀` and `u w x = a' u₀ w g₀` for
 `w ∈ GSpin(W)`. -/
-theorem exists_lintegralH_weight_le (h : d.HasLIntegralHmodAGH)
-    (h₀ : d.base.HasLIntegralHmodAGH) (IW : d.IwasawaDatum) (IW₀ : d.base.IwasawaDatum) :
+theorem exists_lintegralH_weight_le (IW : d.IwasawaDatum) (IW₀ : d.base.IwasawaDatum) :
     ∃ (D : ℕ) (C : ℝ), 0 < C ∧ ∀ (a a' : ↥d.flagLeviZ.M) (u : ↥d.G) (g₀ u₀ : ↥d.base.G)
       (τ : Fin d.r → Fˣ) (M : ℝ), (d.Pbar (a' : ↥d.G)).1 = 1 →
       ((d.Pbar (a' : ↥d.G)).2 : d.V ≃ₗ[F] d.V) = d.torusZ τ →
@@ -311,7 +271,7 @@ theorem exists_lintegralH_weight_le (h : d.HasLIntegralHmodAGH)
           (modularCharacter (⟨a, d.flagLeviZ.isLevi.le a.2⟩ : ↥d.flagLeviZ.P) * (Real.sqrt
             (modularCharacter (⟨a', d.flagLeviZ.isLevi.le a'.2⟩ : ↥d.flagLeviZ.P)))⁻¹) * M) := by
   obtain ⟨D, C₁, hC₁, h₁⟩ := exists_lintegral_N_weight_le IW IW₀
-  obtain ⟨c, hc, h₃⟩ := h.exists_lintegralH_le h₀
+  obtain ⟨c, hc, h₃⟩ := d.exists_lintegralH_le
   refine ⟨D, (c.toReal + 1) * C₁, by positivity, fun a a' u g₀ u₀ τ M ha₁ ha₂ hu hL => ?_⟩
   set K : ℝ := C₁ * (modularCharacter (⟨a, d.flagLeviZ.isLevi.le a.2⟩ : ↥d.flagLeviZ.P) *
     (Real.sqrt (modularCharacter (⟨a', d.flagLeviZ.isLevi.le a'.2⟩ : ↥d.flagLeviZ.P)))⁻¹) with hKd
@@ -374,15 +334,14 @@ theorem exists_lintegralH_xi_base_le (IW₀ : d.base.IwasawaDatum) :
 include h0 in
 /-- **`∫_{H/A_{G,H}} Ξ^G(x⁻¹hx) σ_{A_G\G}(x⁻¹hx)^{-D} dh ≤ C Ξ^{G₀}(g₀)² δ_P(a)`** for
 `x = a g₀` in the cone (BP, proof of Prop. 6.7.1(v), pp. 151–152). -/
-theorem exists_lintegralH_conj_cone_le (h : d.HasLIntegralHmodAGH)
-    (h₀ : d.base.HasLIntegralHmodAGH) (IW : d.IwasawaDatum) (IW₀ : d.base.IwasawaDatum) :
+theorem exists_lintegralH_conj_cone_le (IW : d.IwasawaDatum) (IW₀ : d.base.IwasawaDatum) :
     ∃ (D : ℕ) (C : ℝ), 0 < C ∧ ∀ x ∈ d.cone hb hf, ∀ (a : ↥d.flagLeviZ.M) (g₀ : ↥d.base.G)
       (τ : Fin d.r → Fˣ), (d.Pbar (a : ↥d.G)).1 = 1 →
       ((d.Pbar (a : ↥d.G)).2 : d.V ≃ₗ[F] d.V) = d.torusZ τ → x = a * d.baseToG g₀ →
       d.lintegralH (fun h => ENNReal.ofReal (IW.weight D (x⁻¹ * h * x))) ≤
         ENNReal.ofReal (C * (IW₀.xiHC g₀ * Real.sqrt
           (modularCharacter (⟨a, d.flagLeviZ.isLevi.le a.2⟩ : ↥d.flagLeviZ.P))) ^ 2) := by
-  obtain ⟨D, C₁, hC₁, h₁⟩ := exists_lintegralH_weight_le h h₀ IW IW₀
+  obtain ⟨D, C₁, hC₁, h₁⟩ := exists_lintegralH_weight_le IW IW₀
   obtain ⟨C₂, hC₂, h₂⟩ := exists_lintegralH_xi_base_le hb hf h0 IW₀
   refine ⟨D, C₁ * C₂, by positivity, fun x hx a g₀ τ ha₁ ha₂ hxa => ?_⟩
   have h₃ := h₁ a 1 x⁻¹ g₀ g₀⁻¹ 1 (C₂ * IW₀.xiHC g₀ ^ 2)
@@ -404,15 +363,14 @@ theorem exists_lintegralH_conj_cone_le (h : d.HasLIntegralHmodAGH)
 include h0 in
 /-- **`∫_{H/A_{G,H}} Ξ^G(hx) σ_{A_G\G}(hx)^{-D} dh ≤ C Ξ^{G₀}(g₀) δ_P(a)^{1/2}`** for
 `x = a g₀` in the cone (BP, proof of Prop. 6.7.1(vi), p. 153). -/
-theorem exists_lintegralH_mul_cone_le (h : d.HasLIntegralHmodAGH)
-    (h₀ : d.base.HasLIntegralHmodAGH) (IW : d.IwasawaDatum) (IW₀ : d.base.IwasawaDatum) :
+theorem exists_lintegralH_mul_cone_le (IW : d.IwasawaDatum) (IW₀ : d.base.IwasawaDatum) :
     ∃ (D : ℕ) (C : ℝ), 0 < C ∧ ∀ x ∈ d.cone hb hf, ∀ (a : ↥d.flagLeviZ.M) (g₀ : ↥d.base.G)
       (τ : Fin d.r → Fˣ), (d.Pbar (a : ↥d.G)).1 = 1 →
       ((d.Pbar (a : ↥d.G)).2 : d.V ≃ₗ[F] d.V) = d.torusZ τ → x = a * d.baseToG g₀ →
       d.lintegralH (fun h => ENNReal.ofReal (IW.weight D (h * x))) ≤
         ENNReal.ofReal (C * (IW₀.xiHC g₀ * Real.sqrt
           (modularCharacter (⟨a, d.flagLeviZ.isLevi.le a.2⟩ : ↥d.flagLeviZ.P)))) := by
-  obtain ⟨D, C₁, hC₁, h₁⟩ := exists_lintegralH_weight_le h h₀ IW IW₀
+  obtain ⟨D, C₁, hC₁, h₁⟩ := exists_lintegralH_weight_le IW IW₀
   obtain ⟨C₂, hC₂, h₂⟩ := exists_lintegralH_xi_base_le hb hf h0 IW₀
   refine ⟨D, C₁ * C₂, by positivity, fun x hx a g₀ τ ha₁ ha₂ hxa => ?_⟩
   have hξ : 0 ≤ IW₀.xiHC g₀ := IW₀.toIwasawaDecomp.xi_nonneg _

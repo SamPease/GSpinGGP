@@ -219,9 +219,8 @@ private theorem exists_lintegral_N_xiHC_exp_le (IW : d.IwasawaDatum) (IW₀ : d.
   obtain ⟨ε, C, hε, hC, h⟩ := d.exists_lintegral_N_le_aux IW IW₀ hδ hε₀
   refine ⟨ε, C * Real.exp ε₀, hε, by positivity, fun a => ?_⟩
   -- a representative of `a` modulo the scalars with almost minimal log-norm
-  obtain ⟨⟨_, c, rfl⟩, hs⟩ := exists_lt_of_ciInf_lt
-    (show infLeft d.base.logNormG d.base.AGH (d.base.diag a) <
-      d.base.logNormMod (d.base.diag a) + 1 from lt_add_one _)
+  obtain ⟨_, ⟨c, rfl⟩, hs⟩ : ∃ s ∈ d.base.AGH, d.base.logNormG (s * d.base.diag a) <
+      d.base.logNormMod (d.base.diag a) + 1 := exists_mem_lt_infLeft_add_one _ _ _
   have hs' : d.base.logNormG (d.base.diag (scalarGSpin d.QW c * a)) ≤
       d.base.logNormMod (d.base.diag a) + 1 := by
     rw [map_mul]; exact hs.le
@@ -242,18 +241,11 @@ private theorem exists_lintegral_N_xiHC_exp_le (IW : d.IwasawaDatum) (IW₀ : d.
 
 /-! ### Passage to `H/A_{G,H}` -/
 
-/-- An `A_{G,H}`-invariant function on `H` is measurable if the function it defines on
-`H/A_{G,H}` is. -/
-private theorem measurable_of_out {Y : Type*} [MeasurableSpace Y] {f : ↥d.H → Y}
-    (hf : ∀ s ∈ d.AGHinH, ∀ h, f (s * h) = f h)
-    (hm : Measurable fun q : d.HmodAGH => f (Quotient.out q)) : Measurable f := by
-  have h1 : f = (fun q : d.HmodAGH => f (Quotient.out q)) ∘ QuotientGroup.mk := funext fun h => by
-    obtain ⟨s, hs⟩ := QuotientGroup.mk_out_eq_mul d.AGHinH h
-    change f h = f (Quotient.out (QuotientGroup.mk h : d.HmodAGH))
-    rw [hs, Subgroup.mem_center_iff.1 (d.AGHinH_le_center s.property) h]
-    exact (hf s s.property h).symm
-  rw [h1]
-  exact hm.comp QuotientGroup.continuous_mk.measurable
+/-- A left `A_{G,H}`-invariant function on `H` is right invariant. -/
+private theorem mul_AGHinH_of_mul_left {Y : Type*} {f : ↥d.H → Y}
+    (hf : ∀ s ∈ d.AGHinH, ∀ h, f (s * h) = f h) (h s : ↥d.H) (hs : s ∈ d.AGHinH) :
+    f (h * s) = f h := by
+  rw [Subgroup.mem_center_iff.1 (d.AGHinH_le_center hs) h, hf s hs]
 
 private theorem measurable_lamIntegrand_out (IW : d.IwasawaDatum) (ε δ : ℝ) :
     Measurable fun q : d.HmodAGH => lamIntegrand d IW ε δ (Quotient.out q) := by
@@ -272,30 +264,20 @@ private theorem lintegral_quot_lt_top_of_r_eq_zero (hr : d.r = 0) (IW : d.Iwasaw
     ∫⁻ q : GSpin d.QW ⧸ (scalarGSpin d.QW).range,
       ENNReal.ofReal (IW.xiHC (d.diag (Quotient.out q)) *
         Real.exp (ε * d.logNormMod (d.diag (Quotient.out q)))) ∂haar < ⊤ := by
-  obtain ⟨c, hc0, -, hc⟩ := d.exists_lintegral_HmodAGH
+  obtain ⟨c, hc0, -, hc⟩ := d.exists_lintegral_HmodAGH_of_r_eq_zero hr
   let f : ↥d.H → ℝ≥0∞ := fun h => ENNReal.ofReal (IW.xiHC h * Real.exp (ε * d.logNormMod h))
   have hf : ∀ s ∈ d.AGHinH, ∀ h, f (s * h) = f h := fun s hs h => by
     have h1 : d.logNormMod ((s * h : ↥d.H) : ↥d.G) = d.logNormMod h :=
       d.logNormModSub_mul_left d.AGH hs _
     simp only [f]
     rw [d.xiHC_AGHinH_mul IW hs, h1]
-  have hfm : Measurable f := d.measurable_of_out hf
+  have hfm : Measurable f := measurable_of_comp_out d.AGHinH (d.mul_AGHinH_of_mul_left hf)
     ((d.measurable_xiHC_out IW).mul
       ((d.measurable_logNormMod_out.const_mul _).exp)).ennreal_ofReal
   have h1 := hi.lintegral_lt_top
   change ∫⁻ q : d.HmodAGH, f (Quotient.out q) ∂haar < ⊤ at h1
   rw [hc f hfm hf] at h1
-  have h2 : ∀ a : GSpin d.QW, ∫⁻ n : ↥d.N, f (d.diagToH a * d.inrToH n) ∂haar =
-      f (d.diagToH a) * (haar : Measure ↥d.N) Set.univ := fun a => by
-    rw [← lintegral_const]
-    refine lintegral_congr fun n => ?_
-    rw [d.eq_one_of_mem_N_of_r_eq_zero hr n, map_one, mul_one]
-  have : Subsingleton ↥d.N :=
-    d.subsingleton_N_of_r_eq_zero hr
-  simp only [h2] at h1
-  rw [lintegral_mul_const' _ _ isCompact_univ.measure_ne_top] at h1
-  exact ENNReal.lt_top_of_mul_ne_top_left (ENNReal.lt_top_of_mul_ne_top_right h1.ne hc0).ne
-    (measure_univ_pos.2 (NeZero.ne _)).ne'
+  exact ENNReal.lt_top_of_mul_ne_top_right h1.ne hc0
 
 /-- **Thesis Lemma 8.2.1(iii)** (adapted from BP Lemma 6.5.1(iii)):
 for every `δ > 0` there is `ε > 0` with
@@ -325,7 +307,9 @@ theorem lemma_6_5_1_iii (IW : d.IwasawaDatum) (δ : ℝ) (hδ : 0 < δ) :
       ENNReal.ofReal (lamIntegrand d IW ε δ k) := fun s hs k => by
     rw [d.lamIntegrand_AGHinH_mul IW ε δ hs]
   refine (hH (fun k => ENNReal.ofReal (lamIntegrand d IW ε δ k))
-    (d.measurable_of_out hf hm.ennreal_ofReal) hf).trans_lt (ENNReal.mul_lt_top hc.lt_top ?_)
+    (measurable_of_comp_out d.AGHinH (d.mul_AGHinH_of_mul_left
+      (f := fun k => ENNReal.ofReal (lamIntegrand d IW ε δ k)) hf) hm.ennreal_ofReal) hf).trans_lt
+    (ENNReal.mul_lt_top hc.lt_top ?_)
   refine (lintegral_mono fun q => (h (Quotient.out q)).trans_eq
     (ENNReal.ofReal_mul hC.le)).trans_lt ?_
   rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]

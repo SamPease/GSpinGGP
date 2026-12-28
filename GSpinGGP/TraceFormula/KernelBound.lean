@@ -13,13 +13,11 @@ import GSpinGGP.TraceFormula.XiQuotientBounds
   Astérisque 418, p. 147): the integrals over `H/A_{G,H}` of
   `Ξ^G(x⁻¹hx) σ_{A_G\G}(x⁻¹hx)^{-D}` and `Ξ^G(hx) σ_{A_G\G}(hx)^{-D}` in terms of `Ξ^{H\G}(x)` and
   `σ_{H\G}(x)`.
-* `exists_norm_kernelK_le`, `kernelK_bound_of_hasLIntegralHmodAGH`: the resulting bound for
+* `exists_norm_kernelK_le`, `kernelK_bound`: the resulting bound for
   `K(f, x)` (Thesis Thm 10.1.1(i), BP, Thm 8.1.1(i)).
 
 By the weak Cartan decomposition and invariance, `x` may be taken in the cone, where these are
-`exists_lintegralH_conj_cone_le`, `exists_lintegralH_mul_cone_le` and `prop_8_4_1_ii_a_lower`. All
-results assume the decomposition `HasLIntegralHmodAGH` of the Haar measure of `H/A_{G,H}`, for the
-data `(W, V)` and `(W, V₀)`.
+`exists_lintegralH_conj_cone_le`, `exists_lintegralH_mul_cone_le` and `prop_8_4_1_ii_a_lower`.
 -/
 
 noncomputable section
@@ -181,9 +179,6 @@ theorem IwasawaDatum.exists_lintegralH_weight_mul_mul_le (IW : d.IwasawaDatum) (
   rw [← ENNReal.ofReal_mul hC.le]
   exact ENNReal.ofReal_le_ofReal (hle _ hk₁ _ hk₂ _)
 
-variable (h : d.HasLIntegralHmodAGH) (h₀ : d.base.HasLIntegralHmodAGH)
-include h h₀
-
 /-- Thesis Prop. 8.4.1(v), for the lower integral. -/
 theorem exists_lintegralH_conj_le (C₀ : Set ↥d.G) (hC₀ : IsCompact C₀)
     (hC₀' : (interior C₀).Nonempty) (IW : d.IwasawaDatum) :
@@ -194,7 +189,7 @@ theorem exists_lintegralH_conj_le (C₀ : Set ↥d.G) (hC₀ : IsCompact C₀)
   obtain ⟨FV₀, hFV₀⟩ := IsotropicFlag.exists_isFull d.base.QV
   obtain ⟨IW₀, -, -⟩ := exists_iwasawaDatum_of_isFull (d := d.base) IW.fullW hFV₀
   obtain ⟨K, D₁, C₁, hK, hC₁, h₁⟩ := exists_cone_decomposition C₀ hC₀ hC₀' IW₀ hb hf h0
-  obtain ⟨D, C₂, hC₂, h₂⟩ := exists_lintegralH_conj_cone_le hb hf h0 h h₀ IW IW₀
+  obtain ⟨D, C₂, hC₂, h₂⟩ := exists_lintegralH_conj_cone_le hb hf h0 IW IW₀
   obtain ⟨C₃, hC₃, h₃⟩ := IW.exists_lintegralH_weight_mul_mul_le D hK.inv hK
   refine ⟨D, C₃ * C₂ * C₁ ^ 2, ((2 * D₁ + 1 : ℕ) : ℝ), by positivity, by positivity, fun x => ?_⟩
   obtain ⟨h', y, hy, k, hk, a, g₀, τ, ha₁, ha₂, hya, rfl, hle⟩ := h₁ x
@@ -232,7 +227,7 @@ theorem exists_lintegralH_mul_le (C₀ : Set ↥d.G) (hC₀ : IsCompact C₀)
   obtain ⟨FV₀, hFV₀⟩ := IsotropicFlag.exists_isFull d.base.QV
   obtain ⟨IW₀, -, -⟩ := exists_iwasawaDatum_of_isFull (d := d.base) IW.fullW hFV₀
   obtain ⟨K, D₁, C₁, hK, hC₁, h₁⟩ := exists_cone_decomposition C₀ hC₀ hC₀' IW₀ hb hf h0
-  obtain ⟨D, C₂, hC₂, h₂⟩ := exists_lintegralH_mul_cone_le hb hf h0 h h₀ IW IW₀
+  obtain ⟨D, C₂, hC₂, h₂⟩ := exists_lintegralH_mul_cone_le hb hf h0 IW IW₀
   obtain ⟨C₃, hC₃, h₃⟩ :=
     IW.exists_lintegralH_weight_mul_mul_le D (isCompact_singleton (x := 1)) hK
   refine ⟨D + (k + D₁), C₃ * C₂ * C₁, by positivity, fun x => ?_⟩
@@ -276,7 +271,6 @@ theorem exists_lintegralH_mul_le (C₀ : Set ↥d.G) (hC₀ : IsCompact C₀)
               rw [pow_add]
               field_simp
 
-omit h h₀ in
 private theorem integrable_and_integral_le {f : ↥d.H → ℝ} (hf : Measurable f)
     (hfs : ∀ s ∈ d.AGHinH, ∀ h, f (s * h) = f h) (hf0 : ∀ h, 0 ≤ f h) {M : ℝ} (hM : 0 ≤ M)
     (hle : d.lintegralH (fun h => ENNReal.ofReal (f h)) ≤ ENNReal.ofReal M) :
@@ -292,8 +286,7 @@ private theorem integrable_and_integral_le {f : ↥d.H → ℝ} (hf : Measurable
   · rw [integral_eq_lintegral_of_nonneg_ae (.of_forall fun _ => hf0 _) hm]
     exact ENNReal.toReal_le_of_le_ofReal hM hle
 
-/-- **Thesis Prop. 8.4.1(v)** (BP, Prop. 6.7.1(v)), under the hypothesis `HasLIntegralHmodAGH` for
-`(W, V)` and `(W, V₀)`: for suitable `D` and `d'`,
+/-- **Thesis Prop. 8.4.1(v)** (BP, Prop. 6.7.1(v)): for suitable `D` and `d'`,
 `∫_{H/A_{G,H}} Ξ^G(x⁻¹hx) σ_{A_G\G}(x⁻¹hx)^{-D} dh ≤ C Ξ^{H\G}(x)² σ_{H\G}(x)^{d'}`.
 The weight is the log-norm modulo `A_G`; as `σ_{A_G\G} ≤ σ_G`, this implies the bound with `σ_G`. -/
 theorem prop_8_4_1_v (C₀ : Set ↥d.G) (hC₀ : IsCompact C₀) (hC₀' : (interior C₀).Nonempty)
@@ -304,7 +297,7 @@ theorem prop_8_4_1_v (C₀ : Set ↥d.G) (hC₀ : IsCompact C₀) (hC₀' : (int
       ∫ q : d.HmodAGH, IW.xiHC (x⁻¹ * (Quotient.out q : ↥d.H) * x) *
         (d.logNormModAG (x⁻¹ * (Quotient.out q : ↥d.H) * x) ^ D)⁻¹ ∂haar ≤
         C * d.xiHG C₀ (d.mkHG x) ^ 2 * d.logNormHG (d.mkHG x) ^ d' := by
-  obtain ⟨D, C, d', hC, hd', hle⟩ := exists_lintegralH_conj_le h h₀ C₀ hC₀ hC₀' IW
+  obtain ⟨D, C, d', hC, hd', hle⟩ := exists_lintegralH_conj_le C₀ hC₀ hC₀' IW
   refine ⟨D, C, d', hC, hd', fun x => integrable_and_integral_le
     (f := fun h : ↥d.H => IW.weight D (x⁻¹ * h * x)) ((IW.measurable_weight D).comp
       ((continuous_const.mul continuous_subtypeVal).mul continuous_const).measurable)
@@ -313,8 +306,7 @@ theorem prop_8_4_1_v (C₀ : Set ↥d.G) (hC₀ : IsCompact C₀) (hC₀' : (int
   have : 0 ≤ d.logNormHG (d.mkHG x) := zero_le_one.trans (d.one_le_logNormHG _)
   positivity
 
-/-- **Thesis Prop. 8.4.1(vi)** (BP, Prop. 6.7.1(vi)), under the hypothesis `HasLIntegralHmodAGH` for
-`(W, V)` and `(W, V₀)`: for every `k` there is `D` with
+/-- **Thesis Prop. 8.4.1(vi)** (BP, Prop. 6.7.1(vi)): for every `k` there is `D` with
 `∫_{H/A_{G,H}} Ξ^G(hx) σ_{A_G\G}(hx)^{-D} dh ≤ C Ξ^{H\G}(x) σ_{H\G}(x)^{-k}`.
 The weight is the log-norm modulo `A_G`, so that both sides are right `A_G`-invariant in `x`; as
 `σ_{A_G\G} ≤ σ_G`, this implies the bound with `σ_G`. -/
@@ -326,7 +318,7 @@ theorem prop_8_4_1_vi (C₀ : Set ↥d.G) (hC₀ : IsCompact C₀) (hC₀' : (in
       ∫ q : d.HmodAGH, IW.xiHC ((Quotient.out q : ↥d.H) * x) *
         (d.logNormModAG ((Quotient.out q : ↥d.H) * x) ^ D)⁻¹ ∂haar ≤
         C * d.xiHG C₀ (d.mkHG x) * (d.logNormHG (d.mkHG x) ^ k)⁻¹ := by
-  obtain ⟨D, C, hC, hle⟩ := exists_lintegralH_mul_le h h₀ C₀ hC₀ hC₀' IW k
+  obtain ⟨D, C, hC, hle⟩ := exists_lintegralH_mul_le C₀ hC₀ hC₀' IW k
   refine ⟨D, C, hC, fun x => integrable_and_integral_le
     (f := fun h : ↥d.H => IW.weight D (h * x)) ((IW.measurable_weight D).comp
       (continuous_subtypeVal.mul continuous_const).measurable)
@@ -339,15 +331,14 @@ theorem prop_8_4_1_vi (C₀ : Set ↥d.G) (hC₀ : IsCompact C₀) (hC₀' : (in
 
 /-- **The bound for `K(f, x)`** (BP, proof of Thm 8.1.1(i)): if `|f| ≤ M Ξ^G σ_{A_G\G}^{-D}` then
 `|K(f, x)| ≤ C M Ξ^{H\G}(x)² σ_{H\G}(x)^{d'}`; `f` need not be measurable. This form involves no
-compact open subgroup and is the one to use over `ℝ` and `ℂ`. Assumes `HasLIntegralHmodAGH` for
-`(W, V)` and `(W, V₀)`. -/
+compact open subgroup and is the one to use over `ℝ` and `ℂ`. -/
 theorem exists_norm_kernelK_le (ψ : NontrivialAddChar F) (C₀ : Set ↥d.G) (hC₀ : IsCompact C₀)
     (hC₀' : (interior C₀).Nonempty) (IW : d.IwasawaDatum) :
     ∃ (D : ℕ) (C d' : ℝ), 0 < C ∧ 0 < d' ∧ ∀ (f : ↥d.G → ℂ) (M : ℝ), 0 ≤ M →
       (∀ g, ‖f g‖ ≤ M * IW.xiHC g * (d.logNormModAG g ^ D)⁻¹) → ∀ x : ↥d.G,
         ‖kernelK d ψ f x‖ ≤
           C * M * d.xiHG C₀ (d.mkHG x) ^ 2 * d.logNormHG (d.mkHG x) ^ d' := by
-  obtain ⟨D, C, d', hC, hd', hle⟩ := prop_8_4_1_v h h₀ C₀ hC₀ hC₀' IW
+  obtain ⟨D, C, d', hC, hd', hle⟩ := prop_8_4_1_v C₀ hC₀ hC₀' IW
   refine ⟨D, C, d', hC, hd', fun f M hM hf x => ?_⟩
   obtain ⟨hint, hle⟩ := hle x
   calc _ ≤ ∫ q : d.HmodAGH, M * (IW.xiHC (x⁻¹ * (Quotient.out q : ↥d.H) * x) *
@@ -361,17 +352,24 @@ theorem exists_norm_kernelK_le (ψ : NontrivialAddChar F) (C₀ : Set ↥d.G) (h
         rw [integral_const_mul]; exact mul_le_mul_of_nonneg_left hle hM
     _ = _ := by ring
 
-/-- **Thesis Thm 10.1.1(i)** (BP, Thm 8.1.1(i)): the statement of `kernelK_bound`, under the
-hypothesis `HasLIntegralHmodAGH` for `(W, V)` and `(W, V₀)`. The seminorm is a multiple of
-`schwartzSeminorm IW D`, the same for all `K'`. -/
-theorem kernelK_bound_of_hasLIntegralHmodAGH (χ : CentralCharOn d) (ψ : NontrivialAddChar F)
+/-- **Thesis Thm 10.1.1(i)** (adapted from BP Thm 8.1.1(i)): there is `d₀ > 0`
+and a continuous seminorm `ν` on `𝒞(A_G(F)\G(F), χ⁻¹)` with
+`|K(f,x)| ≤ ν(f) Ξ^{H\G}(x)² σ_{H\G}(x)^{d₀}`.
+
+Formalization of "continuous seminorm on the LF space `𝒞 = lim_{K'} 𝒞_{K'}`": a seminorm is
+continuous iff its restriction to each Fréchet step `𝒞_{K'}` (bi-`K'`-invariant functions) is
+bounded by `C · schwartzSeminorm n` for some `C`, `n` (the seminorms increase with `n` since
+`σ ≥ 1`).  Hence: `∃ d₀, ∀ K', ∃ C n, …`.  `C₀` is the compact set defining `Ξ^{H\G}`; any
+compact set with nonempty interior gives an equivalent function (Thesis §8.4). Here the
+seminorm is a multiple of `schwartzSeminorm IW D` with `D` the same for all `K'`. -/
+theorem kernelK_bound (d : GGPData F) (χ : CentralCharOn d) (ψ : NontrivialAddChar F)
     (IW : d.IwasawaDatum) (C₀ : Set ↥d.G) (hC₀ : IsCompact C₀) (hC₀' : (interior C₀).Nonempty) :
     ∃ d₀ : ℝ, 0 < d₀ ∧ ∀ K' : Subgroup ↥d.G, IsOpen (K' : Set ↥d.G) → IsCompact (K' : Set ↥d.G) →
       ∃ (C : ℝ) (n : ℕ), ∀ f ∈ d.HCSchwartzChi χ IW, IsBiInvariant K' f → ∀ x : ↥d.G,
         ‖kernelK d ψ f x‖ ≤
           C * d.schwartzSeminorm IW n f * d.xiHG C₀ (d.mkHG x) ^ 2 *
             d.logNormHG (d.mkHG x) ^ d₀ := by
-  obtain ⟨D, C, d', -, hd', hle⟩ := exists_norm_kernelK_le h h₀ ψ C₀ hC₀ hC₀' IW
+  obtain ⟨D, C, d', -, hd', hle⟩ := exists_norm_kernelK_le ψ C₀ hC₀ hC₀' IW
   refine ⟨d', hd', fun K' _ _ => ⟨C, D, fun f hf _ x => ?_⟩⟩
   have hb := ((d.mem_HCSchwartzChi_iff χ).1 hf).2.2 D
   have hs : ∀ g, ‖f g‖ * (IW.xiHC g)⁻¹ * d.logNormModAG g ^ D ≤ d.schwartzSeminorm IW D f :=
