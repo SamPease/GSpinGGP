@@ -9,8 +9,8 @@ import TauCeti.MeasureTheory.Measure.Haar.Unique
 # Averaging over a one-dimensional torus
 
 `lintegral_lt_top_of_torus`: let `t ∈ F^×` act on a group `N` by automorphisms `c_t`, and let
-`x, y : N → F` have weights `t`, `t⁻¹`.  For every `δ > 0` there is `δ' > 0` such that, if `Θ ≥ 0` on
-`N` changes by bounded factors under `c_t` for `t` in a compact set and
+`x, y : N → F` have weights `t`, `t⁻¹`.  For every `δ > 0` there is `δ' > 0` such that, if `Θ ≥ 0`
+on `N` changes by bounded factors under `c_t` for `t` in a compact set and
 `∫_N Θ (1 + |x|)^{-δ'} < ∞`, then `∫_N Θ (1 + |x + y|)^{-δ} < ∞`: average over `t` and apply
 `exists_integral_one_add_norm_rpow_le` (BP Lemma B.1.1).  This is an argument of BP, Astérisque 418,
 proof of Lemma 6.5.1(iii), pp. 141–143, for every local field.

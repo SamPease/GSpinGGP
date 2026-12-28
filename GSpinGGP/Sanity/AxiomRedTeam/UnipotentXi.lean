@@ -89,8 +89,8 @@ theorem isNondegAddChar_splitFour (hQ : IsNondeg Q) {e f : Fin 2 → V} (hF : Is
     (zero_mem _) (Or.inr ⟨rfl, one_ne_zero⟩)
 
 omit [CharZero K] in
-/-- For `W = 0`, `n = 2` one simple root coordinate alone is degenerate: it vanishes on the unipotent
-radical of the stabilizer of `⟨e₀, e₁⟩`. -/
+/-- For `W = 0`, `n = 2` one simple root coordinate alone is degenerate: it vanishes on the
+unipotent radical of the stabilizer of `⟨e₀, e₁⟩`. -/
 theorem not_isNondegAddChar_splitFour (hQ : IsNondeg Q) {e f : Fin 2 → V}
     (hF : IsHypFrame Q ⊥ e f) :
     ¬ IsNondegAddChar (hF.flag hQ) (frameChar Q e f (fun _ => 1) 0 0) := by

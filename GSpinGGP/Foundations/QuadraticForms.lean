@@ -650,24 +650,25 @@ theorem quadReflection_hypPair {Q : QuadraticForm K V} {e f : V} (he : Q e = 0) 
 /-- Group an even-length product into consecutive pairs. -/
 theorem exists_pairs_prod {M W : Type*} [Monoid M] (f : W → M) :
     ∀ (l : List M), Even l.length → (∀ x ∈ l, ∃ w, f w = x) →
-    ∃ m : List (W × W), l.prod = (m.map fun p => f p.1 * f p.2).prod
+    ∃ m : List (W × W), 2 * m.length = l.length ∧ l.prod = (m.map fun p => f p.1 * f p.2).prod
   | [], _, _ => ⟨[], by simp⟩
   | [a], h, _ => by simp at h
   | a :: b :: t, h, hw => by
     obtain ⟨wa, rfl⟩ := hw a (by simp)
     obtain ⟨wb, rfl⟩ := hw b (by simp)
-    obtain ⟨m, hm⟩ := exists_pairs_prod f t (by simpa [Nat.even_add_one] using h)
+    obtain ⟨m, hl, hm⟩ := exists_pairs_prod f t (by simpa [Nat.even_add_one] using h)
       (fun x hx => hw x (by simp [hx]))
-    exact ⟨(wa, wb) :: m, by simp [hm, mul_assoc]⟩
+    exact ⟨(wa, wb) :: m, by simp [← hl, mul_add], by simp [hm, mul_assoc]⟩
 
 /-- **Cartan–Dieudonné, `SO` form** (E. Artin, *Geometric Algebra*, Interscience 1957, Ch. III;
 Lam, *Introduction to Quadratic Forms over Fields*, Ch. I §7): for a nondegenerate `Q`, every
-isometry of determinant `1` is a product `σ = ∏ᵢ s_{uᵢ} s_{wᵢ}` of pairs of reflections in
-anisotropic vectors. From Tau Ceti's even reflection factorization, grouped in pairs. -/
+isometry of determinant `1` is a product `σ = ∏ᵢ s_{uᵢ} s_{wᵢ}` of at most `dim V / 2` pairs of
+reflections in anisotropic vectors. From Tau Ceti's even reflection factorization, grouped in
+pairs. -/
 theorem cartan_dieudonne_even [FiniteDimensional K V] (Q : QuadraticForm K V)
     (hQ : IsNondeg Q) (σ : V ≃ₗ[K] V) (hσ : ∀ v, Q (σ v) = Q v)
     (hdet : LinearMap.det (σ : V →ₗ[K] V) = 1) :
-    ∃ l : List (V × V), (∀ p ∈ l, Q p.1 ≠ 0 ∧ Q p.2 ≠ 0) ∧
+    ∃ l : List (V × V), (∀ p ∈ l, Q p.1 ≠ 0 ∧ Q p.2 ≠ 0) ∧ 2 * l.length ≤ finrank K V ∧
       (σ : V →ₗ[K] V) = (l.map fun p => quadReflection Q p.1 * quadReflection Q p.2).prod := by
   classical
   have hQ' : Q.Nondegenerate := (isNondeg_iff_nondegenerate Q).1 hQ
@@ -675,22 +676,23 @@ theorem cartan_dieudonne_even [FiniteDimensional K V] (Q : QuadraticForm K V)
     refine TauCeti.QuadraticMap.mem_specialOrthogonalGroup_iff.2 ⟨fun v => hσ v, ?_⟩
     ext
     simpa [LinearEquiv.coe_det] using hdet
-  obtain ⟨l, hl, -, heven, hprod⟩ :=
+  obtain ⟨l, hl, hlen, heven, hprod⟩ :=
     TauCeti.QuadraticMap.exists_even_reflectionOrthogonal_list_prod_eq Q hQ' ⟨σ, hS⟩
   let φ : TauCeti.QuadraticMap.orthogonalGroup Q →* Module.End K V :=
     LinearEquiv.automorphismGroup.toLinearMapMonoidHom.comp (Subgroup.subtype _)
   have hσφ : (σ : V →ₗ[K] V) = (l.map φ).prod := by
     rw [← map_list_prod, hprod]; rfl
-  obtain ⟨m, hm⟩ := exists_pairs_prod (fun w : {v : V // Q v ≠ 0} => quadReflection Q w)
+  obtain ⟨m, hml, hm⟩ := exists_pairs_prod (fun w : {v : V // Q v ≠ 0} => quadReflection Q w)
     (l.map φ) (by simpa using heven) (by
       intro x hx
       obtain ⟨r, hr, rfl⟩ := List.mem_map.1 hx
       obtain ⟨v, _, rfl⟩ := hl r hr
       exact ⟨⟨v, (isUnit_of_invertible (Q v)).ne_zero⟩, (quadReflection_eq Q v).symm⟩)
-  refine ⟨m.map fun p => (p.1.1, p.2.1), ?_, ?_⟩
+  refine ⟨m.map fun p => (p.1.1, p.2.1), ?_, ?_, ?_⟩
   · simp only [List.mem_map]
     rintro _ ⟨p, -, rfl⟩
     exact ⟨p.1.2, p.2.2⟩
+  · simpa [hml] using hlen
   · rw [hσφ, hm, List.map_map]
     rfl
 

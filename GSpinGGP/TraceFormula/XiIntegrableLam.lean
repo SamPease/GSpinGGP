@@ -348,8 +348,8 @@ theorem lemma_6_5_1_iii (IW : d.IwasawaDatum) (δ : ℝ) (hδ : 0 < δ) :
   have hf : ∀ s ∈ d.AGHinH, ∀ k, ENNReal.ofReal (lamIntegrand d IW ε δ (s * k)) =
       ENNReal.ofReal (lamIntegrand d IW ε δ k) := fun s hs k => by
     rw [d.lamIntegrand_AGHinH_mul IW ε δ hs]
-  refine (hH (fun k => ENNReal.ofReal (lamIntegrand d IW ε δ k)) (d.measurable_of_out hf hm.ennreal_ofReal) hf).trans_lt
-    (ENNReal.mul_lt_top hc.lt_top ?_)
+  refine (hH (fun k => ENNReal.ofReal (lamIntegrand d IW ε δ k))
+    (d.measurable_of_out hf hm.ennreal_ofReal) hf).trans_lt (ENNReal.mul_lt_top hc.lt_top ?_)
   refine (lintegral_mono fun q => (h (Quotient.out q)).trans_eq
     (ENNReal.ofReal_mul hC.le)).trans_lt ?_
   rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
