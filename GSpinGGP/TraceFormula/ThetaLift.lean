@@ -229,12 +229,9 @@ def dxConj (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
     (w : ↥(d.centralizerModAG (d.diag x))) :
     ↥(d.restrictFix x hx).G × (↥(d.torusOf x) × ↥(d.torusOf x)) ≃ₜ*
       ↥(d.restrictFix x hx).G × (↥(d.torusOf x) × ↥(d.torusOf x)) :=
-  let e₁ := d.txConj ⟨d.fst (w : ↥d.G), d.fst_mem_pmNormalizer_of_mem_centralizerModAG x w⟩
-  let e₂ := d.txConjV x hxss (d.snd_conj_incl_eq x w)
-  { (d.fixConj hx w).toMulEquiv.prodCongr (e₁.toMulEquiv.prodCongr e₂.toMulEquiv) with
-    continuous_toFun := (d.fixConj hx w).continuous.prodMap (e₁.continuous.prodMap e₂.continuous)
-    continuous_invFun := (d.fixConj hx w).symm.continuous.prodMap
-      (e₁.symm.continuous.prodMap e₂.symm.continuous) }
+  (d.fixConj hx w).prodCongr
+    ((d.txConj ⟨d.fst (w : ↥d.G), d.fst_mem_pmNormalizer_of_mem_centralizerModAG x w⟩).prodCongr
+      (d.txConjV x hxss (d.snd_conj_incl_eq x w)))
 
 theorem dxConj_apply (hxss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
     (w : ↥(d.centralizerModAG (d.diag x)))
