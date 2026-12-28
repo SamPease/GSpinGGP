@@ -663,3 +663,5 @@ import GSpinGGP.TraceFormula.TxTensorSplitLocal
 import GSpinGGP.TraceFormula.TxTensorSplit
 import GSpinGGP.Foundations.OpenQuotientSection
 import GSpinGGP.Foundations.WeilUnfolding
+import GSpinGGP.GGP.MirabolicLevi
+import GSpinGGP.GGP.GLLiftTopology
