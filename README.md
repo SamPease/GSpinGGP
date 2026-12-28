@@ -56,8 +56,8 @@ present, a single unproved step (`sorry`).
 
 As of December 2026:
 
-- **Unproved steps.** The project builds with 21 declarations containing `sorry`. The main theorem `local_ggp`
-  depends on 7 of them. A `sorry` is a step this project still owes.
+- **Unproved steps.** The project builds with 19 declarations containing `sorry`. The main theorem `local_ggp`
+  depends on 5 of them. A `sorry` is a step this project still owes.
 - **Assumed results.** Results from the literature are assumed as `axiom`s in `GSpinGGP/Literature/`, each
   with a docstring citing its source. They are where the formalization stops, and are not meant to be
   proved here. There are 54; `local_ggp` uses 41 of the 54. All of them enter through its non-archimedean

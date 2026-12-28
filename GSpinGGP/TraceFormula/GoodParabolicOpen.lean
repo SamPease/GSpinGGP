@@ -87,15 +87,17 @@ end Flags
 
 namespace GGPData
 
+/-- Thesis (5.2.1) in `V`: `b(z_i, z_j) = ν δ_{i,-j}`. Over any field with `2` invertible. -/
+theorem bform_zV_zV {K : Type*} [Field K] [Invertible (2 : K)] {d : GGPData K} {i j : ℤ}
+    (hi : |i| ≤ d.r) (hj : |j| ≤ d.r) :
+    bform d.QV (d.zV i) (d.zV j) = if i + j = 0 then (d.ν : K) else 0 := by
+  rw [bform_QV_zV]; exact bform_splitOddForm_zvec _ _ hi hj
+
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {d : GGPData F}
 
 open WeakCartan
 
 /-! ## The vectors `z_k` -/
-
-theorem bform_zV_zV {i j : ℤ} (hi : |i| ≤ d.r) (hj : |j| ≤ d.r) :
-    bform d.QV (d.zV i) (d.zV j) = if i + j = 0 then (d.ν : F) else 0 := by
-  rw [bform_QV_zV, bform_splitOddForm_zvec _ _ hi hj]
 
 /-- An element of `GSpin(V)` fixing every `z_k` comes from `GSpin(W)`. -/
 theorem exists_incl_eq_of_fix_zV {s : GSpin d.QV}

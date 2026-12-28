@@ -3,6 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.TraceFormula.WeakCartan
+import GSpinGGP.TraceFormula.GoodParabolicOpen
 import GSpinGGP.Foundations.GSpinLipschitz
 
 /-!
@@ -151,12 +152,8 @@ section Algebraic
 
 variable {K : Type*} [Field K] [Invertible (2 : K)] (d : GGPData K)
 
-private theorem bform_zV_zV' {i j : ℤ} (hi : |i| ≤ d.r) (hj : |j| ≤ d.r) :
-    bform d.QV (d.zV i) (d.zV j) = if i + j = 0 then (d.ν : K) else 0 := by
-  rw [bform_QV_zV]; exact bform_splitOddForm_zvec _ _ hi hj
-
 private theorem QV_zV_pos {i : ℕ} (hi : i < d.r) : d.QV (d.zV ((i : ℤ) + 1)) = 0 := by
-  have h := d.bform_zV_zV' (i := (i : ℤ) + 1) (j := (i : ℤ) + 1)
+  have h := bform_zV_zV (d := d) (i := (i : ℤ) + 1) (j := (i : ℤ) + 1)
     (by rw [abs_le]; constructor <;> omega) (by rw [abs_le]; constructor <;> omega)
   rw [ite_eq_right (by omega)] at h
   rwa [← QuadraticMap.associated_eq_self_apply K d.QV]
@@ -201,19 +198,19 @@ private theorem lam_eq_of_nPart_eq {i : ℕ} (hi : i < d.r) {v : d.V}
     d.lam h = -(2 * d.ν * bform d.QV v (d.zV i)) := by
   have hz : ∀ k : ℕ, k < d.r → specP d.QV (d.nPart h) (d.zV k) =
       d.zV k - (2 * bform d.QV v (d.zV k)) • d.zV ((i : ℤ) + 1) := fun k hk => by
-    rw [hn, specP_gspinTransvection, d.bform_zV_zV' (by rw [abs_le]; constructor <;> omega)
+    rw [hn, specP_gspinTransvection, bform_zV_zV (by rw [abs_le]; constructor <;> omega)
       (by rw [abs_le]; constructor <;> omega), ite_eq_right (by omega)]
     module
   rw [lam, Finset.sum_eq_single ⟨i, hi⟩]
-  · rw [hz i hi, map_sub, map_smul, d.bform_zV_zV' (by rw [abs_le]; constructor <;> omega)
-      (by rw [abs_le]; constructor <;> omega), d.bform_zV_zV'
+  · rw [hz i hi, map_sub, map_smul, bform_zV_zV (by rw [abs_le]; constructor <;> omega)
+      (by rw [abs_le]; constructor <;> omega), bform_zV_zV
       (by rw [abs_le]; constructor <;> omega) (by rw [abs_le]; constructor <;> omega),
       ite_eq_right (by simp only; omega), ite_eq_left (by simp only; omega)]
     simp only [smul_eq_mul]
     ring
   · intro j _ hj
     have hj' : (j : ℕ) ≠ i := fun h => hj (Fin.ext h)
-    rw [hz j j.2, hv j (by omega) hj', mul_zero, zero_smul, sub_zero, d.bform_zV_zV'
+    rw [hz j j.2, hv j (by omega) hj', mul_zero, zero_smul, sub_zero, bform_zV_zV
       (by rw [abs_le]; constructor <;> omega) (by rw [abs_le]; constructor <;> omega),
       ite_eq_right (by omega)]
   · intro h; exact absurd (Finset.mem_univ _) h
@@ -300,7 +297,7 @@ theorem exists_rootSubgroup_step {i : ℕ} (hi1 : 1 ≤ i) (hir : i < d.r) :
         ∀ t : F, a⁻¹ * (u t : GSpin d.QV) * a = u ((a_i : F) / a_next * t) := by
   have hb : ∀ k : ℕ, k ≤ d.r → bform d.QV (d.zV (-(i : ℤ))) (d.zV k) =
       if k = i then (d.ν : F) else 0 := fun k hk => by
-    rw [d.bform_zV_zV' (by rw [abs_le]; constructor <;> omega)
+    rw [bform_zV_zV (by rw [abs_le]; constructor <;> omega)
       (by rw [abs_le]; constructor <;> omega)]
     exact if_congr (by omega) rfl rfl
   obtain ⟨u, X, hX, h0, hadd, hlam, hconj⟩ := d.exists_rootSubgroup hir
