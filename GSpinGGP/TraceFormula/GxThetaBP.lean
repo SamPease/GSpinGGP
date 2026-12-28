@@ -311,10 +311,7 @@ theorem hParGx_mul_left (Kx : d.GxIwasawaK x L.M) (P : ↥(d.parabolics L.M)) {m
   have hpB : p ∈ d.whittB P.2.choose P.2.choose_spec.choose :=
     P.2.choose_spec.choose_spec.1 ▸ hp
   have hmB : m ∈ d.whittB P.2.choose P.2.choose_spec.choose := hL.le hm
-  have hmp : hL.proj ⟨m, hmB⟩ = ⟨m, hm⟩ := by
-    have := hL.proj_mul ⟨m, hm⟩ (d.whittU _ _).one_mem
-    simp only [mul_one] at this
-    exact this
+  have hmp : hL.proj ⟨m, hmB⟩ = ⟨m, hm⟩ := hL.proj_coe ⟨m, hm⟩
   have h1 : L.hParGx Kx P (m * p * k) = L.HM (hL.proj (⟨m, hmB⟩ * ⟨p, hpB⟩)) :=
     hParGx_mul Kx P (⟨m, hmB⟩ * ⟨p, hpB⟩) hk
   have h2 : L.hParGx Kx P (p * k) = L.HM (hL.proj ⟨p, hpB⟩) := hParGx_mul Kx P ⟨p, hpB⟩ hk

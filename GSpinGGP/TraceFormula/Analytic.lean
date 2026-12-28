@@ -187,7 +187,6 @@ theorem isLogNorm_logNormModAG : IsLogNorm d.logNormModAG :=
 
 /-- `σ_{A_{G,H}\G}` is a log-norm on `G(F)` (`A_{G,H}` is central). -/
 theorem isLogNorm_logNormMod : IsLogNorm d.logNormMod :=
-  haveI : d.AGH.Normal := Subgroup.normal_of_le_center (d.AGH_le_AG.trans d.AG_le_center)
   d.isLogNorm_logNormG.isLogNorm_infLeft d.AGH
 
 /-- The class of `g ∈ G(F)` in `H(F)\G(F)/A_G(F)`. -/

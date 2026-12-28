@@ -131,6 +131,17 @@ theorem exists_mul_mul_le_mul {K : Set G} (hK : IsCompact K) :
     _ ≤ σ g + 2 * C := by linarith [hC k hk, hC k' hk']
     _ ≤ (1 + 2 * C) * σ g := hσ.add_le_mul (by linarith) g
 
+/-- `σ(s) ≪ σ(x s y)` for fixed `x` and `y`. -/
+theorem exists_le_mul_mul (x y : G) : ∃ C : ℝ, 0 < C ∧ ∀ s, σ s ≤ C * σ (x * s * y) := by
+  refine ⟨1 + (σ x + σ y), by linarith [hσ.pos x, hσ.pos y], fun s => ?_⟩
+  have h := hσ.add_le_mul (add_nonneg (hσ.nonneg x) (hσ.nonneg y)) (x * s * y)
+  linarith [hσ.le_mul_add (x * s) y, hσ.le_mul_add' x s]
+
+/-- `σ(x s y) ≪ σ(s)` for fixed `x` and `y`. -/
+theorem exists_mul_mul_le (x y : G) : ∃ C : ℝ, 0 < C ∧ ∀ s, σ (x * s * y) ≤ C * σ s := by
+  obtain ⟨C, hC, h⟩ := hσ.exists_le_mul_mul x⁻¹ y⁻¹
+  exact ⟨C, hC, fun s => by simpa [mul_assoc] using h (x * s * y)⟩
+
 end IsLogNorm
 
 /-- If `f` is a group seminorm on `G` (Mathlib's `GroupSeminorm`) that is bounded on compact

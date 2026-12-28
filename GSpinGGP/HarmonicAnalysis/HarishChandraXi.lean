@@ -406,6 +406,15 @@ theorem integral_sqrt_rho_mul_mul (x g₂ : G) :
   exact integral_mul_left_eq_self (μ := (Measure.haar : Measure ↥I.K))
     (fun k : ↥I.K => Real.sqrt (I.rho ((k : G) * g₂))) (I.iwK x)
 
+/-- `Ξ(a g) = Ξ(g)` for `a ∈ P` central. -/
+theorem xi_mul_left_of_central {a : G} (ha : a ∈ I.P) (hc : ∀ g, g * a = a * g) (g : G) :
+    I.xi (a * g) = I.xi g := by
+  have h : ∀ k : ↥I.K, I.rho ((k : G) * (a * g)) = I.rho ((k : G) * g) := fun k => by
+    rw [← mul_assoc, hc, mul_assoc, show a = ((⟨a, ha⟩ : ↥I.P) : G) from rfl, I.rho_mul_left,
+      I.delta_eq_one_of_central _ fun y => Subtype.ext (hc y), one_mul]
+  unfold xi
+  simp only [h]
+
 /-- `Ξ` is left `K`-invariant (Waldspurger 2003, Lemme II.1.1, first assertion): the finite Haar
 measure of the compact group `K` is right invariant. -/
 theorem xi_mul_left_mem_K {k : G} (hk : k ∈ I.K) (g : G) : I.xi (k * g) = I.xi g := by

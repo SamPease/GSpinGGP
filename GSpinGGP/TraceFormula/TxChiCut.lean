@@ -188,7 +188,8 @@ section Invariant
 variable {E : Type*} {φ : ↥(d.torusOf x) → E}
 
 omit [IsUltrametricDist F] in
-private theorem apply_mul_of_invariant (hinv : ∀ (c : Fˣ) t, φ (d.txScalar x c * t) = φ t)
+/-- An `F^×`-invariant function on `T_x(F)` is right invariant under the scalars in `T_x(F)`. -/
+theorem apply_mul_of_invariant (hinv : ∀ (c : Fˣ) t, φ (d.txScalar x c * t) = φ t)
     (t a : ↥(d.torusOf x)) (ha : a ∈ d.scalarsIn (d.torusOf x)) : φ (t * a) = φ t := by
   obtain ⟨c, hc⟩ := Subgroup.mem_subgroupOf.1 ha
   obtain rfl : d.txScalar x c = a := Subtype.ext hc
