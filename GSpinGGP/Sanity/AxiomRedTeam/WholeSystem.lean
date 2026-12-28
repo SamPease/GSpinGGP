@@ -36,7 +36,7 @@ the path of the main theorem meet the definitions in one instance.
   `locallyIntegrable_absF_det_adV_rpow` at `a = 0` for every `d` (`locallyIntegrable_det_adV_rpow_zero`;
   the conclusion of `bp_integrable_deltaGGP_rpow`, now proved from it, is also checked at `toyD`:
   `toyD_bp_integrable`); `exists_lie_descent` with `Ω = G` (`toyD_exists_lie_descent`).
-  `exists_good_nhd_of_diag_ell` and `mult_parInd_eq_mGeom` are vacuous there
+  `exists_good_nhd_of_diag_ell` (now proved) and `mult_parInd_eq_mGeom` are vacuous there
   (`toyD_specP_eq_one`: `x̄ = 1` for every `x`; `toyD_not_isTempIndData`), and so is the theorem
   `exists_good_nhd_of_not_nearCentral` reduced to the former (`toyD_isNearCentral`).
   The conclusion of `prop_6_7_1_iii` (now proved) is also checked

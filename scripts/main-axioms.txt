@@ -1,11 +1,15 @@
 GSpinGGP.LitTF.bp_integrable_kernel_scusp
+GSpinGGP.bp_3_2_5_HmodAGH
 GSpinGGP.bp_eq_3_4_3_parInd
 GSpinGGP.bp_eq_3_4_6_gspin
 GSpinGGP.bp_prop_4_1_1_i_jHat
 GSpinGGP.bp_prop_4_6_1_i
+GSpinGGP.bp_prop_5_7_1_diag
 GSpinGGP.bp_sqrt_weylDiscLie_mul_locallyBounded
 GSpinGGP.bp_sqrt_weylDisc_mul_locallyBounded
+GSpinGGP.bp_thm_5_5_1_ii_tx
 GSpinGGP.bp_thm_5_5_1_iv
+GSpinGGP.bp_thm_5_5_1_iv_tx_ell
 GSpinGGP.cartier_admissible_leviQuot
 GSpinGGP.cartier_smoothVectors_dense_admissible
 GSpinGGP.casselman_isFiniteLength_smoothInd
@@ -25,6 +29,7 @@ GSpinGGP.hc_regular_open_dense_conull
 GSpinGGP.integral_eq_mul_integral_compact_integral
 GSpinGGP.kottwitz_nilpotent_sq_smul
 GSpinGGP.panYan_mult_le_one
+GSpinGGP.renard_isMulRightInvariant_haar_torusOf
 GSpinGGP.rodier_germ_one
 GSpinGGP.rodier_germ_one_glPart
 GSpinGGP.tits_iwasawa
@@ -35,6 +40,7 @@ GSpinGGP.waldspurger2010_lemme_2_3
 GSpinGGP.waldspurger2010_lemme_5_3
 GSpinGGP.waldspurger2010_lemme_6_1_exists_thetaF
 GSpinGGP.waldspurger2010_lift_ell
+GSpinGGP.waldspurger2010_lift_tx_ell
 GSpinGGP.waldspurger2010_thm_7_9
 GSpinGGP.waldspurger_goodNbhd
 GSpinGGP.waldspurger_regular_isInducedFrom
