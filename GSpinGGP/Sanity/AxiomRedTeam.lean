@@ -400,8 +400,8 @@ the axiom it tests.  `local_ggp` does not import this file.
   and `N = 1` (`isNondegAddChar_zero_of_plane`, `eq_one_of_mem_flagUnip_plane`,
   `unipotentXi_check_plane`); the hypothesis `IsNondegAddChar` excludes `φ = 0` when there is a
   proper parabolic subgroup (`not_isNondegAddChar_zero`), and for the split form in
-  dimension `4` excludes one simple root coordinate alone (`not_isNondegAddChar_splitFour`) but not the sum of both
-  (`isNondegAddChar_splitFour`); automation probes. Not covered: convergence for `N ≠ 1`.
+  dimension `4` excludes one simple root coordinate alone
+  (`not_isNondegAddChar_splitFour`) but not the sum of both (`isNondegAddChar_splitFour`); automation probes. Not covered: convergence for `N ≠ 1`.
 
 `WholeSystem.lean` also proves, at `toyD`, the conclusions of several `sorry` statements on the
 path of the main theorem and the multiplicity formula for the trivial representation, with both
