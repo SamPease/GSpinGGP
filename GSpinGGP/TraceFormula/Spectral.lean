@@ -89,8 +89,10 @@ One statement for every local field of characteristic zero.  Both sides are
 * `F` `p`-adic or `ℝ`: this is the dissertation's statement; Beuzart-Plessis, Astérisque 418,
   Cor. 7.6.1(i), is the same statement for unitary groups, over the same fields.
 * `F = ℂ`: not in the dissertation, which takes `F` `p`-adic or `ℝ`, and not in
-  Beuzart-Plessis, who excludes `ℂ`; no printed source is known.  It is included here as the same
-  statement, to be proved by the same argument.
+  Beuzart-Plessis, who excludes `ℂ`; no printed source for general spin groups is known.  For
+  special orthogonal groups over every local field of characteristic zero the statement is
+  Z. Luo, arXiv:2009.13947, Cor. 3.0.7(1).  It is included here as the same statement, to be
+  proved by the same argument.
 
 Proof (thesis, own: the unitary-group argument of BP Ch. 7 redone for `GSpin`):
 `m(π) ≠ 0 ⇔ 𝓛_π ≠ 0` (Thesis Thm 9.2.1, for `π` and for `σ̃`), `𝓛_π ≠ 0 ⇔ 𝓛_σ̃ ≠ 0` (Thesis
