@@ -688,6 +688,10 @@ import GSpinGGP.TraceFormula.XiRestrictH
 import GSpinGGP.TraceFormula.XiBase
 import GSpinGGP.TraceFormula.XiIntegrableH
 import GSpinGGP.TraceFormula.HModAGHFubini
+import GSpinGGP.TraceFormula.XiSecondFactor
+import GSpinGGP.TraceFormula.LamFrame
+import GSpinGGP.TraceFormula.XiUnipotent
+import GSpinGGP.TraceFormula.XiIntegrableLam
 import GSpinGGP.TraceFormula.XiIntegral
 import GSpinGGP.TraceFormula.ExplicitIntertwining
 import GSpinGGP.Sanity.XiIntegral

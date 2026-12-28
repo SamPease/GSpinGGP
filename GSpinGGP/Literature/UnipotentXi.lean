@@ -46,8 +46,8 @@ Standing hypotheses.
 * §1.1, p. 11: `F` "is either `p`-adic (i.e., a finite extension of `ℚ_p`) or `ℝ`"; `|·|` is the
   normalized absolute value.
 * §B.3, p. 284: "`G` a connected reductive group over `F`"; "`P_min = M_min N_min` and
-  `P̄_min = M_min N̄_min` two opposite minimal parabolic subgroups of `G`"; "`λ_min : N_min → 𝔾_a` is
-  a non-degenerate additive character"; "`K` is a maximal compact subgroup of `G(F)` that is special
+  `P̄_min = M_min N̄_min` two opposite minimal parabolic subgroups of `G`";
+  "`λ_min : N_min → 𝔾_a` is a non-degenerate additive character"; "`K` is a maximal compact subgroup of `G(F)` that is special
   in the `p`-adic case".
 * §1.5, p. 24: `Ξ^G` is defined from a minimal parabolic subgroup and such a `K` by
   `Ξ^G(g) = (i(1, g) e_K, e_K)`, and "different choices would yield equivalent functions".

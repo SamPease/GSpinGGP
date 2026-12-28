@@ -37,7 +37,7 @@ unipotent radical of every proper parabolic subgroup `Q ⊇ P_min = flagStab Fl`
 This is non-degeneracy in the usual sense (nontrivial on every simple root space): an additive
 character factors through `N / [N, N]`, the sum over the simple roots `α` of the root spaces
 `N_α / N_{2α}`; the image in it of the unipotent radical of `Q` is the sum over the simple roots
-that are not roots of the Levi subgroup of `Q`; and this set of roots is nonempty for `Q` proper, and
+that are not roots of the Levi subgroup of `Q`; this set of roots is nonempty for `Q` proper, and
 consists of one arbitrary simple root for `Q` maximal.
 
 Unified: any field with `2` invertible. -/

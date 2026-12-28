@@ -118,7 +118,8 @@ theorem lam_eq (hr : 0 < d.r) (n : ↥d.N) : d.lam (d.inrToH n) = ell (n : GSpin
   let g : ℕ → F := fun i => bform d.QV (d.zV (-(i : ℤ) - 1)) (specP d.QV n (d.zV i))
   have h1 : d.lam (d.inrToH n) = ∑ i ∈ Finset.range d.r, g i := by
     rw [lam, h0]; exact Fin.sum_univ_eq_sum_range g d.r
-  have h2 : lam' (n : GSpin d.QV) = ∑ j ∈ Finset.range d.r, if j + 1 < d.r then g (j + 1) else 0 := by
+  have h2 : lam' (n : GSpin d.QV) =
+      ∑ j ∈ Finset.range d.r, if j + 1 < d.r then g (j + 1) else 0 := by
     rw [lam', ← Fin.sum_univ_eq_sum_range (fun j => if j + 1 < d.r then g (j + 1) else 0)]
     refine Finset.sum_congr rfl fun j _ => ?_
     simp only [g]
@@ -215,8 +216,8 @@ theorem frameChar_joint (hr : 0 < d.r) (e f : Fin s → d.V0) (c : Fin s → F) 
           Fin.ext (by simp [add_assoc]), jointE_natAdd, jointF_natAdd, map_smul, map_smul,
           smul_eq_mul, mul_inv_cancel_left₀ h2]
         change bform d.QV _ (specP d.QV n _ - _) = _
-        have h4 : bform d.QV (d.zV (-(((⟨j + 1, h'⟩ : Fin d.r) : ℕ) : ℤ) - 1)) (d.zV ((j : ℤ) + 1)) =
-            0 := by
+        have h4 : bform d.QV (d.zV (-(((⟨j + 1, h'⟩ : Fin d.r) : ℕ) : ℤ) - 1))
+            (d.zV ((j : ℤ) + 1)) = 0 := by
           rw [bform_QV_zV, bform_splitOddForm_zvec _ _ (abs_le.2 ⟨by push_cast; omega, by
             push_cast; omega⟩) (abs_le.2 ⟨by omega, by omega⟩),
             ite_eq_right (by push_cast; omega)]

@@ -102,7 +102,8 @@ theorem exists_modularCharacter_le_rpow (F : Type*) [NontriviallyNormedField F] 
   -- `μ(E_ε) ≤ M^k μ(E_{ε/D})`
   obtain ⟨Y, hY, hYcov⟩ := hcov (n + 1)
   have h1 : μ (E ε) ≤ (M : ℝ≥0∞) ^ (n + 1) * μ (E (ε / D)) := by
-    have hsub : E ε ⊆ ⋃ y ∈ Y, {x | x ∈ E ε ∧ ((φ x : Rˣ) : R) - 1 ∈ closedBall y (‖t‖ ^ (n + 1))} :=
+    have hsub : E ε ⊆ ⋃ y ∈ Y,
+        {x | x ∈ E ε ∧ ((φ x : Rˣ) : R) - 1 ∈ closedBall y (‖t‖ ^ (n + 1))} :=
       fun x hx => by
         obtain ⟨y, hy, h⟩ := mem_iUnion₂.1 (hYcov (mem_closedBall_zero_iff.2 (hx.out.trans hε1)))
         exact mem_iUnion₂.2 ⟨y, hy, hx, h⟩

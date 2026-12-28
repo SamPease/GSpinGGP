@@ -56,9 +56,7 @@ of Thesis Ch. 8 and 10 and proves the bookkeeping around it.
   `prop_6_7_1_iii_of_weakCartanData` (Prop 8.4.1(iii) from weak Cartan data; the outer
   regularity of the Weil measure it uses is the instance `GGPData.weaklyRegular_weilMeasureHG`).
 * `sorry` (own work, Thesis Ch. 8 and 10, adapted from BP Ch. 6, 8): `kernelK_bound` (Thm 10.1.1(i)),
-  `kernelK_bound_scusp` (Thm 10.1.1(ii)),
-  `lemma_6_5_1_iii` (Thesis Lemma 8.2.1(iii); parts (i) and (ii) are proved in
-  `TraceFormula/XiIntegrableH.lean`); `exists_good_minimal_parabolic` (Thesis
+  `kernelK_bound_scusp` (Thm 10.1.1(ii)); `exists_good_minimal_parabolic` (Thesis
   Prop 8.1.1(i)) is proved from `TraceFormula/GoodParabolic.lean` except for the Haar-null
   complement of `H(F) P̄(F)` (an inline `sorry`).
 * From the derived literature axiom `tits_iwasawa` (Tits, Corvallis 1979, §3.3.2, with
@@ -665,16 +663,6 @@ theorem kernelK_bound_scusp (IW : d.IwasawaDatum) (C₀ : Set ↥d.G) (hC₀ : I
       ‖kernelK d ψ f x‖ ≤
         C * d.schwartzSeminorm IW n f * d.xiHG C₀ (d.mkHG x) ^ 2 *
           d.logNormHG (d.mkHG x) ^ (-d₀) := by
-  sorry
-
-/-- **Thesis Lemma 8.2.1(iii)** (adapted from BP Lemma 6.5.1(iii)):
-for every `δ > 0` there is `ε > 0` with
-`∫_{H(F)/A_{G,H}(F)} Ξ^G(h) e^{ε σ(h)} (1 + |λ(h)|)^{-δ} dh < ∞`.  (`|·|` is the norm of `F`;
-the normalized absolute value is a fixed power of it, which only rescales `δ`.) -/
-theorem lemma_6_5_1_iii (IW : d.IwasawaDatum) (δ : ℝ) (hδ : 0 < δ) :
-    ∃ ε : ℝ, 0 < ε ∧ Integrable (fun q : d.HmodAGH =>
-      IW.xiHC (Quotient.out q : ↥d.H) * Real.exp (ε * d.logNormMod (Quotient.out q : ↥d.H)) *
-        (1 + ‖d.lam (Quotient.out q)‖) ^ (-δ)) Measure.haar := by
   sorry
 
 /-- **Thesis Prop 8.1.1(i), existence part** (adapted from BP Prop 6.4.1):

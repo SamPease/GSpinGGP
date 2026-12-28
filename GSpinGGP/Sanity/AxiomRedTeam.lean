@@ -39,6 +39,7 @@ import GSpinGGP.Sanity.AxiomRedTeam.RodierGLPart
 import GSpinGGP.Sanity.AxiomRedTeam.GLWhittaker
 import GSpinGGP.Sanity.AxiomRedTeam.Localization
 import GSpinGGP.Sanity.AxiomRedTeam.Cartan
+import GSpinGGP.Sanity.AxiomRedTeam.UnipotentXi
 
 /-!
 # Checks of the literature axioms on small instances
@@ -391,6 +392,13 @@ the axiom it tests.  `local_ggp` does not import this file.
   `n = 1`, `W ≠ 0`, where the chamber is proper (`cartan_check_torus_rank_one`); C, the
   decomposition over the opposite chamber (`cartan_opposite_chamber`); automation probes. Not
   covered: the full group in a case with a proper chamber.
+* `bp_unipotent_xi_integrable` (`AxiomRedTeam/UnipotentXi.lean`): V for `P = G`
+  (`unipotentXi_check_trivial`) and for `Q` anisotropic, where the hypotheses hold with `φ = 0`
+  (`unipotentXi_check_anisotropic`); the hypothesis `IsNondegAddChar` allows `φ = 0` for a
+  hyperbolic plane (`isNondegAddChar_zero_of_plane`), excludes it when there is a proper parabolic
+  subgroup (`not_isNondegAddChar_zero`), and for the split form in dimension `4` excludes one simple
+  root coordinate alone (`not_isNondegAddChar_splitFour`) but not the sum of both
+  (`isNondegAddChar_splitFour`); automation probes. Not covered: convergence for `N ≠ 1`.
 
 `WholeSystem.lean` also proves, at `toyD`, the conclusions of several `sorry` statements on the
 path of the main theorem and the multiplicity formula for the trivial representation, with both
