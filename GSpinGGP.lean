@@ -674,3 +674,9 @@ import GSpinGGP.TraceFormula.TxChiKernel
 import GSpinGGP.TraceFormula.TxChiLift
 import GSpinGGP.TraceFormula.GeomDescentDomain
 import GSpinGGP.Sanity.GeomDescentDomainAudit
+import GSpinGGP.Foundations.SubgroupConj
+import GSpinGGP.Foundations.WeylDiscDescent
+import GSpinGGP.GGP.TorusPair
+import GSpinGGP.TraceFormula.TxGammaElliptic
+import GSpinGGP.TraceFormula.TxGammaSum
+import GSpinGGP.TraceFormula.TxWeylDisc
