@@ -113,7 +113,7 @@ theorem mul_txScalar_invariant (ha : d.IsTxChiEquivariant x χ.chiW a)
   rw [ha c s, hb c t, mul_mul_mul_comm, h, one_mul]
 
 /-- `D^{T_x} a b` is invariant under `F^×` for `a`, `b` equivariant for `χ_W`, `χ_V`. -/
-private theorem weylDisc_mul_mul_txScalar_invariant (ha : d.IsTxChiEquivariant x χ.chiW a)
+theorem weylDisc_mul_mul_txScalar_invariant (ha : d.IsTxChiEquivariant x χ.chiW a)
     (hb : d.IsTxChiEquivariant x χ.chiV b) (c : Fˣ) (t : ↥(d.torusOf x)) :
     (weylDisc (d.lieTx x) ((d.txAmbEquiv x (d.txScalar x c * t) : ↥(d.txAmb x)) :
         (CliffordAlgebra d.QW)ˣ) : ℂ) * a (d.txScalar x c * t) * b (d.txScalar x c * t) =
