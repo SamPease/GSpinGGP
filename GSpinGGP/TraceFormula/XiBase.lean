@@ -2,6 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.Foundations.FrameAppend
 import GSpinGGP.Foundations.ModularCharacterNormal
 import GSpinGGP.GGP.FrameFlag
 import GSpinGGP.GGP.LeviDiagConj
@@ -19,6 +20,7 @@ import GSpinGGP.TraceFormula.XiLevi
 Levi subgroup of `P = GSpin(W) × P_V`, with `P_V` the stabilizer of the flag `Z_•`; `G₀` is a normal
 subgroup of `M` with `M / G₀` a split torus.
 
+* `isHypFrame_zb`: `z_{-1}, …, z_{-r}` is a hyperbolic frame of `V` with complement `ι₀(V₀)`.
 * `isHypFrame_joint`, `anisotropic_joint`: a maximal hyperbolic frame of `V₀` and the vectors
   `z_{±1}, …, z_{±r}` form a maximal frame of `V`.
 * `baseToG`, `baseToM`: the embeddings `G₀ → G` and `G₀ → M`; `baseToG_diag`: compatible with
@@ -57,75 +59,50 @@ def jointE (e : Fin n → d.V0) : Fin (n + d.r) → d.V :=
 def jointF (f : Fin n → d.V0) : Fin (n + d.r) → d.V :=
   Fin.append (d.iota0 ∘ f) (zbD (d := d) ∘ Fin.rev)
 
+/-- `ι₀ : V₀ → V` as an isometry. -/
+def iota0Isom : d.base.QV →qᵢ d.QV := ⟨d.iota0, d.QV_iota0⟩
+
+/-- The frame `z_{-1}, …, z_{-r}` of `V`, with complement `ι₀(V₀)`. -/
+theorem isHypFrame_zb : IsHypFrame d.QV (LinearMap.range d.iota0Isom.toLinearMap)
+    (zb (d := d) ∘ Fin.rev) (zbD (d := d) ∘ Fin.rev) where
+  polar_ee _ _ := polar_zb_zb _ _
+  polar_ff _ _ := polar_zbD_zbD _ _
+  polar_ef i j := by simp only [Function.comp_apply, polar_zb_zbD, Fin.rev_inj]
+  mem_iff v := by
+    constructor
+    · rintro ⟨x, rfl⟩ i
+      exact ⟨(polar_comm _ _ _).trans (polar_zb_iota0 (d := d) _ x),
+        (polar_comm _ _ _).trans (polar_zbD_iota0 (d := d) _ x)⟩
+    · refine fun hv => ⟨d.pi0 v, (d.eq_iota0_pi0 fun i hi => ?_).symm⟩
+      have hν : (d.ν : F) ≠ 0 := d.ν.ne_zero
+      have h2 : (2 : F) ≠ 0 := two_ne_zero
+      rcases Nat.lt_or_gt_of_ne hi with hlt | hgt
+      · have h := (hv (Fin.rev ⟨i, hlt⟩)).2
+        rw [Function.comp_apply, Fin.rev_rev, zbD, polar_smul_right, polar_eq_two_mul_bform,
+          bform_zV_eq _ _ (abs_pos_le _)] at h
+        simp only [smul_eq_mul, mul_eq_zero, inv_eq_zero, h2, hν, false_or] at h
+        convert h using 2
+        exact Fin.ext (by simp)
+      · have h := (hv (Fin.rev ⟨2 * d.r - i, by have := i.2; omega⟩)).1
+        rw [Function.comp_apply, Fin.rev_rev, zb, polar_eq_two_mul_bform,
+          bform_zV_eq _ _ (abs_neg_le _)] at h
+        simp only [mul_eq_zero, h2, hν, false_or] at h
+        convert h using 2
+        exact Fin.ext (by have := i.2; simp only; omega)
+
 /-- A frame of `V₀` and the vectors `z_{±1}, …, z_{±r}` form a frame of `V`. -/
 theorem isHypFrame_joint (hF : IsHypFrame d.Q0 W' e f) :
-    IsHypFrame d.QV (orthFrame d.QV (jointE e) (jointF f)) (jointE e) (jointF f) := by
-  refine isHypFrame_orthFrame (fun i j => ?_) (fun i j => ?_) (fun i j => ?_) <;>
-    refine Fin.addCases (fun k => ?_) (fun k => ?_) i <;>
-    refine Fin.addCases (fun k' => ?_) (fun k' => ?_) j <;>
-    simp only [jointE, jointF, Fin.append_left, Fin.append_right, Function.comp_apply]
-  · rw [d.polar_iota0]; exact hF.polar_ee k k'
-  · rw [polar_comm]; exact polar_zb_iota0 _ _
-  · exact polar_zb_iota0 _ _
-  · exact polar_zb_zb _ _
-  · rw [d.polar_iota0]; exact hF.polar_ff k k'
-  · rw [polar_comm]; exact polar_zbD_iota0 _ _
-  · exact polar_zbD_iota0 _ _
-  · exact polar_zbD_zbD _ _
-  · rw [d.polar_iota0, hF.polar_ef k k']
-    simp only [(Fin.castAdd_injective _ _).eq_iff]
-  · rw [polar_comm, polar_zbD_iota0, ite_eq_right (fun h => by
-      have := congrArg Fin.val h; simp at this; omega)]
-  · rw [polar_zb_iota0, ite_eq_right (fun h => by
-      have := congrArg Fin.val h; simp at this; omega)]
-  · rw [polar_zb_zbD]
-    simp only [(Fin.natAdd_injective _ _).eq_iff, Fin.rev_inj]
-
-/-- The complement of the joint frame lies in `ι₀(V₀)`. -/
-theorem eq_iota0_pi0_of_mem_joint {v : d.V}
-    (hv : v ∈ orthFrame d.QV (jointE e) (jointF f)) : v = d.iota0 (d.pi0 v) := by
-  have hν : (d.ν : F) ≠ 0 := d.ν.ne_zero
-  have h2 : (2 : F) ≠ 0 := two_ne_zero
-  refine d.eq_iota0_pi0 fun i hi => ?_
-  rcases Nat.lt_or_gt_of_ne hi with hlt | hgt
-  · set k : Fin d.r := ⟨i, hlt⟩
-    have h := (hv (Fin.natAdd _ k.rev)).2
-    simp only [jointF, Fin.append_right, Function.comp_apply, Fin.rev_rev, zbD, polar_smul_right,
-      smul_eq_mul] at h
-    have h' : polar d.QV v (d.zV ((d.r : ℤ) - (k : ℕ))) = 0 :=
-      (mul_eq_zero.1 h).resolve_left (inv_ne_zero (mul_ne_zero h2 hν))
-    rw [polar_eq_two_mul_bform, bform_zV_eq _ _ (abs_pos_le k)] at h'
-    have h'' := (mul_eq_zero.1 ((mul_eq_zero.1 h').resolve_left h2)).resolve_left hν
-    convert h'' using 2
-    ext; simp [k]
-  · set k : Fin d.r := ⟨2 * d.r - i, by have := i.2; omega⟩
-    have h := (hv (Fin.natAdd _ k.rev)).1
-    simp only [jointE, Fin.append_right, Function.comp_apply, Fin.rev_rev, zb] at h
-    rw [polar_eq_two_mul_bform, bform_zV_eq _ _ (abs_neg_le k)] at h
-    have h'' := (mul_eq_zero.1 ((mul_eq_zero.1 h).resolve_left h2)).resolve_left hν
-    convert h'' using 2
-    ext; simp only [k]; have := i.2; omega
+    IsHypFrame d.QV (W'.map d.iota0Isom.toLinearMap) (jointE e) (jointF f) :=
+  isHypFrame_zb.append_map d.iota0Isom hF
 
 /-- The joint frame is maximal when that of `V₀` is. -/
-theorem anisotropic_joint (hF : IsHypFrame d.Q0 W' e f) (hW' : (d.Q0.restrict W').Anisotropic) :
-    (d.QV.restrict (orthFrame d.QV (jointE e) (jointF f))).Anisotropic := by
-  rintro ⟨v, hv⟩ h
-  have h1 := eq_iota0_pi0_of_mem_joint hv
-  have h2 : d.pi0 v ∈ W' := (hF.mem_iff _).2 fun i => by
-    have h3 := hv (Fin.castAdd _ i)
-    simp only [jointE, jointF, Fin.append_left, Function.comp_apply] at h3
-    rw [h1, d.polar_iota0, d.polar_iota0] at h3
-    exact h3
-  have h4 : d.Q0 (d.pi0 v) = 0 := by rw [← d.QV_iota0, ← h1]; exact h
-  have h5 : d.pi0 v = 0 := congrArg Subtype.val (hW' ⟨_, h2⟩ h4)
-  exact Subtype.ext (h1.trans (by rw [h5, map_zero]; rfl))
+theorem anisotropic_joint (hW' : (d.Q0.restrict W').Anisotropic) :
+    (d.QV.restrict (W'.map d.iota0Isom.toLinearMap)).Anisotropic :=
+  IsHypFrame.anisotropic_restrict_map d.iota0Isom hW'
 
 end JointFrame
 
 /-! ## 2. The embedding `G₀ → G` -/
-
-/-- `ι₀ : V₀ → V` as an isometry. -/
-def iota0Isom : d.base.QV →qᵢ d.QV := ⟨d.iota0, d.QV_iota0⟩
 
 /-- `GSpin(V₀) → GSpin(V)`. -/
 def inclV0 : GSpin d.base.QV →* GSpin d.QV := GSpin.map d.iota0Isom d.base.nondeg_QV
@@ -171,7 +148,7 @@ theorem isClosedEmbedding_baseToG : Topology.IsClosedEmbedding d.baseToG :=
 
 /-- The Levi datum of the stabilizer `P = GSpin(W) × P_V` of `Z_•`. -/
 def flagLeviZ : d.FlagLeviDatum where
-  FW := IsotropicFlag.bot d.QW
+  FW := (IsWtGrading.zero d.QW (Pi.basisFun F (Fin d.m))).flag d.nondeg
   FV := d.flag
   ιW := Fin d.m
   ιV := Fin d.m ⊕ Fin (2 * d.r + 1)
@@ -179,16 +156,7 @@ def flagLeviZ : d.FlagLeviDatum where
   wtW := 0
   bV := d.stdBasis
   wtV := d.stdWt
-  hsW :=
-    { mem := fun i => by
-        have h : flagWt (IsotropicFlag.bot d.QW) 0 = ⊤ :=
-          IsotropicFlag.flagWt_eq_top _ (le_of_eq rfl)
-        rw [Pi.zero_apply, h]; trivial
-      repr_eq_zero := fun w v hv i hi => by
-        rw [IsotropicFlag.flagWt_eq_bot _ hi, Submodule.mem_bot] at hv
-        rw [hv, map_zero, zero_apply]
-      orth := fun _ _ h => absurd (add_zero 0) h
-      sum_wt := Finset.sum_const_zero }
+  hsW := (IsWtGrading.zero d.QW _).isFlagSplitting_flag d.nondeg
   hsV := d.isFlagSplitting_stdBasis
 
 theorem mem_flagLeviZ_W (w : GSpin d.QW) :

@@ -141,6 +141,14 @@ theorem continuous_logNormG : Continuous d.logNormG := by
   exact continuous_const.add
     (h3.log fun g => (zero_lt_one.trans_le (one_le_maxNorm (F := F) d.G g)).ne')
 
+/-- `σ_G^{-D}` is continuous. -/
+theorem continuous_inv_logNormG_pow (D : ℕ) : Continuous fun g : ↥d.G => (d.logNormG g ^ D)⁻¹ :=
+  (d.continuous_logNormG.pow D).inv₀ fun g =>
+    (pow_pos (zero_lt_one.trans_le (d.one_le_logNormG g)) D).ne'
+
+theorem inv_logNormG_pow_nonneg (g : ↥d.G) (D : ℕ) : 0 ≤ (d.logNormG g ^ D)⁻¹ :=
+  inv_nonneg.2 (pow_nonneg (zero_le_one.trans (d.one_le_logNormG g)) D)
+
 /-- `σ_G` is subadditive: `σ(gh) ≤ σ(g) + σ(h)` (BP §1.2, exact here: `logNorm_mul_le`). -/
 theorem logNormG_mul_le (g h : ↥d.G) : d.logNormG (g * h) ≤ d.logNormG g + d.logNormG h :=
   logNorm_mul_le _ g h

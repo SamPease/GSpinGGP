@@ -268,11 +268,12 @@ Lean statement. The docstrings give the full detail.
   2003's Iwasawa decomposition for the fixer of a special point, the latter stated without proof,
   applied through Waldspurger 2010 §7.1–7.2, stated without proof there, and the Bruhat–Tits
   identification of the buildings of `GSpin` and `SO`. Every step is written in the docstring.
-- `waldspurger2003_cartan`: the Cartan decomposition `G = ⊔ K m K` over the closed chamber of the
-  Levi subgroup of a minimal parabolic subgroup, printed for connected reductive groups and recalled
-  without proof in Waldspurger 2003, §I.1 (4), with the compact set of p. 255 that replaces `m` by an
-  element of the split torus. The identification of the split torus and the chamber of `GSpin(V)`
-  with the diagonal elements of a maximal hyperbolic frame is written in the docstring.
+- `waldspurger2003_cartan`: the Cartan decomposition `G = ⋃ K m K` over the closed chamber of the
+  Levi subgroup of a minimal parabolic subgroup, printed for connected reductive groups and
+  recalled without proof in Waldspurger 2003, §I.1 (4), with the compact set of p. 255, whose
+  existence is asserted there without proof, that replaces `m` by an element of the split torus.
+  The identification of the split torus and the chamber of `GSpin(V)` with the diagonal elements
+  of a maximal hyperbolic frame is written in the docstring.
 
 </details>
 

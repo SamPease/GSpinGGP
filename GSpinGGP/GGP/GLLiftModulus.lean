@@ -2,6 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.Foundations.FrameBasis
 import GSpinGGP.Foundations.HaarCoordinates
 import GSpinGGP.GGP.FlagUnipExp
 import GSpinGGP.GGP.GLLift
@@ -57,23 +58,9 @@ theorem range_isometry (hF : IsHypFrame Q W e f) :
     IsHypFrame Q (LinearMap.range (inclIsometry Q W).toLinearMap) e f :=
   (range_inclIsometry Q W).symm ▸ hF
 
-/-- The basis of `V` made of a basis of `W` and the frame. -/
-def frameBasis (hF : IsHypFrame Q W e f) :
-    Basis (Fin (finrank K W) ⊕ (Fin n ⊕ Fin n)) K V :=
-  ((finBasis K W).prod (Basis.span hF.linearIndependent)).map
-    (Submodule.prodEquivOfIsCompl _ _ hF.isCompl)
-
 /-- The weights `0, 1, −1` on `W, Z', Z''`. -/
 def frameWt (k n : ℕ) : Fin k ⊕ (Fin n ⊕ Fin n) → ℤ :=
   Sum.elim (fun _ => 0) (Sum.elim (fun _ => 1) fun _ => -1)
-
-omit [Invertible (2 : K)] in
-theorem frameBasis_inl (hF : IsHypFrame Q W e f) (i) :
-    hF.frameBasis (Sum.inl i) = finBasis K W i := by simp [frameBasis]
-
-omit [Invertible (2 : K)] in
-theorem frameBasis_inr (hF : IsHypFrame Q W e f) (i) :
-    hF.frameBasis (Sum.inr i) = Sum.elim e f i := by simp [frameBasis, Basis.span_apply]
 
 omit [Invertible (2 : K)] in
 private theorem wtSpan_one (hF : IsHypFrame Q W e f) :
@@ -99,24 +86,7 @@ private theorem wtSpan_zero (hF : IsHypFrame Q W e f) :
 
 private theorem isWtGrading (hF : IsHypFrame Q W e f) :
     IsWtGrading Q hF.frameBasis (frameWt _ n) (min n 1) where
-  orth i j h := by
-    have hW : ∀ k l, polar Q (finBasis K W k : V) (Sum.elim e f l) = 0 := fun k l => by
-      have := (hF.mem_iff _).1 (finBasis K W k).2
-      rcases l with l | l
-      exacts [(this l).1, (this l).2]
-    suffices polar Q (hF.frameBasis i) (hF.frameBasis j) = 0 by
-      rw [polar_eq_two_mul_bform] at this
-      exact (mul_eq_zero.1 this).resolve_left (Invertible.ne_zero 2)
-    rcases i with i | i <;> rcases j with j | j
-    · exact absurd (by simp [frameWt]) h
-    · rw [frameBasis_inl, frameBasis_inr, hW]
-    · rw [frameBasis_inl, frameBasis_inr, polar_comm, hW]
-    · rw [frameBasis_inr, frameBasis_inr]
-      rcases i with i | i <;> rcases j with j | j
-      · exact hF.polar_ee i j
-      · exact absurd (by simp [frameWt]) h
-      · exact absurd (by simp [frameWt]) h
-      · exact hF.polar_ff i j
+  orth i j h := hF.bform_frameBasis (fun _ => 1) i j h
   sum_wt := by simp [frameWt, Fintype.sum_sum_type]
   wt_le j := by
     rcases j with j | j | j

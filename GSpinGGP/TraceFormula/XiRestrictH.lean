@@ -2,6 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.Foundations.RealBounds
 import GSpinGGP.Literature.Cartan
 import GSpinGGP.TraceFormula.LogNormH
 import GSpinGGP.TraceFormula.XiDiagonal
@@ -37,34 +38,19 @@ namespace GSpinGGP
 private theorem exists_pow_mul_exp_le {q : ℝ} (hq : 0 < q) (D : ℕ) :
     ∃ C : ℝ, 0 < C ∧ ∀ X : ℝ, 0 ≤ X →
       (1 + X) ^ D * Real.exp (-(2 * q * X)) ≤ C * Real.exp (-(q * (1 + X))) := by
-  refine ⟨D.factorial / q ^ D * Real.exp (2 * q), by positivity, fun X hX => ?_⟩
-  have h := Real.pow_div_factorial_le_exp (q * (1 + X)) (by positivity) D
-  rw [div_le_iff₀ (by positivity), mul_pow] at h
-  have h' : (1 + X) ^ D ≤ D.factorial / q ^ D * Real.exp (q * (1 + X)) := by
-    rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]; linarith
-  calc (1 + X) ^ D * Real.exp (-(2 * q * X))
-      ≤ D.factorial / q ^ D * Real.exp (q * (1 + X)) * Real.exp (-(2 * q * X)) := by gcongr
-    _ = _ := by
-      have : Real.exp (q * (1 + X)) * Real.exp (-(2 * q * X)) =
-          Real.exp (2 * q) * Real.exp (-(q * (1 + X))) := by
-        rw [← Real.exp_add, ← Real.exp_add]; congr 1; ring
-      rw [mul_assoc, this, ← mul_assoc]
+  obtain ⟨C, hC, h⟩ := exists_exp_neg_le_inv_pow hq D
+  refine ⟨Real.exp (2 * q) * C, by positivity, fun X hX => ?_⟩
+  have h1 := h (1 + X) (by positivity)
+  rw [← div_eq_mul_inv, le_div_iff₀ (by positivity)] at h1
+  calc _ = Real.exp (2 * q) * (Real.exp (-(q * (1 + X))) * (1 + X) ^ D) *
+        Real.exp (-(q * (1 + X))) := by
+        rw [show -(2 * q * X) = 2 * q + -(q * (1 + X)) + -(q * (1 + X)) by ring, Real.exp_add,
+          Real.exp_add]; ring
+    _ ≤ _ := by gcongr
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 
 namespace IsHypFrame
-
-/-- Exchanging `e_{i₀}` and `f_{i₀}` inverts the parameter `t_{i₀}`. -/
-theorem IsDiag.swap {K V : Type*} [Field K] [Invertible (2 : K)] [AddCommGroup V]
-    [Module K V] {Q : QuadraticForm K V}
-    {W : Submodule K V} {n : ℕ} {e f : Fin n → V} {a : GSpin Q} {t : Fin n → Kˣ}
-    (ha : IsDiag Q W e f a t) (i₀ : Fin n) :
-    IsDiag Q W (Function.update e i₀ (f i₀)) (Function.update f i₀ (e i₀)) a
-      (Function.update t i₀ (t i₀)⁻¹) := by
-  refine ⟨ha.1, fun i => ?_⟩
-  by_cases hi : i = i₀
-  · subst hi; simpa using (ha.2 i).symm
-  · simpa [Function.update_of_ne hi] using ha.2 i
 
 /-- **The operator norm of a diagonal element with `‖tᵢ‖ ≤ 1`**: `‖y^{±1}‖ ≤ C ∏ ‖tᵢ‖⁻¹`. -/
 theorem exists_glMaxNorm_le_exp {E : Type*} [NormedAddCommGroup E] [NormedSpace F E]
@@ -117,9 +103,8 @@ private theorem exists_frame_V (hr : d.r = 0) (hF : IsHypFrame d.QW W e f) :
   have hF₀ := hF.inl d.QZ
   obtain ⟨s, W', e₁, f₁, h₁, hani⟩ := hF₀.exists_anisotropic d.nondeg_QV
   refine ⟨s, _, _, _, hF₀.append h₁, ?_, ?_, fun a t ha => ⟨?_, fun i => ?_⟩⟩
-  · rintro ⟨_, w, hw, rfl⟩ h
-    have h0 : w = 0 := congrArg Subtype.val (hani ⟨w, hw⟩ h)
-    exact Subtype.ext (show (w : d.V) = 0 by rw [h0]; rfl)
+  · exact IsHypFrame.anisotropic_restrict_map (Q' := d.QV.restrict _)
+      ⟨Submodule.subtype _, fun _ => rfl⟩ hani
   · have h2 := hF₀.finrank_add
     have h3 := hF.finrank_add
     rw [Module.finrank_prod, finrank_fin_fun, finrank_fin_fun] at h2
@@ -289,6 +274,7 @@ theorem exists_xiHC_diag_le_sq (hr : d.r = 0) (IW : d.IwasawaDatum) :
     ∃ C ε : ℝ, 0 < C ∧ 0 < ε ∧ ∀ h : GSpin d.QW,
       IW.xiHC (d.diag h) ≤
         C * IW.xiHC (d.pair (h, 1)) ^ 2 * Real.exp (-(ε * d.logNormMod (d.diag h))) := by
+  -- the Cartan decomposition for a maximal frame of `W`, and the bound on its closed chamber
   obtain ⟨Fl, hFl⟩ := IsotropicFlag.exists_isFull d.QW
   obtain ⟨W, e, f, hF, hW, -⟩ := exists_hypFrame_of_isFull d.nondeg hFl
   obtain ⟨Γ, hΓ, hdec⟩ := waldspurger2003_cartan d.QW d.nondeg hF hW
@@ -296,6 +282,7 @@ theorem exists_xiHC_diag_le_sq (hr : d.r = 0) (IW : d.IwasawaDatum) :
   let j : GSpin d.QW →* ↥d.G := d.pair.comp (MonoidHom.inl _ _)
   have hcd : Continuous d.diag := continuous_diag d
   have hcj : Continuous j := d.continuous_pair.comp (continuous_id.prodMk continuous_const)
+  -- `Ξ^G` and the log-norm change by bounded amounts under `Γ` on both sides
   have hΓi := hΓ.inv
   obtain ⟨C₂, hC₂, h₂⟩ := IW.toIwasawaDecomp.exists_xi_mul_mul_le
     (hΓ.image hcd) (hΓ.image hcd)
@@ -304,6 +291,7 @@ theorem exists_xiHC_diag_le_sq (hr : d.r = 0) (IW : d.IwasawaDatum) :
   obtain ⟨C₄, hC₄, h₄⟩ := d.isLogNorm_logNormMod.exists_mul_le_add (hΓ.image hcd)
   obtain ⟨C₅, hC₅, h₅⟩ := d.isLogNorm_logNormMod.exists_mul_le_add' (hΓ.image hcd)
   refine ⟨C₂ * (C₁ * C₃ ^ 2 * Real.exp (ε * (C₄ + C₅))), ε, by positivity, hε, fun h => ?_⟩
+  -- write `h = γ₁ a γ₂`, and compare the three factors at `h` and at `a`
   obtain ⟨γ₁, hγ₁, γ₂, hγ₂, a, t, ha, hch, -, rfl⟩ := hdec h
   have hN : d.logNormMod (d.diag (γ₁ * a * γ₂)) ≤ d.logNormMod (d.diag a) + (C₄ + C₅) := by
     rw [map_mul, map_mul]

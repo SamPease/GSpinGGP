@@ -3,6 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.ModularCharacter
+import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 
 /-!
 # The modular character of a closed normal subgroup
@@ -28,10 +29,7 @@ theorem modularCharacter_map {A B C : Type*} [Group A] [Group B] [Group C]
     Measure.modularCharacter (φ a) = Measure.modularCharacter a := by
   borelize A
   have : T2Space A := H.isClosedEmbedding.isEmbedding.t2Space
-  let α : A ≃ₜ* A :=
-    { MulAut.conj a with
-      continuous_toFun := (continuous_const.mul continuous_id).mul continuous_const
-      continuous_invFun := (continuous_const.mul continuous_id).mul continuous_const }
+  let α : A ≃ₜ* A := TauCeti.ContinuousAut.conj a
   have hα : ∀ x, α x = a * x * a⁻¹ := fun _ => rfl
   have h1 := H.modularCharacter_eq_mul_mulEquivHaarChar (φ a) α fun x => by
     rw [hα, map_mul, map_mul, map_inv]

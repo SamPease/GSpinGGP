@@ -31,21 +31,6 @@ namespace Steinberg
 variable {K : Type*} [Field K] [CharZero K] [Invertible (2 : K)]
   {V : Type*} [AddCommGroup V] [Module K V] [FiniteDimensional K V] {Q : QuadraticForm K V}
 
-omit [CharZero K] [FiniteDimensional K V] [Invertible (2 : K)] in
-/-- The reflection in `e − b f`, for a hyperbolic pair `e, f` and `b ≠ 0`, exchanges `e` with `b f`
-and `f` with `b⁻¹ e`. -/
-theorem quadReflection_hypPair {e f : V} (he : Q e = 0) (hf : Q f = 0)
-    (hef : polar Q e f = 1) {b : K} (hb : b ≠ 0) :
-    Q (e - b • f) = -b ∧ quadReflection Q (e - b • f) e = b • f ∧
-      quadReflection Q (e - b • f) f = b⁻¹ • e := by
-  have hf' : Q (b • f) = 0 := by rw [QuadraticMap.map_smul, hf, smul_zero]
-  have hp : polar Q e (b • f) = b := by rw [polar_smul_right, hef, smul_eq_mul, mul_one]
-  have hQ : Q (e - b • f) = -b := by rw [quadForm_sub_of_isotropic Q he hf', hp]
-  have h1 := quadReflection_sub_apply_self Q he hf' (by rwa [hp])
-  refine ⟨hQ, h1, ?_⟩
-  have h2 := quadReflection_quadReflection Q (hQ ▸ neg_ne_zero.2 hb) e
-  rwa [h1, map_smul, ← eq_inv_smul_iff₀ hb] at h2
-
 variable {x y s : GSpin Q} {n : ℕ} {e f : Fin n → V} {μ ν : Fin n → Kˣ}
 
 omit [CharZero K] [FiniteDimensional K V] in

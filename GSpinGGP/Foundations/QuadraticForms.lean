@@ -631,6 +631,22 @@ theorem quadReflection_sub_apply_self (Q : QuadraticForm K V) {x y : V} (hx : Q 
   rw [← quadReflection_eq]
   exact TauCeti.QuadraticMap.reflection_sub_apply_eq_of_map_eq Q x y (hx.trans hy.symm)
 
+omit [Invertible (2 : K)] in
+/-- The reflection in `e − b f`, for a hyperbolic pair `e, f` and `b ≠ 0`, exchanges `e` with `b f`
+and `f` with `b⁻¹ e`. -/
+theorem quadReflection_hypPair {Q : QuadraticForm K V} {e f : V} (he : Q e = 0) (hf : Q f = 0)
+    (hef : QuadraticMap.polar Q e f = 1) {b : K} (hb : b ≠ 0) :
+    Q (e - b • f) = -b ∧ quadReflection Q (e - b • f) e = b • f ∧
+      quadReflection Q (e - b • f) f = b⁻¹ • e := by
+  have hf' : Q (b • f) = 0 := by rw [QuadraticMap.map_smul, hf, smul_zero]
+  have hp : QuadraticMap.polar Q e (b • f) = b := by
+    rw [QuadraticMap.polar_smul_right, hef, smul_eq_mul, mul_one]
+  have hQ : Q (e - b • f) = -b := by rw [quadForm_sub_of_isotropic Q he hf', hp]
+  have h1 := quadReflection_sub_apply_self Q he hf' (by rwa [hp])
+  refine ⟨hQ, h1, ?_⟩
+  have h2 := quadReflection_quadReflection Q (hQ ▸ neg_ne_zero.2 hb) e
+  rwa [h1, map_smul, ← eq_inv_smul_iff₀ hb] at h2
+
 /-- Group an even-length product into consecutive pairs. -/
 theorem exists_pairs_prod {M W : Type*} [Monoid M] (f : W → M) :
     ∀ (l : List M), Even l.length → (∀ x ∈ l, ∃ w, f w = x) →

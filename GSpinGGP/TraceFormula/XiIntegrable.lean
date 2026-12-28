@@ -2,6 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.Foundations.RealBounds
 import GSpinGGP.Literature.WaldspurgerXi
 import GSpinGGP.TraceFormula.Analytic
 
@@ -43,27 +44,15 @@ theorem exists_integrable_xiHC_sq_mul_logNormG_inv_pow (IW : d.IwasawaDatum) :
   obtain ⟨C', hC', hσ⟩ := logNorm_equiv_entryMaxNorm b d.G
   refine ⟨D, (hint.const_mul (C ^ 2 * C' ^ D)).mono' ?_ (Filter.Eventually.of_forall fun g => ?_)⟩
   · exact ((IW.toIwasawaDecomp.continuous_xi.pow 2).mul
-      ((d.continuous_logNormG.pow D).inv₀ fun g =>
-        (pow_pos (zero_lt_one.trans_le (d.one_le_logNormG g)) D).ne')).aestronglyMeasurable
+      (d.continuous_inv_logNormG_pow D)).aestronglyMeasurable
   · have hx0 : 0 ≤ IW.xiHC g := IW.toIwasawaDecomp.xi_nonneg g
     have hσ1 : 1 ≤ d.logNormG g := d.one_le_logNormG g
     have hE1 : 1 ≤ 1 + Real.log (entryMaxNorm b d.G g) := by
       linarith [Real.log_nonneg (one_le_entryMaxNorm b d.G g)]
     have hxle : IW.xiHC g ^ 2 ≤ C ^ 2 * I.xi g ^ 2 := by
       rw [← mul_pow]; exact pow_le_pow_left₀ hx0 (hle g) 2
-    have hEle : (1 + Real.log (entryMaxNorm b d.G g)) ^ D ≤ C' ^ D * d.logNormG g ^ D := by
-      rw [← mul_pow]; exact pow_le_pow_left₀ (by linarith) (hσ g).2 D
-    have hinv : (d.logNormG g ^ D)⁻¹ ≤ C' ^ D * ((1 + Real.log (entryMaxNorm b d.G g)) ^ D)⁻¹ := by
-      have hp : 0 < (1 + Real.log (entryMaxNorm b d.G g)) ^ D := pow_pos (by linarith) D
-      have hq : 0 < d.logNormG g ^ D := pow_pos (by linarith) D
-      calc (d.logNormG g ^ D)⁻¹
-          = (d.logNormG g ^ D)⁻¹ * ((1 + Real.log (entryMaxNorm b d.G g)) ^ D *
-              ((1 + Real.log (entryMaxNorm b d.G g)) ^ D)⁻¹) := by
-            rw [mul_inv_cancel₀ hp.ne', mul_one]
-        _ ≤ (d.logNormG g ^ D)⁻¹ * (C' ^ D * d.logNormG g ^ D *
-              ((1 + Real.log (entryMaxNorm b d.G g)) ^ D)⁻¹) := by gcongr
-        _ = C' ^ D * ((1 + Real.log (entryMaxNorm b d.G g)) ^ D)⁻¹ := by
-            field_simp
+    have hinv : (d.logNormG g ^ D)⁻¹ ≤ C' ^ D * ((1 + Real.log (entryMaxNorm b d.G g)) ^ D)⁻¹ :=
+      inv_pow_le_of_le_mul (zero_lt_one.trans_le hσ1) (by linarith) (hσ g).2 D
     have hpos : 0 ≤ IW.xiHC g ^ 2 * (d.logNormG g ^ D)⁻¹ := by positivity
     rw [Real.norm_of_nonneg hpos]
     calc IW.xiHC g ^ 2 * (d.logNormG g ^ D)⁻¹

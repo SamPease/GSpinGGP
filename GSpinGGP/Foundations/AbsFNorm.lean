@@ -8,16 +8,16 @@ import GSpinGGP.Foundations.ValueGroup
 /-!
 # The normalized absolute value is a power of the norm
 
-`exists_absF_eq_rpow`: for a `p`-adic field there is `κ > 0` with `|a|_F = ‖a‖^κ` for all `a ≠ 0`.
-Both sides are homomorphisms on `F^×` that depend only on `‖a‖ ∈ ‖ϖ‖^ℤ`.  Non-archimedean by its
-proof; over `ℝ` and `ℂ` the exponents for the usual norms are `1` and `2`.
+`exists_absF_eq_rpow`: for a non-archimedean local field there is `κ > 0` with `|a|_F = ‖a‖^κ` for
+all `a ≠ 0`.  Both sides are homomorphisms on `F^×` that depend only on `‖a‖ ∈ ‖ϖ‖^ℤ`.
+Non-archimedean by its proof; over `ℝ` and `ℂ` the exponents for the usual norms are `1` and `2`.
 -/
 
 noncomputable section
 
 namespace GSpinGGP
 
-variable {F : Type*} [NontriviallyNormedField F] [PAdicField F]
+variable {F : Type*} [NontriviallyNormedField F] [LocalField F] [IsUltrametricDist F]
 
 theorem exists_absF_eq_rpow : ∃ κ : ℝ, 0 < κ ∧ ∀ a : F, a ≠ 0 → absF a = ‖a‖ ^ κ := by
   obtain ⟨ϖ, h0, h1, hmax⟩ := exists_norm_lt_one_isGreatest (F := F)

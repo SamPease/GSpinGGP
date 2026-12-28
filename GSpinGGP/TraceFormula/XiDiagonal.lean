@@ -38,12 +38,12 @@ the frame. -/
 theorem IsHypFrame.inFactorChamber {V : Type*} [AddCommGroup V] [Module F V]
     [FiniteDimensional F V] {Q : QuadraticForm F V} {W : Submodule F V} {n : ℕ} {e f : Fin n → V}
     (hF : IsHypFrame Q W e f) (hQ : IsNondeg Q)
-    (m : ↥(flagLevi (Q := Q) hF.basis (IsHypFrame.wt n (finrank F W)))) {t : Fin n → Fˣ}
+    (m : ↥(flagLevi (Q := Q) hF.frameBasis (IsHypFrame.wt n (finrank F W)))) {t : Fin n → Fˣ}
     (hm : IsHypFrame.IsDiag Q W e f m.val t) (hmono : ∀ i j, i < j → ‖(t j : F)‖ ≤ ‖(t i : F)‖)
     (h1 : ∀ i, ‖(t i : F)‖ ≤ 1) :
     GGPData.FlagLeviDatum.InFactorChamber (hF.flag hQ) m := by
-  have h : ∀ i : Fin n, wtDet (Q := Q) hF.basis (IsHypFrame.wt n (finrank F W)) ((i : ℤ) + 1) m =
-    t i := hm.wtDet hF
+  have h : ∀ i : Fin n, wtDet (Q := Q) hF.frameBasis (IsHypFrame.wt n (finrank F W))
+    ((i : ℤ) + 1) m = t i := hm.wtDet hF
   refine ⟨fun i j hij => ?_, fun _ i => ?_⟩
   · rw [h i, h j]
     exact ⟨hmono i j hij, by nlinarith [h1 i, h1 j, norm_nonneg (t i : F), norm_nonneg (t j : F)]⟩
@@ -52,13 +52,6 @@ theorem IsHypFrame.inFactorChamber {V : Type*} [AddCommGroup V] [Module F V]
 namespace GGPData
 
 variable {d : GGPData F}
-
-/-- The modular character of a subgroup depends only on the subgroup. -/
-private theorem modularCharacter_congr {G : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] {P P' : Subgroup G} [LocallyCompactSpace ↥P] [LocallyCompactSpace ↥P']
-    (h : P = P') (x : G) (hx : x ∈ P) (hx' : x ∈ P') :
-    Measure.modularCharacter (⟨x, hx⟩ : ↥P) = Measure.modularCharacter (⟨x, hx'⟩ : ↥P') := by
-  subst h; rfl
 
 /-- Every pair of full flags underlies an Iwasawa datum. -/
 theorem exists_iwasawaDatum_of_isFull {FW : IsotropicFlag d.QW} {FV : IsotropicFlag d.QV}
@@ -119,9 +112,9 @@ def frameLevi (hF : IsHypFrame d.QW W e f) (hF' : IsHypFrame d.QV U e' f') : d.F
   FV := hF'.flag d.nondeg_QV
   ιW := _
   ιV := _
-  bW := hF.basis
+  bW := hF.frameBasis
   wtW := IsHypFrame.wt n _
-  bV := hF'.basis
+  bV := hF'.frameBasis
   wtV := IsHypFrame.wt n' _
   hsW := hF.isFlagSplitting d.nondeg
   hsV := hF'.isFlagSplitting d.nondeg_QV
@@ -131,8 +124,8 @@ variable {d} {a : GSpin d.QW} {t : Fin n → Fˣ} {b : GSpin d.QV} {s : Fin n' �
 
 theorem pair_mem_frameLevi (ha : IsHypFrame.IsDiag d.QW W e f a t)
     (hb : IsHypFrame.IsDiag d.QV U e' f' b s) : d.pair (a, b) ∈ (d.frameLevi hF hF').M :=
-  Subgroup.mem_inf.2 ⟨Subgroup.mem_comap.2 (by rw [d.fst_pair]; exact ha.mem_flagLevi hF),
-    Subgroup.mem_comap.2 (by rw [d.snd_pair]; exact hb.mem_flagLevi hF')⟩
+  Subgroup.mem_inf.2 ⟨Subgroup.mem_comap.2 (by rw [d.fst_pair]; exact ha.mem_flagLevi hF _),
+    Subgroup.mem_comap.2 (by rw [d.snd_pair]; exact hb.mem_flagLevi hF' _)⟩
 
 /-- **The modular character of the minimal parabolic subgroup on diagonal elements.** -/
 theorem modularCharacter_frameLevi (ha : IsHypFrame.IsDiag d.QW W e f a t)
@@ -180,7 +173,7 @@ theorem exists_xiHC_diag_le (IW : d.IwasawaDatum) (hW : (d.QW.restrict W).Anisot
         ∏ j, absF (s j : F) ^ (finrank F U + 2 * (j : ℕ)) := by
     rw [IW'.toIwasawaDecomp.delta_mul, IW'.delta_scalars hz, one_mul,
       ← modularCharacter_frameLevi hF hF' ha hb]
-    exact congrArg _ (modularCharacter_congr hP _ _ _)
+    exact congrArg _ (Measure.modularCharacter_congr hP _ _ _)
   calc IW.xiHC (d.pair (a, b)) ≤ C₁ * IW'.xiHC (d.pair (a, b)) := (h₁ _).2
     _ = C₁ * IW'.xiHC ((q * p : ↥IW'.toIwasawaDecomp.P) : ↥d.G) := by
         rw [← IW'.xiHC_scalars_mul hz]; rfl
@@ -220,7 +213,7 @@ theorem exists_le_xiHC_diag (IW : d.IwasawaDatum) (hW : (d.QW.restrict W).Anisot
         (fun _ _ _ => le_rfl) fun _ => norm_one.le⟩
   have key := h₃ ⟨_, hmem⟩ hch
   rw [show I.delta ⟨d.pair (a, 1), hIP ▸ L.isLevi.le hmem⟩ = _ from
-    (congrArg _ (modularCharacter_congr hIP _ _ _)).trans hδ] at key
+    (congrArg _ (Measure.modularCharacter_congr hIP _ _ _)).trans hδ] at key
   calc c₁ * (c₂ * c₃) * √(∏ i, absF (t i : F) ^ (finrank F W + 2 * (i : ℕ)))
       = c₁ * (c₂ * (c₃ * √(∏ i, absF (t i : F) ^ (finrank F W + 2 * (i : ℕ))))) := by ring
     _ ≤ c₁ * (c₂ * I.xi (d.pair (a, 1))) := by gcongr

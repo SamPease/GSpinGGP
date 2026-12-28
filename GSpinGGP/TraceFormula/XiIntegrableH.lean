@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.CentralQuotientIntegrable
 import GSpinGGP.Foundations.LogNormCompact
+import GSpinGGP.Foundations.RealBounds
 import GSpinGGP.Foundations.SemidirectHaar
 import GSpinGGP.GGP.MirabolicTopology
 import GSpinGGP.TraceFormula.XiBase
@@ -35,7 +36,7 @@ over `ℝ` and `ℂ`, where the proof needs the archimedean estimates of `Ξ`.
 
 noncomputable section
 
-open MeasureTheory
+open MeasureTheory MeasureTheory.Measure
 open scoped ENNReal Topology
 
 namespace GSpinGGP
@@ -43,9 +44,6 @@ namespace GSpinGGP
 namespace GGPData
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F] (d : GGPData F)
-
-instance secondCountableTopology_GSpin_QW : SecondCountableTopology (GSpin d.QW) :=
-  subgroup_secondCountableTopology F _ _
 
 instance locallyCompactSpace_N : LocallyCompactSpace ↥d.N :=
   (isClosed_flagUnip d.flag).locallyCompactSpace
@@ -66,33 +64,46 @@ theorem diagToH_mul_inrToH (h : ↥d.H) :
   · exact (map_mul d.fst _ _).trans (mul_one _)
   · exact (map_mul d.snd _ _).trans (mul_inv_cancel_left _ _)
 
-/-- `GSpin(W) × N ≃ H`, `(a, n) ↦ (a, a n)`, is a homeomorphism. -/
-def prodHomeoH : (GSpin d.QW × ↥d.N) ≃ₜ ↥d.H where
-  toFun p := d.diagToH p.1 * d.inrToH p.2
-  invFun h := (d.fst h, ⟨d.nPart h, h.2⟩)
-  left_inv p := by
-    have h1 : d.fst ((d.diagToH p.1 * d.inrToH p.2 : ↥d.H) : ↥d.G) = p.1 :=
-      (map_mul d.fst _ _).trans (mul_one _)
-    refine Prod.ext h1 (Subtype.ext ?_)
-    change (d.incl (d.fst _))⁻¹ * d.snd _ = _
-    rw [h1]
-    exact (congrArg (_ * ·) (map_mul d.snd _ _)).trans (inv_mul_cancel_left _ _)
-  right_inv := d.diagToH_mul_inrToH
-  continuous_toFun := (((continuous_diag d).subtype_mk _).comp _root_.continuous_fst).mul
-    (((d.continuous_inr.comp continuous_subtypeVal).subtype_mk _).comp _root_.continuous_snd)
-  continuous_invFun := (d.continuous_fst.comp continuous_subtypeVal).prodMk
-    ((d.continuous_nPart_GSpin.comp continuous_subtypeVal).subtype_mk _)
+/-- `GSpin(W)` normalizes `N`. -/
+theorem incl_mem_normalizer (a : GSpin d.QW) :
+    d.incl a ∈ Subgroup.normalizer (d.N : Set (GSpin d.QV)) :=
+  Subgroup.mem_normalizer_iff.2 fun n =>
+    ⟨fun h => flagUnip_conj (d.incl_mem_flagStab a) h, fun h => by
+      change n ∈ flagUnip d.flag
+      simpa [mul_assoc] using flagUnip_conj ((flagStab _).inv_mem (d.incl_mem_flagStab a)) h⟩
+
+/-- `H` is the semidirect graph of `GSpin(W) → GSpin(V)` over `N`. -/
+def graphEquivH : ↥(d.N.semidirectGraph d.incl d.incl_mem_normalizer) ≃ₜ* ↥d.H where
+  toFun x := ⟨d.pair (x.1.2, x.1.1), Subgroup.mem_semidirectGraph.1 x.2⟩
+  invFun h := ⟨(d.snd h, d.fst h), Subgroup.mem_semidirectGraph.2 h.2⟩
+  left_inv _ := rfl
+  right_inv h := Subtype.ext (d.G_ext rfl rfl)
+  map_mul' x y := Subtype.ext (d.G_ext rfl rfl)
+  continuous_toFun := (d.continuous_pair.comp (continuous_subtypeVal.snd.prodMk
+    continuous_subtypeVal.fst)).subtype_mk _
+  continuous_invFun := ((d.continuous_snd.comp continuous_subtypeVal).prodMk
+    (d.continuous_fst.comp continuous_subtypeVal)).subtype_mk _
 
 /-- **Integration over `H = GSpin(W) ⋉ N`**: `∫_H f(h) dh = c ∫_{GSpin(W)} ∫_N f(a n) dn da`. -/
 theorem exists_lintegral_H : ∃ c : ℝ≥0∞, c ≠ 0 ∧ c ≠ ⊤ ∧ ∀ f : ↥d.H → ℝ≥0∞, Measurable f →
-    ∫⁻ h, f h ∂Measure.haar =
-      c * ∫⁻ a : GSpin d.QW, ∫⁻ n : ↥d.N, f (d.diagToH a * d.inrToH n)
-        ∂Measure.haar ∂Measure.haar :=
-  exists_lintegral_eq_lintegral_prod d.diagToH d.inrToH ((continuous_diag d).subtype_mk _)
-    d.prodHomeoH (fun _ _ => rfl) fun a n => by
-      set h := d.inrToH n * d.diagToH a
-      have h1 : d.fst h = a := (map_mul d.fst _ _).trans (one_mul _)
-      exact ⟨⟨d.nPart h, h.2⟩, by rw [← h1]; exact (d.diagToH_mul_inrToH h).symm⟩
+    ∫⁻ h, f h ∂haar =
+      c * ∫⁻ a : GSpin d.QW, ∫⁻ n : ↥d.N, f (d.diagToH a * d.inrToH n) ∂haar ∂haar := by
+  obtain ⟨c, h0, ht, hc⟩ := exists_lintegral_eq_lintegral_semidirectGraph d.incl_mem_normalizer
+    d.continuous_incl d.graphEquivH
+  refine ⟨c, h0, ht, fun f hf => (hc f hf).trans ?_⟩
+  congr! 6 with a n
+  exact Subtype.ext (d.G_ext (mul_one _).symm rfl)
+
+/-- **Integration over `G = GSpin(W) × GSpin(V)`**: `∫_G f(g) dg = c ∫ ∫ f(w, v) dv dw`. -/
+theorem exists_lintegral_pair : ∃ c : ℝ≥0∞, c ≠ 0 ∧ c ≠ ⊤ ∧ ∀ f : ↥d.G → ℝ≥0∞, Measurable f →
+    ∫⁻ g, f g ∂haar = c * ∫⁻ w, ∫⁻ v, f (d.pair (w, v)) ∂haar ∂haar := by
+  have := d.pairEquiv.isHaarMeasure_map ((haar : Measure (GSpin d.QW)).prod haar)
+  obtain ⟨c, h0, ht, hc⟩ := exists_lintegral_haar_eq
+    (((haar : Measure (GSpin d.QW)).prod (haar : Measure (GSpin d.QV))).map d.pairEquiv)
+  have hE : Measurable d.pairEquiv := d.pairEquiv.continuous.measurable
+  refine ⟨c, h0, ht, fun f hf => (hc f).trans ?_⟩
+  rw [lintegral_map hf hE]
+  exact congrArg (c * ·) (lintegral_prod _ (hf.comp hE).aemeasurable)
 
 /-- **`H` is unimodular**: `H/A_{G,H}` is, and `A_{G,H}` is central. -/
 theorem isMulRightInvariant_haar_H : (Measure.haar : Measure ↥d.H).IsMulRightInvariant := by
@@ -134,9 +145,6 @@ theorem integrable_HmodAGH_of_integrable_H {ξ : ↥d.H → ℝ} (hξc : Continu
     (d.continuous_logNormG.comp continuous_subtypeVal) D hint
   simpa only [d.infLeft_AGHinH] using key
 
-theorem xiHC_nonneg (IW : d.IwasawaDatum) (g : ↥d.G) : 0 ≤ IW.xiHC g :=
-  IW.toIwasawaDecomp.xi_nonneg g
-
 /-- `Ξ^G` is invariant under `A_{G,H}`. -/
 theorem xiHC_AGHinH_mul (IW : d.IwasawaDatum) {s : ↥d.H} (hs : s ∈ d.AGHinH) (h : ↥d.H) :
     IW.xiHC ((s * h : ↥d.H) : ↥d.G) = IW.xiHC h := by
@@ -173,31 +181,17 @@ theorem exists_lintegral_xiHC_pair_one_lt_top (IW : d.IwasawaDatum) :
   obtain ⟨D, hD⟩ := IW.exists_integrable_xiHC_sq_mul_logNormG_inv_pow
   set f : ↥d.G → ℝ := fun g => IW.xiHC g ^ 2 * (d.logNormG g ^ D)⁻¹
   have hf0 : ∀ g, 0 ≤ f g := fun g =>
-    mul_nonneg (sq_nonneg _) (inv_nonneg.2 (pow_nonneg (d.isLogNorm_logNormG.nonneg g) D))
+    mul_nonneg (sq_nonneg _) (d.inv_logNormG_pow_nonneg g D)
   have hfc : Continuous f := (IW.toIwasawaDecomp.continuous_xi.pow 2).mul
-    ((d.continuous_logNormG.pow D).inv₀ fun g =>
-      (pow_pos (zero_lt_one.trans_le (d.one_le_logNormG g)) D).ne')
+    (d.continuous_inv_logNormG_pow D)
   have hpc : ∀ w : GSpin d.QW, Continuous fun v : GSpin d.QV => d.pair (w, v) := fun w =>
     d.continuous_pair.comp (continuous_const.prodMk continuous_id)
-  obtain ⟨c, hc0, -, hc⟩ := exists_lintegral_eq_lintegral_prod
-    (d.pair.comp (MonoidHom.inl (GSpin d.QW) (GSpin d.QV)))
-    (d.pair.comp (MonoidHom.inr (GSpin d.QW) (GSpin d.QV)))
-    (d.continuous_pair.comp (continuous_id.prodMk continuous_const)) d.pairEquiv.toHomeomorph
-    (fun w v => by
-      change d.pair (w, v) = d.pair (w, 1) * d.pair (1, v)
-      rw [← map_mul, Prod.mk_mul_mk, mul_one, one_mul])
-    (fun w v => ⟨v, by
-      change d.pair (1, v) * d.pair (w, 1) = d.pair (w, 1) * d.pair (1, v)
-      rw [← map_mul, ← map_mul, Prod.mk_mul_mk, Prod.mk_mul_mk, mul_one, one_mul, mul_one,
-        one_mul]⟩)
+  obtain ⟨c, hc0, -, hc⟩ := d.exists_lintegral_pair
   have hfin : ∫⁻ w : GSpin d.QW, ∫⁻ v : GSpin d.QV, ENNReal.ofReal (f (d.pair (w, v)))
       ∂Measure.haar ∂Measure.haar < ⊤ := by
     have h1 := hD.lintegral_lt_top
     rw [hc _ hfc.measurable.ennreal_ofReal] at h1
-    refine (lt_of_eq_of_lt ?_ (ENNReal.lt_top_of_mul_ne_top_right h1.ne hc0))
-    refine lintegral_congr fun w => lintegral_congr fun v => ?_
-    change _ = ENNReal.ofReal (f (d.pair (w, 1) * d.pair (1, v)))
-    rw [← map_mul, Prod.mk_mul_mk, mul_one, one_mul]
+    exact ENNReal.lt_top_of_mul_ne_top_right h1.ne hc0
   -- the pointwise comparison for `v ∈ B`
   obtain ⟨B, hBc, hB1⟩ := exists_compact_mem_nhds (1 : GSpin d.QV)
   obtain ⟨C₁, hC₁, h₁⟩ := IW.toIwasawaDecomp.exists_xi_mul_le (hBc.inv.image (hpc 1))
@@ -227,10 +221,8 @@ theorem exists_lintegral_xiHC_pair_one_lt_top (IW : d.IwasawaDatum) :
     have h8 := d.one_le_logNormG (d.pair (w, v))
     have h9 := d.one_le_logNormG (d.diag w)
     have h10 : (d.logNormG (d.diag w) ^ D)⁻¹ ≤
-        ((1 + C₂) * C₃) ^ D * (d.logNormG (d.pair (w, v)) ^ D)⁻¹ := by
-      rw [inv_le_iff_one_le_mul₀ (by positivity), mul_right_comm, ← div_eq_mul_inv,
-        one_le_div (by positivity), ← mul_pow]
-      gcongr
+        ((1 + C₂) * C₃) ^ D * (d.logNormG (d.pair (w, v)) ^ D)⁻¹ :=
+      inv_pow_le_of_le_mul (by positivity) (by positivity) h5 D
     calc _ ≤ (C₁ * IW.xiHC (d.pair (w, v))) ^ 2 *
           (((1 + C₂) * C₃) ^ D * (d.logNormG (d.pair (w, v)) ^ D)⁻¹) := by
           gcongr; exact IW.toIwasawaDecomp.xi_nonneg _
@@ -271,10 +263,9 @@ theorem exists_integrable_xiHC_fst_sq (hr : d.r = 0) (IW : d.IwasawaDatum) :
     (IW.toIwasawaDecomp.continuous_xi.comp (d.continuous_pair.comp
       ((d.continuous_fst.comp continuous_subtypeVal).prodMk continuous_const))).pow 2
   have hcσ : Continuous fun h : ↥d.H => (d.logNormG h ^ D)⁻¹ :=
-    ((d.continuous_logNormG.comp continuous_subtypeVal).pow D).inv₀ fun h =>
-      (pow_pos (zero_lt_one.trans_le (d.one_le_logNormG h)) D).ne'
+    (d.continuous_inv_logNormG_pow D).comp continuous_subtypeVal
   have h0 : ∀ h : ↥d.H, 0 ≤ IW.xiHC (d.pair (d.fst h, 1)) ^ 2 * (d.logNormG h ^ D)⁻¹ := fun h =>
-    mul_nonneg (sq_nonneg _) (inv_nonneg.2 (pow_nonneg (d.isLogNorm_logNormG.nonneg _) D))
+    mul_nonneg (sq_nonneg _) (d.inv_logNormG_pow_nonneg _ D)
   refine ⟨D, d.integrable_HmodAGH_of_integrable_H hcont (fun h => sq_nonneg _) ?_ D
     ⟨(hcont.mul hcσ).aestronglyMeasurable, ?_⟩⟩
   · rintro s ⟨c, hc⟩ h
@@ -303,15 +294,6 @@ theorem exists_integrable_xiHC_fst_sq (hr : d.r = 0) (IW : d.IwasawaDatum) :
     refine (lintegral_congr h2).trans_lt ?_
     rw [lintegral_mul_const' _ _ (isCompact_univ.measure_ne_top)]
     exact ENNReal.mul_lt_top hD isCompact_univ.measure_lt_top
-
-/-- An exponential of a log-norm dominates its powers. -/
-private theorem exists_exp_neg_le_inv_pow {ε : ℝ} (hε : 0 < ε) (D : ℕ) :
-    ∃ C : ℝ, 0 < C ∧ ∀ x : ℝ, 1 ≤ x → Real.exp (-(ε * x)) ≤ C * (x ^ D)⁻¹ := by
-  refine ⟨D.factorial / ε ^ D, by positivity, fun x hx => ?_⟩
-  have h := Real.pow_div_factorial_le_exp (ε * x) (by positivity) D
-  rw [Real.exp_neg, inv_le_comm₀ (Real.exp_pos _) (by positivity)]
-  refine le_of_eq_of_le ?_ h
-  rw [mul_pow]; field_simp
 
 /-- **Thesis Lemma 8.2.1(i)** (adapted from BP Lemma 6.5.1(i) and
 Waldspurger 2012 Lemma 4.9): there is `ε > 0` with
@@ -344,7 +326,8 @@ theorem lemma_6_5_1_i (hr : d.r = 0) (IW : d.IwasawaDatum) :
     have hx := d.isLogNorm_logNormMod.one_le (h : ↥d.G)
     have h3 := hle (d.fst h)
     rw [← h1] at h3
-    rw [Real.norm_of_nonneg (mul_nonneg (d.xiHC_nonneg IW _) (Real.exp_pos _).le)]
+    rw [Real.norm_of_nonneg (mul_nonneg (show 0 ≤ IW.xiHC _ from IW.toIwasawaDecomp.xi_nonneg _)
+      (Real.exp_pos _).le)]
     set x := d.logNormMod (h : ↥d.G)
     set y := IW.xiHC (d.pair (d.fst h, 1)) ^ 2
     have hy : 0 ≤ y := sq_nonneg _
@@ -352,25 +335,21 @@ theorem lemma_6_5_1_i (hr : d.r = 0) (IW : d.IwasawaDatum) :
         ≤ C * y * Real.exp (-(ε * x)) * Real.exp (ε / 2 * x) := by gcongr
       _ = C * y * Real.exp (-(ε / 2 * x)) := by
           rw [mul_assoc, ← Real.exp_add]; congr 2; ring
-      _ ≤ C * y * (C' * (x ^ D)⁻¹) := by gcongr; exact hexp x hx
+      _ ≤ C * y * (C' * (x ^ D)⁻¹) := by gcongr; exact hexp x (zero_lt_one.trans_le hx)
       _ = _ := by ring
 
 /-! ## 4. Thesis Lemma 8.2.1(ii) -/
 
 /-- `N ≃ U`, the unipotent radical of `P = GSpin(W) × P_V`. -/
 def equivU : ↥d.N ≃ₜ* ↥d.flagLeviZ.U where
-  toFun n := ⟨d.inr n, one_mem (flagUnip (IsotropicFlag.bot d.QW)), n.2⟩
+  toFun n := ⟨d.inr n, one_mem (flagUnip d.flagLeviZ.FW), n.2⟩
   invFun u := ⟨d.snd u, u.2.2⟩
   left_inv _ := rfl
   right_inv u := by
-    have h1 : d.fst (u : ↥d.G) = 1 := by
-      have h2 := u.2.1
-      refine eq_one_of_specP_eq_one d.nondeg (LinearEquiv.ext fun v => ?_) h2.2.2.2
-      have h3 := h2.2.2.1 v (by
-        change v ∈ (bform d.QW).orthogonal ⊥
-        rw [LinearMap.BilinForm.orthogonal_bot]; trivial)
-      exact sub_eq_zero.1 ((Submodule.mem_bot F).1 h3)
-    exact Subtype.ext (d.G_ext h1.symm rfl)
+    have h : d.fst (u : ↥d.G) ∈ flagLevi (Q := d.QW) d.flagLeviZ.bW d.flagLeviZ.wtW ⊓
+        flagUnip d.flagLeviZ.FW := ⟨d.mem_flagLeviZ_W _, u.2.1⟩
+    rw [d.flagLeviZ.hsW.flagLevi_inf_flagUnip d.nondeg, Subgroup.mem_bot] at h
+    exact Subtype.ext (d.G_ext h.symm rfl)
   map_mul' a b := Subtype.ext (map_mul d.inr _ _)
   continuous_toFun := (d.continuous_inr.comp continuous_subtypeVal).subtype_mk _
   continuous_invFun := (d.continuous_snd.comp continuous_subtypeVal).subtype_mk _
@@ -388,7 +367,7 @@ theorem exists_lintegral_N_xiHC_le (IW : d.IwasawaDatum) (IW₀ : d.base.Iwasawa
   obtain ⟨W', e, f, hF, hW', -⟩ := exists_hypFrame_of_isFull d.base.nondeg_QV hFl
   obtain ⟨I, hIW, hIV⟩ := exists_iwasawaDatum_of_isFull (d := d) IW.fullW
     ((isHypFrame_joint (d := d) hF).isFull_flag d.nondeg_QV
-      (anisotropic_joint (d := d) hF hW'))
+      (anisotropic_joint (d := d) hW'))
   obtain ⟨I₀, h₀W, h₀V⟩ := exists_iwasawaDatum_of_isFull (d := d.base) IW.fullW
     (hF.isFull_flag d.base.nondeg_QV hW')
   have hP : I.P0 = jointP (d := d) hF IW.FW := congrArg₂ d.whittB hIW hIV
@@ -409,24 +388,18 @@ theorem exists_lintegral_N_xiHC_le (IW : d.IwasawaDatum) (IW₀ : d.base.Iwasawa
   obtain ⟨C₄, hC₄, h₄⟩ := d.exists_xi_baseToM_le hF IW.FW IM (hIM.trans (by rw [hP]))
     I₀.toIwasawaDecomp hP₀
   -- Step 3: Haar measure on `N ≃ U`
-  have hmap : (Measure.map d.equivU (Measure.haar : Measure ↥d.N)).IsHaarMeasure :=
-    d.equivU.isHaarMeasure_map _
   have : SecondCountableTopology ↥d.flagLeviZ.U :=
     d.equivU.symm.toHomeomorph.secondCountableTopology
-  let κ := Measure.haarScalarFactor
-    (Measure.map d.equivU (Measure.haar : Measure ↥d.N)) Measure.haar
-  have hκ : (0 : ℝ) < κ := Measure.haarScalarFactor_pos_of_isHaarMeasure _ _
-  have hκ' : Measure.map d.equivU (Measure.haar : Measure ↥d.N) = κ • Measure.haar :=
-    Measure.isMulLeftInvariant_eq_smul _ _
+  let κ := haarFactor d.equivU
+  have hκ : (0 : ℝ) < κ := haarFactor_pos _
+  have hκ' := map_haar_eq d.equivU
   refine ⟨D', C₁ * (κ * (C₃ * (C₄ * C₂))), by positivity, fun a => ?_⟩
   set m : ↥d.G := d.diag a
   let F' : ↥d.G → ℝ := fun g => I.xiHC g * (d.logNormG g ^ D')⁻¹
-  have hσ : ∀ g D, 0 ≤ (d.logNormG g ^ D)⁻¹ := fun g D =>
-    inv_nonneg.2 (pow_nonneg (d.isLogNorm_logNormG.nonneg g) D)
+  have hσ := d.inv_logNormG_pow_nonneg
   have hF0 : ∀ g, 0 ≤ F' g := fun g => mul_nonneg (I.toIwasawaDecomp.xi_nonneg g) (hσ g D')
   have hFc : Continuous F' := I.toIwasawaDecomp.continuous_xi.mul
-    ((d.continuous_logNormG.pow D').inv₀ fun g =>
-      (pow_pos (zero_lt_one.trans_le (d.one_le_logNormG g)) D').ne')
+    (d.continuous_inv_logNormG_pow D')
   have hm : ((d.baseToM (d.base.diag a) : ↥d.flagLeviZ.M) : ↥d.G) = m := d.baseToG_diag a
   obtain ⟨hint, hle₃⟩ := h₃ (d.baseToM (d.base.diag a))
   have hδ := d.modularCharacter_flagLeviZ_baseToG (d.base.diag a)
@@ -462,7 +435,7 @@ theorem exists_lintegral_N_xiHC_le (IW : d.IwasawaDatum) (IW₀ : d.base.Iwasawa
         have hmeas : Measurable fun u : ↥d.flagLeviZ.U => ENNReal.ofReal (F' (m * u)) :=
           (hFc.comp (continuous_const.mul continuous_subtypeVal)).measurable.ennreal_ofReal
         rw [ofReal_integral_eq_lintegral_ofReal hUint (.of_forall fun _ => hF0 _)]
-        refine Eq.trans ?_ (lintegral_smul_measure κ _)
+        refine Eq.trans ?_ (lintegral_smul_measure (κ : ℝ≥0∞) _)
         rw [← hκ', lintegral_map hmeas (show Measurable d.equivU from
           d.equivU.continuous.measurable)]
     _ ≤ ENNReal.ofReal C₁ * (ENNReal.ofReal κ * ENNReal.ofReal
@@ -472,13 +445,6 @@ theorem exists_lintegral_N_xiHC_le (IW : d.IwasawaDatum) (IW₀ : d.base.Iwasawa
     _ = _ := by
         rw [← ENNReal.ofReal_mul hκ.le, ← ENNReal.ofReal_mul hC₁.le]
         congr 1; ring
-
-private theorem inv_pow_le_of_le_mul {x y C : ℝ} (hx : 0 < x) (hy : 0 < y) (h : y ≤ C * x)
-    (D : ℕ) : (x ^ D)⁻¹ ≤ C ^ D * (y ^ D)⁻¹ := by
-  rw [← div_eq_mul_inv, inv_le_comm₀ (by positivity)
-    (div_pos (pow_pos (pos_of_mul_pos_left (hy.trans_le h) hx.le) D) (by positivity)), inv_div,
-    div_le_iff₀ (pow_pos (pos_of_mul_pos_left (hy.trans_le h) hx.le) D), mul_comm, ← mul_pow]
-  exact pow_le_pow_left₀ hy.le h D
 
 /-- `σ_{G₀} ≤ C σ_G` on `GSpin(W)`. -/
 theorem exists_logNormG_base_diag_le :
@@ -536,13 +502,12 @@ theorem lemma_6_5_1_ii (IW : d.IwasawaDatum) :
   have hcont : Continuous fun h : ↥d.H => IW.xiHC h :=
     IW.toIwasawaDecomp.continuous_xi.comp continuous_subtypeVal
   have hcσ : Continuous fun h : ↥d.H => (d.logNormG h ^ D')⁻¹ :=
-    ((d.continuous_logNormG.comp continuous_subtypeVal).pow D').inv₀ fun h =>
-      (pow_pos (zero_lt_one.trans_le (d.one_le_logNormG h)) D').ne'
+    (d.continuous_inv_logNormG_pow D').comp continuous_subtypeVal
   have hint : Integrable (fun h : ↥d.H => IW.xiHC h * (d.logNormG h ^ D')⁻¹) Measure.haar := by
     refine ⟨(hcont.mul hcσ).aestronglyMeasurable, ?_⟩
     rw [hasFiniteIntegral_iff_ofReal (.of_forall fun h =>
-      mul_nonneg (d.xiHC_nonneg IW _)
-        (inv_nonneg.2 (pow_nonneg (d.isLogNorm_logNormG.nonneg _) D')))]
+      mul_nonneg (show 0 ≤ IW.xiHC _ from IW.toIwasawaDecomp.xi_nonneg _)
+        (d.inv_logNormG_pow_nonneg _ D'))]
     obtain ⟨c, -, hc, hH⟩ := d.exists_lintegral_H
     refine (hH _ (hcont.mul hcσ).measurable.ennreal_ofReal).trans_lt
       (ENNReal.mul_lt_top hc.lt_top ?_)

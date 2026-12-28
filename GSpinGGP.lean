@@ -383,6 +383,7 @@ import GSpinGGP.GGP.FlagRefinement
 import GSpinGGP.GGP.FrameFlag
 import GSpinGGP.Foundations.AbsFNorm
 import GSpinGGP.Foundations.FrameAppend
+import GSpinGGP.Foundations.FrameBasis
 import GSpinGGP.Literature.Cartan
 import GSpinGGP.GGP.LeviIwasawa
 import GSpinGGP.GGP.SpecialStabSO
@@ -542,6 +543,7 @@ import GSpinGGP.Foundations.BindIntegral
 import GSpinGGP.Foundations.WeilBind
 import GSpinGGP.Foundations.WeilMeasureSES
 import GSpinGGP.Foundations.WeilStages
+import GSpinGGP.Foundations.RealBounds
 import GSpinGGP.Foundations.SemidirectHaar
 import GSpinGGP.Foundations.CentralQuotientIntegrable
 import GSpinGGP.Foundations.QuotientProd

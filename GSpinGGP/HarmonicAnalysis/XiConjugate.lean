@@ -4,6 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.HarmonicAnalysis.HarishChandraXi
 import GSpinGGP.Foundations.ModularCharacter
+import TauCeti.Topology.Algebra.Group.ClosedSubgroup
+import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 
 /-!
 # Change of the Iwasawa decomposition in `Ξ`
@@ -43,62 +45,7 @@ def conj [IsTopologicalGroup G] {k : G} (hk : k ∈ I.K) : IwasawaDecomp G where
 
 variable [IsTopologicalGroup G] [LocallyCompactSpace G]
 
-/-- `ρ` of `G = (k P k⁻¹) K` is `ρ(k⁻¹ ·)`. -/
-theorem rho_conj {k : G} (hk : k ∈ I.K) (g : G) : (I.conj hk).rho g = I.rho (k⁻¹ * g) := by
-  let e : ↥I.P ≃ₜ* ↥(I.conj hk).P :=
-    { toMulEquiv := I.P.equivMapOfInjective _ (MulAut.conj k).injective
-      continuous_toFun := ((continuous_const.mul continuous_subtypeVal).mul
-        continuous_const).subtype_mk _
-      continuous_invFun := by
-        refine continuous_induced_rng.2 ?_
-        have h : ∀ x : ↥(I.conj hk).P,
-            (((I.P.equivMapOfInjective _ (MulAut.conj k).injective).symm x : ↥I.P) : G) =
-              k⁻¹ * x * k := fun x => by
-          obtain ⟨y, rfl⟩ := (I.P.equivMapOfInjective _ (MulAut.conj k).injective).surjective x
-          rw [MulEquiv.symm_apply_apply]
-          change (y : G) = k⁻¹ * (k * y * k⁻¹) * k
-          group
-        exact ((continuous_const.mul continuous_subtypeVal).mul continuous_const).congr
-          fun x => (h x).symm }
-  have hdec : g = (e (I.iwP (k⁻¹ * g)) : G) * (k * I.iwK (k⁻¹ * g)) := by
-    change g = k * (I.iwP (k⁻¹ * g) : G) * k⁻¹ * (k * I.iwK (k⁻¹ * g))
-    rw [show k * (I.iwP (k⁻¹ * g) : G) * k⁻¹ * (k * I.iwK (k⁻¹ * g)) =
-      k * ((I.iwP (k⁻¹ * g) : G) * I.iwK (k⁻¹ * g)) by group, I.iwP_mul_iwK]
-    group
-  rw [(I.conj hk).rho_eq_delta (I.K.mul_mem hk (I.iwK _).2) hdec]
-  exact congrArg NNReal.toReal (Measure.modularCharacter_continuousMulEquiv e _)
-
 variable [MeasurableSpace G] [BorelSpace G]
-
-/-- **`Ξ` is the same for `G = P K` and `G = (k P k⁻¹) K`**, `k ∈ K`. -/
-theorem xi_conj {k : G} (hk : k ∈ I.K) (g : G) : (I.conj hk).xi g = I.xi g := by
-  unfold xi
-  refine congrArg _ ?_
-  simp_rw [rho_conj]
-  rw [← integral_mul_left_eq_self (μ := (Measure.haar : Measure ↥I.K))
-    (fun x : ↥I.K => Real.sqrt (I.rho ((x : G) * g))) (⟨k, hk⟩⁻¹ : ↥I.K)]
-  simp only [Subgroup.coe_mul, Subgroup.coe_inv, mul_assoc]
-  rfl
-
-/-- **Conjugate parabolics give equivalent `Ξ`**: if `J.P = y I.P y⁻¹`, then
-`c Ξ_J ≤ Ξ_I ≤ C Ξ_J`, for any compact `I.K`, `J.K`. -/
-theorem exists_xi_equiv_of_conj [T2Space G] [SecondCountableTopology G] (J : IwasawaDecomp G)
-    {y : G} (hP : J.P = I.P.map (MulAut.conj y).toMonoidHom) :
-    ∃ c C : ℝ, 0 < c ∧ 0 < C ∧ ∀ g, c * J.xi g ≤ I.xi g ∧ I.xi g ≤ C * J.xi g := by
-  obtain ⟨p, hp, k, hk, h⟩ := I.mul_eq y⁻¹
-  have hy : y = k⁻¹ * p⁻¹ := by rw [← mul_inv_rev, ← h, inv_inv]
-  have hP' : (I.conj (I.K.inv_mem hk)).P = J.P := by
-    rw [hP]
-    change I.P.map _ = I.P.map _
-    ext x
-    simp only [Subgroup.mem_map, MulEquiv.coe_toMonoidHom, MulAut.conj_apply]
-    constructor
-    · rintro ⟨q, hq, rfl⟩
-      exact ⟨p * q * p⁻¹, I.P.mul_mem (I.P.mul_mem hp hq) (I.P.inv_mem hp), by rw [hy]; group⟩
-    · rintro ⟨q, hq, rfl⟩
-      exact ⟨p⁻¹ * q * p, I.P.mul_mem (I.P.mul_mem (I.P.inv_mem hp) hq) hp, by rw [hy]; group⟩
-  obtain ⟨c, C, hc, hC, h⟩ := (I.conj (I.K.inv_mem hk)).exists_xi_equiv J hP'
-  exact ⟨c, C, hc, hC, fun g => by simpa only [xi_conj] using h g⟩
 
 /-- **`Ξ` along a homomorphism**: let `G = P K`, `M = P' K'` and `φ : G → M` a continuous
 homomorphism with `φ(P) ⊆ P'`, `δ_{P'} ∘ φ = δ_P` on `P` and `K' = φ(K)`.  Then `Ξ^M ∘ φ = Ξ^G`. -/
@@ -141,6 +88,43 @@ theorem xi_map {M : Type*} [Group M] [TopologicalSpace M] [IsTopologicalGroup M]
   rw [hc, integral_smul_nnreal_measure, hint, smul_apply, huniv, NNReal.smul_def,
     ENNReal.smul_def, smul_eq_mul, smul_eq_mul, ENNReal.toReal_mul, ENNReal.coe_toReal, mul_inv]
   field_simp
+
+
+/-- **`Ξ` is the same for `G = P K` and `G = (k P k⁻¹) K`**, `k ∈ K`. -/
+theorem xi_conj [SecondCountableTopology G] {k : G} (hk : k ∈ I.K) (g : G) :
+    (I.conj hk).xi g = I.xi g := by
+  have hK : I.K = I.K.map (MulAut.conj k).toMonoidHom := by
+    ext x
+    rw [Subgroup.mem_map_equiv, MulAut.conj_symm_apply]
+    exact ⟨fun h => I.K.mul_mem (I.K.mul_mem (I.K.inv_mem hk) h) hk, fun h => by
+      simpa [mul_assoc] using I.K.mul_mem (I.K.mul_mem hk h) (I.K.inv_mem hk)⟩
+  let e : ↥I.P ≃ₜ* ↥(I.conj hk).P := (TauCeti.ContinuousAut.conj k).subgroupMap I.P
+  have h := I.xi_map (I.conj hk) (MulAut.conj k).toMonoidHom
+    (TauCeti.ContinuousAut.conj k).continuous (fun p => (e p).2)
+    (fun p => congrArg NNReal.toReal (Measure.modularCharacter_continuousMulEquiv e p)) hK g
+  rw [← h]
+  exact (((I.conj hk).xi_mul_right_mem_K (k * g) (I.K.inv_mem hk)).trans
+    ((I.conj hk).xi_mul_left_mem_K hk g)).symm
+
+/-- **Conjugate parabolics give equivalent `Ξ`**: if `J.P = y I.P y⁻¹`, then
+`c Ξ_J ≤ Ξ_I ≤ C Ξ_J`, for any compact `I.K`, `J.K`. -/
+theorem exists_xi_equiv_of_conj [T2Space G] [SecondCountableTopology G] (J : IwasawaDecomp G)
+    {y : G} (hP : J.P = I.P.map (MulAut.conj y).toMonoidHom) :
+    ∃ c C : ℝ, 0 < c ∧ 0 < C ∧ ∀ g, c * J.xi g ≤ I.xi g ∧ I.xi g ≤ C * J.xi g := by
+  obtain ⟨p, hp, k, hk, h⟩ := I.mul_eq y⁻¹
+  have hy : y = k⁻¹ * p⁻¹ := by rw [← mul_inv_rev, ← h, inv_inv]
+  have hP' : (I.conj (I.K.inv_mem hk)).P = J.P := by
+    rw [hP]
+    change I.P.map _ = I.P.map _
+    ext x
+    simp only [Subgroup.mem_map, MulEquiv.coe_toMonoidHom, MulAut.conj_apply]
+    constructor
+    · rintro ⟨q, hq, rfl⟩
+      exact ⟨p * q * p⁻¹, I.P.mul_mem (I.P.mul_mem hp hq) (I.P.inv_mem hp), by rw [hy]; group⟩
+    · rintro ⟨q, hq, rfl⟩
+      exact ⟨p⁻¹ * q * p, I.P.mul_mem (I.P.mul_mem (I.P.inv_mem hp) hq) hp, by rw [hy]; group⟩
+  obtain ⟨c, C, hc, hC, h⟩ := (I.conj (I.K.inv_mem hk)).exists_xi_equiv J hP'
+  exact ⟨c, C, hc, hC, fun g => by simpa only [xi_conj] using h g⟩
 
 end IwasawaDecomp
 
