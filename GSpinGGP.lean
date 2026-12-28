@@ -6,6 +6,7 @@ import GSpinGGP.Foundations.HaarLocal
 import GSpinGGP.Foundations.HaarBall
 import GSpinGGP.Foundations.HaarNormalQuotient
 import GSpinGGP.Foundations.ModularCharacter
+import GSpinGGP.Foundations.ModularCharacterBound
 import GSpinGGP.Foundations.ModularCharacterNormal
 import GSpinGGP.Foundations.UnitriangularHaar
 import GSpinGGP.Foundations.GLIwasawa
@@ -535,6 +536,7 @@ import GSpinGGP.HarmonicAnalysis.QuotientUnimodular
 import GSpinGGP.Foundations.CompactOpenExt
 import GSpinGGP.HarmonicAnalysis.HarishChandraXi
 import GSpinGGP.HarmonicAnalysis.XiConjugate
+import GSpinGGP.HarmonicAnalysis.XiExpBound
 import GSpinGGP.HarmonicAnalysis.TemperedCoefficient
 import GSpinGGP.HarmonicAnalysis.LeviComplement
 import GSpinGGP.HarmonicAnalysis.HullVolume
