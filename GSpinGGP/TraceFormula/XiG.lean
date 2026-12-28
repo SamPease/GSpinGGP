@@ -2,6 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.Foundations.RealBounds
 import GSpinGGP.Literature.HarishChandraXi
 import GSpinGGP.TraceFormula.Analytic
 import GSpinGGP.GGP.LeviIwasawa
@@ -147,23 +148,13 @@ theorem exists_integral_oppU_xiHC_le (L : d.FlagLeviDatum) (IW : d.IwasawaDatum)
     have hE1 : 1 ≤ 1 + Real.log (entryMaxNorm b d.G g) := by
       linarith [Real.log_nonneg (one_le_entryMaxNorm b d.G g)]
     have hσ1 : 1 ≤ d.logNormG g := d.one_le_logNormG g
-    have hEle : (1 + Real.log (entryMaxNorm b d.G g)) ^ D' ≤ C₃ ^ D' * d.logNormG g ^ D' := by
-      rw [← mul_pow]; exact pow_le_pow_left₀ (by linarith) (hσ g).2 D'
     have hinv : (d.logNormG g ^ D')⁻¹ ≤
-        C₃ ^ D' * ((1 + Real.log (entryMaxNorm b d.G g)) ^ D')⁻¹ := by
-      have hp : 0 < (1 + Real.log (entryMaxNorm b d.G g)) ^ D' := pow_pos (by linarith) D'
-      have hq : 0 < d.logNormG g ^ D' := pow_pos (by linarith) D'
-      calc (d.logNormG g ^ D')⁻¹
-          = (d.logNormG g ^ D')⁻¹ * ((1 + Real.log (entryMaxNorm b d.G g)) ^ D' *
-              ((1 + Real.log (entryMaxNorm b d.G g)) ^ D')⁻¹) := by
-            rw [mul_inv_cancel₀ hp.ne', mul_one]
-        _ ≤ (d.logNormG g ^ D')⁻¹ * (C₃ ^ D' * d.logNormG g ^ D' *
-              ((1 + Real.log (entryMaxNorm b d.G g)) ^ D')⁻¹) := by gcongr
-        _ = C₃ ^ D' * ((1 + Real.log (entryMaxNorm b d.G g)) ^ D')⁻¹ := by field_simp
+        C₃ ^ D' * ((1 + Real.log (entryMaxNorm b d.G g)) ^ D')⁻¹ :=
+      inv_pow_le_of_le_mul (zero_lt_one.trans_le hσ1) (by linarith) (hσ g).2 D'
     calc IW.xiHC g * (d.logNormG g ^ D')⁻¹
         ≤ (C₁ * I.xi g) * (C₃ ^ D' * ((1 + Real.log (entryMaxNorm b d.G g)) ^ D')⁻¹) :=
           mul_le_mul (hxiG g) hinv
-            (inv_nonneg.2 (pow_nonneg (zero_le_one.trans hσ1) D'))
+            (d.inv_logNormG_pow_nonneg g D')
             (mul_nonneg hC₁.le (I.xi_nonneg g))
       _ = (C₁ * C₃ ^ D') * (I.xi g * ((1 + Real.log (entryMaxNorm b d.G g)) ^ D')⁻¹) := by ring
   have hint_IW : Integrable (fun u : ↥L.opp.U =>
@@ -173,12 +164,11 @@ theorem exists_integral_oppU_xiHC_le (L : d.FlagLeviDatum) (IW : d.IwasawaDatum)
     · have hmul : Continuous fun u : ↥L.opp.U => (m : ↥d.G) * (u : ↥d.G) :=
         continuous_const.mul continuous_subtypeVal
       exact ((IW.toIwasawaDecomp.continuous_xi.comp hmul).mul
-        (((d.continuous_logNormG.comp hmul).pow D').inv₀ fun u =>
-          (pow_pos (zero_lt_one.trans_le (d.one_le_logNormG _)) D').ne')).aestronglyMeasurable
+        ((d.continuous_inv_logNormG_pow D').comp hmul)).aestronglyMeasurable
     · have hpos : 0 ≤ IW.xiHC ((m : ↥d.G) * (u : ↥d.G)) *
           (d.logNormG ((m : ↥d.G) * (u : ↥d.G)) ^ D')⁻¹ :=
         mul_nonneg (IW.toIwasawaDecomp.xi_nonneg _)
-          (inv_nonneg.2 (pow_nonneg (zero_le_one.trans (d.one_le_logNormG _)) D'))
+          (d.inv_logNormG_pow_nonneg _ D')
       rw [Real.norm_of_nonneg hpos]
       exact hpt u
   refine ⟨hint_IW, ?_⟩

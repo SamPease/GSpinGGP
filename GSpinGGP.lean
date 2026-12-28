@@ -7,6 +7,7 @@ import GSpinGGP.Foundations.HaarNullParam
 import GSpinGGP.Foundations.RegularAt
 import GSpinGGP.Foundations.HaarNormalQuotient
 import GSpinGGP.Foundations.ModularCharacter
+import GSpinGGP.Foundations.ModularCharacterNormal
 import GSpinGGP.Foundations.UnitriangularHaar
 import GSpinGGP.Foundations.GLIwasawa
 import GSpinGGP.Foundations.RankSemicontinuity
@@ -381,6 +382,11 @@ import GSpinGGP.GGP.SpecialLattice
 import GSpinGGP.Literature.SpecialKIwasawa
 import GSpinGGP.GGP.SpecialK
 import GSpinGGP.GGP.FlagRefinement
+import GSpinGGP.GGP.FrameFlag
+import GSpinGGP.Foundations.AbsFNorm
+import GSpinGGP.Foundations.FrameAppend
+import GSpinGGP.Foundations.FrameBasis
+import GSpinGGP.Literature.Cartan
 import GSpinGGP.GGP.LeviIwasawa
 import GSpinGGP.GGP.SpecialStabSO
 import GSpinGGP.GGP.SpecialLatticeMax
@@ -531,6 +537,7 @@ import GSpinGGP.HarmonicAnalysis.LatticeGrowth
 import GSpinGGP.HarmonicAnalysis.QuotientUnimodular
 import GSpinGGP.Foundations.CompactOpenExt
 import GSpinGGP.HarmonicAnalysis.HarishChandraXi
+import GSpinGGP.HarmonicAnalysis.XiConjugate
 import GSpinGGP.HarmonicAnalysis.TemperedCoefficient
 import GSpinGGP.HarmonicAnalysis.LeviComplement
 import GSpinGGP.HarmonicAnalysis.HullVolume
@@ -542,6 +549,9 @@ import GSpinGGP.Foundations.BindIntegral
 import GSpinGGP.Foundations.WeilBind
 import GSpinGGP.Foundations.WeilMeasureSES
 import GSpinGGP.Foundations.WeilStages
+import GSpinGGP.Foundations.RealBounds
+import GSpinGGP.Foundations.SemidirectHaar
+import GSpinGGP.Foundations.CentralQuotientIntegrable
 import GSpinGGP.Foundations.QuotientProd
 import GSpinGGP.Foundations.NontrivialAddChar
 import GSpinGGP.Foundations.NormDescent
@@ -673,6 +683,10 @@ import GSpinGGP.TraceFormula.DxTransport
 import GSpinGGP.Foundations.CharacterAverage
 import GSpinGGP.GGP.SpecPOpen
 import GSpinGGP.TraceFormula.LogNormH
+import GSpinGGP.TraceFormula.XiDiagonal
+import GSpinGGP.TraceFormula.XiRestrictH
+import GSpinGGP.TraceFormula.XiBase
+import GSpinGGP.TraceFormula.XiIntegrableH
 import GSpinGGP.TraceFormula.XiIntegral
 import GSpinGGP.TraceFormula.ExplicitIntertwining
 import GSpinGGP.Sanity.XiIntegral

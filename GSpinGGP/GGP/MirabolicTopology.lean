@@ -47,6 +47,9 @@ instance locallyCompactSpace_GSpin_QW : LocallyCompactSpace (GSpin d.QW) :=
 instance secondCountableTopology_GSpin_QV : SecondCountableTopology (GSpin d.QV) :=
   subgroup_secondCountableTopology F _ _
 
+instance secondCountableTopology_GSpin_QW : SecondCountableTopology (GSpin d.QW) :=
+  subgroup_secondCountableTopology F _ _
+
 /-- `H_{Q̄}` is closed in `GSpin(Ṽ)`.  Unified: every local field. -/
 theorem isClosed_auxStab : IsClosed (d.auxStab : Set (GSpin d.QV)) :=
   (isClosed_flagStab d.isHypFrame_aux.stepFlag).preimage (GSpin.continuous_map d.auxEmb d.nondeg_QV)

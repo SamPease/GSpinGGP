@@ -376,4 +376,11 @@ theorem isMulRightInvariant_haar_GL {K ι : Type*} [Field K] [TopologicalSpace K
     (Measure.haar : Measure (GL ι K)).IsMulRightInvariant :=
   isMulRightInvariant_haar_of_modularCharacter_eq_one modularCharacter_GL_eq_one
 
+/-- The modular character of a subgroup depends only on the subgroup. -/
+theorem modularCharacter_congr {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] {P P' : Subgroup G} [LocallyCompactSpace ↥P] [LocallyCompactSpace ↥P']
+    (h : P = P') (x : G) (hx : x ∈ P) (hx' : x ∈ P') :
+    modularCharacter (⟨x, hx⟩ : ↥P) = modularCharacter (⟨x, hx'⟩ : ↥P') := by
+  subst h; rfl
+
 end MeasureTheory.Measure

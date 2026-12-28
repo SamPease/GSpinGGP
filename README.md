@@ -60,7 +60,7 @@ As of December 2026:
   depends on 6 of them. A `sorry` is a step this project still owes.
 - **Assumed results.** Results from the literature are assumed as `axiom`s in `GSpinGGP/Literature/`, each
   with a docstring citing its source. They are where the formalization stops, and are not meant to be
-  proved here. There are 54; `local_ggp` uses 47 of the 54. All of them enter through its non-archimedean
+  proved here. There are 55; `local_ggp` uses 47 of the 55. All of them enter through its non-archimedean
   case. They are described under [Literature axioms](#literature-axioms).
 - **Definitions are never axiomatized.** `GSpinGGP/Sanity/` checks key definitions on small cases (a
   few of these checks are hand computations recorded as `sorry` statements).
@@ -127,18 +127,19 @@ There are two classes of axiom:
   stated without proof in their sources.)
 - A **derived** axiom is a short, explicit combination of such statements, or a printed statement
   whose hypotheses are checked for our object in the docstring only; the docstring quotes the
-  ingredients and gives the steps. 41 of the 54 are derived (`scripts/derived-axioms.txt`); each is
+  ingredients and gives the steps. 42 of the 55 are derived (`scripts/derived-axioms.txt`); each is
   described [below](#the-derived-axioms).
 
 ### Axioms not used by the main theorem
 
-Seven of the 54 are not used by `local_ggp`. They are inputs of steps not yet assembled.
+Eight of the 55 are not used by `local_ggp`. They are inputs of steps not yet assembled.
 
 | Axiom | Source | Intended for |
 |---|---|---|
 | `exists_iwasawaPair_xi_sq_integrable` | Waldspurger 2003, Lemme II.1.5 | estimates of Thesis Ch. 8 and 10 |
 | `exists_iwasawaPair_xi_le_sqrt_rho` | Beuzart-Plessis, Prop 1.5.1(ii); Waldspurger 2003, Lemme II.4.4 | estimates of Thesis Ch. 8 and 10 |
 | `exists_iwasawaPair_integral_oppU_xi_le` | Waldspurger 2003, Prop II.4.5; cf. Beuzart-Plessis, Prop 1.5.1(iv) | estimates of Thesis Ch. 8 and 10 |
+| `waldspurger2003_cartan` | Waldspurger 2003, §I.1 (4), p. 241, and p. 255 | the same (used in the proof of Thesis Lemma 8.2.1(i)–(ii)) |
 | `waldspurger2010_whittaker_line` | Waldspurger 2010 (*2ème partie*), §3.5, p. 26 | the Whittaker expansion of the inducing data in Thesis Prop. 9.3.7 |
 | `waldspurger2010_lemme_3_7_i` | Waldspurger 2010 (*2ème partie*), Lemme 3.7(i), p. 31 | the same |
 | `waldspurger2010_lemme_3_7_ii_top` | Waldspurger 2010 (*2ème partie*), Lemme 3.7(ii), p. 31, for `h = k`, and Lemme 3.6, p. 27 | the same |
@@ -261,7 +262,7 @@ Lean statement. The docstrings give the full detail.
 </details>
 
 <details>
-<summary>Iwasawa decompositions (2)</summary>
+<summary>Iwasawa and Cartan decompositions (3)</summary>
 
 - `tits_iwasawa`: the Iwasawa decomposition as stated by Tits, from the valuation of the root datum
   of Bruhat–Tits. The identification of Tits's `Z(F)U⁺(F)` with a stabilizer of full isotropic flags
@@ -271,6 +272,12 @@ Lean statement. The docstrings give the full detail.
   2003's Iwasawa decomposition for the fixer of a special point, the latter stated without proof,
   applied through Waldspurger 2010 §7.1–7.2, stated without proof there, and the Bruhat–Tits
   identification of the buildings of `GSpin` and `SO`. Every step is written in the docstring.
+- `waldspurger2003_cartan`: the Cartan decomposition `G = ⋃ K m K` over the closed chamber of the
+  Levi subgroup of a minimal parabolic subgroup, printed for connected reductive groups and
+  recalled without proof in Waldspurger 2003, §I.1 (4), with the compact set of p. 255, whose
+  existence is asserted there without proof, that replaces `m` by an element of the split torus.
+  The identification of the split torus and the chamber of `GSpin(V)` with the diagonal elements
+  of a maximal hyperbolic frame is written in the docstring.
 
 </details>
 

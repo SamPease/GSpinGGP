@@ -4,6 +4,7 @@ import GSpinGGP.Literature.BPQuasiCharacter
 import GSpinGGP.Literature.BPQuasiCharacterDecomp
 import GSpinGGP.Literature.BPRegNilVanish
 import GSpinGGP.Literature.BPThetaF
+import GSpinGGP.Literature.Cartan
 import GSpinGGP.Literature.GSpin
 import GSpinGGP.Literature.GermUniqueLevi
 import GSpinGGP.Literature.GxLift

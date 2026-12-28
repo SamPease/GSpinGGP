@@ -38,6 +38,7 @@ import GSpinGGP.Sanity.AxiomRedTeam.InducedCharacter
 import GSpinGGP.Sanity.AxiomRedTeam.RodierGLPart
 import GSpinGGP.Sanity.AxiomRedTeam.GLWhittaker
 import GSpinGGP.Sanity.AxiomRedTeam.Localization
+import GSpinGGP.Sanity.AxiomRedTeam.Cartan
 
 /-!
 # Checks of the literature axioms on small instances
@@ -384,6 +385,12 @@ the axiom it tests.  `local_ggp` does not import this file.
   (`preHyps_and_descentJac_eq_zero`, `split4r1_preHyps_and_descentJac_eq_zero`); automation
   probes (`automation_probe`, `automation_probe_general`, live). Not covered: V at `diag x` not
   central, an index other than `1`, a nontrivial Jacobian on a GGP datum.
+* `waldspurger2003_cartan` (`AxiomRedTeam/Cartan.lean`): V for `dim V = 1`, where `GSpin(V)` is a
+  noncompact centre (`cartan_check_line`), and for a hyperbolic plane, where the chamber is the
+  whole torus (`cartan_check_split_plane`), both with `Γ = {1}`; V on the torus of the frame for
+  `n = 1`, `W ≠ 0`, where the chamber is proper (`cartan_check_torus_rank_one`); C, the
+  decomposition over the opposite chamber (`cartan_opposite_chamber`); automation probes. Not
+  covered: the full group in a case with a proper chamber.
 
 `WholeSystem.lean` also proves, at `toyD`, the conclusions of several `sorry` statements on the
 path of the main theorem and the multiplicity formula for the trivial representation, with both
