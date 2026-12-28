@@ -670,3 +670,4 @@ import GSpinGGP.GGP.FlagUnipExp
 import GSpinGGP.GGP.GLLiftModulus
 import GSpinGGP.GGP.MirabolicTopology
 import GSpinGGP.GGP.MirabolicCentre
+import GSpinGGP.GGP.GLLiftLevi
