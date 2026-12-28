@@ -494,6 +494,7 @@ import GSpinGGP.TraceFormula.DescentLift
 import GSpinGGP.TraceFormula.HDescentApply
 import GSpinGGP.TraceFormula.HDescentCentralizer
 import GSpinGGP.TraceFormula.HDescentLift
+import GSpinGGP.TraceFormula.ThetaLift
 import GSpinGGP.TraceFormula.DiagNbhdScalar
 import GSpinGGP.TraceFormula.DiagNbhdSign
 import GSpinGGP.TraceFormula.DiagNbhdSignCore
@@ -566,6 +567,7 @@ import GSpinGGP.Sanity.WeightedOrbitalAudit
 import GSpinGGP.Sanity.ThetaFBPAudit
 import GSpinGGP.Sanity.DcQuotientAudit
 import GSpinGGP.Sanity.DescentLiftAudit
+import GSpinGGP.Sanity.ThetaLiftAudit
 import GSpinGGP.Sanity.ToyThetaF
 import GSpinGGP.Sanity.GammaGAudit
 import GSpinGGP.Sanity.WeylIntegrationL1Audit

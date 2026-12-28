@@ -124,7 +124,7 @@ private theorem integrable_chi_mul (χ : CentralCharOn d) {φ : ↥d.G → ℂ}
 /-- **The pointwise decomposition over `D_x`**: for `f̃` supported in `Ω_x^G` and `Y ∈ G_x(F)` in
 `A_G(F) Ω_x`, at most one `w ∈ D_x` has `w⁻¹ Y w ∈ Ω_x`, and there is one if `Y ∈ Ω_x^G`; hence the
 descent property of `f̃` at `w⁻¹ g` gives `η_x^G(Y)^{1/2} f̃((kg)⁻¹ Y (kg))` as a sum over `D_x`. -/
-private theorem sqrt_mul_eq_sum_dxReps {Ωx : Set ↥d.G}
+theorem sqrt_mul_eq_sum_dxReps {Ωx : Set ↥d.G}
     (hΩ : IsGoodDomain d.G d.lie (d.diag x) Ωx)
     (hrig : ∀ g : ↥d.G, ∀ a ∈ d.AG, ∀ y ∈ Ωx, ∀ z ∈ Ωx, g * y * g⁻¹ = a * z →
       g ∈ d.centralizerModAG (d.diag x))
