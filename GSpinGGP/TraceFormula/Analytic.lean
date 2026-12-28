@@ -12,7 +12,7 @@ import GSpinGGP.HarmonicAnalysis.PolynomialGrowth
 import GSpinGGP.TraceFormula.SpinorNorm
 import GSpinGGP.Literature.Tits
 import GSpinGGP.Foundations.VanDantzig
-import GSpinGGP.TraceFormula.GoodParabolic
+import GSpinGGP.TraceFormula.GoodParabolicOpen
 import GSpinGGP.TraceFormula.AMinGrowth
 
 /-!
@@ -57,9 +57,10 @@ of Thesis Ch. 8 and 10 and proves the bookkeeping around it.
   regularity of the Weil measure it uses is the instance `GGPData.weaklyRegular_weilMeasureHG`).
 * `sorry` (own work, Thesis Ch. 8 and 10, adapted from BP Ch. 6, 8): `kernelK_bound` (Thm 10.1.1(i)),
   `kernelK_bound_scusp` (Thm 10.1.1(ii)),
-  `lemma_6_5_1_i/ii/iii` (Thesis Lemma 8.2.1); `exists_good_minimal_parabolic` (Thesis
-  Prop 8.1.1(i)) is proved from `TraceFormula/GoodParabolic.lean` except for the Haar-null
-  complement of `H(F) P̄(F)` (an inline `sorry`).
+  `lemma_6_5_1_i/ii/iii` (Thesis Lemma 8.2.1).
+* `exists_good_minimal_parabolic` (Thesis Prop 8.1.1(i)), from `TraceFormula/GoodParabolic.lean`
+  (the flags; `H ∩ Ū_min = 1`) and `TraceFormula/GoodParabolicOpen.lean` (`H(F) P̄(F)` is open with
+  Haar-null complement).
 * From the derived literature axiom `tits_iwasawa` (Tits, Corvallis 1979, §3.3.2, with
   Bruhat–Tits): `exists_iwasawaDatum`, with the general lemma `IsotropicFlag.exists_isFull`
   (`Foundations/GSpin.lean`).
@@ -715,10 +716,8 @@ theorem exists_good_minimal_parabolic :
     (by rw [d.Q0_z00]; exact d.ν.ne_zero)
   have h0' : ∀ h, b ⟨0, h⟩ = d.z00 := fun _ => h0
   refine ⟨flagW hb hf h0', flagV hb hf h0', isFull_flagW hb hf h0', isFull_flagV hb hf h0',
-    H_inf_whittU_eq_bot hb hf h0', isOpen_H_mul_whittB hb hf h0', ?_⟩
-  -- the complement of `H(F) P̄(F)` is Haar-null: not formalized (it needs the Zariski-closed
-  -- complement of the open orbit)
-  sorry
+    H_inf_whittU_eq_bot hb hf h0', isOpen_H_mul_whittB hb hf h0',
+    haar_H_mul_whittB_compl_eq_zero hb hf h0'⟩
 
 /-- `C_c^∞(A_G(F)\G(F), χ⁻¹) ⊆ 𝒞(A_G(F)\G(F), χ⁻¹)`, for `F` non-archimedean. A locally constant
 function compactly supported modulo the centre is bi-invariant under a compact open subgroup (van
