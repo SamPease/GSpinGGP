@@ -477,6 +477,22 @@ theorem IsDiagProductDomain.mono {N N₂ : Set ↥d.G} {N' N'₂ : Set ↥(d.res
   small y hy := let ⟨g, hg, hgy⟩ := h.small y hy; ⟨g, hg, hN hgy⟩
 
 variable {d hx} in
+/-- `Ω'` lies in every `G'_x(F)`-conjugation-invariant set containing `M'`. -/
+theorem IsDiagProductDomain.left_subset {M : Set ↥d.G} {M' Ω' S' : Set ↥(d.restrictFix x hx).G}
+    {M'' Ω'' : Set ↥(d.torusOf x)} (hP : d.IsDiagProductDomain hx M M' M'' Ω' Ω'')
+    (hM : M' ⊆ S') (hS : ∀ g z, z ∈ S' → g * z * g⁻¹ ∈ S') : Ω' ⊆ S' := fun z hz => by
+  obtain ⟨g, hg⟩ := hP.small_left z hz
+  simpa [mul_assoc] using hS g⁻¹ _ (hM hg)
+
+variable {d hx} in
+/-- `Ω''` lies in every `T_x(F)`-conjugation-invariant set containing `M''`. -/
+theorem IsDiagProductDomain.right_subset {M : Set ↥d.G} {M' Ω' : Set ↥(d.restrictFix x hx).G}
+    {M'' Ω'' S'' : Set ↥(d.torusOf x)} (hP : d.IsDiagProductDomain hx M M' M'' Ω' Ω'')
+    (hM : M'' ⊆ S'') (hS : ∀ s t, t ∈ S'' → s * t * s⁻¹ ∈ S'') : Ω'' ⊆ S'' := fun t ht => by
+  obtain ⟨s, hs⟩ := hP.small_right t ht
+  simpa [mul_assoc] using hS s⁻¹ _ (hM hs)
+
+variable {d hx} in
 /-- **Descent domains survive shrinking `Ω`**: in `IsDescentDomain` the set `Ω` enters only
 through `IsInvariantClopen d Ω`, `diag x ∈ Ω` and the hypothesis `diag t ∈ Ω` of the covering
 clause, so a smaller invariant open and closed `Ω₂ ∋ diag x` gives a descent domain with the same
@@ -524,21 +540,10 @@ theorem exists_isDescentDomain_isDiagProductDomain
   refine ⟨ω', U, Ω', Ω'', hP.mono Set.inter_subset_left Set.inter_subset_left
     Set.inter_subset_left, hD.anti_domain hP.isInvariantClopen
       ⟨1, d.AG.one_mem, d.diag x, subset_conjSat _ hP.diag_mem, one_mul _⟩ hsub,
-    fun z hz => ?_, fun t ht => ?_⟩
-  · obtain ⟨g, hg⟩ := hP.small_left z hz
-    have := hω'.2.2.1 g⁻¹ _ hg.2
-    rwa [show g⁻¹ * (g * z * g⁻¹) * g⁻¹⁻¹ = z by group] at this
-  · obtain ⟨s, hs⟩ := hP.small_right t ht
-    have hsx : ((s : ↥(GSpin d.QW)))⁻¹ * x * ((s : ↥(GSpin d.QW))⁻¹)⁻¹ = x := by
-      have hc : (s : ↥(GSpin d.QW)) * x = x * s :=
-        Subgroup.mem_centralizer_singleton_iff.mp s.property.1
-      calc ((s : ↥(GSpin d.QW)))⁻¹ * x * ((s : ↥(GSpin d.QW))⁻¹)⁻¹
-          = (s : ↥(GSpin d.QW))⁻¹ * (x * s) := by group
-        _ = x := by rw [← hc]; group
-    have := hUpm _ (Or.inl hsx) _ hs.2
-    rwa [show ((s : ↥(GSpin d.QW)))⁻¹ * ((s * t * s⁻¹ : ↥(d.torusOf x)) : ↥(GSpin d.QW)) *
-      ((s : ↥(GSpin d.QW))⁻¹)⁻¹ = t by simp only [Subgroup.coe_mul, Subgroup.coe_inv]; group]
-      at this
+    hP.left_subset Set.inter_subset_right hω'.2.2.1,
+    hP.right_subset Set.inter_subset_right fun s _ ht =>
+      hUpm s (Or.inl (mul_inv_eq_iff_eq_mul.mpr
+        (Subgroup.mem_centralizer_singleton_iff.mp s.2.1))) _ ht⟩
 
 end Product
 
