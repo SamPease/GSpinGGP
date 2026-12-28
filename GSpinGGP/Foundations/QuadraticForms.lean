@@ -20,7 +20,8 @@ their proofs in the Tau Ceti library (`TauCeti.equivalent_of_equivalent_prod`,
 * `cartan_dieudonne_even`: an element of `SO(Q)` is a product of pairs of reflections in
   anisotropic vectors (E. Artin, *Geometric Algebra*, Ch. III).
 
-Also `isNondeg_iff_nondegenerate`: `IsNondeg` is Mathlib's `QuadraticMap.Nondegenerate`.
+Also `isNondeg_iff_nondegenerate`: `IsNondeg` is Mathlib's `QuadraticMap.Nondegenerate`, and
+`IsHypFrame.bform_ee`, `bform_fe`, …: the values of `b` on a hyperbolic frame.
 -/
 
 noncomputable section
@@ -1049,5 +1050,37 @@ theorem _root_.QuadraticMap.IsometryEquiv.apply_ofInjectiveIsometry {Q₁ : Quad
   exact congrArg Subtype.val (eJ.apply_symm_apply _)
 
 end IsometryEquivHelpers
+
+/-! ## The values of `b` on a hyperbolic frame -/
+
+namespace IsHypFrame
+
+variable {K : Type*} [Field K] [Invertible (2 : K)] {V : Type*} [AddCommGroup V] [Module K V]
+  {Q : QuadraticForm K V} {W : Submodule K V} {n : ℕ} {e f : Fin n → V} (hF : IsHypFrame Q W e f)
+
+include hF
+
+theorem bform_ee (i j : Fin n) : bform Q (e i) (e j) = 0 := by
+  have := hF.polar_ee i j
+  rw [polar_eq_two_mul_bform] at this
+  exact (mul_eq_zero.1 this).resolve_left (Invertible.ne_zero 2)
+
+theorem bform_ff (i j : Fin n) : bform Q (f i) (f j) = 0 := hF.symm.bform_ee i j
+
+theorem bform_fe (i j : Fin n) : bform Q (f i) (e j) = if j = i then ⅟2 else 0 := by
+  have := hF.polar_fe i j
+  rw [polar_eq_two_mul_bform] at this
+  rw [← invOf_mul_cancel_left (2 : K) (bform Q (f i) (e j)), this]
+  split_ifs <;> simp
+
+theorem bform_e_mem {w : V} (hw : w ∈ W) (i : Fin n) : bform Q (e i) w = 0 := by
+  have := ((hF.mem_iff w).1 hw i).1
+  rw [polar_eq_two_mul_bform, bform_comm] at this
+  exact (mul_eq_zero.1 this).resolve_left (Invertible.ne_zero 2)
+
+theorem bform_f_mem {w : V} (hw : w ∈ W) (i : Fin n) : bform Q (f i) w = 0 :=
+  hF.symm.bform_e_mem hw i
+
+end IsHypFrame
 
 end GSpinGGP

@@ -58,7 +58,13 @@ For every $\delta>0$ there is $\epsilon>0$ with
 $\int_{H(F)/A_{G,H}(F)}\Xi^G(h)e^{\epsilon\sigma(h)}(1+|\lambda(h)|)^{-\delta}\,dh<\infty$.
 \end{lemma}
 \begin{proof}
-Not yet formalized (adapted from \cite{BP} Lemma 6.5.1(iii)).
+\leanok
+For $a\in\GSpin(W)$ the integral over $aN$ is $\ll\Xi^{G_0}(a)e^{\epsilon_0\sigma(a)}$, and
+Lemma~\ref{lemma_6_5_1_i} for $G_0$ applies. That bound follows from the estimate of the integral over $aN$ in
+the proof of Lemma~\ref{lemma_6_5_1_ii} where $\sigma(n)\ll\sigma(a)$, and elsewhere from the convergence of
+$\int_N\Xi^G(n)e^{\epsilon\sigma(n)}(1+|\lambda(n)|)^{-\delta}\,dn$. For the latter, averaging over a
+one-dimensional torus reduces $\lambda$ to a non-degenerate character of a maximal unipotent subgroup, and
+\cite{BP} Cor.~B.3.2 applies (compare \cite{BP} Lemma 6.5.1(iii)).
 \end{proof}
 
 \begin{proposition}[Thesis Prop.~8.4.1(ii)]

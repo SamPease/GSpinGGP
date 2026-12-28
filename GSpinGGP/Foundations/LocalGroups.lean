@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import Mathlib
 import TauCeti.RingTheory.Adjoin.Unit
 import GSpinGGP.Foundations.Determinant
+import GSpinGGP.HarmonicAnalysis.LogNorm
 import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
 import TauCeti.Topology.Algebra.Group.Units
 
@@ -1507,6 +1508,23 @@ lemma logNorm_mul_le (G : Subgroup Aˣ) (g h : ↥G) :
   have := Real.log_le_log (by linarith [one_le_maxNorm (F := F) G (g * h)]) (maxNorm_mul_le G g h)
   rw [Real.log_mul (by linarith) (by linarith)] at this
   unfold logNorm; linarith
+
+/-- `σ` is continuous. -/
+theorem continuous_logNorm (G : Subgroup Aˣ) [IsTopologicalGroup ↥G] :
+    Continuous (logNorm F G) := by
+  have hv : Continuous fun g : ↥G => ((g : Aˣ) : A) :=
+    Units.continuous_val.comp continuous_subtypeVal
+  exact continuous_const.add ((continuous_const.max (((continuous_lmulPi F).comp hv).norm.max
+    ((continuous_lmulPi F).comp (hv.comp continuous_inv)).norm)).log fun g =>
+      (zero_lt_one.trans_le (one_le_maxNorm (F := F) G g)).ne')
+
+/-- `σ` is a log-norm in the sense of `IsLogNorm`. -/
+theorem isLogNorm_logNorm (G : Subgroup Aˣ) [IsTopologicalGroup ↥G] :
+    IsLogNorm (logNorm F G) where
+  one_le := one_le_logNorm G
+  mul_le := logNorm_mul_le G
+  inv_eq := logNorm_inv G
+  bddAbove_image _ hK := hK.bddAbove_image (continuous_logNorm G).continuousOn
 
 end LogNorm
 

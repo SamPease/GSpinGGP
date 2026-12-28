@@ -246,6 +246,9 @@ theorem exists_lintegral_xiHC_pair_one_lt_top (IW : d.IwasawaDatum) :
 theorem eq_one_of_mem_N_of_r_eq_zero (hr : d.r = 0) (n : ↥d.N) : n = 1 :=
   Subtype.ext (eq_one_of_specP_eq_one d.nondeg_QV (d.specP_eq_one_of_mem_N hr n.2) n.2.2.2.2)
 
+theorem subsingleton_N_of_r_eq_zero (hr : d.r = 0) : Subsingleton ↥d.N :=
+  subsingleton_of_forall_eq 1 (d.eq_one_of_mem_N_of_r_eq_zero hr)
+
 /-- For `r = 0`, `Ξ^G(h_W, 1)² σ_{A_{G,H}\G}(h)^{-D}` is integrable on `H/A_{G,H}` for some `D`. -/
 theorem exists_integrable_xiHC_fst_sq (hr : d.r = 0) (IW : d.IwasawaDatum) :
     ∃ D : ℕ, Integrable (fun q : d.HmodAGH =>
@@ -272,9 +275,7 @@ theorem exists_integrable_xiHC_fst_sq (hr : d.r = 0) (IW : d.IwasawaDatum) :
     obtain ⟨c, -, hc, hH⟩ := d.exists_lintegral_H
     refine (hH _ (hcont.mul hcσ).measurable.ennreal_ofReal).trans_lt ?_
     refine ENNReal.mul_lt_top hc.lt_top ?_
-    have : Subsingleton ↥d.N :=
-      ⟨fun a b => (d.eq_one_of_mem_N_of_r_eq_zero hr a).trans
-        (d.eq_one_of_mem_N_of_r_eq_zero hr b).symm⟩
+    have := d.subsingleton_N_of_r_eq_zero hr
     have h2 : ∀ a : GSpin d.QW, ∫⁻ n : ↥d.N, ENNReal.ofReal
         (IW.xiHC (d.pair (d.fst ((d.diagToH a * d.inrToH n : ↥d.H) : ↥d.G), 1)) ^ 2 *
           (d.logNormG ((d.diagToH a * d.inrToH n : ↥d.H) : ↥d.G) ^ D)⁻¹) ∂Measure.haar =
@@ -370,6 +371,26 @@ theorem exists_logNormG_base_diag_le :
           (CliffordAlgebra.map (QuadraticMap.Isometry.inl d.base.QW d.base.QZ)).toLinearMap) ∘ₗ
         LinearMap.fst F (CliffordAlgebra d.QW) (CliffordAlgebra d.QV))
           (((d.diag a : ↥d.G) : d.ambientˣ) : d.ambient) + 0 := fun a =>
+    Prod.ext ((add_zero _).trans (add_zero _)).symm ((add_zero _).trans (zero_add _)).symm
+  refine ⟨C, hC, fun a => h _ _ _ _ (key a) ?_⟩
+  rw [← map_inv, ← map_inv]
+  exact key a⁻¹
+
+/-- `σ_G(a, a) ≤ C σ_{G₀}(a, a)` on `GSpin(W)`. -/
+theorem exists_logNormG_diag_le_base :
+    ∃ C : ℝ, 1 ≤ C ∧ ∀ a : GSpin d.QW,
+      d.logNormG (d.diag a) ≤ C * d.base.logNormG (d.base.diag a) := by
+  obtain ⟨C, hC, h⟩ := exists_logNorm_le_of_affine (F := F)
+    ((LinearMap.inl F (CliffordAlgebra d.QW) (CliffordAlgebra d.QV) +
+      LinearMap.inr F (CliffordAlgebra d.QW) (CliffordAlgebra d.QV) ∘ₗ
+        (CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ)).toLinearMap) ∘ₗ
+      LinearMap.fst F (CliffordAlgebra d.QW) (CliffordAlgebra d.base.QV)) (0 : d.ambient)
+  have key : ∀ a : GSpin d.QW, (((d.diag a : ↥d.G) : d.ambientˣ) : d.ambient) =
+      ((LinearMap.inl F (CliffordAlgebra d.QW) (CliffordAlgebra d.QV) +
+        LinearMap.inr F (CliffordAlgebra d.QW) (CliffordAlgebra d.QV) ∘ₗ
+          (CliffordAlgebra.map (QuadraticMap.Isometry.inl d.QW d.QZ)).toLinearMap) ∘ₗ
+        LinearMap.fst F (CliffordAlgebra d.QW) (CliffordAlgebra d.base.QV))
+          (((d.base.diag a : ↥d.base.G) : d.base.ambientˣ) : d.base.ambient) + 0 := fun a =>
     Prod.ext ((add_zero _).trans (add_zero _)).symm ((add_zero _).trans (zero_add _)).symm
   refine ⟨C, hC, fun a => h _ _ _ _ (key a) ?_⟩
   rw [← map_inv, ← map_inv]

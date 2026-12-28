@@ -59,6 +59,28 @@ def jointE (e : Fin n → d.V0) : Fin (n + d.r) → d.V :=
 def jointF (f : Fin n → d.V0) : Fin (n + d.r) → d.V :=
   Fin.append (d.iota0 ∘ f) (zbD (d := d) ∘ Fin.rev)
 
+theorem jointF_natAdd (e : Fin n → d.V0) (j : Fin d.r) :
+    jointF e (Fin.natAdd n j) = (2 * (d.ν : F))⁻¹ • d.zV ((j : ℤ) + 1) := by
+  rw [jointF, Fin.append_right, Function.comp_apply, zbD]
+  congr 2
+  have := j.isLt
+  rw [Fin.val_rev]; omega
+
+theorem jointE_natAdd (f : Fin n → d.V0) (j : Fin d.r) :
+    jointE f (Fin.natAdd n j) = d.zV (-(j : ℤ) - 1) := by
+  rw [jointE, Fin.append_right, Function.comp_apply, zb]
+  congr 1
+  have := j.isLt
+  rw [Fin.val_rev]; omega
+
+theorem jointF_castAdd (e : Fin n → d.V0) (i : Fin n) :
+    jointF e (Fin.castAdd d.r i) = d.iota0 (e i) := by
+  rw [jointF, Fin.append_left, Function.comp_apply]
+
+theorem jointE_castAdd (f : Fin n → d.V0) (i : Fin n) :
+    jointE f (Fin.castAdd d.r i) = d.iota0 (f i) := by
+  rw [jointE, Fin.append_left, Function.comp_apply]
+
 /-- `ι₀ : V₀ → V` as an isometry. -/
 def iota0Isom : d.base.QV →qᵢ d.QV := ⟨d.iota0, d.QV_iota0⟩
 
