@@ -273,14 +273,9 @@ theorem conj_mem_lie {m : d.ambientˣ} (hm : m ∈ L.Mamb) {X : d.ambient} (hX :
 
 /-- **`D^L` is invariant under conjugation by `M`**. -/
 theorem weylDisc_lie_conj {m : d.ambientˣ} (hm : m ∈ L.Mamb) (x : d.ambientˣ) :
-    weylDisc L.lie (m * x * m⁻¹) = weylDisc L.lie x := by
-  refine weylDisc_units_conj L.lie m (le_antisymm ?_ fun X hX => ?_) x
-  · rintro _ ⟨X, hX, rfl⟩
-    exact L.conj_mem_lie hm hX
-  · refine ⟨_, L.conj_mem_lie (L.Mamb.inv_mem hm) hX, ?_⟩
-    change (m : d.ambient) * (((m⁻¹ : d.ambientˣ) : d.ambient) * X * ((m⁻¹⁻¹ : d.ambientˣ) :
-      d.ambient)) * ((m⁻¹ : d.ambientˣ) : d.ambient) = X
-    simp [mul_assoc]
+    weylDisc L.lie (m * x * m⁻¹) = weylDisc L.lie x :=
+  weylDisc_units_conj_of_mem L.lie m (fun _ => L.conj_mem_lie hm)
+    (fun _ => L.conj_mem_lie (L.Mamb.inv_mem hm)) x
 
 end FlagLeviDatum
 

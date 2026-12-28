@@ -2,6 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.Foundations.SubgroupConj
 import GSpinGGP.Foundations.SubgroupTransport
 import GSpinGGP.TraceFormula.SOLie
 import GSpinGGP.Foundations.BilinFormAdjoint
@@ -475,14 +476,7 @@ variable {F : Type} [NontriviallyNormedField F] [PAdicField F] (L : LuoDatum F)
 
 /-- `H̄(F)`-conjugacy of the tori of `𝒯` is an equivalence relation. -/
 theorem torusConj_equivalence : Equivalence L.TorusConj := by
-  refine ⟨fun T => ⟨1, L.HbarU.one_mem, ?_⟩,
-    fun {T T'} ⟨h, hh, hT⟩ => ⟨h⁻¹, L.HbarU.inv_mem hh, ?_⟩,
-    fun {T T' T''} ⟨h, hh, hT⟩ ⟨h', hh', hT'⟩ => ⟨h' * h, L.HbarU.mul_mem hh' hh, ?_⟩⟩
-  · ext t; simp
-  · rw [hT, Subgroup.map_map]
-    ext t; simp [MulAut.conj_apply, mul_assoc]
-  · rw [hT', hT, Subgroup.map_map]
-    congr 1
+  simpa [Subtype.exists] using! equivalence_exists_map_conj L.HbarU.subtype Subtype.val
 
 /-- `|W(H̄, T)|` is constant on `H̄(F)`-conjugacy classes of tori. -/
 theorem weylCardOf_eq_of_torusConj {T T' : L.GammaTorus} (h : L.TorusConj T T') :

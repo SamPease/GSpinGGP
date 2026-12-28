@@ -2,6 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.Foundations.SubgroupConj
 import GSpinGGP.GGP.GammaClassFinite
 import GSpinGGP.GGP.TwistSymm
 import TauCeti.Topology.Algebra.Group.ClosedSubgroup
@@ -293,14 +294,8 @@ theorem isGammaElt_of_torusOf_eq {z u : ↥(GSpin d.QW)} (hz : d.IsGammaElt z)
   ⟨hu, h ▸ hz.2.1, h ▸ hz.2.2⟩
 
 /-- `GSpin(W)(F)`-conjugacy of the tori of `Γ(G,H)` is an equivalence relation. -/
-theorem torusConj_equivalence : Equivalence d.TorusConj := by
-  refine ⟨fun T => ⟨1, ?_⟩, fun {T T'} ⟨g, hg⟩ => ⟨g⁻¹, ?_⟩, fun {T T' T''} ⟨g, hg⟩ ⟨g', hg'⟩ =>
-    ⟨g' * g, ?_⟩⟩
-  · ext t; simp
-  · rw [hg, Subgroup.map_map]
-    ext t; simp [MulAut.conj_apply, mul_assoc]
-  · rw [hg', hg, Subgroup.map_map]
-    congr 1; ext t; simp [MulAut.conj_apply, mul_assoc]
+theorem torusConj_equivalence : Equivalence d.TorusConj :=
+  equivalence_exists_map_conj (MonoidHom.id _) Subtype.val
 
 /-- **Conjugating into the representative torus**: for `x ∈ Γ(G,H)` whose torus lies in the class
 `c`, some rational conjugate `g x g⁻¹` lies in `Γ(G,H)` and has torus `T_c`. -/

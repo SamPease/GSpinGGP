@@ -295,9 +295,9 @@ theorem commute_of_mem_lieCentralizer_of_grpCentralizer_le {y z : ↥d.G}
 
 end Centralizer
 
-section Abelian
+section VPart
 
-variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
+variable {F : Type} [NontriviallyNormedField F] [LocalField F]
 variable (d : GGPData F) {x : ↥(GSpin d.QW)} (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
 
 set_option quotPrecheck false in
@@ -377,6 +377,18 @@ theorem exists_snd_eq_map_inl_add {u : ↥(GSpin d.QW)} (hfu : fixedSub u = fixe
     rw [map_mul, map_mul, CliffordAlgebra.map_apply_ι]
     obtain ⟨w, rfl⟩ := d.fixIsoW_surj x (hfu ▸ hv)
     exact hcomm _ (hDι (w, 0))
+
+end VPart
+
+section Abelian
+
+variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
+variable (d : GGPData F) {x : ↥(GSpin d.QW)} (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
+
+set_option quotPrecheck false in
+/-- The algebra map `C(W'_x) × C(V'_x) → C(W) × C(V)` induced by `W'_x ↪ W`, `V'_x ↪ V`. -/
+local notation "Φ" =>
+  (CliffordAlgebra.map (GGPData.fixIsoW _ x)).prodMap (CliffordAlgebra.map (GGPData.fixIsoV _ hx))
 
 /-- **The complement `𝔠` is abelian** at a `Γ`-element `u ∈ T_x` with `W'_u = W'_x`: two
 elements of `𝔤` commuting with the image of `Φ` and with `diag u` commute.  On `W` both lie in
