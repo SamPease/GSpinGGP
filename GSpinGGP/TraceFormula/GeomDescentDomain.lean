@@ -111,6 +111,24 @@ theorem isOpen_preimage_txSat {Ω'' : Set ↥(d.torusOf x)} (hΩ'' : IsOpen Ω''
   rw [heq]
   exact isOpen_iUnion fun c => hΩ''.preimage (continuous_const.mul continuous_id)
 
+/-- If `(Ω', Ω'')` is sign-stable (`IsDiagSignDomain`), then `F^× · Ω''` is stable under the maps
+induced on `T_x(F)` by conjugation by `v ∈ GSpin(V)(F)` with
+`v incl(x) v⁻¹ = ε incl(x)`.  Unified. -/
+theorem mem_txSat_of_incl_eq_conj {hx : IsNondeg (d.QW.comp (fixedSub x).subtype)}
+    {Ω' : Set ↥(d.restrictFix x hx).G} {Ω'' : Set ↥(d.torusOf x)}
+    (hs : d.IsDiagSignDomain hx Ω' Ω'') {v : ↥(GSpin d.QV)} {ε : Fˣ}
+    (hv : v * d.incl x * v⁻¹ = scalarGSpin d.QV ε * d.incl x) {u u' : ↥(GSpin d.QW)}
+    (hu : u ∈ d.txSat x Ω'') (h : d.incl u' = v * d.incl u * v⁻¹) : u' ∈ d.txSat x Ω'' := by
+  obtain ⟨c, t, ht, rfl⟩ := hu
+  obtain ⟨t', ht', heq⟩ := hs.right v ε hv t ht
+  have heq' : d.incl (t' : ↥(GSpin d.QW)) =
+      scalarGSpin d.QV ε * (v * d.incl (t : ↥(GSpin d.QW)) * v⁻¹) := heq
+  refine ⟨c * ε⁻¹, t', ht', d.incl_injective ?_⟩
+  rw [h, map_mul, map_mul, incl_scalarGSpin, incl_scalarGSpin, heq', map_mul,
+    mul_assoc (scalarGSpin d.QV c), ← mul_assoc (scalarGSpin d.QV ε⁻¹), ← map_mul,
+    inv_mul_cancel, map_one, one_mul, ← mul_assoc v, ← (scalarGSpin_commute d.QV c v).eq]
+  simp only [mul_assoc]
+
 /-- If `(Ω', Ω'')` is sign-stable (`IsDiagSignDomain`), then `F^× · Ω''` is stable under
 conjugation by `N^±(x) = {g ∈ GSpin(W)(F) : g x g⁻¹ = ±x}` (unified). -/
 theorem txSat_conj_mem_of_isDiagSignDomain {hx : IsNondeg (d.QW.comp (fixedSub x).subtype)}
@@ -118,31 +136,14 @@ theorem txSat_conj_mem_of_isDiagSignDomain {hx : IsNondeg (d.QW.comp (fixedSub x
     (hs : d.IsDiagSignDomain hx Ω' Ω'') {g : ↥(GSpin d.QW)}
     (hg : g * x * g⁻¹ = x ∨ g * x * g⁻¹ = x * scalarGSpin d.QW (-1))
     {u : ↥(GSpin d.QW)} (hu : u ∈ d.txSat x Ω'') : g * u * g⁻¹ ∈ d.txSat x Ω'' := by
-  obtain ⟨c, t, ht, rfl⟩ := hu
-  have hε : ∃ ε : Fˣ, d.incl g * d.incl x * (d.incl g)⁻¹ = scalarGSpin d.QV ε * d.incl x := by
+  obtain ⟨ε, hε⟩ : ∃ ε : Fˣ, d.incl g * d.incl x * (d.incl g)⁻¹ =
+      scalarGSpin d.QV ε * d.incl x := by
     rcases hg with h | h
     · exact ⟨1, by rw [map_one, one_mul, ← map_inv, ← map_mul, ← map_mul, h]⟩
     · refine ⟨-1, ?_⟩
       rw [← map_inv, ← map_mul, ← map_mul, h, map_mul, incl_scalarGSpin,
         (scalarGSpin_commute d.QV (-1) (d.incl x)).symm.eq]
-  obtain ⟨ε, hε⟩ := hε
-  obtain ⟨t', ht', heq⟩ := hs.right (d.incl g) ε hε t ht
-  have hgt : g * (t : ↥(GSpin d.QW)) * g⁻¹ = scalarGSpin d.QW ε⁻¹ * (t' : ↥(GSpin d.QW)) := by
-    have hincl : d.incl (scalarGSpin d.QW ε * (g * (t : ↥(GSpin d.QW)) * g⁻¹)) = d.incl t' := by
-      rw [map_mul, map_mul, map_mul, map_inv, incl_scalarGSpin]
-      exact heq.symm
-    have h1 := d.incl_injective hincl
-    calc g * (t : ↥(GSpin d.QW)) * g⁻¹
-        = scalarGSpin d.QW ε⁻¹ * (scalarGSpin d.QW ε * (g * (t : ↥(GSpin d.QW)) * g⁻¹)) := by
-            rw [← mul_assoc, ← map_mul, inv_mul_cancel, map_one, one_mul]
-      _ = scalarGSpin d.QW ε⁻¹ * (t' : ↥(GSpin d.QW)) := by rw [h1]
-  refine ⟨c * ε⁻¹, t', ht', ?_⟩
-  have hc := (scalarGSpin_commute d.QW c g).symm.eq
-  calc g * (scalarGSpin d.QW c * (t : ↥(GSpin d.QW))) * g⁻¹
-      = scalarGSpin d.QW c * (g * (t : ↥(GSpin d.QW)) * g⁻¹) := by
-          rw [← mul_assoc, hc, mul_assoc, mul_assoc, ← mul_assoc g]
-    _ = scalarGSpin d.QW (c * ε⁻¹) * (t' : ↥(GSpin d.QW)) := by
-          rw [hgt, ← mul_assoc, ← map_mul]
+  exact mem_txSat_of_incl_eq_conj hs hε hu (by rw [map_mul, map_mul, map_inv])
 
 end TxSat
 
