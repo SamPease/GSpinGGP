@@ -27,10 +27,10 @@ Checks of the four axioms of `Literature/GLWhittaker.lean`.
 * **(V) `IsTempered` is needed**: the trivial representation of `GL_2(F)` is irreducible, unitary
   and has no nonzero Whittaker functional (`gl2_trivialRep_multiplicity`); with the axiom, it is not
   tempered (`gl2_trivialRep_not_isTempered`), as it should be, `GL_2(F)` not being amenable.
-* **(C) Two axioms together**: the Kirillov map `e ↦ (g ↦ φ(μ(diag(g,1))e))` is injective by the
-  axiom on the inner product (`eq_zero_of_whittakerFn_eq_zero`), so the vector provided by the axiom
-  on the Kirillov model is unique (`existsUnique_kirillov`), as in the printed results over `ℝ`
-  and `ℂ`; for `f = 0` it is `0`.
+* **(C) Two axioms together**: by the axiom on the inner product, the Kirillov map
+  `e ↦ (g ↦ φ(μ(diag(g,1))e))` is injective (`eq_zero_of_whittakerFn_eq_zero`), so the vector that
+  the axiom on the Kirillov model provides is unique (`existsUnique_kirillov`), as in the printed
+  results over `ℝ` and `ℂ`; for `f = 0` it is `0`.
 
 Not covered in Lean: an infinite-dimensional tempered representation of `GL_k(F)`, `k ≥ 2`.  Checked
 by hand for an unramified principal series of `GL_2(F)`: the spherical Whittaker function is

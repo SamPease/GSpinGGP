@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.LocalGroups
 import GSpinGGP.Foundations.Representations
+import GSpinGGP.Foundations.UnitriangularHaar
 import GSpinGGP.Foundations.WeilMeasure
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Corner
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.RegularCharacter
@@ -52,9 +53,10 @@ representation on a Hilbert space, weakly contained in the regular representatio
 *The additive character.*  `ψ` is continuous and nontrivial ([W10] §1.1, p. 6), here with values in
 the unit circle (automatic: `F` is a union of compact subgroups).
 
-*The three cases.*  `glWhittakerChar`, `diagModulus` and `diagLogNorm` make sense over every local
-field.  `whittakerForms` and `whittakerFn` are non-archimedean, because `smoothVectors` consists of
-the vectors with open stabilizer and all linear forms on it are allowed; over `ℝ` and `ℂ` their
+*The three cases.*  `glWhittakerChar`, and `diagModulus` and `diagLogNorm` of
+`Foundations/UnitriangularHaar.lean`, make sense over every local field.
+`whittakerForms` and `whittakerFn` are non-archimedean, because `smoothVectors` consists of the
+vectors with open stabilizer and all linear forms on it are allowed; over `ℝ` and `ℂ` their
 counterparts use the continuous linear forms on the smooth vectors of
 `Foundations/LieRepresentations.lean`.  The real counterpart of each axiom is named in its
 docstring.
@@ -87,17 +89,6 @@ theorem glWhittakerChar_apply (ψ : NontrivialAddChar F) (n : ℕ)
     (glWhittakerChar ψ n u : ℂ) = ψ (∑ i : Fin n,
       ((u : GL (Fin (n + 1)) F) : Matrix (Fin (n + 1)) (Fin (n + 1)) F) i.castSucc i.succ) := by
   simp [glWhittakerChar, NontrivialAddChar.toFun]
-
-/-- The modulus `δ_B(a) = ∏_{i < j} |a_i| / |a_j|` of the upper triangular Borel subgroup of
-`GL_n(F)` at the diagonal matrix `a`. -/
-def diagModulus {n : ℕ} (a : Fin n → Fˣ) : ℝ :=
-  ∏ i, ∏ j ∈ Finset.Ioi i, absF (a i : F) / absF (a j : F)
-
-/-- The logarithmic size `1 + ∑ |log |a_i||` of the diagonal matrix `a`.  It is comparable to
-`σ(a) = sup(1, log ‖a‖)` ([W10] §1.1, p. 5): for the norm `‖g‖ = sup(|g_{ij}|, |(g⁻¹)_{ij}|)` one
-has `log ‖a‖ = max |log |a_i||`, so `σ(a) ≤ 1 + ∑ |log |a_i|| ≤ (n + 1) σ(a)`, and another choice of
-norm changes `σ` by bounded factors. -/
-def diagLogNorm {n : ℕ} (a : Fin n → Fˣ) : ℝ := 1 + ∑ i, |Real.log (absF (a i : F))|
 
 /-- The space of Whittaker functionals `{φ | φ(μ(u)e) = ξ(u)φ(e)}` on the smooth vectors of a
 unitary representation `μ` of `GL_{n+1}(F)`, `F` non-archimedean ([W10] §3.5, p. 26). -/

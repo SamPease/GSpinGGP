@@ -445,6 +445,10 @@ argued in the docstring of the module.
 - `waldspurger2010_kirillov`: the Kirillov model contains the functions with compact support modulo
   `U_{k−1}` (p. 73, stated without proof there).
 
+From the bound on the torus, `lintegral_whittakerFn_mul_lt_top`
+(`HarmonicAnalysis/WhittakerIntegrability.lean`) proves that a Whittaker function times a function of
+tempered growth is absolutely integrable over `U_{k−1}\GL_{k−1}`.
+
 </details>
 
 <details>
