@@ -73,8 +73,8 @@ theorem isGammaElt_iff_mem_txEllRegSet {u : ↥(d.torusOf x)}
     intro hu
     have hA := movedPartAbelian_of_isGammaElt d u hu
     have hmov : ∀ X ∈ d.lieTx x, ∀ v ∈ fixedSub (u : ↥(GSpin d.QW)),
-        ⁅X, CliffordAlgebra.ι d.QW v⁆ = 0 := fun X hX v hv => by
-      rw [Ring.lie_def, ← ι_adV hX.1, hX.2.2 v (hfix ▸ hv), map_zero]
+        ⁅X, CliffordAlgebra.ι d.QW v⁆ = 0 := fun X hX v hv =>
+      sub_eq_zero.2 ((mem_lieTx_iff_commute.1 hX).2.2 v (hfix ▸ hv))
     refine mem_txEllRegSet_of d hu.1 (fun X₁ h₁ X₂ h₂ hc₁ hc₂ => ?_) ?_
     · have := hA X₁ (mem_lieCentralizer.2 ⟨h₁.1, hc₁⟩) X₂ (mem_lieCentralizer.2 ⟨h₂.1, hc₂⟩)
         (hmov X₁ h₁) (hmov X₂ h₂)
@@ -112,10 +112,8 @@ theorem isGammaElt_iff_mem_txEllRegSet {u : ↥(d.torusOf x)}
         have hxX : Commute ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) X :=
           (hg _).1 (congrArg (fun k : ↥(GSpin d.QW) =>
             ((k : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) hgx.symm.eq)
-        refine mem_lieCentralizer.2 ⟨⟨hX'.1, hxX.symm.eq, fun w hw => ?_⟩, hX'.2⟩
-        apply CliffordAlgebra.ι_injective d.QW
-        rw [ι_adV hX'.1, map_zero, ← Ring.lie_def]
-        exact hXf w (hfix.symm ▸ hw)
+        exact mem_lieCentralizer.2 ⟨mem_lieTx_iff_commute.2 ⟨hX'.1, hxX.symm,
+          fun w hw => sub_eq_zero.1 (hXf w (hfix.symm ▸ hw))⟩, hX'.2⟩
       intro X hX Y hY hXf hYf
       rw [Ring.lie_def, sub_eq_zero]
       exact hab X (key X hX hXf) Y (key Y hY hYf)
@@ -125,27 +123,18 @@ theorem isGammaElt_iff_mem_txEllRegSet {u : ↥(d.torusOf x)}
     · -- `T_u / F^×` is the image of a compact set
       obtain ⟨C, hC, hCs⟩ := exists_isCompact_of_mem_txEllRegSet hu
       set T := d.torusOf (u : ↥(GSpin d.QW))
-      have hK : IsCompact (Subtype.val ⁻¹' (Subtype.val '' C) : Set ↥T) :=
-        (d.isClosed_torusOf _).isClosedEmbedding_subtypeVal.isCompact_preimage
-          (hC.image continuous_subtypeVal)
-      refine ⟨?_⟩
-      convert hK.image (QuotientGroup.continuous_mk (N := d.scalarsIn T))
-      refine (Set.eq_univ_of_forall fun q => ?_).symm
-      induction q using QuotientGroup.induction_on with | H t => ?_
+      refine ⟨((((d.isClosed_torusOf _).isClosedEmbedding_subtypeVal.isCompact_preimage
+        (hC.image continuous_subtypeVal)).image
+          (QuotientGroup.continuous_mk (N := d.scalarsIn T))).of_isClosed_subset isClosed_univ ?_)⟩
+      rintro ⟨t⟩ -
       have ht : (t : ↥(GSpin d.QW)) ∈ d.torusOf x ⊓ Subgroup.centralizer {(u : ↥(GSpin d.QW))} :=
         hT ▸ t.2
       obtain ⟨k, hk, c, hkc⟩ := hCs ⟨t, ht.1⟩
         (Subtype.ext (Subgroup.mem_centralizer_singleton_iff.1 ht.2))
-      have hcT : scalarGSpin d.QW c ∈ T :=
-        ⟨Subgroup.mem_centralizer_singleton_iff.2 (scalarGSpin_commute d.QW c _),
-          fun w _ => by rw [specP_scalarGSpin_eq_one]; rfl⟩
-      have hkT : (k : ↥(GSpin d.QW)) ∈ T := by
-        have : (k : ↥(GSpin d.QW)) = t * (scalarGSpin d.QW c)⁻¹ :=
-          eq_mul_inv_of_mul_eq hkc.symm
-        rw [this]; exact T.mul_mem t.2 (T.inv_mem hcT)
-      refine ⟨⟨k, hkT⟩, ⟨k, hk, rfl⟩, QuotientGroup.eq.2 (Subgroup.mem_subgroupOf.2 ⟨c, ?_⟩)⟩
-      change _ = (k : ↥(GSpin d.QW))⁻¹ * (t : ↥(GSpin d.QW))
-      rw [eq_inv_mul_iff_mul_eq]; exact hkc.symm
+      have hkT : (k : ↥(GSpin d.QW)) ∈ T :=
+        (T.mul_mem_cancel_right (d.scalar_mem_torusOf _ c)).1 (hkc ▸ t.2)
+      exact ⟨⟨k, hkT⟩, ⟨k, hk, rfl⟩, QuotientGroup.eq.2 (Subgroup.mem_subgroupOf.2
+        ⟨c, eq_inv_mul_of_mul_eq hkc.symm⟩)⟩
 
 /-- **`Z(u) ⊆ Z(x)`** in `GSpin(W)(F)` for `u ∈ U ∩ T_x(F)`, `U` the second set of a geometric
 descent domain: `IsGeomDescentDomain.transport` at `y' = 1`, applied to `diag g`.
@@ -243,8 +232,8 @@ theorem inf_centralizer_eq_torusOf_of_commute {u u₀ : ↥(d.torusOf x)}
         Commute (((u₀ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) X →
         (∀ v ∈ fixedSub x, Commute X (ι d.QW v)) → X ∈ lieCentralizer (d.lieTx x)
           (((u₀ : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) :=
-      fun X hX hXx hXu hXf => mem_lieCentralizer.2 ⟨⟨hX, hXx.symm.eq, fun w hw => by
-        rw [adV_apply, (hXf w hw).eq, sub_self, map_zero]⟩, hXu⟩
+      fun X hX hXx hXu hXf =>
+        mem_lieCentralizer.2 ⟨mem_lieTx_iff_commute.2 ⟨hX, hXx.symm, hXf⟩, hXu⟩
     exact commute_baseChange_of_commute_pair d.nondeg x (u₀ : ↥(GSpin d.QW)) (fixedSub x)
       (fun X hX X' hX' h1 h2 h3 h1' h2' h3' =>
         hab X (hmem X hX h1 h2 h3) X' (hmem X' hX' h1' h2' h3'))

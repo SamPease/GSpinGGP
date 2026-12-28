@@ -335,6 +335,13 @@ theorem mem_lieTx {X : CliffordAlgebra d.QW} : X ∈ d.lieTx x ↔ X ∈ gspin d
       (((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW)) * X ∧
     ∀ w ∈ fixedSub x, adV d.QW X w = 0 := Iff.rfl
 
+/-- **Membership in `𝔱_x` by commutation**: `X ∈ gspin(W)` commuting with `x` and with `ι(W'_x)`. -/
+theorem mem_lieTx_iff_commute {X : CliffordAlgebra d.QW} : X ∈ d.lieTx x ↔ X ∈ gspin d.QW ∧
+    Commute X ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) ∧
+      ∀ w ∈ fixedSub x, Commute X (CliffordAlgebra.ι d.QW w) :=
+  mem_lieTx.trans (and_congr_right fun h => and_congr_right fun _ => forall₂_congr fun w _ => by
+    rw [← (CliffordAlgebra.ι_injective d.QW).eq_iff, ι_adV h, map_zero, sub_eq_zero]; rfl)
+
 /-- The scalars `F · 1` lie in `𝔱_x`. -/
 theorem algebraMap_mem_lieTx (c : F) : algebraMap F (CliffordAlgebra d.QW) c ∈ d.lieTx x := by
   refine ⟨?_, Algebra.commutes c _, fun w _ => ?_⟩

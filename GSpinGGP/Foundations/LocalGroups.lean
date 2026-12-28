@@ -892,6 +892,13 @@ theorem weylDisc_units_conj (𝔤 : LieSubalgebra F A) (u : Aˣ)
       hx fun X hX => by rw [hc']; exact hu' _ (h _ (hu _ hX))
     rw [dite_eq_right_of_eq_false (eq_false hx), dite_eq_right_of_eq_false (eq_false hx')]
 
+/-- `weylDisc_units_conj` with two inclusions as hypothesis: `Ad u` and `Ad u⁻¹` preserve `𝔤`. -/
+theorem weylDisc_units_conj_of_mem (𝔤 : LieSubalgebra F A) (u : Aˣ)
+    (hu : ∀ X ∈ 𝔤, conjAd F u X ∈ 𝔤) (hu' : ∀ X ∈ 𝔤, conjAd F u⁻¹ X ∈ 𝔤) (x : Aˣ) :
+    weylDisc 𝔤 (u * x * u⁻¹) = weylDisc 𝔤 x :=
+  weylDisc_units_conj 𝔤 u (le_antisymm (Submodule.map_le_iff_le_comap.2 hu)
+    fun X hX => ⟨_, hu' X hX, by simp [mul_assoc]⟩) x
+
 /-- `D^G(u x) = D^G(x)` for a unit `u` central in the ambient algebra (`Ad(u x) = Ad x`). -/
 theorem weylDisc_units_central_mul (𝔤 : LieSubalgebra F A) (u x : Aˣ)
     (hu : ∀ a : A, (u : A) * a = a * u) :

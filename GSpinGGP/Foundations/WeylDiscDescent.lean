@@ -54,26 +54,17 @@ theorem weylDisc_eq_descentJac_mul {F : Type*} [NontriviallyNormedField F] [Loca
   set g := 1 - (conjAd F y).toLinearEquiv.toLinearMap.restrict hx' with hg
   have hR : weylDisc (lieCentralizer 𝔤 (x : A)) y = absF g.charpoly.trailingCoeff := by
     unfold weylDisc; rw [dite_eq_left hx']
-  let φ : (lieCentralizer 𝔤 (x : A)).toSubmodule →ₗ[F] W :=
-    { toFun := fun Y => ⟨⟨Y, ((mem_lieCentralizer).1 Y.2).1⟩,
-        mem_lieCentralizerIn.2 ((mem_lieCentralizer).1 Y.2).2⟩
+  let e : (lieCentralizer 𝔤 (x : A)).toSubmodule ≃ₗ[F] W :=
+    { toFun := fun Y => ⟨⟨Y, (mem_lieCentralizer.1 Y.2).1⟩,
+        mem_lieCentralizerIn.2 (mem_lieCentralizer.1 Y.2).2⟩
+      invFun := fun w => ⟨w, mem_lieCentralizer.2 ⟨w.1.2, mem_lieCentralizerIn.1 w.2⟩⟩
       map_add' := fun _ _ => rfl
       map_smul' := fun _ _ => rfl }
-  have hφ : Function.Bijective φ :=
-    ⟨fun Y Y' e => Subtype.ext (congrArg (fun w : W => ((w : 𝔤.toSubmodule) : A)) e),
-      fun w => ⟨⟨w, (mem_lieCentralizer).2 ⟨w.1.2, mem_lieCentralizerIn.1 w.2⟩⟩, rfl⟩⟩
-  let e := LinearEquiv.ofBijective φ hφ
-  have hres : f.restrict hfW = e.conj g := by
-    refine LinearMap.ext fun w => ?_
-    obtain ⟨Y, rfl⟩ := e.surjective w
-    rw [LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply]
-    rfl
+  have hres : f.restrict hfW = e.conj g := rfl
   rw [hL, hR, hJ, LinearMap.charpoly_eq_charpoly_restrict_mul_charpoly_mapQ W f hfW,
     Polynomial.trailingCoeff_mul, hres, LinearEquiv.charpoly_conj,
     trailingCoeff_charpoly_of_det_ne_zero hdet]
-  have h1 : absF (-1 : F) = 1 := by
-    rw [absF_eq_of_norm_eq (one_ne_zero) (by simp), absF_one]
-  rw [absF_mul, absF_mul, absF_pow, h1, one_pow, one_mul, mul_comm]
+  rw [absF_mul, mul_comm, absF_mul, absF_eq_one_of_norm_eq_one (by simp), one_mul]
 
 /-- **`D^{G₁ × G₂}(y₁, y₂) = D^{G₁}(y₁) · D^{G₂}(y₂)`**, `𝔤 = 𝔤₁ × 𝔤₂` in a product of algebras:
 `1 − Ad(y₁, y₂)` acts factorwise.

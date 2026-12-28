@@ -236,7 +236,7 @@ def TxTorusConj (x : ↥(GSpin d.QW)) (U : Set ↥(GSpin d.QW)) (S₁ S₂ : d.T
 
 theorem txTorusConj_equivalence (x : ↥(GSpin d.QW)) (U : Set ↥(GSpin d.QW)) :
     Equivalence (d.TxTorusConj x U) :=
-  equivalence_exists_map_conj (d.torusOf x) Subtype.val
+  equivalence_exists_map_conj (d.torusOf x).subtype Subtype.val
 
 /-- The `T_x`-conjugacy classes of `Γ`-tori `S ≤ T_x` meeting `U ∩ S_♮`. -/
 def TxGammaClass (x : ↥(GSpin d.QW)) (U : Set ↥(GSpin d.QW)) : Type _ :=
