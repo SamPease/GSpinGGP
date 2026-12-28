@@ -589,23 +589,6 @@ theorem hcMap_eq_one_of_isNilpotent (Q : QuadraticForm F V) {u : GSpin Q}
   let ⟨_, hC, hCu⟩ := exists_isCompact_zpow_of_isNilpotent_GSpin Q hu
   hcMap_eq_one_of_zpow_mem_compact Q hC hCu
 
-/-- The compact set `{c ∈ F^× : ‖c‖ = 1}`. -/
-theorem isCompact_unitSphere : IsCompact {c : Fˣ | ‖(c : F)‖ = 1} := by
-  have := properSpace_F (F := F)
-  have e : {c : Fˣ | ‖(c : F)‖ = 1} = Units.embedProduct F ⁻¹'
-      (Metric.sphere (0 : F) 1 ×ˢ (MulOpposite.op '' Metric.sphere (0 : F) 1)) := by
-    ext c
-    simp only [Set.mem_ofPred_eq, Set.mem_preimage, Units.embedProduct_apply, Set.mem_prod,
-      mem_sphere_iff_norm, sub_zero, Set.mem_image]
-    constructor
-    · intro h
-      refine ⟨h, _, ?_, rfl⟩
-      rw [Units.val_inv_eq_inv_val, norm_inv, h, inv_one]
-    · exact fun h => h.1
-  rw [e]
-  exact Units.isClosedEmbedding_embedProduct.isCompact_preimage
-    ((isCompact_sphere _ _).prod ((isCompact_sphere _ _).image MulOpposite.continuous_op))
-
 /-- A set of units `{c : ‖c‖^N ≤ B, 1 ≤ B' ‖c‖^N}` (`N ≥ 1`) is compact. -/
 theorem isCompact_units_norm_pow {N : ℕ} (hN : 1 ≤ N) (B B' : ℝ) :
     IsCompact {c : Fˣ | ‖(c : F)‖ ^ N ≤ B ∧ 1 ≤ B' * ‖(c : F)‖ ^ N} := by
