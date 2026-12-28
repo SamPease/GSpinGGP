@@ -154,8 +154,8 @@ private theorem not_isHypPlane_split4_QW : ¬ IsHypPlane (split4Data (F := F)).Q
   simp [split4Data] at h2
 
 /-- All the hypotheses of `isWeilSES_gxbMeasure`, `integral_alpha_eq_one` and
-`integral_out_hxbToGxb` on the datum and the measures hold together, with a function `α` as in `integral_alpha_eq_one`:
-for the datum `split4Data` and `x = negX`. -/
+`integral_out_hxbToGxb` on the datum and the measures hold together, with a function `α` as in
+`integral_alpha_eq_one`: for the datum `split4Data` and `x = negX`. -/
 theorem exists_datum_gxbMeasure : ∃ (d : GGPData F) (x : ↥(GSpin d.QW))
     (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))
     (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
