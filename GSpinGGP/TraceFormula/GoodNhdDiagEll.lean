@@ -25,8 +25,6 @@ noncomputable section
 open MeasureTheory Topology Filter
 open scoped Pointwise
 
-attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativeAlgebra
-
 namespace GSpinGGP
 
 open GGPData
@@ -106,7 +104,8 @@ Prop. 11.6.1, (11.6.2) and the last display of p. 252; Thesis, proof of Prop. 12
 `G(F)_{ell,reg}`.  For a small product good domain `Ω_x` at `diag x` and strongly cuspidal `f'`,
 `f₁`, `f₂` with central characters `χ|_{A_{G'_x}(F)}`,
 `χ_W`, `χ_V`, supported in `A_{G'_x}(F) Ω'`, `F^× Ω''`, `F^× Ω''`, there is a strongly cuspidal
-`f̃ ∈ C_c^∞(G(F))` supported in `Ω_x^G`, with `η^{1/2} θ_{f̃} = θ_{f'} ⊗ θ_{f₁} ⊗ θ_{f₂}` on `Ω_x`,
+`f̃ ∈ C_c^∞(G(F))` supported in `Ω_x^G`, with `η^{1/2} θ_{f̃} = θ_{f'} ⊗ θ_{f₁} ⊗ θ_{f₂}` at the
+regular read points of `Ω_x` (regular in `G'_x`, elliptic regular in both factors `T_x`),
 and `J(P_χ f̃) = m_geom(θ_{P_χ f̃})`.
 
 Proof.  Both sides are `|C_x|⁻¹ vol(C × C) Δ(x)^{-1/2}` times a sum over `w ∈ D_x`.  The term of `w`
