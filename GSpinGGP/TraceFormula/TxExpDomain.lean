@@ -115,15 +115,11 @@ namespace IsTxExpDomain
 variable {d} {ω₀ ω'' : Set (CliffordAlgebra d.QW)} {C : Subgroup Fˣ} {Ω'' : Set ↥(d.torusOf x)}
   {U_C : Set F}
 
-/-- `IsTxExpDomain` is monotone in `ω₀` (which enters only through `IsTxNbhd.small`). -/
+/-- `IsTxExpDomain` is monotone in `ω₀` (`IsTxNbhd.mono`). -/
 theorem mono {ω₀' : Set (CliffordAlgebra d.QW)} (hE : d.IsTxExpDomain x ω₀ C Ω'' ω'' U_C)
     (hω : ω₀ ⊆ ω₀') : d.IsTxExpDomain x ω₀' C Ω'' ω'' U_C where
   __ := hE
-  isTxNbhd :=
-    { hE.isTxNbhd with
-      small := fun Y hY =>
-        let ⟨s, Z, hZ, e⟩ := hE.isTxNbhd.small Y hY
-        ⟨s, Z, hω hZ, e⟩ }
+  isTxNbhd := hE.isTxNbhd.mono hω
 
 /-- `x e^Y ∈ Ω''` for `Y ∈ ω''`. -/
 theorem exp_mem (hE : d.IsTxExpDomain x ω₀ C Ω'' ω'' U_C) (Y : CliffordAlgebra d.QW)

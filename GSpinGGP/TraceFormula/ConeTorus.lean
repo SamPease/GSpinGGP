@@ -34,7 +34,7 @@ this file comes after `Analytic.lean`.
 * `GGPData.cone_subset_frameTorus`, `GGPData.exists_growth_cone`: the cone lies in `frameTorus`,
   and its polynomial growth modulo `A_G` in the shape of `WeakCartanData.growth`.
 * `GGPData.prop_6_7_1_iii`, `GGPData.distribJ_convergent`, `GGPData.distribJ_add`,
-  `GGPData.distribJ_finset_sum`.
+  `GGPData.distribJ_finsetSum`.
 -/
 
 noncomputable section
@@ -287,7 +287,7 @@ theorem distribJ_add (f g : ↥d.G → ℂ) (hf : f ∈ ScuspTestFn d χ) (hg : 
   exact integral_add (d.distribJ_convergent χ ψ f hf) (d.distribJ_convergent χ ψ g hg)
 
 /-- `J` of a finite sum in `ScuspTestFn d χ` (Thesis §10.1: `J` is a linear form). -/
-theorem distribJ_finset_sum {ι : Type*} (s : Finset ι) {f : ι → ↥d.G → ℂ}
+theorem distribJ_finsetSum {ι : Type*} (s : Finset ι) {f : ι → ↥d.G → ℂ}
     (hf : ∀ i ∈ s, f i ∈ ScuspTestFn d χ) :
     distribJ d ψ (∑ i ∈ s, f i) = ∑ i ∈ s, distribJ d ψ (f i) := by
   classical

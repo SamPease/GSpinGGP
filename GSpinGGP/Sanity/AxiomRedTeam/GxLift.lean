@@ -42,12 +42,15 @@ The axiom of `Literature/GxLift.lean` (Beuzart-Plessis Prop. 5.7.1 at `diag x`).
 * **Presentation independence forced by the axiom, and axiom-free checks**
   (`bp_prop_5_7_1_diag_forces_thetaGxBP_eq`, `thetaGxBP_eq_of_M_eq_of_K_le`,
   `toyD_thetaGxBP_indep`, `toyD_exists_two_distinct_isSpecialVia`): conclusion (i) holds for
-  every admissible pair `(L, K_x)`, so the axiom forces
-  `L.thetaGxBP Kx μ φ y = L'.thetaGxBP Kx' μ φ y` for any two such pairs.  Without the axiom,
-  that equality holds on every datum and at every `x` whenever `L'.M = L.M` and `Kx.K ≤ Kx'.K`
-  (covering e.g. `L' = L.opp` on nonabelian data with `M ≠ G` and `v^{G_x}_{M_x} ≠ 1`), and on
-  `toyD` at `x = 1` for all pairs `(L, Kx)`, `(L', Kx')` (with two genuinely distinct subgroups
-  `⊥ ≠ fixEmbed(K')` satisfying `IsSpecialVia`, though `v^{G_1}_{M_1} ≡ 1` there).
+  every admissible pair `(L, K_x)`, `K_x` a compact subgroup contained in a special one
+  (`IsSpecialVia`), so the axiom forces `L.thetaGxBP Kx μ φ y = L'.thetaGxBP Kx' μ φ y` for any
+  two such pairs.  Two easy cases hold without the axiom: `L'.M = L.M` and `Kx.K ≤ Kx'.K`, on
+  every datum and at every `x`, where the two weights are equal pointwise (e.g. `L' = L.opp`;
+  for maximal compact subgroups this is only `Kx.K = Kx'.K`), and all pairs on `toyD` at
+  `x = 1`, where the weight is `1` (with two distinct subgroups `⊥ ≠ fixEmbed(K')` satisfying
+  `IsSpecialVia`).  The independence of the special subgroup itself (Beuzart-Plessis,
+  Astérisque 418, Lemma 5.2.1(ii)), where the weights differ and strong cuspidality is used, is
+  not checked.
 * **Measure scaling** (`bp_prop_5_7_1_diag_smul_measure`): if `(f̃, α)` witness the conclusion
   for `μ`, then `(c f̃, c α)` witness it for `c μ` (`0 < c < ∞`), for `μ` right invariant.  So
   the statement for one Haar measure `μ` gives it for all, and is homogeneous of the right
@@ -75,8 +78,9 @@ context on the toy datum at `x = y = 1`.
 Not covered: `diag x` not central (the content of the axiom: a lift from a proper subgroup
 `G_x`, and the existence of `α` on the non-trivial quotient `G_x(F)\G(F)`); `K_x`-independence
 for incomparable `K_x`, `K_x'` when `M ≠ G` and `v^{G_x}_{M_x}` differs pointwise (which needs
-the `(G,M)`-family weight identity and cuspidal vanishing along unipotent radicals); and (i) at
-`x = 1` for `K_x` other than those of `GxThetaBPCheck.gxIwasawaKOne` on a datum with `M ≠ G`.
+the `(G,M)`-family weight identity and cuspidal vanishing along unipotent radicals);
+`IsSpecialVia` for the `K_x` of `GxThetaBPCheck.gxIwasawaKOne` on a datum with `M ≠ G`; and (i)
+at `x = 1` for `K_x` other than those of `GxThetaBPCheck.gxIwasawaKOne` on a datum with `M ≠ G`.
 -/
 
 noncomputable section
@@ -127,7 +131,12 @@ private theorem proj_val_eq_of_M_eq {d : GGPData F} {M M' : Subgroup ↥d.G} (hM
 /-- **Axiom-free presentation independence for `L'.M = L.M` and `Kx.K ≤ Kx'.K`**, on every datum
 `d` and at every `x` (central or not, including `M ≠ G` and `v^{G_x}_{M_x} ≠ 1`, e.g. `L' = L.opp`
 or a smaller Iwasawa subgroup `Kx.K ≤ Kx'.K`): every Iwasawa decomposition `g = p k` for `Kx` is
-one for `Kx'`, so `v^{G_x}_{M_x}` is carried by the canonical isomorphism `a_M^L ≃ a_M^{L'}`. -/
+one for `Kx'`, so `v^{G_x}_{M_x}` is carried by the canonical isomorphism `a_M^L ≃ a_M^{L'}`.
+
+The weights agree pointwise, so no hypothesis on `φ` is needed.  Two maximal compact subgroups
+with `Kx.K ≤ Kx'.K` are equal; the inclusion is proper only for a non-maximal `Kx.K`, which
+`IsSpecialVia` allows.  This is not Beuzart-Plessis' Lemma 5.2.1(ii), which compares different
+special subgroups. -/
 theorem thetaGxBP_eq_of_M_eq_of_K_le {d : GGPData F} {x : ↥(GSpin d.QW)}
     {L L' : d.ReducedLeviDatum} (hM : L'.M = L.M)
     (Kx : d.GxIwasawaK x L.M) (Kx' : d.GxIwasawaK x L'.M) (hK : Kx.K ≤ Kx'.K)
