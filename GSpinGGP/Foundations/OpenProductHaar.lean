@@ -314,6 +314,27 @@ theorem exists_lintegral_lintegral_le_setLIntegral_mul (Q H : Subgroup G) [Local
   rw [descend_mul]
   exact hψ x.1 x.2
 
+/-- The reverse inequality form of `exists_setLIntegral_mul_eq`: if
+`ψ(q h) ≤ ∫_{H ∩ Q} E(q s⁻¹, s h) d_R s`, then `∫_{Q H} ψ(g) dg ≤ c ∫_H ∫_Q E(q, h) d_L q dh`,
+with `c < ∞` independent of `E` and `ψ`. -/
+theorem exists_setLIntegral_mul_le_lintegral_lintegral (Q H : Subgroup G) [LocallyCompactSpace ↥Q]
+    [LocallyCompactSpace ↥H] [LocallyCompactSpace ↥(H ⊓ Q)] (hQ : IsClosed (Q : Set G))
+    (hH : IsClosed (H : Set G)) [(haar : Measure G).IsMulRightInvariant]
+    [(haar : Measure ↥H).IsMulRightInvariant] (hopen : IsOpen ((Q : Set G) * (H : Set G))) :
+    ∃ c : ℝ≥0∞, c ≠ ⊤ ∧ ∀ (E : ↥Q × ↥H → ℝ≥0∞) (ψ : G → ℝ≥0∞), Measurable E →
+      (∀ (q : ↥Q) (h : ↥H), ψ (q * h) ≤ ∫⁻ s : ↥(H ⊓ Q),
+        E (q * (⟨s, s.2.2⟩ : ↥Q)⁻¹, ⟨s, s.2.1⟩ * h) ∂(haar : Measure ↥(H ⊓ Q)).inv) →
+      ∫⁻ g in (Q : Set G) * (H : Set G), ψ g ∂haar ≤
+        c * ∫⁻ h : ↥H, ∫⁻ q : ↥Q, E (q, h) ∂haar ∂haar := by
+  obtain ⟨c, -, hct, hc⟩ := exists_setLIntegral_mul_eq Q H hQ hH
+    (fun h => map_mul_right_eq_self haar (h : G)) hopen
+  refine ⟨c, hct, fun E ψ hE hψ => ?_⟩
+  rw [← hc E (descend E) hE fun q h => descend_mul E (q, h)]
+  refine setLIntegral_mono' hopen.measurableSet fun g hg => ?_
+  obtain ⟨x, rfl⟩ := mem_mul_iff.1 hg
+  rw [descend_mul]
+  exact hψ x.1 x.2
+
 omit [LocallyCompactSpace G] [T2Space G] in
 /-- The substitution `x ↦ t x` multiplies `∫_S E(s x) d_R s` by `δ_S(t⁻¹)`. -/
 private theorem fibre_act {E : ↥Q × ↥H → ℝ≥0∞} (hE : Measurable E) (t : ↥(H ⊓ Q))

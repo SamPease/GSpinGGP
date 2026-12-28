@@ -56,6 +56,11 @@ open WeakCartan
 
 /-! ## 1. Frames of `V₀` pushed to `V` -/
 
+/-- The vector `b₀ = z₀` of a basis of `V₀` beginning with `z₀` has `W`-component `0`. -/
+theorem fst_eq_zero_of_z00 {d : GGPData F} {n : ℕ} {b : Module.Basis (Fin n) F d.V0}
+    (h0 : ∀ h, b ⟨0, h⟩ = d.z00) (i : Fin n) (hi : (i : ℕ) = 0) : (b i).1 = 0 := by
+  rw [show i = ⟨0, i.pos⟩ from Fin.ext hi, h0]; rfl
+
 /-- `polar(π₀ v, x) = polar(v, ι₀ x)`: `v − ι₀(π₀ v)` is orthogonal to `ι₀(V₀)`. -/
 theorem polar_pi0 (v : d.V) (x : d.V0) : polar d.Q0 (d.pi0 v) x = polar d.QV v (d.iota0 x) := by
   have hu : d.pi0 (v - d.iota0 (d.pi0 v)) = 0 := by rw [map_sub, pi0_iota0, sub_self]
@@ -245,8 +250,7 @@ theorem prop_6_7_1_iii (C₀ : Set ↥d.G) (hC₀ : IsCompact C₀) (hC₀' : (i
     ((isNondeg_iff_nondegenerate _).1 d.nondeg_Q0) (v₀ := d.z00)
     (by rw [d.Q0_z00]; exact d.ν.ne_zero)
   have h0' : ∀ h, b ⟨0, h⟩ = d.z00 := fun _ => h0
-  have hb0 : ∀ i : Fin n, (i : ℕ) = 0 → (b i).1 = 0 := fun i hi => by
-    rw [show i = ⟨0, (Nat.zero_le l).trans_lt hf.lt⟩ from Fin.ext hi, h0]; rfl
+  have hb0 := fst_eq_zero_of_z00 h0'
   obtain ⟨CS, hCS, M, N, hg⟩ := exists_growth_cone hb hf h0'
   exact d.prop_6_7_1_iii_of_growth hb hf hb0 CS hCS M N hg C₀ hC₀ hC₀'
 

@@ -2,6 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.Foundations.CosetSpaceMeasurable
 import GSpinGGP.HarmonicAnalysis.QuotientIntegral
 
 /-!
@@ -99,16 +100,9 @@ private theorem lintegral_quotient_translate {H : Subgroup G} [LocallyCompactSpa
   have hΨA : ∀ h : ↥H, ∀ a ∈ A, ω (x⁻¹ * (h * a)) * T x ((h * a : ↥H) : G) =
       ω (x⁻¹ * h) * T x h := fun h a ha => by
     rw [← mul_assoc, hωA _ a ha, Subgroup.coe_mul, hTA _ _ _ ha]
-  rw [← lintegral_mul_left_eq_self _ (QuotientGroup.mk x : ↥H ⧸ A)]
-  refine lintegral_congr fun q => ?_
-  obtain ⟨h, rfl⟩ := QuotientGroup.mk_surjective q
-  rw [← QuotientGroup.mk_mul]
-  refine (comp_out_mk_of_invariant A (f := fun h : ↥H => ω (x⁻¹ * h) * T x h) hΨA (x * h)).trans ?_
-  simp only [inv_mul_cancel_left]
-  exact (congrArg₂ (· * ·) (comp_out_mk_of_invariant A hωA h)
-    (comp_out_mk_of_invariant A (f := fun h : ↥H => T x (x * h)) (fun h a ha => by
-      simp only [Subgroup.coe_mul, ← mul_assoc]
-      exact hTA _ _ _ ha) h)).symm
+  refine (lintegral_out_mul_left_of_invariant haar
+    (f := fun h : ↥H => ω (x⁻¹ * h) * T x h) hΨA x).symm.trans ?_
+  simp only [inv_mul_cancel_left, Subgroup.coe_mul]
 
 /-- **From `H/A` to `(H ∩ P)/A`** (Beuzart-Plessis, Astérisque 418, proof of Prop. 6.8.1(iii),
 pp. 155–157; Thesis, proof of Prop. 8.5.1(iii)). Let `G = P K` be unimodular, `H` a closed

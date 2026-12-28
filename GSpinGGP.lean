@@ -548,6 +548,7 @@ import GSpinGGP.HarmonicAnalysis.QuotientUnimodular
 import GSpinGGP.Foundations.CompactOpenExt
 import GSpinGGP.HarmonicAnalysis.HarishChandraXi
 import GSpinGGP.HarmonicAnalysis.XiConjugate
+import GSpinGGP.HarmonicAnalysis.XiDoubling
 import GSpinGGP.HarmonicAnalysis.XiExpBound
 import GSpinGGP.HarmonicAnalysis.TemperedCoefficient
 import GSpinGGP.HarmonicAnalysis.LeviComplement
@@ -699,8 +700,19 @@ import GSpinGGP.TraceFormula.LogNormH
 import GSpinGGP.TraceFormula.XiDiagonal
 import GSpinGGP.TraceFormula.XiRestrictH
 import GSpinGGP.TraceFormula.XiBase
+import GSpinGGP.TraceFormula.XiIntegralN
+import GSpinGGP.TraceFormula.XiQuotientBounds
+import GSpinGGP.TraceFormula.ChamberConj
+import GSpinGGP.TraceFormula.ConeFrame
+import GSpinGGP.TraceFormula.ConeOrbit
+import GSpinGGP.TraceFormula.ConeVolume
+import GSpinGGP.TraceFormula.LogNormBase
+import GSpinGGP.TraceFormula.ConeFibre
+import GSpinGGP.TraceFormula.ConeVolumeLower
 import GSpinGGP.TraceFormula.XiIntegrableH
 import GSpinGGP.TraceFormula.HModAGHFubini
+import GSpinGGP.TraceFormula.XiConeIntegral
+import GSpinGGP.TraceFormula.KernelBound
 import GSpinGGP.TraceFormula.XiSecondFactor
 import GSpinGGP.TraceFormula.LamFrame
 import GSpinGGP.TraceFormula.XiUnipotent
@@ -725,6 +737,9 @@ import GSpinGGP.GGP.MirabolicLevi
 import GSpinGGP.GGP.GLLiftTopology
 import GSpinGGP.Foundations.HaarCoordinates
 import GSpinGGP.Foundations.OpenProductHaar
+import GSpinGGP.Foundations.OpenProductNhds
+import GSpinGGP.Foundations.OpenProductVolume
+import GSpinGGP.Foundations.WeilVolume
 import GSpinGGP.GGP.FlagUnipExp
 import GSpinGGP.GGP.GLLiftModulus
 import GSpinGGP.GGP.MirabolicTopology

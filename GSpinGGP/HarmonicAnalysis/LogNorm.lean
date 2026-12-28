@@ -167,6 +167,13 @@ def fiberInf {X : Type*} (σ : G → ℝ) (π : G → X) (q : X) : ℝ := ⨅ g 
 log-norm on `T(F)\G(F)` by BP Prop 1.2.3 (Kottwitz), which is BP (1.2.1). -/
 def infLeft (σ : G → ℝ) (S : Subgroup G) (g : G) : ℝ := ⨅ s : S, σ ((s : G) * g)
 
+omit [TopologicalSpace G] in
+/-- The infimum over `S` is attained up to `1`. -/
+theorem exists_mem_lt_infLeft_add_one (σ : G → ℝ) (S : Subgroup G) (g : G) :
+    ∃ s ∈ S, σ (s * g) < infLeft σ S g + 1 := by
+  obtain ⟨⟨s, hs⟩, h⟩ := exists_lt_of_ciInf_lt (lt_add_one (infLeft σ S g))
+  exact ⟨s, hs, h⟩
+
 section FiberInf
 
 variable {X : Type*} {σ : G → ℝ} (hσ : IsLogNorm σ) (π : G → X)

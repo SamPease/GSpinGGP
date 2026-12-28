@@ -486,6 +486,16 @@ theorem IsFlagSplitting.oppFlag_top_inf_top (hQ : IsNondeg Q) (hs : IsFlagSplitt
   · exact hs.repr_eq_zero 1 v h2 j hj
   · exact (hs.isFlagSplitting_oppFlag hQ).repr_eq_zero 1 v h1 j (by simp only [Pi.neg_apply]; omega)
 
+/-- **`P ∩ P̄ = M`**: an element stabilizing a flag and its opposite lies in the Levi subgroup. -/
+theorem IsFlagSplitting.mem_flagLevi_of_mem_oppFlag (hQ : IsNondeg Q)
+    (hs : IsFlagSplitting F b wt) {g : GSpin Q} (hg : g ∈ flagStab F)
+    (hg' : g ∈ flagStab (hs.oppFlag hQ)) : g ∈ flagLevi (Q := Q) b wt := by
+  refine mem_flagLevi_iff.2 fun j i hij => ?_
+  have hs' := hs.isFlagSplitting_oppFlag hQ
+  rcases lt_or_gt_of_ne hij with h | h
+  · exact hs.repr_eq_zero _ _ (flagStab_mapsTo_flagWt hg _ (hs.mem j)) i h
+  · exact hs'.repr_eq_zero _ _ (flagStab_mapsTo_flagWt hg' _ (hs'.mem j)) i (neg_lt_neg h)
+
 end Opposite
 
 /-! ## 1b. The determinant characters of `M_F` -/

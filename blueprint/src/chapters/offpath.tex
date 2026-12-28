@@ -67,6 +67,51 @@ one-dimensional torus reduces $\lambda$ to a non-degenerate character of a maxim
 \cite{BP} Cor.~B.3.2 applies (compare \cite{BP} Lemma 6.5.1(iii)).
 \end{proof}
 
+\begin{proposition}[Thesis Prop.~8.4.1(ii)]
+\label{prop_8_4_1_ii_a}
+\lean{GSpinGGP.GGPData.prop_8_4_1_ii_a}
+\leanok
+\uses{G, GGPData, GSpin, H, N}
+Let $x=ag_0$ be a point of the cone of the weak Cartan decomposition, $a\in A(F)$, $g_0\in G_0(F)$. Then
+$\Xi^{G_0}(g_0)\delta_P(a)^{1/2}\sigma_{A_{G_0}\backslash G_0}(g_0)^{-d}\ll\Xi^{H\backslash G}(x)\ll\Xi^{G_0}(g_0)\delta_P(a)^{1/2}$.
+\end{proposition}
+\begin{proof}
+\leanok
+The volume of $xC$ in $H(F)\backslash G(F)$ is comparable to $\delta_{\bar P_1}(x)$, $\bar P_1$ a good minimal
+parabolic subgroup, by the integration formula on the open set $H(F)\bar P_1(F)$; the bounds of
+$\Xi^{G_0}$ in terms of $\delta_{\bar P_0}^{1/2}$ on the chamber conclude (compare \cite{BP} Prop.~6.7.1(ii)).
+\end{proof}
+
+\begin{proposition}[Thesis Prop.~8.4.1(v)]
+\label{prop_8_4_1_v}
+\lean{GSpinGGP.GGPData.prop_8_4_1_v}
+\leanok
+\uses{G, GGPData, GSpin, H, N, exists_iwasawaDatum}
+There are $d,d'>0$ with
+$\int_{H(F)/A_{G,H}(F)}\Xi^G(x^{-1}hx)\sigma_{A_G\backslash G}(x^{-1}hx)^{-d}\,dh\ll\Xi^{H\backslash G}(x)^2\sigma_{H\backslash G}(x)^{d'}$.
+\end{proposition}
+\begin{proof}
+\leanok
+\uses{prop_8_4_1_ii_a, lemma_6_5_1_i}
+For $x=ag_0$ in the cone, integrate over $N(F)$, then over $\GSpin(W)(F)/F^\times$ with the doubling principle and
+Lemma~\ref{lemma_6_5_1_i} (compare \cite{BP} Prop.~6.7.1(v)).
+\end{proof}
+
+\begin{proposition}[Thesis Prop.~8.4.1(vi)]
+\label{prop_8_4_1_vi}
+\lean{GSpinGGP.GGPData.prop_8_4_1_vi}
+\leanok
+\uses{G, GGPData, GSpin, H, N, exists_iwasawaDatum}
+For every $d$ there is $d'$ with
+$\int_{H(F)/A_{G,H}(F)}\Xi^G(hx)\sigma(hx)^{-d'}\,dh\ll\Xi^{H\backslash G}(x)\sigma_{H\backslash G}(x)^{-d}$, $\sigma$ taken
+modulo $A_G(F)$.
+\end{proposition}
+\begin{proof}
+\leanok
+\uses{prop_8_4_1_ii_a, lemma_6_5_1_i}
+As for Proposition~\ref{prop_8_4_1_v} (compare \cite{BP} Prop.~6.7.1(vi)).
+\end{proof}
+
 \begin{theorem}[Thesis Thm.~10.1.1(i)]
 \label{kernelK_bound}
 \lean{GSpinGGP.GGPData.kernelK_bound}
@@ -76,7 +121,9 @@ There are $d>0$ and a continuous seminorm $\nu$ on $\mathcal C(A_G(F)\backslash 
 $|K(f,x)|\le\nu(f)\,\Xi^{H\backslash G}(x)^2\sigma_{H\backslash G}(x)^{d}$.
 \end{theorem}
 \begin{proof}
-Not yet formalized (adapted from \cite{BP} Thm.~8.1.1(i)).
+\leanok
+\uses{prop_8_4_1_v}
+This follows from Proposition~\ref{prop_8_4_1_v} since $|\xi|=1$ (compare \cite{BP} Thm.~8.1.1(i)).
 \end{proof}
 
 \section{Levi subgroups}

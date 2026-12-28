@@ -216,6 +216,9 @@ GSpinGGP.GGPData.exists_good_minimal_parabolic
 GSpinGGP.GGPData.lemma_6_5_1_i
 GSpinGGP.GGPData.lemma_6_5_1_ii
 GSpinGGP.GGPData.lemma_6_5_1_iii
+GSpinGGP.GGPData.prop_8_4_1_ii_a
+GSpinGGP.GGPData.prop_8_4_1_v
+GSpinGGP.GGPData.prop_8_4_1_vi
 GSpinGGP.GGPData.kernelK_bound
 GSpinGGP.GGPData.kernelK_bound_scusp
 GSpinGGP.GGPIso.mGeom_congr_iso

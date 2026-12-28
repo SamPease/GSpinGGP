@@ -6,9 +6,8 @@ import GSpinGGP.Foundations.CentralQuotientIntegrable
 import GSpinGGP.Foundations.LogNormCompact
 import GSpinGGP.Foundations.RealBounds
 import GSpinGGP.Foundations.SemidirectHaar
-import GSpinGGP.GGP.MirabolicTopology
-import GSpinGGP.TraceFormula.XiBase
 import GSpinGGP.TraceFormula.XiIntegrable
+import GSpinGGP.TraceFormula.XiIntegralN
 import GSpinGGP.TraceFormula.XiRestrictH
 
 /-!
@@ -44,12 +43,6 @@ namespace GSpinGGP
 namespace GGPData
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F] (d : GGPData F)
-
-instance locallyCompactSpace_N : LocallyCompactSpace ↥d.N :=
-  (isClosed_flagUnip d.flag).locallyCompactSpace
-
-instance secondCountableTopology_N : SecondCountableTopology ↥d.N :=
-  TopologicalSpace.Subtype.secondCountableTopology (d.N : Set (GSpin d.QV))
 
 /-! ## 1. Haar measure on `H = GSpin(W) ⋉ N` -/
 
@@ -341,20 +334,6 @@ theorem lemma_6_5_1_i (hr : d.r = 0) (IW : d.IwasawaDatum) :
 
 /-! ## 4. Thesis Lemma 8.2.1(ii) -/
 
-/-- `N ≃ U`, the unipotent radical of `P = GSpin(W) × P_V`. -/
-def equivU : ↥d.N ≃ₜ* ↥d.flagLeviZ.U where
-  toFun n := ⟨d.inr n, one_mem (flagUnip d.flagLeviZ.FW), n.2⟩
-  invFun u := ⟨d.snd u, u.2.2⟩
-  left_inv _ := rfl
-  right_inv u := by
-    have h : d.fst (u : ↥d.G) ∈ flagLevi (Q := d.QW) d.flagLeviZ.bW d.flagLeviZ.wtW ⊓
-        flagUnip d.flagLeviZ.FW := ⟨d.mem_flagLeviZ_W _, u.2.1⟩
-    rw [d.flagLeviZ.hsW.flagLevi_inf_flagUnip d.nondeg, Subgroup.mem_bot] at h
-    exact Subtype.ext (d.G_ext h.symm rfl)
-  map_mul' a b := Subtype.ext (map_mul d.inr _ _)
-  continuous_toFun := (d.continuous_inr.comp continuous_subtypeVal).subtype_mk _
-  continuous_invFun := (d.continuous_snd.comp continuous_subtypeVal).subtype_mk _
-
 /-- **The integral of `Ξ^G` over `N`** (BP, proof of Lemma 6.5.1(ii); Waldspurger 2003, Lemme
 II.4.3): with the datum `G₀ ⊇ H₀` of `(W, V₀)`, for every `D` there is `D'` with
 `∫_N Ξ^G(a n) σ_G(a n)^{-D'} dn ≤ C Ξ^{G₀}(a) σ_G(a)^{-D}` for `a ∈ GSpin(W)`. -/
@@ -363,89 +342,19 @@ theorem exists_lintegral_N_xiHC_le (IW : d.IwasawaDatum) (IW₀ : d.base.Iwasawa
       ∫⁻ n : ↥d.N, ENNReal.ofReal
         (IW.xiHC (d.diag a * d.inr n) * (d.logNormG (d.diag a * d.inr n) ^ D')⁻¹) ∂Measure.haar ≤
       ENNReal.ofReal (C * (IW₀.xiHC (d.base.diag a) * (d.logNormG (d.diag a) ^ D)⁻¹)) := by
-  -- Step 1: compatible minimal parabolic subgroups of `G` and `G₀`
-  obtain ⟨Fl, hFl⟩ := IsotropicFlag.exists_isFull d.base.QV
-  obtain ⟨W', e, f, hF, hW', -⟩ := exists_hypFrame_of_isFull d.base.nondeg_QV hFl
-  obtain ⟨I, hIW, hIV⟩ := exists_iwasawaDatum_of_isFull (d := d) IW.fullW
-    ((isHypFrame_joint (d := d) hF).isFull_flag d.nondeg_QV
-      (anisotropic_joint (d := d) hW'))
-  obtain ⟨I₀, h₀W, h₀V⟩ := exists_iwasawaDatum_of_isFull (d := d.base) IW.fullW
-    (hF.isFull_flag d.base.nondeg_QV hW')
-  have hP : I.P0 = jointP (d := d) hF IW.FW := congrArg₂ d.whittB hIW hIV
-  have hP₀ : I₀.P0 = baseP (d := d) hF IW.FW := congrArg₂ d.base.whittB h₀W h₀V
-  obtain ⟨_, C₁, _, hC₁, h₁⟩ := IW.exists_xiHC_equiv_of_isFull I
-  obtain ⟨_, C₂, _, hC₂, h₂⟩ := I₀.exists_xiHC_equiv_of_isFull IW₀
-  -- Step 2: descent to the Levi subgroup, and from it to `G₀`
-  have hle : I.P0 ≤ d.flagLeviZ.opp.P := hP ▸ jointP_le (d := d) hF IW.FW
-  have hIM : ∃ IM : IwasawaPair ↥d.flagLeviZ.M, IM.P = I.P0.subgroupOf d.flagLeviZ.M := by
-    have h : ∃ IM : IwasawaPair ↥d.flagLeviZ.opp.M,
-        IM.P = I.P0.subgroupOf d.flagLeviZ.opp.M := by
-      obtain ⟨J, IM, hJ, hIM, -⟩ :=
-        d.flagLeviZ.opp.exists_compatible_iwasawaPairs I.FW I.FV I.fullW I.fullV hle
-      exact ⟨IM, by rw [hIM, hJ]⟩
-    rwa [d.flagLeviZ.opp_M] at h
-  obtain ⟨IM, hIM⟩ := hIM
-  obtain ⟨D', C₃, hC₃, h₃⟩ := d.flagLeviZ.exists_integral_U_xiHC_le I hle IM hIM D
-  obtain ⟨C₄, hC₄, h₄⟩ := d.exists_xi_baseToM_le hF IW.FW IM (hIM.trans (by rw [hP]))
-    I₀.toIwasawaDecomp hP₀
-  -- Step 3: Haar measure on `N ≃ U`
-  have : SecondCountableTopology ↥d.flagLeviZ.U :=
-    d.equivU.symm.toHomeomorph.secondCountableTopology
-  let κ := haarFactor d.equivU
-  have hκ : (0 : ℝ) < κ := haarFactor_pos _
-  have hκ' := map_haar_eq d.equivU
-  refine ⟨D', C₁ * (κ * (C₃ * (C₄ * C₂))), by positivity, fun a => ?_⟩
-  set m : ↥d.G := d.diag a
-  let F' : ↥d.G → ℝ := fun g => I.xiHC g * (d.logNormG g ^ D')⁻¹
-  have hσ := d.inv_logNormG_pow_nonneg
-  have hF0 : ∀ g, 0 ≤ F' g := fun g => mul_nonneg (I.toIwasawaDecomp.xi_nonneg g) (hσ g D')
-  have hFc : Continuous F' := I.toIwasawaDecomp.continuous_xi.mul
-    (d.continuous_inv_logNormG_pow D')
-  have hm : ((d.baseToM (d.base.diag a) : ↥d.flagLeviZ.M) : ↥d.G) = m := d.baseToG_diag a
-  obtain ⟨hint, hle₃⟩ := h₃ (d.baseToM (d.base.diag a))
+  obtain ⟨D', C, hC, h⟩ := d.exists_lintegral_N_xiHC_torus_le IW IW₀ D
+  refine ⟨D', C, hC, fun a => ?_⟩
+  -- the case `z = 1`, `a = 1` of the integral at `z a g₀`
+  have hτ : ((d.Pbar 1).2 : d.V ≃ₗ[F] d.V) = d.torusZ 1 := by
+    rw [map_one, torusZ_one]; rfl
+  have h1 := h (d.baseToM (d.base.diag a)) 1 1 1 (d.base.diag a) d.AG.one_mem
+    (by rw [map_one]; rfl) hτ (by rw [one_mul, one_mul]; rfl)
+  have hm : ((d.baseToM (d.base.diag a) : ↥d.flagLeviZ.M) : ↥d.G) = d.diag a := d.baseToG_diag a
   have hδ := d.modularCharacter_flagLeviZ_baseToG (d.base.diag a)
-  -- Step 4: the chain of estimates
-  have hU : ∫ u : ↥d.flagLeviZ.U, F' (m * u) ∂Measure.haar ≤
-      C₃ * (C₄ * C₂) * (IW₀.xiHC (d.base.diag a) * (d.logNormG m ^ D)⁻¹) := by
-    have h5 : ∫ u : ↥d.flagLeviZ.U, F' (m * u) ∂Measure.haar ≤
-        C₃ * IM.xi (d.baseToM (d.base.diag a)) * (d.logNormG m ^ D)⁻¹ := by
-      rw [← hm]
-      refine le_trans (le_of_eq ?_) hle₃
-      refine (one_mul _).symm.trans (congrArg (· * _) ?_)
-      exact (((congrArg (fun x : NNReal => Real.sqrt x) hδ).trans (by simp))).symm
-    have h6 : IM.xi (d.baseToM (d.base.diag a)) ≤ C₄ * (C₂ * IW₀.xiHC (d.base.diag a)) :=
-      (h₄ _).trans (mul_le_mul_of_nonneg_left (h₂ _).2 hC₄.le)
-    refine h5.trans ?_
-    calc _ ≤ C₃ * (C₄ * (C₂ * IW₀.xiHC (d.base.diag a))) * (d.logNormG m ^ D)⁻¹ :=
-          mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left h6 hC₃.le) (hσ m D)
-      _ = _ := by ring
-  have hUint : Integrable (fun u : ↥d.flagLeviZ.U => F' (m * u)) Measure.haar := by
-    rw [← hm]; exact hint
-  calc ∫⁻ n : ↥d.N, ENNReal.ofReal
-        (IW.xiHC (m * d.inr n) * (d.logNormG (m * d.inr n) ^ D')⁻¹) ∂Measure.haar
-      ≤ ∫⁻ n : ↥d.N, ENNReal.ofReal C₁ * ENNReal.ofReal (F' (m * d.equivU n))
-          ∂Measure.haar := by
-        refine lintegral_mono fun n => ?_
-        rw [← ENNReal.ofReal_mul hC₁.le]
-        refine ENNReal.ofReal_le_ofReal ((mul_le_mul_of_nonneg_right (h₁ _).2 (hσ _ D')).trans
-          (le_of_eq (mul_assoc _ _ _)))
-    _ = ENNReal.ofReal C₁ * (κ * ENNReal.ofReal
-          (∫ u : ↥d.flagLeviZ.U, F' (m * u) ∂Measure.haar)) := by
-        rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-        congr 1
-        have hmeas : Measurable fun u : ↥d.flagLeviZ.U => ENNReal.ofReal (F' (m * u)) :=
-          (hFc.comp (continuous_const.mul continuous_subtypeVal)).measurable.ennreal_ofReal
-        rw [ofReal_integral_eq_lintegral_ofReal hUint (.of_forall fun _ => hF0 _)]
-        refine Eq.trans ?_ (lintegral_smul_measure (κ : ℝ≥0∞) _)
-        rw [← hκ', lintegral_map hmeas (show Measurable d.equivU from
-          d.equivU.continuous.measurable)]
-    _ ≤ ENNReal.ofReal C₁ * (ENNReal.ofReal κ * ENNReal.ofReal
-          (C₃ * (C₄ * C₂) * (IW₀.xiHC (d.base.diag a) * (d.logNormG m ^ D)⁻¹))) := by
-        rw [ENNReal.ofReal_coe_nnreal]
-        gcongr
-    _ = _ := by
-        rw [← ENNReal.ofReal_mul hκ.le, ← ENNReal.ofReal_mul hC₁.le]
-        congr 1; ring
+  refine h1.trans' (le_of_eq (by rw [hm])) |>.trans (le_of_eq ?_)
+  congr 2
+  refine (congrArg _ ?_).trans (mul_one _) |>.trans (by rw [hm])
+  refine (congrArg (fun x : NNReal => (Real.sqrt x)⁻¹) hδ).trans (by simp)
 
 /-- `σ_{G₀} ≤ C σ_G` on `GSpin(W)`. -/
 theorem exists_logNormG_base_diag_le :

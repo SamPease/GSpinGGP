@@ -9,6 +9,7 @@ import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Topology.Algebra.Group.Cocompact
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import GSpinGGP.Foundations.ClosedMulLocal
+import GSpinGGP.Foundations.ModularCharacter
 import GSpinGGP.Literature.Parabolic
 
 /-!
@@ -412,6 +413,27 @@ theorem xi_mul_left_of_central {a : G} (ha : a ∈ I.P) (hc : ∀ g, g * a = a *
   have h : ∀ k : ↥I.K, I.rho ((k : G) * (a * g)) = I.rho ((k : G) * g) := fun k => by
     rw [← mul_assoc, hc, mul_assoc, show a = ((⟨a, ha⟩ : ↥I.P) : G) from rfl, I.rho_mul_left,
       I.delta_eq_one_of_central _ fun y => Subtype.ext (hc y), one_mul]
+  unfold xi
+  simp only [h]
+
+/-- **`Ξ(a g) = Ξ(g)` for `a ∈ P` central up to signs**: `g a = z a g` with `z = z(g)` a central
+element of `P` of square `1`. Then `a²` is central, so `δ_P(a) = 1`. -/
+theorem xi_mul_left_of_sign {a : G} (ha : a ∈ I.P)
+    (hc : ∀ g, ∃ z ∈ I.P, z ∈ Subgroup.center G ∧ z * z = 1 ∧ g * a = z * a * g) (g : G) :
+    I.xi (a * g) = I.xi g := by
+  have hcen : ∀ {z : G}, z ∈ Subgroup.center G → ∀ (hz : z ∈ I.P), I.delta ⟨z, hz⟩ = 1 :=
+    fun h hz => I.delta_eq_one_of_central _ fun y =>
+      Subtype.ext (Subgroup.mem_center_iff.1 h y)
+  have h2 : a * a ∈ Subgroup.center G :=
+    mul_self_mem_center_of_sign fun g => (hc g).imp fun _ h => h.2
+  have hδ : I.delta ⟨a, ha⟩ = 1 := congrArg NNReal.toReal
+    (modularCharacter_eq_one_of_mul_self_mem_center (Subgroup.mem_center_iff.2 fun y =>
+      Subtype.ext (Subgroup.mem_center_iff.1 h2 y)))
+  have h : ∀ k : ↥I.K, I.rho ((k : G) * (a * g)) = I.rho ((k : G) * g) := fun k => by
+    obtain ⟨z, hzP, hz, -, h⟩ := hc k
+    rw [← mul_assoc, h, mul_assoc,
+      show z * a = ((⟨z, hzP⟩ * ⟨a, ha⟩ : ↥I.P) : G) from rfl, I.rho_mul_left, I.delta_mul,
+      hcen hz hzP, hδ, one_mul, one_mul]
   unfold xi
   simp only [h]
 
