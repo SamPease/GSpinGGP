@@ -73,7 +73,8 @@ abbrev auxBar : Type _ := ↥d.auxStab ⧸ d.auxCent
 Unified: any field with `2` invertible. -/
 def auxBarMirabolic : d.auxBar →* ↥(glMirabolic d.r K) :=
   QuotientGroup.lift d.auxCent
-    (((MonoidHom.fst _ _).comp d.auxProj).codRestrict _ d.auxProj_fst_mem) fun _ hz => d.auxProj_fst_of_mem_auxCent hz
+    (((MonoidHom.fst _ _).comp d.auxProj).codRestrict _ d.auxProj_fst_mem) fun _ hz =>
+      d.auxProj_fst_of_mem_auxCent hz
 
 /-- **The projection `H_{Q̄} / K^× → GL(Z' ∩ Ṽ)`.**  Unified: any field with `2` invertible. -/
 def auxBarProj : ↥d.auxStab ⧸ d.auxCent →* GL (Fin d.r) K :=

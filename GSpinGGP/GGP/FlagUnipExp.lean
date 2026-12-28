@@ -45,7 +45,8 @@ variable {V : Type*} [AddCommGroup V] [Module K V] [Module.Finite K V] {Q : Quad
 omit [CharZero K] [Invertible (2 : K)] [Module.Finite K V] [Module ℚ V] [IsScalarTower ℚ K V] in
 /-- Commutators with `X ∈ gspin(V)` preserve `ι(V)`. -/
 private theorem mul_sub_mul_mem_range_ι {X : CliffordAlgebra Q} (hX : X ∈ gspin Q)
-    {s : CliffordAlgebra Q} (hs : s ∈ LinearMap.range (ι Q)) : X * s - s * X ∈ LinearMap.range (ι Q) := by
+    {s : CliffordAlgebra Q} (hs : s ∈ LinearMap.range (ι Q)) :
+    X * s - s * X ∈ LinearMap.range (ι Q) := by
   obtain ⟨w, rfl⟩ := hs
   rw [← Ring.lie_def]
   exact hX.2 w

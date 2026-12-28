@@ -122,7 +122,8 @@ none, when the general linear group is trivial): a Levi embedding `ι` extends t
 topological groups whose restriction to the general linear groups is `glLift` for frames of the tops
 of the flags.  Unified: every local field. -/
 theorem IsLeviEmbedding.exists_mulEquiv {d : GGPData F} {FW : IsotropicFlag d.QW}
-    {FV : IsotropicFlag d.QV} (hW : FW.len ≤ 1) (hV : FV.len ≤ 1) {d' : GGPData F} {ι : ↥d'.G →* d.LeviQuot FW FV}
+    {FV : IsotropicFlag d.QV} (hW : FW.len ≤ 1) (hV : FV.len ≤ 1) {d' : GGPData F}
+    {ι : ↥d'.G →* d.LeviQuot FW FV}
     (hι : d.IsLeviEmbedding FW FV d' ι) :
     ∃ (eW fW : Fin (finrank F ↥FW.top) → Fin d.m → F) (eV fV : Fin (finrank F ↥FV.top) → d.V)
       (W₀ : Submodule F (Fin d.m → F)) (V₀ : Submodule F d.V)
