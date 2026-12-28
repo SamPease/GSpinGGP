@@ -77,6 +77,9 @@ def pi0 : d.V →ₗ[F] d.V0 :=
 
 theorem iota0_apply (x : d.V0) : d.iota0 x = (x.1, x.2 0 • zvec d.r 0) := rfl
 
+theorem iota0_z00 : d.iota0 d.z00 = d.zV 0 := by
+  rw [iota0_apply]; simp [z00, zV, zvec]
+
 theorem fin_one_eq (c : Fin (2 * 0 + 1) → F) : c = c 0 • zvec 0 0 := by
   ext i
   have : i = 0 := Fin.ext (by have := i.2; omega)

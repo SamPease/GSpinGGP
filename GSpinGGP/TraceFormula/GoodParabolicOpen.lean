@@ -20,8 +20,8 @@ Prop. 8.1.1(i) (BP Prop. 6.4.1(i)):
   on `F`-points.
 * `flagStab_mul_N_mul_flagStab_mem_nhds`, `isOpen_H_mul_whittB`: hence `H(F) P̄_min(F)` is open.
 * `haar_H_mul_whittB_compl_eq_zero`: hence its complement is Haar-null.
-* `isOpen_and_haar_compl_eq_zero_of_whittB_le`: the same for every parabolic subgroup containing
-  `P̄_min`.
+* `isOpen_and_haar_compl_eq_zero_of_whittB_le`: a parabolic subgroup containing a good one is
+  good (Thesis Prop. 8.1.1(ii), the direction "if").
 
 The thesis computes `H₀ ∩ P̄₀ = GSpin(W_an)` (8.1.4) and gets Zariski openness by counting
 dimensions. The proof here factors a generic `x ∈ GSpin(V)` directly, which gives the statement on
@@ -29,8 +29,9 @@ dimensions. The proof here factors a generic `x ∈ GSpin(V)` directly, which gi
 (`eventually_mem_of_fix`; the open cell `N M N̄` of the parabolic `P = M N`), and what remains lies
 in `GSpin(V₀)` and is handled by the frame induction `eventually_mem_frameStab_mul`.
 
-The algebra is the same over every field with `2` invertible; the statements are for `F` `p`-adic
-because `flagW`, `flagV` are.  Over `ℝ` and `ℂ` the statements and proofs are the same.
+The algebra is the same over every field with `2` invertible; the statements about the explicit
+flags are for `F` `p`-adic because `flagW`, `flagV` are.  Over `ℝ` and `ℂ` the statements and proofs
+are the same.
 -/
 
 noncomputable section
@@ -40,66 +41,81 @@ open scoped Pointwise Topology
 
 namespace GSpinGGP
 
-/-! ## Flags -/
-
-section Flags
-
-variable {K : Type*} [Field K] [Invertible (2 : K)] {V : Type*} [AddCommGroup V] [Module K V]
-  [FiniteDimensional K V] {Q : QuadraticForm K V}
-
-/-- `g` stabilizes the flag of initial segments of `v` if it sends each `v_j` into
-`⟨v₀, …, v_j⟩`. -/
-theorem mem_flagStab_ofFamily {k : ℕ} {v : Fin k → V} {hv : LinearIndependent K v}
-    {hiso : IsTotallyIsotropic Q (Submodule.span K (Set.range v))} {g : GSpin Q}
-    (h : ∀ j : Fin k, specP Q g (v j) ∈ Submodule.span K (v '' {i | i ≤ j})) :
-    g ∈ flagStab (IsotropicFlag.ofFamily v hv hiso) := by
-  rw [mem_flagStab_iff]
-  intro i x hx
-  have hle : Submodule.span K (Set.range (v ∘ Fin.castLE (Fin.is_le i))) ≤
-      ((IsotropicFlag.ofFamily v hv hiso).sub i).comap (specP Q g : V →ₗ[K] V) := by
-    rw [Submodule.span_le]
-    rintro _ ⟨j, rfl⟩
-    have h1 := h (Fin.castLE (Fin.is_le i) j)
-    refine (Submodule.span_le.2 ?_ :
-      Submodule.span K (v '' {i' | i' ≤ Fin.castLE (Fin.is_le i) j}) ≤
-      (IsotropicFlag.ofFamily v hv hiso).sub i) h1
-    rintro _ ⟨j', hj', rfl⟩
-    exact IsotropicFlag.mem_ofFamily_sub (lt_of_le_of_lt (Fin.le_iff_val_le_val.1 hj') j.2)
-  exact hle hx
-
-/-- `N_F^{SO}`, the preimage in `GSpin(V)` of the unipotent radical in `SO(V)`, is `K^× · N_F`. -/
-theorem exists_scalarGSpin_mul_mem_flagUnip (hQ : IsNondeg Q) {Fl : IsotropicFlag Q} {g : GSpin Q}
-    (hg : g ∈ flagUnipSO Fl) : ∃ c : Kˣ, scalarGSpin Q c * g ∈ flagUnip Fl := by
-  obtain ⟨c, hc⟩ := exists_smul_sub_one_isNilpotent_of_mem_flagUnipSO hQ hg
-  have h1 : ∀ v, specP Q (scalarGSpin Q c * g) v = specP Q g v := fun v => by
-    rw [specP_mul_apply, specP_scalarGSpin_eq_one]; rfl
-  refine ⟨c, mem_flagUnip_iff_flagUnipSO.2 ⟨⟨mem_flagStab_iff.2 fun i v hv => ?_, ?_, ?_⟩, ?_⟩⟩
-  · rw [h1]; exact flagStab_mapsTo hg.1 i hv
-  · simpa only [h1] using hg.2.1
-  · simpa only [h1] using hg.2.2
-  · rwa [Algebra.smul_def] at hc
-
-theorem scalarGSpin_mem_flagStab (Fl : IsotropicFlag Q) (c : Kˣ) :
-    scalarGSpin Q c ∈ flagStab Fl :=
-  mem_flagStab_iff.2 fun i v hv => by rw [specP_scalarGSpin_eq_one]; exact hv
-
-end Flags
-
 namespace GGPData
 
-/-- Thesis (5.2.1) in `V`: `b(z_i, z_j) = ν δ_{i,-j}`. Over any field with `2` invertible. -/
-theorem bform_zV_zV {K : Type*} [Field K] [Invertible (2 : K)] {d : GGPData K} {i j : ℤ}
-    (hi : |i| ≤ d.r) (hj : |j| ≤ d.r) :
-    bform d.QV (d.zV i) (d.zV j) = if i + j = 0 then (d.ν : K) else 0 := by
-  rw [bform_QV_zV]; exact bform_splitOddForm_zvec _ _ hi hj
+/-! ## Transvections in `N` -/
 
-variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {d : GGPData F}
+section Transvection
 
-open WeakCartan
+variable {K : Type*} [Field K] [Invertible (2 : K)] (d : GGPData K)
+
+/-- `E(z_{i+1}, v) ∈ N` if `v` is orthogonal to `z_k` for `i < k ≤ r`. Over any field with `2`
+invertible. -/
+theorem gspinTransvection_mem_N {i : ℕ} (hi : i < d.r) {v : d.V}
+    (hv : ∀ k : ℕ, i < k → k ≤ d.r → bform d.QV v (d.zV k) = 0)
+    (hu : d.QV (d.zV ((i : ℤ) + 1)) = 0)
+    (huv : bform d.QV (d.zV ((i : ℤ) + 1)) v = 0) :
+    gspinTransvection d.nondeg_QV hu huv ∈ d.N := by
+  have hmem : ∀ m : ℕ, d.r - i ≤ m → d.zV ((i : ℤ) + 1) ∈
+      Submodule.span K (Set.range fun j : Fin m => d.zV ((d.r : ℤ) - (j : ℕ))) := fun m hm =>
+    Submodule.subset_span ⟨⟨d.r - (i + 1), by omega⟩, congrArg d.zV (by simp only; omega)⟩
+  refine gspinTransvection_mem_flagUnip (F := d.flag) d.nondeg_QV hu huv
+    (hmem d.r (by omega)) fun k x hx => ?_
+  have hk : (k : ℕ) < d.r := k.2
+  have hle : Submodule.span K (Set.range fun j : Fin (k + 1) => d.zV ((d.r : ℤ) - (j : ℕ))) ≤
+      (Submodule.span K (Set.range fun j : Fin k => d.zV ((d.r : ℤ) - (j : ℕ)))).comap
+        ((bform d.QV v).smulRight (d.zV ((i : ℤ) + 1))) := by
+    rw [Submodule.span_le]
+    rintro _ ⟨j, rfl⟩
+    have hj := j.2
+    show bform d.QV v (d.zV ((d.r : ℤ) - (j : ℕ))) • d.zV ((i : ℤ) + 1) ∈
+      Submodule.span K (Set.range fun j : Fin k => d.zV ((d.r : ℤ) - (j : ℕ)))
+    rw [show ((d.r : ℤ) - (j : ℕ)) = ((d.r - j : ℕ) : ℤ) by omega]
+    by_cases hki : d.r - (j : ℕ) ≤ i
+    · exact Submodule.smul_mem _ _ (hmem _ (by omega))
+    · rw [hv _ (by omega) (by omega), zero_smul]
+      exact zero_mem _
+  exact hle hx
+
+/-- **An element acting by `pairMove` along `z_{i+1}`, `z_{-i-1}` is in `N · K^×`**, for `y`
+isotropic with `b(z_{i+1}, y) = ν` and `y ⊥ z_k` for `k > i + 1`: it is an Eichler transvection up
+to a scalar. Over any field with `2` invertible. -/
+theorem exists_mul_scalarGSpin_mem_N_of_pairMove {i : ℕ} (hi : i < d.r) {y : d.V}
+    (hQy : d.QV y = 0) (hy : bform d.QV (d.zV ((i : ℤ) + 1)) y = d.ν)
+    (hyk : ∀ k : ℕ, i + 1 < k → k ≤ d.r → bform d.QV (d.zV k) y = 0) {n : GSpin d.QV}
+    (hn : ∀ v, specP d.QV n v = pairMove d.QV (d.zV ((i : ℤ) + 1)) (d.zV (-((i : ℤ) + 1))) y v) :
+    ∃ c : Kˣ, n * scalarGSpin d.QV c ∈ d.N := by
+  have ha : |(i : ℤ) + 1| ≤ d.r := by rw [abs_le]; constructor <;> omega
+  have ha' : |-((i : ℤ) + 1)| ≤ d.r := by rwa [abs_neg]
+  have hν : (d.ν : K) ≠ 0 := d.ν.ne_zero
+  have hβ : bform d.QV (d.zV ((i : ℤ) + 1)) (d.zV (-((i : ℤ) + 1))) = d.ν := by
+    rw [bform_zV_zV ha ha', ite_eq_left (by omega)]
+  obtain ⟨z, hz, hz', hE⟩ := exists_specP_gspinTransvection_eq_pairMove d.nondeg_QV
+    (d.QV_zV_of_ne_zero (by omega) ha) (f := d.zV (-((i : ℤ) + 1)))
+    (d.QV_zV_of_ne_zero (by omega) ha') (hβ ▸ hν) hQy
+    (hy.trans hβ.symm)
+  obtain ⟨c, hc⟩ := exists_eq_mul_scalarGSpin_of_specP_eq d.nondeg_QV
+    (LinearEquiv.ext fun v => (hE v).trans (hn v).symm)
+  refine ⟨c, hc ▸ d.gspinTransvection_mem_N hi (fun k hk hkr => ?_) _ hz⟩
+  have hka : |(k : ℤ)| ≤ d.r := by rw [abs_le]; constructor <;> omega
+  rw [bform_comm, hz', map_smul, map_sub, map_sub, map_smul, bform_zV_zV hka ha,
+    ite_eq_right (by omega), smul_zero, sub_zero, bform_zV_zV hka ha']
+  rcases eq_or_lt_of_le (Nat.succ_le_of_lt hk) with rfl | hk
+  · rw [ite_eq_left (by push_cast; omega)]
+    push_cast
+    rw [hy, sub_self, smul_zero]
+  · rw [hyk k hk hkr, ite_eq_right (by omega), sub_zero, smul_zero]
+
+end Transvection
+
+section LocalFields
+
+variable {F : Type} [NontriviallyNormedField F] [LocalField F] {d : GGPData F}
 
 /-! ## The vectors `z_k` -/
 
-/-- An element of `GSpin(V)` fixing every `z_k` comes from `GSpin(W)`. -/
+/-- An element of `GSpin(V)` fixing every `z_k` comes from `GSpin(W)`. Unified: `F` is any
+local field. -/
 theorem exists_incl_eq_of_fix_zV {s : GSpin d.QV}
     (h : ∀ k : ℤ, |k| ≤ d.r → specP d.QV s (d.zV k) = d.zV k) : ∃ q, d.incl q = s := by
   refine d.exists_incl_eq_of_fix_Z fun z => ?_
@@ -115,69 +131,28 @@ theorem exists_incl_eq_of_fix_zV {s : GSpin d.QV}
     simpa [hii] using this
   exact LinearMap.congr_fun e z
 
-/-- The unipotent element `n` with `n z_s = z_s` and `n z_{-s} = y` (`s ≥ 1`), fixing `z_k` for
-`k > s`, lies in `F^× · N`. -/
-theorem mem_flagUnipSO_flag_of_pairMove {s : ℤ} (hs : 1 ≤ s) (hsr : s ≤ d.r) {y : d.V}
-    (hy : bform d.QV (d.zV s) y = d.ν)
-    (hyk : ∀ k : ℤ, s < k → k ≤ d.r → bform d.QV (d.zV k) y = 0) {n : GSpin d.QV}
-    (hn : ∀ v, specP d.QV n v = pairMove d.QV (d.zV s) (d.zV (-s)) y v) :
-    n ∈ flagUnipSO d.flag := by
-  have hν : (d.ν : F) ≠ 0 := d.ν.ne_zero
-  have hsa : |s| ≤ d.r := by rw [abs_le]; constructor <;> omega
-  have hsa' : |-s| ≤ d.r := by rwa [abs_neg]
-  have hβ : bform d.QV (d.zV s) (d.zV (-s)) = d.ν := by
-    rw [bform_zV_zV hsa hsa', ite_eq_left (by omega)]
-  have hQs : d.QV (d.zV s) = 0 := by
-    rw [quad_eq_bform, bform_zV_zV hsa hsa, ite_eq_right (by omega)]
-  -- `n v - v ∈ ⟨z_s⟩` for `v ⊥ z_s`
-  have hperp : ∀ v, bform d.QV v (d.zV s) = 0 → ∃ c : F, specP d.QV n v = v + c • d.zV s :=
-    fun v hv => by rw [hn]; exact exists_pairMove_eq_add_smul hv
-  -- `n z_k - z_k ∈ ⟨z_r, …, z_{k+1}⟩` for `1 ≤ k ≤ r`
-  have hz : ∀ j : ℕ, j < d.r → specP d.QV n (d.zV ((d.r : ℤ) - j)) - d.zV ((d.r : ℤ) - j) ∈
-      Submodule.span F (Set.range fun i : Fin j => d.zV ((d.r : ℤ) - (i : ℕ))) := by
-    intro j hj
-    have hja : |(d.r : ℤ) - j| ≤ d.r := by rw [abs_le]; constructor <;> omega
-    rcases lt_trichotomy s ((d.r : ℤ) - j) with h | h | h
-    · rw [hn, pairMove_of_orth (by rw [bform_zV_zV hja hsa, ite_eq_right (by omega)])
-        (by rw [bform_zV_zV hja hsa', ite_eq_right (by omega)]), hyk _ h (by omega)]
-      simp
-    · rw [← h, hn, pairMove_left hQs (hβ ▸ hν), hβ, hy, div_self hν]
-      simp
-    · obtain ⟨c, hc⟩ := hperp (d.zV ((d.r : ℤ) - j))
-        (by rw [bform_zV_zV hja hsa, ite_eq_right (by omega)])
-      rw [hc, add_sub_cancel_left]
-      refine Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨(d.r - s).toNat, by omega⟩, ?_⟩)
-      simp only
-      congr 1
-      omega
-  have hsub : ∀ (i : ℕ) (hi : i ≤ d.r),
-      ∀ v ∈ Submodule.span F (Set.range fun j : Fin i => d.zV ((d.r : ℤ) - (j : ℕ))),
-        specP d.QV n v - v ∈
-          Submodule.span F (Set.range fun j : Fin (i - 1) => d.zV ((d.r : ℤ) - (j : ℕ))) := by
-    intro i hi v hv
-    have hle : Submodule.span F (Set.range fun j : Fin i => d.zV ((d.r : ℤ) - (j : ℕ))) ≤
-        (Submodule.span F (Set.range fun j : Fin (i - 1) => d.zV ((d.r : ℤ) - (j : ℕ)))).comap
-          ((specP d.QV n : d.V →ₗ[F] d.V) - LinearMap.id) := by
-      rw [Submodule.span_le]
-      rintro _ ⟨j, rfl⟩
-      have hj := j.2
-      refine Submodule.span_mono ?_ (hz j (by omega))
-      rintro _ ⟨j', rfl⟩
-      exact ⟨⟨j', by have := j'.2; omega⟩, rfl⟩
-    exact hle hv
-  refine ⟨mem_flagStab_iff.2 fun i v hv => ?_, fun i v hv => hsub (i + 1) i.2 v hv, fun v hv => ?_⟩
-  · have h1 := hsub i (Nat.lt_succ_iff.1 i.2) v hv
-    have h2 : specP d.QV n v - v ∈ d.flag.sub i := by
-      refine Submodule.span_mono ?_ h1
-      rintro _ ⟨j', rfl⟩
-      exact ⟨⟨j', by have := j'.2; omega⟩, rfl⟩
-    simpa using add_mem h2 hv
-  · have hs1 : d.zV s ∈ d.flag.top :=
-      Submodule.subset_span ⟨⟨(d.r - s).toNat, by change _ < d.r; omega⟩, by
-        simp only; congr 1; omega⟩
-    obtain ⟨c, hc⟩ := hperp v (by rw [bform_comm]; exact hv _ hs1)
-    rw [hc, add_sub_cancel_left]
-    exact Submodule.smul_mem _ _ hs1
+/-! ## Larger parabolic subgroups -/
+
+/-- **A parabolic subgroup containing a good one is good** (Thesis Prop. 8.1.1(ii), the direction
+"if"): if `H(F) P̄(F)` is open in `G(F)` with Haar-null complement and `P̄ ⊆ Q̄`, the same holds for
+`Q̄`. Here `P̄`, `Q̄` are given by isotropic flags of `W` and `V`. Unified: `F` is any
+local field. -/
+theorem isOpen_and_haar_compl_eq_zero_of_whittB_le {FW FW' : IsotropicFlag d.QW}
+    {FV FV' : IsotropicFlag d.QV} (hle : d.whittB FW FV ≤ d.whittB FW' FV')
+    (ho : IsOpen ((d.H : Set ↥d.G) * (d.whittB FW FV : Set ↥d.G)))
+    (hn : (Measure.haar : Measure ↥d.G) ((d.H : Set ↥d.G) * (d.whittB FW FV : Set ↥d.G))ᶜ = 0) :
+    IsOpen ((d.H : Set ↥d.G) * (d.whittB FW' FV' : Set ↥d.G)) ∧
+      (Measure.haar : Measure ↥d.G) ((d.H : Set ↥d.G) * (d.whittB FW' FV' : Set ↥d.G))ᶜ = 0 := by
+  have hsub := Set.mul_subset_mul_left (s := (d.H : Set ↥d.G)) (SetLike.coe_subset_coe.2 hle)
+  exact ⟨isOpen_subgroup_mul_of_mem_nhds_one _ _ (Filter.mem_of_superset
+    (ho.mem_nhds ⟨1, one_mem _, 1, one_mem _, one_mul 1⟩) hsub),
+    measure_mono_null (Set.compl_subset_compl.2 hsub) hn⟩
+
+end LocalFields
+
+variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {d : GGPData F}
+
+open WeakCartan
 
 section Open
 
@@ -199,7 +174,8 @@ private theorem frameV_pair (j : ℕ) (i : Fin (numPairs l j)) :
 
 include hb hf h0 in
 /-- **The case `r = 0`**: a regular family in `GSpin(V)`, generically fixing all `z_k`, `k ≠ 0`,
-takes generically values in `P̄_W P̄_V`. -/
+takes generically values in `P̄_W P̄_V`. `F` is `p`-adic because `flagW`,
+`flagV` are; same statement and proof over `ℝ` and `ℂ`. -/
 private theorem eventually_mem_of_fix_zero {X : Type*} {A : Subalgebra F (X → F)} {x₀ : X}
     {g : X → GSpin d.QV} (hg : IsRegularFam A x₀ g) (hg1 : specP d.QV (g x₀) = 1)
     (hfix : ∀ᶠ x in genericAt A x₀, ∀ k : ℤ, k ≠ 0 → |k| ≤ d.r →
@@ -217,9 +193,7 @@ private theorem eventually_mem_of_fix_zero {X : Type*} {A : Subalgebra F (X → 
       exact (mul_eq_zero.1 this).resolve_left two_ne_zero
   have hw : ∀ i, (hi : i ≤ l) → frameV b i = d.iota0 (b ⟨i, by omega⟩) := fun i hi => by
     rw [frameV, basisNat_of_lt (by omega)]
-  have hw0 : frameV b 0 = d.zV 0 := by
-    rw [hw 0 (by omega), h0, iota0_apply]
-    simp [z00, zV, zvec]
+  have hw0 : frameV b 0 = d.zV 0 := by rw [hw 0 (by omega), h0, iota0_z00]
   have key := eventually_mem_frameStab_mul d.nondeg_QV l T (frameV b)
     (fun i hi j hj hij => by
       rw [hw i hi, hw j hj, hB, ite_eq_right (fun h => hij (congrArg Fin.val h))])
@@ -281,6 +255,41 @@ private theorem eventually_mem_of_fix_zero {X : Type*} {A : Subalgebra F (X → 
       exact Submodule.subset_span ⟨Fin.natAdd d.r ⟨i', hi''⟩,
         Fin.le_iff_val_le_val.2 (by simpa using Nat.lt_succ_iff.1 hi'), e ⟨i', hi''⟩⟩
 
+include hb hf h0 in
+/-- `p` acting by `pairMove` along `z_{-s}`, `z_s` and fixing `z_k` for `|k| > s` stabilizes the
+flag of `V`. `F` is `p`-adic because `flagV` is; same statement and proof over `ℝ` and `ℂ`. -/
+private theorem mem_flagStab_flagV_of_pairMove {s : ℤ} (hs : 1 ≤ s) (hsr : s ≤ d.r) {y : d.V}
+    {p : GSpin d.QV} (hp : ∀ v, specP d.QV p v = pairMove d.QV (d.zV (-s)) (d.zV s) y v)
+    (hfix : ∀ k : ℤ, s < |k| → |k| ≤ d.r → specP d.QV p (d.zV k) = d.zV k) :
+    p ∈ flagStab (flagV hb hf h0) := by
+  have hsa' : |-s| ≤ d.r := by rw [abs_neg, abs_of_nonneg] <;> omega
+  refine mem_flagStab_ofFamily fun j => ?_
+  have hself : eV hf j ∈ Submodule.span F (eV hf '' {i | i ≤ j}) :=
+    Submodule.subset_span ⟨j, le_refl j, rfl⟩
+  by_cases h : ((j : ℕ) : ℤ) < d.r - s
+  · have : eV hf j = d.zV (-((d.r : ℤ) - (j : ℕ))) := by rw [eV_of_lt hf (by omega), zb]
+    rw [this, hfix _ (by rw [abs_neg, abs_of_nonneg] <;> omega)
+      (by rw [abs_neg, abs_of_nonneg] <;> omega), ← this]
+    exact hself
+  -- `z_{-s}` is in the span, and `p` moves `eV j ⊥ z_{-s}` by a multiple of it
+  have hemem : d.zV (-s) ∈ Submodule.span F (eV hf '' {i | i ≤ j}) := by
+    refine Submodule.subset_span ⟨⟨(d.r - s).toNat, by have := j.2; omega⟩,
+      Fin.le_iff_val_le_val.2 (by simp only; omega), ?_⟩
+    rw [eV_of_lt hf (by simp only; omega), zb]
+    congr 1
+    simp only
+    omega
+  have hperp : bform d.QV (eV hf j) (d.zV (-s)) = 0 := by
+    by_cases hj : (j : ℕ) < d.r
+    · rw [eV_of_lt hf hj, zb, bform_zV_zV (abs_neg_le _) hsa', ite_eq_right]
+      simp only
+      omega
+    · rw [eV_of_ge hf (by omega)]
+      exact d.bform_iota0_zV (by omega) hsa' _
+  obtain ⟨a, ha⟩ := exists_pairMove_eq_add_smul (Q := d.QV) (f := d.zV s) (y := y) hperp
+  rw [hp, ha]
+  exact add_mem hself (Submodule.smul_mem _ _ hemem)
+
 /-! ## The open cell of `P = M N` -/
 
 include hb hf h0 in
@@ -289,7 +298,7 @@ include hb hf h0 in
 `P̄_W N P̄_V`. Induction on `i`: with `s = i + 1`, there are `n ∈ N` with
 `n z_{-s} ∈ F^× · g z_{-s}` and `p` in the stabilizer of the flag of `V` such that `k = n⁻¹ g p`
 also fixes `z_{±s}`. If `k = q n' p'` then `g = q (q⁻¹ n q n') (p' p⁻¹)`, and `GSpin(W)` normalizes
-`N`. -/
+`N`. `F` is `p`-adic because `flagW`, `flagV` are; same statement and proof over `ℝ` and `ℂ`. -/
 private theorem eventually_mem_of_fix {X : Type*} {A : Subalgebra F (X → F)} {x₀ : X} (i : ℕ)
     (hi : i ≤ d.r) : ∀ g : X → GSpin d.QV, IsRegularFam A x₀ g → specP d.QV (g x₀) = 1 →
     (∀ᶠ x in genericAt A x₀, ∀ k : ℤ, (i : ℤ) < |k| → |k| ≤ d.r →
@@ -312,10 +321,8 @@ private theorem eventually_mem_of_fix {X : Type*} {A : Subalgebra F (X → F)} {
     set e := d.zV (-s)
     have hfe : bform d.QV f e = d.ν := by rw [bform_zV_zV hsa hsa', ite_eq_left (by omega)]
     have hef : bform d.QV e f = d.ν := by rw [bform_comm, hfe]
-    have hf0 : d.QV f = 0 := by
-      rw [quad_eq_bform, bform_zV_zV hsa hsa, ite_eq_right (by omega)]
-    have he0 : d.QV e = 0 := by
-      rw [quad_eq_bform, bform_zV_zV hsa' hsa', ite_eq_right (by omega)]
+    have hf0 : d.QV f = 0 := d.QV_zV_of_ne_zero (by omega) hsa
+    have he0 : d.QV e = 0 := d.QV_zV_of_ne_zero (by omega) hsa'
     -- `n f = f`, `n e = y = (ν / b(f, g e)) g e`
     let c : X → F := fun x => bform d.QV f (specP d.QV (g x) e)
     have hcr : IsRegularAt A x₀ c := hg e (bform d.QV f)
@@ -372,7 +379,7 @@ private theorem eventually_mem_of_fix {X : Type*} {A : Subalgebra F (X → F)} {
     -- `k = n⁻¹ g p` fixes the `z_k` with `|k| ≥ s`
     have hinv : ∀ (a : GSpin d.QV) (v w : d.V), specP d.QV a v = w → specP d.QV a⁻¹ w = v := by
       rintro a v _ rfl
-      rw [← specP_mul_apply, inv_mul_cancel, map_one]; rfl
+      exact specP_inv_apply_self a v
     have hI := ih (by omega) (fun x => (n x)⁻¹ * g x * p x)
       (((hnr.inv d.nondeg_QV).mul hg).mul hpr)
       (by rw [map_mul, map_mul, map_inv, hn1, hg1, hp1]; simp) (by
@@ -393,48 +400,17 @@ private theorem eventually_mem_of_fix {X : Type*} {A : Subalgebra F (X → F)} {
     filter_upwards [hn, hp, hout, hI, hcr.eventually_ne_zero hcne]
       with x hnx hpx ho ⟨q, hq, n', hn', p', hp', hk⟩ hcx
     -- `n ∈ F^× · N`
-    obtain ⟨t, ht⟩ := exists_scalarGSpin_mul_mem_flagUnip d.nondeg_QV
-      (mem_flagUnipSO_flag_of_pairMove (by omega) (by omega) (hyf x hcx)
-        (fun k hk hkr => (ho k (by rw [abs_of_nonneg] <;> omega)
-          (by rw [abs_of_nonneg] <;> omega)).1) hnx.2)
-    -- `p ∈ P̄_V`
-    have hpS : p x ∈ flagStab (flagV hb hf h0) := by
-      refine mem_flagStab_ofFamily fun j => ?_
-      have hsj : ∀ j' : Fin (d.r + numPairs l 0), ((j' : ℕ) : ℤ) = d.r - s → eV hf j' = e :=
-        fun j' hj' => by
-          rw [eV_of_lt hf (by omega), zb]
-          simp only [e]
-          congr 1
-          omega
-      have hemem : (d.r : ℤ) - s ≤ (j : ℕ) → e ∈ Submodule.span F (eV hf '' {i | i ≤ j}) :=
-        fun h => Submodule.subset_span ⟨⟨(d.r - s).toNat, by have := j.2; omega⟩,
-          Fin.le_iff_val_le_val.2 (by simp only; omega), hsj _ (by simp only; omega)⟩
-      have hself : eV hf j ∈ Submodule.span F (eV hf '' {i | i ≤ j}) :=
-        Submodule.subset_span ⟨j, le_refl j, rfl⟩
-      rcases lt_trichotomy ((j : ℕ) : ℤ) (d.r - s) with h | h | h
-      · have : eV hf j = d.zV (-((d.r : ℤ) - (j : ℕ))) := by rw [eV_of_lt hf (by omega), zb]
-        rw [this, (ho _ (by rw [abs_neg, abs_of_nonneg] <;> omega)
-          (by rw [abs_neg, abs_of_nonneg] <;> omega)).2.2, ← this]
-        exact hself
-      · rw [hsj j h, hpx.2, pairMove_left he0 (hef ▸ hν)]
-        exact Submodule.smul_mem _ _ (hemem h.ge)
-      · have hperp : bform d.QV (eV hf j) e = 0 := by
-          by_cases hj : (j : ℕ) < d.r
-          · rw [eV_of_lt hf hj, zb, bform_zV_zV (abs_neg_le _) hsa', ite_eq_right]
-            simp only
-            omega
-          · rw [eV_of_ge hf (by omega)]
-            exact d.bform_iota0_zV (by omega) hsa' _
-        obtain ⟨a, ha⟩ := exists_pairMove_eq_add_smul (Q := d.QV) (f := f)
-          (y := specP d.QV (g x)⁻¹ f) hperp
-        rw [hpx.2, ha]
-        exact add_mem hself (Submodule.smul_mem _ _ (hemem h.le))
+    obtain ⟨t, ht⟩ := d.exists_mul_scalarGSpin_mem_N_of_pairMove (i := i) (by omega)
+      (by simp only [y, QuadraticMap.map_smul, specP_isometry, he0, smul_zero]) (hyf x hcx)
+      (fun k hk hkr => (ho k (by rw [Nat.abs_cast]; omega) (by rw [Nat.abs_cast]; omega)).1) hnx.2
+    rw [← (scalarGSpin_commute d.QV t (n x)).eq] at ht
+    have hpS := mem_flagStab_flagV_of_pairMove hb hf h0 (s := s) (by omega) (by omega) hpx.2
+      fun k hk hkr => (ho k hk hkr).2.2
     -- assemble
-    have hc1 := scalarGSpin_commute d.QV t (n x)
     refine ⟨q, hq, (d.incl q)⁻¹ * (scalarGSpin d.QV t * n x) * (d.incl q)⁻¹⁻¹ * n',
       d.N.mul_mem (flagUnip_conj ((flagStab _).inv_mem (d.incl_mem_flagStab q)) ht) hn',
       p' * (p x)⁻¹ * (scalarGSpin d.QV t)⁻¹,
-      mul_mem (mul_mem hp' (inv_mem hpS)) (inv_mem (scalarGSpin_mem_flagStab _ t)), ?_⟩
+      mul_mem (mul_mem hp' (inv_mem hpS)) (inv_mem (scalarGSpin_mem_flagUnipSO _ t).1), ?_⟩
     have h1 : g x = n x * (d.incl q * n' * p') * (p x)⁻¹ := by rw [← hk]; group
     have h2 := scalarGSpin_commute d.QV t (n x * (d.incl q * n' * p') * (p x)⁻¹)
     calc g x = scalarGSpin d.QV t * (n x * (d.incl q * n' * p') * (p x)⁻¹) *
@@ -443,7 +419,8 @@ private theorem eventually_mem_of_fix {X : Type*} {A : Subalgebra F (X → F)} {
 
 /-- **`P̄_W N P̄_V ⊆ GSpin(V)` contains a principal Zariski-open neighbourhood of `1`** (on
 `F`-points), for the explicit flags; equivalently `H P̄_min` does so in `G` (Thesis Prop.
-8.1.1(i), (8.1.4) and (8.1.5)). -/
+8.1.1(i), (8.1.4) and (8.1.5)).  `F` is `p`-adic because `flagW`, `flagV` are; the statement and
+the proof are the same over `ℝ` and `ℂ`. -/
 theorem flagStab_mul_N_mul_flagStab_mem_genericAt :
     (d.incl '' (flagStab (flagW hb hf h0) : Set (GSpin d.QW))) * (d.N : Set _) *
       (flagStab (flagV hb hf h0) : Set (GSpin d.QV)) ∈ genericAt (entryAlg d.QV) 1 := by
@@ -454,14 +431,16 @@ theorem flagStab_mul_N_mul_flagStab_mem_genericAt :
 
 /-- **`P̄_W N P̄_V` is a neighbourhood of `1` in `GSpin(V)`** for the explicit flags (equivalently,
 `H·P̄_min` is open in `G`; Thesis Prop. 8.1.1(i), (8.1.4) and its consequence (8.1.5) for
-`P̄_min = P̄₀ T N̄`). -/
+`P̄_min = P̄₀ T N̄`).  `F` is `p`-adic because `flagW`, `flagV` are; the statement and the
+proof are the same over `ℝ` and `ℂ`. -/
 theorem flagStab_mul_N_mul_flagStab_mem_nhds :
     (d.incl '' (flagStab (flagW hb hf h0) : Set (GSpin d.QW))) * (d.N : Set _) *
       (flagStab (flagV hb hf h0) : Set (GSpin d.QV)) ∈ 𝓝 (1 : GSpin d.QV) :=
   mem_nhds_of_mem_genericAt (flagStab_mul_N_mul_flagStab_mem_genericAt hb hf h0)
 
 /-- **`H·P̄_min` is open in `G(F)`** for the explicit good minimal parabolic (Thesis Prop.
-8.1.1(i)). -/
+8.1.1(i)).  `F` is `p`-adic because `flagW`, `flagV` are; the statement and the
+proof are the same over `ℝ` and `ℂ`. -/
 theorem isOpen_H_mul_whittB :
     IsOpen ((d.H : Set d.G) * (d.whittB (flagW hb hf h0) (flagV hb hf h0) : Set d.G)) := by
   refine isOpen_subgroup_mul_of_mem_nhds_one _ _ ?_
@@ -471,7 +450,9 @@ theorem isOpen_H_mul_whittB :
   exact Filter.mem_of_superset hpre fun g hg => d.mem_H_mul_whittB_of_nPart hg
 
 /-- **The complement of `H(F) P̄_min(F)` is Haar-null** in `G(F)`, for the explicit good minimal
-parabolic (Thesis Prop. 8.1.1(i)). -/
+parabolic (Thesis Prop. 8.1.1(i)).
+`F` is `p`-adic because `flagW`, `flagV` are; the statement and the proof are the same over `ℝ` and
+`ℂ`. -/
 theorem haar_H_mul_whittB_compl_eq_zero :
     (Measure.haar : Measure ↥d.G)
       ((d.H : Set ↥d.G) * (d.whittB (flagW hb hf h0) (flagV hb hf h0) : Set ↥d.G))ᶜ = 0 := by
@@ -481,19 +462,6 @@ theorem haar_H_mul_whittB_compl_eq_zero :
   have h1 : d.fst (d.inr s) = 1 := d.fst_pair _
   have h2 : d.snd (d.inr s) = s := d.snd_pair _
   rw [nPart, nPart, map_mul, map_mul d.snd, h1, h2, mul_one, mul_assoc]
-
-/-- **Every parabolic subgroup `Q̄ ⊇ P̄_min` is good**: `H(F) Q̄(F)` is open in `G(F)`, with
-Haar-null complement (Thesis Prop. 8.1.1(i), and the direction of Prop. 8.1.1(ii) that follows
-from it: a parabolic subgroup containing a good minimal one is good). -/
-theorem isOpen_and_haar_compl_eq_zero_of_whittB_le {FW : IsotropicFlag d.QW}
-    {FV : IsotropicFlag d.QV}
-    (hle : d.whittB (flagW hb hf h0) (flagV hb hf h0) ≤ d.whittB FW FV) :
-    IsOpen ((d.H : Set ↥d.G) * (d.whittB FW FV : Set ↥d.G)) ∧
-      (Measure.haar : Measure ↥d.G) ((d.H : Set ↥d.G) * (d.whittB FW FV : Set ↥d.G))ᶜ = 0 := by
-  have hsub := Set.mul_subset_mul_left (s := (d.H : Set ↥d.G)) (SetLike.coe_subset_coe.2 hle)
-  refine ⟨isOpen_subgroup_mul_of_mem_nhds_one _ _ (Filter.mem_of_superset
-    ((isOpen_H_mul_whittB hb hf h0).mem_nhds ⟨1, one_mem _, 1, one_mem _, one_mul 1⟩) hsub),
-    measure_mono_null (Set.compl_subset_compl.2 hsub) (haar_H_mul_whittB_compl_eq_zero hb hf h0)⟩
 
 end Open
 

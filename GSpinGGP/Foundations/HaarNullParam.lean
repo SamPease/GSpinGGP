@@ -48,11 +48,8 @@ noncomputable def polyFun : Subalgebra K ((σ → K) → K) :=
 variable {K σ}
 
 theorem aeval_coord_apply (P : MvPolynomial σ K) (x : σ → K) :
-    MvPolynomial.aeval (fun (i : σ) (x : σ → K) => x i) P x = MvPolynomial.eval x P := by
-  induction P using MvPolynomial.induction_on with
-  | C a => simp
-  | add P Q hP hQ => simp [hP, hQ]
-  | mul_X P i hP => simp [hP]
+    MvPolynomial.aeval (fun (i : σ) (x : σ → K) => x i) P x = MvPolynomial.eval x P :=
+  MvPolynomial.comp_aeval_apply _ (Pi.evalAlgHom K (fun _ : σ → K => K) x) P
 
 theorem coord_mem_polyFun (i : σ) : (fun x : σ → K => x i) ∈ polyFun K σ :=
   ⟨MvPolynomial.X i, by simp⟩

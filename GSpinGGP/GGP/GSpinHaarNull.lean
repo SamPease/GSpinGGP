@@ -6,6 +6,7 @@ import GSpinGGP.Foundations.HaarNullParam
 import GSpinGGP.Foundations.LocalGroups
 import GSpinGGP.GGP.GSpinRegular
 import GSpinGGP.Literature.GSpin
+import TauCeti.Topology.Algebra.QuadraticForm.Continuity
 
 /-!
 # Zero sets of polynomials on `GSpin(V)(F)` are Haar-null
@@ -54,79 +55,48 @@ def gspinWord (Q : QuadraticForm K V) : (m : ℕ) → (Fin m → V × V) → GSp
 
 variable [FiniteDimensional K V] {Q : QuadraticForm K V}
 
-/-- **Cartan–Dieudonné for words of fixed length**: for `V ≠ 0`, the elements of `SO(V)` are the
-products of exactly `dim V` pairs of reflections in anisotropic vectors. -/
+omit [FiniteDimensional K V] in
+/-- `P` of a word is the product of its reflections. -/
+theorem specP_gspinWord : ∀ {m : ℕ} {y : Fin m → V × V},
+    (∀ i, Q (y i).1 ≠ 0 ∧ Q (y i).2 ≠ 0) → (specP Q (gspinWord Q m y) : V →ₗ[K] V) =
+      ((List.ofFn y).map fun p => quadReflection Q p.1 * quadReflection Q p.2).prod
+  | 0, _, _ => by simp [gspinWord]; rfl
+  | m + 1, y, hy => by
+    rw [List.ofFn_succ, List.map_cons, List.prod_cons, ← specP_gspinWord fun i => hy i.succ]
+    refine LinearMap.ext fun v => ?_
+    exact (specP_mul_apply _ _ v).trans (specP_gspinPairD Q (hy 0).1 (hy 0).2 _)
+
+/-- **Cartan–Dieudonné for words of fixed length**: the elements of `SO(V)` are the products of
+exactly `dim V` pairs of reflections in anisotropic vectors. -/
 theorem exists_specP_gspinWord_eq (hQ : IsNondeg Q) (x : GSpin Q) :
     ∃ y : Fin (finrank K V) → V × V, (∀ i, Q (y i).1 ≠ 0 ∧ Q (y i).2 ≠ 0) ∧
       specP Q (gspinWord Q _ y) = specP Q x := by
-  classical
-  have hQ' : Q.Nondegenerate := (isNondeg_iff_nondegenerate Q).1 hQ
-  let R : ℕ → (V ≃ₗ[K] V) → Prop := fun m σ => ∃ y : Fin m → V × V,
-    (∀ i, Q (y i).1 ≠ 0 ∧ Q (y i).2 ≠ 0) ∧ specP Q (gspinWord Q m y) = σ
-  have hcons : ∀ m σ (p : V × V), Q p.1 ≠ 0 → Q p.2 ≠ 0 → R m σ →
-      R (m + 1) (specP Q (gspinPairD Q p) * σ) := by
-    rintro m _ p h1 h2 ⟨y, hy, rfl⟩
-    exact ⟨Fin.cons p y, Fin.cases ⟨h1, h2⟩ hy, by simp [gspinWord]⟩
-  -- a word of reflections of length `2 m`
-  have hlist : ∀ (m : ℕ) (l : List (TauCeti.QuadraticMap.orthogonalGroup Q)), l.length = 2 * m →
-      (∀ r ∈ l, ∃ (v : V) (_ : Invertible (Q v)),
-        TauCeti.QuadraticMap.reflectionOrthogonal Q v = r) →
-      R m (l.prod : TauCeti.QuadraticMap.orthogonalGroup Q) := by
-    intro m
-    induction m with
-    | zero =>
-      intro l hl _
-      obtain rfl : l = [] := List.length_eq_zero_iff.1 (by simpa using hl)
-      exact ⟨Fin.elim0, fun i => i.elim0, by simp [gspinWord]⟩
-    | succ m ih =>
-      intro l hl h
-      match l, hl, h with
-      | r :: r' :: t, hl, h =>
-        obtain ⟨u, iu, rfl⟩ := h r (by simp)
-        obtain ⟨w, iw, rfl⟩ := h r' (by simp)
-        have := hcons m _ (u, w) (isUnit_of_invertible (Q u)).ne_zero
-          (isUnit_of_invertible (Q w)).ne_zero
-          (ih t (by simp only [List.length_cons] at hl; omega) fun r hr => h r (by simp [hr]))
-        convert this using 1
-        refine LinearEquiv.ext fun v => ?_
-        rw [List.prod_cons, List.prod_cons, Subgroup.coe_mul, Subgroup.coe_mul,
-          mul_apply_eq_comp, mul_apply_eq_comp, mul_apply_eq_comp,
-          specP_gspinPairD Q (isUnit_of_invertible (Q u)).ne_zero
-            (isUnit_of_invertible (Q w)).ne_zero, ← quadReflection_eq, ← quadReflection_eq]
-        rfl
-  have hS : specP Q x ∈ TauCeti.QuadraticMap.specialOrthogonalGroup Q := by
-    refine TauCeti.QuadraticMap.mem_specialOrthogonalGroup_iff.2 ⟨fun v => specP_isometry x v, ?_⟩
-    ext
-    simpa [LinearEquiv.coe_det] using det_specP x
-  obtain ⟨l, hl, hlen, ⟨m, hm⟩, hprod⟩ :=
-    TauCeti.QuadraticMap.exists_even_reflectionOrthogonal_list_prod_eq Q hQ' ⟨_, hS⟩
-  have h0 : R m (specP Q x) := by
-    have := hlist m l (by omega) hl
-    rwa [hprod] at this
+  obtain ⟨l, hl, hlen, hprod⟩ := cartan_dieudonne_even Q hQ (specP Q x) (specP_isometry x)
+    (det_specP x)
   -- pad with `s_v s_v = 1`
-  rcases Nat.eq_zero_or_pos (finrank K V) with hV | hV
-  · obtain rfl : m = finrank K V := by omega
-    exact h0
-  · have : Nontrivial V := finrank_pos_iff.1 hV
-    obtain ⟨v, hv⟩ : ∃ v, Q v ≠ 0 := by
-      by_contra hne
-      push Not at hne
-      obtain ⟨w, hw⟩ := exists_ne (0 : V)
-      refine hw ((isNondeg_iff Q).1 hQ w fun u => ?_)
-      have := polar_eq_two_mul_bform Q w u
-      rw [QuadraticMap.polar, hne, hne, hne, sub_zero, sub_zero] at this
-      exact (mul_eq_zero.1 this.symm).resolve_left (Invertible.ne_zero 2)
-    have hpad : ∀ n, m ≤ n → R n (specP Q x) := fun n hn => by
-      induction n, hn using Nat.le_induction with
-      | base => exact h0
-      | succ n _ ih =>
-        convert hcons n _ (v, v) hv hv ih using 1
-        have : specP Q (gspinPairD Q (v, v)) = 1 := LinearEquiv.ext fun z => by
-          have := invertibleOfNonzero hv
-          rw [specP_gspinPairD Q hv hv, ← quadReflection_eq]
-          exact LinearEquiv.congr_fun (TauCeti.QuadraticMap.reflection_mul_self Q v) z
-        rw [this, one_mul]
-    exact hpad _ (by omega)
+  obtain ⟨l', hl', hlen', hprod'⟩ : ∃ l' : List (V × V), (∀ p ∈ l', Q p.1 ≠ 0 ∧ Q p.2 ≠ 0) ∧
+      l'.length = finrank K V ∧
+      (specP Q x : V →ₗ[K] V) =
+        (l'.map fun p => quadReflection Q p.1 * quadReflection Q p.2).prod := by
+    rcases Nat.eq_zero_or_pos (finrank K V) with hV | hV
+    · exact ⟨l, hl, by omega, hprod⟩
+    have : Nontrivial V := finrank_pos_iff.1 hV
+    obtain ⟨v, hv⟩ := exists_anisotropic_of_isNondeg hQ
+    have hvv : quadReflection Q v * quadReflection Q v = 1 := by
+      have := invertibleOfNonzero hv
+      rw [← quadReflection_eq]
+      exact LinearMap.ext (LinearEquiv.congr_fun (TauCeti.QuadraticMap.reflection_mul_self Q v))
+    refine ⟨l ++ List.replicate (finrank K V - l.length) (v, v), fun p hp => ?_, ?_, ?_⟩
+    · rcases List.mem_append.1 hp with hp | hp
+      · exact hl p hp
+      · rw [List.eq_of_mem_replicate hp]; exact ⟨hv, hv⟩
+    · rw [List.length_append, List.length_replicate]; omega
+    · simp [hprod, hvv]
+  obtain ⟨y, rfl⟩ : ∃ y : Fin (finrank K V) → V × V, l' = List.ofFn y :=
+    ⟨fun i => l'.get (i.cast hlen'.symm), by
+      refine List.ext_get (by simpa using hlen') fun i h1 h2 => by simp⟩
+  have hy : ∀ i, Q (y i).1 ≠ 0 ∧ Q (y i).2 ≠ 0 := fun i => hl' _ (List.mem_ofFn.2 ⟨i, rfl⟩)
+  exact ⟨y, hy, LinearEquiv.toLinearMap_injective ((specP_gspinWord hy).trans hprod'.symm)⟩
 
 section Regular
 
@@ -164,7 +134,8 @@ section Null
 variable {F : Type*} [NontriviallyNormedField F] [LocalField F] {V : Type*} [AddCommGroup V]
   [Module F V] [FiniteDimensional F V] {Q : QuadraticForm F V}
 
-/-- Polynomials in the matrix entries of `P` are continuous on `GSpin(V)(F)`. -/
+/-- Polynomials in the matrix entries of `P` are continuous on `GSpin(V)(F)`. Unified: `F` is
+any local field. -/
 theorem continuous_of_mem_entryAlg {f : GSpin Q → F} (hf : f ∈ entryAlg Q) : Continuous f := by
   let _ : TopologicalSpace V := moduleTopology F V
   have : IsModuleTopology F V := ⟨rfl⟩
@@ -177,7 +148,8 @@ theorem continuous_of_mem_entryAlg {f : GSpin Q → F} (hf : f ∈ entryAlg Q) :
   | add f g _ _ hf hg => exact hf.add hg
   | mul f g _ _ hf hg => exact hf.mul hg
 
-/-- **Generic subsets of `GSpin(V)(F)` are neighbourhoods of the base point.** -/
+/-- **Generic subsets of `GSpin(V)(F)` are neighbourhoods of the base point.** Unified:
+`F` is any local field. -/
 theorem mem_nhds_of_mem_genericAt {x₀ : GSpin Q} {S : Set (GSpin Q)}
     (hS : S ∈ genericAt (entryAlg Q) x₀) : S ∈ nhds x₀ := by
   obtain ⟨q, hq, h0, h⟩ := hS
@@ -192,12 +164,7 @@ theorem measurable_gspinPairD {Y : Type*} [TopologicalSpace Y] [MeasurableSpace 
   classical
   have : IsTopologicalAddGroup V := IsModuleTopology.isTopologicalAddGroup F V
   have : ContinuousSMul F V := IsModuleTopology.toContinuousSMul F V
-  have hq : Continuous Q := by
-    have : (Q : V → F) = fun v => bform Q v v := funext fun v =>
-      (QuadraticMap.associated_eq_self_apply F Q v).symm
-    rw [this]
-    exact (IsModuleTopology.continuous_bilinear_of_finite_left (bform Q)).comp
-      (continuous_id.prodMk continuous_id)
+  have hq : Continuous Q := QuadraticMap.continuous Q
   have hι : Continuous (CliffordAlgebra.ι Q) := IsModuleTopology.continuous_of_linearMap _
   have hU : IsOpen {y | Q (u y) ≠ 0 ∧ Q (w y) ≠ 0} :=
     ((hq.comp hu).isOpen_preimage _ isOpen_ne).inter ((hq.comp hw).isOpen_preimage _ isOpen_ne)

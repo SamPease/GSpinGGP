@@ -2,16 +2,18 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import GSpinGGP.Foundations.GLLift
 import GSpinGGP.Foundations.GSpinLipschitz
 import GSpinGGP.GGP.GSpinRegular
+import GSpinGGP.Literature.GSpin
+import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.HyperbolicPair
 
 /-!
 # The parabolic element moving one isotropic line of a hyperbolic pair
 
 Let `e, f ∈ V` be isotropic with `b(e, f) ≠ 0`. For an isotropic `y` with `b(e, y) ≠ 0` there is a
 unique isometry fixing the line `⟨e⟩`, acting trivially on `e^⊥/⟨e⟩`, and sending `f` to `y`. It is
-a torus element times an Eichler transvection, and its entries are rational functions of `y` with
+a torus element times an Eichler transvection (only the transvection if `b(e, y) = b(e, f)`,
+`exists_specP_gspinTransvection_eq_pairMove`), and its entries are rational functions of `y` with
 denominator `b(e, y)` (`pairMove`). It lifts to `GSpin(V)` (`exists_specP_eq_pairMove`), and a
 regular family of vectors `y` gives a regular family of lifts (`exists_isRegularFam_pairMove`).
 
@@ -27,9 +29,6 @@ namespace GSpinGGP
 
 variable {K V : Type*} [Field K] [Invertible (2 : K)] [AddCommGroup V] [Module K V]
   {Q : QuadraticForm K V} {e f y : V}
-
-theorem quad_eq_bform (Q : QuadraticForm K V) (v : V) : Q v = bform Q v v :=
-  (QuadraticMap.associated_eq_self_apply K Q v).symm
 
 /-- The isometry fixing `⟨e⟩`, trivial on `e^⊥/⟨e⟩`, with `f ↦ y`. With `β = b(e, f)`,
 `γ = b(e, y)` and `v = (b(v,f)/β) e + (b(v,e)/β) f + v'`, it is
@@ -66,11 +65,12 @@ theorem pairMove_self (hf : Q f = 0) (v : V) (hef : bform Q e f ≠ 0) :
   rw [quad_eq_bform] at hf
   simp [pairMove, hf, hef]
 
-/-- **The lift of `pairMove` to `GSpin(V)`**: a torus element of the hyperbolic plane `⟨e, f⟩`
-(`glLift`) followed by an Eichler transvection along `e` (`gspinTransvection`). -/
-theorem exists_specP_eq_pairMove [FiniteDimensional K V] (hQ : IsNondeg Q) (he : Q e = 0)
-    (hf : Q f = 0) (hef : bform Q e f ≠ 0) (hy : Q y = 0) (hey : bform Q e y ≠ 0) :
-    ∃ p : GSpin Q, ∀ v, specP Q p v = pairMove Q e f y v := by
+/-- For `b(e, y) = b(e, f)`, `pairMove` is the Eichler transvection `E(e, z)`. -/
+theorem exists_specP_gspinTransvection_eq_pairMove (hQ : IsNondeg Q) (he : Q e = 0)
+    (hf : Q f = 0) (hef : bform Q e f ≠ 0) (hy : Q y = 0) (hey : bform Q e y = bform Q e f) :
+    ∃ (z : V) (hz : bform Q e z = 0),
+      z = (2 * bform Q e f)⁻¹ • (y - (bform Q y f / bform Q e f) • e - f) ∧
+      ∀ v, specP Q (gspinTransvection hQ he hz) v = pairMove Q e f y v := by
   have h2 : (2 : K) ≠ 0 := Invertible.ne_zero 2
   have bee : bform Q e e = 0 := by rw [← quad_eq_bform, he]
   have bff : bform Q f f = 0 := by rw [← quad_eq_bform, hf]
@@ -78,96 +78,50 @@ theorem exists_specP_eq_pairMove [FiniteDimensional K V] (hQ : IsNondeg Q) (he :
   have bfe := bform_comm Q f e
   have bye := bform_comm Q y e
   have bfy := bform_comm Q f y
-  set β := bform Q e f with hβ
-  set γ := bform Q e y with hγ
-  -- the hyperbolic frame `(e, (2β)⁻¹ f)` and the torus element `e ↦ (β/γ) e`, `f ↦ (γ/β) f`
-  let e₁ : Fin 1 → V := fun _ => e
-  let f₁ : Fin 1 → V := fun _ => (2 * β)⁻¹ • f
-  have hF : IsHypFrame Q (orthFrame Q e₁ f₁) e₁ f₁ := by
-    refine isHypFrame_orthFrame (fun i j => ?_) (fun i j => ?_) (fun i j => ?_)
-    · simp only [e₁, polar_eq_two_mul_bform, bee, mul_zero]
-    · simp only [f₁, polar_eq_two_mul_bform, map_smul, LinearMap.smul_apply, bff, smul_zero,
-        mul_zero]
-    · rw [ite_eq_left (Subsingleton.elim i j)]
-      simp only [e₁, f₁, polar_eq_two_mul_bform, map_smul, smul_eq_mul, ← hβ]
-      field_simp
-  let c : Kˣ := Units.mk0 (β / γ) (div_ne_zero hef hey)
-  let D : GL (Fin 1) K := Matrix.GeneralLinearGroup.scalar (Fin 1) c
-  let t := glLift hQ hF D
-  have te : specP Q t e = (β / γ) • e := by
-    have := specP_glLift_e hQ hF D 0
-    simpa [e₁, D, c] using this
-  have tf : specP Q t f = (γ / β) • f := by
-    have := specP_glLift_f hQ hF D 0
-    simp only [f₁, map_smul, Finset.univ_unique, Finset.sum_singleton] at this
-    have h1 : ((D⁻¹ : GL (Fin 1) K) : Matrix (Fin 1) (Fin 1) K) 0 0 = γ / β := by
-      have : D⁻¹ = Matrix.GeneralLinearGroup.scalar (Fin 1) c⁻¹ := (map_inv _ c).symm
-      rw [this]
-      simp [c]
-    have h3 := congrArg (fun x => (2 * β) • x) this
-    simp only [smul_smul] at h3
-    rw [mul_inv_cancel₀ (mul_ne_zero h2 hef), one_smul] at h3
-    rw [h3]
-    congr 1
-    rw [show (default : Fin 1) = 0 from rfl, h1]
-    field_simp
-  have tv : ∀ v, bform Q v e = 0 → bform Q v f = 0 → specP Q t v = v := fun v h h' =>
-    specP_glLift_of_mem hQ hF D fun i => by
-      simp [e₁, f₁, polar_eq_two_mul_bform, h, h']
-  -- the transvection along `e` sending `(γ/β) f` to `y`
-  let z : V := (2 * γ)⁻¹ • (y - (bform Q y f / β) • e - (γ / β) • f)
-  have hez : bform Q e z = 0 := by
-    simp only [z, map_smul, map_sub, smul_eq_mul, bee, ← hβ, ← hγ]
-    field_simp
+  have hz : bform Q e ((2 * bform Q e f)⁻¹ • (y - (bform Q y f / bform Q e f) • e - f)) = 0 := by
+    simp only [map_smul, map_sub, smul_eq_mul, bee, hey]
     ring
-  have hzf : bform Q z f = 0 := by
-    simp only [z, map_smul, map_sub, LinearMap.smul_apply, LinearMap.sub_apply, smul_eq_mul, bff,
-      ← hβ]
-    field_simp
-    ring
-  have hQz : Q z = -(bform Q y f) / (2 * γ * β) := by
-    rw [quad_eq_bform]
-    simp only [z, map_smul, map_sub, LinearMap.smul_apply, LinearMap.sub_apply, smul_eq_mul, bff,
-      bee, byy, bye, bfe, bfy, ← hβ, ← hγ]
-    field_simp
-    ring
-  let u := gspinTransvection hQ he hez
-  have hu : ∀ w, specP Q u w = w + (2 * bform Q e w) • z - (2 * bform Q z w) • e -
-      (2 * Q z * bform Q e w) • e := specP_gspinTransvection hQ he hez
-  have pe : specP Q (u * t) e = (β / γ) • e := by
-    rw [specP_mul_apply, te, map_smul, hu, bee, bform_comm Q z e, hez]
-    simp
-  have pf : specP Q (u * t) f = y := by
-    rw [specP_mul_apply, tf, map_smul, hu, hzf, hQz, ← hβ]
-    simp only [z]
-    match_scalars <;> field_simp <;> ring
-  have pv : ∀ v, bform Q v e = 0 → bform Q v f = 0 →
-      specP Q (u * t) v = v - (bform Q v y / γ) • e := fun v h h' => by
-    have hzv : bform Q z v = (2 * γ)⁻¹ * bform Q v y := by
-      rw [bform_comm]
-      simp only [z, map_smul, map_sub, smul_eq_mul, h, h']
-      ring
-    rw [specP_mul_apply, tv v h h', hu, hzv, bform_comm Q e v, h]
-    match_scalars <;> field_simp <;> ring
-  -- assemble along `v = (b(v,f)/β) e + (b(v,e)/β) f + v'`
-  refine ⟨u * t, fun v => ?_⟩
-  set v' := v - (bform Q v f / β) • e - (bform Q v e / β) • f with hv'
-  have h1 : bform Q v' e = 0 := by
-    simp only [hv', map_smul, map_sub, LinearMap.smul_apply, LinearMap.sub_apply, smul_eq_mul, bee,
-      bfe]
-    field_simp
-    ring
-  have h2 : bform Q v' f = 0 := by
-    simp only [hv', map_smul, map_sub, LinearMap.smul_apply, LinearMap.sub_apply, smul_eq_mul, bff,
-      ← hβ]
-    field_simp
-    ring
-  have hv : v = (bform Q v f / β) • e + (bform Q v e / β) • f + v' := by rw [hv']; abel
-  conv_lhs => rw [hv]
-  rw [map_add, map_add, map_smul, map_smul, pe, pf, pv v' h1 h2]
-  simp only [pairMove, ← hβ, ← hγ, ← hv']
+  refine ⟨_, hz, rfl, fun v => ?_⟩
+  have bev := bform_comm Q e v
+  have byv := bform_comm Q y v
+  have bfv := bform_comm Q f v
+  rw [specP_gspinTransvection, quad_eq_bform]
+  simp only [pairMove, map_smul, map_sub, LinearMap.smul_apply, LinearMap.sub_apply, smul_eq_mul,
+    bee, bff, byy, bfe, bye, bfy, hey, bev, byv, bfv]
   match_scalars <;> field_simp
   ring
+
+/-- **The lift of `pairMove` to `GSpin(V)`**: Tau Ceti's torus of the hyperbolic pair `(e, f)`
+followed by an Eichler transvection along `e`. -/
+theorem exists_specP_eq_pairMove [FiniteDimensional K V] (hQ : IsNondeg Q) (he : Q e = 0)
+    (hf : Q f = 0) (hef : bform Q e f ≠ 0) (hy : Q y = 0) (hey : bform Q e y ≠ 0) :
+    ∃ p : GSpin Q, ∀ v, specP Q p v = pairMove Q e f y v := by
+  have h2 : (2 : K) ≠ 0 := Invertible.ne_zero 2
+  have h0 : 2 * bform Q e f ≠ 0 := mul_ne_zero h2 hef
+  -- the torus element `e ↦ (β/γ) e`, `f ↦ (γ/β) f`
+  have hf' : Q ((2 * bform Q e f)⁻¹ • f) = 0 := by rw [QuadraticMap.map_smul, hf, smul_zero]
+  have hp : polar Q e ((2 * bform Q e f)⁻¹ • f) = 1 := by
+    rw [polar_smul_right, polar_eq_two_mul_bform, smul_eq_mul, inv_mul_cancel₀ h0]
+  let c : Kˣ := Units.mk0 (bform Q e f / bform Q e y) (div_ne_zero hef hey)
+  have hS := TauCeti.QuadraticMap.mem_specialOrthogonalGroup_iff.1
+    (TauCeti.QuadraticMap.hyperbolicPairTorus_mem_specialOrthogonalGroup he hf' hp c)
+  obtain ⟨t, ht⟩ := gspin_specP_surjective_SO Q hQ _ hS.1
+    (by simpa [LinearEquiv.coe_det] using congrArg Units.val hS.2)
+  -- the transvection sending `(γ/β) f` to `y`
+  have hb : bform Q e ((bform Q e y / bform Q e f) • f) = bform Q e y := by
+    rw [map_smul, smul_eq_mul, div_mul_cancel₀ _ hef]
+  obtain ⟨z, hz, -, hE⟩ := exists_specP_gspinTransvection_eq_pairMove hQ he
+    (f := (bform Q e y / bform Q e f) • f) (by rw [QuadraticMap.map_smul, hf, smul_zero])
+    (by rwa [hb]) hy hb.symm
+  refine ⟨gspinTransvection hQ he hz * t, fun v => ?_⟩
+  have bee : bform Q e e = 0 := by rw [← quad_eq_bform, he]
+  have bff : bform Q f f = 0 := by rw [← quad_eq_bform, hf]
+  have bfe := bform_comm Q f e
+  rw [specP_mul_apply, hE, ht, TauCeti.QuadraticMap.hyperbolicPairTorus_apply]
+  simp only [pairMove, polar_eq_two_mul_bform, map_smul, map_sub, map_add, LinearMap.smul_apply,
+    LinearMap.sub_apply, LinearMap.add_apply, smul_eq_mul, bee, bff, bfe, c, Units.val_mk0,
+    Units.val_inv_eq_inv_val]
+  match_scalars <;> field_simp <;> ring
 
 section Family
 

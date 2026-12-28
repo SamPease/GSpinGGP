@@ -24,9 +24,18 @@ highest weight of `A₀` in `V₀` (both weights if `V₀` is a hyperbolic plane
   junction roots for the frame of `V₀` defining `P̄₀`.
 * `nRootsLE_iff`, `mem_minConeSO_iff`: `A_min⁺` is cut out in `A₀⁺ A(F)` by the simple roots in `N`
   (Thesis Lemma 8.3.2(i)).
+  The root sets are written in coordinates. `N` has the root spaces `z_j ∧ z_{-i}`, `z_i ∧ z_j`
+  (`i < j`) and `z_j ∧ x` (`x ∈ V₀`), which gives the list `NRootsLE`; in the characters
+  `a_r, …, a_1, t_1, …, t_k` (`a_i` on `z_i`, `t_j` on `u_{-j}`) the positive system of `P_min` is
+  the standard one of type `B_{r+k}` (`dim V₀ > 2k`) or `D_{r+k}` (`dim V₀ = 2k`), which gives the
+  list `NSimpleRootsLE`. Lean proves that the two lists are equivalent on `A₀⁺ A(F)`
+  (`nRootsLE_iff`) and gives a root subgroup of `N` for each element of the second list (sections 2
+  and 3); the root system of `A_min` is not defined, so that the lists are `R(A_min, N)` and `Δ_P`
+  is this computation and not a Lean statement.
 
-Part (ii) of the lemma is in `GSpinGGP.TraceFormula.WeakCartan`. Sections 1–3 are unified over local
-fields; sections 4 and 5 are for `F` `p`-adic where they use `iota0`, `torusZ`, `coneSO`, which are.
+The transvections are in `GSpinGGP.Foundations.GSpinLipschitz`, and part (ii) of the lemma is in
+`GSpinGGP.TraceFormula.WeakCartan`. Sections 1 and 2 are unified over local fields; sections 3 and 4
+are for `F` `p`-adic where they use `iota0`, `torusZ`, `coneSO`, which are.
 -/
 
 noncomputable section
@@ -35,166 +44,19 @@ open Module QuadraticMap CliffordAlgebra
 
 namespace GSpinGGP
 
-/-! ## 1. Transvections: values in `C(V)`, products and conjugation -/
-
-section Transvection
-
-variable {K : Type*} [Field K] [Invertible (2 : K)] {V : Type*} [AddCommGroup V] [Module K V]
-  {Q : QuadraticForm K V} (hQ : IsNondeg Q) {u v : V} (hu : Q u = 0)
-
-/-- `E(u, v) = 1 + ι(v) ι(u)` in `C(V)`. -/
-theorem coe_gspinTransvection (huv : bform Q u v = 0) :
-    (((gspinTransvection hQ hu huv : GSpin Q) : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) =
-      1 + ι Q v * ι Q u := by
-  exact coe_spinTransvection ((isNondeg_iff_nondegenerate Q).1 hQ) hu
-    (by rw [polar_eq_two_mul_bform, huv, mul_zero])
-
-include hu in
-/-- `(ι(v) ι(u))² = 0` for `u` isotropic and `v ⊥ u`. -/
-theorem ι_mul_ι_mul_self_eq_zero (huv : bform Q u v = 0) :
-    ι Q v * ι Q u * (ι Q v * ι Q u) = 0 := by
-  have hc : ι Q u * ι Q v = -(ι Q v * ι Q u) := by
-    rw [eq_neg_iff_add_eq_zero, ι_mul_ι_add_swap, polar_eq_two_mul_bform, huv, mul_zero, map_zero]
-  rw [mul_assoc, ← mul_assoc (ι Q u) (ι Q v), hc, neg_mul, mul_assoc, ι_sq_scalar, hu]
-  simp
-
-/-- `E(u, v) E(u, w) = E(u, v + w)`. -/
-theorem gspinTransvection_mul {w : V} (huv : bform Q u v = 0) (huw : bform Q u w = 0)
-    (huvw : bform Q u (v + w) = 0) :
-    gspinTransvection hQ hu huv * gspinTransvection hQ hu huw = gspinTransvection hQ hu huvw := by
-  rw [gspinTransvection, gspinTransvection, gspinTransvection, ← map_mul, spinTransvection_add]
-
-/-- If `P(a) u = α u` and `P(a) v = μ v`, then `a⁻¹ E(u, s v) a = E(u, (α μ)⁻¹ s v)`. -/
-theorem inv_mul_gspinTransvection_mul {a : GSpin Q} {α μ : Kˣ} (hα : specP Q a u = (α : K) • u)
-    (hμ : specP Q a v = (μ : K) • v) {s s' : K} (hs : s' = ((α : K) * μ)⁻¹ * s)
-    (h : bform Q u (s • v) = 0) (h' : bform Q u (s' • v) = 0) :
-    a⁻¹ * gspinTransvection hQ hu h * a = gspinTransvection hQ hu h' := by
-  have hinv : ∀ (x : V) (β : Kˣ), specP Q a x = (β : K) • x →
-      specP Q a⁻¹ x = (β : K)⁻¹ • x := fun x β hx => by
-    have h1 := specP_inv_apply_apply a⁻¹ x
-    rw [inv_inv, hx, map_smul] at h1
-    rw [eq_inv_smul_iff₀ β.ne_zero, h1]
-  have hι : ∀ x : V, ι Q (specP Q a⁻¹ x) =
-      (((a : (CliffordAlgebra Q)ˣ)⁻¹ : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) *
-        ι Q x * ((a : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) := fun x => by
-    rw [ι_specP]; simp
-  refine Subtype.ext (Units.ext ?_)
-  have e : (((a : (CliffordAlgebra Q)ˣ)⁻¹ : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) *
-      (ι Q v * ι Q u) * ((a : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) =
-      ((α : K) * μ)⁻¹ • (ι Q v * ι Q u) := by
-    have := congrArg₂ (· * ·) (hι v) (hι u)
-    simp only [hinv v μ hμ, hinv u α hα, map_smul, smul_mul_smul_comm] at this
-    rw [mul_inv, mul_comm (α : K)⁻¹, this]
-    simp only [mul_assoc, Units.mul_inv_cancel_left]
-  simp only [Subgroup.coe_mul, Subgroup.coe_inv, Units.val_mul, coe_gspinTransvection]
-  rw [mul_add, add_mul, mul_one, Units.inv_mul, map_smul, map_smul, smul_mul_assoc, smul_mul_assoc,
-    mul_smul_comm, smul_mul_assoc, e, smul_smul, hs, mul_comm s]
-
-/-- **The one-parameter group `g(t) = E(u, t v) = 1 + t ι(v) ι(u)`** of transvections along
-`u`, `v`, and the action on it of an `a` having `u` and `v` as eigenvectors. -/
-theorem exists_oneParam_gspinTransvection (huv : bform Q u v = 0) :
-    ∃ g : K → GSpin Q, (∀ t (h : bform Q u (t • v) = 0), g t = gspinTransvection hQ hu h) ∧
-      (∀ t, (((g t : GSpin Q) : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) =
-        1 + t • (ι Q v * ι Q u)) ∧
-      g 0 = 1 ∧ (∀ s t, g (s + t) = g s * g t) ∧
-      ∀ (a : GSpin Q) (α μ : Kˣ), specP Q a u = (α : K) • u → specP Q a v = (μ : K) • v →
-        ∀ t, a⁻¹ * g t * a = g (((α : K) * μ)⁻¹ * t) := by
-  have h : ∀ t : K, bform Q u (t • v) = 0 := fun t => by rw [map_smul, huv, smul_zero]
-  have hmul : ∀ s t, gspinTransvection hQ hu (h (s + t)) =
-      gspinTransvection hQ hu (h s) * gspinTransvection hQ hu (h t) := fun s t => by
-    rw [gspinTransvection_mul hQ hu (h s) (h t) (by rw [← add_smul]; exact h _)]
-    simp only [add_smul]
-  refine ⟨fun t => gspinTransvection hQ hu (h t), fun _ _ => rfl, fun t => ?_, ?_, hmul,
-    fun a α μ hα hμ t => inv_mul_gspinTransvection_mul hQ hu hα hμ rfl _ _⟩
-  · rw [coe_gspinTransvection, map_smul, smul_mul_assoc]
-  · have := hmul 0 0
-    simpa only [add_zero, left_eq_mul] using this
-
-/-- `E(u, v)` lies in the unipotent radical `N_F` of the stabilizer of a flag `F` if `u ∈ Z_len`
-and `b(v, x) u ∈ Z_{i-1}` for `x ∈ Z_i`. -/
-theorem gspinTransvection_mem_flagUnip [FiniteDimensional K V] {F : IsotropicFlag Q}
-    (huv : bform Q u v = 0)
-    (hut : u ∈ F.top)
-    (hF : ∀ i : Fin F.len, ∀ x ∈ F.sub i.succ, bform Q v x • u ∈ F.sub i.castSucc) :
-    gspinTransvection hQ hu huv ∈ flagUnip F := by
-  have hP : ∀ x, bform Q u x = 0 →
-      specP Q (gspinTransvection hQ hu huv) x - x = (-2 : K) • bform Q v x • u := fun x hx => by
-    rw [specP_gspinTransvection, hx]; module
-  have hux : ∀ i, ∀ x ∈ F.sub i, bform Q u x = 0 := fun i x hx => by
-    have hx' : x ∈ F.top := F.strictMono.monotone (Fin.le_last i) hx
-    have h1 : Q (u + x) = 0 := F.isotropic _ _ (add_mem hut hx')
-    have h2 := polar_eq_two_mul_bform (Q := Q) u x
-    rw [polar, h1, hu, F.isotropic _ _ hx, sub_zero, sub_zero] at h2
-    exact (mul_eq_zero.1 h2.symm).resolve_left (Invertible.ne_zero 2)
-  have hgr : ∀ i : Fin F.len, ∀ x ∈ F.sub i.succ,
-      specP Q (gspinTransvection hQ hu huv) x - x ∈ F.sub i.castSucc := fun i x hx => by
-    rw [hP x (hux _ x hx)]
-    exact Submodule.smul_mem _ _ (hF i x hx)
-  refine ⟨?_, hgr, fun x hx => ?_, 2, ?_⟩
-  · rw [mem_flagStab_iff]
-    refine Fin.cases (fun x hx => ?_) fun i x hx => ?_
-    · rw [F.sub_zero, Submodule.mem_bot] at hx ⊢
-      rw [hx, map_zero]
-    · have := add_mem (F.strictMono.monotone (Fin.castSucc_le_succ i) (hgr i x hx)) hx
-      rwa [sub_add_cancel] at this
-  · rw [hP x (hx u hut)]
-    exact Submodule.smul_mem _ _ (Submodule.smul_mem _ _ hut)
-  · rw [coe_gspinTransvection, add_sub_cancel_left, pow_two]
-    exact ι_mul_ι_mul_self_eq_zero hu huv
-
-end Transvection
-
 namespace GGPData
 
-/-! ## 2. One-parameter subgroups of `N` -/
+/-! ## 1. One-parameter subgroups of `N` -/
 
 section Algebraic
 
 variable {K : Type*} [Field K] [Invertible (2 : K)] (d : GGPData K)
 
-private theorem QV_zV_pos {i : ℕ} (hi : i < d.r) : d.QV (d.zV ((i : ℤ) + 1)) = 0 := by
-  have h := bform_zV_zV (d := d) (i := (i : ℤ) + 1) (j := (i : ℤ) + 1)
-    (by rw [abs_le]; constructor <;> omega) (by rw [abs_le]; constructor <;> omega)
-  rw [ite_eq_right (by omega)] at h
-  rwa [← QuadraticMap.associated_eq_self_apply K d.QV]
-
-/-- The unipotent part of `(1, g) ∈ G` is `g`. -/
-theorem nPart_inr (g : GSpin d.QV) : d.nPart (d.inr g) = g := by
-  show (d.incl 1)⁻¹ * g = g
-  rw [map_one, inv_one, one_mul]
-
-/-- `E(z_{i+1}, v) ∈ N` if `v` is orthogonal to every `z_k`, `1 ≤ k ≤ r`, `k ≠ i`. -/
-private theorem gspinTransvection_mem_N {i : ℕ} (hi : i < d.r) {v : d.V}
-    (hv : ∀ k : ℕ, k ≤ d.r → k ≠ i → bform d.QV v (d.zV k) = 0)
-    (huv : bform d.QV (d.zV ((i : ℤ) + 1)) v = 0) :
-    gspinTransvection d.nondeg_QV (d.QV_zV_pos hi) huv ∈ d.N := by
-  have hmem : ∀ m : ℕ, d.r - i ≤ m → d.zV ((i : ℤ) + 1) ∈
-      Submodule.span K (Set.range fun j : Fin m => d.zV ((d.r : ℤ) - (j : ℕ))) := fun m hm =>
-    Submodule.subset_span ⟨⟨d.r - (i + 1), by omega⟩, congrArg d.zV (by simp only; omega)⟩
-  refine gspinTransvection_mem_flagUnip (F := d.flag) d.nondeg_QV (d.QV_zV_pos hi) huv
-    (hmem d.r (by omega)) fun k x hx => ?_
-  have hk : (k : ℕ) < d.r := k.2
-  -- on the generators `z_{r-j}`, `j ≤ k`, of `Z_{k+1}`
-  have hle : Submodule.span K (Set.range fun j : Fin (k + 1) => d.zV ((d.r : ℤ) - (j : ℕ))) ≤
-      (Submodule.span K (Set.range fun j : Fin k => d.zV ((d.r : ℤ) - (j : ℕ)))).comap
-        ((bform d.QV v).smulRight (d.zV ((i : ℤ) + 1))) := by
-    rw [Submodule.span_le]
-    rintro _ ⟨j, rfl⟩
-    have hj := j.2
-    show bform d.QV v (d.zV ((d.r : ℤ) - (j : ℕ))) • d.zV ((i : ℤ) + 1) ∈
-      Submodule.span K (Set.range fun j : Fin k => d.zV ((d.r : ℤ) - (j : ℕ)))
-    rw [show ((d.r : ℤ) - (j : ℕ)) = ((d.r - j : ℕ) : ℤ) by omega]
-    by_cases hki : d.r - (j : ℕ) = i
-    · exact Submodule.smul_mem _ _ (hmem _ (by omega))
-    · rw [hv _ (by omega) hki, zero_smul]
-      exact zero_mem _
-  exact hle hx
-
 /-- `λ` on `E(z_{i+1}, v)`. -/
 private theorem lam_eq_of_nPart_eq {i : ℕ} (hi : i < d.r) {v : d.V}
     (hv : ∀ k : ℕ, k ≤ d.r → k ≠ i → bform d.QV v (d.zV k) = 0)
     (huv : bform d.QV (d.zV ((i : ℤ) + 1)) v = 0) (h : d.H)
-    (hn : d.nPart h = gspinTransvection d.nondeg_QV (d.QV_zV_pos hi) huv) :
+    (hu : d.QV (d.zV ((i : ℤ) + 1)) = 0) (hn : d.nPart h = gspinTransvection d.nondeg_QV hu huv) :
     d.lam h = -(2 * d.ν * bform d.QV v (d.zV i)) := by
   have hz : ∀ k : ℕ, k < d.r → specP d.QV (d.nPart h) (d.zV k) =
       d.zV k - (2 * bform d.QV v (d.zV k)) • d.zV ((i : ℤ) + 1) := fun k hk => by
@@ -239,8 +101,10 @@ private theorem exists_rootSubgroup {i : ℕ} (hi : i < d.r) {v : d.V}
     have := hv (i + 1) hi (by omega)
     rwa [Nat.cast_add, Nat.cast_one] at this
   have hzcv : bform d.QV (d.zV ((i : ℤ) + 1)) (c • v) = 0 := by rw [map_smul, hzv, smul_zero]
+  have hu : d.QV (d.zV ((i : ℤ) + 1)) = 0 :=
+    d.QV_zV_of_ne_zero (by omega) (by rw [abs_le]; constructor <;> omega)
   obtain ⟨g, hg, hgX, h0, hadd, hconj⟩ :=
-    exists_oneParam_gspinTransvection d.nondeg_QV (d.QV_zV_pos hi) hzcv
+    exists_oneParam_gspinTransvection d.nondeg_QV hu hzcv
   have huv : ∀ t : K, bform d.QV (d.zV ((i : ℤ) + 1)) (t • c • v) = 0 := fun t => by
     rw [map_smul, hzcv, smul_zero]
   have hb : ∀ (t : K) (k : ℕ), bform d.QV (t • c • v) (d.zV k) = t * (c * bform d.QV v (d.zV k)) :=
@@ -248,14 +112,15 @@ private theorem exists_rootSubgroup {i : ℕ} (hi : i < d.r) {v : d.V}
   have hvt : ∀ (t : K) (k : ℕ), k ≤ d.r → k ≠ i → bform d.QV (t • c • v) (d.zV k) = 0 :=
     fun t k hk hki => by rw [hb, hv k hk hki, mul_zero, mul_zero]
   have hgN : ∀ t, g t ∈ d.N := fun t => by
-    have h1 := d.gspinTransvection_mem_N (v := t • c • v) hi (hvt t) (huv t)
+    have h1 := d.gspinTransvection_mem_N (v := t • c • v) hi
+      (fun k hk hkr => hvt t k hkr hk.ne') hu (huv t)
     rwa [← hg t (huv t)] at h1
   refine ⟨fun t => ⟨g t, hgN t⟩, ι d.QV (c • v) * ι d.QV (d.zV ((i : ℤ) + 1)), ?_, ?_, ?_, ?_, ?_⟩
   · exact hgX
   · exact Subtype.ext h0
   · exact fun s t => Subtype.ext (hadd s t)
   · intro t h hn
-    rw [d.lam_eq_of_nPart_eq (v := t • c • v) hi (hvt t) (huv t) h (hn.trans (hg t (huv t))),
+    rw [d.lam_eq_of_nPart_eq (v := t • c • v) hi (hvt t) (huv t) h hu (hn.trans (hg t (huv t))),
       hb, hc]
     field_simp
   · intro a α μ hα hμ
@@ -264,7 +129,7 @@ private theorem exists_rootSubgroup {i : ℕ} (hi : i < d.r) {v : d.V}
 
 end Algebraic
 
-/-! ## 3. The simple roots in `N` and `ξ` (Thesis Lemma 8.3.2(iii)) -/
+/-! ## 2. The simple roots in `N` and `ξ` (Thesis Lemma 8.3.2(iii)) -/
 
 section LocalFields
 
@@ -287,8 +152,9 @@ private theorem continuous_of_coe_eq {u : F → d.N} {X : CliffordAlgebra d.QV}
 Lemma 6.6.2(iii), Luo Lemma 2.2.3): a continuous one-parameter subgroup `u : F → N(F)` with
 `λ(u(t)) = t`, on which `a` with eigenvalues `a_{i+1}` on `z_{i+1}` and `a_i⁻¹` on `z_{-i}` acts by
 `a⁻¹ u(t) a = u((a_i / a_{i+1}) t)`, i.e. through `α(a)⁻¹` for the root `α = a_{i+1} / a_i`.
-Unified over local fields. -/
-theorem exists_rootSubgroup_step {i : ℕ} (hi1 : 1 ≤ i) (hir : i < d.r) :
+The statement also holds for `i = 0`, where `z_{-0} = z_0` and it is a case of
+`exists_rootSubgroup_junction`. Unified over local fields. -/
+theorem exists_rootSubgroup_step {i : ℕ} (hir : i < d.r) :
     ∃ u : F → d.N, Continuous u ∧ u 0 = 1 ∧ (∀ s t : F, u (s + t) = u s * u t) ∧
       (∀ (t : F) (h : d.H), d.nPart h = u t → d.lam h = t) ∧
       ∀ (a : GSpin d.QV) (a_i a_next : Fˣ),
@@ -339,7 +205,7 @@ theorem exists_xi_ne_one {u : F → d.N}
 
 end LocalFields
 
-/-! ## 4. The junction roots for the frame of `V₀`
+/-! ## 3. The junction roots for the frame of `V₀`
 
 The eigenvectors `x ∈ V₀` of `A₀` with `b(x, z₀) ≠ 0` for which `a₁ μ` is a simple root:
 `x = z₀` if `V₀` is anisotropic; `x = u₁ = w₀ + w₁` otherwise; and, if `V₀` is a hyperbolic plane,
@@ -350,9 +216,6 @@ section Frame
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F] (d : GGPData F)
 
 open WeakCartan
-
-private theorem iota0_z00 : d.iota0 d.z00 = d.zV 0 := by
-  rw [iota0_apply]; simp [z00, zV, zvec]
 
 /-- The junction root subgroup of an eigenvector `x ∈ V₀`, `b(x, z₀) ≠ 0`, and the action of
 `a = a(τ) (m ⊕ 1)`, `m x = μ x`: through `α(a)⁻¹`, `α = τ_0 μ` (Thesis Lemma 8.3.2(iii)).  With
@@ -439,7 +302,7 @@ theorem exists_rootSubgroup_frame_sub (hr : 0 < d.r) (hl : 1 ≤ l) :
 
 end Frame
 
-/-! ## 5. The chamber `A_min⁺` (Thesis Lemma 8.3.2(i)) -/
+/-! ## 4. The chamber `A_min⁺` (Thesis Lemma 8.3.2(i)) -/
 
 section Chamber
 
@@ -544,8 +407,9 @@ theorem minConeSO_subset_coneSO : d.minConeSO hb hf ⊆ d.coneSO hb hf :=
   fun _ ⟨s, t, τ, hs, ht, h1, h2, _⟩ => ⟨s, t, τ, hs, ht, h1, h2⟩
 
 /-- **Thesis Lemma 8.3.2(i)** (BP Lemma 6.6.2(i), Luo Lemma 2.2.3): `A_min⁺` is the set of the
-`a ∈ A₀⁺ A(F)` with `|α(a)| ≤ 1` for the simple roots `α ∈ Δ_P`.  For `F` `p`-adic because `coneSO`
-is; the real and complex case is the same statement and proof (`nRootsLE_iff`). -/
+`a ∈ A₀⁺ A(F)` with `|α(a)| ≤ 1` for the simple roots `α ∈ Δ_P`, both sets of roots being given
+in coordinates (`NRootsLE`, `NSimpleRootsLE`; see the module docstring).  For `F` `p`-adic because
+`coneSO` is; the real and complex case is the same statement and proof (`nRootsLE_iff`). -/
 theorem mem_minConeSO_iff {y : d.GbarGrp} : y ∈ d.minConeSO hb hf ↔
     ∃ (s t : List Fˣ) (τ : Fin d.r → Fˣ), InChamber n l 1 s ∧ InChamber n l 0 t ∧
       d.base.extZ (y.1 : (Fin d.m → F) ≃ₗ[F] (Fin d.m → F)) = (multiTorus hb hf 1 s)⁻¹ ∧

@@ -45,9 +45,6 @@ def genericAt (A : Subalgebra K (X → K)) (x₀ : X) : Filter X where
 
 variable {A : Subalgebra K (X → K)} {x₀ : X} {f g : X → K}
 
-theorem mem_genericAt {S : Set X} :
-    S ∈ genericAt A x₀ ↔ ∃ q ∈ A, q x₀ ≠ 0 ∧ ∀ x, q x ≠ 0 → x ∈ S := Iff.rfl
-
 /-- A generic condition holds at the base point. -/
 theorem mem_of_mem_genericAt {S : Set X} (h : S ∈ genericAt A x₀) : x₀ ∈ S := by
   obtain ⟨q, -, h0, h⟩ := h

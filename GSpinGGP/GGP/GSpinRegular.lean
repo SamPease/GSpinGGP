@@ -31,9 +31,7 @@ def entryAlg (Q : QuadraticForm K V) : Subalgebra K (GSpin Q → K) :=
 /-- `Q(v x)` is regular if `v` is. -/
 theorem IsRegularVecAt.quad [FiniteDimensional K V] {v : X → V} (hv : IsRegularVecAt A x₀ v)
     (Q : QuadraticForm K V) : IsRegularAt A x₀ fun x => Q (v x) := by
-  have e : (fun x => Q (v x)) = fun x => bform Q (v x) (v x) :=
-    funext fun x => (QuadraticMap.associated_eq_self_apply K Q (v x)).symm
-  rw [e]
+  simp only [quad_eq_bform Q]
   exact hv.bilin (bform Q) hv
 
 /-- The family `g : X → GSpin(V)` is regular at `x₀`: all `x ↦ P(g(x)) v` are. -/
@@ -49,14 +47,13 @@ variable {g h : X → GSpin Q}
 
 theorem const (a : GSpin Q) : IsRegularFam A x₀ fun _ => a := fun v => .const (specP Q a v)
 
-theorem mul [FiniteDimensional K V] (hg : IsRegularFam A x₀ g) (hh : IsRegularFam A x₀ h) :
-    IsRegularFam A x₀ fun x => g x * h x := fun v => by
-  simp only [specP_mul_apply]
-  exact IsRegularVecAt.apply (T := fun x => (specP Q (g x) : V →ₗ[K] V)) hg (hh v)
-
 theorem apply [FiniteDimensional K V] (hg : IsRegularFam A x₀ g) {v : X → V}
     (hv : IsRegularVecAt A x₀ v) : IsRegularVecAt A x₀ fun x => specP Q (g x) (v x) :=
   IsRegularVecAt.apply (T := fun x => (specP Q (g x) : V →ₗ[K] V)) hg hv
+
+theorem mul [FiniteDimensional K V] (hg : IsRegularFam A x₀ g) (hh : IsRegularFam A x₀ h) :
+    IsRegularFam A x₀ fun x => g x * h x := fun v => by
+  simpa only [specP_mul_apply] using hg.apply (hh v)
 
 /-- The entries of `P(g)⁻¹` are entries of `P(g)`: `b(w, P(g)⁻¹ v) = b(P(g) w, v)`. -/
 theorem inv [FiniteDimensional K V] (hQ : IsNondeg Q) (hg : IsRegularFam A x₀ g) :

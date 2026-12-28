@@ -60,17 +60,12 @@ def frameStab (Q : QuadraticForm K V) (T : Set V) (w : ℕ → V) (L : ℕ) : Su
         (specP Q g : V →ₗ[K] V) ∘ₗ (specP Q h : V →ₗ[K] V) from rfl, Submodule.map_comp,
         hh.2 i hi, hg.2 i hi]⟩
   inv_mem' := fun {g} hg => by
-    have h1 : ∀ v, specP Q g⁻¹ (specP Q g v) = v := fun v => by
-      rw [← specP_mul_apply, inv_mul_cancel, map_one]; rfl
     refine ⟨fun t ht => ?_, fun i hi => ?_⟩
     · conv_lhs => rw [← hg.1 t ht]
-      exact h1 t
+      exact specP_inv_apply_self g t
     · conv_lhs => rw [← hg.2 i hi]
       rw [← Submodule.map_comp, show (specP Q g⁻¹ : V →ₗ[K] V) ∘ₗ (specP Q g : V →ₗ[K] V) =
-        LinearMap.id from LinearMap.ext h1, Submodule.map_id]
-
-theorem frameStab_fix {T : Set V} {w : ℕ → V} {L : ℕ} {g : GSpin Q} (hg : g ∈ frameStab Q T w L)
-    {t : V} (ht : t ∈ T) : specP Q g t = t := hg.1 t ht
+        LinearMap.id from LinearMap.ext (specP_inv_apply_self g), Submodule.map_id]
 
 theorem frameStab_apply_mem {T : Set V} {w : ℕ → V} {L : ℕ} {g : GSpin Q}
     (hg : g ∈ frameStab Q T w L) {i : ℕ} (hi : i ≤ L / 2) {v : V} (hv : v ∈ pairSpan K w i) :
@@ -142,6 +137,7 @@ theorem exists_isRegularFam_move (hQ : IsNondeg Q) {w₀ w₁ : V} (h01 : bform 
   have hy0 : y x₀ = f := by
     simp only [y, hu0, hs0, mul_inv_cancel₀ (mul_ne_zero h2 h0), he, hf]
     module
+  -- `y` is regular at `x₀`, isotropic for generic `x`, and `b(e, y) = s` is nonzero at `x₀`
   have hur : IsRegularVecAt A x₀ u := hg.inv hQ w₀
   have hsr : IsRegularAt A x₀ s := (IsRegularAt.const 2).mul (hur (bform Q e))
   have hsne : s x₀ ≠ 0 := hs0 ▸ mul_ne_zero h2 h0
@@ -161,6 +157,7 @@ theorem exists_isRegularFam_move (hQ : IsNondeg Q) {w₀ w₁ : V} (h01 : bform 
       h3, h4, huu]
     field_simp
     ring
+  -- `p` is the lift of `pairMove Q e f y`; the properties are read off from its formula
   obtain ⟨p, hp, hev⟩ := exists_isRegularFam_pairMove hQ hee hff hef0 hyr hyQ
     (by rw [hey]; exact hsne)
   refine ⟨p, hp, ?_, ?_⟩
@@ -223,7 +220,7 @@ theorem eventually_mem_frameStab_mul (hQ : IsNondeg Q) (L : ℕ) :
         · rw [hx.1, specP_inv_apply_apply]
         · rw [hpT t ht, hxT t ht]
       conv_lhs => rw [← h1]
-      rw [← specP_mul_apply, inv_mul_cancel, map_one]; rfl
+      exact specP_inv_apply_self _ t
     have hI := ih (insert (w 0) T) (fun i => w (i + 1))
       (fun i hi j hj hij => horth _ (by omega) _ (by omega) (by omega))
       (fun i hi => hsq (i + 1) (by omega))
