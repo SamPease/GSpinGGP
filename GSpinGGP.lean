@@ -695,3 +695,10 @@ import GSpinGGP.TraceFormula.DistribJLift
 import GSpinGGP.Sanity.DistribJLiftAudit
 import GSpinGGP.TraceFormula.GeomDescentDomain
 import GSpinGGP.Sanity.GeomDescentDomainAudit
+import GSpinGGP.Foundations.SubgroupConj
+import GSpinGGP.Foundations.WeylDiscDescent
+import GSpinGGP.GGP.TorusPair
+import GSpinGGP.TraceFormula.TxGammaElliptic
+import GSpinGGP.TraceFormula.TxGammaSum
+import GSpinGGP.TraceFormula.TxWeylDisc
+import GSpinGGP.Sanity.TxGammaSumAudit
