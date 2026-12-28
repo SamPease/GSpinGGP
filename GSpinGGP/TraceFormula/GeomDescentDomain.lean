@@ -125,8 +125,8 @@ theorem mem_txSat_of_incl_eq_conj {hx : IsNondeg (d.QW.comp (fixedSub x).subtype
       scalarGSpin d.QV ε * (v * d.incl (t : ↥(GSpin d.QW)) * v⁻¹) := heq
   refine ⟨c * ε⁻¹, t', ht', d.incl_injective ?_⟩
   rw [h, map_mul, map_mul, incl_scalarGSpin, incl_scalarGSpin, heq', map_mul,
-    mul_assoc (scalarGSpin d.QV c), ← mul_assoc (scalarGSpin d.QV ε⁻¹), ← map_mul, inv_mul_cancel, map_one, one_mul,
-    ← mul_assoc v, ← (scalarGSpin_commute d.QV c v).eq]
+    mul_assoc (scalarGSpin d.QV c), ← mul_assoc (scalarGSpin d.QV ε⁻¹), ← map_mul,
+    inv_mul_cancel, map_one, one_mul, ← mul_assoc v, ← (scalarGSpin_commute d.QV c v).eq]
   simp only [mul_assoc]
 
 /-- If `(Ω', Ω'')` is sign-stable (`IsDiagSignDomain`), then `F^× · Ω''` is stable under
