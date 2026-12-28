@@ -69,7 +69,8 @@ theorem isGammaElt_iff_mem_txEllRegSet {u : ↥(d.torusOf x)}
     d.IsGammaElt u ↔ u ∈ d.txEllRegSet x := by
   have hT := torusOf_eq_inf_centralizer hfix hcent
   constructor
-  · intro hu
+  · -- `→`: `u` is regular in `T_x`, and `T_x ∩ Z(u) = T_u` is compact modulo `F^×`
+    intro hu
     have hA := movedPartAbelian_of_isGammaElt d u hu
     have hmov : ∀ X ∈ d.lieTx x, ∀ v ∈ fixedSub (u : ↥(GSpin d.QW)),
         ⁅X, CliffordAlgebra.ι d.QW v⁆ = 0 := fun X hX v hv => by
@@ -93,7 +94,8 @@ theorem isGammaElt_iff_mem_txEllRegSet {u : ↥(d.torusOf x)}
       obtain ⟨k, hk, n, hn, hkn⟩ := hKs ⟨s, hsT⟩ trivial
       obtain ⟨c, hc⟩ := Subgroup.mem_subgroupOf.1 hn
       exact ⟨k, ⟨k, hk, rfl⟩, c, by rw [hc]; exact congrArg Subtype.val hkn⟩
-  · intro hu
+  · -- `←`: the moved part at `u` is contained in `𝔱_x`, hence abelian
+    intro hu
     have hss : IsSS F (((u : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) :=
       hu.1.1
     have hab := isLieAbelian_iff_forall_commute.1 hu.1.2
@@ -120,7 +122,8 @@ theorem isGammaElt_iff_mem_txEllRegSet {u : ↥(d.torusOf x)}
     refine ⟨hss, fun a ha b hb => ?_, ?_⟩
     · exact (commute_torusOf_of_commute_of_movedPartAbelian hss hA
         (Subgroup.mem_centralizer_singleton_iff.1 ha.1) hb).eq
-    · obtain ⟨C, hC, hCs⟩ := exists_isCompact_of_mem_txEllRegSet hu
+    · -- `T_u / F^×` is the image of a compact set
+      obtain ⟨C, hC, hCs⟩ := exists_isCompact_of_mem_txEllRegSet hu
       set T := d.torusOf (u : ↥(GSpin d.QW))
       have hK : IsCompact (Subtype.val ⁻¹' (Subtype.val '' C) : Set ↥T) :=
         (d.isClosed_torusOf _).isClosedEmbedding_subtypeVal.isCompact_preimage

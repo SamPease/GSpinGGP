@@ -107,7 +107,8 @@ theorem weylDisc_lieCentralizer_diag (hx : IsNondeg (d.QW.comp (fixedSub x).subt
     exact mem_lieCentralizer.2 ⟨⟨h1.1, map_mem_gspin_of_isNondeg _ d.nondeg h2.1⟩,
       Prod.ext h1.2.1.symm ((map_mul j _ _).symm.trans
         ((congrArg j h2.2.1.symm).trans (map_mul j _ _)))⟩
-  · intro X hX
+  · -- `X = Φ Y' + C`, and `C ∈ 𝔱_x × j(𝔱_x)` modulo elements commuting with `diag t`
+    intro X hX
     obtain ⟨hXl, hXx⟩ := mem_lieCentralizer.1 hX
     obtain ⟨Y', hY', hC⟩ := d.exists_commute_fixAmb_sub hx hXl hXx
     set ΦY := (CliffordAlgebra.map (d.fixIsoW x)).prodMap (CliffordAlgebra.map (d.fixIsoV hx)) Y'
