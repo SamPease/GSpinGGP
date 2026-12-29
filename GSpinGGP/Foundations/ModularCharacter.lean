@@ -39,6 +39,9 @@ General lemmas on `MeasureTheory.Measure.modularCharacter` for locally compact t
 * `MeasureTheory.Measure.modularCharacter_GL_eq_one`,
   `MeasureTheory.Measure.isMulRightInvariant_haar_GL`: `GL_n(K)` is unimodular over every locally
   compact Hausdorff topological field `K`.
+* `GSpinGGP.modularCharacter_eq_one_of_mul_self_mem_center`: `δ(a) = 1` if `a²` is central.
+* `GSpinGGP.isMulRightInvariant_of_forall_commute`: a left invariant measure on a commutative group
+  is right invariant.
 -/
 
 noncomputable section
@@ -384,3 +387,39 @@ theorem modularCharacter_congr {G : Type*} [Group G] [TopologicalSpace G]
   subst h; rfl
 
 end MeasureTheory.Measure
+
+namespace GSpinGGP
+
+open MeasureTheory.Measure
+
+/-- If `a` is central up to central elements of square `1`, then `a²` is central. -/
+theorem mul_self_mem_center_of_sign {G : Type*} [Group G] {a : G}
+    (hc : ∀ g, ∃ z ∈ Subgroup.center G, z * z = 1 ∧ g * a = z * a * g) :
+    a * a ∈ Subgroup.center G := Subgroup.mem_center_iff.2 fun g => by
+  obtain ⟨z, hz, hzz, h⟩ := hc g
+  have hz' := Subgroup.mem_center_iff.1 hz a
+  calc g * (a * a) = z * a * (g * a) :=
+        (mul_assoc _ _ _).symm.trans ((congrArg (· * a) h).trans (mul_assoc _ _ _))
+    _ = z * a * (z * a * g) := congrArg (z * a * ·) h
+    _ = z * (a * z) * a * g := by group
+    _ = z * z * (a * a) * g := by rw [hz']; group
+    _ = a * a * g := by rw [hzz, one_mul]
+
+/-- `δ(a) = 1` if `a²` is central. -/
+theorem modularCharacter_eq_one_of_mul_self_mem_center {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [LocallyCompactSpace G] {a : G} (h : a * a ∈ Subgroup.center G) :
+    modularCharacter a = 1 := by
+  have h1 := TauCeti.modularCharacter_eq_one_of_mem_center h
+  rw [map_mul, ← sq] at h1
+  exact (pow_eq_one_iff_of_nonneg zero_le two_ne_zero).1 h1
+
+/-- A left invariant measure on a group whose elements commute is right invariant. -/
+theorem isMulRightInvariant_of_forall_commute {H : Type*} [Group H] [MeasurableSpace H]
+    (hc : ∀ a b : H, Commute a b) (μ : Measure H) [μ.IsMulLeftInvariant] :
+    μ.IsMulRightInvariant := by
+  refine ⟨fun c => ?_⟩
+  have e : (fun a : H => a * c) = (fun a => c * a) := funext fun a => (hc a c).eq
+  rw [e]
+  exact map_mul_left_eq_self μ c
+
+end GSpinGGP

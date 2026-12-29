@@ -40,3 +40,4 @@ GSpinGGP.waldspurger2010_lemme_3_7_i
 GSpinGGP.waldspurger2010_lemme_3_7_ii_top
 GSpinGGP.waldspurger2010_kirillov
 GSpinGGP.waldspurger2003_cartan
+GSpinGGP.bp_unipotent_xi_integrable

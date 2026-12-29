@@ -515,10 +515,8 @@ private theorem logNormMod_mul_AGH (h : ↥d.H) (a : ↥d.H) (ha : a ∈ d.AGHin
   exact d.logNormModSub_mul_left d.AGH ha h
 
 /-- `σ_{A_{G,H}\G}` is measurable on `H`. -/
-private theorem measurable_logNormMod_H : Measurable fun h : ↥d.H => d.logNormMod h := by
-  convert d.measurable_logNormMod_out.comp (QuotientGroup.continuous_mk (N := d.AGHinH)).measurable
-  exact (comp_out_mk_of_invariant d.AGHinH (f := fun h : ↥d.H => d.logNormMod h)
-    logNormMod_mul_AGH _).symm
+private theorem measurable_logNormMod_H : Measurable fun h : ↥d.H => d.logNormMod h :=
+  measurable_of_comp_out d.AGHinH logNormMod_mul_AGH d.measurable_logNormMod_out
 
 /-- **Thesis Prop. 8.5.1(iii)** (Beuzart-Plessis, Prop. 6.8.1(iii), pp. 154–157): let `Q̄ = L U` be
 a parabolic subgroup with `H Q̄` open that contains the minimal parabolic subgroup `P₀` of `IW`.

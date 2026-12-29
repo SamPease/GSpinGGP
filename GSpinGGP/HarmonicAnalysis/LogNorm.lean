@@ -146,7 +146,7 @@ end IsLogNorm
 
 /-- If `f` is a group seminorm on `G` (Mathlib's `GroupSeminorm`) that is bounded on compact
 sets, then `1 + f` is a log-norm. (The log-norm `1 + log max(1, ‖g‖, ‖g⁻¹‖)` of a linear group is
-of this form; see `GGPData.logMaxNorm`.) -/
+of this form; see `isLogNorm_logNorm`.) -/
 theorem _root_.GroupSeminorm.isLogNorm_one_add (f : GroupSeminorm G)
     (hf : ∀ K : Set G, IsCompact K → BddAbove (f '' K)) : IsLogNorm fun g => 1 + f g where
   one_le g := le_add_of_nonneg_right (apply_nonneg f g)
@@ -166,6 +166,13 @@ def fiberInf {X : Type*} (σ : G → ℝ) (π : G → X) (q : X) : ℝ := ⨅ g 
 (`infLeft_eq_fiberInf`). For `S = T(F)`, `T` a subtorus of a reductive group `G`, this is a
 log-norm on `T(F)\G(F)` by BP Prop 1.2.3 (Kottwitz), which is BP (1.2.1). -/
 def infLeft (σ : G → ℝ) (S : Subgroup G) (g : G) : ℝ := ⨅ s : S, σ ((s : G) * g)
+
+omit [TopologicalSpace G] in
+/-- The infimum over `S` is attained up to `1`. -/
+theorem exists_mem_lt_infLeft_add_one (σ : G → ℝ) (S : Subgroup G) (g : G) :
+    ∃ s ∈ S, σ (s * g) < infLeft σ S g + 1 := by
+  obtain ⟨⟨s, hs⟩, h⟩ := exists_lt_of_ciInf_lt (lt_add_one (infLeft σ S g))
+  exact ⟨s, hs, h⟩
 
 section FiberInf
 

@@ -34,7 +34,7 @@ subgroup `P = M U` (Waldspurger 2003, §II.1, §II.3; Beuzart-Plessis, Astérisq
 noncomputable section
 
 open MeasureTheory Topology Module
-open scoped Matrix DirectSum
+open scoped Matrix DirectSum Pointwise
 
 set_option linter.unusedSectionVars false
 
@@ -940,6 +940,44 @@ private theorem exists_open_nhds_one_K_factor_oppU (I : IwasawaPair ↥d.G)
   obtain ⟨W_K, hW_sub, hW_open, hW_one⟩ := mem_nhds_iff.1 hfact_K
   exact ⟨W_K, hW_open, hW_one, fun k hk => hW_sub hk⟩
 
+/-- **The exponential `𝔲 ≃ U` intertwines `Ad(m)` and conjugation by `m ∈ M`.** -/
+theorem exists_homeomorph_lieUnip_conj :
+    ∃ e : ↥(d.lieUnip L.FW L.FV) ≃ₜ ↥L.U,
+      (∀ X, (((e X : ↥d.G) : d.ambientˣ) : d.ambient) = expA F (X : d.ambient)) ∧
+      (e 0 : ↥d.G) = 1 ∧ ∀ (m : ↥L.M) (X : ↥(d.lieUnip L.FW L.FV)),
+        (m : ↥d.G) * (e X : ↥d.G) * (m : ↥d.G)⁻¹ = (e (L.adUnipEquiv m X) : ↥d.G) := by
+  obtain ⟨e, he, _⟩ := d.exists_homeomorph_lieUnip_parabolicU L.FW L.FV
+  replace he : ∀ X, (((e X : ↥d.G) : d.ambientˣ) : d.ambient) = expA F (X : d.ambient) := he
+  refine ⟨e, he, Subtype.ext (Units.ext ?_), fun m Z => Subtype.ext (Units.ext ?_)⟩
+  · rw [he 0, ZeroMemClass.coe_zero, expA_zero_eq_one]; rfl
+  · have hL : ((((m : ↥d.G) * (e Z : ↥d.G) * (m : ↥d.G)⁻¹ : ↥d.G) : d.ambientˣ) : d.ambient) =
+        (((m : ↥d.G) : d.ambientˣ) : d.ambient) * (((e Z : ↥d.G) : d.ambientˣ) : d.ambient) *
+          ((((m : ↥d.G)⁻¹ : ↥d.G) : d.ambientˣ) : d.ambient) := by
+      simp [Subgroup.coe_mul, Units.val_mul]
+    rw [hL, he Z, he _, d.expA_eq_exp_of_mem_lieUnip Z.property,
+      d.expA_eq_exp_of_mem_lieUnip (L.adUnipEquiv _ Z).property]
+    let u : d.ambientˣ := (m : ↥d.G)
+    let conjRing : d.ambient →+* d.ambient :=
+      { toFun := fun x => (u : d.ambient) * x * ((u⁻¹ : d.ambientˣ) : d.ambient)
+        map_one' := by simp
+        map_mul' := fun x y => by simp [mul_assoc]
+        map_zero' := by simp
+        map_add' := fun x y => by simp [mul_add, add_mul] }
+    exact IsNilpotent.map_exp
+      ⟨finrank F d.ambient, d.pow_finrank_eq_zero_of_mem_lieUnip Z.property⟩ conjRing
+
+/-- **`P Ū` is open in `G(F)`**, `Ū` the unipotent radical of the opposite parabolic subgroup. -/
+theorem isOpen_P_mul_opp_U (I : IwasawaPair ↥d.G) :
+    IsOpen ((L.P : Set ↥d.G) * (L.opp.U : Set ↥d.G)) := by
+  obtain ⟨e, he, -, -⟩ := L.opp.exists_homeomorph_lieUnip_conj
+  obtain ⟨W, hW, h1, h⟩ := L.exists_open_nhds_one_K_factor_oppU I (Module.finBasis F _) e he
+    one_pos
+  refine isOpen_subgroup_mul_of_mem_nhds_one _ _ (Filter.mem_of_superset
+    ((I.isOpen_K.isOpenMap_subtypeVal _ hW).mem_nhds ⟨1, h1, rfl⟩) ?_)
+  rintro _ ⟨k, hk, rfl⟩
+  obtain ⟨p, hp, Z, -, e⟩ := h k hk
+  exact ⟨p, hp.1, _, SetLike.coe_mem _, e.symm⟩
+
 /-- **Lower bound on `I.xi` where `Ad(m⁻¹)` is bounded on the opposite unipotent Lie algebra
 `𝔲̄`**: for any `I : IwasawaPair ↥d.G` with `I.P = L.P` (so `I.xi` is `Ξ^G` when `L.P` is minimal),
 any basis `bU` of `d.lieUnip L.opp.FW L.opp.FV`, and any bound `B`, there exists `c > 0` such that
@@ -951,42 +989,18 @@ theorem exists_sqrt_delta_le_xi_of_adOppUnip_le (I : IwasawaPair ↥d.G) (hIP : 
       basisOpNorm bU (L.opp.adUnipEquiv ⟨(m⁻¹ : ↥d.G), L.opp_M.symm ▸ L.M.inv_mem m.property⟩ :
         ↥(d.lieUnip L.opp.FW L.opp.FV) →ₗ[F] ↥(d.lieUnip L.opp.FW L.opp.FV)) ≤ B →
       c * Real.sqrt (I.delta ⟨(m : ↥d.G), hIP ▸ L.isLevi.le m.property⟩) ≤ I.xi (m : ↥d.G) := by
-  obtain ⟨e, he, _⟩ := d.exists_homeomorph_lieUnip_parabolicU L.opp.FW L.opp.FV
+  obtain ⟨e, he, he0, hconj⟩ := L.opp.exists_homeomorph_lieUnip_conj
   obtain ⟨_, _, _, _, _⟩ := submodule_topology (d.lieUnip L.opp.FW L.opp.FV)
   have : IsModuleTopology F ↥(d.lieUnip L.opp.FW L.opp.FV) := submodule_isModuleTopology _
   have : IsTopologicalRing d.ambient := isTopologicalRing_of_moduleTopology F d.ambient
   have : T2Space d.ambient := t2Space_of_moduleTopology F d.ambient
-  -- Step 1: `e 0 = 1` and `m⁻¹ (e Z) m = e (Ad(m⁻¹) Z)`.
-  have he_val : ∀ Z : ↥(d.lieUnip L.opp.FW L.opp.FV),
-      (((e Z : ↥d.G) : d.ambientˣ) : d.ambient) = expA F (Z : d.ambient) := fun Z => he Z
-  have he0 : (e 0 : ↥d.G) = 1 := by
-    apply Subtype.ext; apply Units.ext
-    rw [he_val 0, ZeroMemClass.coe_zero, expA_zero_eq_one]; rfl
+  -- Step 1: `m⁻¹ (e Z) m = e (Ad(m⁻¹) Z)`.
   have hconj_e : ∀ (m : ↥L.M) (Z : ↥(d.lieUnip L.opp.FW L.opp.FV)),
       (m⁻¹ : ↥d.G) * (e Z : ↥d.G) * (m : ↥d.G) =
-        (e (L.opp.adUnipEquiv ⟨(m⁻¹ : ↥d.G), L.opp_M.symm ▸ L.M.inv_mem m.property⟩ Z) : ↥d.G) := by
-    intro m Z
-    apply Subtype.ext; apply Units.ext
-    have hL : ((((m⁻¹ : ↥d.G) * (e Z : ↥d.G) * (m : ↥d.G) : ↥d.G) : d.ambientˣ) : d.ambient) =
-        (((m⁻¹ : ↥d.G) : d.ambientˣ) : d.ambient) * (((e Z : ↥d.G) : d.ambientˣ) : d.ambient) *
-          (((m : ↥d.G) : d.ambientˣ) : d.ambient) := by
-      simp [Subgroup.coe_mul, Units.val_mul]
-    rw [hL, he_val Z, he_val _,
-      d.expA_eq_exp_of_mem_lieUnip Z.property,
-      d.expA_eq_exp_of_mem_lieUnip (L.opp.adUnipEquiv _ Z).property]
-    let u : d.ambientˣ := (m⁻¹ : ↥d.G)
-    let conjRing : d.ambient →+* d.ambient :=
-      { toFun := fun x => (u : d.ambient) * x * ((u⁻¹ : d.ambientˣ) : d.ambient)
-        map_one' := by simp
-        map_mul' := fun x y => by simp [mul_assoc]
-        map_zero' := by simp
-        map_add' := fun x y => by simp [mul_add, add_mul] }
-    have hnil : IsNilpotent (Z : d.ambient) :=
-      ⟨finrank F d.ambient, d.pow_finrank_eq_zero_of_mem_lieUnip Z.property⟩
-    have hmap := IsNilpotent.map_exp hnil conjRing
-    change (u : d.ambient) * IsNilpotent.exp (Z : d.ambient) * ((u⁻¹ : d.ambientˣ) : d.ambient) =
-      IsNilpotent.exp ((u : d.ambient) * (Z : d.ambient) * ((u⁻¹ : d.ambientˣ) : d.ambient))
-    exact hmap
+        (e (L.opp.adUnipEquiv ⟨(m⁻¹ : ↥d.G), L.opp_M.symm ▸ L.M.inv_mem m.property⟩ Z) : ↥d.G) :=
+    fun m Z => by
+      have := hconj ⟨(m⁻¹ : ↥d.G), L.opp_M.symm ▸ L.M.inv_mem m.property⟩ Z
+      rwa [inv_inv] at this
   -- Step 2: choose `r > 0` so `basisNorm bU Z ≤ max B 1 * r → (e Z : ↥d.G) ∈ I.K`.
   let eNorm : ↥(d.lieUnip L.opp.FW L.opp.FV) ≃L[F] (Fin k → F) :=
     bU.equivFun.toContinuousLinearEquivOfIsModuleTopology
@@ -1451,15 +1465,13 @@ private theorem exists_basis_oppFlagUnip_bound {V : Type*} [AddCommGroup V] [Mod
   rw [LinearEquiv.coe_toLinearMap, hrepr]
   exact hentry_bound p q
 
-/-- **Lower bound on `Ξ` in the closed positive chamber `M_min^+`** (Beuzart-Plessis,
-Astérisque 418, Prop. 1.5.1(i), p. 24; written `M̄₀⁺` in Waldspurger 2003, §I.1, pp. 239–240, and
-Lemme II.1.1, p. 251): for a minimal flag Levi datum (`L.FW.IsFull`, `L.FV.IsFull`) and any
-`I : IwasawaPair ↥d.G` with `I.P = L.P`, there exists `c > 0` such that
-`c · δ_{P_0}(m)^{1/2} ≤ I.xi m` for every `m ∈ M_min^+`. -/
-theorem le_xi_of_mem_chamber (hW : L.FW.IsFull) (hV : L.FV.IsFull)
-    (I : IwasawaPair ↥d.G) (hIP : I.P = L.P) :
-    ∃ c : ℝ, 0 < c ∧ ∀ m : ↥L.M, L.InChamber m →
-      c * Real.sqrt (I.delta ⟨(m : ↥d.G), hIP ▸ L.isLevi.le m.property⟩) ≤ I.xi (m : ↥d.G) := by
+/-- For full flags, `Ad(m⁻¹)` is bounded on the opposite unipotent Lie algebra, uniformly for `m` in
+the closed positive chamber `M_min^+`. -/
+theorem exists_basis_adOppUnip_le (hW : L.FW.IsFull) (hV : L.FV.IsFull) :
+    ∃ (n : ℕ) (bU : Basis (Fin n) F ↥(d.lieUnip L.opp.FW L.opp.FV)) (B : ℝ),
+      ∀ m : ↥L.M, L.InChamber m →
+        basisOpNorm bU (L.opp.adUnipEquiv ⟨(m⁻¹ : ↥d.G), L.opp_M.symm ▸ L.M.inv_mem m.property⟩ :
+          ↥(d.lieUnip L.opp.FW L.opp.FV) →ₗ[F] ↥(d.lieUnip L.opp.FW L.opp.FV)) ≤ B := by
   obtain ⟨nW, bUW, BW, hBW, hboundW⟩ := exists_basis_oppFlagUnip_bound d.nondeg hW L.hsW
   obtain ⟨nV, bUV, BV, hBV, hboundV⟩ := exists_basis_oppFlagUnip_bound d.nondeg_QV hV L.hsV
   let eProd : (↥(flagUnipLie d.QW (L.hsW.oppFlag d.nondeg)) ×
@@ -1480,8 +1492,7 @@ theorem le_xi_of_mem_chamber (hW : L.FW.IsFull) (hV : L.FV.IsFull)
   let bU : Basis (Fin n) F ↥(d.lieUnip L.opp.FW L.opp.FV) :=
     ((bUW.prod bUV).reindex eIdx).map eProd
   set B : ℝ := max BW BV
-  obtain ⟨c, hc, hxi⟩ := L.exists_sqrt_delta_le_xi_of_adOppUnip_le I hIP bU B
-  refine ⟨c, hc, fun m hm => hxi m ?_⟩
+  refine ⟨n, bU, B, fun m hm => ?_⟩
   let mW : ↥(flagLevi (Q := d.QW) L.bW L.wtW) := ⟨d.fst m.val, m.property.1⟩
   let mV : ↥(flagLevi (Q := d.QV) L.bV L.wtV) := ⟨d.snd m.val, m.property.2⟩
   let mW_inv : ↥(flagLevi (Q := d.QW) L.bW (-L.wtW)) :=
@@ -1500,6 +1511,19 @@ theorem le_xi_of_mem_chamber (hW : L.FW.IsFull) (hV : L.FV.IsFull)
     ext X <;> rfl
   rw [hMap, basisOpNorm_map, basisOpNorm_prodMap_eq_max bUW bUV eIdx]
   exact max_le_max (hboundW mW hm.1) (hboundV mV hm.2)
+
+/-- **Lower bound on `Ξ` in the closed positive chamber `M_min^+`** (Beuzart-Plessis,
+Astérisque 418, Prop. 1.5.1(i), p. 24; written `M̄₀⁺` in Waldspurger 2003, §I.1, pp. 239–240, and
+Lemme II.1.1, p. 251): for a minimal flag Levi datum (`L.FW.IsFull`, `L.FV.IsFull`) and any
+`I : IwasawaPair ↥d.G` with `I.P = L.P`, there exists `c > 0` such that
+`c · δ_{P_0}(m)^{1/2} ≤ I.xi m` for every `m ∈ M_min^+`. -/
+theorem le_xi_of_mem_chamber (hW : L.FW.IsFull) (hV : L.FV.IsFull)
+    (I : IwasawaPair ↥d.G) (hIP : I.P = L.P) :
+    ∃ c : ℝ, 0 < c ∧ ∀ m : ↥L.M, L.InChamber m →
+      c * Real.sqrt (I.delta ⟨(m : ↥d.G), hIP ▸ L.isLevi.le m.property⟩) ≤ I.xi (m : ↥d.G) := by
+  obtain ⟨n, bU, B, hB⟩ := L.exists_basis_adOppUnip_le hW hV
+  obtain ⟨c, hc, hxi⟩ := L.exists_sqrt_delta_le_xi_of_adOppUnip_le I hIP bU B
+  exact ⟨c, hc, fun m hm => hxi m (hB m hm)⟩
 
 end FlagLeviDatum
 

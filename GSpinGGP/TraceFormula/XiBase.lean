@@ -59,6 +59,28 @@ def jointE (e : Fin n → d.V0) : Fin (n + d.r) → d.V :=
 def jointF (f : Fin n → d.V0) : Fin (n + d.r) → d.V :=
   Fin.append (d.iota0 ∘ f) (zbD (d := d) ∘ Fin.rev)
 
+theorem jointF_natAdd (e : Fin n → d.V0) (j : Fin d.r) :
+    jointF e (Fin.natAdd n j) = (2 * (d.ν : F))⁻¹ • d.zV ((j : ℤ) + 1) := by
+  rw [jointF, Fin.append_right, Function.comp_apply, zbD]
+  congr 2
+  have := j.isLt
+  rw [Fin.val_rev]; omega
+
+theorem jointE_natAdd (f : Fin n → d.V0) (j : Fin d.r) :
+    jointE f (Fin.natAdd n j) = d.zV (-(j : ℤ) - 1) := by
+  rw [jointE, Fin.append_right, Function.comp_apply, zb]
+  congr 1
+  have := j.isLt
+  rw [Fin.val_rev]; omega
+
+theorem jointF_castAdd (e : Fin n → d.V0) (i : Fin n) :
+    jointF e (Fin.castAdd d.r i) = d.iota0 (e i) := by
+  rw [jointF, Fin.append_left, Function.comp_apply]
+
+theorem jointE_castAdd (f : Fin n → d.V0) (i : Fin n) :
+    jointE f (Fin.castAdd d.r i) = d.iota0 (f i) := by
+  rw [jointE, Fin.append_left, Function.comp_apply]
+
 /-- `ι₀ : V₀ → V` as an isometry. -/
 def iota0Isom : d.base.QV →qᵢ d.QV := ⟨d.iota0, d.QV_iota0⟩
 
@@ -263,6 +285,17 @@ theorem baseToG_mem_jointP_iff (g : ↥d.base.G) : d.baseToG g ∈ jointP hF FW 
       rw [h3]
       exact Submodule.subset_span ⟨_, le_refl (Fin.natAdd n i), rfl⟩
 
+/-- The torus `A` preserves the lines of the joint frame. -/
+theorem torusZ_jointE (τ : Fin d.r → Fˣ) (e : Fin n → d.V0) (i : Fin (n + d.r)) :
+    ∃ c : F, d.torusZ τ (jointE e i) = c • jointE e i := by
+  induction i using Fin.addCases with
+  | left i => exact ⟨1, by rw [jointE, Fin.append_left, one_smul]; exact d.torusZ_iota0 τ _⟩
+  | right i =>
+    refine ⟨d.torusCoeff τ ⟨(-((d.r : ℤ) - (i.rev : ℕ)) + d.r).toNat, ?_⟩, ?_⟩
+    · have := i.rev.2; omega
+    · rw [jointE, Fin.append_right]
+      exact d.torusZ_zV τ (abs_neg_le _)
+
 /-- `M = (P₀ ∩ M) G₀`. -/
 theorem exists_mul_baseToG {m : ↥d.G} (hm : m ∈ d.flagLeviZ.M) :
     ∃ p ∈ jointP hF FW, ∃ g, m = p * d.baseToG g := by
@@ -272,17 +305,9 @@ theorem exists_mul_baseToG {m : ↥d.G} (hm : m ∈ d.flagLeviZ.M) :
   change d.snd m * (d.inclV0 y)⁻¹ ∈ flagStab _
   rw [IsHypFrame.mem_flagStab_flag_iff, map_mul, map_inv, h, mul_inv_cancel_right]
   intro i
-  suffices h' : ∃ c : F, d.torusZ τ (jointE e i) = c • jointE e i by
-    obtain ⟨c, hc⟩ := h'
-    rw [hc]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, le_refl i, rfl⟩)
-  induction i using Fin.addCases with
-  | left i => exact ⟨1, by rw [jointE, Fin.append_left, one_smul]; exact d.torusZ_iota0 τ _⟩
-  | right i =>
-    refine ⟨d.torusCoeff τ ⟨(-((d.r : ℤ) - (i.rev : ℕ)) + d.r).toNat, ?_⟩, ?_⟩
-    · have := i.rev.2; omega
-    · rw [jointE, Fin.append_right]
-      exact d.torusZ_zV τ (abs_neg_le _)
+  obtain ⟨c, hc⟩ := torusZ_jointE τ e i
+  rw [hc]
+  exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, le_refl i, rfl⟩)
 
 /-- The minimal parabolic subgroup of the joint frame lies in the stabilizer opposite to that
 of `Z_•`: the joint flag begins with `⟨z_{-r}⟩ ⊂ ⋯ ⊂ ⟨z_{-r}, …, z_{-1}⟩`. -/

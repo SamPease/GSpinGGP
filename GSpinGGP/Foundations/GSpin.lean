@@ -958,6 +958,16 @@ theorem scalarGSpin_mem_center (Q : QuadraticForm K V) (c : Kˣ) :
   simp [scalarGSpin, Algebra.commutes]
 
 omit [Invertible (2 : K)] in
+/-- The group of scalars is central in `GSpin(V)`. -/
+theorem range_scalarGSpin_le_center (Q : QuadraticForm K V) :
+    (scalarGSpin Q).range ≤ Subgroup.center (GSpin Q) := by
+  rintro _ ⟨c, rfl⟩; exact scalarGSpin_mem_center Q c
+
+omit [Invertible (2 : K)] in
+instance normal_range_scalarGSpin (Q : QuadraticForm K V) : (scalarGSpin Q).range.Normal :=
+  Subgroup.normal_of_le_center (range_scalarGSpin_le_center Q)
+
+omit [Invertible (2 : K)] in
 /-- `c g = c • g` in `C(V)` for a scalar `c`. -/
 theorem coe_scalarGSpin_mul {Q : QuadraticForm K V} (c : Kˣ) (g : GSpin Q) :
     (((scalarGSpin Q c * g : GSpin Q) : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) =
@@ -1967,6 +1977,25 @@ theorem mem_flagStab_ofFamily [FiniteDimensional K V] {Q : QuadraticForm K V} {k
     rintro _ ⟨j', hj', rfl⟩
     exact IsotropicFlag.mem_ofFamily_sub (lt_of_le_of_lt (Fin.le_iff_val_le_val.1 hj') j.2)
   exact hle hx
+
+/-- The stabilizer of the flag `⟨v₀⟩ ⊂ ⟨v₀, v₁⟩ ⊂ ⋯`. -/
+theorem mem_flagStab_ofFamily_iff [FiniteDimensional K V] {Q : QuadraticForm K V} {k : ℕ}
+    {v : Fin k → V} {hv : LinearIndependent K v}
+    {hiso : IsTotallyIsotropic Q (Submodule.span K (Set.range v))} {g : GSpin Q} :
+    g ∈ flagStab (IsotropicFlag.ofFamily v hv hiso) ↔
+      ∀ j : Fin k, specP Q g (v j) ∈ Submodule.span K (v '' {i | i ≤ j}) := by
+  refine ⟨fun hg j => ?_, mem_flagStab_ofFamily⟩
+  have e : Set.range (v ∘ Fin.castLE (Fin.is_le (⟨j + 1, by omega⟩ : Fin (k + 1)))) =
+      v '' {i | i ≤ j} := by
+    ext x
+    constructor
+    · rintro ⟨i, rfl⟩
+      exact ⟨_, Fin.le_def.2 (Nat.lt_succ_iff.1 i.2), rfl⟩
+    · rintro ⟨i, hi, rfl⟩
+      exact ⟨⟨i, Nat.lt_succ_iff.2 (Fin.le_def.1 hi)⟩, rfl⟩
+  rw [← e]
+  refine mem_flagStab_iff.1 hg ⟨j + 1, by change _ < k + 1; omega⟩ (v j) ?_
+  exact Submodule.subset_span ⟨⟨j, Nat.lt_succ_self _⟩, rfl⟩
 
 theorem flagStab_mapsTo {Q : QuadraticForm K V} {F : IsotropicFlag Q} {g : GSpin Q}
     (hg : g ∈ flagStab F) (i : Fin (F.len + 1)) {v : V} (hv : v ∈ F.sub i) :

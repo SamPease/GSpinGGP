@@ -23,6 +23,9 @@ by `Quotient.out` and need not be measurable itself.
 * `CosetSpace.measurable_iff_comp_mk`, `measurable_iff_comp_prodMap_of_surjective`;
 * `CosetSpace.measurable_comp_out`, `CosetSpace.stronglyMeasurable_comp_out`;
 * `measurable_comp_out_of_invariant`: the same for the quotient `X/A` by a closed subgroup;
+* `measurable_of_comp_out`: conversely, `f` is measurable if `q ↦ f (out q)` is;
+* `lintegral_out_mul_right_of_invariant`, `lintegral_out_mul_left_of_invariant`: translation in
+  integrals of `A`-invariant functions over `X/A`;
 * `stronglyMeasurable_integral_of_comp_surjective`: functions defined by integrals over a quotient;
 * `Prod.instMeasurableMul`: product instance of `MeasurableMul` (and `MeasurableAdd`);
 * `Topology.IsClosedEmbedding.prodMk_of_continuous`: `x ↦ (f x, g x)` is a closed embedding when `f`
@@ -81,6 +84,47 @@ theorem measurable_comp_out_of_invariant {X : Type*} [Group X] [TopologicalSpace
     (QuotientGroup.continuous_mk (N := A)).measurable QuotientGroup.mk_surjective).1 ?_
   convert hf using 1
   exact funext (comp_out_mk_of_invariant A hinv)
+
+/-- A right `A`-invariant function `f` on `X` is measurable if `q ↦ f (out q)` is measurable on
+`X/A`. -/
+theorem measurable_of_comp_out {X : Type*} [Group X] [TopologicalSpace X] [MeasurableSpace X]
+    [BorelSpace X] (A : Subgroup X) [MeasurableSpace (X ⧸ A)] [BorelSpace (X ⧸ A)] {β : Type*}
+    [MeasurableSpace β] {f : X → β} (hinv : ∀ x, ∀ a ∈ A, f (x * a) = f x)
+    (hf : Measurable fun q : X ⧸ A => f (Quotient.out q)) : Measurable f := by
+  convert hf.comp (QuotientGroup.continuous_mk (N := A)).measurable using 1
+  exact funext fun x => (comp_out_mk_of_invariant A hinv x).symm
+
+section Translate
+
+variable {X : Type*} [Group X] [TopologicalSpace X] [IsTopologicalGroup X] {A : Subgroup X}
+  [A.Normal] [MeasurableSpace (X ⧸ A)] [BorelSpace (X ⧸ A)] (μ : Measure (X ⧸ A)) {f : X → ENNReal}
+  (hinv : ∀ x, ∀ a ∈ A, f (x * a) = f x)
+include hinv
+
+/-- `∫_{X/A} f(q x) dq = ∫_{X/A} f(q) dq` for right `A`-invariant `f` and right invariant `dq`. -/
+theorem lintegral_out_mul_right_of_invariant [μ.IsMulRightInvariant] (x : X) :
+    ∫⁻ q : X ⧸ A, f (Quotient.out q * x) ∂μ = ∫⁻ q : X ⧸ A, f (Quotient.out q) ∂μ := by
+  refine Eq.trans (lintegral_congr fun q => ?_) (lintegral_mul_right_eq_self
+    (fun q : X ⧸ A => f (Quotient.out q)) (QuotientGroup.mk x))
+  induction q using QuotientGroup.induction_on with
+  | H h =>
+    rw [← QuotientGroup.mk_mul, comp_out_mk_of_invariant A hinv]
+    refine comp_out_mk_of_invariant A (f := fun g => f (g * x)) (fun g a ha => ?_) h
+    rw [show g * a * x = g * x * (x⁻¹ * a * x) by group]
+    exact hinv _ _ (by simpa using (inferInstance : A.Normal).conj_mem a ha x⁻¹)
+
+/-- `∫_{X/A} f(x q) dq = ∫_{X/A} f(q) dq` for right `A`-invariant `f` and left invariant `dq`. -/
+theorem lintegral_out_mul_left_of_invariant [μ.IsMulLeftInvariant] (x : X) :
+    ∫⁻ q : X ⧸ A, f (x * Quotient.out q) ∂μ = ∫⁻ q : X ⧸ A, f (Quotient.out q) ∂μ := by
+  refine Eq.trans (lintegral_congr fun q => ?_) (lintegral_mul_left_eq_self
+    (fun q : X ⧸ A => f (Quotient.out q)) (QuotientGroup.mk x))
+  induction q using QuotientGroup.induction_on with
+  | H h =>
+    rw [← QuotientGroup.mk_mul, comp_out_mk_of_invariant A hinv]
+    exact comp_out_mk_of_invariant A (f := fun g => f (x * g))
+      (fun g a ha => by rw [← mul_assoc, hinv _ a ha]) h
+
+end Translate
 
 /-- If `f : X → Y` is continuous with `Y` Hausdorff and `g : X → Z` is a closed embedding, then
 `x ↦ (f x, g x)` is a closed embedding. -/

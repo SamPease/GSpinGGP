@@ -33,6 +33,29 @@ namespace GSpinGGP
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 
+/-- A diagonal element with `‖tⱼ‖ ≤ ‖tᵢ‖`, `‖tⱼ tᵢ‖ ≤ 1` for `i < j`, and `‖tᵢ‖ ≤ 1` if the
+anisotropic part `W` is nonzero, lies in the closed chamber of the flag of the frame. -/
+theorem IsHypFrame.inFactorChamber_of_rel {V : Type*} [AddCommGroup V] [Module F V]
+    [FiniteDimensional F V] {Q : QuadraticForm F V} {W : Submodule F V} {n : ℕ} {e f : Fin n → V}
+    (hF : IsHypFrame Q W e f) (hQ : IsNondeg Q)
+    (m : ↥(flagLevi (Q := Q) hF.frameBasis (IsHypFrame.wt n (finrank F W)))) {t : Fin n → Fˣ}
+    (hm : IsHypFrame.IsDiag Q W e f m.val t)
+    (hrel : ∀ i j, i < j → ‖(t j : F)‖ ≤ ‖(t i : F)‖ ∧ ‖(t j : F)‖ * ‖(t i : F)‖ ≤ 1)
+    (h1 : W ≠ ⊥ → ∀ i, ‖(t i : F)‖ ≤ 1) :
+    GGPData.FlagLeviDatum.InFactorChamber (hF.flag hQ) m := by
+  have h : ∀ i : Fin n, wtDet (Q := Q) hF.frameBasis (IsHypFrame.wt n (finrank F W))
+    ((i : ℤ) + 1) m = t i := hm.wtDet hF
+  refine ⟨fun i j hij => by rw [h i, h j]; exact hrel i j hij, fun h0 i => ?_⟩
+  rw [h i]
+  refine h1 (fun hW => h0 ?_) i
+  rw [wtSpan, Submodule.span_eq_bot]
+  rintro _ ⟨j, hj, rfl⟩
+  rcases j with j | j | j
+  · subst hW
+    exact (Nat.not_lt_zero _ (j.2.trans_eq (finrank_bot F V))).elim
+  · simp [IsHypFrame.wt, IsHypFrame.frameWts] at hj; omega
+  · simp [IsHypFrame.wt, IsHypFrame.frameWts] at hj; omega
+
 /-- A diagonal element with `‖tⱼ‖ ≤ ‖tᵢ‖ ≤ 1` for `i < j` lies in the closed chamber of the flag of
 the frame. -/
 theorem IsHypFrame.inFactorChamber {V : Type*} [AddCommGroup V] [Module F V]
@@ -42,12 +65,8 @@ theorem IsHypFrame.inFactorChamber {V : Type*} [AddCommGroup V] [Module F V]
     (hm : IsHypFrame.IsDiag Q W e f m.val t) (hmono : ∀ i j, i < j → ‖(t j : F)‖ ≤ ‖(t i : F)‖)
     (h1 : ∀ i, ‖(t i : F)‖ ≤ 1) :
     GGPData.FlagLeviDatum.InFactorChamber (hF.flag hQ) m := by
-  have h : ∀ i : Fin n, wtDet (Q := Q) hF.frameBasis (IsHypFrame.wt n (finrank F W))
-    ((i : ℤ) + 1) m = t i := hm.wtDet hF
-  refine ⟨fun i j hij => ?_, fun _ i => ?_⟩
-  · rw [h i, h j]
-    exact ⟨hmono i j hij, by nlinarith [h1 i, h1 j, norm_nonneg (t i : F), norm_nonneg (t j : F)]⟩
-  · rw [h i]; exact h1 i
+  refine hF.inFactorChamber_of_rel hQ m hm (fun i j hij => ⟨hmono i j hij, ?_⟩) fun _ => h1
+  nlinarith [h1 i, h1 j, norm_nonneg (t i : F), norm_nonneg (t j : F)]
 
 namespace GGPData
 
@@ -92,6 +111,28 @@ theorem xiHC_scalars_mul (IW : d.IwasawaDatum) {z : ↥d.G} (hz : z ∈ d.scalar
 end IwasawaDatum
 
 variable (d)
+
+/-- **Lower bound on the chamber**: `c δ_{P₀}(m)^{1/2} ≤ Ξ^G(m)` for `m ∈ M₀^+`
+(`le_xi_of_mem_chamber`, for any Iwasawa datum). -/
+theorem FlagLeviDatum.exists_sqrt_modularCharacter_le_xiHC (L : d.FlagLeviDatum)
+    (hLW : L.FW.IsFull) (hLV : L.FV.IsFull) (IW : d.IwasawaDatum) [LocallyCompactSpace ↥L.P] :
+    ∃ c : ℝ, 0 < c ∧ ∀ m : ↥L.M, L.InChamber m →
+      c * √(Measure.modularCharacter (⟨(m : ↥d.G), L.isLevi.le m.2⟩ : ↥L.P) : ℝ) ≤
+        IW.xiHC (m : ↥d.G) := by
+  obtain ⟨I, hIP, -⟩ := exists_iwasawaPair_xi_le_sqrt_rho d L.FW L.FV hLW hLV
+  obtain ⟨IW', hW', hV'⟩ := exists_iwasawaDatum_of_isFull hLW hLV
+  have hPP : IW'.toIwasawaDecomp.P = I.P := (congrArg₂ d.whittB hW' hV').trans hIP.symm
+  obtain ⟨c₁, C₁, hc₁, -, h₁⟩ := IW.exists_xiHC_equiv_of_isFull IW'
+  obtain ⟨c₂, C₂, hc₂, -, h₂⟩ := IW'.toIwasawaDecomp.exists_xi_equiv I.toIwasawaDecomp hPP
+  obtain ⟨c₃, hc₃, h₃⟩ := L.le_xi_of_mem_chamber hLW hLV I hIP
+  refine ⟨c₁ * (c₂ * c₃), by positivity, fun m hm => ?_⟩
+  have key := h₃ m hm
+  rw [show I.delta ⟨(m : ↥d.G), hIP ▸ L.isLevi.le m.2⟩ = _ from
+    congrArg ((↑) : NNReal → ℝ) (Measure.modularCharacter_congr hIP _ _ (L.isLevi.le m.2))] at key
+  rw [mul_assoc, mul_assoc]
+  calc _ ≤ c₁ * (c₂ * I.xi (m : ↥d.G)) := by gcongr
+    _ ≤ c₁ * IW'.xiHC (m : ↥d.G) := by gcongr; exact (h₂ _).1
+    _ ≤ _ := (h₁ _).1
 
 section Frames
 
@@ -187,14 +228,8 @@ theorem exists_le_xiHC_diag (IW : d.IwasawaDatum) (hW : (d.QW.restrict W).Anisot
   set L := d.frameLevi hF hF'
   have hLW : L.FW.IsFull := hF.isFull_flag d.nondeg hW
   have hLV : L.FV.IsFull := hF'.isFull_flag d.nondeg_QV hU
-  obtain ⟨I, hIP, -⟩ := exists_iwasawaPair_xi_le_sqrt_rho d L.FW L.FV hLW hLV
-  obtain ⟨IW', hW', hV'⟩ := exists_iwasawaDatum_of_isFull hLW hLV
-  have hPP : IW'.toIwasawaDecomp.P = I.P := by
-    exact (congrArg₂ d.whittB hW' hV').trans hIP.symm
-  obtain ⟨c₁, C₁, hc₁, -, h₁⟩ := IW.exists_xiHC_equiv_of_isFull IW'
-  obtain ⟨c₂, C₂, hc₂, -, h₂⟩ := IW'.toIwasawaDecomp.exists_xi_equiv I.toIwasawaDecomp hPP
-  obtain ⟨c₃, hc₃, h₃⟩ := L.le_xi_of_mem_chamber hLW hLV I hIP
-  refine ⟨c₁ * (c₂ * c₃), by positivity, fun a t ha hmono h1 => ?_⟩
+  obtain ⟨c, hc, h⟩ := FlagLeviDatum.exists_sqrt_modularCharacter_le_xiHC d L hLW hLV IW
+  refine ⟨c, hc, fun a t ha hmono h1 => ?_⟩
   have hb : IsHypFrame.IsDiag d.QV U e' f' 1 1 := IsHypFrame.isDiag_one
   have hmem := pair_mem_frameLevi hF hF' ha hb
   have hδ := modularCharacter_frameLevi hF hF' ha hb
@@ -203,14 +238,7 @@ theorem exists_le_xiHC_diag (IW : d.IwasawaDatum) (hW : (d.QW.restrict W).Anisot
     ⟨hF.inFactorChamber d.nondeg _ (by simpa only [d.fst_pair] using ha) hmono h1,
       hF'.inFactorChamber d.nondeg_QV (t := 1) _ (by simpa only [d.snd_pair] using hb)
         (fun _ _ _ => le_rfl) fun _ => norm_one.le⟩
-  have key := h₃ ⟨_, hmem⟩ hch
-  rw [show I.delta ⟨d.pair (a, 1), hIP ▸ L.isLevi.le hmem⟩ = _ from
-    (congrArg _ (Measure.modularCharacter_congr hIP _ _ _)).trans hδ] at key
-  calc c₁ * (c₂ * c₃) * √(∏ i, absF (t i : F) ^ (finrank F W + 2 * (i : ℕ)))
-      = c₁ * (c₂ * (c₃ * √(∏ i, absF (t i : F) ^ (finrank F W + 2 * (i : ℕ))))) := by ring
-    _ ≤ c₁ * (c₂ * I.xi (d.pair (a, 1))) := by gcongr
-    _ ≤ c₁ * IW'.xiHC (d.pair (a, 1)) := by gcongr; exact (h₂ _).1
-    _ ≤ _ := (h₁ _).1
+  exact (congrArg (fun r : ℝ => c * √r) hδ.symm).trans_le (h ⟨_, hmem⟩ hch)
 
 end Frames
 
