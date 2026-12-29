@@ -28,12 +28,10 @@ Checks for the two literature axioms in `Literature/HarishChandraXi.lean`:
    with `C = 1`, `D = 0`, without any literature axiom.
 3. **Additional checks for Axiom 1**:
    * (3a) `xi_le_one_check`: `I.xi g ≤ 1` for every Iwasawa pair on a unimodular group (via
-     `IwasawaDecomp.xi_le_one`, which uses the Bourbaki integration axiom
-     `integral_eq_mul_integral_compact_integral`, so this check is **not** axiom-free).
+     `IwasawaDecomp.xi_le_one`), without any literature axiom.
    * (3b) `xi_le_sqrt_rho_transfer_check`: Axiom 1's bound for `(I, b)` transfers to every
      `(J, b')` with `J.P = I.P` (via `GGPData.exists_xi_le_sqrt_rho_transfer`, showing the
-     existential hides no special choice; uses `integral_eq_mul_integral_compact_integral` through
-     `IwasawaDecomp.exists_xi_le_mul_xi`).
+     existential hides no special choice), without any literature axiom.
    * (3c) `gl2_xi_le_sqrt_rho_hyps`: the hypotheses of Axiom 1 hold at `gl2Data` with the proper
      Borel `gl2Levi.P = gl2Data.whittB gl2Levi.FW gl2Levi.FV`, and `gl2GoodK` gives an explicit
      Iwasawa pair there (`gl2_xi_le_sqrt_rho_hyps`).
@@ -67,9 +65,9 @@ Checks for the two literature axioms in `Literature/HarishChandraXi.lean`:
 diverges for `D' ≤ 2`, verifying both the sign of `δ_P(m)^{-1/2}` and that the `Integrable`
 conjunct carries genuine weight.
 
-**Axioms used by the (V) and (C) checks**: `#print axioms` on checks (1), (2), (4), (5), (6), (7)
-uses only standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`); checks (3a) and (3b)
-use `integral_eq_mul_integral_compact_integral`; check (9) uses `tits_iwasawa_specialStab`.
+**Axioms used by the (V) and (C) checks**: `#print axioms` on checks (1), (2), (3a), (3b), (4),
+(5), (6), (7) uses only standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`);
+check (9) uses `tits_iwasawa_specialStab`.
 
 Not covered: non-trivial `δ_P` and non-compact `Ū` in the conclusion of Axiom 2, and non-constant
 `Ξ` in the conclusion of Axiom 1.
@@ -307,14 +305,13 @@ theorem exists_iwasawaPair_xi_le_sqrt_rho_of_anisotropic (d : GGPData F)
   have h1 := rho_eq_one_and_xi_eq_one_of_P_eq_top (topXiPair d) rfl g
   rw [h1.1, h1.2, Real.sqrt_one, pow_zero, mul_one, mul_one]
 
-/-- **(3a) `Ξ(g) ≤ 1`** for any Iwasawa pair on a unimodular group (uses
-`integral_eq_mul_integral_compact_integral` through `IwasawaDecomp.xi_le_one`). -/
+/-- **(3a) `Ξ(g) ≤ 1`** for any Iwasawa pair on a unimodular group
+(`IwasawaDecomp.xi_le_one`). -/
 theorem xi_le_one_check (d : GGPData F) (I : IwasawaPair ↥d.G) (g : ↥d.G) :
     I.xi g ≤ 1 :=
   I.xi_le_one g
 
-/-- **(3b) Transfer of Axiom 1's bound** from one `(I, b)` to any `(J, b')` with `J.P = I.P`
-(uses `integral_eq_mul_integral_compact_integral` through `exists_xi_le_mul_xi`). -/
+/-- **(3b) Transfer of Axiom 1's bound** from one `(I, b)` to any `(J, b')` with `J.P = I.P`. -/
 theorem xi_le_sqrt_rho_transfer_check (d : GGPData F) {I J : IwasawaPair ↥d.G} (hP : I.P = J.P)
     {b b' : Module.Basis (Fin (Module.finrank F d.ambient)) F d.ambient}
     {C : ℝ} {D : ℕ} (hC : 0 < C)
@@ -441,7 +438,7 @@ theorem exists_iwasawaPair_integral_oppU_xi_le_of_M_eq_top (d : GGPData F) (L : 
       have hb : (b : ↥d.G) = 1 := by simpa [hUopp] using b.property
       rw [ha, hb])⟩
   have hvol : (Measure.haar : Measure ↥L.opp.U).real Set.univ = 1 :=
-    haar_univ_eq_one_of_subsingleton'
+    haar_real_univ_of_subsingleton
   let IM : IwasawaPair ↥L.M := iwasawaPairComapEquiv eM I
   have hIMP : IM.P = (d.whittB FW0 FV0).subgroupOf L.M := by
     ext m

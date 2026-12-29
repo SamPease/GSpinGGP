@@ -49,7 +49,8 @@ need not be invariant under any subgroup.  The estimate passes to every `π ≺ 
 approximation on the compact set `K g K ∪ {1}`.  For `v` fixed by `K'`, the average over
 `(K ∩ K') × (K ∩ K')` recovers `|⟨π(g) v, v⟩|`, and polarization gives two vectors.
 
-The integration formula is the literature axiom `integral_eq_mul_integral_compact_integral`.
+The integration formula is `integral_eq_mul_integral_compact_integral`
+(`Foundations/OpenProductHaar.lean`).
 -/
 
 open MeasureTheory Topology Filter

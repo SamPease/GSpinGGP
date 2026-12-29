@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.SelfDualExists
 import GSpinGGP.Foundations.WeilQuotient
-import GSpinGGP.Literature.Parabolic
+import GSpinGGP.Foundations.OpenProductHaar
 import GSpinGGP.Literature.TraceFormula
 import GSpinGGP.TraceFormula.Lie
 import GSpinGGP.Sanity.Witnesses
@@ -19,15 +19,14 @@ import GSpinGGP.Sanity.Witnesses
   point mass at the unique coset is a Weil measure (`isWeilMeasure_id_dirac`), and the measure it
   provides equals it (`weil_id_eq`); rescaling `ν` by `2` rescales the quotient measure by `2`
   (`weil_id_two`).
-* `integral_eq_mul_integral_compact_integral`: the conclusion is proved for `P = G`, `K = 1` and any
-  locally compact second countable group (`integral_formula_top_bot`), and the axiom's
+* `integral_eq_mul_integral_compact_integral` (a theorem, `Foundations/OpenProductHaar`): its
   hypotheses are satisfiable (`P = 1`, `K = G` compact, the circle).
 * `bp_integrable_kernel_scusp`: the conclusion holds whenever `A_G = G`
   (`bp_conclusion_of_AG_eq_top`), in particular when `V` is a hyperbolic plane (`G` is a torus,
   the cuspidality hypothesis is vacuous; `bp_conclusion_of_hypPlane`) and on `toyD`
   (`bp_conclusion_toyD`).
 
-Not covered: the integration formula for a proper parabolic; `bp_integrable_kernel_scusp` with `G/A_G` noncompact.
+Not covered: `bp_integrable_kernel_scusp` with `G/A_G` noncompact.
 -/
 
 open MeasureTheory GSpinGGP Topology
@@ -129,49 +128,11 @@ example : (weil_quotient_radon (MonoidHom.id Circle) continuous_id Topology.IsCl
 end Weil
 
 section Parabolic
-variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
-  [T2Space G] [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G]
-
-local instance locallyCompactSpace_top : LocallyCompactSpace ↥(⊤ : Subgroup G) :=
-  (show IsClosed ((⊤ : Subgroup G) : Set G) by simp [isClosed_univ]).locallyCompactSpace
-
-/-- Axiom-free proof of the conclusion of `integral_eq_mul_integral_compact_integral` for
-`P = ⊤`, `K = ⊥` (any LCSC group, compact or not): `c` is the Haar scalar factor between
-`haar_G` and the pushforward of `haar_⊤`. -/
-theorem integral_formula_top_bot :
-    ∃ c : ℝ, 0 < c ∧ ∀ f : G → ℂ, Continuous f → HasCompactSupport f →
-      ∫ x, f x ∂(Measure.haar : Measure G) =
-        c * ∫ k : ↥(⊥ : Subgroup G), ∫ p : ↥(⊤ : Subgroup G), f ((p : G) * (k : G))
-          ∂(Measure.haar : Measure ↥(⊤ : Subgroup G))
-          ∂(Measure.haar : Measure ↥(⊥ : Subgroup G)) := by
-  set ι : ↥(⊤ : Subgroup G) →* G := (⊤ : Subgroup G).subtype
-  have hemb : IsClosedEmbedding ι :=
-    ⟨IsEmbedding.subtypeVal, by simp [ι, Subgroup.coe_subtype, isClosed_univ]⟩
-  have hsurj : Function.Surjective ι := fun g => ⟨⟨g, trivial⟩, rfl⟩
-  set μT : Measure G := Measure.map ι Measure.haar
-  have : μT.IsHaarMeasure :=
-    Measure.isHaarMeasure_map _ ι hemb.continuous hsurj hemb.tendsto_cocompact
-  set a := Measure.haarScalarFactor (Measure.haar : Measure G) μT
-  have ha : 0 < a := Measure.haarScalarFactor_pos_of_isHaarMeasure _ _
-  have hG : (Measure.haar : Measure G) = a • μT := Measure.isMulLeftInvariant_eq_smul _ _
-  refine ⟨a, ha, fun f _ _ => ?_⟩
-  -- the outer integral over the trivial subgroup
-  have hbot : ∀ g : ↥(⊥ : Subgroup G) → ℂ,
-      ∫ k, g k ∂(Measure.haar : Measure ↥(⊥ : Subgroup G)) = g 1 := by
-    intro g
-    have : g = fun _ => g 1 := funext fun k => congrArg g (Subsingleton.elim k 1)
-    rw [this, integral_const, haar_univ_eq_one_of_subsingleton', one_smul]
-  rw [hbot]
-  simp only [OneMemClass.coe_one, mul_one]
-  have hmap : ∫ x, f x ∂μT = ∫ p : ↥(⊤ : Subgroup G), f (p : G) ∂Measure.haar :=
-    hemb.measurableEmbedding.integral_map (fun x => f x)
-  rw [← hmap, hG, integral_smul_nnreal_measure, NNReal.smul_def, Complex.real_smul]
-
 
 local instance compactSpace_top_circle : CompactSpace ↥(⊤ : Subgroup Circle) :=
   isCompact_iff_compactSpace.mp (by simpa using isCompact_univ)
 
-/-- The axiom at `G = Circle`, `P = ⊥`, `K = ⊤` (compact `G`): hypotheses satisfiable. -/
+/-- The integration formula at `G = Circle`, `P = ⊥`, `K = ⊤`: its hypotheses are satisfiable. -/
 example : ∃ c : ℝ, 0 < c ∧ ∀ f : Circle → ℂ, Continuous f → HasCompactSupport f →
       ∫ x, f x ∂(Measure.haar : Measure Circle) =
         c * ∫ k : ↥(⊤ : Subgroup Circle), ∫ p : ↥(⊥ : Subgroup Circle),

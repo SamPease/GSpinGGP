@@ -109,16 +109,23 @@ Any measure satisfying the formula is finite on compact sets: lift a compact set
 on a bump function that is $1$ on a neighbourhood of the lift.
 \end{proof}
 
-\begin{literature}[Integration over $G=PK$]
-\label{LIT-integral_eq_mul_integral_compact_integral}
+\begin{theorem}[Integration over $G=PK$]
+\label{integral_eq_mul_integral_compact_integral}
 \lean{GSpinGGP.integral_eq_mul_integral_compact_integral}
 \leanok
 Let $G$ be a locally compact, Hausdorff, second countable group, $P$ a closed subgroup and $K$ a compact
 subgroup with $G=PK$. For Haar measures $dx,dp,dk$ there is $c>0$ with
 $\int_G f(x)\,dx = c\int_K\int_P f(pk)\,dp\,dk$ for continuous compactly supported $f$.
-
-\assumedfrom{\cite{Knapp}, Thm.~8.32; Bourbaki, \emph{Int\'egration} VII \S2; Casselman's notes \S3.1}
-\end{literature}
+(\cite{Knapp}, Thm.~8.32; Bourbaki, \emph{Int\'egration} VII \S2; Casselman's notes \S3.1.)
+\end{theorem}
+\begin{proof}
+\leanok
+The modular function of $G$ is trivial on the compact group $K$, so $dx$ is right invariant under $K$. For measurable
+$E\ge0$ on $P\times K$ the function $pk\mapsto\int_{K\cap P}E(ps^{-1},sk)\,ds$ on $G$ is well defined, and its integral
+over $G$ is given by a measure on $P\times K$ that is finite on compact sets and invariant under left translation by $P$
+and right translation by $K$. By uniqueness of Haar measure it is a multiple of $dp\,dk$. Take $E(p,k)=f(pk)$ and divide by
+the volume of the compact group $K\cap P$.
+\end{proof}
 
 \section{Characters and quasi-characters}
 \begin{definition}[The Weyl discriminant]

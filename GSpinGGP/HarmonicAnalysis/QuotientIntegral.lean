@@ -22,7 +22,7 @@ integral against a measure. It is `∫_H β(h) dh` for any `β ≥ 0` on `H` wit
 * `IwasawaDecomp.exists_setLIntegral_H_le_lintegral_K`: `∫_C φ(h) dh ≤ c ∫_K φ(k) dk` for
   `C ⊆ H` compact;
 * `IwasawaDecomp.exists_lintegral_eq_lintegral_K`: `∫_G f(g) dg = c ∫_K ∫_P f(p k) d_L p dk` for
-  every measurable `f ≥ 0`.
+  every measurable `f ≥ 0` (`G` need not be unimodular).
 -/
 
 open MeasureTheory MeasureTheory.Measure Topology Set
@@ -40,39 +40,21 @@ namespace IwasawaDecomp
 variable (I : IwasawaDecomp G)
 
 /-- **Integration in the coordinates `G = P K`**: `∫_G f(g) dg = c ∫_K ∫_P f(p k) d_L p dk` for
-every measurable `f ≥ 0`, with `0 < c < ∞`. -/
-theorem exists_lintegral_eq_lintegral_K [(haar : Measure G).IsMulRightInvariant] :
+every measurable `f ≥ 0`, with `0 < c < ∞`. `G` need not be unimodular. -/
+theorem exists_lintegral_eq_lintegral_K :
     ∃ c : ℝ≥0∞, c ≠ 0 ∧ c ≠ ⊤ ∧ ∀ f : G → ℝ≥0∞, Measurable f →
       ∫⁻ g, f g ∂haar = c * ∫⁻ k : ↥I.K, ∫⁻ p : ↥I.P, f (p * k) ∂haar ∂haar := by
-  have hK := I.isCompact_K.isClosed
-  have hS : IsCompact ((I.K ⊓ I.P : Subgroup G) : Set G) :=
-    I.isCompact_K.inter_right I.isClosed_P
-  have : CompactSpace ↥(I.K ⊓ I.P) := isCompact_iff_compactSpace.1 hS
-  have := isMulRightInvariant_of_isHaarMeasure_of_isFiniteMeasure (haar : Measure ↥I.K)
   have : SecondCountableTopology ↥I.P :=
     TopologicalSpace.Subtype.secondCountableTopology (I.P : Set G)
-  have huniv : (I.P : Set G) * (I.K : Set G) = univ := eq_univ_of_forall fun g => by
-    obtain ⟨p, hp, k, hk, rfl⟩ := I.mul_eq g
-    exact mul_mem_mul hp hk
-  obtain ⟨c, hc0, hct, hc⟩ := exists_setLIntegral_mul_eq I.P I.K I.isClosed_P hK
-    (fun k => map_mul_right_eq_self haar (k : G)) (huniv ▸ isOpen_univ)
-  rw [huniv] at hc
-  -- `H ∩ P` is compact, so constant functions have finite integral over it
-  set v := (haar : Measure ↥(I.K ⊓ I.P)).inv univ with hv
-  have hv' : v = (haar : Measure ↥(I.K ⊓ I.P)) univ := by rw [hv, Measure.inv_apply, inv_univ]
-  have hv0 : v ≠ 0 := hv' ▸ (Measure.measure_univ_pos.2 (NeZero.ne _)).ne'
-  have hvt : v ≠ ⊤ := hv' ▸ measure_ne_top _ _
-  refine ⟨c * v⁻¹, mul_ne_zero hc0 (ENNReal.inv_ne_zero.2 hvt),
-    ENNReal.mul_ne_top hct (ENNReal.inv_ne_top.2 hv0), fun f hf => ?_⟩
-  have hm : Measurable fun x : ↥I.P × ↥I.K => f (x.1 * x.2) :=
-    hf.comp ((continuous_subtypeVal.comp continuous_fst).mul
-      (continuous_subtypeVal.comp continuous_snd)).measurable
-  have h := hc (fun x => v⁻¹ * f (x.1 * x.2)) f (hm.const_mul _) fun p k => by
-    simp only [Subgroup.coe_mul, Subgroup.coe_inv, mul_assoc, inv_mul_cancel_left]
-    rw [lintegral_const, ← hv, mul_right_comm, ENNReal.inv_mul_cancel hv0 hvt, one_mul]
-  rw [setLIntegral_univ] at h
-  simp only [lintegral_const_mul' _ _ (ENNReal.inv_ne_top.2 hv0)] at h
-  rw [h, mul_assoc]
+  have : SecondCountableTopology ↥I.K :=
+    TopologicalSpace.Subtype.secondCountableTopology (I.K : Set G)
+  obtain ⟨c, hc0, hct, hmap⟩ := exists_haar_eq_smul_map_prod I.P I.K I.isClosed_P I.mul_eq
+  have hπ : Continuous fun x : ↥I.P × ↥I.K => (x.1 : G) * x.2 := by fun_prop
+  refine ⟨c, hc0, hct, fun f hf => ?_⟩
+  conv_lhs => rw [hmap]
+  rw [lintegral_smul_measure, lintegral_map hf hπ.measurable,
+    lintegral_prod_symm' (fun x : ↥I.P × ↥I.K => f ((x.1 : G) * x.2)) (hf.comp hπ.measurable),
+    smul_eq_mul]
 
 omit [SecondCountableTopology G] [T2Space G] [LocallyCompactSpace G] in
 private theorem measurable_coe_modularCharacter {P : Subgroup G} [LocallyCompactSpace ↥P] :
@@ -97,7 +79,7 @@ private theorem lintegral_inv_modularCharacter_mul {P : Subgroup G} [LocallyComp
 /-- **A weight for `P\G`**: there are `b ≥ 0` measurable on `G` with
 `∫_P b(p x) δ_P(p) d_L p = 1` for all `x`, and `0 < c < ∞` with `∫_G b(g) φ(g) dg = c ∫_K φ(k) dk`
 for every measurable `φ ≥ 0` with `φ(p x) = δ_P(p) φ(x)`. -/
-private theorem exists_weight [(haar : Measure G).IsMulRightInvariant] :
+private theorem exists_weight :
     ∃ b : G → ℝ≥0∞, Measurable b ∧
       (∀ x a, ∫⁻ p : ↥I.P, modularCharacter p * b (p * x) * a ∂haar = a) ∧
       ∃ c : ℝ≥0∞, c ≠ 0 ∧ c ≠ ⊤ ∧ ∀ φ : G → ℝ≥0∞, Measurable φ →
