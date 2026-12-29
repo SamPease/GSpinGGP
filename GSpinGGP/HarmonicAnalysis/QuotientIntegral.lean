@@ -22,7 +22,7 @@ integral against a measure. It is `∫_H β(h) dh` for any `β ≥ 0` on `H` wit
 * `IwasawaDecomp.exists_setLIntegral_H_le_lintegral_K`: `∫_C φ(h) dh ≤ c ∫_K φ(k) dk` for
   `C ⊆ H` compact;
 * `IwasawaDecomp.exists_lintegral_eq_lintegral_K`: `∫_G f(g) dg = c ∫_K ∫_P f(p k) d_L p dk` for
-  every measurable `f ≥ 0`.
+  every measurable `f ≥ 0` (`G` need not be unimodular).
 -/
 
 open MeasureTheory MeasureTheory.Measure Topology Set
@@ -79,7 +79,7 @@ private theorem lintegral_inv_modularCharacter_mul {P : Subgroup G} [LocallyComp
 /-- **A weight for `P\G`**: there are `b ≥ 0` measurable on `G` with
 `∫_P b(p x) δ_P(p) d_L p = 1` for all `x`, and `0 < c < ∞` with `∫_G b(g) φ(g) dg = c ∫_K φ(k) dk`
 for every measurable `φ ≥ 0` with `φ(p x) = δ_P(p) φ(x)`. -/
-private theorem exists_weight [(haar : Measure G).IsMulRightInvariant] :
+private theorem exists_weight :
     ∃ b : G → ℝ≥0∞, Measurable b ∧
       (∀ x a, ∫⁻ p : ↥I.P, modularCharacter p * b (p * x) * a ∂haar = a) ∧
       ∃ c : ℝ≥0∞, c ≠ 0 ∧ c ≠ ⊤ ∧ ∀ φ : G → ℝ≥0∞, Measurable φ →
