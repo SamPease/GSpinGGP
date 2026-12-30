@@ -400,6 +400,7 @@ import GSpinGGP.Foundations.SquareIntegrable
 import GSpinGGP.GGP.ParIndCompact
 import GSpinGGP.Literature.SquareIntegrableInduction
 import GSpinGGP.Literature.WavePacket
+import GSpinGGP.GGP.WavePacket
 import GSpinGGP.GGP.LeviIwasawa
 import GSpinGGP.GGP.SpecialStabSO
 import GSpinGGP.GGP.SpecialLatticeMax

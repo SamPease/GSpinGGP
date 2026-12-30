@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.GGP.Unramified
 import GSpinGGP.Foundations.HilbertTrace
 import GSpinGGP.Foundations.SquareIntegrable
+import TauCeti.Algebra.Module.ZLattice.Quotient
 
 /-!
 # The compact picture of `i_P^G(σ_λ)`, and wave packets
@@ -28,14 +29,26 @@ This file also defines
 * `ParIndData.leviRep`: the inducing representation, on `M(F)` instead of `P/U`;
 * `ReducedLeviDatum.IsSquareIntegrable`: square-integrability modulo `A_M(F)`;
 * `ParIndData.wavePacket L hL μ T`: the function
-  `f_T(g) = ∫_{i a*_{M,F}} μ(ν) Trace(π_ν(g⁻¹) T_ν) dν`, with `π_ν = i_P^G(σ_{iν})`.
+  `f_T(g) = ∫_{i a*_{M,F}} μ(ν) Trace(π_ν(g⁻¹) T_ν) dν`, with `π_ν = i_P^G(σ_{iν})`;
+* `ParIndData.IsIntertwiningInvariant L hL T`: `T` commutes with the intertwining operators
+  `π_ν → π_{ν'}`; such a `T` depends only on the class of `ν` (`IsIntertwiningInvariant.map_add`);
+* `ParIndData.IsBiInvariantSection L hL K' T`: every `T_ν` is bi-invariant under `K'`; then so is
+  `f_T` (`isBiInvariant_wavePacket`).
 
 The torus `i a*_{M,F}` is a compact Hausdorff group (`ReducedLeviDatum.compactSpace_iaMF`,
 `isClosed_dualLattice`).
 
-**Three cases.**  The identification and its proof are the same over `ℝ` and `ℂ`; the file is
-`p`-adic because `ReducedLeviDatum` and `H_M` are (so far).  The wave packet differs: over `ℝ` and
-`ℂ` the integral is over `i a*_M` itself.
+**Three cases.**  The identification and its proof are the same over `ℝ` and `ℂ`; the file has the
+binder `[PAdicField F]` because it is that of `GGP/Unramified.lean` and
+`TraceFormula/Analytic.lean`, on which the statements depend.  By declaration:
+
+* `twistEquiv`, `twistConj`, `leviRep`, `IsSquareIntegrable`, `IsIntertwiningInvariant`: unified,
+  the same definitions make sense over the three fields;
+* `wavePacket`, `compactSpace_iaMF`: non-archimedean; over `ℝ` and `ℂ` the integral is over `i a*_M`
+  itself;
+* `IsBiInvariantSection`: non-archimedean; it says that the `T_ν` lie in `End(π_ν)^∞` uniformly in
+  `ν`.  Its real counterpart is the finiteness of the seminorms
+  `sup_σ |||(D T)_σ|||_{u,v} N(σ)^k` of Beuzart-Plessis §2.6, p. 53, for `u, v ∈ U(𝔨)`.
 -/
 
 noncomputable section
@@ -61,21 +74,15 @@ instance isClosed_dualLattice : IsClosed (L.dualLattice : Set L.aMDual) :=
 
 /-- **`i a*_{M,F} = i a*_M / i 𝒜^∨_{M,F}` is compact** (Beuzart-Plessis §1.1, p. 12): the
 lattice has full rank. -/
-instance compactSpace_iaMF : CompactSpace L.iaMF := by
-  have : DiscreteTopology L.dualLattice.toIntSubmodule := L.dualLattice_isLattice.1
+instance compactSpace_iaMF : CompactSpace L.iaMF :=
+  have : DiscreteTopology L.dualLattice := L.dualLattice_isLattice.1
   have : IsZLattice ℝ L.dualLattice.toIntSubmodule := ⟨L.dualLattice_isLattice.2⟩
-  have h := IsZLattice.isCompact_range_of_periodic L.dualLattice.toIntSubmodule
-    (QuotientAddGroup.mk : L.aMDual → L.iaMF) QuotientAddGroup.continuous_mk
-    fun ν γ hγ => QuotientAddGroup.mk_add_of_mem ν hγ
-  rw [(QuotientAddGroup.mk_surjective (s := L.dualLattice)).range_eq] at h
-  exact isCompact_univ_iff.1 h
+  QuotientAddGroup.instCompactSpaceOfIsZLattice L.dualLattice
 
 /-! ## 2. Square-integrable representations of `M(F)` -/
 
 instance normal_AMF_subgroupOf : (L.AMF.subgroupOf L.M).Normal :=
   ⟨fun _ ha m => L.conj_mem_AMF m.property ha⟩
-
-instance locallyCompactSpace_M : LocallyCompactSpace ↥L.M := L.isLevi.isClosed.locallyCompactSpace
 
 /-- **Square-integrable representations of the Levi subgroup `M(F)`** (`Π₂(M)`;
 Beuzart-Plessis §2.2, p. 44; Waldspurger 2003, §III.1, p. 263): irreducible unitary, with matrix
@@ -91,12 +98,14 @@ end ReducedLeviDatum
 
 namespace ParIndData
 
-variable (D : d.ParIndData) (L : d.ReducedLeviDatum) (hL : d.IsLevi D.FW D.FV L.M)
+variable (D : d.ParIndData)
 
 /-- **The inducing representation as a representation of `M(F)`**: the pull-back of `σ` along
 `M ≅ P/U`. -/
-abbrev leviRep : UnitaryRep ↥L.M :=
-  D.σ.comap hL.leviQuotEquiv.toMonoidHom hL.continuous_leviQuotEquiv
+abbrev leviRep {M : Subgroup ↥d.G} (hL : d.IsLevi D.FW D.FV M) : UnitaryRep ↥M :=
+  D.σ.comapCME hL.leviQuotContinuousMulEquiv
+
+variable (L : d.ReducedLeviDatum) (hL : d.IsLevi D.FW D.FV L.M)
 
 /-! ## 3. The compact picture -/
 
@@ -104,13 +113,15 @@ abbrev leviRep : UnitaryRep ↥L.M :=
 def twistFun (ν : L.aMDual) (g : ↥d.G) : Circle :=
   Circle.exp (L.dualPair ν (L.hP hL D.K D.isCompact_K D.mul_eq g))
 
-theorem continuous_twistFun (ν : L.aMDual) : Continuous (D.twistFun L hL ν) := by
-  have h : Continuous (L.hP hL D.K D.isCompact_K D.mul_eq) :=
-    D.toIwasawaDecomp.continuous_extend
-      (fun p q hq => L.HM_proj_mul_of_mem hL D.isCompact_K p q hq)
-      (L.continuous_HM.comp hL.continuous_proj)
-  exact Circle.exp.continuous.comp <| continuous_finsetSum _ fun c _ =>
-    continuous_const.mul ((continuous_apply c).comp h)
+/-- `H_P` is continuous. -/
+theorem continuous_hP : Continuous (L.hP hL D.K D.isCompact_K D.mul_eq) :=
+  D.toIwasawaDecomp.continuous_extend
+    (fun p q hq => L.HM_proj_mul_of_mem hL D.isCompact_K p q hq)
+    (L.continuous_HM.comp hL.continuous_proj)
+
+theorem continuous_twistFun (ν : L.aMDual) : Continuous (D.twistFun L hL ν) :=
+  Circle.exp.continuous.comp <| continuous_finsetSum _ fun c _ =>
+    continuous_const.mul ((continuous_apply c).comp (D.continuous_hP L hL))
 
 /-- `e^{i⟨ν, H_P(p g)⟩} = χ_{iν}(proj p) e^{i⟨ν, H_P(g)⟩}` for `p ∈ P`. -/
 theorem twistFun_mul (ν : L.aMDual) (p : ↥D.P) (g : ↥d.G) :
@@ -138,7 +149,8 @@ private theorem circle_smul_aux {E : Type*} [NormedAddCommGroup E] [InnerProduct
 
 /-- Multiplication by `e^{i⟨ν, H_P⟩}` takes the space of `i_P^G(σ)` into that of
 `i_P^G(σ_{iν})`. -/
-theorem twistFun_smul_mem_contSpace (ν : L.aMDual) {f : ↥d.G → D.σ.H} (hf : f ∈ D.contSpace) :
+private theorem twistFun_smul_mem_contSpace (ν : L.aMDual) {f : ↥d.G → D.σ.H}
+    (hf : f ∈ D.contSpace) :
     (fun g => D.twistFun L hL ν g • f g) ∈ (D.unramTwist L hL ν).contSpace := by
   refine ⟨fun p g => ?_, (D.continuous_twistFun L hL ν).smul hf.2⟩
   have h := circle_smul_aux (D.σ.ρ (QuotientGroup.mk p))
@@ -149,7 +161,7 @@ theorem twistFun_smul_mem_contSpace (ν : L.aMDual) {f : ↥d.G → D.σ.H} (hf 
 
 /-- Multiplication by `e^{-i⟨ν, H_P⟩}` takes the space of `i_P^G(σ_{iν})` into that of
 `i_P^G(σ)`. -/
-theorem twistFun_inv_smul_mem_contSpace (ν : L.aMDual) {f : ↥d.G → D.σ.H}
+private theorem twistFun_inv_smul_mem_contSpace (ν : L.aMDual) {f : ↥d.G → D.σ.H}
     (hf : f ∈ (D.unramTwist L hL ν).contSpace) :
     (fun g => (D.twistFun L hL ν g)⁻¹ • f g) ∈ D.contSpace := by
   refine ⟨fun p g => ?_, (D.continuous_twistFun L hL ν).inv.smul hf.2⟩
@@ -228,7 +240,7 @@ private theorem twistPre_rightTransLin (ν : L.aMDual) {k : ↥d.G} (hk : k ∈ 
   rw [twistFun, twistFun, L.hP_mul_right hL D.isCompact_K D.mul_eq g hk]
 
 /-- Commutation with the actions of `g` and `g` may be checked on continuous induced functions. -/
-private theorem comm_rho_of_coe {D₁ D₂ : d.ParIndData} (U : D₁.Hil →L[ℂ] D₂.Hil) (g : ↥d.G)
+theorem comm_rho_of_coe {D₁ D₂ : d.ParIndData} (U : D₁.Hil →L[ℂ] D₂.Hil) (g : ↥d.G)
     (h : ∀ f : D₁.Pre, U (D₁.rho g (f : D₁.Hil)) = D₂.rho g (U (f : D₁.Hil))) (v : D₁.Hil) :
     U (D₁.rho g v) = D₂.rho g (U v) := by
   induction v using UniformSpace.Completion.induction_on with
@@ -357,6 +369,34 @@ theorem IsIntertwiningInvariant.map_add (hT : D.IsIntertwiningInvariant L hL T) 
       (D.twistEquiv L hL (ν + γ) ((D.twistEquiv L hL ν).symm (D.twistEquiv L hL ν v))))) at h1
   simp only [LinearIsometryEquiv.symm_apply_apply] at h1
   exact ((D.twistEquiv L hL (ν + γ)).injective h1).symm
+
+/-- **`f_T` is bi-invariant under `K'` when `T` is.** -/
+theorem isBiInvariant_wavePacket {μ : L.aMDual → ℝ} {K' : Subgroup ↥d.G}
+    (hT : D.IsBiInvariantSection L hL K' T) : IsBiInvariant K' (D.wavePacket L hL μ T) := by
+  intro k hk g
+  let _ : MeasurableSpace L.iaMF := borel L.iaMF
+  have _ : BorelSpace L.iaMF := ⟨rfl⟩
+  constructor <;>
+    refine integral_congr_ae (.of_forall fun q => ?_) <;>
+    refine congrArg (((μ q.out : ℝ) : ℂ) * ·) ?_ <;>
+    set π := d.parInd (D.unramTwist L hL q.out) <;>
+    set S := D.twistConj L hL q.out (T q.out)
+  · -- `π((k g)⁻¹) T = π(g⁻¹) π(k⁻¹) T = π(g⁻¹) T`
+    have h : π.ρ k⁻¹ ∘L S = S := (hT q.out _ (K'.inv_mem hk)).1
+    have h2 : π.ρ (k * g)⁻¹ ∘L S = π.ρ g⁻¹ ∘L (π.ρ k⁻¹ ∘L S) := by
+      rw [mul_inv_rev, map_mul]; rfl
+    rw [h2, h]
+  · -- `π((g k)⁻¹) T = π(k⁻¹) (π(g⁻¹) T) π(k)`
+    have h : S ∘L π.ρ k = S := (hT q.out _ hk).2
+    have hinv (k : ↥d.G) : π.ρ k⁻¹ ∘L π.ρ k = ContinuousLinearMap.id ℂ π.H := by
+      change π.ρ k⁻¹ * π.ρ k = 1
+      rw [← map_mul, inv_mul_cancel, map_one]
+    let U : π.H ≃L[ℂ] π.H := .ofContinuousLinearMap (π.ρ k⁻¹) (π.ρ k) (hinv k)
+      (by simpa only [inv_inv] using hinv k⁻¹)
+    refine Eq.trans (congrArg hilbertTrace ?_) (hilbertTrace_conj U (π.ρ g⁻¹ ∘L S))
+    have h2 : π.ρ (g * k)⁻¹ ∘L S = π.ρ k⁻¹ ∘L (π.ρ g⁻¹ ∘L (S ∘L π.ρ k)) := by
+      rw [h, mul_inv_rev, map_mul]; rfl
+    exact h2
 
 end ParIndData
 

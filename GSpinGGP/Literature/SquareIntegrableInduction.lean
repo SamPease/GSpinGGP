@@ -37,7 +37,7 @@ The two axioms use the following identifications.
   without changing `P` and `M`, so every pair `(P, M)` comes from a `ReducedLeviDatum`; for such a
   datum `L.AMF` is `A_M(F)`.  `d.IsLevi D.FW D.FV L.M` says that `L.M` is a complement of the
   unipotent radical of `D.P`; the representation of `L.M` corresponding to `D.σ`, a representation
-  of `P/U`, is `D.leviRep L hL`.
+  of `P/U`, is `D.leviRep hL`.
 (b) *`D.smoothInd` is `I_P^G(σ^∞)`*: functions with values in the smooth vectors `σ^∞` that satisfy
   the displayed equation and are right invariant under an open subgroup; `δ_P(p) = |det Ad(p)|_𝔲|`
   (steps 1 and 2 of the docstring of `casselman_isFiniteLength_smoothInd`).  It does not depend on
@@ -55,9 +55,10 @@ The two axioms use the following identifications.
   admissible de carré intégrable de `G` est unitaire et semi-simple") `E` carries an invariant
   scalar product.  Its completion is an irreducible unitary representation with smooth vectors `E`,
   and all its coefficients are square-integrable modulo `A_M(F)`: by Schur's orthogonality
-  relations `v ⊗ w ↦ ⟨ω(·) v, w⟩` is bounded for the `L²` norm on `E ⊗ E`, hence extends to the
-  completion (Beuzart-Plessis, Astérisque 418, §2.2, p. 44, states the relations for all vectors of
-  the Hilbert space).
+  relations (§III.1 (3), p. 265) the `L²` norm of `⟨ω(·) v, w⟩` is `d(ω)^{-1/2} ‖v‖ ‖w‖`, so the map
+  `(v, w) ↦ ⟨ω(·) v, w⟩` from `E × E` to `L²` is continuous and extends to the completion
+  (Beuzart-Plessis, Astérisque 418, §2.2, p. 44, states the relations for all vectors of the Hilbert
+  space).
 
 **Three cases.**  Both axioms are non-archimedean, as their source is, and have real counterparts,
 in terms of `(𝔤, K)`-modules and with the `ν ∈ i𝔞*` kept apart from the square-integrable
@@ -102,7 +103,7 @@ The case `P = G`, `ω = π` is included. -/
 axiom waldspurger2003_prop_III_4_1_i {F : Type} [NontriviallyNormedField F] [PAdicField F]
     (d : GGPData F) (π : UnitaryRep ↥d.G) (hπ : IsTempered π) :
     ∃ (L : d.ReducedLeviDatum) (D : d.ParIndData) (hL : d.IsLevi D.FW D.FV L.M),
-      L.IsSquareIntegrable (D.leviRep L hL) ∧
+      L.IsSquareIntegrable (D.leviRep hL) ∧
         ∃ f : (smoothRep π).IntertwiningMap D.smoothInd, Function.Injective f
 
 /-- **Induction from a `G`-regular square-integrable representation is irreducible** (Waldspurger
@@ -121,16 +122,19 @@ définie. On dit que `ω` est `G`-régulière si `ω ≄ sω` pour tout `s ∈ W
 1. *The inducing data and square-integrability*: (a), (b) and (c) of the module docstring.
 2. *`G`-regularity.*  `W^G = N_G(A_0)/M_0`, and `n ↦ Ad(n)` induces `W(G|M) ≅ N_{G(F)}(M)/M(F)`: if
    `n` normalizes `M`, then `n A_0 n⁻¹` is a maximal split torus of `M`, hence `m n` normalizes
-   `A_0` for some `m ∈ M(F)`.  So `IsGRegular L.M ω`, which quantifies over
-   `n ∈ N_{G(F)}(M) ∖ M(F)`, is Waldspurger's condition; for irreducible unitary representations,
-   equivalence of the smooth vectors is unitary equivalence (Schur's lemma).
+   `A_0` for some `m ∈ M(F)`.  Here `N_{G(F)}(M)` is the normalizer of the algebraic group `M`; it
+   is also the normalizer of the group of points `M(F)`, since `M(F)` is Zariski-dense in the
+   connected reductive group `M` (`F` is infinite, of characteristic `0`).  So `IsGRegular L.M ω`,
+   which quantifies over `n ∈ N_{G(F)}(M(F)) ∖ M(F)`, is Waldspurger's condition; for irreducible
+   unitary representations, equivalence of the smooth vectors is unitary equivalence (Schur's
+   lemma).
 
 `Representation.IsIrreducible` is: nonzero, with no invariant subspaces other than `0` and the whole
 space.  For `P = G` the condition of `G`-regularity is empty (`isGRegular_of_normalizer_le`), and
 the statement is the irreducibility of `σ^∞`. -/
 axiom waldspurger2003_prop_IV_2_2_i {F : Type} [NontriviallyNormedField F] [PAdicField F]
     {d : GGPData F} (L : d.ReducedLeviDatum) (D : d.ParIndData) (hL : d.IsLevi D.FW D.FV L.M)
-    (hsq : L.IsSquareIntegrable (D.leviRep L hL)) (hreg : IsGRegular L.M (D.leviRep L hL)) :
+    (hsq : L.IsSquareIntegrable (D.leviRep hL)) (hreg : IsGRegular L.M (D.leviRep hL)) :
     D.smoothInd.IsIrreducible
 
 end GSpinGGP

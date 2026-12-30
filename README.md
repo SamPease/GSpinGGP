@@ -150,7 +150,7 @@ Twelve of the 58 are not used by `local_ggp`. They are inputs of steps not yet a
 | `waldspurger2010_kirillov` | Waldspurger 2010 (*2ème partie*), p. 73 | the same |
 | `waldspurger2003_prop_III_4_1_i` | Waldspurger 2003, Prop. III.4.1(i), p. 269, and its proof | the proof of Thesis Thm 9.2.1 and Lemma 9.2.3 |
 | `waldspurger2003_prop_IV_2_2_i` | Waldspurger 2003, Prop. IV.2.2(i), p. 284 | the same |
-| `bp_thm_2_6_1_orbit` | Beuzart-Plessis, Thm 2.6.1, p. 53; Waldspurger 2003, Prop. VI.3.1 and Thm VII.2.5 | the same |
+| `waldspurger2003_prop_VII_2_1` | Waldspurger 2003, Prop. VI.3.1, p. 302, and Prop. VII.2.1, p. 317 | the same |
 
 ### Where some of the used axioms enter
 
@@ -426,13 +426,14 @@ smooth and unitary induction, and of square-integrability are written in the doc
 - `waldspurger2003_prop_IV_2_2_i`: Waldspurger 2003, Prop. IV.2.2(i): the induction of an irreducible
   square-integrable `G`-regular representation is irreducible. The identification of `W(G|M)` with
   `N_G(M)/M` is written in the docstring.
-- `bp_thm_2_6_1_orbit`: Beuzart-Plessis Thm 2.6.1, the matricial Paley–Wiener theorem with the
-  Plancherel formula, for sections supported on one connected component of the tempered dual, given
-  as smooth families of operators on the unramified twists of one induced representation, invariant
-  under intertwining operators. That such a family defines a section in the source's sense uses his
-  normalized intertwining operators (2.4.3) and Waldspurger 2003, Prop. III.4.1(ii); the constants of
-  the Plancherel measure are absorbed in the density, whose smoothness is Waldspurger 2003,
-  Lemme V.2.1.
+- `waldspurger2003_prop_VII_2_1`: Waldspurger 2003, Prop. VI.3.1 and Prop. VII.2.1: the wave packet
+  of a smooth section `T` on one orbit of unramified twists of a square-integrable representation is
+  a Schwartz function, and its operators are computed. The section is given as a smooth family of
+  operators on the induced representations, invariant under intertwining operators, in the compact
+  picture of a special maximal compact subgroup. For such a section the terms of the printed sum over
+  the Weyl group are equal (Lemme V.3.1 with its formula (1), IV.1 (11) and Prop. IV.2.2), and the
+  constants are absorbed in the density, whose smoothness is Lemme V.2.1. The statement for an
+  arbitrary compact subgroup `K` with `G = P K` is proved from it (`ParIndData.exists_wavePacket`).
 
 </details>
 

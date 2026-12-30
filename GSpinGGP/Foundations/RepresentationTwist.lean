@@ -81,18 +81,11 @@ theorem IsEquivalent.twist {π π' : UnitaryRep G} (h : π.IsEquivalent π') (χ
 is stable under `π(g)`, since `χ(g) ≠ 0`. -/
 theorem isIrreducible_twist_iff (π : UnitaryRep G) (χ : G →ₜ* Circle) :
     (π.twist χ).IsIrreducible ↔ π.IsIrreducible := by
-  have key : ∀ W : Submodule ℂ π.H,
-      (∀ g, ∀ v ∈ W, (π.twist χ).ρ g v ∈ W) ↔ (∀ g, ∀ v ∈ W, π.ρ g v ∈ W) := by
-    intro W
-    refine ⟨fun h g v hv => ?_, fun h g v hv => ?_⟩
-    · exact Representation.apply_mem_of_charTwist_apply_mem
-        (χ := Circle.toUnits.comp (χ : G →* Circle))
-        (ρ := π.toContRepresentation.toRepresentation) (fun g _ hv => h g _ hv) g hv
-    · exact Representation.charTwist_apply_mem_of_apply_mem
-        (χ := Circle.toUnits.comp (χ : G →* Circle))
-        (ρ := π.toContRepresentation.toRepresentation) (fun g _ hv => h g _ hv) g hv
-  unfold IsIrreducible
-  exact and_congr Iff.rfl (forall_congr' fun W => forall_congr' fun _ => imp_congr_left (key W))
+  have h (ρ : UnitaryRep G) :
+      ρ.IsIrreducible ↔ ρ.toContRepresentation.IsTopologicallyIrreducible :=
+    (ContRepresentation.isTopologicallyIrreducible_iff_forall_closed_invariant _).symm
+  rw [h, h]
+  exact ContRepresentation.isTopologicallyIrreducible_charTwist_iff _ _
 
 end UnitaryRep
 

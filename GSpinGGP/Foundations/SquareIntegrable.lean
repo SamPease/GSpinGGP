@@ -34,6 +34,8 @@ and complex cases alike.
 * `isSquareIntegrableMod_congr`, `isGRegular_congr`: invariance under unitary equivalence.
 * `isSquareIntegrableMod_of_compactSpace`: if `M / A` is compact, every irreducible `ω` with a
   central character on `A` is square-integrable modulo `A`.
+* `isSquareIntegrableMod_iff_compactSpace_of_finiteDimensional`: a finite-dimensional irreducible
+  `ω` with a central character on `A` is square-integrable modulo `A` iff `M / A` is compact.
 * `isGRegular_of_normalizer_le`, `isGRegular_top`: if `N_G(M) = M` (for instance `M = G`), every
   `ω` is `G`-regular.
 -/
@@ -55,6 +57,7 @@ variable {M : Type u} [Group M] [TopologicalSpace M]
 Waldspurger 2003, §III.1, p. 263, on smooth vectors): `ω` is irreducible, `A` acts by a unitary
 character, and `m A ↦ |⟨ω(m) v, w⟩|` (Tau Ceti's `normCoeffMod`) is square-integrable on `M / A` for
 all `v`, `w`.  The measure is a left Haar measure of the group `M / A`, on its Borel `σ`-algebra.
+The definition is meant for closed `A` (so that `M / A` is Hausdorff), as in all the applications.
 Unified: no field is involved. -/
 def IsSquareIntegrableMod [IsTopologicalGroup M] [LocallyCompactSpace M] (A : Subgroup M)
     [A.Normal] (ω : UnitaryRep M) : Prop :=
@@ -87,38 +90,65 @@ theorem isSquareIntegrableMod_iff [MeasurableSpace M] [BorelSpace (M ⧸ A)] :
 theorem IsSquareIntegrableMod.congr (h : ω.IsEquivalent ω') (hω : IsSquareIntegrableMod A ω) :
     IsSquareIntegrableMod A ω' := by
   obtain ⟨hirr, hχ, hL⟩ := hω
-  have hirr' := (UnitaryRep.isIrreducible_congr h).1 hirr
   obtain ⟨U, hU⟩ := h
-  have hχ' : ω'.toContRepresentation.HasUnitaryCentralCharacter A := by
-    obtain ⟨ψ, hψ⟩ := hχ
-    refine ⟨ψ, fun z w => ?_⟩
-    obtain ⟨v, rfl⟩ := U.surjective w
-    exact (hU z v).symm.trans ((congrArg U (hψ z v)).trans (map_smul U _ v))
-  refine ⟨hirr', hχ', fun v w => ?_⟩
+  let T : ContIntertwiningMap ω.toContRepresentation ω'.toContRepresentation :=
+    ⟨U.toContinuousLinearEquiv.toContinuousLinearMap, fun g => ContinuousLinearMap.ext (hU g)⟩
+  have hχ' := hχ.of_surjective T U.surjective
+  refine ⟨(UnitaryRep.isIrreducible_congr ⟨U, hU⟩).1 hirr, hχ', fun v w => ?_⟩
   obtain ⟨v, rfl⟩ := U.surjective v
   obtain ⟨w, rfl⟩ := U.surjective w
-  convert hL v w using 1
-  ext q
-  induction q using QuotientGroup.induction_on with
-  | H g =>
-    rw [ContRepresentation.HasUnitaryCentralCharacter.normCoeffMod_mk,
-      ContRepresentation.HasUnitaryCentralCharacter.normCoeffMod_mk, ← U.inner_map_map]
-    exact congrArg (fun x => ‖⟪x, U w⟫_ℂ‖) (hU g v).symm
+  rw [show hχ'.normCoeffMod (U v) (U w) = hχ.normCoeffMod v w from
+    hχ.normCoeffMod_map_map T U.norm_map hχ' v w]
+  exact hL v w
 
 theorem isSquareIntegrableMod_congr (h : ω.IsEquivalent ω') :
     IsSquareIntegrableMod A ω ↔ IsSquareIntegrableMod A ω' :=
   ⟨.congr h, .congr h.symm⟩
 
+omit [IsTopologicalGroup M] [LocallyCompactSpace M] [A.Normal] in
+/-- For the `σ`-algebra on `M` pulled back from the Borel one of `M / A`, the quotient `σ`-algebra
+of `M / A` is the Borel one.  This makes Tau Ceti's statements, which are for the quotient
+`σ`-algebra, available without a hypothesis on `M` or `A`. -/
+private theorem borelSpace_quotient_of_comap (A : Subgroup M) :
+    letI : MeasurableSpace M :=
+      MeasurableSpace.comap (QuotientGroup.mk : M → M ⧸ A) (borel (M ⧸ A))
+    BorelSpace (M ⧸ A) := by
+  let _ : MeasurableSpace M :=
+    MeasurableSpace.comap (QuotientGroup.mk : M → M ⧸ A) (borel (M ⧸ A))
+  refine ⟨?_⟩
+  ext s
+  change MeasurableSet[MeasurableSpace.comap QuotientGroup.mk (borel (M ⧸ A))]
+    (QuotientGroup.mk ⁻¹' s) ↔ MeasurableSet[borel (M ⧸ A)] s
+  constructor
+  · rintro ⟨t, ht, hts⟩
+    rwa [← QuotientGroup.mk_surjective.preimage_injective hts]
+  · exact fun hs => ⟨s, hs, rfl⟩
+
 /-- **If `M / A` is compact, irreducible representations with a unitary character on `A` are
-square-integrable modulo `A`**: `m A ↦ |⟨ω(m) v, w⟩|` is continuous and bounded. -/
+square-integrable modulo `A`.** -/
 theorem isSquareIntegrableMod_of_compactSpace [CompactSpace (M ⧸ A)] (hirr : ω.IsIrreducible)
     (hχ : ω.toContRepresentation.HasUnitaryCentralCharacter A) : IsSquareIntegrableMod A ω := by
-  borelize (M ⧸ A)
-  exact isSquareIntegrableMod_iff_memLp.2 ⟨hirr, hχ, fun v w =>
-    .of_bound (hχ.continuous_normCoeffMod ω.strongCont v w).aestronglyMeasurable (‖v‖ * ‖w‖)
-      (.of_forall fun q => by
-        rw [Real.norm_of_nonneg (hχ.normCoeffMod_nonneg v w q)]
-        exact hχ.normCoeffMod_le ω.isUnitary v w q)⟩
+  let _ : MeasurableSpace M :=
+    MeasurableSpace.comap (QuotientGroup.mk : M → M ⧸ A) (borel (M ⧸ A))
+  have _ : BorelSpace (M ⧸ A) := borelSpace_quotient_of_comap A
+  exact isSquareIntegrableMod_iff.2 ⟨hirr, ω.isUnitary.isSquareIntegrableMod ω.strongCont hχ⟩
+
+/-- **A finite-dimensional irreducible representation with a unitary character on `A` is
+square-integrable modulo `A` if and only if `M / A` is compact.** -/
+theorem isSquareIntegrableMod_iff_compactSpace_of_finiteDimensional [FiniteDimensional ℂ ω.H]
+    (hirr : ω.IsIrreducible) (hχ : ω.toContRepresentation.HasUnitaryCentralCharacter A) :
+    IsSquareIntegrableMod A ω ↔ CompactSpace (M ⧸ A) := by
+  let _ : MeasurableSpace M :=
+    MeasurableSpace.comap (QuotientGroup.mk : M → M ⧸ A) (borel (M ⧸ A))
+  have _ : BorelSpace (M ⧸ A) := borelSpace_quotient_of_comap A
+  have _ : Nontrivial ω.H := hirr.1
+  rw [isSquareIntegrableMod_iff, and_iff_right hirr,
+    ω.isUnitary.isSquareIntegrableMod_iff_isFiniteMeasure ω.strongCont hχ]
+  exact ⟨fun h => by
+      by_contra hc
+      have : NoncompactSpace (M ⧸ A) := not_compactSpace_iff.1 hc
+      exact h.measure_univ_lt_top.ne (measure_univ_of_isMulLeftInvariant _),
+    fun _ => inferInstance⟩
 
 end SquareIntegrable
 

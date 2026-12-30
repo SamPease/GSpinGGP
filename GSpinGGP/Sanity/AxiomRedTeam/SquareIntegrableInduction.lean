@@ -3,6 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Literature.SquareIntegrableInduction
+import GSpinGGP.Sanity.AxiomRedTeam.InducedCharacter
 import GSpinGGP.Sanity.AxiomRedTeam.ParabolicInductionFiniteLength
 import GSpinGGP.Sanity.ThetaFBPAudit
 
@@ -36,7 +37,12 @@ What was tried, and the outcome:
 * **Automation.**  `simp_all` on `False`, with both axioms' instances at `toyD` in context, finds
   nothing (`toyD_probe`).
 
-Not covered: a proper parabolic subgroup, and an infinite-dimensional `σ`.
+* **A proper parabolic subgroup.**  On `gl2Data`, with `M` the split torus `gl2Levi`, the trivial
+  representation is square-integrable modulo `A_M(F) = M(F)`
+  (`gl2Levi_isSquareIntegrable_trivialRep`) and not `G`-regular, because of the Weyl element
+  (`gl2Levi_not_isGRegular_trivialRep`, `gl2_hypotheses`).
+
+Not covered: a proper parabolic subgroup with a `G`-regular `σ`, and an infinite-dimensional `σ`.
 -/
 
 open MeasureTheory Topology GSpinGGP GSpinGGP.Sanity GSpinGGP.GGPData
@@ -52,28 +58,12 @@ variable {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 /-- **The trivial representation is square-integrable modulo `A` iff `G / A` is compact.** -/
 theorem isSquareIntegrableMod_trivialRep_iff [LocallyCompactSpace G] {A : Subgroup G} [A.Normal] :
     IsSquareIntegrableMod A (trivialRep G) ↔ CompactSpace (G ⧸ A) := by
-  have hχ : (trivialRep G).toContRepresentation.HasUnitaryCentralCharacter A :=
+  have : FiniteDimensional ℂ (trivialRep G).H := inferInstanceAs (FiniteDimensional ℂ ℂ)
+  exact isSquareIntegrableMod_iff_compactSpace_of_finiteDimensional (trivialRep_isIrreducible G)
     ⟨1, fun a v => by
       change (trivialRep G).ρ a v = _
       rw [trivialRep_ρ_apply]
       simp⟩
-  refine ⟨fun h => ?_, fun _ =>
-    isSquareIntegrableMod_of_compactSpace (trivialRep_isIrreducible G) hχ⟩
-  borelize (G ⧸ A)
-  by_contra hc
-  have : NoncompactSpace (G ⧸ A) := not_compactSpace_iff.1 hc
-  obtain ⟨-, hχ', hL⟩ := isSquareIntegrableMod_iff_memLp.1 h
-  have h1 : MemLp (fun _ : G ⧸ A => (1 : ℝ)) 2 (Measure.haar : Measure (G ⧸ A)) := by
-    convert hL (1 : ℂ) (1 : ℂ) using 1
-    ext q
-    induction q using QuotientGroup.induction_on with
-    | H g =>
-      refine Eq.trans ?_ (hχ'.normCoeffMod_mk (1 : ℂ) (1 : ℂ) g).symm
-      exact (show (1 : ℝ) = ‖inner ℂ (1 : ℂ) (1 : ℂ)‖ by simp).trans
-        (congrArg (fun x : ℂ => ‖inner ℂ x (1 : ℂ)‖) (trivialRep_ρ_apply G g (1 : ℂ)).symm)
-  rcases (memLp_const_iff ENNReal.ofNat_ne_top).1 h1 with h2 | h2
-  · exact one_ne_zero h2
-  · exact h2.ne (measure_univ_of_isMulLeftInvariant _)
 
 /-- **The trivial representation of `M` is `G`-regular iff `N_G(M) ≤ M`.** -/
 theorem isGRegular_trivialRep_iff {M : Subgroup G} :
@@ -125,8 +115,8 @@ theorem toyD_isSquareIntegrable (L : (𝕋).ReducedLeviDatum) :
 axiom. -/
 theorem toyD_hypotheses : ∃ (L : (𝕋).ReducedLeviDatum)
     (hL : (𝕋).IsLevi (toyTrivData (F := F)).FW (toyTrivData (F := F)).FV L.M),
-    L.IsSquareIntegrable ((toyTrivData (F := F)).leviRep L hL) ∧
-      IsGRegular L.M ((toyTrivData (F := F)).leviRep L hL) := by
+    L.IsSquareIntegrable ((toyTrivData (F := F)).leviRep hL) ∧
+      IsGRegular L.M ((toyTrivData (F := F)).leviRep hL) := by
   obtain ⟨L, hW, hV, hM⟩ := exists_toyD_topLevi (F := F)
   have hL : (𝕋).IsLevi (emptyFlag _) (emptyFlag _) L.M := by
     have := L.isLevi
@@ -213,7 +203,7 @@ theorem toyD_isIrreducible_smoothInd : (toyTrivData (F := F)).smoothInd.IsIrredu
 axiom; `1` is tempered there (`toyD_trivialRep_isTempered`). -/
 theorem toyD_conclusion_III_4_1_i : IsTempered (trivialRep ↥(𝕋).G) ∧
     ∃ (L : (𝕋).ReducedLeviDatum) (D : (𝕋).ParIndData) (hL : (𝕋).IsLevi D.FW D.FV L.M),
-      L.IsSquareIntegrable (D.leviRep L hL) ∧
+      L.IsSquareIntegrable (D.leviRep hL) ∧
         ∃ f : (smoothRep (trivialRep ↥(𝕋).G)).IntertwiningMap D.smoothInd,
           Function.Injective f := by
   obtain ⟨L, hL, hsq, -⟩ := toyD_hypotheses (F := F)
@@ -233,5 +223,141 @@ theorem toyD_probe (F : Type) [NontriviallyNormedField F] [PAdicField F] : True 
   trivial
 
 end Toy
+
+section ProperParabolicGL2
+
+variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
+
+local notation "𝔾" => (GGPData.gl2Data (F := F))
+local notation "𝕃" => (GGPData.gl2Levi (F := F))
+
+private theorem gl2WeylV_specP_0 :
+    specP (𝔾).QV (gl2WeylV (F := F)) (GGPData.gl2Basis 0) = -(GGPData.gl2Basis 2) := by
+  change (specP (𝔾).QV (gl2WeylV (F := F)) : (𝔾).V →ₗ[F] (𝔾).V) _ = _
+  rw [gl2WeylV, specP_gspinPair, mul_apply_eq_comp, quadReflection_apply,
+    quadReflection_apply, GGPData.gl2_QV_eq, GGPData.gl2_QV_eq,
+    GGPData.gl2_polar, GGPData.gl2_polar]; simp
+
+private theorem gl2WeylV_specP_1 :
+    specP (𝔾).QV (gl2WeylV (F := F)) (GGPData.gl2Basis 1) = -(GGPData.gl2Basis 1) := by
+  change (specP (𝔾).QV (gl2WeylV (F := F)) : (𝔾).V →ₗ[F] (𝔾).V) _ = _
+  rw [gl2WeylV, specP_gspinPair, mul_apply_eq_comp, quadReflection_apply,
+    quadReflection_apply, GGPData.gl2_QV_eq, GGPData.gl2_QV_eq,
+    GGPData.gl2_polar, GGPData.gl2_polar]; simp; module
+
+private theorem gl2WeylV_specP_2 :
+    specP (𝔾).QV (gl2WeylV (F := F)) (GGPData.gl2Basis 2) = -(GGPData.gl2Basis 0) := by
+  change (specP (𝔾).QV (gl2WeylV (F := F)) : (𝔾).V →ₗ[F] (𝔾).V) _ = _
+  rw [gl2WeylV, specP_gspinPair, mul_apply_eq_comp, quadReflection_apply,
+    quadReflection_apply, GGPData.gl2_QV_eq, GGPData.gl2_QV_eq,
+    GGPData.gl2_polar, GGPData.gl2_polar]; simp
+
+private theorem mem_flagLevi_W_gl2 (x : GSpin (𝔾).QW) :
+    x ∈ flagLevi (Q := (𝔾).QW) (𝕃).bW (𝕃).wtW := by
+  rw [mem_flagLevi_iff]; intro i; exact i.elim0
+
+/-- The Weyl element normalizes the torus `gl2Levi.M`. -/
+theorem gl2Weyl_mem_normalizer : gl2Weyl (F := F) ∈ Subgroup.normalizer ((𝕃).M : Set ↥(𝔾).G) := by
+  rw [Subgroup.mem_normalizer_iff]
+  intro m
+  have conj_mem : ∀ x ∈ (𝕃).M, gl2Weyl * x * gl2Weyl⁻¹ ∈ (𝕃).M := by
+    intro x hx
+    obtain ⟨s, e, hV⟩ := gl2_flagLevi_eq_scalar_mul_torus hx.2
+    refine ⟨mem_flagLevi_W_gl2 _, ?_⟩
+    show (𝔾).snd (gl2Weyl * x * gl2Weyl⁻¹) ∈ flagLevi (Q := (𝔾).QV) (𝔾).stdBasis (𝔾).stdWt
+    have h1 : (𝔾).snd (gl2Weyl * x * gl2Weyl⁻¹) =
+        gl2WeylV * ((𝔾).snd x) * gl2WeylV⁻¹ := by
+      rw [map_mul, map_mul, map_inv, gl2Weyl, GGPData.snd_inr]
+    rw [h1, hV]
+    have hcomm : gl2WeylV * scalarGSpin (𝔾).QV s = scalarGSpin (𝔾).QV s * gl2WeylV :=
+      Subgroup.mem_center_iff.1 (scalarGSpin_mem_center _ s) gl2WeylV
+    have h2 : gl2WeylV * (scalarGSpin (𝔾).QV s * GGPData.gl2Torus e) * gl2WeylV⁻¹ =
+        scalarGSpin (𝔾).QV s * (gl2WeylV * GGPData.gl2Torus e * gl2WeylV⁻¹) := by
+      rw [← mul_assoc, hcomm, mul_assoc, mul_assoc, mul_assoc]
+    rw [h2, gl2WeylV_conj_torus]
+    exact (flagLevi (Q := (𝔾).QV) (𝔾).stdBasis (𝔾).stdWt).mul_mem
+      (scalarGSpin_mem_flagLevi _ _ s)
+      ((flagLevi (Q := (𝔾).QV) (𝔾).stdBasis (𝔾).stdWt).mul_mem
+        (scalarGSpin_mem_flagLevi _ _ e) (GGPData.gl2_torus_mem_M e⁻¹).2)
+  constructor
+  · exact conj_mem m
+  · intro h
+    have h2 : gl2Weyl * (gl2Weyl * m * gl2Weyl⁻¹) * gl2Weyl⁻¹ ∈ (𝕃).M := conj_mem _ h
+    have hw2 : gl2Weyl * gl2Weyl ∈ (𝕃).M := by
+      refine ⟨mem_flagLevi_W_gl2 _, ?_⟩
+      show (𝔾).snd (gl2Weyl * gl2Weyl) ∈ flagLevi (Q := (𝔾).QV) (𝔾).stdBasis (𝔾).stdWt
+      rw [map_mul, gl2Weyl, GGPData.snd_inr]
+      have hspec : specP (𝔾).QV (gl2WeylV * gl2WeylV) = 1 := by
+        let S : (𝔾).V →ₗ[F] (𝔾).V := (specP (𝔾).QV (gl2WeylV (F := F))).toLinearMap
+        have hS0 : S (GGPData.gl2Basis 0) = -(GGPData.gl2Basis 2) := gl2WeylV_specP_0
+        have hS1 : S (GGPData.gl2Basis 1) = -(GGPData.gl2Basis 1) := gl2WeylV_specP_1
+        have hS2 : S (GGPData.gl2Basis 2) = -(GGPData.gl2Basis 0) := gl2WeylV_specP_2
+        have hSS : S.comp S = LinearMap.id := GGPData.gl2Basis.ext fun i => by
+          change S (S (GGPData.gl2Basis i)) = GGPData.gl2Basis i
+          match i with
+          | ⟨0, _⟩ => rw [show (⟨0, _⟩ : Fin 3) = 0 from rfl, hS0, map_neg, hS2, neg_neg]
+          | ⟨1, _⟩ => rw [show (⟨1, _⟩ : Fin 3) = 1 from rfl, hS1, map_neg, hS1, neg_neg]
+          | ⟨2, _⟩ => rw [show (⟨2, _⟩ : Fin 3) = 2 from rfl, hS2, map_neg, hS0, neg_neg]
+        exact LinearEquiv.toLinearMap_injective (by rw [map_mul]; exact hSS)
+      have hker : gl2WeylV * gl2WeylV ∈ (specP (𝔾).QV).ker := by
+        rw [MonoidHom.mem_ker]; exact hspec
+      rw [ker_specP (𝔾).nondeg_QV] at hker
+      obtain ⟨c, hc⟩ := hker
+      rw [← hc]
+      exact scalarGSpin_mem_flagLevi _ _ c
+    have hm : m = (gl2Weyl * gl2Weyl)⁻¹ * (gl2Weyl * (gl2Weyl * m * gl2Weyl⁻¹) * gl2Weyl⁻¹) *
+        (gl2Weyl * gl2Weyl) := by group
+    rw [hm]
+    exact (𝕃).M.mul_mem ((𝕃).M.mul_mem ((𝕃).M.inv_mem hw2) h2) hw2
+
+/-- The Weyl element does not lie in the torus. -/
+theorem gl2Weyl_not_mem_M : gl2Weyl (F := F) ∉ (𝕃).M := by
+  intro hm
+  have hV : (𝔾).snd (gl2Weyl (F := F)) ∈ flagLevi (Q := (𝔾).QV) (𝔾).stdBasis (𝔾).stdWt := hm.2
+  rw [gl2Weyl, GGPData.snd_inr] at hV
+  have h0 := GGPData.gl2_levi_apply hV 0
+  rw [gl2WeylV_specP_0] at h0
+  have h2 := congrArg (fun v => GGPData.gl2Basis.repr v 2) h0
+  simp only [map_neg, map_smul, neg_apply, smul_apply, smul_eq_mul,
+    Module.Basis.repr_self, Finsupp.single_eq_same,
+    Finsupp.single_eq_of_ne (by decide : (2 : Fin 3) ≠ 0), mul_zero] at h2
+  exact neg_ne_zero.2 one_ne_zero h2
+
+/-- On the proper parabolic `gl2Levi`, the trivial representation is not `G`-regular. -/
+theorem gl2Levi_not_isGRegular_trivialRep : ¬ IsGRegular (𝕃).M (trivialRep ↥(𝕃).M) := by
+  rw [isGRegular_trivialRep_iff]
+  intro hle
+  exact gl2Weyl_not_mem_M (hle gl2Weyl_mem_normalizer)
+
+/-- `A_M(F) = M(F)` at `gl2Levi`, a split torus. -/
+theorem gl2Levi_AMF_eq_M : (𝕃).AMF = (𝕃).M :=
+  le_antisymm (𝕃).AMF_le_M GGPData.gl2_M_le_AMF
+
+/-- `1` is square-integrable modulo `A_M(F)` on the split torus `gl2Levi`. -/
+theorem gl2Levi_isSquareIntegrable_trivialRep :
+    (𝕃).IsSquareIntegrable (trivialRep ↥(𝕃).M) := by
+  have : LocallyCompactSpace ↥(𝕃).M := (𝕃).toFlagLeviDatum.locallyCompactSpace_M
+  have : ((𝕃).AMF.subgroupOf (𝕃).M).Normal := (𝕃).normal_AMF_subgroupOf
+  have h : (𝕃).AMF.subgroupOf (𝕃).M = ⊤ := by
+    rw [gl2Levi_AMF_eq_M]; exact Subgroup.subgroupOf_self _
+  have : Subsingleton (↥(𝕃).M ⧸ (𝕃).AMF.subgroupOf (𝕃).M) := QuotientGroup.subsingleton_iff.2 h
+  exact isSquareIntegrableMod_trivialRep_iff.2 inferInstance
+
+/-- **(V) The datum `i_B^G(1)` on `gl2Data`**, `B` a proper parabolic subgroup: `σ = 1` is
+square-integrable and not `G`-regular.  So the second axiom does not apply to it, as it should not
+in general, while the hypotheses of the wave-packet axiom do hold. -/
+theorem gl2_hypotheses :
+    let D := InducedCharacterCheck.gl2ParIndData (F := F) 1 continuous_one
+    (𝕃).IsSquareIntegrable (D.leviRep (𝕃).isLevi) ∧
+      ¬ IsGRegular (𝕃).M (D.leviRep (𝕃).isLevi) := by
+  intro D
+  have heq : (D.leviRep (𝕃).isLevi).IsEquivalent (trivialRep ↥(𝕃).M) :=
+    ⟨LinearIsometryEquiv.refl ℂ ℂ, fun m v => by
+      change ((1 : Circle) : ℂ) • v = v
+      simp⟩
+  exact ⟨((𝕃).isSquareIntegrable_congr heq).2 gl2Levi_isSquareIntegrable_trivialRep,
+    fun h => gl2Levi_not_isGRegular_trivialRep ((isGRegular_congr heq).1 h)⟩
+
+end ProperParabolicGL2
 
 end GSpinGGP.AxiomRedTeam

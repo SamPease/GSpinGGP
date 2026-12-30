@@ -43,4 +43,4 @@ GSpinGGP.waldspurger2003_cartan
 GSpinGGP.bp_unipotent_xi_integrable
 GSpinGGP.waldspurger2003_prop_III_4_1_i
 GSpinGGP.waldspurger2003_prop_IV_2_2_i
-GSpinGGP.bp_thm_2_6_1_orbit
+GSpinGGP.waldspurger2003_prop_VII_2_1
