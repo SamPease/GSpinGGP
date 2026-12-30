@@ -25,10 +25,12 @@ compact `K` with `G = P K` is the theorem `GGPData.ParIndData.exists_wavePacket`
 
 **Three cases.**  The axiom is non-archimedean, as its source is.  Its real counterpart is
 Beuzart-Plessis's Theorem 2.6.1, which treats `p`-adic fields and `ℝ` together (§1.1, p. 11): the
-integral is over `i a*_M` in place of the compact torus `i a*_{M,F}`, and the bi-invariance of `T`
+integral is over `i a*_M` in place of the compact torus `i a*_{M,F}`, the bi-invariance of `T`
 under an open subgroup is replaced by the finiteness of the seminorms
-`sup_σ |||(D T)_σ|||_{u,v} N(σ)^k` of p. 53, for all constant-coefficient differential operators `D`
-in `λ`, all `u, v ∈ U(𝔨)` and all `k`.  Over `ℂ`, `G(ℂ)` is the group of real points of the
+`sup_σ |||(D T)_σ|||_{u,v} N(σ)^k` of p. 53 (on one orbit `σ = σ_λ`, `N(σ_λ) ≍ 1 + ‖λ‖`), for all
+constant-coefficient differential operators `D` in `λ`, all `u, v ∈ U(𝔨)` and all `k`, and
+`smoothVectors` (open-stabilizer vectors, a non-archimedean shortcut used here) is replaced by
+`localSmoothVectors` (Lie smooth vectors).  Over `ℂ`, `G(ℂ)` is the group of real points of the
 restriction of scalars of `G`; see also J. Arthur, *A theorem on the Schwartz space of a reductive
 Lie group*, Proc. Nat. Acad. Sci. USA 72 (1975), 4718–4719, the Theorem on p. 4719.  The other
 definitions of the statement (`IsSquareIntegrableMod`, `twistEquiv`, `IsIntertwiningInvariant`,
@@ -72,11 +74,11 @@ square-integrable representations of `M`.
   By p. 313, `f̂(ω, P)` is `d(ω)` times the element of `L(ω, P) ⊂ End(I_P^G E)` given by the
   operator of `f̌ : g ↦ f(g⁻¹)`.
 * P. 292: "Lemme V.2.1. La fonction `μ` est une fonction rationnelle régulière sur `𝒪`. Pour tout
-  `ω ∈ 𝒪`, on a `μ(ω) ⩾ 0`."
+  `ω ∈ 𝒪`, on a `• μ(ω) ⩾ 0;` […]"
 * P. 295: "Lemme V.3.1. La fonction `ω ↦ °c_{P'|P}(s, ω)` est régulière sur `𝒪`. […]", and (1) of
   its proof: `°c_{P'|P}(s, ω) = J_{P'|s·P}(sω) λ(s) ⊗ J_{s·P|P'}(sω̌)⁻¹ λ(s)`.
-* P. 283, IV.1 (11): "Pour tous `f ∈ I_P^G V`, `f̌ ∈ I_{P'}^G V̌`,
-  `⟨J_{P'|P}(π) f, f̌⟩ = ⟨f, J_{P|P'}(π̌) f̌⟩`."
+* P. 283, IV.1 (11): "Pour tous `f ∈ I_P^G V`, `f̌' ∈ I_{P'}^G V̌`,
+  `⟨J_{P'|P}(π) f, f̌'⟩ = ⟨f, J_{P|P'}(π̌) f̌'⟩`."
 * P. 284, Prop. IV.2.2: for `π` irreducible, square-integrable and `G`-regular, `I_P^G π` is
   irreducible, `J_{P'|P}` is regular at `π`, and `J_{P'|P}(π)` is an isomorphism.
 * P. 294: the set `U` of the `λ ∈ i a*_M` with `ω ⊗ χ_λ` `G`-regular is dense in `i a*_M`.
@@ -104,14 +106,22 @@ square-integrable representations of `M`.
    Prop. VI.3.1, as `Ξ(g⁻¹) = Ξ(g)` (Lemme II.1.4, p. 252) and `σ(g⁻¹) = σ(g)`.  `T_ν` has finite
    rank, so `hilbertTrace` is the trace, and the integrand depends only on the class of `ν`
    (`IsIntertwiningInvariant.map_add`).
-5. *The terms of Prop. VII.2.1 are equal.*  Let `ω, sω ∈ 𝒪`.  If `ω` is `G`-regular, then
-   `A = J_{P|s·P}(sω) λ(s)` is an isomorphism of `I_P^G ω` onto `I_P^G(sω)` (Prop. IV.2.2), a
-   multiple of an isometry as the two are irreducible and unitary.  By (1) of p. 295 and IV.1 (11),
-   `°c_{P|P}(s, ω) = A ⊗ ᵗA⁻¹`, so `°c_{P|P}(s, ω) ψ_ω` is the operator `A T_ω A⁻¹`, which is
-   `T_{sω}` by intertwining invariance: `°c_{P|P}(s, ω) ψ_ω = ψ_{sω}`.  Both sides are continuous in
-   `ω ∈ 𝒪` (Lemme V.3.1), and the `G`-regular `ω` are dense (p. 294), so this holds for all
-   `ω ∈ 𝒪`.  With `ω = s⁻¹ω'`, the sum in Prop. VII.2.1, for `ω' ∈ 𝒪`, is `|Stab(𝒪, M)| ψ_{ω'}`,
-   where `Stab(𝒪, M) = {s ∈ W(G|M) ; s𝒪 = 𝒪}` (notation of p. 320).
+5. *The terms of Prop. VII.2.1 are equal.*  Let `ω = σ_{iν}, sω ∈ 𝒪`.  If `ω` is `G`-regular, then
+   `sω` is `G`-regular and `A = J_{P|s·P}(sω) λ(s) : I_P^G ω → I_P^G(sω)` is a `G`-isomorphism
+   (Prop. IV.2.2), a multiple of an isometry as the two are irreducible and unitary (or Lemme V.2.2,
+   p. 293), hence extends to a bounded `G`-map on completions.  By (1) of p. 295, IV.1 (11) and the
+   adjointness `ᵗλ(s) = λ(s⁻¹)` (p. 290), `°c_{P|P}(s, ω) = A ⊗ ᵗA⁻¹`, so `°c_{P|P}(s, ω) ψ_ω` is
+   the operator `A T_ω A⁻¹`.  Composing `A` with the unitary `G`-isomorphism `I_P^G(φ)` induced by a
+   unitary `M`-isomorphism `φ : sσ_{iν} ≃ σ_{iν'}` gives a bounded `G`-map `π_ν → π_{ν'}`, so
+   intertwining invariance gives `A T_ω A⁻¹ = T_{sω}` (via the class identification of pp. 295–296):
+   `°c_{P|P}(s, ω) ψ_ω = ψ_{sω}`.  Because `°c_{P|P}(s, ω)` is `G × G`-equivariant (p. 295), both
+   sides lie in the fixed finite-dimensional space `L_{K₀}(sσ, P)^{H×H}` (`H = K' ∩ K₀`) and are
+   continuous in `ω ∈ 𝒪` (Lemme V.3.1); since the `G`-regular `ω` are dense (p. 294), the equality
+   holds for all `ω ∈ 𝒪`.  With `ω = s⁻¹ω'`, the sum in Prop. VII.2.1, for `ω' ∈ 𝒪`, is
+   `|Stab(𝒪, M)| ψ_{ω'}`, where `Stab(𝒪, M) = {s ∈ W(G|M) ; s𝒪 = 𝒪}` (notation of p. 320).
+   For intertwining-invariant sections the resulting inversion formula, without a sum over `s`, is
+   also printed in Beuzart-Plessis, Theorem 2.6.1, p. 53 (stated there without proof), whose
+   sections `π ↦ T_π ∈ End(π)^∞` are defined on isomorphism classes (p. 52).
 6. *The operators.*  By steps 4 and 5, `d(ω') π_{ν'}(f_ψ(·⁻¹)) = γ(G|M) c(G|M)² |Stab(𝒪, M)| T_{ν'}`
    for `ω' = σ_{iν'}`, and the formal degree is constant on `𝒪` (p. 316,
    "`d(ω ⊗ χ) = d(ω)` pour tout `χ ∈ Im X(G)`", there for `ω ∈ E_2(G)`, here for `M`).
