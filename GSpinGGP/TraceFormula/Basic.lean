@@ -1697,7 +1697,7 @@ theorem modularCharacter_GSpin_eq_one (d : GGPData F)
     Measure.modularCharacter g = 1 := by
   have : LocallyCompactSpace ↥(GSpin d.QV) :=
     subgroup_locallyCompactSpace_of_isClosed F _ _ (isClosed_GSpin d.QV)
-  have h := Measure.modularCharacter_continuousMulEquiv d.pairEquiv (g, 1)
+  have h := d.pairEquiv.modularCharacter_apply (g, 1)
   rwa [Measure.modularCharacter_prod, map_one, mul_one, d.modularCharacter_G, eq_comm] at h
 
 /-- `GSpin(V)(F)` is unimodular: the same argument. -/
@@ -1706,7 +1706,7 @@ theorem modularCharacter_GSpin_QV_eq_one (d : GGPData F)
     Measure.modularCharacter g = 1 := by
   have : LocallyCompactSpace ↥(GSpin d.QW) :=
     subgroup_locallyCompactSpace_of_isClosed F _ _ (isClosed_GSpin d.QW)
-  have h := Measure.modularCharacter_continuousMulEquiv d.pairEquiv (1, g)
+  have h := d.pairEquiv.modularCharacter_apply (1, g)
   rwa [Measure.modularCharacter_prod, map_one, one_mul, d.modularCharacter_G, eq_comm] at h
 
 end GGPData

@@ -296,7 +296,7 @@ theorem isMulRightInvariant_haar_HxbSub_of_torus
     (hss : IsSS F ((x : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW))
     (hT : ∀ t, Measure.modularCharacter (d.torusToHxb x t) = 1) :
     (Measure.haar : Measure ↥(d.HxbSub x)).IsMulRightInvariant :=
-  Measure.isMulRightInvariant_haar_of_modularCharacter_eq_one fun q => by
+  Measure.isMulRightInvariant_of_modularCharacter_eq_one_of_regular Measure.haar fun q => by
     obtain ⟨h, rfl⟩ := toHxb_surjective q
     exact modularCharacter_toHxb_eq_one hss hT h
 
@@ -533,7 +533,7 @@ theorem isMulRightInvariant_haar_centralizer_diag
     (Measure.haar : Measure ↥(Subgroup.centralizer {d.diag x})).IsMulRightInvariant := by
   set hx := isNondeg_fixedSub_of_isSS d.nondeg x hss
   have := renard_isMulRightInvariant_haar_torusOf d x hss
-  refine Measure.isMulRightInvariant_haar_of_modularCharacter_eq_one fun z => ?_
+  refine Measure.isMulRightInvariant_of_modularCharacter_eq_one_of_regular Measure.haar fun z => ?_
   obtain ⟨p, rfl⟩ := d.surjective_centProdCent hx hss z
   have heq := (d.isSES_centProdCent hx hss).modularCharacter_eq_of_commute (b := p) fun k =>
     (Subgroup.mem_center_iff.mp (d.kerCentProd_le_center hx k.property) p).symm

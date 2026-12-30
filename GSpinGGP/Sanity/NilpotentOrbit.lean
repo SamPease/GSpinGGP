@@ -9,8 +9,9 @@ import GSpinGGP.Foundations.HaarLocal
 import GSpinGGP.Foundations.OrbitChart
 import GSpinGGP.Foundations.SquarePushforward
 import GSpinGGP.Foundations.TorusIntegrability
-import GSpinGGP.Foundations.UltrametricInverse
 import GSpinGGP.TraceFormula.JHatTransport
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Ultra
+import TauCeti.MeasureTheory.Function.Jacobian.Ultrametric
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 import TauCeti.Topology.MetricSpace.Ultra.Prod
 
@@ -1390,6 +1391,83 @@ private theorem regOrbitParam_preimage_and_measurableSet_orbitMap_E
     isClosed_singleton.preimage continuous_subtypeVal.matrix_det
   exact (h1.measurableSet.inter h2.measurableSet).inter (hinvParam_meas hΦS'_meas)
 
+/-- Local measure preservation for a map with strict derivative `id` at `0` on a proper
+ultrametric normed space, via Tau Ceti's
+`ApproximatesLinearOn.measure_image_closedBall_eq_mul_of_isUltrametricDist` and
+`IsUltrametricDist.borel_eq_generateFrom_closedBall`. -/
+private theorem exists_measure_image_eq_of_hasStrictFDerivAt_id
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace F E] [IsUltrametricDist E] [ProperSpace E]
+    [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure] {T : E → E}
+    (hTd : HasStrictFDerivAt T (ContinuousLinearMap.id F E) 0) :
+    ∃ r : ℝ, 0 < r ∧ ∀ S ⊆ Metric.closedBall (0 : E) r, MeasurableSet S →
+      MeasurableSet (T '' S) ∧ μ (T '' S) = μ S := by
+  obtain ⟨s, hs, hTs⟩ :=
+    hTd.approximates_deriv_on_nhds (Or.inr (by norm_num : (0 : ℝ≥0) < 1 / 2))
+  obtain ⟨ε, hε, hεs⟩ := Metric.mem_nhds_iff.1 hs
+  set r : ℝ := ε / 2
+  have hr : 0 < r := half_pos hε
+  set D : Set E := Metric.closedBall (0 : E) r
+  have hf : ApproximatesLinearOn T ((ContinuousLinearEquiv.refl F E : E ≃L[F] E) : E →L[F] E)
+      D (1 / 2 : ℝ≥0) :=
+    hTs.mono_set ((Metric.closedBall_subset_ball (half_lt_self hε)).trans hεs)
+  have hc :
+      ‖((ContinuousLinearEquiv.refl F E).symm : E →L[F] E)‖₊ * (1 / 2 : ℝ≥0) < 1 := by
+    have hnorm : ‖((ContinuousLinearEquiv.refl F E).symm : E →L[F] E)‖₊ ≤ 1 := by
+      simpa using ContinuousLinearMap.nnNorm_id_le (𝕜 := F) (E := E)
+    calc ‖((ContinuousLinearEquiv.refl F E).symm : E →L[F] E)‖₊ * (1 / 2 : ℝ≥0)
+        ≤ 1 * (1 / 2 : ℝ≥0) := by gcongr
+      _ < 1 := by norm_num
+  have hcont : ContinuousOn T D := hf.continuousOn
+  have hinj : Set.InjOn T D := hf.injOn <|
+    (ContinuousLinearEquiv.refl F E).subsingleton_or_nnNorm_symm_pos.imp id fun hpos =>
+      (NNReal.lt_inv_iff_mul_lt hpos.ne').2 (mul_comm (1 / 2 : ℝ≥0) _ ▸ hc)
+  have he : MeasurableEmbedding (D.domRestrict T) :=
+    hcont.measurableEmbedding measurableSet_closedBall hinj
+  set imgMeas : Measure E := (μ.comap (D.domRestrict T)).map ((↑) : D → E) with himgMeas
+  have happly : ∀ t, imgMeas t = μ (T '' (t ∩ D)) := fun t => by
+    rw [himgMeas, (MeasurableEmbedding.subtypeVal measurableSet_closedBall).map_apply,
+      he.comap_apply, Set.image_domRestrict]
+  have hball_sub : ∀ {y : E} {t : ℝ}, y ∈ D → t ≤ r → μ (T '' Metric.closedBall y t) =
+      μ (Metric.closedBall y t) := fun {y t} hy ht => by
+    have hsub : Metric.closedBall y t ⊆ D :=
+      (Metric.closedBall_subset_closedBall ht).trans
+        (IsUltrametricDist.closedBall_eq_of_mem hy).symm.subset
+    simpa using (hf.mono_set hsub).measure_image_closedBall_eq_mul_of_isUltrametricDist
+      (A := ContinuousLinearEquiv.refl F E) μ μ hc (J := 1) (by simp)
+  have hball : ∀ y t, 0 < t → μ (T '' (Metric.closedBall y t ∩ D)) =
+      μ (Metric.closedBall y t ∩ D) := by
+    intro y t ht
+    by_cases hy : y ∈ D
+    · have hinter : Metric.closedBall y t ∩ D = Metric.closedBall y (min t r) := by
+        simp only [D, IsUltrametricDist.closedBall_eq_of_mem hy]
+        ext z; simp [Metric.mem_closedBall, le_min_iff]
+      rw [hinter]; exact hball_sub hy (min_le_right t r)
+    rcases IsUltrametricDist.closedBall_subset_trichotomy (x := y) (y := (0 : E)) (r := t) (s := r)
+      with h | h | h
+    · exact absurd (h (Metric.mem_closedBall_self ht.le)) hy
+    · rw [Set.inter_eq_right.2 h]
+      exact hball_sub (Metric.mem_closedBall_self hr.le) le_rfl
+    · have hD : Metric.closedBall y t ∩ D = ∅ := h.inter_eq
+      simp [hD]
+  have : IsFiniteMeasure imgMeas := ⟨by
+    rw [happly Set.univ, Set.univ_inter]
+    exact ((isCompact_closedBall (0 : E) r).image_of_continuousOn hcont).measure_lt_top⟩
+  have heq : imgMeas = μ.restrict D := by
+    refine ext_of_generate_finite _
+      (BorelSpace.measurable_eq.trans IsUltrametricDist.borel_eq_generateFrom_closedBall)
+      IsUltrametricDist.isPiSystem_closedBall ?_ ?_
+    · rintro _ ⟨y, t, ht, rfl⟩
+      rw [happly, hball y t ht, Measure.restrict_apply measurableSet_closedBall]
+    · rw [happly, Measure.restrict_apply MeasurableSet.univ, Set.univ_inter]
+      exact hball_sub (Metric.mem_closedBall_self hr.le) le_rfl
+  refine ⟨r, hr, fun S hS hSm => ?_⟩
+  have himg : T '' S = D.domRestrict T '' (((↑) : D → E) ⁻¹' S) := by
+    rw [Set.image_domRestrict, Set.inter_eq_left.2 hS]
+  refine ⟨himg ▸ he.measurableSet_image.2 (hSm.preimage continuous_subtypeVal.measurable), ?_⟩
+  have h := congrArg (· S) heq
+  rw [happly, Set.inter_eq_left.2 hS, Measure.restrict_apply hSm, Set.inter_eq_left.2 hS] at h
+  exact h
+
 /-- Clause 3 of `IsOrbitMeasure` at the basepoint `X = E`, for any complement `C` of `ker ad E`. -/
 private theorem regOrbitMeasure_chart_at_E (ψ : NontrivialAddChar F)
     (C : Submodule F ↥(sl2 : LieSubalgebra F (M2 F)))
@@ -1435,13 +1513,13 @@ private theorem regOrbitMeasure_chart_at_E (ψ : NontrivialAddChar F)
     ((2 : F) • ContinuousLinearMap.fst F F F) 0 at hd_M01
   change HasStrictFDerivAt Φ L.toContinuousLinearMap 0 at hd_Φ
   set T : F × F → F × F := fun p => L.symm (Φ p - ((0 : F), (1 : F)))
-  have hT0 : T 0 = 0 := by simp [T, Φ, hM00_0, hM01_0, L, chartLinearEquiv]
   have hd_T : HasStrictFDerivAt T (ContinuousLinearMap.id F (F × F)) 0 := by
     have h1 := L.symm.toContinuousLinearMap.hasStrictFDerivAt.comp (0 : F × F)
       (hd_Φ.sub_const ((0 : F), (1 : F)))
     refine h1.congr_fderiv ?_
     apply ContinuousLinearMap.ext; intro p; simp
-  obtain ⟨r₁, hr₁, -, -, hT_meas⟩ := ultrametric_strictFDeriv_measure_image (μF.prod μF) hT0 hd_T
+  obtain ⟨r₁, hr₁, hT_meas⟩ :=
+    exists_measure_image_eq_of_hasStrictFDerivAt_id (μF.prod μF) hd_T
   obtain ⟨Uinv, hUinv, hinv⟩ := expA_mul_expA_neg F (A := M2 F)
   have hM01_ne : ∀ᶠ p in 𝓝 (0 : F × F), M p 0 1 ≠ 0 :=
     hd_M01.continuousAt.eventually_ne (by rw [hM01_0]; exact one_ne_zero)

@@ -133,19 +133,22 @@ theorem exists_isCompact_of_mem_txEllRegSet {s : ↥(d.torusOf x)} (hs : s ∈ d
       convert h using 1
       exact Subgroup.coe_map _ _
     exact this.locallyCompactSpace
-  obtain ⟨K, hK, hKs⟩ := exists_isCompact_subset_mul_of_isCompact_image_mk _ hs.2
+  obtain ⟨K, hK, hKs⟩ := QuotientGroup.exists_isCompact_subset_image_mk hs.2
   refine ⟨e ⁻¹' K, (isInducing_txAmbEquiv.isCompact_preimage_iff (by simp)).2 hK,
     fun t ht => ?_⟩
   have hct : e t ∈ Subgroup.centralizer ({e s} : Set ↥(d.txAmb x)) :=
     Subgroup.mem_centralizer_singleton_iff.2 (ht.map e)
-  obtain ⟨k, hk, n, hn, hkn⟩ := hKs _ hct
-  obtain ⟨m, hm, rfl⟩ := hn
+  obtain ⟨k, hk, hky⟩ := hKs ⟨_, hct, rfl⟩
+  obtain ⟨m, hm, hme⟩ := QuotientGroup.eq.1 hky
+  have hkn : e t = k * e m := by
+    change e m = k⁻¹ * e t at hme
+    rw [hme]
+    group
   obtain ⟨c, hc⟩ := Subgroup.mem_subgroupOf.1 hm
   refine ⟨e.symm k, by simpa using hk, c, ?_⟩
   have : t = e.symm k * m := by
     apply e.injective
     rw [map_mul, e.apply_symm_apply, hkn]
-    rfl
   rw [this, Subgroup.coe_mul, ← hc]
 
 /-! ## Semisimplicity in `T_x` -/
@@ -281,7 +284,7 @@ theorem exists_isCompact_commute_of_centProd_mem_ellRegSet_snd (hV : ¬ IsHypPla
     (hy : d.centProd hx (g', (t₁, t₂)) ∈ ellipticRegularSet d.G d.lie d.AG) :
     ∃ C : Set ↥(GSpin d.QW), IsCompact C ∧ ∀ s : ↥(d.torusOf x), Commute s t₂ →
       ∃ k ∈ C, ∃ c : Fˣ, (s : ↥(GSpin d.QW)) = k * scalarGSpin d.QW c := by
-  obtain ⟨KG, hKG, hKGs⟩ := exists_isCompact_subset_mul_of_isCompact_image_mk d.AG hy.2
+  obtain ⟨KG, hKG, hKGs⟩ := QuotientGroup.exists_isCompact_subset_image_mk (H := d.AG) hy.2
   have hemb : IsClosedEmbedding d.incl := GSpin.isClosedEmbedding_map _ d.nondeg
   refine ⟨d.incl ⁻¹' (d.snd '' KG), hemb.isCompact_preimage (hKG.image d.continuous_snd),
     fun s hs => ?_⟩
@@ -294,7 +297,9 @@ theorem exists_isCompact_commute_of_centProd_mem_ellRegSet_snd (hV : ¬ IsHypPla
       (show Commute ((1, s) : ↥(d.torusOf x) × ↥(d.torusOf x)) (t₁, t₂) from
         Prod.ext (by simp) hs.eq).map _
     exact (h1.mul_right h2).eq
-  obtain ⟨k, hk, n, ⟨p, hp, rfl⟩, he⟩ := hKGs _ hmem
+  obtain ⟨k, hk, hky⟩ := hKGs ⟨_, hmem, rfl⟩
+  obtain ⟨p, hp, hpe⟩ := QuotientGroup.eq.1 hky
+  have he : d.torusPairHom (1, s) = k * d.pair p := by rw [hpe]; group
   have hp2 := hp.2
   rw [splitCentralGSpin, ite_eq_right_of_eq_false _ _ (eq_false hV)] at hp2
   obtain ⟨c, hc⟩ := hp2
@@ -384,7 +389,7 @@ theorem exists_isCompact_commute_of_centProd_mem_ellRegSet_fst (hW : ¬ IsHypPla
     (hy : d.centProd hx (g', (t₁, t₂)) ∈ ellipticRegularSet d.G d.lie d.AG) :
     ∃ C : Set ↥(GSpin d.QW), IsCompact C ∧ ∀ s : ↥(d.torusOf x), Commute s t₁ →
       ∃ k ∈ C, ∃ c : Fˣ, (s : ↥(GSpin d.QW)) = k * scalarGSpin d.QW c := by
-  obtain ⟨KG, hKG, hKGs⟩ := exists_isCompact_subset_mul_of_isCompact_image_mk d.AG hy.2
+  obtain ⟨KG, hKG, hKGs⟩ := QuotientGroup.exists_isCompact_subset_image_mk (H := d.AG) hy.2
   refine ⟨d.fst '' KG, hKG.image d.continuous_fst, fun s hs => ?_⟩
   have hmem : d.torusPairHom (s, 1) ∈
       Subgroup.centralizer ({d.centProd hx (g', (t₁, t₂))} : Set ↥d.G) := by
@@ -395,7 +400,9 @@ theorem exists_isCompact_commute_of_centProd_mem_ellRegSet_fst (hW : ¬ IsHypPla
       (show Commute ((s, 1) : ↥(d.torusOf x) × ↥(d.torusOf x)) (t₁, t₂) from
         Prod.ext hs.eq (by simp)).map _
     exact (h1.mul_right h2).eq
-  obtain ⟨k, hk, n, ⟨p, hp, rfl⟩, he⟩ := hKGs _ hmem
+  obtain ⟨k, hk, hky⟩ := hKGs ⟨_, hmem, rfl⟩
+  obtain ⟨p, hp, hpe⟩ := QuotientGroup.eq.1 hky
+  have he : d.torusPairHom (s, 1) = k * d.pair p := by rw [hpe]; group
   have hp1 := hp.1
   rw [splitCentralGSpin, ite_eq_right_of_eq_false _ _ (eq_false hW)] at hp1
   obtain ⟨c, hc⟩ := hp1

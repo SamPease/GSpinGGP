@@ -99,7 +99,7 @@ theorem isMulRightInvariant_haar_GxbSub
   have := hS _ (d.comap_mk_GxbSub x)
   have H := (TopologicalGroup.IsSES.ofClosedSubgroup d.AG d.isClosed_AG).comap
     (d.isClosed_GxbSub x)
-  refine Measure.isMulRightInvariant_haar_of_modularCharacter_eq_one fun g => ?_
+  refine Measure.isMulRightInvariant_of_modularCharacter_eq_one_of_regular Measure.haar fun g => ?_
   obtain ⟨b, rfl⟩ := H.isOpenQuotientMap.surjective g
   rw [← H.modularCharacter_eq_of_commute (b := b) fun a => Subtype.ext
     (Subgroup.mem_center_iff.1 (d.AG_le_center a.2) b).symm]

@@ -71,7 +71,8 @@ theorem exists_lintegral_HmodAGH
           f (d.diagToH (Quotient.out q) * d.inrToH n) ∂haar ∂haar := by
   have := d.isMulRightInvariant_haar_H
   have : (haar : Measure (GSpin d.QW)).IsMulRightInvariant :=
-    isMulRightInvariant_haar_of_modularCharacter_eq_one d.modularCharacter_GSpin_eq_one
+    Measure.isMulRightInvariant_of_modularCharacter_eq_one_of_regular haar
+      d.modularCharacter_GSpin_eq_one
   refine exists_lintegral_central_quotient_fubini d.AGHinH d.isClosed_AGHinH d.AGHinH_le_center
     _ (isClosed_range_scalarGSpin d.QW) (range_scalarGSpin_le_center d.QW)
     (p := d.fst.comp d.H.subtype) (d.continuous_fst.comp continuous_subtypeVal) d.AGHinHEquiv

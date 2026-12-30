@@ -58,7 +58,8 @@ theorem isCompact_integralGL : IsCompact (integralGL F n : Set (GL (Fin n) F)) :
 theorem isOpen_integralGL : IsOpen (integralGL F n : Set (GL (Fin n) F)) := by
   let : Valued F NNReal := NormedField.toValued
   have : CompactSpace (Valued.v (R := F)).valuationSubring := compactSpace_valuationSubring F
-  exact (Valued.isOpenEmbedding_generalLinearGroup_map_valuationSubring (K := F) (Fin n)).isOpen_range
+  exact (Valued.isOpenEmbedding_generalLinearGroup_map_valuationSubring
+    (K := F) (Fin n)).isOpen_range
 
 variable {F n}
 

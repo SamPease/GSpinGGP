@@ -116,7 +116,6 @@ import GSpinGGP.Foundations.IsometryGradingBound
 import GSpinGGP.GGP.PairBlock
 import GSpinGGP.GGP.Steinberg
 import GSpinGGP.Foundations.LocalFieldBridge
-import GSpinGGP.Foundations.UltrametricInverse
 import GSpinGGP.Foundations.FourierSelfDual
 import GSpinGGP.Foundations.TestFnProd
 import GSpinGGP.Foundations.TestFnTensor
@@ -645,7 +644,6 @@ import GSpinGGP.GGP.SplitCartanOdd
 import GSpinGGP.Literature.BPRegNilVanish
 import GSpinGGP.TraceFormula.OddFactorVanish
 import GSpinGGP.Foundations.LocalIntegral
-import GSpinGGP.Foundations.LocallyConstantQuotient
 import GSpinGGP.Foundations.SliceIntegral
 import GSpinGGP.TraceFormula.JHatIdealSum
 import GSpinGGP.TraceFormula.JHatIdealSumFactor
