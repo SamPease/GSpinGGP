@@ -73,7 +73,7 @@ instance compactSpace_iaMF : CompactSpace L.iaMF := by
 /-! ## 2. Square-integrable representations of `M(F)` -/
 
 instance normal_AMF_subgroupOf : (L.AMF.subgroupOf L.M).Normal :=
-  ⟨fun _ ha m => L.conj_mem_AMF m.2 ha⟩
+  ⟨fun _ ha m => L.conj_mem_AMF m.property ha⟩
 
 instance locallyCompactSpace_M : LocallyCompactSpace ↥L.M := L.isLevi.isClosed.locallyCompactSpace
 
@@ -192,7 +192,7 @@ theorem norm_twistPre (ν : L.aMDual) (f : D.Pre) : ‖D.twistPre L hL ν f‖ =
   rw [norm_def, norm_def]
   congr 2
   refine integral_congr_ae (.of_forall fun k => ?_)
-  exact congrArg (fun v : D.σ.H => inner ℂ v v) (D.toFun_twistPre_of_mem_K L hL ν f k.2)
+  exact congrArg (fun v : D.σ.H => inner ℂ v v) (D.toFun_twistPre_of_mem_K L hL ν f k.property)
 
 /-- **The compact picture**: the unitary map `i_P^G(σ) ≃ i_P^G(σ_{iν})` which on continuous
 functions is `f ↦ e^{i⟨ν, H_P⟩} f` (`twistEquiv_coe`), that is, the identification by restriction to

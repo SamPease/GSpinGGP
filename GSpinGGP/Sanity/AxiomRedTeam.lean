@@ -410,7 +410,8 @@ the axiom it tests.  `local_ggp` does not import this file.
   trivial representation the compactness of `M / A` (`isSquareIntegrableMod_trivialRep_iff`) and
   `N_G(M) ≤ M` (`isGRegular_trivialRep_iff`); V at `toyD`, `P = G`, `σ = 1`: the hypotheses hold
   (`toyD_hypotheses`), and so do both conclusions (`toyD_conclusion_III_4_1_i`,
-  `toyD_conclusion_IV_2_2_i`); automation probe (`toyD_probe`). Not covered: a proper parabolic
+  `toyD_isIrreducible_smoothInd`); C, the second axiom gives the same there
+  (`toyD_conclusion_IV_2_2_i`); automation probe (`toyD_probe`). Not covered: a proper parabolic
   subgroup, an infinite-dimensional `σ`.
 * `bp_thm_2_6_1_orbit` (`AxiomRedTeam/WavePacket.lean`): the invariance of `T` under intertwining
   operators is necessary (`isIntertwiningInvariant_of_coeff`); `f_T` is bi-invariant when `T` is

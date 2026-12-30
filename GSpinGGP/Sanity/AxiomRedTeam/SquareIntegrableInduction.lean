@@ -68,13 +68,12 @@ theorem isSquareIntegrableMod_trivialRep_iff [LocallyCompactSpace G] {A : Subgro
     ext q
     induction q using QuotientGroup.induction_on with
     | H g =>
-      rw [ContRepresentation.HasUnitaryCentralCharacter.normCoeffMod_mk]
-      change (1 : ℝ) = ‖inner ℂ ((trivialRep G).ρ g (1 : ℂ)) (1 : ℂ)‖
-      rw [trivialRep_ρ_apply]
-      simp
-  rcases (memLp_const_iff (by norm_num) (by norm_num)).1 h1 with h2 | h2
+      refine Eq.trans ?_ (hχ'.normCoeffMod_mk (1 : ℂ) (1 : ℂ) g).symm
+      exact (show (1 : ℝ) = ‖inner ℂ (1 : ℂ) (1 : ℂ)‖ by simp).trans
+        (congrArg (fun x : ℂ => ‖inner ℂ x (1 : ℂ)‖) (trivialRep_ρ_apply G g (1 : ℂ)).symm)
+  rcases (memLp_const_iff ENNReal.ofNat_ne_top).1 h1 with h2 | h2
   · exact one_ne_zero h2
-  · exact h2.ne (Measure.measure_univ_of_isMulLeftInvariant _)
+  · exact h2.ne (measure_univ_of_isMulLeftInvariant _)
 
 /-- **The trivial representation of `M` is `G`-regular iff `N_G(M) ≤ M`.** -/
 theorem isGRegular_trivialRep_iff {M : Subgroup G} :
@@ -153,34 +152,44 @@ theorem toyD_exists_embedding :
     ⟨fun _ => ⟨c, hs c⟩, fun p g => Subtype.ext (by
       change c = ((Real.sqrt (D.toIwasawaDecomp.delta p) : ℝ) : ℂ) • c
       rw [toyD_delta, Real.sqrt_one, Complex.ofReal_one, one_smul])⟩
-  let ψ (c : ℂ) : D.SmoothIndV := ⟨φ c, Subgroup.isOpen_mono (H₁ := ⊤)
-    (fun k _ => Representation.mem_stabilizer.2 (Subtype.ext rfl)) isOpen_univ⟩
-  refine ⟨⟨{ toFun := fun v => ψ (v : ℂ), map_add' := fun _ _ => rfl,
-    map_smul' := fun _ _ => rfl }, fun g => ?_⟩, fun v w h => ?_⟩
+  let ψ (c : ℂ) : D.SmoothIndV := ⟨φ c, by
+    change IsOpen (((Representation.coind D.P.subtype
+      (D.normTwist (smoothRep D.σ))).stabilizer (φ c) : Subgroup ↥(𝕋).G) : Set ↥(𝕋).G)
+    exact Subgroup.isOpen_mono (H₁ := ⊤)
+      (fun k _ => Representation.mem_stabilizer.2 (Subtype.ext rfl)) isOpen_univ⟩
+  let T : ↥(smoothVectors (trivialRep ↥(𝕋).G)) →ₗ[ℂ] D.SmoothIndV :=
+    { toFun := fun v => ψ v.val
+      map_add' := fun _ _ => rfl
+      map_smul' := fun _ _ => rfl }
+  refine ⟨⟨T, fun g => ?_⟩, fun v w h => ?_⟩
   · ext v
-    exact congrArg ψ (trivialRep_ρ_apply _ g (v : ℂ))
-  · have h1 : φ (v : ℂ) = φ (w : ℂ) := congrArg Subtype.val h
-    exact Subtype.ext (congrArg Subtype.val (congrFun (congrArg Subtype.val h1) 1))
+    exact congrArg ψ (trivialRep_ρ_apply _ g v.val)
+  · have h1 : φ v.val = φ w.val := congrArg Subtype.val h
+    have h2 := congrArg (fun x : ↥(smoothVectors D.σ) => x.val)
+      (congrFun (congrArg Subtype.val h1) 1)
+    exact Subtype.ext h2
 
 /-- **(V) `i_G^G(1)` is irreducible at `toyD`**, without the axiom: a function in it is
 determined by its value at `1`. -/
 theorem toyD_isIrreducible_smoothInd : (toyTrivData (F := F)).smoothInd.IsIrreducible := by
   set D := toyTrivData (F := F)
-  let ev (f : D.SmoothIndV) : ℂ := ((f.1.1 1 : ↥(smoothVectors D.σ)) : ℂ)
+  let ev (f : D.SmoothIndV) : ℂ := (f.val.val 1).val
   have hev (f f' : D.SmoothIndV) (h : ev f = ev f') : f = f' := by
     refine Subtype.ext (Subtype.ext (funext fun g => ?_))
     have hg : g ∈ D.P := by
       change g ∈ (𝕋).whittB (emptyFlag _) (emptyFlag _)
       rw [whittB_emptyFlag]; trivial
-    have key (φ : D.SmoothIndV) : φ.1.1 g = D.normTwist (smoothRep D.σ) ⟨g, hg⟩ (φ.1.1 1) := by
-      have := Representation.mem_coindV.1 φ.1.2 ⟨g, hg⟩ 1
+    have key (φ : D.SmoothIndV) :
+        φ.val.val g = D.normTwist (smoothRep D.σ) ⟨g, hg⟩ (φ.val.val 1) := by
+      have := Representation.mem_coindV.1 φ.val.property ⟨g, hg⟩ 1
       simpa only [Subgroup.coe_subtype, mul_one] using this
     rw [key f, key f']
     exact congrArg _ (Subtype.ext h)
   obtain ⟨φ, hφ⟩ := toyD_exists_embedding (F := F)
   have hne : Nontrivial ↥(smoothVectors (trivialRep ↥(𝕋).G)) :=
-    ⟨⟨(1 : ℂ), (mem_smoothVectors_iff _).2 ⟨⊤, isOpen_univ, fun k _ => trivialRep_ρ_apply _ k _⟩⟩,
-      0, fun h => one_ne_zero (congrArg Subtype.val h : (1 : ℂ) = 0)⟩
+    ⟨⟨show (trivialRep ↥(𝕋).G).H from (1 : ℂ),
+      (mem_smoothVectors_iff _).2 ⟨⊤, isOpen_univ,
+      fun k _ => trivialRep_ρ_apply _ k _⟩⟩, 0, fun h => one_ne_zero (α := ℂ) (congrArg Subtype.val h)⟩
   have : Nontrivial D.SmoothIndV := hφ.nontrivial
   have : Nontrivial (Subrepresentation D.smoothInd) := by
     refine ⟨⊥, ⊤, fun h => ?_⟩
@@ -194,7 +203,8 @@ theorem toyD_isIrreducible_smoothInd : (toyTrivData (F := F)).smoothInd.IsIrredu
     refine hW (Subrepresentation.ext (Submodule.eq_bot_iff _ |>.2 fun f hf => h f hf))
   have hf1 : ev f ≠ 0 := fun h => hf (hev f 0 h)
   refine Subrepresentation.ext (Submodule.eq_top_iff'.2 fun f' => ?_)
-  have h : f' = (ev f' / ev f) • f := hev _ _ (div_mul_cancel₀ (ev f') hf1).symm
+  have h : f' = (ev f' / ev f) • f := hev _ _ (show ev f' = ev f' / ev f * ev f from
+    (div_mul_cancel₀ (ev f') hf1).symm)
   rw [h]
   exact W.toSubmodule.smul_mem _ hfW
 

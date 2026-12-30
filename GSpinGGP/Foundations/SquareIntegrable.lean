@@ -155,7 +155,7 @@ theorem isGRegular_congr (h : ω.IsEquivalent ω') : IsGRegular M ω ↔ IsGRegu
 
 /-- If `N_G(M) ≤ M`, every representation of `M` is `G`-regular. -/
 theorem isGRegular_of_normalizer_le (hM : Subgroup.normalizer (M : Set G) ≤ M)
-    (ω : UnitaryRep ↥M) : IsGRegular M ω := fun n hn => (hn (hM n.2)).elim
+    (ω : UnitaryRep ↥M) : IsGRegular M ω := fun n hn => (hn (hM n.property)).elim
 
 /-- For `M = G` every representation is `G`-regular. -/
 theorem isGRegular_top (ω : UnitaryRep ↥(⊤ : Subgroup G)) : IsGRegular ⊤ ω :=
