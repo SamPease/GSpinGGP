@@ -84,7 +84,7 @@ theorem mult_eq_of_equiv_smoothRep (ψ : NontrivialAddChar F) (d : GGPData F)
     mult ψ d π = mult ψ d π' := by
   rw [mult_eq_multiplicity, mult_eq_multiplicity, ← multiplicity_smoothRep,
     ← multiplicity_smoothRep]
-  exact Representation.multiplicity_eq_of_equiv e _ _
+  exact Representation.formMultiplicity_eq_of_equiv e _ _
 
 open Classical in
 /-- **Grouping by classes.** If the coefficients `b_j` add up to `0` on every isomorphism class of

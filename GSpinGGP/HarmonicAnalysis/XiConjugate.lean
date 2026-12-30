@@ -110,7 +110,7 @@ theorem xi_conj [SecondCountableTopology G] {k : G} (hk : k ∈ I.K) (g : G) :
   let e : ↥I.P ≃ₜ* ↥(I.conj hk).P := (TauCeti.ContinuousAut.conj k).subgroupMap I.P
   have h := I.xi_map (I.conj hk) (MulAut.conj k).toMonoidHom
     (TauCeti.ContinuousAut.conj k).continuous (fun p => (e p).2)
-    (fun p => congrArg NNReal.toReal (Measure.modularCharacter_continuousMulEquiv e p)) hK g
+    (fun p => congrArg NNReal.toReal (e.modularCharacter_apply p)) hK g
   rw [← h]
   exact (((I.conj hk).xi_mul_right_mem_K (k * g) (I.K.inv_mem hk)).trans
     ((I.conj hk).xi_mul_left_mem_K hk g)).symm

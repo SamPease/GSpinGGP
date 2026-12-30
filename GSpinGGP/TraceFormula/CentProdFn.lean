@@ -2,9 +2,9 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import TauCeti.Topology.LocallyConstant.Basic
 import GSpinGGP.TraceFormula.TxHarmonic
 import GSpinGGP.TraceFormula.Basic
-import GSpinGGP.Foundations.LocallyConstantQuotient
 
 /-!
 # Functions of product type on the centralizer of `diag x`
@@ -256,7 +256,7 @@ theorem isLocallyConstant_prodFn_centralizer
   have hq : Topology.IsQuotientMap (d.centProdCent hx hss) :=
     (d.isOpenMap_centProdCent hx hss).isQuotientMap ((d.continuous_centProd hx).subtype_mk _)
       (d.surjective_centProdCent hx hss)
-  refine hq.isLocallyConstant_of_comp ?_
+  refine hq.isLocallyConstant_comp_iff.mp ?_
   have e : ((fun g : ↥(Subgroup.centralizer {d.diag x}) => d.prodFn hx f' f₁ f₂ (g : ↥d.G)) ∘
       d.centProdCent hx hss) = tensorFn f' f₁ f₂ := by
     funext p

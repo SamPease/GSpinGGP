@@ -20,7 +20,7 @@ import GSpinGGP.GGP.UnitaryCharacters
    (`GGPData.pairEquiv`), `π^∞` is an irreducible admissible representation of the product
    (`Representation.IsAdmissible.comp_continuousMulEquiv`);
 3. by Flath's Theorem 1 (`flath_tensor_decomposition`) it is `ρ₀ ⊗ ρ`, and multiplicities are
-   invariant under equivalence (`Representation.multiplicity_eq_of_equiv`).
+   invariant under equivalence (`Representation.formMultiplicity_eq_of_equiv`).
 
 `F : Type*`, as when `emoryTakeda_mult_le_one` was an axiom.
 -/
@@ -63,7 +63,7 @@ theorem emoryTakeda_mult_le_one (d : GGPData F) (ψ : NontrivialAddChar F) (π :
   rw [← multiplicity_smoothRep]
   have hcomp : (smoothRep π) = ((smoothRep π).comp d.pair).comp (d.fst.prod d.snd) := by
     rw [MonoidHom.comp_assoc, d.pair_comp_prod, MonoidHom.comp_id]
-  rw [hcomp, Representation.multiplicity_eq_of_equiv (e.res (d.fst.prod d.snd))]
+  rw [hcomp, Representation.formMultiplicity_eq_of_equiv (e.res (d.fst.prod d.snd))]
   exact panYan_mult_le_one d ψ ρ₀ ρ h₀ h₀' h₁ h₁'
 
 end GSpinGGP

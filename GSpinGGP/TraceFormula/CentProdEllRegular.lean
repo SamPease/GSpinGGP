@@ -155,7 +155,7 @@ theorem isCompact_restrictFix_of_centProd_mem_ellRegSet (hW : ¬ IsHypPlane d.QW
     IsCompact ((QuotientGroup.mk '' (Subgroup.centralizer ({g'} : Set ↥(d.restrictFix x hx).G) :
       Set ↥(d.restrictFix x hx).G)) :
         Set (↥(d.restrictFix x hx).G ⧸ (d.restrictFix x hx).AG)) := by
-  obtain ⟨KG, hKG, hKGs⟩ := exists_isCompact_subset_mul_of_isCompact_image_mk d.AG hy.2
+  obtain ⟨KG, hKG, hKGs⟩ := QuotientGroup.exists_isCompact_subset_image_mk (H := d.AG) hy.2
   have hA : IsCompact (GSpin.map (d.fixIsoW x) (d.restrictFix x hx).nondeg ⁻¹' (d.fst '' KG)) :=
     (GSpin.isClosedEmbedding_map _ _).isCompact_preimage (hKG.image d.continuous_fst)
   have hB : IsCompact
@@ -169,7 +169,9 @@ theorem isCompact_restrictFix_of_centProd_mem_ellRegSet (hW : ¬ IsHypPlane d.QW
     have h1 : Commute (d.fixEmbed hx s) (d.fixEmbed hx g') := hs.map _
     have h2 := d.commute_fixEmbed_torusPairHom hx s (t₁, t₂)
     exact (h1.mul_right h2).eq
-  obtain ⟨k, hk, n, ⟨p, hp, rfl⟩, he⟩ := hKGs _ hmem
+  obtain ⟨k, hk, hky⟩ := hKGs ⟨_, hmem, rfl⟩
+  obtain ⟨p, hp, hpe⟩ := QuotientGroup.eq.1 hky
+  have he : d.fixEmbed hx s = k * d.pair p := by rw [hpe]; group
   obtain ⟨hp1, hp2⟩ := hp
   rw [splitCentralGSpin, ite_eq_right_of_eq_false _ _ (eq_false hW)] at hp1
   rw [splitCentralGSpin, ite_eq_right_of_eq_false _ _ (eq_false hV)] at hp2

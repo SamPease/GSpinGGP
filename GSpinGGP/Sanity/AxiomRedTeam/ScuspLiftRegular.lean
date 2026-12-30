@@ -84,7 +84,7 @@ private theorem aG_eq_top_of_mem_ellRegSet {L : d.ReducedLeviDatum} {x : ↥d.G}
     (hx : x ∈ d.ellRegSet) : L.aG = ⊤ := by
   refine L.aG_eq_top_of_single_mem fun c => L.single_mem_aG ?_
   by_contra hc
-  obtain ⟨C, hC, hCT⟩ := exists_isCompact_subset_mul_of_isCompact_image_mk d.AG hx.2
+  obtain ⟨C, hC, hCT⟩ := QuotientGroup.exists_isCompact_subset_image_mk (H := d.AG) hx.2
   -- `H_M` is bounded on `G_x(F) ⊆ M(F)`
   set ι : ↥(d.centG x) → ↥L.M := fun g => ⟨g, hL.centG_le g.2⟩
   have hι : Continuous ι := continuous_subtypeVal.subtype_mk _
@@ -93,13 +93,15 @@ private theorem aG_eq_top_of_mem_ellRegSet {L : d.ReducedLeviDatum} {x : ↥d.G}
     (((continuous_apply c).comp L.continuous_HM).comp hι).continuousOn
   have hbd : ∀ m : ↥L.M, (m : ↥d.G) ∈ d.centG x → ‖L.HM m c‖ ≤ B := by
     intro m hm
-    obtain ⟨k, hk, a, ha, hka⟩ := hCT m hm
-    have haT : a ∈ d.centG x := Subgroup.center_le_centralizer _ (d.AG_le_center ha)
+    obtain ⟨k, hk, hky⟩ := hCT ⟨m, hm, rfl⟩
+    have ha : k⁻¹ * m ∈ d.AG := QuotientGroup.eq.1 hky
+    have hka : (m : ↥d.G) = k * (k⁻¹ * m) := by group
+    have haT : k⁻¹ * m ∈ d.centG x := Subgroup.center_le_centralizer _ (d.AG_le_center ha)
     have hkT : k ∈ d.centG x := by
-      rw [show k = m * a⁻¹ by rw [hka]; group]
+      rw [show k = m * (k⁻¹ * m)⁻¹ by rw [hka]; group]
       exact (d.centG x).mul_mem hm ((d.centG x).inv_mem haT)
-    rw [show m = ι ⟨k, hkT⟩ * ι ⟨a, haT⟩ from Subtype.ext hka, L.HM_mul, Pi.add_apply,
-      L.HM_apply_eq_zero_of_mem_AG (m := ι ⟨a, haT⟩) ha hc, add_zero]
+    rw [show m = ι ⟨k, hkT⟩ * ι ⟨k⁻¹ * m, haT⟩ from Subtype.ext hka, L.HM_mul,
+      Pi.add_apply, L.HM_apply_eq_zero_of_mem_AG (m := ι ⟨k⁻¹ * m, haT⟩) ha hc, add_zero]
     exact hB ⟨k, hkT⟩ hk
   -- hence `H_M(a)_c = 0` on `A_M(F)`
   have h0 : ∀ a : ↥L.M, (a : ↥d.G) ∈ L.AMF → L.HM a c = 0 := by

@@ -207,10 +207,10 @@ theorem rankOne_unfolding : let d := rankOne (K := F)
   have hS := modularCharacter_comap_eq_one hψ U modularCharacter_GL_eq_one hU
     d.modularCharacter_auxBarH
   have : (haar : Measure ↥U).IsMulRightInvariant :=
-    isMulRightInvariant_haar_of_modularCharacter_eq_one hU
+    Measure.isMulRightInvariant_of_modularCharacter_eq_one_of_regular haar hU
   have : (haar : Measure (GL (Fin d.r) F)).IsMulRightInvariant := isMulRightInvariant_haar_GL
   have : (haar : Measure ↥d.auxBarH).IsMulRightInvariant :=
-    isMulRightInvariant_haar_of_modularCharacter_eq_one hS
+    Measure.isMulRightInvariant_of_modularCharacter_eq_one_of_regular haar hS
   -- the invariant measure of `U\GL_r`, transported to `(H̃/A)\(H_{Q̄}/F^×)`
   obtain ⟨m, hm, _⟩ := weil_quotient U.subtype continuous_subtypeVal
     hUc.isClosedEmbedding_subtypeVal (haar : Measure (GL (Fin d.r) F)) (haar : Measure ↥U)

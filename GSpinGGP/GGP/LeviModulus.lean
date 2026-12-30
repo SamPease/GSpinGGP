@@ -1700,14 +1700,15 @@ theorem modularCharacter_M_eq_one (m : ↥L.M) : Measure.modularCharacter m = 1 
   let eM := d.flagLeviGEquivProd L.bW L.wtW L.bV L.wtV
   have hm : m = eM (eM.symm m) := (eM.right_inv m).symm
   conv_lhs => rw [hm]
-  rw [Measure.modularCharacter_continuousMulEquiv eM, Measure.modularCharacter_prod,
+  rw [eM.modularCharacter_apply, Measure.modularCharacter_prod,
     modularCharacter_flagLevi_eq_one d.nondeg L.hsW,
     modularCharacter_flagLevi_eq_one d.nondeg_QV L.hsV, mul_one]
 
 /-- **The Haar measure of a Levi subgroup `L.M` is right invariant** (Levi subgroups as in
 Thesis §5.1.2). -/
 instance isMulRightInvariant_haar_levi : (Measure.haar : Measure ↥L.M).IsMulRightInvariant :=
-  Measure.isMulRightInvariant_haar_of_modularCharacter_eq_one L.modularCharacter_M_eq_one
+  Measure.isMulRightInvariant_of_modularCharacter_eq_one_of_regular Measure.haar
+    L.modularCharacter_M_eq_one
 
 /-- `L.M` normalizes `L.U`. -/
 theorem conj_mem_U (m : ↥L.M) {u : ↥d.G} (hu : u ∈ L.U) :
@@ -1806,7 +1807,7 @@ theorem mulEquivHaarChar_conjU (m : ↥L.M) :
   have hmod := L.modularCharacter_le_eq_mul_mulEquivHaarChar (d.whittU_le_whittB L.FW L.FV) le_rfl
     ⟨m, L.isLevi.le m.property⟩
   have h1 : Measure.modularCharacter (⟨m, L.isLevi.le m.property⟩ : ↥(L.P.subgroupOf L.M)) = 1 := by
-    rw [← Measure.modularCharacter_continuousMulEquiv eM]
+    rw [← eM.modularCharacter_apply]
     exact L.modularCharacter_M_eq_one m
   rw [h1, one_mul] at hmod
   exact hmod.symm

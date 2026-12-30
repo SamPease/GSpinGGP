@@ -101,7 +101,7 @@ theorem exists_lintegral_pair : ∃ c : ℝ≥0∞, c ≠ 0 ∧ c ≠ ⊤ ∧ �
 /-- **`H` is unimodular**: `H/A_{G,H}` is, and `A_{G,H}` is central. -/
 theorem isMulRightInvariant_haar_H : (Measure.haar : Measure ↥d.H).IsMulRightInvariant := by
   have := d.isMulRightInvariant_haar_HmodAGH
-  refine Measure.isMulRightInvariant_haar_of_modularCharacter_eq_one fun h => ?_
+  refine Measure.isMulRightInvariant_of_modularCharacter_eq_one_of_regular Measure.haar fun h => ?_
   rw [(TopologicalGroup.IsSES.ofClosedSubgroup d.AGHinH d.isClosed_AGHinH
     ).modularCharacter_eq_of_commute
     (b := h) fun a => Subtype.ext (Subgroup.mem_center_iff.mp (d.AGH_le_center a.2) h).symm]
