@@ -189,7 +189,8 @@ theorem toyD_isIrreducible_smoothInd : (toyTrivData (F := F)).smoothInd.IsIrredu
   have hne : Nontrivial ↥(smoothVectors (trivialRep ↥(𝕋).G)) :=
     ⟨⟨show (trivialRep ↥(𝕋).G).H from (1 : ℂ),
       (mem_smoothVectors_iff _).2 ⟨⊤, isOpen_univ,
-      fun k _ => trivialRep_ρ_apply _ k _⟩⟩, 0, fun h => one_ne_zero (α := ℂ) (congrArg Subtype.val h)⟩
+      fun k _ => trivialRep_ρ_apply _ k _⟩⟩,
+      0, fun h => one_ne_zero (α := ℂ) (congrArg Subtype.val h)⟩
   have : Nontrivial D.SmoothIndV := hφ.nontrivial
   have : Nontrivial (Subrepresentation D.smoothInd) := by
     refine ⟨⊥, ⊤, fun h => ?_⟩
