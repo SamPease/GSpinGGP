@@ -53,8 +53,8 @@ variable {M : Type u} [Group M] [TopologicalSpace M]
 /-- **`ω` is square-integrable modulo `A`** (Beuzart-Plessis, Astérisque 418, §2.2, p. 44;
 Waldspurger 2003, §III.1, p. 263, on smooth vectors): `ω` is irreducible, `A` acts by a character,
 and `m A ↦ |⟨ω(m) v, w⟩|` is square-integrable on `M / A` for all `v`, `w`.  The value at a coset is
-read off at the representative `q.out`; any other gives the same (`HasCentralChar.norm_inner_ρ_out`).
-The measure is a left Haar measure of the group `M / A`.  Unified: no field is involved. -/
+read off at the representative `q.out`; any other gives the same
+(`HasCentralChar.norm_inner_ρ_out`).  The measure is a left Haar measure of the group `M / A`.  Unified: no field is involved. -/
 def IsSquareIntegrableMod [IsTopologicalGroup M] [LocallyCompactSpace M] (A : Subgroup M)
     [A.Normal] (ω : UnitaryRep M) : Prop :=
   letI : MeasurableSpace (M ⧸ A) := borel (M ⧸ A)

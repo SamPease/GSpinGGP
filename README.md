@@ -60,7 +60,7 @@ As of December 2026:
   depends on 6 of them. A `sorry` is a step this project still owes.
 - **Assumed results.** Results from the literature are assumed as `axiom`s in `GSpinGGP/Literature/`, each
   with a docstring citing its source. They are where the formalization stops, and are not meant to be
-  proved here. There are 55; `local_ggp` uses 46 of the 55. All of them enter through its non-archimedean
+  proved here. There are 58; `local_ggp` uses 46 of the 58. All of them enter through its non-archimedean
   case. They are described under [Literature axioms](#literature-axioms).
 - **Definitions are never axiomatized.** `GSpinGGP/Sanity/` checks key definitions on small cases (a
   few of these checks are hand computations recorded as `sorry` statements).
@@ -130,12 +130,12 @@ There are two classes of axiom:
   stated without proof in their sources.)
 - A **derived** axiom is a short, explicit combination of such statements, or a printed statement
   whose hypotheses are checked for our object in the docstring only; the docstring quotes the
-  ingredients and gives the steps. 43 of the 55 are derived (`scripts/derived-axioms.txt`); each is
+  ingredients and gives the steps. 46 of the 58 are derived (`scripts/derived-axioms.txt`); each is
   described [below](#the-derived-axioms).
 
 ### Axioms not used by the main theorem
 
-Nine of the 55 are not used by `local_ggp`. They are inputs of steps not yet assembled.
+Twelve of the 58 are not used by `local_ggp`. They are inputs of steps not yet assembled.
 
 | Axiom | Source | Intended for |
 |---|---|---|
@@ -148,6 +148,9 @@ Nine of the 55 are not used by `local_ggp`. They are inputs of steps not yet ass
 | `waldspurger2010_lemme_3_7_i` | Waldspurger 2010 (*2ème partie*), Lemme 3.7(i), p. 31 | the same |
 | `waldspurger2010_lemme_3_7_ii_top` | Waldspurger 2010 (*2ème partie*), Lemme 3.7(ii), p. 31, for `h = k`, and Lemme 3.6, p. 27 | the same |
 | `waldspurger2010_kirillov` | Waldspurger 2010 (*2ème partie*), p. 73 | the same |
+| `waldspurger2003_prop_III_4_1_i` | Waldspurger 2003, Prop. III.4.1(i), p. 269, and its proof | the proof of Thesis Thm 9.2.1 and Lemma 9.2.3 |
+| `waldspurger2003_prop_IV_2_2_i` | Waldspurger 2003, Prop. IV.2.2(i), p. 284 | the same |
+| `bp_thm_2_6_1_orbit` | Beuzart-Plessis, Thm 2.6.1, p. 53; Waldspurger 2003, Prop. VI.3.1 and Thm VII.2.5 | the same |
 
 ### Where some of the used axioms enter
 
@@ -405,6 +408,31 @@ the special subgroup, the normalizations of `dg`) are written in the docstrings.
   third assume that the trace form is nondegenerate on the centralizers `𝔪_x`, the standing
   hypothesis on the normalizing form, which holds for every flag Levi datum:
   `FlagLeviDatum.restrictForm_lieCentralizer_nondegenerate`.
+
+</details>
+
+<details>
+<summary>Tempered representations and the Plancherel formula (3)</summary>
+
+These are printed for connected reductive groups and applied to `GSpin(W) × GSpin(V)`; the
+identifications of parabolic and Levi subgroups with flag data, of the split centre `A_M(F)`, of
+smooth and unitary induction, and of square-integrability are written in the docstrings.
+
+- `waldspurger2003_prop_III_4_1_i`: Waldspurger 2003, Prop. III.4.1(i): an irreducible tempered
+  representation occurs in a representation induced from an irreducible square-integrable
+  representation of a Levi subgroup. The statement is printed for a subquotient; that it is a
+  subrepresentation is in the printed proof. Waldspurger's definition of tempered is a bound on
+  matrix coefficients, which is proved here for the definition by weak containment.
+- `waldspurger2003_prop_IV_2_2_i`: Waldspurger 2003, Prop. IV.2.2(i): the induction of an irreducible
+  square-integrable `G`-regular representation is irreducible. The identification of `W(G|M)` with
+  `N_G(M)/M` is written in the docstring.
+- `bp_thm_2_6_1_orbit`: Beuzart-Plessis Thm 2.6.1, the matricial Paley–Wiener theorem with the
+  Plancherel formula, for sections supported on one connected component of the tempered dual, given
+  as smooth families of operators on the unramified twists of one induced representation, invariant
+  under intertwining operators. That such a family defines a section in the source's sense uses his
+  normalized intertwining operators (2.4.3) and Waldspurger 2003, Prop. III.4.1(ii); the constants of
+  the Plancherel measure are absorbed in the density, whose smoothness is Waldspurger 2003,
+  Lemme V.2.1.
 
 </details>
 

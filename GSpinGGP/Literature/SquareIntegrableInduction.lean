@@ -47,8 +47,8 @@ The two axioms use the following identifications.
   si tous les coefficients de `π` sont de carré intégrable sur `A_G \ G`."  For `ω` a unitary
   representation of `M(F)` with `L.IsSquareIntegrable ω`, the representation on `ω^∞` is irreducible
   and admissible (P. Cartier's corollary of Bernstein's theorem, the axioms
-  `cartier_smoothVectors_dense_admissible` and `cartier_admissible_leviQuot`), its central character is unitary, and its
-  coefficients are the `m ↦ ⟨ω(m) v, w⟩`, `v, w ∈ ω^∞`, since the smooth dual of an admissible
+  `cartier_smoothVectors_dense_admissible` and `cartier_admissible_leviQuot`), its
+  central character is unitary, and its coefficients are the `m ↦ ⟨ω(m) v, w⟩`, `v, w ∈ ω^∞`, since the smooth dual of an admissible
   unitary representation is its complex conjugate.  So `ω^∞` is square-integrable in Waldspurger's
   sense.  Conversely, let `(ω, E)` be irreducible and square-integrable in Waldspurger's sense.  By
   Lemme III.1.3, p. 264 ("Toute représentation admissible de carré intégrable de `G` est unitaire et
@@ -61,9 +61,9 @@ The two axioms use the following identifications.
 **Three cases.**  Both axioms are non-archimedean, as their source is, and have real counterparts,
 in terms of `(𝔤, K)`-modules and with the `ν ∈ i𝔞*` kept apart from the square-integrable
 representation of `⁰M`.  For the first: N. R. Wallach, *Real reductive groups I*, Prop. 5.2.5,
-p. 142 (an irreducible tempered `(𝔤, K)`-module is a summand of some `I_{P,σ,iν}`; "square-integrable"
-is there "rapidly decreasing").  For the second: *Real reductive groups II*, Cor. 12.5.4, p. 161, for
-`ν` off the root hyperplanes, and Thm 13.6.1, p. 249, for the general case (a spanning set of the
+p. 142 (an irreducible tempered `(𝔤, K)`-module is a summand of some `I_{P,σ,iν}`;
+"square-integrable" is there "rapidly decreasing").  For the second: *Real reductive groups II*, Cor. 12.5.4, p. 161,
+for `ν` off the root hyperplanes, and Thm 13.6.1, p. 249, for the general case (a spanning set of the
 commutant of `I_{P,σ,iν}` indexed by the stabilizer of `(σ, iν)` in `W(A)`).
 -/
 
@@ -94,8 +94,8 @@ admissible irréductible de carré intégrable `ω` de `M` tels que `π` soit so
    `IwasawaDecomp.exists_norm_coeff_le_of_mem_smoothVectors`.  The representation on `π^∞` is
    irreducible and admissible (Cartier, as in (c) of the module docstring).
 3. *The inducing data*: (a), (b) and (c) of the module docstring.  The pair `(P, ω)` gives `L`, and
-   `D` with the flags of `L`, a compact `D.K` with `G = P K` (the Iwasawa decomposition, p. 240), and
-   `D.σ` the completion of `ω`, carried to `P/U`.
+   `D` with the flags of `L`, a compact `D.K` with `G = P K` (the Iwasawa decomposition, p. 240),
+   and `D.σ` the completion of `ω`, carried to `P/U`.
 
 The case `P = G`, `ω = π` is included. -/
 axiom waldspurger2003_prop_III_4_1_i {F : Type} [NontriviallyNormedField F] [PAdicField F]
@@ -120,8 +120,8 @@ définie. On dit que `ω` est `G`-régulière si `ω ≄ sω` pour tout `s ∈ W
 1. *The inducing data and square-integrability*: (a), (b) and (c) of the module docstring.
 2. *`G`-regularity.*  `W^G = N_G(A_0)/M_0`, and `n ↦ Ad(n)` induces `W(G|M) ≅ N_{G(F)}(M)/M(F)`: if
    `n` normalizes `M`, then `n A_0 n⁻¹` is a maximal split torus of `M`, hence `m n` normalizes
-   `A_0` for some `m ∈ M(F)`.  So `IsGRegular L.M ω`, which quantifies over `n ∈ N_{G(F)}(M) ∖ M(F)`,
-   is Waldspurger's condition; for irreducible unitary representations, equivalence of the smooth
+   `A_0` for some `m ∈ M(F)`.  So `IsGRegular L.M ω`, which quantifies over
+   `n ∈ N_{G(F)}(M) ∖ M(F)`, is Waldspurger's condition; for irreducible unitary representations, equivalence of the smooth
    vectors is unitary equivalence (Schur's lemma).
 
 `Representation.IsIrreducible` is: nonzero, with no invariant subspaces other than `0` and the whole

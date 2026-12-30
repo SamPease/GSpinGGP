@@ -11,7 +11,8 @@ import GSpinGGP.TraceFormula.Analytic
 * `bp_thm_2_6_1_orbit` — R. Beuzart-Plessis, *A local trace formula for the Gan-Gross-Prasad
   conjecture for unitary groups: the Archimedean case*, Astérisque 418 (2020), Theorem 2.6.1, p. 53
   (the matricial Paley–Wiener theorem and the Plancherel formula), for sections supported on one
-  connected component of `𝒳_temp(G)`, specialized to `G = GSpin(W) × GSpin(V)` over a `p`-adic field.
+  connected component of `𝒳_temp(G)`, specialized to `G = GSpin(W) × GSpin(V)` over a `p`-adic
+  field.
 
 Beuzart-Plessis takes the `p`-adic case from J.-L. Waldspurger, *La formule de Plancherel pour les
 groupes p-adiques (d'après Harish-Chandra)*, J. Inst. Math. Jussieu 2 (2003), 235–333: Prop. VI.3.1,
@@ -40,8 +41,8 @@ namespace GSpinGGP
 
 Let `P = MU` be a parabolic subgroup of `G(F)`, `σ` an irreducible square-integrable representation
 of `M(F)` and `π_ν = i_P^G(σ_{iν})` for `ν ∈ a*_M`.  There is a smooth function `μ ≥ 0` on
-`i a*_{M,F}` such that, for every smooth family `T_ν ∈ End(π_ν)`, bi-invariant under an open subgroup
-and invariant under intertwining operators, the function
+`i a*_{M,F}` such that, for every smooth family `T_ν ∈ End(π_ν)`, bi-invariant under an open
+subgroup and invariant under intertwining operators, the function
 `f_T(g) = ∫_{i a*_{M,F}} μ(ν) Trace(π_ν(g⁻¹) T_ν) dν` lies in the Harish-Chandra Schwartz space
 `𝒞(G(F))` and `π_ν(f_T) = T_ν` for every `ν`.
 
@@ -63,9 +64,9 @@ and invariant under intertwining operators, the function
   extended to direct sums "by `π = π₁ ⊕ ⋯ ⊕ π_k ↦ T_π = T_{π₁} ⊕ ⋯ ⊕ T_{π_k}` […] where the `π_i`'s
   are irreducible", "such that for any parabolic subgroup `P = MU` and for all `σ ∈ Π₂(M)`, setting
   `π_K = i_{P∩K}^K(σ|_{P∩K})` and `π_λ = i_P^G(σ_λ)` for all `λ ∈ i𝒜*_M`, the function
-  `λ ∈ i𝒜*_M ↦ T_{π_λ} ∈ End(π_λ)^∞ ≃ End(π_K)^∞` is smooth"; `K` is "a maximal compact subgroup of
-  `G(F)` which is special in the `p`-adic case".  For `p`-adic `F`, `𝒞(𝒳_temp(G), ℰ(G))` is the
-  subspace of the `T` whose support "is contained in a finite union of connected components".
+  `λ ∈ i𝒜*_M ↦ T_{π_λ} ∈ End(π_λ)^∞ ≃ End(π_K)^∞` is smooth"; `K` is "a maximal compact subgroup
+  `K` of `G(F)` which is special in the `p`-adic case".  For `p`-adic `F`, `𝒞(𝒳_temp(G), ℰ(G))` is
+  the subspace of the `T` whose support "is contained in a finite union of connected components".
 * P. 52: `dπ` is the measure with `∫ φ(π) dπ = ∑_M |W(G,M)|⁻¹ ∑_{𝒪 ∈ Π₂(M)/i𝒜*_{M,F}}
   [i𝒜^∨_{M,σ} : i𝒜^∨_{M,F}]⁻¹ ∫_{i𝒜*_{M,F}} φ(i_P^G(σ_λ)) dλ`, and `μ(π) = d(σ) j(σ)⁻¹` for
   `π = i_M^G(σ)`.
@@ -83,21 +84,21 @@ and invariant under intertwining operators, the function
    `L.iaMF` is `i𝒜*_{M,F}`.
 2. *The section.*  Given `T` as in the statement, define `T_ρ` for `ρ ∈ Temp(G)`: if some unitary
    `G(F)`-embedding `j : ρ → π_ν` exists, `T_ρ = j* T_ν j`; otherwise `T_ρ = 0`.  This is well
-   defined: for `j' : ρ → π_{ν'}`, invariance for `A = j' j*` gives `j' j* T_ν = T_{ν'} j' j*`, hence
-   `j* T_ν j = j'* T_{ν'} j'`.  Invariance for the projections `j j*` shows that `T_ν` is the direct
+   defined: for `j' : ρ → π_{ν'}`, invariance for `A = j' j*` gives `j' j* T_ν = T_{ν'} j' j*`,
+   hence `j* T_ν j = j'* T_{ν'} j'`.  Invariance for the projections `j j*` shows that `T_ν` is the direct
    sum of the `T_ρ` over the constituents of `π_ν`.  Since `T_ν` is bi-invariant under an open
    subgroup, `T_ρ ∈ End(ρ)^∞` (p. 42: for `p`-adic `F`, `End(π)^∞` consists of the operators
    bi-invariant under an open subgroup).
 3. *Smoothness on `P`.*  The hypothesis is that `ν ↦ T_ν` is smooth in the compact picture of
    `D.K`, which is any compact subgroup with `G = P K`.  Let `K₀` be special maximal compact.  The
    identifications of the `π_ν` with `π_0` attached to `D.K` and `K₀` differ by multiplication by
-   `e^{i⟨ν, H_K − H_{K₀}⟩}`, where `H_K` and `H_{K₀}` are the extensions `H_P` of `H_M`.  The function
-   `H_K − H_{K₀}` is left `P(F)`-invariant and continuous with values in the discrete group
+   `e^{i⟨ν, H_K − H_{K₀}⟩}`, where `H_K` and `H_{K₀}` are the extensions `H_P` of `H_M`.  The
+   function `H_K − H_{K₀}` is left `P(F)`-invariant and continuous with values in the discrete group
    `𝒜_{M,F}`, so it takes finitely many values on the compact space `P(F)\G(F)`, and the
    multiplication operator is a finite sum of `e^{i⟨ν, H⟩}` times projections: it is smooth in `ν`
    for the operator norm, with its inverse.  The norms of `π_0` attached to `D.K` and `K₀` are
-   proportional (`IwasawaDecomp.exists_integral_K_eq_mul`).  So smoothness for `D.K` and for `K₀` are
-   equivalent.  In the picture of `K₀`, all `T_ν` lie in the operators bi-invariant under
+   proportional (`IwasawaDecomp.exists_integral_K_eq_mul`).  So smoothness for `D.K` and for `K₀`
+   are equivalent.  In the picture of `K₀`, all `T_ν` lie in the operators bi-invariant under
    `K' ∩ K₀`, a finite-dimensional space, where smoothness in norm is smoothness in `End(π_K)^∞`.
 4. *Smoothness on the other pairs `(P', σ')`.*  If no `i_{P'}^G(σ'_λ)` has a constituent in common
    with some `π_ν`, then `T_{i(σ'_λ)} = 0` for all `λ`.  Otherwise, by Harish-Chandra (Waldspurger
@@ -108,17 +109,18 @@ and invariant under intertwining operators, the function
    `𝒞(𝒳_temp(G), ℰ(G))`, with support in one component.
 5. *The integral.*  The orbits in `⋃_M Π₂(M)/i𝒜*_{M,F}` with image this component are the conjugates
    of that of `σ`; each contributes the same integral.  So
-   `f_T(g) = c ∫_{i𝒜*_{M,F}} Trace(π_ν(g⁻¹) T_ν) μ(π_ν) dν` with a constant `c > 0` independent of `T`,
-   which also absorbs the normalizations of the Haar measures (`Measure.haar` on `G(F)`,
-   `Measure.addHaar` on `L.iaMF`).  The `μ` of the statement is `ν ↦ c μ(π_ν)`.  It is periodic; it is
-   nonnegative and smooth, since `d(σ_{iν}) = d(σ)` and `j(σ_{iν})⁻¹` is a positive multiple of
-   Waldspurger's `μ(σ_{iν})` (2003, Lemme V.2.1, p. 292: "La fonction `μ` est une fonction rationnelle
-   régulière sur `𝒪`. Pour tout `ω ∈ 𝒪`, on a `μ(ω) ⩾ 0`").
+   `f_T(g) = c ∫_{i𝒜*_{M,F}} Trace(π_ν(g⁻¹) T_ν) μ(π_ν) dν` with a constant `c > 0` independent of
+   `T`, which also absorbs the normalizations of the Haar measures (`Measure.haar` on `G(F)`,
+   `Measure.addHaar` on `L.iaMF`).  `T_ν` has finite rank, so `hilbertTrace` is the trace,
+   and the integrand depends only on the class of `ν` (`IsIntertwiningInvariant.map_add`).  The `μ`
+   of the statement is `ν ↦ c μ(π_ν)`.  It is periodic; it is nonnegative and smooth, since `d(σ_{iν}) = d(σ)` and `j(σ_{iν})⁻¹` is a positive multiple of
+   Waldspurger's `μ(σ_{iν})` (2003, Lemme V.2.1, p. 292: "La fonction `μ` est une fonction
+   rationnelle régulière sur `𝒪`. Pour tout `ω ∈ 𝒪`, on a `μ(ω) ⩾ 0`").
 6. *The Schwartz space.*  `LocalIsSchwartz F IW.xiHC d.logNormG` is `𝒞(G(F))` of §1.5, pp. 24–26.
    Another choice of the minimal parabolic subgroup and of the compact subgroup in `IW` replaces
    `Ξ^G` by an equivalent function, and the space is the same.
-7. *The operators.*  `(π(f)e, e')` is `⟪e', π(f) e⟫` in Lean (inner products are linear in the second
-   variable).  The integral converges absolutely (Waldspurger 2003, Lemme II.1.5).
+7. *The operators.*  `(π(f)e, e')` is `⟪e', π(f) e⟫` in Lean (inner products are linear in the
+   second variable).  The integral converges absolutely (Waldspurger 2003, Lemme II.1.5).
 
 The statement is weaker than the print: one component only, no uniqueness of `f_T`, no topology, and
 nothing on the `π(f_T)` for `π` outside the component. -/
