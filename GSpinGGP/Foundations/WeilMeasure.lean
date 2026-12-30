@@ -3,11 +3,12 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import Mathlib
+import TauCeti.Topology.Compactness.LocallyCompact
 
 /-!
 # Weil measures on coset spaces (generic)
 
-This file imports Mathlib only and knows nothing about GSpin.
+This file imports Mathlib and Tau Ceti only and knows nothing about GSpin.
 
 For a homomorphism `ι : S →* Γ` of groups, `CosetSpace ι` is the space `ι(S)\Γ` of *right*
 cosets `ι(S)γ`, with the quotient topology and its Borel σ-algebra. A measure `m` on it is a
@@ -420,18 +421,9 @@ is locally compact). -/
 theorem CosetSpace.exists_isCompact_image_superset {S Γ : Type*} [Group S] [Group Γ]
     [TopologicalSpace Γ] [IsTopologicalGroup Γ] [LocallyCompactSpace Γ] (ι : S →* Γ)
     {K : Set (CosetSpace ι)} (hK : IsCompact K) :
-    ∃ K' : Set Γ, IsCompact K' ∧ K ⊆ CosetSpace.mk ι '' K' := by
-  have hopen : IsOpenMap (CosetSpace.mk ι) := by
-    have := isOpenMap_quotient_mk'_mul (Γ := ι.range) (T := Γ)
-    exact this
-  choose N hNc hN using fun q : CosetSpace ι => exists_compact_mem_nhds (CosetSpace.out ι q)
-  obtain ⟨t, ht⟩ := hK.elim_finite_subcover (fun q => CosetSpace.mk ι '' interior (N q))
-    (fun q => hopen _ isOpen_interior) fun q _ => Set.mem_iUnion.2
-      ⟨q, CosetSpace.out ι q, mem_interior_iff_mem_nhds.2 (hN q), CosetSpace.mk_out ι q⟩
-  refine ⟨⋃ q ∈ t, N q, t.isCompact_biUnion fun q _ => hNc q, fun q hq => ?_⟩
-  obtain ⟨q', hq', γ, hγ, rfl⟩ : ∃ q' ∈ t, q ∈ CosetSpace.mk ι '' interior (N q') := by
-    simpa using ht hq
-  exact ⟨γ, Set.mem_biUnion hq' (interior_subset hγ), rfl⟩
+    ∃ K' : Set Γ, IsCompact K' ∧ K ⊆ CosetSpace.mk ι '' K' :=
+  (isOpenMap_quotient_mk'_mul (Γ := ι.range) (T := Γ)).exists_isCompact_subset_image hK
+    fun q _ => ⟨CosetSpace.out ι q, CosetSpace.mk_out ι q⟩
 
 /-- **A Weil measure is finite on compact sets**.
 Proved from the defining formula alone.

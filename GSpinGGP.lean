@@ -116,7 +116,6 @@ import GSpinGGP.Foundations.IsometryGradingBound
 import GSpinGGP.GGP.PairBlock
 import GSpinGGP.GGP.Steinberg
 import GSpinGGP.Foundations.LocalFieldBridge
-import GSpinGGP.Foundations.UltrametricInverse
 import GSpinGGP.Foundations.FourierSelfDual
 import GSpinGGP.Foundations.TestFnProd
 import GSpinGGP.Foundations.TestFnTensor

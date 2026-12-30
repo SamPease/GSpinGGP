@@ -83,17 +83,17 @@ theorem isGammaElt_iff_mem_txEllRegSet {u : ↥(d.torusOf x)}
       have : LocallyCompactSpace ↥(GSpin d.QW) := (isClosed_GSpin d.QW).locallyCompactSpace
       have : LocallyCompactSpace ↥(d.torusOf (u : ↥(GSpin d.QW))) :=
         (d.isClosed_torusOf _).locallyCompactSpace
-      obtain ⟨K, hK, hKs⟩ := exists_isCompact_subset_mul_of_isCompact_image_mk
-        (d.scalarsIn (d.torusOf (u : ↥(GSpin d.QW)))) (s := Set.univ)
-        (by rw [Set.image_univ, Set.range_eq_univ.2 QuotientGroup.mk_surjective]
-            exact isCompact_univ)
+      obtain ⟨K, hK, hKs⟩ := QuotientGroup.exists_isCompact_subset_image_mk
+        (H := d.scalarsIn (d.torusOf (u : ↥(GSpin d.QW)))) isCompact_univ
       refine ⟨Subtype.val '' K, hK.image continuous_subtypeVal, fun s hs => ?_⟩
       have hsT : (s : ↥(GSpin d.QW)) ∈ d.torusOf (u : ↥(GSpin d.QW)) := by
         rw [hT]
         exact ⟨s.2, Subgroup.mem_centralizer_singleton_iff.2 (congrArg Subtype.val hs.eq)⟩
-      obtain ⟨k, hk, n, hn, hkn⟩ := hKs ⟨s, hsT⟩ trivial
-      obtain ⟨c, hc⟩ := Subgroup.mem_subgroupOf.1 hn
-      exact ⟨k, ⟨k, hk, rfl⟩, c, by rw [hc]; exact congrArg Subtype.val hkn⟩
+      obtain ⟨k, hk, hky⟩ := hKs (Set.mem_univ (QuotientGroup.mk ⟨s, hsT⟩))
+      obtain ⟨c, hc⟩ := Subgroup.mem_subgroupOf.1 (QuotientGroup.eq.1 hky)
+      exact ⟨k, ⟨k, hk, rfl⟩, c, by
+        have : (k : ↥(GSpin d.QW))⁻¹ * s = scalarGSpin d.QW c := hc.symm
+        rw [← this]; group⟩
   · -- `←`: the moved part at `u` is contained in `𝔱_x`, hence abelian
     intro hu
     have hss : IsSS F (((u : ↥(GSpin d.QW)) : (CliffordAlgebra d.QW)ˣ) : CliffordAlgebra d.QW) :=

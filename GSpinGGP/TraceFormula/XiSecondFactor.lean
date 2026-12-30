@@ -29,7 +29,8 @@ variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {d : GGPData F}
 /-- `GSpin(V)(F)` is unimodular. -/
 instance isMulRightInvariant_haar_GSpin_QV :
     (Measure.haar : Measure (GSpin d.QV)).IsMulRightInvariant :=
-  Measure.isMulRightInvariant_haar_of_modularCharacter_eq_one d.modularCharacter_GSpin_QV_eq_one
+  Measure.isMulRightInvariant_of_modularCharacter_eq_one_of_regular Measure.haar
+    d.modularCharacter_GSpin_QV_eq_one
 
 namespace IwasawaDatum
 
@@ -64,7 +65,7 @@ private theorem delta_inr (p : ↥(flagStab IW.FV)) :
       IW.sndDecomp.delta p := by
   have : LocallyCompactSpace ↥(flagStab IW.FW) := (isClosed_flagStab IW.FW).locallyCompactSpace
   have : LocallyCompactSpace ↥(flagStab IW.FV) := (isClosed_flagStab IW.FV).locallyCompactSpace
-  have h := Measure.modularCharacter_continuousMulEquiv IW.prodEquivP0 (1, p)
+  have h := IW.prodEquivP0.modularCharacter_apply (1, p)
   rw [Measure.modularCharacter_prod, map_one, one_mul] at h
   exact congrArg NNReal.toReal h
 

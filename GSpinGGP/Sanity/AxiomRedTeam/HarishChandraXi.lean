@@ -94,37 +94,6 @@ private local instance locallyCompactSpace_top_subgroup (G : Type*) [Group G]
     LocallyCompactSpace ↥(⊤ : Subgroup G) :=
   isClosed_univ.locallyCompactSpace
 
-/-- The modular character is invariant under topological group isomorphisms. -/
-theorem modularCharacter_map_continuousMulEquiv (e : G₁ ≃ₜ* G₂) (g : G₁) :
-    Measure.modularCharacter g = Measure.modularCharacter (e g) := by
-  borelize G₁ G₂
-  set μ₂ : Measure G₂ := Measure.haar
-  have : (Measure.map e.symm μ₂).IsHaarMeasure := e.symm.isHaarMeasure_map μ₂
-  obtain ⟨f, hfc, hfn, hf1⟩ := exists_continuous_nonneg_pos (1 : G₂)
-  have hfi : ∫ y, f y ∂μ₂ ≠ 0 :=
-    (f.continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero hfc hfn hf1).ne'
-  have h1 : (Measure.modularCharacter (e g) : ℝ) =
-      (∫ y, f (y * e g) ∂μ₂) / ∫ y, f y ∂μ₂ :=
-    TauCeti.modularCharacter_eq_integral_div f.continuous hfc hfi (e g)
-  have hfe_cont : Continuous (fun x : G₁ => f (e x)) := f.continuous.comp e.continuous
-  have hfe_cs : HasCompactSupport (fun x : G₁ => f (e x)) :=
-    hfc.comp_homeomorph e.toHomeomorph
-  have hes : Measurable (⇑e.symm) := e.symm.continuous.measurable
-  have hint_eq : ∫ x, f (e x) ∂(Measure.map (⇑e.symm) μ₂) = ∫ y, f y ∂μ₂ := by
-    rw [integral_map hes.aemeasurable hfe_cont.aestronglyMeasurable]
-    simp
-  have hint_mul : ∫ x, f (e (x * g)) ∂(Measure.map (⇑e.symm) μ₂) = ∫ y, f (y * e g) ∂μ₂ := by
-    have hcont' : Continuous fun x : G₁ => f (e (x * g)) :=
-      hfe_cont.comp (continuous_id.mul continuous_const)
-    rw [integral_map hes.aemeasurable hcont'.aestronglyMeasurable]
-    simp [map_mul]
-  have h2 : (Measure.modularCharacter g : ℝ) =
-      (∫ x, f (e (x * g)) ∂(Measure.map (⇑e.symm) μ₂)) /
-        ∫ x, f (e x) ∂(Measure.map (⇑e.symm) μ₂) :=
-    TauCeti.modularCharacter_eq_integral_div hfe_cont hfe_cs (hint_eq.symm ▸ hfi) g
-  rw [hint_mul, hint_eq, ← h1] at h2
-  exact NNReal.coe_injective h2
-
 /-- If `G` is unimodular, the modular character on `↥(⊤ : Subgroup G)` is `1`. -/
 theorem modularCharacter_eq_one_of_isMulRightInvariant_top
     [MeasurableSpace G₁] [BorelSpace G₁] [(Measure.haar : Measure G₁).IsMulRightInvariant]
@@ -133,7 +102,7 @@ theorem modularCharacter_eq_one_of_isMulRightInvariant_top
     { toMulEquiv := Subgroup.topEquiv
       continuous_toFun := continuous_subtypeVal
       continuous_invFun := continuous_id.subtype_mk fun _ => trivial }
-  rw [modularCharacter_map_continuousMulEquiv e p]
+  rw [← e.modularCharacter_apply p]
   exact DFunLike.congr_fun
     (Measure.modularCharacter_eq_one_of_isMulRightInvariant Measure.haar) (e p)
 
@@ -169,8 +138,7 @@ theorem iwasawaPairComapEquiv_rho (e : G₁ ≃ₜ* G₂) (I : IwasawaPair G₂)
   have h1 : J.rho g = J.delta (J.iwP g) := rfl
   have h2 : I.rho (e g) = I.delta (eP (J.iwP g)) :=
     I.rho_eq_delta (J.iwK g).property heq
-  rw [h1, h2, IwasawaDecomp.delta, IwasawaDecomp.delta,
-    modularCharacter_map_continuousMulEquiv eP (J.iwP g)]
+  rw [h1, h2, IwasawaDecomp.delta, IwasawaDecomp.delta, ← eP.modularCharacter_apply (J.iwP g)]
 
 /-- `xi` is preserved by `iwasawaPairComapEquiv`. -/
 theorem iwasawaPairComapEquiv_xi [MeasurableSpace G₁] [BorelSpace G₁]
@@ -252,7 +220,7 @@ theorem rho_eq_one_and_xi_eq_one_of_P_eq_top
       continuous_toFun := continuous_subtypeVal.subtype_mk _
       continuous_invFun := continuous_subtypeVal.subtype_mk _ }
   have hdelta : ∀ p : ↥I.P, I.delta p = 1 := fun p => by
-    rw [IwasawaDecomp.delta, modularCharacter_map_continuousMulEquiv e p,
+    rw [IwasawaDecomp.delta, ← e.modularCharacter_apply p,
       modularCharacter_eq_one_of_isMulRightInvariant_top, NNReal.coe_one]
   have hrho : ∀ x : G₁, I.rho x = 1 := fun x => hdelta (I.iwP x)
   refine ⟨hrho g, ?_⟩
@@ -431,7 +399,7 @@ theorem exists_iwasawaPair_integral_oppU_xi_le_of_M_eq_top (d : GGPData F) (L : 
       continuous_invFun := continuous_id.subtype_mk _ }
   have hδ1 : ∀ m : ↥L.M,
       Measure.modularCharacter (⟨(m : ↥d.G), L.isLevi.le m.property⟩ : ↥L.P) = 1 := fun m => by
-    rw [modularCharacter_map_continuousMulEquiv eP,
+    rw [← eP.modularCharacter_apply,
       Measure.modularCharacter_eq_one_of_isMulRightInvariant Measure.haar, MonoidHom.one_apply]
   have : Subsingleton ↥L.opp.U :=
     ⟨fun a b => Subtype.ext (by

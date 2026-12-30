@@ -211,7 +211,7 @@ theorem check_parInd_empty (d : GGPData F) (D : d.ParIndData)
         continuous_toFun := continuous_subtypeVal
         continuous_invFun := continuous_id.subtype_mk _ }
     change (Measure.modularCharacter p : ℝ) = 1
-    rw [modularCharacter_map_continuousMulEquiv eP p,
+    rw [← eP.modularCharacter_apply p,
       Measure.modularCharacter_eq_one_of_isMulRightInvariant Measure.haar, MonoidHom.one_apply,
       NNReal.coe_one]
   -- Step 2: Every `f ∈ D.smoothSpace` satisfies `f(g) = σ(E g) (f 1)`.

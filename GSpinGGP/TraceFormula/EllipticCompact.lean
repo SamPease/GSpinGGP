@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.TraceFormula.RegularSetAG
 import GSpinGGP.TraceFormula.RegularCentralizer
 import GSpinGGP.GGP.TorusCount
-import TauCeti.Topology.Compactness.LocallyCompact
+import TauCeti.Topology.Algebra.Group.Quotient.Compact
 
 /-!
 # Elliptic regular elements are conjugate into a compact set modulo `A_G(F)`
@@ -14,8 +14,6 @@ Ingredients of `LitTF.exists_isCompact_ellRegSet_modConjAG` (`TraceFormula/Stron
 the elliptic regular set of `G(F) = GSpin(W)(F) × GSpin(V)(F)` is compact modulo conjugation and
 `A_G(F)`.
 
-* `exists_isCompact_subset_mul_of_isCompact_image_mk`: a set with compact image in `H ⧸ N`
-  (`H` locally compact) lies in `K · N` with `K` compact.
 * `GGPData.exists_isCompact_conj_mem_mul_scalars`: every `x ∈ Γ(G,H)` has a conjugate in `K · F^×`
   for one compact `K`; from the finiteness of the conjugacy classes of the tori `T_x`
   (`finite_gammaClass`: Borel–Serre's Thm 6.1 and the twisting argument) and the compactness of
@@ -42,20 +40,6 @@ open Topology
 
 namespace GSpinGGP
 
-/-! ## Compact lifts through quotient maps -/
-
-/-- **Compact lift**: in a locally compact group `H`, a set `s` whose image in `H ⧸ N` is compact
-lies in `K * N` for a compact `K` (from Tau Ceti's `IsOpenMap.exists_isCompact_subset_image`). -/
-theorem exists_isCompact_subset_mul_of_isCompact_image_mk {H : Type*} [Group H]
-    [TopologicalSpace H] [IsTopologicalGroup H] [LocallyCompactSpace H] (N : Subgroup H)
-    {s : Set H} (hs : IsCompact (QuotientGroup.mk '' s : Set (H ⧸ N))) :
-    ∃ K : Set H, IsCompact K ∧ ∀ y ∈ s, ∃ k ∈ K, ∃ n ∈ N, y = k * n := by
-  obtain ⟨L, hL, hsL⟩ := (QuotientGroup.isOpenMap_coe (N := N)).exists_isCompact_subset_image hs
-    (fun _ _ => QuotientGroup.mk_surjective _)
-  refine ⟨L, hL, fun y hy => ?_⟩
-  obtain ⟨k, hk, hky⟩ := hsL ⟨y, hy, rfl⟩
-  exact ⟨k, hk, k⁻¹ * y, QuotientGroup.eq.1 hky, by group⟩
-
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 
 namespace GGPData
@@ -77,14 +61,15 @@ theorem exists_isCompact_conj_mem_mul_scalars (d : GGPData F) :
       subgroup_locallyCompactSpace_of_isClosed F _ _ (isClosed_GSpin d.QW)
     have : LocallyCompactSpace ↥(d.torusOf z) :=
       (isClosed_torusOf z).isClosedEmbedding_subtypeVal.locallyCompactSpace
-    obtain ⟨K₀, hK₀, hK₀s⟩ := exists_isCompact_subset_mul_of_isCompact_image_mk
-      (d.scalarsIn (d.torusOf z)) (s := Set.univ)
-      (by rw [Set.image_univ_of_surjective QuotientGroup.mk_surjective]; exact isCompact_univ)
+    obtain ⟨K₀, hK₀, hK₀s⟩ := QuotientGroup.exists_isCompact_subset_image_mk
+      (H := d.scalarsIn (d.torusOf z)) (isCompact_univ)
     refine ⟨Subtype.val '' K₀, hK₀.image continuous_subtypeVal, fun t ht => ?_⟩
     rw [← hzT] at ht
-    obtain ⟨k, hk, n, hn, he⟩ := hK₀s ⟨t, ht⟩ trivial
-    obtain ⟨a, ha⟩ := Subgroup.mem_subgroupOf.1 hn
-    exact ⟨k, ⟨k, hk, rfl⟩, a, by rw [ha]; exact congrArg Subtype.val he⟩
+    obtain ⟨k, hk, hky⟩ := hK₀s (Set.mem_univ (QuotientGroup.mk ⟨t, ht⟩))
+    obtain ⟨a, ha⟩ := Subgroup.mem_subgroupOf.1 (QuotientGroup.eq.1 hky)
+    exact ⟨k, ⟨k, hk, rfl⟩, a, by
+      have : (k : ↥(GSpin d.QW))⁻¹ * t = scalarGSpin d.QW a := ha.symm
+      rw [← this]; group⟩
   choose Kc hKc hKcs using hlift
   refine ⟨⋃ c, Kc c, isCompact_iUnion hKc, fun x hx => ?_⟩
   obtain ⟨g, -, hgT⟩ := exists_conj_torusOf_eq_out hx rfl
@@ -131,14 +116,16 @@ theorem exists_isCompact_commute_fst (d : GGPData F) (hW : ¬ IsHypPlane d.QW) {
     (hg : g ∈ d.ellRegSet) :
     ∃ C : Set ↥(GSpin d.QW), IsCompact C ∧ ∀ s : ↥(GSpin d.QW), Commute s (d.fst g) →
       ∃ k ∈ C, ∃ c : Fˣ, s = k * scalarGSpin d.QW c := by
-  obtain ⟨KG, hKG, hKGs⟩ := exists_isCompact_subset_mul_of_isCompact_image_mk d.AG hg.2
+  obtain ⟨KG, hKG, hKGs⟩ := QuotientGroup.exists_isCompact_subset_image_mk (H := d.AG) hg.2
   refine ⟨d.fst '' KG, hKG.image d.continuous_fst, fun s hs => ?_⟩
   have hmem : d.pair (s, 1) ∈ Subgroup.centralizer ({g} : Set ↥d.G) := by
     rw [Subgroup.mem_centralizer_singleton_iff, ← d.pair_fst_snd g]
     have : Commute ((s, 1) : GSpin d.QW × GSpin d.QV) (d.fst g, d.snd g) :=
       Prod.ext hs.eq (by simp)
     exact this.map d.pair
-  obtain ⟨k, hk, n, ⟨p, hp, rfl⟩, he⟩ := hKGs _ hmem
+  obtain ⟨k, hk, hky⟩ := hKGs ⟨_, hmem, rfl⟩
+  obtain ⟨p, hp, hpe⟩ := QuotientGroup.eq.1 hky
+  have he : d.pair (s, 1) = k * d.pair p := by rw [hpe]; group
   have hp1 := hp.1
   rw [splitCentralGSpin, ite_eq_right_of_eq_false _ _ (eq_false hW)] at hp1
   obtain ⟨c, hc⟩ := hp1
@@ -153,14 +140,16 @@ theorem exists_isCompact_commute_snd (d : GGPData F) (hV : ¬ IsHypPlane d.QV) {
     (hg : g ∈ d.ellRegSet) :
     ∃ C : Set ↥(GSpin d.QV), IsCompact C ∧ ∀ s : ↥(GSpin d.QV), Commute s (d.snd g) →
       ∃ k ∈ C, ∃ c : Fˣ, s = k * scalarGSpin d.QV c := by
-  obtain ⟨KG, hKG, hKGs⟩ := exists_isCompact_subset_mul_of_isCompact_image_mk d.AG hg.2
+  obtain ⟨KG, hKG, hKGs⟩ := QuotientGroup.exists_isCompact_subset_image_mk (H := d.AG) hg.2
   refine ⟨d.snd '' KG, hKG.image d.continuous_snd, fun s hs => ?_⟩
   have hmem : d.pair (1, s) ∈ Subgroup.centralizer ({g} : Set ↥d.G) := by
     rw [Subgroup.mem_centralizer_singleton_iff, ← d.pair_fst_snd g]
     have : Commute ((1, s) : GSpin d.QW × GSpin d.QV) (d.fst g, d.snd g) :=
       Prod.ext (by simp) hs.eq
     exact this.map d.pair
-  obtain ⟨k, hk, n, ⟨p, hp, rfl⟩, he⟩ := hKGs _ hmem
+  obtain ⟨k, hk, hky⟩ := hKGs ⟨_, hmem, rfl⟩
+  obtain ⟨p, hp, hpe⟩ := QuotientGroup.eq.1 hky
+  have he : d.pair (1, s) = k * d.pair p := by rw [hpe]; group
   have hp2 := hp.2
   rw [splitCentralGSpin, ite_eq_right_of_eq_false _ _ (eq_false hV)] at hp2
   obtain ⟨c, hc⟩ := hp2

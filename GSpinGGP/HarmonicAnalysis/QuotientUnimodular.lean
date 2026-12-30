@@ -39,7 +39,7 @@ theorem isMulRightInvariant_haar_quotient_of_le_center (A : Subgroup B) [A.Norma
     [MeasurableSpace (B ⧸ A)] [BorelSpace (B ⧸ A)]
     [hB : (Measure.haar : Measure B).IsMulRightInvariant] :
     (Measure.haar : Measure (B ⧸ A)).IsMulRightInvariant := by
-  refine Measure.isMulRightInvariant_haar_of_modularCharacter_eq_one fun g => ?_
+  refine Measure.isMulRightInvariant_of_modularCharacter_eq_one_of_regular Measure.haar fun g => ?_
   obtain ⟨b, rfl⟩ := QuotientGroup.mk_surjective g
   have := (TopologicalGroup.IsSES.ofClosedSubgroup A hA).modularCharacter_eq_of_commute (b := b)
     fun a => (Subgroup.mem_center_iff.mp (hcent a.property) b).symm

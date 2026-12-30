@@ -75,7 +75,7 @@ theorem renard_torusOf_check_of_compact (d : GGPData F) (x : ↥(GSpin d.QW))
     (Measure.haar : Measure ↥(d.torusOf x)).IsMulRightInvariant := by
   have hSES := TopologicalGroup.IsSES.ofClosedSubgroup (d.scalarsIn (d.torusOf x))
     (d.isClosed_scalarsIn_torusOf x)
-  refine Measure.isMulRightInvariant_haar_of_modularCharacter_eq_one fun t => ?_
+  refine Measure.isMulRightInvariant_of_modularCharacter_eq_one_of_regular Measure.haar fun t => ?_
   have heq := hSES.modularCharacter_eq_of_commute (b := t) fun s =>
     (Subgroup.mem_center_iff.mp (d.scalarsIn_le_center (d.torusOf x) s.property) t).symm
   rw [heq]
@@ -171,7 +171,7 @@ theorem renard_torusOf_check_of_torusOf_eq_top (d : GGPData F) {x : ↥(GSpin d.
       fun t => by
         rw [Subgroup.coe_subtype, Subgroup.mem_bot]
         exact ⟨fun h => Subtype.ext h, fun h => by rw [h]; rfl⟩
-  refine Measure.isMulRightInvariant_haar_of_modularCharacter_eq_one fun t => ?_
+  refine Measure.isMulRightInvariant_of_modularCharacter_eq_one_of_regular Measure.haar fun t => ?_
   have heq := hSES.modularCharacter_eq_of_commute (b := t) fun a => by
     have ha : (a : ↥(d.torusOf x)) = 1 := a.property
     simp [ha]

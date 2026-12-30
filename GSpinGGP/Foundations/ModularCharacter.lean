@@ -16,11 +16,6 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 
 General lemmas on `MeasureTheory.Measure.modularCharacter` for locally compact topological groups:
 
-* `MeasureTheory.Measure.isMulRightInvariant_haar_of_modularCharacter_eq_one`: a group
-  with trivial modular character has right-invariant `Measure.haar` (no second countability needed,
-  via `Measure.map_right_mul_eq_modularCharacter_smul_of_regular`).
-* `MeasureTheory.Measure.modularCharacter_continuousMulEquiv`: invariance of the modular character
-  under continuous group isomorphisms.
 * `MeasureTheory.Measure.modularCharacter_eq_one_of_zpow_mem_compact`: elements whose `ℤ`-powers
   lie in a compact set have trivial modular character.
 * `TopologicalGroup.IsSES.modularCharacter_eq_mul_mulEquivHaarChar`: for a short exact sequence
@@ -47,36 +42,6 @@ noncomputable section
 open MeasureTheory Topology
 
 namespace MeasureTheory.Measure
-
-/-- A locally compact group with trivial modular character has right-invariant `Measure.haar`. -/
-theorem isMulRightInvariant_haar_of_modularCharacter_eq_one {G : Type*} [Group G]
-    [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G] [MeasurableSpace G]
-    [BorelSpace G] (h : ∀ g : G, Measure.modularCharacter g = 1) :
-    (Measure.haar : Measure G).IsMulRightInvariant :=
-  ⟨fun g => by rw [Measure.map_right_mul_eq_modularCharacter_smul_of_regular, h g, one_smul]⟩
-
-/-- The modular character is invariant under isomorphisms of topological groups. -/
-theorem modularCharacter_continuousMulEquiv {G H : Type*} [Group G] [Group H]
-    [TopologicalSpace G] [TopologicalSpace H] [IsTopologicalGroup G] [IsTopologicalGroup H]
-    [LocallyCompactSpace G] [LocallyCompactSpace H] (e : G ≃ₜ* H) (g : G) :
-    Measure.modularCharacter (e g) = Measure.modularCharacter g := by
-  borelize G H
-  set μ : Measure G := Measure.haar
-  set ν : Measure H := Measure.map e μ
-  have : ν.IsHaarMeasure := e.isHaarMeasure_map μ
-  have hmeas : Measurable e := e.continuous.measurable
-  have h1 : Measure.map (· * e g) ν = Measure.map e (Measure.map (· * g) μ) := by
-    rw [Measure.map_map (measurable_mul_const _) hmeas,
-      Measure.map_map hmeas (measurable_mul_const _)]
-    congr 1; funext x; exact (map_mul e x g).symm
-  have h2 : Measure.map (· * e g) ν = Measure.modularCharacter g • ν := by
-    rw [h1, Measure.map_right_mul_eq_modularCharacter_smul_of_regular,
-      Measure.map_smul _ hmeas.aemeasurable]
-  have h3 : Measure.haarScalarFactor (Measure.map (· * e g) ν) ν =
-      Measure.haarScalarFactor (Measure.modularCharacter g • ν) ν := by congr 1
-  change Measure.modularCharacterFun (e g) = Measure.modularCharacter g
-  rw [Measure.modularCharacterFun_eq_haarScalarFactor ν, h3, Measure.haarScalarFactor_smul,
-    Measure.haarScalarFactor_self, smul_eq_mul, mul_one]
 
 /-- The modular character of a locally compact Hausdorff group is trivial at `q` when all powers
 `q^k`, `k ∈ ℤ`, lie in a compact set (the closure of `⟨q⟩` is then a compact subgroup). -/
@@ -267,7 +232,7 @@ private theorem modularCharacter_pi_fin : ∀ (n : ℕ) (G : Fin n → Type*)
           (continuous_pi fun i => continuous_apply i.succ) }
     have hx : x = e (x 0, fun i => x i.succ) := (e.right_inv x).symm
     conv_lhs => rw [hx]
-    rw [modularCharacter_continuousMulEquiv e, modularCharacter_prod,
+    rw [e.modularCharacter_apply, modularCharacter_prod,
       modularCharacter_pi_fin n (fun i => G i.succ), Fin.prod_univ_succ]
 
 /-- **Finite product formula for the modular character**: for a finite family of locally compact
@@ -285,7 +250,7 @@ theorem modularCharacter_pi {ι : Type*} [Fintype ι] {G : ι → Type*}
         change Continuous fun y : (∀ k, G (σ k)) => (Equiv.piCongrLeft G σ y) (σ k)
         simp_rw [Equiv.piCongrLeft_apply_apply]
         exact continuous_apply k }
-  rw [← modularCharacter_continuousMulEquiv e, modularCharacter_pi_fin (Fintype.card ι)]
+  rw [← e.modularCharacter_apply, modularCharacter_pi_fin (Fintype.card ι)]
   exact Fintype.prod_equiv σ _ _ fun _ => rfl
 
 /-- **`GL_n(K)` is unimodular** over every locally compact Hausdorff topological field `K`.
@@ -311,7 +276,7 @@ theorem modularCharacter_GL_eq_one {K ι : Type*} [Field K] [TopologicalSpace K]
         exact Matrix.GeneralLinearGroup.continuous_inverseTranspose }
   have hdiag : ∀ d : ι → Kˣ,
       Measure.modularCharacter (Matrix.GeneralLinearGroup.diagonal d) = 1 := fun d => by
-    have h1 := modularCharacter_continuousMulEquiv eIT (Matrix.GeneralLinearGroup.diagonal d)
+    have h1 := eIT.modularCharacter_apply (Matrix.GeneralLinearGroup.diagonal d)
     have he : eIT (Matrix.GeneralLinearGroup.diagonal d) =
         (Matrix.GeneralLinearGroup.diagonal d)⁻¹ := by
       change Matrix.GeneralLinearGroup.inverseTranspose _ = _
@@ -366,7 +331,7 @@ theorem isMulRightInvariant_haar_GL {K ι : Type*} [Field K] [TopologicalSpace K
     [IsTopologicalRing K] [LocallyCompactSpace K] [T2Space K]
     [Fintype ι] [DecidableEq ι] [MeasurableSpace (GL ι K)] [BorelSpace (GL ι K)] :
     (Measure.haar : Measure (GL ι K)).IsMulRightInvariant :=
-  isMulRightInvariant_haar_of_modularCharacter_eq_one modularCharacter_GL_eq_one
+  isMulRightInvariant_of_modularCharacter_eq_one_of_regular Measure.haar modularCharacter_GL_eq_one
 
 /-- The modular character of a subgroup depends only on the subgroup. -/
 theorem modularCharacter_congr {G : Type*} [Group G] [TopologicalSpace G]
