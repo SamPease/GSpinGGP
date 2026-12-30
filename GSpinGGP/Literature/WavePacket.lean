@@ -79,15 +79,15 @@ subgroup and invariant under intertwining operators, the function
 
 1. *`P`, `M`, `σ`.*  As in (a) of `GSpinGGP/Literature/SquareIntegrableInduction.lean`; the
    definition of square-integrability, p. 44, is that of `IsSquareIntegrableMod`.  The characters
-   `e^{i⟨ν, H_M(·)⟩}`, `ν ∈ L.aMDual`, are the source's `m ↦ e^{λ(H_M(m))}`, `λ ∈ i𝒜*_M`: `L.HM` and
-   the source's `H_M` differ by a linear automorphism of `𝒜_M`, a change of basis.  Under it
+   `e^{i⟨ν, H_M(·)⟩}`, `ν ∈ L.aMDual`, are the source's `m ↦ e^{λ(H_M(m))}`, `λ ∈ i𝒜*_M`: `L.HM`
+   and the source's `H_M` differ by a linear automorphism of `𝒜_M`, a change of basis.  Under it
    `L.iaMF` is `i𝒜*_{M,F}`.
 2. *The section.*  Given `T` as in the statement, define `T_ρ` for `ρ ∈ Temp(G)`: if some unitary
    `G(F)`-embedding `j : ρ → π_ν` exists, `T_ρ = j* T_ν j`; otherwise `T_ρ = 0`.  This is well
    defined: for `j' : ρ → π_{ν'}`, invariance for `A = j' j*` gives `j' j* T_ν = T_{ν'} j' j*`,
-   hence `j* T_ν j = j'* T_{ν'} j'`.  Invariance for the projections `j j*` shows that `T_ν` is the direct
-   sum of the `T_ρ` over the constituents of `π_ν`.  Since `T_ν` is bi-invariant under an open
-   subgroup, `T_ρ ∈ End(ρ)^∞` (p. 42: for `p`-adic `F`, `End(π)^∞` consists of the operators
+   hence `j* T_ν j = j'* T_{ν'} j'`.  Invariance for the projections `j j*` shows that `T_ν` is the
+   direct sum of the `T_ρ` over the constituents of `π_ν`.  Since `T_ν` is bi-invariant under an
+   open subgroup, `T_ρ ∈ End(ρ)^∞` (p. 42: for `p`-adic `F`, `End(π)^∞` consists of the operators
    bi-invariant under an open subgroup).
 3. *Smoothness on `P`.*  The hypothesis is that `ν ↦ T_ν` is smooth in the compact picture of
    `D.K`, which is any compact subgroup with `G = P K`.  Let `K₀` be special maximal compact.  The
@@ -107,15 +107,16 @@ subgroup and invariant under intertwining operators, the function
    conjugate of `T_{i_P(σ_λ)}` by the normalized intertwining operator `R_{P'|P}(σ_λ)`, and
    "`λ ↦ R_{P'|P}(σ_λ)` is holomorphic and unitary on `i𝒜*_M`" ((2.4.3), p. 49).  So `T` belongs to
    `𝒞(𝒳_temp(G), ℰ(G))`, with support in one component.
-5. *The integral.*  The orbits in `⋃_M Π₂(M)/i𝒜*_{M,F}` with image this component are the conjugates
-   of that of `σ`; each contributes the same integral.  So
+5. *The integral.*  The orbits in `⋃_M Π₂(M)/i𝒜*_{M,F}` with image this component are the
+   conjugates of that of `σ`; each contributes the same integral.  So
    `f_T(g) = c ∫_{i𝒜*_{M,F}} Trace(π_ν(g⁻¹) T_ν) μ(π_ν) dν` with a constant `c > 0` independent of
    `T`, which also absorbs the normalizations of the Haar measures (`Measure.haar` on `G(F)`,
-   `Measure.addHaar` on `L.iaMF`).  `T_ν` has finite rank, so `hilbertTrace` is the trace,
-   and the integrand depends only on the class of `ν` (`IsIntertwiningInvariant.map_add`).  The `μ`
-   of the statement is `ν ↦ c μ(π_ν)`.  It is periodic; it is nonnegative and smooth, since `d(σ_{iν}) = d(σ)` and `j(σ_{iν})⁻¹` is a positive multiple of
-   Waldspurger's `μ(σ_{iν})` (2003, Lemme V.2.1, p. 292: "La fonction `μ` est une fonction
-   rationnelle régulière sur `𝒪`. Pour tout `ω ∈ 𝒪`, on a `μ(ω) ⩾ 0`").
+   `Measure.addHaar` on `L.iaMF`).  `T_ν` has finite rank, so `hilbertTrace` is the trace, and the
+   integrand depends only on the class of `ν` (`IsIntertwiningInvariant.map_add`).  The `μ` of the statement is
+   `ν ↦ c μ(π_ν)`.  It is periodic; it is nonnegative and smooth, since `d(σ_{iν}) = d(σ)` and
+   `j(σ_{iν})⁻¹` is a positive multiple of Waldspurger's `μ(σ_{iν})` (2003, Lemme V.2.1, p. 292:
+   "La fonction `μ` est une fonction rationnelle régulière sur `𝒪`. Pour tout `ω ∈ 𝒪`, on a
+   `μ(ω) ⩾ 0`").
 6. *The Schwartz space.*  `LocalIsSchwartz F IW.xiHC d.logNormG` is `𝒞(G(F))` of §1.5, pp. 24–26.
    Another choice of the minimal parabolic subgroup and of the compact subgroup in `IW` replaces
    `Ξ^G` by an equivalent function, and the space is the same.

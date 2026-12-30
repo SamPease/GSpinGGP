@@ -3,6 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.Representations
+import TauCeti.RepresentationTheory.Continuous.Unitary.SquareIntegrable.ModCenter.Basic
 import TauCeti.Topology.Algebra.Group.Conjugacy
 
 /-!
@@ -28,8 +29,8 @@ and complex cases alike.
 
 ## Main results
 
-* `HasCentralChar.norm_inner_ρ_out`: `|⟨ω(m) v, w⟩|` depends only on `m A`, so the representatives
-  `Quotient.out` in the definition do not matter.
+* `isSquareIntegrableMod_iff`: the definition is Tau Ceti's
+  `ContRepresentation.IsSquareIntegrableMod` for the Haar measure of `M / A`, plus irreducibility.
 * `isSquareIntegrableMod_congr`, `isGRegular_congr`: invariance under unitary equivalence.
 * `isSquareIntegrableMod_of_compactSpace`: if `M / A` is compact, every irreducible `ω` with a
   central character on `A` is square-integrable modulo `A`.
@@ -51,62 +52,73 @@ section SquareIntegrable
 variable {M : Type u} [Group M] [TopologicalSpace M]
 
 /-- **`ω` is square-integrable modulo `A`** (Beuzart-Plessis, Astérisque 418, §2.2, p. 44;
-Waldspurger 2003, §III.1, p. 263, on smooth vectors): `ω` is irreducible, `A` acts by a character,
-and `m A ↦ |⟨ω(m) v, w⟩|` is square-integrable on `M / A` for all `v`, `w`.  The value at a coset is
-read off at the representative `q.out`; any other gives the same
-(`HasCentralChar.norm_inner_ρ_out`).  The measure is a left Haar measure of the group `M / A`.  Unified: no field is involved. -/
+Waldspurger 2003, §III.1, p. 263, on smooth vectors): `ω` is irreducible, `A` acts by a unitary
+character, and `m A ↦ |⟨ω(m) v, w⟩|` (Tau Ceti's `normCoeffMod`) is square-integrable on `M / A` for
+all `v`, `w`.  The measure is a left Haar measure of the group `M / A`, on its Borel `σ`-algebra.
+Unified: no field is involved. -/
 def IsSquareIntegrableMod [IsTopologicalGroup M] [LocallyCompactSpace M] (A : Subgroup M)
     [A.Normal] (ω : UnitaryRep M) : Prop :=
   letI : MeasurableSpace (M ⧸ A) := borel (M ⧸ A)
   haveI : BorelSpace (M ⧸ A) := ⟨rfl⟩
-  ω.IsIrreducible ∧ (∃ χ : ↥A → ℂ, HasCentralChar ω A χ) ∧
-    ∀ v w : ω.H, Integrable (fun q : M ⧸ A => ‖⟪ω.ρ q.out v, w⟫_ℂ‖ ^ 2)
-      (Measure.haar : Measure (M ⧸ A))
+  ω.IsIrreducible ∧ ∃ h : ω.toContRepresentation.HasUnitaryCentralCharacter A,
+    ∀ v w : ω.H, MemLp (h.normCoeffMod v w) 2 (Measure.haar : Measure (M ⧸ A))
 
-variable {A : Subgroup M} {ω ω' : UnitaryRep M}
+variable [IsTopologicalGroup M] [LocallyCompactSpace M] {A : Subgroup M} [A.Normal]
+  {ω ω' : UnitaryRep M}
 
-/-- **`|⟨ω(m) v, w⟩|` depends only on `m A`** when `A` acts by a (necessarily unitary)
-character. -/
-theorem HasCentralChar.norm_inner_ρ_out {χ : ↥A → ℂ} (hχ : HasCentralChar ω A χ) (m : M)
-    (v w : ω.H) : ‖⟪ω.ρ (QuotientGroup.mk m : M ⧸ A).out v, w⟫_ℂ‖ = ‖⟪ω.ρ m v, w⟫_ℂ‖ := by
-  obtain ⟨a, ha⟩ := QuotientGroup.mk_out_eq_mul A m
-  rcases eq_or_ne v 0 with rfl | hv
-  · simp
-  have : Nontrivial ω.H := ⟨v, 0, hv⟩
-  have hn : ‖χ a‖ = 1 := hχ.norm_eq_one a
-  have hmul : ω.ρ (m * a) v = ω.ρ m (ω.ρ (a : M) v) := by rw [map_mul]; rfl
-  have hav : ω.ρ (a : M) v = χ a • v := by rw [hχ a]; rfl
-  rw [ha, hmul, hav, map_smul, inner_smul_left, norm_mul, RCLike.norm_conj, hn, one_mul]
+/-- The definition on any Borel `σ`-algebra of `M / A`. -/
+theorem isSquareIntegrableMod_iff_memLp [m : MeasurableSpace (M ⧸ A)] [hm : BorelSpace (M ⧸ A)] :
+    IsSquareIntegrableMod A ω ↔ ω.IsIrreducible ∧
+      ∃ h : ω.toContRepresentation.HasUnitaryCentralCharacter A,
+        ∀ v w : ω.H, MemLp (h.normCoeffMod v w) 2 (Measure.haar : Measure (M ⧸ A)) := by
+  obtain rfl : m = borel (M ⧸ A) := hm.measurable_eq
+  exact Iff.rfl
 
-variable [IsTopologicalGroup M] [LocallyCompactSpace M] [A.Normal]
+/-- **Comparison with Tau Ceti's `ContRepresentation.IsSquareIntegrableMod`**, which is stated on
+the quotient `σ`-algebra of `M / A`.  That is the Borel one for instance if `M` is Polish and `A` is
+closed. -/
+theorem isSquareIntegrableMod_iff [MeasurableSpace M] [BorelSpace (M ⧸ A)] :
+    IsSquareIntegrableMod A ω ↔ ω.IsIrreducible ∧
+      ω.toContRepresentation.IsSquareIntegrableMod A Measure.haar :=
+  isSquareIntegrableMod_iff_memLp.trans <| and_congr_right fun _ =>
+    ⟨fun ⟨h, hL⟩ => ⟨h, hL⟩, fun h => ⟨h.hasUnitaryCentralCharacter, h.memLp⟩⟩
 
 /-- Square-integrability modulo `A` is invariant under unitary equivalence. -/
 theorem IsSquareIntegrableMod.congr (h : ω.IsEquivalent ω') (hω : IsSquareIntegrableMod A ω) :
     IsSquareIntegrableMod A ω' := by
-  obtain ⟨hirr, ⟨χ, hχ⟩, hint⟩ := hω
-  refine ⟨(UnitaryRep.isIrreducible_congr h).1 hirr, ⟨χ, hχ.of_equiv h⟩, fun v w => ?_⟩
+  obtain ⟨hirr, hχ, hL⟩ := hω
+  have hirr' := (UnitaryRep.isIrreducible_congr h).1 hirr
   obtain ⟨U, hU⟩ := h
+  have hχ' : ω'.toContRepresentation.HasUnitaryCentralCharacter A := by
+    obtain ⟨ψ, hψ⟩ := hχ
+    refine ⟨ψ, fun z w => ?_⟩
+    obtain ⟨v, rfl⟩ := U.surjective w
+    exact (hU z v).symm.trans ((congrArg U (hψ z v)).trans (map_smul U _ v))
+  refine ⟨hirr', hχ', fun v w => ?_⟩
   obtain ⟨v, rfl⟩ := U.surjective v
   obtain ⟨w, rfl⟩ := U.surjective w
-  simpa only [← hU, U.inner_map_map] using hint v w
+  convert hL v w using 1
+  ext q
+  induction q using QuotientGroup.induction_on with
+  | H g =>
+    rw [ContRepresentation.HasUnitaryCentralCharacter.normCoeffMod_mk,
+      ContRepresentation.HasUnitaryCentralCharacter.normCoeffMod_mk, ← U.inner_map_map]
+    exact congrArg (fun x => ‖⟪x, U w⟫_ℂ‖) (hU g v).symm
 
 theorem isSquareIntegrableMod_congr (h : ω.IsEquivalent ω') :
     IsSquareIntegrableMod A ω ↔ IsSquareIntegrableMod A ω' :=
   ⟨.congr h, .congr h.symm⟩
 
-/-- **If `M / A` is compact, irreducible representations with a character on `A` are
-square-integrable modulo `A`**: `m A ↦ |⟨ω(m) v, w⟩|²` is continuous on a compact group. -/
+/-- **If `M / A` is compact, irreducible representations with a unitary character on `A` are
+square-integrable modulo `A`**: `m A ↦ |⟨ω(m) v, w⟩|` is continuous and bounded. -/
 theorem isSquareIntegrableMod_of_compactSpace [CompactSpace (M ⧸ A)] (hirr : ω.IsIrreducible)
-    {χ : ↥A → ℂ} (hχ : HasCentralChar ω A χ) : IsSquareIntegrableMod A ω := by
-  refine ⟨hirr, ⟨χ, hχ⟩, fun v w => ?_⟩
-  let _ : MeasurableSpace (M ⧸ A) := borel (M ⧸ A)
-  have _ : BorelSpace (M ⧸ A) := ⟨rfl⟩
-  have hc : Continuous fun q : M ⧸ A => ‖⟪ω.ρ q.out v, w⟫_ℂ‖ ^ 2 := by
-    refine (QuotientGroup.isQuotientMap_mk A).continuous_iff.2 ?_
-    have h : Continuous fun m : M => ⟪ω.ρ m v, w⟫_ℂ := (ω.strongCont v).inner continuous_const
-    refine (h.norm.pow 2).congr fun m => ?_
-    exact congrArg (· ^ 2) (hχ.norm_inner_ρ_out m v w).symm
-  exact hc.integrable_of_hasCompactSupport (.of_compactSpace _)
+    (hχ : ω.toContRepresentation.HasUnitaryCentralCharacter A) : IsSquareIntegrableMod A ω := by
+  borelize (M ⧸ A)
+  exact isSquareIntegrableMod_iff_memLp.2 ⟨hirr, hχ, fun v w =>
+    .of_bound (hχ.continuous_normCoeffMod ω.strongCont v w).aestronglyMeasurable (‖v‖ * ‖w‖)
+      (.of_forall fun q => by
+        rw [Real.norm_of_nonneg (hχ.normCoeffMod_nonneg v w q)]
+        exact hχ.normCoeffMod_le ω.isUnitary v w q)⟩
 
 end SquareIntegrable
 

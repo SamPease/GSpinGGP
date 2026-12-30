@@ -24,8 +24,8 @@ What was tried, and the outcome:
   irreducible (`toyD_isIrreducible_smoothInd`), and `1` embeds in `i_G^G(1)`
   (`toyD_exists_embedding`), so that the conclusion of the first axiom holds for the tempered
   representation `π = 1` (`toyD_conclusion_III_4_1_i`).
-* **Junk values.**  In `IsSquareIntegrableMod` the coefficient is evaluated at `q.out`; the
-  choice does not matter (`HasCentralChar.norm_inner_ρ_out`).  `A_M(F)` is closed
+* **Junk values.**  In `IsSquareIntegrableMod` the coefficients are functions on
+  `M / A` by the central character, with no choice of representatives.  `A_M(F)` is closed
   (`ReducedLeviDatum.isClosed_AMF`), so `M(F)/A_M(F)` is Hausdorff and its Haar measure is not a
   junk value.
 * **Conflicts.**  The two axioms agree with `casselman_isFiniteLength_smoothInd`: irreducible
@@ -52,25 +52,29 @@ variable {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 /-- **The trivial representation is square-integrable modulo `A` iff `G / A` is compact.** -/
 theorem isSquareIntegrableMod_trivialRep_iff [LocallyCompactSpace G] {A : Subgroup G} [A.Normal] :
     IsSquareIntegrableMod A (trivialRep G) ↔ CompactSpace (G ⧸ A) := by
-  refine ⟨fun h => ?_, fun _ => isSquareIntegrableMod_of_compactSpace (trivialRep_isIrreducible G)
-    (χ := fun _ => 1) fun a => ContinuousLinearMap.ext fun v => ?_⟩
-  · let _ : MeasurableSpace (G ⧸ A) := borel (G ⧸ A)
-    have _ : BorelSpace (G ⧸ A) := ⟨rfl⟩
-    by_contra hc
-    have : NoncompactSpace (G ⧸ A) := not_compactSpace_iff.1 hc
-    have h1 := h.2.2 (1 : ℂ) (1 : ℂ)
-    have h2 : Integrable (fun _ : G ⧸ A => (1 : ℝ)) (Measure.haar : Measure (G ⧸ A)) := by
-      refine h1.congr (.of_forall fun q => ?_)
-      change ‖inner ℂ ((trivialRep G).ρ q.out (1 : ℂ)) (1 : ℂ)‖ ^ 2 = 1
+  have hχ : (trivialRep G).toContRepresentation.HasUnitaryCentralCharacter A :=
+    ⟨1, fun a v => by
+      change (trivialRep G).ρ a v = _
+      rw [trivialRep_ρ_apply]
+      simp⟩
+  refine ⟨fun h => ?_, fun _ =>
+    isSquareIntegrableMod_of_compactSpace (trivialRep_isIrreducible G) hχ⟩
+  borelize (G ⧸ A)
+  by_contra hc
+  have : NoncompactSpace (G ⧸ A) := not_compactSpace_iff.1 hc
+  obtain ⟨-, hχ', hL⟩ := isSquareIntegrableMod_iff_memLp.1 h
+  have h1 : MemLp (fun _ : G ⧸ A => (1 : ℝ)) 2 (Measure.haar : Measure (G ⧸ A)) := by
+    convert hL (1 : ℂ) (1 : ℂ) using 1
+    ext q
+    induction q using QuotientGroup.induction_on with
+    | H g =>
+      rw [ContRepresentation.HasUnitaryCentralCharacter.normCoeffMod_mk]
+      change (1 : ℝ) = ‖inner ℂ ((trivialRep G).ρ g (1 : ℂ)) (1 : ℂ)‖
       rw [trivialRep_ρ_apply]
       simp
-    rw [integrable_const_iff] at h2
-    rcases h2 with h2 | h2
-    · exact one_ne_zero h2
-    · exact (measure_ne_top (Measure.haar : Measure (G ⧸ A)) Set.univ)
-        (Measure.measure_univ_of_isMulLeftInvariant _)
-  · rw [trivialRep_ρ_apply]
-    simp
+  rcases (memLp_const_iff (by norm_num) (by norm_num)).1 h1 with h2 | h2
+  · exact one_ne_zero h2
+  · exact h2.ne (Measure.measure_univ_of_isMulLeftInvariant _)
 
 /-- **The trivial representation of `M` is `G`-regular iff `N_G(M) ≤ M`.** -/
 theorem isGRegular_trivialRep_iff {M : Subgroup G} :
