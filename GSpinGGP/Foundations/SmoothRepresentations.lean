@@ -214,7 +214,7 @@ def formMultiplicity (ρ : Representation ℂ G V) (S : Subgroup G) (ξ : ↥S �
 variable {W : Type*} [AddCommGroup W] [Module ℂ W]
 
 /-- Multiplicities are invariant under equivalence of representations. -/
-theorem multiplicity_eq_of_equiv {ρ : Representation ℂ G V} {σ : Representation ℂ G W}
+theorem formMultiplicity_eq_of_equiv {ρ : Representation ℂ G V} {σ : Representation ℂ G W}
     (e' : Representation.Equiv ρ σ) (S : Subgroup G) (ξ : ↥S → ℂ) :
     formMultiplicity ρ S ξ = formMultiplicity σ S ξ := by
   let e : V ≃ₗ[ℂ] W := e'.toLinearEquiv

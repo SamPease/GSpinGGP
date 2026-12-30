@@ -134,7 +134,8 @@ theorem modularCharacter_eq_one_of_isMulRightInvariant_top
       continuous_toFun := continuous_subtypeVal
       continuous_invFun := continuous_id.subtype_mk fun _ => trivial }
   rw [modularCharacter_map_continuousMulEquiv e p]
-  exact DFunLike.congr_fun (Measure.modularCharacter_eq_one_of_isMulRightInvariant Measure.haar) (e p)
+  exact DFunLike.congr_fun
+    (Measure.modularCharacter_eq_one_of_isMulRightInvariant Measure.haar) (e p)
 
 /-- Pullback of an `IwasawaPair G₂` along a topological group isomorphism `e : G₁ ≃ₜ* G₂`. -/
 def iwasawaPairComapEquiv (e : G₁ ≃ₜ* G₂) (I : IwasawaPair G₂) : IwasawaPair G₁ where
