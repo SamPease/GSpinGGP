@@ -112,9 +112,10 @@ subgroup and invariant under intertwining operators, the function
    `f_T(g) = c ∫_{i𝒜*_{M,F}} Trace(π_ν(g⁻¹) T_ν) μ(π_ν) dν` with a constant `c > 0` independent of
    `T`, which also absorbs the normalizations of the Haar measures (`Measure.haar` on `G(F)`,
    `Measure.addHaar` on `L.iaMF`).  `T_ν` has finite rank, so `hilbertTrace` is the trace, and the
-   integrand depends only on the class of `ν` (`IsIntertwiningInvariant.map_add`).  The `μ` of the statement is
-   `ν ↦ c μ(π_ν)`.  It is periodic; it is nonnegative and smooth, since `d(σ_{iν}) = d(σ)` and
-   `j(σ_{iν})⁻¹` is a positive multiple of Waldspurger's `μ(σ_{iν})` (2003, Lemme V.2.1, p. 292:
+   integrand depends only on the class of `ν` (`IsIntertwiningInvariant.map_add`).  The `μ`
+   of the statement is `ν ↦ c μ(π_ν)`.  It is periodic; it is nonnegative and smooth, since
+   `d(σ_{iν}) = d(σ)` and `j(σ_{iν})⁻¹` is a positive multiple of Waldspurger's `μ(σ_{iν})` (2003,
+   Lemme V.2.1, p. 292:
    "La fonction `μ` est une fonction rationnelle régulière sur `𝒪`. Pour tout `ω ∈ 𝒪`, on a
    `μ(ω) ⩾ 0`").
 6. *The Schwartz space.*  `LocalIsSchwartz F IW.xiHC d.logNormG` is `𝒞(G(F))` of §1.5, pp. 24–26.
