@@ -253,13 +253,13 @@ theorem traceOf_doubleCosetFun {ρ : Representation ℂ G V} [ρ.IsSmooth] (hρ 
   obtain ⟨hf, hfK⟩ := doubleCosetFun_mem hKo hKc g
   have hD : Representation.TraceDatum ρ (doubleCosetFun K g) K :=
     ⟨hKo, hKc, hfK, hρ.2 K hKo hKc, fun v hv =>
-      heckeOp_mem_invariants ρ hKo hf.2 (fun x k hk => (hfK k hk x).2)
+      haarHeckeOp_mem_invariants ρ hKo hf.2 (fun x k hk => (hfK k hk x).2)
         (fun k hk x => (hfK k hk x).1) hv⟩
   rw [Representation.traceOf_eq ρ hf K hD]
   refine congrArg _ (LinearMap.ext fun v => Subtype.ext ?_)
-  exact heckeOp_indicator_doubleCoset ρ hKo g v.2
+  exact haarHeckeOp_indicator_doubleCoset ρ hKo g v.2
 
-/-- The normalized indicator of `K g K` has integral `1` (`heckeOp_indicator_doubleCoset` for the
+/-- The normalized indicator of `K g K` has integral `1` (`haarHeckeOp_indicator_doubleCoset` for the
 trivial representation). -/
 theorem integral_doubleCosetFun {K : Subgroup G} [CompactSpace K] (hKo : IsOpen (K : Set G))
     (g : G) : ∫ x, doubleCosetFun K g x ∂(Measure.haar : Measure G) = 1 := by
@@ -267,10 +267,10 @@ theorem integral_doubleCosetFun {K : Subgroup G} [CompactSpace K] (hKo : IsOpen 
   obtain ⟨hf, hfK⟩ := doubleCosetFun_mem hKo hKc g
   have hinv : (1 : ℂ) ∈ invariants ((Representation.trivial ℂ G ℂ).comp K.subtype) := by
     rw [mem_invariants]; intro k; rfl
-  have h : heckeOp (Representation.trivial ℂ G ℂ) (doubleCosetFun K g) K 1 = 1 :=
-    (heckeOp_indicator_doubleCoset (Representation.trivial ℂ G ℂ) hKo g hinv).trans
+  have h : haarHeckeOp (Representation.trivial ℂ G ℂ) (doubleCosetFun K g) K 1 = 1 :=
+    (haarHeckeOp_indicator_doubleCoset (Representation.trivial ℂ G ℂ) hKo g hinv).trans
       (smoothAverage_apply_of_mem_invariants _ _ hinv)
-  rw [heckeOp_apply_of_finite _ _ _ (finite_setOf_out_ne_zero hKo hf.2)] at h
+  rw [haarHeckeOp_apply_of_finite _ _ _ (finite_setOf_out_ne_zero hKo hf.2)] at h
   rw [integral_eq_smul_finsum_quotient hKo hKc.measure_lt_top.ne (fun x k hk => (hfK k hk x).2)
     hf.2, ← h]
   exact congrArg _ (finsum_congr fun c => (mul_one _).symm)
@@ -425,7 +425,7 @@ theorem traceOf_eq_integral_fixedTrace {ρ : Representation ℂ G V} [ρ.IsSmoot
   have hKc : IsCompact (K : Set G) := isCompact_iff_compactSpace.2 ‹_›
   have := hρ.2 K hKo hKc
   have hD : Representation.TraceDatum ρ f K := ⟨hKo, hKc, hfK, this, fun v hv =>
-    heckeOp_mem_invariants ρ hKo hf.2 (fun x k hk => (hfK k hk x).2)
+    haarHeckeOp_mem_invariants ρ hKo hf.2 (fun x k hk => (hfK k hk x).2)
       (fun k hk x => (hfK k hk x).1) hv⟩
   set S := (finite_setOf_out_ne_zero hKo hf.2).toFinset
   have hS : ∀ c : G ⧸ K, f c.out ≠ 0 → c ∈ S := fun c hc => by simpa [S] using hc
@@ -437,12 +437,12 @@ theorem traceOf_eq_integral_fixedTrace {ρ : Representation ℂ G V} [ρ.IsSmoot
         hf.2.mul_right,
       finsum_eq_sum_of_support_subset _ (s := S) fun c hc => hS c (left_ne_zero_of_mul hc)]
   -- on `V^K`, `ρ(f) = e_K ρ(f) = μ(K) ∑ f(c) e_K ρ(c)`
-  have hop : (Representation.heckeOp ρ f K).restrict hD.2.2.2.2 =
+  have hop : (Representation.haarHeckeOp ρ f K).restrict hD.2.2.2.2 =
       ((Measure.haar : Measure G) (K : Set G)).toReal • ∑ c ∈ S, f c.out •
         (ρ.fixedProj K ∘ₗ ρ c.out ∘ₗ (invariants (ρ.comp K.subtype)).subtype) := by
     refine LinearMap.ext fun v => ?_
-    rw [← ρ.fixedProj_apply_coe K ((Representation.heckeOp ρ f K).restrict hD.2.2.2.2 v),
-      LinearMap.coe_restrict_apply, Representation.heckeOp_apply_eq_finset_sum ρ S hS,
+    rw [← ρ.fixedProj_apply_coe K ((Representation.haarHeckeOp ρ f K).restrict hD.2.2.2.2 v),
+      LinearMap.coe_restrict_apply, Representation.haarHeckeOp_apply_eq_finset_sum ρ S hS,
       ← Complex.coe_smul, map_smul, map_sum]
     simp [LinearMap.sum_apply]
   rw [Representation.traceOf_eq ρ hf K hD, hop, hint, ← Complex.coe_smul, map_smul, map_sum,

@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import Mathlib
 import GSpinGGP.Foundations.OpenQuotientSection
+import TauCeti.GroupTheory.Complement.Basic
 
 /-!
 # The projection onto a complement of a normal subgroup
@@ -32,10 +33,6 @@ theorem IsComplement'.mk_quotientMulEquiv [N.Normal] (h : H.IsComplement' N) (q 
     (((h.QuotientMulEquiv q : H) : G) : G ⧸ N) = q :=
   h.quotientGroupMk_leftQuotientEquiv q
 
-theorem IsComplement'.quotientMulEquiv_mk [N.Normal] (h : H.IsComplement' N) (x : H) :
-    h.QuotientMulEquiv ((x : G) : G ⧸ N) = x := by
-  rw [show ((x : G) : G ⧸ N) = h.QuotientMulEquiv.symm x from rfl, MulEquiv.apply_symm_apply]
-
 /-- **The projection onto a complement**: for a complement `H` of a normal subgroup `N`,
 `g = h n ↦ h`. -/
 def IsComplement'.proj [N.Normal] (h : H.IsComplement' N) : G →* H :=
@@ -43,10 +40,10 @@ def IsComplement'.proj [N.Normal] (h : H.IsComplement' N) : G →* H :=
 
 theorem IsComplement'.proj_mul [N.Normal] (h : H.IsComplement' N) (x : H) {n : G} (hn : n ∈ N) :
     h.proj ((x : G) * n) = x := by
-  rw [proj, MonoidHom.comp_apply, QuotientGroup.mk'_apply,
-    show (((x : G) * n : G) : G ⧸ N) = ((x : G) : G ⧸ N) from
-      QuotientGroup.eq.mpr (by simpa using hn)]
-  exact h.quotientMulEquiv_mk x
+  rw [proj, MonoidHom.comp_apply, QuotientGroup.mk'_apply, MulEquiv.coe_toMonoidHom,
+    h.quotientMulEquiv_mk]
+  exact Subtype.ext (congrArg (fun p => (p.1 : G))
+    ((h.equiv.eq_symm_apply (x := (⟨x, x.property⟩, ⟨n, hn⟩))).1 rfl))
 
 theorem IsComplement'.proj_coe [N.Normal] (h : H.IsComplement' N) (x : H) : h.proj x = x := by
   simpa using h.proj_mul x N.one_mem

@@ -1391,6 +1391,7 @@ private theorem regOrbitParam_preimage_and_measurableSet_orbitMap_E
     isClosed_singleton.preimage continuous_subtypeVal.matrix_det
   exact (h1.measurableSet.inter h2.measurableSet).inter (hinvParam_meas hΦS'_meas)
 
+omit [PAdicField F] in
 /-- Local measure preservation for a map with strict derivative `id` at `0` on a proper
 ultrametric normed space, via Tau Ceti's
 `ApproximatesLinearOn.measure_image_closedBall_eq_mul_of_isUltrametricDist` and
