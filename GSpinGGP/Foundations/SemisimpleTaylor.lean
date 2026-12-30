@@ -10,7 +10,7 @@ import Mathlib.Topology.Algebra.Module.ModuleTopology
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Topology.Algebra.Polynomial
 import GSpinGGP.Foundations.Determinant
-import TauCeti.Topology.Algebra.Algebra.Norm
+import TauCeti.Topology.Algebra.Algebra.Norm.Basic
 
 /-!
 # A Taylor argument at a root of a separable polynomial

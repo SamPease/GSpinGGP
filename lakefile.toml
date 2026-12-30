@@ -16,7 +16,7 @@ maxSynthPendingDepth = 3
 [[require]]
 name = "TauCeti"
 git = "https://github.com/TauCetiProject/TauCeti"
-rev = "8da081f38942c3b2b4930ac863f772106d6ef9d8" # tag v4.37.0
+rev = "b6b2d08d64b6f2d9b41875c56f4695859492ee98" # tag main-2026-12-29
 
 [[lean_lib]]
 name = "GSpinGGP"

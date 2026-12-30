@@ -377,7 +377,7 @@ axiom panYan_mult_le_one (d : GGPData F) (ψ : NontrivialAddChar F) {V₀ V₁ :
     (ρ₀ : Representation ℂ (GSpin d.QW) V₀) (ρ : Representation ℂ (GSpin d.QV) V₁)
     (hirr₀ : ρ₀.IsIrreducible) (hadm₀ : ρ₀.IsAdmissible)
     (hirr : ρ.IsIrreducible) (hadm : ρ.IsAdmissible) :
-    Representation.multiplicity ((ρ₀.externalTensor ρ).comp (d.fst.prod d.snd)) d.H
+    Representation.formMultiplicity ((ρ₀.externalTensor ρ).comp (d.fst.prod d.snd)) d.H
       (d.xi ψ.toAddChar) ≤ 1
 
 end MultOne

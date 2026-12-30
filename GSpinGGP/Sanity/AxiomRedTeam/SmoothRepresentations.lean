@@ -106,7 +106,7 @@ theorem toyD_hc_isQuasiCharacter_admissible_check (ψ : NontrivialAddChar F) :
 /-- **Conclusion of `panYan_mult_le_one` for `ρ₀ = 1`, `ρ = 1` on `toyD`**: `ℂ ⊗ ℂ` is a line, so
 its dual has dimension `1`. -/
 theorem toyD_panYan_check (ψ : NontrivialAddChar F) :
-    Representation.multiplicity (((Representation.trivial ℂ (GSpin (𝕋).QW) ℂ).externalTensor
+    Representation.formMultiplicity (((Representation.trivial ℂ (GSpin (𝕋).QW) ℂ).externalTensor
       (Representation.trivial ℂ (GSpin (𝕋).QV) ℂ)).comp ((𝕋).fst.prod (𝕋).snd)) (𝕋).H
       ((𝕋).xi ψ.toAddChar) ≤ 1 := by
   have h1 : Module.finrank ℂ (ℂ ⊗[ℂ] ℂ) = 1 := by
@@ -119,13 +119,13 @@ theorem toyD_panYan_check (ψ : NontrivialAddChar F) :
     refine (Submodule.rank_le _).trans ?_
     rw [← Module.finrank_eq_rank]
     exact_mod_cast hD
-  unfold Representation.multiplicity
+  unfold Representation.formMultiplicity
   calc Cardinal.toENat (Module.rank ℂ _) ≤ Cardinal.toENat 1 := Cardinal.toENat.monotone' hE
     _ = 1 := by simp
 
 /-- The axiom's instance at `toyD` for `ρ₀ = ρ = 1` (agrees with `toyD_panYan_check`). -/
 example (ψ : NontrivialAddChar F) :
-    Representation.multiplicity (((Representation.trivial ℂ (GSpin (𝕋).QW) ℂ).externalTensor
+    Representation.formMultiplicity (((Representation.trivial ℂ (GSpin (𝕋).QW) ℂ).externalTensor
       (Representation.trivial ℂ (GSpin (𝕋).QV) ℂ)).comp ((𝕋).fst.prod (𝕋).snd)) (𝕋).H
       ((𝕋).xi ψ.toAddChar) ≤ 1 :=
   panYan_mult_le_one (𝕋) ψ _ _ trivial_isIrreducible trivial_isAdmissible trivial_isIrreducible

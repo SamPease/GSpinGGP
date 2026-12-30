@@ -51,13 +51,14 @@ private theorem compactSpace_valuationSubring :
 theorem isCompact_integralGL : IsCompact (integralGL F n : Set (GL (Fin n) F)) := by
   let : Valued F NNReal := NormedField.toValued
   have : CompactSpace (Valued.v (R := F)).valuationSubring := compactSpace_valuationSubring F
-  exact Valued.isCompact_range_generalLinearGroup_map_valuationSubring (K := F) (Fin n)
+  exact isCompact_range
+    (Valued.isOpenEmbedding_generalLinearGroup_map_valuationSubring (K := F) (Fin n)).continuous
 
 /-- `GL_n(𝒪)` is open. -/
 theorem isOpen_integralGL : IsOpen (integralGL F n : Set (GL (Fin n) F)) := by
   let : Valued F NNReal := NormedField.toValued
   have : CompactSpace (Valued.v (R := F)).valuationSubring := compactSpace_valuationSubring F
-  exact Valued.isOpen_range_generalLinearGroup_map_valuationSubring (K := F) (Fin n)
+  exact (Valued.isOpenEmbedding_generalLinearGroup_map_valuationSubring (K := F) (Fin n)).isOpen_range
 
 variable {F n}
 

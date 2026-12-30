@@ -44,7 +44,7 @@ theorem isMulRightInvariant_haar_quotient_of_le_center (A : Subgroup B) [A.Norma
   have := (TopologicalGroup.IsSES.ofClosedSubgroup A hA).modularCharacter_eq_of_commute (b := b)
     fun a => (Subgroup.mem_center_iff.mp (hcent a.property) b).symm
   rw [← QuotientGroup.mk'_apply, ← this]
-  exact Measure.modularCharacter_eq_one_of_isMulRightInvariant Measure.haar b
+  exact DFunLike.congr_fun (Measure.modularCharacter_eq_one_of_isMulRightInvariant Measure.haar) b
 
 end RightInvariance
 

@@ -481,6 +481,9 @@ theorem isSS_fixEmbed_mul (h' : ↥(d.restrictFix x hx).G) {u : ↥(GSpin d.QW)}
     IsSS F (((d.fixEmbed hx h' * d.diag u : ↥d.G) : d.ambientˣ) : d.ambient) :=
   d.isSS_fixEmbed_mul_of_isSS hx h' hfu huΓ.1 hss'
 
+-- Since Lean v4.38.0-rc2 this proof exceeds the default 200000 heartbeats (as
+-- `exists_commutator_eq_fixAmb` below, the instances on `d.ambient` and its product form).
+set_option maxHeartbeats 300000 in
 /-- **Regularity transfers from `G'_x` to `G` at `fixEmbed(h') · diag u`**: for `u ∈ Γ(G,H) ∩ T_x`
 with `W'_u = W'_x`, if `G_g ⊆ G_x` at `g = fixEmbed(h') · diag u` and `h'` is regular semisimple
 in `G'_x`, then `g` is regular semisimple in `G`.  `g = Φ(h') · diag u` is a product of commuting
