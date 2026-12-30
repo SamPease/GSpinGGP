@@ -3,112 +3,33 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.Representations
-import TauCeti.RepresentationTheory.Character.Twist
+import TauCeti.RepresentationTheory.Continuous.Char.Twist
 
 /-!
-# Twisting a continuous representation by a character
-
-For a continuous representation `π` of `G` on a topological module `V` and a character
-`χ : G →* kˣ`, the twist `π ⊗ χ` acts on the same space by `g ↦ χ(g) • π(g)`
-(`ContRepresentation.charTwist`).  Its underlying linear representation is Tau Ceti's
-`Representation.charTwist` (`toRepresentation_charTwist`), which identifies it with the tensor
-product with the line of `χ`.  The twist by a character of absolute value `1` of a unitary
-representation is unitary (`ContRepresentation.IsUnitary.charTwist`).
+# Twisting a unitary representation by a continuous unitary character
 
 For unitary representations on Hilbert spaces (`UnitaryRep`) and continuous unitary characters
-`χ : G →ₜ* Circle` this gives `UnitaryRep.twist π χ` (Beuzart-Plessis, Astérisque 418, §2.2:
-"`π_λ` acts on the same space as `π` and `π_λ(g) = e^{λ(H_G(g))} π(g)`"; Thesis §3.1.2).
+`χ : G →ₜ* Circle`, `UnitaryRep.twist π χ` builds the twisted unitary representation on the same
+space using Tau Ceti's `ContRepresentation.charTwist` and `ContRepresentation.IsUnitary.charTwist`
+(Beuzart-Plessis, Astérisque 418, §2.2: "`π_λ` acts on the same space as `π` and
+`π_λ(g) = e^{λ(H_G(g))} π(g)`"; Thesis §3.1.2).
 
 ## Main definitions
 
-* `ContRepresentation.charTwist χ π`: `g ↦ χ(g) • π(g)`.
 * `UnitaryRep.twist π χ`: the twist of a unitary representation by a continuous unitary character.
 
 ## Main results
 
-* `ContRepresentation.toRepresentation_charTwist`, `charTwist_one`, `charTwist_charTwist`.
-* `ContRepresentation.IsUnitary.charTwist`: twisting by a character with `‖χ g‖ = 1` preserves
-  unitarity.
 * `UnitaryRep.isEquivalent_twist_one`, `UnitaryRep.isEquivalent_twist_twist`,
   `UnitaryRep.IsEquivalent.twist`: the twists are an action of the character group on unitary
   equivalence classes.
 * `UnitaryRep.isIrreducible_twist_iff`: the twist is irreducible iff `π` is (same closed invariant
   subspaces).
+* `WeaklyContainedIn.twist_leftRegular`: weak containment in the left regular representation is
+  preserved by unitary twists.
 -/
 
 open scoped InnerProductSpace
-
-namespace ContRepresentation
-
-section CommRing
-
-variable {k G V : Type*} [CommRing k] [Monoid G] [AddCommGroup V] [TopologicalSpace V]
-  [IsTopologicalAddGroup V] [Module k V] [ContinuousConstSMul k V]
-
-/-- **The twist of a continuous representation by a character** `χ : G →* kˣ`: the same space,
-with `π(g)` rescaled by `χ(g)`.  Its linear representation is Tau Ceti's
-`Representation.charTwist` (`toRepresentation_charTwist`). -/
-def charTwist (χ : G →* kˣ) (π : ContRepresentation k G V) : ContRepresentation k G V :=
-  .ofMonoidHom
-    { toFun := fun g => (χ g : k) • π g
-      map_one' := by ext v; simp
-      map_mul' := fun g h => by
-        ext v
-        change ((χ (g * h) : kˣ) : k) • π (g * h) v = (χ g : k) • π g ((χ h : k) • π h v)
-        rw [map_mul, map_mul, map_smul, smul_smul, Units.val_mul]
-        rfl }
-
-@[simp]
-theorem charTwist_apply (χ : G →* kˣ) (π : ContRepresentation k G V) (g : G) :
-    charTwist χ π g = (χ g : k) • π g :=
-  rfl
-
-theorem charTwist_apply_apply (χ : G →* kˣ) (π : ContRepresentation k G V) (g : G) (v : V) :
-    charTwist χ π g v = (χ g : k) • π g v :=
-  rfl
-
-/-- The linear representation underlying the twist is Tau Ceti's `Representation.charTwist`. -/
-theorem toRepresentation_charTwist (χ : G →* kˣ) (π : ContRepresentation k G V) :
-    (charTwist χ π).toRepresentation = Representation.charTwist χ π.toRepresentation :=
-  MonoidHom.ext fun _ => LinearMap.ext fun _ => rfl
-
-/-- Twisting by the trivial character changes nothing. -/
-@[simp]
-theorem charTwist_one (π : ContRepresentation k G V) : charTwist (1 : G →* kˣ) π = π := by
-  apply DFunLike.coe_injective
-  funext g
-  simp
-
-/-- Twisting twice multiplies the characters. -/
-theorem charTwist_charTwist (χ ψ : G →* kˣ) (π : ContRepresentation k G V) :
-    charTwist χ (charTwist ψ π) = charTwist (χ * ψ) π := by
-  apply DFunLike.coe_injective
-  funext g
-  simp [smul_smul]
-
-/-- The orbit maps of the twist are continuous when those of `π` and the character are. -/
-theorem continuous_charTwist_apply [TopologicalSpace G] [TopologicalSpace k]
-    [ContinuousSMul k V] {χ : G →* kˣ} (hχ : Continuous fun g => (χ g : k))
-    {π : ContRepresentation k G V} {v : V} (hv : Continuous fun g => π g v) :
-    Continuous fun g => charTwist χ π g v :=
-  hχ.smul hv
-
-end CommRing
-
-section Unitary
-
-variable {𝕜 G V : Type*} [RCLike 𝕜] [Monoid G] [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
-
-/-- **The twist of a unitary representation by a character of absolute value `1` is unitary.** -/
-theorem IsUnitary.charTwist {π : ContRepresentation 𝕜 G V} (hπ : IsUnitary π) {χ : G →* 𝕜ˣ}
-    (hχ : ∀ g, ‖(χ g : 𝕜)‖ = 1) : IsUnitary (charTwist χ π) := by
-  rw [isUnitary_iff_norm_map] at hπ ⊢
-  intro g v
-  rw [charTwist_apply_apply, norm_smul, hχ, one_mul, hπ]
-
-end Unitary
-
-end ContRepresentation
 
 namespace GSpinGGP
 
@@ -127,8 +48,7 @@ noncomputable def twist (π : UnitaryRep G) (χ : G →ₜ* Circle) : UnitaryRep
     π.toContRepresentation.charTwist (Circle.toUnits.comp (χ : G →* Circle))
   isUnitary := π.isUnitary.charTwist fun g => Circle.norm_coe (χ g)
   strongCont v :=
-    ContRepresentation.continuous_charTwist_apply
-      (continuous_subtypeVal.comp χ.continuous) (π.strongCont v)
+    (continuous_subtypeVal.comp χ.continuous).smul (π.strongCont v)
 
 theorem twist_ρ_apply (π : UnitaryRep G) (χ : G →ₜ* Circle) (g : G) (v : π.H) :
     (π.twist χ).ρ g v = ((χ g : Circle) : ℂ) • π.ρ g v :=
