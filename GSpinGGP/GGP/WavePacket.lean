@@ -177,13 +177,9 @@ private def changeKPre : D.Pre ≃ₗ[ℂ] (D.changeK K₀ hK₀ hPK).Pre :=
     (Complex.ofReal_ne_zero.2 (D.ratio_pos K₀ hK₀ hPK).ne') :
       ↥D.contSpace ≃ₗ[ℂ] ↥D.contSpace)
 
-private theorem toFun_changeKPre (f : D.Pre) (g : ↥d.G) :
-    (D.changeK K₀ hK₀ hPK).toFun (D.changeKPre K₀ hK₀ hPK f) g =
-      ((D.ratio K₀ hK₀ hPK : ℝ) : ℂ) • D.toFun f g := rfl
-
 private theorem norm_changeKPre (f : D.Pre) : ‖D.changeKPre K₀ hK₀ hPK f‖ = ‖f‖ := by
   obtain ⟨hc, h⟩ := (D.exists_ratio K₀ hK₀ hPK).choose_spec
-  set c := (D.exists_ratio K₀ hK₀ hPK).choose with hcdef
+  set c := (D.exists_ratio K₀ hK₀ hPK).choose
   rw [norm_def, norm_def]
   congr 2
   have h1 := h (fun x => ⟪D.toFun f x, D.toFun f x⟫_ℂ)
@@ -287,9 +283,6 @@ private def mulPre (u : L.aM → ℂ) (hu : ∀ x, ‖u x‖ ≤ 1) : D.Pre →L
     rw [inner_self_eq_norm_sq, inner_self_eq_norm_sq, norm_smul]
     exact pow_le_pow_left₀ (by positivity) (mul_le_of_le_one_left (norm_nonneg _) (hu _)) 2
 
-private theorem toFun_mulPre (u : L.aM → ℂ) (hu : ∀ x, ‖u x‖ ≤ 1) (f : D.Pre) (g : ↥d.G) :
-    D.toFun (D.mulPre K₀ hK₀ hPK L hL u hu f) g = u (D.hDiff K₀ hK₀ hPK L hL g) • D.toFun f g := rfl
-
 /-- The indicator function of `x`. -/
 private def ind (x y : L.aM) : ℂ := open Classical in if y = x then 1 else 0
 
@@ -391,6 +384,7 @@ private theorem equivTwist_coe (ν : L.aMDual) (f : (D.unramTwist L hL ν).Pre) 
       (D.preTwist K₀ hK₀ hPK L hL ν f : ((D.changeK K₀ hK₀ hPK).unramTwist L hL ν).Hil) :=
   (D.unramTwist L hL ν).changeKEquiv_coe K₀ hK₀ hPK f
 
+/-- Moving unitary scalars past a scalar. -/
 private theorem smul_circle_aux {E : Type*} [AddCommGroup E] [Module ℂ E] (r : ℂ) {a b c : Circle}
     (h : a * b = c) (v : E) : r • c • v = a • r • (b : ℂ) • v := by
   rw [← h, mul_smul, smul_comm]
