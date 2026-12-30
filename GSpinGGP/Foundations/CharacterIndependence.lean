@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.Foundations.SmoothRepresentations
 import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.RepresentationTheory.FunLeft
-import TauCeti.RepresentationTheory.HeckeOperator
+import TauCeti.RepresentationTheory.HeckeOperator.Basic
 import TauCeti.RepresentationTheory.Smooth.Averaging
 import TauCeti.RingTheory.Semisimple.Burnside
 

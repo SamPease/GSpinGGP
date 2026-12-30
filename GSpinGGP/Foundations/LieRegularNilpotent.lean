@@ -44,7 +44,8 @@ theorem pow_toEnd_smul_eq_zero_iff {K L M : Type*} [Field K] [CharZero K] [LieRi
     [LieRingModule L M] [LieModule K L M] [FiniteDimensional K M]
     {g : LinearMap.GeneralLinearGroup K L} (hg : g ∈ intLieAlgebra K L) (x : L) (n : ℕ) :
     toEnd K L M (g • x) ^ n = 0 ↔ toEnd K L M x ^ n = 0 := by
-  obtain ⟨φ, hφ⟩ := exists_linearEquiv_intertwine_of_mem_intLieAlgebra (M := M) hg
+  obtain ⟨φ, hφ⟩ := exists_linearEquiv_intertwine_of_mem_intLieAlgebra (M := M)
+    (fun _ hx ↦ TauCeti.isNilpotent_toEnd_of_isNilpotent_ad hx) hg
   have h : φ.conjAlgEquiv K (toEnd K L M x) = toEnd K L M (g • x) := by
     ext m
     simp [LinearEquiv.conjAlgEquiv_apply, hφ]

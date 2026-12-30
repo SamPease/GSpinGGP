@@ -473,8 +473,8 @@ theorem isMulRightInvariant_haar_HxbSub_of_torusOf
     (Measure.haar : Measure ↥(d.HxbSub x)).IsMulRightInvariant :=
   isMulRightInvariant_haar_HxbSub_of_torus hss fun t => by
     rw [modularCharacter_torusToHxb_eq hss t]
-    exact Measure.modularCharacter_eq_one_of_isMulRightInvariant
-      (Measure.haar : Measure ↥(d.torusOf x)) t
+    exact DFunLike.congr_fun (Measure.modularCharacter_eq_one_of_isMulRightInvariant
+      (Measure.haar : Measure ↥(d.torusOf x))) t
 
 /-! ### Unconditional unimodularity for every semisimple `x` -/
 
@@ -540,10 +540,8 @@ theorem isMulRightInvariant_haar_centralizer_diag
   rw [← heq, Measure.modularCharacter_prod, Measure.modularCharacter_prod,
     (d.restrictFix x hx).modularCharacter_G p.1,
     Measure.modularCharacter_eq_one_of_isMulRightInvariant
-      (Measure.haar : Measure ↥(d.torusOf x)) p.2.1,
-    Measure.modularCharacter_eq_one_of_isMulRightInvariant
-      (Measure.haar : Measure ↥(d.torusOf x)) p.2.2,
-    one_mul, one_mul]
+      (Measure.haar : Measure ↥(d.torusOf x)),
+    MonoidHom.one_apply, MonoidHom.one_apply, one_mul, one_mul]
 
 /-- **`gxFactorMeasure` on `G_x(F)` is right invariant** for every semisimple `x`. -/
 theorem isMulRightInvariant_gxFactorMeasure (hx : IsNondeg (d.QW.comp (fixedSub x).subtype))

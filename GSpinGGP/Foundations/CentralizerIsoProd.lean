@@ -124,7 +124,7 @@ theorem isSS_map_nonUnital_iff [FiniteDimensional F A] [FiniteDimensional F A']
     have key : ∀ p : Polynomial F, ∀ W, e (Polynomial.aeval (LinearMap.mulLeft F X) p W) =
         Polynomial.aeval (LinearMap.mulLeft F (e X)) p (e W) := fun p => by
       induction p using Polynomial.induction_on' with
-      | add p q hp hq => intro W; simp [hp, hq]
+      | add p q hp hq => intro W; simp only [map_add, LinearMap.add_apply, hp, hq]
       | monomial n c =>
         intro W
         simp only [Polynomial.aeval_monomial, Module.algebraMap_end_eq_smul_id,

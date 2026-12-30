@@ -212,7 +212,8 @@ theorem check_parInd_empty (d : GGPData F) (D : d.ParIndData)
         continuous_invFun := continuous_id.subtype_mk _ }
     change (Measure.modularCharacter p : ℝ) = 1
     rw [modularCharacter_map_continuousMulEquiv eP p,
-      Measure.modularCharacter_eq_one_of_isMulRightInvariant Measure.haar (eP p), NNReal.coe_one]
+      Measure.modularCharacter_eq_one_of_isMulRightInvariant Measure.haar, MonoidHom.one_apply,
+      NNReal.coe_one]
   -- Step 2: Every `f ∈ D.smoothSpace` satisfies `f(g) = σ(E g) (f 1)`.
   have hfeval : ∀ (f : D.Pre) (g : ↥d.G), D.toFun f g = D.σ.ρ (E g) (D.toFun f 1) := fun f g => by
     let p : ↥D.P := ⟨g, hPtop ▸ Subgroup.mem_top g⟩

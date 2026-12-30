@@ -50,7 +50,7 @@ theorem measure_ext_of_isCompact_isOpen {μ ν : Measure X}
     (h : ∀ U : Set X, IsCompact U → IsOpen U → μ U = ν U) : μ = ν := by
   have hgen : (‹MeasurableSpace X›) = MeasurableSpace.generateFrom
       {U : Set X | IsCompact U ∧ IsOpen U} := by
-    rw [BorelSpace.measurable_eq (α := X)]
+    rw [BorelSpace.measurable_eq (X := X)]
     exact isTopologicalBasis_isCompact_isOpen.borel_eq_generateFrom
   have hB : ∀ n, ∃ B : Set X, IsCompact B ∧ IsOpen B ∧ compactCovering X n ⊆ B := fun n => by
     obtain ⟨B, hBc, hBo, hKB, -⟩ := exists_isCompact_isClopen_between

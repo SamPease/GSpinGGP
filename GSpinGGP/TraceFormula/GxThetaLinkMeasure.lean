@@ -1462,6 +1462,24 @@ private theorem isWeilMeasure_centProdOrbMap
           rfl
   rwa [heq_map] at hmFinalW
 
+/-- Combine `exists_isTxCentDcMeasure` and `isWeilMeasure_map_txQuotMeasure` for a single `s`. -/
+private theorem exists_isTxCentDcMeasure_weil
+    {s : ↥(d.torusOf x)} (hs : s ∈ d.txEllRegSet x)
+    (hc : ∀ a b : ↥(d.torusOf x), Commute a s → Commute b s → Commute a b) :
+    ∃ μ : Measure ↥(Subgroup.centralizer ({s} : Set ↥(d.torusOf x))),
+      d.IsTxCentDcMeasure x s μ ∧
+      IsWeilMeasure (Subgroup.centralizer ({s} : Set ↥(d.torusOf x))).subtype Measure.haar μ
+        ((d.txQuotMeasure x).map (d.txQuotToCentQuot x s)) := by
+  have := locallyCompactSpace_txCent d x s
+  have : SecondCountableTopology ↥(Subgroup.centralizer ({s} : Set ↥(d.torusOf x))) :=
+    TopologicalSpace.Subtype.secondCountableTopology _
+  have : MeasurableMul ↥(Subgroup.centralizer ({s} : Set ↥(d.torusOf x))) :=
+    ContinuousMul.measurableMul
+  obtain ⟨μ, hμ⟩ := exists_isTxCentDcMeasure hs hc
+  have : μ.IsHaarMeasure := hμ.1
+  have := isMulRightInvariant_txCent hc μ
+  exact ⟨μ, hμ, isWeilMeasure_map_txQuotMeasure hc hμ⟩
+
 /-- Helper core for `gxOrbQuot_gxFactorMeasure_of_AMF` taking commutativity of `Z_{T_x}(sᵢ)`
 explicitly. -/
 private theorem gxOrbQuot_gxFactorMeasure_core
@@ -1502,8 +1520,8 @@ private theorem gxOrbQuot_gxFactorMeasure_core
     ContinuousMul.measurableMul
   have : MeasurableMul ↥(Subgroup.centralizer ({s₂} : Set ↥(d.torusOf x))) :=
     ContinuousMul.measurableMul
-  obtain ⟨μ₁, hμ₁⟩ := exists_isTxCentDcMeasure hs₁ hc₁
-  obtain ⟨μ₂, hμ₂⟩ := exists_isTxCentDcMeasure hs₂ hc₂
+  obtain ⟨μ₁, hμ₁, hm₁⟩ := exists_isTxCentDcMeasure_weil hs₁ hc₁
+  obtain ⟨μ₂, hμ₂, hm₂⟩ := exists_isTxCentDcMeasure_weil hs₂ hc₂
   have : μ₁.IsHaarMeasure := hμ₁.1
   have : μ₂.IsHaarMeasure := hμ₂.1
   have := isMulRightInvariant_txCent hc₁ μ₁
@@ -1519,14 +1537,13 @@ private theorem gxOrbQuot_gxFactorMeasure_core
   have : (L.dcMeasure y).IsMulRightInvariant := isMulRightInvariant_of_mem_regularSet hyreg _
   have : (d.gxFactorMeasure hx hxss).IsMulRightInvariant :=
     d.isMulRightInvariant_gxFactorMeasure hx hxss
-  have hmFinalW := isWeilMeasure_centProdOrbMap hxss hyreg hGyGx
-    ((d.restrictFix x hx).orbQuotMeasure_spec (x := g') (L'.dcMeasure g'))
-    (isWeilMeasure_map_txQuotMeasure hc₁ hμ₁)
-    (isWeilMeasure_map_txQuotMeasure hc₂ hμ₂)
+  have hm' := (d.restrictFix x hx).orbQuotMeasure_spec (x := g') (L'.dcMeasure g')
+  have hgx := gxOrbQuot_spec (d.gxFactorMeasure hx hxss) hGyGx (L.dcMeasure y)
+  have hmFinalW := isWeilMeasure_centProdOrbMap hxss hyreg hGyGx hm' hm₁ hm₂
     (fun σ hσ ψ hψ hψc => integral_dcMeasure_centProd_core hxss hAMF hL' hyreg hGyGx hc₁ hc₂
       hμ₁ hμ₂ σ hσ ψ hψ hψc)
   exact IsWeilMeasure.unique (continuous_centGIncl hGyGx) (isClosedEmbedding_centGIncl hGyGx)
-    (gxOrbQuot_spec (d.gxFactorMeasure hx hxss) hGyGx (L.dcMeasure y)) hmFinalW
+    hgx hmFinalW
 
 /-- **Comparison of orbital quotient measures with constant `1`** for any `L : d.ReducedLeviDatum`
 with `L.AMF = L'.AMF.map (fixEmbed hx)` and `L.IsMx (centProd (g', s₁, s₂))`. -/

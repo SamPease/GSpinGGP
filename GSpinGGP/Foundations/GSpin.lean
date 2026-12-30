@@ -1,6 +1,6 @@
 import Mathlib
 import GSpinGGP.Foundations.Determinant
-import TauCeti.LinearAlgebra.CliffordAlgebra.Vectors
+import TauCeti.LinearAlgebra.CliffordAlgebra.Vectors.Basic
 import TauCeti.Topology.Algebra.CliffordAlgebra.Basic
 import TauCeti.Topology.Algebra.Module.GeneralLinearGroup
 import TauCeti.LinearAlgebra.CliffordAlgebra.Functoriality

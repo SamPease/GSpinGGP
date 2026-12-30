@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.WeilQuotient
 import GSpinGGP.Foundations.HaarNormalQuotient
+import TauCeti.Topology.Algebra.ContinuousMulEquiv
 
 /-!
 # Weil quotient measures under products and central extensions
@@ -16,8 +17,8 @@ second countable topological groups:
   `1 → K → HG.comap π → HG → 1` along Mathlib's `π.subgroupComap HG` is again a short exact
   sequence (`TopologicalGroup.IsSES.comap`), and `π` induces a homeomorphism `(HG.comap π)\D ≃ₜ
   HG\G` (`CosetSpace.quotHomeomorphOfSES`, via `CosetSpace.homeomorphOfIsOpenQuotientMap`).
-* **Product and shear isomorphisms**: `ContinuousMulEquiv.prodCongr` and `shearMulEquiv`
-  (a product isomorphism composed with a central shear).
+* **Shear isomorphisms**: `shearMulEquiv` (Tau Ceti's product isomorphism
+  `ContinuousMulEquiv.prodCongr` composed with a central shear).
 * **Bruhat lift**: for a short exact sequence `1 → A → B → C → 1` with Haar measure `μA` on `A`,
   every `f ∈ C_c(C)` is the fibre integral `b ↦ ∫_A Φ(b · φ a) dμA(a)` of some `Φ ∈ C_c(B)`
   (`exists_pushforward_eq_of_isSES`, using `TopologicalGroup.IsSES.pushforward`).
@@ -109,21 +110,6 @@ def CosetSpace.quotHomeomorphOfSES [IsTopologicalGroup D] [IsTopologicalGroup G]
 end SESComap
 
 section ShearEquiv
-
-/-- Product of two topological group isomorphisms. -/
-def _root_.ContinuousMulEquiv.prodCongr {A₁ B₁ A₂ B₂ : Type*}
-    [Mul A₁] [TopologicalSpace A₁] [Mul B₁] [TopologicalSpace B₁]
-    [Mul A₂] [TopologicalSpace A₂] [Mul B₂] [TopologicalSpace B₂]
-    (e₁ : A₁ ≃ₜ* B₁) (e₂ : A₂ ≃ₜ* B₂) : (A₁ × A₂) ≃ₜ* (B₁ × B₂) where
-  toFun p := (e₁ p.1, e₂ p.2)
-  invFun q := (e₁.symm q.1, e₂.symm q.2)
-  left_inv p := Prod.ext (e₁.symm_apply_apply p.1) (e₂.symm_apply_apply p.2)
-  right_inv q := Prod.ext (e₁.apply_symm_apply q.1) (e₂.apply_symm_apply q.2)
-  map_mul' p₁ p₂ := Prod.ext (map_mul e₁ p₁.1 p₂.1) (map_mul e₂ p₁.2 p₂.2)
-  continuous_toFun :=
-    (e₁.continuous.comp continuous_fst).prodMk (e₂.continuous.comp continuous_snd)
-  continuous_invFun :=
-    (e₁.symm.continuous.comp continuous_fst).prodMk (e₂.symm.continuous.comp continuous_snd)
 
 /-- Central shear automorphism `(a', t) ↦ (a' * κ t, t)` of a product of topological groups. -/
 def _root_.ContinuousMulEquiv.prodShear {A' T : Type*}

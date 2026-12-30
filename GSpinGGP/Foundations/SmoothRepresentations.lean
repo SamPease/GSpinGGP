@@ -27,7 +27,7 @@ a unitary representation `π` through its smooth part `π^∞` (Tau Ceti's
 * `Representation.traceOf`, `Representation.IsCharacterOf`, `Representation.characterOn`: the
   distribution character `f ↦ tr ρ(f)` and a function representing it, defined as for unitary
   representations (`GSpinGGP.traceOf` …).
-* `Representation.equivariantForms`, `Representation.multiplicity`: `Hom_S(ρ, ξ)` and its
+* `Representation.equivariantForms`, `Representation.formMultiplicity`: `Hom_S(ρ, ξ)` and its
   dimension.
 * (`GSpinGGP.smoothRep π`, the smooth representation of `G` on `π^∞`, is in
   `Foundations/Representations`.)
@@ -208,7 +208,7 @@ def equivariantForms (ρ : Representation ℂ G V) (S : Subgroup G) (ξ : ↥S �
     ring
 
 /-- `dim Hom_S(ρ, ξ)`, valued in `ℕ∞` (`⊤` if infinite-dimensional). -/
-def multiplicity (ρ : Representation ℂ G V) (S : Subgroup G) (ξ : ↥S → ℂ) : ℕ∞ :=
+def formMultiplicity (ρ : Representation ℂ G V) (S : Subgroup G) (ξ : ↥S → ℂ) : ℕ∞ :=
   Cardinal.toENat (Module.rank ℂ ↥(equivariantForms ρ S ξ))
 
 variable {W : Type*} [AddCommGroup W] [Module ℂ W]
@@ -216,7 +216,7 @@ variable {W : Type*} [AddCommGroup W] [Module ℂ W]
 /-- Multiplicities are invariant under equivalence of representations. -/
 theorem multiplicity_eq_of_equiv {ρ : Representation ℂ G V} {σ : Representation ℂ G W}
     (e' : Representation.Equiv ρ σ) (S : Subgroup G) (ξ : ↥S → ℂ) :
-    multiplicity ρ S ξ = multiplicity σ S ξ := by
+    formMultiplicity ρ S ξ = formMultiplicity σ S ξ := by
   let e : V ≃ₗ[ℂ] W := e'.toLinearEquiv
   have he : ∀ g v, e (ρ g v) = σ g (e v) := fun g v =>
     LinearMap.congr_fun (e'.toIntertwiningMap.isIntertwining' g) v
@@ -511,7 +511,7 @@ theorem equivariantForms_smoothRep (π : UnitaryRep G) (S : Subgroup G) (ξ : �
 
 /-- `m(π)` is the multiplicity of the smooth representation `π^∞`. -/
 theorem multiplicity_smoothRep (π : UnitaryRep G) (S : Subgroup G) (ξ : ↥S → ℂ) :
-    Representation.multiplicity (smoothRep π) S ξ = multiplicity π S ξ := rfl
+    Representation.formMultiplicity (smoothRep π) S ξ = multiplicity π S ξ := rfl
 
 theorem mem_invariants_smoothRep_iff (π : UnitaryRep G) (K : Subgroup G)
     (v : ↥(smoothVectors π)) :

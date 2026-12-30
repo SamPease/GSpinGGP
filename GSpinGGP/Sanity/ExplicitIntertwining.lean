@@ -224,6 +224,7 @@ theorem exists_Lpi_regModAG_ne_zero (d : GGPData F) (ψ : NontrivialAddChar F)
     · rw [Set.indicator_of_notMem (fun hg => h (hgE.1 hg)), hf0 g h]
   -- `e` is fixed by `K'`
   have he : e ∈ localSmoothVectors F (regModAG d) := by
+    have : MeasurableMul d.GmodAG := ContinuousMul.measurableMul
     rw [localSmoothVectors_of_isUltrametricDist]
     refine (mem_smoothVectors_iff _).2 ⟨K', hK'o, fun k hk => Lp.ext ?_⟩
     filter_upwards [Measure.coeFn_leftRegular (Measure.haar : Measure d.GmodAG) (𝕜 := ℂ) (E := ℂ)

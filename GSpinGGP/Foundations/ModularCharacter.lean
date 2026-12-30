@@ -16,9 +16,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 
 General lemmas on `MeasureTheory.Measure.modularCharacter` for locally compact topological groups:
 
-* `MeasureTheory.Measure.modularCharacter_eq_one_of_isMulRightInvariant`: a group carrying a
-  right-invariant Haar measure has trivial modular character.
-* `MeasureTheory.Measure.isMulRightInvariant_haar_of_modularCharacter_eq_one`: conversely, a group
+* `MeasureTheory.Measure.isMulRightInvariant_haar_of_modularCharacter_eq_one`: a group
   with trivial modular character has right-invariant `Measure.haar` (no second countability needed,
   via `Measure.map_right_mul_eq_modularCharacter_smul_of_regular`).
 * `MeasureTheory.Measure.modularCharacter_continuousMulEquiv`: invariance of the modular character
@@ -49,15 +47,6 @@ noncomputable section
 open MeasureTheory Topology
 
 namespace MeasureTheory.Measure
-
-/-- A locally compact group admitting a right-invariant Haar measure has trivial modular
-character. -/
-theorem modularCharacter_eq_one_of_isMulRightInvariant {G : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G]
-    (μ : Measure G) [μ.IsHaarMeasure] [μ.IsMulRightInvariant] (g : G) :
-    Measure.modularCharacter g = 1 := by
-  simp [TauCeti.modularCharacter_apply, Measure.modularCharacterFun_eq_haarScalarFactor μ g,
-    map_mul_right_eq_self]
 
 /-- A locally compact group with trivial modular character has right-invariant `Measure.haar`. -/
 theorem isMulRightInvariant_haar_of_modularCharacter_eq_one {G : Type*} [Group G]

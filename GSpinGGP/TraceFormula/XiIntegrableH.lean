@@ -105,7 +105,7 @@ theorem isMulRightInvariant_haar_H : (Measure.haar : Measure ↥d.H).IsMulRightI
   rw [(TopologicalGroup.IsSES.ofClosedSubgroup d.AGHinH d.isClosed_AGHinH
     ).modularCharacter_eq_of_commute
     (b := h) fun a => Subtype.ext (Subgroup.mem_center_iff.mp (d.AGH_le_center a.2) h).symm]
-  exact Measure.modularCharacter_eq_one_of_isMulRightInvariant Measure.haar _
+  exact DFunLike.congr_fun (Measure.modularCharacter_eq_one_of_isMulRightInvariant Measure.haar) _
 
 theorem AGHinH_le_center : d.AGHinH ≤ Subgroup.center ↥d.H := fun _ hs =>
   Subgroup.mem_center_iff.2 fun h =>

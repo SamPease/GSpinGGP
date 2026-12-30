@@ -103,7 +103,7 @@ theorem isMulRightInvariant_haar_GxbSub
   obtain ⟨b, rfl⟩ := H.isOpenQuotientMap.surjective g
   rw [← H.modularCharacter_eq_of_commute (b := b) fun a => Subtype.ext
     (Subgroup.mem_center_iff.1 (d.AG_le_center a.2) b).symm]
-  exact Measure.modularCharacter_eq_one_of_isMulRightInvariant Measure.haar b
+  exact DFunLike.congr_fun (Measure.modularCharacter_eq_one_of_isMulRightInvariant Measure.haar) b
 
 variable {d x} in
 /-- Every Haar measure of `H̄_x̄(F)` is right invariant, for `x` semisimple. -/

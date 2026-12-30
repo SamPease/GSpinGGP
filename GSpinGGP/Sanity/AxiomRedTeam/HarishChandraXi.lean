@@ -134,7 +134,7 @@ theorem modularCharacter_eq_one_of_isMulRightInvariant_top
       continuous_toFun := continuous_subtypeVal
       continuous_invFun := continuous_id.subtype_mk fun _ => trivial }
   rw [modularCharacter_map_continuousMulEquiv e p]
-  exact Measure.modularCharacter_eq_one_of_isMulRightInvariant Measure.haar (e p)
+  exact DFunLike.congr_fun (Measure.modularCharacter_eq_one_of_isMulRightInvariant Measure.haar) (e p)
 
 /-- Pullback of an `IwasawaPair G₂` along a topological group isomorphism `e : G₁ ≃ₜ* G₂`. -/
 def iwasawaPairComapEquiv (e : G₁ ≃ₜ* G₂) (I : IwasawaPair G₂) : IwasawaPair G₁ where
@@ -431,7 +431,7 @@ theorem exists_iwasawaPair_integral_oppU_xi_le_of_M_eq_top (d : GGPData F) (L : 
   have hδ1 : ∀ m : ↥L.M,
       Measure.modularCharacter (⟨(m : ↥d.G), L.isLevi.le m.property⟩ : ↥L.P) = 1 := fun m => by
     rw [modularCharacter_map_continuousMulEquiv eP,
-      Measure.modularCharacter_eq_one_of_isMulRightInvariant Measure.haar]
+      Measure.modularCharacter_eq_one_of_isMulRightInvariant Measure.haar, MonoidHom.one_apply]
   have : Subsingleton ↥L.opp.U :=
     ⟨fun a b => Subtype.ext (by
       have ha : (a : ↥d.G) = 1 := by simpa [hUopp] using a.property

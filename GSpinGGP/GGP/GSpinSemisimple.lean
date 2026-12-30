@@ -93,6 +93,7 @@ theorem isSS_of_isSemisimple_specP_baseChange {Q : QuadraticForm K V} (hQ : IsNo
       exact ⟨k, by rw [← LinearMap.baseChange_pow, hk, LinearMap.baseChange_zero]⟩
     refine LinearMap.ext fun v => Module.Flat.tensorProduct_mk_injective K V (AlgebraicClosure K) ?_
     have := LinearMap.congr_fun h0 (1 ⊗ₜ v)
+    rw [LinearMap.baseChange_tmul, LinearMap.zero_apply] at this
     simpa using this
   -- so `X ι(v) X⁻¹ = s ι(v) s⁻¹`, and `u = s⁻¹ X` commutes with `ι(V)`
   have hNι : ∀ v, (c - cs) (ι Q v) = 0 := fun v => by

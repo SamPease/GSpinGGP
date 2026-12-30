@@ -1997,6 +1997,9 @@ def parInd (D : d.ParIndData) : UnitaryRep ↥d.G :=
 
 /-! ## 7. Properly induced virtual representations `R_ind(G, η)` (BP §2.7; Thesis §3.4, §7.4) -/
 
+-- Since Lean v4.38.0-rc2, elaborating this structure (not its fields taken separately) exceeds the
+-- default 200000 heartbeats in `whnf`.
+set_option maxHeartbeats 400000 in
 /-- `i_P^G(σ)` is **properly induced from a tempered representation with central character `η`**
 (BP §2.7; Thesis §7.4, proof of Prop 7.4.1(i): "`π = i_Q^G(σ)`, `Q` proper, `σ ∈ Temp(L, χ)`"):
 `P` is proper, `σ` is irreducible tempered on `M = P/U`, and `A_G(F) ⊆ P(F)` acts through `σ` by

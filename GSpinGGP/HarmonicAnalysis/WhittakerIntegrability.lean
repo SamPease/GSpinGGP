@@ -237,7 +237,7 @@ private theorem leftCornerGL_mem {u : GL (Fin n) F} (hu : u ∈ upperUnitriangul
 
 variable {ψ : NontrivialAddChar F} {μ : UnitaryRep (GL (Fin (n + 1)) F)}
 
-omit [LocalField F] [IsUltrametricDist F] in
+omit [LocalField F] in
 private theorem smoothAction_leftCornerGL_mul (g h : GL (Fin n) F) (e : ↥(smoothVectors μ)) :
     smoothAction μ (leftCornerGL (g * h) 0) e =
       smoothAction μ (leftCornerGL g 0) (smoothAction μ (leftCornerGL h 0) e) := by
@@ -253,7 +253,7 @@ private theorem norm_whittakerFn_leftCornerGL_mul {φ : Module.Dual ℂ ↥(smoo
   rw [whittakerFn, smoothAction_leftCornerGL_mul]
   exact (congrArg norm h).trans (by rw [norm_mul, Circle.norm_coe, one_mul, whittakerFn])
 
-omit [LocalField F] [IsUltrametricDist F] in
+omit [LocalField F] in
 /-- The vectors `(k ⊕ 1) e`, `k ∈ K` compact, form a finite set. -/
 private theorem exists_finset_smoothAction_mem {K : Subgroup (GL (Fin n) F)}
     (hK : IsCompact (K : Set (GL (Fin n) F))) (e : ↥(smoothVectors μ)) :
