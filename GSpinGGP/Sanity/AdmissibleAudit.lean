@@ -8,9 +8,10 @@ import TauCeti.RepresentationTheory.Smooth.Admissible
 # Admissibility over a field, written out
 
 `isAdmissible_iff`: a representation over a field is admissible iff it is smooth and `V^K` is
-finite-dimensional for every compact open subgroup `K`. This is the notion of Harish-Chandra,
-*Admissible invariant distributions on reductive p-adic groups*, AMS ULS 16 (1999), preface, p. ix,
-and Flath, *Decomposition of representations into tensor products*, PSPUM 33 Part 1 (1979), §1.
+finite-dimensional for every compact open subgroup `K`. This is the definition of Cartier,
+*Representations of p-adic groups: a survey*, PSPUM 33 Part 1 (1979), §1.5, Definition 1.2, p. 119,
+and of Harish-Chandra, *Admissible invariant distributions on reductive p-adic groups*, AMS ULS 16
+(1999), preface, p. ix.
 -/
 
 namespace GSpinGGP.Sanity
