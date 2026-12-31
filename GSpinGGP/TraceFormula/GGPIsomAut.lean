@@ -225,26 +225,6 @@ theorem comp_isomAut_mem_scuspTestFn (hW : ¬ IsHypPlane d.QW) (hV : ¬ IsHypPla
       ContinuousMulEquiv.apply_symm_apply]
     exact hac
 
-/-- **Image of a flag Levi datum under `(φW, φV)`** (generalizing `FlagLeviDatum.conjV`). -/
-def FlagLeviDatum.mapIsom {d : GGPData F} (L : d.FlagLeviDatum)
-    (φW : d.QW.IsometryEquiv d.QW) (φV : d.QV.IsometryEquiv d.QV) : d.FlagLeviDatum where
-  FW := L.FW.map φW
-  FV := L.FV.map φV
-  ιW := L.ιW
-  ιV := L.ιV
-  bW := L.bW.map φW.toLinearEquiv
-  wtW := L.wtW
-  bV := L.bV.map φV.toLinearEquiv
-  wtV := L.wtV
-  hsW := L.hsW.map φW
-  hsV := L.hsV.map φV
-
-theorem FlagLeviDatum.isomAut_mem_M_mapIsom_iff {d : GGPData F} (L : d.FlagLeviDatum)
-    (φW : d.QW.IsometryEquiv d.QW) (φV : d.QV.IsometryEquiv d.QV) (g : ↥d.G) :
-    d.isomAut φW φV g ∈ (L.mapIsom φW φV).M ↔ g ∈ L.M :=
-  and_congr (isomMulEquiv_mem_flagLevi_map_iff d.nondeg φW L.bW L.wtW (d.fst g))
-    (isomMulEquiv_mem_flagLevi_map_iff d.nondeg_QV φV L.bV L.wtV (d.snd g))
-
 private theorem FlagLeviDatum.mapIsom_symm_mapIsom_M {d : GGPData F} (L : d.FlagLeviDatum)
     (φW : d.QW.IsometryEquiv d.QW) (φV : d.QV.IsometryEquiv d.QV) :
     ((L.mapIsom φW φV).mapIsom φW.symm φV.symm).M = L.M := by
@@ -255,19 +235,6 @@ private theorem FlagLeviDatum.mapIsom_symm_mapIsom_M {d : GGPData F} (L : d.Flag
     (d.isomAut φW φV).symm_apply_apply x
   rw [hsym] at h1
   exact h1.trans h2
-
-/-- **Image of a reduced Levi datum under `(φW, φV)`**. -/
-def ReducedLeviDatum.mapIsom {d : GGPData F} (L : d.ReducedLeviDatum)
-    (φW : d.QW.IsometryEquiv d.QW) (φV : d.QV.IsometryEquiv d.QV) : d.ReducedLeviDatum where
-  toFlagLeviDatum := L.toFlagLeviDatum.mapIsom φW φV
-  reducedW := by
-    change ¬ IsHypPlane (d.QW.comp (wtSpan (L.bW.map φW.toLinearEquiv) L.wtW 0).subtype)
-    rw [wtSpan_map L.bW L.wtW φW.toLinearEquiv 0]
-    exact (isHypPlane_iff_of_isometryEquiv (φW.submoduleMap (wtSpan L.bW L.wtW 0))).not.1 L.reducedW
-  reducedV := by
-    change ¬ IsHypPlane (d.QV.comp (wtSpan (L.bV.map φV.toLinearEquiv) L.wtV 0).subtype)
-    rw [wtSpan_map L.bV L.wtV φV.toLinearEquiv 0]
-    exact (isHypPlane_iff_of_isometryEquiv (φV.submoduleMap (wtSpan L.bV L.wtV 0))).not.1 L.reducedV
 
 namespace ReducedLeviDatum
 

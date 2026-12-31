@@ -396,6 +396,7 @@ import GSpinGGP.Literature.Cartan
 import GSpinGGP.GGP.NondegChar
 import GSpinGGP.Literature.UnipotentXi
 import GSpinGGP.Foundations.SquareIntegrable
+import GSpinGGP.Foundations.SquareIntegrableTempered
 import GSpinGGP.GGP.ParIndCompact
 import GSpinGGP.Literature.SquareIntegrableInduction
 import GSpinGGP.Literature.WavePacket
@@ -780,8 +781,11 @@ import GSpinGGP.Foundations.RankOneForm
 import GSpinGGP.Foundations.DiscreteSubgroup
 import GSpinGGP.Foundations.ContDiffComp
 import GSpinGGP.Foundations.CompactAnnihilator
+import GSpinGGP.Foundations.CircleDense
 import GSpinGGP.GGP.LinkedTwists
 import GSpinGGP.GGP.InducedIntertwining
+import GSpinGGP.GGP.RegularTwists
+import GSpinGGP.GGP.SquareIntegrableTempered
 import GSpinGGP.Foundations.CompactApprox
 import GSpinGGP.HarmonicAnalysis.UnitaryInd
 import GSpinGGP.HarmonicAnalysis.UnitaryIndStages
@@ -791,3 +795,5 @@ import GSpinGGP.Foundations.OscillatoryIntegral
 import GSpinGGP.TraceFormula.ParIndSmoothCoeff
 import GSpinGGP.TraceFormula.LpiSmooth
 import GSpinGGP.Sanity.LpiSmooth
+import GSpinGGP.TraceFormula.InducedRankOne
+import GSpinGGP.Sanity.InducedRankOne

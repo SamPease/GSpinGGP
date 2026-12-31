@@ -48,51 +48,101 @@ namespace GSpinGGP.Sanity
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 
-private local instance gl2_G_locallyCompact : LocallyCompactSpace ↥(gl2Data (F := F)).G :=
+namespace GL2Instances
+
+variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
+
+scoped instance gl2_G_locallyCompact : LocallyCompactSpace ↥(gl2Data (F := F)).G :=
   (gl2Data (F := F)).instLocallyCompactSpaceG
 
-private local instance gl2_whittU_normal :
+scoped instance gl2_M_locallyCompact : LocallyCompactSpace ↥(gl2Levi (F := F)).M :=
+  (gl2Levi (F := F)).isLevi.isClosed.isClosedEmbedding_subtypeVal.locallyCompactSpace
+
+scoped instance gl2_whittU_normal :
     (((gl2Data (F := F)).whittU (gl2Flag (F := F)).FW (gl2Flag (F := F)).FV).subgroupOf
       ((gl2Data (F := F)).whittB (gl2Flag (F := F)).FW (gl2Flag (F := F)).FV)).Normal :=
   (gl2Data (F := F)).whittU_normal (gl2Flag (F := F)).FW (gl2Flag (F := F)).FV
 
-private local instance gl2_Mamb_t2 : T2Space ↥(gl2Flag (F := F)).Mamb :=
+scoped instance gl2_Mamb_t2 : T2Space ↥(gl2Flag (F := F)).Mamb :=
   subgroup_t2Space F (gl2Data (F := F)).ambient (gl2Flag (F := F)).Mamb
 
-private local instance gl2_Mamb_locallyCompact :
+scoped instance gl2_Mamb_locallyCompact :
     LocallyCompactSpace ↥(gl2Flag (F := F)).Mamb :=
   subgroup_locallyCompactSpace_of_isClosed F (gl2Data (F := F)).ambient _
     (gl2Flag (F := F)).isClosed_Mamb
 
-private local instance gl2_Mamb_sigmaCompact :
+scoped instance gl2_Mamb_sigmaCompact :
     SigmaCompactSpace ↥(gl2Flag (F := F)).Mamb :=
   subgroup_sigmaCompactSpace_of_isClosed F (gl2Data (F := F)).ambient _
     (gl2Flag (F := F)).isClosed_Mamb
 
-private local instance gl2_Mamb_secondCountable :
+scoped instance gl2_Mamb_secondCountable :
     SecondCountableTopology ↥(gl2Flag (F := F)).Mamb :=
   subgroup_secondCountableTopology F (gl2Data (F := F)).ambient (gl2Flag (F := F)).Mamb
 
-private local instance gl2_leviQuot_t2 :
+scoped instance gl2_leviQuot_t2 :
     T2Space ((gl2Data (F := F)).LeviQuot (gl2Flag (F := F)).FW (gl2Flag (F := F)).FV) :=
   (gl2Data (F := F)).t2Space_leviQuot _ _
 
-private local instance gl2_leviQuot_measurable :
+scoped instance gl2_leviQuot_measurable :
     MeasurableSpace ((gl2Data (F := F)).LeviQuot (gl2Flag (F := F)).FW (gl2Flag (F := F)).FV) :=
   borel _
 
-private local instance gl2_leviQuot_borel :
+scoped instance gl2_leviQuot_borel :
     BorelSpace ((gl2Data (F := F)).LeviQuot (gl2Flag (F := F)).FW (gl2Flag (F := F)).FV) := ⟨rfl⟩
 
-private local instance gl2_leviQuot_locallyCompact :
+scoped instance gl2_leviQuot_locallyCompact :
     LocallyCompactSpace
       ((gl2Data (F := F)).LeviQuot (gl2Flag (F := F)).FW (gl2Flag (F := F)).FV) :=
   (gl2Flag (F := F)).equivLeviQuot.toHomeomorph.isOpenQuotientMap.locallyCompactSpace
 
-private local instance gl2_leviQuot_secondCountable :
+scoped instance gl2_leviQuot_secondCountable :
     SecondCountableTopology
       ((gl2Data (F := F)).LeviQuot (gl2Flag (F := F)).FW (gl2Flag (F := F)).FV) :=
   (gl2Flag (F := F)).equivLeviQuot.symm.toHomeomorph.isEmbedding.secondCountableTopology
+
+scoped instance gl2ParInd_whittU_normal :
+    (((gl2Data (F := F)).whittU
+        (InducedCharacterCheck.gl2ParIndData (F := F) 1 continuous_one).FW
+        (InducedCharacterCheck.gl2ParIndData (F := F) 1 continuous_one).FV).subgroupOf
+      ((gl2Data (F := F)).whittB
+        (InducedCharacterCheck.gl2ParIndData (F := F) 1 continuous_one).FW
+        (InducedCharacterCheck.gl2ParIndData (F := F) 1 continuous_one).FV)).Normal :=
+  (gl2Data (F := F)).whittU_normal _ _
+
+scoped instance gl2ParInd_leviQuot_locallyCompact :
+    LocallyCompactSpace ((gl2Data (F := F)).LeviQuot
+      (InducedCharacterCheck.gl2ParIndData (F := F) 1 continuous_one).FW
+      (InducedCharacterCheck.gl2ParIndData (F := F) 1 continuous_one).FV) :=
+  (gl2Flag (F := F)).equivLeviQuot.toHomeomorph.isOpenQuotientMap.locallyCompactSpace
+
+scoped instance gl2ParInd_leviQuot_secondCountable :
+    SecondCountableTopology ((gl2Data (F := F)).LeviQuot
+      (InducedCharacterCheck.gl2ParIndData (F := F) 1 continuous_one).FW
+      (InducedCharacterCheck.gl2ParIndData (F := F) 1 continuous_one).FV) :=
+  (gl2Flag (F := F)).equivLeviQuot.symm.toHomeomorph.isEmbedding.secondCountableTopology
+
+scoped instance gl2ParInd_leviQuot_t2 :
+    T2Space ((gl2Data (F := F)).LeviQuot
+      (InducedCharacterCheck.gl2ParIndData (F := F) 1 continuous_one).FW
+      (InducedCharacterCheck.gl2ParIndData (F := F) 1 continuous_one).FV) :=
+  (gl2Data (F := F)).t2Space_leviQuot _ _
+
+scoped instance gl2ParInd_leviQuot_measurable :
+    MeasurableSpace ((gl2Data (F := F)).LeviQuot
+      (InducedCharacterCheck.gl2ParIndData (F := F) 1 continuous_one).FW
+      (InducedCharacterCheck.gl2ParIndData (F := F) 1 continuous_one).FV) :=
+  (gl2Data (F := F)).measurableSpace_leviQuot _ _
+
+scoped instance gl2ParInd_leviQuot_borel :
+    BorelSpace ((gl2Data (F := F)).LeviQuot
+      (InducedCharacterCheck.gl2ParIndData (F := F) 1 continuous_one).FW
+      (InducedCharacterCheck.gl2ParIndData (F := F) 1 continuous_one).FV) :=
+  (gl2Data (F := F)).borelSpace_leviQuot _ _
+
+end GL2Instances
+
+open scoped GL2Instances
 
 /-! ## 1. Nonvacuity of `(a_M^G)^*` and exact exponential probe on `gl2Data` / `gl2Levi` -/
 
@@ -504,43 +554,6 @@ section GL2Smooth
 local notation "𝔾" => (gl2Data (F := F))
 local notation "𝕃" => (gl2Levi (F := F))
 
-private local instance gl2ParInd_whittU_normal :
-    (((𝔾).whittU (InducedCharacterCheck.gl2ParIndData (F := F) 1 continuous_one).FW
-      (InducedCharacterCheck.gl2ParIndData (F := F) 1 continuous_one).FV).subgroupOf
-      ((𝔾).whittB (InducedCharacterCheck.gl2ParIndData (F := F) 1 continuous_one).FW
-        (InducedCharacterCheck.gl2ParIndData (F := F) 1 continuous_one).FV)).Normal :=
-  (𝔾).whittU_normal _ _
-
-private local instance gl2ParInd_leviQuot_locallyCompact :
-    LocallyCompactSpace ((𝔾).LeviQuot
-      (InducedCharacterCheck.gl2ParIndData (F := F) 1 continuous_one).FW
-      (InducedCharacterCheck.gl2ParIndData (F := F) 1 continuous_one).FV) :=
-  (gl2Flag (F := F)).equivLeviQuot.toHomeomorph.isOpenQuotientMap.locallyCompactSpace
-
-private local instance gl2ParInd_leviQuot_secondCountable :
-    SecondCountableTopology ((𝔾).LeviQuot
-      (InducedCharacterCheck.gl2ParIndData (F := F) 1 continuous_one).FW
-      (InducedCharacterCheck.gl2ParIndData (F := F) 1 continuous_one).FV) :=
-  (gl2Flag (F := F)).equivLeviQuot.symm.toHomeomorph.isEmbedding.secondCountableTopology
-
-private local instance gl2ParInd_leviQuot_t2 :
-    T2Space ((𝔾).LeviQuot
-      (InducedCharacterCheck.gl2ParIndData (F := F) 1 continuous_one).FW
-      (InducedCharacterCheck.gl2ParIndData (F := F) 1 continuous_one).FV) :=
-  (𝔾).t2Space_leviQuot _ _
-
-private local instance gl2ParInd_leviQuot_measurable :
-    MeasurableSpace ((𝔾).LeviQuot
-      (InducedCharacterCheck.gl2ParIndData (F := F) 1 continuous_one).FW
-      (InducedCharacterCheck.gl2ParIndData (F := F) 1 continuous_one).FV) :=
-  (𝔾).measurableSpace_leviQuot _ _
-
-private local instance gl2ParInd_leviQuot_borel :
-    BorelSpace ((𝔾).LeviQuot
-      (InducedCharacterCheck.gl2ParIndData (F := F) 1 continuous_one).FW
-      (InducedCharacterCheck.gl2ParIndData (F := F) 1 continuous_one).FV) :=
-  (𝔾).borelSpace_leviQuot _ _
-
 /-- Shared induction hypotheses for `gl2ParIndData 1` on `gl2Data` / `gl2Levi`. -/
 private theorem gl2_parInd_hypotheses :
     let D := InducedCharacterCheck.gl2ParIndData (F := F) 1 continuous_one
@@ -810,7 +823,7 @@ private theorem finrank_eq_one_of_exists_span {H : Type*} [AddCommGroup H] [Modu
 
 /-- When `G` is abelian, `L.M = ⊤`, `D.P = ⊤`, `δ_P = 1`, and `σ` is trivial and 1-dimensional,
 `π_0` is unitarily equivalent to `trivialRep ↥d.G`. -/
-private theorem unramTwist_zero_equiv_of_topLevi {d : GGPData F}
+theorem unramTwist_zero_equiv_of_topLevi {d : GGPData F}
     (L : d.ReducedLeviDatum) (hM : L.M = ⊤) (D : d.ParIndData)
     (hL : d.IsLevi D.FW D.FV L.M) (hP : ∀ g : ↥d.G, g ∈ D.P)
     (hcomm : ∀ x y : ↥d.G, x * y = y * x)
