@@ -2,9 +2,12 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.GGP.GSpinIsomAut
 import GSpinGGP.GGP.LeviParabolics
+import GSpinGGP.GGP.QuadClassify
 import GSpinGGP.GGP.WeightVM
 import GSpinGGP.GGP.WtSpan
+import GSpinGGP.Foundations.IsotropicFlagMap
 
 /-!
 # Arthur's weight `v_M` depends on the presentation only through the weight spaces
@@ -502,6 +505,39 @@ theorem sameWtSpaces_of_M_eq (hM : L'.M = L.M) : SameWtSpacesW L L' ∧ SameWtSp
       (hV.antisymm hV')⟩
 
 end ReducedLeviDatum
+
+/-- **Image of a flag Levi datum under `(φW, φV)`** (generalizing `FlagLeviDatum.conjV`). -/
+def FlagLeviDatum.mapIsom {d : GGPData F} (L : d.FlagLeviDatum)
+    (φW : d.QW.IsometryEquiv d.QW) (φV : d.QV.IsometryEquiv d.QV) : d.FlagLeviDatum where
+  FW := L.FW.map φW
+  FV := L.FV.map φV
+  ιW := L.ιW
+  ιV := L.ιV
+  bW := L.bW.map φW.toLinearEquiv
+  wtW := L.wtW
+  bV := L.bV.map φV.toLinearEquiv
+  wtV := L.wtV
+  hsW := L.hsW.map φW
+  hsV := L.hsV.map φV
+
+theorem FlagLeviDatum.isomAut_mem_M_mapIsom_iff {d : GGPData F} (L : d.FlagLeviDatum)
+    (φW : d.QW.IsometryEquiv d.QW) (φV : d.QV.IsometryEquiv d.QV) (g : ↥d.G) :
+    d.isomAut φW φV g ∈ (L.mapIsom φW φV).M ↔ g ∈ L.M :=
+  and_congr (isomMulEquiv_mem_flagLevi_map_iff d.nondeg φW L.bW L.wtW (d.fst g))
+    (isomMulEquiv_mem_flagLevi_map_iff d.nondeg_QV φV L.bV L.wtV (d.snd g))
+
+/-- **Image of a reduced Levi datum under `(φW, φV)`**. -/
+def ReducedLeviDatum.mapIsom {d : GGPData F} (L : d.ReducedLeviDatum)
+    (φW : d.QW.IsometryEquiv d.QW) (φV : d.QV.IsometryEquiv d.QV) : d.ReducedLeviDatum where
+  toFlagLeviDatum := L.toFlagLeviDatum.mapIsom φW φV
+  reducedW := by
+    change ¬ IsHypPlane (d.QW.comp (wtSpan (L.bW.map φW.toLinearEquiv) L.wtW 0).subtype)
+    rw [wtSpan_map L.bW L.wtW φW.toLinearEquiv 0]
+    exact (isHypPlane_iff_of_isometryEquiv (φW.submoduleMap (wtSpan L.bW L.wtW 0))).not.1 L.reducedW
+  reducedV := by
+    change ¬ IsHypPlane (d.QV.comp (wtSpan (L.bV.map φV.toLinearEquiv) L.wtV 0).subtype)
+    rw [wtSpan_map L.bV L.wtV φV.toLinearEquiv 0]
+    exact (isHypPlane_iff_of_isometryEquiv (φV.submoduleMap (wtSpan L.bV L.wtV 0))).not.1 L.reducedV
 
 end GGPData
 
