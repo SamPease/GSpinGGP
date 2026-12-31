@@ -281,6 +281,23 @@ theorem hasModel_iff_multiplicity_ne_zero (π : UnitaryRep G) (S : Subgroup G) (
     HasModel π S ξ ↔ multiplicity π S ξ ≠ 0 := by
   rw [HasModel, multiplicity, Ne, Ne, Cardinal.toENat_eq_zero, Submodule.rank_eq_zero]
 
+/-! ### Intertwining operators and smooth vectors -/
+
+/-- A bounded intertwining operator takes smooth vectors to smooth vectors. -/
+theorem map_mem_smoothVectors {π π' : UnitaryRep G} {A : π.H →L[ℂ] π'.H}
+    (hA : ∀ g v, A (π.ρ g v) = π'.ρ g (A v)) {v : π.H} (hv : v ∈ smoothVectors π) :
+    A v ∈ smoothVectors π' :=
+  (⟨A.toLinearMap, fun g => LinearMap.ext (hA g)⟩ :
+    π.toRepresentation.IntertwiningMap π'.toRepresentation).apply_mem_smoothVectors hv
+
+/-- The adjoint of a bounded intertwining operator takes smooth vectors to smooth vectors. -/
+theorem adjoint_mem_smoothVectors {π π' : UnitaryRep G} {A : π.H →L[ℂ] π'.H}
+    (hA : ∀ g v, A (π.ρ g v) = π'.ρ g (A v)) {w : π'.H} (hw : w ∈ smoothVectors π') :
+    ContinuousLinearMap.adjoint A w ∈ smoothVectors π := by
+  let T : ContIntertwiningMap π.toContRepresentation π'.toContRepresentation :=
+    ⟨A, fun g => ContinuousLinearMap.ext (hA g)⟩
+  exact (T.adjoint π.isUnitary π'.isUnitary).toIntertwiningMap.apply_mem_smoothVectors hw
+
 end Smooth
 
 /-! ### Test functions, admissibility and characters -/
@@ -334,6 +351,19 @@ Haar-integrable for every `v`. It holds for test functions (`opIntegrable_of_mem
 and, when `G` is second countable, for every `f ∈ L¹(G)`. -/
 def OpIntegrable (π : UnitaryRep G) (f : G → ℂ) : Prop :=
   ∀ v : π.H, Integrable (fun g => f g • π.ρ g v) (Measure.haar : Measure G)
+
+omit [T2Space G] in
+/-- **`OpIntegrable π f` for `π ≠ 0` forces `f ∈ L¹(G)`** (`f` measurable), since
+`‖f(g) π(g) v‖ = |f(g)| ‖v‖`. -/
+theorem integrable_of_opIntegrable {π : UnitaryRep G} [Nontrivial π.H] {f : G → ℂ}
+    (hf : AEStronglyMeasurable f (Measure.haar : Measure G)) (h : OpIntegrable π f) :
+    Integrable f (Measure.haar : Measure G) := by
+  obtain ⟨v, hv⟩ := exists_ne (0 : π.H)
+  have h1 := ((h v).norm).mul_const ‖v‖⁻¹
+  refine (integrable_norm_iff hf).1 (h1.congr (.of_forall fun g => ?_))
+  change ‖f g • π.ρ g v‖ * ‖v‖⁻¹ = ‖f g‖
+  rw [norm_smul, show ‖π.ρ g v‖ = ‖v‖ from π.isUnitary.norm_map g v,
+    mul_inv_cancel_right₀ (norm_ne_zero_iff.2 hv)]
 
 /-- The operator `π(f) v = ∫_G f(g) ρ(g) v dg` (Haar measure), as a strong integral
 (Thesis §3.1), with `‖π(f)‖ ≤ ‖f‖₁`. It is defined to be `0` unless `OpIntegrable π f`

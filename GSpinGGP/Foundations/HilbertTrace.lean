@@ -179,6 +179,22 @@ theorem hilbertTrace_comp_comm {D : Type*} [NormedAddCommGroup D] [InnerProductS
     hilbertTrace_of_mem (comp_right_mem_nuclearOperators hT A)]
   exact NuclearOperator.trace_mk'_comp_comm _ _ A hT
 
+/-- **The trace is invariant under conjugation** by a continuous linear equivalence `U : E ≃ D` of
+Hilbert spaces: `tr (U T U⁻¹) = tr T`, for every bounded `T` (both sides are `0` when `T` is not
+nuclear). -/
+theorem hilbertTrace_conj {D : Type*} [NormedAddCommGroup D] [InnerProductSpace 𝕜 D]
+    [CompleteSpace D] (U : E ≃L[𝕜] D) (T : E →L[𝕜] E) :
+    hilbertTrace ((U : E →L[𝕜] D) ∘L T ∘L (U.symm : D →L[𝕜] E)) = hilbertTrace T := by
+  have h1 : (T ∘L (U.symm : D →L[𝕜] E)) ∘L (U : E →L[𝕜] D) = T := by ext v; simp
+  by_cases hT : T ∈ nuclearOperators 𝕜 E E
+  · rw [hilbertTrace_comp_comm _ (comp_right_mem_nuclearOperators hT _), h1]
+  · rw [hilbertTrace_of_notMem hT, hilbertTrace_of_notMem fun h => hT ?_]
+    have h2 := comp_right_mem_nuclearOperators
+      (comp_left_mem_nuclearOperators (U.symm : D →L[𝕜] E) h) (U : E →L[𝕜] D)
+    convert h2 using 1
+    ext v
+    simp
+
 /-- The identity of an infinite-dimensional Hilbert space is not trace class; its trace is the
 junk value `0`. -/
 theorem hilbertTrace_id_of_not_finiteDimensional (hE : ¬ FiniteDimensional 𝕜 E) :

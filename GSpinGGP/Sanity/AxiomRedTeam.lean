@@ -40,6 +40,8 @@ import GSpinGGP.Sanity.AxiomRedTeam.GLWhittaker
 import GSpinGGP.Sanity.AxiomRedTeam.Localization
 import GSpinGGP.Sanity.AxiomRedTeam.Cartan
 import GSpinGGP.Sanity.AxiomRedTeam.UnipotentXi
+import GSpinGGP.Sanity.AxiomRedTeam.SquareIntegrableInduction
+import GSpinGGP.Sanity.AxiomRedTeam.WavePacket
 
 /-!
 # Checks of the literature axioms on small instances
@@ -403,6 +405,23 @@ the axiom it tests.  `local_ggp` does not import this file.
   dimension `4` excludes one simple root coordinate alone
   (`not_isNondegAddChar_splitFour`) but not the sum of both (`isNondegAddChar_splitFour`);
   automation probes. Not covered: convergence for `N ≠ 1`.
+* `waldspurger2003_prop_III_4_1_i` and `waldspurger2003_prop_IV_2_2_i`
+  (`AxiomRedTeam/SquareIntegrableInduction.lean`): the two hypotheses have content, being for the
+  trivial representation the compactness of `M / A` (`isSquareIntegrableMod_trivialRep_iff`) and
+  `N_G(M) ≤ M` (`isGRegular_trivialRep_iff`); V at `toyD`, `P = G`, `σ = 1`: the hypotheses hold
+  (`toyD_hypotheses`), and so do both conclusions (`toyD_conclusion_III_4_1_i`,
+  `toyD_isIrreducible_smoothInd`); C, the second axiom gives the same there
+  (`toyD_conclusion_IV_2_2_i`); automation probe (`toyD_probe`). On the proper parabolic
+  subgroup of `gl2Data`, `σ = 1` is square-integrable and not `G`-regular (`gl2_hypotheses`). Not
+  covered: a proper parabolic subgroup with `G`-regular `σ`, an infinite-dimensional `σ`.
+* `waldspurger2003_prop_VII_2_1` (`AxiomRedTeam/WavePacket.lean`): the invariance of `T` under
+  intertwining operators is necessary (`isIntertwiningInvariant_of_coeff`) and excludes non-periodic
+  sections (`not_isIntertwiningInvariant_nonperiodic`); `OpIntegrable` in the conclusion would force
+  `f_T ∈ L¹(G)` (`integrable_of_opIntegrable`), so the statement uses coefficients; V for `T = 0`
+  (`conclusion_zero`); at `toyD` the section `T = 1` excludes `μ = 0` (`toyD_wavePacket`; for the
+  theorem on an arbitrary compact `K`, with `K = ⊥`, `toyD_wavePacket_bot`); C on the proper
+  parabolic subgroup of `gl2Data` (`gl2_wavePacket`); automation probe (`wavePacket_probe`). Not
+  covered: V for a nonzero `T`.
 
 `WholeSystem.lean` also proves, at `toyD`, the conclusions of several `sorry` statements on the
 path of the main theorem and the multiplicity formula for the trivial representation, with both
