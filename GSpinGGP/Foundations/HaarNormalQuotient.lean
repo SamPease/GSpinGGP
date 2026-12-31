@@ -2,6 +2,8 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import Mathlib.Analysis.LocallyConvex.SeparatingDual
+import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Measure.Haar.Extension
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 
@@ -28,7 +30,7 @@ builds such a sequence from an open continuous surjective homomorphism with clos
 noncomputable section
 
 open MeasureTheory Measure
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal CompactlySupported
 
 namespace GSpinGGP
 
@@ -68,6 +70,31 @@ theorem _root_.TopologicalGroup.IsSES.exists_integral_eq_mul_integral_pushforwar
   rw [integral_smul_nnreal_measure] at h
   refine h.trans (congrArg (_ * ·) ?_)
   exact (H.integral_inducedMeasure μA μC f).trans (H.integrate_apply μA μC f)
+
+/-- **Weil's formula for a short exact sequence**, functions with values in a Banach space.
+Generalizes `TopologicalGroup.IsSES.exists_integral_eq_mul_integral_pushforward` (`E = ℝ`). -/
+theorem _root_.TopologicalGroup.IsSES.exists_integral_eq_smul_integral_pushforward
+    {A B C : Type*} [Group A] [Group B] [Group C]
+    [TopologicalSpace A] [TopologicalSpace B] [TopologicalSpace C]
+    [IsTopologicalGroup A] [IsTopologicalGroup B] [IsTopologicalGroup C]
+    [LocallyCompactSpace B] [LocallyCompactSpace C] [T2Space B]
+    [MeasurableSpace A] [BorelSpace A] [MeasurableSpace B] [BorelSpace B]
+    [MeasurableSpace C] [BorelSpace C]
+    {φ : A →* B} {ψ : B →* C} (H : TopologicalGroup.IsSES φ ψ)
+    (μA : Measure A) [μA.IsHaarMeasure] (μB : Measure B) [μB.IsHaarMeasure]
+    (μC : Measure C) [μC.IsHaarMeasure] :
+    ∃ c : ℝ, 0 < c ∧ ∀ {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+      (f : C_c(B, E)), ∫ b, f b ∂μB = c • ∫ y, H.pushforward μA f y ∂μC := by
+  obtain ⟨c, hc, h⟩ := H.exists_integral_eq_mul_integral_pushforward μA μB μC
+  refine ⟨c, by exact_mod_cast pos_iff_ne_zero.2 hc, fun {E} _ _ _ f => ?_⟩
+  refine (SeparatingDual.eq_iff_forall_dual_eq (R := ℝ)).2 fun L => ?_
+  have hL : ∀ y, H.pushforward μA (⟨⟨fun b => L (f b), by fun_prop⟩,
+      f.hasCompactSupport.comp_left (map_zero L)⟩ : C_c(B, ℝ)) y = L (H.pushforward μA f y) :=
+    fun y => L.integral_comp_comm (H.pullback f _).integrable
+  rw [← L.integral_comp_comm f.integrable, map_smul,
+    ← L.integral_comp_comm (H.pushforward μA f).integrable]
+  simpa only [hL, smul_eq_mul] using! h ⟨⟨fun b => L (f b), by fun_prop⟩,
+    f.hasCompactSupport.comp_left (map_zero L)⟩
 
 /-- **Weil's formula for a short exact sequence** `1 → A → B → C → 1` of locally compact groups:
 for Haar measures `μA` on `A` and `μB` on `B`, there is `c ∈ (0, ∞)` such that

@@ -12,9 +12,8 @@ import GSpinGGP.Foundations.WeilMeasureSES
 Let `N` be a closed normal subgroup of a locally compact Hausdorff group `P` such that the constant
 function `1` on `N` is a limit, uniformly on compact sets, of sums of diagonal coefficients of `λ_N`
 (the trivial representation of `N` is weakly contained in `λ_N`, i.e. `N` is amenable).  Then
-`λ_{P/N}`, as a representation of `P`, is weakly contained in `λ_P`
-(`weaklyContainedIn_comap_mk_leftRegular`); so if `π ≺ λ_{P/N}`, then `π ≺ λ_P` as a representation
-of `P` (`WeaklyContainedIn.comap_mk`).
+`λ_{P/N}`, as a representation of `P`, is weakly contained in `λ_P`; so if `π ≺ λ_{P/N}`, then
+`π ≺ λ_P` as a representation of `P` (`WeaklyContainedIn.comap_mk`).
 
 The hypothesis on `N` holds when every compact subset of `N` lies in a compact open subgroup
 (`isCoeffLimit_one_of_forall_exists_subgroup`), e.g. for unipotent `p`-adic groups.  Unipotent real
@@ -22,7 +21,7 @@ groups are nilpotent, hence amenable, and satisfy it too.
 -/
 
 open MeasureTheory Filter Topology
-open scoped Pointwise InnerProductSpace
+open scoped Pointwise InnerProductSpace CompactlySupported
 
 namespace GSpinGGP
 
@@ -37,7 +36,7 @@ theorem isCoeffLimit_one_of_forall_exists_subgroup {N : Type u} [Group N] [Topol
     (h : ∀ C : Set N, IsCompact C → ∃ V : Subgroup N,
       IsOpen (V : Set N) ∧ IsCompact (V : Set N) ∧ C ⊆ V) :
     IsCoeffLimit (leftRegular N) fun _ => 1 := by
-  intro C hC ε hε
+  refine IsCoeffLimit.of_forall_exists fun C hC ε hε => ?_
   obtain ⟨V, hVo, hVc, hCV⟩ := h C hC
   set m : ℝ := (Measure.haar : Measure N).real V
   have hm : 0 < m := ENNReal.toReal_pos (hVo.measure_pos _ ⟨1, V.one_mem⟩).ne' hVc.measure_ne_top
@@ -45,7 +44,7 @@ theorem isCoeffLimit_one_of_forall_exists_subgroup {N : Type u} [Group N] [Topol
   let f : N → ℂ := (V : Set N).indicator fun _ => ((√m)⁻¹ : ℝ)
   have hf : MemLp f 2 (Measure.haar : Measure N) :=
     memLp_indicator_const 2 hVo.measurableSet.nullMeasurableSet _ (.inr hVc.measure_ne_top)
-  refine ⟨1, fun _ => hf.toLp f, fun g hg => ?_⟩
+  refine ⟨_, isCoeffLimit_regCoeff hf, fun g hg => ?_⟩
   have h1 : regCoeff f g = 1 := by
     have h2 : ∀ x, star (f (g⁻¹ * x)) * f x =
         (V : Set N).indicator (fun _ => ((m⁻¹ : ℝ) : ℂ)) x := by
@@ -59,83 +58,49 @@ theorem isCoeffLimit_one_of_forall_exists_subgroup {N : Type u} [Group N] [Topol
     simp only [regCoeff, h2]
     rw [integral_indicator_const _ hVo.measurableSet, Complex.real_smul, ← Complex.ofReal_mul,
       mul_inv_cancel₀ hm.ne', Complex.ofReal_one]
-  rw [Fin.sum_univ_one, show ⟪(leftRegular N).ρ g (hf.toLp f), hf.toLp f⟫_ℂ = regCoeff f g from
-    inner_leftRegular_toLp hf g, h1, sub_self, norm_zero]
-  exact hε
+  rw [h1, sub_self, norm_zero]
+  exact hε.le
 
 variable {P : Type u} [Group P] [TopologicalSpace P] [IsTopologicalGroup P]
   [LocallyCompactSpace P] [T2Space P] [MeasurableSpace P] [BorelSpace P]
   {N : Subgroup P} [N.Normal] [MeasurableSpace (P ⧸ N)] [BorelSpace (P ⧸ N)]
 
-/-- **Weil's formula for real functions with a given fibre integral**: there is `c > 0` with
-`∫_P r = c ∫_{P/N} f` whenever `r ∈ C_c(P)` and `∫_N r(p n) dn = f(pN)`. -/
-private theorem exists_integral_eq_mul_integral_quotient_real [LocallyCompactSpace N]
-    (hN : IsClosed (N : Set P)) :
-    ∃ c : ℝ, 0 < c ∧ ∀ (r : P → ℝ) (f : P ⧸ N → ℝ), Continuous r → HasCompactSupport r →
-      (∀ p : P, ∫ n : N, r (p * n) ∂Measure.haar = f p) →
-      Integrable f Measure.haar ∧ ∫ p, r p ∂Measure.haar = c * ∫ x, f x ∂Measure.haar := by
-  have H := TopologicalGroup.IsSES.ofClosedSubgroup N hN
-  obtain ⟨c, hc, h⟩ := H.exists_integral_eq_mul_integral_pushforward
-    (Measure.haar : Measure N) (Measure.haar : Measure P) (Measure.haar : Measure (P ⧸ N))
-  refine ⟨c, by exact_mod_cast pos_iff_ne_zero.2 hc, fun r f hr hrs hf => ?_⟩
-  let R : CompactlySupportedContinuousMap P ℝ := ⟨⟨r, hr⟩, hrs⟩
-  have hR : ⇑(H.pushforward (Measure.haar : Measure N) R) = f := funext fun x => by
-    obtain ⟨p, rfl⟩ := QuotientGroup.mk_surjective x
-    exact (H.pushforward_apply_apply _ R p).trans (hf p)
-  have h1 := h R
-  rw [hR] at h1
-  exact ⟨hR ▸ (H.pushforward (Measure.haar : Measure N) R).integrable, h1⟩
-
-/-- Weil's formula for complex functions, from the real one. -/
+/-- Weil's formula for complex functions with a given fibre integral. -/
 private theorem exists_integral_eq_mul_integral_quotient [LocallyCompactSpace N]
     (hN : IsClosed (N : Set P)) :
     ∃ c : ℝ, 0 < c ∧ ∀ (Φ : P → ℂ) (f : P ⧸ N → ℂ), Continuous Φ → HasCompactSupport Φ →
       (∀ p : P, ∫ n : N, Φ (p * n) ∂Measure.haar = f p) →
       ∫ p, Φ p ∂Measure.haar = c * ∫ x, f x ∂Measure.haar := by
-  obtain ⟨c, hc, h⟩ := exists_integral_eq_mul_integral_quotient_real hN
+  have H := TopologicalGroup.IsSES.ofClosedSubgroup N hN
+  obtain ⟨c, hc, h⟩ := H.exists_integral_eq_smul_integral_pushforward
+    (Measure.haar : Measure N) (Measure.haar : Measure P) (Measure.haar : Measure (P ⧸ N))
   refine ⟨c, hc, fun Φ f hΦ hΦs hf => ?_⟩
-  have hΦN : ∀ p : P, Integrable (fun n : N => Φ (p * n)) Measure.haar := fun p =>
-    (hΦ.comp (continuous_const.mul continuous_subtypeVal)).integrable_of_hasCompactSupport
-      (hΦs.comp_isClosedEmbedding ((Homeomorph.mulLeft p).isClosedEmbedding.comp
-        hN.isClosedEmbedding_subtypeVal))
-  have hΦi : Integrable Φ Measure.haar := hΦ.integrable_of_hasCompactSupport hΦs
-  obtain ⟨hr, h1⟩ := h (fun p => (Φ p).re) (fun x => (f x).re) (Complex.continuous_re.comp hΦ)
-    (hΦs.comp_left Complex.zero_re) fun p => by rw [← hf p]; exact integral_re (hΦN p)
-  obtain ⟨hi, h2⟩ := h (fun p => (Φ p).im) (fun x => (f x).im) (Complex.continuous_im.comp hΦ)
-    (hΦs.comp_left Complex.zero_im) fun p => by rw [← hf p]; exact integral_im (hΦN p)
-  have hfi : Integrable f Measure.haar :=
-    (hr.ofReal.add (hi.ofReal.mul_const Complex.I)).congr
-      (.of_forall fun x => Complex.re_add_im (f x))
-  refine Complex.ext ?_ ?_
-  · rw [Complex.re_ofReal_mul]
-    exact (integral_re hΦi).symm.trans (h1.trans (congrArg _ (integral_re hfi)))
-  · rw [Complex.im_ofReal_mul]
-    exact (integral_im hΦi).symm.trans (h2.trans (congrArg _ (integral_im hfi)))
+  have hR : ⇑(H.pushforward (Measure.haar : Measure N) (⟨⟨Φ, hΦ⟩, hΦs⟩ : C_c(P, ℂ))) = f :=
+    funext <| QuotientGroup.mk_surjective.forall.2 fun p =>
+      (H.pushforward_apply_apply _ _ p).trans (hf p)
+  rw [← Complex.real_smul, ← hR]
+  exact h ⟨⟨Φ, hΦ⟩, hΦs⟩
 
 omit [MeasurableSpace (P ⧸ N)] [BorelSpace (P ⧸ N)] in
-/-- Every `w ∈ C_c(P/N)` with complex values is the fibre integral of some `φ ∈ C_c(P)`
-(`exists_pushforward_eq_of_isSES` for the real and imaginary parts). -/
+/-- Every `w ∈ C_c(P/N)` is the fibre integral of some `φ ∈ C_c(P)`: multiply `w` by a function on
+`P` whose fibre integral is `1` on the support of `w`. -/
 private theorem exists_integral_fibre_eq [LocallyCompactSpace N] (hN : IsClosed (N : Set P))
     {w : P ⧸ N → ℂ} (hw : Continuous w) (hws : HasCompactSupport w) :
     ∃ φ : P → ℂ, Continuous φ ∧ HasCompactSupport φ ∧
       ∀ p : P, ∫ n : N, φ (p * n) ∂Measure.haar = w p := by
-  have H := TopologicalGroup.IsSES.ofClosedSubgroup N hN
-  obtain ⟨r, hr, hrs, hrw⟩ := exists_pushforward_eq_of_isSES H (Measure.haar : Measure N)
-    (Complex.continuous_re.comp hw) (hws.comp_left Complex.zero_re)
-  obtain ⟨i, hi, his, hiw⟩ := exists_pushforward_eq_of_isSES H (Measure.haar : Measure N)
-    (Complex.continuous_im.comp hw) (hws.comp_left Complex.zero_im)
-  have hint : ∀ {f : P → ℝ}, Continuous f → HasCompactSupport f → ∀ p : P,
-      Integrable (fun n : N => (f (p * n) : ℂ)) Measure.haar := fun hf hfs p =>
-    ((hf.comp (continuous_const.mul continuous_subtypeVal)).integrable_of_hasCompactSupport
-      (hfs.comp_isClosedEmbedding ((Homeomorph.mulLeft p).isClosedEmbedding.comp
-        hN.isClosedEmbedding_subtypeVal))).ofReal
-  refine ⟨fun p => r p + i p * Complex.I, by fun_prop,
-    (hrs.comp_left (g := fun x : ℝ => (x : ℂ)) Complex.ofReal_zero).add
-      ((his.comp_left (g := fun x : ℝ => (x : ℂ)) Complex.ofReal_zero).mul_right), fun p => ?_⟩
-  rw [integral_add (hint hr hrs p) ((hint hi his p).mul_const _), integral_mul_const,
-    integral_complex_ofReal, integral_complex_ofReal]
-  exact (congrArg₂ (fun a b : ℝ => (a : ℂ) + b * Complex.I) (hrw p) (hiw p)).trans
-    (Complex.re_add_im _)
+  have : IsClosed (N : Set P) := hN
+  obtain ⟨β, hβ, -, hβs, -⟩ :=
+    exists_continuous_one_zero_of_isCompact hws isClosed_empty (Set.disjoint_empty _)
+  obtain ⟨r, hr, hrs, hrβ⟩ := exists_pushforward_eq_of_isSES
+    (TopologicalGroup.IsSES.ofClosedSubgroup N hN) (Measure.haar : Measure N) β.continuous hβs
+  refine ⟨fun p => r p * w p, by fun_prop,
+    (hrs.comp_left (g := fun x : ℝ => (x : ℂ)) Complex.ofReal_zero).mul_right, fun p => ?_⟩
+  simp only [QuotientGroup.mk_mul_of_mem p (Subtype.property _), integral_mul_const,
+    integral_complex_ofReal]
+  rw [show ∫ n : N, r (p * n) ∂Measure.haar = β p from hrβ p]
+  by_cases h : (p : P ⧸ N) ∈ tsupport w
+  · rw [hβ h, Pi.one_apply, Complex.ofReal_one, one_mul]
+  · rw [image_eq_zero_of_notMem_tsupport h, mul_zero]
 
 /-- The coefficient of `w ∈ C_c(P/N)`, as a function on `P`, is
 `c⁻¹ ∫_N (∫_P conj φ(g⁻¹ p n) φ(p) dp) dn` for a function `φ ∈ C_c(P)` with fibre integral `w`. -/
@@ -167,8 +132,7 @@ private theorem isCoeffLimit_regCoeff_comp_mk (hN : IsClosed (N : Set P))
     simp only [← hφw, Complex.star_def, ← integral_conj, ← integral_mul_const, twoSidedCoeff]
     refine integral_integral_swap_of_hasCompactSupport (by fun_prop)
       (HasCompactSupport.intro (hφs.isCompact.prod
-        (hN.isClosedEmbedding_subtypeVal.isCompact_preimage
-          ((hφs.isCompact.inv.mul (isCompact_singleton (x := g))).mul hφs.isCompact))) ?_)
+        (isCompact_twoSidedSupport hN hφs (isCompact_singleton (x := g)))) ?_)
     rintro ⟨p, n⟩ hpn
     contrapose! hpn
     obtain ⟨h1, h2⟩ := mul_ne_zero_iff.1 hpn
@@ -186,7 +150,7 @@ variable [T2Space (P ⧸ N)]
 closed normal subgroup of `P` such that the constant function `1` on `N` is a limit, uniformly on
 compact sets, of sums of diagonal coefficients of `λ_N`.  Then `λ_{P/N}`, as a representation of
 `P`, is weakly contained in `λ_P`.  (`P/N` Hausdorff means that `N` is closed.) -/
-theorem weaklyContainedIn_comap_mk_leftRegular [LocallyCompactSpace N]
+private theorem weaklyContainedIn_comap_mk_leftRegular [LocallyCompactSpace N]
     (h1 : IsCoeffLimit (leftRegular N) fun _ => 1) :
     WeaklyContainedIn ((leftRegular (P ⧸ N)).comap (QuotientGroup.mk' N) continuous_quotient_mk')
       (leftRegular P) := by

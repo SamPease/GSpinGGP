@@ -2,17 +2,16 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import GSpinGGP.Foundations.RegularRestriction
+import GSpinGGP.Foundations.CoeffLimit
 import GSpinGGP.Foundations.ModularCharacterNormal
 import TauCeti.MeasureTheory.Group.ModularCharacter
 
 /-!
 # Weak containment in the regular representation: from a closed subgroup to the group
 
-`IsCoeffLimit σ θ` says that the function `θ` on `G` is a limit, uniformly on compact sets, of
-finite sums of diagonal coefficients of `σ`; `π` is weakly contained in `σ` if and only if all its
-diagonal coefficients are of this kind.  Let `H` be a closed subgroup of a locally compact Hausdorff
-group `L`.
+Let `H` be a closed subgroup of a locally compact Hausdorff group `L`.  Recall that
+`IsCoeffLimit σ θ` says that `θ` is a limit, uniformly on compact sets, of finite sums of diagonal
+coefficients of `σ`.
 
 ## Main result
 
@@ -37,94 +36,6 @@ namespace GSpinGGP
 
 universe u
 
-section CoeffLimit
-
-variable {G : Type u} [Group G] [TopologicalSpace G]
-
-/-- `θ : G → ℂ` is a limit, uniformly on compact sets, of finite sums of diagonal coefficients of
-`σ`.  So `π` is weakly contained in `σ` if and only if every diagonal coefficient of `π` is such a
-limit (`weaklyContainedIn_iff_isCoeffLimit`). -/
-def IsCoeffLimit (σ : UnitaryRep G) (θ : G → ℂ) : Prop :=
-  ∀ K : Set G, IsCompact K → ∀ ε : ℝ, 0 < ε →
-    ∃ (n : ℕ) (w : Fin n → σ.H), ∀ g ∈ K, ‖θ g - ∑ i, ⟪σ.ρ g (w i), w i⟫_ℂ‖ < ε
-
-theorem weaklyContainedIn_iff_isCoeffLimit {π σ : UnitaryRep G} :
-    WeaklyContainedIn π σ ↔ ∀ v : π.H, IsCoeffLimit σ fun g => ⟪π.ρ g v, v⟫_ℂ := Iff.rfl
-
-namespace IsCoeffLimit
-
-variable {σ : UnitaryRep G} {θ θ' : G → ℂ}
-
-theorem add (h : IsCoeffLimit σ θ) (h' : IsCoeffLimit σ θ') : IsCoeffLimit σ (θ + θ') := by
-  intro K hK ε hε
-  obtain ⟨n, w, hw⟩ := h K hK _ (half_pos hε)
-  obtain ⟨m, z, hz⟩ := h' K hK _ (half_pos hε)
-  refine ⟨n + m, Fin.append w z, fun g hg => ?_⟩
-  rw [Fin.sum_univ_add]
-  simp only [Fin.append_left, Fin.append_right, Pi.add_apply]
-  calc _ = ‖(θ g - ∑ i, ⟪σ.ρ g (w i), w i⟫_ℂ) + (θ' g - ∑ i, ⟪σ.ρ g (z i), z i⟫_ℂ)‖ := by
-        congr 1; ring
-    _ < ε / 2 + ε / 2 := (norm_add_le _ _).trans_lt (add_lt_add (hw g hg) (hz g hg))
-    _ = ε := add_halves ε
-
-theorem smul (h : IsCoeffLimit σ θ) {t : ℝ} (ht : 0 ≤ t) : IsCoeffLimit σ (t • θ) := by
-  intro K hK ε hε
-  obtain ⟨n, w, hw⟩ := h K hK (ε / (t + 1)) (by positivity)
-  refine ⟨n, fun i => (√t : ℂ) • w i, fun g hg => ?_⟩
-  simp only [inner_sqrt_smul σ ht, Pi.smul_apply, ← Finset.smul_sum, ← smul_sub, norm_smul,
-    Real.norm_of_nonneg ht]
-  calc t * _ ≤ t * (ε / (t + 1)) := by gcongr; exact (hw g hg).le
-    _ < ε := by rw [mul_div_assoc', div_lt_iff₀ (by positivity)]; nlinarith
-
-/-- Limits, uniform on compact sets, of such limits. -/
-theorem of_forall_exists
-    (h : ∀ K : Set G, IsCompact K → ∀ ε : ℝ, 0 < ε → ∃ θ', IsCoeffLimit σ θ' ∧
-      ∀ g ∈ K, ‖θ g - θ' g‖ ≤ ε) : IsCoeffLimit σ θ := by
-  intro K hK ε hε
-  obtain ⟨θ', hθ', hle⟩ := h K hK _ (half_pos hε)
-  obtain ⟨n, w, hw⟩ := hθ' K hK _ (half_pos hε)
-  refine ⟨n, w, fun g hg => (norm_sub_le_norm_sub_add_norm_sub _ (θ' g) _).trans_lt ?_⟩
-  linarith [hle g hg, hw g hg]
-
-theorem sum {ι : Type*} (s : Finset ι) {θ : ι → G → ℂ} (h : ∀ i ∈ s, IsCoeffLimit σ (θ i)) :
-    IsCoeffLimit σ (∑ i ∈ s, θ i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => exact fun K _ ε hε => ⟨0, Fin.elim0, fun g _ => by simpa using hε⟩
-  | insert i s hi ih =>
-    rw [Finset.sum_insert hi]
-    exact (h i (by simp)).add (ih fun j hj => h j (by simp [hj]))
-
-/-- The coefficient of a vector in the closure of a set of vectors whose coefficients are
-limits. -/
-theorem of_mem_closure {π : UnitaryRep G} {S : Set π.H}
-    (hS : ∀ v ∈ S, IsCoeffLimit σ fun g => ⟪π.ρ g v, v⟫_ℂ) {v : π.H} (hv : v ∈ closure S) :
-    IsCoeffLimit σ fun g => ⟪π.ρ g v, v⟫_ℂ := by
-  refine of_forall_exists fun K _ ε hε => ?_
-  set δ : ℝ := min 1 (ε / (2 * ‖v‖ + 1))
-  have hδ : 0 < δ := lt_min one_pos (by positivity)
-  obtain ⟨w, hw, hvw⟩ := Metric.mem_closure_iff.1 hv δ hδ
-  rw [dist_eq_norm] at hvw
-  refine ⟨_, hS w hw, fun g _ => ?_⟩
-  calc _ ≤ ‖v - w‖ * (2 * ‖v‖ + ‖v - w‖) :=
-        norm_inner_map_sub_le (π.ρ g) (π.isUnitary.norm_map g) v w
-    _ ≤ δ * (2 * ‖v‖ + 1) := by gcongr; exact hvw.le.trans (min_le_left _ _)
-    _ ≤ ε / (2 * ‖v‖ + 1) * (2 * ‖v‖ + 1) := by gcongr; exact min_le_right _ _
-    _ = ε := by field_simp
-
-end IsCoeffLimit
-
-/-- Diagonal coefficients of the regular representation are such limits. -/
-theorem isCoeffLimit_regCoeff [IsTopologicalGroup G] [LocallyCompactSpace G] [T2Space G]
-    [MeasurableSpace G] [BorelSpace G] {f : G → ℂ} (hf : MemLp f 2 (Measure.haar : Measure G)) :
-    IsCoeffLimit (leftRegular G) (regCoeff f) := fun _ _ ε hε =>
-  ⟨1, fun _ => hf.toLp f, fun g _ => by
-    rw [Fin.sum_univ_one, show ⟪(leftRegular G).ρ g (hf.toLp f), hf.toLp f⟫_ℂ = regCoeff f g from
-      inner_leftRegular_toLp hf g, sub_self, norm_zero]
-    exact hε⟩
-
-end CoeffLimit
-
 section Subgroup
 
 variable {L : Type u} [Group L] [TopologicalSpace L] [IsTopologicalGroup L]
@@ -136,15 +47,16 @@ noncomputable def subgroupWeight (h : H) : ℝ :=
   √((Measure.modularCharacter h : ℝ) / (Measure.modularCharacter (h : L) : ℝ))
 
 omit [T2Space L] [MeasurableSpace L] [BorelSpace L] in
-theorem continuous_subgroupWeight : Continuous (subgroupWeight H) := by
-  refine Real.continuous_sqrt.comp (Continuous.div₀ ?_ ?_ fun h => ?_)
+private theorem continuous_subgroupWeight : Continuous fun h : H => (subgroupWeight H h : ℂ) := by
+  refine Complex.continuous_ofReal.comp
+    (Real.continuous_sqrt.comp (Continuous.div₀ ?_ ?_ fun h => ?_))
   · exact NNReal.continuous_coe.comp TauCeti.continuous_modularCharacter
   · exact NNReal.continuous_coe.comp
       (TauCeti.continuous_modularCharacter.comp continuous_subtypeVal)
   · exact_mod_cast (Measure.modularCharacterFun_pos (h : L)).ne'
 
 omit [T2Space L] [MeasurableSpace L] [BorelSpace L] in
-theorem subgroupWeight_mul (h k : H) :
+private theorem subgroupWeight_mul (h k : H) :
     subgroupWeight H (h * k) = subgroupWeight H h * subgroupWeight H k := by
   rw [subgroupWeight, subgroupWeight, subgroupWeight, ← Real.sqrt_mul (by positivity)]
   congr 1
@@ -152,7 +64,7 @@ theorem subgroupWeight_mul (h k : H) :
   exact mul_div_mul_comm _ _ _ _
 
 omit [T2Space L] [MeasurableSpace L] [BorelSpace L] in
-theorem subgroupWeight_sq_mul (h : H) :
+private theorem subgroupWeight_sq_mul (h : H) :
     subgroupWeight H h * subgroupWeight H h * (Measure.modularCharacter (h : L) : ℝ) =
       Measure.modularCharacter h := by
   rw [subgroupWeight, Real.mul_self_sqrt (by positivity)]
@@ -176,19 +88,19 @@ theorem continuous_twoSidedCoeff {φ : L → ℂ} (hφ : Continuous φ) (hφs : 
   simp [image_eq_zero_of_notMem_tsupport hx]
 
 /-- The function `x ↦ ∫_H φ(x h) c(h) dh`, `φ ∈ C_c(L)`, `c ∈ C_c(H)`. -/
-noncomputable def subgroupConv (φ : L → ℂ) (c : H → ℂ) (x : L) : ℂ :=
+private noncomputable def subgroupConv (φ : L → ℂ) (c : H → ℂ) (x : L) : ℂ :=
   ∫ h : H, φ (x * h) * c h ∂Measure.haar
 
 omit [LocallyCompactSpace L] [T2Space L] in
-theorem continuous_subgroupConv {φ : L → ℂ} (hφ : Continuous φ) {c : H → ℂ} (hc : Continuous c)
-    (hcs : HasCompactSupport c) : Continuous (subgroupConv φ c) := by
+private theorem continuous_subgroupConv {φ : L → ℂ} (hφ : Continuous φ) {c : H → ℂ}
+    (hc : Continuous c) (hcs : HasCompactSupport c) : Continuous (subgroupConv φ c) := by
   refine continuousOn_univ.1 (continuousOn_integral_of_compact_support
     (f := fun (x : L) (h : H) => φ (x * h) * c h) hcs
     (Continuous.continuousOn (by fun_prop)) fun p x _ hx => ?_)
   simp [image_eq_zero_of_notMem_tsupport hx]
 
 omit [LocallyCompactSpace L] [T2Space L] in
-theorem hasCompactSupport_subgroupConv {φ : L → ℂ} (hφs : HasCompactSupport φ) {c : H → ℂ}
+private theorem hasCompactSupport_subgroupConv {φ : L → ℂ} (hφs : HasCompactSupport φ) {c : H → ℂ}
     (hcs : HasCompactSupport c) : HasCompactSupport (subgroupConv φ c) := by
   refine HasCompactSupport.intro (hφs.isCompact.mul (hcs.isCompact.image continuous_subtypeVal).inv)
     fun x hx => ?_
@@ -315,13 +227,13 @@ private theorem integral_twoSidedCoeff_mul_regCoeff_aux {φ : L → ℂ} (hφ : 
 omit [T2Space L] in
 /-- **The coefficient identity**: for `φ ∈ C_c(L)`, `u ∈ C_c(H)` and `b = (Δ_H / Δ_L)^{1/2}`,
 `∫_H b(h) Θ_g(h) ⟨λ_H(h) u, u⟩ dh = ⟨λ_L(g) V, V⟩` with `V(x) = ∫_H φ(x h) b(h) u(h⁻¹) dh`. -/
-theorem regCoeff_subgroupConv {φ : L → ℂ} (hφ : Continuous φ)
+private theorem regCoeff_subgroupConv {φ : L → ℂ} (hφ : Continuous φ)
     (hφs : HasCompactSupport φ) {u : H → ℂ} (hu : Continuous u) (hus : HasCompactSupport u)
     (g : L) :
     regCoeff (subgroupConv φ fun h : H => (subgroupWeight H h : ℂ) * u h⁻¹) g =
       ∫ h : H, (subgroupWeight H h : ℂ) * twoSidedCoeff φ g h * regCoeff u h ∂Measure.haar :=
   integral_twoSidedCoeff_mul_regCoeff_aux (b := fun h => (subgroupWeight H h : ℂ)) hφ hφs
-    (Complex.continuous_ofReal.comp (continuous_subgroupWeight H))
+    (continuous_subgroupWeight H)
     (fun h k => by rw [subgroupWeight_mul, Complex.ofReal_mul]) (fun h => Complex.conj_ofReal _)
     (fun h => by exact_mod_cast subgroupWeight_sq_mul H h) hu hus g
 
@@ -336,13 +248,23 @@ theorem twoSidedCoeff_eq_zero {φ : L → ℂ} {C : Set L} {g h : L} (hg : g ∈
     subset_tsupport _ (star_ne_zero.1 h1), ?_⟩
   simp [mul_assoc]
 
+omit [LocallyCompactSpace L] [T2Space L] [MeasurableSpace L] [BorelSpace L]
+  [LocallyCompactSpace H] in
+/-- The `h ∈ H` that contribute to `Θ_g` for some `g` in a compact set lie in a compact set
+(`twoSidedCoeff_eq_zero`). -/
+theorem isCompact_twoSidedSupport (hH : IsClosed (H : Set L)) {φ : L → ℂ}
+    (hφs : HasCompactSupport φ) {C : Set L} (hC : IsCompact C) :
+    IsCompact (Subtype.val ⁻¹' ((tsupport φ)⁻¹ * C * tsupport φ) : Set H) :=
+  hH.isClosedEmbedding_subtypeVal.isCompact_preimage
+    ((hφs.isCompact.inv.mul hC).mul hφs.isCompact)
+
 /-- The case of a function `u ∈ C_c(H)` in `IsCoeffLimit.integral_subgroup`. -/
 private theorem isCoeffLimit_integral_regCoeff {φ : L → ℂ} (hφ : Continuous φ)
     (hφs : HasCompactSupport φ) {u : H → ℂ} (hu : Continuous u) (hus : HasCompactSupport u) :
     IsCoeffLimit (leftRegular L) fun g =>
       ∫ h : H, (subgroupWeight H h : ℂ) * twoSidedCoeff φ g h * regCoeff u h ∂Measure.haar := by
   have hc : Continuous fun h : H => (subgroupWeight H h : ℂ) * u h⁻¹ :=
-    (Complex.continuous_ofReal.comp (continuous_subgroupWeight H)).mul (hu.comp continuous_inv)
+    (continuous_subgroupWeight H).mul (hu.comp continuous_inv)
   have hcs : HasCompactSupport fun h : H => (subgroupWeight H h : ℂ) * u h⁻¹ :=
     (hus.comp_homeomorph (Homeomorph.inv H)).mul_left
   have h := isCoeffLimit_regCoeff ((continuous_subgroupConv hφ hc hcs).memLp_of_hasCompactSupport
@@ -405,13 +327,11 @@ theorem IsCoeffLimit.integral_subgroup (hH : IsClosed (H : Set L)) {θ : H → �
       ∫ h : H, (subgroupWeight H h : ℂ) * twoSidedCoeff φ g h * θ h ∂Measure.haar := by
   refine IsCoeffLimit.of_forall_exists fun C hC ε hε => ?_
   -- the `h` that contribute lie in a compact set `S`, where the kernel is bounded by `B`
-  have hb : Continuous fun h : H => (subgroupWeight H h : ℂ) :=
-    Complex.continuous_ofReal.comp (continuous_subgroupWeight H)
+  have hb := continuous_subgroupWeight H
   obtain ⟨S, hS, hTS⟩ : ∃ S : Set H, IsCompact S ∧ ∀ g ∈ C, ∀ h ∉ S,
       (subgroupWeight H h : ℂ) * twoSidedCoeff φ g h = 0 := by
     refine ⟨Subtype.val ⁻¹' ((tsupport φ)⁻¹ * C * tsupport φ),
-      hH.isClosedEmbedding_subtypeVal.isCompact_preimage
-        ((hφs.isCompact.inv.mul hC).mul hφs.isCompact), fun g hg h hh => ?_⟩
+      isCompact_twoSidedSupport hH hφs hC, fun g hg h hh => ?_⟩
     rw [twoSidedCoeff_eq_zero (φ := φ) (C := C) (h := (h : L)) hg hh, mul_zero]
   have hT : Continuous fun p : L × H => (subgroupWeight H p.2 : ℂ) * twoSidedCoeff φ p.1 p.2 :=
     (hb.comp continuous_snd).mul (continuous_twoSidedCoeff hφ hφs continuous_fst

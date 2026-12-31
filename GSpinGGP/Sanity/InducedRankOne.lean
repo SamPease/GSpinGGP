@@ -2,6 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.GGP.ParIndRegular
 import GSpinGGP.TraceFormula.InducedRankOne
 import GSpinGGP.Sanity.LpiSmooth
 
@@ -14,6 +15,11 @@ Non-vacuous probes on the proper parabolic induction datum `gl2Data` / `gl2Levi`
 
 * `gl2_isTempered_and_weaklyContainedIn`: `D.leviRep` is tempered and `D.σ` is weakly contained
   in `leftRegular (P/U)`, derived solely from `gl2_hypotheses.1` (standard axioms only).
+* `gl2_weaklyContainedIn_parInd`: hence `gl2Data.parInd D` is weakly contained in `leftRegular G`
+  (`GGPData.weaklyContainedIn_parInd` for a proper parabolic subgroup; standard axioms only).
+* `weaklyContainedIn_trivialRep_iff`: the hypothesis `IsCoeffLimit (leftRegular G) 1` of
+  `GGPData.weaklyContainedIn_parInd_of_isCoeffLimit_one` says that the trivial representation is
+  weakly contained in `leftRegular G`.
 * `gl2_dense_isGRegular_and_exists`: in the nontrivial twist space `(a_M^G)^*`, the `G`-regular
   twists are dense and in particular there exists a nonzero `x ∈ (a_M^G)^*` such that
   `(D.unramTwist 𝕃 hL x).leviRep` is `G`-regular, even though `D.leviRep` at `x = 0` is NOT
@@ -42,6 +48,22 @@ namespace GSpinGGP.Sanity
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 
+/-- `IsCoeffLimit (leftRegular G) 1` is weak containment of the trivial representation. -/
+theorem weaklyContainedIn_trivialRep_iff {G : Type} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [LocallyCompactSpace G] [T2Space G] [MeasurableSpace G] [BorelSpace G] :
+    WeaklyContainedIn (trivialRep G) (leftRegular G) ↔
+      IsCoeffLimit (leftRegular G) fun _ => 1 := by
+  have key (v : ℂ) : (fun g : G => ⟪(trivialRep G).ρ g v, v⟫_ℂ) = (‖v‖ ^ 2) • fun _ => (1 : ℂ) := by
+    funext g
+    refine (congrArg (fun z : ℂ => ⟪z, v⟫_ℂ) (trivialRep_ρ_apply G g v)).trans ?_
+    rw [inner_self_eq_norm_sq_to_K]
+    simp
+  refine ⟨fun h => ?_, fun h v => ?_⟩
+  · simpa [key] using weaklyContainedIn_iff_isCoeffLimit.1 h (1 : ℂ)
+  · have h2 : IsCoeffLimit (leftRegular G) fun g : G => ⟪(trivialRep G).ρ g v, v⟫_ℂ :=
+      key v ▸ h.smul (sq_nonneg ‖(v : ℂ)‖)
+    exact h2
+
 /-! ## 1. Proper parabolic probes on `gl2Data` / `gl2Levi` -/
 
 section GL2InducedRankOne
@@ -68,6 +90,13 @@ theorem gl2_isTempered_and_weaklyContainedIn :
   ⟨(gl2_hypotheses (F := F)).1.isTempered,
     ParIndData.weaklyContainedIn_σ_of_isSquareIntegrable _ (𝕃) (𝕃).isLevi
       (gl2_hypotheses (F := F)).1⟩
+
+/-- **The representation induced from `σ = 1`** along the proper parabolic subgroup of `gl2Data` is
+weakly contained in `leftRegular G` (standard axioms only). -/
+theorem gl2_weaklyContainedIn_parInd :
+    let D := InducedCharacterCheck.gl2ParIndData (F := F) 1 continuous_one
+    WeaklyContainedIn ((𝔾).parInd D) (leftRegular ↥(𝔾).G) :=
+  GGPData.weaklyContainedIn_parInd _ gl2_isTempered_and_weaklyContainedIn.2
 
 /-- **Density and non-vacuous existence of `G`-regular twists** on `gl2Data` / `gl2Levi`
 (standard axioms only): although `ν = 0` is NOT `G`-regular (`gl2_hypotheses.2`), the `G`-regular

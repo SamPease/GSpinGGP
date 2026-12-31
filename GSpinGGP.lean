@@ -791,6 +791,7 @@ import GSpinGGP.HarmonicAnalysis.UnitaryInd
 import GSpinGGP.HarmonicAnalysis.UnitaryIndStages
 import GSpinGGP.GGP.ParIndStages
 import GSpinGGP.Sanity.ParIndStagesAudit
+import GSpinGGP.Foundations.CoeffLimit
 import GSpinGGP.Foundations.RegularSubgroup
 import GSpinGGP.Foundations.RegularQuotient
 import GSpinGGP.Foundations.CompactExhaustion

@@ -7,6 +7,7 @@ import GSpinGGP.Foundations.RegularQuotient
 import GSpinGGP.GGP.Contraction
 import GSpinGGP.GGP.Levi
 import GSpinGGP.HarmonicAnalysis.UnitaryIndRegular
+import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
 
 /-!
 # Parabolic induction preserves temperedness
@@ -14,15 +15,16 @@ import GSpinGGP.HarmonicAnalysis.UnitaryIndRegular
 If the inducing representation `σ` of the Levi quotient `M = P/U` is weakly contained in the
 regular representation `λ_M`, then `i_P^G(σ)` is weakly contained in `λ_G` (Beuzart-Plessis,
 Astérisque 418, §2.3, p. 44: "It is a tempered representation of `G(F)`"; Waldspurger 2003,
-Lemme III.2.3, for `F` non-archimedean).  Weak containment in the regular representation is the
-form of temperedness used in `IsTempered`.
+Lemme III.2.3, for `F` non-archimedean).  These sources define temperedness by a bound on matrix
+coefficients; what is proved here is the corresponding statement for weak containment in the regular
+representation, the form used in `IsTempered` (see its docstring for the relation).
 
 ## Main results
 
 * `GGPData.weaklyContainedIn_parInd_of_isCoeffLimit_one`: the statement over every local field,
   given that the trivial representation of the unipotent radical `U` is weakly contained in `λ_U`.
-* `GGPData.isCoeffLimit_one_whittU`: this holds for `F` non-archimedean, since `U` is the union of
-  its compact open subgroups.
+* `GGPData.isCoeffLimit_one_whittU`: this holds for `F` non-archimedean, since every compact subset
+  of `U` lies in a compact open subgroup.
 * `GGPData.weaklyContainedIn_parInd`: the statement for `F` non-archimedean.
 
 ## Method
@@ -79,11 +81,7 @@ theorem isCoeffLimit_one_whittU [IsUltrametricDist F] (FW : IsotropicFlag d.QW)
     have h1 : L = 1 := tendsto_nhds_unique (hL 1 (one_mem _)) (by simp)
     intro u hu
     simpa [h1] using hL u hu
-  let e : ↥((d.whittU FW FV).subgroupOf (d.whittB FW FV)) ≃ₜ* ↥(d.whittU FW FV) :=
-    { Subgroup.subgroupOfEquivOfLe (d.whittU_le_whittB FW FV) with
-      continuous_toFun :=
-        (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _
-      continuous_invFun := (continuous_subtypeVal.subtype_mk _).subtype_mk _ }
+  let e := Subgroup.subgroupOfContinuousMulEquivOfLe (d.whittU_le_whittB FW FV)
   refine isCoeffLimit_one_of_forall_exists_subgroup fun C hC => ?_
   obtain ⟨V, hVo, hVc, hCV⟩ := exists_isOpen_isCompact_subgroup_of_tendsto_conj
     (d.isClosed_whittU FW FV) hc1 (hC.image e.continuous)
@@ -92,9 +90,10 @@ theorem isCoeffLimit_one_whittU [IsUltrametricDist F] (FW : IsotropicFlag d.QW)
 
 variable {d} in
 /-- **A representation parabolically induced from a tempered one is tempered** (Beuzart-Plessis,
-Astérisque 418, §2.3, p. 44; Waldspurger 2003, Lemme III.2.3), in terms of weak containment and for
-`F` non-archimedean: if `σ` is weakly contained in `λ_M`, then `i_P^G(σ)` is weakly contained in
-`λ_G`.  No irreducibility or admissibility is assumed. -/
+Astérisque 418, §2.3, p. 44; Waldspurger 2003, Lemme III.2.3), for `F` non-archimedean.  The sources
+define temperedness by a bound on matrix coefficients; proved here is the weak-containment form: if
+`σ` is weakly contained in `λ_M`, then `i_P^G(σ)` is weakly contained in `λ_G`.  No
+irreducibility or admissibility is assumed. -/
 theorem weaklyContainedIn_parInd [IsUltrametricDist F] (D : d.ParIndData)
     (hσ : WeaklyContainedIn D.σ (leftRegular (d.LeviQuot D.FW D.FV))) :
     WeaklyContainedIn (d.parInd D) (leftRegular ↥d.G) :=
