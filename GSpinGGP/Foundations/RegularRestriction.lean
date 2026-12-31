@@ -38,7 +38,7 @@ universe u
 variable {G : Type u} [Group G] [TopologicalSpace G]
 
 /-- Scaling a vector by `√t` scales its diagonal coefficients by `t`. -/
-private theorem inner_sqrt_smul (σ : UnitaryRep G) {t : ℝ} (ht : 0 ≤ t) (g : G) (v : σ.H) :
+theorem inner_sqrt_smul (σ : UnitaryRep G) {t : ℝ} (ht : 0 ≤ t) (g : G) (v : σ.H) :
     ⟪σ.ρ g ((√t : ℂ) • v), (√t : ℂ) • v⟫_ℂ = t • ⟪σ.ρ g v, v⟫_ℂ := by
   rw [map_smul, inner_smul_left, inner_smul_right, Complex.conj_ofReal, ← mul_assoc,
     ← Complex.ofReal_mul, Real.mul_self_sqrt ht, Complex.real_smul]
@@ -116,7 +116,7 @@ theorem continuous_regCoeff {f : G → ℂ} (hf : MemLp f 2 (Measure.haar : Meas
 
 /-- Coefficients of a unitary operator depend continuously on the vector, uniformly in the
 operator. -/
-private theorem norm_inner_map_sub_le {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
+theorem norm_inner_map_sub_le {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
     (U : E →L[ℂ] E) (hU : ∀ x, ‖U x‖ = ‖x‖) (v φ : E) :
     ‖⟪U v, v⟫_ℂ - ⟪U φ, φ⟫_ℂ‖ ≤ ‖v - φ‖ * (2 * ‖v‖ + ‖v - φ‖) := by
   have h : ⟪U v, v⟫_ℂ - ⟪U φ, φ⟫_ℂ = ⟪U (v - φ), v⟫_ℂ + ⟪U φ, v - φ⟫_ℂ := by
