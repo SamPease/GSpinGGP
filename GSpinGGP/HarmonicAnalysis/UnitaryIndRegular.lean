@@ -76,7 +76,7 @@ def compactInd (F : G → σ.H) (x : G) : σ.H := ∫ p : ↥I.P, compactIndAux 
 variable {I σ} {F : G → σ.H}
 
 omit [T2Space G] [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G] in
-theorem continuous_compactIndAux (hF : Continuous F) :
+private theorem continuous_compactIndAux (hF : Continuous F) :
     Continuous fun y : G × ↥I.P => compactIndAux I σ F y.1 y.2 :=
   (Complex.continuous_ofReal.comp (Real.continuous_sqrt.comp
     (I.continuous_delta.comp continuous_snd))).smul
@@ -84,35 +84,35 @@ theorem continuous_compactIndAux (hF : Continuous F) :
       (hF.comp ((continuous_subtypeVal.comp continuous_snd).mul continuous_fst)))
 
 omit [T2Space G] [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G] in
-theorem continuous_compactIndAux_right (hF : Continuous F) (x : G) :
+private theorem continuous_compactIndAux_right (hF : Continuous F) (x : G) :
     Continuous (compactIndAux I σ F x) := by
   have h := (continuous_compactIndAux (I := I) (σ := σ) hF).comp (Continuous.prodMk_right x)
   exact h
 
 /-- The `p ∈ P` with `p x ∈ S` for some `x ∈ C`. -/
-def suppSet (I : IwasawaDecomp G) (S C : Set G) : Set ↥I.P := Subtype.val ⁻¹' (S * C⁻¹)
+private def suppSet (I : IwasawaDecomp G) (S C : Set G) : Set ↥I.P := Subtype.val ⁻¹' (S * C⁻¹)
 
 omit [LocallyCompactSpace G] [T2Space G] [SecondCountableTopology G] [MeasurableSpace G]
   [BorelSpace G] in
-theorem isCompact_suppSet {S C : Set G} (hS : IsCompact S) (hC : IsCompact C) :
+private theorem isCompact_suppSet {S C : Set G} (hS : IsCompact S) (hC : IsCompact C) :
     IsCompact (suppSet I S C) :=
   I.isClosed_P.isClosedEmbedding_subtypeVal.isCompact_preimage (hS.mul hC.inv)
 
 omit [T2Space G] [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G] in
-theorem compactIndAux_eq_zero {S C : Set G} (hFS : ∀ x ∉ S, F x = 0) {x : G} (hx : x ∈ C)
+private theorem compactIndAux_eq_zero {S C : Set G} (hFS : ∀ x ∉ S, F x = 0) {x : G} (hx : x ∈ C)
     {p : ↥I.P} (hp : p ∉ suppSet I S C) : compactIndAux I σ F x p = 0 := by
   have : F ((p : G) * x) = 0 := hFS _ fun h => hp ⟨_, h, _, Set.inv_mem_inv.2 hx, by simp⟩
   rw [compactIndAux, this, map_zero, smul_zero]
 
 omit [T2Space G] [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G] in
-theorem hasCompactSupport_compactIndAux (hFs : HasCompactSupport F) (x : G) :
+private theorem hasCompactSupport_compactIndAux (hFs : HasCompactSupport F) (x : G) :
     HasCompactSupport (compactIndAux I σ F x) :=
   HasCompactSupport.intro (isCompact_suppSet hFs.isCompact (isCompact_singleton (x := x)))
     fun _ hp => compactIndAux_eq_zero (S := tsupport F)
       (fun _ h => image_eq_zero_of_notMem_tsupport h) rfl hp
 
 omit [T2Space G] [SecondCountableTopology G] in
-theorem integrable_compactIndAux (hF : Continuous F) (hFs : HasCompactSupport F) (x : G) :
+private theorem integrable_compactIndAux (hF : Continuous F) (hFs : HasCompactSupport F) (x : G) :
     Integrable (compactIndAux I σ F x) Measure.haar :=
   (continuous_compactIndAux_right hF x).integrable_of_hasCompactSupport
     (hasCompactSupport_compactIndAux hFs x)
@@ -232,7 +232,7 @@ theorem exists_integral_inner_eq :
 
 variable (I σ) in
 omit [T2Space G] [SecondCountableTopology G] in
-theorem inner_compactInd_smul {ψ : G → ℂ} (hψ : Continuous ψ) (hψs : HasCompactSupport ψ)
+private theorem inner_compactInd_smul {ψ : G → ℂ} (hψ : Continuous ψ) (hψs : HasCompactSupport ψ)
     (v : σ.H) (y : G) :
     ⟪compactInd I σ (fun x => ψ x • v) y, v⟫_ℂ =
       ∫ p : ↥I.P, star (ψ ((p : G) * y)) *
@@ -282,6 +282,7 @@ private theorem exists_coeff_compactInd_eq (v : σ.H) :
       = ∫ x, ∫ p : ↥I.P, star (ψ ((p : G) * (x * g))) *
           (((Real.sqrt (I.delta p) : ℝ) : ℂ) * ⟪σ.ρ p⁻¹ v, v⟫_ℂ) * ψ x
             ∂Measure.haar ∂Measure.haar := by
+        -- unfold the induced function in the first variable
         refine integral_congr_ae (.of_forall fun x => ?_)
         simp only [inner_smul_right, integral_mul_const]
         rw [← inner_compactInd_smul I σ hψ hψs v, mul_comm]
@@ -289,6 +290,7 @@ private theorem exists_coeff_compactInd_eq (v : σ.H) :
     _ = ∫ p : ↥I.P, ∫ x, star (ψ ((p : G) * (x * g))) *
           (((Real.sqrt (I.delta p) : ℝ) : ℂ) * ⟪σ.ρ p⁻¹ v, v⟫_ℂ) * ψ x
             ∂Measure.haar ∂Measure.haar := by
+        -- Fubini: the integrand has compact support in `(x, p)`
         refine integral_integral_swap_of_hasCompactSupport
           (((hψ.comp ((continuous_subtypeVal.comp continuous_snd).mul
             (continuous_fst.mul continuous_const))).star.mul
@@ -303,6 +305,7 @@ private theorem exists_coeff_compactInd_eq (v : σ.H) :
           by simp [mul_assoc]⟩
     _ = ∫ p : ↥I.P, ((Real.sqrt (I.delta p) : ℝ) : ℂ) *
           (twoSidedCoeff (fun x => ψ x⁻¹) g (p⁻¹ : ↥I.P) * ⟪σ.ρ p⁻¹ v, v⟫_ℂ) ∂Measure.haar := by
+        -- the inner integral is a two-sided coefficient, as `G` is unimodular
         refine integral_congr_ae (.of_forall fun p => ?_)
         simp only [InvMemClass.coe_inv]
         rw [← integral_star_mul_eq_twoSidedCoeff, ← integral_mul_const, ← integral_const_mul]
@@ -310,6 +313,7 @@ private theorem exists_coeff_compactInd_eq (v : σ.H) :
         simp only; ring
     _ = ∫ p : ↥I.P, (I.delta p : ℝ) • (((Real.sqrt (I.delta p⁻¹) : ℝ) : ℂ) *
           (twoSidedCoeff (fun x => ψ x⁻¹) g p * ⟪σ.ρ p v, v⟫_ℂ)) ∂Measure.haar := by
+        -- replace `p` by `p⁻¹`, which multiplies the Haar measure by `δ_P(p)`
         have h1 := TauCeti.integral_inv_eq_integral_modularCharacter_smul
           (μ := (Measure.haar : Measure ↥I.P))
           (f := fun p : ↥I.P => ((Real.sqrt (I.delta p⁻¹) : ℝ) : ℂ) *
@@ -322,6 +326,7 @@ private theorem exists_coeff_compactInd_eq (v : σ.H) :
         simp only [inv_inv] at h1
         exact h1
     _ = _ := by
+        -- `δ_P(p) δ_P(p⁻¹)^{1/2} = δ_P(p)^{1/2}` is the weight of `P` in `G`
         refine integral_congr_ae (.of_forall fun p => ?_)
         have h1 : subgroupWeight I.P p = Real.sqrt (I.delta p) := by
           have h3 : Measure.modularCharacter (p : G) = 1 := DFunLike.congr_fun
@@ -380,7 +385,7 @@ def compactIndHil : ↥(ccSpace G σ.H) →ₗ[ℂ] Hil I σ :=
       simp only [compactIndAux, Pi.smul_apply, map_smul, smul_comm a] }
 
 omit [SecondCountableTopology G] in
-theorem compactIndHil_apply (F : ↥(ccSpace G σ.H)) :
+private theorem compactIndHil_apply (F : ↥(ccSpace G σ.H)) :
     compactIndHil I σ F = (compactIndPre (I := I) F.1 F.2.1 F.2.2 : Hil I σ) := rfl
 
 /-- The function `x ↦ ψ(x) v`, bilinear in `ψ` and `v`. -/
@@ -411,7 +416,7 @@ def compactIndCLM (ψ : ↥(ccSpace G ℂ)) : σ.H →L[ℂ] Hil I σ :=
       exact hA x
 
 omit [SecondCountableTopology G] in
-theorem compactIndCLM_apply (ψ : ↥(ccSpace G ℂ)) (v : σ.H) :
+private theorem compactIndCLM_apply (ψ : ↥(ccSpace G ℂ)) (v : σ.H) :
     compactIndCLM I σ ψ v = compactIndHil I σ (ccSmul ψ v) := rfl
 
 variable (I σ) in
@@ -421,7 +426,7 @@ def cycInd (v : σ.H) : Submodule ℂ (Hil I σ) :=
 
 omit [SecondCountableTopology G] in
 /-- `compactInd (ψ σ(q)v) = δ_P(q)^{1/2} compactInd (ψ(q ·) v)`. -/
-theorem compactIndCLM_rho (ψ : ↥(ccSpace G ℂ)) (q : ↥I.P) :
+private theorem compactIndCLM_rho (ψ : ↥(ccSpace G ℂ)) (q : ↥I.P) :
     ∃ ψ' : ↥(ccSpace G ℂ), ∀ v : σ.H, compactIndCLM I σ ψ (σ.ρ q v) =
       ((Real.sqrt (I.delta q) : ℝ) : ℂ) • compactIndCLM I σ ψ' v := by
   refine ⟨⟨fun x => ψ.1 ((q : G) * x), ψ.2.1.comp (continuous_const_mul _),
@@ -469,7 +474,7 @@ theorem compactIndCLM_mem_cycInd (v : σ.H) {u : σ.H}
 
 omit [T2Space G] [SecondCountableTopology G] in
 /-- `compactInd F` has values in every closed invariant subspace that contains those of `F`. -/
-theorem compactInd_apply_mem {W : Submodule ℂ σ.H} [W.HasOrthogonalProjection]
+private theorem compactInd_apply_mem {W : Submodule ℂ σ.H} [W.HasOrthogonalProjection]
     (hWi : ∀ g, ∀ v ∈ W, σ.ρ g v ∈ W) {F : G → σ.H} (hF : Continuous F)
     (hFs : HasCompactSupport F) (hFW : ∀ x, F x ∈ W) (x : G) : compactInd I σ F x ∈ W := by
   rw [← Submodule.starProjection_eq_self_iff, compactInd,
@@ -479,7 +484,7 @@ theorem compactInd_apply_mem {W : Submodule ℂ σ.H} [W.HasOrthogonalProjection
 
 variable [(Measure.haar : Measure G).IsMulRightInvariant]
 
-theorem inner_rho_compactIndHil_eq_zero {W W' : Submodule ℂ σ.H} [W.HasOrthogonalProjection]
+private theorem inner_rho_compactIndHil_eq_zero {W W' : Submodule ℂ σ.H} [W.HasOrthogonalProjection]
     [W'.HasOrthogonalProjection] (hWW' : W ⟂ W') (hWi : ∀ g, ∀ v ∈ W, σ.ρ g v ∈ W)
     (hWi' : ∀ g, ∀ v ∈ W', σ.ρ g v ∈ W') (F F' : ↥(ccSpace G σ.H)) (hF : ∀ x, F.1 x ∈ W)
     (hF' : ∀ x, F'.1 x ∈ W') (g : G) :
@@ -492,7 +497,7 @@ theorem inner_rho_compactIndHil_eq_zero {W W' : Submodule ℂ σ.H} [W.HasOrthog
     (compactInd_apply_mem hWi' F'.2.1 F'.2.2 hF' k)
 
 /-- The vectors of `cycInd v` have good coefficients. -/
-theorem isCoeffLimit_of_mem_cycInd (hσ : WeaklyContainedIn σ (leftRegular ↥I.P)) (v : σ.H)
+private theorem isCoeffLimit_of_mem_cycInd (hσ : WeaklyContainedIn σ (leftRegular ↥I.P)) (v : σ.H)
     {x : Hil I σ} (hx : x ∈ cycInd I σ v) :
     IsCoeffLimit (leftRegular G) fun g => ⟪(unitaryInd I σ).ρ g x, x⟫_ℂ := by
   refine IsCoeffLimit.of_mem_closure (π := unitaryInd I σ) (fun y hy => ?_) hx
@@ -556,7 +561,7 @@ theorem isCoeffLimit_compactIndHil_sum (hσ : WeaklyContainedIn σ (leftRegular 
 omit [T2Space G] [SecondCountableTopology G] [(Measure.haar : Measure G).IsMulRightInvariant] in
 /-- **Reproduction**: `compactInd (β f) = f` on `K` for a right `K`-invariant `β` with
 `∫_P β(p) δ_P(p) dp = 1`. -/
-theorem compactInd_smul_toFun {β : G → ℝ} (hβK : ∀ g, ∀ k ∈ I.K, β (g * k) = β g)
+private theorem compactInd_smul_toFun {β : G → ℝ} (hβK : ∀ g, ∀ k ∈ I.K, β (g * k) = β g)
     (hβ : ∫ p : ↥I.P, β p * I.delta p ∂Measure.haar = 1) (f : Pre I σ) (k : ↥I.K) :
     compactInd I σ (fun x => (β x : ℂ) • toFun I σ f x) k = toFun I σ f k := by
   have h : ∀ p : ↥I.P, compactIndAux I σ (fun x => (β x : ℂ) • toFun I σ f x) k p =
