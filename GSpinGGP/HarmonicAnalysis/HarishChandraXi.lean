@@ -252,6 +252,11 @@ theorem delta_pos (p : ↥I.P) : 0 < I.delta p := by
   unfold delta
   exact_mod_cast Measure.modularCharacterFun_pos p
 
+@[simp]
+theorem delta_one : I.delta 1 = 1 := by
+  unfold delta
+  simp
+
 theorem delta_mul (p q : ↥I.P) : I.delta (p * q) = I.delta p * I.delta q := by
   unfold delta
   rw [map_mul, NNReal.coe_mul]
@@ -508,32 +513,43 @@ private theorem integral_mul_equivariant {F : G → ℝ} (hF : ∀ x, ∀ k ∈ 
   simp only [delta]
   ring
 
-/-- **Equivariant functions are fibre integrals**: a continuous `φ` with `φ(p x) = δ_P(p) φ(x)` is
-`x ↦ ∫_P β(p x) dp` for a continuous compactly supported `β`.  Take `β = m⁻¹ F φ` with `F` the
-pullback to `G` of a nonnegative continuous compactly supported function on `G/K`, nonzero at the
-base point, and `m = ∫_P F(p) δ_P(p) dp > 0` (`integral_mul_equivariant`); `F` has compact support
-because `K` is compact. -/
-private theorem exists_integral_mul_eq {φ : G → ℂ} (hφ : Continuous φ)
-    (hφP : ∀ (p : ↥I.P) (x : G), φ ((p : G) * x) = (I.delta p : ℂ) * φ x) :
-    ∃ β : G → ℂ, Continuous β ∧ HasCompactSupport β ∧
-      ∀ x : G, ∫ p : ↥I.P, β ((p : G) * x) ∂Measure.haar = φ x := by
+/-- **Normalized right-`K`-invariant cutoff on `G`**: there exists a nonnegative continuous
+compactly supported right-`K`-invariant function `β : G → ℝ` with `∫_P β(p) δ_P(p) dp = 1`
+(pulled back from a bump on `G/K` nonzero at the base point; `β` has compact support because `K`
+is compact). -/
+theorem exists_rightK_cutoff :
+    ∃ β : G → ℝ, Continuous β ∧ HasCompactSupport β ∧ (∀ g, 0 ≤ β g) ∧
+      (∀ g, ∀ k ∈ I.K, β (g * k) = β g) ∧
+      ∫ p : ↥I.P, β p * I.delta p ∂Measure.haar = 1 := by
   have hmk := QuotientGroup.isProperMap_mk_of_isCompact I.isCompact_K
   obtain ⟨f, hfs, hf0, hf1⟩ := exists_continuous_nonneg_pos ((1 : G) : G ⧸ I.K)
   set F : G → ℝ := fun g => f (g : G ⧸ I.K)
   have hFc : Continuous F := f.continuous.comp hmk.continuous
   have hFs : HasCompactSupport F :=
     .of_support_subset_isCompact (hmk.isCompact_preimage hfs) fun _ hx => subset_tsupport f hx
-  have hm : 0 < ∫ p : ↥I.P, F p * I.delta p ∂Measure.haar :=
+  set m : ℝ := ∫ p : ↥I.P, F p * I.delta p ∂Measure.haar
+  have hm : 0 < m :=
     Continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero (x := 1)
       ((hFc.comp continuous_subtypeVal).mul I.continuous_delta)
       (hFs.comp_isClosedEmbedding I.isClosed_P.isClosedEmbedding_subtypeVal).mul_right
       (fun p => mul_nonneg (hf0 _) (I.delta_pos p).le) (mul_ne_zero hf1 (I.delta_pos 1).ne')
-  refine ⟨fun x => ((∫ p : ↥I.P, F p * I.delta p ∂Measure.haar : ℝ) : ℂ)⁻¹ * (F x * φ x),
-    continuous_const.mul ((Complex.continuous_ofReal.comp hFc).mul hφ),
-    (hFs.comp_left Complex.ofReal_zero).mul_right.mul_left, fun x => ?_⟩
-  rw [integral_const_mul, I.integral_mul_equivariant
-    (fun x k hk => congrArg f (QuotientGroup.mk_mul_of_mem x hk)) hφP,
-    inv_mul_cancel_left₀ (Complex.ofReal_ne_zero.2 hm.ne')]
+  refine ⟨fun g => m⁻¹ * F g, continuous_const.mul hFc, hFs.mul_left,
+    fun g => mul_nonneg (inv_nonneg.2 hm.le) (hf0 _),
+    fun g k hk => congrArg (m⁻¹ * f ·) (QuotientGroup.mk_mul_of_mem g hk), ?_⟩
+  simp_rw [mul_assoc]
+  rw [integral_const_mul, inv_mul_cancel₀ hm.ne']
+
+/-- **Equivariant functions are fibre integrals**: a continuous `φ` with `φ(p x) = δ_P(p) φ(x)` is
+`x ↦ ∫_P β(p x) dp` for a continuous compactly supported `β`.  Take `β = F φ` where `F` is the
+normalized right-`K`-invariant cutoff from `exists_rightK_cutoff`. -/
+private theorem exists_integral_mul_eq {φ : G → ℂ} (hφ : Continuous φ)
+    (hφP : ∀ (p : ↥I.P) (x : G), φ ((p : G) * x) = (I.delta p : ℂ) * φ x) :
+    ∃ β : G → ℂ, Continuous β ∧ HasCompactSupport β ∧
+      ∀ x : G, ∫ p : ↥I.P, β ((p : G) * x) ∂Measure.haar = φ x := by
+  obtain ⟨F, hFc, hFs, -, hFK, hFm⟩ := I.exists_rightK_cutoff
+  refine ⟨fun x => (F x : ℂ) * φ x, (Complex.continuous_ofReal.comp hFc).mul hφ,
+    (hFs.comp_left Complex.ofReal_zero).mul_right, fun x => ?_⟩
+  rw [I.integral_mul_equivariant hFK hφP, hFm, Complex.ofReal_one, one_mul]
 
 /-- **`G = P K` invariance** (`G` unimodular): for continuous `φ` with `φ(p x) = δ_P(p) φ(x)`,
 `∫_K φ(k g) dk = ∫_K φ(k) dk`.  Proof: write `φ(x) = ∫_P β(p x) dp` with `β` continuous of compact

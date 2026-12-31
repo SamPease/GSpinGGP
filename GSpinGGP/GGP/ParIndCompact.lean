@@ -240,12 +240,14 @@ private theorem twistPre_rightTransLin (ν : L.aMDual) {k : ↥d.G} (hk : k ∈ 
   rw [twistFun, twistFun, L.hP_mul_right hL D.isCompact_K D.mul_eq g hk]
 
 /-- Commutation with the actions of `g` and `g` may be checked on continuous induced functions. -/
-theorem comm_rho_of_coe {D₁ D₂ : d.ParIndData} (U : D₁.Hil →L[ℂ] D₂.Hil) (g : ↥d.G)
-    (h : ∀ f : D₁.Pre, U (D₁.rho g (f : D₁.Hil)) = D₂.rho g (U (f : D₁.Hil))) (v : D₁.Hil) :
-    U (D₁.rho g v) = D₂.rho g (U v) := by
+theorem comm_rho_of_coe {D₁ D₂ : d.ParIndData} (U : (d.parInd D₁).H →L[ℂ] (d.parInd D₂).H)
+    (g : ↥d.G)
+    (h : ∀ f : D₁.Pre, U ((d.parInd D₁).ρ g (f : D₁.Hil)) = (d.parInd D₂).ρ g (U (f : D₁.Hil)))
+    (v : (d.parInd D₁).H) :
+    U ((d.parInd D₁).ρ g v) = (d.parInd D₂).ρ g (U v) := by
   induction v using UniformSpace.Completion.induction_on with
-  | hp => exact isClosed_eq (U.continuous.comp (D₁.rho g).continuous)
-            ((D₂.rho g).continuous.comp U.continuous)
+  | hp => exact isClosed_eq (U.continuous.comp ((d.parInd D₁).ρ g).continuous)
+            (((d.parInd D₂).ρ g).continuous.comp U.continuous)
   | ih f => exact h f
 
 /-- `H_P` is right `K`-invariant, so the compact picture is `K`-equivariant: in it, the action of
@@ -257,7 +259,8 @@ theorem twistEquiv_ρ_of_mem_K (ν : L.aMDual) {k : ↥d.G} (hk : k ∈ D.K) (v 
     (D.twistEquiv L hL ν).toContinuousLinearEquiv.toContinuousLinearMap k (fun f => ?_) v
   change D.twistEquiv L hL ν (D.rho k (f : D.Hil)) =
     (D.unramTwist L hL ν).rho k (D.twistEquiv L hL ν (f : D.Hil))
-  rw [rho_coe, twistEquiv_coe, twistEquiv_coe, rho_coe, twistPre_rightTransLin D L hL ν hk]
+  rw [D.rho_coe, twistEquiv_coe, twistEquiv_coe, (D.unramTwist L hL ν).rho_coe,
+    twistPre_rightTransLin D L hL ν hk]
 
 /-- **Transport of operators to `i_P^G(σ_{iν})`** through the compact picture:
 `T ↦ twistEquiv ∘ T ∘ twistEquiv⁻¹`. -/
@@ -351,8 +354,8 @@ theorem twistEquiv_add_symm_ρ {γ : L.aMDual} (hγ : γ ∈ L.dualLattice) (ν 
   change D.twistEquiv L hL (ν + γ) ((D.twistEquiv L hL ν).symm ((D.unramTwist L hL ν).rho g
       (f : (D.unramTwist L hL ν).Hil))) = (D.unramTwist L hL (ν + γ)).rho g
       (D.twistEquiv L hL (ν + γ) ((D.twistEquiv L hL ν).symm (f : (D.unramTwist L hL ν).Hil)))
-  rw [rho_coe, twistEquiv_symm_coe, twistEquiv_symm_coe, twistEquiv_coe, twistEquiv_coe, rho_coe,
-    twistPre_add_symm hγ]
+  rw [(D.unramTwist L hL ν).rho_coe, twistEquiv_symm_coe, twistEquiv_symm_coe, twistEquiv_coe,
+    twistEquiv_coe, (D.unramTwist L hL (ν + γ)).rho_coe, twistPre_add_symm hγ]
 
 /-- **An intertwining-invariant section depends only on the class of `ν` in `i a*_{M,F}`.** -/
 theorem IsIntertwiningInvariant.map_add (hT : D.IsIntertwiningInvariant L hL T) {γ : L.aMDual}

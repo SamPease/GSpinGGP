@@ -204,8 +204,7 @@ private theorem FlagLeviDatum.exists_refining_full_flags (L : d.FlagLeviDatum)
     ∃ (FW0' : IsotropicFlag d.QW) (FV0' : IsotropicFlag d.QV),
       FW0'.IsFull ∧ FV0'.IsFull ∧
       flagStab FW0' = flagStab FW0 ∧ flagStab FV0' = flagStab FV0 ∧
-      (∀ k : Fin (L.FW.len + 1), ∃ j : Fin (FW0'.len + 1), L.FW.sub k = FW0'.sub j) ∧
-      (∀ k : Fin (L.FV.len + 1), ∃ j : Fin (FV0'.len + 1), L.FV.sub k = FV0'.sub j) := by
+      FW0'.Refines L.FW ∧ FV0'.Refines L.FV := by
   obtain ⟨hWsub, hVsub⟩ := comap_fst_inf_comap_snd_le_iff.1 hP0
   obtain ⟨FW0', hW0', hWstab, hWref⟩ :=
     exists_isFull_flagStab_eq_sub_mem d.nondeg hW0 hWsub two_ne_zero two_zpow_injective

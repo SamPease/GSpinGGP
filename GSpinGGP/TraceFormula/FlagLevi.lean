@@ -188,7 +188,7 @@ end FlagLevi
 
 namespace GGPData
 
-variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {d : GGPData F}
+variable {F : Type} [NontriviallyNormedField F] [LocalField F] {d : GGPData F}
 
 section LeviG
 

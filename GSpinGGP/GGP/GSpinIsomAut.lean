@@ -226,6 +226,38 @@ theorem isomMulEquiv_mem_flagUnip_map_iff (hQ : IsNondeg Q) (φ : Q.IsometryEqui
       rwa [show (φ.toLinearEquiv.toLinearMap : V → V) (specP Q g (φ.symm v) - φ.symm v) =
         specP Q (GSpin.isomMulEquiv hQ φ g) v - v from hsub] at h
 
+/-- Conjugating an isotropic flag `F` by `g ∈ GSpin(V)`: the image flag `P(g)(F)`. -/
+def IsotropicFlag.conj (F : IsotropicFlag Q) (g : GSpin Q) : IsotropicFlag Q :=
+  F.map (specPIso g)
+
+theorem IsotropicFlag.conj_sub (F : IsotropicFlag Q) (g : GSpin Q) (i : Fin (F.len + 1)) :
+    (F.conj g).sub i = (F.sub i).map (specP Q g : V →ₗ[K] V) := rfl
+
+theorem IsotropicFlag.conj_top (F : IsotropicFlag Q) (g : GSpin Q) :
+    (F.conj g).top = F.top.map (specP Q g : V →ₗ[K] V) := rfl
+
+/-- `GSpin.isomMulEquiv` at the inner orthogonal transformation `specPIso g` is inner conjugation
+`h ↦ g * h * g⁻¹`. -/
+theorem GSpin.isomMulEquiv_specPIso (hQ : IsNondeg Q) (g h : GSpin Q) :
+    GSpin.isomMulEquiv hQ (specPIso g) h = g * h * g⁻¹ :=
+  Subtype.ext (Units.ext (map_specPIso_apply g _))
+
+/-- Conjugation of `flagStab`: `P_{g·F} = g P_F g⁻¹`. -/
+theorem flagStab_conj (hQ : IsNondeg Q) (F : IsotropicFlag Q) (g : GSpin Q) :
+    flagStab (F.conj g) = (flagStab F).map (MulAut.conj g).toMonoidHom := by
+  ext h
+  have := isomMulEquiv_mem_flagStab_map_iff hQ (specPIso g) F (g⁻¹ * h * g)
+  rw [GSpin.isomMulEquiv_specPIso, show g * (g⁻¹ * h * g) * g⁻¹ = h by group] at this
+  exact this.trans (Subgroup.mem_map_equiv (f := MulAut.conj g)).symm
+
+/-- Conjugation of `flagUnip`: `N_{g·F} = g N_F g⁻¹`. -/
+theorem flagUnip_conj_eq (hQ : IsNondeg Q) (F : IsotropicFlag Q) (g : GSpin Q) :
+    flagUnip (F.conj g) = (flagUnip F).map (MulAut.conj g).toMonoidHom := by
+  ext h
+  have := isomMulEquiv_mem_flagUnip_map_iff hQ (specPIso g) F (g⁻¹ * h * g)
+  rw [GSpin.isomMulEquiv_specPIso, show g * (g⁻¹ * h * g) * g⁻¹ = h by group] at this
+  exact this.trans (Subgroup.mem_map_equiv (f := MulAut.conj g)).symm
+
 /-- `GSpin.isomMulEquiv` carries `flagLevi b wt` onto `flagLevi (b.map φ) wt`. -/
 theorem isomMulEquiv_mem_flagLevi_map_iff {ι : Type*} (hQ : IsNondeg Q) (φ : Q.IsometryEquiv Q)
     (b : Basis ι K V) (wt : ι → ℤ) (g : GSpin Q) :

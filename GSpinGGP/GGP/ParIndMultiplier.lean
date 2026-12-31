@@ -62,14 +62,16 @@ variable (hP : ∀ (p : ↥D.P) (g : ↥d.G), h ((p : ↥d.G) * g) = h g) (hc : 
 def mulPre (u : L.aM → ℂ) (hu : ∀ x, ‖u x‖ ≤ 1) : D.Pre →L[ℂ] D.Pre :=
   LinearMap.mkContinuous
     { toFun := fun f => (⟨fun g => u (h g) • D.toFun f g, fun p g => by
-          change u (h ((p : ↥d.G) * g)) • D.toFun f ((p : ↥d.G) * g) = _
-          rw [hP, (D.toFun_mem f).1 p g, map_smul, smul_comm],
+          let p' : ↥D.P := p
+          change u (h ((p' : ↥d.G) * g)) • D.toFun f ((p' : ↥d.G) * g) = _
+          rw [hP p' g, (D.toFun_mem f).1 p g, map_smul, smul_comm],
           (hc.comp u).continuous.smul (D.continuous_toFun f)⟩ : ↥D.contSpace)
       map_add' := fun _ _ => Subtype.ext (funext fun _ => smul_add _ _ _)
       map_smul' := fun _ _ => Subtype.ext (funext fun _ => smul_comm _ _ _) } 1 fun f => by
     rw [one_mul, norm_def, norm_def]
     refine Real.sqrt_le_sqrt ?_
-    unfold preInner
+    change RCLike.re (∫ k : ↥D.K, ⟪D.toFun _ k, D.toFun _ k⟫_ℂ ∂Measure.haar) ≤
+      RCLike.re (∫ k : ↥D.K, ⟪D.toFun f k, D.toFun f k⟫_ℂ ∂Measure.haar)
     rw [← integral_re (D.integrable_inner _ _), ← integral_re (D.integrable_inner _ _)]
     refine integral_mono (D.integrable_inner _ _).re (D.integrable_inner _ _).re fun k => ?_
     change RCLike.re ⟪u (h k) • D.toFun f k, u (h k) • D.toFun f k⟫_ℂ ≤

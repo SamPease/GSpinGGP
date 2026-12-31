@@ -780,3 +780,8 @@ import GSpinGGP.Foundations.DiscreteSubgroup
 import GSpinGGP.Foundations.ContDiffComp
 import GSpinGGP.Foundations.CompactAnnihilator
 import GSpinGGP.GGP.LinkedTwists
+import GSpinGGP.Foundations.CompactApprox
+import GSpinGGP.HarmonicAnalysis.UnitaryInd
+import GSpinGGP.HarmonicAnalysis.UnitaryIndStages
+import GSpinGGP.GGP.ParIndStages
+import GSpinGGP.Sanity.ParIndStagesAudit

@@ -913,51 +913,119 @@ theorem exists_isFull_flagStab_eq_sub_mem (hQ : IsNondeg Q) {F₀ F : IsotropicF
 
 end FullFlagContainment
 
-/-! ## 3. Unipotent inclusion and refined splitting -/
+/-! ## 3. Flag refinement, unipotent inclusion, and refined splitting -/
 
 section RefinedSplitting
 
 variable {K : Type*} [Field K] [Invertible (2 : K)]
-variable {V : Type*} [AddCommGroup V] [Module K V] [FiniteDimensional K V]
+variable {V : Type*} [AddCommGroup V] [Module K V]
 variable {Q : QuadraticForm K V}
+
+/-- `F` **refines** `F₀` if every subspace in the coarser flag `F₀` is also a subspace in `F`.
+This implies `flagStab F ≤ flagStab F₀` (`flagStab_le_of_refines`) and
+`flagUnip F₀ ≤ flagUnip F` (`flagUnip_le_of_refines`). -/
+def IsotropicFlag.Refines (F F₀ : IsotropicFlag Q) : Prop :=
+  ∀ k : Fin (F₀.len + 1), ∃ j : Fin (F.len + 1), F₀.sub k = F.sub j
+
+omit [Invertible (2 : K)] in
+theorem IsotropicFlag.Refines.refl (F : IsotropicFlag Q) : F.Refines F :=
+  fun k => ⟨k, rfl⟩
+
+omit [Invertible (2 : K)] in
+theorem IsotropicFlag.Refines.trans {F₁ F₂ F₃ : IsotropicFlag Q}
+    (h₁₂ : F₁.Refines F₂) (h₂₃ : F₂.Refines F₃) : F₁.Refines F₃ := fun k => by
+  obtain ⟨j, hj⟩ := h₂₃ k
+  obtain ⟨i, hi⟩ := h₁₂ j
+  exact ⟨i, hj.trans hi⟩
+
+omit [Invertible (2 : K)] in
+theorem IsotropicFlag.Refines.of_len_zero (F : IsotropicFlag Q) {F₀ : IsotropicFlag Q}
+    (h0 : F₀.len = 0) : F.Refines F₀ := fun k => by
+  have hk : k = 0 := Fin.ext (by have := k.isLt; omega)
+  subst hk
+  exact ⟨0, F₀.sub_zero.trans F.sub_zero.symm⟩
+
+omit [Invertible (2 : K)] in
+theorem IsotropicFlag.Refines.top_le {F F₀ : IsotropicFlag Q} (h : F.Refines F₀) :
+    F₀.top ≤ F.top := by
+  obtain ⟨j, hj⟩ := h (Fin.last F₀.len)
+  rw [IsotropicFlag.top, hj]
+  exact F.strictMono.monotone (Fin.le_last j)
+
+/-- A refining flag has a smaller stabilizer: `P_F ≤ P_{F₀}`. -/
+theorem flagStab_le_of_refines {F F₀ : IsotropicFlag Q} (h : F.Refines F₀) :
+    flagStab F ≤ flagStab F₀ := fun g hg k => by
+  obtain ⟨j, hj⟩ := h k
+  rw [hj]
+  exact hg j
+
+omit [Invertible (2 : K)] in
+/-- Every step `F.sub j` of a refinement `F` of `F₀` either contains `F₀.top`, or sits inside a
+single gap `F₀.sub k ≤ F.sub j < F.sub j' = F₀.sub (k + 1)` of the coarser flag `F₀`. -/
+theorem IsotropicFlag.Refines.top_le_or_exists_step {F F₀ : IsotropicFlag Q}
+    (h : F.Refines F₀) (j : Fin (F.len + 1)) :
+    F₀.top ≤ F.sub j ∨
+      ∃ (k : Fin F₀.len) (j' : Fin (F.len + 1)),
+        F₀.sub k.castSucc ≤ F.sub j ∧ j < j' ∧ F₀.sub k.succ = F.sub j' := by
+  classical
+  set S := Finset.univ.filter fun k : Fin (F₀.len + 1) => F₀.sub k ≤ F.sub j
+  have hSne : S.Nonempty := ⟨0, Finset.mem_filter.2 ⟨Finset.mem_univ _, by
+    rw [F₀.sub_zero]; exact bot_le⟩⟩
+  set k := S.max' hSne
+  have hk_le : F₀.sub k ≤ F.sub j := (Finset.mem_filter.1 (Finset.max'_mem S hSne)).2
+  by_cases hkl : (k : ℕ) = F₀.len
+  · left
+    have hk' : k = Fin.last F₀.len := Fin.ext hkl
+    rw [IsotropicFlag.top, ← hk']
+    exact hk_le
+  · right
+    let k' : Fin F₀.len := ⟨k, by have := k.isLt; omega⟩
+    have hnot : ¬ F₀.sub k'.succ ≤ F.sub j := fun hle => by
+      have hmax := Finset.le_max' S k'.succ (Finset.mem_filter.2 ⟨Finset.mem_univ _, hle⟩)
+      change (k'.succ : ℕ) ≤ (k : ℕ) at hmax
+      simp [k'] at hmax
+    obtain ⟨j', hj'⟩ := h k'.succ
+    have hlt : j < j' := by
+      by_contra hle; push Not at hle
+      exact hnot (hj'.symm ▸ F.strictMono.monotone hle)
+    exact ⟨k', j', hk_le, hlt, hj'⟩
+
+variable [FiniteDimensional K V]
 
 /-- If every member of `F` is a member of `F₀'`, then `flagUnip F ≤ flagStab F₀'`. -/
 theorem flagUnip_le_flagStab_of_sub_mem {F F₀' : IsotropicFlag Q}
-    (href : ∀ k : Fin (F.len + 1), ∃ j : Fin (F₀'.len + 1), F.sub k = F₀'.sub j) :
+    (href : F₀'.Refines F) :
     flagUnip F ≤ flagStab F₀' := by
-  classical
   intro u hu
   rw [mem_flagStab_iff]
   intro j v hv
-  have h0 : F.sub 0 ≤ F₀'.sub j := by rw [F.sub_zero]; exact bot_le
-  set S := Finset.univ.filter fun k : Fin (F.len + 1) => F.sub k ≤ F₀'.sub j
-  have hSne : S.Nonempty := ⟨0, Finset.mem_filter.2 ⟨Finset.mem_univ _, h0⟩⟩
-  set k := S.max' hSne
-  have hk_le : F.sub k ≤ F₀'.sub j := (Finset.mem_filter.1 (Finset.max'_mem S hSne)).2
-  by_cases hkl : (k : ℕ) = F.len
-  · have htop_le : F.top ≤ F₀'.sub j := by
-      have : k = Fin.last F.len := Fin.ext hkl
-      rw [IsotropicFlag.top, ← this]
-      exact hk_le
-    have hv_orth : v ∈ (bform Q).orthogonal F.top := fun z hz =>
-      bform_eq_zero_of_isTotallyIsotropic (F₀'.isotropic j) (htop_le hz) hv
-    have hdiff := hu.2.2.1 v hv_orth
-    have : specP Q u v = (specP Q u v - v) + v := by abel
-    rw [this]; exact (F₀'.sub j).add_mem (htop_le hdiff) hv
-  · let k' : Fin F.len := ⟨k, by have := k.isLt; omega⟩
-    have hnot : ¬ F.sub k'.succ ≤ F₀'.sub j := fun hle => by
-      have hmem : k'.succ ∈ S := Finset.mem_filter.2 ⟨Finset.mem_univ _, hle⟩
-      have := Finset.le_max' S k'.succ hmem
-      change (k'.succ : ℕ) ≤ (k : ℕ) at this
-      simp [k'] at this
-    obtain ⟨j', hj'⟩ := href k'.succ
-    have hjj' : j ≤ j' := by
-      by_contra hlt; push Not at hlt
-      exact hnot (hj'.symm ▸ F₀'.strictMono.monotone hlt.le)
-    have hsub_succ : F₀'.sub j ≤ F.sub k'.succ := hj'.symm ▸ F₀'.strictMono.monotone hjj'
-    have hdiff := hu.2.1 k' v (hsub_succ hv)
-    have : specP Q u v = (specP Q u v - v) + v := by abel
-    rw [this]; exact (F₀'.sub j).add_mem (hk_le hdiff) hv
+  have hadd : ∀ w, w = (w - v) + v := fun w => by abel
+  rcases href.top_le_or_exists_step j with htop | ⟨k', j', hk_le, hlt, hj'⟩
+  · have hv_orth : v ∈ (bform Q).orthogonal F.top := fun z hz =>
+      bform_eq_zero_of_isTotallyIsotropic (F₀'.isotropic j) (htop hz) hv
+    rw [hadd (specP Q u v)]
+    exact (F₀'.sub j).add_mem (htop (hu.2.2.1 v hv_orth)) hv
+  · have hv' : v ∈ F.sub k'.succ := hj'.symm ▸ F₀'.strictMono.monotone hlt.le hv
+    rw [hadd (specP Q u v)]
+    exact (F₀'.sub j).add_mem (hk_le (hu.2.1 k' v hv')) hv
+
+/-- A refining flag has a larger unipotent radical: `N_{F₀} ≤ N_F`. -/
+theorem flagUnip_le_of_refines {F F₀ : IsotropicFlag Q} (h : F.Refines F₀) :
+    flagUnip F₀ ≤ flagUnip F := by
+  intro u hu
+  refine ⟨flagUnip_le_flagStab_of_sub_mem h hu, fun j v hv => ?_, fun v hv => ?_, hu.2.2.2⟩
+  · rcases h.top_le_or_exists_step j.castSucc with htop | ⟨k', j', hk_le, hlt, hj'⟩
+    · have htop_succ : F₀.top ≤ F.sub j.succ :=
+        htop.trans (F.strictMono.monotone (Fin.castSucc_le_succ j))
+      have hv_orth : v ∈ (bform Q).orthogonal F₀.top := fun z hz =>
+        bform_eq_zero_of_isTotallyIsotropic (F.isotropic j.succ) (htop_succ hz) hv
+      exact htop (hu.2.2.1 v hv_orth)
+    · have hj_le : j.succ ≤ j' := by
+        change (j : ℕ) + 1 ≤ (j' : ℕ)
+        have : (j : ℕ) < (j' : ℕ) := hlt
+        omega
+      exact hk_le (hu.2.1 k' v (hj'.symm ▸ F.strictMono.monotone hj_le hv))
+  · exact h.top_le (hu.2.2.1 v fun z hz => hv z (h.top_le hz))
 
 /-- **Refined flag splitting**: given a flag splitting `(b, wt)` of `F` and a full flag `F₀'` whose
 steps include every step of `F`, there is a splitting `(b', wt')` of `F₀'` whose every basis vector

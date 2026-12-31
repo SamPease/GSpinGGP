@@ -64,4 +64,67 @@ theorem exists_continuousMulEquiv_of_isOpenQuotientMap {A B C : Type*} [Group A]
     continuous_invFun := hg.continuous_comp_iff.1 (hf.continuous.congr fun a => (he' a).symm) },
     he⟩
 
+/-- Topological group isomorphism between equal subgroups `H₁ = H₂`, built on
+`MulEquiv.subgroupCongr`. -/
+def subgroupEquivOfEqCME {G : Type*} [Group G] [TopologicalSpace G]
+    {H₁ H₂ : Subgroup G} (h : H₁ = H₂) : ↥H₁ ≃ₜ* ↥H₂ where
+  toMulEquiv := MulEquiv.subgroupCongr h
+  continuous_toFun := continuous_subtypeVal.subtype_mk _
+  continuous_invFun := continuous_subtypeVal.subtype_mk _
+
+/-- The image `(P ∩ Q) / U` of a closed subgroup `P ≤ Q` under an open quotient homomorphism
+`π : Q → M` with kernel `U ≤ P` is closed in `M`. -/
+theorem isClosed_map_of_ker_le {G M : Type*} [Group G] [TopologicalSpace G]
+    [Group M] [TopologicalSpace M] {P Q U : Subgroup G} (hPc : IsClosed (P : Set G))
+    (hUP : U ≤ P) {π : ↥Q →* M} (hπ : IsOpenQuotientMap π)
+    (hker : ∀ q : ↥Q, π q = 1 ↔ (q : G) ∈ U) :
+    IsClosed (((P.subgroupOf Q).map π : Subgroup M) : Set M) := by
+  rw [← hπ.isQuotientMap.isClosed_preimage]
+  have hpre : π ⁻¹' (((P.subgroupOf Q).map π : Subgroup M) : Set M) =
+      (P.subgroupOf Q : Set ↥Q) := by
+    ext q
+    simp only [Set.mem_preimage, SetLike.mem_coe, Subgroup.mem_map, Subgroup.mem_subgroupOf]
+    constructor
+    · rintro ⟨p, hp, hpq⟩
+      have h1 : π (p⁻¹ * q) = 1 := by rw [map_mul, map_inv, hpq, inv_mul_cancel]
+      have hu : ((p⁻¹ * q : ↥Q) : G) ∈ U := (hker _).1 h1
+      have : (q : G) = (p : G) * ((p⁻¹ * q : ↥Q) : G) := by simp
+      rw [this]
+      exact P.mul_mem hp (hUP hu)
+    · intro hq; exact ⟨q, hq, rfl⟩
+  rw [hpre]
+  exact hPc.preimage continuous_subtypeVal
+
+/-- Restriction of an open quotient homomorphism `π : Q → M` to `P → P/U` is an open quotient map
+when `ker π = U ≤ P`. -/
+theorem isOpenQuotientMap_restrict_of_ker_le {G M : Type*} [Group G] [TopologicalSpace G]
+    [Group M] [TopologicalSpace M] {P Q U : Subgroup G} (hPQ : P ≤ Q) (hUP : U ≤ P)
+    {π : ↥Q →* M} (hπ : IsOpenQuotientMap π) (hker : ∀ q : ↥Q, π q = 1 ↔ (q : G) ∈ U) :
+    let πP : ↥P →* ↥((P.subgroupOf Q).map π) :=
+      (π.comp (Subgroup.inclusion hPQ)).codRestrict _ fun p =>
+        ⟨⟨p, hPQ p.property⟩, p.property, rfl⟩
+    IsOpenQuotientMap πP := by
+  intro πP
+  refine ⟨?_, ?_, ?_⟩
+  · rintro ⟨m, q, hq, rfl⟩
+    exact ⟨⟨q, hq⟩, Subtype.ext rfl⟩
+  · exact (hπ.continuous.comp (continuous_subtypeVal.subtype_mk _)).subtype_mk _
+  · intro V hV
+    rw [isOpen_induced_iff] at hV ⊢
+    obtain ⟨W, hW, rfl⟩ := hV
+    refine ⟨π '' (Subtype.val ⁻¹' W : Set ↥Q),
+      hπ.isOpenMap _ (hW.preimage continuous_subtypeVal), ?_⟩
+    ext ⟨m, q₀, hq₀, hm⟩
+    simp only [Set.mem_preimage, Set.mem_image]
+    constructor
+    · rintro ⟨q, hqW, hqm⟩
+      have h1 : π (q₀⁻¹ * q) = 1 := by rw [map_mul, map_inv, hqm, hm, inv_mul_cancel]
+      have hu : ((q₀⁻¹ * q : ↥Q) : G) ∈ U := (hker _).1 h1
+      have hqP : (q : G) ∈ P := by
+        have : (q : G) = (q₀ : G) * ((q₀⁻¹ * q : ↥Q) : G) := by simp
+        rw [this]; exact P.mul_mem hq₀ (hUP hu)
+      exact ⟨⟨q, hqP⟩, hqW, Subtype.ext hqm⟩
+    · rintro ⟨p, hpW, hpm⟩
+      exact ⟨⟨p, hPQ p.property⟩, hpW, congrArg Subtype.val hpm⟩
+
 end GSpinGGP

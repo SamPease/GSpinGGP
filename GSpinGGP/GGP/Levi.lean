@@ -3,7 +3,7 @@ import GSpinGGP.GGP.Centralizers
 import GSpinGGP.GGP.Germs
 import GSpinGGP.GGP.Descent
 import GSpinGGP.TraceFormula.Basic
-import GSpinGGP.HarmonicAnalysis.HarishChandraXi
+import GSpinGGP.HarmonicAnalysis.UnitaryInd
 import Mathlib.Analysis.Convex.Integral
 
 /-!
@@ -1481,7 +1481,7 @@ abbrev P : Subgroup ↥d.G := d.whittB D.FW D.FV
 /-- `G(F) = P(F) K` as an Iwasawa decomposition (`HarmonicAnalysis/HarishChandraXi.lean`).
 Its `delta` is the modular character `δ_P` of `P(F) = P_{F_W} × P_{F_V}` (BP §1.5; Mathlib's
 `modularCharacter`, `μ(E p⁻¹) = δ_P(p) μ(E)` for a left Haar measure `μ`, so that
-`δ_P(p) = |det Ad(p)|_{𝔲}|`; checked on `F^× ⋉ F` below). -/
+`δ_P(p) = |det Ad(p)|_{𝔲}|`). -/
 def toIwasawaDecomp : IwasawaDecomp ↥d.G where
   P := D.P
   K := D.K
@@ -1515,38 +1515,20 @@ theorem continuous_of_mem_smoothSpace [IsUltrametricDist F]
   obtain ⟨-, K', hK', i⟩ := hf
   exact (isLocallyConstant_of_mul_right_invariant hK' i).continuous
 
+/-- Pullback of `D.σ` from the Levi quotient `M = P/U` to the parabolic `P`. -/
+abbrev sigmaP : UnitaryRep ↥D.toIwasawaDecomp.P :=
+  D.σ.comap (QuotientGroup.mk' ((d.whittU D.FW D.FV).subgroupOf D.P)) continuous_quotient_mk'
+
 /-- The continuous induced space of `i_P^G(σ)` (BP §2.3, p. 45): continuous functions
 `f : G(F) → H_σ` satisfying `f(pg) = δ_P(p)^{1/2} σ(pU) f(g)`.  In the `p`-adic case
 `smoothSpace` is dense in the completion (`dense_smoothSpace`); over `ℝ` and `ℂ` this is the
 space whose completion is `i_P^G(σ)` (with `C^∞` equivariant functions as the smooth subspace,
 BP p. 45). -/
-def contSpace : Submodule ℂ (↥d.G → D.σ.H) where
-  carrier := {f | (∀ (p : ↥D.P) (g : ↥d.G),
-      f ((p : ↥d.G) * g) =
-        ((Real.sqrt (D.toIwasawaDecomp.delta p) : ℝ) : ℂ) • D.σ.ρ (QuotientGroup.mk p) (f g)) ∧
-    Continuous f}
-  zero_mem' := ⟨fun p g => by simp, continuous_const⟩
-  add_mem' := by
-    rintro f₁ f₂ ⟨h₁, c₁⟩ ⟨h₂, c₂⟩
-    refine ⟨fun p g => ?_, c₁.add c₂⟩
-    simp only [Pi.add_apply, h₁ p g, h₂ p g, map_add, smul_add]
-  smul_mem' := by
-    rintro c f ⟨h, cf⟩
-    refine ⟨fun p g => ?_, continuous_const.smul cf⟩
-    simp only [Pi.smul_apply, h p g, map_smul, smul_comm c]
+abbrev contSpace : Submodule ℂ (↥d.G → D.σ.H) :=
+  UnitaryInd.contSpace D.toIwasawaDecomp D.sigmaP
 
 theorem smoothSpace_le_contSpace [IsUltrametricDist F] : D.smoothSpace ≤ D.contSpace :=
   fun _ hf => ⟨hf.1, D.continuous_of_mem_smoothSpace hf⟩
-
-private theorem eventually_forall_mem_K_norm_sub_lt {f : ↥d.G → D.σ.H} (hf : Continuous f)
-    (g₀ : ↥d.G) {δ : ℝ} (hδ : 0 < δ) :
-    ∀ᶠ g in 𝓝 g₀, ∀ k ∈ (D.K : Set ↥d.G), ‖f (k * g) - f (k * g₀)‖ < δ := by
-  apply D.isCompact_K.eventually_forall_of_forall_eventually
-  intro k _
-  have hc : Continuous fun p : ↥d.G × ↥d.G => ‖f (p.2 * p.1) - f (p.2 * g₀)‖ :=
-    ((hf.comp (_root_.continuous_snd.mul _root_.continuous_fst)).sub
-      (hf.comp (_root_.continuous_snd.mul continuous_const))).norm
-  exact (hc.continuousAt (x := (g₀, k))).preimage_mem_nhds (by simpa using Iio_mem_nhds hδ)
 
 /-- **`p`-adic uniform approximation on `K` by smooth induced functions**: for any
 `f ∈ D.contSpace` and `δ > 0`, averaging `f` on the right over a small compact open subgroup
@@ -1557,7 +1539,8 @@ theorem exists_mem_smoothSpace_forall_mem_K_norm_sub_le [IsUltrametricDist F]
     ∃ f' ∈ D.smoothSpace, ∀ k : ↥D.K, ‖f' k - f k‖ ≤ δ := by
   -- a compact open `U` with `‖f(k u) - f(k)‖ < δ` for `k ∈ K`, `u ∈ U`
   have hev : ∀ᶠ g in 𝓝 (1 : ↥d.G), ∀ k ∈ (D.K : Set ↥d.G), ‖f (k * g) - f k‖ < δ := by
-    simpa only [mul_one] using D.eventually_forall_mem_K_norm_sub_lt hf.2 1 hδ
+    simpa only [mul_one] using
+      UnitaryInd.eventually_forall_mem_K_norm_sub_lt D.isCompact_K hf.2 1 hδ
   have : T2Space ↥d.G := subgroup_t2Space F d.ambient d.G
   have : TotallyDisconnectedSpace ↥d.G := totallyDisconnectedSpace_subgroup F d.ambient d.G
   obtain ⟨U, hUo, hUc, hUN⟩ := exists_compactOpenSubgroup_subset _ hev
@@ -1591,86 +1574,46 @@ theorem exists_mem_smoothSpace_forall_mem_K_norm_sub_le [IsUltrametricDist F]
 
 /-- The pre-Hilbert space of continuous induced functions (a type synonym, so that the `Pi`
 topology of `G(F) → H_σ` does not leak into the norm topology). -/
-def Pre : Type := ↥D.contSpace
-
-instance : AddCommGroup D.Pre := inferInstanceAs (AddCommGroup ↥D.contSpace)
-instance : Module ℂ D.Pre := inferInstanceAs (Module ℂ ↥D.contSpace)
+abbrev Pre : Type := UnitaryInd.Pre D.toIwasawaDecomp D.sigmaP
 
 /-- The underlying function. -/
-def toFun (f : D.Pre) : ↥d.G → D.σ.H := (f : ↥D.contSpace).val
+abbrev toFun (f : D.Pre) : ↥d.G → D.σ.H := UnitaryInd.toFun D.toIwasawaDecomp D.sigmaP f
 
 @[simp] theorem toFun_add (f₁ f₂ : D.Pre) : D.toFun (f₁ + f₂) = D.toFun f₁ + D.toFun f₂ := rfl
 @[simp] theorem toFun_sub (f₁ f₂ : D.Pre) : D.toFun (f₁ - f₂) = D.toFun f₁ - D.toFun f₂ := rfl
 @[simp] theorem toFun_smul (c : ℂ) (f : D.Pre) : D.toFun (c • f) = c • D.toFun f := rfl
 
-theorem toFun_mem (f : D.Pre) : D.toFun f ∈ D.contSpace := (f : ↥D.contSpace).property
+theorem toFun_mem (f : D.Pre) : D.toFun f ∈ D.contSpace :=
+  UnitaryInd.toFun_mem D.toIwasawaDecomp D.sigmaP f
 
-theorem continuous_toFun (f : D.Pre) : Continuous (D.toFun f) := (D.toFun_mem f).2
+theorem continuous_toFun (f : D.Pre) : Continuous (D.toFun f) :=
+  UnitaryInd.continuous_toFun D.toIwasawaDecomp D.sigmaP f
 
 instance compactSpace_K : CompactSpace ↥D.K := isCompact_iff_compactSpace.mp D.isCompact_K
 
 /-- `⟨f₁, f₂⟩ = ∫_K ⟨f₁(k), f₂(k)⟩ dk` (any Haar measure on `K`; the normalization only rescales
 the norm). -/
-def preInner (f₁ f₂ : D.Pre) : ℂ :=
-  ∫ k : ↥D.K, inner ℂ (D.toFun f₁ k) (D.toFun f₂ k) ∂(Measure.haar : Measure ↥D.K)
+abbrev preInner (f₁ f₂ : D.Pre) : ℂ := UnitaryInd.preInner D.toIwasawaDecomp D.sigmaP f₁ f₂
 
-/-- Continuous induced functions have continuous inner product, hence `⟨f₁, f₂⟩` is integrable on
-the compact `K`. -/
 theorem integrable_inner (f₁ f₂ : D.Pre) :
     Integrable (fun k : ↥D.K => inner ℂ (D.toFun f₁ k) (D.toFun f₂ k))
-      (Measure.haar : Measure ↥D.K) := by
-  have hc : Continuous (fun k : ↥D.K => inner ℂ (D.toFun f₁ k) (D.toFun f₂ k)) :=
-    ((D.continuous_toFun f₁).comp continuous_subtypeVal).inner
-      ((D.continuous_toFun f₂).comp continuous_subtypeVal)
-  exact integrableOn_univ.1 (hc.continuousOn.integrableOn_compact isCompact_univ)
+      (Measure.haar : Measure ↥D.K) :=
+  UnitaryInd.integrable_inner D.toIwasawaDecomp D.sigmaP f₁ f₂
 
 theorem preInner_conj_symm (f₁ f₂ : D.Pre) :
-    (starRingEnd ℂ) (D.preInner f₂ f₁) = D.preInner f₁ f₂ := by
-  unfold preInner
-  have h := integral_conj (μ := (Measure.haar : Measure ↥D.K))
-    (f := fun k : ↥D.K => inner ℂ (D.toFun f₂ k) (D.toFun f₁ k))
-  refine h.symm.trans ?_
-  congr 1
-  funext k
-  exact inner_conj_symm _ _
+    (starRingEnd ℂ) (D.preInner f₂ f₁) = D.preInner f₁ f₂ :=
+  UnitaryInd.preInner_conj_symm D.toIwasawaDecomp D.sigmaP f₁ f₂
 
-theorem preInner_re_nonneg (f : D.Pre) : 0 ≤ RCLike.re (D.preInner f f) := by
-  unfold preInner
-  rw [← integral_re (D.integrable_inner f f)]
-  exact integral_nonneg fun k => inner_self_nonneg
+theorem preInner_re_nonneg (f : D.Pre) : 0 ≤ RCLike.re (D.preInner f f) :=
+  UnitaryInd.preInner_re_nonneg D.toIwasawaDecomp D.sigmaP f
 
 theorem preInner_add_left (f₁ f₂ f₃ : D.Pre) :
-    D.preInner (f₁ + f₂) f₃ = D.preInner f₁ f₃ + D.preInner f₂ f₃ := by
-  unfold preInner
-  refine Eq.trans ?_ (integral_add (D.integrable_inner f₁ f₃) (D.integrable_inner f₂ f₃))
-  congr 1
-  funext k
-  exact inner_add_left _ _ _
+    D.preInner (f₁ + f₂) f₃ = D.preInner f₁ f₃ + D.preInner f₂ f₃ :=
+  UnitaryInd.preInner_add_left D.toIwasawaDecomp D.sigmaP f₁ f₂ f₃
 
 theorem preInner_smul_left (f₁ f₂ : D.Pre) (c : ℂ) :
-    D.preInner (c • f₁) f₂ = (starRingEnd ℂ) c * D.preInner f₁ f₂ := by
-  unfold preInner
-  refine Eq.trans ?_ (integral_const_mul (μ := (Measure.haar : Measure ↥D.K)) ((starRingEnd ℂ) c)
-    (fun k : ↥D.K => inner ℂ (D.toFun f₁ k) (D.toFun f₂ k)))
-  congr 1
-  funext k
-  exact inner_smul_left _ _ _
-
-/-- The pre-inner product `⟨f₁, f₂⟩ = ∫_K ⟨f₁(k), f₂(k)⟩ dk` (positive semidefinite; it is
-definite, by `G = PK` and continuity, but this is not needed: Mathlib's completion of a
-seminormed space is Hausdorff). -/
-@[instance_reducible]
-def core : PreInnerProductSpace.Core ℂ D.Pre where
-  inner := D.preInner
-  conj_inner_symm := D.preInner_conj_symm
-  re_inner_nonneg := D.preInner_re_nonneg
-  add_left := D.preInner_add_left
-  smul_left := D.preInner_smul_left
-
-instance seminormed : SeminormedAddCommGroup D.Pre :=
-  @InnerProductSpace.Core.toSeminormedAddCommGroup ℂ D.Pre _ _ _ D.core
-
-instance innerProductSpace : InnerProductSpace ℂ D.Pre := InnerProductSpace.ofCore D.core
+    D.preInner (c • f₁) f₂ = (starRingEnd ℂ) c * D.preInner f₁ f₂ :=
+  UnitaryInd.preInner_smul_left D.toIwasawaDecomp D.sigmaP f₁ f₂ c
 
 theorem inner_def (f₁ f₂ : D.Pre) : inner ℂ f₁ f₂ = D.preInner f₁ f₂ := rfl
 
@@ -1692,29 +1635,14 @@ theorem rightTrans_mem [IsUltrametricDist F]
 /-- Right translation preserves the continuous induced space. -/
 theorem rightTrans_mem_contSpace (g : ↥d.G) {f : ↥d.G → D.σ.H} (hf : f ∈ D.contSpace) :
     (fun x => f (x * g)) ∈ D.contSpace :=
-  ⟨fun p x => by simp only [mul_assoc, hf.1 p (x * g)],
-    hf.2.comp (continuous_id.mul continuous_const)⟩
+  UnitaryInd.rightTrans_mem D.toIwasawaDecomp D.sigmaP g hf
 
 /-- Right translation `R_g f (x) = f(x g)` on the continuous induced space. -/
-def rightTransLin (g : ↥d.G) : D.Pre →ₗ[ℂ] D.Pre where
-  toFun f :=
-    (⟨fun x => D.toFun f (x * g), D.rightTrans_mem_contSpace g (D.toFun_mem f)⟩ : ↥D.contSpace)
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+abbrev rightTransLin (g : ↥d.G) : D.Pre →ₗ[ℂ] D.Pre :=
+  UnitaryInd.rightTransLin D.toIwasawaDecomp D.sigmaP g
 
 theorem toFun_rightTransLin (g : ↥d.G) (f : D.Pre) (x : ↥d.G) :
     D.toFun (D.rightTransLin g f) x = D.toFun f (x * g) := rfl
-
-/-! ### The invariant form on `δ_P`-equivariant functions (for `preInner_rightTrans`) -/
-
-/-- `⟨c U a, c U b⟩ = r ⟨a, b⟩` for `U` preserving the inner product and `c = √r`, `r ≥ 0`. -/
-theorem inner_sqrt_smul_unitary {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
-    {U : E →L[ℂ] E} (hU : ∀ a b, inner ℂ (U a) (U b) = inner ℂ a b) {r : ℝ} (hr : 0 ≤ r)
-    (a b : E) :
-    inner ℂ (((Real.sqrt r : ℝ) : ℂ) • U a) (((Real.sqrt r : ℝ) : ℂ) • U b) =
-      (r : ℂ) * inner ℂ a b := by
-  rw [inner_smul_left, inner_smul_right, hU,
-    Complex.conj_ofReal, ← mul_assoc, ← Complex.ofReal_mul, Real.mul_self_sqrt hr]
 
 /-- The equivariance `f(p x) = δ_P(p)^{1/2} σ(p) f(x)` of a continuous induced vector. -/
 theorem apply_mul_of_mem {f : ↥d.G → D.σ.H} (hf : f ∈ D.contSpace) (p : ↥D.P) (x : ↥d.G) :
@@ -1725,167 +1653,69 @@ theorem apply_mul_of_mem {f : ↥d.G → D.σ.H} (hf : f ∈ D.contSpace) (p : �
 /-- `⟨f₁(p x), f₂(p x)⟩ = δ_P(p) ⟨f₁(x), f₂(x)⟩` (`σ` is unitary and `δ_P^{1/2}` is real). -/
 theorem inner_toFun_mul (f₁ f₂ : D.Pre) (p : ↥D.P) (x : ↥d.G) :
     inner ℂ (D.toFun f₁ ((p : ↥d.G) * x)) (D.toFun f₂ ((p : ↥d.G) * x)) =
-      (D.toIwasawaDecomp.delta p : ℂ) * inner ℂ (D.toFun f₁ x) (D.toFun f₂ x) := by
-  have e1 := D.apply_mul_of_mem (D.toFun_mem f₁) p x
-  have e2 := D.apply_mul_of_mem (D.toFun_mem f₂) p x
-  have h := inner_sqrt_smul_unitary (D.σ.isUnitary (QuotientGroup.mk p))
-    (NNReal.coe_nonneg (Measure.modularCharacter p)) (D.toFun f₁ x) (D.toFun f₂ x)
-  exact (congrArg₂ (fun a b => inner ℂ a b) e1 e2).trans h
+      (D.toIwasawaDecomp.delta p : ℂ) * inner ℂ (D.toFun f₁ x) (D.toFun f₂ x) :=
+  UnitaryInd.inner_toFun_mul D.toIwasawaDecomp D.sigmaP f₁ f₂ p x
 
-/-- **Normalized parabolic induction is unitary** (Bernstein–Zelevinsky 1977 §2; Casselman,
-*Introduction to the theory of admissible representations*, Prop. 3.1.2 (number unverified)):
-for `G(F) = P(F) K` and `f(pg) = δ_P(p)^{1/2} σ(p) f(g)`, the form `∫_K ⟨f₁(k), f₂(k)⟩ dk` is
-invariant under right translation.  This is where the normalization by `δ_P^{1/2}` (with
-`δ_P` the modular character in the convention `μ(E p⁻¹) = δ_P(p) μ(E)`, so that
-`δ_P(p) = |det Ad(p)|_{𝔲}|`) and `G = PK` enter.
-
-Convention check (as for `IwasawaDecomp.delta`): for `P = F^× ⋉ F`, `(a, x)(b, y) = (ab, x + ay)`,
-the left Haar measure is `|a|⁻¹ d^×a dx` and `μ(E p⁻¹) = |b| μ(E)` for `p = (b, y)`, i.e.
-`δ_P(b, y) = |b| = |det Ad(p)|_𝔲|`, the normalization for which `δ_P^{1/2}` makes the induction
-unitary.  Status: proved from `IwasawaDecomp.integral_K_mul_right` (the integration
-formula for `G = P K`, `integral_eq_mul_integral_compact_integral`, and the
-unimodularity of `G(F)`,
-`GGPData.isMulRightInvariant_haar_G`); the convention for `δ_P` is the one for which the proof
-goes through, so no convention is assumed. -/
+/-- **Normalized parabolic induction is unitary** (Bernstein–Zelevinsky 1977 §2; Beuzart-Plessis,
+Astérisque 418, §2.3, pp. 44–45): for `G(F) = P(F) K` and `f(pg) = δ_P(p)^{1/2} σ(p) f(g)`, the
+form `∫_K ⟨f₁(k), f₂(k)⟩ dk` is invariant under right translation. -/
 theorem preInner_rightTrans (g : ↥d.G) (f₁ f₂ : D.Pre) :
-    D.preInner (D.rightTransLin g f₁) (D.rightTransLin g f₂) = D.preInner f₁ f₂ := by
-  exact D.toIwasawaDecomp.integral_K_mul_right (φ := fun x => inner ℂ (D.toFun f₁ x) (D.toFun f₂ x))
-    ((D.continuous_toFun f₁).inner (D.continuous_toFun f₂))
-    (fun p x => D.inner_toFun_mul f₁ f₂ p x) g
+    D.preInner (D.rightTransLin g f₁) (D.rightTransLin g f₂) = D.preInner f₁ f₂ :=
+  UnitaryInd.preInner_rightTrans D.toIwasawaDecomp D.sigmaP g f₁ f₂
 
-theorem norm_rightTransLin (g : ↥d.G) (f : D.Pre) : ‖D.rightTransLin g f‖ = ‖f‖ := by
-  rw [norm_def, norm_def, preInner_rightTrans]
+theorem norm_rightTransLin (g : ↥d.G) (f : D.Pre) : ‖D.rightTransLin g f‖ = ‖f‖ :=
+  UnitaryInd.norm_rightTransLin D.toIwasawaDecomp D.sigmaP g f
 
 /-- `R_g` as a continuous linear map (an isometry). -/
-def rightTransCLM (g : ↥d.G) : D.Pre →L[ℂ] D.Pre :=
-  (D.rightTransLin g).mkContinuous 1 fun f => by rw [one_mul, norm_rightTransLin]
+abbrev rightTransCLM (g : ↥d.G) : D.Pre →L[ℂ] D.Pre :=
+  UnitaryInd.rightTransCLM D.toIwasawaDecomp D.sigmaP g
 
 theorem rightTransCLM_apply (g : ↥d.G) (f : D.Pre) :
     D.rightTransCLM g f = D.rightTransLin g f := rfl
 
-theorem rightTransLin_one (f : D.Pre) : D.rightTransLin 1 f = f := by
-  apply Subtype.ext
-  funext x
-  exact congrArg (D.toFun f) (mul_one x)
+theorem rightTransLin_one (f : D.Pre) : D.rightTransLin 1 f = f :=
+  UnitaryInd.rightTransLin_one D.toIwasawaDecomp D.sigmaP f
 
 theorem rightTransLin_mul (g h : ↥d.G) (f : D.Pre) :
-    D.rightTransLin (g * h) f = D.rightTransLin g (D.rightTransLin h f) := by
-  apply Subtype.ext
-  funext x
-  exact congrArg (D.toFun f) (mul_assoc x g h).symm
+    D.rightTransLin (g * h) f = D.rightTransLin g (D.rightTransLin h f) :=
+  UnitaryInd.rightTransLin_mul D.toIwasawaDecomp D.sigmaP g h f
 
 /-- The Hilbert space of `i_P^G(σ)`: the completion of the continuous induced space. -/
-abbrev Hil : Type := UniformSpace.Completion D.Pre
+abbrev Hil : Type := UnitaryInd.Hil D.toIwasawaDecomp D.sigmaP
 
 /-- The action of `g` on `i_P^G(σ)`. -/
-def rho (g : ↥d.G) : D.Hil →L[ℂ] D.Hil := (D.rightTransCLM g).completion
+abbrev rho (g : ↥d.G) : D.Hil →L[ℂ] D.Hil := UnitaryInd.rho D.toIwasawaDecomp D.sigmaP g
 
 theorem rho_coe (g : ↥d.G) (f : D.Pre) :
-    D.rho g (f : D.Hil) = ((D.rightTransLin g f : D.Pre) : D.Hil) := by
-  rw [rho, ContinuousLinearMap.completion_apply_coe, rightTransCLM_apply]
+    D.rho g (f : D.Hil) = ((D.rightTransLin g f : D.Pre) : D.Hil) :=
+  UnitaryInd.rho_coe D.toIwasawaDecomp D.sigmaP g f
 
 theorem rho_ext {A B : D.Hil →L[ℂ] D.Hil} (h : ∀ f : D.Pre, A (f : D.Hil) = B (f : D.Hil)) :
-    A = B := by
-  ext x
-  induction x using UniformSpace.Completion.induction_on with
-  | hp => exact isClosed_eq A.continuous B.continuous
-  | ih f => exact h f
+    A = B :=
+  UnitaryInd.rho_ext D.toIwasawaDecomp D.sigmaP h
 
-theorem rho_one : D.rho 1 = 1 :=
-  D.rho_ext fun f => by rw [rho_coe, rightTransLin_one]; rfl
+theorem rho_one : D.rho 1 = 1 := UnitaryInd.rho_one D.toIwasawaDecomp D.sigmaP
 
 theorem rho_mul (g h : ↥d.G) : D.rho (g * h) = D.rho g * D.rho h :=
-  D.rho_ext fun f => by
-    change D.rho (g * h) f = D.rho g (D.rho h f)
-    rw [rho_coe, rho_coe, rho_coe, rightTransLin_mul]
+  UnitaryInd.rho_mul D.toIwasawaDecomp D.sigmaP g h
 
-theorem inner_rho (g : ↥d.G) (x y : D.Hil) : inner ℂ (D.rho g x) (D.rho g y) = inner ℂ x y := by
-  induction x, y using UniformSpace.Completion.induction_on₂ with
-  | hp =>
-    exact isClosed_eq (((D.rho g).continuous.comp _root_.continuous_fst).inner
-      ((D.rho g).continuous.comp _root_.continuous_snd))
-      (_root_.continuous_fst.inner _root_.continuous_snd)
-  | ih f₁ f₂ =>
-    rw [rho_coe, rho_coe, UniformSpace.Completion.inner_coe, UniformSpace.Completion.inner_coe,
-      inner_def, inner_def, preInner_rightTrans]
+theorem inner_rho (g : ↥d.G) (x y : D.Hil) : inner ℂ (D.rho g x) (D.rho g y) = inner ℂ x y :=
+  UnitaryInd.inner_rho D.toIwasawaDecomp D.sigmaP g x y
 
-theorem rho_mem_unitary (g : ↥d.G) : D.rho g ∈ unitary (D.Hil →L[ℂ] D.Hil) := by
-  have hstar : star (D.rho g) * D.rho g = 1 := by
-    ext x
-    refine ext_inner_left ℂ fun y => ?_
-    change inner ℂ y (star (D.rho g) (D.rho g x)) = inner ℂ y x
-    rw [ContinuousLinearMap.star_eq_adjoint,
-      ContinuousLinearMap.adjoint_inner_right, inner_rho]
-  have hinv : D.rho g * D.rho g⁻¹ = 1 := by rw [← rho_mul, mul_inv_cancel, rho_one]
-  have hs : star (D.rho g) = D.rho g⁻¹ := by
-    calc star (D.rho g) = star (D.rho g) * (D.rho g * D.rho g⁻¹) := by rw [hinv, mul_one]
-      _ = D.rho g⁻¹ := by rw [← mul_assoc, hstar, one_mul]
-  exact Unitary.mem_iff.2 ⟨hstar, by rw [hs, hinv]⟩
+theorem rho_mem_unitary (g : ↥d.G) : D.rho g ∈ unitary (D.Hil →L[ℂ] D.Hil) :=
+  UnitaryInd.rho_mem_unitary D.toIwasawaDecomp D.sigmaP g
 
 /-- Each `ρ(g)` is an isometry of `i_P^G(σ)`. -/
-theorem norm_rho_apply (g : ↥d.G) (v : D.Hil) : ‖D.rho g v‖ = ‖v‖ := by
-  rw [@norm_eq_sqrt_re_inner ℂ, @norm_eq_sqrt_re_inner ℂ, inner_rho]
+theorem norm_rho_apply (g : ↥d.G) (v : D.Hil) : ‖D.rho g v‖ = ‖v‖ :=
+  UnitaryInd.norm_rho_apply D.toIwasawaDecomp D.sigmaP g v
 
-/-- Uniform bound on `K` controls the `L²(K)` seminorm on `D.Pre`. -/
-private theorem norm_le_of_forall_mem_K {f : D.Pre} {δ : ℝ} (hδ : 0 ≤ δ)
-    (h : ∀ k : ↥D.K, ‖D.toFun f k‖ ≤ δ) :
-    ‖f‖ ≤ δ * Real.sqrt ((Measure.haar : Measure ↥D.K).real Set.univ) := by
-  let μ : Measure ↥D.K := Measure.haar
-  have : IsFiniteMeasure μ := ⟨isCompact_univ.measure_lt_top⟩
-  have hre : RCLike.re (D.preInner f f) = ∫ k : ↥D.K, ‖D.toFun f k‖ ^ 2 ∂μ := by
-    unfold preInner
-    rw [← integral_re (D.integrable_inner f f)]
-    congr 1
-    funext k
-    exact inner_self_eq_norm_sq _
-  have hcn : Continuous fun k : ↥D.K => ‖D.toFun f k‖ ^ 2 :=
-    (((D.continuous_toFun f).comp continuous_subtypeVal).norm).pow 2
-  have hint : Integrable (fun k : ↥D.K => ‖D.toFun f k‖ ^ 2) μ :=
-    integrableOn_univ.1 (hcn.continuousOn.integrableOn_compact isCompact_univ)
-  have hle : RCLike.re (D.preInner f f) ≤ δ ^ 2 * μ.real Set.univ := by
-    rw [hre]
-    calc ∫ k : ↥D.K, ‖D.toFun f k‖ ^ 2 ∂μ
-        ≤ ∫ _ : ↥D.K, δ ^ 2 ∂μ :=
-          integral_mono hint (integrable_const _) fun k =>
-            pow_le_pow_left₀ (norm_nonneg _) (h k) 2
-      _ = δ ^ 2 * μ.real Set.univ := by rw [integral_const, smul_eq_mul, mul_comm]
-  rw [norm_def]
-  calc Real.sqrt (RCLike.re (D.preInner f f))
-      ≤ Real.sqrt (δ ^ 2 * μ.real Set.univ) := Real.sqrt_le_sqrt hle
-    _ = δ * Real.sqrt (μ.real Set.univ) := by
-      rw [Real.sqrt_mul (sq_nonneg δ), Real.sqrt_sq hδ]
+/-- On a continuous induced function `f`, `g ↦ ρ(g) f` is continuous. -/
+theorem continuous_rho_coe (f : D.Pre) : Continuous fun g : ↥d.G => D.rho g (f : D.Hil) :=
+  UnitaryInd.continuous_rho_coe D.toIwasawaDecomp D.sigmaP f
 
-/-- On a continuous induced function `f`, `g ↦ ρ(g) f` is continuous (by uniform continuity of `f`
-on compact right translates of `K`). -/
-theorem continuous_rho_coe (f : D.Pre) : Continuous fun g : ↥d.G => D.rho g (f : D.Hil) := by
-  refine continuous_iff_continuousAt.2 fun g₀ => Metric.tendsto_nhds.2 fun ε hε => ?_
-  set M : ℝ := Real.sqrt ((Measure.haar : Measure ↥D.K).real Set.univ)
-  have hM : 0 ≤ M := Real.sqrt_nonneg _
-  set δ : ℝ := ε / (M + 1)
-  have hδ : 0 < δ := div_pos hε (by linarith)
-  have hδM : δ * M < ε := by
-    rw [div_mul_eq_mul_div, div_lt_iff₀ (by linarith)]
-    nlinarith
-  filter_upwards [D.eventually_forall_mem_K_norm_sub_lt (D.continuous_toFun f) g₀ hδ] with g hg
-  rw [dist_eq_norm, D.rho_coe, D.rho_coe, ← UniformSpace.Completion.coe_sub,
-    UniformSpace.Completion.norm_coe]
-  exact (D.norm_le_of_forall_mem_K (f := D.rightTransLin g f - D.rightTransLin g₀ f) hδ.le
-    fun k => (hg k k.property).le).trans_lt hδM
-
-/-- **Strong continuity** of `i_P^G(σ)`: `g ↦ ρ(g) v` is continuous.  On continuous induced
-functions it follows by uniform continuity on the compact `K` (`continuous_rho_coe`); the general
-case follows by density, the `ρ(g)` being isometries. -/
-theorem continuous_rho_apply (v : D.Hil) : Continuous fun g : ↥d.G => D.rho g v := by
-  induction v using UniformSpace.Completion.induction_on with
-  | hp =>
-    refine isClosed_of_closure_subset fun v hv => ?_
-    refine continuous_of_uniform_approx_of_continuous fun u hu => ?_
-    obtain ⟨ε, hε, hεu⟩ := Metric.mem_uniformity_dist.1 hu
-    obtain ⟨w, hw, hvw⟩ := Metric.mem_closure_iff.1 hv ε hε
-    refine ⟨fun g => D.rho g w, hw, fun g => hεu ?_⟩
-    rw [dist_eq_norm, ← map_sub, D.norm_rho_apply, ← dist_eq_norm]
-    exact hvw
-  | ih f => exact D.continuous_rho_coe f
+/-- **Strong continuity** of `i_P^G(σ)`: `g ↦ ρ(g) v` is continuous. -/
+theorem continuous_rho_apply (v : D.Hil) : Continuous fun g : ↥d.G => D.rho g v :=
+  UnitaryInd.continuous_rho_apply D.toIwasawaDecomp D.sigmaP v
 
 /-- **`p`-adic density of smooth induced functions**: over a `p`-adic field, the image of
 `D.smoothSpace` is dense in `D.Hil` (proved by right-averaging any continuous induced function over
@@ -1910,7 +1740,8 @@ theorem dense_smoothSpace [IsUltrametricDist F] :
   rw [Metric.mem_ball]
   have hdist : dist (fPre : D.Hil) (f : D.Hil) < ε / 2 := by
     rw [dist_eq_norm, ← UniformSpace.Completion.coe_sub, UniformSpace.Completion.norm_coe]
-    exact (D.norm_le_of_forall_mem_K (f := fPre - f) hδ.le fun k => hf'K k).trans_lt hδM
+    exact (UnitaryInd.norm_le_of_forall_mem_K D.toIwasawaDecomp D.sigmaP (f := fPre - f) hδ.le
+      fun k => hf'K k).trans_lt hδM
   calc dist (fPre : D.Hil) v
       ≤ dist (fPre : D.Hil) (f : D.Hil) + dist (f : D.Hil) v := dist_triangle _ _ _
     _ = dist (fPre : D.Hil) (f : D.Hil) + dist v (f : D.Hil) := by rw [dist_comm (f : D.Hil) v]
@@ -1988,12 +1819,11 @@ theorem smoothEquivHil_rho [IsUltrametricDist F]
 end ParIndData
 
 /-- **Normalized parabolic induction** `i_P^G(σ)` (BZ 1977 §2; BP §2.3, pp. 44–45; Thesis §3.2):
-the completion of the space of continuous `f : G(F) → H_σ` with
-`f(pg) = δ_P(p)^{1/2} σ(p) f(g)`, for the norm `‖f‖² = ∫_K ‖f(k)‖² dk`, with `G(F)` acting by
-right translation. -/
+the specialization of `unitaryInd` to `D.toIwasawaDecomp` and `D.sigmaP` (the completion of the
+space of continuous `f : G(F) → H_σ` with `f(pg) = δ_P(p)^{1/2} σ(p) f(g)`, for the norm
+`‖f‖² = ∫_K ‖f(k)‖² dk`, with `G(F)` acting by right translation). -/
 def parInd (D : d.ParIndData) : UnitaryRep ↥d.G :=
-  .ofMonoidHom D.Hil { toFun := D.rho, map_one' := D.rho_one, map_mul' := D.rho_mul }
-    D.rho_mem_unitary D.continuous_rho_apply
+  unitaryInd D.toIwasawaDecomp D.sigmaP
 
 /-! ## 7. Properly induced virtual representations `R_ind(G, η)` (BP §2.7; Thesis §3.4, §7.4) -/
 
