@@ -47,6 +47,57 @@ variable [IsTopologicalGroup G] [LocallyCompactSpace G]
 
 variable [MeasurableSpace G] [BorelSpace G]
 
+/-- **Haar averages along a continuous surjection of compact groups**: for compact topological
+groups `K₁, K₂` with `K₂` second countable, a continuous surjective homomorphism `ψ : K₁ →* K₂`,
+and a continuous function `h : K₂ → E` into a normed space, the normalized Haar average of `h`
+over `K₂` equals the normalized Haar average of `h ∘ ψ` over `K₁`. -/
+theorem average_haar_comp {K₁ K₂ E : Type*} [Group K₁] [TopologicalSpace K₁]
+    [IsTopologicalGroup K₁] [CompactSpace K₁] [MeasurableSpace K₁] [BorelSpace K₁]
+    [Group K₂] [TopologicalSpace K₂] [IsTopologicalGroup K₂] [CompactSpace K₂]
+    [SecondCountableTopology K₂] [MeasurableSpace K₂] [BorelSpace K₂]
+    [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (ψ : K₁ →* K₂) (hψ : Continuous ψ) (hψs : Function.Surjective ψ)
+    {h : K₂ → E} (hh : Continuous h) :
+    ((Measure.haar : Measure K₂) Set.univ).toReal⁻¹ • ∫ k : K₂, h k ∂Measure.haar =
+      ((Measure.haar : Measure K₁) Set.univ).toReal⁻¹ • ∫ k : K₁, h (ψ k) ∂Measure.haar := by
+  have : (Measure.map ψ (Measure.haar : Measure K₁)).IsHaarMeasure :=
+    Measure.isHaarMeasure_map_of_isFiniteMeasure Measure.haar ψ hψ hψs
+  set ν := Measure.map ψ (Measure.haar : Measure K₁) with hν
+  have hc : (Measure.haar : Measure K₂) = Measure.haarScalarFactor Measure.haar ν • ν :=
+    Measure.isMulLeftInvariant_eq_smul _ _
+  set c := Measure.haarScalarFactor (Measure.haar : Measure K₂) ν
+  have hc0 : (c : ℝ) ≠ 0 :=
+    NNReal.coe_ne_zero.2 (Measure.haarScalarFactor_pos_of_isHaarMeasure _ _).ne'
+  have hint : ∫ k : K₂, h k ∂ν = ∫ k : K₁, h (ψ k) ∂Measure.haar :=
+    integral_map hψ.measurable.aemeasurable hh.aestronglyMeasurable
+  have huniv : ν Set.univ = (Measure.haar : Measure K₁) Set.univ := by
+    rw [hν, Measure.map_apply hψ.measurable MeasurableSet.univ, Set.preimage_univ]
+  rw [hc, integral_smul_nnreal_measure, hint, Measure.smul_apply, huniv, NNReal.smul_def,
+    ENNReal.smul_def, smul_eq_mul, ENNReal.toReal_mul, ENNReal.coe_toReal, mul_inv,
+    smul_smul, mul_assoc, mul_comm ((Measure.haar : Measure K₁) Set.univ).toReal⁻¹,
+    ← mul_assoc, inv_mul_cancel₀ hc0, one_mul]
+
+omit [LocallyCompactSpace G] in
+/-- **Averages over `K` along a homomorphism (normed-space valued)**: for `φ : G → M` continuous
+with `K' = φ(K)`, the average over `K'` of a continuous `h : M → E` equals the average over `K`
+of `h ∘ φ`. -/
+theorem average_K_comp_smul {M E : Type*} [Group M] [TopologicalSpace M] [IsTopologicalGroup M]
+    [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
+    [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (J : IwasawaDecomp M) (φ : G →* M) (hφ : Continuous φ) (hK : J.K = I.K.map φ)
+    {h : M → E} (hh : Continuous h) :
+    ((Measure.haar : Measure ↥J.K) Set.univ).toReal⁻¹ • ∫ k : ↥J.K, h k ∂Measure.haar =
+      ((Measure.haar : Measure ↥I.K) Set.univ).toReal⁻¹ • ∫ k : ↥I.K, h (φ k) ∂Measure.haar := by
+  have hKmem : ∀ k : ↥I.K, φ k ∈ J.K := fun k => hK ▸ Subgroup.mem_map_of_mem φ k.2
+  let ψ : ↥I.K →* ↥J.K := (φ.comp I.K.subtype).codRestrict J.K hKmem
+  have hψ : Continuous ψ := (hφ.comp continuous_subtypeVal).subtype_mk _
+  have hψs : Function.Surjective ψ := fun ⟨x, hx⟩ => by
+    obtain ⟨k, hk, rfl⟩ := hK ▸ hx
+    exact ⟨⟨k, hk⟩, rfl⟩
+  have : SecondCountableTopology ↥J.K :=
+    TopologicalSpace.Subtype.secondCountableTopology (J.K : Set M)
+  exact average_haar_comp ψ hψ hψs (hh.comp continuous_subtypeVal)
+
 omit [LocallyCompactSpace G] in
 /-- **Averages over `K` along a homomorphism**: for `φ : G → M` continuous with `K' = φ(K)`, the
 average over `K'` of a continuous function `h` is the average over `K` of `h ∘ φ`. -/
@@ -55,31 +106,8 @@ theorem average_K_comp {M : Type*} [Group M] [TopologicalSpace M] [IsTopological
     (J : IwasawaDecomp M) (φ : G →* M) (hφ : Continuous φ) (hK : J.K = I.K.map φ)
     {h : M → ℝ} (hh : Continuous h) :
     ((Measure.haar : Measure ↥J.K) Set.univ).toReal⁻¹ * ∫ k : ↥J.K, h k ∂Measure.haar =
-      ((Measure.haar : Measure ↥I.K) Set.univ).toReal⁻¹ * ∫ k : ↥I.K, h (φ k) ∂Measure.haar := by
-  have hKmem : ∀ k : ↥I.K, φ k ∈ J.K := fun k => hK ▸ Subgroup.mem_map_of_mem φ k.2
-  let ψ : ↥I.K →* ↥J.K := (φ.comp I.K.subtype).codRestrict J.K hKmem
-  have hψ : Continuous ψ := (hφ.comp continuous_subtypeVal).subtype_mk _
-  have hψs : Function.Surjective ψ := fun ⟨x, hx⟩ => by
-    obtain ⟨k, hk, rfl⟩ := hK ▸ hx
-    exact ⟨⟨k, hk⟩, rfl⟩
-  have : (Measure.map ψ (Measure.haar : Measure ↥I.K)).IsHaarMeasure :=
-    Measure.isHaarMeasure_map _ ψ hψ hψs (by simp [Filter.cocompact_eq_bot])
-  set ν := Measure.map ψ (Measure.haar : Measure ↥I.K) with hν
-  have : SecondCountableTopology ↥J.K :=
-    TopologicalSpace.Subtype.secondCountableTopology (J.K : Set M)
-  have hc : (Measure.haar : Measure ↥J.K) = Measure.haarScalarFactor Measure.haar ν • ν :=
-    Measure.isMulLeftInvariant_eq_smul _ _
-  set c := Measure.haarScalarFactor (Measure.haar : Measure ↥J.K) ν
-  have hc0 : (c : ℝ) ≠ 0 :=
-    NNReal.coe_ne_zero.2 (Measure.haarScalarFactor_pos_of_isHaarMeasure _ _).ne'
-  have hint : ∫ k : ↥J.K, h k ∂ν = ∫ k : ↥I.K, h (φ k) ∂Measure.haar := by
-    have hm : Continuous fun k : ↥J.K => h k := hh.comp continuous_subtypeVal
-    exact integral_map hψ.measurable.aemeasurable hm.aestronglyMeasurable
-  have huniv : ν Set.univ = (Measure.haar : Measure ↥I.K) Set.univ := by
-    rw [hν, Measure.map_apply hψ.measurable MeasurableSet.univ, Set.preimage_univ]
-  rw [hc, integral_smul_nnreal_measure, hint, smul_apply, huniv, NNReal.smul_def,
-    ENNReal.smul_def, smul_eq_mul, smul_eq_mul, ENNReal.toReal_mul, ENNReal.coe_toReal, mul_inv]
-  field_simp
+      ((Measure.haar : Measure ↥I.K) Set.univ).toReal⁻¹ * ∫ k : ↥I.K, h (φ k) ∂Measure.haar :=
+  I.average_K_comp_smul J φ hφ hK hh
 
 /-- **`Ξ` along a homomorphism**: let `G = P K`, `M = P' K'` and `φ : G → M` a continuous
 homomorphism with `φ(P) ⊆ P'`, `δ_{P'} ∘ φ = δ_P` on `P` and `K' = φ(K)`.  Then `Ξ^M ∘ φ = Ξ^G`. -/

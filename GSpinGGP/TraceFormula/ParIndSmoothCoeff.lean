@@ -66,6 +66,8 @@ open scoped InnerProductSpace ContDiff
 
 noncomputable section
 
+attribute [local instance high] Ring.toAddCommGroup
+
 namespace GSpinGGP
 
 /-! ## 1. Refining an isotropic flag to a full isotropic flag -/
@@ -853,11 +855,8 @@ private theorem exists_norm_toFun_le_of_mem_preFix {K' : Subgroup ↥d.G}
     have h1 := setIntegral_le_integral (s := (fun x : ↥D.K => k₀ * x) '' V) hint
       (Eventually.of_forall fun _ => sq_nonneg _)
     rw [setIntegral_congr_fun hset hconst, setIntegral_const, smul_eq_mul, hvol] at h1
-    have hnorm : ‖f‖ ^ 2 = ∫ k : ↥D.K, ‖D.toFun f k‖ ^ 2 ∂Measure.haar := by
-      rw [norm_def, Real.sq_sqrt (D.preInner_re_nonneg f)]
-      unfold preInner
-      rw [← integral_re (D.integrable_inner f f)]
-      exact integral_congr_ae (Eventually.of_forall fun k => inner_self_eq_norm_sq _)
+    have hnorm : ‖f‖ ^ 2 = ∫ k : ↥D.K, ‖D.toFun f k‖ ^ 2 ∂Measure.haar :=
+      UnitaryInd.norm_sq_eq D.toIwasawaDecomp D.sigmaP f
     exact hnorm ▸ h1
   have hsq : ‖D.toFun f k₀‖ ^ 2 ≤ ((Real.sqrt m)⁻¹ * ‖f‖) ^ 2 := by
     rw [mul_pow, inv_pow, Real.sq_sqrt hm.le, inv_mul_eq_div, le_div_iff₀' hm]
@@ -991,6 +990,126 @@ private theorem norm_inner_toFun_le_of_mul_eq (L' : d.FlagLeviDatum)
         have := IM.xi_nonneg m; gcongr
     _ = _ := by ring
 
+/-- Swap the `K`-integral of `|⟪f'(k g), f(k)⟫|` from `D.K` to another Iwasawa compact `I.K`
+when `I.P ≤ D.P`. -/
+private theorem exists_integral_DK_eq_mul_iwasawa
+    (I : IwasawaPair ↥d.G) (hIPD : I.P ≤ D.P) :
+    ∃ cK : ℝ, 0 < cK ∧ ∀ (f f' : D.Pre) (g : ↥d.G),
+      ∫ k : ↥D.K, ‖⟪D.toFun f' ((k : ↥d.G) * g), D.toFun f k⟫_ℂ‖ ∂Measure.haar =
+        cK * ∫ k : ↥I.K, ‖⟪D.toFun f' ((k : ↥d.G) * g), D.toFun f k⟫_ℂ‖ ∂Measure.haar := by
+  let J_iw : IwasawaDecomp ↥d.G :=
+    { P := D.P, K := I.K, isClosed_P := d.isClosed_whittB D.FW D.FV, isCompact_K := I.isCompact_K,
+      mul_eq := fun g => by
+        obtain ⟨p, hp, k, hk, rfl⟩ := I.mul_eq g
+        exact ⟨p, hIPD hp, k, hk, rfl⟩ }
+  obtain ⟨cK, hcK, hKeq⟩ := D.toIwasawaDecomp.exists_integral_K_eq_mul J_iw rfl
+  refine ⟨cK, hcK, fun f f' g => ?_⟩
+  have hC := hKeq (fun x => (‖⟪D.toFun f' (x * g), D.toFun f x⟫_ℂ‖ : ℂ))
+    (Complex.continuous_ofReal.comp ((((D.continuous_toFun f').comp
+      (continuous_id.mul continuous_const)).inner (D.continuous_toFun f)).norm))
+    (fun p x => by
+      have hun : ⟪D.σ.ρ (QuotientGroup.mk p) (D.toFun f' (x * g)),
+          D.σ.ρ (QuotientGroup.mk p) (D.toFun f x)⟫_ℂ = ⟪D.toFun f' (x * g), D.toFun f x⟫_ℂ :=
+        D.σ.isUnitary.inner_map_map _ _ _
+      rw [mul_assoc, D.apply_mul_of_mem (D.toFun_mem f') p (x * g),
+        D.apply_mul_of_mem (D.toFun_mem f) p x, inner_smul_left, inner_smul_right,
+        hun, Complex.conj_ofReal, ← mul_assoc, ← Complex.ofReal_mul,
+        Real.mul_self_sqrt (D.toIwasawaDecomp.delta_pos p).le, norm_mul, Complex.norm_real,
+        Real.norm_of_nonneg (D.toIwasawaDecomp.delta_pos p).le, Complex.ofReal_mul])
+  simp only [integral_complex_ofReal, ← Complex.ofReal_mul, Complex.ofReal_inj] at hC
+  exact hC
+
+/-- Compare `I.xi` for a full-flag Iwasawa pair `I` against `IW.xiHC`. -/
+private theorem exists_xi_le_mul_xiHC {FW0 : IsotropicFlag d.QW} {FV0 : IsotropicFlag d.QV}
+    (hFW0 : FW0.IsFull) (hFV0 : FV0.IsFull) (IW : d.IwasawaDatum)
+    (I : IwasawaPair ↥d.G) (hIP : I.P = d.whittB FW0 FV0) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ g : ↥d.G, I.xi g ≤ C * IW.xiHC g := by
+  obtain ⟨IW₀, hIW₀W, hIW₀V⟩ := exists_iwasawaDatum_of_isFull (d := d) hFW0 hFV0
+  obtain ⟨_, C₁, _, hC₁, hξ₁⟩ := I.toIwasawaDecomp.exists_xi_equiv IW₀.toIwasawaDecomp
+    (hIP.trans (by change d.whittB FW0 FV0 = d.whittB IW₀.FW IW₀.FV; rw [hIW₀W, hIW₀V]))
+  obtain ⟨_, C₂, _, hC₂, hξ₂⟩ := IW₀.exists_xiHC_equiv_of_isFull IW
+  exact ⟨C₁ * C₂, by positivity, fun g =>
+    (hξ₁ g).2.trans ((mul_le_mul_of_nonneg_left (hξ₂ g).2 hC₁.le).trans_eq (mul_assoc _ _ _).symm)⟩
+
+/-- Bundle `exists_compatible_iwasawaPairs`, `exists_continuous_mP`, and `xi_eq_integral_K` for a
+flag Levi `L'` and full flags `(FW0, FV0)` refining `L'.P`. -/
+private theorem exists_compatible_iwasawa_xi_eq
+    (L' : d.FlagLeviDatum) {FW0 : IsotropicFlag d.QW} {FV0 : IsotropicFlag d.QV}
+    (hFW0 : FW0.IsFull) (hFV0 : FV0.IsFull) (hP0le : d.whittB FW0 FV0 ≤ L'.P) :
+    ∃ (I : IwasawaPair ↥d.G) (IM : IwasawaPair ↥L'.M) (mP : ↥d.G → ↥L'.M),
+      I.P = d.whittB FW0 FV0 ∧ Continuous mP ∧
+      (∀ g : ↥d.G, ∃ u ∈ L'.U, ∃ k ∈ I.K, g = (mP g : ↥d.G) * u * k) ∧
+      ∀ g : ↥d.G,
+        ∫ k : ↥I.K,
+          Real.sqrt (Measure.modularCharacter
+            (⟨(mP ((k : ↥d.G) * g) : ↥d.G), L'.isLevi.le (mP _).property⟩ : ↥L'.P) : ℝ) *
+          IM.xi (mP ((k : ↥d.G) * g)) ∂Measure.haar =
+        (Measure.haar : Measure ↥I.K).real Set.univ * I.xi g := by
+  obtain ⟨I, IM, hIP, hIMP, hIMK⟩ := L'.exists_compatible_iwasawaPairs FW0 FV0 hFW0 hFV0 hP0le
+  obtain ⟨mP, hmP_cont, hmP⟩ := L'.exists_continuous_mP I (hIP.symm ▸ hP0le)
+  refine ⟨I, IM, mP, hIP, hmP_cont, hmP, fun g => ?_⟩
+  have hxi := L'.xi_eq_integral_K hFW0 hFV0 hP0le I hIP IM hIMP hIMK mP hmP g
+  set V := (Measure.haar : Measure ↥I.K).real Set.univ
+  have hVpos : 0 < V := I.toIwasawaDecomp.haar_K_toReal_pos
+  rw [hxi]; change _ = V * (V⁻¹ * _); field_simp [hVpos.ne']
+
+/-- For a flag Levi `L'` refining `D.P` and full flags `(FW0, FV0)` refining `L'.P`, there is an
+Iwasawa pair `I` with `I.P = d.whittB FW0 FV0` such that `∫_{I.K} |⟪f'(k g), f(k)⟫| dk` is
+uniformly bounded by `C ‖f‖ ‖f'‖ I.xi g` for all `f, f' ∈ D.preFix K₁`. -/
+private theorem exists_integral_iwasawa_le_xi
+    (L' : d.FlagLeviDatum) (hL' : d.IsLevi D.FW D.FV L'.M) (hLP : L'.P = d.whittB D.FW D.FV)
+    (hLU : L'.U = d.whittU D.FW D.FV) {FW0 : IsotropicFlag d.QW} {FV0 : IsotropicFlag d.QV}
+    (hFW0 : FW0.IsFull) (hFV0 : FV0.IsFull) (hP0le : d.whittB FW0 FV0 ≤ L'.P)
+    (hσ : WeaklyContainedIn D.σ (leftRegular (d.LeviQuot D.FW D.FV)))
+    {K₁ : Subgroup ↥d.G} (hK₁o : IsOpen (K₁ : Set ↥d.G)) (hK₁c : IsCompact (K₁ : Set ↥d.G)) :
+    ∃ (I : IwasawaPair ↥d.G), I.P = d.whittB FW0 FV0 ∧
+      ∃ C : ℝ, 0 ≤ C ∧ ∀ f ∈ D.preFix K₁, ∀ f' ∈ D.preFix K₁, ∀ g : ↥d.G,
+        ∫ k : ↥I.K, ‖⟪D.toFun f' ((k : ↥d.G) * g), D.toFun f k⟫_ℂ‖ ∂Measure.haar ≤
+          C * ‖f‖ * ‖f'‖ * I.xi g := by
+  obtain ⟨I, IM, mP, hIP, hmP_cont, hmP, hint_eq⟩ :=
+    exists_compatible_iwasawa_xi_eq L' hFW0 hFV0 hP0le
+  obtain ⟨Csup, hCsup, hsup⟩ := D.exists_norm_toFun_le_of_isCompact hK₁o I.isCompact_K
+  obtain ⟨KM, hKMo, hKM⟩ := D.exists_open_leviFix_of_isCompact hK₁o hK₁c I.isCompact_K
+  have hKMo' : IsOpen ((KM.comap hL'.leviQuotContinuousMulEquiv.toMonoidHom : Subgroup ↥L'.M) :
+      Set ↥L'.M) := hKMo.preimage hL'.leviQuotContinuousMulEquiv.continuous
+  obtain ⟨CM, hCM, hcoeff⟩ : ∃ C ≥ 0, ∀ (π : UnitaryRep ↥L'.M),
+      WeaklyContainedIn π (leftRegular ↥L'.M) →
+      ∀ v ∈ fixedSpace π (KM.comap hL'.leviQuotContinuousMulEquiv.toMonoidHom),
+      ∀ w ∈ fixedSpace π (KM.comap hL'.leviQuotContinuousMulEquiv.toMonoidHom),
+      ∀ g : ↥L'.M, ‖⟪π.ρ g v, w⟫_ℂ‖ ≤ C * ‖v‖ * ‖w‖ * IM.xi g := by
+    have : SecondCountableTopology ↥L'.M := Topology.IsEmbedding.subtypeVal.secondCountableTopology
+    exact IM.toIwasawaDecomp.exists_norm_coeff_le hKMo'
+  let V := (Measure.haar : Measure ↥I.K).real Set.univ
+  refine ⟨I, hIP, CM * Csup ^ 2 * V, by positivity, fun f hf f' hf' g => ?_⟩
+  have hpt : ∀ k : ↥I.K,
+      ‖⟪D.toFun f' ((k : ↥d.G) * g), D.toFun f k⟫_ℂ‖ ≤
+        (CM * (Csup * ‖f'‖) * (Csup * ‖f‖)) *
+          (Real.sqrt (Measure.modularCharacter
+            (⟨(mP ((k : ↥d.G) * g) : ↥d.G), L'.isLevi.le (mP _).property⟩ : ↥L'.P) : ℝ) *
+            IM.xi (mP ((k : ↥d.G) * g))) := fun k => by
+    obtain ⟨u, hu, k', hk', hkg⟩ := hmP ((k : ↥d.G) * g)
+    exact D.norm_inner_toFun_le_of_mul_eq L' hL' hLP hLU I IM hσ hCsup hCM hsup hKM hcoeff
+      hf hf' _ hu hk' k g hkg
+  have hcont_lhs : Continuous fun k : ↥I.K => ‖⟪D.toFun f' ((k : ↥d.G) * g), D.toFun f k⟫_ℂ‖ :=
+    (((D.continuous_toFun f').comp (continuous_subtypeVal.mul continuous_const)).inner
+      ((D.continuous_toFun f).comp continuous_subtypeVal)).norm
+  have hmP_k : Continuous fun k : ↥I.K => mP ((k : ↥d.G) * g) :=
+    hmP_cont.comp (continuous_subtypeVal.mul continuous_const)
+  have hcont_rhs : Continuous fun k : ↥I.K =>
+      Real.sqrt (Measure.modularCharacter
+        (⟨(mP ((k : ↥d.G) * g) : ↥d.G), L'.isLevi.le (mP _).property⟩ : ↥L'.P) : ℝ) *
+      IM.xi (mP ((k : ↥d.G) * g)) :=
+    (Real.continuous_sqrt.comp (NNReal.continuous_coe.comp
+      (TauCeti.continuous_modularCharacter.comp
+        ((continuous_subtypeVal.comp hmP_k).subtype_mk _)))).mul (IM.continuous_xi.comp hmP_k)
+  have hint_le := integral_mono
+    (hcont_lhs.integrable_of_hasCompactSupport (.of_compactSpace _)
+      (μ := (Measure.haar : Measure ↥I.K)))
+    ((hcont_rhs.integrable_of_hasCompactSupport (.of_compactSpace _)
+      (μ := (Measure.haar : Measure ↥I.K))).const_mul (CM * (Csup * ‖f'‖) * (Csup * ‖f‖))) hpt
+  exact (hint_le.trans_eq ((integral_const_mul _ _).trans (congrArg _ (hint_eq g)))).trans_eq
+    (by ring)
+
 include L hL in
 /-- **Uniform `Ξ^G`-bound on the compact-picture amplitude integral** (BP §2.3, p. 47):
 `∫_K |⟪f'(k g), f(k)⟫| dk ≤ C ‖f‖ ‖f'‖ Ξ^G(g)` for all `f, f' ∈ D.preFix K'` and all `g ∈ G(F)`,
@@ -1005,95 +1124,26 @@ theorem exists_integral_norm_inner_le_xiHC (IW : d.IwasawaDatum)
   obtain ⟨K₁, hK₁o, hK₁c, hK₁le⟩ := exists_compactOpenSubgroup_subset (G₀ := ↥d.G) _
     (hK'o.mem_nhds K'.one_mem)
   have hpre_le : D.preFix K' ≤ D.preFix K₁ := fun f hf k hk => hf k (hK₁le hk)
-  -- Step 1: refine `D.P` to a minimal parabolic and pick compatible Iwasawa pairs `(I, IM)`.
   obtain ⟨L', hLM, hLP, hLU⟩ := L.exists_flagLeviDatum_eq_of_isLevi hL
   obtain ⟨FW0, hFW0, hFW0le⟩ := L'.FW.exists_isFull_flagStab_le d.nondeg
   obtain ⟨FV0, hFV0, hFV0le⟩ := L'.FV.exists_isFull_flagStab_le d.nondeg_QV
   have hP0le : d.whittB FW0 FV0 ≤ L'.P := fun g hg => ⟨hFW0le hg.1, hFV0le hg.2⟩
-  obtain ⟨I, IM, hIP, hIMP, hIMK⟩ := L'.exists_compatible_iwasawaPairs FW0 FV0 hFW0 hFV0 hP0le
-  obtain ⟨mP, hmP_cont, hmP⟩ := L'.exists_continuous_mP I (hIP.symm ▸ hP0le)
-  -- Step 2: compare `I.xi` with `IW.xiHC` and `∫_{D.K}` with `∫_{I.K}`.
-  obtain ⟨IW₀, hIW₀W, hIW₀V⟩ := exists_iwasawaDatum_of_isFull (d := d) hFW0 hFV0
-  obtain ⟨_, C₁, _, hC₁, hξ₁⟩ := I.toIwasawaDecomp.exists_xi_equiv IW₀.toIwasawaDecomp
-    (hIP.trans (by change d.whittB FW0 FV0 = d.whittB IW₀.FW IW₀.FV; rw [hIW₀W, hIW₀V]))
-  obtain ⟨_, C₂, _, hC₂, hξ₂⟩ := IW₀.exists_xiHC_equiv_of_isFull IW
-  have hIxi : ∀ g, I.xi g ≤ C₁ * C₂ * IW.xiHC g := fun g =>
-    (hξ₁ g).2.trans ((mul_le_mul_of_nonneg_left (hξ₂ g).2 hC₁.le).trans_eq (mul_assoc _ _ _).symm)
-  let J_iw : IwasawaDecomp ↥d.G :=
-    { P := D.P, K := I.K, isClosed_P := d.isClosed_whittB D.FW D.FV, isCompact_K := I.isCompact_K,
-      mul_eq := fun g => by
-        obtain ⟨p, hp, k, hk, rfl⟩ := I.mul_eq g
-        have hp' : p ∈ d.whittB D.FW D.FV := hLP ▸ hP0le (hIP ▸ hp)
-        exact ⟨p, hp', k, hk, rfl⟩ }
-  obtain ⟨cK, hcK, hKeq⟩ := D.toIwasawaDecomp.exists_integral_K_eq_mul J_iw rfl
-  -- Step 3: uniform sup bound, common Levi stabilizer, and `IM.xi` coefficient bound on `L'.M`.
-  obtain ⟨Csup, hCsup, hsup⟩ := D.exists_norm_toFun_le_of_isCompact hK₁o I.isCompact_K
-  obtain ⟨KM, hKMo, hKM⟩ := D.exists_open_leviFix_of_isCompact hK₁o hK₁c I.isCompact_K
-  have hL' : d.IsLevi D.FW D.FV L'.M := hLM.symm ▸ hL
-  have hKMo' : IsOpen ((KM.comap hL'.leviQuotContinuousMulEquiv.toMonoidHom : Subgroup ↥L'.M) :
-      Set ↥L'.M) := hKMo.preimage hL'.leviQuotContinuousMulEquiv.continuous
-  have : SecondCountableTopology ↥L'.M := Topology.IsEmbedding.subtypeVal.secondCountableTopology
-  obtain ⟨CM, hCM, hcoeff⟩ := IM.toIwasawaDecomp.exists_norm_coeff_le hKMo'
-  -- Step 4: swap to `I.K`, apply the pointwise bound, and evaluate via `L'.xi_eq_integral_K`.
-  set V := (Measure.haar : Measure ↥I.K).real Set.univ
-  refine ⟨cK * (CM * Csup ^ 2 * V * (C₁ * C₂)), by positivity, fun f hf f' hf' g => ?_⟩
-  have hswap : ∫ k : ↥D.K, ‖⟪D.toFun f' ((k : ↥d.G) * g), D.toFun f k⟫_ℂ‖ ∂Measure.haar =
-      cK * ∫ k : ↥I.K, ‖⟪D.toFun f' ((k : ↥d.G) * g), D.toFun f k⟫_ℂ‖ ∂Measure.haar := by
-    have hC := hKeq (fun x => (‖⟪D.toFun f' (x * g), D.toFun f x⟫_ℂ‖ : ℂ))
-      (Complex.continuous_ofReal.comp ((((D.continuous_toFun f').comp
-        (continuous_id.mul continuous_const)).inner (D.continuous_toFun f)).norm))
-      (fun p x => by
-        have hun : ⟪D.σ.ρ (QuotientGroup.mk p) (D.toFun f' (x * g)),
-            D.σ.ρ (QuotientGroup.mk p) (D.toFun f x)⟫_ℂ = ⟪D.toFun f' (x * g), D.toFun f x⟫_ℂ :=
-          D.σ.isUnitary.inner_map_map _ _ _
-        rw [mul_assoc, D.apply_mul_of_mem (D.toFun_mem f') p (x * g),
-          D.apply_mul_of_mem (D.toFun_mem f) p x, inner_smul_left, inner_smul_right,
-          hun, Complex.conj_ofReal, ← mul_assoc, ← Complex.ofReal_mul,
-          Real.mul_self_sqrt (D.toIwasawaDecomp.delta_pos p).le, norm_mul, Complex.norm_real,
-          Real.norm_of_nonneg (D.toIwasawaDecomp.delta_pos p).le, Complex.ofReal_mul])
-    simp only [integral_complex_ofReal, ← Complex.ofReal_mul, Complex.ofReal_inj] at hC
-    exact hC
-  rw [hswap]
-  have hpt : ∀ k : ↥I.K,
-      ‖⟪D.toFun f' ((k : ↥d.G) * g), D.toFun f k⟫_ℂ‖ ≤
-        CM * (Csup * ‖f'‖) * (Csup * ‖f‖) *
-          (Real.sqrt (Measure.modularCharacter
-            (⟨(mP ((k : ↥d.G) * g) : ↥d.G), L'.isLevi.le (mP _).property⟩ : ↥L'.P) : ℝ) *
-            IM.xi (mP ((k : ↥d.G) * g))) := fun k => by
-    obtain ⟨u, hu, k', hk', hkg⟩ := hmP ((k : ↥d.G) * g)
-    exact D.norm_inner_toFun_le_of_mul_eq L' hL' hLP hLU I IM hσ hCsup hCM hsup hKM hcoeff
-      (hpre_le hf) (hpre_le hf') _ hu hk' k g hkg
-  have hcont_lhs : Continuous fun k : ↥I.K => ‖⟪D.toFun f' ((k : ↥d.G) * g), D.toFun f k⟫_ℂ‖ :=
-    (((D.continuous_toFun f').comp (continuous_subtypeVal.mul continuous_const)).inner
-      ((D.continuous_toFun f).comp continuous_subtypeVal)).norm
-  have hmP_k : Continuous fun k : ↥I.K => mP ((k : ↥d.G) * g) :=
-    hmP_cont.comp (continuous_subtypeVal.mul continuous_const)
-  have hcont_rhs : Continuous fun k : ↥I.K =>
-      Real.sqrt (Measure.modularCharacter
-        (⟨(mP ((k : ↥d.G) * g) : ↥d.G), L'.isLevi.le (mP _).property⟩ : ↥L'.P) : ℝ) *
-      IM.xi (mP ((k : ↥d.G) * g)) :=
-    (Real.continuous_sqrt.comp (NNReal.continuous_coe.comp
-      (TauCeti.continuous_modularCharacter.comp
-        ((continuous_subtypeVal.comp hmP_k).subtype_mk _)))).mul (IM.continuous_xi.comp hmP_k)
-  have hint_eq : ∫ k : ↥I.K,
-        Real.sqrt (Measure.modularCharacter
-          (⟨(mP ((k : ↥d.G) * g) : ↥d.G), L'.isLevi.le (mP _).property⟩ : ↥L'.P) : ℝ) *
-        IM.xi (mP ((k : ↥d.G) * g)) ∂Measure.haar = V * I.xi g := by
-    have hxi := L'.xi_eq_integral_K hFW0 hFV0 hP0le I hIP IM hIMP hIMK mP hmP g
-    have hVpos : 0 < V := I.toIwasawaDecomp.haar_K_toReal_pos
-    rw [hxi]; change _ = V * (V⁻¹ * _); field_simp [hVpos.ne']
-  have hint_le := integral_mono
-    (hcont_lhs.integrable_of_hasCompactSupport (.of_compactSpace _)
-      (μ := (Measure.haar : Measure ↥I.K)))
-    ((hcont_rhs.integrable_of_hasCompactSupport (.of_compactSpace _)
-      (μ := (Measure.haar : Measure ↥I.K))).const_mul (CM * (Csup * ‖f'‖) * (Csup * ‖f‖))) hpt
-  rw [integral_const_mul, hint_eq] at hint_le
-  calc cK * ∫ k : ↥I.K, ‖⟪D.toFun f' ((k : ↥d.G) * g), D.toFun f k⟫_ℂ‖ ∂Measure.haar
-      ≤ cK * (CM * (Csup * ‖f'‖) * (Csup * ‖f‖) * (V * I.xi g)) :=
-        mul_le_mul_of_nonneg_left hint_le hcK.le
-    _ ≤ cK * (CM * (Csup * ‖f'‖) * (Csup * ‖f‖) * (V * (C₁ * C₂ * IW.xiHC g))) := by
-        gcongr; exact hIxi g
-    _ = cK * (CM * Csup ^ 2 * V * (C₁ * C₂)) * ‖f‖ * ‖f'‖ * IW.xiHC g := by ring
+  obtain ⟨I, hIP, C, hC, hbd⟩ := D.exists_integral_iwasawa_le_xi L' (hLM.symm ▸ hL) hLP hLU
+    hFW0 hFV0 hP0le hσ hK₁o hK₁c
+  obtain ⟨C₀, hC₀, hIxi⟩ := exists_xi_le_mul_xiHC hFW0 hFV0 IW I hIP
+  have hIPD : I.P ≤ D.P := fun x hx => by
+    change x ∈ d.whittB D.FW D.FV
+    rw [← hLP]
+    exact hP0le (hIP ▸ hx)
+  obtain ⟨cK, hcK, hswap⟩ := D.exists_integral_DK_eq_mul_iwasawa I hIPD
+  refine ⟨cK * C * C₀, by positivity, fun f hf f' hf' g => ?_⟩
+  calc ∫ k : ↥D.K, ‖⟪D.toFun f' ((k : ↥d.G) * g), D.toFun f k⟫_ℂ‖ ∂Measure.haar
+      = cK * ∫ k : ↥I.K, ‖⟪D.toFun f' ((k : ↥d.G) * g), D.toFun f k⟫_ℂ‖ ∂Measure.haar :=
+        hswap f f' g
+    _ ≤ cK * (C * ‖f‖ * ‖f'‖ * I.xi g) :=
+        mul_le_mul_of_nonneg_left (hbd f (hpre_le hf) f' (hpre_le hf') g) hcK.le
+    _ ≤ cK * (C * ‖f‖ * ‖f'‖ * (C₀ * IW.xiHC g)) := by gcongr; exact hIxi g
+    _ = cK * C * C₀ * ‖f‖ * ‖f'‖ * IW.xiHC g := by ring
 
 /-! ## 7. Smoothness and derivative bounds for matrix coefficients -/
 

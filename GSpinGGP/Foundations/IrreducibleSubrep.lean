@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.Foundations.Representations
 import TauCeti.RepresentationTheory.Continuous.InvariantComplement
 import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
+import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 
 /-!
 # Irreducible subrepresentations and weak containment
@@ -238,6 +239,66 @@ theorem exists_isIrreducible_of_fixedSpace (π : UnitaryRep G) (K : Subgroup G)
       ∃ T : σ'.H →ₗᵢ[ℂ] π.H, ∀ g v, T (σ'.ρ g v) = π.ρ g (T v) := by
   obtain ⟨W, hW, hWi, -, hirr, -⟩ := π.exists_le_isIrreducible_subrep K W₀ hW₀ hW₀i hfin hne
   exact ⟨π.subrep W hW hWi, hirr, π.exists_isometry_subrep W hW hWi⟩
+
+/-- **Orthogonal direct summand from an isometric intertwiner**: if `T : ρ.H →ₗᵢ[ℂ] π.H`
+intertwines two unitary representations, then `W = range T` is a closed `π`-invariant subspace
+complemented by its closed `π`-invariant orthogonal complement `Wᗮ`, `ρ` is unitarily equivalent
+to `π|_W`, and `T†` is an intertwining left-inverse of `T`. -/
+theorem exists_directSummand_of_isometry {ρ π : UnitaryRep G}
+    (T : ρ.H →ₗᵢ[ℂ] π.H) (hT : ∀ g v, T (ρ.ρ g v) = π.ρ g (T v)) :
+    ∃ (W : Submodule ℂ π.H) (hWc : IsClosed (W : Set π.H))
+      (hWi : ∀ g, ∀ v ∈ W, π.ρ g v ∈ W),
+      ρ.IsEquivalent (π.subrep W hWc hWi) ∧
+      IsCompl W Wᗮ ∧
+      (∀ g, ∀ v ∈ Wᗮ, π.ρ g v ∈ Wᗮ) ∧
+      ∃ S : π.H →L[ℂ] ρ.H, (∀ v, S (T v) = v) ∧ (∀ g v, S (π.ρ g v) = ρ.ρ g (S v)) := by
+  let W : Submodule ℂ π.H := T.toLinearMap.range
+  have hWc : IsClosed (W : Set π.H) := T.isometry.isClosedEmbedding.isClosed_range
+  have hWi : ∀ g, ∀ v ∈ W, π.ρ g v ∈ W := by
+    rintro g _ ⟨x, rfl⟩
+    exact ⟨ρ.ρ g x, hT g x⟩
+  have : CompleteSpace ↥W := hWc.completeSpace_coe
+  let T' : ρ.H →ₗᵢ[ℂ] (π.subrep W hWc hWi).H :=
+    { toLinearMap := T.toLinearMap.codRestrict W fun x => ⟨x, rfl⟩
+      norm_map' := T.norm_map }
+  let e : ρ.H ≃ₗᵢ[ℂ] (π.subrep W hWc hWi).H :=
+    LinearIsometryEquiv.ofSurjective T' fun ⟨_, x, hx⟩ => ⟨x, Subtype.ext hx⟩
+  let T_int : ContIntertwiningMap ρ.toContRepresentation π.toContRepresentation :=
+    ⟨T.toContinuousLinearMap, fun g => ContinuousLinearMap.ext (hT g)⟩
+  let S := T_int.adjoint ρ.isUnitary π.isUnitary
+  exact ⟨W, hWc, hWi, ⟨e, fun g v => Subtype.ext (hT g v)⟩, W.isCompl_orthogonal,
+    fun g _ hv => π.isUnitary.apply_mem_orthogonal hWi g hv, S.toContinuousLinearMap,
+    fun v => ext_inner_left ℂ fun u =>
+      (ContinuousLinearMap.adjoint_inner_right T.toContinuousLinearMap u (T v)).trans
+        (T.inner_map_map u v),
+    fun g v => DFunLike.congr_fun (S.isIntertwining' g) v⟩
+
+/-- Composing an isometric intertwiner `T : ρ → σ` with a unitary equivalence `σ ≃ π` embeds `ρ`
+as an orthogonal direct summand of `π`. -/
+theorem exists_directSummand_of_isometry_equiv {ρ σ π : UnitaryRep G}
+    (T : ρ.H →ₗᵢ[ℂ] σ.H) (hT : ∀ g v, T (ρ.ρ g v) = σ.ρ g (T v)) (he : σ.IsEquivalent π) :
+    ∃ (S : ρ.H →ₗᵢ[ℂ] π.H), (∀ g v, S (ρ.ρ g v) = π.ρ g (S v)) ∧
+      ∃ (W : Submodule ℂ π.H) (hWc : IsClosed (W : Set π.H))
+        (hWi : ∀ g, ∀ v ∈ W, π.ρ g v ∈ W),
+        ρ.IsEquivalent (π.subrep W hWc hWi) ∧
+        IsCompl W Wᗮ ∧
+        (∀ g, ∀ v ∈ Wᗮ, π.ρ g v ∈ Wᗮ) ∧
+        ∃ L : π.H →L[ℂ] ρ.H, (∀ v, L (S v) = v) ∧ (∀ g v, L (π.ρ g v) = ρ.ρ g (L v)) := by
+  obtain ⟨e, he⟩ := he
+  let S : ρ.H →ₗᵢ[ℂ] π.H := e.toLinearIsometry.comp T
+  have hS : ∀ g v, S (ρ.ρ g v) = π.ρ g (S v) := fun g v => by
+    change e (T (ρ.ρ g v)) = π.ρ g (e (T v))
+    rw [hT g v, he g (T v)]
+  exact ⟨S, hS, exists_directSummand_of_isometry S hS⟩
+
+/-- Pulling back a unitary representation along inner conjugation `x ↦ g * x * g⁻¹` gives a
+unitarily equivalent representation (via `π.ρ g`). -/
+theorem isEquivalent_comap_conj [IsTopologicalGroup G] (π : UnitaryRep G) (g : G) :
+    π.IsEquivalent (π.comap (TauCeti.ContinuousAut.conj g).toMonoidHom
+      (TauCeti.ContinuousAut.conj g).continuous) := by
+  refine ⟨π.isUnitary.toLinearIsometryEquiv g, fun x v => ?_⟩
+  change (π.ρ g * π.ρ x) v = (π.ρ (g * x * g⁻¹) * π.ρ g) v
+  rw [← map_mul, ← map_mul, mul_assoc, inv_mul_cancel, mul_one]
 
 end UnitaryRep
 

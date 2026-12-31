@@ -37,15 +37,16 @@ theorem strict_of_top (hP : D.P = ⊤) {v : D.σ.H} (hv : v ∉ smoothVectors D.
     (D.σ.strongCont v).comp (continuous_quotient_mk'.comp hq)
   refine ⟨f, ⟨fun p g => ?_, (Complex.continuous_ofReal.comp
     (Real.continuous_sqrt.comp hδc)).smul hσ⟩, fun hs => hv ?_⟩
-  · have hpq : q ((p : ↥d.G) * g) = p * q g := rfl
-    have hδ := D.toIwasawaDecomp.delta_mul p (q g)
-    have hδ0 : 0 ≤ D.toIwasawaDecomp.delta p := (D.toIwasawaDecomp.delta_pos p).le
+  · let p' : ↥D.P := p
+    have hpq : q ((p : ↥d.G) * g) = p' * q g := rfl
+    have hδ := D.toIwasawaDecomp.delta_mul p' (q g)
+    have hδ0 : 0 ≤ D.toIwasawaDecomp.delta p' := (D.toIwasawaDecomp.delta_pos p').le
     have hs := (congrArg Real.sqrt hδ).trans (Real.sqrt_mul hδ0 _)
-    have hr : D.σ.ρ (QuotientGroup.mk (p * q g)) v =
-        D.σ.ρ (QuotientGroup.mk p) (D.σ.ρ (QuotientGroup.mk (q g)) v) := by
+    have hr : D.σ.ρ (QuotientGroup.mk (p' * q g)) v =
+        D.σ.ρ (QuotientGroup.mk p') (D.σ.ρ (QuotientGroup.mk (q g)) v) := by
       rw [QuotientGroup.mk_mul, map_mul]; rfl
     refine (congrArg₂ (fun (a : ℝ) w => (a : ℂ) • w) hs hr).trans ?_
-    change _ = _ • D.σ.ρ (QuotientGroup.mk p) (_ • _)
+    change _ = _ • D.σ.ρ (QuotientGroup.mk p') (_ • _)
     rw [map_smul, smul_smul, Complex.ofReal_mul]
   · obtain ⟨-, K', hK', i⟩ := hs
     obtain ⟨K₁, h1, h1o, h1c⟩ : ∃ K₁ : Subgroup ↥D.P, K₁ ≤ K'.subgroupOf D.P ∧

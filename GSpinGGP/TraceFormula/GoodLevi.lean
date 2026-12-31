@@ -132,6 +132,65 @@ def xiHQ (L : d.FlagLeviDatum) (IM : IwasawaDecomp ↥L.M) (s : ↥(d.HQ L.FW L.
 
 /-! ## 2. The kernel `T(x, y) = δ_Q̄(l(x))^{1/2} δ_Q̄(l(y))^{1/2} Ξ^L(l(x)⁻¹ l(y))` -/
 
+/-- `A_{G,H}(F)` is closed in `H_Q̄(F)`. -/
+instance isClosed_AGHinHQ (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV) :
+    IsClosed (d.AGHinHQ FW FV : Set ↥(d.HQ FW FV)) :=
+  d.isClosed_AGHinH.preimage (f := Subgroup.inclusion (inf_le_left : d.HQ FW FV ≤ d.H))
+    (continuous_subtypeVal.subtype_mk _)
+
+private abbrev ofLe {G : Type*} [Group G] [TopologicalSpace G] (I : IwasawaDecomp G)
+    (Q : Subgroup G) (hQ : IsClosed (Q : Set G)) (hIQ : I.P ≤ Q) : IwasawaDecomp G where
+  P := Q
+  K := I.K
+  isClosed_P := hQ
+  isCompact_K := I.isCompact_K
+  mul_eq g := let ⟨p, hp, k, hk, h⟩ := I.mul_eq g; ⟨p, hIQ hp, k, hk, h⟩
+
+private theorem ofLe_exists_lintegral_inf_lt_top {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [LocallyCompactSpace G] [T2Space G] [SecondCountableTopology G]
+    [MeasurableSpace G] [BorelSpace G] (I : IwasawaDecomp G) (Q : Subgroup G)
+    (hQ : IsClosed (Q : Set G)) [LocallyCompactSpace ↥Q] (hIQ : I.P ≤ Q) (H : Subgroup G)
+    [LocallyCompactSpace ↥H] (hH : IsClosed (H : Set G)) [(haar : Measure G).IsMulRightInvariant]
+    [(haar : Measure ↥H).IsMulRightInvariant] (hopen : IsOpen ((H : Set G) * (Q : Set G)))
+    (A : Subgroup G) (hAP : A ≤ Q) [IsClosed (A.subgroupOf H : Set ↥H)]
+    [(A.subgroupOf H).Normal] [(A.subgroupOf (H ⊓ Q)).Normal]
+    [MeasurableSpace (↥H ⧸ A.subgroupOf H)] [BorelSpace (↥H ⧸ A.subgroupOf H)]
+    [MeasurableSpace (↥(H ⊓ Q) ⧸ A.subgroupOf (H ⊓ Q))]
+    [BorelSpace (↥(H ⊓ Q) ⧸ A.subgroupOf (H ⊓ Q))]
+    [LocallyCompactSpace (↥(H ⊓ Q) ⧸ A.subgroupOf (H ⊓ Q))]
+    {T : G → G → ℝ≥0∞} (hT : Measurable (Function.uncurry T))
+    (hTP : ∀ (p : ↥Q) x y, T (p * x) (p * y) = modularCharacter p * T x y)
+    (hTA : ∀ x y, ∀ a ∈ A, T x (y * a) = T x y)
+    {ω : ↥H → ℝ≥0∞} (hω : Measurable ω) (hωA : ∀ h, ∀ a ∈ A.subgroupOf H, ω (h * a) = ω h)
+    (hfin : ∫⁻ q : ↥H ⧸ A.subgroupOf H, ω (Quotient.out q) *
+      ∫⁻ k : ↥I.K, T k (k * (Quotient.out q : ↥H)) ∂haar ∂haar < ⊤) :
+    ∃ x y : ↥H, ∫⁻ q : ↥(H ⊓ Q) ⧸ A.subgroupOf (H ⊓ Q),
+      ω (x⁻¹ * Subgroup.inclusion inf_le_left (Quotient.out q) * y) *
+        T x ((Quotient.out q : ↥(H ⊓ Q)) * y) ∂haar < ⊤ :=
+  (ofLe I Q hQ hIQ).exists_lintegral_inf_lt_top H hH hopen A hAP hT hTP hTA hω hωA hfin
+
+private theorem lintegral_ofReal_le_of_bound {K : Type*} [MeasurableSpace K] {μ : Measure K}
+    {g f : K → ℝ} {C₁ C₂ v x y : ℝ} (hC₁ : 0 < C₁) (hv : 0 < v)
+    (hf_int : Integrable f μ) (hf0 : ∀ k, 0 ≤ f k) (hgle : ∀ k, g k ≤ C₁ * f k)
+    (hxi : x = v⁻¹ * ∫ k, f k ∂μ) (hx : x ≤ C₂ * y) :
+    ∫⁻ k, ENNReal.ofReal (g k) ∂μ ≤ ENNReal.ofReal (C₁ * v * C₂ * y) := by
+  calc _ ≤ ∫⁻ k, ENNReal.ofReal (C₁ * f k) ∂μ :=
+        lintegral_mono fun k => ENNReal.ofReal_le_ofReal (hgle k)
+    _ = ENNReal.ofReal (C₁ * ∫ k, f k ∂μ) := by
+        rw [← integral_const_mul, ofReal_integral_eq_lintegral_ofReal (hf_int.const_mul _)
+          (.of_forall fun k => mul_nonneg hC₁.le (hf0 k))]
+    _ ≤ _ := by
+        refine ENNReal.ofReal_le_ofReal ?_
+        have e : ∫ k, f k ∂μ = v * x := by
+          rw [hxi, ← mul_assoc, mul_inv_cancel₀ hv.ne', one_mul]
+        rw [e]
+        calc C₁ * (v * x) ≤ C₁ * (v * (C₂ * y)) := by gcongr
+          _ = _ := by ring
+
+section PrivateLocalField
+
+variable {F : Type} [NontriviallyNormedField F] [LocalField F] {d : GGPData F}
+
 namespace FlagLeviDatum
 
 variable (L : d.FlagLeviDatum)
@@ -144,27 +203,21 @@ private theorem mul_proj_comm {a : ↥d.G} (ha : a ∈ L.P) (hac : ∀ g, g * a 
   rw [← map_mul, ← map_mul]
   exact congrArg _ (Subtype.ext (hac _))
 
-/-- `l(P₀) ⊆ P₀` for a minimal parabolic subgroup `P₀ ⊆ Q̄`. -/
-private theorem coe_proj_mem {FW₀ : IsotropicFlag d.QW} {FV₀ : IsotropicFlag d.QV}
-    (hW₀ : FW₀.IsFull) (hV₀ : FV₀.IsFull) (hP : d.whittB FW₀ FV₀ ≤ L.P) {a : ↥d.G}
-    (ha : a ∈ d.whittB FW₀ FV₀) : (L.isLevi.proj ⟨a, hP ha⟩ : ↥d.G) ∈ d.whittB FW₀ FV₀ := by
-  have h := L.U_le_whittB_of_le hW₀ hV₀ hP (L.isLevi.inv_proj_mul_mem ⟨a, hP ha⟩)
-  simpa using mul_mem ha (inv_mem h)
-
 /-- The decomposition `G = Q̄ K`. -/
-@[reducible] private def iwasawaP (I : IwasawaDecomp ↥d.G) (hIP : I.P ≤ L.P) :
-    IwasawaDecomp ↥d.G where
-  P := L.P
-  K := I.K
-  isClosed_P := d.isClosed_whittB _ _
-  isCompact_K := I.isCompact_K
-  mul_eq g := let ⟨p, hp, k, hk, h⟩ := I.mul_eq g; ⟨p, hIP hp, k, hk, h⟩
+private def iwasawaP (I : IwasawaDecomp ↥d.G) (hIP : I.P ≤ L.P) :
+    IwasawaDecomp ↥d.G :=
+  ofLe I L.P (d.isClosed_whittB _ _) hIP
+
+private theorem iwasawaP_rho_eq_delta (I : IwasawaDecomp ↥d.G) (hIP : I.P ≤ L.P) {p : ↥L.P}
+    {k : ↥d.G} (hk : k ∈ I.K) {g : ↥d.G} (h : g = p * k) :
+    (L.iwasawaP I hIP).rho g = modularCharacter p :=
+  (L.iwasawaP I hIP).rho_eq_delta (p := p) hk h
 
 /-- `K_L`, the image of `K ∩ Q̄` in `L`. -/
 private def imageK (K : Subgroup ↥d.G) : Subgroup ↥L.M := (K.subgroupOf L.P).map L.isLevi.proj
 
 /-- The decomposition `L = (P₀ ∩ L) K_L`. -/
-@[reducible] private def iwasawaM (I : IwasawaDecomp ↥d.G) (IM : IwasawaDecomp ↥L.M)
+private def iwasawaM (I : IwasawaDecomp ↥d.G) (IM : IwasawaDecomp ↥L.M)
     (hK : IM.K = I.K.subgroupOf L.M) : IwasawaDecomp ↥L.M where
   P := IM.P
   K := L.imageK I.K
@@ -175,6 +228,12 @@ private def imageK (K : Subgroup ↥d.G) : Subgroup ↥L.M := (K.subgroupOf L.P)
     obtain ⟨p, hp, k, hk, h⟩ := IM.mul_eq m
     rw [hK] at hk
     exact ⟨p, hp, k, ⟨⟨k, L.isLevi.le k.2⟩, hk, L.isLevi.proj_coe k⟩, h⟩
+
+private theorem iwasawaM_K (I : IwasawaDecomp ↥d.G) (IM : IwasawaDecomp ↥L.M)
+    (hK : IM.K = I.K.subgroupOf L.M) : (L.iwasawaM I IM hK).K = L.imageK I.K := rfl
+
+private theorem iwasawaM_P (I : IwasawaDecomp ↥d.G) (IM : IwasawaDecomp ↥L.M)
+    (hK : IM.K = I.K.subgroupOf L.M) : (L.iwasawaM I IM hK).P = IM.P := rfl
 
 variable {L} {K : Subgroup ↥d.G}
 
@@ -311,13 +370,92 @@ private theorem exists_le_kernel (x y : ↥d.G) : ∃ C : ℝ, 0 < C ∧ ∀ s :
 
 end KernelEquivariance
 
+/-- The integrand `k ↦ δ_Q̄(l(k h))^{1/2} Ξ^L(l(k h))` on `K`. -/
+private def xiIntegrand (L : d.FlagLeviDatum) (I : IwasawaPair ↥d.G) (IM : IwasawaPair ↥L.M)
+    (l : ↥d.G → ↥L.M) (h : ↥d.G) (k : ↥I.K) : ℝ :=
+  √(modularCharacter
+    (⟨(l ((k : ↥d.G) * h) : ↥d.G), L.isLevi.le (l _).property⟩ : ↥L.P) : ℝ) *
+    IM.xi (l ((k : ↥d.G) * h))
+
+/-- Pointwise bound `T(k, k h) ≤ C₁ δ_Q̄(l(k h))^{1/2} Ξ^L(l(k h))`. -/
+private theorem kernel_le_mul_xi (L : d.FlagLeviDatum) {I : IwasawaPair ↥d.G} (hIP : I.P ≤ L.P)
+    {IM : IwasawaPair ↥L.M} (hIMK : IM.K = I.K.subgroupOf L.M) {l : ↥d.G → ↥L.M}
+    (hl : ∀ g, ∃ u ∈ L.U, ∃ k ∈ I.K, g = (l g : ↥d.G) * u * k)
+    (hU : ∀ {u : ↥d.G} (hu : u ∈ L.U),
+      modularCharacter (⟨u, d.whittU_le_whittB _ _ hu⟩ : ↥L.P) = 1) {C₁ : ℝ}
+    (h₁ : ∀ m : ↥L.M, (L.iwasawaM (I : IwasawaDecomp ↥d.G) (IM : IwasawaDecomp ↥L.M) hIMK).xi m ≤
+      C₁ * IM.xi m) (h : ↥d.G) (k : ↥I.K) :
+    FlagLeviDatum.kernel l hIP
+      (L.iwasawaM (I : IwasawaDecomp ↥d.G) (IM : IwasawaDecomp ↥L.M) hIMK) k (k * h) ≤
+      C₁ * xiIntegrand L I IM l h k := by
+  unfold xiIntegrand
+  rw [kernel_of_mem hIP _ (L.iwasawaM_K _ _ _) hl k.2]
+  obtain ⟨p, hp, k', hk', e, hu⟩ := FlagLeviDatum.exists_eq_mul hl ((k : ↥d.G) * h)
+  have hρ : (L.iwasawaP (I : IwasawaDecomp ↥d.G) hIP).rho (k * h) = modularCharacter
+      (⟨(l ((k : ↥d.G) * h) : ↥d.G), L.isLevi.le (l _).property⟩ : ↥L.P) := by
+    rw [L.iwasawaP_rho_eq_delta _ hIP hk' e]
+    have e' : p = ⟨(l ((k : ↥d.G) * h) : ↥d.G), L.isLevi.le (l _).property⟩ *
+        ⟨_, d.whittU_le_whittB _ _ hu⟩ := Subtype.ext (by simp)
+    conv_lhs => rw [e', map_mul, hU hu, mul_one]
+  rw [hρ]
+  calc _ ≤ √(modularCharacter (⟨(l ((k : ↥d.G) * h) : ↥d.G),
+          L.isLevi.le (l _).property⟩ : ↥L.P) : ℝ) * (C₁ * IM.xi (l ((k : ↥d.G) * h))) := by
+        gcongr; exact h₁ _
+    _ = _ := by ring
+
+/-- Continuity and integrability of `k ↦ δ_Q̄(l(k h))^{1/2} Ξ^L(l(k h))` on `K`. -/
+private theorem integrable_xi_integrand (L : d.FlagLeviDatum) (I : IwasawaPair ↥d.G)
+    (IM : IwasawaPair ↥L.M) {l : ↥d.G → ↥L.M} (hlc : Continuous l) (h : ↥d.G) :
+    Integrable (xiIntegrand L I IM l h) haar := by
+  have hlk : Continuous fun k : ↥I.K => l ((k : ↥d.G) * h) :=
+    hlc.comp (continuous_subtypeVal.mul continuous_const)
+  have hfc : Continuous (xiIntegrand L I IM l h) :=
+    (Real.continuous_sqrt.comp (NNReal.continuous_coe.comp
+      (TauCeti.continuous_modularCharacter.comp
+        ((continuous_subtypeVal.comp hlk).subtype_mk _)))).mul
+      ((IM : IwasawaDecomp ↥L.M).continuous_xi.comp hlk)
+  exact hfc.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+
+private theorem xiIntegrand_nonneg (L : d.FlagLeviDatum) (I : IwasawaPair ↥d.G)
+    (IM : IwasawaPair ↥L.M) (l : ↥d.G → ↥L.M) (h : ↥d.G) (k : ↥I.K) :
+    0 ≤ xiIntegrand L I IM l h k :=
+  mul_nonneg (Real.sqrt_nonneg _) ((IM : IwasawaDecomp ↥L.M).xi_nonneg _)
+
+end PrivateLocalField
+
+/-- `l(P₀) ⊆ P₀` for a minimal parabolic subgroup `P₀ ⊆ Q̄`. -/
+private theorem FlagLeviDatum.coe_proj_mem (L : d.FlagLeviDatum) {FW₀ : IsotropicFlag d.QW}
+    {FV₀ : IsotropicFlag d.QV} (hW₀ : FW₀.IsFull) (hV₀ : FV₀.IsFull)
+    (hP : d.whittB FW₀ FV₀ ≤ L.P) {a : ↥d.G} (ha : a ∈ d.whittB FW₀ FV₀) :
+    (L.isLevi.proj ⟨a, hP ha⟩ : ↥d.G) ∈ d.whittB FW₀ FV₀ := by
+  have h := L.U_le_whittB_of_le hW₀ hV₀ hP (L.isLevi.inv_proj_mul_mem ⟨a, hP ha⟩)
+  simpa using mul_mem ha (inv_mem h)
+
 /-! ## 3. The convergence of `∫ Ξ^L` over `H_Q̄/A_{G,H}` -/
 
-/-- `A_{G,H}(F)` is closed in `H_Q̄(F)`. -/
-instance isClosed_AGHinHQ (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV) :
-    IsClosed (d.AGHinHQ FW FV : Set ↥(d.HQ FW FV)) :=
-  d.isClosed_AGHinH.preimage (f := Subgroup.inclusion (inf_le_left : d.HQ FW FV ≤ d.H))
-    (continuous_subtypeVal.subtype_mk _)
+/-- Fixed-`h` integral bound `∫_K T(k, k h) dk ≤ C₁ vol(K) C₂ Ξ^G(h)`. -/
+private theorem lintegral_kernel_le (L : d.FlagLeviDatum) (IW : d.IwasawaDatum)
+    (hP : IW.P0 ≤ L.P) {I : IwasawaPair ↥d.G} (hI : I.P = d.whittB IW.FW IW.FV)
+    (hIP : I.P ≤ L.P) {IM : IwasawaPair ↥L.M} (hIMP : IM.P = I.P.subgroupOf L.M)
+    (hIMK : IM.K = I.K.subgroupOf L.M) {l : ↥d.G → ↥L.M} (hlc : Continuous l)
+    (hl : ∀ g, ∃ u ∈ L.U, ∃ k ∈ I.K, g = (l g : ↥d.G) * u * k)
+    {C₁ C₂ : ℝ} (hC₁ : 0 < C₁)
+    (h₁ : ∀ m : ↥L.M, (L.iwasawaM (I : IwasawaDecomp ↥d.G) (IM : IwasawaDecomp ↥L.M) hIMK).xi m ≤
+      C₁ * IM.xi m) (h₂ : ∀ g : ↥d.G, I.xi g ≤ C₂ * IW.xiHC g) (h : ↥d.G) :
+    ∫⁻ k : ↥I.K, ENNReal.ofReal
+      (FlagLeviDatum.kernel l hIP (L.iwasawaM (I : IwasawaDecomp ↥d.G) (IM : IwasawaDecomp ↥L.M)
+        hIMK) k (k * h)) ∂haar ≤
+      ENNReal.ofReal (C₁ * ((haar : Measure ↥I.K) Set.univ).toReal * C₂ * IW.xiHC h) := by
+  have hxi : I.xi h = ((haar : Measure ↥I.K) Set.univ).toReal⁻¹ *
+      ∫ k, xiIntegrand L I IM l h k ∂haar :=
+    L.xi_eq_integral_K IW.fullW IW.fullV hP I hI IM hIMP hIMK l hl h
+  exact lintegral_ofReal_le_of_bound (f := xiIntegrand L I IM l h)
+    hC₁ (I : IwasawaDecomp ↥d.G).haar_K_toReal_pos
+    (integrable_xi_integrand L I IM hlc h) (xiIntegrand_nonneg L I IM l h)
+    (kernel_le_mul_xi L hIP hIMK hl
+      (fun hu => L.modularCharacter_P_eq_one_of_mem_U (d.isClosed_whittB _ _)
+        (d.whittU_le_whittB _ _) hu) h₁ h)
+    hxi (h₂ h)
 
 /-- `∫_K T(k, k h) dk ≤ B Ξ^G(h)`. -/
 private theorem exists_lintegral_kernel_le (L : d.FlagLeviDatum) (IW : d.IwasawaDatum)
@@ -330,58 +468,11 @@ private theorem exists_lintegral_kernel_le (L : d.FlagLeviDatum) (IW : d.Iwasawa
         hIMK) k (k * h)) ∂haar ≤ ENNReal.ofReal (B * IW.xiHC h) := by
   have : SecondCountableTopology ↥L.M := Topology.IsEmbedding.subtypeVal.secondCountableTopology
   set J := L.iwasawaM (I : IwasawaDecomp ↥d.G) (IM : IwasawaDecomp ↥L.M) hIMK
-  obtain ⟨C₁, hC₁, h₁⟩ := J.exists_xi_le_mul_xi (IM : IwasawaDecomp ↥L.M) rfl
+  obtain ⟨C₁, hC₁, h₁⟩ := J.exists_xi_le_mul_xi (IM : IwasawaDecomp ↥L.M) (L.iwasawaM_P _ _ _)
   obtain ⟨C₂, hC₂, h₂⟩ := (I : IwasawaDecomp ↥d.G).exists_xi_le_mul_xi IW.toIwasawaDecomp hI
   have hv := (I : IwasawaDecomp ↥d.G).haar_K_toReal_pos
-  set v := ((haar : Measure ↥I.K) Set.univ).toReal
-  refine ⟨C₁ * v * C₂, by positivity, fun h => ?_⟩
-  -- `f(k) = δ_Q̄(l(k h))^{1/2} Ξ^L(l(k h))`, whose integral over `K` is `vol(K) Ξ^G(h)`
-  set f : ↥I.K → ℝ := fun k => √(modularCharacter
-    (⟨(l ((k : ↥d.G) * h) : ↥d.G), L.isLevi.le (l _).property⟩ : ↥L.P) : ℝ) *
-      IM.xi (l ((k : ↥d.G) * h))
-  have hlk : Continuous fun k : ↥I.K => l ((k : ↥d.G) * h) :=
-    hlc.comp (continuous_subtypeVal.mul continuous_const)
-  have hfc : Continuous f :=
-    (Real.continuous_sqrt.comp (NNReal.continuous_coe.comp
-      (TauCeti.continuous_modularCharacter.comp
-        ((continuous_subtypeVal.comp hlk).subtype_mk _)))).mul
-      ((IM : IwasawaDecomp ↥L.M).continuous_xi.comp hlk)
-  have hf0 : ∀ k, 0 ≤ f k := fun k =>
-    mul_nonneg (Real.sqrt_nonneg _) ((IM : IwasawaDecomp ↥L.M).xi_nonneg _)
-  -- `T(k, k h) ≤ C₁ f(k)`
-  have hle : ∀ k : ↥I.K, FlagLeviDatum.kernel l hIP J k (k * h) ≤ C₁ * f k := fun k => by
-    rw [kernel_of_mem hIP J rfl hl k.2]
-    obtain ⟨p, hp, k', hk', e, hu⟩ := FlagLeviDatum.exists_eq_mul hl ((k : ↥d.G) * h)
-    have hρ : (L.iwasawaP (I : IwasawaDecomp ↥d.G) hIP).rho (k * h) = modularCharacter
-        (⟨(l ((k : ↥d.G) * h) : ↥d.G), L.isLevi.le (l _).property⟩ : ↥L.P) := by
-      rw [(L.iwasawaP (I : IwasawaDecomp ↥d.G) hIP).rho_eq_delta (p := p) hk' e]
-      have e' : p = ⟨(l ((k : ↥d.G) * h) : ↥d.G), L.isLevi.le (l _).property⟩ *
-          ⟨_, d.whittU_le_whittB _ _ hu⟩ := Subtype.ext (by simp)
-      have hU : modularCharacter (⟨_, d.whittU_le_whittB _ _ hu⟩ : ↥L.P) = 1 :=
-        L.modularCharacter_P_eq_one_of_mem_U (d.isClosed_whittB _ _) (d.whittU_le_whittB _ _) hu
-      change (modularCharacter p : ℝ) = _
-      conv_lhs => rw [e', map_mul, hU, mul_one]
-    rw [hρ]
-    calc _ ≤ √(modularCharacter (⟨(l ((k : ↥d.G) * h) : ↥d.G),
-            L.isLevi.le (l _).property⟩ : ↥L.P) : ℝ) * (C₁ * IM.xi (l ((k : ↥d.G) * h))) := by
-          gcongr; exact h₁ _
-      _ = _ := by ring
-  -- integrate over `K` and compare the two versions of `Ξ^G`
-  have hxi := L.xi_eq_integral_K IW.fullW IW.fullV hP I hI IM hIMP hIMK l hl h
-  have hint : Integrable f haar :=
-    hfc.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-  calc _ ≤ ∫⁻ k : ↥I.K, ENNReal.ofReal (C₁ * f k) ∂haar :=
-        lintegral_mono fun k => ENNReal.ofReal_le_ofReal (hle k)
-    _ = ENNReal.ofReal (C₁ * ∫ k, f k ∂haar) := by
-        rw [← integral_const_mul, ofReal_integral_eq_lintegral_ofReal (hint.const_mul _)
-          (.of_forall fun k => mul_nonneg hC₁.le (hf0 k))]
-    _ ≤ _ := by
-        refine ENNReal.ofReal_le_ofReal ?_
-        have e : ∫ k, f k ∂haar = v * I.xi h := by
-          rw [hxi, ← mul_assoc, mul_inv_cancel₀ hv.ne', one_mul]
-        rw [e]
-        calc C₁ * (v * I.xi h) ≤ C₁ * (v * (C₂ * IW.xiHC h)) := by gcongr; exact h₂ h
-          _ = _ := by ring
+  exact ⟨C₁ * ((haar : Measure ↥I.K) Set.univ).toReal * C₂, by positivity,
+    lintegral_kernel_le L IW hP hI hIP hIMP hIMK hlc hl hC₁ h₁ h₂⟩
 
 /-- `Ξ^L ∘ l` is right `A_{G,H}`-invariant on `H_Q̄`. -/
 private theorem xiHQ_mul_AGH (L : d.FlagLeviDatum) (IW : d.IwasawaDatum) (hP : IW.P0 ≤ L.P)
@@ -451,8 +542,7 @@ private theorem integrable_xiHQ_mul (L : d.FlagLeviDatum)
   have hAc : ∀ a ∈ d.AGH, ∀ g, g * a = a * g := fun a ha =>
     Subgroup.mem_center_iff.1 (d.AGH_le_center ha)
   have hAJ : ∀ a (ha : a ∈ d.AGH), L.isLevi.proj ⟨a, hP (hAP₀ ha)⟩ ∈ J.P := fun a ha => by
-    change _ ∈ IM₀.P
-    rw [hIMP, hI]
+    rw [L.iwasawaM_P, hIMP, hI]
     exact L.coe_proj_mem IW.fullW IW.fullV hP (hAP₀ ha)
   -- Step 2: `∫_{H/A} w(h) ∫_K T(k, k h) dk dh < ∞`
   obtain ⟨B, hB, hBle⟩ := exists_lintegral_kernel_le L IW hP hI hIP hIMP hIMK hlc hl
@@ -464,21 +554,21 @@ private theorem integrable_xiHQ_mul (L : d.FlagLeviDatum)
           ENNReal.ofReal (B * IW.xiHC (Quotient.out q : ↥d.H)) := by gcongr; exact hBle _
       _ = _ := by rw [← ENNReal.ofReal_mul (hw0 _)]; congr 1; ring
   -- Step 3: `∫_{H_Q̄/A} w(x⁻¹ s y) T(x, s y) d_L s < ∞` for some `x`, `y`
-  obtain ⟨x, y, hxy⟩ := (L.iwasawaP (I : IwasawaDecomp ↥d.G) hIP).exists_lintegral_inf_lt_top d.H
-    d.isClosed_H_in_G hopen d.AGH (hAP₀.trans hP)
+  obtain ⟨x, y, hxy⟩ := ofLe_exists_lintegral_inf_lt_top (I : IwasawaDecomp ↥d.G) L.P
+    (d.isClosed_whittB _ _) hIP d.H d.isClosed_H_in_G hopen d.AGH (hAP₀.trans hP)
     (T := fun x y => ENNReal.ofReal (FlagLeviDatum.kernel l hIP J x y))
     (FlagLeviDatum.continuous_kernel hIP J hlc).measurable.ennreal_ofReal
     (fun p x y => by
-      rw [kernel_mul_mul hIP J rfl hl p x y, ENNReal.ofReal_mul (NNReal.coe_nonneg _),
-        ENNReal.ofReal_coe_nnreal])
-    (fun x y a ha => congrArg _ (kernel_mul_central hIP J rfl hl (hP (hAP₀ ha)) (hAc a ha)
-      (hAJ a ha) x y))
+      rw [kernel_mul_mul hIP J (L.iwasawaM_K _ _ _) hl p x y,
+        ENNReal.ofReal_mul (NNReal.coe_nonneg _), ENNReal.ofReal_coe_nnreal])
+    (fun x y a ha => congrArg _ (kernel_mul_central hIP J (L.iwasawaM_K _ _ _) hl
+      (hP (hAP₀ ha)) (hAc a ha) (hAJ a ha) x y))
     (ω := fun h => ENNReal.ofReal (w h)) hwm.ennreal_ofReal
     (fun h a ha => congrArg _ (hwA h a ha)) hfin
   -- Step 4: the integrand is bounded by a multiple of `w(x⁻¹ s y) T(x, s y)`
   obtain ⟨C₁, hC₁, h₁⟩ := IM.exists_xi_le_mul_xi J (by
-    rw [hIM]; change _ = IM₀.P; rw [hIMP, hI])
-  obtain ⟨C₂, hC₂, h₂⟩ := exists_le_kernel hIP J rfl hl (x : ↥d.G) (y : ↥d.G)
+    rw [hIM, L.iwasawaM_P, hIMP, hI])
+  obtain ⟨C₂, hC₂, h₂⟩ := exists_le_kernel hIP J (L.iwasawaM_K _ _ _) hl (x : ↥d.G) (y : ↥d.G)
   obtain ⟨C₃, hC₃, h₃⟩ := hwc x⁻¹ y
   have hbound : ∀ s : ↥(d.HQ L.FW L.FV), xiHQ L IM s * w (Subgroup.inclusion inf_le_left s) *
       √(modularCharacter s : ℝ) ≤ C₁ * C₂ * C₃ *

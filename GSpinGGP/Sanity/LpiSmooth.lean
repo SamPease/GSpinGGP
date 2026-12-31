@@ -781,10 +781,10 @@ private theorem exists_span_of_char_action {d : GGPData F} (D' : d.ParIndData)
   let e1 : D'.Pre :=
     ⟨fun g => χc g • e0,
       ⟨fun p g => by
-        rw [hδ p, Real.sqrt_one, Complex.ofReal_one, one_smul, hσ p]
+        rw [hδ p, Real.sqrt_one, Complex.ofReal_one, one_smul]
         change ((χ ((p : ↥d.G) * g) : Circle) : ℂ) • e0 =
-          ((χ p : Circle) : ℂ) • ((χ g : Circle) : ℂ) • e0
-        rw [map_mul, Circle.coe_mul, smul_smul],
+          D'.σ.ρ (QuotientGroup.mk p) (((χ g : Circle) : ℂ) • e0)
+        rw [hσ p, map_mul, Circle.coe_mul, smul_smul],
         hχc_cont.smul continuous_const⟩⟩
   have he1_one : D'.toFun e1 1 ≠ 0 := by
     change ((χ 1 : Circle) : ℂ) • e0 ≠ 0
