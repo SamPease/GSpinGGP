@@ -42,10 +42,11 @@ This file proves the non-archimedean case of Thesis Lemma 9.2.3(i)–(iii) and �
    (`contDiff_LpiOp_smul_section_shift`, `isBiInvariantSectionOn_LpiOp_smul`,
    `isIntertwiningInvariantOn_LpiOp_smul`, `contDiff_lpiSandwichSection_shift`,
    `isBiInvariantSectionOn_lpiSandwichSection`, `isIntertwiningInvariantOn_lpiSandwichSection`,
-   `exists_lpiSandwichSection`): `T³` unconditionally satisfies all three hypotheses of
-   `ParIndData.exists_wavePacketChi` (`GGP/WavePacketChi.lean`), and `T²` satisfies them
-   conditionally on the disjointness hypothesis `heq` (Waldspurger 2003, Prop. III.4.1(ii), p. 269;
-   Beuzart-Plessis, Astérisque 418, p. 45 and pp. 182–183).
+   `exists_lpiSandwichSection`): `T³` satisfies all three hypotheses of
+   `ParIndData.exists_wavePacketChi` (`GGP/WavePacketChi.lean`) whenever `T⁰` and `T¹` do, and
+   `T²` satisfies them conditionally on the disjointness hypothesis `heq` (Waldspurger 2003,
+   Prop. III.4.1(ii), p. 269; Beuzart-Plessis, Astérisque 418, §2.6, p. 51, and §7.5,
+   pp. 182–183).
 
 **Three cases.**  The generic sandwich algebra (`IsSesqOn`, `sandwichOn`) holds over any complex
 Hilbert space.  The remaining sections bind `[PAdicField F]`, inherited from
@@ -285,6 +286,16 @@ theorem matCoeff_twistEquiv_mem_weakSchwartzChi {χ : CentralCharOn d} (IW : d.I
     (fun _ hf _ hf' => D.matCoeff_twistEquiv_coe_mem_weakSchwartzChi L hL IW hσ hχ hK'o hf hf' hν)
     he he'
 
+/-- Pull back a `K'`-fixed vector of `π_ν` to `(i_P^G(σ))^{K'}` via `U_ν⁻¹` when `compactRho`
+agrees with `ρ` on `K'`. -/
+private lemma twistEquiv_symm_mem_fixedSpace {ν : L.aMDual} {K' : Subgroup ↥d.G}
+    (hcomm : ∀ k ∈ K', D.compactRho L hL ν k = (d.parInd D).ρ k)
+    {v : (d.parInd (D.unramTwist L hL ν)).H}
+    (hv : ∀ k ∈ K', (d.parInd (D.unramTwist L hL ν)).ρ k v = v) :
+    (D.twistEquiv L hL ν).symm v ∈ fixedSpace (d.parInd D) K' := fun k hk => by
+  rw [← hcomm k hk, ParIndData.compactRho_apply,
+    (D.twistEquiv L hL ν).apply_symm_apply, hv k hk]
+
 /-- All smooth matrix coefficients of `π_ν = i_P^G(σ_{iν})` lie in `𝒞^w(A_G(F)\G(F), χ⁻¹)` for
 every `ν ∈ L.chiSlice`. -/
 theorem matCoeff_unramTwist_mem_weakSchwartzChi {χ : CentralCharOn d} (IW : d.IwasawaDatum)
@@ -303,18 +314,22 @@ theorem matCoeff_unramTwist_mem_weakSchwartzChi {χ : CentralCharOn d} (IW : d.I
   have : TotallyDisconnectedSpace ↥d.G := totallyDisconnectedSpace_subgroup F d.ambient d.G
   obtain ⟨K', hK'o, hK'c, hK'le⟩ := exists_compactOpenSubgroup_subset (G₀ := ↥d.G) _
     (((hU₁.inter hU₂).inter hK₁o).mem_nhds ⟨⟨U₁.one_mem, U₂.one_mem⟩, K₁.one_mem⟩)
-  let U := D.twistEquiv L hL ν
-  have hpull : ∀ {v : (d.parInd (D.unramTwist L hL ν)).H},
-      (∀ k ∈ K', (d.parInd (D.unramTwist L hL ν)).ρ k v = v) →
-      U.symm v ∈ fixedSpace (d.parInd D) K' := fun {v} hv k hk => by
-    rw [← hK₁ ν k (hK'le hk).2, ParIndData.compactRho_apply, U.apply_symm_apply, hv k hk]
-  have heK : U.symm e ∈ fixedSpace (d.parInd D) K' := hpull fun k hk => h₁ k (hK'le hk).1.1
-  have he'K : U.symm e' ∈ fixedSpace (d.parInd D) K' := hpull fun k hk => h₂ k (hK'le hk).1.2
+  have hcomm : ∀ k ∈ K', D.compactRho L hL ν k = (d.parInd D).ρ k :=
+    fun k hk => hK₁ ν k (hK'le hk).2
+  have heK := D.twistEquiv_symm_mem_fixedSpace L hL hcomm fun k hk => h₁ k (hK'le hk).1.1
+  have he'K := D.twistEquiv_symm_mem_fixedSpace L hL hcomm fun k hk => h₂ k (hK'le hk).1.2
   have hmem := D.matCoeff_twistEquiv_mem_weakSchwartzChi L hL IW hσ_adm hσ hχ hK'o hK'c
     heK he'K hν
-  simpa only [U, LinearIsometryEquiv.apply_symm_apply] using hmem
+  simpa only [LinearIsometryEquiv.apply_symm_apply] using hmem
 
 /-! ## 3. Smoothness of `x ↦ 𝓛_{π_{ν₀+x}}(e, e')` and rank-≤-1 propagation -/
+
+private lemma iteratedFDeriv_mul_const_right {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : E → ℂ} {c : ℂ} {x : E} {i : ℕ} (hf : ContDiff ℝ ∞ f) :
+    iteratedFDeriv ℝ i (fun y => f y * c) x = c • iteratedFDeriv ℝ i f x := by
+  have h1 : (fun y => f y * c) = fun y => c • f y := by
+    funext y; rw [smul_eq_mul, mul_comm]
+  rw [h1, iteratedFDeriv_const_smul_apply' (hf.contDiffAt.of_le (by simp))]
 
 /-- Continuity (hence strong measurability) of the `i`-th derivative of the truncated integrand
 `q ↦ coeff x (out q) * ξ(out q)` on `H(F)/A_{G,H}(F)`. -/
@@ -332,6 +347,7 @@ private theorem aestronglyMeasurable_ftaylorSeries_matCoeff_xi {χ : CentralChar
         (D.twistEquiv L hL (ν₀ + y) (f : D.Hil)) (D.twistEquiv L hL (ν₀ + y) (f' : D.Hil))
         (Quotient.out q : ↥d.H) * d.xi ψ.toAddChar (Quotient.out q)) x i)
       ((Measure.haar : Measure d.HmodAGH).restrict S) := by
+  -- Step 1: establish continuity and `A_{G,H}(F)`-invariance of the `i`-th derivative on `H(F)`.
   let coeff : ↥L.aMGDual → ↥d.G → ℂ := fun y g =>
     d.matCoeff (d.parInd (D.unramTwist L hL (ν₀ + y)))
       (D.twistEquiv L hL (ν₀ + y) (f : D.Hil)) (D.twistEquiv L hL (ν₀ + y) (f' : D.Hil)) g
@@ -358,24 +374,20 @@ private theorem aestronglyMeasurable_ftaylorSeries_matCoeff_xi {χ : CentralChar
     rw [D.isChiEquivariant_matCoeff_of_mem_chiSlice L hL hχ (hmem_slice y) _ _
         ⟨a, haAG⟩ (h : ↥d.G),
       χ.trivial_AGH _ (Subgroup.mem_subgroupOf.1 ha), inv_one, Circle.coe_one, one_mul]
+  -- Step 2: descend both the derivative and `ξ` to continuous functions on `H(F)/A_{G,H}(F)`.
   have hcont_Q : Continuous fun q : d.HmodAGH =>
       iteratedFDeriv ℝ i (fun y : ↥L.aMGDual => coeff y (Quotient.out q : ↥d.H)) x :=
     continuous_comp_out_of_invariant _ hcont_H hinv_H
   have hxi_Q : Continuous fun q : d.HmodAGH => d.xi ψ.toAddChar (Quotient.out q) :=
     continuous_comp_out_of_invariant _ (d.continuous_xi ψ) fun h a ha => by
       rw [d.xi_mul, d.xi_eq_one_of_mem_AGH' ψ.toAddChar a (Subgroup.mem_subgroupOf.1 ha), mul_one]
+  -- Step 3: pull the constant factor `ξ(out q)` out of `ftaylorSeries` and conclude.
   have hsmul : (fun q : d.HmodAGH => ftaylorSeries ℝ (fun y : ↥L.aMGDual =>
       coeff y (Quotient.out q : ↥d.H) * d.xi ψ.toAddChar (Quotient.out q)) x i) =
       fun q => d.xi ψ.toAddChar (Quotient.out q) •
         iteratedFDeriv ℝ i (fun y : ↥L.aMGDual => coeff y (Quotient.out q : ↥d.H)) x := by
     funext q
-    change iteratedFDeriv ℝ i (fun y => coeff y (Quotient.out q : ↥d.H) *
-      d.xi ψ.toAddChar (Quotient.out q)) x = _
-    have h1 : (fun y : ↥L.aMGDual => coeff y (Quotient.out q : ↥d.H) *
-        d.xi ψ.toAddChar (Quotient.out q)) =
-        fun y => d.xi ψ.toAddChar (Quotient.out q) • coeff y (Quotient.out q : ↥d.H) := by
-      funext y; rw [smul_eq_mul, mul_comm]
-    rw [h1, iteratedFDeriv_const_smul_apply' ((hcd _).contDiffAt.of_le (by simp))]
+    exact iteratedFDeriv_mul_const_right (hcd (Quotient.out q : ↥d.H))
   rw [hsmul]
   exact (hxi_Q.smul hcont_Q).aestronglyMeasurable
 
@@ -446,11 +458,7 @@ private theorem contDiff_Lpi_twistEquiv_shift_coe {χ : CentralCharOn d} (ψ : N
     refine ae_restrict_of_forall_mem hS fun q hq x _ i _ => ?_
     change ‖iteratedFDeriv ℝ i (fun y => coeff y (Quotient.out q : ↥d.H) *
       d.xi ψ.toAddChar (Quotient.out q)) x‖ ≤ bound i q
-    have h1 : (fun y : ↥L.aMGDual => coeff y (Quotient.out q : ↥d.H) *
-        d.xi ψ.toAddChar (Quotient.out q)) =
-        fun y => d.xi ψ.toAddChar (Quotient.out q) • coeff y (Quotient.out q : ↥d.H) := by
-      funext y; rw [smul_eq_mul, mul_comm]
-    rw [h1, iteratedFDeriv_const_smul_apply' ((hcd _).contDiffAt.of_le (by simp)), norm_smul,
+    rw [iteratedFDeriv_mul_const_right (hcd (Quotient.out q : ↥d.H)), norm_smul,
       xi, Circle.norm_coe, one_mul]
     calc ‖iteratedFDeriv ℝ i (fun y : ↥L.aMGDual => coeff y (Quotient.out q : ↥d.H)) x‖
         ≤ C i * ‖f‖ * ‖f'‖ * IW.xiHC (Quotient.out q : ↥d.H) *
@@ -531,14 +539,16 @@ theorem Lpi_mul_Lpi_of_dense_rank_le_one {χ : CentralCharOn d} (ψ : Nontrivial
   have hK''o : IsOpen (K'' : Set ↥d.G) := ((hUa.inter hUb).inter (hUc.inter hUe)).inter hK₁o
   let U₀ := D.twistEquiv L hL (ν₀ + x₀)
   let a₀ := U₀.symm a; let b₀ := U₀.symm b; let c₀ := U₀.symm c; let e₀ := U₀.symm e
-  have hfix_pull : ∀ {v : (d.parInd (D.unramTwist L hL (ν₀ + x₀))).H},
-      (∀ k ∈ K'', (d.parInd (D.unramTwist L hL (ν₀ + x₀))).ρ k v = v) →
-      U₀.symm v ∈ fixedSpace (d.parInd D) K'' := fun {v} hv k hk => by
-    rw [← hK₁ (ν₀ + x₀) k hk.2, ParIndData.compactRho_apply, U₀.apply_symm_apply, hv k hk]
-  have ha₀ : a₀ ∈ fixedSpace (d.parInd D) K'' := hfix_pull fun k hk => haU k hk.1.1.1
-  have hb₀ : b₀ ∈ fixedSpace (d.parInd D) K'' := hfix_pull fun k hk => hbU k hk.1.1.2
-  have hc₀ : c₀ ∈ fixedSpace (d.parInd D) K'' := hfix_pull fun k hk => hcU k hk.1.2.1
-  have he₀ : e₀ ∈ fixedSpace (d.parInd D) K'' := hfix_pull fun k hk => heU k hk.1.2.2
+  have hcomm : ∀ k ∈ K'', D.compactRho L hL (ν₀ + x₀) k = (d.parInd D).ρ k :=
+    fun k hk => hK₁ (ν₀ + x₀) k hk.2
+  have ha₀ : a₀ ∈ fixedSpace (d.parInd D) K'' :=
+    D.twistEquiv_symm_mem_fixedSpace L hL hcomm fun k hk => haU k hk.1.1.1
+  have hb₀ : b₀ ∈ fixedSpace (d.parInd D) K'' :=
+    D.twistEquiv_symm_mem_fixedSpace L hL hcomm fun k hk => hbU k hk.1.1.2
+  have hc₀ : c₀ ∈ fixedSpace (d.parInd D) K'' :=
+    D.twistEquiv_symm_mem_fixedSpace L hL hcomm fun k hk => hcU k hk.1.2.1
+  have he₀ : e₀ ∈ fixedSpace (d.parInd D) K'' :=
+    D.twistEquiv_symm_mem_fixedSpace L hL hcomm fun k hk => heU k hk.1.2.2
   -- Step 2: transported vectors `U_{ν₀+x} v₀` are smooth for every `x`, and each factor is
   -- continuous in `x` by `contDiff_Lpi_twistEquiv_shift`.
   have hsm0 : ∀ {v₀ : (d.parInd D).H}, v₀ ∈ fixedSpace (d.parInd D) K'' →
@@ -1083,10 +1093,11 @@ equivalent (`heq`), then `T²` is intertwining-invariant on `S`.
 
 In the literature, for `σ` square-integrable, `heq` follows from Waldspurger, *La formule de
 Plancherel pour les groupes p-adiques*, J. Inst. Math. Jussieu 2 (2003), Prop. III.4.1(ii),
-p. 269 (disjointness of representations induced from non-conjugate discrete series, used by
-Beuzart-Plessis, Astérisque 418, p. 45, together with independence of the parabolic subgroup for
-`i_P^G(σ)`).  Here `heq` is taken as an explicit hypothesis; when every `π_ν` (`ν ∈ S`) is
-irreducible, it is discharged by `isEquivalent_of_intertwines_of_isIrreducible`. -/
+p. 269 (disjointness of representations induced from non-conjugate discrete series) together with
+Beuzart-Plessis, Astérisque 418, §2.6, p. 51 (equivalence of induced representations for conjugate
+discrete-series pairs; independence of the parabolic subgroup for `i_P^G(σ)` is on p. 45).  Here
+`heq` is taken as an explicit hypothesis; when every `π_ν` (`ν ∈ S`) is irreducible, it is
+discharged by `isEquivalent_of_intertwines_of_isIrreducible`. -/
 theorem isIntertwiningInvariantOn_LpiOp_smul {χ : CentralCharOn d} (ψ : NontrivialAddChar F)
     (IW : d.IwasawaDatum) {S : Set L.aMDual}
     {T₀ T₁ : L.aMDual → (d.parInd D).H →L[ℂ] (d.parInd D).H}
@@ -1229,6 +1240,21 @@ theorem isBiInvariantSectionOn_lpiSandwichSection {χ : CentralCharOn d} (ψ : N
   rw [comp_sandwichOn, sandwichOn_comp, (hT₁_bi ν hν k hk).1, (hT₀_bi ν hν k hk).2]
   exact ⟨rfl, rfl⟩
 
+/-- Matrix coefficients of vectors in the image `U_μ((i_P^G(σ))^{K''})` lie in `WeakSchwartzChi`. -/
+private lemma matCoeff_mem_weakSchwartzChi_of_mem_map_twistEquiv {χ : CentralCharOn d}
+    (IW : d.IwasawaDatum) (hσ_adm : IsAdmissible D.σ)
+    (hσ : WeaklyContainedIn D.σ (leftRegular (d.LeviQuot D.FW D.FV)))
+    (hχ : HasCentralChar (d.parInd D) d.AG (fun a => ((χ.toHom a : Circle) : ℂ)))
+    {K'' : Subgroup ↥d.G} (hK''o : IsOpen (K'' : Set ↥d.G)) (hK''c : IsCompact (K'' : Set ↥d.G))
+    {μ : L.aMDual} (hμ : μ ∈ L.chiSlice)
+    (x : (d.parInd (D.unramTwist L hL μ)).H)
+    (hx : x ∈ (fixedSpace (d.parInd D) K'').map (D.twistEquiv L hL μ).toLinearMap)
+    (y : (d.parInd (D.unramTwist L hL μ)).H)
+    (hy : y ∈ (fixedSpace (d.parInd D) K'').map (D.twistEquiv L hL μ).toLinearMap) :
+    d.matCoeff (d.parInd (D.unramTwist L hL μ)) x y ∈ d.WeakSchwartzChi χ IW := by
+  rcases hx with ⟨a, ha, rfl⟩; rcases hy with ⟨c, hc, rfl⟩
+  exact D.matCoeff_twistEquiv_mem_weakSchwartzChi L hL IW hσ_adm hσ hχ hK''o hK''c ha hc hμ
+
 /-- **Unconditional intertwining invariance of `T³_ν = T¹_ν L_{π_ν} T⁰_ν` on `L.chiSlice`**:
 whenever `T⁰, T¹` are `K'`-bi-invariant and intertwining-invariant on `L.chiSlice`, and
 `K'' ≤ K'` is a compact open subgroup commuting with `twistEquiv`, the sandwich section relative
@@ -1264,12 +1290,8 @@ theorem isIntertwiningInvariantOn_lpiSandwichSection {χ : CentralCharOn d}
   have hT₀W : ∀ (μ : L.aMDual), μ ∈ L.chiSlice → ∀ v, T₀ μ v ∈ W := fun μ hμ =>
     (biInvariant_mem_fixedSpace (D.biInvariant_of_twistConj L hL (hcomm μ)
       fun k hk => hT₀_bi μ hμ k (hK''le hk))).1
-  have hmem : ∀ (μ : L.aMDual), μ ∈ L.chiSlice →
-      ∀ x ∈ W.map (D.twistEquiv L hL μ).toLinearMap,
-      ∀ y ∈ W.map (D.twistEquiv L hL μ).toLinearMap,
-        d.matCoeff (d.parInd (D.unramTwist L hL μ)) x y ∈ d.WeakSchwartzChi χ IW := by
-    rintro μ hμ _ ⟨a, ha, rfl⟩ _ ⟨c, hc, rfl⟩
-    exact D.matCoeff_twistEquiv_mem_weakSchwartzChi L hL IW hσ_adm hσ hχ hK''o hK''c ha hc hμ
+  have hmem := fun (μ : L.aMDual) (hμ : μ ∈ L.chiSlice) =>
+    D.matCoeff_mem_weakSchwartzChi_of_mem_map_twistEquiv L hL IW hσ_adm hσ hχ hK''o hK''c hμ
   -- Step 2: rewrite both sides via `twistConj_lpiSandwichSection_eq_LpiSandwichOn` and apply
   -- intertwining naturality (`comp_LpiSandwichOn_of_intertwines`).
   rw [D.twistConj_lpiSandwichSection_eq_LpiSandwichOn L hL ψ IW (hT₀W ν hν) (hmem ν hν),
@@ -1341,10 +1363,8 @@ theorem exists_lpiSandwichSection {χ : CentralCharOn d} (ψ : NontrivialAddChar
   have hT₀W : ∀ v, T₀ ν v ∈ W :=
     (biInvariant_mem_fixedSpace (D.biInvariant_of_twistConj L hL (hcomm ν)
       fun k hk => hT₀_bi ν hν k (hK''le hk))).1
-  have hmem : ∀ x ∈ W.map U.toLinearMap, ∀ y ∈ W.map U.toLinearMap,
-      d.matCoeff (d.parInd (D.unramTwist L hL ν)) x y ∈ d.WeakSchwartzChi χ IW := by
-    rintro _ ⟨a, ha, rfl⟩ _ ⟨c, hc, rfl⟩
-    exact D.matCoeff_twistEquiv_mem_weakSchwartzChi L hL IW hσ_adm hσ hχ hK''o hK''c ha hc hν
+  have hmem :=
+    D.matCoeff_mem_weakSchwartzChi_of_mem_map_twistEquiv L hL IW hσ_adm hσ hχ hK''o hK''c hν
   refine ⟨hfd_fix,
     (D.twistConj_lpiSandwichSection_eq_LpiSandwichOn L hL ψ IW hT₀W hmem).trans
       (d.LpiSandwichOn_congr_submodule χ ψ IW hWν _ _)⟩

@@ -557,7 +557,7 @@ private theorem gl2_parInd_hypotheses :
     exact ((isTempered_comapCME_iff (gl2Flag (F := F)).equivLeviQuot.symm _).2 h).2
   have hχ : HasCentralChar ((𝔾).parInd D) (𝔾).AG
       (fun a => (((CentralCharOn.one (𝔾)).toHom a : Circle) : ℂ)) :=
-    WavePacketChiAudit.hasCentralChar_parInd_of_trivial (𝕃).isLevi fun _ v => one_smul ℂ v
+    WavePacketChiAudit.hasCentralChar_parInd_of_trivial D fun _ v => one_smul ℂ v
   exact ⟨hσ_adm, hσ_temp, hχ⟩
 
 /-- **Instantiation on a proper parabolic subgroup** (`gl2Data` / `gl2Levi`, `σ = 1`):
@@ -916,6 +916,17 @@ private theorem wavePacketChi_ne_zero_of_hasWavePacketsChi {d : GGPData F}
   simp only [h0, Pi.zero_apply, zero_mul, integral_zero, hval] at heq
   exact one_ne_zero heq.symm
 
+private lemma twistConj_id {d : GGPData F} (L : d.ReducedLeviDatum) (D : d.ParIndData)
+    (hL : d.IsLevi D.FW D.FV L.M) (ν : L.aMDual) :
+    D.twistConj L hL ν (ContinuousLinearMap.id ℂ _) = ContinuousLinearMap.id ℂ _ := by
+  ext v; simp [ParIndData.twistConj_apply]
+
+private lemma isIntertwiningInvariantOn_id {d : GGPData F} (L : d.ReducedLeviDatum)
+    (D : d.ParIndData) (hL : d.IsLevi D.FW D.FV L.M) (S : Set L.aMDual) :
+    D.IsIntertwiningInvariantOn L hL S (fun _ => ContinuousLinearMap.id ℂ _) :=
+  fun ν _ ν' _ A _ => by
+    rw [twistConj_id, twistConj_id, ContinuousLinearMap.comp_id, ContinuousLinearMap.id_comp]
+
 /-- Helper: `T²_ν = 𝓛_{π_ν}(id) • id` satisfies the three hypotheses of `exists_wavePacketChi`. -/
 private theorem hypotheses_T2_id {d : GGPData F}
     (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum)
@@ -935,12 +946,7 @@ private theorem hypotheses_T2_id {d : GGPData F}
       D.IsBiInvariantSectionOn L hL L.chiSlice K T₂) ∧
     D.IsIntertwiningInvariantOn L hL L.chiSlice T₂ := by
   intro T₂
-  have hid_conj : ∀ ν : L.aMDual,
-      D.twistConj L hL ν (ContinuousLinearMap.id ℂ _) = ContinuousLinearMap.id ℂ _ := fun ν => by
-    ext v; simp [ParIndData.twistConj_apply]
-  have hid_inv : D.IsIntertwiningInvariantOn L hL L.chiSlice
-      (fun _ => ContinuousLinearMap.id ℂ _) := fun ν _ ν' _ A _ => by
-    rw [hid_conj ν, hid_conj ν', ContinuousLinearMap.comp_id, ContinuousLinearMap.id_comp]
+  have hid_inv := isIntertwiningInvariantOn_id L D hL L.chiSlice
   exact ⟨fun ν hν => D.contDiff_LpiOp_smul_section_shift L hL (χ := CentralCharOn.one d) ψ IW
       hσ_adm hσ_temp hχ hK'o (T₀ := fun _ => ContinuousLinearMap.id ℂ _)
       (T₁ := fun _ => ContinuousLinearMap.id ℂ _) hν contDiff_const contDiff_const hid_bi,
@@ -982,23 +988,28 @@ private theorem exists_wavePacketChi_T2_T3_of_data {d : GGPData F}
       (T₂ T₃ : L.aMDual → (d.parInd D).H →L[ℂ] (d.parInd D).H),
       T₂ = (fun ν => d.LpiOp (CentralCharOn.one d) ψ IW (d.parInd (D.unramTwist L hL ν))
         (D.twistConj L hL ν (ContinuousLinearMap.id ℂ _)) • ContinuousLinearMap.id ℂ _) ∧
+      (∃ (K'' : Subgroup ↥d.G), IsOpen (K'' : Set ↥d.G) ∧ IsCompact (K'' : Set ↥d.G) ∧
+        ∀ ν ∈ L.chiSlice,
+          ∃ (_ : FiniteDimensional ℂ (fixedSpace (d.parInd (D.unramTwist L hL ν)) K'')),
+            D.twistConj L hL ν (T₃ ν) =
+              d.LpiSandwichOn (CentralCharOn.one d) ψ IW (d.parInd (D.unramTwist L hL ν))
+                (fixedSpace (d.parInd (D.unramTwist L hL ν)) K'')
+                (D.twistConj L hL ν (ContinuousLinearMap.id ℂ _))
+                (D.twistConj L hL ν (ContinuousLinearMap.id ℂ _))) ∧
       WavePacketChiAudit.HasWavePacketsChi L D hL m μ {T₂, T₃} ∧
       D.wavePacketChi L hL μ T₂ ≠ 0 ∧
       D.wavePacketChi L hL μ T₃ ≠ 0 := by
-  have hid_conj : ∀ ν : L.aMDual,
-      D.twistConj L hL ν (ContinuousLinearMap.id ℂ _) = ContinuousLinearMap.id ℂ _ := fun ν => by
-    ext v; simp [ParIndData.twistConj_apply]
-  have hid_inv : D.IsIntertwiningInvariantOn L hL L.chiSlice
-      (fun _ => ContinuousLinearMap.id ℂ _) := fun ν _ ν' _ A _ => by
-    rw [hid_conj ν, hid_conj ν', ContinuousLinearMap.comp_id, ContinuousLinearMap.id_comp]
+  -- Step 1: build `T²` and `T³` and verify the hypotheses of `exists_wavePacketChi`.
+  have hid_inv := isIntertwiningInvariantOn_id L D hL L.chiSlice
   let T₂ : L.aMDual → (d.parInd D).H →L[ℂ] (d.parInd D).H := fun ν =>
     d.LpiOp (CentralCharOn.one d) ψ IW (d.parInd (D.unramTwist L hL ν))
       (D.twistConj L hL ν (ContinuousLinearMap.id ℂ _)) • ContinuousLinearMap.id ℂ _
   obtain ⟨hT₂_cd, hT₂_bi, hT₂_inv⟩ :=
     hypotheses_T2_id ψ IW L D hL hσ_adm hσ_temp hχ hirr hK'o hid_bi
-  obtain ⟨K'', -, -, -, T₃, hT₃_cd, hT₃_bi, hT₃_inv, hT₃_eq⟩ :=
+  obtain ⟨K'', hK''o, hK''c, -, T₃, hT₃_cd, hT₃_bi, hT₃_inv, hT₃_eq⟩ :=
     D.exists_lpiSandwichSection L hL ψ IW hσ_adm hσ_temp hχ hK'o
       (fun _ _ => contDiff_const) (fun _ _ => contDiff_const) hid_bi hid_bi hid_inv hid_inv
+  -- Step 2: apply `exists_wavePacketChi` to both sections and package `HasWavePacketsChi`.
   obtain ⟨μ, -, -, -, hwp⟩ :=
     ParIndData.exists_wavePacketChi (hL := hL) hsq (CentralCharOn.one d) hχ m
   have hT₂_wp := hwp T₂ hT₂_cd hT₂_bi hT₂_inv
@@ -1011,16 +1022,17 @@ private theorem exists_wavePacketChi_T2_T3_of_data {d : GGPData F}
     · exact ⟨hT₃_wp.1, fun ν hν v hv w hw =>
         (hT₃_wp.2 ν hν v ((localSmoothVectors_of_isUltrametricDist _).ge hv)
           w ((localSmoothVectors_of_isUltrametricDist _).ge hw)).2⟩
+  -- Step 3: evaluate both sections at `ν = 0` on `v₀` to conclude nonvanishing.
   obtain ⟨hfd, hT₃0⟩ := hT₃_eq 0 L.chiSlice.zero_mem
   have : FiniteDimensional ℂ (fixedSpace (d.parInd (D.unramTwist L hL 0)) K'') := hfd
   have hv := hval K''
   have hT₂0 : ⟪v₀, D.twistConj L hL 0 (T₂ 0) v₀⟫_ℂ = 1 := by
     have : T₂ 0 = ContinuousLinearMap.id ℂ _ := by
-      dsimp only [T₂]; rw [hid_conj 0, hv.1, one_smul]
-    rw [this, hid_conj 0, ContinuousLinearMap.id_apply, hv₀_inner]
+      dsimp only [T₂]; rw [twistConj_id, hv.1, one_smul]
+    rw [this, twistConj_id, ContinuousLinearMap.id_apply, hv₀_inner]
   have hT₃0_val : ⟪v₀, D.twistConj L hL 0 (T₃ 0) v₀⟫_ℂ = 1 := by
-    rw [hT₃0, hid_conj 0]; exact hv.2
-  exact ⟨μ, T₂, T₃, rfl, hHas,
+    rw [hT₃0, twistConj_id]; exact hv.2
+  exact ⟨μ, T₂, T₃, rfl, ⟨K'', hK''o, hK''c, hT₃_eq⟩, hHas,
     wavePacketChi_ne_zero_of_hasWavePacketsChi hHas (Set.mem_insert _ _) hv₀_sm hT₂0,
     wavePacketChi_ne_zero_of_hasWavePacketsChi hHas (Set.mem_insert_of_mem _ rfl) hv₀_sm hT₃0_val⟩
 
@@ -1040,9 +1052,20 @@ theorem toyD_wavePacketChi_LpiOp_smul_and_sandwich (ψ : NontrivialAddChar F)
         ((𝕋).parInd ((toyTrivData (F := F)).unramTwist L hL ν))
         ((toyTrivData (F := F)).twistConj L hL ν (ContinuousLinearMap.id ℂ _)) •
         ContinuousLinearMap.id ℂ _) ∧
+      (∃ (K'' : Subgroup ↥(𝕋).G), IsOpen (K'' : Set ↥(𝕋).G) ∧ IsCompact (K'' : Set ↥(𝕋).G) ∧
+        ∀ ν ∈ L.chiSlice,
+          ∃ (_ : FiniteDimensional ℂ
+            (fixedSpace ((𝕋).parInd ((toyTrivData (F := F)).unramTwist L hL ν)) K'')),
+            (toyTrivData (F := F)).twistConj L hL ν (T₃ ν) =
+              (𝕋).LpiSandwichOn (CentralCharOn.one (𝕋)) ψ IW
+                ((𝕋).parInd ((toyTrivData (F := F)).unramTwist L hL ν))
+                (fixedSpace ((𝕋).parInd ((toyTrivData (F := F)).unramTwist L hL ν)) K'')
+                ((toyTrivData (F := F)).twistConj L hL ν (ContinuousLinearMap.id ℂ _))
+                ((toyTrivData (F := F)).twistConj L hL ν (ContinuousLinearMap.id ℂ _))) ∧
       WavePacketChiAudit.HasWavePacketsChi L (toyTrivData (F := F)) hL m μ {T₂, T₃} ∧
       (toyTrivData (F := F)).wavePacketChi L hL μ T₂ ≠ 0 ∧
       (toyTrivData (F := F)).wavePacketChi L hL μ T₃ ≠ 0 := by
+  -- Step 1: unpack the top Levi `L` and verify admissibility, weak containment, and central char.
   obtain ⟨L, hW, hV, hM⟩ := exists_toyD_topLevi (F := F)
   let D := toyTrivData (F := F)
   have hL : (𝕋).IsLevi D.FW D.FV L.M := by have := L.isLevi; rwa [hW, hV] at this
@@ -1068,7 +1091,8 @@ theorem toyD_wavePacketChi_LpiOp_smul_and_sandwich (ψ : NontrivialAddChar F)
     ((isTempered_comapCME_iff (emptyFlagEquiv (𝕋)) D.σ).1 toyD_trivialRep_isTempCC.1).2
   have hχ : HasCentralChar ((𝕋).parInd D) (𝕋).AG
       (fun a => (((CentralCharOn.one (𝕋)).toHom a : Circle) : ℂ)) :=
-    WavePacketChiAudit.hasCentralChar_parInd_of_trivial hL hσ_triv
+    WavePacketChiAudit.hasCentralChar_parInd_of_trivial D hσ_triv
+  -- Step 2: show every twist `π_ν` is irreducible (1-dim) and build the unit smooth vector `v₀`.
   have hirr : ∀ ν : L.aMDual, ((𝕋).parInd (D.unramTwist L hL ν)).IsIrreducible := fun ν => by
     obtain ⟨e, he0', hsp⟩ := unramTwist_exists_span_of_topLevi L hM D hL hP hσ_triv
       e0 (one_ne_zero (α := ℂ)) hσ_span ν (fun p => toyD_delta (D.unramTwist L hL ν) p)
@@ -1085,11 +1109,12 @@ theorem toyD_wavePacketChi_LpiOp_smul_and_sandwich (ψ : NontrivialAddChar F)
     rw [inner_self_eq_norm_sq_to_K]
     change (‖U₀ (eC.symm 1)‖ : ℂ) ^ 2 = 1
     rw [U₀.norm_map, eC.symm.norm_map, norm_one]; simp
-  obtain ⟨μ, T₂, T₃, hT₂, hHas, hne₂, hne₃⟩ := exists_wavePacketChi_T2_T3_of_data ψ IW m L D hL
+  -- Step 3: apply `exists_wavePacketChi_T2_T3_of_data` with the `LpiOp`/`LpiSandwichOn` values.
+  obtain ⟨μ, T₂, T₃, hT₂, hT₃, hHas, hne₂, hne₃⟩ := exists_wavePacketChi_T2_T3_of_data ψ IW m L D hL
     (toyD_isSquareIntegrable L) hσ_adm hσ_temp hχ hirr (isOpen_toyKerHM L hM)
     (fun ν _ => toyD_isBiInvariant_id L hM D rfl rfl hL hσ_triv ν) v₀ hv₀_sm hv₀_inner
     (fun K'' _ => toyD_LpiOp_and_sandwich_eq_one_of_equiv ψ IW U₀ hU₀ K'')
-  exact ⟨L, hL, μ, T₂, T₃, hT₂, hHas, hne₂, hne₃⟩
+  exact ⟨L, hL, μ, T₂, T₃, hT₂, hT₃, hHas, hne₂, hne₃⟩
 
 end ToyWavePacketChi
 
