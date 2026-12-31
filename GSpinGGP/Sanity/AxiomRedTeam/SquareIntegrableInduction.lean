@@ -47,10 +47,10 @@ Not covered: a proper parabolic subgroup with a `G`-regular `σ`, and an infinit
 
 For `waldspurger2003_prop_III_4_1_ii`:
 
-* **`P = G`.**  For two characters `χ`, `χ'` of `G(F)` the hypotheses force `χ = χ'`, without the
-  axiom (`eq_of_common_constituent_top`): for `χ ≠ χ'`, in particular for two unramified twists of
-  one `χ` that differ on `G(F)`, there is no common constituent, and the axiom says nothing.  This
-  is Schur's lemma.
+* **`P = G`.**  For two characters `χ`, `χ'` of `G(F)` the hypotheses force `χ = χ'`; this is
+  proved without the axiom (`eq_of_common_constituent_top`).  For `χ ≠ χ'`, in particular for two
+  unramified twists of one `χ` that differ on `G(F)`, there is no common constituent, and the axiom
+  says nothing.  This is Schur's lemma.
 * **The hypotheses hold** at `toyD` (`toyD_conclusion_III_4_1_ii`; the scalars of the previous item
   are there `1`, `toyD_actsByScalar`).
 * **Junk values.**  An injective map from a zero space would make the hypotheses empty; the smooth
