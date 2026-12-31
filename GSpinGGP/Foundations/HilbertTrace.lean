@@ -201,6 +201,23 @@ theorem hilbertTrace_id_of_not_finiteDimensional (hE : ¬ FiniteDimensional 𝕜
     hilbertTrace (ContinuousLinearMap.id 𝕜 E) = 0 :=
   hilbertTrace_eq_zero_of_nuclearENorm_eq_top (ContinuousLinearMap.nuclearENorm_id_eq_top hE)
 
+/-- The trace of an operator that vanishes on the orthogonal complement of a finite-dimensional
+subspace equals its sum of diagonal matrix entries in any orthonormal basis of that subspace. -/
+theorem hilbertTrace_eq_sum_of_orthogonal {V : Submodule 𝕜 E} [FiniteDimensional 𝕜 V]
+    {S : E →L[𝕜] E} (hS : ∀ v ∈ Vᗮ, S v = 0) {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι 𝕜 V) :
+    hilbertTrace S = ∑ i, ⟪(b i : E), S (b i)⟫_𝕜 := by
+  have h (v : E) : HasSum (fun i => innerSL 𝕜 (b i : E) v • S (b i)) (S v) := by
+    have h1 : S v = S (V.starProjection v) := by
+      rw [← sub_eq_zero, ← map_sub]
+      exact hS _ (V.sub_starProjection_mem_orthogonal v)
+    have h2 : V.starProjection v = ∑ i, ⟪(b i : E), v⟫_𝕜 • (b i : E) := by
+      rw [b.starProjection_eq_sum_rankOne, sum_apply]
+      rfl
+    rw [h1, h2, map_sum]
+    simp only [map_smul]
+    exact hasSum_fintype _
+  exact (hasSum_hilbertTrace_of_hasSum (.of_finite) h).unique (hasSum_fintype _)
+
 section FiniteDimensional
 
 variable [FiniteDimensional 𝕜 E]

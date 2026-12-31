@@ -20,7 +20,16 @@ This is Tau Ceti's Schur lemma for continuous representations on Hilbert spaces
 
 * `dixmier_commutant_scalar`: Schur's lemma for irreducible unitary representations.
 * `schur_central`: the centre acts by scalars.
+* `isEquivalent_of_intertwines_of_isIrreducible`: a nonzero bounded intertwiner between irreducible
+  unitary representations induces a unitary equivalence.
+* `isIrreducible_of_finrank_eq_one`: a one-dimensional unitary representation is irreducible.
+* `adjoint_mem_fixedSpace_of_intertwines`: the adjoint of a bounded intertwiner preserves
+  `K`-fixed vectors.
+* `biInvariant_mem_fixedSpace`: a `K`-bi-invariant operator and its adjoint map into `π^K`.
 -/
+
+open Module
+open scoped InnerProductSpace
 
 namespace GSpinGGP
 
@@ -46,5 +55,65 @@ theorem schur_central {G : Type*} [Group G] [TopologicalSpace G] (π : UnitaryRe
     dixmier_commutant_scalar π hπ (π.ρ z) fun g => by
       rw [← map_mul, ← map_mul, (Subgroup.mem_center_iff.1 z.property g).symm]
   exact ⟨χ, hχ⟩
+
+/-- **Schur equivalence for irreducible unitary representations**: if `π, π'` are irreducible
+unitary representations admitting a nonzero bounded intertwiner `A : π → π'`, then `π ≃ π'`
+unitarily (via Tau Ceti's `exists_unitarilyEquivalent_subrepresentation`). -/
+theorem isEquivalent_of_intertwines_of_isIrreducible {G : Type*} [Group G] [TopologicalSpace G]
+    {π π' : UnitaryRep G} (hπ : π.IsIrreducible) (hπ' : π'.IsIrreducible)
+    (A : π.H →L[ℂ] π'.H) (hA0 : A ≠ 0) (hA : ∀ g v, A (π.ρ g v) = π'.ρ g (A v)) :
+    π.IsEquivalent π' := by
+  have : Nontrivial π.H := hπ.1
+  have hirr : π.toContRepresentation.IsTopologicallyIrreducible :=
+    (ContRepresentation.isTopologicallyIrreducible_iff_forall_closed_invariant _).2 hπ
+  let T : ContIntertwiningMap π.toContRepresentation π'.toContRepresentation :=
+    { __ := A
+      isIntertwining' := fun g => ContinuousLinearMap.ext fun v => hA g v }
+  have hT0 : T ≠ 0 := fun h => hA0 (congrArg ContIntertwiningMap.toContinuousLinearMap h)
+  obtain ⟨S, hS, hSc, heq⟩ :=
+    hirr.exists_unitarilyEquivalent_subrepresentation π.isUnitary π'.isUnitary hT0
+  obtain ⟨U, hU⟩ := ContRepresentation.unitarilyEquivalent_iff.1 heq
+  have hStop : S = ⊤ := (hπ'.2 S hSc hS).resolve_left fun hbot => by
+    obtain ⟨v, hv⟩ := exists_ne (0 : π.H)
+    exact hv (U.injective (Subtype.ext (by
+      rw [map_zero]
+      exact (Submodule.mem_bot ℂ).1 (hbot ▸ (U v).property))))
+  let U' : π.H ≃ₗᵢ[ℂ] π'.H :=
+    { toLinearEquiv := U.toLinearEquiv.trans (LinearEquiv.ofTop S hStop)
+      norm_map' := fun v => U.norm_map v }
+  exact ⟨U', fun g v => congrArg Subtype.val (hU g v)⟩
+
+/-- Any one-dimensional unitary representation is irreducible. -/
+theorem isIrreducible_of_finrank_eq_one {G : Type*} [Group G] [TopologicalSpace G]
+    (π : UnitaryRep G) (h : finrank ℂ π.H = 1) : π.IsIrreducible :=
+  have : IsSimpleModule ℂ π.H := isSimpleModule_iff_finrank_eq_one.2 h
+  ⟨nontrivial_of_finrank_eq_succ h, fun W _ _ => eq_bot_or_eq_top W⟩
+
+/-- The adjoint of a bounded intertwiner preserves `K`-fixed vectors. -/
+theorem adjoint_mem_fixedSpace_of_intertwines {G : Type*} [Group G] [TopologicalSpace G]
+    {π π' : UnitaryRep G} (A : π.H →L[ℂ] π'.H)
+    (hA : ∀ g v, A (π.ρ g v) = π'.ρ g (A v)) (K : Subgroup G) {w : π'.H}
+    (hw : w ∈ fixedSpace π' K) : ContinuousLinearMap.adjoint A w ∈ fixedSpace π K := by
+  intro k hk
+  refine ext_inner_right ℂ fun x => ?_
+  refine (π.isUnitary.inner_map_left k _ x).trans ?_
+  rw [ContinuousLinearMap.adjoint_inner_left]
+  change ⟪w, A (π.ρ k⁻¹ x)⟫_ℂ = _
+  rw [hA k⁻¹ x]
+  refine (π'.isUnitary.inner_map_left k w (A x)).symm.trans ?_
+  change ⟪π'.ρ k w, A x⟫_ℂ = _
+  rw [hw k hk, ContinuousLinearMap.adjoint_inner_left]
+
+/-- A `K`-bi-invariant operator maps `π.H` into `π^K`, and so does its adjoint. -/
+theorem biInvariant_mem_fixedSpace {G : Type*} [Group G] [TopologicalSpace G]
+    {π : UnitaryRep G} {K : Subgroup G} {T : π.H →L[ℂ] π.H}
+    (hT : ∀ k ∈ K, π.ρ k ∘L T = T ∧ T ∘L π.ρ k = T) :
+    (∀ v, T v ∈ fixedSpace π K) ∧ (∀ v, ContinuousLinearMap.adjoint T v ∈ fixedSpace π K) := by
+  refine ⟨fun v k hk => DFunLike.congr_fun (hT k hk).1 v, fun v k hk => ?_⟩
+  refine ext_inner_right ℂ fun x => ?_
+  rw [show ⟪π.ρ k (ContinuousLinearMap.adjoint T v), x⟫_ℂ =
+      ⟪ContinuousLinearMap.adjoint T v, π.ρ k⁻¹ x⟫_ℂ from π.isUnitary.inner_map_left k _ x,
+    ContinuousLinearMap.adjoint_inner_left, ContinuousLinearMap.adjoint_inner_left]
+  exact congrArg (inner ℂ v) (DFunLike.congr_fun (hT k⁻¹ (K.inv_mem hk)).2 x)
 
 end GSpinGGP

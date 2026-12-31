@@ -40,15 +40,34 @@ namespace GGPData
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {d : GGPData F}
   {χ : CentralCharOn d} (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum) {π : UnitaryRep ↥d.G}
 
-/-- `𝓛_π` as a hermitian form on a space `W` of smooth vectors, `(e', e) ↦ 𝓛_π(e, e')`. -/
-private def LpiFormOn (hπ : d.IsTemperedChi χ π) {W : Submodule ℂ π.H}
-    (hW : W ≤ localSmoothVectors F π) : ↥W →ₗ⋆[ℂ] ↥W →ₗ[ℂ] ℂ where
-  toFun e' := (d.LpiForm ψ IW hπ ⟨e', hW e'.2⟩ : Module.Dual ℂ ↥(localSmoothVectors F π)) ∘ₗ
-    Submodule.inclusion hW
-  map_add' a b := LinearMap.ext fun x => LinearMap.congr_fun (congrArg Subtype.val
-    (map_add (d.LpiForm ψ IW hπ) ⟨a, hW a.2⟩ ⟨b, hW b.2⟩)) (Submodule.inclusion hW x)
-  map_smul' c a := LinearMap.ext fun x => LinearMap.congr_fun (congrArg Subtype.val
-    (map_smulₛₗ (d.LpiForm ψ IW hπ) c ⟨a, hW a.2⟩)) (Submodule.inclusion hW x)
+/-- `𝓛_π` as a hermitian form on a space `W` whose matrix coefficients lie in `𝒞^w`,
+`(e', e) ↦ 𝓛_π(e, e')`. -/
+private def LpiFormOnOfMem {W : Submodule ℂ π.H}
+    (hmem : ∀ x ∈ W, ∀ y ∈ W, d.matCoeff π x y ∈ d.WeakSchwartzChi χ IW) :
+    ↥W →ₗ⋆[ℂ] ↥W →ₗ[ℂ] ℂ where
+  toFun e' :=
+    { toFun := fun e => d.Lpi χ ψ IW π e e'
+      map_add' := fun a b => d.Lpi_add_left_of_mem ψ IW
+        (hmem a a.property e' e'.property) (hmem b b.property e' e'.property)
+      map_smul' := fun c a => d.Lpi_smul_left ψ IW (π := π) c a e' }
+  map_add' a b := LinearMap.ext fun x =>
+    d.Lpi_add_right_of_mem ψ IW (hmem x x.property a a.property) (hmem x x.property b b.property)
+  map_smul' c a := LinearMap.ext fun x =>
+    d.Lpi_smul_right ψ IW (π := π) c x a
+
+/-- **If `𝓛_π` has rank at most one and is not zero on `W`, then `∑ᵢ 𝓛_π(bᵢ, bᵢ) ≠ 0`** for
+every finite basis `(bᵢ)` of `W`, assuming only weak-Schwartz membership of matrix coefficients
+on `W`. -/
+theorem sum_Lpi_ne_zero_of_mem {W : Submodule ℂ π.H}
+    (hmem : ∀ x ∈ W, ∀ y ∈ W, d.matCoeff π x y ∈ d.WeakSchwartzChi χ IW)
+    (hrank : ∀ a ∈ W, ∀ b ∈ W, ∀ c ∈ W, ∀ e ∈ W,
+      d.Lpi χ ψ IW π a b * d.Lpi χ ψ IW π c e = d.Lpi χ ψ IW π a e * d.Lpi χ ψ IW π c b)
+    {ι : Type*} [Fintype ι] (b : Module.Basis ι ℂ ↥W) {p q : π.H} (hp : p ∈ W) (hq : q ∈ W)
+    (h : d.Lpi χ ψ IW π p q ≠ 0) : ∑ i, d.Lpi χ ψ IW π (b i) (b i) ≠ 0 :=
+  LinearMap.sum_apply_self_ne_zero_of_rank_le_one (B := LpiFormOnOfMem ψ IW hmem)
+    (fun x y => (d.Lpi_conj_symm_of_mem ψ IW (hmem y y.property x x.property)).symm)
+    (fun x y z t => hrank y y.property x x.property t t.property z z.property)
+    (fun h0 => h (LinearMap.congr_fun (LinearMap.congr_fun h0 ⟨q, hq⟩) ⟨p, hp⟩)) b
 
 /-- **If `𝓛_π` has rank at most one and is not zero on `W ⊆ π^∞`, then `∑ᵢ 𝓛_π(bᵢ, bᵢ) ≠ 0`** for
 every finite basis `(bᵢ)` of `W`. -/
@@ -58,15 +77,14 @@ theorem sum_Lpi_ne_zero (hπ : d.IsTemperedChi χ π) {W : Submodule ℂ π.H}
       d.Lpi χ ψ IW π a b * d.Lpi χ ψ IW π c e = d.Lpi χ ψ IW π a e * d.Lpi χ ψ IW π c b)
     {ι : Type*} [Fintype ι] (b : Module.Basis ι ℂ ↥W) {p q : π.H} (hp : p ∈ W) (hq : q ∈ W)
     (h : d.Lpi χ ψ IW π p q ≠ 0) : ∑ i, d.Lpi χ ψ IW π (b i) (b i) ≠ 0 :=
-  LinearMap.sum_apply_self_ne_zero_of_rank_le_one (B := LpiFormOn ψ IW hπ hW)
-    (fun x y => (d.Lpi_conj_symm ψ IW hπ (hW y.2) (hW x.2)).symm)
-    (fun x y z t => hrank y y.2 x x.2 t t.2 z z.2)
-    (fun h0 => h (LinearMap.congr_fun (LinearMap.congr_fun h0 ⟨q, hq⟩) ⟨p, hp⟩)) b
+  d.sum_Lpi_ne_zero_of_mem ψ IW
+    (fun _ hx _ hy => d.matCoeff_mem_weakSchwartzChi IW hπ (hW hx) (hW hy)) hrank b hp hq h
 
-/-- **A test function `f` with `𝓛_π(π(f)) ≠ 0`**, for `π` tempered with `𝓛_π ≠ 0` of rank at most
-one.  The conclusion is about the finite orthonormal bases of `π^{K'}`; they exist if `π` is
-admissible. -/
-theorem exists_sum_Lpi_opOf_ne_zero (hπ : d.IsTemperedChi χ π)
+/-- **A test function `f` with `𝓛_π(π(f)) ≠ 0`**, assuming only that smooth matrix coefficients of
+`π` lie in `𝒞^w(A_G(F)\G(F), χ⁻¹)` and `𝓛_π ≠ 0` has rank at most one. -/
+theorem exists_sum_Lpi_opOf_ne_zero_of_mem
+    (hmem : ∀ x ∈ localSmoothVectors F π, ∀ y ∈ localSmoothVectors F π,
+      d.matCoeff π x y ∈ d.WeakSchwartzChi χ IW)
     (hrank : ∀ a ∈ localSmoothVectors F π, ∀ b ∈ localSmoothVectors F π,
       ∀ c ∈ localSmoothVectors F π, ∀ e ∈ localSmoothVectors F π,
         d.Lpi χ ψ IW π a b * d.Lpi χ ψ IW π c e = d.Lpi χ ψ IW π a e * d.Lpi χ ψ IW π c b)
@@ -91,12 +109,28 @@ theorem exists_sum_Lpi_opOf_ne_zero (hπ : d.IsTemperedChi χ π)
     ⟨indicator_subgroup_mul_left hk g, indicator_subgroup_mul_right hk g⟩, fun {ι} _ b => ?_⟩
   have hop (i : ι) : opOf π ((K : Set ↥d.G).indicator 1) (b i) = _ • (b i : π.H) :=
     apply_opOf_indicator hKo hKc (ContinuousLinearMap.id ℂ π.H) fun k hk => (b i).property k hk
-  have hne := d.sum_Lpi_ne_zero ψ IW hπ hW (fun a ha b hb c hc e he =>
-    hrank a (hW ha) b (hW hb) c (hW hc) e (hW he)) b.toBasis (fun k hk => hpU k (hK hk).1)
-    (fun k hk => hqU k (hK hk).2) h
+  have hne := d.sum_Lpi_ne_zero_of_mem ψ IW (fun _ hx _ hy => hmem _ (hW hx) _ (hW hy))
+    (fun a ha b hb c hc e he => hrank a (hW ha) b (hW hb) c (hW hc) e (hW he))
+    b.toBasis (fun k hk => hpU k (hK hk).1) (fun k hk => hqU k (hK hk).2) h
   simp only [b.coe_toBasis] at hne
   simp only [hop, Lpi_smul_left, ← Finset.mul_sum]
   exact mul_ne_zero (integral_indicator_one_ne_zero hKo hKc ⟨1, K.one_mem⟩) hne
+
+/-- **A test function `f` with `𝓛_π(π(f)) ≠ 0`**, for `π` tempered with `𝓛_π ≠ 0` of rank at most
+one.  The conclusion is about the finite orthonormal bases of `π^{K'}`; they exist if `π` is
+admissible. -/
+theorem exists_sum_Lpi_opOf_ne_zero (hπ : d.IsTemperedChi χ π)
+    (hrank : ∀ a ∈ localSmoothVectors F π, ∀ b ∈ localSmoothVectors F π,
+      ∀ c ∈ localSmoothVectors F π, ∀ e ∈ localSmoothVectors F π,
+        d.Lpi χ ψ IW π a b * d.Lpi χ ψ IW π c e = d.Lpi χ ψ IW π a e * d.Lpi χ ψ IW π c b)
+    {p q : π.H} (hp : p ∈ localSmoothVectors F π) (hq : q ∈ localSmoothVectors F π)
+    (h : d.Lpi χ ψ IW π p q ≠ 0) :
+    ∃ f ∈ testFunctions ↥d.G, ∃ K' : Subgroup ↥d.G, IsOpen (K' : Set ↥d.G) ∧
+      IsCompact (K' : Set ↥d.G) ∧ IsBiInvariant K' f ∧
+      ∀ {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℂ ↥(fixedSpace π K')),
+        ∑ i, d.Lpi χ ψ IW π (opOf π f (b i)) (b i) ≠ 0 :=
+  d.exists_sum_Lpi_opOf_ne_zero_of_mem ψ IW
+    (fun _ hx _ hy => d.matCoeff_mem_weakSchwartzChi IW hπ hx hy) hrank hp hq h
 
 /-- `exists_sum_Lpi_opOf_ne_zero` for `m(π) ≤ 1`. -/
 theorem exists_sum_Lpi_opOf_ne_zero_of_mult_le_one (hπ : d.IsTemperedChi χ π) (hm : mult ψ d π ≤ 1)
