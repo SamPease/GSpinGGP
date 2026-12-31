@@ -3,6 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.Representations
+import TauCeti.Analysis.InnerProductSpace.QuadraticForm.TwoVector
 
 /-!
 # Restriction of the regular representation along a proper homomorphism
@@ -114,24 +115,6 @@ theorem continuous_regCoeff {f : G → ℂ} (hf : MemLp f 2 (Measure.haar : Meas
   (((Measure.haar : Measure G).continuous_leftRegular_apply 2 (by norm_num)
     (hf.toLp f)).inner continuous_const).congr (inner_leftRegular_toLp hf)
 
-/-- Coefficients of a unitary operator depend continuously on the vector, uniformly in the
-operator. -/
-private theorem norm_inner_map_sub_le {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
-    (U : E →L[ℂ] E) (hU : ∀ x, ‖U x‖ = ‖x‖) (v φ : E) :
-    ‖⟪U v, v⟫_ℂ - ⟪U φ, φ⟫_ℂ‖ ≤ ‖v - φ‖ * (2 * ‖v‖ + ‖v - φ‖) := by
-  have h : ⟪U v, v⟫_ℂ - ⟪U φ, φ⟫_ℂ = ⟪U (v - φ), v⟫_ℂ + ⟪U φ, v - φ⟫_ℂ := by
-    rw [map_sub, inner_sub_left, inner_sub_right]; ring
-  have hφ : ‖φ‖ ≤ ‖v‖ + ‖v - φ‖ := by
-    calc ‖φ‖ = ‖v - (v - φ)‖ := by rw [sub_sub_cancel]
-      _ ≤ ‖v‖ + ‖v - φ‖ := norm_sub_le _ _
-  rw [h]
-  calc ‖⟪U (v - φ), v⟫_ℂ + ⟪U φ, v - φ⟫_ℂ‖
-      ≤ ‖U (v - φ)‖ * ‖v‖ + ‖U φ‖ * ‖v - φ‖ :=
-        (norm_add_le _ _).trans (add_le_add (norm_inner_le_norm _ _) (norm_inner_le_norm _ _))
-    _ = ‖v - φ‖ * ‖v‖ + ‖φ‖ * ‖v - φ‖ := by rw [hU, hU]
-    _ ≤ ‖v - φ‖ * ‖v‖ + (‖v‖ + ‖v - φ‖) * ‖v - φ‖ := by gcongr
-    _ = ‖v - φ‖ * (2 * ‖v‖ + ‖v - φ‖) := by ring
-
 /-- A diagonal coefficient of the regular representation is approximated, uniformly on `G`, by
 the diagonal coefficient of a function in `C_c(G)`. -/
 theorem exists_norm_inner_leftRegular_sub_regCoeff_le (W : Lp ℂ 2 (Measure.haar : Measure G))
@@ -148,10 +131,15 @@ theorem exists_norm_inner_leftRegular_sub_regCoeff_le (W : Lp ℂ 2 (Measure.haa
       rw [MemLp.toLp_sub (Lp.memLp W) hfm, Lp.toLp_coeFn], Lp.norm_toLp]
     exact ENNReal.toReal_le_of_le_ofReal hδ.le hfW
   rw [← inner_leftRegular_toLp hfm]
-  calc _ ≤ ‖W - hfm.toLp f‖ * (2 * ‖W‖ + ‖W - hfm.toLp f‖) :=
-        norm_inner_map_sub_le ((Measure.haar : Measure G).leftRegular ℂ ℂ 2 y)
-          (Measure.norm_leftRegular_apply _ _ y) W _
-    _ ≤ δ * (2 * ‖W‖ + 1) := by gcongr; exact hdist.trans (min_le_left _ _)
+  have hf' : ‖hfm.toLp f‖ ≤ ‖W‖ + 1 :=
+    (norm_le_norm_add_norm_sub _ _).trans (by gcongr; exact hdist.trans (min_le_left _ _))
+  rw [← inner_conj_symm, ← inner_conj_symm (_ : Lp ℂ 2 Measure.haar) (hfm.toLp f), ← map_sub,
+    RCLike.norm_conj]
+  calc _ ≤ 1 * ‖W - hfm.toLp f‖ * (‖W‖ + ‖hfm.toLp f‖) :=
+        ((Measure.haar : Measure G).leftRegular ℂ ℂ 2 y).toLinearMap.norm_inner_map_sub_inner_map_le
+          (fun v => by simp [Measure.norm_leftRegular_apply]) W _
+    _ ≤ δ * (2 * ‖W‖ + 1) := by
+        rw [one_mul]; exact mul_le_mul hdist (by linarith) (by positivity) hδ.le
     _ ≤ ε / (2 * ‖W‖ + 1) * (2 * ‖W‖ + 1) := by gcongr; exact min_le_right _ _
     _ = ε := by field_simp
 
