@@ -264,14 +264,16 @@ theorem toyD_density_ne_zero (L : (𝕋).ReducedLeviDatum) (hM : L.M = ⊤)
     rw [hc ν, hc ν', ContinuousLinearMap.comp_id, ContinuousLinearMap.id_comp]
   let f1 : (D.unramTwist L hL 0).Pre :=
     ⟨fun _ => e0, ⟨fun p g => by
-      change e0 = ((Real.sqrt ((D.unramTwist L hL 0).toIwasawaDecomp.delta p) : ℝ) : ℂ) •
-        ((L.charQuot hL 0 (QuotientGroup.mk p) : Circle) : ℂ) •
-          D.σ.ρ (QuotientGroup.mk p) e0
       let p' : ↥((𝕋).whittB D.FW D.FV) := p
       have hchar0 : ((L.charQuot hL 0 (QuotientGroup.mk p') : Circle) : ℂ) = 1 := by
         rw [L.charQuot_mk, L.unitaryUnramChar_zero]
         rfl
-      rw [toyD_delta, Real.sqrt_one, Complex.ofReal_one, one_smul, hchar0, one_smul, hσ],
+      have hδ : (D.unramTwist L hL 0).toIwasawaDecomp.delta p = 1 :=
+        toyD_delta (D.unramTwist L hL 0) p
+      change e0 = ((Real.sqrt ((D.unramTwist L hL 0).toIwasawaDecomp.delta p) : ℝ) : ℂ) •
+        (((L.charQuot hL 0 (QuotientGroup.mk p') : Circle) : ℂ) •
+          D.σ.ρ (QuotientGroup.mk p') e0)
+      rw [hδ, Real.sqrt_one, Complex.ofReal_one, one_smul, hchar0, one_smul, hσ],
       continuous_const⟩⟩
   let v : ((𝕋).parInd (D.unramTwist L hL 0)).H := (f1 : (D.unramTwist L hL 0).Hil)
   have hv_ne : v ≠ 0 := by

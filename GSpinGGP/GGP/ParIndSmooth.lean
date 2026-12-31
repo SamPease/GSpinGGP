@@ -179,7 +179,7 @@ theorem eq_zero_of_norm_eq_zero {f : D.Pre} (h : ‖f‖ = 0) : f = 0 := by
   have h0 : RCLike.re (D.preInner f f) = 0 := by
     rw [norm_def, Real.sqrt_eq_zero (D.preInner_re_nonneg f)] at h
     exact h
-  unfold preInner at h0
+  change RCLike.re (∫ k : ↥D.K, inner ℂ (D.toFun f k) (D.toFun f k) ∂Measure.haar) = 0 at h0
   rw [← integral_re (D.integrable_inner f f)] at h0
   have hre : (fun k : ↥D.K => RCLike.re (inner ℂ (D.toFun f k) (D.toFun f k))) =
       fun k : ↥D.K => ‖D.toFun f k‖ ^ 2 := by

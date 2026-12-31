@@ -154,73 +154,30 @@ variable (K₀ : Subgroup ↥d.G) (hK₀ : IsCompact (K₀ : Set ↥d.G))
 /-- The datum `D` with the compact subgroup `K₀` in place of `D.K`. -/
 abbrev changeK : d.ParIndData := { D with K := K₀, isCompact_K := hK₀, mul_eq := hPK }
 
-/-- The norms attached to `D.K` and `K₀` are proportional, with a constant depending only on `P`,
-`D.K` and `K₀`. -/
-private theorem exists_ratio (hK₀ : IsCompact (K₀ : Set ↥d.G))
-    (hPK : ∀ g : ↥d.G, ∃ p ∈ d.whittB D.FW D.FV, ∃ k ∈ K₀, g = p * k) :
-    haveI : CompactSpace ↥K₀ := isCompact_iff_compactSpace.1 hK₀
-    ∃ c : ℝ, 0 < c ∧ ∀ φ : ↥d.G → ℂ, Continuous φ →
-    (∀ (p : ↥D.P) (x : ↥d.G), φ ((p : ↥d.G) * x) = (D.toIwasawaDecomp.delta p : ℂ) * φ x) →
-      ∫ k : ↥D.K, φ k ∂(Measure.haar : Measure ↥D.K) =
-        c * ∫ k : ↥K₀, φ k ∂(Measure.haar : Measure ↥K₀) :=
-  D.toIwasawaDecomp.exists_integral_K_eq_mul (D.changeK K₀ hK₀ hPK).toIwasawaDecomp rfl
-
 /-- The square root of the ratio of the two integrals. -/
-private def ratio : ℝ := Real.sqrt (D.exists_ratio K₀ hK₀ hPK).choose
-
-private theorem ratio_pos : 0 < D.ratio K₀ hK₀ hPK :=
-  Real.sqrt_pos.2 (D.exists_ratio K₀ hK₀ hPK).choose_spec.1
+private abbrev ratio : ℝ :=
+  UnitaryInd.changeKRatio D.toIwasawaDecomp (D.toIwasawaDecomp.withK K₀ hK₀ hPK) rfl
 
 /-- `f ↦ √c f`, from the functions for `D` to the functions for `D.changeK`. -/
-private def changeKPre : D.Pre ≃ₗ[ℂ] (D.changeK K₀ hK₀ hPK).Pre :=
-  (LinearEquiv.smulOfNeZero ℂ ↥D.contSpace ((D.ratio K₀ hK₀ hPK : ℝ) : ℂ)
-    (Complex.ofReal_ne_zero.2 (D.ratio_pos K₀ hK₀ hPK).ne') :
-      ↥D.contSpace ≃ₗ[ℂ] ↥D.contSpace)
-
-private theorem norm_changeKPre (f : D.Pre) : ‖D.changeKPre K₀ hK₀ hPK f‖ = ‖f‖ := by
-  obtain ⟨hc, h⟩ := (D.exists_ratio K₀ hK₀ hPK).choose_spec
-  set c := (D.exists_ratio K₀ hK₀ hPK).choose
-  rw [norm_def, norm_def]
-  congr 2
-  have h1 := h (fun x => ⟪D.toFun f x, D.toFun f x⟫_ℂ)
-    ((D.continuous_toFun f).inner (D.continuous_toFun f)) fun p x => D.inner_toFun_mul f f p x
-  refine Eq.trans ?_ h1.symm
-  have : CompactSpace ↥K₀ := isCompact_iff_compactSpace.1 hK₀
-  change ∫ k : ↥K₀, ⟪((D.ratio K₀ hK₀ hPK : ℝ) : ℂ) • D.toFun f k,
-    ((D.ratio K₀ hK₀ hPK : ℝ) : ℂ) • D.toFun f k⟫_ℂ ∂(Measure.haar : Measure ↥K₀) = _
-  rw [← integral_const_mul]
-  refine integral_congr_ae (.of_forall fun k => ?_)
-  change ⟪((D.ratio K₀ hK₀ hPK : ℝ) : ℂ) • D.toFun f k,
-    ((D.ratio K₀ hK₀ hPK : ℝ) : ℂ) • D.toFun f k⟫_ℂ = (c : ℂ) * _
-  rw [inner_smul_left, inner_smul_right, Complex.conj_ofReal, ← mul_assoc, ← Complex.ofReal_mul,
-    show D.ratio K₀ hK₀ hPK * D.ratio K₀ hK₀ hPK = c from Real.mul_self_sqrt hc.le]
+private abbrev changeKPre : D.Pre ≃ₗᵢ[ℂ] (D.changeK K₀ hK₀ hPK).Pre :=
+  UnitaryInd.changeKPre D.toIwasawaDecomp K₀ hK₀ hPK D.sigmaP
 
 /-- **The representation `i_P^G(σ)` does not depend on `K`**: a positive multiple of the identity on
 continuous induced functions extends to a unitary map between the completions for `D.K` and `K₀`
-(`changeKEquiv_ρ` for the equivariance). -/
+(`changeKEquiv_ρ` for the equivariance; see also `GGPData.parInd_isEquivalent_of_K` for the
+version over all local fields allowing an equivalent `σ`). -/
 def changeKEquiv : (d.parInd D).H ≃ₗᵢ[ℂ] (d.parInd (D.changeK K₀ hK₀ hPK)).H :=
-  (D.changeKPre K₀ hK₀ hPK).extendOfIsometry
-    (UniformSpace.Completion.toComplL : D.Pre →L[ℂ] D.Hil).toLinearMap
-    (UniformSpace.Completion.toComplL :
-      (D.changeK K₀ hK₀ hPK).Pre →L[ℂ] (D.changeK K₀ hK₀ hPK).Hil).toLinearMap
-    UniformSpace.Completion.denseRange_coe UniformSpace.Completion.denseRange_coe
-    (fun f => (UniformSpace.Completion.norm_coe _).trans
-      ((D.norm_changeKPre K₀ hK₀ hPK f).trans (UniformSpace.Completion.norm_coe _).symm))
+  UnitaryInd.changeKEquiv D.toIwasawaDecomp K₀ hK₀ hPK D.sigmaP
 
 private theorem changeKEquiv_coe (f : D.Pre) :
     D.changeKEquiv K₀ hK₀ hPK (f : D.Hil) =
       ((D.changeKPre K₀ hK₀ hPK f : (D.changeK K₀ hK₀ hPK).Pre) : (D.changeK K₀ hK₀ hPK).Hil) :=
-  LinearEquiv.extendOfIsometry_eq _ _ _ _ _ _ f
+  UnitaryInd.changeKEquiv_coe D.toIwasawaDecomp K₀ hK₀ hPK D.sigmaP f
 
 theorem changeKEquiv_ρ (g : ↥d.G) (v : (d.parInd D).H) :
     D.changeKEquiv K₀ hK₀ hPK ((d.parInd D).ρ g v) =
-      (d.parInd (D.changeK K₀ hK₀ hPK)).ρ g (D.changeKEquiv K₀ hK₀ hPK v) := by
-  refine comm_rho_of_coe (D₂ := D.changeK K₀ hK₀ hPK)
-    (D.changeKEquiv K₀ hK₀ hPK).toContinuousLinearEquiv.toContinuousLinearMap g (fun f => ?_) v
-  change D.changeKEquiv K₀ hK₀ hPK (D.rho g (f : D.Hil)) =
-    (D.changeK K₀ hK₀ hPK).rho g (D.changeKEquiv K₀ hK₀ hPK (f : D.Hil))
-  rw [rho_coe, changeKEquiv_coe, changeKEquiv_coe, rho_coe]
-  rfl
+      (d.parInd (D.changeK K₀ hK₀ hPK)).ρ g (D.changeKEquiv K₀ hK₀ hPK v) :=
+  UnitaryInd.changeKEquiv_rho D.toIwasawaDecomp K₀ hK₀ hPK D.sigmaP g v
 
 /-! ## 3. The two compact pictures -/
 
@@ -268,14 +225,15 @@ private def mulPre (u : L.aM → ℂ) (hu : ∀ x, ‖u x‖ ≤ 1) : D.Pre →L
   LinearMap.mkContinuous
     { toFun := fun f => (⟨fun g => u (D.hDiff K₀ hK₀ hPK L hL g) • D.toFun f g, fun p g => by
           change u (D.hDiff K₀ hK₀ hPK L hL ((p : ↥d.G) * g)) • D.toFun f ((p : ↥d.G) * g) = _
-          rw [hDiff_mul, (D.toFun_mem f).1 p g, map_smul, smul_comm],
+          rw [D.hDiff_mul K₀ hK₀ hPK L hL p g, (D.toFun_mem f).1 p g, map_smul, smul_comm],
           ((D.isLocallyConstant_hDiff K₀ hK₀ hPK L hL).comp u).continuous.smul
             (D.continuous_toFun f)⟩ : ↥D.contSpace)
       map_add' := fun _ _ => Subtype.ext (funext fun _ => smul_add _ _ _)
       map_smul' := fun _ _ => Subtype.ext (funext fun _ => smul_comm _ _ _) } 1 fun f => by
     rw [one_mul, norm_def, norm_def]
     refine Real.sqrt_le_sqrt ?_
-    unfold preInner
+    change RCLike.re (∫ k : ↥D.K, ⟪D.toFun _ k, D.toFun _ k⟫_ℂ ∂Measure.haar) ≤
+      RCLike.re (∫ k : ↥D.K, ⟪D.toFun f k, D.toFun f k⟫_ℂ ∂Measure.haar)
     rw [← integral_re (D.integrable_inner _ _), ← integral_re (D.integrable_inner _ _)]
     refine integral_mono (D.integrable_inner _ _).re (D.integrable_inner _ _).re fun k => ?_
     change RCLike.re ⟪u (D.hDiff K₀ hK₀ hPK L hL k) • D.toFun f k,

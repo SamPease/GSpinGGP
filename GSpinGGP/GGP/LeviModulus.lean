@@ -1663,7 +1663,9 @@ end FactorUnimodular
 
 namespace GGPData
 
-variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {d : GGPData F}
+section LocalFieldUnimodular
+
+variable {F : Type} [NontriviallyNormedField F] [LocalField F] {d : GGPData F}
 
 namespace FlagLeviDatum
 
@@ -1709,6 +1711,16 @@ Thesis §5.1.2). -/
 instance isMulRightInvariant_haar_levi : (Measure.haar : Measure ↥L.M).IsMulRightInvariant :=
   Measure.isMulRightInvariant_of_modularCharacter_eq_one_of_regular Measure.haar
     L.modularCharacter_M_eq_one
+
+end FlagLeviDatum
+
+end LocalFieldUnimodular
+
+variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {d : GGPData F}
+
+namespace FlagLeviDatum
+
+variable (L : d.FlagLeviDatum)
 
 /-- `L.M` normalizes `L.U`. -/
 theorem conj_mem_U (m : ↥L.M) {u : ↥d.G} (hu : u ∈ L.U) :

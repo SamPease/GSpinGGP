@@ -584,7 +584,9 @@ end WtDetContinuous
 
 namespace GGPData
 
-variable {F : Type} [NontriviallyNormedField F] [PAdicField F] (d : GGPData F)
+section LocalFieldLevi
+
+variable {F : Type} [NontriviallyNormedField F] [LocalField F] (d : GGPData F)
 
 /-- **`M` is a Levi subgroup of `P = P_{F_W} × P_{F_V}`** (Thesis §5.1.2: `P = M N`;
 Beuzart-Plessis §1.1): a closed subgroup of `P` complementary to the unipotent radical
@@ -705,20 +707,6 @@ theorem eq_of_le (hL : d.IsLevi FW FV M) {M' : Subgroup ↥d.G} (hL' : d.IsLevi 
 
 end IsLevi
 
-/-- **Elements of the unipotent radical generate relatively compact subgroups**: all powers of
-`u ∈ U` lie in one compact set (`u − 1` is nilpotent in each Clifford factor,
-`exists_isCompact_zpow_of_isNilpotent`). -/
-theorem exists_isCompact_zpow_of_mem_whittU {FW : IsotropicFlag d.QW} {FV : IsotropicFlag d.QV}
-    {u : ↥d.G} (hu : u ∈ d.whittU FW FV) : ∃ C : Set ↥d.G, IsCompact C ∧ ∀ k : ℤ, u ^ k ∈ C := by
-  obtain ⟨CW, hCW, hW⟩ := exists_isCompact_zpow_of_isNilpotent_GSpin d.QW hu.1.2.2.2
-  obtain ⟨CV, hCV, hV⟩ := exists_isCompact_zpow_of_isNilpotent_GSpin d.QV hu.2.2.2.2
-  refine ⟨d.pair '' (CW ×ˢ CV), (hCW.prod hCV).image d.continuous_pair, fun k => ?_⟩
-  refine ⟨(d.fst (u ^ k), d.snd (u ^ k)), ⟨?_, ?_⟩, d.pair_fst_snd _⟩
-  · show d.fst (u ^ k) ∈ CW
-    rw [map_zpow]; exact hW k
-  · show d.snd (u ^ k) ∈ CV
-    rw [map_zpow]; exact hV k
-
 /-! ## 3. Flag Levi data, `𝒫(M)`, `a_M`, `H_M` and `H_P` -/
 
 /-- `M_{F_W} × M_{F_V} ∩ N_{F_W} × N_{F_V} = 1`. -/
@@ -827,6 +815,24 @@ theorem exists_isLevi_continuousMulEquiv (FW : IsotropicFlag d.QW) (FV : Isotrop
       Nonempty (↥L.M ≃ₜ* d.LeviQuot FW FV) := by
   obtain ⟨L, rfl, rfl⟩ := exists_flagLeviDatum FW FV
   exact ⟨L, rfl, rfl, L.isLevi.isClosed, ⟨L.isLevi.leviQuotContinuousMulEquiv⟩⟩
+
+end LocalFieldLevi
+
+variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {d : GGPData F}
+
+/-- **Elements of the unipotent radical generate relatively compact subgroups**: all powers of
+`u ∈ U` lie in one compact set (`u − 1` is nilpotent in each Clifford factor,
+`exists_isCompact_zpow_of_isNilpotent`). -/
+theorem exists_isCompact_zpow_of_mem_whittU {FW : IsotropicFlag d.QW} {FV : IsotropicFlag d.QV}
+    {u : ↥d.G} (hu : u ∈ d.whittU FW FV) : ∃ C : Set ↥d.G, IsCompact C ∧ ∀ k : ℤ, u ^ k ∈ C := by
+  obtain ⟨CW, hCW, hW⟩ := exists_isCompact_zpow_of_isNilpotent_GSpin d.QW hu.1.2.2.2
+  obtain ⟨CV, hCV, hV⟩ := exists_isCompact_zpow_of_isNilpotent_GSpin d.QV hu.2.2.2.2
+  refine ⟨d.pair '' (CW ×ˢ CV), (hCW.prod hCV).image d.continuous_pair, fun k => ?_⟩
+  refine ⟨(d.fst (u ^ k), d.snd (u ^ k)), ⟨?_, ?_⟩, d.pair_fst_snd _⟩
+  · show d.fst (u ^ k) ∈ CW
+    rw [map_zpow]; exact hW k
+  · show d.snd (u ^ k) ∈ CV
+    rw [map_zpow]; exact hV k
 
 variable (d) in
 /-- **A reduced flag Levi datum**: the weight-`0` spaces `W̃`, `Ṽ` (complements of `Z` in `Z^⊥`,

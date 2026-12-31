@@ -252,13 +252,13 @@ theorem xi_eq_integral_K {FW0 : IsotropicFlag d.QW} {FV0 : IsotropicFlag d.QV}
         ∫ kM : ↥IM.K, Real.sqrt (I.rho (((kM : ↥L.M) : ↥d.G) * x)) ∂μKM := by
     intro x
     obtain ⟨u, hu, k, hk, hx⟩ := hmP x
+    have hrho := L.rho_mul_left_eq_mul_modularCharacter hW0 hV0 hP0 I hIP IM hIMP hIMK hu hk hx
     have hpt : ∀ kM : ↥IM.K,
         Real.sqrt (I.rho (((kM : ↥L.M) : ↥d.G) * x)) =
         Real.sqrt (Measure.modularCharacter
           (⟨(mP x : ↥d.G), L.isLevi.le (mP x).property⟩ : ↥L.P) : ℝ) *
           Real.sqrt (IM.rho ((kM : ↥L.M) * mP x)) := fun kM => by
-      rw [L.rho_mul_left_eq_mul_modularCharacter hW0 hV0 hP0 I hIP IM hIMP hIMK hu hk hx kM,
-        mul_comm, Real.sqrt_mul (NNReal.coe_nonneg _)]
+      rw [hrho kM, mul_comm, Real.sqrt_mul (NNReal.coe_nonneg _)]
     simp_rw [hpt]
     rw [integral_const_mul]
     unfold IwasawaDecomp.xi

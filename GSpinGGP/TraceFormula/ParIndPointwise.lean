@@ -467,6 +467,57 @@ private theorem exists_classEquiv_swap {d d' : GGPData F} (L : d.FlagLeviDatum)
 
 /-! ## 5. Main theorem: `HasInducedGammaIntegrand` -/
 
+private theorem hasInducedGammaIntegrand_swap_branch (ψ : NontrivialAddChar F) (d : GGPData F)
+    {D : d.ParIndData} (hσ : IsTempered D.σ)
+    {d' : GGPData F} {σ' : UnitaryRep ↥d'.G} (hσ' : IsTempered σ')
+    (L : d.FlagLeviDatum) (hLW : L.FW = D.FW) (hLV : L.FV = D.FV)
+    (jW : d'.QV →qᵢ d.QW) (jV : d'.QW →qᵢ d.QV)
+    (hW0 : wtSpan L.bW L.wtW 0 = LinearMap.range jW.toLinearMap)
+    (hV0 : wtSpan L.bV L.wtV 0 = LinearMap.range jV.toLinearMap)
+    (v : ↥(GSpin d.QV)) (Φ : d'.ambient →ₐ[F] d.ambient) (hΦ : L.IsLeviMap Φ)
+    (hΦeq : Φ = ((CliffordAlgebra.map jW).comp (AlgHom.snd F _ _)).prod
+      ((CliffordAlgebra.map jV).comp (AlgHom.fst F _ _)))
+    (hhypW : Nonempty (d.QW.IsometryEquiv ((hypForm F (finrank F ↥D.FW.top)).prod d'.QV)))
+    (hhypV : Nonempty (d.QV.IsometryEquiv ((hypForm F (finrank F ↥D.FV.top)).prod d'.QW)))
+    (T : σ'.H →ₗᵢ[ℂ] D.σ.H)
+    (hT_M : ∀ g w, T (σ'.ρ g w) =
+      (D.σ.comapCME (hLW ▸ hLV ▸ L.equivLeviQuot)).ρ (hΦ.grpHom g) (T w))
+    (hconj_diag : ∀ a : ↥(GSpin d'.QW),
+      d.inr v * (⟨(hΦ.grpHom (d'.diag a) : d.ambientˣ),
+        L.Mamb_le (hΦ.grpHom (d'.diag a)).property⟩ : ↥d.G) * (d.inr v)⁻¹ =
+        d.diag (GSpin.map (jW.comp (QuadraticMap.Isometry.inl d'.QW d'.QZ)) d'.nondeg a))
+    (t : ↥(GSpin d.QW)) (ht : d.IsGammaElt t) :
+    (Real.sqrt (weylDisc d.lie (d.diag t : d.ambientˣ)) : ℂ) *
+        germ d.G d.lie d.bilin ψ (charG d (d.parInd D)) (d.diag t) (orbitChoice d t) =
+      ∑ᶠ q : Quot (ConjOn (d := d')
+        (gammaConjPreimage (jW.comp (QuadraticMap.Isometry.inl d'.QW d'.QZ)) t)),
+        (Real.sqrt (weylDisc d'.lie (d'.diag (Quot.out q).val : d'.ambientˣ)) : ℂ) *
+          germ d'.G d'.lie d'.bilin ψ (charG d' σ') (d'.diag (Quot.out q).val)
+            (orbitChoice d' (Quot.out q).val) :=
+  sqrt_weylDisc_mul_germ_charG_parInd_eq_of_data ψ d hσ hσ' L hLW hLV
+    (jW.comp (QuadraticMap.Isometry.inl d'.QW d'.QZ)) v Φ hΦ T hT_M
+    hconj_diag
+    (exists_classEquiv_swap L jW jV hW0 hV0 v Φ hΦ hΦeq hconj_diag)
+    (fun ha => d.orbitChoice_mem_nilReg_iff_map_swap hhypW hhypV jW ha)
+    (fun a ha hreg => by
+      have hmy : (1 : d.ambientˣ) *
+          ((d.pair (GSpin.map jW d'.nondeg_QV (d'.incl a), GSpin.map jV d'.nondeg a) :
+            ↥d.G) : d.ambientˣ) * 1⁻¹ = (hΦ.grpHom (d'.diag a) : d.ambientˣ) := by
+        rw [one_mul, inv_one, mul_one]
+        exact Units.ext (by
+          change _ = Φ ((d'.diag a : d'.ambientˣ) : d'.ambient); rw [hΦeq]; rfl)
+      obtain ⟨O₀, hO₀_reg, ⟨X, hX, C, hClie, hCcomm, hCΦX⟩, hiff⟩ :=
+        d.orbitChoice_isInducedFrom_iff_of_conj_swap' L jW jV hW0 hV0 hhypW hhypV a ha hreg
+          L.Mamb.one_mem (d.inr v)⁻¹.property hmy
+          (inr_inv_conj_diag_eq hΦ hconj_diag a)
+      have hΦ_eval : ∀ z : d'.ambient,
+          Φ z = (CliffordAlgebra.map jW z.2, CliffordAlgebra.map jV z.1) := fun z => by
+        rw [hΦeq]; rfl
+      refine ⟨O₀, hO₀_reg, ⟨X, hX, C, hClie, fun z => ?_, ?_⟩, hiff⟩
+      · rw [hΦ_eval z]; exact hCcomm z
+      · rw [hΦ_eval X]; simpa [conjAd_apply] using hCΦX)
+    t ht
+
 /-- **Pointwise induced-character integrand identity for a Levi factor** (Thesis Lemma 7.3.1,
 Prop. 7.4.1(i); Waldspurger, arXiv:0904.0314, §7.2, (5)–(8); Beuzart-Plessis, Astérisque 418,
 §11.3, Lemma 11.3.1): given `hf : d.IsLeviFactor D.FW D.FV d' D.σ σ'`, there is an isometric
@@ -523,29 +574,8 @@ theorem exists_hasInducedGammaIntegrand_charG_parInd (ψ : NontrivialAddChar F) 
         · rw [hΦ_eval X]; simpa [conjAd_apply] using hCΦX)
       t ht
   · subst hj_eq
-    exact sqrt_weylDisc_mul_germ_charG_parInd_eq_of_data ψ d hσ hσ' L hLW hLV
-      (jW.comp (QuadraticMap.Isometry.inl d'.QW d'.QZ)) v Φ hΦ T hT_M
-      hconj_diag
-      (exists_classEquiv_swap L jW jV hW0 hV0 v Φ hΦ hΦeq hconj_diag)
-      (fun ha => d.orbitChoice_mem_nilReg_iff_map_swap hhypW hhypV jW ha)
-      (fun a ha hreg => by
-        have hmy : (1 : d.ambientˣ) *
-            ((d.pair (GSpin.map jW d'.nondeg_QV (d'.incl a), GSpin.map jV d'.nondeg a) :
-              ↥d.G) : d.ambientˣ) * 1⁻¹ = (hΦ.grpHom (d'.diag a) : d.ambientˣ) := by
-          rw [one_mul, inv_one, mul_one]
-          exact Units.ext (by
-            change _ = Φ ((d'.diag a : d'.ambientˣ) : d'.ambient); rw [hΦeq]; rfl)
-        obtain ⟨O₀, hO₀_reg, ⟨X, hX, C, hClie, hCcomm, hCΦX⟩, hiff⟩ :=
-          d.orbitChoice_isInducedFrom_iff_of_conj_swap' L jW jV hW0 hV0 hhypW hhypV a ha hreg
-            L.Mamb.one_mem (d.inr v)⁻¹.property hmy
-            (inr_inv_conj_diag_eq hΦ hconj_diag a)
-        have hΦ_eval : ∀ z : d'.ambient,
-            Φ z = (CliffordAlgebra.map jW z.2, CliffordAlgebra.map jV z.1) := fun z => by
-          rw [hΦeq]; rfl
-        refine ⟨O₀, hO₀_reg, ⟨X, hX, C, hClie, fun z => ?_, ?_⟩, hiff⟩
-        · rw [hΦ_eval z]; exact hCcomm z
-        · rw [hΦ_eval X]; simpa [conjAd_apply] using hCΦX)
-      t ht
+    exact hasInducedGammaIntegrand_swap_branch ψ d hσ hσ' L hLW hLV jW jV hW0 hV0 v Φ hΦ hΦeq
+      hhypW hhypV T hT_M hconj_diag t ht
 
 end GGPData
 

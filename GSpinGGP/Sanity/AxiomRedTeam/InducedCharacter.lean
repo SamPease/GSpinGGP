@@ -233,7 +233,8 @@ theorem check_parInd_empty (d : GGPData F) (D : d.ParIndData)
       map_add' := fun f₁ f₂ => smul_add (c : ℂ) (D.toFun f₁ 1) (D.toFun f₂ 1)
       map_smul' := fun a f => smul_comm (c : ℂ) a (D.toFun f 1) }
   have hT₀_inner : ∀ f₁ f₂ : D.Pre, inner ℂ (T₀Lin f₁) (T₀Lin f₂) = inner ℂ f₁ f₂ := fun f₁ f₂ => by
-    rw [D.inner_def, GGPData.ParIndData.preInner]
+    change inner ℂ (T₀Lin f₁) (T₀Lin f₂) =
+      ∫ k : ↥D.K, inner ℂ (D.toFun f₁ k) (D.toFun f₂ k) ∂Measure.haar
     have hconst : (fun k : ↥D.K => inner ℂ (D.toFun f₁ k) (D.toFun f₂ k)) =
         fun _ => inner ℂ (D.toFun f₁ 1) (D.toFun f₂ 1) := by
       funext k

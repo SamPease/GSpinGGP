@@ -766,6 +766,8 @@ import GSpinGGP.TraceFormula.TxWeylDisc
 import GSpinGGP.TraceFormula.GeomTensor
 import GSpinGGP.Sanity.TxGammaSumAudit
 import GSpinGGP.Sanity.GeomTensorAudit
+import GSpinGGP.Foundations.CompactApprox
 import GSpinGGP.HarmonicAnalysis.UnitaryInd
+import GSpinGGP.HarmonicAnalysis.UnitaryIndStages
 import GSpinGGP.GGP.ParIndStages
 import GSpinGGP.Sanity.ParIndStagesAudit
