@@ -39,7 +39,7 @@ theorem isMulRightInvariant_of_le_center {S : Subgroup G} (hSc : S ≤ Subgroup.
     (fun a b => Subtype.ext (Subgroup.mem_center_iff.1 (hSc b.property) a)) μ
 
 /-- `mk (out q)` in the coset space `S\G` is the image of `q ∈ G ⧸ S`. -/
-private theorem mk_out_eq_normalQuotHomeomorph (S : Subgroup G) [S.Normal] (q : G ⧸ S) :
+theorem mk_out_eq_normalQuotHomeomorph (S : Subgroup G) [S.Normal] (q : G ⧸ S) :
     CosetSpace.mk S.subtype (Quotient.out q) = normalQuotHomeomorph S q := by
   rw [← normalQuotHomeomorph_mk]; exact congrArg _ (Quotient.out_eq q)
 
