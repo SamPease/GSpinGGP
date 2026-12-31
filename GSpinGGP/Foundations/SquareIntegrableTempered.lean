@@ -38,8 +38,8 @@ Proof:
 
 **Three cases.**  No local field appears in the signature, but the hypotheses on `H|_A` (compact
 open kernel and discrete `ℤ`-lattice image) are the non-archimedean form of a split centre
-`A_M(F)`.  Over `ℝ` and `ℂ`, `A_M(F)` is non-compact with connected identity component (so
-`ker(H|_A)` is compact and `H(A) = E` is a vector space, not a discrete lattice); the archimedean
+`A_M(F)`.  Over `ℝ` and `ℂ` the map `H` carries `A_M(F)` onto `E`: its kernel on `A` is compact but
+not open, and `H(A) = E` is not a lattice, so these hypotheses do not hold there.  The archimedean
 counterpart is the same conclusion for a closed central subgroup `A` with `H|_A` proper and
 `H(A) = E`, proved by the same cutoff argument using box volumes on `E` in place of lattice
 counting.
