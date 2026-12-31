@@ -787,3 +787,7 @@ import GSpinGGP.HarmonicAnalysis.UnitaryInd
 import GSpinGGP.HarmonicAnalysis.UnitaryIndStages
 import GSpinGGP.GGP.ParIndStages
 import GSpinGGP.Sanity.ParIndStagesAudit
+import GSpinGGP.Foundations.OscillatoryIntegral
+import GSpinGGP.TraceFormula.ParIndSmoothCoeff
+import GSpinGGP.TraceFormula.LpiSmooth
+import GSpinGGP.Sanity.LpiSmooth

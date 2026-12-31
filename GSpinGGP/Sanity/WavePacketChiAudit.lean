@@ -211,25 +211,12 @@ theorem isIntertwiningInvariantOn_of_coeff {S : Set L.aMDual} {m : Measure d.Gmo
 /-! ## 4. Instances -/
 
 /-- `i_P^G(σ)` has central character `1` when `σ` is a trivial action. -/
-theorem hasCentralChar_parInd_of_trivial (hL : d.IsLevi D.FW D.FV L.M)
+theorem hasCentralChar_parInd_of_trivial (D : d.ParIndData)
     (hσ : ∀ q (v : D.σ.H), D.σ.ρ q v = v) :
     HasCentralChar (d.parInd D) d.AG
-      fun a => (((CentralCharOn.one d).toHom a : Circle) : ℂ) := by
-  intro a
-  have hc := Subgroup.mem_center_iff.1 (d.AG_le_center a.2)
-  let p : ↥D.P := ⟨a, hL.le (L.AG_le_M a.2)⟩
-  have hδ : D.toIwasawaDecomp.delta p = 1 :=
-    D.toIwasawaDecomp.delta_eq_one_of_central p fun y => Subtype.ext (hc y)
-  have h1 : (((CentralCharOn.one d).toHom a : Circle) : ℂ) = 1 := by
-    rw [CentralCharOn.one_toHom]; rfl
-  change D.rho a = (((CentralCharOn.one d).toHom a : Circle) : ℂ) • (1 : D.Hil →L[ℂ] D.Hil)
-  rw [h1, one_smul]
-  refine D.rho_ext fun f => (D.rho_coe a f).trans (congrArg _ (Subtype.ext (funext fun x => ?_)))
-  change D.toFun f (x * a) = D.toFun f x
-  rw [hc x]
-  refine (D.apply_mul_of_mem (D.toFun_mem f) p x).trans ?_
-  rw [hδ, Real.sqrt_one, Complex.ofReal_one, one_smul]
-  exact hσ _ _
+      fun a => (((CentralCharOn.one d).toHom a : Circle) : ℂ) :=
+  D.hasCentralChar_parInd_of_sigma fun a => ContinuousLinearMap.ext fun v => by
+    rw [CentralCharOn.one_toHom]; change D.σ.ρ _ v = (1 : ℂ) • v; rw [hσ, one_smul]
 
 /-- The conclusion of `exists_wavePacketChi` with `χ = 1`, for a function `μ` and the sections `T`
 in a set `𝒯`: the function `wavePacketChi μ T` is in `𝒞(A_G(F)\G(F))` and acts on `π_ν` by `T_ν`. -/
@@ -262,7 +249,8 @@ private theorem toyD_idSection : ∃ (L : (toyD (F := F)).ReducedLeviDatum)
     have := L.isLevi; rwa [hW, hV] at this
   have hσ : ∀ q (v : (toyTrivData (F := F)).σ.H), (toyTrivData (F := F)).σ.ρ q v = v :=
     fun q v => trivialRep_ρ_apply _ q v
-  exact ⟨L, hL, toyD_isSquareIntegrable L, hasCentralChar_parInd_of_trivial hL hσ,
+  exact ⟨L, hL, toyD_isSquareIntegrable L,
+    hasCentralChar_parInd_of_trivial (toyTrivData (F := F)) hσ,
     fun ν => by ext v; simp [ParIndData.twistConj_apply],
     ⟨toyKerHM L hM, isOpen_toyKerHM L hM,
       toyD_isBiInvariant_id L hM (toyTrivData (F := F)) rfl rfl hL hσ⟩,
@@ -350,7 +338,7 @@ theorem exists_hasWavePacketsChi_of_trivial (hsq : L.IsSquareIntegrable (D.leviR
         {T | ∃ f₀ ∈ testFunctions ↥d.G, ∃ ν₀,
           T = (D.linkedTwists L hL ν₀).indicator (D.testSection L hL f₀)}) := by
   obtain ⟨μ, -, -, -, h⟩ := ParIndData.exists_wavePacketChi (hL := hL) hsq
-    (CentralCharOn.one _) (hasCentralChar_parInd_of_trivial hL hσ) m
+    (CentralCharOn.one _) (hasCentralChar_parInd_of_trivial D hσ) m
   simp only [localSmoothVectors_of_isUltrametricDist] at h
   refine ⟨μ, ?_⟩
   rintro T (⟨f₀, hf₀, rfl⟩ | ⟨f₀, hf₀, ν₀, rfl⟩) <;>

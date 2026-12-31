@@ -434,6 +434,29 @@ theorem twistFun_mul_AG (ν : L.aMDual) (x : ↥d.G) (a : ↥d.AG) :
 
 variable {D L hL} {χ : ↥d.AG → ℂ}
 
+/-- If the inducing representation `D.σ` acts on `A_G(F)` by `χ`, then `i_P^G(σ)` has central
+character `χ` on `A_G(F)`. -/
+theorem hasCentralChar_parInd_of_sigma
+    (hχ : ∀ a : ↥d.AG, D.σ.ρ (QuotientGroup.mk
+      (⟨(a : ↥d.G), d.AG_le_whittB D.FW D.FV a.property⟩ : ↥D.P)) = χ a • 1) :
+    HasCentralChar (d.parInd D) d.AG χ := by
+  intro a
+  refine D.rho_ext fun f => ?_
+  change D.rho (a : ↥d.G) (f : D.Hil) = χ a • (f : D.Hil)
+  rw [D.rho_coe, ← UniformSpace.Completion.coe_smul]
+  congr 1
+  refine Subtype.ext (funext fun g => ?_)
+  change D.toFun f (g * a) = χ a • D.toFun f g
+  rw [Subgroup.mem_center_iff.1 (d.AG_le_center a.property) g]
+  let aP : ↥D.P := ⟨(a : ↥d.G), d.AG_le_whittB D.FW D.FV a.property⟩
+  have hδ : D.toIwasawaDecomp.delta aP = 1 :=
+    D.toIwasawaDecomp.delta_eq_one_of_central aP fun p =>
+      Subtype.ext (Subgroup.mem_center_iff.1 (d.AG_le_center a.property) p)
+  have h1 := D.apply_mul_of_mem (D.toFun_mem f) aP g
+  change D.toFun f ((a : ↥d.G) * g) = _ at h1
+  rw [h1, hδ, Real.sqrt_one, Complex.ofReal_one, one_smul, hχ a]
+  rfl
+
 theorem compactRho_AG (hχ : HasCentralChar (d.parInd D) d.AG χ) (ν : L.aMDual) (a : ↥d.AG) :
     D.compactRho L hL ν a =
       ((L.unitaryUnramChar ν (L.ofAG a) : ℂ) * χ a) • (1 : (d.parInd D).H →L[ℂ] _) := by

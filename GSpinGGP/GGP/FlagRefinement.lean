@@ -959,6 +959,48 @@ theorem flagStab_le_of_refines {F F₀ : IsotropicFlag Q} (h : F.Refines F₀) :
   rw [hj]
   exact hg j
 
+/-- Every isotropic flag of a finite-dimensional nondegenerate quadratic space is refined by a
+full isotropic flag. -/
+theorem IsotropicFlag.exists_isFull_refines [FiniteDimensional K V] (hQ : IsNondeg Q)
+    (Fl : IsotropicFlag Q) : ∃ Fl₀ : IsotropicFlag Q, Fl₀.IsFull ∧ Fl₀.Refines Fl := by
+  have hQn : Q.Nondegenerate := (isNondeg_iff_nondegenerate Q).1 hQ
+  obtain ⟨U, hFlU, hUiso, hUdim⟩ :=
+    QuadraticMap.IsTotallyIsotropic.exists_le_finrank_eq_wittIndex (W := Fl.top) hQn
+      (Fl.isotropic (Fin.last Fl.len))
+  rw [← wittIndex_eq_regularFormClass_wittIndex Q hQn] at hUdim
+  obtain ⟨s, hs0, hsU, hsub⟩ : ∃ s : LTSeries (Submodule K V), s.head = ⊥ ∧ s.last = U ∧
+      ∀ i, ∃ j, Fl.sub i = s j := by
+    let s₀ : LTSeries (Submodule K V) :=
+      ⟨Fl.len, Fl.sub, fun i => Fl.strictMono i.castSucc_lt_succ⟩
+    rcases hFlU.eq_or_lt with h | h
+    · exact ⟨s₀, Fl.sub_zero, h, fun i => ⟨i, rfl⟩⟩
+    · exact ⟨s₀.snoc U h, (RelSeries.head_snoc _ _ _).trans Fl.sub_zero, RelSeries.last_snoc _ _ _,
+        fun i => ⟨i.castSucc, (RelSeries.snoc_castSucc s₀ U h i).symm⟩⟩
+  obtain ⟨t, i, hti, hi0, hilast⟩ := s.exists_relSeries_covBy
+  have ht0 : t 0 = ⊥ := by rw [← hi0]; exact (congrFun hti 0).trans hs0
+  have htU : t (Fin.last _) = U := by rw [← hilast]; exact (congrFun hti _).trans hsU
+  have hmono : StrictMono t := Fin.strictMono_iff_lt_succ.2 fun j => (t.step j).lt
+  have hdim : ∀ j, finrank K (t j) = j := fun j => by
+    induction j using Fin.induction with
+    | zero => rw [ht0, finrank_bot]; rfl
+    | succ j ih =>
+      obtain ⟨x, hx, hxj⟩ := Set.exists_of_ssubset (SetLike.coe_ssubset_coe.2 (t.step j).lt)
+      have h : t j.castSucc ⊔ K ∙ x = t j.succ := ((t.step j).eq_or_eq le_sup_left
+        (sup_le (t.step j).le ((Submodule.span_singleton_le_iff_mem _ _).2 hx))).resolve_left
+          fun h => hxj (h ▸ Submodule.mem_sup_right (Submodule.mem_span_singleton_self x))
+      rw [← h, Submodule.finrank_sup_span_singleton hxj, ih]; rfl
+  exact ⟨⟨t.length, t, ht0, hmono, fun j u hu =>
+      hUiso u (htU ▸ hmono.monotone (Fin.le_last j) hu)⟩,
+    ⟨(hdim (Fin.last _)).symm.trans (htU ▸ hUdim), hdim⟩,
+    fun k => (hsub k).elim fun j hj => ⟨i j, hj.trans (congrFun hti j).symm⟩⟩
+
+/-- Every isotropic flag of a finite-dimensional nondegenerate quadratic space is refined by a
+full isotropic flag whose stabilizer is contained in `flagStab Fl`. -/
+theorem IsotropicFlag.exists_isFull_flagStab_le [FiniteDimensional K V] (hQ : IsNondeg Q)
+    (Fl : IsotropicFlag Q) :
+    ∃ Fl₀ : IsotropicFlag Q, Fl₀.IsFull ∧ flagStab Fl₀ ≤ flagStab Fl :=
+  (Fl.exists_isFull_refines hQ).imp fun _ h => ⟨h.1, flagStab_le_of_refines h.2⟩
+
 omit [Invertible (2 : K)] in
 /-- Every step `F.sub j` of a refinement `F` of `F₀` either contains `F₀.top`, or sits inside a
 single gap `F₀.sub k ≤ F.sub j < F.sub j' = F₀.sub (k + 1)` of the coarser flag `F₀`. -/

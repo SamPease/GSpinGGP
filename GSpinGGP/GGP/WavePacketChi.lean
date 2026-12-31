@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.CompactAnnihilator
 import GSpinGGP.Foundations.FiniteLengthFixed
+import GSpinGGP.Foundations.UnitarySchur
 import GSpinGGP.GGP.LatticeK
 import GSpinGGP.GGP.ParIndAdmissible
 import GSpinGGP.GGP.SpecialK
@@ -197,24 +198,6 @@ private theorem compactRho_add_of_mem {γ : L.aMDual} (hγ : γ ∈ L.dualLattic
   have h := D.compactRho_add L hL (β := γ) (g := g) (z := 1) (fun x => by rw [h1, h1, one_mul]) ν
   rwa [Circle.coe_one, one_smul] at h
 
-/-- The trace of an operator that vanishes on the orthogonal complement of a finite-dimensional
-space. -/
-private theorem hilbertTrace_eq_sum_of_orthogonal {H : Type*} [NormedAddCommGroup H]
-    [InnerProductSpace ℂ H] [CompleteSpace H] {V : Submodule ℂ H} [FiniteDimensional ℂ V]
-    {S : H →L[ℂ] H} (hS : ∀ v ∈ Vᗮ, S v = 0) {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℂ V) :
-    hilbertTrace S = ∑ i, ⟪(b i : H), S (b i)⟫_ℂ := by
-  have h (v : H) : HasSum (fun i => innerSL ℂ (b i : H) v • S (b i)) (S v) := by
-    have h1 : S v = S (V.starProjection v) := by
-      rw [← sub_eq_zero, ← map_sub]
-      exact hS _ (V.sub_starProjection_mem_orthogonal v)
-    have h2 : V.starProjection v = ∑ i, ⟪(b i : H), v⟫_ℂ • (b i : H) := by
-      rw [b.starProjection_eq_sum_rankOne, sum_apply]
-      rfl
-    rw [h1, h2, map_sum]
-    simp only [map_smul]
-    exact hasSum_fintype _
-  exact (hasSum_hilbertTrace_of_hasSum (.of_finite) h).unique (hasSum_fintype _)
-
 /-- `ν ↦ Trace(π_ν(g⁻¹) T_ν)` is continuous for `T` continuous and bi-invariant under an open
 subgroup, if `π_0` is admissible. -/
 private theorem continuous_hilbertTrace_compactRho (hadm : IsAdmissible (d.parInd D))
@@ -232,18 +215,12 @@ private theorem continuous_hilbertTrace_compactRho (hadm : IsAdmissible (d.parIn
   let b := stdOrthonormalBasis ℂ ↥(fixedSpace (d.parInd D) K)
   -- `T_ν` vanishes on the orthogonal complement of `π_0^K`
   have h0 (ν : L.aMDual) : ∀ v ∈ (fixedSpace (d.parInd D) K)ᗮ, T ν v = 0 := by
+    have hbiK : ∀ k ∈ K, (d.parInd D).ρ k ∘L T ν = T ν ∧ T ν ∘L (d.parInd D).ρ k = T ν :=
+      fun k hk => by simpa only [hK₁ ν k hk.2] using hbi ν trivial k hk.1
     intro v hv
     refine ext_inner_left ℂ fun w => ?_
     rw [inner_zero_right, ← ContinuousLinearMap.adjoint_inner_left]
-    refine (Submodule.mem_orthogonal _ _).1 hv _ fun k hk => ?_
-    refine ext_inner_right ℂ fun x => ?_
-    have h1 : ⟪(d.parInd D).ρ k (ContinuousLinearMap.adjoint (T ν) w), x⟫_ℂ =
-        ⟪ContinuousLinearMap.adjoint (T ν) w, (d.parInd D).ρ k⁻¹ x⟫_ℂ :=
-      (d.parInd D).isUnitary.inner_map_left k _ x
-    have h2 := (hbi ν trivial k⁻¹ (K'.inv_mem hk.1)).2
-    rw [hK₁ ν k⁻¹ (K₁.inv_mem hk.2)] at h2
-    rw [h1, ContinuousLinearMap.adjoint_inner_left, ContinuousLinearMap.adjoint_inner_left]
-    exact congrArg (inner ℂ w) (DFunLike.congr_fun h2 x)
+    exact Submodule.inner_right_of_mem_orthogonal ((biInvariant_mem_fixedSpace hbiK).2 w) hv
   have h1 (ν : L.aMDual) : hilbertTrace (D.compactRho L hL ν g ∘L T ν) =
       ∑ i, ⟪(b i : (d.parInd D).H), D.compactRho L hL ν g (T ν (b i))⟫_ℂ :=
     hilbertTrace_eq_sum_of_orthogonal (S := D.compactRho L hL ν g ∘L T ν)

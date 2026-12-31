@@ -257,6 +257,77 @@ theorem Lpi_smul_right (c : ℂ) (e e' : π.H) :
     funext fun g => by rw [matCoeff, map_smul, inner_smul_left]; rfl
   rw [Lpi, h, xiIntegral_smul, Lpi]
 
+/-- Additivity of `𝓛_π` in the first slot from weak-Schwartz membership of the matrix
+coefficients. -/
+theorem Lpi_add_left_of_mem {e₁ e₂ e' : π.H}
+    (h₁ : d.matCoeff π e₁ e' ∈ d.WeakSchwartzChi χ IW)
+    (h₂ : d.matCoeff π e₂ e' ∈ d.WeakSchwartzChi χ IW) :
+    d.Lpi χ ψ IW π (e₁ + e₂) e' = d.Lpi χ ψ IW π e₁ e' + d.Lpi χ ψ IW π e₂ e' := by
+  have h : d.matCoeff π (e₁ + e₂) e' = d.matCoeff π e₁ e' + d.matCoeff π e₂ e' :=
+    funext fun _ => inner_add_right _ _ _
+  rw [Lpi, h, xiIntegral_add ψ h₁ h₂, Lpi, Lpi]
+
+/-- Additivity of `𝓛_π` in the second slot from weak-Schwartz membership of the matrix
+coefficients. -/
+theorem Lpi_add_right_of_mem {e e₁ e₂ : π.H}
+    (h₁ : d.matCoeff π e e₁ ∈ d.WeakSchwartzChi χ IW)
+    (h₂ : d.matCoeff π e e₂ ∈ d.WeakSchwartzChi χ IW) :
+    d.Lpi χ ψ IW π e (e₁ + e₂) = d.Lpi χ ψ IW π e e₁ + d.Lpi χ ψ IW π e e₂ := by
+  have h : d.matCoeff π e (e₁ + e₂) = d.matCoeff π e e₁ + d.matCoeff π e e₂ :=
+    funext fun g => by rw [matCoeff, map_add, inner_add_left]; rfl
+  rw [Lpi, h, xiIntegral_add ψ h₁ h₂, Lpi, Lpi]
+
+/-- Equivariance of `𝓛_π` from weak-Schwartz membership of the matrix coefficient. -/
+theorem Lpi_rho_rho_of_mem {e e' : π.H}
+    (hmem : d.matCoeff π e e' ∈ d.WeakSchwartzChi χ IW) (h h' : ↥d.H) :
+    d.Lpi χ ψ IW π (π.ρ h e) (π.ρ h' e') =
+      d.xi ψ.toAddChar h * conj (d.xi ψ.toAddChar h') * d.Lpi χ ψ IW π e e' := by
+  have key := xiIntegral_translate_of_unique (ψ := ψ) (fun _ _ => IsXiExtension.unique) hmem h h'
+  rw [Lpi, funext fun g => d.matCoeff_rho_rho e e' (h : ↥d.G) h' g, key, xi, xi,
+    ← Circle.coe_inv, Circle.coe_inv_eq_conj]
+  rfl
+
+/-- Hermitian symmetry of `𝓛_π` from weak-Schwartz membership of the matrix coefficient. -/
+theorem Lpi_conj_symm_of_mem {e e' : π.H}
+    (hmem : d.matCoeff π e e' ∈ d.WeakSchwartzChi χ IW) :
+    d.Lpi χ ψ IW π e' e = conj (d.Lpi χ ψ IW π e e') := by
+  rw [Lpi, funext fun g => d.matCoeff_swap e e' g]
+  exact xiIntegral_conj_inv_of_unique (fun _ _ => IsXiExtension.unique) hmem
+
+/-- `e' ↦ 𝓛_π(·, e')` as a conjugate-linear map into `Hom_H(π^∞, ξ)`, assuming only that smooth
+matrix coefficients of `π` lie in `𝒞^w(A_G(F)\G(F), χ⁻¹)`. -/
+def LpiFormOfMem (d : GGPData F) {χ : CentralCharOn d} (ψ : NontrivialAddChar F)
+    (IW : d.IwasawaDatum) {π : UnitaryRep ↥d.G}
+    (hmem : ∀ e ∈ localSmoothVectors F π, ∀ e' ∈ localSmoothVectors F π,
+      d.matCoeff π e e' ∈ d.WeakSchwartzChi χ IW) :
+    ↥(localSmoothVectors F π) →ₗ⋆[ℂ] ↥(localEquivariantForms F π d.H (d.xi ψ.toAddChar)) where
+  toFun e' := ⟨
+    { toFun := fun e => d.Lpi χ ψ IW π e e'
+      map_add' := fun a b => d.Lpi_add_left_of_mem ψ IW
+        (hmem a a.property e' e'.property) (hmem b b.property e' e'.property)
+      map_smul' := fun c a => d.Lpi_smul_left ψ IW (π := π) c a e' },
+    fun h e => by
+      have := d.Lpi_rho_rho_of_mem ψ IW (hmem e e.property e' e'.property) h 1
+      rwa [xi_one, map_one, mul_one, OneMemClass.coe_one, map_one] at this,
+    localIsContinuousForm_of_isUltrametricDist π _⟩
+  map_add' a b := Subtype.ext <| LinearMap.ext fun e =>
+    d.Lpi_add_right_of_mem ψ IW
+      (hmem e e.property a a.property) (hmem e e.property b b.property)
+  map_smul' c a := Subtype.ext <| LinearMap.ext fun e =>
+    d.Lpi_smul_right ψ IW (π := π) c e a
+
+/-- Rank at most one of `𝓛_π` when `m(π) ≤ 1`, assuming only that smooth matrix coefficients of
+`π` lie in `𝒞^w(A_G(F)\G(F), χ⁻¹)`. -/
+theorem Lpi_mul_Lpi_of_mem
+    (hmem : ∀ e ∈ localSmoothVectors F π, ∀ e' ∈ localSmoothVectors F π,
+      d.matCoeff π e e' ∈ d.WeakSchwartzChi χ IW)
+    (hm : mult ψ d π ≤ 1) {a b c e : π.H} (ha : a ∈ localSmoothVectors F π)
+    (hb : b ∈ localSmoothVectors F π) (hc : c ∈ localSmoothVectors F π)
+    (he : e ∈ localSmoothVectors F π) :
+    d.Lpi χ ψ IW π a b * d.Lpi χ ψ IW π c e = d.Lpi χ ψ IW π a e * d.Lpi χ ψ IW π c b :=
+  apply_mul_apply_of_localMultiplicity_le_one hm (d.LpiFormOfMem ψ IW hmem ⟨b, hb⟩).property
+    (d.LpiFormOfMem ψ IW hmem ⟨e, he⟩).property ⟨a, ha⟩ ⟨c, hc⟩
+
 variable (χ) in
 /-- **Continuity of `𝓛_π`** (Thesis §9.2; BP §7.2, p. 162): `|𝓛_π(e, e')| ≤ C ‖e‖ ‖e'‖` on `π^{K'}`,
 with `C` independent of `π`. In the `p`-adic case `π^∞` has its finest locally convex topology, so
@@ -329,20 +400,16 @@ theorem Lpi_conj_symm {e e' : π.H} (he : e ∈ localSmoothVectors F π)
 /-- `𝓛_π(e₁ + e₂, e') = 𝓛_π(e₁, e') + 𝓛_π(e₂, e')`. -/
 theorem Lpi_add_left {e₁ e₂ e' : π.H} (h₁ : e₁ ∈ localSmoothVectors F π)
     (h₂ : e₂ ∈ localSmoothVectors F π) (he' : e' ∈ localSmoothVectors F π) :
-    d.Lpi χ ψ IW π (e₁ + e₂) e' = d.Lpi χ ψ IW π e₁ e' + d.Lpi χ ψ IW π e₂ e' := by
-  have h : d.matCoeff π (e₁ + e₂) e' = d.matCoeff π e₁ e' + d.matCoeff π e₂ e' :=
-    funext fun _ => inner_add_right _ _ _
-  rw [Lpi, h, xiIntegral_add ψ (d.matCoeff_mem_weakSchwartzChi IW hπ h₁ he')
-    (d.matCoeff_mem_weakSchwartzChi IW hπ h₂ he'), Lpi, Lpi]
+    d.Lpi χ ψ IW π (e₁ + e₂) e' = d.Lpi χ ψ IW π e₁ e' + d.Lpi χ ψ IW π e₂ e' :=
+  d.Lpi_add_left_of_mem ψ IW (d.matCoeff_mem_weakSchwartzChi IW hπ h₁ he')
+    (d.matCoeff_mem_weakSchwartzChi IW hπ h₂ he')
 
 /-- `𝓛_π(e, e₁ + e₂) = 𝓛_π(e, e₁) + 𝓛_π(e, e₂)`. -/
 theorem Lpi_add_right {e e₁ e₂ : π.H} (he : e ∈ localSmoothVectors F π)
     (h₁ : e₁ ∈ localSmoothVectors F π) (h₂ : e₂ ∈ localSmoothVectors F π) :
-    d.Lpi χ ψ IW π e (e₁ + e₂) = d.Lpi χ ψ IW π e e₁ + d.Lpi χ ψ IW π e e₂ := by
-  have h : d.matCoeff π e (e₁ + e₂) = d.matCoeff π e e₁ + d.matCoeff π e e₂ :=
-    funext fun g => by rw [matCoeff, map_add, inner_add_left]; rfl
-  rw [Lpi, h, xiIntegral_add ψ (d.matCoeff_mem_weakSchwartzChi IW hπ he h₁)
-    (d.matCoeff_mem_weakSchwartzChi IW hπ he h₂), Lpi, Lpi]
+    d.Lpi χ ψ IW π e (e₁ + e₂) = d.Lpi χ ψ IW π e e₁ + d.Lpi χ ψ IW π e e₂ :=
+  d.Lpi_add_right_of_mem ψ IW (d.matCoeff_mem_weakSchwartzChi IW hπ he h₁)
+    (d.matCoeff_mem_weakSchwartzChi IW hπ he h₂)
 
 omit hπ in
 /-- The conjugate-linear map `e' ↦ 𝓛_π(·, e')` from `π^∞` to the space `Hom_H(π^∞, ξ)` of
@@ -354,19 +421,8 @@ all three: the continuity of `T ↦ Tr(π(g⁻¹)T)` with values in `𝒞^w` (BP
 uniqueness and the continuity of the `ξ`-integral. -/
 def LpiForm (d : GGPData F) {χ : CentralCharOn d} (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum)
     {π : UnitaryRep ↥d.G} (hπ : d.IsTemperedChi χ π) :
-    ↥(localSmoothVectors F π) →ₗ⋆[ℂ] ↥(localEquivariantForms F π d.H (d.xi ψ.toAddChar)) where
-  toFun e' := ⟨
-    { toFun := fun e => d.Lpi χ ψ IW π e e'
-      map_add' := fun a b => d.Lpi_add_left ψ IW hπ a.property b.property e'.property
-      map_smul' := fun c a => d.Lpi_smul_left ψ IW (π := π) c a e' },
-    fun h e => by
-      have := d.Lpi_rho_rho ψ IW hπ e.property e'.property h 1
-      rwa [xi_one, map_one, mul_one, OneMemClass.coe_one, map_one] at this,
-    localIsContinuousForm_of_isUltrametricDist π _⟩
-  map_add' a b := Subtype.ext <| LinearMap.ext fun e =>
-    d.Lpi_add_right ψ IW hπ e.property a.property b.property
-  map_smul' c a := Subtype.ext <| LinearMap.ext fun e =>
-    d.Lpi_smul_right ψ IW (π := π) c e a
+    ↥(localSmoothVectors F π) →ₗ⋆[ℂ] ↥(localEquivariantForms F π d.H (d.xi ψ.toAddChar)) :=
+  d.LpiFormOfMem ψ IW fun _ ha _ hb => d.matCoeff_mem_weakSchwartzChi IW hπ ha hb
 
 omit hπ in
 @[simp] theorem LpiForm_apply (hπ : d.IsTemperedChi χ π) (e e' : ↥(localSmoothVectors F π)) :
