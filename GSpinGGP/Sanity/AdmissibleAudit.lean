@@ -2,7 +2,9 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import GSpinGGP.GGP.UnitaryCharacters
+import GSpinGGP.Foundations.GSpin
+import GSpinGGP.Foundations.LocalGroups
+import GSpinGGP.Foundations.VanDantzig
 import TauCeti.RepresentationTheory.Smooth.Admissible
 
 /-!
@@ -48,6 +50,7 @@ theorem not_isAdmissible_trivial_finsupp_G {F : Type} [NontriviallyNormedField F
     (Representation.trivial ℂ ↥d.G (ℕ →₀ ℂ)).IsSmooth ∧
       ¬(Representation.trivial ℂ ↥d.G (ℕ →₀ ℂ)).IsAdmissible := by
   have := totallyDisconnectedSpace_subgroup F d.ambient d.G
+  have := subgroup_locallyCompactSpace_of_isClosed F d.ambient d.G d.isClosed_G
   obtain ⟨K, hKo, hKc, -⟩ := exists_compactOpenSubgroup_subset (G₀ := ↥d.G) _ Filter.univ_mem
   exact not_isAdmissible_trivial_finsupp ⟨⟨K, hKo⟩, hKc⟩
 
