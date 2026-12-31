@@ -43,10 +43,45 @@ theorem GGPData.exists_integrable_logNormG_inv_pow_AG (IW : d.IwasawaDatum) :
 
 variable (d) (χ : CentralCharOn d)
 
+omit χ in
+/-- The Schwartz bound `|f(a g)| ≤ C Ξ(g) σ_G(a g)^{-n}`, for `a ∈ A_G(F)`. -/
+private theorem exists_norm_mul_le (IW : d.IwasawaDatum) {f : ↥d.G → ℂ}
+    (hf : LocalIsSchwartz F IW.xiHC d.logNormG f) (n : ℕ) : ∃ C : ℝ, 0 ≤ C ∧
+      ∀ (a : ↥d.AG) (g : ↥d.G), ‖f (a * g)‖ ≤ C * IW.xiHC g * (d.logNormG (a * g) ^ n)⁻¹ := by
+  obtain ⟨C, h2⟩ := (localIsSchwartz_iff.1 hf).2 n
+  have hΞ : ∀ g, 0 < IW.xiHC g := IW.toIwasawaDecomp.xi_pos
+  have hσ : ∀ g, 0 < d.logNormG g := d.isLogNorm_logNormG.pos
+  refine ⟨C, le_trans (mul_nonneg (mul_nonneg (norm_nonneg _) (inv_nonneg.2 (hΞ 1).le))
+    (pow_nonneg (hσ 1).le _)) (h2 ⟨1, rfl⟩), fun a g => ?_⟩
+  have h := h2 ⟨a * g, rfl⟩
+  simp only at h
+  rw [show IW.xiHC (a * g) = IW.xiHC g from IW.toIwasawaDecomp.xi_mul_left_of_central
+    (IW.AG_le_P0 a.2) (Subgroup.mem_center_iff.1 (d.AG_le_center a.2)) g] at h
+  rw [← div_eq_mul_inv, le_div_iff₀ (pow_pos (hσ _) _)]
+  rwa [mul_right_comm, ← div_eq_mul_inv, div_le_iff₀ (hΞ g)] at h
+
+/-- The integral `P_χ f(g) = ∫_{A_G(F)} χ(a) f(a g) da` converges absolutely for `f ∈ 𝒞(G(F))`. -/
+theorem integrable_chiProj (IW : d.IwasawaDatum) {f : ↥d.G → ℂ}
+    (hf : LocalIsSchwartz F IW.xiHC d.logNormG f) (g : ↥d.G) :
+    Integrable (fun a : ↥d.AG => ((χ.toHom a : Circle) : ℂ) * f (a * g)) Measure.haar := by
+  obtain ⟨D, hD⟩ := GGPData.exists_integrable_logNormG_inv_pow_AG IW
+  have := isMulRightInvariant_of_le_center d.AG_le_center (Measure.haar : Measure ↥d.AG)
+  obtain ⟨_, _, h1⟩ := exists_integral_inv_pow_central_le d.AG d.isLogNorm_logNormG
+    d.continuous_logNormG hD
+  obtain ⟨C, _, h2⟩ := exists_norm_mul_le d IW hf (0 + D)
+  obtain ⟨⟨K', hK'o, -, hK'⟩, -⟩ := localIsSchwartz_iff.1 hf
+  have hfc : Continuous f := (isLocallyConstant_of_mul_right_invariant hK'o fun g k hk =>
+    (hK' k hk g).2).continuous
+  refine ((h1 0 g).1.const_mul (C * IW.xiHC g)).mono' ?_ (.of_forall fun a => ?_)
+  · exact ((continuous_subtypeVal.comp χ.continuous).mul (hfc.comp
+      (continuous_subtypeVal.mul continuous_const))).aestronglyMeasurable
+  · rw [norm_mul, Circle.norm_coe, one_mul]
+    exact h2 a g
+
 /-- **`P_χ` maps `𝒞(G(F))` to `𝒞(A_G(F)\G(F), χ⁻¹)`.** -/
 theorem chiProj_mem_HCSchwartzChi (IW : d.IwasawaDatum) {f : ↥d.G → ℂ}
     (hf : LocalIsSchwartz F IW.xiHC d.logNormG f) : chiProj d χ f ∈ d.HCSchwartzChi χ IW := by
-  obtain ⟨⟨K', hK'o, hK'c, hK'⟩, hdec⟩ := localIsSchwartz_iff.1 hf
+  obtain ⟨⟨K', hK'o, hK'c, hK'⟩, -⟩ := localIsSchwartz_iff.1 hf
   refine (d.mem_HCSchwartzChi_iff χ).2 ⟨⟨K', hK'o, hK'c, fun k hk g => ⟨?_, ?_⟩⟩,
     chiProj_isChiEquivariant d χ f, fun n => ?_⟩
   · refine integral_congr_ae (.of_forall fun a => congrArg (_ * ·) ?_)
@@ -58,19 +93,11 @@ theorem chiProj_mem_HCSchwartzChi (IW : d.IwasawaDatum) {f : ↥d.G → ℂ}
     rw [← mul_assoc, (hK' k hk _).2]
   -- decay
   obtain ⟨D, hD⟩ := GGPData.exists_integrable_logNormG_inv_pow_AG IW
-  obtain ⟨C₁, hC₁, h1⟩ := exists_integral_inv_pow_central_le d.AG d.AG_le_center
+  have := isMulRightInvariant_of_le_center d.AG_le_center (Measure.haar : Measure ↥d.AG)
+  obtain ⟨C₁, hC₁, h1⟩ := exists_integral_inv_pow_central_le d.AG
     d.isLogNorm_logNormG d.continuous_logNormG hD
-  obtain ⟨C₂, h2⟩ := hdec (n + D)
+  obtain ⟨C₂, hC₂, h2⟩ := exists_norm_mul_le d IW hf (n + D)
   have hΞ : ∀ g, 0 < IW.xiHC g := IW.toIwasawaDecomp.xi_pos
-  have hσ : ∀ g, 0 < d.logNormG g := d.isLogNorm_logNormG.pos
-  have hC₂ : 0 ≤ C₂ := le_trans (mul_nonneg (mul_nonneg (norm_nonneg _) (inv_nonneg.2 (hΞ 1).le))
-    (pow_nonneg (hσ 1).le _)) (h2 ⟨1, rfl⟩)
-  have hf' (g : ↥d.G) : ‖f g‖ ≤ C₂ * IW.xiHC g * (d.logNormG g ^ (n + D))⁻¹ := by
-    have h := h2 ⟨g, rfl⟩
-    simp only at h
-    rw [← div_eq_mul_inv, le_div_iff₀ (pow_pos (hσ g) _)]
-    rw [mul_right_comm, ← div_eq_mul_inv, div_le_iff₀ (hΞ g)] at h
-    exact h
   refine ⟨C₂ * C₁, Set.forall_mem_range.2 fun g => ?_⟩
   obtain ⟨hint, hle⟩ := h1 n g
   have hι : 0 < d.logNormModAG g := d.isLogNorm_logNormModAG.pos g
@@ -78,9 +105,7 @@ theorem chiProj_mem_HCSchwartzChi (IW : d.IwasawaDatum) {f : ↥d.G → ℂ}
     refine (norm_integral_le_of_norm_le (hint.const_mul (C₂ * IW.xiHC g))
       (.of_forall fun a => ?_)).trans ?_
     · rw [norm_mul, Circle.norm_coe, one_mul]
-      refine (hf' _).trans (le_of_eq ?_)
-      rw [show IW.xiHC (a * g) = IW.xiHC g from IW.toIwasawaDecomp.xi_mul_left_of_central
-        (IW.AG_le_P0 a.2) (Subgroup.mem_center_iff.1 (d.AG_le_center a.2)) g]
+      exact h2 a g
     · rw [integral_const_mul]
       exact mul_le_mul_of_nonneg_left hle (mul_nonneg hC₂ (hΞ g).le)
   calc ‖chiProj d χ f g‖ * (IW.xiHC g)⁻¹ * d.logNormModAG g ^ n
@@ -95,16 +120,8 @@ theorem chiProj_mem_HCSchwartzChi (IW : d.IwasawaDatum) {f : ↥d.G → ℂ}
 
 /-- `𝒞(A_G(F)\G(F), χ⁻¹)` is stable under scalars. -/
 theorem const_mul_mem_HCSchwartzChi {IW : d.IwasawaDatum} {f : ↥d.G → ℂ}
-    (hf : f ∈ d.HCSchwartzChi χ IW) (c : ℂ) : (fun g => c * f g) ∈ d.HCSchwartzChi χ IW := by
-  obtain ⟨⟨K', hK'o, hK'c, hK'⟩, hχ, hdec⟩ := (d.mem_HCSchwartzChi_iff χ).1 hf
-  refine (d.mem_HCSchwartzChi_iff χ).2 ⟨⟨K', hK'o, hK'c, fun k hk g =>
-    ⟨congrArg (c * ·) (hK' k hk g).1, congrArg (c * ·) (hK' k hk g).2⟩⟩, fun a g => ?_, fun n => ?_⟩
-  · simp only [hχ a g]
-    ring
-  · obtain ⟨C, hC⟩ := hdec n
-    refine ⟨‖c‖ * C, Set.forall_mem_range.2 fun g => ?_⟩
-    rw [norm_mul, mul_assoc, mul_assoc, ← mul_assoc ‖f g‖]
-    exact mul_le_mul_of_nonneg_left (hC ⟨g, rfl⟩) (norm_nonneg c)
+    (hf : f ∈ d.HCSchwartzChi χ IW) (c : ℂ) : (fun g => c * f g) ∈ d.HCSchwartzChi χ IW :=
+  ⟨fun a g => by simp only [hf.1 a g]; ring, hf.2.smul c⟩
 
 /-- **Integration of `P_χ f` over `A_G(F)\G(F)` against a coefficient** of a representation `π` with
 central character `χ` on `A_G(F)`: there is one `c > 0`, depending on the measure `m` only, with

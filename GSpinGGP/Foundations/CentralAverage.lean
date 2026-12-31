@@ -14,7 +14,7 @@ Let `S` be a closed central subgroup of a unimodular locally compact group `G`.
   integrable `f`, with one `c > 0`;
 * `integrable_inv_pow_of_integrable_central`: if `ξ τ^{-D}` is integrable on `G` for a positive
   `S`-invariant `ξ` and a logarithmic norm `τ`, then `τ^{-D}` is integrable on `S`;
-* `exists_integral_inv_pow_central_le`: then
+* `exists_integral_inv_pow_central_le`: then, for `S` any unimodular subgroup,
   `∫_S τ(s g)^{-(n+D)} ds ≤ C (inf_{s ∈ S} τ(s g))^{-n}`, with `C` independent of `n` and `g`.
 
 The results are for general locally compact groups.
@@ -53,9 +53,7 @@ theorem exists_integral_eq_integral_central_quotient [(haar : Measure G).IsMulRi
   obtain ⟨-, h1, h2⟩ := hW.integrable_fibre_and_integral_eq hS.isClosedEmbedding_subtypeVal hf
   have hfib (q : G ⧸ S) : ∫ s, f (S.subtype s * CosetSpace.out S.subtype (normalQuotHomeomorph S q))
       ∂(haar : Measure S) = ∫ s : S, f ((s : G) * Quotient.out q) ∂haar := by
-    have h : normalQuotHomeomorph S q = CosetSpace.mk S.subtype (Quotient.out q) := by
-      rw [← normalQuotHomeomorph_mk]; exact congrArg _ (Quotient.out_eq q).symm
-    rw [h, integral_fibre_out_mk]
+    rw [← mk_out_eq_normalQuotHomeomorph, integral_fibre_out_mk]
     rfl
   rw [(normalQuotHomeomorph S).measurableEmbedding.integrable_map_iff] at h1
   rw [(normalQuotHomeomorph S).measurableEmbedding.integral_map, integral_smul_measure] at h2
@@ -68,12 +66,12 @@ theorem exists_integral_eq_integral_central_quotient [(haar : Measure G).IsMulRi
 
 /-- Integrability on the central subgroup of a power of a logarithmic norm. -/
 theorem integrable_inv_pow_of_integrable_central [(haar : Measure G).IsMulRightInvariant]
-    (S : Subgroup G) [S.Normal] [LocallyCompactSpace S] (hS : IsClosed (S : Set G))
-    (hSc : S ≤ Subgroup.center G)
-    {ξ τ : G → ℝ} (hξ0 : ∀ g, 0 < ξ g) (hξS : ∀ s ∈ S, ∀ g, ξ (s * g) = ξ g)
+    (S : Subgroup G) [LocallyCompactSpace S] (hS : IsClosed (S : Set G))
+    (hSc : S ≤ Subgroup.center G) {ξ τ : G → ℝ} (hξ0 : ∀ g, 0 < ξ g) (hξS : ∀ s ∈ S, ∀ g, ξ (s * g) = ξ g)
     (hτ : IsLogNorm τ) (hτc : Continuous τ) {D : ℕ}
     (hint : Integrable (fun g => ξ g * (τ g ^ D)⁻¹) (haar : Measure G)) :
     Integrable (fun s : S => (τ s ^ D)⁻¹) haar := by
+  have := Subgroup.normal_of_le_center hSc
   borelize (G ⧸ S)
   have := isMulRightInvariant_of_le_center hSc (haar : Measure S)
   obtain ⟨c, h0, htop, hW⟩ := exists_isWeilMeasure_central_quotient S hS hSc
@@ -99,15 +97,14 @@ theorem integrable_inv_pow_of_integrable_central [(haar : Measure G).IsMulRightI
     exact pow_le_pow_left₀ (hτ.nonneg _) h2 D
 
 omit [LocallyCompactSpace G] [T2Space G] [SecondCountableTopology G] in
-/-- **Averages of powers of a logarithmic norm along a central subgroup**: if `τ^{-D}` is integrable
-on `S`, then `∫_S τ(s g)^{-(n+D)} ds ≤ C (inf_{s ∈ S} τ(s g))^{-n}`. -/
+/-- **Averages of powers of a logarithmic norm along a unimodular subgroup**: if `τ^{-D}` is
+integrable on `S`, then `∫_S τ(s g)^{-(n+D)} ds ≤ C (inf_{s ∈ S} τ(s g))^{-n}`. -/
 theorem exists_integral_inv_pow_central_le (S : Subgroup G) [LocallyCompactSpace S]
-    (hSc : S ≤ Subgroup.center G) {τ : G → ℝ} (hτ : IsLogNorm τ) (hτc : Continuous τ) {D : ℕ}
-    (hint : Integrable (fun s : S => (τ s ^ D)⁻¹) haar) :
+    [(haar : Measure S).IsMulRightInvariant] {τ : G → ℝ} (hτ : IsLogNorm τ) (hτc : Continuous τ)
+    {D : ℕ} (hint : Integrable (fun s : S => (τ s ^ D)⁻¹) haar) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (n : ℕ) (g : G),
       Integrable (fun s : S => (τ (s * g) ^ (n + D))⁻¹) haar ∧
       ∫ s : S, (τ (s * g) ^ (n + D))⁻¹ ∂haar ≤ C * (infLeft τ S g ^ n)⁻¹ := by
-  have := isMulRightInvariant_of_le_center hSc (haar : Measure S)
   have hpos (g : G) (n : ℕ) : 0 < (τ g ^ n)⁻¹ := inv_pos.2 (pow_pos (hτ.pos g) n)
   refine ⟨3 ^ D * ∫ s : S, (τ s ^ D)⁻¹ ∂haar, mul_nonneg (by positivity)
     (integral_nonneg fun s => (hpos _ _).le), fun n g => ?_⟩

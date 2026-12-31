@@ -2,6 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.Foundations.ContDiffComp
 import GSpinGGP.GGP.ParIndMultiplier
 import GSpinGGP.Literature.WavePacket
 
@@ -235,23 +236,8 @@ private theorem hDiff_mul (p : ↥D.P) (g : ↥d.G) :
   rw [hDiff, hDiff, L.hP_mul_left hL D.isCompact_K D.mul_eq p g, L.hP_mul_left hL hK₀ hPK p g,
     add_sub_add_left_eq_sub]
 
-private theorem continuous_hDiff : Continuous (D.hDiff K₀ hK₀ hPK L hL) :=
-  (D.continuous_hP L hL).sub ((D.changeK K₀ hK₀ hPK).continuous_hP L hL)
-
-private theorem hDiff_mem (g : ↥d.G) : D.hDiff K₀ hK₀ hPK L hL g ∈ L.rangeHM := by
-  have h (K : Subgroup ↥d.G) (hK : IsCompact (K : Set ↥d.G))
-      (hm : ∀ g : ↥d.G, ∃ p ∈ d.whittB D.FW D.FV, ∃ k ∈ K, g = p * k) :
-      L.hP hL K hK hm g ∈ L.rangeHM := by
-    obtain ⟨p, hp, k, hk, rfl⟩ := hm g
-    exact ⟨_, (L.hP_eq hL hK hm ⟨p, hp⟩ hk).symm⟩
-  exact L.rangeHM.sub_mem (h _ _ _) (h _ _ _)
-
-/-- `h` is locally constant: it is continuous with values in a lattice. -/
-private theorem isLocallyConstant_hDiff : IsLocallyConstant (D.hDiff K₀ hK₀ hPK L hL) := by
-  have : DiscreteTopology ↥L.rangeHM := L.rangeHM_isLattice.1
-  have h : IsLocallyConstant fun g => (⟨_, D.hDiff_mem K₀ hK₀ hPK L hL g⟩ : ↥L.rangeHM) :=
-    (IsLocallyConstant.iff_continuous _).2 ((D.continuous_hDiff K₀ hK₀ hPK L hL).subtype_mk _)
-  exact h.comp Subtype.val
+private theorem isLocallyConstant_hDiff : IsLocallyConstant (D.hDiff K₀ hK₀ hPK L hL) :=
+  (D.isLocallyConstant_hP L hL).sub ((D.changeK K₀ hK₀ hPK).isLocallyConstant_hP L hL)
 
 /-- Multiplication by `e^{i⟨ν, h⟩}` on the Hilbert space (`twistMul`). -/
 private def twistDiff : L.aMDual → (d.parInd D).H →L[ℂ] (d.parInd D).H :=
@@ -329,8 +315,8 @@ private theorem contDiff_changeSection {T : L.aMDual → (d.parInd D).H →L[ℂ
     (hT : ContDiff ℝ ∞ T) : ContDiff ℝ ∞ (D.changeSection K₀ hK₀ hPK L hL T) := by
   have h : ContDiff ℝ ∞ (D.twistDiff K₀ hK₀ hPK L hL) := D.contDiff_twistMul _ _
   have h' : ContDiff ℝ ∞ fun ν => D.twistDiff K₀ hK₀ hPK L hL (-ν) := h.comp contDiff_neg
-  exact contDiff_const.comp_restrictScalars ((h.comp_restrictScalars
-    (hT.comp_restrictScalars h')).comp_restrictScalars contDiff_const)
+  exact contDiff_const.clm_comp_restrictScalars ((h.clm_comp_restrictScalars
+    (hT.clm_comp_restrictScalars h')).clm_comp_restrictScalars contDiff_const)
 
 private theorem twistConj_changeSection (T : L.aMDual → (d.parInd D).H →L[ℂ] (d.parInd D).H)
     (ν : L.aMDual) (v : (d.parInd (D.unramTwist L hL ν)).H) :

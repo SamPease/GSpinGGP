@@ -27,8 +27,16 @@ finite sum of operators `π_ν(g) π_0(1_{K₁})`; and `π_ν(g)` is `π_0(g)` f
 the function `x ↦ e^{i⟨ν, H_P(x g) − H_P(x)⟩}` (`compactRho_eq_twistMul_comp`), which takes finitely
 many values.
 
-**Three cases.**  `testSection`, its invariance and its smoothness are the same over `ℝ` and `ℂ` for
-`f ∈ C_c^∞(G(F))`; the proof of the smoothness by finite sums is non-archimedean.
+**Three cases.**  `testSection` and its invariance under intertwining operators are the same over
+`ℝ` and `ℂ`.  What is non-archimedean:
+
+* the proof of the smoothness by finite sums.  Over `ℝ` and `ℂ` one differentiates
+  `ν ↦ ∫ f(g) π_ν(g) dg` under the integral sign: `f` has compact support, and the derivatives of
+  `e^{i⟨ν, H_P(x g) − H_P(x)⟩}` in `ν` are bounded for `g` in a compact set;
+* the bi-invariance under a compact open subgroup `K'`.  Its counterpart is that `f` is `K`-finite
+  on both sides, for `K` maximal compact, and `π^{K'}` is replaced by a finite sum of `K`-types;
+* `exists_testSection_eq`, whose counterpart prescribes an operator on such a finite sum of
+  `K`-types.
 -/
 
 noncomputable section
@@ -48,16 +56,6 @@ variable (D : d.ParIndData) (L : d.ReducedLeviDatum) (hL : d.IsLevi D.FW D.FV L.
 
 /-! ## 1. `H_P` on small subgroups -/
 
-/-- `H_P` is locally constant: it is continuous with values in a lattice. -/
-theorem isLocallyConstant_hP : IsLocallyConstant (L.hP hL D.K D.isCompact_K D.mul_eq) := by
-  have : DiscreteTopology ↥L.rangeHM := L.rangeHM_isLattice.1
-  have hmem (g : ↥d.G) : L.hP hL D.K D.isCompact_K D.mul_eq g ∈ L.rangeHM := by
-    obtain ⟨p, hp, k, hk, rfl⟩ := D.mul_eq g
-    exact ⟨_, (L.hP_eq hL D.isCompact_K D.mul_eq ⟨p, hp⟩ hk).symm⟩
-  have h : IsLocallyConstant fun g => (⟨_, hmem g⟩ : ↥L.rangeHM) :=
-    (IsLocallyConstant.iff_continuous _).2 ((D.continuous_hP L hL).subtype_mk _)
-  exact h.comp Subtype.val
-
 /-- **`H_P` is right invariant under a compact open subgroup.** -/
 theorem exists_hP_mul_right_eq : ∃ K₁ : Subgroup ↥d.G, IsOpen (K₁ : Set ↥d.G) ∧
     IsCompact (K₁ : Set ↥d.G) ∧ ∀ x : ↥d.G, ∀ k ∈ K₁,
@@ -71,6 +69,15 @@ theorem exists_hP_mul_right_eq : ∃ K₁ : Subgroup ↥d.G, IsOpen (K₁ : Set 
   rw [one_mul] at h4
   rw [mul_assoc, L.hP_mul_left hL D.isCompact_K D.mul_eq ⟨p, hp⟩ (k₀ * k), h4,
     L.hP_mul_left hL D.isCompact_K D.mul_eq ⟨p, hp⟩ k₀]
+
+/-- On a small compact open subgroup, **`π_ν(k)` does not depend on `ν`** in the compact picture. -/
+theorem exists_compactRho_eq : ∃ K₁ : Subgroup ↥d.G, IsOpen (K₁ : Set ↥d.G) ∧
+    IsCompact (K₁ : Set ↥d.G) ∧ ∀ ν, ∀ k ∈ K₁, D.compactRho L hL ν k = (d.parInd D).ρ k := by
+  obtain ⟨K₁, hK₁o, hK₁c, hK₁⟩ := D.exists_hP_mul_right_eq L hL
+  refine ⟨K₁, hK₁o, hK₁c, fun ν k hk => ?_⟩
+  have h := D.compactRho_add L hL (β := ν) (g := k) (z := 1) (fun x => by
+    rw [one_mul, twistFun, twistFun, hK₁ x k hk]) 0
+  rwa [zero_add, Circle.coe_one, one_smul, compactRho_zero] at h
 
 /-! ## 2. Smoothness of `ν ↦ π_ν(g)` -/
 
@@ -113,7 +120,7 @@ private theorem compactRho_eq_twistMul_comp (ν : L.aMDual) (g : ↥d.G) :
 /-- `ν ↦ π_ν(g)`, in the compact picture, is smooth for the operator norm. -/
 theorem contDiff_compactRho (g : ↥d.G) : ContDiff ℝ ∞ fun ν => D.compactRho L hL ν g := by
   simp only [compactRho_eq_twistMul_comp]
-  exact (D.contDiff_twistMul _ _).comp_restrictScalars contDiff_const
+  exact (D.contDiff_twistMul _ _).clm_comp_restrictScalars contDiff_const
 
 /-! ## 3. The section -/
 
@@ -158,17 +165,14 @@ theorem contDiff_testSection (hf : f ∈ testFunctions ↥d.G) :
     ContDiff ℝ ∞ (D.testSection L hL f) := by
   have := totallyDisconnectedSpace_subgroup F d.ambient d.G
   -- a small compact open subgroup
-  obtain ⟨K₁, hK₁o, hK₁c, hK₁⟩ := D.exists_hP_mul_right_eq L hL
+  obtain ⟨K₁, hK₁o, hK₁c, hK₁⟩ := D.exists_compactRho_eq L hL
   obtain ⟨K₂, hK₂o, -, hK₂⟩ := exists_biInvariant exists_compactOpenSubgroup_subset hf
   let K := K₁ ⊓ K₂
   have hKo : IsOpen (K : Set ↥d.G) := hK₁o.inter hK₂o
   have hKc : IsCompact (K : Set ↥d.G) :=
     hK₁c.of_isClosed_subset (Subgroup.isClosed_of_isOpen _ hKo) inf_le_left
   have hρ (ν : L.aMDual) (k : ↥d.G) (hk : k ∈ K) :
-      D.compactRho L hL ν k = (d.parInd D).ρ k := by
-    have h := D.compactRho_add L hL (β := ν) (g := k) (z := 1) (fun x => by
-      rw [one_mul, twistFun, twistFun, hK₁ x k hk.1]) 0
-    rwa [zero_add, Circle.coe_one, one_smul, compactRho_zero] at h
+      D.compactRho L hL ν k = (d.parInd D).ρ k := hK₁ ν k hk.1
   have hfin := finite_setOf_out_ne_zero (K := K) hKo hf.2
   have key : D.testSection L hL f = fun ν => ∑ c ∈ hfin.toFinset, f c.out •
       (D.compactRho L hL ν c.out ∘L opOf (d.parInd D) ((K : Set ↥d.G).indicator 1)) := by
@@ -189,7 +193,7 @@ theorem contDiff_testSection (hf : f ∈ testFunctions ↥d.G) :
     exact congrArg (fun w => (D.twistEquiv L hL ν).symm
       ((d.parInd (D.unramTwist L hL ν)).ρ c.out w)) (LinearIsometryEquiv.apply_symm_apply _ _).symm
   rw [key]
-  exact ContDiff.sum fun c _ => ((D.contDiff_compactRho L hL c.out).comp_restrictScalars
+  exact ContDiff.sum fun c _ => ((D.contDiff_compactRho L hL c.out).clm_comp_restrictScalars
     contDiff_const).const_smul (f c.out)
 
 /-- **`ν ↦ π_ν(f)` is invariant under intertwining operators.** -/
@@ -197,17 +201,18 @@ theorem isIntertwiningInvariant_testSection (hf : f ∈ testFunctions ↥d.G) :
     D.IsIntertwiningInvariant L hL (D.testSection L hL f) := by
   intro ν ν' A hA
   rw [twistConj_testSection, twistConj_testSection]
-  exact comp_opOf_of_intertwines hf A hA
+  exact comp_opOf_of_intertwines (opIntegrable_of_mem_testFunctions _ hf)
+    (opIntegrable_of_mem_testFunctions _ hf) A hA
 
 /-- **`ν ↦ π_ν(f)` is bi-invariant under `K'`** if `f` is. -/
 theorem isBiInvariantSection_testSection (hf : f ∈ testFunctions ↥d.G) {K' : Subgroup ↥d.G}
-    (hK' : IsBiInvariant K' f) : D.IsBiInvariantSection L hL K' (D.testSection L hL f) := by
-  have := d.isMulRightInvariant_haar_G
+    (hKc : IsCompact (K' : Set ↥d.G)) (hK' : IsBiInvariant K' f) :
+    D.IsBiInvariantSection L hL K' (D.testSection L hL f) := by
   intro ν k hk
   rw [twistConj_testSection]
   exact ⟨ContinuousLinearMap.ext fun v =>
     rho_opOf_of_leftInvariant _ (fun k hk g => (hK' k hk g).1) hk v,
-    opOf_comp_rho_of_rightInvariant hf (fun k hk g => (hK' k hk g).2) hk⟩
+    opOf_comp_rho_of_rightInvariant hKc hf (fun k hk g => (hK' k hk g).2) hk⟩
 
 /-! ## 4. Prescribed value at one point -/
 
@@ -230,10 +235,10 @@ theorem exists_testSection_eq {K' : Subgroup ↥d.G} (hKo : IsOpen (K' : Set ↥
       D.IsBiInvariantSection L hL K' (D.testSection L hL f) ∧
       D.IsIntertwiningInvariant L hL (D.testSection L hL f) ∧
       D.twistConj L hL ν₀ (D.testSection L hL f ν₀) = A := by
-  have := d.isMulRightInvariant_haar_G
   obtain ⟨f, hf, hbi, hfA⟩ := exists_opOf_eq_of_commute hKo hKc hA hcomm
   exact ⟨f, hf, hfA, D.contDiff_testSection L hL hf,
-    D.isBiInvariantSection_testSection L hL hf hbi, D.isIntertwiningInvariant_testSection L hL hf,
+    D.isBiInvariantSection_testSection L hL hf hKc hbi,
+    D.isIntertwiningInvariant_testSection L hL hf,
     (D.twistConj_testSection L hL f ν₀).trans hfA⟩
 
 end ParIndData

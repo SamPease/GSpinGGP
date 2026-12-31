@@ -2,6 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.Foundations.DiscreteSubgroup
 import GSpinGGP.GGP.WavePacket
 import GSpinGGP.GGP.WeightVM
 
@@ -13,7 +14,8 @@ Let `M` be a Levi subgroup of `G`, `P = MU`, and `π_ν = i_P^G(σ_{iν})` for `
 `χ` (`ParIndData.hasCentralChar_unramTwist`).  So the `π_ν` with central character `χ` are those
 with `ν` in
 
-* `ReducedLeviDatum.chiSlice`: the `ν` with `e^{i⟨ν, H_M(a)⟩} = 1` for all `a ∈ A_G(F)`.
+* `ReducedLeviDatum.chiSlice`: the `ν` with `e^{i⟨ν, H_M(a)⟩} = 1` for all `a ∈ A_G(F)`; its image
+  in the torus `i a*_{M,F}` is the compact group `ReducedLeviDatum.chiTorus`.
 
 This group contains `ReducedLeviDatum.aMGDual`, the space `(a_M^G)^*` of the `ν` orthogonal to
 `a_G`, as its identity component.  It may be larger than `(a_M^G)^* + 𝒜^∨_{M,F}`: `H_M(A_G(F))` is
@@ -51,49 +53,6 @@ variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {d : GGPData F}
 
 /-! ## 1. `A_G ⊆ M` and characters of `G(F)` -/
 
-section FlagLevi
-
-variable {V : Type*} [AddCommGroup V] [Module F V] [FiniteDimensional F V]
-  {Q : QuadraticForm F V} {Fl : IsotropicFlag Q} {ι : Type*} [Fintype ι] {b : Basis ι F V}
-  {wt : ι → ℤ}
-
-/-- **The centre of `GSpin` lies in every flag Levi subgroup**: a central element commutes with the
-lifts of the one-weight cocharacters (`exists_oneWt_lift`), hence preserves the weight spaces. -/
-theorem _root_.GSpinGGP.IsFlagSplitting.center_le_flagLevi (hQ : IsNondeg Q)
-    (hs : IsFlagSplitting Fl b wt) : Subgroup.center (GSpin Q) ≤ flagLevi (Q := Q) b wt := by
-  intro z hz
-  refine mem_flagLevi_iff.2 fun j i hij => ?_
-  obtain ⟨τ, hτ0, hτ1⟩ := NormedField.exists_norm_lt_one F
-  have hτ : τ ≠ 0 := norm_pos_iff.1 hτ0
-  -- a weight `w ≠ 0` whose cocharacter separates `wt i` and `wt j`
-  obtain ⟨w, hw⟩ : ∃ w : ℤ, oneWt w (wt i) ≠ oneWt w (wt j) := by
-    by_cases h : wt j = 0
-    · refine ⟨wt i, ?_⟩
-      unfold oneWt
-      split_ifs <;> omega
-    · refine ⟨wt j, ?_⟩
-      unfold oneWt
-      split_ifs <;> omega
-  obtain ⟨T, hT⟩ := hs.exists_oneWt_lift hQ w hτ
-  have h1 : specP Q T (specP Q z (b j)) = τ ^ oneWt w (wt j) • specP Q z (b j) := by
-    rw [← specP_mul_apply, Subgroup.mem_center_iff.1 hz T, specP_mul_apply, hT, map_smul]
-  have h2 : ∀ v, b.repr (specP Q T v) i = τ ^ oneWt w (wt i) * b.repr v i := by
-    intro v
-    have h : b.coord i ∘ₗ (specP Q T : V →ₗ[F] V) = τ ^ oneWt w (wt i) • b.coord i := by
-      refine b.ext fun k => ?_
-      by_cases hk : k = i
-      · subst hk; simp [hT]
-      · simp [hT, hk]
-    exact LinearMap.congr_fun h v
-  have h3 := h2 (specP Q z (b j))
-  rw [h1, map_smul, smul_apply, smul_eq_mul] at h3
-  by_contra hne
-  refine hw (zpow_right_injective₀ hτ0 hτ1.ne ?_)
-  change ‖τ‖ ^ _ = ‖τ‖ ^ _
-  rw [← norm_zpow, ← norm_zpow, ← mul_right_cancel₀ hne h3]
-
-end FlagLevi
-
 namespace ReducedLeviDatum
 
 variable (L : d.ReducedLeviDatum)
@@ -107,33 +66,33 @@ theorem AG_le_M : d.AG ≤ L.M := by
 /-- `a ∈ A_G(F)` as an element of `M(F)`. -/
 abbrev ofAG (a : ↥d.AG) : ↥L.M := ⟨a, L.AG_le_M a.2⟩
 
+/-- If a continuous endomorphism `e` of `G(F)` with values in `M(F)` preserves `χ_c` on `M(F)`, then
+`χ_c ∘ e` is an extension of `χ_c`. -/
+private theorem exists_char_extension_of_endo {c : L.Coord} (e : ↥d.G →* ↥d.G) (he : Continuous e)
+    (hM : ∀ g, e g ∈ L.M) (h : ∀ m : ↥L.M, L.char c ⟨e m, hM m⟩ = L.char c m) :
+    ∃ φ : ↥d.G →* Fˣ, Continuous (fun g => ((φ g : Fˣ) : F)) ∧ ∀ m : ↥L.M, φ m = L.char c m :=
+  ⟨(L.char c).comp (e.codRestrict L.M hM), (L.continuous_char c).comp (he.subtype_mk hM), h⟩
+
 /-- **A central coordinate character `χ_c` of `M(F)` extends to a character of `G(F)`**: for the
 `GSpin`-coordinates this is `detChar`; for a `GL`-coordinate the factor of `G` is a hyperbolic
 plane, and is contained in `A_G`. -/
 theorem exists_char_extension {c : L.Coord} (hc : L.IsCentralCoord c) :
     ∃ φ : ↥d.G →* Fˣ, Continuous (fun g => ((φ g : Fˣ) : F)) ∧ ∀ m : ↥L.M, φ m = L.char c m := by
   rcases c with (i | _) | (i | _)
-  · have hAG : ∀ g : ↥d.G, d.pair (d.fst g, 1) ∈ L.M := fun g => L.AG_le_M ⟨_, ⟨by
-      rw [splitCentralGSpin, ite_eq_left_of_eq_true _ _ (eq_true (show IsHypPlane d.QW from hc))]
-      trivial, Subgroup.one_mem _⟩, rfl⟩
-    let j : ↥d.G →* ↥L.M := (d.pair.comp (d.fst.prod 1)).codRestrict L.M hAG
-    have hj : Continuous j :=
-      (d.continuous_pair.comp (d.continuous_fst.prodMk continuous_const)).subtype_mk _
-    refine ⟨(L.char (Sum.inl (Sum.inl i))).comp j,
-      (L.continuous_char (Sum.inl (Sum.inl i))).comp hj, fun m => ?_⟩
-    exact congrArg (wtDet (Q := d.QW) L.bW L.wtW ((i : ℤ) + 1)) (Subtype.ext (d.fst_pair _))
+  · refine L.exists_char_extension_of_endo (d.pair.comp (d.fst.prod 1))
+      (d.continuous_pair.comp (d.continuous_fst.prodMk continuous_const))
+      (fun g => L.AG_le_M ⟨_, ⟨?_, Subgroup.one_mem _⟩, rfl⟩) fun m =>
+        congrArg (wtDet (Q := d.QW) L.bW L.wtW ((i : ℤ) + 1)) (Subtype.ext (d.fst_pair _))
+    rw [splitCentralGSpin, ite_eq_left_of_eq_true _ _ (eq_true (show IsHypPlane d.QW from hc))]
+    trivial
   · exact ⟨(detChar d.QW).comp d.fst, (continuous_detChar d.QW).comp d.continuous_fst,
       fun _ => rfl⟩
-  · have hAG : ∀ g : ↥d.G, d.pair (1, d.snd g) ∈ L.M := fun g => L.AG_le_M ⟨_, ⟨
-      Subgroup.one_mem _, by
-      rw [splitCentralGSpin, ite_eq_left_of_eq_true _ _ (eq_true (show IsHypPlane d.QV from hc))]
-      trivial⟩, rfl⟩
-    let j : ↥d.G →* ↥L.M := (d.pair.comp ((1 : ↥d.G →* GSpin d.QW).prod d.snd)).codRestrict L.M hAG
-    have hj : Continuous j :=
-      (d.continuous_pair.comp (continuous_const.prodMk d.continuous_snd)).subtype_mk _
-    refine ⟨(L.char (Sum.inr (Sum.inl i))).comp j,
-      (L.continuous_char (Sum.inr (Sum.inl i))).comp hj, fun m => ?_⟩
-    exact congrArg (wtDet (Q := d.QV) L.bV L.wtV ((i : ℤ) + 1)) (Subtype.ext (d.snd_pair _))
+  · refine L.exists_char_extension_of_endo (d.pair.comp ((1 : ↥d.G →* GSpin d.QW).prod d.snd))
+      (d.continuous_pair.comp (continuous_const.prodMk d.continuous_snd))
+      (fun g => L.AG_le_M ⟨_, ⟨Subgroup.one_mem _, ?_⟩, rfl⟩) fun m =>
+        congrArg (wtDet (Q := d.QV) L.bV L.wtV ((i : ℤ) + 1)) (Subtype.ext (d.snd_pair _))
+    rw [splitCentralGSpin, ite_eq_left_of_eq_true _ _ (eq_true (show IsHypPlane d.QV from hc))]
+    trivial
   · exact ⟨(detChar d.QV).comp d.snd, (continuous_detChar d.QV).comp d.continuous_snd,
       fun _ => rfl⟩
 
@@ -197,6 +156,37 @@ theorem mem_chiSlice_iff {ν : L.aMDual} :
 /-- `𝒜^∨_{M,F}` is contained in the slice. -/
 theorem dualLattice_le_chiSlice : L.dualLattice ≤ L.chiSlice := fun ν hν a => by
   rw [(L.unitaryUnramChar_eq_one_iff ν).2 hν]; rfl
+
+/-- **The slice in the torus `i a*_{M,F}`**: the classes of the `ν` in the slice, i.e. the unitary
+unramified characters of `M(F)` that are trivial on `A_G(F)`. -/
+def chiTorus : AddSubgroup L.iaMF := L.chiSlice.map (QuotientAddGroup.mk' L.dualLattice)
+
+theorem mk_mem_chiTorus_iff {ν : L.aMDual} :
+    (QuotientAddGroup.mk ν : L.iaMF) ∈ L.chiTorus ↔ ν ∈ L.chiSlice := by
+  refine ⟨?_, fun h => ⟨ν, h, rfl⟩⟩
+  rintro ⟨ν', h, h1⟩
+  have h2 := L.chiSlice.add_mem h (L.dualLattice_le_chiSlice (QuotientAddGroup.eq.1 h1))
+  rwa [add_neg_cancel_left] at h2
+
+theorem mem_chiTorus_iff {q : L.iaMF} : q ∈ L.chiTorus ↔ q.out ∈ L.chiSlice := by
+  rw [← L.mk_mem_chiTorus_iff, QuotientAddGroup.out_eq']
+
+theorem isClosed_chiSlice : IsClosed (L.chiSlice : Set L.aMDual) := by
+  have h : (L.chiSlice : Set L.aMDual) =
+      ⋂ a : ↥d.AG, {ν | Circle.exp (L.dualPair ν (L.HM (L.ofAG a))) = 1} := by
+    ext ν
+    simp only [SetLike.mem_coe, L.mem_chiSlice_iff, unitaryUnramChar_apply, Set.mem_iInter]
+    rfl
+  rw [h]
+  exact isClosed_iInter fun a =>
+    isClosed_eq (Circle.exp.continuous.comp (L.continuous_dualPair_left _)) continuous_const
+
+instance compactSpace_chiTorus : CompactSpace ↥L.chiTorus := by
+  refine isCompact_iff_compactSpace.1 (IsClosed.isCompact ?_)
+  rw [← (QuotientAddGroup.isQuotientMap_mk L.dualLattice).isCoinducing.isClosed_preimage]
+  have h : QuotientAddGroup.mk ⁻¹' (L.chiTorus : Set L.iaMF) = (L.chiSlice : Set L.aMDual) :=
+    Set.ext fun _ => L.mk_mem_chiTorus_iff
+  exact h ▸ L.isClosed_chiSlice
 
 /-- **`(a_M^G)^*`**: the `ν ∈ a*_M` orthogonal to `a_G`. -/
 def aMGDual : Submodule ℝ L.aMDual where
@@ -265,29 +255,21 @@ instance discreteTopology_centralLattice : DiscreteTopology ↥L.centralLattice 
   obtain ⟨B, hBsub, hBspan, hBli⟩ := exists_linearIndependent ℝ
     (Set.range fun m : {m : ↥L.M // (m : ↥d.G) ∈ d.AG} => L.HM m)
   have : Finite B := hBli.finite
-  let f : ↥L.centralLattice → (B → AddSubgroup.zmultiples (2 * π)) := fun l H =>
-    ⟨L.dualPair l H, by
-      obtain ⟨m, hm⟩ := hBsub H.2
-      have h : L.unitaryUnramChar l m.1 = 1 := l.2.1 ⟨m.1, m.2⟩
-      rw [unitaryUnramChar_apply, Circle.exp_eq_one] at h
-      obtain ⟨n, hn⟩ := h
-      exact ⟨n, by show n • (2 * π) = _; rw [← hm, zsmul_eq_mul]; exact hn.symm⟩⟩
-  have hf : Continuous f := continuous_pi fun H =>
-    ((L.continuous_dualPair_left H).comp continuous_subtypeVal).subtype_mk _
-  refine DiscreteTopology.of_continuous_injective hf fun l l' h => Subtype.ext (sub_eq_zero.1 ?_)
-  have h0 : (l : L.aMDual) - l' ∈ L.aMGDual := by
-    intro H hH
-    have hle : L.aG ≤ LinearMap.ker (L.dualPairₗ (l - l')) := by
+  refine L.centralLattice.discreteTopology_of_forall_mem_zmultiples (c := 2 * π)
+    (fun H : B => AddMonoidHom.mk' (fun ν => L.dualPair ν H) fun ν ν' => L.dualPair_add_left ν ν' H)
+    (fun H => L.continuous_dualPair_left H) (fun H l hl => ?_) fun l hl h => ?_
+  · obtain ⟨m, hm⟩ := hBsub H.2
+    have h : L.unitaryUnramChar l m.1 = 1 := hl.1 ⟨m.1, m.2⟩
+    rw [unitaryUnramChar_apply, Circle.exp_eq_one] at h
+    obtain ⟨n, hn⟩ := h
+    exact ⟨n, by show n • (2 * π) = L.dualPair l H; rw [← hm, zsmul_eq_mul]; exact hn.symm⟩
+  · have hle : L.aG ≤ LinearMap.ker (L.dualPairₗ l) := by
       rw [aG, ← hBspan, Submodule.span_le]
-      intro H hH
-      have := congrArg Subtype.val (congrFun h ⟨H, hH⟩)
-      simp only [f] at this
-      rw [SetLike.mem_coe, LinearMap.mem_ker, dualPairₗ_apply, dualPair_sub_left, this, sub_self]
-    exact LinearMap.mem_ker.1 (hle hH)
-  funext c
-  by_cases hc : L.IsCentralCoord c
-  · exact L.mem_aMGDual_iff.1 h0 c hc
-  · exact (L.centralLattice.sub_mem l.2 l'.2).2 c hc
+      exact fun H hH => h ⟨H, hH⟩
+    funext c
+    by_cases hc : L.IsCentralCoord c
+    · exact L.mem_aMGDual_iff.1 (fun H hH => LinearMap.mem_ker.1 (hle hH)) c hc
+    · exact hl.2 c hc
 
 /-- The pairing with a central `β` only involves the central coordinates. -/
 theorem dualPair_congr_of_central {β : L.aMDual} (hβ : ∀ c, ¬ L.IsCentralCoord c → β c = 0)
@@ -299,51 +281,11 @@ theorem dualPair_congr_of_central {β : L.aMDual} (hβ : ∀ c, ¬ L.IsCentralCo
 
 end ReducedLeviDatum
 
-/-! ## 3. A function supported near `0` and sums over a lattice -/
-
-section Lattice
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-
-/-- A smooth compactly supported function that is `1` at `0` and `0` at the other points of a
-discrete subgroup. -/
-theorem exists_contDiff_eq_one_eq_zero (Λ : AddSubgroup E) [DiscreteTopology ↥Λ] :
-    ∃ c : E → ℝ, ContDiff ℝ ∞ c ∧ HasCompactSupport c ∧ c 0 = 1 ∧ ∀ l ∈ Λ, l ≠ 0 → c l = 0 := by
-  obtain ⟨ε, hε, h⟩ : ∃ ε > 0, ∀ l ∈ Λ, ‖l‖ < ε → l = 0 := by
-    have h1 : ({0} : Set ↥Λ) ∈ 𝓝 (0 : ↥Λ) := (isOpen_discrete _).mem_nhds rfl
-    obtain ⟨ε, hε, h⟩ := Metric.mem_nhds_iff.1 h1
-    exact ⟨ε, hε, fun l hl hn => congrArg Subtype.val
-      (h (show (⟨l, hl⟩ : ↥Λ) ∈ Metric.ball 0 ε by simpa using hn))⟩
-  let f : ContDiffBump (0 : E) := ⟨ε / 2, ε, by positivity, by linarith⟩
-  refine ⟨f, f.contDiff, f.hasCompactSupport, f.eventuallyEq_one.self_of_nhds, fun l hl h0 => ?_⟩
-  refine f.zero_of_le_dist ?_
-  rw [dist_zero_right]
-  exact not_lt.1 fun h1 => h0 (h l hl h1)
-
-/-- For `c` of compact support and a linear map `P`, the supports of the functions
-`x ↦ c (P x − l)`, `l` in a discrete subgroup, are locally finite. -/
-theorem locallyFinite_support_sub {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
-    [FiniteDimensional ℝ E'] (Λ : AddSubgroup E) [DiscreteTopology ↥Λ] {c : E → ℝ}
-    (hc : HasCompactSupport c) (P : E' →ₗ[ℝ] E) :
-    LocallyFinite fun l : ↥Λ => Function.support fun x => c (P x - l) := by
-  intro x
-  have hP : Continuous P := P.continuous_of_finiteDimensional
-  refine ⟨P ⁻¹' Metric.closedBall (P x) 1,
-    hP.continuousAt.preimage_mem_nhds (Metric.closedBall_mem_nhds _ one_pos), ?_⟩
-  have hC : IsCompact ((fun p : E × E => p.1 - p.2) '' (Metric.closedBall (P x) 1 ×ˢ tsupport c)) :=
-    ((isCompact_closedBall _ _).prod hc).image continuous_sub
-  have hΛ : IsClosed (Λ : Set E) := AddSubgroup.isClosed_of_discreteTopology
-  refine ((hΛ.isClosedEmbedding_subtypeVal.isCompact_preimage hC).finite_of_discrete).subset ?_
-  rintro l ⟨y, hy, hyl⟩
-  exact ⟨(P y, P y - l), ⟨hyl, subset_tsupport _ hy⟩, sub_sub_cancel _ _⟩
-
-end Lattice
-
 namespace ParIndData
 
 variable (D : d.ParIndData) (L : d.ReducedLeviDatum) (hL : d.IsLevi D.FW D.FV L.M)
 
-/-! ## 4. The representations `π_ν` on the space of `π_0` -/
+/-! ## 3. The representations `π_ν` on the space of `π_0` -/
 
 /-- **`π_ν` in the compact picture**: the operator `twistEquiv(ν)⁻¹ π_ν(g) twistEquiv(ν)` on the
 space of `i_P^G(σ)`.  On continuous functions it is
@@ -460,7 +402,7 @@ theorem hasCentralChar_of_mem_chiSlice (hχ : HasCentralChar (d.parInd D) d.AG �
     rw [hν a, Circle.coe_one, one_mul]
   exact (hasCentralChar_unramTwist hχ ν a).trans (congrArg (· • _) h)
 
-/-! ## 5. Sections over a set of twists -/
+/-! ## 4. Sections over a set of twists -/
 
 variable (D L hL)
 
@@ -499,6 +441,22 @@ theorem IsBiInvariantSectionOn.mono {S' : Set L.aMDual} (hS : S' ⊆ S) {K' : Su
     (h : D.IsBiInvariantSectionOn L hL S K' T) : D.IsBiInvariantSectionOn L hL S' K' T :=
   fun ν hν => h ν (hS hν)
 
+/-- An intertwining operator `π_ν → π_{ν'}` in the compact picture. -/
+theorem comp_compactRho_of_intertwines {ν ν' : L.aMDual}
+    {A : (d.parInd (D.unramTwist L hL ν)).H →L[ℂ] (d.parInd (D.unramTwist L hL ν')).H}
+    (hA : ∀ g v, A ((d.parInd (D.unramTwist L hL ν)).ρ g v) =
+      (d.parInd (D.unramTwist L hL ν')).ρ g (A v)) (g : ↥d.G) :
+    ((D.twistEquiv L hL ν').symm.toContinuousLinearEquiv.toContinuousLinearMap ∘L A ∘L
+      (D.twistEquiv L hL ν).toContinuousLinearEquiv.toContinuousLinearMap) ∘L
+        D.compactRho L hL ν g = D.compactRho L hL ν' g ∘L
+    ((D.twistEquiv L hL ν').symm.toContinuousLinearEquiv.toContinuousLinearMap ∘L A ∘L
+      (D.twistEquiv L hL ν).toContinuousLinearEquiv.toContinuousLinearMap) :=
+  ContinuousLinearMap.ext fun v => by
+    change (D.twistEquiv L hL ν').symm (A (D.twistEquiv L hL ν (D.compactRho L hL ν g v))) =
+      (D.twistEquiv L hL ν').symm ((d.parInd (D.unramTwist L hL ν')).ρ g
+        (D.twistEquiv L hL ν' ((D.twistEquiv L hL ν').symm (A (D.twistEquiv L hL ν v)))))
+    rw [twistEquiv_compactRho, hA, LinearIsometryEquiv.apply_symm_apply]
+
 /-- Invariance under intertwining operators, in the compact picture. -/
 theorem isIntertwiningInvariantOn_iff :
     D.IsIntertwiningInvariantOn L hL S T ↔ ∀ ν ∈ S, ∀ ν' ∈ S,
@@ -524,14 +482,7 @@ theorem isIntertwiningInvariantOn_iff :
     simp only [LinearIsometryEquiv.symm_apply_apply] at h2
     exact h2
   · intro h ν hν ν' hν' A hA
-    have h1 := h ν hν ν' hν'
-      ((D.twistEquiv L hL ν').symm.toContinuousLinearEquiv.toContinuousLinearMap ∘L A ∘L
-        (D.twistEquiv L hL ν).toContinuousLinearEquiv.toContinuousLinearMap) fun g =>
-      ContinuousLinearMap.ext fun v => by
-        change (D.twistEquiv L hL ν').symm (A (D.twistEquiv L hL ν (D.compactRho L hL ν g v))) =
-          (D.twistEquiv L hL ν').symm ((d.parInd (D.unramTwist L hL ν')).ρ g
-            (D.twistEquiv L hL ν' ((D.twistEquiv L hL ν').symm (A (D.twistEquiv L hL ν v)))))
-        rw [twistEquiv_compactRho, hA, LinearIsometryEquiv.apply_symm_apply]
+    have h1 := h ν hν ν' hν' _ (comp_compactRho_of_intertwines hA)
     refine ContinuousLinearMap.ext fun v => ?_
     obtain ⟨v, rfl⟩ := (D.twistEquiv L hL ν).surjective v
     have h2 := congrArg (fun S => D.twistEquiv L hL ν' (S v)) h1
@@ -568,7 +519,7 @@ theorem isBiInvariantSectionOn_iff {K' : Subgroup ↥d.G} :
       rw [LinearIsometryEquiv.symm_apply_apply]
       exact congrArg (fun S => D.twistEquiv L hL ν (S v)) h
 
-/-! ## 6. Extension of a section over the slice -/
+/-! ## 5. Extension of a section over the slice -/
 
 variable (L) in
 /-- **The extension of a section over the slice to `a*_M`**: for `ν = ν₀ + β`, `β` the central
@@ -586,7 +537,8 @@ theorem sub_centralPart_add_mem (ν : L.aMDual) (l : ↥L.centralLattice) :
 private theorem locallyFinite_extendSection (hc : HasCompactSupport c) :
     LocallyFinite fun l : ↥L.centralLattice => Function.support fun ν : L.aMDual =>
       (c (L.centralPart ν - l) : ℂ) • T (ν - L.centralPart ν + l) :=
-  (locallyFinite_support_sub L.centralLattice hc L.centralPart).subset fun l ν hν h0 =>
+  (L.centralLattice.locallyFinite_support_sub hc
+    L.centralPart.continuous_of_finiteDimensional).subset fun l ν hν h0 =>
     hν (by simp only at h0 ⊢; rw [h0, Complex.ofReal_zero, zero_smul])
 
 private theorem finite_support_extendSection (hc : HasCompactSupport c) (ν : L.aMDual) :
@@ -738,7 +690,7 @@ theorem exists_extendSection (hχ : HasCentralChar (d.parInd D) d.AG χ)
   obtain ⟨K', hK'o, hK'⟩ := hK
   obtain ⟨K₁, hK₁o, hK₁c, hK₁⟩ := exists_compactOpenSubgroup_subset (G₀ := ↥d.G) _
     (hK'o.mem_nhds K'.one_mem)
-  obtain ⟨c, hc, hcs, hc1, hc0⟩ := exists_contDiff_eq_one_eq_zero L.centralLattice
+  obtain ⟨c, hc, hcs, hc1, hc0⟩ := L.centralLattice.exists_contDiff_eq_one_eq_zero
   exact ⟨D.extendSection L c T, contDiff_extendSection hc hcs hT,
     ⟨K₁, hK₁o, isBiInvariantSection_extendSection hcs hK₁c fun ν hν k hk => hK' ν hν k (hK₁ hk)⟩,
     isIntertwiningInvariant_extendSection hχ hcs hinv, fun ν hν => extendSection_eq hc1 hc0 hν⟩

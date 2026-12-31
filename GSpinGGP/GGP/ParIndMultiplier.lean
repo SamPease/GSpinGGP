@@ -25,15 +25,6 @@ open scoped InnerProductSpace ContDiff
 
 namespace GSpinGGP
 
-/-- The composition of two families of `ℂ`-linear operators, smooth over `ℝ`, is smooth over `ℝ`. -/
-theorem _root_.ContDiff.comp_restrictScalars {E H₁ H₂ H₃ : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [NormedAddCommGroup H₁] [NormedSpace ℂ H₁] [NormedAddCommGroup H₂]
-    [NormedSpace ℂ H₂] [NormedAddCommGroup H₃] [NormedSpace ℂ H₃] {f : E → H₂ →L[ℂ] H₃}
-    {g : E → H₁ →L[ℂ] H₂} (hf : ContDiff ℝ ∞ f) (hg : ContDiff ℝ ∞ g) :
-    ContDiff ℝ ∞ fun x => f x ∘L g x :=
-  ((isBoundedBilinearMap_comp (𝕜 := ℂ) (E := H₁) (F := H₂) (G := H₃)).contDiff.restrict_scalars
-    ℝ).comp (hf.prodMk hg)
-
 namespace GGPData
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {d : GGPData F}
@@ -41,6 +32,18 @@ variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {d : GGPData F}
 namespace ParIndData
 
 variable (D : d.ParIndData) {L : d.ReducedLeviDatum} {h : ↥d.G → L.aM}
+
+variable (L) in
+/-- `H_P` is locally constant: it is continuous with values in a lattice. -/
+theorem isLocallyConstant_hP (hL : d.IsLevi D.FW D.FV L.M) :
+    IsLocallyConstant (L.hP hL D.K D.isCompact_K D.mul_eq) := by
+  have : DiscreteTopology ↥L.rangeHM := L.rangeHM_isLattice.1
+  have hmem (g : ↥d.G) : L.hP hL D.K D.isCompact_K D.mul_eq g ∈ L.rangeHM := by
+    obtain ⟨p, hp, k, hk, rfl⟩ := D.mul_eq g
+    exact ⟨_, (L.hP_eq hL D.isCompact_K D.mul_eq ⟨p, hp⟩ hk).symm⟩
+  have h : IsLocallyConstant fun g => (⟨_, hmem g⟩ : ↥L.rangeHM) :=
+    (IsLocallyConstant.iff_continuous _).2 ((D.continuous_hP L hL).subtype_mk _)
+  exact h.comp Subtype.val
 
 /-- A locally constant left `P(F)`-invariant function takes finitely many values, those on the
 compact `K`. -/
@@ -77,11 +80,9 @@ def mulPre (u : L.aM → ℂ) (hu : ∀ x, ‖u x‖ ≤ 1) : D.Pre →L[ℂ] D.
 theorem toFun_mulPre (u : L.aM → ℂ) (hu : ∀ x, ‖u x‖ ≤ 1) (f : D.Pre) (g : ↥d.G) :
     D.toFun (D.mulPre hP hc u hu f) g = u (h g) • D.toFun f g := rfl
 
-/-- The indicator function of `x`. -/
-private def ind (x y : L.aM) : ℂ := open Classical in if y = x then 1 else 0
-
-private theorem norm_ind_le (x y : L.aM) : ‖ind x y‖ ≤ 1 := by
-  unfold ind; split_ifs <;> simp
+private theorem norm_indicator_one_le (x y : L.aM) :
+    ‖({x} : Set L.aM).indicator (1 : L.aM → ℂ) y‖ ≤ 1 :=
+  (norm_indicator_le_norm_self _ _).trans (by simp)
 
 /-- **Multiplication by `e^{i⟨ν, h⟩}`** on the Hilbert space of `i_P^G(σ)`, written as
 `∑_x e^{i⟨ν, x⟩} Π_x`, with `Π_x` the multiplication by the indicator function of `h = x`
@@ -89,7 +90,8 @@ private theorem norm_ind_le (x y : L.aM) : ‖ind x y‖ ≤ 1 := by
 def twistMul (ν : L.aMDual) : (d.parInd D).H →L[ℂ] (d.parInd D).H :=
   (∑ x ∈ (D.finite_range_of_invariant hP hc).toFinset,
     (Circle.exp (L.dualPair ν x) : ℂ) •
-      (D.mulPre hP hc (ind x) (norm_ind_le x)).completion : D.Hil →L[ℂ] D.Hil)
+      (D.mulPre hP hc (({x} : Set L.aM).indicator 1) (norm_indicator_one_le x)).completion :
+        D.Hil →L[ℂ] D.Hil)
 
 /-- `twistMul` is smooth in `ν` for the operator norm. -/
 theorem contDiff_twistMul : ContDiff ℝ ∞ (D.twistMul hP hc) := by
@@ -112,7 +114,7 @@ theorem twistMul_coe (ν : L.aMDual) (f : D.Pre) :
   have h1 : D.mulPre hP hc (fun x => (Circle.exp (L.dualPair ν x) : ℂ))
         (fun _ => (Circle.norm_coe _).le) f =
       ∑ x ∈ (D.finite_range_of_invariant hP hc).toFinset, (Circle.exp (L.dualPair ν x) : ℂ) •
-        D.mulPre hP hc (ind x) (norm_ind_le x) f := by
+        D.mulPre hP hc (({x} : Set L.aM).indicator 1) (norm_indicator_one_le x) f := by
     refine Subtype.ext (funext fun g => ?_)
     have hsum (s : Finset L.aM) (φ : L.aM → D.Pre) :
         D.toFun (∑ x ∈ s, φ x) g = ∑ x ∈ s, D.toFun (φ x) g :=
@@ -120,12 +122,15 @@ theorem twistMul_coe (ν : L.aMDual) (f : D.Pre) :
         D.Pre →+ D.σ.H)) φ s
     refine Eq.trans ?_ (hsum _ _).symm
     rw [Finset.sum_eq_single (h g)]
-    · change _ = (Circle.exp _ : ℂ) • ind _ _ • D.toFun f g
-      rw [ind, ite_eq_left rfl, one_smul]
+    · change _ = (Circle.exp _ : ℂ) • ({h g} : Set L.aM).indicator (1 : L.aM → ℂ) (h g) •
+        D.toFun f g
+      rw [Set.indicator_of_mem rfl, Pi.one_apply, one_smul]
       rfl
     · intro x _ hx
-      change (Circle.exp _ : ℂ) • ind _ _ • D.toFun f g = 0
-      rw [ind, ite_eq_right hx.symm, zero_smul, smul_zero]
+      change (Circle.exp _ : ℂ) • ({x} : Set L.aM).indicator (1 : L.aM → ℂ) (h g) •
+        D.toFun f g = 0
+      rw [Set.indicator_of_notMem (fun h0 => hx (Set.mem_singleton_iff.1 h0).symm), zero_smul,
+        smul_zero]
     · intro hx
       exact (hx ((D.finite_range_of_invariant hP hc).mem_toFinset.2 ⟨g, rfl⟩)).elim
   have h' (S : L.aM → D.Hil →L[ℂ] D.Hil) (s : Finset L.aM) (v : D.Hil) :
