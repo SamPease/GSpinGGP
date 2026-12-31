@@ -414,6 +414,18 @@ the axiom it tests.  `local_ggp` does not import this file.
   (`toyD_conclusion_IV_2_2_i`); automation probe (`toyD_probe`). On the proper parabolic
   subgroup of `gl2Data`, `σ = 1` is square-integrable and not `G`-regular (`gl2_hypotheses`). Not
   covered: a proper parabolic subgroup with `G`-regular `σ`, an infinite-dimensional `σ`.
+* `waldspurger2003_prop_III_4_1_ii` (`AxiomRedTeam/SquareIntegrableInduction.lean`): the irreducible
+  `π` of the hypothesis has nonzero smooth vectors (`smoothVectors_ne_bot_of_isIrreducible`), so
+  that `f` and `f'` do not exist for free; for `P = P' = G` the axiom is a theorem, for irreducible
+  `σ`, `σ'` of any dimension (`isEquivalent_of_common_constituent_top`), and for characters a common
+  constituent forces them to be equal (`eq_of_common_constituent_top`); V for two different inducing
+  data, on `B` and `w B w⁻¹` in `gl2Data`, with the conclusion proved without the axiom
+  (`gl2_two_borels`), and at `toyD`, where the two data are equal (`toyD_conclusion_III_4_1_ii`); C
+  on the proper parabolic subgroup of `gl2Data`: the axiom and `bp_eq_3_4_3_parInd` imply that the
+  induced characters agree on the derived torus (`gl2_common_constituent`), as expected; automation
+  probe on instances of the form `X ≃ X` (`toyD_probe_III_4_1_ii`). Not covered: a reducible
+  `i_P^G(σ)` on a proper parabolic subgroup, two data on proper parabolic subgroups that are not
+  given as conjugate, `P = G` against a proper `P'`; no infinite-dimensional `σ` is constructed.
 * `waldspurger2003_prop_VII_2_1` (`AxiomRedTeam/WavePacket.lean`): the invariance of `T` under
   intertwining operators is necessary (`isIntertwiningInvariant_of_coeff`) and excludes non-periodic
   sections (`not_isIntertwiningInvariant_nonperiodic`); `OpIntegrable` in the conclusion would force

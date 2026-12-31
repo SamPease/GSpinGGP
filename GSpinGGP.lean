@@ -781,6 +781,7 @@ import GSpinGGP.Foundations.DiscreteSubgroup
 import GSpinGGP.Foundations.ContDiffComp
 import GSpinGGP.Foundations.CompactAnnihilator
 import GSpinGGP.GGP.LinkedTwists
+import GSpinGGP.GGP.InducedIntertwining
 import GSpinGGP.Foundations.CompactApprox
 import GSpinGGP.HarmonicAnalysis.UnitaryInd
 import GSpinGGP.HarmonicAnalysis.UnitaryIndStages
