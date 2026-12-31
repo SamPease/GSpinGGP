@@ -7,6 +7,7 @@ import GSpinGGP.Foundations.SquareIntegrableTempered
 import GSpinGGP.GGP.LatticeK
 import GSpinGGP.GGP.LeviModulus
 import GSpinGGP.GGP.LeviParabolics
+import GSpinGGP.GGP.LeviTransport
 import GSpinGGP.GGP.ParIndCompact
 import GSpinGGP.GGP.TwistSlice
 
@@ -75,46 +76,6 @@ variable {V : Type*} [AddCommGroup V] [Module K V]
 variable {Q : QuadraticForm K V} {Fl : IsotropicFlag Q}
 variable {ι : Type*} [Fintype ι] {b : Basis ι K V} {wt : ι → ℤ}
 
-/-- Pushing a splitting basis forward along an isometry `e : Q ≃_Q Q` yields a splitting of the
-image flag `Fl.map e` with the same weights. -/
-theorem IsFlagSplitting.map (hs : IsFlagSplitting Fl b wt) (e : Q.IsometryEquiv Q) :
-    IsFlagSplitting (Fl.map e) (b.map e.toLinearEquiv) wt where
-  mem i := by
-    rw [flagWt_map, Basis.map_apply]
-    exact ⟨b i, hs.mem i, rfl⟩
-  repr_eq_zero w v hv i hi := by
-    rw [flagWt_map] at hv
-    obtain ⟨u, hu, rfl⟩ := hv
-    change (b.map e.toLinearEquiv).repr (e.toLinearEquiv u) i = 0
-    rw [Basis.map_repr, LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply]
-    exact hs.repr_eq_zero w u hu i hi
-  orth i j h := by
-    rw [Basis.map_apply, Basis.map_apply]
-    exact (bform_isometry e.toIsometry (b i) (b j)).trans (hs.orth i j h)
-  sum_wt := hs.sum_wt
-
-omit [Invertible (2 : K)] [Fintype ι] in
-/-- The weight-`w` space of the pushed-forward basis is the image of `wtSpan b wt w`. -/
-theorem wtSpan_map (e : V ≃ₗ[K] V) (w : ℤ) :
-    wtSpan (b.map e) wt w = (wtSpan b wt w).map (e : V →ₗ[K] V) := by
-  simp only [wtSpan, Submodule.map_span]
-  congr 1
-  ext v
-  simp only [Set.mem_image, Set.mem_ofPred_eq, Basis.map_apply, LinearEquiv.coe_toLinearMap]
-  constructor
-  · rintro ⟨j, hj, rfl⟩; exact ⟨b j, ⟨j, hj, rfl⟩, rfl⟩
-  · rintro ⟨_, ⟨j, hj, rfl⟩, rfl⟩; exact ⟨j, hj, rfl⟩
-
-omit [Invertible (2 : K)] [Fintype ι] in
-/-- The weight-`w` projection of `b.map e` is `e ∘ wtProj b wt w ∘ e⁻¹`. -/
-private theorem wtProj_map (e : V ≃ₗ[K] V) (w : ℤ) :
-    wtProj (b.map e) wt w = (e : V →ₗ[K] V) ∘ₗ wtProj b wt w ∘ₗ (e.symm : V →ₗ[K] V) := by
-  refine (b.map e).ext fun j => ?_
-  rw [wtProj_basis, LinearMap.comp_apply, LinearMap.comp_apply, Basis.map_apply]
-  change (if wt j = w then e (b j) else 0) = e (wtProj b wt w (e.symm (e (b j))))
-  rw [LinearEquiv.symm_apply_apply, wtProj_basis]
-  split_ifs <;> simp
-
 omit [Invertible (2 : K)] [Fintype ι] in
 /-- Conjugation identity for `wtBlock`:
 `wtBlock (b.map e) wt w A = e ∘ wtBlock b wt w (e⁻¹ ∘ A ∘ e) ∘ e⁻¹`. -/
@@ -123,8 +84,9 @@ private theorem wtBlock_map (e : V ≃ₗ[K] V) (w : ℤ) (A : V →ₗ[K] V) :
       (e : V →ₗ[K] V) ∘ₗ wtBlock b wt w ((e.symm : V →ₗ[K] V) ∘ₗ A ∘ₗ (e : V →ₗ[K] V)) ∘ₗ
         (e.symm : V →ₗ[K] V) := by
   refine (b.map e).ext fun j => ?_
-  simp only [wtBlock, wtProj_map, LinearMap.add_apply, LinearMap.comp_apply, LinearMap.sub_apply,
-    LinearMap.id_apply, Basis.map_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
+  simp only [wtBlock, wtProj_map, LinearEquiv.conj_apply, LinearMap.add_apply,
+    LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.id_apply, Basis.map_apply,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
   rw [← map_sub, ← map_add]
 
 omit [Fintype ι] in
@@ -206,7 +168,7 @@ theorem IsFlagSplitting.exists_normalizer_signedPerm [FiniteDimensional K V]
     intro hH'
     apply hred
     have h0eq : wtSpan b' wt 0 = (wtSpan b wt 0).map (e.toLinearEquiv : V →ₗ[K] V) :=
-      wtSpan_map e.toLinearEquiv 0
+      wtSpan_map b wt e.toLinearEquiv 0
     let e0 : (Q.comp (wtSpan b wt 0).subtype).IsometryEquiv
         (Q.comp (wtSpan b' wt 0).subtype) :=
       { toLinearEquiv :=
@@ -1001,15 +963,16 @@ theorem IsSquareIntegrable.weaklyContainedIn_leftRegular {ω : UnitaryRep ↥L.M
       neg_mem' := by
         rintro _ ⟨⟨a, ha⟩, rfl⟩
         exact ⟨⟨a⁻¹, L.AMF.inv_mem ha⟩, L.HM_inv a⟩ }
-  have hΛ : ∀ e : L.aM, e ∈ Λ ↔ ∃ a : ↥(L.AMF.subgroupOf L.M), L.HM a.1 = e := fun e => by
+  have hΛ : ∀ e : L.aM, e ∈ Λ ↔ ∃ a : ↥(L.AMF.subgroupOf L.M), L.HM a.val = e := fun e => by
     constructor
     · rintro ⟨⟨a, ha⟩, rfl⟩; exact ⟨⟨a, ha⟩, rfl⟩
-    · rintro ⟨a, rfl⟩; exact ⟨⟨a.1, a.2⟩, rfl⟩
+    · rintro ⟨a, rfl⟩; exact ⟨⟨a.val, a.property⟩, rfl⟩
   have hΛ_disc : DiscreteTopology Λ.toIntSubmodule := by
     have : DiscreteTopology L.rangeHM.toIntSubmodule := L.rangeHM_isLattice.1
     let ι : Λ.toIntSubmodule → L.rangeHM.toIntSubmodule := fun x =>
-      ⟨x.1, by obtain ⟨a, ha⟩ := (hΛ x.1).1 x.2; exact ⟨a.1, ha⟩⟩
-    have hι_inj : Function.Injective ι := fun x y h => Subtype.ext (congrArg (fun z => z.1) h)
+      ⟨x.val, by obtain ⟨a, ha⟩ := (hΛ x.val).1 x.property; exact ⟨a.val, ha⟩⟩
+    have hι_inj : Function.Injective ι := fun x y h =>
+      Subtype.ext (congrArg (fun z : L.rangeHM.toIntSubmodule => z.val) h)
     have hι_cont : Continuous ι := continuous_subtypeVal.subtype_mk _
     exact DiscreteTopology.of_continuous_injective hι_cont hι_inj
   have hΛ_span : Submodule.span ℝ (Λ.toIntSubmodule : Set L.aM) = ⊤ := L.span_HMAMF_eq_top
