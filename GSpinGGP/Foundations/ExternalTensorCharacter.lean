@@ -211,9 +211,6 @@ private theorem traceOf_pushforward_eq_mul
         ∫ m, P m * h m ∂(Measure.haar : Measure M)) :
     Representation.traceOf ρ P =
       Representation.traceOf ρ₁ f₁ * Representation.traceOf ρ₂ f₂ := by
-  have := hρ.1
-  have := hρ₁.1
-  have := hρ₂.1
   have : Representation.IsSmooth (ρ.comp p) := IsSmooth.comp (ρ := ρ) hpc
   have : (ρ₁.externalTensor ρ₂).IsSmooth :=
     IsSmooth.of_injective e.symm.toIntertwiningMap e.symm.toLinearEquiv.injective
@@ -251,8 +248,8 @@ private theorem traceOf_pushforward_eq_mul
   have := isCompact_iff_compactSpace.1 hK₂c
   have := isCompact_iff_compactSpace.1 hKc
   have := isCompact_iff_compactSpace.1 hKMc
-  have := hρ₁.2 K₁ hK₁o hK₁c
-  have := hρ₂.2 K₂ hK₂o hK₂c
+  have := hρ₁.finite_invariants ⟨K₁, hK₁o⟩ hK₁c
+  have := hρ₂.finite_invariants ⟨K₂, hK₂o⟩ hK₂c
   -- `tr ρ(P) = ∫ P T = ∫ (f₁ ⊗ f₂) (T ∘ p)`, and `T ∘ p = T₁ ⊗ T₂` for the traces on fixed vectors
   rw [traceOf_eq_integral_fixedTrace hρ hKMo hP fun k hk => hPK₀ k (hK hk),
     traceOf_eq_integral_fixedTrace hρ₁ hK₁o hf₁ hb₁,
