@@ -41,7 +41,7 @@ theorem GGPData.exists_integrable_logNormG_inv_pow_AG (IW : d.IwasawaDatum) :
       (Subgroup.mem_center_iff.1 (d.AG_le_center hs)) g))
     d.isLogNorm_logNormG d.continuous_logNormG hD⟩
 
-variable (d) (χ : UnitaryChar ↥d.AG)
+variable (d) (χ : CentralCharOn d)
 
 /-- **`P_χ` maps `𝒞(G(F))` to `𝒞(A_G(F)\G(F), χ⁻¹)`.** -/
 theorem chiProj_mem_HCSchwartzChi (IW : d.IwasawaDatum) {f : ↥d.G → ℂ}

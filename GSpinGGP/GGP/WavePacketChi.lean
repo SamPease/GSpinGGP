@@ -42,7 +42,7 @@ under intertwining operators, there is `f ∈ 𝒞(A_G(F)\G(F), χ⁻¹)` with `
 the slice, where `π_ν(f) = ∫_{A_G(F)\G(F)} f(g) π_ν(g) dm(g)`, `m` any Haar measure. -/
 theorem exists_wavePacketChi {D : d.ParIndData} {L : d.ReducedLeviDatum}
     {hL : d.IsLevi D.FW D.FV L.M} (hsq : L.IsSquareIntegrable (D.leviRep hL))
-    (χ : UnitaryChar ↥d.AG)
+    (χ : CentralCharOn d)
     (hχ : HasCentralChar (d.parInd D) d.AG fun a => ((χ.toHom a : Circle) : ℂ))
     (m : Measure d.GmodAG) [m.IsHaarMeasure]
     {T : L.aMDual → (d.parInd D).H →L[ℂ] (d.parInd D).H}
