@@ -781,9 +781,11 @@ import GSpinGGP.Foundations.RankOneForm
 import GSpinGGP.Foundations.DiscreteSubgroup
 import GSpinGGP.Foundations.ContDiffComp
 import GSpinGGP.Foundations.CompactAnnihilator
+import GSpinGGP.Foundations.CircleDense
 import GSpinGGP.GGP.LinkedTwists
 import GSpinGGP.GGP.InducedIntertwining
 import GSpinGGP.GGP.RegularTwists
+import GSpinGGP.GGP.SquareIntegrableTempered
 import GSpinGGP.Foundations.CompactApprox
 import GSpinGGP.HarmonicAnalysis.UnitaryInd
 import GSpinGGP.HarmonicAnalysis.UnitaryIndStages

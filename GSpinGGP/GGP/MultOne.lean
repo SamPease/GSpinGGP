@@ -7,22 +7,20 @@ import GSpinGGP.Literature.GSpin
 import GSpinGGP.GGP.UnitaryCharacters
 
 /-!
-# Multiplicity at most one for tempered unitary representations
+# Multiplicity at most one for irreducible admissible and tempered unitary representations
 
-`emoryTakeda_mult_le_one`: `m(π) ≤ 1` for every irreducible tempered unitary representation `π` of
-`G(F) = GSpin(W) × GSpin(V)` (Thesis Thm 5.5.1). The cited result, Pan Yan's Theorem 1.1
-(`panYan_mult_le_one`), is about `ρ₀ ⊗ ρ` for irreducible admissible representations `ρ₀` of
-`GSpin(W)` and `ρ` of `GSpin(V)`. The steps:
+* `mult_le_one_of_isIrreducible_smoothRep`: `m(π) ≤ 1` for every unitary representation `π` of
+  `G(F) = GSpin(W) × GSpin(V)` whose smooth part `π^∞` is irreducible and admissible, from Flath's
+  tensor decomposition (`flath_tensor_decomposition`) and Pan Yan's Theorem 1.1
+  (`panYan_mult_le_one`).
+* `mult_le_one_of_isIrreducible`: `m(π) ≤ 1` for every irreducible unitary representation `π` of
+  `G(F)`, combining Cartier's Corollary 2.3 (`smoothRep_isIrreducible_isAdmissible`) with
+  `mult_le_one_of_isIrreducible_smoothRep`.
+* `emoryTakeda_mult_le_one`: `m(π) ≤ 1` for every irreducible tempered unitary representation `π`
+  of `G(F)` (Thesis Thm 5.5.1), as a corollary of `mult_le_one_of_isIrreducible`.
 
-1. `π^∞` is irreducible admissible (`smoothRep_isIrreducible_isAdmissible`), and
-   `m(π) = dim Hom_H(π^∞, ξ)` by definition (`multiplicity_smoothRep`);
-2. pulled back along the isomorphism of topological groups `GSpin(W) × GSpin(V) ≃ₜ* G`
-   (`GGPData.pairEquiv`), `π^∞` is an irreducible admissible representation of the product
-   (`Representation.isAdmissible_comp_continuousMulEquiv_iff`);
-3. by Flath's Theorem 1 (`flath_tensor_decomposition`) it is `ρ₀ ⊗ ρ`, and multiplicities are
-   invariant under equivalence (`Representation.formMultiplicity_eq_of_equiv`).
-
-`F : Type*`, as when `emoryTakeda_mult_le_one` was an axiom.
+All three theorems bind `[PAdicField F]` (inherited from `flath_tensor_decomposition`,
+`panYan_mult_le_one`, and `cartier_smoothVectors_dense_admissible`), with `F : Type*`.
 -/
 
 open MeasureTheory Topology
@@ -69,7 +67,9 @@ theorem mult_le_one_of_isIrreducible_smoothRep (d : GGPData F) (ψ : NontrivialA
 
 /-- **Multiplicity at most one for any irreducible unitary representation of `G(F)`**:
 `m(π) ≤ 1`, combining Cartier's Corollary 2.3 (`smoothRep_isIrreducible_isAdmissible`) with
-`mult_le_one_of_isIrreducible_smoothRep`. -/
+`mult_le_one_of_isIrreducible_smoothRep`. Non-archimedean (`[PAdicField F]` from
+`cartier_smoothVectors_dense_admissible`, `flath_tensor_decomposition`, and `panYan_mult_le_one`).
+-/
 theorem mult_le_one_of_isIrreducible (d : GGPData F) (ψ : NontrivialAddChar F)
     (π : UnitaryRep ↥d.G) :
     haveI := subgroup_isTopologicalGroup F d.ambient d.G
