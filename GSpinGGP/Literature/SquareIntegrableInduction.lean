@@ -15,6 +15,9 @@ Harish-Chandra)*, J. Inst. Math. Jussieu 2 (2003), 235–333, specialized to
 * `waldspurger2003_prop_III_4_1_i` — Prop. III.4.1(i), p. 269, with its proof: an irreducible
   tempered representation embeds in some `I_P^G(ω)`, `ω` irreducible square-integrable on a Levi
   subgroup of `P`.
+* `waldspurger2003_prop_III_4_1_ii` — Prop. III.4.1(ii), p. 269, with a statement of
+  Harish-Chandra quoted by Beuzart-Plessis: two representations `I_P^G(ω)`, `I_{P'}^G(ω')` of this
+  kind with a common irreducible constituent are isomorphic.
 * `waldspurger2003_prop_IV_2_2_i` — Prop. IV.2.2(i), p. 284: `I_P^G(ω)` is irreducible when `ω` is
   irreducible, square-integrable and `G`-regular.
 
@@ -28,7 +31,7 @@ the largest split torus in the centre of `M` (p. 239).  `I_P^G V` (p. 243) is th
 functions `f : G → V` right invariant under an open subgroup with
 `f(mug) = δ_P(m)^{1/2} π(m) f(g)`, with `G` acting by right translation.
 
-The two axioms use the following identifications.
+The axioms use the following identifications.
 
 (a) *`P`, `M`, `A_M`.*  The parabolic subgroups of the connected reductive group
   `GSpin(W) × GSpin(V)` are the stabilizers `whittB F_W F_V` of pairs of isotropic flags, and the
@@ -60,13 +63,23 @@ The two axioms use the following identifications.
   (Beuzart-Plessis, Astérisque 418, §2.2, p. 44, states the relations for all vectors of the Hilbert
   space).
 
-**Three cases.**  Both axioms are non-archimedean, as their source is, and have real counterparts,
+**Three cases.**  The axioms are non-archimedean, as their source is, and have real counterparts,
 in terms of `(𝔤, K)`-modules and with the `ν ∈ i𝔞*` kept apart from the square-integrable
-representation of `⁰M`.  For the first: N. R. Wallach, *Real reductive groups I*, Prop. 5.2.5,
-p. 142 (an irreducible tempered `(𝔤, K)`-module is a summand of some `I_{P,σ,iν}`;
-"square-integrable" is there "rapidly decreasing").  For the second: *Real reductive groups II*,
-Cor. 12.5.4, p. 161, for `ν` off the root hyperplanes, and Thm 13.6.1, p. 249, for the general case
-(a spanning set of the commutant of `I_{P,σ,iν}` indexed by the stabilizer of `(σ, iν)` in `W(A)`).
+representation of `⁰M`:
+
+* `waldspurger2003_prop_III_4_1_i`: N. R. Wallach, *Real reductive groups I*, Prop. 5.2.5,
+  p. 142 (an irreducible tempered `(𝔤, K)`-module is a summand of some `I_{P,σ,iν}`;
+  "square-integrable" is there "rapidly decreasing").
+* `waldspurger2003_prop_III_4_1_ii`: A. W. Knapp, *Representation theory of semisimple groups*,
+  Thm 14.90 ("Langlands Disjointness Theorem"), p. 613: two characters induced from discrete series
+  "that have an irreducible constituent in common" are equal, with conjugate data.  The results
+  around it (Thms 14.88 and 14.91) are for linear connected reductive groups with compact centre.
+  This does not include `GSpin(W) × GSpin(V)`, whose centre is not compact, so the real case needs a
+  version for such groups.  The sentence of Beuzart-Plessis used in this axiom is printed for `F`
+  p-adic and `F = ℝ` alike.
+* `waldspurger2003_prop_IV_2_2_i`: *Real reductive groups II*, Cor. 12.5.4, p. 161, for `ν` off the
+  root hyperplanes, and Thm 13.6.1, p. 249, for the general case (a spanning set of the commutant of
+  `I_{P,σ,iν}` indexed by the stabilizer of `(σ, iν)` in `W(A)`).
 -/
 
 noncomputable section
@@ -105,6 +118,73 @@ axiom waldspurger2003_prop_III_4_1_i {F : Type} [NontriviallyNormedField F] [PAd
     ∃ (L : d.ReducedLeviDatum) (D : d.ParIndData) (hL : d.IsLevi D.FW D.FV L.M),
       L.IsSquareIntegrable (D.leviRep hL) ∧
         ∃ f : (smoothRep π).IntertwiningMap D.smoothInd, Function.Injective f
+
+/-- **Representations induced from square-integrable ones with a common irreducible constituent are
+isomorphic** (Waldspurger 2003, Prop. III.4.1(ii), p. 269, and Harish-Chandra, in Beuzart-Plessis,
+Astérisque 418, §2.6, p. 51).
+
+*Waldspurger*, p. 269: "Proposition III.4.1. Soit `π` une représentation admissible irréductible et
+tempérée de `G`. Alors: (i) il existe un sous-groupe parabolique semi-standard `P = MU` de `G` et
+une représentation admissible irréductible de carré intégrable `ω` de `M` tels que `π` soit
+sous-quotient de `I_P^G ω`; (ii) si `(P = MU, ω)`, `(P' = M'U', ω')` sont deux couples vérifiant les
+conditions de (i), il existe `s ∈ W^G` tel que `s·M = M'` et `sω ≃ ω'`."
+
+*Beuzart-Plessis*, p. 51 (stated without proof), for a connected reductive group `G` over `F`:
+"Let us define `𝒳_temp(G)` to be the set of isomorphism classes of tempered representations of
+`G(F)` which are of the form `i_M^G(σ)` where `M` is a Levi subgroup of `G` and `σ ∈ Π₂(M)` is a
+square-integrable representation. According to Harish-Chandra two such representations `i_M^G(σ)`
+and `i_{M'}^G(σ')` are isomorphic if and only if the pairs `(M, σ)` and `(M', σ')` are conjugate
+under `G(F)`."  Here `i_M^G(σ)` is the class of `i_P^G(σ)`, p. 45: "The isomorphism class of
+`i_P^G(σ)` only depends on `M` and `σ` and not on `P`."
+
+**Steps.**
+
+1. *The inducing data and square-integrability*: (a), (b) and (c) of the module docstring, for
+   `(L, D)` and `(L', D')`.
+2. *`π` is tempered*, so that Prop. III.4.1 applies to it.  P. 265: "toute représentation de carré
+   intégrable est tempérée"; Lemme III.2.3, p. 266: if `(π, V)` is an admissible tempered
+   representation of `M`, "la représentation `(I_P^G π, I_P^G V)` de `G` est tempérée".  The
+   coefficients of a subrepresentation are coefficients of `I_P^G V`: this representation is
+   admissible (p. 243: "C'est une représentation admissible de `G`"), and a linear form on the
+   subrepresentation fixed by a compact open `K` extends to one on `I_P^G V` fixed by `K`, through
+   the projection onto the vectors fixed by `K`.  So the hypothesis is only that the unitary
+   representation `π` is irreducible; then `π^∞` is irreducible and admissible (Cartier, as in (c)).
+3. *Conjugacy.*  Waldspurger's `P` and `P'` are semi-standard: they contain one fixed maximal split
+   torus `A_0`, and `M`, `M'` are their Levi subgroups containing `A_0` (p. 238).  The pairs here
+   are arbitrary.  Each Levi subgroup contains a maximal split torus of `G`, and these are conjugate
+   under `G(F)`; so there are `g, g' ∈ G(F)` such that `(gPg⁻¹, gMg⁻¹)` and `(g'P'g'⁻¹, g'M'g'⁻¹)`
+   are semi-standard.  This changes neither the hypothesis nor the conclusion: `e ↦ e(g⁻¹ ·)` is an
+   isomorphism from the representation induced from `(P, ω)` to the one induced from
+   `(gPg⁻¹, gωg⁻¹)`, printed in Beuzart-Plessis, (2.4.6), p. 49 ("`A_P(g)` is the isomorphism
+   `i_P^G(σ) ≃ i_{gPg⁻¹}^G(gσg⁻¹)` given by `(A_P(g)e)(γ) = e(g⁻¹γ)`"; for `d.parInd` it is the
+   theorem `parInd_conj`), and the same formula is an isomorphism of the smooth inductions.
+   So assume that both pairs are semi-standard.  `f` and `f'` make `π^∞` a subquotient of
+   `I_P^G(ω^∞)` and of `I_{P'}^G(ω'^∞)`, so (ii) gives `s ∈ W^G = N_G(A_0)/M_0` with `s·M = M'` and
+   `sω ≃ ω'`.  A representative of `s` in `G(F)` conjugates `(M, ω)` to `(M', ω')`; for irreducible
+   unitary representations, equivalence of the smooth vectors is unitary equivalence (Schur's
+   lemma).
+4. *Isomorphism*: the "if" part of the sentence of Beuzart-Plessis.  It also follows from two other
+   statements printed there: if `g` conjugates `(M, σ)` to `(M', σ')`, then
+   `i_P^G(σ) ≃ i_{gPg⁻¹}^G(σ')` by (2.4.6), and `gPg⁻¹` and `P'` have the same Levi subgroup `M'`,
+   so that `i_{gPg⁻¹}^G(σ') ≃ i_{P'}^G(σ')` by the sentence of p. 45.
+5. *`d.parInd D` is his `i_P^G(σ)`*, p. 45: the completion of the space of continuous
+   `e : G(F) → σ` with `e(mug) = δ_P(m)^{1/2} σ(m) e(g)` for the scalar product
+   `∫_{P(F)\G(F)} (e(g), e'(g)) dg`.  In Lean the integral is over `D.K`; since `G = P K`, both are
+   the `G(F)`-invariant positive linear form on the continuous functions with `f(pg) = δ_P(p) f(g)`,
+   unique up to a scalar, so `D.K` and the choice of measures only rescale the norm (for `D.K` see
+   also the theorem `parInd_isEquivalent_of_K`).  Isomorphic unitary representations are unitarily
+   equivalent (polar decomposition).
+
+The statement for a nonzero bounded intertwining operator `d.parInd D → d.parInd D'` is a theorem,
+`GGPData.isEquivalent_parInd_of_intertwining` (`GGP/InducedIntertwining.lean`). -/
+axiom waldspurger2003_prop_III_4_1_ii {F : Type} [NontriviallyNormedField F] [PAdicField F]
+    {d : GGPData F} {π : UnitaryRep ↥d.G} (hπ : π.IsIrreducible)
+    {L L' : d.ReducedLeviDatum} {D D' : d.ParIndData}
+    {hL : d.IsLevi D.FW D.FV L.M} {hL' : d.IsLevi D'.FW D'.FV L'.M}
+    (hsq : L.IsSquareIntegrable (D.leviRep hL)) (hsq' : L'.IsSquareIntegrable (D'.leviRep hL'))
+    (f : (smoothRep π).IntertwiningMap D.smoothInd) (hf : Function.Injective f)
+    (f' : (smoothRep π).IntertwiningMap D'.smoothInd) (hf' : Function.Injective f') :
+    (d.parInd D).IsEquivalent (d.parInd D')
 
 /-- **Induction from a `G`-regular square-integrable representation is irreducible** (Waldspurger
 2003, Prop. IV.2.2(i), p. 284).
