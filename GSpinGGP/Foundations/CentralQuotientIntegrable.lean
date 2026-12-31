@@ -6,7 +6,9 @@ import GSpinGGP.Foundations.WeilMeasureSES
 import GSpinGGP.Foundations.WeilQuotient
 import GSpinGGP.Foundations.HaarNormalQuotient
 import GSpinGGP.Foundations.ModularCharacter
+import GSpinGGP.Foundations.ModularCharacterNormal
 import GSpinGGP.HarmonicAnalysis.LogNorm
+import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 
 /-!
 # Integrability modulo a central subgroup
@@ -22,8 +24,8 @@ The results are for general locally compact groups.
 
 noncomputable section
 
-open MeasureTheory Measure Topology
-open scoped ENNReal
+open MeasureTheory Measure Topology TauCeti
+open scoped ENNReal NNReal
 
 namespace GSpinGGP
 
@@ -43,6 +45,82 @@ theorem mk_out_eq_normalQuotHomeomorph (S : Subgroup G) [S.Normal] (q : G ⧸ S)
     CosetSpace.mk S.subtype (Quotient.out q) = normalQuotHomeomorph S q := by
   rw [← normalQuotHomeomorph_mk]; exact congrArg _ (Quotient.out_eq q)
 
+/-- **A multiple of the Haar measure of `G ⧸ S` is a Weil measure** on `S\G`, for `S` closed,
+normal, and unimodular with `G`-conjugation of Haar modulus `1`. -/
+theorem exists_isWeilMeasure_normal_quotient [(haar : Measure G).IsMulRightInvariant]
+    (S : Subgroup G) [S.Normal] [LocallyCompactSpace S] (hS : IsClosed (S : Set G))
+    [MeasurableSpace (G ⧸ S)] [BorelSpace (G ⧸ S)] [(haar : Measure S).IsMulRightInvariant]
+    (hchar : ∀ g : G, mulEquivHaarChar (ContinuousAut.conjNormal (N := S) g) = 1) :
+    ∃ c : ℝ≥0∞, c ≠ 0 ∧ c ≠ ⊤ ∧ IsWeilMeasure S.subtype (haar : Measure G) (haar : Measure S)
+      ((c • (haar : Measure (G ⧸ S))).map (normalQuotHomeomorph S)) := by
+  obtain ⟨c, h0, htop, hc⟩ :=
+    exists_integral_eq_integral_quotient_smul_haar S hS (haar : Measure S)
+  refine ⟨c, h0, htop, fun φ hφ hφc => ?_⟩
+  rw [hc φ hφ hφc, (normalQuotHomeomorph S).measurableEmbedding.integral_map]
+  refine integral_congr_ae (.of_forall fun q => ?_)
+  dsimp only
+  rw [← mk_out_eq_normalQuotHomeomorph, integral_fibre_out_mk]
+  have h := mulEquivHaarChar_smul_integral_map (μ := (haar : Measure S))
+    (f := fun s : S => φ ((s : G) * Quotient.out q)) (ContinuousAut.conjNormal (Quotient.out q))
+  rw [hchar, one_smul] at h
+  refine Eq.trans ?_ h
+  erw [(ContinuousAut.conjNormal (N := S)
+    (Quotient.out q)).toHomeomorph.measurableEmbedding.integral_map]
+  exact integral_congr_ae (.of_forall fun s => congrArg φ (inv_mul_cancel_right _ _).symm)
+
+/-- **The quotient formula for a closed normal subgroup** with unimodular `S` and `G`-conjugation
+of modulus `1`, for every measurable `f ≥ 0`:
+`∫⁻_G f dg = c ∫⁻_{G ⧸ S} ∫⁻_S f(s q̃) ds dq`. -/
+theorem lintegral_eq_lintegral_normal_quotient
+    (S : Subgroup G) [S.Normal] [LocallyCompactSpace S] (hS : IsClosed (S : Set G))
+    [MeasurableSpace (G ⧸ S)] [BorelSpace (G ⧸ S)] [(haar : Measure S).IsMulRightInvariant]
+    {c : ℝ≥0∞}
+    (hW : IsWeilMeasure S.subtype (haar : Measure G) (haar : Measure S)
+      ((c • (haar : Measure (G ⧸ S))).map (normalQuotHomeomorph S)))
+    {f : G → ℝ≥0∞} (hf : Measurable f) :
+    ∫⁻ g, f g ∂(haar : Measure G) =
+      c * ∫⁻ q : G ⧸ S, ∫⁻ s : S, f ((s : G) * Quotient.out q) ∂haar ∂haar := by
+  rw [hW.lintegral_eq_of_measurable hS.isClosedEmbedding_subtypeVal hf,
+    (normalQuotHomeomorph S).measurableEmbedding.lintegral_map, lintegral_smul_measure, smul_eq_mul]
+  refine congrArg _ (lintegral_congr fun q => ?_)
+  rw [← mk_out_eq_normalQuotHomeomorph, lintegral_fibre_out_mk]
+  rfl
+
+omit [SecondCountableTopology G] in
+/-- Conjugation has modulus `1` on a closed normal subgroup `S` with a `G`-invariant compact open
+subgroup `S₀`, and then `S` and `G ⧸ S` are unimodular whenever `G` is. -/
+theorem unimodular_of_invariant_compactOpen [(haar : Measure G).IsMulRightInvariant]
+    (S : Subgroup G) [S.Normal] (hS : IsClosed (S : Set G)) [LocallyCompactSpace S]
+    [MeasurableSpace (G ⧸ S)] [BorelSpace (G ⧸ S)]
+    {S₀ : Subgroup S} (hS₀o : IsOpen (S₀ : Set S)) (hS₀c : IsCompact (S₀ : Set S))
+    (hS₀conj : ∀ (g : G) (s : S), s ∈ S₀ → (MulAut.conjNormal g s : S) ∈ S₀) :
+    (∀ g : G, mulEquivHaarChar (ContinuousAut.conjNormal (N := S) g) = 1) ∧
+    (haar : Measure S).IsMulRightInvariant ∧
+    (haar : Measure (G ⧸ S)).IsMulRightInvariant := by
+  have : IsClosed (S : Set G) := hS
+  have hSES := TopologicalGroup.IsSES.ofClosedSubgroup S hS
+  have hG (g : G) : Measure.modularCharacter g = 1 := DFunLike.congr_fun
+    (Measure.modularCharacter_eq_one_of_isMulRightInvariant (haar : Measure G)) g
+  have hchar (g : G) : mulEquivHaarChar (ContinuousAut.conjNormal (N := S) g) = 1 := by
+    have hpre : ContinuousAut.conjNormal (N := S) g ⁻¹' (S₀ : Set S) = S₀ :=
+      Set.Subset.antisymm (fun s hs => by
+        simpa using! (congr($(map_mul (ContinuousAut.conjNormal (N := S)) g⁻¹ g) s) ▸
+          hS₀conj g⁻¹ _ hs : ContinuousAut.conjNormal (N := S) (g⁻¹ * g) s ∈ S₀))
+        fun s hs => hS₀conj g s hs
+    have h := mulEquivHaarChar_smul_preimage (haar : Measure S) (X := S₀)
+      (ContinuousAut.conjNormal (N := S) g)
+    rw [hpre, ENNReal.smul_def, smul_eq_mul] at h
+    exact_mod_cast (ENNReal.mul_eq_right (hS₀o.measure_pos _ ⟨1, S₀.one_mem⟩).ne'
+      hS₀c.measure_lt_top.ne).1 h
+  refine ⟨hchar, Measure.isMulRightInvariant_of_modularCharacter_eq_one_of_regular _ fun s => by
+    rw [← hSES.modularCharacter_map s, hG],
+    Measure.isMulRightInvariant_of_modularCharacter_eq_one_of_regular _ fun q => ?_⟩
+  induction q using QuotientGroup.induction_on with | H g =>
+  have h := hSES.modularCharacter_eq_mul_mulEquivHaarChar g (ContinuousAut.conjNormal g)
+    fun _ => rfl
+  rw [hG g, hchar g, mul_one] at h
+  exact h.symm
+
 /-- **A multiple of the Haar measure of `G ⧸ S` is a Weil measure** on `S\G`, for `S` closed and
 central. -/
 theorem exists_isWeilMeasure_central_quotient [(haar : Measure G).IsMulRightInvariant]
@@ -51,15 +129,12 @@ theorem exists_isWeilMeasure_central_quotient [(haar : Measure G).IsMulRightInva
     ∃ c : ℝ≥0∞, c ≠ 0 ∧ c ≠ ⊤ ∧ IsWeilMeasure S.subtype (haar : Measure G) (haar : Measure S)
       ((c • (haar : Measure (G ⧸ S))).map (normalQuotHomeomorph S)) := by
   have := isMulRightInvariant_of_le_center hSc (haar : Measure S)
-  obtain ⟨c, h0, htop, hc⟩ :=
-    exists_integral_eq_integral_quotient_smul_haar S hS (haar : Measure S)
-  refine ⟨c, h0, htop, fun φ hφ hφc => ?_⟩
-  rw [hc φ hφ hφc, (normalQuotHomeomorph S).measurableEmbedding.integral_map]
-  refine integral_congr_ae (.of_forall fun q => ?_)
-  dsimp only
-  rw [← mk_out_eq_normalQuotHomeomorph, integral_fibre_out_mk]
-  exact integral_congr_ae (.of_forall fun s =>
-    congrArg φ (Subgroup.mem_center_iff.1 (hSc s.2) _))
+  refine exists_isWeilMeasure_normal_quotient S hS fun g => ?_
+  have hid : ContinuousAut.conjNormal (N := S) g = ContinuousMulEquiv.refl S :=
+    ContinuousMulEquiv.ext fun s => Subtype.ext <| by
+      change g * (s : G) * g⁻¹ = s
+      rw [Subgroup.mem_center_iff.1 (hSc s.property) g, mul_inv_cancel_right]
+  rw [hid, mulEquivHaarChar_refl]
 
 /-- **The quotient formula for a closed central subgroup**, for every measurable `f ≥ 0`:
 `∫_G f dg = c ∫_{G ⧸ S} ∫_S f(s q̃) ds dq` with one `c ∈ (0, ∞)`. -/
@@ -71,12 +146,7 @@ theorem exists_lintegral_eq_lintegral_central_quotient [(haar : Measure G).IsMul
         c * ∫⁻ q : G ⧸ S, ∫⁻ s : S, f ((s : G) * Quotient.out q) ∂haar ∂haar := by
   have := isMulRightInvariant_of_le_center hSc (haar : Measure S)
   obtain ⟨c, h0, htop, hW⟩ := exists_isWeilMeasure_central_quotient S hS hSc
-  refine ⟨c, h0, htop, fun f hf => ?_⟩
-  rw [hW.lintegral_eq_of_measurable hS.isClosedEmbedding_subtypeVal hf,
-    (normalQuotHomeomorph S).measurableEmbedding.lintegral_map, lintegral_smul_measure, smul_eq_mul]
-  refine congrArg _ (lintegral_congr fun q => ?_)
-  rw [← mk_out_eq_normalQuotHomeomorph, lintegral_fibre_out_mk]
-  rfl
+  exact ⟨c, h0, htop, fun _ hf => lintegral_eq_lintegral_normal_quotient S hS hW hf⟩
 
 omit [LocallyCompactSpace G] [T2Space G] [SecondCountableTopology G] [MeasurableSpace G]
   [BorelSpace G] in
