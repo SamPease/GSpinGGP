@@ -40,8 +40,8 @@ variable {G M : Type u}
   [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
 
 /-- Coarsen an Iwasawa decomposition `G = P K` to `G = Q K` for a closed `Q ≥ P`. -/
-abbrev IwasawaDecomp.of_le (I : IwasawaDecomp G) {Q : Subgroup G} (hQc : IsClosed (Q : Set G))
-    (hPQ : I.P ≤ Q) : IwasawaDecomp G where
+abbrev IwasawaDecomp.of_le {G : Type*} [Group G] [TopologicalSpace G] (I : IwasawaDecomp G)
+    {Q : Subgroup G} (hQc : IsClosed (Q : Set G)) (hPQ : I.P ≤ Q) : IwasawaDecomp G where
   P := Q
   K := I.K
   isClosed_P := hQc
@@ -441,10 +441,12 @@ def stagesMap (σ : UnitaryRep ↥S.IM.P) :
             UniformSpace.Completion.norm_coe]
       _ = ‖f‖ ^ 2 := by rw [S.integral_norm_sq_fibre σ f, ← mul_assoc, hsK_sq, one_mul]
 
+omit [(Measure.haar : Measure G).IsMulRightInvariant] in
 theorem stagesMap_toFun (σ : UnitaryRep ↥S.IM.P) (f : UnitaryInd.Pre S.I (S.σP σ)) (g : G) :
     UnitaryInd.toFun S.IQ (S.τQ σ) (S.stagesMap σ f) g =
       (S.scaleK : ℂ) • (S.fibre σ f g : UnitaryInd.Hil S.IM σ) := rfl
 
+omit [(Measure.haar : Measure G).IsMulRightInvariant] in
 theorem stagesMap_rightTrans (σ : UnitaryRep ↥S.IM.P) (g : G) (f : UnitaryInd.Pre S.I (S.σP σ)) :
     S.stagesMap σ (UnitaryInd.rightTransLin S.I (S.σP σ) g f) =
       UnitaryInd.rightTransLin S.IQ (S.τQ σ) g (S.stagesMap σ f) :=
@@ -606,6 +608,7 @@ theorem fibre_elemPre_apply (σ : UnitaryRep ↥S.IM.P) {α : G → ℂ} (hαc :
       (Complex.coe_smul (S.IQ.delta q₀') _).symm,
     smul_smul, inv_mul_cancel₀ (Complex.ofReal_ne_zero.2 (S.IQ.delta_pos q₀').ne'), one_smul]
 
+omit [(Measure.haar : Measure G).IsMulRightInvariant] in
 /-- Bochner-integral identity in `(S.τ σ).H` for `fibre (elemPre α h) g`. -/
 theorem fibre_elemPre_eq_integral (σ : UnitaryRep ↥S.IM.P) {α : G → ℂ} (hαc : Continuous α)
     (hαs : HasCompactSupport α) (h : UnitaryInd.Pre S.IM σ) (g : G) :
@@ -617,6 +620,7 @@ theorem fibre_elemPre_eq_integral (σ : UnitaryRep ↥S.IM.P) {α : G → ℂ} (
   have hcont_orb : Continuous (fun q : ↥S.IQ.P => (S.τ σ).ρ (S.π q)⁻¹ (S.coeH σ h)) :=
     ((S.τ σ).strongCont (S.coeH σ h)).comp (continuous_inv.comp S.hπ.continuous)
   have hint_vec := S.integrable_alpha_sqrt_delta hαc hαs g hcont_orb
+  -- by density it suffices to compare inner products with `w ∈ Pre I_M σ`
   refine ext_inner_left ℂ fun v => ?_
   induction v using UniformSpace.Completion.induction_on with
   | hp =>
@@ -632,6 +636,7 @@ theorem fibre_elemPre_eq_integral (σ : UnitaryRep ↥S.IM.P) {α : G → ℂ} (
         (α ((q : G) * g) * ((Real.sqrt (S.IQ.delta q) : ℝ) : ℂ)) •
           UnitaryInd.rho S.IM σ (S.π q)⁻¹ (h : UnitaryInd.Hil S.IM σ)⟫_ℂ ∂Measure.haar
     rw [UniformSpace.Completion.inner_coe, UnitaryInd.inner_def, UnitaryInd.preInner]
+    -- the right-hand side is a double integral over `Q × K_M`
     have hker_int : ∀ q : ↥S.IQ.P,
         ⟪(w : UnitaryInd.Hil S.IM σ),
           (α ((q : G) * g) * ((Real.sqrt (S.IQ.delta q) : ℝ) : ℂ)) •
@@ -642,6 +647,7 @@ theorem fibre_elemPre_eq_integral (σ : UnitaryRep ↥S.IM.P) {α : G → ℂ} (
       rw [inner_smul_right, UnitaryInd.rho_coe, UniformSpace.Completion.inner_coe,
         UnitaryInd.inner_def, UnitaryInd.preInner, integral_const_mul]; rfl
     simp_rw [hker_int]
+    -- its integrand is continuous with compact support, so the integrals can be exchanged
     have hcont2 : Continuous (Function.uncurry fun (q : ↥S.IQ.P) (kM : ↥S.IM.K) =>
         (α ((q : G) * g) * ((Real.sqrt (S.IQ.delta q) : ℝ) : ℂ)) *
           ⟪UnitaryInd.toFun S.IM σ w kM, UnitaryInd.toFun S.IM σ h ((kM : M) * (S.π q)⁻¹)⟫_ℂ) :=
@@ -665,6 +671,7 @@ theorem fibre_elemPre_eq_integral (σ : UnitaryRep ↥S.IM.P) {α : G → ℂ} (
     rw [integral_integral_swap_of_hasCompactSupport hcont2 hsupp2]
     refine integral_congr_ae (.of_forall fun kM => ?_)
     dsimp only
+    -- for fixed `k_M ∈ K_M` this is the pointwise formula `fibre_elemPre_apply`
     rw [S.fibre_elemPre_apply σ hαc hαs h g kM]
     have hint_pt := S.integrable_alpha_sqrt_delta hαc hαs g
       (v := fun q : ↥S.IQ.P => UnitaryInd.toFun S.IM σ h ((kM : M) * (S.π q)⁻¹))
@@ -676,6 +683,7 @@ theorem fibre_elemPre_eq_integral (σ : UnitaryRep ↥S.IM.P) {α : G → ℂ} (
 
 /-! ### Density of the range of `stagesMap` -/
 
+omit [(Measure.haar : Measure G).IsMulRightInvariant] in
 /-- Pointwise evaluation of `stagesMap` on a finite sum of `elemPre` lifts. -/
 theorem stagesMap_sum_elemPre_apply (σ : UnitaryRep ↥S.IM.P) {n : ℕ}
     {α : Fin n → G → ℂ} (hαc : ∀ i, Continuous (α i)) (hαs : ∀ i, HasCompactSupport (α i))
@@ -712,6 +720,7 @@ theorem stagesMap_sum_elemPre_apply (σ : UnitaryRep ↥S.IM.P) {n : ℕ}
   rw [map_sum, Finset.smul_sum]
   exact Finset.sum_congr rfl fun i _ => by rw [map_smul, smul_smul, mul_comm]
 
+omit [(Measure.haar : Measure G).IsMulRightInvariant] in
 /-- Pointwise bound on `K` for approximating `F ∈ Pre IQ τQ` by `stagesMap` of a finite sum of
 `elemPre` lifts using a normalized right-`K`-invariant cutoff `β0`. -/
 theorem norm_stagesMap_sum_sub_le (σ : UnitaryRep ↥S.IM.P) (F : UnitaryInd.Pre S.IQ (S.τQ σ))
@@ -727,6 +736,7 @@ theorem norm_stagesMap_sum_sub_le (σ : UnitaryRep ↥S.IM.P) (F : UnitaryInd.Pr
       (S.stagesMap σ ((S.scaleK⁻¹ : ℂ) • ∑ i : Fin n, S.elemPre σ (hαc i) (hαs i) (hpre i)) - F)
       k‖ ≤ (∫ q : ↥S.IQ.P, β0 q * Real.sqrt (S.IQ.delta q) ∂(Measure.haar : Measure ↥S.IQ.P)) *
       δ := by
+  -- equivariance of `F` under `Q`: `δ_Q(q)^{1/2} τ(π q)⁻¹ F(q k) = δ_Q(q) F(k)`
   have hptF : ∀ q : ↥S.IQ.P,
       ((Real.sqrt (S.IQ.delta q) : ℝ) : ℂ) • (S.τ σ).ρ (S.π q)⁻¹
         ((β0 ((q : G) * k) : ℂ) • UnitaryInd.toFun S.IQ (S.τQ σ) F ((q : G) * k)) =
@@ -744,12 +754,14 @@ theorem norm_stagesMap_sum_sub_le (σ : UnitaryRep ↥S.IM.P) (F : UnitaryInd.Pr
     calc Real.sqrt (S.IQ.delta q) * β0 ((q : G) * k) * Real.sqrt (S.IQ.delta q)
         = β0 ((q : G) * k) * (Real.sqrt (S.IQ.delta q) * Real.sqrt (S.IQ.delta q)) := by ring
       _ = β0 ((q : G) * k) * S.IQ.delta q := by rw [Real.mul_self_sqrt (S.IQ.delta_pos q).le]
+  -- hence `F(k)` is an integral over `Q` of the same shape as `stagesMap_sum_elemPre_apply`
   have hFk : UnitaryInd.toFun S.IQ (S.τQ σ) F k =
       ∫ q : ↥S.IQ.P, ((Real.sqrt (S.IQ.delta q) : ℝ) : ℂ) • (S.τ σ).ρ (S.π q)⁻¹
         ((β0 ((q : G) * k) : ℂ) • UnitaryInd.toFun S.IQ (S.τQ σ) F ((q : G) * k))
         ∂(Measure.haar : Measure ↥S.IQ.P) := by
     simp_rw [hptF, hβ0K _ k k.property]
     rw [integral_smul_const, hβ0_int, one_smul]
+  -- integrability of the two integrands and of the bound
   have hint1 : Integrable (fun q : ↥S.IQ.P => ((Real.sqrt (S.IQ.delta q) : ℝ) : ℂ) •
       (S.τ σ).ρ (S.π q)⁻¹ (∑ i : Fin n, α i ((q : G) * k) • S.coeH σ (hpre i)))
       (Measure.haar : Measure ↥S.IQ.P) := by
@@ -776,6 +788,7 @@ theorem norm_stagesMap_sum_sub_le (σ : UnitaryRep ↥S.IM.P) (F : UnitaryInd.Pr
       (Real.continuous_sqrt.comp S.IQ.continuous_delta)).mul
       continuous_const).integrable_of_hasCompactSupport
       ((hβ0s.comp_isClosedEmbedding S.hQc.isClosedEmbedding_subtypeVal).mul_right.mul_right)
+  -- subtract the two integrals and bound the integrand by `happrox`, `τ` being unitary
   rw [UnitaryInd.toFun_sub, Pi.sub_apply, S.stagesMap_sum_elemPre_apply, hFk,
     ← integral_sub hint1 hint2]
   simp_rw [← smul_sub, ← map_sub]
@@ -799,6 +812,7 @@ theorem norm_stagesMap_sum_sub_le (σ : UnitaryRep ↥S.IM.P) (F : UnitaryInd.Pr
           _ = β0 q * Real.sqrt (S.IQ.delta q) * δ := by ring
     _ = _ := integral_mul_const _ _
 
+omit [(Measure.haar : Measure G).IsMulRightInvariant] in
 /-- The linear isometry `extendPreIsom (S.stagesMap σ)` is surjective. -/
 theorem surjective_stagesMap_completion (σ : UnitaryRep ↥S.IM.P) :
     Function.Surjective (UnitaryInd.extendPreIsom (S.stagesMap σ)) := by

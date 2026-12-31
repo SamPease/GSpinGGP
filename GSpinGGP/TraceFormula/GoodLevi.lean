@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.GGP.FullFlagUnipotent
 import GSpinGGP.HarmonicAnalysis.EquivariantKernel
+import GSpinGGP.HarmonicAnalysis.UnitaryIndStages
 import GSpinGGP.TraceFormula.GoodParabolicOpen
 import GSpinGGP.TraceFormula.XiIntegrableH
 import GSpinGGP.TraceFormula.XiLevi
@@ -138,15 +139,7 @@ instance isClosed_AGHinHQ (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV) :
   d.isClosed_AGHinH.preimage (f := Subgroup.inclusion (inf_le_left : d.HQ FW FV ≤ d.H))
     (continuous_subtypeVal.subtype_mk _)
 
-private abbrev ofLe {G : Type*} [Group G] [TopologicalSpace G] (I : IwasawaDecomp G)
-    (Q : Subgroup G) (hQ : IsClosed (Q : Set G)) (hIQ : I.P ≤ Q) : IwasawaDecomp G where
-  P := Q
-  K := I.K
-  isClosed_P := hQ
-  isCompact_K := I.isCompact_K
-  mul_eq g := let ⟨p, hp, k, hk, h⟩ := I.mul_eq g; ⟨p, hIQ hp, k, hk, h⟩
-
-private theorem ofLe_exists_lintegral_inf_lt_top {G : Type*} [Group G] [TopologicalSpace G]
+private theorem of_le_exists_lintegral_inf_lt_top {G : Type*} [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] [LocallyCompactSpace G] [T2Space G] [SecondCountableTopology G]
     [MeasurableSpace G] [BorelSpace G] (I : IwasawaDecomp G) (Q : Subgroup G)
     (hQ : IsClosed (Q : Set G)) [LocallyCompactSpace ↥Q] (hIQ : I.P ≤ Q) (H : Subgroup G)
@@ -167,7 +160,7 @@ private theorem ofLe_exists_lintegral_inf_lt_top {G : Type*} [Group G] [Topologi
     ∃ x y : ↥H, ∫⁻ q : ↥(H ⊓ Q) ⧸ A.subgroupOf (H ⊓ Q),
       ω (x⁻¹ * Subgroup.inclusion inf_le_left (Quotient.out q) * y) *
         T x ((Quotient.out q : ↥(H ⊓ Q)) * y) ∂haar < ⊤ :=
-  (ofLe I Q hQ hIQ).exists_lintegral_inf_lt_top H hH hopen A hAP hT hTP hTA hω hωA hfin
+  (I.of_le hQ hIQ).exists_lintegral_inf_lt_top H hH hopen A hAP hT hTP hTA hω hωA hfin
 
 private theorem lintegral_ofReal_le_of_bound {K : Type*} [MeasurableSpace K] {μ : Measure K}
     {g f : K → ℝ} {C₁ C₂ v x y : ℝ} (hC₁ : 0 < C₁) (hv : 0 < v)
@@ -206,7 +199,7 @@ private theorem mul_proj_comm {a : ↥d.G} (ha : a ∈ L.P) (hac : ∀ g, g * a 
 /-- The decomposition `G = Q̄ K`. -/
 private def iwasawaP (I : IwasawaDecomp ↥d.G) (hIP : I.P ≤ L.P) :
     IwasawaDecomp ↥d.G :=
-  ofLe I L.P (d.isClosed_whittB _ _) hIP
+  I.of_le (d.isClosed_whittB _ _) hIP
 
 private theorem iwasawaP_rho_eq_delta (I : IwasawaDecomp ↥d.G) (hIP : I.P ≤ L.P) {p : ↥L.P}
     {k : ↥d.G} (hk : k ∈ I.K) {g : ↥d.G} (h : g = p * k) :
@@ -554,7 +547,7 @@ private theorem integrable_xiHQ_mul (L : d.FlagLeviDatum)
           ENNReal.ofReal (B * IW.xiHC (Quotient.out q : ↥d.H)) := by gcongr; exact hBle _
       _ = _ := by rw [← ENNReal.ofReal_mul (hw0 _)]; congr 1; ring
   -- Step 3: `∫_{H_Q̄/A} w(x⁻¹ s y) T(x, s y) d_L s < ∞` for some `x`, `y`
-  obtain ⟨x, y, hxy⟩ := ofLe_exists_lintegral_inf_lt_top (I : IwasawaDecomp ↥d.G) L.P
+  obtain ⟨x, y, hxy⟩ := of_le_exists_lintegral_inf_lt_top (I : IwasawaDecomp ↥d.G) L.P
     (d.isClosed_whittB _ _) hIP d.H d.isClosed_H_in_G hopen d.AGH (hAP₀.trans hP)
     (T := fun x y => ENNReal.ofReal (FlagLeviDatum.kernel l hIP J x y))
     (FlagLeviDatum.continuous_kernel hIP J hlc).measurable.ennreal_ofReal
