@@ -4,7 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.CompactAnnihilator
 import GSpinGGP.Foundations.FiniteLengthFixed
+import GSpinGGP.GGP.LatticeK
 import GSpinGGP.GGP.ParIndAdmissible
+import GSpinGGP.GGP.SpecialK
 import GSpinGGP.GGP.TestSection
 import GSpinGGP.Literature.SmoothRepresentationsLevi
 import GSpinGGP.TraceFormula.ChiProjSchwartz
@@ -26,8 +28,8 @@ the compact subgroup `L.chiTorus` of the torus `i a*_{M,F}`.  For a section `T` 
   functions with a central character, on one orbit of square-integrable data; Thesis §9.4 uses it
   with the section `T` of its proof.
 * `ParIndData.exists_chiProj_wavePacket_eq`: `P_χ f_T̃ = C f_T` for every extension `T̃` of `T` to
-  all `ν ∈ a*_M` with the same properties, with one constant `C`.  In particular `P_χ f_T̃` depends
-  only on `T`, not on the function `c` in `ParIndData.extendSection`.
+  all `ν ∈ a*_M` with the same properties, with one constant `C > 0`.  In particular `P_χ f_T̃`
+  depends only on `T`, not on the function `c` in `ParIndData.extendSection`.
 
 The first statement is deduced from the theorem on `G(F)` (`ParIndData.exists_wavePacket`) and the
 second.  The second is Fourier analysis on `i a*_{M,F}` (`integral_integral_addChar_smul_eq`): for
@@ -100,6 +102,46 @@ private theorem mem_chiTorus_iff_agChar (q : L.iaMF) :
   induction q using QuotientAddGroup.induction_on with | H ν => ?_
   rw [L.mk_mem_chiTorus_iff, L.mem_chiSlice_iff]
   exact forall_congr' fun a => by rw [agChar_mk, inv_eq_one]
+
+/-- `H_M(m) = 0` if `e^{i⟨ν, H_M(m)⟩} = 1` for all `ν ∈ a*_M`. -/
+private theorem HM_eq_zero_of_forall {m : ↥L.M} (h : ∀ ν, L.unitaryUnramChar ν m = 1) :
+    L.HM m = 0 := by
+  classical
+  funext c
+  by_contra hc
+  have h1 := h (Pi.single c (Real.pi / L.HM m c))
+  have h2 : L.dualPair (Pi.single c (Real.pi / L.HM m c)) (L.HM m) = Real.pi := by
+    simp only [dualPair, Pi.single_apply, ite_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ,
+      ite_true]
+    exact div_mul_cancel₀ _ hc
+  have h3 : ((Circle.exp Real.pi : Circle) : ℂ) = 1 := by
+    rw [← h2, ← unitaryUnramChar_apply, h1, Circle.coe_one]
+  rw [Circle.coe_exp, Complex.exp_pi_mul_I] at h3
+  norm_num at h3
+
+/-- The common kernel of the characters `a ↦ e^{-i⟨ν, H_M(a)⟩}` is `{a ∈ A_G(F) : H_M(a) = 0}`, a
+compact open subgroup of `A_G(F)`; so its measure is positive and finite. -/
+private theorem haar_real_ker_agChar_pos :
+    0 < (Measure.haar : Measure ↥d.AG).real (L.agChar.ker : Set ↥d.AG) := by
+  have h : (L.agChar.ker : Set ↥d.AG) =
+      Subtype.val ⁻¹' (d.latticeK L.bWFin L.bVFin : Set ↥d.G) := by
+    ext a
+    refine Iff.trans ?_ (L.HM_eq_zero_iff_mem_latticeK (m := L.ofAG a) (L.AG_le_AMF a.2))
+    rw [SetLike.mem_coe, MonoidHom.mem_ker]
+    refine ⟨fun ha => L.HM_eq_zero_of_forall fun ν => ?_, fun ha => ?_⟩
+    · have h1 := DFunLike.congr_fun ha (QuotientAddGroup.mk ν)
+      rwa [agChar_mk, AddChar.one_apply, inv_eq_one] at h1
+    · refine DFunLike.ext _ _ fun q => ?_
+      induction q using QuotientAddGroup.induction_on with | H ν => ?_
+      rw [agChar_mk, unitaryUnramChar_apply, ha, L.dualPair_zero_right, Circle.exp_zero, inv_one]
+      rfl
+  have ho : IsOpen (L.agChar.ker : Set ↥d.AG) := by
+    rw [h]
+    exact (d.isOpen_latticeK _ _).preimage continuous_subtypeVal
+  have hc : IsCompact (L.agChar.ker : Set ↥d.AG) := by
+    rw [h]
+    exact d.isClosed_AG.isClosedEmbedding_subtypeVal.isCompact_preimage (d.isCompact_latticeK _ _)
+  exact ENNReal.toReal_pos (ho.measure_pos _ ⟨1, L.agChar.ker.one_mem⟩).ne' hc.measure_lt_top.ne
 
 end ReducedLeviDatum
 
@@ -257,15 +299,18 @@ private theorem continuous_integrand (hadm : IsAdmissible (d.parInd D)) (hμ : C
   rw [hγ, hμL ν γ γ.2, compactRho_add_of_mem γ.2, hinv.map_add γ.2]
 
 /-- **`P_χ f_T̃ = C f_T`**: `P_χ` of the wave packet of a section `T̃` over all `ν ∈ a*_M` is, up to
-one constant, the wave packet over the slice of the restriction `T` of `T̃`. -/
+one constant `C > 0`, the wave packet over the slice of the restriction `T` of `T̃`, if the
+integrals that define `P_χ f_T̃` converge absolutely (as they do for `f_T̃ ∈ 𝒞(G(F))`,
+`integrable_chiProj`). -/
 theorem exists_chiProj_wavePacket_eq (hadm : IsAdmissible (d.parInd D)) (χ : CentralCharOn d)
     (hχ : HasCentralChar (d.parInd D) d.AG fun a => ((χ.toHom a : Circle) : ℂ)) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ μ : L.aMDual → ℝ, Continuous μ →
+    ∃ C : ℝ, 0 < C ∧ ∀ μ : L.aMDual → ℝ, Continuous μ →
       (∀ ν, ∀ γ ∈ L.dualLattice, μ (ν + γ) = μ ν) →
       ∀ T T' : L.aMDual → (d.parInd D).H →L[ℂ] (d.parInd D).H, Continuous T' →
         (∃ K' : Subgroup ↥d.G, IsOpen (K' : Set ↥d.G) ∧ D.IsBiInvariantSection L hL K' T') →
         D.IsIntertwiningInvariant L hL T' → (∀ ν ∈ L.chiSlice, T' ν = T ν) →
-        ∀ IW : d.IwasawaDatum, LocalIsSchwartz F IW.xiHC d.logNormG (D.wavePacket L hL μ T') →
+        (∀ g : ↥d.G, Integrable (fun a : ↥d.AG =>
+          ((χ.toHom a : Circle) : ℂ) * D.wavePacket L hL μ T' (a * g)) Measure.haar) →
           ∀ g, chiProj d χ (D.wavePacket L hL μ T') g = C * D.wavePacketChi L hL μ T g := by
   let _ : MeasurableSpace L.iaMF := borel L.iaMF
   have _ : BorelSpace L.iaMF := ⟨rfl⟩
@@ -274,8 +319,10 @@ theorem exists_chiProj_wavePacket_eq (hadm : IsAdmissible (d.parInd D)) (χ : Ce
   set vX : ℝ := (Measure.addHaar : Measure L.iaMF).real Set.univ
   set vY : ℝ := (Measure.addHaar : Measure ↥L.chiTorus).real Set.univ
   set vA : ℝ := (Measure.haar : Measure ↥d.AG).real (L.agChar.ker : Set ↥d.AG)
-  have hvY : vY ≠ 0 := (measureReal_ne_zero_iff).2 (Measure.measure_univ_ne_zero.2 (NeZero.ne _))
-  refine ⟨vY⁻¹ * (vX * vA), by positivity, fun μ hμ hμL T T' hT hK hinv hTT' IW hf g => ?_⟩
+  have hvX : 0 < vX := measureReal_univ_pos
+  have hvY : 0 < vY := measureReal_univ_pos
+  have hvA : 0 < vA := L.haar_real_ker_agChar_pos
+  refine ⟨vY⁻¹ * (vX * vA), by positivity, fun μ hμ hμL T T' hT hK hinv hTT' hf g => ?_⟩
   let Φ : L.iaMF → ℂ := fun q =>
     (μ q.out : ℂ) * hilbertTrace (D.compactRho L hL q.out g⁻¹ ∘L T' q.out)
   have hΦ : Continuous Φ := continuous_integrand hadm hμ hμL hT hK hinv g⁻¹
@@ -287,7 +334,7 @@ theorem exists_chiProj_wavePacket_eq (hadm : IsAdmissible (d.parInd D)) (χ : Ce
     rw [QuotientAddGroup.out_eq'] at h1
     simp only [hilbertTrace_twistConj, Φ, smul_eq_mul]
     linear_combination (μ q.out : ℂ) * h1
-  have hint := integrable_chiProj d χ IW hf g
+  have hint := hf g
   simp only [hF] at hint
   have key := integral_integral_addChar_smul_eq L.agChar (Measure.addHaar : Measure L.iaMF)
     (Measure.haar : Measure ↥d.AG) L.continuous_agChar L.chiTorus L.mem_chiTorus_iff_agChar
@@ -298,7 +345,7 @@ theorem exists_chiProj_wavePacket_eq (hadm : IsAdmissible (d.parInd D)) (χ : Ce
   rw [hY] at key
   rw [chiProj]
   simp only [hF]
-  rw [← inv_smul_smul₀ hvY (∫ a, _ ∂_), key, smul_smul, Complex.real_smul]
+  rw [← inv_smul_smul₀ hvY.ne' (∫ a, _ ∂_), key, smul_smul, Complex.real_smul]
 
 /-! ## 5. The theorem -/
 
@@ -307,6 +354,17 @@ theorem isAdmissible_parInd_of_isSquareIntegrable (hsq : L.IsSquareIntegrable (D
     IsAdmissible (d.parInd D) :=
   d.isAdmissible_parInd D <| (isAdmissible_iff_isAdmissible_smoothRep D.σ).2 <|
     cartier_admissible_leviQuot d D.FW D.FV D.σ ((UnitaryRep.isIrreducible_comapCME _ D.σ).1 hsq.1)
+
+/-- An Iwasawa datum with `K` the stabilizer of special lattices (`exists_goodK_eq_specialStab`). -/
+private theorem nonempty_iwasawaDatum (d : GGPData F) : Nonempty d.IwasawaDatum := by
+  obtain ⟨FW, hW⟩ := IsotropicFlag.exists_isFull d.QW
+  obtain ⟨FV, hV⟩ := IsotropicFlag.exists_isFull d.QV
+  obtain ⟨L, rfl, rfl⟩ := d.exists_flagLeviDatum FW FV
+  obtain ⟨SW, hSW⟩ := SpecialLattice.exists_isAdapted d.nondeg L.bW L.wtW L.hsW.orth
+  obtain ⟨SV, hSV⟩ := SpecialLattice.exists_isAdapted d.nondeg_QV L.bV L.wtV L.hsV.orth
+  obtain ⟨K, -⟩ := d.exists_goodK_eq_specialStab L SW SV hSW hSV
+  exact ⟨⟨L.FW, L.FV, hW, hV, K.K, K.isCompact, K.mul_eq L.P L.mem_parabolics,
+    d.AG_le_whittB L.FW L.FV⟩⟩
 
 /-- **Wave packets with central character `χ`**: there is one smooth function `μ ≥ 0` on
 `a*_M / 𝒜^∨_{M,F}`, depending on the Haar measure `m` of `A_G(F)\G(F)` but not on `T`, such that for
@@ -338,15 +396,15 @@ theorem exists_wavePacketChi (hsq : L.IsSquareIntegrable (D.leviRep hL)) (χ : C
     (isAdmissible_parInd_of_isSquareIntegrable hsq) χ hχ
   obtain ⟨c, hc, hP⟩ := exists_integral_chiProj_mul_eq d χ m
   refine ⟨fun ν => c * C * μ ν, contDiff_const.mul hμ,
-    fun ν => mul_nonneg (mul_nonneg hc.le hC) (hμ0 ν), fun ν γ hγ => by simp only [hμL ν γ hγ],
+    fun ν => mul_nonneg (mul_nonneg hc.le hC.le) (hμ0 ν), fun ν γ hγ => by simp only [hμL ν γ hγ],
     fun T hT hK hinv => ?_⟩
   obtain ⟨T', hT', hK', hinv', heq⟩ := exists_extendSection hχ hT hK hinv
   obtain ⟨h1, h2⟩ := h T' hT' hK' hinv'
-  obtain ⟨IW₀⟩ := exists_iwasawaDatum (d := d)
+  obtain ⟨IW₀⟩ := nonempty_iwasawaDatum d
   have hf : D.wavePacketChi L hL (fun ν => c * C * μ ν) T =
       fun g => (c : ℂ) * chiProj d χ (D.wavePacket L hL μ T') g := funext fun g => by
-    rw [wavePacketChi_const_mul, hCP μ hμ.continuous hμL T T' hT'.continuous hK' hinv' heq IW₀
-      (h1 IW₀), Complex.ofReal_mul, mul_assoc]
+    rw [wavePacketChi_const_mul, hCP μ hμ.continuous hμL T T' hT'.continuous hK' hinv' heq
+      (integrable_chiProj d χ IW₀ (h1 IW₀)), Complex.ofReal_mul, mul_assoc]
   rw [hf]
   refine ⟨fun IW => const_mul_mem_HCSchwartzChi d χ (chiProj_mem_HCSchwartzChi d χ IW (h1 IW)) c,
     ?_⟩

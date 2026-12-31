@@ -3,6 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.DiscreteSubgroup
+import GSpinGGP.GGP.QuadClassify
 import GSpinGGP.GGP.WavePacket
 import GSpinGGP.GGP.WeightVM
 
@@ -51,7 +52,57 @@ namespace GGPData
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {d : GGPData F}
 
-/-! ## 1. `A_G ⊆ M` and characters of `G(F)` -/
+/-! ## 1. `A_G ⊆ A_M ⊆ M` and characters of `G(F)` -/
+
+/-- **The split centre of `GSpin(V)` acts by a scalar on each weight space** and trivially on the
+one of weight `0`, if the latter is not a hyperbolic plane. -/
+theorem _root_.GSpinGGP.IsFlagSplitting.splitCentralGSpin_le_wtScalar {V ι : Type*}
+    [AddCommGroup V] [Module F V] [FiniteDimensional F V] {Q : QuadraticForm F V}
+    {Fl : IsotropicFlag Q} [Fintype ι] {b : Basis ι F V} {wt : ι → ℤ}
+    (hQ : IsNondeg Q) (hs : IsFlagSplitting Fl b wt)
+    (h0 : ¬ IsHypPlane (Q.comp (wtSpan b wt 0).subtype)) :
+    splitCentralGSpin Q ≤ wtScalar Q b wt := by
+  classical
+  intro g hg
+  by_cases hH : IsHypPlane Q
+  swap
+  · rw [splitCentralGSpin, ite_eq_right hH] at hg
+    obtain ⟨c, rfl⟩ := hg
+    exact ⟨1, rfl, fun j => by simp [specP_scalarGSpin_eq_one]⟩
+  -- on a hyperbolic plane there are two weights, `w` and `-w ≠ w`
+  obtain ⟨j, hj⟩ : ∃ j, wt j ≠ 0 := by
+    by_contra! h
+    have htop : wtSpan b wt 0 = ⊤ := by simp [wtSpan, h, b.span_eq]
+    exact h0 (isHypPlane_of_isometryEquiv
+      (⟨(LinearEquiv.ofTop _ htop).symm, fun _ => rfl⟩ : Q.IsometryEquiv _) hH)
+  obtain ⟨k, hk⟩ : ∃ k, wt k = -wt j := by
+    have h : 0 < Fintype.card {i // wt i = wt j} := Fintype.card_pos_iff.2 ⟨⟨j, rfl⟩⟩
+    rw [← hs.card_wt_neg hQ] at h
+    obtain ⟨k, hk⟩ := Fintype.card_pos_iff.1 h
+    exact ⟨k, hk⟩
+  have hjk : j ≠ k := by rintro rfl; omega
+  have huniv (i : ι) : i = j ∨ i = k := by
+    have h : ({j, k} : Finset ι) = Finset.univ := Finset.eq_univ_of_card _ <| by
+      rw [Finset.card_pair hjk, ← finrank_eq_card_basis b, hH.1]
+    have hi := Finset.mem_univ i
+    rw [← h] at hi
+    simpa using hi
+  have hinj {i l : ι} (h : wt i = wt l) : i = l := by
+    rcases huniv i with rfl | rfl <;> rcases huniv l with rfl | rfl <;> first | rfl | omega
+  have hg' := mem_flagLevi_iff.1 (hs.center_le_flagLevi hQ (splitCentralGSpin_le_center _ hg))
+  refine ⟨fun w => if w = 0 then 1 else ∑ i, if wt i = w then b.repr (specP Q g (b i)) i else 0,
+    by simp, fun i => ?_⟩
+  have hi : wt i ≠ 0 := by rcases huniv i with rfl | rfl <;> omega
+  have hsum : (∑ l, if wt l = wt i then b.repr (specP Q g (b l)) l else 0) =
+      b.repr (specP Q g (b i)) i :=
+    (Finset.sum_eq_single i (fun l _ hl => ite_eq_right fun h => hl (hinj h)) (by simp)).trans
+      (ite_eq_left rfl)
+  simp only [ite_eq_right hi, hsum]
+  refine b.repr.injective (Finsupp.ext fun l => ?_)
+  by_cases hl : l = i
+  · subst hl; simp
+  · rw [hg' i l fun h => hl (hinj h)]
+    simp [Finsupp.single_eq_of_ne hl]
 
 namespace ReducedLeviDatum
 
@@ -62,6 +113,12 @@ theorem AG_le_M : d.AG ≤ L.M := by
   rintro _ ⟨p, ⟨h1, h2⟩, rfl⟩
   exact ⟨L.hsW.center_le_flagLevi d.nondeg (splitCentralGSpin_le_center _ h1),
     L.hsV.center_le_flagLevi d.nondeg_QV (splitCentralGSpin_le_center _ h2)⟩
+
+/-- **`A_G(F) ⊆ A_M(F)`.** -/
+theorem AG_le_AMF : d.AG ≤ L.AMF := by
+  rintro _ ⟨p, ⟨h1, h2⟩, rfl⟩
+  exact ⟨p, ⟨L.hsW.splitCentralGSpin_le_wtScalar d.nondeg L.reducedW h1,
+    L.hsV.splitCentralGSpin_le_wtScalar d.nondeg_QV L.reducedV h2⟩, rfl⟩
 
 /-- `a ∈ A_G(F)` as an element of `M(F)`. -/
 abbrev ofAG (a : ↥d.AG) : ↥L.M := ⟨a, L.AG_le_M a.2⟩

@@ -22,7 +22,8 @@ import GSpinGGP.TraceFormula.LpiTrace
 * **The hypotheses hold for `T = π_ν(f₀)`** (`hypotheses_testSection`), and there are such `T ≠ 0`
   (`exists_testSection_ne_zero`).
 * **Instances** with `σ = 1` and `χ = 1`: `toyD`, `P = G`, where the function `f_T` given by the
-  formula is not `0` for `T = 1` (`toyD_wavePacketChi`); and `gl2Data`, `M` the split torus, for all
+  formula is not `0` for `T = 1` (`toyD_wavePacketChi`), and neither is `P_χ f_T̃ = C f_T`
+  (`toyD_chiProj_wavePacket_eq`); and `gl2Data`, `M` the split torus, for all
   `T_ν = π_ν(f₀)` and for their restrictions to the twists linked to one `ν₀`, extended by `0`, with
   one function `μ` (`gl2_wavePacketChi`).
 * **The invariance under intertwining operators cannot be dropped**
@@ -243,6 +244,31 @@ def HasWavePacketsChi {d : GGPData F} (L : d.ReducedLeviDatum) (D : d.ParIndData
         ⟪w, (d.parInd (D.unramTwist L hL ν)).ρ (Quotient.out q) v⟫_ℂ ∂m =
           ⟪w, D.twistConj L hL ν (T ν) v⟫_ℂ
 
+/-- The section `T = 1` at `toyD`, `P = G`, `σ = 1`: the data and hypotheses shared by the next two
+theorems, and a nonzero smooth vector of `π_0`. -/
+private theorem toyD_idSection : ∃ (L : (toyD (F := F)).ReducedLeviDatum)
+    (hL : (toyD (F := F)).IsLevi (toyTrivData (F := F)).FW (toyTrivData (F := F)).FV L.M),
+    L.IsSquareIntegrable ((toyTrivData (F := F)).leviRep hL) ∧
+    HasCentralChar ((toyD (F := F)).parInd (toyTrivData (F := F))) (toyD (F := F)).AG
+      (fun a => (((CentralCharOn.one (toyD (F := F))).toHom a : Circle) : ℂ)) ∧
+    (∀ ν, (toyTrivData (F := F)).twistConj L hL ν (ContinuousLinearMap.id ℂ _) =
+      ContinuousLinearMap.id ℂ _) ∧
+    (∃ K' : Subgroup ↥(toyD (F := F)).G, IsOpen (K' : Set ↥(toyD (F := F)).G) ∧
+      (toyTrivData (F := F)).IsBiInvariantSection L hL K' fun _ => ContinuousLinearMap.id ℂ _) ∧
+    ∃ v ∈ smoothVectors ((toyD (F := F)).parInd ((toyTrivData (F := F)).unramTwist L hL 0)),
+      v ≠ 0 := by
+  obtain ⟨L, hW, hV, hM⟩ := exists_toyD_topLevi (F := F)
+  have hL : (toyD (F := F)).IsLevi (toyTrivData (F := F)).FW (toyTrivData (F := F)).FV L.M := by
+    have := L.isLevi; rwa [hW, hV] at this
+  have hσ : ∀ q (v : (toyTrivData (F := F)).σ.H), (toyTrivData (F := F)).σ.ρ q v = v :=
+    fun q v => trivialRep_ρ_apply _ q v
+  exact ⟨L, hL, toyD_isSquareIntegrable L, hasCentralChar_parInd_of_trivial hL hσ,
+    fun ν => by ext v; simp [ParIndData.twistConj_apply],
+    ⟨toyKerHM L hM, isOpen_toyKerHM L hM,
+      toyD_isBiInvariant_id L hM (toyTrivData (F := F)) rfl rfl hL hσ⟩,
+    toyD_exists_ne_zero_smoothVector L hM (toyTrivData (F := F)) rfl rfl hL hσ (1 : ℂ)
+      (one_ne_zero (α := ℂ))⟩
+
 /-- **At `toyD`, `P = G`, `σ = 1`, `χ = 1`**: the hypotheses hold for the section `T = 1`, and the
 function `f_T(g) = ∫_{chiTorus} μ(ν) Trace(π_ν(g⁻¹)) dν` given by the theorem is not `0`.  In
 particular `μ ≠ 0`. -/
@@ -253,26 +279,16 @@ theorem toyD_wavePacketChi (m : Measure (toyD (F := F)).GmodAG) [m.IsHaarMeasure
       HasWavePacketsChi L toyTrivData hL m μ {fun _ => ContinuousLinearMap.id ℂ _} ∧
       (toyTrivData (F := F)).wavePacketChi L hL μ (fun _ => ContinuousLinearMap.id ℂ _) ≠ 0 ∧
       μ ≠ 0 := by
-  obtain ⟨L, hW, hV, hM⟩ := exists_toyD_topLevi (F := F)
-  have hL : (toyD (F := F)).IsLevi (toyTrivData (F := F)).FW (toyTrivData (F := F)).FV L.M := by
-    have := L.isLevi; rwa [hW, hV] at this
-  have hσ : ∀ q (v : (toyTrivData (F := F)).σ.H), (toyTrivData (F := F)).σ.ρ q v = v :=
-    fun q v => trivialRep_ρ_apply _ q v
-  have hid (ν : L.aMDual) : (toyTrivData (F := F)).twistConj L hL ν (ContinuousLinearMap.id ℂ _) =
-      ContinuousLinearMap.id ℂ _ := by
-    ext v; simp [ParIndData.twistConj_apply]
-  obtain ⟨μ, -, -, -, h⟩ := ParIndData.exists_wavePacketChi (hL := hL) (toyD_isSquareIntegrable L)
-    (CentralCharOn.one _) (hasCentralChar_parInd_of_trivial hL hσ) m
+  obtain ⟨L, hL, hsq, hχ, hid, ⟨K', hK', hbi⟩, v, hv, hv0⟩ := toyD_idSection (F := F)
+  obtain ⟨μ, -, -, -, h⟩ :=
+    ParIndData.exists_wavePacketChi (hL := hL) hsq (CentralCharOn.one _) hχ m
   obtain ⟨h1, h2⟩ := h (fun _ => ContinuousLinearMap.id ℂ _) (fun _ _ => contDiff_const)
-    ⟨toyKerHM L hM, isOpen_toyKerHM L hM, fun ν _ =>
-      toyD_isBiInvariant_id L hM (toyTrivData (F := F)) rfl rfl hL hσ ν⟩ (fun ν _ ν' _ A _ => by
+    ⟨K', hK', fun ν _ => hbi ν⟩ (fun ν _ ν' _ A _ => by
       rw [hid ν, hid ν', ContinuousLinearMap.comp_id, ContinuousLinearMap.id_comp])
   simp only [localSmoothVectors_of_isUltrametricDist] at h2
   have hf : (toyTrivData (F := F)).wavePacketChi L hL μ
       (fun _ => ContinuousLinearMap.id ℂ _) ≠ 0 := by
     intro h0
-    obtain ⟨v, hv, hv0⟩ := toyD_exists_ne_zero_smoothVector L hM (toyTrivData (F := F)) rfl rfl hL
-      hσ (1 : ℂ) (one_ne_zero (α := ℂ))
     have h5 := (h2 0 (zero_mem _) v hv v hv).2
     simp only [h0, Pi.zero_apply, zero_mul, integral_zero] at h5
     rw [hid 0] at h5
@@ -286,9 +302,47 @@ theorem toyD_wavePacketChi (m : Measure (toyD (F := F)).GmodAG) [m.IsHaarMeasure
     have _ : BorelSpace L.iaMF := ⟨rfl⟩
     simp [ParIndData.wavePacketChi]
 
+/-- **`P_χ f_T̃ = C f_T` at `toyD`, `P = G`, `σ = 1`, `χ = 1`, `T̃ = 1`**, for the `μ` of
+`exists_wavePacket`: the hypotheses of `exists_chiProj_wavePacket_eq` hold, and neither side
+is `0`. -/
+theorem toyD_chiProj_wavePacket_eq :
+    ∃ (L : (toyD (F := F)).ReducedLeviDatum)
+      (hL : (toyD (F := F)).IsLevi (toyTrivData (F := F)).FW (toyTrivData (F := F)).FV L.M)
+      (μ : L.aMDual → ℝ) (C : ℝ), 0 < C ∧
+      (∀ g, chiProj _ (CentralCharOn.one _)
+          ((toyTrivData (F := F)).wavePacket L hL μ fun _ => ContinuousLinearMap.id ℂ _) g =
+        C * (toyTrivData (F := F)).wavePacketChi L hL μ (fun _ => ContinuousLinearMap.id ℂ _) g) ∧
+      chiProj _ (CentralCharOn.one _)
+        ((toyTrivData (F := F)).wavePacket L hL μ fun _ => ContinuousLinearMap.id ℂ _) ≠ 0 ∧
+      (toyTrivData (F := F)).wavePacketChi L hL μ (fun _ => ContinuousLinearMap.id ℂ _) ≠ 0 := by
+  obtain ⟨L, hL, hsq, hχ, hid, hK, v, hv, hv0⟩ := toyD_idSection (F := F)
+  have hinv : (toyTrivData (F := F)).IsIntertwiningInvariant L hL
+      fun _ => ContinuousLinearMap.id ℂ _ := fun ν ν' A _ => by
+    rw [hid ν, hid ν', ContinuousLinearMap.comp_id, ContinuousLinearMap.id_comp]
+  obtain ⟨μ, hμ, -, hμL, h⟩ := ParIndData.exists_wavePacket _ L hL hsq
+  obtain ⟨h1, h2⟩ := h (fun _ => ContinuousLinearMap.id ℂ _) contDiff_const hK hinv
+  obtain ⟨C, hC, hCP⟩ := ParIndData.exists_chiProj_wavePacket_eq (L := L) (hL := hL)
+    (ParIndData.isAdmissible_parInd_of_isSquareIntegrable hsq) (CentralCharOn.one _) hχ
+  obtain ⟨IW⟩ := exists_iwasawaDatum (d := toyD (F := F))
+  have key := hCP μ hμ.continuous hμL _ _ continuous_const hK hinv (fun _ _ => rfl)
+    (integrable_chiProj _ (CentralCharOn.one _) IW (h1 IW))
+  have hne : chiProj _ (CentralCharOn.one _)
+      ((toyTrivData (F := F)).wavePacket L hL μ fun _ => ContinuousLinearMap.id ℂ _) ≠ 0 := by
+    intro h0
+    obtain ⟨c, -, hP⟩ := exists_integral_chiProj_mul_eq (toyD (F := F)) (CentralCharOn.one _)
+      Measure.haar
+    obtain ⟨h3, h4⟩ := h2 0 v hv v hv
+    have h5 := (hP _ (ParIndData.hasCentralChar_of_mem_chiSlice hχ (zero_mem _)) _ v v h3).2
+    simp only [h0, Pi.zero_apply, zero_mul, integral_zero, mul_zero] at h5
+    rw [h4, hid 0] at h5
+    exact hv0 (inner_self_eq_zero.1 h5)
+  refine ⟨L, hL, μ, C, hC, key, hne, fun h0 => hne (funext fun g => ?_)⟩
+  rw [key, h0, Pi.zero_apply, mul_zero]
+
 /-- All the hypotheses of `exists_wavePacketChi` hold for `σ` a trivial action, square-integrable
 modulo the centre of `M`, `χ = 1` and `T_ν = π_ν(f₀)`, `f₀ ∈ C_c^∞(G(F))`; and for the sections
-equal to `π_ν(f₀)` on the twists linked to a `ν₀` and `0` elsewhere.  One `μ` serves for all of them. -/
+equal to `π_ν(f₀)` on the twists linked to a `ν₀` and `0` elsewhere.  One `μ` serves for all of
+them. -/
 theorem exists_hasWavePacketsChi_of_trivial (hsq : L.IsSquareIntegrable (D.leviRep hL))
     (hσ : ∀ q (v : D.σ.H), D.σ.ρ q v = v) (m : Measure d.GmodAG) [m.IsHaarMeasure] :
     ∃ μ, HasWavePacketsChi L D hL m μ
