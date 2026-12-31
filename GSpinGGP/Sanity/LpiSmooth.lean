@@ -3,9 +3,11 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.TraceFormula.LpiSmooth
+import GSpinGGP.GGP.WavePacketChi
 import GSpinGGP.Sanity.ExplicitIntertwining
 import GSpinGGP.Sanity.GL2SpecialK
 import GSpinGGP.Sanity.AxiomRedTeam.InducedCharacter
+import GSpinGGP.Sanity.WavePacketChiAudit
 
 /-!
 # Sanity checks for smooth dependence of matrix coefficients, `𝓛_{π_ν}`, and operator sections
@@ -24,6 +26,14 @@ import GSpinGGP.Sanity.AxiomRedTeam.InducedCharacter
 * `gl2_contDiff_Lpi_and_sections`: the main smoothness theorems (`contDiff_Lpi_twistEquiv`,
   `contDiff_LpiOp_smul_section`, `contDiff_lpiSandwichSection`) apply to the proper parabolic
   induction datum `gl2ParIndData` on `gl2Data`, with all hypotheses discharged axiom-free.
+* `gl2_wavePacketChi_lpiSandwich`: `ParIndData.exists_wavePacketChi` applies directly to the
+  sandwich section `T³` built from any two test functions `f₀, f₁ ∈ C_c^∞(G(F))` on the proper
+  parabolic subgroup `gl2Data` / `gl2Levi` (`σ = 1`, `χ = 1`).
+* `toyD_wavePacketChi_LpiOp_smul_and_sandwich`: on `toyD` (`P = G`, `σ = 1`, `χ = 1`),
+  `ParIndData.exists_wavePacketChi` applies to both `T²_ν = 𝓛_{π_ν}(T¹_ν) T⁰_ν` and
+  `T³_ν = T¹_ν L_{π_ν} T⁰_ν` (with `T⁰ = T¹ = id`), and both wave packets are nonzero.
+* `gl2_Lpi_mul_Lpi_of_dense_rank_le_one`: instantiates `Lpi_mul_Lpi_of_dense_rank_le_one` on
+  `gl2Data` / `gl2Levi`.
 -/
 
 open MeasureTheory Topology Filter Module GSpinGGP GSpinGGP.GGPData GSpinGGP.AxiomRedTeam
@@ -508,7 +518,7 @@ theorem toyD_LpiOp_LpiSandwichOn (ψ : NontrivialAddChar F) (IW : (𝕋).Iwasawa
         R ∘L (trivialRep ↥(𝕋).G).ρ k = R := fun R k _ =>
     ⟨ContinuousLinearMap.ext fun v => trivialRep_ρ_apply _ k (R v),
       ContinuousLinearMap.ext fun v => congrArg R (trivialRep_ρ_apply _ k v)⟩
-  exact (𝕋).LpiOp_LpiSandwichOn (CentralCharOn.one (𝕋)) ψ IW
+  exact (𝕋).LpiOp_LpiSandwichOn_of_mult_le_one (CentralCharOn.one (𝕋)) ψ IW
     toyD_trivialRep_isTempCC.isTemperedChi hm isOpen_univ (hbi S) (hbi T)
 
 end ToyOperators
@@ -537,13 +547,13 @@ theorem gl2_contDiff_Lpi_and_sections (ψ : NontrivialAddChar F) (IW : (𝔾).Iw
       ∀ (T₀ T₁ : (𝕃).aMDual → ((𝔾).parInd D).H →L[ℂ] ((𝔾).parInd D).H),
         (ContDiff ℝ ∞ fun ν : ↥(𝕃).aMGDual => T₀ ν) →
         (ContDiff ℝ ∞ fun ν : ↥(𝕃).aMGDual => T₁ ν) →
-        D.IsBiInvariantSection 𝕃 (𝕃).isLevi K' T₀ →
-        D.IsBiInvariantSection 𝕃 (𝕃).isLevi K' T₁ →
+        D.IsBiInvariantSectionOn 𝕃 (𝕃).isLevi (𝕃).chiSlice K' T₀ →
+        D.IsBiInvariantSectionOn 𝕃 (𝕃).isLevi (𝕃).chiSlice K' T₁ →
         ContDiff ℝ ∞ (fun ν : ↥(𝕃).aMGDual =>
           (𝔾).LpiOp (CentralCharOn.one (𝔾)) ψ IW
             ((𝔾).parInd (D.unramTwist 𝕃 (𝕃).isLevi ν))
             (D.twistConj 𝕃 (𝕃).isLevi ν (T₁ ν)) • T₀ ν) ∧
-        D.IsBiInvariantSection 𝕃 (𝕃).isLevi K' (fun ν =>
+        D.IsBiInvariantSectionOn 𝕃 (𝕃).isLevi (𝕃).chiSlice K' (fun ν =>
           (𝔾).LpiOp (CentralCharOn.one (𝔾)) ψ IW
             ((𝔾).parInd (D.unramTwist 𝕃 (𝕃).isLevi ν))
             (D.twistConj 𝕃 (𝕃).isLevi ν (T₁ ν)) • T₀ ν) ∧
@@ -551,7 +561,7 @@ theorem gl2_contDiff_Lpi_and_sections (ψ : NontrivialAddChar F) (IW : (𝔾).Iw
           ContDiff ℝ ∞ (fun ν : ↥(𝕃).aMGDual =>
             D.lpiSandwichSection 𝕃 (𝕃).isLevi (CentralCharOn.one (𝔾)) ψ IW
               (fixedSpace ((𝔾).parInd D) K') T₁ T₀ ν) ∧
-          D.IsBiInvariantSection 𝕃 (𝕃).isLevi K'
+          D.IsBiInvariantSectionOn 𝕃 (𝕃).isLevi (𝕃).chiSlice K'
             (D.lpiSandwichSection 𝕃 (𝕃).isLevi (CentralCharOn.one (𝔾)) ψ IW
               (fixedSpace ((𝔾).parInd D) K') T₁ T₀)) := by
   intro D
@@ -570,12 +580,9 @@ theorem gl2_contDiff_Lpi_and_sections (ψ : NontrivialAddChar F) (IW : (𝔾).Iw
     have h := InducedCharacterCheck.isTempered_charRep_of_isClosed_comm (F := F)
       (gl2Flag (F := F)).Mamb (gl2Flag (F := F)).isClosed_Mamb gl2_Mamb_comm ⟨1, continuous_one⟩
     exact ((isTempered_comapCME_iff (gl2Flag (F := F)).equivLeviQuot.symm _).2 h).2
-  have hχ : ∀ a : ↥(𝔾).AG, D.σ.ρ (QuotientGroup.mk
-      (⟨(a : ↥(𝔾).G), (𝔾).AG_le_whittB D.FW D.FV a.property⟩ : ↥D.P)) =
-      (((CentralCharOn.one (𝔾)).toHom a : Circle) : ℂ) • 1 := fun a =>
-    ContinuousLinearMap.ext fun v => by
-      change ((1 : Circle) : ℂ) • (v : ℂ) = ((1 : Circle) : ℂ) • (v : ℂ)
-      rfl
+  have hχ : HasCentralChar ((𝔾).parInd D) (𝔾).AG
+      (fun a => (((CentralCharOn.one (𝔾)).toHom a : Circle) : ℂ)) :=
+    WavePacketChiAudit.hasCentralChar_parInd_of_trivial (𝕃).isLevi fun _ v => one_smul ℂ v
   refine ⟨fun e e' he he' =>
     D.contDiff_Lpi_twistEquiv 𝕃 (𝕃).isLevi ψ IW hσ_adm hσ_temp hχ he he', ?_⟩
   intro K' hK'o hK'c T₀ T₁ hT₀_cd hT₁_cd hT₀_bi hT₁_bi
@@ -586,11 +593,680 @@ theorem gl2_contDiff_Lpi_and_sections (ψ : NontrivialAddChar F) (IW : (𝔾).Iw
       (localSmoothVectors_of_isUltrametricDist ((𝔾).parInd D)).ge
   exact ⟨D.contDiff_LpiOp_smul_section 𝕃 (𝕃).isLevi ψ IW hσ_adm hσ_temp hχ hK'o
       hT₀_cd hT₁_cd hT₁_bi,
-    D.isBiInvariantSection_LpiOp_smul 𝕃 (𝕃).isLevi ψ IW hT₀_bi,
+    D.isBiInvariantSectionOn_LpiOp_smul 𝕃 (𝕃).isLevi ψ IW hT₀_bi,
     hfd,
     D.contDiff_lpiSandwichSection 𝕃 (𝕃).isLevi ψ IW hσ_adm hσ_temp hχ hWsm hT₁_cd hT₀_cd,
-    D.isBiInvariantSection_lpiSandwichSection 𝕃 (𝕃).isLevi ψ IW _ hT₁_bi hT₀_bi⟩
+    D.isBiInvariantSectionOn_lpiSandwichSection 𝕃 (𝕃).isLevi ψ IW _ hT₁_bi hT₀_bi⟩
+
+/-- The conclusion of `ParIndData.exists_wavePacketChi` applied to the sandwich section `T³` built
+from arbitrary test functions `f₀, f₁ ∈ C_c^∞(G(F))` with `χ = 1`. -/
+def HasSandwichWavePackets {d : GGPData F} (L : d.ReducedLeviDatum) (D : d.ParIndData)
+    (hL : d.IsLevi D.FW D.FV L.M) (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum) : Prop :=
+  ∀ (m : Measure d.GmodAG) [m.IsHaarMeasure],
+    ∃ μ : L.aMDual → ℝ,
+      ∀ {f₀ f₁ : ↥d.G → ℂ}, f₀ ∈ testFunctions ↥d.G → f₁ ∈ testFunctions ↥d.G →
+        ∃ (K'' : Subgroup ↥d.G) (_ : IsOpen (K'' : Set ↥d.G)) (_ : IsCompact (K'' : Set ↥d.G))
+          (T₃ : L.aMDual → (d.parInd D).H →L[ℂ] (d.parInd D).H),
+          (∀ IW' : d.IwasawaDatum,
+            D.wavePacketChi L hL μ T₃ ∈ d.HCSchwartzChi (CentralCharOn.one d) IW') ∧
+          ∀ ν ∈ L.chiSlice,
+            ∃ (_ : FiniteDimensional ℂ (fixedSpace (d.parInd (D.unramTwist L hL ν)) K'')),
+              ∀ v ∈ localSmoothVectors F (d.parInd (D.unramTwist L hL ν)),
+              ∀ w ∈ localSmoothVectors F (d.parInd (D.unramTwist L hL ν)),
+                ∫ q : d.GmodAG,
+                  D.wavePacketChi L hL μ T₃ (Quotient.out q) *
+                    ⟪w, (d.parInd (D.unramTwist L hL ν)).ρ (Quotient.out q) v⟫_ℂ ∂m =
+                  ⟪w, d.LpiSandwichOn (CentralCharOn.one d) ψ IW
+                    (d.parInd (D.unramTwist L hL ν))
+                    (fixedSpace (d.parInd (D.unramTwist L hL ν)) K'')
+                    (opOf (d.parInd (D.unramTwist L hL ν)) f₁)
+                    (opOf (d.parInd (D.unramTwist L hL ν)) f₀) v⟫_ℂ
+
+/-- Generic instantiation of `ParIndData.exists_wavePacketChi` on `exists_lpiSandwichSection`
+for any `σ` with `χ = 1`. -/
+theorem hasSandwichWavePackets_of_data {d : GGPData F} (L : d.ReducedLeviDatum) (D : d.ParIndData)
+    (hL : d.IsLevi D.FW D.FV L.M) (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum)
+    (hsq : L.IsSquareIntegrable (D.leviRep hL)) (hσ_adm : IsAdmissible D.σ)
+    (hσ_temp : WeaklyContainedIn D.σ (leftRegular (d.LeviQuot D.FW D.FV)))
+    (hχ : HasCentralChar (d.parInd D) d.AG
+      (fun a => (((CentralCharOn.one d).toHom a : Circle) : ℂ))) :
+    HasSandwichWavePackets L D hL ψ IW := by
+  intro m _
+  obtain ⟨μ, -, -, -, hwp⟩ :=
+    ParIndData.exists_wavePacketChi (hL := hL) hsq (CentralCharOn.one d) hχ m
+  refine ⟨μ, fun {f₀ f₁} hf₀ hf₁ => ?_⟩
+  obtain ⟨hT₀_cd, ⟨K₀, hK₀o, hT₀_bi⟩, hT₀_inv⟩ :=
+    WavePacketChiAudit.hypotheses_testSection (L := L) (D := D) (hL := hL) hf₀
+  obtain ⟨hT₁_cd, ⟨K₁, hK₁o, hT₁_bi⟩, hT₁_inv⟩ :=
+    WavePacketChiAudit.hypotheses_testSection (L := L) (D := D) (hL := hL) hf₁
+  let K' : Subgroup ↥d.G := K₀ ⊓ K₁
+  have hK'o : IsOpen (K' : Set ↥d.G) := hK₀o.inter hK₁o
+  have hT₀_bi' : D.IsBiInvariantSectionOn L hL L.chiSlice K' (D.testSection L hL f₀) :=
+    fun ν hν k hk => hT₀_bi ν hν k hk.1
+  have hT₁_bi' : D.IsBiInvariantSectionOn L hL L.chiSlice K' (D.testSection L hL f₁) :=
+    fun ν hν k hk => hT₁_bi ν hν k hk.2
+  obtain ⟨K'', hK''o, hK''c, -, T₃, hT₃_cd, hT₃_bi, hT₃_inv, hT₃_eq⟩ :=
+    D.exists_lpiSandwichSection L hL ψ IW hσ_adm hσ_temp hχ hK'o
+      hT₁_cd hT₀_cd hT₁_bi' hT₀_bi' hT₁_inv hT₀_inv
+  obtain ⟨hsch, hint⟩ := hwp T₃ hT₃_cd ⟨K', hK'o, hT₃_bi⟩ hT₃_inv
+  refine ⟨K'', hK''o, hK''c, T₃, hsch, fun ν hν => ?_⟩
+  obtain ⟨hfd, hconj⟩ := hT₃_eq ν hν
+  refine ⟨hfd, fun v hv w hw => ?_⟩
+  rw [(hint ν hν v hv w hw).2, hconj, D.twistConj_testSection, D.twistConj_testSection]
+
+/-- **Wave packet on a proper parabolic subgroup applied to the sandwich section `T³`**
+(`gl2Data` / `gl2Levi`, `σ = 1`, `χ = 1`): for any Haar measure `m` on `A_G\G` and any two test
+functions `f₀, f₁ ∈ C_c^∞(G(F))`, `exists_lpiSandwichSection` produces a section `T³` accepted
+directly by `ParIndData.exists_wavePacketChi`, yielding a Schwartz function in `𝒞(A_G\G, 1)` whose
+action on every `π_ν` (`ν ∈ L.chiSlice`) equals `π_ν(f₁) L_{π_ν} π_ν(f₀)`. -/
+theorem gl2_wavePacketChi_lpiSandwich (ψ : NontrivialAddChar F) (IW : (𝔾).IwasawaDatum) :
+    HasSandwichWavePackets (𝕃) (InducedCharacterCheck.gl2ParIndData (F := F) 1 continuous_one)
+      (𝕃).isLevi ψ IW := by
+  let D := InducedCharacterCheck.gl2ParIndData (F := F) 1 continuous_one
+  have : (((𝔾).whittU D.FW D.FV).subgroupOf ((𝔾).whittB D.FW D.FV)).Normal :=
+    (𝔾).whittU_normal D.FW D.FV
+  have : LocallyCompactSpace ((𝔾).LeviQuot D.FW D.FV) :=
+    (gl2Flag (F := F)).equivLeviQuot.toHomeomorph.isOpenQuotientMap.locallyCompactSpace
+  have : SecondCountableTopology ((𝔾).LeviQuot D.FW D.FV) :=
+    (gl2Flag (F := F)).equivLeviQuot.symm.toHomeomorph.isEmbedding.secondCountableTopology
+  have : T2Space ((𝔾).LeviQuot D.FW D.FV) := (𝔾).t2Space_leviQuot D.FW D.FV
+  let : MeasurableSpace ((𝔾).LeviQuot D.FW D.FV) := (𝔾).measurableSpace_leviQuot D.FW D.FV
+  have : BorelSpace ((𝔾).LeviQuot D.FW D.FV) := (𝔾).borelSpace_leviQuot D.FW D.FV
+  have : FiniteDimensional ℂ D.σ.H := inferInstanceAs (FiniteDimensional ℂ ℂ)
+  have hσ_adm : IsAdmissible D.σ := fun _ _ _ => inferInstance
+  have hσ_temp : WeaklyContainedIn D.σ (leftRegular ((𝔾).LeviQuot D.FW D.FV)) := by
+    have h := InducedCharacterCheck.isTempered_charRep_of_isClosed_comm (F := F)
+      (gl2Flag (F := F)).Mamb (gl2Flag (F := F)).isClosed_Mamb gl2_Mamb_comm ⟨1, continuous_one⟩
+    exact ((isTempered_comapCME_iff (gl2Flag (F := F)).equivLeviQuot.symm _).2 h).2
+  have hχ : HasCentralChar ((𝔾).parInd D) (𝔾).AG
+      (fun a => (((CentralCharOn.one (𝔾)).toHom a : Circle) : ℂ)) :=
+    WavePacketChiAudit.hasCentralChar_parInd_of_trivial (𝕃).isLevi fun _ v => one_smul ℂ v
+  exact hasSandwichWavePackets_of_data (𝕃) D (𝕃).isLevi ψ IW gl2_hypotheses.1 hσ_adm hσ_temp hχ
+
+/-- **Dense-to-everywhere rank-≤-1 propagation on `gl2Data` / `gl2Levi`**:
+instantiates `ParIndData.Lpi_mul_Lpi_of_dense_rank_le_one` on the proper parabolic datum. -/
+theorem gl2_Lpi_mul_Lpi_of_dense_rank_le_one (ψ : NontrivialAddChar F) (IW : (𝔾).IwasawaDatum)
+    {ν₀ : (𝕃).aMDual} (hν₀ : ν₀ ∈ (𝕃).chiSlice) {U : Set ↥(𝕃).aMGDual} (hU : Dense U)
+    (hrank : ∀ x ∈ U,
+      let D := InducedCharacterCheck.gl2ParIndData (F := F) 1 continuous_one
+      ∀ a ∈ localSmoothVectors F ((𝔾).parInd (D.unramTwist 𝕃 (𝕃).isLevi (ν₀ + x))),
+      ∀ b ∈ localSmoothVectors F ((𝔾).parInd (D.unramTwist 𝕃 (𝕃).isLevi (ν₀ + x))),
+      ∀ c ∈ localSmoothVectors F ((𝔾).parInd (D.unramTwist 𝕃 (𝕃).isLevi (ν₀ + x))),
+      ∀ e ∈ localSmoothVectors F ((𝔾).parInd (D.unramTwist 𝕃 (𝕃).isLevi (ν₀ + x))),
+        (𝔾).Lpi (CentralCharOn.one (𝔾)) ψ IW
+          ((𝔾).parInd (D.unramTwist 𝕃 (𝕃).isLevi (ν₀ + x))) a b *
+        (𝔾).Lpi (CentralCharOn.one (𝔾)) ψ IW
+          ((𝔾).parInd (D.unramTwist 𝕃 (𝕃).isLevi (ν₀ + x))) c e =
+        (𝔾).Lpi (CentralCharOn.one (𝔾)) ψ IW
+          ((𝔾).parInd (D.unramTwist 𝕃 (𝕃).isLevi (ν₀ + x))) a e *
+        (𝔾).Lpi (CentralCharOn.one (𝔾)) ψ IW
+          ((𝔾).parInd (D.unramTwist 𝕃 (𝕃).isLevi (ν₀ + x))) c b)
+    (x₀ : ↥(𝕃).aMGDual) :
+    let D := InducedCharacterCheck.gl2ParIndData (F := F) 1 continuous_one
+    ∀ a ∈ localSmoothVectors F ((𝔾).parInd (D.unramTwist 𝕃 (𝕃).isLevi (ν₀ + x₀))),
+    ∀ b ∈ localSmoothVectors F ((𝔾).parInd (D.unramTwist 𝕃 (𝕃).isLevi (ν₀ + x₀))),
+    ∀ c ∈ localSmoothVectors F ((𝔾).parInd (D.unramTwist 𝕃 (𝕃).isLevi (ν₀ + x₀))),
+    ∀ e ∈ localSmoothVectors F ((𝔾).parInd (D.unramTwist 𝕃 (𝕃).isLevi (ν₀ + x₀))),
+      (𝔾).Lpi (CentralCharOn.one (𝔾)) ψ IW
+        ((𝔾).parInd (D.unramTwist 𝕃 (𝕃).isLevi (ν₀ + x₀))) a b *
+      (𝔾).Lpi (CentralCharOn.one (𝔾)) ψ IW
+        ((𝔾).parInd (D.unramTwist 𝕃 (𝕃).isLevi (ν₀ + x₀))) c e =
+      (𝔾).Lpi (CentralCharOn.one (𝔾)) ψ IW
+        ((𝔾).parInd (D.unramTwist 𝕃 (𝕃).isLevi (ν₀ + x₀))) a e *
+      (𝔾).Lpi (CentralCharOn.one (𝔾)) ψ IW
+        ((𝔾).parInd (D.unramTwist 𝕃 (𝕃).isLevi (ν₀ + x₀))) c b := by
+  intro D a ha b hb c hc e he
+  have : (((𝔾).whittU D.FW D.FV).subgroupOf ((𝔾).whittB D.FW D.FV)).Normal :=
+    (𝔾).whittU_normal D.FW D.FV
+  have : LocallyCompactSpace ((𝔾).LeviQuot D.FW D.FV) :=
+    (gl2Flag (F := F)).equivLeviQuot.toHomeomorph.isOpenQuotientMap.locallyCompactSpace
+  have : SecondCountableTopology ((𝔾).LeviQuot D.FW D.FV) :=
+    (gl2Flag (F := F)).equivLeviQuot.symm.toHomeomorph.isEmbedding.secondCountableTopology
+  have : T2Space ((𝔾).LeviQuot D.FW D.FV) := (𝔾).t2Space_leviQuot D.FW D.FV
+  let : MeasurableSpace ((𝔾).LeviQuot D.FW D.FV) := (𝔾).measurableSpace_leviQuot D.FW D.FV
+  have : BorelSpace ((𝔾).LeviQuot D.FW D.FV) := (𝔾).borelSpace_leviQuot D.FW D.FV
+  have : FiniteDimensional ℂ D.σ.H := inferInstanceAs (FiniteDimensional ℂ ℂ)
+  have hσ_adm : IsAdmissible D.σ := fun _ _ _ => inferInstance
+  have hσ_temp : WeaklyContainedIn D.σ (leftRegular ((𝔾).LeviQuot D.FW D.FV)) := by
+    have h := InducedCharacterCheck.isTempered_charRep_of_isClosed_comm (F := F)
+      (gl2Flag (F := F)).Mamb (gl2Flag (F := F)).isClosed_Mamb gl2_Mamb_comm ⟨1, continuous_one⟩
+    exact ((isTempered_comapCME_iff (gl2Flag (F := F)).equivLeviQuot.symm _).2 h).2
+  have hχ : HasCentralChar ((𝔾).parInd D) (𝔾).AG
+      (fun a => (((CentralCharOn.one (𝔾)).toHom a : Circle) : ℂ)) :=
+    WavePacketChiAudit.hasCentralChar_parInd_of_trivial (𝕃).isLevi fun _ v => one_smul ℂ v
+  exact D.Lpi_mul_Lpi_of_dense_rank_le_one 𝕃 (𝕃).isLevi ψ IW hσ_adm hσ_temp hχ hν₀ hU hrank
+    x₀ ha hb hc he
 
 end GL2Smooth
+
+/-! ## 4. Nonzero wave packets for both `T²` and `T³` on `toyD` -/
+
+section ToyWavePacketChi
+
+local notation "𝕋" => (toyD (F := F))
+
+/-- If `D'.Pre` is spanned by a single element `e1` with `e1 1 ≠ 0`, then `(d.parInd D').H` is
+spanned by `(e1 : D'.Hil) ≠ 0`. -/
+private theorem exists_span_of_pre_span {d : GGPData F} (D' : d.ParIndData)
+    (e1 : D'.Pre) (he1 : D'.toFun e1 1 ≠ 0) (hf_eq : ∀ f : D'.Pre, ∃ c : ℂ, f = c • e1) :
+    ∃ e : (d.parInd D').H, e ≠ 0 ∧ ∀ v : (d.parInd D').H, ∃ c : ℂ, v = c • e := by
+  have he1_ne : (e1 : D'.Hil) ≠ 0 := fun h0 => by
+    have hn : ‖e1‖ = 0 := by
+      rw [← UniformSpace.Completion.norm_coe]; exact (congrArg norm h0).trans norm_zero
+    exact he1 (congrFun (congrArg Subtype.val (D'.eq_zero_of_norm_eq_zero hn)) 1)
+  let S : Submodule ℂ D'.Hil := Submodule.span ℂ {(e1 : D'.Hil)}
+  have hS_closed : IsClosed (S : Set D'.Hil) := S.isClosed_of_finiteDimensional
+  have hall : ∀ v : D'.Hil, v ∈ S := fun v => by
+    induction v using UniformSpace.Completion.induction_on with
+    | hp => exact hS_closed
+    | ih f =>
+      obtain ⟨c, rfl⟩ := hf_eq f
+      rw [UniformSpace.Completion.coe_smul]
+      exact S.smul_mem c (Submodule.subset_span (Set.mem_singleton _))
+  refine ⟨(e1 : D'.Hil), he1_ne, fun v => ?_⟩
+  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 (hall v)
+  exact ⟨c, hc.symm⟩
+
+/-- When `D'.P = ⊤`, `δ_P = 1`, and `D'.σ` acts on a 1-dimensional space via a continuous
+character `χ : G →* Circle`, `(d.parInd D').H` is 1-dimensional. -/
+private theorem exists_span_of_char_action {d : GGPData F} (D' : d.ParIndData)
+    (hP : ∀ g : ↥d.G, g ∈ D'.toIwasawaDecomp.P) (hδ : ∀ p, D'.toIwasawaDecomp.delta p = 1)
+    (χ : ↥d.G →* Circle) (hχ_cont : Continuous χ)
+    (hσ : ∀ (p : ↥D'.toIwasawaDecomp.P) (v : D'.σ.H),
+      D'.σ.ρ (QuotientGroup.mk p) v = ((χ p : Circle) : ℂ) • v)
+    (e0 : D'.σ.H) (he0 : e0 ≠ 0) (hσ_span : ∀ v : D'.σ.H, ∃ c : ℂ, v = c • e0) :
+    ∃ e : (d.parInd D').H, e ≠ 0 ∧ ∀ v : (d.parInd D').H, ∃ c : ℂ, v = c • e := by
+  let χc : ↥d.G → ℂ := fun g => ((χ g : Circle) : ℂ)
+  have hχc_cont : Continuous χc := continuous_subtypeVal.comp hχ_cont
+  let e1 : D'.Pre :=
+    ⟨fun g => χc g • e0,
+      ⟨fun p g => by
+        rw [hδ p, Real.sqrt_one, Complex.ofReal_one, one_smul, hσ p]
+        change ((χ ((p : ↥d.G) * g) : Circle) : ℂ) • e0 =
+          ((χ p : Circle) : ℂ) • ((χ g : Circle) : ℂ) • e0
+        rw [map_mul, Circle.coe_mul, smul_smul],
+        hχc_cont.smul continuous_const⟩⟩
+  have he1_one : D'.toFun e1 1 ≠ 0 := by
+    change ((χ 1 : Circle) : ℂ) • e0 ≠ 0
+    rw [map_one, Circle.coe_one, one_smul]
+    exact he0
+  refine exists_span_of_pre_span D' e1 he1_one fun f => ?_
+  obtain ⟨c, hc⟩ := hσ_span (D'.toFun f 1)
+  refine ⟨c, Subtype.ext (funext fun g => ?_)⟩
+  let gP : ↥D'.toIwasawaDecomp.P := ⟨g, hP g⟩
+  have h1 := D'.apply_mul_of_mem (D'.toFun_mem f) gP 1
+  rw [mul_one, hδ gP, Real.sqrt_one, Complex.ofReal_one, one_smul, hσ gP] at h1
+  change D'.toFun f g = c • (χc g • e0)
+  exact h1.trans (by rw [hc]; exact smul_comm (χc g) c e0)
+
+/-- When `L.M = ⊤`, `D.P = ⊤`, `δ_P = 1`, and `σ` is trivial and 1-dimensional, every twisted
+induced representation `π_ν` is spanned by a single nonzero vector. -/
+private theorem unramTwist_exists_span_of_topLevi {d : GGPData F}
+    (L : d.ReducedLeviDatum) (hM : L.M = ⊤) (D : d.ParIndData)
+    (hL : d.IsLevi D.FW D.FV L.M) (hP : ∀ g : ↥d.G, g ∈ D.P)
+    (hσ : ∀ q (v : D.σ.H), D.σ.ρ q v = v)
+    (e0 : D.σ.H) (he0 : e0 ≠ 0) (hσ_span : ∀ v : D.σ.H, ∃ c : ℂ, v = c • e0) (ν : L.aMDual)
+    (hδ : ∀ p, (D.unramTwist L hL ν).toIwasawaDecomp.delta p = 1) :
+    ∃ e : (d.parInd (D.unramTwist L hL ν)).H,
+      e ≠ 0 ∧ ∀ v : (d.parInd (D.unramTwist L hL ν)).H, ∃ c : ℂ, v = c • e := by
+  have hproj : ∀ g : ↥d.G, hL.proj ⟨g, hP g⟩ = ⟨g, hM ▸ trivial⟩ := fun g => by
+    have h1 := hL.proj_mul ⟨g, hM ▸ trivial⟩ (d.whittU D.FW D.FV).one_mem
+    exact (congrArg hL.proj (Subtype.ext (mul_one g))).symm.trans h1
+  let ιM : ↥d.G →* ↥L.M := ⟨⟨fun g => ⟨g, hM ▸ trivial⟩, rfl⟩, fun _ _ => rfl⟩
+  let χ : ↥d.G →* Circle := (L.unitaryUnramChar ν).toMonoidHom.comp ιM
+  have hχ_cont : Continuous χ :=
+    (L.unitaryUnramChar ν).continuous.comp (continuous_id.subtype_mk _)
+  refine exists_span_of_char_action (D.unramTwist L hL ν) hP hδ χ hχ_cont ?_ e0 he0 hσ_span
+  intro p v
+  let p' : ↥(d.whittB D.FW D.FV) := p
+  let v' : D.σ.H := v
+  have hchar : ((L.charQuot hL ν (QuotientGroup.mk p') : Circle) : ℂ) = ((χ p : Circle) : ℂ) :=
+    congrArg Subtype.val ((L.charQuot_mk hL ν p').trans (congrArg _ (hproj (p' : ↥d.G))))
+  change ((L.charQuot hL ν (QuotientGroup.mk p') : Circle) : ℂ) •
+    D.σ.ρ (QuotientGroup.mk p') v' = ((χ p : Circle) : ℂ) • v'
+  rw [hσ (QuotientGroup.mk p') v', hchar]
+
+/-- Any 1-dimensional unitary representation is irreducible. -/
+private theorem isIrreducible_of_exists_span {G : Type*} [Group G] [TopologicalSpace G]
+    (π : UnitaryRep G) (e : π.H) (he0 : e ≠ 0) (hspan : ∀ v : π.H, ∃ c : ℂ, v = c • e) :
+    π.IsIrreducible := by
+  refine ⟨⟨e, 0, he0⟩, fun W _ _ => ?_⟩
+  by_cases heW : e ∈ W
+  · right
+    rw [eq_top_iff]
+    intro v _
+    obtain ⟨c, rfl⟩ := hspan v
+    exact W.smul_mem c heW
+  · left
+    rw [eq_bot_iff]
+    intro v hv
+    obtain ⟨c, rfl⟩ := hspan v
+    by_cases hc : c = 0
+    · rw [hc, zero_smul]; exact Submodule.zero_mem _
+    · exfalso
+      have h1 : c⁻¹ • (c • e) ∈ W := W.smul_mem c⁻¹ hv
+      rw [smul_smul, inv_mul_cancel₀ hc, one_smul] at h1
+      exact heW h1
+
+/-- When `G` is abelian, `L.M = ⊤`, `D.P = ⊤`, `δ_P = 1`, and `σ` is trivial and 1-dimensional,
+`π_0` is unitarily equivalent to `trivialRep ↥d.G`. -/
+private theorem unramTwist_zero_equiv_of_topLevi {d : GGPData F}
+    (L : d.ReducedLeviDatum) (hM : L.M = ⊤) (D : d.ParIndData)
+    (hL : d.IsLevi D.FW D.FV L.M) (hP : ∀ g : ↥d.G, g ∈ D.P)
+    (hcomm : ∀ x y : ↥d.G, x * y = y * x)
+    (hδ0 : ∀ p, (D.unramTwist L hL 0).toIwasawaDecomp.delta p = 1)
+    (hσ : ∀ q (v : D.σ.H), D.σ.ρ q v = v)
+    (e0 : D.σ.H) (he0 : e0 ≠ 0) (hσ_span : ∀ v : D.σ.H, ∃ c : ℂ, v = c • e0) :
+    (trivialRep ↥d.G).IsEquivalent (d.parInd (D.unramTwist L hL 0)) := by
+  obtain ⟨e, he0', hspan⟩ :=
+    unramTwist_exists_span_of_topLevi L hM D hL hP hσ e0 he0 hσ_span 0 hδ0
+  have hρ0 : ∀ g : ↥d.G, (d.parInd (D.unramTwist L hL 0)).ρ g =
+      ContinuousLinearMap.id ℂ _ := fun g => by
+    refine ContinuousLinearMap.ext fun v => ?_
+    change (D.unramTwist L hL 0).rho g v = v
+    induction v using UniformSpace.Completion.induction_on with
+    | hp => exact isClosed_eq ((D.unramTwist L hL 0).rho g).continuous continuous_id
+    | ih f =>
+      rw [(D.unramTwist L hL 0).rho_coe]
+      refine congrArg _ (Subtype.ext (funext fun x => ?_))
+      change (D.unramTwist L hL 0).toFun f (x * g) = (D.unramTwist L hL 0).toFun f x
+      rw [hcomm x g]
+      let gP : ↥(D.unramTwist L hL 0).P := ⟨g, hP g⟩
+      have h1 := (D.unramTwist L hL 0).apply_mul_of_mem ((D.unramTwist L hL 0).toFun_mem f) gP x
+      rw [h1, hδ0 gP, Real.sqrt_one, Complex.ofReal_one, one_smul]
+      have hchar0 : ((L.charQuot hL 0 (QuotientGroup.mk ⟨g, hP g⟩) : Circle) : ℂ) = 1 := by
+        rw [L.charQuot_mk, L.unitaryUnramChar_zero]; rfl
+      change ((L.charQuot hL 0 (QuotientGroup.mk ⟨g, hP g⟩) : Circle) : ℂ) •
+        D.σ.ρ (QuotientGroup.mk ⟨g, hP g⟩) ((D.unramTwist L hL 0).toFun f x) = _
+      rw [hchar0, one_smul]
+      exact hσ _ _
+  set v₀ : (d.parInd (D.unramTwist L hL 0)).H := ((‖e‖⁻¹ : ℝ) : ℂ) • e
+  have hv₀_norm : ‖v₀‖ = 1 := by
+    rw [norm_smul, Complex.norm_real, Real.norm_of_nonneg (inv_nonneg.2 (norm_nonneg e)),
+      inv_mul_cancel₀ (norm_ne_zero_iff.2 he0')]
+  have hv₀_inner : ⟪v₀, v₀⟫_ℂ = 1 := by
+    rw [inner_self_eq_norm_sq_to_K, hv₀_norm]; simp
+  have hv₀_span : ∀ v, ∃ c : ℂ, v = c • v₀ := fun v => by
+    obtain ⟨c, rfl⟩ := hspan v
+    refine ⟨c * (‖e‖ : ℂ), ?_⟩
+    simp only [v₀, smul_smul, mul_assoc, ← Complex.ofReal_mul,
+      mul_inv_cancel₀ (norm_ne_zero_iff.2 he0'), Complex.ofReal_one, mul_one]
+  let eC : (trivialRep ↥d.G).H ≃ₗᵢ[ℂ] ℂ := LinearIsometryEquiv.refl ℂ ℂ
+  let U : (trivialRep ↥d.G).H ≃ₗᵢ[ℂ] (d.parInd (D.unramTwist L hL 0)).H :=
+    { toFun := fun z => eC z • v₀
+      invFun := fun w => eC.symm ⟪v₀, w⟫_ℂ
+      map_add' := fun x y => by rw [map_add, add_smul]
+      map_smul' := fun a x => by rw [map_smul, smul_eq_mul, mul_smul]; rfl
+      left_inv := fun z => by
+        change eC.symm ⟪v₀, eC z • v₀⟫_ℂ = z
+        rw [inner_smul_right, hv₀_inner, mul_one, eC.symm_apply_apply]
+      right_inv := fun w => by
+        obtain ⟨c, rfl⟩ := hv₀_span w
+        change eC (eC.symm ⟪v₀, c • v₀⟫_ℂ) • v₀ = c • v₀
+        rw [eC.apply_symm_apply, inner_smul_right, hv₀_inner, mul_one]
+      norm_map' := fun z => by
+        change ‖eC z • v₀‖ = ‖z‖
+        rw [norm_smul, hv₀_norm, mul_one, eC.norm_map] }
+  refine ⟨U, fun g z => ?_⟩
+  rw [trivialRep_ρ_apply, hρ0 g, ContinuousLinearMap.id_apply]
+
+/-- Helper: on any unitary representation equivalent to `trivialRep ↥toyD.G`, both `LpiOp id`
+and `⟪v₀, (id L_π id) v₀⟫` equal `1` at `v₀ = U₀ 1`. -/
+private theorem toyD_LpiOp_and_sandwich_eq_one_of_equiv (ψ : NontrivialAddChar F)
+    (IW : (𝕋).IwasawaDatum) {π : UnitaryRep ↥(𝕋).G}
+    (U₀ : (trivialRep ↥(𝕋).G).H ≃ₗᵢ[ℂ] π.H)
+    (hU₀ : ∀ g v, U₀ ((trivialRep ↥(𝕋).G).ρ g v) = π.ρ g (U₀ v))
+    (K'' : Subgroup ↥(𝕋).G) [FiniteDimensional ℂ (fixedSpace π K'')] :
+    let eC : (trivialRep ↥(𝕋).G).H ≃ₗᵢ[ℂ] ℂ := LinearIsometryEquiv.refl ℂ ℂ
+    (𝕋).LpiOp (CentralCharOn.one (𝕋)) ψ IW π (ContinuousLinearMap.id ℂ π.H) = 1 ∧
+    ⟪U₀ (eC.symm 1), (𝕋).LpiSandwichOn (CentralCharOn.one (𝕋)) ψ IW π (fixedSpace π K'')
+      (ContinuousLinearMap.id ℂ π.H) (ContinuousLinearMap.id ℂ π.H)
+      (U₀ (eC.symm 1))⟫_ℂ = 1 := by
+  intro eC
+  let v₀ : π.H := U₀ (eC.symm 1)
+  have hv₀_fix : ∀ g : ↥(𝕋).G, π.ρ g v₀ = v₀ := fun g => by
+    change π.ρ g (U₀ (eC.symm 1)) = U₀ (eC.symm 1)
+    rw [← hU₀ g (eC.symm 1), trivialRep_ρ_apply]
+  have hv₀_norm : ‖v₀‖ = 1 := by
+    change ‖U₀ (eC.symm 1)‖ = 1
+    rw [U₀.norm_map, eC.symm.norm_map, norm_one]
+  have hv₀_inner : ⟪v₀, v₀⟫_ℂ = 1 := by
+    rw [inner_self_eq_norm_sq_to_K, hv₀_norm]; simp
+  constructor
+  · have hconj_id : ContinuousLinearMap.id ℂ π.H =
+        U₀.toContinuousLinearEquiv.toContinuousLinearMap ∘L
+          ContinuousLinearMap.id ℂ (trivialRep ↥(𝕋).G).H ∘L
+          U₀.symm.toContinuousLinearEquiv.toContinuousLinearMap :=
+      ContinuousLinearMap.ext fun w => (U₀.apply_symm_apply w).symm
+    rw [hconj_id, (𝕋).LpiOp_conj _ ψ IW U₀ hU₀, toyD_LpiOp_id ψ IW]
+  · let W₀ := fixedSpace π K''
+    have hv₀W : v₀ ∈ W₀ := fun k _ => hv₀_fix k
+    let b₀ : OrthonormalBasis Unit ℂ ↥W₀ :=
+      OrthonormalBasis.mkOfOrthogonalEqBot (v := fun _ => ⟨v₀, hv₀W⟩)
+        (by
+          rw [orthonormal_iff_ite]
+          intro i j; cases i; cases j
+          exact hv₀_inner)
+        (by
+          rw [eq_bot_iff]
+          rintro ⟨x, _⟩ hx
+          rw [Submodule.mem_bot]
+          apply Subtype.ext
+          change x = 0
+          have h1 := hx ⟨v₀, hv₀W⟩ (Submodule.subset_span ⟨(), rfl⟩)
+          change ⟪v₀, x⟫_ℂ = 0 at h1
+          have hx_eq : x = U₀ (U₀.symm x) := (U₀.apply_symm_apply x).symm
+          have h2 : ⟪(1 : ℂ), eC (U₀.symm x)⟫_ℂ = 0 := by
+            have h3 := U₀.inner_map_map (eC.symm 1) (U₀.symm x)
+            have h4 := eC.inner_map_map (eC.symm 1) (U₀.symm x)
+            rw [eC.apply_symm_apply] at h4
+            rw [← hx_eq] at h3
+            exact h4.symm.trans (h3.symm.trans h1)
+          have h3 : eC (U₀.symm x) = 0 := by simpa using h2
+          have h4 : U₀.symm x = 0 := eC.injective (h3.trans (map_zero eC).symm)
+          rw [hx_eq, h4, map_zero])
+    have hLpi_eq : ∀ x y : π.H,
+        (𝕋).Lpi (CentralCharOn.one (𝕋)) ψ IW π x y =
+          eC (U₀.symm x) * conj (eC (U₀.symm y)) := fun x y => by
+      have h1 : (𝕋).Lpi (CentralCharOn.one (𝕋)) ψ IW π x y =
+          (𝕋).Lpi (CentralCharOn.one (𝕋)) ψ IW (trivialRep ↥(𝕋).G)
+            (U₀.symm x) (U₀.symm y) := by
+        conv_lhs => rw [← U₀.apply_symm_apply x, ← U₀.apply_symm_apply y]
+        exact (𝕋).Lpi_map ψ IW U₀.toLinearIsometry (U₀.symm x) (U₀.symm y) hU₀
+      exact h1.trans (toyD_Lpi_trivialRep ψ IW (eC (U₀.symm x)) (eC (U₀.symm y)))
+    have hadd : ∀ a₁ ∈ W₀, ∀ a₂ ∈ W₀, ∀ c ∈ W₀,
+        (𝕋).Lpi (CentralCharOn.one (𝕋)) ψ IW π (a₁ + a₂) c =
+          (𝕋).Lpi (CentralCharOn.one (𝕋)) ψ IW π a₁ c +
+          (𝕋).Lpi (CentralCharOn.one (𝕋)) ψ IW π a₂ c := fun _ _ _ _ _ _ => by
+      simp only [hLpi_eq, map_add, add_mul]
+    have hadd' : ∀ a ∈ W₀, ∀ c₁ ∈ W₀, ∀ c₂ ∈ W₀,
+        (𝕋).Lpi (CentralCharOn.one (𝕋)) ψ IW π a (c₁ + c₂) =
+          (𝕋).Lpi (CentralCharOn.one (𝕋)) ψ IW π a c₁ +
+          (𝕋).Lpi (CentralCharOn.one (𝕋)) ψ IW π a c₂ := fun _ _ _ _ _ _ => by
+      simp only [hLpi_eq, map_add, mul_add]
+    have hW_all : ∀ w : π.H, w ∈ W₀ := fun w k _ => by
+      have hw : w = eC (U₀.symm w) • v₀ := by
+        have h1 : U₀.symm w = eC (U₀.symm w) • eC.symm 1 := by
+          apply eC.injective
+          rw [map_smul, eC.apply_symm_apply, smul_eq_mul, mul_one]
+        exact (U₀.apply_symm_apply w).symm.trans ((congrArg U₀ h1).trans (map_smul U₀ _ _))
+      rw [hw, map_smul, hv₀_fix k]
+    change ⟪v₀, (𝕋).LpiSandwichOn (CentralCharOn.one (𝕋)) ψ IW π W₀
+      (ContinuousLinearMap.id ℂ π.H) (ContinuousLinearMap.id ℂ π.H) v₀⟫_ℂ = 1
+    rw [(𝕋).LpiSandwichOn_apply_eq_sum _ ψ IW hW_all hadd hadd' b₀ v₀]
+    simp only [Fintype.sum_unique, ContinuousLinearMap.id_apply, b₀,
+      OrthonormalBasis.coe_of_orthogonal_eq_bot_mk]
+    rw [hLpi_eq v₀ v₀]
+    have hv₀_symm : eC (U₀.symm v₀) = 1 := by
+      change eC (U₀.symm (U₀ (eC.symm 1))) = 1
+      rw [U₀.symm_apply_apply, eC.apply_symm_apply]
+    rw [hv₀_symm, map_one, mul_one, one_smul, hv₀_inner]
+
+/-- Helper: wave packet of `T²_ν = 𝓛_{π_ν}(id) • id` is in `HCSchwartzChi` and nonzero. -/
+private theorem wavePacketChi_LpiOp_smul_id_ne_zero {d : GGPData F}
+    (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum) (m : Measure d.GmodAG) [m.IsHaarMeasure]
+    (L : d.ReducedLeviDatum) (D : d.ParIndData) (hL : d.IsLevi D.FW D.FV L.M)
+    (hσ_adm : IsAdmissible D.σ)
+    (hσ_temp : WeaklyContainedIn D.σ (leftRegular (d.LeviQuot D.FW D.FV)))
+    (hχ : HasCentralChar (d.parInd D) d.AG
+      (fun a => (((CentralCharOn.one d).toHom a : Circle) : ℂ)))
+    (hirr : ∀ ν : L.aMDual, (d.parInd (D.unramTwist L hL ν)).IsIrreducible)
+    {K' : Subgroup ↥d.G} (hK'o : IsOpen (K' : Set ↥d.G))
+    (hid_bi : D.IsBiInvariantSectionOn L hL L.chiSlice K' (fun _ => ContinuousLinearMap.id ℂ _))
+    (v₀ : (d.parInd (D.unramTwist L hL 0)).H)
+    (hv₀_sm : v₀ ∈ localSmoothVectors F (d.parInd (D.unramTwist L hL 0)))
+    (hv₀_norm : ‖v₀‖ = 1)
+    (hLpiOp0 : d.LpiOp (CentralCharOn.one d) ψ IW (d.parInd (D.unramTwist L hL 0))
+      (ContinuousLinearMap.id ℂ _) = 1)
+    (μ : L.aMDual → ℝ)
+    (hwp : ∀ T : L.aMDual → (d.parInd D).H →L[ℂ] (d.parInd D).H,
+      (∀ ν ∈ L.chiSlice, ContDiff ℝ ∞ fun x : ↥L.aMGDual => T (ν + x)) →
+      (∃ K' : Subgroup ↥d.G, IsOpen (K' : Set ↥d.G) ∧
+        D.IsBiInvariantSectionOn L hL L.chiSlice K' T) →
+      D.IsIntertwiningInvariantOn L hL L.chiSlice T →
+      (∀ IW' : d.IwasawaDatum,
+        D.wavePacketChi L hL μ T ∈ d.HCSchwartzChi (CentralCharOn.one d) IW') ∧
+      ∀ ν ∈ L.chiSlice,
+        ∀ v ∈ localSmoothVectors F (d.parInd (D.unramTwist L hL ν)),
+        ∀ w ∈ localSmoothVectors F (d.parInd (D.unramTwist L hL ν)),
+          Integrable (fun q : d.GmodAG => D.wavePacketChi L hL μ T (Quotient.out q) *
+            ⟪w, (d.parInd (D.unramTwist L hL ν)).ρ (Quotient.out q) v⟫_ℂ) m ∧
+          ∫ q : d.GmodAG, D.wavePacketChi L hL μ T (Quotient.out q) *
+            ⟪w, (d.parInd (D.unramTwist L hL ν)).ρ (Quotient.out q) v⟫_ℂ ∂m =
+            ⟪w, D.twistConj L hL ν (T ν) v⟫_ℂ) :
+    let T₂ : L.aMDual → (d.parInd D).H →L[ℂ] (d.parInd D).H := fun ν =>
+      d.LpiOp (CentralCharOn.one d) ψ IW (d.parInd (D.unramTwist L hL ν))
+        (D.twistConj L hL ν (ContinuousLinearMap.id ℂ _)) • ContinuousLinearMap.id ℂ _
+    (∀ IW' : d.IwasawaDatum,
+      D.wavePacketChi L hL μ T₂ ∈ d.HCSchwartzChi (CentralCharOn.one d) IW') ∧
+    D.wavePacketChi L hL μ T₂ ≠ 0 := by
+  intro T₂
+  have hid_conj : ∀ ν : L.aMDual,
+      D.twistConj L hL ν (ContinuousLinearMap.id ℂ _) =
+        ContinuousLinearMap.id ℂ _ := fun ν => by
+    ext v; simp [ParIndData.twistConj_apply]
+  have hid_inv : D.IsIntertwiningInvariantOn L hL L.chiSlice
+      (fun _ => ContinuousLinearMap.id ℂ _) := fun ν _ ν' _ A _ => by
+    rw [hid_conj ν, hid_conj ν', ContinuousLinearMap.comp_id, ContinuousLinearMap.id_comp]
+  have hT₂_cd : ∀ ν ∈ L.chiSlice, ContDiff ℝ ∞ fun x : ↥L.aMGDual => T₂ (ν + x) :=
+    fun ν hν =>
+      D.contDiff_LpiOp_smul_section_shift L hL (χ := CentralCharOn.one d) ψ IW hσ_adm hσ_temp hχ
+        hK'o (T₀ := fun _ => ContinuousLinearMap.id ℂ _)
+        (T₁ := fun _ => ContinuousLinearMap.id ℂ _) hν contDiff_const contDiff_const hid_bi
+  have hT₂_bi : D.IsBiInvariantSectionOn L hL L.chiSlice K' T₂ :=
+    D.isBiInvariantSectionOn_LpiOp_smul L hL (χ := CentralCharOn.one d) ψ IW
+      (T₀ := fun _ => ContinuousLinearMap.id ℂ _) (T₁ := fun _ => ContinuousLinearMap.id ℂ _) hid_bi
+  have heq : ∀ ν ∈ (L.chiSlice : Set L.aMDual), ∀ ν' ∈ (L.chiSlice : Set L.aMDual),
+      (∃ A : (d.parInd (D.unramTwist L hL ν)).H →L[ℂ] (d.parInd (D.unramTwist L hL ν')).H,
+        A ≠ 0 ∧ ∀ g v, A ((d.parInd (D.unramTwist L hL ν)).ρ g v) =
+          (d.parInd (D.unramTwist L hL ν')).ρ g (A v)) →
+      (d.parInd (D.unramTwist L hL ν)).IsEquivalent (d.parInd (D.unramTwist L hL ν')) := by
+    intro ν _ ν' _ h
+    rcases h with ⟨A, hA0, hA⟩
+    exact @isEquivalent_of_intertwines_of_isIrreducible _ _ _
+      (d.parInd (D.unramTwist L hL ν)) (d.parInd (D.unramTwist L hL ν'))
+      (hirr ν) (hirr ν') A hA0 hA
+  have hT₂_inv : D.IsIntertwiningInvariantOn L hL L.chiSlice T₂ :=
+    D.isIntertwiningInvariantOn_LpiOp_smul L hL (χ := CentralCharOn.one d) ψ IW
+      (T₀ := fun _ => ContinuousLinearMap.id ℂ _) (T₁ := fun _ => ContinuousLinearMap.id ℂ _)
+      hid_inv hid_inv heq
+  obtain ⟨hT₂_sch, hT₂_int⟩ := hwp T₂ hT₂_cd ⟨K', hK'o, hT₂_bi⟩ hT₂_inv
+  refine ⟨hT₂_sch, fun h0 => ?_⟩
+  have hval := (hT₂_int 0 L.chiSlice.zero_mem v₀ hv₀_sm v₀ hv₀_sm).2
+  have hzero : ∫ q : d.GmodAG, D.wavePacketChi L hL μ T₂ (Quotient.out q) *
+      ⟪v₀, (d.parInd (D.unramTwist L hL 0)).ρ (Quotient.out q) v₀⟫_ℂ ∂m = 0 := by
+    simp [h0]
+  have hT20 : T₂ 0 = ContinuousLinearMap.id ℂ _ := by
+    change d.LpiOp (CentralCharOn.one d) ψ IW (d.parInd (D.unramTwist L hL 0))
+      (D.twistConj L hL 0 (ContinuousLinearMap.id ℂ _)) •
+      ContinuousLinearMap.id ℂ _ = _
+    rw [hid_conj 0, hLpiOp0, one_smul]
+  have hinner : ⟪v₀, v₀⟫_ℂ = 1 := by
+    rw [inner_self_eq_norm_sq_to_K, hv₀_norm]; simp
+  rw [hzero, hT20, hid_conj 0, ContinuousLinearMap.id_apply, hinner] at hval
+  exact one_ne_zero hval.symm
+
+/-- Helper: wave packet of `T³` from `exists_lpiSandwichSection` applied to `T⁰ = T¹ = id`
+is in `HCSchwartzChi` and nonzero. -/
+private theorem wavePacketChi_sandwich_id_ne_zero {d : GGPData F}
+    (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum) (m : Measure d.GmodAG) [m.IsHaarMeasure]
+    (L : d.ReducedLeviDatum) (D : d.ParIndData) (hL : d.IsLevi D.FW D.FV L.M)
+    (hσ_adm : IsAdmissible D.σ)
+    (hσ_temp : WeaklyContainedIn D.σ (leftRegular (d.LeviQuot D.FW D.FV)))
+    (hχ : HasCentralChar (d.parInd D) d.AG
+      (fun a => (((CentralCharOn.one d).toHom a : Circle) : ℂ)))
+    {K' : Subgroup ↥d.G} (hK'o : IsOpen (K' : Set ↥d.G))
+    (hid_bi : D.IsBiInvariantSectionOn L hL L.chiSlice K' (fun _ => ContinuousLinearMap.id ℂ _))
+    (v₀ : (d.parInd (D.unramTwist L hL 0)).H)
+    (hv₀_sm : v₀ ∈ localSmoothVectors F (d.parInd (D.unramTwist L hL 0)))
+    (hSand0 : ∀ (K'' : Subgroup ↥d.G)
+      [FiniteDimensional ℂ (fixedSpace (d.parInd (D.unramTwist L hL 0)) K'')],
+      ⟪v₀, d.LpiSandwichOn (CentralCharOn.one d) ψ IW (d.parInd (D.unramTwist L hL 0))
+        (fixedSpace (d.parInd (D.unramTwist L hL 0)) K'')
+        (ContinuousLinearMap.id ℂ _) (ContinuousLinearMap.id ℂ _) v₀⟫_ℂ = 1)
+    (μ : L.aMDual → ℝ)
+    (hwp : ∀ T : L.aMDual → (d.parInd D).H →L[ℂ] (d.parInd D).H,
+      (∀ ν ∈ L.chiSlice, ContDiff ℝ ∞ fun x : ↥L.aMGDual => T (ν + x)) →
+      (∃ K' : Subgroup ↥d.G, IsOpen (K' : Set ↥d.G) ∧
+        D.IsBiInvariantSectionOn L hL L.chiSlice K' T) →
+      D.IsIntertwiningInvariantOn L hL L.chiSlice T →
+      (∀ IW' : d.IwasawaDatum,
+        D.wavePacketChi L hL μ T ∈ d.HCSchwartzChi (CentralCharOn.one d) IW') ∧
+      ∀ ν ∈ L.chiSlice,
+        ∀ v ∈ localSmoothVectors F (d.parInd (D.unramTwist L hL ν)),
+        ∀ w ∈ localSmoothVectors F (d.parInd (D.unramTwist L hL ν)),
+          Integrable (fun q : d.GmodAG => D.wavePacketChi L hL μ T (Quotient.out q) *
+            ⟪w, (d.parInd (D.unramTwist L hL ν)).ρ (Quotient.out q) v⟫_ℂ) m ∧
+          ∫ q : d.GmodAG, D.wavePacketChi L hL μ T (Quotient.out q) *
+            ⟪w, (d.parInd (D.unramTwist L hL ν)).ρ (Quotient.out q) v⟫_ℂ ∂m =
+            ⟪w, D.twistConj L hL ν (T ν) v⟫_ℂ) :
+    ∃ T₃ : L.aMDual → (d.parInd D).H →L[ℂ] (d.parInd D).H,
+      (∀ IW' : d.IwasawaDatum,
+        D.wavePacketChi L hL μ T₃ ∈ d.HCSchwartzChi (CentralCharOn.one d) IW') ∧
+      D.wavePacketChi L hL μ T₃ ≠ 0 := by
+  have hid_conj : ∀ ν : L.aMDual,
+      D.twistConj L hL ν (ContinuousLinearMap.id ℂ _) =
+        ContinuousLinearMap.id ℂ _ := fun ν => by
+    ext v; simp [ParIndData.twistConj_apply]
+  have hid_inv : D.IsIntertwiningInvariantOn L hL L.chiSlice
+      (fun _ => ContinuousLinearMap.id ℂ _) := fun ν _ ν' _ A _ => by
+    rw [hid_conj ν, hid_conj ν', ContinuousLinearMap.comp_id, ContinuousLinearMap.id_comp]
+  obtain ⟨K'', -, -, -, T₃, hT₃_cd, hT₃_bi, hT₃_inv, hT₃_eq⟩ :=
+    D.exists_lpiSandwichSection L hL ψ IW hσ_adm hσ_temp hχ hK'o
+      (fun _ _ => contDiff_const) (fun _ _ => contDiff_const) hid_bi hid_bi hid_inv hid_inv
+  obtain ⟨hT₃_sch, hT₃_int⟩ := hwp T₃ hT₃_cd ⟨K', hK'o, hT₃_bi⟩ hT₃_inv
+  obtain ⟨hfd, hT₃0⟩ := hT₃_eq 0 L.chiSlice.zero_mem
+  have : FiniteDimensional ℂ (fixedSpace (d.parInd (D.unramTwist L hL 0)) K'') := hfd
+  refine ⟨T₃, hT₃_sch, fun h0 => ?_⟩
+  have hval := (hT₃_int 0 L.chiSlice.zero_mem v₀ hv₀_sm v₀ hv₀_sm).2
+  have hzero : ∫ q : d.GmodAG, D.wavePacketChi L hL μ T₃ (Quotient.out q) *
+      ⟪v₀, (d.parInd (D.unramTwist L hL 0)).ρ (Quotient.out q) v₀⟫_ℂ ∂m = 0 := by
+    simp [h0]
+  rw [hzero, hT₃0, hid_conj 0, hSand0 K''] at hval
+  exact one_ne_zero hval.symm
+
+/-- Abstract wave-packet instantiation for both `T²` and `T³` (with `T⁰ = T¹ = id`). -/
+private theorem exists_wavePacketChi_LpiOp_smul_and_sandwich_of_data {d : GGPData F}
+    (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum) (m : Measure d.GmodAG) [m.IsHaarMeasure]
+    (L : d.ReducedLeviDatum) (D : d.ParIndData) (hL : d.IsLevi D.FW D.FV L.M)
+    (hsq : L.IsSquareIntegrable (D.leviRep hL)) (hσ_adm : IsAdmissible D.σ)
+    (hσ_temp : WeaklyContainedIn D.σ (leftRegular (d.LeviQuot D.FW D.FV)))
+    (hχ : HasCentralChar (d.parInd D) d.AG
+      (fun a => (((CentralCharOn.one d).toHom a : Circle) : ℂ)))
+    (hirr : ∀ ν : L.aMDual, (d.parInd (D.unramTwist L hL ν)).IsIrreducible)
+    {K' : Subgroup ↥d.G} (hK'o : IsOpen (K' : Set ↥d.G))
+    (hid_bi : D.IsBiInvariantSectionOn L hL L.chiSlice K' (fun _ => ContinuousLinearMap.id ℂ _))
+    (v₀ : (d.parInd (D.unramTwist L hL 0)).H)
+    (hv₀_sm : v₀ ∈ localSmoothVectors F (d.parInd (D.unramTwist L hL 0)))
+    (hv₀_norm : ‖v₀‖ = 1)
+    (hLpiOp0 : d.LpiOp (CentralCharOn.one d) ψ IW (d.parInd (D.unramTwist L hL 0))
+      (ContinuousLinearMap.id ℂ _) = 1)
+    (hSand0 : ∀ (K'' : Subgroup ↥d.G)
+      [FiniteDimensional ℂ (fixedSpace (d.parInd (D.unramTwist L hL 0)) K'')],
+      ⟪v₀, d.LpiSandwichOn (CentralCharOn.one d) ψ IW (d.parInd (D.unramTwist L hL 0))
+        (fixedSpace (d.parInd (D.unramTwist L hL 0)) K'')
+        (ContinuousLinearMap.id ℂ _) (ContinuousLinearMap.id ℂ _) v₀⟫_ℂ = 1) :
+    ∃ (μ : L.aMDual → ℝ)
+      (T₂ T₃ : L.aMDual → (d.parInd D).H →L[ℂ] (d.parInd D).H),
+      T₂ = (fun ν => d.LpiOp (CentralCharOn.one d) ψ IW
+        (d.parInd (D.unramTwist L hL ν))
+        (D.twistConj L hL ν (ContinuousLinearMap.id ℂ _)) •
+        ContinuousLinearMap.id ℂ _) ∧
+      (∀ IW' : d.IwasawaDatum,
+        D.wavePacketChi L hL μ T₂ ∈ d.HCSchwartzChi (CentralCharOn.one d) IW') ∧
+      D.wavePacketChi L hL μ T₂ ≠ 0 ∧
+      (∀ IW' : d.IwasawaDatum,
+        D.wavePacketChi L hL μ T₃ ∈ d.HCSchwartzChi (CentralCharOn.one d) IW') ∧
+      D.wavePacketChi L hL μ T₃ ≠ 0 := by
+  obtain ⟨μ, -, -, -, hwp⟩ :=
+    ParIndData.exists_wavePacketChi (hL := hL) hsq (CentralCharOn.one d) hχ m
+  obtain ⟨hT₂_sch, hT₂_ne⟩ := wavePacketChi_LpiOp_smul_id_ne_zero ψ IW m L D hL
+    hσ_adm hσ_temp hχ hirr hK'o hid_bi v₀ hv₀_sm hv₀_norm hLpiOp0 μ hwp
+  obtain ⟨T₃, hT₃_sch, hT₃_ne⟩ := wavePacketChi_sandwich_id_ne_zero ψ IW m L D hL
+    hσ_adm hσ_temp hχ hK'o hid_bi v₀ hv₀_sm hSand0 μ hwp
+  exact ⟨μ, _, T₃, rfl, hT₂_sch, hT₂_ne, hT₃_sch, hT₃_ne⟩
+
+/-- **Nonzero wave packets on `toyD` (`P = G`, `σ = 1`, `χ = 1`) for BOTH `T²` and `T³`**:
+taking `T⁰ = T¹ = id`, both `T²_ν = 𝓛_{π_ν}(id) • id` and `T³_ν = id L_{π_ν} id` satisfy all
+three hypotheses of `ParIndData.exists_wavePacketChi` and produce nonzero wave packets. -/
+theorem toyD_wavePacketChi_LpiOp_smul_and_sandwich (ψ : NontrivialAddChar F)
+    (IW : (𝕋).IwasawaDatum) (m : Measure (𝕋).GmodAG) [m.IsHaarMeasure] :
+    ∃ (L : (𝕋).ReducedLeviDatum)
+      (hL : (𝕋).IsLevi (toyTrivData (F := F)).FW (toyTrivData (F := F)).FV L.M)
+      (μ : L.aMDual → ℝ)
+      (T₂ T₃ : L.aMDual → ((𝕋).parInd (toyTrivData (F := F))).H →L[ℂ]
+        ((𝕋).parInd (toyTrivData (F := F))).H),
+      T₂ = (fun ν => (𝕋).LpiOp (CentralCharOn.one (𝕋)) ψ IW
+        ((𝕋).parInd ((toyTrivData (F := F)).unramTwist L hL ν))
+        ((toyTrivData (F := F)).twistConj L hL ν (ContinuousLinearMap.id ℂ _)) •
+        ContinuousLinearMap.id ℂ _) ∧
+      (∀ IW' : (𝕋).IwasawaDatum,
+        (toyTrivData (F := F)).wavePacketChi L hL μ T₂ ∈
+          (𝕋).HCSchwartzChi (CentralCharOn.one (𝕋)) IW') ∧
+      (toyTrivData (F := F)).wavePacketChi L hL μ T₂ ≠ 0 ∧
+      (∀ IW' : (𝕋).IwasawaDatum,
+        (toyTrivData (F := F)).wavePacketChi L hL μ T₃ ∈
+          (𝕋).HCSchwartzChi (CentralCharOn.one (𝕋)) IW') ∧
+      (toyTrivData (F := F)).wavePacketChi L hL μ T₃ ≠ 0 := by
+  obtain ⟨L, hW, hV, hM⟩ := exists_toyD_topLevi (F := F)
+  let D := toyTrivData (F := F)
+  have hL : (𝕋).IsLevi D.FW D.FV L.M := by
+    have := L.isLevi; rwa [hW, hV] at this
+  have hP : ∀ g : ↥(𝕋).G, g ∈ D.P := fun g => by
+    change g ∈ (𝕋).whittB (emptyFlag _) (emptyFlag _)
+    rw [whittB_emptyFlag]; trivial
+  have hσ_triv : ∀ q (v : D.σ.H), D.σ.ρ q v = v := fun q v => trivialRep_ρ_apply _ q v
+  let e0 : D.σ.H := (1 : ℂ)
+  have he0 : e0 ≠ 0 := one_ne_zero (α := ℂ)
+  have hσ_span : ∀ v : D.σ.H, ∃ c : ℂ, v = c • e0 := fun v =>
+    ⟨(v : ℂ), by let v' : ℂ := v; change v' = v' * (1 : ℂ); rw [mul_one]⟩
+  have : FiniteDimensional ℂ D.σ.H := inferInstanceAs (FiniteDimensional ℂ ℂ)
+  have hσ_adm : IsAdmissible D.σ := fun _ _ _ => inferInstance
+  have : (((𝕋).whittU D.FW D.FV).subgroupOf ((𝕋).whittB D.FW D.FV)).Normal :=
+    (𝕋).whittU_normal D.FW D.FV
+  have : LocallyCompactSpace ((𝕋).LeviQuot D.FW D.FV) :=
+    (emptyFlagEquiv (𝕋)).toHomeomorph.isOpenQuotientMap.locallyCompactSpace
+  have : SecondCountableTopology ((𝕋).LeviQuot D.FW D.FV) :=
+    (emptyFlagEquiv (𝕋)).symm.toHomeomorph.isEmbedding.secondCountableTopology
+  have : T2Space ((𝕋).LeviQuot D.FW D.FV) := (𝕋).t2Space_leviQuot D.FW D.FV
+  let : MeasurableSpace ((𝕋).LeviQuot D.FW D.FV) := (𝕋).measurableSpace_leviQuot D.FW D.FV
+  have : BorelSpace ((𝕋).LeviQuot D.FW D.FV) := (𝕋).borelSpace_leviQuot D.FW D.FV
+  have hσ_temp : WeaklyContainedIn D.σ (leftRegular ((𝕋).LeviQuot D.FW D.FV)) :=
+    ((isTempered_comapCME_iff (emptyFlagEquiv (𝕋)) D.σ).1 toyD_trivialRep_isTempCC.1).2
+  have hχ : HasCentralChar ((𝕋).parInd D) (𝕋).AG
+      (fun a => (((CentralCharOn.one (𝕋)).toHom a : Circle) : ℂ)) :=
+    WavePacketChiAudit.hasCentralChar_parInd_of_trivial hL hσ_triv
+  have hirr : ∀ ν : L.aMDual, ((𝕋).parInd (D.unramTwist L hL ν)).IsIrreducible := fun ν => by
+    obtain ⟨e, he0', hsp⟩ := unramTwist_exists_span_of_topLevi L hM D hL hP hσ_triv
+      e0 he0 hσ_span ν (fun p => toyD_delta (D.unramTwist L hL ν) p)
+    exact isIrreducible_of_exists_span _ e he0' hsp
+  obtain ⟨U₀, hU₀⟩ := unramTwist_zero_equiv_of_topLevi L hM D hL hP toyD_G_comm
+    (fun p => toyD_delta (D.unramTwist L hL 0) p) hσ_triv e0 he0 hσ_span
+  let eC : (trivialRep ↥(𝕋).G).H ≃ₗᵢ[ℂ] ℂ := LinearIsometryEquiv.refl ℂ ℂ
+  let v₀ : ((𝕋).parInd (D.unramTwist L hL 0)).H := U₀ (eC.symm 1)
+  have hv₀_sm : v₀ ∈ localSmoothVectors F ((𝕋).parInd (D.unramTwist L hL 0)) := by
+    rw [localSmoothVectors_of_isUltrametricDist]
+    refine (mem_smoothVectors_iff _).2 ⟨⊤, isOpen_univ, fun g _ => ?_⟩
+    change ((𝕋).parInd (D.unramTwist L hL 0)).ρ g (U₀ (eC.symm 1)) = U₀ (eC.symm 1)
+    rw [← hU₀ g (eC.symm 1), trivialRep_ρ_apply]
+  have hv₀_norm : ‖v₀‖ = 1 := by
+    change ‖U₀ (eC.symm 1)‖ = 1; rw [U₀.norm_map, eC.symm.norm_map, norm_one]
+  have hLpiOp0 : (𝕋).LpiOp (CentralCharOn.one (𝕋)) ψ IW ((𝕋).parInd (D.unramTwist L hL 0))
+      (ContinuousLinearMap.id ℂ _) = 1 := by
+    have hconj_id : ContinuousLinearMap.id ℂ ((𝕋).parInd (D.unramTwist L hL 0)).H =
+        U₀.toContinuousLinearEquiv.toContinuousLinearMap ∘L
+          ContinuousLinearMap.id ℂ (trivialRep ↥(𝕋).G).H ∘L
+          U₀.symm.toContinuousLinearEquiv.toContinuousLinearMap :=
+      ContinuousLinearMap.ext fun w => (U₀.apply_symm_apply w).symm
+    rw [hconj_id, (𝕋).LpiOp_conj _ ψ IW U₀ hU₀, toyD_LpiOp_id ψ IW]
+  obtain ⟨μ, T₂, T₃, hT₂, h1, h2, h3, h4⟩ :=
+    exists_wavePacketChi_LpiOp_smul_and_sandwich_of_data ψ IW m L D hL
+      (toyD_isSquareIntegrable L) hσ_adm hσ_temp hχ hirr (isOpen_toyKerHM L hM)
+      (fun ν _ => toyD_isBiInvariant_id L hM D rfl rfl hL hσ_triv ν)
+      v₀ hv₀_sm hv₀_norm hLpiOp0
+      (fun K'' _ => (toyD_LpiOp_and_sandwich_eq_one_of_equiv ψ IW U₀ hU₀ K'').2)
+  exact ⟨L, hL, μ, T₂, T₃, hT₂, h1, h2, h3, h4⟩
+
+end ToyWavePacketChi
 
 end GSpinGGP.Sanity

@@ -4,6 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.GGP.ParIndCompact
 import GSpinGGP.GGP.ParIndAdmissible
+import GSpinGGP.GGP.TwistSlice
+import GSpinGGP.GGP.TestSection
 import GSpinGGP.GGP.WeightVM
 import GSpinGGP.GGP.LeviParabolics
 import GSpinGGP.GGP.LeviPresentation
@@ -34,26 +36,26 @@ This file proves the non-archimedean case of Beuzart-Plessis, Astérisque 418, L
 2. **Bounds on `H_M` and `H_P` by the log-norm** (`ReducedLeviDatum.exists_norm_HM_le_logNormG`,
    `ReducedLeviDatum.exists_norm_hP_le_logNormG`, and on the central-character-preserving slice
    `ReducedLeviDatum.aMGDual = (a_M^G)^*` by `σ_{A_G\G}`).
-3. **Uniform right-invariance of `H_P`** (`ParIndData.exists_compactOpen_hP_mul_right`,
-   `ParIndData.exists_compactOpen_twistEquiv_mem_fixedSpace`): there is a compact open subgroup `K₀`
-   independent of `ν` on which `H_P` is right invariant, so `U_ν` carries `K'`-fixed vectors into
-   `(K' ∩ K₀)`-fixed vectors of `π_ν` uniformly in `ν`.
+3. **Uniform right-invariance of `twistEquiv`**
+   (`ParIndData.exists_compactOpen_twistEquiv_mem_fixedSpace`, deduced from
+   `ParIndData.exists_compactRho_eq` in `GGP/TestSection.lean`): there is a compact open subgroup
+   `K'' ≤ K'` independent of `ν` such that `U_ν` carries `K'`-fixed vectors into `K''`-fixed
+   vectors of `π_ν` uniformly in `ν`.
 4. **Derivative bounds** (`ParIndData.contDiff_matCoeff_twistEquiv_coe`,
    `ParIndData.exists_norm_iteratedFDeriv_matCoeff_coe_le_logNormG`,
-   `ParIndData.exists_norm_iteratedFDeriv_matCoeff_aMGDual_coe_le`, and their versions for
+   `ParIndData.exists_norm_iteratedFDeriv_matCoeff_aMGDual_shift_coe_le`, and their versions for
    `fixedSpace (d.parInd D) K'`): for every `n : ℕ`, the `n`-th Fréchet derivative in `ν` of the
    matrix coefficient is bounded by `C ‖e‖ ‖e'‖ Ξ^G(g) σ_G(g)^n` on `a*_M`, and by
-   `C ‖e‖ ‖e'‖ Ξ^G(g) σ_{A_G\G}(g)^n` on `(a_M^G)^*`, uniformly in `ν`, `g`, and `e, e'`.
+   `C ‖e‖ ‖e'‖ Ξ^G(g) σ_{A_G\G}(g)^n` along every translate `ν₀ + (a_M^G)^*`, uniformly in `ν₀`,
+   `ν`, `g`, and `e, e'`.
 
 **Three cases.**  The file binds `[PAdicField F]` because `GGP/ParIndCompact.lean`,
 `GGP/WeightVM.lean`, and `TraceFormula/XiLevi.lean` do.  By declaration:
 
-* `ReducedLeviDatum.aMGDual`, `AG_le_M`, `exists_norm_HM_le_logNormG`,
-  `exists_norm_hP_le_logNormG`, `inner_twistEquiv_rho_coe`, `matCoeff_twistEquiv_coe`: unified in
-  statement (valid over `ℝ`, `ℂ`, and `p`-adic fields).
-* `exists_compactOpen_hP_mul_right`, `exists_compactOpen_twistEquiv_mem_fixedSpace`,
-  `exists_preFix_of_mem_fixedSpace`: non-archimedean by nature (discreteness of `H_M` and open
-  stabilizers).
+* `exists_norm_HM_le_logNormG`, `exists_norm_hP_le_logNormG`, `inner_twistEquiv_rho_coe`,
+  `matCoeff_twistEquiv_coe`: unified in statement (valid over `ℝ`, `ℂ`, and `p`-adic fields).
+* `exists_compactOpen_twistEquiv_mem_fixedSpace`, `exists_preFix_of_mem_fixedSpace`:
+  non-archimedean by nature (discreteness of `H_M` and open stabilizers).
 * `exists_norm_iteratedFDeriv_matCoeff_*`: non-archimedean; over `ℝ` and `ℂ`, `fixedSpace · K'`
   is replaced by `localSmoothVectors` with Sobolev norms (Beuzart-Plessis (2.2.5)–(2.2.6), (2.3.7),
   pp. 43, 47).
@@ -261,125 +263,10 @@ namespace ReducedLeviDatum
 
 variable (L : d.ReducedLeviDatum)
 
-/-- **`(a_M^G)^* = {ν ∈ a*_M | ⟨ν, H⟩ = 0 for all H ∈ a_G}`** (Thesis §9.2; Beuzart-Plessis §1.1,
-§7.2): the subspace of `a*_M` annihilating `a_G = span H_M(A_G(F))`.  Twists by `ν ∈ aMGDual` are
-trivial on `A_G(F)` and therefore preserve the central character `χ` on `A_G(F)`. -/
-def aMGDual : Submodule ℝ L.aMDual where
-  carrier := {ν | ∀ H ∈ L.aG, L.dualPair ν H = 0}
-  zero_mem' _ _ := L.dualPair_zero_left _
-  add_mem' h₁ h₂ H hH := by rw [L.dualPair_add_left, h₁ H hH, h₂ H hH, add_zero]
-  smul_mem' a ν hν H hH := by
-    have h : L.dualPair (a • ν) H = a * L.dualPair ν H := by
-      simp only [dualPair, Pi.smul_apply, smul_eq_mul, Finset.mul_sum, mul_assoc]
-    rw [h, hν H hH, mul_zero]
-
-/-- `ν ∈ (a_M^G)^*` iff `ν` vanishes on every central coordinate (`IsCentralCoord`). -/
-theorem mem_aMGDual_iff {ν : L.aMDual} : ν ∈ L.aMGDual ↔ ∀ c, L.IsCentralCoord c → ν c = 0 := by
-  constructor
-  · intro h c hc
-    rw [← L.dualPair_single ν c]
-    exact h _ (L.single_mem_aG hc)
-  · intro h H hH
-    rw [dualPair]
-    refine Finset.sum_eq_zero fun c _ => ?_
-    by_cases hc : L.IsCentralCoord c
-    · rw [h c hc, zero_mul]
-    · rw [L.mem_aG_iff.1 hH c hc, mul_zero]
-
-/-- `splitCentralGSpin Q ≤ flagLevi b wt` when the weight-`0` space is not a hyperbolic plane. -/
-private theorem splitCentralGSpin_le_flagLevi {V : Type*} [AddCommGroup V] [Module F V]
-    [FiniteDimensional F V] {Q : QuadraticForm F V} {Fl : IsotropicFlag Q}
-    {ι : Type*} [Fintype ι] {b : Basis ι F V} {wt : ι → ℤ}
-    (hQ : IsNondeg Q) (hs : IsFlagSplitting Fl b wt)
-    (hred : ¬ IsHypPlane (Q.comp (wtSpan b wt 0).subtype)) :
-    splitCentralGSpin Q ≤ flagLevi (Q := Q) b wt := by
-  classical
-  intro g hg
-  unfold splitCentralGSpin at hg
-  split_ifs at hg with hH
-  · -- When `Q` is a hyperbolic plane, `wtSpan b wt 0` cannot be all of `V`; every basis vector has
-    -- nonzero weight, hence is isotropic, so `specP Q g` scales every basis vector.
-    have hne0 : ∀ j : ι, wt j ≠ 0 := by
-      intro j hj
-      have hsub : wtSpan b wt 0 = ⊤ := by
-        have hpos : ∀ k : ι, wt k = 0 := by
-          intro k
-          by_contra hk
-          have h1 : 1 ≤ Fintype.card {i // wt i = wt k} := Fintype.card_pos_iff.2 ⟨⟨k, rfl⟩⟩
-          have h2 : 1 ≤ Fintype.card {i // wt i = -wt k} := by
-            rw [hs.card_wt_neg hQ]; exact h1
-          have h3 : 1 ≤ Fintype.card {i // wt i = 0} := Fintype.card_pos_iff.2 ⟨⟨j, hj⟩⟩
-          have hcard : Fintype.card ι = 2 := by
-            rw [← Module.finrank_eq_card_basis b]; exact hH.1
-          have hdisj1 : Disjoint (Finset.univ.filter fun i => wt i = wt k)
-              (Finset.univ.filter fun i => wt i = -wt k) :=
-            Finset.disjoint_filter.2 fun _ _ h₁ h₂ => hk (by omega)
-          have hdisj2 : Disjoint ((Finset.univ.filter fun i => wt i = wt k) ∪
-              (Finset.univ.filter fun i => wt i = -wt k))
-              (Finset.univ.filter fun i => wt i = 0) :=
-            Finset.disjoint_left.2 fun i hi h0 => by
-              simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and] at hi h0
-              rcases hi with h | h <;> omega
-          have hle := Finset.card_le_univ
-            (((Finset.univ.filter fun i => wt i = wt k) ∪
-              (Finset.univ.filter fun i => wt i = -wt k)) ∪
-              (Finset.univ.filter fun i => wt i = 0))
-          rw [Finset.card_union_of_disjoint hdisj2, Finset.card_union_of_disjoint hdisj1,
-            ← Fintype.card_subtype, ← Fintype.card_subtype, ← Fintype.card_subtype, hcard] at hle
-          omega
-        rw [eq_top_iff, ← b.span_eq, wtSpan]
-        exact Submodule.span_mono (Set.range_subset_iff.2 fun k => ⟨k, hpos k, rfl⟩)
-      have hnd0 : IsNondeg (Q.comp (wtSpan b wt 0).subtype) :=
-        ⟨fun x hx => Subtype.ext (hH.2.1.1 x.val fun y => hx ⟨y, hsub ▸ Submodule.mem_top⟩),
-          fun y hy => Subtype.ext (hH.2.1.2 y.val fun x => hy ⟨x, hsub ▸ Submodule.mem_top⟩)⟩
-      refine hred ⟨?_, hnd0, ?_⟩
-      · rw [hsub, finrank_top]; exact hH.1
-      · let e : (wtSpan b wt 0) ≃ₗ[F] V :=
-          (LinearEquiv.ofEq _ _ hsub).trans Submodule.topEquiv
-        have he_val : ∀ y : wtSpan b wt 0, e y = (y : V) := fun y => by simp [e]
-        have h1 : wittIndex (Q.comp (wtSpan b wt 0).subtype) = wittIndex Q := by
-          unfold wittIndex
-          congr 1
-          ext m
-          constructor
-          · rintro ⟨U, hU, rfl⟩
-            refine ⟨U.map e.toLinearMap, ?_, (e.submoduleMap U).finrank_eq.symm⟩
-            rintro _ ⟨x, hx, rfl⟩
-            change Q (e x) = 0
-            rw [he_val]; exact hU x hx
-          · rintro ⟨U, hU, rfl⟩
-            refine ⟨U.map e.symm.toLinearMap, ?_, (e.symm.submoduleMap U).finrank_eq.symm⟩
-            rintro _ ⟨x, hx, rfl⟩
-            change Q ((e.symm x : wtSpan b wt 0) : V) = 0
-            rw [← he_val, e.apply_symm_apply]
-            exact hU x hx
-        rw [h1, hH.2.2]
-    refine mem_flagLevi_iff.2 fun j => ?_
-    have hiso : Q (b j) = 0 := by
-      rw [← QuadraticMap.associated_eq_self_apply F Q]
-      exact hs.orth j j (by have := hne0 j; omega)
-    obtain ⟨t, ht⟩ := exists_specP_eq_smul_of_isHypPlane hH g hiso
-    intro i hi
-    have hji : j ≠ i := fun h => hi (h ▸ rfl)
-    simp [ht, b.repr_self, hji]
-  · obtain ⟨c, rfl⟩ := hg
-    exact scalarGSpin_mem_flagLevi b wt c
-
-/-- **`A_G(F) ≤ M(F)`** for every reduced Levi datum `L`. -/
-theorem AG_le_M : d.AG ≤ L.M := by
-  rintro _ ⟨⟨x, y⟩, ⟨hx, hy⟩, rfl⟩
-  exact ⟨splitCentralGSpin_le_flagLevi d.nondeg L.hsW L.reducedW hx,
-    splitCentralGSpin_le_flagLevi d.nondeg_QV L.hsV L.reducedV hy⟩
-
 /-- For `ν ∈ (a_M^G)^*` and `a ∈ A_G(F)`, `⟨ν, H_M(a)⟩ = 0`. -/
 theorem dualPair_HM_eq_zero_of_mem_AG {ν : L.aMDual} (hν : ν ∈ L.aMGDual) {a : ↥L.M}
     (ha : (a : ↥d.G) ∈ d.AG) : L.dualPair ν (L.HM a) = 0 :=
-  hν _ (Submodule.subset_span ⟨⟨a, ha⟩, rfl⟩)
-
-/-- For `ν ∈ (a_M^G)^*` and `a ∈ A_G(F)`, `χ_{iν}(a) = 1`. -/
-theorem unitaryUnramChar_eq_one_of_mem_AG {ν : L.aMDual} (hν : ν ∈ L.aMGDual) {a : ↥L.M}
-    (ha : (a : ↥d.G) ∈ d.AG) : L.unitaryUnramChar ν a = 1 := by
-  rw [unitaryUnramChar_apply, L.dualPair_HM_eq_zero_of_mem_AG hν ha, Circle.exp_zero]
+  hν _ (L.HM_ofAG_mem_aG ⟨a, ha⟩)
 
 /-- For `ν ∈ (a_M^G)^*` and `a ∈ A_G(F)`, `⟨ν, H_P(a g)⟩ = ⟨ν, H_P(g)⟩`. -/
 theorem dualPair_hP_mul_AG_left {FW : IsotropicFlag d.QW} {FV : IsotropicFlag d.QV}
@@ -802,78 +689,9 @@ namespace ParIndData
 
 variable (D : d.ParIndData) (L : d.ReducedLeviDatum) (hL : d.IsLevi D.FW D.FV L.M)
 
-/-- Every value of `H_P` has coordinates in `ℤ ℓ` for a single `ℓ > 0`. -/
-private theorem exists_hP_mem_zmultiples :
-    ∃ ℓ : ℝ, 0 < ℓ ∧ ∀ (g : ↥d.G) (c : L.Coord),
-      L.hP hL D.K D.isCompact_K D.mul_eq g c ∈ AddSubgroup.zmultiples ℓ := by
-  obtain ⟨ℓ, hℓ, hZ⟩ := L.exists_HM_mem_zmultiples
-  refine ⟨ℓ, hℓ, fun g c => ?_⟩
-  obtain ⟨p, hp, k, hk, rfl⟩ := D.mul_eq g
-  rw [L.hP_eq hL D.isCompact_K D.mul_eq ⟨p, hp⟩ hk]
-  exact hZ (hL.proj ⟨p, hp⟩) c
-
-/-- **Uniform right-invariance of `H_P`** (non-archimedean): there exists a compact open subgroup
-`K₀ ≤ G(F)` such that `H_P(g u) = H_P(g)` for all `g ∈ G(F)` and `u ∈ K₀`.  No openness of `D.K`
-is assumed. -/
-theorem exists_compactOpen_hP_mul_right :
-    ∃ K₀ : Subgroup ↥d.G, IsOpen (K₀ : Set ↥d.G) ∧ IsCompact (K₀ : Set ↥d.G) ∧
-      ∀ g : ↥d.G, ∀ u ∈ K₀,
-        L.hP hL D.K D.isCompact_K D.mul_eq (g * u) = L.hP hL D.K D.isCompact_K D.mul_eq g := by
-  obtain ⟨ℓ, hℓ, hZ⟩ := D.exists_hP_mem_zmultiples L hL
-  have hK0 : ∀ k ∈ (D.K : Set ↥d.G), L.hP hL D.K D.isCompact_K D.mul_eq k = 0 := fun k hk => by
-    have h := L.hP_mul hL D.isCompact_K D.mul_eq 1 (d.whittU D.FW D.FV).one_mem hk
-    simpa [L.HM_one] using h
-  -- For `u` near `1`, `‖H_P(k u)‖ < ℓ` for all `k ∈ D.K`, forcing `H_P(k u) = 0`.
-  have hev : ∀ᶠ u in 𝓝 (1 : ↥d.G), ∀ k ∈ (D.K : Set ↥d.G),
-      ‖L.hP hL D.K D.isCompact_K D.mul_eq (k * u)‖ < ℓ := by
-    apply D.isCompact_K.eventually_forall_of_forall_eventually
-    intro k hk
-    have hc : Continuous fun p : ↥d.G × ↥d.G =>
-        ‖L.hP hL D.K D.isCompact_K D.mul_eq (p.2 * p.1)‖ :=
-      (D.continuous_hP L hL).comp (_root_.continuous_snd.mul _root_.continuous_fst) |>.norm
-    exact (hc.continuousAt (x := (1, k))).preimage_mem_nhds
-      (by simpa [mul_one, hK0 k hk] using Iio_mem_nhds hℓ)
-  have : TotallyDisconnectedSpace ↥d.G := totallyDisconnectedSpace_subgroup F d.ambient d.G
-  obtain ⟨K₀, hK₀o, hK₀c, hK₀U⟩ := exists_compactOpenSubgroup_subset _ hev
-  refine ⟨K₀, hK₀o, hK₀c, fun g u hu => ?_⟩
-  obtain ⟨p, hp, k, hk, rfl⟩ := D.mul_eq g
-  rw [mul_assoc, L.hP_mul_left hL D.isCompact_K D.mul_eq ⟨p, hp⟩ (k * u),
-    L.hP_eq hL D.isCompact_K D.mul_eq ⟨p, hp⟩ hk]
-  have hku : L.hP hL D.K D.isCompact_K D.mul_eq (k * u) = 0 := by
-    funext c
-    obtain ⟨n, hn⟩ := hZ (k * u) c
-    have hlt : ‖L.hP hL D.K D.isCompact_K D.mul_eq (k * u) c‖ < ℓ :=
-      (norm_le_pi_norm _ c).trans_lt (hK₀U hu k hk)
-    rw [← hn] at hlt
-    dsimp only at hlt
-    rw [zsmul_eq_mul, Real.norm_eq_abs, abs_mul, abs_of_pos hℓ] at hlt
-    have hn1 : |(n : ℝ)| < 1 := by nlinarith
-    have hn0 : n = 0 := Int.abs_lt_one_iff.1 (by exact_mod_cast hn1)
-    rw [← hn]; dsimp only; rw [hn0, zero_zsmul]; rfl
-  rw [hku, add_zero]
-
-/-- If `H_P` is right invariant under `u`, then `twistEquiv L hL ν` commutes with `ρ u`. -/
-theorem twistEquiv_ρ_of_hP_mul_right {u : ↥d.G}
-    (hu : ∀ g : ↥d.G,
-      L.hP hL D.K D.isCompact_K D.mul_eq (g * u) = L.hP hL D.K D.isCompact_K D.mul_eq g)
-    (ν : L.aMDual) (v : (d.parInd D).H) :
-    D.twistEquiv L hL ν ((d.parInd D).ρ u v) =
-      (d.parInd (D.unramTwist L hL ν)).ρ u (D.twistEquiv L hL ν v) := by
-  have hpre : ∀ f : D.Pre, D.twistPre L hL ν (D.rightTransLin u f) =
-      (D.unramTwist L hL ν).rightTransLin u (D.twistPre L hL ν f) := fun f =>
-    Subtype.ext (funext fun g => by
-      change D.twistFun L hL ν g • D.toFun f (g * u) =
-        D.twistFun L hL ν (g * u) • D.toFun f (g * u)
-      rw [twistFun, twistFun, hu g])
-  refine comm_rho_of_coe (D₂ := D.unramTwist L hL ν)
-    (D.twistEquiv L hL ν).toContinuousLinearEquiv.toContinuousLinearMap u (fun f => ?_) v
-  change D.twistEquiv L hL ν (D.rho u (f : D.Hil)) =
-    (D.unramTwist L hL ν).rho u (D.twistEquiv L hL ν (f : D.Hil))
-  rw [rho_coe, twistEquiv_coe, twistEquiv_coe, rho_coe, hpre f]
-
 /-- For every open subgroup `K'`, there is a compact open subgroup `K'' ≤ K'` (independent of `ν`)
 such that `twistEquiv L hL ν` maps `K'`-fixed vectors of `i_P^G(σ)` into `K''`-fixed vectors of
-`i_P^G(σ_{iν})` for all `ν`. -/
+`i_P^G(σ_{iν})` for all `ν` (deduced from `ParIndData.exists_compactRho_eq`). -/
 theorem exists_compactOpen_twistEquiv_mem_fixedSpace {K' : Subgroup ↥d.G}
     (hK'o : IsOpen (K' : Set ↥d.G)) :
     ∃ K'' : Subgroup ↥d.G, IsOpen (K'' : Set ↥d.G) ∧ IsCompact (K'' : Set ↥d.G) ∧ K'' ≤ K' ∧
@@ -881,12 +699,13 @@ theorem exists_compactOpen_twistEquiv_mem_fixedSpace {K' : Subgroup ↥d.G}
         (d.parInd (D.unramTwist L hL ν)).ρ u (D.twistEquiv L hL ν v)) ∧
       (∀ ν, ∀ e ∈ fixedSpace (d.parInd D) K',
         D.twistEquiv L hL ν e ∈ fixedSpace (d.parInd (D.unramTwist L hL ν)) K'') := by
-  obtain ⟨K₀, hK₀o, hK₀c, hK₀⟩ := D.exists_compactOpen_hP_mul_right L hL
-  refine ⟨K' ⊓ K₀, hK'o.inter hK₀o, ?_, inf_le_left,
-    fun ν u hu v => D.twistEquiv_ρ_of_hP_mul_right L hL (fun g => hK₀ g u hu.2) ν v,
-    fun ν e he u hu => ?_⟩
-  · exact hK₀c.inter_left (Subgroup.isClosed_of_isOpen K' hK'o)
-  · rw [← D.twistEquiv_ρ_of_hP_mul_right L hL (fun g => hK₀ g u hu.2) ν e, he u hu.1]
+  obtain ⟨K₀, hK₀o, hK₀c, hK₀⟩ := D.exists_compactRho_eq L hL
+  have hcomm : ∀ ν u, u ∈ K' ⊓ K₀ → ∀ v, D.twistEquiv L hL ν ((d.parInd D).ρ u v) =
+      (d.parInd (D.unramTwist L hL ν)).ρ u (D.twistEquiv L hL ν v) := fun ν u hu v => by
+    rw [← hK₀ ν u hu.2, D.twistEquiv_compactRho L hL ν u v]
+  refine ⟨K' ⊓ K₀, hK'o.inter hK₀o, hK₀c.inter_left (Subgroup.isClosed_of_isOpen K' hK'o),
+    inf_le_left, hcomm, fun ν e he u hu => ?_⟩
+  rw [← hcomm ν u hu e, he u hu.1]
 
 /-! ## 5. Coefficients in the compact picture -/
 
@@ -1360,21 +1179,23 @@ theorem exists_norm_iteratedFDeriv_matCoeff_coe_le_logNormG (IW : d.IwasawaDatum
           (pow_nonneg (mul_nonneg (by positivity) (d.isLogNorm_logNormG.nonneg g)) n)
     _ = CΞ * B ^ n * ‖f‖ * ‖f'‖ * IW.xiHC g * d.logNormG g ^ n := by rw [mul_pow]; ring
 
-/-- **Derivative bound on `(a_M^G)^*` (with `σ_{A_G\G}`)** (Beuzart-Plessis (2.3.7), p. 47, for
-central-character-preserving twists): for every `n`, there is `C ≥ 0` such that for all
-`f, f' ∈ D.preFix K'`, `ν ∈ (a_M^G)^*`, and `g ∈ G(F)`,
-`‖D_ν^n (U_ν f, π_ν(g) U_ν f')‖ ≤ C ‖f‖ ‖f'‖ Ξ^G(g) σ_{A_G\G}(g)^n`. -/
-theorem exists_norm_iteratedFDeriv_matCoeff_aMGDual_coe_le (IW : d.IwasawaDatum)
+/-- **Derivative bound along any translate `ν₀ + (a_M^G)^*` (with `σ_{A_G\G}`)**
+(Beuzart-Plessis (2.3.7), p. 47): for every `n`, there is `C ≥ 0` such that for all
+`f, f' ∈ D.preFix K'`, `ν₀ ∈ a*_M`, `x ∈ (a_M^G)^*`, and `g ∈ G(F)`,
+`‖D_x^n (U_{ν₀+x} f, π_{ν₀+x}(g) U_{ν₀+x} f')‖ ≤ C ‖f‖ ‖f'‖ Ξ^G(g) σ_{A_G\G}(g)^n`. -/
+theorem exists_norm_iteratedFDeriv_matCoeff_aMGDual_shift_coe_le (IW : d.IwasawaDatum)
     (hσ : WeaklyContainedIn D.σ (leftRegular (d.LeviQuot D.FW D.FV)))
     {K' : Subgroup ↥d.G} (hK'o : IsOpen (K' : Set ↥d.G)) (n : ℕ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ f ∈ D.preFix K', ∀ f' ∈ D.preFix K', ∀ (ν : ↥L.aMGDual) (g : ↥d.G),
-      ‖iteratedFDeriv ℝ n (fun x : ↥L.aMGDual =>
-        d.matCoeff (d.parInd (D.unramTwist L hL x))
-          (D.twistEquiv L hL x (f : D.Hil)) (D.twistEquiv L hL x (f' : D.Hil)) g) ν‖ ≤
-        C * ‖f‖ * ‖f'‖ * IW.xiHC g * d.logNormModAG g ^ n := by
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ f ∈ D.preFix K', ∀ f' ∈ D.preFix K',
+      ∀ (ν₀ : L.aMDual) (ν : ↥L.aMGDual) (g : ↥d.G),
+        ‖iteratedFDeriv ℝ n (fun x : ↥L.aMGDual =>
+          d.matCoeff (d.parInd (D.unramTwist L hL (ν₀ + x)))
+            (D.twistEquiv L hL (ν₀ + x) (f : D.Hil))
+            (D.twistEquiv L hL (ν₀ + x) (f' : D.Hil)) g) ν‖ ≤
+          C * ‖f‖ * ‖f'‖ * IW.xiHC g * d.logNormModAG g ^ n := by
   obtain ⟨CH, hCH, hH⟩ := L.exists_norm_dualPairCLM_aMGDual_hP_le hL D.isCompact_K D.mul_eq
   obtain ⟨CΞ, hCΞ, hΞ⟩ := D.exists_integral_norm_inner_le_xiHC L hL IW hσ hK'o
-  refine ⟨CΞ * CH ^ n, by positivity, fun f hf f' hf' ν g => ?_⟩
+  refine ⟨CΞ * CH ^ n, by positivity, fun f hf f' hf' ν₀ ν g => ?_⟩
   let negPair : L.aM →ₗ[ℝ] (↥L.aMGDual →L[ℝ] ℝ) :=
     { toFun := fun H => -(L.dualPairCLM_aMGDual H)
       map_add' := fun H₁ H₂ => ContinuousLinearMap.ext fun x => by
@@ -1385,41 +1206,81 @@ theorem exists_norm_iteratedFDeriv_matCoeff_aMGDual_coe_le (IW : d.IwasawaDatum)
           mul_left_comm, mul_neg] }
   let ℓ : ↥D.K → ↥L.aMGDual →L[ℝ] ℝ := fun k =>
     negPair (L.hP hL D.K D.isCompact_K D.mul_eq ((k : ↥d.G) * g))
-  let φ : ↥D.K → ℂ := fun k => ⟪D.toFun f' ((k : ↥d.G) * g), D.toFun f k⟫_ℂ
+  let φ : ↥D.K → ℂ := fun k =>
+    Complex.exp (-((L.dualPair ν₀ (L.hP hL D.K D.isCompact_K D.mul_eq
+      ((k : ↥d.G) * g)) : ℝ) : ℂ) * Complex.I) * ⟪D.toFun f' ((k : ↥d.G) * g), D.toFun f k⟫_ℂ
   have hℓ : Continuous ℓ :=
     negPair.continuous_of_finiteDimensional.comp ((D.continuous_hP L hL).comp
       (continuous_subtypeVal.mul continuous_const))
   have hφ : Continuous φ :=
-    ((D.continuous_toFun f').comp (continuous_subtypeVal.mul continuous_const)).inner
-      ((D.continuous_toFun f).comp continuous_subtypeVal)
-  have heq : (fun x : ↥L.aMGDual => d.matCoeff (d.parInd (D.unramTwist L hL x))
-      (D.twistEquiv L hL x (f : D.Hil)) (D.twistEquiv L hL x (f' : D.Hil)) g) =
+    (Complex.continuous_exp.comp (((Complex.continuous_ofReal.comp
+      ((L.dualPairₗ ν₀).continuous_of_finiteDimensional.comp ((D.continuous_hP L hL).comp
+        (continuous_subtypeVal.mul continuous_const)))).neg).mul continuous_const)).mul
+      (((D.continuous_toFun f').comp (continuous_subtypeVal.mul continuous_const)).inner
+        ((D.continuous_toFun f).comp continuous_subtypeVal))
+  have hφ_norm : ∀ k : ↥D.K, ‖φ k‖ = ‖⟪D.toFun f' ((k : ↥d.G) * g), D.toFun f k⟫_ℂ‖ := fun k => by
+    dsimp only [φ]
+    rw [norm_mul, ← Complex.ofReal_neg, Complex.norm_exp_ofReal_mul_I, one_mul]
+  have heq : (fun x : ↥L.aMGDual => d.matCoeff (d.parInd (D.unramTwist L hL (ν₀ + x)))
+      (D.twistEquiv L hL (ν₀ + x) (f : D.Hil)) (D.twistEquiv L hL (ν₀ + x) (f' : D.Hil)) g) =
       fun x => ∫ k : ↥D.K, Complex.exp ((ℓ k x : ℂ) * Complex.I) * φ k ∂Measure.haar := by
     funext x
-    rw [D.matCoeff_twistEquiv_coe L hL x f f' g]
+    rw [D.matCoeff_twistEquiv_coe L hL (ν₀ + x) f f' g]
     refine integral_congr_ae (Eventually.of_forall fun k => ?_)
-    simp [ℓ, negPair, φ]
+    have hℓx : ℓ k x = -L.dualPair (x : L.aMDual)
+        (L.hP hL D.K D.isCompact_K D.mul_eq ((k : ↥d.G) * g)) := rfl
+    dsimp only [φ]
+    rw [hℓx, L.dualPair_add_left, Complex.ofReal_add, Complex.ofReal_neg, neg_add, add_mul,
+      Complex.exp_add]
+    ring
   rw [heq]
   have hbound := norm_iteratedFDeriv_integral_exp_linear_le (μ := (Measure.haar : Measure ↥D.K))
     (fun x m => (continuous_expLinearTaylor hℓ hφ x m).aestronglyMeasurable)
     (fun m => (hφ.norm.mul (hℓ.norm.pow m)).integrable_of_hasCompactSupport (.of_compactSpace _))
     n ν
   have hint_le : ∫ k : ↥D.K, ‖φ k‖ * ‖ℓ k‖ ^ n ∂Measure.haar ≤
-      (CH * d.logNormModAG g) ^ n * ∫ k : ↥D.K, ‖φ k‖ ∂Measure.haar := by
+      (CH * d.logNormModAG g) ^ n *
+        ∫ k : ↥D.K, ‖⟪D.toFun f' ((k : ↥d.G) * g), D.toFun f k⟫_ℂ‖ ∂Measure.haar := by
     rw [← integral_const_mul]
     refine integral_mono
       ((hφ.norm.mul (hℓ.norm.pow n)).integrable_of_hasCompactSupport (.of_compactSpace _))
-      ((hφ.norm.integrable_of_hasCompactSupport (.of_compactSpace _)).const_mul _) fun k => ?_
-    rw [mul_comm _ ‖φ k‖]
+      ((((((D.continuous_toFun f').comp (continuous_subtypeVal.mul continuous_const)).inner
+        ((D.continuous_toFun f).comp continuous_subtypeVal)).norm).integrable_of_hasCompactSupport
+          (.of_compactSpace _)).const_mul _) fun k => ?_
+    rw [hφ_norm k, mul_comm _ ‖⟪D.toFun f' ((k : ↥d.G) * g), D.toFun f k⟫_ℂ‖]
     have hℓk : ‖ℓ k‖ ≤ CH * d.logNormModAG g := by
       change ‖-(L.dualPairCLM_aMGDual _)‖ ≤ _
       rw [norm_neg]; exact hH k g
     exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hℓk n) (norm_nonneg _)
-  calc _ ≤ (CH * d.logNormModAG g) ^ n * ∫ k : ↥D.K, ‖φ k‖ ∂Measure.haar := hbound.trans hint_le
+  calc _ ≤ (CH * d.logNormModAG g) ^ n *
+          ∫ k : ↥D.K, ‖⟪D.toFun f' ((k : ↥d.G) * g), D.toFun f k⟫_ℂ‖ ∂Measure.haar :=
+        hbound.trans hint_le
     _ ≤ (CH * d.logNormModAG g) ^ n * (CΞ * ‖f‖ * ‖f'‖ * IW.xiHC g) :=
         mul_le_mul_of_nonneg_left (hΞ f hf f' hf' g)
           (pow_nonneg (mul_nonneg hCH (d.isLogNorm_logNormModAG.nonneg g)) n)
     _ = CΞ * CH ^ n * ‖f‖ * ‖f'‖ * IW.xiHC g * d.logNormModAG g ^ n := by rw [mul_pow]; ring
+
+/-- **Derivative bound on `(a_M^G)^*` (with `σ_{A_G\G}`)** (specialization at `ν₀ = 0`). -/
+theorem exists_norm_iteratedFDeriv_matCoeff_aMGDual_coe_le (IW : d.IwasawaDatum)
+    (hσ : WeaklyContainedIn D.σ (leftRegular (d.LeviQuot D.FW D.FV)))
+    {K' : Subgroup ↥d.G} (hK'o : IsOpen (K' : Set ↥d.G)) (n : ℕ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ f ∈ D.preFix K', ∀ f' ∈ D.preFix K', ∀ (ν : ↥L.aMGDual) (g : ↥d.G),
+      ‖iteratedFDeriv ℝ n (fun x : ↥L.aMGDual =>
+        d.matCoeff (d.parInd (D.unramTwist L hL x))
+          (D.twistEquiv L hL x (f : D.Hil)) (D.twistEquiv L hL x (f' : D.Hil)) g) ν‖ ≤
+        C * ‖f‖ * ‖f'‖ * IW.xiHC g * d.logNormModAG g ^ n := by
+  obtain ⟨C, hC, h⟩ :=
+    D.exists_norm_iteratedFDeriv_matCoeff_aMGDual_shift_coe_le L hL IW hσ hK'o n
+  refine ⟨C, hC, fun f hf f' hf' ν g => ?_⟩
+  have hfun : (fun x : ↥L.aMGDual =>
+      d.matCoeff (d.parInd (D.unramTwist L hL (0 + x)))
+        (D.twistEquiv L hL (0 + x) (f : D.Hil)) (D.twistEquiv L hL (0 + x) (f' : D.Hil)) g) =
+      fun x : ↥L.aMGDual =>
+      d.matCoeff (d.parInd (D.unramTwist L hL x))
+        (D.twistEquiv L hL x (f : D.Hil)) (D.twistEquiv L hL x (f' : D.Hil)) g :=
+    funext fun x => by rw [zero_add]
+  have h0 := h f hf f' hf' 0 ν g
+  rwa [hfun] at h0
 
 /-- **Smoothness of compact-picture matrix coefficients for `K'`-fixed vectors**
 (`σ` admissible). -/
@@ -1460,8 +1321,31 @@ theorem exists_norm_iteratedFDeriv_matCoeff_le_logNormG (IW : d.IwasawaDatum)
   rw [UniformSpace.Completion.norm_coe f, UniformSpace.Completion.norm_coe f']
   exact h f hf f' hf' ν g
 
-/-- **Derivative bound on `(a_M^G)^*` for `K'`-fixed vectors** (`σ` admissible and weakly contained
-in the regular representation), uniformly in `e, e' ∈ (i_P^G(σ))^{K'}`. -/
+/-- **Derivative bound along any translate `ν₀ + (a_M^G)^*` for `K'`-fixed vectors**, uniformly
+in `e, e' ∈ (i_P^G(σ))^{K'}`, `ν₀ ∈ a*_M`, `ν ∈ (a_M^G)^*`, and `g ∈ G(F)`. -/
+theorem exists_norm_iteratedFDeriv_matCoeff_aMGDual_shift_le (IW : d.IwasawaDatum)
+    (hσ_adm : IsAdmissible D.σ) (hσ : WeaklyContainedIn D.σ (leftRegular (d.LeviQuot D.FW D.FV)))
+    {K' : Subgroup ↥d.G} (hK'o : IsOpen (K' : Set ↥d.G)) (hK'c : IsCompact (K' : Set ↥d.G))
+    (n : ℕ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ e ∈ fixedSpace (d.parInd D) K', ∀ e' ∈ fixedSpace (d.parInd D) K',
+      ∀ (ν₀ : L.aMDual) (ν : ↥L.aMGDual) (g : ↥d.G),
+        ‖iteratedFDeriv ℝ n (fun x : ↥L.aMGDual =>
+          d.matCoeff (d.parInd (D.unramTwist L hL (ν₀ + x)))
+            (D.twistEquiv L hL (ν₀ + x) e) (D.twistEquiv L hL (ν₀ + x) e') g) ν‖ ≤
+          C * ‖e‖ * ‖e'‖ * IW.xiHC g * d.logNormModAG g ^ n := by
+  obtain ⟨C, hC, h⟩ :=
+    D.exists_norm_iteratedFDeriv_matCoeff_aMGDual_shift_coe_le L hL IW hσ hK'o n
+  refine ⟨C, hC, fun e he e' he' => D.of_preFix_pair
+    (fun (u v : D.Hil) => ∀ (ν₀ : L.aMDual) (ν : ↥L.aMGDual) (g : ↥d.G),
+      ‖iteratedFDeriv ℝ n (fun x : ↥L.aMGDual =>
+        d.matCoeff (d.parInd (D.unramTwist L hL (ν₀ + x)))
+          (D.twistEquiv L hL (ν₀ + x) u) (D.twistEquiv L hL (ν₀ + x) v) g) ν‖ ≤
+        C * ‖u‖ * ‖v‖ * IW.xiHC g * d.logNormModAG g ^ n)
+    hσ_adm hK'o hK'c (fun f hf f' hf' ν₀ ν g => ?_) he he'⟩
+  rw [UniformSpace.Completion.norm_coe f, UniformSpace.Completion.norm_coe f']
+  exact h f hf f' hf' ν₀ ν g
+
+/-- **Derivative bound on `(a_M^G)^*` for `K'`-fixed vectors** (`ν₀ = 0` specialization). -/
 theorem exists_norm_iteratedFDeriv_matCoeff_aMGDual_le (IW : d.IwasawaDatum)
     (hσ_adm : IsAdmissible D.σ) (hσ : WeaklyContainedIn D.σ (leftRegular (d.LeviQuot D.FW D.FV)))
     {K' : Subgroup ↥d.G} (hK'o : IsOpen (K' : Set ↥d.G)) (hK'c : IsCompact (K' : Set ↥d.G))
@@ -1472,16 +1356,18 @@ theorem exists_norm_iteratedFDeriv_matCoeff_aMGDual_le (IW : d.IwasawaDatum)
           d.matCoeff (d.parInd (D.unramTwist L hL x))
             (D.twistEquiv L hL x e) (D.twistEquiv L hL x e') g) ν‖ ≤
           C * ‖e‖ * ‖e'‖ * IW.xiHC g * d.logNormModAG g ^ n := by
-  obtain ⟨C, hC, h⟩ := D.exists_norm_iteratedFDeriv_matCoeff_aMGDual_coe_le L hL IW hσ hK'o n
-  refine ⟨C, hC, fun e he e' he' => D.of_preFix_pair
-    (fun (u v : D.Hil) => ∀ (ν : ↥L.aMGDual) (g : ↥d.G),
-      ‖iteratedFDeriv ℝ n (fun x : ↥L.aMGDual =>
-        d.matCoeff (d.parInd (D.unramTwist L hL x))
-          (D.twistEquiv L hL x u) (D.twistEquiv L hL x v) g) ν‖ ≤
-        C * ‖u‖ * ‖v‖ * IW.xiHC g * d.logNormModAG g ^ n)
-    hσ_adm hK'o hK'c (fun f hf f' hf' ν g => ?_) he he'⟩
-  rw [UniformSpace.Completion.norm_coe f, UniformSpace.Completion.norm_coe f']
-  exact h f hf f' hf' ν g
+  obtain ⟨C, hC, h⟩ :=
+    D.exists_norm_iteratedFDeriv_matCoeff_aMGDual_shift_le L hL IW hσ_adm hσ hK'o hK'c n
+  refine ⟨C, hC, fun e he e' he' ν g => ?_⟩
+  have hfun : (fun x : ↥L.aMGDual =>
+      d.matCoeff (d.parInd (D.unramTwist L hL (0 + x)))
+        (D.twistEquiv L hL (0 + x) e) (D.twistEquiv L hL (0 + x) e') g) =
+      fun x : ↥L.aMGDual =>
+      d.matCoeff (d.parInd (D.unramTwist L hL x))
+        (D.twistEquiv L hL x e) (D.twistEquiv L hL x e') g :=
+    funext fun x => by rw [zero_add]
+  have h0 := h e he e' he' 0 ν g
+  rwa [hfun] at h0
 
 /-- **Derivative bound on `a*_M` in the Mathlib inner product order** `⟪U_ν e, π_ν(g) U_ν e'⟫`. -/
 theorem exists_norm_iteratedFDeriv_inner_le_logNormG (IW : d.IwasawaDatum)

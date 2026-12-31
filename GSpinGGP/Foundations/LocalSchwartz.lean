@@ -116,6 +116,15 @@ theorem HasGrowth.smul (a : ℂ) (hf : HasGrowth Ξ σ n f) : HasGrowth Ξ σ n 
   rw [← mul_assoc]
   exact hC ⟨g, rfl⟩
 
+theorem HasDecay.smul (a : ℂ) (hf : HasDecay Ξ σ n f) : HasDecay Ξ σ n (a • f) := by
+  obtain ⟨C, hC⟩ := hf
+  refine ⟨‖a‖ * C, ?_⟩
+  rintro _ ⟨g, rfl⟩
+  simp only [Pi.smul_apply, norm_smul, mul_assoc]
+  refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg a)
+  rw [← mul_assoc]
+  exact hC ⟨g, rfl⟩
+
 /-- The growth condition weakens as `n` grows, for `σ ≥ 1`. -/
 theorem HasGrowth.mono (hΞ : ∀ g, 0 ≤ Ξ g) (hσ : ∀ g, 1 ≤ σ g) (hnm : n ≤ m)
     (hf : HasGrowth Ξ σ n f) : HasGrowth Ξ σ m f := by
@@ -319,6 +328,11 @@ variable {L} {Ξ σ : G → ℝ} {n m : ℕ} {f f' : G → ℂ}
 theorem IsSchwartz.isWeakSchwartzOfDegree_zero (hf : IsSchwartz L Ξ σ f) :
     IsWeakSchwartzOfDegree L Ξ σ 0 f :=
   ⟨hf.1, fun Xs Ys => (hf.2 Xs Ys 0).hasGrowth_zero⟩
+
+theorem IsSchwartz.smul (a : ℂ) (hf : IsSchwartz L Ξ σ f) : IsSchwartz L Ξ σ (a • f) := by
+  refine ⟨(a • ContinuousLinearMap.id ℝ ℂ).contDiff.contMDiff.comp hf.1, fun Xs Ys n => ?_⟩
+  rw [leftDerivWord, derivWord_smul, rightDerivWord, derivWord_smul]
+  exact (hf.2 Xs Ys n).smul a
 
 /-- The zero function is a weak Schwartz function. -/
 theorem IsWeakSchwartzOfDegree.zero (L : RealLieStructure G) (Ξ σ : G → ℝ) (n : ℕ) :
@@ -559,6 +573,17 @@ theorem LocalIsWeakSchwartz.smul (a : ℂ) (hf : LocalIsWeakSchwartz F Ξ σ f) 
       rw [hL] at hf
       obtain ⟨n, hn⟩ := hf
       exact ⟨n, hn.smul a⟩
+
+theorem LocalIsSchwartz.smul (a : ℂ) (hf : LocalIsSchwartz F Ξ σ f) :
+    LocalIsSchwartz F Ξ σ (a • f) := by
+  unfold LocalIsSchwartz at hf ⊢
+  split_ifs at hf ⊢
+  · obtain ⟨⟨K, hKo, hKc, hK⟩, hf⟩ := hf
+    exact ⟨⟨K, hKo, hKc, fun k hk g =>
+      ⟨congrArg (a • ·) (hK k hk g).1, congrArg (a • ·) (hK k hk g).2⟩⟩, fun n => (hf n).smul a⟩
+  · cases hL : archLieStructure? F G with
+    | none => rw [hL] at hf; exact hf
+    | some L => rw [hL] at hf; exact LieRep.IsSchwartz.smul a hf
 
 /-! #### Monotonicity in the weight `Ξ` -/
 

@@ -2,6 +2,8 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.Foundations.ContDiffComp
+import GSpinGGP.GGP.ParIndMultiplier
 import GSpinGGP.Literature.WavePacket
 
 /-!
@@ -21,9 +23,8 @@ Let `D` be a datum and `D₀ = D.changeK K₀` the same datum with `K₀` in pla
   of the identity is a unitary `G(F)`-equivalence `U`.  The factor does not depend on `ν`.
 * The two identifications of `i_P^G(σ_{iν})` with `i_P^G(σ)` differ by multiplication by
   `e^{i⟨ν, h⟩}`, `h = H_P^K − H_P^{K₀}`.  The function `h` is continuous, left `P(F)`-invariant and
-  has values in the lattice `𝒜_{M,F}`, so it takes finitely many values (`finite_range_hDiff`), and
-  the multiplication is `∑_x e^{i⟨ν, x⟩} Π_x`, with `Π_x` the multiplication by the indicator
-  function of `h = x` (`twistDiff_coe`); so it is smooth in `ν` for the operator norm.
+  has values in the lattice `𝒜_{M,F}`, so it is locally constant, and the multiplication is smooth
+  in `ν` for the operator norm (`contDiff_twistMul`).
 * `T_ν` for `D` thus corresponds to a smooth family for `D₀` (`changeSection`), and all the terms
   of the statement are carried over by the unitary equivalences `U_ν`.
 
@@ -235,133 +236,12 @@ private theorem hDiff_mul (p : ↥D.P) (g : ↥d.G) :
   rw [hDiff, hDiff, L.hP_mul_left hL D.isCompact_K D.mul_eq p g, L.hP_mul_left hL hK₀ hPK p g,
     add_sub_add_left_eq_sub]
 
-private theorem continuous_hDiff : Continuous (D.hDiff K₀ hK₀ hPK L hL) :=
-  (D.continuous_hP L hL).sub ((D.changeK K₀ hK₀ hPK).continuous_hP L hL)
+private theorem isLocallyConstant_hDiff : IsLocallyConstant (D.hDiff K₀ hK₀ hPK L hL) :=
+  (D.isLocallyConstant_hP L hL).sub ((D.changeK K₀ hK₀ hPK).isLocallyConstant_hP L hL)
 
-private theorem hDiff_mem (g : ↥d.G) : D.hDiff K₀ hK₀ hPK L hL g ∈ L.rangeHM := by
-  have h (K : Subgroup ↥d.G) (hK : IsCompact (K : Set ↥d.G))
-      (hm : ∀ g : ↥d.G, ∃ p ∈ d.whittB D.FW D.FV, ∃ k ∈ K, g = p * k) :
-      L.hP hL K hK hm g ∈ L.rangeHM := by
-    obtain ⟨p, hp, k, hk, rfl⟩ := hm g
-    exact ⟨_, (L.hP_eq hL hK hm ⟨p, hp⟩ hk).symm⟩
-  exact L.rangeHM.sub_mem (h _ _ _) (h _ _ _)
-
-/-- `h` is locally constant: it is continuous with values in a lattice. -/
-private theorem isLocallyConstant_hDiff : IsLocallyConstant (D.hDiff K₀ hK₀ hPK L hL) := by
-  have : DiscreteTopology ↥L.rangeHM := L.rangeHM_isLattice.1
-  have h : IsLocallyConstant fun g => (⟨_, D.hDiff_mem K₀ hK₀ hPK L hL g⟩ : ↥L.rangeHM) :=
-    (IsLocallyConstant.iff_continuous _).2 ((D.continuous_hDiff K₀ hK₀ hPK L hL).subtype_mk _)
-  exact h.comp Subtype.val
-
-/-- `h` takes finitely many values, those on the compact `K₀`. -/
-private theorem finite_range_hDiff : (Set.range (D.hDiff K₀ hK₀ hPK L hL)).Finite := by
-  have : CompactSpace ↥K₀ := isCompact_iff_compactSpace.1 hK₀
-  refine ((D.isLocallyConstant_hDiff K₀ hK₀ hPK L hL).comp_continuous
-    (continuous_subtypeVal (p := (· ∈ K₀)))).range_finite.subset ?_
-  rintro _ ⟨g, rfl⟩
-  obtain ⟨p, hp, k, hk, rfl⟩ := hPK g
-  exact ⟨⟨k, hk⟩, (D.hDiff_mul K₀ hK₀ hPK L hL ⟨p, hp⟩ k).symm⟩
-
-/-- Multiplication by `u ∘ h` on continuous induced functions, for `u` of absolute value at most
-`1`. -/
-private def mulPre (u : L.aM → ℂ) (hu : ∀ x, ‖u x‖ ≤ 1) : D.Pre →L[ℂ] D.Pre :=
-  LinearMap.mkContinuous
-    { toFun := fun f => (⟨fun g => u (D.hDiff K₀ hK₀ hPK L hL g) • D.toFun f g, fun p g => by
-          change u (D.hDiff K₀ hK₀ hPK L hL ((p : ↥d.G) * g)) • D.toFun f ((p : ↥d.G) * g) = _
-          rw [hDiff_mul, (D.toFun_mem f).1 p g, map_smul, smul_comm],
-          ((D.isLocallyConstant_hDiff K₀ hK₀ hPK L hL).comp u).continuous.smul
-            (D.continuous_toFun f)⟩ : ↥D.contSpace)
-      map_add' := fun _ _ => Subtype.ext (funext fun _ => smul_add _ _ _)
-      map_smul' := fun _ _ => Subtype.ext (funext fun _ => smul_comm _ _ _) } 1 fun f => by
-    rw [one_mul, norm_def, norm_def]
-    refine Real.sqrt_le_sqrt ?_
-    unfold preInner
-    rw [← integral_re (D.integrable_inner _ _), ← integral_re (D.integrable_inner _ _)]
-    refine integral_mono (D.integrable_inner _ _).re (D.integrable_inner _ _).re fun k => ?_
-    change RCLike.re ⟪u (D.hDiff K₀ hK₀ hPK L hL k) • D.toFun f k,
-      u (D.hDiff K₀ hK₀ hPK L hL k) • D.toFun f k⟫_ℂ ≤ RCLike.re ⟪D.toFun f k, D.toFun f k⟫_ℂ
-    rw [inner_self_eq_norm_sq, inner_self_eq_norm_sq, norm_smul]
-    exact pow_le_pow_left₀ (by positivity) (mul_le_of_le_one_left (norm_nonneg _) (hu _)) 2
-
-/-- The indicator function of `x`. -/
-private def ind (x y : L.aM) : ℂ := open Classical in if y = x then 1 else 0
-
-omit hL in
-private theorem norm_ind_le (x y : L.aM) : ‖ind L x y‖ ≤ 1 := by
-  unfold ind; split_ifs <;> simp
-
-/-- The composition of two families of `ℂ`-linear operators, smooth over `ℝ`, is smooth over `ℝ`. -/
-private theorem _root_.ContDiff.comp_restrictScalars {E H₁ H₂ H₃ : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [NormedAddCommGroup H₁] [NormedSpace ℂ H₁] [NormedAddCommGroup H₂]
-    [NormedSpace ℂ H₂] [NormedAddCommGroup H₃] [NormedSpace ℂ H₃] {f : E → H₂ →L[ℂ] H₃}
-    {g : E → H₁ →L[ℂ] H₂} (hf : ContDiff ℝ ∞ f) (hg : ContDiff ℝ ∞ g) :
-    ContDiff ℝ ∞ fun x => f x ∘L g x :=
-  ((isBoundedBilinearMap_comp (𝕜 := ℂ) (E := H₁) (F := H₂) (G := H₃)).contDiff.restrict_scalars
-    ℝ).comp (hf.prodMk hg)
-
-/-- Multiplication by `e^{i⟨ν, h⟩}` on the Hilbert space, written as `∑_x e^{i⟨ν, x⟩} Π_x`, with
-`Π_x` the multiplication by the indicator function of `h = x` (`twistDiff_coe`). -/
-private def twistDiff (ν : L.aMDual) : (d.parInd D).H →L[ℂ] (d.parInd D).H :=
-  (∑ x ∈ (D.finite_range_hDiff K₀ hK₀ hPK L hL).toFinset,
-    (Circle.exp (L.dualPair ν x) : ℂ) •
-      (D.mulPre K₀ hK₀ hPK L hL (ind L x) (norm_ind_le L x)).completion :
-        D.Hil →L[ℂ] D.Hil)
-
-private theorem contDiff_twistDiff : ContDiff ℝ ∞ (D.twistDiff K₀ hK₀ hPK L hL) := by
-  unfold twistDiff
-  refine ContDiff.sum fun x _ => ?_
-  refine ContDiff.smul (f := fun ν : L.aMDual => (Circle.exp (L.dualPair ν x) : ℂ)) ?_
-    contDiff_const
-  simp only [Circle.coe_exp]
-  have h : ContDiff ℝ ∞ fun ν : L.aMDual => L.dualPair ν x := by
-    unfold ReducedLeviDatum.dualPair
-    exact ContDiff.sum fun c _ => ContDiff.mul
-      (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : L.Coord => ℝ) c).contDiff contDiff_const
-  exact Complex.contDiff_exp.comp ((Complex.ofRealCLM.contDiff.comp h).mul contDiff_const)
-
-private theorem twistDiff_coe (ν : L.aMDual) (f : D.Pre) :
-    D.twistDiff K₀ hK₀ hPK L hL ν (f : D.Hil) =
-      ((D.mulPre K₀ hK₀ hPK L hL (fun x => (Circle.exp (L.dualPair ν x) : ℂ))
-        (fun _ => (Circle.norm_coe _).le) f : D.Pre) : D.Hil) := by
-  have h : D.mulPre K₀ hK₀ hPK L hL (fun x => (Circle.exp (L.dualPair ν x) : ℂ))
-        (fun _ => (Circle.norm_coe _).le) f =
-      ∑ x ∈ (D.finite_range_hDiff K₀ hK₀ hPK L hL).toFinset, (Circle.exp (L.dualPair ν x) : ℂ) •
-        D.mulPre K₀ hK₀ hPK L hL (ind L x) (norm_ind_le L x) f := by
-    refine Subtype.ext (funext fun g => ?_)
-    have hsum (s : Finset L.aM) (φ : L.aM → D.Pre) :
-        D.toFun (∑ x ∈ s, φ x) g = ∑ x ∈ s, D.toFun (φ x) g :=
-      map_sum (({ toFun := fun f => D.toFun f g, map_zero' := rfl, map_add' := fun _ _ => rfl } :
-        D.Pre →+ D.σ.H)) φ s
-    refine Eq.trans ?_ (hsum _ _).symm
-    rw [Finset.sum_eq_single (D.hDiff K₀ hK₀ hPK L hL g)]
-    · change _ = (Circle.exp _ : ℂ) • ind L _ _ • D.toFun f g
-      rw [ind, ite_eq_left rfl, one_smul]
-      rfl
-    · intro x _ hx
-      change (Circle.exp _ : ℂ) • ind L _ _ • D.toFun f g = 0
-      rw [ind, ite_eq_right hx.symm, zero_smul, smul_zero]
-    · intro hx
-      exact (hx ((D.finite_range_hDiff K₀ hK₀ hPK L hL).mem_toFinset.2 ⟨g, rfl⟩)).elim
-  have h' (S : L.aM → D.Hil →L[ℂ] D.Hil) (s : Finset L.aM) (v : D.Hil) :
-      (∑ x ∈ s, S x) v = ∑ x ∈ s, S x v := sum_apply _ _ _
-  rw [h]
-  refine (h' _ _ _).trans (Eq.trans (Finset.sum_congr rfl fun x _ => ?_)
-    (map_sum (UniformSpace.Completion.toComplL : D.Pre →L[ℂ] D.Hil) _ _).symm)
-  rw [smul_apply, ContinuousLinearMap.completion_apply_coe]
-  exact (UniformSpace.Completion.coe_smul _ _).symm
-
-/-- `twistDiff (-ν)` is the inverse of `twistDiff ν`. -/
-private theorem twistDiff_neg_apply (ν : L.aMDual) (v : (d.parInd D).H) :
-    D.twistDiff K₀ hK₀ hPK L hL (-ν) (D.twistDiff K₀ hK₀ hPK L hL ν v) = v := by
-  induction v using UniformSpace.Completion.induction_on with
-  | hp => exact isClosed_eq ((D.twistDiff K₀ hK₀ hPK L hL (-ν)).continuous.comp
-            (D.twistDiff K₀ hK₀ hPK L hL ν).continuous) continuous_id
-  | ih f =>
-    rw [twistDiff_coe, twistDiff_coe]
-    refine congrArg _ (Subtype.ext (funext fun g => ?_))
-    change (Circle.exp _ : ℂ) • (Circle.exp _ : ℂ) • D.toFun f g = D.toFun f g
-    rw [smul_smul, L.dualPair_neg_left, ← Circle.coe_mul, ← Circle.exp_add, neg_add_cancel,
-      Circle.exp_zero, Circle.coe_one, one_smul]
+/-- Multiplication by `e^{i⟨ν, h⟩}` on the Hilbert space (`twistMul`). -/
+private def twistDiff : L.aMDual → (d.parInd D).H →L[ℂ] (d.parInd D).H :=
+  D.twistMul (D.hDiff_mul K₀ hK₀ hPK L hL) (D.isLocallyConstant_hDiff K₀ hK₀ hPK L hL)
 
 /-- `changeKEquiv` for the datum of `π_ν = i_P^G(σ_{iν})`; `U_ν` below. -/
 private def equivTwist (ν : L.aMDual) : (d.parInd (D.unramTwist L hL ν)).H ≃ₗᵢ[ℂ]
@@ -394,7 +274,8 @@ private theorem smul_circle_aux {E : Type*} [AddCommGroup E] [Module ℂ E] (r :
 private theorem preTwist_twistPre (ν : L.aMDual) (f : D.Pre) :
     D.preTwist K₀ hK₀ hPK L hL ν (D.twistPre L hL ν f) =
       (D.changeK K₀ hK₀ hPK).twistPre L hL ν (D.changeKPre K₀ hK₀ hPK
-        (D.mulPre K₀ hK₀ hPK L hL (fun x => (Circle.exp (L.dualPair ν x) : ℂ))
+        (D.mulPre (D.hDiff_mul K₀ hK₀ hPK L hL)
+          (D.isLocallyConstant_hDiff K₀ hK₀ hPK L hL) (fun x => (Circle.exp (L.dualPair ν x) : ℂ))
           (fun _ => (Circle.norm_coe _).le) f)) := by
   refine Subtype.ext (funext fun g => ?_)
   have h : (D.changeK K₀ hK₀ hPK).twistFun L hL ν g *
@@ -413,7 +294,7 @@ private theorem twistEquiv_changeK (ν : L.aMDual) (v : (d.parInd D).H) :
               (D.twistDiff K₀ hK₀ hPK L hL ν).continuous))
             ((D.equivTwist K₀ hK₀ hPK L hL ν).continuous.comp (D.twistEquiv L hL ν).continuous)
   | ih f =>
-    rw [twistDiff_coe, changeKEquiv_coe, twistEquiv_coe, twistEquiv_coe, equivTwist_coe,
+    rw [twistDiff, twistMul_coe, changeKEquiv_coe, twistEquiv_coe, twistEquiv_coe, equivTwist_coe,
       preTwist_twistPre]
 
 /-- The section `T`, seen in the compact picture of `K₀`: `U e^{i⟨ν, h⟩} T(ν) e^{-i⟨ν, h⟩} U⁻¹`. -/
@@ -432,10 +313,10 @@ private theorem changeSection_apply (T : L.aMDual → (d.parInd D).H →L[ℂ] (
 /-- **Smoothness of a section does not depend on `K`.** -/
 private theorem contDiff_changeSection {T : L.aMDual → (d.parInd D).H →L[ℂ] (d.parInd D).H}
     (hT : ContDiff ℝ ∞ T) : ContDiff ℝ ∞ (D.changeSection K₀ hK₀ hPK L hL T) := by
-  have h := D.contDiff_twistDiff K₀ hK₀ hPK L hL
+  have h : ContDiff ℝ ∞ (D.twistDiff K₀ hK₀ hPK L hL) := D.contDiff_twistMul _ _
   have h' : ContDiff ℝ ∞ fun ν => D.twistDiff K₀ hK₀ hPK L hL (-ν) := h.comp contDiff_neg
-  exact contDiff_const.comp_restrictScalars ((h.comp_restrictScalars
-    (hT.comp_restrictScalars h')).comp_restrictScalars contDiff_const)
+  exact contDiff_const.clm_comp_restrictScalars ((h.clm_comp_restrictScalars
+    (hT.clm_comp_restrictScalars h')).clm_comp_restrictScalars contDiff_const)
 
 private theorem twistConj_changeSection (T : L.aMDual → (d.parInd D).H →L[ℂ] (d.parInd D).H)
     (ν : L.aMDual) (v : (d.parInd (D.unramTwist L hL ν)).H) :
@@ -443,7 +324,8 @@ private theorem twistConj_changeSection (T : L.aMDual → (d.parInd D).H →L[�
         (D.equivTwist K₀ hK₀ hPK L hL ν v) =
       D.equivTwist K₀ hK₀ hPK L hL ν (D.twistConj L hL ν (T ν) v) := by
   rw [twistConj_apply, twistConj_apply, changeSection_apply]
-  have h1 := D.twistDiff_neg_apply K₀ hK₀ hPK L hL ν
+  have h1 (v : (d.parInd D).H) : D.twistDiff K₀ hK₀ hPK L hL (-ν)
+      (D.twistDiff K₀ hK₀ hPK L hL ν v) = v := D.twistMul_neg_apply _ _ ν v
   have h2 := D.twistEquiv_changeK K₀ hK₀ hPK L hL ν
   obtain ⟨v, rfl⟩ := (D.twistEquiv L hL ν).surjective v
   rw [← h2, LinearIsometryEquiv.symm_apply_apply, LinearIsometryEquiv.symm_apply_apply, h1, h2,
