@@ -92,17 +92,22 @@ private theorem isLocallyConstant_hShift (g : ↥d.G) : IsLocallyConstant (D.hSh
 private theorem compactRho_eq_twistMul_comp (ν : L.aMDual) (g : ↥d.G) :
     D.compactRho L hL ν g =
       D.twistMul (D.hShift_mul L hL g) (D.isLocallyConstant_hShift L hL g) ν ∘L (d.parInd D).ρ g := by
+  have hs (x : ↥d.G) : (D.twistFun L hL ν x)⁻¹ * D.twistFun L hL ν (x * g) =
+      Circle.exp (L.dualPair ν (D.hShift L hL g x)) := by
+    have h : L.dualPair ν (D.hShift L hL g x) =
+        L.dualPair ν (L.hP hL D.K D.isCompact_K D.mul_eq (x * g)) -
+          L.dualPair ν (L.hP hL D.K D.isCompact_K D.mul_eq x) := map_sub (L.dualPairₗ ν) _ _
+    rw [twistFun, twistFun, h, Circle.exp_sub, div_eq_mul_inv]
+    exact mul_comm _ _
   refine D.rho_ext fun f => ?_
-  refine (D.compactRho_coe L hL ν g f).trans (Eq.trans ?_ (congrArg (D.twistMul _ _ ν)
-    (D.rho_coe g f)).symm)
-  refine Eq.trans (congrArg _ (Subtype.ext (funext fun x => ?_))) (D.twistMul_coe _ _ ν _).symm
-  change (D.twistFun L hL ν x)⁻¹ • D.twistFun L hL ν (x * g) • D.toFun f (x * g) =
-    Circle.exp (L.dualPair ν (D.hShift L hL g x)) • D.toFun f (x * g)
-  have h : L.dualPair ν (D.hShift L hL g x) =
-      L.dualPair ν (L.hP hL D.K D.isCompact_K D.mul_eq (x * g)) -
-        L.dualPair ν (L.hP hL D.K D.isCompact_K D.mul_eq x) := map_sub (L.dualPairₗ ν) _ _
-  rw [smul_smul, h, Circle.exp_sub, div_eq_mul_inv, mul_comm]
-  rfl
+  have h1 := D.twistMul_coe (D.hShift_mul L hL g) (D.isLocallyConstant_hShift L hL g) ν
+    (D.rightTransLin g f)
+  have h2 : (d.parInd D).ρ g (f : D.Hil) = ((D.rightTransLin g f : D.Pre) : D.Hil) :=
+    D.rho_coe g f
+  refine (D.compactRho_coe L hL ν g f).trans (Eq.trans ?_ (h1.symm.trans (congrArg
+    (D.twistMul (D.hShift_mul L hL g) (D.isLocallyConstant_hShift L hL g) ν) h2.symm)))
+  exact congrArg (fun f : D.Pre => (f : D.Hil)) (Subtype.ext (funext fun x =>
+    (smul_smul _ _ _).trans (congrArg (· • D.toFun f (x * g)) (hs x))))
 
 /-- `ν ↦ π_ν(g)`, in the compact picture, is smooth for the operator norm. -/
 theorem contDiff_compactRho (g : ↥d.G) : ContDiff ℝ ∞ fun ν => D.compactRho L hL ν g := by
@@ -153,7 +158,7 @@ theorem contDiff_testSection (hf : f ∈ testFunctions ↥d.G) :
   have := totallyDisconnectedSpace_subgroup F d.ambient d.G
   -- a small compact open subgroup
   obtain ⟨K₁, hK₁o, hK₁c, hK₁⟩ := D.exists_hP_mul_right_eq L hL
-  obtain ⟨K₂, hK₂o, -, hK₂⟩ := : hf
+  obtain ⟨K₂, hK₂o, -, hK₂⟩ := exists_biInvariant exists_compactOpenSubgroup_subset hf
   let K := K₁ ⊓ K₂
   have hKo : IsOpen (K : Set ↥d.G) := hK₁o.inter hK₂o
   have hKc : IsCompact (K : Set ↥d.G) :=
@@ -167,12 +172,17 @@ theorem contDiff_testSection (hf : f ∈ testFunctions ↥d.G) :
   have key : D.testSection L hL f = fun ν => ∑ c ∈ hfin.toFinset, f c.out •
       (D.compactRho L hL ν c.out ∘L opOf (d.parInd D) ((K : Set ↥d.G).indicator 1)) := by
     funext ν
-    rw [← D.testSection_indicator L hL hKo hKc (hρ ν), testSection,
-      opOf_eq_sum_comp hKo hKc hf (fun k hk g => (hK₂ k hk.2 g).2)
-        (s := hfin.toFinset) fun c hc => hfin.mem_toFinset.2 hc]
+    have hsum (w : (d.parInd (D.unramTwist L hL ν)).H) :
+        opOf (d.parInd (D.unramTwist L hL ν)) f w = ∑ c ∈ hfin.toFinset, f c.out •
+          (d.parInd (D.unramTwist L hL ν)).ρ c.out
+            (opOf (d.parInd (D.unramTwist L hL ν)) ((K : Set ↥d.G).indicator 1) w) := by
+      rw [opOf_eq_sum_comp hKo hKc hf (fun k hk g => (hK₂ k hk.2 g).2)
+        (s := hfin.toFinset) fun c hc => hfin.mem_toFinset.2 hc, sum_apply]
+      rfl
+    rw [← D.testSection_indicator L hL hKo hKc (hρ ν)]
     refine ContinuousLinearMap.ext fun v => ?_
-    change (D.twistEquiv L hL ν).symm ((∑ c ∈ hfin.toFinset, _) (D.twistEquiv L hL ν v)) = _
-    rw [sum_apply, sum_apply, map_sum]
+    change (D.twistEquiv L hL ν).symm (opOf _ f (D.twistEquiv L hL ν v)) = _
+    rw [hsum, map_sum, sum_apply]
     refine Finset.sum_congr rfl fun c _ => ?_
     refine (map_smul (D.twistEquiv L hL ν).symm _ _).trans (congrArg (f c.out • ·) ?_)
     exact congrArg (fun w => (D.twistEquiv L hL ν).symm

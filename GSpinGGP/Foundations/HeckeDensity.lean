@@ -2,7 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import GSpinGGP.Foundations.SmoothRepresentations
+import GSpinGGP.Foundations.CharacterIndependence
 
 /-!
 # The operators `π(f)` for bi-`K`-invariant test functions `f`
@@ -19,8 +19,8 @@ import GSpinGGP.Foundations.SmoothRepresentations
 
 The last statement is the double commutant theorem on the finite-dimensional space `π^K`.  Let
 `x ∈ (π^K)ⁿ` be a basis.  The projection of `πⁿ` to the closed span `M` of `G x` has entries that
-commute with `G`, so `A x ∈ M`; the projection to the `K`-fixed vectors maps `M` into the space of the
-`π(f) x`, which is closed because it is finite-dimensional.
+commute with `G`, so `A x ∈ M`; the projection to the `K`-fixed vectors maps `M` into the space of
+the `π(f) x`, which is closed because it is finite-dimensional.
 -/
 
 noncomputable section
@@ -94,7 +94,7 @@ theorem integral_indicator_subgroup_ne_zero :
   rw [integral_indicator hKo.measurableSet]
   simp only [Pi.one_apply, integral_const, measureReal_restrict_apply_univ, Complex.real_smul,
     mul_one, ne_eq, Complex.ofReal_eq_zero]
-  exact (ENNReal.toReal_pos (hKo.measure_pos _ ⟨1, K.one_mem⟩).ne' hKc.measure_lt_top.ne).ne'
+  exact haar_toReal_ne_zero_of_isOpen_isCompact hKo hKc
 
 /-- `B π(1_K) = vol(K) B` if `B π(k) = B` for `k ∈ K`. -/
 theorem apply_opOf_indicator {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
@@ -147,7 +147,8 @@ theorem opOf_eq_sum_comp {f : G → ℂ} (hf : f ∈ testFunctions G)
     exact h3.symm
   rw [Finset.sum_eq_single (QuotientGroup.mk g : G ⧸ K)]
   · change _ = f _ • ((K : Set G).indicator (1 : G → ℂ) _ • π.ρ g v)
-    rw [Set.indicator_of_mem (show _ ∈ (K : Set G) from (hmem _).2 rfl), hfg, Pi.one_apply, one_smul]
+    rw [Set.indicator_of_mem (show _ ∈ (K : Set G) from (hmem _).2 rfl), hfg, Pi.one_apply,
+      one_smul]
   · intro c _ hc
     change f _ • ((K : Set G).indicator (1 : G → ℂ) _ • π.ρ g v) = 0
     rw [Set.indicator_of_notMem (show _ ∉ (K : Set G) from fun h => hc ((hmem c).1 h)), zero_smul,
@@ -190,39 +191,14 @@ def opOfFamily {ι : Type*} (x : ι → π.H) : ↥(biInvariantTestFunctions K) 
 
 variable {π}
 
-omit [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G] in
-/-- `1_{K g K}` is a bi-`K`-invariant test function. -/
-theorem indicator_doubleCoset_mem (hKo : IsOpen (K : Set G)) (hKc : IsCompact (K : Set G)) (g : G) :
-    (DoubleCoset.doubleCoset g (K : Set G) K).indicator (1 : G → ℂ) ∈
-      biInvariantTestFunctions K := by
-  have ho : IsOpen (DoubleCoset.doubleCoset g (K : Set G) K) := hKo.mul_left
-  have hc : IsCompact (DoubleCoset.doubleCoset g (K : Set G) K) :=
-    (hKc.mul isCompact_singleton).mul hKc
-  refine ⟨indicator_mem_testFunctions hc ⟨hc.isClosed, ho⟩, fun k hk x => ⟨?_, ?_⟩⟩
-  · refine Set.indicator_eq_indicator ?_ rfl
-    simp only [DoubleCoset.mem_doubleCoset]
-    constructor
-    · rintro ⟨a, ha, b, hb, h⟩
-      exact ⟨k⁻¹ * a, K.mul_mem (K.inv_mem hk) ha, b, hb, by
-        rw [mul_assoc k⁻¹, mul_assoc k⁻¹, ← h, inv_mul_cancel_left]⟩
-    · rintro ⟨a, ha, b, hb, rfl⟩
-      exact ⟨k * a, K.mul_mem hk ha, b, hb, by simp only [mul_assoc]⟩
-  · refine Set.indicator_eq_indicator ?_ rfl
-    simp only [DoubleCoset.mem_doubleCoset]
-    constructor
-    · rintro ⟨a, ha, b, hb, h⟩
-      exact ⟨a, ha, b * k⁻¹, K.mul_mem hb (K.inv_mem hk), by
-        rw [← mul_assoc, ← h, mul_inv_cancel_right]⟩
-    · rintro ⟨a, ha, b, hb, rfl⟩
-      exact ⟨a, ha, b * k, K.mul_mem hb hk, by simp only [mul_assoc]⟩
-
 /-- `π(1_K) π(g) v` is a multiple of `π(1_{K g K}) v` for `v ∈ π^K`, with a factor that does not
 depend on `v`. -/
 theorem exists_opOf_indicator_rho_eq [(Measure.haar : Measure G).IsMulRightInvariant]
     (hKo : IsOpen (K : Set G)) (hKc : IsCompact (K : Set G)) (g : G) :
     ∃ c : ℂ, ∀ v ∈ fixedSpace π K, opOf π ((K : Set G).indicator 1) (π.ρ g v) =
       c • opOf π ((DoubleCoset.doubleCoset g (K : Set G) K).indicator 1) v := by
-  obtain ⟨ht, hbi⟩ := indicator_doubleCoset_mem hKo hKc g
+  obtain ⟨ht, hbi⟩ := indicator_doubleCoset_mem hKo hKc g 1
+  rw [one_smul] at ht hbi
   set E := opOf π ((K : Set G).indicator 1)
   set φ : G → ℂ := (DoubleCoset.doubleCoset g (K : Set G) K).indicator 1
   set vK := ∫ g, (K : Set G).indicator (1 : G → ℂ) g ∂(Measure.haar : Measure G)
@@ -372,7 +348,9 @@ theorem exists_opOf_eq_of_commute [(Measure.haar : Measure G).IsMulRightInvarian
       (hWcl.preimage Φ.continuous)
     rintro _ ⟨g, rfl⟩
     obtain ⟨c, hc⟩ := exists_opOf_indicator_rho_eq (π := π) hKo hKc g
-    exact ⟨c • ⟨_, indicator_doubleCoset_mem hKo hKc g⟩, (map_smul _ _ _).trans
+    have hmem := indicator_doubleCoset_mem hKo hKc g 1
+    rw [one_smul] at hmem
+    exact ⟨c • ⟨_, hmem⟩, (map_smul _ _ _).trans
       (funext fun i => (hc (x i) (b i).2).symm)⟩
   obtain ⟨f, hf⟩ := hΦ (apply_mem_closedSpan hcomm (WithLp.toLp 2 x))
   have hEA (v : π.H) : E (A v) = vK • A v :=
