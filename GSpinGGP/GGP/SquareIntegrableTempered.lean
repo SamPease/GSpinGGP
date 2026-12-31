@@ -56,7 +56,8 @@ theorem IsSquareIntegrable.weaklyContainedIn_leftRegular {ω : UnitaryRep ↥L.M
   have : LocallyCompactSpace ↥d.G :=
     subgroup_locallyCompactSpace_of_isClosed F d.ambient d.G d.isClosed_G
   have : SecondCountableTopology ↥d.G := subgroup_secondCountableTopology F d.ambient d.G
-  have : LocallyCompactSpace ↥L.M := L.isLevi.isClosed.isClosedEmbedding_subtypeVal.locallyCompactSpace
+  have : LocallyCompactSpace ↥L.M :=
+    L.isLevi.isClosed.isClosedEmbedding_subtypeVal.locallyCompactSpace
   have : (Measure.haar : Measure ↥L.M).IsMulRightInvariant :=
     Measure.isMulRightInvariant_of_modularCharacter_eq_one_of_regular _ fun m =>
       L.modularCharacter_M_eq_one m
@@ -70,7 +71,8 @@ theorem IsSquareIntegrable.weaklyContainedIn_leftRegular {ω : UnitaryRep ↥L.M
         (d.latticeK L.bWFin L.bVFin : Set ↥d.G) := by
     ext a
     change Multiplicative.ofAdd (L.HM a.val) = 1 ↔ ((a.val : ↥L.M) : ↥d.G) ∈ d.latticeK _ _
-    exact (Equiv.apply_eq_iff_eq Multiplicative.ofAdd).trans (L.HM_eq_zero_iff_mem_latticeK a.property)
+    exact (Equiv.apply_eq_iff_eq Multiplicative.ofAdd).trans
+      (L.HM_eq_zero_iff_mem_latticeK a.property)
   have hker_open : IsOpen (((L.HMHom.comp (L.AMF.subgroupOf L.M).subtype).ker :
       Subgroup ↥(L.AMF.subgroupOf L.M)) : Set ↥(L.AMF.subgroupOf L.M)) := by
     rw [hker_eq]

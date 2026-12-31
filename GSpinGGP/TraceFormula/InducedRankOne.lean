@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.GGP.InducedIntertwining
 import GSpinGGP.GGP.MultOne
 import GSpinGGP.GGP.RegularTwists
+import GSpinGGP.GGP.SquareIntegrableTempered
 import GSpinGGP.GGP.WavePacketChi
 import GSpinGGP.Literature.ParabolicInductionFiniteLength
 import GSpinGGP.TraceFormula.LpiSmooth
@@ -27,8 +28,7 @@ this file establishes three main results:
    hypotheses of `ParIndData.exists_wavePacketChi` on `L.chiSlice`.
 
 2. **Rank at most one everywhere on the slice** (`ParIndData.Lpi_mul_Lpi_of_isSquareIntegrable`,
-   `ParIndData.Lpi_mul_Lpi_parInd_of_isSquareIntegrable`,
-   `ParIndData.LpiOp_LpiSandwichOn_of_isSquareIntegrable`): at every `G`-regular twist,
+   `ParIndData.Lpi_mul_Lpi_parInd_of_isSquareIntegrable`): at every `G`-regular twist,
    `i_P^G(σ_ν)` is irreducible (`waldspurger2003_prop_IV_2_2_i`) and admissible, hence has
    `m(π_ν) ≤ 1` (`mult_le_one_of_isIrreducible_smoothRep`). Since `G`-regular twists are dense in
    every translate `ν + (a_M^G)^*` (`ParIndData.dense_isGRegular_unramTwist_shift`), continuity
@@ -37,20 +37,21 @@ this file establishes three main results:
    every `ν ∈ L.chiSlice` (in particular at `ν = 0`, for `d.parInd D` itself).
 
 3. **Multiplicity at most one for finite-length induced representations from rank at most one**
-   (`GGPData.mult_le_one_of_Lpi_rank_le_one`,
-   `ParIndData.mult_parInd_le_one_of_isSquareIntegrable`,
+   (`ParIndData.mult_parInd_le_one_of_isSquareIntegrable`,
    `ParIndData.mult_parInd_le_one_of_isSquareIntegrable_of_isTempCC`,
-   `GGPData.mult_parInd_le_one_of_isometry_squareIntegrable`): given that every irreducible
-   constituent `τ` with `m(τ) ≠ 0` has `𝓛_τ ≠ 0` (`h921`), rank `≤ 1` on `π` and orthogonality
-   (`Lpi_eq_zero_of_inner_eq_zero`) force at most one irreducible orthogonal summand of `π` to
-   have `𝓛_τ ≠ 0` (even in the presence of isotypic multiplicity `> 1`), whence `m(π) ≤ 1` by
-   strong induction on `dim π^K`.
+   `GGPData.mult_le_one_of_isometry_squareIntegrable`): given that every irreducible unitary
+   representation `τ` embedding isometrically and equivariantly into `π` with `m(τ) ≠ 0` has
+   `𝓛_τ ≠ 0` (`h921`), rank `≤ 1` on `π` and orthogonality (`Lpi_eq_zero_of_inner_eq_zero`) force
+   at most one irreducible orthogonal summand of `π` to have `𝓛_τ ≠ 0` (even in the presence of
+   isotypic multiplicity `> 1`), whence `m(π) ≤ 1` by strong induction on `dim π^K`.
 
-**Three cases.** All statements inherit `[PAdicField F]` from `GGPData`, `ReducedLeviDatum`,
-`LpiSmooth`, `MultOne`, `waldspurger2003_prop_IV_2_2_i`, and `casselman_isFiniteLength_smoothInd`.
-Over `ℝ` and `ℂ`, the counterparts use `(𝔤, K)`-modules, Wallach's irreducibility theorems
-(*Real reductive groups II*, Cor. 12.5.4 / Thm. 13.6.1), and Sun–Zhu / Aizenbud–Gourevitch–Rallis–
-Schiffmann multiplicity one in place of `waldspurger2003_prop_IV_2_2_i` and `panYan_mult_le_one`.
+**Three cases.** All statements inherit `[PAdicField F]` from `ReducedLeviDatum`, `LpiOp`
+(`TraceFormula/LpiSmooth.lean`), `GGP/MultOne.lean`, `waldspurger2003_prop_IV_2_2_i`, and
+`casselman_isFiniteLength_smoothInd`. Over `ℝ` and `ℂ`, the counterparts use `(𝔤, K)`-modules,
+Wallach's irreducibility theorems (*Real reductive groups II*, Cor. 12.5.4 / Thm. 13.6.1), and
+archimedean multiplicity one for `GSpin` (Emory–Kim–Maiti, arXiv:2409.09320 in the codimension-one
+case; the general Bessel case `r > 0` requires its own reference or argument) in place of
+`waldspurger2003_prop_IV_2_2_i` and `panYan_mult_le_one`.
 -/
 
 noncomputable section
@@ -196,8 +197,7 @@ theorem Lpi_mul_Lpi_parInd_of_isSquareIntegrable
   have hsm : ∀ {v : (d.parInd D).H}, v ∈ localSmoothVectors F (d.parInd D) →
       U v ∈ localSmoothVectors F (d.parInd (D.unramTwist L hL 0)) := fun {v} hv => by
     rw [localSmoothVectors_of_isUltrametricDist] at hv ⊢
-    obtain ⟨K₀, hK₀, hfix⟩ := (mem_smoothVectors_iff _).1 hv
-    exact (mem_smoothVectors_iff _).2 ⟨K₀, hK₀, fun k hk => by rw [← hU k v, hfix k hk]⟩
+    exact mem_smoothVectors_of_intertwines U hU hv
   have hLpi : ∀ x y : (d.parInd D).H,
       d.Lpi χ ψ IW (d.parInd D) x y =
         d.Lpi χ ψ IW (d.parInd (D.unramTwist L hL 0)) (U x) (U y) := fun x y =>
@@ -206,51 +206,9 @@ theorem Lpi_mul_Lpi_parInd_of_isSquareIntegrable
   exact D.Lpi_mul_Lpi_of_isSquareIntegrable L hL hsq ψ IW hχ L.chiSlice.zero_mem
     (hsm ha) (hsm hb) (hsm hc) (hsm he)
 
-/-- **Operator rank-one identity `𝓛_{π_ν}(S L_{π_ν} T) = 𝓛_{π_ν}(S) 𝓛_{π_ν}(T)` everywhere on
-`L.chiSlice`** for `σ` square-integrable modulo `A_M(F)`. -/
-theorem LpiOp_LpiSandwichOn_of_isSquareIntegrable
-    (hsq : L.IsSquareIntegrable (D.leviRep hL))
-    {χ : CentralCharOn d} (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum)
-    (hχ : HasCentralChar (d.parInd D) d.AG (fun a => ((χ.toHom a : Circle) : ℂ)))
-    {ν : L.aMDual} (hν : ν ∈ L.chiSlice)
-    {K' : Subgroup ↥d.G} (hK'o : IsOpen (K' : Set ↥d.G))
-    [FiniteDimensional ℂ (fixedSpace (d.parInd (D.unramTwist L hL ν)) K')]
-    {S T : (d.parInd (D.unramTwist L hL ν)).H →L[ℂ] (d.parInd (D.unramTwist L hL ν)).H}
-    (hS : ∀ k ∈ K', (d.parInd (D.unramTwist L hL ν)).ρ k ∘L S = S ∧
-      S ∘L (d.parInd (D.unramTwist L hL ν)).ρ k = S)
-    (hT : ∀ k ∈ K', (d.parInd (D.unramTwist L hL ν)).ρ k ∘L T = T ∧
-      T ∘L (d.parInd (D.unramTwist L hL ν)).ρ k = T) :
-    d.LpiOp χ ψ IW (d.parInd (D.unramTwist L hL ν))
-        (d.LpiSandwichOn χ ψ IW (d.parInd (D.unramTwist L hL ν))
-          (fixedSpace (d.parInd (D.unramTwist L hL ν)) K') S T) =
-      d.LpiOp χ ψ IW (d.parInd (D.unramTwist L hL ν)) S *
-      d.LpiOp χ ψ IW (d.parInd (D.unramTwist L hL ν)) T := by
-  have hW_sm : fixedSpace (d.parInd (D.unramTwist L hL ν)) K' ≤
-      localSmoothVectors F (d.parInd (D.unramTwist L hL ν)) :=
-    (fixedSpace_le_smoothVectors _ hK'o).trans (localSmoothVectors_of_isUltrametricDist _).ge
-  exact d.LpiOp_LpiSandwichOn χ ψ IW
-    (fun _ ha _ hb _ hc _ he =>
-      D.Lpi_mul_Lpi_of_isSquareIntegrable L hL hsq ψ IW hχ hν ha hb hc he)
-    hK'o
-    (fun _ hx _ hy => D.matCoeff_unramTwist_mem_weakSchwartzChi L hL IW
-      (ParIndData.isAdmissible_σ_of_isSquareIntegrable hsq)
-      (D.weaklyContainedIn_σ_of_isSquareIntegrable L hL hsq)
-      hχ hν (hW_sm hx) (hW_sm hy))
-    hS hT
-
 end ParIndData
 
 /-! ## 3. Multiplicity at most one from rank at most one and orthogonal summands -/
-
-/-- Inclusion of smooth vectors of a closed invariant subrepresentation into `smoothVectors`. -/
-private theorem coe_mem_smoothVectors_of_subrep {G : Type*} [Group G] [TopologicalSpace G]
-    [SeparatelyContinuousMul G]
-    {π : UnitaryRep G} {W : Submodule ℂ π.H} (hW : IsClosed (W : Set π.H))
-    (hWi : ∀ g, ∀ v ∈ W, π.ρ g v ∈ W) {v : (π.subrep W hW hWi).H}
-    (hv : v ∈ smoothVectors (π.subrep W hW hWi)) :
-    v.val ∈ smoothVectors π := by
-  obtain ⟨U, hUo, hfix⟩ := (mem_smoothVectors_iff _).1 hv
-  exact (mem_smoothVectors_iff _).2 ⟨U, hUo, fun k hk => congrArg Subtype.val (hfix k hk)⟩
 
 /-- `𝓛_{π|_W}(a, b) = 𝓛_π(a, b)` for a closed invariant subrepresentation `W`. -/
 private theorem Lpi_subrep_eq (χ : CentralCharOn d) (ψ : NontrivialAddChar F)
@@ -276,67 +234,16 @@ private theorem subrep_Lpi_rank_le_one (χ : CentralCharOn d) (ψ : NontrivialAd
       d.Lpi χ ψ IW (π.subrep W hW hWi) a b * d.Lpi χ ψ IW (π.subrep W hW hWi) c e =
       d.Lpi χ ψ IW (π.subrep W hW hWi) a e * d.Lpi χ ψ IW (π.subrep W hW hWi) c b := by
   intro a ha b hb c hc e he
+  have hcoe := fun {v : (π.subrep W hW hWi).H} (hv : v ∈ smoothVectors (π.subrep W hW hWi)) =>
+    map_mem_smoothVectors (A := W.subtypeₗᵢ.toContinuousLinearMap) (fun _ _ => rfl) hv
   rw [d.Lpi_subrep_eq χ ψ IW π W hW hWi a b, d.Lpi_subrep_eq χ ψ IW π W hW hWi c e,
     d.Lpi_subrep_eq χ ψ IW π W hW hWi a e, d.Lpi_subrep_eq χ ψ IW π W hW hWi c b]
-  exact hrank a.val (coe_mem_smoothVectors_of_subrep hW hWi ha)
-    b.val (coe_mem_smoothVectors_of_subrep hW hWi hb)
-    c.val (coe_mem_smoothVectors_of_subrep hW hWi hc)
-    e.val (coe_mem_smoothVectors_of_subrep hW hWi he)
-
-/-- Transport `h921` (`m(τ) ≠ 0 → 𝓛_τ ≠ 0` on irreducible closed invariant subrepresentations)
-from `π` to any closed invariant subrepresentation `π.subrep W₀ hW₀ hW₀i`. -/
-private theorem subrep_h921_of_subrep (χ : CentralCharOn d) (ψ : NontrivialAddChar F)
-    (IW : d.IwasawaDatum) {π : UnitaryRep ↥d.G}
-    {W₀ : Submodule ℂ π.H} (hW₀ : IsClosed (W₀ : Set π.H)) (hW₀i : ∀ g, ∀ v ∈ W₀, π.ρ g v ∈ W₀)
-    (h921 : ∀ (W : Submodule ℂ π.H) (hW : IsClosed (W : Set π.H))
-      (hWi : ∀ g, ∀ v ∈ W, π.ρ g v ∈ W),
-      (π.subrep W hW hWi).IsIrreducible →
-      mult ψ d (π.subrep W hW hWi) ≠ 0 →
-      ∃ a ∈ smoothVectors (π.subrep W hW hWi),
-      ∃ b ∈ smoothVectors (π.subrep W hW hWi),
-        d.Lpi χ ψ IW (π.subrep W hW hWi) a b ≠ 0)
-    (U : Submodule ℂ (π.subrep W₀ hW₀ hW₀i).H) (hU : IsClosed (U : Set (π.subrep W₀ hW₀ hW₀i).H))
-    (hUi : ∀ g, ∀ v ∈ U, (π.subrep W₀ hW₀ hW₀i).ρ g v ∈ U)
-    (hUirr : ((π.subrep W₀ hW₀ hW₀i).subrep U hU hUi).IsIrreducible)
-    (hUm : mult ψ d ((π.subrep W₀ hW₀ hW₀i).subrep U hU hUi) ≠ 0) :
-    ∃ a ∈ smoothVectors ((π.subrep W₀ hW₀ hW₀i).subrep U hU hUi),
-    ∃ b ∈ smoothVectors ((π.subrep W₀ hW₀ hW₀i).subrep U hU hUi),
-      d.Lpi χ ψ IW ((π.subrep W₀ hW₀ hW₀i).subrep U hU hUi) a b ≠ 0 := by
-  let U' : Submodule ℂ π.H := U.map W₀.subtype
-  have hU'c : IsClosed (U' : Set π.H) :=
-    hW₀.isClosedEmbedding_subtypeVal.isClosedMap _ hU
-  have hU'i : ∀ g, ∀ v ∈ U', π.ρ g v ∈ U' := by
-    rintro g _ ⟨x, hx, rfl⟩
-    exact ⟨_, hUi g x hx, rfl⟩
-  let eU : ((π.subrep W₀ hW₀ hW₀i).subrep U hU hUi).H ≃ₗᵢ[ℂ] (π.subrep U' hU'c hU'i).H :=
-    LinearIsometryEquiv.ofSurjective
-      { toLinearMap := LinearMap.codRestrict U' (W₀.subtype.comp U.subtype)
-          (fun x => ⟨x.val, x.property, rfl⟩)
-        norm_map' := fun _ => rfl }
-      (by rintro ⟨_, ⟨x, hx, rfl⟩⟩; exact ⟨⟨x, hx⟩, rfl⟩)
-  have heU : ∀ g v, eU (((π.subrep W₀ hW₀ hW₀i).subrep U hU hUi).ρ g v) =
-      (π.subrep U' hU'c hU'i).ρ g (eU v) := fun _ _ => rfl
-  have hU'irr : (π.subrep U' hU'c hU'i).IsIrreducible :=
-    (UnitaryRep.isIrreducible_congr ⟨eU, heU⟩).1 hUirr
-  have hU'm : mult ψ d (π.subrep U' hU'c hU'i) ≠ 0 := by
-    rw [mult_eq_multiplicity] at hUm ⊢
-    rwa [← multiplicity_congr ⟨eU, heU⟩ d.H (d.xi ψ.toAddChar)]
-  obtain ⟨a, ha, b, hb, hab⟩ := h921 U' hU'c hU'i hU'irr hU'm
-  refine ⟨eU.symm a, ?_, eU.symm b, ?_, ?_⟩
-  · obtain ⟨V, hVo, hfix⟩ := (mem_smoothVectors_iff _).1 ha
-    exact (mem_smoothVectors_iff _).2 ⟨V, hVo, fun k hk => by
-      apply eU.injective; rw [heU, eU.apply_symm_apply, hfix k hk]⟩
-  · obtain ⟨V, hVo, hfix⟩ := (mem_smoothVectors_iff _).1 hb
-    exact (mem_smoothVectors_iff _).2 ⟨V, hVo, fun k hk => by
-      apply eU.injective; rw [heU, eU.apply_symm_apply, hfix k hk]⟩
-  · have hmap := d.Lpi_map (χ := χ) ψ IW eU.toLinearIsometry (eU.symm a) (eU.symm b) heU
-    simp only [LinearIsometryEquiv.coe_toLinearIsometry, eU.apply_symm_apply] at hmap
-    exact hmap.symm.trans_ne hab
+  exact hrank a.val (hcoe ha) b.val (hcoe hb) c.val (hcoe hc) e.val (hcoe he)
 
 /-- **Core induction for `mult_le_one_of_Lpi_rank_le_one`**: if `π` is admissible, every nonzero
 closed invariant subspace meets `π^K`, `𝓛_π` has rank `≤ 1` on `smoothVectors π`, and every
-irreducible closed invariant subrepresentation `τ` of `π` satisfies `m(τ) ≠ 0 → 𝓛_τ ≠ 0`, then
-`m(π) ≤ 1` and `𝓛_π = 0 → m(π) = 0`. -/
+irreducible `τ` embedding isometrically and equivariantly into `π` satisfies `m(τ) ≠ 0 → 𝓛_τ ≠ 0`,
+then `m(π) ≤ 1` and `𝓛_π = 0 → m(π) = 0`. -/
 private theorem mult_le_one_and_eq_zero_of_Lpi_rank_le_one
     (χ : CentralCharOn d) (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum)
     {K : Subgroup ↥d.G} (hKo : IsOpen (K : Set ↥d.G)) (hKc : IsCompact (K : Set ↥d.G)) :
@@ -344,42 +251,25 @@ private theorem mult_le_one_and_eq_zero_of_Lpi_rank_le_one
       IsAdmissible π →
       (∀ W : Submodule ℂ π.H, IsClosed (W : Set π.H) → (∀ g, ∀ v ∈ W, π.ρ g v ∈ W) →
         W ≠ ⊥ → W ⊓ fixedSpace π K ≠ ⊥) →
-      Module.finrank ℂ ↥(fixedSpace π K) ≤ N →
+      Module.finrank ℂ ↥(fixedSpace π K) = N →
       (∀ a ∈ smoothVectors π, ∀ b ∈ smoothVectors π,
         ∀ c ∈ smoothVectors π, ∀ e ∈ smoothVectors π,
           d.Lpi χ ψ IW π a b * d.Lpi χ ψ IW π c e =
           d.Lpi χ ψ IW π a e * d.Lpi χ ψ IW π c b) →
-      (∀ (W : Submodule ℂ π.H) (hW : IsClosed (W : Set π.H))
-        (hWi : ∀ g, ∀ v ∈ W, π.ρ g v ∈ W),
-        (π.subrep W hW hWi).IsIrreducible →
-        mult ψ d (π.subrep W hW hWi) ≠ 0 →
-        ∃ a ∈ smoothVectors (π.subrep W hW hWi),
-        ∃ b ∈ smoothVectors (π.subrep W hW hWi),
-          d.Lpi χ ψ IW (π.subrep W hW hWi) a b ≠ 0) →
+      (∀ (τ : UnitaryRep ↥d.G) (T : τ.H →ₗᵢ[ℂ] π.H),
+        (∀ g v, T (τ.ρ g v) = π.ρ g (T v)) → τ.IsIrreducible → mult ψ d τ ≠ 0 →
+        ∃ a ∈ smoothVectors τ, ∃ b ∈ smoothVectors τ, d.Lpi χ ψ IW τ a b ≠ 0) →
       mult ψ d π ≤ 1 ∧
       ((∀ a ∈ smoothVectors π, ∀ b ∈ smoothVectors π, d.Lpi χ ψ IW π a b = 0) →
         mult ψ d π = 0) := by
   intro N
-  induction N with
-  | zero =>
-    intro π hadm hK hN _ _
-    have : FiniteDimensional ℂ ↥(fixedSpace π K) := hadm K hKo hKc
-    have hbot : fixedSpace π K = ⊥ :=
-      Submodule.finrank_eq_zero.1 (Nat.eq_zero_of_le_zero hN)
-    have : Subsingleton π.H := by
-      by_contra hnt
-      rw [not_subsingleton_iff_nontrivial] at hnt
-      have hne := hK ⊤ isClosed_univ (fun _ _ _ => trivial) top_ne_bot
-      rw [top_inf_eq, hbot] at hne
-      exact hne rfl
-    have hm0 : mult ψ d π = 0 := by
-      rw [mult_eq_multiplicity]
-      exact π.multiplicity_eq_zero_of_subsingleton d.H (d.xi ψ.toAddChar)
-    exact ⟨hm0 ▸ zero_le, fun _ => hm0⟩
-  | succ N ih =>
+  induction N using Nat.strong_induction_on with
+  | ind N ih =>
     intro π hadm hK hN hrank h921
     by_cases hnt : Nontrivial π.H
-    · have : FiniteDimensional ℂ ↥(fixedSpace π K) := hadm K hKo hKc
+    · -- Step 1: split off an irreducible closed invariant subrepresentation `W` and its
+      -- orthogonal complement `Wᗮ`, whose `K`-fixed dimension strictly drops.
+      have : FiniteDimensional ℂ ↥(fixedSpace π K) := hadm K hKo hKc
       obtain ⟨W, hW, hWi, hirr, hne⟩ :=
         π.exists_isIrreducible_subrep K (hadm K hKo hKc) hK
       have hWo : IsClosed (Wᗮ : Set π.H) := Submodule.isClosed_orthogonal W
@@ -387,25 +277,29 @@ private theorem mult_le_one_and_eq_zero_of_Lpi_rank_le_one
         fun g _ hv => π.isUnitary.apply_mem_orthogonal hWi g hv
       let τ₁ := π.subrep W hW hWi
       let τ₂ := π.subrep Wᗮ hWo hWoi
-      have hlt : Module.finrank ℂ ↥(fixedSpace τ₂ K) < Module.finrank ℂ ↥(fixedSpace π K) :=
-        π.finrank_fixedSpace_subrepOrth_lt K W hWi hne
-      have hN₂ : Module.finrank ℂ ↥(fixedSpace τ₂ K) ≤ N := Nat.lt_succ_iff.1 (hlt.trans_le hN)
-      obtain ⟨hm₂_le, hm₂_zero⟩ := ih τ₂ (π.isAdmissible_subrep hadm Wᗮ hWo hWoi)
-        (π.inf_fixedSpace_ne_bot_subrep K hK Wᗮ hWo hWoi) hN₂
+      have hlt : Module.finrank ℂ ↥(fixedSpace τ₂ K) < N :=
+        hN ▸ π.finrank_fixedSpace_subrepOrth_lt K W hWi hne
+      -- Step 2: apply the induction hypothesis to `τ₂`, and multiplicity one / `h921` to `τ₁`.
+      obtain ⟨hm₂_le, hm₂_zero⟩ := ih _ hlt τ₂ (π.isAdmissible_subrep hadm Wᗮ hWo hWoi)
+        (π.inf_fixedSpace_ne_bot_subrep K hK Wᗮ hWo hWoi) rfl
         (d.subrep_Lpi_rank_le_one χ ψ IW π Wᗮ hWo hWoi hrank)
-        (d.subrep_h921_of_subrep χ ψ IW hWo hWoi h921)
+        (fun τ T hT => h921 τ (Wᗮ.subtypeₗᵢ.comp T) (fun g v => congrArg Subtype.val (hT g v)))
       have hm₁_le : mult ψ d τ₁ ≤ 1 := by
         rw [mult_eq_multiplicity]
         exact mult_le_one_of_isIrreducible d ψ τ₁ hirr
       have hm₁_zero : (∀ a ∈ smoothVectors τ₁, ∀ b ∈ smoothVectors τ₁,
           d.Lpi χ ψ IW τ₁ a b = 0) → mult ψ d τ₁ = 0 := fun h0 => by
         by_contra hne0
-        obtain ⟨a, ha, b, hb, hab⟩ := h921 W hW hWi hirr hne0
+        obtain ⟨a, ha, b, hb, hab⟩ := h921 τ₁ W.subtypeₗᵢ (fun _ _ => rfl) hirr hne0
         exact hab (h0 a ha b hb)
       have hadd : mult ψ d π = mult ψ d τ₁ + mult ψ d τ₂ := by
         simp only [mult_eq_multiplicity]
         exact π.multiplicity_eq_add_subrep W hW hWi d.H (d.xi ψ.toAddChar)
-      -- Orthogonality dichotomy: rank `≤ 1` forces either `𝓛_{τ₁} = 0` or `𝓛_{τ₂} = 0`.
+      have hcoe₁ := fun {v : τ₁.H} (hv : v ∈ smoothVectors τ₁) =>
+        map_mem_smoothVectors (A := W.subtypeₗᵢ.toContinuousLinearMap) (fun _ _ => rfl) hv
+      have hcoe₂ := fun {v : τ₂.H} (hv : v ∈ smoothVectors τ₂) =>
+        map_mem_smoothVectors (A := Wᗮ.subtypeₗᵢ.toContinuousLinearMap) (fun _ _ => rfl) hv
+      -- Step 3: orthogonality dichotomy — rank `≤ 1` forces either `𝓛_{τ₁} = 0` or `𝓛_{τ₂} = 0`.
       have hdich : (∀ a ∈ smoothVectors τ₁, ∀ b ∈ smoothVectors τ₁,
             d.Lpi χ ψ IW τ₁ a b = 0) ∨
           (∀ c ∈ smoothVectors τ₂, ∀ e ∈ smoothVectors τ₂,
@@ -416,15 +310,13 @@ private theorem mult_le_one_and_eq_zero_of_Lpi_rank_le_one
         have hae : d.Lpi χ ψ IW π a.val e.val = 0 :=
           d.Lpi_eq_zero_of_inner_eq_zero ψ IW fun h =>
             inner_eq_zero_symm.1 ((hWoi h e.val e.property) a.val a.property)
-        have hmul := hrank a.val (coe_mem_smoothVectors_of_subrep hW hWi ha)
-          b.val (coe_mem_smoothVectors_of_subrep hW hWi hb)
-          c.val (coe_mem_smoothVectors_of_subrep hWo hWoi hc)
-          e.val (coe_mem_smoothVectors_of_subrep hWo hWoi he)
+        have hmul := hrank a.val (hcoe₁ ha) b.val (hcoe₁ hb) c.val (hcoe₂ hc) e.val (hcoe₂ he)
         have hprod : d.Lpi χ ψ IW τ₁ a b * d.Lpi χ ψ IW τ₂ c e = 0 :=
           (congrArg₂ (· * ·) (d.Lpi_subrep_eq χ ψ IW π W hW hWi a b)
             (d.Lpi_subrep_eq χ ψ IW π Wᗮ hWo hWoi c e)).trans
             (hmul.trans (by rw [hae, zero_mul]))
         exact mul_ne_zero hab hce hprod
+      -- Step 4: combine via `m(π) = m(τ₁) + m(τ₂)`.
       refine ⟨?_, fun h0 => ?_⟩
       · rw [hadd]
         rcases hdich with h1 | h2
@@ -432,15 +324,13 @@ private theorem mult_le_one_and_eq_zero_of_Lpi_rank_le_one
         · rw [hm₂_zero h2, add_zero]; exact hm₁_le
       · rw [hadd,
           hm₁_zero (fun a ha b hb =>
-            (d.Lpi_subrep_eq χ ψ IW π W hW hWi a b).trans
-              (h0 a.val (coe_mem_smoothVectors_of_subrep hW hWi ha)
-                b.val (coe_mem_smoothVectors_of_subrep hW hWi hb))),
+            (d.Lpi_subrep_eq χ ψ IW π W hW hWi a b).trans (h0 a.val (hcoe₁ ha) b.val (hcoe₁ hb))),
           hm₂_zero (fun c hc e he =>
             (d.Lpi_subrep_eq χ ψ IW π Wᗮ hWo hWoi c e).trans
-              (h0 c.val (coe_mem_smoothVectors_of_subrep hWo hWoi hc)
-                e.val (coe_mem_smoothVectors_of_subrep hWo hWoi he))),
+              (h0 c.val (hcoe₂ hc) e.val (hcoe₂ he))),
           add_zero]
-    · rw [not_nontrivial_iff_subsingleton] at hnt
+    · -- Base case: `π.H` is trivial, so `m(π) = 0`.
+      rw [not_nontrivial_iff_subsingleton] at hnt
       have hm0 : mult ψ d π = 0 := by
         rw [mult_eq_multiplicity]
         exact π.multiplicity_eq_zero_of_subsingleton d.H (d.xi ψ.toAddChar)
@@ -448,9 +338,9 @@ private theorem mult_le_one_and_eq_zero_of_Lpi_rank_le_one
 
 /-- **Multiplicity at most one from rank at most one on smooth vectors** (general admissible
 finite-length `π`): if `π` is admissible with finite-length smooth part, `𝓛_π` has rank at most
-one on `localSmoothVectors F π`, and every irreducible closed invariant subrepresentation `τ` of
-`π` satisfies `m(τ) ≠ 0 → 𝓛_τ ≠ 0` (`h921`), then `m(π) ≤ 1`. -/
-theorem mult_le_one_of_Lpi_rank_le_one
+one on `localSmoothVectors F π`, and every irreducible `τ` embedding isometrically and
+equivariantly into `π` satisfies `m(τ) ≠ 0 → 𝓛_τ ≠ 0` (`h921`), then `m(π) ≤ 1`. -/
+private theorem mult_le_one_of_Lpi_rank_le_one
     (χ : CentralCharOn d) (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum)
     {π : UnitaryRep ↥d.G} (hadm : IsAdmissible π)
     (hfin : IsFiniteLength (MonoidAlgebra ℂ ↥d.G) (smoothRep π).asModule)
@@ -458,13 +348,10 @@ theorem mult_le_one_of_Lpi_rank_le_one
       ∀ c ∈ localSmoothVectors F π, ∀ e ∈ localSmoothVectors F π,
         d.Lpi χ ψ IW π a b * d.Lpi χ ψ IW π c e =
         d.Lpi χ ψ IW π a e * d.Lpi χ ψ IW π c b)
-    (h921 : ∀ (W : Submodule ℂ π.H) (hW : IsClosed (W : Set π.H))
-      (hWi : ∀ g, ∀ v ∈ W, π.ρ g v ∈ W),
-      (π.subrep W hW hWi).IsIrreducible →
-      mult ψ d (π.subrep W hW hWi) ≠ 0 →
-      ∃ a ∈ localSmoothVectors F (π.subrep W hW hWi),
-      ∃ b ∈ localSmoothVectors F (π.subrep W hW hWi),
-        d.Lpi χ ψ IW (π.subrep W hW hWi) a b ≠ 0) :
+    (h921 : ∀ (τ : UnitaryRep ↥d.G) (T : τ.H →ₗᵢ[ℂ] π.H),
+      (∀ g v, T (τ.ρ g v) = π.ρ g (T v)) → τ.IsIrreducible → mult ψ d τ ≠ 0 →
+      ∃ a ∈ localSmoothVectors F τ, ∃ b ∈ localSmoothVectors F τ,
+        d.Lpi χ ψ IW τ a b ≠ 0) :
     mult ψ d π ≤ 1 := by
   have := totallyDisconnectedSpace_subgroup F d.ambient d.G
   have hG := exists_compactOpenSubgroup_subset (G₀ := ↥d.G)
@@ -476,37 +363,37 @@ theorem mult_le_one_of_Lpi_rank_le_one
         d.Lpi χ ψ IW π a b * d.Lpi χ ψ IW π c e =
         d.Lpi χ ψ IW π a e * d.Lpi χ ψ IW π c b := by
     simpa only [localSmoothVectors_of_isUltrametricDist] using hrank
-  have h921' : ∀ (W : Submodule ℂ π.H) (hW : IsClosed (W : Set π.H))
-      (hWi : ∀ g, ∀ v ∈ W, π.ρ g v ∈ W),
-      (π.subrep W hW hWi).IsIrreducible →
-      mult ψ d (π.subrep W hW hWi) ≠ 0 →
-      ∃ a ∈ smoothVectors (π.subrep W hW hWi),
-      ∃ b ∈ smoothVectors (π.subrep W hW hWi),
-        d.Lpi χ ψ IW (π.subrep W hW hWi) a b ≠ 0 := by
+  have h921' : ∀ (τ : UnitaryRep ↥d.G) (T : τ.H →ₗᵢ[ℂ] π.H),
+      (∀ g v, T (τ.ρ g v) = π.ρ g (T v)) → τ.IsIrreducible → mult ψ d τ ≠ 0 →
+      ∃ a ∈ smoothVectors τ, ∃ b ∈ smoothVectors τ, d.Lpi χ ψ IW τ a b ≠ 0 := by
     simpa only [localSmoothVectors_of_isUltrametricDist] using h921
   exact (d.mult_le_one_and_eq_zero_of_Lpi_rank_le_one χ ψ IW hKo hKc
     (Module.finrank ℂ ↥(fixedSpace π K)) π hadm
-    (π.inf_fixedSpace_ne_bot_of_smooth hvd K hK) le_rfl hrank' h921').1
+    (π.inf_fixedSpace_ne_bot_of_smooth hvd K hK) rfl hrank' h921').1
 
 namespace ParIndData
 
 variable (D : d.ParIndData) (L : d.ReducedLeviDatum) (hL : d.IsLevi D.FW D.FV L.M)
 
 /-- **Multiplicity at most one for `d.parInd D` with square-integrable inducing representation**,
-given `h921` (`m(τ) ≠ 0 → 𝓛_τ ≠ 0`) on irreducible closed invariant subrepresentations of
-`d.parInd D`. Admissibility, finite length (`casselman_isFiniteLength_smoothInd`), and rank `≤ 1`
-(`Lpi_mul_Lpi_parInd_of_isSquareIntegrable`) are all discharged automatically. -/
+given `h921` (`m(τ) ≠ 0 → 𝓛_τ ≠ 0`) on irreducible unitary representations `τ` embedding
+isometrically and equivariantly into `d.parInd D`. Admissibility, finite length
+(`casselman_isFiniteLength_smoothInd`), and rank `≤ 1`
+(`Lpi_mul_Lpi_parInd_of_isSquareIntegrable`) are all discharged automatically.
+
+To supply `h921` from the tempered nonvanishing theorem (Thesis Thm 9.2.1, over `Temp(G, χ)`), one
+also needs that `d.parInd D` is tempered (Beuzart-Plessis, *Astérisque* 418, §2.3 p. 44;
+Waldspurger 2003, Lemme III.2.3, p. 266), which passes to every irreducible isometric
+subrepresentation `τ` via `WeaklyContainedIn.of_isometry`; see
+`mult_parInd_le_one_of_isSquareIntegrable_of_isTempCC`. -/
 theorem mult_parInd_le_one_of_isSquareIntegrable
     (hsq : L.IsSquareIntegrable (D.leviRep hL))
     {χ : CentralCharOn d} (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum)
     (hχ : HasCentralChar (d.parInd D) d.AG (fun a => ((χ.toHom a : Circle) : ℂ)))
-    (h921 : ∀ (W : Submodule ℂ (d.parInd D).H) (hW : IsClosed (W : Set (d.parInd D).H))
-      (hWi : ∀ g, ∀ v ∈ W, (d.parInd D).ρ g v ∈ W),
-      ((d.parInd D).subrep W hW hWi).IsIrreducible →
-      mult ψ d ((d.parInd D).subrep W hW hWi) ≠ 0 →
-      ∃ a ∈ localSmoothVectors F ((d.parInd D).subrep W hW hWi),
-      ∃ b ∈ localSmoothVectors F ((d.parInd D).subrep W hW hWi),
-        d.Lpi χ ψ IW ((d.parInd D).subrep W hW hWi) a b ≠ 0) :
+    (h921 : ∀ (τ : UnitaryRep ↥d.G) (T : τ.H →ₗᵢ[ℂ] (d.parInd D).H),
+      (∀ g v, T (τ.ρ g v) = (d.parInd D).ρ g (T v)) → τ.IsIrreducible → mult ψ d τ ≠ 0 →
+      ∃ a ∈ localSmoothVectors F τ, ∃ b ∈ localSmoothVectors F τ,
+        d.Lpi χ ψ IW τ a b ≠ 0) :
     mult ψ d (d.parInd D) ≤ 1 := by
   have hσ_adm : IsAdmissible D.σ := ParIndData.isAdmissible_σ_of_isSquareIntegrable hsq
   have hσ_irr : D.σ.IsIrreducible := (D.isTempered_σ_of_isSquareIntegrable L hL hsq).1
@@ -521,8 +408,13 @@ theorem mult_parInd_le_one_of_isSquareIntegrable
     h921
 
 /-- **Multiplicity at most one for `d.parInd D` with `h921` stated for all irreducible tempered
-representations with central character `χ` (`IsTempCC χ`)**, taking weak containment of
-`d.parInd D` in `leftRegular ↥d.G` as an explicit hypothesis. -/
+representations with central character `χ` (`IsTempCC d χ`)**.
+
+Thesis Thm 9.2.1 supplies `h921` on `Temp(G, χ)`. Applying it to irreducible isometric
+subrepresentations `τ` of `d.parInd D` requires a second input: that `d.parInd D` is weakly
+contained in `leftRegular ↥d.G` (Beuzart-Plessis, *Astérisque* 418, §2.3 p. 44; Waldspurger 2003,
+Lemme III.2.3, p. 266), which then passes to `τ` via `WeaklyContainedIn.of_isometry`. That
+temperedness input is taken as the explicit hypothesis `hweak`. -/
 theorem mult_parInd_le_one_of_isSquareIntegrable_of_isTempCC
     (hsq : L.IsSquareIntegrable (D.leviRep hL))
     {χ : CentralCharOn d} (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum)
@@ -533,16 +425,24 @@ theorem mult_parInd_le_one_of_isSquareIntegrable_of_isTempCC
         d.Lpi χ ψ IW τ a b ≠ 0) :
     mult ψ d (d.parInd D) ≤ 1 := by
   refine D.mult_parInd_le_one_of_isSquareIntegrable L hL hsq ψ IW hχ
-    fun W hW hWi hirr hm => h921 ((d.parInd D).subrep W hW hWi) ?_ hm
-  exact ⟨⟨hirr, hweak.of_isometry W.subtypeₗᵢ fun _ _ => rfl⟩,
-    fun a => ContinuousLinearMap.ext fun v => Subtype.ext (DFunLike.congr_fun (hχ a) v.val)⟩
+    fun τ T hT hirr hm => h921 τ ?_ hm
+  refine ⟨⟨hirr, hweak.of_isometry T hT⟩, fun a => ContinuousLinearMap.ext fun v => T.injective ?_⟩
+  rw [hT, DFunLike.congr_fun (hχ a) (T v)]
+  simp
 
 end ParIndData
 
-/-- **Monotonicity of multiplicity under an isometric intertwining embedding**, and hence
-`mult ψ d π ≤ 1` for any unitary representation `π` that embeds isometrically and equivariantly
-into a square-integrably induced `d.parInd D'` (e.g., via
-`GGPData.parInd_directSummand_of_isometry_stages` for tempered induction). -/
+/-- **Monotonicity of multiplicity under an isometric intertwining embedding**: `mult ψ d π ≤ 1`
+for any unitary representation `π` that embeds isometrically and equivariantly into a
+square-integrably induced `d.parInd D`.
+
+This is the form used for general tempered parabolic induction (Thesis Cor. 9.5.1(i);
+Beuzart-Plessis Cor. 7.6.1(i), pp. 183–184): given a tempered inducing representation embedding in
+a square-integrably induced Levi representation, `GGPData.parInd_directSummand_of_isometry_stages`
+produces the isometric intertwiner `S` into `d.parInd D`. As in
+`ParIndData.mult_parInd_le_one_of_isSquareIntegrable`, discharging `h921` from Thesis Thm 9.2.1
+also requires temperedness of `d.parInd D` (Beuzart-Plessis, *Astérisque* 418, §2.3 p. 44;
+Waldspurger 2003, Lemme III.2.3, p. 266). -/
 theorem mult_le_one_of_isometry_squareIntegrable
     {L : d.ReducedLeviDatum} {D : d.ParIndData} (hL : d.IsLevi D.FW D.FV L.M)
     (hsq : L.IsSquareIntegrable (D.leviRep hL))
@@ -550,13 +450,10 @@ theorem mult_le_one_of_isometry_squareIntegrable
     (hχ : HasCentralChar (d.parInd D) d.AG (fun a => ((χ.toHom a : Circle) : ℂ)))
     {π : UnitaryRep ↥d.G} (S : π.H →ₗᵢ[ℂ] (d.parInd D).H)
     (hS : ∀ g v, S (π.ρ g v) = (d.parInd D).ρ g (S v))
-    (h921 : ∀ (W : Submodule ℂ (d.parInd D).H) (hW : IsClosed (W : Set (d.parInd D).H))
-      (hWi : ∀ g, ∀ v ∈ W, (d.parInd D).ρ g v ∈ W),
-      ((d.parInd D).subrep W hW hWi).IsIrreducible →
-      mult ψ d ((d.parInd D).subrep W hW hWi) ≠ 0 →
-      ∃ a ∈ localSmoothVectors F ((d.parInd D).subrep W hW hWi),
-      ∃ b ∈ localSmoothVectors F ((d.parInd D).subrep W hW hWi),
-        d.Lpi χ ψ IW ((d.parInd D).subrep W hW hWi) a b ≠ 0) :
+    (h921 : ∀ (τ : UnitaryRep ↥d.G) (T : τ.H →ₗᵢ[ℂ] (d.parInd D).H),
+      (∀ g v, T (τ.ρ g v) = (d.parInd D).ρ g (T v)) → τ.IsIrreducible → mult ψ d τ ≠ 0 →
+      ∃ a ∈ localSmoothVectors F τ, ∃ b ∈ localSmoothVectors F τ,
+        d.Lpi χ ψ IW τ a b ≠ 0) :
     mult ψ d π ≤ 1 := by
   let W : Submodule ℂ (d.parInd D).H := S.toLinearMap.range
   have hW : IsClosed (W : Set (d.parInd D).H) := S.isometry.isClosedEmbedding.isClosed_range
