@@ -791,6 +791,11 @@ import GSpinGGP.HarmonicAnalysis.UnitaryInd
 import GSpinGGP.HarmonicAnalysis.UnitaryIndStages
 import GSpinGGP.GGP.ParIndStages
 import GSpinGGP.Sanity.ParIndStagesAudit
+import GSpinGGP.Foundations.RegularSubgroup
+import GSpinGGP.Foundations.RegularQuotient
+import GSpinGGP.Foundations.CompactExhaustion
+import GSpinGGP.HarmonicAnalysis.UnitaryIndRegular
+import GSpinGGP.GGP.ParIndRegular
 import GSpinGGP.Foundations.OscillatoryIntegral
 import GSpinGGP.TraceFormula.ParIndSmoothCoeff
 import GSpinGGP.TraceFormula.LpiSmooth
