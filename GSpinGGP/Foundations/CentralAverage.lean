@@ -34,7 +34,8 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Loca
 `∫_G f dg = c ∫_{G ⧸ S} ∫_S f(s q̃) ds dm(q)` with one `c > 0` for each Haar measure `m` of `G ⧸ S`,
 and the inner integral is an integrable function of `q`. -/
 theorem exists_integral_eq_integral_central_quotient [(haar : Measure G).IsMulRightInvariant]
-    (S : Subgroup G) [S.Normal] [LocallyCompactSpace S] (hS : IsClosed (S : Set G)) (hSc : S ≤ Subgroup.center G)
+    (S : Subgroup G) [S.Normal] [LocallyCompactSpace S] (hS : IsClosed (S : Set G))
+    (hSc : S ≤ Subgroup.center G)
     [MeasurableSpace (G ⧸ S)] [BorelSpace (G ⧸ S)] (m : Measure (G ⧸ S)) [m.IsHaarMeasure] :
     ∃ c : ℝ, 0 < c ∧ ∀ {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : G → E},
       Integrable f (haar : Measure G) →
@@ -47,7 +48,8 @@ theorem exists_integral_eq_integral_central_quotient [(haar : Measure G).IsMulRi
   set k := m.haarScalarFactor haar
   have hk : 0 < k := haarScalarFactor_pos_of_isHaarMeasure m haar
   have hm : m = k • (haar : Measure (G ⧸ S)) := isMulLeftInvariant_eq_smul m haar
-  refine ⟨c.toReal * (k : ℝ)⁻¹, mul_pos (ENNReal.toReal_pos h0 htop) (by positivity), fun {E} _ _ {f} hf => ?_⟩
+  refine ⟨c.toReal * (k : ℝ)⁻¹, mul_pos (ENNReal.toReal_pos h0 htop) (by positivity),
+    fun {E} _ _ {f} hf => ?_⟩
   obtain ⟨-, h1, h2⟩ := hW.integrable_fibre_and_integral_eq hS.isClosedEmbedding_subtypeVal hf
   have hfib (q : G ⧸ S) : ∫ s, f (S.subtype s * CosetSpace.out S.subtype (normalQuotHomeomorph S q))
       ∂(haar : Measure S) = ∫ s : S, f ((s : G) * Quotient.out q) ∂haar := by
@@ -66,7 +68,8 @@ theorem exists_integral_eq_integral_central_quotient [(haar : Measure G).IsMulRi
 
 /-- Integrability on the central subgroup of a power of a logarithmic norm. -/
 theorem integrable_inv_pow_of_integrable_central [(haar : Measure G).IsMulRightInvariant]
-    (S : Subgroup G) [S.Normal] [LocallyCompactSpace S] (hS : IsClosed (S : Set G)) (hSc : S ≤ Subgroup.center G)
+    (S : Subgroup G) [S.Normal] [LocallyCompactSpace S] (hS : IsClosed (S : Set G))
+    (hSc : S ≤ Subgroup.center G)
     {ξ τ : G → ℝ} (hξ0 : ∀ g, 0 < ξ g) (hξS : ∀ s ∈ S, ∀ g, ξ (s * g) = ξ g)
     (hτ : IsLogNorm τ) (hτc : Continuous τ) {D : ℕ}
     (hint : Integrable (fun g => ξ g * (τ g ^ D)⁻¹) (haar : Measure G)) :

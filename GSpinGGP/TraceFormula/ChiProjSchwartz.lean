@@ -84,7 +84,8 @@ theorem chiProj_mem_HCSchwartzChi (IW : d.IwasawaDatum) {f : ↥d.G → ℂ}
     · rw [integral_const_mul]
       exact mul_le_mul_of_nonneg_left hle (mul_nonneg hC₂ (hΞ g).le)
   calc ‖chiProj d χ f g‖ * (IW.xiHC g)⁻¹ * d.logNormModAG g ^ n
-      ≤ C₂ * IW.xiHC g * (C₁ * (d.logNormModAG g ^ n)⁻¹) * (IW.xiHC g)⁻¹ * d.logNormModAG g ^ n := by
+      ≤ C₂ * IW.xiHC g * (C₁ * (d.logNormModAG g ^ n)⁻¹) * (IW.xiHC g)⁻¹ *
+        d.logNormModAG g ^ n := by
         gcongr
         exact inv_nonneg.2 (hΞ g).le
     _ = C₂ * C₁ := by

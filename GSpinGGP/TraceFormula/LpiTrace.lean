@@ -100,7 +100,8 @@ theorem exists_sum_Lpi_opOf_ne_zero (hπ : d.IsTemperedChi χ π) (hm : mult ψ 
     apply_opOf_indicator hKo hKc (ContinuousLinearMap.id ℂ π.H) fun k hk => (b i).property k hk
   simp only [hop, Lpi_smul_left, ← Finset.mul_sum]
   exact mul_ne_zero (integral_indicator_subgroup_ne_zero hKo hKc)
-    (d.sum_Lpi_ne_zero ψ IW hπ hm hW b (fun k hk => hpU k (hK hk).1) (fun k hk => hqU k (hK hk).2) h)
+    (d.sum_Lpi_ne_zero ψ IW hπ hm hW b (fun k hk => hpU k (hK hk).1)
+      (fun k hk => hqU k (hK hk).2) h)
 
 end GGPData
 

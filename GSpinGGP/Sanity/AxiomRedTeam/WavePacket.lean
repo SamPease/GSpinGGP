@@ -25,8 +25,9 @@ What was tried, and the outcome:
 * **The operators.**  The conclusion is about the integrals `∫ f(g) ⟨w, π(g) v⟩ dg` for smooth `v`,
   `w`.  With `OpIntegrable` and `opOf` it would be too strong: `OpIntegrable π f` for `π ≠ 0`
   amounts to `f ∈ L¹(G)` (`integrable_of_opIntegrable`), which fails for general Schwartz functions.
-* **Degenerate instances.**  For `T = 0`, `f_T = 0` (`wavePacket_zero`) and the conclusion holds
-  without the axiom, for every `μ` (`conclusion_zero`).
+* **Degenerate instances.**  For `T = 0`, `f_T = 0` (`wavePacket_zero`), and the clauses on the
+  operators hold without the axiom, for every `μ` (`conclusion_zero`); the Schwartz clause is not part
+  of `conclusion_zero`.
 * **Hidden existence.**  The only object produced is `μ`.  At `toyD`, `P = G`, `σ = 1`, the section
   `T = 1` is admissible (`toyD_isBiInvariant_id`), and excludes `μ = 0` (`toyD_density_ne_zero`):
   for the axiom (`toyD_wavePacket`), and for the theorem on an arbitrary compact `K`, there with

@@ -91,7 +91,8 @@ private theorem isLocallyConstant_hShift (g : ↥d.G) : IsLocallyConstant (D.hSh
 `x ↦ e^{i⟨ν, H_P(x g) − H_P(x)⟩}`. -/
 private theorem compactRho_eq_twistMul_comp (ν : L.aMDual) (g : ↥d.G) :
     D.compactRho L hL ν g =
-      D.twistMul (D.hShift_mul L hL g) (D.isLocallyConstant_hShift L hL g) ν ∘L (d.parInd D).ρ g := by
+      D.twistMul (D.hShift_mul L hL g) (D.isLocallyConstant_hShift L hL g) ν ∘L
+        (d.parInd D).ρ g := by
   have hs (x : ↥d.G) : (D.twistFun L hL ν x)⁻¹ * D.twistFun L hL ν (x * g) =
       Circle.exp (L.dualPair ν (D.hShift L hL g x)) := by
     have h : L.dualPair ν (D.hShift L hL g x) =

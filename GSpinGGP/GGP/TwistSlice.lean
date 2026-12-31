@@ -118,7 +118,8 @@ theorem exists_char_extension {c : L.Coord} (hc : L.IsCentralCoord c) :
     let j : ↥d.G →* ↥L.M := (d.pair.comp (d.fst.prod 1)).codRestrict L.M hAG
     have hj : Continuous j :=
       (d.continuous_pair.comp (d.continuous_fst.prodMk continuous_const)).subtype_mk _
-    refine ⟨(L.char (Sum.inl (Sum.inl i))).comp j, (L.continuous_char (Sum.inl (Sum.inl i))).comp hj, fun m => ?_⟩
+    refine ⟨(L.char (Sum.inl (Sum.inl i))).comp j, (L.continuous_char (Sum.inl (Sum.inl i))).comp hj,
+      fun m => ?_⟩
     exact congrArg (wtDet (Q := d.QW) L.bW L.wtW ((i : ℤ) + 1)) (Subtype.ext (d.fst_pair _))
   · exact ⟨(detChar d.QW).comp d.fst, (continuous_detChar d.QW).comp d.continuous_fst,
       fun _ => rfl⟩
@@ -129,7 +130,8 @@ theorem exists_char_extension {c : L.Coord} (hc : L.IsCentralCoord c) :
     let j : ↥d.G →* ↥L.M := (d.pair.comp ((1 : ↥d.G →* GSpin d.QW).prod d.snd)).codRestrict L.M hAG
     have hj : Continuous j :=
       (d.continuous_pair.comp (continuous_const.prodMk d.continuous_snd)).subtype_mk _
-    refine ⟨(L.char (Sum.inr (Sum.inl i))).comp j, (L.continuous_char (Sum.inr (Sum.inl i))).comp hj, fun m => ?_⟩
+    refine ⟨(L.char (Sum.inr (Sum.inl i))).comp j, (L.continuous_char (Sum.inr (Sum.inl i))).comp hj,
+      fun m => ?_⟩
     exact congrArg (wtDet (Q := d.QV) L.bV L.wtV ((i : ℤ) + 1)) (Subtype.ext (d.snd_pair _))
   · exact ⟨(detChar d.QV).comp d.snd, (continuous_detChar d.QV).comp d.continuous_snd,
       fun _ => rfl⟩
