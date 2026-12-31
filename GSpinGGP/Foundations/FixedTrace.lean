@@ -246,7 +246,7 @@ theorem doubleCosetFun_mem {K : Subgroup G} (hKo : IsOpen (K : Set G))
 
 /-- **The value of the character distribution at the normalized indicator of `K g K` is
 `tr(e_K ρ(g) | V^K)`.** -/
-theorem traceOf_doubleCosetFun {ρ : Representation ℂ G V} [ρ.IsSmooth] (hρ : ρ.IsAdmissible)
+theorem traceOf_doubleCosetFun {ρ : Representation ℂ G V} (hρ : ρ.IsAdmissible)
     {K : Subgroup G} [CompactSpace K] (hKo : IsOpen (K : Set G)) (g : G) :
     Representation.traceOf ρ (doubleCosetFun K g) = ρ.fixedTrace K g := by
   have hKc : IsCompact (K : Set G) := isCompact_iff_compactSpace.2 ‹_›
@@ -278,7 +278,7 @@ theorem integral_doubleCosetFun {K : Subgroup G} [CompactSpace K] (hKo : IsOpen 
 /-- **The character at a point of continuity is the limit of the traces on fixed vectors**: if the
 function `θ` represents the character of the admissible representation `ρ` and is continuous at `g`,
 then `tr(e_K ρ(g) | V^K)` is within `ε` of `θ(g)` for every small enough compact open `K`. -/
-theorem exists_nhds_norm_fixedTrace_sub_le [T2Space G] {ρ : Representation ℂ G V} [ρ.IsSmooth]
+theorem exists_nhds_norm_fixedTrace_sub_le [T2Space G] {ρ : Representation ℂ G V}
     (hρ : ρ.IsAdmissible) {θ : G → ℂ} (hθ : ρ.IsCharacterOf θ) {g : G} (hg : ContinuousAt θ g)
     {ε : ℝ} (hε : 0 < ε) :
     ∃ N ∈ 𝓝 (1 : G), ∀ (K : Subgroup G) [CompactSpace K], IsOpen (K : Set G) → (K : Set G) ⊆ N →
@@ -415,7 +415,7 @@ variable {G V : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G] [AddCommGroup V] [Module ℂ V]
 
 /-- **`tr ρ(f) = ∫ f(g) tr(e_K ρ(g) | V^K) dg`** for `f` a bi-`K`-invariant test function. -/
-theorem traceOf_eq_integral_fixedTrace {ρ : Representation ℂ G V} [ρ.IsSmooth]
+theorem traceOf_eq_integral_fixedTrace {ρ : Representation ℂ G V}
     (hρ : ρ.IsAdmissible) {K : Subgroup G} [CompactSpace K] (hKo : IsOpen (K : Set G))
     {f : G → ℂ} (hf : f ∈ testFunctions G) (hfK : IsBiInvariant K f) :
     Representation.traceOf ρ f = ∫ g, f g * ρ.fixedTrace K g ∂(Measure.haar : Measure G) := by
@@ -442,8 +442,7 @@ theorem traceOf_eq_integral_fixedTrace {ρ : Representation ℂ G V} [ρ.IsSmoot
       LinearMap.coe_restrict_apply, Representation.haarHeckeOp_apply_eq_finset_sum ρ S hS,
       ← Complex.coe_smul, map_smul, map_sum]
     simp [LinearMap.sum_apply]
-  rw [Representation.traceOf_eq ρ hf K hD, hop, hint, ← Complex.coe_smul, map_smul, map_sum,
-    Complex.real_smul, smul_eq_mul]
+  rw [Representation.traceOf_eq ρ hf K hD, hop, hint, LinearMap.map_smul_of_tower, map_sum]
   simp only [map_smul, smul_eq_mul, fixedTrace]
 
 /-- Topological support of `doubleCosetFun K g₀` is contained in `K · g₀ · K`. -/
