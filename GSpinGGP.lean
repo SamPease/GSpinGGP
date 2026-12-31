@@ -396,6 +396,7 @@ import GSpinGGP.Literature.Cartan
 import GSpinGGP.GGP.NondegChar
 import GSpinGGP.Literature.UnipotentXi
 import GSpinGGP.Foundations.SquareIntegrable
+import GSpinGGP.Foundations.SquareIntegrableTempered
 import GSpinGGP.GGP.ParIndCompact
 import GSpinGGP.Literature.SquareIntegrableInduction
 import GSpinGGP.Literature.WavePacket
