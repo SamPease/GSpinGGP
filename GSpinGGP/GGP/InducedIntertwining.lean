@@ -26,9 +26,12 @@ passage from a bounded operator to such a representation is proved here:
 * `ParIndData.exists_injective_smoothInd`: a bounded injective intertwining operator
   `τ → i_P^G(σ)` gives an injective `G`-map `τ^∞ → i_P^G(σ^∞)`.
 
-**Three cases.**  The statements on `parInd` make sense, and are true, over `ℝ` and `ℂ` too
-(for `G` linear connected with compact centre: A. W. Knapp, *Representation theory of semisimple
-groups*, Thm 14.90, p. 613).  The proofs are non-archimedean, through compact open subgroups.
+**Three cases.**  The statements on `parInd` make sense over `ℝ` and `ℂ` too.  There the counterpart
+of the cited result is A. W. Knapp, *Representation theory of semisimple groups*, Thm 14.90, p. 613,
+in a setting of linear connected reductive groups with compact centre.  This does not include
+`GSpin(W) × GSpin(V)`, whose centre is not compact, so the real case needs a version for such
+groups.  The sentence of Beuzart-Plessis (§2.6, p. 51) is printed for `F` p-adic and `F = ℝ` alike.
+The proofs here are non-archimedean, through compact open subgroups.
 -/
 
 noncomputable section
@@ -99,13 +102,6 @@ theorem exists_injective_smoothInd (D : d.ParIndData) (hσ : IsAdmissible D.σ)
     (D.smoothIndEquivParInd hσ).symm.injective.comp fun v w h => Subtype.ext (hAi ?_)⟩
   exact congrArg Subtype.val h
 
-/-- `σ` is admissible if it is square-integrable as a representation of `M(F)`. -/
-private theorem isAdmissible_σ {D : d.ParIndData} {L : d.ReducedLeviDatum}
-    {hL : d.IsLevi D.FW D.FV L.M} (hsq : L.IsSquareIntegrable (D.leviRep hL)) :
-    IsAdmissible D.σ :=
-  (isAdmissible_iff_isAdmissible_smoothRep D.σ).2 <|
-    cartier_admissible_leviQuot d D.FW D.FV D.σ ((UnitaryRep.isIrreducible_comapCME _ D.σ).1 hsq.1)
-
 end ParIndData
 
 /-- **Two representations induced from square-integrable ones are equivalent as soon as there is a
@@ -121,9 +117,9 @@ theorem isEquivalent_parInd_of_intertwining {L L' : d.ReducedLeviDatum} {D D' : 
   obtain ⟨τ, hτ, T, hT, hinj⟩ := UnitaryRep.exists_isIrreducible_injective_comp
     (exists_compactOpenSubgroup_subset (G₀ := ↥d.G))
     (ParIndData.isAdmissible_parInd_of_isSquareIntegrable hsq) hA0 hA
-  have h := D.exists_injective_smoothInd (ParIndData.isAdmissible_σ hsq)
+  have h := D.exists_injective_smoothInd (ParIndData.isAdmissible_σ_of_isSquareIntegrable hsq)
     (A := T.toContinuousLinearMap) T.injective hT
-  have h' := D'.exists_injective_smoothInd (ParIndData.isAdmissible_σ hsq')
+  have h' := D'.exists_injective_smoothInd (ParIndData.isAdmissible_σ_of_isSquareIntegrable hsq')
     (A := A ∘L T.toContinuousLinearMap) hinj fun g v => (congrArg A (hT g v)).trans (hA g (T v))
   exact h.elim fun f hf => h'.elim fun f' hf' =>
     waldspurger2003_prop_III_4_1_ii hτ hsq hsq' f hf f' hf'

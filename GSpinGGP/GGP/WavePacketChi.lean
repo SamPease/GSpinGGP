@@ -349,11 +349,17 @@ theorem exists_chiProj_wavePacket_eq (hadm : IsAdmissible (d.parInd D)) (χ : Ce
 
 /-! ## 5. The theorem -/
 
-/-- `i_P^G(σ)` is admissible for `σ` square-integrable modulo the centre, hence irreducible. -/
+/-- `σ` is admissible if it is square-integrable modulo the centre, hence irreducible
+(`cartier_admissible_leviQuot`). -/
+theorem isAdmissible_σ_of_isSquareIntegrable (hsq : L.IsSquareIntegrable (D.leviRep hL)) :
+    IsAdmissible D.σ :=
+  (isAdmissible_iff_isAdmissible_smoothRep D.σ).2 <|
+    cartier_admissible_leviQuot d D.FW D.FV D.σ ((UnitaryRep.isIrreducible_comapCME _ D.σ).1 hsq.1)
+
+/-- `i_P^G(σ)` is admissible for `σ` square-integrable modulo the centre. -/
 theorem isAdmissible_parInd_of_isSquareIntegrable (hsq : L.IsSquareIntegrable (D.leviRep hL)) :
     IsAdmissible (d.parInd D) :=
-  d.isAdmissible_parInd D <| (isAdmissible_iff_isAdmissible_smoothRep D.σ).2 <|
-    cartier_admissible_leviQuot d D.FW D.FV D.σ ((UnitaryRep.isIrreducible_comapCME _ D.σ).1 hsq.1)
+  d.isAdmissible_parInd D (isAdmissible_σ_of_isSquareIntegrable hsq)
 
 /-- An Iwasawa datum with `K` the stabilizer of special lattices (`exists_goodK_eq_specialStab`). -/
 private theorem nonempty_iwasawaDatum (d : GGPData F) : Nonempty d.IwasawaDatum := by

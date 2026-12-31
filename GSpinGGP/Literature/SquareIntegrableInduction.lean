@@ -71,10 +71,12 @@ representation of `⁰M`:
   p. 142 (an irreducible tempered `(𝔤, K)`-module is a summand of some `I_{P,σ,iν}`;
   "square-integrable" is there "rapidly decreasing").
 * `waldspurger2003_prop_III_4_1_ii`: A. W. Knapp, *Representation theory of semisimple groups*,
-  Thm 14.90 ("Langlands Disjointness Theorem"), p. 613, for linear connected reductive groups with
-  compact centre: two characters induced from discrete series "that have an irreducible constituent
-  in common" are equal, with conjugate data.  The sentence of Beuzart-Plessis used in this axiom is
-  printed for `F` p-adic and `F = ℝ` alike.
+  Thm 14.90 ("Langlands Disjointness Theorem"), p. 613: two characters induced from discrete series
+  "that have an irreducible constituent in common" are equal, with conjugate data.  The results
+  around it (Thms 14.88 and 14.91) are for linear connected reductive groups with compact centre.
+  This does not include `GSpin(W) × GSpin(V)`, whose centre is not compact, so the real case needs a
+  version for such groups.  The sentence of Beuzart-Plessis used in this axiom is printed for `F`
+  p-adic and `F = ℝ` alike.
 * `waldspurger2003_prop_IV_2_2_i`: *Real reductive groups II*, Cor. 12.5.4, p. 161, for `ν` off the
   root hyperplanes, and Thm 13.6.1, p. 249, for the general case (a spanning set of the commutant of
   `I_{P,σ,iν}` indexed by the stabilizer of `(σ, iν)` in `W(A)`).
@@ -141,15 +143,30 @@ under `G(F)`."  Here `i_M^G(σ)` is the class of `i_P^G(σ)`, p. 45: "The isomor
    `(L, D)` and `(L', D')`.
 2. *`π` is tempered*, so that Prop. III.4.1 applies to it.  P. 265: "toute représentation de carré
    intégrable est tempérée"; Lemme III.2.3, p. 266: if `(π, V)` is an admissible tempered
-   representation of `M`, "la représentation `(I_P^G π, I_P^G V)` de `G` est tempérée"; and the
-   coefficients of a subrepresentation are coefficients of the representation.  So the hypothesis is
-   only that the unitary representation `π` is irreducible; then `π^∞` is irreducible and admissible
-   (Cartier, as in (c)).
-3. *Conjugacy.*  `f` and `f'` make `π^∞` a subquotient of `I_P^G(ω^∞)` and of `I_{P'}^G(ω'^∞)`, so
-   (ii) gives `s ∈ W^G = N_G(A_0)/M_0` with `s·M = M'` and `sω ≃ ω'`.  A representative of `s` in
-   `G(F)` conjugates `(M, ω)` to `(M', ω')`; for irreducible unitary representations, equivalence of
-   the smooth vectors is unitary equivalence (Schur's lemma).
-4. *Isomorphism*: the "if" part of the sentence of Beuzart-Plessis.
+   representation of `M`, "la représentation `(I_P^G π, I_P^G V)` de `G` est tempérée".  The
+   coefficients of a subrepresentation are coefficients of `I_P^G V`: this representation is
+   admissible (p. 243: "C'est une représentation admissible de `G`"), and a linear form on the
+   subrepresentation fixed by a compact open `K` extends to one on `I_P^G V` fixed by `K`, through
+   the projection onto the vectors fixed by `K`.  So the hypothesis is only that the unitary
+   representation `π` is irreducible; then `π^∞` is irreducible and admissible (Cartier, as in (c)).
+3. *Conjugacy.*  Waldspurger's `P` and `P'` are semi-standard: they contain one fixed maximal split
+   torus `A_0`, and `M`, `M'` are their Levi subgroups containing `A_0` (p. 238).  The pairs here
+   are arbitrary.  Each Levi subgroup contains a maximal split torus of `G`, and these are conjugate
+   under `G(F)`; so there are `g, g' ∈ G(F)` such that `(gPg⁻¹, gMg⁻¹)` and `(g'P'g'⁻¹, g'M'g'⁻¹)`
+   are semi-standard.  This changes neither the hypothesis nor the conclusion: `e ↦ e(g⁻¹ ·)` is an
+   isomorphism from the representation induced from `(P, ω)` to the one induced from
+   `(gPg⁻¹, gωg⁻¹)`, printed in Beuzart-Plessis, (2.4.6), p. 49 ("`A_P(g)` is the isomorphism
+   `i_P^G(σ) ≃ i_{gPg⁻¹}^G(gσg⁻¹)` given by `(A_P(g)e)(γ) = e(g⁻¹γ)`"; for `d.parInd` it is the
+   theorem `parInd_conj`), and the same formula is an isomorphism of the smooth inductions.
+   So assume that both pairs are semi-standard.  `f` and `f'` make `π^∞` a subquotient of
+   `I_P^G(ω^∞)` and of `I_{P'}^G(ω'^∞)`, so (ii) gives `s ∈ W^G = N_G(A_0)/M_0` with `s·M = M'` and
+   `sω ≃ ω'`.  A representative of `s` in `G(F)` conjugates `(M, ω)` to `(M', ω')`; for irreducible
+   unitary representations, equivalence of the smooth vectors is unitary equivalence (Schur's
+   lemma).
+4. *Isomorphism*: the "if" part of the sentence of Beuzart-Plessis.  It also follows from two other
+   statements printed there: if `g` conjugates `(M, σ)` to `(M', σ')`, then
+   `i_P^G(σ) ≃ i_{gPg⁻¹}^G(σ')` by (2.4.6), and `gPg⁻¹` and `P'` have the same Levi subgroup `M'`,
+   so that `i_{gPg⁻¹}^G(σ') ≃ i_{P'}^G(σ')` by the sentence of p. 45.
 5. *`d.parInd D` is his `i_P^G(σ)`*, p. 45: the completion of the space of continuous
    `e : G(F) → σ` with `e(mug) = δ_P(m)^{1/2} σ(m) e(g)` for the scalar product
    `∫_{P(F)\G(F)} (e(g), e'(g)) dg`.  In Lean the integral is over `D.K`; since `G = P K`, both are
