@@ -22,13 +22,17 @@ This file develops the harmonic-analytic transport on `G(F)` along `d.isomAut φ
   has determinant `1` (`det_comp_self_eq_one_of_isOrthogonal`), hence lifts to an element of `G(F)`
   (`gspin_specP_surjective_SO`), so `(d.isomAut φW φV)²` is inner conjugation, which preserves
   Haar measure (`map_conjG_haar`); since `mulEquivHaarChar ≥ 0`, its modulus is `1`.
+* `centIsomAut`: the isomorphism `G_g ≃ₜ* G_{α(g)}` of centralizers induced by
+  `α = d.isomAut φW φV`.
+* `comp_isomAut_mem_testFunctions`: `f ∘ d.isomAut φW φV ∈ C_c^∞(G(F))` for `f ∈ C_c^∞(G(F))`.
 * `isStronglyCuspidal_comp_isomAut`, `comp_isomAut_mem_scuspTestFn`: `d.isomAut φW φV` carries
   parabolic subgroups to parabolic subgroups (`IsotropicFlag.map`), preserving strong cuspidality
   and (off hyperbolic planes) `ScuspTestFn d χ`.
-* `FlagLeviDatum.mapIsom`, `ReducedLeviDatum.mapIsom`, `ReducedLeviDatum.isMx_mapIsom`,
-  `ReducedLeviDatum.thetaFBP_mapIsom`: transport of Levi presentations, `IsMx`, `v_M` (via
-  `vM_eq_of_mulEquiv`, `GGP/LeviPresentation.lean`), `d_c t` (via `dcMeasure_map_of_equiv`,
-  `TraceFormula/ThetaFBP.lean`), and `thetaFBP`.
+* `ReducedLeviDatum.isMx_mapIsom`, `ReducedLeviDatum.thetaFBP_mapIsom`: for the image
+  `L.mapIsom φW φV` of a Levi presentation (`ReducedLeviDatum.mapIsom`,
+  `GGP/LeviPresentation.lean`), transport of `IsMx` and `thetaFBP`; the proof transports `v_M` (via
+  `vM_eq_of_mulEquiv`, `GGP/LeviPresentation.lean`) and `d_c t` (via `dcMeasure_map_of_equiv`,
+  `TraceFormula/ThetaFBP.lean`).
 * `thetaF_comp_isomAut_of_cusp` and `thetaF_comp_isomAut`: for strongly cuspidal `f ∈ C_c^∞(G(F))`
   (via `waldspurger2010_lemme_5_3`, `thetaF_eq_thetaFBP`), and for `f ∈ ScuspTestFn d χ` off
   hyperbolic planes (via the cutoff `agCutoff`, `TraceFormula/ThetaF.lean`),

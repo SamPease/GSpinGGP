@@ -25,6 +25,13 @@ linear isomorphism `ψ : a_M^L ≃ a_M^{L'}` carries `H_M^L` to `H_M^{L'}` (exac
 The inverse of `ψ` need not be given: linear maps both ways compatible with `H_M` are inverse to
 each other because `H_M(A_M(F))` spans `a_M` (`aMEquivOfHM`).
 
+These are the case `α = id` of statements along a group automorphism `α` of `G(F)` with
+`α(M) = M'` that preserves `A_G(F)`, for `ψ` carrying `H_M^L(m)` to `H_{M'}^{L'}(α(m))`:
+`aG_eq_map_of_mulEquiv`, `latticeMG_eq_map_of_mulEquiv` (if also `α(A_M(F)) = A_{M'}(F)`),
+`mkQ_hPar_eq_of_mulEquiv` and `vM_eq_of_mulEquiv`, the last giving `v_{M'}(α(g)) = v_M(g)` when `α`
+also maps `K` into `K'` and matches the unipotent radicals of the parabolic subgroups in `𝒫(M)` and
+`𝒫(M')`.
+
 **Same weight spaces up to relabelling** (`SameWtSpacesW`, `SameWtSpacesV`).  If the families
 `w ↦ wtSpan b wt w` of `L` and `L'` have the same members (`Set.range`), for `W` and for `V` (this
 covers reindexing and rescaling the bases, `L ↦ L.opp`, and permuting the weight spaces with
@@ -43,6 +50,11 @@ rescaled bases, `sameWtSpaces_rebase`) and `L.opp` (`sameWtSpaces_opp`).
 
 Conversely, two reduced data with the same Levi subgroup have the same weight spaces up to
 relabelling (`sameWtSpaces_of_M_eq`).
+
+**Image of a presentation under orthogonal automorphisms** `φW` of `W` and `φV` of `V`
+(`FlagLeviDatum.mapIsom`, `ReducedLeviDatum.mapIsom`): the flags and bases are moved by `φW`, `φV`
+and the weights are kept.  Its Levi subgroup is the image of `M` under `d.isomAut φW φV`
+(`FlagLeviDatum.isomAut_mem_M_mapIsom_iff`).
 -/
 
 noncomputable section
@@ -63,7 +75,7 @@ theorem IsLevi.coe_proj_congr {FW : IsotropicFlag d.QW} {FV : IsotropicFlag d.QV
 
 namespace ReducedLeviDatum
 
-/-! ## 2. Transport of `v_M` along an isomorphism of `a_M` -/
+/-! ## 1. Transport of `v_M` along an isomorphism of `a_M` -/
 
 variable {L L' : d.ReducedLeviDatum}
 
@@ -285,7 +297,7 @@ theorem vM_eq_of_equiv (hM : L'.M = L.M) (hA : L'.AMF = L.AMF)
     (fun hL => ⟨_, _, hM.symm ▸ hL, fun _ hu => hu⟩)
     (fun hL' => ⟨_, _, hM ▸ hL', fun _ hu => hu⟩) g
 
-/-! ## 3. Same weight spaces up to relabelling -/
+/-! ## 2. Same weight spaces up to relabelling -/
 
 variable (L L')
 
@@ -438,7 +450,7 @@ theorem finrank_aMG_eq_of_sameWtSpaces (hW : SameWtSpacesW L L') (hV : SameWtSpa
   obtain ⟨ψ, hψ⟩ := exists_aMEquiv_of_sameWtSpaces hW hV
   exact finrank_aMG_eq ψ (M_eq_of_sameWtSpaces hW hV) hψ
 
-/-! ## 4. Good subgroups, rebased data, the opposite datum -/
+/-! ## 3. Good subgroups, rebased data, the opposite datum -/
 
 /-- **A good `K` for `L` is good for `L'`** with the same weight spaces up to relabelling (same
 subgroup `K`). -/
@@ -505,6 +517,8 @@ theorem sameWtSpaces_of_M_eq (hM : L'.M = L.M) : SameWtSpacesW L L' ∧ SameWtSp
       (hV.antisymm hV')⟩
 
 end ReducedLeviDatum
+
+/-! ## 4. Image of a Levi datum under orthogonal automorphisms -/
 
 /-- **Image of a flag Levi datum under `(φW, φV)`** (generalizing `FlagLeviDatum.conjV`). -/
 def FlagLeviDatum.mapIsom {d : GGPData F} (L : d.FlagLeviDatum)
