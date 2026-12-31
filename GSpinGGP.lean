@@ -499,7 +499,6 @@ import GSpinGGP.TraceFormula.Geometric
 import GSpinGGP.TraceFormula.Lie
 import GSpinGGP.TraceFormula.MGeomInduction
 import GSpinGGP.TraceFormula.MGeomDescent
-import GSpinGGP.TraceFormula.TorusConjugation
 import GSpinGGP.TraceFormula.DescentConjugation
 import GSpinGGP.TraceFormula.DescentClassMatch
 import GSpinGGP.TraceFormula.DescentMGeom

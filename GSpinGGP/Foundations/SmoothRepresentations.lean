@@ -21,7 +21,7 @@ a unitary representation `π` through its smooth part `π^∞` (Tau Ceti's
 
 * `Representation.IsAdmissible`: smooth, with `V^K` finite-dimensional for every compact open
   subgroup `K`.
-* `Representation.heckeOp ρ f K = μ(K) ∑_{gK ∈ G/K} f(g) ρ(g)`: the operator `ρ(f) = ∫ f(g) ρ(g) dg`
+* `Representation.haarHeckeOp ρ f K = μ(K) ∑_{gK ∈ G/K} f(g) ρ(g)`: the operator `ρ(f) = ∫ f(g) ρ(g) dg`
   on `V^K` when `f` is right `K`-invariant with compact support (a finite sum, since `ρ` has no
   topology).
 * `Representation.traceOf`, `Representation.IsCharacterOf`, `Representation.characterOn`: the
@@ -147,7 +147,7 @@ variable {G V : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 /-- The operator `ρ(f) = ∫_G f(g) ρ(g) dg` on `V^K`, for `f` right `K`-invariant with compact
 support and `K` compact open: the integrand is constant on each coset `gK`, so the integral is the
 finite sum `μ(K) ∑_{gK ∈ G/K} f(g) ρ(g)` (Haar measure `μ`). -/
-def heckeOp (ρ : Representation ℂ G V) (f : G → ℂ) (K : Subgroup G) : V →ₗ[ℂ] V :=
+def haarHeckeOp (ρ : Representation ℂ G V) (f : G → ℂ) (K : Subgroup G) : V →ₗ[ℂ] V :=
   ((Measure.haar : Measure G) (K : Set G)).toReal • ∑ᶠ c : G ⧸ K, f c.out • ρ c.out
 
 /-- The datum used to compute `tr ρ(f)`: a compact open subgroup `K` with `f` bi-`K`-invariant,
@@ -155,17 +155,17 @@ def heckeOp (ρ : Representation ℂ G V) (f : G → ℂ) (K : Subgroup G) : V �
 def TraceDatum (ρ : Representation ℂ G V) (f : G → ℂ) (K : Subgroup G) : Prop :=
   IsOpen (K : Set G) ∧ IsCompact (K : Set G) ∧ GSpinGGP.IsBiInvariant K f ∧
     FiniteDimensional ℂ ↥(invariants (ρ.comp K.subtype)) ∧
-    ∀ v ∈ invariants (ρ.comp K.subtype), heckeOp ρ f K v ∈ invariants (ρ.comp K.subtype)
+    ∀ v ∈ invariants (ρ.comp K.subtype), haarHeckeOp ρ f K v ∈ invariants (ρ.comp K.subtype)
 
 /-- `tr ρ(f)` for an admissible `ρ` and a test function `f`: the trace of `ρ(f)` restricted to
-`V^K`, for `f` bi-`K`-invariant. (Only the restriction `heckeOp ρ f K` on `V^K` is meant; it is
+`V^K`, for `f` bi-`K`-invariant. (Only the restriction `haarHeckeOp ρ f K` on `V^K` is meant; it is
 the trace of `ρ(f)` on `V` because `ρ(f)` has range in `V^K` and kills the other isotypic
 components of `K`.) Defined by the epsilon pattern (`0` if no such `K` exists), as
 `GSpinGGP.traceOf`; it does not depend on the datum (`traceOf_eq`). -/
 def traceOf (ρ : Representation ℂ G V) (f : G → ℂ) : ℂ :=
   if h : ∃ K : Subgroup G, TraceDatum ρ f K then
     LinearMap.trace ℂ ↥(invariants (ρ.comp h.choose.subtype))
-      ((heckeOp ρ f h.choose).restrict h.choose_spec.2.2.2.2)
+      ((haarHeckeOp ρ f h.choose).restrict h.choose_spec.2.2.2.2)
   else 0
 
 /-- `θ` is a character of `ρ`: `θ` is locally integrable and `∫_G θ(g) f(g) dg = tr ρ(f)` for every
@@ -343,10 +343,10 @@ theorem trace_restrict_eq_of_mem_of_le {E : Type*} [AddCommGroup E] [Module ℂ 
   rw [h1, h2, LinearMap.trace_comp_comm']
 
 /-- `ρ(f) v = μ(K) ∑_{gK} f(g) ρ(g) v` when only finitely many cosets carry `f`. -/
-theorem heckeOp_apply_of_finite {V : Type*} [AddCommGroup V] [Module ℂ V]
+theorem haarHeckeOp_apply_of_finite {V : Type*} [AddCommGroup V] [Module ℂ V]
     (ρ : Representation ℂ G V) (f : G → ℂ) (K : Subgroup G)
     (hs : {c : G ⧸ K | f c.out ≠ 0}.Finite) (v : V) :
-    Representation.heckeOp ρ f K v =
+    Representation.haarHeckeOp ρ f K v =
       ((Measure.haar : Measure G) (K : Set G)).toReal • ∑ᶠ c : G ⧸ K, f c.out • ρ c.out v := by
   classical
   have h1 : (Function.support fun c : G ⧸ K => f c.out • ρ c.out) ⊆ hs.toFinset := by
@@ -359,7 +359,7 @@ theorem heckeOp_apply_of_finite {V : Type*} [AddCommGroup V] [Module ℂ V]
     simp only [Set.Finite.coe_toFinset, Set.mem_ofPred_eq]
     intro h0
     exact hc (by simp [h0])
-  rw [Representation.heckeOp, LinearMap.smul_apply, finsum_eq_sum_of_support_subset _ h1,
+  rw [Representation.haarHeckeOp, LinearMap.smul_apply, finsum_eq_sum_of_support_subset _ h1,
     finsum_eq_sum_of_support_subset _ h2, LinearMap.sum_apply]
   rfl
 
@@ -401,29 +401,29 @@ theorem finsum_quotient_mem_invariants (ρ : Representation ℂ G V) {f : G → 
   rw [this, finsum_comp_equiv (MulAction.toPerm (l : G)) (f := fun c : G ⧸ K => φ c.out)]
 
 /-- `ρ(f)` with `f` left `L`-invariant maps `V^K` into `V^L`. -/
-theorem heckeOp_mem_invariants (ρ : Representation ℂ G V) {f : G → ℂ} {K L : Subgroup G}
+theorem haarHeckeOp_mem_invariants (ρ : Representation ℂ G V) {f : G → ℂ} {K L : Subgroup G}
     (hKo : IsOpen (K : Set G)) (hf : HasCompactSupport f) (hfK : ∀ g, ∀ k ∈ K, f (g * k) = f g)
     (hfL : ∀ l ∈ L, ∀ g, f (l * g) = f g) {v : V}
     (hv : v ∈ Representation.invariants (ρ.comp K.subtype)) :
-    Representation.heckeOp ρ f K v ∈ Representation.invariants (ρ.comp L.subtype) := by
-  rw [heckeOp_apply_of_finite ρ f K (finite_setOf_out_ne_zero hKo hf)]
+    Representation.haarHeckeOp ρ f K v ∈ Representation.invariants (ρ.comp L.subtype) := by
+  rw [haarHeckeOp_apply_of_finite ρ f K (finite_setOf_out_ne_zero hKo hf)]
   exact Submodule.smul_of_tower_mem _ _ (finsum_quotient_mem_invariants ρ hKo hf hfK hfL hv)
 
 /-- `ρ(f)` on `V^K` does not depend on `K`: for `K₀ ≤ K` open, `K` compact, `f` a test function
 right `K`-invariant and `v ∈ V^K`, the coset sums over `G/K₀` and `G/K` agree (both compute
 `ℓ(∫ f(g) ρ(g) v dg)` for every linear form `ℓ`, by `integral_eq_smul_finsum_quotient`). -/
-theorem heckeOp_eq_of_le (ρ : Representation ℂ G V) {f : G → ℂ} (hf : f ∈ testFunctions G)
+theorem haarHeckeOp_eq_of_le (ρ : Representation ℂ G V) {f : G → ℂ} (hf : f ∈ testFunctions G)
     {K₀ K : Subgroup G} (hle : K₀ ≤ K) (hK₀o : IsOpen (K₀ : Set G)) (hKo : IsOpen (K : Set G))
     (hKc : IsCompact (K : Set G)) (hfK : ∀ g, ∀ k ∈ K, f (g * k) = f g) {v : V}
     (hv : v ∈ Representation.invariants (ρ.comp K.subtype)) :
-    Representation.heckeOp ρ f K₀ v = Representation.heckeOp ρ f K v := by
+    Representation.haarHeckeOp ρ f K₀ v = Representation.haarHeckeOp ρ f K v := by
   have hK₀c : IsCompact (K₀ : Set G) :=
     hKc.of_isClosed_subset (Subgroup.isClosed_of_isOpen _ hK₀o) hle
   have hs := finite_setOf_out_ne_zero (K := K) hKo hf.2
   have hs₀ := finite_setOf_out_ne_zero (K := K₀) hK₀o hf.2
   rw [← sub_eq_zero, ← Module.forall_dual_apply_eq_zero_iff ℂ]
   intro ℓ
-  rw [map_sub, sub_eq_zero, heckeOp_apply_of_finite ρ f K₀ hs₀, heckeOp_apply_of_finite ρ f K hs]
+  rw [map_sub, sub_eq_zero, haarHeckeOp_apply_of_finite ρ f K₀ hs₀, haarHeckeOp_apply_of_finite ρ f K hs]
   set ψ : G → ℂ := fun g => ℓ (f g • ρ g v)
   have hψK : ∀ g, ∀ k ∈ K, ψ (g * k) = ψ g := by
     intro g k hk
@@ -448,32 +448,32 @@ on `V^K` for any trace datum `K`. -/
 theorem _root_.Representation.traceOf_eq (ρ : Representation ℂ G V) {f : G → ℂ}
     (hf : f ∈ testFunctions G) (K : Subgroup G) (hK : Representation.TraceDatum ρ f K) :
     Representation.traceOf ρ f = LinearMap.trace ℂ ↥(Representation.invariants (ρ.comp K.subtype))
-      ((Representation.heckeOp ρ f K).restrict hK.2.2.2.2) := by
+      ((Representation.haarHeckeOp ρ f K).restrict hK.2.2.2.2) := by
   classical
   have key : ∀ (K K' : Subgroup G) (hK : Representation.TraceDatum ρ f K)
       (hK' : Representation.TraceDatum ρ f K'),
       LinearMap.trace ℂ ↥(Representation.invariants (ρ.comp K.subtype))
-          ((Representation.heckeOp ρ f K).restrict hK.2.2.2.2) =
+          ((Representation.haarHeckeOp ρ f K).restrict hK.2.2.2.2) =
         LinearMap.trace ℂ ↥(Representation.invariants (ρ.comp K'.subtype))
-          ((Representation.heckeOp ρ f K').restrict hK'.2.2.2.2) := by
+          ((Representation.haarHeckeOp ρ f K').restrict hK'.2.2.2.2) := by
     intro K K' hK hK'
     have := hK.2.2.2.1
     have := hK'.2.2.2.1
     set W := Representation.invariants (ρ.comp K.subtype) ⊓
       Representation.invariants (ρ.comp K'.subtype)
     have hmapK : ∀ v ∈ Representation.invariants (ρ.comp K.subtype),
-        Representation.heckeOp ρ f K v ∈ W := fun v hv =>
-      ⟨hK.2.2.2.2 v hv, heckeOp_mem_invariants ρ hK.1 hf.2 (fun g k hk => (hK.2.2.1 k hk g).2)
+        Representation.haarHeckeOp ρ f K v ∈ W := fun v hv =>
+      ⟨hK.2.2.2.2 v hv, haarHeckeOp_mem_invariants ρ hK.1 hf.2 (fun g k hk => (hK.2.2.1 k hk g).2)
         (fun l hl g => (hK'.2.2.1 l hl g).1) hv⟩
     have hmapK' : ∀ v ∈ Representation.invariants (ρ.comp K'.subtype),
-        Representation.heckeOp ρ f K' v ∈ W := fun v hv =>
-      ⟨heckeOp_mem_invariants ρ hK'.1 hf.2 (fun g k hk => (hK'.2.2.1 k hk g).2)
+        Representation.haarHeckeOp ρ f K' v ∈ W := fun v hv =>
+      ⟨haarHeckeOp_mem_invariants ρ hK'.1 hf.2 (fun g k hk => (hK'.2.2.1 k hk g).2)
         (fun l hl g => (hK.2.2.1 l hl g).1) hv, hK'.2.2.2.2 v hv⟩
-    have hW : ∀ v ∈ W, Representation.heckeOp ρ f K v = Representation.heckeOp ρ f K' v := by
+    have hW : ∀ v ∈ W, Representation.haarHeckeOp ρ f K v = Representation.haarHeckeOp ρ f K' v := by
       intro v hv
-      rw [← heckeOp_eq_of_le ρ hf inf_le_left (hK.1.inter hK'.1) hK.1 hK.2.1
+      rw [← haarHeckeOp_eq_of_le ρ hf inf_le_left (hK.1.inter hK'.1) hK.1 hK.2.1
         (fun g k hk => (hK.2.2.1 k hk g).2) hv.1,
-        ← heckeOp_eq_of_le ρ hf inf_le_right (hK.1.inter hK'.1) hK'.1 hK'.2.1
+        ← haarHeckeOp_eq_of_le ρ hf inf_le_right (hK.1.inter hK'.1) hK'.1 hK'.2.1
         (fun g k hk => (hK'.2.2.1 k hk g).2) hv.2]
     rw [trace_restrict_eq_of_mem_of_le _ inf_le_left hmapK,
       trace_restrict_eq_of_mem_of_le _ inf_le_right hmapK']
@@ -494,7 +494,7 @@ theorem _root_.Representation.exists_traceDatum
     ∃ K, Representation.TraceDatum ρ f K := by
   obtain ⟨K, hKo, hKc, hKb⟩ := exists_biInvariant hG hf
   exact ⟨K, hKo, hKc, hKb, hρ.2 K hKo hKc, fun v hv =>
-    heckeOp_mem_invariants ρ hKo hf.2 (fun g k hk => (hKb k hk g).2)
+    haarHeckeOp_mem_invariants ρ hKo hf.2 (fun g k hk => (hKb k hk g).2)
       (fun l hl g => (hKb l hl g).1) hv⟩
 
 end Trace
@@ -558,15 +558,15 @@ theorem opOf_eq_smul_finsum (π : UnitaryRep G) {f : G → ℂ} (hf : f ∈ test
   rw [hv k hk]
 
 /-- On `(π^∞)^K = π^K`, the operator `ρ(f)` of the smooth representation `π^∞` is `π(f)`. -/
-theorem coe_heckeOp_smoothRep (π : UnitaryRep G) {f : G → ℂ} (hf : f ∈ testFunctions G)
+theorem coe_haarHeckeOp_smoothRep (π : UnitaryRep G) {f : G → ℂ} (hf : f ∈ testFunctions G)
     {K : Subgroup G} (hKo : IsOpen (K : Set G)) (hKc : IsCompact (K : Set G))
     (hfK : IsBiInvariant K f) (v : ↥(smoothVectors π))
     (hv : (v : π.H) ∈ fixedSpace π K) :
-    ((Representation.heckeOp (smoothRep π) f K v : ↥(smoothVectors π)) : π.H) =
+    ((Representation.haarHeckeOp (smoothRep π) f K v : ↥(smoothVectors π)) : π.H) =
       opOf π f v := by
   have hs := finite_setOf_out_ne_zero (K := K) hKo hf.2
   classical
-  rw [heckeOp_apply_of_finite _ f K hs, opOf_eq_smul_finsum π hf hKo hKc
+  rw [haarHeckeOp_apply_of_finite _ f K hs, opOf_eq_smul_finsum π hf hKo hKc
     (fun g k hk => (hfK k hk g).2) hv]
   have h2 : (Function.support fun c : G ⧸ K => f c.out • smoothRep π c.out v) ⊆ hs.toFinset := by
     intro c hc
@@ -600,9 +600,9 @@ theorem traceOf_smoothRep (π : UnitaryRep G) {f : G → ℂ} (hf : f ∈ testFu
     congr 1
     ext u
     simp only [LinearEquiv.conj_apply_apply, LinearMap.restrict_apply, ContinuousLinearMap.coe_coe]
-    change ((Representation.heckeOp (smoothRep π) f K ((e.symm u : _) : ↥(smoothVectors π)) :
+    change ((Representation.haarHeckeOp (smoothRep π) f K ((e.symm u : _) : ↥(smoothVectors π)) :
       ↥(smoothVectors π)) : π.H) = _
-    rw [coe_heckeOp_smoothRep π hf hK.1 hK.2.1 hK.2.2.1 _ ((e.symm u).property |>
+    rw [coe_haarHeckeOp_smoothRep π hf hK.1 hK.2.1 hK.2.2.1 _ ((e.symm u).property |>
       (mem_invariants_smoothRep_iff π K _).1)]
     rfl
   · symm
@@ -618,7 +618,7 @@ theorem traceOf_smoothRep (π : UnitaryRep G) {f : G → ℂ} (hf : f ∈ testFu
     · have := hK.2.2.2.1
       exact e.symm.finiteDimensional
     · rw [mem_invariants_smoothRep_iff] at hv ⊢
-      rw [coe_heckeOp_smoothRep π hf hK.1 hK.2.1 hK.2.2.1 _ hv]
+      rw [coe_haarHeckeOp_smoothRep π hf hK.1 hK.2.1 hK.2.2.1 _ hv]
       exact hK.2.2.2.2 _ hv
 
 /-- A function is a character of `π^∞` iff it is a character of `π`. -/
