@@ -60,7 +60,7 @@ As of December 2026:
   depends on 6 of them. A `sorry` is a step this project still owes.
 - **Assumed results.** Results from the literature are assumed as `axiom`s in `GSpinGGP/Literature/`, each
   with a docstring citing its source. They are where the formalization stops, and are not meant to be
-  proved here. There are 58; `local_ggp` uses 46 of the 58. All of them enter through its non-archimedean
+  proved here. There are 59; `local_ggp` uses 46 of the 59. All of them enter through its non-archimedean
   case. They are described under [Literature axioms](#literature-axioms).
 - **Definitions are never axiomatized.** `GSpinGGP/Sanity/` checks key definitions on small cases (a
   few of these checks are hand computations recorded as `sorry` statements).
@@ -130,12 +130,12 @@ There are two classes of axiom:
   stated without proof in their sources.)
 - A **derived** axiom is a short, explicit combination of such statements, or a printed statement
   whose hypotheses are checked for our object in the docstring only; the docstring quotes the
-  ingredients and gives the steps. 46 of the 58 are derived (`scripts/derived-axioms.txt`); each is
+  ingredients and gives the steps. 47 of the 59 are derived (`scripts/derived-axioms.txt`); each is
   described [below](#the-derived-axioms).
 
 ### Axioms not used by the main theorem
 
-Twelve of the 58 are not used by `local_ggp`. They are inputs of steps not yet assembled.
+Thirteen of the 59 are not used by `local_ggp`. They are inputs of steps not yet assembled.
 
 | Axiom | Source | Intended for |
 |---|---|---|
@@ -149,7 +149,8 @@ Twelve of the 58 are not used by `local_ggp`. They are inputs of steps not yet a
 | `waldspurger2010_lemme_3_7_ii_top` | Waldspurger 2010 (*2ème partie*), Lemme 3.7(ii), p. 31, for `h = k`, and Lemme 3.6, p. 27 | the same |
 | `waldspurger2010_kirillov` | Waldspurger 2010 (*2ème partie*), p. 73 | the same |
 | `waldspurger2003_prop_III_4_1_i` | Waldspurger 2003, Prop. III.4.1(i), p. 269, and its proof | the proof of Thesis Thm 9.2.1 and Lemma 9.2.3 |
-| `waldspurger2003_prop_IV_2_2_i` | Waldspurger 2003, Prop. IV.2.2(i), p. 284 | the same |
+| `waldspurger2003_prop_III_4_1_ii` | Waldspurger 2003, Prop. III.4.1(ii), p. 269; Beuzart-Plessis, §2.6, p. 51 | the proof of Thesis Thm 9.2.1 (§9.4) |
+| `waldspurger2003_prop_IV_2_2_i` | Waldspurger 2003, Prop. IV.2.2(i), p. 284 | the proof of Thesis Thm 9.2.1 and Lemma 9.2.3 |
 | `waldspurger2003_prop_VII_2_1` | Waldspurger 2003, Prop. VI.3.1, p. 302, and Prop. VII.2.1, p. 317 | the same |
 
 ### Where some of the used axioms enter
@@ -412,7 +413,7 @@ the special subgroup, the normalizations of `dg`) are written in the docstrings.
 </details>
 
 <details>
-<summary>Tempered representations and the Plancherel formula (3)</summary>
+<summary>Tempered representations and the Plancherel formula (4)</summary>
 
 These are printed for connected reductive groups and applied to `GSpin(W) × GSpin(V)`; the
 identifications of parabolic and Levi subgroups with flag data, of the split centre `A_M(F)`, of
@@ -423,6 +424,13 @@ smooth and unitary induction, and of square-integrability are written in the doc
   representation of a Levi subgroup. The statement is printed for a subquotient; that it is a
   subrepresentation is in the printed proof. Waldspurger's definition of tempered is a bound on
   matrix coefficients, which is proved here for the definition by weak containment.
+- `waldspurger2003_prop_III_4_1_ii`: two representations induced from square-integrable
+  representations of Levi subgroups that contain the same irreducible representation are equivalent.
+  Waldspurger 2003, Prop. III.4.1(ii), says that the inducing pairs `(M, ω)`, `(M', ω')` are then
+  conjugate; Beuzart-Plessis, §2.6, p. 51 (attributed to Harish-Chandra, without proof), says that
+  representations induced from conjugate pairs are isomorphic. That the common constituent is tempered
+  is Waldspurger's Lemme III.2.3. The form for a nonzero bounded intertwining operator is a theorem
+  (`GGPData.isEquivalent_parInd_of_intertwining`, `GGP/InducedIntertwining.lean`).
 - `waldspurger2003_prop_IV_2_2_i`: Waldspurger 2003, Prop. IV.2.2(i): the induction of an irreducible
   square-integrable `G`-regular representation is irreducible. The identification of `W(G|M)` with
   `N_G(M)/M` is written in the docstring.

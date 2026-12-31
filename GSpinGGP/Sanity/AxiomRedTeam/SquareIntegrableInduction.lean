@@ -8,9 +8,10 @@ import GSpinGGP.Sanity.AxiomRedTeam.ParabolicInductionFiniteLength
 import GSpinGGP.Sanity.ThetaFBPAudit
 
 /-!
-# Checks of `waldspurger2003_prop_III_4_1_i` and `waldspurger2003_prop_IV_2_2_i`
+# Checks of `waldspurger2003_prop_III_4_1_i`, `waldspurger2003_prop_IV_2_2_i` and
+`waldspurger2003_prop_III_4_1_ii`
 
-What was tried, and the outcome:
+What was tried, and the outcome, for the first two (called the first and the second axiom):
 
 * **The definitions are neither always true nor always false.**  For a closed normal subgroup `A`
   of `M`, the trivial representation is square-integrable modulo `A` exactly when `M / A` is compact
@@ -43,6 +44,24 @@ What was tried, and the outcome:
   (`gl2Levi_not_isGRegular_trivialRep`, `gl2_hypotheses`).
 
 Not covered: a proper parabolic subgroup with a `G`-regular `σ`, and an infinite-dimensional `σ`.
+
+For `waldspurger2003_prop_III_4_1_ii`:
+
+* **`P = G`.**  For two characters `χ`, `χ'` of `G(F)` the hypotheses force `χ = χ'`, without the
+  axiom (`eq_of_common_constituent_top`): for `χ ≠ χ'`, in particular for two unramified twists of
+  one `χ` that differ on `G(F)`, there is no common constituent, and the axiom says nothing.  This
+  is Schur's lemma.
+* **The hypotheses hold** at `toyD` (`toyD_conclusion_III_4_1_ii`; the scalars of the previous item
+  are there `1`, `toyD_actsByScalar`).
+* **Junk values.**  An injective map from a zero space would make the hypotheses empty; the smooth
+  vectors of an irreducible `π` are not zero (`smoothVectors_ne_bot_of_isIrreducible`).
+* **A proper parabolic subgroup, and conflicts.**  On `gl2Data` let `χ`, `χ'` be unitary characters
+  of the torus, and suppose that `i_B^G(χ)` and `i_B^G(χ')` have a common constituent.  With
+  `bp_eq_3_4_3_parInd` the axiom gives `χ(t) + χ(w t w⁻¹) = χ'(t) + χ'(w t w⁻¹)` for the regular `t`
+  of the derived torus (`gl2_common_constituent`), which is what `χ' ∈ {χ, χ ∘ Ad(w)}` implies.
+  In particular the hypotheses exclude the pairs of characters for which the sums differ.
+* **Automation.**  `simp_all` on `False` with the instances at `toyD` finds nothing
+  (`toyD_probe_III_4_1_ii`).
 -/
 
 open MeasureTheory Topology GSpinGGP GSpinGGP.Sanity GSpinGGP.GGPData
@@ -222,6 +241,86 @@ theorem toyD_probe (F : Type) [NontriviallyNormedField F] [PAdicField F] : True 
   fail_if_success (exfalso; simp_all; done)
   trivial
 
+/-- The smooth vectors of an irreducible unitary representation of `G(F)` are not zero. -/
+theorem smoothVectors_ne_bot_of_isIrreducible {d : GGPData F} {π : UnitaryRep ↥d.G}
+    (hπ : π.IsIrreducible) : smoothVectors π ≠ ⊥ := by
+  have := totallyDisconnectedSpace_subgroup F d.ambient d.G
+  have := hπ.1
+  exact smoothVectors_ne_bot_of_dense
+    (dense_smoothVectors_of_compactOpen (exists_compactOpenSubgroup_subset (G₀ := ↥d.G)) π)
+
+/-- `p ∈ P(F)` acts on `σ δ_P^{1/2}` by the scalar `z`. -/
+def ActsByScalar {d : GGPData F} (D : d.ParIndData) (p : ↥D.P) (z : ℂ) : Prop :=
+  ∀ v : D.σ.H, ((Real.sqrt (D.toIwasawaDecomp.delta p) : ℝ) : ℂ) •
+    D.σ.ρ (QuotientGroup.mk p) v = z • v
+
+/-- If `P = G` and `p` acts on `σ δ_P^{1/2}` by a scalar `z`, it acts on `i_G^G(σ^∞)` by `z`. -/
+private theorem smoothInd_eq_smul {d : GGPData F} (D : d.ParIndData) (hP : ∀ g, g ∈ D.P)
+    (p : ↥D.P) (z : ℂ) (hz : ActsByScalar D p z) (φ : D.SmoothIndV) :
+    D.smoothInd (p : ↥d.G) φ = z • φ := by
+  have key (q : ↥D.P) (g : ↥d.G) :
+      φ.val.val ((q : ↥d.G) * g) = D.normTwist (smoothRep D.σ) q (φ.val.val g) :=
+    Representation.mem_coindV.1 φ.val.property q g
+  refine Subtype.ext (Subtype.ext (funext fun x => ?_))
+  change φ.val.val (x * p) = z • φ.val.val x
+  have h1 := key ⟨x, hP x⟩ p
+  have h2 := key ⟨x, hP x⟩ 1
+  have h3 := key p 1
+  have h4 : D.normTwist (smoothRep D.σ) p (φ.val.val 1) = z • φ.val.val 1 :=
+    Subtype.ext (hz (φ.val.val 1).val)
+  rw [mul_one] at h2 h3
+  rw [h3, h4, map_smul] at h1
+  exact h1.trans (congrArg (z • ·) h2.symm)
+
+/-- If `P = G` and `p` acts on `σ δ_P^{1/2}` by a scalar `z`, it acts by the same scalar on every
+smooth representation embedded in `i_G^G(σ^∞)`. -/
+private theorem apply_eq_smul_of_injective {d : GGPData F} (D : d.ParIndData)
+    (hP : ∀ g, g ∈ D.P) (p : ↥D.P) (z : ℂ)
+    (hz : ActsByScalar D p z) {π : UnitaryRep ↥d.G}
+    (f : (smoothRep π).IntertwiningMap D.smoothInd) (hf : Function.Injective f)
+    (w : ↥(smoothVectors π)) : smoothRep π (p : ↥d.G) w = z • w :=
+  hf <| ((DFunLike.congr_fun (f.isIntertwining' (p : ↥d.G)) w).trans
+    (smoothInd_eq_smul D hP p z hz (f w))).trans (map_smul f z w).symm
+
+/-- **(V) `P = P' = G`, with `G(F)` acting by scalars**: let `z(g)` and `z'(g)` be the scalars by
+which `g` acts on `σ δ_P^{1/2}` and `σ' δ_{P'}^{1/2}`.  If `i_G^G(σ)` and `i_G^G(σ')` have a common
+irreducible constituent, `z = z'`, without the axiom.  So two characters of `G(F)`, for instance two
+unramified twists of one character, that are different have no common constituent. -/
+theorem eq_of_common_constituent_top {d : GGPData F} {D D' : d.ParIndData}
+    (hP : ∀ g, g ∈ D.P) (hP' : ∀ g, g ∈ D'.P) {z z' : ↥d.G → ℂ}
+    (hz : ∀ p : ↥D.P, ActsByScalar D p (z p)) (hz' : ∀ p : ↥D'.P, ActsByScalar D' p (z' p))
+    {π : UnitaryRep ↥d.G} (hπ : π.IsIrreducible)
+    (f : (smoothRep π).IntertwiningMap D.smoothInd) (hf : Function.Injective f)
+    (f' : (smoothRep π).IntertwiningMap D'.smoothInd) (hf' : Function.Injective f') : z = z' := by
+  have h1 := fun g => apply_eq_smul_of_injective D hP ⟨g, hP g⟩ (z g) (hz ⟨g, hP g⟩) f hf
+  have h2 := fun g => apply_eq_smul_of_injective D' hP' ⟨g, hP' g⟩ (z' g) (hz' ⟨g, hP' g⟩) f' hf'
+  obtain ⟨v, hv, hv0⟩ :=
+    Submodule.exists_mem_ne_zero_of_ne_bot (smoothVectors_ne_bot_of_isIrreducible hπ)
+  funext g
+  have hw : (⟨v, hv⟩ : ↥(smoothVectors π)) ≠ 0 := fun h => hv0 (congrArg Subtype.val h)
+  exact smul_left_injective ℂ hw ((h1 g _).symm.trans (h2 g _))
+
+/-- The scalars at `toyD`, `σ = 1`, are `1`. -/
+theorem toyD_actsByScalar (p : ↥(toyTrivData (F := F)).P) :
+    ActsByScalar (toyTrivData (F := F)) p 1 := fun v => by
+  rw [toyD_delta, Real.sqrt_one, Complex.ofReal_one, one_smul, one_smul]
+  exact trivialRep_ρ_apply _ _ v
+
+/-- The third axiom at `toyD`, `P = P' = G`, `σ = σ' = 1`, `π = 1`: the hypotheses hold. -/
+theorem toyD_conclusion_III_4_1_ii :
+    ((𝕋).parInd (toyTrivData (F := F))).IsEquivalent ((𝕋).parInd (toyTrivData (F := F))) := by
+  obtain ⟨L, hL, hsq, -⟩ := toyD_hypotheses (F := F)
+  obtain ⟨f, hf⟩ := toyD_exists_embedding (F := F)
+  exact waldspurger2003_prop_III_4_1_ii (trivialRep_isIrreducible _) hsq hsq f hf f hf
+
+/-- Automation probe on `False`. -/
+theorem toyD_probe_III_4_1_ii (F : Type) [NontriviallyNormedField F] [PAdicField F] : True := by
+  have _h1 := toyD_conclusion_III_4_1_ii (F := F)
+  have _h2 := toyD_conclusion_IV_2_2_i (F := F)
+  have _h3 := toyD_hypotheses (F := F)
+  fail_if_success (exfalso; simp_all; done)
+  trivial
+
 end Toy
 
 section ProperParabolicGL2
@@ -357,6 +456,55 @@ theorem gl2_hypotheses :
       simp⟩
   exact ⟨((𝕃).isSquareIntegrable_congr heq).2 gl2Levi_isSquareIntegrable_trivialRep,
     fun h => gl2Levi_not_isGRegular_trivialRep ((isGRegular_congr heq).1 h)⟩
+
+/-- If `1` is square-integrable modulo `A_M(F)`, so is every unitary character `χ` of `M(F)`. -/
+private theorem isSquareIntegrable_leviRep_char {d : GGPData F} (L : d.ReducedLeviDatum)
+    (h1 : L.IsSquareIntegrable (trivialRep ↥L.M)) (K : Subgroup ↥d.G)
+    (hK : IsCompact (K : Set ↥d.G))
+    (hm : ∀ g : ↥d.G, ∃ p ∈ d.whittB L.FW L.FV, ∃ k ∈ K, g = p * k) (χ : ↥L.Mamb →ₜ* Circle) :
+    L.IsSquareIntegrable (ParIndData.leviRep
+      (⟨L.FW, L.FV, K, hK, hm, (charRep χ).comapCME L.equivLeviQuot.symm⟩ : d.ParIndData)
+        L.isLevi) := by
+  let χM : ↥L.M →ₜ* Circle :=
+    ⟨χ.toMonoidHom.comp (L.equivLeviQuot.symm.toMulEquiv.toMonoidHom.comp
+      L.isLevi.leviQuotEquiv.toMonoidHom),
+      χ.continuous.comp (L.equivLeviQuot.symm.continuous.comp L.isLevi.continuous_leviQuotEquiv)⟩
+  have he : ((trivialRep ↥L.M).twist χM).IsEquivalent (ParIndData.leviRep
+      (⟨L.FW, L.FV, K, hK, hm, (charRep χ).comapCME L.equivLeviQuot.symm⟩ : d.ParIndData)
+        L.isLevi) := ⟨LinearIsometryEquiv.refl ℂ ℂ, fun _ _ => rfl⟩
+  exact (L.isSquareIntegrable_congr he).1 (IsSquareIntegrableMod.twist h1 χM)
+
+/-- Equivalent representations have the same character. -/
+private theorem charG_congr {d : GGPData F} {π π' : UnitaryRep ↥d.G} (h : π.IsEquivalent π') :
+    charG d π = charG d π' := by
+  rw [charG_eq_characterOn, charG_eq_characterOn, characterOn_congr h]
+
+/-- For every continuous unitary character `χ` of the torus, the inducing representation of
+`i_B^G(χ)` is square-integrable modulo `A_M(F) = M(F)`. -/
+theorem gl2_isSquareIntegrable_char (χ : ↥(𝕃).Mamb →* Circle) (hχ : Continuous χ) :
+    (𝕃).IsSquareIntegrable ((InducedCharacterCheck.gl2ParIndData χ hχ).leviRep (𝕃).isLevi) :=
+  isSquareIntegrable_leviRep_char 𝕃 gl2Levi_isSquareIntegrable_trivialRep _ _ _ ⟨χ, hχ⟩
+
+/-- **(C) Principal series of `gl2Data` with a common constituent**: the axiom and the formula
+`bp_eq_3_4_3_parInd` for the induced character give `χ(t) + χ(w t w⁻¹) = χ'(t) + χ'(w t w⁻¹)`. -/
+theorem gl2_common_constituent {χ χ' : ↥(𝕃).Mamb →* Circle} (hχ : Continuous χ)
+    (hχ' : Continuous χ') {π : UnitaryRep ↥(𝔾).G} (hπ : π.IsIrreducible)
+    (f : (smoothRep π).IntertwiningMap (InducedCharacterCheck.gl2ParIndData χ hχ).smoothInd)
+    (hf : Function.Injective f)
+    (f' : (smoothRep π).IntertwiningMap (InducedCharacterCheck.gl2ParIndData χ' hχ').smoothInd)
+    (hf' : Function.Injective f') {c : Fˣ} (hc : (c : F) ≠ 1) :
+    (χ (gl2TorusM c) : ℂ) + (χ (gl2TorusConjM c) : ℂ) =
+      (χ' (gl2TorusM c) : ℂ) + (χ' (gl2TorusConjM c) : ℂ) := by
+  have he := waldspurger2003_prop_III_4_1_ii hπ (gl2_isSquareIntegrable_char χ hχ)
+    (gl2_isSquareIntegrable_char χ' hχ') f hf f' hf'
+  have h1 := InducedCharacterCheck.check_bp_gl2_torus χ hχ hc
+  have h2 := InducedCharacterCheck.check_bp_gl2_torus χ' hχ' hc
+  have hch := charG_congr he
+  have hc' : (c : F)⁻¹ ≠ 1 := fun h => hc (inv_eq_one.1 h)
+  have hpos : 0 < absF ((1 - (c : F)⁻¹) * (1 - (c : F))) :=
+    absF_pos (mul_ne_zero (sub_ne_zero.2 hc'.symm) (sub_ne_zero.2 (Ne.symm hc)))
+  refine mul_left_cancel₀ (inv_ne_zero (Complex.ofReal_ne_zero.2 (Real.sqrt_pos.2 hpos).ne'))
+    (h1.symm.trans ((congrFun hch _).trans h2))
 
 end ProperParabolicGL2
 

@@ -414,6 +414,13 @@ the axiom it tests.  `local_ggp` does not import this file.
   (`toyD_conclusion_IV_2_2_i`); automation probe (`toyD_probe`). On the proper parabolic
   subgroup of `gl2Data`, `σ = 1` is square-integrable and not `G`-regular (`gl2_hypotheses`). Not
   covered: a proper parabolic subgroup with `G`-regular `σ`, an infinite-dimensional `σ`.
+* `waldspurger2003_prop_III_4_1_ii` (`AxiomRedTeam/SquareIntegrableInduction.lean`): the irreducible
+  `π` of the hypothesis has nonzero smooth vectors (`smoothVectors_ne_bot_of_isIrreducible`); V for
+  `P = G` and characters, where a common constituent forces the characters to be equal
+  (`eq_of_common_constituent_top`), and at `toyD` (`toyD_conclusion_III_4_1_ii`); C on the proper
+  parabolic subgroup of `gl2Data` with `bp_eq_3_4_3_parInd`: a common constituent forces the induced
+  characters to agree on the derived torus (`gl2_common_constituent`); automation probe
+  (`toyD_probe_III_4_1_ii`). Not covered: an infinite-dimensional `σ`.
 * `waldspurger2003_prop_VII_2_1` (`AxiomRedTeam/WavePacket.lean`): the invariance of `T` under
   intertwining operators is necessary (`isIntertwiningInvariant_of_coeff`) and excludes non-periodic
   sections (`not_isIntertwiningInvariant_nonperiodic`); `OpIntegrable` in the conclusion would force

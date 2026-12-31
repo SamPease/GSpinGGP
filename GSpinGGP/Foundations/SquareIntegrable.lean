@@ -2,7 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import GSpinGGP.Foundations.Representations
+import GSpinGGP.Foundations.RepresentationTwist
 import TauCeti.RepresentationTheory.Continuous.Unitary.SquareIntegrable.ModCenter.Basic
 import TauCeti.Topology.Algebra.Group.Conjugacy
 
@@ -32,6 +32,7 @@ and complex cases alike.
 * `isSquareIntegrableMod_iff`: the definition is Tau Ceti's
   `ContRepresentation.IsSquareIntegrableMod` for the Haar measure of `M / A`, plus irreducibility.
 * `isSquareIntegrableMod_congr`, `isGRegular_congr`: invariance under unitary equivalence.
+* `IsSquareIntegrableMod.twist`: invariance under twists by unitary characters.
 * `isSquareIntegrableMod_of_compactSpace`: if `M / A` is compact, every irreducible `ω` with a
   central character on `A` is square-integrable modulo `A`.
 * `isSquareIntegrableMod_iff_compactSpace_of_finiteDimensional`: a finite-dimensional irreducible
@@ -104,6 +105,15 @@ theorem IsSquareIntegrableMod.congr (h : ω.IsEquivalent ω') (hω : IsSquareInt
 theorem isSquareIntegrableMod_congr (h : ω.IsEquivalent ω') :
     IsSquareIntegrableMod A ω ↔ IsSquareIntegrableMod A ω' :=
   ⟨.congr h, .congr h.symm⟩
+
+/-- **Twisting by a unitary character preserves square-integrability modulo `A`**: the absolute
+values of the matrix coefficients do not change. -/
+theorem IsSquareIntegrableMod.twist (hω : IsSquareIntegrableMod A ω) (χ : M →ₜ* Circle) :
+    IsSquareIntegrableMod A (ω.twist χ) := by
+  obtain ⟨hirr, hc, hL⟩ := hω
+  have hχ (m : M) : ‖((Circle.toUnits.comp (χ : M →* Circle)) m : ℂ)‖ = 1 := Circle.norm_coe (χ m)
+  refine ⟨(ω.isIrreducible_twist_iff χ).2 hirr, hc.charTwist hχ, fun v w => ?_⟩
+  exact (hc.normCoeffMod_charTwist hχ (hc.charTwist hχ) v w).symm ▸ hL v w
 
 omit [IsTopologicalGroup M] [LocallyCompactSpace M] [A.Normal] in
 /-- For the `σ`-algebra on `M` pulled back from the Borel one of `M / A`, the quotient `σ`-algebra
