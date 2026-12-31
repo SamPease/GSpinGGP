@@ -2,6 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.Foundations.DiscreteSubgroup
 import GSpinGGP.GGP.LeviLattice
 import GSpinGGP.Foundations.RepresentationTwist
 
@@ -344,19 +345,13 @@ theorem dualLattice_isLattice :
   · obtain ⟨B, hBsub, hBspan, hBli⟩ := exists_linearIndependent ℝ (Set.range L.HM)
     have : Finite B := hBli.finite
     have hB : Submodule.span ℝ B = ⊤ := hBspan.trans L.span_range_HM_eq_top
-    let f : L.dualLattice.toIntSubmodule → (B → AddSubgroup.zmultiples (2 * π)) := fun ν H =>
-      ⟨L.dualPair ν H, by
-        obtain ⟨n, hn⟩ := ν.2 H (hBsub H.2)
-        exact ⟨n, by show n • (2 * π) = _; rw [hn, zsmul_eq_mul]⟩⟩
-    have hf : Continuous f := continuous_pi fun H =>
-      ((L.continuous_dualPair_left H).comp continuous_subtypeVal).subtype_mk _
-    have hfi : Function.Injective f := by
-      intro ν ν' h
-      refine Subtype.ext (sub_eq_zero.1 (L.eq_zero_of_dualPair_eq_zero hB fun H hH => ?_))
-      have := congrArg Subtype.val (congrFun h ⟨H, hH⟩)
-      simp only [f] at this
-      rw [dualPair_sub_left, this, sub_self]
-    exact DiscreteTopology.of_continuous_injective hf hfi
+    refine L.dualLattice.discreteTopology_of_forall_mem_zmultiples (c := 2 * π)
+      (fun H : B => AddMonoidHom.mk' (fun ν => L.dualPair ν H) fun ν ν' =>
+        L.dualPair_add_left ν ν' H)
+      (fun H => L.continuous_dualPair_left H) (fun H ν hν => ?_) fun ν _ h =>
+        L.eq_zero_of_dualPair_eq_zero hB fun H hH => h ⟨H, hH⟩
+    obtain ⟨n, hn⟩ := hν H (hBsub H.2)
+    exact ⟨n, by show n • (2 * π) = L.dualPair ν H; rw [hn, zsmul_eq_mul]⟩
   · rw [eq_top_iff, ← (Pi.basisFun ℝ L.Coord).span_eq, Submodule.span_le]
     rintro _ ⟨c, rfl⟩
     have h := Submodule.smul_mem _ (ℓ / (2 * π))

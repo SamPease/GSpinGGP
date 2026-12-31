@@ -114,6 +114,44 @@ theorem IsFlagSplitting.exists_oneWt_lift [FiniteDimensional K V] (hQ : IsNondeg
     simp only [wt', oneWt, Finset.sum_sub_distrib, Finset.sum_boole, hc, sub_self]
   exact exists_cochar_lift_of_orth (wt := wt') hQ horth hsum hτ
 
+/-- **The centre of `GSpin` lies in every flag Levi subgroup**: a central element commutes with the
+lifts of the one-weight cocharacters (`exists_oneWt_lift`), hence preserves the weight spaces. -/
+theorem IsFlagSplitting.center_le_flagLevi {K V ι : Type*} [NontriviallyNormedField K]
+    [Invertible (2 : K)] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
+    {Q : QuadraticForm K V} {F : IsotropicFlag Q} [Fintype ι] {b : Basis ι K V} {wt : ι → ℤ}
+    (hQ : IsNondeg Q)
+    (hs : IsFlagSplitting F b wt) : Subgroup.center (GSpin Q) ≤ flagLevi (Q := Q) b wt := by
+  intro z hz
+  refine mem_flagLevi_iff.2 fun j i hij => ?_
+  obtain ⟨τ, hτ0, hτ1⟩ := NormedField.exists_norm_lt_one K
+  have hτ : τ ≠ 0 := norm_pos_iff.1 hτ0
+  -- a weight `w ≠ 0` whose cocharacter separates `wt i` and `wt j`
+  obtain ⟨w, hw⟩ : ∃ w : ℤ, oneWt w (wt i) ≠ oneWt w (wt j) := by
+    by_cases h : wt j = 0
+    · refine ⟨wt i, ?_⟩
+      unfold oneWt
+      split_ifs <;> omega
+    · refine ⟨wt j, ?_⟩
+      unfold oneWt
+      split_ifs <;> omega
+  obtain ⟨T, hT⟩ := hs.exists_oneWt_lift hQ w hτ
+  have h1 : specP Q T (specP Q z (b j)) = τ ^ oneWt w (wt j) • specP Q z (b j) := by
+    rw [← specP_mul_apply, Subgroup.mem_center_iff.1 hz T, specP_mul_apply, hT, map_smul]
+  have h2 : ∀ v, b.repr (specP Q T v) i = τ ^ oneWt w (wt i) * b.repr v i := by
+    intro v
+    have h : b.coord i ∘ₗ (specP Q T : V →ₗ[K] V) = τ ^ oneWt w (wt i) • b.coord i := by
+      refine b.ext fun k => ?_
+      by_cases hk : k = i
+      · subst hk; simp [hT]
+      · simp [hT, hk]
+    exact LinearMap.congr_fun h v
+  have h3 := h2 (specP Q z (b j))
+  rw [h1, map_smul, smul_apply, smul_eq_mul] at h3
+  by_contra hne
+  refine hw (zpow_right_injective₀ hτ0 hτ1.ne ?_)
+  change ‖τ‖ ^ _ = ‖τ‖ ^ _
+  rw [← norm_zpow, ← norm_zpow, ← mul_right_cancel₀ hne h3]
+
 omit [Invertible (2 : K)] in
 /-- **The determinant on a weight space of a diagonal map**: if `A bⱼ = sⱼ bⱼ`, then
 `det(A|_{V_w}) = ∏_{wtⱼ = w} sⱼ`. -/

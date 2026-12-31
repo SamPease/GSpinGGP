@@ -400,6 +400,10 @@ import GSpinGGP.GGP.ParIndCompact
 import GSpinGGP.Literature.SquareIntegrableInduction
 import GSpinGGP.Literature.WavePacket
 import GSpinGGP.GGP.WavePacket
+import GSpinGGP.GGP.WavePacketChi
+import GSpinGGP.GGP.ParIndMultiplier
+import GSpinGGP.GGP.TwistSlice
+import GSpinGGP.GGP.TestSection
 import GSpinGGP.GGP.LeviIwasawa
 import GSpinGGP.GGP.SpecialStabSO
 import GSpinGGP.GGP.SpecialLatticeMax
@@ -566,6 +570,8 @@ import GSpinGGP.Foundations.WeilStages
 import GSpinGGP.Foundations.RealBounds
 import GSpinGGP.Foundations.SemidirectHaar
 import GSpinGGP.Foundations.CentralQuotientIntegrable
+import GSpinGGP.Foundations.CentralAverage
+import GSpinGGP.Foundations.HeckeDensity
 import GSpinGGP.Foundations.CentralQuotientFubini
 import GSpinGGP.Foundations.QuotientProd
 import GSpinGGP.Foundations.NontrivialAddChar
@@ -720,8 +726,11 @@ import GSpinGGP.TraceFormula.XiUnipotent
 import GSpinGGP.TraceFormula.XiIntegrableLam
 import GSpinGGP.TraceFormula.XiIntegral
 import GSpinGGP.TraceFormula.ExplicitIntertwining
+import GSpinGGP.TraceFormula.LpiTrace
+import GSpinGGP.TraceFormula.ChiProjSchwartz
 import GSpinGGP.Sanity.XiIntegral
 import GSpinGGP.Sanity.ExplicitIntertwining
+import GSpinGGP.Sanity.WavePacketChiAudit
 import GSpinGGP.Foundations.CentralizerIsoProd
 import GSpinGGP.Foundations.DescentJacobianLocal
 import GSpinGGP.TraceFormula.TxExpChart
@@ -766,3 +775,8 @@ import GSpinGGP.TraceFormula.TxWeylDisc
 import GSpinGGP.TraceFormula.GeomTensor
 import GSpinGGP.Sanity.TxGammaSumAudit
 import GSpinGGP.Sanity.GeomTensorAudit
+import GSpinGGP.Foundations.RankOneForm
+import GSpinGGP.Foundations.DiscreteSubgroup
+import GSpinGGP.Foundations.ContDiffComp
+import GSpinGGP.Foundations.CompactAnnihilator
+import GSpinGGP.GGP.LinkedTwists

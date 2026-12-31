@@ -25,8 +25,9 @@ What was tried, and the outcome:
 * **The operators.**  The conclusion is about the integrals `∫ f(g) ⟨w, π(g) v⟩ dg` for smooth `v`,
   `w`.  With `OpIntegrable` and `opOf` it would be too strong: `OpIntegrable π f` for `π ≠ 0`
   amounts to `f ∈ L¹(G)` (`integrable_of_opIntegrable`), which fails for general Schwartz functions.
-* **Degenerate instances.**  For `T = 0`, `f_T = 0` (`wavePacket_zero`) and the conclusion holds
-  without the axiom, for every `μ` (`conclusion_zero`).
+* **Degenerate instances.**  For `T = 0`, `f_T = 0` (`wavePacket_zero`), and the clauses on the
+  operators hold without the axiom, for every `μ` (`conclusion_zero`); the Schwartz clause is not
+  part of `conclusion_zero`.
 * **Hidden existence.**  The only object produced is `μ`.  At `toyD`, `P = G`, `σ = 1`, the section
   `T = 1` is admissible (`toyD_isBiInvariant_id`), and excludes `μ = 0` (`toyD_density_ne_zero`):
   for the axiom (`toyD_wavePacket`), and for the theorem on an arbitrary compact `K`, there with
@@ -243,6 +244,39 @@ theorem toyD_isBiInvariant_id (L : (𝕋).ReducedLeviDatum) (hM : L.M = ⊤)
   rw [hρk, hid]
   exact ⟨ContinuousLinearMap.comp_id _, ContinuousLinearMap.id_comp _⟩
 
+/-- On `toyD`, `P = G`, `σ` trivial, `π_0` has a nonzero smooth vector: the constant function
+`e0`. -/
+theorem toyD_exists_ne_zero_smoothVector (L : (𝕋).ReducedLeviDatum) (hM : L.M = ⊤)
+    (D : (𝕋).ParIndData) (hW : D.FW = emptyFlag _) (hV : D.FV = emptyFlag _)
+    (hL : (𝕋).IsLevi D.FW D.FV L.M)
+    (hσ : ∀ q (v : D.σ.H), D.σ.ρ q v = v) (e0 : D.σ.H) (he0 : e0 ≠ 0) :
+    ∃ v ∈ smoothVectors ((𝕋).parInd (D.unramTwist L hL 0)), v ≠ 0 := by
+  let f1 : (D.unramTwist L hL 0).Pre :=
+    ⟨fun _ => e0, ⟨fun p g => by
+      change e0 = ((Real.sqrt ((D.unramTwist L hL 0).toIwasawaDecomp.delta p) : ℝ) : ℂ) •
+        ((L.charQuot hL 0 (QuotientGroup.mk p) : Circle) : ℂ) •
+          D.σ.ρ (QuotientGroup.mk p) e0
+      let p' : ↥((𝕋).whittB D.FW D.FV) := p
+      have hchar0 : ((L.charQuot hL 0 (QuotientGroup.mk p') : Circle) : ℂ) = 1 := by
+        rw [L.charQuot_mk, L.unitaryUnramChar_zero]
+        rfl
+      rw [toyD_delta, Real.sqrt_one, Complex.ofReal_one, one_smul, hchar0, one_smul, hσ],
+      continuous_const⟩⟩
+  let v : ((𝕋).parInd (D.unramTwist L hL 0)).H := (f1 : (D.unramTwist L hL 0).Hil)
+  refine ⟨v, ?_, fun hv0 => ?_⟩
+  · rw [mem_smoothVectors_iff]
+    refine ⟨toyKerHM L hM, isOpen_toyKerHM L hM, fun k hk => ?_⟩
+    have hbi := (toyD_isBiInvariant_id L hM D hW hV hL hσ 0 k hk).1
+    have hid : D.twistConj L hL 0 (ContinuousLinearMap.id ℂ _) = ContinuousLinearMap.id ℂ _ := by
+      ext w; simp [ParIndData.twistConj_apply]
+    rw [hid, ContinuousLinearMap.comp_id] at hbi
+    exact congrArg (fun S => S v) hbi
+  · have hnorm : ‖f1‖ = 0 := by
+      rw [← UniformSpace.Completion.norm_coe]
+      exact (congrArg norm hv0).trans norm_zero
+    have hf0 : f1 = 0 := (D.unramTwist L hL 0).eq_zero_of_norm_eq_zero hnorm
+    exact he0 (congrFun (congrArg Subtype.val hf0) 1)
+
 /-- **(V) `μ = 0` is excluded at `toyD`, `P = G`, `σ` trivial, for every compact `D.K`**, by the
 nonzero section `T = 1`: `f_T = 0` would give `0 = ‖v‖²` for a nonzero smooth vector `v`. -/
 theorem toyD_density_ne_zero (L : (𝕋).ReducedLeviDatum) (hM : L.M = ⊤)
@@ -262,34 +296,7 @@ theorem toyD_density_ne_zero (L : (𝕋).ReducedLeviDatum) (hM : L.M = ⊤)
     have hc (x : L.aMDual) : D.twistConj L hL x (T x) = ContinuousLinearMap.id ℂ _ := by
       ext v; simp [T, ParIndData.twistConj_apply]
     rw [hc ν, hc ν', ContinuousLinearMap.comp_id, ContinuousLinearMap.id_comp]
-  let f1 : (D.unramTwist L hL 0).Pre :=
-    ⟨fun _ => e0, ⟨fun p g => by
-      change e0 = ((Real.sqrt ((D.unramTwist L hL 0).toIwasawaDecomp.delta p) : ℝ) : ℂ) •
-        ((L.charQuot hL 0 (QuotientGroup.mk p) : Circle) : ℂ) •
-          D.σ.ρ (QuotientGroup.mk p) e0
-      let p' : ↥((𝕋).whittB D.FW D.FV) := p
-      have hchar0 : ((L.charQuot hL 0 (QuotientGroup.mk p') : Circle) : ℂ) = 1 := by
-        rw [L.charQuot_mk, L.unitaryUnramChar_zero]
-        rfl
-      rw [toyD_delta, Real.sqrt_one, Complex.ofReal_one, one_smul, hchar0, one_smul, hσ],
-      continuous_const⟩⟩
-  let v : ((𝕋).parInd (D.unramTwist L hL 0)).H := (f1 : (D.unramTwist L hL 0).Hil)
-  have hv_ne : v ≠ 0 := by
-    intro hv0
-    have hnorm : ‖f1‖ = 0 := by
-      rw [← UniformSpace.Completion.norm_coe]
-      exact (congrArg norm hv0).trans norm_zero
-    have hf0 : f1 = 0 := (D.unramTwist L hL 0).eq_zero_of_norm_eq_zero hnorm
-    have : e0 = 0 := congrFun (congrArg Subtype.val hf0) 1
-    exact he0 this
-  have hv_sm : v ∈ smoothVectors ((𝕋).parInd (D.unramTwist L hL 0)) := by
-    rw [mem_smoothVectors_iff]
-    refine ⟨toyKerHM L hM, isOpen_toyKerHM L hM, fun k hk => ?_⟩
-    have hbi := (toyD_isBiInvariant_id L hM D hW hV hL hσ 0 k hk).1
-    have hid : D.twistConj L hL 0 (ContinuousLinearMap.id ℂ _) = ContinuousLinearMap.id ℂ _ := by
-      ext w; simp [ParIndData.twistConj_apply]
-    rw [hid, ContinuousLinearMap.comp_id] at hbi
-    exact congrArg (fun S => S v) hbi
+  obtain ⟨v, hv_sm, hv_ne⟩ := toyD_exists_ne_zero_smoothVector L hM D hW hV hL hσ e0 he0
   have heq := hμ T contDiff_const hT_bi hT_inv 0 v hv_sm v hv_sm
   have hwp0 : D.wavePacket L hL μ T = 0 := by
     funext g
