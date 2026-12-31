@@ -129,7 +129,7 @@ theorem exists_tempered_subfactor_of_commute_mul
   have hιc : Continuous ι := hιp.continuous
   set π := σ.comap ι hιc
   have hadmU : IsAdmissible σ := fun K hKo hKc => by
-    have := hadm.2 K hKo hKc
+    have := hadm.finite_invariants ⟨K, hKo⟩ hKc
     exact (invariantsSmoothEquiv σ hKo).finiteDimensional
   have hdense : Dense (smoothVectors σ : Set σ.H) := dense_smoothVectors_of_compactOpen hM σ
   have : Nontrivial σ.H := hσ.1.1

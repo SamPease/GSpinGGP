@@ -252,7 +252,7 @@ theorem traceOf_doubleCosetFun {ρ : Representation ℂ G V} [ρ.IsSmooth] (hρ 
   have hKc : IsCompact (K : Set G) := isCompact_iff_compactSpace.2 ‹_›
   obtain ⟨hf, hfK⟩ := doubleCosetFun_mem hKo hKc g
   have hD : Representation.TraceDatum ρ (doubleCosetFun K g) K :=
-    ⟨hKo, hKc, hfK, hρ.2 K hKo hKc, fun v hv =>
+    ⟨hKo, hKc, hfK, hρ.finite_invariants ⟨K, hKo⟩ hKc, fun v hv =>
       haarHeckeOp_mem_invariants ρ hKo hf.2 (fun x k hk => (hfK k hk x).2)
         (fun k hk x => (hfK k hk x).1) hv⟩
   rw [Representation.traceOf_eq ρ hf K hD]
@@ -366,9 +366,6 @@ theorem character_eq_mul_of_equiv_externalTensor
     {θ₂ : G₂ → ℂ} (hθ₂ : ρ₂.IsCharacterOf θ₂) {g₁ : G₁} {g₂ : G₂}
     (hg : ContinuousAt θ (p (g₁, g₂))) (hg₁ : ContinuousAt θ₁ g₁) (hg₂ : ContinuousAt θ₂ g₂) :
     θ (p (g₁, g₂)) = θ₁ g₁ * θ₂ g₂ := by
-  have := hρ.1
-  have := hρ₁.1
-  have := hρ₂.1
   have hsm : IsSmooth (ρ.comp p) := IsSmooth.comp (ρ := ρ) hpc
   have : (ρ₁.externalTensor ρ₂).IsSmooth :=
     IsSmooth.of_injective e.symm.toIntertwiningMap e.symm.toLinearEquiv.injective
@@ -393,8 +390,8 @@ theorem character_eq_mul_of_equiv_externalTensor
   have := isCompact_iff_compactSpace.1 hKc
   have : CompactSpace ↥((K₁.prod K₂).map p) := isCompact_iff_compactSpace.1
     (by rw [Subgroup.coe_map]; exact hKc.image hpc)
-  have := hρ₁.2 K₁ hK₁o hK₁c
-  have := hρ₂.2 K₂ hK₂o hK₂c
+  have := hρ₁.finite_invariants ⟨K₁, hK₁o⟩ hK₁c
+  have := hρ₂.finite_invariants ⟨K₂, hK₂o⟩ hK₂c
   -- the traces on fixed vectors are multiplicative
   have ht : ρ.fixedTrace ((K₁.prod K₂).map p) (p (g₁, g₂)) =
       ρ₁.fixedTrace K₁ g₁ * ρ₂.fixedTrace K₂ g₂ := by
@@ -423,7 +420,7 @@ theorem traceOf_eq_integral_fixedTrace {ρ : Representation ℂ G V} [ρ.IsSmoot
     {f : G → ℂ} (hf : f ∈ testFunctions G) (hfK : IsBiInvariant K f) :
     Representation.traceOf ρ f = ∫ g, f g * ρ.fixedTrace K g ∂(Measure.haar : Measure G) := by
   have hKc : IsCompact (K : Set G) := isCompact_iff_compactSpace.2 ‹_›
-  have := hρ.2 K hKo hKc
+  have := hρ.finite_invariants ⟨K, hKo⟩ hKc
   have hD : Representation.TraceDatum ρ f K := ⟨hKo, hKc, hfK, this, fun v hv =>
     haarHeckeOp_mem_invariants ρ hKo hf.2 (fun x k hk => (hfK k hk x).2)
       (fun k hk x => (hfK k hk x).1) hv⟩
@@ -485,7 +482,6 @@ theorem exists_testFun_traceOf_ne_zero_general [T2Space G]
     (hθ_cont : ContinuousAt θ g₀) (hne0 : θ g₀ ≠ 0) :
     ∃ f₂ : G → ℂ, f₂ ∈ testFunctions G ∧ Representation.traceOf π f₂ ≠ 0 ∧
       tsupport f₂ ⊆ U := by
-  have := hadm.1
   obtain ⟨N₁, hN₁, htr_near⟩ := exists_nhds_norm_fixedTrace_sub_le hadm hθ hθ_cont
     (half_pos (norm_pos_iff.2 hne0))
   have hm_cont : ContinuousAt (fun p : G × G => p.1 * g₀ * p.2) (1, 1) :=
