@@ -766,3 +766,7 @@ import GSpinGGP.TraceFormula.TxWeylDisc
 import GSpinGGP.TraceFormula.GeomTensor
 import GSpinGGP.Sanity.TxGammaSumAudit
 import GSpinGGP.Sanity.GeomTensorAudit
+import GSpinGGP.Foundations.OscillatoryIntegral
+import GSpinGGP.TraceFormula.ParIndSmoothCoeff
+import GSpinGGP.TraceFormula.LpiSmooth
+import GSpinGGP.Sanity.LpiSmooth
