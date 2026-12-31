@@ -22,10 +22,10 @@ and at a given `ν₀` it can be given any value allowed by these conditions
 (`exists_testSection_eq`), if `π_{ν₀}` is admissible.
 
 The smoothness: `H_P(x k) = H_P(x)` for all `x ∈ G(F)` and `k` in a small open `K₁`
-(`exists_hP_mul_right_eq`), so `π_ν(k)` does not depend on `ν` for `k ∈ K₁`, and `π_ν(f)` is a finite
-sum of operators `π_ν(g) π_0(1_{K₁})`; and `π_ν(g)` is `π_0(g)` followed by multiplication by the
-function `x ↦ e^{i⟨ν, H_P(x g) − H_P(x)⟩}` (`compactRho_eq_twistMul_comp`), which takes finitely many
-values.
+(`exists_hP_mul_right_eq`), so `π_ν(k)` does not depend on `ν` for `k ∈ K₁`, and `π_ν(f)` is a
+finite sum of operators `π_ν(g) π_0(1_{K₁})`; and `π_ν(g)` is `π_0(g)` followed by multiplication by
+the function `x ↦ e^{i⟨ν, H_P(x g) − H_P(x)⟩}` (`compactRho_eq_twistMul_comp`), which takes finitely
+many values.
 
 **Three cases.**  `testSection`, its invariance and its smoothness are the same over `ℝ` and `ℂ` for
 `f ∈ C_c^∞(G(F))`; the proof of the smoothness by finite sums is non-archimedean.
@@ -212,8 +212,8 @@ theorem isBiInvariantSection_testSection (hf : f ∈ testFunctions ↥d.G) {K' :
 /-! ## 4. Prescribed value at one point -/
 
 /-- **A section with a prescribed value at one point.**  Let `K'` be a compact open subgroup such
-that `π_{ν₀}^{K'}` is finite-dimensional, and let `A` be a bi-`K'`-invariant operator on `π_{ν₀}` that
-commutes with the bounded `G(F)`-endomorphisms of `π_{ν₀}`.  Then there is a bi-`K'`-invariant
+that `π_{ν₀}^{K'}` is finite-dimensional, and let `A` be a bi-`K'`-invariant operator on `π_{ν₀}`
+that commutes with the bounded `G(F)`-endomorphisms of `π_{ν₀}`.  Then there is a bi-`K'`-invariant
 `f ∈ C_c^∞(G(F))` with `π_{ν₀}(f) = A`; the section `ν ↦ π_ν(f)` is smooth, bi-`K'`-invariant and
 invariant under intertwining operators, with value `A` at `ν₀`. -/
 theorem exists_testSection_eq {K' : Subgroup ↥d.G} (hKo : IsOpen (K' : Set ↥d.G))

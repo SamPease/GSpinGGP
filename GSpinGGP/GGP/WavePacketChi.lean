@@ -10,10 +10,10 @@ import GSpinGGP.TraceFormula.ChiProjSchwartz
 
 Let `σ ∈ Π₂(M)`, `π_ν = i_P^G(σ_{iν})`, and suppose that `π_0` has central character `χ` on
 `A_G(F)`.  The `π_ν` with central character `χ` are those with `ν ∈ L.chiSlice`.  For a smooth
-section `T` of `ν ↦ End(π_ν)` over the slice, bi-invariant under an open subgroup and invariant under
-intertwining operators, there is `f ∈ 𝒞(A_G(F)\G(F), χ⁻¹)` with `π_ν(f) = T_ν` for all `ν` in the
-slice (`ParIndData.exists_wavePacketChi`).  This is the matrix Paley-Wiener theorem of Thesis §2.6
-(Beuzart-Plessis, Theorem 2.6.1) for functions with a central character, on one orbit of
+section `T` of `ν ↦ End(π_ν)` over the slice, bi-invariant under an open subgroup and invariant
+under intertwining operators, there is `f ∈ 𝒞(A_G(F)\G(F), χ⁻¹)` with `π_ν(f) = T_ν` for all `ν` in
+the slice (`ParIndData.exists_wavePacketChi`).  This is the matrix Paley-Wiener theorem of Thesis
+§2.6 (Beuzart-Plessis, Theorem 2.6.1) for functions with a central character, on one orbit of
 square-integrable data.
 
 The proof reduces it to the theorem on `G(F)` (`ParIndData.exists_wavePacket`): `T` is extended to

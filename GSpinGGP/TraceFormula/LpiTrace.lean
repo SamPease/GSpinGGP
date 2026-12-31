@@ -10,15 +10,15 @@ import GSpinGGP.TraceFormula.ExplicitIntertwining
 
 Let `π` be tempered with `m(π) ≤ 1` and `𝓛_π ≠ 0`.  Then `𝓛_π(π(f)) ≠ 0` for some
 `f ∈ C_c^∞(G(F))`, where `𝓛_π(T) = ∑ᵢ 𝓛_π(T bᵢ, bᵢ)`, `(bᵢ)` an orthonormal basis of `π^{K'}`
-(`GGPData.exists_sum_Lpi_opOf_ne_zero`); one can take `f = 1_{K'}`.  This is the choice of the section
-`T¹` in the proof of Thesis Theorem 9.2.1 (§9.4; Beuzart-Plessis, Astérisque 418, §7.5): the section
-`ν ↦ π_ν(f)` is defined for all `ν` and invariant under intertwining operators.
+(`GGPData.exists_sum_Lpi_opOf_ne_zero`); one can take `f = 1_{K'}`.  This is the choice of the
+section `T¹` in the proof of Thesis Theorem 9.2.1 (§9.4; Beuzart-Plessis, Astérisque 418, §7.5): the
+section `ν ↦ π_ν(f)` is defined for all `ν` and invariant under intertwining operators.
 
 The reason is that `𝓛_π` is hermitian of rank one, hence semi-definite:
 `𝓛(b, b) ∑ᵢ 𝓛(bᵢ, bᵢ) = ∑ᵢ |𝓛(b, bᵢ)|²`.
 
-**Three cases.**  The identity `𝓛(b, b) 𝓛(b', b') = |𝓛(b, b')|²` holds over the three fields.  Over `ℝ`
-and `ℂ`, `π^{K'}` is replaced by a sum of finitely many `K`-types.
+**Three cases.**  The identity `𝓛(b, b) 𝓛(b', b') = |𝓛(b, b')|²` holds over the three fields.  Over
+`ℝ` and `ℂ`, `π^{K'}` is replaced by a sum of finitely many `K`-types.
 -/
 
 noncomputable section
@@ -40,8 +40,8 @@ theorem Lpi_self_mul_Lpi_self (hπ : d.IsTemperedChi χ π) (hm : mult ψ d π �
   rw [d.Lpi_mul_Lpi ψ IW hπ hm ha ha hb hb, d.Lpi_conj_symm ψ IW hπ ha hb, Complex.mul_conj,
     Complex.normSq_eq_norm_sq]
 
-/-- **If `m(π) ≤ 1` and `𝓛_π ≠ 0` on `π^{K'}`, then `∑ᵢ 𝓛_π(bᵢ, bᵢ) ≠ 0`** for every orthonormal basis
-`(bᵢ)` of `π^{K'}`. -/
+/-- **If `m(π) ≤ 1` and `𝓛_π ≠ 0` on `π^{K'}`, then `∑ᵢ 𝓛_π(bᵢ, bᵢ) ≠ 0`** for every orthonormal
+basis `(bᵢ)` of `π^{K'}`. -/
 theorem sum_Lpi_ne_zero (hπ : d.IsTemperedChi χ π) (hm : mult ψ d π ≤ 1)
     {W : Submodule ℂ π.H} (hW : W ≤ localSmoothVectors F π) {ι : Type*} [Fintype ι]
     (b : OrthonormalBasis ι ℂ ↥W) {p q : π.H} (hp : p ∈ W) (hq : q ∈ W)
@@ -74,8 +74,8 @@ theorem sum_Lpi_ne_zero (hπ : d.IsTemperedChi χ π) (hm : mult ψ d π ≤ 1)
     (Complex.ofReal_eq_zero.1 h1) k (Finset.mem_univ k)
   exact hk (norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 h2))
 
-/-- **A test function `f` with `𝓛_π(π(f)) ≠ 0`**, for `π` tempered and admissible with `m(π) ≤ 1` and
-`𝓛_π ≠ 0`. -/
+/-- **A test function `f` with `𝓛_π(π(f)) ≠ 0`**, for `π` tempered and admissible with `m(π) ≤ 1`
+and `𝓛_π ≠ 0`. -/
 theorem exists_sum_Lpi_opOf_ne_zero (hπ : d.IsTemperedChi χ π) (hm : mult ψ d π ≤ 1)
     {p q : π.H} (hp : p ∈ localSmoothVectors F π) (hq : q ∈ localSmoothVectors F π)
     (h : d.Lpi χ ψ IW π p q ≠ 0) :

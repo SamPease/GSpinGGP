@@ -10,8 +10,8 @@ import GSpinGGP.GGP.WeightVM
 
 Let `M` be a Levi subgroup of `G`, `P = MU`, and `π_ν = i_P^G(σ_{iν})` for `ν ∈ a*_M`.  The group
 `A_G(F)` acts on `π_ν` through the character `a ↦ χ(a) e^{i⟨ν, H_M(a)⟩}`, if it acts on `π_0` by
-`χ` (`ParIndData.hasCentralChar_unramTwist`).  So the `π_ν` with central character `χ` are those with
-`ν` in
+`χ` (`ParIndData.hasCentralChar_unramTwist`).  So the `π_ν` with central character `χ` are those
+with `ν` in
 
 * `ReducedLeviDatum.chiSlice`: the `ν` with `e^{i⟨ν, H_M(a)⟩} = 1` for all `a ∈ A_G(F)`.
 
@@ -20,19 +20,20 @@ This group contains `ReducedLeviDatum.aMGDual`, the space `(a_M^G)^*` of the `ν
 in general a proper subgroup of finite index in the projection of `H_M(M(F))` to `a_G`.
 
 `a*_M` is the sum of `(a_M^G)^*` and of the space of the `β` supported on the central coordinates
-(`IsCentralCoord`), for which `e^{i⟨β, H_P(·)⟩}` is a character of `G(F)` (`twistFun_mul_of_central`).
-Twisting by such a character carries intertwining operators `π_ν → π_{ν'}` to intertwining operators
+(`IsCentralCoord`), for which `e^{i⟨β, H_P(·)⟩}` is a character of `G(F)`
+(`twistFun_mul_of_central`). Twisting by such a character carries intertwining operators
+`π_ν → π_{ν'}` to intertwining operators
 `π_{ν+β} → π_{ν'+β}`.  This is used to extend a section over `chiSlice` to all of `a*_M`
 (`ParIndData.extendSection`, `exists_extendSection`): with `ν = ν₀ + β`,
 
   `T̃_ν = ∑_λ c(β − λ) T_{ν₀ + λ}`,
 
-`λ` in the lattice `centralLattice` of the central `λ ∈ chiSlice` and `c` a smooth function supported
-near `0` with `c(0) = 1`.
+`λ` in the lattice `centralLattice` of the central `λ ∈ chiSlice` and `c` a smooth function
+supported near `0` with `c(0) = 1`.
 
 **Three cases.**  The definitions `chiSlice`, `aMGDual`, `centralPart`, `IsIntertwiningInvariantOn`
-make sense over the three fields.  Over `ℝ` and `ℂ`, `H_M(A_G(F)) = a_G`, so `chiSlice = aMGDual`, the
-lattice is `0` and `T̃_ν = c(β) T_{ν₀}`.  `IsBiInvariantSectionOn` is non-archimedean, like
+make sense over the three fields.  Over `ℝ` and `ℂ`, `H_M(A_G(F)) = a_G`, so `chiSlice = aMGDual`,
+the lattice is `0` and `T̃_ν = c(β) T_{ν₀}`.  `IsBiInvariantSectionOn` is non-archimedean, like
 `IsBiInvariantSection`; its real counterpart is described in `GGP/ParIndCompact.lean`.  The file has
 the binder of `GGP/ParIndCompact.lean`.
 -/
@@ -107,8 +108,8 @@ theorem AG_le_M : d.AG ≤ L.M := by
 abbrev ofAG (a : ↥d.AG) : ↥L.M := ⟨a, L.AG_le_M a.2⟩
 
 /-- **A central coordinate character `χ_c` of `M(F)` extends to a character of `G(F)`**: for the
-`GSpin`-coordinates this is `detChar`; for a `GL`-coordinate the factor of `G` is a hyperbolic plane,
-and is contained in `A_G`. -/
+`GSpin`-coordinates this is `detChar`; for a `GL`-coordinate the factor of `G` is a hyperbolic
+plane, and is contained in `A_G`. -/
 theorem exists_char_extension {c : L.Coord} (hc : L.IsCentralCoord c) :
     ∃ φ : ↥d.G →* Fˣ, Continuous (fun g => ((φ g : Fˣ) : F)) ∧ ∀ m : ↥L.M, φ m = L.char c m := by
   rcases c with (i | _) | (i | _)
@@ -118,8 +119,8 @@ theorem exists_char_extension {c : L.Coord} (hc : L.IsCentralCoord c) :
     let j : ↥d.G →* ↥L.M := (d.pair.comp (d.fst.prod 1)).codRestrict L.M hAG
     have hj : Continuous j :=
       (d.continuous_pair.comp (d.continuous_fst.prodMk continuous_const)).subtype_mk _
-    refine ⟨(L.char (Sum.inl (Sum.inl i))).comp j, (L.continuous_char (Sum.inl (Sum.inl i))).comp hj,
-      fun m => ?_⟩
+    refine ⟨(L.char (Sum.inl (Sum.inl i))).comp j,
+      (L.continuous_char (Sum.inl (Sum.inl i))).comp hj, fun m => ?_⟩
     exact congrArg (wtDet (Q := d.QW) L.bW L.wtW ((i : ℤ) + 1)) (Subtype.ext (d.fst_pair _))
   · exact ⟨(detChar d.QW).comp d.fst, (continuous_detChar d.QW).comp d.continuous_fst,
       fun _ => rfl⟩
@@ -130,8 +131,8 @@ theorem exists_char_extension {c : L.Coord} (hc : L.IsCentralCoord c) :
     let j : ↥d.G →* ↥L.M := (d.pair.comp ((1 : ↥d.G →* GSpin d.QW).prod d.snd)).codRestrict L.M hAG
     have hj : Continuous j :=
       (d.continuous_pair.comp (continuous_const.prodMk d.continuous_snd)).subtype_mk _
-    refine ⟨(L.char (Sum.inr (Sum.inl i))).comp j, (L.continuous_char (Sum.inr (Sum.inl i))).comp hj,
-      fun m => ?_⟩
+    refine ⟨(L.char (Sum.inr (Sum.inl i))).comp j,
+      (L.continuous_char (Sum.inr (Sum.inl i))).comp hj, fun m => ?_⟩
     exact congrArg (wtDet (Q := d.QV) L.bV L.wtV ((i : ℤ) + 1)) (Subtype.ext (d.snd_pair _))
   · exact ⟨(detChar d.QV).comp d.snd, (continuous_detChar d.QV).comp d.continuous_snd,
       fun _ => rfl⟩

@@ -104,8 +104,8 @@ theorem hypotheses_testSection (hf₀ : f₀ ∈ testFunctions ↥d.G) :
       D.isBiInvariantSection_testSection L hL hf₀ hbi ν⟩, fun ν _ ν' _ =>
       D.isIntertwiningInvariant_testSection L hL hf₀ ν ν'⟩
 
-/-- For one constant `c`, the function `f = c P_χ f₀` has `π(f) = π(f₀)` for every representation `π`
-with central character `χ` on `A_G(F)`. -/
+/-- For one constant `c`, the function `f = c P_χ f₀` has `π(f) = π(f₀)` for every representation
+`π` with central character `χ` on `A_G(F)`. -/
 theorem exists_chiProj_testFunction (χ : CentralCharOn d) (m : Measure d.GmodAG) [m.IsHaarMeasure]
     (hf₀ : f₀ ∈ testFunctions ↥d.G) : ∃ c : ℂ, ∀ π : UnitaryRep ↥d.G,
       HasCentralChar π d.AG (fun a => ((χ.toHom a : Circle) : ℂ)) → ∀ v w : π.H,
