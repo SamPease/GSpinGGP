@@ -32,6 +32,9 @@ Non-vacuous probes on the proper parabolic induction datum `gl2Data` / `gl2Levi`
   `ν ∈ (𝕃).chiSlice` and on `gl2Data.parInd D` itself (at the non-`G`-regular point `ν = 0`).
 * `gl2_mult_parInd_le_one`: `mult ψ gl2Data (gl2Data.parInd D) ≤ 1` from `h921` on irreducible
   representations embedding isometrically into `gl2Data.parInd D`.
+* `gl2_mult_parInd_le_one_of_isTempCC`: the same with `h921` asked only of tempered `τ` with central
+  character `χ = 1`; the weak containment of `gl2Data.parInd D` in `leftRegular G` is not a
+  hypothesis.
 * `toyD_mult_parInd_le_one_unconditional` and `toyD_mult_le_one_of_isometry`: on `toyD`
   (`P = G`, `σ = 1`), `h921` is discharged explicitly via `toyD_Lpi_trivialRep`, exercising both
   `ParIndData.mult_parInd_le_one_of_isSquareIntegrable` and
@@ -233,6 +236,16 @@ theorem gl2_mult_parInd_le_one (ψ : NontrivialAddChar F) (IW : (𝔾).IwasawaDa
           (𝔾).Lpi (CentralCharOn.one (𝔾)) ψ IW τ a b ≠ 0) :
     mult ψ (𝔾) ((𝔾).parInd (InducedCharacterCheck.gl2ParIndData (F := F) 1 continuous_one)) ≤ 1 :=
   ParIndData.mult_parInd_le_one_of_isSquareIntegrable _ (𝕃) (𝕃).isLevi
+    (gl2_hypotheses (F := F)).1 ψ IW (gl2_hasCentralChar_one (F := F)) h921
+
+/-- **Multiplicity at most one on `gl2Data` / `gl2Levi`**, given `h921` for the irreducible tempered
+representations with central character `χ = 1`. -/
+theorem gl2_mult_parInd_le_one_of_isTempCC (ψ : NontrivialAddChar F) (IW : (𝔾).IwasawaDatum)
+    (h921 : ∀ τ : UnitaryRep ↥(𝔾).G, IsTempCC (𝔾) (CentralCharOn.one (𝔾)) τ → mult ψ (𝔾) τ ≠ 0 →
+      ∃ a ∈ localSmoothVectors F τ, ∃ b ∈ localSmoothVectors F τ,
+        (𝔾).Lpi (CentralCharOn.one (𝔾)) ψ IW τ a b ≠ 0) :
+    mult ψ (𝔾) ((𝔾).parInd (InducedCharacterCheck.gl2ParIndData (F := F) 1 continuous_one)) ≤ 1 :=
+  ParIndData.mult_parInd_le_one_of_isSquareIntegrable_of_isTempCC _ (𝕃) (𝕃).isLevi
     (gl2_hypotheses (F := F)).1 ψ IW (gl2_hasCentralChar_one (F := F)) h921
 
 end GL2InducedRankOne

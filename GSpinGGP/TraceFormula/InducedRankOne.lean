@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.GGP.InducedIntertwining
 import GSpinGGP.GGP.MultOne
+import GSpinGGP.GGP.ParIndRegular
 import GSpinGGP.GGP.RegularTwists
 import GSpinGGP.GGP.SquareIntegrableTempered
 import GSpinGGP.GGP.WavePacketChi
@@ -43,7 +44,10 @@ this file establishes three main results:
    representation `τ` embedding isometrically and equivariantly into `π` with `m(τ) ≠ 0` has
    `𝓛_τ ≠ 0` (`h921`), rank `≤ 1` on `π` and orthogonality (`Lpi_eq_zero_of_inner_eq_zero`) force
    at most one irreducible orthogonal summand of `π` to have `𝓛_τ ≠ 0` (even in the presence of
-   isotypic multiplicity `> 1`), whence `m(π) ≤ 1` by strong induction on `dim π^K`.
+   isotypic multiplicity `> 1`), whence `m(π) ≤ 1` by strong induction on `dim π^K`.  In the second
+   of these theorems `h921` is asked only of tempered `τ` with central character `χ`; this suffices
+   because `d.parInd D` is weakly contained in the regular representation of `G`
+   (`GGPData.weaklyContainedIn_parInd`).
 
 **Three cases.** All statements inherit `[PAdicField F]` from `ReducedLeviDatum`, `LpiOp`
 (`TraceFormula/LpiSmooth.lean`), `GGP/MultOne.lean`, `waldspurger2003_prop_IV_2_2_i`, and
@@ -51,7 +55,11 @@ this file establishes three main results:
 Wallach's irreducibility theorems (*Real reductive groups II*, Cor. 12.5.4 / Thm. 13.6.1), and
 archimedean multiplicity one for `GSpin` (Emory–Kim–Maiti, arXiv:2409.09320 in the codimension-one
 case; the general Bessel case `r > 0` requires its own reference or argument) in place of
-`waldspurger2003_prop_IV_2_2_i` and `panYan_mult_le_one`.
+`waldspurger2003_prop_IV_2_2_i` and `panYan_mult_le_one`.  The weak containment of `d.parInd D` in
+the regular representation is available over every local field once the trivial representation of
+the unipotent radical `U` is weakly contained in `λ_U`
+(`GGPData.weaklyContainedIn_parInd_of_isCoeffLimit_one`); this hypothesis on `U` is proved here for
+`F` non-archimedean (`GGPData.isCoeffLimit_one_whittU`).
 -/
 
 noncomputable section
@@ -381,10 +389,8 @@ isometrically and equivariantly into `d.parInd D`. Admissibility, finite length
 (`casselman_isFiniteLength_smoothInd`), and rank `≤ 1`
 (`Lpi_mul_Lpi_parInd_of_isSquareIntegrable`) are all discharged automatically.
 
-To supply `h921` from the tempered nonvanishing theorem (Thesis Thm 9.2.1, over `Temp(G, χ)`), one
-also needs that `d.parInd D` is tempered (Beuzart-Plessis, *Astérisque* 418, §2.3 p. 44;
-Waldspurger 2003, Lemme III.2.3, p. 266), which passes to every irreducible isometric
-subrepresentation `τ` via `WeaklyContainedIn.of_isometry`; see
+The tempered nonvanishing theorem (Thesis Thm 9.2.1, over `Temp(G, χ)`) supplies `h921`, because
+`d.parInd D` is weakly contained in `leftRegular ↥d.G` and hence so is every such `τ`; see
 `mult_parInd_le_one_of_isSquareIntegrable_of_isTempCC`. -/
 theorem mult_parInd_le_one_of_isSquareIntegrable
     (hsq : L.IsSquareIntegrable (D.leviRep hL))
@@ -410,20 +416,27 @@ theorem mult_parInd_le_one_of_isSquareIntegrable
 /-- **Multiplicity at most one for `d.parInd D` with `h921` stated for all irreducible tempered
 representations with central character `χ` (`IsTempCC d χ`)**.
 
-Thesis Thm 9.2.1 supplies `h921` on `Temp(G, χ)`. Applying it to irreducible isometric
-subrepresentations `τ` of `d.parInd D` requires a second input: that `d.parInd D` is weakly
-contained in `leftRegular ↥d.G` (Beuzart-Plessis, *Astérisque* 418, §2.3 p. 44; Waldspurger 2003,
-Lemme III.2.3, p. 266), which then passes to `τ` via `WeaklyContainedIn.of_isometry`. That
-temperedness input is taken as the explicit hypothesis `hweak`. -/
+Thesis Thm 9.2.1 supplies `h921` on `Temp(G, χ)`. It applies to the irreducible isometric
+subrepresentations `τ` of `d.parInd D` because `d.parInd D` is weakly contained in
+`leftRegular ↥d.G` (`GGPData.weaklyContainedIn_parInd`, applied to the square-integrable `D.σ`;
+compare Beuzart-Plessis, *Astérisque* 418, §2.3 p. 44, and Waldspurger 2003, Lemme III.2.3, p. 266),
+and weak containment passes to `τ` (`WeaklyContainedIn.of_isometry`).
+
+`F` is non-archimedean here: `ReducedLeviDatum` and multiplicity one for irreducible representations
+are stated only in that case, and so is the weak containment in `λ_U` of the trivial representation
+of the unipotent radical `U`, on which `weaklyContainedIn_parInd` rests. Over `ℝ` and `ℂ` the last
+point holds as well, since `U` is nilpotent, hence amenable; the form of the weak containment valid
+over every local field is `GGPData.weaklyContainedIn_parInd_of_isCoeffLimit_one`. -/
 theorem mult_parInd_le_one_of_isSquareIntegrable_of_isTempCC
     (hsq : L.IsSquareIntegrable (D.leviRep hL))
     {χ : CentralCharOn d} (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum)
     (hχ : HasCentralChar (d.parInd D) d.AG (fun a => ((χ.toHom a : Circle) : ℂ)))
-    (hweak : WeaklyContainedIn (d.parInd D) (leftRegular ↥d.G))
     (h921 : ∀ τ : UnitaryRep ↥d.G, IsTempCC d χ τ → mult ψ d τ ≠ 0 →
       ∃ a ∈ localSmoothVectors F τ, ∃ b ∈ localSmoothVectors F τ,
         d.Lpi χ ψ IW τ a b ≠ 0) :
     mult ψ d (d.parInd D) ≤ 1 := by
+  have hweak : WeaklyContainedIn (d.parInd D) (leftRegular ↥d.G) :=
+    weaklyContainedIn_parInd D (D.weaklyContainedIn_σ_of_isSquareIntegrable L hL hsq)
   refine D.mult_parInd_le_one_of_isSquareIntegrable L hL hsq ψ IW hχ
     fun τ T hT hirr hm => h921 τ ?_ hm
   refine ⟨⟨hirr, hweak.of_isometry T hT⟩, fun a => ContinuousLinearMap.ext fun v => T.injective ?_⟩
@@ -440,9 +453,8 @@ This is the form used for general tempered parabolic induction (Thesis Cor. 9.5.
 Beuzart-Plessis Cor. 7.6.1(i), pp. 183–184): given a tempered inducing representation embedding in
 a square-integrably induced Levi representation, `GGPData.parInd_directSummand_of_isometry_stages`
 produces the isometric intertwiner `S` into `d.parInd D`. As in
-`ParIndData.mult_parInd_le_one_of_isSquareIntegrable`, discharging `h921` from Thesis Thm 9.2.1
-also requires temperedness of `d.parInd D` (Beuzart-Plessis, *Astérisque* 418, §2.3 p. 44;
-Waldspurger 2003, Lemme III.2.3, p. 266). -/
+`ParIndData.mult_parInd_le_one_of_isSquareIntegrable`, Thesis Thm 9.2.1 supplies `h921`, because
+`d.parInd D` is weakly contained in `leftRegular ↥d.G` (`GGPData.weaklyContainedIn_parInd`). -/
 theorem mult_le_one_of_isometry_squareIntegrable
     {L : d.ReducedLeviDatum} {D : d.ParIndData} (hL : d.IsLevi D.FW D.FV L.M)
     (hsq : L.IsSquareIntegrable (D.leviRep hL))
