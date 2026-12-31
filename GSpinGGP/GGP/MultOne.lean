@@ -37,17 +37,18 @@ open HarishChandra
 variable {F : Type*} [NontriviallyNormedField F] [PAdicField F]
 
 
-/-- **Multiplicity at most one** (Thesis Thm. 5.5.1). For every GGP datum `d`, nontrivial additive
-character `ψ`, and irreducible tempered unitary representation `π` of `G(F)`,
-`m(π) = dim Hom_{H(F)}(π^∞, ξ) ≤ 1`. From Pan Yan's Theorem 1.1 (`panYan_mult_le_one`), with
-Cartier's Corollary 2.3 and Flath's Theorem 1 (see the module docstring). -/
-theorem emoryTakeda_mult_le_one (d : GGPData F) (ψ : NontrivialAddChar F) (π : UnitaryRep ↥d.G) :
+/-- **Multiplicity at most one for any unitary representation with irreducible admissible smooth
+part**: `m(π) = dim Hom_{H(F)}(π^∞, ξ) ≤ 1`, from Flath's tensor decomposition and Pan Yan's
+Theorem 1.1 (`panYan_mult_le_one`). Non-archimedean (`[PAdicField F]` from `panYan_mult_le_one`
+and `flath_tensor_decomposition`). -/
+theorem mult_le_one_of_isIrreducible_smoothRep (d : GGPData F) (ψ : NontrivialAddChar F)
+    (π : UnitaryRep ↥d.G) :
     haveI := subgroup_isTopologicalGroup F d.ambient d.G
     haveI := subgroup_t2Space F d.ambient d.G
     haveI := subgroup_locallyCompactSpace_of_isClosed F d.ambient d.G d.isClosed_G
-    IsTempered π → multiplicity π d.H (d.xi ψ.toAddChar) ≤ 1 := by
-  intro hπ
-  obtain ⟨hirr, hadm⟩ := smoothRep_isIrreducible_isAdmissible d hπ.1
+    (smoothRep π).IsIrreducible → (smoothRep π).IsAdmissible →
+      multiplicity π d.H (d.xi ψ.toAddChar) ≤ 1 := by
+  intro hirr hadm
   have hirr' : Representation.IsIrreducible ((smoothRep π).comp d.pair) :=
     (d.pair.isIrreducible_comp_surjective_iff d.surjective_pair _).2 hirr
   have hadm' : Representation.IsAdmissible ((smoothRep π).comp d.pair) :=
@@ -65,5 +66,29 @@ theorem emoryTakeda_mult_le_one (d : GGPData F) (ψ : NontrivialAddChar F) (π :
     rw [MonoidHom.comp_assoc, d.pair_comp_prod, MonoidHom.comp_id]
   rw [hcomp, Representation.formMultiplicity_eq_of_equiv (e.res (d.fst.prod d.snd))]
   exact panYan_mult_le_one d ψ ρ₀ ρ h₀ h₀' h₁ h₁'
+
+/-- **Multiplicity at most one for any irreducible unitary representation of `G(F)`**:
+`m(π) ≤ 1`, combining Cartier's Corollary 2.3 (`smoothRep_isIrreducible_isAdmissible`) with
+`mult_le_one_of_isIrreducible_smoothRep`. -/
+theorem mult_le_one_of_isIrreducible (d : GGPData F) (ψ : NontrivialAddChar F)
+    (π : UnitaryRep ↥d.G) :
+    haveI := subgroup_isTopologicalGroup F d.ambient d.G
+    haveI := subgroup_t2Space F d.ambient d.G
+    haveI := subgroup_locallyCompactSpace_of_isClosed F d.ambient d.G d.isClosed_G
+    π.IsIrreducible → multiplicity π d.H (d.xi ψ.toAddChar) ≤ 1 := by
+  intro hπ
+  obtain ⟨hirr, hadm⟩ := smoothRep_isIrreducible_isAdmissible d hπ
+  exact mult_le_one_of_isIrreducible_smoothRep d ψ π hirr hadm
+
+/-- **Multiplicity at most one** (Thesis Thm. 5.5.1). For every GGP datum `d`, nontrivial additive
+character `ψ`, and irreducible tempered unitary representation `π` of `G(F)`,
+`m(π) = dim Hom_{H(F)}(π^∞, ξ) ≤ 1`. From Pan Yan's Theorem 1.1 (`panYan_mult_le_one`), with
+Cartier's Corollary 2.3 and Flath's Theorem 1 (see the module docstring). -/
+theorem emoryTakeda_mult_le_one (d : GGPData F) (ψ : NontrivialAddChar F) (π : UnitaryRep ↥d.G) :
+    haveI := subgroup_isTopologicalGroup F d.ambient d.G
+    haveI := subgroup_t2Space F d.ambient d.G
+    haveI := subgroup_locallyCompactSpace_of_isClosed F d.ambient d.G d.isClosed_G
+    IsTempered π → multiplicity π d.H (d.xi ψ.toAddChar) ≤ 1 :=
+  fun hπ => mult_le_one_of_isIrreducible d ψ π hπ.1
 
 end GSpinGGP
