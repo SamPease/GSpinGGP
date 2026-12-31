@@ -113,20 +113,9 @@ theorem smoothRep_isIrreducible_isAdmissible_Mamb (L : d.FlagLeviDatum) {σ : Un
       ((smoothRep σ).comp (E : d.LeviQuot L.FW L.FV ≃* ↥L.Mamb).toMonoidHom) :=
     { toLinearEquiv := LinearEquiv.ofEq _ _ (smoothVectors_comapCME E σ)
       isIntertwining' := fun _ => LinearMap.ext fun _ => rfl }
-  let e' : Representation.Equiv
-      ((smoothRep (σ.comapCME E)).comp E.symm.toMulEquiv.toMonoidHom) (smoothRep σ) :=
-    { toLinearEquiv := LinearEquiv.ofEq _ _ (smoothVectors_comapCME E σ)
-      isIntertwining' := fun g => LinearMap.ext fun v => Subtype.ext <| by
-        change (σ.ρ (E (E.symm g))) v = σ.ρ g v
-        rw [ContinuousMulEquiv.apply_symm_apply] }
-  refine ⟨(MonoidHom.isIrreducible_comp_surjective_iff
-    (E : d.LeviQuot L.FW L.FV ≃* ↥L.Mamb).toMonoidHom E.surjective _).1 (e.isIrreducible hirr), ?_⟩
-  have h1 := hadm.comp_continuousMulEquiv E.symm
-  have := h1.1
-  refine ⟨Representation.IsSmooth.of_injective e'.symm.toIntertwiningMap
-    e'.symm.toLinearEquiv.injective, fun K hKo hKc => ?_⟩
-  have := h1.2 K hKo hKc
-  exact Module.Finite.equiv (e'.res K.subtype).invariantsLinearEquiv
+  exact ⟨(MonoidHom.isIrreducible_comp_surjective_iff
+    (E : d.LeviQuot L.FW L.FV ≃* ↥L.Mamb).toMonoidHom E.surjective _).1 (e.isIrreducible hirr),
+    (Representation.isAdmissible_comp_continuousMulEquiv_iff E).1 (e.isAdmissible_iff.1 hadm)⟩
 
 namespace IsLeviMap
 
@@ -295,7 +284,7 @@ theorem characterOn_levi_eq_mul (hΦ : L.IsLeviMap Φ) (σ : UnitaryRep ↥L.Mam
   obtain ⟨VC, V₂, _, _, _, _, ρC, ρ₂, hC, hCa, h₂, h₂a, ⟨e⟩⟩ := flath_tensor_decomposition
     ((smoothRep σ).comp hΦ.mulHom)
     ((MonoidHom.isIrreducible_comp_surjective_iff _ hΦ.surjective_mulHom _).mpr hirr)
-    (hadm.comp_of_isOpenMap hpc hpo)
+    (Representation.IsAdmissible.comp hpc hpo)
   -- the second factor is `σ̃^∞`
   obtain ⟨P, hP0, hP⟩ := hΦ.exists_smoothRep_projection hσ' T hT
   obtain ⟨e₂⟩ : Nonempty (ρ₂.Equiv (smoothRep σ')) := by

@@ -687,7 +687,7 @@ theorem eq_zero_of_sum_traceOf {ι : Type*} [Fintype ι] {V : ι → Type*} [∀
     (c : ι → ℂ) (hc : ∀ f ∈ testFunctions G, ∑ i, c i * Representation.traceOf (ρ i) f = 0) :
     c = 0 := by
   classical
-  have hsm : ∀ i, (ρ i).IsSmooth := fun i => (hadm i).1
+  have hsm : ∀ i, (ρ i).IsSmooth := fun i => (hadm i).toIsSmooth
   -- nonzero vectors and a compact open `K` fixing all of them
   have hnt : ∀ i, ∃ v : V i, v ≠ 0 := fun i => by
     obtain ⟨a, b, hab⟩ := (hirr i).exists_pair_ne
@@ -706,7 +706,7 @@ theorem eq_zero_of_sum_traceOf {ι : Type*} [Fintype ι] {V : ι → Type*} [∀
     intro k
     exact Representation.mem_stabilizer.1 (Set.mem_iInter.1 (hKU k.2) i)
   set T : (i : ι) → Submodule ℂ (V i) := fun i => Representation.invariants ((ρ i).comp K.subtype)
-  have hfd : ∀ i, FiniteDimensional ℂ (T i) := fun i => (hadm i).2 K hKo hKc
+  have hfd : ∀ i, FiniteDimensional ℂ (T i) := fun i => (hadm i).finite_invariants ⟨K, hKo⟩ hKc
   have hnt' : ∀ i, Nontrivial (T i) := fun i =>
     ⟨⟨⟨v i, hvK i⟩, 0, fun h => hv i (congrArg Subtype.val h)⟩⟩
   -- the Hecke operator of `f` on each `V_i^K`

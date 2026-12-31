@@ -64,7 +64,6 @@ private theorem exists_mem_regularSet_charG_ne_zero (d : GGPData F) {π : Unitar
     rw [charG_eq_characterOn]
     rwa [isCharacterOf_smoothRep]
   obtain ⟨-, hadm⟩ := smoothRep_isIrreducible_isAdmissible d hπ
-  have := hadm.1
   have : Nontrivial π.H := hπ.1
   have hdense : Dense (smoothVectors π : Set π.H) :=
     dense_smoothVectors_of_compactOpen exists_compactOpenSubgroup_subset π
@@ -74,7 +73,7 @@ private theorem exists_mem_regularSet_charG_ne_zero (d : GGPData F) {π : Unitar
   obtain ⟨K, hKo, hKc, hKU⟩ := exists_compactOpenSubgroup_subset (U : Set ↥d.G)
     (hUo.mem_nhds U.one_mem)
   have : CompactSpace K := isCompact_iff_compactSpace.1 hKc
-  have := hadm.2 K hKo hKc
+  have := hadm.finite_invariants ⟨K, hKo⟩ hKc
   have htr0 : Representation.traceOf (smoothRep π) (doubleCosetFun K 1) = 0 := by
     rw [← hch_sm.2 _ (doubleCosetFun_mem hKo hKc 1).1]
     refine integral_eq_zero_of_ae ?_

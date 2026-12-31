@@ -18,7 +18,7 @@ import GSpinGGP.GGP.UnitaryCharacters
    `m(π) = dim Hom_H(π^∞, ξ)` by definition (`multiplicity_smoothRep`);
 2. pulled back along the isomorphism of topological groups `GSpin(W) × GSpin(V) ≃ₜ* G`
    (`GGPData.pairEquiv`), `π^∞` is an irreducible admissible representation of the product
-   (`Representation.IsAdmissible.comp_continuousMulEquiv`);
+   (`Representation.isAdmissible_comp_continuousMulEquiv_iff`);
 3. by Flath's Theorem 1 (`flath_tensor_decomposition`) it is `ρ₀ ⊗ ρ`, and multiplicities are
    invariant under equivalence (`Representation.formMultiplicity_eq_of_equiv`).
 
@@ -51,7 +51,7 @@ theorem emoryTakeda_mult_le_one (d : GGPData F) (ψ : NontrivialAddChar F) (π :
   have hirr' : Representation.IsIrreducible ((smoothRep π).comp d.pair) :=
     (d.pair.isIrreducible_comp_surjective_iff d.surjective_pair _).2 hirr
   have hadm' : Representation.IsAdmissible ((smoothRep π).comp d.pair) :=
-    hadm.comp_continuousMulEquiv d.pairEquiv
+    (Representation.isAdmissible_comp_continuousMulEquiv_iff d.pairEquiv).2 hadm
   have := subgroup_isTopologicalGroup F (CliffordAlgebra d.QW) (GSpin d.QW)
   have := subgroup_isTopologicalGroup F (CliffordAlgebra d.QV) (GSpin d.QV)
   have := subgroup_locallyCompactSpace_of_isClosed F _ _ (isClosed_GSpin d.QW)

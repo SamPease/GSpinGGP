@@ -99,7 +99,7 @@ statement to this one:
    and `V^K` finite-dimensional for every compact open `K`); an irreducible unitary
    representation is `UnitaryRep.IsIrreducible`. These are the notions of the axiom for `G(F)`,
    `cartier_smoothVectors_dense_admissible`, and admissibility and smooth vectors transport along
-   isomorphisms of topological groups (`Representation.IsAdmissible.comp_continuousMulEquiv`,
+   isomorphisms of topological groups (`Representation.isAdmissible_comp_continuousMulEquiv_iff`,
    `smoothVectors_comapCME`). -/
 axiom cartier_admissible_leviQuot {F : Type} [NontriviallyNormedField F] [PAdicField F]
     (d : GGPData F) (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV)

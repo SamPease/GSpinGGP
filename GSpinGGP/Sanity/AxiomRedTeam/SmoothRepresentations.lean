@@ -45,7 +45,7 @@ theorem trivial_isIrreducible : (Representation.trivial ℂ G ℂ).IsIrreducible
 
 /-- The trivial representation on `ℂ` is admissible. -/
 theorem trivial_isAdmissible : (Representation.trivial ℂ G ℂ).IsAdmissible :=
-  ⟨inferInstance, fun _ _ _ => inferInstance⟩
+  ⟨fun _ _ => inferInstance⟩
 
 /-- **Flath's conclusion for the trivial representation** of a product: it is `1 ⊗ 1`. -/
 theorem flath_trivial_check {G₁ G₂ : Type*} [Group G₁] [TopologicalSpace G₁] [Group G₂]
@@ -76,8 +76,7 @@ theorem toyD_cartier_check :
     Dense (smoothVectors (trivialRep ↥(𝕋).G) : Set (trivialRep ↥(𝕋).G).H) ∧
       (smoothRep (trivialRep ↥(𝕋).G)).IsAdmissible := by
   have : FiniteDimensional ℂ (trivialRep ↥(𝕋).G).H := inferInstanceAs (FiniteDimensional ℂ ℂ)
-  refine ⟨?_, (inferInstance : Representation.IsSmooth
-    (trivialRep ↥(𝕋).G).toRepresentation.smoothVectors.toRepresentation), fun _ _ _ => inferInstance⟩
+  refine ⟨?_, ⟨fun _ _ => inferInstance⟩⟩
   rw [smoothVectors_trivialRep_eq_top, Submodule.top_coe]
   exact dense_univ
 

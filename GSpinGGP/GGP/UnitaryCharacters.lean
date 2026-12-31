@@ -48,7 +48,7 @@ theorem smoothRep_isIrreducible_isAdmissible (d : GGPData F) {π : UnitaryRep �
   have := hπ.1
   refine ⟨isIrreducible_smoothRep exists_compactOpenSubgroup_subset hπ
     (smoothVectors_ne_bot_of_dense hdense) fun K hKo hKc => ?_, hadm⟩
-  have := hadm.2 K hKo hKc
+  have := hadm.finite_invariants ⟨K, hKo⟩ hKc
   exact (invariantsSmoothEquiv π hKo).finiteDimensional
 
 end Smooth
