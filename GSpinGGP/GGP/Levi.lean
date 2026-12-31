@@ -1481,7 +1481,7 @@ abbrev P : Subgroup ↥d.G := d.whittB D.FW D.FV
 /-- `G(F) = P(F) K` as an Iwasawa decomposition (`HarmonicAnalysis/HarishChandraXi.lean`).
 Its `delta` is the modular character `δ_P` of `P(F) = P_{F_W} × P_{F_V}` (BP §1.5; Mathlib's
 `modularCharacter`, `μ(E p⁻¹) = δ_P(p) μ(E)` for a left Haar measure `μ`, so that
-`δ_P(p) = |det Ad(p)|_{𝔲}|`; checked on `F^× ⋉ F` below). -/
+`δ_P(p) = |det Ad(p)|_{𝔲}|`). -/
 def toIwasawaDecomp : IwasawaDecomp ↥d.G where
   P := D.P
   K := D.K

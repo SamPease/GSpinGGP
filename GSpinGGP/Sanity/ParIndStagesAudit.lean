@@ -21,20 +21,22 @@ Non-vacuity and concrete probes of `GSpinGGP.HarmonicAnalysis.UnitaryIndStages` 
    - Conjugating `gl2Flag.FV` by the Weyl element `gl2Weyl` produces a genuinely distinct flag
      (`gl2Flag_FV_conj_weyl_ne`), and `parInd_conj_of_K` connects `B` to `w B w⁻¹` with the same
      compact subgroup `gl2K`.
-   - `parInd_stages`, `parInd_stages_of_isLevi`, and the hypothesis-free
-     `parInd_stages_of_isLevi_canonical` (using `leviSubgroupIwasawaDecomp`) instantiate on
-     `gl2Data`.
+   - `parInd_stages`, `parInd_stages_of_isLevi`, and `parInd_stages_of_isLevi_canonical` (which
+     takes the Iwasawa decomposition of the Levi from `leviSubgroupIwasawaDecomp`) instantiate on
+     `gl2Data`, with `Q = G`.
 2. **Proper intermediate parabolic `P < Q < G`**:
    - Parameter-free concrete `GL_3(F)` probe (`gl3_borel_lt_parabolic21`,
      `gl3_parabolic21_lt_top`, and `unitaryInd_stages` with `P = B_3 < Q = P_{2,1} < GL_3(F)`
      and `M = GL_2(F) × Fˣ`, using `GLIwasawa.lean`).
    - Concrete `GGPData` proper intermediate parabolic `P = P_{FW} × P_{FV} < Q = P_{FW} × GSpin(V)
      < G` on `gl2WData` (`dim W = 3`, `dim V = 4`), proving both strict inclusions
-     (`gl2W_P_lt_Q_lt_top`) and instantiating `parInd_stages`.
+     (`gl2W_P_lt_Q_lt_top`). `parInd_stages` is then elaborated for an arbitrary `ParIndData`
+     with these flags, taken as a hypothesis; no such datum is constructed here.
 3. **Non-identity, strictly proper isometric intertwiner** in
    `parInd_directSummand_of_isometry_stages`: embedding the 1-dimensional trivial representation
    into the 2-dimensional trivial representation `EuclideanSpace ℂ (Fin 2)` on `gl2Data` gives a
-   non-surjective isometric intertwiner `T` (`gl2_directSummand_proper_nonId`).
+   non-surjective isometric intertwiner `T` (`gl2_directSummand_proper_nonId`). Here `Q = G`, so
+   the outer induction is trivial, and the conclusion does not say that the summand is proper.
 4. **Arbitrary local fields (`[LocalField F]`)**: verifying that unimodularity of `LeviQuot`,
    `parInd_stages`, `parInd_stages_of_isLevi_canonical`, and `parInd_conj` elaborate uniformly over
    `[LocalField F]` without `[IsUltrametricDist F]` or `[PAdicField F]`.
@@ -212,8 +214,8 @@ theorem gl2_isLevi_top :
     rw [h1, h2]
     exact Subgroup.isComplement'_top_bot
 
-/-- Probe of the hypothesis-free Levi-subgroup stages theorem `parInd_stages_of_isLevi_canonical`
-(using `leviSubgroupIwasawaDecomp`) on `gl2Data`. -/
+/-- Probe of `parInd_stages_of_isLevi_canonical` (the Levi-subgroup stages theorem with the
+Iwasawa decomposition from `leviSubgroupIwasawaDecomp`) on `gl2Data`, with `L_Q = ⊤`, `Q = G`. -/
 example :
     let D := gl2TrivialParIndData (F := F)
     let hW : D.FW.Refines (emptyFlag (gl2D (F := F)).QW) :=
@@ -321,9 +323,10 @@ private theorem gl2_inlVec2_not_surj {G H : Type} [Group G] [TopologicalSpace G]
   rw [h0R] at hf₂_norm
   norm_num at hf₂_norm
 
-/-- Concrete probe of `parInd_directSummand_of_isometry_stages` with a **strictly proper,
-non-identity** isometric intertwiner `T` (embedding `i_B^G(1)` into `i_B^G(1 ⊕ 1)` via `inlVec2`),
-also proving `¬ Function.Surjective T` (so `range T ≠ ⊤`). -/
+/-- Probe of `parInd_directSummand_of_isometry_stages` with a **non-identity** isometric
+intertwiner `T` (embedding `i_B^G(1)` into `i_B^G(1 ⊕ 1)` via `inlVec2`), also proving
+`¬ Function.Surjective T` (so `range T ≠ ⊤`). Here `Q = G`, so the outer induction is
+trivial. -/
 theorem gl2_directSummand_proper_nonId :
     let D₂ := gl2Trivial2ParIndData (F := F)
     let hW : D₂.FW.Refines (emptyFlag (gl2D (F := F)).QW) :=

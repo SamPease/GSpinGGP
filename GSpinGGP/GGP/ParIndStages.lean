@@ -246,7 +246,8 @@ def ParIndData.conj {d : GGPData F} (D : d.ParIndData) (g : ↥d.G) : d.ParIndDa
 
 /-- **Conjugation invariance of `d.parInd`**: conjugating the flag pair `(D.FW, D.FV)` by
 `g ∈ G(F)` and transporting `D.σ` along conjugation preserves `d.parInd D` up to unitary
-equivalence (over any local field). -/
+equivalence (over any local field). This is the isomorphism (2.4.6) of Beuzart-Plessis,
+Astérisque 418, p. 49. -/
 theorem parInd_conj {d : GGPData F} (D : d.ParIndData) (g : ↥d.G) :
     (d.parInd D).IsEquivalent (d.parInd (D.conj g)) := by
   have hP : (D.conj g).toIwasawaDecomp.P =
@@ -556,7 +557,8 @@ theorem parInd_stages_leviSubgroup {d : GGPData F} (D : d.ParIndData)
     (D.coarsen hW hV ((unitaryInd IL (D.σ.comap (d.parabolicInLeviSubgroupProj D IL hIL)
       (d.continuous_parabolicInLeviSubgroupProj D IL hIL))).comapCME eL.symm)) rfl rfl hτ
 
-/-- **Hypothesis-free induction in stages for a Levi subgroup `L_Q ≤ Q`**: using the canonical
+/-- **Induction in stages for a Levi subgroup `L_Q ≤ Q`, with its Iwasawa decomposition
+supplied**: using the canonical
 Iwasawa decomposition `d.leviSubgroupIwasawaDecomp D hW hV eL` of `L_Q`, no external Iwasawa
 decomposition `IL` needs to be supplied. -/
 theorem parInd_stages_leviSubgroup_canonical {d : GGPData F} (D : d.ParIndData)
@@ -597,8 +599,8 @@ theorem parInd_stages_of_isLevi {d : GGPData F} (D : d.ParIndData)
   d.parInd_stages_leviSubgroup D hW hV hL.isClosed hL.le hL.leviQuotContinuousMulEquiv
     (fun _ => rfl) IL hIL
 
-/-- Hypothesis-free specialization of `parInd_stages_of_isLevi` using
-`leviSubgroupIwasawaDecomp`. -/
+/-- Specialization of `parInd_stages_of_isLevi` in which the Iwasawa decomposition of the Levi
+is `leviSubgroupIwasawaDecomp`, so that none has to be supplied. -/
 theorem parInd_stages_of_isLevi_canonical {d : GGPData F} (D : d.ParIndData)
     {QW : IsotropicFlag d.QW} {QV : IsotropicFlag d.QV}
     (hW : D.FW.Refines QW) (hV : D.FV.Refines QV)
