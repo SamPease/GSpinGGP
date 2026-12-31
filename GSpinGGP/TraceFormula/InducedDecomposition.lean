@@ -126,7 +126,7 @@ theorem isAdmissible_finLength_of_isIrreducible (d : GGPData F) {τ : UnitaryRep
   have := totallyDisconnectedSpace_subgroup F d.ambient d.G
   have := hτ.1
   refine ⟨fun K hKo hKc => ?_, ?_⟩
-  · have := hadm.2 K hKo hKc
+  · have := hadm.finite_invariants ⟨K, hKo⟩ hKc
     exact (invariantsSmoothEquiv τ hKo).finiteDimensional
   obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
     (smoothVectors_ne_bot_of_dense hdense)

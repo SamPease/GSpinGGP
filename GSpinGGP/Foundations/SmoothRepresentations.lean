@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.Foundations.Representations
 import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.RepresentationTheory.Smooth.Admissible
 import TauCeti.RepresentationTheory.Tensor.External
 
 /-!
@@ -19,8 +20,6 @@ a unitary representation `π` through its smooth part `π^∞` (Tau Ceti's
 
 ## Main definitions
 
-* `Representation.IsAdmissible`: smooth, with `V^K` finite-dimensional for every compact open
-  subgroup `K`.
 * `Representation.haarHeckeOp ρ f K = μ(K) ∑_{gK ∈ G/K} f(g) ρ(g)`: the operator `ρ(f) = ∫ f(g) ρ(g) dg`
   on `V^K` when `f` is right `K`-invariant with compact support (a finite sum, since `ρ` has no
   topology).
@@ -36,9 +35,6 @@ a unitary representation `π` through its smooth part `π^∞` (Tau Ceti's
 
 * `GSpinGGP.integral_eq_smul_finsum_quotient`: for `K` open with `μ(K) < ∞` (`μ` left invariant)
   and `F` right `K`-invariant with compact support, `∫_G F dμ = μ(K) ∑_{gK} F(g)`.
-* `Representation.IsAdmissible.comp_of_isOpenMap`,
-  `Representation.IsAdmissible.comp_continuousMulEquiv`: admissibility pulls back along a continuous
-  open homomorphism, in particular along an isomorphism of topological groups.
 * `GSpinGGP.nonempty_equiv_of_externalTensor_ne_zero`,
   `GSpinGGP.nonempty_equiv_of_externalTensor_ne_zero_left`: an irreducible quotient of `ρ₁ ⊠ ρ₂`
   restricted to `G₂` (resp. `G₁`), `ρ₂` (resp. `ρ₁`) irreducible, is equivalent to `ρ₂`
@@ -61,37 +57,6 @@ open scoped Pointwise TensorProduct
 noncomputable section
 
 namespace Representation
-
-section Admissible
-
-variable {k G V : Type*} [Field k] [Group G] [TopologicalSpace G] [AddCommGroup V] [Module k V]
-
-/-- A representation of a topological group is *admissible* if it is smooth and the invariants
-`V^K` of every compact open subgroup `K` are finite-dimensional (Harish-Chandra, *Admissible
-invariant distributions on reductive p-adic groups*, AMS ULS 16 (1999), preface, p. ix; Flath,
-*Decomposition of representations into tensor products*, PSPUM 33 Part 1 (1979), §1). -/
-def IsAdmissible (ρ : Representation k G V) : Prop :=
-  ρ.IsSmooth ∧ ∀ K : Subgroup G, IsOpen (K : Set G) → IsCompact (K : Set G) →
-    FiniteDimensional k ↥(invariants (ρ.comp K.subtype))
-
-/-- Admissibility pulls back along a continuous open homomorphism `p : H → G`: `V^K = V^{p(K)}`. -/
-theorem IsAdmissible.comp_of_isOpenMap {H : Type*} [Group H] [TopologicalSpace H]
-    {ρ : Representation k G V} (hρ : ρ.IsAdmissible) {p : H →* G} (hpc : Continuous p)
-    (hpo : IsOpenMap p) : Representation.IsAdmissible (ρ.comp p) := by
-  have := hρ.1
-  refine ⟨IsSmooth.comp (ρ := ρ) hpc, fun K hKo hKc => ?_⟩
-  rw [invariants_comp_comp_subtype]
-  exact hρ.2 _ (by rw [Subgroup.coe_map]; exact hpo _ hKo)
-    (by rw [Subgroup.coe_map]; exact hKc.image hpc)
-
-/-- Admissibility pulls back along an isomorphism of topological groups `e : H ≃ₜ* G`: compact
-open subgroups of `H` and `G` correspond under `e`. -/
-theorem IsAdmissible.comp_continuousMulEquiv {H : Type*} [Group H] [TopologicalSpace H]
-    {ρ : Representation k G V} (h : ρ.IsAdmissible) (e : H ≃ₜ* G) :
-    Representation.IsAdmissible (ρ.comp e.toMulEquiv.toMonoidHom) :=
-  h.comp_of_isOpenMap e.continuous e.toHomeomorph.isOpenMap
-
-end Admissible
 
 section ExternalTensor
 
@@ -493,7 +458,7 @@ theorem _root_.Representation.exists_traceDatum
     {ρ : Representation ℂ G V} (hρ : ρ.IsAdmissible) {f : G → ℂ} (hf : f ∈ testFunctions G) :
     ∃ K, Representation.TraceDatum ρ f K := by
   obtain ⟨K, hKo, hKc, hKb⟩ := exists_biInvariant hG hf
-  exact ⟨K, hKo, hKc, hKb, hρ.2 K hKo hKc, fun v hv =>
+  exact ⟨K, hKo, hKc, hKb, hρ.finite_invariants ⟨K, hKo⟩ hKc, fun v hv =>
     haarHeckeOp_mem_invariants ρ hKo hf.2 (fun g k hk => (hKb k hk g).2)
       (fun l hl g => (hKb l hl g).1) hv⟩
 

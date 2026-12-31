@@ -147,10 +147,10 @@ variable [IsTopologicalGroup G]
 `invariantsSmoothEquiv`). -/
 theorem isAdmissible_iff_isAdmissible_smoothRep (π : UnitaryRep G) :
     IsAdmissible π ↔ (smoothRep π).IsAdmissible := by
-  refine ⟨fun h => ⟨inferInstance, fun K hKo hKc => ?_⟩, fun h K hKo hKc => ?_⟩
-  · have := h K hKo hKc
-    exact (invariantsSmoothEquiv π hKo).symm.finiteDimensional
-  · have := h.2 K hKo hKc
+  refine ⟨fun h => ⟨fun K hKc => ?_⟩, fun h K hKo hKc => ?_⟩
+  · have := h K K.isOpen hKc
+    exact (invariantsSmoothEquiv π K.isOpen).symm.finiteDimensional
+  · have := h.finite_invariants ⟨K, hKo⟩ hKc
     exact (invariantsSmoothEquiv π hKo).finiteDimensional
 
 /-- **If `π^∞` has finite length**, some compact open `K` is such that every nonzero invariant
