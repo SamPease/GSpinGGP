@@ -27,10 +27,13 @@ each other because `H_M(A_M(F))` spans `a_M` (`aMEquivOfHM`).
 
 These are the case `α = id` of statements along a group automorphism `α` of `G(F)` with
 `α(M) = M'` that preserves `A_G(F)`, for `ψ` carrying `H_M^L(m)` to `H_{M'}^{L'}(α(m))`:
-`aG_eq_map_of_mulEquiv`, `latticeMG_eq_map_of_mulEquiv` (if also `α(A_M(F)) = A_{M'}(F)`),
-`mkQ_hPar_eq_of_mulEquiv` and `vM_eq_of_mulEquiv`, the last giving `v_{M'}(α(g)) = v_M(g)` when `α`
-also maps `K` into `K'` and matches the unipotent radicals of the parabolic subgroups in `𝒫(M)` and
-`𝒫(M')`.
+* `aG_eq_map_of_mulEquiv`, with no further condition;
+* `latticeMG_eq_map_of_mulEquiv`, if also `α(A_M(F)) = A_{M'}(F)`;
+* `mkQ_hPar_eq_of_mulEquiv`, for `P ∈ 𝒫(M)` and `P' ∈ 𝒫(M')`, if `α` also maps `K` into `K'` and the
+  unipotent radical of `P` into that of `P'`;
+* `vM_eq_of_mulEquiv`, i.e. `v_{M'}(α(g)) = v_M(g)`, if also `α(A_M(F)) = A_{M'}(F)`, `α` maps `K`
+  into `K'`, and every `P ∈ 𝒫(M)` has a `P' ∈ 𝒫(M')`, and conversely, such that `α` maps the
+  unipotent radical of `P` into that of `P'`.
 
 **Same weight spaces up to relabelling** (`SameWtSpacesW`, `SameWtSpacesV`).  If the families
 `w ↦ wtSpan b wt w` of `L` and `L'` have the same members (`Set.range`), for `W` and for `V` (this

@@ -46,8 +46,8 @@ this file establishes three main results:
    at most one irreducible orthogonal summand of `π` to have `𝓛_τ ≠ 0` (even in the presence of
    isotypic multiplicity `> 1`), whence `m(π) ≤ 1` by strong induction on `dim π^K`.  In the second
    of these theorems `h921` is asked only of tempered `τ` with central character `χ`; this suffices
-   because `d.parInd D` is weakly contained in the regular representation of `G`
-   (`GGPData.weaklyContainedIn_parInd`).
+   because `d.parInd D` has central character `χ` and is weakly contained in the regular
+   representation of `G` (`GGPData.weaklyContainedIn_parInd`).
 
 **Three cases.** All statements inherit `[PAdicField F]` from `ReducedLeviDatum`, `LpiOp`
 (`TraceFormula/LpiSmooth.lean`), `GGP/MultOne.lean`, `waldspurger2003_prop_IV_2_2_i`, and
@@ -56,10 +56,13 @@ Wallach's irreducibility theorems (*Real reductive groups II*, Cor. 12.5.4 / Thm
 archimedean multiplicity one for `GSpin` (Emory–Kim–Maiti, arXiv:2409.09320 in the codimension-one
 case; the general Bessel case `r > 0` requires its own reference or argument) in place of
 `waldspurger2003_prop_IV_2_2_i` and `panYan_mult_le_one`.  The weak containment of `d.parInd D` in
-the regular representation is available over every local field once the trivial representation of
-the unipotent radical `U` is weakly contained in `λ_U`
-(`GGPData.weaklyContainedIn_parInd_of_isCoeffLimit_one`); this hypothesis on `U` is proved here for
-`F` non-archimedean (`GGPData.isCoeffLimit_one_whittU`).
+the regular representation is available over every local field
+(`GGPData.weaklyContainedIn_parInd_of_isCoeffLimit_one`) once two things are known: that the
+trivial representation of the unipotent radical `U` is weakly contained in `λ_U`, and that `D.σ` is
+weakly contained in the regular representation of the Levi quotient.  Both are proved here for `F`
+non-archimedean (`GGPData.isCoeffLimit_one_whittU`,
+`ParIndData.weaklyContainedIn_σ_of_isSquareIntegrable`); over `ℝ` and `ℂ` the second is
+Harish-Chandra's theorem that square-integrable representations are tempered.
 -/
 
 noncomputable section
@@ -390,7 +393,8 @@ isometrically and equivariantly into `d.parInd D`. Admissibility, finite length
 (`Lpi_mul_Lpi_parInd_of_isSquareIntegrable`) are all discharged automatically.
 
 The tempered nonvanishing theorem (Thesis Thm 9.2.1, over `Temp(G, χ)`) supplies `h921`, because
-`d.parInd D` is weakly contained in `leftRegular ↥d.G` and hence so is every such `τ`; see
+`d.parInd D` is weakly contained in `leftRegular ↥d.G` and has central character `χ` (`hχ`), and
+hence so does every such `τ`; see
 `mult_parInd_le_one_of_isSquareIntegrable_of_isTempCC`. -/
 theorem mult_parInd_le_one_of_isSquareIntegrable
     (hsq : L.IsSquareIntegrable (D.leviRep hL))
@@ -420,13 +424,23 @@ Thesis Thm 9.2.1 supplies `h921` on `Temp(G, χ)`. It applies to the irreducible
 subrepresentations `τ` of `d.parInd D` because `d.parInd D` is weakly contained in
 `leftRegular ↥d.G` (`GGPData.weaklyContainedIn_parInd`, applied to the square-integrable `D.σ`;
 compare Beuzart-Plessis, *Astérisque* 418, §2.3 p. 44, and Waldspurger 2003, Lemme III.2.3, p. 266),
-and weak containment passes to `τ` (`WeaklyContainedIn.of_isometry`).
+and weak containment passes to `τ` (`WeaklyContainedIn.of_isometry`), as does the central character
+`χ` of `d.parInd D` (`hχ`).
 
-`F` is non-archimedean here: `ReducedLeviDatum` and multiplicity one for irreducible representations
-are stated only in that case, and so is the weak containment in `λ_U` of the trivial representation
-of the unipotent radical `U`, on which `weaklyContainedIn_parInd` rests. Over `ℝ` and `ℂ` the last
-point holds as well, since `U` is nilpotent, hence amenable; the form of the weak containment valid
-over every local field is `GGPData.weaklyContainedIn_parInd_of_isCoeffLimit_one`. -/
+`F` is non-archimedean here. In the statement, `ReducedLeviDatum`, `IsSquareIntegrable` and `Lpi`
+are defined only in that case. In the proof, so are finite length
+(`casselman_isFiniteLength_smoothInd`), irreducibility at regular twists
+(`waldspurger2003_prop_IV_2_2_i`), multiplicity one for irreducible representations, and the two
+inputs of the weak containment of `d.parInd D`:
+* a square-integrable `D.σ` is weakly contained in the regular representation of the Levi quotient
+  (`weaklyContainedIn_σ_of_isSquareIntegrable`); over `ℝ` and `ℂ` this is Harish-Chandra's theorem
+  that square-integrable representations are tempered;
+* the trivial representation of the unipotent radical `U` is weakly contained in `λ_U`
+  (`GGPData.isCoeffLimit_one_whittU`); this is true over `ℝ` and `ℂ` as well, since `U` is
+  nilpotent, hence amenable.
+
+Given these two, `GGPData.weaklyContainedIn_parInd_of_isCoeffLimit_one` gives the weak containment
+of `d.parInd D` over every local field. -/
 theorem mult_parInd_le_one_of_isSquareIntegrable_of_isTempCC
     (hsq : L.IsSquareIntegrable (D.leviRep hL))
     {χ : CentralCharOn d} (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum)
@@ -454,7 +468,8 @@ Beuzart-Plessis Cor. 7.6.1(i), pp. 183–184): given a tempered inducing represe
 a square-integrably induced Levi representation, `GGPData.parInd_directSummand_of_isometry_stages`
 produces the isometric intertwiner `S` into `d.parInd D`. As in
 `ParIndData.mult_parInd_le_one_of_isSquareIntegrable`, Thesis Thm 9.2.1 supplies `h921`, because
-`d.parInd D` is weakly contained in `leftRegular ↥d.G` (`GGPData.weaklyContainedIn_parInd`). -/
+`d.parInd D` is weakly contained in `leftRegular ↥d.G` (`GGPData.weaklyContainedIn_parInd`) and has
+central character `χ` (`hχ`), and both pass to `τ`. -/
 theorem mult_le_one_of_isometry_squareIntegrable
     {L : d.ReducedLeviDatum} {D : d.ParIndData} (hL : d.IsLevi D.FW D.FV L.M)
     (hsq : L.IsSquareIntegrable (D.leviRep hL))
