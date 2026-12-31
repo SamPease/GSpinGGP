@@ -11,15 +11,24 @@ import GSpinGGP.HarmonicAnalysis.LogNorm
 import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 
 /-!
-# Integrability modulo a central subgroup
+# The quotient formula for a closed normal subgroup, and integrability modulo a central subgroup
 
-Let `S` be a closed central subgroup of a unimodular locally compact group `G`, `τ` a continuous
-logarithmic norm on `G`, and `ξ ≥ 0` a continuous `S`-invariant function.  If `ξ τ^{-D}` is
-integrable on `G`, then `ξ (inf_{s ∈ S} τ(s ·))^{-D}` is integrable on `G ⧸ S`
-(`integrable_quotient_of_integrable_central`): over a compact neighbourhood of the point of the
-fibre where `τ` is almost minimal, `τ` is bounded by a multiple of the infimum.
+Let `S` be a closed normal subgroup of a unimodular locally compact group `G`.
 
-The results are for general locally compact groups.
+* `unimodular_of_invariant_compactOpen`: if `S` has a compact open subgroup invariant under
+  conjugation by `G`, then conjugation has Haar modulus `1` on `S`, and `S` and `G ⧸ S` are
+  unimodular.
+* `exists_isWeilMeasure_normal_quotient`: if conjugation has Haar modulus `1` on `S`, a multiple of
+  the Haar measure of `G ⧸ S` is a Weil measure on `S\G`; `exists_isWeilMeasure_central_quotient` is
+  the case of a central `S`.
+* `lintegral_eq_lintegral_normal_quotient`: the resulting quotient formula for measurable `f ≥ 0`;
+  `exists_lintegral_eq_lintegral_central_quotient` is the case of a central `S`.
+* `integrable_quotient_of_integrable_central`: let `S` be central, `τ` a continuous logarithmic norm
+  on `G`, and `ξ ≥ 0` a continuous `S`-invariant function.  If `ξ τ^{-D}` is integrable on `G`, then
+  `ξ (inf_{s ∈ S} τ(s ·))^{-D}` is integrable on `G ⧸ S`: over a compact neighbourhood of the point
+  of the fibre where `τ` is almost minimal, `τ` is bounded by a multiple of the infimum.
+
+The results are for general locally compact second-countable groups.
 -/
 
 noncomputable section
@@ -45,14 +54,21 @@ theorem mk_out_eq_normalQuotHomeomorph (S : Subgroup G) [S.Normal] (q : G ⧸ S)
     CosetSpace.mk S.subtype (Quotient.out q) = normalQuotHomeomorph S q := by
   rw [← normalQuotHomeomorph_mk]; exact congrArg _ (Quotient.out_eq q)
 
-/-- **A multiple of the Haar measure of `G ⧸ S` is a Weil measure** on `S\G`, for `S` closed,
-normal, and unimodular with `G`-conjugation of Haar modulus `1`. -/
+/-- **A multiple of the Haar measure of `G ⧸ S` is a Weil measure** on `S\G`, for `G` unimodular and
+`S` closed and normal with `G`-conjugation of Haar modulus `1`. -/
 theorem exists_isWeilMeasure_normal_quotient [(haar : Measure G).IsMulRightInvariant]
     (S : Subgroup G) [S.Normal] [LocallyCompactSpace S] (hS : IsClosed (S : Set G))
-    [MeasurableSpace (G ⧸ S)] [BorelSpace (G ⧸ S)] [(haar : Measure S).IsMulRightInvariant]
+    [MeasurableSpace (G ⧸ S)] [BorelSpace (G ⧸ S)]
     (hchar : ∀ g : G, mulEquivHaarChar (ContinuousAut.conjNormal (N := S) g) = 1) :
     ∃ c : ℝ≥0∞, c ≠ 0 ∧ c ≠ ⊤ ∧ IsWeilMeasure S.subtype (haar : Measure G) (haar : Measure S)
       ((c • (haar : Measure (G ⧸ S))).map (normalQuotHomeomorph S)) := by
+  -- `S` is unimodular, since `Δ_G` restricts to `Δ_S`
+  have : IsClosed (S : Set G) := hS
+  have : (haar : Measure S).IsMulRightInvariant :=
+    Measure.isMulRightInvariant_of_modularCharacter_eq_one_of_regular _ fun s => by
+      rw [← (TopologicalGroup.IsSES.ofClosedSubgroup S hS).modularCharacter_map s]
+      exact DFunLike.congr_fun
+        (Measure.modularCharacter_eq_one_of_isMulRightInvariant (haar : Measure G)) _
   obtain ⟨c, h0, htop, hc⟩ :=
     exists_integral_eq_integral_quotient_smul_haar S hS (haar : Measure S)
   refine ⟨c, h0, htop, fun φ hφ hφc => ?_⟩
@@ -64,8 +80,8 @@ theorem exists_isWeilMeasure_normal_quotient [(haar : Measure G).IsMulRightInvar
     (f := fun s : S => φ ((s : G) * Quotient.out q)) (ContinuousAut.conjNormal (Quotient.out q))
   rw [hchar, one_smul] at h
   refine Eq.trans ?_ h
-  erw [(ContinuousAut.conjNormal (N := S)
-    (Quotient.out q)).toHomeomorph.measurableEmbedding.integral_map]
+  refine Eq.trans ?_ (integral_map_equiv (ContinuousAut.conjNormal (N := S)
+    (Quotient.out q)).toHomeomorph.toMeasurableEquiv _).symm
   exact integral_congr_ae (.of_forall fun s => congrArg φ (inv_mul_cancel_right _ _).symm)
 
 /-- **The quotient formula for a closed normal subgroup** with unimodular `S` and `G`-conjugation
@@ -128,7 +144,6 @@ theorem exists_isWeilMeasure_central_quotient [(haar : Measure G).IsMulRightInva
     (hSc : S ≤ Subgroup.center G) [MeasurableSpace (G ⧸ S)] [BorelSpace (G ⧸ S)] :
     ∃ c : ℝ≥0∞, c ≠ 0 ∧ c ≠ ⊤ ∧ IsWeilMeasure S.subtype (haar : Measure G) (haar : Measure S)
       ((c • (haar : Measure (G ⧸ S))).map (normalQuotHomeomorph S)) := by
-  have := isMulRightInvariant_of_le_center hSc (haar : Measure S)
   refine exists_isWeilMeasure_normal_quotient S hS fun g => ?_
   have hid : ContinuousAut.conjNormal (N := S) g = ContinuousMulEquiv.refl S :=
     ContinuousMulEquiv.ext fun s => Subtype.ext <| by
