@@ -16,9 +16,9 @@ space `Z'` spanned by the frame `d.auxE`, the product `H(F) Q̄(F)` is open in `
 `x ∈ GSpin(Ṽ)`: Witt's theorem gives an isometry of `Ṽ`; its determinant can be corrected when
 `W̃ ≠ 0`, and is `1` when `W̃ = 0`, since then `Z'` is a maximal isotropic subspace.
 
-The algebra is over any field with `2` invertible.  The openness statement is for `F` `p`-adic, like
-the description of `H Q̄` by `nPart` which it uses; the statement and the proof are the same over `ℝ`
-and `ℂ`.
+The algebra is over any field with `2` invertible.  The openness statement is for `F` `p`-adic,
+like the description of `H Q̄` by `nPart` which it uses; the statement and the proof are the same
+over `ℝ` and `ℂ`.
 -/
 
 noncomputable section
