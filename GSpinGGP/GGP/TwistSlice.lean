@@ -432,6 +432,19 @@ theorem twistFun_mul_AG (ν : L.aMDual) (x : ↥d.G) (a : ↥d.AG) :
   have h := D.twistFun_mul L hL ν ⟨a, hL.le (L.AG_le_M a.2)⟩ x
   rwa [hL.proj_coe (L.ofAG a)] at h
 
+/-- A central element `a` of `G` acts on the values of an induced function by `σ(a)`. -/
+theorem toFun_mul_of_mem_center (f : D.Pre) (x : ↥d.G) {a : ↥d.G} (ha : a ∈ Subgroup.center ↥d.G)
+    (haP : a ∈ D.P) :
+    D.toFun f (x * a) = D.σ.ρ (QuotientGroup.mk ⟨a, haP⟩) (D.toFun f x) := by
+  let aP : ↥D.P := ⟨a, haP⟩
+  have hδ : D.toIwasawaDecomp.delta aP = 1 :=
+    D.toIwasawaDecomp.delta_eq_one_of_central aP fun p =>
+      Subtype.ext (Subgroup.mem_center_iff.1 ha p)
+  have h1 := D.apply_mul_of_mem (D.toFun_mem f) aP x
+  rw [hδ, Real.sqrt_one, Complex.ofReal_one, one_smul] at h1
+  rw [Subgroup.mem_center_iff.1 ha x]
+  exact h1
+
 variable {D L hL} {χ : ↥d.AG → ℂ}
 
 /-- If the inducing representation `D.σ` acts on `A_G(F)` by `χ`, then `i_P^G(σ)` has central
@@ -447,14 +460,7 @@ theorem hasCentralChar_parInd_of_sigma
   congr 1
   refine Subtype.ext (funext fun g => ?_)
   change D.toFun f (g * a) = χ a • D.toFun f g
-  rw [Subgroup.mem_center_iff.1 (d.AG_le_center a.property) g]
-  let aP : ↥D.P := ⟨(a : ↥d.G), d.AG_le_whittB D.FW D.FV a.property⟩
-  have hδ : D.toIwasawaDecomp.delta aP = 1 :=
-    D.toIwasawaDecomp.delta_eq_one_of_central aP fun p =>
-      Subtype.ext (Subgroup.mem_center_iff.1 (d.AG_le_center a.property) p)
-  have h1 := D.apply_mul_of_mem (D.toFun_mem f) aP g
-  change D.toFun f ((a : ↥d.G) * g) = _ at h1
-  rw [h1, hδ, Real.sqrt_one, Complex.ofReal_one, one_smul, hχ a]
+  rw [D.toFun_mul_of_mem_center f g (d.AG_le_center a.2) (d.AG_le_whittB _ _ a.2), hχ a]
   rfl
 
 theorem compactRho_AG (hχ : HasCentralChar (d.parInd D) d.AG χ) (ν : L.aMDual) (a : ↥d.AG) :

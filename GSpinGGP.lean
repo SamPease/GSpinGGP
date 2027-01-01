@@ -752,6 +752,7 @@ import GSpinGGP.Foundations.WeilUnfolding
 import GSpinGGP.GGP.MirabolicLevi
 import GSpinGGP.GGP.GLLiftTopology
 import GSpinGGP.Foundations.HaarCoordinates
+import GSpinGGP.Foundations.EquivariantExtension
 import GSpinGGP.Foundations.OpenProductHaar
 import GSpinGGP.Foundations.OpenProductNhds
 import GSpinGGP.Foundations.OpenProductVolume

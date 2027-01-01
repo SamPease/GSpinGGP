@@ -901,6 +901,21 @@ theorem trivialRep_ρ_apply (G : Type) [Group G] [TopologicalSpace G] (g : G)
   have : ((1 : G →* (ℂ →L[ℂ] ℂ)) g) = 1 := MonoidHom.one_apply g
   exact congrArg (fun T : ℂ →L[ℂ] ℂ => T (v : ℂ)) this
 
+/-- The trivial representation of a commutative Levi subgroup is tempered. -/
+theorem weaklyContainedIn_trivialRep_leviQuot {d : GGPData F} (L : d.FlagLeviDatum)
+    (hcomm : ∀ a b : ↥L.Mamb, a * b = b * a) :
+    WeaklyContainedIn ((trivialRep ↥L.Mamb).comapCME L.equivLeviQuot.symm)
+      (leftRegular (d.LeviQuot L.FW L.FV)) := by
+  have : T2Space ↥L.Mamb := subgroup_t2Space F d.ambient L.Mamb
+  have : LocallyCompactSpace ↥L.Mamb :=
+    subgroup_locallyCompactSpace_of_isClosed F d.ambient L.Mamb L.isClosed_Mamb
+  have : SecondCountableTopology ↥L.Mamb := subgroup_secondCountableTopology F d.ambient L.Mamb
+  have : SecondCountableTopology (d.LeviQuot L.FW L.FV) :=
+    L.equivLeviQuot.symm.toHomeomorph.isEmbedding.secondCountableTopology
+  exact (weaklyContainedIn_comapCME_iff L.equivLeviQuot.symm _).2
+    (weaklyContainedIn_leftRegular_of_isClosed_comm F L.Mamb L.isClosed_Mamb hcomm _
+      (trivialRep_ρ_apply _))
+
 theorem trivialRep_isIrreducible (G : Type) [Group G] [TopologicalSpace G] :
     (trivialRep G).IsIrreducible := by
   refine ⟨inferInstanceAs (Nontrivial ℂ), fun W _ _ => ?_⟩

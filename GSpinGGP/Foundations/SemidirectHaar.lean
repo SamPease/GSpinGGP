@@ -10,12 +10,13 @@ import TauCeti.MeasureTheory.Measure.Haar.SemidirectGraph
 
 * `exists_lintegral_haar_eq`: the integral against Haar measure is a constant multiple of the
   integral against any other Haar measure.
+* `exists_lintegral_comp_eq`: for an isomorphism `e : S ≃ Z`, `∫_S f(e s) ds = c ∫_Z f(z) dz`.
 * `exists_lintegral_eq_lintegral_semidirectGraph`: if `G` is isomorphic to the semidirect graph
   `U ⋊ B` of a homomorphism `ι : B → A` normalizing `U ≤ A`, integrals over `G` are iterated
   integrals over `B` and `U`, up to a constant; from Tau Ceti's
   `isHaarMeasure_map_semidirectGraphHomeomorph`.
 
-Both results are for general locally compact groups.
+All results are for general locally compact groups.
 -/
 
 noncomputable section
@@ -35,6 +36,20 @@ theorem exists_lintegral_haar_eq {G : Type*} [Group G] [TopologicalSpace G] [IsT
   · exact_mod_cast (haarScalarFactor_pos_of_isHaarMeasure (haar : Measure G) μ).ne'
   · conv_lhs => rw [isMulLeftInvariant_eq_smul (haar : Measure G) μ]
     rw [lintegral_smul_measure]; rfl
+
+/-- For an isomorphism `e : S ≃ Z` of locally compact groups, `∫_S f(e s) ds = c ∫_Z f(z) dz` with
+one `c ∈ (0, ∞)` for all measurable `f ≥ 0`. -/
+theorem exists_lintegral_comp_eq {S Z : Type*} [Group S] [TopologicalSpace S]
+    [IsTopologicalGroup S] [LocallyCompactSpace S] [MeasurableSpace S] [BorelSpace S]
+    [Group Z] [TopologicalSpace Z] [IsTopologicalGroup Z] [LocallyCompactSpace Z]
+    [SecondCountableTopology Z] [MeasurableSpace Z] [BorelSpace Z] (e : S ≃ₜ* Z) :
+    ∃ c : ℝ≥0∞, c ≠ 0 ∧ c ≠ ⊤ ∧ ∀ f : Z → ℝ≥0∞, Measurable f →
+      ∫⁻ s, f (e s) ∂(haar : Measure S) = c * ∫⁻ z, f z ∂(haar : Measure Z) := by
+  have := e.isHaarMeasure_map (haar : Measure S)
+  obtain ⟨c, h, h', hc⟩ := exists_lintegral_haar_eq ((haar : Measure S).map e)
+  refine ⟨c⁻¹, ENNReal.inv_ne_zero.2 h', ENNReal.inv_ne_top.2 h, fun f hf => ?_⟩
+  rw [hc f, lintegral_map hf (show Measurable e from e.continuous.measurable), ← mul_assoc,
+    ENNReal.inv_mul_cancel h h', one_mul]
 
 /-- **Integration in semidirect coordinates**: `∫_G f dg = c ∫_B ∫_U f(E(u, b)) du db` with one
 `c ∈ (0, ∞)` for all measurable `f ≥ 0`. -/

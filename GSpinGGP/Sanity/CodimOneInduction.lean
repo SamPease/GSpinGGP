@@ -12,16 +12,14 @@ import GSpinGGP.TraceFormula.CodimOneInduction
 The datum is `hypWData`: `W` is a hyperbolic plane, `dim V = 3` and `r = 0`, so `H` is a split
 torus and `π` is a principal series of a group of type `GL₂`.
 
-* `GGPData.exists_Lsigma_eq_of_HQ_le_AGH`: if `H_Q̄ = A_{G,H}`, then `𝓛_σ` is a positive multiple of
-  the scalar product (for every `d`).
 * `GGPData.hypW_Lpi_parInd_ne_zero`: `𝓛_π ≠ 0` for every `π` induced from a Borel subgroup of
   `GSpin(V)` and a tempered `σ ≠ 0`. After conjugation the line of `Q̄_V` is not in `W`, and then
-  `H_Q̄ = A_{G,H}`.
+  `H_Q̄ = A_{G,H}`, so this instance tests neither `δ_{H_Q̄}^{1/2}` nor a noncompact integral.
 * `GGPData.hypW_Lsigma_eq_zero`: if `H ⊆ Q̄` and `σ = 1`, the integral `𝓛_σ` is over a space of
   infinite volume, and `𝓛_σ = 0`.
 * `GGPData.exists_hypW_Lpi_ne_zero_and_Lsigma_eq_zero`: such a `Q̄` exists, so
-  `GGPData.exists_Lpi_parInd_ne_zero_iff` is false without its two hypotheses on `H Q̄`. (Here
-  `H Q̄ = Q̄` is neither open nor of null complement.)
+  `GGPData.exists_Lpi_parInd_ne_zero_iff` is false without the hypothesis that `H Q̄` is open.
+  (Here `H Q̄ = Q̄`.)
 -/
 
 open MeasureTheory MeasureTheory.Measure Module QuadraticMap Topology
@@ -31,80 +29,9 @@ noncomputable section
 
 namespace GSpinGGP
 
-section Plane
-
-variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
-
-/-- The element of `GSpin` of the hyperbolic plane that acts by `(c, c⁻¹)`. -/
-private theorem exists_specP_hypForm (c : Fˣ) :
-    ∃ x : GSpin (hypForm F 1), ∀ u, specP _ x u = ![c * u 0, (c : F)⁻¹ * u 1] := by
-  have hQ (a : Fˣ) : hypForm F 1 ![(a : F), 1] ≠ 0 := by
-    rw [Sanity.hypForm_one_apply]; simp
-  refine ⟨gspinPair _ (hQ c) (hQ 1), fun u => ?_⟩
-  refine (LinearMap.congr_fun (specP_gspinPair (hypForm F 1) (hQ c) (hQ 1)) u).trans ?_
-  have hc := c.ne_zero
-  have h2 : (2 : F) ≠ 0 := two_ne_zero
-  obtain ⟨a, b, rfl⟩ : ∃ a b : F, u = ![a, b] := ⟨u 0, u 1, by ext i; fin_cases i <;> rfl⟩
-  rw [mul_apply_eq_comp, quadReflection_apply, quadReflection_apply]
-  simp only [QuadraticMap.polar, Sanity.hypForm_one_apply]
-  funext i
-  fin_cases i <;> simp <;> field_simp <;> ring
-
-/-- Every element of `GSpin` of the hyperbolic plane acts by some `(c, c⁻¹)`. -/
-private theorem exists_specP_hypForm_eq (x : GSpin (hypForm F 1)) :
-    ∃ c : Fˣ, ∀ u, specP _ x u = ![c * u 0, (c : F)⁻¹ * u 1] := by
-  obtain ⟨y, hy⟩ := exists_specP_hypForm (Units.mk0 (2 : F) two_ne_zero)
-  have hcomm (u) : specP _ x (specP _ y u) = specP _ y (specP _ x u) := by
-    have h := isComm_GSpin_of_finrank_eq_two
-      (show finrank F (Fin (2 * 1) → F) = 2 from finrank_fin_fun F) x y
-    have h' := congrArg (fun z => specP (hypForm F 1) z u) h
-    simp only [map_mul] at h'
-    exact h'
-  have h3 : (3 : F) ≠ 0 := three_ne_zero
-  have h0 : specP _ x ![1, 0] 1 = 0 := by
-    have h := congrFun (hcomm ![1, 0]) 1
-    have e : specP _ y ![1, 0] = (2 : F) • ![1, 0] := by rw [hy]; ext i; fin_cases i <;> simp
-    rw [e, map_smul, hy] at h
-    simp at h
-    have h2 : (2 : F) ≠ 0 := two_ne_zero
-    field_simp at h
-    exact h.resolve_left fun e => h3 (by linear_combination e)
-  have h1 : specP _ x ![0, 1] 0 = 0 := by
-    have h := congrFun (hcomm ![0, 1]) 0
-    have e : specP _ y ![0, 1] = (2 : F)⁻¹ • ![0, 1] := by rw [hy]; ext i; fin_cases i <;> simp
-    rw [e, map_smul, hy] at h
-    simp at h
-    have h2 : (2 : F) ≠ 0 := two_ne_zero
-    field_simp at h
-    exact h.resolve_left fun e => h3 (by linear_combination -e)
-  have hu (u) : specP _ x u = ![specP _ x ![1, 0] 0 * u 0, specP _ x ![0, 1] 1 * u 1] := by
-    have e : u = u 0 • ![1, 0] + u 1 • ![0, 1] := by ext i; fin_cases i <;> simp
-    conv_lhs => rw [e, map_add, map_smul, map_smul]
-    ext i; fin_cases i <;> simp [h0, h1, mul_comm]
-  have hm : specP _ x ![1, 0] 0 * specP _ x ![0, 1] 1 = 1 := by
-    have h := specP_isometry x ![1, 1]
-    rw [hu, Sanity.hypForm_one_apply, Sanity.hypForm_one_apply] at h
-    simpa using h
-  refine ⟨Units.mk0 _ (left_ne_zero_of_mul_eq_one hm), fun u => ?_⟩
-  rw [hu, Units.val_mk0, ← eq_inv_of_mul_eq_one_right hm]
-
-/-- An element of `GSpin` of the hyperbolic plane that fixes an anisotropic vector is scalar. -/
-private theorem mem_range_scalarGSpin_of_fixes {x : GSpin (hypForm F 1)} {w : Fin (2 * 1) → F}
-    (hw : hypForm F 1 w ≠ 0) (hx : specP _ x w = w) : x ∈ (scalarGSpin (hypForm F 1)).range := by
-  rw [← ker_specP Sanity.isNondeg_hypForm_one, MonoidHom.mem_ker]
-  obtain ⟨c, hc⟩ := exists_specP_hypForm_eq x
-  have h0 : w 0 ≠ 0 := fun h => hw (by rw [Sanity.hypForm_one_apply, h]; simp)
-  have hc1 : (c : F) = 1 := by
-    have h := congrFun hx 0
-    rw [hc] at h
-    exact mul_right_cancel₀ h0 (h.trans (one_mul _).symm)
-  refine LinearEquiv.ext fun u => (hc u).trans ?_
-  rw [hc1]
-  ext i; fin_cases i <;> simp
-
-omit [PAdicField F] in
 /-- The form `z ↦ z²` on the line `Z`, `r = 0`, is anisotropic. -/
-private theorem splitOddForm_zero_eq_zero {z : Fin (2 * 0 + 1) → F}
+private theorem splitOddForm_zero_eq_zero {F : Type} [NontriviallyNormedField F]
+    {z : Fin (2 * 0 + 1) → F}
     (h : splitOddForm 0 ((1 : Fˣ) : F) z = 0) : z = 0 := by
   rw [LeviAux.splitOddForm_apply] at h
   have h0 : z 0 = 0 := by simpa using h
@@ -112,108 +39,9 @@ private theorem splitOddForm_zero_eq_zero {z : Fin (2 * 0 + 1) → F}
   fin_cases j
   exact h0
 
-end Plane
-
-section Quotient
-
-variable {S : Type*} [Group S] [TopologicalSpace S] [IsTopologicalGroup S] [LocallyCompactSpace S]
-  (N : Subgroup S) [N.Normal] [MeasurableSpace (S ⧸ N)] [BorelSpace (S ⧸ N)]
-
-/-- The integral over the one-point group `S/S`. -/
-private theorem exists_integral_quotient_eq_mul (hN : N = ⊤) :
-    ∃ c : ℝ, 0 < c ∧ ∀ (f : S → ℂ) (z : ℂ), (∀ s, f s = z) →
-      ∫ q : S ⧸ N, f (Quotient.out q) ∂haar = c * z := by
-  have : Subsingleton (S ⧸ N) := QuotientGroup.subsingleton_iff.2 hN
-  have hfin : IsFiniteMeasure (haar : Measure (S ⧸ N)) := inferInstance
-  refine ⟨haar.real (Set.univ : Set (S ⧸ N)), ENNReal.toReal_pos
-    (IsOpen.measure_ne_zero _ isOpen_univ Set.univ_nonempty) (measure_ne_top _ _), ?_⟩
-  intro f z hf
-  simp only [hf]
-  rw [integral_const, Complex.real_smul]
-
-/-- A constant function has Bochner integral `0` over a noncompact group `S/N`. -/
-private theorem integral_quotient_eq_zero (hN : ¬ CompactSpace (S ⧸ N)) (f : S → ℂ) (z : ℂ)
-    (hf : ∀ s, f s = z) : ∫ q : S ⧸ N, f (Quotient.out q) ∂haar = 0 := by
-  have : NoncompactSpace (S ⧸ N) := not_compactSpace_iff.1 hN
-  simp only [hf]
-  rw [integral_const, measureReal_def, measure_univ_of_isMulLeftInvariant, ENNReal.toReal_top,
-    zero_smul]
-
-end Quotient
-
 namespace GGPData
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
-
-/-- The integrand of `𝓛_σ(v, v')` at a central `s ∈ H_Q̄` with `σ(s) v' = v'` is `(v, v')`. -/
-private theorem Lsigma_integrand_eq {d : GGPData F} (D : d.ParIndData) {v v' : D.σ.H}
-    {s : ↥(d.HQ D.FW D.FV)} (hs : s ∈ Subgroup.center ↥(d.HQ D.FW D.FV))
-    (hσ : D.σ.ρ (QuotientGroup.mk ⟨s, s.2.2⟩) v' = v') :
-    ((√(modularCharacter s : ℝ) : ℝ) : ℂ) * ⟪D.σ.ρ (QuotientGroup.mk ⟨s, s.2.2⟩) v', v⟫_ℂ =
-      ⟪v', v⟫_ℂ := by
-  rw [TauCeti.modularCharacter_eq_one_of_mem_center hs, hσ]
-  simp
-
-/-- If `H_Q̄ = A_{G,H}`, then `𝓛_σ` is a positive multiple of the scalar product. -/
-theorem exists_Lsigma_eq_of_HQ_le_AGH {d : GGPData F} (D : d.ParIndData)
-    (h : d.HQ D.FW D.FV ≤ d.AGH)
-    (hA : ∀ (a : ↥d.G) (haP : a ∈ D.P), a ∈ d.AGH → D.σ.ρ (QuotientGroup.mk ⟨a, haP⟩) = 1) :
-    ∃ c : ℝ, 0 < c ∧ ∀ v v' : D.σ.H, d.Lsigma D v v' = c * ⟪v', v⟫_ℂ := by
-  have h₀ := exists_integral_quotient_eq_mul (d.AGHinHQ D.FW D.FV)
-    (Subgroup.subgroupOf_eq_top.2 h)
-  obtain ⟨c, hc, hI⟩ := h₀
-  refine ⟨c, hc, fun v v' => hI (fun s => ((√(modularCharacter s : ℝ) : ℝ) : ℂ) *
-    ⟪D.σ.ρ (QuotientGroup.mk ⟨s, s.2.2⟩) v', v⟫_ℂ) _ fun s => Lsigma_integrand_eq D ?_ ?_⟩
-  · exact Subgroup.mem_center_iff.2 fun t => Subtype.ext
-      (Subgroup.mem_center_iff.1 (d.AG_le_center (d.AGH_le_AG (h s.2))) t)
-  · exact congrArg (fun T : D.σ.H →L[ℂ] D.σ.H => T v') (hA _ s.2.2 (h s.2))
-
-/-- If `H Q̄'` is open with null complement and `H_Q̄' = A_{G,H}` for a conjugate `Q̄'` of `Q̄`,
-then `𝓛_π ≠ 0` for `π = i_Q̄^G(σ)`, `σ ≠ 0` tempered. -/
-private theorem exists_Lpi_parInd_ne_zero_of_HQ_le_AGH {d : GGPData F} (hr : d.r = 0)
-    (D : d.ParIndData) [Nontrivial D.σ.H] (g : ↥d.G)
-    (hopen : IsOpen ((d.H : Set ↥d.G) * ((D.conj g).P : Set ↥d.G)))
-    (hnull : (haar : Measure ↥d.G) ((d.H : Set ↥d.G) * ((D.conj g).P : Set ↥d.G))ᶜ = 0)
-    (hsub : d.HQ (D.conj g).FW (D.conj g).FV ≤ d.AGH)
-    (hσ : WeaklyContainedIn D.σ (leftRegular (d.LeviQuot D.FW D.FV))) {χ : CentralCharOn d}
-    (hχ : ∀ a : ↥d.AG, D.σ.ρ (QuotientGroup.mk
-      (⟨(a : ↥d.G), d.AG_le_whittB D.FW D.FV a.property⟩ : ↥D.P)) = (χ.toHom a : ℂ) • 1)
-    (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum) :
-    ∃ e ∈ localSmoothVectors F (d.parInd D), ∃ e' ∈ localSmoothVectors F (d.parInd D),
-      d.Lpi χ ψ IW (d.parInd D) e e' ≠ 0 := by
-  have hχ' := conj_σ_mk_eq_smul D g (χ := χ) hχ
-  have hL := exists_Lsigma_eq_of_HQ_le_AGH (D.conj g) hsub fun a haP ha => by
-    have h1 := hχ' ⟨a, d.AGH_le_AG ha⟩
-    have h2 : χ.toHom ⟨a, d.AGH_le_AG ha⟩ = 1 := χ.trivial_AGH _ ha
-    rw [h2] at h1
-    exact h1.trans (one_smul ℂ _)
-  obtain ⟨c, hc, hL⟩ := hL
-  have h := exists_Lpi_parInd_ne_zero_iff hr (D.conj g) hopen hnull
-    ((weaklyContainedIn_conj_σ_iff D g).2 hσ) (χ := χ)
-  refine (exists_Lpi_ne_zero_iff_of_isEquivalent χ ψ IW (parInd_conj D g)).2 ((h hχ' ψ IW).2 ?_)
-  have hN : Nontrivial (D.conj g).σ.H := ‹Nontrivial D.σ.H›
-  have hdense := (D.conj g).σ.dense_smoothVectors fun U hU => by
-    obtain ⟨K, hK, -, hKU⟩ := d.exists_compactOpenSubgroup_subset_leviQuot _ _ U hU
-    exact ⟨K, hK, hKU⟩
-  obtain ⟨u, hu, hu0⟩ := (Submodule.ne_bot_iff _).1 (smoothVectors_ne_bot_of_dense hdense)
-  refine ⟨u, hu, u, hu, ?_⟩
-  rw [hL]
-  exact mul_ne_zero (Complex.ofReal_ne_zero.2 hc.ne') (inner_self_ne_zero.2 hu0)
-
-/-- The trivial representation of a commutative Levi subgroup is tempered. -/
-private theorem weaklyContainedIn_trivialRep_leviQuot {d : GGPData F} (L : d.FlagLeviDatum)
-    (hcomm : ∀ a b : ↥L.Mamb, a * b = b * a) :
-    WeaklyContainedIn ((Sanity.trivialRep ↥L.Mamb).comapCME L.equivLeviQuot.symm)
-      (leftRegular (d.LeviQuot L.FW L.FV)) := by
-  have : T2Space ↥L.Mamb := subgroup_t2Space F d.ambient L.Mamb
-  have : LocallyCompactSpace ↥L.Mamb :=
-    subgroup_locallyCompactSpace_of_isClosed F d.ambient L.Mamb L.isClosed_Mamb
-  have : SecondCountableTopology ↥L.Mamb := subgroup_secondCountableTopology F d.ambient L.Mamb
-  have : SecondCountableTopology (d.LeviQuot L.FW L.FV) :=
-    L.equivLeviQuot.symm.toHomeomorph.isEmbedding.secondCountableTopology
-  exact (weaklyContainedIn_comapCME_iff L.equivLeviQuot.symm _).2
-    (Sanity.weaklyContainedIn_leftRegular_of_isClosed_comm F L.Mamb L.isClosed_Mamb hcomm _
-      (Sanity.trivialRep_ρ_apply _))
 
 section HypW
 
@@ -262,7 +90,7 @@ private theorem hypW_HQ_le_AGH (FW : IsotropicFlag (𝔻).QW) (FV : IsotropicFla
     have h3 : hypForm F 1 w + splitOddForm 0 ((1 : Fˣ) : F) z = 0 := h2
     rw [h0, zero_add] at h3
     exact hz (splitOddForm_zero_eq_zero h3)
-  obtain ⟨c, hc⟩ := mem_range_scalarGSpin_of_fixes hw hfix
+  obtain ⟨c, hc⟩ := Sanity.mem_range_scalarGSpin_of_fixes hw hfix
   exact ⟨c, by rw [hd, ← hc]; rfl⟩
 
 /-- `H_Q̄/A_{G,H}` is not compact if `H ⊆ Q̄`. -/
@@ -290,7 +118,7 @@ private theorem hypW_not_compactSpace (FW : IsotropicFlag (𝔻).QW) (FV : Isotr
   obtain ⟨B, hB⟩ := (isCompact_range hcont).isBounded.exists_norm_le
   obtain ⟨c, hcB⟩ := NormedField.exists_lt_norm F (max B 0)
   have hc0 : c ≠ 0 := norm_pos_iff.1 ((le_max_right _ _).trans_lt hcB)
-  obtain ⟨x, hx⟩ := exists_specP_hypForm (Units.mk0 c hc0)
+  obtain ⟨x, hx⟩ := Sanity.exists_specP_hypForm (Units.mk0 c hc0)
   have hs : (𝔻).diag x ∈ (𝔻).HQ FW FV := ⟨(𝔻).diag_mem_H x, hH ((𝔻).diag_mem_H x)⟩
   have h1 : f ⟨_, hs⟩ = c := by
     change specP (hypForm F 1) x ![1, 0] 0 = c
@@ -321,7 +149,7 @@ private theorem hypW_H_le_whittB (FW : IsotropicFlag (𝔻).QW) (FV : IsotropicF
   refine ⟨splitCentralGSpin_le_flagStab _ FW ?_, mem_flagStab_iff.2 fun i v hv => ?_⟩
   · rw [splitCentralGSpin, ite_eq_left_of_eq_true _ _ (eq_true Sanity.hypWData_isHypPlane_QW)]
     trivial
-  obtain ⟨c, hc⟩ := exists_specP_hypForm_eq ((𝔻).fst h)
+  obtain ⟨c, hc⟩ := Sanity.exists_specP_hypForm_eq ((𝔻).fst h)
   obtain ⟨a, ha⟩ : ∃ a : F, specP (hypForm F 1) ((𝔻).fst h) w = a • w := by
     rw [Sanity.hypForm_one_apply] at hw
     rcases mul_eq_zero.1 ((mul_eq_zero.1 hw).resolve_left two_ne_zero) with h0 | h0
@@ -459,7 +287,7 @@ theorem hypW_Lpi_parInd_ne_zero (D : (Sanity.hypWData (F := F)).ParIndData) (hV 
       (fun j => Submodule.map_mono (hle j)) hnull
     rw [IsotropicFlag.conj_sub, hi, Submodule.map_span, Set.image_singleton]
     rfl
-  have h := exists_Lpi_parInd_ne_zero_of_HQ_le_AGH rfl D g hopen hnull hsub hσ (χ := χ)
+  have h := exists_Lpi_parInd_ne_zero_of_HQ_le_AGH rfl D g hopen hsub hσ (χ := χ)
   exact h hχ ψ IW
 
 /-! ### An explicit `Q̄` with `H ⊆ Q̄` -/
@@ -520,20 +348,6 @@ private theorem isWtGrading_V : IsWtGrading (𝔻).QV basisV wtV 1 where
     · simp [wtV]
   exists_wt_eq w h1 h2 := ⟨Sum.inl 0, by simp [wtV, wtW]; omega⟩
 
-/-- A flag of length `1` is full if the Witt index is `1`. -/
-private theorem isFull_of_len_eq_one {V : Type*} [AddCommGroup V] [Module F V]
-    [FiniteDimensional F V] {Q : QuadraticForm F V} (hQ : wittIndex Q = 1) {Fl : IsotropicFlag Q}
-    (hl : Fl.len = 1) : Fl.IsFull := by
-  refine ⟨hl.trans hQ.symm, fun i => ?_⟩
-  have h1 : finrank F (Fl.sub i) ≤ 1 := hQ ▸ QuadClassify.le_wittIndex (Fl.isotropic i)
-  by_cases hi : i = 0
-  · rw [hi, Fl.sub_zero, finrank_bot]; rfl
-  · have h2 : 0 < finrank F (Fl.sub i) := Submodule.one_le_finrank_iff.2
-      (Fl.sub_zero ▸ (Fl.strictMono (Fin.pos_iff_ne_zero.2 hi)).ne')
-    have h3 := i.isLt
-    have h4 : (i : ℕ) ≠ 0 := fun h => hi (Fin.ext h)
-    omega
-
 /-- The Levi datum of the line `⟨e₀⟩` in `W` and in `V`. -/
 private def lineLevi : (𝔻).FlagLeviDatum where
   FW := isWtGrading_W.flag (𝔻).nondeg
@@ -574,7 +388,7 @@ private theorem exists_eq_incl_mul_scalar {y : GSpin (𝔻).QV}
     simpa using h
   have h2 : e (Sum.inr 0) = 1 := by
     simpa [Fin.prod_univ_two, h01] using hdet
-  obtain ⟨x, hx⟩ := exists_specP_hypForm (Units.mk0 _ (left_ne_zero_of_mul_eq_one h01))
+  obtain ⟨x, hx⟩ := Sanity.exists_specP_hypForm (Units.mk0 _ (left_ne_zero_of_mul_eq_one h01))
   refine ⟨x, exists_eq_mul_scalarGSpin_of_specP_eq (𝔻).nondeg_QV (LinearEquiv.toLinearMap_injective
     (basisV.ext fun j => (he j).trans ?_))⟩
   have hv (u z) : specP (𝔻).QV ((𝔻).incl x) (vec u z) =
@@ -619,15 +433,18 @@ private theorem hypW_H_le_lineLevi_P : (𝔻).H ≤ (lineLevi (F := F)).P := by
   rintro _ ⟨j, hj, rfl⟩
   have h1 : (((1 : ℕ) : ℤ) + 1 - (i : ℕ)) ≤ wtV j := hj
   have h2 : (i : ℕ) < 1 + 1 := i.isLt
-  have h3 : j = Sum.inl 0 := by
-    rcases j with j | j <;> fin_cases j <;> simp [wtV, wtW] at h1 ⊢ <;> omega
-  rw [h3, basisV_inl]
+  have h3 : 1 ≤ wtV j := by omega
+  have h4 : j = Sum.inl 0 := by
+    rcases j with j | j <;> fin_cases j
+    · rfl
+    · exact absurd h3 (by decide)
+    · exact absurd h3 (by decide)
+  rw [h4, basisV_inl]
   exact Submodule.mem_span_singleton_self _
 
-/-- **`exists_Lpi_parInd_ne_zero_iff` is false without its hypotheses on `H Q̄`**: for `W` a
-hyperbolic plane and `dim V = 3` there is a Borel subgroup `Q̄ ⊇ H` of `G` such that for `σ = 1`,
-which is tempered, `𝓛_π ≠ 0` and `𝓛_σ = 0`. Here `H Q̄ = Q̄` is neither open nor of null
-complement, so the example does not separate the two hypotheses. -/
+/-- **`exists_Lpi_parInd_ne_zero_iff` is false without the hypothesis that `H Q̄` is open**: for
+`W` a hyperbolic plane and `dim V = 3` there is a Borel subgroup `Q̄ ⊇ H` of `G` such that for
+`σ = 1`, which is tempered, `𝓛_π ≠ 0` and `𝓛_σ = 0`. Here `H Q̄ = Q̄` is not open. -/
 theorem exists_hypW_Lpi_ne_zero_and_Lsigma_eq_zero :
     ∃ D : (Sanity.hypWData (F := F)).ParIndData, (Sanity.hypWData (F := F)).H ≤ D.P ∧
       D.FV.IsFull ∧ Nontrivial D.σ.H ∧ (∀ m v, D.σ.ρ m v = v) ∧
@@ -640,8 +457,8 @@ theorem exists_hypW_Lpi_ne_zero_and_Lsigma_eq_zero :
           ∃ v ∈ smoothVectors D.σ, ∃ v' ∈ smoothVectors D.σ,
             (Sanity.hypWData (F := F)).Lsigma D v v' ≠ 0) := by
   let L : (𝔻).FlagLeviDatum := lineLevi
-  have hW : L.FW.IsFull := isFull_of_len_eq_one Sanity.hypWData_isHypPlane_QW.2.2 rfl
-  have hV : L.FV.IsFull := isFull_of_len_eq_one hypW_wittIndex_QV rfl
+  have hW : L.FW.IsFull := QuadClassify.isFull_of_len_eq Sanity.hypWData_isHypPlane_QW.2.2.symm
+  have hV : L.FV.IsFull := QuadClassify.isFull_of_len_eq hypW_wittIndex_QV.symm
   obtain ⟨K, hK, hmul⟩ : ∃ K : Subgroup ↥(𝔻).G, IsCompact (K : Set ↥(𝔻).G) ∧
       ∀ g : ↥(𝔻).G, ∃ p ∈ (𝔻).whittB L.FW L.FV, ∃ k ∈ K, g = p * k := by
     obtain ⟨IW, h1, h2⟩ := exists_iwasawaDatum_of_isFull hW hV
@@ -652,7 +469,7 @@ theorem exists_hypW_Lpi_ne_zero_and_Lsigma_eq_zero :
   have hN : Nontrivial D.σ.H := inferInstanceAs (Nontrivial ℂ)
   have hσ1 : ∀ m v, D.σ.ρ m v = v := fun m v => Sanity.trivialRep_ρ_apply _ _ v
   have hσ : WeaklyContainedIn D.σ (leftRegular ((𝔻).LeviQuot D.FW D.FV)) :=
-    weaklyContainedIn_trivialRep_leviQuot L lineLevi_comm
+    Sanity.weaklyContainedIn_trivialRep_leviQuot L lineLevi_comm
   refine ⟨D, hH, hV, hN, hσ1, hσ, fun ψ IW h => ?_⟩
   have h1 := hypW_Lpi_parInd_ne_zero D hV hσ (χ := .one _)
     (fun a => ContinuousLinearMap.ext fun v => (hσ1 _ v).trans (one_smul ℂ v).symm) ψ IW

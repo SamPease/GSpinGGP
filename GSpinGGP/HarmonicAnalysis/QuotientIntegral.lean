@@ -16,6 +16,8 @@ of `φ` over `P\G` is `∫_K φ(k) dk`. Since `δ_P = δ_{H ∩ P}` on `H ∩ P`
 integral against a measure. It is `∫_H β(h) dh` for any `β ≥ 0` on `H` with
 `∫_{H ∩ P} β(s h) d_L s = φ(h)`.
 
+* `exists_integral_quotient_eq_mul`, `integral_quotient_eq_zero`: the integral of a constant over
+  `S/N`, for `N = S` and for `S/N` noncompact;
 * `exists_lintegral_modularCharacter_mul_eq_one`: a weight `b ≥ 0` on `G` with
   `∫_P δ_P(p) b(p x) d_L p = 1`, for a closed subgroup `P`;
 * `IwasawaDecomp.exists_lintegral_K_eq_lintegral`: if `H P` has null complement, then
@@ -33,6 +35,33 @@ open scoped ENNReal NNReal Pointwise
 noncomputable section
 
 namespace GSpinGGP
+
+section Quotient
+
+variable {S : Type*} [Group S] [TopologicalSpace S] [IsTopologicalGroup S] [LocallyCompactSpace S]
+  (N : Subgroup S) [N.Normal] [MeasurableSpace (S ⧸ N)] [BorelSpace (S ⧸ N)]
+
+/-- The integral over the one-point group `S/S`. -/
+theorem exists_integral_quotient_eq_mul (hN : N = ⊤) :
+    ∃ c : ℝ, 0 < c ∧ ∀ (f : S → ℂ) (z : ℂ), (∀ s, f s = z) →
+      ∫ q : S ⧸ N, f (Quotient.out q) ∂haar = c * z := by
+  have : Subsingleton (S ⧸ N) := QuotientGroup.subsingleton_iff.2 hN
+  have hfin : IsFiniteMeasure (haar : Measure (S ⧸ N)) := inferInstance
+  refine ⟨haar.real (Set.univ : Set (S ⧸ N)), ENNReal.toReal_pos
+    (IsOpen.measure_ne_zero _ isOpen_univ Set.univ_nonempty) (measure_ne_top _ _), ?_⟩
+  intro f z hf
+  simp only [hf]
+  rw [integral_const, Complex.real_smul]
+
+/-- A constant function has Bochner integral `0` over a noncompact group `S/N`. -/
+theorem integral_quotient_eq_zero (hN : ¬ CompactSpace (S ⧸ N)) (f : S → ℂ) (z : ℂ)
+    (hf : ∀ s, f s = z) : ∫ q : S ⧸ N, f (Quotient.out q) ∂haar = 0 := by
+  have : NoncompactSpace (S ⧸ N) := not_compactSpace_iff.1 hN
+  simp only [hf]
+  rw [integral_const, measureReal_def, measure_univ_of_isMulLeftInvariant, ENNReal.toReal_top,
+    zero_smul]
+
+end Quotient
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
   [T2Space G] [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G]

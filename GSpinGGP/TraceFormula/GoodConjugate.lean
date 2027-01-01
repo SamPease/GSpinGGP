@@ -19,14 +19,16 @@ complement. In the proof of Thesis Prop. 9.3.7 the parabolic subgroup is made go
 * `GGPData.exists_conj_isOpen_and_haar_compl_eq_zero`: every parabolic subgroup is conjugate to a
   good one, for which moreover `H_Q̄ ∩ U_Q̄ = 1`. A conjugate contains the explicit good minimal
   parabolic subgroup of Thesis Prop. 8.1.1(i) (`GGPData.exists_whittB_flag_le_conj`).
-* `GGPData.exists_Lpi_ne_zero_iff_of_isEquivalent`: `𝓛_π ≠ 0` depends only on the equivalence class
-  of `π`. With `GGPData.parInd_conj`, `𝓛_{i_Q̄^G(σ)} ≠ 0` does not change under the conjugation.
+* `GGPData.haar_compl_eq_zero_of_isOpen`: if `H Q̄` is open, then it has null complement.
 * `GGPData.weaklyContainedIn_conj_σ_iff`, `GGPData.conj_σ_mk_center`: the conjugate of `σ` is
   tempered if and only if `σ` is, and central elements of `G` act on both in the same way.
 
+With `GGPData.parInd_conj` and `GGPData.exists_Lpi_ne_zero_iff_of_isEquivalent`, the condition
+`𝓛_{i_Q̄^G(σ)} ≠ 0` does not change under the conjugation.
+
 These statements hold for every codimension `2r + 1` and are the same over `ℝ` and `ℂ`. The
-first two are proved for non-archimedean `F` only, because the explicit flags `flagW`, `flagV` and
-the form `𝓛_π` are constructed for such `F`.
+first two are proved for non-archimedean `F` only, because the explicit flags `flagW`, `flagV` are
+constructed for such `F`.
 -/
 
 open MeasureTheory Topology
@@ -38,6 +40,40 @@ namespace GSpinGGP.GGPData
 open WeakCartan
 
 variable {F : Type} [NontriviallyNormedField F]
+
+/-- If `H P` is open and `H g P g⁻¹` has null complement, then `H P` has null complement: the open
+set `H P g⁻¹` meets `H g P g⁻¹`, so `H P = H g P`. -/
+private theorem haar_compl_eq_zero_of_conj {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G]
+    [(Measure.haar : Measure G).IsMulRightInvariant] {H P P' : Subgroup G} {g : G}
+    (hP : ∀ x, x ∈ P' ↔ g⁻¹ * x * g ∈ P)
+    (ho : IsOpen ((H : Set G) * (P : Set G)))
+    (hn : (Measure.haar : Measure G) ((H : Set G) * (P' : Set G))ᶜ = 0) :
+    (Measure.haar : Measure G) ((H : Set G) * (P : Set G))ᶜ = 0 := by
+  -- the translate `H P g⁻¹` is open and nonempty, so it meets `H P'`
+  have h1 : (Measure.haar : Measure G) ((fun x => x * g) ⁻¹' ((H : Set G) * (P : Set G))) ≠ 0 :=
+    (ho.preimage (continuous_mul_const g)).measure_ne_zero _ ⟨g⁻¹, by
+      simpa using Set.mul_mem_mul H.one_mem P.one_mem⟩
+  obtain ⟨x, hx, hx'⟩ : ∃ x, x * g ∈ (H : Set G) * (P : Set G) ∧
+      x ∈ (H : Set G) * (P' : Set G) := by
+    by_contra hcon
+    refine h1 (measure_mono_null ?_ hn)
+    exact fun x hx hx' => hcon ⟨x, hx, hx'⟩
+  obtain ⟨a, ha, p, hp, e⟩ := hx
+  obtain ⟨b, hb, q, hq, rfl⟩ := hx'
+  have hg : ∀ y, y ∈ (H : Set G) * (P' : Set G) → y * g ∈ (H : Set G) * (P : Set G) := by
+    rintro _ ⟨c, hc, r, hr, rfl⟩
+    have hq' := (hP q).1 hq
+    have hr' := (hP r).1 hr
+    refine ⟨c * (b⁻¹ * a), H.mul_mem hc (H.mul_mem (H.inv_mem hb) ha),
+      p * (g⁻¹ * q * g)⁻¹ * (g⁻¹ * r * g), P.mul_mem (P.mul_mem hp (P.inv_mem hq')) hr', ?_⟩
+    have e' : a * p = b * q * g := e
+    have : p = a⁻¹ * (b * q * g) := by rw [← e']; group
+    simp only [this]; group
+  have h2 : (Measure.haar : Measure G) ((fun x => x * g) ⁻¹' ((H : Set G) * (P : Set G))ᶜ) = 0 := by
+    refine measure_mono_null ?_ hn
+    exact fun x hx hx' => hx (hg x hx')
+  rwa [measure_preimage_mul_right] at h2
 
 section AnyLocalField
 
@@ -64,7 +100,21 @@ theorem conj_σ_mk_center (D : d.ParIndData) (g : ↥d.G) {a : ↥d.G} (ha : a �
 
 end AnyLocalField
 
-variable [PAdicField F] {d : GGPData F}
+variable [LocalField F] [IsUltrametricDist F] {d : GGPData F}
+
+/-- The central character of `σ` does not change under conjugation of `Q̄`. -/
+theorem conj_σ_mk_eq_smul (D : d.ParIndData) (g : ↥d.G) {χ : CentralCharOn d}
+    (hχ : ∀ a : ↥d.AG, D.σ.ρ (QuotientGroup.mk
+      (⟨(a : ↥d.G), d.AG_le_whittB D.FW D.FV a.property⟩ : ↥D.P)) = (χ.toHom a : ℂ) • 1)
+    (a : ↥d.AG) : (D.conj g).σ.ρ (QuotientGroup.mk (⟨(a : ↥d.G),
+      d.AG_le_whittB (D.conj g).FW (D.conj g).FV a.property⟩ : ↥(D.conj g).P)) =
+        (χ.toHom a : ℂ) • 1 := by
+  let S : D.σ.H →L[ℂ] D.σ.H := (D.conj g).σ.ρ (QuotientGroup.mk (⟨(a : ↥d.G),
+    d.AG_le_whittB (D.conj g).FW (D.conj g).FV a.property⟩ : ↥(D.conj g).P))
+  have h : S = D.σ.ρ (QuotientGroup.mk
+      (⟨(a : ↥d.G), d.AG_le_whittB D.FW D.FV a.property⟩ : ↥D.P)) :=
+    ContinuousLinearMap.ext fun v => conj_σ_mk_center D g (d.AG_le_center a.2) _ _ v
+  exact h.trans (hχ a)
 
 section Explicit
 
@@ -104,21 +154,18 @@ theorem exists_conj_isOpen_and_haar_compl_eq_zero (FW : IsotropicFlag d.QW)
   exact ⟨g, h.1, h.2, HQ_inf_whittU (isFull_flagW hb hf h0) (isFull_flagV hb hf h0) hg
     (H_inf_whittU_eq_bot hb hf h0)⟩
 
-/-- `𝓛_π ≠ 0` depends only on the equivalence class of `π`. -/
-theorem exists_Lpi_ne_zero_iff_of_isEquivalent (χ : CentralCharOn d) (ψ : NontrivialAddChar F)
-    (IW : d.IwasawaDatum) {π π' : UnitaryRep ↥d.G} (h : π.IsEquivalent π') :
-    (∃ e ∈ localSmoothVectors F π, ∃ e' ∈ localSmoothVectors F π, d.Lpi χ ψ IW π e e' ≠ 0) ↔
-      ∃ e ∈ localSmoothVectors F π', ∃ e' ∈ localSmoothVectors F π',
-        d.Lpi χ ψ IW π' e e' ≠ 0 := by
-  have key : ∀ {π π' : UnitaryRep ↥d.G}, π.IsEquivalent π' →
-      (∃ e ∈ localSmoothVectors F π, ∃ e' ∈ localSmoothVectors F π, d.Lpi χ ψ IW π e e' ≠ 0) →
-      ∃ e ∈ localSmoothVectors F π', ∃ e' ∈ localSmoothVectors F π',
-        d.Lpi χ ψ IW π' e e' ≠ 0 := by
-    rintro π π' ⟨T, hT⟩ ⟨e, he, e', he', hne⟩
-    simp only [localSmoothVectors_of_isUltrametricDist] at he he' ⊢
-    exact ⟨T e, mem_smoothVectors_of_intertwines T hT he, T e',
-      mem_smoothVectors_of_intertwines T hT he',
-      (d.Lpi_map ψ IW T.toLinearIsometry e e' hT).trans_ne hne⟩
-  exact ⟨key h, key h.symm⟩
+/-- **If `H Q̄` is open in `G`, then it has null complement.** -/
+theorem haar_compl_eq_zero_of_isOpen {FW : IsotropicFlag d.QW} {FV : IsotropicFlag d.QV}
+    (ho : IsOpen ((d.H : Set ↥d.G) * (d.whittB FW FV : Set ↥d.G))) :
+    (Measure.haar : Measure ↥d.G) ((d.H : Set ↥d.G) * (d.whittB FW FV : Set ↥d.G))ᶜ = 0 := by
+  obtain ⟨g, -, hn, -⟩ := d.exists_conj_isOpen_and_haar_compl_eq_zero FW FV
+  refine haar_compl_eq_zero_of_conj (g := g) (fun x => ?_) ho hn
+  rw [whittB_conj]
+  constructor
+  · rintro ⟨y, hy, rfl⟩
+    have e : g⁻¹ * (g * y * g⁻¹) * g = y := by group
+    change g⁻¹ * (g * y * g⁻¹) * g ∈ _
+    rwa [e]
+  · exact fun h => ⟨_, h, show g * (g⁻¹ * x * g) * g⁻¹ = x by group⟩
 
 end GSpinGGP.GGPData
