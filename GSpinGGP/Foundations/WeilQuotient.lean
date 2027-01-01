@@ -22,7 +22,8 @@ the orbit cutoff then recovers the measure from `ν`.
 * `isWeilMeasure_of_lintegral_eq`: conversely, the `lintegral` form for nonnegative `φ ∈ C_c(Γ)`
   implies the Weil formula;
 * `IsWeilMeasure.lintegral_eq_of_measurable`: the Weil formula for every measurable `f ≥ 0`;
-* `weil_quotient_radon`, `weil_quotient`, `IsWeilMeasure.unique`: existence and uniqueness.
+* `weil_quotient_radon`, `weil_quotient`, `IsWeilMeasure.unique`: existence and uniqueness;
+* `IsWeilMeasure.sigmaFinite`: a Weil measure is σ-finite.
 -/
 
 open MeasureTheory Topology
@@ -304,6 +305,18 @@ theorem weil_quotient {S Γ : Type*}
     ∃! m : Measure (CosetSpace ι), IsWeilMeasure ι ν μ m := by
   obtain ⟨m, hm, huniq⟩ := weil_quotient_radon ι hι hemb ν μ
   exact ⟨m, hm, fun m' h' => huniq m' (h'.isFiniteMeasureOnCompacts hι hemb) h'⟩
+
+/-- A Weil measure is σ-finite (from `IsWeilMeasure.isFiniteMeasureOnCompacts`). -/
+theorem IsWeilMeasure.sigmaFinite {S Γ : Type*}
+    [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup Γ] [LocallyCompactSpace Γ] [T2Space Γ]
+    [SecondCountableTopology Γ] [MeasurableSpace Γ] [BorelSpace Γ]
+    [Group S] [TopologicalSpace S] [IsTopologicalGroup S] [MeasurableSpace S] [BorelSpace S]
+    {ι : S →* Γ} (hemb : IsClosedEmbedding ι)
+    {ν : Measure Γ} [ν.IsOpenPosMeasure] [IsFiniteMeasureOnCompacts ν]
+    {μ : Measure S} [μ.IsOpenPosMeasure] [IsFiniteMeasureOnCompacts μ] [μ.IsMulRightInvariant]
+    {m : Measure (CosetSpace ι)} (h : IsWeilMeasure ι ν μ m) : SigmaFinite m := by
+  have := h.isFiniteMeasureOnCompacts hemb.continuous hemb
+  exact SigmaFinite.of_isFiniteMeasureOnCompacts _
 
 /-- Uniqueness of the Weil measure, in the form used to compare two candidates (from
 `weil_quotient`). -/

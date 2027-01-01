@@ -23,6 +23,8 @@ Let `D` be a locally compact, Hausdorff, second countable group, with modular ch
   `∫_{S\D} ∫_{S\D} W(q) W̄'(q') (∫_S φ(q⁻¹ s q') ζ(s) ds) δ(q)^{-1/2} δ(q')^{-1/2} dq' dq`,
   `dy` a left Haar measure (Thesis (9.3.15); R. Beuzart-Plessis, *A local trace formula for the
   Gan-Gross-Prasad conjecture for unitary groups*, Astérisque 418 (2020), §7.4).
+* `integral_mul_coefficient_eq_of_transport`: the same with the integrals over `S\D` transported to
+  a space `Q → D`.
 
 No field occurs here: the statements hold in the non-archimedean, real and complex cases alike.
 -/
@@ -33,6 +35,10 @@ open MeasureTheory MeasureTheory.Measure Topology ComplexConjugate ProbabilityTh
 open scoped ENNReal NNReal
 
 namespace GSpinGGP
+
+/-- `z̄ z = 1` on the unit circle. -/
+theorem _root_.Circle.coe_conj_mul_self (z : Circle) : conj (z : ℂ) * z = 1 := by
+  simp [← Circle.coe_inv_eq_conj]
 
 /-! ## 1. The Weil measure on the preimage of a subgroup -/
 
@@ -233,8 +239,7 @@ variable {S : Subgroup D} (ζ : ↥S →* Circle) {W W' φ : D → ℂ}
 private theorem unfoldL_smul (hW : ∀ (s : ↥S) x, W (s * x) = conj (ζ s : ℂ) * W x)
     (hW' : ∀ (s : ↥S) x, W' (s * x) = conj (ζ s : ℂ) * W' x) (s : ↥S) (x y : D) :
     unfoldL W W' φ (s * x) y = unfoldL W W' φ x y := by
-  have hζ : (ζ s : ℂ) * conj (ζ s : ℂ) = 1 := by
-    rw [Complex.mul_conj, Circle.normSq_coe, Complex.ofReal_one]
+  have hζ := Circle.coe_conj_mul_self (ζ s)
   simp only [unfoldL, hW, mul_assoc (s : D), hW', map_mul, Complex.conj_conj]
   linear_combination (W x * conj (W' (x * y)) * φ y * (sqrtMod y : ℂ)) * hζ
 
@@ -389,5 +394,146 @@ theorem integral_mul_coefficient_eq {S : Subgroup D} [MeasurableSpace ↥S] [Bor
         exact integral_unfoldL ζ hS μD μS hδ hm hW' hq
 
 end Unfolding
+
+/-! ## The unfolding identity on a space identified with `S\D` -/
+
+section Twist
+
+variable {D : Type*} [Group D] {S : Subgroup D} (ζ : ↥S →* Circle)
+
+private theorem inv_coset_mul (s t : ↥S) (x x' : D) :
+    ((s : D) * x)⁻¹ * t * x' = x⁻¹ * (s⁻¹ * t : ↥S) * x' := by
+  rw [Subgroup.coe_mul, Subgroup.coe_inv]; group
+
+private theorem mul_coset_mul (s t : ↥S) (x x' : D) :
+    x⁻¹ * t * ((s : D) * x') = x⁻¹ * (t * s : ↥S) * x' := by
+  rw [Subgroup.coe_mul]; group
+
+variable [MeasurableSpace ↥S] [MeasurableMul ↥S] (μS : Measure ↥S)
+
+/-- `∫_S φ(x⁻¹ s x') ζ(s) ds` is `ζ`-equivariant in `x`. -/
+theorem integral_twist_mul_left [μS.IsMulLeftInvariant] (φ : D → ℂ) (s : ↥S) (x x' : D) :
+    ∫ t : ↥S, φ (((s : D) * x)⁻¹ * t * x') * (ζ t : ℂ) ∂μS =
+      ζ s * ∫ t : ↥S, φ (x⁻¹ * t * x') * (ζ t : ℂ) ∂μS := by
+  rw [← integral_const_mul,
+    ← integral_mul_left_eq_self (fun t : ↥S => (ζ s : ℂ) * (φ (x⁻¹ * t * x') * (ζ t : ℂ))) s⁻¹]
+  refine integral_congr_ae (.of_forall fun t => ?_)
+  simp only [inv_coset_mul]
+  rw [show (ζ t : ℂ) = ζ s * ζ (s⁻¹ * t) by rw [← Circle.coe_mul, ← map_mul, mul_inv_cancel_left]]
+  ring
+
+/-- `∫_S φ(x⁻¹ s x') ζ(s) ds` is `conj ζ`-equivariant in `x'`. -/
+theorem integral_twist_mul_right [μS.IsMulRightInvariant] (φ : D → ℂ) (s : ↥S) (x x' : D) :
+    ∫ t : ↥S, φ (x⁻¹ * t * ((s : D) * x')) * (ζ t : ℂ) ∂μS =
+      conj (ζ s : ℂ) * ∫ t : ↥S, φ (x⁻¹ * t * x') * (ζ t : ℂ) ∂μS := by
+  rw [← integral_const_mul, ← integral_mul_right_eq_self
+    (fun t : ↥S => conj (ζ s : ℂ) * (φ (x⁻¹ * t * x') * (ζ t : ℂ))) s]
+  refine integral_congr_ae (.of_forall fun t => ?_)
+  simp only [mul_coset_mul]
+  rw [map_mul, Circle.coe_mul, show conj (ζ s : ℂ) * (φ (x⁻¹ * (t * s : ↥S) * x') * (ζ t * ζ s)) =
+    conj (ζ s : ℂ) * ζ s * (φ (x⁻¹ * (t * s : ↥S) * x') * ζ t) by ring,
+    Circle.coe_conj_mul_self, one_mul]
+
+/-- A transport of `∫⁻` over `S\D`, applied in two variables. -/
+private theorem lintegral_lintegral_transport [TopologicalSpace D]
+    {ν : Measure (CosetSpace S.subtype)} {Q : Type*}
+    [MeasurableSpace Q] {m : Measure Q} {c : ℝ≥0∞} (hc : c ≠ ∞) {l : Q → D}
+    (hl : ∀ {K : D → ℝ≥0∞}, (∀ (s : ↥S) x, K (s * x) = K x) →
+      ∫⁻ q, K (CosetSpace.out S.subtype q) ∂ν = c * ∫⁻ q, K (l q) ∂m)
+    {K : D → D → ℝ≥0∞} (hK : ∀ (s : ↥S) x x', K (s * x) x' = K x x')
+    (hK' : ∀ (s : ↥S) x x', K x (s * x') = K x x') :
+    ∫⁻ q, ∫⁻ q', K (CosetSpace.out S.subtype q) (CosetSpace.out S.subtype q') ∂ν ∂ν =
+      c * (c * ∫⁻ q, ∫⁻ q', K (l q) (l q') ∂m ∂m) := by
+  simp only [fun x => hl (K := K x) (hK' · x)]
+  rw [lintegral_const_mul' _ _ hc, hl (K := fun x => ∫⁻ q', K x (l q') ∂m) fun s x => by
+    simp only [hK]]
+
+/-- A transport of `∫` over `S\D`, applied in two variables. -/
+private theorem integral_integral_transport [TopologicalSpace D]
+    {ν : Measure (CosetSpace S.subtype)} {Q : Type*}
+    [MeasurableSpace Q] {m : Measure Q} {c : ℂ} {l : Q → D}
+    (hl : ∀ {K : D → ℂ}, (∀ (s : ↥S) x, K (s * x) = K x) →
+      ∫ q, K (CosetSpace.out S.subtype q) ∂ν = c * ∫ q, K (l q) ∂m)
+    {K : D → D → ℂ} (hK : ∀ (s : ↥S) x x', K (s * x) x' = K x x')
+    (hK' : ∀ (s : ↥S) x x', K x (s * x') = K x x') :
+    ∫ q, ∫ q', K (CosetSpace.out S.subtype q) (CosetSpace.out S.subtype q') ∂ν ∂ν =
+      c * (c * ∫ q, ∫ q', K (l q) (l q') ∂m ∂m) := by
+  simp only [fun x => hl (K := K x) (hK' · x)]
+  rw [integral_const_mul, hl (K := fun x => ∫ q', K x (l q') ∂m) fun s x => by simp only [hK]]
+
+/-- `integral_mul_coefficient_eq` with the integrals over `S\D` transported by `λ : Q → D` to a
+space `Q` with a measure `m`. -/
+theorem integral_mul_coefficient_eq_of_transport [TopologicalSpace D]
+    [IsTopologicalGroup D] [LocallyCompactSpace D] [SecondCountableTopology D] [MeasurableSpace D]
+    [BorelSpace D] [T2Space D] [BorelSpace ↥S] (hS : IsClosed (S : Set D)) (μD : Measure D)
+    [μD.IsHaarMeasure] [μS.IsHaarMeasure] [μS.IsMulRightInvariant]
+    (hδ : ∀ s : ↥S, modularCharacter (s : D) = 1)
+    {ν : Measure (CosetSpace S.subtype)} [SFinite ν]
+    (hν : IsWeilMeasure S.subtype (μD.withDensity fun y => (modularCharacter y : ℝ≥0∞)) μS ν)
+    {Q : Type*} [MeasurableSpace Q] {m : Measure Q} {c : ℝ≥0∞} (hc0 : c ≠ 0) (hc : c ≠ ∞)
+    {l : Q → D}
+    (hl : ∀ {K : D → ℂ}, (∀ (s : ↥S) x, K (s * x) = K x) →
+      ∫ q, K (CosetSpace.out S.subtype q) ∂ν = (c.toReal : ℂ) * ∫ q, K (l q) ∂m)
+    (hl' : ∀ {K : D → ℝ≥0∞}, (∀ (s : ↥S) x, K (s * x) = K x) →
+      ∫⁻ q, K (CosetSpace.out S.subtype q) ∂ν = c * ∫⁻ q, K (l q) ∂m)
+    {W W' φ : D → ℂ} (hW : ∀ (s : ↥S) x, W (s * x) = conj (ζ s : ℂ) * W x)
+    (hW' : ∀ (s : ↥S) x, W' (s * x) = conj (ζ s : ℂ) * W' x)
+    (hWm : Measurable W) (hWm' : Measurable W') (hφ : Measurable φ)
+    (hfin : ∫⁻ q, ∫⁻ q', ‖W (l q)‖ₑ * ‖W' (l q')‖ₑ *
+      (∫⁻ s : ↥S, ‖φ ((l q)⁻¹ * s * l q')‖ₑ ∂μS) *
+      ENNReal.ofReal ((modularCharacter (l q) : ℝ) ^ (-(1 / 2) : ℝ) *
+        (modularCharacter (l q') : ℝ) ^ (-(1 / 2) : ℝ)) ∂m ∂m < ∞) :
+    ∫ y, φ y * (∫ q, W (l q) * conj (W' (l q * y)) ∂m) *
+        (((modularCharacter y : ℝ) ^ (1 / 2 : ℝ) : ℝ) : ℂ) ∂μD =
+      c.toReal * ∫ q, ∫ q', W (l q) * conj (W' (l q')) *
+        (∫ s : ↥S, φ ((l q)⁻¹ * s * l q') * (ζ s : ℂ) ∂μS) *
+        (((modularCharacter (l q) : ℝ) ^ (-(1 / 2) : ℝ) *
+          (modularCharacter (l q') : ℝ) ^ (-(1 / 2) : ℝ) : ℝ) : ℂ) ∂m ∂m := by
+  have hδ' : ∀ (s : ↥S) x, modularCharacter ((s : D) * x) = modularCharacter x := fun s x => by
+    rw [map_mul, hδ, one_mul]
+  have hWe : ∀ {W : D → ℂ}, (∀ (s : ↥S) x, W (s * x) = conj (ζ s : ℂ) * W x) →
+      ∀ (s : ↥S) x, ‖W (s * x)‖ₑ = ‖W x‖ₑ := fun hW s x => by
+    rw [← ofReal_norm, ← ofReal_norm, hW, norm_mul, RCLike.norm_conj, Circle.norm_coe, one_mul]
+  have hc' : (c.toReal : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (ENNReal.toReal_pos hc0 hc).ne'
+  -- absolute convergence over `(S\D)²`
+  let L : D → D → ℝ≥0∞ := fun x x' => ‖W x‖ₑ * ‖W' x'‖ₑ *
+    (∫⁻ s : ↥S, ‖φ (x⁻¹ * s * x')‖ₑ ∂μS) * ENNReal.ofReal
+      ((modularCharacter x : ℝ) ^ (-(1 / 2) : ℝ) * (modularCharacter x' : ℝ) ^ (-(1 / 2) : ℝ))
+  have hL : ∀ (s : ↥S) x x', L (s * x) x' = L x x' := fun s x x' => by
+    simp only [L, hWe hW, hδ', inv_coset_mul]
+    rw [lintegral_mul_left_eq_self (fun t : ↥S => ‖φ (x⁻¹ * t * x')‖ₑ)]
+  have hL' : ∀ (s : ↥S) x x', L x (s * x') = L x x' := fun s x x' => by
+    simp only [L, hWe hW', hδ', mul_coset_mul]
+    rw [lintegral_mul_right_eq_self (fun t : ↥S => ‖φ (x⁻¹ * t * x')‖ₑ)]
+  have hfin' : ∫⁻ q, ∫⁻ q', L (CosetSpace.out S.subtype q) (CosetSpace.out S.subtype q') ∂ν ∂ν
+      < ∞ := by
+    rw [lintegral_lintegral_transport hc hl' hL hL']
+    exact ENNReal.mul_lt_top hc.lt_top (ENNReal.mul_lt_top hc.lt_top hfin)
+  have key := integral_mul_coefficient_eq hS μD μS hδ hν ζ hW hW' hWm hWm' hφ hfin'
+  -- the right-hand side
+  let R : D → D → ℂ := fun x x' => W x * conj (W' x') *
+    (∫ s : ↥S, φ (x⁻¹ * s * x') * (ζ s : ℂ) ∂μS) * (((modularCharacter x : ℝ) ^ (-(1 / 2) : ℝ) *
+      (modularCharacter x' : ℝ) ^ (-(1 / 2) : ℝ) : ℝ) : ℂ)
+  have hR : ∀ (s : ↥S) x x', R (s * x) x' = R x x' := fun s x x' => by
+    simp only [R]
+    rw [hW, integral_twist_mul_left, hδ']
+    linear_combination R x x' * Circle.coe_conj_mul_self (ζ s)
+  have hR' : ∀ (s : ↥S) x x', R x (s * x') = R x x' := fun s x x' => by
+    simp only [R]
+    rw [hW', integral_twist_mul_right, hδ', map_mul, Complex.conj_conj]
+    linear_combination R x x' * Circle.coe_conj_mul_self (ζ s)
+  have h1 := integral_integral_transport hl hR hR'
+  -- the left-hand side
+  have h2 : ∀ y, ∫ q, W (CosetSpace.out S.subtype q) * conj (W' (CosetSpace.out S.subtype q * y))
+      ∂ν = c.toReal * ∫ q, W (l q) * conj (W' (l q * y)) ∂m := fun y =>
+    hl (K := fun x => W x * conj (W' (x * y))) fun s x => by
+      rw [mul_assoc, hW, hW', map_mul, Complex.conj_conj, mul_mul_mul_comm,
+        Circle.coe_conj_mul_self, one_mul]
+  simp only [h2] at key
+  refine mul_left_cancel₀ hc' (Eq.trans ?_ (key.trans h1))
+  rw [← integral_const_mul]
+  exact integral_congr_ae (.of_forall fun y => by ring)
+
+end Twist
 
 end GSpinGGP

@@ -255,6 +255,11 @@ theorem lam_inv (h : ↥d.H) : d.lam h⁻¹ = -d.lam h :=
 theorem xi_inv (ψ : AddChar F Circle) (h : ↥d.H) : d.xi ψ h⁻¹ = (d.xi ψ h)⁻¹ :=
   eq_inv_of_mul_eq_one_left (by rw [← d.xi_mul, inv_mul_cancel, xi_one])
 
+/-- `conj ξ(h) = ξ(h)⁻¹`. -/
+theorem conj_xi (ψ : AddChar F Circle) (h : ↥d.H) :
+    starRingEnd ℂ (d.xi ψ h) = (d.xi ψ h)⁻¹ := by
+  rw [xi, ← Circle.coe_inv, Circle.coe_inv_eq_conj]
+
 /-- `ξ` is invariant under conjugation in `H(F)` (`ξ` is a character with values in a commutative
 group). -/
 theorem xi_conj (ψ : AddChar F Circle) (h k : ↥d.H) : d.xi ψ (h⁻¹ * k * h) = d.xi ψ k := by

@@ -4,9 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.FiltrationHaar
 import GSpinGGP.Foundations.LocalGroups
+import GSpinGGP.Foundations.ModularCharacter
 import GSpinGGP.Foundations.TorusIntegrability
+import GSpinGGP.Foundations.WeilQuotient
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
 import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -22,7 +25,8 @@ Let `F` be a local field and `U` the group of upper unitriangular matrices in `G
   Haar measure of `U`.  A two-sided translation `w ↦ u w v` is
   `x ↦ x + (terms in entries closer to the diagonal)`, so it preserves additive Haar measure
   (`measurePreserving_of_filtration_of_t2`).
-* `isMulRightInvariant_unitriangular`: `U` is unimodular.
+* `isMulRightInvariant_unitriangular`: `U` is unimodular; `exists_isWeilMeasure_unitriangular`:
+  hence `U\GL_n(F)` has an invariant measure.
 * `haar_diagGLConj_image`: conjugation by `a` multiplies Haar measure of `U` by `δ_B(a)`:
   `μ_U(a S a⁻¹) = δ_B(a) μ_U(S)`.
 
@@ -42,6 +46,21 @@ theorem secondCountableTopology_GL (F ι : Type*) [NontriviallyNormedField F] [L
   exact inferInstance
 
 variable {F : Type*} [NontriviallyNormedField F] [LocalField F] {n : ℕ}
+
+omit [LocalField F] in
+/-- The range of the inclusion of the upper unitriangular group is closed. -/
+instance isClosed_range_subtype_unitriangular :
+    IsClosed (((upperUnitriangularGroup (Fin n) F).subtype.range : Subgroup _) :
+      Set (GL (Fin n) F)) := by
+  rw [Subgroup.range_subtype]; exact isClosed_upperUnitriangularGroup _ _
+
+/-- The upper unitriangular group of size at most one is trivial. -/
+instance subsingleton_upperUnitriangularGroup {ι R : Type*} [Fintype ι] [LinearOrder ι]
+    [CommRing R] [Subsingleton ι] : Subsingleton ↥(upperUnitriangularGroup ι R) :=
+  ⟨fun a b => Subtype.ext (Units.ext (Matrix.ext fun i j => by
+    rw [Subsingleton.elim j i]
+    exact ((UpperUnitriangularGroup.mem_iff.1 a.property).2 i).trans
+      ((UpperUnitriangularGroup.mem_iff.1 b.property).2 i).symm))⟩
 
 /-! ## The modulus and the logarithmic size of a diagonal matrix -/
 
@@ -83,6 +102,20 @@ theorem diagModulus_snoc_one (a : Fin n → Fˣ) :
   refine Finset.prod_congr rfl fun i _ => ?_
   rw [h, Finset.prod_insert (by simp), Finset.prod_map]
   simp [absF_one, mul_comm]
+
+/-- `δ_B(a) ∏ |a_i|^i = ∏ |a_i|^{n-1-i}` (`i = 0, …, n-1`). -/
+theorem diagModulus_mul_prod_pow (a : Fin n → Fˣ) :
+    diagModulus a * ∏ i : Fin n, absF (a i : F) ^ (i : ℕ) =
+      ∏ i : Fin n, absF (a i : F) ^ (n - 1 - i) := by
+  have h0 : ∀ i, absF (a i : F) ≠ 0 := fun i => (absF_pos (a i).ne_zero).ne'
+  have h : ∏ i : Fin n, absF (a i : F) ^ (i : ℕ) =
+      ∏ i : Fin n, ∏ j ∈ Finset.Ioi i, absF (a j : F) := by
+    rw [Finset.prod_comm' (t' := Finset.univ) (s' := fun j => Finset.Iio j) (by simp)]
+    exact Finset.prod_congr rfl fun i _ => by rw [Finset.prod_const, Fin.card_Iio]
+  rw [h, diagModulus, ← Finset.prod_mul_distrib]
+  refine Finset.prod_congr rfl fun i _ => ?_
+  rw [← Finset.prod_mul_distrib, Finset.prod_congr rfl fun j _ => div_mul_cancel₀ _ (h0 j),
+    Finset.prod_const, Fin.card_Ioi]
 
 theorem diagLogNorm_snoc_one (a : Fin n → Fˣ) :
     diagLogNorm (Fin.snoc (α := fun _ => Fˣ) a 1) = diagLogNorm a := by
@@ -311,5 +344,27 @@ theorem haar_diagGLConj_image (μU : Measure ↥(upperUnitriangularGroup (Fin n)
   rw [Measure.isMulLeftInvariant_eq_smul μU (μ.map e), smul_apply, smul_apply, h1,
     mul_smul_comm, ← mul_assoc, ← ENNReal.ofReal_mul hδ.le, mul_inv_cancel₀ hδ.ne',
     ENNReal.ofReal_one, one_mul]
+
+end GSpinGGP
+
+/-! ## The invariant measure of `U\GL_n(F)` -/
+
+namespace GSpinGGP
+
+variable {F : Type*} [NontriviallyNormedField F] [LocalField F] {n : ℕ}
+
+/-- **The invariant measure of `N_n\GL_n` exists**, for every Haar measure of `N_n`. -/
+theorem exists_isWeilMeasure_unitriangular [MeasurableSpace (GL (Fin n) F)]
+    [BorelSpace (GL (Fin n) F)] (μU : Measure ↥(upperUnitriangularGroup (Fin n) F))
+    [μU.IsHaarMeasure] : ∃ m, IsWeilMeasure (upperUnitriangularGroup (Fin n) F).subtype
+      Measure.haar μU m := by
+  have hemb := (isClosed_upperUnitriangularGroup (Fin n) F).isClosedEmbedding_subtypeVal
+  have := secondCountableTopology_GL F (Fin n)
+  have := hemb.locallyCompactSpace
+  have := hemb.isEmbedding.secondCountableTopology
+  have := isMulRightInvariant_unitriangular μU
+  have := Measure.isMulRightInvariant_haar_GL (K := F) (ι := Fin n)
+  exact (weil_quotient (upperUnitriangularGroup (Fin n) F).subtype hemb.continuous hemb
+    Measure.haar μU).exists
 
 end GSpinGGP
