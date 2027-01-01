@@ -346,6 +346,7 @@ theorem exists_logNormHG_mirabLift_diagonal_le : ∃ C : ℝ, 0 ≤ C ∧ ∀ a 
     rw [Units.val_inv_eq_inv_val, norm_inv, ← Real.log_le_iff_le_exp (inv_pos.2 h0), Real.log_inv]
     linarith
   have hE : 1 ≤ Real.exp S := Real.one_le_exp hS0
+  -- the operator norm of the torus element and of its inverse
   have hb : ∀ τ : Fin d.r → Fˣ,
       (∀ i, ‖(τ i : F)‖ ≤ Real.exp S ∧ ‖(((τ i)⁻¹ : Fˣ) : F)‖ ≤ Real.exp S) →
       ∀ v, ‖d.torusZ τ v‖ ≤ Real.exp S * ‖v‖ := fun τ hτ v => by
@@ -475,8 +476,8 @@ variable [PAdicField F]
 `∫∫_{(N_r\GL_r)²} W(γ) conj W'(γ') 𝒫_{H̃,ξ̃}(f(γ⁻¹ · γ')) δ(γγ')^{-1/2} dγ' dγ` (Thesis,
 (9.3.13)-(9.3.19); Beuzart-Plessis, Astérisque 418, (7.4.12)-(7.4.18)). -/
 def whittakerExpansion (d : GGPData F) [MeasurableSpace (GL (Fin d.r) F)]
-    [BorelSpace (GL (Fin d.r) F)] (χ : CentralCharOn d) (ψ : NontrivialAddChar F)
-    (IW : d.IwasawaDatum) (m : Measure (CosetSpace (upperUnitriangularGroup (Fin d.r) F).subtype))
+    (χ : CentralCharOn d) (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum)
+    (m : Measure (CosetSpace (upperUnitriangularGroup (Fin d.r) F).subtype))
     (W W' : GL (Fin d.r) F → ℂ) (f : ↥d.G → ℂ) : ℂ :=
   ∫ q, ∫ q', W (CosetSpace.out _ q) * conj (W' (CosetSpace.out _ q')) *
     d.xiIntegral χ ψ IW (fun g =>
@@ -682,6 +683,7 @@ theorem exists_lintegral_translate_le (IW : d.IwasawaDatum) {C₀ : Set ↥d.G} 
       _ = _ := by ring
   have hX := d.xiHG_nonneg C₀
   have hL := d.one_le_logNormHG
+  -- if the integrand is nonzero at `h₀`, then `x⁻¹ h₀ y = a ω` with `a ∈ A_G̃` and `ω ∈ Ω`
   refine ⟨⌈d'⌉₊, C₂ * C₁ * c, by positivity, fun x y => ?_⟩
   by_cases h0 : ∀ h : ↥d.H, f (x⁻¹ * h * y) = 0
   · simp only [h0]; simp
@@ -704,11 +706,13 @@ theorem exists_lintegral_translate_le (IW : d.IwasawaDatum) {C₀ : Set ↥d.G} 
         rw [Subgroup.coe_mul, ← mul_assoc a ω, hx]; group
       rw [e, hχ, ← ofReal_norm, norm_mul, Circle.norm_coe, one_mul]
       exact ENNReal.ofReal_le_ofReal (h₃ ω hω _)
+  -- `y` and `x ω` have the same class, so `Ξ(y) ≤ c Ξ(x)`
   have hy : d.mkHG y = d.mkHG (x * ω) := by
     refine ((d.mkHG_eq_mkHG_iff _ _).2 ⟨(h₀ : ↥d.G), h₀.property, a⁻¹, inv_mem ha, ?_⟩)
     rw [eq_mul_inv_iff_mul_eq, mul_assoc, ← Subgroup.mem_center_iff.1 (d.AG_le_center ha) ω |>.symm,
       hx]
     group
+  -- the integral of `Ξ σ^{-D}` over `y⁻¹ H̃ y`
   obtain ⟨hi, hle⟩ := h₁ y
   calc _ = ∫⁻ q : d.HmodAGH, ‖f (x⁻¹ * (h₀ * Quotient.out q : ↥d.H) * y)‖ₑ ∂haar :=
         (lintegral_out_mul_left_of_invariant (haar : Measure d.HmodAGH)
@@ -1435,10 +1439,12 @@ theorem exists_mirabolicIntegral_eq (hℓ0 : ℓ ≠ 0) :
   obtain ⟨c, hc, h⟩ := exists_mirabolicIntegral_eq_of_hasCompactSupportModAG hμ ψ hℓ μU hm hℓ0
   refine ⟨c, hc, fun χ IW w w' f hf hi => ?_⟩
   obtain ⟨⟨K', hK'o, hK'c, hfK⟩, hχ, n, hn⟩ := mem_weakSchwartzChi_iff.1 hf
+  -- approximate `f` by `F' j` of compact support modulo `A_G̃`; `𝒫¹(F' j) → 𝒫¹(f)`
   obtain ⟨F', hF, hev, hlim⟩ := exists_compactSupport_approx hf hK'o hK'c hfK hn
   have h1 := tendsto_whittakerExpansion hμ ψ hℓ μU hm IW w w' hK'o hf hfK (hn.mono n.le_succ)
     (fun j => (hF j).1) (fun j => (hF j).2.1)
     (fun j => (hn.mono n.le_succ).of_norm_le (hF j).2.2.2) hlim
+  -- `𝒫²(F' j) → 𝒫²(f)` by dominated convergence
   refine tendsto_nhds_unique ?_ ((h1.const_mul (c : ℂ)).congr fun j =>
     (h χ IW w w' _ (hF j).1 (hF j).2.2.1).symm)
   refine tendsto_integral_of_dominated_convergence _ (fun j => ?_) hi.norm (fun j =>
@@ -1508,6 +1514,7 @@ private theorem exists_whittakerFn_eq_one (hμ : IsTempered μ) {ψ : Nontrivial
     congrArg (fun v => (glWhittakerChar ψ n v : ℂ)) (Subtype.ext (leftCornerGL_zero _).symm)
   have hθ1 : ∀ u : ↥N, (u : GL (Fin n) F) ∈ K₁ → θ u = 1 := fun u hu =>
     Circle.ext ((hθ u (leftCornerGL_mem u.property)).trans (hξ _ hu _))
+  -- `φ(uk) = ξ(u)` on `N_n K₁`, and `φ = 0` elsewhere
   let φ : GL (Fin n) F → ℂ := fun g =>
     if h : ∃ u : ↥N, (u : GL (Fin n) F)⁻¹ * g ∈ K₁ then θ h.choose else 0
   have hφ : ∀ (u : ↥N) g, (u : GL (Fin n) F)⁻¹ * g ∈ K₁ → φ g = θ u := fun u g hg => by
@@ -1522,6 +1529,7 @@ private theorem exists_whittakerFn_eq_one (hμ : IsTempered μ) {ψ : Nontrivial
   have hφ0 : ∀ g, φ g ≠ 0 → ∃ u : ↥N, (u : GL (Fin n) F)⁻¹ * g ∈ K₁ := fun g hg => by
     by_contra h
     exact hg (dite_eq_right h)
+  -- `φ` is locally constant and `(N_n, ξ)`-equivariant
   have hφl : IsLocallyConstant φ := isLocallyConstant_of_mul_right_invariant hKo fun g k hk => by
     by_cases h : ∃ u : ↥N, (u : GL (Fin n) F)⁻¹ * g ∈ K₁
     · obtain ⟨u, hu⟩ := h
@@ -1547,6 +1555,7 @@ private theorem exists_whittakerFn_eq_one (hμ : IsTempered μ) {ψ : Nontrivial
   have hφs : ∀ g, φ g ≠ 0 → ∃ u ∈ N, ∃ k ∈ K₁, g = u * k := fun g hg => by
     obtain ⟨u, hu⟩ := hφ0 g hg
     exact ⟨u, u.property, _, hu, by group⟩
+  -- `φ` is in the Kirillov model
   obtain ⟨w, hw⟩ := waldspurger2010_kirillov ψ hμ hℓ hℓ0 hφl hφU ⟨K₁, hKc, hφs⟩
   refine ⟨w, fun k hk => ?_, fun g hg => hφs g (hw g ▸ hg)⟩
   rw [hw, hφ 1 k (by simpa using hk), map_one, Circle.coe_one]
