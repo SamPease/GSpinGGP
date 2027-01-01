@@ -18,6 +18,11 @@ tensors `B w v = w ⊗ v`.  For arbitrary topological groups `A`, `C`, `L`:
 
 * `UnitaryRep.outerTensor`, `isOuterTensor_outerTensor`: the outer tensor product on the completed
   tensor product of the two Hilbert spaces (Tau Ceti's `externalTensorCompletion`);
+* `IsOuterTensor.fixedSpace_le_topologicalClosure_span`: the tensors of fixed vectors are dense in
+  the vectors fixed by `K_A × K_C`; `IsOuterTensor.map_mem_smoothVectors`: tensors of smooth vectors
+  are smooth;
+* `exists_isOpen_prod_le`: an open subgroup of `A × C` contains some `K_A × K_C` with `K_A`, `K_C`
+  open;
 * `IsOuterTensor.isEquivalent`: if `j` is onto, it is unique up to unitary equivalence, and depends
   only on the classes of `μ` and `π`;
 * `IsOuterTensor.isIrreducible`: it is irreducible if `μ` and `π` are;
@@ -56,6 +61,14 @@ section Basic
 
 variable {A C L : Type*} [Group A] [TopologicalSpace A] [Group C] [TopologicalSpace C]
   [Group L] [TopologicalSpace L]
+
+/-- An open subgroup of `A × C` contains `K_A × K_C` for open subgroups `K_A`, `K_C`. -/
+theorem exists_isOpen_prod_le {U : Subgroup (A × C)} (hU : IsOpen (U : Set (A × C))) :
+    ∃ (KA : Subgroup A) (KC : Subgroup C), IsOpen (KA : Set A) ∧ IsOpen (KC : Set C) ∧
+      KA.prod KC ≤ U :=
+  ⟨U.comap (.inl A C), U.comap (.inr A C), hU.preimage (.prodMk_left _),
+    hU.preimage (.prodMk_right _), Subgroup.prod_le_iff.2
+      ⟨Subgroup.map_comap_le _ _, Subgroup.map_comap_le _ _⟩⟩
 
 namespace IsOuterTensor
 
@@ -102,6 +115,60 @@ theorem map_rho_one_left (hB : IsOuterTensor j μ π σ B) (c : C) (w : μ.H) (v
 theorem map_rho_one_right (hB : IsOuterTensor j μ π σ B) (a : A) (w : μ.H) (v : π.H) :
     σ.ρ (j (a, 1)) (B w v) = B (μ.ρ a w) v := by
   rw [hB.map_rho, map_one]; rfl
+
+/-- A tensor of fixed vectors is fixed. -/
+theorem map_mem_fixedSpace (hB : IsOuterTensor j μ π σ B) {KA : Subgroup A} {KC : Subgroup C}
+    {w : μ.H} (hw : w ∈ fixedSpace μ KA) {v : π.H} (hv : v ∈ fixedSpace π KC) :
+    B w v ∈ fixedSpace σ ((KA.prod KC).map j) := by
+  rintro _ ⟨⟨a, c⟩, h, rfl⟩
+  rw [hB.map_rho, hw a h.1, hv c h.2]
+
+/-- **Pure tensors are dense in the vectors of `μ ⊠ π` fixed by `K_A × K_C`**, for arbitrary
+subgroups `K_A`, `K_C`: if `z` is fixed, then `⟪z, w ⊗ v⟫` does not change when `w` and `v` are
+projected to the fixed vectors. -/
+theorem fixedSpace_le_topologicalClosure_span (hB : IsOuterTensor j μ π σ B) (KA : Subgroup A)
+    (KC : Subgroup C) : fixedSpace σ ((KA.prod KC).map j) ≤
+      (Submodule.span ℂ {x | ∃ w ∈ fixedSpace μ KA, ∃ v ∈ fixedSpace π KC, x = B w v}
+        ).topologicalClosure := by
+  set M := Submodule.span ℂ {x | ∃ w ∈ fixedSpace μ KA, ∃ v ∈ fixedSpace π KC, x = B w v}
+  have hMfix : M.topologicalClosure ≤ fixedSpace σ ((KA.prod KC).map j) :=
+    Submodule.topologicalClosure_minimal _ (Submodule.span_le.2 (by
+      rintro _ ⟨w, hw, v, hv, rfl⟩; exact hB.map_mem_fixedSpace hw hv)) (σ.isClosed_fixedSpace _)
+  intro x hx
+  obtain ⟨y, hy, z, hz, rfl⟩ := M.topologicalClosure.exists_add_mem_mem_orthogonal x
+  have hzf : z ∈ fixedSpace σ ((KA.prod KC).map j) :=
+    (Submodule.add_mem_iff_right _ (hMfix hy)).1 hx
+  have : CompleteSpace ↥(fixedSpace μ KA) := (μ.isClosed_fixedSpace KA).completeSpace_coe
+  have : CompleteSpace ↥(fixedSpace π KC) := (π.isClosed_fixedSpace KC).completeSpace_coe
+  -- `⟪z, σ(j k) x⟫ = ⟪z, x⟫` for `k ∈ K_A × K_C`
+  have hinv : ∀ k ∈ KA.prod KC, ∀ x, ⟪z, σ.ρ (j k) x⟫_ℂ = ⟪z, x⟫_ℂ := fun k hk x => by
+    conv_lhs => rw [← hzf (j k) ⟨k, hk, rfl⟩]
+    exact σ.isUnitary.inner_map_map _ _ _
+  have h0 : innerSL ℂ z = 0 := hB.clm_ext fun w v => by
+    have h1 := μ.apply_orthogonalProjectionOnto_fixedSpace KA (φ := innerSL ℂ z ∘L hB.right v)
+      (fun k hk w => by
+        have h := hinv (k, 1) ⟨hk, KC.one_mem⟩ (B w v)
+        rwa [hB.map_rho_one_right] at h) w
+    have h2 := π.apply_orthogonalProjectionOnto_fixedSpace KC
+      (φ := innerSL ℂ z ∘L hB.left ((fixedSpace μ KA).orthogonalProjectionOnto w : μ.H))
+      (fun k hk v => by
+        have h := hinv (1, k) ⟨KA.one_mem, hk⟩
+          (B ((fixedSpace μ KA).orthogonalProjectionOnto w : μ.H) v)
+        rwa [hB.map_rho_one_left] at h) v
+    refine h1.symm.trans (h2.symm.trans ?_)
+    exact Submodule.inner_left_of_mem_orthogonal (M.le_topologicalClosure (Submodule.subset_span
+      ⟨_, Submodule.coe_mem _, _, Submodule.coe_mem _, rfl⟩)) hz
+  have hz0 : z = 0 := inner_self_eq_zero.1 (DFunLike.congr_fun h0 z)
+  rwa [hz0, add_zero]
+
+/-- A tensor of smooth vectors is smooth, if `j` is an open map. -/
+theorem map_mem_smoothVectors [IsTopologicalGroup A] [IsTopologicalGroup C] [IsTopologicalGroup L]
+    (hB : IsOuterTensor j μ π σ B) (hj : IsOpenMap j)
+    {w : μ.H} (hw : w ∈ smoothVectors μ) {v : π.H} (hv : v ∈ smoothVectors π) :
+    B w v ∈ smoothVectors σ := by
+  obtain ⟨KA, hKA, hw⟩ := (mem_smoothVectors_iff μ).1 hw
+  obtain ⟨KC, hKC, hv⟩ := (mem_smoothVectors_iff π).1 hv
+  exact (mem_smoothVectors_iff σ).2 ⟨_, hj _ (hKA.prod hKC), hB.map_mem_fixedSpace hw hv⟩
 
 /-- The operator `v ↦ w ⊗ v`, as an intertwining map for `C`. -/
 def leftInt (hB : IsOuterTensor j μ π σ B) (w : μ.H) : ContIntertwiningMap π.toContRepresentation

@@ -6,15 +6,11 @@ import Mathlib.Analysis.Normed.Operator.Basic
 import Mathlib.Analysis.Complex.Basic
 
 /-!
-# Equivariant functions with prescribed support, and functions vanishing on a dense subspace
+# Equivariant functions with prescribed support
 
 * `exists_equivariant_extension`: for subgroups `P`, `K₁` of `G` and a multiplicative family `T` of
   operators on `P`, the function `p k ↦ T(p) v` on `P K₁`, extended by `0`.
-* `eq_zero_of_le_topologicalClosure`: a bounded additive function on a subspace vanishes if it
-  vanishes on a dense subspace.
 -/
-
-open Filter Topology
 
 namespace GSpinGGP
 
@@ -54,22 +50,5 @@ theorem exists_equivariant_extension {G E : Type*} [Group G] [NormedAddCommGroup
     · rw [h0 x hx]
       refine h0 _ fun ⟨q, k', hk', e⟩ => hx ⟨q, k' * k⁻¹, K₁.mul_mem hk' (K₁.inv_mem hk), ?_⟩
       rw [← mul_assoc, ← e, mul_inv_cancel_right]
-
-/-- A bounded additive function on a subspace `S` vanishes if it vanishes on a dense subspace. -/
-theorem eq_zero_of_le_topologicalClosure {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℂ E] {S M : Submodule ℂ E} (hMS : M ≤ S) (hSM : S ≤ M.topologicalClosure)
-    {T : E → ℂ} {C : ℝ} (hadd : ∀ a ∈ S, ∀ b ∈ S, T (a + b) = T a + T b)
-    (hT : ∀ a ∈ S, ‖T a‖ ≤ C * ‖a‖) (h0 : ∀ a ∈ M, T a = 0) : ∀ e ∈ S, T e = 0 := by
-  intro e he
-  have h : Tendsto (fun a : E => C * ‖e - a‖) (𝓝[M] e) (𝓝 0) := by
-    have hc : Continuous fun a : E => C * ‖e - a‖ := by fun_prop
-    simpa using (hc.tendsto e).mono_left nhdsWithin_le_nhds
-  have : (𝓝[M] e).NeBot := mem_closure_iff_nhdsWithin_neBot.1 (hSM he)
-  refine norm_le_zero_iff.1 (ge_of_tendsto h (eventually_nhdsWithin_of_forall fun a ha => ?_))
-  have h1 : T e = T (e - a) := by
-    have := hadd (e - a) (S.sub_mem he (hMS ha)) a (hMS ha)
-    rwa [sub_add_cancel, h0 a ha, add_zero] at this
-  rw [h1]
-  exact hT _ (S.sub_mem he (hMS ha))
 
 end GSpinGGP

@@ -148,6 +148,22 @@ structure IsTemperedChi (χ : CentralCharOn d) (π : UnitaryRep ↥d.G) : Prop w
   hasCentralChar : HasCentralChar π d.AG fun a => (χ.toHom a : ℂ)
 
 variable {d} in
+/-- If `A_G(F)` acts on `π` by `χ`, then `A_{G,H}(F)` acts trivially.  Unified: every local field.
+-/
+theorem IsTemperedChi.rho_eq_one {χ : CentralCharOn d} {π : UnitaryRep ↥d.G}
+    (hπ : d.IsTemperedChi χ π) {a : ↥d.G} (ha : a ∈ d.AGH) : π.ρ a = 1 := by
+  refine (hπ.hasCentralChar ⟨a, d.AGH_le_AG ha⟩).trans ?_
+  change (χ.toHom ⟨a, d.AGH_le_AG ha⟩ : ℂ) • _ = _
+  rw [χ.trivial_AGH a ha, Circle.coe_one, one_smul]
+
+variable {d} in
+/-- The coefficients of `π` are right invariant under `A_{G,H}(F)` if it acts trivially.
+Unified: every local field. -/
+theorem matCoeff_mul_of_mem_AGH (hA : ∀ a ∈ d.AGH, π.ρ a = 1) (v v' : π.H) (g a : ↥d.G)
+    (ha : a ∈ d.AGH) : d.matCoeff π v v' (g * a) = d.matCoeff π v v' g := by
+  rw [matCoeff, map_mul, hA a ha, mul_one, matCoeff]
+
+variable {d} in
 /-- `IsTemperedChi` passes to subrepresentations (and to equivalent representations). -/
 theorem IsTemperedChi.of_isometry {χ : CentralCharOn d} {π' : UnitaryRep ↥d.G}
     (hπ : d.IsTemperedChi χ π) (T : π'.H →ₗᵢ[ℂ] π.H) (hT : ∀ g v, T (π'.ρ g v) = π.ρ g (T v)) :

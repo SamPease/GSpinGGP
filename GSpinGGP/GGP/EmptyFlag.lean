@@ -12,6 +12,7 @@ For isotropic flags `F_W`, `F_V` of length `0` the stabilizer `P = whittB F_W F_
 `G = GSpin(W) × GSpin(V)` and its unipotent radical `U = whittU F_W F_V` is trivial.  So `G` is a
 Levi subgroup of `P`, and `G(F) ≃ P/U`.
 
+* `IsotropicFlag.len_eq_zero_iff`: a flag has length `0` iff its largest subspace is `0`.
 * `GGPData.whittB_of_len_eq_zero`, `GGPData.whittU_of_len_eq_zero`: `P = G` and `U = 1`.
 * `GGPData.isLevi_top_of_len_eq_zero`: `G` is a Levi subgroup of `P`.
 * `GGPData.emptyFlagEquivOfLenZero`: `G(F) ≃ₜ* P/U`.
@@ -31,12 +32,17 @@ section Flag
 
 variable {F : Type*} [Field F] [Invertible (2 : F)]
 
+omit [Invertible (2 : F)] in
+/-- An isotropic flag has length `0` if and only if its largest subspace is `0`. -/
+theorem IsotropicFlag.len_eq_zero_iff {V : Type*} [AddCommGroup V] [Module F V]
+    {Q : QuadraticForm F V} (Fl : IsotropicFlag Q) : Fl.len = 0 ↔ Fl.top = ⊥ := by
+  rw [← Fl.sub_zero, IsotropicFlag.top, Fl.strictMono.injective.eq_iff, Fin.ext_iff]
+  rfl
+
 /-- For any isotropic flag of length `0`, `Fl.top = ⊥`. -/
 theorem flag_top_eq_bot_of_len_eq_zero {V : Type*} [AddCommGroup V] [Module F V]
-    {Q : QuadraticForm F V} (Fl : IsotropicFlag Q) (h0 : Fl.len = 0) : Fl.top = ⊥ := by
-  have hlast : Fin.last Fl.len = 0 := Fin.ext (by simp [h0])
-  change Fl.sub (Fin.last Fl.len) = ⊥
-  rw [hlast, Fl.sub_zero]
+    {Q : QuadraticForm F V} (Fl : IsotropicFlag Q) (h0 : Fl.len = 0) : Fl.top = ⊥ :=
+  Fl.len_eq_zero_iff.1 h0
 
 /-- For any isotropic flag of length `0`, its unipotent radical is trivial (`⊥`). -/
 theorem flagUnip_of_len_eq_zero {V : Type*} [AddCommGroup V] [Module F V]
