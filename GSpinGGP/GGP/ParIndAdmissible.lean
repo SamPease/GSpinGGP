@@ -47,6 +47,26 @@ theorem toFun_mul_of_mem_preFix {K₀ : Subgroup ↥d.G} {f : D.Pre} (hf : f ∈
   have := congrArg (fun f' => D.toFun f' g) (hf k hk)
   simpa only [toFun_rightTransLin] using this
 
+/-- An induced function that is right `K'`-invariant lies in `D.preFix K'`. -/
+theorem mem_preFix_of_toFun {K' : Subgroup ↥d.G} (f : D.Pre)
+    (h : ∀ x, ∀ k ∈ K', D.toFun f (x * k) = D.toFun f x) : f ∈ D.preFix K' := fun k hk => by
+  have e : D.toFun (D.rightTransLin k f) = D.toFun f := funext fun x => h x k hk
+  exact Subtype.val_injective e
+
+/-- A `K'`-fixed induced function is smooth if `K'` is open. -/
+theorem toFun_mem_smoothSpace (f : D.Pre) {K' : Subgroup ↥d.G}
+    (ho : IsOpen (K' : Set ↥d.G)) (hf : f ∈ D.preFix K') : D.toFun f ∈ D.smoothSpace :=
+  ⟨(D.toFun_mem f).1, K', ho, fun x _ hk => D.toFun_mul_of_mem_preFix hf x hk⟩
+
+/-- Two smooth induced functions are fixed by a common compact open subgroup. -/
+theorem exists_mem_preFix (f f' : D.Pre) (hf : D.toFun f ∈ D.smoothSpace)
+    (hf' : D.toFun f' ∈ D.smoothSpace) : ∃ K' : Subgroup ↥d.G, IsOpen (K' : Set ↥d.G) ∧
+      f ∈ D.preFix K' ∧ f' ∈ D.preFix K' := by
+  obtain ⟨-, K₁, ho₁, h₁⟩ := hf
+  obtain ⟨-, K₂, ho₂, h₂⟩ := hf'
+  exact ⟨K₁ ⊓ K₂, ho₁.inter ho₂, D.mem_preFix_of_toFun f fun x k hk => h₁ x k hk.1,
+    D.mem_preFix_of_toFun f' fun x k hk => h₂ x k hk.2⟩
+
 /-- `P ∩ g K₀ g⁻¹`, as a subgroup of `P`. -/
 def conjFix (K₀ : Subgroup ↥d.G) (g : ↥d.G) : Subgroup ↥D.P :=
   (K₀.comap (MulAut.conj g⁻¹).toMonoidHom).subgroupOf D.P
@@ -106,6 +126,30 @@ theorem toFun_mem_fixedSpace {K₀ : Subgroup ↥d.G} (hKo : IsOpen (K₀ : Set 
   rw [h2, D.toFun_mul_of_mem_preFix hf g hq', hδ, Real.sqrt_one, Complex.ofReal_one,
     one_smul] at h1
   exact h1.symm
+
+/-- A smooth induced function takes values in `σ^∞`. -/
+theorem toFun_mem_smoothVectors (f : D.Pre) {K' : Subgroup ↥d.G}
+    (ho : IsOpen (K' : Set ↥d.G)) (hc : IsCompact (K' : Set ↥d.G)) (hf : f ∈ D.preFix K')
+    (x : ↥d.G) : D.toFun f x ∈ smoothVectors D.σ :=
+  fixedSpace_le_smoothVectors D.σ (D.isOpen_leviFix ho x) (D.toFun_mem_fixedSpace ho hc hf x)
+
+/-- The `K'`-fixed induced functions as vectors of `i_P^G(σ)`. -/
+theorem map_preFix_le (K' : Subgroup ↥d.G) : (D.preFix K').map
+    (UniformSpace.Completion.toComplL : D.Pre →L[ℂ] D.Hil).toLinearMap ≤
+      fixedSpace (d.parInd D) K' := by
+  rintro _ ⟨f, hf, rfl⟩ k hk
+  exact (D.rho_coe k f).trans (congrArg _ (hf k hk))
+
+/-- A smooth induced function is a smooth vector of `i_P^G(σ)`. -/
+theorem coe_mem_localSmoothVectors (f : D.Pre) (hf : D.toFun f ∈ D.smoothSpace) :
+    (f : D.Hil) ∈ localSmoothVectors F (d.parInd D) := by
+  rw [localSmoothVectors_of_isUltrametricDist]
+  have h₀ := D.exists_mem_preFix f f hf hf
+  obtain ⟨K', ho, h, -⟩ := h₀
+  have hfix : (f : D.Hil) ∈ fixedSpace (d.parInd D) K' := fun k hk => by
+    change D.rho k (f : D.Hil) = f
+    rw [D.rho_coe, h k hk]
+  exact fixedSpace_le_smoothVectors (d.parInd D) ho hfix
 
 /-- **The `K₀`-fixed induced functions form a finite-dimensional space** when `σ` is admissible
 (Casselman 1995, Thm. 2.4.1(d), p. 26 (proof p. 27), and §3.1, p. 32): such an `f` is

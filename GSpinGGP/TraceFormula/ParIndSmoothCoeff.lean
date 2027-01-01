@@ -855,7 +855,6 @@ private theorem exists_integral_iwasawa_le_xi
   exact (hint_le.trans_eq ((integral_const_mul _ _).trans (congrArg _ (hint_eq g)))).trans_eq
     (by ring)
 
-include L hL in
 /-- **Uniform `Ξ^G`-bound on the compact-picture amplitude integral** (BP §2.3, p. 47):
 `∫_K |⟪f'(k g), f(k)⟫| dk ≤ C ‖f‖ ‖f'‖ Ξ^G(g)` for all `f, f' ∈ D.preFix K'` and all `g ∈ G(F)`,
 assuming `D.σ` is weakly contained in the left regular representation of `P/U`. -/
@@ -869,11 +868,14 @@ theorem exists_integral_norm_inner_le_xiHC (IW : d.IwasawaDatum)
   obtain ⟨K₁, hK₁o, hK₁c, hK₁le⟩ := exists_compactOpenSubgroup_subset (G₀ := ↥d.G) _
     (hK'o.mem_nhds K'.one_mem)
   have hpre_le : D.preFix K' ≤ D.preFix K₁ := fun f hf k hk => hf k (hK₁le hk)
-  obtain ⟨L', hLM, hLP, hLU⟩ := L.exists_flagLeviDatum_eq_of_isLevi hL
+  obtain ⟨L', hLW, hLV⟩ := exists_flagLeviDatum D.FW D.FV
+  have hLP : L'.P = d.whittB D.FW D.FV := by rw [FlagLeviDatum.P, hLW, hLV]
+  have hLU : L'.U = d.whittU D.FW D.FV := by rw [FlagLeviDatum.U, hLW, hLV]
+  have hL' : d.IsLevi D.FW D.FV L'.M := hLW ▸ hLV ▸ L'.isLevi
   obtain ⟨FW0, hFW0, hFW0le⟩ := L'.FW.exists_isFull_flagStab_le d.nondeg
   obtain ⟨FV0, hFV0, hFV0le⟩ := L'.FV.exists_isFull_flagStab_le d.nondeg_QV
   have hP0le : d.whittB FW0 FV0 ≤ L'.P := fun g hg => ⟨hFW0le hg.1, hFV0le hg.2⟩
-  obtain ⟨I, hIP, C, hC, hbd⟩ := D.exists_integral_iwasawa_le_xi L' (hLM.symm ▸ hL) hLP hLU
+  obtain ⟨I, hIP, C, hC, hbd⟩ := D.exists_integral_iwasawa_le_xi L' hL' hLP hLU
     hFW0 hFV0 hP0le hσ hK₁o hK₁c
   obtain ⟨C₀, hC₀, hIxi⟩ := exists_xi_le_mul_xiHC hFW0 hFV0 IW I hIP
   have hIPD : I.P ≤ D.P := fun x hx => by
@@ -973,7 +975,7 @@ theorem exists_norm_iteratedFDeriv_matCoeff_aMGDual_shift_coe_le (IW : d.Iwasawa
             (D.twistEquiv L hL (ν₀ + x) (f' : D.Hil)) g) ν‖ ≤
           C * ‖f‖ * ‖f'‖ * IW.xiHC g * d.logNormModAG g ^ n := by
   obtain ⟨CH, hCH, hH⟩ := L.exists_norm_dualPairCLM_aMGDual_hP_le hL D.isCompact_K D.mul_eq
-  obtain ⟨CΞ, hCΞ, hΞ⟩ := D.exists_integral_norm_inner_le_xiHC L hL IW hσ hK'o
+  obtain ⟨CΞ, hCΞ, hΞ⟩ := D.exists_integral_norm_inner_le_xiHC IW hσ hK'o
   refine ⟨CΞ * CH ^ n, by positivity, fun f hf f' hf' ν₀ ν g => ?_⟩
   refine ((D.matCoeff_twistEquiv_comp L hL L.aMGDual.subtypeL ν₀ f f' g).2 _
     (fun k => hH k g) n ν).trans ?_

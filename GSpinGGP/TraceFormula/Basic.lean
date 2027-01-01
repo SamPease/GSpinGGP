@@ -312,7 +312,8 @@ instance (priority := 1100) measurableSpace_GmodAG : MeasurableSpace d.GmodAG :=
 instance borelSpace_GmodAG : BorelSpace d.GmodAG := ⟨rfl⟩
 
 /-- `A_G(F) = A_{GSpin(W)}(F) × A_{GSpin(V)}(F)` as a subset of `G(F)`. -/
-theorem coe_AG : (d.AG : Set ↥d.G) =
+theorem coe_AG {F : Type} [NontriviallyNormedField F] [LocalField F] (d : GGPData F) :
+    (d.AG : Set ↥d.G) =
     d.fst ⁻¹' (splitCentralGSpin d.QW : Set _) ∩ d.snd ⁻¹' (splitCentralGSpin d.QV : Set _) := by
   ext g
   simp only [Set.mem_inter_iff, Set.mem_preimage, SetLike.mem_coe]
@@ -323,7 +324,8 @@ theorem coe_AG : (d.AG : Set ↥d.G) =
     exact ⟨(d.fst g, d.snd g), ⟨h1, h2⟩, d.G_ext rfl rfl⟩
 
 /-- `A_G(F)` is closed in `G(F)` (an instance, for Mathlib's `T3Space (G ⧸ N)`). -/
-instance isClosed_AG : IsClosed (d.AG : Set ↥d.G) := by
+instance isClosed_AG {F : Type} [NontriviallyNormedField F] [LocalField F] (d : GGPData F) :
+    IsClosed (d.AG : Set ↥d.G) := by
   rw [coe_AG]
   exact ((isClosed_splitCentralGSpin d.QW).preimage d.continuous_fst).inter
     ((isClosed_splitCentralGSpin d.QV).preimage d.continuous_snd)

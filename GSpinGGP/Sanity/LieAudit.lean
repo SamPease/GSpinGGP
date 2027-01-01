@@ -28,7 +28,8 @@ instance is checked to give no `False`.
   `hypWData_isHypPlane_QW`): the instances are vacuous, and `geomAt_near` goes through
   `geomAt_near_of_isHypPlane_V` (proved) and
   `geomAt_near_of_isHypPlane_W` (from Waldspurger 2010 Thm 7.9 and named `sorry`s,
-  `TraceFormula/LieHypW.lean`, `TraceFormula/LieHypWDescent.lean`) instead.
+  `TraceFormula/LieHypW.lean`, `TraceFormula/LieHypWDescent.lean`) instead.  Elements of `GSpin` of
+  the hyperbolic plane act by `(c, c⁻¹)` (`exists_specP_hypForm`, `exists_specP_hypForm_eq`).
 -/
 
 noncomputable section
@@ -501,6 +502,78 @@ theorem hypWData_isHypPlane_QW : IsHypPlane (hypWData (F := F)).QW := by
   show hypForm F 1 _ = 0
   rw [hypForm_one_apply]
   simp
+
+/-! ### `GSpin` of the hyperbolic plane -/
+
+/-- The element of `GSpin` of the hyperbolic plane that acts by `(c, c⁻¹)`. -/
+theorem exists_specP_hypForm (c : Fˣ) :
+    ∃ x : GSpin (hypForm F 1), ∀ u, specP _ x u = ![c * u 0, (c : F)⁻¹ * u 1] := by
+  have hQ (a : Fˣ) : hypForm F 1 ![(a : F), 1] ≠ 0 := by
+    rw [hypForm_one_apply]; simp
+  refine ⟨gspinPair _ (hQ c) (hQ 1), fun u => ?_⟩
+  refine (LinearMap.congr_fun (specP_gspinPair (hypForm F 1) (hQ c) (hQ 1)) u).trans ?_
+  have hc := c.ne_zero
+  have h2 : (2 : F) ≠ 0 := two_ne_zero
+  obtain ⟨a, b, rfl⟩ : ∃ a b : F, u = ![a, b] := ⟨u 0, u 1, by ext i; fin_cases i <;> rfl⟩
+  rw [mul_apply_eq_comp, quadReflection_apply, quadReflection_apply]
+  simp only [QuadraticMap.polar, hypForm_one_apply]
+  funext i
+  fin_cases i <;> simp <;> field_simp <;> ring
+
+/-- Every element of `GSpin` of the hyperbolic plane acts by some `(c, c⁻¹)`. -/
+theorem exists_specP_hypForm_eq (x : GSpin (hypForm F 1)) :
+    ∃ c : Fˣ, ∀ u, specP _ x u = ![c * u 0, (c : F)⁻¹ * u 1] := by
+  obtain ⟨y, hy⟩ := exists_specP_hypForm (Units.mk0 (2 : F) two_ne_zero)
+  have hcomm (u) : specP _ x (specP _ y u) = specP _ y (specP _ x u) := by
+    have h := isComm_GSpin_of_finrank_eq_two
+      (show finrank F (Fin (2 * 1) → F) = 2 from finrank_fin_fun F) x y
+    have h' := congrArg (fun z => specP (hypForm F 1) z u) h
+    simp only [map_mul] at h'
+    exact h'
+  have h3 : (3 : F) ≠ 0 := three_ne_zero
+  have h0 : specP _ x ![1, 0] 1 = 0 := by
+    have h := congrFun (hcomm ![1, 0]) 1
+    have e : specP _ y ![1, 0] = (2 : F) • ![1, 0] := by rw [hy]; ext i; fin_cases i <;> simp
+    rw [e, map_smul, hy] at h
+    simp only [Nat.reduceMul, Nat.succ_eq_add_one, Nat.reduceAdd, Fin.isValue, Pi.smul_apply,
+      smul_eq_mul, Units.val_mk0, Matrix.cons_val_one, Matrix.cons_val_fin_one,
+      mul_eq_mul_right_iff] at h
+    have h2 : (2 : F) ≠ 0 := two_ne_zero
+    field_simp at h
+    exact h.resolve_left fun e => h3 (by linear_combination e)
+  have h1 : specP _ x ![0, 1] 0 = 0 := by
+    have h := congrFun (hcomm ![0, 1]) 0
+    have e : specP _ y ![0, 1] = (2 : F)⁻¹ • ![0, 1] := by rw [hy]; ext i; fin_cases i <;> simp
+    rw [e, map_smul, hy] at h
+    simp only [Nat.reduceMul, Nat.succ_eq_add_one, Nat.reduceAdd, Fin.isValue, Pi.smul_apply,
+      smul_eq_mul, Units.val_mk0, Matrix.cons_val_zero, mul_eq_mul_right_iff] at h
+    have h2 : (2 : F) ≠ 0 := two_ne_zero
+    field_simp at h
+    exact h.resolve_left fun e => h3 (by linear_combination -e)
+  have hu (u) : specP _ x u = ![specP _ x ![1, 0] 0 * u 0, specP _ x ![0, 1] 1 * u 1] := by
+    have e : u = u 0 • ![1, 0] + u 1 • ![0, 1] := by ext i; fin_cases i <;> simp
+    conv_lhs => rw [e, map_add, map_smul, map_smul]
+    ext i; fin_cases i <;> simp [h0, h1, mul_comm]
+  have hm : specP _ x ![1, 0] 0 * specP _ x ![0, 1] 1 = 1 := by
+    have h := specP_isometry x ![1, 1]
+    rw [hu, hypForm_one_apply, hypForm_one_apply] at h
+    simpa using h
+  refine ⟨Units.mk0 _ (left_ne_zero_of_mul_eq_one hm), fun u => ?_⟩
+  rw [hu, Units.val_mk0, ← eq_inv_of_mul_eq_one_right hm]
+
+/-- An element of `GSpin` of the hyperbolic plane that fixes an anisotropic vector is scalar. -/
+theorem mem_range_scalarGSpin_of_fixes {x : GSpin (hypForm F 1)} {w : Fin (2 * 1) → F}
+    (hw : hypForm F 1 w ≠ 0) (hx : specP _ x w = w) : x ∈ (scalarGSpin (hypForm F 1)).range := by
+  rw [← ker_specP isNondeg_hypForm_one, MonoidHom.mem_ker]
+  obtain ⟨c, hc⟩ := exists_specP_hypForm_eq x
+  have h0 : w 0 ≠ 0 := fun h => hw (by rw [hypForm_one_apply, h]; simp)
+  have hc1 : (c : F) = 1 := by
+    have h := congrFun hx 0
+    rw [hc] at h
+    exact mul_right_cancel₀ h0 (h.trans (one_mul _).symm)
+  refine LinearEquiv.ext fun u => (hc u).trans ?_
+  rw [hc1]
+  ext i; fin_cases i <;> simp
 
 /-- **The axioms are vacuous at `hypVData`**: their hypothesis `¬ IsHypPlane QV` fails.
 `geomAt_near` for it is `geomAt_near_of_isHypPlane_V` (proved with `Ω = G(F)`). -/

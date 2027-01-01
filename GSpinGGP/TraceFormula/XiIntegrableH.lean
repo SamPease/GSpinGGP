@@ -332,6 +332,16 @@ theorem lemma_6_5_1_i (hr : d.r = 0) (IW : d.IwasawaDatum) :
       _ ≤ C * y * (C' * (x ^ D)⁻¹) := by gcongr; exact hexp x (zero_lt_one.trans_le hx)
       _ = _ := by ring
 
+/-- `Ξ^G` is integrable on `H/A_{G,H}` for `r = 0`. -/
+theorem integrable_xiHC_out (hr : d.r = 0) (IW : d.IwasawaDatum) :
+    Integrable (fun q : d.HmodAGH => IW.xiHC (Quotient.out q : ↥d.H)) haar := by
+  obtain ⟨ε, hε, hint⟩ := d.lemma_6_5_1_i hr IW
+  refine hint.mono' (d.measurable_xiHC_out IW).aestronglyMeasurable (.of_forall fun q => ?_)
+  have hξ : 0 ≤ IW.xiHC (Quotient.out q : ↥d.H) := IW.toIwasawaDecomp.xi_nonneg _
+  rw [Real.norm_of_nonneg hξ]
+  exact le_mul_of_one_le_right hξ
+    (Real.one_le_exp (mul_nonneg hε.le (d.isLogNorm_logNormMod.nonneg _)))
+
 /-! ## 4. Thesis Lemma 8.2.1(ii) -/
 
 /-- **The integral of `Ξ^G` over `N`** (BP, proof of Lemma 6.5.1(ii); Waldspurger 2003, Lemme

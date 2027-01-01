@@ -190,6 +190,16 @@ theorem le_wittIndex [FiniteDimensional K V] {Q : QuadraticForm K V} {U : Submod
     (hU : IsTotallyIsotropic Q U) : finrank K U ≤ wittIndex Q :=
   le_csSup (wittIndex_bdd Q) ⟨U, hU, rfl⟩
 
+/-- An isotropic flag whose length is the Witt index is full: the dimensions of its members increase
+strictly and are at most the Witt index. -/
+theorem isFull_of_len_eq [FiniteDimensional K V] {Q : QuadraticForm K V} {Fl : IsotropicFlag Q}
+    (hl : Fl.len = wittIndex Q) : Fl.IsFull := by
+  let f : Fin (Fl.len + 1) → Fin (Fl.len + 1) := fun i =>
+    ⟨finrank K (Fl.sub i), Nat.lt_succ_of_le (hl ▸ le_wittIndex (Fl.isotropic i))⟩
+  have hf : StrictMono f := fun i j h => Submodule.finrank_lt_finrank_of_lt (Fl.strictMono h)
+  exact ⟨hl, fun i => congrArg Fin.val (congrFun (hf.range_inj strictMono_id |>.1 (by
+    rw [(Finite.injective_iff_surjective.1 hf.injective).range_eq, Set.range_id])) i)⟩
+
 /-- `w(Q₁ ⊥ Q₂) ≥ w(Q₁) + w(Q₂)`. -/
 theorem wittIndex_prod_ge [FiniteDimensional K V₁] [FiniteDimensional K V₂]
     (Q₁ : QuadraticForm K V₁) (Q₂ : QuadraticForm K V₂) :

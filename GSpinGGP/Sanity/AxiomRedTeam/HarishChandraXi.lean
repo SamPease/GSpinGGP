@@ -326,21 +326,7 @@ theorem gl2Levi_FV_isFull : (𝕃).FV.IsFull := by
       ⟨⊥, fun _ hx => by rw [(Submodule.mem_bot F).1 hx]; simp, finrank_bot _ _⟩) ?_
     rintro _ ⟨U, hU, rfl⟩
     exact GGPData.gl2_finrank_le_one hU
-  refine ⟨by omega, fun i => ?_⟩
-  rcases Nat.eq_zero_or_pos (i : ℕ) with hi | hi
-  · have h0 : i = 0 := Fin.ext hi
-    rw [h0, (𝕃).FV.sub_zero, finrank_bot, Fin.val_zero]
-  · have h1 : i = Fin.last (𝕃).FV.len :=
-      Fin.ext (by have := i.isLt; simp only [Fin.val_last, hlen] at this ⊢; omega)
-    rw [h1]
-    have hlt : ⊥ < (𝕃).FV.sub (Fin.last (𝕃).FV.len) := by
-      have h := (𝕃).FV.strictMono (show (0 : Fin ((𝕃).FV.len + 1)) < Fin.last _ from
-        Fin.mk_lt_mk.2 (by simp [hlen]))
-      rwa [(𝕃).FV.sub_zero] at h
-    have hpos : 0 < Module.finrank F ((𝕃).FV.sub (Fin.last (𝕃).FV.len)) :=
-      by simpa [finrank_bot] using Submodule.finrank_lt_finrank_of_lt hlt
-    have hle' := GGPData.gl2_finrank_le_one ((𝕃).FV.isotropic (Fin.last (𝕃).FV.len))
-    simp only [Fin.val_last, hlen]; omega
+  exact QuadClassify.isFull_of_len_eq (hlen.trans (le_antisymm h1le hle1))
 
 /-- **(3c) Hypotheses of Axiom 1 at `gl2Data`** with the proper Borel `gl2Levi.P`, together with
 an explicit Iwasawa pair built from `gl2GoodK` (no literature axiom). -/
