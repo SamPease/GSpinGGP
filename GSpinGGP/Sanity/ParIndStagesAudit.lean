@@ -7,6 +7,7 @@ import GSpinGGP.GGP.ParIndStages
 import GSpinGGP.Foundations.GLIwasawa
 import GSpinGGP.Foundations.ModularCharacter
 import GSpinGGP.Foundations.UnitriangularHaar
+import GSpinGGP.HarmonicAnalysis.GLParabolic
 import GSpinGGP.Sanity.GL2GoodK
 import GSpinGGP.Sanity.GL2TorusLevi
 import GSpinGGP.Sanity.Witnesses
@@ -345,27 +346,13 @@ theorem gl3_borel_le_parabolic21 :
 
 omit [LocalField F] [IsUltrametricDist F] in
 theorem isClosed_upperTriangularGroup_gl3 :
-    IsClosed (upperTriangularGroup (Fin 3) F : Set (GL (Fin 3) F)) := by
-  have heq : (upperTriangularGroup (Fin 3) F : Set (GL (Fin 3) F)) =
-      ⋂ (p : {p : Fin 3 × Fin 3 // p.2 < p.1}),
-        {g : GL (Fin 3) F | (g : Matrix (Fin 3) (Fin 3) F) p.val.1 p.val.2 = 0} := by
-    ext g
-    simp [upperTriangularGroup, blockTriangularGroup, Matrix.BlockTriangular]
-  rw [heq]
-  exact isClosed_iInter fun p =>
-    isClosed_eq (continuous_gl_entry p.val.1 p.val.2) continuous_const
+    IsClosed (upperTriangularGroup (Fin 3) F : Set (GL (Fin 3) F)) :=
+  isClosed_blockTriangularGroup _
 
 omit [LocalField F] [IsUltrametricDist F] in
 theorem isClosed_gl3Parabolic21 :
-    IsClosed (gl3Parabolic21 F : Set (GL (Fin 3) F)) := by
-  have heq : (gl3Parabolic21 F : Set (GL (Fin 3) F)) =
-      ⋂ (p : {p : Fin 3 × Fin 3 // gl3Rank21 p.2 < gl3Rank21 p.1}),
-        {g : GL (Fin 3) F | (g : Matrix (Fin 3) (Fin 3) F) p.val.1 p.val.2 = 0} := by
-    ext g
-    simp [gl3Parabolic21, blockTriangularGroup, Matrix.BlockTriangular]
-  rw [heq]
-  exact isClosed_iInter fun p =>
-    isClosed_eq (continuous_gl_entry p.val.1 p.val.2) continuous_const
+    IsClosed (gl3Parabolic21 F : Set (GL (Fin 3) F)) :=
+  isClosed_blockTriangularGroup _
 
 omit [LocalField F] [IsUltrametricDist F] in
 /-- The Borel `B_3` is strictly smaller than the `(2, 1)`-parabolic `Q`: swapping coordinates `0`

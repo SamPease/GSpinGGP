@@ -447,10 +447,12 @@ written in the docstrings.
   arbitrary compact subgroup `K` with `G = P K` is proved from it (`ParIndData.exists_wavePacket`).
 - `waldspurger2010_isIrreducible_unitaryInd_gl`: Waldspurger, arXiv 0904.0314, §5.3, p. 75, and
   Beuzart-Plessis, Astérisque 418, p. 172: on `GL_k(F)`, parabolic induction of an irreducible
-  tempered representation is irreducible. Printed for smooth representations. That a closed
-  invariant subspace of the unitary induction is the closure of its smooth vectors, which carries
-  the statement over to the Hilbert space, is argued in the docstring, as is the identification of
-  the block triangular subgroups with the standard parabolic subgroups.
+  tempered representation is irreducible. Both state it without proof or reference.
+  Beuzart-Plessis states it for unitary representations on Hilbert spaces, with induction defined as
+  a completion (pp. 44–45), which is the form assumed here, but for `GL` over a quadratic extension;
+  Waldspurger states it over every `p`-adic field, for smooth representations. The docstring compares
+  the two, checks that weak containment in the regular representation gives the sources' definition
+  of "tempered", and identifies the block triangular subgroups with the standard parabolic subgroups.
 
 </details>
 

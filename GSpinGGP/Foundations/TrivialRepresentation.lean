@@ -2,7 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import GSpinGGP.Foundations.Representations
+import GSpinGGP.Foundations.UnitarySchur
 
 /-!
 # The trivial representation, and its weak containment in `L²(G)` for commutative `G`
@@ -39,18 +39,15 @@ def trivialRep (G : Type) [Group G] [TopologicalSpace G] : UnitaryRep G where
   strongCont _ := continuous_const
 
 theorem trivialRep_ρ_apply (G : Type) [Group G] [TopologicalSpace G] (g : G)
-    (v : (trivialRep G).H) : (trivialRep G).ρ g v = v := by
-  have : ((1 : G →* (ℂ →L[ℂ] ℂ)) g) = 1 := one_apply g
-  exact congrArg (fun T : ℂ →L[ℂ] ℂ => T (v : ℂ)) this
+    (v : (trivialRep G).H) : (trivialRep G).ρ g v = v := rfl
 
 theorem trivialRep_comap {G H : Type} [Group G] [TopologicalSpace G] [Group H]
     [TopologicalSpace H] (f : H →* G) (hf : Continuous f) :
     (trivialRep G).comap f hf = trivialRep H := rfl
 
 theorem trivialRep_isIrreducible (G : Type) [Group G] [TopologicalSpace G] :
-    (trivialRep G).IsIrreducible := by
-  refine ⟨inferInstanceAs (Nontrivial ℂ), fun W _ _ => ?_⟩
-  exact Ideal.eq_bot_or_top W
+    (trivialRep G).IsIrreducible :=
+  isIrreducible_of_finrank_eq_one _ (Module.finrank_self ℂ)
 
 /-! ## The Følner criterion -/
 
@@ -88,14 +85,16 @@ theorem weaklyContainedIn_leftRegular_of_foelner (π : UnitaryRep G) (hπ : ∀ 
       μ.real ((fun x => g⁻¹ * x) ⁻¹' A ∩ A) • ⟪c, c⟫_ℂ :=
     L2.inner_indicatorConstLp_indicatorConstLp hpre hA hpret hAt c c
   rw [h1, h2]
-  erw [h3]
+  refine (congrArg (fun z : ℂ => ‖((‖v‖ ^ 2 : ℝ) : ℂ) - z‖) h3).trans_lt ?_
   have hc : ⟪c, c⟫_ℂ = ((‖v‖ ^ 2 / μ.real A : ℝ) : ℂ) := by
     have hn : ‖c‖ ^ 2 = ‖v‖ ^ 2 / μ.real A := by
       simp only [c, Complex.norm_real, Real.norm_eq_abs]
       rw [abs_of_nonneg (by positivity), div_pow, Real.sq_sqrt hApos.le]
     rw [inner_self_eq_norm_sq_to_K, ← hn]; norm_cast
-  rw [hc, Complex.real_smul, ← Complex.ofReal_mul, ← Complex.ofReal_sub, Complex.norm_real,
-    Real.norm_eq_abs]
+  have hreal : ((‖v‖ ^ 2 : ℝ) : ℂ) - μ.real ((fun x => g⁻¹ * x) ⁻¹' A ∩ A) • ⟪c, c⟫_ℂ =
+      ((‖v‖ ^ 2 - μ.real ((fun x => g⁻¹ * x) ⁻¹' A ∩ A) * (‖v‖ ^ 2 / μ.real A) : ℝ) : ℂ) := by
+    rw [hc, Complex.real_smul, ← Complex.ofReal_mul, ← Complex.ofReal_sub]
+  rw [hreal, Complex.norm_real, Real.norm_eq_abs]
   have hle : μ.real ((fun x => g⁻¹ * x) ⁻¹' A ∩ A) ≤ μ.real A :=
     measureReal_mono Set.inter_subset_right hAt
   have hlo := hFA g hg
@@ -119,7 +118,7 @@ end WeakContainment
 /-! ## Commutative groups -/
 
 /-- Exponential growth beats polynomial growth: `r^n ≤ (n+1)^k` fails for some `n` if `r > 1`. -/
-lemma not_forall_pow_le_pow (k : ℕ) {r : ℝ} (hr : 1 < r) :
+private theorem not_forall_pow_le_pow (k : ℕ) {r : ℝ} (hr : 1 < r) :
     ¬ ∀ n : ℕ, r ^ n ≤ ((n : ℝ) + 1) ^ k := by
   intro h
   have ht := (tendsto_pow_const_div_const_pow_of_one_lt k hr).comp (tendsto_add_atTop_nat 1)
@@ -137,6 +136,86 @@ section Foelner
 variable {G : Type*} [CommGroup G] [TopologicalSpace G] [IsTopologicalGroup G]
   [LocallyCompactSpace G] [T2Space G] [MeasurableSpace G] [BorelSpace G]
 
+/-- The product `t^a = ∏ t_i^{a_i}` over a finite set `s`. -/
+private def boxPow (s : Finset G) (a : s → ℕ) : G := ∏ i : s, (i : G) ^ a i
+
+/-- The exponents `a ∈ [0, n]^s`. -/
+private def box (s : Finset G) (n : ℕ) : Finset (s → ℕ) :=
+  letI := Classical.decEq s
+  Fintype.piFinset fun _ => Finset.range (n + 1)
+
+/-- The set `A_n = ⋃_{a ∈ [0,n]^s} t^a C`. -/
+private def boxSet (C : Subgroup G) (s : Finset G) (n : ℕ) : Set G :=
+  ⋃ a ∈ box s n, boxPow s a • (C : Set G)
+
+omit [CommGroup G] [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
+  [T2Space G] [MeasurableSpace G] [BorelSpace G] in
+private theorem mem_box {s : Finset G} {n : ℕ} {a : s → ℕ} : a ∈ box s n ↔ ∀ i, a i ≤ n := by
+  simp [box]
+
+omit [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G] [T2Space G]
+  [MeasurableSpace G] [BorelSpace G] in
+private theorem subset_boxSet (C : Subgroup G) (s : Finset G) (n : ℕ) :
+    (C : Set G) ⊆ boxSet C s n := fun x hx =>
+  Set.mem_iUnion₂.mpr ⟨0, mem_box.2 fun _ => n.zero_le, by simpa [boxPow] using hx⟩
+
+omit [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G] [T2Space G]
+  [MeasurableSpace G] [BorelSpace G] in
+private theorem boxSet_subset_succ (C : Subgroup G) (s : Finset G) (n : ℕ) :
+    boxSet C s n ⊆ boxSet C s (n + 1) :=
+  Set.biUnion_subset_biUnion_left fun _ ha => mem_box.2 fun i => (mem_box.1 ha i).trans n.le_succ
+
+omit [T2Space G] in
+/-- Polynomial growth: `μ(A_n) ≤ (n+1)^|s| μ(C)`. -/
+private theorem measureReal_boxSet_le (C : Subgroup G) (s : Finset G) (n : ℕ) :
+    (Measure.haar : Measure G).real (boxSet C s n) ≤
+      ((n : ℝ) + 1) ^ Fintype.card s * (Measure.haar : Measure G).real (C : Set G) := by
+  calc (Measure.haar : Measure G).real (boxSet C s n)
+      ≤ ∑ a ∈ box s n, (Measure.haar : Measure G).real (boxPow s a • (C : Set G)) :=
+        measureReal_biUnion_finset_le _ _
+    _ = ∑ a ∈ box s n, (Measure.haar : Measure G).real (C : Set G) :=
+        Finset.sum_congr rfl fun a _ => by simp only [Measure.real, measure_smul]
+    _ = _ := by
+        rw [Finset.sum_const, nsmul_eq_mul]
+        simp [box]
+
+omit [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G] [T2Space G]
+  [MeasurableSpace G] [BorelSpace G] in
+/-- Translation by an element of `t_i C` maps `A_n` into `A_{n+1}`; this uses commutativity. -/
+private theorem smul_boxSet_subset {C : Subgroup G} {s : Finset G} {g : G}
+    (hg : g ∈ ⋃ x ∈ s, x • (C : Set G)) (n : ℕ) : g • boxSet C s n ⊆ boxSet C s (n + 1) := by
+  classical
+  obtain ⟨i, his, c', hc', rfl⟩ := Set.mem_iUnion₂.mp hg
+  rintro _ ⟨y, hy, rfl⟩
+  obtain ⟨a, ha, c, hc, rfl⟩ := Set.mem_iUnion₂.mp hy
+  refine Set.mem_iUnion₂.mpr ⟨a + Pi.single ⟨i, his⟩ 1, mem_box.2 fun j => ?_, c' * c,
+    C.mul_mem hc' hc, ?_⟩
+  · refine add_le_add (mem_box.1 ha j) ?_
+    by_cases hj : j = ⟨i, his⟩
+    · rw [hj, Pi.single_eq_same]
+    · rw [Pi.single_eq_of_ne hj]; exact zero_le_one
+  · have hprod : ∏ j : s, (j : G) ^ (Pi.single (⟨i, his⟩ : s) 1 : s → ℕ) j = i := by
+      rw [Finset.prod_eq_single (⟨i, his⟩ : s)
+        (fun j _ hj => by rw [Pi.single_eq_of_ne hj, pow_zero]) (by simp)]
+      simp
+    simp only [boxPow, smul_eq_mul, Pi.add_apply, pow_add, Finset.prod_mul_distrib, hprod]
+    ac_rfl
+
+/-- A sequence `m` with `c ≤ m 0`, `c > 0` and `m n ≤ (n+1)^k c` has `m (n+1) ≤ (1+ε) m n` for some
+`n`. -/
+private theorem exists_le_mul_of_le_pow {m : ℕ → ℝ} {c : ℝ} {k : ℕ} (hc : 0 < c) (h0 : c ≤ m 0)
+    (hm : ∀ n : ℕ, m n ≤ ((n : ℝ) + 1) ^ k * c) {ε : ℝ} (hε : 0 < ε) :
+    ∃ n, m (n + 1) ≤ (1 + ε) * m n := by
+  by_contra! hcon
+  refine not_forall_pow_le_pow k (show 1 < 1 + ε by linarith) fun n => ?_
+  have hexp : ∀ n, (1 + ε) ^ n * c ≤ m n := fun n => by
+    induction n with
+    | zero => simpa using h0
+    | succ n ih =>
+      rw [pow_succ]
+      nlinarith [hcon n]
+  exact le_of_mul_le_mul_right ((hexp n).trans (hm n)) hc
+
 omit [T2Space G] in
 /-- **Følner sets** for a commutative locally compact group with a compact open subgroup `C`:
 uniformly on each compact `K`, there are sets `A` of finite positive Haar measure with
@@ -147,91 +226,30 @@ theorem foelner_of_compactOpenSubgroup (C : Subgroup G) (hCc : IsCompact (C : Se
       (Measure.haar : Measure G) A ≠ 0 ∧ (Measure.haar : Measure G) A ≠ ∞ ∧
       ∀ g ∈ K, (1 - ε) * (Measure.haar : Measure G).real A ≤
         (Measure.haar : Measure G).real ((fun x => g⁻¹ * x) ⁻¹' A ∩ A) := by
-  classical
   intro K hK ε hε
   set μ : Measure G := Measure.haar
   -- cover `K` by finitely many cosets `x C`
   obtain ⟨s, -, hKs⟩ := hK.elim_nhds_subcover (fun x => x • (C : Set G)) fun x _ =>
     (hCo.smul x).mem_nhds ⟨1, C.one_mem, mul_one x⟩
-  -- the sets `A n = ⋃_{a ∈ [0,n]^s} t^a C`
-  let pw : (s → ℕ) → G := fun a => ∏ i : s, (i : G) ^ a i
-  let box : ℕ → Finset (s → ℕ) := fun n => Fintype.piFinset fun _ => Finset.range (n + 1)
-  let A : ℕ → Set G := fun n => ⋃ a ∈ box n, pw a • (C : Set G)
-  have hAo : ∀ n, IsOpen (A n) := fun n => isOpen_biUnion fun a _ => hCo.smul _
-  have hAc : ∀ n, IsCompact (A n) := fun n => (box n).isCompact_biUnion fun a _ => hCc.smul _
-  have hAt : ∀ n, μ (A n) ≠ ∞ := fun n => (hAc n).measure_lt_top.ne
-  have hC_A : ∀ n, (C : Set G) ⊆ A n := by
-    intro n x hx
-    refine Set.mem_iUnion₂.mpr ⟨0, ?_, ?_⟩
-    · simp [box]
-    · simpa [pw] using hx
+  have hAo : ∀ n, IsOpen (boxSet C s n) := fun n => isOpen_biUnion fun a _ => hCo.smul _
+  have hAt : ∀ n, μ (boxSet C s n) ≠ ∞ := fun n =>
+    ((box s n).isCompact_biUnion fun a _ => hCc.smul _).measure_lt_top.ne
   have hCpos : 0 < μ.real (C : Set G) :=
     ENNReal.toReal_pos (hCo.measure_pos μ ⟨1, C.one_mem⟩).ne' hCc.measure_lt_top.ne
-  have hAlow : ∀ n, μ.real (C : Set G) ≤ μ.real (A n) := fun n =>
-    measureReal_mono (hC_A n) (hAt n)
-  have hAup : ∀ n, μ.real (A n) ≤ ((n : ℝ) + 1) ^ Fintype.card s * μ.real (C : Set G) := by
-    intro n
-    calc μ.real (A n) ≤ ∑ a ∈ box n, μ.real (pw a • (C : Set G)) :=
-          measureReal_biUnion_finset_le _ _
-      _ = ∑ a ∈ box n, μ.real (C : Set G) := by
-          refine Finset.sum_congr rfl fun a _ => ?_
-          simp only [Measure.real, measure_smul]
-      _ = _ := by
-          rw [Finset.sum_const, nsmul_eq_mul]
-          simp [box]
-  -- translation by `g ∈ K` maps `A n` into `A (n+1)` (uses commutativity)
-  have hshift : ∀ n, ∀ g ∈ K, g • A n ⊆ A (n + 1) := by
-    intro n g hg
-    obtain ⟨i, his, hgi⟩ := Set.mem_iUnion₂.mp (hKs hg)
-    obtain ⟨c', hc', rfl⟩ := hgi
-    rintro _ ⟨y, hy, rfl⟩
-    obtain ⟨a, ha, hya⟩ := Set.mem_iUnion₂.mp hy
-    obtain ⟨c, hc, rfl⟩ := hya
-    refine Set.mem_iUnion₂.mpr ⟨a + Pi.single ⟨i, his⟩ 1, ?_, c' * c, C.mul_mem hc' hc, ?_⟩
-    · simp only [box, Fintype.mem_piFinset, Finset.mem_range] at ha ⊢
-      intro j
-      have := ha j
-      simp only [Pi.add_apply]
-      by_cases hj : j = ⟨i, his⟩
-      · subst hj; simp; omega
-      · rw [Pi.single_eq_of_ne hj]; omega
-    · have hprod : ∏ j : s, (j : G) ^ (Pi.single (⟨i, his⟩ : s) 1 : s → ℕ) j = i := by
-        rw [Finset.prod_eq_single (⟨i, his⟩ : s)
-          (fun j _ hj => by rw [Pi.single_eq_of_ne hj, pow_zero]) (by simp)]
-        simp
-      simp only [pw, smul_eq_mul, Pi.add_apply, pow_add, Finset.prod_mul_distrib, hprod]
-      ac_rfl
-  -- some `n` has small growth
-  have hgrow : ∃ n, μ.real (A (n + 1)) ≤ (1 + ε) * μ.real (A n) := by
-    by_contra hcon
-    push Not at hcon
-    apply not_forall_pow_le_pow (Fintype.card s) (show 1 < 1 + ε by linarith)
-    intro n
-    have hexp : ∀ n, (1 + ε) ^ n * μ.real (C : Set G) ≤ μ.real (A n) := by
-      intro n
-      induction n with
-      | zero => simpa using hAlow 0
-      | succ n ih =>
-        rw [pow_succ]
-        nlinarith [hcon n]
-    have := (hexp n).trans (hAup n)
-    exact le_of_mul_le_mul_right this hCpos
-  obtain ⟨n, hn⟩ := hgrow
-  refine ⟨A n, (hAo n).measurableSet, ?_, hAt n, fun g hg => ?_⟩
-  · exact (hAo n).measure_ne_zero μ ⟨1, hC_A n C.one_mem⟩
-  · have hpre : (fun x => g⁻¹ * x) ⁻¹' A n = g • A n := Set.preimage_smul_inv g (A n)
-    have hgA : μ (g • A n) ≠ ∞ := by rw [measure_smul]; exact hAt n
-    have hmeas : μ.real (g • A n) = μ.real (A n) := by simp only [Measure.real, measure_smul]
-    have hU : μ.real (g • A n ∪ A n) ≤ μ.real (A (n + 1)) :=
-      measureReal_mono (Set.union_subset (hshift n g hg) (fun x hx => by
-        obtain ⟨a, ha, hxa⟩ := Set.mem_iUnion₂.mp hx
-        refine Set.mem_iUnion₂.mpr ⟨a, ?_, hxa⟩
-        simp only [box, Fintype.mem_piFinset, Finset.mem_range] at ha ⊢
-        exact fun j => Nat.lt_succ_of_lt (ha j))) (hAt _)
-    have hui := measureReal_union_add_inter (μ := μ) (s := g • A n) (hAo n).measurableSet hgA
-      (hAt n)
-    rw [hpre]
-    nlinarith
+  obtain ⟨n, hn⟩ := exists_le_mul_of_le_pow (m := fun n => μ.real (boxSet C s n)) hCpos
+    (measureReal_mono (subset_boxSet C s 0) (hAt 0)) (measureReal_boxSet_le C s) hε
+  refine ⟨boxSet C s n, (hAo n).measurableSet,
+    (hAo n).measure_ne_zero μ ⟨1, subset_boxSet C s n C.one_mem⟩, hAt n, fun g hg => ?_⟩
+  have hgA : μ (g • boxSet C s n) ≠ ∞ := by rw [measure_smul]; exact hAt n
+  have hmeas : μ.real (g • boxSet C s n) = μ.real (boxSet C s n) := by
+    simp only [Measure.real, measure_smul]
+  have hU : μ.real (g • boxSet C s n ∪ boxSet C s n) ≤ μ.real (boxSet C s (n + 1)) :=
+    measureReal_mono (Set.union_subset (smul_boxSet_subset (hKs hg) n) (boxSet_subset_succ C s n))
+      (hAt _)
+  have hui := measureReal_union_add_inter (μ := μ) (s := g • boxSet C s n) (hAo n).measurableSet hgA
+    (hAt n)
+  rw [show (fun x => g⁻¹ * x) ⁻¹' boxSet C s n = g • boxSet C s n from Set.preimage_smul_inv g _]
+  nlinarith
 
 end Foelner
 

@@ -2,11 +2,9 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import GSpinGGP.Foundations.CompactExhaustion
 import GSpinGGP.Foundations.GLIwasawa
 import GSpinGGP.Foundations.RegularQuotient
 import GSpinGGP.HarmonicAnalysis.HarishChandraXi
-import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 
@@ -82,31 +80,26 @@ private theorem exists_tendsto_conj_unitriangularSubgroup {k s : ℕ} (b : Fin k
   have key : ∀ u ∈ unitriangularSubgroup b F, Tendsto (fun n : ℕ =>
       ((GeneralLinearGroup.diagonal t ^ n * u * (GeneralLinearGroup.diagonal t ^ n)⁻¹ :
         GL (Fin k) F) : Matrix (Fin k) (Fin k) F)) atTop (𝓝 1) := fun u hu => by
+    have hu' := blockUnitriangular_iff_forall_le.1 ((mem_unitriangularSubgroup b).1 hu)
     refine tendsto_pi_nhds.2 fun i => tendsto_pi_nhds.2 fun l => ?_
-    have hent : ∀ n : ℕ, (GeneralLinearGroup.diagonal t ^ n * u *
-        (GeneralLinearGroup.diagonal t ^ n)⁻¹ : GL (Fin k) F) i l =
-        ((t i * (t l)⁻¹ : Fˣ) : F) ^ n * u i l := fun n => by
-      rw [← map_pow, diagGL_mul_mul_inv_apply]
-      simp only [Pi.pow_apply, ← inv_pow, Units.val_pow_eq_pow_val, Units.val_mul, mul_pow]
-      ring
-    simp only [hent]
-    rcases lt_trichotomy (b i) (b l) with h | h | h
-    · have h1 : ((t i * (t l)⁻¹ : Fˣ) : F) = x ^ ((b l : ℕ) - (b i : ℕ)) := by
-        have h2 : (Units.mk0 x hx ^ (b i : ℕ))⁻¹ * Units.mk0 x hx ^ (b l : ℕ) =
-            Units.mk0 x hx ^ ((b l : ℕ) - (b i : ℕ)) := by
-          rw [inv_mul_eq_iff_eq_mul, ← pow_add, Nat.add_sub_cancel' (Fin.lt_def.1 h).le]
-        simp only [t, inv_inv, h2, Units.val_pow_eq_pow_val, Units.val_mk0]
+    simp only [← map_pow, diagGL_mul_mul_inv_apply]
+    rcases le_or_gt (b l) (b i) with h | h
+    · refine tendsto_const_nhds.congr fun n => ?_
+      rw [hu' i l h]
+      obtain rfl | hil := eq_or_ne i l
+      · simp
+      · simp [one_apply_ne hil]
+    · have h1 : ((t i * (t l)⁻¹ : Fˣ) : F) = x ^ ((b l : ℕ) - b i) := by
+        simp only [t, inv_inv, Units.val_mul, Units.val_inv_eq_inv_val, Units.val_pow_eq_pow_val,
+          Units.val_mk0]
+        rw [pow_sub₀ x hx (Fin.lt_def.1 h).le, mul_comm]
       have h3 : ‖((t i * (t l)⁻¹ : Fˣ) : F)‖ < 1 := by
         rw [h1, norm_pow]
-        exact pow_lt_one₀ (norm_nonneg _) hx1 (Nat.sub_ne_zero_of_lt (Fin.lt_def.1 h))
-      have h4 := (tendsto_pow_atTop_nhds_zero_of_norm_lt_one h3).mul_const (u i l)
-      rwa [zero_mul, ← one_apply_ne (α := F) fun e : i = l => h.ne (congrArg b e)] at h4
-    · have h1 : t i * (t l)⁻¹ = 1 := by simp only [t, h, mul_inv_cancel]
-      simp only [h1, Units.val_one, one_pow, one_mul, ((mem_unitriangularSubgroup b).1 hu).2 h]
-      exact tendsto_const_nhds
-    · simp only [((mem_unitriangularSubgroup b).1 hu).1 h, mul_zero]
-      rw [one_apply_ne fun e : i = l => h.ne' (congrArg b e)]
-      exact tendsto_const_nhds
+        exact pow_lt_one₀ (norm_nonneg _) hx1 (Nat.sub_ne_zero_of_lt h)
+      rw [one_apply_ne fun e => h.ne (congrArg b e), ← zero_mul (u i l)]
+      refine ((tendsto_pow_atTop_nhds_zero_of_norm_lt_one h3).mul_const _).congr fun n => ?_
+      simp only [Pi.pow_apply, ← inv_pow, Units.val_pow_eq_pow_val, Units.val_mul, mul_pow]
+      ring
   -- the inverses are the conjugates of `u⁻¹`
   rw [Units.isEmbedding_embedProduct.tendsto_nhds_iff]
   refine (key u hu).prodMk_nhds ((MulOpposite.continuous_op.tendsto _).comp ?_)
@@ -123,12 +116,7 @@ theorem isCoeffLimit_one_unitriangularSubgroup {k s : ℕ} (b : Fin k → Fin s)
   have : TotallyDisconnectedSpace (GL (Fin k) F) :=
     units_totallyDisconnectedSpace F (Matrix (Fin k) (Fin k) F)
   obtain ⟨c, hc⟩ := exists_tendsto_conj_unitriangularSubgroup (F := F) b
-  let e := Subgroup.subgroupOfContinuousMulEquivOfLe hP'
-  refine isCoeffLimit_one_of_forall_exists_subgroup fun C hC => ?_
-  obtain ⟨V, hVo, hVc, hCV⟩ := exists_isOpen_isCompact_subgroup_of_tendsto_conj
-    (isClosed_unitriangularSubgroup b) hc (hC.image e.continuous)
-  exact ⟨V.comap e.toMonoidHom, hVo.preimage e.continuous,
-    e.toHomeomorph.isCompact_preimage.2 hVc, fun u hu => hCV ⟨u, hu, rfl⟩⟩
+  exact isCoeffLimit_one_of_tendsto_conj (isClosed_unitriangularSubgroup b) hP' hc
 
 end NonArchimedean
 

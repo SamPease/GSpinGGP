@@ -2,6 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.HarmonicAnalysis.GLTempered
 import GSpinGGP.HarmonicAnalysis.SmoothInd
 import GSpinGGP.Literature.GLParabolicInduction
 
@@ -17,14 +18,18 @@ import GSpinGGP.Literature.GLParabolicInduction
   which is true.
 * **(N) "Irreducible" cannot be dropped from `hσ`.**  On `GL_1` with `σ = 1 ⊕ 1`, which is weakly
   contained in the regular representation, the conclusion fails (`gl1_not_isIrreducible`).
-* **Automation.**  `simp_all` on `False`, with instances of the axiom at `GL_1` and `GL_2` in
-  context, finds nothing (`automation_probe`).
+* **Automation.**  `simp_all` and `aesop` on `False`, with instances of the axiom at `GL_1` and
+  `GL_2` in context, find nothing (`automation_probe`).
 
 Remarks.  The statement is special to `GL_k`: on `SL_2(F)`, induction of a quadratic character is
 reducible.  "Tempered" is not sharp: on `GL_k`, induction from every irreducible unitary
 representation is irreducible; this stronger theorem is not claimed.
 
-Not covered: the conclusion of the axiom at a proper parabolic subgroup, proved independently.
+Not covered: the conclusion of the axiom at a proper parabolic subgroup, proved independently.  For
+`GL_2` and a unitary character this can be done on `L²(F)`, by restriction of sections to the
+opposite unipotent subgroup: an operator which commutes with translations is a Fourier multiplier
+`m(ξ)`, and if it commutes with the action of `diag(a, 1)`, then `m(aξ) = m(ξ)` for all `a ∈ F^×`,
+so `m` is constant.  This needs the theorem on multipliers of `L²(F)`.
 -/
 
 noncomputable section
@@ -140,6 +145,7 @@ theorem automation_probe (F : Type) [NontriviallyNormedField F] [PAdicField F]
     (glIwasawaDecomp (b := (id : Fin 1 → Fin 1)) monotone_id) rfl σ
   have _h3 := gl1_not_isIrreducible (F := F)
   fail_if_success (exfalso; simp_all; done)
+  fail_if_success (exfalso; aesop (config := { terminal := true }))
   trivial
 
 end GSpinGGP.AxiomRedTeam.GLParabolicInductionCheck
