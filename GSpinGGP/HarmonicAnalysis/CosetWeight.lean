@@ -181,7 +181,7 @@ private theorem lintegral_weight_inv_haar {H P : Subgroup G} [LocallyCompactSpac
       (.of_forall fun _ => ENNReal.coe_lt_top)]
   rfl
 
-omit [LocallyCompactSpace G] [T2Space G] in
+omit [LocallyCompactSpace G] [T2Space G] [SecondCountableTopology G] in
 /-- A coset weight is an orbit cutoff (Tau Ceti) for the action of `H ∩ P` on `H` by left
 translation and the right Haar measure of `H ∩ P`. -/
 theorem isCosetWeight_iff_isOrbitCutoff {H P : Subgroup G} [LocallyCompactSpace ↥(H ⊓ P)]
