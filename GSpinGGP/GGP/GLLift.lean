@@ -135,19 +135,18 @@ theorem mem_range_map_of_specP_frame_eq {m : GSpin Q} (he : ∀ i, specP Q m (e 
   rw [hF.eq_frameSum_of_orth hQ' hu]
   simp only [IsHypFrame.frameSum, map_sum, map_add, map_smul, he, hf]
 
-omit [FiniteDimensional K V] in
-/-- The matrix on `Z'` of an element of `GSpin(V)` preserving `Z'`. -/
-theorem exists_gl_of_specP_mem_span {W : Submodule K V} (hF : IsHypFrame Q W e f) {m : GSpin Q}
-    (he : ∀ i, specP Q m (e i) ∈ Submodule.span K (Set.range e)) :
-    ∃ g : GL (Fin n) K, ∀ k, specP Q m (e k) =
-      ∑ i, (g : Matrix (Fin n) (Fin n) K) i k • e i := by
+omit [Invertible (2 : K)] [FiniteDimensional K V] in
+/-- The matrix on `Z'` of an automorphism of `V` preserving `Z'`. -/
+theorem exists_gl_of_map_mem_span {W : Submodule K V} (hF : IsHypFrame Q W e f) (m : V ≃ₗ[K] V)
+    (he : ∀ i, m (e i) ∈ Submodule.span K (Set.range e)) :
+    ∃ g : GL (Fin n) K, ∀ k, m (e k) = ∑ i, (g : Matrix (Fin n) (Fin n) K) i k • e i := by
   choose a ha using fun k => (Submodule.mem_span_range_iff_exists_fun K).1 (he k)
   let A : Matrix (Fin n) (Fin n) K := Matrix.of fun i k => a k i
   have hA : IsUnit A := by
     rw [Matrix.isUnit_iff_isUnit_det, isUnit_iff_ne_zero]
     intro h0
     obtain ⟨c, hc0, hc⟩ := Matrix.exists_mulVec_eq_zero_iff.2 h0
-    refine hc0 (hF.sum_smul_e_injective ((specP Q m).injective ?_))
+    refine hc0 (hF.sum_smul_e_injective (m.injective ?_))
     simp only [Pi.zero_apply, zero_smul, Finset.sum_const_zero, map_zero, map_sum, map_smul,
       ← ha, Finset.smul_sum, smul_smul]
     rw [Finset.sum_comm]
@@ -155,6 +154,14 @@ theorem exists_gl_of_specP_mem_span {W : Submodule K V} (hF : IsHypFrame Q W e f
     rw [← Finset.sum_smul, show ∑ k, c k * a k i = (A.mulVec c) i from
       Finset.sum_congr rfl fun k _ => mul_comm _ _, hc, Pi.zero_apply, zero_smul]
   exact ⟨hA.unit, fun k => (ha k).symm⟩
+
+omit [FiniteDimensional K V] in
+/-- The matrix on `Z'` of an element of `GSpin(V)` preserving `Z'`. -/
+theorem exists_gl_of_specP_mem_span {W : Submodule K V} (hF : IsHypFrame Q W e f) {m : GSpin Q}
+    (he : ∀ i, specP Q m (e i) ∈ Submodule.span K (Set.range e)) :
+    ∃ g : GL (Fin n) K, ∀ k, specP Q m (e k) =
+      ∑ i, (g : Matrix (Fin n) (Fin n) K) i k • e i :=
+  exists_gl_of_map_mem_span hF (specP Q m) he
 
 /-- **The image of `GL(Z') × GSpin(Ṽ)`** is the group of the elements of `GSpin(V)` preserving `Z'`
 and `Z''`. -/

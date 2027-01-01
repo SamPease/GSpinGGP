@@ -240,17 +240,8 @@ private theorem exists_ggpIso_det_eq_one (a : d.QW.IsometryEquiv d'.QW)
   obtain ⟨Φ', hΦ'⟩ := key (neg_ne_zero.2 ht) hνt'
   set b₁ := a.prod (zScale r ht hνt) with hb₁
   set b₂ := a.prod (zScale r (neg_ne_zero.2 ht) hνt') with hb₂
-  have hsep : (polarBilin (GGPData.QV ⟨m', q', hq', r, ν'⟩)).SeparatingLeft := fun x hx =>
-    (GGPData.nondeg_QV (⟨m', q', hq', r, ν'⟩ : GGPData F)).1 x fun y => by
-      have h := hx y
-      rw [polarBilin_apply_apply, polar_eq_two_mul_bform] at h
-      exact (mul_eq_zero.1 h).resolve_left (Invertible.ne_zero 2)
-  have hdet := TauCeti.QuadraticMap.orthogonalDet_sq hsep
-    ⟨(b₁.symm.trans b).toLinearEquiv, (b₁.symm.trans b).map_app⟩
-  rw [QuadraticMap.orthogonalDet_apply] at hdet
-  have hdet' := congrArg Units.val hdet
-  rw [Units.val_pow_eq_pow_val, LinearEquiv.coe_det, Units.val_one] at hdet'
-  rcases sq_eq_one_iff.1 hdet' with h1 | h1
+  rcases det_isometryEquiv_eq_one_or
+    (GGPData.nondeg_QV (⟨m', q', hq', r, ν'⟩ : GGPData F)) (b₁.symm.trans b) with h1 | h1
   · exact ⟨b₁, Φ, hΦ, h1⟩
   refine ⟨b₂, Φ', hΦ', ?_⟩
   -- the two differ by the isometry `(1, -1)` of `W' ⊥ Z'`, of determinant `-1`
