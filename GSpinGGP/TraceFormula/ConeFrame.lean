@@ -216,10 +216,11 @@ theorem isFull_coneLevi_FV : (coneLevi hb hf h0).FV.IsFull :=
   (isHypFrame_coneV hb hf).isFull_flag d.base.nondeg_QV (anisotropic_pairCompl hb hf)
 
 /-- The coordinates of the frame in reverse order. -/
-private def revCoord {j : ℕ} {ts : List Fˣ} (h : ts.length = numPairs l j) :
+def revCoord {j : ℕ} {ts : List Fˣ} (h : ts.length = numPairs l j) :
     Fin (numPairs l j) → Fˣ := fun i => ts[(i.rev : ℕ)]'(i.rev.2.trans_eq h.symm)
 
-private theorem rel_revCoord {j : ℕ} {ts : List Fˣ} (h : InChamber n l j ts) (i k) (hik : i < k) :
+/-- The chamber conditions for the coordinates in reverse order. -/
+theorem rel_revCoord {j : ℕ} {ts : List Fˣ} (h : InChamber n l j ts) (i k) (hik : i < k) :
     ‖(revCoord h.1 k : F)‖ ≤ ‖(revCoord h.1 i : F)‖ ∧
       ‖(revCoord h.1 k : F)‖ * ‖(revCoord h.1 i : F)‖ ≤ 1 := by
   have := h.rel_of_lt (k := k.rev) (m := i.rev) (Fin.rev_lt_rev.2 hik) (i.rev.2.trans_eq h.1.symm)
@@ -249,6 +250,30 @@ theorem exists_Pbar_base_eq_of_mem_cone
     simp only [mul_apply_eq_comp, extV0_iota0, torusZ_iota0, pi0_iota0] at h5
     exact h5
 
+/-- If `P(w) ⊕ 1` is the inverse of an element of the split torus of the frame of `W`, then `w⁻¹` is
+diagonal in that frame. -/
+theorem isDiag_inv_of_extZ_eq (h0 : ∀ h, b ⟨0, h⟩ = d.z00) {w : GSpin d.QW} {s : List Fˣ}
+    (hs : s.length = numPairs l 1) (hw : d.base.extZ (specP d.QW w) = (multiTorus hb hf 1 s)⁻¹) :
+    IsHypFrame.IsDiag d.QW (orthFrame d.QW (eW hf) (fW hf)) (eW hf ∘ Fin.rev) (fW hf ∘ Fin.rev)
+      w⁻¹ (revCoord hs) := by
+  have e1 : ∀ v, (specP d.QW w⁻¹ v, (0 : Fin (2 * 0 + 1) → F)) =
+      multiTorus hb hf 1 s (v, 0) := fun v => by
+    rw [← inv_inv (multiTorus hb hf 1 s), ← hw, ← map_inv, ← map_inv]; rfl
+  refine ⟨fun v hv => ?_, fun i => ⟨?_, ?_⟩⟩
+  · have hv' : ((v, 0) : d.V0) ∈ pairCompl b l 1 := by
+      rw [(isHypFrame_pair hb hf 1).mem_iff]
+      intro i
+      rw [← inl_eW hb hf h0, ← inl_fW hb hf h0, polar_Q0_of_snd rfl, polar_Q0_of_snd rfl]
+      exact hv i
+    exact congrArg Prod.fst ((e1 v).trans ((multiTorus_mem_hypTorus hb hf 1 s).1 _ hv'))
+  · have h3 := e1 (eW hf i.rev)
+    rw [inl_eW hb hf h0, multiTorus_apply_pairE hb hf hs, ← inl_eW hb hf h0] at h3
+    exact congrArg Prod.fst h3
+  · have h3 := e1 (fW hf i.rev)
+    rw [inl_fW hb hf h0, multiTorus_apply_pairF hb hf hs, ← inl_fW hb hf h0,
+      ← Units.val_inv_eq_inv_val] at h3
+    exact congrArg Prod.fst h3
+
 /-- **The `G₀`-component of a point of the cone**: if `x = a g₀` with `a ∈ A(F)`, then `g₀⁻¹` is
 diagonal in the frames of `W` and `V₀`, with coordinates in the contracting chambers. -/
 theorem exists_isDiag_of_mem_cone (h0 : ∀ h, b ⟨0, h⟩ = d.z00) (hx : x ∈ d.cone hb hf)
@@ -260,36 +285,18 @@ theorem exists_isDiag_of_mem_cone (h0 : ∀ h, b ⟨0, h⟩ = d.z00) (hx : x ∈
       IsHypFrame.IsDiag d.Q0 (pairCompl b l 0) (pairE hf 0 ∘ Fin.rev) (pairF hf 0 ∘ Fin.rev)
         (d.base.snd g₀⁻¹) (revCoord ht.1) := by
   obtain ⟨s, t, hs, ht, h1, h2⟩ := exists_Pbar_base_eq_of_mem_cone hx ha₁ ha₂ hxa
-  -- the components of `g₀⁻¹`
-  have e1 : ∀ w, (specP d.QW (d.base.fst g₀⁻¹) w, (0 : Fin (2 * 0 + 1) → F)) =
-      multiTorus hb hf 1 s (w, 0) := fun w => by
-    rw [← inv_inv (multiTorus hb hf 1 s), ← h1, ← map_inv]
-    change _ = d.base.extZ (specP d.QW (d.base.fst g₀))⁻¹ (w, 0)
-    rw [← map_inv, ← map_inv]; rfl
   have e2 : ∀ v : d.V0, specP d.Q0 (d.base.snd g₀⁻¹) v = multiTorus hb hf 0 t v := fun v => by
     rw [map_inv, map_inv, show specP d.Q0 (d.base.snd g₀) = (multiTorus hb hf 0 t)⁻¹ from h2,
       inv_inv]
-  refine ⟨s, t, hs, ht, ⟨fun w hw => ?_, fun i => ⟨?_, ?_⟩⟩, ⟨fun v hv => ?_, fun i => ⟨?_, ?_⟩⟩⟩
-  · have hw' : ((w, 0) : d.V0) ∈ pairCompl b l 1 := by
-      rw [(isHypFrame_pair hb hf 1).mem_iff]
-      intro i
-      rw [← inl_eW hb hf h0, ← inl_fW hb hf h0, polar_Q0_of_snd rfl, polar_Q0_of_snd rfl]
-      exact hw i
-    exact congrArg Prod.fst ((e1 w).trans ((multiTorus_mem_hypTorus hb hf 1 s).1 _ hw'))
-  · have h3 := e1 (eW hf i.rev)
-    rw [inl_eW hb hf h0, multiTorus_apply_pairE hb hf hs.1, ← inl_eW hb hf h0] at h3
-    exact congrArg Prod.fst h3
-  · have h3 := e1 (fW hf i.rev)
-    rw [inl_fW hb hf h0, multiTorus_apply_pairF hb hf hs.1, ← inl_fW hb hf h0,
-      ← Units.val_inv_eq_inv_val] at h3
-    exact congrArg Prod.fst h3
+  refine ⟨s, t, hs, ht, map_inv d.base.fst g₀ ▸ isDiag_inv_of_extZ_eq h0 hs.1 h1,
+    ⟨fun v hv => ?_, fun i => ⟨?_, ?_⟩⟩⟩
   · exact (e2 v).trans ((multiTorus_mem_hypTorus hb hf 0 t).1 _ hv)
   · exact (e2 _).trans (multiTorus_apply_pairE hb hf ht.1 _)
   · refine (e2 _).trans ((multiTorus_apply_pairF hb hf ht.1 _).trans ?_)
     rw [Units.val_inv_eq_inv_val]; rfl
 
 /-- The anisotropic part of `W` is zero when the pairs exhaust the basis. -/
-private theorem lt_of_orthFrame_ne_bot (h0 : ∀ h, b ⟨0, h⟩ = d.z00) (hb : IsOrthoBasis d.Q0 b)
+theorem lt_of_orthFrame_ne_bot (h0 : ∀ h, b ⟨0, h⟩ = d.z00) (hb : IsOrthoBasis d.Q0 b)
     (h : orthFrame d.QW (eW hf) (fW hf) ≠ ⊥) : 1 + 2 * numPairs l 1 < n := by
   by_contra hn
   refine h ((Submodule.eq_bot_iff _).2 fun w hw => ?_)
@@ -315,7 +322,8 @@ private theorem lt_of_orthFrame_ne_bot (h0 : ∀ h, b ⟨0, h⟩ = d.z00) (hb : 
     simp only [Set.mem_ofPred_eq] at this
     omega
 
-private theorem lt_of_pairCompl_ne_bot (h : pairCompl b l 0 ≠ ⊥) : 2 * numPairs l 0 < n := by
+/-- The anisotropic part of `V₀` is zero when the pairs exhaust the basis. -/
+theorem lt_of_pairCompl_ne_bot (h : pairCompl b l 0 ≠ ⊥) : 2 * numPairs l 0 < n := by
   by_contra hn
   refine h (Submodule.span_eq_bot.2 ?_)
   rintro _ ⟨i, hi, rfl⟩
