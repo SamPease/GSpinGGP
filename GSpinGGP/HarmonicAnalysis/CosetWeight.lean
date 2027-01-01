@@ -6,6 +6,7 @@ import GSpinGGP.Foundations.CentralQuotientFubini
 import GSpinGGP.Foundations.CosetSpaceMeasurable
 import GSpinGGP.Foundations.ModularCharacter
 import GSpinGGP.HarmonicAnalysis.QuotientIntegral
+import TauCeti.MeasureTheory.Group.ModularCharacter
 
 /-!
 # Integrals over `(H ∩ P)\H` by weights
@@ -26,15 +27,18 @@ below do not depend on `w`.
   unimodular. `exists_measurePreserving_quotient_weight` is the same statement for measures.
 * `exists_integral_integral_quotient_eq`: for a kernel `k` on `H × H` with `k(x, y a) = k(x, y)`,
   `∫_{H/A} ∫_H k(x, x h) dμ(x) dh = c ∫_H ∫_H w(y) ∫_{(H ∩ P)/A} k(x, s y) d_L s dy dμ(x)`.
-* `integral_out_mul_mul_of_invariant`: `∫_{S/N} f(s q t) d_L q = δ_S(t) ∫_{S/N} f(q) d_L q`.
+* `IwasawaDecomp.exists_integral_quotient_integral_K_inner_eq`: the double integral formula for
+  `∫_{H/A} ∫_K (f(k), f'(k h)) dk dh`, for functions on `P\G` twisted by `δ_P^{1/2}`.
+* `integral_out_mul_mul_of_invariant`: `∫_{S/N} f(s q t) d_L q = δ_S(t) ∫_{S/N} f(q) d_L q`, and
+  its consequence `integral_sqrt_modularCharacter_mul_inner` for coefficients of `S`.
 
 These are the changes of variables in the proof of Thesis Prop. 9.3.7 (Beuzart-Plessis,
-Astérisque 418, proof of Prop. 7.4.1, pp. 172–174). They hold for all locally compact groups, so they
-serve non-archimedean and archimedean local fields alike.
+Astérisque 418, proof of Prop. 7.4.1, pp. 172–174). They hold for all locally compact groups, so
+they serve non-archimedean and archimedean local fields alike.
 -/
 
 open MeasureTheory MeasureTheory.Measure Topology Set
-open scoped ENNReal NNReal Pointwise
+open scoped ENNReal InnerProductSpace NNReal Pointwise
 
 noncomputable section
 
@@ -59,7 +63,6 @@ theorem integral_out_mul_mul_of_invariant {f : S → ℂ} (hf : ∀ x, ∀ a ∈
     | H x =>
       rw [← QuotientGroup.mk_mul, ← QuotientGroup.mk_mul]
       refine Eq.trans ?_ (comp_out_mk_of_invariant N hf (s * x * t)).symm
-      --_out_mk_of_invariant N hf]
       refine comp_out_mk_of_invariant N (f := fun x => f (s * x * t)) (fun x a ha => ?_) x
       rw [show s * (x * a) * t = s * x * t * a by
         rw [mul_assoc, mul_assoc x, ← Subgroup.mem_center_iff.1 (hNc ha) t]
@@ -76,7 +79,53 @@ theorem integral_out_mul_mul_of_invariant {f : S → ℂ} (hf : ∀ x, ∀ a ∈
     integral_smul_nnreal_measure, NNReal.smul_def, Complex.real_smul] at h
   rw [h]
   exact integral_mul_left_eq_self (fun q : S ⧸ N => f (Quotient.out (q * QuotientGroup.mk t))) _
+
 end Translate
+
+/-- For a unitary representation `ρ` of `S` that is trivial on `N`, the form
+`(v, v') ↦ ∫_{S/N} (v, ρ(q)v') δ_S(q)^{1/2} d_L q` is multiplied by `δ_S(s)^{1/2} δ_S(t)^{1/2}` if
+`(v, v')` is replaced by `(ρ(s)v, ρ(t)v')`. -/
+theorem integral_sqrt_modularCharacter_mul_inner {S : Type*} [Group S] [TopologicalSpace S]
+    [IsTopologicalGroup S] [LocallyCompactSpace S] [T2Space S] (N : Subgroup S) [N.Normal]
+    (hN : IsClosed (N : Set S)) (hNc : N ≤ Subgroup.center S) [MeasurableSpace (S ⧸ N)]
+    [BorelSpace (S ⧸ N)] {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
+    (ρ : S →* (E →L[ℂ] E)) (hρ : ∀ x a b, ⟪ρ x a, ρ x b⟫_ℂ = ⟪a, b⟫_ℂ) (hρN : ∀ a ∈ N, ρ a = 1)
+    (s t : S) (v v' : E) :
+    ∫ q : S ⧸ N, ((√(modularCharacter (Quotient.out q) : ℝ) : ℝ) : ℂ) *
+      ⟪ρ (Quotient.out q) (ρ t v'), ρ s v⟫_ℂ ∂haar =
+      ((√(modularCharacter s : ℝ) * √(modularCharacter t : ℝ) : ℝ) : ℂ) *
+        ∫ q : S ⧸ N, ((√(modularCharacter (Quotient.out q) : ℝ) : ℝ) : ℂ) *
+          ⟪ρ (Quotient.out q) v', v⟫_ℂ ∂haar := by
+  let f : S → ℂ := fun x => ((√(modularCharacter x : ℝ) : ℝ) : ℂ) * ⟪ρ x v', v⟫_ℂ
+  have hf : ∀ x, ∀ a ∈ N, f (x * a) = f x := fun x a ha => by
+    simp only [f]
+    rw [map_mul, map_mul, hρN a ha, TauCeti.modularCharacter_eq_one_of_mem_center (hNc ha),
+      mul_one, mul_one]
+  have ht : 0 < (modularCharacter t : ℝ) := modularCharacterFun_pos t
+  have e : ∀ x : S, ((√(modularCharacter x : ℝ) : ℝ) : ℂ) * ⟪ρ x (ρ t v'), ρ s v⟫_ℂ =
+      ((√(modularCharacter s : ℝ) * (√(modularCharacter t : ℝ))⁻¹ : ℝ) : ℂ) * f (s⁻¹ * x * t) := by
+    intro x
+    have h1 : ⟪ρ x (ρ t v'), ρ s v⟫_ℂ = ⟪ρ (s⁻¹ * x * t) v', v⟫_ℂ := by
+      rw [← hρ s (ρ (s⁻¹ * x * t) v')]
+      have h : ρ s (ρ (s⁻¹ * x * t) v') = ρ x (ρ t v') := by
+        change (ρ s * ρ (s⁻¹ * x * t)) v' = (ρ x * ρ t) v'
+        rw [← map_mul, ← map_mul, mul_assoc, mul_inv_cancel_left]
+      rw [h]
+    have h2 : √(modularCharacter x : ℝ) = √(modularCharacter s : ℝ) *
+        (√(modularCharacter t : ℝ))⁻¹ * √(modularCharacter (s⁻¹ * x * t) : ℝ) := by
+      have hs : 0 < (modularCharacter s : ℝ) := modularCharacterFun_pos s
+      rw [← Real.sqrt_inv, ← Real.sqrt_mul hs.le, ← Real.sqrt_mul (by positivity), map_mul, map_mul,
+        map_inv, NNReal.coe_mul, NNReal.coe_mul, NNReal.coe_inv]
+      congr 1
+      field_simp
+    rw [h1, h2]
+    push_cast
+    exact mul_assoc _ _ _
+  simp only [e]
+  rw [integral_const_mul, integral_out_mul_mul_of_invariant N hN hNc hf, ← mul_assoc,
+    ← Complex.ofReal_mul]
+  congr 2
+  rw [mul_assoc, inv_mul_eq_div, Real.div_sqrt]
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
   [T2Space G] [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G]
@@ -210,7 +259,8 @@ private theorem exists_lintegral_weight_mul_eq (J A : Subgroup G) [LocallyCompac
   have : LocallyCompactSpace ↥(A.subgroupOf J) := hA'.locallyCompactSpace
   have hc' : A.subgroupOf J ≤ Subgroup.center ↥J := fun a ha =>
     Subgroup.mem_center_iff.2 fun j => Subtype.ext (Subgroup.mem_center_iff.1 (hAc ha) j)
-  obtain ⟨c₁, h₁, h₁', hc₁⟩ := exists_lintegral_eq_lintegral_central_quotient (A.subgroupOf J) hA' hc'
+  obtain ⟨c₁, h₁, h₁', hc₁⟩ :=
+    exists_lintegral_eq_lintegral_central_quotient (A.subgroupOf J) hA' hc'
   -- the Haar measures of `A` and of `A`, as a subgroup of `J`, are proportional
   let e : ↥(A.subgroupOf J) ≃ₜ* ↥A := Subgroup.subgroupOfContinuousMulEquivOfLe hAJ
   have := e.isHaarMeasure_map (haar : Measure ↥(A.subgroupOf J))
@@ -253,11 +303,13 @@ private theorem integral_eq_of_measurePreserving_prod_withDensity {X Y Z : Type*
 
 /-- If `T` carries `dμ_Y × dν` to `c dq` on `H/A`, and `k(x, y a) = k(x, y)` for `a ∈ A`, then
 `∫_{H/A} ∫_H k(x, x q) dμ(x) dq = c⁻¹ ∫_H ∫_H ∫_Y k(x, T(s, y)) ds dν(y) dμ(x)`, by `q ↦ x⁻¹ q`. -/
-private theorem integral_kernel_eq_of_measurePreserving {H Y : Type*} [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
-    [LocallyCompactSpace H] [T2Space H] [SecondCountableTopology H] [MeasurableSpace H]
-    [BorelSpace H] (A : Subgroup H) [A.Normal] (hA : IsClosed (A : Set H))
+private theorem integral_kernel_eq_of_measurePreserving {H Y : Type*} [Group H]
+    [TopologicalSpace H] [IsTopologicalGroup H] [LocallyCompactSpace H] [T2Space H]
+    [SecondCountableTopology H] [MeasurableSpace H] [BorelSpace H]
+    (A : Subgroup H) [A.Normal] (hA : IsClosed (A : Set H))
     [MeasurableSpace (H ⧸ A)] [BorelSpace (H ⧸ A)] [MeasurableSpace Y] {μY : Measure Y}
-    [SFinite μY] {μ ν : Measure H} [SFinite μ] [SFinite ν] {c : ℝ≥0} (hc : 0 < c) {T : Y × H → H ⧸ A}
+    [SFinite μY] {μ ν : Measure H} [SFinite μ] [SFinite ν] {c : ℝ≥0} (hc : 0 < c)
+    {T : Y × H → H ⧸ A}
     (hT : MeasurePreserving T (μY.prod ν) (c • haar)) {k : H → H → ℂ}
     (hk : ∀ x y, ∀ a ∈ A, k x (y * a) = k x y)
     (hi : Integrable (fun z : H × (H ⧸ A) => k z.1 (z.1 * Quotient.out z.2)) (μ.prod haar)) :
@@ -496,5 +548,184 @@ theorem exists_integral_integral_quotient_eq :
   simpa only [e] using h
 
 end Quotient
+
+/-! ## Double integrals over `(H ∩ P)\H` of scalar products -/
+
+/-- `∫ φ w dμ`: integrability and value for the measure with density `w`. -/
+private theorem integrable_withDensity_iff_mul {X : Type*} [MeasurableSpace X] {μ : Measure X}
+    {w : X → ℝ≥0} (hw : Measurable w) {φ : X → ℂ} :
+    Integrable φ (μ.withDensity fun x => w x) ↔ Integrable (fun x => (w x : ℂ) * φ x) μ := by
+  rw [integrable_withDensity_iff_integrable_smul hw]
+  simp only [NNReal.smul_def, Complex.real_smul]
+
+private theorem integral_withDensity_eq_mul {X : Type*} [MeasurableSpace X] {μ : Measure X}
+    {w : X → ℝ≥0} (hw : Measurable w) (φ : X → ℂ) :
+    ∫ x, φ x ∂(μ.withDensity fun x => w x) = ∫ x, (w x : ℂ) * φ x ∂μ := by
+  rw [integral_withDensity_eq_integral_smul hw]
+  simp only [NNReal.smul_def, Complex.real_smul]
+
+/-- From `∫ u dν = c ∫ w φ dμ` in `ℂ` to the same identity of real integrals. -/
+private theorem integral_eq_mul_integral_of_ofReal {X Y : Type*} [MeasurableSpace X]
+    [MeasurableSpace Y] {μ : Measure X} {ν : Measure Y} {w : X → ℝ≥0} (hw : Measurable w) {c : ℝ}
+    (u : Y → ℝ) (φ : X → ℝ) (h : ∫ y, (u y : ℂ) ∂ν = c * ∫ x, (w x : ℂ) * (φ x : ℂ) ∂μ) :
+    ∫ y, u y ∂ν = c * ∫ x, φ x ∂(μ.withDensity fun x => w x) := by
+  rw [← integral_withDensity_eq_mul hw, integral_complex_ofReal, integral_complex_ofReal,
+    ← Complex.ofReal_mul, Complex.ofReal_inj] at h
+  exact h
+
+/-- A double integral for the measure `w dμ` in both variables, written with the density. -/
+private theorem integral_integral_withDensity_mul {X : Type*} [MeasurableSpace X] {μ : Measure X}
+    [SFinite μ] {w : X → ℝ≥0} (hw : Measurable w) (L : X → X → ℂ) :
+    (Integrable (fun z : X × X => L z.1 z.2)
+        ((μ.withDensity fun x => w x).prod (μ.withDensity fun x => w x)) →
+      Integrable (fun z : X × X => ((w z.1 : ℂ) * w z.2) * L z.1 z.2) (μ.prod μ)) ∧
+    ∫ x, ∫ y, L x y ∂(μ.withDensity fun x => w x) ∂(μ.withDensity fun x => w x) =
+      ∫ x, ∫ y, ((w x : ℂ) * w y) * L x y ∂μ ∂μ := by
+  constructor
+  · intro h
+    rw [prod_withDensity hw.coe_nnreal_ennreal hw.coe_nnreal_ennreal] at h
+    simp only [← ENNReal.coe_mul] at h
+    have h' := (integrable_withDensity_iff_integrable_smul (f := fun z : X × X => w z.1 * w z.2)
+      ((hw.comp measurable_fst).mul (hw.comp measurable_snd))).1 h
+    refine h'.congr (.of_forall fun z => ?_)
+    change ((w z.1 * w z.2 : ℝ≥0) : ℝ) • L z.1 z.2 = _
+    rw [Complex.real_smul]; push_cast; rfl
+  · rw [integral_withDensity_eq_integral_smul hw]
+    refine integral_congr_ae (.of_forall fun x => ?_)
+    change w x • ∫ y, L x y ∂(μ.withDensity fun x => w x) = _
+    rw [integral_withDensity_eq_integral_smul hw, NNReal.smul_def, Complex.real_smul,
+      ← integral_const_mul]
+    refine integral_congr_ae (.of_forall fun y => ?_)
+    change (w x : ℂ) * ((w y : ℝ) • L x y) = _
+    rw [Complex.real_smul]
+    exact (mul_assoc _ _ _).symm
+
+/-- `(x, q) ↦ f(x q)` is continuous on `S × S/N` for `f` continuous and right `N`-invariant. -/
+private theorem continuous_mul_out_of_invariant {S Y : Type*} [Group S] [TopologicalSpace S]
+    [IsTopologicalGroup S] [TopologicalSpace Y] (N : Subgroup S) [N.Normal] {f : S → Y}
+    (hf : Continuous f) (hinv : ∀ x, ∀ a ∈ N, f (x * a) = f x) :
+    Continuous fun z : S × (S ⧸ N) => f (z.1 * Quotient.out z.2) := by
+  let g : S ⧸ N → Y := fun q => f (Quotient.out q)
+  have he : ∀ z : S × (S ⧸ N), f (z.1 * Quotient.out z.2) =
+      g ((QuotientGroup.mk z.1 : S ⧸ N) * z.2) := fun ⟨x, q⟩ => by
+    induction q using QuotientGroup.induction_on with
+    | H y =>
+      refine (comp_out_mk_of_invariant N (f := fun y => f (x * y)) (fun y a ha => ?_) y).trans
+        (comp_out_mk_of_invariant N hinv (x * y)).symm
+      rw [← mul_assoc]
+      exact hinv _ a ha
+  have hm : Continuous fun z : S × (S ⧸ N) => (QuotientGroup.mk z.1 : S ⧸ N) * z.2 :=
+    (QuotientGroup.continuous_mk.comp continuous_fst).mul continuous_snd
+  exact ((continuous_comp_out_of_invariant N hf hinv).comp hm).congr fun z => (he z).symm
+
+/-- Fubini's criterion with a bound of `c ∫ ‖k(x, q)‖ dμ(x)`. -/
+private theorem integrable_prod_of_integral_norm_le {X Y : Type*} [MeasurableSpace X]
+    [MeasurableSpace Y] {μ : Measure X} {ν : Measure Y} [SFinite μ] [SFinite ν] {c : ℝ} (hc : 0 < c)
+    {k : X × Y → ℂ} (hk : AEStronglyMeasurable k (μ.prod ν))
+    (hi : ∀ q, Integrable (fun x => k (x, q)) μ) {Ξ : Y → ℝ}
+    (hle : ∀ q, c * ∫ x, ‖k (x, q)‖ ∂μ ≤ Ξ q) (hΞ : Integrable Ξ ν) :
+    Integrable k (μ.prod ν) := by
+  refine (integrable_prod_iff' hk).2 ⟨.of_forall hi, ?_⟩
+  refine (hΞ.const_mul c⁻¹).mono' hk.norm.prod_swap.integral_prod_right' (.of_forall fun q => ?_)
+  rw [Real.norm_of_nonneg (integral_nonneg fun _ => norm_nonneg _), ← div_eq_inv_mul,
+    le_div_iff₀' hc]
+  exact hle q
+
+section Inner
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
+
+/-- `∫_K (f(k), f'(k h)) dk = c ∫_H w(x) (f(x), f'(x h)) dx` for functions `f`, `f'` on `P\G` with
+values in a Hilbert space, twisted by `δ_P^{1/2}`; the same for absolute values. -/
+private theorem IwasawaDecomp.exists_integral_K_inner_eq (I : IwasawaDecomp G) (H : Subgroup G)
+    [LocallyCompactSpace ↥H] [LocallyCompactSpace ↥(H ⊓ I.P)] (hH : IsClosed (H : Set G))
+    [(haar : Measure G).IsMulRightInvariant] [(haar : Measure ↥H).IsMulRightInvariant]
+    (hopen : IsOpen ((H : Set G) * (I.P : Set G)))
+    (hnull : (haar : Measure G) ((H : Set G) * (I.P : Set G))ᶜ = 0) :
+    ∃ c : ℝ, 0 < c ∧ ∀ w : ↥H → ℝ≥0, IsCosetWeight H I.P w → ∀ f f' : G → E,
+      Continuous f → Continuous f' →
+      (∀ (p : ↥I.P) (x g : G), ⟪f' (p * x * g), f (p * x)⟫_ℂ =
+        ((modularCharacter p : ℝ) : ℂ) * ⟪f' (x * g), f x⟫_ℂ) → ∀ h : G,
+      Integrable (fun x : ↥H => ⟪f' (x * h), f x⟫_ℂ)
+        ((haar : Measure ↥H).withDensity fun x => w x) ∧
+      ∫ k : ↥I.K, ⟪f' (k * h), f k⟫_ℂ ∂haar =
+        c * ∫ x : ↥H, ⟪f' (x * h), f x⟫_ℂ ∂((haar : Measure ↥H).withDensity fun x => w x) ∧
+      ∫ k : ↥I.K, ‖⟪f' (k * h), f k⟫_ℂ‖ ∂haar =
+        c * ∫ x : ↥H, ‖⟪f' (x * h), f x⟫_ℂ‖ ∂((haar : Measure ↥H).withDensity fun x => w x) := by
+  obtain ⟨c, hc, h₁⟩ := I.exists_integral_K_eq_integral_weight H hH hopen hnull
+  refine ⟨c, hc, fun w hw f f' hf hf' hP h => ?_⟩
+  have hcont : Continuous fun x : G => ⟪f' (x * h), f x⟫_ℂ :=
+    (hf'.comp (continuous_mul_const _)).inner hf
+  obtain ⟨hi, he⟩ := h₁ w hw _ hcont fun p x => hP p x h
+  refine ⟨(integrable_withDensity_iff_mul hw.measurable).2 hi, ?_, ?_⟩
+  · rw [integral_withDensity_eq_mul hw.measurable]
+    exact he
+  · exact integral_eq_mul_integral_of_ofReal hw.measurable _ _
+      (h₁ w hw (fun x => (‖⟪f' (x * h), f x⟫_ℂ‖ : ℂ)) (Complex.continuous_ofReal.comp hcont.norm)
+        fun p x => by
+          rw [hP, norm_mul, Complex.norm_real, Real.norm_of_nonneg (NNReal.coe_nonneg _),
+            Complex.ofReal_mul]).2
+
+/-- **The double integral**: for functions `f`, `f'` on `P\G` with values in a Hilbert space,
+twisted by `δ_P^{1/2}`, with `f'` invariant under the central subgroup `A`, and with
+`∫_K |(f(k), f'(k g))| dk ≤ Ξ(g)` where `Ξ` is integrable on `H/A`,
+`∫_{H/A} ∫_K (f(k), f'(k h)) dk dh = c ∫∫_{((H ∩ P)\H)²} ∫_{(H ∩ P)/A} (f(x), f'(s y)) d_L s dy dx`,
+with absolute convergence. -/
+theorem IwasawaDecomp.exists_integral_quotient_integral_K_inner_eq (I : IwasawaDecomp G)
+    (H A : Subgroup G) [LocallyCompactSpace ↥H] [LocallyCompactSpace ↥(H ⊓ I.P)]
+    (hH : IsClosed (H : Set G)) (hA : IsClosed (A : Set G)) (hAH : A ≤ H) (hAP : A ≤ I.P)
+    (hAc : A ≤ Subgroup.center G) [(A.subgroupOf H).Normal] [(A.subgroupOf (H ⊓ I.P)).Normal]
+    [MeasurableSpace (↥H ⧸ A.subgroupOf H)] [BorelSpace (↥H ⧸ A.subgroupOf H)]
+    [MeasurableSpace (↥(H ⊓ I.P) ⧸ A.subgroupOf (H ⊓ I.P))]
+    [BorelSpace (↥(H ⊓ I.P) ⧸ A.subgroupOf (H ⊓ I.P))]
+    [(haar : Measure G).IsMulRightInvariant] [(haar : Measure ↥H).IsMulRightInvariant]
+    (hopen : IsOpen ((H : Set G) * (I.P : Set G)))
+    (hnull : (haar : Measure G) ((H : Set G) * (I.P : Set G))ᶜ = 0) :
+    ∃ c : ℝ, 0 < c ∧ ∀ w : ↥H → ℝ≥0, IsCosetWeight H I.P w → ∀ f f' : G → E,
+      Continuous f → Continuous f' →
+      (∀ (p : ↥I.P) (x g : G), ⟪f' (p * x * g), f (p * x)⟫_ℂ =
+        ((modularCharacter p : ℝ) : ℂ) * ⟪f' (x * g), f x⟫_ℂ) →
+      (∀ x, ∀ a ∈ A, f' (x * a) = f' x) → ∀ Ξ : G → ℝ,
+      (∀ g, ∫ k : ↥I.K, ‖⟪f' (k * g), f k⟫_ℂ‖ ∂haar ≤ Ξ g) →
+      Integrable (fun q : ↥H ⧸ A.subgroupOf H => Ξ (Quotient.out q : ↥H)) haar →
+      Integrable (fun z : ↥H × ↥H => ((w z.1 : ℂ) * w z.2) *
+        ∫ q : ↥(H ⊓ I.P) ⧸ A.subgroupOf (H ⊓ I.P),
+          ⟪f' ((Quotient.out q : ↥(H ⊓ I.P)) * z.2), f z.1⟫_ℂ ∂haar) (haar.prod haar) ∧
+      ∫ q : ↥H ⧸ A.subgroupOf H, ∫ k : ↥I.K, ⟪f' (k * (Quotient.out q : ↥H)), f k⟫_ℂ ∂haar ∂haar =
+        c * ∫ x : ↥H, ∫ y : ↥H, ((w x : ℂ) * w y) *
+          ∫ q : ↥(H ⊓ I.P) ⧸ A.subgroupOf (H ⊓ I.P),
+            ⟪f' ((Quotient.out q : ↥(H ⊓ I.P)) * y), f x⟫_ℂ ∂haar ∂haar ∂haar := by
+  obtain ⟨c₁, hc₁, h₁⟩ := I.exists_integral_K_inner_eq (E := E) H hH hopen hnull
+  obtain ⟨c₂, hc₂, h₂⟩ := exists_integral_integral_quotient_eq H I.P A hA hAH hAP hAc
+  refine ⟨c₁ * c₂, mul_pos hc₁ hc₂, fun w hw f f' hf hf' hP hfA Ξ hΞ hΞi => ?_⟩
+  have hK := h₁ w hw f f' hf hf' hP
+  have hinv : ∀ x : ↥H, ∀ a ∈ A.subgroupOf H, f' ((x * a : ↥H) : G) = f' x :=
+    fun x a ha => hfA x a ha
+  -- Step 1: absolute convergence of the integral over `H × H/A`
+  have hm : Continuous fun z : ↥H × (↥H ⧸ A.subgroupOf H) =>
+      ⟪f' ((z.1 * Quotient.out z.2 : ↥H) : G), f z.1⟫_ℂ :=
+    (continuous_mul_out_of_invariant (A.subgroupOf H) (f := fun h : ↥H => f' h)
+      (hf'.comp continuous_subtypeVal) hinv).inner
+        ((hf.comp continuous_subtypeVal).comp continuous_fst)
+  have : IsClosed (A.subgroupOf H : Set ↥H) := hA.preimage continuous_subtypeVal
+  have hint := integrable_prod_of_integral_norm_le hc₁
+    (μ := (haar : Measure ↥H).withDensity fun x => w x)
+    (k := fun z : ↥H × (↥H ⧸ A.subgroupOf H) =>
+      ⟪f' ((z.1 * Quotient.out z.2 : ↥H) : G), f z.1⟫_ℂ)
+    (Ξ := fun q => Ξ (Quotient.out q : ↥H)) hm.aestronglyMeasurable
+    (fun q => (hK (Quotient.out q : ↥H)).1)
+    (fun q => (hK (Quotient.out q : ↥H)).2.2.symm.trans_le (hΞ _)) hΞi
+  -- Step 2: the quotient formula
+  obtain ⟨h3, h4⟩ := h₂ w hw _ (fun x y : ↥H => ⟪f' y, f x⟫_ℂ)
+    (fun x y a ha => by rw [hinv y a ha]) hint
+  obtain ⟨h5, h6⟩ := integral_integral_withDensity_mul (μ := (haar : Measure ↥H)) hw.measurable
+    fun x y => ∫ q : ↥(H ⊓ I.P) ⧸ A.subgroupOf (H ⊓ I.P),
+      ⟪f' ((Quotient.out q : ↥(H ⊓ I.P)) * y), f x⟫_ℂ ∂haar
+  refine ⟨h5 h3, ?_⟩
+  simp only [(hK _).2.1]
+  rw [integral_const_mul, Complex.ofReal_mul, mul_assoc, ← h6]
+  exact congrArg _ h4
+
+end Inner
 
 end GSpinGGP

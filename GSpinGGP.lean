@@ -72,6 +72,7 @@ import GSpinGGP.HarmonicAnalysis.CosetWeight
 import GSpinGGP.HarmonicAnalysis.EquivariantKernel
 import GSpinGGP.HarmonicAnalysis.QuotientIntegral
 import GSpinGGP.GGP.FullFlagUnipotent
+import GSpinGGP.TraceFormula.CodimOneInduction
 import GSpinGGP.TraceFormula.GoodConjugate
 import GSpinGGP.TraceFormula.GoodLevi
 import GSpinGGP.TraceFormula.JHatSelfDual

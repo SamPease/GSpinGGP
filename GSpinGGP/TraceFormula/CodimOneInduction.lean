@@ -1,0 +1,371 @@
+/-
+Copyright (c) 2026 Samantha Pease. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+import GSpinGGP.GGP.FlagRefinement
+import GSpinGGP.GGP.ParIndRegular
+import GSpinGGP.GGP.TwistSlice
+import GSpinGGP.HarmonicAnalysis.CosetWeight
+import GSpinGGP.HarmonicAnalysis.TemperedCoefficient
+import GSpinGGP.TraceFormula.GoodLevi
+import GSpinGGP.TraceFormula.ParIndSmoothCoeff
+
+/-!
+# The forms `𝓛_σ` and `𝓛_π` for a parabolically induced representation in codimension one
+
+Let `Q̄ = L U` be a parabolic subgroup of `G = GSpin(W) × GSpin(V)`, `H_Q̄ = H ∩ Q̄` with modular
+character `δ_{H_Q̄}`, and `σ` a unitary representation of `Q̄/U`.
+
+* `GGPData.Lsigma`: the form `𝓛_σ(v, v') = ∫_{H_Q̄/A_{G,H}} (v, σ(s)v') δ_{H_Q̄}(s)^{1/2} d_L s`.
+* `GGPData.Lsigma_rho_rho`: `𝓛_σ(σ(s)v, σ(t)v') = δ_{H_Q̄}(s)^{1/2} δ_{H_Q̄}(t)^{1/2} 𝓛_σ(v, v')`.
+* `GGPData.integrable_Lsigma`: the integral converges absolutely on smooth vectors if `r = 0`,
+  `H Q̄` is open and `σ` is tempered.
+* `GGPData.integrable_matCoeff_and_Lpi_eq_integral`: for `r = 0` the form `𝓛_π` is an absolutely
+  convergent integral.
+* `GGPData.exists_Lpi_parInd_eq`: `𝓛_π(f, f') = c ∫∫_{(H_Q̄\H)²} 𝓛_σ(f(x), f'(y)) dx dy` for
+  `π = i_Q̄^G(σ)`, if `r = 0` and `H Q̄` is open with null complement.
+
+Source: Thesis Prop. 9.3.7, first part of the proof, (9.3.8)–(9.3.12); Beuzart-Plessis,
+Astérisque 418, Prop. 7.4.1, (7.4.7)–(7.4.11), pp. 172–174.
+
+## The three cases
+
+`Lsigma` and `Lsigma_rho_rho` are for every local field of characteristic zero. The convergence
+statement and what follows from it have the same form in all cases, and this file proves the
+non-archimedean half, where `σ^∞` is `smoothVectors D.σ`.
+-/
+
+open MeasureTheory MeasureTheory.Measure Topology
+open scoped ENNReal InnerProductSpace NNReal Pointwise
+
+noncomputable section
+
+namespace GSpinGGP
+
+namespace GGPData
+
+variable {F : Type} [NontriviallyNormedField F]
+
+section AnyLocalField
+variable [LocalField F] {d : GGPData F}
+
+/-- `𝓛_σ(v, v') = ∫_{H_Q̄/A_{G,H}} (v, σ(s)v') δ_{H_Q̄}(s)^{1/2} d_L s`, where `Q̄ = D.P`. -/
+def Lsigma (D : d.ParIndData) (v v' : D.σ.H) : ℂ :=
+  ∫ q : ↥(d.HQ D.FW D.FV) ⧸ d.AGHinHQ D.FW D.FV,
+    ((√(modularCharacter (Quotient.out q) : ℝ) : ℝ) : ℂ) *
+      ⟪D.σ.ρ (QuotientGroup.mk ⟨((Quotient.out q : ↥(d.HQ D.FW D.FV)) : ↥d.G),
+        (Quotient.out q : ↥(d.HQ D.FW D.FV)).2.2⟩) v', v⟫_ℂ ∂haar
+
+/-- `s ↦ σ(s)` on `H_Q̄`. -/
+private def rhoHQ (D : d.ParIndData) : ↥(d.HQ D.FW D.FV) →* (D.σ.H →L[ℂ] D.σ.H) :=
+  D.σ.ρ.comp ((QuotientGroup.mk' _).comp (Subgroup.inclusion inf_le_right))
+
+/-- `A_{G,H} = A_G ∩ H` is closed in `H_Q̄`. -/
+private theorem isClosed_AGHinHQ' (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV) :
+    IsClosed (d.AGHinHQ FW FV : Set ↥(d.HQ FW FV)) := by
+  have h : (d.AGHinHQ FW FV : Set ↥(d.HQ FW FV)) =
+      (fun s : ↥(d.HQ FW FV) => d.fst s) ⁻¹' (splitCentralGSpin d.QW : Set _) ∩
+        (fun s : ↥(d.HQ FW FV) => d.snd s) ⁻¹' (splitCentralGSpin d.QV : Set _) := by
+    ext s
+    have h1 : (s : ↥d.G) ∈ d.AGH ↔ (s : ↥d.G) ∈ d.AG := by
+      rw [← d.AG_inf_H]
+      exact ⟨fun h => h.1, fun h => ⟨h, s.2.1⟩⟩
+    refine h1.trans ⟨?_, fun h => ⟨(d.fst s, d.snd s), h, d.G_ext rfl rfl⟩⟩
+    rintro ⟨p, hp, hps⟩
+    rw [Set.mem_inter_iff, Set.mem_preimage, Set.mem_preimage, ← hps]
+    exact hp
+  rw [h]
+  exact ((isClosed_splitCentralGSpin d.QW).preimage
+      (d.continuous_fst.comp continuous_subtypeVal)).inter
+    ((isClosed_splitCentralGSpin d.QV).preimage (d.continuous_snd.comp continuous_subtypeVal))
+
+private theorem AGHinHQ_le_center (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV) :
+    d.AGHinHQ FW FV ≤ Subgroup.center ↥(d.HQ FW FV) := fun _ ha =>
+  Subgroup.mem_center_iff.2 fun s => Subtype.ext
+    (Subgroup.mem_center_iff.1 (d.AG_le_center (d.AGH_le_AG ha)) s)
+
+/-- `𝓛_σ(σ(s)v, σ(t)v') = δ(s)^{1/2} δ(t)^{1/2} 𝓛_σ(v, v')` for `s, t ∈ H_Q̄`, `δ = δ_{H_Q̄}`. -/
+theorem Lsigma_rho_rho (D : d.ParIndData)
+    (hA : ∀ (a : ↥d.G) (haP : a ∈ D.P), a ∈ d.AGH → D.σ.ρ (QuotientGroup.mk ⟨a, haP⟩) = 1)
+    (s t : ↥(d.HQ D.FW D.FV)) (v v' : D.σ.H) :
+    d.Lsigma D (D.σ.ρ (QuotientGroup.mk ⟨s, s.2.2⟩) v) (D.σ.ρ (QuotientGroup.mk ⟨t, t.2.2⟩) v') =
+      ((√(modularCharacter s : ℝ) * √(modularCharacter t : ℝ) : ℝ) : ℂ) *
+        d.Lsigma D v v' :=
+  integral_sqrt_modularCharacter_mul_inner (d.AGHinHQ D.FW D.FV) (isClosed_AGHinHQ' _ _)
+    (AGHinHQ_le_center _ _) (rhoHQ D) (fun _ a b => D.σ.isUnitary.inner_map_map _ a b)
+    (fun a ha => hA a a.2.2 ha) s t v v'
+
+end AnyLocalField
+
+variable [PAdicField F] {d : GGPData F}
+
+/-- `𝓛_σ` converges absolutely on smooth vectors if `r = 0`, `H Q̄` is open and `σ` is tempered. -/
+theorem integrable_Lsigma (hr : d.r = 0) (D : d.ParIndData)
+    (hopen : IsOpen ((d.H : Set ↥d.G) * (D.P : Set ↥d.G)))
+    (hσ : WeaklyContainedIn D.σ (leftRegular (d.LeviQuot D.FW D.FV)))
+    (hA : ∀ (a : ↥d.G) (haP : a ∈ D.P), a ∈ d.AGH → D.σ.ρ (QuotientGroup.mk ⟨a, haP⟩) = 1)
+    {v v' : D.σ.H} (hv : v ∈ smoothVectors D.σ) (hv' : v' ∈ smoothVectors D.σ) :
+    Integrable (fun q : ↥(d.HQ D.FW D.FV) ⧸ d.AGHinHQ D.FW D.FV =>
+      ((√(modularCharacter (Quotient.out q) : ℝ) : ℝ) : ℂ) *
+        ⟪D.σ.ρ (QuotientGroup.mk ⟨((Quotient.out q : ↥(d.HQ D.FW D.FV)) : ↥d.G),
+          (Quotient.out q : ↥(d.HQ D.FW D.FV)).2.2⟩) v', v⟫_ℂ) haar := by
+  -- the integrand is measurable
+  have hm : Measurable (fun q : ↥(d.HQ D.FW D.FV) ⧸ d.AGHinHQ D.FW D.FV =>
+      ((√(modularCharacter (Quotient.out q) : ℝ) : ℝ) : ℂ) *
+        ⟪D.σ.ρ (QuotientGroup.mk ⟨((Quotient.out q : ↥(d.HQ D.FW D.FV)) : ↥d.G),
+          (Quotient.out q : ↥(d.HQ D.FW D.FV)).2.2⟩) v', v⟫_ℂ) := by
+    have : IsClosed (d.AGHinHQ D.FW D.FV : Set ↥(d.HQ D.FW D.FV)) := isClosed_AGHinHQ' _ _
+    have hc : Continuous fun s : ↥(d.HQ D.FW D.FV) =>
+        ((√(modularCharacter s : ℝ) : ℝ) : ℂ) * ⟪rhoHQ D s v', v⟫_ℂ :=
+      (Complex.continuous_ofReal.comp (Real.continuous_sqrt.comp (NNReal.continuous_coe.comp
+        TauCeti.continuous_modularCharacter))).mul (((D.σ.strongCont v').comp
+          (continuous_quotient_mk'.comp (continuous_subtypeVal.subtype_mk _))).inner
+            continuous_const)
+    refine measurable_comp_out_of_invariant (d.AGHinHQ D.FW D.FV) hc.measurable fun s a ha => ?_
+    have h : rhoHQ D a = 1 := hA a a.2.2 ha
+    rw [map_mul, map_mul, h, TauCeti.modularCharacter_eq_one_of_mem_center
+      (AGHinHQ_le_center _ _ ha), mul_one, mul_one]
+  clear hA
+  obtain ⟨FW, FV, _, _, _, σ⟩ := D
+  obtain ⟨L, rfl, rfl⟩ := exists_flagLeviDatum FW FV
+  -- a minimal parabolic subgroup below `Q̄` and the corresponding function `Ξ^L`
+  obtain ⟨FW₀, hW₀, hWle⟩ := L.FW.exists_isFull_flagStab_le d.nondeg
+  obtain ⟨FV₀, hV₀, hVle⟩ := L.FV.exists_isFull_flagStab_le d.nondeg_QV
+  obtain ⟨IW, rfl, rfl⟩ := exists_iwasawaDatum_of_isFull hW₀ hV₀
+  have hP : IW.P0 ≤ L.P := fun _ h => ⟨hWle h.1, hVle h.2⟩
+  obtain ⟨I, IM, hI, hIM, -⟩ := L.exists_compatible_iwasawaPairs IW.FW IW.FV hW₀ hV₀ hP
+  have hξ := integrable_xiHQ_of_r_eq_zero hr L hopen IW hP (IM : IwasawaDecomp ↥L.M)
+    (hIM.trans (by rw [hI])) 0
+  -- the bound of the coefficient of `σ` by `Ξ^L`
+  have : SecondCountableTopology ↥L.M := Topology.IsEmbedding.subtypeVal.secondCountableTopology
+  have hs := smoothVectors_comapCME L.isLevi.leviQuotContinuousMulEquiv σ
+  obtain ⟨C, -, hC⟩ := (IM : IwasawaDecomp ↥L.M).exists_norm_coeff_le_of_mem_smoothVectors
+    ((weaklyContainedIn_comapCME_iff L.isLevi.leviQuotContinuousMulEquiv σ).2 hσ)
+    (v := v') (w := v) (hs ▸ hv') (hs ▸ hv)
+  refine (hξ.const_mul C).mono' hm.aestronglyMeasurable (.of_forall fun q => ?_)
+  have h := hC (L.isLevi.proj ⟨(Quotient.out q : ↥(d.HQ L.FW L.FV)),
+    (Quotient.out q : ↥(d.HQ L.FW L.FV)).2.2⟩)
+  have e : L.isLevi.leviQuotContinuousMulEquiv (L.isLevi.proj
+      ⟨(Quotient.out q : ↥(d.HQ L.FW L.FV)), (Quotient.out q : ↥(d.HQ L.FW L.FV)).2.2⟩) =
+      QuotientGroup.mk ⟨(Quotient.out q : ↥(d.HQ L.FW L.FV)),
+        (Quotient.out q : ↥(d.HQ L.FW L.FV)).2.2⟩ := by
+    rw [← L.isLevi.leviQuotEquiv_symm_mk]
+    exact L.isLevi.leviQuotEquiv.apply_symm_apply _
+  rw [UnitaryRep.comapCME_ρ, e] at h
+  rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _), pow_zero, mul_one,
+    ← mul_assoc, mul_comm]
+  exact mul_le_mul_of_nonneg_right h (Real.sqrt_nonneg _)
+
+/-- `∫_{H/A_{G,H}} Ξ^G < ∞` for `r = 0`. -/
+private theorem integrable_xiHC_out (IW : d.IwasawaDatum) (hr : d.r = 0) :
+    Integrable (fun q : d.HmodAGH => IW.xiHC (Quotient.out q : ↥d.H)) haar := by
+  obtain ⟨ε, hε, hint⟩ := d.lemma_6_5_1_i hr IW
+  refine hint.mono' (d.measurable_xiHC_out IW).aestronglyMeasurable (.of_forall fun q => ?_)
+  have hξ : 0 ≤ IW.xiHC (Quotient.out q : ↥d.H) := IW.toIwasawaDecomp.xi_nonneg _
+  rw [Real.norm_of_nonneg hξ]
+  exact le_mul_of_one_le_right hξ
+    (Real.one_le_exp (mul_nonneg hε.le (d.isLogNorm_logNormMod.nonneg _)))
+
+/-- For `r = 0` the form `𝓛_π` is an absolutely convergent integral (Thesis §9.2;
+Beuzart-Plessis, Astérisque 418, §7.2, p. 162, with `ξ = 1`). -/
+theorem integrable_matCoeff_and_Lpi_eq_integral (hr : d.r = 0) {χ : CentralCharOn d}
+    (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum) {π : UnitaryRep ↥d.G}
+    (hπ : d.IsTemperedChi χ π) {e e' : π.H}
+    (he : e ∈ localSmoothVectors F π) (he' : e' ∈ localSmoothVectors F π) :
+    Integrable (fun q : d.HmodAGH => d.matCoeff π e e' (Quotient.out q : ↥d.H)) haar ∧
+      d.Lpi χ ψ IW π e e' =
+        ∫ q : d.HmodAGH, d.matCoeff π e e' (Quotient.out q : ↥d.H) ∂haar := by
+  have hmem := d.matCoeff_mem_weakSchwartzChi IW hπ he he'
+  rw [localSmoothVectors_of_isUltrametricDist] at he he'
+  obtain ⟨C, hC, hle⟩ := IW.toIwasawaDecomp.exists_norm_coeff_le_of_mem_smoothVectors
+    hπ.weaklyContainedIn he' he
+  -- the coefficient is right `A_{G,H}`-invariant
+  have hinv : ∀ h : ↥d.H, ∀ a ∈ d.AGHinH,
+      d.matCoeff π e e' ((h * a : ↥d.H) : ↥d.G) = d.matCoeff π e e' h := fun h a ha => by
+    have h1 : π.ρ (a : ↥d.G) = 1 := by
+      refine (hπ.hasCentralChar ⟨a, d.AGH_le_AG ha⟩).trans ?_
+      change (χ.toHom ⟨a, d.AGH_le_AG ha⟩ : ℂ) • _ = _
+      rw [χ.trivial_AGH a ha, Circle.coe_one, one_smul]
+    rw [matCoeff, Subgroup.coe_mul, map_mul, h1, mul_one, matCoeff]
+  have hm : Measurable fun q : d.HmodAGH => d.matCoeff π e e' (Quotient.out q : ↥d.H) :=
+    measurable_comp_out_of_invariant d.AGHinH (f := fun h : ↥d.H => d.matCoeff π e e' h)
+      (((π.strongCont e').comp continuous_subtypeVal).inner continuous_const).measurable hinv
+  have hi : Integrable (fun q : d.HmodAGH => d.matCoeff π e e' (Quotient.out q : ↥d.H)) haar :=
+    ((integrable_xiHC_out IW hr).const_mul C).mono' hm.aestronglyMeasurable
+      (.of_forall fun q => hle _)
+  refine ⟨hi, ?_⟩
+  -- `ξ = 1`, since `λ` is an empty sum
+  have hξ : ∀ h : ↥d.H, d.xi ψ.toAddChar h = 1 := fun h => by
+    have : IsEmpty (Fin d.r) := by rw [hr]; infer_instance
+    have hlam : d.lam h = 0 := Finset.sum_of_isEmpty _
+    rw [xi, hlam, AddChar.map_zero_eq_one, Circle.coe_one]
+  have h := d.xiIntegral_eq_integral ψ hmem (by simpa only [hξ, mul_one] using hi)
+  simp only [hξ, mul_one] at h
+  exact h
+
+section ParInd
+
+variable (D : d.ParIndData)
+
+/-- `(f, i_Q̄^G(σ)(g)f') = ∫_K (f(k), f'(k g)) dk`. -/
+private theorem matCoeff_parInd_coe (f f' : D.Pre) (g : ↥d.G) :
+    d.matCoeff (d.parInd D) (f : D.Hil) (f' : D.Hil) g =
+      ∫ k : ↥D.K, ⟪D.toFun f' ((k : ↥d.G) * g), D.toFun f k⟫_ℂ ∂haar := by
+  change ⟪D.rho g (f' : D.Hil), (f : D.Hil)⟫_ℂ = _
+  rw [D.rho_coe, UniformSpace.Completion.inner_coe]
+  rfl
+
+private theorem mem_preFix_of_toFun {K' : Subgroup ↥d.G} (f : D.Pre)
+    (h : ∀ x, ∀ k ∈ K', D.toFun f (x * k) = D.toFun f x) : f ∈ D.preFix K' := fun k hk => by
+  have e : D.toFun (D.rightTransLin k f) = D.toFun f := funext fun x => h x k hk
+  exact Subtype.val_injective e
+
+/-- Two smooth induced functions are fixed by a common compact open subgroup. -/
+private theorem exists_mem_preFix (f f' : D.Pre) (hf : D.toFun f ∈ D.smoothSpace)
+    (hf' : D.toFun f' ∈ D.smoothSpace) : ∃ K' : Subgroup ↥d.G, IsOpen (K' : Set ↥d.G) ∧
+      f ∈ D.preFix K' ∧ f' ∈ D.preFix K' := by
+  have hh1 := hf
+  obtain ⟨-, K₁, ho₁, h₁⟩ := hh1
+  have hh2 := hf'
+  obtain ⟨-, K₂, ho₂, h₂⟩ := hh2
+  exact ⟨K₁ ⊓ K₂, ho₁.inter ho₂, mem_preFix_of_toFun D f fun x k hk => h₁ x k hk.1,
+    mem_preFix_of_toFun D f' fun x k hk => h₂ x k hk.2⟩
+
+/-- A smooth induced function is a smooth vector of `i_Q̄^G(σ)`. -/
+private theorem coe_mem_localSmoothVectors (f : D.Pre) (hf : D.toFun f ∈ D.smoothSpace) :
+    (f : D.Hil) ∈ localSmoothVectors F (d.parInd D) := by
+  rw [localSmoothVectors_of_isUltrametricDist]
+  have hh3 := exists_mem_preFix D f f hf hf
+  obtain ⟨K', ho, h, -⟩ := hh3
+  have hfix : (f : D.Hil) ∈ fixedSpace (d.parInd D) K' := fun k hk => by
+    change D.rho k (f : D.Hil) = f
+    rw [D.rho_coe, h k hk]
+  exact fixedSpace_le_smoothVectors (d.parInd D) ho hfix
+
+/-- `x ↦ (f(x), f'(x g))` is multiplied by `δ_Q̄(p)` under `x ↦ p x`. -/
+private theorem inner_toFun_mul_mul (f f' : D.Pre) (g : ↥d.G) (p : ↥D.P) (x : ↥d.G) :
+    ⟪D.toFun f' ((p : ↥d.G) * x * g), D.toFun f ((p : ↥d.G) * x)⟫_ℂ =
+      ((modularCharacter p : ℝ) : ℂ) * ⟪D.toFun f' (x * g), D.toFun f x⟫_ℂ :=
+  D.inner_toFun_mul (D.rightTransLin g f') f p x
+
+/-- `σ` is trivial on `A_{G,H}`. -/
+private def TrivialOnAGH : Prop :=
+  ∀ (a : ↥d.G) (haP : a ∈ D.P), a ∈ d.AGH → D.σ.ρ (QuotientGroup.mk ⟨a, haP⟩) = 1
+
+variable {D} in
+private theorem trivialOnAGH_of_centralChar {χ : CentralCharOn d}
+    (hχ : ∀ a : ↥d.AG, D.σ.ρ (QuotientGroup.mk
+      (⟨(a : ↥d.G), d.AG_le_whittB D.FW D.FV a.property⟩ : ↥D.P)) = (χ.toHom a : ℂ) • 1) :
+    TrivialOnAGH D := fun a haP ha => by
+  have h := hχ ⟨a, d.AGH_le_AG ha⟩
+  rw [χ.trivial_AGH a ha, Circle.coe_one, one_smul] at h
+  exact h
+
+/-- An induced function is invariant under `A_{G,H}` if `σ` is trivial on it. -/
+private theorem toFun_mul_AGH
+    (hA : TrivialOnAGH D)
+    (f : D.Pre) (x : ↥d.G) {a : ↥d.G} (ha : a ∈ d.AGH) : D.toFun f (x * a) = D.toFun f x := by
+  have hac := d.AGH_le_center ha
+  have haP : a ∈ D.P := d.AG_le_whittB _ _ (d.AGH_le_AG ha)
+  have hcP : (⟨a, haP⟩ : ↥D.P) ∈ Subgroup.center ↥D.P :=
+    Subgroup.mem_center_iff.2 fun g => Subtype.ext (Subgroup.mem_center_iff.1 hac (g : ↥d.G))
+  have h1 : √(D.toIwasawaDecomp.delta ⟨a, haP⟩) = 1 := by
+    change √(modularCharacter (⟨a, haP⟩ : ↥D.P) : ℝ) = 1
+    rw [TauCeti.modularCharacter_eq_one_of_mem_center hcP, NNReal.coe_one, Real.sqrt_one]
+  rw [Subgroup.mem_center_iff.1 hac x]
+  refine (D.apply_mul_of_mem (D.toFun_mem f) ⟨a, haP⟩ x).trans ?_
+  refine (congrArg₂ (fun (r : ℝ) (T : D.σ.H →L[ℂ] D.σ.H) => (r : ℂ) • T (D.toFun f x)) h1
+    (hA a haP ha)).trans ?_
+  simp
+
+/-- `𝓛_σ(v, f'(y)) = ∫_{H_Q̄/A_{G,H}} (v, f'(s y)) d_L s`. -/
+private theorem integral_inner_toFun_eq_Lsigma
+    (hopen : IsOpen ((d.H : Set ↥d.G) * (D.P : Set ↥d.G))) (f' : D.Pre) (v : D.σ.H) (y : ↥d.G) :
+    ∫ q : ↥(d.HQ D.FW D.FV) ⧸ d.AGHinHQ D.FW D.FV,
+      ⟪D.toFun f' ((Quotient.out q : ↥(d.HQ D.FW D.FV)) * y), v⟫_ℂ ∂haar =
+        d.Lsigma D v (D.toFun f' y) := by
+  have := d.isMulRightInvariant_haar_H
+  refine integral_congr_ae (.of_forall fun q => ?_)
+  set s : ↥(d.HQ D.FW D.FV) := Quotient.out q
+  have h1 : D.toFun f' ((s : ↥d.G) * y) = ((√(modularCharacter s : ℝ) : ℝ) : ℂ) •
+      D.σ.ρ (QuotientGroup.mk ⟨s, s.2.2⟩) (D.toFun f' y) := by
+    rw [← modularCharacter_HQ hopen s]
+    exact D.apply_mul_of_mem (D.toFun_mem f') ⟨s, s.2.2⟩ y
+  change ⟪D.toFun f' ((s : ↥d.G) * y), v⟫_ℂ = _
+  rw [h1, inner_smul_left, Complex.conj_ofReal]
+
+/-- The double integral formula for `D`, with a bound `Ξ` for the integral over `K`. -/
+private theorem exists_integral_integral_K_inner_eq (hA : TrivialOnAGH D)
+    (hopen : IsOpen ((d.H : Set ↥d.G) * (D.P : Set ↥d.G)))
+    (hnull : (haar : Measure ↥d.G) ((d.H : Set ↥d.G) * (D.P : Set ↥d.G))ᶜ = 0) :
+    ∃ c : ℝ, 0 < c ∧ ∀ w : ↥d.H → ℝ≥0, IsCosetWeight d.H D.P w → ∀ (f f' : D.Pre) (Ξ : ↥d.G → ℝ),
+      (∀ g, ∫ k : ↥D.K, ‖⟪D.toFun f' ((k : ↥d.G) * g), D.toFun f k⟫_ℂ‖ ∂haar ≤ Ξ g) →
+      Integrable (fun q : d.HmodAGH => Ξ (Quotient.out q : ↥d.H)) haar →
+      Integrable (fun z : ↥d.H × ↥d.H =>
+        ((w z.1 : ℂ) * w z.2) * d.Lsigma D (D.toFun f z.1) (D.toFun f' z.2)) (haar.prod haar) ∧
+      ∫ q : d.HmodAGH, ∫ k : ↥D.K,
+          ⟪D.toFun f' ((k : ↥d.G) * (Quotient.out q : ↥d.H)), D.toFun f k⟫_ℂ ∂haar ∂haar =
+        c * ∫ x : ↥d.H, ∫ y : ↥d.H, ((w x : ℂ) * w y) *
+          d.Lsigma D (D.toFun f x) (D.toFun f' y) ∂haar ∂haar := by
+  have := d.isMulRightInvariant_haar_H
+  have : LocallyCompactSpace ↥(d.H ⊓ D.toIwasawaDecomp.P) := locallyCompactSpace_HQ D.FW D.FV
+  let _ : MeasurableSpace (↥(d.H ⊓ D.toIwasawaDecomp.P) ⧸
+    d.AGH.subgroupOf (d.H ⊓ D.toIwasawaDecomp.P)) := measurableSpace_HQmodAGH D.FW D.FV
+  have : BorelSpace (↥(d.H ⊓ D.toIwasawaDecomp.P) ⧸
+    d.AGH.subgroupOf (d.H ⊓ D.toIwasawaDecomp.P)) := borelSpace_HQmodAGH D.FW D.FV
+  have h₀ := D.toIwasawaDecomp.exists_integral_quotient_integral_K_inner_eq (E := D.σ.H)
+    d.H d.AGH d.isClosed_H_in_G
+    (by rw [← d.AG_inf_H]; exact d.isClosed_AG.inter d.isClosed_H_in_G)
+    d.AGH_le_H (d.AGH_le_AG.trans (d.AG_le_whittB D.FW D.FV)) d.AGH_le_center hopen hnull
+  obtain ⟨c, hc, h₁⟩ := h₀
+  refine ⟨c, hc, fun w hw f f' Ξ hΞ hΞi => ?_⟩
+  have h := h₁ w hw (D.toFun f) (D.toFun f') (D.continuous_toFun f) (D.continuous_toFun f')
+    (fun p x g => inner_toFun_mul_mul D f f' g p x) (fun x a ha => toFun_mul_AGH D hA f' x ha)
+    Ξ hΞ hΞi
+  have hL := integral_inner_toFun_eq_Lsigma D hopen f'
+  exact ⟨h.1.congr (.of_forall fun z => congrArg _ (hL _ _)),
+    h.2.trans (congrArg _ (integral_congr_ae (.of_forall fun x =>
+      integral_congr_ae (.of_forall fun y => congrArg _ (hL _ _)))))⟩
+
+end ParInd
+
+/-- **The form `𝓛_π` of an induced representation in codimension one** (Thesis Prop. 9.3.7, proof,
+(9.3.8)–(9.3.12); Beuzart-Plessis, Astérisque 418, Prop. 7.4.1, (7.4.7)–(7.4.10), pp. 172–174): if
+`r = 0`, `Q̄` is a parabolic subgroup with `H Q̄` open with null complement, and `σ` is tempered,
+then `𝓛_{i_Q̄^G(σ)}(f, f') = c ∫∫_{(H_Q̄\H)²} 𝓛_σ(f(x), f'(y)) dx dy` for smooth induced functions,
+with absolute convergence and a constant `c > 0` that depends only on the Haar measures. The
+integral over `H_Q̄\H` is written with a weight (`IsCosetWeight`). -/
+theorem exists_Lpi_parInd_eq (hr : d.r = 0) (D : d.ParIndData)
+    (hopen : IsOpen ((d.H : Set ↥d.G) * (D.P : Set ↥d.G)))
+    (hnull : (haar : Measure ↥d.G) ((d.H : Set ↥d.G) * (D.P : Set ↥d.G))ᶜ = 0)
+    (hσ : WeaklyContainedIn D.σ (leftRegular (d.LeviQuot D.FW D.FV))) {χ : CentralCharOn d}
+    (hχ : ∀ a : ↥d.AG, D.σ.ρ (QuotientGroup.mk
+      (⟨(a : ↥d.G), d.AG_le_whittB D.FW D.FV a.property⟩ : ↥D.P)) = (χ.toHom a : ℂ) • 1)
+    (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum) :
+    ∃ c : ℝ, 0 < c ∧ ∀ w : ↥d.H → ℝ≥0, IsCosetWeight d.H D.P w → ∀ f f' : D.Pre,
+      D.toFun f ∈ D.smoothSpace → D.toFun f' ∈ D.smoothSpace →
+      Integrable (fun z : ↥d.H × ↥d.H =>
+        ((w z.1 : ℂ) * w z.2) * d.Lsigma D (D.toFun f z.1) (D.toFun f' z.2))
+          (haar.prod haar) ∧
+      d.Lpi χ ψ IW (d.parInd D) (f : D.Hil) (f' : D.Hil) =
+        c * ∫ x : ↥d.H, ∫ y : ↥d.H, ((w x : ℂ) * w y) *
+          d.Lsigma D (D.toFun f x) (D.toFun f' y) ∂haar ∂haar := by
+  have hA := trivialOnAGH_of_centralChar (D := D) (χ := χ) hχ
+  have hπ : d.IsTemperedChi χ (d.parInd D) :=
+    ⟨weaklyContainedIn_parInd D hσ, D.hasCentralChar_parInd_of_sigma hχ⟩
+  have h₀ := exists_integral_integral_K_inner_eq D hA hopen hnull
+  obtain ⟨c, hc, h₁⟩ := h₀
+  refine ⟨c, hc, fun w hw f f' hf hf' => ?_⟩
+  have hsm := exists_mem_preFix D f f' hf hf'
+  obtain ⟨K', hK'o, hfK, hf'K⟩ := hsm
+  obtain ⟨C, -, hle⟩ := D.exists_integral_norm_inner_le_xiHC IW hσ hK'o
+  have h := h₁ w hw f f' (fun g => C * ‖f‖ * ‖f'‖ * IW.xiHC g) (hle f hfK f' hf'K)
+    ((integrable_xiHC_out IW hr).const_mul _)
+  refine ⟨h.1, ?_⟩
+  rw [(integrable_matCoeff_and_Lpi_eq_integral hr ψ IW hπ (coe_mem_localSmoothVectors D f hf)
+    (coe_mem_localSmoothVectors D f' hf')).2, ← h.2]
+  exact integral_congr_ae (.of_forall fun q => matCoeff_parInd_coe D f f' _)
+
+end GGPData
+
+end GSpinGGP
