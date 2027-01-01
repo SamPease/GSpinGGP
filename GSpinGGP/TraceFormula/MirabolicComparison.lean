@@ -15,12 +15,16 @@ The outer tensor product `μ ⊠ π` is described by `IsOuterTensor`
 * `GGPData.IsMirabolicLeviMap`: the identification of `GL(Z') × GSpin(W̃) × GSpin(Ṽ)` with the Levi
   quotient of the stabilizer of `Z'` in `GSpin(Ṽ) × GSpin(V₁)`.
 * `GGPData.LpiNeZero`: `𝓛_π ≠ 0`.
-* `GGPData.MirabolicComparison F`: for this parabolic subgroup, `𝓛_{i(μ ⊠ π)} ≠ 0 ⇔ 𝓛_π ≠ 0`
-  (Thesis, Prop. 9.3.7, the codimension-one case; Beuzart-Plessis, Astérisque 418, Prop. 7.4.1).
-  It is a statement, not proved here.
+* `GGPData.MirabolicComparison F`: for this parabolic subgroup `Q̄`, `μ` irreducible tempered on
+  `GL(Z')` and `π` tempered, if `H Q̄` is open, `𝓛_{i(μ ⊠ π)} ≠ 0 ⇔ 𝓛_π ≠ 0`.
+  This is the first step of the proof of Thesis Prop. 9.3.7 (Beuzart-Plessis, Astérisque 418,
+  Prop. 7.4.1, pp. 172–180, first case): codimension one and `(a, b) = (0, 1)`, for the pair
+  `(Ṽ, V₁)`.
+  It is a statement here; the proof is
+  `GGPData.mirabolicComparison` in `GSpinGGP/TraceFormula/MirabolicInduction.lean`.
 
 The first is for every local field.  The last two are stated for non-archimedean `F`, as `Lpi` is;
-over `ℝ` the statement is the same, with the smooth vectors of the real group.
+over `ℝ` and `ℂ` the statement is the same, with the smooth vectors of the Lie group.
 -/
 
 noncomputable section
@@ -60,10 +64,14 @@ def ParIndData.AGActsBy {d : GGPData F} (D : d.ParIndData) (χ : CentralCharOn d
   ∀ a : ↥d.AG, D.σ.ρ (QuotientGroup.mk
     (⟨(a : ↥d.G), d.AG_le_whittB D.FW D.FV a.property⟩ : ↥D.P)) = (χ.toHom a : ℂ) • 1
 
-/-- **The comparison for the mirabolic triple** `(W̃, Ṽ) ⊂ (Ṽ, V₁)`, as a statement: it is not
-proved here, and serves as a hypothesis.  For the stabilizer `Q̄` of `Z'` in
+/-- **The comparison for the mirabolic triple** `(W̃, Ṽ) ⊂ (Ṽ, V₁)`, as a statement; it is
+proved as `GGPData.mirabolicComparison`.  For the stabilizer `Q̄` of `Z'` in
 `GSpin(Ṽ) × GSpin(V₁)`: the Levi quotient is `GL(Z') × G̃(F)`, and for `μ` irreducible tempered on
-`GL(Z')`, `𝓛_{i(μ ⊠ π)} ≠ 0` if and only if `𝓛_π ≠ 0`.  `π` may be reducible. -/
+`GL(Z')` and `π` tempered, if `H Q̄` is open and `μ ⊠ π` is tempered, `𝓛_{i(μ ⊠ π)} ≠ 0` if and only
+if `𝓛_π ≠ 0`.  `π` may be reducible.
+
+Both conditions hold for this `Q̄`: `GGPData.lpiNeZero_parInd_iff_of_isOuterTensor`.  The first is
+Beuzart-Plessis, Astérisque 418, p. 174. -/
 structure MirabolicComparison (F : Type) [NontriviallyNormedField F] [PAdicField F] : Prop where
   exists_leviMap (d : GGPData F) (FW : IsotropicFlag d.auxData.QW)
     (FV : IsotropicFlag d.auxData.QV) (hW : FW.top = ⊥) (hlen : FV.len ≤ 1)

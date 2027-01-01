@@ -384,7 +384,11 @@ and (9.3.15)), if `𝒫²` converges on these coefficients.
 
 `hint` is the absolute convergence of `𝒫²` on the coefficients of `π`.  In the sources it is proved:
 Beuzart-Plessis (7.4.15), p. 176 (Thesis, (9.3.16)); it follows from Thesis Prop. 8.5.1(iii) for the
-pair `(Ṽ, V₁)`.  It is a hypothesis here, still to be proved.
+pair `(Ṽ, V₁)`.  It is a hypothesis here, and is proved in
+`GSpinGGP/TraceFormula/MirabolicInduction.lean` if `H Q̄` is open for the stabilizer `Q̄` of `Z'`
+(`integrable_mirabolicIntegral_matCoeff`).  `exists_mirabolicIntegral_ne_zero_iff_of_isOpen` is the
+statement with this openness in place of `hint`, and
+`exists_mirabolicIntegral_matCoeff_ne_zero_iff` the statement without either.
 
 The vectors `w`, `w'` are smooth in the non-archimedean sense, as in `whittakerForms`; `v`, `v'` are
 smooth in the sense of the field. -/

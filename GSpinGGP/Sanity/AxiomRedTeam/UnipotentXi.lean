@@ -2,6 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.GGP.EmptyFlag
 import GSpinGGP.GGP.GLLiftModulus
 import GSpinGGP.Literature.UnipotentXi
 
@@ -50,12 +51,8 @@ theorem not_isNondegAddChar_zero {Fl Fl' : IsotropicFlag Q} (hle : flagStab Fl â
 
 omit [Invertible (2 : K)] in
 /-- For `Q` anisotropic every isotropic flag is empty. -/
-theorem len_eq_zero_of_anisotropic (hQ : Q.Anisotropic) (Fl : IsotropicFlag Q) : Fl.len = 0 := by
-  by_contra h0
-  have h1 := Fl.strictMono (show (0 : Fin (Fl.len + 1)) < Fin.last _ from
-    Fin.pos_iff_ne_zero.2 fun h => h0 (congrArg Fin.val h))
-  rw [Fl.sub_zero] at h1
-  exact h1.ne ((Submodule.eq_bot_iff _).2 fun v hv => hQ v (Fl.isotropic _ v hv)).symm
+theorem len_eq_zero_of_anisotropic (hQ : Q.Anisotropic) (Fl : IsotropicFlag Q) : Fl.len = 0 :=
+  Fl.len_eq_zero_iff.2 ((Submodule.eq_bot_iff _).2 fun v hv => hQ v (Fl.isotropic _ v hv))
 
 variable [FiniteDimensional K V]
 

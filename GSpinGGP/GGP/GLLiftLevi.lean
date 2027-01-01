@@ -16,6 +16,7 @@ tops `Z_W`, `Z_V`, and `d'` a triple with a Levi embedding `ι : G̃'(F) → M =
 
 * `exists_isHypFrame_of_orth`: `Z` has a hyperbolic frame whose complement is a given nondegenerate
   subspace orthogonal to `Z` of dimension `dim V − 2 dim Z`.
+* `GGPData.exists_leviQuot_equiv`: `P/U` for given frames of `Z_W` and `Z_V`.
 * `GGPData.IsLeviEmbedding.exists_mulEquiv`: **`M ≅ (GL(Z_W) × GL(Z_V)) × G̃'(F)`** as topological
   groups, `ι` being the inclusion of the last factor and `glLift` that of the general linear groups.
 * `GGPData.exists_isLeviEmbedding_auxData`: `(W̃, Ṽ)` is the Levi triple of the triple `(Ṽ, V₁)` for
@@ -74,8 +75,8 @@ variable {F : Type} [NontriviallyNormedField F] [LocalField F] (d : GGPData F)
 
 /-- **`P/U ≅ (GL(Z_W) × GSpin(X)) × (GL(Z_V) × GSpin(Y))`** as topological groups, for flags with at
 most one step and complements `X`, `Y` of the frames; the class of the image of `(x, y)` under
-`glLeviHom` corresponds to `(x, y)`. -/
-private theorem exists_leviQuot_equiv {FW : IsotropicFlag d.QW} {FV : IsotropicFlag d.QV}
+`glLeviHom` corresponds to `(x, y)`.  Unified: every local field. -/
+theorem exists_leviQuot_equiv {FW : IsotropicFlag d.QW} {FV : IsotropicFlag d.QV}
     (hW : FW.len ≤ 1) (hV : FV.len ≤ 1) {X Y : Type} [AddCommGroup X] [Module F X]
     [FiniteDimensional F X] [AddCommGroup Y] [Module F Y] [FiniteDimensional F Y]
     {QX : QuadraticForm F X} {QY : QuadraticForm F Y} (hX : IsNondeg QX) (hY : IsNondeg QY)

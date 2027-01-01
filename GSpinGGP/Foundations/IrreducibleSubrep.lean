@@ -21,6 +21,8 @@ representation (Thesis §9.3).  Nothing here mentions fields or `GSpin`.
   closed invariant subspace minimizing `dim (W ∩ π^K) > 0` and the closed invariant subspace it
   generates; the orthogonal projection onto a closed invariant subspace commutes with `π`, so it
   splits the `K`-fixed vectors.
+* `UnitaryRep.apply_orthogonalProjectionOnto_fixedSpace`: a continuous linear form constant on the
+  `K`-orbits does not change under the projection to the `K`-fixed vectors, for any subgroup `K`.
 -/
 
 open scoped InnerProductSpace
@@ -41,6 +43,20 @@ theorem isClosed_fixedSpace (π : UnitaryRep G) (K : Subgroup G) :
     simp [fixedSpace]
   rw [this]
   exact isClosed_biInter fun k _ => isClosed_eq (π.ρ k).continuous continuous_id
+
+/-- A continuous linear form that is constant on the `K`-orbits takes the same value at `x` and at
+the orthogonal projection of `x` to the `K`-fixed vectors. -/
+theorem apply_orthogonalProjectionOnto_fixedSpace (π : UnitaryRep G) (K : Subgroup G)
+    [(fixedSpace π K).HasOrthogonalProjection] {φ : π.H →L[ℂ] ℂ}
+    (hφ : ∀ k ∈ K, ∀ x, φ (π.ρ k x) = φ x) (x : π.H) :
+    φ ((fixedSpace π K).orthogonalProjectionOnto x : π.H) = φ x := by
+  have h := (π.isUnitary.restrict K.subtype).toDual_symm_mem_invariants φ fun k => hφ k k.2
+  have hu : (InnerProductSpace.toDual ℂ π.H).symm φ ∈ fixedSpace π K := fun k hk =>
+    (ContRepresentation.mem_invariants _).1 h ⟨k, hk⟩
+  have h1 := Submodule.inner_orthogonalProjectionOnto_eq_of_mem_left
+    (⟨_, hu⟩ : ↥(fixedSpace π K)) x
+  exact InnerProductSpace.toDual_symm_apply.symm.trans
+    (h1.trans InnerProductSpace.toDual_symm_apply)
 
 /-- A vector fixed by `K₁` and by `K₂` is fixed by the subgroup they generate. -/
 theorem fixedSpace_inf_le_sup (π : UnitaryRep G) (K₁ K₂ : Subgroup G) :
