@@ -85,6 +85,7 @@ import GSpinGGP.Foundations.FiniteLengthFixed
 import GSpinGGP.Foundations.DenseSmoothVectors
 import GSpinGGP.Foundations.RepresentationTwist
 import GSpinGGP.Foundations.SmoothRepresentations
+import GSpinGGP.Foundations.SmoothIsometry
 import GSpinGGP.Foundations.CharacterIndependence
 import GSpinGGP.Foundations.FixedTrace
 import GSpinGGP.Foundations.TemperedSubfactor
@@ -794,7 +795,9 @@ import GSpinGGP.GGP.SquareIntegrableTempered
 import GSpinGGP.Foundations.CompactApprox
 import GSpinGGP.HarmonicAnalysis.UnitaryInd
 import GSpinGGP.HarmonicAnalysis.UnitaryIndStages
+import GSpinGGP.HarmonicAnalysis.SmoothInd
 import GSpinGGP.GGP.ParIndStages
+import GSpinGGP.GGP.ParIndLevi
 import GSpinGGP.Sanity.ParIndStagesAudit
 import GSpinGGP.Foundations.CoeffLimit
 import GSpinGGP.Foundations.RegularSubgroup

@@ -148,7 +148,7 @@ Thirteen of the 59 are not used by `local_ggp`. They are inputs of steps not yet
 | `waldspurger2010_lemme_3_7_i` | Waldspurger 2010 (*2ème partie*), Lemme 3.7(i), p. 31 | the same |
 | `waldspurger2010_lemme_3_7_ii_top` | Waldspurger 2010 (*2ème partie*), Lemme 3.7(ii), p. 31, for `h = k`, and Lemme 3.6, p. 27 | the same |
 | `waldspurger2010_kirillov` | Waldspurger 2010 (*2ème partie*), p. 73 | the same |
-| `waldspurger2003_prop_III_4_1_i` | Waldspurger 2003, Prop. III.4.1(i), p. 269, and its proof | the proof of Thesis Thm 9.2.1 and Lemma 9.2.3 |
+| `waldspurger2003_prop_III_4_1_i` | Waldspurger 2003, Prop. III.4.1(i), p. 269, and its proof, for the Levi quotients of `GSpin(W) × GSpin(V)` | the proof of Thesis Thm 9.2.1, Lemma 9.2.3 and Cor. 9.5.1(i) |
 | `waldspurger2003_prop_III_4_1_ii` | Waldspurger 2003, Prop. III.4.1(ii), p. 269; Beuzart-Plessis, §2.6, p. 51 | the proof of Thesis Thm 9.2.1 (§9.4) |
 | `waldspurger2003_prop_IV_2_2_i` | Waldspurger 2003, Prop. IV.2.2(i), p. 284 | the proof of Thesis Thm 9.2.1 and Lemma 9.2.3 |
 | `waldspurger2003_prop_VII_2_1` | Waldspurger 2003, Prop. VI.3.1, p. 302, and Prop. VII.2.1, p. 317 | the same |
@@ -420,8 +420,9 @@ identifications of parabolic and Levi subgroups with flag data, of the split cen
 smooth and unitary induction, and of square-integrability are written in the docstrings.
 
 - `waldspurger2003_prop_III_4_1_i`: Waldspurger 2003, Prop. III.4.1(i): an irreducible tempered
-  representation occurs in a representation induced from an irreducible square-integrable
-  representation of a Levi subgroup. The statement is printed for a subquotient; that it is a
+  representation of a Levi quotient of `GSpin(W) × GSpin(V)` (the group itself included) occurs in
+  a representation induced from an irreducible square-integrable representation of a Levi
+  subgroup. The statement is printed for a subquotient; that it is a
   subrepresentation is in the printed proof. Waldspurger's definition of tempered is a bound on
   matrix coefficients, which is proved here for the definition by weak containment.
 - `waldspurger2003_prop_III_4_1_ii`: two representations induced from square-integrable
