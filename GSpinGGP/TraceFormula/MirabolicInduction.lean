@@ -342,6 +342,18 @@ theorem exists_Lsigma_eq_mirabolicIntegral (hW : D.FW.top = ⊥)
   rw [h1, Complex.real_smul, ← mul_assoc, ← Complex.ofReal_mul,
     inv_mul_cancel₀ (NNReal.coe_ne_zero.2 (haarFactor_pos e).ne'), Complex.ofReal_one, one_mul]
 
+/-- `σ = μ ⊠ π` is tempered if `μ` and `π` are, for the Levi quotient `GL(Z') × G̃(F)`.
+Unified: every local field. -/
+theorem weaklyContainedIn_of_isOuterTensor (hW : D.FW.top = ⊥) (hlen : D.FV.len ≤ 1)
+    (hV : D.FV.top = Submodule.span F (Set.range d.auxE))
+    [MeasurableSpace (GL (Fin (d.r + 1)) F)] [BorelSpace (GL (Fin (d.r + 1)) F)]
+    (hj : IsMirabolicLeviMap j) (hB : IsOuterTensor j μ π D.σ B)
+    (hμ : WeaklyContainedIn μ (leftRegular (GL (Fin (d.r + 1)) F)))
+    (hπ : WeaklyContainedIn π (leftRegular ↥d.G)) :
+    WeaklyContainedIn D.σ (leftRegular (d.auxData.LeviQuot D.FW D.FV)) := by
+  have := secondCountableTopology_GL F (Fin (d.r + 1))
+  exact hB.weaklyContainedIn_of_isHomeomorph (hj.isHomeomorph hW hlen hV) hμ hπ
+
 end AnyLocalField
 
 section PAdic
@@ -420,17 +432,6 @@ theorem exists_Lsigma_ne_zero_iff_tensor (hW : D.FW.top = ⊥)
   exact h hS hsmul (hB.fixedSpace_le_topologicalClosure_span KA KC) h00
     x (fun k hk => hUx k (hle hk).1) x' (fun k hk => hUx' k (hle hk).2)
 
-/-- `σ = μ ⊠ π` is tempered if `μ` and `π` are, for the Levi quotient `GL(Z') × G̃(F)`. -/
-theorem weaklyContainedIn_of_isOuterTensor (hW : D.FW.top = ⊥) (hlen : D.FV.len ≤ 1)
-    (hV : D.FV.top = Submodule.span F (Set.range d.auxE))
-    [MeasurableSpace (GL (Fin (d.r + 1)) F)] [BorelSpace (GL (Fin (d.r + 1)) F)]
-    (hj : IsMirabolicLeviMap j) (hB : IsOuterTensor j μ π D.σ B)
-    (hμ : WeaklyContainedIn μ (leftRegular (GL (Fin (d.r + 1)) F)))
-    (hπ : WeaklyContainedIn π (leftRegular ↥d.G)) :
-    WeaklyContainedIn D.σ (leftRegular (d.auxData.LeviQuot D.FW D.FV)) := by
-  have := secondCountableTopology_GL F (Fin (d.r + 1))
-  exact hB.weaklyContainedIn_of_isHomeomorph (hj.isHomeomorph hW hlen hV) hμ hπ
-
 end PAdic
 
 section Final
@@ -440,7 +441,7 @@ variable {F : Type} [iN : NontriviallyNormedField F] [iP : PAdicField F]
 /-- **`𝒫²` of the coefficients of `π` vanishes identically if and only if `𝓛_π` does**, if
 `H Q̄` is open and there is `σ = μ ⊠ π` on the Levi quotient: `exists_mirabolicIntegral_ne_zero_iff`
 with the convergence `integrable_mirabolicIntegral_matCoeff`. -/
-theorem exists_mirabolicIntegral_ne_zero_iff_of_isOuterTensor {d : GGPData F}
+private theorem exists_mirabolicIntegral_ne_zero_iff_of_isOuterTensor {d : GGPData F}
     {D : d.auxData.ParIndData} (hW : D.FW.top = ⊥)
     (hlen : D.FV.len ≤ 1) (hV : D.FV.top = Submodule.span F (Set.range d.auxE))
     (hopen : IsOpen ((d.auxData.H : Set ↥d.auxData.G) * (D.P : Set ↥d.auxData.G)))
@@ -456,8 +457,8 @@ theorem exists_mirabolicIntegral_ne_zero_iff_of_isOuterTensor {d : GGPData F}
       d.LpiNeZero χ ψ IW π := by
   have hs : localSmoothVectors F π = smoothVectors π := localSmoothVectors_of_isUltrametricDist _
   -- the instances are given explicitly: with `_` the unification of the type of `B` is very slow
-  have hσ := @weaklyContainedIn_of_isOuterTensor F iN iP d D μ π j B hW hlen hV _ _ hj hB hμ.2
-    hπ.weaklyContainedIn
+  have hσ := @weaklyContainedIn_of_isOuterTensor F iN iP.toLocalField d D μ π j B
+    hW hlen hV _ _ hj hB hμ.2 hπ.weaklyContainedIn
   have h₁ := exists_mirabolicIntegral_ne_zero_iff hμ ψ IW (χ := χ) (π := π) hπ
   have h₂ := @integrable_mirabolicIntegral_matCoeff F iN iP d D μ π j B hW hlen hV hopen hσ hj hB
     fun _ => hπ.rho_eq_one
@@ -481,8 +482,8 @@ theorem exists_Lsigma_ne_zero_iff {d : GGPData F} {D : d.auxData.ParIndData} (hW
         d.Lpi χ ψ IW π v v' ≠ 0 := by
   have hA : ∀ a ∈ d.AGH, π.ρ a = 1 := fun _ => hπ.rho_eq_one
   have hs : localSmoothVectors F π = smoothVectors π := localSmoothVectors_of_isUltrametricDist _
-  have hσ := @weaklyContainedIn_of_isOuterTensor F iN iP d D μ π j B hW hlen hV _ _ hj hB hμ.2
-    hπ.weaklyContainedIn
+  have hσ := @weaklyContainedIn_of_isOuterTensor F iN iP.toLocalField d D μ π j B
+    hW hlen hV _ _ hj hB hμ.2 hπ.weaklyContainedIn
   obtain ⟨c, hc, h⟩ := @exists_Lsigma_eq_mirabolicIntegral F iN iP.toLocalField d D μ π j B
     hW hlen hV hj hB hA
   have h₁ := @exists_mirabolicIntegral_ne_zero_iff_of_isOuterTensor F iN iP d D hW hlen hV hopen
@@ -535,8 +536,8 @@ theorem lpiNeZero_parInd_iff_of_isOuterTensor {d : GGPData F} {D : d.auxData.Par
     {B : μ.H →ₗ[ℂ] π.H →ₗ[ℂ] D.σ.H} (hB : IsOuterTensor j μ π D.σ B)
     (ψ : NontrivialAddChar F) (IW₁ : d.auxData.IwasawaDatum) (IW : d.IwasawaDatum) :
     d.auxData.LpiNeZero χ₁ ψ IW₁ (d.auxData.parInd D) ↔ d.LpiNeZero χ ψ IW π := by
-  have hσ := @weaklyContainedIn_of_isOuterTensor F iN iP d D μ π j B hW hlen hV _ _ hj hB hμ.2
-    hπ.weaklyContainedIn
+  have hσ := @weaklyContainedIn_of_isOuterTensor F iN iP.toLocalField d D μ π j B
+    hW hlen hV _ _ hj hB hμ.2 hπ.weaklyContainedIn
   have h := mirabolicComparison.lpiNeZero_iff d D hW hlen hV
     (d.isOpen_auxData_H_mul_whittB hW hlen hV) hσ χ₁ hχ₁ μ hμ χ π hπ j hj
   exact h B hB ψ IW₁ IW

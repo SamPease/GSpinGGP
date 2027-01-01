@@ -15,9 +15,9 @@ The theorem is `GGPData.mirabolicComparison`.
 
 * `toyD_comparison_hypotheses`: the hypotheses of `GGPData.MirabolicComparison.lpiNeZero_iff` hold
   together, and there both `𝓛_π ≠ 0` and `𝓛_{i(μ ⊠ π)} ≠ 0`, at `W̃ = 0`, `dim Ṽ = 1`, `μ = 1`,
-  `π = 1`.  The proof uses the first step `GGPData.LpiNeZero_parInd_iff_Lsigma`, but not the
-  comparison of `𝓛_σ` with `𝓛_π`.  Here `V₁` is a hyperbolic plane,
-  `Q̄` is the whole group and `H` is the group of scalars.
+  `π = 1`.  The proof uses the equivalence `𝓛_{i(σ)} ≠ 0 ⇔ 𝓛_σ ≠ 0`
+  (`GGPData.LpiNeZero_parInd_iff_Lsigma`), but not the comparison of `𝓛_σ` with `𝓛_π`.
+  Here `V₁` is a hyperbolic plane, `Q̄` is the whole group and `H` is the group of scalars.
   The Iwasawa data in the statement exist (`GGPData.exists_iwasawaDatum`).
 * `exists_mirabolicIntegral_matCoeff_ne_zero`: for every datum, `𝒫²` is not always zero on the
   coefficients of `π` if `𝓛_π ≠ 0`.  This uses the convergence

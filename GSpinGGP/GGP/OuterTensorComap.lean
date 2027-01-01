@@ -12,7 +12,8 @@ import GSpinGGP.GGP.Levi
 * `IsOuterTensor.weaklyContainedIn_of_isHomeomorph`: `σ ≺ λ_L` if `σ ∘ j = μ ⊠ π` for an isomorphism
   `j : A × C → L` of topological groups, `μ ≺ λ_A` and `π ≺ λ_C`.
 
-Both hold for general topological groups, the second for locally compact, second countable ones.
+The first holds for all topological groups, the second for locally compact Hausdorff groups with `A`
+and `C` second countable.
 -/
 
 noncomputable section

@@ -14,9 +14,11 @@ Let `d.auxData` be the pair `(Ṽ, V₁)` of codimension one attached to a GGP d
 
 * `GGPData.isOpen_auxData_H_mul_whittB`: `H Q̄` is open.
 
-The sources count dimensions, using that `Z' ∩ Ṽ` is a hyperplane of `Z'` (Beuzart-Plessis,
-Astérisque 418, p. 174; Thesis, after (9.3.13)).  Here a generic element of `GSpin(V₁)` is written
-as a product of an element fixing `z₀'` and one stabilizing `Z'` (`eventually_mem_frameStab_mul`).
+In the sources this is the description of the orbits of `H` on the isotropic subspaces of the
+dimension of `Z'`: the open orbit consists of those which meet `Ṽ` in a hyperplane, as `Z'` does
+(Beuzart-Plessis, Astérisque 418, p. 174; Thesis, after (9.3.13)).
+Here a generic element of `GSpin(V₁)` is written as a product of an element fixing `z₀'` and one
+stabilizing `Z'` (`eventually_mem_frameStab_mul`).
 Unified: every local field.
 -/
 
