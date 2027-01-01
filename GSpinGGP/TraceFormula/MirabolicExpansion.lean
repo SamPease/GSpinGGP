@@ -804,7 +804,7 @@ variable [PAdicField F] {d : GGPData F}
 
 /-- `f ∘ auxToG` on `H_Q̄/F^×`, for `f` equivariant under `A_G̃` with `χ` trivial on
 `A_{G̃,H̃}`. -/
-private theorem apply_auxToG_out {χ : CentralCharOn d} {f : ↥d.G → ℂ} (hχ : IsChiEquivariant d χ f)
+theorem apply_auxToG_out {χ : CentralCharOn d} {f : ↥d.G → ℂ} (hχ : IsChiEquivariant d χ f)
     (y : ↥d.auxStab) :
     f (d.auxToG (Quotient.out (QuotientGroup.mk y : ↥d.auxStab ⧸ d.auxCent))) =
       f (d.auxToG y) := by
@@ -1330,7 +1330,8 @@ private theorem continuous_expansionFn (hf : f ∈ d.WeakSchwartzChi χ IW) :
       congr 1
       funext g
       rw [Prod.fst_mul, Prod.snd_mul, map_mul, map_mul, _root_.mul_inv_rev,
-        ← isBiInvariant_iff_mul_mul.1 hfK _ (inv_mem hk.1) _ hk.2 ((d.mirabLift p.1)⁻¹ * g * d.mirabLift p.2)]
+        ← isBiInvariant_iff_mul_mul.1 hfK _ (inv_mem hk.1) _ hk.2
+          ((d.mirabLift p.1)⁻¹ * g * d.mirabLift p.2)]
       congr 1
       group
   have hW := fun w => continuous_whittakerFn_leftCornerGL ℓ w
