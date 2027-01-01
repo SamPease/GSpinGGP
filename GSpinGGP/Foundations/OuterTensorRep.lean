@@ -469,7 +469,7 @@ theorem exists_isOuterTensor_of_isIrreducible {σ : UnitaryRep (A × C)} (hσ : 
       exact Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨_, _, hrho g.1 g.2 w v⟩)
     · have h1 : T v₀ ∈ (⊥ : Submodule ℂ σ.H) := h ▸ Submodule.le_topologicalClosure _
         (Submodule.subset_span ⟨e ⟨T.toContinuousLinearMap, hT⟩, v₀,
-          (congrArg (fun S : M => S.1 v₀) (e.symm_apply_apply
+          (congrArg (fun S : M => S.val v₀) (e.symm_apply_apply
             ⟨T.toContinuousLinearMap, hT⟩)).symm⟩)
       have h2 := T.norm_map v₀
       rw [(Submodule.mem_bot ℂ).1 h1, norm_zero, hv₀] at h2
