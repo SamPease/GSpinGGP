@@ -37,38 +37,17 @@ section Closed
 
 variable {F : Type*} [NontriviallyNormedField F] {k s : ℕ} (b : Fin k → Fin s)
 
-private theorem continuous_entry (i l : Fin k) : Continuous fun g : GL (Fin k) F => g i l :=
-  Units.continuous_val.matrix_elem i l
-
 theorem isClosed_blockTriangularGroup :
-    IsClosed (blockTriangularGroup F b : Set (GL (Fin k) F)) := by
-  have h : (blockTriangularGroup F b : Set (GL (Fin k) F)) =
-      ⋂ (i) (l) (_ : b l < b i), {g : GL (Fin k) F | g i l = 0} := by
-    ext g
-    simp [BlockTriangular]
-  rw [h]
-  exact isClosed_iInter fun i => isClosed_iInter fun l => isClosed_iInter fun _ =>
-    isClosed_eq (continuous_entry i l) continuous_const
+    IsClosed (blockTriangularGroup F b : Set (GL (Fin k) F)) :=
+  isClosed_setOfPred_blockTriangular.preimage Units.continuous_val
 
-theorem isClosed_leviSubgroup : IsClosed (leviSubgroup b F : Set (GL (Fin k) F)) := by
-  have h : (leviSubgroup b F : Set (GL (Fin k) F)) =
-      ⋂ (i) (l) (_ : b i ≠ b l), {g : GL (Fin k) F | g i l = 0} := by
-    ext g
-    simp
-  rw [h]
-  exact isClosed_iInter fun i => isClosed_iInter fun l => isClosed_iInter fun _ =>
-    isClosed_eq (continuous_entry i l) continuous_const
+theorem isClosed_leviSubgroup : IsClosed (leviSubgroup b F : Set (GL (Fin k) F)) :=
+  (isClosed_setOfPred_forall_apply_eq (fun i l => b i ≠ b l) 0).preimage Units.continuous_val
 
 theorem isClosed_unitriangularSubgroup :
-    IsClosed (unitriangularSubgroup b F : Set (GL (Fin k) F)) := by
-  have h : (unitriangularSubgroup b F : Set (GL (Fin k) F)) =
-      (blockTriangularGroup F b : Set (GL (Fin k) F)) ∩
-        ⋂ (i) (l) (_ : b i = b l), {g : GL (Fin k) F | g i l = (1 : Matrix _ _ F) i l} := by
-    ext g
-    simp [BlockUnitriangular]
-  rw [h]
-  exact (isClosed_blockTriangularGroup b).inter <| isClosed_iInter fun i => isClosed_iInter fun l =>
-    isClosed_iInter fun _ => isClosed_eq (continuous_entry i l) continuous_const
+    IsClosed (unitriangularSubgroup b F : Set (GL (Fin k) F)) :=
+  (isClosed_setOfPred_blockTriangular.inter
+    (isClosed_setOfPred_forall_apply_eq (fun i l => b i = b l) 1)).preimage Units.continuous_val
 
 instance [LocalField F] : LocallyCompactSpace ↥(leviSubgroup b F) :=
   (isClosed_leviSubgroup b).locallyCompactSpace
@@ -90,6 +69,7 @@ def glIwasawaDecomp {k s : ℕ} {b : Fin k → Fin s} (hb : Monotone b) :
     obtain ⟨p, hp, h⟩ := exists_eq_mul_mem_integralGL g
     exact ⟨p, upperTriangularGroup_le_blockTriangularGroup hb hp, h⟩
 
+omit [LocalField F] in
 /-- An element of `GL_k(F)` which contracts the unipotent radical of `blockTriangularGroup F b`. -/
 private theorem exists_tendsto_conj_unitriangularSubgroup {k s : ℕ} (b : Fin k → Fin s) :
     ∃ c : GL (Fin k) F, ∀ u ∈ unitriangularSubgroup b F,

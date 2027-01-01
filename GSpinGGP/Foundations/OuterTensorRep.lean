@@ -328,7 +328,8 @@ theorem IsOuterTensor.isIrreducible {j : A × C →* L} {μ : UnitaryRep A} {π 
   have hv0 : ⟪v₀, v₀⟫_ℂ ≠ 0 := inner_self_ne_zero.2 hv₀
   have hPk : ∀ x, W.starProjection x = (k / ⟪v₀, v₀⟫_ℂ) • x := by
     refine DFunLike.congr_fun (hB.clm_ext (S := W.starProjection)
-      (T := (k / ⟪v₀, v₀⟫_ℂ) • ContinuousLinearMap.id ℂ σ.H) fun w v => hB.ext_inner fun w' v' => ?_)
+      (T := (k / ⟪v₀, v₀⟫_ℂ) • ContinuousLinearMap.id ℂ σ.H) fun w v =>
+        hB.ext_inner fun w' v' => ?_)
     obtain ⟨c, hc⟩ := h1 w w'
     have h2 := (hc v₀ v₀).symm.trans (hk w w')
     change _ = ⟪B w' v', (k / ⟪v₀, v₀⟫_ℂ) • B w v⟫_ℂ
@@ -435,7 +436,7 @@ theorem exists_isOuterTensor_of_isIrreducible {σ : UnitaryRep (A × C)} (hσ : 
   have hcomm' : ∀ a c x, σ.ρ (1, c) (σ.ρ (a, 1) x) = σ.ρ (a, c) x := fun a c x => by
     rw [← mul_apply_eq_comp, ← map_mul, Prod.mk_mul_mk, one_mul, mul_one]
   let act : A → M → M := fun a S => ⟨σ.ρ (a, 1) ∘L (S : π.H →L[ℂ] σ.H), fun c v => by
-    change σ.ρ (a, 1) ((S : π.H →L[ℂ] σ.H) (π.ρ c v)) = σ.ρ (1, c) (σ.ρ (a, 1) (S.1 v))
+    change σ.ρ (a, 1) ((S : π.H →L[ℂ] σ.H) (π.ρ c v)) = σ.ρ (1, c) (σ.ρ (a, 1) (S.val v))
     rw [S.property, hcomm, hcomm']⟩
   have hEi : ∀ a, ∀ x ∈ E, σA.ρ a x ∈ E := by
     rintro a _ ⟨S, rfl⟩
@@ -450,11 +451,11 @@ theorem exists_isOuterTensor_of_isIrreducible {σ : UnitaryRep (A × C)} (hσ : 
     exact congrArg (σ.ρ (a, 1)) (he w).symm
   let B : μ.H →ₗ[ℂ] π.H →ₗ[ℂ] σ.H :=
     (ContinuousLinearMap.coeLM ℂ).comp (M.subtype.comp e.symm.toLinearMap)
-  have hBe : ∀ (w : μ.H) v, B w v = (e.symm w : M).1 v := fun _ _ => rfl
+  have hBe : ∀ (w : μ.H) v, B w v = (e.symm w : M).val v := fun _ _ => rfl
   have hrho : ∀ a c (w : μ.H) v, σ.ρ (a, c) (B w v) = B (μ.ρ a w) (π.ρ c v) :=
     fun a c w v => by
       rw [hBe, hBe, hact]
-      change _ = σ.ρ (a, 1) ((e.symm w : M).1 (π.ρ c v))
+      change _ = σ.ρ (a, 1) ((e.symm w : M).val (π.ρ c v))
       rw [(e.symm w).property, hcomm]
   -- the span of the tensors is dense: its closure is invariant and contains `T v₀`
   have hdense : Dense (Submodule.span ℂ {x | ∃ w v, x = B w v} : Set σ.H) := by

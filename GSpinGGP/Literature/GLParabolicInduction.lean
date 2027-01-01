@@ -39,7 +39,12 @@ How the statement here is read off:
   unipotent radical is `unitriangularSubgroup b F`, and `leviSubgroup b F` is its standard Levi
   subgroup, the product of the `GL` of the blocks.
 3. *The representation.* `σ` is a unitary representation of `P` trivial on the unipotent radical
-  (`hU`), and irreducible and tempered on the Levi subgroup (`hσ`).
+  (`hU`), and irreducible and tempered on the Levi subgroup (`hσ`).  `IsTempered` is
+  irreducibility and weak containment in the regular representation.  The smooth vectors then form
+  an irreducible admissible representation (P. Cartier, PSPUM 33.1 (1979), Cor. 2.3 and Thm. 2.8),
+  and its coefficients satisfy the bound by `Ξ` with which the sources define "tempered"
+  (M. Cowling, U. Haagerup & R. Howe, *Almost `L²` matrix coefficients*, J. reine angew. Math. 387
+  (1988), Thm. 2; `IwasawaDecomp.exists_norm_coeff_le`).  Only this direction is needed.
 4. *Induction.* `unitaryInd J σ` is the normalized induction on the Hilbert space completion.  Its
   smooth vectors are the smooth normalized induction of the source, which is admissible.  A closed
   invariant subspace of an admissible unitary representation is the closure of its smooth vectors,
@@ -132,8 +137,8 @@ private theorem weaklyContainedIn_trivialRep_upperTriangular {k : ℕ}
     rw [one_apply_eq]
     exact h1.2 i
   have h1 : WeaklyContainedIn (trivialRep (↥P ⧸ N)) (leftRegular (↥P ⧸ N)) := by
-    refine weaklyContainedIn_leftRegular_of_comm hcomm (((integralGL F k).subgroupOf P).map (QuotientGroup.mk' N)) ?_ ?_ _
-      (trivialRep_ρ_apply _)
+    refine weaklyContainedIn_leftRegular_of_comm hcomm
+      (((integralGL F k).subgroupOf P).map (QuotientGroup.mk' N)) ?_ ?_ _ (trivialRep_ρ_apply _)
     · rw [Subgroup.coe_map]
       exact (hPc.isClosedEmbedding_subtypeVal.isCompact_preimage
         (isCompact_integralGL F k)).image continuous_quotient_mk'
