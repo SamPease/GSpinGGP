@@ -813,6 +813,7 @@ import GSpinGGP.GGP.TemperedInduction
 import GSpinGGP.TraceFormula.InducedRankOne
 import GSpinGGP.TraceFormula.TemperedRankOne
 import GSpinGGP.Sanity.InducedRankOne
+import GSpinGGP.Sanity.TemperedInduction
 import GSpinGGP.GGP.DiagCommute
 import GSpinGGP.TraceFormula.TruncatedCone
 import GSpinGGP.Foundations.InvariantForm

@@ -412,8 +412,14 @@ the axiom it tests.  `local_ggp` does not import this file.
   (`toyD_hypotheses`), and so do both conclusions (`toyD_conclusion_III_4_1_i`,
   `toyD_isIrreducible_smoothInd`); C, the second axiom gives the same there
   (`toyD_conclusion_IV_2_2_i`); automation probe (`toyD_probe`). On the proper parabolic
-  subgroup of `gl2Data`, `σ = 1` is square-integrable and not `G`-regular (`gl2_hypotheses`). Not
-  covered: a proper parabolic subgroup with `G`-regular `σ`, an infinite-dimensional `σ`.
+  subgroup of `gl2Data`, `σ = 1` is square-integrable and not `G`-regular (`gl2_hypotheses`). The
+  first axiom is a theorem for square-integrable `σ` on any Levi quotient `M_Q`, with `P = Q`
+  (`exists_embedding_refl`). In `Sanity/TemperedInduction.lean`, for it: V on `gl2Data`, `Q` the
+  Borel subgroup, `σ = 1` (`gl2_borel_conclusion`); C, for `Q = G` the conclusion implies that the
+  representation is tempered (`isTempered_of_embedding`); N, on `gl2Data`, `Q = G`, the conclusion
+  fails for the trivial representation (`gl2_not_trivialRepEmbeds`). Not covered: a proper
+  parabolic subgroup with `G`-regular `σ`, an infinite-dimensional `σ`, and for the first axiom a
+  tempered `σ` that is not square-integrable on a proper `M_Q`.
 * `waldspurger2003_prop_III_4_1_ii` (`AxiomRedTeam/SquareIntegrableInduction.lean`): the irreducible
   `π` of the hypothesis has nonzero smooth vectors (`smoothVectors_ne_bot_of_isIrreducible`), so
   that `f` and `f'` do not exist for free; for `P = P' = G` the axiom is a theorem, for irreducible
