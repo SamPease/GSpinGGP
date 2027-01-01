@@ -307,6 +307,7 @@ private theorem exists_norm_average_le (I : IwasawaDecomp ↥d.G) (hIP : I.P = I
     have b2 : c * s g ≤ c * (s y * s g * s x) := by gcongr
     rw [e]
     linarith
+  -- the pointwise bound in terms of the `Ξ` of `I`
   have hφ' : ∀ p, ‖φ p‖ ≤ S * (c₂ * (3 * c) ^ n) * (s y * s g * s x) ^ n * I.xi (z p) :=
     fun p => by
       have h4 := (hΞ (z p)).2
@@ -325,6 +326,7 @@ private theorem exists_norm_average_le (I : IwasawaDecomp ↥d.G) (hIP : I.P = I
   have hg := I.xi_nonneg g
   have hx' := hx.trans (hI x)
   have hy' := hy.trans (hI y)
+  -- integration, by the doubling principle
   have hm : I.xi x * I.xi y * I.xi g ≤
       c₁⁻¹ * IW.xiHC x * (c₁⁻¹ * IW.xiHC y) * (c₁⁻¹ * IW.xiHC g) :=
     mul_le_mul (mul_le_mul (hI x) (hI y) hy hx') (hI g) hg (mul_nonneg hx' hy')
@@ -480,26 +482,30 @@ theorem exists_norm_xiIntegral_translate_le {C₀ : Set ↥d.G} (hC₀ : IsCompa
         exact h00
     by_cases hxc : x ∈ coneLE hb hf c
     · by_cases hyc : y ∈ coneLE hb hf c
-      · refine havg f hfm hfn x y fun a ha b hb' => ?_
+      · -- both points in the truncated cone: average
+        refine havg f hfm hfn x y fun a ha b hb' => ?_
         obtain ⟨h, hh, k, hk, e⟩ := hon y hyc a ha
         obtain ⟨h', hh', k', hk', e'⟩ := hon x hxc b hb'
         have h1 := hT h h'
         rw [hh, hh', inv_one, one_mul, one_mul] at h1
         refine Eq.trans (congrArg _ (funext fun g => ?_)) h1
         exact (congrArg f (by rw [e, e']; group)).trans (hfK' _ (K₁.inv_mem hk) _ hk' _)
-      · obtain ⟨h, hh, hk⟩ := hoff y hy hyc
+      · -- `y` off the truncated cone: the value is `0`
+        obtain ⟨h, hh, hk⟩ := hoff y hy hyc
         have h1 := hT h 1
         rw [xi_one, inv_one, mul_one] at h1
         refine hzero hh ((congrArg _ (funext fun g => ?_)).trans h1)
         rw [← hfK' _ (K₁.inv_mem hk) 1 K₁.one_mem]
         exact congrArg f (by rw [Subgroup.coe_one]; group)
-    · obtain ⟨h, hh, hk⟩ := hoff x hx hxc
+    · -- `x` off the truncated cone: the value is `0`
+      obtain ⟨h, hh, hk⟩ := hoff x hx hxc
       have h1 := hT 1 h
       rw [xi_one, one_mul] at h1
       refine hzero (fun e => hh (inv_eq_one.1 e))
         ((congrArg _ (funext fun g => ?_)).trans h1)
       rw [← hfK' 1 K₁.one_mem _ hk]
       exact congrArg f (by rw [Subgroup.coe_one]; group)
+  -- reduction to the cone: `x = h₁ x₁ k₁`, `y = h₂ y₁ k₂`, and `f` is replaced by `f(k₂⁻¹ · k₁)`
   refine ⟨C₂ * C₃ * C₁ * C₁, by positivity, fun f hfm hfK hfn x y => ?_⟩
   obtain ⟨h₁, x₁, hx₁, k₁, hk₁, hx, hlex⟩ := hdec x
   obtain ⟨h₂, y₁, hy₁, k₂, hk₂, hy, hley⟩ := hdec y
