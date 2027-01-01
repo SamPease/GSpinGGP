@@ -2,12 +2,10 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import GSpinGGP.Foundations.CompactExhaustion
 import GSpinGGP.Foundations.RegularQuotient
 import GSpinGGP.GGP.Contraction
 import GSpinGGP.GGP.Levi
 import GSpinGGP.HarmonicAnalysis.UnitaryIndRegular
-import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
 
 /-!
 # Parabolic induction preserves temperedness
@@ -34,7 +32,7 @@ the trivial representation of `U` is weakly contained in `λ_U` (`WeaklyContaine
 Unitary induction preserves weak containment in the regular representation
 (`weaklyContainedIn_unitaryInd`).  An element of `G` that contracts `U`
 (`GGPData.exists_tendsto_conj_whittB`) gives the compact open subgroups of `U`
-(`exists_isOpen_isCompact_subgroup_of_tendsto_conj`).
+(`isCoeffLimit_one_of_tendsto_conj`).
 
 For `F` real or complex, `U` is a nilpotent Lie group, hence amenable, so the hypothesis of the
 first theorem holds as well; only this last point is specific to the non-archimedean case here.
@@ -76,17 +74,11 @@ theorem isCoeffLimit_one_whittU [IsUltrametricDist F] (FW : IsotropicFlag d.QW)
   have : TotallyDisconnectedSpace ↥d.G := totallyDisconnectedSpace_subgroup F d.ambient d.G
   obtain ⟨c, hc⟩ := d.exists_tendsto_conj_whittB FW FV
   -- `c` contracts `U` to `1`
-  have hc1 : ∀ u ∈ d.whittU FW FV, Tendsto (fun k : ℕ => c ^ k * u * (c ^ k)⁻¹) atTop (𝓝 1) := by
-    obtain ⟨L, hL⟩ := hc 1 (one_mem _)
-    have h1 : L = 1 := tendsto_nhds_unique (hL 1 (one_mem _)) (by simp)
-    intro u hu
-    simpa [h1] using hL u hu
-  let e := Subgroup.subgroupOfContinuousMulEquivOfLe (d.whittU_le_whittB FW FV)
-  refine isCoeffLimit_one_of_forall_exists_subgroup fun C hC => ?_
-  obtain ⟨V, hVo, hVc, hCV⟩ := exists_isOpen_isCompact_subgroup_of_tendsto_conj
-    (d.isClosed_whittU FW FV) hc1 (hC.image e.continuous)
-  exact ⟨V.comap e.toMonoidHom, hVo.preimage e.continuous,
-    e.toHomeomorph.isCompact_preimage.2 hVc, fun u hu => hCV ⟨u, hu, rfl⟩⟩
+  refine isCoeffLimit_one_of_tendsto_conj (d.isClosed_whittU FW FV) (d.whittU_le_whittB FW FV)
+    (c := c) fun u hu => ?_
+  obtain ⟨L, hL⟩ := hc 1 (one_mem _)
+  have h1 : L = 1 := tendsto_nhds_unique (hL 1 (one_mem _)) (by simp)
+  simpa [h1] using hL u hu
 
 variable {d} in
 /-- **A representation parabolically induced from a tempered one is tempered** (Beuzart-Plessis,

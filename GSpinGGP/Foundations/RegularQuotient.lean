@@ -2,9 +2,11 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.Foundations.CompactExhaustion
 import GSpinGGP.Foundations.HaarNormalQuotient
 import GSpinGGP.Foundations.RegularSubgroup
 import GSpinGGP.Foundations.WeilMeasureSES
+import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
 
 /-!
 # Weak containment in the regular representation: from a quotient to the group
@@ -16,7 +18,9 @@ function `1` on `N` is a limit, uniformly on compact sets, of sums of diagonal c
 `π ≺ λ_P` as a representation of `P` (`WeaklyContainedIn.comap_mk`).
 
 The hypothesis on `N` holds when every compact subset of `N` lies in a compact open subgroup
-(`isCoeffLimit_one_of_forall_exists_subgroup`), e.g. for unipotent `p`-adic groups.  Unipotent real
+(`isCoeffLimit_one_of_forall_exists_subgroup`), e.g. when an element of an ambient totally
+disconnected group contracts `N` to `1` (`isCoeffLimit_one_of_tendsto_conj`), as for unipotent
+radicals over `p`-adic fields.  Unipotent real
 groups are nilpotent, hence amenable, and satisfy it too.
 -/
 
@@ -60,6 +64,22 @@ theorem isCoeffLimit_one_of_forall_exists_subgroup {N : Type u} [Group N] [Topol
       mul_inv_cancel₀ hm.ne', Complex.ofReal_one]
   rw [h1, sub_self, norm_zero]
   exact hε.le
+
+/-- **A contracted subgroup is amenable**, in the form `1 ≺ λ_U`: for a closed subgroup `U` of a
+totally disconnected locally compact group `G`, and `c ∈ G` with `c^k u c^{-k} → 1` for `u ∈ U`.
+`U` is considered as a subgroup of any subgroup `P ⊇ U`. -/
+theorem isCoeffLimit_one_of_tendsto_conj {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [LocallyCompactSpace G] [T2Space G] [TotallyDisconnectedSpace G]
+    {U P : Subgroup G} (hU : IsClosed (U : Set G)) (hUP : U ≤ P) {c : G}
+    (hc : ∀ u ∈ U, Tendsto (fun k : ℕ => c ^ k * u * (c ^ k)⁻¹) atTop (𝓝 1))
+    [LocallyCompactSpace ↥(U.subgroupOf P)] [MeasurableSpace ↥P] [BorelSpace ↥P] :
+    IsCoeffLimit (leftRegular ↥(U.subgroupOf P)) fun _ => 1 := by
+  let e := Subgroup.subgroupOfContinuousMulEquivOfLe hUP
+  refine isCoeffLimit_one_of_forall_exists_subgroup fun C hC => ?_
+  obtain ⟨V, hVo, hVc, hCV⟩ :=
+    exists_isOpen_isCompact_subgroup_of_tendsto_conj hU hc (hC.image e.continuous)
+  exact ⟨V.comap e.toMonoidHom, hVo.preimage e.continuous,
+    e.toHomeomorph.isCompact_preimage.2 hVc, fun u hu => hCV ⟨u, hu, rfl⟩⟩
 
 variable {P : Type u} [Group P] [TopologicalSpace P] [IsTopologicalGroup P]
   [LocallyCompactSpace P] [T2Space P] [MeasurableSpace P] [BorelSpace P]
