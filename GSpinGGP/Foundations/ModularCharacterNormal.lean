@@ -10,6 +10,9 @@ import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 
 `TopologicalGroup.IsSES.modularCharacter_map`: for a short exact sequence `1 → A → B → C → 1` of
 locally compact groups, the modular character of `B` restricts to that of `A`.
+
+`MeasureTheory.Measure.modularCharacter_continuousMulEquiv`: an isomorphism of topological groups
+carries one modular character to the other.
 -/
 
 open MeasureTheory Measure

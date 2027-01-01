@@ -824,5 +824,6 @@ import GSpinGGP.TraceFormula.TemperedAsymptotics
 import GSpinGGP.Sanity.TemperedAsymptotics
 import GSpinGGP.TraceFormula.MirabolicConvergence
 import GSpinGGP.TraceFormula.MirabolicExpansion
+import GSpinGGP.TraceFormula.MirabolicInduction
 import GSpinGGP.TraceFormula.MirabolicLift
 import GSpinGGP.TraceFormula.MirabolicUnfolding

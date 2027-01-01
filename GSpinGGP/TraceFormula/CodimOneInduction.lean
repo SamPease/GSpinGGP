@@ -26,8 +26,8 @@ character `δ_{H_Q̄}`, and `σ` a unitary representation of `Q̄/U`.
 * `GGPData.integrable_Lsigma`: the integral converges absolutely on smooth vectors if `r = 0`,
   `H Q̄` is open, and `σ` is tempered and trivial on `A_{G,H}`.
 * `GGPData.exists_norm_Lsigma_le`: under the same hypotheses on `H Q̄` and `σ`, `𝓛_σ` is bounded on
-  the vectors fixed by an open subgroup; `GGPData.Lsigma_eq_zero_of_le_topologicalClosure`: its
-  vanishing there can be tested on a dense subspace.
+  the vectors fixed by an open subgroup; `GGPData.Lsigma_eq_zero_of_le_closure_span`: its
+  vanishing there can be tested on a set with dense span.
 * `GGPData.integrable_matCoeff_and_Lpi_eq_integral`: for `r = 0` the form `𝓛_π` is an absolutely
   convergent integral.
 * `GGPData.exists_Lpi_parInd_eq`: `𝓛_π(f, f') = c ∫∫_{(H_Q̄\H)²} 𝓛_σ(f(x), f'(y)) dx dy` for
@@ -225,23 +225,40 @@ theorem Lsigma_add_right (hr : d.r = 0) (D : d.ParIndData)
   exact (congrArg _ ((congrArg (fun u : D.σ.H => ⟪u, v⟫_ℂ) (map_add _ _ _)).trans
     (inner_add_left (𝕜 := ℂ) (E := D.σ.H) _ _ _))).trans (mul_add _ _ _)
 
-/-- **The vanishing of `𝓛_σ` can be tested on a dense subspace** `M` of the vectors fixed by an open
-subgroup (Beuzart-Plessis, Astérisque 418, p. 175), by `exists_norm_Lsigma_le`. -/
-theorem Lsigma_eq_zero_of_le_topologicalClosure (hr : d.r = 0) (D : d.ParIndData)
+/-- **The vanishing of `𝓛_σ` can be tested on a set** `S` of vectors fixed by an open subgroup, if
+`S` is stable under scalars and its span is dense in the fixed vectors (Beuzart-Plessis,
+Astérisque 418, p. 175), by `exists_norm_Lsigma_le`. -/
+theorem Lsigma_eq_zero_of_le_closure_span (hr : d.r = 0) (D : d.ParIndData)
     (hopen : IsOpen ((d.H : Set ↥d.G) * (D.P : Set ↥d.G)))
     (hσ : WeaklyContainedIn D.σ (leftRegular (d.LeviQuot D.FW D.FV))) (hA : TrivialOnAGH D)
     {K' : Subgroup (d.LeviQuot D.FW D.FV)} (hK' : IsOpen (K' : Set (d.LeviQuot D.FW D.FV)))
-    {M : Submodule ℂ D.σ.H} (hM : M ≤ fixedSpace D.σ K')
-    (hcl : fixedSpace D.σ K' ≤ M.topologicalClosure)
-    (h0 : ∀ v ∈ M, ∀ v' ∈ M, d.Lsigma D v v' = 0) :
+    {S : Set D.σ.H} (hS : S ⊆ fixedSpace D.σ K') (hsmul : ∀ (a : ℂ), ∀ x ∈ S, a • x ∈ S)
+    (hcl : fixedSpace D.σ K' ≤ (Submodule.span ℂ S).topologicalClosure)
+    (h0 : ∀ v ∈ S, ∀ v' ∈ S, d.Lsigma D v v' = 0) :
     ∀ v ∈ fixedSpace D.σ K', ∀ v' ∈ fixedSpace D.σ K', d.Lsigma D v v' = 0 := by
   obtain ⟨C, -, hle⟩ := exists_norm_Lsigma_le hr D hopen hσ hK'
   have hs : fixedSpace D.σ K' ≤ smoothVectors D.σ := fixedSpace_le_smoothVectors _ hK'
+  have hM : Submodule.span ℂ S ≤ fixedSpace D.σ K' := Submodule.span_le.2 hS
+  have hMs := hM.trans hs
   have hl := @Lsigma_add_left _ _ _ d hr D hopen hσ hA
   have hr := @Lsigma_add_right _ _ _ d hr D hopen hσ hA
+  have h1 : ∀ x ∈ S, ∀ y ∈ Submodule.span ℂ S, d.Lsigma D x y = 0 := by
+    intro x hx y hy
+    have hxs := hs (hS hx)
+    induction hy using Submodule.closure_induction with
+    | zero => simpa using hr hxs (Submodule.zero_mem _) (Submodule.zero_mem _)
+    | add a b ha hb iha ihb => rw [hr hxs (hMs ha) (hMs hb), iha, ihb, add_zero]
+    | smul_mem a y hy => exact h0 x hx _ (hsmul a y hy)
+  have h2 : ∀ x ∈ Submodule.span ℂ S, ∀ y ∈ Submodule.span ℂ S, d.Lsigma D x y = 0 := by
+    intro x hx y hy
+    have hys := hMs hy
+    induction hx using Submodule.closure_induction with
+    | zero => simpa using hl (Submodule.zero_mem _) (Submodule.zero_mem _) hys
+    | add a b ha hb iha ihb => rw [hl (hMs ha) (hMs hb) hys, iha, ihb, add_zero]
+    | smul_mem a x hx => exact h1 _ (hsmul a x hx) y hy
   exact eq_zero_of_le_topologicalClosure₂ (T := d.Lsigma D) hM hcl
     (fun a ha b hb v' hv' => hl (hs ha) (hs hb) (hs hv'))
-    (fun v hv a ha b hb => hr (hs hv) (hs ha) (hs hb)) hle h0
+    (fun v hv a ha b hb => hr (hs hv) (hs ha) (hs hb)) hle h2
 
 /-- For `r = 0` the form `𝓛_π` is an absolutely convergent integral (Thesis §9.2;
 Beuzart-Plessis, Astérisque 418, §7.2, p. 162, with `ξ = 1`). -/
@@ -259,10 +276,7 @@ theorem integrable_matCoeff_and_Lpi_eq_integral (hr : d.r = 0) {χ : CentralChar
   -- the coefficient is right `A_{G,H}`-invariant
   have hinv : ∀ h : ↥d.H, ∀ a ∈ d.AGHinH,
       d.matCoeff π e e' ((h * a : ↥d.H) : ↥d.G) = d.matCoeff π e e' h := fun h a ha => by
-    have h1 : π.ρ (a : ↥d.G) = 1 := by
-      refine (hπ.hasCentralChar ⟨a, d.AGH_le_AG ha⟩).trans ?_
-      change (χ.toHom ⟨a, d.AGH_le_AG ha⟩ : ℂ) • _ = _
-      rw [χ.trivial_AGH a ha, Circle.coe_one, one_smul]
+    have h1 : π.ρ (a : ↥d.G) = 1 := hπ.rho_eq_one ha
     rw [matCoeff, Subgroup.coe_mul, map_mul, h1, mul_one, matCoeff]
   have hm : Measurable fun q : d.HmodAGH => d.matCoeff π e e' (Quotient.out q : ↥d.H) :=
     measurable_comp_out_of_invariant d.AGHinH (f := fun h : ↥d.H => d.matCoeff π e e' h)

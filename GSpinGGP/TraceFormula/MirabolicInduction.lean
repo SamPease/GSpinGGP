@@ -7,7 +7,32 @@ import GSpinGGP.GGP.GLLiftLevi
 import GSpinGGP.TraceFormula.CodimOneInduction
 import GSpinGGP.TraceFormula.MirabolicExpansion
 
-/-! # WIP -/
+/-!
+# The stabilizer of `Z'` in `GSpin(Ṽ) × GSpin(V₁)`, and the forms `𝓛_σ` and `𝒫²`
+
+Let `d` be a GGP datum for `W ⊂ V`, `Ṽ = d.QV` and `d.auxData` the pair `(Ṽ, V₁)` of codimension
+one (Thesis §9.3; Beuzart-Plessis, Astérisque 418, §7.4).  Let `Q̄` be the stabilizer of the
+isotropic subspace `Z'` of `V₁` in `GSpin(Ṽ) × GSpin(V₁)`, given by a flag `F_V` of length at most
+`1` with `F_V.top = Z'` and a flag `F_W` with `F_W.top = 0`.
+
+* `GGPData.exists_auxStab_equiv_HQ`, `GGPData.exists_auxBar_equiv_HQ`: `y ↦ (y, y)` identifies the
+  stabilizer `auxStab` of `Z'` in `GSpin(Ṽ)` with `H_Q̄ = H ∩ Q̄`, and `auxStab/A` with
+  `H_Q̄/A_{G,H}`.
+* `GGPData.exists_mirabolicLeviEquiv`: the Levi quotient of `Q̄` is `GL(Z') × G̃(F)`.
+* `GGPData.mk_diag_eq_mk`: the class in it of an element `(y, y)` of `H_Q̄`.
+* `GGPData.exists_Lsigma_eq_mirabolicIntegral_of_inner_eq`: `𝓛_σ(x, x') = c 𝒫²_{w,w'}(φ)` with
+  `c > 0`, for `φ` the coefficient of `π` at `v, v'`, if the coefficient of `σ` at `x, x'` is on
+  `H_Q̄` the product of those of `μ` and `π`.  For `σ = μ ⊠ π` this holds at `x = w ⊗ v`,
+  `x' = w' ⊗ v'`.
+* `GGPData.integrable_mirabolicIntegral_of_inner_eq`: in that case `𝒫²_{w,w'}(φ)` converges
+  absolutely, if `H Q̄` is open and `σ` is tempered.
+
+**Three cases.**  Everything except the last theorem holds over every local field.  The last one is
+for non-archimedean `F`, since it uses `integrable_Lsigma`, where smooth vectors are those fixed by
+an open subgroup.  The change of variables is the same over `ℝ` and `ℂ`.  The passage from pure
+tensors `w ⊗ v` to all smooth vectors of `σ` is different there: continuity of `𝓛_σ` in the Fréchet
+topology replaces the bound of `exists_norm_Lsigma_le` on the vectors fixed by an open subgroup.
+-/
 
 noncomputable section
 
@@ -34,6 +59,7 @@ private theorem diag_eq_pair (y : GSpin d.QV) :
     (GSpin.map_comp (QuadraticMap.Isometry.inl d.auxData.QW d.auxData.QZ) d.auxIso.toIsometry
       d.nondeg_QV d.auxData.nondeg y).symm
 
+omit [LocalField F] in
 private theorem len_eq_zero_of_top_eq_bot {V : Type*} [AddCommGroup V] [Module F V]
     {Q : QuadraticForm F V} {FL : IsotropicFlag Q} (h : FL.top = ⊥) : FL.len = 0 := by
   by_contra h0
