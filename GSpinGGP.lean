@@ -832,6 +832,7 @@ import GSpinGGP.HarmonicAnalysis.GLTempered
 import GSpinGGP.Literature.GLParabolicInduction
 import GSpinGGP.Sanity.OuterTensorRep
 import GSpinGGP.Sanity.LpiComparison
+import GSpinGGP.Sanity.MirabolicComparison
 import GSpinGGP.TraceFormula.MirabolicConvergence
 import GSpinGGP.TraceFormula.MirabolicExpansion
 import GSpinGGP.TraceFormula.MirabolicInduction
