@@ -202,6 +202,17 @@ theorem multiTorus_map_inv (ts : List Fˣ) :
     exact ((Commute.inv_inv (levelTorus_commute hb hf
       (multiTorus_mem_fixer hb hf ts (j + 2)) t))).eq
 
+/-- The split torus with all coordinates `1` is trivial. -/
+theorem multiTorus_replicate_one (k : ℕ) :
+    ∀ j, multiTorus hb hf j (List.replicate k 1) = 1 := by
+  induction k with
+  | zero => exact fun j => rfl
+  | succ k ih =>
+    intro j
+    have h := levelTorus_mul hb hf j 1 1
+    rw [List.replicate_succ, multiTorus_cons, ih, one_mul]
+    exact mul_eq_left.1 (h.symm.trans (by rw [mul_one]))
+
 end Multi
 
 /-! ## Changing the signs of the basis -/
@@ -344,6 +355,12 @@ def InChamber (n l j : ℕ) (ts : List Fˣ) : Prop :=
 
 theorem inChamber_nil {n l j : ℕ} (h : l ≤ j) : InChamber (F := F) n l j [] :=
   ⟨by simp [numPairs]; omega, List.Pairwise.nil, fun _ _ h => by simp at h⟩
+
+/-- The coordinates `(1, …, 1)` lie in the chamber. -/
+theorem inChamber_replicate_one (n l j : ℕ) :
+    InChamber (F := F) n l j (List.replicate (numPairs l j) 1) := by
+  refine ⟨List.length_replicate, List.pairwise_replicate.2 (Or.inr (by simp)), fun _ t ht => ?_⟩
+  rw [List.eq_of_mem_replicate ht]; simp
 
 /-- **Chamber adjustment.** Prepending to a chamber element of level `j + 2` a coordinate
 `t` with `‖t‖ ≤ min(1, ‖t₁‖, ‖t₁‖⁻¹)` gives a chamber element of level `j`. -/

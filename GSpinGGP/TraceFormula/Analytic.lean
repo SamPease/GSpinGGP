@@ -786,6 +786,10 @@ theorem xiHG_mkHG (C : Set ↥d.G) (g : ↥d.G) :
   unfold xiHG relXi relVol
   rw [e]
 
+/-- `Ξ^{H\G}_C` is Borel measurable for `C` compact. -/
+theorem measurable_xiHG {C : Set ↥d.G} (hC : IsCompact C) : Measurable (d.xiHG C) :=
+  d.isInvariantQuotient_mkHG.measurable_of_relXi d.isQuotientMap_mkHG hC (d.xiHG_mkHG C)
+
 theorem xiHG_nonneg (C : Set ↥d.G) (q : d.HGQuot) : 0 ≤ d.xiHG C q := by
   obtain ⟨g, rfl⟩ := d.mkHG_surjective q
   rw [xiHG_mkHG]; exact relXi_nonneg _ _

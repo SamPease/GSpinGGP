@@ -2,6 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.Foundations.UnitriangularHaar
 import GSpinGGP.Foundations.WeilUnfolding
 import GSpinGGP.GGP.MirabolicTopology
 
@@ -17,7 +18,8 @@ Thesis (9.3.14).  The scalars `F^× ⊆ GSpin(Ṽ)` lie in `D`; write `D̄ = D /
 * `GGPData.auxBarH`, the preimage of the unitriangular group `N_r`, is `H̃ / A_{G̃,H̃}`
   (`GGPData.exists_auxBarH_equiv`); it is closed and the modular character is `1` on it.
 * `GGPData.isWeilMeasure_auxBar`: the invariant measure on `(H̃/A)\D̄` for a right Haar measure of
-  `D̄` is, up to a positive constant, the invariant measure of `N_r\GL_r`.
+  `D̄` is, up to a positive constant, the invariant measure of `N_r\GL_r`;
+  `GGPData.exists_isWeilMeasure_auxBar`: it exists and is σ-finite.
 
 Everything is stated for every local field, so for the non-archimedean, real and complex cases
 alike, including `r = 0` and `W̃ = 0`.
@@ -75,6 +77,12 @@ def auxBarMirabolic : d.auxBar →* ↥(glMirabolic d.r K) :=
   QuotientGroup.lift d.auxCent
     (((MonoidHom.fst _ _).comp d.auxProj).codRestrict _ d.auxProj_fst_mem) fun _ hz =>
       d.auxProj_fst_of_mem_auxCent hz
+
+/-- `auxBarMirabolic` at a chosen representative. -/
+theorem auxProj_out_fst (q : d.auxBar) :
+    (d.auxProj (Quotient.out q)).1 = (d.auxBarMirabolic q : GL (Fin (d.r + 1)) K) := by
+  conv_rhs => rw [← Quotient.out_eq q]
+  rfl
 
 /-- **The projection `H_{Q̄} / K^× → GL(Z' ∩ Ṽ)`.**  Unified: any field with `2` invertible. -/
 def auxBarProj : ↥d.auxStab ⧸ d.auxCent →* GL (Fin d.r) K :=
@@ -193,6 +201,33 @@ theorem isWeilMeasure_auxBar
   rw [he]
   exact isWeilMeasure_comap_of_isSES hSES (isClosed_upperUnitriangularGroup _ _) _ μU m hm μD μS
 
+/-- **The invariant measure of `(H̃/A)\(H_{Q̄}/F^×)` exists**, as a multiple of the image of the one
+of `N_r\GL_r` under the homeomorphism `ē` inverse to `auxBarProj`.  Unified: every local field. -/
+theorem exists_isWeilMeasure_auxBar
+    [MeasurableSpace (GL (Fin d.r) F)] [BorelSpace (GL (Fin d.r) F)]
+    (μU : Measure ↥(upperUnitriangularGroup (Fin d.r) F)) [μU.IsHaarMeasure]
+    {m : Measure (CosetSpace (upperUnitriangularGroup (Fin d.r) F).subtype)}
+    (hm : IsWeilMeasure (upperUnitriangularGroup (Fin d.r) F).subtype Measure.haar μU m) :
+    ∀ (μS : Measure ↥d.auxBarH) [μS.IsHaarMeasure] [μS.IsMulRightInvariant],
+      ∃ (ē : CosetSpace (upperUnitriangularGroup (Fin d.r) F).subtype ≃ₜ
+          CosetSpace d.auxBarH.subtype) (c : ENNReal),
+        (∀ y, ē (CosetSpace.mk _ (d.auxBarProj y)) = CosetSpace.mk _ y) ∧ c ≠ 0 ∧ c ≠ ⊤ ∧
+        SigmaFinite (c • m.map ē) ∧ IsWeilMeasure d.auxBarH.subtype
+          ((Measure.haar : Measure (↥d.auxStab ⧸ d.auxCent)).withDensity fun y =>
+            (modularCharacter y : ENNReal)) μS (c • m.map ē) := by
+  intro μS _ _
+  have := isMulRightInvariant_unitriangular μU
+  have hψ := d.isOpenQuotientMap_auxBarProj
+  have hSES : TopologicalGroup.IsSES d.auxBarProj.ker.subtype d.auxBarProj :=
+    .ofIsOpenQuotientMap hψ _ (isClosed_singleton.preimage hψ.continuous) fun _ => Iff.rfl
+  let ē := (CosetSpace.quotHomeomorphOfSES hSES (upperUnitriangularGroup (Fin d.r) F)).symm
+  have hē : ∀ y, ē (CosetSpace.mk _ (d.auxBarProj y)) = CosetSpace.mk _ y := fun y =>
+    (Homeomorph.symm_apply_eq _).2 rfl
+  obtain ⟨c, hc0, hc, hw⟩ := d.isWeilMeasure_auxBar Measure.haar μS μU hm ē hē
+  have hw' := hw
+  rw [← Measure.inv_eq_withDensity_modularCharacter_of_regular] at hw'
+  exact ⟨ē, c, hē, hc0, hc, hw'.sigmaFinite d.isClosed_auxBarH.isClosedEmbedding_subtypeVal, hw⟩
+
 /-- **The subgroup `auxBarH` of `H_{Q̄}/F^×` is `H̃(F)/A_{G̃,H̃}(F)`**, through
 `y ↦ (auxProj(y)₂, y)`.  Unified: every local field; for `F` non-archimedean the target is
 `d.HmodAGH`. -/
@@ -221,6 +256,22 @@ theorem exists_auxBarH_equiv : ∃ e : ↥d.auxBarH ≃ₜ* (↥d.H ⧸ d.AGH.su
       exact (QuotientGroup.eq_one_iff _).trans (d.auxToG_mem_AGH_iff.symm.trans
         (QuotientGroup.eq_one_iff (N := d.AGH.subgroupOf d.H) (k y)).symm)
   exact ⟨e, fun y hy h hh => by rw [show h = k ⟨y, hy⟩ from Subtype.ext hh]; exact he ⟨y, hy⟩⟩
+
+/-- The inverse of the isomorphism of `exists_auxBarH_equiv`, on representatives: `e⁻¹(q)` is the
+class of the `y₀ ∈ H_{Q̄}` which `auxToG` maps to the representative of `q`.
+Unified: every local field. -/
+theorem exists_symm_eq_mk {e : ↥d.auxBarH ≃ₜ* (↥d.H ⧸ d.AGH.subgroupOf d.H)}
+    (he : ∀ (y : ↥d.auxStab) (hy : QuotientGroup.mk y ∈ d.auxBarH) (h : ↥d.H),
+      (h : ↥d.G) = d.pair ((d.auxProj y).2, (y : GSpin d.QV)) →
+        e ⟨QuotientGroup.mk y, hy⟩ = QuotientGroup.mk h) (q : ↥d.H ⧸ d.AGH.subgroupOf d.H) :
+    ∃ y₀ ∈ d.auxH, d.auxToG y₀ = (Quotient.out q : ↥d.H) ∧
+      (e.symm q : ↥d.auxStab ⧸ d.auxCent) = QuotientGroup.mk y₀ := by
+  obtain ⟨y₀, hy₀, hh⟩ : ((Quotient.out q : ↥d.H) : ↥d.G) ∈ d.auxH.map d.auxToG :=
+    d.map_auxToG_auxH.symm ▸ (Quotient.out q : ↥d.H).property
+  have hm : (QuotientGroup.mk y₀ : ↥d.auxStab ⧸ d.auxCent) ∈ d.auxBarH := d.mk_mem_auxBarH_iff.2 hy₀
+  refine ⟨y₀, hy₀, hh, congrArg Subtype.val (?_ : e.symm q = ⟨QuotientGroup.mk y₀, hm⟩)⟩
+  rw [ContinuousMulEquiv.symm_apply_eq, he y₀ hm (Quotient.out q) hh.symm]
+  exact (Quotient.out_eq q).symm
 
 end LocalField
 

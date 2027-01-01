@@ -329,6 +329,24 @@ theorem prop_8_4_1_vi (C₀ : Set ↥d.G) (hC₀ : IsCompact C₀) (hC₀' : (in
     have h2 := d.xiHG_nonneg C₀ (d.mkHG x)
     positivity
 
+/-- The seminorms of `𝒞(A_G(F)\G(F), χ⁻¹)` are nonnegative. -/
+theorem schwartzSeminorm_nonneg (d : GGPData F) (IW : d.IwasawaDatum) (D : ℕ) (f : ↥d.G → ℂ) :
+    0 ≤ d.schwartzSeminorm IW D f := Real.iSup_nonneg fun _ =>
+  mul_nonneg (mul_nonneg (norm_nonneg _) (inv_nonneg.2 (IW.toIwasawaDecomp.xi_nonneg _)))
+    (pow_nonneg (d.isLogNorm_logNormModAG.nonneg _) _)
+
+/-- `|f| ≤ ‖f‖_D Ξ^G σ_{A_G\G}^{-D}` for `f ∈ 𝒞(A_G(F)\G(F), χ⁻¹)`. -/
+theorem norm_le_schwartzSeminorm_mul_weight {IW : d.IwasawaDatum} {f : ↥d.G → ℂ}
+    (hf : f ∈ d.HCSchwartzChi χ IW) (D : ℕ) (g : ↥d.G) :
+    ‖f g‖ ≤ d.schwartzSeminorm IW D f * IW.weight D g := by
+  have h1 : ‖f g‖ * (IW.xiHC g)⁻¹ * d.logNormModAG g ^ D ≤ d.schwartzSeminorm IW D f :=
+    le_ciSup (((d.mem_HCSchwartzChi_iff χ).1 hf).2.2 D) g
+  have hξ : 0 < IW.xiHC g := IW.toIwasawaDecomp.xi_pos g
+  have hσ := d.isLogNorm_logNormModAG.pos g
+  calc ‖f g‖ = ‖f g‖ * (IW.xiHC g)⁻¹ * d.logNormModAG g ^ D * IW.weight D g := by
+        unfold IwasawaDatum.weight; field_simp
+    _ ≤ _ := mul_le_mul_of_nonneg_right h1 (IW.weight_nonneg D g)
+
 /-- **The bound for `K(f, x)`** (BP, proof of Thm 8.1.1(i)): if `|f| ≤ M Ξ^G σ_{A_G\G}^{-D}` then
 `|K(f, x)| ≤ C M Ξ^{H\G}(x)² σ_{H\G}(x)^{d'}`; `f` need not be measurable. This form involves no
 compact open subgroup and is the one to use over `ℝ` and `ℂ`. -/
@@ -370,20 +388,10 @@ theorem kernelK_bound (d : GGPData F) (χ : CentralCharOn d) (ψ : NontrivialAdd
           C * d.schwartzSeminorm IW n f * d.xiHG C₀ (d.mkHG x) ^ 2 *
             d.logNormHG (d.mkHG x) ^ d₀ := by
   obtain ⟨D, C, d', -, hd', hle⟩ := exists_norm_kernelK_le ψ C₀ hC₀ hC₀' IW
-  refine ⟨d', hd', fun K' _ _ => ⟨C, D, fun f hf _ x => ?_⟩⟩
-  have hb := ((d.mem_HCSchwartzChi_iff χ).1 hf).2.2 D
-  have hs : ∀ g, ‖f g‖ * (IW.xiHC g)⁻¹ * d.logNormModAG g ^ D ≤ d.schwartzSeminorm IW D f :=
-    fun g => le_ciSup hb g
-  have hxi : ∀ g, 0 < IW.xiHC g := IW.toIwasawaDecomp.xi_pos
-  have hσ := d.isLogNorm_logNormModAG.pos
-  refine hle f _ ((by have := hxi 1; have := hσ 1; positivity : (0 : ℝ) ≤ _).trans (hs 1))
-    (fun g => ?_) x
-  have h1 := hxi g
-  have h2 := hσ g
-  have h3 := hs g
-  rw [← div_eq_mul_inv, le_div_iff₀ (by positivity), ← div_le_iff₀ h1]
-  calc _ = ‖f g‖ * (IW.xiHC g)⁻¹ * d.logNormModAG g ^ D := by ring
-    _ ≤ _ := h3
+  refine ⟨d', hd', fun K' _ _ => ⟨C, D, fun f hf _ x => hle f _ (d.schwartzSeminorm_nonneg IW D f)
+    (fun g => ?_) x⟩⟩
+  rw [mul_assoc]
+  exact norm_le_schwartzSeminorm_mul_weight hf D g
 
 end GGPData
 

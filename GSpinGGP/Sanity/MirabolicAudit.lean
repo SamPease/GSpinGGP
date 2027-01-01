@@ -187,46 +187,22 @@ theorem rankOne_unfolding : let d := rankOne (K := F)
             ((δ (o q) (-(1 / 2)) * δ (o q') (-(1 / 2)) : ℝ) : ℂ) ∂m ∂m := by
   intro d
   borelize (GL (Fin d.r) F)
-  have : ProperSpace F := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace F
-  let U := upperUnitriangularGroup (Fin d.r) F
-  have hψ := d.isOpenQuotientMap_auxBarProj
-  have hUc : IsClosed (U : Set (GL (Fin d.r) F)) := isClosed_upperUnitriangularGroup _ _
-  have hSc := d.isClosed_auxBarH
-  have : LocallyCompactSpace ↥U := hUc.locallyCompactSpace
-  have : LocallyCompactSpace ↥d.auxBarH := hSc.locallyCompactSpace
-  have : SecondCountableTopology ↥U := TopologicalSpace.Subtype.secondCountableTopology _
-  -- unimodularity: `U` is trivial, and `δ = 1` on `H̃/A`
-  have : Subsingleton ↥U := by
+  have : LocallyCompactSpace ↥(upperUnitriangularGroup (Fin d.r) F) :=
+    (isClosed_upperUnitriangularGroup _ _).locallyCompactSpace
+  have : LocallyCompactSpace ↥d.auxBarH := d.isClosed_auxBarH.locallyCompactSpace
+  have hS : ∀ s : ↥d.auxBarH, modularCharacter s = 1 := by
     have : Subsingleton (Fin d.r) := inferInstanceAs (Subsingleton (Fin 1))
-    refine ⟨fun a b => Subtype.ext (Units.ext (Matrix.ext fun i j => ?_))⟩
-    rw [Subsingleton.elim j i]
-    exact ((UpperUnitriangularGroup.mem_iff.1 a.property).2 i).trans
-      ((UpperUnitriangularGroup.mem_iff.1 b.property).2 i).symm
-  have hU : ∀ u : ↥U, modularCharacter u = 1 := fun u => by
-    rw [Subsingleton.elim u 1, map_one]
-  have hS := modularCharacter_comap_eq_one hψ U modularCharacter_GL_eq_one hU
-    d.modularCharacter_auxBarH
-  have : (haar : Measure ↥U).IsMulRightInvariant :=
-    Measure.isMulRightInvariant_of_modularCharacter_eq_one_of_regular haar hU
-  have : (haar : Measure (GL (Fin d.r) F)).IsMulRightInvariant := isMulRightInvariant_haar_GL
+    exact modularCharacter_comap_eq_one d.isOpenQuotientMap_auxBarProj
+      (upperUnitriangularGroup (Fin d.r) F) modularCharacter_GL_eq_one
+      (fun u => by rw [Subsingleton.elim u 1, map_one]) d.modularCharacter_auxBarH
   have : (haar : Measure ↥d.auxBarH).IsMulRightInvariant :=
     Measure.isMulRightInvariant_of_modularCharacter_eq_one_of_regular haar hS
-  -- the invariant measure of `U\GL_r`, transported to `(H̃/A)\(H_{Q̄}/F^×)`
-  obtain ⟨m, hm, _⟩ := weil_quotient U.subtype continuous_subtypeVal
-    hUc.isClosedEmbedding_subtypeVal (haar : Measure (GL (Fin d.r) F)) (haar : Measure ↥U)
-  have hSES : TopologicalGroup.IsSES d.auxBarProj.ker.subtype d.auxBarProj :=
-    .ofIsOpenQuotientMap hψ _ (isClosed_singleton.preimage hψ.continuous) fun _ => Iff.rfl
-  let ē := (CosetSpace.quotHomeomorphOfSES hSES U).symm
-  obtain ⟨c, -, -, hw⟩ := d.isWeilMeasure_auxBar haar haar haar hm ē fun y =>
-    (Homeomorph.symm_apply_eq _).2 rfl
-  have : IsFiniteMeasureOnCompacts (c • m.map ē) := by
-    have hw' := hw
-    rw [← Measure.inv_eq_withDensity_modularCharacter_of_regular] at hw'
-    exact hw'.isFiniteMeasureOnCompacts continuous_subtypeVal hSc.isClosedEmbedding_subtypeVal
-  have : SigmaFinite (c • m.map ē) := SigmaFinite.of_isFiniteMeasureOnCompacts _
+  obtain ⟨m, hm⟩ := exists_isWeilMeasure_unitriangular
+    (haar : Measure ↥(upperUnitriangularGroup (Fin d.r) F))
+  obtain ⟨_, _, _, _, _, _, hw⟩ := d.exists_isWeilMeasure_auxBar haar hm haar
   exact ⟨haar, haar, _, inferInstance, inferInstance, hw, fun ζ _ _ _ hW hW' hWm hWm' hφ hfin =>
-    integral_mul_coefficient_eq hSc haar haar d.modularCharacter_auxBarH hw ζ hW hW' hWm hWm' hφ
-      hfin⟩
+    integral_mul_coefficient_eq d.isClosed_auxBarH haar haar d.modularCharacter_auxBarH hw ζ
+      hW hW' hWm hWm' hφ hfin⟩
 
 /-! ## 4. The Levi quotient -/
 

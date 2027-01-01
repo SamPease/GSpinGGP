@@ -546,7 +546,7 @@ theorem translate_mem_weakSchwartzChi {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSch
     isChiEquivariant_translate hχ x y, n, hn.translate x y⟩
 
 /-- `𝒞(A_G(F)\G(F), χ⁻¹)` is stable under left and right translation. -/
-private theorem translate_mem_HCSchwartzChi {f : ↥d.G → ℂ} (hf : f ∈ d.HCSchwartzChi χ IW)
+theorem translate_mem_HCSchwartzChi {f : ↥d.G → ℂ} (hf : f ∈ d.HCSchwartzChi χ IW)
     (x y : ↥d.G) : (fun g => f (x⁻¹ * g * y)) ∈ d.HCSchwartzChi χ IW := by
   have := d.isMulRightInvariant_haar_G
   obtain ⟨⟨K', hK'o, -, hK'⟩, hχ, hdec⟩ := (d.mem_HCSchwartzChi_iff χ).1 hf
