@@ -43,7 +43,7 @@ universe u
 /-- Let `ρ` be irreducible and `X`, `Y` bounded operators from `ρ` to a Hilbert space `H`,
 intertwining `ρ` with a family `u` of inner-product preserving operators of `H`.  Then
 `⟪Y v', X v⟫ = c ⟪v', v⟫` for a constant `c`. -/
-theorem exists_inner_eq_mul_of_intertwines {D : Type*} [Group D] [TopologicalSpace D]
+private theorem exists_inner_eq_mul_of_intertwines {D : Type*} [Group D] [TopologicalSpace D]
     {ρ : UnitaryRep D} (hρ : ρ.IsIrreducible) {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] [CompleteSpace H] {X Y : ρ.H →L[ℂ] H} {u : D → H → H}
     (hu : ∀ d x y, ⟪u d x, u d y⟫_ℂ = ⟪x, y⟫_ℂ) (hX : ∀ d v, X (ρ.ρ d v) = u d (X v))
@@ -101,7 +101,7 @@ theorem clm_ext (hB : IsOuterTensor j μ π σ B) {E : Type*} [NormedAddCommGrou
   ContinuousLinearMap.ext_on hB.dense (by rintro _ ⟨w, v, rfl⟩; exact h w v)
 
 /-- A vector is determined by its inner products with the tensors. -/
-theorem ext_inner (hB : IsOuterTensor j μ π σ B) {x y : σ.H}
+private theorem ext_inner (hB : IsOuterTensor j μ π σ B) {x y : σ.H}
     (h : ∀ w v, ⟪B w v, x⟫_ℂ = ⟪B w v, y⟫_ℂ) : x = y := by
   have h1 : innerSL ℂ x = innerSL ℂ y := hB.clm_ext fun w v => by
     rw [innerSL_apply_apply, innerSL_apply_apply, ← inner_conj_symm, h, inner_conj_symm]
@@ -129,7 +129,7 @@ theorem congr_right (hB : IsOuterTensor j μ π σ B) {σ' : UnitaryRep L} (U : 
   map_rho a c w v := (hU _ _).symm.trans (congrArg U (hB.map_rho a c w v))
 
 /-- The closed span of the tensors `w ⊗ v`, `w` in an `A`-invariant subspace `W`, is invariant. -/
-theorem rho_mem_closure_span (hB : IsOuterTensor j μ π σ B) {W : Submodule ℂ μ.H}
+private theorem rho_mem_closure_span (hB : IsOuterTensor j μ π σ B) {W : Submodule ℂ μ.H}
     (hW : ∀ a, ∀ w ∈ W, μ.ρ a w ∈ W) (g : A × C) {x : σ.H}
     (hx : x ∈ (Submodule.span ℂ {x | ∃ w ∈ W, ∃ v, x = B w v}).topologicalClosure) :
     σ.ρ (j g) x ∈ (Submodule.span ℂ {x | ∃ w ∈ W, ∃ v, x = B w v}).topologicalClosure := by
@@ -155,7 +155,7 @@ variable {E E' H H' : Type*} [AddCommGroup E] [Module ℂ E] [AddCommGroup E'] [
 
 /-- Two bilinear maps whose values have the same inner products define maps on `E ⊗ E'` with the
 same norms. -/
-theorem norm_lift_eq_of_inner_eq {B : E →ₗ[ℂ] E' →ₗ[ℂ] H} {B' : E →ₗ[ℂ] E' →ₗ[ℂ] H'}
+private theorem norm_lift_eq_of_inner_eq {B : E →ₗ[ℂ] E' →ₗ[ℂ] H} {B' : E →ₗ[ℂ] E' →ₗ[ℂ] H'}
     (h : ∀ w w' v v', ⟪B w v, B w' v'⟫_ℂ = ⟪B' w v, B' w' v'⟫_ℂ) (x : E ⊗[ℂ] E') :
     ‖TensorProduct.lift B x‖ = ‖TensorProduct.lift B' x‖ := by
   have key : ∀ x y : E ⊗[ℂ] E', ⟪TensorProduct.lift B x, TensorProduct.lift B y⟫_ℂ =
@@ -169,7 +169,7 @@ theorem norm_lift_eq_of_inner_eq {B : E →ₗ[ℂ] E' →ₗ[ℂ] H} {B' : E �
   rw [@norm_eq_sqrt_re_inner ℂ, @norm_eq_sqrt_re_inner ℂ, key]
 
 /-- The range of `E ⊗ E' → H` is the span of the values of the bilinear map. -/
-theorem denseRange_lift {B : E →ₗ[ℂ] E' →ₗ[ℂ] H}
+private theorem denseRange_lift {B : E →ₗ[ℂ] E' →ₗ[ℂ] H}
     (h : Dense (Submodule.span ℂ {x | ∃ w v, x = B w v} : Set H)) :
     DenseRange (TensorProduct.lift B) := by
   refine h.mono ((Submodule.span_le (p := LinearMap.range (TensorProduct.lift B))).2 ?_)

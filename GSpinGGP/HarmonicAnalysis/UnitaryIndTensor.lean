@@ -29,7 +29,7 @@ universe u
 
 /-- Operators of norm at most one which converge to the identity on a dense set converge to it
 uniformly on compact sets. -/
-theorem eventually_forall_norm_sub_lt_of_isCompact {ι E : Type*} [NormedAddCommGroup E]
+private theorem eventually_forall_norm_sub_lt_of_isCompact {ι E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℂ E] {l : Filter ι} {T : ι → E →ₗ[ℂ] E} (hT : ∀ i x, ‖T i x‖ ≤ ‖x‖) {D : Set E}
     (hD : Dense D) (h : ∀ x ∈ D, Tendsto (fun i => T i x) l (𝓝 x)) {S : Set E} (hS : IsCompact S)
     {ε : ℝ} (hε : 0 < ε) : ∀ᶠ i in l, ∀ x ∈ S, ‖T i x - x‖ < ε := by
@@ -58,18 +58,18 @@ variable {A C L : Type*} [Group A] [TopologicalSpace A] [Group C] [TopologicalSp
 namespace IsOuterTensor
 
 /-- The slice `σ.H → π.H` at `w`, adjoint to `v ↦ w ⊗ v`. -/
-def slice (hB : IsOuterTensor j μ π σ B) (w : μ.H) : σ.H →L[ℂ] π.H :=
+private def slice (hB : IsOuterTensor j μ π σ B) (w : μ.H) : σ.H →L[ℂ] π.H :=
   ContinuousLinearMap.adjoint (hB.left w)
 
-theorem inner_slice (hB : IsOuterTensor j μ π σ B) (w : μ.H) (v : π.H) (x : σ.H) :
+private theorem inner_slice (hB : IsOuterTensor j μ π σ B) (w : μ.H) (v : π.H) (x : σ.H) :
     ⟪v, hB.slice w x⟫_ℂ = ⟪B w v, x⟫_ℂ :=
   ContinuousLinearMap.adjoint_inner_right _ _ _
 
-theorem slice_tmul (hB : IsOuterTensor j μ π σ B) (w w' : μ.H) (v : π.H) :
+private theorem slice_tmul (hB : IsOuterTensor j μ π σ B) (w w' : μ.H) (v : π.H) :
     hB.slice w (B w' v) = ⟪w, w'⟫_ℂ • v :=
   ext_inner_left ℂ fun v' => by rw [inner_slice, hB.inner_map, inner_smul_right]
 
-theorem slice_rho (hB : IsOuterTensor j μ π σ B) (w : μ.H) (c : C) (x : σ.H) :
+private theorem slice_rho (hB : IsOuterTensor j μ π σ B) (w : μ.H) (c : C) (x : σ.H) :
     hB.slice w (σ.ρ (j (1, c)) x) = π.ρ c (hB.slice w x) :=
   ext_inner_left ℂ fun v => by
     obtain ⟨v, rfl⟩ : ∃ v', π.ρ c v' = v := ⟨π.ρ c⁻¹ v, by
@@ -81,14 +81,14 @@ theorem slice_rho (hB : IsOuterTensor j μ π σ B) (w : μ.H) (c : C) (x : σ.H
 variable {ι : Type*} (b : HilbertBasis ι ℂ μ.H)
 
 /-- The partial sums `∑_{i ∈ s} e_i ⊗ (slice at e_i)` for a Hilbert basis `e` of `μ.H`. -/
-def partialSum (hB : IsOuterTensor j μ π σ B) (s : Finset ι) : σ.H →ₗ[ℂ] σ.H :=
+private def partialSum (hB : IsOuterTensor j μ π σ B) (s : Finset ι) : σ.H →ₗ[ℂ] σ.H :=
   ∑ i ∈ s, (B (b i)).comp (hB.slice (b i)).toLinearMap
 
-theorem partialSum_apply (hB : IsOuterTensor j μ π σ B) (s : Finset ι) (x : σ.H) :
+private theorem partialSum_apply (hB : IsOuterTensor j μ π σ B) (s : Finset ι) (x : σ.H) :
     hB.partialSum b s x = ∑ i ∈ s, B (b i) (hB.slice (b i) x) := by
   simp [partialSum, LinearMap.sum_apply]
 
-theorem norm_partialSum_le (hB : IsOuterTensor j μ π σ B) (s : Finset ι) (x : σ.H) :
+private theorem norm_partialSum_le (hB : IsOuterTensor j μ π σ B) (s : Finset ι) (x : σ.H) :
     ‖hB.partialSum b s x‖ ≤ ‖x‖ := by
   classical
   have h1 : ∀ i ∈ s, hB.slice (b i) (hB.partialSum b s x) = hB.slice (b i) x := fun i hi => by
@@ -110,7 +110,7 @@ theorem norm_partialSum_le (hB : IsOuterTensor j μ π σ B) (s : Finset ι) (x 
         rw [← h2, inner_self_eq_norm_sq_to_K, norm_pow, RCLike.norm_ofReal, abs_norm, sq]
     _ ≤ _ := norm_inner_le_norm _ _
 
-theorem tendsto_partialSum (hB : IsOuterTensor j μ π σ B) {x : σ.H}
+private theorem tendsto_partialSum (hB : IsOuterTensor j μ π σ B) {x : σ.H}
     (hx : x ∈ Submodule.span ℂ {x | ∃ w v, x = B w v}) :
     Tendsto (fun s => hB.partialSum b s x) atTop (𝓝 x) := by
   induction hx using Submodule.span_induction with
