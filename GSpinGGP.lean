@@ -811,6 +811,7 @@ import GSpinGGP.TraceFormula.LpiSmooth
 import GSpinGGP.Sanity.LpiSmooth
 import GSpinGGP.GGP.TemperedInduction
 import GSpinGGP.TraceFormula.InducedRankOne
+import GSpinGGP.TraceFormula.TemperedRankOne
 import GSpinGGP.Sanity.InducedRankOne
 import GSpinGGP.GGP.DiagCommute
 import GSpinGGP.TraceFormula.TruncatedCone
