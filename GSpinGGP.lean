@@ -692,6 +692,7 @@ import GSpinGGP.TraceFormula.LieKernelDescent
 import GSpinGGP.TraceFormula.LuoExpansion
 import GSpinGGP.GGP.LeviModulus
 import GSpinGGP.GGP.GSpinIsomAut
+import GSpinGGP.GGP.GGPIsoOfIsometry
 import GSpinGGP.TraceFormula.XiLevi
 import GSpinGGP.Foundations.GermRegularCongr
 import GSpinGGP.Foundations.EquivWittCancel
@@ -823,6 +824,7 @@ import GSpinGGP.Foundations.SmoothAverageIntegral
 import GSpinGGP.TraceFormula.TemperedAsymptotics
 import GSpinGGP.Sanity.TemperedAsymptotics
 import GSpinGGP.TraceFormula.MirabolicComparison
+import GSpinGGP.TraceFormula.LpiTransport
 import GSpinGGP.Foundations.DenseSpan
 import GSpinGGP.Foundations.OuterTensorRep
 import GSpinGGP.HarmonicAnalysis.UnitaryIndTensor
