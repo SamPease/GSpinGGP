@@ -130,11 +130,8 @@ theorem exists_measure_mk_diagonal_mul_le {ν : Measure (GL (Fin n) F)} [ν.IsHa
 omit [LocalField F] [MeasurableSpace (GL (Fin n) F)] [BorelSpace (GL (Fin n) F)] in
 /-- The image of a compact set in `N_n(F)\GL_n(F)` is measurable. -/
 private theorem measurableSet_mk_image {Ω : Set (GL (Fin n) F)} (hΩ : IsCompact Ω) :
-    MeasurableSet (CosetSpace.mk (upperUnitriangularGroup (Fin n) F).subtype '' Ω) := by
-  have : IsClosed ((upperUnitriangularGroup (Fin n) F).subtype.range : Set (GL (Fin n) F)) := by
-    rw [Subgroup.range_subtype]
-    exact isClosed_upperUnitriangularGroup _ _
-  exact (hΩ.image (CosetSpace.continuous_mk _)).measurableSet
+    MeasurableSet (CosetSpace.mk (upperUnitriangularGroup (Fin n) F).subtype '' Ω) :=
+  (hΩ.image (CosetSpace.continuous_mk _)).measurableSet
 
 end Volume
 
@@ -227,13 +224,18 @@ private theorem leftCornerGL_diagonal (a : Fin n → Fˣ) :
     simp [Fin.castSucc_ne_last, (Fin.castSucc_ne_last _).symm]
 
 omit [LocalField F] [IsUltrametricDist F] in
-private theorem leftCornerGL_mem {u : GL (Fin n) F} (hu : u ∈ upperUnitriangularGroup (Fin n) F) :
-    leftCornerGL u 0 ∈ upperUnitriangularGroup (Fin (n + 1)) F := by
-  rw [UpperUnitriangularGroup.mem_iff] at hu ⊢
-  refine ⟨fun i j hij => ?_, Fin.lastCases (by simp) fun i => by simpa using hu.2 i⟩
-  induction i using Fin.lastCases <;> induction j using Fin.lastCases
-  case cast.cast i j => simpa using hu.1 (Fin.castSucc_lt_castSucc_iff.1 hij)
-  all_goals simp_all [Fin.le_last, not_lt_of_ge]
+/-- `u ⊕ 1` is upper unitriangular if and only if `u` is. -/
+theorem leftCornerGL_mem_upperUnitriangularGroup_iff {u : GL (Fin n) F} :
+    leftCornerGL u 0 ∈ upperUnitriangularGroup (Fin (n + 1)) F ↔
+      u ∈ upperUnitriangularGroup (Fin n) F := by
+  refine ⟨fun hu => ?_, fun hu => ?_⟩ <;> rw [UpperUnitriangularGroup.mem_iff] at hu ⊢
+  · exact ⟨fun i j hij => (coe_leftCornerGL_castSucc_castSucc u 0 i j).symm.trans
+      (hu.1 (Fin.castSucc_lt_castSucc_iff.2 hij)),
+      fun i => (coe_leftCornerGL_castSucc_castSucc u 0 i i).symm.trans (hu.2 i.castSucc)⟩
+  · refine ⟨fun i j hij => ?_, Fin.lastCases (by simp) fun i => by simpa using hu.2 i⟩
+    induction i using Fin.lastCases <;> induction j using Fin.lastCases
+    case cast.cast i j => simpa using hu.1 (Fin.castSucc_lt_castSucc_iff.1 hij)
+    all_goals simp_all [Fin.le_last, not_lt_of_ge]
 
 variable {ψ : NontrivialAddChar F} {μ : UnitaryRep (GL (Fin (n + 1)) F)}
 
@@ -244,27 +246,54 @@ private theorem smoothAction_leftCornerGL_mul (g h : GL (Fin n) F) (e : ↥(smoo
   simp only [leftCornerGL_zero, map_mul, mul_apply_eq_comp]
 
 omit [LocalField F] in
+/-- The orbit map `g ↦ g e` of a smooth vector is locally constant. -/
+theorem isLocallyConstant_smoothAction {n : ℕ} {μ : UnitaryRep (GL (Fin n) F)}
+    (e : ↥(smoothVectors μ)) : IsLocallyConstant fun g => smoothAction μ g e := by
+  obtain ⟨V, hV, hVe⟩ := (mem_smoothVectors_iff μ).1 e.property
+  refine isLocallyConstant_of_mul_right_invariant hV fun x k hk => ?_
+  rw [smoothAction, map_mul, mul_apply_eq_comp]
+  exact congrArg _ (Subtype.ext (hVe k hk))
+
+omit [LocalField F] in
+/-- Whittaker functions are locally constant on `GL_{n+1}`. -/
+theorem isLocallyConstant_whittakerFn (φ : Module.Dual ℂ ↥(smoothVectors μ))
+    (e : ↥(smoothVectors μ)) : IsLocallyConstant (whittakerFn φ e) :=
+  (isLocallyConstant_smoothAction e).comp φ
+
+omit [LocalField F] in
+/-- The restriction `g ↦ W(g ⊕ 1)` of a Whittaker function to `GL_n` is continuous. -/
+theorem continuous_whittakerFn_leftCornerGL (φ : Module.Dual ℂ ↥(smoothVectors μ))
+    (e : ↥(smoothVectors μ)) :
+    Continuous fun g : GL (Fin n) F => whittakerFn φ e (leftCornerGL g 0) := by
+  simpa only [Function.comp_def, leftCornerGL_zero] using
+    (isLocallyConstant_whittakerFn φ e).continuous.comp (continuous_stabilizeGL (Nat.le_succ n))
+
+omit [LocalField F] in
+/-- `W(ug ⊕ 1) = ψ_n(u) W(g ⊕ 1)` for `u` upper unitriangular, `ψ_n` the generic character. -/
+theorem whittakerFn_leftCornerGL_mul {φ : Module.Dual ℂ ↥(smoothVectors μ)}
+    (hφ : φ ∈ whittakerForms ψ μ) (e : ↥(smoothVectors μ)) {u : GL (Fin n) F}
+    (hu : leftCornerGL u 0 ∈ upperUnitriangularGroup (Fin (n + 1)) F) (g : GL (Fin n) F) :
+    whittakerFn φ e (leftCornerGL (u * g) 0) =
+      (glWhittakerChar ψ n ⟨_, hu⟩ : ℂ) * whittakerFn φ e (leftCornerGL g 0) := by
+  rw [whittakerFn, smoothAction_leftCornerGL_mul]
+  exact hφ ⟨_, hu⟩ _
+
+omit [LocalField F] in
 /-- `|W|` is left invariant under the upper unitriangular group. -/
 private theorem norm_whittakerFn_leftCornerGL_mul {φ : Module.Dual ℂ ↥(smoothVectors μ)}
     (hφ : φ ∈ whittakerForms ψ μ) (e : ↥(smoothVectors μ)) {u : GL (Fin n) F}
     (hu : u ∈ upperUnitriangularGroup (Fin n) F) (g : GL (Fin n) F) :
     ‖whittakerFn φ e (leftCornerGL (u * g) 0)‖ = ‖whittakerFn φ e (leftCornerGL g 0)‖ := by
-  have h := hφ ⟨_, leftCornerGL_mem hu⟩ (smoothAction μ (leftCornerGL g 0) e)
-  rw [whittakerFn, smoothAction_leftCornerGL_mul]
-  exact (congrArg norm h).trans (by rw [norm_mul, Circle.norm_coe, one_mul, whittakerFn])
+  rw [whittakerFn_leftCornerGL_mul hφ e (leftCornerGL_mem_upperUnitriangularGroup_iff.2 hu),
+    norm_mul, Circle.norm_coe, one_mul]
 
 omit [LocalField F] in
 /-- The vectors `(k ⊕ 1) e`, `k ∈ K` compact, form a finite set. -/
 private theorem exists_finset_smoothAction_mem {K : Subgroup (GL (Fin n) F)}
     (hK : IsCompact (K : Set (GL (Fin n) F))) (e : ↥(smoothVectors μ)) :
     ∃ s : Finset ↥(smoothVectors μ), ∀ k ∈ K, smoothAction μ (leftCornerGL k 0) e ∈ s := by
-  obtain ⟨V, hV, hVe⟩ := (mem_smoothVectors_iff μ).1 e.property
-  have hlc : IsLocallyConstant fun g => smoothAction μ g e :=
-    isLocallyConstant_of_mul_right_invariant hV fun x k hk => by
-      rw [smoothAction, map_mul, mul_apply_eq_comp]
-      exact congrArg _ (Subtype.ext (hVe k hk))
   have : CompactSpace K := isCompact_iff_compactSpace.1 hK
-  have hfin := (hlc.comp_continuous
+  have hfin := ((isLocallyConstant_smoothAction e).comp_continuous
     ((continuous_stabilizeGL (Nat.le_succ n)).comp
       (continuous_subtypeVal (p := (· ∈ K))))).range_finite
   exact ⟨hfin.toFinset, fun k hk => hfin.mem_toFinset.2

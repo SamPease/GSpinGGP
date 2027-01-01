@@ -26,6 +26,7 @@ subgroup of `M` with `M / G₀` a split torus.
 * `baseToG`, `baseToM`: the embeddings `G₀ → G` and `G₀ → M`; `baseToG_diag`: compatible with
   the diagonal embeddings of `GSpin(W)`.
 * `modularCharacter_flagLeviZ_baseToG`: `δ_P = 1` on `G₀`.
+* `modularCharacter_flagLeviZ_torusZ`: `δ_P(a) = ∏_j |τ_j|^{m+1+2j}` on the torus acting on `Z_•`.
 * `exists_xi_baseToM_le`: **`Ξ^M ≤ C Ξ^{G₀}` on `G₀`**, for the compatible minimal parabolic
   subgroups `jointP` and `baseP` of the two frames.
 
@@ -420,6 +421,72 @@ theorem exists_xi_baseToM_le {n : ℕ} {W' : Submodule F d.V0} {e f : Fin n → 
   refine ⟨C, hC, fun g => (h _).2.trans_eq (congrArg (C * ·) ?_)⟩
   exact I.xi_map J d.baseToM hcont hP (fun p => congrArg NNReal.toReal
     (d.modularCharacter_baseToM I.isClosed_P IM.isClosed_P hmem p)) rfl g
+
+end GGPData
+
+/-! ## The modular character of `P` on the split torus of `M` -/
+
+namespace GGPData
+
+open WeakCartan MeasureTheory.Measure
+
+variable {F : Type} [NontriviallyNormedField F] [LocalField F] [IsUltrametricDist F] (d : GGPData F)
+
+/-- The exponents of the modular character of `P`: `dim W + 1 + 2 j` at `z_{j+1}`. -/
+private theorem wtModExp_stdWt (j : Fin d.r) :
+    wtModExp d.stdWt ((j : ℤ) + 1) = d.m + 1 + 2 * (j : ℕ) := by
+  have hj := j.isLt
+  have key : ∀ (p : ℤ → Prop) [DecidablePred p], Fintype.card {i // p (d.stdWt i)} =
+      (if p 0 then d.m else 0) +
+        (Finset.univ.filter fun i : Fin (2 * d.r + 1) => p ((i : ℤ) - d.r)).card := fun p _ => by
+    rw [Fintype.card_subtype, Finset.card_filter, Fintype.sum_sum_type, Finset.card_filter]
+    refine congrArg₂ (· + ·) ?_ rfl
+    by_cases h : p 0
+    · exact (Finset.sum_congr rfl fun i _ => ite_eq_left h).trans (by simp [h])
+    · exact (Finset.sum_congr rfl fun i _ => ite_eq_right h).trans (by simp [h])
+  have h1 : (Finset.univ.filter fun i : Fin (2 * d.r + 1) => (i : ℤ) - d.r = 0) =
+      {⟨d.r, by omega⟩} := by
+    ext i; simp only [Finset.mem_filter_univ, Finset.mem_singleton, Fin.ext_iff]; omega
+  have h2 : (Finset.univ.filter fun i : Fin (2 * d.r + 1) => (i : ℤ) - d.r = (j : ℤ) + 1) =
+      {⟨d.r + j + 1, by omega⟩} := by
+    ext i; simp only [Finset.mem_filter_univ, Finset.mem_singleton, Fin.ext_iff]; omega
+  have h3 : (Finset.univ.filter fun i : Fin (2 * d.r + 1) =>
+      0 < (i : ℤ) - d.r ∧ (i : ℤ) - d.r < (j : ℤ) + 1) =
+      Finset.Ioo ⟨d.r, by omega⟩ ⟨d.r + j + 1, by omega⟩ := by
+    ext i; simp only [Finset.mem_filter_univ, Finset.mem_Ioo, Fin.lt_def]; omega
+  rw [wtModExp, key (· = 0), key (· = (j : ℤ) + 1), key fun x => 0 < x ∧ x < (j : ℤ) + 1,
+    h1, h2, h3]
+  simp only [Finset.card_singleton, Fin.card_Ioo, ite_true, lt_irrefl, false_and, ite_false]
+  rw [ite_eq_right (by omega)]
+  omega
+
+/-- **`δ_P(a) = ∏_j |τ_j|^{m+1+2j}`** for `a ∈ A(F)` acting on `Ṽ` by `a(τ)`, where `P` is the
+stabilizer of `Z_•`. -/
+theorem modularCharacter_flagLeviZ_torusZ {a : ↥d.G} (ha : a ∈ d.flagLeviZ.M) {τ : Fin d.r → Fˣ}
+    (ha₂ : ((d.Pbar a).2 : d.V ≃ₗ[F] d.V) = d.torusZ τ) :
+    (modularCharacter (⟨a, d.flagLeviZ.isLevi.le ha⟩ : ↥d.flagLeviZ.P) : ℝ) =
+      ∏ j : Fin d.r, absF (τ j : F) ^ (d.m + 1 + 2 * (j : ℕ)) := by
+  rw [d.flagLeviZ.modularCharacter_flagStab_eq_prod_wtDet ⟨a, ha⟩]
+  have : IsEmpty (Fin d.flagLeviZ.FW.len) := inferInstanceAs (IsEmpty (Fin 0))
+  rw [Fintype.prod_empty, one_mul]
+  refine Finset.prod_congr rfl fun (j : Fin d.r) _ => congrArg₂ (fun x k => absF x ^ k) ?_
+    (d.wtModExp_stdWt j)
+  rw [wtDet_apply]
+  refine (det_wtBlock_of_diag (b := d.stdBasis) (wt := d.stdWt)
+    (s := Sum.elim (fun _ => 1) fun i => (d.torusCoeff τ i : F)) (fun i => ?_) _).trans ?_
+  · change specP d.QV (d.snd a) _ = _
+    rw [show specP d.QV (d.snd a) = d.torusZ τ from ha₂]
+    rcases i with i | i
+    · rw [stdBasis_inl, torusZ_apply]
+      rw [Sum.elim_inl, one_smul]
+      exact Prod.ext rfl (funext fun _ => mul_zero _)
+    · rw [stdBasis_inr]; exact d.torusZ_zV_fin τ i
+  · have hj := j.isLt
+    rw [Fintype.prod_sum_type,
+      Finset.prod_eq_one (fun i _ => ite_eq_right (by simp [stdWt]; omega)),
+      one_mul, Finset.prod_eq_single ⟨d.r + j + 1, by omega⟩ (fun i _ hi => ite_eq_right fun h => hi
+        (Fin.ext (by simp only [stdWt, Sum.elim_inr] at h; simp only; omega))) (by simp),
+      ite_eq_left (by simp [stdWt]; omega), Sum.elim_inr, torusCoeff_pos]
 
 end GGPData
 

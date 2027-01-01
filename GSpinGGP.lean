@@ -617,6 +617,7 @@ import GSpinGGP.Sanity.GL2Weight
 import GSpinGGP.Sanity.GL2Presentation
 import GSpinGGP.Sanity.GLLiftAudit
 import GSpinGGP.Sanity.MirabolicAudit
+import GSpinGGP.Sanity.MirabolicExpansion
 import GSpinGGP.Sanity.WeightedOrbitalAudit
 import GSpinGGP.Sanity.ThetaFBPAudit
 import GSpinGGP.Sanity.DcQuotientAudit
@@ -821,3 +822,7 @@ import GSpinGGP.Foundations.InvariantForm
 import GSpinGGP.Foundations.SmoothAverageIntegral
 import GSpinGGP.TraceFormula.TemperedAsymptotics
 import GSpinGGP.Sanity.TemperedAsymptotics
+import GSpinGGP.TraceFormula.MirabolicConvergence
+import GSpinGGP.TraceFormula.MirabolicExpansion
+import GSpinGGP.TraceFormula.MirabolicLift
+import GSpinGGP.TraceFormula.MirabolicUnfolding

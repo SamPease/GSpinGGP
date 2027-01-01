@@ -264,14 +264,7 @@ theorem eq_zero_of_whittakerFn_eq_zero (hμ : IsTempered μ)
     (μU : Measure ↥(upperUnitriangularGroup (Fin n) F)) [μU.IsHaarMeasure] [μU.IsMulRightInvariant]
     {e : ↥(smoothVectors μ)} (he : ∀ g : GL (Fin n) F, whittakerFn φ e (leftCornerGL g 0) = 0) :
     e = 0 := by
-  have hemb : Topology.IsClosedEmbedding (upperUnitriangularGroup (Fin n) F).subtype :=
-    (isClosed_upperUnitriangularGroup _ _).isClosedEmbedding_subtypeVal
-  have := Measure.isMulRightInvariant_haar_GL (K := F) (ι := Fin n)
-  have := hemb.locallyCompactSpace
-  have := secondCountableTopology_GL F (Fin n)
-  have := hemb.isEmbedding.secondCountableTopology
-  obtain ⟨m, hm, -⟩ := weil_quotient (upperUnitriangularGroup (Fin n) F).subtype hemb.continuous
-    hemb Measure.haar μU
+  obtain ⟨m, hm⟩ := exists_isWeilMeasure_unitriangular μU
   obtain ⟨C, hC, h⟩ := waldspurger2010_lemme_3_7_ii_top ψ hμ hφ hφ0 μU hm
   have h2 := (h e e).2
   simp only [he, zero_mul, integral_zero] at h2
