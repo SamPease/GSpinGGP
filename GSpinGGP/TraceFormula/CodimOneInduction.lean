@@ -25,6 +25,9 @@ character `δ_{H_Q̄}`, and `σ` a unitary representation of `Q̄/U`.
   if `σ` is trivial on `A_{G,H}`.
 * `GGPData.integrable_Lsigma`: the integral converges absolutely on smooth vectors if `r = 0`,
   `H Q̄` is open, and `σ` is tempered and trivial on `A_{G,H}`.
+* `GGPData.exists_norm_Lsigma_le`: under the same hypotheses on `H Q̄` and `σ`, `𝓛_σ` is bounded on
+  the vectors fixed by an open subgroup; `GGPData.Lsigma_eq_zero_of_le_topologicalClosure`: its
+  vanishing there can be tested on a dense subspace.
 * `GGPData.integrable_matCoeff_and_Lpi_eq_integral`: for `r = 0` the form `𝓛_π` is an absolutely
   convergent integral.
 * `GGPData.exists_Lpi_parInd_eq`: `𝓛_π(f, f') = c ∫∫_{(H_Q̄\H)²} 𝓛_σ(f(x), f'(y)) dx dy` for
@@ -51,8 +54,8 @@ statement and what follows from it have the same form in all cases, and this fil
 non-archimedean half, where `σ^∞` is `smoothVectors D.σ`. Over `ℝ` and `ℂ` (Beuzart-Plessis,
 p. 174) `ParIndData.exists_smooth_toFun_one_eq` is replaced by a smooth section of `H → H_Q̄\H` over
 a small open set, and `𝓛_σ ≠ 0` is tested on smooth compactly supported functions on that set with
-values in `σ^∞`. This needs the continuity of `𝓛_σ` on `σ^∞` (Beuzart-Plessis (7.4.10)), which is
-not needed here.
+values in `σ^∞`. This needs the continuity of `𝓛_σ` on `σ^∞` (Beuzart-Plessis (7.4.10)), of which
+`exists_norm_Lsigma_le` is the non-archimedean form.
 -/
 
 open Filter MeasureTheory MeasureTheory.Measure Topology
@@ -118,6 +121,51 @@ end AnyLocalField
 
 variable [PAdicField F] {d : GGPData F}
 
+/-- **The bound of the integrand of `𝓛_σ`** if `r = 0`, `H Q̄` is open and `σ` is tempered: there is
+an integrable function `Φ` on `H_Q̄/A_{G,H}`, namely `Ξ^L δ^{1/2}`, such that the integrand of
+`𝓛_σ(v, v')` is at most `C ‖v‖ ‖v'‖ Φ` on the vectors fixed by a given open subgroup. -/
+private theorem exists_norm_Lsigma_integrand_le (hr : d.r = 0) (D : d.ParIndData)
+    (hopen : IsOpen ((d.H : Set ↥d.G) * (D.P : Set ↥d.G)))
+    (hσ : WeaklyContainedIn D.σ (leftRegular (d.LeviQuot D.FW D.FV))) :
+    ∃ Φ : ↥(d.HQ D.FW D.FV) ⧸ d.AGHinHQ D.FW D.FV → ℝ, Integrable Φ haar ∧
+      ∀ K' : Subgroup (d.LeviQuot D.FW D.FV), IsOpen (K' : Set (d.LeviQuot D.FW D.FV)) →
+        ∃ C : ℝ, 0 ≤ C ∧ ∀ v ∈ fixedSpace D.σ K', ∀ v' ∈ fixedSpace D.σ K', ∀ q,
+          ‖((√(modularCharacter (Quotient.out q) : ℝ) : ℝ) : ℂ) *
+            ⟪D.σ.ρ (QuotientGroup.mk ⟨((Quotient.out q : ↥(d.HQ D.FW D.FV)) : ↥d.G),
+              (Quotient.out q : ↥(d.HQ D.FW D.FV)).property.2⟩) v', v⟫_ℂ‖ ≤
+            C * ‖v‖ * ‖v'‖ * Φ q := by
+  obtain ⟨FW, FV, _, _, _, σ⟩ := D
+  obtain ⟨L, rfl, rfl⟩ := exists_flagLeviDatum FW FV
+  -- a minimal parabolic subgroup below `Q̄` and the corresponding function `Ξ^L`
+  obtain ⟨FW₀, hW₀, hWle⟩ := L.FW.exists_isFull_flagStab_le d.nondeg
+  obtain ⟨FV₀, hV₀, hVle⟩ := L.FV.exists_isFull_flagStab_le d.nondeg_QV
+  obtain ⟨IW, rfl, rfl⟩ := exists_iwasawaDatum_of_isFull hW₀ hV₀
+  have hP : IW.P0 ≤ L.P := fun _ h => ⟨hWle h.1, hVle h.2⟩
+  obtain ⟨I, IM, hI, hIM, -⟩ := L.exists_compatible_iwasawaPairs IW.FW IW.FV hW₀ hV₀ hP
+  refine ⟨_, integrable_xiHQ_of_r_eq_zero hr L hopen IW hP (IM : IwasawaDecomp ↥L.M)
+    (hIM.trans (by rw [hI])) 0, fun K' hK' => ?_⟩
+  -- the bound of the coefficients of `σ` by `Ξ^L`
+  have : SecondCountableTopology ↥L.M := Topology.IsEmbedding.subtypeVal.secondCountableTopology
+  let ε := L.isLevi.leviQuotContinuousMulEquiv
+  obtain ⟨C, hC0, hC⟩ := (IM : IwasawaDecomp ↥L.M).exists_norm_coeff_le
+    (K' := K'.comap ε.toMulEquiv.toMonoidHom) (hK'.preimage ε.continuous)
+  have hs : fixedSpace σ K' ≤ fixedSpace (σ.comapCME ε) (K'.comap ε.toMulEquiv.toMonoidHom) :=
+    fun v hv k hk => hv (ε k) hk
+  refine ⟨C, hC0, fun v hv v' hv' q => ?_⟩
+  have h := hC _ ((weaklyContainedIn_comapCME_iff ε σ).2 hσ) v' (hs hv') v (hs hv)
+    (L.isLevi.proj ⟨(Quotient.out q : ↥(d.HQ L.FW L.FV)),
+      (Quotient.out q : ↥(d.HQ L.FW L.FV)).property.2⟩)
+  have e : ε (L.isLevi.proj ⟨(Quotient.out q : ↥(d.HQ L.FW L.FV)),
+      (Quotient.out q : ↥(d.HQ L.FW L.FV)).property.2⟩) =
+      QuotientGroup.mk ⟨(Quotient.out q : ↥(d.HQ L.FW L.FV)),
+        (Quotient.out q : ↥(d.HQ L.FW L.FV)).property.2⟩ := by
+    rw [← L.isLevi.leviQuotEquiv_symm_mk]
+    exact L.isLevi.leviQuotEquiv.apply_symm_apply _
+  rw [UnitaryRep.comapCME_ρ, e] at h
+  rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _), pow_zero, mul_one,
+    ← mul_assoc, mul_comm, mul_right_comm C]
+  exact mul_le_mul_of_nonneg_right h (Real.sqrt_nonneg _)
+
 /-- `𝓛_σ` converges absolutely on smooth vectors if `r = 0`, `H Q̄` is open, and `σ` is tempered
 and trivial on `A_{G,H}`. -/
 theorem integrable_Lsigma (hr : d.r = 0) (D : d.ParIndData)
@@ -129,37 +177,71 @@ theorem integrable_Lsigma (hr : d.r = 0) (D : d.ParIndData)
       ((√(modularCharacter (Quotient.out q) : ℝ) : ℝ) : ℂ) *
         ⟪D.σ.ρ (QuotientGroup.mk ⟨((Quotient.out q : ↥(d.HQ D.FW D.FV)) : ↥d.G),
           (Quotient.out q : ↥(d.HQ D.FW D.FV)).2.2⟩) v', v⟫_ℂ) haar := by
-  have hm := measurable_Lsigma_integrand D hA v v'
-  clear hA
-  obtain ⟨FW, FV, _, _, _, σ⟩ := D
-  obtain ⟨L, rfl, rfl⟩ := exists_flagLeviDatum FW FV
-  -- a minimal parabolic subgroup below `Q̄` and the corresponding function `Ξ^L`
-  obtain ⟨FW₀, hW₀, hWle⟩ := L.FW.exists_isFull_flagStab_le d.nondeg
-  obtain ⟨FV₀, hV₀, hVle⟩ := L.FV.exists_isFull_flagStab_le d.nondeg_QV
-  obtain ⟨IW, rfl, rfl⟩ := exists_iwasawaDatum_of_isFull hW₀ hV₀
-  have hP : IW.P0 ≤ L.P := fun _ h => ⟨hWle h.1, hVle h.2⟩
-  obtain ⟨I, IM, hI, hIM, -⟩ := L.exists_compatible_iwasawaPairs IW.FW IW.FV hW₀ hV₀ hP
-  have hξ := integrable_xiHQ_of_r_eq_zero hr L hopen IW hP (IM : IwasawaDecomp ↥L.M)
-    (hIM.trans (by rw [hI])) 0
-  -- the bound of the coefficient of `σ` by `Ξ^L`
-  have : SecondCountableTopology ↥L.M := Topology.IsEmbedding.subtypeVal.secondCountableTopology
-  have hs := smoothVectors_comapCME L.isLevi.leviQuotContinuousMulEquiv σ
-  obtain ⟨C, -, hC⟩ := (IM : IwasawaDecomp ↥L.M).exists_norm_coeff_le_of_mem_smoothVectors
-    ((weaklyContainedIn_comapCME_iff L.isLevi.leviQuotContinuousMulEquiv σ).2 hσ)
-    (v := v') (w := v) (hs ▸ hv') (hs ▸ hv)
-  refine (hξ.const_mul C).mono' hm.aestronglyMeasurable (.of_forall fun q => ?_)
-  have h := hC (L.isLevi.proj ⟨(Quotient.out q : ↥(d.HQ L.FW L.FV)),
-    (Quotient.out q : ↥(d.HQ L.FW L.FV)).2.2⟩)
-  have e : L.isLevi.leviQuotContinuousMulEquiv (L.isLevi.proj
-      ⟨(Quotient.out q : ↥(d.HQ L.FW L.FV)), (Quotient.out q : ↥(d.HQ L.FW L.FV)).2.2⟩) =
-      QuotientGroup.mk ⟨(Quotient.out q : ↥(d.HQ L.FW L.FV)),
-        (Quotient.out q : ↥(d.HQ L.FW L.FV)).2.2⟩ := by
-    rw [← L.isLevi.leviQuotEquiv_symm_mk]
-    exact L.isLevi.leviQuotEquiv.apply_symm_apply _
-  rw [UnitaryRep.comapCME_ρ, e] at h
-  rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _), pow_zero, mul_one,
-    ← mul_assoc, mul_comm]
-  exact mul_le_mul_of_nonneg_right h (Real.sqrt_nonneg _)
+  obtain ⟨Φ, hΦ, h⟩ := exists_norm_Lsigma_integrand_le hr D hopen hσ
+  obtain ⟨U, hU, hUv⟩ := (mem_smoothVectors_iff D.σ).1 hv
+  obtain ⟨U', hU', hUv'⟩ := (mem_smoothVectors_iff D.σ).1 hv'
+  obtain ⟨C, -, hC⟩ := h (U ⊓ U') (hU.inter hU')
+  exact (hΦ.const_mul _).mono' (measurable_Lsigma_integrand D hA v v').aestronglyMeasurable
+    (.of_forall (hC v (fun k hk => hUv k hk.1) v' fun k hk => hUv' k hk.2))
+
+/-- **`𝓛_σ` is bounded on the vectors fixed by an open subgroup** (Thesis, (9.3.11);
+Beuzart-Plessis, Astérisque 418, (7.4.10), p. 174: `𝓛_σ` is continuous), if `r = 0`, `H Q̄` is open
+and `σ` is tempered. -/
+theorem exists_norm_Lsigma_le (hr : d.r = 0) (D : d.ParIndData)
+    (hopen : IsOpen ((d.H : Set ↥d.G) * (D.P : Set ↥d.G)))
+    (hσ : WeaklyContainedIn D.σ (leftRegular (d.LeviQuot D.FW D.FV)))
+    {K' : Subgroup (d.LeviQuot D.FW D.FV)} (hK' : IsOpen (K' : Set (d.LeviQuot D.FW D.FV))) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ v ∈ fixedSpace D.σ K', ∀ v' ∈ fixedSpace D.σ K',
+      ‖d.Lsigma D v v'‖ ≤ C * ‖v‖ * ‖v'‖ := by
+  obtain ⟨Φ, hΦ, h⟩ := exists_norm_Lsigma_integrand_le hr D hopen hσ
+  obtain ⟨C, hC0, hC⟩ := h K' hK'
+  refine ⟨C * |∫ q, Φ q ∂haar|, by positivity, fun v hv v' hv' => ?_⟩
+  refine (norm_integral_le_of_norm_le (hΦ.const_mul (C * ‖v‖ * ‖v'‖))
+    (.of_forall (hC v hv v' hv'))).trans ?_
+  rw [integral_const_mul]
+  refine (mul_le_mul_of_nonneg_left (le_abs_self _) (by positivity)).trans_eq ?_
+  ring
+
+/-- `𝓛_σ` is additive in the first variable on smooth vectors. -/
+theorem Lsigma_add_left (hr : d.r = 0) (D : d.ParIndData)
+    (hopen : IsOpen ((d.H : Set ↥d.G) * (D.P : Set ↥d.G)))
+    (hσ : WeaklyContainedIn D.σ (leftRegular (d.LeviQuot D.FW D.FV))) (hA : TrivialOnAGH D)
+    {a b v' : D.σ.H} (ha : a ∈ smoothVectors D.σ) (hb : b ∈ smoothVectors D.σ)
+    (hv' : v' ∈ smoothVectors D.σ) :
+    d.Lsigma D (a + b) v' = d.Lsigma D a v' + d.Lsigma D b v' := by
+  refine Eq.trans (integral_congr_ae (.of_forall fun q => ?_)) (integral_add
+    (integrable_Lsigma hr D hopen hσ hA ha hv') (integrable_Lsigma hr D hopen hσ hA hb hv'))
+  exact (congrArg _ (inner_add_right (𝕜 := ℂ) (E := D.σ.H) _ _ _)).trans (mul_add _ _ _)
+
+/-- `𝓛_σ` is additive in the second variable on smooth vectors. -/
+theorem Lsigma_add_right (hr : d.r = 0) (D : d.ParIndData)
+    (hopen : IsOpen ((d.H : Set ↥d.G) * (D.P : Set ↥d.G)))
+    (hσ : WeaklyContainedIn D.σ (leftRegular (d.LeviQuot D.FW D.FV))) (hA : TrivialOnAGH D)
+    {v a b : D.σ.H} (hv : v ∈ smoothVectors D.σ) (ha : a ∈ smoothVectors D.σ)
+    (hb : b ∈ smoothVectors D.σ) :
+    d.Lsigma D v (a + b) = d.Lsigma D v a + d.Lsigma D v b := by
+  refine Eq.trans (integral_congr_ae (.of_forall fun q => ?_)) (integral_add
+    (integrable_Lsigma hr D hopen hσ hA hv ha) (integrable_Lsigma hr D hopen hσ hA hv hb))
+  exact (congrArg _ ((congrArg (fun u : D.σ.H => ⟪u, v⟫_ℂ) (map_add _ _ _)).trans
+    (inner_add_left (𝕜 := ℂ) (E := D.σ.H) _ _ _))).trans (mul_add _ _ _)
+
+/-- **The vanishing of `𝓛_σ` can be tested on a dense subspace** `M` of the vectors fixed by an open
+subgroup (Beuzart-Plessis, Astérisque 418, p. 175), by `exists_norm_Lsigma_le`. -/
+theorem Lsigma_eq_zero_of_le_topologicalClosure (hr : d.r = 0) (D : d.ParIndData)
+    (hopen : IsOpen ((d.H : Set ↥d.G) * (D.P : Set ↥d.G)))
+    (hσ : WeaklyContainedIn D.σ (leftRegular (d.LeviQuot D.FW D.FV))) (hA : TrivialOnAGH D)
+    {K' : Subgroup (d.LeviQuot D.FW D.FV)} (hK' : IsOpen (K' : Set (d.LeviQuot D.FW D.FV)))
+    {M : Submodule ℂ D.σ.H} (hM : M ≤ fixedSpace D.σ K')
+    (hcl : fixedSpace D.σ K' ≤ M.topologicalClosure)
+    (h0 : ∀ v ∈ M, ∀ v' ∈ M, d.Lsigma D v v' = 0) :
+    ∀ v ∈ fixedSpace D.σ K', ∀ v' ∈ fixedSpace D.σ K', d.Lsigma D v v' = 0 := by
+  obtain ⟨C, -, hle⟩ := exists_norm_Lsigma_le hr D hopen hσ hK'
+  have hs : fixedSpace D.σ K' ≤ smoothVectors D.σ := fixedSpace_le_smoothVectors _ hK'
+  have hl := @Lsigma_add_left _ _ _ d hr D hopen hσ hA
+  have hr := @Lsigma_add_right _ _ _ d hr D hopen hσ hA
+  exact eq_zero_of_le_topologicalClosure₂ (T := d.Lsigma D) hM hcl
+    (fun a ha b hb v' hv' => hl (hs ha) (hs hb) (hs hv'))
+    (fun v hv a ha b hb => hr (hs hv) (hs ha) (hs hb)) hle h0
 
 /-- For `r = 0` the form `𝓛_π` is an absolutely convergent integral (Thesis §9.2;
 Beuzart-Plessis, Astérisque 418, §7.2, p. 162, with `ξ = 1`). -/
@@ -438,22 +520,12 @@ private theorem Lpi_parInd_eq_zero {χ : CentralCharOn d} (ψ : NontrivialAddCha
     (fixedSpace_le_smoothVectors _ ho).trans (localSmoothVectors_of_isUltrametricDist _).ge
   have hM := D.map_preFix_le K'
   have hcl := D.fixedSpace_parInd_le hc
-  -- first in the variable `e`, for `e'` an induced function, then in `e'`
-  have h1 : ∀ f' ∈ D.preFix K', ∀ e ∈ fixedSpace (d.parInd D) K',
-      d.Lpi χ ψ IW (d.parInd D) e (f' : D.Hil) = 0 := fun f' hf' => by
-    have hf'K : (f' : D.Hil) ∈ fixedSpace (d.parInd D) K' := hM ⟨f', hf', rfl⟩
-    refine eq_zero_of_le_topologicalClosure (T := fun e => d.Lpi χ ψ IW (d.parInd D) e (f' : D.Hil))
-      (C := C * ‖(f' : D.Hil)‖) hM hcl
-      (fun a ha b hb => d.Lpi_add_left ψ IW hπ (hs ha) (hs hb) (hs hf'K)) (fun a ha => ?_) ?_
-    · exact (hle _ hπ a ha _ hf'K).trans_eq (mul_right_comm _ _ _)
-    · rintro _ ⟨f, hf, rfl⟩
-      exact h0 K' ho hc f hf f' hf'
-  refine eq_zero_of_le_topologicalClosure (T := fun e' => d.Lpi χ ψ IW (d.parInd D) e e')
-    (C := C * ‖e‖) hM hcl
-    (fun a ha b hb => d.Lpi_add_right ψ IW hπ (hs heK) (hs ha) (hs hb))
-    (fun a ha => hle _ hπ e heK a ha) ?_ e' heK'
-  rintro _ ⟨f', hf', rfl⟩
-  exact h1 f' hf' e heK
+  refine eq_zero_of_le_topologicalClosure₂ (T := d.Lpi χ ψ IW (d.parInd D)) hM hcl
+    (fun a ha b hb e' he' => d.Lpi_add_left ψ IW hπ (hs ha) (hs hb) (hs he'))
+    (fun e he a ha b hb => d.Lpi_add_right ψ IW hπ (hs he) (hs ha) (hs hb))
+    (hle _ hπ) ?_ e heK e' heK'
+  rintro _ ⟨f, hf, rfl⟩ _ ⟨f', hf', rfl⟩
+  exact h0 K' ho hc f hf f' hf'
 
 /-- `∫_H w ‖f‖² ≠ 0` for an induced function with `f(1) ≠ 0`. -/
 private theorem integral_weight_norm_sq_ne_zero
