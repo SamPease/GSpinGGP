@@ -475,9 +475,8 @@ variable [PAdicField F]
 /-- **The double integral `𝒫¹_{w,w'}(f)`**, equal to
 `∫∫_{(N_r\GL_r)²} W(γ) conj W'(γ') 𝒫_{H̃,ξ̃}(f(γ⁻¹ · γ')) δ(γγ')^{-1/2} dγ' dγ` (Thesis,
 (9.3.13)-(9.3.19); Beuzart-Plessis, Astérisque 418, (7.4.12)-(7.4.18)). -/
-def whittakerExpansion (d : GGPData F) [MeasurableSpace (GL (Fin d.r) F)]
-    (χ : CentralCharOn d) (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum)
-    (m : Measure (CosetSpace (upperUnitriangularGroup (Fin d.r) F).subtype))
+def whittakerExpansion (d : GGPData F) (χ : CentralCharOn d) (ψ : NontrivialAddChar F)
+    (IW : d.IwasawaDatum) (m : Measure (CosetSpace (upperUnitriangularGroup (Fin d.r) F).subtype))
     (W W' : GL (Fin d.r) F → ℂ) (f : ↥d.G → ℂ) : ℂ :=
   ∫ q, ∫ q', W (CosetSpace.out _ q) * conj (W' (CosetSpace.out _ q')) *
     d.xiIntegral χ ψ IW (fun g =>
