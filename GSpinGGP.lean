@@ -805,3 +805,6 @@ import GSpinGGP.TraceFormula.InducedRankOne
 import GSpinGGP.Sanity.InducedRankOne
 import GSpinGGP.GGP.DiagCommute
 import GSpinGGP.TraceFormula.TruncatedCone
+import GSpinGGP.Foundations.InvariantForm
+import GSpinGGP.TraceFormula.TemperedAsymptotics
+import GSpinGGP.Sanity.TemperedAsymptotics
