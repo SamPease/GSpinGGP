@@ -45,3 +45,4 @@ GSpinGGP.waldspurger2003_prop_III_4_1_i
 GSpinGGP.waldspurger2003_prop_III_4_1_ii
 GSpinGGP.waldspurger2003_prop_IV_2_2_i
 GSpinGGP.waldspurger2003_prop_VII_2_1
+GSpinGGP.waldspurger2010_isIrreducible_unitaryInd_gl

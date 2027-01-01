@@ -22,6 +22,7 @@ This is Tau Ceti's Schur lemma for continuous representations on Hilbert spaces
 * `schur_central`: the centre acts by scalars.
 * `isEquivalent_of_intertwines_of_isIrreducible`: a nonzero bounded intertwiner between irreducible
   unitary representations induces a unitary equivalence.
+* `exists_inner_eq_mul_of_intertwining`: the version for two intertwining operators.
 * `isIrreducible_of_finrank_eq_one`: a one-dimensional unitary representation is irreducible.
 * `adjoint_mem_fixedSpace_of_intertwines`: the adjoint of a bounded intertwiner preserves
   `K`-fixed vectors.
@@ -44,6 +45,20 @@ theorem dixmier_commutant_scalar {G : Type*} [Group G] [TopologicalSpace G] (π 
   have : Nontrivial π.H := hπ.1
   ((ContRepresentation.isTopologicallyIrreducible_iff_forall_closed_invariant
     π.toContRepresentation).2 hπ).exists_eq_smul_one π.isUnitary fun g => (hT g).symm
+
+/-- **Schur's lemma for two intertwining operators**: for `ρ` irreducible and two intertwining maps
+`X`, `Y` from `ρ` to a unitary representation, `⟪Y v', X v⟫ = c ⟪v', v⟫` for a constant `c`. -/
+theorem exists_inner_eq_mul_of_intertwining {D : Type*} [Group D] [TopologicalSpace D]
+    {ρ : UnitaryRep D} (hρ : ρ.IsIrreducible) {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℂ H] [CompleteSpace H] {τ : ContRepresentation ℂ D H} (hτ : τ.IsUnitary)
+    (X Y : ContIntertwiningMap ρ.toContRepresentation τ) :
+    ∃ c : ℂ, ∀ v v', ⟪Y v', X v⟫_ℂ = c * ⟪v', v⟫_ℂ := by
+  let Z := (Y.adjoint ρ.isUnitary hτ).comp X
+  obtain ⟨c, hc⟩ := dixmier_commutant_scalar ρ hρ Z.toContinuousLinearMap Z.isIntertwining'
+  refine ⟨c, fun v v' => ?_⟩
+  rw [← inner_smul_right]
+  exact (ContinuousLinearMap.adjoint_inner_right Y.toContinuousLinearMap v' (X v)).symm.trans
+    (congrArg (inner ℂ v') (DFunLike.congr_fun hc v))
 
 /-- **The centre acts by scalars** in an irreducible unitary representation (used for the central
 character of tempered representations, Thesis §3.1.2): `π(z)` commutes with `π(G)` for `z` central,

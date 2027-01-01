@@ -60,7 +60,7 @@ As of December 2026:
   depends on 6 of them. A `sorry` is a step this project still owes.
 - **Assumed results.** Results from the literature are assumed as `axiom`s in `GSpinGGP/Literature/`, each
   with a docstring citing its source. They are where the formalization stops, and are not meant to be
-  proved here. There are 59; `local_ggp` uses 46 of the 59. All of them enter through its non-archimedean
+  proved here. There are 60; `local_ggp` uses 46 of the 60. All of them enter through its non-archimedean
   case. They are described under [Literature axioms](#literature-axioms).
 - **Definitions are never axiomatized.** `GSpinGGP/Sanity/` checks key definitions on small cases (a
   few of these checks are hand computations recorded as `sorry` statements).
@@ -130,12 +130,12 @@ There are two classes of axiom:
   stated without proof in their sources.)
 - A **derived** axiom is a short, explicit combination of such statements, or a printed statement
   whose hypotheses are checked for our object in the docstring only; the docstring quotes the
-  ingredients and gives the steps. 47 of the 59 are derived (`scripts/derived-axioms.txt`); each is
+  ingredients and gives the steps. 48 of the 60 are derived (`scripts/derived-axioms.txt`); each is
   described [below](#the-derived-axioms).
 
 ### Axioms not used by the main theorem
 
-Thirteen of the 59 are not used by `local_ggp`. They are inputs of steps not yet assembled.
+Fourteen of the 60 are not used by `local_ggp`. They are inputs of steps not yet assembled.
 
 | Axiom | Source | Intended for |
 |---|---|---|
@@ -152,6 +152,7 @@ Thirteen of the 59 are not used by `local_ggp`. They are inputs of steps not yet
 | `waldspurger2003_prop_III_4_1_ii` | Waldspurger 2003, Prop. III.4.1(ii), p. 269; Beuzart-Plessis, §2.6, p. 51 | the proof of Thesis Thm 9.2.1 (§9.4) |
 | `waldspurger2003_prop_IV_2_2_i` | Waldspurger 2003, Prop. IV.2.2(i), p. 284 | the proof of Thesis Thm 9.2.1 and Lemma 9.2.3 |
 | `waldspurger2003_prop_VII_2_1` | Waldspurger 2003, Prop. VI.3.1, p. 302, and Prop. VII.2.1, p. 317 | the same |
+| `waldspurger2010_isIrreducible_unitaryInd_gl` | Waldspurger 2010 (*2ème partie*), §5.3, p. 75; Beuzart-Plessis, p. 172 | Thesis Prop. 9.3.7 for a parabolic subgroup whose Levi subgroup has several `GL` factors |
 
 ### Where some of the used axioms enter
 
@@ -413,10 +414,10 @@ the special subgroup, the normalizations of `dg`) are written in the docstrings.
 </details>
 
 <details>
-<summary>Tempered representations and the Plancherel formula (4)</summary>
+<summary>Tempered representations and the Plancherel formula (5)</summary>
 
-These are printed for connected reductive groups and applied to `GSpin(W) × GSpin(V)` and, for the
-first, to its Levi quotients; the identifications of parabolic and Levi subgroups with flag data,
+The first four are printed for connected reductive groups and applied to `GSpin(W) × GSpin(V)` and,
+for the first, to its Levi quotients; the identifications of parabolic and Levi subgroups with flag data,
 of the split centre `A_M(F)`, of smooth and unitary induction, and of square-integrability are
 written in the docstrings.
 
@@ -444,6 +445,14 @@ written in the docstrings.
   the Weyl group are equal (Lemme V.3.1 with its formula (1), IV.1 (11) and Prop. IV.2.2), and the
   constants are absorbed in the density, whose smoothness is Lemme V.2.1. The statement for an
   arbitrary compact subgroup `K` with `G = P K` is proved from it (`ParIndData.exists_wavePacket`).
+- `waldspurger2010_isIrreducible_unitaryInd_gl`: Waldspurger, arXiv 0904.0314, §5.3, p. 75, and
+  Beuzart-Plessis, Astérisque 418, p. 172: on `GL_k(F)`, parabolic induction of an irreducible
+  tempered representation is irreducible. Both state it without proof or reference.
+  Beuzart-Plessis states it for unitary representations on Hilbert spaces, with induction defined as
+  a completion (pp. 44–45), which is the form assumed here, but for `GL` over a quadratic extension;
+  Waldspurger states it over every `p`-adic field, for smooth representations. The docstring compares
+  the two, checks that weak containment in the regular representation gives the sources' definition
+  of "tempered", and identifies the block triangular subgroups with the standard parabolic subgroups.
 
 </details>
 
