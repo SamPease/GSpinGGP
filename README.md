@@ -415,9 +415,10 @@ the special subgroup, the normalizations of `dg`) are written in the docstrings.
 <details>
 <summary>Tempered representations and the Plancherel formula (4)</summary>
 
-These are printed for connected reductive groups and applied to `GSpin(W) × GSpin(V)`; the
-identifications of parabolic and Levi subgroups with flag data, of the split centre `A_M(F)`, of
-smooth and unitary induction, and of square-integrability are written in the docstrings.
+These are printed for connected reductive groups and applied to `GSpin(W) × GSpin(V)` and, for the
+first, to its Levi quotients; the identifications of parabolic and Levi subgroups with flag data,
+of the split centre `A_M(F)`, of smooth and unitary induction, and of square-integrability are
+written in the docstrings.
 
 - `waldspurger2003_prop_III_4_1_i`: Waldspurger 2003, Prop. III.4.1(i): an irreducible tempered
   representation of a Levi quotient of `GSpin(W) × GSpin(V)` (the group itself included) occurs in

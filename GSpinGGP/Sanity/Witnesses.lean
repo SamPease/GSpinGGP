@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.GGP.Triple
 import GSpinGGP.TraceFormula.Spine
 import GSpinGGP.Foundations.SelfDualExists
+import GSpinGGP.Foundations.UnitarySchur
 import GSpinGGP.TraceFormula.SelfDual
 
 /-!
@@ -920,6 +921,19 @@ theorem trivialRep_isIrreducible (G : Type) [Group G] [TopologicalSpace G] :
     (trivialRep G).IsIrreducible := by
   refine ⟨inferInstanceAs (Nontrivial ℂ), fun W _ _ => ?_⟩
   exact Ideal.eq_bot_or_top W
+
+/-- An irreducible unitary representation with a nonzero fixed vector is trivial. -/
+theorem isEquivalent_trivialRep_of_fixed {G : Type} [Group G] [TopologicalSpace G]
+    {ω : UnitaryRep G} (hω : ω.IsIrreducible) {v : ω.H} (hv : v ≠ 0) (h : ∀ g, ω.ρ g v = v) :
+    (trivialRep G).IsEquivalent ω := by
+  let A : (trivialRep G).H →L[ℂ] ω.H := ContinuousLinearMap.toSpanSingleton ℂ v
+  have hA (c : ℂ) : A c = c • v := rfl
+  refine isEquivalent_of_intertwines_of_isIrreducible (trivialRep_isIrreducible G) hω A
+    (fun h0 => hv ?_) fun g (c : ℂ) => ?_
+  · have h1 : A (1 : ℂ) = 0 := by rw [h0]; rfl
+    rwa [hA, one_smul] at h1
+  · refine (congrArg A (trivialRep_ρ_apply G g c)).trans ?_
+    exact (congrArg (fun x : ω.H => c • x) (h g)).symm.trans (map_smul (ω.ρ g) c v).symm
 
 /-- The trivial representation has an `(S, ξ)`-model whenever `ξ ≡ 1`. -/
 theorem trivialRep_hasModel (G : Type) [Group G] [TopologicalSpace G] [IsTopologicalGroup G]

@@ -14,18 +14,25 @@ Checks of `waldspurger2003_prop_III_4_1_i`, stated for the Levi quotients `M_Q`,
 `ParIndData.Lpi_mul_Lpi_parInd_of_isTempered`.  See also
 `Sanity/AxiomRedTeam/SquareIntegrableInduction.lean`.
 
-* **A proper parabolic subgroup.**  On `gl2Data`, `Q` the Borel subgroup and `σ = 1` on the torus,
-  hypothesis and conclusion hold, without the axiom (`gl2_borel_conclusion`).
+* **A proper parabolic subgroup `Q`, with `P = Q`.**  On `gl2Data`, `Q` the Borel subgroup and
+  `σ = 1` on the torus, hypothesis and conclusion hold, without the axiom (`gl2_borel_conclusion`).
+* **`P ≠ Q`.**  On `gl2Data`, `Q = G`, they hold for an irreducible constituent of `i_B^G(1)`, with
+  `P = B` the Borel subgroup, without the axiom (`gl2_hasProperEmbedding`).
 * **The converse.**  For `Q = G`, an irreducible representation that embeds as in the conclusion is
   tempered (`isTempered_of_embedding`).
 * **The hypothesis is needed.**  On `gl2Data`, `Q = G`, the conclusion fails for the irreducible
   representation `1` (`gl2_not_trivialRepEmbeds`); at `toyD` it holds (`toyD_trivialRepEmbeds`).
+* **The axiom where its conclusion fails.**  For `1` on `gl2Data`, `Q = G`, the axiom gives that
+  `1` is not tempered (`gl2_triv_not_tempered`), which is true.
 * **Agreement.**  On `gl2Data`, `σ = 1` on the torus, the rank statement for tempered `σ` gives the
-  statement known for square-integrable `σ` (`gl2_Lpi_mul_Lpi_of_isTempered`).  Only this check uses
-  the axiom.
+  statement known for square-integrable `σ` (`gl2_Lpi_mul_Lpi_of_isTempered`).
 
-Not covered: an infinite-dimensional `σ`, and a tempered `σ` that is not square-integrable on a
-proper `M_Q`.
+Only the last two checks use the axiom.
+
+Not covered: that `1` on `gl2Data` is not tempered, without the axiom; a proof that the `π` of
+`gl2_hasProperEmbedding` is not square-integrable; an infinite-dimensional `σ` on a proper `M_Q`; a
+tempered `σ` that is not square-integrable on a proper `M_Q`; a datum with a weight-`0` space that
+is a hyperbolic plane, where the flags of `L` and of `D` differ.
 -/
 
 noncomputable section
@@ -41,8 +48,8 @@ local notation "𝕃" => (gl2Levi (F := F))
 
 open scoped GL2Instances
 
-/-- **(V) A proper parabolic subgroup**: on `gl2Data`, `Q` the Borel subgroup and `σ = 1` on the
-torus, hypothesis and conclusion of the axiom hold, without the axiom. -/
+/-- **(V) A proper parabolic subgroup, with `P = Q`**: on `gl2Data`, `Q` the Borel subgroup and
+`σ = 1` on the torus, hypothesis and conclusion of the axiom hold, without the axiom. -/
 theorem gl2_borel_conclusion :
     let D := InducedCharacterCheck.gl2ParIndData (F := F) 1 continuous_one
     IsTempered D.σ ∧
@@ -141,7 +148,7 @@ private theorem delta_eq_of_bot {d : GGPData F} (D : d.ParIndData)
     D.toIwasawaDecomp.delta p =
       (d.leviIwasawaDecomp D hW hV).delta (d.parabolicInLeviMk hW hV p) := by
   have hQ : d.whittB (.bot d.QW) (.bot d.QV) = ⊤ :=
-    InducedCharacterCheck.whittB_of_len_eq_zero d _ _ rfl rfl
+    d.whittB_of_len_eq_zero _ _ rfl rfl
   have h := D.toIwasawaDecomp.delta_eq_mul_of_isOpenQuotientMap
     (d.isClosed_whittB (.bot d.QW) (.bot d.QV))
     (d.isClosed_whittU (.bot d.QW) (.bot d.QV)) (d.whittB_le_of_refines hW hV)
@@ -153,13 +160,36 @@ private theorem delta_eq_of_bot {d : GGPData F} (D : d.ParIndData)
     (d.isClosed_whittB (.bot d.QW) (.bot d.QV))
     (d.whittB_le_of_refines hW hV)).delta_eq_one_of_P_eq_top hQ _)).trans (mul_one _))
 
-/-- **`δ_P ≠ 1` for the stabilizer `P` of an isotropic line**, `dim V = 3`: take `m` with
-eigenvalue `τ`, `0 < ‖τ‖ < 1`, on the line. -/
-private theorem exists_modularCharacter_ne_one {d : GGPData F} (h3 : finrank F d.V = 3)
-    (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV) (hW : FW.len = 0) (hV : FV.len = 1) :
-    ∃ p : ↥(d.whittB FW FV), (Measure.modularCharacter p : ℝ) ≠ 1 := by
+/-- For a flag of length `1` in a space of dimension `3` the exponent of `δ_P` is not `0`: the
+weights are `1, 0, -1`, each once. -/
+private theorem wtModExp_one_ne_zero {V : Type*} [AddCommGroup V] [Module F V]
+    [FiniteDimensional F V] {Q : QuadraticForm F V} (hQ : IsNondeg Q) {Fl : IsotropicFlag Q}
+    {ι : Type*} [Fintype ι] {b : Basis ι F V} {wt : ι → ℤ} (hs : IsFlagSplitting Fl b wt)
+    (h3 : finrank F V = 3) (hlen : Fl.len = 1) : wtModExp wt 1 ≠ 0 := by
+  have hcard : Fintype.card ι = 3 := by rw [← finrank_eq_card_basis b, h3]
+  have hc1 : 0 < Fintype.card {j // wt j = 1} := by
+    obtain ⟨j, hj⟩ := hs.exists_wt_eq (w := 1) le_rfl (by omega)
+    exact Fintype.card_pos_iff.2 ⟨⟨j, hj⟩⟩
+  have hsum := Finset.card_eq_sum_card_fiberwise (f := wt) (s := Finset.univ)
+    (t := {-1, 0, 1}) fun j _ => by
+      have h1 := hs.wt_le j
+      have h2 := hs.neg_len_le j
+      simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
+        Set.mem_singleton_iff]
+      omega
+  have hneg := hs.card_wt_neg hQ 1
+  simp only [Fintype.card_subtype] at hneg hc1
+  rw [Finset.card_univ, hcard, Finset.sum_insert (by decide), Finset.sum_insert (by decide),
+    Finset.sum_singleton] at hsum
+  simp only [wtModExp, Fintype.card_subtype]
+  omega
+
+/-- **An element with `δ_P ≠ 1`**, for a flag of length `1` in `V` with nonzero exponent of `δ_P`:
+take `m` with eigenvalue `τ`, `0 < ‖τ‖ < 1`, on the line. -/
+private theorem exists_modularCharacter_ne_one_of_wtModExp {d : GGPData F} (Λ : d.FlagLeviDatum)
+    (hW : Λ.FW.len = 0) (hV : Λ.FV.len = 1) (hexp : wtModExp Λ.wtV 1 ≠ 0) :
+    ∃ p : ↥(d.whittB Λ.FW Λ.FV), (Measure.modularCharacter p : ℝ) ≠ 1 := by
   classical
-  obtain ⟨Λ, rfl, rfl⟩ := exists_flagLeviDatum (d := d) FW FV
   obtain ⟨τ, hτ0, hτ1⟩ := NormedField.exists_norm_lt_one F
   obtain ⟨T, hT⟩ := Λ.hsV.exists_oneWt_lift d.nondeg_QV 1 (norm_pos_iff.1 hτ0)
   have hTM : T ∈ flagLevi (Q := d.QV) Λ.bV Λ.wtV := wtScalar_le_flagLevi
@@ -167,26 +197,9 @@ private theorem exists_modularCharacter_ne_one {d : GGPData F} (h3 : finrank F d
   let m : ↥Λ.M := ⟨d.pair (1, T), (flagLevi (Q := d.QW) Λ.bW Λ.wtW).one_mem, hTM⟩
   have hm2 : d.snd (m : ↥d.G) = T := by simp [m, snd_pair]
   refine ⟨⟨m, Λ.isLevi.le m.property⟩, ?_⟩
-  -- the weights are `1, 0, -1`, each once
-  have hcard : Fintype.card Λ.ιV = 3 := by
-    rw [← finrank_eq_card_basis Λ.bV, h3]
   have hc1 : 0 < Fintype.card {j // Λ.wtV j = 1} := by
     obtain ⟨j, hj⟩ := Λ.hsV.exists_wt_eq (w := 1) le_rfl (by omega)
     exact Fintype.card_pos_iff.2 ⟨⟨j, hj⟩⟩
-  have hexp : wtModExp Λ.wtV 1 ≠ 0 := by
-    have hsum := Finset.card_eq_sum_card_fiberwise (f := Λ.wtV) (s := Finset.univ)
-      (t := {-1, 0, 1}) fun j _ => by
-        have h1 := Λ.hsV.wt_le j
-        have h2 := Λ.hsV.neg_len_le j
-        simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-          Set.mem_singleton_iff]
-        omega
-    have hneg := Λ.hsV.card_wt_neg d.nondeg_QV 1
-    simp only [Fintype.card_subtype] at hneg hc1
-    rw [Finset.card_univ, hcard, Finset.sum_insert (by decide), Finset.sum_insert (by decide),
-      Finset.sum_singleton] at hsum
-    simp only [wtModExp, Fintype.card_subtype]
-    omega
   -- `|det(m | V_1)| < 1`
   set x : F := ((wtDet (Q := d.QV) Λ.bV Λ.wtV 1 ⟨d.snd m.val, m.property.2⟩ : Fˣ) : F) with hx
   have hx0 : x ≠ 0 := Units.ne_zero _
@@ -208,6 +221,14 @@ private theorem exists_modularCharacter_ne_one {d : GGPData F} (h3 : finrank F d
   rw [Finset.univ_eq_empty (α := Fin Λ.FW.len), Finset.prod_empty, one_mul, hprod] at h
   exact fun h1 => (pow_lt_one₀ (absF_pos hx0).le (absF_lt_one_of_norm_lt_one hx1) hexp).ne
     (h.symm.trans h1)
+
+/-- **`δ_P ≠ 1` for the stabilizer `P` of an isotropic line**, `dim V = 3`. -/
+private theorem exists_modularCharacter_ne_one {d : GGPData F} (h3 : finrank F d.V = 3)
+    (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV) (hW : FW.len = 0) (hV : FV.len = 1) :
+    ∃ p : ↥(d.whittB FW FV), (Measure.modularCharacter p : ℝ) ≠ 1 := by
+  obtain ⟨Λ, rfl, rfl⟩ := exists_flagLeviDatum (d := d) FW FV
+  exact exists_modularCharacter_ne_one_of_wtModExp Λ hW hV
+    (wtModExp_one_ne_zero d.nondeg_QV Λ.hsV h3 hV)
 
 /-- **`G(F)/A` is not compact for `gl2Data`**, `A` a subgroup of the torus `M(F)`: the weight
 `v_M(g⁻¹)` is a continuous function on `G(F)/A`, and it is unbounded. -/
@@ -236,33 +257,13 @@ private theorem gl2_not_compactSpace_quotient (A : Subgroup ↥(𝔾).G) (hA : A
 group of scalars. -/
 private theorem gl2_AMF_le_of_len_eq_zero (L : (𝔾).ReducedLeviDatum) (hV : L.FV.len = 0) :
     L.AMF ≤ (𝕃).M := fun a ha => by
-  obtain ⟨t, ht0, ht⟩ := (L.mem_AMF_iff.1 ha).2
-  have hs : specP (𝔾).QV ((𝔾).snd a) = 1 := LinearEquiv.toLinearMap_injective <|
-    L.bV.ext fun j => by
-      have h0 : L.wtV j = 0 := by
-        have := L.hsV.wt_le j; have := L.hsV.neg_len_le j; omega
-      refine (ht j).trans ?_
-      rw [h0, ht0, one_smul]; rfl
-  have hker : (𝔾).snd a ∈ (specP (𝔾).QV).ker := MonoidHom.mem_ker.2 hs
+  have hker : (𝔾).snd a ∈ (specP (𝔾).QV).ker := MonoidHom.mem_ker.2 (L.specP_snd_eq_one hV ha)
   rw [ker_specP (𝔾).nondeg_QV] at hker
   obtain ⟨c, hc⟩ := hker
   refine ⟨mem_flagLevi_iff.2 fun i => i.elim0, ?_⟩
   change (𝔾).snd a ∈ flagLevi (Q := (𝔾).QV) _ _
   rw [← hc]
   exact scalarGSpin_mem_flagLevi _ _ c
-
-/-- An irreducible unitary representation with a nonzero fixed vector is trivial. -/
-private theorem isEquivalent_trivialRep_of_fixed {G : Type} [Group G] [TopologicalSpace G]
-    {ω : UnitaryRep G} (hω : ω.IsIrreducible) {v : ω.H} (hv : v ≠ 0) (h : ∀ g, ω.ρ g v = v) :
-    (trivialRep G).IsEquivalent ω := by
-  let A : (trivialRep G).H →L[ℂ] ω.H := ContinuousLinearMap.toSpanSingleton ℂ v
-  have hA (c : ℂ) : A c = c • v := rfl
-  refine isEquivalent_of_intertwines_of_isIrreducible (trivialRep_isIrreducible G) hω A
-    (fun h0 => hv ?_) fun g (c : ℂ) => ?_
-  · have h1 : A (1 : ℂ) = 0 := by rw [h0]; rfl
-    rwa [hA, one_smul] at h1
-  · refine (congrArg A (trivialRep_ρ_apply G g c)).trans ?_
-    exact (congrArg (fun x : ω.H => c • x) (h g)).symm.trans (map_smul (ω.ρ g) c v).symm
 
 /-- If `1` embeds in `i_P^G(ω)`, then `δ_P = 1` and `ω` has a nonzero fixed vector. -/
 private theorem TrivialRepEmbeds.exists_fixed {d : GGPData F} (h : TrivialRepEmbeds d) :
@@ -278,9 +279,9 @@ private theorem eq_top_of_isLevi {d : GGPData F} {FW : IsotropicFlag d.QW}
     {FV : IsotropicFlag d.QV} {M : Subgroup ↥d.G} (hL : d.IsLevi FW FV M) (hW : FW.len = 0)
     (hV : FV.len = 0) : M = ⊤ := by
   have h := hL.isComplement'
-  rw [InducedCharacterCheck.whittU_of_len_eq_zero d FW FV hW hV, Subgroup.bot_subgroupOf,
+  rw [d.whittU_of_len_eq_zero FW FV hW hV, Subgroup.bot_subgroupOf,
     Subgroup.isComplement'_bot_right, Subgroup.subgroupOf_eq_top,
-    InducedCharacterCheck.whittB_of_len_eq_zero d FW FV hW hV] at h
+    d.whittB_of_len_eq_zero FW FV hW hV] at h
   exact top_le_iff.1 h
 
 /-- If `M = G` and some square-integrable `ω` has a nonzero fixed vector, `G(F)/A_M(F)` is
@@ -337,6 +338,105 @@ theorem gl2_not_trivialRepEmbeds : ¬ TrivialRepEmbeds (𝔾) :=
     (fun FW => len_eq_zero_of_forall_eq_bot FW fun _ => Subsingleton.elim _ _)
     gl2_flag_len_le_one fun L hL =>
       gl2_not_compactSpace_quotient L.AMF (gl2_AMF_le_of_len_eq_zero L hL)
+
+/-- The hypothesis of the axiom for `Q = G` and the trivial representation. -/
+def TrivTempered (d : GGPData F) : Prop :=
+  IsTempered (trivialRep (d.LeviQuot (.bot d.QW) (.bot d.QV)))
+
+/-- The axiom for `Q = G` and the trivial representation. -/
+theorem embeds_of_tempered {d : GGPData F} (h : TrivTempered d) : TrivialRepEmbeds d :=
+  waldspurger2003_prop_III_4_1_i d _ _ _ h
+
+/-- **(C) The axiom where its conclusion fails**: it implies that the trivial representation of
+`GL₂(F)` is not tempered, which is true.  A version of the axiom with too weak a hypothesis would
+give a contradiction here. -/
+theorem gl2_triv_not_tempered : ¬ TrivTempered (𝔾) :=
+  fun h => gl2_not_trivialRepEmbeds (embeds_of_tempered h)
+
+/-! ## A parabolic subgroup `P ≠ Q` -/
+
+/-- **From `G` to `M_Q = G/1`, for `Q = G`**: an embedding of `π^∞` in `i_P^G(σ^∞)` gives one of
+`(π ∘ E⁻¹)^∞`, `E : G ≃ G/1`, in the induced representation of the axiom. -/
+theorem exists_embedding_smoothIndLevi_bot {d : GGPData F} {D : d.ParIndData}
+    (hW : D.FW.Refines (.bot d.QW)) (hV : D.FV.Refines (.bot d.QV)) {π : UnitaryRep ↥d.G}
+    (f : (smoothRep π).IntertwiningMap D.smoothInd) (hf : Function.Injective f) :
+    ∃ f' : (smoothRep (π.comapCME (d.emptyFlagEquivOfLenZero (.bot d.QW) (.bot d.QV)
+        rfl rfl).symm)).IntertwiningMap (D.smoothIndLevi hW hV), Function.Injective f' := by
+  let E := d.emptyFlagEquivOfLenZero (.bot d.QW) (.bot d.QV) rfl rfl
+  let I := d.leviIwasawaDecomp D hW hV
+  let τ := (smoothRep D.σ).comp (d.parabolicInLeviProj hW hV)
+  let ι : ↥(smoothVectors (π.comapCME E.symm)) →ₗ[ℂ] ↥(smoothVectors π) :=
+    Submodule.inclusion (smoothVectors_comapCME E.symm π).le
+  have hι (m : d.LeviQuot (.bot d.QW) (.bot d.QV)) (w) :
+      ι (smoothRep (π.comapCME E.symm) m w) = smoothRep π (E.symm m) (ι w) := rfl
+  have hf' (g : ↥d.G) (w : ↥(smoothVectors π)) : f (smoothRep π g w) = D.smoothInd g (f w) :=
+    DFunLike.congr_fun (f.isIntertwining' g) w
+  let φ (w : ↥(smoothVectors (π.comapCME E.symm))) :
+      ↥(Representation.coindV I.P.subtype (I.normTwist τ)) :=
+    ⟨fun m => (f (ι w)).val.val (E.symm m), fun p m => by
+      obtain ⟨q, rfl⟩ := d.surjective_parabolicInLeviMk hW hV p
+      have h1 : E.symm ((d.parabolicInLeviMk hW hV q : ↥I.P) : d.LeviQuot _ _) = (q : ↥d.G) :=
+        E.symm_apply_apply (q : ↥d.G)
+      have h2 := (f (ι w)).val.property q (E.symm m)
+      have h3 : τ (d.parabolicInLeviMk hW hV q) = smoothRep D.σ (QuotientGroup.mk q) :=
+        congrArg (smoothRep D.σ) (d.parabolicInLeviProj_apply hW hV q)
+      change (f (ι w)).val.val (E.symm (_ * m)) =
+        ((Real.sqrt (I.delta (d.parabolicInLeviMk hW hV q)) : ℝ) : ℂ) •
+          τ (d.parabolicInLeviMk hW hV q) ((f (ι w)).val.val (E.symm m))
+      rw [map_mul, h3, ← delta_eq_of_bot D hW hV q]
+      exact (congrArg (fun g => (f (ι w)).val.val (g * E.symm m)) h1).trans h2⟩
+  let Φ : (smoothRep (π.comapCME E.symm)).IntertwiningMap ((I.normTwist τ).coind I.P.subtype) :=
+    ⟨{ toFun := φ
+       map_add' := fun v w => Subtype.ext (funext fun m => by
+        change (f (ι (v + w))).val.val _ = (f (ι v)).val.val _ + (f (ι w)).val.val _
+        rw [map_add, map_add]; rfl)
+       map_smul' := fun c w => Subtype.ext (funext fun m => by
+        change (f (ι (c • w))).val.val _ = c • (f (ι w)).val.val _
+        rw [map_smul, map_smul]; rfl) },
+      fun m => LinearMap.ext fun w => Subtype.ext (funext fun x => by
+        change (f (ι (smoothRep (π.comapCME E.symm) m w))).val.val (E.symm x) =
+          (f (ι w)).val.val (E.symm (x * m))
+        rw [hι, hf', map_mul]; rfl)⟩
+  have : (smoothRep (π.comapCME E.symm)).IsSmooth := inferInstanceAs
+    (π.comapCME E.symm).toRepresentation.smoothVectors.toRepresentation.IsSmooth
+  refine ⟨Φ.liftSmoothVectors, fun v w h => ?_⟩
+  have h1 : f (ι v) = f (ι w) := Subtype.ext (Subtype.ext (funext fun g => by
+    have := congrFun (congrArg (fun f => f.val.val) h) (E g)
+    change (f (ι v)).val.val (E.symm (E g)) = (f (ι w)).val.val (E.symm (E g)) at this
+    rwa [E.symm_apply_apply] at this))
+  exact Subtype.ext (congrArg (fun x : ↥(smoothVectors π) => x.val) (hf h1))
+
+/-- Hypothesis and conclusion of the axiom for `Q = G`, some `π`, and a parabolic subgroup
+`P ≠ Q`. -/
+def HasProperEmbedding (d : GGPData F) : Prop :=
+  ∃ π : UnitaryRep (d.LeviQuot (.bot d.QW) (.bot d.QV)), IsTempered π ∧
+    ∃ (L : d.ReducedLeviDatum) (D : d.ParIndData) (hL : d.IsLevi D.FW D.FV L.M)
+      (hW : D.FW.Refines (.bot d.QW)) (hV : D.FV.Refines (.bot d.QV)),
+      D.P ≠ d.whittB (.bot d.QW) (.bot d.QV) ∧ L.IsSquareIntegrable (D.leviRep hL) ∧
+        ∃ f : (smoothRep π).IntertwiningMap (D.smoothIndLevi hW hV), Function.Injective f
+
+/-- An irreducible constituent of `i_P^G(ω)`, `P ≠ G`, gives such a `π`. -/
+private theorem hasProperEmbedding_of_constituent {d : GGPData F} {L : d.ReducedLeviDatum}
+    {D : d.ParIndData} {hL : d.IsLevi D.FW D.FV L.M} (hP : d.IsProperFlagPair D.FW D.FV)
+    (hsq : L.IsSquareIntegrable (D.leviRep hL)) {π : UnitaryRep ↥d.G} (hπ : π.IsIrreducible)
+    (f : (smoothRep π).IntertwiningMap D.smoothInd) (hf : Function.Injective f) :
+    HasProperEmbedding d := by
+  have hW : D.FW.Refines (.bot d.QW) := .of_len_zero _ rfl
+  have hV : D.FV.Refines (.bot d.QV) := .of_len_zero _ rfl
+  have hπ' := (isTempered_comapCME_iff
+    (d.emptyFlagEquivOfLenZero (.bot d.QW) (.bot d.QV) rfl rfl).symm π).2
+    (isTempered_of_embedding hπ hsq f hf)
+  have h := exists_embedding_smoothIndLevi_bot hW hV f hf
+  exact ⟨_, hπ', L, D, hL, hW, hV,
+    fun h => hP (h.trans (d.whittB_of_len_eq_zero _ _ rfl rfl)), hsq, h⟩
+
+/-- **(V) `P ≠ Q`**: on `gl2Data`, with `Q = G`, let `π` be an irreducible constituent of
+`i_B^G(1)`, `B` the Borel subgroup.  Hypothesis and conclusion of the axiom hold for `π`, with
+`P = B`.  The proof uses Cartier's theorems on irreducible representations, not the axiom. -/
+theorem gl2_hasProperEmbedding : HasProperEmbedding (𝔾) := by
+  have h := gl2_two_borels (F := F) 0
+  obtain ⟨π, hπ, ⟨f, hf⟩, -⟩ := h.2.2.2.1
+  exact hasProperEmbedding_of_constituent InducedCharacterCheck.gl2_proper h.2.1 hπ f hf
 
 /-! ## Agreement with the square-integrable case -/
 

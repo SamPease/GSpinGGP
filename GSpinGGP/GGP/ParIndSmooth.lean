@@ -50,19 +50,8 @@ variable (D : d.ParIndData)
 /-- `τ δ_P^{1/2}` as a representation of `P`: `p ↦ δ_P(p)^{1/2} τ(pU)` (Casselman 1995, §3.1,
 p. 32), with the same `δ_P` as in `ParIndData.smoothSpace`. -/
 def normTwist {V : Type*} [AddCommGroup V] [Module ℂ V]
-    (τ : Representation ℂ (d.LeviQuot D.FW D.FV) V) : Representation ℂ ↥D.P V where
-  toFun p := ((Real.sqrt (D.toIwasawaDecomp.delta p) : ℝ) : ℂ) • τ (QuotientGroup.mk p)
-  map_one' := by
-    have h1 : D.toIwasawaDecomp.delta (1 : ↥D.P) = 1 := by
-      unfold IwasawaDecomp.delta
-      exact (congrArg (fun x : NNReal => (x : ℝ)) (map_one _)).trans NNReal.coe_one
-    rw [h1]
-    simp
-  map_mul' p q := by
-    have hm : D.toIwasawaDecomp.delta (p * q : ↥D.P) =
-        D.toIwasawaDecomp.delta p * D.toIwasawaDecomp.delta q := D.toIwasawaDecomp.delta_mul p q
-    rw [hm, Real.sqrt_mul (D.toIwasawaDecomp.delta_pos p).le,
-      Complex.ofReal_mul, QuotientGroup.mk_mul, map_mul, smul_mul_smul_comm]
+    (τ : Representation ℂ (d.LeviQuot D.FW D.FV) V) : Representation ℂ ↥D.P V :=
+  D.toIwasawaDecomp.normTwist (τ.comp (QuotientGroup.mk' ((d.whittU D.FW D.FV).subgroupOf D.P)))
 
 /-- **Normalized smooth parabolic induction** `i_P^G τ = Ind_P^G(τ δ_P^{1/2})` of a
 representation `τ` of `M = P/U` (Casselman 1995, §2.4, p. 26, and §3.1, p. 32): functions

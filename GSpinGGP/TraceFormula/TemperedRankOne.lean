@@ -10,11 +10,12 @@ import GSpinGGP.TraceFormula.InducedRankOne
 
 Let `Q` be a parabolic subgroup of `G = GSpin(W) × GSpin(V)` and `σ` an irreducible tempered
 representation of `M_Q(F)`, `M_Q = Q/U_Q`.  For `π = i_Q^G(σ)` the form `𝓛_π` has rank at most one,
-and `m(π) ≤ 1` if `m(τ) ≠ 0` implies `𝓛_τ ≠ 0` for the `τ ∈ Temp(G, χ)` (Thesis Lemma 9.2.3(ii) and
-Cor. 9.5.1(i); Beuzart-Plessis, Astérisque 418, Lemma 7.2.2(ii), p. 164, and Cor. 7.6.1(i),
-pp. 183–184).  Both hold for the representations `i_P^G(ω)` with `ω` square-integrable
-(`TraceFormula/InducedRankOne.lean`) and pass to subrepresentations, and `π` is one of some
-`i_P^G(ω)` (`ParIndData.exists_isometry_parInd_of_isTempered`).
+and `m(π) ≤ 1` if `m(τ) ≠ 0` implies `𝓛_τ ≠ 0` for the `τ ∈ Temp(G, χ)` (Thesis Cor. 9.5.1(i);
+Beuzart-Plessis, Astérisque 418, Cor. 7.6.1(i), pp. 183–184).  Both hold for the representations
+`i_P^G(ω)` with `ω` square-integrable (`TraceFormula/InducedRankOne.lean`; for the rank this is part
+of Thesis Lemma 9.2.3(ii) and of Beuzart-Plessis, Lemma 7.2.2(ii), p. 164, which are for irreducible
+`π` and for these `i_P^G(ω)`).  They pass to subrepresentations, and `π` is one of some `i_P^G(ω)`
+(`ParIndData.exists_isometry_parInd_of_isTempered`).
 
 * `GGPData.ParIndData.Lpi_mul_Lpi_parInd_of_isTempered`: rank at most one.
 * `GGPData.ParIndData.mult_parInd_le_one_of_isTempered`: multiplicity at most one.
@@ -41,8 +42,9 @@ namespace ParIndData
 
 variable (D : d.ParIndData)
 
-/-- **Rank at most one for `i_Q^G(σ)`, `σ` irreducible tempered** (Thesis Lemma 9.2.3(ii);
-Beuzart-Plessis, Astérisque 418, Lemma 7.2.2(ii), p. 164). -/
+/-- **Rank at most one for `i_Q^G(σ)`, `σ` irreducible tempered** (Thesis Lemma 9.2.3(ii) and
+Beuzart-Plessis, Astérisque 418, Lemma 7.2.2(ii), p. 164, are for `π` irreducible or induced from a
+square-integrable representation; `i_Q^G(σ)` is a subrepresentation of one of the latter). -/
 theorem Lpi_mul_Lpi_parInd_of_isTempered (hσ : IsTempered D.σ)
     {χ : CentralCharOn d} (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum)
     (hχ : HasCentralChar (d.parInd D) d.AG (fun a => ((χ.toHom a : Circle) : ℂ)))
@@ -57,14 +59,9 @@ theorem Lpi_mul_Lpi_parInd_of_isTempered (hσ : IsTempered D.σ)
     obtain ⟨L, D', hL, -, -, hsq, S, hS⟩ := D.exists_isometry_parInd_of_isTempered hσ
     have hχ' := ParIndData.hasCentralChar_parInd_of_isometry
       (D'.isTempered_σ_of_isSquareIntegrable L hL hsq).1 hχ S hS
-    have hsm : ∀ {v : (d.parInd D).H}, v ∈ localSmoothVectors F (d.parInd D) →
-        S v ∈ localSmoothVectors F (d.parInd D') := fun {v} hv => by
-      rw [localSmoothVectors_of_isUltrametricDist] at hv ⊢
-      exact map_mem_smoothVectors (A := S.toContinuousLinearMap) hS hv
-    have hm := fun x y => d.Lpi_map (χ := χ) ψ IW S x y hS
-    rw [← hm a b, ← hm c e, ← hm a e, ← hm c b]
-    exact D'.Lpi_mul_Lpi_parInd_of_isSquareIntegrable L hL hsq ψ IW hχ'
-      (hsm ha) (hsm hb) (hsm hc) (hsm he)
+    exact Lpi_mul_Lpi_of_isometry ψ IW (π := d.parInd D) (π' := d.parInd D') S hS
+      (fun _ ha _ hb _ hc _ he =>
+        D'.Lpi_mul_Lpi_parInd_of_isSquareIntegrable L hL hsq ψ IW hχ' ha hb hc he) ha hb hc he
 
 /-- **Multiplicity at most one for `i_Q^G(σ)`, `σ` irreducible tempered**, given the implication
 `m(τ) ≠ 0 → 𝓛_τ ≠ 0` of Thesis Thm 9.2.1 on `Temp(G, χ)`. -/
@@ -83,13 +80,9 @@ theorem mult_parInd_le_one_of_isTempered (hσ : IsTempered D.σ)
     obtain ⟨L, D', hL, -, -, hsq, S, hS⟩ := D.exists_isometry_parInd_of_isTempered hσ
     have hχ' := ParIndData.hasCentralChar_parInd_of_isometry
       (D'.isTempered_σ_of_isSquareIntegrable L hL hsq).1 hχ S hS
-    have hweak := weaklyContainedIn_parInd D'
-      (D'.weaklyContainedIn_σ_of_isSquareIntegrable L hL hsq)
-    refine mult_le_one_of_isometry_squareIntegrable hL hsq ψ IW hχ' S hS
-      fun τ T hT hirr hm => h921 τ ⟨⟨hirr, hweak.of_isometry T hT⟩, fun a => ?_⟩ hm
-    refine ContinuousLinearMap.ext fun v => T.injective ?_
-    rw [hT, DFunLike.congr_fun (hχ' a) (T v)]
-    simp
+    have h1 := D'.mult_parInd_le_one_of_isSquareIntegrable_of_isTempCC L hL hsq ψ IW hχ' h921
+    have h2 := mult_le_mult_of_isometry ψ S hS
+    exact h2.trans h1
 
 end ParIndData
 

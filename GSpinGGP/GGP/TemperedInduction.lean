@@ -3,6 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.SmoothIsometry
+import GSpinGGP.GGP.EmptyFlag
 import GSpinGGP.GGP.InducedIntertwining
 import GSpinGGP.GGP.TwistSlice
 
@@ -27,10 +28,10 @@ Beuzart-Plessis, Astérisque 418, proof of Cor. 7.6.1(i), pp. 183–184).
 
 **Three cases.**  The statements are for `F` non-archimedean, as the cited proposition, the reduced
 Levi data and the passage from smooth vectors to Hilbert spaces are.  Over `ℝ` the counterpart of
-the proposition is N. R. Wallach, *Real reductive groups I*, Prop. 5.2.5, p. 142, and that of the
-passage to Hilbert spaces is Harish-Chandra's theorem that infinitesimally equivalent irreducible
-unitary representations are unitarily equivalent.  Induction in stages is proved over every local
-field.
+the proposition is N. R. Wallach, *Real reductive groups I*, Prop. 5.2.5, p. 142 (after splitting
+off the split centre), and that of the passage to Hilbert spaces is Harish-Chandra's theorem that
+infinitesimally equivalent irreducible unitary representations are unitarily equivalent.  Induction
+in stages is proved over every local field.
 -/
 
 noncomputable section
@@ -76,17 +77,6 @@ theorem ParIndData.exists_isometry_parInd_of_isTempered (D : d.ParIndData) (hσ 
     (d.leviIwasawaDecomp D' hW hV) rfl D rfl rfl T hT
   exact ⟨L, D', hL, hW, hV, hsq, S, hS⟩
 
-/-- For empty flags `M = G`. -/
-private theorem M_eq_top_of_len_eq_zero (L : d.FlagLeviDatum) (hW : L.FW.len = 0)
-    (hV : L.FV.len = 0) : L.M = ⊤ := by
-  have h1 (j : L.ιW) : L.wtW j = 0 := by
-    have := L.hsW.wt_le j; have := L.hsW.neg_len_le j; omega
-  have h2 (j : L.ιV) : L.wtV j = 0 := by
-    have := L.hsV.wt_le j; have := L.hsV.neg_len_le j; omega
-  exact eq_top_iff.2 fun g _ =>
-    ⟨mem_flagLevi_iff.2 fun j i hi => absurd ((h1 i).trans (h1 j).symm) hi,
-      mem_flagLevi_iff.2 fun j i hi => absurd ((h2 i).trans (h2 j).symm) hi⟩
-
 /-- **The case `Q = G`**: an irreducible tempered representation of `G(F)` embeds isometrically in
 some `i_P^G(ω)`, `ω` square-integrable. -/
 theorem exists_isometry_parInd_of_isTempered {π : UnitaryRep ↥d.G} (hπ : IsTempered π) :
@@ -94,12 +84,8 @@ theorem exists_isometry_parInd_of_isTempered {π : UnitaryRep ↥d.G} (hπ : IsT
       L.IsSquareIntegrable (D.leviRep hL) ∧
         ∃ S : π.H →ₗᵢ[ℂ] (d.parInd D).H, ∀ g v, S (π.ρ g v) = (d.parInd D).ρ g (S v) := by
   -- the induction datum `P = G`, `σ = π` carried over by `E : G ≃ G/1`
-  obtain ⟨Λ, hΛW, hΛV⟩ := exists_flagLeviDatum (d := d) (.bot d.QW) (.bot d.QV)
-  have hM : Λ.M = ⊤ := M_eq_top_of_len_eq_zero Λ (by rw [hΛW]; rfl) (by rw [hΛV]; rfl)
-  have hΛ : d.IsLevi (.bot d.QW) (.bot d.QV) ⊤ := by rw [← hM, ← hΛW, ← hΛV]; exact Λ.isLevi
-  have hP : d.whittB (.bot d.QW) (.bot d.QV) = ⊤ := top_le_iff.1 hΛ.le
-  let E : ↥d.G ≃ₜ* d.LeviQuot (.bot d.QW) (.bot d.QV) :=
-    Subgroup.topContinuousMulEquiv.symm.trans hΛ.leviQuotContinuousMulEquiv
+  have hP := d.whittB_of_len_eq_zero (.bot d.QW) (.bot d.QV) rfl rfl
+  let E := d.emptyFlagEquivOfLenZero (.bot d.QW) (.bot d.QV) rfl rfl
   let D₀ : d.ParIndData :=
     { FW := .bot d.QW
       FV := .bot d.QV
@@ -109,7 +95,7 @@ theorem exists_isometry_parInd_of_isTempered {π : UnitaryRep ↥d.G} (hπ : IsT
       σ := π.comapCME E.symm }
   have hσ : IsTempered D₀.σ := (isTempered_comapCME_iff E.symm π).2 hπ
   -- `π` embeds in `i_G^G(σ)`, which embeds in some `i_P^G(ω)`
-  obtain ⟨S₀, hS₀⟩ := UnitaryInd.exists_isometry_of_delta_eq_one D₀.toIwasawaDecomp D₀.sigmaP
+  obtain ⟨S₀, hS₀, -⟩ := UnitaryInd.exists_isometry_of_delta_eq_one D₀.toIwasawaDecomp D₀.sigmaP
     (D₀.toIwasawaDecomp.delta_eq_one_of_P_eq_top hP) (π := π) LinearIsometry.id fun p v =>
       congrArg (fun g => π.ρ g v) (E.symm_apply_apply (p : ↥d.G)).symm
   obtain ⟨L, D, hL, -, -, hsq, S, hS⟩ := D₀.exists_isometry_parInd_of_isTempered hσ
@@ -136,10 +122,9 @@ theorem ParIndData.hasCentralChar_parInd_of_isometry {D : d.ParIndData} (hσ : D
   obtain ⟨ζ, hζ⟩ := schur_central D.σ hσ
   have hc : ∀ a : ↥d.AG, (QuotientGroup.mk (⟨a, d.AG_le_whittB D.FW D.FV a.property⟩ : ↥D.P) :
       d.LeviQuot D.FW D.FV) ∈ Subgroup.center (d.LeviQuot D.FW D.FV) := fun a =>
-    Subgroup.mem_center_iff.2 fun q => by
-      obtain ⟨p, rfl⟩ := QuotientGroup.mk_surjective q
-      exact congrArg QuotientGroup.mk
-        (Subtype.ext (Subgroup.mem_center_iff.1 (d.AG_le_center a.property) p))
+    Subgroup.map_center_le_center (QuotientGroup.mk'_surjective _) <| Subgroup.mem_map_of_mem _ <|
+      Subgroup.mem_center_iff.2 fun p =>
+        Subtype.ext (Subgroup.mem_center_iff.1 (d.AG_le_center a.property) p)
   have h := ParIndData.hasCentralChar_parInd_of_sigma (D := D) (χ := fun a => ζ ⟨_, hc a⟩)
     fun a => hζ ⟨_, hc a⟩
   obtain ⟨v, hv⟩ := exists_ne (0 : π.H)

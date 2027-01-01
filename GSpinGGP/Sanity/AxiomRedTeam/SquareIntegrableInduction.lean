@@ -31,7 +31,8 @@ What was tried, and the outcome, for the first two (called the first and the sec
   tempered representation `π = 1` (`toyD_conclusion_III_4_1_i`).
 * **`P = Q` in the first axiom.**  For a square-integrable `σ` on any Levi quotient `M_Q` the
   conclusion holds with `P = Q`, without the axiom (`exists_embedding_refl`).  Further checks of
-  the first axiom, on a proper `Q` and on its hypothesis, are in `Sanity/TemperedInduction.lean`.
+  the first axiom, on a proper `Q`, on `P ≠ Q` and on its hypothesis, are in
+  `Sanity/TemperedInduction.lean`.
 * **Junk values.**  In `IsSquareIntegrableMod` the coefficients are functions on
   `M / A` by the central character, with no choice of representatives.  `A_M(F)` is closed
   (`ReducedLeviDatum.isClosed_AMF`), so `M(F)/A_M(F)` is Hausdorff and its Haar measure is not a
@@ -110,28 +111,6 @@ theorem isGRegular_trivialRep_iff {M : Subgroup G} :
   exact h ⟨n, hn⟩ hnM ⟨LinearIsometryEquiv.refl ℂ ℂ, fun _ _ => rfl⟩
 
 end Definitions
-
-section SmoothSchur
-
-variable {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-
-/-- **Smooth and unitary equivalence**: for irreducible unitary representations `π`, `π'`, `π`
-admissible, an injective `G`-map `π^∞ → π'^∞` gives a unitary equivalence `π ≃ π'`. -/
-theorem isEquivalent_of_injective_smoothRep [LocallyCompactSpace G] [T2Space G]
-    [TopologicalSpace.SeparableSpace G]
-    (hG : ∀ U ∈ 𝓝 (1 : G), ∃ K : Subgroup G,
-      IsOpen (K : Set G) ∧ IsCompact (K : Set G) ∧ (K : Set G) ⊆ U)
-    {π π' : UnitaryRep G} (hπ : π.IsIrreducible) (hadm : IsAdmissible π) (hπ' : π'.IsIrreducible)
-    (f : (smoothRep π).IntertwiningMap (smoothRep π')) (hf : Function.Injective f) :
-    π.IsEquivalent π' := by
-  obtain ⟨T, hT⟩ := UnitaryRep.exists_isometry_of_injective_smoothRep hG hπ hadm f hf
-  have := hπ.1
-  obtain ⟨x, hx⟩ := exists_ne (0 : π.H)
-  refine isEquivalent_of_intertwines_of_isIrreducible hπ hπ' T.toContinuousLinearMap
-    (fun h => ?_) hT
-  exact hx (T.injective ((DFunLike.congr_fun h x).trans (map_zero T).symm))
-
-end SmoothSchur
 
 /-- **`P = Q`: the first axiom is a theorem for square-integrable `σ`.**  `v ↦ (m ↦ σ(m) v)` embeds
 `σ^∞` in `I_M^M(σ^∞)`, for any representation `σ` of `M = P/U`.  No axiom is used. -/
@@ -213,28 +192,17 @@ theorem toyD_exists_embedding :
     ∃ f : (smoothRep (trivialRep ↥(𝕋).G)).IntertwiningMap (toyTrivData (F := F)).smoothInd,
       Function.Injective f := by
   set D := toyTrivData (F := F)
-  have hs : ∀ c : ℂ, c ∈ smoothVectors D.σ := fun c =>
-    (mem_smoothVectors_iff _).2 ⟨⊤, isOpen_univ, fun k _ => trivialRep_ρ_apply _ k c⟩
-  let φ (c : ℂ) : ↥(Representation.coindV D.P.subtype (D.normTwist (smoothRep D.σ))) :=
-    ⟨fun _ => ⟨c, hs c⟩, fun p g => Subtype.ext (by
-      change c = ((Real.sqrt (D.toIwasawaDecomp.delta p) : ℝ) : ℂ) • c
-      rw [toyD_delta, Real.sqrt_one, Complex.ofReal_one, one_smul])⟩
-  let ψ (c : ℂ) : D.SmoothIndV := ⟨φ c, by
-    change IsOpen (((Representation.coind D.P.subtype
-      (D.normTwist (smoothRep D.σ))).stabilizer (φ c) : Subgroup ↥(𝕋).G) : Set ↥(𝕋).G)
-    exact Subgroup.isOpen_mono (H₁ := ⊤)
-      (fun k _ => Representation.mem_stabilizer.2 (Subtype.ext rfl)) isOpen_univ⟩
-  let T : ↥(smoothVectors (trivialRep ↥(𝕋).G)) →ₗ[ℂ] D.SmoothIndV :=
-    { toFun := fun v => ψ v.val
-      map_add' := fun _ _ => rfl
-      map_smul' := fun _ _ => rfl }
-  refine ⟨⟨T, fun g => ?_⟩, fun v w h => ?_⟩
-  · ext v
-    exact congrArg ψ (trivialRep_ρ_apply _ g v.val)
-  · have h1 : φ v.val = φ w.val := congrArg Subtype.val h
-    have h2 := congrArg (fun x : ↥(smoothVectors D.σ) => x.val)
-      (congrFun (congrArg Subtype.val h1) 1)
-    exact Subtype.ext h2
+  let j : ↥(smoothVectors (trivialRep ↥(𝕋).G)) →ₗ[ℂ] ↥(smoothVectors D.σ) :=
+    (smoothVectors (trivialRep ↥(𝕋).G)).subtype.codRestrict _ fun c =>
+      (mem_smoothVectors_iff _).2 ⟨⊤, isOpen_univ, fun k _ => trivialRep_ρ_apply _ k _⟩
+  have hj : Function.Injective j := fun _ _ h =>
+    Subtype.ext (congrArg (fun x : ↥(smoothVectors D.σ) => x.val) h)
+  exact D.toIwasawaDecomp.exists_injective_smoothInd_of_delta_eq_one (toyD_delta D)
+    (π := smoothRep (trivialRep ↥(𝕋).G))
+    (τ := (smoothRep D.σ).comp (QuotientGroup.mk'
+      (((𝕋).whittU D.FW D.FV).subgroupOf D.P))) j
+    (fun p c => Subtype.ext ((trivialRep_ρ_apply _ (p : ↥(𝕋).G) c.val).trans
+      (trivialRep_ρ_apply ((𝕋).LeviQuot D.FW D.FV) (QuotientGroup.mk p) (j c).val).symm)) hj
 
 /-- **(V) `i_G^G(1)` is irreducible at `toyD`**, without the axiom: a function in it is
 determined by its value at `1`. -/

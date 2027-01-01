@@ -2,6 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.Foundations.SmoothIsometry
 import GSpinGGP.HarmonicAnalysis.UnitaryInd
 import Mathlib.RepresentationTheory.Coinduced
 
@@ -24,8 +25,9 @@ groups*, §2.4, p. 26, and §3.1, p. 32).  It depends only on `P`, not on `K`.  
 * Frobenius reciprocity when `δ_P = 1`: an injective `P`-map from a representation `π` of `G` to `τ`
   gives an injective `G`-map from `π` to the induced representation, `v ↦ (g ↦ j(π(g) v))`, for
   smooth induction (`IwasawaDecomp.exists_injective_smoothInd_of_delta_eq_one`) and for unitary
-  induction (`UnitaryInd.exists_isometry_of_delta_eq_one`, for an isometric `j`).  For `P = G`
-  unimodular, `δ_P = 1` (`IwasawaDecomp.delta_eq_one_of_P_eq_top`).
+  induction (`UnitaryInd.exists_isometry_of_delta_eq_one`, for an isometric `j`; the map is
+  surjective if `P = G` and `j` is surjective).  For `P = G` unimodular, `δ_P = 1`
+  (`IwasawaDecomp.delta_eq_one_of_P_eq_top`).
 
 **Three cases.**  The statements are about topological groups.  Functions with an open stabilizer
 are the right notion for totally disconnected `G`; over `ℝ` and `ℂ` smooth induction consists of
@@ -67,44 +69,45 @@ theorem eq_zero_of_norm_eq_zero {f : Pre I σ} (h : ‖f‖ = 0) : f = 0 := by
   change toFun I σ f ((⟨p, hp⟩ : ↥I.P) * k) = 0
   rw [apply_mul_of_mem I σ (toFun_mem I σ f), hK ⟨k, hk⟩, map_zero, smul_zero]
 
+variable {I σ} in
+/-- `v ↦ (g ↦ j(π(g) v))`, for a `P`-map `j` from a unitary representation `π` of `G` to `σ`, when
+`δ_P = 1`. -/
+private def frobeniusPre (hδ : ∀ p, I.delta p = 1) {π : UnitaryRep G} (j : π.H →ₗᵢ[ℂ] σ.H)
+    (hj : ∀ (p : ↥I.P) v, j (π.ρ p v) = σ.ρ p (j v)) : π.H →ₗ[ℂ] Pre I σ where
+  toFun v := mkPre I σ (fun g => j (π.ρ g v))
+    ⟨fun p g => by
+        change j (π.ρ (p * g) v) = _
+        rw [hδ, Real.sqrt_one, Complex.ofReal_one, one_smul, ← hj, map_mul]
+        rfl,
+      j.continuous.comp (π.strongCont v)⟩
+  map_add' v w := Subtype.ext (funext fun g => by
+    change j (π.ρ g (v + w)) = j (π.ρ g v) + j (π.ρ g w)
+    rw [map_add, map_add])
+  map_smul' c v := Subtype.ext (funext fun g => by
+    change j (π.ρ g (c • v)) = c • j (π.ρ g v)
+    rw [map_smul, map_smul])
+
 /-- **Frobenius reciprocity for unitary induction when `δ_P = 1`**: an isometric `P`-map `j` from a
 unitary representation `π` of `G` to `σ` gives an isometric `G`-map from `π` to `unitaryInd I σ`, a
-multiple of `v ↦ (g ↦ j(π(g) v))`. -/
+multiple of `v ↦ (g ↦ j(π(g) v))`.  If `P = G` and `j` is surjective, so is the `G`-map. -/
 theorem exists_isometry_of_delta_eq_one [SecondCountableTopology G]
     [(Measure.haar : Measure G).IsMulRightInvariant] (hδ : ∀ p, I.delta p = 1)
     {π : UnitaryRep G} (j : π.H →ₗᵢ[ℂ] σ.H) (hj : ∀ (p : ↥I.P) v, j (π.ρ p v) = σ.ρ p (j v)) :
-    ∃ S : π.H →ₗᵢ[ℂ] (unitaryInd I σ).H, ∀ g v, S (π.ρ g v) = (unitaryInd I σ).ρ g (S v) := by
-  -- `S₀ v = (g ↦ j(π(g) v))`, with `‖S₀ v‖² = vol(K) ‖v‖²`
-  let S₀ : π.H →ₗ[ℂ] Pre I σ :=
-    { toFun := fun v => mkPre I σ (fun g => j (π.ρ g v))
-        ⟨fun p g => by
-            change j (π.ρ (p * g) v) = _
-            rw [hδ, Real.sqrt_one, Complex.ofReal_one, one_smul, ← hj, map_mul]
-            rfl,
-          j.continuous.comp (π.strongCont v)⟩
-      map_add' := fun v w => Subtype.ext (funext fun g => by
-        change j (π.ρ g (v + w)) = j (π.ρ g v) + j (π.ρ g w)
-        rw [map_add, map_add])
-      map_smul' := fun c v => Subtype.ext (funext fun g => by
-        change j (π.ρ g (c • v)) = c • j (π.ρ g v)
-        rw [map_smul, map_smul]) }
+    ∃ S : π.H →ₗᵢ[ℂ] (unitaryInd I σ).H, (∀ g v, S (π.ρ g v) = (unitaryInd I σ).ρ g (S v)) ∧
+      (I.P = ⊤ → Function.Surjective j → Function.Surjective S) := by
+  let S₀ : π.H →ₗ[ℂ] Pre I σ := frobeniusPre hδ j hj
   have hc : 0 < (Measure.haar : Measure ↥I.K).real Set.univ :=
     ENNReal.toReal_pos (isOpen_univ.measure_ne_zero _ ⟨1, trivial⟩)
       isCompact_univ.measure_lt_top.ne
   set c : ℝ := (Measure.haar : Measure ↥I.K).real Set.univ
-  have hS₀ (v : π.H) : ‖S₀ v‖ = Real.sqrt c * ‖v‖ := by
-    have h1 : ‖S₀ v‖ ^ 2 = c * ‖v‖ ^ 2 := by
-      have h2 (k : ↥I.K) : ‖toFun I σ (S₀ v) k‖ ^ 2 = ‖v‖ ^ 2 :=
-        congrArg (· ^ 2) ((j.norm_map _).trans (π.isUnitary.norm_map _ v))
-      rw [norm_sq_eq, integral_congr_ae (.of_forall h2), integral_const, smul_eq_mul]
-    rw [← Real.sqrt_sq (norm_nonneg (S₀ v)), h1, Real.sqrt_mul hc.le, Real.sqrt_sq (norm_nonneg v)]
-  have hs := Real.sqrt_pos.2 hc
+  have hS₀ (v : π.H) : ‖((S₀ v : Pre I σ) : Hil I σ)‖ ^ 2 = c * ‖v‖ ^ 2 := by
+    have h2 (k : ↥I.K) : ‖toFun I σ (S₀ v) k‖ ^ 2 = ‖v‖ ^ 2 :=
+      congrArg (· ^ 2) ((j.norm_map _).trans (π.isUnitary.norm_map _ v))
+    rw [UniformSpace.Completion.norm_coe, norm_sq_eq, integral_congr_ae (.of_forall h2),
+      integral_const, smul_eq_mul]
   refine ⟨⟨(((Real.sqrt c)⁻¹ : ℝ) : ℂ) •
-    ((UniformSpace.Completion.toComplL : Pre I σ →L[ℂ] Hil I σ).toLinearMap ∘ₗ S₀), fun v => ?_⟩,
-    fun g v => ?_⟩
-  · change ‖(((Real.sqrt c)⁻¹ : ℝ) : ℂ) • ((S₀ v : Pre I σ) : Hil I σ)‖ = ‖v‖
-    rw [norm_smul, UniformSpace.Completion.norm_coe, hS₀, Complex.norm_real,
-      Real.norm_of_nonneg (inv_pos.2 hs).le, inv_mul_cancel_left₀ hs.ne']
+    ((UniformSpace.Completion.toComplL : Pre I σ →L[ℂ] Hil I σ).toLinearMap ∘ₗ S₀),
+      fun v => norm_inv_sqrt_smul hc (hS₀ v)⟩, fun g v => ?_, fun hP hj' => ?_⟩
   · change (((Real.sqrt c)⁻¹ : ℝ) : ℂ) • ((S₀ (π.ρ g v) : Pre I σ) : Hil I σ) =
       rho I σ g ((((Real.sqrt c)⁻¹ : ℝ) : ℂ) • ((S₀ v : Pre I σ) : Hil I σ))
     rw [map_smul, rho_coe]
@@ -113,6 +116,20 @@ theorem exists_isometry_of_delta_eq_one [SecondCountableTopology G]
     change j (π.ρ x (π.ρ g v)) = j (π.ρ (x * g) v)
     rw [map_mul]
     rfl
+  · -- the range is closed and contains the dense image of `Pre I σ`
+    have hcl (S : π.H →ₗᵢ[ℂ] (unitaryInd I σ).H) : IsClosed (Set.range S) :=
+      S.isometry.isClosedEmbedding.isClosed_range
+    refine fun x => UniformSpace.Completion.induction_on x (hcl _) fun f => ?_
+    obtain ⟨v, hv⟩ := hj' (toFun I σ f 1)
+    have hf : S₀ v = f := Subtype.ext (funext fun g => by
+      have h := apply_mul_of_mem I σ (toFun_mem I σ f) (⟨g, hP ▸ Subgroup.mem_top g⟩ : ↥I.P) 1
+      rw [hδ, Real.sqrt_one, Complex.ofReal_one, one_smul, mul_one] at h
+      exact ((hj ⟨g, hP ▸ Subgroup.mem_top g⟩ v).trans (congrArg _ hv)).trans h.symm)
+    refine ⟨((Real.sqrt c : ℝ) : ℂ) • v, ?_⟩
+    change (((Real.sqrt c)⁻¹ : ℝ) : ℂ) •
+      ((S₀ (((Real.sqrt c : ℝ) : ℂ) • v) : Pre I σ) : Hil I σ) = _
+    rw [map_smul, UniformSpace.Completion.coe_smul, smul_smul, ← Complex.ofReal_mul,
+      inv_mul_cancel₀ (Real.sqrt_pos.2 hc).ne', Complex.ofReal_one, one_smul, hf]
 
 end UnitaryInd
 
@@ -155,28 +172,16 @@ theorem exists_injective_smoothInd_of_delta_eq_one (hδ : ∀ p, I.delta p = 1)
     {τ : Representation ℂ ↥I.P V} (j : W →ₗ[ℂ] V) (hj : ∀ (p : ↥I.P) w, j (π p w) = τ p (j w))
     (hji : Function.Injective j) :
     ∃ f : π.IntertwiningMap (I.smoothInd τ), Function.Injective f := by
-  let φ (w : W) : ↥(Representation.coindV I.P.subtype (I.normTwist τ)) :=
-    ⟨fun g => j (π g w), fun p g => by
-      change j (π (p * g) w) = ((Real.sqrt (I.delta p) : ℝ) : ℂ) • τ p (j (π g w))
-      rw [hδ, Real.sqrt_one, Complex.ofReal_one, one_smul, ← hj, map_mul]
-      rfl⟩
-  have hφ (g : G) (w : W) : φ (π g w) = (I.normTwist τ).coind I.P.subtype g (φ w) :=
-    Subtype.ext (funext fun x => by
-      change j (π x (π g w)) = j (π (x * g) w)
-      rw [map_mul]
-      rfl)
-  have hs (w : W) : φ w ∈ ((I.normTwist τ).coind I.P.subtype).smoothVectors :=
-    Subgroup.isOpen_mono (fun k hk => Representation.mem_stabilizer.2 <|
-      (hφ k w).symm.trans (congrArg φ (Representation.mem_stabilizer.1 hk)))
-      (Representation.IsSmooth.isOpen_stabilizer (ρ := π) w)
-  refine ⟨⟨{ toFun := fun w => ⟨φ w, hs w⟩
-             map_add' := fun v w => Subtype.ext (Subtype.ext (funext fun g => by
-              change j (π g (v + w)) = j (π g v) + j (π g w)
-              rw [map_add, map_add]))
-             map_smul' := fun c w => Subtype.ext (Subtype.ext (funext fun g => by
-              change j (π g (c • w)) = c • j (π g w)
-              rw [map_smul, map_smul])) },
-    fun g => LinearMap.ext fun w => Subtype.ext (hφ g w)⟩, fun v w h => hji ?_⟩
+  let φ : π.IntertwiningMap ((I.normTwist τ).coind I.P.subtype) :=
+    ⟨(LinearMap.pi fun g => j ∘ₗ π g).codRestrict _ fun w p g => by
+        change j (π (p * g) w) = ((Real.sqrt (I.delta p) : ℝ) : ℂ) • τ p (j (π g w))
+        rw [hδ, Real.sqrt_one, Complex.ofReal_one, one_smul, ← hj, map_mul]
+        rfl,
+      fun g => LinearMap.ext fun w => Subtype.ext <| funext fun x => by
+        change j (π x (π g w)) = j (π (x * g) w)
+        rw [map_mul]
+        rfl⟩
+  refine ⟨φ.liftSmoothVectors, fun v w h => hji ?_⟩
   have h1 : j (π 1 v) = j (π 1 w) := congrFun (congrArg (fun f => f.val.val) h) 1
   rwa [map_one] at h1
 
@@ -211,18 +216,12 @@ variable [T2Space G] [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace
 /-- **The comparison map** `f ↦ j ∘ f` from `Ind_P^G(τ δ_P^{1/2})` to the smooth vectors of
 `unitaryInd I σ`, for a `P`-map `j : τ → σ`. -/
 def smoothIndToUnitaryInd : (I.smoothInd τ).IntertwiningMap (smoothRep (unitaryInd I σ)) :=
-  have hcoe (g : G) (f : ↥((I.normTwist τ).coind I.P.subtype).smoothVectors.toSubmodule) :
-      ((I.smoothIndToPre j hj (I.smoothInd τ g f) : UnitaryInd.Pre I σ) : UnitaryInd.Hil I σ) =
-        UnitaryInd.rho I σ g (I.smoothIndToPre j hj f : UnitaryInd.Pre I σ) :=
-    (UnitaryInd.rho_coe I σ g (I.smoothIndToPre j hj f)).symm
-  ⟨((UniformSpace.Completion.toComplL : UnitaryInd.Pre I σ →L[ℂ] UnitaryInd.Hil I σ).toLinearMap ∘ₗ
-      I.smoothIndToPre j hj).codRestrict (smoothVectors (unitaryInd I σ)) fun f =>
-        (mem_smoothVectors_iff _).2
-          ⟨((I.normTwist τ).coind I.P.subtype).stabilizer f.val, f.property, fun k hk =>
-            (hcoe k f).symm.trans (congrArg
-              (fun φ => ((I.smoothIndToPre j hj φ : UnitaryInd.Pre I σ) : UnitaryInd.Hil I σ))
-              (Subtype.ext (Representation.mem_stabilizer.1 hk)))⟩,
-    fun g => LinearMap.ext fun f => Subtype.ext (hcoe g f)⟩
+  have : (I.smoothInd τ).IsSmooth :=
+    inferInstanceAs ((I.normTwist τ).coind I.P.subtype).smoothVectors.toRepresentation.IsSmooth
+  Representation.IntertwiningMap.liftSmoothVectors (σ := (unitaryInd I σ).toRepresentation)
+    ⟨(UniformSpace.Completion.toComplL :
+        UnitaryInd.Pre I σ →L[ℂ] UnitaryInd.Hil I σ).toLinearMap ∘ₗ I.smoothIndToPre j hj,
+    fun g => LinearMap.ext fun f => (UnitaryInd.rho_coe I σ g (I.smoothIndToPre j hj f)).symm⟩
 
 theorem injective_smoothIndToUnitaryInd (hji : Function.Injective j) :
     Function.Injective (I.smoothIndToUnitaryInd j hj) := by

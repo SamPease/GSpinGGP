@@ -71,8 +71,9 @@ representation of `⁰M`:
 
 * `waldspurger2003_prop_III_4_1_i`: N. R. Wallach, *Real reductive groups I*, Prop. 5.2.5,
   p. 142 (an irreducible tempered `(𝔤, K)`-module is a summand of some `I_{P,σ,iν}`;
-  "square-integrable" is there "rapidly decreasing").  It is printed for real reductive groups, so
-  it applies to `M_Q(ℝ)` too.
+  "square-integrable" is there "rapidly decreasing").  It is printed (§5.1.1, p. 138) for real
+  reductive groups with `G⁰ = ⁰(G⁰)`, so without split centre.  For `M_Q(ℝ)`, and for `G(ℝ)`, apply
+  it to `⁰M_Q`, where `M_Q(ℝ) = ⁰M_Q × A`, and let `A` act by the unitary central character.
 * `waldspurger2003_prop_III_4_1_ii`: A. W. Knapp, *Representation theory of semisimple groups*,
   Thm 14.90 ("Langlands Disjointness Theorem"), p. 613: two characters induced from discrete series
   "that have an irreducible constituent in common" are equal, with conjugate data.  The results
@@ -127,9 +128,11 @@ réductif et connexe"), and the proposition is applied to the group `M_Q`.
    Waldspurger uses this on p. 243 ("Si `P' = M'U'` est un sous-groupe parabolique semi-standard
    tel que `P ⊂ P'`, on a un isomorphisme `I_P^G V ≃ I_{P'}^G(I_{P∩M'}^{M'} V)`") and on p. 267
    ("Soit `P^M = M'U^M` un sous-groupe parabolique semi-standard de `M` […] Posons
-   `P' = P^M U`").  `A_M`, the largest split torus in the centre of `M` (p. 239), depends only on
-   `M`, so that `ω` is square-integrable in the sense of (c) of the module docstring exactly when
-   `L.IsSquareIntegrable (D.leviRep hL)`, for a reduced datum `L` with `L.M = M`.
+   `P' = P^M U`").  Cartier, p. 127: "There exists then a parabolic subgroup `P₁` of `M` such that
+   `P′ = P₁·N` and `(P₁, A′)` is a parabolic pair in `M`."  `A_M`, the largest split torus in the
+   centre of `M` (p. 239), depends only on `M`, so that `ω` is square-integrable in the sense of (c)
+   of the module docstring exactly when `L.IsSquareIntegrable (D.leviRep hL)`, for a reduced datum
+   `L` with `L.M = M`.
 5. *Flags of `P` that refine those of `Q`.*  Let `F_Q` be one of the two flags of `Q`, and `F_P` a
    flag of `P` in the same quadratic space, with largest member `X`.  If `X` is the preimage of an
    isotropic line of a hyperbolic plane `Y^⊥/Y`, where `Y` is the preceding member (or `0`), omit
@@ -137,11 +140,15 @@ réductif et connexe"), and the proposition is applied to the group `M_Q`.
    radical.  The members of `F_Q` are isotropic subspaces stable under `P`, as `P ⊆ Q`.  The
    isotropic subspaces stable under `P` are the members of `F_P` and, when `X^⊥/X` is a hyperbolic
    plane (`X` the largest member that is left, or `0`), the preimages of its two isotropic
-   lines.  The flag `F_Q` contains at most one of these two, because their sum is not
-   isotropic.  So the members of `F_P` and `F_Q` together form a flag, with the same stabilizer and
-   unipotent radical as `F_P`, by (a) again.  Hence `D` can be chosen with `D.FW.Refines QW` and
-   `D.FV.Refines QV`.  The flags of `L` need not be those of `D`; only `d.IsLevi D.FW D.FV L.M` is
-   asserted.
+   lines.  Indeed, let `S` be such a subspace and `Z` the largest member contained in it.  If `Z` is
+   not the last member and `Z'` is the next one, the vectors of `Z^⊥/Z` fixed by the unipotent
+   radical of `P` are those of `Z'/Z`, on which `P` acts irreducibly through `GL(Z'/Z)`, so
+   `S ⊇ Z'`, a contradiction.  If `Z` is the last member, `S/Z` is an isotropic subspace of
+   `Z^⊥/Z` stable under `SO(Z^⊥/Z)`, so it is `0` or an isotropic line of a hyperbolic plane.  The
+   flag `F_Q` contains at most one of these two, because their sum is not isotropic.  So the members
+   of `F_P` and `F_Q` together form a flag, with the same stabilizer and unipotent radical as `F_P`,
+   by (a) again.  Hence `D` can be chosen with `D.FW.Refines QW` and `D.FV.Refines QV`.  The flags
+   of `L` need not be those of `D`; only `d.IsLevi D.FW D.FV L.M` is asserted.
 6. *The inducing data.*  `D.σ` is the completion of `ω`, carried to `P/U_P`, as in (c) of the
    module docstring, and `D.K` is a compact subgroup with `G = P K` (p. 240).
 7. *Smooth induction.*  `D.smoothIndLevi hW hV` is `I_{P/U_Q}^{M_Q}(ω^∞)` of p. 243: the functions
