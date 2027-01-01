@@ -2,9 +2,12 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.GGP.EmptyFlag
 import GSpinGGP.GGP.GLLiftLevi
+import GSpinGGP.GGP.OuterTensorComap
 import GSpinGGP.TraceFormula.MirabolicComparison
 import GSpinGGP.TraceFormula.MirabolicExpansion
+import GSpinGGP.TraceFormula.MirabolicOpen
 
 /-!
 # The comparison for the mirabolic triple
@@ -15,14 +18,17 @@ Let `d` be a GGP datum for `(W̃, Ṽ)` and `d.auxData` the pair `(Ṽ, V₁)` o
 `F_V.top = Z'` and a flag `F_W` with `F_W.top = 0`.  Its Levi quotient is `GL(Z') × G̃(F)`.
 
 * `GGPData.mirabolicComparison`: for `σ = μ ⊠ π` with `μ` irreducible tempered and `π` tempered,
-  `𝓛_{i(σ)} ≠ 0 ⇔ 𝓛_π ≠ 0`, if `H Q̄` is open.  It is the codimension-one case of Thesis
-  Prop. 9.3.7 (Beuzart-Plessis, Prop. 7.4.1).
+  `𝓛_{i(σ)} ≠ 0 ⇔ 𝓛_π ≠ 0`, if `H Q̄` is open.  It is the first step of the proof of Thesis
+  Prop. 9.3.7 (Beuzart-Plessis, Prop. 7.4.1, pp. 172–180, first case): codimension one and
+  `(a, b) = (0, 1)`, for the pair `(Ṽ, V₁)`;
+* `GGPData.lpiNeZero_parInd_iff_of_isOuterTensor`: the same without the hypotheses that `H Q̄` is
+  open and that `σ` is tempered, which always hold here.
 
 The steps, for the form `𝓛_σ` on `σ` and the integral `𝒫²` over the stabilizer of `Z'` in
 `GSpin(Ṽ)`:
 
 * `GGPData.LpiNeZero_parInd_iff_Lsigma`: `𝓛_{i(σ)} ≠ 0 ⇔ 𝓛_σ ≠ 0`;
-* `GGPData.exists_Lsigma_ne_zero_iff_pure`: `𝓛_σ ≠ 0` can be tested on tensors `w ⊗ v`;
+* `GGPData.exists_Lsigma_ne_zero_iff_tensor`: `𝓛_σ ≠ 0` can be tested on tensors `w ⊗ v`;
 * `GGPData.exists_Lsigma_eq_mirabolicIntegral`: on tensors, `𝓛_σ = c 𝒫²` with `c > 0`.  The change
   of variables is `y ↦ (y, y)` (`GGPData.exists_auxStab_equiv_HQ`, `GGPData.exists_auxBar_equiv_HQ`)
   and the identification of the Levi quotient (`GGPData.exists_isMirabolicLeviMap`);
@@ -31,11 +37,19 @@ The steps, for the form `𝓛_σ` on `σ` and the integral `𝒫²` over the sta
   (`GGPData.exists_mirabolicIntegral_ne_zero_iff`).
 
 `GGPData.exists_mirabolicIntegral_ne_zero_iff_of_isOpen` is the last equivalence without a
-hypothesis on convergence.  That `H Q̄` is open is a hypothesis throughout.
+hypothesis on convergence, if `H Q̄` is open.
+
+That `H Q̄` is open is a hypothesis of `GGPData.mirabolicComparison`, and of the steps which use the
+convergence of `𝓛_σ`, as in the statement `GGPData.MirabolicComparison`.
+It holds for this `Q̄`, since `Z' ∩ Ṽ` is a hyperplane of `Z'`
+(Beuzart-Plessis, p. 174), and is proved in `GGPData.isOpen_auxData_H_mul_whittB`
+(`GSpinGGP/TraceFormula/MirabolicOpen.lean`).  So it is not a hypothesis of
+`GGPData.lpiNeZero_parInd_iff_of_isOuterTensor` and
+`GGPData.exists_mirabolicIntegral_matCoeff_ne_zero_iff`.
 
 **Three cases.**  The group theory and the change of variables (up to
 `GGPData.exists_Lsigma_eq_mirabolicIntegral`) hold over every local field.  The rest is for
-non-archimedean `F`, where smooth vectors are those fixed by an open subgroup.  Over `ℝ` the
+non-archimedean `F`, where smooth vectors are those fixed by an open subgroup.  Over `ℝ` and `ℂ` the
 passage from tensors to all smooth vectors of `σ` uses the continuity of `𝓛_σ` in the Fréchet
 topology in place of the bound `GGPData.exists_norm_Lsigma_le` on the vectors fixed by an open
 subgroup.
@@ -66,15 +80,6 @@ private theorem diag_eq_pair (y : GSpin d.QV) :
     (GSpin.map_comp (QuadraticMap.Isometry.inl d.auxData.QW d.auxData.QZ) d.auxIso.toIsometry
       d.nondeg_QV d.auxData.nondeg y).symm
 
-omit [LocalField F] in
-private theorem len_eq_zero_of_top_eq_bot {V : Type*} [AddCommGroup V] [Module F V]
-    {Q : QuadraticForm F V} {FL : IsotropicFlag Q} (h : FL.top = ⊥) : FL.len = 0 := by
-  by_contra h0
-  have h1 := FL.strictMono (show (0 : Fin (FL.len + 1)) < Fin.last FL.len from
-    Fin.pos_iff_ne_zero.2 fun h => h0 (congrArg Fin.val h))
-  rw [FL.sub_zero] at h1
-  exact h1.ne' h
-
 /-- `(y, y)` stabilizes `Z'` iff `y` does. -/
 private theorem diag_mem_whittB_iff {FW : IsotropicFlag d.auxData.QW}
     {FV : IsotropicFlag d.auxData.QV} (hW : FW.top = ⊥) (hlen : FV.len ≤ 1)
@@ -87,7 +92,7 @@ private theorem diag_mem_whittB_iff {FW : IsotropicFlag d.auxData.QW}
   rw [diag_eq_pair, ← h]
   refine ⟨fun h => h.2, fun h => ⟨?_, h⟩⟩
   change _ ∈ flagStab FW
-  rw [flagStab_eq_top_of_len_eq_zero FW (len_eq_zero_of_top_eq_bot hW)]
+  rw [flagStab_eq_top_of_len_eq_zero FW (FW.len_eq_zero_iff.2 hW)]
   trivial
 
 /-- **`H_Q̄ ≅ H ∩ Q̄`**: `y ↦ (y, y)` is an isomorphism of topological groups from the stabilizer
@@ -175,7 +180,7 @@ theorem exists_isMirabolicLeviMap {FW : IsotropicFlag d.auxData.QW}
     ⟨fun i => i.elim0, fun i => i.elim0, fun i => i.elim0, fun v => by
       rw [hr]; exact ⟨fun _ i => i.elim0, fun _ => trivial⟩⟩
   obtain ⟨Θ, hΘ⟩ := d.auxData.exists_leviQuot_equiv
-    ((len_eq_zero_of_top_eq_bot hW).trans_le zero_le_one) hlen d.nondeg_QV d.nondeg h0
+    ((FW.len_eq_zero_iff.2 hW).trans_le zero_le_one) hlen d.nondeg_QV d.nondeg h0
     d.isHypFrame_aux (hW.trans (by simp)) hV
   let i : (GL (Fin (d.r + 1)) F × ↥d.G) ≃ₜ*
       (GL (Fin 0) F × GSpin d.QV) × (GL (Fin (d.r + 1)) F × GSpin d.QW) :=
@@ -252,7 +257,7 @@ private theorem Lsigma_integrand_equiv (hW : D.FW.top = ⊥) (hlen : D.FV.len �
       (p : ↥d.auxData.G) = d.auxData.diag (GSpin.map d.auxIso.toIsometry d.nondeg_QV y) →
         ⟪D.σ.ρ (QuotientGroup.mk p) x', x⟫_ℂ =
           ⟪μ.ρ (d.auxProj y).1 w', w⟫_ℂ * d.matCoeff π v v' (d.auxToG y))
-    (hA : ∀ a ∈ d.AGH, π.ρ a v' = v') (q : d.auxBar) :
+    (hA : ∀ a ∈ d.AGH, π.ρ a = 1) (q : d.auxBar) :
     ((√(modularCharacter (Quotient.out (e q)) : ℝ) : ℝ) : ℂ) *
       ⟪D.σ.ρ (QuotientGroup.mk ⟨((Quotient.out (e q) : ↥(d.auxData.HQ D.FW D.FV)) :
         ↥d.auxData.G), (Quotient.out (e q)).property.2⟩) x', x⟫_ℂ =
@@ -272,11 +277,7 @@ private theorem Lsigma_integrand_equiv (hW : D.FW.top = ⊥) (hlen : D.FV.len �
         (Subgroup.mem_center_iff.1 (AGHinHQ_le_center _ _ a.property) s).symm
   have hπ : d.matCoeff π v v' (d.auxToG (Quotient.out q)) = d.matCoeff π v v' (d.auxToG y) := by
     rw [hq]
-    refine comp_out_mk_of_invariant d.auxCent (f := fun y => d.matCoeff π v v' (d.auxToG y))
-      (fun g n hn => ?_) y
-    change ⟪π.ρ (d.auxToG (g * n)) v', v⟫_ℂ = ⟪π.ρ (d.auxToG g) v', v⟫_ℂ
-    rw [map_mul, map_mul]
-    exact congrArg (fun u => ⟪π.ρ (d.auxToG g) u, v⟫_ℂ) (hA _ (d.auxToG_mem_AGH_iff.2 hn))
+    exact apply_auxToG_out_of_invariant (matCoeff_mul_of_mem_AGH hA v v') y
   have hμ : (d.auxProj (Quotient.out q)).1 = (d.auxProj y).1 := by
     rw [auxProj_out_fst, hq]; rfl
   have h1 := hc y ⟨s, s.property.2⟩ hys
@@ -337,7 +338,7 @@ theorem exists_Lsigma_eq_mirabolicIntegral (hW : D.FW.top = ⊥)
   have h1 : d.mirabolicIntegral μ w w' (d.matCoeff π v v') =
       (haarFactor e : ℝ) • d.auxData.Lsigma D (B w v) (B w' v') :=
     (integral_congr_ae (.of_forall fun q =>
-      (Lsigma_integrand_equiv hW hlen hV he hc hA' q).symm)).trans h
+      (Lsigma_integrand_equiv hW hlen hV he hc hA q).symm)).trans h
   rw [h1, Complex.real_smul, ← mul_assoc, ← Complex.ofReal_mul,
     inv_mul_cancel₀ (NNReal.coe_ne_zero.2 (haarFactor_pos e).ne'), Complex.ofReal_one, one_mul]
 
@@ -351,7 +352,8 @@ variable [PAdicField F] {d : GGPData F} {D : d.auxData.ParIndData}
   {B : μ.H →ₗ[ℂ] π.H →ₗ[ℂ] D.σ.H}
 
 /-- **`𝒫²` converges on the coefficients of `π`** (Thesis, (9.3.16); Beuzart-Plessis,
-Astérisque 418, (7.4.15), p. 176), by the convergence of `𝓛_σ` for `σ = μ ⊠ π`. -/
+Astérisque 418, (7.4.15), p. 176), if `H Q̄` is open and `σ = μ ⊠ π` is tempered, by the convergence
+of `𝓛_σ`. -/
 theorem integrable_mirabolicIntegral_matCoeff (hW : D.FW.top = ⊥)
     (hlen : D.FV.len ≤ 1) (hV : D.FV.top = Submodule.span F (Set.range d.auxE))
     (hopen : IsOpen ((d.auxData.H : Set ↥d.auxData.G) * (D.P : Set ↥d.auxData.G)))
@@ -370,11 +372,12 @@ theorem integrable_mirabolicIntegral_matCoeff (hW : D.FW.top = ⊥)
   have h := integrable_Lsigma (d := d.auxData) rfl D hopen hσ hσA
     (hB.map_mem_smoothVectors hjo hw hv) (hB.map_mem_smoothVectors hjo hw' hv')
   exact ((integrable_comp_cme_iff e _).2 h).congr (.of_forall fun q =>
-    Lsigma_integrand_equiv hW hlen hV he (inner_rho_map hV hj hB w w' v v') hA' q)
+    Lsigma_integrand_equiv hW hlen hV he (inner_rho_map hV hj hB w w' v v') hA q)
 
 /-- **`𝓛_σ ≠ 0` can be tested on pure tensors of smooth vectors** (Beuzart-Plessis, Astérisque 418,
-p. 175), by density (`IsOuterTensor.fixedSpace_subset_closure`) and `exists_norm_Lsigma_le`. -/
-theorem exists_Lsigma_ne_zero_iff_pure (hW : D.FW.top = ⊥)
+p. 175), if `H Q̄` is open and `σ = μ ⊠ π` is tempered, by density
+(`IsOuterTensor.fixedSpace_le_topologicalClosure_span`) and `exists_norm_Lsigma_le`. -/
+theorem exists_Lsigma_ne_zero_iff_tensor (hW : D.FW.top = ⊥)
     (hlen : D.FV.len ≤ 1) (hV : D.FV.top = Submodule.span F (Set.range d.auxE))
     (hopen : IsOpen ((d.auxData.H : Set ↥d.auxData.G) * (D.P : Set ↥d.auxData.G)))
     (hσ : WeaklyContainedIn D.σ (leftRegular (d.auxData.LeviQuot D.FW D.FV)))
@@ -395,19 +398,11 @@ theorem exists_Lsigma_ne_zero_iff_pure (hW : D.FW.top = ⊥)
   -- `x` and `x'` are fixed by `j(K_A × K_C)`, with `K_A`, `K_C` open
   obtain ⟨U, hU, hUx⟩ := (mem_smoothVectors_iff D.σ).1 hx
   obtain ⟨U', hU', hUx'⟩ := (mem_smoothVectors_iff D.σ).1 hx'
-  have hO : IsOpen (((U ⊓ U').comap j : Subgroup _) : Set (GL (Fin (d.r + 1)) F × ↥d.G)) :=
-    (hU.inter hU').preimage hjh.continuous
-  let KA := ((U ⊓ U').comap j).comap (MonoidHom.inl (GL (Fin (d.r + 1)) F) ↥d.G)
-  let KC := ((U ⊓ U').comap j).comap (MonoidHom.inr (GL (Fin (d.r + 1)) F) ↥d.G)
-  have hKA : IsOpen (KA : Set (GL (Fin (d.r + 1)) F)) := hO.preimage (.prodMk_left _)
-  have hKC : IsOpen (KC : Set ↥d.G) := hO.preimage (.prodMk_right _)
+  obtain ⟨KA, KC, hKA, hKC, hle⟩ := exists_isOpen_prod_le
+    (U := (U ⊓ U').comap j) ((hU.inter hU').preimage hjh.continuous)
   have hK : IsOpen (((KA.prod KC).map j : Subgroup _) : Set (d.auxData.LeviQuot D.FW D.FV)) :=
     hjh.isOpenMap _ (hKA.prod hKC)
-  have hle : (KA.prod KC).map j ≤ U ⊓ U' := by
-    rintro _ ⟨⟨a, c⟩, ⟨ha, hc⟩, rfl⟩
-    have h := (U ⊓ U').mul_mem ha hc
-    change j (a, 1) * j (1, c) ∈ _ at h
-    rwa [← map_mul, Prod.mk_mul_mk, mul_one, one_mul] at h
+  replace hle := Subgroup.map_le_iff_le_comap.2 hle
   have hfA : fixedSpace μ KA ≤ smoothVectors μ := fixedSpace_le_smoothVectors _ hKA
   have hfC : fixedSpace π KC ≤ smoothVectors π := fixedSpace_le_smoothVectors _ hKC
   have hσA := trivialOnAGH_of_isOuterTensor hV hj hB hA
@@ -421,9 +416,20 @@ theorem exists_Lsigma_ne_zero_iff_pure (hW : D.FW.top = ⊥)
   have h00 : ∀ x ∈ S, ∀ y ∈ S, d.auxData.Lsigma D x y = 0 := by
     rintro _ ⟨w, hw, v, hv, rfl⟩ _ ⟨w', hw', v', hv', rfl⟩
     exact h0 w (hfA hw) w' (hfA hw') v (hfC hv) v' (hfC hv')
-  have h := @Lsigma_eq_zero_of_le_closure_span _ _ _ d.auxData rfl D hopen hσ hσA _ hK
-  exact h hS hsmul (hB.fixedSpace_subset_closure KA KC) h00
+  have h := @Lsigma_eq_zero_of_le_topologicalClosure_span _ _ _ d.auxData rfl D hopen hσ hσA _ hK
+  exact h hS hsmul (hB.fixedSpace_le_topologicalClosure_span KA KC) h00
     x (fun k hk => hUx k (hle hk).1) x' (fun k hk => hUx' k (hle hk).2)
+
+/-- `σ = μ ⊠ π` is tempered if `μ` and `π` are, for the Levi quotient `GL(Z') × G̃(F)`. -/
+theorem weaklyContainedIn_of_isOuterTensor (hW : D.FW.top = ⊥) (hlen : D.FV.len ≤ 1)
+    (hV : D.FV.top = Submodule.span F (Set.range d.auxE))
+    [MeasurableSpace (GL (Fin (d.r + 1)) F)] [BorelSpace (GL (Fin (d.r + 1)) F)]
+    (hj : IsMirabolicLeviMap j) (hB : IsOuterTensor j μ π D.σ B)
+    (hμ : WeaklyContainedIn μ (leftRegular (GL (Fin (d.r + 1)) F)))
+    (hπ : WeaklyContainedIn π (leftRegular ↥d.G)) :
+    WeaklyContainedIn D.σ (leftRegular (d.auxData.LeviQuot D.FW D.FV)) := by
+  have := secondCountableTopology_GL F (Fin (d.r + 1))
+  exact hB.weaklyContainedIn_of_isHomeomorph (hj.isHomeomorph hW hlen hV) hμ hπ
 
 end PAdic
 
@@ -431,13 +437,38 @@ section Final
 
 variable {F : Type} [iN : NontriviallyNormedField F] [iP : PAdicField F]
 
-/-- **`𝓛_σ ≠ 0` if and only if `𝓛_π ≠ 0`, for `σ = μ ⊠ π`** with `μ` irreducible tempered
-(Thesis, Prop. 9.3.7, proof, (9.3.13)–(9.3.15); Beuzart-Plessis, Astérisque 418, (7.4.12), p. 174,
-and pp. 175–176).  `π` may be reducible. -/
+/-- **`𝒫²` of the coefficients of `π` vanishes identically if and only if `𝓛_π` does**, if
+`H Q̄` is open and there is `σ = μ ⊠ π` on the Levi quotient: `exists_mirabolicIntegral_ne_zero_iff`
+with the convergence `integrable_mirabolicIntegral_matCoeff`. -/
+theorem exists_mirabolicIntegral_ne_zero_iff_of_isOuterTensor {d : GGPData F}
+    {D : d.auxData.ParIndData} (hW : D.FW.top = ⊥)
+    (hlen : D.FV.len ≤ 1) (hV : D.FV.top = Submodule.span F (Set.range d.auxE))
+    (hopen : IsOpen ((d.auxData.H : Set ↥d.auxData.G) * (D.P : Set ↥d.auxData.G)))
+    [MeasurableSpace (GL (Fin (d.r + 1)) F)] [BorelSpace (GL (Fin (d.r + 1)) F)]
+    {μ : UnitaryRep (GL (Fin (d.r + 1)) F)} (hμ : IsTempered μ) {χ : CentralCharOn d}
+    {π : UnitaryRep ↥d.G} (hπ : d.IsTemperedChi χ π)
+    {j : GL (Fin (d.r + 1)) F × ↥d.G →* d.auxData.LeviQuot D.FW D.FV}
+    (hj : IsMirabolicLeviMap j)
+    {B : μ.H →ₗ[ℂ] π.H →ₗ[ℂ] D.σ.H} (hB : IsOuterTensor j μ π D.σ B)
+    (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum) :
+    (∃ w ∈ smoothVectors μ, ∃ w' ∈ smoothVectors μ, ∃ v ∈ localSmoothVectors F π,
+      ∃ v' ∈ localSmoothVectors F π, d.mirabolicIntegral μ w w' (d.matCoeff π v v') ≠ 0) ↔
+      d.LpiNeZero χ ψ IW π := by
+  have hs : localSmoothVectors F π = smoothVectors π := localSmoothVectors_of_isUltrametricDist _
+  -- the instances are given explicitly: with `_` the unification of the type of `B` is very slow
+  have hσ := @weaklyContainedIn_of_isOuterTensor F iN iP d D μ π j B hW hlen hV _ _ hj hB hμ.2
+    hπ.weaklyContainedIn
+  have h₁ := exists_mirabolicIntegral_ne_zero_iff hμ ψ IW (χ := χ) (π := π) hπ
+  have h₂ := @integrable_mirabolicIntegral_matCoeff F iN iP d D μ π j B hW hlen hV hopen hσ hj hB
+    fun _ => hπ.rho_eq_one
+  exact h₁ fun w hw w' hw' v hv v' hv' => h₂ hw hw' (hs ▸ hv) (hs ▸ hv')
+
+/-- **`𝓛_σ ≠ 0` if and only if `𝓛_π ≠ 0`, for `σ = μ ⊠ π`** with `μ` irreducible tempered and `π`
+tempered, if `H Q̄` is open (Thesis, Prop. 9.3.7, proof, (9.3.13)–(9.3.15); Beuzart-Plessis,
+Astérisque 418, (7.4.12), p. 174, and pp. 175–176).  `π` may be reducible. -/
 theorem exists_Lsigma_ne_zero_iff {d : GGPData F} {D : d.auxData.ParIndData} (hW : D.FW.top = ⊥)
     (hlen : D.FV.len ≤ 1) (hV : D.FV.top = Submodule.span F (Set.range d.auxE))
     (hopen : IsOpen ((d.auxData.H : Set ↥d.auxData.G) * (D.P : Set ↥d.auxData.G)))
-    (hσ : WeaklyContainedIn D.σ (leftRegular (d.auxData.LeviQuot D.FW D.FV)))
     [MeasurableSpace (GL (Fin (d.r + 1)) F)] [BorelSpace (GL (Fin (d.r + 1)) F)]
     {μ : UnitaryRep (GL (Fin (d.r + 1)) F)} (hμ : IsTempered μ) {χ : CentralCharOn d}
     {π : UnitaryRep ↥d.G} (hπ : d.IsTemperedChi χ π)
@@ -449,22 +480,25 @@ theorem exists_Lsigma_ne_zero_iff {d : GGPData F} {D : d.auxData.ParIndData} (hW
       ∃ v ∈ localSmoothVectors F π, ∃ v' ∈ localSmoothVectors F π,
         d.Lpi χ ψ IW π v v' ≠ 0 := by
   have hA : ∀ a ∈ d.AGH, π.ρ a = 1 := fun _ => hπ.rho_eq_one
-  -- the instances are given explicitly: with `_` the unification of the type of `B` is very slow
+  have hs : localSmoothVectors F π = smoothVectors π := localSmoothVectors_of_isUltrametricDist _
+  have hσ := @weaklyContainedIn_of_isOuterTensor F iN iP d D μ π j B hW hlen hV _ _ hj hB hμ.2
+    hπ.weaklyContainedIn
   obtain ⟨c, hc, h⟩ := @exists_Lsigma_eq_mirabolicIntegral F iN iP.toLocalField d D μ π j B
     hW hlen hV hj hB hA
-  have hs : localSmoothVectors F π = smoothVectors π := localSmoothVectors_of_isUltrametricDist _
-  have h₁ := exists_mirabolicIntegral_ne_zero_iff hμ ψ IW (χ := χ) (π := π) hπ
-  have h₂ := @integrable_mirabolicIntegral_matCoeff F iN iP d D μ π j B hW hlen hV hopen hσ hj hB hA
-  have h₃ := @exists_Lsigma_ne_zero_iff_pure F iN iP d D μ π j B hW hlen hV hopen hσ hj hB hA
+  have h₁ := @exists_mirabolicIntegral_ne_zero_iff_of_isOuterTensor F iN iP d D hW hlen hV hopen
+    _ _ μ hμ χ π hπ j hj B hB ψ IW
+  have h₂ := @exists_Lsigma_ne_zero_iff_tensor F iN iP d D μ π j B hW hlen hV hopen hσ hj hB hA
   have hm : ∀ w w' v v', d.auxData.Lsigma D (B w v) (B w' v') ≠ 0 ↔
       d.mirabolicIntegral μ w w' (d.matCoeff π v v') ≠ 0 := fun w w' v v' => by
     rw [h, mul_ne_zero_iff]
     exact and_iff_right (Complex.ofReal_ne_zero.2 hc.ne')
-  rw [hs] at h₁ ⊢
-  refine h₃.trans (Iff.trans ?_ (h₁ fun w hw w' hw' v hv v' hv' => h₂ hw hw' hv hv'))
+  rw [hs] at h₁
+  refine h₂.trans (Iff.trans ?_ h₁)
   simp only [hm]
 
-/-- The case of `exists_Lpi_parInd_ne_zero_iff` in the form used in `MirabolicComparison`. -/
+/-- `𝓛_{i(σ)} ≠ 0 ⇔ 𝓛_σ ≠ 0` if `r = 0`, `H Q̄` is open and `σ` is tempered (Thesis, (9.3.12);
+Beuzart-Plessis, Astérisque 418, (7.4.11), p. 174): `exists_Lpi_parInd_ne_zero_iff` in terms of
+`LpiNeZero` and `AGActsBy`. -/
 theorem LpiNeZero_parInd_iff_Lsigma {d : GGPData F} (hr : d.r = 0) (D : d.ParIndData)
     (hopen : IsOpen ((d.H : Set ↥d.G) * (D.P : Set ↥d.G)))
     (hσ : WeaklyContainedIn D.σ (leftRegular (d.LeviQuot D.FW D.FV))) {χ : CentralCharOn d}
@@ -474,21 +508,46 @@ theorem LpiNeZero_parInd_iff_Lsigma {d : GGPData F} (hr : d.r = 0) (D : d.ParInd
   have h := exists_Lpi_parInd_ne_zero_iff hr D hopen hσ (χ := χ)
   exact h hχ ψ IW
 
-/-- **The codimension-one case of Thesis Prop. 9.3.7** (Beuzart-Plessis, Astérisque 418,
-Prop. 7.4.1, pp. 172–180), for the pair `(Ṽ, V₁)` and the stabilizer of `Z'`. -/
+/-- **The first step of the proof of Thesis Prop. 9.3.7** (Beuzart-Plessis, Astérisque 418,
+Prop. 7.4.1, pp. 172–180, first case): codimension one and `(a, b) = (0, 1)`, for the pair `(Ṽ, V₁)`
+and the stabilizer of `Z'`. -/
 theorem mirabolicComparison : MirabolicComparison F := by
   refine ⟨fun d FW FV hW hlen hV => exists_isMirabolicLeviMap hW hlen hV, ?_⟩
   intro d D hW hlen hV hopen hσ χ₁ hχ₁ i₁ i₂ μ hμ χ π hπ j hj B hB ψ IW₁ IW
   have h₁ := LpiNeZero_parInd_iff_Lsigma (d := d.auxData) rfl D hopen hσ (χ := χ₁)
-  have h₂ := @exists_Lsigma_ne_zero_iff F iN iP d D hW hlen hV hopen hσ i₁ i₂ μ hμ χ π hπ j hj B hB
+  have h₂ := @exists_Lsigma_ne_zero_iff F iN iP d D hW hlen hV hopen i₁ i₂ μ hμ χ π hπ j hj B hB
     ψ IW
   exact (h₁ hχ₁ ψ IW₁).trans h₂
+
+/-- **`𝓛_{i(μ ⊠ π)} ≠ 0` if and only if `𝓛_π ≠ 0`** for `μ` irreducible tempered on `GL(Z')` and `π`
+tempered, for the pair `(Ṽ, V₁)` and the stabilizer of `Z'`: `mirabolicComparison` without the
+hypotheses that `H Q̄` is open (`isOpen_auxData_H_mul_whittB`) and that `μ ⊠ π` is tempered
+(`weaklyContainedIn_of_isOuterTensor`). -/
+theorem lpiNeZero_parInd_iff_of_isOuterTensor {d : GGPData F} {D : d.auxData.ParIndData}
+    (hW : D.FW.top = ⊥) (hlen : D.FV.len ≤ 1)
+    (hV : D.FV.top = Submodule.span F (Set.range d.auxE)) {χ₁ : CentralCharOn d.auxData}
+    (hχ₁ : D.AGActsBy χ₁)
+    [MeasurableSpace (GL (Fin (d.r + 1)) F)] [BorelSpace (GL (Fin (d.r + 1)) F)]
+    {μ : UnitaryRep (GL (Fin (d.r + 1)) F)} (hμ : IsTempered μ) {χ : CentralCharOn d}
+    {π : UnitaryRep ↥d.G} (hπ : d.IsTemperedChi χ π)
+    {j : GL (Fin (d.r + 1)) F × ↥d.G →* d.auxData.LeviQuot D.FW D.FV}
+    (hj : IsMirabolicLeviMap j)
+    {B : μ.H →ₗ[ℂ] π.H →ₗ[ℂ] D.σ.H} (hB : IsOuterTensor j μ π D.σ B)
+    (ψ : NontrivialAddChar F) (IW₁ : d.auxData.IwasawaDatum) (IW : d.IwasawaDatum) :
+    d.auxData.LpiNeZero χ₁ ψ IW₁ (d.auxData.parInd D) ↔ d.LpiNeZero χ ψ IW π := by
+  have hσ := @weaklyContainedIn_of_isOuterTensor F iN iP d D μ π j B hW hlen hV _ _ hj hB hμ.2
+    hπ.weaklyContainedIn
+  have h := mirabolicComparison.lpiNeZero_iff d D hW hlen hV
+    (d.isOpen_auxData_H_mul_whittB hW hlen hV) hσ χ₁ hχ₁ μ hμ χ π hπ j hj
+  exact h B hB ψ IW₁ IW
 
 /-- **`𝒫²` of the coefficients of `π` vanishes identically if and only if `𝓛_π` does**
 (Beuzart-Plessis, Astérisque 418, (7.4.12) from (7.4.14), p. 176; Thesis, (9.3.13) and (9.3.15)):
 `exists_mirabolicIntegral_ne_zero_iff` without its hypothesis on convergence, if `H Q̄` is open in
 `GSpin(Ṽ) × GSpin(V₁)` for the stabilizer `Q̄` of `Z'`.  The convergence is that of `𝓛_σ` for
-`σ = μ ⊠ π` (`integrable_mirabolicIntegral_matCoeff`). -/
+`σ = μ ⊠ π` (`integrable_mirabolicIntegral_matCoeff`).  That `H Q̄` is open is a hypothesis here; it
+holds (Beuzart-Plessis, p. 174), and `exists_mirabolicIntegral_matCoeff_ne_zero_iff` is the
+statement without it. -/
 theorem exists_mirabolicIntegral_ne_zero_iff_of_isOpen {d : GGPData F}
     (hopen : IsOpen ((d.auxData.H : Set ↥d.auxData.G) *
       (d.auxData.whittB (.bot d.auxData.QW) d.isHypFrame_aux.stepFlag : Set ↥d.auxData.G)))
@@ -519,20 +578,25 @@ theorem exists_mirabolicIntegral_ne_zero_iff_of_isOpen {d : GGPData F}
         exact ⟨p, d.auxData.whittB_le_of_refines hWr hVr hp, k, hk, h⟩
       σ := (μ.outerTensor π).comapCME j.symm }
   have hB₀ := isOuterTensor_outerTensor μ π
-  have hB : IsOuterTensor (σ := D.σ) j.toMulEquiv.toMonoidHom μ π _ :=
-    ⟨hB₀.inner_map, hB₀.dense, fun a c w v => by
-      change (μ.outerTensor π).ρ (j.symm (j (a, c))) _ = _
-      rw [j.symm_apply_apply]
-      exact hB₀.map_rho a c w v⟩
-  have := secondCountableTopology_GL F (Fin (d.r + 1))
-  have hσ : WeaklyContainedIn D.σ (leftRegular (d.auxData.LeviQuot D.FW D.FV)) :=
-    (weaklyContainedIn_comapCME_iff j.symm _).2
-      (hB₀.weaklyContainedIn hμ.2 hπ.weaklyContainedIn)
-  have hs : localSmoothVectors F π = smoothVectors π := localSmoothVectors_of_isUltrametricDist _
-  have h₁ := exists_mirabolicIntegral_ne_zero_iff hμ ψ IW (χ := χ) (π := π) hπ
-  have h₂ := @integrable_mirabolicIntegral_matCoeff F iN iP d D μ π _ _ rfl hlen hV hopen hσ hj hB
-    fun _ => hπ.rho_eq_one
-  exact h₁ fun w hw w' hw' v hv v' hv' => h₂ hw hw' (hs ▸ hv) (hs ▸ hv')
+  have hB : IsOuterTensor (σ := D.σ) j.toMulEquiv.toMonoidHom μ π _ := hB₀.comapCME j.symm
+  have h := @exists_mirabolicIntegral_ne_zero_iff_of_isOuterTensor F iN iP d D rfl hlen hV hopen
+    _ _ μ hμ χ π hπ _ hj _ hB ψ IW
+  exact h
+
+/-- **`𝒫²` of the coefficients of `π` vanishes identically if and only if `𝓛_π` does**, for `μ`
+irreducible tempered and `π` tempered: `exists_mirabolicIntegral_ne_zero_iff_of_isOpen` for every
+datum, by `isOpen_auxData_H_mul_whittB`. -/
+theorem exists_mirabolicIntegral_matCoeff_ne_zero_iff {d : GGPData F}
+    [MeasurableSpace (GL (Fin (d.r + 1)) F)] [BorelSpace (GL (Fin (d.r + 1)) F)]
+    {μ : UnitaryRep (GL (Fin (d.r + 1)) F)} (hμ : IsTempered μ) {χ : CentralCharOn d}
+    {π : UnitaryRep ↥d.G} (hπ : d.IsTemperedChi χ π) (ψ : NontrivialAddChar F)
+    (IW : d.IwasawaDatum) :
+    (∃ w ∈ smoothVectors μ, ∃ w' ∈ smoothVectors μ, ∃ v ∈ localSmoothVectors F π,
+      ∃ v' ∈ localSmoothVectors F π, d.mirabolicIntegral μ w w' (d.matCoeff π v v') ≠ 0) ↔
+      ∃ v ∈ localSmoothVectors F π, ∃ v' ∈ localSmoothVectors F π,
+        d.Lpi χ ψ IW π v v' ≠ 0 :=
+  exists_mirabolicIntegral_ne_zero_iff_of_isOpen (d.isOpen_auxData_H_mul_whittB rfl
+    d.isHypFrame_aux.stepFlag_len d.isHypFrame_aux.stepFlag_top) hμ hπ ψ IW
 
 end Final
 

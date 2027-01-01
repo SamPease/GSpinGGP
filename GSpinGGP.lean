@@ -836,5 +836,7 @@ import GSpinGGP.Sanity.MirabolicComparison
 import GSpinGGP.TraceFormula.MirabolicConvergence
 import GSpinGGP.TraceFormula.MirabolicExpansion
 import GSpinGGP.TraceFormula.MirabolicInduction
+import GSpinGGP.TraceFormula.MirabolicOpen
+import GSpinGGP.GGP.OuterTensorComap
 import GSpinGGP.TraceFormula.MirabolicLift
 import GSpinGGP.TraceFormula.MirabolicUnfolding

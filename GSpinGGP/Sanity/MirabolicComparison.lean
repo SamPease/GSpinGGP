@@ -2,7 +2,9 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.Sanity.AxiomRedTeam.SmoothRepresentations
 import GSpinGGP.Sanity.LpiComparison
+import GSpinGGP.Sanity.OuterTensorRep
 import GSpinGGP.Sanity.WeightAudit
 import GSpinGGP.TraceFormula.MirabolicInduction
 
@@ -13,7 +15,8 @@ The theorem is `GGPData.mirabolicComparison`.
 
 * `toyD_comparison_hypotheses`: the hypotheses of `GGPData.MirabolicComparison.lpiNeZero_iff` hold
   together, and there both `𝓛_π ≠ 0` and `𝓛_{i(μ ⊠ π)} ≠ 0`, at `W̃ = 0`, `dim Ṽ = 1`, `μ = 1`,
-  `π = 1`.  This is proved without `GGPData.mirabolicComparison`.  Here `V₁` is a hyperbolic plane,
+  `π = 1`.  The proof uses the first step `GGPData.LpiNeZero_parInd_iff_Lsigma`, but not the
+  comparison of `𝓛_σ` with `𝓛_π`.  Here `V₁` is a hyperbolic plane,
   `Q̄` is the whole group and `H` is the group of scalars.
   The Iwasawa data in the statement exist (`GGPData.exists_iwasawaDatum`).
 * `exists_mirabolicIntegral_matCoeff_ne_zero`: for every datum, `𝒫²` is not always zero on the
@@ -21,11 +24,14 @@ The theorem is `GGPData.mirabolicComparison`.
   `GGPData.integrable_mirabolicIntegral_matCoeff`.
 * `not_isOuterTensor_zero`: the zero map is not an outer tensor product, unless a factor is zero.
 
-The hypothesis that `H Q̄` is open cannot be dropped in the step from `𝓛_{i(σ)}` to `𝓛_σ`:
-`GGPData.exists_hypW_Lpi_ne_zero_and_Lsigma_eq_zero` in `GSpinGGP/Sanity/CodimOneInduction.lean`.
+For a general parabolic subgroup the hypothesis that `H Q̄` is open cannot be dropped in the step
+from `𝓛_{i(σ)}` to `𝓛_σ`: `GGPData.exists_hypW_Lpi_ne_zero_and_Lsigma_eq_zero` in
+`GSpinGGP/Sanity/CodimOneInduction.lean`.  There the parabolic subgroup stabilizes a line in `W`,
+which does not happen for the `Z'` of the comparison, where `H Q̄` is always open
+(`GGPData.isOpen_auxData_H_mul_whittB`).
 
-Not covered: a datum with `r ≥ 1` at which all hypotheses are checked, and an infinite-dimensional
-`π`.
+Not covered: a datum with `r ≥ 1`, or with `Q̄` a proper subgroup, at which all hypotheses are
+checked; an infinite-dimensional `π`; an example where both sides are false.
 -/
 
 noncomputable section
@@ -53,12 +59,7 @@ theorem not_isOuterTensor_zero {A C L : Type} [Group A] [TopologicalSpace A] [Gr
 private theorem isOuterTensor_trivialRep {A C L : Type} [Group A] [TopologicalSpace A] [Group C]
     [TopologicalSpace C] [Group L] [TopologicalSpace L] (j : A × C →* L) :
     IsOuterTensor j (trivialRep A) (trivialRep C) (trivialRep L) (LinearMap.mul ℂ ℂ) := by
-  refine ⟨fun (w w' v v' : ℂ) => ?_, ?_, fun a c (w v : ℂ) => rfl⟩
-  · change ⟪w * v, w' * v'⟫_ℂ = ⟪w, w'⟫_ℂ * ⟪v, v'⟫_ℂ
-    simp only [RCLike.inner_apply, map_mul]
-    ring
-  · refine dense_iff_closure_eq.2 (Set.eq_univ_of_forall fun (x : ℂ) => subset_closure ?_)
-    exact Submodule.subset_span ⟨x, (1 : ℂ), (mul_one x).symm⟩
+  exact ⟨inner_mul_and_dense.1, inner_mul_and_dense.2, fun a c (w v : ℂ) => rfl⟩
 
 variable {F : Type} [NontriviallyNormedField F]
 
@@ -82,7 +83,7 @@ private theorem lpiNeZero_parInd_of_H_le_AGH {d : GGPData F} (hr : d.r = 0) (D :
 local notation "𝕋" => (toyD (F := F))
 
 /-- `V₁` is a hyperbolic plane, and `GSpin(V₁)` stabilizes its isotropic line `Z'`. -/
-private theorem toyD_whittB_eq_top :
+private theorem toyD_auxData_whittB_eq_top :
     (𝕋).auxData.whittB (.bot _) (𝕋).isHypFrame_aux.stepFlag = ⊤ := by
   have hF := (𝕋).isHypFrame_aux
   have hdim : Module.finrank F (𝕋).auxData.V = 2 := by
@@ -126,7 +127,7 @@ private def toyD_auxParIndData : (𝕋).auxData.ParIndData where
   FV := (𝕋).isHypFrame_aux.stepFlag
   K := ⊥
   isCompact_K := isCompact_singleton
-  mul_eq := fun g => ⟨g, toyD_whittB_eq_top (F := F) ▸ Subgroup.mem_top g, 1,
+  mul_eq := fun g => ⟨g, toyD_auxData_whittB_eq_top (F := F) ▸ Subgroup.mem_top g, 1,
     Subgroup.one_mem _, (mul_one g).symm⟩
   σ := trivialRep _
 
@@ -134,7 +135,7 @@ local notation "𝔻" => (toyD_auxParIndData (F := F))
 
 private theorem toyD_isOpen :
     IsOpen (((𝕋).auxData.H : Set ↥(𝕋).auxData.G) * ((𝔻).P : Set ↥(𝕋).auxData.G)) := by
-  have hP : (𝔻).P = ⊤ := toyD_whittB_eq_top
+  have hP : (𝔻).P = ⊤ := toyD_auxData_whittB_eq_top
   rw [hP, Subgroup.coe_top, Set.mul_univ_of_one_mem (Subgroup.one_mem _)]
   exact isOpen_univ
 
@@ -142,7 +143,8 @@ private theorem toyD_agActsBy : (𝔻).AGActsBy (.one (𝕋).auxData) := fun _ =
   ContinuousLinearMap.ext fun v => (one_smul ℂ v).symm
 
 /-- **The hypotheses of `GGPData.MirabolicComparison` hold together, and both sides are nonzero**,
-at `W̃ = 0`, `dim Ṽ = 1`, `μ = 1`, `π = 1`.  Proved without `GGPData.mirabolicComparison`. -/
+at `W̃ = 0`, `dim Ṽ = 1`, `μ = 1`, `π = 1`.  The proof uses `GGPData.LpiNeZero_parInd_iff_Lsigma`,
+but not the comparison of `𝓛_σ` with `𝓛_π`. -/
 theorem toyD_comparison_hypotheses [mG : MeasurableSpace (GL (Fin ((𝕋).r + 1)) F)]
     [bG : BorelSpace (GL (Fin ((𝕋).r + 1)) F)] :
     ∃ (D : (𝕋).auxData.ParIndData) (μ : UnitaryRep (GL (Fin ((𝕋).r + 1)) F))
@@ -165,38 +167,26 @@ theorem toyD_comparison_hypotheses [mG : MeasurableSpace (GL (Fin ((𝕋).r + 1)
   have hπ := (toyD_trivialRep_isTempCC (F := F)).isTemperedChi
   have hσ : WeaklyContainedIn (𝔻).σ (leftRegular ((𝕋).auxData.LeviQuot (𝔻).FW (𝔻).FV)) := by
     have := secondCountableTopology_GL F (Fin ((𝕋).r + 1))
-    exact (weaklyContainedIn_comapCME_iff j _).1
-      ((isOuterTensor_trivialRep _).weaklyContainedIn hμ.2 hπ.weaklyContainedIn)
+    exact (isOuterTensor_trivialRep j.toMulEquiv.toMonoidHom).weaklyContainedIn_of_isHomeomorph
+      j.toHomeomorph.isHomeomorph hμ.2 hπ.weaklyContainedIn
   have hB := isOuterTensor_trivialRep j.toMulEquiv.toMonoidHom
   have hne := @lpiNeZero_parInd_of_H_le_AGH F _ _ (𝕋).auxData rfl 𝔻 toyD_isOpen hσ
     toyD_auxData_H_le_AGH _ toyD_agActsBy (fun _ _ _ => rfl) (1 : ℂ)
-    ((mem_smoothVectors_iff _).2 ⟨⊤, isOpen_univ, fun _ _ => rfl⟩) (one_ne_zero (α := ℂ))
+    ((smoothVectors_trivialRep_eq_top _).ge Submodule.mem_top) (one_ne_zero (α := ℂ))
   exact ⟨𝔻, trivialRep _, trivialRep _, j.toMulEquiv.toMonoidHom, _, rfl, hlen, hV, toyD_isOpen,
     hσ, toyD_agActsBy, hμ, hπ, hj, hB, toyD_lpiNeZero, hne⟩
 
 end Toy
 
-/-- **`𝒫²` is not always zero on the coefficients of `π`, if `𝓛_π ≠ 0`**, for every datum. -/
-theorem exists_mirabolicIntegral_matCoeff_ne_zero [iP : PAdicField F] {d : GGPData F}
-    (D : d.auxData.ParIndData) (hW : D.FW.top = ⊥) (hlen : D.FV.len ≤ 1)
-    (hV : D.FV.top = Submodule.span F (Set.range d.auxE))
-    (hopen : IsOpen ((d.auxData.H : Set ↥d.auxData.G) * (D.P : Set ↥d.auxData.G)))
-    (hσ : WeaklyContainedIn D.σ (leftRegular (d.auxData.LeviQuot D.FW D.FV)))
+/-- **`𝒫²` is not always zero on the coefficients of `π`, if `𝓛_π ≠ 0`**, for every datum: one
+direction of `GGPData.exists_mirabolicIntegral_matCoeff_ne_zero_iff`. -/
+theorem exists_mirabolicIntegral_matCoeff_ne_zero [PAdicField F] {d : GGPData F}
     [MeasurableSpace (GL (Fin (d.r + 1)) F)] [BorelSpace (GL (Fin (d.r + 1)) F)]
     {μ : UnitaryRep (GL (Fin (d.r + 1)) F)} (hμ : IsTempered μ) {χ : CentralCharOn d}
     {π : UnitaryRep ↥d.G} (hπ : d.IsTemperedChi χ π)
-    {j : GL (Fin (d.r + 1)) F × ↥d.G →* d.auxData.LeviQuot D.FW D.FV}
-    (hj : IsMirabolicLeviMap j)
-    {B : μ.H →ₗ[ℂ] π.H →ₗ[ℂ] D.σ.H} (hB : IsOuterTensor j μ π D.σ B)
     (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum) (hne : d.LpiNeZero χ ψ IW π) :
-    ∃ w ∈ smoothVectors μ, ∃ w' ∈ smoothVectors μ, ∃ v ∈ smoothVectors π, ∃ v' ∈ smoothVectors π,
-      d.mirabolicIntegral μ w w' (d.matCoeff π v v') ≠ 0 := by
-  have hs : localSmoothVectors F π = smoothVectors π := localSmoothVectors_of_isUltrametricDist _
-  have h₁ := exists_mirabolicIntegral_ne_zero_iff hμ ψ IW (χ := χ) (π := π) hπ
-  have h₂ := @integrable_mirabolicIntegral_matCoeff F _ iP d D μ π j B hW hlen hV hopen hσ hj hB
-    fun _ => hπ.rho_eq_one
-  rw [LpiNeZero, hs] at hne
-  rw [hs] at h₁
-  exact (h₁ fun w hw w' hw' v hv v' hv' => h₂ hw hw' hv hv').2 hne
+    ∃ w ∈ smoothVectors μ, ∃ w' ∈ smoothVectors μ, ∃ v ∈ localSmoothVectors F π,
+      ∃ v' ∈ localSmoothVectors F π, d.mirabolicIntegral μ w w' (d.matCoeff π v v') ≠ 0 :=
+  (exists_mirabolicIntegral_matCoeff_ne_zero_iff hμ hπ ψ IW).2 hne
 
 end GSpinGGP.Sanity

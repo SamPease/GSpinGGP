@@ -6,15 +6,11 @@ import Mathlib.Analysis.Normed.Operator.Basic
 import Mathlib.Analysis.Complex.Basic
 
 /-!
-# Equivariant functions with prescribed support, and functions vanishing on a dense subspace
+# Equivariant functions with prescribed support
 
 * `exists_equivariant_extension`: for subgroups `P`, `K₁` of `G` and a multiplicative family `T` of
   operators on `P`, the function `p k ↦ T(p) v` on `P K₁`, extended by `0`.
-* `eq_zero_of_le_topologicalClosure`: a bounded additive function on a subspace vanishes if it
-  vanishes on a dense subspace; `eq_zero_of_le_topologicalClosure₂`: the same in two variables.
 -/
-
-open Filter Topology
 
 namespace GSpinGGP
 
@@ -54,37 +50,5 @@ theorem exists_equivariant_extension {G E : Type*} [Group G] [NormedAddCommGroup
     · rw [h0 x hx]
       refine h0 _ fun ⟨q, k', hk', e⟩ => hx ⟨q, k' * k⁻¹, K₁.mul_mem hk' (K₁.inv_mem hk), ?_⟩
       rw [← mul_assoc, ← e, mul_inv_cancel_right]
-
-/-- A bounded additive function on a subspace `S` vanishes if it vanishes on a dense subspace. -/
-theorem eq_zero_of_le_topologicalClosure {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℂ E] {S M : Submodule ℂ E} (hMS : M ≤ S) (hSM : S ≤ M.topologicalClosure)
-    {T : E → ℂ} {C : ℝ} (hadd : ∀ a ∈ S, ∀ b ∈ S, T (a + b) = T a + T b)
-    (hT : ∀ a ∈ S, ‖T a‖ ≤ C * ‖a‖) (h0 : ∀ a ∈ M, T a = 0) : ∀ e ∈ S, T e = 0 := by
-  intro e he
-  have h : Tendsto (fun a : E => C * ‖e - a‖) (𝓝[M] e) (𝓝 0) := by
-    have hc : Continuous fun a : E => C * ‖e - a‖ := by fun_prop
-    simpa using (hc.tendsto e).mono_left nhdsWithin_le_nhds
-  have : (𝓝[M] e).NeBot := mem_closure_iff_nhdsWithin_neBot.1 (hSM he)
-  refine norm_le_zero_iff.1 (ge_of_tendsto h (eventually_nhdsWithin_of_forall fun a ha => ?_))
-  have h1 : T e = T (e - a) := by
-    have := hadd (e - a) (S.sub_mem he (hMS ha)) a (hMS ha)
-    rwa [sub_add_cancel, h0 a ha, add_zero] at this
-  rw [h1]
-  exact hT _ (S.sub_mem he (hMS ha))
-
-/-- A bounded biadditive function on a subspace `S` vanishes if it vanishes on a dense subspace. -/
-theorem eq_zero_of_le_topologicalClosure₂ {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℂ E] {S M : Submodule ℂ E} (hMS : M ≤ S) (hSM : S ≤ M.topologicalClosure)
-    {T : E → E → ℂ} {C : ℝ}
-    (hl : ∀ a ∈ S, ∀ b ∈ S, ∀ e' ∈ S, T (a + b) e' = T a e' + T b e')
-    (hr : ∀ e ∈ S, ∀ a ∈ S, ∀ b ∈ S, T e (a + b) = T e a + T e b)
-    (hT : ∀ a ∈ S, ∀ b ∈ S, ‖T a b‖ ≤ C * ‖a‖ * ‖b‖) (h0 : ∀ a ∈ M, ∀ b ∈ M, T a b = 0) :
-    ∀ e ∈ S, ∀ e' ∈ S, T e e' = 0 := by
-  have h1 : ∀ b ∈ M, ∀ e ∈ S, T e b = 0 := fun b hb =>
-    eq_zero_of_le_topologicalClosure (T := fun e => T e b) (C := C * ‖b‖) hMS hSM
-      (fun a ha a' ha' => hl a ha a' ha' b (hMS hb))
-      (fun a ha => (hT a ha b (hMS hb)).trans_eq (mul_right_comm _ _ _)) fun a ha => h0 a ha b hb
-  exact fun e he => eq_zero_of_le_topologicalClosure (T := T e) (C := C * ‖e‖) hMS hSM
-    (hr e he) (hT e he) fun b hb => h1 b hb e he
 
 end GSpinGGP

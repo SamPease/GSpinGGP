@@ -18,8 +18,11 @@ tensors `B w v = w ⊗ v`.  For arbitrary topological groups `A`, `C`, `L`:
 
 * `UnitaryRep.outerTensor`, `isOuterTensor_outerTensor`: the outer tensor product on the completed
   tensor product of the two Hilbert spaces (Tau Ceti's `externalTensorCompletion`);
-* `IsOuterTensor.fixedSpace_subset_closure`: the tensors of fixed vectors are dense in the vectors
-  fixed by `K_A × K_C`; `IsOuterTensor.map_mem_smoothVectors`: tensors of smooth vectors are smooth;
+* `IsOuterTensor.fixedSpace_le_topologicalClosure_span`: the tensors of fixed vectors are dense in
+  the vectors fixed by `K_A × K_C`; `IsOuterTensor.map_mem_smoothVectors`: tensors of smooth vectors
+  are smooth;
+* `exists_isOpen_prod_le`: an open subgroup of `A × C` contains some `K_A × K_C` with `K_A`, `K_C`
+  open;
 * `IsOuterTensor.isEquivalent`: if `j` is onto, it is unique up to unitary equivalence, and depends
   only on the classes of `μ` and `π`;
 * `IsOuterTensor.isIrreducible`: it is irreducible if `μ` and `π` are;
@@ -58,6 +61,14 @@ section Basic
 
 variable {A C L : Type*} [Group A] [TopologicalSpace A] [Group C] [TopologicalSpace C]
   [Group L] [TopologicalSpace L]
+
+/-- An open subgroup of `A × C` contains `K_A × K_C` for open subgroups `K_A`, `K_C`. -/
+theorem exists_isOpen_prod_le {U : Subgroup (A × C)} (hU : IsOpen (U : Set (A × C))) :
+    ∃ (KA : Subgroup A) (KC : Subgroup C), IsOpen (KA : Set A) ∧ IsOpen (KC : Set C) ∧
+      KA.prod KC ≤ U :=
+  ⟨U.comap (.inl A C), U.comap (.inr A C), hU.preimage (.prodMk_left _),
+    hU.preimage (.prodMk_right _), Subgroup.prod_le_iff.2
+      ⟨Subgroup.map_comap_le _ _, Subgroup.map_comap_le _ _⟩⟩
 
 namespace IsOuterTensor
 
@@ -115,7 +126,7 @@ theorem map_mem_fixedSpace (hB : IsOuterTensor j μ π σ B) {KA : Subgroup A} {
 /-- **Pure tensors are dense in the vectors of `μ ⊠ π` fixed by `K_A × K_C`**, for arbitrary
 subgroups `K_A`, `K_C`: if `z` is fixed, then `⟪z, w ⊗ v⟫` does not change when `w` and `v` are
 projected to the fixed vectors. -/
-theorem fixedSpace_subset_closure (hB : IsOuterTensor j μ π σ B) (KA : Subgroup A)
+theorem fixedSpace_le_topologicalClosure_span (hB : IsOuterTensor j μ π σ B) (KA : Subgroup A)
     (KC : Subgroup C) : fixedSpace σ ((KA.prod KC).map j) ≤
       (Submodule.span ℂ {x | ∃ w ∈ fixedSpace μ KA, ∃ v ∈ fixedSpace π KC, x = B w v}
         ).topologicalClosure := by

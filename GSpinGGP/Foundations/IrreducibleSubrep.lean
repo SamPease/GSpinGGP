@@ -50,10 +50,13 @@ theorem apply_orthogonalProjectionOnto_fixedSpace (π : UnitaryRep G) (K : Subgr
     [(fixedSpace π K).HasOrthogonalProjection] {φ : π.H →L[ℂ] ℂ}
     (hφ : ∀ k ∈ K, ∀ x, φ (π.ρ k x) = φ x) (x : π.H) :
     φ ((fixedSpace π K).orthogonalProjectionOnto x : π.H) = φ x := by
-  obtain ⟨u, rfl⟩ := (InnerProductSpace.toDual ℂ π.H).surjective φ
-  have hu : u ∈ fixedSpace π K := fun k hk => ext_inner_right ℂ fun x =>
-    (π.isUnitary.inner_map_left k u x).trans (hφ k⁻¹ (K.inv_mem hk) x)
-  exact Submodule.inner_orthogonalProjectionOnto_eq_of_mem_left (⟨u, hu⟩ : ↥(fixedSpace π K)) x
+  have h := (π.isUnitary.restrict K.subtype).toDual_symm_mem_invariants φ fun k => hφ k k.2
+  have hu : (InnerProductSpace.toDual ℂ π.H).symm φ ∈ fixedSpace π K := fun k hk =>
+    (ContRepresentation.mem_invariants _).1 h ⟨k, hk⟩
+  have h1 := Submodule.inner_orthogonalProjectionOnto_eq_of_mem_left
+    (⟨_, hu⟩ : ↥(fixedSpace π K)) x
+  exact InnerProductSpace.toDual_symm_apply.symm.trans
+    (h1.trans InnerProductSpace.toDual_symm_apply)
 
 /-- A vector fixed by `K₁` and by `K₂` is fixed by the subgroup they generate. -/
 theorem fixedSpace_inf_le_sup (π : UnitaryRep G) (K₁ K₂ : Subgroup G) :

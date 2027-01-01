@@ -86,6 +86,18 @@ private theorem rpow_modularCharacter_auxBarLevi (γ : GL (Fin d.r) F) :
   rw [modularCharacter_auxBar, auxBarProj_auxBarLevi, mirabWeight_eq, Real.sqrt_eq_rpow,
     Real.rpow_neg (pow_nonneg (absF_nonneg _) _)]
 
+variable {d} in
+/-- `f ∘ auxToG` at a representative of the class of `y` in `H_Q̄/F^×`, for `f` right invariant
+under `A_{G̃,H̃}`.  Unified: every local field. -/
+theorem apply_auxToG_out_of_invariant {β : Type*} {f : ↥d.G → β}
+    (hf : ∀ g, ∀ a ∈ d.AGH, f (g * a) = f g) (y : ↥d.auxStab) :
+    f (d.auxToG (Quotient.out (QuotientGroup.mk y : ↥d.auxStab ⧸ d.auxCent))) =
+      f (d.auxToG y) :=
+  comp_out_mk_of_invariant d.auxCent (f := fun y => f (d.auxToG y)) (fun g n hn => by
+    change f (d.auxToG (g * n)) = _
+    rw [map_mul]
+    exact hf _ _ (d.auxToG_mem_AGH_iff.2 hn)) y
+
 end Groups
 
 section Integrand
@@ -97,15 +109,12 @@ variable [PAdicField F] {d : GGPData F}
 theorem apply_auxToG_out {χ : CentralCharOn d} {f : ↥d.G → ℂ} (hχ : IsChiEquivariant d χ f)
     (y : ↥d.auxStab) :
     f (d.auxToG (Quotient.out (QuotientGroup.mk y : ↥d.auxStab ⧸ d.auxCent))) =
-      f (d.auxToG y) := by
-  refine comp_out_mk_of_invariant d.auxCent (f := fun y => f (d.auxToG y)) (fun g n hn => ?_) y
-  have hn' := d.auxToG_mem_AGH_iff.2 hn
-  have hc := Subgroup.mem_center_iff.1 (d.AGH_le_center hn') (d.auxToG g)
-  change f (d.auxToG (g * n)) = _
-  rw [map_mul, hc]
-  have h := hχ ⟨d.auxToG n, d.AGH_le_AG hn'⟩ (d.auxToG g)
-  rw [χ.trivial_AGH _ hn', inv_one, Circle.coe_one, one_mul] at h
-  exact h
+      f (d.auxToG y) :=
+  apply_auxToG_out_of_invariant (fun g a ha => by
+    have h := hχ ⟨a, d.AGH_le_AG ha⟩ g
+    rw [χ.trivial_AGH _ ha, inv_one, Circle.coe_one, one_mul] at h
+    rw [Subgroup.mem_center_iff.1 (d.AGH_le_center ha) g]
+    exact h) y
 
 /-- `f ∘ auxToG` is measurable on `H_Q̄/F^×` for `f` locally constant. -/
 theorem measurable_apply_auxToG_out {χ : CentralCharOn d} {f : ↥d.G → ℂ}
