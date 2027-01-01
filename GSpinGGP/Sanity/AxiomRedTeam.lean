@@ -42,6 +42,7 @@ import GSpinGGP.Sanity.AxiomRedTeam.Cartan
 import GSpinGGP.Sanity.AxiomRedTeam.UnipotentXi
 import GSpinGGP.Sanity.AxiomRedTeam.SquareIntegrableInduction
 import GSpinGGP.Sanity.AxiomRedTeam.WavePacket
+import GSpinGGP.Sanity.AxiomRedTeam.GLParabolicInduction
 
 /-!
 # Checks of the literature axioms on small instances
@@ -443,6 +444,12 @@ the axiom it tests.  `local_ggp` does not import this file.
   theorem on an arbitrary compact `K`, with `K = ⊥`, `toyD_wavePacket_bot`); C on the proper
   parabolic subgroup of `gl2Data` (`gl2_wavePacket`); automation probe (`wavePacket_probe`). Not
   covered: V for a nonzero `T`.
+* `waldspurger2010_isIrreducible_unitaryInd_gl` (`AxiomRedTeam/GLParabolicInduction.lean`): V for
+  `P = GL_k` and every `σ` (`isIrreducible_unitaryInd_of_const`); the hypotheses hold for the upper
+  triangular subgroup of `GL_2` and `σ = 1` (`gl2_borel_hypotheses`); N, "irreducible" cannot be
+  dropped from the hypothesis on `σ`, by `σ = 1 ⊕ 1` on `GL_1` (`gl1_not_isIrreducible`); automation
+  probe (`automation_probe`). The statement is special to `GL_k`: on `SL_2(F)`, induction of a
+  quadratic character is reducible. Not covered: the conclusion at a proper parabolic subgroup.
 
 `WholeSystem.lean` also proves, at `toyD`, the conclusions of several `sorry` statements on the
 path of the main theorem and the multiplicity formula for the trivial representation, with both

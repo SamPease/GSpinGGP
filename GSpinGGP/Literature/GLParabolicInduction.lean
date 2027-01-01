@@ -81,14 +81,21 @@ private theorem mul_comm_leviSubgroup_id {k : ℕ} (x y : ↥(leviSubgroup (id :
   rw [hd x, hd y]
   exact (commute_diagonal _ _).eq
 
-/-- The trivial representation of the diagonal torus of `GL_k(F)` is tempered. -/
-theorem isTempered_trivialRep_diagonal (k : ℕ) :
-    IsTempered (trivialRep ↥(leviSubgroup (id : Fin k → Fin k) F)) :=
-  ⟨trivialRep_isIrreducible _, weaklyContainedIn_leftRegular_of_comm mul_comm_leviSubgroup_id
+/-- A representation of the diagonal torus of `GL_k(F)` which acts trivially is weakly contained in
+the regular representation. -/
+theorem weaklyContainedIn_leftRegular_diagonal {k : ℕ}
+    {π : UnitaryRep ↥(leviSubgroup (id : Fin k → Fin k) F)} (hπ : ∀ g v, π.ρ g v = v) :
+    WeaklyContainedIn π (leftRegular ↥(leviSubgroup (id : Fin k → Fin k) F)) :=
+  weaklyContainedIn_leftRegular_of_comm mul_comm_leviSubgroup_id
     ((integralGL F k).subgroupOf (leviSubgroup id F))
     ((isClosed_leviSubgroup id).isClosedEmbedding_subtypeVal.isCompact_preimage
       (isCompact_integralGL F k))
-    ((isOpen_integralGL F k).preimage continuous_subtypeVal) _ (trivialRep_ρ_apply _)⟩
+    ((isOpen_integralGL F k).preimage continuous_subtypeVal) π hπ
+
+/-- The trivial representation of the diagonal torus of `GL_k(F)` is tempered. -/
+theorem isTempered_trivialRep_diagonal (k : ℕ) :
+    IsTempered (trivialRep ↥(leviSubgroup (id : Fin k → Fin k) F)) :=
+  ⟨trivialRep_isIrreducible _, weaklyContainedIn_leftRegular_diagonal (trivialRep_ρ_apply _)⟩
 
 /-- The trivial representation of the upper triangular subgroup of `GL_k(F)` is weakly contained in
 its regular representation. -/
