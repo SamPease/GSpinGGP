@@ -3,18 +3,20 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.GGP.ParIndCompact
-import GSpinGGP.GGP.ParIndSmooth
+import GSpinGGP.GGP.ParIndLevi
 
 /-!
 # Cited results: tempered representations and induction from square-integrable ones (Waldspurger)
 
 J.-L. Waldspurger, *La formule de Plancherel pour les groupes p-adiques (d'après
 Harish-Chandra)*, J. Inst. Math. Jussieu 2 (2003), 235–333, specialized to
-`G = GSpin(W) × GSpin(V)`:
+`G = GSpin(W) × GSpin(V)` and, for the first statement, to its Levi quotients:
 
-* `waldspurger2003_prop_III_4_1_i` — Prop. III.4.1(i), p. 269, with its proof: an irreducible
-  tempered representation embeds in some `I_P^G(ω)`, `ω` irreducible square-integrable on a Levi
-  subgroup of `P`.
+* `waldspurger2003_prop_III_4_1_i` — Prop. III.4.1(i), p. 269, with its proof, for the Levi
+  quotient `M_Q = Q/U_Q` of a parabolic subgroup `Q` of `G`: an irreducible tempered representation
+  of `M_Q` embeds in some `I_{P/U_Q}^{M_Q}(ω)`, `P ⊆ Q`, `ω` irreducible square-integrable on a Levi
+  subgroup of `P`.  For `Q = G` this is the statement for `G`
+  (`GGPData.exists_injective_smoothInd_of_isTempered`).
 * `waldspurger2003_prop_III_4_1_ii` — Prop. III.4.1(ii), p. 269, with a statement of
   Harish-Chandra quoted by Beuzart-Plessis: two representations `I_P^G(ω)`, `I_{P'}^G(ω')` of this
   kind with a common irreducible constituent are isomorphic.
@@ -69,7 +71,9 @@ representation of `⁰M`:
 
 * `waldspurger2003_prop_III_4_1_i`: N. R. Wallach, *Real reductive groups I*, Prop. 5.2.5,
   p. 142 (an irreducible tempered `(𝔤, K)`-module is a summand of some `I_{P,σ,iν}`;
-  "square-integrable" is there "rapidly decreasing").
+  "square-integrable" is there "rapidly decreasing").  It is printed (§5.1.1, p. 138) for real
+  reductive groups with `G⁰ = ⁰(G⁰)`, so without split centre.  For `M_Q(ℝ)`, and for `G(ℝ)`, apply
+  it to `⁰M_Q`, where `M_Q(ℝ) = ⁰M_Q × A`, and let `A` act by the unitary central character.
 * `waldspurger2003_prop_III_4_1_ii`: A. W. Knapp, *Representation theory of semisimple groups*,
   Thm 14.90 ("Langlands Disjointness Theorem"), p. 613: two characters induced from discrete series
   "that have an irreducible constituent in common" are equal, with conjugate data.  The results
@@ -87,37 +91,80 @@ noncomputable section
 namespace GSpinGGP
 
 /-- **Irreducible tempered representations embed in representations induced from
-square-integrable ones** (Waldspurger 2003, Prop. III.4.1(i), p. 269, and its proof).
+square-integrable ones** (Waldspurger 2003, Prop. III.4.1(i), p. 269, and its proof), for the Levi
+quotient `M_Q = Q/U_Q` of a parabolic subgroup `Q` of `GSpin(W) × GSpin(V)`.
 
 "Proposition III.4.1. Soit `π` une représentation admissible irréductible et tempérée de `G`.
 Alors: (i) il existe un sous-groupe parabolique semi-standard `P = MU` de `G` et une représentation
 admissible irréductible de carré intégrable `ω` de `M` tels que `π` soit sous-quotient de
 `I_P^G ω`; […]"
 
+Here `G` is any connected reductive group over `F` (p. 238: "Soit `G` un groupe linéaire algébrique
+réductif et connexe"), and the proposition is applied to the group `M_Q`.
+
 **Steps.**
 
-1. *From subquotient to subrepresentation.*  The statement says "sous-quotient"; the proof gives
-   more: "Par réciprocité de Frobenius `Hom_G(V, I_P^G E) ≠ {0}`. D'où (i)."  (`V` and `E` are the
-   spaces of `π` and `ω`.)  A nonzero `G`-map from the irreducible `V` is injective.  The proof of
-   (ii) says the same from the statement of (i): "Remarquons que l'induite d'une représentation de
-   carré intégrable est unitaire donc semi-simple. Un sous-quotient est donc aussi sous-module et
-   quotient."
-2. *Temperedness.*  P. 265 (§III.2): an admissible `π` is tempered if its coefficients lie in
-   `𝒜^w(G)`, that is, `|f(g)| ≤ c Ξ(g) (1 + σ(g))^r` for some `c`, `r`.  In Lean `IsTempered π` says
-   that the unitary representation `π` is irreducible and weakly contained in the left regular
+1. *The group.*  `M_Q(F) = d.LeviQuot QW QV` is, with its topology, the group of `F`-points of a
+   connected reductive group over `F`, a Levi subgroup of `Q`: steps 1–3 of the docstring of
+   `cartier_admissible_leviQuot` (P. Cartier, *Representations of p-adic groups: a survey*,
+   p. 127).
+2. *From subquotient to subrepresentation.*  The statement says "sous-quotient"; the proof, p. 269,
+   gives more: "Par réciprocité de Frobenius `Hom_G(V, I_P^G E) ≠ {0}`. D'où (i)."  (`V` and `E`
+   are the spaces of `π` and `ω`.)  A nonzero `G`-map from the irreducible `V` is injective.  The
+   proof of (ii), p. 269, says the same from the statement of (i): "Remarquons que l'induite d'une
+   représentation de carré intégrable est unitaire donc semi-simple. Un sous-quotient est donc
+   aussi sous-module et quotient."
+3. *Temperedness.*  P. 265 (§III.2): an admissible `π` is tempered if its coefficients lie in
+   `𝒜^w(G)`, that is, `|f(g)| ≤ c Ξ(g) (1 + σ(g))^r` for some `c`, `r`.  In Lean `IsTempered π`
+   says that the unitary representation `π` is irreducible and weakly contained in the left regular
    representation; the bound, with `r = 0`, is then the theorem
-   `IwasawaDecomp.exists_norm_coeff_le_of_mem_smoothVectors`.  The representation on `π^∞` is
-   irreducible and admissible (Cartier, as in (c) of the module docstring).
-3. *The inducing data*: (a), (b) and (c) of the module docstring.  The pair `(P, ω)` gives `L`, and
-   `D` with the flags of `L`, a compact `D.K` with `G = P K` (the Iwasawa decomposition, p. 240),
-   and `D.σ` the completion of `ω`, carried to `P/U`.
+   `IwasawaDecomp.exists_norm_coeff_le_of_mem_smoothVectors`.  That theorem is for any Iwasawa
+   decomposition; for `M_Q` it is applied with the minimal parabolic subgroup `P_0/U_Q`, `P_0 ⊆ Q`
+   minimal in `G`, and the image of `K ∩ Q` (p. 240: "le groupe `M ∩ K` vérifie relativement à `M`
+   les mêmes propriétés que `K` relativement à `G`").  The representation on `π^∞` is irreducible
+   and admissible (Cartier's corollary for `M_Q`, `cartier_admissible_leviQuot`).
+4. *Parabolic subgroups of `M_Q`.*  They are the `P/U_Q` for the parabolic subgroups `P ⊆ Q` of
+   `G`, and a Levi subgroup `M` of `P` is carried isomorphically to one of `P/U_Q` by `Q → M_Q`.
+   Waldspurger uses this on p. 243 ("Si `P' = M'U'` est un sous-groupe parabolique semi-standard
+   tel que `P ⊂ P'`, on a un isomorphisme `I_P^G V ≃ I_{P'}^G(I_{P∩M'}^{M'} V)`") and on p. 267
+   ("Soit `P^M = M'U^M` un sous-groupe parabolique semi-standard de `M` […] Posons
+   `P' = P^M U`").  Cartier, p. 127: "There exists then a parabolic subgroup `P₁` of `M` such that
+   `P′ = P₁·N` and `(P₁, A′)` is a parabolic pair in `M`."  `A_M`, the largest split torus in the
+   centre of `M` (p. 239), depends only on `M`, so that `ω` is square-integrable in the sense of (c)
+   of the module docstring exactly when `L.IsSquareIntegrable (D.leviRep hL)`, for a reduced datum
+   `L` with `L.M = M`.
+5. *Flags of `P` that refine those of `Q`.*  Let `F_Q` be one of the two flags of `Q`, and `F_P` a
+   flag of `P` in the same quadratic space, with largest member `X`.  If `X` is the preimage of an
+   isotropic line of a hyperbolic plane `Y^⊥/Y`, where `Y` is the preceding member (or `0`), omit
+   `X`; by (a) of the module docstring this changes neither the stabilizer nor its unipotent
+   radical.  The members of `F_Q` are isotropic subspaces stable under `P`, as `P ⊆ Q`.  The
+   isotropic subspaces stable under `P` are the members of `F_P` and, when `X^⊥/X` is a hyperbolic
+   plane (`X` the largest member that is left, or `0`), the preimages of its two isotropic
+   lines.  Indeed, let `S` be such a subspace and `Z` the largest member contained in it.  If `Z` is
+   not the last member and `Z'` is the next one, the vectors of `Z^⊥/Z` fixed by the unipotent
+   radical of `P` are those of `Z'/Z`, on which `P` acts irreducibly through `GL(Z'/Z)`, so
+   `S ⊇ Z'`, a contradiction.  If `Z` is the last member, `S/Z` is an isotropic subspace of
+   `Z^⊥/Z` stable under `SO(Z^⊥/Z)`, so it is `0` or an isotropic line of a hyperbolic plane.  The
+   flag `F_Q` contains at most one of these two, because their sum is not isotropic.  So the members
+   of `F_P` and `F_Q` together form a flag, with the same stabilizer and unipotent radical as `F_P`,
+   by (a) again.  Hence `D` can be chosen with `D.FW.Refines QW` and `D.FV.Refines QV`.  The flags
+   of `L` need not be those of `D`; only `d.IsLevi D.FW D.FV L.M` is asserted.
+6. *The inducing data.*  `D.σ` is the completion of `ω`, carried to `P/U_P`, as in (c) of the
+   module docstring, and `D.K` is a compact subgroup with `G = P K` (p. 240).
+7. *Smooth induction.*  `D.smoothIndLevi hW hV` is `I_{P/U_Q}^{M_Q}(ω^∞)` of p. 243: the functions
+   on `M_Q` with values in `ω^∞`, right invariant under an open subgroup, with
+   `f(pg) = δ(p)^{1/2} ω(p) f(g)` for `p ∈ P/U_Q`; `δ` is the modular character of `P/U_Q`, with
+   the convention of (b) of the module docstring, and `ω` is trivial on the unipotent radical
+   `U_P/U_Q`.
 
-The case `P = G`, `ω = π` is included. -/
+The cases `P = Q`, `ω = π`, and `Q = G` are included. -/
 axiom waldspurger2003_prop_III_4_1_i {F : Type} [NontriviallyNormedField F] [PAdicField F]
-    (d : GGPData F) (π : UnitaryRep ↥d.G) (hπ : IsTempered π) :
-    ∃ (L : d.ReducedLeviDatum) (D : d.ParIndData) (hL : d.IsLevi D.FW D.FV L.M),
+    (d : GGPData F) (QW : IsotropicFlag d.QW) (QV : IsotropicFlag d.QV)
+    (π : UnitaryRep (d.LeviQuot QW QV)) (hπ : IsTempered π) :
+    ∃ (L : d.ReducedLeviDatum) (D : d.ParIndData) (hL : d.IsLevi D.FW D.FV L.M)
+      (hW : D.FW.Refines QW) (hV : D.FV.Refines QV),
       L.IsSquareIntegrable (D.leviRep hL) ∧
-        ∃ f : (smoothRep π).IntertwiningMap D.smoothInd, Function.Injective f
+        ∃ f : (smoothRep π).IntertwiningMap (D.smoothIndLevi hW hV), Function.Injective f
 
 /-- **Representations induced from square-integrable ones with a common irreducible constituent are
 isomorphic** (Waldspurger 2003, Prop. III.4.1(ii), p. 269, and Harish-Chandra, in Beuzart-Plessis,

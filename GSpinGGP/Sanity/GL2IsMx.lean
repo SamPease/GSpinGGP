@@ -2,6 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.GGP.EmptyFlag
 import GSpinGGP.Sanity.GL2SpecialK
 import GSpinGGP.Sanity.GL2Weight
 import GSpinGGP.TraceFormula.ThetaFBP
@@ -311,14 +312,7 @@ theorem gl2TopLevi_M : (gl2TopLevi (F := F)).M = ⊤ :=
 /-- On `A_G(F)` (weights `0`), `P(a_V) = 1`. -/
 theorem gl2TopLevi_specP_eq_one {a : ↥(𝔾).G} (ha : a ∈ (gl2TopLevi (F := F)).AMF) (v : (𝔾).V) :
     specP (𝔾).QV ((𝔾).snd a) v = v := by
-  obtain ⟨-, t, ht0, ht⟩ := ((gl2TopLevi (F := F)).mem_AMF_iff).1 ha
-  have h : ∀ j, specP (𝔾).QV ((𝔾).snd a) ((𝔾).stdBasis j) = (𝔾).stdBasis j := fun j => by
-    rw [show (𝔾).stdBasis j = (gl2TopLevi (F := F)).bV j from rfl, ht j]
-    change t 0 • _ = _
-    rw [ht0, one_smul]
-  have := (𝔾).stdBasis.ext (f₁ := (specP (𝔾).QV ((𝔾).snd a) : (𝔾).V →ₗ[F] (𝔾).V))
-    (f₂ := LinearMap.id) fun j => h j
-  exact LinearMap.congr_fun this v
+  rw [(gl2TopLevi (F := F)).specP_snd_eq_one rfl ha]; rfl
 
 /-- **The datum with `M = G` is not `M(x)`** at `x = inr (gl2Torus c)`: `|e₁|`, the absolute value
 of the eigenvalue on `½ z₁`, is continuous on `G_x(F)`, constant on `A_G(F)`-cosets
