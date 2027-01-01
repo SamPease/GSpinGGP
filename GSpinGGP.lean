@@ -809,3 +809,4 @@ import GSpinGGP.Foundations.InvariantForm
 import GSpinGGP.Foundations.SmoothAverageIntegral
 import GSpinGGP.TraceFormula.TemperedAsymptotics
 import GSpinGGP.Sanity.TemperedAsymptotics
+import GSpinGGP.TraceFormula.MirabolicExpansion

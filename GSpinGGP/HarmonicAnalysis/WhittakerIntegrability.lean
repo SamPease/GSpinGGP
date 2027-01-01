@@ -227,7 +227,7 @@ private theorem leftCornerGL_diagonal (a : Fin n → Fˣ) :
     simp [Fin.castSucc_ne_last, (Fin.castSucc_ne_last _).symm]
 
 omit [LocalField F] [IsUltrametricDist F] in
-private theorem leftCornerGL_mem {u : GL (Fin n) F} (hu : u ∈ upperUnitriangularGroup (Fin n) F) :
+theorem leftCornerGL_mem {u : GL (Fin n) F} (hu : u ∈ upperUnitriangularGroup (Fin n) F) :
     leftCornerGL u 0 ∈ upperUnitriangularGroup (Fin (n + 1)) F := by
   rw [UpperUnitriangularGroup.mem_iff] at hu ⊢
   refine ⟨fun i j hij => ?_, Fin.lastCases (by simp) fun i => by simpa using hu.2 i⟩
@@ -238,7 +238,7 @@ private theorem leftCornerGL_mem {u : GL (Fin n) F} (hu : u ∈ upperUnitriangul
 variable {ψ : NontrivialAddChar F} {μ : UnitaryRep (GL (Fin (n + 1)) F)}
 
 omit [LocalField F] in
-private theorem smoothAction_leftCornerGL_mul (g h : GL (Fin n) F) (e : ↥(smoothVectors μ)) :
+theorem smoothAction_leftCornerGL_mul (g h : GL (Fin n) F) (e : ↥(smoothVectors μ)) :
     smoothAction μ (leftCornerGL (g * h) 0) e =
       smoothAction μ (leftCornerGL g 0) (smoothAction μ (leftCornerGL h 0) e) := by
   simp only [leftCornerGL_zero, map_mul, mul_apply_eq_comp]
