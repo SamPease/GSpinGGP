@@ -10,27 +10,28 @@ import Mathlib.MeasureTheory.Integral.Average
 # The averaging projector as an integral
 
 `Representation.map_smoothAverage_eq_average`: for a smooth representation `σ` of a compact group
-`K` and a linear form `φ`, `φ(e_K v)` is the average of `k ↦ φ(σ(k)v)` over `K`.
+`K` and a linear map `φ` to a Banach space, `φ(e_K v)` is the average of `k ↦ φ(σ(k)v)` over `K`.
 -/
 
 open MeasureTheory
 
 namespace Representation
 
-variable {K V : Type*} [Group K] [TopologicalSpace K] [IsTopologicalGroup K] [CompactSpace K]
-  [MeasurableSpace K] [BorelSpace K] [AddCommGroup V] [Module ℂ V]
+variable {𝕜 K V E : Type*} [RCLike 𝕜] [Group K] [TopologicalSpace K] [IsTopologicalGroup K]
+  [CompactSpace K] [MeasurableSpace K] [BorelSpace K] [AddCommGroup V] [Module 𝕜 V]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E] [CompleteSpace E] [SMulCommClass ℝ 𝕜 E]
 
 /-- **The averaging projector is given by integration**: `φ(e_K v) = ⨍_K φ(σ(k)v) dk` for a linear
-form `φ` and a finite right-invariant measure on `K`. -/
+map `φ` to a Banach space and a finite right-invariant measure on `K`. -/
 theorem map_smoothAverage_eq_average (μ : Measure K) [IsFiniteMeasure μ] [NeZero μ]
-    [μ.IsMulRightInvariant] (σ : Representation ℂ K V) [σ.IsSmooth]
-    (hK : TauCeti.HasUnitProOrder ℂ K) (φ : V →ₗ[ℂ] ℂ) (v : V) :
+    [μ.IsMulRightInvariant] (σ : Representation 𝕜 K V) [σ.IsSmooth]
+    (hK : TauCeti.HasUnitProOrder 𝕜 K) (φ : V →ₗ[𝕜] E) (v : V) :
     φ (σ.smoothAverage hK v) = ⨍ k, φ (σ k v) ∂μ := by
   have hi : ∀ w, Integrable (fun k => φ (σ k w)) μ := fun w =>
     (((σ.isLocallyConstant_orbit w).comp φ).continuous).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)
-  -- the average is a linear form in `v`, constant on `K`-orbits
-  let I : V →ₗ[ℂ] ℂ :=
+  -- the average is linear in `v`, constant on `K`-orbits
+  let I : V →ₗ[𝕜] E :=
     { toFun := fun w => ⨍ k, φ (σ k w) ∂μ
       map_add' := fun w w' => by
         simp only [average_eq, map_add, integral_add (hi w) (hi w'), smul_add]

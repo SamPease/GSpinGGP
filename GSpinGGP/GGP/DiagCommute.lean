@@ -12,7 +12,6 @@ import GSpinGGP.GGP.FrameFlag
 Let `a ∈ GSpin(V)` be diagonal in a hyperbolic frame (`IsHypFrame.IsDiag`) and `M` the Levi subgroup
 of the frame.
 
-* `IsHypFrame.exists_isDiag`: every family of parameters is that of a diagonal element.
 * `IsHypFrame.exists_nhds_commute_of_isDiag`: the elements of `M` close to `1` commute with every
   diagonal element.
 -/
@@ -25,42 +24,8 @@ namespace GSpinGGP
 
 namespace IsHypFrame
 
-section Algebra
-
-variable {K : Type*} [Field K] [Invertible (2 : K)] {V : Type*} [AddCommGroup V] [Module K V]
-  {Q : QuadraticForm K V} {W : Submodule K V} {n : ℕ} {e f : Fin n → V}
-
-/-- Products of diagonal elements are diagonal. -/
-theorem IsDiag.mul {a a' : GSpin Q} {t t' : Fin n → Kˣ} (ha : IsDiag Q W e f a t)
-    (ha' : IsDiag Q W e f a' t') : IsDiag Q W e f (a * a') (t * t') := by
-  refine ⟨fun w hw => by rw [map_mul, mul_apply_eq_comp, ha'.1 w hw, ha.1 w hw], fun i => ?_⟩
-  simp only [map_mul, mul_apply_eq_comp, (ha'.2 i).1, (ha'.2 i).2, map_smul, (ha.2 i).1,
-    (ha.2 i).2, smul_smul, Pi.mul_apply, Units.val_mul, mul_inv, mul_comm, and_self]
-
-/-- Two diagonal elements with the same parameters have the same image in `SO(V)`. -/
-theorem IsDiag.specP_eq (hF : IsHypFrame Q W e f) {a a' : GSpin Q} {t : Fin n → Kˣ}
-    (ha : IsDiag Q W e f a t) (ha' : IsDiag Q W e f a' t) : specP Q a = specP Q a' :=
-  LinearEquiv.toLinearMap_injective (hF.eq_of_scale ha.1 ha.2 ha'.1 ha'.2)
-
-/-- Every family of parameters is that of a diagonal element of `GSpin(V)`. -/
-theorem exists_isDiag [FiniteDimensional K V] (hF : IsHypFrame Q W e f) (hQ : IsNondeg Q)
-    (t : Fin n → Kˣ) : ∃ a : GSpin Q, IsDiag Q W e f a t := by
-  let S : Submonoid (Fin n → Kˣ) :=
-    { carrier := {t | ∃ a : GSpin Q, IsDiag Q W e f a t}
-      one_mem' := ⟨1, isDiag_one⟩
-      mul_mem' := fun ⟨_, ha⟩ ⟨_, ha'⟩ => ⟨_, ha.mul ha'⟩ }
-  refine Submonoid.pi_mem_of_mulSingle_mem (H := S) t fun i => ?_
-  have h : (hF.pairTorus i (t i) : V ≃ₗ[K] V) ∈ SOGrp Q := by
-    rw [SOGrp_eq_specialOrthogonalGroup]
-    exact TauCeti.QuadraticMap.hyperbolicPairTorus_mem_specialOrthogonalGroup _ _ _ _
-  rw [← range_specP_eq_SOGrp hQ] at h
-  obtain ⟨a, ha⟩ := h
-  exact ⟨a, by rw [IsDiag, ha]; exact hF.pairTorus_scale i (t i)⟩
-
-end Algebra
-
-variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {V : Type*} [AddCommGroup V]
-  [Module F V] [FiniteDimensional F V]
+variable {F : Type} [NontriviallyNormedField F] [LocalField F] [IsUltrametricDist F]
+  {V : Type*} [AddCommGroup V] [Module F V] [FiniteDimensional F V]
   {Q : QuadraticForm F V} {W : Submodule F V} {n : ℕ} {e f : Fin n → V}
 
 /-- **The elements of the Levi subgroup close to `1` commute with every diagonal element**, with one

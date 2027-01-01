@@ -183,6 +183,16 @@ theorem torusCoeff_inv (τ : Fin d.r → Fˣ) (i : Fin (2 * d.r + 1)) :
   unfold torusCoeff
   split_ifs <;> simp
 
+theorem torusCoeff_mul (τ τ' : Fin d.r → Fˣ) (i : Fin (2 * d.r + 1)) :
+    d.torusCoeff (τ * τ') i = d.torusCoeff τ i * d.torusCoeff τ' i := by
+  unfold torusCoeff
+  split_ifs <;> simp [mul_comm]
+
+theorem torusZ_mul (τ τ' : Fin d.r → Fˣ) :
+    d.torusZ τ * d.torusZ τ' = d.torusZ (τ * τ') := by
+  refine LinearEquiv.ext fun v => Prod.ext rfl (funext fun i => ?_)
+  simp only [mul_apply_eq_comp, torusZ_apply, torusCoeff_mul, Units.val_mul, mul_assoc]
+
 theorem torusZ_inv (τ : Fin d.r → Fˣ) : (d.torusZ τ)⁻¹ = d.torusZ τ⁻¹ := by
   rw [inv_eq_iff_mul_eq_one]
   refine LinearEquiv.ext fun v => ?_
@@ -274,6 +284,21 @@ theorem torusZ_zV (τ : Fin d.r → Fˣ) {j : ℤ} (hj : |j| ≤ d.r) :
   · have : i = ⟨(j + d.r).toNat, by have := abs_le.mp hj; omega⟩ := Fin.ext (by simp; omega)
     simp [this]
   · simp only [hi, ↓reduceIte, mul_zero]
+
+/-- `a(τ) z_{j+1} = τ_j z_{j+1}`. -/
+theorem torusZ_zV_add_one (τ : Fin d.r → Fˣ) (j : Fin d.r) :
+    d.torusZ τ (d.zV ((j : ℤ) + 1)) = (τ j : F) • d.zV ((j : ℤ) + 1) := by
+  rw [d.torusZ_zV τ (by rw [abs_le]; omega), ← d.torusCoeff_pos τ j]
+  congr 3
+  exact Fin.ext (by simp only; omega)
+
+/-- `a(τ) z_{-(j+1)} = τ_j⁻¹ z_{-(j+1)}`. -/
+theorem torusZ_zV_neg (τ : Fin d.r → Fˣ) (j : Fin d.r) :
+    d.torusZ τ (d.zV (-((j : ℤ) + 1))) = (τ j : F)⁻¹ • d.zV (-((j : ℤ) + 1)) := by
+  rw [d.torusZ_zV τ (by rw [abs_le]; omega), ← Units.val_inv_eq_inv_val, ← d.torusCoeff_pos τ j,
+    eq_inv_of_mul_eq_one_left (d.torusCoeff_mul_rev τ ⟨(-((j : ℤ) + 1) + d.r).toNat, by omega⟩)]
+  congr 4
+  exact Fin.ext (by simp only [Fin.val_rev]; omega)
 
 theorem extV0_coord (g : d.V0 ≃ₗ[F] d.V0) (j : Fin d.r) (v : d.V) :
     (d.extV0 g v).2 ⟨d.r + j + 1, by omega⟩ = v.2 ⟨d.r + j + 1, by omega⟩ := by
@@ -892,6 +917,11 @@ theorem torusZ_mul_extV0 (τ : Fin d.r → Fˣ) (g : d.V0 ≃ₗ[F] d.V0) :
     d.torusZ τ * d.extV0 g = d.extV0 g * d.torusZ τ := by
   refine LinearEquiv.ext fun v => ?_
   simp only [mul_apply_eq_comp, extV0_apply, map_add, torusZ_iota0, pi0_torusZ]
+
+/-- `(a(τ) (g ⊕ 1)) z_k = a(τ) z_k` for `k ≠ 0`. -/
+theorem torusZ_mul_extV0_zV (τ : Fin d.r → Fˣ) (g : d.V0 ≃ₗ[F] d.V0) {k : ℤ} (hk : k ≠ 0) :
+    (d.torusZ τ * d.extV0 g) (d.zV k) = d.torusZ τ (d.zV k) := by
+  rw [mul_apply_eq_comp, extV0_apply, d.pi0_zV hk, map_zero, sub_zero, map_zero, add_zero]
 
 theorem torusZ_zV_fin (τ : Fin d.r → Fˣ) (i : Fin (2 * d.r + 1)) :
     d.torusZ τ (d.zV ((i : ℤ) - d.r)) = (d.torusCoeff τ i : F) • d.zV ((i : ℤ) - d.r) := by

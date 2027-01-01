@@ -2,6 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.Foundations.FiniteLengthFixed
 import GSpinGGP.Foundations.FixedTrace
 import GSpinGGP.Foundations.Representations
 
@@ -30,8 +31,6 @@ theorem exists_inner_eq_of_forall_rho {G : Type*} [Group G] [TopologicalSpace G]
         ℓ v = ⟪w, (v : π.H)⟫_ℂ := by
   have : CompactSpace K := isCompact_iff_compactSpace.1 hKc
   have := hπ K hKo hKc
-  have : (smoothRep π).IsSmooth :=
-    inferInstanceAs π.toRepresentation.smoothVectors.toRepresentation.IsSmooth
   -- the vector representing `ℓ` on `π^K`
   let w := (InnerProductSpace.toDual ℂ ↥(fixedSpace π K)).symm
     (LinearMap.toContinuousLinearMap

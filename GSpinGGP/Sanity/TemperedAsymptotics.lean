@@ -14,10 +14,12 @@ import GSpinGGP.Sanity.LpiSmooth
   from the trivial character of a proper parabolic subgroup, on the datum `gl2Data` (`r = 1`).
 * `toyD_exists_norm_LpiForm_le`: on `toyD` it applies to the forms `𝓛_1(·, e')`, and not all of
   these are zero.
-* `exists_subgroup_xi_eq_one`, `exists_subgroup_forall_conj_one_notMem`: `ξ` is trivial on
-  `H ∩ K'` for `K'` small, so the conclusion of `GGPData.exists_xi_ne_one_of_mem_cone` fails at
-  `x = 1` for such `K'`.  The hypothesis `x ∉ coneLE c` cannot be dropped there, and `c` depends on
-  `K'`.
+* `exists_norm_xiIntegral_translate_le_regModAG`: `GGPData.exists_norm_xiIntegral_translate_le`
+  applies to a coefficient `f` of `L²(G(F)/A_G(F))`, on every datum with `r ≥ 1`, and there `ξ ≠ 1`
+  and `𝒫_{H,ξ}(f) ≠ 0`.
+* `exists_subgroup_xi_eq_one`, `exists_subgroup_forall_conj_notMem`: `ξ` is trivial on `H ∩ K'` for
+  `K'` small, and for every `x ∈ G(F)` the conclusion of `GGPData.exists_xi_ne_one_of_mem_cone`
+  fails for some `K'`.  So no `c` serves all `K'` if the cone has points outside every `coneLE c`.
 -/
 
 open GSpinGGP.GGPData GSpinGGP.Sanity GSpinGGP.AxiomRedTeam
@@ -26,18 +28,14 @@ namespace GSpinGGP.Sanity
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 
-/-- A smooth vector is fixed by a compact open subgroup. -/
-private theorem exists_compactOpen_mem_fixedSpace {d : GGPData F} {π : UnitaryRep ↥d.G}
-    (e : ↥(localSmoothVectors F π)) : ∃ K' : Subgroup ↥d.G, IsOpen (K' : Set ↥d.G) ∧
-      IsCompact (K' : Set ↥d.G) ∧ (e : π.H) ∈ fixedSpace π K' := by
-  have : T2Space ↥d.G := subgroup_t2Space F d.ambient d.G
-  have : TotallyDisconnectedSpace ↥d.G := totallyDisconnectedSpace_subgroup F d.ambient d.G
+/-- A smooth vector is fixed by an open subgroup. -/
+private theorem exists_isOpen_mem_fixedSpace {d : GGPData F} {π : UnitaryRep ↥d.G}
+    (e : ↥(localSmoothVectors F π)) :
+    ∃ K' : Subgroup ↥d.G, IsOpen (K' : Set ↥d.G) ∧ (e : π.H) ∈ fixedSpace π K' := by
   have he : (e : π.H) ∈ smoothVectors π := by
     rw [← localSmoothVectors_of_isUltrametricDist (F := F) π]
     exact e.2
-  obtain ⟨U, hU, hUe⟩ := (mem_smoothVectors_iff _).1 he
-  obtain ⟨K', ho, hc, hK⟩ := exists_compactOpenSubgroup_subset _ (hU.mem_nhds U.one_mem)
-  exact ⟨K', ho, hc, fun k hk => hUe k (hK hk)⟩
+  exact (mem_smoothVectors_iff _).1 he
 
 open GL2Instances in
 /-- Thesis Lemma 9.2.6(i) for `i_B^G(1)` on `gl2Data`. -/
@@ -57,8 +55,8 @@ theorem gl2_exists_norm_form_le (ψ : NontrivialAddChar F) {C₀ : Set ↥(gl2Da
   have hπ := weaklyContainedIn_parInd _ htemp
   have hπa := (gl2Data (F := F)).isAdmissible_parInd _ hadm
   refine ⟨m, fun ℓ hℓ e => ?_⟩
-  obtain ⟨K', hKo, hKc, hK⟩ := exists_compactOpen_mem_fixedSpace e
-  obtain ⟨C, -, hC⟩ := hm π hπ hπa ℓ hℓ K' hKo hKc
+  obtain ⟨K', hKo, hK⟩ := exists_isOpen_mem_fixedSpace e
+  obtain ⟨C, -, hC⟩ := hm π hπ hπa ℓ hℓ K' hKo
   exact ⟨C * ‖(e : π.H)‖, hC e hK⟩
 
 /-- On `toyD` the bound applies to the nonzero family of forms `𝓛_1(·, e')`. -/
@@ -76,9 +74,9 @@ theorem toyD_exists_norm_LpiForm_le (ψ : NontrivialAddChar F)
   have : FiniteDimensional ℂ (trivialRep ↥(toyD (F := F)).G).H :=
     inferInstanceAs (FiniteDimensional ℂ ℂ)
   refine ⟨m, fun e' e => ?_⟩
-  obtain ⟨K', hKo, hKc, hK⟩ := exists_compactOpen_mem_fixedSpace e
+  obtain ⟨K', hKo, hK⟩ := exists_isOpen_mem_fixedSpace e
   obtain ⟨C, -, hC⟩ := hm _ toyD_trivialRep_isTempCC.isTemperedChi.weaklyContainedIn
-    (fun _ _ _ => inferInstance) _ (L e').2 K' hKo hKc
+    (fun _ _ _ => inferInstance) _ (L e').2 K' hKo
   exact ⟨C * ‖(e : (trivialRep ↥(toyD (F := F)).G).H)‖, hC e hK⟩
 
 variable (d : GGPData F)
@@ -89,18 +87,38 @@ theorem exists_subgroup_xi_eq_one (ψ : NontrivialAddChar F) :
       ∀ h : ↥d.H, (h : ↥d.G) ∈ K' → d.xi ψ.toAddChar h = 1 := by
   have : T2Space ↥d.G := subgroup_t2Space F d.ambient d.G
   have : TotallyDisconnectedSpace ↥d.G := totallyDisconnectedSpace_subgroup F d.ambient d.G
-  have h1 : {h : ↥d.H | d.xi ψ.toAddChar h = 1} ∈ nhds (1 : ↥d.H) :=
-    (isOpen_setOf_xi_eq_one ψ).mem_nhds (d.xi_one _)
-  rw [nhds_subtype_eq_comap] at h1
-  obtain ⟨U, hU, hUs⟩ := h1
+  obtain ⟨U, hU, hUs⟩ := (mem_nhds_subtype _ _ _).1 (d.eventually_xi_eq_one ψ)
   obtain ⟨K', ho, hc, hK⟩ := exists_compactOpenSubgroup_subset U hU
   exact ⟨K', ho, hc, fun h hh => hUs (hK hh)⟩
 
-/-- For small `K'` no `h ∈ H` with `ξ(h) ≠ 1` satisfies `x⁻¹ h x ∈ K'` at `x = 1`. -/
-theorem exists_subgroup_forall_conj_one_notMem (ψ : NontrivialAddChar F) :
+/-- Thesis Lemma 9.2.6(ii) for a coefficient `f` of `L²(G(F)/A_G(F))`, on every datum with `r ≥ 1`:
+`ξ ≠ 1` and `𝒫_{H,ξ}(f) ≠ 0`. -/
+theorem exists_norm_xiIntegral_translate_le_regModAG (hr : 0 < d.r)
+    (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum) {C₀ : Set ↥d.G} (hC₀ : IsCompact C₀)
+    (hC₀' : (interior C₀).Nonempty) :
+    (∃ h : ↥d.H, d.xi ψ.toAddChar h ≠ 1) ∧
+    ∃ f ∈ d.WeakSchwartzChi (CentralCharOn.one d) IW,
+      d.xiIntegral (CentralCharOn.one d) ψ IW f ≠ 0 ∧ ∃ (m : ℕ) (C : ℝ), ∀ x y : ↥d.G,
+        ‖d.xiIntegral (CentralCharOn.one d) ψ IW fun g => f (y⁻¹ * g * x)‖ ≤
+          C * (d.xiHG C₀ (d.mkHG x) * d.logNormHG (d.mkHG x) ^ m) *
+            (d.xiHG C₀ (d.mkHG y) * d.logNormHG (d.mkHG y) ^ m) := by
+  obtain ⟨h, e, -, hh, -, hne, -⟩ := exists_Lpi_rho_eq_xi_mul d hr ψ IW
+  have hf : d.matCoeff (regModAG d) e e ∈ d.WeakSchwartzChi (CentralCharOn.one d) IW :=
+    by_contra fun h0 => hne (d.xiIntegral_of_notMem ψ h0)
+  refine ⟨⟨h, hh⟩, _, hf, hne, ?_⟩
+  obtain ⟨⟨K', ho, -, hK⟩, -, n, hn⟩ := mem_weakSchwartzChi_iff.1 hf
+  obtain ⟨m, hm⟩ := exists_norm_xiIntegral_translate_le hC₀ hC₀' (CentralCharOn.one d) ψ IW n
+  obtain ⟨C, -, hC⟩ := hm K' ho
+  exact ⟨m, _, hC _ hf hK hn⟩
+
+/-- For every `x ∈ G(F)` the conclusion of `exists_xi_ne_one_of_mem_cone` fails for some `K'`. -/
+theorem exists_subgroup_forall_conj_notMem (ψ : NontrivialAddChar F) (x : ↥d.G) :
     ∃ K' : Subgroup ↥d.G, IsOpen (K' : Set ↥d.G) ∧
-      ¬∃ h : ↥d.H, d.xi ψ.toAddChar h ≠ 1 ∧ (1 : ↥d.G)⁻¹ * (h : ↥d.G) * 1 ∈ K' := by
+      ¬∃ h : ↥d.H, d.xi ψ.toAddChar h ≠ 1 ∧ x⁻¹ * (h : ↥d.G) * x ∈ K' := by
   obtain ⟨K', ho, -, hK⟩ := exists_subgroup_xi_eq_one d ψ
-  exact ⟨K', ho, fun ⟨h, hh, hk⟩ => hh (hK h (by simpa using hk))⟩
+  refine ⟨K'.comap (MulAut.conj x).toMonoidHom, ho.preimage
+    (show Continuous fun g : ↥d.G => x * g * x⁻¹ by fun_prop), fun ⟨h, hh, hk⟩ => hh (hK h ?_)⟩
+  have e : x * (x⁻¹ * (h : ↥d.G) * x) * x⁻¹ = h := by group
+  exact e ▸ hk
 
 end GSpinGGP.Sanity

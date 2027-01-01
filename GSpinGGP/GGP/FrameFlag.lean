@@ -20,7 +20,7 @@ of `V` consisting of the frame and a basis of `W` (`IsHypFrame.frameBasis`, `IsH
 * `IsHypFrame.IsDiag`: `a ∈ GSpin(V)` acts by `tᵢ`, `tᵢ⁻¹` on `eᵢ`, `fᵢ` and trivially on `W`.
   Such `a` lie in the Levi subgroup of the splitting, with `det(a | V_{i+1}) = tᵢ`
   (`IsDiag.wtDet`), and the exponents of the modular character are `dim W + 2 i`
-  (`IsHypFrame.wtModExp`).
+  (`IsHypFrame.wtModExp`).  Every family `t` occurs (`IsHypFrame.exists_isDiag`).
 * `exists_hypFrame_of_isFull`: every full flag has the stabilizer of the flag of a frame, and
   `exists_conj_flagStab_eq`: **the stabilizers of any two full flags are conjugate in `GSpin(V)`**
   (Witt's extension theorem; when `W = 0` an isometry of determinant `-1` is corrected by the
@@ -138,6 +138,35 @@ variable {a : GSpin Q} {t : Fin n → Kˣ}
 
 omit [FiniteDimensional K V] in
 theorem isDiag_one : IsDiag Q W e f 1 1 := by simp [IsDiag]
+
+omit [FiniteDimensional K V] in
+/-- Products of diagonal elements are diagonal. -/
+theorem IsDiag.mul {a a' : GSpin Q} {t t' : Fin n → Kˣ} (ha : IsDiag Q W e f a t)
+    (ha' : IsDiag Q W e f a' t') : IsDiag Q W e f (a * a') (t * t') := by
+  refine ⟨fun w hw => by rw [map_mul, mul_apply_eq_comp, ha'.1 w hw, ha.1 w hw], fun i => ?_⟩
+  simp only [map_mul, mul_apply_eq_comp, (ha'.2 i).1, (ha'.2 i).2, map_smul, (ha.2 i).1,
+    (ha.2 i).2, smul_smul, Pi.mul_apply, Units.val_mul, mul_inv, mul_comm, and_self]
+
+omit [FiniteDimensional K V] in
+/-- Two diagonal elements with the same parameters have the same image in `SO(V)`. -/
+theorem IsDiag.specP_eq (hF : IsHypFrame Q W e f) {a a' : GSpin Q} {t : Fin n → Kˣ}
+    (ha : IsDiag Q W e f a t) (ha' : IsDiag Q W e f a' t) : specP Q a = specP Q a' :=
+  LinearEquiv.toLinearMap_injective (hF.eq_of_scale ha.1 ha.2 ha'.1 ha'.2)
+
+/-- Every family of parameters is that of a diagonal element of `GSpin(V)`. -/
+theorem exists_isDiag (hF : IsHypFrame Q W e f) (hQ : IsNondeg Q)
+    (t : Fin n → Kˣ) : ∃ a : GSpin Q, IsDiag Q W e f a t := by
+  let S : Submonoid (Fin n → Kˣ) :=
+    { carrier := {t | ∃ a : GSpin Q, IsDiag Q W e f a t}
+      one_mem' := ⟨1, isDiag_one⟩
+      mul_mem' := fun ⟨_, ha⟩ ⟨_, ha'⟩ => ⟨_, ha.mul ha'⟩ }
+  refine Submonoid.pi_mem_of_mulSingle_mem (H := S) t fun i => ?_
+  have h : (hF.pairTorus i (t i) : V ≃ₗ[K] V) ∈ SOGrp Q := by
+    rw [SOGrp_eq_specialOrthogonalGroup]
+    exact TauCeti.QuadraticMap.hyperbolicPairTorus_mem_specialOrthogonalGroup _ _ _ _
+  rw [← range_specP_eq_SOGrp hQ] at h
+  obtain ⟨a, ha⟩ := h
+  exact ⟨a, by rw [IsDiag, ha]; exact hF.pairTorus_scale i (t i)⟩
 
 omit [FiniteDimensional K V] in
 /-- Exchanging `e_{i₀}` and `f_{i₀}` inverts the parameter `t_{i₀}`. -/

@@ -220,7 +220,8 @@ def revCoord {j : ℕ} {ts : List Fˣ} (h : ts.length = numPairs l j) :
     Fin (numPairs l j) → Fˣ := fun i => ts[(i.rev : ℕ)]'(i.rev.2.trans_eq h.symm)
 
 /-- The chamber conditions for the coordinates in reverse order. -/
-theorem rel_revCoord {j : ℕ} {ts : List Fˣ} (h : InChamber n l j ts) (i k) (hik : i < k) :
+theorem _root_.GSpinGGP.WeakCartan.InChamber.norm_revCoord_le {j : ℕ} {ts : List Fˣ}
+    (h : InChamber n l j ts) (i k) (hik : i < k) :
     ‖(revCoord h.1 k : F)‖ ≤ ‖(revCoord h.1 i : F)‖ ∧
       ‖(revCoord h.1 k : F)‖ * ‖(revCoord h.1 i : F)‖ ≤ 1 := by
   have := h.rel_of_lt (k := k.rev) (m := i.rev) (Fin.rev_lt_rev.2 hik) (i.rev.2.trans_eq h.1.symm)
@@ -250,6 +251,15 @@ theorem exists_Pbar_base_eq_of_mem_cone
     simp only [mul_apply_eq_comp, extV0_iota0, torusZ_iota0, pi0_iota0] at h5
     exact h5
 
+/-- The anisotropic part of `W` lies in that of the frame of `V₀` without its first pair. -/
+private theorem inl_mem_pairCompl (hb : IsOrthoBasis d.Q0 b) (h0 : ∀ h, b ⟨0, h⟩ = d.z00)
+    {w : Fin d.m → F} (hw : w ∈ orthFrame d.QW (eW hf) (fW hf)) :
+    ((w, 0) : d.V0) ∈ pairCompl b l 1 := by
+  rw [(isHypFrame_pair hb hf 1).mem_iff]
+  intro i
+  rw [← inl_eW hb hf h0, ← inl_fW hb hf h0, polar_Q0_of_snd rfl, polar_Q0_of_snd rfl]
+  exact hw i
+
 /-- If `P(w) ⊕ 1` is the inverse of an element of the split torus of the frame of `W`, then `w⁻¹` is
 diagonal in that frame. -/
 theorem isDiag_inv_of_extZ_eq (h0 : ∀ h, b ⟨0, h⟩ = d.z00) {w : GSpin d.QW} {s : List Fˣ}
@@ -260,12 +270,8 @@ theorem isDiag_inv_of_extZ_eq (h0 : ∀ h, b ⟨0, h⟩ = d.z00) {w : GSpin d.QW
       multiTorus hb hf 1 s (v, 0) := fun v => by
     rw [← inv_inv (multiTorus hb hf 1 s), ← hw, ← map_inv, ← map_inv]; rfl
   refine ⟨fun v hv => ?_, fun i => ⟨?_, ?_⟩⟩
-  · have hv' : ((v, 0) : d.V0) ∈ pairCompl b l 1 := by
-      rw [(isHypFrame_pair hb hf 1).mem_iff]
-      intro i
-      rw [← inl_eW hb hf h0, ← inl_fW hb hf h0, polar_Q0_of_snd rfl, polar_Q0_of_snd rfl]
-      exact hv i
-    exact congrArg Prod.fst ((e1 v).trans ((multiTorus_mem_hypTorus hb hf 1 s).1 _ hv'))
+  · exact congrArg Prod.fst ((e1 v).trans
+      ((multiTorus_mem_hypTorus hb hf 1 s).1 _ (inl_mem_pairCompl hb h0 hv)))
   · have h3 := e1 (eW hf i.rev)
     rw [inl_eW hb hf h0, multiTorus_apply_pairE hb hf hs, ← inl_eW hb hf h0] at h3
     exact congrArg Prod.fst h3
@@ -295,18 +301,14 @@ theorem exists_isDiag_of_mem_cone (h0 : ∀ h, b ⟨0, h⟩ = d.z00) (hx : x ∈
   · refine (e2 _).trans ((multiTorus_apply_pairF hb hf ht.1 _).trans ?_)
     rw [Units.val_inv_eq_inv_val]; rfl
 
-/-- The anisotropic part of `W` is zero when the pairs exhaust the basis. -/
-theorem lt_of_orthFrame_ne_bot (h0 : ∀ h, b ⟨0, h⟩ = d.z00) (hb : IsOrthoBasis d.Q0 b)
-    (h : orthFrame d.QW (eW hf) (fW hf) ≠ ⊥) : 1 + 2 * numPairs l 1 < n := by
+/-- If the anisotropic part of `W` is not zero, the pairs do not exhaust the basis. -/
+theorem one_add_two_mul_numPairs_lt_of_orthFrame_ne_bot (h0 : ∀ h, b ⟨0, h⟩ = d.z00)
+    (hb : IsOrthoBasis d.Q0 b) (h : orthFrame d.QW (eW hf) (fW hf) ≠ ⊥) :
+    1 + 2 * numPairs l 1 < n := by
   by_contra hn
   refine h ((Submodule.eq_bot_iff _).2 fun w hw => ?_)
-  have hw' : ((w, 0) : d.V0) ∈ pairCompl b l 1 := by
-    rw [(isHypFrame_pair hb hf 1).mem_iff]
-    intro i
-    rw [← inl_eW hb hf h0, ← inl_fW hb hf h0, polar_Q0_of_snd rfl, polar_Q0_of_snd rfl]
-    exact hw i
   have hxc := (Basis.mem_span_image b).1
-    (show ((w, 0) : d.V0) ∈ Submodule.span F _ from hw')
+    (show ((w, 0) : d.V0) ∈ Submodule.span F _ from inl_mem_pairCompl hb h0 hw)
   suffices h1 : ((w, 0) : d.V0) = 0 from congrArg Prod.fst h1
   refine b.repr.injective (Finsupp.ext fun i => ?_)
   rw [map_zero, zero_apply]
@@ -322,8 +324,9 @@ theorem lt_of_orthFrame_ne_bot (h0 : ∀ h, b ⟨0, h⟩ = d.z00) (hb : IsOrthoB
     simp only [Set.mem_ofPred_eq] at this
     omega
 
-/-- The anisotropic part of `V₀` is zero when the pairs exhaust the basis. -/
-theorem lt_of_pairCompl_ne_bot (h : pairCompl b l 0 ≠ ⊥) : 2 * numPairs l 0 < n := by
+/-- If the anisotropic part of `V₀` is not zero, the pairs do not exhaust the basis. -/
+theorem two_mul_numPairs_lt_of_pairCompl_ne_bot (h : pairCompl b l 0 ≠ ⊥) :
+    2 * numPairs l 0 < n := by
   by_contra hn
   refine h (Submodule.span_eq_bot.2 ?_)
   rintro _ ⟨i, hi, rfl⟩
@@ -342,11 +345,12 @@ theorem inChamber_of_mem_cone (h0 : ∀ h, b ⟨0, h⟩ = d.z00) (hx : x ∈ d.c
       Subgroup.mem_comap.2 (h2.mem_flagLevi (isHypFrame_coneV hb hf) _)⟩
   refine ⟨hg, ?_, ?_⟩
   · exact (isHypFrame_coneW hb hf h0).inFactorChamber_of_rel d.nondeg ⟨_, hg.1⟩ h1
-      (rel_revCoord hs) fun h i => hs.2.2 (hs.1 ▸ lt_of_orthFrame_ne_bot h0 hb h) _
+      hs.norm_revCoord_le fun h i =>
+        hs.2.2 (hs.1 ▸ one_add_two_mul_numPairs_lt_of_orthFrame_ne_bot h0 hb h) _
         (List.getElem_mem _)
   · exact (isHypFrame_coneV hb hf).inFactorChamber_of_rel d.base.nondeg_QV ⟨_, hg.2⟩ h2
-      (rel_revCoord ht) fun h i => ht.2.2 (by
-        rw [ht.1, zero_add]; exact lt_of_pairCompl_ne_bot h) _ (List.getElem_mem _)
+      ht.norm_revCoord_le fun h i => ht.2.2 (by
+        rw [ht.1, zero_add]; exact two_mul_numPairs_lt_of_pairCompl_ne_bot h) _ (List.getElem_mem _)
 
 end GGPData
 
