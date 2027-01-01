@@ -102,76 +102,6 @@ variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 
 section EmptyFlags
 
-/-- For any isotropic flag of length `0`, `Fl.top = ⊥`. -/
-private theorem flag_top_eq_bot_of_len_eq_zero {V : Type*} [AddCommGroup V] [Module F V]
-    {Q : QuadraticForm F V} (Fl : IsotropicFlag Q) (h0 : Fl.len = 0) : Fl.top = ⊥ := by
-  have hlast : Fin.last Fl.len = 0 := Fin.ext (by simp [h0])
-  change Fl.sub (Fin.last Fl.len) = ⊥
-  rw [hlast, Fl.sub_zero]
-
-/-- For empty flags (arbitrary `FW`, `FV` with `len = 0`), `P = G`. -/
-theorem whittB_of_len_eq_zero (d : GGPData F) (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV)
-    (hW : FW.len = 0) (hV : FV.len = 0) : d.whittB FW FV = ⊤ := by
-  rw [GGPData.whittB, flagStab_eq_top_of_len_eq_zero FW hW,
-    flagStab_eq_top_of_len_eq_zero FV hV, Subgroup.comap_top, Subgroup.comap_top, inf_top_eq]
-
-/-- For any isotropic flag of length `0`, its unipotent radical is trivial (`⊥`). -/
-private theorem flagUnip_of_len_eq_zero {V : Type*} [AddCommGroup V] [Module F V]
-    [Module.Finite F V] {Q : QuadraticForm F V} (hQ : IsNondeg Q)
-    (Fl : IsotropicFlag Q) (h0 : Fl.len = 0) : flagUnip Fl = ⊥ := by
-  rw [eq_bot_iff]
-  rintro g ⟨-, -, h2, h3⟩
-  have htop : Fl.top = ⊥ := flag_top_eq_bot_of_len_eq_zero Fl h0
-  have hP : specP Q g = 1 := by
-    refine LinearEquiv.ext fun v => ?_
-    have hv : v ∈ (bform Q).orthogonal Fl.top := fun n hn => by
-      rw [htop] at hn
-      rw [show n = 0 from (Submodule.mem_bot F).1 hn]
-      exact LinearMap.BilinForm.zero_left _
-    have := h2 v hv
-    rw [htop, Submodule.mem_bot, sub_eq_zero] at this
-    simpa using this
-  obtain ⟨c, hc⟩ : g ∈ (scalarGSpin Q).range := by rw [← ker_specP hQ]; exact hP
-  rw [Subgroup.mem_bot]
-  apply Subtype.ext
-  apply Units.ext
-  have := eq_one_of_scalar_of_isNilpotent (Q := Q)
-    (x := ((g : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q)) ⟨c, by rw [← hc]; rfl⟩ h3
-  simpa using this
-
-/-- For empty flags (arbitrary `FW`, `FV` with `len = 0`), `U = ⊥`. -/
-theorem whittU_of_len_eq_zero (d : GGPData F) (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV)
-    (hW : FW.len = 0) (hV : FV.len = 0) : d.whittU FW FV = ⊥ := by
-  rw [eq_bot_iff]
-  rintro u ⟨hWu, hVu⟩
-  have h1 : d.fst u = 1 := by
-    have : d.fst u ∈ flagUnip FW := hWu
-    rwa [flagUnip_of_len_eq_zero d.nondeg FW hW, Subgroup.mem_bot] at this
-  have h2 : d.snd u = 1 := by
-    have : d.snd u ∈ flagUnip FV := hVu
-    rwa [flagUnip_of_len_eq_zero d.nondeg_QV FV hV, Subgroup.mem_bot] at this
-  rw [Subgroup.mem_bot, ← d.pair_fst_snd u, h1, h2]
-  exact map_one d.pair
-
-/-- For empty flags (`len = 0`), `G` itself is a Levi subgroup of `P = G`. -/
-theorem isLevi_top_of_len_eq_zero (d : GGPData F) (FW : IsotropicFlag d.QW)
-    (FV : IsotropicFlag d.QV) (hW : FW.len = 0) (hV : FV.len = 0) : d.IsLevi FW FV ⊤ where
-  isClosed := isClosed_univ
-  le := (whittB_of_len_eq_zero d FW FV hW hV).ge
-  isComplement' := by
-    rw [Subgroup.top_subgroupOf, whittU_of_len_eq_zero d FW FV hW hV, Subgroup.bot_subgroupOf]
-    exact Subgroup.isComplement'_top_bot
-
-/-- `G(F) ≃ₜ* P/U` for any pair of empty flags (`len = 0`). -/
-def emptyFlagEquivOfLenZero (d : GGPData F) (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV)
-    (hW : FW.len = 0) (hV : FV.len = 0) : ↥d.G ≃ₜ* d.LeviQuot FW FV :=
-  topContinuousMulEquiv.symm.trans (isLevi_top_of_len_eq_zero d FW FV hW hV).leviQuotContinuousMulEquiv
-
-theorem emptyFlagEquivOfLenZero_apply (d : GGPData F) (FW : IsotropicFlag d.QW)
-    (FV : IsotropicFlag d.QV) (hW : FW.len = 0) (hV : FV.len = 0) (g : ↥d.G) :
-    emptyFlagEquivOfLenZero d FW FV hW hV g =
-      QuotientGroup.mk ⟨g, (whittB_of_len_eq_zero d FW FV hW hV).ge (Subgroup.mem_top g)⟩ := rfl
-
 /-- **(V) `bp_eq_3_4_3_parInd` at `M = G` (function side, axiom-free)**: for empty flags and any
 quasi-character `θM`, `d.indFun L θM x = θM x` on `G_reg(F)` (`indFun_of_len_eq_zero`). -/
 theorem check_indFun_empty (d : GGPData F) (L : d.FlagLeviDatum)
@@ -196,121 +126,15 @@ compute the character of `D.σ.comapCME E`. -/
 theorem check_parInd_empty (d : GGPData F) (D : d.ParIndData)
     (hW : D.FW.len = 0) (hV : D.FV.len = 0) :
     UnitaryRep.IsEquivalent (d.parInd D)
-      (D.σ.comapCME (emptyFlagEquivOfLenZero d D.FW D.FV hW hV)) := by
-  let E : ↥d.G ≃ₜ* d.LeviQuot D.FW D.FV := emptyFlagEquivOfLenZero d D.FW D.FV hW hV
-  have hPtop : D.P = ⊤ := whittB_of_len_eq_zero d D.FW D.FV hW hV
-  -- Step 1: `δ_P = 1` because `P = G` and `G` is unimodular.
-  have hdelta : ∀ p : ↥D.P, D.toIwasawaDecomp.delta p = 1 := fun p => by
-    haveI := d.isMulRightInvariant_haar_G
-    let eP : ↥D.P ≃ₜ* ↥d.G :=
-      { toFun := fun q => q.1
-        invFun := fun g => ⟨g, hPtop ▸ Subgroup.mem_top g⟩
-        left_inv := fun _ => rfl
-        right_inv := fun _ => rfl
-        map_mul' := fun _ _ => rfl
-        continuous_toFun := continuous_subtypeVal
-        continuous_invFun := continuous_id.subtype_mk _ }
-    change (Measure.modularCharacter p : ℝ) = 1
-    rw [← eP.modularCharacter_apply p,
-      Measure.modularCharacter_eq_one_of_isMulRightInvariant Measure.haar, MonoidHom.one_apply,
-      NNReal.coe_one]
-  -- Step 2: Every `f ∈ D.smoothSpace` satisfies `f(g) = σ(E g) (f 1)`.
-  have hfeval : ∀ (f : D.Pre) (g : ↥d.G), D.toFun f g = D.σ.ρ (E g) (D.toFun f 1) := fun f g => by
-    let p : ↥D.P := ⟨g, hPtop ▸ Subgroup.mem_top g⟩
-    have h := D.apply_mul_of_mem (D.toFun_mem f) p 1
-    rw [hdelta p, Real.sqrt_one] at h
-    simpa [p, E, emptyFlagEquivOfLenZero_apply] using h
-  -- Step 3: `vol(K) > 0` is finite, and `T₀ : f ↦ √(vol K) · f(1)` is a linear isometry `Pre → H_σ`.
-  let μK : Measure ↥D.K := Measure.haar
-  have hμK_ne_top : μK Set.univ ≠ ⊤ := isCompact_univ.measure_lt_top.ne
-  have hμK_pos : 0 < (μK Set.univ).toReal :=
-    ENNReal.toReal_pos (isOpen_univ.measure_ne_zero μK ⟨1, trivial⟩) hμK_ne_top
-  set c : ℝ := Real.sqrt (μK Set.univ).toReal
-  have hc_pos : 0 < c := Real.sqrt_pos.2 hμK_pos
-  have hc_sq : c * c = (μK Set.univ).toReal := Real.mul_self_sqrt hμK_pos.le
-  let T₀Lin : D.Pre →ₗ[ℂ] D.σ.H :=
-    { toFun := fun f => (c : ℂ) • D.toFun f 1
-      map_add' := fun f₁ f₂ => smul_add (c : ℂ) (D.toFun f₁ 1) (D.toFun f₂ 1)
-      map_smul' := fun a f => smul_comm (c : ℂ) a (D.toFun f 1) }
-  have hT₀_inner : ∀ f₁ f₂ : D.Pre, inner ℂ (T₀Lin f₁) (T₀Lin f₂) = inner ℂ f₁ f₂ := fun f₁ f₂ => by
-    change inner ℂ (T₀Lin f₁) (T₀Lin f₂) =
-      ∫ k : ↥D.K, inner ℂ (D.toFun f₁ k) (D.toFun f₂ k) ∂Measure.haar
-    have hconst : (fun k : ↥D.K => inner ℂ (D.toFun f₁ k) (D.toFun f₂ k)) =
-        fun _ => inner ℂ (D.toFun f₁ 1) (D.toFun f₂ 1) := by
-      funext k
-      rw [hfeval f₁ k, hfeval f₂ k]
-      exact D.σ.isUnitary (E k) _ _
-    rw [hconst, integral_const]
-    change inner ℂ ((c : ℂ) • D.toFun f₁ 1) ((c : ℂ) • D.toFun f₂ 1) =
-      (Measure.haar : Measure ↥D.K).real Set.univ • inner ℂ (D.toFun f₁ 1) (D.toFun f₂ 1)
-    rw [inner_smul_left, inner_smul_right, Complex.conj_ofReal, ← mul_assoc, ← Complex.ofReal_mul,
-      hc_sq, measureReal_def, Complex.real_smul]
-  have hT₀_norm : ∀ f : D.Pre, ‖T₀Lin f‖ = ‖f‖ := fun f => by
-    rw [@norm_eq_sqrt_re_inner ℂ, D.norm_def, ← D.inner_def, hT₀_inner]
-  let T₀CLM : D.Pre →L[ℂ] D.σ.H :=
-    T₀Lin.mkContinuous 1 fun f => by rw [one_mul, hT₀_norm]
-  -- Step 4: Extend `T₀CLM` to a linear isometry `T : D.Hil →ₗᵢ[ℂ] D.σ.H`.
-  let TMap : D.Hil →L[ℂ] D.σ.H :=
-    T₀CLM.extend (UniformSpace.Completion.toComplL : D.Pre →L[ℂ] D.Hil)
-  have hTMap_coe : ∀ f : D.Pre, TMap (f : D.Hil) = T₀Lin f := fun f => by
-    change (T₀CLM.extend (UniformSpace.Completion.toComplL : D.Pre →L[ℂ] D.Hil))
-      ((UniformSpace.Completion.toComplL : D.Pre →L[ℂ] D.Hil) f) = T₀CLM f
-    exact T₀CLM.extend_eq UniformSpace.Completion.denseRange_coe
-      (UniformSpace.Completion.isUniformInducing_coe D.Pre) f
-  have hT_norm : ∀ x : D.Hil, ‖TMap x‖ = ‖x‖ := fun x => by
-    induction x using UniformSpace.Completion.induction_on with
-    | hp => exact isClosed_eq (continuous_norm.comp TMap.continuous) continuous_norm
-    | ih f =>
-      rw [hTMap_coe f, hT₀_norm f, UniformSpace.Completion.norm_coe]
-  let T : D.Hil →ₗᵢ[ℂ] D.σ.H :=
-    { toLinearMap := TMap.toLinearMap
-      norm_map' := hT_norm }
-  -- Step 5: `T` intertwines `(d.parInd D).ρ g` with `(D.σ.comapCME E).ρ g`.
-  have hT_inter : ∀ (g : ↥d.G) (x : D.Hil),
-      T ((d.parInd D).ρ g x) = (D.σ.comapCME E).ρ g (T x) := fun g x => by
-    induction x using UniformSpace.Completion.induction_on with
-    | hp =>
-      exact isClosed_eq (T.continuous.comp ((d.parInd D).ρ g).continuous)
-        (((D.σ.comapCME E).ρ g).continuous.comp T.continuous)
-    | ih f =>
-      change TMap (D.rho g (f : D.Hil)) = D.σ.ρ (E g) (TMap (f : D.Hil))
-      rw [D.rho_coe, hTMap_coe, hTMap_coe]
-      change (c : ℂ) • D.toFun (D.rightTransLin g f) 1 = D.σ.ρ (E g) ((c : ℂ) • D.toFun f 1)
-      rw [GGPData.ParIndData.toFun_rightTransLin, one_mul, hfeval f g, map_smul]
-  -- Step 6: `T` is surjective because its range is closed and contains the dense `smoothVectors D.σ`.
-  have hT_surj : Function.Surjective T := by
-    have hclosed : IsClosed (Set.range T) := T.isometry.isClosedEmbedding.isClosed_range
-    have hsub : (smoothVectors D.σ : Set D.σ.H) ⊆ Set.range T := by
-      intro v hv
-      obtain ⟨U, hUo, hUv⟩ := (mem_smoothVectors_iff D.σ).1 hv
-      let fv : ↥d.G → D.σ.H := fun g => D.σ.ρ (E g) ((c⁻¹ : ℂ) • v)
-      have hfv_mem : fv ∈ D.smoothSpace := by
-        refine ⟨fun p g => ?_, U.comap E.toMonoidHom, hUo.preimage E.continuous, fun g k hk => ?_⟩
-        · rw [hdelta p, Real.sqrt_one]
-          simp only [fv, Complex.ofReal_one, one_smul, map_mul]
-          rfl
-        · simp only [fv, map_mul, map_smul]
-          have hk' : D.σ.ρ (E k) v = v := hUv (E k) hk
-          change (c⁻¹ : ℂ) • D.σ.ρ (E g) (D.σ.ρ (E k) v) = (c⁻¹ : ℂ) • D.σ.ρ (E g) v
-          rw [hk']
-      let fPre : D.Pre := (⟨fv, D.smoothSpace_le_contSpace hfv_mem⟩ : ↥D.contSpace)
-      refine ⟨(fPre : D.Hil), ?_⟩
-      change TMap (fPre : D.Hil) = v
-      rw [hTMap_coe]
-      change (c : ℂ) • D.σ.ρ (E 1) ((c⁻¹ : ℂ) • v) = v
-      rw [map_one, map_one]
-      change (c : ℂ) • ((c⁻¹ : ℂ) • v) = v
-      have hc0 : (c : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hc_pos.ne'
-      rw [smul_smul, mul_inv_cancel₀ hc0, one_smul]
-    have hdense : Dense (smoothVectors D.σ : Set D.σ.H) := D.σ.dense_smoothVectors fun N hN => by
-      obtain ⟨K, hKo, -, hKN⟩ := d.exists_compactOpenSubgroup_subset_leviQuot D.FW D.FV N hN
-      exact ⟨K, hKo, hKN⟩
-    have htop : Set.range T = Set.univ := by
-      rw [← hclosed.closure_eq]
-      exact Set.eq_univ_of_subset (closure_mono hsub) hdense.closure_eq
-    intro y
-    exact Set.mem_range.1 (htop.symm ▸ Set.mem_univ y)
-  exact ⟨LinearIsometryEquiv.ofSurjective T hT_surj, hT_inter⟩
+      (D.σ.comapCME (d.emptyFlagEquivOfLenZero D.FW D.FV hW hV)) := by
+  have hP := d.whittB_of_len_eq_zero D.FW D.FV hW hV
+  have := d.isMulRightInvariant_haar_G
+  obtain ⟨S, hS, hSs⟩ := UnitaryInd.exists_isometry_of_delta_eq_one D.toIwasawaDecomp D.sigmaP
+    (D.toIwasawaDecomp.delta_eq_one_of_P_eq_top hP)
+    (π := D.σ.comapCME (d.emptyFlagEquivOfLenZero D.FW D.FV hW hV)) LinearIsometry.id
+    fun _ _ => rfl
+  exact UnitaryRep.IsEquivalent.symm
+    ⟨LinearIsometryEquiv.ofSurjective S (hSs hP Function.surjective_id), hS⟩
 
 end EmptyFlags
 

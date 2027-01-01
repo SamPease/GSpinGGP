@@ -17,7 +17,9 @@ import GSpinGGP.TraceFormula.ParIndFiniteLength
 
 For a reduced Levi datum `L` of `G = GSpin(W) × GSpin(V)` and a parabolic induction datum `D` with
 Levi `M = L.M` whose inducing representation `D.leviRep hL` is square-integrable modulo `A_M(F)`,
-this file establishes three main results:
+this file establishes three main results, after two lemmas on a representation that embeds
+isometrically in another one: rank at most one passes to it (`GGPData.Lpi_mul_Lpi_of_isometry`), and
+its multiplicity is at most that of the larger one (`GGPData.mult_le_mult_of_isometry`).
 
 1. **The section `T²_ν = 𝓛_{π_ν}(T¹_ν) T⁰_ν` for square-integrable `σ` without extra hypotheses**
    (`ParIndData.isIntertwiningInvariantOn_LpiOp_smul_of_isSquareIntegrable`,
@@ -75,6 +77,48 @@ namespace GSpinGGP
 namespace GGPData
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {d : GGPData F}
+
+/-! ## Transport along an isometric embedding
+
+Rank at most one and the bound on the multiplicity pass from `π'` to a representation `π` that
+embeds isometrically in `π'`. -/
+
+/-- Rank at most one passes to a representation that embeds isometrically. -/
+theorem Lpi_mul_Lpi_of_isometry {χ : CentralCharOn d} (ψ : NontrivialAddChar F)
+    (IW : d.IwasawaDatum) {π π' : UnitaryRep ↥d.G} (S : π.H →ₗᵢ[ℂ] π'.H)
+    (hS : ∀ g v, S (π.ρ g v) = π'.ρ g (S v))
+    (hrank : ∀ a ∈ localSmoothVectors F π', ∀ b ∈ localSmoothVectors F π',
+      ∀ c ∈ localSmoothVectors F π', ∀ e ∈ localSmoothVectors F π',
+        d.Lpi χ ψ IW π' a b * d.Lpi χ ψ IW π' c e = d.Lpi χ ψ IW π' a e * d.Lpi χ ψ IW π' c b)
+    {a b c e : π.H} (ha : a ∈ localSmoothVectors F π) (hb : b ∈ localSmoothVectors F π)
+    (hc : c ∈ localSmoothVectors F π) (he : e ∈ localSmoothVectors F π) :
+    d.Lpi χ ψ IW π a b * d.Lpi χ ψ IW π c e = d.Lpi χ ψ IW π a e * d.Lpi χ ψ IW π c b := by
+  have hsm {v : π.H} (hv : v ∈ localSmoothVectors F π) : S v ∈ localSmoothVectors F π' := by
+    rw [localSmoothVectors_of_isUltrametricDist] at hv ⊢
+    exact map_mem_smoothVectors (A := S.toContinuousLinearMap) hS hv
+  simp only [← d.Lpi_map (χ := χ) ψ IW S _ _ hS]
+  exact hrank _ (hsm ha) _ (hsm hb) _ (hsm hc) _ (hsm he)
+
+/-- `m(π) ≤ m(π')` if `π` embeds isometrically in `π'`. -/
+theorem mult_le_mult_of_isometry (ψ : NontrivialAddChar F) {π π' : UnitaryRep ↥d.G}
+    (S : π.H →ₗᵢ[ℂ] π'.H) (hS : ∀ g v, S (π.ρ g v) = π'.ρ g (S v)) :
+    mult ψ d π ≤ mult ψ d π' := by
+  let W : Submodule ℂ π'.H := S.toLinearMap.range
+  have hW : IsClosed (W : Set π'.H) := S.isometry.isClosedEmbedding.isClosed_range
+  have hWi : ∀ g, ∀ v ∈ W, π'.ρ g v ∈ W := by
+    rintro g _ ⟨v, rfl⟩
+    exact ⟨π.ρ g v, hS g v⟩
+  let eW : π.H ≃ₗᵢ[ℂ] (π'.subrep W hW hWi).H :=
+    LinearIsometryEquiv.ofSurjective
+      { toLinearMap := S.toLinearMap.rangeRestrict
+        norm_map' := fun v => S.norm_map v }
+      (fun ⟨_, ⟨v, hv⟩⟩ => ⟨v, Subtype.ext hv⟩)
+  have heW : ∀ g v, eW (π.ρ g v) = (π'.subrep W hW hWi).ρ g (eW v) := fun g v =>
+    Subtype.ext (hS g v)
+  simp only [mult_eq_multiplicity]
+  rw [multiplicity_congr ⟨eW, heW⟩ d.H (d.xi ψ.toAddChar),
+    π'.multiplicity_eq_add_subrep W hW hWi d.H (d.xi ψ.toAddChar)]
+  exact le_self_add
 
 /-! ## 1. The section `T²_ν = 𝓛_{π_ν}(T¹_ν) T⁰_ν` for square-integrable `σ` -/
 
@@ -199,23 +243,14 @@ theorem Lpi_mul_Lpi_parInd_of_isSquareIntegrable
     (hc : c ∈ localSmoothVectors F (d.parInd D))
     (he : e ∈ localSmoothVectors F (d.parInd D)) :
     d.Lpi χ ψ IW (d.parInd D) a b * d.Lpi χ ψ IW (d.parInd D) c e =
-    d.Lpi χ ψ IW (d.parInd D) a e * d.Lpi χ ψ IW (d.parInd D) c b := by
-  let U : (d.parInd D).H ≃ₗᵢ[ℂ] (d.parInd (D.unramTwist L hL 0)).H := D.twistEquiv L hL 0
-  have hU : ∀ g v, U ((d.parInd D).ρ g v) = (d.parInd (D.unramTwist L hL 0)).ρ g (U v) := by
-    intro g v
-    rw [← D.compactRho_zero L hL g]
-    exact D.twistEquiv_compactRho L hL 0 g v
-  have hsm : ∀ {v : (d.parInd D).H}, v ∈ localSmoothVectors F (d.parInd D) →
-      U v ∈ localSmoothVectors F (d.parInd (D.unramTwist L hL 0)) := fun {v} hv => by
-    rw [localSmoothVectors_of_isUltrametricDist] at hv ⊢
-    exact mem_smoothVectors_of_intertwines U hU hv
-  have hLpi : ∀ x y : (d.parInd D).H,
-      d.Lpi χ ψ IW (d.parInd D) x y =
-        d.Lpi χ ψ IW (d.parInd (D.unramTwist L hL 0)) (U x) (U y) := fun x y =>
-    (d.Lpi_map ψ IW U.toLinearIsometry x y hU).symm
-  rw [hLpi a b, hLpi c e, hLpi a e, hLpi c b]
-  exact D.Lpi_mul_Lpi_of_isSquareIntegrable L hL hsq ψ IW hχ L.chiSlice.zero_mem
-    (hsm ha) (hsm hb) (hsm hc) (hsm he)
+    d.Lpi χ ψ IW (d.parInd D) a e * d.Lpi χ ψ IW (d.parInd D) c b :=
+  Lpi_mul_Lpi_of_isometry ψ IW (π := d.parInd D) (π' := d.parInd (D.unramTwist L hL 0))
+    (D.twistEquiv L hL 0).toLinearIsometry
+    (fun g v => by
+      rw [← D.compactRho_zero L hL g]
+      exact D.twistEquiv_compactRho L hL 0 g v)
+    (fun _ ha _ hb _ hc _ he => D.Lpi_mul_Lpi_of_isSquareIntegrable L hL hsq ψ IW hχ
+      L.chiSlice.zero_mem ha hb hc he) ha hb hc he
 
 end ParIndData
 
@@ -245,11 +280,8 @@ private theorem subrep_Lpi_rank_le_one (χ : CentralCharOn d) (ψ : NontrivialAd
       d.Lpi χ ψ IW (π.subrep W hW hWi) a b * d.Lpi χ ψ IW (π.subrep W hW hWi) c e =
       d.Lpi χ ψ IW (π.subrep W hW hWi) a e * d.Lpi χ ψ IW (π.subrep W hW hWi) c b := by
   intro a ha b hb c hc e he
-  have hcoe := fun {v : (π.subrep W hW hWi).H} (hv : v ∈ smoothVectors (π.subrep W hW hWi)) =>
-    map_mem_smoothVectors (A := W.subtypeₗᵢ.toContinuousLinearMap) (fun _ _ => rfl) hv
-  rw [d.Lpi_subrep_eq χ ψ IW π W hW hWi a b, d.Lpi_subrep_eq χ ψ IW π W hW hWi c e,
-    d.Lpi_subrep_eq χ ψ IW π W hW hWi a e, d.Lpi_subrep_eq χ ψ IW π W hW hWi c b]
-  exact hrank a.val (hcoe ha) b.val (hcoe hb) c.val (hcoe hc) e.val (hcoe he)
+  simp only [← localSmoothVectors_of_isUltrametricDist (F := F)] at hrank ha hb hc he
+  exact Lpi_mul_Lpi_of_isometry ψ IW W.subtypeₗᵢ (fun _ _ => rfl) hrank ha hb hc he
 
 /-- **Core induction for `mult_le_one_of_Lpi_rank_le_one`**: if `π` is admissible, every nonzero
 closed invariant subspace meets `π^K`, `𝓛_π` has rank `≤ 1` on `smoothVectors π`, and every
@@ -482,26 +514,9 @@ theorem mult_le_one_of_isometry_squareIntegrable
       ∃ a ∈ localSmoothVectors F τ, ∃ b ∈ localSmoothVectors F τ,
         d.Lpi χ ψ IW τ a b ≠ 0) :
     mult ψ d π ≤ 1 := by
-  let W : Submodule ℂ (d.parInd D).H := S.toLinearMap.range
-  have hW : IsClosed (W : Set (d.parInd D).H) := S.isometry.isClosedEmbedding.isClosed_range
-  have hWi : ∀ g, ∀ v ∈ W, (d.parInd D).ρ g v ∈ W := by
-    rintro g _ ⟨v, rfl⟩
-    exact ⟨π.ρ g v, hS g v⟩
-  let eW : π.H ≃ₗᵢ[ℂ] ((d.parInd D).subrep W hW hWi).H :=
-    LinearIsometryEquiv.ofSurjective
-      { toLinearMap := S.toLinearMap.rangeRestrict
-        norm_map' := fun v => S.norm_map v }
-      (fun ⟨_, ⟨v, hv⟩⟩ => ⟨v, Subtype.ext hv⟩)
-  have heW : ∀ g v, eW (π.ρ g v) = ((d.parInd D).subrep W hW hWi).ρ g (eW v) := fun g v =>
-    Subtype.ext (hS g v)
-  have hmult_eq : mult ψ d π = mult ψ d ((d.parInd D).subrep W hW hWi) := by
-    simp only [mult_eq_multiplicity]
-    exact multiplicity_congr ⟨eW, heW⟩ d.H (d.xi ψ.toAddChar)
-  have hadd := (d.parInd D).multiplicity_eq_add_subrep W hW hWi d.H (d.xi ψ.toAddChar)
-  have hle : mult ψ d ((d.parInd D).subrep W hW hWi) ≤ mult ψ d (d.parInd D) := by
-    simp only [mult_eq_multiplicity]
-    rw [hadd]; exact le_self_add
-  exact hmult_eq.symm ▸ hle.trans (D.mult_parInd_le_one_of_isSquareIntegrable L hL hsq ψ IW hχ h921)
+  have h1 := D.mult_parInd_le_one_of_isSquareIntegrable L hL hsq ψ IW hχ h921
+  have h2 := mult_le_mult_of_isometry ψ S hS
+  exact h2.trans h1
 
 end GGPData
 

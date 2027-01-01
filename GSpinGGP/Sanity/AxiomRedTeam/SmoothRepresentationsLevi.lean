@@ -2,6 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.GGP.EmptyFlag
 import GSpinGGP.Sanity.AxiomRedTeam.SmoothRepresentations
 import GSpinGGP.Sanity.AxiomRedTeam.Tits
 import GSpinGGP.TraceFormula.ParIndFiniteLength
@@ -116,12 +117,6 @@ theorem isAdmissible_smoothRep_comapCME_iff (e : G ≃ₜ* G') (π : UnitaryRep 
   rw [← isAdmissible_iff_isAdmissible_smoothRep, ← isAdmissible_iff_isAdmissible_smoothRep,
     isAdmissible_comapCME_iff]
 
-/-- `⊤ ≃ₜ* G`. -/
-def topContinuousMulEquiv : ↥(⊤ : Subgroup G) ≃ₜ* G where
-  toMulEquiv := Subgroup.topEquiv
-  continuous_toFun := continuous_subtypeVal
-  continuous_invFun := continuous_id.subtype_mk _
-
 end General
 
 section Levi
@@ -149,54 +144,24 @@ variable (d : GGPData F)
 
 /-- For empty flags `P = G`. -/
 theorem whittB_emptyFlag : d.whittB (emptyFlag d.QW) (emptyFlag d.QV) = ⊤ :=
-  eq_top_iff.2 fun _ _ => ⟨fun _ => Submodule.map_bot _, fun _ => Submodule.map_bot _⟩
+  d.whittB_of_len_eq_zero _ _ rfl rfl
 
-/-- The unipotent radical of the empty flag is trivial: `P(g) = 1` on `Z_lenᗮ = V` makes `g` a
-scalar (`ker_specP`), and a unipotent scalar is `1`. -/
+/-- The unipotent radical of the empty flag is trivial. -/
 theorem flagUnip_emptyFlag {V : Type*} [AddCommGroup V] [Module F V] [Module.Finite F V]
-    {Q : QuadraticForm F V} (hQ : IsNondeg Q) : flagUnip (emptyFlag Q) = ⊥ := by
-  rw [eq_bot_iff]
-  rintro g ⟨-, -, h2, h3⟩
-  have hP : specP Q g = 1 := by
-    refine LinearEquiv.ext fun v => ?_
-    have hv : v ∈ (bform Q).orthogonal (emptyFlag Q).top := fun n hn => by
-      rw [show n = 0 from (Submodule.mem_bot F).1 hn]
-      exact LinearMap.BilinForm.zero_left _
-    have := h2 v hv
-    rw [show (emptyFlag Q).top = ⊥ from rfl, Submodule.mem_bot, sub_eq_zero] at this
-    simpa using this
-  obtain ⟨c, hc⟩ : g ∈ (scalarGSpin Q).range := by rw [← ker_specP hQ]; exact hP
-  rw [Subgroup.mem_bot]
-  apply Subtype.ext
-  apply Units.ext
-  have := eq_one_of_scalar_of_isNilpotent (Q := Q)
-    (x := ((g : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q)) ⟨c, by rw [← hc]; rfl⟩ h3
-  simpa using this
+    {Q : QuadraticForm F V} (hQ : IsNondeg Q) : flagUnip (emptyFlag Q) = ⊥ :=
+  flagUnip_of_len_eq_zero hQ _ rfl
 
 /-- For empty flags `U = 1`. -/
-theorem whittU_emptyFlag : d.whittU (emptyFlag d.QW) (emptyFlag d.QV) = ⊥ := by
-  rw [eq_bot_iff]
-  rintro u ⟨hW, hV⟩
-  have h1 : d.fst u = 1 := by
-    have : d.fst u ∈ flagUnip (emptyFlag d.QW) := hW
-    rwa [flagUnip_emptyFlag d.nondeg, Subgroup.mem_bot] at this
-  have h2 : d.snd u = 1 := by
-    have : d.snd u ∈ flagUnip (emptyFlag d.QV) := hV
-    rwa [flagUnip_emptyFlag d.nondeg_QV, Subgroup.mem_bot] at this
-  rw [Subgroup.mem_bot, ← d.pair_fst_snd u, h1, h2]
-  exact map_one d.pair
+theorem whittU_emptyFlag : d.whittU (emptyFlag d.QW) (emptyFlag d.QV) = ⊥ :=
+  d.whittU_of_len_eq_zero _ _ rfl rfl
 
 /-- For empty flags `G` itself is a Levi subgroup of `P = G`. -/
-theorem isLevi_top_emptyFlag : d.IsLevi (emptyFlag d.QW) (emptyFlag d.QV) ⊤ where
-  isClosed := isClosed_univ
-  le := (whittB_emptyFlag d).ge
-  isComplement' := by
-    rw [Subgroup.top_subgroupOf, whittU_emptyFlag, Subgroup.bot_subgroupOf]
-    exact Subgroup.isComplement'_top_bot
+theorem isLevi_top_emptyFlag : d.IsLevi (emptyFlag d.QW) (emptyFlag d.QV) ⊤ :=
+  d.isLevi_top_of_len_eq_zero _ _ rfl rfl
 
 /-- **`G(F) ≃ₜ* P/U` for empty flags.** -/
 def emptyFlagEquiv : ↥d.G ≃ₜ* d.LeviQuot (emptyFlag d.QW) (emptyFlag d.QV) :=
-  topContinuousMulEquiv.symm.trans (isLevi_top_emptyFlag d).leviQuotContinuousMulEquiv
+  d.emptyFlagEquivOfLenZero _ _ rfl rfl
 
 /-- **(C) The new axiom at empty flags follows from `cartier_smoothVectors_dense_admissible`**
 (this proof does not use `cartier_admissible_leviQuot`). -/

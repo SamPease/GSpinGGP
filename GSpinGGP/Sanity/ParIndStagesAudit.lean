@@ -2,6 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.GGP.EmptyFlag
 import GSpinGGP.GGP.ParIndStages
 import GSpinGGP.Foundations.GLIwasawa
 import GSpinGGP.Foundations.ModularCharacter
@@ -159,60 +160,11 @@ example :
       (gl2OppTrivialParIndData (F := F)) gl2Weyl rfl rfl
       ⟨LinearIsometryEquiv.refl ℂ ℂ, fun _ _ => rfl⟩⟩
 
-/-- On a nondegenerate finite-dimensional quadratic space, the unipotent radical of the empty flag
-is trivial. -/
-private theorem flagUnip_emptyFlag_eq_bot {V : Type*} [AddCommGroup V] [Module F V]
-    [FiniteDimensional F V] {Q : QuadraticForm F V} (hQ : IsNondeg Q) :
-    flagUnip (emptyFlag Q) = ⊥ := by
-  rw [eq_bot_iff]
-  intro u hu
-  have hspec : specP Q u = 1 := by
-    ext v
-    have hdiff : specP Q u v - v ∈ (emptyFlag Q).top := hu.2.2.1 v fun z hz => by
-      change z ∈ (⊥ : Submodule F V) at hz
-      rw [(Submodule.mem_bot F).1 hz, map_zero, LinearMap.zero_apply]
-    change specP Q u v - v ∈ (⊥ : Submodule F V) at hdiff
-    exact sub_eq_zero.1 ((Submodule.mem_bot F).1 hdiff)
-  have hker : u ∈ (specP Q).ker := hspec
-  rw [ker_specP hQ] at hker
-  obtain ⟨c, rfl⟩ := hker
-  obtain ⟨n, hn⟩ := hu.2.2.2
-  have hmap : (((scalarGSpin Q c : GSpin Q) : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) - 1 =
-      algebraMap F (CliffordAlgebra Q) ((c : F) - 1) := by
-    rw [map_sub, map_one]; rfl
-  rw [hmap, ← map_pow] at hn
-  have hpow : ((c : F) - 1) ^ n = 0 :=
-    (RingHom.injective (algebraMap F (CliffordAlgebra Q))) (by rw [hn, map_zero])
-  have hc : c = 1 := Units.ext (sub_eq_zero.1 (eq_zero_of_pow_eq_zero hpow))
-  rw [hc, map_one, Subgroup.mem_bot]
-
 /-- `G` itself is a Levi subgroup of the full parabolic
 `Q = G = whittB (emptyFlag _) (emptyFlag _)`. -/
 theorem gl2_isLevi_top :
-    (gl2D (F := F)).IsLevi (emptyFlag (gl2D (F := F)).QW) (emptyFlag (gl2D (F := F)).QV) ⊤ where
-  isClosed := isClosed_univ
-  le := fun _ _ => ⟨by rw [flagStab_eq_top_of_len_eq_zero _ rfl]; trivial,
-    by rw [flagStab_eq_top_of_len_eq_zero _ rfl]; trivial⟩
-  isComplement' := by
-    have hU : (gl2D (F := F)).whittU (emptyFlag (gl2D (F := F)).QW)
-        (emptyFlag (gl2D (F := F)).QV) = ⊥ := by
-      rw [eq_bot_iff]
-      rintro g ⟨hgW, hgV⟩
-      change (gl2D (F := F)).fst g ∈ flagUnip (emptyFlag (gl2D (F := F)).QW) at hgW
-      change (gl2D (F := F)).snd g ∈ flagUnip (emptyFlag (gl2D (F := F)).QV) at hgV
-      rw [flagUnip_emptyFlag_eq_bot (gl2D (F := F)).nondeg, Subgroup.mem_bot] at hgW
-      rw [flagUnip_emptyFlag_eq_bot (gl2D (F := F)).nondeg_QV, Subgroup.mem_bot] at hgV
-      rw [Subgroup.mem_bot, ← (gl2D (F := F)).pair_fst_snd g, hgW, hgV]
-      exact map_one (gl2D (F := F)).pair
-    have h1 : (⊤ : Subgroup ↥(gl2D (F := F)).G).subgroupOf
-        ((gl2D (F := F)).whittB (emptyFlag (gl2D (F := F)).QW)
-          (emptyFlag (gl2D (F := F)).QV)) = ⊤ := by ext x; simp
-    have h2 : ((gl2D (F := F)).whittU (emptyFlag (gl2D (F := F)).QW)
-        (emptyFlag (gl2D (F := F)).QV)).subgroupOf
-        ((gl2D (F := F)).whittB (emptyFlag (gl2D (F := F)).QW)
-          (emptyFlag (gl2D (F := F)).QV)) = ⊥ := by rw [hU]; exact Subgroup.bot_subgroupOf _
-    rw [h1, h2]
-    exact Subgroup.isComplement'_top_bot
+    (gl2D (F := F)).IsLevi (emptyFlag (gl2D (F := F)).QW) (emptyFlag (gl2D (F := F)).QV) ⊤ :=
+  GGPData.isLevi_top_of_len_eq_zero _ _ _ rfl rfl
 
 /-- Probe of `parInd_stages_of_isLevi_canonical` (the Levi-subgroup stages theorem with the
 Iwasawa decomposition from `leviSubgroupIwasawaDecomp`) on `gl2Data`, with `L_Q = ⊤`, `Q = G`. -/

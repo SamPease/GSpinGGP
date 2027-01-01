@@ -360,7 +360,8 @@ theorem gl2_wavePacket :
 at `toyD` and at `gl2Data`, together with those on admissibility and finite length. -/
 theorem wavePacket_probe (F : Type) [NontriviallyNormedField F] [PAdicField F] : True := by
   obtain ⟨L, hL, hsq, hreg⟩ := toyD_hypotheses (F := F)
-  have _h1 := waldspurger2003_prop_III_4_1_i (toyD (F := F)) _ toyD_trivialRep_isTempered
+  obtain ⟨L₁, D₁, hL₁, hW₁, hV₁, hsq₁, f₁, hf₁⟩ :=
+    waldspurger2003_prop_III_4_1_i (toyD (F := F)) _ _ _ (toyD_conclusion_III_4_1_i (F := F)).1
   have _h2 := waldspurger2003_prop_IV_2_2_i L _ hL hsq hreg
   have _h3 := toyD_wavePacket (F := F)
   have _h4 := waldspurger2003_prop_VII_2_1 (gl2Levi (F := F))
