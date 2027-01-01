@@ -462,8 +462,9 @@ section PAdic
 
 variable [PAdicField F]
 
-/-- **`𝒫¹_{w,w'}(f) = ∫∫_{(N_r\GL_r)²} W(γ) conj W'(γ') 𝒫_{H̃,ξ̃}(f(γ⁻¹ · γ')) δ(γγ')^{-1/2} dγ' dγ`**
-(Thesis, (9.3.13)-(9.3.19); Beuzart-Plessis, Astérisque 418, (7.4.12)-(7.4.18)). -/
+/-- **The double integral `𝒫¹_{w,w'}(f)`**, equal to
+`∫∫_{(N_r\GL_r)²} W(γ) conj W'(γ') 𝒫_{H̃,ξ̃}(f(γ⁻¹ · γ')) δ(γγ')^{-1/2} dγ' dγ` (Thesis,
+(9.3.13)-(9.3.19); Beuzart-Plessis, Astérisque 418, (7.4.12)-(7.4.18)). -/
 def whittakerExpansion (d : GGPData F) [MeasurableSpace (GL (Fin d.r) F)]
     [BorelSpace (GL (Fin d.r) F)] (χ : CentralCharOn d) (ψ : NontrivialAddChar F)
     (IW : d.IwasawaDatum) (m : Measure (CosetSpace (upperUnitriangularGroup (Fin d.r) F).subtype))
@@ -478,17 +479,22 @@ variable {d : GGPData F} [MeasurableSpace (GL (Fin d.r) F)] [BorelSpace (GL (Fin
 /-! ## 6. The double integral `𝒫¹`: measurability on `N_r\GL_r` -/
 
 omit [MeasurableSpace (GL (Fin d.r) F)] [BorelSpace (GL (Fin d.r) F)] in
-/-- `γ ↦ W_w(γ)` is locally constant on `GL_r`. -/
+/-- `W_w` is locally constant on `GL_{r+1}`. -/
 private theorem isLocallyConstant_whittakerFn {μ : UnitaryRep (GL (Fin (d.r + 1)) F)}
     (ℓ : Module.Dual ℂ ↥(smoothVectors μ)) (w : ↥(smoothVectors μ)) :
-    IsLocallyConstant fun γ : GL (Fin d.r) F => whittakerFn ℓ w (leftCornerGL γ 0) := by
+    IsLocallyConstant (whittakerFn ℓ w) := by
   obtain ⟨V, hV, hVe⟩ := (mem_smoothVectors_iff μ).1 w.property
-  have hlc : IsLocallyConstant fun g => whittakerFn ℓ w g :=
-    isLocallyConstant_of_mul_right_invariant hV fun x k hk => by
-      rw [whittakerFn, smoothAction, map_mul, mul_apply_eq_comp]
-      exact congrArg _ (congrArg _ (Subtype.ext (hVe k hk)))
+  refine isLocallyConstant_of_mul_right_invariant hV fun x k hk => ?_
+  rw [whittakerFn, smoothAction, map_mul, mul_apply_eq_comp]
+  exact congrArg _ (congrArg _ (Subtype.ext (hVe k hk)))
+
+omit [MeasurableSpace (GL (Fin d.r) F)] [BorelSpace (GL (Fin d.r) F)] in
+/-- `γ ↦ W_w(γ)` is continuous on `GL_r`. -/
+private theorem continuous_whittakerFn_leftCornerGL {μ : UnitaryRep (GL (Fin (d.r + 1)) F)}
+    (ℓ : Module.Dual ℂ ↥(smoothVectors μ)) (w : ↥(smoothVectors μ)) :
+    Continuous fun γ : GL (Fin d.r) F => whittakerFn ℓ w (leftCornerGL γ 0) := by
   simpa only [Function.comp_def, leftCornerGL_zero] using
-    hlc.comp_continuous (continuous_stabilizeGL (Nat.le_succ d.r))
+    (isLocallyConstant_whittakerFn ℓ w).continuous.comp (continuous_stabilizeGL (Nat.le_succ d.r))
 
 omit [MeasurableSpace (GL (Fin d.r) F)] [BorelSpace (GL (Fin d.r) F)] in
 /-- `W_w(uγ) = conj ξ̃(u) W_w(γ)` for `u ∈ N_r`. -/
@@ -557,7 +563,7 @@ private theorem integrable_whittakerFn_mul_xiHG {C₀ : Set ↥d.G} (hC₀ : IsC
       (lintegral_whittakerFn_mul_xiHG_lt_top hμ ψ hℓ μU hm hC₀ hC₀' N w)⟩
     rw [← ofReal_norm, ← ofReal_norm]
     simp only [norm_mul, norm_norm, Complex.norm_real]
-  · exact (isLocallyConstant_whittakerFn ℓ w).continuous.norm.measurable.mul
+  · exact (continuous_whittakerFn_leftCornerGL ℓ w).norm.measurable.mul
       ((((measurable_xiHG hC₀).comp hX).mul ((d.measurable_logNormHG.comp hX).pow_const N)).mul
         d.continuous_mirabWeight.measurable)
   · change ‖whittakerFn ℓ w (leftCornerGL (u * γ) 0)‖ * _ = _
@@ -607,6 +613,654 @@ theorem exists_whittakerExpansion_bound (χ : CentralCharOn d) (IW : d.IwasawaDa
 end Whittaker
 
 end PAdic
+
+/-! ## 7. Compact support: a bound for the integral over `H` -/
+
+section Translates
+
+variable [PAdicField F] {d : GGPData F} {χ : CentralCharOn d}
+
+/-- `∫_{H/A_{G,H}} |f(x⁻¹ h y)| dh ≤ C Ξ^{H\G}(x) σ(x)^N Ξ^{H\G}(y) σ(y)^N` for `f` locally constant
+and compactly supported modulo `A_G` (Beuzart-Plessis, Astérisque 418, proof of (7.4.16),
+pp. 177-178).  If the integrand does not vanish then `y ∈ H x A_G Ω` with `Ω` compact, and the
+integral is at most that of `Ξ σ^{-D}` over `y⁻¹ H y`, which is Thesis Prop. 8.4.1(v). -/
+theorem exists_lintegral_translate_le (IW : d.IwasawaDatum) {C₀ : Set ↥d.G} (hC₀ : IsCompact C₀)
+    (hC₀' : (interior C₀).Nonempty) {f : ↥d.G → ℂ} (hf : IsLocallyConstant f)
+    (hχ : IsChiEquivariant d χ f) (hfc : HasCompactSupportModAG d f) :
+    ∃ (N : ℕ) (C : ℝ), 0 ≤ C ∧ ∀ x y : ↥d.G,
+      ∫⁻ q : d.HmodAGH, ‖f (x⁻¹ * (Quotient.out q : ↥d.H) * y)‖ₑ ∂haar ≤
+        ENNReal.ofReal (C * (d.xiHG C₀ (d.mkHG x) * d.logNormHG (d.mkHG x) ^ N) *
+          (d.xiHG C₀ (d.mkHG y) * d.logNormHG (d.mkHG y) ^ N)) := by
+  have := d.isMulRightInvariant_haar_G
+  obtain ⟨Ω, hΩ, hsupp⟩ := hfc
+  obtain ⟨D, C₁, d', hC₁, hd', h₁⟩ := d.prop_8_4_1_v C₀ hC₀ hC₀' IW
+  obtain ⟨c, hc, h₂⟩ := d.prop_8_4_1_i_a C₀ hC₀ hC₀' hΩ
+  have hs := d.isLogNorm_logNormModAG
+  -- `|f(ω g)| ≤ C₂ Ξ(g) σ(g)^{-D}`, uniformly in `ω ∈ Ω`
+  obtain ⟨C₂, hC₂, h₃⟩ : ∃ C₂ : ℝ, 0 ≤ C₂ ∧ ∀ ω ∈ Ω, ∀ g, ‖f (ω * g)‖ ≤
+      C₂ * (IW.xiHC g * (d.logNormModAG g ^ D)⁻¹) := by
+    obtain ⟨-, -, hB⟩ := (d.mem_HCSchwartzChi_iff χ).1
+      (d.mem_HCSchwartzChi_of_hasCompactSupportModAG χ IW hf hχ ⟨Ω, hΩ, hsupp⟩)
+    obtain ⟨B, hB⟩ := hB D
+    obtain ⟨c₁, hc₁, hΞ⟩ := IW.toIwasawaDecomp.exists_xi_mul_mul_le hΩ
+      (isCompact_singleton (x := 1))
+    obtain ⟨c₂, hc₂, hσ⟩ := hs.exists_mul_mul_le_mul (hΩ.inv.union (isCompact_singleton (x := 1)))
+    have hB0 : 0 ≤ B := le_trans (mul_nonneg (mul_nonneg (norm_nonneg _)
+      (inv_nonneg.2 (IW.toIwasawaDecomp.xi_nonneg _))) (pow_nonneg (hs.nonneg _) _)) (hB ⟨1, rfl⟩)
+    refine ⟨B * c₁ * c₂ ^ D, by positivity, fun ω hω g => ?_⟩
+    have hp : 0 < IW.xiHC (ω * g) := IW.toIwasawaDecomp.xi_pos _
+    have hq : 0 < d.logNormModAG (ω * g) := hs.pos _
+    have hr : 0 < d.logNormModAG g := hs.pos _
+    have e1 : ‖f (ω * g)‖ ≤ B * (IW.xiHC (ω * g) * (d.logNormModAG (ω * g) ^ D)⁻¹) := by
+      have h := hB ⟨ω * g, rfl⟩
+      simp only at h
+      rw [← div_eq_mul_inv, div_mul_eq_mul_div, div_le_iff₀ hp] at h
+      rw [← mul_assoc, ← div_eq_mul_inv, le_div_iff₀ (pow_pos hq D)]
+      exact h
+    have e2 : IW.xiHC (ω * g) ≤ c₁ * IW.xiHC g := by
+      have h := hΞ g ω hω 1 rfl
+      rwa [mul_one] at h
+    have e0 : 0 ≤ IW.xiHC g := IW.toIwasawaDecomp.xi_nonneg g
+    have e3 : (d.logNormModAG (ω * g) ^ D)⁻¹ ≤ c₂ ^ D * (d.logNormModAG g ^ D)⁻¹ := by
+      have h := hσ (ω * g) ω⁻¹ (Or.inl (Set.inv_mem_inv.2 hω)) 1 (Or.inr rfl)
+      rw [inv_mul_cancel_left, mul_one] at h
+      rw [inv_le_comm₀ (pow_pos hq D) (by positivity), mul_inv, inv_inv, ← div_eq_inv_mul,
+        div_le_iff₀ (by positivity), ← mul_pow, mul_comm]
+      exact pow_le_pow_left₀ hr.le h D
+    calc _ ≤ B * (IW.xiHC (ω * g) * (d.logNormModAG (ω * g) ^ D)⁻¹) := e1
+      _ ≤ B * (c₁ * IW.xiHC g * (c₂ ^ D * (d.logNormModAG g ^ D)⁻¹)) := by
+        gcongr
+      _ = _ := by ring
+  have hX := d.xiHG_nonneg C₀
+  have hL := d.one_le_logNormHG
+  refine ⟨⌈d'⌉₊, C₂ * C₁ * c, by positivity, fun x y => ?_⟩
+  by_cases h0 : ∀ h : ↥d.H, f (x⁻¹ * h * y) = 0
+  · simp only [h0]; simp
+  push Not at h0
+  obtain ⟨h₀, h0⟩ := h0
+  obtain ⟨a, ha, ω, hω, hx⟩ := Set.mem_mul.1 (hsupp (Function.mem_support.2 h0))
+  have hac : ∀ g, g * a = a * g := Subgroup.mem_center_iff.1 (d.AG_le_center ha)
+  -- translate the variable by `h₀`
+  have hinv : ∀ (u : ↥d.H), ∀ z ∈ d.AGH.subgroupOf d.H,
+      ‖f (x⁻¹ * (u * z : ↥d.H) * y)‖ₑ = ‖f (x⁻¹ * (u : ↥d.G) * y)‖ₑ := fun u z hz => by
+    rw [show u * z = z * u from
+      Subtype.ext (Subgroup.mem_center_iff.1 (d.AG_le_center (d.AGH_le_AG hz)) u)]
+    refine invariant_AGHinH (φ := fun g => ‖f g‖ₑ) (fun b hb g => ?_) _ _ z hz u
+    change ‖f (((⟨b, hb⟩ : ↥d.AG) : ↥d.G) * g)‖ₑ = _
+    rw [hχ, ← ofReal_norm, norm_mul, Circle.norm_coe, one_mul, ofReal_norm]
+  have hpt : ∀ u : ↥d.H, ‖f (x⁻¹ * (h₀ * u : ↥d.H) * y)‖ₑ ≤
+      ENNReal.ofReal (C₂ * (IW.xiHC (y⁻¹ * u * y) * (d.logNormModAG (y⁻¹ * u * y) ^ D)⁻¹)) :=
+    fun u => by
+      have e : x⁻¹ * (h₀ * u : ↥d.H) * y = ((⟨a, ha⟩ : ↥d.AG) : ↥d.G) * (ω * (y⁻¹ * u * y)) := by
+        rw [Subgroup.coe_mul, ← mul_assoc a ω, hx]; group
+      rw [e, hχ, ← ofReal_norm, norm_mul, Circle.norm_coe, one_mul]
+      exact ENNReal.ofReal_le_ofReal (h₃ ω hω _)
+  have hy : d.mkHG y = d.mkHG (x * ω) := by
+    refine ((d.mkHG_eq_mkHG_iff _ _).2 ⟨(h₀ : ↥d.G), h₀.property, a⁻¹, inv_mem ha, ?_⟩)
+    rw [eq_mul_inv_iff_mul_eq, mul_assoc, ← Subgroup.mem_center_iff.1 (d.AG_le_center ha) ω |>.symm,
+      hx]
+    group
+  obtain ⟨hi, hle⟩ := h₁ y
+  calc _ = ∫⁻ q : d.HmodAGH, ‖f (x⁻¹ * (h₀ * Quotient.out q : ↥d.H) * y)‖ₑ ∂haar :=
+        (lintegral_out_mul_left_of_invariant (haar : Measure d.HmodAGH)
+          (f := fun u : ↥d.H => ‖f (x⁻¹ * (u : ↥d.G) * y)‖ₑ) hinv h₀).symm
+    _ ≤ ∫⁻ q : d.HmodAGH, ENNReal.ofReal (C₂ * (IW.xiHC (y⁻¹ * (Quotient.out q : ↥d.H) * y) *
+          (d.logNormModAG (y⁻¹ * (Quotient.out q : ↥d.H) * y) ^ D)⁻¹)) ∂haar :=
+        lintegral_mono fun q => hpt _
+    _ = ENNReal.ofReal (C₂ * ∫ q : d.HmodAGH, IW.xiHC (y⁻¹ * (Quotient.out q : ↥d.H) * y) *
+          (d.logNormModAG (y⁻¹ * (Quotient.out q : ↥d.H) * y) ^ D)⁻¹ ∂haar) := by
+        rw [← integral_const_mul, ofReal_integral_eq_lintegral_ofReal (hi.const_mul C₂)
+          (.of_forall fun q => mul_nonneg hC₂ (mul_nonneg (IW.toIwasawaDecomp.xi_nonneg _)
+            (inv_nonneg.2 (pow_nonneg (hs.nonneg _) _))))]
+    _ ≤ _ := ENNReal.ofReal_le_ofReal ?_
+  have e1 : d.xiHG C₀ (d.mkHG y) ≤ c * d.xiHG C₀ (d.mkHG x) := hy ▸ (h₂ x ω hω).1
+  have e2 : d.logNormHG (d.mkHG y) ^ d' ≤ d.logNormHG (d.mkHG y) ^ ⌈d'⌉₊ := by
+    rw [← Real.rpow_natCast]
+    exact Real.rpow_le_rpow_of_exponent_le (hL _) (Nat.le_ceil _)
+  have e3 : 1 ≤ d.logNormHG (d.mkHG x) ^ ⌈d'⌉₊ := one_le_pow₀ (hL _)
+  have e4 := hX (d.mkHG x)
+  have e5 := hX (d.mkHG y)
+  have e6 : 0 ≤ d.logNormHG (d.mkHG y) := zero_le_one.trans (hL _)
+  calc _ ≤ C₂ * (C₁ * d.xiHG C₀ (d.mkHG y) ^ 2 * d.logNormHG (d.mkHG y) ^ d') := by gcongr
+    _ ≤ C₂ * (C₁ * ((c * d.xiHG C₀ (d.mkHG x)) * d.xiHG C₀ (d.mkHG y)) *
+        (d.logNormHG (d.mkHG y) ^ ⌈d'⌉₊ * d.logNormHG (d.mkHG x) ^ ⌈d'⌉₊)) := by
+      rw [sq]
+      gcongr
+      exact e2.trans (le_mul_of_one_le_right (pow_nonneg e6 _) e3)
+    _ = _ := by ring
+
+/-- A translate `f(x⁻¹ · y)` of a function in `𝒞^w` of compact support modulo `A_G` is in `𝒞`. -/
+private theorem translate_mem_HCSchwartzChi_of_hasCompactSupportModAG {IW : d.IwasawaDatum}
+    {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchwartzChi χ IW) (hfc : HasCompactSupportModAG d f)
+    (x y : ↥d.G) : (fun g => f (x⁻¹ * g * y)) ∈ d.HCSchwartzChi χ IW := by
+  obtain ⟨⟨K', hK'o, -, hfK⟩, hχ, -⟩ :=
+    mem_weakSchwartzChi_iff.1 (translate_mem_weakSchwartzChi hf x y)
+  obtain ⟨Ω, hΩ, hs⟩ := hfc
+  refine d.mem_HCSchwartzChi_of_hasCompactSupportModAG χ IW
+    (isLocallyConstant_of_mul_right_invariant hK'o fun g k hk => (hfK k hk g).2) hχ
+    ⟨(fun ω => x * ω * y⁻¹) '' Ω, hΩ.image (by fun_prop), fun g hg => ?_⟩
+  obtain ⟨a, ha, ω, hω, h⟩ := Set.mem_mul.1 (hs hg)
+  refine Set.mem_mul.2 ⟨a, ha, _, ⟨ω, hω, rfl⟩, ?_⟩
+  have hc := Subgroup.mem_center_iff.1 (d.AG_le_center ha) x
+  simp only
+  rw [← mul_assoc, ← mul_assoc, ← hc, mul_assoc x, h]
+  group
+
+end Translates
+
+/-! ## 8. The groups `H_Q̄/F^×` and `H̃/A_{G̃,H̃}` -/
+
+section Groups
+
+variable [LocalField F] (d : GGPData F)
+
+/-- `p : H̃/A_{G̃,H̃} → N_{Z'}`, the unitriangular group of `GL(Z')`. -/
+private def auxBarUnip : ↥d.auxBarH →* ↥(upperUnitriangularGroup (Fin (d.r + 1)) F) :=
+  (((glMirabolic d.r F).subtype.comp d.auxBarMirabolic).comp d.auxBarH.subtype).codRestrict _
+    fun s => (mem_upperUnitriangularGroup_iff_corner (d.auxBarMirabolic s)).2 (by
+      have h := s.property
+      rwa [Subgroup.mem_comap, auxBarProj_eq_comp] at h)
+
+/-- `ξ̃` on `H̃/A_{G̃,H̃} ⊂ H_Q̄/F^×` (`auxBarXi_symm`). -/
+private def auxBarXi (ψ : NontrivialAddChar F) : ↥d.auxBarH →* Circle :=
+  ((glWhittakerChar (ψ.scale (-d.ν)) d.r).comp d.auxBarUnip)⁻¹
+
+private theorem conj_auxBarXi (ψ : NontrivialAddChar F) (s : ↥d.auxBarH) :
+    conj (d.auxBarXi ψ s : ℂ) = glWhittakerChar (ψ.scale (-d.ν)) d.r (d.auxBarUnip s) := by
+  rw [← Circle.coe_inv_eq_conj]
+  exact congrArg _ (inv_inv _)
+
+/-- The lift `GL_r → H_Q̄/F^×`. -/
+private def auxBarLevi : GL (Fin d.r) F →* ↥d.auxStab ⧸ d.auxCent :=
+  (QuotientGroup.mk' d.auxCent).comp (d.auxLevi.comp (MonoidHom.inl _ _))
+
+private theorem auxBarProj_auxBarLevi (γ : GL (Fin d.r) F) :
+    d.auxBarProj (d.auxBarLevi γ) = γ :=
+  congrArg Prod.fst (d.auxLeviProj_auxLevi (γ, 1))
+
+private theorem auxBarMirabolic_auxBarLevi (γ : GL (Fin d.r) F) :
+    (d.auxBarMirabolic (d.auxBarLevi γ) : GL (Fin (d.r + 1)) F) = leftCornerGL γ 0 :=
+  congrArg Prod.fst (d.auxProj_auxLevi γ 1)
+
+private theorem rpow_modularCharacter_auxBarLevi (γ : GL (Fin d.r) F) :
+    (modularCharacter (d.auxBarLevi γ) : ℝ) ^ (-(1 / 2) : ℝ) = d.mirabWeight γ := by
+  rw [modularCharacter_auxBar, auxBarProj_auxBarLevi, mirabWeight_eq, Real.sqrt_eq_rpow,
+    Real.rpow_neg (pow_nonneg (absF_nonneg _) _)]
+
+end Groups
+
+section Integrand
+
+variable [PAdicField F] {d : GGPData F}
+
+/-- `f ∘ auxToG` on `H_Q̄/F^×`, for `f` equivariant under `A_G̃` with `χ` trivial on
+`A_{G̃,H̃}`. -/
+private theorem apply_auxToG_out {χ : CentralCharOn d} {f : ↥d.G → ℂ} (hχ : IsChiEquivariant d χ f)
+    (y : ↥d.auxStab) :
+    f (d.auxToG (Quotient.out (QuotientGroup.mk y : ↥d.auxStab ⧸ d.auxCent))) =
+      f (d.auxToG y) := by
+  refine comp_out_mk_of_invariant d.auxCent (f := fun y => f (d.auxToG y)) (fun g n hn => ?_) y
+  have hn' := d.auxToG_mem_AGH_iff.2 hn
+  have hc := Subgroup.mem_center_iff.1 (d.AGH_le_center hn') (d.auxToG g)
+  change f (d.auxToG (g * n)) = _
+  rw [map_mul, hc]
+  have h := hχ ⟨d.auxToG n, d.AGH_le_AG hn'⟩ (d.auxToG g)
+  rw [χ.trivial_AGH _ hn', inv_one, Circle.coe_one, one_mul] at h
+  exact h
+
+/-- `e : H_Q̄ ∩ H̃ / F^× ≅ H̃/A_{G̃,H̃}` is the isomorphism induced by `auxToG`. -/
+private def IsAuxBarHEquiv (d : GGPData F) (e : ↥d.auxBarH ≃ₜ* d.HmodAGH) : Prop :=
+  ∀ (y : ↥d.auxStab) (hy : QuotientGroup.mk y ∈ d.auxBarH) (h : ↥d.H),
+    (h : ↥d.G) = d.pair ((d.auxProj y).2, (y : GSpin d.QV)) →
+      e ⟨QuotientGroup.mk y, hy⟩ = QuotientGroup.mk h
+
+private theorem exists_isAuxBarHEquiv (d : GGPData F) :
+    ∃ e : ↥d.auxBarH ≃ₜ* d.HmodAGH, d.IsAuxBarHEquiv e :=
+  d.exists_auxBarH_equiv
+
+/-- **The isomorphism `H̃/A_{G̃,H̃} ≅ H_Q̄ ∩ H̃ / F^×` on the integrand**: it carries `ξ̃` to
+`auxBarXi`, and `φ(ȳ⁻¹ s ȳ')` to `f(y⁻¹ h y')` for the function `φ = f ∘ auxToG`. -/
+private theorem auxBarXi_symm (ψ : NontrivialAddChar F) {e : ↥d.auxBarH ≃ₜ* d.HmodAGH}
+    (he : d.IsAuxBarHEquiv e) (q : d.HmodAGH) :
+    (d.auxBarXi ψ (e.symm q) : ℂ) = d.xi ψ.toAddChar (Quotient.out q) ∧
+      ∀ {χ : CentralCharOn d} {f : ↥d.G → ℂ}, IsChiEquivariant d χ f → ∀ y y' : ↥d.auxStab,
+        f (d.auxToG (Quotient.out ((QuotientGroup.mk y : ↥d.auxStab ⧸ d.auxCent)⁻¹ *
+          (e.symm q : ↥d.auxStab ⧸ d.auxCent) * QuotientGroup.mk y'))) =
+          f ((d.auxToG y)⁻¹ * (Quotient.out q : ↥d.H) * d.auxToG y') := by
+  obtain ⟨y₀, hy₀, hh⟩ : ((Quotient.out q : ↥d.H) : ↥d.G) ∈ d.auxH.map d.auxToG :=
+    d.map_auxToG_auxH.symm ▸ (Quotient.out q : ↥d.H).property
+  have hm : (QuotientGroup.mk y₀ : ↥d.auxStab ⧸ d.auxCent) ∈ d.auxBarH := d.mk_mem_auxBarH_iff.2 hy₀
+  have hs : e.symm q = ⟨QuotientGroup.mk y₀, hm⟩ := by
+    rw [ContinuousMulEquiv.symm_apply_eq, he y₀ hm (Quotient.out q) hh.symm]
+    exact (Quotient.out_eq q).symm
+  refine ⟨?_, fun {χ f} hχ y y' => ?_⟩
+  · have h1 : d.xi ψ.toAddChar (Quotient.out q) = d.xi ψ.toAddChar ⟨d.auxToG y₀, hh ▸
+        (Quotient.out q : ↥d.H).property⟩ := congrArg _ (Subtype.ext hh.symm)
+    rw [hs, h1, d.xi_auxToG ψ hy₀, ← Complex.conj_conj (d.auxBarXi ψ _ : ℂ), conj_auxBarXi]
+    rfl
+  · rw [hs]
+    refine (apply_auxToG_out hχ (y⁻¹ * y₀ * y')).trans ?_
+    rw [map_mul, map_mul, map_inv, hh]
+
+end Integrand
+
+/-! ## 9. Transport of the double integral -/
+
+section Transport
+
+variable [LocalField F] {d : GGPData F}
+  {m : Measure (CosetSpace (upperUnitriangularGroup (Fin d.r) F).subtype)}
+  {ē : CosetSpace (upperUnitriangularGroup (Fin d.r) F).subtype ≃ₜ CosetSpace d.auxBarH.subtype}
+  (hē : ∀ y, ē (CosetSpace.mk _ (d.auxBarProj y)) = CosetSpace.mk _ y) (c : ℝ≥0∞)
+include hē
+
+private theorem apply_out_transport {E : Type*} {K : ↥d.auxStab ⧸ d.auxCent → E}
+    (hK : ∀ (s : ↥d.auxBarH) x, K (s * x) = K x)
+    (q : CosetSpace (upperUnitriangularGroup (Fin d.r) F).subtype) :
+    K (CosetSpace.out _ (ē q)) = K (d.auxBarLevi (CosetSpace.out _ q)) := by
+  have h : ē q = CosetSpace.mk _ (d.auxBarLevi (CosetSpace.out _ q)) := by
+    rw [← hē, auxBarProj_auxBarLevi, CosetSpace.mk_out]
+  rw [h]
+  exact CosetSpace.apply_out_mk d.auxBarH.subtype (Φ := K) hK _
+
+private theorem integral_transport {K : ↥d.auxStab ⧸ d.auxCent → ℂ}
+    (hK : ∀ (s : ↥d.auxBarH) x, K (s * x) = K x) :
+    ∫ q, K (CosetSpace.out _ q) ∂(c • m.map ē) =
+      (c.toReal : ℂ) * ∫ q, K (d.auxBarLevi (CosetSpace.out _ q)) ∂m := by
+  rw [integral_smul_measure, ē.measurableEmbedding.integral_map, Complex.real_smul]
+  congr 1
+  exact integral_congr_ae (.of_forall fun q => apply_out_transport hē hK q)
+
+private theorem lintegral_transport {K : ↥d.auxStab ⧸ d.auxCent → ℝ≥0∞}
+    (hK : ∀ (s : ↥d.auxBarH) x, K (s * x) = K x) :
+    ∫⁻ q, K (CosetSpace.out _ q) ∂(c • m.map ē) =
+      c * ∫⁻ q, K (d.auxBarLevi (CosetSpace.out _ q)) ∂m := by
+  rw [lintegral_smul_measure, ē.measurableEmbedding.lintegral_map, smul_eq_mul]
+  congr 1
+  exact lintegral_congr fun q => apply_out_transport hē hK q
+
+end Transport
+
+/-! ## 10. The functions on `H_Q̄/F^×` -/
+
+section Twist
+
+variable {D : Type*} [Group D] {S : Subgroup D} (ζ : ↥S →* Circle)
+
+private theorem inv_mul_mul_mul (s t : ↥S) (x x' : D) :
+    ((s : D) * x)⁻¹ * t * x' = x⁻¹ * (s⁻¹ * t : ↥S) * x' := by
+  rw [Subgroup.coe_mul, Subgroup.coe_inv]; group
+
+private theorem mul_mul_mul_mul (s t : ↥S) (x x' : D) :
+    x⁻¹ * t * ((s : D) * x') = x⁻¹ * (t * s : ↥S) * x' := by
+  rw [Subgroup.coe_mul]; group
+
+private theorem conj_mul_self (s : ↥S) : conj (ζ s : ℂ) * ζ s = 1 := by
+  rw [← Circle.coe_inv_eq_conj, ← Circle.coe_mul, inv_mul_cancel, Circle.coe_one]
+
+variable [MeasurableSpace ↥S] [MeasurableMul ↥S] (μS : Measure ↥S)
+
+/-- `∫_S φ(x⁻¹ s x') ζ(s) ds` is `ζ`-equivariant in `x`. -/
+private theorem integral_twist_mul_left [μS.IsMulLeftInvariant] (φ : D → ℂ) (s : ↥S) (x x' : D) :
+    ∫ t : ↥S, φ (((s : D) * x)⁻¹ * t * x') * (ζ t : ℂ) ∂μS =
+      ζ s * ∫ t : ↥S, φ (x⁻¹ * t * x') * (ζ t : ℂ) ∂μS := by
+  rw [← integral_const_mul,
+    ← integral_mul_left_eq_self (fun t : ↥S => (ζ s : ℂ) * (φ (x⁻¹ * t * x') * (ζ t : ℂ))) s⁻¹]
+  refine integral_congr_ae (.of_forall fun t => ?_)
+  simp only [inv_mul_mul_mul]
+  rw [show (ζ t : ℂ) = ζ s * ζ (s⁻¹ * t) by rw [← Circle.coe_mul, ← map_mul, mul_inv_cancel_left]]
+  ring
+
+/-- `∫_S φ(x⁻¹ s x') ζ(s) ds` is `conj ζ`-equivariant in `x'`. -/
+private theorem integral_twist_mul_right [μS.IsMulRightInvariant] (φ : D → ℂ) (s : ↥S) (x x' : D) :
+    ∫ t : ↥S, φ (x⁻¹ * t * ((s : D) * x')) * (ζ t : ℂ) ∂μS =
+      conj (ζ s : ℂ) * ∫ t : ↥S, φ (x⁻¹ * t * x') * (ζ t : ℂ) ∂μS := by
+  rw [← integral_const_mul, ← integral_mul_right_eq_self
+    (fun t : ↥S => conj (ζ s : ℂ) * (φ (x⁻¹ * t * x') * (ζ t : ℂ))) s]
+  refine integral_congr_ae (.of_forall fun t => ?_)
+  simp only [mul_mul_mul_mul]
+  rw [map_mul, Circle.coe_mul, show conj (ζ s : ℂ) * (φ (x⁻¹ * (t * s : ↥S) * x') * (ζ t * ζ s)) =
+    conj (ζ s : ℂ) * ζ s * (φ (x⁻¹ * (t * s : ↥S) * x') * ζ t) by ring, conj_mul_self, one_mul]
+
+/-- `integral_mul_coefficient_eq` with the integrals over `S\D` transported by `λ : Q → D` to a
+space `Q` with a measure `m`. -/
+private theorem integral_mul_coefficient_eq_of_transport [TopologicalSpace D]
+    [IsTopologicalGroup D] [LocallyCompactSpace D] [SecondCountableTopology D] [MeasurableSpace D]
+    [BorelSpace D] [T2Space D] [BorelSpace ↥S] (hS : IsClosed (S : Set D)) (μD : Measure D)
+    [μD.IsHaarMeasure] [μS.IsHaarMeasure] [μS.IsMulRightInvariant] (hδ : ∀ s : ↥S, modularCharacter (s : D) = 1)
+    {ν : Measure (CosetSpace S.subtype)} [SFinite ν]
+    (hν : IsWeilMeasure S.subtype (μD.withDensity fun y => (modularCharacter y : ℝ≥0∞)) μS ν)
+    {Q : Type*} [MeasurableSpace Q] {m : Measure Q} {c : ℝ≥0∞} (hc0 : c ≠ 0) (hc : c ≠ ∞)
+    {l : Q → D}
+    (hl : ∀ {K : D → ℂ}, (∀ (s : ↥S) x, K (s * x) = K x) →
+      ∫ q, K (CosetSpace.out S.subtype q) ∂ν = (c.toReal : ℂ) * ∫ q, K (l q) ∂m)
+    (hl' : ∀ {K : D → ℝ≥0∞}, (∀ (s : ↥S) x, K (s * x) = K x) →
+      ∫⁻ q, K (CosetSpace.out S.subtype q) ∂ν = c * ∫⁻ q, K (l q) ∂m)
+    {W W' φ : D → ℂ} (hW : ∀ (s : ↥S) x, W (s * x) = conj (ζ s : ℂ) * W x)
+    (hW' : ∀ (s : ↥S) x, W' (s * x) = conj (ζ s : ℂ) * W' x)
+    (hWm : Measurable W) (hWm' : Measurable W') (hφ : Measurable φ)
+    (hfin : ∫⁻ q, ∫⁻ q', ‖W (l q)‖ₑ * ‖W' (l q')‖ₑ *
+      (∫⁻ s : ↥S, ‖φ ((l q)⁻¹ * s * l q')‖ₑ ∂μS) *
+      ENNReal.ofReal ((modularCharacter (l q) : ℝ) ^ (-(1 / 2) : ℝ) *
+        (modularCharacter (l q') : ℝ) ^ (-(1 / 2) : ℝ)) ∂m ∂m < ∞) :
+    ∫ y, φ y * (∫ q, W (l q) * conj (W' (l q * y)) ∂m) *
+        (((modularCharacter y : ℝ) ^ (1 / 2 : ℝ) : ℝ) : ℂ) ∂μD =
+      c.toReal * ∫ q, ∫ q', W (l q) * conj (W' (l q')) *
+        (∫ s : ↥S, φ ((l q)⁻¹ * s * l q') * (ζ s : ℂ) ∂μS) *
+        (((modularCharacter (l q) : ℝ) ^ (-(1 / 2) : ℝ) *
+          (modularCharacter (l q') : ℝ) ^ (-(1 / 2) : ℝ) : ℝ) : ℂ) ∂m ∂m := by
+  have hδ' : ∀ (s : ↥S) x, modularCharacter ((s : D) * x) = modularCharacter x := fun s x => by
+    rw [map_mul, hδ, one_mul]
+  have hWe : ∀ {W : D → ℂ}, (∀ (s : ↥S) x, W (s * x) = conj (ζ s : ℂ) * W x) →
+      ∀ (s : ↥S) x, ‖W (s * x)‖ₑ = ‖W x‖ₑ := fun hW s x => by
+    rw [← ofReal_norm, ← ofReal_norm, hW, norm_mul, RCLike.norm_conj, Circle.norm_coe, one_mul]
+  have hc' : (c.toReal : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (ENNReal.toReal_pos hc0 hc).ne'
+  -- absolute convergence over `(S\D)²`
+  let L : D → D → ℝ≥0∞ := fun x x' => ‖W x‖ₑ * ‖W' x'‖ₑ *
+    (∫⁻ s : ↥S, ‖φ (x⁻¹ * s * x')‖ₑ ∂μS) * ENNReal.ofReal
+      ((modularCharacter x : ℝ) ^ (-(1 / 2) : ℝ) * (modularCharacter x' : ℝ) ^ (-(1 / 2) : ℝ))
+  have hL : ∀ (s : ↥S) x x', L (s * x) x' = L x x' := fun s x x' => by
+    simp only [L, hWe hW, hδ', inv_mul_mul_mul]
+    rw [lintegral_mul_left_eq_self (fun t : ↥S => ‖φ (x⁻¹ * t * x')‖ₑ)]
+  have hL' : ∀ (s : ↥S) x x', L x (s * x') = L x x' := fun s x x' => by
+    simp only [L, hWe hW', hδ', mul_mul_mul_mul]
+    rw [lintegral_mul_right_eq_self (fun t : ↥S => ‖φ (x⁻¹ * t * x')‖ₑ)]
+  have hfin' : ∫⁻ q, ∫⁻ q', L (CosetSpace.out S.subtype q) (CosetSpace.out S.subtype q') ∂ν ∂ν
+      < ∞ := by
+    simp only [fun x => hl' (K := L x) (hL' · x)]
+    rw [lintegral_const_mul' _ _ hc, hl' (K := fun x => ∫⁻ q', L x (l q') ∂m) fun s x => by
+      simp only [hL]]
+    exact ENNReal.mul_lt_top hc.lt_top (ENNReal.mul_lt_top hc.lt_top hfin)
+  have key := integral_mul_coefficient_eq hS μD μS hδ hν ζ hW hW' hWm hWm' hφ hfin'
+  -- the right-hand side
+  let R : D → D → ℂ := fun x x' => W x * conj (W' x') *
+    (∫ s : ↥S, φ (x⁻¹ * s * x') * (ζ s : ℂ) ∂μS) * (((modularCharacter x : ℝ) ^ (-(1 / 2) : ℝ) *
+      (modularCharacter x' : ℝ) ^ (-(1 / 2) : ℝ) : ℝ) : ℂ)
+  have hR : ∀ (s : ↥S) x x', R (s * x) x' = R x x' := fun s x x' => by
+    simp only [R]
+    rw [hW, integral_twist_mul_left, hδ']
+    linear_combination R x x' * conj_mul_self ζ s
+  have hR' : ∀ (s : ↥S) x x', R x (s * x') = R x x' := fun s x x' => by
+    simp only [R]
+    rw [hW', integral_twist_mul_right, hδ', map_mul, Complex.conj_conj]
+    linear_combination R x x' * conj_mul_self ζ s
+  have h1 : ∫ q, ∫ q', R (CosetSpace.out S.subtype q) (CosetSpace.out S.subtype q') ∂ν ∂ν =
+      c.toReal * (c.toReal * ∫ q, ∫ q', R (l q) (l q') ∂m ∂m) := by
+    simp only [fun x => hl (K := R x) (hR' · x)]
+    rw [integral_const_mul, hl (K := fun x => ∫ q', R x (l q') ∂m) fun s x => by simp only [hR]]
+  -- the left-hand side
+  have h2 : ∀ y, ∫ q, W (CosetSpace.out S.subtype q) * conj (W' (CosetSpace.out S.subtype q * y))
+      ∂ν = c.toReal * ∫ q, W (l q) * conj (W' (l q * y)) ∂m := fun y =>
+    hl (K := fun x => W x * conj (W' (x * y))) fun s x => by
+      rw [mul_assoc, hW, hW', map_mul, Complex.conj_conj, mul_mul_mul_comm, conj_mul_self, one_mul]
+  simp only [h2] at key
+  refine mul_left_cancel₀ hc' (Eq.trans ?_ (key.trans h1))
+  rw [← integral_const_mul]
+  exact integral_congr_ae (.of_forall fun y => by ring)
+
+end Twist
+
+section Functions
+
+variable [PAdicField F] (d : GGPData F) {μ : UnitaryRep (GL (Fin (d.r + 1)) F)}
+  (ℓ : Module.Dual ℂ ↥(smoothVectors μ))
+
+/-- `W_w` on `H_Q̄/F^×`. -/
+private def auxBarWhit (w : ↥(smoothVectors μ)) (y : ↥d.auxStab ⧸ d.auxCent) : ℂ :=
+  whittakerFn ℓ w (d.auxBarMirabolic y : GL (Fin (d.r + 1)) F)
+
+/-- `f ∘ auxToG` on `H_Q̄/F^×`. -/
+private def auxBarFun (f : ↥d.G → ℂ) (y : ↥d.auxStab ⧸ d.auxCent) : ℂ :=
+  f (d.auxToG (Quotient.out y))
+
+variable {d} {ℓ}
+
+private theorem auxBarWhit_mul {ψ : NontrivialAddChar F}
+    (hℓ : ℓ ∈ whittakerForms (ψ.scale (-d.ν)) μ) (w : ↥(smoothVectors μ)) (s : ↥d.auxBarH)
+    (x : ↥d.auxStab ⧸ d.auxCent) :
+    d.auxBarWhit ℓ w ((s : ↥d.auxStab ⧸ d.auxCent) * x) =
+      conj (d.auxBarXi ψ s : ℂ) * d.auxBarWhit ℓ w x := by
+  rw [conj_auxBarXi]
+  refine Eq.trans ?_ (hℓ (d.auxBarUnip s) (smoothAction μ (d.auxBarMirabolic x) w))
+  change ℓ (smoothAction μ (d.auxBarMirabolic (s * x)) w) = _
+  rw [map_mul, Subgroup.coe_mul, smoothAction, map_mul]
+  rfl
+
+private theorem measurable_auxBarWhit (w : ↥(smoothVectors μ)) :
+    Measurable (d.auxBarWhit ℓ w) :=
+  Continuous.measurable
+    ((QuotientGroup.isOpenQuotientMap_mk (N := d.auxCent)).isQuotientMap.continuous_iff.2
+      ((isLocallyConstant_whittakerFn ℓ w).continuous.comp d.continuous_auxProj.fst))
+
+private theorem measurable_auxBarFun {χ : CentralCharOn d} {f : ↥d.G → ℂ}
+    (hχ : IsChiEquivariant d χ f) (hf : IsLocallyConstant f) : Measurable (d.auxBarFun f) :=
+  Continuous.measurable
+    ((QuotientGroup.isOpenQuotientMap_mk (N := d.auxCent)).isQuotientMap.continuous_iff.2
+      ((hf.continuous.comp d.isClosedEmbedding_auxToG.continuous).congr fun y =>
+        (apply_auxToG_out hχ y).symm))
+
+end Functions
+
+section Measures
+
+variable [PAdicField F] {d : GGPData F}
+
+/-- The Haar measure of `H̃/A_{G̃,H̃}` on `auxBarH`. -/
+private def auxBarHaar (d : GGPData F) (e : ↥d.auxBarH ≃ₜ* d.HmodAGH) : Measure ↥d.auxBarH :=
+  (haar : Measure d.HmodAGH).map e.symm
+
+private instance (e : ↥d.auxBarH ≃ₜ* d.HmodAGH) : (d.auxBarHaar e).IsHaarMeasure := by
+  have : IsTopologicalGroup d.HmodAGH := inferInstance
+  exact ContinuousMulEquiv.isHaarMeasure_map (G := d.HmodAGH) haar e.symm
+
+private instance (e : ↥d.auxBarH ≃ₜ* d.HmodAGH) : (d.auxBarHaar e).IsMulRightInvariant := by
+  have := d.isMulRightInvariant_haar_HmodAGH
+  have hem : Measurable e.symm := e.symm.continuous.measurable
+  have : MeasurableMul d.HmodAGH := inferInstance
+  exact Measure.isMulRightInvariant_map (G := d.HmodAGH) e.symm.toMulEquiv.toMulHom hem
+    e.symm.surjective
+
+private theorem integral_auxBarHaar (e : ↥d.auxBarH ≃ₜ* d.HmodAGH) (g : ↥d.auxBarH → ℂ) :
+    ∫ s, g s ∂d.auxBarHaar e = ∫ q : d.HmodAGH, g (e.symm q) ∂haar :=
+  e.symm.toHomeomorph.measurableEmbedding.integral_map _
+
+private theorem lintegral_auxBarHaar (e : ↥d.auxBarH ≃ₜ* d.HmodAGH) (g : ↥d.auxBarH → ℝ≥0∞) :
+    ∫⁻ s, g s ∂d.auxBarHaar e = ∫⁻ q : d.HmodAGH, g (e.symm q) ∂haar :=
+  e.symm.toHomeomorph.measurableEmbedding.lintegral_map _
+
+end Measures
+
+section Unfold
+
+variable [PAdicField F] {d : GGPData F} (ψ : NontrivialAddChar F) {e : ↥d.auxBarH ≃ₜ* d.HmodAGH}
+  (he : d.IsAuxBarHEquiv e)
+  {χ : CentralCharOn d} {IW : d.IwasawaDatum} {f : ↥d.G → ℂ}
+include ψ he
+
+private theorem auxBarFun_symm (hχ : IsChiEquivariant d χ f) (γ γ' : GL (Fin d.r) F)
+    (q : d.HmodAGH) :
+    d.auxBarFun f ((d.auxBarLevi γ)⁻¹ * (e.symm q : ↥d.auxStab ⧸ d.auxCent) * d.auxBarLevi γ') =
+      f ((d.mirabLift γ)⁻¹ * (Quotient.out q : ↥d.H) * d.mirabLift γ') :=
+  (auxBarXi_symm ψ he q).2 hχ (d.auxLevi (γ, 1)) (d.auxLevi (γ', 1))
+
+/-- The integral over `auxBarH` at the lifts of `γ` and `γ'` is `𝒫_{H̃,ξ̃}(f(γ⁻¹ · γ'))`. -/
+private theorem integral_auxBarFun_auxBarLevi (hf : f ∈ d.WeakSchwartzChi χ IW)
+    (hfc : HasCompactSupportModAG d f) (γ γ' : GL (Fin d.r) F) :
+    ∫ s : ↥d.auxBarH, d.auxBarFun f ((d.auxBarLevi γ)⁻¹ * (s : ↥d.auxStab ⧸ d.auxCent) *
+      d.auxBarLevi γ') * (d.auxBarXi ψ s : ℂ) ∂d.auxBarHaar e =
+      d.xiIntegral χ ψ IW fun g => f ((d.mirabLift γ)⁻¹ * g * d.mirabLift γ') := by
+  have hχ := (mem_weakSchwartzChi_iff.1 hf).2.1
+  rw [xiIntegral_eq_integral_of_exists (existsUnique_isXiExtension d χ ψ IW).exists
+    (translate_mem_HCSchwartzChi_of_hasCompactSupportModAG hf hfc _ _), integral_auxBarHaar]
+  refine integral_congr_ae (.of_forall fun q => ?_)
+  exact congrArg₂ (· * ·) (auxBarFun_symm ψ he hχ γ γ' q) (auxBarXi_symm ψ he q).1
+
+private theorem lintegral_auxBarFun_auxBarLevi
+    (hχ : IsChiEquivariant d χ f) (γ γ' : GL (Fin d.r) F) :
+    ∫⁻ s : ↥d.auxBarH, ‖d.auxBarFun f ((d.auxBarLevi γ)⁻¹ * (s : ↥d.auxStab ⧸ d.auxCent) *
+      d.auxBarLevi γ')‖ₑ ∂d.auxBarHaar e = ∫⁻ h : d.HmodAGH,
+        ‖f ((d.mirabLift γ)⁻¹ * (Quotient.out h : ↥d.H) * d.mirabLift γ')‖ₑ ∂haar := by
+  rw [lintegral_auxBarHaar]
+  refine lintegral_congr fun q => ?_
+  exact congrArg _ (auxBarFun_symm ψ he hχ γ γ' q)
+
+omit he in
+/-- The Haar measure of `H̃/A_{G̃,H̃}` on `auxBarH`, and the integrals of `f ∘ auxToG` for it. -/
+private theorem exists_measure_auxBarH (d : GGPData F) :
+    ∃ μS : Measure ↥d.auxBarH, μS.IsHaarMeasure ∧ μS.IsMulRightInvariant ∧
+      (∀ (χ : CentralCharOn d) (IW : d.IwasawaDatum), ∀ f ∈ d.WeakSchwartzChi χ IW,
+        HasCompactSupportModAG d f → ∀ γ γ' : GL (Fin d.r) F,
+          ∫ s : ↥d.auxBarH, d.auxBarFun f ((d.auxBarLevi γ)⁻¹ * (s : ↥d.auxStab ⧸ d.auxCent) *
+            d.auxBarLevi γ') * (d.auxBarXi ψ s : ℂ) ∂μS =
+            d.xiIntegral χ ψ IW fun g => f ((d.mirabLift γ)⁻¹ * g * d.mirabLift γ')) ∧
+      ∀ (χ : CentralCharOn d) (f : ↥d.G → ℂ), IsChiEquivariant d χ f → ∀ γ γ' : GL (Fin d.r) F,
+        ∫⁻ s : ↥d.auxBarH, ‖d.auxBarFun f ((d.auxBarLevi γ)⁻¹ * (s : ↥d.auxStab ⧸ d.auxCent) *
+          d.auxBarLevi γ')‖ₑ ∂μS = ∫⁻ h : d.HmodAGH,
+            ‖f ((d.mirabLift γ)⁻¹ * (Quotient.out h : ↥d.H) * d.mirabLift γ')‖ₑ ∂haar := by
+  obtain ⟨e, he⟩ := exists_isAuxBarHEquiv d
+  exact ⟨d.auxBarHaar e, inferInstance, inferInstance,
+    fun _ _ _ hf hfc => integral_auxBarFun_auxBarLevi ψ he hf hfc,
+    fun _ _ hχ => lintegral_auxBarFun_auxBarLevi ψ he hχ⟩
+
+omit ψ he in
+private theorem auxBarWhit_auxBarLevi_mul {μ : UnitaryRep (GL (Fin (d.r + 1)) F)}
+    (ℓ : Module.Dual ℂ ↥(smoothVectors μ)) (w' : ↥(smoothVectors μ)) (γ : GL (Fin d.r) F)
+    (y : ↥d.auxStab ⧸ d.auxCent) : d.auxBarWhit ℓ w' (d.auxBarLevi γ * y) =
+      whittakerFn ℓ (smoothAction μ (d.auxProj (Quotient.out y)).1 w') (leftCornerGL γ 0) := by
+  have hy : (d.auxBarMirabolic y : GL (Fin (d.r + 1)) F) = (d.auxProj (Quotient.out y)).1 := by
+    conv_lhs => rw [← Quotient.out_eq y]
+    rfl
+  rw [auxBarWhit, map_mul, Subgroup.coe_mul, auxBarMirabolic_auxBarLevi, hy, whittakerFn,
+    whittakerFn, smoothAction, map_mul]
+  rfl
+
+end Unfold
+
+/-! ## 11. `𝒫² = c 𝒫¹` -/
+
+section PAdic3
+
+variable [PAdicField F] {d : GGPData F} [MeasurableSpace (GL (Fin d.r) F)]
+  [BorelSpace (GL (Fin d.r) F)] [MeasurableSpace (GL (Fin (d.r + 1)) F)]
+  [BorelSpace (GL (Fin (d.r + 1)) F)]
+  {μ : UnitaryRep (GL (Fin (d.r + 1)) F)} (hμ : IsTempered μ) (ψ : NontrivialAddChar F)
+  {ℓ : Module.Dual ℂ ↥(smoothVectors μ)} (hℓ : ℓ ∈ whittakerForms (ψ.scale (-d.ν)) μ)
+  (μU : Measure ↥(upperUnitriangularGroup (Fin d.r) F)) [μU.IsHaarMeasure]
+  {m : Measure (CosetSpace (upperUnitriangularGroup (Fin d.r) F).subtype)}
+  (hm : IsWeilMeasure (upperUnitriangularGroup (Fin d.r) F).subtype haar μU m)
+
+omit [MeasurableSpace (GL (Fin (d.r + 1)) F)] [BorelSpace (GL (Fin (d.r + 1)) F)] in
+/-- The invariant measure of `H̃\H_Q̄`, as the image of that of `N_r\GL_r`. -/
+private theorem exists_isWeilMeasure_auxBar
+    (hm : IsWeilMeasure (upperUnitriangularGroup (Fin d.r) F).subtype haar μU m) :
+    ∀ (μS : Measure ↥d.auxBarH) [μS.IsHaarMeasure] [μS.IsMulRightInvariant],
+      ∃ (ē : CosetSpace (upperUnitriangularGroup (Fin d.r) F).subtype ≃ₜ
+          CosetSpace d.auxBarH.subtype) (c : ℝ≥0∞),
+        (∀ y, ē (CosetSpace.mk _ (d.auxBarProj y)) = CosetSpace.mk _ y) ∧ c ≠ 0 ∧ c ≠ ∞ ∧
+        SigmaFinite (c • m.map ē) ∧ IsWeilMeasure d.auxBarH.subtype
+          ((haar : Measure (↥d.auxStab ⧸ d.auxCent)).withDensity fun y =>
+            (modularCharacter y : ℝ≥0∞)) μS (c • m.map ē) := by
+  intro μS _ _
+  have : ProperSpace F := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace F
+  have := isMulRightInvariant_unitriangular μU
+  have hψ := d.isOpenQuotientMap_auxBarProj
+  have hSES : TopologicalGroup.IsSES d.auxBarProj.ker.subtype d.auxBarProj :=
+    .ofIsOpenQuotientMap hψ _ (isClosed_singleton.preimage hψ.continuous) fun _ => Iff.rfl
+  let ē := (CosetSpace.quotHomeomorphOfSES hSES (upperUnitriangularGroup (Fin d.r) F)).symm
+  have hē : ∀ y, ē (CosetSpace.mk _ (d.auxBarProj y)) = CosetSpace.mk _ y := fun y =>
+    (Homeomorph.symm_apply_eq _).2 rfl
+  obtain ⟨c, hc0, hc, hw⟩ := d.isWeilMeasure_auxBar haar μS μU hm ē hē
+  have : IsFiniteMeasureOnCompacts (c • m.map ē) := by
+    have hw' := hw
+    rw [← Measure.inv_eq_withDensity_modularCharacter_of_regular] at hw'
+    exact hw'.isFiniteMeasureOnCompacts continuous_subtypeVal
+      d.isClosed_auxBarH.isClosedEmbedding_subtypeVal
+  exact ⟨ē, c, hē, hc0, hc, SigmaFinite.of_isFiniteMeasureOnCompacts _, hw⟩
+
+include hμ hℓ hm
+
+/-- The double integral of the absolute values, for `f` compactly supported modulo `A_G̃`. -/
+private theorem lintegral_lintegral_lt_top {χ : CentralCharOn d} (IW : d.IwasawaDatum)
+    (w w' : ↥(smoothVectors μ)) {f : ↥d.G → ℂ} (hf : IsLocallyConstant f)
+    (hχ : IsChiEquivariant d χ f) (hfc : HasCompactSupportModAG d f) :
+    ∫⁻ q, ∫⁻ q', ‖whittakerFn ℓ w (leftCornerGL (CosetSpace.out _ q) 0)‖ₑ *
+        ‖whittakerFn ℓ w' (leftCornerGL (CosetSpace.out _ q') 0)‖ₑ *
+      (∫⁻ h : d.HmodAGH, ‖f ((d.mirabLift (CosetSpace.out _ q))⁻¹ * (Quotient.out h : ↥d.H) *
+        d.mirabLift (CosetSpace.out _ q'))‖ₑ ∂haar) *
+      ENNReal.ofReal (d.mirabWeight (CosetSpace.out _ q) * d.mirabWeight (CosetSpace.out _ q'))
+        ∂m ∂m < ∞ := by
+  obtain ⟨C₀, hC₀, h1⟩ := exists_compact_mem_nhds (1 : ↥d.G)
+  have hC₀' : (interior C₀).Nonempty := ⟨1, mem_interior_iff_mem_nhds.2 h1⟩
+  obtain ⟨N, C, hC, h⟩ := exists_lintegral_translate_le IW hC₀ hC₀' hf hχ hfc
+  let Φ : ↥(smoothVectors μ) → GL (Fin d.r) F → ℝ := fun w γ =>
+    ‖whittakerFn ℓ w (leftCornerGL γ 0)‖ * (d.xiHG C₀ (d.mkHG (d.mirabLift γ)) *
+      d.logNormHG (d.mkHG (d.mirabLift γ)) ^ N * d.mirabWeight γ)
+  have hΦ : ∀ w, ∫⁻ q, ENNReal.ofReal (Φ w (CosetSpace.out _ q)) ∂m < ∞ := fun w =>
+    (integrable_whittakerFn_mul_xiHG hμ ψ hℓ μU hm hC₀ hC₀' N w).lintegral_lt_top
+  have hX : ∀ γ, 0 ≤ d.xiHG C₀ (d.mkHG (d.mirabLift γ)) *
+      d.logNormHG (d.mkHG (d.mirabLift γ)) ^ N := fun γ =>
+    mul_nonneg (d.xiHG_nonneg _ _) (pow_nonneg (zero_le_one.trans (d.one_le_logNormHG _)) _)
+  have hle : ∀ γ γ', ‖whittakerFn ℓ w (leftCornerGL γ 0)‖ₑ *
+      ‖whittakerFn ℓ w' (leftCornerGL γ' 0)‖ₑ * (∫⁻ h : d.HmodAGH, ‖f ((d.mirabLift γ)⁻¹ *
+        (Quotient.out h : ↥d.H) * d.mirabLift γ')‖ₑ ∂haar) *
+      ENNReal.ofReal (d.mirabWeight γ * d.mirabWeight γ') ≤
+        ENNReal.ofReal C * (ENNReal.ofReal (Φ w γ) * ENNReal.ofReal (Φ w' γ')) := fun γ γ' => by
+    have h2 := (d.mirabWeight_pos γ).le
+    have h3 := (d.mirabWeight_pos γ').le
+    have h4 := hX γ
+    have h5 := hX γ'
+    refine (mul_le_mul_left (mul_le_mul_right (h _ _) _) _).trans_eq ?_
+    rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul (by positivity),
+      ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
+      ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul hC]
+    congr 1
+    simp only [Φ]
+    ring
+  refine (lintegral_mono fun q => lintegral_mono fun q' => hle _ _).trans_lt ?_
+  simp only [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  rw [lintegral_mul_const' _ _ (hΦ w').ne]
+  exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (ENNReal.mul_lt_top (hΦ w) (hΦ w'))
+
+/-- **`𝒫² = c 𝒫¹` on the functions of compact support modulo `A_G̃`** (Beuzart-Plessis, Astérisque
+418, (7.4.15)-(7.4.16), pp. 176-178; Thesis, proof of Prop. 9.3.7). -/
+theorem exists_mirabolicIntegral_eq_of_hasCompactSupportModAG (hℓ0 : ℓ ≠ 0) :
+    ∃ c : ℝ, 0 < c ∧ ∀ (χ : CentralCharOn d) (IW : d.IwasawaDatum) (w w' : ↥(smoothVectors μ)),
+      ∀ f ∈ d.WeakSchwartzChi χ IW, HasCompactSupportModAG d f →
+        d.mirabolicIntegral μ w w' f = c * d.whittakerExpansion χ ψ IW m
+          (fun γ => whittakerFn ℓ w (leftCornerGL γ 0))
+          (fun γ => whittakerFn ℓ w' (leftCornerGL γ 0)) f := by
+  have := isMulRightInvariant_unitriangular μU
+  obtain ⟨C, hC, hW⟩ := waldspurger2010_lemme_3_7_ii_top (ψ.scale (-d.ν)) hμ hℓ hℓ0 μU hm
+  obtain ⟨μS, _, _, hS1, hS2⟩ := exists_measure_auxBarH ψ d
+  have hν := exists_isWeilMeasure_auxBar (d := d) μU hm
+  obtain ⟨ē, c, hē, hc0, hc, hσ, hw⟩ := hν μS
+  have hcpos := ENNReal.toReal_pos hc0 hc
+  refine ⟨c.toReal / C, by positivity, fun χ IW w w' f hf hfc => ?_⟩
+  obtain ⟨⟨K', hK'o, -, hfK⟩, hχ, -⟩ := mem_weakSchwartzChi_iff.1 hf
+  have hfl : IsLocallyConstant f :=
+    isLocallyConstant_of_mul_right_invariant hK'o fun g k hk => (hfK k hk g).2
+  have : ProperSpace F := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace F
+  have key := integral_mul_coefficient_eq_of_transport (d.auxBarXi ψ) μS
+    d.isClosed_auxBarH haar d.modularCharacter_auxBarH hw hc0 hc
+    (l := fun q => d.auxBarLevi (CosetSpace.out _ q)) (integral_transport hē c)
+    (lintegral_transport hē c) (auxBarWhit_mul hℓ w) (auxBarWhit_mul hℓ w')
+    (measurable_auxBarWhit w) (measurable_auxBarWhit w') (measurable_auxBarFun hχ hfl) (by
+      simp only [hS2 χ f hχ, rpow_modularCharacter_auxBarLevi,
+        auxBarWhit, auxBarMirabolic_auxBarLevi]
+      exact lintegral_lintegral_lt_top hμ ψ hℓ μU hm IW w w' hfl hχ hfc)
+  simp only [hS1 χ IW f hf hfc, rpow_modularCharacter_auxBarLevi,
+    auxBarWhit_auxBarLevi_mul] at key
+  simp only [auxBarWhit, auxBarMirabolic_auxBarLevi, fun w'' => (hW w w'').2] at key
+  have h2 : (C : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hC.ne'
+  rw [Complex.ofReal_div, div_mul_eq_mul_div, eq_div_iff h2, mul_comm _ (C : ℂ)]
+  refine Eq.trans ?_ key
+  rw [mirabolicIntegral, ← integral_const_mul]
+  refine integral_congr_ae (.of_forall fun y => ?_)
+  simp only [auxBarFun, Real.sqrt_eq_rpow]
+  change _ = _ * (_ * ⟪μ.ρ (d.auxProj (Quotient.out y)).1 w', w⟫_ℂ) * _
+  ring
+
+end PAdic3
 
 end GGPData
 
