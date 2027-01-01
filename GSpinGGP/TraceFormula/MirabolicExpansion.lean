@@ -24,6 +24,15 @@ the corner of `p(y)`.
 * `GGPData.exists_xiHG_mirabLift_le` and `GGPData.lintegral_whittakerFn_mul_xiHG_lt_top`:
   `∫_{N_r\GL_r} |W(γ)| Ξ^{H̃\G̃}(γ) σ(γ)^N δ(γ)^{-1/2} dγ < ∞` for the Whittaker functions `W` of a
   tempered representation of `GL_{r+1}`.
+* `GGPData.mirabolicIntegral` is `𝒫²_{w,w'}(f) = ∫_{H_Q̄/F^×} f(y) (w, μ(p(y))w') δ(y)^{1/2} d_L y`,
+  and `GGPData.whittakerExpansion` is `𝒫¹_{w,w'}(f)`, the integral of
+  `W_w(γ) conj W_{w'}(γ') 𝒫_{H̃,ξ̃}(f(γ⁻¹ · γ')) δ(γγ')^{-1/2}` over `(N_r\GL_r)²`.
+  `GGPData.exists_whittakerExpansion_bound` is the absolute convergence of `𝒫¹` on `𝒞^w`.
+* `GGPData.exists_mirabolicIntegral_eq`: `𝒫² = c 𝒫¹` with `c > 0` on the functions of `𝒞^w` for
+  which `𝒫²` converges.  It is proved first for functions of compact support modulo `A_G̃`
+  (`GGPData.exists_mirabolicIntegral_eq_of_hasCompactSupportModAG`), by unfolding.
+* `GGPData.exists_mirabolicIntegral_ne_zero_iff`: `𝒫²` is not identically `0` on the coefficients
+  of a tempered representation `π` of `G̃` if and only if `𝓛_π ≠ 0`.
 
 The argument is that of Beuzart-Plessis, Astérisque 418, (7.4.12)-(7.4.18), pp. 174-180, for
 unitary groups; the facts on `GL_{r+1}` are those of `Literature/GLWhittaker.lean`.
@@ -927,7 +936,8 @@ space `Q` with a measure `m`. -/
 private theorem integral_mul_coefficient_eq_of_transport [TopologicalSpace D]
     [IsTopologicalGroup D] [LocallyCompactSpace D] [SecondCountableTopology D] [MeasurableSpace D]
     [BorelSpace D] [T2Space D] [BorelSpace ↥S] (hS : IsClosed (S : Set D)) (μD : Measure D)
-    [μD.IsHaarMeasure] [μS.IsHaarMeasure] [μS.IsMulRightInvariant] (hδ : ∀ s : ↥S, modularCharacter (s : D) = 1)
+    [μD.IsHaarMeasure] [μS.IsHaarMeasure] [μS.IsMulRightInvariant]
+    (hδ : ∀ s : ↥S, modularCharacter (s : D) = 1)
     {ν : Measure (CosetSpace S.subtype)} [SFinite ν]
     (hν : IsWeilMeasure S.subtype (μD.withDensity fun y => (modularCharacter y : ℝ≥0∞)) μS ν)
     {Q : Type*} [MeasurableSpace Q] {m : Measure Q} {c : ℝ≥0∞} (hc0 : c ≠ 0) (hc : c ≠ ∞)
@@ -1138,7 +1148,7 @@ end Unfold
 
 /-! ## 11. `𝒫² = c 𝒫¹` -/
 
-section PAdic3
+section Unfolding
 
 variable [PAdicField F] {d : GGPData F} [MeasurableSpace (GL (Fin d.r) F)]
   [BorelSpace (GL (Fin d.r) F)] [MeasurableSpace (GL (Fin (d.r + 1)) F)]
@@ -1260,7 +1270,440 @@ theorem exists_mirabolicIntegral_eq_of_hasCompactSupportModAG (hℓ0 : ℓ ≠ 0
   change _ = _ * (_ * ⟪μ.ρ (d.auxProj (Quotient.out y)).1 w', w⟫_ℂ) * _
   ring
 
-end PAdic3
+end Unfolding
+
+/-! ## 12. The identity on `𝒞^w` -/
+
+open Filter
+
+section Expansion
+
+variable [PAdicField F] {d : GGPData F} {μ : UnitaryRep (GL (Fin (d.r + 1)) F)}
+  {χ : CentralCharOn d} (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum)
+  {ℓ : Module.Dual ℂ ↥(smoothVectors μ)} (w w' : ↥(smoothVectors μ)) {f : ↥d.G → ℂ}
+
+/-- The integrand of `𝒫¹_{w,w'}(f)` on `GL_r × GL_r`. -/
+private def expansionFn (χ : CentralCharOn d) (ℓ : Module.Dual ℂ ↥(smoothVectors μ))
+    (f : ↥d.G → ℂ) (γ γ' : GL (Fin d.r) F) : ℂ :=
+  whittakerFn ℓ w (leftCornerGL γ 0) * conj (whittakerFn ℓ w' (leftCornerGL γ' 0)) *
+    d.xiIntegral χ ψ IW (fun g => f ((d.mirabLift γ)⁻¹ * g * d.mirabLift γ')) *
+      ((d.mirabWeight γ * d.mirabWeight γ' : ℝ) : ℂ)
+
+/-- The integrand of `𝒫¹` is invariant under `N_r × N_r` on the left. -/
+private theorem expansionFn_mul (hℓ : ℓ ∈ whittakerForms (ψ.scale (-d.ν)) μ)
+    (hf : f ∈ d.WeakSchwartzChi χ IW) {u u' : GL (Fin d.r) F}
+    (hu : u ∈ upperUnitriangularGroup (Fin d.r) F)
+    (hu' : u' ∈ upperUnitriangularGroup (Fin d.r) F) (γ γ' : GL (Fin d.r) F) :
+    expansionFn ψ IW w w' χ ℓ f (u * γ) (u' * γ') = expansionFn ψ IW w w' χ ℓ f γ γ' := by
+  have h := xiIntegral_translate (ψ := ψ)
+    (translate_mem_weakSchwartzChi hf (d.mirabLift γ) (d.mirabLift γ'))
+    ⟨d.mirabLift u, d.mirabLift_mem_H hu⟩ ⟨d.mirabLift u', d.mirabLift_mem_H hu'⟩
+  have e : (fun g => f ((d.mirabLift (u * γ))⁻¹ * g * d.mirabLift (u' * γ'))) = fun g =>
+      f ((d.mirabLift γ)⁻¹ * ((d.mirabLift u)⁻¹ * g * d.mirabLift u') * d.mirabLift γ') := by
+    funext g
+    rw [map_mul, map_mul]
+    congr 1
+    group
+  have hξ : ∀ {u : GL (Fin d.r) F} (hu : u ∈ upperUnitriangularGroup (Fin d.r) F),
+      conj (d.xi ψ.toAddChar ⟨d.mirabLift u, d.mirabLift_mem_H hu⟩) =
+        (d.xi ψ.toAddChar ⟨d.mirabLift u, d.mirabLift_mem_H hu⟩)⁻¹ := fun hu => by
+    rw [xi, ← Circle.coe_inv, Circle.coe_inv_eq_conj]
+  have h0 : ∀ {u : GL (Fin d.r) F} (hu : u ∈ upperUnitriangularGroup (Fin d.r) F),
+      d.xi ψ.toAddChar ⟨d.mirabLift u, d.mirabLift_mem_H hu⟩ ≠ 0 := fun hu =>
+    Circle.coe_ne_zero _
+  rw [expansionFn, e, h, whittakerFn_mirabLift_mul ψ hℓ w hu, whittakerFn_mirabLift_mul ψ hℓ w' hu',
+    d.mirabWeight_mul_left hu, d.mirabWeight_mul_left hu', map_mul, Complex.conj_conj, hξ hu,
+    expansionFn]
+  field_simp [h0 hu, h0 hu']
+
+/-- The integrand of `𝒫¹` is continuous. -/
+private theorem continuous_expansionFn (hf : f ∈ d.WeakSchwartzChi χ IW) :
+    Continuous fun p : GL (Fin d.r) F × GL (Fin d.r) F =>
+      expansionFn ψ IW w w' χ ℓ f p.1 p.2 := by
+  obtain ⟨⟨K', hK'o, -, hfK⟩, -, -⟩ := mem_weakSchwartzChi_iff.1 hf
+  let K := K'.comap d.mirabLift
+  have hK : IsOpen ((K.prod K : Subgroup _) : Set (GL (Fin d.r) F × GL (Fin d.r) F)) :=
+    (hK'o.preimage d.continuous_mirabLift).prod (hK'o.preimage d.continuous_mirabLift)
+  have h1 : IsLocallyConstant fun p : GL (Fin d.r) F × GL (Fin d.r) F =>
+      d.xiIntegral χ ψ IW fun g => f ((d.mirabLift p.1)⁻¹ * g * d.mirabLift p.2) :=
+    isLocallyConstant_of_mul_right_invariant hK fun p k hk => by
+      congr 1
+      funext g
+      rw [Prod.fst_mul, Prod.snd_mul, map_mul, map_mul, _root_.mul_inv_rev,
+        ← isBiInvariant_iff_mul_mul.1 hfK _ (inv_mem hk.1) _ hk.2 ((d.mirabLift p.1)⁻¹ * g * d.mirabLift p.2)]
+      congr 1
+      group
+  have hW := fun w => continuous_whittakerFn_leftCornerGL ℓ w
+  exact (((hW w).comp _root_.continuous_fst).mul (Complex.continuous_conj.comp
+    ((hW w').comp _root_.continuous_snd))).mul h1.continuous |>.mul (Complex.continuous_ofReal.comp
+      ((d.continuous_mirabWeight.comp _root_.continuous_fst).mul
+        (d.continuous_mirabWeight.comp _root_.continuous_snd)))
+
+/-- The integrand of `𝒫¹` is measurable on `(N_r\GL_r)²`. -/
+private theorem measurable_expansionFn (hℓ : ℓ ∈ whittakerForms (ψ.scale (-d.ν)) μ)
+    (hf : f ∈ d.WeakSchwartzChi χ IW) :
+    Measurable fun p : CosetSpace (upperUnitriangularGroup (Fin d.r) F).subtype ×
+      CosetSpace (upperUnitriangularGroup (Fin d.r) F).subtype =>
+        expansionFn ψ IW w w' χ ℓ f (CosetSpace.out _ p.1) (CosetSpace.out _ p.2) := by
+  have : ProperSpace F := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace F
+  let ι := (upperUnitriangularGroup (Fin d.r) F).subtype
+  have hq := (CosetSpace.isOpenQuotientMap_mk ι).prodMap (CosetSpace.isOpenQuotientMap_mk ι)
+  refine (hq.isQuotientMap.continuous_iff.2
+    ((continuous_expansionFn (ℓ := ℓ) ψ IW w w' hf).congr fun p => ?_)).measurable
+  obtain ⟨u, hu⟩ := CosetSpace.exists_out_mk ι p.1
+  obtain ⟨u', hu'⟩ := CosetSpace.exists_out_mk ι p.2
+  simp only [Function.comp_apply, Prod.map_fst, Prod.map_snd]
+  exact (congrArg₂ (expansionFn ψ IW w w' χ ℓ f) hu hu').trans
+    (expansionFn_mul ψ IW w w' hℓ hf u.property u'.property _ _)
+
+end Expansion
+
+section Whittaker
+
+variable [PAdicField F] {d : GGPData F} [MeasurableSpace (GL (Fin d.r) F)]
+  [BorelSpace (GL (Fin d.r) F)] [MeasurableSpace (GL (Fin (d.r + 1)) F)]
+  [BorelSpace (GL (Fin (d.r + 1)) F)]
+  {μ : UnitaryRep (GL (Fin (d.r + 1)) F)} (hμ : IsTempered μ) (ψ : NontrivialAddChar F)
+  {ℓ : Module.Dual ℂ ↥(smoothVectors μ)} (hℓ : ℓ ∈ whittakerForms (ψ.scale (-d.ν)) μ)
+  (μU : Measure ↥(upperUnitriangularGroup (Fin d.r) F)) [μU.IsHaarMeasure]
+  {m : Measure (CosetSpace (upperUnitriangularGroup (Fin d.r) F).subtype)}
+  (hm : IsWeilMeasure (upperUnitriangularGroup (Fin d.r) F).subtype haar μU m)
+include hμ hℓ hm
+
+/-- **`𝒫¹_{w,w'}` is continuous on `𝒞^w`**: if `f_j → f` for a seminorm of `𝒞^w`, with one group
+`K'` of invariance, then `𝒫¹(f_j) → 𝒫¹(f)`. -/
+private theorem tendsto_whittakerExpansion {χ : CentralCharOn d} (IW : d.IwasawaDatum)
+    (w w' : ↥(smoothVectors μ)) {n : ℕ} {K' : Subgroup ↥d.G} (hK' : IsOpen (K' : Set ↥d.G))
+    {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchwartzChi χ IW) (hfK : IsBiInvariant K' f)
+    (hn : d.HasWeakGrowth IW n f) {F' : ℕ → ↥d.G → ℂ}
+    (hF : ∀ j, F' j ∈ d.WeakSchwartzChi χ IW) (hFK : ∀ j, IsBiInvariant K' (F' j))
+    (hFn : ∀ j, d.HasWeakGrowth IW n (F' j))
+    (hlim : Tendsto (fun j => d.weakSeminorm IW n (f - F' j)) atTop (𝓝 0)) :
+    Tendsto (fun j => d.whittakerExpansion χ ψ IW m (fun γ => whittakerFn ℓ w (leftCornerGL γ 0))
+      (fun γ => whittakerFn ℓ w' (leftCornerGL γ 0)) (F' j)) atTop
+      (𝓝 (d.whittakerExpansion χ ψ IW m (fun γ => whittakerFn ℓ w (leftCornerGL γ 0))
+        (fun γ => whittakerFn ℓ w' (leftCornerGL γ 0)) f)) := by
+  have := sigmaFinite_of_isWeilMeasure μU hm
+  obtain ⟨B, hB, hle⟩ := exists_whittakerExpansion_bound hμ ψ hℓ μU hm χ IW w w' n hK'
+  -- the integrand on `(N_r\GL_r)²`
+  let L : (↥d.G → ℂ) → _ × _ → ℂ := fun f p =>
+    expansionFn ψ IW w w' χ ℓ f (CosetSpace.out (upperUnitriangularGroup (Fin d.r) F).subtype p.1)
+      (CosetSpace.out (upperUnitriangularGroup (Fin d.r) F).subtype p.2)
+  have hi : ∀ {f}, f ∈ d.WeakSchwartzChi χ IW → IsBiInvariant K' f → d.HasWeakGrowth IW n f →
+      Integrable (L f) (m.prod m) := fun {f} hf hfK hn =>
+    (hB.const_mul (d.weakSeminorm IW n f)).mono'
+      (measurable_expansionFn ψ IW w w' hℓ hf).aestronglyMeasurable
+      (.of_forall fun p => hle f hf hfK hn p.1 p.2)
+  have he : ∀ {f}, f ∈ d.WeakSchwartzChi χ IW → IsBiInvariant K' f → d.HasWeakGrowth IW n f →
+      d.whittakerExpansion χ ψ IW m (fun γ => whittakerFn ℓ w (leftCornerGL γ 0))
+        (fun γ => whittakerFn ℓ w' (leftCornerGL γ 0)) f = ∫ p, L f p ∂m.prod m :=
+    fun hf hfK hn => (integral_prod _ (hi hf hfK hn)).symm
+  have hsub : ∀ j p, L f p - L (F' j) p = L (f - F' j) p := fun j p => by
+    have h := xiIntegral_sub (ψ := ψ) (translate_mem_weakSchwartzChi hf
+        (d.mirabLift (CosetSpace.out _ p.1)) (d.mirabLift (CosetSpace.out _ p.2)))
+      (translate_mem_weakSchwartzChi (hF j)
+        (d.mirabLift (CosetSpace.out _ p.1)) (d.mirabLift (CosetSpace.out _ p.2)))
+    simp only [L, expansionFn]
+    rw [show (fun g => (f - F' j) ((d.mirabLift (CosetSpace.out _ p.1))⁻¹ * g *
+      d.mirabLift (CosetSpace.out _ p.2))) = _ - _ from rfl, h]
+    ring
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  refine squeeze_zero (fun _ => norm_nonneg _) (fun j => ?_)
+    (by simpa using hlim.mul_const (∫ p, B p ∂m.prod m))
+  have hKj : IsBiInvariant K' (f - F' j) := fun k hk g =>
+    ⟨congrArg₂ (· - ·) (hfK k hk g).1 (hFK j k hk g).1,
+      congrArg₂ (· - ·) (hfK k hk g).2 (hFK j k hk g).2⟩
+  rw [norm_sub_rev, he hf hfK hn, he (hF j) (hFK j) (hFn j),
+    ← integral_sub (hi hf hfK hn) (hi (hF j) (hFK j) (hFn j)), ← integral_const_mul]
+  refine norm_integral_le_of_norm_le (hB.const_mul _) (.of_forall fun p => ?_)
+  rw [hsub]
+  exact hle _ (sub_mem hf (hF j)) hKj (hn.sub (hFn j)) p.1 p.2
+
+/-- **`𝒫² = c 𝒫¹` on `𝒞^w`, where `𝒫²` converges** (Beuzart-Plessis, Astérisque 418,
+(7.4.13)-(7.4.16), pp. 174-178; Thesis, (9.3.14)-(9.3.18)). -/
+theorem exists_mirabolicIntegral_eq (hℓ0 : ℓ ≠ 0) :
+    ∃ c : ℝ, 0 < c ∧ ∀ (χ : CentralCharOn d) (IW : d.IwasawaDatum) (w w' : ↥(smoothVectors μ)),
+      ∀ f ∈ d.WeakSchwartzChi χ IW,
+        Integrable (fun q : d.auxBar => f (d.auxToG (Quotient.out q)) *
+          ⟪μ.ρ (d.auxProj (Quotient.out q)).1 (w' : μ.H), (w : μ.H)⟫_ℂ *
+          ((√(modularCharacter q : ℝ) : ℝ) : ℂ)) haar →
+        d.mirabolicIntegral μ w w' f = c * d.whittakerExpansion χ ψ IW m
+          (fun γ => whittakerFn ℓ w (leftCornerGL γ 0))
+          (fun γ => whittakerFn ℓ w' (leftCornerGL γ 0)) f := by
+  have : ProperSpace F := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace F
+  obtain ⟨c, hc, h⟩ := exists_mirabolicIntegral_eq_of_hasCompactSupportModAG hμ ψ hℓ μU hm hℓ0
+  refine ⟨c, hc, fun χ IW w w' f hf hi => ?_⟩
+  obtain ⟨⟨K', hK'o, hK'c, hfK⟩, hχ, n, hn⟩ := mem_weakSchwartzChi_iff.1 hf
+  obtain ⟨F', hF, hev, hlim⟩ := exists_compactSupport_approx hf hK'o hK'c hfK hn
+  have h1 := tendsto_whittakerExpansion hμ ψ hℓ μU hm IW w w' hK'o hf hfK (hn.mono n.le_succ)
+    (fun j => (hF j).1) (fun j => (hF j).2.1)
+    (fun j => (hn.mono n.le_succ).of_norm_le (hF j).2.2.2) hlim
+  refine tendsto_nhds_unique ?_ ((h1.const_mul (c : ℂ)).congr fun j =>
+    (h χ IW w w' _ (hF j).1 (hF j).2.2.1).symm)
+  refine tendsto_integral_of_dominated_convergence _ (fun j => ?_) hi.norm (fun j =>
+    .of_forall fun q => ?_) (.of_forall fun q => ?_)
+  · -- measurability
+    obtain ⟨⟨K'', hK'', -, hK⟩, hχj, -⟩ := mem_weakSchwartzChi_iff.1 (hF j).1
+    have hfl : IsLocallyConstant (F' j) :=
+      isLocallyConstant_of_mul_right_invariant hK'' fun g k hk => (hK k hk g).2
+    have hq : ∀ q : d.auxBar, (d.auxProj (Quotient.out q)).1 =
+        (d.auxBarMirabolic q : GL (Fin (d.r + 1)) F) := fun q => by
+      conv_rhs => rw [← Quotient.out_eq q]
+      rfl
+    have hc : Continuous fun q : d.auxBar =>
+        ⟪μ.ρ (d.auxBarMirabolic q : GL (Fin (d.r + 1)) F) (w' : μ.H), (w : μ.H)⟫_ℂ :=
+      (QuotientGroup.isOpenQuotientMap_mk (N := d.auxCent)).isQuotientMap.continuous_iff.2
+        (((μ.strongCont (w' : μ.H)).comp d.continuous_auxProj.fst).inner continuous_const)
+    simp only [hq]
+    exact (((measurable_auxBarFun hχj hfl).mul hc.measurable).mul
+      (Complex.measurable_ofReal.comp (NNReal.continuous_coe.comp
+        TauCeti.continuous_modularCharacter).measurable.sqrt)).aestronglyMeasurable
+  · rw [norm_mul, norm_mul, norm_mul, norm_mul]
+    exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right ((hF j).2.2.2 _)
+      (norm_nonneg _)) (norm_nonneg _)
+  · exact tendsto_const_nhds.congr' ((hev (d.auxToG (Quotient.out q))).mono
+      fun j hj => by simp only [hj])
+
+end Whittaker
+
+/-! ## 13. Nonvanishing -/
+
+section Kirillov
+
+variable [PAdicField F] {n : ℕ} [MeasurableSpace (GL (Fin (n + 1)) F)]
+  [BorelSpace (GL (Fin (n + 1)) F)] {μ : UnitaryRep (GL (Fin (n + 1)) F)}
+
+omit [PAdicField F] [MeasurableSpace (GL (Fin (n + 1)) F)] [BorelSpace (GL (Fin (n + 1)) F)] in
+private theorem mem_of_leftCornerGL_mem {u : GL (Fin n) F}
+    (hu : leftCornerGL u 0 ∈ upperUnitriangularGroup (Fin (n + 1)) F) :
+    u ∈ upperUnitriangularGroup (Fin n) F := by
+  have h := (mem_upperUnitriangularGroup_iff_corner
+    ⟨leftCornerGL u 0, mem_glMirabolic_iff.2 fun j => by
+      cases j using Fin.lastCases <;> simp⟩).1 hu
+  rwa [glMirabolicCorner_leftCornerGL] at h
+
+/-- The Kirillov model of `μ` contains the function `uk ↦ ξ(u)` on `N_n K₁`, extended by `0`, for
+`K₁ ⊂ GL_n` compact open with `ξ = 1` on `N_n ∩ K₁`. -/
+private theorem exists_whittakerFn_eq_one (hμ : IsTempered μ) {ψ : NontrivialAddChar F}
+    {ℓ : Module.Dual ℂ ↥(smoothVectors μ)} (hℓ : ℓ ∈ whittakerForms ψ μ) (hℓ0 : ℓ ≠ 0)
+    {K₁ : Subgroup (GL (Fin n) F)} (hKo : IsOpen (K₁ : Set (GL (Fin n) F)))
+    (hKc : IsCompact (K₁ : Set (GL (Fin n) F)))
+    (hξ : ∀ u ∈ K₁, ∀ hu : leftCornerGL u 0 ∈ upperUnitriangularGroup (Fin (n + 1)) F,
+      (glWhittakerChar ψ n ⟨_, hu⟩ : ℂ) = 1) :
+    ∃ w : ↥(smoothVectors μ),
+      (∀ k ∈ K₁, whittakerFn ℓ w (leftCornerGL k 0) = 1) ∧
+      ∀ g, whittakerFn ℓ w (leftCornerGL g 0) ≠ 0 →
+        ∃ u ∈ upperUnitriangularGroup (Fin n) F, ∃ k ∈ K₁, g = u * k := by
+  classical
+  let N := upperUnitriangularGroup (Fin n) F
+  -- `ξ` as a character of `N_n`
+  let j : ↥N →* ↥(upperUnitriangularGroup (Fin (n + 1)) F) :=
+    ((stabilizeGL F (Nat.le_succ n)).comp N.subtype).codRestrict _ fun u => by
+      have h := leftCornerGL_mem u.property
+      rwa [leftCornerGL_zero] at h
+  let θ : ↥N →* Circle := (glWhittakerChar ψ n).comp j
+  have hθ : ∀ (u : ↥N) (hu : leftCornerGL (u : GL (Fin n) F) 0 ∈ _),
+      (θ u : ℂ) = glWhittakerChar ψ n ⟨_, hu⟩ := fun u hu =>
+    congrArg (fun v => (glWhittakerChar ψ n v : ℂ)) (Subtype.ext (leftCornerGL_zero _).symm)
+  have hθ1 : ∀ u : ↥N, (u : GL (Fin n) F) ∈ K₁ → θ u = 1 := fun u hu =>
+    Circle.ext ((hθ u (leftCornerGL_mem u.property)).trans (hξ _ hu _))
+  let φ : GL (Fin n) F → ℂ := fun g =>
+    if h : ∃ u : ↥N, (u : GL (Fin n) F)⁻¹ * g ∈ K₁ then θ h.choose else 0
+  have hφ : ∀ (u : ↥N) g, (u : GL (Fin n) F)⁻¹ * g ∈ K₁ → φ g = θ u := fun u g hg => by
+    have h : ∃ u : ↥N, (u : GL (Fin n) F)⁻¹ * g ∈ K₁ := ⟨u, hg⟩
+    have h2 : ((h.choose⁻¹ * u : ↥N) : GL (Fin n) F) ∈ K₁ := by
+      have := mul_mem h.choose_spec (inv_mem hg)
+      rwa [show (h.choose : GL (Fin n) F)⁻¹ * g * ((u : GL (Fin n) F)⁻¹ * g)⁻¹ =
+        (h.choose : GL (Fin n) F)⁻¹ * u by group] at this
+    have h3 := hθ1 _ h2
+    rw [map_mul, map_inv, inv_mul_eq_one] at h3
+    simp only [φ, dite_eq_left h, h3]
+  have hφ0 : ∀ g, φ g ≠ 0 → ∃ u : ↥N, (u : GL (Fin n) F)⁻¹ * g ∈ K₁ := fun g hg => by
+    by_contra h
+    exact hg (dite_eq_right h)
+  have hφl : IsLocallyConstant φ := isLocallyConstant_of_mul_right_invariant hKo fun g k hk => by
+    by_cases h : ∃ u : ↥N, (u : GL (Fin n) F)⁻¹ * g ∈ K₁
+    · obtain ⟨u, hu⟩ := h
+      rw [hφ u g hu, hφ u (g * k) (by rw [← mul_assoc]; exact mul_mem hu hk)]
+    · have h2 : φ (g * k) = 0 := by
+        by_contra h'
+        obtain ⟨u, hu⟩ := hφ0 _ h'
+        exact h ⟨u, by simpa [mul_assoc] using mul_mem hu (inv_mem hk)⟩
+      rw [h2, not_ne_iff.1 fun h' => h (hφ0 g h')]
+  have hφU : ∀ (u : GL (Fin n) F) (hu : leftCornerGL u 0 ∈ upperUnitriangularGroup (Fin (n + 1)) F)
+      (g : GL (Fin n) F), φ (u * g) = (glWhittakerChar ψ n ⟨_, hu⟩ : ℂ) * φ g := fun u hu g => by
+    have hu' : u ∈ N := mem_of_leftCornerGL_mem hu
+    rw [← hθ ⟨u, hu'⟩ hu]
+    by_cases h : ∃ u : ↥N, (u : GL (Fin n) F)⁻¹ * g ∈ K₁
+    · obtain ⟨v, hv⟩ := h
+      rw [hφ v g hv, hφ (⟨u, hu'⟩ * v) (u * g) (by simpa [mul_assoc] using hv), map_mul,
+        Circle.coe_mul]
+    · have h2 : φ (u * g) = 0 := by
+        by_contra h'
+        obtain ⟨v, hv⟩ := hφ0 _ h'
+        exact h ⟨⟨u, hu'⟩⁻¹ * v, by simpa [mul_assoc] using hv⟩
+      rw [h2, not_ne_iff.1 fun h' => h (hφ0 g h'), mul_zero]
+  have hφs : ∀ g, φ g ≠ 0 → ∃ u ∈ N, ∃ k ∈ K₁, g = u * k := fun g hg => by
+    obtain ⟨u, hu⟩ := hφ0 g hg
+    exact ⟨u, u.property, _, hu, by group⟩
+  obtain ⟨w, hw⟩ := waldspurger2010_kirillov ψ hμ hℓ hℓ0 hφl hφU ⟨K₁, hKc, hφs⟩
+  refine ⟨w, fun k hk => ?_, fun g hg => hφs g (hw g ▸ hg)⟩
+  rw [hw, hφ 1 k (by simpa using hk), map_one, Circle.coe_one]
+
+end Kirillov
+
+section Nonvanishing
+
+variable [PAdicField F] {d : GGPData F} [MeasurableSpace (GL (Fin (d.r + 1)) F)]
+  [BorelSpace (GL (Fin (d.r + 1)) F)] {μ : UnitaryRep (GL (Fin (d.r + 1)) F)}
+  (hμ : IsTempered μ) (ψ : NontrivialAddChar F)
+include hμ
+
+omit [MeasurableSpace (GL (Fin (d.r + 1)) F)] [BorelSpace (GL (Fin (d.r + 1)) F)] hμ in
+/-- A compact open subgroup of `GL_r` whose lift fixes two smooth vectors and on which `ξ̃ = 1`
+and `δ = 1`. -/
+private theorem exists_compactOpen_mirabLift (ψ : NontrivialAddChar F) {π : UnitaryRep ↥d.G}
+    {v v' : π.H} (hv : v ∈ localSmoothVectors F π)
+    (hv' : v' ∈ localSmoothVectors F π) :
+    ∃ K₁ : Subgroup (GL (Fin d.r) F), IsOpen (K₁ : Set (GL (Fin d.r) F)) ∧
+      IsCompact (K₁ : Set (GL (Fin d.r) F)) ∧
+      (∀ k ∈ K₁, π.ρ (d.mirabLift k) v = v ∧ π.ρ (d.mirabLift k) v' = v' ∧
+        d.mirabWeight k = 1) ∧
+      ∀ (u : GL (Fin d.r) F) (hu : u ∈ upperUnitriangularGroup (Fin d.r) F), u ∈ K₁ →
+        d.xi ψ.toAddChar ⟨d.mirabLift u, d.mirabLift_mem_H hu⟩ = 1 := by
+  rw [localSmoothVectors_of_isUltrametricDist] at hv hv'
+  obtain ⟨U, hU, hUv⟩ := (mem_smoothVectors_iff π).1 hv
+  obtain ⟨U', hU', hUv'⟩ := (mem_smoothVectors_iff π).1 hv'
+  obtain ⟨O, hO, hOξ⟩ := (mem_nhds_subtype _ _ _).1 (d.eventually_xi_eq_one ψ)
+  have h1 : d.mirabLift ⁻¹' ((U : Set ↥d.G) ∩ U' ∩ O) ∈ 𝓝 (1 : GL (Fin d.r) F) :=
+    d.continuous_mirabLift.continuousAt.preimage_mem_nhds (by
+      rw [map_one]
+      exact inter_mem (inter_mem (hU.mem_nhds U.one_mem) (hU'.mem_nhds U'.one_mem)) hO)
+  have : TotallyDisconnectedSpace (GL (Fin d.r) F) := 
+    units_totallyDisconnectedSpace F (Matrix (Fin d.r) (Fin d.r) F)
+  obtain ⟨K₁, ho, hc, hK⟩ := exists_compactOpenSubgroup_subset _ h1
+  refine ⟨K₁, ho, hc, fun k hk => ⟨hUv _ (hK hk).1.1, hUv' _ (hK hk).1.2, ?_⟩,
+    fun u hu huK => hOξ (hK huK).2⟩
+  have h : modularCharacter (d.auxLevi (k, 1)) = 1 :=
+    modularCharacter_eq_one_of_zpow_mem_compact
+      (hc.image (d.continuous_auxLevi.comp (continuous_id.prodMk continuous_const))) fun n =>
+        ⟨k ^ n, zpow_mem hk n, by
+          simp only [Function.comp_apply, id]
+          rw [← map_zpow, Prod.pow_mk, _root_.one_zpow]⟩
+  rw [mirabWeight, h]
+  simp
+
+omit [MeasurableSpace (GL (Fin (d.r + 1)) F)] [BorelSpace (GL (Fin (d.r + 1)) F)] hμ in
+/-- **The integrand of `𝒫¹_{w,w}` for a coefficient of `π`** is `|W(γ)|² |W(γ')|² 𝓛_π(v, v')`, if
+`W` is supported on `N_r K₁` and `W = 1` on `K₁`. -/
+private theorem expansionFn_matCoeff {χ : CentralCharOn d} (IW : d.IwasawaDatum)
+    {π : UnitaryRep ↥d.G} {v v' : π.H} (hf : d.matCoeff π v v' ∈ d.WeakSchwartzChi χ IW)
+    {ℓ : Module.Dual ℂ ↥(smoothVectors μ)} (hℓ : ℓ ∈ whittakerForms (ψ.scale (-d.ν)) μ)
+    {K₁ : Subgroup (GL (Fin d.r) F)} (hK : ∀ k ∈ K₁, π.ρ (d.mirabLift k) v = v ∧
+      π.ρ (d.mirabLift k) v' = v' ∧ d.mirabWeight k = 1) {w : ↥(smoothVectors μ)}
+    (hw : ∀ k ∈ K₁, whittakerFn ℓ w (leftCornerGL k 0) = 1)
+    (hw0 : ∀ g, whittakerFn ℓ w (leftCornerGL g 0) ≠ 0 →
+      ∃ u ∈ upperUnitriangularGroup (Fin d.r) F, ∃ k ∈ K₁, g = u * k) (γ γ' : GL (Fin d.r) F) :
+    expansionFn ψ IW w w χ ℓ (d.matCoeff π v v') γ γ' =
+      whittakerFn ℓ w (leftCornerGL γ 0) * conj (whittakerFn ℓ w (leftCornerGL γ 0)) *
+        (whittakerFn ℓ w (leftCornerGL γ' 0) * conj (whittakerFn ℓ w (leftCornerGL γ' 0)) *
+          d.Lpi χ ψ IW π v v') := by
+  by_cases h : whittakerFn ℓ w (leftCornerGL γ 0) = 0
+  · simp [expansionFn, h]
+  by_cases h' : whittakerFn ℓ w (leftCornerGL γ' 0) = 0
+  · simp [expansionFn, h']
+  have h1 : ∀ u ∈ upperUnitriangularGroup (Fin d.r) F, ∀ k ∈ K₁,
+      whittakerFn ℓ w (leftCornerGL (u * k) 0) *
+        conj (whittakerFn ℓ w (leftCornerGL (u * k) 0)) = 1 := fun u hu k hk => by
+    rw [whittakerFn_mirabLift_mul ψ hℓ w hu, hw k hk, mul_one, Complex.conj_conj, xi,
+      ← Circle.coe_inv_eq_conj, ← Circle.coe_mul, inv_mul_cancel, Circle.coe_one]
+  obtain ⟨u, hu, k, hk, rfl⟩ := hw0 γ h
+  obtain ⟨u', hu', k', hk', rfl⟩ := hw0 γ' h'
+  have h2 : (fun g => d.matCoeff π v v' ((d.mirabLift k)⁻¹ * g * d.mirabLift k')) =
+      d.matCoeff π v v' := funext fun g => by
+    rw [← matCoeff_rho_rho, (hK k hk).1, (hK k' hk').2.1]
+  rw [expansionFn_mul ψ IW w w hℓ hf hu hu', h1 u hu k hk, h1 u' hu' k' hk', expansionFn, h2,
+    hw k hk, hw k' hk', (hK k hk).2.2, (hK k' hk').2.2, Lpi]
+  simp
+
+omit [MeasurableSpace (GL (Fin (d.r + 1)) F)] [BorelSpace (GL (Fin (d.r + 1)) F)] hμ in
+/-- The invariant measure of `N_r\GL_r` exists. -/
+private theorem exists_isWeilMeasure_unitriangular [MeasurableSpace (GL (Fin d.r) F)]
+    [BorelSpace (GL (Fin d.r) F)] :
+    ∃ (μU : Measure ↥(upperUnitriangularGroup (Fin d.r) F))
+      (m : Measure (CosetSpace (upperUnitriangularGroup (Fin d.r) F).subtype)),
+      μU.IsHaarMeasure ∧ IsWeilMeasure (upperUnitriangularGroup (Fin d.r) F).subtype haar μU m := by
+  have : ProperSpace F := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace F
+  have hUc : IsClosed (upperUnitriangularGroup (Fin d.r) F : Set (GL (Fin d.r) F)) :=
+    isClosed_upperUnitriangularGroup _ _
+  have : LocallyCompactSpace ↥(upperUnitriangularGroup (Fin d.r) F) := hUc.locallyCompactSpace
+  have : SecondCountableTopology ↥(upperUnitriangularGroup (Fin d.r) F) :=
+    TopologicalSpace.Subtype.secondCountableTopology _
+  have := isMulRightInvariant_unitriangular
+    (haar : Measure ↥(upperUnitriangularGroup (Fin d.r) F))
+  have : (haar : Measure (GL (Fin d.r) F)).IsMulRightInvariant := isMulRightInvariant_haar_GL
+  obtain ⟨m, hm, -⟩ := weil_quotient (upperUnitriangularGroup (Fin d.r) F).subtype
+    continuous_subtypeVal hUc.isClosedEmbedding_subtypeVal (haar : Measure (GL (Fin d.r) F)) haar
+  exact ⟨haar, m, inferInstance, hm⟩
+
+/-- **`𝒫²` of the coefficients of `π` vanishes identically if and only if `𝓛_π` does**
+(Beuzart-Plessis, Astérisque 418, (7.4.17)-(7.4.18), pp. 178-180; Thesis, (9.3.19)). -/
+theorem exists_mirabolicIntegral_ne_zero_iff {χ : CentralCharOn d} (IW : d.IwasawaDatum)
+    {π : UnitaryRep ↥d.G} (hπ : d.IsTemperedChi χ π)
+    (hint : ∀ w ∈ smoothVectors μ, ∀ w' ∈ smoothVectors μ, ∀ v ∈ localSmoothVectors F π,
+      ∀ v' ∈ localSmoothVectors F π, Integrable (fun q : d.auxBar =>
+        d.matCoeff π v v' (d.auxToG (Quotient.out q)) *
+          ⟪μ.ρ (d.auxProj (Quotient.out q)).1 w', w⟫_ℂ *
+          ((√(modularCharacter q : ℝ) : ℝ) : ℂ)) haar) :
+    (∃ w ∈ smoothVectors μ, ∃ w' ∈ smoothVectors μ, ∃ v ∈ localSmoothVectors F π,
+      ∃ v' ∈ localSmoothVectors F π, d.mirabolicIntegral μ w w' (d.matCoeff π v v') ≠ 0) ↔
+      ∃ v ∈ localSmoothVectors F π, ∃ v' ∈ localSmoothVectors F π,
+        d.Lpi χ ψ IW π v v' ≠ 0 := by
+  borelize (GL (Fin d.r) F)
+  obtain ⟨μU, m, _, hm⟩ := exists_isWeilMeasure_unitriangular (d := d)
+  have := isMulRightInvariant_unitriangular μU
+  -- a Whittaker functional
+  obtain ⟨ℓ, hℓ, hℓ0⟩ : ∃ ℓ ∈ whittakerForms (ψ.scale (-d.ν)) μ, ℓ ≠ 0 :=
+    Submodule.exists_mem_ne_zero_of_ne_bot ((hasModel_iff_multiplicity_ne_zero _ _ _).2 (by
+      rw [waldspurger2010_whittaker_line (ψ.scale (-d.ν)) hμ]; exact one_ne_zero))
+  obtain ⟨c, hc, h⟩ := exists_mirabolicIntegral_eq hμ ψ hℓ μU hm hℓ0
+  have hmem := fun {v v'} hv hv' => d.matCoeff_mem_weakSchwartzChi (e := v) (e' := v') IW hπ hv hv'
+  constructor
+  · -- if `𝓛_π = 0` the integrand of `𝒫¹` vanishes
+    rintro ⟨w, hw, w', hw', v, hv, v', hv', hne⟩
+    by_contra! h0
+    refine hne ((h χ IW ⟨w, hw⟩ ⟨w', hw'⟩ _ (hmem hv hv') (hint w hw w' hw' v hv v' hv')).trans ?_)
+    have h1 : ∀ x y : ↥d.G, d.xiIntegral χ ψ IW
+        (fun g => d.matCoeff π v v' (x⁻¹ * g * y)) = 0 := fun x y => by
+      simp only [← matCoeff_rho_rho]
+      exact h0 _ (rho_mem_localSmoothVectors π hv x) _ (rho_mem_localSmoothVectors π hv' y)
+    simp [whittakerExpansion, h1]
+  · -- a Whittaker function with small support
+    rintro ⟨v, hv, v', hv', hL⟩
+    obtain ⟨K₁, hKo, hKc, hK, hξ⟩ := exists_compactOpen_mirabLift ψ hv hv'
+    obtain ⟨w, hw, hw0⟩ := exists_whittakerFn_eq_one hμ hℓ hℓ0 hKo hKc fun u hu hu' => by
+      have hu0 := mem_of_leftCornerGL_mem hu'
+      rw [← Complex.conj_conj (glWhittakerChar _ _ _ : ℂ), ← d.xi_mirabLift ψ hu0, hξ u hu0 hu,
+        map_one]
+    refine ⟨w, w.property, w, w.property, v, hv, v', hv', ?_⟩
+    obtain ⟨C, hC, hW⟩ := waldspurger2010_lemme_3_7_ii_top (ψ.scale (-d.ν)) hμ hℓ hℓ0 μU hm
+    have hw1 : (w : μ.H) ≠ 0 := fun h0 => by
+      have h1 := hw 1 K₁.one_mem
+      rw [show w = 0 from Subtype.ext h0, whittakerFn, map_zero, map_zero] at h1
+      exact zero_ne_one h1
+    have hE : d.whittakerExpansion χ ψ IW m (fun γ => whittakerFn ℓ w (leftCornerGL γ 0))
+        (fun γ => whittakerFn ℓ w (leftCornerGL γ 0)) (d.matCoeff π v v') =
+          (C * ⟪(w : μ.H), (w : μ.H)⟫_ℂ) * ((C * ⟪(w : μ.H), (w : μ.H)⟫_ℂ) *
+            d.Lpi χ ψ IW π v v') := by
+      refine (integral_congr_ae (.of_forall fun q => integral_congr_ae (.of_forall fun q' =>
+        expansionFn_matCoeff ψ IW (hmem hv hv') hℓ hK hw hw0 _ _))).trans ?_
+      simp only [integral_const_mul, integral_mul_const, (hW w w).2]
+    rw [h χ IW w w _ (hmem hv hv') (hint w w.property w w.property v hv v' hv'), hE]
+    have h3 : (C * ⟪(w : μ.H), (w : μ.H)⟫_ℂ : ℂ) ≠ 0 :=
+      mul_ne_zero (Complex.ofReal_ne_zero.2 hC.ne') (inner_self_ne_zero.2 hw1)
+    exact mul_ne_zero (Complex.ofReal_ne_zero.2 hc.ne') (mul_ne_zero h3 (mul_ne_zero h3 hL))
+
+end Nonvanishing
 
 end GGPData
 
