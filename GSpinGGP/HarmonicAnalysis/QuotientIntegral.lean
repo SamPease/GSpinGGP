@@ -16,6 +16,8 @@ of `φ` over `P\G` is `∫_K φ(k) dk`. Since `δ_P = δ_{H ∩ P}` on `H ∩ P`
 integral against a measure. It is `∫_H β(h) dh` for any `β ≥ 0` on `H` with
 `∫_{H ∩ P} β(s h) d_L s = φ(h)`.
 
+* `exists_lintegral_modularCharacter_mul_eq_one`: a weight `b ≥ 0` on `G` with
+  `∫_P δ_P(p) b(p x) d_L p = 1`, for a closed subgroup `P`;
 * `IwasawaDecomp.exists_lintegral_K_eq_lintegral`: if `H P` has null complement, then
   `∫_{P\G} φ = c ∫_{(H ∩ P)\H} φ` (Thesis, proofs of Prop. 8.5.1(iii) and Prop. 9.3.7;
   Beuzart-Plessis, Astérisque 418, proofs of Prop. 6.8.1(iii), pp. 155–157, and of Prop. 7.4.1);
@@ -34,6 +36,26 @@ namespace GSpinGGP
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
   [T2Space G] [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G]
+
+/-- **A weight for `P\G`**, `P` a closed subgroup: a measurable `b ≥ 0` on `G` with
+`∫_P δ_P(p) b(p x) d_L p = 1` for all `x ∈ G`. It is an orbit cutoff (Tau Ceti) for the action of
+`P` on `G` and the right Haar measure `δ_P(p) d_L p`. -/
+theorem exists_lintegral_modularCharacter_mul_eq_one (P : Subgroup G) [LocallyCompactSpace ↥P]
+    (hP : IsClosed (P : Set G)) :
+    ∃ b : G → ℝ≥0∞, Measurable b ∧
+      ∀ x, ∫⁻ p : ↥P, modularCharacter p * b (p * x) ∂haar = 1 := by
+  have : SecondCountableTopology ↥P :=
+    TopologicalSpace.Subtype.secondCountableTopology (P : Set G)
+  have : IsClosed (P : Set G) := hP
+  have : NeZero (haar : Measure ↥P).inv := ⟨fun h => NeZero.ne (haar : Measure ↥P) (by
+    rw [← Measure.inv_inv (haar : Measure ↥P), h, Measure.inv, Measure.map_zero])⟩
+  obtain ⟨b, hb⟩ := (Subgroup.hasOrbitCutoff_of_isClosed
+    (haar : Measure ↥P).inv).exists_isOrbitCutoff
+  refine ⟨b, hb.measurable, fun x => Eq.trans ?_ (hb.lintegral_smul x)⟩
+  rw [inv_eq_withDensity_modularCharacter_of_regular]
+  exact (lintegral_withDensity_eq_lintegral_mul _
+    TauCeti.continuous_modularCharacter.measurable.coe_nnreal_ennreal
+    (hb.measurable.comp (continuous_subtypeVal.mul continuous_const).measurable)).symm
 
 namespace IwasawaDecomp
 
@@ -85,31 +107,19 @@ private theorem exists_weight :
       ∃ c : ℝ≥0∞, c ≠ 0 ∧ c ≠ ⊤ ∧ ∀ φ : G → ℝ≥0∞, Measurable φ →
         (∀ (p : ↥I.P) x, φ (p * x) = modularCharacter p * φ x) →
         ∫⁻ g, b g * φ g ∂haar = c * ∫⁻ k : ↥I.K, φ k ∂haar := by
-  -- `b` is an orbit cutoff for the action of `P` on `G` and right Haar measure on `P`
-  have : SecondCountableTopology ↥I.P :=
-    TopologicalSpace.Subtype.secondCountableTopology (I.P : Set G)
-  have : IsClosed (I.P : Set G) := I.isClosed_P
-  have : NeZero (haar : Measure ↥I.P).inv := ⟨fun h => NeZero.ne (haar : Measure ↥I.P) (by
-    rw [← Measure.inv_inv (haar : Measure ↥I.P), h, Measure.inv, Measure.map_zero])⟩
-  obtain ⟨b, hb⟩ := (Subgroup.hasOrbitCutoff_of_isClosed
-    (haar : Measure ↥I.P).inv).exists_isOrbitCutoff
-  have hδ := measurable_coe_modularCharacter (P := I.P)
-  have hmul : ∀ x : G, Measurable fun p : ↥I.P => b (p * x) := fun x =>
-    hb.measurable.comp (continuous_subtypeVal.mul continuous_const).measurable
-  have hb1 : ∀ x a, ∫⁻ p : ↥I.P, modularCharacter p * b (p * x) * a ∂haar = a := fun x a => by
-    have hm : Measurable fun p : ↥I.P => modularCharacter p * b (p * x) := hδ.mul (hmul x)
-    have h1 : ∫⁻ p : ↥I.P, modularCharacter p * b (p * x) ∂haar = 1 := by
-      refine Eq.trans ?_ (hb.lintegral_smul x)
-      rw [inv_eq_withDensity_modularCharacter_of_regular]
-      exact (lintegral_withDensity_eq_lintegral_mul _ hδ (hmul x)).symm
-    rw [lintegral_mul_const _ hm, h1, one_mul]
+  obtain ⟨b, hb, hb1⟩ := exists_lintegral_modularCharacter_mul_eq_one I.P I.isClosed_P
+  have hb1' : ∀ x a, ∫⁻ p : ↥I.P, modularCharacter p * b (p * x) * a ∂haar = a := fun x a => by
+    have hm : Measurable fun p : ↥I.P => modularCharacter p * b (p * x) :=
+      measurable_coe_modularCharacter.mul
+        (hb.comp (continuous_subtypeVal.mul continuous_const).measurable)
+    rw [lintegral_mul_const _ hm, hb1, one_mul]
   obtain ⟨c, hc0, hct, hc⟩ := I.exists_lintegral_eq_lintegral_K
-  refine ⟨b, hb.measurable, hb1, c, hc0, hct, fun φ hφ hφP => ?_⟩
-  refine (hc (fun g => b g * φ g) (hb.measurable.mul hφ)).trans ?_
+  refine ⟨b, hb, hb1', c, hc0, hct, fun φ hφ hφP => ?_⟩
+  refine (hc (fun g => b g * φ g) (hb.mul hφ)).trans ?_
   congr 1
   refine lintegral_congr fun k => ?_
   simp only [hφP, mul_left_comm (b _), ← mul_assoc]
-  exact hb1 k _
+  exact hb1' k _
 
 variable {I} {H : Subgroup G}
 
