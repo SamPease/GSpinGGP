@@ -2,7 +2,6 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import GSpinGGP.Foundations.ModularCharacterNormal
 import GSpinGGP.GGP.GLLiftLevi
 import GSpinGGP.TraceFormula.CodimOneInduction
 import GSpinGGP.TraceFormula.MirabolicExpansion
@@ -248,7 +247,7 @@ private theorem Lsigma_integrand_equiv (hW : D.FW.top = ⊥) (hlen : D.FV.len �
   have hq : q = QuotientGroup.mk y := e.injective (by
     rw [he y s hys, ← hs]; exact (Quotient.out_eq (e q)).symm)
   have hδ : modularCharacter s = modularCharacter q := by
-    rw [← modularCharacter_continuousMulEquiv e q, hq, he y s hys]
+    rw [← e.modularCharacter_apply q, hq, he y s hys]
     exact (TopologicalGroup.IsSES.ofClosedSubgroup _ (isClosed_AGHinHQ _ _)
       ).modularCharacter_eq_of_commute fun a =>
         (Subgroup.mem_center_iff.1 (AGHinHQ_le_center _ _ a.property) s).symm

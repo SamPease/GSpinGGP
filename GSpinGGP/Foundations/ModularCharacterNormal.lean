@@ -10,9 +10,6 @@ import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 
 `TopologicalGroup.IsSES.modularCharacter_map`: for a short exact sequence `1 → A → B → C → 1` of
 locally compact groups, the modular character of `B` restricts to that of `A`.
-
-`MeasureTheory.Measure.modularCharacter_continuousMulEquiv`: an isomorphism of topological groups
-carries one modular character to the other.
 -/
 
 open MeasureTheory Measure
@@ -47,15 +44,3 @@ theorem modularCharacter_map {A B C : Type*} [Group A] [Group B] [Group C]
   exact congrArg (· * _) (map_one _).symm
 
 end TopologicalGroup.IsSES
-
-/-- **The modular character is invariant under isomorphisms of topological groups**: the case
-`C = 1` of `TopologicalGroup.IsSES.modularCharacter_map`. -/
-theorem MeasureTheory.Measure.modularCharacter_continuousMulEquiv {A B : Type*} [Group A] [Group B]
-    [TopologicalSpace A] [TopologicalSpace B] [IsTopologicalGroup A] [IsTopologicalGroup B]
-    [LocallyCompactSpace A] [LocallyCompactSpace B] [T2Space B] (e : A ≃ₜ* B) (a : A) :
-    modularCharacter (e a) = modularCharacter a :=
-  TopologicalGroup.IsSES.modularCharacter_map (φ := e.toMulEquiv.toMonoidHom)
-    (ψ := (1 : B →* Unit))
-    { isClosedEmbedding := e.toHomeomorph.isClosedEmbedding
-      isOpenQuotientMap := ⟨fun _ => ⟨1, rfl⟩, continuous_const, fun _ _ => isOpen_discrete _⟩
-      mulExact := fun x => ⟨fun _ => e.surjective x, fun _ => rfl⟩ } a
