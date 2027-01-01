@@ -51,8 +51,8 @@ statement and what follows from it have the same form in all cases, and this fil
 non-archimedean half, where `σ^∞` is `smoothVectors D.σ`. Over `ℝ` and `ℂ` (Beuzart-Plessis,
 p. 174) `ParIndData.exists_smooth_toFun_one_eq` is replaced by a smooth section of `H → H_Q̄\H` over
 a small open set, and `𝓛_σ ≠ 0` is tested on smooth compactly supported functions on that set with
-values in `σ^∞`. This needs the continuity of `𝓛_σ` on `σ^∞` (Beuzart-Plessis (7.4.10)), which is not
-needed here.
+values in `σ^∞`. This needs the continuity of `𝓛_σ` on `σ^∞` (Beuzart-Plessis (7.4.10)), which is
+not needed here.
 -/
 
 open Filter MeasureTheory MeasureTheory.Measure Topology
@@ -88,7 +88,8 @@ def TrivialOnAGH (D : d.ParIndData) : Prop :=
 
 /-- `𝓛_σ(σ(s)v, σ(t)v') = δ(s)^{1/2} δ(t)^{1/2} 𝓛_σ(v, v')` for `s, t ∈ H_Q̄`, `δ = δ_{H_Q̄}`,
 if `σ` is trivial on `A_{G,H}`. -/
-theorem Lsigma_rho_rho (D : d.ParIndData) (hA : TrivialOnAGH D) (s t : ↥(d.HQ D.FW D.FV)) (v v' : D.σ.H) :
+theorem Lsigma_rho_rho (D : d.ParIndData) (hA : TrivialOnAGH D)
+    (s t : ↥(d.HQ D.FW D.FV)) (v v' : D.σ.H) :
     d.Lsigma D (D.σ.ρ (QuotientGroup.mk ⟨s, s.2.2⟩) v) (D.σ.ρ (QuotientGroup.mk ⟨t, t.2.2⟩) v') =
       ((√(modularCharacter s : ℝ) * √(modularCharacter t : ℝ) : ℝ) : ℂ) *
         d.Lsigma D v v' :=
@@ -122,7 +123,8 @@ and trivial on `A_{G,H}`. -/
 theorem integrable_Lsigma (hr : d.r = 0) (D : d.ParIndData)
     (hopen : IsOpen ((d.H : Set ↥d.G) * (D.P : Set ↥d.G)))
     (hσ : WeaklyContainedIn D.σ (leftRegular (d.LeviQuot D.FW D.FV)))
-    (hA : TrivialOnAGH D) {v v' : D.σ.H} (hv : v ∈ smoothVectors D.σ) (hv' : v' ∈ smoothVectors D.σ) :
+    (hA : TrivialOnAGH D)
+    {v v' : D.σ.H} (hv : v ∈ smoothVectors D.σ) (hv' : v' ∈ smoothVectors D.σ) :
     Integrable (fun q : ↥(d.HQ D.FW D.FV) ⧸ d.AGHinHQ D.FW D.FV =>
       ((√(modularCharacter (Quotient.out q) : ℝ) : ℝ) : ℂ) *
         ⟪D.σ.ρ (QuotientGroup.mk ⟨((Quotient.out q : ↥(d.HQ D.FW D.FV)) : ↥d.G),

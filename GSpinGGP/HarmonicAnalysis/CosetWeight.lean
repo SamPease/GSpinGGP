@@ -169,7 +169,7 @@ structure IsCosetWeight (H P : Subgroup G) [LocallyCompactSpace ↥(H ⊓ P)] (w
   lintegral_eq_one (h : ↥H) :
     ∫⁻ s : ↥(H ⊓ P), (modularCharacter s : ℝ≥0∞) * w (⟨s, s.2.1⟩ * h) ∂haar = 1
 
-omit [LocallyCompactSpace G] [T2Space G] in
+omit [LocallyCompactSpace G] [T2Space G] [SecondCountableTopology G] in
 /-- `∫_{H ∩ P} w(s h) d_R s = ∫_{H ∩ P} δ(s) w(s h) d_L s`, with `d_R = haar.inv`. -/
 private theorem lintegral_weight_inv_haar {H P : Subgroup G} [LocallyCompactSpace ↥(H ⊓ P)]
     (w : ↥H → ℝ≥0) (h : ↥H) :
