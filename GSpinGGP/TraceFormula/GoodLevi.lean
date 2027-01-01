@@ -70,6 +70,13 @@ instance AGHinHQ_normal (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV) :
     (d.AGHinHQ FW FV).Normal :=
   inferInstance
 
+variable {d} in
+/-- `A_{G,H}` is central in `H_Q̄`. -/
+theorem AGHinHQ_le_center (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV) :
+    d.AGHinHQ FW FV ≤ Subgroup.center ↥(d.HQ FW FV) := fun _ ha =>
+  Subgroup.mem_center_iff.2 fun s => Subtype.ext
+    (Subgroup.mem_center_iff.1 (d.AG_le_center (d.AGH_le_AG ha)) s)
+
 end Definitions
 
 section LocalField
@@ -81,6 +88,14 @@ variable (d) in
 theorem isClosed_HQ (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV) :
     IsClosed (d.HQ FW FV : Set ↥d.G) :=
   d.isClosed_H_in_G.inter (d.isClosed_whittB FW FV)
+
+/-- `A_{G,H}(F) = A_G(F) ∩ H(F)` is closed in `H_Q̄(F)`. -/
+instance isClosed_AGHinHQ (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV) :
+    IsClosed (d.AGHinHQ FW FV : Set ↥(d.HQ FW FV)) := by
+  have h : (d.AGHinHQ FW FV : Set ↥(d.HQ FW FV)) = Subtype.val ⁻¹' (d.AG : Set ↥d.G) :=
+    Set.ext fun s => ⟨fun h => d.AGH_le_AG h, fun h => d.AG_inf_H.le ⟨h, s.2.1⟩⟩
+  rw [h]
+  exact d.isClosed_AG.preimage continuous_subtypeVal
 
 instance locallyCompactSpace_HQ (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV) :
     LocallyCompactSpace ↥(d.HQ FW FV) :=
@@ -132,12 +147,6 @@ def xiHQ (L : d.FlagLeviDatum) (IM : IwasawaDecomp ↥L.M) (s : ↥(d.HQ L.FW L.
   IM.xi (L.isLevi.proj ⟨s, s.2.2⟩)
 
 /-! ## 2. The kernel `T(x, y) = δ_Q̄(l(x))^{1/2} δ_Q̄(l(y))^{1/2} Ξ^L(l(x)⁻¹ l(y))` -/
-
-/-- `A_{G,H}(F)` is closed in `H_Q̄(F)`. -/
-instance isClosed_AGHinHQ (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV) :
-    IsClosed (d.AGHinHQ FW FV : Set ↥(d.HQ FW FV)) :=
-  d.isClosed_AGHinH.preimage (f := Subgroup.inclusion (inf_le_left : d.HQ FW FV ≤ d.H))
-    (continuous_subtypeVal.subtype_mk _)
 
 private theorem of_le_exists_lintegral_inf_lt_top {G : Type*} [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] [LocallyCompactSpace G] [T2Space G] [SecondCountableTopology G]

@@ -235,6 +235,24 @@ theorem Lpi_map {π' : UnitaryRep ↥d.G} (T : π.H →ₗᵢ[ℂ] π'.H) (e e' 
     funext fun g => by rw [matCoeff, matCoeff, ← hT, T.inner_map_map]
   rw [Lpi, Lpi, h]
 
+variable {d} in
+/-- `𝓛_π ≠ 0` depends only on the equivalence class of `π`. -/
+theorem exists_Lpi_ne_zero_iff_of_isEquivalent (χ : CentralCharOn d) (ψ : NontrivialAddChar F)
+    (IW : d.IwasawaDatum) {π π' : UnitaryRep ↥d.G} (h : π.IsEquivalent π') :
+    (∃ e ∈ localSmoothVectors F π, ∃ e' ∈ localSmoothVectors F π, d.Lpi χ ψ IW π e e' ≠ 0) ↔
+      ∃ e ∈ localSmoothVectors F π', ∃ e' ∈ localSmoothVectors F π',
+        d.Lpi χ ψ IW π' e e' ≠ 0 := by
+  have key : ∀ {π π' : UnitaryRep ↥d.G}, π.IsEquivalent π' →
+      (∃ e ∈ localSmoothVectors F π, ∃ e' ∈ localSmoothVectors F π, d.Lpi χ ψ IW π e e' ≠ 0) →
+      ∃ e ∈ localSmoothVectors F π', ∃ e' ∈ localSmoothVectors F π',
+        d.Lpi χ ψ IW π' e e' ≠ 0 := by
+    rintro π π' ⟨T, hT⟩ ⟨e, he, e', he', hne⟩
+    simp only [localSmoothVectors_of_isUltrametricDist] at he he' ⊢
+    exact ⟨T e, mem_smoothVectors_of_intertwines T hT he, T e',
+      mem_smoothVectors_of_intertwines T hT he',
+      (d.Lpi_map ψ IW T.toLinearIsometry e e' hT).trans_ne hne⟩
+  exact ⟨key h, key h.symm⟩
+
 /-- `𝓛_π(e, e') = 0` if `(e, π(h)e') = 0` for all `h ∈ H(F)`, e.g. for `e`, `e'` in orthogonal
 subrepresentations. -/
 theorem Lpi_eq_zero_of_inner_eq_zero {e e' : π.H} (h : ∀ h : ↥d.H, ⟪π.ρ h e', e⟫_ℂ = 0) :

@@ -30,14 +30,13 @@ variable {G A N : Type*}
   [SecondCountableTopology A] [MeasurableSpace A] [BorelSpace A] [MeasurableSpace N]
 
 /-- **Iterated integrals modulo a central subgroup.** Let `S ≤ G` and `Z ≤ A` be closed central
-subgroups of unimodular groups, identified by a continuous homomorphism `p : G → A`, and suppose
+subgroups, identified by a continuous homomorphism `p : G → A`, and suppose
 `∫_G f = c ∫_A ∫_N f(j(a, n)) dn da`, where `p(j(a, n)) = a` and `j(p(s)a, n) = s j(a, n)` for
 `s ∈ S`. Then `∫_{G/S} f = c' ∫_{A/Z} ∫_N f(j(a, n)) dn da` for `S`-invariant measurable `f ≥ 0`.
 
 Proof: test the hypothesis on `f · (β ∘ p)`, with `β` a weight on `A` of integral `1` on every
 coset of `Z` (Tau Ceti's orbit cutoff). -/
 theorem exists_lintegral_central_quotient_fubini
-    [(haar : Measure G).IsMulRightInvariant] [(haar : Measure A).IsMulRightInvariant]
     (S : Subgroup G) [S.Normal] (hS : IsClosed (S : Set G)) (hSc : S ≤ Subgroup.center G)
     [MeasurableSpace (G ⧸ S)] [BorelSpace (G ⧸ S)]
     (Z : Subgroup A) [Z.Normal] (hZ : IsClosed (Z : Set A)) (hZc : Z ≤ Subgroup.center A)
@@ -57,7 +56,7 @@ theorem exists_lintegral_central_quotient_fubini
   obtain ⟨c₀, h₀, h₀', hc₀⟩ := hG
   obtain ⟨c₁, h₁, h₁', hc₁⟩ := exists_lintegral_eq_lintegral_central_quotient S hS hSc
   obtain ⟨c₂, h₂, h₂', hc₂⟩ := exists_lintegral_eq_lintegral_central_quotient Z hZ hZc
-  -- the weight `β` on `A`, and its integral `c₃⁻¹` over `S`
+  -- the weight `β` on `A`, and its integral `c₃` over `S`
   have : ProperSMul Z A :=
     properSMul_of_isClosedEmbedding Z.subtype hZ.isClosedEmbedding_subtypeVal fun _ _ ↦ rfl
   have := isMulRightInvariant_of_le_center hZc (haar : Measure Z)
@@ -65,22 +64,18 @@ theorem exists_lintegral_central_quotient_fubini
     isOrbitCutoff_orbitCutoff _
   set β : A → ℝ≥0∞ := (haar : Measure Z).orbitCutoff
   have hβ1 : ∀ a : A, ∫⁻ z : Z, β (z * a) ∂haar = 1 := hβ.lintegral_smul
-  have := e.isHaarMeasure_map (haar : Measure S)
-  obtain ⟨c₃, h₃, h₃', hc₃⟩ := exists_lintegral_haar_eq ((haar : Measure S).map e)
-  have hβS : ∀ a : A, ∫⁻ s : S, β (p s * a) ∂haar = c₃⁻¹ := fun a => by
-    have h := hc₃ fun z : Z => β (z * a)
-    have hm : Measurable fun z : Z => β (z * a) :=
-      hβ.measurable.comp (measurable_subtypeVal.mul_const a)
-    rw [hβ1, lintegral_map hm (show Measurable e from e.continuous.measurable)] at h
-    simp only [he] at h
-    exact ENNReal.eq_inv_of_mul_eq_one_left (by rw [mul_comm, ← h])
-  refine ⟨c₁⁻¹ * c₃ * (c₀ * c₂), by simp [*], by finiteness, fun f hf hfS => ?_⟩
+  obtain ⟨c₃, h₃, h₃', hc₃⟩ := exists_lintegral_comp_eq e
+  have hβS : ∀ a : A, ∫⁻ s : S, β (p s * a) ∂haar = c₃ := fun a => by
+    have h := hc₃ (fun z : Z => β (z * a))
+      (hβ.measurable.comp (measurable_subtypeVal.mul_const a))
+    simpa only [hβ1, mul_one, he] using h
+  refine ⟨c₁⁻¹ * c₃⁻¹ * (c₀ * c₂), by simp [*], by finiteness, fun f hf hfS => ?_⟩
   -- the two computations of `∫_G f · (β ∘ p)`
   have hF : Measurable fun g => f g * β (p g) := hf.mul (hβ.measurable.comp hp.measurable)
   have hΦ : Measurable fun a => ∫⁻ n, f (j (a, n)) ∂ν := (hf.comp hj).lintegral_prod_right'
   have hl : ∫⁻ g, f g * β (p g) ∂haar =
-      c₁ * ((∫⁻ q : G ⧸ S, f (Quotient.out q) ∂haar) * c₃⁻¹) := by
-    rw [hc₁ _ hF, ← lintegral_mul_const' _ _ (ENNReal.inv_ne_top.2 h₃)]
+      c₁ * ((∫⁻ q : G ⧸ S, f (Quotient.out q) ∂haar) * c₃) := by
+    rw [hc₁ _ hF, ← lintegral_mul_const' _ _ h₃']
     refine congrArg _ (lintegral_congr fun q => ?_)
     simp_rw [hfS _ (Subtype.prop _), map_mul]
     have hm : Measurable fun s : S => β (p s * p (Quotient.out q)) :=
@@ -104,8 +99,8 @@ theorem exists_lintegral_central_quotient_fubini
     rw [lintegral_const_mul _ hm, hβ1, mul_one]
   have h := hl.symm.trans hr
   set I := ∫⁻ q : G ⧸ S, f (Quotient.out q) ∂haar
-  calc I = c₁⁻¹ * c₃ * (c₁ * (I * c₃⁻¹)) := by
-        rw [show c₁⁻¹ * c₃ * (c₁ * (I * c₃⁻¹)) = c₁⁻¹ * c₁ * (c₃⁻¹ * c₃) * I by ring,
+  calc I = c₁⁻¹ * c₃⁻¹ * (c₁ * (I * c₃)) := by
+        rw [show c₁⁻¹ * c₃⁻¹ * (c₁ * (I * c₃)) = c₁⁻¹ * c₁ * (c₃⁻¹ * c₃) * I by ring,
           ENNReal.inv_mul_cancel h₁ h₁', ENNReal.inv_mul_cancel h₃ h₃', one_mul, one_mul]
     _ = _ := by rw [h]; ring
 

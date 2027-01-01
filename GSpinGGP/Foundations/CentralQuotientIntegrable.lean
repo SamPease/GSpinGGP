@@ -21,11 +21,11 @@ Let `S` be a closed normal subgroup of a locally compact group `G`.
   `G ⧸ S` are unimodular.
 * `exists_isWeilMeasure_normal_quotient`: if conjugation has Haar modulus `1` on `S`, a multiple of
   the Haar measure of `G ⧸ S` is a Weil measure on `S\G`; `exists_isWeilMeasure_central_quotient` is
-  the case of a central `S`, for `G` unimodular.
+  the case of a central `S`.
 * `lintegral_eq_lintegral_normal_quotient`: the quotient formula for measurable `f ≥ 0`, for `S`
   unimodular and a multiple of the Haar measure of `G ⧸ S` that is a Weil measure on `S\G`;
-  `exists_lintegral_eq_lintegral_central_quotient` is the case of a central `S`, for `G`
-  unimodular.
+  `exists_lintegral_eq_lintegral_central_quotient` is the case of a central `S`. In the central
+  case `G` need not be unimodular.
 * `integrable_quotient_of_integrable_central`: let `G` be unimodular, `S` central, `τ` a continuous
   logarithmic norm on `G`, and `ξ ≥ 0` a continuous `S`-invariant function.  If `ξ τ^{-D}` is
   integrable on `G`, then `ξ (inf_{s ∈ S} τ(s ·))^{-D}` is integrable on `G ⧸ S`: over a compact
@@ -141,7 +141,7 @@ theorem unimodular_of_invariant_compactOpen [(haar : Measure G).IsMulRightInvari
 
 /-- **A multiple of the Haar measure of `G ⧸ S` is a Weil measure** on `S\G`, for `S` closed and
 central. -/
-theorem exists_isWeilMeasure_central_quotient [(haar : Measure G).IsMulRightInvariant]
+theorem exists_isWeilMeasure_central_quotient
     (S : Subgroup G) [S.Normal] [LocallyCompactSpace S] (hS : IsClosed (S : Set G))
     (hSc : S ≤ Subgroup.center G) [MeasurableSpace (G ⧸ S)] [BorelSpace (G ⧸ S)] :
     ∃ c : ℝ≥0∞, c ≠ 0 ∧ c ≠ ⊤ ∧ IsWeilMeasure S.subtype (haar : Measure G) (haar : Measure S)
@@ -155,7 +155,7 @@ theorem exists_isWeilMeasure_central_quotient [(haar : Measure G).IsMulRightInva
 
 /-- **The quotient formula for a closed central subgroup**, for every measurable `f ≥ 0`:
 `∫_G f dg = c ∫_{G ⧸ S} ∫_S f(s q̃) ds dq` with one `c ∈ (0, ∞)`. -/
-theorem exists_lintegral_eq_lintegral_central_quotient [(haar : Measure G).IsMulRightInvariant]
+theorem exists_lintegral_eq_lintegral_central_quotient
     (S : Subgroup G) [S.Normal] [LocallyCompactSpace S] (hS : IsClosed (S : Set G))
     (hSc : S ≤ Subgroup.center G) [MeasurableSpace (G ⧸ S)] [BorelSpace (G ⧸ S)] :
     ∃ c : ℝ≥0∞, c ≠ 0 ∧ c ≠ ⊤ ∧ ∀ f : G → ℝ≥0∞, Measurable f →

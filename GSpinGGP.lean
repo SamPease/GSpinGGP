@@ -68,9 +68,12 @@ import GSpinGGP.Foundations.ClopenFamily
 import GSpinGGP.Foundations.UnitsBall
 import GSpinGGP.Foundations.LieIdealSum
 import GSpinGGP.Foundations.ModuleTopologyPAdic
+import GSpinGGP.HarmonicAnalysis.CosetWeight
 import GSpinGGP.HarmonicAnalysis.EquivariantKernel
 import GSpinGGP.HarmonicAnalysis.QuotientIntegral
 import GSpinGGP.GGP.FullFlagUnipotent
+import GSpinGGP.TraceFormula.CodimOneInduction
+import GSpinGGP.TraceFormula.GoodConjugate
 import GSpinGGP.TraceFormula.GoodLevi
 import GSpinGGP.TraceFormula.JHatSelfDual
 import GSpinGGP.TraceFormula.JHatTransport
@@ -732,6 +735,7 @@ import GSpinGGP.TraceFormula.LpiTrace
 import GSpinGGP.TraceFormula.ChiProjSchwartz
 import GSpinGGP.Sanity.XiIntegral
 import GSpinGGP.Sanity.ExplicitIntertwining
+import GSpinGGP.Sanity.CodimOneInduction
 import GSpinGGP.Sanity.WavePacketChiAudit
 import GSpinGGP.Foundations.CentralizerIsoProd
 import GSpinGGP.Foundations.DescentJacobianLocal
@@ -748,6 +752,7 @@ import GSpinGGP.Foundations.WeilUnfolding
 import GSpinGGP.GGP.MirabolicLevi
 import GSpinGGP.GGP.GLLiftTopology
 import GSpinGGP.Foundations.HaarCoordinates
+import GSpinGGP.Foundations.EquivariantExtension
 import GSpinGGP.Foundations.OpenProductHaar
 import GSpinGGP.Foundations.OpenProductNhds
 import GSpinGGP.Foundations.OpenProductVolume
