@@ -339,6 +339,16 @@ theorem isBiInvariant_iff_mul_mul {K : Subgroup G} {f : G → ℂ} :
   ⟨fun h k hk k' hk' g => (h k' hk' (k * g)).2.trans (h k hk g).1, fun h k hk g =>
     ⟨by simpa using h k hk 1 K.one_mem g, by simpa using h 1 K.one_mem k hk g⟩⟩
 
+omit [TopologicalSpace G] in
+/-- If `f` is bi-`K`-invariant and `x⁻¹ K₁ x, y⁻¹ K₁ y ⊆ K`, then `g ↦ f (x⁻¹ * g * y)` is
+bi-`K₁`-invariant. -/
+theorem IsBiInvariant.translate {K K₁ : Subgroup G} {x y : G} {f : G → ℂ}
+    (hf : IsBiInvariant K f) (hx : ∀ κ ∈ K₁, x⁻¹ * κ * x ∈ K) (hy : ∀ κ ∈ K₁, y⁻¹ * κ * y ∈ K) :
+    IsBiInvariant K₁ fun g => f (x⁻¹ * g * y) :=
+  isBiInvariant_iff_mul_mul.2 fun κ hκ κ' hκ' g => by
+    rw [← isBiInvariant_iff_mul_mul.1 hf _ (hx κ hκ) _ (hy κ' hκ') (x⁻¹ * g * y)]
+    exact congrArg f (by group)
+
 section Characters
 
 attribute [local instance] Classical.propDecidable

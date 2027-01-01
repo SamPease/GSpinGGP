@@ -14,6 +14,7 @@ import GSpinGGP.Literature.Tits
 import GSpinGGP.Foundations.VanDantzig
 import GSpinGGP.TraceFormula.GoodParabolicOpen
 import GSpinGGP.TraceFormula.AMinGrowth
+import TauCeti.Topology.Algebra.AddChar
 
 /-!
 # The local trace formula: analytic objects and estimates
@@ -498,6 +499,13 @@ theorem continuous_lam : Continuous d.lam := by
 theorem continuous_xi (ψ : NontrivialAddChar F) : Continuous (d.xi ψ.toAddChar) := by
   unfold xi
   exact continuous_subtypeVal.comp (ψ.continuous.comp d.continuous_lam)
+
+/-- `ξ` is trivial near `1` (`F` non-archimedean). -/
+theorem eventually_xi_eq_one (ψ : NontrivialAddChar F) :
+    ∀ᶠ h in 𝓝 (1 : ↥d.H), d.xi ψ.toAddChar h = 1 := by
+  filter_upwards [(d.continuous_lam.tendsto' 1 0 d.lam_one).eventually
+    (AddChar.setOf_eq_one_mem_nhds_zero ψ.continuous)] with h hh
+  exact Circle.coe_eq_one.2 hh
 
 /-! ## 4. The kernel `K(f,x)` and the distribution `J(f)` (Thesis §7.1, §10.1) -/
 

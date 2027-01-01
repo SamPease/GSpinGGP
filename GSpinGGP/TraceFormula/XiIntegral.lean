@@ -391,7 +391,8 @@ theorem weakSeminorm_le {n : ℕ} {f : ↥d.G → ℂ} {C : ℝ}
     (hC : ∀ g, ‖f g‖ ≤ C * (IW.xiHC g * d.logNormModAG g ^ n)) : d.weakSeminorm IW n f ≤ C :=
   ciSup_le fun g => weakTerm_le_iff.2 (hC g)
 
-private theorem weight_nonneg (n : ℕ) (g : ↥d.G) : 0 ≤ IW.xiHC g * d.logNormModAG g ^ n :=
+/-- `Ξ^G σ_{A_G\G}ⁿ ≥ 0`. -/
+theorem xiHC_mul_pow_nonneg (n : ℕ) (g : ↥d.G) : 0 ≤ IW.xiHC g * d.logNormModAG g ^ n :=
   mul_nonneg (IW.toIwasawaDecomp.xi_nonneg g) (pow_nonneg (d.isLogNorm_logNormModAG.nonneg g) n)
 
 /-- The growth condition weakens as `n` grows, since `σ ≥ 1`. -/
@@ -508,16 +509,11 @@ private theorem exists_compactOpen_biInvariant_translate (d : GGPData F) {K' : S
     (hK'o : IsOpen (K' : Set ↥d.G)) (x y : ↥d.G) :
     ∃ K'' : Subgroup ↥d.G, IsOpen (K'' : Set ↥d.G) ∧ IsCompact (K'' : Set ↥d.G) ∧
       ∀ f : ↥d.G → ℂ, IsBiInvariant K' f → IsBiInvariant K'' fun g => f (x⁻¹ * g * y) := by
-  have hconj : ∀ z : ↥d.G, Continuous fun g : ↥d.G => z⁻¹ * g * z⁻¹⁻¹ := fun z => by fun_prop
-  let K₀ : Subgroup ↥d.G :=
-    K'.comap (MulAut.conj x⁻¹).toMonoidHom ⊓ K'.comap (MulAut.conj y⁻¹).toMonoidHom
-  obtain ⟨K'', hK''o, hK''c, hle⟩ :=
-    d.exists_compactOpen_le (K' := K₀)
-      ((hK'o.preimage (hconj x)).inter (hK'o.preimage (hconj y)))
-  refine ⟨K'', hK''o, hK''c, fun f hfK => isBiInvariant_iff_mul_mul.2 fun k hk k' hk' g => ?_⟩
-  have h := isBiInvariant_iff_mul_mul.1 hfK _ (hle hk).1 _ (hle hk').2 (x⁻¹ * g * y)
-  simp only [MulEquiv.coe_toMonoidHom, MulAut.conj_apply] at h
-  exact (congrArg f (by group)).trans h
+  have := totallyDisconnectedSpace_subgroup F d.ambient d.G
+  obtain ⟨K'', ho, hc, h⟩ := exists_compactOpenSubgroup_conj_mem
+    (Set.toFinite {x, y}).isCompact (hK'o.mem_nhds K'.one_mem)
+  exact ⟨K'', ho, hc, fun f hf => hf.translate (fun κ hκ => h κ hκ x (by simp))
+    fun κ hκ => h κ hκ y (by simp)⟩
 
 private theorem isChiEquivariant_translate {f : ↥d.G → ℂ} (hf : IsChiEquivariant d χ f)
     (x y : ↥d.G) : IsChiEquivariant d χ fun g => f (x⁻¹ * g * y) := by
@@ -819,7 +815,7 @@ private theorem integral_translate_xi {f : ↥d.G → ℂ} (hf : IsChiEquivarian
   field_simp [hξ h₀, hξ h₁]
 
 /-- Translation `f ↦ f(x⁻¹ · y)` as a linear map on `𝒞^w(A_G(F)\G(F), χ⁻¹)`. -/
-private def translateWeak (d : GGPData F) (χ : CentralCharOn d) (IW : d.IwasawaDatum)
+def translateWeak (d : GGPData F) (χ : CentralCharOn d) (IW : d.IwasawaDatum)
     (x y : ↥d.G) : ↥(d.WeakSchwartzChi χ IW) →ₗ[ℂ] ↥(d.WeakSchwartzChi χ IW) :=
   (LinearMap.funLeft ℂ ℂ fun g : ↥d.G => x⁻¹ * g * y).restrict
     fun _ hf => translate_mem_weakSchwartzChi hf x y
@@ -946,7 +942,8 @@ the non-archimedean case. -/
 private def xiTruncLim (f : ↥d.G → ℂ) : ℂ := limUnder atTop fun c : ℝ => d.xiTrunc ψ c f
 
 variable (d) in
-private theorem norm_xi (h : ↥d.H) : ‖d.xi ψ.toAddChar h‖ = 1 := Circle.norm_coe _
+/-- `|ξ(h)| = 1`. -/
+theorem norm_xi (h : ↥d.H) : ‖d.xi ψ.toAddChar h‖ = 1 := Circle.norm_coe _
 
 variable (d) in
 private theorem measurableSet_trunc (c : ℝ) :
@@ -1248,11 +1245,11 @@ theorem exists_compactSupport_approx {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchw
     change ‖f g - (d.cutoffSet K' j).indicator f g‖ ≤ _
     by_cases hg : g ∈ d.cutoffSet K' j
     · rw [Set.indicator_of_mem hg, sub_self, norm_zero]
-      exact mul_nonneg (div_nonneg hW hj'.le) (weight_nonneg _ g)
+      exact mul_nonneg (div_nonneg hW hj'.le) (xiHC_mul_pow_nonneg _ g)
     · rw [Set.indicator_of_notMem hg, sub_zero]
       refine (hn.norm_le g).trans ?_
       have hσ : (j : ℝ) ≤ d.logNormModAG g := (not_le.1 fun h => hg (hmem h)).le
-      have h0 := weight_nonneg (IW := IW) n g
+      have h0 := xiHC_mul_pow_nonneg (IW := IW) n g
       rw [div_mul_eq_mul_div, le_div_iff₀ hj', pow_succ]
       exact (mul_le_mul_of_nonneg_left hσ (mul_nonneg hW h0)).trans_eq (by ring)
 

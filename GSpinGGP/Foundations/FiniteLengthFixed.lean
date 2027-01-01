@@ -133,15 +133,14 @@ end Representation
 
 namespace GSpinGGP
 
-variable {G : Type} [Group G] [TopologicalSpace G]
-
 /-- `π^∞` is a smooth representation (Tau Ceti's instance for `Representation.smoothVectors`,
 restated for `smoothRep`, whose carrier `smoothVectors π` instance search does not unfold). -/
-instance isSmooth_smoothRep [SeparatelyContinuousMul G] (π : UnitaryRep G) :
+instance isSmooth_smoothRep {G : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] (π : UnitaryRep G) :
     (smoothRep π).IsSmooth :=
   inferInstanceAs π.toRepresentation.smoothVectors.toRepresentation.IsSmooth
 
-variable [IsTopologicalGroup G]
+variable {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 /-- `π` is admissible iff `π^∞` is an admissible representation (`(π^∞)^K = π^K` for `K` open,
 `invariantsSmoothEquiv`). -/
