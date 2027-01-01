@@ -24,9 +24,9 @@ complement. In the proof of Thesis Prop. 9.3.7 the parabolic subgroup is made go
 * `GGPData.weaklyContainedIn_conj_σ_iff`, `GGPData.conj_σ_mk_center`: the conjugate of `σ` is
   tempered if and only if `σ` is, and central elements of `G` act on both in the same way.
 
-These statements hold for every codimension `2r + 1` and are the same over `ℝ` and `ℂ`. The last
-three need `F` non-archimedean here only because the explicit flags `flagW`, `flagV` and the form
-`𝓛_π` are constructed for such `F`.
+These statements hold for every codimension `2r + 1` and are the same over `ℝ` and `ℂ`. The
+first two are proved for non-archimedean `F` only, because the explicit flags `flagW`, `flagV` and
+the form `𝓛_π` are constructed for such `F`.
 -/
 
 open MeasureTheory Topology

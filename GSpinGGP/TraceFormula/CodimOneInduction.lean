@@ -725,7 +725,7 @@ theorem exists_Lpi_parInd_ne_zero_iff (hr : d.r = 0) (D : d.ParIndData)
       (trivialOnAGH_of_centralChar (D := D) (χ := χ) hχ) hopen hnull hw hne f f' hf1 hf1' hf hf')
 
 /-- The central character of `σ` does not change under conjugation of `Q̄`. -/
-private theorem conj_σ_mk_eq_smul (D : d.ParIndData) (g : ↥d.G) {χ : CentralCharOn d}
+theorem conj_σ_mk_eq_smul (D : d.ParIndData) (g : ↥d.G) {χ : CentralCharOn d}
     (hχ : ∀ a : ↥d.AG, D.σ.ρ (QuotientGroup.mk
       (⟨(a : ↥d.G), d.AG_le_whittB D.FW D.FV a.property⟩ : ↥D.P)) = (χ.toHom a : ℂ) • 1)
     (a : ↥d.AG) : (D.conj g).σ.ρ (QuotientGroup.mk (⟨(a : ↥d.G),

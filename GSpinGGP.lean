@@ -735,6 +735,7 @@ import GSpinGGP.TraceFormula.LpiTrace
 import GSpinGGP.TraceFormula.ChiProjSchwartz
 import GSpinGGP.Sanity.XiIntegral
 import GSpinGGP.Sanity.ExplicitIntertwining
+import GSpinGGP.Sanity.CodimOneInduction
 import GSpinGGP.Sanity.WavePacketChiAudit
 import GSpinGGP.Foundations.CentralizerIsoProd
 import GSpinGGP.Foundations.DescentJacobianLocal
