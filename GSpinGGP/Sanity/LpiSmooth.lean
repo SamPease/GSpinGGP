@@ -555,7 +555,7 @@ local notation "𝔾" => (gl2Data (F := F))
 local notation "𝕃" => (gl2Levi (F := F))
 
 /-- Shared induction hypotheses for `gl2ParIndData 1` on `gl2Data` / `gl2Levi`. -/
-private theorem gl2_parInd_hypotheses :
+theorem gl2_parInd_hypotheses :
     let D := InducedCharacterCheck.gl2ParIndData (F := F) 1 continuous_one
     IsAdmissible D.σ ∧
     WeaklyContainedIn D.σ (leftRegular ((𝔾).LeviQuot D.FW D.FV)) ∧

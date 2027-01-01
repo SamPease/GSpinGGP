@@ -177,6 +177,10 @@ noncomputable abbrev localSmoothRep (π : UnitaryRep ↥G) :
 theorem localSmoothRep_apply (π : UnitaryRep ↥G) (g : ↥G) :
     localSmoothRep F π g = localSmoothAction F π g := rfl
 
+theorem localSmoothAction_mul (π : UnitaryRep ↥G) (g g' : ↥G) (v : ↥(localSmoothVectors F π)) :
+    localSmoothAction F π (g * g') v = localSmoothAction F π g (localSmoothAction F π g' v) :=
+  LinearMap.congr_fun (map_mul (localSmoothRep F π) g g') v
+
 /-- When `G` has the archimedean Lie structure `L`, `localSmoothVectors F π` is
 `LieRep.smoothVectors L π`. -/
 theorem localSmoothVectors_eq_of_some (π : UnitaryRep ↥G) {L : RealLieStructure ↥G}

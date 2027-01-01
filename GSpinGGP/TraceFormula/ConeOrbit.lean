@@ -17,6 +17,8 @@ lies in the closed positive chamber of the good minimal parabolic subgroup `P̄�
 
 * `GGPData.FlagLeviDatum.isFull_opp_FW`, `GGPData.FlagLeviDatum.isFull_opp_FV`: the opposites of
   full flags are full.
+* `GGPData.FlagLeviDatum.exists_nhds_eq_mul`: small elements of `P = M U` are products of small
+  elements of `M` and `U`.
 * `GGPData.exists_conj_mem_of_mem_cone`: `g₀⁻¹ p g₀` stays in a compact subset of `P̄₀` for
   `p ∈ P̄₀` close to `1`.
 * `GGPData.exists_mul_eq_mul_of_mem_cone`: **`x V ⊆ H x D`** for a neighbourhood `V` of `1` in `G`
@@ -56,6 +58,24 @@ private theorem isCompact_signs : IsCompact d.signs := by
     · exact Or.inr (Units.ext (by simpa using h))
   exact ((h.prod h).image _).isCompact
 
+/-- The elements of `P` close to `1` are products of elements of `M` and `U` close to `1`. -/
+theorem FlagLeviDatum.exists_nhds_eq_mul (L : d.FlagLeviDatum) {B : Set ↥d.G} (hB : B ∈ 𝓝 1) :
+    ∃ V ∈ 𝓝 (1 : ↥d.G), ∀ p ∈ L.P, p ∈ V → ∃ y ∈ L.M, y ∈ B ∧ ∃ u ∈ L.U, u ∈ B ∧ p = y * u := by
+  have hPc : IsClosed (L.P : Set ↥d.G) := d.isClosed_whittB _ _
+  have : LocallyCompactSpace ↥L.P := hPc.locallyCompactSpace
+  have hprod : ((L.M.subgroupOf L.P : Set ↥L.P) * (L.U.subgroupOf L.P : Set ↥L.P)) = Set.univ :=
+    L.isLevi.isComplement'.mul_eq
+  have h := Subgroup.inter_mul_inter_mem_nhds_one (H := L.M.subgroupOf L.P)
+    (B := L.U.subgroupOf L.P) (L.isLevi.isClosed.preimage continuous_subtypeVal)
+    ((d.isClosed_whittU _ _).preimage continuous_subtypeVal)
+    (by rw [hprod]; exact isOpen_univ)
+    (continuous_subtypeVal.continuousAt.preimage_mem_nhds (show B ∈ 𝓝 ((1 : ↥L.P) : ↥d.G) from hB))
+  rw [nhds_subtype_eq_comap] at h
+  obtain ⟨V, hV, hVsub⟩ := Filter.mem_comap.1 h
+  refine ⟨V, hV, fun p hp hpV => ?_⟩
+  obtain ⟨y, ⟨hy, hyB⟩, u, ⟨hu, huB⟩, e⟩ := hVsub (a := ⟨p, hp⟩) hpV
+  exact ⟨y, hy, hyB, u, hu, huB, congrArg Subtype.val e.symm⟩
+
 /-- **Conjugation of `P` by an element of the chamber that commutes with `M` up to signs**:
 `m p m⁻¹` stays in a compact subset of `P` for `p ∈ P` close to `1`. -/
 theorem FlagLeviDatum.exists_conj_mem_of_mem_chamber (L : d.FlagLeviDatum) (hW : L.FW.IsFull)
@@ -67,23 +87,11 @@ theorem FlagLeviDatum.exists_conj_mem_of_mem_chamber (L : d.FlagLeviDatum) (hW :
   -- the unipotent part, by equicontinuity for the opposite parabolic subgroup
   obtain ⟨V₁, hV₁, h₁⟩ := L.opp.exists_nhds_conj_mem_of_mem_chamber (L.isFull_opp_FW hW)
     (L.isFull_opp_FV hV) hB1
-  -- products of elements of `M` and `U` close to `1` fill a neighbourhood of `1` in `P`
   have hPc : IsClosed (L.P : Set ↥d.G) := d.isClosed_whittB _ _
-  have : LocallyCompactSpace ↥L.P := hPc.locallyCompactSpace
-  have hprod : ((L.M.subgroupOf L.P : Set ↥L.P) * (L.U.subgroupOf L.P : Set ↥L.P)) = Set.univ :=
-    L.isLevi.isComplement'.mul_eq
-  have h2 := Subgroup.inter_mul_inter_mem_nhds_one (H := L.M.subgroupOf L.P)
-    (B := L.U.subgroupOf L.P) (L.isLevi.isClosed.preimage continuous_subtypeVal)
-    ((d.isClosed_whittU _ _).preimage continuous_subtypeVal)
-    (by rw [hprod]; exact isOpen_univ)
-    (continuous_subtypeVal.continuousAt.preimage_mem_nhds
-      (show B ∩ V₁ ∈ 𝓝 ((1 : ↥L.P) : ↥d.G) from Filter.inter_mem hB1 hV₁))
-  rw [nhds_subtype_eq_comap] at h2
-  obtain ⟨V, hV1, hVsub⟩ := Filter.mem_comap.1 h2
+  obtain ⟨V, hV1, hVsub⟩ := L.exists_nhds_eq_mul (Filter.inter_mem hB1 hV₁)
   refine ⟨V, hV1, (d.signs * B * B) ∩ L.P, ((isCompact_signs.mul hBc).mul hBc).inter_right hPc,
     Set.inter_subset_right, fun m hm hs p hp hpV => ⟨?_, ?_⟩⟩
-  · obtain ⟨y, ⟨hy, hyB⟩, u, ⟨hu, huB⟩, e⟩ := hVsub (a := ⟨p, hp⟩) hpV
-    have e' : p = y * u := congrArg Subtype.val e.symm
+  · obtain ⟨y, hy, hyB, u, hu, huB, e'⟩ := hVsub p hp hpV
     obtain ⟨z, hz, hzy⟩ := hs y hy
     have h3 := h₁ ⟨(m : ↥d.G)⁻¹, L.opp_M.symm ▸ L.M.inv_mem m.property⟩ (InChamber.opp_inv L hm) u
       (L.opp_opp_U.symm ▸ hu) huB.2

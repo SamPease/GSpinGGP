@@ -56,13 +56,9 @@ private theorem exists_subgroup_trivial : ∃ K₁ : Subgroup ↥d.G, IsOpen (K�
       ∀ h : ↥d.H, (h : ↥d.G) ∈ K₁ → d.xi ψ.toAddChar h = 1 := by
   have := totallyDisconnectedSpace_subgroup F d.ambient d.G
   obtain ⟨U, hU, hUχ⟩ := mem_nhds_subtype _ _ _ |>.1 χ.eventually_eq_one
-  have hξ : ∀ᶠ h in 𝓝 (1 : ↥d.H), ψ.toAddChar (d.lam h) = 1 :=
-    (d.continuous_lam.tendsto' 1 0 d.lam_one).eventually
-      (AddChar.setOf_eq_one_mem_nhds_zero ψ.continuous)
-  obtain ⟨U', hU', hUξ⟩ := mem_nhds_subtype _ _ _ |>.1 hξ
+  obtain ⟨U', hU', hUξ⟩ := mem_nhds_subtype _ _ _ |>.1 (d.eventually_xi_eq_one ψ)
   obtain ⟨K₁, ho, hc, hsub⟩ := exists_compactOpenSubgroup_subset _ (inter_mem hU hU')
-  exact ⟨K₁, ho, hc, fun a ha => hUχ (hsub ha).1, fun h hh => by
-    rw [xi, show ψ.toAddChar (d.lam h) = 1 from hUξ (hsub hh).2, Circle.coe_one]⟩
+  exact ⟨K₁, ho, hc, fun a ha => hUχ (hsub ha).1, fun h hh => hUξ (hsub hh).2⟩
 
 /-- For a compact open subgroup `K'` such that `χ` is trivial on `A_G(F) ∩ K'`, the function
 supported on `A_G(F) K'` with value `χ(a)⁻¹` at `a k` is in `𝒞(A_G(F)\G(F), χ⁻¹)`. -/

@@ -330,6 +330,19 @@ def NSimpleRootsLE (n : ℕ) {r : ℕ} (τ : Fin r → Fˣ) (t : List Fˣ) : Pro
     ∀ ht : 0 < t.length, ‖(τ ⟨0, hr⟩ : F)‖ ≤ ‖(t[0] : F)‖ ∧
       (n = 2 → ‖(τ ⟨0, hr⟩ : F) * t[0]‖ ≤ 1)
 
+/-- `|α(a)| ≤ c` for the simple roots `α ∈ Δ_P`, in the coordinates of `NSimpleRootsLE`. -/
+def NSimpleRootsLEWith {F : Type*} [NontriviallyNormedField F] (c : ℝ) (n : ℕ) {r : ℕ}
+    (τ : Fin r → Fˣ) (t : List Fˣ) : Prop :=
+  (∀ (i : ℕ) (hi : i + 1 < r), ‖(τ ⟨i + 1, hi⟩ : F)‖ ≤ c * ‖(τ ⟨i, by omega⟩ : F)‖) ∧
+  ∀ hr : 0 < r, (t = [] → ‖(τ ⟨0, hr⟩ : F)‖ ≤ c) ∧
+    ∀ ht : 0 < t.length, ‖(τ ⟨0, hr⟩ : F)‖ ≤ c * ‖(t[0] : F)‖ ∧
+      (n = 2 → ‖(τ ⟨0, hr⟩ : F) * t[0]‖ ≤ c)
+
+omit [CharZero F] in
+theorem nSimpleRootsLEWith_one {n r : ℕ} (τ : Fin r → Fˣ) (t : List Fˣ) :
+    NSimpleRootsLEWith 1 n τ t ↔ NSimpleRootsLE n τ t := by
+  simp [NSimpleRootsLEWith, NSimpleRootsLE]
+
 /-- **On `A₀⁺ A`, the conditions for all roots in `N` follow from those for the simple roots**
 (the content of Thesis Lemma 8.3.2(i); BP Lemma 6.6.2(i)). Unified over local fields
 (any nontrivially normed field of characteristic zero). -/

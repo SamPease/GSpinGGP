@@ -3,6 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import Mathlib
+import TauCeti.Topology.Algebra.Group.Basic
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 import TauCeti.Topology.LocallyConstant.Compact
 
@@ -15,6 +16,8 @@ General facts about totally disconnected locally compact Hausdorff spaces and gr
   neighbourhood of it;
 * `exists_subgroup_biInvariant_on`: a locally constant function is, on a compact set, bi-invariant
   under some compact open subgroup;
+* `exists_compactOpenSubgroup_conj_mem`: a compact open subgroup all of whose conjugates by a
+  compact set lie in a given neighbourhood of `1`;
 * `exists_compactOpenSubgroup_ge`: every compact subgroup lies in a compact open subgroup.
 
 van Dantzig's theorem itself (every neighbourhood of `1` contains a compact open subgroup) is Tau
@@ -77,6 +80,17 @@ theorem exists_subgroup_biInvariant_on [T2Space G₀] [LocallyCompactSpace G₀]
   refine ⟨K, K.isOpen, hKc, fun c hc k hk k' hk' => ?_⟩
   simpa using hV (k, k') (huv (Set.mk_mem_prod (hKU hk).1 (hKU hk').2)) c hc
 
+/-- For `S` compact and `U` a neighbourhood of `1` there is a compact open subgroup `K` with
+`k⁻¹ K k ⊆ U` for all `k ∈ S`. -/
+theorem exists_compactOpenSubgroup_conj_mem [T2Space G₀] [LocallyCompactSpace G₀]
+    [TotallyDisconnectedSpace G₀] {S : Set G₀} (hS : IsCompact S) {U : Set G₀} (hU : U ∈ 𝓝 1) :
+    ∃ K : Subgroup G₀, IsOpen (K : Set G₀) ∧ IsCompact (K : Set G₀) ∧
+      ∀ κ ∈ K, ∀ k ∈ S, k⁻¹ * κ * k ∈ U := by
+  obtain ⟨V, hV, h⟩ := hS.inv.exists_nhds_one_conj_subset hU
+  obtain ⟨K, ho, hc, hK⟩ := exists_compactOpenSubgroup_subset V hV
+  exact ⟨K, ho, hc, fun κ hκ k hk => by
+    simpa using h k⁻¹ (Set.inv_mem_inv.2 hk) κ (hK hκ)⟩
+
 /-- In a totally disconnected locally compact Hausdorff group, every compact subgroup `K₀` lies in
 a compact open subgroup: `K₀ N` with `N = ⋂_{k ∈ K₀} k U k⁻¹` for a compact open subgroup `U`
 (`N` is open by compactness of `K₀`, and normalized by `K₀`). -/
@@ -87,18 +101,15 @@ theorem exists_compactOpenSubgroup_ge [T2Space G₀] [LocallyCompactSpace G₀]
     let ⟨U, hUc, _⟩ := NonarchimedeanGroup.nhds_one_hasBasis_isCompact_openSubgroup.mem_iff.1
       (Filter.univ_mem (f := 𝓝 (1 : G₀)))
     ⟨U, U.isOpen, hUc⟩
-  have hev : ∀ᶠ x in 𝓝 (1 : G₀), ∀ k ∈ (K₀ : Set G₀), k⁻¹ * x * k ∈ U := by
-    apply hK₀.eventually_forall_of_forall_eventually
-    intro k _
-    have hc : Continuous fun p : G₀ × G₀ => p.2⁻¹ * p.1 * p.2 := by fun_prop
-    exact hc.continuousAt.preimage_mem_nhds (by simpa using hUo.mem_nhds U.one_mem)
+  obtain ⟨N₀, hN₀o, -, hN₀⟩ :=
+    exists_compactOpenSubgroup_conj_mem hK₀ (hUo.mem_nhds U.one_mem)
   let N : Subgroup G₀ := ⨅ k : K₀, U.comap (MulAut.conj (k : G₀)⁻¹).toMonoidHom
   have hmemN : ∀ x, x ∈ N ↔ ∀ k ∈ K₀, k⁻¹ * x * k ∈ U := by
     intro x
     simp only [N, Subgroup.mem_iInf, Subgroup.mem_comap, MulEquiv.coe_toMonoidHom,
       MulAut.conj_apply, inv_inv, Subtype.forall]
   have hNo : IsOpen (N : Set G₀) :=
-    Subgroup.isOpen_of_mem_nhds N (hev.mono fun x hx => (hmemN x).2 hx)
+    Subgroup.isOpen_mono (fun x hx => (hmemN x).2 (hN₀ x hx)) hN₀o
   have hNU : (N : Set G₀) ⊆ U := fun x hx => by
     simpa using (hmemN x).1 hx 1 K₀.one_mem
   have hNc : IsCompact (N : Set G₀) :=

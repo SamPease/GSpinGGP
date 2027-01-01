@@ -181,7 +181,7 @@ theorem xiHG_le_mul_sqrt {C : Set ↥d.G} {x : ↥d.G} {c : ℝ≥0∞} (hc : c 
   exact ENNReal.div_le_of_le_mul' h
 
 /-- `δ₀^{-1/2} δ^{1/2} ≤ √c Ξ^{H\G}(x)` if `vol_{H\G}(x C) ≤ c δ₀ δ⁻¹`. -/
-private theorem sqrt_le_mul_xiHG {C : Set ↥d.G} (hC : (interior C).Nonempty) {x : ↥d.G}
+theorem sqrt_le_mul_xiHG {C : Set ↥d.G} (hC : (interior C).Nonempty) {x : ↥d.G}
     {c : ℝ≥0∞} (hc : c ≠ ⊤) {δ δ₀ : NNReal} (hδ : 0 < δ) (hδ₀ : 0 < δ₀)
     (h : relVol d.mkHG d.weilMeasureHG C x ≤ c * (δ₀ * δ⁻¹ : NNReal)) :
     √(δ₀ : ℝ)⁻¹ * √δ ≤ √c.toReal * d.xiHG C (d.mkHG x) := by
