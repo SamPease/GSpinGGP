@@ -45,9 +45,11 @@ variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {d : GGPData F}
 
 /-- `π(f)` is determined by the coefficients of smooth vectors. -/
 theorem hasWeakOp_unique {π : UnitaryRep ↥d.G} {f : ↥d.G → ℂ} {S S' : π.H →L[ℂ] π.H}
-    (h : HasWeakOp π f S) (h' : HasWeakOp π f S') : S = S' :=
-  eq_of_inner_smoothVectors_eq (d := d) (π := π) fun v hv w hw =>
-    (h v hv w hw).2.symm.trans (h' v hv w hw).2
+    (h : HasWeakOp π f S) (h' : HasWeakOp π f S') : S = S' := by
+  have := totallyDisconnectedSpace_subgroup F d.ambient d.G
+  have hd := dense_smoothVectors_of_compactOpen
+    (fun _ hU => exists_compactOpenSubgroup_subset (G₀ := ↥d.G) _ hU) π
+  exact hd.clm_ext_of_inner hd fun v hv w hw => (h v hv w hw).2.symm.trans (h' v hv w hw).2
 
 /-- `π(∑ f_i) = ∑ π(f_i)`; the sum `R` of the operators is given by its values. -/
 theorem hasWeakOp_sum {ι : Type*} {π : UnitaryRep ↥d.G} (s : Finset ι) {f : ι → ↥d.G → ℂ}
@@ -66,11 +68,10 @@ theorem hasWeakOp_sum {ι : Type*} {π : UnitaryRep ↥d.G} (s : Finset ι) {f :
 theorem hasWeakOp_zero_of_isEquivalent {π π' : UnitaryRep ↥d.G} (hU : π.IsEquivalent π')
     {f : ↥d.G → ℂ} (h : HasWeakOp π' f 0) : HasWeakOp π f 0 := by
   obtain ⟨U, hU⟩ := hU.symm
+  -- in steps, for the elaborator
   have h1 := @HasWeakOp.of_equiv F _ _ d π' π
   have h2 := h1 U hU (f := f) (S := 0) (S' := 0)
-  have h3 : ∀ v, (0 : π.H →L[ℂ] π.H) (U v) = U ((0 : π'.H →L[ℂ] π'.H) v) :=
-    fun _ => (map_zero U).symm
-  exact h2 h3 h
+  exact h2 (fun _ => (map_zero U).symm) h
 
 /-! ## 2. A nonzero Schwartz function, and a function that is not Schwartz -/
 

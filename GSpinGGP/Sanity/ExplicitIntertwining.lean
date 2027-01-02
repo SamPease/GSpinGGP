@@ -43,7 +43,7 @@ private theorem mem_localSmoothVectors_trivialRep (d : GGPData F) (a : (trivialR
   exact (mem_smoothVectors_iff _).2 ⟨⊤, isOpen_univ, fun u _ => trivialRep_ρ_apply _ u a⟩
 
 /-- On the toy datum, `f ↦ f(1)` is the continuous extension of `f ↦ ∫ f ξ` to `𝒞^w`. -/
-private theorem toyD_xiIntegral (χ : CentralCharOn (𝕋)) (ψ : NontrivialAddChar F)
+theorem toyD_xiIntegral (χ : CentralCharOn (𝕋)) (ψ : NontrivialAddChar F)
     (IW : (𝕋).IwasawaDatum) {f : ↥(𝕋).G → ℂ} (hf : f ∈ (𝕋).WeakSchwartzChi χ IW) :
     (𝕋).xiIntegral χ ψ IW f = f 1 := by
   let ℓ : ↥((𝕋).WeakSchwartzChi χ IW) →ₗ[ℂ] ℂ := (LinearMap.proj 1).comp (Submodule.subtype _)
