@@ -170,17 +170,17 @@ end Ind
 
 /-! ## 2. Codimension one -/
 
+/-- The parabolic subgroup of an induction datum with the projection to its Levi quotient. -/
+abbrev GGPData.ParIndData.toParQuot [LocalField F] {d : GGPData F} (D : d.ParIndData) :
+    ParQuot ↥d.G (d.LeviQuot D.FW D.FV) :=
+  @ParQuot.ofNormal _ _ _ D.toIwasawaDecomp
+    ((d.whittU D.FW D.FV).subgroupOf (d.whittB D.FW D.FV)) (d.whittU_normal D.FW D.FV) _
+
 section CodimOne
 
 variable [PAdicField F] {QX : QuadraticForm F X} {d : GGPData F} {e f : Fin (d.r + 1) → Y}
   {hQY' : IsNondeg QY'}
   {hF : IsHypFrame QY (LinearMap.range j.toLinearMap) e f}
-
-/-- The parabolic subgroup of an induction datum with the projection to its Levi quotient. -/
-abbrev GGPData.ParIndData.toParQuot {d : GGPData F} (D : d.ParIndData) :
-    ParQuot ↥d.G (d.LeviQuot D.FW D.FV) :=
-  @ParQuot.ofNormal _ _ _ D.toIwasawaDecomp
-    ((d.whittU D.FW D.FV).subgroupOf (d.whittB D.FW D.FV)) (d.whittU_normal D.FW D.FV) _
 
 section Transport
 

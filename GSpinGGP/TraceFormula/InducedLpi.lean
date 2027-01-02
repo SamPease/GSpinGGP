@@ -13,8 +13,8 @@ import GSpinGGP.TraceFormula.TemperedRankOne
 Thesis Prop. 9.3.7 (Beuzart-Plessis, Astérisque 418, Prop. 7.4.1): for a GGP datum `d`, a parabolic
 subgroup `P = M U` and an irreducible tempered representation `σ` of `M`, let `d'` be the datum of
 the classical part of `M` and `σ'` the corresponding factor of `σ`.  Then `𝓛_{i_P(σ)} ≠ 0` if and
-only if `𝓛_{σ'} ≠ 0`.  The statements use `IsTempIndData`, which contains that `P` is proper; the
-proofs do not use this, so they also cover `P = G`.
+only if `𝓛_{σ'} ≠ 0`.  The statements use `IsTempIndData`, which requires `P` to be proper; the
+proofs do not use properness, and `pairLpiNeZero_ind_flag_iff` also covers `P = G`.
 
 * `GGPData.LpiNeZero_parInd_iff_leviFactor`: the statement, for any central character of `σ'`;
 * `GGPData.LpiNeZero_parInd_iff_centralCharOf`: the same with the central character of `σ'` computed

@@ -151,6 +151,21 @@ end Flag
 
 namespace GGPData
 
+/-- The stabilizer of `Z' ⊂ V₁` is a proper parabolic subgroup if `V₁` is not a hyperbolic
+plane.
+
+Three cases: the statement and the proof are the same over every local field. -/
+theorem isProperFlagPair_stepFlag {F : Type} [NontriviallyNormedField F] [LocalField F]
+    {d : GGPData F} (hd : ¬ IsHypPlane d.auxData.QV) :
+    d.auxData.IsProperFlagPair (.bot _) d.isHypFrame_aux.stepFlag := fun h => by
+  have hF := d.isHypFrame_aux
+  have hQ := d.auxData.nondeg_QV
+  obtain ⟨FL, hlen, htop, hs⟩ := hF.exists_flag_splitting hQ
+  refine hs.flagStab_ne_top hQ (by omega) hd (eq_top_iff.2 fun g _ => ?_)
+  have hg : d.auxData.pair (1, g) ∈ d.auxData.whittB (.bot _) hF.stepFlag := h ▸ trivial
+  exact (mem_flagStab_iff_of_len_le_one (by omega) htop).2
+    ((mem_flagStab_iff_of_len_le_one hF.stepFlag_len hF.stepFlag_top).1 hg.2)
+
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {d : GGPData F}
 
 /-! ## 2. The twists in `(a_M^G)^*` -/
@@ -241,20 +256,6 @@ theorem charQuot_add_apply (L : d.ReducedLeviDatum) {d' : GGPData F} {FW : Isotr
     ← L.unitaryUnramChar_apply, ← L.unitaryUnramChar_apply, h2, mul_one]
 
 end ReducedLeviDatum
-
-/-- The stabilizer of `Z' ⊂ V₁` is a proper parabolic subgroup if `V₁` is not a hyperbolic
-plane.
-
-Three cases: `F` `p`-adic; the statement and the proof are the same over `ℝ`. -/
-theorem isProperFlagPair_stepFlag (hd : ¬ IsHypPlane d.auxData.QV) :
-    d.auxData.IsProperFlagPair (.bot _) d.isHypFrame_aux.stepFlag := fun h => by
-  have hF := d.isHypFrame_aux
-  have hQ := d.auxData.nondeg_QV
-  obtain ⟨FL, hlen, htop, hs⟩ := hF.exists_flag_splitting hQ
-  refine hs.flagStab_ne_top hQ (by omega) hd (eq_top_iff.2 fun g _ => ?_)
-  have hg : d.auxData.pair (1, g) ∈ d.auxData.whittB (.bot _) hF.stepFlag := h ▸ trivial
-  exact (mem_flagStab_iff_of_len_le_one (by omega) htop).2
-    ((mem_flagStab_iff_of_len_le_one hF.stepFlag_len hF.stepFlag_top).1 hg.2)
 
 /-! ## 3. Aligned data -/
 
