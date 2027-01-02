@@ -48,7 +48,7 @@ private theorem exists_subgroup_trivial : ∃ K₁ : Subgroup ↥d.G, IsOpen (K�
 
 /-- For a compact open subgroup `K'` such that `χ` is trivial on `A_G(F) ∩ K'`, the function
 supported on `A_G(F) K'` with value `χ(a)⁻¹` at `a k` is in `𝒞(A_G(F)\G(F), χ⁻¹)`. -/
-private theorem exists_hcSchwartzChi_on_AG_mul (IW : d.IwasawaDatum) {K' : Subgroup ↥d.G}
+theorem exists_hcSchwartzChi_on_AG_mul (IW : d.IwasawaDatum) {K' : Subgroup ↥d.G}
     (hK'o : IsOpen (K' : Set ↥d.G)) (hK'c : IsCompact (K' : Set ↥d.G))
     (hK'χ : ∀ a : ↥d.AG, (a : ↥d.G) ∈ K' → χ.toHom a = 1) :
     ∃ f ∈ d.HCSchwartzChi χ IW,

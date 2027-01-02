@@ -3,6 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.CentralAverage
+import GSpinGGP.Foundations.LogNormCompact
 import GSpinGGP.TraceFormula.ThetaF
 import GSpinGGP.TraceFormula.XiIntegrable
 
@@ -10,15 +11,23 @@ import GSpinGGP.TraceFormula.XiIntegrable
 # The projection `P_χ` on Harish-Chandra Schwartz functions
 
 `P_χ f(g) = ∫_{A_G(F)} χ(a) f(a g) da` (`chiProj`, Thesis §7.1) maps `𝒞(G(F))` to
-`𝒞(A_G(F)\G(F), χ⁻¹)` (`chiProj_mem_HCSchwartzChi`), and for a representation `π` with central
+`𝒞(A_G(F)\G(F), χ⁻¹)` (`chiProj_mem_HCSchwartzChi`), and is surjective (`exists_chiProj_eq`,
+`image_chiProj_eq_HCSchwartzChi`). For a representation `π` with central
 character `χ` on `A_G(F)` the coefficients of `π(P_χ f)`, an integral over `A_G(F)\G(F)`, are those
 of `π(f)`, an integral over `G(F)`, up to the choice of measures (`exists_integral_chiProj_mul_eq`).
 
 The estimate is `∫_{A_G(F)} σ_G(a g)^{-(n+D)} da ≪ σ_{A_G\G}(g)^{-n}` for a suitable `D`; the
 integrability of `σ_G^{-D}` on `A_G(F)` is deduced from that of `Ξ² σ_G^{-D}` on `G(F)`.
 
-**Three cases.**  Both statements are the same over `ℝ` and `ℂ`; there the first also needs the
-bounds for the derivatives `R(u) L(v) P_χ f = P_χ (R(u) L(v) f)`.
+A preimage of `f ∈ 𝒞(A_G(F)\G(F), χ⁻¹)` under `P_χ` is `κ f`, for a cutoff `κ` along `A_G(F)` with
+`∫_{A_G(F)} κ(a g) da = 1` and `σ_G ≪ σ_{A_G\G}` on its support (`IsLogNorm.exists_central_cutoff`).
+
+**Three cases.**  The statements are the same over `ℝ` and `ℂ`.  There the first also needs the
+bounds for the derivatives `R(u) L(v) P_χ f = P_χ (R(u) L(v) f)`, and for the surjectivity `κ` has
+to be smooth with all derivatives `R(u) L(v) κ` bounded.  Such a `κ` does not come from
+`IsLogNorm.exists_central_cutoff`; it is `φ ∘ H_G`, with `φ ∈ C_c^∞(𝔞_G)` and `H_G : G(F) → 𝔞_G` the
+Harish-Chandra homomorphism, whose derivatives are linear combinations of the `(∂^α φ) ∘ H_G`.  The
+invariance under `K'` in `exists_chiProj_eq_of_isBiInvariant` is non-archimedean.
 -/
 
 noncomputable section
@@ -117,6 +126,86 @@ theorem chiProj_mem_HCSchwartzChi (IW : d.IwasawaDatum) {f : ↥d.G → ℂ}
         have := (hΞ g).ne'
         have := (pow_pos hι n).ne'
         field_simp
+
+/-- A function that is bi-invariant under a compact subgroup `K'` and under an open subgroup `K₁` is
+bi-invariant under a compact open subgroup containing `K'`. -/
+private theorem exists_compactOpen_ge_of_isBiInvariant {f : ↥d.G → ℂ} {K' K₁ : Subgroup ↥d.G}
+    (hK'c : IsCompact (K' : Set ↥d.G)) (hK' : IsBiInvariant K' f)
+    (hK₁o : IsOpen (K₁ : Set ↥d.G)) (hK₁ : IsBiInvariant K₁ f) :
+    ∃ K : Subgroup ↥d.G, IsOpen (K : Set ↥d.G) ∧ IsCompact (K : Set ↥d.G) ∧ K' ≤ K ∧
+      IsBiInvariant K f := by
+  have := totallyDisconnectedSpace_subgroup F d.ambient d.G
+  obtain ⟨K₂, ho, hc, hle⟩ := exists_compactOpenSubgroup_ge K' hK'c
+  -- the group of all `k` under which `f` is invariant on both sides
+  let H : Subgroup ↥d.G :=
+    { carrier := {k | ∀ g, f (k * g) = f g ∧ f (g * k) = f g}
+      one_mem' := fun g => by simp
+      mul_mem' := fun {a b} ha hb g => by
+        rw [mul_assoc, (ha _).1, (hb _).1, ← mul_assoc, (hb _).2, (ha _).2]
+        exact ⟨rfl, rfl⟩
+      inv_mem' := fun {a} ha g => by
+        rw [← (ha (a⁻¹ * g)).1, ← (ha (g * a⁻¹)).2, mul_inv_cancel_left, inv_mul_cancel_right]
+        exact ⟨rfl, rfl⟩ }
+  have hHo : IsOpen (H : Set ↥d.G) := Subgroup.isOpen_mono (fun k hk => hK₁ k hk) hK₁o
+  exact ⟨K₂ ⊓ H, ho.inter hHo, hc.inter_right (H.isClosed_of_isOpen hHo),
+    le_inf hle fun k hk => hK' k hk, fun k hk => hk.2⟩
+
+/-- **Surjectivity of `P_χ : 𝒞(G(F)) → 𝒞(A_G(F)\G(F), χ⁻¹)`, at a fixed level**: an
+`f ∈ 𝒞(A_G(F)\G(F), χ⁻¹)` that is bi-invariant under a compact subgroup `K'` is `P_χ f₀` for a
+bi-`K'`-invariant `f₀ ∈ 𝒞(G(F))`.
+
+Proof: `f` is bi-invariant under a compact open subgroup `K ⊇ K'`, and `f₀ = κ f` with the
+bi-`K`-invariant cutoff `κ` of `IsLogNorm.exists_central_cutoff`.
+
+Over `ℝ` and `ℂ` the statement is `exists_chiProj_eq`, without the level. -/
+theorem exists_chiProj_eq_of_isBiInvariant {IW : d.IwasawaDatum} {f : ↥d.G → ℂ}
+    (hf : f ∈ d.HCSchwartzChi χ IW) {K' : Subgroup ↥d.G}
+    (hK'c : IsCompact (K' : Set ↥d.G)) (hK' : IsBiInvariant K' f) :
+    ∃ f₀ : ↥d.G → ℂ, LocalIsSchwartz F IW.xiHC d.logNormG f₀ ∧ IsBiInvariant K' f₀ ∧
+      chiProj d χ f₀ = f := by
+  obtain ⟨⟨K₁, hK₁o, -, hK₁⟩, hχ, hdecay⟩ := (d.mem_HCSchwartzChi_iff χ).1 hf
+  obtain ⟨K, hKo, hKc, hle, hK⟩ := exists_compactOpen_ge_of_isBiInvariant d hK'c hK' hK₁o hK₁
+  obtain ⟨κ, C, hC, hκ, hκK, hκint, hκσ⟩ := d.isLogNorm_logNormG.exists_central_cutoff d.isClosed_AG
+    d.AG_le_center (isCompact_logNorm_le d.isClosed_G) hKo hKc
+  have hbi : IsBiInvariant K ((fun g => (κ g : ℂ)) * f) := fun k hk g => by
+    simp only [Pi.mul_apply, hκK k hk g, hK k hk g, and_self]
+  refine ⟨(fun g => (κ g : ℂ)) * f, localIsSchwartz_iff.2 ⟨⟨K, hKo, hKc, hbi⟩, fun n => ?_⟩,
+    fun k hk => hbi k (hle hk), chiProj_mul_of_integral_eq_one d χ (fun g => ?_) hχ⟩
+  · obtain ⟨M, hM⟩ := hdecay n
+    refine ⟨C * (1 + C) ^ n * M, Set.forall_mem_range.2 fun g => ?_⟩
+    have hM' : ‖f g‖ * (IW.xiHC g)⁻¹ * d.logNormModAG g ^ n ≤ M := hM ⟨g, rfl⟩
+    have hΞ : 0 ≤ (IW.xiHC g)⁻¹ := inv_nonneg.2 (IW.toIwasawaDecomp.xi_pos g).le
+    have hσ := d.isLogNorm_logNormG.nonneg g
+    have hσ' := d.isLogNorm_logNormModAG.nonneg g
+    simp only [Pi.mul_apply, norm_mul, Complex.norm_real, Real.norm_of_nonneg (hκ g).1]
+    by_cases h0 : κ g = 0
+    · rw [h0]
+      simp only [zero_mul]
+      exact mul_nonneg (by positivity) (le_trans (by positivity) hM')
+    · have h1 : d.logNormG g ≤ (1 + C) * d.logNormModAG g :=
+        (hκσ g h0).trans (d.isLogNorm_logNormModAG.add_le_mul hC g)
+      calc κ g * ‖f g‖ * (IW.xiHC g)⁻¹ * d.logNormG g ^ n
+          ≤ C * ‖f g‖ * (IW.xiHC g)⁻¹ * ((1 + C) * d.logNormModAG g) ^ n := by
+            gcongr
+            exact (hκ g).2
+        _ = C * (1 + C) ^ n * (‖f g‖ * (IW.xiHC g)⁻¹ * d.logNormModAG g ^ n) := by
+            rw [mul_pow]; ring
+        _ ≤ C * (1 + C) ^ n * M := by gcongr
+  · exact integral_complex_ofReal.trans (by rw [hκint g, Complex.ofReal_one])
+
+/-- **Surjectivity of `P_χ : 𝒞(G(F)) → 𝒞(A_G(F)\G(F), χ⁻¹)`**: every `f ∈ 𝒞(A_G(F)\G(F), χ⁻¹)` is
+`P_χ f₀` for some `f₀ ∈ 𝒞(G(F))`. -/
+theorem exists_chiProj_eq {IW : d.IwasawaDatum} {f : ↥d.G → ℂ} (hf : f ∈ d.HCSchwartzChi χ IW) :
+    ∃ f₀ : ↥d.G → ℂ, LocalIsSchwartz F IW.xiHC d.logNormG f₀ ∧ chiProj d χ f₀ = f := by
+  obtain ⟨⟨K', -, hK'c, hK'⟩, -⟩ := (d.mem_HCSchwartzChi_iff χ).1 hf
+  obtain ⟨f₀, h1, -, h2⟩ := exists_chiProj_eq_of_isBiInvariant d χ hf hK'c hK'
+  exact ⟨f₀, h1, h2⟩
+
+/-- **`P_χ(𝒞(G(F))) = 𝒞(A_G(F)\G(F), χ⁻¹)`.** -/
+theorem image_chiProj_eq_HCSchwartzChi (IW : d.IwasawaDatum) :
+    chiProj d χ '' {f₀ | LocalIsSchwartz F IW.xiHC d.logNormG f₀} = d.HCSchwartzChi χ IW :=
+  Set.Subset.antisymm (Set.image_subset_iff.2 fun _ h => chiProj_mem_HCSchwartzChi d χ IW h)
+    fun _ hf => exists_chiProj_eq d χ hf
 
 /-- `𝒞(A_G(F)\G(F), χ⁻¹)` is stable under scalars. -/
 theorem const_mul_mem_HCSchwartzChi {IW : d.IwasawaDatum} {f : ↥d.G → ℂ}
