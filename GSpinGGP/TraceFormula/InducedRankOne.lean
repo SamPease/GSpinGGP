@@ -388,6 +388,10 @@ has rank at most one on `localSmoothVectors F π`, and every irreducible `τ` em
 and equivariantly into `π` satisfies `m(τ) ≠ 0 → 𝓛_τ ≠ 0` (`h921`), then `m(π) ≤ 1`, and
 `m(π) = 0` if `𝓛_π = 0` (Beuzart-Plessis, Astérisque 418, proof of Cor. 7.6.1(i), pp. 183–184).
 
+Admissibility of `π` follows from the finite length of its smooth part (`π` is then a finite
+orthogonal sum of irreducible unitary representations, each admissible); that derivation is not
+formalized here, and every use has the hypothesis at hand, so it is kept as a hypothesis.
+
 For `F` non-archimedean, as `Lpi` is.  Over `ℝ` and `ℂ` the statement is the same, with finite
 length of the underlying Harish-Chandra module. -/
 theorem mult_le_one_and_eq_zero_of_Lpi_rank_le_one_of_isFiniteLength
