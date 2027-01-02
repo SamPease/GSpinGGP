@@ -1689,6 +1689,12 @@ def GSpin.map {V₁ V₂ : Type*} [AddCommGroup V₁] [Module K V₁] [Module.Fi
       CliffordAlgebra.map f ((g : (CliffordAlgebra Q₁)ˣ) : CliffordAlgebra Q₁) :=
   rfl
 
+/-- `GSpin.map` of the identity is the identity. -/
+theorem GSpin.map_refl {V : Type*} [AddCommGroup V] [Module K V] [Module.Finite K V]
+    {Q : QuadraticForm K V} (hQ : IsNondeg Q) (g : GSpin Q) :
+    GSpin.map (QuadraticMap.IsometryEquiv.refl Q).toIsometry hQ g = g :=
+  Subtype.ext (Units.ext (AlgHom.congr_fun (CliffordAlgebra.map_id Q) _))
+
 /-- `GSpin.map` of an isometric embedding `f` maps `u w` to `f(u) f(w)`. -/
 theorem GSpin.map_gspinPair {K : Type*} [Field K] [Invertible (2 : K)] {V₁ V₂ : Type*}
     [AddCommGroup V₁] [Module K V₁] [Module.Finite K V₁] [AddCommGroup V₂] [Module K V₂]

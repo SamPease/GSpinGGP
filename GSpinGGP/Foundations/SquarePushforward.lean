@@ -27,8 +27,8 @@ Given an additive Haar measure `μF` on a local field `F`, pulling back `|t|_F�
 
 ## Main results
 
-* `isHaarMeasure_mulHaarF`, `map_val_mulHaarF`, `lintegral_eq_lintegral_mulHaarF`: basic properties
-  of `mulHaarF μF`.
+* `isHaarMeasure_mulHaarF`, `map_val_mulHaarF`, `lintegral_eq_lintegral_mulHaarF`,
+  `integral_eq_integral_mulHaarF`: basic properties of `mulHaarF μF`.
 * `lintegral_inv_mul_absF_sq_inv`, `lintegral_inv_absF_sq_compl_unitBall_le`: inversion change of
   variables `∫⁻ |t|⁻² g(t⁻¹) dt = ∫⁻ g(t) dt` and the resulting tail bound outside `B(0, 1)`.
 * `isOpen_isSquare_ne_zero`, `isOpen_not_isSquare_ne_zero`: openness of nonzero squares and
@@ -127,6 +127,20 @@ theorem lintegral_eq_lintegral_mulHaarF [LocalField F] [IsUltrametricDist F] [Me
   have habs : 0 < absF s := absF_pos hs
   simp only [Pi.mul_apply, ← mul_assoc, ← ENNReal.ofReal_mul (inv_nonneg.mpr habs.le),
     inv_mul_cancel₀ habs.ne', ENNReal.ofReal_one, one_mul]
+
+/-- Relating Bochner integrals over `(F, μF)` and `(Fˣ, mulHaarF μF)`. -/
+theorem integral_eq_integral_mulHaarF [LocalField F] [IsUltrametricDist F] [MeasurableSpace F]
+    [BorelSpace F] (μF : Measure F) [μF.IsAddHaarMeasure] {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (g : F → E) :
+    ∫ s : F, g s ∂μF = ∫ u : Fˣ, absF (u : F) • g u ∂(mulHaarF μF) := by
+  rw [← Units.measurableEmbedding_val₀.integral_map (fun s : F => absF s • g s),
+    map_val_mulHaarF]
+  refine Eq.trans ?_ (integral_withDensity_eq_integral_smul
+    continuous_absF.measurable.inv.real_toNNReal _).symm
+  refine integral_congr_ae ((μF.ae_ne 0).mono fun s hs => ?_)
+  have h0 := absF_pos hs
+  simp only [NNReal.smul_def, Pi.inv_apply, Real.coe_toNNReal _ (inv_nonneg.2 h0.le), smul_smul,
+    inv_mul_cancel₀ h0.ne', one_smul]
 
 /-- Inversion change of variables on `F`: `∫⁻ |t|⁻² g(t⁻¹) dt = ∫⁻ g(t) dt`. -/
 theorem lintegral_inv_mul_absF_sq_inv [LocalField F] [IsUltrametricDist F] [MeasurableSpace F]

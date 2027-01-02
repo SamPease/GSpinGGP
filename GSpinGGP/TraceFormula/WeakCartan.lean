@@ -7,6 +7,7 @@ import GSpinGGP.TraceFormula.GoodParabolic
 import TauCeti.LinearAlgebra.Determinant.Basic
 import GSpinGGP.Foundations.LogNormCompact
 import GSpinGGP.GGP.Cocharacter
+import GSpinGGP.GGP.TorusScaling
 
 /-!
 # The weak Cartan decomposition of `G` and the reduction from `G` to `G₀`
@@ -18,7 +19,8 @@ Let `d` be a GGP datum, `V = W ⊕ ⟨z₀⟩ ⊕ ⟨z_{±1}, …, z_{±r}⟩`, 
 (`GGPData.Pbar`, kernel the central scalars) and pulled back to `G`.
 
 * `GGPData.extV0`: `SO(V₀) ⊆ SO(V)`, `g ↦ g ⊕ 1`; `GGPData.torusZ`: the split torus `A ≅ GL₁^r`
-  of the Levi, `a(τ) z_{±k} = τ_{k-1}^{±1} z_{±k}`.
+  of the Levi, `a(τ) z_{±k} = τ_{k-1}^{±1} z_{±k}`. `GGPData.isTorusScaling_iff`: `S ∈ GSpin(V)`
+  scales `z_j` by `u^j` iff it acts on `V` by `a(τ)`, `τ_k = u^{k+1}`.
 * **Reduction from `G` to `G₀`** (Thesis proof of Prop. 8.1.1(iii), Section 8):
   `GGPData.logNormSO_add_le_of_cone` is the first inequality of Thesis Prop. 8.1.1(iii)
   (BP (6.4.1)) for `G` on the cone `A₀⁺ A(F)`. For `h ∈ H` and `y` in the cone, `P̄(h) y`
@@ -833,6 +835,35 @@ theorem stdBasis_inr (i : Fin (2 * d.r + 1)) : d.stdBasis (Sum.inr i) = d.zV ((i
 theorem stdBasis_inl (j : Fin d.m) : d.stdBasis (Sum.inl j) = (Pi.single j 1, 0) :=
   Prod.ext (by rw [stdBasis, Basis.prod_apply_inl_fst, Pi.basisFun_apply])
     (Basis.prod_apply_inl_snd _ _ _)
+
+variable {d} in
+/-- `S` scales `z_j` by `u^j` and fixes `W` iff it acts on `V` by the torus element `a(τ)`,
+`τ_k = u^{k+1}`. -/
+theorem isTorusScaling_iff {u : Fˣ} {S : GSpin d.QV} :
+    d.IsTorusScaling u S ↔ specP d.QV S = d.torusZ fun k => u ^ ((k : ℕ) + 1) := by
+  have hz : ∀ j : ℤ, |j| ≤ d.r →
+      d.torusZ (fun k => u ^ ((k : ℕ) + 1)) (d.zV j) = ((u ^ j : Fˣ) : F) • d.zV j := by
+    intro j hj
+    rw [d.torusZ_zV _ hj]
+    have := abs_le.1 hj
+    congr 2
+    unfold torusCoeff
+    split_ifs with h h'
+    · change u ^ _ = _
+      rw [← zpow_natCast]; congr 1; simp only at h ⊢; omega
+    · change (u ^ _)⁻¹ = _
+      rw [← zpow_natCast, ← zpow_neg]; congr 1; simp only at h' ⊢; omega
+    · rw [show j = 0 by simp only at h h'; omega, zpow_zero]
+  have hw : ∀ w, d.torusZ (fun k => u ^ ((k : ℕ) + 1)) (w, 0) = (w, 0) := fun w => by
+    rw [torusZ_apply]
+    exact Prod.ext rfl (funext fun _ => mul_zero _)
+  refine ⟨fun hS => LinearEquiv.toLinearMap_injective (d.stdBasis.ext fun j => ?_),
+    fun hS => ⟨fun w => by rw [hS, hw], fun j hj => by rw [hS, hz j hj]⟩⟩
+  change specP d.QV S _ = d.torusZ _ _
+  rcases j with j | i
+  · rw [stdBasis_inl, hS.apply_inl, hw]
+  · have hi : |((i : ℕ) : ℤ) - d.r| ≤ d.r := by rw [abs_le]; omega
+    rw [stdBasis_inr, hS.apply_zV _ hi, hz _ hi]
 
 theorem mem_flag_sub_of_le {k : ℕ} (hkr : k ≤ d.r) {i : Fin (d.flag.len + 1)}
     (hi : d.r - k < (i : ℕ)) : d.zV (k : ℤ) ∈ d.flag.sub i :=
