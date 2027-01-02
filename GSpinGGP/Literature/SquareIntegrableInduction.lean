@@ -52,7 +52,7 @@ The axioms use the following identifications.
   si tous les coefficients de `π` sont de carré intégrable sur `A_G \ G`."  For `ω` a unitary
   representation of `M(F)` with `L.IsSquareIntegrable ω`, the representation on `ω^∞` is
   irreducible and admissible (P. Cartier's corollary of Bernstein's theorem, the axioms
-  `cartier_smoothVectors_dense_admissible` and `cartier_admissible_leviQuot`), its central
+  `cartier_admissible` and `cartier_admissible_leviQuot`), its central
   character is unitary, and its coefficients are the `m ↦ ⟨ω(m) v, w⟩`, `v, w ∈ ω^∞`, since the
   smooth dual of an admissible unitary representation is its complex conjugate.  So `ω^∞` is
   square-integrable in Waldspurger's sense.  Conversely, let `(ω, E)` be irreducible and

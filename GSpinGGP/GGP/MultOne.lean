@@ -20,7 +20,7 @@ import GSpinGGP.GGP.UnitaryCharacters
   of `G(F)` (Thesis Thm 5.5.1), as a corollary of `mult_le_one_of_isIrreducible`.
 
 All three theorems bind `[PAdicField F]` (inherited from `flath_tensor_decomposition`,
-`panYan_mult_le_one`, and `cartier_smoothVectors_dense_admissible`), with `F : Type*`.
+`panYan_mult_le_one`, and `cartier_admissible`), with `F : Type*`.
 -/
 
 open MeasureTheory Topology
@@ -68,7 +68,7 @@ theorem mult_le_one_of_isIrreducible_smoothRep (d : GGPData F) (ψ : NontrivialA
 /-- **Multiplicity at most one for any irreducible unitary representation of `G(F)`**:
 `m(π) ≤ 1`, combining Cartier's Corollary 2.3 (`smoothRep_isIrreducible_isAdmissible`) with
 `mult_le_one_of_isIrreducible_smoothRep`. Non-archimedean (`[PAdicField F]` from
-`cartier_smoothVectors_dense_admissible`, `flath_tensor_decomposition`, and `panYan_mult_le_one`).
+`cartier_admissible`, `flath_tensor_decomposition`, and `panYan_mult_le_one`).
 -/
 theorem mult_le_one_of_isIrreducible (d : GGPData F) (ψ : NontrivialAddChar F)
     (π : UnitaryRep ↥d.G) :
