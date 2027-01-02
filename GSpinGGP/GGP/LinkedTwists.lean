@@ -108,9 +108,6 @@ theorem indicator_linkedTwists {T : L.aMDual → (d.parInd D).H →L[ℂ] (d.par
       D.IsBiInvariantSectionOn L hL S K' ((D.linkedTwists L hL ν₀).indicator T) ∧
       D.IsIntertwiningInvariantOn L hL S ((D.linkedTwists L hL ν₀).indicator T) := by
   classical
-  have h0 (ν : L.aMDual) : D.twistConj L hL ν 0 = 0 := by
-    refine ContinuousLinearMap.ext fun v => ?_
-    exact map_zero (D.twistEquiv L hL ν)
   refine ⟨fun ν hν => ?_, fun ν hν k hk => ?_, fun ν hν ν' hν' A hA => ?_⟩
   · by_cases h : ν ∈ D.linkedTwists L hL ν₀
     · rw [funext fun x : ↥L.aMGDual =>
@@ -122,7 +119,7 @@ theorem indicator_linkedTwists {T : L.aMDual → (d.parInd D).H →L[ℂ] (d.par
   · by_cases h : ν ∈ D.linkedTwists L hL ν₀
     · rw [Set.indicator_of_mem h]
       exact hK ν hν k hk
-    · rw [Set.indicator_of_notMem h, h0]
+    · rw [Set.indicator_of_notMem h, twistConj_zero]
       exact ⟨ContinuousLinearMap.comp_zero _, ContinuousLinearMap.zero_comp _⟩
   · rcases eq_or_ne A 0 with rfl | hA0
     · rw [ContinuousLinearMap.zero_comp, ContinuousLinearMap.comp_zero]
@@ -130,8 +127,9 @@ theorem indicator_linkedTwists {T : L.aMDual → (d.parInd D).H →L[ℂ] (d.par
     by_cases h : ν ∈ D.linkedTwists L hL ν₀
     · rw [Set.indicator_of_mem h, Set.indicator_of_mem (hiff.1 h)]
       exact hinv ν hν ν' hν' A hA
-    · rw [Set.indicator_of_notMem h, Set.indicator_of_notMem (mt hiff.2 h), h0, h0,
-        ContinuousLinearMap.zero_comp, ContinuousLinearMap.comp_zero]
+    · rw [Set.indicator_of_notMem h, Set.indicator_of_notMem (mt hiff.2 h),
+        twistConj_zero, twistConj_zero, ContinuousLinearMap.zero_comp,
+        ContinuousLinearMap.comp_zero]
 
 variable (D L hL) in
 /-- **A section supported on the twists linked to `ν₀`, with a prescribed value at `ν₀`.**  Let `K'`

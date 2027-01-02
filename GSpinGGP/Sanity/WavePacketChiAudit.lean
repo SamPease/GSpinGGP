@@ -162,8 +162,7 @@ theorem exists_testSection_ne_zero (ν : L.aMDual) {v : (d.parInd (D.unramTwist 
   have h2 : opOf (d.parInd (D.unramTwist L hL ν)) ((K : Set ↥d.G).indicator 1) v = _ • v :=
     apply_opOf_indicator hKo hKc (ContinuousLinearMap.id ℂ _) fun k hk => hvU k (hK hk)
   rw [← h1, h0] at h2
-  have h3 : D.twistConj L hL ν 0 v = 0 := map_zero (D.twistEquiv L hL ν)
-  rw [h3] at h2
+  rw [ParIndData.twistConj_zero] at h2
   exact smul_ne_zero (integral_indicator_one_ne_zero hKo hKc ⟨1, K.one_mem⟩) hv0 h2.symm
 
 /-! ## 3. Necessity of the invariance -/

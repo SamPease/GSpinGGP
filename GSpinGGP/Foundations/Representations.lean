@@ -328,6 +328,16 @@ def IsAdmissible (π : UnitaryRep G) : Prop :=
   ∀ K : Subgroup G, IsOpen (K : Set G) → IsCompact (K : Set G) →
     FiniteDimensional ℂ ↥(fixedSpace π K)
 
+/-- A unitary representation with an injective equivariant linear map to an admissible one is
+admissible. -/
+theorem UnitaryRep.isAdmissible_of_injective {π π' : UnitaryRep G} (hπ' : IsAdmissible π')
+    (S : π.H →ₗ[ℂ] π'.H) (hinj : Function.Injective S) (hS : ∀ g v, S (π.ρ g v) = π'.ρ g (S v)) :
+    IsAdmissible π := fun K hKo hKc =>
+  have := hπ' K hKo hKc
+  Module.Finite.of_injective (S.restrict (p := fixedSpace π K) (q := fixedSpace π' K)
+    fun v hv k hk => (hS k v).symm.trans (congrArg S (hv k hk)))
+    fun _ _ h => Subtype.ext (hinj (congrArg Subtype.val h))
+
 /-- `f` is bi-`K`-invariant. -/
 def IsBiInvariant (K : Subgroup G) (f : G → ℂ) : Prop :=
   ∀ k ∈ K, ∀ g, f (k * g) = f g ∧ f (g * k) = f g

@@ -216,9 +216,6 @@ private theorem continuous_out {Y : Type*} [TopologicalSpace Y] {Φ : ↥d.H →
     Continuous fun q : d.HmodAGH => Φ (Quotient.out q) :=
   continuous_comp_out_of_invariant _ hc fun _ _ hn => hΦ _ _ (QuotientGroup.mk_mul_of_mem _ hn)
 
-private theorem continuous_lam_out : Continuous fun q : d.HmodAGH => d.lam (Quotient.out q) :=
-  continuous_out d.continuous_lam fun _ _ => d.lam_eq_of_mk_eq
-
 variable {d χ IW}
 
 /-! ### The scaling automorphism -/
@@ -957,7 +954,7 @@ private theorem continuous_of_mem {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchwart
   exact (isLocallyConstant_of_mul_right_invariant hK'o fun x k hk => (hK' k hk x).2).continuous
 
 /-- `f ξ` is continuous on `H(F)/A_{G,H}(F)`. -/
-private theorem continuous_integrand {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchwartzChi χ IW) :
+theorem continuous_mul_xi_out {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchwartzChi χ IW) :
     Continuous fun q : d.HmodAGH =>
       f (Quotient.out q : ↥d.H) * d.xi ψ.toAddChar (Quotient.out q) :=
   continuous_out (Φ := fun h : ↥d.H => f h * d.xi ψ.toAddChar h)
@@ -1013,7 +1010,7 @@ theorem integrableOn_xiTrunc {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchwartzChi 
   obtain ⟨n, hn⟩ := (mem_weakSchwartzChi_iff.1 hf).2.2
   obtain ⟨B, hB, -, hle⟩ := exists_integrable_majorant IW n c
   refine Integrable.mono' (hB.const_mul (d.weakSeminorm IW n f)).integrableOn
-    (continuous_integrand ψ hf).aestronglyMeasurable
+    (continuous_mul_xi_out ψ hf).aestronglyMeasurable
     (ae_restrict_of_forall_mem (d.measurableSet_trunc c) fun q hq => ?_)
   rw [norm_mul, norm_xi, mul_one]
   exact (hn.norm_le _).trans (mul_le_mul_of_nonneg_left (hle q hq) (weakSeminorm_nonneg n f))
@@ -1265,7 +1262,7 @@ private theorem integrable_of_mem_HCSchwartzChi {f : ↥d.G → ℂ} (hf : f ∈
   obtain ⟨C, hC⟩ := ((d.mem_HCSchwartzChi_iff χ).1 hf).2.2 N
   have hξ0 := IW.toIwasawaDecomp.xi_nonneg
   refine (hint.const_mul (C * C₁ ^ N)).mono'
-    (continuous_integrand ψ (HCSchwartzChi_subset_weakSchwartzChi d χ IW hf)).aestronglyMeasurable
+    (continuous_mul_xi_out ψ (HCSchwartzChi_subset_weakSchwartzChi d χ IW hf)).aestronglyMeasurable
     (Eventually.of_forall fun q => ?_)
   set h : ↥d.H := Quotient.out q
   have hA := d.isLogNorm_logNormModAG.pos h

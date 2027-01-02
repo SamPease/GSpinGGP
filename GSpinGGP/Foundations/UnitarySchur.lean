@@ -131,4 +131,22 @@ theorem biInvariant_mem_fixedSpace {G : Type*} [Group G] [TopologicalSpace G]
     ContinuousLinearMap.adjoint_inner_left, ContinuousLinearMap.adjoint_inner_left]
   exact congrArg (inner ℂ v) (DFunLike.congr_fun (hT k⁻¹ (K.inv_mem hk)).2 x)
 
+/-- If `T` is bi-invariant under an open subgroup `K`, then `T π(x)` is bi-invariant under a
+smaller open subgroup, which depends only on `K` and `x`. -/
+theorem exists_biInvariant_comp_rho {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] {K : Subgroup G} (hK : IsOpen (K : Set G)) (x : G) :
+    ∃ K₁ ≤ K, IsOpen (K₁ : Set G) ∧ ∀ (π : UnitaryRep G) (T : π.H →L[ℂ] π.H),
+      (∀ k ∈ K, π.ρ k ∘L T = T ∧ T ∘L π.ρ k = T) →
+        ∀ k ∈ K₁, π.ρ k ∘L (T ∘L π.ρ x) = T ∘L π.ρ x ∧ (T ∘L π.ρ x) ∘L π.ρ k = T ∘L π.ρ x := by
+  refine ⟨K ⊓ K.comap (MulAut.conj x).toMonoidHom, inf_le_left, hK.inter (hK.preimage ?_),
+    fun π T hT k hk => ⟨?_, ?_⟩⟩
+  · change Continuous fun k => x * k * x⁻¹
+    fun_prop
+  · rw [← ContinuousLinearMap.comp_assoc, (hT k hk.1).1]
+  · have h2 : T ∘L π.ρ (x * k * x⁻¹) = T := (hT _ hk.2).2
+    have h1 : π.ρ x ∘L π.ρ k = π.ρ (x * k * x⁻¹) ∘L π.ρ x := by
+      change π.ρ x * π.ρ k = π.ρ _ * π.ρ x
+      rw [← map_mul, ← map_mul, inv_mul_cancel_right]
+    rw [ContinuousLinearMap.comp_assoc, h1, ← ContinuousLinearMap.comp_assoc, h2]
+
 end GSpinGGP

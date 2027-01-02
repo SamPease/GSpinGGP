@@ -519,6 +519,10 @@ theorem sameWtSpaces_of_M_eq (hM : L'.M = L.M) : SameWtSpacesW L L' ∧ SameWtSp
     range_wtSpan_eq_of_flagLevi_eq d.nondeg_QV L.hsV L'.hsV L.reducedV L'.reducedV hτ
       (hV.antisymm hV')⟩
 
+/-- `A_M(F)` depends only on `M`. -/
+theorem AMF_eq_of_M_eq (hM : L'.M = L.M) : L'.AMF = L.AMF :=
+  AMF_eq_of_sameWtSpaces (sameWtSpaces_of_M_eq hM).1 (sameWtSpaces_of_M_eq hM).2
+
 end ReducedLeviDatum
 
 /-! ## 4. Image of a Levi datum under orthogonal automorphisms -/
