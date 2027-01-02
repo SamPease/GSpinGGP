@@ -1005,6 +1005,14 @@ instance whittU_normal (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV) :
     rw [map_mul, map_mul, map_inv]
     exact flagUnip_conj hk.2 hh.2
 
+/-- `x⁻¹ u x ∈ U(F)` for `x ∈ P(F)`, `u ∈ U(F)`. -/
+theorem inv_mul_mul_mem_whittU {d : GGPData F} {FW : IsotropicFlag d.QW} {FV : IsotropicFlag d.QV}
+    {x : ↥d.G} (hxP : x ∈ d.whittB FW FV) {u : ↥d.G} (hu : u ∈ d.whittU FW FV) :
+    x⁻¹ * u * x ∈ d.whittU FW FV := by
+  have h := (Subgroup.normal_subgroupOf_iff (d.whittU_le_whittB FW FV)).1
+    (d.whittU_normal FW FV) u x⁻¹ hu ((d.whittB FW FV).inv_mem hxP)
+  rwa [inv_inv] at h
+
 /-- The Levi quotient `P/U ≅ M` of `P = P_{F_W} × P_{F_V}`.  We use the canonical quotient rather
 than a Levi complement (which would need a choice of complementary isotropic subspaces). -/
 abbrev LeviQuot (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV) : Type _ :=
@@ -1415,6 +1423,10 @@ instance (priority := 1100) measurableSpace_leviQuot : MeasurableSpace (d.LeviQu
   borel _
 
 instance borelSpace_leviQuot : BorelSpace (d.LeviQuot FW FV) := ⟨rfl⟩
+
+/-- `U(F)` is second countable (a subspace of `G(F)`). -/
+instance secondCountableTopology_whittU : SecondCountableTopology ↥(d.whittU FW FV) :=
+  Topology.IsEmbedding.subtypeVal.secondCountableTopology
 
 /-- `P(F)` is second countable (a subspace of `G(F)`). -/
 instance secondCountableTopology_whittB : SecondCountableTopology ↥(d.whittB FW FV) :=

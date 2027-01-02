@@ -8,6 +8,7 @@ import GSpinGGP.TraceFormula.EllipticCompact
 import GSpinGGP.TraceFormula.FlagLevi
 import GSpinGGP.TraceFormula.GoodDomainSat
 import GSpinGGP.TraceFormula.InducedCharacter
+import GSpinGGP.TraceFormula.RegularCentralizer
 
 /-!
 # `waldspurger2010_lift_ell` at regular elements
@@ -134,52 +135,6 @@ variable {x : ↥d.G}
 
 local notation "𝔱" => lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient)
 
-/-- For `x` regular, `(𝔤_x)_X = 𝔤_x` for `X ∈ 𝔤_x`. -/
-private theorem lieCentralizer_eq_self_of_regular (hx : x ∈ regularSet d.G d.lie) {X : d.ambient}
-    (hX : X ∈ 𝔱) : lieCentralizer 𝔱 X = 𝔱 :=
-  le_antisymm inf_le_left fun Y hY => mem_lieCentralizer.2
-    ⟨hY, isLieAbelian_iff_forall_commute.1 hx.2 X hX Y hY⟩
-
-/-- For `x` regular, the elements of `𝔤_x(F)` near `0` are regular semisimple in `𝔤_x`. -/
-private theorem eventually_isRegularSS_of_regular (hx : x ∈ regularSet d.G d.lie) :
-    ∀ᶠ Y in 𝓝 (0 : d.ambient), Y ∈ 𝔱 → IsRegularSS 𝔱 Y := by
-  have h0 : IsRegularSS 𝔱 (0 : d.ambient) := by
-    refine ⟨?_, by rw [lieCentralizer_eq_self_of_regular hx (zero_mem _)]; exact hx.2⟩
-    unfold IsSS
-    rw [LinearMap.mulLeft_zero_eq_zero]
-    exact Module.End.isSemisimple_zero
-  obtain ⟨t, ht, he⟩ := isOpen_induced_iff.1 (isOpen_setOf_isRegularSS_lieCentralizer d x hx.1)
-  have h0t : (0 : d.ambient) ∈ t := by
-    have : (0 : ↥𝔱) ∈ (Subtype.val ⁻¹' t : Set ↥𝔱) := by rw [he]; exact h0
-    exact this
-  filter_upwards [ht.mem_nhds h0t] with Y hY hYt
-  have : (⟨Y, hYt⟩ : ↥𝔱) ∈ (Subtype.val ⁻¹' t : Set ↥𝔱) := hY
-  rw [he] at this
-  exact this
-
-/-- For `x` regular, `0` is the only nilpotent element of `𝔤_x(F)`: a small multiple of it is
-semisimple. -/
-private theorem eq_zero_of_isNilpotent_of_regular (hx : x ∈ regularSet d.G d.lie) {N : d.ambient}
-    (hN : N ∈ 𝔱) (hn : IsNilpotent N) : N = 0 := by
-  have := isTopologicalRing_of_moduleTopology F d.ambient
-  have := IsModuleTopology.toContinuousSMul F d.ambient
-  have ht : Tendsto (fun c : F => c • N) (𝓝[≠] 0) (𝓝 0) := by
-    have : Tendsto (fun c : F => c • N) (𝓝 0) (𝓝 ((0 : F) • N)) :=
-      (continuous_id.smul continuous_const).tendsto _
-    rw [zero_smul] at this
-    exact this.mono_left nhdsWithin_le_nhds
-  obtain ⟨c, hc, hc0⟩ :=
-    ((ht.eventually (eventually_isRegularSS_of_regular hx)).and self_mem_nhdsWithin).exists
-  have hss : IsSS F (c • N) := (hc ((𝔱).smul_mem c hN)).1
-  have hnil : IsNilpotent (LinearMap.mulLeft F (c • N)) := by
-    obtain ⟨k, hk⟩ := hn
-    exact ⟨k, by rw [LinearMap.pow_mulLeft, smul_pow, hk, smul_zero,
-      LinearMap.mulLeft_zero_eq_zero]⟩
-  have h := congrArg (fun T : Module.End F d.ambient => T 1)
-    (Module.End.eq_zero_of_isNilpotent_isSemisimple hnil hss)
-  have h' : c • N = 0 := by simpa using h
-  exact (smul_eq_zero.1 h').resolve_left hc0
-
 /-- **For `x` regular a quasi-character of `𝔤_x(F)` is locally constant near every semisimple
 `X`**: the only nilpotent orbit is `0`, and `ĵ(0, ·) = 1` near `0`. -/
 private theorem eventually_eq_of_isLieQC_of_regular (hx : x ∈ regularSet d.G d.lie)
@@ -188,7 +143,7 @@ private theorem eventually_eq_of_isLieQC_of_regular (hx : x ∈ regularSet d.G d
     (hX : IsSS F (X : d.ambient)) : ∀ᶠ Z in 𝓝 X, θ' Z = θ' X := by
   have := isTopologicalRing_of_moduleTopology F d.ambient
   obtain ⟨c, -, U, hU, hexp⟩ := hθ.2 X hX
-  have h𝔱 := lieCentralizer_eq_self_of_regular hx X.2
+  have h𝔱 := lieCentralizer_eq_self_of_isLieAbelian hx.2 X.2
   have hsum : ∀ Y ∈ 𝔱, IsRegularSS 𝔱 Y →
       ∑ᶠ O, c O * jHat (lieGrpCentralizer (grpCentralizer d.G (x : d.ambientˣ)) (X : d.ambient))
         (lieCentralizer 𝔱 (X : d.ambient)) d.bilin ψ O Y = c (zeroOrbit _ _) := by
@@ -200,7 +155,7 @@ private theorem eventually_eq_of_isLieQC_of_regular (hx : x ∈ regularSet d.G d
       induction O using Quotient.inductionOn with
       | h N =>
         obtain ⟨N, hN, hn⟩ := N
-        obtain rfl := eq_zero_of_isNilpotent_of_regular hx hN hn
+        obtain rfl := GGPData.eq_zero_of_isNilpotent_of_regular hx hN hn
         rfl
     rw [finsum_eq_single _ (zeroOrbit _ _) fun O h => (h (hO O)).elim,
       jHat_zeroOrbit_eq_one_of_isRegularSS _ _ _ ψ
@@ -211,7 +166,7 @@ private theorem eventually_eq_of_isLieQC_of_regular (hx : x ∈ regularSet d.G d
     rw [hexp Y hYU (h𝔱.symm ▸ hY) (h𝔱.symm ▸ hYr) Z hZ, hsum Y hY hYr]
   have hev : ∀ᶠ Y in 𝓝 (0 : d.ambient), Y ∈ 𝔱 → ∀ Z : ↥𝔱, (Z : d.ambient) = X + Y →
       θ' Z = c (zeroOrbit _ _) := by
-    filter_upwards [hU, eventually_isRegularSS_of_regular hx] with Y h1 h2 hY
+    filter_upwards [hU, GGPData.eventually_isRegularSS_of_regular hx] with Y h1 h2 hY
     exact key Y h1 hY (h2 hY)
   have h0 := hev.self_of_nhds (zero_mem _) X (by simp)
   have hc : Continuous fun Z : ↥𝔱 => (Z : d.ambient) - X :=
@@ -353,7 +308,7 @@ theorem waldspurger2010_lift_ell_of_regular (d : GGPData F) {x y : ↥d.G}
     IsRegularSS (lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient)) Y} ∩
     (fun Y : d.ambient => ((x : d.ambientˣ) : d.ambient) * expA F Y) ⁻¹' (U₁ ∩ S₁)
   have hN : N ∈ 𝓝 0 := inter_mem
-    (inter_mem (inter_mem hω₀ hN₁) (eventually_isRegularSS_of_regular hx)) hexpx
+    (inter_mem (inter_mem hω₀ hN₁) (GGPData.eventually_isRegularSS_of_regular hx)) hexpx
   obtain ⟨ω, E, Ω, h1, h2, h3, h4, h5, ⟨Γ, -, hΓ, hωΓ⟩, hEx, hEo, -, ⟨e, he⟩, h6, h7, hΩi, h8, h9,
     h10⟩ := waldspurger_goodNbhd d x hx.1 hN
   have hET : ∀ X : ↥ω, (e X : ↥d.G) ∈ d.centG x := fun X =>

@@ -118,6 +118,14 @@ theorem whittU_conj (d : GGPData K) (FW : IsotropicFlag d.QW) (FV : IsotropicFla
     exact ⟨⟨d.fst x, hxW, by simp [map_mul, map_inv]⟩,
       ⟨d.snd x, hxV, by simp [map_mul, map_inv]⟩⟩
 
+/-- A conjugate of a proper parabolic subgroup is proper. -/
+theorem IsProperFlagPair.conj {d : GGPData K} {FW : IsotropicFlag d.QW} {FV : IsotropicFlag d.QV}
+    (hP : d.IsProperFlagPair FW FV) (g : ↥d.G) :
+    d.IsProperFlagPair (FW.conj (d.fst g)) (FV.conj (d.snd g)) := fun h => hP <| by
+  rw [whittB_conj] at h
+  refine Subgroup.map_injective (MulAut.conj g).injective (h.trans ?_)
+  exact (Subgroup.map_top_of_surjective _ (MulAut.conj g).surjective).symm
+
 end FlagOps
 
 /-! ## 2. Second countability and unimodularity of `d.LeviQuot FW FV` over any local field -/

@@ -265,6 +265,12 @@ theorem isRegularSS_zero_of_isLieAbelian {𝔤 : LieSubalgebra F A} (hab : IsLie
     IsRegularSS 𝔤 (0 : A) :=
   ⟨isSS_zero F, by rw [lieCentralizer_zero]; exact hab⟩
 
+/-- On an abelian Lie subalgebra `𝔤`, every `X ∈ 𝔤` has `𝔤_X = 𝔤`. -/
+theorem lieCentralizer_eq_self_of_isLieAbelian {𝔤 : LieSubalgebra F A} (hab : IsLieAbelian ↥𝔤)
+    {X : A} (hX : X ∈ 𝔤) : lieCentralizer 𝔤 X = 𝔤 :=
+  le_antisymm inf_le_left fun Y hY => mem_lieCentralizer.2
+    ⟨hY, isLieAbelian_iff_forall_commute.1 hab X hX Y hY⟩
+
 end AbelianNilOrbit
 
 section UnitConjCentralizerIso
