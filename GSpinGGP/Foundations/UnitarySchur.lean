@@ -3,6 +3,8 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.Representations
+import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.RepresentationTheory.Continuous.Unitary.CentralCharacter
 import TauCeti.RepresentationTheory.Continuous.Unitary.Schur.Basic
 
 /-!
@@ -20,6 +22,8 @@ This is Tau Ceti's Schur lemma for continuous representations on Hilbert spaces
 
 * `dixmier_commutant_scalar`: Schur's lemma for irreducible unitary representations.
 * `schur_central`: the centre acts by scalars.
+* `exists_monoidHom_circle_of_isIrreducible`: a group mapping to the centre acts through a unitary
+  character.
 * `exists_isometry_of_intertwines`: a nonzero bounded intertwiner from an irreducible representation
   gives an isometric one.
 * `isEquivalent_of_intertwines_of_isIrreducible`: a nonzero bounded intertwiner between irreducible
@@ -72,6 +76,17 @@ theorem schur_central {G : Type*} [Group G] [TopologicalSpace G] (π : UnitaryRe
     dixmier_commutant_scalar π hπ (π.ρ z) fun g => by
       rw [← map_mul, ← map_mul, (Subgroup.mem_center_iff.1 z.property g).symm]
   exact ⟨χ, hχ⟩
+
+/-- **A group `A` that maps to the centre of `G` acts through a unitary character** in an irreducible
+unitary representation of `G` (Tau Ceti's `hasUnitaryCentralCharacter`, with values in `Circle`). -/
+theorem exists_monoidHom_circle_of_isIrreducible {G A : Type*} [Group G] [TopologicalSpace G]
+    [Group A] {π : UnitaryRep G} (hπ : π.IsIrreducible) (j : A →* G)
+    (hj : ∀ a, j a ∈ Subgroup.center G) :
+    ∃ η : A →* Circle, ∀ a, π.ρ (j a) = (η a : ℂ) • 1 := by
+  obtain ⟨ψ, hψ⟩ := ((ContRepresentation.isTopologicallyIrreducible_iff_forall_closed_invariant
+    π.toContRepresentation).2 hπ).hasUnitaryCentralCharacter π.isUnitary le_rfl
+  exact ⟨TauCeti.circleEquivUnitary.symm.toMulEquiv.toMonoidHom.comp (ψ.comp (j.codRestrict _ hj)),
+    fun a => ContinuousLinearMap.ext (hψ ⟨j a, hj a⟩)⟩
 
 /-- **A nonzero intertwining operator from an irreducible representation gives an isometric one**
 (Tau Ceti's `exists_unitarilyEquivalent_subrepresentation`).  The target is a representation of a

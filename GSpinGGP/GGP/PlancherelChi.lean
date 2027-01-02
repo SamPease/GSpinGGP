@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.LatticeCharacter
 import GSpinGGP.GGP.OrbitShift
+import GSpinGGP.GGP.TemperedInduction
 
 /-!
 # The Plancherel decomposition with a fixed central character
@@ -26,8 +27,8 @@ is the matrix Paley-Wiener theorem (Beuzart-Plessis, Astérisque 418, Theorem 2.
 **Proof.**  `f = P_χ f₀` with `f₀ ∈ 𝒞(G(F))` (`exists_chiProj_eq`), and `f₀` is a finite sum of wave
 packets (`waldspurger2003_plancherel`).  Let `η` be the central character of `i_P^G(σ)` on
 `A_G(F)`.
-* If `η(a) ≠ χ(a)` for some `a` with `H_M(a) = 0`, then no `π_ν` has central character `χ`, and
-  `P_χ` of a wave packet on this orbit is `0` (`ParIndData.chiProj_wavePacket_eq_zero`).
+* If `η(a) ≠ χ(a)` for some `a` with `H_M(a) = 0`, then no `π_ν ≠ 0` has central character `χ`,
+  and `P_χ` of a wave packet on this orbit is `0` (`ParIndData.chiProj_wavePacket_eq_zero`).
 * Otherwise `χ η⁻¹` is a character of the lattice `H_M(A_G(F))`, so it is
   `a ↦ e^{i⟨ν₀, H_M(a)⟩}` for some `ν₀` (`AddMonoidHom.exists_circleExp_eq`), and `π_{ν₀}` has
   central character `χ`
@@ -47,7 +48,7 @@ conditions of Beuzart-Plessis, Theorem 2.6.1 (see `GSpinGGP/Literature/Planchere
 
 noncomputable section
 
-open MeasureTheory Topology
+open MeasureTheory
 open scoped InnerProductSpace ContDiff
 
 namespace GSpinGGP
@@ -86,10 +87,12 @@ theorem HasWeakOpChi.sum {m : Measure d.GmodAG} {π : UnitaryRep ↥d.G} {ι : T
 /-- **The operator `π(f)` is determined by its coefficients**, as the smooth vectors are dense. -/
 theorem HasWeakOpChi.unique {m : Measure d.GmodAG} {π : UnitaryRep ↥d.G} {f : ↥d.G → ℂ}
     {S S' : π.H →L[ℂ] π.H} (h : HasWeakOpChi m π f S) (h' : HasWeakOpChi m π f S') : S = S' := by
-  have hs (v) (hv : v ∈ smoothVectors π) : v ∈ localSmoothVectors F π := by
-    rwa [localSmoothVectors_of_isUltrametricDist]
-  exact eq_of_inner_smoothVectors_eq (d := d) (π := π) fun v hv w hw =>
-    (h v (hs v hv) w (hs w hw)).2.symm.trans (h' v (hs v hv) w (hs w hw)).2
+  have := totallyDisconnectedSpace_subgroup F d.ambient d.G
+  have hd : Dense (localSmoothVectors F π : Set π.H) := by
+    rw [localSmoothVectors_of_isUltrametricDist]
+    exact dense_smoothVectors_of_compactOpen
+      (fun _ hU => exists_compactOpenSubgroup_subset (G₀ := ↥d.G) _ hU) π
+  exact hd.clm_ext_of_inner hd fun v hv w hw => (h v hv w hw).2.symm.trans (h' v hv w hw).2
 
 theorem HasWeakOpChi.opOfChi_eq {m : Measure d.GmodAG} {π : UnitaryRep ↥d.G} {f : ↥d.G → ℂ}
     {S : π.H →L[ℂ] π.H} (h : HasWeakOpChi m π f S) : opOfChi m π f = S := by
@@ -97,18 +100,23 @@ theorem HasWeakOpChi.opOfChi_eq {m : Measure d.GmodAG} {π : UnitaryRep ↥d.G} 
   rw [opOfChi, dite_eq_left_of_eq_true (eq_true h1)]
   exact h1.choose_spec.unique h
 
-/-- An irreducible unitary representation of `G` restricted to a group `A` that maps to the centre
-of `G` is a multiple of a unitary character of `A`. -/
-private theorem exists_monoidHom_circle {G A : Type*} [Group G] [TopologicalSpace G] [Group A]
-    {π : UnitaryRep G} (hπ : π.IsIrreducible) (j : A →* G) (hj : ∀ a g, g * j a = j a * g) :
-    ∃ η : A →* Circle, ∀ a, π.ρ (j a) = (η a : ℂ) • 1 := by
-  have : Nontrivial π.H := hπ.1
-  obtain ⟨χ, hχ⟩ := schur_central π hπ
-  let j' : A →* ↥(Subgroup.center G) := j.codRestrict _ fun a => Subgroup.mem_center_iff.2 (hj a)
-  exact ⟨{ toFun := fun a => ⟨χ (j' a), mem_sphere_zero_iff_norm.2 (hχ.norm_eq_one _)⟩
-           map_one' := Subtype.ext (by rw [map_one]; exact hχ.map_one)
-           map_mul' := fun a b => Subtype.ext (by rw [map_mul]; exact hχ.mul _ _) },
-    fun a => hχ (j' a)⟩
+/-- `π(f) = S` is carried to `π'(f) = U S U⁻¹` by a unitary equivalence `U : π ≃ π'`; the analogue
+on `G(F)` is `HasWeakOp.of_equiv`. -/
+theorem HasWeakOpChi.of_equiv {m : Measure d.GmodAG} {π π' : UnitaryRep ↥d.G}
+    (U : π.H ≃ₗᵢ[ℂ] π'.H) (hU : ∀ g v, U (π.ρ g v) = π'.ρ g (U v)) {f : ↥d.G → ℂ}
+    {S : π.H →L[ℂ] π.H} {S' : π'.H →L[ℂ] π'.H} (hS : ∀ v, S' (U v) = U (S v))
+    (h : HasWeakOpChi m π f S) : HasWeakOpChi m π' f S' := by
+  have hU' (g) (v) : U.symm (π'.ρ g v) = π.ρ g (U.symm v) :=
+    U.symm_apply_eq.2 (by rw [hU, U.apply_symm_apply])
+  have hs {v} (hv : v ∈ localSmoothVectors F π') : U.symm v ∈ localSmoothVectors F π := by
+    rw [localSmoothVectors_of_isUltrametricDist] at hv ⊢
+    exact map_mem_smoothVectors (A := U.symm.toContinuousLinearEquiv.toContinuousLinearMap) hU' hv
+  intro v hv w hw
+  have h1 := h _ (hs hv) _ (hs hw)
+  have h2 (x y) : ⟪U.symm x, y⟫_ℂ = ⟪x, U y⟫_ℂ := by
+    rw [← U.inner_map_map, U.apply_symm_apply]
+  simp only [h2, hU, ← hS, U.apply_symm_apply] at h1
+  exact h1
 
 namespace GGPData
 
@@ -117,16 +125,6 @@ namespace GGPData
 namespace ParIndData
 
 variable {D : d.ParIndData} {L : d.ReducedLeviDatum} {hL : d.IsLevi D.FW D.FV L.M}
-
-/-- `i_P^G(σ)` has a unitary central character on `A_G(F)`, for `σ` irreducible. -/
-theorem exists_hasCentralChar (hσ : D.σ.IsIrreducible) :
-    ∃ η : ↥d.AG →* Circle, HasCentralChar (d.parInd D) d.AG fun a => (η a : ℂ) := by
-  obtain ⟨η, hη⟩ := exists_monoidHom_circle hσ
-    ((QuotientGroup.mk' _).comp (Subgroup.inclusion (d.AG_le_whittB D.FW D.FV))) fun a q => by
-      obtain ⟨p, rfl⟩ := QuotientGroup.mk_surjective q
-      exact congrArg QuotientGroup.mk
-        (Subtype.ext (Subgroup.mem_center_iff.1 (d.AG_le_center a.property) p))
-  exact ⟨η, hasCentralChar_parInd_of_sigma (D := D) (χ := fun a => (η a : ℂ)) fun a => hη a⟩
 
 /-- **The dichotomy**: either some `π_{ν₀}` has central character `χ`, or `χ` differs from the
 central character `η` of `π_0` at some `a ∈ A_G(F)` with `H_M(a) = 0`. -/
@@ -301,7 +299,8 @@ private theorem exists_wavePacketChi_eq
   refine ⟨C, hC, fun T₀ T hT₀ hT => ?_⟩
   obtain ⟨IW⟩ := d.exists_iwasawaDatum
   have hs := (X.isSmoothSection_shiftSection_iff ν₀).2 hT₀
-  have hw := X.wavePacket_shiftSection ν₀ hμL hT₀.isIntertwiningInvariant
+  have hw := X.wavePacket_shiftSection ν₀ hμL
+    fun ν _ hγ => hT₀.isIntertwiningInvariant.map_add hγ ν
   rw [← hw]
   have hf := hX T₀ hT₀ IW
   rw [← hw] at hf
@@ -359,12 +358,10 @@ private theorem hasWeakOp_shift {T₀ : X.Section} {T : (X.shift ν₀).Section}
 
 private theorem hasWeakOp_shift_zero {ν : X.L.aMDual} {f : ↥d.G → ℂ}
     (hf : HasWeakOp (X.rep (ν₀ + ν)) f 0) : HasWeakOp ((X.shift ν₀).rep ν) f 0 := by
-  obtain ⟨U, hU, -⟩ := X.exists_shiftEquiv ν₀ ν
-  have h1 := @HasWeakOp.of_equiv F _ _ d (X.rep (ν₀ + ν)) ((X.shift ν₀).rep ν)
-  have h2 := h1 U hU (f := f) (S := 0) (S' := 0)
-  have h3 : ∀ v, (0 : ((X.shift ν₀).rep ν).H →L[ℂ] ((X.shift ν₀).rep ν).H) (U v) =
-      U ((0 : (X.rep (ν₀ + ν)).H →L[ℂ] (X.rep (ν₀ + ν)).H) v) := fun _ => (map_zero U).symm
-  exact h2 h3 hf
+  have h (Y : d.OrbitDatum) (ν) : Y.op 0 ν = 0 := Y.D.twistConj_zero Y.L Y.hL ν
+  rw [← h] at hf ⊢
+  exact hasWeakOp_shift (X := X) (ν₀ := ν₀) (ν := ν) (T₀ := 0) (T := 0)
+    (X.D.twistConj_zero X.L X.hL ν₀) hf
 
 /-- `P_χ` of a wave packet on an orbit without representations of central character `χ` is `0`. -/
 private theorem chiProj_wavePacket_eq_zero
@@ -378,6 +375,54 @@ private theorem chiProj_wavePacket_eq_zero
 
 end OrbitDatum
 
+/-- The orbits in `Θ` that contain a representation with central character `χ`. -/
+private def IsGoodOrbit (Θ : Set d.OrbitDatum) (χ : CentralCharOn d) (X : d.OrbitDatum) : Prop :=
+  X ∈ Θ ∧ ∃ ν₀, HasCentralChar (X.rep ν₀) d.AG fun a => ((χ.toHom a : Circle) : ℂ)
+
+/-- The finite sum: `f = c P_χ f₀` with `f₀ ∈ 𝒞(G(F))`, a finite sum of wave packets, and `c P_χ` of
+the wave packet on an orbit `X` is a wave packet on the slice of `X.shift (ν₀ X)`, or `0`. -/
+private theorem exists_eq_sum_of_key {χ : CentralCharOn d} {μ : ∀ X : d.OrbitDatum, X.L.aMDual → ℝ}
+    {Θ : Set d.OrbitDatum} {IW : d.IwasawaDatum}
+    (hX : ∀ (X : d.OrbitDatum) (T : X.Section), X.IsSmoothSection T →
+      LocalIsSchwartz F IW.xiHC d.logNormG (X.wavePacket (μ X) T))
+    (hsum : ∀ f : ↥d.G → ℂ, LocalIsSchwartz F IW.xiHC d.logNormG f →
+      ∃ (S : Finset d.OrbitDatum) (T : ∀ X : d.OrbitDatum, X.Section), ↑S ⊆ Θ ∧
+        (∀ X ∈ S, X.IsSmoothSection (T X)) ∧ ∀ g, f g = ∑ X ∈ S, X.wavePacket (μ X) (T X) g)
+    {c : ℝ} (hc : 0 < c) {ν₀ : ∀ i : {X // IsGoodOrbit Θ χ X}, i.val.L.aMDual}
+    {μ' : ∀ i : {X // IsGoodOrbit Θ χ X}, i.val.L.aMDual → ℝ}
+    (key : ∀ (i : {X // IsGoodOrbit Θ χ X}) (T₀ : i.val.Section), i.val.IsSmoothSection T₀ →
+      ∀ T : (i.val.shift (ν₀ i)).Section,
+        (∀ ν ∈ i.val.L.chiSlice, i.val.shiftSection (ν₀ i) T₀ ν = T ν) →
+          (i.val.shift (ν₀ i)).wavePacketChi (μ' i) T =
+            fun g => (c : ℂ) * chiProj d χ (i.val.wavePacket (μ i.val) T₀) g)
+    {f : ↥d.G → ℂ} (hf : f ∈ d.HCSchwartzChi χ IW) :
+    ∃ (S : Finset {X // IsGoodOrbit Θ χ X}) (T : ∀ i, (i.val.shift (ν₀ i)).Section),
+      (∀ i ∈ S, (i.val.shift (ν₀ i)).IsSmoothSectionChi (T i)) ∧
+        ∀ g, f g = ∑ i ∈ S, (i.val.shift (ν₀ i)).wavePacketChi (μ' i) (T i) g := by
+  obtain ⟨f₀, hf₀, hf₀'⟩ := exists_chiProj_eq d χ
+    (const_mul_mem_HCSchwartzChi d χ hf ((c : ℂ)⁻¹))
+  obtain ⟨S, T, hS, hT, hfS⟩ := hsum f₀ hf₀
+  have hc0 : (c : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hc.ne'
+  have h1 (g) : f g = ∑ X ∈ S, (c : ℂ) * chiProj d χ (X.wavePacket (μ X) (T X)) g := by
+    have h2 : f g = c * chiProj d χ f₀ g := by rw [hf₀', mul_inv_cancel_left₀ hc0]
+    rw [h2, ← Finset.mul_sum]
+    refine congrArg _ ?_
+    simp only [chiProj, hfS, Finset.mul_sum]
+    exact integral_finsetSum S fun X hX' => integrable_chiProj d χ IW (hX X _ (hT X hX')) g
+  classical
+  refine ⟨S.subtype (IsGoodOrbit Θ χ), fun i => i.val.shiftSection (ν₀ i) (T i.val), fun i hi =>
+    ((i.val.isSmoothSection_shiftSection_iff (ν₀ i)).2 (hT _ (Finset.mem_subtype.1 hi))).chi,
+    fun g => ?_⟩
+  rw [h1, Finset.sum_congr rfl fun i hi => congrFun
+    (key i _ (hT _ (Finset.mem_subtype.1 hi)) _ fun _ _ => rfl) g]
+  refine Eq.trans (Finset.sum_filter_of_ne fun X hX' h3 => ⟨hS hX', ?_⟩).symm
+    (Finset.sum_subtype_eq_sum_filter (s := S) (p := IsGoodOrbit Θ χ)
+      (fun X => (c : ℂ) * chiProj d χ (X.wavePacket (μ X) (T X)) g)).symm
+  -- `P_χ` is `0` on the other orbits
+  by_contra h4
+  refine h3 ?_
+  rw [OrbitDatum.chiProj_wavePacket_eq_zero h4, Pi.zero_apply, mul_zero]
+
 /-- **The Plancherel decomposition of `𝒞(A_G(F)\G(F), χ⁻¹)` exists** (Beuzart-Plessis, Theorem
 2.6.1, p. 53, for functions with a central character; Thesis §2.6), by `waldspurger2003_plancherel`
 and `P_χ`. -/
@@ -385,15 +430,14 @@ theorem nonempty_chiPlancherel (χ : CentralCharOn d) (m : Measure d.GmodAG) [m.
     Nonempty (ChiPlancherel χ m) := by
   obtain ⟨μ, Θ, hμ, hX, hΘ, hne, hsum⟩ := waldspurger2003_plancherel d
   obtain ⟨c, hc, hP⟩ := exists_hasWeakOpChi_chiProj χ m
-  -- the orbits that contain a representation with central character `χ`
-  let good (X : d.OrbitDatum) : Prop := X ∈ Θ ∧
-    ∃ ν₀, HasCentralChar (X.rep ν₀) d.AG fun a => ((χ.toHom a : Circle) : ℂ)
-  choose ν₀ hν₀ using fun i : {X // good X} => i.property.2
-  choose C hC hCP using fun i : {X // good X} => OrbitDatum.exists_wavePacketChi_eq (hν₀ i)
-    (hμ i.val).1.continuous (hμ i.val).2.2 fun T hT => (hX i.val T hT).1
-  let μ' (i : {X // good X}) (ν : i.val.L.aMDual) : ℝ := c * C i * μ i.val (ν₀ i + ν)
+  -- for the orbits that contain a representation with central character `χ`, move the base point
+  choose ν₀ hν₀ using fun i : {X // IsGoodOrbit Θ χ X} => i.property.2
+  choose C hC hCP using fun i : {X // IsGoodOrbit Θ χ X} =>
+    OrbitDatum.exists_wavePacketChi_eq (hν₀ i) (hμ i.val).1.continuous (hμ i.val).2.2
+      fun T hT => (hX i.val T hT).1
+  let μ' (i : {X // IsGoodOrbit Θ χ X}) (ν : i.val.L.aMDual) : ℝ := c * C i * μ i.val (ν₀ i + ν)
   -- `c P_χ` of the wave packet of `T₀` is the wave packet of `T` over the slice
-  have key (i : {X // good X}) (T₀ : i.val.Section) (hT₀ : i.val.IsSmoothSection T₀)
+  have key (i : {X // IsGoodOrbit Θ χ X}) (T₀ : i.val.Section) (hT₀ : i.val.IsSmoothSection T₀)
       (T : (i.val.shift (ν₀ i)).Section)
       (hT : ∀ ν ∈ i.val.L.chiSlice, i.val.shiftSection (ν₀ i) T₀ ν = T ν) :
       (i.val.shift (ν₀ i)).wavePacketChi (μ' i) T =
@@ -401,7 +445,7 @@ theorem nonempty_chiPlancherel (χ : CentralCharOn d) (m : Measure d.GmodAG) [m.
     rw [hCP i T₀ T hT₀ hT, ← mul_assoc, ← Complex.ofReal_mul]
     exact ParIndData.wavePacketChi_const_mul _ _
   refine ⟨{
-    ι := {X // good X}
+    ι := {X // IsGoodOrbit Θ χ X}
     orbit := fun i => i.val.shift (ν₀ i)
     μ := μ'
     hasCentralChar := hν₀
@@ -415,52 +459,36 @@ theorem nonempty_chiPlancherel (χ : CentralCharOn d) (m : Measure d.GmodAG) [m.
     hasWeakOpChi_of_ne := fun i j hij T hT ν hν => ?_
     exists_isEquivalent := fun X hXχ => ?_
     exists_eq_sum := fun IW f hf => ?_ }⟩
-  · obtain ⟨T₀, h1, h2⟩ := OrbitDatum.exists_isSmoothSection_of_chi (hν₀ i) hT
+  · -- the wave packets are in `𝒞(A_G(F)\G(F), χ⁻¹)`
+    obtain ⟨T₀, h1, h2⟩ := OrbitDatum.exists_isSmoothSection_of_chi (hν₀ i) hT
     rw [key i T₀ h1 T h2]
     exact const_mul_mem_HCSchwartzChi d χ
       (chiProj_mem_HCSchwartzChi d χ IW ((hX i.val T₀ h1).1 IW)) c
-  · obtain ⟨T₀, h1, h2⟩ := OrbitDatum.exists_isSmoothSection_of_chi (hν₀ i) hT
+  · -- their operators on the same orbit
+    obtain ⟨T₀, h1, h2⟩ := OrbitDatum.exists_isSmoothSection_of_chi (hν₀ i) hT
     rw [key i T₀ h1 T h2]
     exact hP _ (ParIndData.hasCentralChar_of_mem_chiSlice (hν₀ i) hν) _ _
       (OrbitDatum.hasWeakOp_shift (h2 ν hν) ((hX i.val T₀ h1).2 _))
-  · obtain ⟨T₀, h1, h2⟩ := OrbitDatum.exists_isSmoothSection_of_chi (hν₀ i) hT
+  · -- their operators on the other orbits
+    obtain ⟨T₀, h1, h2⟩ := OrbitDatum.exists_isSmoothSection_of_chi (hν₀ i) hT
     rw [key i T₀ h1 T h2]
     exact hP _ (ParIndData.hasCentralChar_of_mem_chiSlice (hν₀ j) hν) _ _
       (OrbitDatum.hasWeakOp_shift_zero (hne i.val i.property.1 j.val j.property.1
         (fun h => hij (Subtype.ext h)) T₀ h1 _))
-  · obtain ⟨X₀, hX₀, ν₁, h1⟩ := hΘ X
+  · -- every orbit with central character `χ` occurs
+    obtain ⟨X₀, hX₀, ν₁, h1⟩ := hΘ X
     have h2 := hXχ.of_equiv h1
     obtain ⟨ν, hν, h3⟩ := OrbitDatum.exists_mem_chiSlice_isEquivalent
       (hν₀ ⟨X₀, hX₀, ν₁, h2⟩) h2
     exact ⟨⟨X₀, hX₀, ν₁, h2⟩, ν, hν, h1.trans h3⟩
-  · obtain ⟨f₀, hf₀, hf₀'⟩ := exists_chiProj_eq d χ
-      (const_mul_mem_HCSchwartzChi d χ hf ((c : ℂ)⁻¹))
-    obtain ⟨S, T, hS, hT, hfS⟩ := hsum IW f₀ hf₀
-    have hc0 : (c : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hc.ne'
-    have h1 (g) : f g = ∑ X ∈ S, (c : ℂ) * chiProj d χ (X.wavePacket (μ X) (T X)) g := by
-      have h2 : f g = c * chiProj d χ f₀ g := by rw [hf₀', mul_inv_cancel_left₀ hc0]
-      rw [h2, ← Finset.mul_sum]
-      refine congrArg _ ?_
-      simp only [chiProj, hfS, Finset.mul_sum]
-      exact integral_finsetSum S fun X hX' =>
-        integrable_chiProj d χ IW ((hX X _ (hT X hX')).1 IW) g
-    classical
-    refine ⟨S.subtype good, fun i => i.val.shiftSection (ν₀ i) (T i.val), fun i hi =>
-      ((i.val.isSmoothSection_shiftSection_iff (ν₀ i)).2 (hT _ (Finset.mem_subtype.1 hi))).chi,
-      fun g => ?_⟩
-    rw [h1, Finset.sum_congr rfl fun i hi => congrFun
-      (key i _ (hT _ (Finset.mem_subtype.1 hi)) _ fun _ _ => rfl) g]
-    refine Eq.trans (Finset.sum_filter_of_ne fun X hX' h3 => ⟨hS hX', ?_⟩).symm
-      (Finset.sum_subtype_eq_sum_filter (s := S) (p := good)
-        (fun X => (c : ℂ) * chiProj d χ (X.wavePacket (μ X) (T X)) g)).symm
-    -- `P_χ` is `0` on the other orbits
-    by_contra h4
-    refine h3 ?_
-    rw [OrbitDatum.chiProj_wavePacket_eq_zero h4, Pi.zero_apply, mul_zero]
+  · -- the finite sums
+    exact exists_eq_sum_of_key (fun X T hT => (hX X T hT).1 IW) (hsum IW) hc key hf
 
 /-- **The decomposition of `f ∈ 𝒞(A_G(F)\G(F), χ⁻¹)`, with its operators**: `f` is a finite sum of
 wave packets over the slices of orbits `𝒪_i`, `i ∈ S`, of smooth sections `T_i`, the operator
-`π_ν(f)` is `T_i(ν)` on the slice of `𝒪_i`, `i ∈ S`, and it is `0` on the other slices. -/
+`π_ν(f)` is `T_i(ν)` on the slice of `𝒪_i`, `i ∈ S`, and it is `0` on the other slices.
+The operators are given by `HasWeakOpChi`, which includes the convergence of the integrals;
+`HasWeakOpChi.opOfChi_eq` gives the values of `opOfChi`. -/
 theorem ChiPlancherel.exists_eq_sum_opOfChi {χ : CentralCharOn d} {m : Measure d.GmodAG}
     (A : ChiPlancherel χ m) {IW : d.IwasawaDatum} {f : ↥d.G → ℂ} (hf : f ∈ d.HCSchwartzChi χ IW) :
     ∃ (S : Finset A.ι) (T : ∀ i, (A.orbit i).Section),
