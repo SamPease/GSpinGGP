@@ -116,38 +116,19 @@ theorem toyD_hc_isQuasiCharacter_check (ψ : NontrivialAddChar F) :
   exact toyD_isQuasiCharacter_one ψ
 
 /-- On `toyD`, `r = 0`, so `ξ ≡ 1` on `H`. -/
-theorem toyD_xi_eq_one (ψ : NontrivialAddChar F) (h : ↥(𝕋).H) : (𝕋).xi ψ.toAddChar h = 1 := by
-  have : IsEmpty (Fin (𝕋).r) := inferInstanceAs (IsEmpty (Fin 0))
-  have : (𝕋).lam h = 0 := Finset.sum_of_isEmpty _
-  simp [GGPData.xi, this]
+theorem toyD_xi_eq_one (ψ : NontrivialAddChar F) (h : ↥(𝕋).H) : (𝕋).xi ψ.toAddChar h = 1 :=
+  (𝕋).xi_eq_one_of_r_eq_zero rfl ψ.toAddChar h
 
 /-- Conclusion of `emoryTakeda_mult_le_one` for `(toyD, 1)`: `π^∞ ⊆ ℂ`. -/
 theorem toyD_mult_le_one_check (ψ : NontrivialAddChar F) :
-    GSpinGGP.multiplicity (trivialRep ↥(𝕋).G) (𝕋).H ((𝕋).xi ψ.toAddChar) ≤ 1 := by
-  have : FiniteDimensional ℂ (trivialRep ↥(𝕋).G).H := inferInstanceAs (FiniteDimensional ℂ ℂ)
-  have h1 : Module.finrank ℂ (trivialRep ↥(𝕋).G).H = 1 := Module.finrank_self ℂ
-  have hS : Module.finrank ℂ ↥(smoothVectors (trivialRep ↥(𝕋).G)) ≤ 1 :=
-    (Submodule.finrank_le _).trans h1.le
-  have hD : Module.finrank ℂ (Module.Dual ℂ ↥(smoothVectors (trivialRep ↥(𝕋).G))) ≤ 1 := by
-    rw [Subspace.dual_finrank_eq]; exact hS
-  have hE : Module.rank ℂ ↥(equivariantForms (trivialRep ↥(𝕋).G) (𝕋).H ((𝕋).xi ψ.toAddChar))
-      ≤ 1 := by
-    refine (Submodule.rank_le _).trans ?_
-    rw [← Module.finrank_eq_rank]
-    exact_mod_cast hD
-  unfold GSpinGGP.multiplicity
-  calc Cardinal.toENat (Module.rank ℂ _) ≤ Cardinal.toENat 1 := Cardinal.toENat.monotone' hE
-    _ = 1 := by simp
+    GSpinGGP.multiplicity (trivialRep ↥(𝕋).G) (𝕋).H ((𝕋).xi ψ.toAddChar) ≤ 1 :=
+  multiplicity_trivialRep_le_one (𝕋).H ((𝕋).xi ψ.toAddChar)
 
 /-- Sharp form: the multiplicity of the trivial representation is exactly `1`, so the
 Emory–Takeda bound is attained. -/
 theorem toyD_mult_eq_one_check (ψ : NontrivialAddChar F) :
-    GSpinGGP.multiplicity (trivialRep ↥(𝕋).G) (𝕋).H ((𝕋).xi ψ.toAddChar) = 1 := by
-  have hne := (hasModel_iff_multiplicity_ne_zero _ _ _).1
-    (trivialRep_hasModel _ (𝕋).H _ (toyD_xi_eq_one ψ))
-  rcases Order.le_one_iff.mp (toyD_mult_le_one_check ψ) with h | h
-  · exact absurd h hne
-  · exact h
+    GSpinGGP.multiplicity (trivialRep ↥(𝕋).G) (𝕋).H ((𝕋).xi ψ.toAddChar) = 1 :=
+  multiplicity_trivialRep_eq_one_of_r_eq_zero rfl ψ
 
 /-! ## `germ_unique` -/
 

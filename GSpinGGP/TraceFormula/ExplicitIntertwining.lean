@@ -243,6 +243,11 @@ tempered `π` the value does not depend on `IW` (`Lpi_congr_datum`). -/
 def Lpi (χ : CentralCharOn d) (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum)
     (π : UnitaryRep ↥d.G) (e e' : π.H) : ℂ := d.xiIntegral χ ψ IW (d.matCoeff π e e')
 
+/-- `𝓛_π ≠ 0` on the smooth vectors of `π`. -/
+def LpiNeZero (d : GGPData F) (χ : CentralCharOn d) (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum)
+    (π : UnitaryRep ↥d.G) : Prop :=
+  ∃ e ∈ localSmoothVectors F π, ∃ e' ∈ localSmoothVectors F π, d.Lpi χ ψ IW π e e' ≠ 0
+
 /-- **Naturality**: an isometric intertwining map `T : π → π'` satisfies
 `𝓛_{π'}(Te, Te') = 𝓛_π(e, e')`. This covers equivalences and direct summands. -/
 theorem Lpi_map {π' : UnitaryRep ↥d.G} (T : π.H →ₗᵢ[ℂ] π'.H) (e e' : π.H)

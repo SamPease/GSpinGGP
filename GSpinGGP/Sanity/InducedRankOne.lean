@@ -179,11 +179,8 @@ private theorem hasLpiOpSmulWavePackets_of_isSquareIntegrable {d : GGPData F}
     hsq ψ IW hχ hK'o hT₀_cd hT₁_cd hT₀_bi' hT₁_bi' hT₀_inv hT₁_inv
   obtain ⟨hsch, hint⟩ := hwp _ hT₂_cd ⟨K', hK'o, hT₂_bi⟩ hT₂_inv
   refine ⟨hsch, fun ν hν v hv w hw => ?_⟩
-  rw [(hint ν hν v hv w hw).2]
-  have hconj : ∀ (c : ℂ) (T : (d.parInd D).H →L[ℂ] (d.parInd D).H),
-      D.twistConj L hL ν (c • T) = c • D.twistConj L hL ν T := fun c T =>
-    ContinuousLinearMap.ext fun u => by simp [ParIndData.twistConj_apply]
-  rw [hconj, D.twistConj_testSection, D.twistConj_testSection]
+  rw [(hint ν hν v hv w hw).2, D.twistConj_smul L hL ν, D.twistConj_testSection,
+    D.twistConj_testSection]
   simp [inner_smul_right]
 
 /-- **Wave packet for `T²_ν = 𝓛_{π_ν}(π_ν(f₁)) • π_ν(f₀)` on a proper parabolic subgroup**
