@@ -760,6 +760,7 @@ import GSpinGGP.Sanity.XiIntegralFourier
 import GSpinGGP.Sanity.ExplicitIntertwining
 import GSpinGGP.Sanity.CodimOneInduction
 import GSpinGGP.Sanity.WavePacketChiAudit
+import GSpinGGP.Sanity.ChiProjSchwartzAudit
 import GSpinGGP.Foundations.CentralizerIsoProd
 import GSpinGGP.Foundations.DescentJacobianLocal
 import GSpinGGP.TraceFormula.TxExpChart
