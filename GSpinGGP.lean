@@ -758,11 +758,15 @@ import GSpinGGP.TraceFormula.XiSecondFactor
 import GSpinGGP.TraceFormula.LamFrame
 import GSpinGGP.TraceFormula.XiUnipotent
 import GSpinGGP.TraceFormula.XiIntegrableLam
+import GSpinGGP.GGP.TorusScaling
+import GSpinGGP.TraceFormula.HModAGHConj
 import GSpinGGP.TraceFormula.XiIntegral
+import GSpinGGP.TraceFormula.XiIntegralFourier
 import GSpinGGP.TraceFormula.ExplicitIntertwining
 import GSpinGGP.TraceFormula.LpiTrace
 import GSpinGGP.TraceFormula.ChiProjSchwartz
 import GSpinGGP.Sanity.XiIntegral
+import GSpinGGP.Sanity.XiIntegralFourier
 import GSpinGGP.Sanity.ExplicitIntertwining
 import GSpinGGP.Sanity.CodimOneInduction
 import GSpinGGP.Sanity.WavePacketChiAudit

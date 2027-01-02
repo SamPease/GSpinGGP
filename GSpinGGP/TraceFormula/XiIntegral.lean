@@ -2,13 +2,13 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.TraceFormula.HModAGHConj
 import GSpinGGP.TraceFormula.XiIntegrableLam
 import GSpinGGP.Foundations.CharacterAverage
 import GSpinGGP.GGP.SpecPOpen
 import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 import TauCeti.Topology.Algebra.Group.ClosedSubgroup
-import TauCeti.Topology.Algebra.Group.Conjugacy
 
 /-!
 # The weak Harish-Chandra–Schwartz space and the `ξ`-integral
@@ -61,7 +61,7 @@ non-archimedean case.
 * `GGPData.exists_compactSupport_approx`: non-archimedean approximation by functions of compact
   support modulo `A_G(F)`.
 
-Thesis Lemma 9.1.4(ii) is not included.
+Thesis Lemma 9.1.4(ii) is in `TraceFormula/XiIntegralFourier.lean`.
 
 ## The truncation (non-archimedean)
 
@@ -111,104 +111,7 @@ def weakSeminorm (n : ℕ) (f : ↥d.G → ℂ) : ℝ :=
 def HasWeakGrowth (n : ℕ) (f : ↥d.G → ℂ) : Prop :=
   HasGrowth IW.xiHC d.logNormModAG n f
 
-/-! ## 2. The one-parameter group scaling `λ` -/
-
-section Torus
-
-variable {d} {S : GSpin d.QV} {u : Fˣ}
-  (hS : specP d.QV S = d.torusZ fun k => u ^ ((k : ℕ) + 1))
-include hS
-
-/-- `P(S) z_j = u^j z_j`. -/
-private theorem specP_zV_of_torus {j : ℤ} (hj : |j| ≤ d.r) :
-    specP d.QV S (d.zV j) = ((u ^ j : Fˣ) : F) • d.zV j := by
-  rw [hS, d.torusZ_zV _ hj]
-  have := abs_le.1 hj
-  congr 2
-  unfold torusCoeff
-  split_ifs with h h'
-  · change u ^ _ = _
-    rw [← zpow_natCast]; congr 1; simp only at h ⊢; omega
-  · change (u ^ _)⁻¹ = _
-    rw [← zpow_natCast, ← zpow_neg]; congr 1; simp only at h' ⊢; omega
-  · rw [show j = 0 by simp only at h h'; omega, zpow_zero]
-
-/-- `P(S)⁻¹ z_j = u^{-j} z_j`. -/
-private theorem specP_inv_zV_of_torus {j : ℤ} (hj : |j| ≤ d.r) :
-    specP d.QV S⁻¹ (d.zV j) = ((u ^ (-j) : Fˣ) : F) • d.zV j := by
-  have hS' : specP d.QV S⁻¹ = d.torusZ fun k => u⁻¹ ^ ((k : ℕ) + 1) := by
-    rw [map_inv, hS, torusZ_inv]
-    exact congrArg _ (funext fun k => (inv_pow u _).symm)
-  rw [specP_zV_of_torus hS' hj, inv_zpow']
-
-/-- `S` preserves the flag `⟨z_r⟩ ⊂ ⋯ ⊂ ⟨z_r, …, z_1⟩`. -/
-private theorem mem_flagStab_of_torus : S ∈ flagStab d.flag := by
-  refine mem_flagStab_iff.2 fun i v hv => ?_
-  refine Submodule.span_induction
-    (p := fun v _ => specP d.QV S v ∈ d.flag.sub i) ?_ ?_ ?_ ?_ hv
-  · rintro _ ⟨j, rfl⟩
-    have hi : (i : ℕ) < d.r + 1 := i.2
-    have hj := j.2
-    rw [specP_zV_of_torus hS (by rw [abs_le]; constructor <;> omega)]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, rfl⟩)
-  · rw [map_zero]; exact zero_mem _
-  · intro x y _ _ hx hy; rw [map_add]; exact add_mem hx hy
-  · intro c x _ hx; rw [map_smul]; exact Submodule.smul_mem _ _ hx
-
-/-- `S` commutes with `GSpin(W)`. -/
-private theorem commute_incl_of_torus (a : GSpin d.QW) : S * d.incl a = d.incl a * S :=
-  GSpin.commute_map_of_specP_eq _ _ (fun w => by
-    rw [hS, torusZ_apply]
-    exact Prod.ext rfl (funext fun _ => mul_zero _)) a
-
-/-- `λ(a h a⁻¹) = u λ(h)` for `a = (1, S)`: the `i`-th term of `λ` is multiplied by
-`u^{i+1} u^{-i}`. -/
-private theorem lam_conj_of_torus {h k : ↥d.H}
-    (hk : (k : ↥d.G) = d.inr S * h * (d.inr S)⁻¹) : d.lam k = u * d.lam h := by
-  have hn : d.nPart k = S * d.nPart h * S⁻¹ := by
-    rw [hk, d.inr_conj_eq (commute_incl_of_torus hS), nPart, map_mul d.fst,
-      map_mul d.snd, snd_diag, snd_inr,
-      fst_diag, fst_inr_eq_one, mul_one, inv_mul_cancel_left]
-  unfold lam
-  rw [Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  have hi := i.2
-  rw [hn, ← bform_specP S⁻¹, ← specP_mul_apply,
-    show S⁻¹ * (S * d.nPart h * S⁻¹) = d.nPart h * S⁻¹ by group, specP_mul_apply,
-    specP_inv_zV_of_torus hS (by rw [abs_le]; constructor <;> omega),
-    specP_inv_zV_of_torus hS (by rw [abs_le]; constructor <;> omega), map_smul, map_smul,
-    map_smul, LinearMap.smul_apply, smul_smul, smul_eq_mul, ← Units.val_mul, ← zpow_add]
-  congr 2
-  rw [show -(i : ℤ) + -(-(i : ℤ) - 1) = 1 by ring, zpow_one]
-
-end Torus
-
-/-! ### Functions on `H(F)/A_{G,H}(F)` -/
-
-/-- `λ` is a function on `H(F)/A_{G,H}(F)`. -/
-private theorem lam_eq_of_mk_eq {h k : ↥d.H}
-    (hhk : (QuotientGroup.mk h : d.HmodAGH) = QuotientGroup.mk k) : d.lam h = d.lam k := by
-  rw [show k = h * (h⁻¹ * k) by group, d.lam_mul,
-    d.lam_eq_zero_of_mem_AGH (Subgroup.mem_subgroupOf.1 (QuotientGroup.eq.1 hhk)), add_zero]
-
-variable {χ} in
-/-- A `χ⁻¹`-equivariant function on `G(F)` restricts to a function on `H(F)/A_{G,H}(F)`. -/
-private theorem apply_eq_of_mk_eq {f : ↥d.G → ℂ}
-    (hf : IsChiEquivariant d χ f) {h k : ↥d.H}
-    (hhk : (QuotientGroup.mk h : d.HmodAGH) = QuotientGroup.mk k) : f h = f k := by
-  have hb := Subgroup.mem_subgroupOf.1 (QuotientGroup.eq.1 hhk)
-  have e : (k : ↥d.G) = ((⟨_, d.AGH_le_AG hb⟩ : ↥d.AG) : ↥d.G) * h := by
-    change (k : ↥d.G) = ((h⁻¹ * k : ↥d.H) : ↥d.G) * h
-    rw [← Subgroup.mem_center_iff.1 (d.AGH_le_center hb) h]
-    exact (mul_inv_cancel_left _ _).symm
-  rw [e, hf, χ.trivial_AGH _ hb, inv_one, Circle.coe_one, one_mul]
-
-variable {d} in
-/-- A function on `H(F)` that is constant on classes, evaluated at the representative of a class. -/
-private theorem apply_out_mk {Y : Type*} {Φ : ↥d.H → Y}
-    (hΦ : ∀ h k, (QuotientGroup.mk h : d.HmodAGH) = QuotientGroup.mk k → Φ h = Φ k) (h : ↥d.H) :
-    Φ (Quotient.out (QuotientGroup.mk h : d.HmodAGH)) = Φ h :=
-  hΦ _ _ (QuotientGroup.out_eq' _)
+/-! ## 2. Scaling `λ` by conjugation -/
 
 variable {d} in
 /-- A continuous function on `H(F)` that is constant on classes is continuous on the quotient. -/
@@ -275,48 +178,20 @@ private theorem exists_torus_lift {K' : Subgroup ↥d.G} (hK'o : IsOpen (K' : Se
     exact (hs.trans (min_le_left _ _)).trans_lt (half_lt_self hε)))
   exact ⟨_, S, rfl, hS, congrArg Subtype.val hSu⟩
 
-/-- Conjugation by `a = (1, S) ∈ K'`, for `S` as in `exists_torus_lift`, is an automorphism of
-`H(F)` which induces a measure-preserving automorphism of `H(F)/A_{G,H}(F)`. -/
-private theorem exists_conj_HmodAGH {S : GSpin d.QV} {u : Fˣ}
-    (hS : specP d.QV S = d.torusZ fun k => u ^ ((k : ℕ) + 1)) {K' : Subgroup ↥d.G}
-    (hK'o : IsOpen (K' : Set ↥d.G)) (hK'c : IsCompact (K' : Set ↥d.G)) (hSK : d.inr S ∈ K') :
-    ∃ (e : ↥d.H ≃ₜ* ↥d.H) (T : d.HmodAGH ≃ₜ* d.HmodAGH),
-      (∀ h, (e h : ↥d.G) = d.inr S * h * (d.inr S)⁻¹) ∧
-      (∀ h : ↥d.H, T (QuotientGroup.mk h) = QuotientGroup.mk (e h)) ∧
-      MeasurePreserving T Measure.haar Measure.haar := by
-  -- `a` normalizes `H(F)`
-  have hSinv : ∀ a, S⁻¹ * d.incl a = d.incl a * S⁻¹ := fun a =>
-    (Commute.inv_left (commute_incl_of_torus hS a : Commute S (d.incl a))).eq
-  have hnorm : d.inr S ∈ Subgroup.normalizer (d.H : Set ↥d.G) := by
-    refine Subgroup.mem_normalizer_iff.2 fun h =>
-      ⟨d.inr_conj_mem_H (mem_flagStab_of_torus hS) (commute_incl_of_torus hS), fun hh => ?_⟩
-    have := d.inr_conj_mem_H (inv_mem (mem_flagStab_of_torus hS)) hSinv hh
-    rw [map_inv] at this
-    convert this using 1
-    group
-  let e : ↥d.H ≃ₜ* ↥d.H := d.H.normalizerConj ⟨d.inr S, hnorm⟩
-  have he : ∀ h, (e h : ↥d.G) = d.inr S * h * (d.inr S)⁻¹ :=
-    fun h => d.H.coe_normalizerConj_apply _ h
-  -- it fixes the central subgroup `A_{G,H}(F)`, so it descends to the quotient
-  have hefix : ∀ h ∈ d.AGHinH, e h = h := fun h hh => Subtype.ext (by
-    rw [he, Subgroup.mem_center_iff.1 (d.AGH_le_center (Subgroup.mem_subgroupOf.1 hh)),
-      mul_inv_cancel_right])
-  have hmap : d.AGHinH.map e.toMulEquiv.toMonoidHom = d.AGHinH := by
-    ext h
-    constructor
-    · rintro ⟨h', hh', rfl⟩
-      exact (hefix h' hh').symm ▸ hh'
-    · exact fun hh => ⟨h, hh, hefix h hh⟩
-  let T : d.HmodAGH ≃ₜ* d.HmodAGH := e.quotientCongr d.AGHinH d.AGHinH hmap
-  have hT : ∀ h : ↥d.H, T (QuotientGroup.mk h) = QuotientGroup.mk (e h) :=
-    e.quotientCongr_mk d.AGHinH d.AGHinH hmap
-  refine ⟨e, T, he, hT, T.continuous.measurable, ?_⟩
+/-- Conjugation by `a ∈ K'` in the normalizer of `H(F)` preserves the Haar measure of
+`H(F)/A_{G,H}(F)`. -/
+private theorem measurePreserving_conjHmodAGH {K' : Subgroup ↥d.G}
+    (hK'o : IsOpen (K' : Set ↥d.G)) (hK'c : IsCompact (K' : Set ↥d.G))
+    (a : ↥(Subgroup.normalizer (d.H : Set ↥d.G))) (ha : (a : ↥d.G) ∈ K') :
+    MeasurePreserving (conjHmodAGH a) Measure.haar Measure.haar := by
+  refine ⟨(conjHmodAGH a).continuous.measurable, ?_⟩
   -- it preserves the image of `K' ∩ H(F)`, hence Haar measure
   set L : Set ↥d.H := Subtype.val ⁻¹' (K' : Set ↥d.G)
-  have hL : ∀ h, e h ∈ L ↔ h ∈ L := fun h => by
-    simp only [L, Set.mem_preimage, he, SetLike.mem_coe]
-    rw [K'.mul_mem_cancel_right (K'.inv_mem hSK), K'.mul_mem_cancel_left hSK]
-  refine map_haar_eq_self_of_image_eq _ T (C := QuotientGroup.mk '' L)
+  have hL : ∀ h, d.H.normalizerConj a h ∈ L ↔ h ∈ L := fun h => by
+    simp only [L, Set.mem_preimage, Subgroup.coe_normalizerConj_apply, Subgroup.coe_inv,
+      SetLike.mem_coe]
+    rw [K'.mul_mem_cancel_right (K'.inv_mem ha), K'.mul_mem_cancel_left ha]
+  refine map_haar_eq_self_of_image_eq _ (conjHmodAGH a) (C := QuotientGroup.mk '' L)
     ((d.isClosed_H_in_G.isClosedEmbedding_subtypeVal.isCompact_preimage hK'c).image
       QuotientGroup.continuous_mk) ?_ ?_
   · rw [(QuotientGroup.isOpenMap_coe _ (hK'o.preimage continuous_subtypeVal)).interior_eq]
@@ -324,10 +199,11 @@ private theorem exists_conj_HmodAGH {S : GSpin d.QV} {u : Fˣ}
   · ext q
     constructor
     · rintro ⟨_, ⟨h, hh, rfl⟩, rfl⟩
-      exact ⟨e h, (hL h).2 hh, (hT h).symm⟩
+      exact ⟨_, (hL h).2 hh, (conjHmodAGH_mk a h).symm⟩
     · rintro ⟨h, hh, rfl⟩
-      exact ⟨_, ⟨e.symm h, (hL _).1 (by rwa [e.apply_symm_apply]), rfl⟩, by
-        rw [hT, e.apply_symm_apply]⟩
+      exact ⟨_, ⟨(d.H.normalizerConj a).symm h,
+        (hL _).1 (by rwa [ContinuousMulEquiv.apply_symm_apply]), rfl⟩, by
+          rw [conjHmodAGH_mk, ContinuousMulEquiv.apply_symm_apply]⟩
 
 variable (d) in
 /-- **Scaling of `λ`.**  For `K'` compact open and `s` small there is an automorphism of
@@ -344,15 +220,18 @@ private theorem exists_scaling {K' : Subgroup ↥d.G} (hK'o : IsOpen (K' : Set �
   obtain ⟨ρ, hρ, hρ1, hlift⟩ := d.exists_torus_lift hK'o
   refine ⟨ρ, hρ, hρ1, fun s hs => ?_⟩
   obtain ⟨u, S, hu, hSK, hS⟩ := hlift s hs
-  obtain ⟨e, T, he, hT, hTμ⟩ := exists_conj_HmodAGH hS hK'o hK'c hSK
-  refine ⟨T, hTμ, fun χ f hχ hf q => ?_, fun q => ?_⟩
+  have hS' := isTorusScaling_iff.2 hS
+  refine ⟨conjHmodAGH ⟨d.inr S, hS'.inr_mem_normalizer⟩,
+    measurePreserving_conjHmodAGH hK'o hK'c _ hSK, fun χ f hχ hf q => ?_, fun q => ?_⟩
   · obtain ⟨h, rfl⟩ := QuotientGroup.mk_surjective q
-    rw [hT, apply_out_mk (Φ := fun h : ↥d.H => f h) fun _ _ => d.apply_eq_of_mk_eq hχ,
-      apply_out_mk (Φ := fun h : ↥d.H => f h) fun _ _ => d.apply_eq_of_mk_eq hχ, he]
+    rw [conjHmodAGH_mk, d.apply_eq_of_mk_eq hχ (QuotientGroup.out_eq' _),
+      d.apply_eq_of_mk_eq hχ (QuotientGroup.out_eq' _),
+      Subgroup.coe_normalizerConj_apply]
     exact isBiInvariant_iff_mul_mul.1 hf _ hSK _ (K'.inv_mem hSK) _
   · obtain ⟨h, rfl⟩ := QuotientGroup.mk_surjective q
-    rw [hT, apply_out_mk fun _ _ => d.lam_eq_of_mk_eq, apply_out_mk fun _ _ => d.lam_eq_of_mk_eq,
-      lam_conj_of_torus hS (he h), hu]
+    rw [conjHmodAGH_mk, d.lam_eq_of_mk_eq (QuotientGroup.out_eq' _),
+      d.lam_eq_of_mk_eq (QuotientGroup.out_eq' _),
+      hS'.lam_conj (d.H.coe_normalizerConj_apply _ h), hu]
 
 end Scaling
 
@@ -1002,19 +881,27 @@ theorem exists_integrable_majorant (n : ℕ) (c : ℝ) :
         le_mul_of_one_le_right (mul_nonneg (IW.toIwasawaDecomp.xi_nonneg g) (by positivity)) h2
     _ = _ := by ring
 
+/-- A function `f ∈ 𝒞^w(A_G(F)\G(F), χ⁻¹)` is integrable over `{h ∈ H(F)/A_{G,H}(F) : |λ(h)| ≤ c}`
+for the Haar measure. -/
+theorem integrableOn_apply_out {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchwartzChi χ IW) (c : ℝ) :
+    IntegrableOn (fun q : d.HmodAGH => f (Quotient.out q : ↥d.H))
+      {q | ‖d.lam (Quotient.out q)‖ ≤ c} Measure.haar := by
+  obtain ⟨n, hn⟩ := (mem_weakSchwartzChi_iff.1 hf).2.2
+  obtain ⟨B, hB, -, hle⟩ := exists_integrable_majorant IW n c
+  exact Integrable.mono' (hB.const_mul (d.weakSeminorm IW n f)).integrableOn
+    (continuous_out (Φ := fun h : ↥d.H => f h) ((continuous_of_mem hf).comp continuous_subtypeVal)
+      fun _ _ => d.apply_eq_of_mk_eq hf.1).aestronglyMeasurable
+    (ae_restrict_of_forall_mem (d.measurableSet_trunc c) fun q hq =>
+      (hn.norm_le _).trans (mul_le_mul_of_nonneg_left (hle q hq) (weakSeminorm_nonneg n f)))
+
 /-- **The truncated integrals converge absolutely** for `f ∈ 𝒞^w` (Thesis Lemma 8.2.1(iii);
 cf. Waldspurger, 2e partie, §4.3(4) and §5.1, for another truncation). -/
 theorem integrableOn_xiTrunc {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchwartzChi χ IW) (c : ℝ) :
     IntegrableOn (fun q : d.HmodAGH =>
       f (Quotient.out q : ↥d.H) * d.xi ψ.toAddChar (Quotient.out q))
-      {q | ‖d.lam (Quotient.out q)‖ ≤ c} Measure.haar := by
-  obtain ⟨n, hn⟩ := (mem_weakSchwartzChi_iff.1 hf).2.2
-  obtain ⟨B, hB, -, hle⟩ := exists_integrable_majorant IW n c
-  refine Integrable.mono' (hB.const_mul (d.weakSeminorm IW n f)).integrableOn
-    (continuous_mul_xi_out ψ hf).aestronglyMeasurable
-    (ae_restrict_of_forall_mem (d.measurableSet_trunc c) fun q hq => ?_)
-  rw [norm_mul, norm_xi, mul_one]
-  exact (hn.norm_le _).trans (mul_le_mul_of_nonneg_left (hle q hq) (weakSeminorm_nonneg n f))
+      {q | ‖d.lam (Quotient.out q)‖ ≤ c} Measure.haar :=
+  Integrable.mono (integrableOn_apply_out hf c) (continuous_mul_xi_out ψ hf).aestronglyMeasurable
+    (Eventually.of_forall fun q => by rw [norm_mul, norm_xi, mul_one])
 
 variable (IW) in
 /-- `|xiTrunc c f| ≪ ‖f‖_n`. -/
@@ -1047,16 +934,6 @@ private theorem xiTruncLim_eq_integral {f : ↥d.G → ℂ} (hi : Integrable (fu
 
 /-! ### Stabilization of the truncated integrals -/
 
-/-- `f` itself is integrable on `{|λ| ≤ c}`. -/
-private theorem integrableOn_apply_out {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchwartzChi χ IW)
-    (ψ : NontrivialAddChar F) (c : ℝ) :
-    IntegrableOn (fun q : d.HmodAGH => f (Quotient.out q : ↥d.H))
-      {q | ‖d.lam (Quotient.out q)‖ ≤ c} Measure.haar :=
-  Integrable.mono (integrableOn_xiTrunc ψ hf c)
-    (continuous_out (Φ := fun h : ↥d.H => f h) ((continuous_of_mem hf).comp continuous_subtypeVal)
-      fun _ _ => d.apply_eq_of_mk_eq hf.1).aestronglyMeasurable
-    (Eventually.of_forall fun q => by rw [norm_mul, norm_xi, mul_one])
-
 variable (d) in
 /-- On a set defined by a bounded condition on `|λ|`, the phase `ψ(λ)` can be replaced by its
 average over `ψ((1 + t) λ)`, `|t| ≤ ρ'`, when `f` is bi-invariant under `K'` and `ρ'` is small. -/
@@ -1077,7 +954,7 @@ private theorem exists_setIntegral_average {K' : Subgroup ↥d.G}
   refine setIntegral_mul_average_addChar ψ.continuous measurableSet_closedBall
     (Metric.measure_closedBall_pos ν _ hρ'0).ne' measure_closedBall_lt_top.ne
     d.continuous_lam_out.measurable
-    ((integrableOn_apply_out hf ψ c).mono_set fun q hq => hsc hq) fun t ht => ?_
+    ((integrableOn_apply_out hf c).mono_set fun q hq => hsc hq) fun t ht => ?_
   have ht' : ‖t‖ ≤ ρ := (mem_closedBall_zero_iff.1 ht).trans hρ'
   obtain ⟨T, hTμ, hTf, hTl⟩ := hT t ht'
   have hu : ‖1 + t‖ = 1 := by
@@ -1513,7 +1390,7 @@ theorem xiIntegral_eq_average (IW : d.IwasawaDatum) [MeasurableSpace F] [BorelSp
   constructor
   · refine (integrableOn_iff_integrable_of_support_subset fun q hq => ?_).1
       (integrableOn_mul_average_addChar ψ.continuous measure_closedBall_lt_top.ne
-        d.continuous_lam_out.measurable (integrableOn_apply_out hf ψ c))
+        d.continuous_lam_out.measurable (integrableOn_apply_out hf c))
     exact not_not.1 fun h => hq (h0 q h)
   · rw [hc₀ χ IW f hf hfK c (le_max_left _ _), ← setIntegral_eq_integral_of_forall_compl_eq_zero h0]
     exact (hav ρ' hρ'0 hρ' χ IW f hf hfK c (Set.Iic c) subset_rfl measurableSet_Iic).symm
