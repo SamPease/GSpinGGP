@@ -125,6 +125,7 @@ import GSpinGGP.GGP.PairBlock
 import GSpinGGP.GGP.PairOfSpaces
 import GSpinGGP.GGP.ParabolicQuotientTempered
 import GSpinGGP.TraceFormula.PairLpi
+import GSpinGGP.TraceFormula.PairInduction
 import GSpinGGP.GGP.Steinberg
 import GSpinGGP.Foundations.LocalFieldBridge
 import GSpinGGP.Foundations.FourierSelfDual
