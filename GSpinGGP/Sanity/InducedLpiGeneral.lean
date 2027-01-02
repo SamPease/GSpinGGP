@@ -134,7 +134,7 @@ theorem exists_LpiNeZero_parInd_true_and_false (ψ : NontrivialAddChar F) :
       (∀ χ IW, d'.IsTemperedChi χ σ₀ → d'.LpiNeZero χ ψ IW σ₀) ∧
       (∀ χ IW, d'.IsTemperedChi χ σ₁ → ¬ d'.LpiNeZero χ ψ IW σ₁) ∧
       (∀ IW, d.LpiNeZero χ₀ ψ IW (d.parInd D₀)) ∧ ∀ IW, ¬ d.LpiNeZero χ₁ ψ IW (d.parInd D₁) := by
-  obtain ⟨d, σ₀, σ₁, hm, h₀, h₁, t₀, t₁, hL₀, hL₁⟩ := exists_isTempered_Lpi_eq_zero ψ
+  obtain ⟨d, σ₀, σ₁, hm, -, -, h₀, h₁, t₀, t₁, -, -, hL₀, hL₁⟩ := exists_isTempered_Lpi_eq_zero ψ
   have hd : ¬ IsHypPlane d.auxData.QV := fun h => by
     have h2 : finrank F (Fin d.auxData.m → F) = d.auxData.m := finrank_fin_fun F
     have h3 : d.auxData.m = d.m + (2 * d.r + 1) := rfl

@@ -25,7 +25,6 @@ of finite length and weakly contained in the regular representation.
 * `GGPData.ParIndData.Lpi_mul_Lpi_parInd_of_isTempered`: rank at most one.
 * `GGPData.ParIndData.mult_parInd_le_one_and_LpiNeZero_iff_of_h921`: multiplicity at most one, and
   `𝓛_π ≠ 0 ↔ m(π) ≠ 0`.
-* `GGPData.ParIndData.mult_parInd_le_one_of_isTempered`: its first part.
 * `GGPData.IsTempIndData.hasCentralChar_parInd`: the hypothesis on the central character holds for
   the data of Thesis Cor. 9.5.1(i).
 
@@ -92,17 +91,6 @@ theorem mult_parInd_le_one_and_LpiNeZero_iff_of_h921 (hσ : IsTempered D.σ)
       h921 τ ⟨⟨hirr, hτ.weaklyContainedIn⟩, hτ.hasCentralChar⟩
   exact ⟨hle, fun ⟨_, ha, _, hb, hab⟩ => d.mult_ne_zero_of_Lpi_ne_zero ψ IW hπ ha hb hab,
     fun h => by_contra fun h0 => h (hzero h0)⟩
-
-/-- **Multiplicity at most one for `i_Q^G(σ)`, `σ` irreducible tempered**, given the implication
-`m(τ) ≠ 0 → 𝓛_τ ≠ 0` of Thesis Thm 9.2.1 on `Temp(G, χ)`. -/
-theorem mult_parInd_le_one_of_isTempered (hσ : IsTempered D.σ)
-    {χ : CentralCharOn d} (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum)
-    (hχ : HasCentralChar (d.parInd D) d.AG (fun a => ((χ.toHom a : Circle) : ℂ)))
-    (h921 : ∀ τ : UnitaryRep ↥d.G, IsTempCC d χ τ → mult ψ d τ ≠ 0 →
-      ∃ a ∈ localSmoothVectors F τ, ∃ b ∈ localSmoothVectors F τ,
-        d.Lpi χ ψ IW τ a b ≠ 0) :
-    mult ψ d (d.parInd D) ≤ 1 :=
-  (D.mult_parInd_le_one_and_LpiNeZero_iff_of_h921 hσ ψ IW hχ h921).1
 
 end ParIndData
 
