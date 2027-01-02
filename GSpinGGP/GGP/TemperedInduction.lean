@@ -112,6 +112,16 @@ theorem exists_injective_smoothInd_of_isTempered {π : UnitaryRep ↥d.G} (hπ :
     (ParIndData.isAdmissible_σ_of_isSquareIntegrable hsq) (A := S.toContinuousLinearMap)
     S.injective hS⟩
 
+/-- `i_P^G(σ)` has a unitary central character on `A_G(F)`, for `σ` irreducible. -/
+theorem ParIndData.exists_hasCentralChar {D : d.ParIndData} (hσ : D.σ.IsIrreducible) :
+    ∃ η : ↥d.AG →* Circle, HasCentralChar (d.parInd D) d.AG fun a => (η a : ℂ) := by
+  obtain ⟨η, hη⟩ := exists_monoidHom_circle_of_isIrreducible hσ
+    ((QuotientGroup.mk' _).comp (Subgroup.inclusion (d.AG_le_whittB D.FW D.FV))) fun a =>
+      Subgroup.map_center_le_center (QuotientGroup.mk'_surjective _) <|
+        Subgroup.mem_map_of_mem _ <| Subgroup.mem_center_iff.2 fun p =>
+          Subtype.ext (Subgroup.mem_center_iff.1 (d.AG_le_center a.property) p)
+  exact ⟨η, hasCentralChar_parInd_of_sigma (D := D) (χ := fun a => (η a : ℂ)) fun a => hη a⟩
+
 /-- **The central character passes to the larger induced representation.**  If `i_P^G(ω)`, `ω`
 irreducible, contains a nonzero representation with central character `χ`, it has central
 character `χ`. -/
@@ -119,20 +129,13 @@ theorem ParIndData.hasCentralChar_parInd_of_isometry {D : d.ParIndData} (hσ : D
     {π : UnitaryRep ↥d.G} [Nontrivial π.H] {χ : ↥d.AG → ℂ} (hχ : HasCentralChar π d.AG χ)
     (S : π.H →ₗᵢ[ℂ] (d.parInd D).H) (hS : ∀ g v, S (π.ρ g v) = (d.parInd D).ρ g (S v)) :
     HasCentralChar (d.parInd D) d.AG χ := by
-  obtain ⟨ζ, hζ⟩ := schur_central D.σ hσ
-  have hc : ∀ a : ↥d.AG, (QuotientGroup.mk (⟨a, d.AG_le_whittB D.FW D.FV a.property⟩ : ↥D.P) :
-      d.LeviQuot D.FW D.FV) ∈ Subgroup.center (d.LeviQuot D.FW D.FV) := fun a =>
-    Subgroup.map_center_le_center (QuotientGroup.mk'_surjective _) <| Subgroup.mem_map_of_mem _ <|
-      Subgroup.mem_center_iff.2 fun p =>
-        Subtype.ext (Subgroup.mem_center_iff.1 (d.AG_le_center a.property) p)
-  have h := ParIndData.hasCentralChar_parInd_of_sigma (D := D) (χ := fun a => ζ ⟨_, hc a⟩)
-    fun a => hζ ⟨_, hc a⟩
+  obtain ⟨η, h⟩ := exists_hasCentralChar hσ
   obtain ⟨v, hv⟩ := exists_ne (0 : π.H)
   intro a
-  have h1 : ζ ⟨_, hc a⟩ = χ a := by
+  have h1 : (η a : ℂ) = χ a := by
     have h2 := hS a v
     rw [hχ a, h a] at h2
-    have h3 : χ a • S v = ζ ⟨_, hc a⟩ • S v := by simpa using h2
+    have h3 : χ a • S v = (η a : ℂ) • S v := by simpa using h2
     exact (smul_left_injective ℂ (fun h0 => hv (S.injective (h0.trans (map_zero S).symm)))
       h3).symm
   exact (h a).trans (congrArg (· • (1 : (d.parInd D).H →L[ℂ] (d.parInd D).H)) h1)
