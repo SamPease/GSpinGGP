@@ -9,6 +9,7 @@ import GSpinGGP.Foundations.UnitarySchur
 
 * `trivialRep G`: the trivial representation on `ℂ`; it is irreducible.
 * `weaklyContainedIn_leftRegular_of_foelner`: the Følner criterion for `1 ≺ λ_G`.
+* `weaklyContainedIn_leftRegular_of_compactSpace`: a compact group satisfies it.
 * `weaklyContainedIn_leftRegular_of_comm`: a commutative locally compact group with a compact open
   subgroup satisfies it.
 
@@ -112,6 +113,15 @@ theorem weaklyContainedIn_leftRegular_of_foelner (π : UnitaryRep G) (hπ : ∀ 
       rw [le_div_iff₀ hApos]; linarith
     nlinarith
   linarith
+
+/-- **A compact group**: a representation acting trivially is weakly contained in `L²(G)`. -/
+theorem weaklyContainedIn_leftRegular_of_compactSpace [CompactSpace G] (π : UnitaryRep G)
+    (hπ : ∀ g v, π.ρ g v = v) : WeaklyContainedIn π (leftRegular G) :=
+  weaklyContainedIn_leftRegular_of_foelner π hπ fun _ _ ε hε =>
+    ⟨Set.univ, .univ, isOpen_univ.measure_ne_zero _ Set.univ_nonempty,
+      isCompact_univ.measure_lt_top.ne, fun g _ => by
+        rw [Set.preimage_univ, Set.univ_inter]
+        nlinarith [measureReal_nonneg (μ := (Measure.haar : Measure G)) (s := Set.univ)]⟩
 
 end WeakContainment
 

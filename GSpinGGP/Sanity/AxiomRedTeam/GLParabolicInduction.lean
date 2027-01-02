@@ -3,7 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.HarmonicAnalysis.GLTempered
-import GSpinGGP.HarmonicAnalysis.SmoothInd
+import GSpinGGP.HarmonicAnalysis.ParabolicTop
 import GSpinGGP.Literature.GLParabolicInduction
 
 /-!
@@ -37,27 +37,6 @@ noncomputable section
 open MeasureTheory MeasureTheory.Measure Topology TauCeti Matrix
 
 namespace GSpinGGP.AxiomRedTeam.GLParabolicInductionCheck
-
-section Top
-
-variable {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
-  [T2Space G] [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G]
-  [(haar : Measure G).IsMulRightInvariant]
-
-/-- The map `G → P` for `P = G`. -/
-private def toP {P : Subgroup G} (hP : P = ⊤) : G →* ↥P :=
-  (MonoidHom.id G).codRestrict P fun g => hP ▸ Subgroup.mem_top g
-
-/-- For `P = G`, `i_P^G(σ)` is `σ`. -/
-private theorem isEquivalent_unitaryInd_of_top {J : IwasawaDecomp G} (hP : J.P = ⊤)
-    (σ : UnitaryRep ↥J.P) :
-    (σ.comap (toP hP) (continuous_id.subtype_mk _)).IsEquivalent (unitaryInd J σ) := by
-  obtain ⟨S, hS, hSs⟩ := UnitaryInd.exists_isometry_of_delta_eq_one J σ
-    (J.delta_eq_one_of_P_eq_top hP) (π := σ.comap (toP hP) (continuous_id.subtype_mk _))
-    LinearIsometry.id fun _ _ => rfl
-  exact ⟨LinearIsometryEquiv.ofSurjective S (hSs hP Function.surjective_id), hS⟩
-
-end Top
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 

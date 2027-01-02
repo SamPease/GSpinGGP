@@ -393,6 +393,24 @@ theorem range_specP_eq_SOGrp [FiniteDimensional K V] {Q : QuadraticForm K V} (hQ
     obtain ⟨x, hx⟩ := gspin_specP_surjective_SO Q hQ g h1 h2
     exact ⟨x, hx⟩
 
+/-- An element of `GSpin(W)` over `-1 ∈ SO(W)`, for a plane `W`; it is not a scalar. -/
+theorem exists_forall_ne_scalarGSpin [FiniteDimensional K V] {Q : QuadraticForm K V}
+    (hQ : IsNondeg Q) (h2 : finrank K V = 2) :
+    ∃ x : ↥(GSpin Q), ∀ t, x ≠ scalarGSpin Q t := by
+  obtain ⟨x, hx⟩ := gspin_specP_surjective_SO Q hQ (LinearEquiv.neg K) (fun v => Q.map_neg v)
+    (by
+      have h : ((LinearEquiv.neg K : V ≃ₗ[K] V) : V →ₗ[K] V) = (-1 : K) • LinearMap.id := by
+        ext v; simp
+      rw [h, LinearMap.det_smul, h2, LinearMap.det_id]; norm_num)
+  refine ⟨x, ?_⟩
+  rintro t rfl
+  have : Nontrivial V := Module.nontrivial_of_finrank_pos (R := K) (by omega)
+  obtain ⟨v, hv⟩ := exists_ne (0 : V)
+  rw [specP_scalarGSpin_eq_one] at hx
+  have h3 : v = -v := LinearEquiv.congr_fun hx v
+  have h4 : (2 : K) • v = 0 := by rw [two_smul]; nth_rw 2 [h3]; exact add_neg_cancel v
+  exact hv ((smul_eq_zero.1 h4).resolve_left two_ne_zero)
+
 end SOGroup
 
 /-! ## 4. Nondegeneracy of `W'_x` -/
