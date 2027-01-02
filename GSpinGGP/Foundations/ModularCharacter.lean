@@ -32,6 +32,8 @@ General lemmas on `MeasureTheory.Measure.modularCharacter` for locally compact t
 * `MeasureTheory.Measure.modularCharacter_GL_eq_one`,
   `MeasureTheory.Measure.isMulRightInvariant_haar_GL`: `GL_n(K)` is unimodular over every locally
   compact Hausdorff topological field `K`.
+* `MeasureTheory.Measure.isMulRightInvariant_haar_prod`: a product of two unimodular groups is
+  unimodular.
 * `GSpinGGP.modularCharacter_eq_one_of_mul_self_mem_center`: `δ(a) = 1` if `a²` is central.
 * `GSpinGGP.isMulRightInvariant_of_forall_commute`: a left invariant measure on a commutative group
   is right invariant.
@@ -209,6 +211,19 @@ theorem modularCharacter_prod {G H : Type*} [Group G] [Group H] [TopologicalSpac
   have hp : p = (p.1, (1 : H)) * ((1 : G), p.2) := by ext <;> simp
   conv_lhs => rw [hp]
   rw [map_mul, h1, h2]
+
+/-- The product of two second countable unimodular groups is unimodular. -/
+theorem isMulRightInvariant_haar_prod {G H : Type*} [Group G] [Group H] [TopologicalSpace G]
+    [TopologicalSpace H] [IsTopologicalGroup G] [IsTopologicalGroup H]
+    [LocallyCompactSpace G] [LocallyCompactSpace H] [T2Space G] [T2Space H]
+    [SecondCountableTopology G] [SecondCountableTopology H] [MeasurableSpace G] [BorelSpace G]
+    [MeasurableSpace H] [BorelSpace H] [(haar : Measure G).IsMulRightInvariant]
+    [(haar : Measure H).IsMulRightInvariant] :
+    (haar : Measure (G × H)).IsMulRightInvariant :=
+  isMulRightInvariant_of_modularCharacter_eq_one_of_regular _ fun p => by
+    rw [modularCharacter_prod, modularCharacter_eq_one_of_isMulRightInvariant (haar : Measure G),
+      modularCharacter_eq_one_of_isMulRightInvariant (haar : Measure H)]
+    exact mul_one _
 
 /-- Finite product formula for `Fin n`-indexed families of locally compact Hausdorff groups. -/
 private theorem modularCharacter_pi_fin : ∀ (n : ℕ) (G : Fin n → Type*)

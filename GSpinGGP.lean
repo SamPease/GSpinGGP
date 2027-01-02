@@ -71,6 +71,8 @@ import GSpinGGP.Foundations.ModuleTopologyPAdic
 import GSpinGGP.HarmonicAnalysis.CosetWeight
 import GSpinGGP.HarmonicAnalysis.EquivariantKernel
 import GSpinGGP.HarmonicAnalysis.QuotientIntegral
+import GSpinGGP.GGP.FrameQuotient
+import GSpinGGP.GGP.FrameIsometry
 import GSpinGGP.GGP.FullFlagUnipotent
 import GSpinGGP.TraceFormula.CodimOneInduction
 import GSpinGGP.TraceFormula.GoodConjugate
@@ -117,7 +119,16 @@ import GSpinGGP.GGP.CentralizerSign
 import GSpinGGP.Foundations.IsometryDet
 import GSpinGGP.Foundations.IsometryGrading
 import GSpinGGP.Foundations.IsometryGradingBound
+import GSpinGGP.GGP.GLLiftStages
 import GSpinGGP.GGP.PairBlock
+import GSpinGGP.GGP.PairOfSpaces
+import GSpinGGP.GGP.ParabolicQuotientTempered
+import GSpinGGP.TraceFormula.PairLpi
+import GSpinGGP.TraceFormula.PairInduction
+import GSpinGGP.HarmonicAnalysis.ParabolicStages
+import GSpinGGP.HarmonicAnalysis.GLBlock
+import GSpinGGP.GGP.GLBlockTempered
+import GSpinGGP.TraceFormula.FrameStages
 import GSpinGGP.GGP.Steinberg
 import GSpinGGP.Foundations.LocalFieldBridge
 import GSpinGGP.Foundations.FourierSelfDual
@@ -697,6 +708,7 @@ import GSpinGGP.TraceFormula.LieKernelDescent
 import GSpinGGP.TraceFormula.LuoExpansion
 import GSpinGGP.GGP.LeviModulus
 import GSpinGGP.GGP.GSpinIsomAut
+import GSpinGGP.GGP.GGPIsoOfIsometry
 import GSpinGGP.TraceFormula.XiLevi
 import GSpinGGP.Foundations.GermRegularCongr
 import GSpinGGP.Foundations.EquivWittCancel
@@ -836,9 +848,11 @@ import GSpinGGP.TraceFormula.TemperedAsymptotics
 import GSpinGGP.Sanity.TemperedAsymptotics
 import GSpinGGP.Sanity.LpiNonvanishing
 import GSpinGGP.TraceFormula.MirabolicComparison
+import GSpinGGP.TraceFormula.LpiTransport
 import GSpinGGP.Foundations.DenseSpan
 import GSpinGGP.Foundations.OuterTensorRep
 import GSpinGGP.HarmonicAnalysis.UnitaryIndTensor
+import GSpinGGP.HarmonicAnalysis.ParabolicQuotient
 import GSpinGGP.Foundations.TrivialRepresentation
 import GSpinGGP.HarmonicAnalysis.GLParabolic
 import GSpinGGP.HarmonicAnalysis.GLTempered
@@ -846,6 +860,7 @@ import GSpinGGP.Literature.GLParabolicInduction
 import GSpinGGP.Sanity.OuterTensorRep
 import GSpinGGP.Sanity.LpiComparison
 import GSpinGGP.Sanity.MirabolicComparison
+import GSpinGGP.Sanity.InducedLpi
 import GSpinGGP.TraceFormula.MirabolicConvergence
 import GSpinGGP.TraceFormula.MirabolicExpansion
 import GSpinGGP.TraceFormula.MirabolicInduction

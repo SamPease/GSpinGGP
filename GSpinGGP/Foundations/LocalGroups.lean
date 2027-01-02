@@ -7,6 +7,7 @@ import TauCeti.RingTheory.Adjoin.Unit
 import GSpinGGP.Foundations.Determinant
 import GSpinGGP.HarmonicAnalysis.LogNorm
 import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
+import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 import TauCeti.Topology.Algebra.Group.Units
 
 /-!
@@ -2417,5 +2418,20 @@ theorem germAvg_eq_germ_of_forall_eq {G : Subgroup Aˣ} {𝔤 : LieSubalgebra F 
     Finset.expect_const ⟨O, hfin.mem_toFinset.mpr hO⟩]
 
 end QuasiCharacter
+
+/-- A function on `G'` invariant under right multiplication by `N'` takes the same value at the
+chosen representative of `E q` and at `e (Quotient.out q)`, for `E : G ⧸ N ≃ G' ⧸ N'` induced by
+`e : G ≃ₜ* G'`. -/
+theorem apply_out_quotientCongr_eq {G G' α : Type*} [Group G] [TopologicalSpace G]
+    [Group G'] [TopologicalSpace G'] {N : Subgroup G} {N' : Subgroup G'} [N.Normal] [N'.Normal]
+    (e : G ≃ₜ* G') (he : N.map e.toMulEquiv.toMonoidHom = N') {f : G' → α}
+    (hinv : ∀ g a, a ∈ N' → f (g * a) = f g) (q : G ⧸ N) :
+    f (Quotient.out (e.quotientCongr N N' he q)) = f (e (Quotient.out q)) := by
+  have hq : QuotientGroup.mk (e (Quotient.out q)) = e.quotientCongr N N' he q := by
+    conv_rhs => rw [← QuotientGroup.out_eq' q]
+    rfl
+  rw [← hq]
+  obtain ⟨a, ha⟩ := QuotientGroup.mk_out_eq_mul N' (e (Quotient.out q))
+  exact (congrArg f ha).trans (hinv _ _ a.2)
 
 end GSpinGGP

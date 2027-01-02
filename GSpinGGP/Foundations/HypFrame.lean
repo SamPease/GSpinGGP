@@ -31,6 +31,7 @@ complement `W` (`IsHypFrame`). Every vector splits as
   and the reflection in `e₀ − f₀` (which swaps `e₀, f₀` and normalizes the torus) corrects its
   determinant.
 * `IsHypFrame.finrank_add`: `dim W + 2n = dim V`.
+* `isHypFrame_append`: a frame of `V` followed by a frame of its complement is a frame of `V`.
 -/
 
 noncomputable section
@@ -928,5 +929,69 @@ theorem IsHypFrame.maximal_isTotallyIsotropic_span_e (hF : IsHypFrame Q W e f)
   rw [hy0']; exact hfs
 
 end TotallyIsotropic
+
+/-! ## Frames with a given complement -/
+
+section Complement
+
+variable {V' V'' : Type*} [AddCommGroup V'] [Module K V'] [AddCommGroup V''] [Module K V'']
+  {Q : QuadraticForm K V} {Q' : QuadraticForm K V'} {Q'' : QuadraticForm K V''} {j : Q' →qᵢ Q}
+  {j' : Q'' →qᵢ Q'} {n k : ℕ} {e f : Fin n → V} {e' f' : Fin k → V'}
+
+theorem IsHypFrame.polar_map_e (hF : IsHypFrame Q (LinearMap.range j.toLinearMap) e f) (y : V')
+    (i : Fin n) : polar Q (j y) (e i) = 0 := ((hF.mem_iff _).1 ⟨y, rfl⟩ i).1
+
+theorem IsHypFrame.polar_map_f (hF : IsHypFrame Q (LinearMap.range j.toLinearMap) e f) (y : V')
+    (i : Fin n) : polar Q (j y) (f i) = 0 := ((hF.mem_iff _).1 ⟨y, rfl⟩ i).2
+
+/-- **The glued frame**, in the order `e, j ∘ e'`.  Unified: any field. -/
+theorem isHypFrame_append (hF : IsHypFrame Q (LinearMap.range j.toLinearMap) e f)
+    (hF' : IsHypFrame Q' (LinearMap.range j'.toLinearMap) e' f') :
+    IsHypFrame Q (LinearMap.range (j.comp j').toLinearMap)
+      (Fin.append e (j ∘ e')) (Fin.append f (j ∘ f')) := by
+  have he : ∀ y i, polar Q (j y) (e i) = 0 := fun y i => ((hF.mem_iff _).1 ⟨y, rfl⟩ i).1
+  have hf : ∀ y i, polar Q (j y) (f i) = 0 := fun y i => ((hF.mem_iff _).1 ⟨y, rfl⟩ i).2
+  have he' : ∀ y i, polar Q (e i) (j y) = 0 := fun y i => by rw [polar_comm]; exact he y i
+  have hjj : ∀ x y, polar Q (j x) (j y) = polar Q' x y := fun x y => by
+    simp only [polar, ← map_add, j.map_app]
+  refine ⟨fun a b => ?_, fun a b => ?_, fun a b => ?_, fun v => ?_⟩
+  · refine Fin.addCases (fun a => ?_) (fun a => ?_) a <;>
+      refine Fin.addCases (fun b => ?_) (fun b => ?_) b <;>
+      simp [hF.polar_ee, hF'.polar_ee, he, he', hjj]
+  · refine Fin.addCases (fun a => ?_) (fun a => ?_) a <;>
+      refine Fin.addCases (fun b => ?_) (fun b => ?_) b <;>
+      simp [hF.polar_ff, hF'.polar_ff, hf, hjj, polar_comm Q (f _) (j _)]
+  · refine Fin.addCases (fun a => ?_) (fun a => ?_) a <;>
+      refine Fin.addCases (fun b => ?_) (fun b => ?_) b <;>
+      simp [hF.polar_ef, hF'.polar_ef, hf, he', hjj, Fin.ext_iff] <;> omega
+  · constructor
+    · rintro ⟨y, rfl⟩ i
+      change polar Q (j (j' y)) _ = 0 ∧ polar Q (j (j' y)) _ = 0
+      refine Fin.addCases (fun i => ?_) (fun i => ?_) i
+      · simp [he, hf]
+      · simpa [hjj] using (hF'.mem_iff _).1 ⟨y, rfl⟩ i
+    · intro h
+      obtain ⟨y, rfl⟩ := (hF.mem_iff v).2 fun i => by simpa using h (Fin.castAdd k i)
+      obtain ⟨z, rfl⟩ := (hF'.mem_iff y).2 fun i => by
+        have := h (Fin.natAdd n i)
+        simp only [Fin.append_right, Function.comp_apply] at this
+        exact ⟨(hjj _ _).symm.trans this.1, (hjj _ _).symm.trans this.2⟩
+      exact ⟨z, rfl⟩
+
+/-- The span of the glued family is `Z + j(Z')`. -/
+theorem span_range_append (e : Fin n → V) (e' : Fin k → V') (j : Q' →qᵢ Q) :
+    Submodule.span K (Set.range (Fin.append e (j ∘ e'))) =
+      Submodule.span K (Set.range e) ⊔ (Submodule.span K (Set.range e')).map j.toLinearMap := by
+  rw [Submodule.map_span, ← Submodule.span_union, ← Set.range_comp]
+  congr 1
+  ext v
+  constructor
+  · rintro ⟨i, rfl⟩
+    refine Fin.addCases (fun i => .inl ⟨i, by simp⟩) (fun i => .inr ⟨i, by simp⟩) i
+  · rintro (⟨i, rfl⟩ | ⟨i, rfl⟩)
+    · exact ⟨Fin.castAdd k i, by simp⟩
+    · exact ⟨Fin.natAdd n i, by simp⟩
+
+end Complement
 
 end GSpinGGP
