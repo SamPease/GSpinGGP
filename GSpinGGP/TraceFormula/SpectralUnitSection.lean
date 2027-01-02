@@ -504,13 +504,8 @@ theorem LpiOp_subrep_eq_mult {χ : CentralCharOn d} (ψ : NontrivialAddChar F)
     exact d.LpiOp_compress_subrep_eq_zero ψ IW hπ' hadm' hK'o hT'_bi W hWi (hmult_eq.symm.trans hm0)
   · have hm'_eq : mult ψ d π' = 1 := le_antisymm hm' (hm1 ▸ hmult_add ▸ le_self_add)
     have hm₂_eq : mult ψ d (π'.subrepOrth W hWi) = 0 := by
-      cases hx : mult ψ d (π'.subrepOrth W hWi) with
-      | top => simp [hm1, hx, hm'_eq] at hmult_add
-      | coe n =>
-        rw [hm1, hx, hm'_eq] at hmult_add
-        have hn : ((1 : ℕ) : ℕ∞) = ((1 + n : ℕ) : ℕ∞) := by simpa using hmult_add
-        have : 1 = 1 + n := ENat.natCast_inj.mp hn
-        simp [show n = 0 by omega]
+      rw [hm1, hm'_eq] at hmult_add
+      exact (WithTop.add_left_inj ENat.one_ne_top).mp (hmult_add.symm.trans (add_zero 1).symm)
     have hWoi : ∀ g, ∀ v ∈ Wᗮ, π'.ρ g v ∈ Wᗮ :=
       fun g _ hv => π'.isUnitary.apply_mem_orthogonal hWi g hv
     rw [hm1, ENat.toNat_one, Nat.cast_one, hLpi₁]

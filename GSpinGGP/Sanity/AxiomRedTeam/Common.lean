@@ -87,7 +87,37 @@ theorem isCharacterOf_trivialRep : IsCharacterOf (trivialRep G) (fun _ => (1 : �
   simpa using isCharacterOf_of_forall_smul (trivialRep G) 1
     (fun g v => by simp [trivialRep_ρ_apply]) (Module.finrank_self ℂ)
 
+omit [LocallyCompactSpace G] [T2Space G] [TotallyDisconnectedSpace G]
+  [MeasurableSpace G] [BorelSpace G] in
+/-- For any group `G`, subgroup `H`, and character `ξ`, `multiplicity (trivialRep G) H ξ ≤ 1`
+because `(trivialRep G).H = ℂ` is 1-dimensional (standard axioms only). -/
+theorem multiplicity_trivialRep_le_one (H : Subgroup G) (ξ : ↥H → ℂ) :
+    GSpinGGP.multiplicity (trivialRep G) H ξ ≤ 1 := by
+  have : FiniteDimensional ℂ (trivialRep G).H := inferInstanceAs (FiniteDimensional ℂ ℂ)
+  have h1 : Module.finrank ℂ (trivialRep G).H = 1 := Module.finrank_self ℂ
+  have hS : Module.finrank ℂ ↥(smoothVectors (trivialRep G)) ≤ 1 :=
+    (Submodule.finrank_le _).trans h1.le
+  have hD : Module.finrank ℂ (Module.Dual ℂ ↥(smoothVectors (trivialRep G))) ≤ 1 := by
+    rw [Subspace.dual_finrank_eq]; exact hS
+  have hE : Module.rank ℂ ↥(equivariantForms (trivialRep G) H ξ) ≤ 1 := by
+    refine (Submodule.rank_le _).trans ?_
+    rw [← Module.finrank_eq_rank]
+    exact_mod_cast hD
+  unfold GSpinGGP.multiplicity
+  calc Cardinal.toENat (Module.rank ℂ _) ≤ Cardinal.toENat 1 := Cardinal.toENat.monotone' hE
+    _ = 1 := by simp
+
 end TrivialRep
+
+/-- For any GGP datum `d` with `r = 0`, `multiplicity (trivialRep ↥d.G) d.H (d.xi ψ.toAddChar) = 1`
+(standard axioms only). -/
+theorem multiplicity_trivialRep_eq_one_of_r_eq_zero {F : Type} [NontriviallyNormedField F]
+    [PAdicField F] {d : GGPData F} (hr : d.r = 0) (ψ : NontrivialAddChar F) :
+    GSpinGGP.multiplicity (trivialRep ↥d.G) d.H (d.xi ψ.toAddChar) = 1 := by
+  have hne := (hasModel_iff_multiplicity_ne_zero _ _ _).1
+    (trivialRep_hasModel _ d.H _ (d.xi_eq_one_of_r_eq_zero hr ψ.toAddChar))
+  exact (Order.le_one_iff.mp (multiplicity_trivialRep_le_one d.H (d.xi ψ.toAddChar))).resolve_left
+    hne
 
 attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativeAlgebra
 

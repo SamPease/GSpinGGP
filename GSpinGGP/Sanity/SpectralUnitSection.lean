@@ -19,8 +19,8 @@ Checks of `ParIndData.exists_unitLpiSection`, `ParIndData.exists_multLpiSection_
 * `gl2_exists_unitLpiSection_nonzero` (proper parabolic with `(a_M^G)^* ≠ 0`, zero open hypotheses):
   instantiates `ParIndData.exists_unitLpiSection` on `gl2ParIndData 1` (`σ = 1`, `χ = 1`),
   discharging `hsq`, `hχ`, and `htwist` (via Thesis Prop. 9.3.7, `LpiNeZero_unramTwist_iff`), and
-  proves `𝓛_{π_0}(T_0) = 1` and `T 0 ≠ 0` (via `LpiNeZero_parInd_iff_centralCharOf` and
-  `LpiNeZero_of_m_le_one`).
+  proves `𝓛_{π_ν}(T_ν) = 1` and `T ν ≠ 0` for every `ν ∈ (gl2Levi).chiSlice` (via
+  `LpiNeZero_parInd_iff_centralCharOf` and `LpiNeZero_of_m_le_one`).
 * `gl2_exists_multLpiSection_of_h921` (proper parabolic, open `h921`): instantiates
   `ParIndData.exists_multLpiSection_of_h921` on `gl2Data` / `gl2Levi`, discharging `hsq`, `hχ`,
   and `htwist`, and keeping `h921` as an open hypothesis.
@@ -115,7 +115,7 @@ private theorem gl2_htwist (ψ : NontrivialAddChar F) (IW : (𝔾).IwasawaDatum)
 
 /-- **Unconditional nonzero unit section on the proper Borel orbit of `gl2Data`** (`σ = 1`,
 `χ = 1`, `(a_M^G)^* ≠ 0`): discharges `hsq`, `hχ`, and `htwist` (via Thesis Prop. 9.3.7), and
-shows `𝓛_{π_0}(T_0) = 1` and `T 0 ≠ 0`. -/
+shows `𝓛_{π_ν}(T_ν) = 1` and `T ν ≠ 0` for every `ν ∈ (gl2Levi).chiSlice`. -/
 theorem gl2_exists_unitLpiSection_nonzero (ψ : NontrivialAddChar F) (IW : (𝔾).IwasawaDatum) :
     let D := InducedCharacterCheck.gl2ParIndData (F := F) 1 continuous_one
     (𝕃).aMGDual ≠ ⊥ ∧
@@ -124,10 +124,10 @@ theorem gl2_exists_unitLpiSection_nonzero (ψ : NontrivialAddChar F) (IW : (𝔾
       (∃ K' : Subgroup ↥(𝔾).G, IsOpen (K' : Set ↥(𝔾).G) ∧
         D.IsBiInvariantSection (𝕃) (𝕃).isLevi K' T) ∧
       D.IsIntertwiningInvariant (𝕃) (𝕃).isLevi T ∧
-      (𝔾).LpiOp (CentralCharOn.one (𝔾)) ψ IW
-        ((𝔾).parInd (D.unramTwist (𝕃) (𝕃).isLevi 0))
-        (D.twistConj (𝕃) (𝕃).isLevi 0 (T 0)) = 1 ∧
-      T 0 ≠ 0 := by
+      (∀ ν ∈ (𝕃).chiSlice, (𝔾).LpiOp (CentralCharOn.one (𝔾)) ψ IW
+        ((𝔾).parInd (D.unramTwist (𝕃) (𝕃).isLevi ν))
+        (D.twistConj (𝕃) (𝕃).isLevi ν (T ν)) = 1) ∧
+      ∀ ν ∈ (𝕃).chiSlice, T ν ≠ 0 := by
   intro D
   have hne : (𝕃).aMGDual ≠ ⊥ :=
     (Submodule.nontrivial_iff_ne_bot).mp (gl2_aMGDual_nontrivial (F := F))
@@ -135,31 +135,30 @@ theorem gl2_exists_unitLpiSection_nonzero (ψ : NontrivialAddChar F) (IW : (𝔾
     D.exists_unitLpiSection (𝕃) (𝕃).isLevi (gl2_hypotheses (F := F)).left ψ IW
       (WavePacketChiAudit.hasCentralChar_parInd_of_trivial D fun _ v => one_smul ℂ v)
       (gl2_htwist ψ IW)
-  have hD0 : (𝔾).IsTempIndData (CentralCharOn.one (𝔾)) (D.unramTwist (𝕃) (𝕃).isLevi 0) :=
-    gl2_isTempIndData_unramTwist (F := F) (𝕃).chiSlice.zero_mem
-  have hL0 : (𝔾).LpiNeZero (CentralCharOn.one (𝔾)) ψ IW
-      ((𝔾).parInd (D.unramTwist (𝕃) (𝕃).isLevi 0)) := by
+  have hL (ν) (hν : ν ∈ (𝕃).chiSlice) : (𝔾).LpiNeZero (CentralCharOn.one (𝔾)) ψ IW
+      ((𝔾).parInd (D.unramTwist (𝕃) (𝕃).isLevi ν)) := by
+    have hD0 : (𝔾).IsTempIndData (CentralCharOn.one (𝔾)) (D.unramTwist (𝕃) (𝕃).isLevi ν) :=
+      gl2_isTempIndData_unramTwist (F := F) hν
     obtain ⟨d', ι, σ', hι, hσ', S', hS'⟩ := exists_leviEmbedding_factor (𝔾) hD0
     obtain ⟨IW'⟩ := d'.exists_iwasawaDatum
     have hd' : d'.m ≤ 1 ∧ d'.r = 0 := by
       have hm : (𝔾).m = 0 := rfl
       have hr : (𝔾).r = 1 := rfl
-      have hVpos : 1 ≤ finrank F ↥(D.unramTwist (𝕃) (𝕃).isLevi 0).FV.top :=
+      have hVpos : 1 ≤ finrank F ↥(D.unramTwist (𝕃) (𝕃).isLevi ν).FV.top :=
         D.FV.one_le_finrank_top Nat.zero_lt_one
       rcases hι with ⟨_, _, _, _, h2, h3, _⟩ | ⟨_, _, _, _, h2, h3, _⟩ <;> omega
-    have hfac : (𝔾).IsLeviFactor (D.unramTwist (𝕃) (𝕃).isLevi 0).FW
-        (D.unramTwist (𝕃) (𝕃).isLevi 0).FV d' (D.unramTwist (𝕃) (𝕃).isLevi 0).σ σ' :=
+    have hfac : (𝔾).IsLeviFactor (D.unramTwist (𝕃) (𝕃).isLevi ν).FW
+        (D.unramTwist (𝕃) (𝕃).isLevi ν).FV d' (D.unramTwist (𝕃) (𝕃).isLevi ν).σ σ' :=
       ⟨ι, hι, S', hS'⟩
     have htriv' := IsLeviFactor.isTrivialOn_AGH (𝔾) hD0 hfac
     have hcc' := (centralCharOf_spec d' σ' hσ' htriv').isTemperedChi
     have hL' : d'.LpiNeZero (centralCharOf d' σ' hσ' htriv') ψ IW' σ' :=
       LpiNeZero_of_m_le_one hd'.1 hd'.2 hσ'.1 hcc' ψ IW'
     exact (LpiNeZero_parInd_iff_centralCharOf hD0 hσ'.1 hfac ψ IW IW').mpr hL'
-  have h0 := hval 0 (𝕃).chiSlice.zero_mem
-  rw [ite_eq_left hL0] at h0
-  refine ⟨hne, T, hcd, hbi, hinv, h0, fun hT0 => ?_⟩
-  have hcz := D.twistConj_zero (𝕃) (𝕃).isLevi 0
-  rw [hT0, hcz, (𝔾).LpiOp_zero] at h0
+  have h1 (ν) (hν : ν ∈ (𝕃).chiSlice) := (hval ν hν).trans (ite_eq_left (hL ν hν))
+  refine ⟨hne, T, hcd, hbi, hinv, h1, fun ν hν hT0 => ?_⟩
+  have h0 := h1 ν hν
+  rw [hT0, D.twistConj_zero (𝕃) (𝕃).isLevi ν, (𝔾).LpiOp_zero] at h0
   exact zero_ne_one h0
 
 /-- **Multiplicity section on the proper Borel orbit of `gl2Data`** (`σ = 1`, `χ = 1`),
@@ -224,31 +223,11 @@ end GL2
 /-- For a datum with `r = 0`, `m(charRep 1) = 1` (standard axioms only). -/
 private theorem mult_charRep_one_of_r_eq_zero {d : GGPData F} (hr : d.r = 0)
     (ψ : NontrivialAddChar F) : mult ψ d (charRep (1 : ↥d.G →ₜ* Circle)) = 1 := by
-  have hξ : ∀ h : ↥d.H, d.xi ψ.toAddChar h = 1 := fun h => by
-    have : IsEmpty (Fin d.r) := by rw [hr]; infer_instance
-    have hlam : d.lam h = 0 := Finset.sum_of_isEmpty _
-    simp [GGPData.xi, hlam]
-  have hle : mult ψ d (charRep (1 : ↥d.G →ₜ* Circle)) ≤ 1 := by
-    rw [mult_eq_multiplicity]
-    have : FiniteDimensional ℂ (charRep (1 : ↥d.G →ₜ* Circle)).H :=
-      inferInstanceAs (FiniteDimensional ℂ ℂ)
-    have h1 : Module.finrank ℂ (charRep (1 : ↥d.G →ₜ* Circle)).H = 1 := Module.finrank_self ℂ
-    have hD : Module.finrank ℂ (Module.Dual ℂ ↥(smoothVectors (charRep (1 : ↥d.G →ₜ* Circle))))
-        ≤ 1 := by
-      rw [Subspace.dual_finrank_eq]
-      exact (Submodule.finrank_le _).trans h1.le
-    have hE : Module.rank ℂ
-        ↥(equivariantForms (charRep (1 : ↥d.G →ₜ* Circle)) d.H (d.xi ψ.toAddChar)) ≤ 1 :=
-      (Submodule.rank_le _).trans (by rw [← Module.finrank_eq_rank]; exact_mod_cast hD)
-    unfold GSpinGGP.multiplicity
-    exact (Cardinal.toENat.monotone' hE).trans (by simp)
-  have hne : mult ψ d (charRep (1 : ↥d.G →ₜ* Circle)) ≠ 0 := by
-    rw [mult_eq_multiplicity]
-    have heq : (charRep (1 : ↥d.G →ₜ* Circle)).IsEquivalent (trivialRep ↥d.G) :=
-      ⟨LinearIsometryEquiv.refl ℂ ℂ, fun _ v => one_smul ℂ v⟩
-    rw [multiplicity_congr heq d.H (d.xi ψ.toAddChar)]
-    exact (hasModel_iff_multiplicity_ne_zero _ _ _).mp (trivialRep_hasModel _ d.H _ hξ)
-  exact (Order.le_one_iff.mp hle).resolve_left hne
+  rw [mult_eq_multiplicity]
+  have heq : (charRep (1 : ↥d.G →ₜ* Circle)).IsEquivalent (trivialRep ↥d.G) :=
+    ⟨LinearIsometryEquiv.refl ℂ ℂ, fun _ v => one_smul ℂ v⟩
+  rw [multiplicity_congr heq d.H (d.xi ψ.toAddChar)]
+  exact multiplicity_trivialRep_eq_one_of_r_eq_zero hr ψ
 
 /-- For a datum with `r = 0` and a character `η` nontrivial on `H`, `m(charRep η) = 0` (standard
 axioms only). -/
@@ -256,10 +235,7 @@ private theorem mult_charRep_eq_zero_of_ne_one_on_H {d : GGPData F} (hr : d.r = 
     (ψ : NontrivialAddChar F) {η : ↥d.G →ₜ* Circle} {h : ↥d.G} (hh : h ∈ d.H) (hne : η h ≠ 1) :
     mult ψ d (charRep η) = 0 := by
   rw [mult_eq_multiplicity]
-  have hξ : d.xi ψ.toAddChar ⟨h, hh⟩ = 1 := by
-    have : IsEmpty (Fin d.r) := by rw [hr]; infer_instance
-    have hlam : d.lam ⟨h, hh⟩ = 0 := Finset.sum_of_isEmpty _
-    simp [GGPData.xi, hlam]
+  have hξ : d.xi ψ.toAddChar ⟨h, hh⟩ = 1 := d.xi_eq_one_of_r_eq_zero hr ψ.toAddChar ⟨h, hh⟩
   have hbot : equivariantForms (charRep η) d.H (d.xi ψ.toAddChar) = ⊥ := by
     rw [eq_bot_iff]
     intro ℓ hℓ
@@ -409,6 +385,30 @@ private theorem isTemperedChi_charSumRep {d : GGPData F} [CompactSpace d.GmodAG]
         rw [hb, ← hS₂ g one₂, S₂.inner_map_map]
       exact heq ▸ h
 
+/-- Equivalence of the second coordinate line `ℂ` with `(span {e₀})ᗮ` inside `ℂ²`. -/
+private def orthSpanEquiv :
+    ℂ ≃ₗᵢ[ℂ] ↥((LinearIsometry.toSpanSingleton ℂ (EuclideanSpace ℂ (Fin 2))
+      ((EuclideanSpace.basisFun (Fin 2) ℂ).orthonormal.left 0)).toLinearMap.rangeᗮ) :=
+  let b₂ := EuclideanSpace.basisFun (Fin 2) ℂ
+  let S₀ : ℂ →ₗᵢ[ℂ] EuclideanSpace ℂ (Fin 2) :=
+    LinearIsometry.toSpanSingleton ℂ _ (b₂.orthonormal.left 0)
+  let S₁ : ℂ →ₗᵢ[ℂ] EuclideanSpace ℂ (Fin 2) :=
+    LinearIsometry.toSpanSingleton ℂ _ (b₂.orthonormal.left 1)
+  have hS₁_orth : ∀ z : ℂ, S₁ z ∈ S₀.toLinearMap.rangeᗮ := by
+    rintro z _ ⟨w, rfl⟩
+    change ⟪w • b₂ 0, z • b₂ 1⟫_ℂ = 0
+    rw [inner_smul_left, inner_smul_right, b₂.orthonormal.right (by decide : (0 : Fin 2) ≠ 1),
+      mul_zero, mul_zero]
+  LinearIsometryEquiv.ofSurjective
+    { toLinearMap := S₁.toLinearMap.codRestrict S₀.toLinearMap.rangeᗮ hS₁_orth
+      norm_map' := fun v => S₁.norm_map v }
+    (fun ⟨x, hx⟩ => by
+      refine ⟨x 1, Subtype.ext ?_⟩
+      have hx0 : x 0 = 0 := by
+        have h : ⟪b₂ 0, x⟫_ℂ = 0 := hx (b₂ 0) ⟨1, one_smul ℂ (b₂ 0)⟩
+        simpa [b₂, EuclideanSpace.basisFun_apply] using h
+      ext i; change (x 1 • b₂ 1) i = x i; fin_cases i <;> simp [b₂, hx0])
+
 /-- **Subrepresentation descent on proper nonzero summands (`m = 1` and `m = 0`)**: on the
 anisotropic datum of dimension `(2, 3)`, `π' = charRep 1 ⊕ charRep η'` has `m(π') = 1`,
 `T' = c • P₀ + P₁` is nonzero on both summands with `𝓛_{π'}(T') = 1`, and `LpiOp_subrep_eq_mult`
@@ -417,7 +417,13 @@ gives `m(π₁) ≤ 1 ∧ 𝓛_{π₁}(c • id) = 1` on `π₁ = charRep 1` and
 theorem anisotropic_LpiOp_subrep_eq_mult_proper_nonzero (ψ : NontrivialAddChar F) :
     ∃ (d : GGPData F) (IW : d.IwasawaDatum) (π₁ π₂ π' : UnitaryRep ↥d.G)
       (S₁ : π₁.H →ₗᵢ[ℂ] π'.H) (S₂ : π₂.H →ₗᵢ[ℂ] π'.H)
+      (K' : Subgroup ↥d.G) (T' : π'.H →L[ℂ] π'.H)
       (T₁ : π₁.H →L[ℂ] π₁.H) (T₂ : π₂.H →L[ℂ] π₂.H),
+      (d.m = 2 ∧ d.r = 0 ∧ d.QW.Anisotropic ∧ d.QV.Anisotropic) ∧
+      d.IsTemperedChi (CentralCharOn.one d) π' ∧ IsAdmissible π' ∧
+      IsOpen (K' : Set ↥d.G) ∧ (∀ k ∈ K', π'.ρ k ∘L T' = T' ∧ T' ∘L π'.ρ k = T') ∧
+      (∀ v, T' (S₁ v) = S₁ (T₁ v)) ∧ (∀ v, T' (S₂ v) = S₂ (T₂ v)) ∧
+      d.LpiOp (CentralCharOn.one d) ψ IW π' T' = 1 ∧
       Nontrivial π₁.H ∧ Nontrivial π₂.H ∧
       (∀ g v, S₁ (π₁.ρ g v) = π'.ρ g (S₁ v)) ∧ (∀ g v, S₂ (π₂.ρ g v) = π'.ρ g (S₂ v)) ∧
       S₁.toLinearMap.range ≠ ⊤ ∧ S₂.toLinearMap.range ≠ ⊤ ∧
@@ -462,25 +468,8 @@ theorem anisotropic_LpiOp_subrep_eq_mult_proper_nonzero (ψ : NontrivialAddChar 
   have hW₁c : IsClosed (W₁ : Set π'.H) := S₁.isometry.isClosedEmbedding.isClosed_range
   have hW₁i : ∀ g, ∀ v ∈ W₁, π'.ρ g v ∈ W₁ := by
     rintro g _ ⟨v, rfl⟩; exact ⟨π₁.ρ g v, hS₁ g v⟩
-  have hS₂_orth : ∀ z : π₂.H, S₂ z ∈ W₁ᗮ := by
-    intro z y hy; rcases hy with ⟨w, rfl⟩
-    let w' : ℂ := w
-    let z' : ℂ := z
-    change ⟪w' • b₂ 0, z' • b₂ 1⟫_ℂ = 0
-    rw [inner_smul_left, inner_smul_right, b₂.orthonormal.right (by decide : (0 : Fin 2) ≠ 1),
-      mul_zero, mul_zero]
   let oneC : π₁.H := (1 : ℂ)
-  let e₂ : π₂.H ≃ₗᵢ[ℂ] (π'.subrepOrth W₁ hW₁i).H :=
-    LinearIsometryEquiv.ofSurjective
-      { toLinearMap := S₂.toLinearMap.codRestrict W₁ᗮ hS₂_orth
-        norm_map' := fun v => S₂.norm_map v }
-      (fun ⟨x, hx⟩ => by
-        refine ⟨show π₂.H from x 1, Subtype.ext ?_⟩
-        have hx0 : x 0 = 0 := by
-          have h := hx (b₂ 0) ⟨oneC, one_smul ℂ (b₂ 0)⟩
-          have h' : ⟪b₂ 0, x⟫_ℂ = 0 := h
-          simpa [b₂, EuclideanSpace.basisFun_apply] using h'
-        ext i; change (x 1 • b₂ 1) i = x i; fin_cases i <;> simp [b₂, hx0])
+  let e₂ : π₂.H ≃ₗᵢ[ℂ] (π'.subrepOrth W₁ hW₁i).H := orthSpanEquiv
   have hm' : mult ψ d π' = 1 := by
     rw [mult_eq_multiplicity, π'.multiplicity_eq_add_subrep W₁ hW₁c hW₁i d.H (d.xi ψ.toAddChar),
       ← multiplicity_congr ⟨S₁.equivRange, fun g v => Subtype.ext (hS₁ g v)⟩ d.H (d.xi ψ.toAddChar),
@@ -603,7 +592,8 @@ theorem anisotropic_LpiOp_subrep_eq_mult_proper_nonzero (ψ : NontrivialAddChar 
     let v' : ℂ := v
     change (v' • b₂ 1) 0 = (b₂ 0) 0 at h0
     simp [b₂, EuclideanSpace.basisFun_apply] at h0
-  exact ⟨d, IW, π₁, π₂, π', S₁, S₂, T₁, T₂, inferInstanceAs (Nontrivial ℂ),
+  exact ⟨d, IW, π₁, π₂, π', S₁, S₂, K', T', T₁, T₂, ⟨hm, hr, hW, hV⟩, hπ'_temp, hadm', hK'o,
+    hT'_bi, hT'_S₁, hT'_S₂, by simpa [hm'] using hval, inferInstanceAs (Nontrivial ℂ),
     inferInstanceAs (Nontrivial ℂ), hS₁, hS₂, hS₁_ne_top, hS₂_ne_top, hT₁_ne, hT₂_ne,
     hm₁, hm₂, hm', ⟨hres₁.1, by simpa [hm₁] using hres₁.2⟩,
     ⟨hres₂.1, by simpa [hm₂] using hres₂.2⟩⟩
@@ -722,30 +712,24 @@ theorem toyD_LpiOp_subrep_counterexample_without_mult_le_one (ψ : NontrivialAdd
       (𝕋).LpiOp (CentralCharOn.one (𝕋)) ψ IW π' T' = ((mult ψ (𝕋) π').toNat : ℂ) ∧
       (𝕋).LpiOp (CentralCharOn.one (𝕋)) ψ IW π T ≠ ((mult ψ (𝕋) π).toNat : ℂ) := by
   let H₂ := EuclideanSpace ℂ (Fin 2)
-  let π' : UnitaryRep ↥(𝕋).G :=
-    { H := H₂
-      toContRepresentation :=
-        { toMonoidHom :=
-            { toFun := fun _ => ContinuousLinearMap.id ℂ H₂
-              map_one' := rfl
-              map_mul' := fun _ _ => rfl } }
-      isUnitary := fun _ _ _ => rfl
-      strongCont := fun _ => continuous_const }
+  let π' : UnitaryRep ↥(𝕋).G := charSumRep (1 : ↥(𝕋).G →ₜ* Circle)
+  have hρ'_id (g : ↥(𝕋).G) : π'.ρ g = ContinuousLinearMap.id ℂ H₂ :=
+    ContinuousLinearMap.ext fun x => by
+      ext i; fin_cases i
+      · exact (charSumRep_ρ_apply 1 g x).left
+      · exact (charSumRep_ρ_apply 1 g x).right.trans (by simp; rfl)
   let π := trivialRep ↥(𝕋).G
   let b₂ := EuclideanSpace.basisFun (Fin 2) ℂ
   have hb0_norm : ‖b₂ 0‖ = 1 := b₂.orthonormal.left 0
-  have hb1_norm : ‖b₂ 1‖ = 1 := b₂.orthonormal.left 1
   let S : π.H →ₗᵢ[ℂ] π'.H := LinearIsometry.toSpanSingleton ℂ H₂ hb0_norm
-  let S₁ : π.H →ₗᵢ[ℂ] π'.H := LinearIsometry.toSpanSingleton ℂ H₂ hb1_norm
   have hπ'_temp : (𝕋).IsTemperedChi (CentralCharOn.one (𝕋)) π' := by
-    refine ⟨weaklyContainedIn_iff_isCoeffLimit.mpr fun v => ?_, fun a =>
-      ContinuousLinearMap.ext fun x => by simp [π', CentralCharOn.one_toHom]; rfl⟩
+    refine ⟨weaklyContainedIn_iff_isCoeffLimit.mpr fun v => ?_, fun a => by
+      rw [hρ'_id, CentralCharOn.one_toHom]; simp; rfl⟩
     have h1 : IsCoeffLimit (leftRegular ↥(𝕋).G) fun _ => (1 : ℂ) :=
       (weaklyContainedIn_trivialRep_iff (G := ↥(𝕋).G)).mp toyD_trivialRep_isTempCC.left.right
     have hcoef : (fun g : ↥(𝕋).G => ⟪π'.ρ g v, v⟫_ℂ) = (‖v‖ ^ 2) • fun _ => (1 : ℂ) := by
       funext g
-      change ⟪v, v⟫_ℂ = _
-      rw [inner_self_eq_norm_sq_to_K]
+      rw [hρ'_id, ContinuousLinearMap.id_apply, inner_self_eq_norm_sq_to_K]
       simp
     exact hcoef ▸ h1.smul (sq_nonneg ‖v‖)
   have : FiniteDimensional ℂ π'.H := inferInstanceAs (FiniteDimensional ℂ H₂)
@@ -753,40 +737,26 @@ theorem toyD_LpiOp_subrep_counterexample_without_mult_le_one (ψ : NontrivialAdd
     Module.Finite.of_injective (fixedSpace π' K).subtype Subtype.val_injective
   let W₀ : Submodule ℂ π'.H := S.toLinearMap.range
   have hW₀c : IsClosed (W₀ : Set π'.H) := S.isometry.isClosedEmbedding.isClosed_range
-  have hW₀i : ∀ g, ∀ v ∈ W₀, π'.ρ g v ∈ W₀ := fun _ _ hv => hv
-  have hS₁_orth : ∀ z : π.H, S₁ z ∈ W₀ᗮ := by
-    intro z y hy
-    rcases hy with ⟨w, rfl⟩
-    let w' : ℂ := w
-    let z' : ℂ := z
-    change ⟪w' • b₂ 0, z' • b₂ 1⟫_ℂ = 0
-    rw [inner_smul_left, inner_smul_right, b₂.orthonormal.right (by decide : (0 : Fin 2) ≠ 1),
-      mul_zero, mul_zero]
+  have hW₀i : ∀ g, ∀ v ∈ W₀, π'.ρ g v ∈ W₀ := fun g v hv => by rw [hρ'_id]; exact hv
   let one : π.H := (1 : ℂ)
-  let e₁ : π.H ≃ₗᵢ[ℂ] (π'.subrepOrth W₀ hW₀i).H :=
-    LinearIsometryEquiv.ofSurjective
-      { toLinearMap := S₁.toLinearMap.codRestrict W₀ᗮ hS₁_orth
-        norm_map' := fun v => S₁.norm_map v }
-      (fun ⟨x, hx⟩ => by
-        refine ⟨show π.H from x 1, Subtype.ext ?_⟩
-        have hx0 : x 0 = 0 := by
-          have h := hx (b₂ 0) ⟨one, one_smul ℂ (b₂ 0)⟩
-          have h' : ⟪b₂ 0, x⟫_ℂ = 0 := h
-          simpa [b₂, EuclideanSpace.basisFun_apply] using h'
-        ext i
-        change (x 1 • b₂ 1) i = x i
-        fin_cases i <;> simp [b₂, hx0])
+  let e₁ : π.H ≃ₗᵢ[ℂ] (π'.subrepOrth W₀ hW₀i).H := orthSpanEquiv
   have hm_triv : mult ψ (𝕋) π = 1 :=
     (mult_eq_multiplicity _ _ _).trans (toyD_mult_eq_one_check ψ)
   have hm' : mult ψ (𝕋) π' = 2 := by
-    rw [mult_eq_multiplicity, π'.multiplicity_eq_add_subrep W₀ hW₀c hW₀i (𝕋).H ((𝕋).xi ψ.toAddChar),
-      ← multiplicity_congr ⟨S.equivRange, fun _ _ => Subtype.ext rfl⟩ (𝕋).H ((𝕋).xi ψ.toAddChar),
-      ← multiplicity_congr ⟨e₁, fun _ _ => Subtype.ext rfl⟩ (𝕋).H ((𝕋).xi ψ.toAddChar),
+    rw [mult_eq_multiplicity,
+      π'.multiplicity_eq_add_subrep W₀ hW₀c hW₀i (𝕋).H ((𝕋).xi ψ.toAddChar),
+      ← multiplicity_congr ⟨S.equivRange, fun g v => Subtype.ext (by
+        change S (π.ρ g v) = π'.ρ g (S v); rw [hρ'_id]; rfl)⟩ (𝕋).H ((𝕋).xi ψ.toAddChar),
+      ← multiplicity_congr ⟨e₁, fun g v => Subtype.ext (by
+        change (e₁ (π.ρ g v) : W₀ᗮ).val = π'.ρ g (e₁ v : W₀ᗮ).val; rw [hρ'_id]; rfl)⟩
+        (𝕋).H ((𝕋).xi ψ.toAddChar),
       ← mult_eq_multiplicity, hm_triv]
     norm_num
-  let T' : π'.H →L[ℂ] π'.H := (2 : ℂ) • (innerSL ℂ (b₂ 0)).smulRight (b₂ 0)
+  let T' : π'.H →L[ℂ] π'.H := (2 : ℂ) • proj2 0
   let T : π.H →L[ℂ] π.H := (2 : ℂ) • ContinuousLinearMap.id ℂ π.H
-  refine ⟨π, π', S, T', T, hπ'_temp, hadm', fun _ _ => rfl, fun _ _ => ⟨rfl, rfl⟩, ?_, ?_, ?_⟩
+  refine ⟨π, π', S, T', T, hπ'_temp, hadm', fun g v => by rw [hρ'_id]; rfl,
+    fun k _ => by rw [hρ'_id]; exact ⟨ContinuousLinearMap.id_comp _, ContinuousLinearMap.comp_id _⟩,
+    ?_, ?_, ?_⟩
   · intro v _ w _
     let v' : ℂ := v
     let w' : ℂ := w
@@ -798,11 +768,13 @@ theorem toyD_LpiOp_subrep_counterexample_without_mult_le_one (ψ : NontrivialAdd
     change ⟪w', (2 : ℂ) • v'⟫_ℂ = _
     simp only [inner_smul_left, inner_smul_right, inner_self_eq_norm_sq_to_K, hb0_norm]
     norm_num
-  · rw [hm', (𝕋).LpiOp_smul, (𝕋).LpiOp_smulRight]
+  · rw [hm', (𝕋).LpiOp_smul]
+    dsimp only [proj2]
+    rw [(𝕋).LpiOp_smulRight]
     have hL : (𝕋).Lpi (CentralCharOn.one (𝕋)) ψ IW π' (b₂ 0) (b₂ 0) = 1 := by
       have h1 : (𝕋).Lpi (CentralCharOn.one (𝕋)) ψ IW π' (S one) (S one) =
           (𝕋).Lpi (CentralCharOn.one (𝕋)) ψ IW π one one :=
-        (𝕋).Lpi_map ψ IW S one one fun _ _ => rfl
+        (𝕋).Lpi_map ψ IW S one one fun g v => by rw [hρ'_id]; rfl
       have hS1 : S one = b₂ 0 := one_smul ℂ (b₂ 0)
       rw [hS1] at h1
       rw [h1]

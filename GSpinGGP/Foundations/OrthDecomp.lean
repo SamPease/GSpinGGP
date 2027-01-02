@@ -22,6 +22,8 @@ subrepresentations to closed invariant subspaces, by density of smooth vectors.
 ## Main results
 
 * `UnitaryRep.exists_isIrreducible_subrep`: an irreducible closed invariant subspace.
+* `UnitaryRep.biInvariant_compress_subrep`: compressing a `K'`-bi-invariant operator to a closed
+  invariant subspace `W` preserves `K'`-bi-invariance.
 * `UnitaryRep.multiplicity_eq_add_subrep`, `UnitaryRep.traceOf_eq_add_subrep`: multiplicities
   and traces add over `H = W ⊕ Wᗮ`, `W` closed invariant.
 * `UnitaryRep.exists_decomp_traceOf_multiplicity`: irreducible `σ_1, …, σ_n` with

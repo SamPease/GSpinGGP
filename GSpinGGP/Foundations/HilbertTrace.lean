@@ -36,7 +36,13 @@ additivity (`GSpinGGP.hilbertTrace_add`) needs both operands nuclear.
 * `GSpinGGP.hilbertTrace`: the trace, with junk value `0` off the nuclear operators.
 * `GSpinGGP.hasSum_hilbertTrace`: the trace is `∑ i, ⟪b i, T (b i)⟫` for every Hilbert basis `b`.
 * `GSpinGGP.hasSum_hilbertTrace_of_hasSum`: the trace of `∑ n, f n (·) • y n` is `∑ n, f n (y n)`.
-* `GSpinGGP.hilbertTrace_add`, `GSpinGGP.hilbertTrace_smul`: linearity on nuclear operators.
+* `GSpinGGP.hilbertTrace_add`, `GSpinGGP.hilbertTrace_smul`, `GSpinGGP.hilbertTrace_sum`:
+  linearity on nuclear operators.
+* `GSpinGGP.hilbertTrace_eq_add_orthogonal`: orthogonal splitting
+  `tr A = tr (p_W A|_W) + tr (p_{Wᗮ} A|_{Wᗮ})` for nuclear `A` and closed `W`.
+* `GSpinGGP.hasSum_innerSL_smul_of_orthogonal`, `GSpinGGP.mem_nuclearOperators_of_orthogonal`,
+  `GSpinGGP.hilbertTrace_eq_sum_of_orthogonal`: finite-rank expansion, nuclearity, and basis trace
+  for operators vanishing on the orthogonal complement of a finite-dimensional subspace.
 * `GSpinGGP.hilbertTrace_smulRight`, `GSpinGGP.hilbertTrace_innerSL_smulRight`: rank-one operators.
 * `GSpinGGP.hilbertTrace_comp_comm`: `tr (A T) = tr (T A)` for `T` nuclear.
 * `GSpinGGP.hilbertTrace_comp_equiv`: `tr (T U) = tr (U T)` for `U` invertible, `T` bounded.
@@ -281,14 +287,12 @@ theorem hilbertTrace_eq_add_orthogonal (W : Submodule 𝕜 E) [CompleteSpace W]
     hilbertTrace_comp_comm _ (comp_left_mem_nuclearOperators _ hA),
     ContinuousLinearMap.comp_assoc, ContinuousLinearMap.comp_assoc]
 
-/-- An operator vanishing on the orthogonal complement of a finite-dimensional subspace is
-nuclear. -/
-theorem mem_nuclearOperators_of_orthogonal {V : Submodule 𝕜 E} [FiniteDimensional 𝕜 V]
-    {S : E →L[𝕜] E} (hS : ∀ v ∈ Vᗮ, S v = 0) :
-    S ∈ nuclearOperators 𝕜 E E := by
-  let b := stdOrthonormalBasis 𝕜 V
-  refine mem_nuclearOperators_of_hasSum (.of_finite) (f := fun i => innerSL 𝕜 (b i : E))
-    (y := fun i => S (b i)) fun v => ?_
+omit [CompleteSpace E] in
+/-- Rank-one expansion of an operator vanishing on the orthogonal complement of a
+finite-dimensional subspace `V`, in any orthonormal basis of `V`. -/
+theorem hasSum_innerSL_smul_of_orthogonal {V : Submodule 𝕜 E} [FiniteDimensional 𝕜 V]
+    {S : E →L[𝕜] E} (hS : ∀ v ∈ Vᗮ, S v = 0) {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι 𝕜 V)
+    (v : E) : HasSum (fun i => innerSL 𝕜 (b i : E) v • S (b i)) (S v) := by
   have h1 : S v = S (V.starProjection v) := by
     rw [← sub_eq_zero, ← map_sub]
     exact hS _ (V.sub_starProjection_mem_orthogonal v)
@@ -299,22 +303,21 @@ theorem mem_nuclearOperators_of_orthogonal {V : Submodule 𝕜 E} [FiniteDimensi
   simp only [map_smul]
   exact hasSum_fintype _
 
+/-- An operator vanishing on the orthogonal complement of a finite-dimensional subspace is
+nuclear. -/
+theorem mem_nuclearOperators_of_orthogonal {V : Submodule 𝕜 E} [FiniteDimensional 𝕜 V]
+    {S : E →L[𝕜] E} (hS : ∀ v ∈ Vᗮ, S v = 0) :
+    S ∈ nuclearOperators 𝕜 E E :=
+  mem_nuclearOperators_of_hasSum (.of_finite)
+    (hasSum_innerSL_smul_of_orthogonal hS (stdOrthonormalBasis 𝕜 V))
+
 /-- The trace of an operator that vanishes on the orthogonal complement of a finite-dimensional
 subspace equals its sum of diagonal matrix entries in any orthonormal basis of that subspace. -/
 theorem hilbertTrace_eq_sum_of_orthogonal {V : Submodule 𝕜 E} [FiniteDimensional 𝕜 V]
     {S : E →L[𝕜] E} (hS : ∀ v ∈ Vᗮ, S v = 0) {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι 𝕜 V) :
-    hilbertTrace S = ∑ i, ⟪(b i : E), S (b i)⟫_𝕜 := by
-  have h (v : E) : HasSum (fun i => innerSL 𝕜 (b i : E) v • S (b i)) (S v) := by
-    have h1 : S v = S (V.starProjection v) := by
-      rw [← sub_eq_zero, ← map_sub]
-      exact hS _ (V.sub_starProjection_mem_orthogonal v)
-    have h2 : V.starProjection v = ∑ i, ⟪(b i : E), v⟫_𝕜 • (b i : E) := by
-      rw [b.starProjection_eq_sum_rankOne, sum_apply]
-      rfl
-    rw [h1, h2, map_sum]
-    simp only [map_smul]
-    exact hasSum_fintype _
-  exact (hasSum_hilbertTrace_of_hasSum (.of_finite) h).unique (hasSum_fintype _)
+    hilbertTrace S = ∑ i, ⟪(b i : E), S (b i)⟫_𝕜 :=
+  (hasSum_hilbertTrace_of_hasSum (.of_finite)
+    (hasSum_innerSL_smul_of_orthogonal hS b)).unique (hasSum_fintype _)
 
 section FiniteDimensional
 

@@ -18,9 +18,11 @@ given central character is in general not connected modulo `𝒜^∨_{M,F}`, and
   `(a_M^G)^*` and by steps `ν → ν'` with a nonzero intertwining operator `π_ν → π_{ν'}`.
   Translation by `𝒜^∨_{M,F}` is such a step if `σ ≠ 0`.  This set is contained in the slice if
   `ν₀` is (`linkedTwists_subset_chiSlice`).
-* `ParIndData.indicator_linkedTwists`: if `T` is a section over the slice, smooth along `(a_M^G)^*`,
-  bi-invariant and invariant under intertwining operators, then so is the section that is `T` on
-  `linkedTwists ν₀` and `0` elsewhere.
+* `ParIndData.indicator_section_on`, `ParIndData.indicator_linkedTwists`: if `T` is a section over
+  `S ∩ P` (in particular over `S` with `P = linkedTwists ν₀`), smooth along `(a_M^G)^*`,
+  bi-invariant and invariant under intertwining operators, and `P` is invariant under `(a_M^G)^*`
+  translations and nonzero intertwiners on `S`, then so is the section that is `T` on `P` and `0`
+  elsewhere.
 * `ParIndData.exists_section_supported_eq`: a section with these properties, with a prescribed value
   at `ν₀`, that is `0` outside `linkedTwists ν₀`.
 

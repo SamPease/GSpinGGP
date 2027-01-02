@@ -569,6 +569,8 @@ theorem IsBiInvariantSectionOn.mono {S' : Set L.aMDual} (hS : S' ⊆ S) {K' : Su
     (h : D.IsBiInvariantSectionOn L hL S K' T) : D.IsBiInvariantSectionOn L hL S' K' T :=
   fun ν hν => h ν (hS hν)
 
+/-- Multiplying a `K'`-bi-invariant section on `S` by any scalar function `c : L.aMDual → ℂ`
+preserves `K'`-bi-invariance on `S`. -/
 theorem IsBiInvariantSectionOn.smul {K' : Subgroup ↥d.G} (c : L.aMDual → ℂ)
     (h : D.IsBiInvariantSectionOn L hL S K' T) :
     D.IsBiInvariantSectionOn L hL S K' fun ν => c ν • T ν := fun ν hν k hk => by
@@ -576,6 +578,7 @@ theorem IsBiInvariantSectionOn.smul {K' : Subgroup ↥d.G} (c : L.aMDual → ℂ
   rw [D.twistConj_smul L hL, ContinuousLinearMap.comp_smul, ContinuousLinearMap.smul_comp, h1, h2]
   exact ⟨rfl, rfl⟩
 
+/-- A finite sum of `K'`-bi-invariant sections on `S` is `K'`-bi-invariant on `S`. -/
 theorem IsBiInvariantSectionOn.sum {K' : Subgroup ↥d.G} {ι : Type*} (s : Finset ι)
     {T : ι → L.aMDual → (d.parInd D).H →L[ℂ] (d.parInd D).H}
     (h : ∀ i ∈ s, D.IsBiInvariantSectionOn L hL S K' (T i)) :
@@ -593,6 +596,9 @@ theorem IsBiInvariantSectionOn.sum {K' : Subgroup ↥d.G} {ι : Type*} (s : Fins
     rw [map_sum, map_sum]
     exact Finset.sum_congr rfl fun i hi => DFunLike.congr_fun (h i hi ν hν k hk).2 v
 
+/-- Multiplying an intertwining-invariant section on `S` by a scalar function `c : L.aMDual → ℂ`
+that takes the same value at any two twists `ν, ν' ∈ S` linked by a nonzero `G`-intertwiner
+`π_ν → π_{ν'}` preserves intertwining invariance on `S`. -/
 theorem IsIntertwiningInvariantOn.smul (c : L.aMDual → ℂ)
     (hc : ∀ ν ∈ S, ∀ ν' ∈ S,
       (∃ A : (d.parInd (D.unramTwist L hL ν)).H →L[ℂ] (d.parInd (D.unramTwist L hL ν')).H,
@@ -605,6 +611,7 @@ theorem IsIntertwiningInvariantOn.smul (c : L.aMDual → ℂ)
   · rw [D.twistConj_smul L hL, D.twistConj_smul L hL, hc ν hν ν' hν' ⟨A, hA0, hA⟩,
       ContinuousLinearMap.comp_smul, ContinuousLinearMap.smul_comp, h ν hν ν' hν' A hA]
 
+/-- A finite sum of intertwining-invariant sections on `S` is intertwining-invariant on `S`. -/
 theorem IsIntertwiningInvariantOn.sum {ι : Type*} (s : Finset ι)
     {T : ι → L.aMDual → (d.parInd D).H →L[ℂ] (d.parInd D).H}
     (h : ∀ i ∈ s, D.IsIntertwiningInvariantOn L hL S (T i)) :
