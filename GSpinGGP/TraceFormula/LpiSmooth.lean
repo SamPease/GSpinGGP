@@ -645,6 +645,16 @@ theorem LpiOp_smulRight (π : UnitaryRep ↥d.G) (e e' : π.H) :
     ext v; simp
   rw [hcomp, hilbertTrace_innerSL_smulRight, d.matCoeff_eq_inner_inv]
 
+/-- `𝓛_π(c T) = c 𝓛_π(T)`. -/
+theorem LpiOp_smul (π : UnitaryRep ↥d.G) (c : ℂ) (T : π.H →L[ℂ] π.H) :
+    d.LpiOp χ ψ IW π (c • T) = c * d.LpiOp χ ψ IW π T := by
+  unfold LpiOp
+  rw [← xiIntegral_smul]
+  congr 1
+  funext g
+  rw [ContinuousLinearMap.comp_smul, hilbertTrace_smul]
+  rfl
+
 /-- Naturality of `LpiOp` under unitary equivalences. -/
 theorem LpiOp_conj {π π' : UnitaryRep ↥d.G} (U : π.H ≃ₗᵢ[ℂ] π'.H)
     (hU : ∀ g v, U (π.ρ g v) = π'.ρ g (U v)) (T : π.H →L[ℂ] π.H) :

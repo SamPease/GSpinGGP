@@ -95,6 +95,15 @@ theorem isAdmissible_subrep (π : UnitaryRep G) (hπ : IsAdmissible π) (W : Sub
   have := hπ K hKo hKc
   Module.Finite.of_injective (π.fixIncl W hW hWi K) (π.fixIncl_injective W hW hWi K)
 
+/-- A unitary representation that embeds in an admissible one is admissible. -/
+theorem isAdmissible_of_isometry {π π' : UnitaryRep G} (hπ' : IsAdmissible π')
+    (S : π.H →ₗᵢ[ℂ] π'.H) (hS : ∀ g v, S (π.ρ g v) = π'.ρ g (S v)) : IsAdmissible π :=
+  fun K hKo hKc =>
+    have := hπ' K hKo hKc
+    Module.Finite.of_injective (S.toLinearMap.restrict (p := fixedSpace π K) (q := fixedSpace π' K)
+      fun v hv k hk => (hS k v).symm.trans (congrArg S (hv k hk)))
+      fun _ _ h => Subtype.ext (S.injective (congrArg Subtype.val h))
+
 /-- The condition "every nonzero closed invariant subspace has nonzero `K`-fixed vectors" passes
 to subrepresentations. -/
 theorem inf_fixedSpace_ne_bot_subrep (π : UnitaryRep G) (K : Subgroup G)
