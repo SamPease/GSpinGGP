@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.TraceFormula.ParIndSmoothCoeff
 import GSpinGGP.TraceFormula.ExplicitIntertwining
 import GSpinGGP.TraceFormula.LpiTrace
+import GSpinGGP.Foundations.OrthDecomp
 import GSpinGGP.Foundations.UnitarySchur
 
 /-!
@@ -674,14 +675,6 @@ theorem LpiOp_conj {π π' : UnitaryRep ↥d.G} (U : π.H ≃ₗᵢ[ℂ] π'.H)
     exact (hU g⁻¹ _).symm
   rw [heq, hilbertTrace_conj]
 
-/-- Complex scalar multiplication of `ℝ`-smooth maps is `ℝ`-smooth. -/
-private theorem contDiff_complex_smul {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup H] [NormedSpace ℂ H] [NormedSpace ℝ H] [IsScalarTower ℝ ℂ H]
-    {f : E → ℂ} {g : E → H} (hf : ContDiff ℝ ∞ f) (hg : ContDiff ℝ ∞ g) :
-    ContDiff ℝ ∞ fun x => f x • g x :=
-  have hbil : IsBoundedBilinearMap ℂ (fun p : ℂ × H => p.1 • p.2) := isBoundedBilinearMap_smul
-  (hbil.contDiff.restrict_scalars ℝ).comp (hf.prodMk hg)
-
 /-- `smulRight` of `ℝ`-smooth families of functionals and vectors is `ℝ`-smooth. -/
 private theorem contDiff_smulRight_real {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [NormedAddCommGroup H] [NormedSpace ℂ H]
@@ -690,8 +683,20 @@ private theorem contDiff_smulRight_real {E H : Type*} [NormedAddCommGroup E] [No
   ((isBoundedBilinearMap_smulRight (𝕜 := ℂ) (E := H) (F := H)).contDiff.restrict_scalars ℝ).comp
     (hf.prodMk hg)
 
+/-- `π(g⁻¹) ∘ T` is nuclear whenever `T` is `K'`-bi-invariant and `π^{K'}` is finite-dimensional. -/
+theorem mem_nuclearOperators_rho_inv_comp_biInvariant {G : Type*} [Group G] [TopologicalSpace G]
+    {π : UnitaryRep G} {K' : Subgroup G} {T : π.H →L[ℂ] π.H}
+    (hT : ∀ k ∈ K', π.ρ k ∘L T = T ∧ T ∘L π.ρ k = T)
+    [FiniteDimensional ℂ (fixedSpace π K')] (g : G) :
+    π.ρ g⁻¹ ∘L T ∈ TauCeti.nuclearOperators ℂ π.H π.H :=
+  mem_nuclearOperators_of_orthogonal (V := fixedSpace π K') fun v hv => by
+    have h : T v = 0 := ext_inner_left ℂ fun y => by
+      rw [inner_zero_right, ← ContinuousLinearMap.adjoint_inner_left]
+      exact Submodule.inner_right_of_mem_orthogonal ((biInvariant_mem_fixedSpace hT).2 y) hv
+    rw [ContinuousLinearMap.comp_apply, h, map_zero]
+
 /-- Trace of `π(g⁻¹) ∘ T` for a `K'`-bi-invariant operator in an orthonormal basis of `π^{K'}`. -/
-private theorem hilbertTrace_rho_inv_comp_biInvariant {G : Type*} [Group G] [TopologicalSpace G]
+theorem hilbertTrace_rho_inv_comp_biInvariant {G : Type*} [Group G] [TopologicalSpace G]
     {π : UnitaryRep G} {K' : Subgroup G} {T : π.H →L[ℂ] π.H}
     (hT : ∀ k ∈ K', π.ρ k ∘L T = T ∧ T ∘L π.ρ k = T)
     [FiniteDimensional ℂ (fixedSpace π K')] {ι : Type*} [Fintype ι]
@@ -719,6 +724,126 @@ theorem LpiOp_eq_sum_Lpi {π : UnitaryRep ↥d.G} {K' : Subgroup ↥d.G}
     exact Finset.sum_congr rfl fun i _ => (d.matCoeff_eq_inner_inv _ _ g).symm
   rw [LpiOp, heq]
   exact xiIntegral_sum ψ Finset.univ fun i _ => hmem i
+
+/-- If `𝓛_π = 0` on `π^∞`, then `𝓛_π(T) = 0` for `π` admissible with smooth matrix coefficients
+in `𝒞^w` and `T` bi-invariant under an open subgroup `K'`. -/
+theorem LpiOp_eq_zero_of_not_LpiNeZero {π : UnitaryRep ↥d.G} (hadm : IsAdmissible π)
+    (hmem : ∀ x ∈ localSmoothVectors F π, ∀ y ∈ localSmoothVectors F π,
+      d.matCoeff π x y ∈ d.WeakSchwartzChi χ IW)
+    (h0 : ¬ d.LpiNeZero χ ψ IW π) {K' : Subgroup ↥d.G} (hK'o : IsOpen (K' : Set ↥d.G))
+    {T : π.H →L[ℂ] π.H} (hT : ∀ k ∈ K', π.ρ k ∘L T = T ∧ T ∘L π.ρ k = T) :
+    d.LpiOp χ ψ IW π T = 0 := by
+  have := totallyDisconnectedSpace_subgroup F d.ambient d.G
+  obtain ⟨K, hKo, hKc, hK⟩ := exists_compactOpenSubgroup_subset (G₀ := ↥d.G) _
+    (hK'o.mem_nhds K'.one_mem)
+  have hTK : ∀ k ∈ K, π.ρ k ∘L T = T ∧ T ∘L π.ρ k = T := fun k hk => hT k (hK hk)
+  have : FiniteDimensional ℂ (fixedSpace π K) := hadm K hKo hKc
+  have hs := fixedSpace_le_localSmoothVectors (F := F) π hKo
+  let b := stdOrthonormalBasis ℂ ↥(fixedSpace π K)
+  have h1 (i) : T (b i) ∈ localSmoothVectors F π := hs ((biInvariant_mem_fixedSpace hTK).left _)
+  rw [d.LpiOp_eq_sum_Lpi χ ψ IW hTK b fun i => hmem _ (h1 i) _ (hs (b i).property)]
+  exact Finset.sum_eq_zero fun i _ => by_contra fun h => h0 ⟨_, h1 i, _, hs (b i).property, h⟩
+
+/-- Finite additivity of `LpiOp` on `K'`-bi-invariant operators for an admissible representation
+whose smooth matrix coefficients lie in `𝒞^w(A_G(F)\G(F), χ⁻¹)`. -/
+theorem LpiOp_sum {π : UnitaryRep ↥d.G} (hadm : IsAdmissible π)
+    (hmem : ∀ x ∈ localSmoothVectors F π, ∀ y ∈ localSmoothVectors F π,
+      d.matCoeff π x y ∈ d.WeakSchwartzChi χ IW)
+    {K' : Subgroup ↥d.G} (hK'o : IsOpen (K' : Set ↥d.G))
+    {ι : Type*} (s : Finset ι) (T : ι → π.H →L[ℂ] π.H)
+    (hT : ∀ i ∈ s, ∀ k ∈ K', π.ρ k ∘L T i = T i ∧ T i ∘L π.ρ k = T i) :
+    d.LpiOp χ ψ IW π (∑ i ∈ s, T i) = ∑ i ∈ s, d.LpiOp χ ψ IW π (T i) := by
+  have := totallyDisconnectedSpace_subgroup F d.ambient d.G
+  obtain ⟨K, hKo, hKc, hK⟩ := exists_compactOpenSubgroup_subset (G₀ := ↥d.G) _
+    (hK'o.mem_nhds K'.one_mem)
+  have hTK : ∀ i ∈ s, ∀ k ∈ K, π.ρ k ∘L T i = T i ∧ T i ∘L π.ρ k = T i :=
+    fun i hi k hk => hT i hi k (hK hk)
+  have : FiniteDimensional ℂ (fixedSpace π K) := hadm K hKo hKc
+  have hs := fixedSpace_le_localSmoothVectors (F := F) π hKo
+  let b := stdOrthonormalBasis ℂ ↥(fixedSpace π K)
+  have hws (i) (hi : i ∈ s) :
+      (fun g => hilbertTrace (π.ρ g⁻¹ ∘L T i)) ∈ d.WeakSchwartzChi χ IW := by
+    have heq : (fun g => hilbertTrace (π.ρ g⁻¹ ∘L T i)) =
+        ∑ j, d.matCoeff π (T i (b j)) (b j) := funext fun g => by
+      rw [hilbertTrace_rho_inv_comp_biInvariant (hTK i hi) b g, Finset.sum_apply]
+      exact Finset.sum_congr rfl fun j _ => (d.matCoeff_eq_inner_inv _ _ g).symm
+    rw [heq]
+    exact Submodule.sum_mem _ fun j _ =>
+      hmem _ (hs ((biInvariant_mem_fixedSpace (hTK i hi)).left _)) _ (hs (b j).property)
+  have hfun : (fun g => hilbertTrace (π.ρ g⁻¹ ∘L ∑ i ∈ s, T i)) =
+      ∑ i ∈ s, fun g => hilbertTrace (π.ρ g⁻¹ ∘L T i) := funext fun g => by
+    have hcomp : π.ρ g⁻¹ ∘L ∑ i ∈ s, T i = ∑ i ∈ s, (π.ρ g⁻¹ ∘L T i) :=
+      ContinuousLinearMap.ext fun v => by simp [map_sum]
+    rw [hcomp, hilbertTrace_sum s fun i hi =>
+      mem_nuclearOperators_rho_inv_comp_biInvariant (hTK i hi) g, Finset.sum_apply]
+  rw [LpiOp, hfun]
+  exact xiIntegral_sum ψ s hws
+
+/-- **Additivity of `LpiOp` over an orthogonal invariant decomposition**: for an admissible `π`
+whose smooth matrix coefficients lie in `𝒞^w(A_G(F)\G(F), χ⁻¹)`, a closed `G`-invariant subspace
+`W`, and an operator `T` bi-invariant under an open subgroup `K'`,
+`𝓛_π(T) = 𝓛_{π|_W}(p_W T|_W) + 𝓛_{π|_{Wᗮ}}(p_{Wᗮ} T|_{Wᗮ})`.
+
+**Three cases.**  `F` is `p`-adic here (using `K'`-bi-invariance).  Over `ℝ` and `ℂ`, the same
+splitting holds on finite sums of `K`-isotypic subspaces. -/
+theorem LpiOp_eq_add_subrep {π : UnitaryRep ↥d.G} (hadm : IsAdmissible π)
+    (hmem : ∀ x ∈ localSmoothVectors F π, ∀ y ∈ localSmoothVectors F π,
+      d.matCoeff π x y ∈ d.WeakSchwartzChi χ IW)
+    (W : Submodule ℂ π.H) [CompleteSpace W]
+    (hWi : ∀ g, ∀ v ∈ W, π.ρ g v ∈ W)
+    {K' : Subgroup ↥d.G} (hK'o : IsOpen (K' : Set ↥d.G))
+    {T : π.H →L[ℂ] π.H} (hT : ∀ k ∈ K', π.ρ k ∘L T = T ∧ T ∘L π.ρ k = T) :
+    d.LpiOp χ ψ IW π T =
+      d.LpiOp χ ψ IW (π.subrep W (completeSpace_coe_iff_isComplete.mp inferInstance).isClosed hWi)
+        (W.orthogonalProjectionOnto ∘L T ∘L W.subtypeL) +
+      d.LpiOp χ ψ IW (π.subrepOrth W hWi)
+        (Wᗮ.orthogonalProjectionOnto ∘L T ∘L Wᗮ.subtypeL) := by
+  have := totallyDisconnectedSpace_subgroup F d.ambient d.G
+  obtain ⟨K, hKo, hKc, hK⟩ := exists_compactOpenSubgroup_subset (G₀ := ↥d.G) _
+    (hK'o.mem_nhds K'.one_mem)
+  have hTK : ∀ k ∈ K, π.ρ k ∘L T = T ∧ T ∘L π.ρ k = T := fun k hk => hT k (hK hk)
+  have : FiniteDimensional ℂ (fixedSpace π K) := hadm K hKo hKc
+  have hWoi : ∀ g, ∀ v ∈ Wᗮ, π.ρ g v ∈ Wᗮ :=
+    fun g _ hv => π.isUnitary.apply_mem_orthogonal hWi g hv
+  have hws_sub (U : Submodule ℂ π.H) [CompleteSpace U] (hUi : ∀ g, ∀ v ∈ U, π.ρ g v ∈ U) :
+      (fun g => hilbertTrace
+        ((π.subrep U (completeSpace_coe_iff_isComplete.mp
+          (inferInstance : CompleteSpace U)).isClosed hUi).ρ g⁻¹ ∘L
+          (U.orthogonalProjectionOnto ∘L T ∘L U.subtypeL))) ∈ d.WeakSchwartzChi χ IW := by
+    set hU := (completeSpace_coe_iff_isComplete.mp (inferInstance : CompleteSpace U)).isClosed
+    set τ := π.subrep U hU hUi
+    set TU : τ.H →L[ℂ] τ.H := U.orthogonalProjectionOnto ∘L T ∘L U.subtypeL
+    have hTUK := π.biInvariant_compress_subrep U hUi hTK
+    have : FiniteDimensional ℂ (fixedSpace τ K) := (π.isAdmissible_subrep hadm U hU hUi) K hKo hKc
+    let b := stdOrthonormalBasis ℂ ↥(fixedSpace τ K)
+    have hs := fixedSpace_le_localSmoothVectors (F := F) π hKo
+    have hsm : ∀ {z : τ.H}, z ∈ fixedSpace τ K → (z : U).val ∈ localSmoothVectors F π :=
+      fun hz => hs fun k hk => congrArg Subtype.val (hz k hk)
+    have heq : (fun g => hilbertTrace (τ.ρ g⁻¹ ∘L TU)) =
+        ∑ i, d.matCoeff π ((TU (b i).val : U).val) ((b i).val : U).val := funext fun g => by
+      rw [hilbertTrace_rho_inv_comp_biInvariant hTUK b g, Finset.sum_apply]
+      exact Finset.sum_congr rfl fun i _ => (d.matCoeff_eq_inner_inv _ _ g).symm
+    change (fun g => hilbertTrace (τ.ρ g⁻¹ ∘L TU)) ∈ d.WeakSchwartzChi χ IW
+    rw [heq]
+    exact Submodule.sum_mem _ fun i _ =>
+      hmem _ (hsm ((biInvariant_mem_fixedSpace hTUK).left _)) _ (hsm (b i).property)
+  have hcomm (U : Submodule ℂ π.H) [CompleteSpace U] (hUi : ∀ g, ∀ v ∈ U, π.ρ g v ∈ U) (g : ↥d.G) :
+      U.orthogonalProjectionOnto ∘L (π.ρ g⁻¹ ∘L T) ∘L U.subtypeL =
+        (π.subrep U (completeSpace_coe_iff_isComplete.mp
+          (inferInstance : CompleteSpace U)).isClosed hUi).ρ g⁻¹ ∘L
+          (U.orthogonalProjectionOnto ∘L T ∘L U.subtypeL) :=
+    ContinuousLinearMap.ext fun w => Subtype.ext (π.isUnitary.starProjection_apply_comm hUi g⁻¹ _)
+  have hfun : (fun g => hilbertTrace (π.ρ g⁻¹ ∘L T)) =
+      (fun g => hilbertTrace
+        ((π.subrep W (completeSpace_coe_iff_isComplete.mp inferInstance).isClosed hWi).ρ g⁻¹ ∘L
+          (W.orthogonalProjectionOnto ∘L T ∘L W.subtypeL))) +
+      (fun g => hilbertTrace ((π.subrepOrth W hWi).ρ g⁻¹ ∘L
+        (Wᗮ.orthogonalProjectionOnto ∘L T ∘L Wᗮ.subtypeL))) := funext fun g => by
+    have h := hilbertTrace_eq_add_orthogonal W (mem_nuclearOperators_rho_inv_comp_biInvariant hTK g)
+    rw [hcomm W hWi g, hcomm Wᗮ hWoi g] at h
+    exact h
+  rw [LpiOp, hfun]
+  exact xiIntegral_add ψ (hws_sub W hWi) (hws_sub Wᗮ hWoi)
 
 /-- **Existence of a test function `f` with `𝓛_π(π(f)) ≠ 0`** in terms of `LpiOp`, assuming only
 weak-Schwartz membership of smooth matrix coefficients: combines
@@ -1076,8 +1201,7 @@ theorem contDiff_LpiOp_smul_section_shift {χ : CentralCharOn d} (ψ : Nontrivia
     ContDiff ℝ ∞ fun x : ↥L.aMGDual =>
       d.LpiOp χ ψ IW (d.parInd (D.unramTwist L hL (ν₀ + x)))
         (D.twistConj L hL (ν₀ + x) (T₁ (ν₀ + x))) • T₀ (ν₀ + x) :=
-  contDiff_complex_smul
-    (D.contDiff_LpiOp_section_shift L hL ψ IW hσ_adm hσ hχ hK'o hν₀ hT₁_cd hT₁_bi) hT₀_cd
+  (D.contDiff_LpiOp_section_shift L hL ψ IW hσ_adm hσ hχ hK'o hν₀ hT₁_cd hT₁_bi).smul hT₀_cd
 
 /-- **`T²_ν = 𝓛_{π_ν}(T¹_ν) T⁰_ν` is `K'`-bi-invariant on `S` whenever `T⁰` is.** -/
 theorem isBiInvariantSectionOn_LpiOp_smul {χ : CentralCharOn d} (ψ : NontrivialAddChar F)
@@ -1085,18 +1209,31 @@ theorem isBiInvariantSectionOn_LpiOp_smul {χ : CentralCharOn d} (ψ : Nontrivia
     {T₀ T₁ : L.aMDual → (d.parInd D).H →L[ℂ] (d.parInd D).H}
     (hT₀_bi : D.IsBiInvariantSectionOn L hL S K' T₀) :
     D.IsBiInvariantSectionOn L hL S K' fun ν =>
-      d.LpiOp χ ψ IW (d.parInd (D.unramTwist L hL ν)) (D.twistConj L hL ν (T₁ ν)) • T₀ ν := by
-  intro ν hν k hk
-  obtain ⟨h1, h2⟩ := hT₀_bi ν hν k hk
-  have hconj : D.twistConj L hL ν
-      (d.LpiOp χ ψ IW (d.parInd (D.unramTwist L hL ν)) (D.twistConj L hL ν (T₁ ν)) • T₀ ν) =
-      d.LpiOp χ ψ IW (d.parInd (D.unramTwist L hL ν)) (D.twistConj L hL ν (T₁ ν)) •
-        D.twistConj L hL ν (T₀ ν) := by
-    ext v; simp [twistConj_apply]
-  rw [hconj]
-  constructor <;> ext v
-  · simp [DFunLike.congr_fun h1 v]
-  · simp [DFunLike.congr_fun h2 v]
+      d.LpiOp χ ψ IW (d.parInd (D.unramTwist L hL ν)) (D.twistConj L hL ν (T₁ ν)) • T₀ ν :=
+  hT₀_bi.smul _
+
+/-- For an intertwining-invariant section `T` on `S`, `ν ↦ 𝓛_{π_ν}(T_ν)` takes the same value at
+unitarily equivalent `π_ν` and `π_{ν'}`. -/
+theorem LpiOp_twistConj_eq_of_isEquivalent {χ : CentralCharOn d} (ψ : NontrivialAddChar F)
+    (IW : d.IwasawaDatum) {S : Set L.aMDual}
+    {T : L.aMDual → (d.parInd D).H →L[ℂ] (d.parInd D).H}
+    (hT_inv : D.IsIntertwiningInvariantOn L hL S T) {ν ν' : L.aMDual} (hν : ν ∈ S) (hν' : ν' ∈ S)
+    (heq : (d.parInd (D.unramTwist L hL ν)).IsEquivalent (d.parInd (D.unramTwist L hL ν'))) :
+    d.LpiOp χ ψ IW (d.parInd (D.unramTwist L hL ν')) (D.twistConj L hL ν' (T ν')) =
+      d.LpiOp χ ψ IW (d.parInd (D.unramTwist L hL ν)) (D.twistConj L hL ν (T ν)) := by
+  obtain ⟨U, hU⟩ := heq
+  have hTU := hT_inv ν hν ν' hν' U.toContinuousLinearEquiv.toContinuousLinearMap hU
+  have hT_conj : D.twistConj L hL ν' (T ν') =
+      U.toContinuousLinearEquiv.toContinuousLinearMap ∘L D.twistConj L hL ν (T ν) ∘L
+        U.symm.toContinuousLinearEquiv.toContinuousLinearMap := by
+    refine ContinuousLinearMap.ext fun w => ?_
+    have h1 := DFunLike.congr_fun hTU (U.symm w)
+    change U (D.twistConj L hL ν (T ν) (U.symm w)) =
+      D.twistConj L hL ν' (T ν') (U (U.symm w)) at h1
+    rw [U.apply_symm_apply] at h1
+    exact h1.symm
+  rw [hT_conj]
+  exact d.LpiOp_conj χ ψ IW U hU (D.twistConj L hL ν (T ν))
 
 /-- **Intertwining invariance of `T²_ν = 𝓛_{π_ν}(T¹_ν) T⁰_ν` on `S`** (Thesis §9.4;
 Beuzart-Plessis, Astérisque 418, §7.5, pp. 182–183): if `T⁰, T¹` are intertwining-invariant on `S`,
@@ -1121,30 +1258,9 @@ theorem isIntertwiningInvariantOn_LpiOp_smul {χ : CentralCharOn d} (ψ : Nontri
           (d.parInd (D.unramTwist L hL ν')).ρ g (A v)) →
       (d.parInd (D.unramTwist L hL ν)).IsEquivalent (d.parInd (D.unramTwist L hL ν'))) :
     D.IsIntertwiningInvariantOn L hL S fun ν =>
-      d.LpiOp χ ψ IW (d.parInd (D.unramTwist L hL ν)) (D.twistConj L hL ν (T₁ ν)) • T₀ ν := by
-  intro ν hν ν' hν' A hA
-  by_cases hA0 : A = 0
-  · subst hA0; simp
-  obtain ⟨U, hU⟩ := heq ν hν ν' hν' ⟨A, hA0, hA⟩
-  have hT₁U := hT₁_inv ν hν ν' hν' U.toContinuousLinearEquiv.toContinuousLinearMap hU
-  have hT₁_conj : D.twistConj L hL ν' (T₁ ν') =
-      U.toContinuousLinearEquiv.toContinuousLinearMap ∘L D.twistConj L hL ν (T₁ ν) ∘L
-        U.symm.toContinuousLinearEquiv.toContinuousLinearMap := by
-    refine ContinuousLinearMap.ext fun w => ?_
-    have h1 := DFunLike.congr_fun hT₁U (U.symm w)
-    change U (D.twistConj L hL ν (T₁ ν) (U.symm w)) =
-      D.twistConj L hL ν' (T₁ ν') (U (U.symm w)) at h1
-    rw [U.apply_symm_apply] at h1
-    exact h1.symm
-  have hLpi : d.LpiOp χ ψ IW (d.parInd (D.unramTwist L hL ν')) (D.twistConj L hL ν' (T₁ ν')) =
-      d.LpiOp χ ψ IW (d.parInd (D.unramTwist L hL ν)) (D.twistConj L hL ν (T₁ ν)) := by
-    rw [hT₁_conj]
-    exact d.LpiOp_conj χ ψ IW U hU (D.twistConj L hL ν (T₁ ν))
-  have hconj : ∀ (μ : L.aMDual) (c : ℂ),
-      D.twistConj L hL μ (c • T₀ μ) = c • D.twistConj L hL μ (T₀ μ) := fun μ c =>
-    ContinuousLinearMap.ext fun v => by simp [twistConj_apply]
-  rw [hconj, hconj, hLpi, ContinuousLinearMap.comp_smul, ContinuousLinearMap.smul_comp,
-    hT₀_inv ν hν ν' hν' A hA]
+      d.LpiOp χ ψ IW (d.parInd (D.unramTwist L hL ν)) (D.twistConj L hL ν (T₁ ν)) • T₀ ν :=
+  hT₀_inv.smul _ fun ν hν ν' hν' hA =>
+    D.LpiOp_twistConj_eq_of_isEquivalent L hL ψ IW hT₁_inv hν hν' (heq ν hν ν' hν' hA)
 
 /-- **The compact-picture section `T³_ν = T¹_ν L_{π_ν} T⁰_ν`** relative to a finite-dimensional
 fixed space `W = (i_P^G(σ))^{K''}`:
@@ -1235,7 +1351,7 @@ theorem contDiff_lpiSandwichSection_shift {χ : CentralCharOn d} (ψ : Nontrivia
       (innerSL ℂ (b j : (d.parInd D).H) ∘L T₀ (ν₀ + x)).smulRight
         (T₁ (ν₀ + x) (b i : (d.parInd D).H)) :=
     contDiff_smulRight_real (leftMap.contDiff.comp hT₀_cd) (rightMap.contDiff.comp hT₁_cd)
-  exact contDiff_complex_smul h1 h2
+  exact h1.smul h2
 
 /-- **`T³_ν = T¹_ν L_{π_ν} T⁰_ν` is `K'`-bi-invariant on `S` whenever `T⁰` and `T¹` are.** -/
 theorem isBiInvariantSectionOn_lpiSandwichSection {χ : CentralCharOn d} (ψ : NontrivialAddChar F)

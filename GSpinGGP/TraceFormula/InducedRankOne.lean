@@ -129,6 +129,25 @@ namespace ParIndData
 
 variable (D : d.ParIndData) (L : d.ReducedLeviDatum) (hL : d.IsLevi D.FW D.FV L.M)
 
+/-- Every unramified twist `i_P^G(σ_{iν})` of a square-integrable induction datum is admissible. -/
+theorem isAdmissible_parInd_unramTwist {D : d.ParIndData} {L : d.ReducedLeviDatum}
+    {hL : d.IsLevi D.FW D.FV L.M} (hsq : L.IsSquareIntegrable (D.leviRep hL)) (ν : L.aMDual) :
+    IsAdmissible (d.parInd (D.unramTwist L hL ν)) :=
+  isAdmissible_parInd_of_isSquareIntegrable (isSquareIntegrable_leviRep_unramTwist hsq ν)
+
+/-- Matrix coefficients of smooth vectors of `π_ν` (`ν ∈ L.chiSlice`) lie in `𝒞^w`. -/
+theorem matCoeff_unramTwist_mem {D : d.ParIndData} {L : d.ReducedLeviDatum}
+    {hL : d.IsLevi D.FW D.FV L.M} {χ : CentralCharOn d} (IW : d.IwasawaDatum)
+    (hsq : L.IsSquareIntegrable (D.leviRep hL))
+    (hχ : HasCentralChar (d.parInd D) d.AG (fun a => ((χ.toHom a : Circle) : ℂ)))
+    {ν : L.aMDual} (hν : ν ∈ L.chiSlice) :
+    ∀ x ∈ localSmoothVectors F (d.parInd (D.unramTwist L hL ν)),
+      ∀ y ∈ localSmoothVectors F (d.parInd (D.unramTwist L hL ν)),
+        d.matCoeff (d.parInd (D.unramTwist L hL ν)) x y ∈ d.WeakSchwartzChi χ IW :=
+  fun _ hx _ hy => D.matCoeff_unramTwist_mem_weakSchwartzChi L hL IW
+    (isAdmissible_σ_of_isSquareIntegrable hsq)
+    (D.weaklyContainedIn_σ_of_isSquareIntegrable L hL hsq) hχ hν hx hy
+
 /-- **Intertwining invariance of `T²_ν = 𝓛_{π_ν}(T¹_ν) T⁰_ν` for square-integrable `σ`**,
 discharging the equivalence hypothesis of `isIntertwiningInvariantOn_LpiOp_smul` via
 `isEquivalent_parInd_unramTwist` (no extra hypothesis). -/

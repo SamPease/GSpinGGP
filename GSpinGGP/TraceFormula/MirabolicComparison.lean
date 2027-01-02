@@ -54,11 +54,6 @@ section PAdic
 
 variable [PAdicField F]
 
-/-- `𝓛_π ≠ 0` on the smooth vectors of `π`. -/
-def LpiNeZero (d : GGPData F) (χ : CentralCharOn d) (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum)
-    (π : UnitaryRep ↥d.G) : Prop :=
-  ∃ e ∈ localSmoothVectors F π, ∃ e' ∈ localSmoothVectors F π, d.Lpi χ ψ IW π e e' ≠ 0
-
 /-- `A_G(F)` acts through `D.σ` by `χ`. -/
 def ParIndData.AGActsBy {d : GGPData F} (D : d.ParIndData) (χ : CentralCharOn d) : Prop :=
   ∀ a : ↥d.AG, D.σ.ρ (QuotientGroup.mk

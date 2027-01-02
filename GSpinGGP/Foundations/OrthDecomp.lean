@@ -88,6 +88,23 @@ private noncomputable def fixProj (π : UnitaryRep G) (W : Submodule ℂ π.H)
       change π.ρ k (W.starProjection v) = W.starProjection v
       exact (π.isUnitary.starProjection_apply_comm hWi k v).symm.trans (congrArg _ (v.2 k hk))
 
+/-- The compression of a `K'`-bi-invariant operator to a closed `G`-invariant subspace `W` is
+`K'`-bi-invariant for `π|_W`. -/
+theorem biInvariant_compress_subrep (π : UnitaryRep G) (W : Submodule ℂ π.H) [CompleteSpace W]
+    (hWi : ∀ g, ∀ v ∈ W, π.ρ g v ∈ W) {K' : Subgroup G} {T : π.H →L[ℂ] π.H}
+    (hT : ∀ k ∈ K', π.ρ k ∘L T = T ∧ T ∘L π.ρ k = T) :
+    let hW : IsClosed (W : Set π.H) := (completeSpace_coe_iff_isComplete.mp inferInstance).isClosed
+    let Tw : (π.subrep W hW hWi).H →L[ℂ] (π.subrep W hW hWi).H :=
+      W.orthogonalProjectionOnto ∘L T ∘L W.subtypeL
+    ∀ k ∈ K', (π.subrep W hW hWi).ρ k ∘L Tw = Tw ∧ Tw ∘L (π.subrep W hW hWi).ρ k = Tw := by
+  intro hW Tw k hk
+  constructor <;> refine ContinuousLinearMap.ext fun w => Subtype.ext ?_
+  · change π.ρ k (W.starProjection (T (w : W).val)) = W.starProjection (T (w : W).val)
+    exact (π.isUnitary.starProjection_apply_comm hWi k _).symm.trans
+      (congrArg W.starProjection (DFunLike.congr_fun (hT k hk).left (w : W).val))
+  · change W.starProjection (T (π.ρ k (w : W).val)) = W.starProjection (T (w : W).val)
+    exact congrArg W.starProjection (DFunLike.congr_fun (hT k hk).right (w : W).val)
+
 /-- A subrepresentation of an admissible representation is admissible. -/
 theorem isAdmissible_subrep (π : UnitaryRep G) (hπ : IsAdmissible π) (W : Submodule ℂ π.H)
     (hW : IsClosed (W : Set π.H)) (hWi : ∀ g, ∀ v ∈ W, π.ρ g v ∈ W) :

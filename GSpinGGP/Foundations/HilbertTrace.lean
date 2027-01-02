@@ -221,6 +221,58 @@ theorem hilbertTrace_id_of_not_finiteDimensional (hE : ¬ FiniteDimensional 𝕜
     hilbertTrace (ContinuousLinearMap.id 𝕜 E) = 0 :=
   hilbertTrace_eq_zero_of_nuclearENorm_eq_top (ContinuousLinearMap.nuclearENorm_id_eq_top hE)
 
+/-- Finite additivity of `hilbertTrace` on nuclear operators. -/
+theorem hilbertTrace_sum {ι : Type*} (s : Finset ι) {f : ι → E →L[𝕜] E}
+    (hf : ∀ i ∈ s, f i ∈ nuclearOperators 𝕜 E E) :
+    hilbertTrace (∑ i ∈ s, f i) = ∑ i ∈ s, hilbertTrace (f i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+    rw [Finset.sum_insert ha, Finset.sum_insert ha,
+      hilbertTrace_add (hf a (Finset.mem_insert_self a s))
+        (Submodule.sum_mem _ fun i hi => hf i (Finset.mem_insert_of_mem hi)),
+      ih fun i hi => hf i (Finset.mem_insert_of_mem hi)]
+
+/-- **Orthogonal splitting of the nuclear trace**: for any closed subspace `W` of a Hilbert space
+and any nuclear operator `A`, `tr A = tr (p_W A|_W) + tr (p_{Wᗮ} A|_{Wᗮ})`. -/
+theorem hilbertTrace_eq_add_orthogonal (W : Submodule 𝕜 E) [CompleteSpace W]
+    {A : E →L[𝕜] E} (hA : A ∈ nuclearOperators 𝕜 E E) :
+    hilbertTrace A =
+      hilbertTrace (W.orthogonalProjectionOnto ∘L A ∘L W.subtypeL) +
+      hilbertTrace (Wᗮ.orthogonalProjectionOnto ∘L A ∘L Wᗮ.subtypeL) := by
+  have h1 : W.starProjection ∘L A = W.subtypeL ∘L (W.orthogonalProjectionOnto ∘L A) := by
+    ext v; rfl
+  have h2 : Wᗮ.starProjection ∘L A = Wᗮ.subtypeL ∘L (Wᗮ.orthogonalProjectionOnto ∘L A) := by
+    ext v; rfl
+  have hsplit : A = W.starProjection ∘L A + Wᗮ.starProjection ∘L A := by
+    ext v; exact (W.starProjection_add_starProjection_orthogonal (A v)).symm
+  conv_lhs => rw [hsplit]
+  rw [hilbertTrace_add (comp_left_mem_nuclearOperators _ hA)
+        (comp_left_mem_nuclearOperators _ hA),
+    h1, h2,
+    hilbertTrace_comp_comm _ (comp_left_mem_nuclearOperators _ hA),
+    hilbertTrace_comp_comm _ (comp_left_mem_nuclearOperators _ hA),
+    ContinuousLinearMap.comp_assoc, ContinuousLinearMap.comp_assoc]
+
+/-- An operator vanishing on the orthogonal complement of a finite-dimensional subspace is
+nuclear. -/
+theorem mem_nuclearOperators_of_orthogonal {V : Submodule 𝕜 E} [FiniteDimensional 𝕜 V]
+    {S : E →L[𝕜] E} (hS : ∀ v ∈ Vᗮ, S v = 0) :
+    S ∈ nuclearOperators 𝕜 E E := by
+  let b := stdOrthonormalBasis 𝕜 V
+  refine mem_nuclearOperators_of_hasSum (.of_finite) (f := fun i => innerSL 𝕜 (b i : E))
+    (y := fun i => S (b i)) fun v => ?_
+  have h1 : S v = S (V.starProjection v) := by
+    rw [← sub_eq_zero, ← map_sub]
+    exact hS _ (V.sub_starProjection_mem_orthogonal v)
+  have h2 : V.starProjection v = ∑ i, ⟪(b i : E), v⟫_𝕜 • (b i : E) := by
+    rw [b.starProjection_eq_sum_rankOne, sum_apply]
+    rfl
+  rw [h1, h2, map_sum]
+  simp only [map_smul]
+  exact hasSum_fintype _
+
 /-- The trace of an operator that vanishes on the orthogonal complement of a finite-dimensional
 subspace equals its sum of diagonal matrix entries in any orthonormal basis of that subspace. -/
 theorem hilbertTrace_eq_sum_of_orthogonal {V : Submodule 𝕜 E} [FiniteDimensional 𝕜 V]
