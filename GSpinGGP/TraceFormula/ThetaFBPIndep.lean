@@ -4,12 +4,13 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.TraceFormula.ThetaFBP
 import GSpinGGP.TraceFormula.StronglyCuspidal
+import GSpinGGP.TraceFormula.UnipotentConj
 
 /-!
 # `J_M(x, f)` and `θ_f` for strongly cuspidal `f`: independence of `K`, invariance
 
 For `f ∈ C_c^∞(G(F))` strongly cuspidal (Waldspurger's *très cuspidale*) and
-`x ∈ M(F) ∩ G_reg(F)`, Waldspurger (Compos. Math. 146 (2010), Lemme 5.2, pp. 17–18) proves
+`x ∈ M(F) ∩ G_reg(F)`, Waldspurger (Compos. Math. 146 (2010), Lemme 5.2, pp. 1195–1196) proves
 * (i) `J_M(x, f)` does not depend on `K`;
 * (ii) `J_M(x, ^y f) = J_M(x, f)` for every `y ∈ G(F)`;
 ((i) is Beuzart-Plessis, Astérisque 418, Lemma 5.2.1(ii), p. 109; his (iv),
@@ -32,14 +33,14 @@ here.
    contains `∫_{U(F)} f(k⁻¹ u⁻¹ y u k) du` with `y = l⁻¹ x l ∈ L(F)` regular, which is a multiple
    of `∫_{U(F)} f(k⁻¹ y u k) du = 0`.
 
-Both are `sorry` here.  (1) is the `(G,M)`-family theory, which is not built
-(`GGP/WeightVM.lean` defines `v_M` directly as a volume); moreover it is printed for special `K`,
-for which `(H_P(g))_P` is a *positive* `(G,M)`-orthogonal family and `v_M` is the volume of the
-hull, whereas `GoodK` only carries `G = P K` and good position, and positivity is not proved for it
-(see `GoodK`).  So the statement for `GoodK` is true given that positivity, which is open.  (2) is
-our own step following Waldspurger's text (it needs the integration formula for `G = Q K` on
-`G_x(F)\G(F)`).
-From (1) and (2) the theorems below are proved, with no further input.
+(2) is proved here, by Weil's formula for the quotients by `G_x` and by `U_Q` in place of the
+coordinates `G = Q K` (`TraceFormula/UnipotentConj.lean`).  (1) is a `sorry`: it is the
+`(G,M)`-family theory, which is not built (`GGP/WeightVM.lean` defines `v_M` directly as a volume);
+moreover it is printed for special `K`, for which `(H_P(g))_P` is a *positive* `(G,M)`-orthogonal
+family and `v_M` is the volume of the hull, whereas `GoodK` only carries `G = P K` and good
+position, and positivity is not proved for it (see `GoodK`).  So the statement for `GoodK` is true
+given that positivity, which is open.  From (1) and (2) the theorems below are proved, with no
+further input.
 
 **Conjugation invariance of `θ_f`.**  Beuzart-Plessis' `θ_f(y x y⁻¹) = θ_f(x)` compares
 `J_{M(x)}(x, f)` with `J_{y M(x) y⁻¹}(y x y⁻¹, f)`: by transport of structure the second is
@@ -55,7 +56,9 @@ what is proved here is the content of (i) and (ii): `thetaFBP_indep` and `thetaF
 ## Main results
 
 * `exists_vM_sub_eq_sum_isCuspWeight` (`sorry`): the weight identity (1).
-* `integral_isCuspWeight_eq_zero` (`sorry`): the cuspidal vanishing (2).
+* `integral_isCuspWeight_eq_zero`: the cuspidal vanishing (2).
+* `integral_orbit_eq_zero_of_isStronglyCuspidalInline`: the case `φ = 1`, the vanishing of the
+  orbital integrals of `f` at the regular elements of a proper Levi subgroup.
 * `weightedOrbitalIntegral_eq_of_isStronglyCuspidal`:
   `J^{K₁}_M(x, f(y · y⁻¹)) = J^{K₂}_M(x, f)`, from (1) and (2).
 * `weightedOrbitalIntegral_indep`, `weightedOrbitalIntegral_conj_fun`: Waldspurger Lemme 5.2 (i),
@@ -108,7 +111,7 @@ theorem IsCuspWeight.smul {φ : ↥d.G → ℝ} (h : L.IsCuspWeight φ) (c : ℝ
 
 variable (L)
 
-/-- **The weight identity behind Waldspurger 2010, Lemme 5.2 (i), (ii)** (pp. 17–18), as a
+/-- **The weight identity behind Waldspurger 2010, Lemme 5.2 (i), (ii)** (pp. 1195–1196), as a
 statement about our `v_M`: for good compact subgroups `K₁`, `K₂` and `y ∈ G(F)`,
 `g ↦ v^{K₁}_M(g y) − v^{K₂}_M(g)` is a finite sum of `IsCuspWeight` functions.
 
@@ -130,28 +133,76 @@ theorem exists_vM_sub_eq_sum_isCuspWeight (K₁ K₂ : d.GoodK L.toFlagLeviDatum
   sorry
 
 /-- **Strongly cuspidal functions kill `IsCuspWeight` weights** (Waldspurger 2010, proof of
-Lemme 5.2 (i), p. 18, "l'intégrale intérieure sur `U(F)` est nulle puisque `f` est très
+Lemme 5.2 (i), p. 1196, "l'intégrale intérieure sur `U(F)` est nulle puisque `f` est très
 cuspidale"): for `f ∈ C_c^∞(G(F))` strongly cuspidal, `x ∈ M(F) ∩ G_reg(F)` and `φ` left
 `M(F)`- and `U_Q(F)`-invariant,
 `∫_{G_x(F)\G(F)} f(g⁻¹ x g) φ(g) dg = 0`.
 
-*Proof sketch* (our step, following Waldspurger's text).  Let `L_Q ⊇ M` be the Levi factor of
-`Q` containing `M` and `K` compact open with `G = Q K`.  Since `G_x ⊆ M ⊆ L_Q`,
-`∫_{G_x\G} F(g) dg = ∫_{G_x\L_Q} ∫_{U} ∫_{K} F(l u k) δ_Q(l)⁻¹ dk du dl`.  With
-`φ(l u k) = φ((l u l⁻¹) l k) = φ(l k)` the `u`-integral is
-`∫_U f(k⁻¹ u⁻¹ z u k) du` with `z = l⁻¹ x l ∈ L_Q(F)` regular in `G`; `u ↦ z⁻¹ u⁻¹ z u` is a
-bijection of `U(F)` with constant Jacobian (`Ad(z) − 1` is invertible on `𝔲`), so it is a
-multiple of `∫_U f(k⁻¹ z u k) du = ∫_{U} f^k(z u) du = 0`, `f^k = f(k⁻¹ · k)` being strongly
-cuspidal for the parabolic `k Q k⁻¹`.  A proof needs a compact open `K` with `G = Q K` for the
-given proper `Q` (e.g. a `GoodK`, since `Q ⊇ M` contains some `P ∈ 𝒫(M)`, which is itself to be
-proved for flag parabolics).  Not yet proved. -/
+*Proof.*  Waldspurger writes the integral in the coordinates `G = Q K`; here only Weil's quotient
+formula is used, for `G_x` and for `U = U_Q`.  Let `α` be continuous, left `U(F)`-invariant and
+supported in `U(F) K` for a compact `K`, with `∫_{G_x(F)} α(c g) dc = 1` wherever `f(g⁻¹ x g) ≠ 0`
+(`exists_whittU_invariant_cutoff`; the product map `U × G_x → G` is proper).  Then
+`∫_{G(F)} f(g⁻¹ x g) α(g) φ(g) dg` is the integral in question, by Weil's formula for
+`G_x(F)\G(F)`, and it is `0`, by Weil's formula for `U(F)\G(F)`, because
+`∫_{U(F)} f((u g)⁻¹ x (u g)) du = 0` (`integral_conj_mul_eq_zero_of_invariant`).
+
+The hypotheses on `f` and `μ` are those under which the integral is the intended one.  Without
+`f ∈ C_c^∞(G(F))` it need not converge, and for `μ` not a Haar measure there is no quotient measure;
+in both situations the left side is `0` by the default values of the integral and of
+`orbQuotMeasure`, so the equality says nothing. -/
 theorem integral_isCuspWeight_eq_zero {f : ↥d.G → ℂ} (hf : f ∈ testFunctions ↥d.G)
     (hcusp : IsStronglyCuspidalInline d f) {x : ↥d.G} (hx : x ∈ regularSet d.G d.lie)
     (hxM : x ∈ L.M) (μ : Measure ↥(d.centG x)) [μ.IsHaarMeasure] {φ : ↥d.G → ℝ}
     (hφ : L.IsCuspWeight φ) :
     ∫ q, f ((CosetSpace.out _ q)⁻¹ * x * CosetSpace.out _ q) * (φ (CosetSpace.out _ q) : ℂ)
       ∂d.orbQuotMeasure x μ = 0 := by
-  sorry
+  have := isMulRightInvariant_of_mem_regularSet hx μ
+  have hM : d.centG x ≤ L.M := centG_le_M L.toFlagLeviDatum hx hxM
+  obtain ⟨FW, FV, hP, hMP, hφU⟩ := hφ.unip
+  have hcP : d.centG x ≤ d.whittB FW FV := hM.trans hMP
+  have hfc : Continuous f := hf.1.continuous
+  obtain ⟨α, hαc, hαU, ⟨K, hK, hαK⟩, hα1⟩ := exists_whittU_invariant_cutoff hx hcP hf.2 μ
+  -- `∫_G f(g⁻¹ x g) α(g) φ(g) dg = 0`
+  obtain ⟨hsupp, h0⟩ := integral_conj_mul_eq_zero_of_invariant hf hcusp hx hP (hcP
+    (Subgroup.mem_centralizer_singleton_iff.2 rfl)) (ψ := fun g => (α g : ℂ) * (φ g : ℂ))
+    ((Complex.continuous_ofReal.comp hαc).mul (Complex.continuous_ofReal.comp hφ.continuous))
+    (fun u hu g => by rw [hαU u hu, hφU u hu]) hK
+    (fun g hg => hαK g fun h => hg (by rw [h, Complex.ofReal_zero, zero_mul]))
+  set Φ : ↥d.G → ℂ := fun g => f (g⁻¹ * x * g) * ((α g : ℂ) * (φ g : ℂ)) with hΦ
+  have hΦc : Continuous Φ := (hfc.comp (by fun_prop)).mul
+    ((Complex.continuous_ofReal.comp hαc).mul (Complex.continuous_ofReal.comp hφ.continuous))
+  -- the fibre integrals over `G_x(F)`
+  have hfib : ∀ g, ∫ c : ↥(d.centG x), Φ ((c : ↥d.G) * g) ∂μ =
+      f (g⁻¹ * x * g) * (φ g : ℂ) := fun g => by
+    have e : ∀ c : ↥(d.centG x), Φ ((c : ↥d.G) * g) =
+        f (g⁻¹ * x * g) * (φ g : ℂ) * ((α ((c : ↥d.G) * g) : ℝ) : ℂ) := fun c => by
+      simp only [hΦ, d.conj_mul_of_mem_centG x c.2, hφ.mul_left _ (hM c.2)]
+      ring
+    simp only [e]
+    rw [integral_const_mul, integral_complex_ofReal]
+    by_cases hg : f (g⁻¹ * x * g) = 0
+    · simp [hg]
+    · rw [hα1 g hg, Complex.ofReal_one, mul_one]
+  exact ((d.orbQuotMeasure_spec μ).integral_eq_of_isClosed (d.isClosed_centG x) hΦc hsupp hfib
+    (integrable_weight hx.1 hM hfc hf.2 hφ.continuous hφ.mul_left μ)).symm.trans h0
+
+/-- **Strongly cuspidal functions have vanishing orbital integrals at the regular elements of a
+proper Levi subgroup**: for `f ∈ C_c^∞(G(F))` strongly cuspidal and `x ∈ M(F) ∩ G_reg(F)`, `M`
+contained in a proper parabolic subgroup, `∫_{G_x(F)\G(F)} f(g⁻¹ x g) dg = 0`.  This is
+`integral_isCuspWeight_eq_zero` for the constant weight `φ = 1`, and it is the case `M = G` of
+Waldspurger 2010, Lemme 5.2 (iii), p. 1196 (Beuzart-Plessis, Astérisque 418, Lemma 5.2.1 (iii),
+p. 109) at a non-elliptic `x`.  Over `ℝ` and `ℂ` the same statement holds for strongly cuspidal
+`f ∈ C_c^∞(G(F))` in the smooth sense or `f ∈ 𝒞(G(F))`. -/
+theorem integral_orbit_eq_zero_of_isStronglyCuspidalInline {f : ↥d.G → ℂ}
+    (hf : f ∈ testFunctions ↥d.G) (hcusp : IsStronglyCuspidalInline d f) {x : ↥d.G}
+    (hx : x ∈ regularSet d.G d.lie) {L : d.ReducedLeviDatum} (hxM : x ∈ L.M)
+    {FW : IsotropicFlag d.QW} {FV : IsotropicFlag d.QV} (hP : d.IsProperFlagPair FW FV)
+    (hM : L.M ≤ d.whittB FW FV) (μ : Measure ↥(d.centG x)) [μ.IsHaarMeasure] :
+    ∫ q, f ((CosetSpace.out (d.centG x).subtype q)⁻¹ * x * CosetSpace.out _ q)
+      ∂d.orbQuotMeasure x μ = 0 := by
+  have h1 : L.IsCuspWeight fun _ => 1 :=
+    ⟨continuous_const, fun _ _ _ => rfl, ⟨FW, FV, hP, hM, fun _ _ _ => rfl⟩⟩
+  simpa using integral_isCuspWeight_eq_zero L hf hcusp hx hxM μ h1
 
 /-! ## 3. Waldspurger 2010, Lemme 5.2 (i), (ii) -/
 
@@ -193,7 +244,8 @@ theorem weightedOrbitalIntegral_eq_of_isStronglyCuspidal (K₁ K₂ : d.GoodK L.
       Integrable (fun q => f ((CosetSpace.out ι q)⁻¹ * x * CosetSpace.out ι q) *
         (ψ (CosetSpace.out ι q) : ℂ)) m :=
     fun ψ hψ hψM => integrable_weight hx.1 hM hfc hf.2 hψ hψM μ
-  have hv1 := hint (fun g => L.vM K₁ (g * y)) ((L.continuous_vM K₁).comp (continuous_id.mul continuous_const))
+  have hv1 := hint (fun g => L.vM K₁ (g * y))
+    ((L.continuous_vM K₁).comp (continuous_id.mul continuous_const))
     (fun m' hm' g => by
       simp only [mul_assoc, show m' * (g * y) = ((⟨m', hm'⟩ : ↥L.M) : ↥d.G) * (g * y) from rfl,
         L.vM_mul_left])
@@ -220,7 +272,7 @@ theorem weightedOrbitalIntegral_eq_of_isStronglyCuspidal (K₁ K₂ : d.GoodK L.
 
 /-- **Waldspurger 2010, Lemme 5.2 (i)** (Beuzart-Plessis Lemma 5.2.1(ii)): for `f ∈ C_c^∞(G(F))`
 strongly cuspidal and `x ∈ M(F) ∩ G_reg(F)`, `J_M(x, f)` does not depend on the good compact
-subgroup `K`.  (Rests on the two `sorry`s of §2.) -/
+subgroup `K`.  (Rests on `exists_vM_sub_eq_sum_isCuspWeight`, a `sorry`.) -/
 theorem weightedOrbitalIntegral_indep (K₁ K₂ : d.GoodK L.toFlagLeviDatum) {f : ↥d.G → ℂ}
     (hf : f ∈ testFunctions ↥d.G) (hcusp : IsStronglyCuspidalInline d f) {x : ↥d.G}
     (hx : x ∈ regularSet d.G d.lie) (hxM : x ∈ L.M) (μ : Measure ↥(d.centG x))
@@ -229,10 +281,11 @@ theorem weightedOrbitalIntegral_indep (K₁ K₂ : d.GoodK L.toFlagLeviDatum) {f
   have h := weightedOrbitalIntegral_eq_of_isStronglyCuspidal K₁ K₂ 1 hf hcusp hx hxM μ
   simpa using h
 
-/-- **Waldspurger 2010, Lemme 5.2 (ii)**: for `f ∈ C_c^∞(G(F))` strongly cuspidal, `x ∈ M(F) ∩ G_reg(F)` and `y ∈ G(F)`,
-`J_M(x, f(y · y⁻¹)) = J_M(x, f)`.  Beuzart-Plessis Lemma 5.2.1(iv),
-`J_{y M y⁻¹}(y x y⁻¹, f) = J_M(x, f)`, follows from this and (i) by transport of structure (not
-done here).  (Rests on the two `sorry`s of §2.) -/
+/-- **Waldspurger 2010, Lemme 5.2 (ii)**: for `f ∈ C_c^∞(G(F))` strongly cuspidal,
+`x ∈ M(F) ∩ G_reg(F)` and `y ∈ G(F)`, `J_M(x, f(y · y⁻¹)) = J_M(x, f)`.
+Beuzart-Plessis Lemma 5.2.1(iv), `J_{y M y⁻¹}(y x y⁻¹, f) = J_M(x, f)`, follows from this and (i)
+by transport of structure (not done here).  (Rests on `exists_vM_sub_eq_sum_isCuspWeight`, a
+`sorry`.) -/
 theorem weightedOrbitalIntegral_conj_fun (K : d.GoodK L.toFlagLeviDatum) (y : ↥d.G)
     {f : ↥d.G → ℂ} (hf : f ∈ testFunctions ↥d.G) (hcusp : IsStronglyCuspidalInline d f)
     {x : ↥d.G} (hx : x ∈ regularSet d.G d.lie) (hxM : x ∈ L.M) (μ : Measure ↥(d.centG x))
@@ -277,7 +330,7 @@ theorem weightedOrbitalIntegral_conj_fun_of_aG_eq_top (hG : L.aG = ⊤)
 
 /-- **`θ_f(x)` does not depend on `K`** for `f ∈ C_c^∞(G(F))` strongly cuspidal and
 `x ∈ M(F) ∩ G_reg(F)` (Beuzart-Plessis Lemma 5.2.1(ii); Waldspurger 2010, Lemme 5.2 (i)).
-(Rests on the two `sorry`s of §2.) -/
+(Rests on `exists_vM_sub_eq_sum_isCuspWeight`, a `sorry`.) -/
 theorem thetaFBP_indep (K₁ K₂ : d.GoodK L.toFlagLeviDatum) {f : ↥d.G → ℂ}
     (hf : f ∈ testFunctions ↥d.G) (hcusp : IsStronglyCuspidalInline d f) {x : ↥d.G}
     (hx : x ∈ regularSet d.G d.lie) (hxM : x ∈ L.M) :
@@ -292,7 +345,9 @@ theorem thetaFBP_indep (K₁ K₂ : d.GoodK L.toFlagLeviDatum) {f : ↥d.G → �
 
 /-- **`θ_f(x)` is unchanged by conjugating `f` by any `y ∈ G(F)`**, for `f ∈ C_c^∞(G(F))`
 strongly cuspidal and `x ∈ M(F) ∩ G_reg(F)` (Waldspurger 2010, Lemme 5.2 (ii); Beuzart-Plessis
-Lemma 5.2.1(iv) follows from it and (i) by transport of structure, see the module docstring).  Extends `thetaFBP_conj_K` (`y ∈ K`, any `f`).  (Rests on the two `sorry`s of §2.) -/
+Lemma 5.2.1(iv) follows from it and (i) by transport of structure, see the module
+docstring).  Extends `thetaFBP_conj_K` (`y ∈ K`, any `f`).
+(Rests on `exists_vM_sub_eq_sum_isCuspWeight`, a `sorry`.) -/
 theorem thetaFBP_conj_fun (K : d.GoodK L.toFlagLeviDatum) (y : ↥d.G) {f : ↥d.G → ℂ}
     (hf : f ∈ testFunctions ↥d.G) (hcusp : IsStronglyCuspidalInline d f) {x : ↥d.G}
     (hx : x ∈ regularSet d.G d.lie) (hxM : x ∈ L.M) :

@@ -3,7 +3,9 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.Representations
+import GSpinGGP.Foundations.InvariantCutoff
 import TauCeti.Analysis.InnerProductSpace.QuadraticForm.TwoVector
+import TauCeti.MeasureTheory.Group.Integral
 
 /-!
 # Restriction of the regular representation along a proper homomorphism
@@ -164,38 +166,20 @@ variable [IsTopologicalGroup H] [LocallyCompactSpace H] [MeasurableSpace H] [Bor
 private theorem exists_cutoff (ι : H →* M) (hι : IsProperMap ι) {A : Set M} (hA : IsCompact A) :
     ∃ β : M → ℝ, Continuous β ∧ HasCompactSupport β ∧ (∀ x, 0 ≤ β x) ∧
       ∀ x ∈ A, ∫ h, β ((ι h)⁻¹ * x) ∂Measure.haar = 1 := by
-  have hιc := hι.continuous
   obtain ⟨f, hfA, -, hfs, hf01⟩ :=
     exists_continuous_one_zero_of_isCompact hA isClosed_empty (Set.disjoint_empty A)
-  -- `J x = ∫_H f(ι(h)⁻¹ x) dh` is continuous, invariant under `ι(H)` and positive on `A`
-  let J : M → ℝ := fun x => ∫ h, f ((ι h)⁻¹ * x) ∂Measure.haar
-  have hJ : Continuous J := by
-    refine continuous_iff_continuousAt.2 fun x₀ => ?_
-    obtain ⟨N, hN, hx₀⟩ := exists_compact_mem_nhds x₀
-    refine ContinuousOn.continuousAt (s := N) ?_ hx₀
-    refine continuousOn_integral_of_compact_support (f := fun x h => f ((ι h)⁻¹ * x))
-      (isCompact_preimage_mul_inv hι hN hfs) (Continuous.continuousOn (by fun_prop))
-      fun x h hx hh => ?_
-    contrapose! hh
-    exact ⟨x, hx, _, Set.inv_mem_inv.2 (subset_tsupport _ hh), by simp⟩
-  have hJinv : ∀ h x, J ((ι h)⁻¹ * x) = J x := fun h x => by
-    simpa [J, mul_assoc] using integral_mul_left_eq_self (μ := (Measure.haar : Measure H))
-      (fun h' => f ((ι h')⁻¹ * x)) h
-  have hJpos : ∀ x ∈ A, 0 < J x := fun x hx => by
-    refine Continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero (x := 1) (by fun_prop)
-      (HasCompactSupport.intro (isCompact_preimage_mul_inv hι (isCompact_singleton (x := x)) hfs)
-        fun h hh => ?_) (fun h => (hf01 _).1) (by simp [hfA hx])
-    contrapose! hh
-    exact ⟨x, rfl, _, Set.inv_mem_inv.2 (subset_tsupport _ hh), by simp⟩
-  -- divide by `J`, cut off below by its minimum `δ > 0` on `A`
-  obtain ⟨δ, hδ, hδJ⟩ := hA.exists_forall_le' hJ.continuousOn hJpos
-  have hmax : ∀ x, 0 < max (J x) δ := fun x => lt_max_of_lt_right hδ
-  refine ⟨fun x => f x * (max (J x) δ)⁻¹,
-    f.continuous.mul ((hJ.max continuous_const).inv₀ fun x => (hmax x).ne'), hfs.mul_right,
-    fun x => mul_nonneg (hf01 x).1 (inv_nonneg.2 (hmax x).le), fun x hx => ?_⟩
-  simp only [hJinv, max_eq_left (hδJ x hx)]
-  rw [integral_mul_const]
-  exact mul_inv_cancel₀ (hJpos x hx).ne'
+  obtain ⟨β, hβ, hβ0, -, hβf, hβ1⟩ := exists_continuous_normalized_cutoff
+    (μ := (Measure.haar : Measure H).inv) (U := ⊥) hι.continuous f.continuous
+    (fun x => (hf01 x).1)
+    (fun N hN => ⟨_, isCompact_preimage_mul_inv hι hfs hN, fun h g hg hne =>
+      ⟨_, subset_tsupport f hne, g⁻¹, Set.inv_mem_inv.2 hg, by simp⟩⟩)
+    (fun u hu g => by rw [Subgroup.mem_bot.1 hu, one_mul])
+    (fun h u hu => by simp [Subgroup.mem_bot.1 hu]) hA
+    (fun x hx => by rw [hfA hx]; exact one_ne_zero)
+  refine ⟨β, hβ, hfs.mono hβf, hβ0, fun x hx => ?_⟩
+  have h1 := hβ1 x hx
+  rw [TauCeti.integral_inv_measure] at h1
+  simpa only [map_inv] using h1
 
 variable [MeasurableSpace M] [BorelSpace M]
 

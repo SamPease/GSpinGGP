@@ -30,7 +30,8 @@ where `ι` is the closed embedding `H/A_{G,H} ↪ G/A_G`. The Haar measure on
   does not depend on the representative `γ` of the coset (right invariance of `μ`);
 * `IsWeilMeasure.smul_left`, `IsWeilMeasure.smul_right`: rescaling `ν` by `c` rescales `m` by
   `c`; rescaling `μ` by `c` rescales `m` by `c⁻¹`;
-* `IsWeilMeasure.integral_complex`: the formula for `ℂ`-valued `φ ∈ C_c(Γ)`;
+* `IsWeilMeasure.integral_complex`, `IsWeilMeasure.integral_eq_of_isClosed`: the formula for
+  `ℂ`-valued `φ ∈ C_c(Γ)`, the second for a closed subgroup;
 * `CosetSpace.mapEquiv`, `CosetSpace.mapHomeomorph`, `integral_map_mapHomeomorph`,
   `IsWeilMeasure.map`: transport along isomorphisms of topological groups `S ≃ S'`, `Γ ≃ Γ'`
   compatible with the embeddings;
@@ -257,6 +258,25 @@ theorem IsWeilMeasure.integral_complex [OpensMeasurableSpace Γ] [IsFiniteMeasur
     have c := integral_im (hfib q)
     simp only [RCLike.im_to_complex] at c
     exact c
+
+/-- **The Weil formula for a closed subgroup `S` and `φ ∈ C_c(Γ)` complex-valued**, with the fibre
+integrals `∫_S φ(s g) dμ(s) = F(g)` given: `∫_Γ φ dν = ∫_{S\Γ} F(out q) dm(q)`.  The integrability
+along the fibres in `IsWeilMeasure.integral_complex` is automatic here. -/
+theorem IsWeilMeasure.integral_eq_of_isClosed [IsTopologicalGroup Γ] [OpensMeasurableSpace Γ]
+    [IsFiniteMeasureOnCompacts ν] {H : Subgroup Γ} [MeasurableSpace ↥H] [OpensMeasurableSpace ↥H]
+    {μ : Measure ↥H} [IsFiniteMeasureOnCompacts μ] {m : Measure (CosetSpace H.subtype)}
+    (h : IsWeilMeasure H.subtype ν μ m) (hH : IsClosed (H : Set Γ)) {φ : Γ → ℂ}
+    (hφ : Continuous φ) (hφc : HasCompactSupport φ) {F : Γ → ℂ}
+    (hF : ∀ g, ∫ s : ↥H, φ (s * g) ∂μ = F g)
+    (hFi : Integrable (fun q => F (CosetSpace.out H.subtype q)) m) :
+    ∫ g, φ g ∂ν = ∫ q, F (CosetSpace.out H.subtype q) ∂m := by
+  have hemb : ∀ g : Γ, IsClosedEmbedding fun s : ↥H => (s : Γ) * g := fun g =>
+    (Homeomorph.mulRight g).isClosedEmbedding.comp hH.isClosedEmbedding_subtypeVal
+  have h1 := h.integral_complex φ hφ hφc
+    (fun q => (hφ.comp (hemb _).continuous).integrable_of_hasCompactSupport
+      (hφc.comp_isClosedEmbedding (hemb _)))
+    (by simpa only [Subgroup.coe_subtype, hF] using hFi)
+  simpa only [Subgroup.coe_subtype, hF] using h1
 
 end Weil
 
