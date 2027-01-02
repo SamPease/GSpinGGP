@@ -24,8 +24,10 @@ Let `π ∈ Temp(G, χ)` have `m(π) ≠ 0`, and embed `π` in `i_P^G(σ)` with 
   `m(i_Q^G(σ)) ≤ 1` and `𝓛_{i_Q^G(σ)} ≠ 0 ↔ m(i_Q^G(σ)) ≠ 0`, for `σ` irreducible tempered
   (Beuzart-Plessis, Astérisque 418, proof of Cor. 7.6.1(i), pp. 183–184).
 * `mult_parInd_eq_mult_leviFactor_padic`: the `p`-adic case of Thesis Cor. 9.5.1(i)
-  (`m(i_Q^G(σ)) = m(σ̃)`), whose three-case statement `mult_parInd_eq_mult_leviFactor` in
-  `TraceFormula/Spectral.lean` remains open over `ℝ` and `ℂ`.
+  (`m(i_Q^G(σ)) = m(σ̃)`), proved from the results above and Thesis Prop. 9.3.7.
+* `mult_parInd_eq_mult_leviFactor_archimedean`: the archimedean case (`F = ℝ, ℂ`, SORRY).
+* `mult_parInd_eq_mult_leviFactor`: the three-case statement of Thesis Cor. 9.5.1(i) over every
+  local field of characteristic zero (`[LocalField F]`), proved by cases on `IsUltrametricDist F`.
 
 The proof is that of Thesis §9.4 (Beuzart-Plessis §7.5, pp. 181–183), adapted to the full slice
 `L.chiTorus`, which in general has several connected components where the printed proof integrates
@@ -41,9 +43,12 @@ over a single connected component `𝒪`.  The formula `form_apply_eq_integral_L
    `𝓛_{π_ν}(T_ν π_ν(x⁻¹))`, so `ℓ(T³_π e) = ℓ(T²_π e) ≠ 0`, and `T³_0 e ≠ 0` gives `e'` with
    `𝓛_π(e, e') ≠ 0`.
 
-**Three cases.**  Everything here is for `F` `p`-adic.  Over `ℝ` the statement is the same, with
-continuous forms on the Fréchet space `π^∞`; the sections are then Schwartz sections over
-`i(a_M^G)^*` (Beuzart-Plessis §7.5).
+**Three cases.**  All proofs here are for `F` `p`-adic.  Over `ℝ` the statement of Theorem 9.2.1
+is the same, with continuous forms on the Fréchet space `π^∞`; the sections are then Schwartz
+sections over `i(a_M^G)^*` (Beuzart-Plessis §7.5).  The final section states Thesis Cor. 9.5.1(i)
+(`mult_parInd_eq_mult_leviFactor`) for every local field of characteristic zero (`p`-adic, `ℝ` or
+`ℂ`), reducing it by `IsUltrametricDist F` to `mult_parInd_eq_mult_leviFactor_padic` (proved) and
+`mult_parInd_eq_mult_leviFactor_archimedean` (`F = ℝ, ℂ`, SORRY).
 -/
 
 open MeasureTheory Topology Filter Module
@@ -53,6 +58,8 @@ open scoped InnerProductSpace ContDiff
 noncomputable section
 
 namespace GSpinGGP
+
+section PAdic
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 
@@ -523,8 +530,9 @@ end GGPData
 pp. 183–184): `m(i_Q^G(σ)) = m(σ̃)` for `σ` irreducible tempered on the Levi of a proper parabolic
 and `σ̃` its `G̃`-factor.
 
-Three cases: `F` `p`-adic.  The three-case statement `mult_parInd_eq_mult_leviFactor` in
-`TraceFormula/Spectral.lean` remains open over `ℝ` and `ℂ`; this is its `p`-adic case. -/
+Three cases: `F` `p`-adic; the archimedean case (`F = ℝ, ℂ`, SORRY) is
+`mult_parInd_eq_mult_leviFactor_archimedean` and the three-case statement is
+`mult_parInd_eq_mult_leviFactor`. -/
 theorem mult_parInd_eq_mult_leviFactor_padic (ψ : NontrivialAddChar F) (d : GGPData F)
     {η : CentralCharOn d} {D : d.ParIndData} (hD : d.IsTempIndData η D) {d' : GGPData F}
     {σ' : UnitaryRep ↥d'.G} (hσ' : IsTempered σ') (hf : d.IsLeviFactor D.FW D.FV d' D.σ σ') :
@@ -540,5 +548,75 @@ theorem mult_parInd_eq_mult_leviFactor_padic (ψ : NontrivialAddChar F) (d : GGP
     rw [mult_eq_multiplicity]; exact emoryTakeda_mult_le_one d' ψ σ' hσ'
   rcases Order.le_one_iff.1 h1 with h | h <;> rcases Order.le_one_iff.1 h5 with h' | h' <;>
     simp_all
+
+end PAdic
+
+/-! ## Thesis Cor. 9.5.1(i) over every local field of characteristic zero -/
+
+section LocalField
+
+variable {F : Type} [NontriviallyNormedField F] [LocalField F]
+variable (ψ : NontrivialAddChar F) (d : GGPData F)
+
+/-- **Thesis Cor. 9.5.1(i), archimedean case (`F = ℝ, ℂ`)**: `m(i_Q^G σ) = m(σ̃)` for `σ`
+irreducible tempered on the Levi of a proper parabolic and `σ̃` its `G̃`-factor (`IsLeviFactor`),
+the multiplicity of `σ̃` being taken for the GGP triple `(G̃, H̃, ξ̃)` of the Levi pair.
+
+Both sides are `dim Hom_H(π^∞, ξ)` of continuous equivariant linear forms on the vectors with
+smooth orbit map (`mult`).
+* `F = ℝ`: this is the archimedean case of the dissertation's statement; Beuzart-Plessis,
+  Astérisque 418, Cor. 7.6.1(i), pp. 183–184, is the same statement for unitary groups over `ℝ`.
+* `F = ℂ`: not in the dissertation, which takes `F` `p`-adic or `ℝ`, and not in
+  Beuzart-Plessis, who excludes `ℂ`; no printed source for general spin groups is known.  For
+  special orthogonal groups over every local field of characteristic zero the statement is
+  Z. Luo, arXiv:2009.13947, Cor. 3.0.7(1).  It is included here as the same statement, to be
+  proved by the same argument.
+
+Proof sketch (thesis, own: the unitary-group argument of BP Ch. 7 redone for `GSpin`):
+`m(π) ≠ 0 ⇔ 𝓛_π ≠ 0` (Thesis Thm 9.2.1, for `π` and for `σ̃`), `𝓛_π ≠ 0 ⇔ 𝓛_σ̃ ≠ 0` (Thesis
+Prop 9.3.7, by induction in stages and the codimension-one computation), `m(σ̃) ≤ 1`, and
+`m(π) ≤ 1` (Thesis Lemma 9.2.3(ii)).
+
+Three cases: `F = ℝ, ℂ` (`¬ IsUltrametricDist F`); the `p`-adic case is proved as
+`mult_parInd_eq_mult_leviFactor_padic`, and the three-case statement is
+`mult_parInd_eq_mult_leviFactor`.
+Status: SORRY. -/
+theorem mult_parInd_eq_mult_leviFactor_archimedean (h : ¬ IsUltrametricDist F)
+    {η : CentralCharOn d} {D : d.ParIndData} (hD : d.IsTempIndData η D)
+    {d' : GGPData F} {σ' : UnitaryRep ↥d'.G} (hσ' : IsTempered σ')
+    (hf : d.IsLeviFactor D.FW D.FV d' D.σ σ') :
+    mult ψ d (d.parInd D) = mult ψ d' σ' := by
+  sorry
+
+/-- **Thesis Cor. 9.5.1(i)**: `m(i_Q^G σ) = m(σ̃)` for `σ` irreducible tempered on the Levi of a
+proper parabolic and `σ̃` its `G̃`-factor (`IsLeviFactor`), the multiplicity of `σ̃` being taken for
+the GGP triple `(G̃, H̃, ξ̃)` of the Levi pair.
+
+One statement for every local field of characteristic zero.  Both sides are
+`dim Hom_H(π^∞, ξ)`: all equivariant linear forms on the vectors with open stabilizer if `F` is
+`p`-adic, and the continuous ones on the vectors with smooth orbit map if `F = ℝ, ℂ` (`mult`).
+* `F` `p`-adic: proved (`mult_parInd_eq_mult_leviFactor_padic`), following Thesis Ch. 9
+  (Beuzart-Plessis, Astérisque 418, Cor. 7.6.1(i), pp. 183–184; for special orthogonal groups,
+  Waldspurger, *Une formule intégrale reliée à la conjecture locale de Gross–Prasad, 2e partie*,
+  arXiv:0904.0314, §7.7, Lemme).  Differs from the dissertation in one degenerate case: a
+  hyperbolic-plane factor with a one-line flag is treated as `GL₁ × GSpin(0)` (`W̃ = 0`), where
+  the thesis may keep `W̃ = W`; both give the same answer.
+* `F = ℝ`: open (`mult_parInd_eq_mult_leviFactor_archimedean`, SORRY); printed in the dissertation
+  and (for unitary groups) in Beuzart-Plessis, Astérisque 418, Cor. 7.6.1(i).
+* `F = ℂ`: open (`mult_parInd_eq_mult_leviFactor_archimedean`, SORRY); not in the dissertation or
+  Beuzart-Plessis, with no printed source known for general spin groups (for special orthogonal
+  groups: Z. Luo, arXiv:2009.13947, Cor. 3.0.7(1)).
+
+By cases on the field: `mult_parInd_eq_mult_leviFactor_padic` (`F` non-archimedean, proved) and
+`mult_parInd_eq_mult_leviFactor_archimedean` (`F = ℝ, ℂ`, SORRY). -/
+theorem mult_parInd_eq_mult_leviFactor {η : CentralCharOn d} {D : d.ParIndData}
+    (hD : d.IsTempIndData η D) {d' : GGPData F} {σ' : UnitaryRep ↥d'.G} (hσ' : IsTempered σ')
+    (hf : d.IsLeviFactor D.FW D.FV d' D.σ σ') :
+    mult ψ d (d.parInd D) = mult ψ d' σ' := by
+  by_cases h : IsUltrametricDist F
+  · exact mult_parInd_eq_mult_leviFactor_padic ψ d hD hσ' hf
+  · exact mult_parInd_eq_mult_leviFactor_archimedean ψ d h hD hσ' hf
+
+end LocalField
 
 end GSpinGGP

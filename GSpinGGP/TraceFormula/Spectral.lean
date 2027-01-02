@@ -41,16 +41,16 @@ How the two are proved here:
   (`GGPData.parInd`, `GGPData.IsTempIndData`, `GGPData.Rind`, at the level of characters).
 * **Thesis Prop 7.4.1(i)** (`defect_eq_zero_of_mem_Rind`, proved in `MGeomLinear.lean`): the defect vanishes on `R_ind(G, η)` under
   (HYP), from the statement at a single induced representation, `mult_parInd_eq_mGeom` (Thesis
-  Prop 7.4.1(i)), `hc_vMult_eq_mult_parInd` (proved in `TraceFormula/ParIndSmoothFiniteLength.lean`
-  from Casselman's finite length of parabolic induction, the axiom
-  `casselman_isFiniteLength_smoothInd`), and the linearity of `m_geom`
-  on `QCfin` (`MGeomLinear.lean`; `vMGeom_eq_mGeom_vChar`).  `mult_parInd_eq_mGeom` is proved from (HYP)
-  at the Levi datum, the `G̃`-factor `σ̃` of `σ` (`exists_leviFactor`, proved from Cartier's
+  Prop 7.4.1(i), proved in `MGeomLinear.lean`), `hc_vMult_eq_mult_parInd` (proved in
+  `TraceFormula/ParIndSmoothFiniteLength.lean` from Casselman's finite length of parabolic
+  induction, the axiom `casselman_isFiniteLength_smoothInd`), and the linearity of `m_geom`
+  on `QCfin` (`MGeomLinear.lean`; `vMGeom_eq_mGeom_vChar`).  `mult_parInd_eq_mGeom` is proved from
+  (HYP) at the Levi datum, the `G̃`-factor `σ̃` of `σ` (`exists_leviFactor`, proved from Cartier's
   Corollary 2.3 for the Levi, the axiom `cartier_admissible_leviQuot`), the `m_geom` identity
   (`mGeom_charG_parInd_eq`, proved via `exists_hasInducedGammaIntegrand_charG_parInd` and
-  `mGeom_charG_parInd_eq_of_pointwise`), and Thesis Cor 9.5.1(i)
-  (`mult_parInd_eq_mult_leviFactor`, SORRY, stated for `F` `p`-adic, `ℝ` or `ℂ`), with the Levi
-  embedding of `GGP/Levi.lean` (`exists_isLeviEmbedding`).
+  `mGeom_charG_parInd_eq_of_pointwise`), and Thesis Cor 9.5.1(i) (`mult_parInd_eq_mult_leviFactor`
+  in `TraceFormula/LpiNonvanishing.lean`, proved for `F` `p`-adic and SORRY for `F = ℝ, ℂ`), with
+  the Levi embedding of `GGP/Levi.lean` (`exists_isLeviEmbedding`).
 * **The characterization** `R_ind(G, η) = {Π : θ_Π = 0 on G_ell,reg(F)}` (`mem_Rind_iff`, proved
   from van Dijk (`TraceFormula/ParIndCharacter.lean`) and Arthur
   (`TraceFormula/EllipticRepresentations.lean`)).
@@ -71,61 +71,18 @@ set_option linter.unusedSectionVars false
 
 namespace GSpinGGP
 
-/-! ## 1. The multiplicity of an induced representation (Thesis Cor 9.5.1(i))
-
-Stated over every local field of characteristic zero; the rest of the file is for `F` `p`-adic. -/
-
-section LocalField
-
-variable {F : Type} [NontriviallyNormedField F] [LocalField F]
-variable (ψ : NontrivialAddChar F) (d : GGPData F)
-
-/-- **Thesis Cor 9.5.1(i)**: `m(i_Q^G σ) = m(σ̃)` for `σ` irreducible tempered on the Levi of a
-proper parabolic and `σ̃` its `G̃`-factor (`IsLeviFactor`), the multiplicity of `σ̃` being taken for
-the GGP triple `(G̃, H̃, ξ̃)` of the Levi pair.
-
-One statement for every local field of characteristic zero.  Both sides are
-`dim Hom_H(π^∞, ξ)`: all equivariant linear forms on the vectors with open stabilizer if `F` is
-`p`-adic, and the continuous ones on the vectors with smooth orbit map if `F = ℝ, ℂ` (`mult`).
-* `F` `p`-adic or `ℝ`: this is the dissertation's statement; Beuzart-Plessis, Astérisque 418,
-  Cor. 7.6.1(i), is the same statement for unitary groups, over the same fields.
-* `F = ℂ`: not in the dissertation, which takes `F` `p`-adic or `ℝ`, and not in
-  Beuzart-Plessis, who excludes `ℂ`; no printed source for general spin groups is known.  For
-  special orthogonal groups over every local field of characteristic zero the statement is
-  Z. Luo, arXiv:2009.13947, Cor. 3.0.7(1).  It is included here as the same statement, to be
-  proved by the same argument.
-
-Proof (thesis, own: the unitary-group argument of BP Ch. 7 redone for `GSpin`):
-`m(π) ≠ 0 ⇔ 𝓛_π ≠ 0` (Thesis Thm 9.2.1, for `π` and for `σ̃`), `𝓛_π ≠ 0 ⇔ 𝓛_σ̃ ≠ 0` (Thesis
-Prop 9.3.7, by induction in stages and the codimension-one computation),
-`m(σ̃) ≤ 1` (`emoryTakeda_mult_le_one` if `F` is `p`-adic), and `m(π) ≤ 1` (Thesis Lemma
-9.2.3(ii): two orthogonal irreducible subrepresentations with nonzero multiplicity would give
-`𝓛_π(T₁)𝓛_π(T₂) = 0`).
-For special orthogonal groups over `p`-adic `F` this is Waldspurger, *Une formule intégrale reliée
-à la conjecture locale de Gross–Prasad, 2e partie* (arXiv 0904.0314), §7.7, Lemme.
-Differs from the dissertation in one degenerate case: a hyperbolic-plane factor with a one-line
-flag is treated as `GL₁ × GSpin(0)` (`W̃ = 0`), where the thesis may keep `W̃ = W`; both give the
-same answer.
-Status: SORRY. -/
-theorem mult_parInd_eq_mult_leviFactor {η : CentralCharOn d} {D : d.ParIndData}
-    (hD : d.IsTempIndData η D) {d' : GGPData F} {σ' : UnitaryRep ↥d'.G} (hσ' : IsTempered σ')
-    (hf : d.IsLeviFactor D.FW D.FV d' D.σ σ') :
-    mult ψ d (d.parInd D) = mult ψ d' σ' := by
-  sorry
-
-end LocalField
-
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 variable (ψ : NontrivialAddChar F) (d : GGPData F)
 
-/-! ## 2. The defect vanishes on `R_ind(G, η)` (Thesis Prop 7.4.1(i)) -/
-
-/-! ### `m_geom` of an induced character
+/-! ## 1. `m_geom` of an induced character (Thesis Prop 7.4.1(i))
 
 `mGeom_eq_of_mGeomS_eq` and `mGeomS_eq_of_fiber` live in `TraceFormula/MGeom.lean`, the
 torus-by-torus regrouping `mGeom_charG_parInd_eq_of_pointwise` lives in
 `TraceFormula/ParIndRegroup.lean`, and the pointwise integrand identity
-`exists_hasInducedGammaIntegrand_charG_parInd` lives in `TraceFormula/ParIndPointwise.lean`. -/
+`exists_hasInducedGammaIntegrand_charG_parInd` lives in `TraceFormula/ParIndPointwise.lean`.
+Thesis Cor 9.5.1(i) (`mult_parInd_eq_mult_leviFactor`) lives in `TraceFormula/LpiNonvanishing.lean`,
+and `mult_parInd_eq_mGeom` (which combines it with `mGeom_charG_parInd_eq`) lives in
+`TraceFormula/MGeomLinear.lean`. -/
 
 /-- **`m_geom` of an induced character** (Thesis Prop 7.4.1(i), second step):
 `m_geom(θ_{i_Q^G σ}) = m_geom^{G̃}(θ_σ̃)` for `σ` irreducible tempered on the Levi of a proper
@@ -148,27 +105,6 @@ theorem mGeom_charG_parInd_eq {η : CentralCharOn d} {D : d.ParIndData}
     mGeom ψ d (charG d (d.parInd D)) = mGeom ψ d' (charG d' σ') := by
   obtain ⟨j, hj⟩ := d.exists_hasInducedGammaIntegrand_charG_parInd ψ hD.tempered hσ' hf
   exact mGeom_charG_parInd_eq_of_pointwise ψ d hD hσ' hf j fun s _ => hj s
-
-/-- **Thesis Prop 7.4.1(i) at one induced representation**.  Assume (HYP).
-For `π = i_Q^G(σ)` with `Q` proper and `σ` tempered with central character `η`,
-`m(π) = m_geom(θ_π)`.
-
-Proof (thesis): with `(G̃, H̃, ξ̃)` the GGP triple of the Levi pair (`GGPData.leviSmall`) and `σ̃`
-the `G̃`-factor of `σ` (`exists_isLeviEmbedding`, `exists_leviFactor`),
-1. `m(i_Q^G σ) = m(σ̃)` (`mult_parInd_eq_mult_leviFactor`, Thesis Cor 9.5.1(i));
-2. `m_geom(θ_{i_Q^G σ}) = m_geom^{G̃}(θ_σ̃)` (`mGeom_charG_parInd_eq`: BP (3.4.3), Thesis
-   Lemma 7.3.1, BP Prop 4.8.1(i) and Zelevinsky 1980 Thm 9.7);
-3. `m(σ̃) = m_geom^{G̃}(θ_σ̃)` by (HYP) at `G̃`, since `dim G̃ < dim G` (`dimG_leviSmall_lt`) and
-   `σ̃` is trivial on `A_{G̃,H̃}` (`IsLeviFactor.isTrivialOn_AGH`). -/
-theorem mult_parInd_eq_mGeom (h : HYP ψ d) (η : CentralCharOn d) (D : d.ParIndData)
-    (hD : d.IsTempIndData η D) :
-    ((mult ψ d (d.parInd D)).toNat : ℂ) = mGeom ψ d (charG d (d.parInd D)) := by
-  obtain ⟨ι, hι⟩ := d.exists_isLeviEmbedding D.FW D.FV (d.leviSmall_spec D.FW D.FV)
-  obtain ⟨σ', hσ', T, hT⟩ := exists_leviFactor d hD hι
-  have hf : d.IsLeviFactor D.FW D.FV (d.leviSmall D.FW D.FV) D.σ σ' := ⟨ι, hι, T, hT⟩
-  obtain ⟨-, hmult⟩ := (h _ (d.dimG_leviSmall_lt hD.proper)).2 σ' hσ'
-    (GGPData.IsLeviFactor.isTrivialOn_AGH d hD hf)
-  rw [mult_parInd_eq_mult_leviFactor ψ d hD hσ' hf, hmult, mGeom_charG_parInd_eq ψ d hD hσ' hf]
 
 /-! ## 3. `R_ind(G, η)` is the space of virtual representations with vanishing elliptic
 character -/

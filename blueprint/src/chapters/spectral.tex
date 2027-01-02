@@ -206,6 +206,21 @@ of Cor.~9.5.1(i), from Thm.~9.2.1 and rank at most one) with Prop.~9.3.7, Thm.~9
 $m(\tilde\sigma)\le 1$.
 \end{proof}
 
+\begin{theorem}[Thesis Cor.~9.5.1(i), archimedean case]
+\label{mult_parInd_eq_mult_leviFactor_archimedean}
+\lean{GSpinGGP.mult_parInd_eq_mult_leviFactor_archimedean}
+\leanok
+\uses{IsLeviFactor, IsTempered, mult, parInd}
+Let $F=\mathbb R$ or $\mathbb C$. Then $m(i_Q^G\sigma)=m(\tilde\sigma)$ for $\sigma$ irreducible tempered on the
+Levi of a proper parabolic and $\tilde\sigma$ its $\tilde G$-factor, with $m$ taken in continuous equivariant
+forms on the smooth vectors. For $F=\mathbb R$ this is the archimedean case of the dissertation's statement
+(\cite{BP}, Cor.~7.6.1(i), for unitary groups); the case $F=\mathbb C$ has no known printed source for general
+spin groups (for special orthogonal groups it is Luo, arXiv:2009.13947, Cor.~3.0.7(1)).
+\end{theorem}
+\begin{proof}
+Not yet formalized (Thesis Ch.~9 for $F=\mathbb R$; \cite{BP}, Cor.~7.6.1(i), for unitary groups).
+\end{proof}
+
 \begin{theorem}[Thesis Cor.~9.5.1(i)]
 \label{mult_parInd_eq_mult_leviFactor}
 \lean{GSpinGGP.mult_parInd_eq_mult_leviFactor}
@@ -219,10 +234,10 @@ here; no printed source for it is known for general spin groups (for special ort
 Luo, arXiv:2009.13947, Cor.~3.0.7(1)).
 \end{theorem}
 \begin{proof}
-\uses{mult_parInd_eq_mult_leviFactor_padic}
-Not yet formalized as a single three-case statement. The $p$-adic case is proved
-(\ref{mult_parInd_eq_mult_leviFactor_padic}); what remains is wiring it into this statement and treating
-$F=\mathbb R,\mathbb C$ (Thesis Ch.~9; \cite{Wal12} \S7.7 for SO).
+\leanok
+\uses{mult_parInd_eq_mult_leviFactor_padic, mult_parInd_eq_mult_leviFactor_archimedean}
+By cases on $F$: Theorem~\ref{mult_parInd_eq_mult_leviFactor_padic} if $F$ is non-archimedean (proved), and
+Theorem~\ref{mult_parInd_eq_mult_leviFactor_archimedean} if $F=\mathbb R$ or $\mathbb C$ (open).
 \end{proof}
 
 \begin{literature}[Harish-Chandra's character theorems on a Levi subgroup]

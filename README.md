@@ -60,7 +60,7 @@ As of December 2026:
   depends on 6 of them. A `sorry` is a step this project still owes.
 - **Assumed results.** Results from the literature are assumed as `axiom`s in `GSpinGGP/Literature/`, each
   with a docstring citing its source. They are where the formalization stops, and are not meant to be
-  proved here. There are 60; `local_ggp` uses 46 of the 60. All of them enter through its non-archimedean
+  proved here. There are 60; `local_ggp` uses 60 of the 60. All of them enter through its non-archimedean
   case. They are described under [Literature axioms](#literature-axioms).
 - **Definitions are never axiomatized.** `GSpinGGP/Sanity/` checks key definitions on small cases (a
   few of these checks are hand computations recorded as `sorry` statements).
@@ -74,18 +74,16 @@ import GSpinGGP
 
 ### The 6 unproved steps under the main theorem
 
-- One is the whole case `F = ℝ, ℂ`, `local_ggp_of_not_isUltrametricDist`.
-- The other 5 are on the path of the non-archimedean case. They are of two kinds, plus some smaller
-  lemmas:
-  - the analytic core of the local trace formula (Thesis Ch. 8–12, e.g. the bound on the kernel of
-    the distribution `J` and its spectral expansion);
-  - published results that the dissertation adapts to general spin groups (see
-    [the rule for axioms](#the-rule-for-axioms)).
-
-  One of them, `m(i_Q^G σ) = m(σ̃)` for a parabolically induced representation (Thesis
-  Cor. 9.5.1(i), `mult_parInd_eq_mult_leviFactor`), is stated for every local field of
-  characteristic zero; its `p`-adic case is proved (`mult_parInd_eq_mult_leviFactor_padic`,
-  `TraceFormula/LpiNonvanishing.lean`).
+- Two are archimedean (`F = ℝ, ℂ`):
+  - `local_ggp_of_not_isUltrametricDist`, the whole archimedean case of the main theorem;
+  - `mult_parInd_eq_mult_leviFactor_archimedean`, the archimedean case of Thesis Cor. 9.5.1(i)
+    (`m(i_Q^G σ) = m(σ̃)`), which enters through the case split in the three-case statement
+    `mult_parInd_eq_mult_leviFactor` (`TraceFormula/LpiNonvanishing.lean`; its `p`-adic case
+    `mult_parInd_eq_mult_leviFactor_padic` is proved).
+- The other 4 are on the path of the non-archimedean case: the analytic core of the local trace
+  formula (`kernelK_bound_scusp`, `thm_9_1_1_ell`) and two adapted literature statements on
+  elliptic characters (`arthur_mem_Rind_of_vChar_ell`, `bp_exists_vChar_eq_thetaF_ell`; see
+  [the rule for axioms](#the-rule-for-axioms)).
 
 ### Proved here from Tau Ceti and Mathlib
 
@@ -134,28 +132,23 @@ There are two classes of axiom:
   ingredients and gives the steps. 48 of the 60 are derived (`scripts/derived-axioms.txt`); each is
   described [below](#the-derived-axioms).
 
-### Axioms not used by the main theorem
-
-Fourteen of the 60 are not used by `local_ggp`. They are inputs of steps not yet assembled.
-
-| Axiom | Source | Intended for |
-|---|---|---|
-| `exists_iwasawaPair_xi_sq_integrable` | Waldspurger 2003, Lemme II.1.5 | estimates of Thesis Ch. 8 and 10 |
-| `exists_iwasawaPair_xi_le_sqrt_rho` | Beuzart-Plessis, Prop 1.5.1(ii); Waldspurger 2003, Lemme II.4.4 | estimates of Thesis Ch. 8 and 10 |
-| `exists_iwasawaPair_integral_oppU_xi_le` | Waldspurger 2003, Prop II.4.5; cf. Beuzart-Plessis, Prop 1.5.1(iv) | estimates of Thesis Ch. 8 and 10 |
-| `waldspurger2003_cartan` | Waldspurger 2003, §I.1 (4), p. 241, and p. 255 | the same (used in the proof of Thesis Lemma 8.2.1(i)–(ii)) |
-| `bp_unipotent_xi_integrable` | Beuzart-Plessis, Cor. B.3.2, p. 291 | the same (used in the proof of Thesis Lemma 8.2.1(iii)) |
-| `waldspurger2010_whittaker_line` | Waldspurger 2010 (*2ème partie*), §3.5, p. 26 | the Whittaker expansion of the inducing data in Thesis Prop. 9.3.7 |
-| `waldspurger2010_lemme_3_7_i` | Waldspurger 2010 (*2ème partie*), Lemme 3.7(i), p. 31 | the same |
-| `waldspurger2010_lemme_3_7_ii_top` | Waldspurger 2010 (*2ème partie*), Lemme 3.7(ii), p. 31, for `h = k`, and Lemme 3.6, p. 27 | the same |
-| `waldspurger2010_kirillov` | Waldspurger 2010 (*2ème partie*), p. 73 | the same |
-| `waldspurger2003_prop_III_4_1_i` | Waldspurger 2003, Prop. III.4.1(i), p. 269, and its proof, for the Levi quotients of `GSpin(W) × GSpin(V)` | the proof of Thesis Thm 9.2.1, Lemma 9.2.3 and Cor. 9.5.1(i) |
-| `waldspurger2003_prop_III_4_1_ii` | Waldspurger 2003, Prop. III.4.1(ii), p. 269; Beuzart-Plessis, §2.6, p. 51 | the proof of Thesis Thm 9.2.1 (§9.4) |
-| `waldspurger2003_prop_IV_2_2_i` | Waldspurger 2003, Prop. IV.2.2(i), p. 284 | the proof of Thesis Thm 9.2.1 and Lemma 9.2.3 |
-| `waldspurger2003_plancherel` | Waldspurger 2003, Théorème VII.2.5 and Théorème VIII.1.1, p. 320, with Prop. VI.3.1, p. 302, and Prop. VII.2.1, p. 317; Beuzart-Plessis, §2.6, p. 51 | the same |
-| `waldspurger2010_isIrreducible_unitaryInd_gl` | Waldspurger 2010 (*2ème partie*), §5.3, p. 75; Beuzart-Plessis, p. 172 | Thesis Prop. 9.3.7 for a parabolic subgroup whose Levi subgroup has several `GL` factors |
-
 ### Where some of the used axioms enter
+
+All 60 literature axioms are used by `local_ggp`.
+
+- **Nonvanishing of `𝓛_π` and `p`-adic Thesis Cor. 9.5.1(i)** (`LpiNeZero_iff_mult_ne_zero`,
+  `LpiNeZero_parInd_iff_leviFactor`, `mult_parInd_eq_mult_leviFactor_padic`,
+  `TraceFormula/LpiNonvanishing.lean` and `TraceFormula/InducedLpi.lean`). Fourteen axioms enter
+  here:
+  - the `Ξ`-function estimates (`exists_iwasawaPair_xi_sq_integrable`,
+    `exists_iwasawaPair_xi_le_sqrt_rho`, `exists_iwasawaPair_integral_oppU_xi_le`,
+    `waldspurger2003_cartan`, `bp_unipotent_xi_integrable`);
+  - the Whittaker and Kirillov inputs for Thesis Prop. 9.3.7 (`waldspurger2010_whittaker_line`,
+    `waldspurger2010_lemme_3_7_i`, `waldspurger2010_lemme_3_7_ii_top`, `waldspurger2010_kirillov`,
+    `waldspurger2010_isIrreducible_unitaryInd_gl`);
+  - the Plancherel and tempered-induction inputs for Thesis Thm. 9.2.1
+    (`waldspurger2003_prop_III_4_1_i`, `waldspurger2003_prop_III_4_1_ii`,
+    `waldspurger2003_prop_IV_2_2_i`, `waldspurger2003_plancherel`).
 
 - **The limit `lim_{s → 0⁺} m_{geom,s}(θ)`** (Thesis Prop 12.1.1(i), `tendsto_mGeomS_of_mem_QC`, proved
   by the thesis's induction on `dim G`). Five axioms enter here. Four are in the Lie-algebra step:

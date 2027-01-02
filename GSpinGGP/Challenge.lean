@@ -5,6 +5,7 @@ import GSpinGGP.Literature.BPQuasiCharacterDecomp
 import GSpinGGP.Literature.BPRegNilVanish
 import GSpinGGP.Literature.BPThetaF
 import GSpinGGP.Literature.Cartan
+import GSpinGGP.Literature.GLParabolicInduction
 import GSpinGGP.Literature.GLWhittaker
 import GSpinGGP.Literature.GSpin
 import GSpinGGP.Literature.GermUniqueLevi
@@ -20,10 +21,12 @@ import GSpinGGP.Literature.KottwitzClay
 import GSpinGGP.Literature.Localization
 import GSpinGGP.Literature.Luo
 import GSpinGGP.Literature.ParabolicInductionFiniteLength
+import GSpinGGP.Literature.Plancherel
 import GSpinGGP.Literature.RodierGLPart
 import GSpinGGP.Literature.SmoothRepresentations
 import GSpinGGP.Literature.SmoothRepresentationsLevi
 import GSpinGGP.Literature.SpecialKIwasawa
+import GSpinGGP.Literature.SquareIntegrableInduction
 import GSpinGGP.Literature.Tits
 import GSpinGGP.Literature.TraceFormula
 import GSpinGGP.Literature.TxHarmonic
@@ -33,6 +36,7 @@ import GSpinGGP.Literature.Waldspurger
 import GSpinGGP.Literature.WaldspurgerLie
 import GSpinGGP.Literature.WaldspurgerLift
 import GSpinGGP.Literature.WaldspurgerXi
+import GSpinGGP.Literature.WavePacket
 import GSpinGGP.Literature.WeylIntegration
 
 /-!

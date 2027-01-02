@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.TraceFormula.DescentGlue
 import GSpinGGP.TraceFormula.Geometric
+import GSpinGGP.TraceFormula.LpiNonvanishing
 
 /-!
 # The limit `m_geom` and its linearity, and what rests on them
@@ -11,12 +12,14 @@ import GSpinGGP.TraceFormula.Geometric
 The existence of `lim_{s → 0⁺} m_{geom,s}(θ)` for `θ ∈ QC(G(F), χ)` (Thesis Prop 12.1.1(i),
 (12.1.4)) is proved by the thesis's induction on `dim G` in `TraceFormula/DescentGlue.lean`,
 which builds on `MGeom.lean`, `Spectral.lean` and `Geometric.lean`.  The statements below use that
-limit, so they come after it:
+limit (or `mult_parInd_eq_mult_leviFactor` from `TraceFormula/LpiNonvanishing.lean`), so they come
+after it:
 
 * §1 `tendsto_mGeomS_of_mem_QC` and the linearity of `m_geom` on `QCfin d` (`tendsto_mGeomS`,
   `mGeom_add`, `mGeom_smul`, `mGeom_finset_sum_of_mem`; the setting is `MGeom.lean`);
-* §2 the spectral statements that use the linearity of `m_geom` (Thesis Prop 7.4.1(i); the
-  setting is `Spectral.lean`);
+* §2 the spectral statements of Thesis Prop 7.4.1(i) (`mult_parInd_eq_mGeom`,
+  `vMGeom_eq_mGeom_vChar`, `defect_eq_zero_of_mem_Rind`, `defect_eq_zero_of_vChar_eq_zero_ell`;
+  the setting is `Spectral.lean` and `LpiNonvanishing.lean`);
 * §3 the existence of `J_qc` (Thesis Prop 12.2.3); the setting is `Geometric.lean`.
 
 The geometric expansion away from `1` (Thesis Prop 12.3.1) is in `GeomAtAway.lean`.
@@ -121,6 +124,28 @@ theorem mGeom_finset_sum_of_mem {ι : Type*} (s : Finset ι) (θ : ι → ↥d.G
       ih fun j hj => h j (Finset.mem_insert_of_mem hj)]
 
 /-! ## 2. The spectral side: `m_geom` of a virtual representation, Thesis Prop 7.4.1(i) -/
+
+/-- **Thesis Prop 7.4.1(i) at one induced representation**.  Assume (HYP).
+For `π = i_Q^G(σ)` with `Q` proper and `σ` tempered with central character `η`,
+`m(π) = m_geom(θ_π)`.
+
+Proof (thesis): with `(G̃, H̃, ξ̃)` the GGP triple of the Levi pair (`GGPData.leviSmall`) and `σ̃`
+the `G̃`-factor of `σ` (`exists_isLeviEmbedding`, `exists_leviFactor`),
+1. `m(i_Q^G σ) = m(σ̃)` (`mult_parInd_eq_mult_leviFactor`, Thesis Cor 9.5.1(i),
+   `TraceFormula/LpiNonvanishing.lean`);
+2. `m_geom(θ_{i_Q^G σ}) = m_geom^{G̃}(θ_σ̃)` (`mGeom_charG_parInd_eq`: BP (3.4.3), Thesis
+   Lemma 7.3.1, BP Prop 4.8.1(i) and Zelevinsky 1980 Thm 9.7);
+3. `m(σ̃) = m_geom^{G̃}(θ_σ̃)` by (HYP) at `G̃`, since `dim G̃ < dim G` (`dimG_leviSmall_lt`) and
+   `σ̃` is trivial on `A_{G̃,H̃}` (`IsLeviFactor.isTrivialOn_AGH`). -/
+theorem mult_parInd_eq_mGeom (h : HYP ψ d) (η : CentralCharOn d) (D : d.ParIndData)
+    (hD : d.IsTempIndData η D) :
+    ((mult ψ d (d.parInd D)).toNat : ℂ) = mGeom ψ d (charG d (d.parInd D)) := by
+  obtain ⟨ι, hι⟩ := d.exists_isLeviEmbedding D.FW D.FV (d.leviSmall_spec D.FW D.FV)
+  obtain ⟨σ', hσ', T, hT⟩ := exists_leviFactor d hD hι
+  have hf : d.IsLeviFactor D.FW D.FV (d.leviSmall D.FW D.FV) D.σ σ' := ⟨ι, hι, T, hT⟩
+  obtain ⟨-, hmult⟩ := (h _ (d.dimG_leviSmall_lt hD.proper)).2 σ' hσ'
+    (GGPData.IsLeviFactor.isTrivialOn_AGH d hD hf)
+  rw [mult_parInd_eq_mult_leviFactor ψ d hD hσ' hf, hmult, mGeom_charG_parInd_eq ψ d hD hσ' hf]
 
 /-- `vMGeom(Π) = m_geom(θ_Π)` (Thesis §7.2, "`m_geom(π) = m_geom(θ_π)` for all
 `π ∈ R_temp(G,χ)`"): the linear extension of `π ↦ m_geom(θ_π)` agrees with `m_geom` of the
