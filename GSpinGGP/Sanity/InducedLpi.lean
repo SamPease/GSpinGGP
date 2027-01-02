@@ -13,8 +13,9 @@ import GSpinGGP.Sanity.AxiomRedTeam.GLWhittaker
 
 * `not_presents_self`, `forall_presents_and_not_pairTempered`: no datum presents `{X, X}`, so
   `PairTempered` and `PairLpiNeZero` are false there, while the same conditions with "for every
-  datum presenting the pair" hold trivially.  For a pair that some datum presents the two readings
-  agree, by `PairTempered.exists_isTemperedChi` and `pairLpiNeZero_iff`.
+  datum presenting the pair" hold trivially.  For a pair that some datum presents, the two readings
+  of `PairTempered` agree by `PairTempered.exists_isTemperedChi`, and for a `PairTempered`
+  representation the two readings of `PairLpiNeZero` agree by `pairLpiNeZero_iff`.
 * `exists_isBlockProj_one_one`: for `a = c = 1`, `B` is a proper subgroup of `GL_2(F)`, its
   projection sends `diag(t, u)` to `(t, u)`, and `χ × χ'` is irreducible tempered for all unitary
   characters `χ`, `χ'` of `F^×`.
@@ -22,6 +23,10 @@ import GSpinGGP.Sanity.AxiomRedTeam.GLWhittaker
   every datum `d`, with `X = V(d)`, `Y' = W(d)`, `ρ = L²(G(F)/A_G(F))` and every irreducible
   tempered `μ`; `exists_hypWData_pairLpiNeZero_ind` is the case `dim Y' = 2`, `dim X = 3`,
   `dim Y = 4` with an arbitrary unitary character of `GL_1(F)`.
+
+Not covered: there is no example of `pairLpiNeZero_ind_iff_of_finrank_eq` in which both sides are
+false.  That needs a tempered representation `ρ` of a pair with `𝓛_ρ = 0`, and this file
+constructs none.
 -/
 
 noncomputable section
@@ -64,9 +69,10 @@ theorem forall_presents_and_not_pairTempered [LocalField F]
 theorem forall_presents_and_not_pairLpiNeZero [PAdicField F] (ψ : NontrivialAddChar F)
     (ρ : UnitaryRep (↥(GSpin Q) × ↥(GSpin Q))) :
     (∀ (c : GGPData F) (e : ↥c.G ≃ₜ* ↥(GSpin Q) × ↥(GSpin Q)) (χ : CentralCharOn c)
-      (IW : c.IwasawaDatum), Presents c Q Q e → c.LpiNeZero χ ψ IW (ρ.comapCME e)) ∧
+      (IW : c.IwasawaDatum), Presents c Q Q e → c.IsTemperedChi χ (ρ.comapCME e) →
+        c.LpiNeZero χ ψ IW (ρ.comapCME e)) ∧
       ¬ PairLpiNeZero ψ Q Q ρ :=
-  ⟨fun _ _ _ _ h => (not_presents_self h).elim,
+  ⟨fun _ _ _ _ h _ => (not_presents_self h).elim,
     fun ⟨_, _, _, _, h, _⟩ => not_presents_self h⟩
 
 end Self
