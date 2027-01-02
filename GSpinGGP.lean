@@ -427,6 +427,7 @@ import GSpinGGP.Foundations.SquareIntegrable
 import GSpinGGP.Foundations.SquareIntegrableTempered
 import GSpinGGP.GGP.ParIndCompact
 import GSpinGGP.Literature.SquareIntegrableInduction
+import GSpinGGP.Literature.Plancherel
 import GSpinGGP.Literature.WavePacket
 import GSpinGGP.GGP.WavePacket
 import GSpinGGP.GGP.WavePacketChi

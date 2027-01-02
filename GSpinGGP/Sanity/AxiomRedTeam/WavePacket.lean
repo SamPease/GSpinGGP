@@ -9,6 +9,8 @@ import GSpinGGP.Sanity.GL2SpecialK
 /-!
 # Checks of `waldspurger2003_prop_VII_2_1` (wave packets on one orbit)
 
+The statement is part 1 of the axiom `waldspurger2003_plancherel`; "the axiom" below is this part.
+
 What was tried, and the outcome:
 
 * **The invariance under intertwining operators cannot be dropped.**  Whatever `f` is, if its

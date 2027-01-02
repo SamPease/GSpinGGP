@@ -41,6 +41,7 @@ import GSpinGGP.Sanity.AxiomRedTeam.Localization
 import GSpinGGP.Sanity.AxiomRedTeam.Cartan
 import GSpinGGP.Sanity.AxiomRedTeam.UnipotentXi
 import GSpinGGP.Sanity.AxiomRedTeam.SquareIntegrableInduction
+import GSpinGGP.Sanity.AxiomRedTeam.Plancherel
 import GSpinGGP.Sanity.AxiomRedTeam.WavePacket
 import GSpinGGP.Sanity.AxiomRedTeam.GLParabolicInduction
 
@@ -436,8 +437,17 @@ the axiom it tests.  `local_ggp` does not import this file.
   probe on instances of the form `X ≃ X` (`toyD_probe_III_4_1_ii`). Not covered: a reducible
   `i_P^G(σ)` on a proper parabolic subgroup, two data on proper parabolic subgroups that are not
   given as conjugate, `P = G` against a proper `P'`; no infinite-dimensional `σ` is constructed.
-* `waldspurger2003_prop_VII_2_1` (`AxiomRedTeam/WavePacket.lean`): the invariance of `T` under
-  intertwining operators is necessary (`isIntertwiningInvariant_of_coeff`) and excludes non-periodic
+* `waldspurger2003_plancherel` (`AxiomRedTeam/Plancherel.lean`): N, two stronger variants are
+  contradictory on every datum: part 3 for an orbit and itself
+  (`false_of_vanishing_on_same_orbit`), and part 4 for all functions (`false_of_all_functions`); C,
+  the sections in part 4 are `T_ν = π_ν(f)` (`hasWeakOp_of_eq_sum`), and two distinct orbits in `Θ`
+  have no nonzero representation in common (`eq_of_isEquivalent`), as the source has it; the orbits
+  of `σ = 1` at `toyD` and on the split torus of `gl2Data` are instances
+  (`nonempty_orbitDatum_toyD`, `gl2Orbit`); automation probe (`plancherel_probe`). Not covered: V
+  for parts 1 and 4, which at `toyD` are Fourier analysis on `F^× × F^×`.
+* `waldspurger2003_prop_VII_2_1` (`AxiomRedTeam/WavePacket.lean`), part 1 of the former, a theorem:
+  the invariance of `T` under intertwining operators is necessary
+  (`isIntertwiningInvariant_of_coeff`) and excludes non-periodic
   sections (`not_isIntertwiningInvariant_nonperiodic`); `OpIntegrable` in the conclusion would force
   `f_T ∈ L¹(G)` (`integrable_of_opIntegrable`), so the statement uses coefficients; V for `T = 0`
   (`conclusion_zero`); at `toyD` the section `T = 1` excludes `μ = 0` (`toyD_wavePacket`; for the
