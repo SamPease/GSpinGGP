@@ -48,17 +48,6 @@ theorem HasWeakOp.opOfSchwartz_eq {π : UnitaryRep ↥d.G} {f : ↥d.G → ℂ} 
   rw [opOfSchwartz, dite_eq_left_of_eq_true (eq_true h1)]
   exact h1.choose_spec.unique h
 
-private theorem inner_rho_left (π : UnitaryRep ↥d.G) (g : ↥d.G) (x y : π.H) :
-    ⟪π.ρ g x, y⟫_ℂ = ⟪x, π.ρ g⁻¹ y⟫_ℂ :=
-  π.isUnitary.inner_map_left g x y
-
-private theorem inner_rho_inv_mul (π : UnitaryRep ↥d.G) (g h : ↥d.G) (x y : π.H) :
-    ⟪x, π.ρ (g⁻¹ * h) y⟫_ℂ = ⟪π.ρ g x, π.ρ h y⟫_ℂ := by
-  have h1 : π.ρ (g⁻¹ * h) y = π.ρ g⁻¹ (π.ρ h y) := by
-    rw [map_mul]
-    rfl
-  exact (congrArg (fun z => ⟪x, z⟫_ℂ) h1).trans (inner_rho_left π g x _).symm
-
 /-- **`π(f^*) = π(f)^*`** for `f^*(g) = conj f(g⁻¹)`. -/
 theorem HasWeakOp.conj_inv {π : UnitaryRep ↥d.G} {f : ↥d.G → ℂ} {S : π.H →L[ℂ] π.H}
     (h : HasWeakOp π f S) :
@@ -70,7 +59,7 @@ theorem HasWeakOp.conj_inv {π : UnitaryRep ↥d.G} {f : ↥d.G → ℂ} {S : π
   have e (g : ↥d.G) : star (f g⁻¹) * ⟪w, π.ρ g v⟫_ℂ =
       star ((fun g => f g * ⟪v, π.ρ g w⟫_ℂ) g⁻¹) := by
     have h3 : ⟪π.ρ g⁻¹ w, v⟫_ℂ = ⟪w, π.ρ g v⟫_ℂ :=
-      (inner_rho_left π g⁻¹ w v).trans (by rw [inv_inv])
+      (π.isUnitary.inner_map_right g w v).symm
     refine (congrArg (star (f g⁻¹) * ·) (h3.symm.trans (inner_conj_symm _ _).symm)).trans ?_
     exact (star_mul' (f g⁻¹) ⟪v, π.ρ g⁻¹ w⟫_ℂ).symm
   simp only [e]
@@ -253,7 +242,7 @@ private theorem integral_mul_inner_translate {m : Measure d.GmodAG} [m.IsMulLeft
   simp only [mul_one, mul_inv_rev, inv_inv, inv_one, map_one] at h2
   have h4 (a b : ℂ) : star (star a * b) = a * star b := by simp
   refine Eq.trans ?_ ((h4 _ _).trans (congrArg (c * ·) ((inner_conj_symm _ _).trans
-    ((inner_rho_inv_mul π g g₁ w (S v)).symm.trans h2.symm)))).symm
+    ((π.isUnitary.inner_map_inv_mul g g₁ w (S v)).symm.trans h2.symm)))).symm
   refine Eq.trans ?_ (integral_const_mul _ _)
   exact integral_congr_ae (.of_forall fun q => by ring)
 
@@ -262,15 +251,15 @@ private theorem integral_mul_inner_translate {m : Measure d.GmodAG} [m.IsMulLeft
 `f' ∈ 𝒞(G(F))` and `π` tempered with central character `χ`.  Here `π(f)` is an integral over
 `A_G(F)\G(F)` for the measure `m`, and `π(\bar{f'})` an integral over `G(F)`.
 
-Three cases: `F` `p`-adic; over `ℝ` and `ℂ` the statement and the proof, an exchange of the two
-integrals, are the same. -/
+Three cases: `F` `p`-adic; over `ℝ` and `ℂ` the statement and the exchange of the two integrals are
+the same, with `C^∞` vectors.  That `π(f) v` is smooth comes here from the left invariance of `f`
+under a compact open subgroup, and over `ℝ` and `ℂ` from the smoothness of `f`. -/
 theorem _root_.GSpinGGP.HasWeakOpChi.kernelA {m : Measure d.GmodAG} [m.IsHaarMeasure]
     {π : UnitaryRep ↥d.G} (hπ : d.IsTemperedChi χ π) {f f' : ↥d.G → ℂ}
     (hf : f ∈ d.HCSchwartzChi χ IW) (hf' : LocalIsSchwartz F IW.xiHC d.logNormG f')
     {S S' : π.H →L[ℂ] π.H} (hS : HasWeakOpChi m π f S) (hS' : HasWeakOp π (fun g => star (f' g)) S')
     (g₁ : ↥d.G) : HasWeakOpChi m π (d.kernelA f f' g₁)
       (ContinuousLinearMap.adjoint S' ∘L π.ρ g₁ ∘L S) := by
-  have := d.isMulRightInvariant_haar_G
   have := isMulRightInvariant_of_haar m
   obtain ⟨⟨K, hKo, -, hK⟩, hχ, -⟩ := (d.mem_HCSchwartzChi_iff χ).1 hf
   intro v hv w hw
