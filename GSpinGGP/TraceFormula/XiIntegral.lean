@@ -1131,7 +1131,7 @@ theorem exists_compactSupport_approx {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchw
 /-! ## 7. Existence, uniqueness, and non-archimedean interface -/
 
 /-- Schwartz functions are integrable over `H(F)/A_{G,H}(F)`. -/
-private theorem integrable_of_mem_HCSchwartzChi {f : ↥d.G → ℂ} (hf : f ∈ d.HCSchwartzChi χ IW) :
+theorem integrable_of_mem_HCSchwartzChi {f : ↥d.G → ℂ} (hf : f ∈ d.HCSchwartzChi χ IW) :
     Integrable (fun q : d.HmodAGH =>
       f (Quotient.out q : ↥d.H) * d.xi ψ.toAddChar (Quotient.out q)) Measure.haar := by
   obtain ⟨d₀, -, hint⟩ := d.lemma_6_5_1_ii IW
