@@ -393,6 +393,7 @@ import GSpinGGP.GGP.SpecialK
 import GSpinGGP.GGP.FlagRefinement
 import GSpinGGP.GGP.FrameFlag
 import GSpinGGP.Foundations.AbsFNorm
+import GSpinGGP.Foundations.AverageTranslate
 import GSpinGGP.Foundations.FrameAppend
 import GSpinGGP.Foundations.FrameLast
 import GSpinGGP.Foundations.FrameBasis
@@ -416,6 +417,8 @@ import GSpinGGP.GGP.WtSpan
 import GSpinGGP.GGP.LeviParabolics
 import GSpinGGP.GGP.LeviStructure
 import GSpinGGP.GGP.LeviEmbeddingTopology
+import GSpinGGP.GGP.LeviFactor
+import GSpinGGP.GGP.AlignedLeviDatum
 import GSpinGGP.GGP.LeviLie
 import GSpinGGP.GGP.LeviLieWeights
 import GSpinGGP.GGP.LeviExp
@@ -809,6 +812,8 @@ import GSpinGGP.GGP.ParIndRegular
 import GSpinGGP.Foundations.OscillatoryIntegral
 import GSpinGGP.TraceFormula.ParIndSmoothCoeff
 import GSpinGGP.TraceFormula.LpiSmooth
+import GSpinGGP.TraceFormula.WavePacketForm
+import GSpinGGP.TraceFormula.LpiNonvanishing
 import GSpinGGP.Sanity.LpiSmooth
 import GSpinGGP.GGP.EmptyFlag
 import GSpinGGP.GGP.TemperedInduction
@@ -822,6 +827,7 @@ import GSpinGGP.Foundations.InvariantForm
 import GSpinGGP.Foundations.SmoothAverageIntegral
 import GSpinGGP.TraceFormula.TemperedAsymptotics
 import GSpinGGP.Sanity.TemperedAsymptotics
+import GSpinGGP.Sanity.LpiNonvanishing
 import GSpinGGP.TraceFormula.MirabolicComparison
 import GSpinGGP.Foundations.DenseSpan
 import GSpinGGP.Foundations.OuterTensorRep
