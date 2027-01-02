@@ -265,6 +265,7 @@ theorem exists_conj_eq_mul_of_mem_whittU (hx : x ∈ regularSet d.G d.lie)
 
 /-! ## 3. `τ(u) = x⁻¹ u⁻¹ x u` is a homeomorphism of `U(F)` -/
 
+/-- `U(F)` is second countable, as a subspace of `G(F)`. -/
 instance secondCountableTopology_whittU (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV) :
     SecondCountableTopology ↥(d.whittU FW FV) :=
   IsEmbedding.subtypeVal.secondCountableTopology
