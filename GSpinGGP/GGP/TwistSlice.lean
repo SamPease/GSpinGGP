@@ -435,15 +435,8 @@ theorem twistFun_mul_AG (ν : L.aMDual) (x : ↥d.G) (a : ↥d.AG) :
 /-- A central element `a` of `G` acts on the values of an induced function by `σ(a)`. -/
 theorem toFun_mul_of_mem_center (f : D.Pre) (x : ↥d.G) {a : ↥d.G} (ha : a ∈ Subgroup.center ↥d.G)
     (haP : a ∈ D.P) :
-    D.toFun f (x * a) = D.σ.ρ (QuotientGroup.mk ⟨a, haP⟩) (D.toFun f x) := by
-  let aP : ↥D.P := ⟨a, haP⟩
-  have hδ : D.toIwasawaDecomp.delta aP = 1 :=
-    D.toIwasawaDecomp.delta_eq_one_of_central aP fun p =>
-      Subtype.ext (Subgroup.mem_center_iff.1 ha p)
-  have h1 := D.apply_mul_of_mem (D.toFun_mem f) aP x
-  rw [hδ, Real.sqrt_one, Complex.ofReal_one, one_smul] at h1
-  rw [Subgroup.mem_center_iff.1 ha x]
-  exact h1
+    D.toFun f (x * a) = D.σ.ρ (QuotientGroup.mk ⟨a, haP⟩) (D.toFun f x) :=
+  UnitaryInd.toFun_mul_of_mem_center D.toIwasawaDecomp D.sigmaP f x ha haP
 
 variable {D L hL} {χ : ↥d.AG → ℂ}
 
@@ -452,16 +445,9 @@ character `χ` on `A_G(F)`. -/
 theorem hasCentralChar_parInd_of_sigma
     (hχ : ∀ a : ↥d.AG, D.σ.ρ (QuotientGroup.mk
       (⟨(a : ↥d.G), d.AG_le_whittB D.FW D.FV a.property⟩ : ↥D.P)) = χ a • 1) :
-    HasCentralChar (d.parInd D) d.AG χ := by
-  intro a
-  refine D.rho_ext fun f => ?_
-  change D.rho (a : ↥d.G) (f : D.Hil) = χ a • (f : D.Hil)
-  rw [D.rho_coe, ← UniformSpace.Completion.coe_smul]
-  congr 1
-  refine Subtype.ext (funext fun g => ?_)
-  change D.toFun f (g * a) = χ a • D.toFun f g
-  rw [D.toFun_mul_of_mem_center f g (d.AG_le_center a.2) (d.AG_le_whittB _ _ a.2), hχ a]
-  rfl
+    HasCentralChar (d.parInd D) d.AG χ := fun a =>
+  unitaryInd_rho_eq_smul_of_mem_center D.toIwasawaDecomp D.sigmaP (d.AG_le_center a.2)
+    (d.AG_le_whittB _ _ a.2) (hχ a)
 
 theorem compactRho_AG (hχ : HasCentralChar (d.parInd D) d.AG χ) (ν : L.aMDual) (a : ↥d.AG) :
     D.compactRho L hL ν a =

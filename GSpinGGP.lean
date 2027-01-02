@@ -1,4 +1,5 @@
 import GSpinGGP.Foundations.LocalGroups
+import GSpinGGP.Foundations.OuterTensorAssoc
 import GSpinGGP.Foundations.ScalarTraceCommutant
 import GSpinGGP.Foundations.WeylDiscAlgHom
 import GSpinGGP.Foundations.ValueGroup
@@ -71,6 +72,8 @@ import GSpinGGP.Foundations.ModuleTopologyPAdic
 import GSpinGGP.HarmonicAnalysis.CosetWeight
 import GSpinGGP.HarmonicAnalysis.EquivariantKernel
 import GSpinGGP.HarmonicAnalysis.QuotientIntegral
+import GSpinGGP.GGP.FrameQuotient
+import GSpinGGP.GGP.FrameIsometry
 import GSpinGGP.GGP.FullFlagUnipotent
 import GSpinGGP.TraceFormula.CodimOneInduction
 import GSpinGGP.TraceFormula.GoodConjugate
@@ -117,7 +120,11 @@ import GSpinGGP.GGP.CentralizerSign
 import GSpinGGP.Foundations.IsometryDet
 import GSpinGGP.Foundations.IsometryGrading
 import GSpinGGP.Foundations.IsometryGradingBound
+import GSpinGGP.GGP.GLLiftStages
 import GSpinGGP.GGP.PairBlock
+import GSpinGGP.GGP.PairOfSpaces
+import GSpinGGP.GGP.ParabolicQuotientTempered
+import GSpinGGP.TraceFormula.PairLpi
 import GSpinGGP.GGP.Steinberg
 import GSpinGGP.Foundations.LocalFieldBridge
 import GSpinGGP.Foundations.FourierSelfDual

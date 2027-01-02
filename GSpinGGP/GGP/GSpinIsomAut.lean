@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.GGP.Levi
 import GSpinGGP.GGP.LeviTransport
+import GSpinGGP.GGP.QuadClassify
 import GSpinGGP.GGP.SpecialLatticeMax
 import GSpinGGP.GGP.TorusEmbed
 import GSpinGGP.Foundations.WeilMeasureSES
@@ -109,20 +110,30 @@ theorem isomMulEquiv_scalarGSpin (hQ : IsNondeg Q) (φ : Q.IsometryEquiv Q) (c :
     GSpin.isomMulEquiv hQ φ (scalarGSpin Q c) = scalarGSpin Q c :=
   map_scalarGSpin φ.toIsometry hQ c
 
-/-- `GSpin.isomMulEquiv` preserves `splitCentralGSpin Q` (including on a hyperbolic plane). -/
-theorem isomMulEquiv_mem_splitCentralGSpin_iff (hQ : IsNondeg Q) (φ : Q.IsometryEquiv Q)
+/-- `GSpin(φ)` carries the split centre to the split centre, for an isometry `φ : Q ≅ Q'`
+(including hyperbolic planes). -/
+theorem map_mem_splitCentralGSpin_iff {V' : Type*} [AddCommGroup V'] [Module K V']
+    [Module.Finite K V'] {Q' : QuadraticForm K V'} (hQ : IsNondeg Q) (φ : Q.IsometryEquiv Q')
     (g : GSpin Q) :
-    GSpin.isomMulEquiv hQ φ g ∈ splitCentralGSpin Q ↔ g ∈ splitCentralGSpin Q := by
+    GSpin.map φ.toIsometry hQ g ∈ splitCentralGSpin Q' ↔ g ∈ splitCentralGSpin Q := by
   classical
+  have hQ' := LeviAux.isNondeg_of_isometryEquiv φ hQ
   unfold splitCentralGSpin
+  rw [isHypPlane_iff_of_isometryEquiv φ]
   split_ifs
   · simp
   · constructor
     · rintro ⟨c, hc⟩
-      refine ⟨c, (GSpin.isomMulEquiv hQ φ).injective ?_⟩
-      rw [isomMulEquiv_scalarGSpin, hc]
+      refine ⟨c, (GSpin.mapEquiv hQ hQ' φ).injective ?_⟩
+      exact (map_scalarGSpin φ.toIsometry hQ c).trans hc
     · rintro ⟨c, rfl⟩
-      exact ⟨c, (isomMulEquiv_scalarGSpin hQ φ c).symm⟩
+      exact ⟨c, (map_scalarGSpin φ.toIsometry hQ c).symm⟩
+
+/-- `GSpin.isomMulEquiv` preserves `splitCentralGSpin Q` (including on a hyperbolic plane). -/
+theorem isomMulEquiv_mem_splitCentralGSpin_iff (hQ : IsNondeg Q) (φ : Q.IsometryEquiv Q)
+    (g : GSpin Q) :
+    GSpin.isomMulEquiv hQ φ g ∈ splitCentralGSpin Q ↔ g ∈ splitCentralGSpin Q :=
+  map_mem_splitCentralGSpin_iff hQ φ g
 
 omit [Module.Finite K V] in
 private theorem equivOfIsometry_mem_gspin {V' : Type*} [AddCommGroup V'] [Module K V']

@@ -15,7 +15,8 @@ an open surjective homomorphism `q : P → M`: for a parabolic subgroup, `M` is 
 a map `q`, so that towers of inductions can be compared without identifying iterated quotients:
 
 * `ParQuot.ind_isEquivalent`: `R.ind τ` depends only on `P` and on `τ ∘ q`;
-* `ParQuot.ind_ind_isEquivalent`: induction in stages;
+* `ParQuot.ind_ind_isEquivalent`, `ParQuot.ind_comp_isEquivalent`: induction in stages, the second
+  for the composite `ParQuot.comp`;
 * `ParQuot.ind_comap_isEquivalent`: transport along an isomorphism of `G`;
 * `ParQuot.exists_isOuterTensor_ind`: `i(μ ⊠ τ) = μ ⊠ i(τ)`.
 
@@ -131,6 +132,43 @@ theorem ind_ind_isEquivalent (R : ParQuot G M) (S : ParQuot M L) (T : ParQuot G 
   exact congrArg (fun x => τ.ρ x v) (hq p (hPQ p.2) ((hP _).1 p.2).2 p.2)
 
 end Stages
+
+omit [IsTopologicalGroup G] [LocallyCompactSpace G] [T2Space G] [SecondCountableTopology G]
+  [MeasurableSpace G] [BorelSpace G] [(haar : Measure G).IsMulRightInvariant] in
+/-- `R` with its projection followed by an isomorphism `M ≃ M'`. -/
+def postEquiv (R : ParQuot G M) (s : M ≃ₜ* M') : ParQuot G M' where
+  toIwasawaDecomp := R.toIwasawaDecomp
+  q := s.toMulEquiv.toMonoidHom.comp R.q
+  isOpenQuotientMap_q := s.toHomeomorph.isOpenQuotientMap.comp R.isOpenQuotientMap_q
+
+omit [IsTopologicalGroup G] [LocallyCompactSpace G] [T2Space G] [SecondCountableTopology G]
+  [MeasurableSpace G] [BorelSpace G] [(haar : Measure G).IsMulRightInvariant] in
+/-- **The composite of `R` and `S`**, with the projection `S.q ∘ R.q`, for an Iwasawa decomposition
+`I` of `G` whose subgroup is the preimage of `S.P` in `R.P`. -/
+def comp (R : ParQuot G M) (S : ParQuot M L) (I : IwasawaDecomp G)
+    (hI : ∀ g, g ∈ I.P ↔ ∃ h : g ∈ R.P, R.q ⟨g, h⟩ ∈ S.P) : ParQuot G L where
+  toIwasawaDecomp := I
+  q := S.q.comp ((R.q.comp (Subgroup.inclusion fun g hg => ((hI g).1 hg).1)).codRestrict S.P
+    fun g => ((hI g).1 g.2).2)
+  isOpenQuotientMap_q := by
+    have h1 : IsOpenQuotientMap ((S.P : Set M).restrictPreimage R.q) :=
+      R.isOpenQuotientMap_q.restrictPreimage _
+    let e : ↥I.P ≃ₜ ↥(R.q ⁻¹' (S.P : Set M)) :=
+      { toFun := fun g => ⟨⟨g, ((hI g).1 g.2).1⟩, ((hI g).1 g.2).2⟩
+        invFun := fun g => ⟨g.1.1, (hI _).2 ⟨g.1.2, g.2⟩⟩
+        left_inv := fun _ => rfl
+        right_inv := fun _ => rfl
+        continuous_toFun := by fun_prop
+        continuous_invFun := by fun_prop }
+    exact (S.isOpenQuotientMap_q.comp h1).comp e.isOpenQuotientMap
+
+/-- Induction in stages for the composite. -/
+theorem ind_comp_isEquivalent [IsTopologicalGroup M] [LocallyCompactSpace M] [T2Space M]
+    [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
+    [(haar : Measure M).IsMulRightInvariant] (R : ParQuot G M) (S : ParQuot M L)
+    (I : IwasawaDecomp G) (hI : ∀ g, g ∈ I.P ↔ ∃ h : g ∈ R.P, R.q ⟨g, h⟩ ∈ S.P)
+    (τ : UnitaryRep L) : ((R.comp S I hI).ind τ).IsEquivalent (R.ind (S.ind τ)) :=
+  ind_ind_isEquivalent R S _ hI (fun _ _ _ _ => rfl) τ
 
 section Tensor
 
