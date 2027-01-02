@@ -128,6 +128,53 @@ theorem bform_hypForm_single (n : ℕ) (i j : Fin (2 * n)) :
     simp only [Matrix.toLinearMap₂'_apply']
     rw [Matrix.dotProduct_mulVec, dotProduct_comm, ← Matrix.mulVec_transpose, hT]
 
+/-- **Adding hyperbolic planes**: `Q ⊥ H^n` has a hyperbolic frame of `n` pairs with complement
+`Q`. -/
+theorem exists_isHypFrame_prod_hypForm {V : Type*}
+    [AddCommGroup V] [Module K V] [FiniteDimensional K V] (Q : QuadraticForm K V) (n : ℕ) :
+    ∃ e f : Fin n → V × (Fin (2 * n) → K), IsHypFrame (Q.prod (hypForm K n))
+      (LinearMap.range (QuadraticMap.Isometry.inl Q (hypForm K n)).toLinearMap) e f := by
+  let a : Fin n → Fin (2 * n) := fun i => ⟨i, by omega⟩
+  let e : Fin n → V × (Fin (2 * n) → K) := fun i => (0, Pi.single (a i) 1)
+  let f : Fin n → V × (Fin (2 * n) → K) := fun i => (0, (⅟2 : K) • Pi.single (a i).rev 1)
+  have hp : ∀ x y : Fin (2 * n) → K, polar (Q.prod (hypForm K n)) (0, x) (0, y) =
+      2 * bform (hypForm K n) x y := fun x y => by
+    rw [← polar_eq_two_mul_bform]; simp [polar]
+  have hF : IsHypFrame (Q.prod (hypForm K n)) (orthFrame (Q.prod (hypForm K n)) e f) e f := by
+    refine isHypFrame_orthFrame (fun i l => ?_) (fun i l => ?_) fun i l => ?_
+    · rw [hp, bform_hypForm_single, ite_eq_right (by simp only [a]; omega), mul_zero]
+    · rw [hp, map_smul, map_smul, LinearMap.smul_apply, bform_hypForm_single,
+        ite_eq_right (by simp only [a, Fin.val_rev]; omega)]
+      simp
+    · rw [hp, map_smul, bform_hypForm_single, smul_eq_mul, ← mul_assoc, mul_invOf_self, one_mul]
+      refine if_congr ?_ rfl rfl
+      simp only [a, Fin.val_rev, Fin.ext_iff]; omega
+  refine ⟨e, f, ?_⟩
+  have h : LinearMap.range (QuadraticMap.Isometry.inl Q (hypForm K n)).toLinearMap =
+      orthFrame (Q.prod (hypForm K n)) e f := by
+    refine Submodule.eq_of_le_of_finrank_eq ?_ ?_
+    · rintro _ ⟨v, rfl⟩ i
+      change polar _ (v, 0) (0, _) = 0 ∧ polar _ (v, 0) (0, _) = 0
+      constructor <;> simp [polar]
+    · have h1 := hF.finrank_add
+      have h2 := LinearMap.finrank_range_of_inj
+        (f := (QuadraticMap.Isometry.inl Q (hypForm K n)).toLinearMap)
+        fun _ _ h => congrArg Prod.fst h
+      rw [finrank_prod, finrank_fin_fun] at h1
+      omega
+  rw [h]
+  exact hF
+
+/-- An isometric embedding of a nondegenerate space into a space of the same dimension is an
+isometry. -/
+theorem exists_isometryEquiv_of_finrank_eq {V₁ V₂ : Type*} [AddCommGroup V₁] [Module K V₁]
+    [FiniteDimensional K V₁] [AddCommGroup V₂] [Module K V₂] [FiniteDimensional K V₂]
+    {Q₁ : QuadraticForm K V₁} {Q₂ : QuadraticForm K V₂} (hQ₁ : IsNondeg Q₁) (j : Q₁ →qᵢ Q₂)
+    (h : finrank K V₁ = finrank K V₂) : ∃ a : Q₁.IsometryEquiv Q₂, a.toIsometry = j := by
+  have hi := injective_of_isNondeg j hQ₁
+  have hs := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank h (f := j.toLinearMap)).1 hi
+  exact ⟨{ LinearEquiv.ofBijective j.toLinearMap ⟨hi, hs⟩ with map_app' := j.map_app' }, rfl⟩
+
 section Witt
 
 /-- The `N`-component `n ↦ e(0, n).2` of an isometry `Z₁ ⊥ N₁ ≅ Z₂ ⊥ N₂` between orthogonal sums

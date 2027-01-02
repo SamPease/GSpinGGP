@@ -155,6 +155,23 @@ subrepresentation, which is tempered because the restriction of the regular repr
 $\tilde G(F)$ is weakly contained in the regular representation of $\tilde G(F)$.
 \end{proof}
 
+\begin{theorem}[Thesis Prop.~9.3.7]
+\label{LpiNeZero_parInd_iff_leviFactor}
+\lean{GSpinGGP.GGPData.LpiNeZero_parInd_iff_leviFactor}
+\leanok
+\uses{IsLeviFactor, IsTempered, parInd}
+Let $F$ be $p$-adic, $\sigma$ an irreducible tempered representation of the Levi quotient of a proper
+parabolic $P$ with central character $\chi$ on $A_G(F)$, and $\tilde\sigma$ its $\tilde G$-factor. Then the
+explicit intertwining $\mathcal L_\pi$ of $\pi=i_P^G\sigma$ is nonzero if and only if
+$\mathcal L_{\tilde\sigma}$ is nonzero (\cite{BP}, Prop.~7.4.1).
+\end{theorem}
+\begin{proof}
+\leanok
+One isotropic subspace is removed at a time. In codimension one the integral defining $\mathcal L_\pi$ is unfolded
+along the open orbit, and the Whittaker expansion on the mirabolic subgroup applies. The other cases follow by
+induction in stages.
+\end{proof}
+
 \begin{theorem}[Thesis Cor.~9.5.1(i)]
 \label{mult_parInd_eq_mult_leviFactor}
 \lean{GSpinGGP.mult_parInd_eq_mult_leviFactor}
@@ -168,7 +185,9 @@ here; no printed source for it is known for general spin groups (for special ort
 Luo, arXiv:2009.13947, Cor.~3.0.7(1)).
 \end{theorem}
 \begin{proof}
-Not yet formalized (Thesis Ch.~9: Thm.~9.2.1, Prop.~9.3.7, Lemma~9.2.3; \cite{Wal12} \S7.7 for SO).
+\uses{LpiNeZero_parInd_iff_leviFactor}
+Not yet formalized. Prop.~9.3.7 is proved for $F$ $p$-adic; what remains is its combination with Thm.~9.2.1 and
+Lemma~9.2.3 (Thesis Ch.~9; \cite{Wal12} \S7.7 for SO).
 \end{proof}
 
 \begin{literature}[Harish-Chandra's character theorems on a Levi subgroup]

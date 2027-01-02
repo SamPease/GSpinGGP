@@ -50,7 +50,8 @@ non-archimedean case.
   support approximation, using no convergence estimates) and existence of the extension for `F`
   non-archimedean (Thesis Prop. 9.1.1; Beuzart-Plessis, Prop. 7.1.1 and (1.5.1)). Over `ℝ` and `ℂ`
   existence and uniqueness are not yet proved here.
-* `GGPData.xiIntegral_eq_limUnder`, `GGPData.xiIntegral_congr_H`,
+* `GGPData.xiIntegral_eq_limUnder`, `GGPData.xiIntegral_eq_integral_of_r_eq_zero`,
+  `GGPData.xiIntegral_congr_H`,
   `GGPData.exists_xiIntegral_eq_xiTrunc`, `GGPData.tendsto_xiTrunc`,
   `GGPData.exists_norm_xiIntegral_le`, `GGPData.tendsto_xiIntegral`,
   `GGPData.xiIntegral_eq_average`, `GGPData.xiIntegral_eq_integral`,
@@ -1248,6 +1249,18 @@ theorem xiIntegral_eq_limUnder {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchwartzCh
     xiExtension_eq_of_isXiExtension (fun _ _ => IsXiExtension.unique)
       (d.isXiExtension_xiTruncLimLinear χ ψ IW)]
   rfl
+
+/-- For `r = 0` the `ξ`-integral on `𝒞^w` is the integral over `H(F)/A_{G,H}(F)`. -/
+theorem xiIntegral_eq_integral_of_r_eq_zero (hr : d.r = 0) {f : ↥d.G → ℂ}
+    (hf : f ∈ d.WeakSchwartzChi χ IW) :
+    d.xiIntegral χ ψ IW f = ∫ q : d.HmodAGH, f (Quotient.out q : ↥d.H) ∂Measure.haar := by
+  rw [d.xiIntegral_eq_limUnder ψ hf]
+  have : IsEmpty (Fin d.r) := by rw [hr]; infer_instance
+  have hlam : ∀ h : ↥d.H, d.lam h = 0 := fun h => Finset.sum_of_isEmpty _
+  refine (tendsto_const_nhds.congr' ((eventually_ge_atTop 0).mono fun c hc => ?_)).limUnder_eq
+  simp only [xiTrunc, xi, hlam, norm_zero, AddChar.map_zero_eq_one, Circle.coe_one, mul_one]
+  rw [show {q : d.HmodAGH | (0 : ℝ) ≤ c} = Set.univ from Set.eq_univ_of_forall fun _ => hc,
+    Measure.restrict_univ]
 
 /-- Two functions in `𝒞^w` that agree on `H(F)` have the same `ξ`-integral. (Proved here in the
 non-archimedean case by approximation by functions of compact support modulo `A_G(F)`, without

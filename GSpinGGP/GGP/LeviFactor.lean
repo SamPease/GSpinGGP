@@ -12,7 +12,8 @@ import GSpinGGP.Literature.SmoothRepresentationsLevi
 
 For `i_P^G(σ)` properly induced with `σ` irreducible tempered on `M = P/U`, and a Levi embedding
 `ι : G̃(F) → M`, `exists_leviFactor` gives an irreducible tempered representation `σ̃` of `G̃(F)`
-inside `σ ∘ ι` (Thesis §9.3, (9.3.4)–(9.3.6)).
+inside `σ ∘ ι` (Thesis §9.3, (9.3.4)–(9.3.6)).  Every factor of `σ` is weakly contained in
+`L²(G̃(F))` (`GGPData.IsLeviFactor.weaklyContainedIn`).
 
 Scope: `F` `p`-adic.  For `F = ℝ` the same statement is the factorization of `σ` along
 `M = GL-part × G̃` for real reductive groups; it is not formalized here.
@@ -52,5 +53,29 @@ theorem exists_leviFactor {η : CentralCharOn d} {D : d.ParIndData} (hD : d.IsTe
     (GGPData.IsLeviEmbedding.exists_commute_mul d hι) hD.tempered
     (cartier_admissible_leviQuot d D.FW D.FV D.σ hD.tempered.1)
   exact ⟨σ', hσ', h⟩
+
+/-- A tempered induction datum has a factor `σ'`, for some datum `d'` and some Levi embedding.
+Scope: `F` `p`-adic, as in `exists_leviFactor`. -/
+theorem exists_leviEmbedding_factor {χ : CentralCharOn d} {D : d.ParIndData}
+    (hD : d.IsTempIndData χ D) :
+    ∃ (d' : GGPData F) (ι : ↥d'.G →* d.LeviQuot D.FW D.FV) (σ' : UnitaryRep ↥d'.G),
+      d.IsLeviEmbedding D.FW D.FV d' ι ∧ IsTempered σ' ∧
+      ∃ T : σ'.H →ₗᵢ[ℂ] D.σ.H, ∀ g v, T (σ'.ρ g v) = D.σ.ρ (ι g) (T v) := by
+  obtain ⟨d', hd'⟩ := d.exists_leviSpec D.FW D.FV
+  obtain ⟨ι, hι⟩ := d.exists_isLeviEmbedding D.FW D.FV hd'
+  obtain ⟨σ', hσ', h⟩ := exists_leviFactor d hD hι
+  exact ⟨d', ι, σ', hι, hσ', h⟩
+
+variable {d} in
+/-- **The `G̃`-factor of a representation weakly contained in `L²(M)` is weakly contained in
+`L²(G̃(F))`**: a Levi embedding is proper.  Scope: `F` `p`-adic; over `ℝ` and `ℂ` the statement is
+the same. -/
+theorem GGPData.IsLeviFactor.weaklyContainedIn {d' : GGPData F} {FW : IsotropicFlag d.QW}
+    {FV : IsotropicFlag d.QV} {σ : UnitaryRep (d.LeviQuot FW FV)} {σ' : UnitaryRep ↥d'.G}
+    (hf : d.IsLeviFactor FW FV d' σ σ') (hσ : WeaklyContainedIn σ (leftRegular _)) :
+    WeaklyContainedIn σ' (leftRegular ↥d'.G) := by
+  obtain ⟨ι, hι, T, hT⟩ := hf
+  have : T2Space (d.LeviQuot FW FV) := d.t2Space_leviQuot FW FV
+  exact (hσ.comap_leftRegular ι (hι.isProperMap d)).of_isometry T hT
 
 end GSpinGGP

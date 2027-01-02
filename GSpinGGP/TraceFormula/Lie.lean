@@ -239,6 +239,17 @@ theorem mem_range_scalarGSpin_of_scalar {V : Type*} [AddCommGroup V] [Module K V
   rw [hc]
   rfl
 
+/-- For `dim V ≤ 1` the elements of `GSpin(V)` are scalars. -/
+theorem exists_eq_scalarGSpin_of_finrank_le_one {V : Type*} [AddCommGroup V] [Module K V]
+    [Module.Finite K V] {Q : QuadraticForm K V} (hQ : IsNondeg Q) (hV : finrank K V ≤ 1)
+    (g : GSpin Q) : ∃ t, scalarGSpin Q t = g := by
+  rcases Nat.le_one_iff_eq_zero_or_eq_one.1 hV with h0 | h1
+  · have : Subsingleton V := finrank_zero_iff.1 h0
+    obtain ⟨t, ht⟩ := exists_eq_mul_scalarGSpin_of_specP_eq hQ (u := g) (v := 1)
+      (LinearEquiv.ext fun _ => Subsingleton.elim _ _)
+    exact ⟨t, by rw [ht, one_mul]⟩
+  · exact mem_range_scalarGSpin_of_scalar g
+      (even_scalar_of_finrank_one h1 (mem_evenOdd_zero_of_mem_GSpin g))
 
 theorem scalarGSpin_range_le_splitCentral {V : Type*} [AddCommGroup V] [Module K V]
     (Q : QuadraticForm K V) : (scalarGSpin Q).range ≤ splitCentralGSpin Q := by

@@ -18,9 +18,10 @@ stabilizer of `⟨e⟩` in `GSpin(X) × GSpin(Y)` is a parabolic subgroup with L
 * `IsFrameProj`, `exists_isFrameProj_of_isCompact`: the parabolic subgroup above with its standard
   projection, as a `ParQuot`, if `GSpin(Y) = P K` for a compact subgroup `K`;
 * `exists_isCompact_mul_flagStab`, `exists_isFrameProj`: over a `p`-adic field such a `K` exists,
-  for the stabilizer `P` of any isotropic flag of a nondegenerate space.
+  for the stabilizer `P` of any isotropic flag of a nondegenerate space;
+* `GGPData.exists_isCompact_mul_whittB`: the same for a pair of flags of the spaces of a datum.
 
-Unified except for the last item, which rests on the Iwasawa decomposition `tits_iwasawa`.  Its
+Unified except for the last two items, which rest on the Iwasawa decomposition `tits_iwasawa`.  Its
 counterpart over `ℝ` and `ℂ` is the same statement with `K` a maximal compact subgroup.
 -/
 
@@ -65,6 +66,22 @@ theorem exists_isCompact_mul_flagStab [PAdicField F] {Q : QuadraticForm F X} (hQ
       rw [E.apply_symm_apply]
       exact inv_mem (flagStab_le_of_refines hWr hp.1)
     · rw [← map_mul, ← _root_.mul_inv_rev, ← h1, ← map_inv, inv_inv, E.symm_apply_apply]
+
+/-- The Iwasawa decomposition `G(F) = P(F) K` for the stabilizer `P` of a pair of flags.
+Its counterpart over `ℝ` and `ℂ` is the same statement. -/
+theorem GGPData.exists_isCompact_mul_whittB [PAdicField F] (d : GGPData F) (FW : IsotropicFlag d.QW)
+    (FV : IsotropicFlag d.QV) : ∃ K : Subgroup ↥d.G, IsCompact (K : Set ↥d.G) ∧
+      ∀ g, ∃ p ∈ d.whittB FW FV, ∃ k ∈ K, g = p * k := by
+  obtain ⟨K₁, h₁, k₁⟩ := exists_isCompact_mul_flagStab d.nondeg FW
+  obtain ⟨K₂, h₂, k₂⟩ := exists_isCompact_mul_flagStab d.nondeg_QV FV
+  refine ⟨(K₁.prod K₂).map d.pairEquiv.toMulEquiv.toMonoidHom, ?_, fun g => ?_⟩
+  · rw [Subgroup.coe_map, Subgroup.coe_prod]
+    exact (h₁.prod h₂).image d.pairEquiv.continuous
+  · obtain ⟨⟨a, b⟩, rfl⟩ := d.pairEquiv.surjective g
+    obtain ⟨p, hp, k, hk, rfl⟩ := k₁ a
+    obtain ⟨q, hq, l, hl, rfl⟩ := k₂ b
+    exact ⟨d.pair (p, q), ⟨hp, hq⟩, d.pair (k, l), ⟨(k, l), ⟨hk, hl⟩, rfl⟩,
+      map_mul d.pair (p, q) (k, l)⟩
 
 /-! ## 2. The stabilizer of a frame in the second factor -/
 

@@ -12,6 +12,7 @@ import TauCeti.Topology.LocallyConstant.Compact
 
 General facts about totally disconnected locally compact Hausdorff spaces and groups:
 
+* `exists_compactOpenSubgroup_subset_of_isOpenMap`: small compact open subgroups of a quotient;
 * `exists_isCompact_isClopen_between`: a compact open set between a compact set and an open
   neighbourhood of it;
 * `exists_subgroup_biInvariant_on`: a locally constant function is, on a compact set, bi-invariant
@@ -62,6 +63,18 @@ theorem exists_compactOpenSubgroup_subset [T2Space G₀] [LocallyCompactSpace G�
       IsOpen (K : Set G₀) ∧ IsCompact (K : Set G₀) ∧ (K : Set G₀) ⊆ U := fun U hU => by
   obtain ⟨K, hKc, hKU⟩ := NonarchimedeanGroup.nhds_one_hasBasis_isCompact_openSubgroup.mem_iff.1 hU
   exact ⟨K, K.isOpen, hKc, hKU⟩
+
+/-- The image of a totally disconnected locally compact Hausdorff group under a continuous open
+homomorphism has small compact open subgroups: the images of those of the source. -/
+theorem exists_compactOpenSubgroup_subset_of_isOpenMap [T2Space G₀] [LocallyCompactSpace G₀]
+    [TotallyDisconnectedSpace G₀] {M : Type*} [Group M] [TopologicalSpace M] {q : G₀ →* M}
+    (hq : Continuous q) (hqo : IsOpenMap q) :
+    ∀ U ∈ 𝓝 (1 : M), ∃ K : Subgroup M,
+      IsOpen (K : Set M) ∧ IsCompact (K : Set M) ∧ (K : Set M) ⊆ U := fun U hU => by
+  obtain ⟨K, hKo, hKc, hKU⟩ := exists_compactOpenSubgroup_subset _
+    (hq.continuousAt.preimage_mem_nhds (by rwa [map_one]))
+  refine ⟨K.map q, ?_, ?_, ?_⟩ <;> rw [Subgroup.coe_map]
+  exacts [hqo _ hKo, hKc.image hq, Set.image_subset_iff.2 hKU]
 
 /-- **Uniform local constancy**: a locally constant function on a totally disconnected locally
 compact Hausdorff group is, on a compact set `C`, invariant under left and right translation by

@@ -20,6 +20,8 @@ This is Tau Ceti's Schur lemma for continuous representations on Hilbert spaces
 
 * `dixmier_commutant_scalar`: Schur's lemma for irreducible unitary representations.
 * `schur_central`: the centre acts by scalars.
+* `exists_isometry_of_intertwines`: a nonzero bounded intertwiner from an irreducible representation
+  gives an isometric one.
 * `isEquivalent_of_intertwines_of_isIrreducible`: a nonzero bounded intertwiner between irreducible
   unitary representations induces a unitary equivalence.
 * `exists_inner_eq_mul_of_intertwining`: the version for two intertwining operators.
@@ -71,32 +73,39 @@ theorem schur_central {G : Type*} [Group G] [TopologicalSpace G] (π : UnitaryRe
       rw [← map_mul, ← map_mul, (Subgroup.mem_center_iff.1 z.property g).symm]
   exact ⟨χ, hχ⟩
 
+/-- **A nonzero intertwining operator from an irreducible representation gives an isometric one**
+(Tau Ceti's `exists_unitarilyEquivalent_subrepresentation`).  The target is a representation of a
+group `C`, restricted along a homomorphism `ι : D → C`; continuity of `ι` is not used. -/
+theorem exists_isometry_of_intertwines {C D : Type*} [Group C] [TopologicalSpace C] [Group D]
+    [TopologicalSpace D] {ρ : UnitaryRep D} (hρ : ρ.IsIrreducible) {π : UnitaryRep C} (ι : D →* C)
+    (A : ρ.H →L[ℂ] π.H) (hA0 : A ≠ 0) (hA : ∀ d v, A (ρ.ρ d v) = π.ρ (ι d) (A v)) :
+    ∃ T : ρ.H →ₗᵢ[ℂ] π.H, ∀ d v, T (ρ.ρ d v) = π.ρ (ι d) (T v) := by
+  have : Nontrivial ρ.H := hρ.1
+  have hirr : ρ.toContRepresentation.IsTopologicallyIrreducible :=
+    (ContRepresentation.isTopologicallyIrreducible_iff_forall_closed_invariant _).2 hρ
+  let S : ContIntertwiningMap ρ.toContRepresentation (π.toContRepresentation.restrict ι) :=
+    ⟨A, fun d => ContinuousLinearMap.ext fun v => hA d v⟩
+  have hS0 : S ≠ 0 := fun h => hA0 (congrArg ContIntertwiningMap.toContinuousLinearMap h)
+  obtain ⟨W, hW, -, heq⟩ := hirr.exists_unitarilyEquivalent_subrepresentation ρ.isUnitary
+    (π.isUnitary.restrict ι) hS0
+  obtain ⟨U, hU⟩ := ContRepresentation.unitarilyEquivalent_iff.1 heq
+  exact ⟨W.subtypeₗᵢ.comp U.toLinearIsometry, fun d v => congrArg Subtype.val (hU d v)⟩
+
 /-- **Schur equivalence for irreducible unitary representations**: if `π, π'` are irreducible
 unitary representations admitting a nonzero bounded intertwiner `A : π → π'`, then `π ≃ π'`
-unitarily (via Tau Ceti's `exists_unitarilyEquivalent_subrepresentation`). -/
+unitarily (`exists_isometry_of_intertwines`). -/
 theorem isEquivalent_of_intertwines_of_isIrreducible {G : Type*} [Group G] [TopologicalSpace G]
     {π π' : UnitaryRep G} (hπ : π.IsIrreducible) (hπ' : π'.IsIrreducible)
     (A : π.H →L[ℂ] π'.H) (hA0 : A ≠ 0) (hA : ∀ g v, A (π.ρ g v) = π'.ρ g (A v)) :
     π.IsEquivalent π' := by
   have : Nontrivial π.H := hπ.1
-  have hirr : π.toContRepresentation.IsTopologicallyIrreducible :=
-    (ContRepresentation.isTopologicallyIrreducible_iff_forall_closed_invariant _).2 hπ
-  let T : ContIntertwiningMap π.toContRepresentation π'.toContRepresentation :=
-    { __ := A
-      isIntertwining' := fun g => ContinuousLinearMap.ext fun v => hA g v }
-  have hT0 : T ≠ 0 := fun h => hA0 (congrArg ContIntertwiningMap.toContinuousLinearMap h)
-  obtain ⟨S, hS, hSc, heq⟩ :=
-    hirr.exists_unitarilyEquivalent_subrepresentation π.isUnitary π'.isUnitary hT0
-  obtain ⟨U, hU⟩ := ContRepresentation.unitarilyEquivalent_iff.1 heq
-  have hStop : S = ⊤ := (hπ'.2 S hSc hS).resolve_left fun hbot => by
+  obtain ⟨T, hT⟩ := exists_isometry_of_intertwines hπ (MonoidHom.id G) A hA0 hA
+  have h : LinearMap.range T.toLinearMap = ⊤ := (hπ'.2 _
+    T.isometry.isClosedEmbedding.isClosed_range (by
+      rintro g _ ⟨v, rfl⟩; exact ⟨π.ρ g v, hT g v⟩)).resolve_left fun h0 => by
     obtain ⟨v, hv⟩ := exists_ne (0 : π.H)
-    exact hv (U.injective (Subtype.ext (by
-      rw [map_zero]
-      exact (Submodule.mem_bot ℂ).1 (hbot ▸ (U v).property))))
-  let U' : π.H ≃ₗᵢ[ℂ] π'.H :=
-    { toLinearEquiv := U.toLinearEquiv.trans (LinearEquiv.ofTop S hStop)
-      norm_map' := fun v => U.norm_map v }
-  exact ⟨U', fun g v => congrArg Subtype.val (hU g v)⟩
+    exact hv (T.injective (((Submodule.mem_bot ℂ).1 (h0 ▸ ⟨v, rfl⟩)).trans (map_zero T).symm))
+  exact ⟨LinearIsometryEquiv.ofSurjective T (LinearMap.range_eq_top.1 h), hT⟩
 
 /-- Any one-dimensional unitary representation is irreducible. -/
 theorem isIrreducible_of_finrank_eq_one {G : Type*} [Group G] [TopologicalSpace G]
