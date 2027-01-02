@@ -172,6 +172,24 @@ along the open orbit, and the Whittaker expansion on the mirabolic subgroup appl
 induction in stages.
 \end{proof}
 
+\begin{theorem}[Thesis Thm.~9.2.1]
+\label{LpiNeZero_iff_mult_ne_zero}
+\lean{GSpinGGP.GGPData.LpiNeZero_iff_mult_ne_zero}
+\leanok
+\uses{CentralCharOn, G, GGPData, IsTempered, mult}
+Let $F$ be $p$-adic and $\pi\in\mathrm{Temp}(G,\chi)$. Then $\mathcal L_\pi\neq 0$ if and only if
+$m(\pi)\neq 0$ (\cite{BP}, Thm.~7.2.1).
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{LpiNeZero_parInd_iff_leviFactor}
+Fixing one argument of $\mathcal L_\pi$ produces a form in $\mathrm{Hom}_H(\pi^\infty,\xi)$, giving
+$\mathcal L_\pi\neq 0\Rightarrow m(\pi)\neq 0$. Conversely, embed $\pi\hookrightarrow i_P^G(\sigma)$ with $\sigma$
+square-integrable, align the flags to a reduced Levi datum, and apply the wave-packet identity on the $\chi$-slice.
+Invariance of $\mathcal L_{i_P^G(\sigma_{i\nu})}\neq 0$ along $(a_M^G)^*$ follows from Prop.~9.3.7; together with
+rank at most one of $\mathcal L_{i_P^G(\sigma_{i\nu})}$ this gives $\mathcal L_\pi\neq 0$.
+\end{proof}
+
 \begin{theorem}[Thesis Cor.~9.5.1(i)]
 \label{mult_parInd_eq_mult_leviFactor}
 \lean{GSpinGGP.mult_parInd_eq_mult_leviFactor}
@@ -185,9 +203,10 @@ here; no printed source for it is known for general spin groups (for special ort
 Luo, arXiv:2009.13947, Cor.~3.0.7(1)).
 \end{theorem}
 \begin{proof}
-\uses{LpiNeZero_parInd_iff_leviFactor}
-Not yet formalized. Prop.~9.3.7 is proved for $F$ $p$-adic; what remains is its combination with Thm.~9.2.1 and
-Lemma~9.2.3 (Thesis Ch.~9; \cite{Wal12} \S7.7 for SO).
+\uses{LpiNeZero_parInd_iff_leviFactor, LpiNeZero_iff_mult_ne_zero}
+Not yet formalized. Prop.~9.3.7 and Thm.~9.2.1 are proved for $F$ $p$-adic (together with $m(i_Q^G\sigma)\le 1$ and
+$\mathcal L_{i_Q^G\sigma}\neq 0\iff m(i_Q^G\sigma)\neq 0$); what remains is to assemble the $p$-adic case and treat
+$F=\mathbb R,\mathbb C$ (Thesis Ch.~9; \cite{Wal12} \S7.7 for SO).
 \end{proof}
 
 \begin{literature}[Harish-Chandra's character theorems on a Levi subgroup]
