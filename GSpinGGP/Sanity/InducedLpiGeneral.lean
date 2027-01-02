@@ -243,7 +243,8 @@ theorem exists_isTempIndData_isLeviFactor (d : GGPData F) (hd : ¬ IsHypPlane d.
 
 /-- **Both sides true, and both sides false**, on one datum `d` with a proper parabolic subgroup:
 the factor of `D₀` is the trivial representation of `G̃(F)`, and that of `D₁` is a character
-that is not trivial on `H̃(F)`.  The statements on `σ₀`, `σ₁` are proved without the theorem on induction. -/
+that is not trivial on `H̃(F)`.  The statements on `σ₀`, `σ₁` are proved without the theorem on
+induction. -/
 theorem exists_LpiNeZero_parInd_true_and_false (ψ : NontrivialAddChar F) :
     ∃ (d d' : GGPData F) (D₀ D₁ : d.ParIndData) (χ₀ χ₁ : CentralCharOn d)
       (σ₀ σ₁ : UnitaryRep ↥d'.G), d.IsTempIndData χ₀ D₀ ∧ d.IsTempIndData χ₁ D₁ ∧
