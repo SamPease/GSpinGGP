@@ -99,16 +99,15 @@ namespace GSpinGGP
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 
 /-- **W1 Lemme 5.2 (i), (ii) and Lemme 5.3** (Waldspurger, Compositio Math. 146 (2010); §5.2,
-arXiv p. 17, Compositio p. 1195, and §5.3, arXiv p. 18, Compositio pp. 1196–1197; printed with
-proofs).
+Compositio pp. 1195–1196, and §5.3, Compositio pp. 1196–1197; printed with proofs).
 
-W1 §5.2 (arXiv p. 17), for `M` a Levi subgroup and `K` "un sous-groupe compact spécial de `G(F)` en
-bonne position relativement à `M`": "Lemme. Soient `f ∈ C_c^∞(G(F))` et `x ∈ M(F) ∩ G_reg(F)`. On
-suppose `f` très cuspidale. (i) L'intégrale orbitale pondérée `J_M(x, f)` ne dépend pas de `K`.
-(ii) Pour tout `y ∈ G(F)`, on a l'égalité `J_M(x, ^y f) = J_M(x, f)`."  W1 §5.3 (arXiv p. 18)
-defines `θ_f` (see the module docstring) and states: "Lemme. La fonction `θ_f` est invariante par
-conjugaison, à support compact modulo conjugaison, localement intégrable sur `G(F)` et localement
-constante sur `G_reg(F)`."
+W1 §5.2 (Compositio pp. 1195–1196), for `M` a Levi subgroup and `K` "un sous-groupe compact spécial
+de `G(F)` en bonne position relativement à `M`": "Lemme. Soient `f ∈ C_c^∞(G(F))` et
+`x ∈ M(F) ∩ G_reg(F)`. On suppose `f` très cuspidale. (i) L'intégrale orbitale pondérée
+`J_M(x, f)` ne dépend pas de `K`. (ii) Pour tout `y ∈ G(F)`, on a l'égalité
+`J_M(x, ^y f) = J_M(x, f)`."  W1 §5.3 (Compositio pp. 1196–1197) defines `θ_f` (see the module
+docstring) and states: "Lemme. La fonction `θ_f` est invariante par conjugaison, à support compact
+modulo conjugaison, localement intégrable sur `G(F)` et localement constante sur `G_reg(F)`."
 
 The statement, for `f ∈ C_c^∞(G(F))` strongly cuspidal:
 1. for regular `x`, `y ∈ G(F)`, presentations `L` of `M(x)` and `L'` of `M(y x y⁻¹)` and special
@@ -153,19 +152,18 @@ axiom waldspurger2010_lemme_5_3 (d : GGPData F) {f : ↥d.G → ℂ} (hf : f ∈
     ∀ θ : ↥d.G → ℂ, d.IsBPThetaF f θ →
       LocallyIntegrable θ (Measure.haar : Measure ↥d.G) ∧ ContinuousOn θ (regularSet d.G d.lie)
 
-/-- **W1 Corollaire 5.9** (Waldspurger, Compositio Math. 146 (2010), §5.9, arXiv p. 26,
-Compositio p. 1204; printed
-with proof): "Corollaire. Soit `f ∈ C_c^∞(G(F))`. Supposons `f` très cuspidale. Alors la fonction
-`θ_f` est un quasi-caractère."
+/-- **W1 Corollary 5.9** (Waldspurger, Compositio Math. 146 (2010), §5.9, Compositio p. 1204;
+printed with proof): "Corollary. Soit `f ∈ C_c^∞(G(F))`. Supposons `f` très cuspidale. Alors la
+fonction `θ_f` est un quasi-caractère."
 
-W1's definition (§4.1, arXiv pp. 15–16): a function `θ` defined almost everywhere on `G(F)` and
+W1's definition (§4.1, Compositio p. 1194): a function `θ` defined almost everywhere on `G(F)` and
 invariant by conjugation is a quasi-character if for every `x ∈ G_ss(F)` there are a good
-neighbourhood `ω` of `0` in `𝔤_x(F)` (§3.1, arXiv pp. 13–14) and `c_{θ,O}(x) ∈ ℂ`, `O ∈ Nil(𝔤_x)`,
-with `θ(x exp X) = Σ_O c_{θ,O}(x) ĵ(O, X)` for almost every `X ∈ ω`; then `θ` is locally constant on
-`G_reg(F)`, and W1 calls `θ` "développable dans `x exp(ω)`" when the equality holds for
-`X ∈ ω ∩ 𝔤_reg(F)` (§4.1, arXiv p. 16).  BP, recalling W1's definition for `p`-adic `F` ("The
-definition and basic properties of quasi-characters in this case have been established in [59]",
-§4.1, pp. 73–74), states it pointwise: `θ(x e^Y) = Σ_O c_{θ,O}(x) ĵ(O, Y)`
+neighbourhood `ω` of `0` in `𝔤_x(F)` (§3.1, Compositio p. 1192) and `c_{θ,O}(x) ∈ ℂ`,
+`O ∈ Nil(𝔤_x)`, with `θ(x exp X) = Σ_O c_{θ,O}(x) ĵ(O, X)` for almost every `X ∈ ω`; then `θ` is
+locally constant on `G_reg(F)`, and W1 calls `θ` "développable dans `x exp(ω)`" when the equality
+holds for `X ∈ ω ∩ 𝔤_reg(F)` (§4.1, Compositio p. 1194).  BP, recalling W1's definition for
+`p`-adic `F` ("The definition and basic properties of quasi-characters in this case have been
+established in [59]", §4.1, pp. 73–74), states it pointwise: `θ(x e^Y) = Σ_O c_{θ,O}(x) ĵ(O, Y)`
 "for all `Y ∈ ω_{x,reg}`".
 `IsQuasiCharacter` is this pointwise form.
 
@@ -185,9 +183,9 @@ for every nontrivial `ψ`.  Derivation:
     39 (1964), Thm 6.1 (as in the sketch of `finite_nilReg`).  So `c` has finite support;
   - pointwise on `X ∈ ω` regular in `𝔤_x` (W1 states the expansion for almost every `X ∈ ω`).
     Derivation from W1, step by step: `θ_f` is locally constant on `G_reg(F)` (W1 §5.3 Lemme,
-    arXiv p. 18, Compositio p. 1197); `ĵ(O, ·)` is locally constant on `𝔤_{x,reg}(F)` (W1 §2.6,
-    arXiv p. 12, Compositio p. 1190: "localement constante sur `𝔤_reg(F)`", applied to `G_x`);
-    for `X ∈ ω` regular in `𝔤_x`, `x exp X ∈ G_reg(F)` (W1 §3.1, arXiv p. 14, Compositio
+    Compositio p. 1197); `ĵ(O, ·)` is locally constant on `𝔤_{x,reg}(F)` (W1 §2.6,
+    Compositio p. 1191: "localement constante sur `𝔤_reg(F)`", applied to `G_x`);
+    for `X ∈ ω` regular in `𝔤_x`, `x exp X ∈ G_reg(F)` (W1 §3.1, Compositio
     p. 1192: `G_{x exp X} = (G_x)_X` and `D^G(x exp X) = D^G(x) D^{G_x}(X)`; here
     `exists_nhds_mul_expA_mem_regularSet`); `exp` is a homeomorphism of `ω` onto its image
     (W1 §3.1(2)), so `X ↦ θ_f(x exp X)` is locally constant on `ω ∩ 𝔤_{x,reg}(F)`, which is
@@ -198,19 +196,20 @@ for every nontrivial `ψ`.  Derivation:
   - W1's `exp` is `expA F` (the exponential series of the ambient algebra, defined near `0`), and
     `ω` is a neighbourhood of `0` in `𝔤_x(F)`, hence the trace of a neighbourhood of `0` in the
     ambient algebra;
-  - **the normalization of `ĵ` is a hypothesis check, not a rescaling.**  W1 §1.2 (arXiv p. 6)
-    fixes an arbitrary nontrivial continuous character `ψ` of `F` and an arbitrary symmetric
-    nondegenerate bilinear form on `𝔤(F)` invariant under `G(F)`.  `d.bilin` is one: it is
-    invariant (`bilin_conj`), symmetric (the trace form `(X, Y) ↦ tr(L_{XY})`, `ggp_bilin_symm`),
-    nondegenerate on `𝔤` (`bilin_nondegenerate_lie`), and on `𝔤_x` for semisimple `x`
-    (`restrictForm_lieCentralizer_nondegenerate_of_isSS`), where W1 applies its conventions to the
-    reductive subgroup `G_x` ("le même procédé", p. 6).  So W1's corollary holds with W1's `ψ` and
-    form taken to be ours, for every `ψ`;
-  - `jHat` is W1's `ĵ(O, ·)` for these choices: `IsJHat` is W1's characterization (§2.6, arXiv
-    p. 12: the unique locally integrable function, locally constant on `𝔤_reg(F)`, with
+  - **the normalization of `ĵ` is a hypothesis check, not a rescaling.**  W1 §1.2 (Compositio
+    p. 1185) fixes an arbitrary nontrivial continuous character `ψ` of `F` and an arbitrary
+    symmetric nondegenerate bilinear form on `𝔤(F)` invariant under `G(F)`.  `d.bilin` is one: it
+    is invariant (`bilin_conj`), symmetric (the trace form `(X, Y) ↦ tr(L_{XY})`,
+    `ggp_bilin_symm`), nondegenerate on `𝔤` (`bilin_nondegenerate_lie`), and on `𝔤_x` for
+    semisimple `x` (`restrictForm_lieCentralizer_nondegenerate_of_isSS`), where W1 applies its
+    conventions to the reductive subgroup `G_x` ("le même procédé", Compositio p. 1185).  So W1's
+    corollary holds with W1's `ψ` and form taken to be ours, for every `ψ`;
+  - `jHat` is W1's `ĵ(O, ·)` for these choices: `IsJHat` is W1's characterization (§2.6, Compositio
+    p. 1191: the unique locally integrable function, locally constant on `𝔤_reg(F)`, with
     `J_O(f̂) = ∫ f(Y) ĵ(O, Y) dY`), the Fourier transform `fourierLie` is W1's `f̂` for `ψ` and the
-    form, with the autodual measure `selfDualHaar` (W1 §1.2, p. 6), and `orbitMeasure` is W1's
-    "autoduale" measure on `O` from the symplectic form `(Y, Z) ↦ ⟨X, [Y, Z]⟩` (W1 §1.2, p. 6).
+    form, with the autodual measure `selfDualHaar` (W1 §1.2, Compositio p. 1185), and `orbitMeasure`
+    is W1's "autoduale" measure on `O` from the symplectic form `(Y, Z) ↦ ⟨X, [Y, Z]⟩` (W1 §1.2,
+    Compositio p. 1186).
     The two can differ only by a positive scalar per orbit (a different normalization of the
     invariant measure on `O`), which is absorbed into the coefficient `c_{θ,O}(x)`.
     **Identification step, with an uncounted existence**: W1's autodual measure on each `O`

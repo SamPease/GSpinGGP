@@ -351,8 +351,8 @@ representations `ρ₀` of `GSpin(W)` and `ρ` of `GSpin(V)`, `dim Hom_H(ρ₀ �
 (`g_W = d.fst g`, `g_V = d.snd g`). (Its form for tempered unitary representations is Thesis
 Thm. 5.5.1, `emoryTakeda_mult_le_one`.)
 
-Source: Pan Yan, *Uniqueness of Bessel models for GSpin groups*, Nagoya Math. J. (2026),
-arXiv:2503.20116, Thm 1.1, p. 2: for a nondegenerate quadratic space `V` over a local field of
+Source: Pan Yan, *Uniqueness of Bessel models for GSpin groups*, arXiv:2503.20116,
+Thm 1.1, p. 2: for a nondegenerate quadratic space `V` over a local field of
 characteristic `0`, a nondegenerate `V₀ ⊂ V` with `V₀^⊥` split of dimension `2r + 1`, the Bessel
 subgroup `H = N_{Q_r} ⋊ GSpin(V₀)` of `GSpin(V) × GSpin(V₀)` and a generic character `ξ` of `H`,
 "for any irreducible admissible representation `π` of `GSpin(V)` and `π₀` of `GSpin(V₀)` …
@@ -366,12 +366,12 @@ factors of `G` are written in the order `GSpin(W) × GSpin(V)` of `d.G`, so `π 
 `e_i ↔ z_{r+1−i}`, `e_{−i} ↔ (2ν)⁻¹ z_{−(r+1−i)}`, `e₀ ↔ z₀` (Pan Yan's `⟨,⟩` is the polar form
 `q(v₁ + v₂) − q(v₁) − q(v₂) = 2b`, so `⟨z_k, z_{−k}⟩ = 2ν`); then his flag (6) is the flag
 defining `d.N`, `N_{Q_r} = d.N`, and his `H = N_{Q_r} ⋊ GSpin(V₀)` (embedded in `G` as `(a n, a)`, factors
-swapped) is `d.H`. His `ξ(u) = ψ'(x₁ + … + x_{r−1} + z(u))` (§3.1, `l_r(u) = (x₁, …, x_{r−1}, z)`)
-matches `d.lam`: the terms `i ≥ 1` of `d.lam` are `ν · x_{r−i}` and the term `i = 0` is `ν · z(u)`,
-so `d.xi ψ` is Pan Yan's `ξ` for the nontrivial character `ψ' = ψ(ν ·)`. Edge cases: `r = 0`
-(`H = GSpin(W)` diagonal, `ξ = 1`) is the spherical case, Emory–Takeda, *Contragredients and a
-multiplicity one theorem for general spin groups*, Math. Z. 303 (2023), Thm 1.1
-(arXiv:2104.04814v4, p. 2); `m = dim W = 0` is the Whittaker case. -/
+swapped) is `d.H`. His `ξ(u) = ψ'(x₁ + … + x_{r−1} + z(u))` (§3.1, pp. 10–12; eqs. (9)–(11), p. 12,
+`l_r(u) = (x₁, …, x_{r−1}, z)`) matches `d.lam`: the terms `i ≥ 1` of `d.lam` are `ν · x_{r−i}` and
+the term `i = 0` is `ν · z(u)`, so `d.xi ψ` is Pan Yan's `ξ` for the nontrivial character
+`ψ' = ψ(ν ·)`. Edge cases: `r = 0` (`H = GSpin(W)` diagonal, `ξ = 1`) is the spherical case,
+Emory–Takeda, *Contragredients and a multiplicity one theorem for general spin groups*, Math. Z.
+303 (2023), Thm 1.1 (arXiv:2104.04814v4, p. 2); `m = dim W = 0` is the Whittaker case. -/
 axiom panYan_mult_le_one (d : GGPData F) (ψ : NontrivialAddChar F) {V₀ V₁ : Type*}
     [AddCommGroup V₀] [Module ℂ V₀] [AddCommGroup V₁] [Module ℂ V₁]
     (ρ₀ : Representation ℂ (GSpin d.QW) V₀) (ρ : Representation ℂ (GSpin d.QV) V₁)

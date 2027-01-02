@@ -39,16 +39,16 @@ lattices of `W` and `V` (`SpecialLattice`, W1 §7.1) adapted to `L`'s weight bas
 
 **Printed ingredients.**
 * (W1) J.-L. Waldspurger, *Une formule intégrale reliée à la conjecture locale de Gross–Prasad*,
-  Compositio Math. 146 (2010), cited with the pagination of arXiv:0902.1875v1.
-  - §1.1, arXiv p. 5 (definition of good position): "on dit que K est en bonne position
+  Compositio Math. 146 (2010), 1180–1290 (printed page numbers).
+  - §1.1, p. 1185 (definition of good position): "on dit que K est en bonne position
     relativement à M s'il existe un sous-tore déployé maximal A ⊂ M de sorte que K fixe un point
     spécial de l'appartement associé à A dans l'immeuble de G".  `F` is any non-archimedean
-    field of characteristic `0`, with no restriction on the residue characteristic.
-  - §7.1, arXiv pp. 33–34, for `G = SO(V)`, `V` any nondegenerate quadratic space: the special
+    field of characteristic `0`, with no restriction on the residue characteristic (§1.1, p. 1184).
+  - §7.1, pp. 1211–1212, for `G = SO(V)`, `V` any nondegenerate quadratic space: the special
     lattices `R = R_Z ⊕ R_an` (as in `SpecialLattice`), and "Pour un tel réseau R spécial, notons
     K le stabilisateur de R dans G(F). C'est un sous-groupe compact spécial de G(F)".
     **Stated there without proof.**
-  - §7.2, arXiv pp. 34–35: `V = W' ⊕ D ⊕ Z` (`D` a line, `Z` hyperbolic of dimension `2r`,
+  - §7.2, pp. 1212–1213: `V = W' ⊕ D ⊕ Z` (`D` a line, `Z` hyperbolic of dimension `2r`,
     `2r + 1 ≤ d`), `V₀ = W' ⊕ D`, `A` the maximal torus of `SO(Z)` preserving each line `F v_i`
     of a maximal hyperbolic system of `Z`, `M = A·G₀` (`G₀ = SO(V₀)`) the Levi subgroup of the
     parabolic subgroup stabilizing the flag `F v_r ⊂ ⋯ ⊂ F v_r ⊕ ⋯ ⊕ F v_1`; "Remarquons que
