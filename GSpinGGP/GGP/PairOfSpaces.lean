@@ -2,6 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.Foundations.OuterTensorAssoc
 import GSpinGGP.GGP.GLLift
 import GSpinGGP.GGP.GSpinIsomAut
 
@@ -13,7 +14,7 @@ dimension.  In an induction on parabolic subgroups the larger of the two spaces 
 smaller one (Thesis §9.3: "admissible up to permutation").  So for two nondegenerate spaces `X`, `Y`
 we say that `c` *presents* `{X, Y}` if `W`, `V` are isometric to `X`, `Y` in one of the two orders.
 
-* `swapCME`, `UnitaryRep.swap`: exchange of two factors;
+* `UnitaryRep.swap`: exchange of two factors;
 * `Presents c QX QY e`: `c` presents `{X, Y}`, and `e` is the isomorphism of groups given by the
   isometries;
 * `exists_presents_iff`: `{X, Y}` is presented by some datum if and only if
@@ -31,13 +32,6 @@ open Module QuadraticMap Topology
 namespace GSpinGGP
 
 /-! ## 1. Exchange of two factors -/
-
-/-- Exchange of the two factors. -/
-def swapCME (A B : Type*) [Group A] [TopologicalSpace A] [Group B] [TopologicalSpace B] :
-    A × B ≃ₜ* B × A :=
-  { MulEquiv.prodComm with
-    continuous_toFun := continuous_swap
-    continuous_invFun := continuous_swap }
 
 /-- The representation `(b, a) ↦ ρ(a, b)` of `B × A`. -/
 abbrev UnitaryRep.swap {A B : Type} [Group A] [TopologicalSpace A] [Group B] [TopologicalSpace B]

@@ -7,6 +7,7 @@ import GSpinGGP.Foundations.OuterTensorRep
 /-!
 # Commutativity and associativity of the outer tensor product
 
+* `swapCME`: the exchange `A × B ≃ B × A`;
 * `exists_linearIsometryEquiv_of_family`: two families of vectors in Hilbert spaces with the same
   inner products and dense spans differ by a unitary map;
 * `IsOuterTensor.exists_comm`: `μ ⊠ π ≃ π ⊠ μ`, over the exchange of the two groups;
@@ -20,6 +21,13 @@ noncomputable section
 open scoped InnerProductSpace
 
 namespace GSpinGGP
+
+/-- Exchange of the two factors. -/
+def swapCME (A B : Type*) [Group A] [TopologicalSpace A] [Group B] [TopologicalSpace B] :
+    A × B ≃ₜ* B × A :=
+  { MulEquiv.prodComm with
+    continuous_toFun := continuous_swap
+    continuous_invFun := continuous_swap }
 
 section Family
 
