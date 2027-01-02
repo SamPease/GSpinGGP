@@ -32,8 +32,8 @@ of `0` in `𝔤_x(F)` and coefficients `c_{θ,O}(x)`, `O ∈ Nil(𝔤_x)`, with
   semisimple part is `G_x(F)`-conjugate to a semisimple element of `ω ∩ 𝔤_x`. The
   `G_x(F)`-saturation of `ω ∩ 𝔤_{x,ss}` is open in `𝔤_{x,ss}` (a union of conjugates of an open
   set), so `V` is the preimage of an open subset of `Γ(𝔤_x)`, i.e. open for the invariant topology
-  (BP §1.7, arXiv p. 37), and it contains `0`. The `G_x`-excellent open sets containing `0` form a
-  basis of neighbourhoods of `0` for that topology (BP §3.3, arXiv p. 74), so there is one, `ω_x ⊆
+  (BP §1.7, p. 31), and it contains `0`. The `G_x`-excellent open sets containing `0` form a
+  basis of neighbourhoods of `0` for that topology (BP §3.3, p. 66), so there is one, `ω_x ⊆
   V`. A `Y ∈ ω_{x,reg}` is semisimple, so `Y = g Y' g⁻¹` with `g ∈ G_x(F)`, `Y' ∈ ω ∩ 𝔤_x` regular
   in `𝔤_x`; then `x e^{Y'}` and its conjugate `x e^Y` lie in `G_reg(F)`, and as `θ` is invariant
   there and `ĵ(O, ·)` is `G_x(F)`-invariant, `θ(x e^Y) = θ(x e^{Y'}) = ∑ c_O ĵ(O, Y') = ∑ c_O ĵ(O,
@@ -126,7 +126,7 @@ quasi-character is one of BP's (module docstring), and `D^G = weylDisc d.lie`
 modulus), as in BP). "Locally bounded on `G(F)`" for a function on `G_reg(F)`: every point of `G(F)`
 has a neighbourhood on whose regular points the function is bounded. (BP's proof: the functions
 `(D^G)^{1/2} ĵ(O, ·)` are locally bounded, Harish-Chandra, *Admissible invariant distributions on
-reductive p-adic groups*, Thm 6.1, quoted in BP §1.8.) -/
+reductive p-adic groups*, Thm 6.1, p. 38, quoted in BP §1.8, p. 34.) -/
 axiom bp_sqrt_weylDisc_mul_locallyBounded (d : GGPData F) (ψ : NontrivialAddChar F)
     {θ : ↥d.G → ℂ} (hθ : IsQuasiCharacter d.G d.lie d.bilin ψ θ) (y : ↥d.G) :
     ∃ U ∈ 𝓝 y, ∃ C : ℝ, ∀ z ∈ U, z ∈ regularSet d.G d.lie →
