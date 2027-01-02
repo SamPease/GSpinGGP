@@ -7,6 +7,7 @@ import GSpinGGP.Foundations.DenseSpan
 import GSpinGGP.Foundations.IrreducibleSubrep
 import GSpinGGP.Foundations.SmoothRepresentations
 import GSpinGGP.Foundations.UnitarySchur
+import TauCeti.Analysis.InnerProductSpace.TensorProduct.Completion.Equiv
 import TauCeti.MeasureTheory.Function.Lp.Product
 import TauCeti.RepresentationTheory.Continuous.TensorProduct.Completion
 
@@ -18,6 +19,8 @@ tensors `B w v = w ⊗ v`.  For arbitrary topological groups `A`, `C`, `L`:
 
 * `UnitaryRep.outerTensor`, `isOuterTensor_outerTensor`: the outer tensor product on the completed
   tensor product of the two Hilbert spaces (Tau Ceti's `externalTensorCompletion`);
+* `UnitaryRep.outerTensor_comm`, `UnitaryRep.outerTensor_assoc`: `μ ⊠ π ≃ π ⊠ μ` over the exchange
+  `swapCME` of the two groups, and `μ ⊠ (π ⊠ ρ) ≃ (μ ⊠ π) ⊠ ρ`;
 * `IsOuterTensor.fixedSpace_le_topologicalClosure_span`: the tensors of fixed vectors are dense in
   the vectors fixed by `K_A × K_C`; `IsOuterTensor.map_mem_smoothVectors`: tensors of smooth vectors
   are smooth;
@@ -54,6 +57,14 @@ structure IsOuterTensor {A C L : Type*} [Group A] [TopologicalSpace A] [Group C]
   inner_map (w w' : μ.H) (v v' : π.H) : ⟪B w v, B w' v'⟫_ℂ = ⟪w, w'⟫_ℂ * ⟪v, v'⟫_ℂ
   dense : Dense (Submodule.span ℂ {x | ∃ w v, x = B w v} : Set σ.H)
   map_rho (a : A) (c : C) (w : μ.H) (v : π.H) : σ.ρ (j (a, c)) (B w v) = B (μ.ρ a w) (π.ρ c v)
+
+/-- Exchange of the two factors. -/
+def swapCME (A B : Type*) [MulOneClass A] [TopologicalSpace A] [MulOneClass B]
+    [TopologicalSpace B] :
+    A × B ≃ₜ* B × A :=
+  { MulEquiv.prodComm with
+    continuous_toFun := continuous_swap
+    continuous_invFun := continuous_swap }
 
 /-! ## First properties -/
 
@@ -115,6 +126,14 @@ theorem map_rho_one_left (hB : IsOuterTensor j μ π σ B) (c : C) (w : μ.H) (v
 theorem map_rho_one_right (hB : IsOuterTensor j μ π σ B) (a : A) (w : μ.H) (v : π.H) :
     σ.ρ (j (a, 1)) (B w v) = B (μ.ρ a w) v := by
   rw [hB.map_rho, map_one]; rfl
+
+/-- Elements acting by scalars on `μ` and on `π` act by the product on `μ ⊠ π`. -/
+theorem rho_eq_smul (hB : IsOuterTensor j μ π σ B) {a : A} {c : C} {z w : ℂ} (ha : μ.ρ a = z • 1)
+    (hc : π.ρ c = w • 1) : σ.ρ (j (a, c)) = (z * w) • 1 :=
+  hB.clm_ext fun x v => by
+    rw [hB.map_rho, ha, hc]
+    change B (z • x) (w • v) = (z * w) • B x v
+    rw [map_smul, map_smul, LinearMap.smul_apply, smul_smul, mul_comm w z]
 
 /-- A tensor of fixed vectors is fixed. -/
 theorem map_mem_fixedSpace (hB : IsOuterTensor j μ π σ B) {KA : Subgroup A} {KC : Subgroup C}
@@ -274,6 +293,26 @@ theorem isOuterTensor_outerTensor (μ : UnitaryRep A) (π : UnitaryRep C) :
     exact Set.ext fun x =>
       ⟨fun ⟨w, v, h⟩ => ⟨(w, v), h.symm⟩, fun ⟨p, h⟩ => ⟨p.1, p.2, h.symm⟩⟩
   map_rho a c w v := ContRepresentation.externalTensorCompletion_apply_coe_tmul (a, c) w v
+
+/-- **`μ ⊠ π ≃ π ⊠ μ`**, over the exchange of the two groups. -/
+theorem UnitaryRep.outerTensor_comm (μ : UnitaryRep A) (π : UnitaryRep C) :
+    ∃ U : (μ.outerTensor π).H ≃ₗᵢ[ℂ] (π.outerTensor μ).H, ∀ a c v,
+      U ((μ.outerTensor π).ρ (a, c) v) = (π.outerTensor μ).ρ (c, a) (U v) :=
+  ⟨(TensorProduct.commIsometry ℂ μ.H π.H).completion, fun a c v =>
+    (TensorProduct.mapLCompletion_commIsometry_completion (μ.ρ a) (π.ρ c) v).symm⟩
+
+/-- **`μ ⊠ (π ⊠ ρ) ≃ (μ ⊠ π) ⊠ ρ`**. -/
+theorem UnitaryRep.outerTensor_assoc (μ : UnitaryRep A) (π : UnitaryRep C) (ρ : UnitaryRep L) :
+    ∃ U : (μ.outerTensor (π.outerTensor ρ)).H ≃ₗᵢ[ℂ] ((μ.outerTensor π).outerTensor ρ).H,
+      ∀ a c l v, U ((μ.outerTensor (π.outerTensor ρ)).ρ (a, c, l) v) =
+        ((μ.outerTensor π).outerTensor ρ).ρ ((a, c), l) (U v) := by
+  let U := TensorProduct.assocIsometryCompletion ℂ μ.H π.H ρ.H
+  refine ⟨U.symm, fun a c l v => U.symm_apply_eq.2 ?_⟩
+  have h := TensorProduct.mapLCompletion_mapLCompletion_assocIsometryCompletion (μ.ρ a) (π.ρ c)
+    (ρ.ρ l) (U.symm v)
+  rw [show TensorProduct.assocIsometryCompletion ℂ μ.H π.H ρ.H (U.symm v) = v from
+    U.apply_symm_apply v] at h
+  exact h
 
 /-- It is determined up to unitary equivalence, if `j` is onto. -/
 theorem IsOuterTensor.isEquivalent {j : A × C →* L} (hj : Function.Surjective j)

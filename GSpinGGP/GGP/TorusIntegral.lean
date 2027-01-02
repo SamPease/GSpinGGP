@@ -89,27 +89,6 @@ section LocalFieldTransport
 
 variable {F : Type*} [NontriviallyNormedField F] [LocalField F]
 
-/-- Helper: evaluating an `A'(F)`-invariant function on the chosen representative of `E q`
-(`E` induced by `e : T ≃ₜ* T'`) agrees with evaluating at `e (Quotient.out q)`. -/
-private theorem apply_out_quotientCongr_eq {d d' : GGPData F}
-    {T : Subgroup ↥(GSpin d.QW)} {T' : Subgroup ↥(GSpin d'.QW)} (e : ↥T ≃ₜ* ↥T')
-    (he : (d.scalarsIn T).map e.toMulEquiv.toMonoidHom = d'.scalarsIn T')
-    {f : ↥(GSpin d'.QW) → ℂ}
-    (hinv : ∀ t a : ↥T', a ∈ d'.scalarsIn T' →
-      f ((t * a : ↥T') : ↥(GSpin d'.QW)) = f (t : ↥(GSpin d'.QW)))
-    (q : d.TorusQuot T) :
-    f ((Quotient.out (e.quotientCongr (d.scalarsIn T) (d'.scalarsIn T') he q) : ↥T') :
-        ↥(GSpin d'.QW)) =
-      f ((e (Quotient.out q) : ↥T') : ↥(GSpin d'.QW)) := by
-  let E := e.quotientCongr (d.scalarsIn T) (d'.scalarsIn T') he
-  have hq : QuotientGroup.mk (e (Quotient.out q)) = E q := by
-    conv_rhs => rw [← QuotientGroup.out_eq' q]
-    rfl
-  rw [← hq]
-  obtain ⟨a, ha⟩ := QuotientGroup.mk_out_eq_mul (d'.scalarsIn T') (e (Quotient.out q))
-  rw [ha]
-  exact hinv (e (Quotient.out q)) a a.property
-
 /-- **Transport of integrability on `T(F)/A(F)`** along a continuous group isomorphism
 `e : T ≃ₜ* T'` matching scalars: holds unconditionally (when `T(F)/A(F)` is non-compact, both
 `probHaar` measures are `0`). -/
@@ -131,7 +110,8 @@ theorem integrable_torusQuot_comp_mulEquiv {d d' : GGPData F}
   let E := e.quotientCongr (d.scalarsIn T) (d'.scalarsIn T') he
   rw [← map_probHaar E] at hint
   exact ((E.toHomeomorph.measurableEmbedding.integrable_map_iff).mp hint).congr
-    (Filter.Eventually.of_forall fun q => apply_out_quotientCongr_eq e he hinv q)
+    (Filter.Eventually.of_forall fun q => apply_out_quotientCongr_eq (f := fun t : ↥T' => f (t : ↥(GSpin d'.QW))) e he
+        hinv q)
 
 /-- **Transport of integrals on `T(F)/A(F)`** along a continuous group isomorphism `e : T ≃ₜ* T'`
 matching scalars: holds unconditionally (when `T(F)/A(F)` is non-compact, both `probHaar` measures
@@ -155,7 +135,8 @@ theorem integral_torusQuot_comp_mulEquiv {d d' : GGPData F}
   rw [← map_probHaar E]
   exact ((E.toHomeomorph.measurableEmbedding.integral_map _).trans
     (integral_congr_ae (Filter.Eventually.of_forall fun q =>
-      apply_out_quotientCongr_eq e he hinv q))).symm
+      apply_out_quotientCongr_eq (f := fun t : ↥T' => f (t : ↥(GSpin d'.QW))) e he
+        hinv q))).symm
 
 end LocalFieldTransport
 

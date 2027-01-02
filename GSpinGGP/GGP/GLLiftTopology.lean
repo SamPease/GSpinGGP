@@ -52,18 +52,12 @@ private theorem isClosed_range_glLift {W : Submodule F V} (hQ : IsNondeg Q)
       (fun s : GSpin Q => ((s : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) - 1) ⁻¹'
         (LinearMap.range L : Set (CliffordAlgebra Q)))) := by
     ext s
+    rw [SetLike.mem_coe, mem_range_glLift_iff hQ hF]
     simp only [Set.mem_inter_iff, Set.mem_iInter, Set.mem_ofPred_eq, sub_zero, Submodule.mem_bot,
       sub_eq_zero, Set.mem_preimage, SetLike.mem_coe]
-    constructor
-    · rintro ⟨g, rfl⟩
-      have h := isGLLift_glLift hQ hF g
-      obtain ⟨c, hc⟩ := h.exists_eq
-      refine ⟨fun k => ?_, h.apply_f, h.apply_of_mem, c, by rw [hL, hc, add_sub_cancel_left]⟩
-      rw [h.apply_e]
-      exact Submodule.sum_smul_mem _ _ fun i _ => Submodule.subset_span ⟨i, rfl⟩
-    · rintro ⟨h1, h2, h3, c, hc⟩
-      obtain ⟨g, hg⟩ := exists_gl_of_specP_mem_span hF h1
-      exact ⟨g, (glLift_eq_iff hQ hF).2 ⟨hg, h2, h3, c, by rw [← hL, hc, add_sub_cancel]⟩⟩
+    exact and_congr_right fun _ => and_congr_right fun _ => and_congr_right fun _ =>
+      exists_congr fun c => ⟨fun h => by rw [hL, h, add_sub_cancel_left],
+        fun h => by rw [← hL, h, add_sub_cancel]⟩
   have : IsTopologicalRing (CliffordAlgebra Q) := isTopologicalRing_of_moduleTopology F _
   rw [hrange]
   refine (isClosed_iInter fun k => isClosed_setOf_specP_sub_mem _ _ _).inter

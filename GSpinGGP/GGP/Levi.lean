@@ -326,6 +326,28 @@ theorem mem_AGH_iff (Φ : GGPIso d d') (g : ↥d.G) : g ∈ d.AGH ↔ Φ.e g ∈
   rw [h1, h2, Subgroup.mem_inf, Subgroup.mem_inf]
   exact and_congr (Φ.mem_center_iff g) (Φ.mem_H_iff g)
 
+/-- `H(F) ≅ H'(F)` for an isomorphism of GGP triples. -/
+def toCMEH (Φ : GGPIso d d') : ↥d.H ≃ₜ* ↥d'.H where
+  toFun h := ⟨Φ.e h, (Φ.mem_H h).1 h.2⟩
+  invFun h := ⟨Φ.e.symm h, (Φ.mem_H_iff _).2 (by rw [Φ.e.apply_symm_apply]; exact h.2)⟩
+  left_inv h := Subtype.ext (Φ.e.symm_apply_apply _)
+  right_inv h := Subtype.ext (Φ.e.apply_symm_apply _)
+  map_mul' h h' := Subtype.ext (map_mul Φ.e _ _)
+  continuous_toFun := (Φ.continuous_e.comp continuous_subtypeVal).subtype_mk _
+  continuous_invFun := (Φ.continuous_e_symm.comp continuous_subtypeVal).subtype_mk _
+
+/-- `H(F) ≅ H'(F)` carries `A_{G,H}(F)` to `A_{G',H'}(F)`. -/
+theorem map_AGHinH (Φ : GGPIso d d') :
+    d.AGHinH.map Φ.toCMEH.toMulEquiv.toMonoidHom = d'.AGHinH := by
+  ext h
+  constructor
+  · rintro ⟨a, ha, rfl⟩
+    exact (Φ.mem_AGH_iff _).1 ha
+  · intro hh
+    refine ⟨Φ.toCMEH.symm h, (Φ.mem_AGH_iff _).2 ?_, Φ.toCMEH.apply_symm_apply h⟩
+    change Φ.e (Φ.e.symm h) ∈ _
+    rw [Φ.e.apply_symm_apply]; exact hh
+
 end GGPIso
 
 /-! ## 2. Pulling back a representation along a continuous isomorphism -/
@@ -937,6 +959,17 @@ theorem splitOddForm_zero_apply' (ν : K) (x : Fin (2 * 0 + 1) → K) :
   rw [splitOddForm_apply, Fin.sum_univ_one]
   rfl
 
+omit [Invertible (2 : K)] in
+/-- `⟨a⟩ ≅ ⟨b⟩` only if `a = c² b` for some `c ≠ 0`. -/
+theorem exists_sq_mul_of_splitOddForm_zero_equiv {a b : K} (hb : b ≠ 0)
+    (e : (splitOddForm 0 a).IsometryEquiv (splitOddForm 0 b)) :
+    ∃ c : K, c ≠ 0 ∧ a = c ^ 2 * b := by
+  have hv := e.symm.map_app (fun _ => 1)
+  rw [splitOddForm_zero_apply', splitOddForm_zero_apply', mul_one, mul_one] at hv
+  generalize e.symm (fun _ => 1) 0 = t at hv
+  have ht : t ≠ 0 := fun h0 => hb (by rw [← hv, h0]; ring)
+  exact ⟨t⁻¹, inv_ne_zero ht, by rw [← hv]; field_simp⟩
+
 /-- `⟨ν⟩ ⊥ ⟨-ν⟩ ≅ H^1`. -/
 def hypLineIso {ν : K} (hν : ν ≠ 0) :
     ((splitOddForm 0 ν).prod (splitOddForm 0 (-ν))).IsometryEquiv (hypForm K 1) where
@@ -950,6 +983,56 @@ def hypLineIso {ν : K} (hν : ν ≠ 0) :
       Fin.val_zero, Fin.val_one, one_ne_zero, ↓reduceIte]
     field_simp
     ring
+
+open QuadraticMap in
+/-- **Cancelling hyperbolic planes between `H^a ⊥ B` and `H^b ⊥ A ⊥ ⟨ν⟩`** (Witt cancellation):
+if the two are isometric, then `B ≅ A ⊥ Z_{s,ν}` (if `a ≤ b`) or `A ≅ B ⊥ Z_{t,-ν}` (if `b < a`).
+So one of `(A, B)`, `(B, A)` is the pair of spaces of a GGP datum. -/
+theorem equiv_splitOdd_or_of_equiv {X Y : Type*} [AddCommGroup X] [Module K X]
+    [FiniteDimensional K X] [AddCommGroup Y] [Module K Y] [FiniteDimensional K Y]
+    {A : QuadraticForm K X} {B : QuadraticForm K Y} {ν : K} (hν : ν ≠ 0) {a b : ℕ}
+    (h : ((hypForm K a).prod B).Equivalent ((hypForm K b).prod (A.prod (splitOddForm 0 ν)))) :
+    (∃ s, B.Equivalent (A.prod (splitOddForm s ν))) ∨
+      ∃ t, A.Equivalent (B.prod (splitOddForm t (-ν))) := by
+  by_cases hab : a ≤ b
+  · obtain ⟨s, rfl⟩ := Nat.exists_eq_add_of_le hab
+    have c1 : ((hypForm K a).prod B).Equivalent
+        ((hypForm K a).prod ((hypForm K s).prod (A.prod (splitOddForm 0 ν)))) :=
+      h.trans ((equiv_prod (equiv_hypAdd a s) (.refl _)).trans (equiv_assoc _ _ _))
+    have c : B.Equivalent ((hypForm K s).prod (A.prod (splitOddForm 0 ν))) :=
+      witt_cancellation _ _ _ c1
+    have c2 : ((hypForm K s).prod (splitOddForm 0 ν)).Equivalent (splitOddForm s ν) :=
+      ⟨splitOddIso s hν⟩
+    have c3 := (equiv_assoc (hypForm K s) A (splitOddForm 0 ν)).symm
+    have c4 := equiv_prod (equiv_comm (hypForm K s) A) (Equivalent.refl (splitOddForm 0 ν))
+    have c5 := equiv_assoc A (hypForm K s) (splitOddForm 0 ν)
+    exact .inl ⟨s, c.trans (c3.trans (c4.trans (c5.trans (equiv_prod (.refl _) c2))))⟩
+  · obtain ⟨t, rfl⟩ : ∃ t, a = b + (t + 1) := ⟨a - b - 1, by omega⟩
+    have hν' : -ν ≠ 0 := neg_ne_zero.2 hν
+    have c1 : ((hypForm K b).prod ((hypForm K (t + 1)).prod B)).Equivalent
+        ((hypForm K b).prod (A.prod (splitOddForm 0 ν))) :=
+      (equiv_assoc (hypForm K b) (hypForm K (t + 1)) B).symm.trans
+        ((equiv_prod (equiv_hypAdd b (t + 1)).symm (.refl B)).trans h)
+    have c : ((hypForm K (t + 1)).prod B).Equivalent (A.prod (splitOddForm 0 ν)) :=
+      witt_cancellation _ _ _ c1
+    have hl : ((splitOddForm 0 (-ν)).prod (splitOddForm 0 ν)).Equivalent (hypForm K 1) := by
+      have h := hypLineIso hν'
+      rw [neg_neg] at h
+      exact ⟨h⟩
+    have z1 : (splitOddForm t (-ν)).Equivalent ((hypForm K t).prod (splitOddForm 0 (-ν))) :=
+      ⟨(splitOddIso t hν').symm⟩
+    have z2 := equiv_prod z1 (Equivalent.refl (splitOddForm 0 ν))
+    have z3 := equiv_assoc (hypForm K t) (splitOddForm 0 (-ν)) (splitOddForm 0 ν)
+    have z4 := equiv_prod (Equivalent.refl (hypForm K t)) hl
+    have hX : ((splitOddForm t (-ν)).prod (splitOddForm 0 ν)).Equivalent (hypForm K (t + 1)) :=
+      z2.trans (z3.trans (z4.trans (equiv_hypAdd t 1).symm))
+    have e1 := equiv_comm (splitOddForm 0 ν) A
+    have e2 := equiv_comm (hypForm K (t + 1)) B
+    have e3 := equiv_prod (Equivalent.refl B) hX.symm
+    have e4 := (equiv_assoc B (splitOddForm t (-ν)) (splitOddForm 0 ν)).symm
+    have e5 := equiv_comm (B.prod (splitOddForm t (-ν))) (splitOddForm 0 ν)
+    exact .inr ⟨t, witt_cancellation (splitOddForm 0 ν) _ _
+      (e1.trans (c.symm.trans (e2.trans (e3.trans (e4.trans e5)))))⟩
 
 end HypLine
 
@@ -1037,10 +1120,8 @@ open LeviAux QuadraticMap in
 /-- **Existence of the Levi GGP datum** (Thesis §5.1.2 and §9.3: "the pair `(W̃, Ṽ)` is easily
 seen to be admissible up to permutation").  Proof: split `W ≅ H^{a_W} ⊥ W̃` and
 `V ≅ H^{a_V} ⊥ Ṽ` off the tops of the flags (`exists_hypSplit`); `V = W ⊥ Z` and
-`Z ≅ H^r ⊥ ⟨ν⟩` give `V ≅ H^{a_W + r} ⊥ (W̃ ⊥ ⟨ν⟩)`.  If `a_V ≤ a_W + r`, Witt cancellation gives
-`Ṽ ≅ W̃ ⊥ Z_{a_W + r - a_V, ν}` (first disjunct).  Otherwise `a_V = a_W + r + t + 1`, cancellation
-gives `H^{t+1} ⊥ Ṽ ≅ W̃ ⊥ ⟨ν⟩`, and with `H ≅ ⟨-ν⟩ ⊥ ⟨ν⟩` and a second cancellation of `⟨ν⟩`,
-`W̃ ≅ Ṽ ⊥ Z_{t, -ν}` (second disjunct, with `ν' = -ν`).  Uses the cited
+`Z ≅ H^r ⊥ ⟨ν⟩` give `V ≅ H^{a_W + r} ⊥ (W̃ ⊥ ⟨ν⟩)`.  Now cancel hyperbolic planes
+(`equiv_splitOdd_or_of_equiv`): the two cases are the two disjuncts.  Uses the cited
 `witt_decomposition` and `witt_cancellation` only. -/
 theorem exists_leviSpec (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV) :
     ∃ d' : GGPData F, d.LeviSpec FW FV d' := by
@@ -1058,81 +1139,9 @@ theorem exists_leviSpec (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV) :
       equiv_prod eW ⟨(splitOddIso d.r hν).symm⟩
     exact (h1.trans ⟨IsometryEquiv.prodProdProdComm _ _ _ _⟩).trans
       (equiv_prod (equiv_hypAdd aW d.r).symm (Equivalent.refl _))
-  by_cases hcase : aV ≤ aW + d.r
-  · -- first disjunct: `Ṽ ≅ W̃ ⊥ Z_{s,ν}`, `s = a_W + r - a_V`
-    obtain ⟨s, hs⟩ := Nat.exists_eq_add_of_le hcase
-    rw [hs] at eQV
-    have e1 : ((hypForm F aV).prod V').Equivalent ((hypForm F aV).prod
-        ((hypForm F s).prod (W'.prod (splitOddForm 0 (d.ν : F))))) :=
-      (eV.symm.trans eQV).trans
-        ((equiv_prod (equiv_hypAdd aV s) (Equivalent.refl _)).trans (equiv_assoc _ _ _))
-    have c : V'.Equivalent ((hypForm F s).prod (W'.prod (splitOddForm 0 (d.ν : F)))) :=
-      witt_cancellation _ _ _ e1
-    have c2 : ((hypForm F s).prod (W'.prod (splitOddForm 0 (d.ν : F)))).Equivalent
-        (W'.prod (splitOddForm s (d.ν : F))) :=
-      by
-      have a1 := (equiv_assoc (hypForm F s) W' (splitOddForm 0 (d.ν : F))).symm
-      have a2 := equiv_prod (equiv_comm (hypForm F s) W')
-        (Equivalent.refl (splitOddForm 0 (d.ν : F)))
-      have a3 := equiv_assoc W' (hypForm F s) (splitOddForm 0 (d.ν : F))
-      have a4 := equiv_prod (Equivalent.refl W') (⟨splitOddIso s hν⟩ :
-        ((hypForm F s).prod (splitOddForm 0 (d.ν : F))).Equivalent (splitOddForm s (d.ν : F)))
-      exact a1.trans (a2.trans (a3.trans a4))
-    let d' : GGPData F := ⟨kW, W', hW', s, d.ν⟩
-    have hd'V : d'.QV = W'.prod (splitOddForm s (d.ν : F)) := rfl
-    refine ⟨d', Or.inl ⟨eW, ?_⟩⟩
-    have := eV.trans (equiv_prod (Equivalent.refl _) (c.trans c2))
-    rw [← hd'V] at this
-    exact this
-  · -- second disjunct (factor swap): `W̃ ≅ Ṽ ⊥ Z_{t,-ν}`, `a_V = a_W + r + t + 1`
-    obtain ⟨t, ht⟩ : ∃ t, aV = aW + d.r + (t + 1) := ⟨aV - (aW + d.r) - 1, by omega⟩
-    have eV' := eV
-    rw [ht] at eV'
-    have e1 : ((hypForm F (aW + d.r)).prod ((hypForm F (t + 1)).prod V')).Equivalent
-        ((hypForm F (aW + d.r)).prod (W'.prod (splitOddForm 0 (d.ν : F)))) :=
-      by
-      have b1 := (equiv_assoc (hypForm F (aW + d.r)) (hypForm F (t + 1)) V').symm
-      have b2 := equiv_prod (equiv_hypAdd (K := F) (aW + d.r) (t + 1)).symm (Equivalent.refl V')
-      exact (b1.trans (b2.trans eV'.symm)).trans eQV
-    have c : ((hypForm F (t + 1)).prod V').Equivalent (W'.prod (splitOddForm 0 (d.ν : F))) :=
-      witt_cancellation _ _ _ e1
-    have hν' : (-(d.ν : F)) ≠ 0 := neg_ne_zero.mpr hν
-    have hl : (hypForm F 1).Equivalent
-        ((splitOddForm 0 (-(d.ν : F))).prod (splitOddForm 0 (d.ν : F))) := by
-      have h := hypLineIso (K := F) hν'
-      rw [neg_neg] at h
-      exact ⟨h.symm⟩
-    have hX : (((hypForm F t).prod (splitOddForm 0 (-(d.ν : F)))).prod
-        (splitOddForm 0 (d.ν : F))).Equivalent (hypForm F (t + 1)) :=
-      by
-      have b1 := equiv_assoc (hypForm F t) (splitOddForm 0 (-(d.ν : F)))
-        (splitOddForm 0 (d.ν : F))
-      have b2 := equiv_prod (Equivalent.refl (hypForm F t)) hl.symm
-      have b3 := (equiv_hypAdd (K := F) t 1).symm
-      exact b1.trans (b2.trans b3)
-    have e2 : ((splitOddForm 0 (d.ν : F)).prod (V'.prod (splitOddForm t (-(d.ν : F))))).Equivalent
-        ((splitOddForm 0 (d.ν : F)).prod W') := by
-      have s1 := equiv_prod (Equivalent.refl (splitOddForm 0 (d.ν : F)))
-        (equiv_prod (Equivalent.refl V') (⟨(splitOddIso t hν').symm⟩ :
-          (splitOddForm t (-(d.ν : F))).Equivalent
-            ((hypForm F t).prod (splitOddForm 0 (-(d.ν : F))))))
-      have s2 := equiv_comm (splitOddForm 0 (d.ν : F))
-        (V'.prod ((hypForm F t).prod (splitOddForm 0 (-(d.ν : F)))))
-      have s3 := equiv_assoc V' ((hypForm F t).prod (splitOddForm 0 (-(d.ν : F))))
-        (splitOddForm 0 (d.ν : F))
-      have s4 := equiv_comm V' (((hypForm F t).prod (splitOddForm 0 (-(d.ν : F)))).prod
-        (splitOddForm 0 (d.ν : F)))
-      have s5 := equiv_prod hX (Equivalent.refl V')
-      have s6 := equiv_comm W' (splitOddForm 0 (d.ν : F))
-      exact s1.trans (s2.trans (s3.trans (s4.trans (s5.trans (c.trans s6)))))
-    have c3 : (V'.prod (splitOddForm t (-(d.ν : F)))).Equivalent W' :=
-      witt_cancellation _ _ _ e2
-    let d' : GGPData F := ⟨kV, V', hV', t, -d.ν⟩
-    have hd'V : d'.QV = V'.prod (splitOddForm t (-(d.ν : F))) := rfl
-    refine ⟨d', Or.inr ⟨?_, eV⟩⟩
-    have := eW.trans (equiv_prod (Equivalent.refl _) c3.symm)
-    rw [← hd'V] at this
-    exact this
+  rcases equiv_splitOdd_or_of_equiv hν (eV.symm.trans eQV) with ⟨s, hs⟩ | ⟨t, ht⟩
+  · exact ⟨⟨kW, W', hW', s, d.ν⟩, .inl ⟨eW, eV.trans (equiv_prod (.refl _) hs)⟩⟩
+  · exact ⟨⟨kV, V', hV', t, -d.ν⟩, .inr ⟨eW.trans (equiv_prod (.refl _) ht), eV⟩⟩
 
 /-- The GGP datum `(G̃, H̃, ξ̃)` attached to the Levi of `P = P_{F_W} × P_{F_V}` (Thesis §9.3,
 §7.3 "`L = L^{GL} × G̃`"), well defined up to isomorphism.  Epsilon pattern
