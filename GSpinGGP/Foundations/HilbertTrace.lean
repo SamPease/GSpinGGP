@@ -40,6 +40,7 @@ additivity (`GSpinGGP.hilbertTrace_add`) needs both operands nuclear.
 * `GSpinGGP.hilbertTrace_smulRight`, `GSpinGGP.hilbertTrace_innerSL_smulRight`: rank-one operators.
 * `GSpinGGP.hilbertTrace_comp_comm`: `tr (A T) = tr (T A)` for `T` nuclear.
 * `GSpinGGP.hilbertTrace_comp_equiv`: `tr (T U) = tr (U T)` for `U` invertible, `T` bounded.
+* `GSpinGGP.hilbertTrace_adjoint`: `tr T* = conj (tr T)` for every bounded `T`.
 * `GSpinGGP.hilbertTrace_eq_trace`: in finite dimension, `hilbertTrace` is `LinearMap.trace`.
 * `GSpinGGP.hilbertTrace_id_of_not_finiteDimensional`: the identity of an infinite-dimensional
   Hilbert space is not trace class, so its trace is the junk value `0`.
@@ -214,6 +215,31 @@ theorem hilbertTrace_comp_monoidHom {G : Type*} [Group G] (ρ : G →* (E →L[�
     rw [← map_mul, inv_mul_cancel, map_one]
   exact hilbertTrace_comp_equiv T (.ofContinuousLinearMap (ρ g) (ρ g⁻¹)
     (by simpa only [inv_inv] using hinv g⁻¹) (hinv g))
+
+/-- The adjoint of a nuclear operator on a Hilbert space is nuclear. -/
+theorem adjoint_mem_nuclearOperators {T : E →L[𝕜] E} (hT : T ∈ nuclearOperators 𝕜 E E) :
+    ContinuousLinearMap.adjoint T ∈ nuclearOperators 𝕜 E E := by
+  obtain ⟨f, y, hs, hsum, -⟩ :=
+    exists_hasSum_smulRight_of_nuclearGauge_lt (nuclearGauge_lt_top_iff.2 hT)
+  refine mem_nuclearOperators_of_hasSum (f := fun n ↦ innerSL 𝕜 (y n))
+    (y := fun n ↦ (InnerProductSpace.toDual 𝕜 E).symm (f n)) ?_ fun v ↦ ?_
+  · simpa [mul_comm] using hsum
+  · have h := (hs.map (ContinuousLinearMap.adjoint (𝕜 := 𝕜) (E := E) (F := E))
+      (ContinuousLinearMap.adjoint (𝕜 := 𝕜) (E := E) (F := E)).continuous).mapL
+        (ContinuousLinearMap.apply 𝕜 E v)
+    refine h.congr_fun fun n ↦ ext_inner_right 𝕜 fun w ↦ ?_
+    simp [ContinuousLinearMap.adjoint_inner_left, inner_smul_left, inner_smul_right, mul_comm]
+
+/-- `tr T* = conj (tr T)` for every bounded `T` (both sides are `0` when `T` is not nuclear). -/
+theorem hilbertTrace_adjoint (T : E →L[𝕜] E) :
+    hilbertTrace (ContinuousLinearMap.adjoint T) = starRingEnd 𝕜 (hilbertTrace T) := by
+  by_cases hT : T ∈ nuclearOperators 𝕜 E E
+  · obtain ⟨_, b, -⟩ := exists_hilbertBasis 𝕜 E
+    rw [hilbertTrace_eq_tsum b (adjoint_mem_nuclearOperators hT), hilbertTrace_eq_tsum b hT,
+      RCLike.conj_tsum]
+    simp only [ContinuousLinearMap.adjoint_inner_right, inner_conj_symm]
+  · rw [hilbertTrace_of_notMem hT, map_zero, hilbertTrace_of_notMem fun h ↦ hT ?_]
+    simpa only [ContinuousLinearMap.adjoint_adjoint] using adjoint_mem_nuclearOperators h
 
 /-- The identity of an infinite-dimensional Hilbert space is not trace class; its trace is the
 junk value `0`. -/
