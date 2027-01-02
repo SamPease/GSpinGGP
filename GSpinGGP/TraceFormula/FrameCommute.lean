@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.Foundations.UnitriangularHaar
 import GSpinGGP.GGP.FrameQuotient
 import GSpinGGP.HarmonicAnalysis.ParabolicCommute
+import GSpinGGP.HarmonicAnalysis.ParabolicTop
 import GSpinGGP.TraceFormula.Basic
 
 /-!
@@ -113,18 +114,8 @@ private theorem exists_iwasawaDecomp_prod {M₁ M₂ : Type} [Group M₁] [Topol
       I.P = (flagStab hFX.stepFlag).prod (flagStab hFY.stepFlag) := by
   obtain ⟨KX, hKX, hdX⟩ := exists_isCompact_snd RX.toIwasawaDecomp hRX
   obtain ⟨KY, hKY, hdY⟩ := exists_isCompact_snd RY.toIwasawaDecomp hRY
-  refine ⟨{ P := (flagStab hFX.stepFlag).prod (flagStab hFY.stepFlag)
-            K := KX.prod KY
-            isClosed_P := ?_
-            isCompact_K := ?_
-            mul_eq := fun g => ?_ }, rfl⟩
-  · rw [Subgroup.coe_prod]
-    exact (isClosed_flagStab _).prod (isClosed_flagStab _)
-  · rw [Subgroup.coe_prod]
-    exact hKX.prod hKY
-  · obtain ⟨p, hp, k, hk, h⟩ := hdX g.1
-    obtain ⟨p', hp', k', hk', h'⟩ := hdY g.2
-    exact ⟨(p, p'), ⟨hp, hp'⟩, (k, k'), ⟨hk, hk'⟩, Prod.ext h h'⟩
+  exact ⟨IwasawaDecomp.prod ⟨_, KX, isClosed_flagStab _, hKX, hdX⟩
+    ⟨_, KY, isClosed_flagStab _, hKY, hdY⟩, rfl⟩
 
 /-- **Inductions along frames of the two spaces commute.**  Neither temperedness nor irreducibility
 is needed.  Unified: every local field. -/
@@ -148,8 +139,10 @@ theorem ind_frame_comm
   have hs₁ := secondCountableTopology_GL F (Fin (n + 1))
   have hs₂ := secondCountableTopology_GL F (Fin (m + 1))
   borelize (GL (Fin (n + 1)) F) (GL (Fin (m + 1)) F)
-  have hGL₁ : (haar : Measure (GL (Fin (n + 1)) F)).IsMulRightInvariant := isMulRightInvariant_haar_GL
-  have hGL₂ : (haar : Measure (GL (Fin (m + 1)) F)).IsMulRightInvariant := isMulRightInvariant_haar_GL
+  have hGL₁ : (haar : Measure (GL (Fin (n + 1)) F)).IsMulRightInvariant :=
+    isMulRightInvariant_haar_GL
+  have hGL₂ : (haar : Measure (GL (Fin (m + 1)) F)).IsMulRightInvariant :=
+    isMulRightInvariant_haar_GL
   have hQX := hFX.isNondeg hQX'
   have hQY := hFY.isNondeg hQY'
   have hX := GSpin.isMulRightInvariant_haar_prod hQX hQY'

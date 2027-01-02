@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.GGP.FlagBlock
 import GSpinGGP.GGP.GLLift
+import GSpinGGP.GGP.GLLiftLevi
 import GSpinGGP.GGP.FlagRefinement
 
 /-!
@@ -235,5 +236,29 @@ theorem finrank_top_residual :
   rw [h1, h2, finrank_bot, ← (Submodule.equivMapOfInjective j.toLinearMap hinj S).finrank_eq] at h3
   rw [finrank_span_eq_card hF.linearIndependent_e, Fintype.card_fin] at h3
   omega
+
+omit hF [FiniteDimensional K V'] in
+/-- **A frame for the first step of a flag**, with a given nondegenerate space in its complement:
+if `j(V')` is orthogonal to the flag, then `Z₁` has a basis `e` which is half of a hyperbolic frame
+`e, f` whose complement contains `j(V')`. -/
+theorem exists_isHypFrame_sub (hQ : IsNondeg Q) (hQ' : IsNondeg Q') (j : Q' →qᵢ Q)
+    (F₀ : IsotropicFlag Q) {i₁ : Fin (F₀.len + 1)} (h₁ : (i₁ : ℕ) = 1)
+    (hj : ∀ y, ∀ z ∈ F₀.top, polar Q (j y) z = 0) :
+    ∃ (n : ℕ) (e f : Fin (n + 1) → V), IsHypFrame Q (orthFrame Q e f) e f ∧
+      F₀.sub i₁ = Submodule.span K (Set.range e) ∧
+        ∃ j' : Q' →qᵢ Q.comp (orthFrame Q e f).subtype,
+          (inclIsometry Q (orthFrame Q e f)).comp j' = j := by
+  obtain ⟨e, f, hF, he, hB⟩ := exists_frame_of_sup_orthogonal hQ (F₀.isotropic i₁)
+    (range_sup_orthogonal_eq_top hQ' j) (by
+      rintro _ ⟨y, rfl⟩ z hz
+      exact hj y z (F₀.strictMono.monotone (Fin.le_last _) hz))
+  have hpos : 0 < finrank K ↥(F₀.sub i₁) := Submodule.one_le_finrank_iff.2 fun h =>
+    absurd (F₀.strictMono.injective (h.trans F₀.sub_zero.symm)) fun h2 => by
+      rw [h2] at h₁; exact absurd h₁ (by simp)
+  obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero hpos.ne'
+  generalize finrank K ↥(F₀.sub i₁) = k at e f hF he hB hn
+  subst hn
+  exact ⟨n, e, f, hF, he.symm,
+    ⟨j.toLinearMap.codRestrict _ fun y => hB ⟨y, rfl⟩, j.map_app'⟩, rfl⟩
 
 end GSpinGGP
