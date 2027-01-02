@@ -227,12 +227,13 @@ Beuzart-Plessis) and on multiplicity one (Pan Yan) are stated, as in their sourc
 admissible smooth representations; the exception is `rodier_germ_one` (Rodier, Mœglin–Waldspurger),
 which is still stated for irreducible tempered unitary representations. The forms of the former for
 the unitary representations of the main theorem are proved, from Cartier's corollary of Bernstein's
-theorem (the smooth vectors of an irreducible unitary representation form a dense admissible
-representation) and Flath's tensor-product theorem, both verbatim axioms
-(`Foundations/SmoothRepresentations.lean`, `GGP/UnitaryCharacters.lean`, `GGP/MultOne.lean`). The
-same corollary of Cartier, admissibility only, for the Levi quotient of a parabolic subgroup is the
-derived axiom `cartier_admissible_leviQuot`; the density of smooth vectors is proved
-(`UnitaryRep.dense_smoothVectors`).
+theorem (admissibility of the smooth vectors of an irreducible unitary representation,
+`cartier_admissible`), density of smooth vectors (`UnitaryRep.dense_smoothVectors`, proved here),
+and Flath's tensor-product theorem (`flath_tensor_decomposition`), the two axioms both verbatim
+(`Literature/SmoothRepresentations.lean`, `Foundations/SmoothRepresentations.lean`,
+`GGP/UnitaryCharacters.lean`, `GGP/MultOne.lean`). The same corollary of Cartier, admissibility
+only, for the Levi quotient of a parabolic subgroup is the derived axiom
+`cartier_admissible_leviQuot`.
 
 ### The derived axioms
 

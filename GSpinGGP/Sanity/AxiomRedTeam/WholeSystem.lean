@@ -23,7 +23,7 @@ the path of the main theorem meet the definitions in one instance.
   (`toyD_multFormula_trivialRep`): `m(1) = 1` from the definition and `emoryTakeda_mult_le_one`;
   `θ_1(1) = 1` from `rodier_germ_one` and `hc_character_isQuasiCharacter`; `m_geom(θ) = θ(1)` for
   every `θ ∈ QC(χ)` from the definitions.  In all it uses the axioms `panYan_mult_le_one`,
-  `flath_tensor_decomposition`, `cartier_smoothVectors_dense_admissible` (through the theorem
+  `flath_tensor_decomposition`, `cartier_admissible` (through the theorem
   `emoryTakeda_mult_le_one`), `rodier_germ_one`, `hc_character_exists_admissible`,
   `hc_character_isQuasiCharacter_admissible` and `hc_regular_open_dense_conull` (the last two
   through `charG_mem_QC`).
@@ -202,7 +202,7 @@ theorem toyD_charG_trivialRep_one (ψ : NontrivialAddChar F) :
 
 /-- **The multiplicity formula for `π = 1` on `toyD`**, both sides computed separately:
 `m(1) = 1 = m_geom(θ_1)`.  Axioms used: `panYan_mult_le_one`, `flath_tensor_decomposition`,
-`cartier_smoothVectors_dense_admissible`, `rodier_germ_one`, `hc_character_exists_admissible`,
+`cartier_admissible`, `rodier_germ_one`, `hc_character_exists_admissible`,
 `hc_character_isQuasiCharacter_admissible`, `hc_regular_open_dense_conull`. -/
 theorem toyD_multFormula_trivialRep (ψ : NontrivialAddChar F) :
     ((mult ψ (𝕋) (trivialRep ↥(𝕋).G)).toNat : ℂ) =
