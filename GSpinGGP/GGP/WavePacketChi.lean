@@ -144,9 +144,42 @@ private theorem haar_real_ker_agChar_pos :
     exact d.isClosed_AG.isClosedEmbedding_subtypeVal.isCompact_preimage (d.isCompact_latticeK _ _)
   exact ENNReal.toReal_pos (ho.measure_pos _ ⟨1, L.agChar.ker.one_mem⟩).ne' hc.measure_lt_top.ne
 
-end ReducedLeviDatum
+/-! ## 2. Integrals over the slice, and the wave packet -/
 
-/-! ## 2. The wave packet over the slice -/
+variable {E : Type*} [NormedAddCommGroup E]
+
+/-- `∫_{chiTorus} φ(ν) dν` over the slice, for a Haar measure `dν`; as in `wavePacketChi`, the
+integrand is read off at the representative `q.out`. -/
+def sliceIntegral [NormedSpace ℝ E] (φ : L.aMDual → E) : E :=
+  letI : MeasurableSpace L.iaMF := borel L.iaMF
+  haveI : BorelSpace L.iaMF := ⟨rfl⟩
+  ∫ q : ↥L.chiTorus, φ (q : L.iaMF).out ∂(Measure.addHaar : Measure ↥L.chiTorus)
+
+/-- The integral `sliceIntegral` converges absolutely. -/
+def SliceIntegrable (φ : L.aMDual → E) : Prop :=
+  letI : MeasurableSpace L.iaMF := borel L.iaMF
+  haveI : BorelSpace L.iaMF := ⟨rfl⟩
+  Integrable (fun q : ↥L.chiTorus => φ (q : L.iaMF).out) (Measure.addHaar : Measure ↥L.chiTorus)
+
+variable {L}
+
+/-- Only the values on the slice matter. -/
+private theorem comp_out_congr {α : Type*} {φ φ' : L.aMDual → α}
+    (h : ∀ ν ∈ L.chiSlice, φ ν = φ' ν) :
+    (fun q : ↥L.chiTorus => φ (q : L.iaMF).out) = fun q : ↥L.chiTorus => φ' (q : L.iaMF).out :=
+  funext fun q => h _ (L.mem_chiTorus_iff.1 q.property)
+
+theorem sliceIntegral_congr [NormedSpace ℝ E] {φ φ' : L.aMDual → E}
+    (h : ∀ ν ∈ L.chiSlice, φ ν = φ' ν) : L.sliceIntegral φ = L.sliceIntegral φ' := by
+  unfold sliceIntegral
+  rw [comp_out_congr h]
+
+theorem sliceIntegrable_congr {φ φ' : L.aMDual → E} (h : ∀ ν ∈ L.chiSlice, φ ν = φ' ν) :
+    L.SliceIntegrable φ ↔ L.SliceIntegrable φ' := by
+  unfold SliceIntegrable
+  rw [comp_out_congr h]
+
+end ReducedLeviDatum
 
 namespace ParIndData
 

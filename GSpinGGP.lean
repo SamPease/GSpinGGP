@@ -775,6 +775,7 @@ import GSpinGGP.Sanity.CodimOneInduction
 import GSpinGGP.Sanity.WavePacketChiAudit
 import GSpinGGP.Sanity.OrbitShift
 import GSpinGGP.Sanity.PlancherelChi
+import GSpinGGP.Sanity.SpectralPlancherel
 import GSpinGGP.Sanity.ChiProjSchwartzAudit
 import GSpinGGP.Foundations.CentralizerIsoProd
 import GSpinGGP.Foundations.DescentJacobianLocal
@@ -848,6 +849,7 @@ import GSpinGGP.Foundations.OscillatoryIntegral
 import GSpinGGP.TraceFormula.ParIndSmoothCoeff
 import GSpinGGP.TraceFormula.LpiSmooth
 import GSpinGGP.TraceFormula.WavePacketForm
+import GSpinGGP.TraceFormula.SpectralPlancherel
 import GSpinGGP.TraceFormula.LpiNonvanishing
 import GSpinGGP.Sanity.LpiSmooth
 import GSpinGGP.TraceFormula.KernelConvolution
@@ -890,3 +892,5 @@ import GSpinGGP.GGP.OuterTensorComap
 import GSpinGGP.TraceFormula.MirabolicLift
 import GSpinGGP.TraceFormula.MirabolicUnfolding
 import GSpinGGP.Sanity.CuspWeight
+import GSpinGGP.TraceFormula.SpectralUnitSection
+import GSpinGGP.Sanity.SpectralUnitSection

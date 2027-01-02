@@ -277,6 +277,16 @@ theorem twistConj_apply (ν : L.aMDual) (T : (d.parInd D).H →L[ℂ] (d.parInd 
 theorem twistConj_zero (ν : L.aMDual) : D.twistConj L hL ν 0 = 0 :=
   ContinuousLinearMap.ext fun _ => map_zero (D.twistEquiv L hL ν)
 
+@[simp]
+theorem twistConj_smul (ν : L.aMDual) (c : ℂ) (S : (d.parInd D).H →L[ℂ] (d.parInd D).H) :
+    D.twistConj L hL ν (c • S) = c • D.twistConj L hL ν S :=
+  ContinuousLinearMap.ext fun _ => by simp [twistConj_apply]
+
+theorem twistConj_sum {ι : Type*} (s : Finset ι) (ν : L.aMDual)
+    (S : ι → (d.parInd D).H →L[ℂ] (d.parInd D).H) :
+    D.twistConj L hL ν (∑ i ∈ s, S i) = ∑ i ∈ s, D.twistConj L hL ν (S i) :=
+  ContinuousLinearMap.ext fun _ => by simp [twistConj_apply, map_sum]
+
 /-! ## 4. Wave packets -/
 
 /-- **The wave packet** `f_T(g) = ∫_{i a*_{M,F}} μ(ν) Trace(π_ν(g⁻¹) T_ν) dν`, where
@@ -360,6 +370,12 @@ theorem twistEquiv_add_symm_ρ {γ : L.aMDual} (hγ : γ ∈ L.dualLattice) (ν 
       (D.twistEquiv L hL (ν + γ) ((D.twistEquiv L hL ν).symm (f : (D.unramTwist L hL ν).Hil)))
   rw [(D.unramTwist L hL ν).rho_coe, twistEquiv_symm_coe, twistEquiv_symm_coe, twistEquiv_coe,
     twistEquiv_coe, (D.unramTwist L hL (ν + γ)).rho_coe, twistPre_add_symm hγ]
+
+/-- For `γ ∈ 𝒜^∨_{M,F}`, `π_ν` and `π_{ν + γ}` are unitarily equivalent. -/
+theorem isEquivalent_unramTwist_add_dualLattice {γ : L.aMDual} (hγ : γ ∈ L.dualLattice)
+    (ν : L.aMDual) :
+    (d.parInd (D.unramTwist L hL ν)).IsEquivalent (d.parInd (D.unramTwist L hL (ν + γ))) :=
+  ⟨(D.twistEquiv L hL ν).symm.trans (D.twistEquiv L hL (ν + γ)), twistEquiv_add_symm_ρ hγ ν⟩
 
 /-- **An intertwining-invariant section depends only on the class of `ν` in `i a*_{M,F}`.** -/
 theorem IsIntertwiningInvariant.map_add (hT : D.IsIntertwiningInvariant L hL T) {γ : L.aMDual}
