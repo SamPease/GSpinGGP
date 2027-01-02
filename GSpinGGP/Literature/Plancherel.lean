@@ -176,10 +176,10 @@ For all orbits:
   assertion est équivalente aux assertions (1) et (2) suivantes: (1) pour tout `f ∈ 𝒞(G)`,
   l'ensemble des `(𝒪, P) ∈ Θ` tels que `ψ_f[𝒪, P] ≠ 0` est fini; (2) pour tout `f ∈ 𝒞(G)`, on a
   l'égalité […]".
-* Beuzart-Plessis, §2.6, p. 51 (attributed to Harish-Chandra): representations `i_M^G(σ)`,
-  `i_{M'}^G(σ')`, `σ`, `σ'` square-integrable, "are isomorphic if and only if the pairs `(M, σ)` and
-  `(M', σ')` are conjugate under `G(F)`"; in particular `i_P^G(σ)` does not depend on
-  `P ∈ 𝒫(M)`.
+* Beuzart-Plessis, §2.6, p. 51 (attributed to Harish-Chandra, stated without proof):
+  representations `i_M^G(σ)`, `i_{M'}^G(σ')`, `σ`, `σ'` square-integrable, "are isomorphic if and
+  only if the pairs `(M, σ)` and `(M', σ')` are conjugate under `G(F)`"; in particular
+  `i_P^G(σ)` does not depend on `P ∈ 𝒫(M)`.
 
 **Steps.**  Steps 1–8 are for one orbit `X` and give part 1, with `μ = μ_X`; for them the source's
 `A_0` and `K` are chosen for `X`, and the statement for `X` involves no other orbit.  Steps 9–12
@@ -262,14 +262,17 @@ give parts 2–4.
    `st𝒪 = 𝒪'`.  The coefficients converge absolutely by step 7, as `f_T ∈ 𝒞(G)`.
 12. *Part 4.*  Apply Théorème VIII.1.1 to `f̌(g) = f(g⁻¹)`, which is in `𝒞(G)` (step 4): `f̌ = κ(ψ)`
    with `ψ ∈ C^∞(Θ)^inv`, a finite sum over `Θ/ass` by the definition of `C^∞(Θ)` as a direct sum.
-   For `X = (𝒪, P) ∈ Θ/ass` let `T_ν` be the operator of `ψ[𝒪, P]_{σ_{iν}} ∈ L(σ_{iν}, P)`, times
-   the constant `d(σ)⁻¹`.  By Théorème VII.2.5 and p. 313, `ψ[𝒪, P]_ω = ψ_{f̌}[𝒪, P]_ω` is `d(ω)`
-   times the operator of `f`, so `T_ν = π_ν(f)`.  It is a smooth section: smooth since
-   `ψ[𝒪, P] ∈ C^∞(𝒪, P)`; bi-invariant under an open subgroup because `f` is; and
-   intertwining-invariant because a `G`-map commutes with the operators of `f`.  The term of `κ(ψ)`
-   for `(𝒪, P)`, at `g⁻¹`, is `c(G|M)⁻² γ(G|M)⁻¹ |Stab(𝒪, M)|⁻¹ d(σ)` times the wave packet of `T`
-   formed with `ν ↦ μ(σ_{iν})` (and the measure of `𝒪`).  This is the constant by which `μ_X` is
-   defined in step 6, so the term is `f_T(g)`.
+   For `X = (𝒪, P) ∈ Θ/ass` let `c_G > 0` compare `Measure.haar` on `G(F)` with the source's
+   measure (`mes(K) = 1`), and let `T_ν` be `c_G d(σ)⁻¹` times the operator of
+   `ψ[𝒪, P]_{σ_{iν}} ∈ L(σ_{iν}, P)`.  By Théorème VII.2.5 and p. 313,
+   `ψ[𝒪, P]_ω = ψ_{f̌}[𝒪, P]_ω` is `d(ω)` times the source's operator of `f`, so `T_ν = π_ν(f)`
+   (for `Measure.haar`).  It is a smooth section: smooth since `ψ[𝒪, P] ∈ C^∞(𝒪, P)`;
+   bi-invariant under an open subgroup because `f` is; and intertwining-invariant because a
+   `G`-map commutes with the operators of `f`.  The term of `κ(ψ)` for `(𝒪, P)`, at `g⁻¹`, is
+   `c(G|M)⁻² γ(G|M)⁻¹ |Stab(𝒪, M)|⁻¹ c_G⁻¹ d(σ)` times the wave packet of `T` formed with
+   `ν ↦ μ(σ_{iν})` and the measure of `𝒪`.  With the measure comparison `c` of step 4, the factor
+   is `c⁻¹ c_G⁻¹ d(σ) c(G|M)⁻² γ(G|M)⁻¹ |Stab(𝒪, M)|⁻¹`, the constant of step 6 (the one for
+   which `π_ν(f_T) = T_ν`), so the term is `f_T(g)`.
 
 The statement is weaker than the print: nothing is said on the isometry, on the continuity of
 `ψ ↦ f_ψ`, on the value of `μ`, or on the finiteness of the set of orbits with nonzero invariants
