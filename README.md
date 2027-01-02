@@ -151,7 +151,7 @@ Fourteen of the 60 are not used by `local_ggp`. They are inputs of steps not yet
 | `waldspurger2003_prop_III_4_1_i` | Waldspurger 2003, Prop. III.4.1(i), p. 269, and its proof, for the Levi quotients of `GSpin(W) × GSpin(V)` | the proof of Thesis Thm 9.2.1, Lemma 9.2.3 and Cor. 9.5.1(i) |
 | `waldspurger2003_prop_III_4_1_ii` | Waldspurger 2003, Prop. III.4.1(ii), p. 269; Beuzart-Plessis, §2.6, p. 51 | the proof of Thesis Thm 9.2.1 (§9.4) |
 | `waldspurger2003_prop_IV_2_2_i` | Waldspurger 2003, Prop. IV.2.2(i), p. 284 | the proof of Thesis Thm 9.2.1 and Lemma 9.2.3 |
-| `waldspurger2003_prop_VII_2_1` | Waldspurger 2003, Prop. VI.3.1, p. 302, and Prop. VII.2.1, p. 317 | the same |
+| `waldspurger2003_plancherel` | Waldspurger 2003, Théorème VII.2.5 and Théorème VIII.1.1, p. 320, with Prop. VI.3.1, p. 302, and Prop. VII.2.1, p. 317; Beuzart-Plessis, §2.6, p. 51 | the same |
 | `waldspurger2010_isIrreducible_unitaryInd_gl` | Waldspurger 2010 (*2ème partie*), §5.3, p. 75; Beuzart-Plessis, p. 172 | Thesis Prop. 9.3.7 for a parabolic subgroup whose Levi subgroup has several `GL` factors |
 
 ### Where some of the used axioms enter
@@ -438,14 +438,20 @@ written in the docstrings.
 - `waldspurger2003_prop_IV_2_2_i`: Waldspurger 2003, Prop. IV.2.2(i): the induction of an irreducible
   square-integrable `G`-regular representation is irreducible. The identification of `W(G|M)` with
   `N_G(M)/M` is written in the docstring.
-- `waldspurger2003_prop_VII_2_1`: Waldspurger 2003, Prop. VI.3.1 and Prop. VII.2.1: the wave packet
-  of a smooth section `T` on one orbit of unramified twists of a square-integrable representation is
-  a Schwartz function, and its operators are computed. The section is given as a smooth family of
-  operators on the induced representations, invariant under intertwining operators, in the compact
+- `waldspurger2003_plancherel`: Waldspurger 2003, Théorème VII.2.5 and Théorème VIII.1.1, with
+  Prop. VI.3.1 and Prop. VII.2.1: the Plancherel formula on the Harish-Chandra Schwartz space
+  `𝒞(G(F))`. A Schwartz function is a finite sum of wave packets of smooth sections `T`, one for each
+  of finitely many orbits of unramified twists of square-integrable representations of Levi
+  subgroups; the wave packet of `T` is a Schwartz function, its operators on its own orbit are `T`,
+  and they are `0` on the orbits that are not associated to it. A section is given as a smooth family
+  of operators on the induced representations, invariant under intertwining operators, in the compact
   picture of a special maximal compact subgroup. For such a section the terms of the printed sum over
   the Weyl group are equal (Lemme V.3.1 with its formula (1), IV.1 (11) and Prop. IV.2.2), and the
-  constants are absorbed in the density, whose smoothness is Lemme V.2.1. The statement for an
-  arbitrary compact subgroup `K` with `G = P K` is proved from it (`ParIndData.exists_wavePacket`).
+  constants are absorbed in the density, whose smoothness is Lemme V.2.1. That representations induced
+  from conjugate pairs are isomorphic is quoted from Beuzart-Plessis, §2.6, p. 51 (attributed to
+  Harish-Chandra, without proof). The statement on one
+  orbit (`waldspurger2003_prop_VII_2_1`) is a theorem, and so is its form for an arbitrary compact
+  subgroup `K` with `G = P K` (`ParIndData.exists_wavePacket`).
 - `waldspurger2010_isIrreducible_unitaryInd_gl`: Waldspurger, arXiv 0904.0314, §5.3, p. 75, and
   Beuzart-Plessis, Astérisque 418, p. 172: on `GL_k(F)`, parabolic induction of an irreducible
   tempered representation is irreducible. Both state it without proof or reference.
