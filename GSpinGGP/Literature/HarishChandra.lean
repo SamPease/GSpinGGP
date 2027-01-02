@@ -137,11 +137,12 @@ representation `ρ` of `G(F)`, the distribution `f ↦ tr ρ(f)` on `C_c^∞(G(F
 integrable function which is locally constant on `G' = {D ≠ 0}`.
 
 Source: Harish-Chandra, *Admissible invariant distributions on reductive p-adic groups*, Univ.
-Lecture Series 16, AMS 1999, Thm 16.3 (= Theorem 1 of the introduction; proved in §21). For `G`
-the `F`-points of a connected reductive group, `char F = 0`, the character `Θ_π` of an admissible
-irreducible `π` is a locally summable function on `G`, locally constant on
-`G' = {x : D_G(x) ≠ 0}`. Here `Θ_π(f) = tr π(f)` is `Representation.traceOf` and "given by the
-function `θ`" is `Representation.IsCharacterOf`.
+Lecture Series 16, AMS 1999, Thm 16.3, p. 75 (= Theorem 1 of the introduction; proved in §21):
+"Let `Θ_π` denote the character of an admissible and irreducible representation of `G`. Then `Θ_π`
+is a locally summable function on `G` which is locally constant on `G'`." Here `G` is the
+`F`-points of a connected reductive group (`char F = 0`), `G' = {x : D_G(x) ≠ 0}`,
+`Θ_π(f) = tr π(f)` is `Representation.traceOf`, and "given by the function `θ`" is
+`Representation.IsCharacterOf`.
 
 Harish-Chandra's `G'` is `{x | hcDisc d x ≠ 0}` (as in `hc_regular_open_dense_conull`), and the
 conclusion is stated on that set, verbatim; its identification with `regularSet` is a separate
@@ -159,14 +160,14 @@ quasi-character on `G(F)`: it is conjugation invariant on `G_reg(F)`, and at eve
 `x ∈ G(F)` there are finitely many coefficients `c_{θ_ρ,O}(x)`, `O ∈ Nil(𝔤_x)`, with
 `θ_ρ(x e^X) = ∑_O c_{θ_ρ,O}(x) ĵ(O, X)` for `X ∈ 𝔤_x(F)` regular and close to `0`.
 
-Sources: Harish-Chandra 1999 (op. cit.), Thm 16.2 (= Theorems 5 and 20): for `γ` semisimple,
-with `M`, `𝔪` its centralizers in `G`, `𝔤`, there are unique `c_ξ` with
+Sources: Harish-Chandra 1999 (op. cit.), §15 and Thm 16.2, pp. 74–75 (= Theorems 5 and 20): for
+`γ` semisimple, with `M`, `𝔪` its centralizers in `G`, `𝔤`, there are unique `c_ξ` with
 `Θ_π(γ exp Y) = Σ_ξ c_ξ μ̂_ξ(Y)` for `Y` close to `0` in `𝔪`, `ξ` running over the nilpotent
-`M`-orbits in `𝔪` (applied with the admissibility of `Θ_π` at `γ`, §15); BP Astérisque 418,
-Prop 4.1.1(i): "for every irreducible admissible representation `π` of `G(F)`, the character `θ_π`
-is a quasi-character on `G(F)`", which is the form stated here (BP §4.1's definition);
-Waldspurger, Compositio 146 (2010), §4; Thesis Prop 4.1.1.1(i). `θ_ρ` is
-`Representation.characterOn ρ (regularSet …)`, the representative continuous on `G_reg(F)`.
+`M`-orbits in `𝔪` (applied with the admissibility of `Θ_π` at `γ`, §15, p. 74); BP Astérisque
+418, Prop 4.1.1(i), p. 74: "for every irreducible admissible representation `π` of `G(F)`, the
+character `θ_π` is a quasi-character on `G(F)`", which is the form stated here (BP §4.1's
+definition, pp. 73–74); Waldspurger, Compositio 146 (2010), §4, p. 1194; Thesis Prop 4.1.1.1(i).
+`θ_ρ` is `Representation.characterOn ρ (regularSet …)`, the representative continuous on `G_reg(F)`.
 Here `ĵ` is normalized by `d.bilin` and `ψ` (Thesis §2.4); a change of invariant form or of measures
 permutes and rescales the `ĵ(O,·)`, which is absorbed by the coefficients, so this axiom is
 insensitive to the normalization. -/

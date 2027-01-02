@@ -60,8 +60,9 @@ The axioms use the following identifications.
   admissible de carré intégrable de `G` est unitaire et semi-simple") `E` carries an invariant
   scalar product.  Its completion is an irreducible unitary representation with smooth vectors `E`,
   and all its coefficients are square-integrable modulo `A_M(F)`: by Schur's orthogonality
-  relations (§III.1 (3), p. 265) the `L²` norm of `⟨ω(·) v, w⟩` is `d(ω)^{-1/2} ‖v‖ ‖w‖`, so the map
-  `(v, w) ↦ ⟨ω(·) v, w⟩` from `E × E` to `L²` is continuous and extends to the completion
+  relations (§III.1 (3), p. 265, stated there without proof with reference to Casselman's notes,
+  Prop. 5.2.4, where it is proved) the `L²` norm of `⟨ω(·) v, w⟩` is `d(ω)^{-1/2} ‖v‖ ‖w‖`, so
+  the map `(v, w) ↦ ⟨ω(·) v, w⟩` from `E × E` to `L²` is continuous and extends to the completion
   (Beuzart-Plessis, Astérisque 418, §2.2, p. 44, states the relations for all vectors of the Hilbert
   space).
 
@@ -108,12 +109,16 @@ réductif et connexe"), and the proposition is applied to the group `M_Q`.
    connected reductive group over `F`, a Levi subgroup of `Q`: steps 1–3 of the docstring of
    `cartier_admissible_leviQuot` (P. Cartier, *Representations of p-adic groups: a survey*,
    p. 127).
-2. *From subquotient to subrepresentation.*  The statement says "sous-quotient"; the proof, p. 269,
-   gives more: "Par réciprocité de Frobenius `Hom_G(V, I_P^G E) ≠ {0}`. D'où (i)."  (`V` and `E`
-   are the spaces of `π` and `ω`.)  A nonzero `G`-map from the irreducible `V` is injective.  The
-   proof of (ii), p. 269, says the same from the statement of (i): "Remarquons que l'induite d'une
-   représentation de carré intégrable est unitaire donc semi-simple. Un sous-quotient est donc
-   aussi sous-module et quotient."
+2. *From subquotient to subrepresentation (and proof dependencies).*  The statement says
+   "sous-quotient"; the proof, p. 269, gives more: "Par réciprocité de Frobenius
+   `Hom_G(V, I_P^G E) ≠ {0}`. D'où (i)."  (`V` and `E` are the spaces of `π` and `ω`.)  A nonzero
+   `G`-map from the irreducible `V` is injective.  The proof of (ii), p. 269, says the same from
+   the statement of (i): "Remarquons que l'induite d'une représentation de carré intégrable est
+   unitaire donc semi-simple. Un sous-quotient est donc aussi sous-module et quotient."  The proof
+   on p. 269 invokes Lemme III.3.2 (proved p. 268), which in turn rests on Prop. III.1.1 (p. 263,
+   stated without proof in Waldspurger 2003 with reference to Casselman's notes, Thm. 4.4.6, where
+   it is proved); the Bruhat–Tits remark on `M ∩ K` (p. 240) and induction in stages (p. 243) used
+   below are likewise recalled without proof in Waldspurger 2003.
 3. *Temperedness.*  P. 265 (§III.2): an admissible `π` is tempered if its coefficients lie in
    `𝒜^w(G)`, that is, `|f(g)| ≤ c Ξ(g) (1 + σ(g))^r` for some `c`, `r`.  In Lean `IsTempered π`
    says that the unitary representation `π` is irreducible and weakly contained in the left regular
