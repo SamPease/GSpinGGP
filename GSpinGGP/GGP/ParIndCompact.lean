@@ -273,6 +273,10 @@ theorem twistConj_apply (ν : L.aMDual) (T : (d.parInd D).H →L[ℂ] (d.parInd 
     (v : (d.parInd (D.unramTwist L hL ν)).H) :
     D.twistConj L hL ν T v = D.twistEquiv L hL ν (T ((D.twistEquiv L hL ν).symm v)) := rfl
 
+@[simp]
+theorem twistConj_zero (ν : L.aMDual) : D.twistConj L hL ν 0 = 0 :=
+  ContinuousLinearMap.ext fun _ => map_zero (D.twistEquiv L hL ν)
+
 /-! ## 4. Wave packets -/
 
 /-- **The wave packet** `f_T(g) = ∫_{i a*_{M,F}} μ(ν) Trace(π_ν(g⁻¹) T_ν) dν`, where
@@ -389,17 +393,11 @@ theorem isBiInvariant_wavePacket {μ : L.aMDual → ℝ} {K' : Subgroup ↥d.G}
     have h2 : π.ρ (k * g)⁻¹ ∘L S = π.ρ g⁻¹ ∘L (π.ρ k⁻¹ ∘L S) := by
       rw [mul_inv_rev, map_mul]; rfl
     rw [h2, h]
-  · -- `π((g k)⁻¹) T = π(k⁻¹) (π(g⁻¹) T) π(k)`
-    have h : S ∘L π.ρ k = S := (hT q.out _ hk).2
-    have hinv (k : ↥d.G) : π.ρ k⁻¹ ∘L π.ρ k = ContinuousLinearMap.id ℂ π.H := by
-      change π.ρ k⁻¹ * π.ρ k = 1
-      rw [← map_mul, inv_mul_cancel, map_one]
-    let U : π.H ≃L[ℂ] π.H := .ofContinuousLinearMap (π.ρ k⁻¹) (π.ρ k) (hinv k)
-      (by simpa only [inv_inv] using hinv k⁻¹)
-    refine Eq.trans (congrArg hilbertTrace ?_) (hilbertTrace_conj U (π.ρ g⁻¹ ∘L S))
-    have h2 : π.ρ (g * k)⁻¹ ∘L S = π.ρ k⁻¹ ∘L (π.ρ g⁻¹ ∘L (S ∘L π.ρ k)) := by
-      rw [h, mul_inv_rev, map_mul]; rfl
-    exact h2
+  · -- `Trace(π((g k)⁻¹) T) = Trace(π(k⁻¹) π(g⁻¹) T) = Trace(π(g⁻¹) T π(k⁻¹))`
+    have h : S ∘L π.ρ k⁻¹ = S := (hT q.out _ (K'.inv_mem hk)).2
+    have h2 : π.ρ (g * k)⁻¹ ∘L S = π.ρ k⁻¹ ∘L (π.ρ g⁻¹ ∘L S) := by
+      rw [mul_inv_rev, map_mul]; rfl
+    rw [h2, ← hilbertTrace_comp_monoidHom, ContinuousLinearMap.comp_assoc, h]
 
 end ParIndData
 

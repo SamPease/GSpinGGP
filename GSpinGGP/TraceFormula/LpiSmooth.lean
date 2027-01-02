@@ -452,9 +452,7 @@ private theorem contDiff_Lpi_twistEquiv_shift_coe {χ : CentralCharOn d} (ψ : N
       (Eventually.of_forall fun q =>
         hasFTaylorSeriesUpToOn_univ_iff.2 ((hcd _).mul contDiff_const).ftaylorSeries)
     have hS : MeasurableSet S :=
-      (isClosed_le (continuous_comp_out_of_invariant _ d.continuous_lam fun _ _ ha => by
-        rw [d.lam_mul, d.lam_eq_zero_of_mem_AGH (Subgroup.mem_subgroupOf.1 ha), add_zero]).norm
-        continuous_const).measurableSet
+      (isClosed_le d.continuous_lam_out.norm continuous_const).measurableSet
     refine ae_restrict_of_forall_mem hS fun q hq x _ i _ => ?_
     change ‖iteratedFDeriv ℝ i (fun y => coeff y (Quotient.out q : ↥d.H) *
       d.xi ψ.toAddChar (Quotient.out q)) x‖ ≤ bound i q
@@ -644,6 +642,20 @@ theorem LpiOp_smulRight (π : UnitaryRep ↥d.G) (e e' : π.H) :
   have hcomp : π.ρ g⁻¹ ∘L (innerSL ℂ e').smulRight e = (innerSL ℂ e').smulRight (π.ρ g⁻¹ e) := by
     ext v; simp
   rw [hcomp, hilbertTrace_innerSL_smulRight, d.matCoeff_eq_inner_inv]
+
+/-- `𝓛_π(c T) = c 𝓛_π(T)`. -/
+theorem LpiOp_smul (π : UnitaryRep ↥d.G) (c : ℂ) (T : π.H →L[ℂ] π.H) :
+    d.LpiOp χ ψ IW π (c • T) = c * d.LpiOp χ ψ IW π T := by
+  unfold LpiOp
+  rw [← xiIntegral_smul]
+  congr 1
+  funext g
+  rw [ContinuousLinearMap.comp_smul, hilbertTrace_smul]
+  rfl
+
+@[simp]
+theorem LpiOp_zero (π : UnitaryRep ↥d.G) : d.LpiOp χ ψ IW π 0 = 0 := by
+  simpa only [zero_smul, zero_mul] using d.LpiOp_smul χ ψ IW π 0 0
 
 /-- Naturality of `LpiOp` under unitary equivalences. -/
 theorem LpiOp_conj {π π' : UnitaryRep ↥d.G} (U : π.H ≃ₗᵢ[ℂ] π'.H)

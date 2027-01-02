@@ -31,7 +31,7 @@ Corollary 6.3.8, p. 60, for the smooth induction `i_P^G(σ^∞)`, which is ident
 vectors of `i_P^G(σ)` in `ParIndData.smoothIndEquivParInd`). They are the axioms
 `cartier_admissible_leviQuot` and `casselman_isFiniteLength_smoothInd`; the latter is applied in
 `TraceFormula/ParIndSmoothFiniteLength.lean`, which proves `hc_vMult_eq_mult_parInd`.
-`exists_leviFactor` is in `TraceFormula/Spectral.lean`.
+`exists_leviFactor` is in `GGP/LeviFactor.lean`.
 -/
 
 namespace GSpinGGP

@@ -39,6 +39,7 @@ additivity (`GSpinGGP.hilbertTrace_add`) needs both operands nuclear.
 * `GSpinGGP.hilbertTrace_add`, `GSpinGGP.hilbertTrace_smul`: linearity on nuclear operators.
 * `GSpinGGP.hilbertTrace_smulRight`, `GSpinGGP.hilbertTrace_innerSL_smulRight`: rank-one operators.
 * `GSpinGGP.hilbertTrace_comp_comm`: `tr (A T) = tr (T A)` for `T` nuclear.
+* `GSpinGGP.hilbertTrace_comp_equiv`: `tr (T U) = tr (U T)` for `U` invertible, `T` bounded.
 * `GSpinGGP.hilbertTrace_eq_trace`: in finite dimension, `hilbertTrace` is `LinearMap.trace`.
 * `GSpinGGP.hilbertTrace_id_of_not_finiteDimensional`: the identity of an infinite-dimensional
   Hilbert space is not trace class, so its trace is the junk value `0`.
@@ -194,6 +195,25 @@ theorem hilbertTrace_conj {D : Type*} [NormedAddCommGroup D] [InnerProductSpace 
     convert h2 using 1
     ext v
     simp
+
+/-- **Cyclicity for an invertible operator** `U : E ≃ D` and every bounded `T : D → E`, nuclear or
+not: `tr (T U) = tr (U T)`. -/
+theorem hilbertTrace_comp_equiv {D : Type*} [NormedAddCommGroup D] [InnerProductSpace 𝕜 D]
+    [CompleteSpace D] (T : D →L[𝕜] E) (U : E ≃L[𝕜] D) :
+    hilbertTrace (T ∘L (U : E →L[𝕜] D)) = hilbertTrace ((U : E →L[𝕜] D) ∘L T) := by
+  rw [← hilbertTrace_conj U]
+  congr 1
+  ext v
+  simp
+
+/-- `tr (T ρ(g)) = tr (ρ(g) T)` for a homomorphism `ρ` from a group to the bounded operators. -/
+theorem hilbertTrace_comp_monoidHom {G : Type*} [Group G] (ρ : G →* (E →L[𝕜] E)) (T : E →L[𝕜] E)
+    (g : G) : hilbertTrace (T ∘L ρ g) = hilbertTrace (ρ g ∘L T) := by
+  have hinv (k : G) : ρ k⁻¹ ∘L ρ k = ContinuousLinearMap.id 𝕜 E := by
+    change ρ k⁻¹ * ρ k = 1
+    rw [← map_mul, inv_mul_cancel, map_one]
+  exact hilbertTrace_comp_equiv T (.ofContinuousLinearMap (ρ g) (ρ g⁻¹)
+    (by simpa only [inv_inv] using hinv g⁻¹) (hinv g))
 
 /-- The identity of an infinite-dimensional Hilbert space is not trace class; its trace is the
 junk value `0`. -/
