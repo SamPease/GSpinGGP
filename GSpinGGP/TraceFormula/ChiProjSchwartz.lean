@@ -24,8 +24,10 @@ A preimage of `f ∈ 𝒞(A_G(F)\G(F), χ⁻¹)` under `P_χ` is `κ f`, for a c
 
 **Three cases.**  The statements are the same over `ℝ` and `ℂ`.  There the first also needs the
 bounds for the derivatives `R(u) L(v) P_χ f = P_χ (R(u) L(v) f)`, and for the surjectivity `κ` has
-to be smooth with all derivatives `R(u) L(v) κ` bounded; the invariance under `K'` in
-`exists_chiProj_eq_of_isBiInvariant` is non-archimedean.
+to be smooth with all derivatives `R(u) L(v) κ` bounded.  Such a `κ` does not come from
+`IsLogNorm.exists_central_cutoff`; it is `φ ∘ H_G`, with `φ ∈ C_c^∞(𝔞_G)` and `H_G : G(F) → 𝔞_G` the
+Harish-Chandra homomorphism, whose derivatives are linear combinations of the `(∂^α φ) ∘ H_G`.  The
+invariance under `K'` in `exists_chiProj_eq_of_isBiInvariant` is non-archimedean.
 -/
 
 noncomputable section
@@ -125,25 +127,50 @@ theorem chiProj_mem_HCSchwartzChi (IW : d.IwasawaDatum) {f : ↥d.G → ℂ}
         have := (pow_pos hι n).ne'
         field_simp
 
+/-- A function that is bi-invariant under a compact subgroup `K'` and under an open subgroup `K₁` is
+bi-invariant under a compact open subgroup containing `K'`. -/
+private theorem exists_compactOpen_ge_of_isBiInvariant {f : ↥d.G → ℂ} {K' K₁ : Subgroup ↥d.G}
+    (hK'c : IsCompact (K' : Set ↥d.G)) (hK' : IsBiInvariant K' f)
+    (hK₁o : IsOpen (K₁ : Set ↥d.G)) (hK₁ : IsBiInvariant K₁ f) :
+    ∃ K : Subgroup ↥d.G, IsOpen (K : Set ↥d.G) ∧ IsCompact (K : Set ↥d.G) ∧ K' ≤ K ∧
+      IsBiInvariant K f := by
+  have := totallyDisconnectedSpace_subgroup F d.ambient d.G
+  obtain ⟨K₂, ho, hc, hle⟩ := exists_compactOpenSubgroup_ge K' hK'c
+  -- the group of all `k` under which `f` is invariant on both sides
+  let H : Subgroup ↥d.G :=
+    { carrier := {k | ∀ g, f (k * g) = f g ∧ f (g * k) = f g}
+      one_mem' := fun g => by simp
+      mul_mem' := fun {a b} ha hb g => by
+        rw [mul_assoc, (ha _).1, (hb _).1, ← mul_assoc, (hb _).2, (ha _).2]
+        exact ⟨rfl, rfl⟩
+      inv_mem' := fun {a} ha g => by
+        rw [← (ha (a⁻¹ * g)).1, ← (ha (g * a⁻¹)).2, mul_inv_cancel_left, inv_mul_cancel_right]
+        exact ⟨rfl, rfl⟩ }
+  have hHo : IsOpen (H : Set ↥d.G) := Subgroup.isOpen_mono (fun k hk => hK₁ k hk) hK₁o
+  exact ⟨K₂ ⊓ H, ho.inter hHo, hc.inter_right (H.isClosed_of_isOpen hHo),
+    le_inf hle fun k hk => hK' k hk, fun k hk => hk.2⟩
+
 /-- **Surjectivity of `P_χ : 𝒞(G(F)) → 𝒞(A_G(F)\G(F), χ⁻¹)`, at a fixed level**: an
-`f ∈ 𝒞(A_G(F)\G(F), χ⁻¹)` that is bi-invariant under a compact open subgroup `K'` is `P_χ f₀` for a
+`f ∈ 𝒞(A_G(F)\G(F), χ⁻¹)` that is bi-invariant under a compact subgroup `K'` is `P_χ f₀` for a
 bi-`K'`-invariant `f₀ ∈ 𝒞(G(F))`.
 
-Proof: `f₀ = κ f` with the cutoff `κ` of `IsLogNorm.exists_central_cutoff`.
+Proof: `f` is bi-invariant under a compact open subgroup `K ⊇ K'`, and `f₀ = κ f` with the
+bi-`K`-invariant cutoff `κ` of `IsLogNorm.exists_central_cutoff`.
 
 Over `ℝ` and `ℂ` the statement is `exists_chiProj_eq`, without the level. -/
 theorem exists_chiProj_eq_of_isBiInvariant {IW : d.IwasawaDatum} {f : ↥d.G → ℂ}
-    (hf : f ∈ d.HCSchwartzChi χ IW) {K' : Subgroup ↥d.G} (hK'o : IsOpen (K' : Set ↥d.G))
+    (hf : f ∈ d.HCSchwartzChi χ IW) {K' : Subgroup ↥d.G}
     (hK'c : IsCompact (K' : Set ↥d.G)) (hK' : IsBiInvariant K' f) :
     ∃ f₀ : ↥d.G → ℂ, LocalIsSchwartz F IW.xiHC d.logNormG f₀ ∧ IsBiInvariant K' f₀ ∧
       chiProj d χ f₀ = f := by
-  obtain ⟨-, hχ, hdecay⟩ := (d.mem_HCSchwartzChi_iff χ).1 hf
+  obtain ⟨⟨K₁, hK₁o, -, hK₁⟩, hχ, hdecay⟩ := (d.mem_HCSchwartzChi_iff χ).1 hf
+  obtain ⟨K, hKo, hKc, hle, hK⟩ := exists_compactOpen_ge_of_isBiInvariant d hK'c hK' hK₁o hK₁
   obtain ⟨κ, C, hC, hκ, hκK, hκint, hκσ⟩ := d.isLogNorm_logNormG.exists_central_cutoff d.isClosed_AG
-    d.AG_le_center (isCompact_logNorm_le d.isClosed_G) hK'o hK'c
-  have hbi : IsBiInvariant K' ((fun g => (κ g : ℂ)) * f) := fun k hk g => by
-    simp only [Pi.mul_apply, hκK k hk g, hK' k hk g, and_self]
-  refine ⟨(fun g => (κ g : ℂ)) * f, localIsSchwartz_iff.2 ⟨⟨K', hK'o, hK'c, hbi⟩, fun n => ?_⟩,
-    hbi, chiProj_mul_of_integral_eq_one d χ (fun g => ?_) hχ⟩
+    d.AG_le_center (isCompact_logNorm_le d.isClosed_G) hKo hKc
+  have hbi : IsBiInvariant K ((fun g => (κ g : ℂ)) * f) := fun k hk g => by
+    simp only [Pi.mul_apply, hκK k hk g, hK k hk g, and_self]
+  refine ⟨(fun g => (κ g : ℂ)) * f, localIsSchwartz_iff.2 ⟨⟨K, hKo, hKc, hbi⟩, fun n => ?_⟩,
+    fun k hk => hbi k (hle hk), chiProj_mul_of_integral_eq_one d χ (fun g => ?_) hχ⟩
   · obtain ⟨M, hM⟩ := hdecay n
     refine ⟨C * (1 + C) ^ n * M, Set.forall_mem_range.2 fun g => ?_⟩
     have hM' : ‖f g‖ * (IW.xiHC g)⁻¹ * d.logNormModAG g ^ n ≤ M := hM ⟨g, rfl⟩
@@ -170,8 +197,8 @@ theorem exists_chiProj_eq_of_isBiInvariant {IW : d.IwasawaDatum} {f : ↥d.G →
 `P_χ f₀` for some `f₀ ∈ 𝒞(G(F))`. -/
 theorem exists_chiProj_eq {IW : d.IwasawaDatum} {f : ↥d.G → ℂ} (hf : f ∈ d.HCSchwartzChi χ IW) :
     ∃ f₀ : ↥d.G → ℂ, LocalIsSchwartz F IW.xiHC d.logNormG f₀ ∧ chiProj d χ f₀ = f := by
-  obtain ⟨⟨K', hK'o, hK'c, hK'⟩, -⟩ := (d.mem_HCSchwartzChi_iff χ).1 hf
-  obtain ⟨f₀, h1, -, h2⟩ := exists_chiProj_eq_of_isBiInvariant d χ hf hK'o hK'c hK'
+  obtain ⟨⟨K', -, hK'c, hK'⟩, -⟩ := (d.mem_HCSchwartzChi_iff χ).1 hf
+  obtain ⟨f₀, h1, -, h2⟩ := exists_chiProj_eq_of_isBiInvariant d χ hf hK'c hK'
   exact ⟨f₀, h1, h2⟩
 
 /-- **`P_χ(𝒞(G(F))) = 𝒞(A_G(F)\G(F), χ⁻¹)`.** -/
