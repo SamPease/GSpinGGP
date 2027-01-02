@@ -10,7 +10,7 @@ import GSpinGGP.TraceFormula.UnipotentConj
 # `J_M(x, f)` and `θ_f` for strongly cuspidal `f`: independence of `K`, invariance
 
 For `f ∈ C_c^∞(G(F))` strongly cuspidal (Waldspurger's *très cuspidale*) and
-`x ∈ M(F) ∩ G_reg(F)`, Waldspurger (Compos. Math. 146 (2010), Lemme 5.2, pp. 17–18) proves
+`x ∈ M(F) ∩ G_reg(F)`, Waldspurger (Compos. Math. 146 (2010), Lemme 5.2, pp. 1195–1196) proves
 * (i) `J_M(x, f)` does not depend on `K`;
 * (ii) `J_M(x, ^y f) = J_M(x, f)` for every `y ∈ G(F)`;
 ((i) is Beuzart-Plessis, Astérisque 418, Lemma 5.2.1(ii), p. 109; his (iv),
@@ -111,7 +111,7 @@ theorem IsCuspWeight.smul {φ : ↥d.G → ℝ} (h : L.IsCuspWeight φ) (c : ℝ
 
 variable (L)
 
-/-- **The weight identity behind Waldspurger 2010, Lemme 5.2 (i), (ii)** (pp. 17–18), as a
+/-- **The weight identity behind Waldspurger 2010, Lemme 5.2 (i), (ii)** (pp. 1195–1196), as a
 statement about our `v_M`: for good compact subgroups `K₁`, `K₂` and `y ∈ G(F)`,
 `g ↦ v^{K₁}_M(g y) − v^{K₂}_M(g)` is a finite sum of `IsCuspWeight` functions.
 
@@ -133,7 +133,7 @@ theorem exists_vM_sub_eq_sum_isCuspWeight (K₁ K₂ : d.GoodK L.toFlagLeviDatum
   sorry
 
 /-- **Strongly cuspidal functions kill `IsCuspWeight` weights** (Waldspurger 2010, proof of
-Lemme 5.2 (i), p. 18, "l'intégrale intérieure sur `U(F)` est nulle puisque `f` est très
+Lemme 5.2 (i), p. 1196, "l'intégrale intérieure sur `U(F)` est nulle puisque `f` est très
 cuspidale"): for `f ∈ C_c^∞(G(F))` strongly cuspidal, `x ∈ M(F) ∩ G_reg(F)` and `φ` left
 `M(F)`- and `U_Q(F)`-invariant,
 `∫_{G_x(F)\G(F)} f(g⁻¹ x g) φ(g) dg = 0`.
@@ -144,7 +144,12 @@ supported in `U(F) K` for a compact `K`, with `∫_{G_x(F)} α(c g) dc = 1` wher
 (`exists_whittU_invariant_cutoff`; the product map `U × G_x → G` is proper).  Then
 `∫_{G(F)} f(g⁻¹ x g) α(g) φ(g) dg` is the integral in question, by Weil's formula for
 `G_x(F)\G(F)`, and it is `0`, by Weil's formula for `U(F)\G(F)`, because
-`∫_{U(F)} f((u g)⁻¹ x (u g)) du = 0` (`integral_conj_mul_eq_zero_of_invariant`). -/
+`∫_{U(F)} f((u g)⁻¹ x (u g)) du = 0` (`integral_conj_mul_eq_zero_of_invariant`).
+
+The hypotheses on `f` and `μ` are those under which the integral is the intended one.  Without
+`f ∈ C_c^∞(G(F))` it need not converge, and for `μ` not a Haar measure there is no quotient measure;
+in both situations the left side is `0` by the default values of the integral and of
+`orbQuotMeasure`, so the equality says nothing. -/
 theorem integral_isCuspWeight_eq_zero {f : ↥d.G → ℂ} (hf : f ∈ testFunctions ↥d.G)
     (hcusp : IsStronglyCuspidalInline d f) {x : ↥d.G} (hx : x ∈ regularSet d.G d.lie)
     (hxM : x ∈ L.M) (μ : Measure ↥(d.centG x)) [μ.IsHaarMeasure] {φ : ↥d.G → ℝ}
@@ -178,23 +183,16 @@ theorem integral_isCuspWeight_eq_zero {f : ↥d.G → ℂ} (hf : f ∈ testFunct
     by_cases hg : f (g⁻¹ * x * g) = 0
     · simp [hg]
     · rw [hα1 g hg, Complex.ofReal_one, mul_one]
-  have hemb : ∀ g : ↥d.G, IsClosedEmbedding fun c : ↥(d.centG x) => (c : ↥d.G) * g :=
-    fun g => (Homeomorph.mulRight g).isClosedEmbedding.comp
-      (d.isClosed_centG x).isClosedEmbedding_subtypeVal
-  have hW := (d.orbQuotMeasure_spec μ).integral_complex Φ hΦc hsupp
-    (fun q => (hΦc.comp (hemb _).continuous).integrable_of_hasCompactSupport
-      (hsupp.comp_isClosedEmbedding (hemb _)))
-    (by
-      simp only [Subgroup.coe_subtype, hfib]
-      exact integrable_weight hx.1 hM hfc hf.2 hφ.continuous hφ.mul_left μ)
-  simp only [Subgroup.coe_subtype, hfib] at hW
-  exact hW.symm.trans h0
+  exact ((d.orbQuotMeasure_spec μ).integral_eq_of_isClosed (d.isClosed_centG x) hΦc hsupp hfib
+    (integrable_weight hx.1 hM hfc hf.2 hφ.continuous hφ.mul_left μ)).symm.trans h0
 
 /-- **Strongly cuspidal functions have vanishing orbital integrals at the regular elements of a
 proper Levi subgroup**: for `f ∈ C_c^∞(G(F))` strongly cuspidal and `x ∈ M(F) ∩ G_reg(F)`, `M`
 contained in a proper parabolic subgroup, `∫_{G_x(F)\G(F)} f(g⁻¹ x g) dg = 0`.  This is
-`integral_isCuspWeight_eq_zero` for the constant weight `φ = 1` (a term with `Q ≠ G` in
-Waldspurger's proof of Lemme 5.2). -/
+`integral_isCuspWeight_eq_zero` for the constant weight `φ = 1`, and it is the case `M = G` of
+Waldspurger 2010, Lemme 5.2 (iii), p. 1196 (Beuzart-Plessis, Astérisque 418, Lemma 5.2.1 (iii),
+p. 109) at a non-elliptic `x`.  Over `ℝ` and `ℂ` the same statement holds for strongly cuspidal
+`f ∈ C_c^∞(G(F))` in the smooth sense or `f ∈ 𝒞(G(F))`. -/
 theorem integral_orbit_eq_zero_of_isStronglyCuspidalInline {f : ↥d.G → ℂ}
     (hf : f ∈ testFunctions ↥d.G) (hcusp : IsStronglyCuspidalInline d f) {x : ↥d.G}
     (hx : x ∈ regularSet d.G d.lie) {L : d.ReducedLeviDatum} (hxM : x ∈ L.M)

@@ -6,7 +6,6 @@ import GSpinGGP.TraceFormula.RegularCentralizer
 import GSpinGGP.TraceFormula.UnipotentExp
 import GSpinGGP.TraceFormula.StronglyCuspidal
 import GSpinGGP.Foundations.FiltrationLinearPart
-import GSpinGGP.Foundations.DescentJacobianDet
 import GSpinGGP.Foundations.InvariantCutoff
 import GSpinGGP.Foundations.TwistedHaar
 import GSpinGGP.GGP.ParIndStages
@@ -18,12 +17,15 @@ Let `P = MU` be a flag parabolic of `G`, `x ∈ P(F)` regular, and `τ(u) = x⁻
 `u⁻¹ x u = x τ(u)`.  This file proves the change of variables `u ↦ τ(u)` on `U(F)` and the vanishing
 of the inner integral in Waldspurger's proof that weighted orbital integrals of strongly cuspidal
 functions do not depend on `K` (Compositio Math. 146 (2010), §5.1 and Lemme 5.2, pp. 1195–1196).
-`F` is `p`-adic.
+
+`F` is `p`-adic, as in the files this one builds on.  Over `F = ℝ, ℂ` the statements on `G_x ∩ U`,
+`τ`, compactness and the cutoff function are the same (the cutoff function is only asked to be
+continuous), and the vanishing statements hold for strongly cuspidal `f ∈ C_c^∞(G(F))` in the smooth
+sense or `f ∈ 𝒞(G(F))` (Beuzart-Plessis, Astérisque 418, §5.1–§5.2, pp. 107–109).
 
 * `centG_inf_whittU`: `G_x ∩ U = 1`.
 * `exists_conj_eq_mul_of_mem_whittU`, `exists_homeomorph_twistedConj`: `τ` is onto `U(F)`, and a
   homeomorphism of `U(F)`.
-* `isMulRightInvariant_haar_whittU`: `U(F)` is unimodular.
 * `integral_conj_eq_zero_of_isStronglyCuspidalInline`: conjugates of strongly cuspidal functions are
   strongly cuspidal.
 * `integral_whittU_conj_eq_zero`: `∫_{U(F)} f((u g)⁻¹ x (u g)) du = 0` for `f` strongly cuspidal and
@@ -46,31 +48,6 @@ set_option linter.style.numericProjections false
 namespace GSpinGGP
 
 /-! ## 1. The weight filtration is stable under the parabolic subgroup -/
-
-/-- **`Ad(g)` preserves the weight filtration of `C(V)`** attached to an isotropic flag, for `g` in
-the stabilizer of the flag: `g ι(v) g⁻¹ = ι(P(g) v)`, and `P(g)` preserves the steps of the
-filtration of `V`. -/
-theorem gConj_mem_wtFil {K V : Type*} [Field K] [Invertible (2 : K)] [AddCommGroup V] [Module K V]
-    [FiniteDimensional K V] {Q : QuadraticForm K V} {Fl : IsotropicFlag Q} {g : GSpin Q}
-    (hg : g ∈ flagStab Fl) {j : ℤ} {X : CliffordAlgebra Q} (hX : X ∈ wtFil Q (flagWt Fl) j) :
-    gConj g X ∈ wtFil Q (flagWt Fl) j := by
-  induction hX using Submodule.span_induction with
-  | zero => rw [gConj_zero]; exact zero_mem _
-  | add X Y _ _ hX hY => rw [gConj_add]; exact add_mem hX hY
-  | smul r X _ hX => rw [gConj_smul]; exact Submodule.smul_mem _ r hX
-  | mem X hX =>
-    obtain ⟨l, hl, hj, rfl⟩ := hX
-    have h : ∀ l : List (ℤ × V), (∀ p ∈ l, p.2 ∈ flagWt Fl p.1) →
-        gConj g (l.map fun p => CliffordAlgebra.ι Q p.2).prod ∈
-          wtFil Q (flagWt Fl) (l.map Prod.fst).sum := by
-      intro l hl
-      induction l with
-      | nil => simpa [gConj_one] using algebraMap_mem_wtFil (Q := Q) (1 : K) le_rfl
-      | cons p l ih =>
-        simp only [List.map_cons, List.prod_cons, List.sum_cons, gConj_mul, gConj_ι]
-        exact ι_mul_mem_wtFil (flagStab_mapsTo_flagWt hg _ (hl p (by simp)))
-          (ih fun q hq => hl q (by simp [hq]))
-    exact wtFil_anti hj (h l hl)
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 
@@ -119,13 +96,6 @@ theorem centG_inf_whittU (hx : x ∈ regularSet d.G d.lie) (FW : IsotropicFlag d
   have h1 : (d.unipIncl FW FV v : d.ambient) = 1 := by
     rw [← exp_log hnil, h0, exp_zero]
   exact Subgroup.mem_bot.2 (Subtype.ext (Units.ext h1))
-
-/-- `x⁻¹ u x ∈ U(F)` for `x ∈ P(F)`, `u ∈ U(F)`. -/
-theorem inv_mul_mul_mem_whittU (hxP : x ∈ d.whittB FW FV) {u : ↥d.G}
-    (hu : u ∈ d.whittU FW FV) : x⁻¹ * u * x ∈ d.whittU FW FV := by
-  have h := (Subgroup.normal_subgroupOf_iff (d.whittU_le_whittB FW FV)).1
-    (d.whittU_normal FW FV) u x⁻¹ hu ((d.whittB FW FV).inv_mem hxP)
-  rwa [inv_inv] at h
 
 /-- The automorphism `u ↦ x⁻¹ u x` of `U(F)`, as an endomorphism, for `x ∈ P(F)`. -/
 private def conjInvU (hxP : x ∈ d.whittB FW FV) : ↥(d.whittU FW FV) →* ↥(d.whittU FW FV) where
@@ -230,7 +200,7 @@ private theorem surjective_conjInvU_inv_mul (hx : x ∈ regularSet d.G d.lie)
     rw [hm] at h
     exact (Submodule.mem_bot F).2 (Subtype.ext ((Submodule.mem_bot F).1 h))
   set ℓ : ↥(d.lieUnip FW FV) →ₗ[F] ↥(d.lieUnip FW FV) :=
-    LinearMap.id - conjAdOn (d.lieUnip FW FV) ((x⁻¹ : ↥d.G) : d.ambientˣ)
+    LinearMap.id - (conjAd F ((x⁻¹ : ↥d.G) : d.ambientˣ)).toLinearMap.restrict
       fun X hX => conjAd_mem_lieUnip hxP' hX
   have hℓ : ∀ k, ∀ r ∈ Fil k, ∃ M ∈ Fil k, ℓ M = r := fun k r hr => by
     obtain ⟨M, hM, hMk, hMr⟩ := exists_sub_conjAd_inv_eq hx hxP r.2 hr
@@ -264,20 +234,6 @@ theorem exists_conj_eq_mul_of_mem_whittU (hx : x ∈ regularSet d.G d.lie)
   group
 
 /-! ## 3. `τ(u) = x⁻¹ u⁻¹ x u` is a homeomorphism of `U(F)` -/
-
-/-- `U(F)` is second countable, as a subspace of `G(F)`. -/
-instance secondCountableTopology_whittU (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV) :
-    SecondCountableTopology ↥(d.whittU FW FV) :=
-  IsEmbedding.subtypeVal.secondCountableTopology
-
-/-- **`U(F)` is unimodular**: all powers of an element of `U(F)` lie in one compact set
-(`exists_isCompact_zpow_of_mem_whittU`), so the modular character is trivial. -/
-theorem isMulRightInvariant_haar_whittU (FW : IsotropicFlag d.QW) (FV : IsotropicFlag d.QV) :
-    (Measure.haar : Measure ↥(d.whittU FW FV)).IsMulRightInvariant := ⟨fun u => by
-  obtain ⟨C, hC, hCu⟩ := exists_isCompact_zpow_of_mem_whittU u.2
-  exact map_mul_right_haar_of_zpow_mem_compact
-    ((d.isClosed_whittU FW FV).isClosedEmbedding_subtypeVal.isCompact_preimage hC)
-    fun k => by simpa using hCu k⟩
 
 /-- `τ` is injective: if `τ(u) = τ(v)`, then `v u⁻¹ ∈ G_x ∩ U = 1`. -/
 private theorem injective_conjInvU_inv_mul (hx : x ∈ regularSet d.G d.lie)
@@ -315,13 +271,6 @@ theorem exists_homeomorph_twistedConj (hx : x ∈ regularSet d.G d.lie)
 
 /-! ## 4. The inner integral -/
 
-/-- A conjugate of a proper parabolic subgroup is proper. -/
-theorem IsProperFlagPair.conj (hP : d.IsProperFlagPair FW FV) (g : ↥d.G) :
-    d.IsProperFlagPair (FW.conj (d.fst g)) (FV.conj (d.snd g)) := fun h => hP <| by
-  rw [whittB_conj] at h
-  refine Subgroup.map_injective (MulAut.conj g).injective (h.trans ?_)
-  exact (Subgroup.map_top_of_surjective _ (MulAut.conj g).surjective).symm
-
 /-- **Conjugates of a strongly cuspidal function are strongly cuspidal** (Waldspurger 2010, §5.1,
 p. 1195, "Si `f` est très cuspidale, `^g f` l'est pour tout `g ∈ G(F)`"), in the form
 `∫_{U(F)} f(g⁻¹ p u g) du = 0` for `p ∈ P(F)`: conjugation by `g⁻¹` carries `P`, `U` and a Haar
@@ -337,20 +286,11 @@ theorem integral_conj_eq_zero_of_isStronglyCuspidalInline {f : ↥d.G → ℂ}
       g⁻¹ * u * g⁻¹⁻¹ := fun _ => rfl
   have hp' : g⁻¹ * p * g⁻¹⁻¹ ∈ d.whittB (FW.conj (d.fst g⁻¹)) (FV.conj (d.snd g⁻¹)) := by
     rw [whittB_conj]; exact ⟨p, hp, rfl⟩
-  have hH : ((Measure.haar : Measure ↥(d.whittU FW FV)).map e).IsHaarMeasure :=
-    e.toMulEquiv.isHaarMeasure_map _ e.continuous e.symm.continuous
   have h0 := hcusp _ _ (hP.conj g⁻¹) _ hp'
-  calc ∫ u : ↥(d.whittU FW FV), f (g⁻¹ * (p * u) * g) ∂Measure.haar
-      = ∫ u, f (g⁻¹ * p * g⁻¹⁻¹ * (e u : ↥d.G)) ∂Measure.haar := by
-        refine integral_congr_ae (.of_forall fun u => congrArg f ?_)
-        rw [he]; group
-    _ = ∫ v, f (g⁻¹ * p * g⁻¹⁻¹ * (v : ↥d.G)) ∂(Measure.haar.map e) :=
-        (e.toHomeomorph.measurableEmbedding.integral_map
-          fun v : ↥(d.whittU (FW.conj (d.fst g⁻¹)) (FV.conj (d.snd g⁻¹))) =>
-            f (g⁻¹ * p * g⁻¹⁻¹ * (v : ↥d.G))).symm
-    _ = 0 := by
-        rw [Measure.isMulLeftInvariant_eq_smul (Measure.haar.map e) Measure.haar,
-          integral_smul_nnreal_measure, h0, smul_zero]
+  have h1 := integral_comp_cme e fun v => f (g⁻¹ * p * g⁻¹⁻¹ * (v : ↥d.G))
+  rw [h0, smul_zero] at h1
+  refine (integral_congr_ae (.of_forall fun u => congrArg f ?_)).trans h1
+  rw [he]; group
 
 /-- **The inner integral over `U(F)` vanishes** (Waldspurger 2010, proof of Lemme 5.2, p. 1196,
 "l'intégrale intérieure sur `U(F)` est nulle puisque `f` est très cuspidale"): for `f` strongly
@@ -362,10 +302,9 @@ theorem integral_whittU_conj_eq_zero {f : ↥d.G → ℂ} (hcusp : IsStronglyCus
     (hx : x ∈ regularSet d.G d.lie) (hP : d.IsProperFlagPair FW FV) (hxP : x ∈ d.whittB FW FV)
     (g : ↥d.G) :
     ∫ u : ↥(d.whittU FW FV), f (((u : ↥d.G) * g)⁻¹ * x * (u * g)) ∂Measure.haar = 0 := by
-  have := isMulRightInvariant_haar_whittU FW FV
   obtain ⟨τ, hτ⟩ := exists_homeomorph_twistedConj hx hxP
-  obtain ⟨c, -, -, hc⟩ := exists_map_haar_eq_smul_of_twisted (conjInvU hxP) τ fun u v =>
-    Subtype.ext <| by
+  obtain ⟨c, -, hc⟩ := exists_map_haar_eq_smul_of_twisted Measure.haar
+    (fun v => (conjInvU hxP v)⁻¹) τ fun u v => Subtype.ext <| by
       change ((τ (u * v) : ↥(d.whittU FW FV)) : ↥d.G) =
         (x⁻¹ * (v : ↥d.G) * x)⁻¹ * (τ u : ↥d.G) * v
       rw [hτ, hτ, Subgroup.coe_mul]
@@ -378,7 +317,7 @@ theorem integral_whittU_conj_eq_zero {f : ↥d.G → ℂ} (hcusp : IsStronglyCus
         (τ.measurableEmbedding.integral_map
           fun w : ↥(d.whittU FW FV) => f (g⁻¹ * (x * (w : ↥d.G)) * g)).symm
     _ = 0 := by
-        rw [hc, integral_smul_measure,
+        rw [hc, integral_smul_nnreal_measure,
           integral_conj_eq_zero_of_isStronglyCuspidalInline hcusp hP hxP g, smul_zero]
 
 /-! ## 5. Compactness, and the integral over `G(F)` -/
@@ -428,13 +367,12 @@ theorem exists_whittU_invariant_cutoff (hx : x ∈ regularSet d.G d.lie)
       (∃ K : Set ↥d.G, IsCompact K ∧ ∀ g, α g ≠ 0 → ∃ u ∈ d.whittU FW FV, ∃ k ∈ K, g = u * k) ∧
       ∀ g, f (g⁻¹ * x * g) ≠ 0 → ∫ c : ↥(d.centG x), α ((c : ↥d.G) * g) ∂μ = 1 := by
   have := isMulRightInvariant_of_mem_regularSet hx μ
-  have := isMulRightInvariant_haar_whittU FW FV
   obtain ⟨X, hX, hXs⟩ := exists_isCompact_conj_mem hx.1 hf
   obtain ⟨α, hαc, -, hαU, hαK, hα1⟩ := exists_continuous_invariant_cutoff
     (d.isClosed_centG x) (d.isClosed_whittU FW FV)
     (fun c hcx u hu => by
       simpa using inv_mul_mul_mem_whittU ((d.whittB FW FV).inv_mem (hc hcx)) hu)
-    μ Measure.haar
+    μ
     (fun C hC => by
       obtain ⟨D, hD, hDs⟩ := exists_isCompact_of_mul_mem hx hc hC
       exact ⟨D, hD, fun c hcx u hu h => (hDs c hcx u hu h).1⟩) hX
@@ -455,7 +393,7 @@ theorem integral_conj_mul_eq_zero_of_invariant {f : ↥d.G → ℂ} (hf : f ∈ 
     (hK : IsCompact K) (hψK : ∀ g, ψ g ≠ 0 → ∃ u ∈ d.whittU FW FV, ∃ k ∈ K, g = u * k) :
     HasCompactSupport (fun g => f (g⁻¹ * x * g) * ψ g) ∧
       ∫ g, f (g⁻¹ * x * g) * ψ g ∂Measure.haar = 0 := by
-  have := isMulRightInvariant_haar_whittU FW FV
+  have := d.isMulRightInvariant_haar_whittU FW FV
   have hfc : Continuous f := hf.1.continuous
   set Φ : ↥d.G → ℂ := fun g => f (g⁻¹ * x * g) * ψ g with hΦ
   have hΦc : Continuous Φ := (hfc.comp (by fun_prop)).mul hψ
@@ -469,20 +407,13 @@ theorem integral_conj_mul_eq_zero_of_invariant {f : ↥d.G → ℂ} (hf : f ∈ 
     refine hg ⟨u, hDu u hu ⟨k * ((u * k)⁻¹ * x * (u * k)), ⟨k, hk, _, subset_tsupport f
       (left_ne_zero_of_mul hne), rfl⟩, k⁻¹, Set.inv_mem_inv.2 hk, ?_⟩, k, hk, rfl⟩
     group
-  have hemb : ∀ g : ↥d.G, IsClosedEmbedding fun u : ↥(d.whittU FW FV) => (u : ↥d.G) * g :=
-    fun g => (Homeomorph.mulRight g).isClosedEmbedding.comp
-      (d.isClosed_whittU FW FV).isClosedEmbedding_subtypeVal
   have hfib : ∀ g, ∫ u : ↥(d.whittU FW FV), Φ ((u : ↥d.G) * g) ∂Measure.haar = 0 := fun g => by
     simp only [hΦ, hψU _ (Subtype.prop _)]
     rw [integral_mul_const, integral_whittU_conj_eq_zero hcusp hx hP hxP g, zero_mul]
   refine ⟨hsupp, ?_⟩
-  have hW := (d.quotMeasureOn_spec (d.whittU FW FV) (d.isClosed_whittU FW FV)
-    Measure.haar).integral_complex Φ hΦc hsupp
-    (fun q => (hΦc.comp (hemb _).continuous).integrable_of_hasCompactSupport
-      (hsupp.comp_isClosedEmbedding (hemb _)))
-    (by simp only [Subgroup.coe_subtype, hfib]; exact integrable_zero _ _ _)
-  rw [hW]
-  simp only [Subgroup.coe_subtype, hfib, integral_zero]
+  rw [(d.quotMeasureOn_spec (d.whittU FW FV) (d.isClosed_whittU FW FV)
+    Measure.haar).integral_eq_of_isClosed (d.isClosed_whittU FW FV) hΦc hsupp hfib
+    (integrable_zero _ _ _), integral_zero]
 
 end GGPData
 

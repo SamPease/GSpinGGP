@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.TraceFormula.WeightedOrbital
 import GSpinGGP.GGP.RegularCentralizer
+import GSpinGGP.Foundations.CentralizerIsoProd
 
 /-!
 # `G_x(F)` for regular semisimple `x`
@@ -117,20 +118,12 @@ section Nilpotent
 
 local notation "𝔱" => lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient)
 
-/-- For `x` regular, `(𝔤_x)_X = 𝔤_x` for `X ∈ 𝔤_x`. -/
-theorem lieCentralizer_eq_self_of_regular (hx : x ∈ regularSet d.G d.lie) {X : d.ambient}
-    (hX : X ∈ 𝔱) : lieCentralizer 𝔱 X = 𝔱 :=
-  le_antisymm inf_le_left fun Y hY => mem_lieCentralizer.2
-    ⟨hY, isLieAbelian_iff_forall_commute.1 hx.2 X hX Y hY⟩
-
-/-- For `x` regular, the elements of `𝔤_x(F)` near `0` are regular semisimple in `𝔤_x`. -/
+/-- For `x` regular, the elements of `𝔤_x(F)` near `0` are regular semisimple in `𝔤_x`.  In fact all
+elements are (`isRegularSS_lieCentralizer_of_mem_regularSet` in `TraceFormula/CartanRegular.lean`,
+which depends on this file). -/
 theorem eventually_isRegularSS_of_regular (hx : x ∈ regularSet d.G d.lie) :
     ∀ᶠ Y in 𝓝 (0 : d.ambient), Y ∈ 𝔱 → IsRegularSS 𝔱 Y := by
-  have h0 : IsRegularSS 𝔱 (0 : d.ambient) := by
-    refine ⟨?_, by rw [lieCentralizer_eq_self_of_regular hx (zero_mem _)]; exact hx.2⟩
-    unfold IsSS
-    rw [LinearMap.mulLeft_zero_eq_zero]
-    exact Module.End.isSemisimple_zero
+  have h0 : IsRegularSS 𝔱 (0 : d.ambient) := isRegularSS_zero_of_isLieAbelian hx.2
   obtain ⟨t, ht, he⟩ := isOpen_induced_iff.1 (isOpen_setOf_isRegularSS_lieCentralizer d x hx.1)
   have h0t : (0 : d.ambient) ∈ t := by
     have : (0 : ↥𝔱) ∈ (Subtype.val ⁻¹' t : Set ↥𝔱) := by rw [he]; exact h0

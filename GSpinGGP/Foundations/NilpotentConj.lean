@@ -207,44 +207,6 @@ theorem log_sub_log_sub_mem_of_filtration {c : ℤ} (hc : 1 ≤ c) {a b : A} (ha
   rw [hb]
   exact add_pow_sub_pow_mem_of_filtration_one I hanti hmul hone hc ha hab i
 
-/-- **Left translation in exponential coordinates is triangular**: for nilpotent `N₀, N, N + M`
-of weight `≥ 1` and `M ∈ I c` (`c ≥ 1`), with `e^{N₀} e^N − 1`, `e^{N₀} e^{N+M} − 1` nilpotent,
-`log(e^{N₀} e^{N+M}) − log(e^{N₀} e^N) − M ∈ I (c + 1)`. -/
-theorem log_exp_mul_exp_add_sub_mem_of_filtration {c : ℤ} (hc : 1 ≤ c) {N₀ N M : A}
-    (hN₀ : N₀ ∈ I 1) (hN : N ∈ I 1) (hM : M ∈ I c) (hn₀ : IsNilpotent N₀) (hnN : IsNilpotent N)
-    (hnNM : IsNilpotent (N + M)) (ha : IsNilpotent (exp N₀ * exp N - 1))
-    (hb : IsNilpotent (exp N₀ * exp (N + M) - 1)) :
-    log (exp N₀ * exp (N + M)) - log (exp N₀ * exp N) - M ∈ I (c + 1) := by
-  have hy := exp_sub_one_mem_of_filtration I hanti hmul hone hN₀ hn₀
-  have hz := exp_sub_one_mem_of_filtration I hanti hmul hone hN hnN
-  have hr := exp_add_sub_exp_sub_mem_of_filtration I hanti hmul hone hc hN hM hnN hnNM
-  set y := exp N₀ - 1
-  set r := exp (N + M) - exp N - M
-  have hc0 : (0 : ℤ) ≤ c := by omega
-  -- `b − a = M + y M + (1 + y) r`
-  have hdiff : exp N₀ * exp (N + M) - exp N₀ * exp N - M = y * M + (1 + y) * r := by
-    simp only [y, r]; noncomm_ring
-  have hrest : exp N₀ * exp (N + M) - exp N₀ * exp N - M ∈ I (c + 1) := by
-    rw [hdiff]
-    refine add_mem (by simpa [add_comm] using hmul _ _ _ _ hy hM) ?_
-    have h1y : 1 + y ∈ I 0 := add_mem hone (hanti (by norm_num) hy)
-    simpa using hmul _ _ _ _ h1y hr
-  have hab : exp N₀ * exp (N + M) - exp N₀ * exp N ∈ I c := by
-    have := add_mem (hanti (by omega : c ≤ c + 1) hrest) hM
-    simpa using this
-  have ha1 : exp N₀ * exp N - 1 ∈ I 1 := by
-    have e : exp N₀ * exp N - 1 = y + (exp N - 1) + y * (exp N - 1) := by
-      simp only [y]; noncomm_ring
-    rw [e]
-    exact add_mem (add_mem hy hz) (hanti (by norm_num) (hmul _ _ _ _ hy hz))
-  have hlog := log_sub_log_sub_mem_of_filtration I hanti hmul hone hc ha1 hab ha hb
-  have e : log (exp N₀ * exp (N + M)) - log (exp N₀ * exp N) - M =
-      (log (exp N₀ * exp (N + M)) - log (exp N₀ * exp N) -
-        (exp N₀ * exp (N + M) - exp N₀ * exp N)) +
-      (exp N₀ * exp (N + M) - exp N₀ * exp N - M) := by abel
-  rw [e]
-  exact add_mem hlog hrest
-
 /-- **Products of exponentials in exponential coordinates are triangular in both factors**: for
 nilpotent `N', N' + M', N, N + M` of weight `≥ 1` with `M', M ∈ I c` (`c ≥ 1`), and `e^{N'} e^N`,
 `e^{N'+M'} e^{N+M}` unipotent,
@@ -286,6 +248,18 @@ theorem log_exp_add_mul_exp_add_sub_mem_of_filtration {c : ℤ} (hc : 1 ≤ c) {
     exact add_mem hy' (by simpa using hmul _ _ _ _ h1y' hy)
   have hlog := log_sub_log_sub_mem_of_filtration I hanti hmul hone hc ha1 hab ha hb
   simpa using add_mem hlog hrest
+
+/-- **Left translation in exponential coordinates is triangular**: for nilpotent `N₀, N, N + M`
+of weight `≥ 1` and `M ∈ I c` (`c ≥ 1`), with `e^{N₀} e^N − 1`, `e^{N₀} e^{N+M} − 1` nilpotent,
+`log(e^{N₀} e^{N+M}) − log(e^{N₀} e^N) − M ∈ I (c + 1)`: the case `M' = 0` of
+`log_exp_add_mul_exp_add_sub_mem_of_filtration`. -/
+theorem log_exp_mul_exp_add_sub_mem_of_filtration {c : ℤ} (hc : 1 ≤ c) {N₀ N M : A}
+    (hN₀ : N₀ ∈ I 1) (hN : N ∈ I 1) (hM : M ∈ I c) (hn₀ : IsNilpotent N₀) (hnN : IsNilpotent N)
+    (hnNM : IsNilpotent (N + M)) (ha : IsNilpotent (exp N₀ * exp N - 1))
+    (hb : IsNilpotent (exp N₀ * exp (N + M) - 1)) :
+    log (exp N₀ * exp (N + M)) - log (exp N₀ * exp N) - M ∈ I (c + 1) := by
+  simpa using log_exp_add_mul_exp_add_sub_mem_of_filtration I hanti hmul hone hc hN₀
+    (zero_mem (I c)) hN hM hn₀ (by rwa [add_zero]) hnN hnNM ha (by rwa [add_zero])
 
 end Filtration
 

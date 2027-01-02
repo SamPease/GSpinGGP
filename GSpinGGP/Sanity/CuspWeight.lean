@@ -15,7 +15,7 @@ torus `M` (`gl2Levi`) and the regular element `x = diag(c, 1)`, `c ≠ 1` (`gl2T
 * `gl2_integral_orbit_eq_zero`: all hypotheses except the one on `f` hold, so the orbital integral
   at `x` of every strongly cuspidal `f ∈ C_c^∞(G(F))` is `0`.  No explicit strongly cuspidal `f` is
   computed.
-* `exists_integral_orbit_ne_zero`: for every datum and every regular `x ∈ M(F)` some
+* `exists_integral_orbit_ne_zero`: for every datum and every regular `x` some
   `f ∈ C_c^∞(G(F))` has a nonzero orbital integral at `x`; so strong cuspidality cannot be dropped
   (`gl2_exists_not_isStronglyCuspidalInline`).
 -/
@@ -47,13 +47,12 @@ theorem gl2_integral_orbit_eq_zero {c : Fˣ} (hc : (c : F) ≠ 1) {f : ↥(𝔾)
     (gl2_torus_mem_regularSet hc) (gl2_torus_mem_M c)
     AxiomRedTeam.InducedCharacterCheck.gl2_proper gl2_M_le_whittB μ
 
-/-- **Some `f ∈ C_c^∞(G(F))` has a nonzero orbital integral at `x`**, for `x ∈ M(F)` regular: the
+/-- **Some `f ∈ C_c^∞(G(F))` has a nonzero orbital integral at `x`**, for every regular `x`: the
 indicator function of a compact open neighbourhood `V` of `x`.  Otherwise `g⁻¹ x g ∉ V` for almost
 all `g ∈ G_x(F)\G(F)`, and then the indicator function of a compact open neighbourhood of `1` in
 `{g | g⁻¹ x g ∈ V}` would have integral `0` over `G(F)`, by Weil's formula. -/
-theorem exists_integral_orbit_ne_zero {d : GGPData F} {L : d.ReducedLeviDatum} {x : ↥d.G}
-    (hx : x ∈ regularSet d.G d.lie) (hxM : x ∈ L.M) (μ : Measure ↥(d.centG x))
-    [μ.IsHaarMeasure] :
+theorem exists_integral_orbit_ne_zero {d : GGPData F} {x : ↥d.G}
+    (hx : x ∈ regularSet d.G d.lie) (μ : Measure ↥(d.centG x)) [μ.IsHaarMeasure] :
     ∃ f ∈ testFunctions ↥d.G,
       ∫ q, f ((CosetSpace.out (d.centG x).subtype q)⁻¹ * x * CosetSpace.out _ q)
         ∂d.orbQuotMeasure x μ ≠ 0 := by
@@ -74,8 +73,8 @@ theorem exists_integral_orbit_ne_zero {d : GGPData F} {L : d.ReducedLeviDatum} {
       (F₀ q : ℂ) := fun q => by
     by_cases h : (CosetSpace.out ι q)⁻¹ * x * CosetSpace.out ι q ∈ V <;> simp [F₀, h]
   have hint : Integrable (fun q => (F₀ q : ℂ)) (d.orbQuotMeasure x μ) := by
-    simpa [← hcoe] using integrable_weight hx.1 (centG_le_M L.toFlagLeviDatum hx hxM)
-      hf.1.continuous hf.2 (φ := fun _ => 1) continuous_const (fun _ _ _ => rfl) μ
+    simpa [← hcoe] using integrable_orbit_mul hx.1 hf.1.continuous hf.2
+      (φ := fun _ => 1) continuous_const (fun _ _ _ => rfl) μ
   have hF₀ : F₀ =ᵐ[d.orbQuotMeasure x μ] 0 := by
     refine (integral_eq_zero_iff_of_nonneg
       (fun q => Set.indicator_nonneg (fun _ _ => zero_le_one) _) hint.re).1 ?_
@@ -108,8 +107,7 @@ theorem gl2_exists_not_isStronglyCuspidalInline {c : Fˣ} (hc : (c : F) ≠ 1)
       ∫ q, f ((CosetSpace.out ((𝔾).centG ((𝔾).inr (gl2Torus c))).subtype q)⁻¹ *
           (𝔾).inr (gl2Torus c) * CosetSpace.out _ q)
         ∂(𝔾).orbQuotMeasure ((𝔾).inr (gl2Torus c)) μ ≠ 0 := by
-  obtain ⟨f, hf, h⟩ := exists_integral_orbit_ne_zero (L := 𝕃) (gl2_torus_mem_regularSet hc)
-    (gl2_torus_mem_M c) μ
+  obtain ⟨f, hf, h⟩ := exists_integral_orbit_ne_zero (gl2_torus_mem_regularSet hc) μ
   exact ⟨f, hf, fun hcusp => h (gl2_integral_orbit_eq_zero hc hf hcusp μ), h⟩
 
 end GSpinGGP.GGPData

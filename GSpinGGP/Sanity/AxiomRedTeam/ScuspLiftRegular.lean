@@ -143,7 +143,7 @@ private theorem eventually_eq_of_isLieQC_of_regular (hx : x ∈ regularSet d.G d
     (hX : IsSS F (X : d.ambient)) : ∀ᶠ Z in 𝓝 X, θ' Z = θ' X := by
   have := isTopologicalRing_of_moduleTopology F d.ambient
   obtain ⟨c, -, U, hU, hexp⟩ := hθ.2 X hX
-  have h𝔱 := GGPData.lieCentralizer_eq_self_of_regular hx X.2
+  have h𝔱 := lieCentralizer_eq_self_of_isLieAbelian hx.2 X.2
   have hsum : ∀ Y ∈ 𝔱, IsRegularSS 𝔱 Y →
       ∑ᶠ O, c O * jHat (lieGrpCentralizer (grpCentralizer d.G (x : d.ambientˣ)) (X : d.ambient))
         (lieCentralizer 𝔱 (X : d.ambient)) d.bilin ψ O Y = c (zeroOrbit _ _) := by

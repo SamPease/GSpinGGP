@@ -165,10 +165,6 @@ theorem isStronglyCuspidal_comp_isomAut (φW : d.QW.IsometryEquiv d.QW)
   have hp' : d.isomAut φW φV p ∈ d.whittB (FW.map φW) (FV.map φV) :=
     (d.isomAut_mem_whittB_map_iff φW φV FW FV p).2 hp
   obtain ⟨hint', hzero'⟩ := hf (FW.map φW) (FV.map φV) hprop' _ hp'
-  have : SecondCountableTopology ↥(d.whittU FW FV) :=
-    Topology.IsEmbedding.subtypeVal.secondCountableTopology
-  have : SecondCountableTopology ↥(d.whittU (FW.map φW) (FV.map φV)) :=
-    Topology.IsEmbedding.subtypeVal.secondCountableTopology
   let e := d.isomAutWhittU φW φV FW FV
   let g' : ↥(d.whittU (FW.map φW) (FV.map φV)) → ℂ :=
     fun u' => f (d.isomAut φW φV p * u'.val)
@@ -190,10 +186,6 @@ private theorem isStronglyCuspidalInline_comp_isomAut (φW : d.QW.IsometryEquiv 
     (d.isProperFlagPair_map_iff φW φV FW FV).2 hprop
   have hp' : d.isomAut φW φV p ∈ d.whittB (FW.map φW) (FV.map φV) :=
     (d.isomAut_mem_whittB_map_iff φW φV FW FV p).2 hp
-  have : SecondCountableTopology ↥(d.whittU FW FV) :=
-    Topology.IsEmbedding.subtypeVal.secondCountableTopology
-  have : SecondCountableTopology ↥(d.whittU (FW.map φW) (FV.map φV)) :=
-    Topology.IsEmbedding.subtypeVal.secondCountableTopology
   let e := d.isomAutWhittU φW φV FW FV
   let g' : ↥(d.whittU (FW.map φW) (FV.map φV)) → ℂ :=
     fun u' => f (d.isomAut φW φV p * u'.val)
