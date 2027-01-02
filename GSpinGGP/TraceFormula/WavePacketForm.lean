@@ -550,17 +550,11 @@ theorem xiIntegral_wavePacketChi (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum
     (hT_cont : ∀ ν ∈ L.chiSlice, Continuous fun x : ↥L.aMGDual => T (ν + x))
     (hT_bi : D.IsBiInvariantSectionOn L hL L.chiSlice K' T)
     (hT_per : ∀ ν ∈ L.chiSlice, ∀ γ ∈ L.dualLattice, T (ν + γ) = T ν) :
-    letI : MeasurableSpace L.iaMF := borel L.iaMF
-    haveI : BorelSpace L.iaMF := ⟨rfl⟩
-    Integrable (fun q : ↥L.chiTorus => (μ (q : L.iaMF).out : ℂ) *
-        d.LpiOp χ ψ IW (d.parInd (D.unramTwist L hL (q : L.iaMF).out))
-          (D.twistConj L hL (q : L.iaMF).out (T (q : L.iaMF).out)))
-      (Measure.addHaar : Measure ↥L.chiTorus) ∧
+    L.SliceIntegrable (fun ν => (μ ν : ℂ) *
+      d.LpiOp χ ψ IW (d.parInd (D.unramTwist L hL ν)) (D.twistConj L hL ν (T ν))) ∧
     d.xiIntegral χ ψ IW (D.wavePacketChi L hL μ T) =
-      ∫ q : ↥L.chiTorus, (μ (q : L.iaMF).out : ℂ) *
-        d.LpiOp χ ψ IW (d.parInd (D.unramTwist L hL (q : L.iaMF).out))
-          (D.twistConj L hL (q : L.iaMF).out (T (q : L.iaMF).out))
-        ∂(Measure.addHaar : Measure ↥L.chiTorus) := by
+      L.sliceIntegral fun ν => (μ ν : ℂ) *
+        d.LpiOp χ ψ IW (d.parInd (D.unramTwist L hL ν)) (D.twistConj L hL ν (T ν)) := by
   let _ : MeasurableSpace L.iaMF := borel L.iaMF
   have _ : BorelSpace L.iaMF := ⟨rfl⟩
   have hT : ContinuousOn T L.chiSlice := L.continuousOn_chiSlice hT_cont
@@ -575,6 +569,7 @@ theorem xiIntegral_wavePacketChi (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum
   -- one truncation radius for all the `ξ`-integrals
   obtain ⟨c, -, hc⟩ := d.exists_xiIntegral_eq_xiTrunc ψ K hKo hKc
   rw [hc χ IW _ hmem hbi c le_rfl]
+  unfold ReducedLeviDatum.SliceIntegrable ReducedLeviDatum.sliceIntegral
   have hR (q : ↥L.chiTorus) : d.LpiOp χ ψ IW (d.parInd (D.unramTwist L hL (q : L.iaMF).out))
       (D.twistConj L hL (q : L.iaMF).out (T (q : L.iaMF).out)) =
         ∫ h in {h : d.HmodAGH | ‖d.lam (Quotient.out h)‖ ≤ c},
@@ -604,19 +599,11 @@ theorem xiIntegral_wavePacketChi_translate (ψ : NontrivialAddChar F) (IW : d.Iw
     (hT_cont : ∀ ν ∈ L.chiSlice, Continuous fun x : ↥L.aMGDual => T (ν + x))
     (hT_bi : D.IsBiInvariantSectionOn L hL L.chiSlice K' T)
     (hT_per : ∀ ν ∈ L.chiSlice, ∀ γ ∈ L.dualLattice, T (ν + γ) = T ν) (x : ↥d.G) :
-    letI : MeasurableSpace L.iaMF := borel L.iaMF
-    haveI : BorelSpace L.iaMF := ⟨rfl⟩
-    Integrable (fun q : ↥L.chiTorus => (μ (q : L.iaMF).out : ℂ) *
-        d.LpiOp χ ψ IW (d.parInd (D.unramTwist L hL (q : L.iaMF).out))
-          (D.twistConj L hL (q : L.iaMF).out (T (q : L.iaMF).out) ∘L
-            (d.parInd (D.unramTwist L hL (q : L.iaMF).out)).ρ x⁻¹))
-      (Measure.addHaar : Measure ↥L.chiTorus) ∧
+    L.SliceIntegrable (fun ν => (μ ν : ℂ) * d.LpiOp χ ψ IW (d.parInd (D.unramTwist L hL ν))
+      (D.twistConj L hL ν (T ν) ∘L (d.parInd (D.unramTwist L hL ν)).ρ x⁻¹)) ∧
     d.xiIntegral χ ψ IW (fun g => D.wavePacketChi L hL μ T (g * x)) =
-      ∫ q : ↥L.chiTorus, (μ (q : L.iaMF).out : ℂ) *
-        d.LpiOp χ ψ IW (d.parInd (D.unramTwist L hL (q : L.iaMF).out))
-          (D.twistConj L hL (q : L.iaMF).out (T (q : L.iaMF).out) ∘L
-            (d.parInd (D.unramTwist L hL (q : L.iaMF).out)).ρ x⁻¹)
-        ∂(Measure.addHaar : Measure ↥L.chiTorus) := by
+      L.sliceIntegral fun ν => (μ ν : ℂ) * d.LpiOp χ ψ IW (d.parInd (D.unramTwist L hL ν))
+        (D.twistConj L hL ν (T ν) ∘L (d.parInd (D.unramTwist L hL ν)).ρ x⁻¹) := by
   obtain ⟨K, -, hKo, hKT⟩ := exists_biInvariant_comp_rho hK'o x⁻¹
   have hK : D.IsBiInvariantSectionOn L hL L.chiSlice K
       fun ν => T ν ∘L D.compactRho L hL ν x⁻¹ := fun ν hν => by
@@ -658,14 +645,10 @@ theorem form_apply_eq_integral_LpiOp (ψ : NontrivialAddChar F) (IW : d.IwasawaD
           ⟪w, (d.parInd (D.unramTwist L hL ν)).ρ (Quotient.out q) v⟫_ℂ ∂d.measGmodAG =
             ⟪w, D.twistConj L hL ν (T ν) v⟫_ℂ)
     (e u : ↥(localSmoothVectors F π₀)) (hu : S (u : π₀.H) = T 0 (S (e : π₀.H))) :
-    letI : MeasurableSpace L.iaMF := borel L.iaMF
-    haveI : BorelSpace L.iaMF := ⟨rfl⟩
     ℓ u = ∫ x : d.HGQuot, ℓ (localSmoothAction F π₀ (d.repHG x) e) *
-      (∫ q : ↥L.chiTorus, (μ (q : L.iaMF).out : ℂ) *
-        d.LpiOp χ ψ IW (d.parInd (D.unramTwist L hL (q : L.iaMF).out))
-          (D.twistConj L hL (q : L.iaMF).out (T (q : L.iaMF).out) ∘L
-            (d.parInd (D.unramTwist L hL (q : L.iaMF).out)).ρ (d.repHG x)⁻¹)
-        ∂(Measure.addHaar : Measure ↥L.chiTorus)) ∂d.weilMeasureHG := by
+      (L.sliceIntegral fun ν => (μ ν : ℂ) * d.LpiOp χ ψ IW (d.parInd (D.unramTwist L hL ν))
+        (D.twistConj L hL ν (T ν) ∘L (d.parInd (D.unramTwist L hL ν)).ρ (d.repHG x)⁻¹))
+      ∂d.weilMeasureHG := by
   have hadm := isAdmissible_parInd_of_isSquareIntegrable hsq
   have hπ : d.IsTemperedChi χ π₀ := .of_isometry ⟨weaklyContainedIn_parInd _
     (D.weaklyContainedIn_σ_of_isSquareIntegrable L hL hsq), hχ⟩ S hS

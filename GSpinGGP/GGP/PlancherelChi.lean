@@ -18,7 +18,8 @@ is the matrix Paley-Wiener theorem (Beuzart-Plessis, Astérisque 418, Theorem 2.
 
 * `HasWeakOpChi m π f S`: `π(f) = ∫_{A_G(F)\G(F)} f(g) π(g) dm(g)` is `S`, in the sense of
   coefficients of smooth vectors; `opOfChi m π f` is this operator.  The operator of
-  `g ↦ f(x⁻¹ g y)` is `π(x) π(f) π(y)⁻¹` (`HasWeakOpChi.translate`).
+  `g ↦ f(x⁻¹ g y)` is `π(x) π(f) π(y)⁻¹` (`HasWeakOpChi.translate`,
+  `opOfChi_translate`).
 * `ChiPlancherel χ m`: a system of representatives of the orbits that contain representations with
   central character `χ`, each with a base point that has central character `χ`, and the
   decomposition.
@@ -110,9 +111,8 @@ theorem HasWeakOpChi.translate {χ : CentralCharOn d} {m : Measure d.GmodAG} [m.
     (hf : IsChiEquivariant d χ f) {S : π.H →L[ℂ] π.H} (h : HasWeakOpChi m π f S) (x y : ↥d.G) :
     HasWeakOpChi m π (fun g => f (x⁻¹ * g * y)) (π.ρ x ∘L S ∘L π.ρ y⁻¹) := by
   intro v hv w hw
-  have hinner (u : π.H) : ⟪π.ρ x⁻¹ w, u⟫_ℂ = ⟪w, π.ρ x u⟫_ℂ := by
-    have h1 := π.isUnitary.inner_map_left x⁻¹ w u
-    rwa [inv_inv] at h1
+  have hinner (u : π.H) : ⟪π.ρ x⁻¹ w, u⟫_ℂ = ⟪w, π.ρ x u⟫_ℂ :=
+    (π.isUnitary.inner_map_right x w u).symm
   -- the coefficient of `f` at `π(y⁻¹) v`, `π(x⁻¹) w`, as a function on `A_G(F)\G(F)`
   let φ (g : ↥d.G) : ℂ := f g * ⟪π.ρ x⁻¹ w, π.ρ g (π.ρ y⁻¹ v)⟫_ℂ
   have hφa (a : ↥d.AG) (g : ↥d.G) : φ (a * g) = φ g := by
@@ -145,6 +145,30 @@ theorem HasWeakOpChi.translate {χ : CentralCharOn d} {m : Measure d.GmodAG} [m.
   rw [integral_mul_left_eq_self (fun q => φ (Quotient.out (q * (QuotientGroup.mk y : d.GmodAG)))),
     integral_mul_right_eq_self fun q : d.GmodAG => φ (Quotient.out q)]
   exact h2.trans (hinner _)
+
+/-- **The operator of a translate**: `π(f^{x,y}) = π(x) π(f) π(y)⁻¹` for `f^{x,y}(g) = f(x⁻¹ g y)`,
+if `f(a g) = χ(a)⁻¹ f(g)` for `a ∈ A_G(F)` and `π` has central character `χ`.  If `π(f)` is not
+defined, neither is `π(f^{x,y})`, and both sides are `0`. -/
+theorem opOfChi_translate {χ : CentralCharOn d} {m : Measure d.GmodAG} [m.IsMulLeftInvariant]
+    [m.IsMulRightInvariant] {π : UnitaryRep ↥d.G}
+    (hπ : HasCentralChar π d.AG fun a => ((χ.toHom a : Circle) : ℂ)) {f : ↥d.G → ℂ}
+    (hf : IsChiEquivariant d χ f) (x y : ↥d.G) :
+    opOfChi m π (fun g => f (x⁻¹ * g * y)) = π.ρ x ∘L opOfChi m π f ∘L π.ρ y⁻¹ := by
+  by_cases h : ∃ S, HasWeakOpChi m π f S
+  · obtain ⟨S, hS⟩ := h
+    rw [hS.opOfChi_eq, (hS.translate hπ hf x y).opOfChi_eq]
+  · have hf' : IsChiEquivariant d χ (fun g => f (x⁻¹ * g * y)) := fun a g => by
+      dsimp only
+      have hc := Subgroup.mem_center_iff.1 (d.AG_le_center a.property) x⁻¹
+      rw [← mul_assoc x⁻¹, hc, mul_assoc, mul_assoc, hf a, ← mul_assoc]
+    have h' : ¬ ∃ S, HasWeakOpChi m π (fun g => f (x⁻¹ * g * y)) S := by
+      rintro ⟨S', hS'⟩
+      have hback := hS'.translate hπ hf' x⁻¹ y⁻¹
+      have hfun : (fun g => f (x⁻¹ * ((x⁻¹)⁻¹ * g * y⁻¹) * y)) = f := funext fun g => by
+        simp only [inv_inv, mul_assoc, inv_mul_cancel_left, inv_mul_cancel, mul_one]
+      rw [hfun] at hback
+      exact h ⟨_, hback⟩
+    simp [opOfChi, h, h']
 
 /-- `π(f) = S` is carried to `π'(f) = U S U⁻¹` by a unitary equivalence `U : π ≃ π'`; the analogue
 on `G(F)` is `HasWeakOp.of_equiv`. -/

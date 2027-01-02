@@ -216,9 +216,8 @@ private theorem IsWavePacketSection.form_eq (ψ : NontrivialAddChar F) (IW : d.I
       hT.biInvariant.choose_spec.2 hT.invariant (h1.1 IW)
       (fun ν hν v hv w hw => (h1.2 ν hν v hv w hw).2) e u hu
   rw [key hT hu, key hT' hu']
-  refine integral_congr_ae (.of_forall fun x => congrArg _ (integral_congr_ae
-    (.of_forall fun q => congrArg _ ?_)))
-  exact h _ (L.mem_chiTorus_iff.1 q.2) _
+  exact integral_congr_ae (.of_forall fun x => congrArg _
+    (ReducedLeviDatum.sliceIntegral_congr fun ν hν => congrArg _ (h ν hν _)))
 
 end Embedding
 
