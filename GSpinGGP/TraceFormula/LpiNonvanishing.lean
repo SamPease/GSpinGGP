@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.GGP.AlignedLeviDatum
 import GSpinGGP.GGP.LinkedTwists
 import GSpinGGP.GGP.TemperedInduction
+import GSpinGGP.TraceFormula.InducedLpi
 import GSpinGGP.TraceFormula.MirabolicComparison
 import GSpinGGP.TraceFormula.WavePacketForm
 
@@ -15,8 +16,16 @@ Let `π ∈ Temp(G, χ)` have `m(π) ≠ 0`, and embed `π` in `i_P^G(σ)` with 
 
 * `LpiNeZero_of_mult_ne_zero_of_twist_invariance`: then `𝓛_π ≠ 0`, if the condition
   `𝓛_{π_ν} ≠ 0` on `π_ν = i_P^G(σ_{iν})` is invariant under `ν ↦ ν + x`, `x ∈ (a_M^G)^*`.
-  This is the implication `m(π) ≠ 0 ⇒ 𝓛_π ≠ 0` of Thesis Theorem 9.2.1 (Beuzart-Plessis,
-  Astérisque 418, Theorem 7.2.1, p. 163); the invariance is a consequence of Thesis Prop. 9.3.7.
+* `LpiNeZero_of_mult_ne_zero`, `LpiNeZero_iff_mult_ne_zero`: **Thesis Theorem 9.2.1**
+  (Beuzart-Plessis, Astérisque 418, Theorem 7.2.1, p. 163), `𝓛_π ≠ 0 ↔ m(π) ≠ 0` for
+  `π ∈ Temp(G, χ)`, discharging the twist-invariance hypothesis via Thesis Prop. 9.3.7
+  (`htwist_of_isTempIndData`, `ParIndData.isTempIndData_unramTwist`).
+* `ParIndData.mult_parInd_le_one_and_LpiNeZero_iff`: two steps of the proof of Thesis Cor. 9.5.1(i),
+  `m(i_Q^G(σ)) ≤ 1` and `𝓛_{i_Q^G(σ)} ≠ 0 ↔ m(i_Q^G(σ)) ≠ 0`, for `σ` irreducible tempered
+  (Beuzart-Plessis, Astérisque 418, proof of Cor. 7.6.1(i), pp. 183–184).
+* `mult_parInd_eq_mult_leviFactor_padic`: the `p`-adic case of Thesis Cor. 9.5.1(i)
+  (`m(i_Q^G(σ)) = m(σ̃)`), whose three-case statement `mult_parInd_eq_mult_leviFactor` in
+  `TraceFormula/Spectral.lean` remains open over `ℝ` and `ℂ`.
 
 The proof is that of Thesis §9.4 (Beuzart-Plessis §7.5, pp. 181–183), adapted to the full slice
 `L.chiTorus`, which in general has several connected components where the printed proof integrates
@@ -56,20 +65,6 @@ variable {d : GGPData F} {χ : CentralCharOn d}
 section Operators
 
 variable {π : UnitaryRep ↥d.G} (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum)
-
-/-- If `𝓛_π = 0` on `π^∞`, then `𝓛_π(T) = 0` for `T` bi-invariant under an open subgroup. -/
-private theorem LpiOp_eq_zero_of_not_LpiNeZero (hadm : IsAdmissible π)
-    (hmem : ∀ x ∈ localSmoothVectors F π, ∀ y ∈ localSmoothVectors F π,
-      d.matCoeff π x y ∈ d.WeakSchwartzChi χ IW)
-    (h0 : ¬ d.LpiNeZero χ ψ IW π) {K : Subgroup ↥d.G} (hKo : IsOpen (K : Set ↥d.G))
-    (hKc : IsCompact (K : Set ↥d.G)) {T : π.H →L[ℂ] π.H}
-    (hT : ∀ k ∈ K, π.ρ k ∘L T = T ∧ T ∘L π.ρ k = T) : d.LpiOp χ ψ IW π T = 0 := by
-  have := hadm K hKo hKc
-  have hs := fixedSpace_le_localSmoothVectors (F := F) π hKo
-  let b := stdOrthonormalBasis ℂ ↥(fixedSpace π K)
-  have h1 (i) : T (b i) ∈ localSmoothVectors F π := hs ((biInvariant_mem_fixedSpace hT).1 _)
-  rw [d.LpiOp_eq_sum_Lpi χ ψ IW hT b fun i => hmem _ (h1 i) _ (hs (b i).2)]
-  exact Finset.sum_eq_zero fun i _ => by_contra fun h => h0 ⟨_, h1 i, _, hs (b i).2, h⟩
 
 /-- `𝓛_π((S L_π T) π(x)) = 𝓛_π(S) 𝓛_π(T π(x))` for `𝓛_π` of rank at most one and `S`, `T`
 bi-invariant under a compact open subgroup. -/
@@ -227,21 +222,6 @@ section Steps
 
 variable {π : UnitaryRep ↥d.G} {S : π.H →ₗᵢ[ℂ] (d.parInd D).H}
 
-/-- Matrix coefficients of smooth vectors of `π_ν`, `ν` in the slice, lie in `𝒞^w`. -/
-private theorem matCoeff_mem (IW : d.IwasawaDatum) (hsq : L.IsSquareIntegrable (D.leviRep hL))
-    (hχ : HasCentralChar (d.parInd D) d.AG (fun a => ((χ.toHom a : Circle) : ℂ)))
-    {ν : L.aMDual} (hν : ν ∈ L.chiSlice) :
-    ∀ x ∈ localSmoothVectors F (d.parInd (D.unramTwist L hL ν)),
-      ∀ y ∈ localSmoothVectors F (d.parInd (D.unramTwist L hL ν)),
-        d.matCoeff (d.parInd (D.unramTwist L hL ν)) x y ∈ d.WeakSchwartzChi χ IW :=
-  fun _ hx _ hy => D.matCoeff_unramTwist_mem_weakSchwartzChi L hL IW
-    (isAdmissible_σ_of_isSquareIntegrable hsq)
-    (D.weaklyContainedIn_σ_of_isSquareIntegrable L hL hsq) hχ hν hx hy
-
-private theorem isAdmissible_parInd_unramTwist (hsq : L.IsSquareIntegrable (D.leviRep hL))
-    (ν : L.aMDual) : IsAdmissible (d.parInd (D.unramTwist L hL ν)) :=
-  isAdmissible_parInd_of_isSquareIntegrable (isSquareIntegrable_leviRep_unramTwist hsq ν)
-
 /-- The section `ν ↦ π_ν(1_K)` multiplies `S e`, `e ∈ π^K`, by `vol(K)` at `ν = 0`. -/
 private theorem testSection_indicator_apply {K : Subgroup ↥d.G} (hKo : IsOpen (K : Set ↥d.G))
     (hKc : IsCompact (K : Set ↥d.G)) (hS : ∀ g v, S (π.ρ g v) = (d.parInd D).ρ g (S v)) {e : π.H}
@@ -300,9 +280,8 @@ private theorem LpiNeZero_unramTwist_zero (ψ : NontrivialAddChar F) (IW : d.Iwa
     have hbi := D.isBiInvariantSection_testSection L hL
       (indicator_mem_testFunctions_of_isOpen hKo hKc) hKc
       (fun k hk g => ⟨indicator_subgroup_mul_left hk g, indicator_subgroup_mul_right hk g⟩) ν
-    rw [LpiOp_eq_zero_of_not_LpiNeZero ψ IW (isAdmissible_parInd_unramTwist hsq ν)
-      (matCoeff_mem IW hsq hχ hν) h hK₁o
-      (hKc.of_isClosed_subset (Subgroup.isClosed_of_isOpen _ hK₁o) hK₁) (hK₁T _ _ hbi),
+    rw [d.LpiOp_eq_zero_of_not_LpiNeZero χ ψ IW (isAdmissible_parInd_unramTwist hsq ν)
+      (matCoeff_unramTwist_mem IW hsq hχ hν) h hK₁o (hK₁T _ _ hbi),
       twistConj_zero, ContinuousLinearMap.zero_comp, LpiOp_zero]
   · rw [Set.indicator_of_notMem hν0]
 
@@ -338,7 +317,7 @@ private theorem LpiNeZero_of_sandwich_ne_zero (ψ : NontrivialAddChar F) (IW : d
     exact congrArg (fun v => A (T v)) (A.symm_apply_apply (S (e : π.H)))
   have h1 := d.LpiSandwichOn_apply_eq_sum χ ψ IW (S := D.twistConj L hL 0 T₁)
     (biInvariant_mem_fixedSpace hT₀).1 (fun x hx y hy =>
-      matCoeff_mem IW hsq hχ L.chiSlice.zero_mem x (hs hx) y (hs hy)) b (B e)
+      matCoeff_unramTwist_mem IW hsq hχ L.chiSlice.zero_mem x (hs hx) y (hs hy)) b (B e)
   rw [← hEq, hconj, hconj, he] at h1
   have h2 : A (T₃ (S (e : π.H))) ≠ 0 := fun h => hne (A.injective (h.trans (map_zero A).symm))
   obtain ⟨i, -, hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero (h1 ▸ h2)
@@ -372,7 +351,8 @@ private theorem LpiNeZero_of_LpiNeZero_unramTwist_zero (ψ : NontrivialAddChar F
     (indicator_mem_testFunctions_of_isOpen hKo hKc)
   obtain ⟨p, hp, q, hq, hpq⟩ := h0
   obtain ⟨f, hf, hfne⟩ := d.exists_LpiOp_opOf_ne_zero χ ψ IW
-    (isAdmissible_parInd_unramTwist hsq 0) (matCoeff_mem IW hsq hχ hz) (hrank hz) hp hq hpq
+    (isAdmissible_parInd_unramTwist hsq 0) (matCoeff_unramTwist_mem IW hsq hχ hz)
+    (hrank hz) hp hq hpq
   have hT₁ := isWavePacketSection_testSection (D := D) (L := L) (hL := hL) hf
   obtain ⟨K₀, hK₀o, hK₀⟩ := hT₀.biInvariant
   obtain ⟨K₁, hK₁o, hK₁⟩ := hT₁.biInvariant
@@ -413,7 +393,7 @@ private theorem LpiNeZero_of_LpiNeZero_unramTwist_zero (ψ : NontrivialAddChar F
   -- the identity `𝓛_{π_ν}(T³_ν π_ν(x)) = 𝓛_{π_ν}(T²_ν π_ν(x))`
   obtain ⟨hfin, hEq⟩ := hT₃eq ν hν
   rw [hEq, LpiOp_LpiSandwichOn_comp_rho ψ IW (isAdmissible_parInd_unramTwist hsq ν)
-    (matCoeff_mem IW hsq hχ hν) (hrank hν) hK₂o hK₂c (fun k hk => hbi₁ ν hν k (hK₂ hk))
+    (matCoeff_unramTwist_mem IW hsq hχ hν) (hrank hν) hK₂o hK₂c (fun k hk => hbi₁ ν hν k (hK₂ hk))
     (fun k hk => hbi₀ ν hν k (hK₂ hk)) x, ← LpiOp_smul]
   congr 1
   refine ContinuousLinearMap.ext fun v => ?_
@@ -470,6 +450,65 @@ theorem LpiNeZero_of_mult_ne_zero_of_twist_invariance (ψ : NontrivialAddChar F)
     (ParIndData.LpiNeZero_unramTwist_zero ψ IW hsq hχ (htwist L D hL hFW hFV hsq hχ) hS hℓ hKo hKc
       heK he) hS hℓ hKo hKc heK he
 
+/-- **`m(π) ≠ 0 ⇒ 𝓛_π ≠ 0`** for `π ∈ Temp(G, χ)` (Thesis Theorem 9.2.1; Beuzart-Plessis,
+Astérisque 418, Theorem 7.2.1, p. 163).
+
+Three cases: `F` `p`-adic; over `ℝ` the statement is the same, with continuous forms on the Fréchet
+space `π^∞`. -/
+theorem LpiNeZero_of_mult_ne_zero (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum)
+    {π : UnitaryRep ↥d.G} (hπ : IsTempCC d χ π) (hm : mult ψ d π ≠ 0) :
+    d.LpiNeZero χ ψ IW π :=
+  LpiNeZero_of_mult_ne_zero_of_twist_invariance ψ IW hπ hm
+    (htwist_of_isTempIndData ψ IW fun _ _ hL hFW hFV hsq hχ hprop _ hν =>
+      ParIndData.isTempIndData_unramTwist hL hsq hχ (hFW ▸ hFV ▸ hprop) hν)
+
+/-- **Thesis Theorem 9.2.1** (Beuzart-Plessis, Astérisque 418, Theorem 7.2.1, p. 163):
+for `π ∈ Temp(G, χ)`, `𝓛_π ≠ 0 ↔ m(π) ≠ 0`.
+
+Three cases: `F` `p`-adic; over `ℝ` the statement is the same, with continuous forms on the Fréchet
+space `π^∞`. -/
+theorem LpiNeZero_iff_mult_ne_zero (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum)
+    {π : UnitaryRep ↥d.G} (hπ : IsTempCC d χ π) :
+    d.LpiNeZero χ ψ IW π ↔ mult ψ d π ≠ 0 :=
+  ⟨fun ⟨_, ha, _, hb, hab⟩ => d.mult_ne_zero_of_Lpi_ne_zero ψ IW hπ.isTemperedChi ha hb hab,
+    LpiNeZero_of_mult_ne_zero ψ IW hπ⟩
+
+/-- **`m(i_Q^G(σ)) ≤ 1`, and `𝓛_{i_Q^G(σ)} ≠ 0 ↔ m(i_Q^G(σ)) ≠ 0`, for `σ` irreducible tempered**
+(two steps of the proof of Thesis Cor. 9.5.1(i); Beuzart-Plessis, Astérisque 418, proof of
+Cor. 7.6.1(i), pp. 183–184).
+
+Three cases: `F` `p`-adic; over `ℝ` the statement is the same, with continuous forms on the Fréchet
+space `π^∞`. -/
+theorem ParIndData.mult_parInd_le_one_and_LpiNeZero_iff (D : d.ParIndData) (hσ : IsTempered D.σ)
+    {χ : CentralCharOn d} (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum)
+    (hχ : HasCentralChar (d.parInd D) d.AG (fun a => ((χ.toHom a : Circle) : ℂ))) :
+    mult ψ d (d.parInd D) ≤ 1 ∧
+      (d.LpiNeZero χ ψ IW (d.parInd D) ↔ mult ψ d (d.parInd D) ≠ 0) :=
+  D.mult_parInd_le_one_and_LpiNeZero_iff_of_h921 hσ ψ IW hχ
+    fun _ hτ hm => LpiNeZero_of_mult_ne_zero ψ IW hτ hm
+
 end GGPData
+
+/-- **Thesis Cor. 9.5.1(i), `p`-adic case** (Beuzart-Plessis, Astérisque 418, Cor. 7.6.1(i),
+pp. 183–184): `m(i_Q^G(σ)) = m(σ̃)` for `σ` irreducible tempered on the Levi of a proper parabolic
+and `σ̃` its `G̃`-factor.
+
+Three cases: `F` `p`-adic.  The three-case statement `mult_parInd_eq_mult_leviFactor` in
+`TraceFormula/Spectral.lean` remains open over `ℝ` and `ℂ`; this is its `p`-adic case. -/
+theorem mult_parInd_eq_mult_leviFactor_padic (ψ : NontrivialAddChar F) (d : GGPData F)
+    {η : CentralCharOn d} {D : d.ParIndData} (hD : d.IsTempIndData η D) {d' : GGPData F}
+    {σ' : UnitaryRep ↥d'.G} (hσ' : IsTempered σ') (hf : d.IsLeviFactor D.FW D.FV d' D.σ σ') :
+    mult ψ d (d.parInd D) = mult ψ d' σ' := by
+  obtain ⟨IW⟩ := d.exists_iwasawaDatum
+  obtain ⟨IW'⟩ := d'.exists_iwasawaDatum
+  obtain ⟨h1, h2⟩ :=
+    D.mult_parInd_le_one_and_LpiNeZero_iff hD.tempered ψ IW hD.hasCentralChar_parInd
+  have hCC := centralCharOf_spec d' σ' hσ' (GGPData.IsLeviFactor.isTrivialOn_AGH d hD hf)
+  have h3 := GGPData.LpiNeZero_parInd_iff_leviFactor hD hσ'.1 hCC.isTemperedChi hf ψ IW IW'
+  have h4 := h2.symm.trans (h3.trans (GGPData.LpiNeZero_iff_mult_ne_zero ψ IW' hCC))
+  have h5 : mult ψ d' σ' ≤ 1 := by
+    rw [mult_eq_multiplicity]; exact emoryTakeda_mult_le_one d' ψ σ' hσ'
+  rcases Order.le_one_iff.1 h1 with h | h <;> rcases Order.le_one_iff.1 h5 with h' | h' <;>
+    simp_all
 
 end GSpinGGP

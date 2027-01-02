@@ -894,3 +894,5 @@ import GSpinGGP.GGP.OuterTensorComap
 import GSpinGGP.TraceFormula.MirabolicLift
 import GSpinGGP.TraceFormula.MirabolicUnfolding
 import GSpinGGP.Sanity.CuspWeight
+import GSpinGGP.TraceFormula.SpectralUnitSection
+import GSpinGGP.Sanity.SpectralUnitSection

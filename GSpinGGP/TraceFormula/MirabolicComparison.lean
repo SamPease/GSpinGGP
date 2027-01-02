@@ -14,7 +14,6 @@ The outer tensor product `μ ⊠ π` is described by `IsOuterTensor`
 
 * `GGPData.IsMirabolicLeviMap`: the identification of `GL(Z') × GSpin(W̃) × GSpin(Ṽ)` with the Levi
   quotient of the stabilizer of `Z'` in `GSpin(Ṽ) × GSpin(V₁)`.
-* `GGPData.LpiNeZero`: `𝓛_π ≠ 0`.
 * `GGPData.MirabolicComparison F`: for this parabolic subgroup `Q̄`, `μ` irreducible tempered on
   `GL(Z')` and `π` tempered, if `H Q̄` is open, `𝓛_{i(μ ⊠ π)} ≠ 0 ⇔ 𝓛_π ≠ 0`.
   This is the first step of the proof of Thesis Prop. 9.3.7 (Beuzart-Plessis, Astérisque 418,
@@ -23,7 +22,7 @@ The outer tensor product `μ ⊠ π` is described by `IsOuterTensor`
   It is a statement here; the proof is
   `GGPData.mirabolicComparison` in `GSpinGGP/TraceFormula/MirabolicInduction.lean`.
 
-The first is for every local field.  The last two are stated for non-archimedean `F`, as `Lpi` is;
+The first is for every local field.  The second is stated for non-archimedean `F`, as `Lpi` is;
 over `ℝ` and `ℂ` the statement is the same, with the smooth vectors of the Lie group.
 -/
 
@@ -53,11 +52,6 @@ def IsMirabolicLeviMap [LocalField F] {d : GGPData F} {FW : IsotropicFlag d.auxD
 section PAdic
 
 variable [PAdicField F]
-
-/-- `𝓛_π ≠ 0` on the smooth vectors of `π`. -/
-def LpiNeZero (d : GGPData F) (χ : CentralCharOn d) (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum)
-    (π : UnitaryRep ↥d.G) : Prop :=
-  ∃ e ∈ localSmoothVectors F π, ∃ e' ∈ localSmoothVectors F π, d.Lpi χ ψ IW π e e' ≠ 0
 
 /-- `A_G(F)` acts through `D.σ` by `χ`. -/
 def ParIndData.AGActsBy {d : GGPData F} (D : d.ParIndData) (χ : CentralCharOn d) : Prop :=

@@ -35,7 +35,8 @@ of `TraceFormula/XiIntegral.lean`, the continuous extension of `f ↦ ∫ f ξ` 
   sums.
 * `GGPData.xiIntegral_trace_eq_sum_Lpi`: the form on operators, `T ↦ ∫^* Tr(π(h⁻¹)T) ξ(h) dh`.
 
-The converse `m(π) ≠ 0 ⇒ 𝓛_π ≠ 0` (Thesis Thm. 9.2.1) is not proved here.
+The converse `m(π) ≠ 0 ⇒ 𝓛_π ≠ 0` (Thesis Thm. 9.2.1) is proved in
+`TraceFormula/LpiNonvanishing.lean` (`LpiNeZero_of_mult_ne_zero`, `LpiNeZero_iff_mult_ne_zero`).
 
 ## The field
 
@@ -241,6 +242,11 @@ and the Iwasawa datum `IW` (which gives `Ξ^G`) are arguments because `𝒞^w` i
 tempered `π` the value does not depend on `IW` (`Lpi_congr_datum`). -/
 def Lpi (χ : CentralCharOn d) (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum)
     (π : UnitaryRep ↥d.G) (e e' : π.H) : ℂ := d.xiIntegral χ ψ IW (d.matCoeff π e e')
+
+/-- `𝓛_π ≠ 0` on the smooth vectors of `π`. -/
+def LpiNeZero (d : GGPData F) (χ : CentralCharOn d) (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum)
+    (π : UnitaryRep ↥d.G) : Prop :=
+  ∃ e ∈ localSmoothVectors F π, ∃ e' ∈ localSmoothVectors F π, d.Lpi χ ψ IW π e e' ≠ 0
 
 /-- **Naturality**: an isometric intertwining map `T : π → π'` satisfies
 `𝓛_{π'}(Te, Te') = 𝓛_π(e, e')`. This covers equivalences and direct summands. -/

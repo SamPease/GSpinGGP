@@ -150,10 +150,7 @@ theorem not_LpiNeZero_twist_trivialRep (hr : d.r = 0) {χ : CentralCharOn d} {η
     (IW : d.IwasawaDatum) {h : ↥d.G} (hh : h ∈ d.H) (hne : η h ≠ 1) :
     ¬ d.LpiNeZero χ ψ IW ((trivialRep ↥d.G).twist η) := by
   rintro ⟨e, he, e', he', h0⟩
-  have : IsEmpty (Fin d.r) := by rw [hr]; infer_instance
-  have hξ : d.xi ψ.toAddChar ⟨h, hh⟩ = 1 := by
-    rw [xi, show d.lam ⟨h, hh⟩ = 0 from Finset.sum_of_isEmpty _, AddChar.map_zero_eq_one,
-      Circle.coe_one]
+  have hξ : d.xi ψ.toAddChar ⟨h, hh⟩ = 1 := d.xi_eq_one_of_r_eq_zero hr ψ.toAddChar ⟨h, hh⟩
   have h1 := d.Lpi_rho_rho ψ IW hη he he' ⟨h, hh⟩ 1
   rw [hξ, xi_one, map_one, one_mul, one_mul, OneMemClass.coe_one, map_one] at h1
   have h2 : d.Lpi χ ψ IW ((trivialRep ↥d.G).twist η) ((η h : ℂ) • e) e' =
