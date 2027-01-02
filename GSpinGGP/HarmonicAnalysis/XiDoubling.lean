@@ -4,6 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.CosetSpaceMeasurable
 import GSpinGGP.HarmonicAnalysis.HarishChandraXi
+import TauCeti.MeasureTheory.Group.Integral
+import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 
 /-!
 # Integrals of `Ξ(u h g)` over a subgroup
@@ -17,6 +19,10 @@ argument of the proof of BP, Prop. 6.7.1(v), Astérisque 418, p. 152.
 The integral `J(y) = ∫_{H/S} Ξ(u h y) dh` is left `H`-invariant, so `J(g) ≤ C J(k g)` for `k` close
 to `1`; then integrate over `K` and use `∫_K Ξ(x k g) dk = Ξ(x) Ξ(g)`. Nothing here is special to
 non-archimedean groups.
+
+`IwasawaDecomp.lintegral_xi_mul_mul_le_mul`:
+`∫_G Ξ(x g y) φ(g) dg ≤ A² Ξ(x) Ξ(y) ∫_G Ξ(g) φ(g) dg` when translation by `K` on either side
+multiplies `φ` by at most `A`, by the same averaging over `K`.
 -/
 
 open MeasureTheory MeasureTheory.Measure Topology
@@ -41,6 +47,70 @@ theorem lintegral_xi_mul_mul (x g : G) : ∫⁻ k : ↥I.K, ENNReal.ofReal (I.xi
     (hc.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))
     (.of_forall fun _ => I.xi_nonneg _), h, ENNReal.ofReal_mul hv.le,
     ENNReal.ofReal_toReal (measure_ne_top _ _), ENNReal.ofReal_mul (I.xi_nonneg _)]
+
+/-- **`∫_G Ξ(x g y) φ(g) dg ≤ A Ξ(y) ∫_G Ξ(x g) φ(g) dg`** for a right-invariant measure, when
+`φ(g k) ≤ A φ(g)` for `k ∈ K`: average over `g ↦ g k` and use the doubling principle. -/
+theorem lintegral_xi_mul_mul_le [SecondCountableTopology G] (μ : Measure G) [SFinite μ]
+    [μ.IsMulRightInvariant] {φ : G → ℝ≥0∞} (hφ : Measurable φ) {A : ℝ≥0∞}
+    (hA : ∀ g, ∀ k ∈ I.K, φ (g * k) ≤ A * φ g) (x y : G) :
+    ∫⁻ g, ENNReal.ofReal (I.xi (x * g * y)) * φ g ∂μ ≤
+      A * ENNReal.ofReal (I.xi y) * ∫⁻ g, ENNReal.ofReal (I.xi (x * g)) * φ g ∂μ := by
+  have hm (y : G) : Measurable fun g => ENNReal.ofReal (I.xi (x * g * y)) :=
+    (I.continuous_xi.comp (by fun_prop)).measurable.ennreal_ofReal
+  have hm' : Measurable fun g => ENNReal.ofReal (I.xi (x * g)) * φ g := by
+    have := (hm 1).mul hφ
+    simp only [mul_one] at this
+    exact this
+  set v := (haar : Measure ↥I.K) Set.univ
+  have hv : v ≠ 0 := NeZero.ne _
+  refine (ENNReal.mul_le_mul_iff_right hv (measure_ne_top _ _)).1 ?_
+  calc v * ∫⁻ g, ENNReal.ofReal (I.xi (x * g * y)) * φ g ∂μ
+      = ∫⁻ g, ∫⁻ k : ↥I.K, ENNReal.ofReal (I.xi (x * (g * k) * y)) * φ (g * k) ∂haar ∂μ :=
+        (TauCeti.lintegral_lintegral_mul_right ((hm y).mul hφ).aemeasurable
+          measurable_subtypeVal.aemeasurable).symm
+    _ ≤ ∫⁻ g, (A * φ g) * ∫⁻ k : ↥I.K, ENNReal.ofReal (I.xi (x * g * k * y)) ∂haar ∂μ := by
+        refine lintegral_mono fun g => ?_
+        have hk : Measurable fun k : ↥I.K => ENNReal.ofReal (I.xi (x * g * k * y)) :=
+          (I.continuous_xi.comp (by fun_prop)).measurable.ennreal_ofReal
+        rw [← lintegral_const_mul _ hk]
+        refine lintegral_mono fun k => ?_
+        rw [mul_comm, ← mul_assoc x]
+        exact mul_le_mul_left (hA g k k.property) _
+    _ = ∫⁻ g, (v * (A * ENNReal.ofReal (I.xi y))) * (ENNReal.ofReal (I.xi (x * g)) * φ g) ∂μ :=
+        lintegral_congr fun g => by rw [I.lintegral_xi_mul_mul]; ring
+    _ = _ := by rw [lintegral_const_mul _ hm']; ring
+
+/-- **`∫_G Ξ(x g y) φ(g) dg ≤ A² Ξ(x) Ξ(y) ∫_G Ξ(g) φ(g) dg`** on a unimodular group, when
+`φ(k g) ≤ A φ(g)` and `φ(g k) ≤ A φ(g)` for `k ∈ K`. With `φ = Ξ σ^{-D}` this bounds convolutions of
+Harish-Chandra Schwartz functions. -/
+theorem lintegral_xi_mul_mul_le_mul [T2Space G] [SecondCountableTopology G]
+    [(haar : Measure G).IsMulRightInvariant] {φ : G → ℝ≥0∞} (hφ : Measurable φ) {A : ℝ≥0∞}
+    (hA : ∀ g, ∀ k ∈ I.K, φ (g * k) ≤ A * φ g) (hA' : ∀ g, ∀ k ∈ I.K, φ (k * g) ≤ A * φ g)
+    (x y : G) :
+    ∫⁻ g, ENNReal.ofReal (I.xi (x * g * y)) * φ g ∂(haar : Measure G) ≤
+      A ^ 2 * (ENNReal.ofReal (I.xi x) * ENNReal.ofReal (I.xi y)) *
+        ∫⁻ g, ENNReal.ofReal (I.xi g) * φ g ∂(haar : Measure G) := by
+  have : (haar : Measure G).IsInvInvariant :=
+    Measure.isInvInvariant_of_isMulRightInvariant _
+  -- the left factor: substitute `g ↦ g⁻¹` in `lintegral_xi_mul_mul_le`
+  have h : ∫⁻ g, ENNReal.ofReal (I.xi (x * g)) * φ g ∂(haar : Measure G) ≤
+      A * ENNReal.ofReal (I.xi x) *
+        ∫⁻ g, ENNReal.ofReal (I.xi g) * φ g ∂(haar : Measure G) := by
+    calc ∫⁻ g, ENNReal.ofReal (I.xi (x * g)) * φ g ∂(haar : Measure G)
+        = ∫⁻ g, ENNReal.ofReal (I.xi (1 * g * x⁻¹)) * φ g⁻¹ ∂(haar : Measure G) := by
+          rw [← lintegral_inv_eq_self]
+          refine lintegral_congr fun g => ?_
+          rw [one_mul, ← I.xi_inv (g * x⁻¹), mul_inv_rev, inv_inv]
+      _ ≤ A * ENNReal.ofReal (I.xi x⁻¹) *
+            ∫⁻ g, ENNReal.ofReal (I.xi (1 * g)) * φ g⁻¹ ∂(haar : Measure G) :=
+          I.lintegral_xi_mul_mul_le haar (hφ.comp measurable_inv) (fun g k hk => by
+            simpa only [Function.comp_apply, mul_inv_rev] using hA' g⁻¹ k⁻¹ (inv_mem hk)) 1 x⁻¹
+      _ = _ := by
+          rw [I.xi_inv, ← lintegral_inv_eq_self fun g => ENNReal.ofReal (I.xi g) * φ g]
+          simp only [one_mul, I.xi_inv]
+  calc _ ≤ _ := I.lintegral_xi_mul_mul_le haar hφ hA x y
+    _ ≤ A * ENNReal.ofReal (I.xi y) * _ := mul_le_mul_right h _
+    _ = _ := by ring
 
 variable {H : Subgroup G} {S : Subgroup ↥H} [S.Normal]
   [MeasurableSpace (↥H ⧸ S)] [BorelSpace (↥H ⧸ S)] [SecondCountableTopology (↥H ⧸ S)]

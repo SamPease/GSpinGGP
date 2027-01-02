@@ -91,6 +91,15 @@ variable {Ξ σ : G → ℝ} {n m : ℕ} {f f' : G → ℂ}
 theorem HasDecay.hasGrowth_zero (hf : HasDecay Ξ σ 0 f) : HasGrowth Ξ σ 0 f := by
   simpa only [HasGrowth, HasDecay, pow_zero, inv_one] using hf
 
+/-- The pointwise form of `p_n(f) < ∞`: `|f| ≤ C Ξ σ⁻ⁿ` for some `C ≥ 0`. -/
+theorem HasDecay.exists_norm_le (hΞ : ∀ g, 0 < Ξ g) (hσ : ∀ g, 0 < σ g) (hf : HasDecay Ξ σ n f) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ g, ‖f g‖ ≤ C * (Ξ g * (σ g ^ n)⁻¹) := by
+  obtain ⟨C, hC⟩ := hf
+  refine ⟨max C 0, le_max_right _ _, fun g => ?_⟩
+  have h : ‖f g‖ * (Ξ g)⁻¹ * σ g ^ n ≤ max C 0 := (hC ⟨g, rfl⟩).trans (le_max_left _ _)
+  rwa [← div_eq_mul_inv, ← mul_div_assoc, le_div_iff₀ (pow_pos (hσ g) n), ← div_le_iff₀ (hΞ g),
+    mul_div_right_comm, div_eq_mul_inv]
+
 theorem HasGrowth.zero (Ξ σ : G → ℝ) (n : ℕ) : HasGrowth Ξ σ n (0 : G → ℂ) :=
   ⟨0, by rintro _ ⟨g, rfl⟩; simp⟩
 
