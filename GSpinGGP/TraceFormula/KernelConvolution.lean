@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.HarmonicAnalysis.XiDoubling
 import GSpinGGP.TraceFormula.GammaG
-import GSpinGGP.TraceFormula.KernelBound
 import GSpinGGP.TraceFormula.XiIntegrable
 
 /-!
@@ -60,10 +59,8 @@ theorem IwasawaDatum.exists_integral_xi_mul_mul_le (IW : d.IwasawaDatum) :
   -- `φ` changes by a bounded factor under translation by `K`
   obtain ⟨c, hc, h1⟩ := hσ.exists_mul_mul_le_mul I.isCompact_K
   have hφK : ∀ k ∈ I.K, ∀ k' ∈ I.K, ∀ g, φ (k * g * k') ≤ c ^ D * φ g := fun k hk k' hk' g => by
-    have e : IW.xiHC (k * g * k') = IW.xiHC g := by
-      change I.xi _ = I.xi _
-      rw [mul_assoc, I.xi_mul_left_mem_K hk, ← I.xi_inv, mul_inv_rev,
-        I.xi_mul_left_mem_K (inv_mem hk'), I.xi_inv]
+    have e : IW.xiHC (k * g * k') = IW.xiHC g :=
+      (I.xi_mul_right_mem_K _ hk').trans (I.xi_mul_left_mem_K hk g)
     have h2 : d.logNormG g ≤ c * d.logNormG (k * g * k') := by
       have := h1 (k * g * k') k⁻¹ (inv_mem hk) k'⁻¹ (inv_mem hk')
       rwa [show k⁻¹ * (k * g * k') * k'⁻¹ = g by group] at this
@@ -129,8 +126,8 @@ variable {χ : CentralCharOn d} {IW : d.IwasawaDatum} {f f' : ↥d.G → ℂ}
 `f ∈ 𝒞(A_G(F)\G(F), χ⁻¹)`, `f' ∈ 𝒞(G(F))` and every `n`,
 `∫_{G(F)} |f(g₁⁻¹ g g₂) f'(g)| dg ≤ C Ξ(g₁) σ(g₁)^n Ξ(g₂) σ(g₂)^{-n}` with `σ = σ_{A_G\G}`.
 This contains the first assertion of Thesis Prop. 10.3.1(i) (Beuzart-Plessis, Astérisque 418,
-Prop. 9.2.1(i), p. 199). Since `σ(g₁)^n` is a growth factor, it is not the estimate of the last
-assertion there, where the decay is in `g₁`. -/
+Prop. 9.2.1(i), p. 198; compare Theorem 5.5.1(i), p. 116). Since `σ(g₁)^n` is a growth factor, it
+is not the estimate of the last assertion there, where the decay is in `g₁`. -/
 theorem exists_integral_norm_kernelA_le (hf : f ∈ d.HCSchwartzChi χ IW)
     (hf' : LocalIsSchwartz F IW.xiHC d.logNormG f') (n : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ g₁ g₂ : ↥d.G,
@@ -184,7 +181,7 @@ theorem exists_integral_norm_kernelA_le (hf : f ∈ d.HCSchwartzChi χ IW)
 
 /-- **`K^A_{f,f'}(g₁, ·) ∈ 𝒞(A_G(F)\G(F), χ⁻¹)`** for `f ∈ 𝒞(A_G(F)\G(F), χ⁻¹)`, `f' ∈ 𝒞(G(F))` and
 `g₁ ∈ G(F)` (Thesis Prop. 10.3.1(i), second assertion, and proof of Lemma 9.2.3(v);
-Beuzart-Plessis, Astérisque 418, Prop. 9.2.1(i), p. 199). -/
+Beuzart-Plessis, Astérisque 418, Prop. 9.2.1(i), p. 198). -/
 theorem kernelA_mem_HCSchwartzChi (hf : f ∈ d.HCSchwartzChi χ IW)
     (hf' : LocalIsSchwartz F IW.xiHC d.logNormG f') (g₁ : ↥d.G) :
     d.kernelA f f' g₁ ∈ d.HCSchwartzChi χ IW := by

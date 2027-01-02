@@ -679,21 +679,17 @@ theorem LpiOp_zero (π : UnitaryRep ↥d.G) : d.LpiOp χ ψ IW π 0 = 0 := by
 
 /-- **Hermitian symmetry on operators**: `𝓛_π(A*) = conj 𝓛_π(A)` for every bounded operator `A`
 (Beuzart-Plessis, Astérisque 418, end of the proof of Lemma 7.2.2(v), p. 167, for `A = π(f)`; Thesis
-Lemma 9.2.3(v)). No finiteness is needed: `Tr(π(g⁻¹) A*) = conj Tr(π(g) A)`, and both sides are `0`
-when `g ↦ Tr(π(g⁻¹) A)` is not in `𝒞^w`. Over `ℝ` and `ℂ` the identity and this proof are the
-same. -/
+Lemma 9.2.3(v)). No finiteness is needed: `Tr(π(g⁻¹) A*) = conj Tr(π(g) A)`, where both traces are
+`0` when `A` is not nuclear, and both sides of the identity are `0` when `g ↦ Tr(π(g⁻¹) A)` is not in
+`𝒞^w`. Over `ℝ` and `ℂ` the identity and this proof are the same. -/
 theorem LpiOp_adjoint (π : UnitaryRep ↥d.G) (A : π.H →L[ℂ] π.H) :
     d.LpiOp χ ψ IW π (ContinuousLinearMap.adjoint A) = conj (d.LpiOp χ ψ IW π A) := by
   set φ : ↥d.G → ℂ := fun g => hilbertTrace (π.ρ g⁻¹ ∘L A) with hφ
-  have hadj (g : ↥d.G) : ContinuousLinearMap.adjoint (π.ρ g) = π.ρ g⁻¹ :=
-    ((ContinuousLinearMap.eq_adjoint_iff _ _).2 fun x y => by
-      have h := π.isUnitary.inner_map_left g⁻¹ x y
-      rw [inv_inv] at h
-      exact h).symm
   have h : (fun g => hilbertTrace (π.ρ g⁻¹ ∘L ContinuousLinearMap.adjoint A)) =
       fun g => star (φ g⁻¹) := funext fun g => by
-    rw [hφ, ← hilbertTrace_comp_monoidHom, ← hadj, ← ContinuousLinearMap.adjoint_comp,
-      hilbertTrace_adjoint]
+    rw [hφ, ← hilbertTrace_comp_monoidHom,
+      show π.ρ g⁻¹ = ContinuousLinearMap.adjoint (π.ρ g) from (π.isUnitary.adjoint_eq_inv g).symm,
+      ← ContinuousLinearMap.adjoint_comp, hilbertTrace_adjoint]
     simp only [inv_inv]
     rfl
   rw [LpiOp, LpiOp, h]

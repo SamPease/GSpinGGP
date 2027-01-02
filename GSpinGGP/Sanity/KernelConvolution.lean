@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.TraceFormula.KernelConvolution
 import GSpinGGP.TraceFormula.LpiSmooth
 import GSpinGGP.Sanity.ExplicitIntertwining
+import GSpinGGP.Sanity.TxChiAudit
 
 /-!
 # Sanity checks for the kernel `K^A_{f,f'}` and the operator identities for `𝓛_π`
@@ -19,6 +20,13 @@ import GSpinGGP.Sanity.ExplicitIntertwining
   `Tr(R (S L_π T)) = 0`. So both sides are nonzero and the order of `S` and `T` matters.
 * `toyD_LpiOp_comp_rho_inv_comp`: both sides of the identity for `R = π(g⁻¹)` are `i`.
 * `toyD_LpiOp_adjoint`: there `𝓛_π(A) = i` and `𝓛_π(A*) = -i` for an explicit `A ≠ A*`.
+
+In these examples `g₁ = 1` or `π(g) = 1`, so they do not tell `g⁻¹` from `g`. The next two do, on
+`toyD` with the unramified unitary character `ω = toyChar` of `G(F)` and a `g₀` with `ω(g₀) = i`:
+
+* `toyD_LpiOp_rho_inv_toyChar`: for `π = ω` and `S = T = 1`, both sides of
+  `𝓛_π(S π(g₀⁻¹) T) = Tr(π(g₀⁻¹) (T L_π S))` are `-i`, and `Tr(π(g₀) (T L_π S)) = i`.
+* `toyD_kernelA_toyChar`: `K^A_{f,f'}(g₀, 1) = -c`, while `∫ f(g₀ g) f'(g) dg = c`, with `c > 0`.
 -/
 
 noncomputable section
@@ -30,6 +38,24 @@ open scoped InnerProductSpace
 namespace GSpinGGP.Sanity
 
 variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
+
+/-- `i 1_K ∈ 𝒞(G(F))` for a compact open subgroup `K`. -/
+private theorem localIsSchwartz_indicator {d : GGPData F} (IW : d.IwasawaDatum)
+    {K : Subgroup ↥d.G} (hKo : IsOpen (K : Set ↥d.G)) (hKc : IsCompact (K : Set ↥d.G)) :
+    LocalIsSchwartz F IW.xiHC d.logNormG ((K : Set ↥d.G).indicator fun _ => Complex.I) := by
+  refine localIsSchwartz_iff.2 ⟨⟨K, hKo, hKc, fun k hk g => ?_⟩, fun n => ?_⟩
+  · classical
+    simp only [Set.indicator_apply, SetLike.mem_coe, K.mul_mem_cancel_left hk,
+      K.mul_mem_cancel_right hk, and_self]
+  · have hc : Continuous fun g => (IW.xiHC g)⁻¹ * d.logNormG g ^ n :=
+      (IW.toIwasawaDecomp.continuous_xi.inv₀ fun g => (IW.toIwasawaDecomp.xi_pos g).ne').mul
+        (d.continuous_logNormG.pow n)
+    obtain ⟨M, hM⟩ := hKc.exists_bound_of_continuousOn hc.continuousOn
+    refine ⟨max M 0, Set.forall_mem_range.2 fun g => ?_⟩
+    by_cases hg : g ∈ (K : Set ↥d.G)
+    · simp only [Set.indicator_of_mem hg, Complex.norm_I, one_mul]
+      exact ((le_abs_self _).trans (hM g hg)).trans (le_max_left _ _)
+    · simp [Set.indicator_of_notMem hg]
 
 /-- `K^A_{f,f'}(1, ·) = i c f ≠ 0` for `f` bi-invariant under `K` and `f' = i 1_K`. -/
 theorem exists_kernelA_ne_zero {d : GGPData F} (χ : CentralCharOn d) (IW : d.IwasawaDatum) :
@@ -44,20 +70,7 @@ theorem exists_kernelA_ne_zero {d : GGPData F} (χ : CentralCharOn d) (IW : d.Iw
     simp [h _ hg]
   obtain ⟨⟨K, hKo, hKc, hK⟩, -⟩ := (d.mem_HCSchwartzChi_iff χ).1 hf
   set f' : ↥d.G → ℂ := (K : Set ↥d.G).indicator fun _ => Complex.I
-  have hf' : LocalIsSchwartz F IW.xiHC d.logNormG f' := by
-    refine localIsSchwartz_iff.2 ⟨⟨K, hKo, hKc, fun k hk g => ?_⟩, fun n => ?_⟩
-    · classical
-      simp only [f', Set.indicator_apply, SetLike.mem_coe, K.mul_mem_cancel_left hk,
-        K.mul_mem_cancel_right hk, and_self]
-    · have hc : Continuous fun g => (IW.xiHC g)⁻¹ * d.logNormG g ^ n :=
-        (IW.toIwasawaDecomp.continuous_xi.inv₀ fun g => (IW.toIwasawaDecomp.xi_pos g).ne').mul
-          (d.continuous_logNormG.pow n)
-      obtain ⟨M, hM⟩ := hKc.exists_bound_of_continuousOn hc.continuousOn
-      refine ⟨max M 0, Set.forall_mem_range.2 fun g => ?_⟩
-      by_cases hg : g ∈ (K : Set ↥d.G)
-      · simp only [f', Set.indicator_of_mem hg, Complex.norm_I, one_mul]
-        exact ((le_abs_self _).trans (hM g hg)).trans (le_max_left _ _)
-      · simp [f', Set.indicator_of_notMem hg]
+  have hf' : LocalIsSchwartz F IW.xiHC d.logNormG f' := localIsSchwartz_indicator IW hKo hKc
   refine ⟨f, hf, f', hf', kernelA_mem_HCSchwartzChi hf hf' 1, hne,
     (Measure.haar : Measure ↥d.G).real K, ENNReal.toReal_pos
       (hKo.measure_pos _ ⟨1, K.one_mem⟩).ne' hKc.measure_lt_top.ne, fun y => ?_⟩
@@ -173,6 +186,112 @@ theorem toyD_LpiOp_adjoint (ψ : NontrivialAddChar F) (IW : (𝕋).IwasawaDatum)
   refine ⟨_, fun h => ?_, h1, h2⟩
   rw [h, h1, self_eq_neg] at h2
   exact Complex.I_ne_zero h2
+
+/-! ## A character that is not its own inverse -/
+
+private theorem toyD_mem_AG (g : ↥(𝕋).G) : g ∈ (𝕋).AG :=
+  toyD_AG_eq_top (F := F) ▸ Subgroup.mem_top g
+
+/-- The identity `G(F) → A_G(F)`. -/
+private def toAG : ↥(𝕋).G →ₜ* ↥(𝕋).AG where
+  toFun g := ⟨g, toyD_mem_AG g⟩
+  map_one' := rfl
+  map_mul' _ _ := rfl
+  continuous_toFun := continuous_id.subtype_mk _
+
+/-- The character `testChi` of `A_G(F)`, as a character of `G(F) = A_G(F)`. -/
+def toyChar : ↥(𝕋).G →ₜ* Circle :=
+  (⟨(testChi (𝕋)).toHom, (testChi (𝕋)).continuous⟩ : ↥(𝕋).AG →ₜ* Circle).comp toAG
+
+private instance : FiniteDimensional ℂ (charRep (toyChar (F := F))).H :=
+  inferInstanceAs (FiniteDimensional ℂ ℂ)
+
+/-- The element `g₀` with `ω(g₀) = i`. -/
+def toyElt : ↥(𝕋).G := (𝕋).scalarPair (testUnit F) 1
+
+private theorem toyChar_toyElt : (toyChar (toyElt (F := F)) : ℂ) = Complex.I :=
+  (congrArg Subtype.val (DFunLike.congr_fun (testChi_chiW (𝕋)) (testUnit F))).trans
+    testEta_testUnit
+
+/-- `ω⁻¹ ∈ 𝒞(A_G(F)\G(F), χ⁻¹)` for `χ = testChi`: the quotient `A_G(F)\G(F)` is a point. -/
+private theorem toyChar_inv_mem (IW : (𝕋).IwasawaDatum) :
+    (fun g => (((toyChar g)⁻¹ : Circle) : ℂ)) ∈ (𝕋).HCSchwartzChi (testChi (𝕋)) IW := by
+  have := totallyDisconnectedSpace_subgroup F (𝕋).ambient (𝕋).G
+  obtain ⟨U, hU, hUχ⟩ := mem_nhds_subtype _ _ _ |>.1 (testChi (𝕋)).eventually_eq_one
+  obtain ⟨K, ho, hc, hsub⟩ := exists_compactOpenSubgroup_subset _ hU
+  obtain ⟨f, hf, hf1, -⟩ := exists_hcSchwartzChi_on_AG_mul (testChi (𝕋)) IW ho hc
+    fun a ha => hUχ (hsub ha)
+  convert hf using 1
+  exact funext fun g => (hf1 ⟨g, toyD_mem_AG g⟩ g
+    (by simp [K.one_mem])).symm
+
+private theorem hilbertTrace_eq_of_eq_mul {T : ℂ →L[ℂ] ℂ} {c : ℂ} (h : ∀ v, T v = c * v) :
+    hilbertTrace T = c := by
+  rw [show T = c • .id ℂ ℂ from ContinuousLinearMap.ext h, hilbertTrace_smul, hilbertTrace_eq_trace]
+  simp
+
+/-- **`𝓛_π(π(g₀⁻¹)) = Tr(π(g₀⁻¹) L_π) = -i`, but `Tr(π(g₀) L_π) = i`**, for the one-dimensional
+representation `π = ω`. -/
+theorem toyD_LpiOp_rho_inv_toyChar (ψ : NontrivialAddChar F) (IW : (𝕋).IwasawaDatum) :
+    let π := charRep (toyChar (F := F))
+    let L := (𝕋).LpiSandwichOn (testChi (𝕋)) ψ IW π
+      (fixedSpace π (toyChar (F := F)).toMonoidHom.ker) (.id ℂ π.H) (.id ℂ π.H)
+    (𝕋).LpiOp (testChi (𝕋)) ψ IW π (.id ℂ π.H ∘L π.ρ toyElt⁻¹ ∘L .id ℂ π.H) = -Complex.I ∧
+      hilbertTrace (π.ρ toyElt⁻¹ ∘L L) = -Complex.I ∧
+      hilbertTrace (π.ρ toyElt ∘L L) = Complex.I := by
+  intro π L
+  have hmem (x y : ℂ) : (𝕋).matCoeff π x y ∈ (𝕋).WeakSchwartzChi (testChi (𝕋)) IW := by
+    convert Submodule.smul_mem _ (⟪y, x⟫_ℂ)
+      (HCSchwartzChi_subset_weakSchwartzChi _ _ IW (toyChar_inv_mem IW)) using 1
+    funext g
+    change ⟪(toyChar g : ℂ) • y, x⟫_ℂ = ⟪y, x⟫_ℂ * (((toyChar g)⁻¹ : Circle) : ℂ)
+    rw [inner_smul_left, Circle.coe_inv_eq_conj, mul_comm]
+  have hK (k : ↥(𝕋).G) (hk : k ∈ (toyChar (F := F)).toMonoidHom.ker) : π.ρ k = .id ℂ π.H := by
+    refine ContinuousLinearMap.ext fun v => ?_
+    change (toyChar k : ℂ) • v = v
+    rw [show toyChar k = 1 from hk, Circle.coe_one, one_smul]
+  have h1 (g : ↥(𝕋).G) : (𝕋).LpiOp (testChi (𝕋)) ψ IW π (.id ℂ π.H ∘L π.ρ g⁻¹ ∘L .id ℂ π.H) =
+      (((toyChar g)⁻¹ : Circle) : ℂ) := by
+    have h : (fun h => hilbertTrace (π.ρ h⁻¹ ∘L (.id ℂ π.H ∘L π.ρ g⁻¹ ∘L .id ℂ π.H))) =
+        (((toyChar g)⁻¹ : Circle) : ℂ) • fun h => (((toyChar h)⁻¹ : Circle) : ℂ) := funext fun h =>
+      (hilbertTrace_eq_of_eq_mul (c := ((toyChar h⁻¹ : Circle) : ℂ) * (toyChar g⁻¹ : Circle))
+        fun v => (mul_assoc _ _ v).symm).trans (by simp [mul_comm])
+    rw [LpiOp, h, toyD_xiIntegral _ ψ IW (Submodule.smul_mem _ _
+      (HCSchwartzChi_subset_weakSchwartzChi _ _ IW (toyChar_inv_mem IW)))]
+    simp
+  have h2 (g : ↥(𝕋).G) : hilbertTrace (π.ρ g⁻¹ ∘L L) = (((toyChar g)⁻¹ : Circle) : ℂ) :=
+    ((𝕋).LpiOp_comp_rho_inv_comp_eq_hilbertTrace (testChi (𝕋)) ψ IW (fun x _ y _ => hmem x y)
+      (fun k hk => by rw [hK k hk]; rfl) (fun k hk => by rw [hK k hk]; rfl) g).symm.trans (h1 g)
+  have h3 : (((toyChar (toyElt (F := F)))⁻¹ : Circle) : ℂ) = -Complex.I := by
+    rw [Circle.coe_inv_eq_conj, toyChar_toyElt, Complex.conj_I]
+  refine ⟨(h1 _).trans h3, (h2 _).trans h3, ?_⟩
+  rw [← inv_inv (toyElt (F := F)), h2, map_inv, inv_inv, toyChar_toyElt]
+
+/-- **`K^A_{f,f'}(g₀, 1) = -c`, but `∫ f(g₀ g) f'(g) dg = c`**, `c > 0`, for `f = ω⁻¹` and
+`f' = i 1_K`. -/
+theorem toyD_kernelA_toyChar (IW : (𝕋).IwasawaDatum) :
+    ∃ f ∈ (𝕋).HCSchwartzChi (testChi (𝕋)) IW, ∃ f' : ↥(𝕋).G → ℂ,
+      LocalIsSchwartz F IW.xiHC (𝕋).logNormG f' ∧ ∃ c : ℝ, 0 < c ∧
+        (𝕋).kernelA f f' toyElt 1 = -c ∧
+        ∫ g, f (toyElt * g * 1) * f' g ∂(Measure.haar : Measure ↥(𝕋).G) = c := by
+  obtain ⟨⟨K, hKo, hKc, hK⟩, -⟩ := ((𝕋).mem_HCSchwartzChi_iff _).1 (toyChar_inv_mem IW)
+  have hK1 (k) (hk : k ∈ K) : (((toyChar k)⁻¹ : Circle) : ℂ) = 1 := by
+    simpa using (hK k hk 1).1
+  have key (x : ↥(𝕋).G) : ∫ g, (((toyChar (x * g * 1))⁻¹ : Circle) : ℂ) *
+      (K : Set ↥(𝕋).G).indicator (fun _ => Complex.I) g ∂(Measure.haar : Measure ↥(𝕋).G) =
+      (Measure.haar : Measure ↥(𝕋).G).real K * ((((toyChar x)⁻¹ : Circle) : ℂ) * Complex.I) := by
+    rw [← Complex.real_smul, ← setIntegral_const, ← integral_indicator hKo.measurableSet]
+    refine integral_congr_ae (.of_forall fun g => ?_)
+    by_cases hg : g ∈ (K : Set ↥(𝕋).G)
+    · simp only [Set.indicator_of_mem hg, mul_one, map_mul, mul_inv, Circle.coe_mul, hK1 g hg]
+    · simp only [Set.indicator_of_notMem hg, mul_zero]
+  refine ⟨_, toyChar_inv_mem IW, _, localIsSchwartz_indicator IW hKo hKc,
+    (Measure.haar : Measure ↥(𝕋).G).real K, ENNReal.toReal_pos
+      (hKo.measure_pos _ ⟨1, K.one_mem⟩).ne' hKc.measure_lt_top.ne, (key _).trans ?_,
+    (key _).trans ?_⟩
+  · rw [map_inv, inv_inv, toyChar_toyElt, Complex.I_mul_I, mul_neg_one]
+  · rw [Circle.coe_inv_eq_conj, toyChar_toyElt, Complex.conj_I, neg_mul, Complex.I_mul_I, neg_neg,
+      mul_one]
 
 end Toy
 
