@@ -422,6 +422,7 @@ import GSpinGGP.Literature.WavePacket
 import GSpinGGP.GGP.WavePacket
 import GSpinGGP.GGP.WavePacketChi
 import GSpinGGP.GGP.OrbitShift
+import GSpinGGP.GGP.PlancherelChi
 import GSpinGGP.GGP.ParIndMultiplier
 import GSpinGGP.GGP.TwistSlice
 import GSpinGGP.GGP.TestSection
@@ -759,6 +760,7 @@ import GSpinGGP.Sanity.ExplicitIntertwining
 import GSpinGGP.Sanity.CodimOneInduction
 import GSpinGGP.Sanity.WavePacketChiAudit
 import GSpinGGP.Sanity.OrbitShift
+import GSpinGGP.Sanity.PlancherelChi
 import GSpinGGP.Sanity.ChiProjSchwartzAudit
 import GSpinGGP.Foundations.CentralizerIsoProd
 import GSpinGGP.Foundations.DescentJacobianLocal
