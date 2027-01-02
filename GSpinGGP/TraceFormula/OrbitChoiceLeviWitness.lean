@@ -512,11 +512,7 @@ theorem exists_sq_mul_of_formClass_eq {a b : F} (ha : a ≠ 0) (hb : b ≠ 0)
       formClass (splitOddForm 0 b) (nondegenerate_splitOddForm_zero hb)) :
     ∃ c : F, c ≠ 0 ∧ a = c ^ 2 * b := by
   obtain ⟨e⟩ := (formClass_eq_iff _ _ _ _).1 h
-  have hv := e.symm.map_app (fun _ => 1)
-  rw [LeviAux.splitOddForm_zero_apply', LeviAux.splitOddForm_zero_apply', mul_one, mul_one] at hv
-  generalize e.symm (fun _ => 1) 0 = t at hv
-  have ht : t ≠ 0 := fun h0 => hb (by rw [← hv, h0]; ring)
-  exact ⟨t⁻¹, inv_ne_zero ht, by rw [← hv]; field_simp⟩
+  exact LeviAux.exists_sq_mul_of_splitOddForm_zero_equiv hb e
 
 /-- `⟨a⟩ ⊥ ⟨b⟩ ≅ H` forces `a = −c² b`. -/
 theorem exists_sq_mul_neg_of_formClass_eq {a b : F} (ha : a ≠ 0) (hb : b ≠ 0)

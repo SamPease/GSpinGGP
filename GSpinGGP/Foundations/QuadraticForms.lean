@@ -22,6 +22,10 @@ their proofs in the Tau Ceti library (`TauCeti.equivalent_of_equivalent_prod`,
 
 Also `isNondeg_iff_nondegenerate`: `IsNondeg` is Mathlib's `QuadraticMap.Nondegenerate`, and
 `IsHypFrame.bform_ee`, `bform_fe`, …: the values of `b` on a hyperbolic frame.
+
+* `IsHypFrame.equivalent_hypForm_prod`, `IsHypFrame.exists_isometryEquiv_extend`: a space with a
+  hyperbolic frame of `n` pairs is the complement plus `H^n`, and an isometry of the complements
+  extends to one which carries one frame to the other.
 -/
 
 noncomputable section
@@ -1080,6 +1084,134 @@ theorem bform_e_mem {w : V} (hw : w ∈ W) (i : Fin n) : bform Q (e i) w = 0 := 
 
 theorem bform_f_mem {w : V} (hw : w ∈ W) (i : Fin n) : bform Q (f i) w = 0 :=
   hF.symm.bform_e_mem hw i
+
+end IsHypFrame
+
+/-! ## Frames with a given complement: nondegeneracy and isometries -/
+
+namespace IsHypFrame
+
+variable {K : Type*} [Field K] [Invertible (2 : K)]
+variable {V V' V₂ V₂' : Type*} [AddCommGroup V] [Module K V] [AddCommGroup V'] [Module K V']
+  [AddCommGroup V₂] [Module K V₂] [AddCommGroup V₂'] [Module K V₂']
+  {Q : QuadraticForm K V} {Q' : QuadraticForm K V'} {Q₂ : QuadraticForm K V₂}
+  {Q₂' : QuadraticForm K V₂'} {j : Q' →qᵢ Q} {j₂ : Q₂' →qᵢ Q₂} {n : ℕ} {e f : Fin n → V}
+  {e₂ f₂ : Fin n → V₂}
+
+/-- The space of a hyperbolic frame is nondegenerate if the complement is. -/
+theorem isNondeg (hF : IsHypFrame Q (LinearMap.range j.toLinearMap) e f) (hQ' : IsNondeg Q') :
+    IsNondeg Q := by
+  refine (isNondeg_iff Q).2 fun x hx => ?_
+  have hp : ∀ y, polar Q x y = 0 := fun y => by rw [polar_eq_two_mul_bform, hx, mul_zero]
+  obtain ⟨y, rfl⟩ := (hF.mem_iff x).2 fun i => ⟨hp _, hp _⟩
+  change j y = 0
+  rw [(isNondeg_iff Q').1 hQ' y fun z => by rw [← bform_isometry j]; exact hx _]
+  exact map_zero j
+
+/-- `V ≅ H^n ⊥ Ṽ` for a hyperbolic frame of `n` pairs with complement `Ṽ`. -/
+theorem equivalent_hypForm_prod [FiniteDimensional K V]
+    (hQ : IsNondeg Q) (hQ' : IsNondeg Q')
+    (hF : IsHypFrame Q (LinearMap.range j.toLinearMap) e f) :
+    Q.Equivalent ((hypForm K n).prod Q') := by
+  have := FiniteDimensional.of_injective j.toLinearMap (injective_of_isNondeg j hQ')
+  have hn : finrank K ↥(Submodule.span K (Set.range e)) = n := by
+    rw [finrank_span_eq_card hF.linearIndependent_e, Fintype.card_fin]
+  have h := equivalent_hypForm_prod_of_isometry_orthogonal Q hQ _ hF.isTotallyIsotropic_span_e hQ' j
+    (fun x z hz => (Submodule.span_le (p := LinearMap.ker (polarBilin Q (j x)))).2
+      (Set.range_subset_iff.2 (hF.polar_map_e x)) hz)
+    (by rw [hn, ← hF.finrank_add,
+      LinearMap.finrank_range_of_inj (injective_of_isNondeg j hQ')])
+  rwa [hn] at h
+
+/-- `(y, a, b) ↦ j y + ∑ aᵢ eᵢ + ∑ bᵢ fᵢ`. -/
+private def frameMap (j : Q' →qᵢ Q) (e f : Fin n → V) : V' × (Fin n → K) × (Fin n → K) →ₗ[K] V :=
+  j.toLinearMap.coprod ((Fintype.linearCombination K e).coprod (Fintype.linearCombination K f))
+
+omit [Invertible (2 : K)] in
+private theorem frameMap_apply (y : V') (a b : Fin n → K) :
+    frameMap j e f (y, a, b) = j y + (∑ i, a i • e i + ∑ i, b i • f i) := rfl
+
+omit [Invertible (2 : K)] in
+private theorem polar_frameMap_e (hF : IsHypFrame Q (LinearMap.range j.toLinearMap) e f)
+    (y : V') (a b : Fin n → K) (i : Fin n) : polar Q (frameMap j e f (y, a, b)) (e i) = b i := by
+  rw [frameMap_apply, polar_add_left, hF.polar_map_e, zero_add, ← Finset.sum_add_distrib,
+    hF.polar_sum_e]
+
+omit [Invertible (2 : K)] in
+private theorem polar_frameMap_f (hF : IsHypFrame Q (LinearMap.range j.toLinearMap) e f)
+    (y : V') (a b : Fin n → K) (i : Fin n) : polar Q (frameMap j e f (y, a, b)) (f i) = a i := by
+  rw [frameMap_apply, polar_add_left, hF.polar_map_f, zero_add, ← Finset.sum_add_distrib,
+    hF.polar_sum_f]
+
+private theorem frameMap_bijective (hQ' : IsNondeg Q')
+    (hF : IsHypFrame Q (LinearMap.range j.toLinearMap) e f) :
+    Function.Bijective (frameMap j e f) := by
+  constructor
+  · refine (injective_iff_map_eq_zero _).2 ?_
+    rintro ⟨y, a, b⟩ h
+    have ha : a = 0 := funext fun i => by
+      rw [← hF.polar_frameMap_f y a b i, h]; simp
+    have hb : b = 0 := funext fun i => by
+      rw [← hF.polar_frameMap_e y a b i, h]; simp
+    subst ha hb
+    have hy : j y = 0 := by simpa [frameMap_apply] using h
+    rw [injective_of_isNondeg j hQ' (hy.trans (map_zero j).symm)]
+    rfl
+  · intro v
+    obtain ⟨y, hy⟩ := hF.proj_mem v
+    refine ⟨(y, fun i => polar Q v (f i), fun i => polar Q v (e i)), ?_⟩
+    have hy' : j y = v - frameSum Q e f v := hy
+    rw [frameMap_apply, ← Finset.sum_add_distrib, hy']
+    exact sub_add_cancel _ _
+
+/-- `Q(j y + ∑ aᵢ eᵢ + ∑ bᵢ fᵢ) = Q'(y) + ∑ aᵢ bᵢ`. -/
+private theorem apply_frameMap (hF : IsHypFrame Q (LinearMap.range j.toLinearMap) e f) (y : V')
+    (a b : Fin n → K) : Q (frameMap j e f (y, a, b)) = Q' y + ∑ i, a i * b i := by
+  refine mul_left_cancel₀ (Invertible.ne_zero (2 : K)) ?_
+  have h1 : ∀ v, 2 * Q v = polar Q v v := fun v => by
+    rw [polar_self, nsmul_eq_mul, Nat.cast_ofNat]
+  have h2 : ∀ x : V, polar Q x (frameMap j e f (y, a, b)) =
+      polar Q x (j y) + (∑ i, a i * polar Q x (e i) + ∑ i, b i * polar Q x (f i)) := fun x => by
+    rw [frameMap_apply, polar_add_right, polar_add_right]
+    simp only [← polarBilin_apply_apply, map_sum, map_smul, smul_eq_mul]
+  have h3 : polar Q (frameMap j e f (y, a, b)) (j y) = 2 * Q' y := by
+    rw [polar_comm, h2, ← j.map_app, h1 (j y)]
+    simp [hF.polar_map_e, hF.polar_map_f]
+  rw [h1, h2, h3]
+  simp only [hF.polar_frameMap_e, hF.polar_frameMap_f]
+  rw [mul_add, two_mul (∑ i, a i * b i)]
+  congr 2
+  exact Finset.sum_congr rfl fun i _ => mul_comm _ _
+
+/-- **An isometry of the complements extends to an isometry carrying one frame to the other.**
+(`exists_isometryEquiv` is the case of two frames in one space, without control of the
+complements.) -/
+theorem exists_isometryEquiv_extend (hQ' : IsNondeg Q')
+    (hF : IsHypFrame Q (LinearMap.range j.toLinearMap) e f)
+    (hF₂ : IsHypFrame Q₂ (LinearMap.range j₂.toLinearMap) e₂ f₂) (β : Q'.IsometryEquiv Q₂') :
+    ∃ γ : Q.IsometryEquiv Q₂, (∀ y, γ (j y) = j₂ (β y)) ∧ (∀ i, γ (e i) = e₂ i) ∧
+      ∀ i, γ (f i) = f₂ i := by
+  have hQ₂' := LeviAux.isNondeg_of_isometryEquiv β hQ'
+  let E := LinearEquiv.ofBijective _ (hF.frameMap_bijective hQ')
+  let E₂ := LinearEquiv.ofBijective _ (hF₂.frameMap_bijective hQ₂')
+  let L : V ≃ₗ[K] V₂ := E.symm.trans ((β.toLinearEquiv.prodCongr (.refl K _)).trans E₂)
+  have hL : ∀ y a b, L (frameMap j e f (y, a, b)) = frameMap j₂ e₂ f₂ (β y, a, b) := fun y a b => by
+    change E₂ ((β.toLinearEquiv.prodCongr (.refl K _)) (E.symm (E (y, a, b)))) = _
+    rw [E.symm_apply_apply]
+    rfl
+  refine ⟨⟨L, fun v => ?_⟩, fun y => ?_, fun i => ?_, fun i => ?_⟩
+  · obtain ⟨⟨y, a, b⟩, rfl⟩ := (hF.frameMap_bijective hQ').2 v
+    change Q₂ (L _) = _
+    rw [hL, hF₂.apply_frameMap, hF.apply_frameMap, β.map_app]
+  · have h := hL y 0 0
+    change L _ = _
+    simpa [frameMap_apply] using h
+  · have h := hL 0 (Pi.single i 1) 0
+    change L _ = _
+    simpa [frameMap_apply, Pi.single_apply, ite_smul] using h
+  · have h := hL 0 0 (Pi.single i 1)
+    change L _ = _
+    simpa [frameMap_apply, Pi.single_apply, ite_smul] using h
 
 end IsHypFrame
 

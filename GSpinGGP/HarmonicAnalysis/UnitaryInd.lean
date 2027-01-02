@@ -111,6 +111,16 @@ theorem apply_mul_of_mem {f : G → σ.H} (hf : f ∈ contSpace I σ) (p : ↥I.
     f ((p : G) * g) = ((Real.sqrt (I.delta p) : ℝ) : ℂ) • σ.ρ p (f g) :=
   hf.1 p g
 
+omit [T2Space G] [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G] in
+/-- A central element `a ∈ P` acts on the values of an induced function by `σ(a)`. -/
+theorem toFun_mul_of_mem_center (f : Pre I σ) (x : G) {a : G} (ha : a ∈ Subgroup.center G)
+    (haP : a ∈ I.P) : toFun I σ f (x * a) = σ.ρ ⟨a, haP⟩ (toFun I σ f x) := by
+  have h1 := apply_mul_of_mem I σ (toFun_mem I σ f) ⟨a, haP⟩ x
+  rw [I.delta_eq_one_of_central _ fun p => Subtype.ext (Subgroup.mem_center_iff.1 ha p),
+    Real.sqrt_one, Complex.ofReal_one, one_smul] at h1
+  rw [Subgroup.mem_center_iff.1 ha x]
+  exact h1
+
 /-- Pre-inner product `⟨f₁, f₂⟩ = ∫_K ⟨f₁(k), f₂(k)⟩ dk`. -/
 def preInner (f₁ f₂ : Pre I σ) : ℂ :=
   ∫ k : ↥I.K, ⟪toFun I σ f₁ k, toFun I σ f₂ k⟫_ℂ ∂(Measure.haar : Measure ↥I.K)
@@ -358,6 +368,23 @@ def unitaryInd {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G
       map_one' := UnitaryInd.rho_one I σ
       map_mul' := UnitaryInd.rho_mul I σ }
     (UnitaryInd.rho_mem_unitary I σ) (UnitaryInd.continuous_rho_apply I σ)
+
+open UnitaryInd in
+/-- **The central action on an induced representation**: a central element `a ∈ P` which acts on
+`σ` by a scalar acts on `Ind_P^G(σ)` by the same scalar. -/
+theorem unitaryInd_rho_eq_smul_of_mem_center {G : Type u} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [LocallyCompactSpace G] [T2Space G] [SecondCountableTopology G]
+    [MeasurableSpace G] [BorelSpace G] [(Measure.haar : Measure G).IsMulRightInvariant]
+    (I : IwasawaDecomp G) (σ : UnitaryRep ↥I.P) {a : G} (ha : a ∈ Subgroup.center G)
+    (haP : a ∈ I.P) {z : ℂ} (h : σ.ρ ⟨a, haP⟩ = z • 1) : (unitaryInd I σ).ρ a = z • 1 := by
+  refine rho_ext I σ fun f => ?_
+  change rho I σ a (f : Hil I σ) = z • (f : Hil I σ)
+  rw [rho_coe, ← UniformSpace.Completion.coe_smul]
+  congr 1
+  refine Subtype.ext (funext fun g => ?_)
+  change toFun I σ f (g * a) = z • toFun I σ f g
+  rw [toFun_mul_of_mem_center I σ f g ha haP, h]
+  rfl
 
 /-! ## 2. Extending pre-Hilbert maps and equivalences -/
 

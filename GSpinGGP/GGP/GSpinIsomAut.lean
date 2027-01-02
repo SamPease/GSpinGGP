@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.GGP.Levi
 import GSpinGGP.GGP.LeviTransport
+import GSpinGGP.GGP.QuadClassify
 import GSpinGGP.GGP.SpecialLatticeMax
 import GSpinGGP.GGP.TorusEmbed
 import GSpinGGP.Foundations.WeilMeasureSES
@@ -20,7 +21,7 @@ Thesis §5.1.2, p. 74).  For `Q₁ = Q₂ = Q`, a pair of orthogonal automorphis
 (outer in general for even dimension, acting as conjugation by `GPin(W) × GPin(V)`).
 
 Main declarations:
-* `GSpin.mapEquiv`, `GSpin.isomMulEquiv`, `GSpin.isomAut`, `GGPData.isomAut`: the induced
+* `GSpin.isomMulEquiv`, `GSpin.isomAut`, `GGPData.isomAut`: the induced
   isomorphisms on `GSpin(Q)` and `G = GSpin(W) × GSpin(V)`.
 * Transport of `specP`, central scalars, `splitCentralGSpin`, `A_G(F)`, `flagStab`, `flagUnip`,
   `flagLevi`, `wtScalar`, `wtDet`, `latticeStab`, `SpecialLattice.IsAdapted`, `whittB`, `whittU`,
@@ -41,33 +42,6 @@ section GSpinAut
 
 variable {K : Type*} [Field K] [Invertible (2 : K)]
 
-/-- **Isomorphism `GSpin(Q₁) ≃* GSpin(Q₂)` induced by an isometry `e : Q₁.IsometryEquiv Q₂`**
-(groups as in Thesis §5.1.2, p. 74; functoriality of the Clifford algebra). -/
-def GSpin.mapEquiv {V₁ V₂ : Type*} [AddCommGroup V₁] [Module K V₁] [Module.Finite K V₁]
-    [AddCommGroup V₂] [Module K V₂] [Module.Finite K V₂]
-    {Q₁ : QuadraticForm K V₁} {Q₂ : QuadraticForm K V₂}
-    (h₁ : IsNondeg Q₁) (h₂ : IsNondeg Q₂) (e : Q₁.IsometryEquiv Q₂) :
-    GSpin Q₁ ≃* GSpin Q₂ where
-  toFun := GSpin.map e.toIsometry h₁
-  invFun := GSpin.map e.symm.toIsometry h₂
-  left_inv g := GSpin.map_symm_map e h₁ h₂ g
-  right_inv g := GSpin.map_symm_map e.symm h₂ h₁ g
-  map_mul' := map_mul (GSpin.map e.toIsometry h₁)
-
-@[simp] theorem GSpin.mapEquiv_symm {V₁ V₂ : Type*} [AddCommGroup V₁] [Module K V₁]
-    [Module.Finite K V₁] [AddCommGroup V₂] [Module K V₂] [Module.Finite K V₂]
-    {Q₁ : QuadraticForm K V₁} {Q₂ : QuadraticForm K V₂}
-    (h₁ : IsNondeg Q₁) (h₂ : IsNondeg Q₂) (e : Q₁.IsometryEquiv Q₂) :
-    (GSpin.mapEquiv h₁ h₂ e).symm = GSpin.mapEquiv h₂ h₁ e.symm := rfl
-
-@[simp] theorem GSpin.coe_mapEquiv {V₁ V₂ : Type*} [AddCommGroup V₁] [Module K V₁]
-    [Module.Finite K V₁] [AddCommGroup V₂] [Module K V₂] [Module.Finite K V₂]
-    {Q₁ : QuadraticForm K V₁} {Q₂ : QuadraticForm K V₂}
-    (h₁ : IsNondeg Q₁) (h₂ : IsNondeg Q₂) (e : Q₁.IsometryEquiv Q₂) (g : GSpin Q₁) :
-    (((GSpin.mapEquiv h₁ h₂ e g : (CliffordAlgebra Q₂)ˣ) : CliffordAlgebra Q₂)) =
-      CliffordAlgebra.equivOfIsometry e (((g : (CliffordAlgebra Q₁)ˣ) : CliffordAlgebra Q₁)) :=
-  rfl
-
 variable {V : Type*} [AddCommGroup V] [Module K V] [Module.Finite K V]
 variable {Q : QuadraticForm K V}
 
@@ -84,10 +58,16 @@ def GSpin.isomMulEquiv (hQ : IsNondeg Q) (φ : Q.IsometryEquiv Q) : GSpin Q ≃*
       CliffordAlgebra.equivOfIsometry φ (((g : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q)) :=
   rfl
 
+/-- `specP` conjugates by `φ` under `GSpin.mapEquiv`. -/
+theorem specP_mapEquiv {V' : Type*} [AddCommGroup V'] [Module K V'] [Module.Finite K V']
+    {Q' : QuadraticForm K V'} (hQ : IsNondeg Q) (hQ' : IsNondeg Q') (φ : Q.IsometryEquiv Q')
+    (g : GSpin Q) (v : V) : specP Q' (GSpin.mapEquiv hQ hQ' φ g) (φ v) = φ (specP Q g v) :=
+  specP_map_apply φ.toIsometry hQ g v
+
 /-- `specP` conjugates by `φ` under `GSpin.isomMulEquiv`. -/
 theorem specP_isomMulEquiv (hQ : IsNondeg Q) (φ : Q.IsometryEquiv Q) (g : GSpin Q) (v : V) :
     specP Q (GSpin.isomMulEquiv hQ φ g) (φ v) = φ (specP Q g v) :=
-  specP_map_apply φ.toIsometry hQ g v
+  specP_mapEquiv hQ hQ φ g v
 
 /-- `specP (isomMulEquiv φ g)` as a conjugated linear equivalence. -/
 theorem specP_isomMulEquiv_eq_conj (hQ : IsNondeg Q) (φ : Q.IsometryEquiv Q) (g : GSpin Q) :
@@ -103,67 +83,83 @@ theorem isomMulEquiv_scalarGSpin (hQ : IsNondeg Q) (φ : Q.IsometryEquiv Q) (c :
     GSpin.isomMulEquiv hQ φ (scalarGSpin Q c) = scalarGSpin Q c :=
   map_scalarGSpin φ.toIsometry hQ c
 
-/-- `GSpin.isomMulEquiv` preserves `splitCentralGSpin Q` (including on a hyperbolic plane). -/
-theorem isomMulEquiv_mem_splitCentralGSpin_iff (hQ : IsNondeg Q) (φ : Q.IsometryEquiv Q)
+/-- `GSpin(φ)` carries the split centre to the split centre, for an isometry `φ : Q ≅ Q'`
+(including hyperbolic planes). -/
+theorem map_mem_splitCentralGSpin_iff {V' : Type*} [AddCommGroup V'] [Module K V']
+    [Module.Finite K V'] {Q' : QuadraticForm K V'} (hQ : IsNondeg Q) (φ : Q.IsometryEquiv Q')
     (g : GSpin Q) :
-    GSpin.isomMulEquiv hQ φ g ∈ splitCentralGSpin Q ↔ g ∈ splitCentralGSpin Q := by
+    GSpin.map φ.toIsometry hQ g ∈ splitCentralGSpin Q' ↔ g ∈ splitCentralGSpin Q := by
   classical
+  have hQ' := LeviAux.isNondeg_of_isometryEquiv φ hQ
   unfold splitCentralGSpin
+  rw [isHypPlane_iff_of_isometryEquiv φ]
   split_ifs
   · simp
   · constructor
     · rintro ⟨c, hc⟩
-      refine ⟨c, (GSpin.isomMulEquiv hQ φ).injective ?_⟩
-      rw [isomMulEquiv_scalarGSpin, hc]
+      refine ⟨c, (GSpin.mapEquiv hQ hQ' φ).injective ?_⟩
+      exact (map_scalarGSpin φ.toIsometry hQ c).trans hc
     · rintro ⟨c, rfl⟩
-      exact ⟨c, (isomMulEquiv_scalarGSpin hQ φ c).symm⟩
+      exact ⟨c, (map_scalarGSpin φ.toIsometry hQ c).symm⟩
+
+/-- `GSpin.isomMulEquiv` preserves `splitCentralGSpin Q` (including on a hyperbolic plane). -/
+theorem isomMulEquiv_mem_splitCentralGSpin_iff (hQ : IsNondeg Q) (φ : Q.IsometryEquiv Q)
+    (g : GSpin Q) :
+    GSpin.isomMulEquiv hQ φ g ∈ splitCentralGSpin Q ↔ g ∈ splitCentralGSpin Q :=
+  map_mem_splitCentralGSpin_iff hQ φ g
 
 omit [Module.Finite K V] in
-/-- `CliffordAlgebra.equivOfIsometry φ` preserves `gspin Q`. -/
-theorem equivOfIsometry_mem_gspin_iff (φ : Q.IsometryEquiv Q) (X : CliffordAlgebra Q) :
-    CliffordAlgebra.equivOfIsometry φ X ∈ gspin Q ↔ X ∈ gspin Q := by
-  have hfwd : ∀ (ψ : Q.IsometryEquiv Q) (Y : CliffordAlgebra Q),
-      Y ∈ gspin Q → CliffordAlgebra.equivOfIsometry ψ Y ∈ gspin Q := by
-    rintro ψ Y ⟨hY0, hY1⟩
-    refine ⟨?_, fun v => ?_⟩
-    · refine mem_evenOdd_zero_of_map ψ.symm.toIsometry
-        (CliffordAlgebra.equivOfIsometry ψ.symm).injective ?_
-      change (CliffordAlgebra.equivOfIsometry ψ).symm
-        (CliffordAlgebra.equivOfIsometry ψ Y) ∈ CliffordAlgebra.evenOdd Q 0
-      rw [AlgEquiv.symm_apply_apply]
-      exact hY0
-    · obtain ⟨w, hw⟩ := hY1 (ψ.symm v)
-      refine ⟨ψ w, ?_⟩
-      change CliffordAlgebra.ι Q (ψ w) =
-        CliffordAlgebra.equivOfIsometry ψ Y * CliffordAlgebra.ι Q v -
-          CliffordAlgebra.ι Q v * CliffordAlgebra.equivOfIsometry ψ Y
-      have hι : ∀ u : V, CliffordAlgebra.equivOfIsometry ψ (CliffordAlgebra.ι Q u) =
-          CliffordAlgebra.ι Q (ψ u) := fun u => CliffordAlgebra.map_apply_ι ψ.toIsometry u
-      have hw' : CliffordAlgebra.ι Q w = Y * CliffordAlgebra.ι Q (ψ.symm v) -
-          CliffordAlgebra.ι Q (ψ.symm v) * Y := hw
-      have hmap := congrArg (CliffordAlgebra.equivOfIsometry ψ) hw'
-      simp only [map_sub, map_mul, hι, QuadraticMap.IsometryEquiv.apply_symm_apply] at hmap
-      exact hmap
-  refine ⟨fun h => ?_, hfwd φ X⟩
-  have h' := hfwd φ.symm _ h
+private theorem equivOfIsometry_mem_gspin {V' : Type*} [AddCommGroup V'] [Module K V']
+    {Q' : QuadraticForm K V'} (ψ : Q.IsometryEquiv Q') {Y : CliffordAlgebra Q} (hY : Y ∈ gspin Q) :
+    CliffordAlgebra.equivOfIsometry ψ Y ∈ gspin Q' := by
+  obtain ⟨hY0, hY1⟩ := hY
+  refine ⟨?_, fun v => ?_⟩
+  · refine mem_evenOdd_zero_of_map ψ.symm.toIsometry
+      (CliffordAlgebra.equivOfIsometry ψ.symm).injective ?_
+    change (CliffordAlgebra.equivOfIsometry ψ).symm
+      (CliffordAlgebra.equivOfIsometry ψ Y) ∈ CliffordAlgebra.evenOdd Q 0
+    rw [AlgEquiv.symm_apply_apply]
+    exact hY0
+  · obtain ⟨w, hw⟩ := hY1 (ψ.symm v)
+    refine ⟨ψ w, ?_⟩
+    change CliffordAlgebra.ι Q' (ψ w) =
+      CliffordAlgebra.equivOfIsometry ψ Y * CliffordAlgebra.ι Q' v -
+        CliffordAlgebra.ι Q' v * CliffordAlgebra.equivOfIsometry ψ Y
+    have hι : ∀ u : V, CliffordAlgebra.equivOfIsometry ψ (CliffordAlgebra.ι Q u) =
+        CliffordAlgebra.ι Q' (ψ u) := fun u => CliffordAlgebra.map_apply_ι ψ.toIsometry u
+    have hw' : CliffordAlgebra.ι Q w = Y * CliffordAlgebra.ι Q (ψ.symm v) -
+        CliffordAlgebra.ι Q (ψ.symm v) * Y := hw
+    have hmap := congrArg (CliffordAlgebra.equivOfIsometry ψ) hw'
+    simp only [map_sub, map_mul, hι, QuadraticMap.IsometryEquiv.apply_symm_apply] at hmap
+    exact hmap
+
+omit [Module.Finite K V] in
+/-- `CliffordAlgebra.equivOfIsometry φ` carries `gspin Q` onto `gspin Q'`. -/
+theorem equivOfIsometry_mem_gspin_iff {V' : Type*} [AddCommGroup V'] [Module K V']
+    {Q' : QuadraticForm K V'} (φ : Q.IsometryEquiv Q') (X : CliffordAlgebra Q) :
+    CliffordAlgebra.equivOfIsometry φ X ∈ gspin Q' ↔ X ∈ gspin Q := by
+  refine ⟨fun h => ?_, equivOfIsometry_mem_gspin φ⟩
+  have h' := equivOfIsometry_mem_gspin φ.symm h
   rwa [show CliffordAlgebra.equivOfIsometry φ.symm (CliffordAlgebra.equivOfIsometry φ X) = X from
     (CliffordAlgebra.equivOfIsometry φ).symm_apply_apply X] at h'
 
-/-- `GSpin.isomMulEquiv` carries `flagStab Fl` onto `flagStab (Fl.map φ)`. -/
-theorem isomMulEquiv_mem_flagStab_map_iff (hQ : IsNondeg Q) (φ : Q.IsometryEquiv Q)
+/-- `GSpin.mapEquiv` carries `flagStab Fl` onto `flagStab (Fl.map φ)`. -/
+theorem mapEquiv_mem_flagStab_map_iff {V' : Type*} [AddCommGroup V'] [Module K V']
+    [Module.Finite K V'] {Q' : QuadraticForm K V'} (hQ : IsNondeg Q) (hQ' : IsNondeg Q')
+    (φ : Q.IsometryEquiv Q')
     (Fl : IsotropicFlag Q) (g : GSpin Q) :
-    GSpin.isomMulEquiv hQ φ g ∈ flagStab (Fl.map φ) ↔ g ∈ flagStab Fl := by
+    GSpin.mapEquiv hQ hQ' φ g ∈ flagStab (Fl.map φ) ↔ g ∈ flagStab Fl := by
   have hsub : ∀ (i : Fin (Fl.len + 1)),
-      Submodule.map (specP Q (GSpin.isomMulEquiv hQ φ g) : V →ₗ[K] V) ((Fl.map φ).sub i) =
+      Submodule.map (specP Q' (GSpin.mapEquiv hQ hQ' φ g) : V' →ₗ[K] V') ((Fl.map φ).sub i) =
         (Submodule.map (specP Q g : V →ₗ[K] V) (Fl.sub i)).map φ.toLinearEquiv.toLinearMap := by
     intro i
     ext w
     simp only [IsotropicFlag.map_sub, Submodule.mem_map, LinearEquiv.coe_toLinearMap]
     constructor
     · rintro ⟨_, ⟨u, hu, rfl⟩, rfl⟩
-      exact ⟨specP Q g u, ⟨u, hu, rfl⟩, (specP_isomMulEquiv hQ φ g u).symm⟩
+      exact ⟨specP Q g u, ⟨u, hu, rfl⟩, (specP_mapEquiv hQ hQ' φ g u).symm⟩
     · rintro ⟨_, ⟨u, hu, rfl⟩, rfl⟩
-      exact ⟨φ u, ⟨u, hu, rfl⟩, specP_isomMulEquiv hQ φ g u⟩
+      exact ⟨φ u, ⟨u, hu, rfl⟩, specP_mapEquiv hQ hQ' φ g u⟩
   constructor
   · intro hg i
     have hi := hg i
@@ -173,13 +169,15 @@ theorem isomMulEquiv_mem_flagStab_map_iff (hQ : IsNondeg Q) (φ : Q.IsometryEqui
     rw [hsub i, hg i]
     rfl
 
-/-- `GSpin.isomMulEquiv` carries `flagUnip Fl` onto `flagUnip (Fl.map φ)`. -/
-theorem isomMulEquiv_mem_flagUnip_map_iff (hQ : IsNondeg Q) (φ : Q.IsometryEquiv Q)
+/-- `GSpin.mapEquiv` carries `flagUnip Fl` onto `flagUnip (Fl.map φ)`. -/
+theorem mapEquiv_mem_flagUnip_map_iff {V' : Type*} [AddCommGroup V'] [Module K V']
+    [Module.Finite K V'] {Q' : QuadraticForm K V'} (hQ : IsNondeg Q) (hQ' : IsNondeg Q')
+    (φ : Q.IsometryEquiv Q')
     (Fl : IsotropicFlag Q) (g : GSpin Q) :
-    GSpin.isomMulEquiv hQ φ g ∈ flagUnip (Fl.map φ) ↔ g ∈ flagUnip Fl := by
-  have hbform : ∀ u v : V, bform Q (φ u) (φ v) = bform Q u v :=
+    GSpin.mapEquiv hQ hQ' φ g ∈ flagUnip (Fl.map φ) ↔ g ∈ flagUnip Fl := by
+  have hbform : ∀ u v : V, bform Q' (φ u) (φ v) = bform Q u v :=
     fun u v => bform_isometry φ.toIsometry u v
-  have horth : ∀ v : V, φ v ∈ (bform Q).orthogonal (Fl.map φ).top ↔
+  have horth : ∀ v : V, φ v ∈ (bform Q').orthogonal (Fl.map φ).top ↔
       v ∈ (bform Q).orthogonal Fl.top := fun v => by
     simp only [LinearMap.BilinForm.mem_orthogonal_iff, IsotropicFlag.top, IsotropicFlag.map_len,
       IsotropicFlag.map_sub, Submodule.mem_map, LinearEquiv.coe_toLinearMap]
@@ -190,41 +188,53 @@ theorem isomMulEquiv_mem_flagUnip_map_iff (hQ : IsNondeg Q) (φ : Q.IsometryEqui
     · rintro h _ ⟨u, hu, rfl⟩
       exact (hbform u v).trans (h u hu)
   have hnilp :
-      IsNilpotent (((GSpin.isomMulEquiv hQ φ g : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) - 1) ↔
+      IsNilpotent (((GSpin.mapEquiv hQ hQ' φ g : (CliffordAlgebra Q')ˣ) : CliffordAlgebra Q') - 1) ↔
       IsNilpotent (((g : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) - 1) := by
     let e := CliffordAlgebra.equivOfIsometry φ
-    have he : ((GSpin.isomMulEquiv hQ φ g : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) - 1 =
+    have he : ((GSpin.mapEquiv hQ hQ' φ g : (CliffordAlgebra Q')ˣ) : CliffordAlgebra Q') - 1 =
         e (((g : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) - 1) := by
       rw [map_sub, map_one]; rfl
     rw [he]
     exact ⟨fun h => by simpa using h.map e.symm.toRingHom, fun h => h.map e.toRingHom⟩
   constructor
   · rintro ⟨hst, hgr, hort, hnil⟩
-    refine ⟨(isomMulEquiv_mem_flagStab_map_iff hQ φ Fl g).1 hst, fun i v hv => ?_,
+    refine ⟨(mapEquiv_mem_flagStab_map_iff hQ hQ' φ Fl g).1 hst, fun i v hv => ?_,
       fun v hv => ?_, hnilp.1 hnil⟩
     · have h := hgr i (φ v) (Submodule.mem_map_of_mem hv)
-      rw [specP_isomMulEquiv, ← map_sub] at h
+      rw [specP_mapEquiv, ← map_sub] at h
       obtain ⟨u, hu, heq⟩ := h
       rwa [← φ.injective heq]
     · have h := hort (φ v) ((horth v).2 hv)
-      rw [specP_isomMulEquiv, ← map_sub] at h
+      rw [specP_mapEquiv, ← map_sub] at h
       obtain ⟨u, hu, heq⟩ := h
       rwa [← φ.injective heq]
   · rintro ⟨hst, hgr, hort, hnil⟩
-    refine ⟨(isomMulEquiv_mem_flagStab_map_iff hQ φ Fl g).2 hst, fun i v hv => ?_,
+    refine ⟨(mapEquiv_mem_flagStab_map_iff hQ hQ' φ Fl g).2 hst, fun i v hv => ?_,
       fun v hv => ?_, hnilp.2 hnil⟩
     · obtain ⟨u, hu, rfl⟩ := hv
-      change specP Q (GSpin.isomMulEquiv hQ φ g) (φ u) - φ u ∈ (Fl.map φ).sub i.castSucc
-      rw [specP_isomMulEquiv, ← map_sub]
+      change specP Q' (GSpin.mapEquiv hQ hQ' φ g) (φ u) - φ u ∈ (Fl.map φ).sub i.castSucc
+      rw [specP_mapEquiv, ← map_sub]
       exact Submodule.mem_map_of_mem (hgr i u hu)
     · have hu : φ.symm v ∈ (bform Q).orthogonal Fl.top :=
         (horth (φ.symm v)).1 (by simpa using hv)
       have h := Submodule.mem_map_of_mem (f := φ.toLinearEquiv.toLinearMap) (hort _ hu)
       have hsub : φ (specP Q g (φ.symm v) - φ.symm v) =
-          specP Q (GSpin.isomMulEquiv hQ φ g) v - v := by
-        rw [map_sub, ← specP_isomMulEquiv, QuadraticMap.IsometryEquiv.apply_symm_apply]
-      rwa [show (φ.toLinearEquiv.toLinearMap : V → V) (specP Q g (φ.symm v) - φ.symm v) =
-        specP Q (GSpin.isomMulEquiv hQ φ g) v - v from hsub] at h
+          specP Q' (GSpin.mapEquiv hQ hQ' φ g) v - v := by
+        rw [map_sub, ← specP_mapEquiv, QuadraticMap.IsometryEquiv.apply_symm_apply]
+      rwa [show (φ.toLinearEquiv.toLinearMap : V → V') (specP Q g (φ.symm v) - φ.symm v) =
+        specP Q' (GSpin.mapEquiv hQ hQ' φ g) v - v from hsub] at h
+
+/-- `GSpin.isomMulEquiv` carries `flagStab Fl` onto `flagStab (Fl.map φ)`. -/
+theorem isomMulEquiv_mem_flagStab_map_iff (hQ : IsNondeg Q) (φ : Q.IsometryEquiv Q)
+    (Fl : IsotropicFlag Q) (g : GSpin Q) :
+    GSpin.isomMulEquiv hQ φ g ∈ flagStab (Fl.map φ) ↔ g ∈ flagStab Fl :=
+  mapEquiv_mem_flagStab_map_iff hQ hQ φ Fl g
+
+/-- `GSpin.isomMulEquiv` carries `flagUnip Fl` onto `flagUnip (Fl.map φ)`. -/
+theorem isomMulEquiv_mem_flagUnip_map_iff (hQ : IsNondeg Q) (φ : Q.IsometryEquiv Q)
+    (Fl : IsotropicFlag Q) (g : GSpin Q) :
+    GSpin.isomMulEquiv hQ φ g ∈ flagUnip (Fl.map φ) ↔ g ∈ flagUnip Fl :=
+  mapEquiv_mem_flagUnip_map_iff hQ hQ φ Fl g
 
 /-- Conjugating an isotropic flag `F` by `g ∈ GSpin(V)`: the image flag `P(g)(F)`. -/
 def IsotropicFlag.conj (F : IsotropicFlag Q) (g : GSpin Q) : IsotropicFlag Q :=
