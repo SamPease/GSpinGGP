@@ -3,6 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.GGP.EmptyFlag
+import GSpinGGP.GGP.OuterTensorComap
 import GSpinGGP.Sanity.AxiomRedTeam.SmoothRepresentations
 import GSpinGGP.Sanity.AxiomRedTeam.Tits
 import GSpinGGP.TraceFormula.ParIndFiniteLength
@@ -78,45 +79,6 @@ theorem not_isIrreducible_of_subsingleton (π : UnitaryRep G) [Subsingleton π.H
 theorem isAdmissible_smoothRep_of_finiteDimensional (π : UnitaryRep G)
     [FiniteDimensional ℂ π.H] : (smoothRep π).IsAdmissible :=
   (isAdmissible_iff_isAdmissible_smoothRep π).1 fun _ _ _ => inferInstance
-
-/-- `(π ∘ e)^K = π^{e(K)}`. -/
-theorem fixedSpace_comapCME (e : G ≃ₜ* G') (π : UnitaryRep G') (K : Subgroup G) :
-    fixedSpace (π.comapCME e) K = fixedSpace π (K.map (e : G ≃* G').toMonoidHom) := by
-  ext v
-  constructor
-  · rintro hv _ ⟨k, hk, rfl⟩
-    exact hv k hk
-  · intro hv k hk
-    exact hv _ ⟨k, hk, rfl⟩
-
-/-- Admissibility transports along an isomorphism of topological groups. -/
-theorem isAdmissible_comapCME_iff (e : G ≃ₜ* G') (π : UnitaryRep G') :
-    IsAdmissible (π.comapCME e) ↔ IsAdmissible π := by
-  have hmapo : ∀ K : Subgroup G, IsOpen (K : Set G) →
-      IsOpen ((K.map (e : G ≃* G').toMonoidHom : Subgroup G') : Set G') := fun K hK => by
-    rw [Subgroup.coe_map]
-    exact e.toHomeomorph.isOpenMap _ hK
-  have hmapc : ∀ K : Subgroup G, IsCompact (K : Set G) →
-      IsCompact ((K.map (e : G ≃* G').toMonoidHom : Subgroup G') : Set G') := fun K hK => by
-    rw [Subgroup.coe_map]
-    exact hK.image e.continuous
-  constructor
-  · intro h K' hKo hKc
-    have hmap : (K'.comap (e : G ≃* G').toMonoidHom).map (e : G ≃* G').toMonoidHom = K' :=
-      Subgroup.map_comap_eq_self_of_surjective (e : G ≃* G').surjective K'
-    have := h (K'.comap (e : G ≃* G').toMonoidHom) (hKo.preimage e.continuous)
-      (e.toHomeomorph.isCompact_preimage.2 hKc)
-    rw [fixedSpace_comapCME, hmap] at this
-    exact this
-  · intro h K hKo hKc
-    rw [fixedSpace_comapCME]
-    exact h _ (hmapo K hKo) (hmapc K hKc)
-
-/-- Admissibility of the smooth part transports along an isomorphism of topological groups. -/
-theorem isAdmissible_smoothRep_comapCME_iff (e : G ≃ₜ* G') (π : UnitaryRep G') :
-    (smoothRep (π.comapCME e)).IsAdmissible ↔ (smoothRep π).IsAdmissible := by
-  rw [← isAdmissible_iff_isAdmissible_smoothRep, ← isAdmissible_iff_isAdmissible_smoothRep,
-    isAdmissible_comapCME_iff]
 
 end General
 

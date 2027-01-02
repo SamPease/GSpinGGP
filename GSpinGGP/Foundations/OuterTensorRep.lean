@@ -21,6 +21,8 @@ tensors `B w v = w ⊗ v`.  For arbitrary topological groups `A`, `C`, `L`:
   tensor product of the two Hilbert spaces (Tau Ceti's `externalTensorCompletion`);
 * `UnitaryRep.outerTensor_comm`, `UnitaryRep.outerTensor_assoc`: `μ ⊠ π ≃ π ⊠ μ` over the exchange
   `swapCME` of the two groups, and `μ ⊠ (π ⊠ ρ) ≃ (μ ⊠ π) ⊠ ρ`;
+* `UnitaryRep.outerTensor_congr`, `UnitaryRep.outerTensor_left_comm`: `μ ⊠ π` depends only on the
+  classes of `μ` and `π`, and `μ ⊠ (π ⊠ ρ) ≃ π ⊠ (μ ⊠ ρ)`;
 * `IsOuterTensor.fixedSpace_le_topologicalClosure_span`: the tensors of fixed vectors are dense in
   the vectors fixed by `K_A × K_C`; `IsOuterTensor.map_mem_smoothVectors`: tensors of smooth vectors
   are smooth;
@@ -340,6 +342,62 @@ theorem IsOuterTensor.isEquivalent {j : A × C →* L} (hj : Function.Surjective
     (T := σ'.ρ (j (a, c)) ∘L U.toContinuousLinearEquiv.toContinuousLinearMap) fun w v => ?_) v
   change U (σ.ρ (j (a, c)) (B w v)) = σ'.ρ (j (a, c)) (U (B w v))
   rw [hB.map_rho, hU', hU', hB'.map_rho, hS, hT]
+
+/-- `μ ⊠ π` depends only on the classes of `μ` and `π`. -/
+theorem UnitaryRep.outerTensor_congr {μ μ' : UnitaryRep A} {π π' : UnitaryRep C}
+    (hμ : μ.IsEquivalent μ') (hπ : π.IsEquivalent π') :
+    (μ.outerTensor π).IsEquivalent (μ'.outerTensor π') :=
+  (isOuterTensor_outerTensor μ π).isEquivalent Function.surjective_id
+    (isOuterTensor_outerTensor μ' π') hμ hπ
+
+/-- `π ⊠ (τ ∘ φ) ≃ (π ⊠ τ) ∘ (id × φ)`. -/
+private theorem outerTensor_comap_right {D : Type u} [Group D] [TopologicalSpace D]
+    (π : UnitaryRep C) (τ : UnitaryRep L) (φ : D →* L) (hφ : Continuous φ) :
+    (π.outerTensor (τ.comap φ hφ)).IsEquivalent
+      ((π.outerTensor τ).comap ((MonoidHom.id C).prodMap φ) (continuous_id.prodMap hφ)) := by
+  have hB := isOuterTensor_outerTensor π τ
+  have hB' : IsOuterTensor (MonoidHom.id (C × D)) π (τ.comap φ hφ)
+      ((π.outerTensor τ).comap ((MonoidHom.id C).prodMap φ) (continuous_id.prodMap hφ)) _ :=
+    ⟨hB.inner_map, hB.dense, fun c x w v => hB.map_rho c (φ x) w v⟩
+  exact (isOuterTensor_outerTensor π _).isEquivalent Function.surjective_id hB' (.refl _) (.refl _)
+
+/-- `(ρ ∘ f) ⊠ μ ≃ (μ ⊠ ρ) ∘ φ` for `φ (x, a) = (a, f x)`. -/
+private theorem comap_outerTensor_comm {D : Type u} [Group D] [TopologicalSpace D]
+    (μ : UnitaryRep A) (f : D →* L) (hf : Continuous f) (ρ : UnitaryRep L)
+    (φ : D × A →* A × L) (hφ : Continuous φ) (h : ∀ x a, φ (x, a) = (a, f x)) :
+    ((ρ.comap f hf).outerTensor μ).IsEquivalent ((μ.outerTensor ρ).comap φ hφ) := by
+  obtain ⟨B, hB⟩ : ∃ B, IsOuterTensor (MonoidHom.id (A × L)) μ ρ (μ.outerTensor ρ) B :=
+    ⟨_, isOuterTensor_outerTensor μ ρ⟩
+  have hB' : IsOuterTensor (MonoidHom.id (D × A)) (ρ.comap f hf) μ ((μ.outerTensor ρ).comap φ hφ)
+      B.flip :=
+    ⟨fun w w' v v' => (hB.inner_map v v' w w').trans (mul_comm _ _), by
+      convert hB.dense using 3
+      ext x
+      exact exists_comm, fun x a w v =>
+        (congrArg (fun p => (μ.outerTensor ρ).ρ p (B v w)) (h x a)).trans (hB.map_rho a (f x) v w)⟩
+  exact (isOuterTensor_outerTensor _ μ).isEquivalent Function.surjective_id hB' (.refl _) (.refl _)
+
+/-- **`μ ⊠ (π ⊠ ρ) ≃ π ⊠ (μ ⊠ ρ)`**, over the exchange of `A` and `C` and a homomorphism
+`f : D → L`. -/
+theorem UnitaryRep.outerTensor_left_comm {D : Type u} [Group D] [TopologicalSpace D]
+    (μ : UnitaryRep A) (π : UnitaryRep C) (f : D →* L) (hf : Continuous f) (ρ : UnitaryRep L) :
+    ∃ U : (μ.outerTensor (π.outerTensor (ρ.comap f hf))).H ≃ₗᵢ[ℂ]
+        (π.outerTensor (μ.outerTensor ρ)).H,
+      ∀ a c x v, U ((μ.outerTensor (π.outerTensor (ρ.comap f hf))).ρ (a, c, x) v) =
+        (π.outerTensor (μ.outerTensor ρ)).ρ (c, a, f x) (U v) := by
+  -- `μ ⊠ (π ⊠ ρ) = (π ⊠ ρ) ⊠ μ = π ⊠ (ρ ⊠ μ) = π ⊠ (μ ⊠ ρ)`
+  obtain ⟨U₁, h₁⟩ := μ.outerTensor_comm (π.outerTensor (ρ.comap f hf))
+  obtain ⟨U₂, h₂⟩ := π.outerTensor_assoc (ρ.comap f hf) μ
+  let φ : D × A →* A × L := (MonoidHom.snd D A).prod (f.comp (MonoidHom.fst D A))
+  have hφ : Continuous φ := continuous_snd.prodMk (hf.comp continuous_fst)
+  obtain ⟨U₃, h₃⟩ := (UnitaryRep.outerTensor_congr (.refl π)
+    (comap_outerTensor_comm μ f hf ρ φ hφ fun _ _ => rfl)).trans
+      (outerTensor_comap_right π (μ.outerTensor ρ) φ hφ)
+  refine ⟨(U₁.trans U₂.symm).trans U₃, fun a c x v => ?_⟩
+  have h4 : U₂.symm (U₁ ((μ.outerTensor (π.outerTensor (ρ.comap f hf))).ρ (a, c, x) v)) =
+      (π.outerTensor ((ρ.comap f hf).outerTensor μ)).ρ (c, x, a) (U₂.symm (U₁ v)) := by
+    rw [U₂.symm_apply_eq, h₂, U₂.apply_symm_apply, h₁]
+  exact (congrArg U₃ h4).trans (h₃ (c, x, a) _)
 
 /-- An intertwining map for `G` is one for every group mapping to `G`. -/
 private def restrictInt {G D : Type*} [Group G] [Group D] {H : Type*} [NormedAddCommGroup H]

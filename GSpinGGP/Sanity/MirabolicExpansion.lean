@@ -85,7 +85,7 @@ theorem exists_mirabolicIntegral_eq_of_r_eq_zero {d : GGPData F} (hr : d.r = 0)
   have hmem := d.matCoeff_mem_weakSchwartzChi IW hπ hv hv'
   rw [GGPData.mirabolicIntegral, hν, integral_smul_nnreal_measure,
     e.toHomeomorph.measurableEmbedding.integral_map, GGPData.Lpi,
-    xiIntegral_eq_integral_of_r_eq_zero ψ χ IW hr hmem]
+    GGPData.xiIntegral_eq_integral_of_r_eq_zero ψ hr hmem]
   simp only [hμ, hδ, map_one, Real.sqrt_one, Complex.ofReal_one, mul_one]
   rw [integral_mul_const, NNReal.smul_def, Complex.real_smul, mul_assoc, mul_comm ⟪w', w⟫_ℂ]
   congr 2

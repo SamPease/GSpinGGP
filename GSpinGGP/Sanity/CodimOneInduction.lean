@@ -215,7 +215,7 @@ private theorem hypW_whittB_ne_top (FW : IsotropicFlag (𝔻).QW) (FV : Isotropi
     fin_cases j <;> simp_all
 
 /-- The Witt index of `V` is `1`. -/
-private theorem hypW_wittIndex_QV : wittIndex (𝔻).QV = 1 := by
+theorem hypW_wittIndex_QV : wittIndex (𝔻).QV = 1 := by
   have h1 : 2 * wittIndex (𝔻).QV ≤ finrank F (𝔻).V := two_mul_wittIndex_le_finrank (𝔻).nondeg_QV
   have h2 : finrank F (𝔻).V = 3 := by
     change finrank F ((Fin (2 * 1) → F) × (Fin (2 * 0 + 1) → F)) = 3
