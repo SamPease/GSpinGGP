@@ -10,6 +10,7 @@ import GSpinGGP.GGP.SquareIntegrableTempered
 import GSpinGGP.GGP.WavePacketChi
 import GSpinGGP.Literature.ParabolicInductionFiniteLength
 import GSpinGGP.TraceFormula.LpiSmooth
+import GSpinGGP.TraceFormula.MirabolicComparison
 import GSpinGGP.TraceFormula.ParIndFiniteLength
 
 /-!
@@ -49,7 +50,9 @@ its multiplicity is at most that of the larger one (`GGPData.mult_le_mult_of_iso
    isotypic multiplicity `> 1`), whence `m(π) ≤ 1` by strong induction on `dim π^K`.  In the second
    of these theorems `h921` is asked only of tempered `τ` with central character `χ`; this suffices
    because `d.parInd D` has central character `χ` and is weakly contained in the regular
-   representation of `G` (`GGPData.weaklyContainedIn_parInd`).
+   representation of `G` (`GGPData.weaklyContainedIn_parInd`).  The general statement
+   (`GGPData.mult_le_one_and_eq_zero_of_Lpi_rank_le_one_of_isFiniteLength`), for admissible `π` of
+   finite length with `𝓛_π` of rank `≤ 1`, also gives `𝓛_π = 0 → m(π) = 0`.
 
 **Three cases.** All statements inherit `[PAdicField F]` from `ReducedLeviDatum`, `LpiOp`
 (`TraceFormula/LpiSmooth.lean`), `GGP/MultOne.lean`, `waldspurger2003_prop_IV_2_2_i`, and
@@ -283,10 +286,10 @@ private theorem subrep_Lpi_rank_le_one (χ : CentralCharOn d) (ψ : NontrivialAd
   simp only [← localSmoothVectors_of_isUltrametricDist (F := F)] at hrank ha hb hc he
   exact Lpi_mul_Lpi_of_isometry ψ IW W.subtypeₗᵢ (fun _ _ => rfl) hrank ha hb hc he
 
-/-- **Core induction for `mult_le_one_of_Lpi_rank_le_one`**: if `π` is admissible, every nonzero
-closed invariant subspace meets `π^K`, `𝓛_π` has rank `≤ 1` on `smoothVectors π`, and every
-irreducible `τ` embedding isometrically and equivariantly into `π` satisfies `m(τ) ≠ 0 → 𝓛_τ ≠ 0`,
-then `m(π) ≤ 1` and `𝓛_π = 0 → m(π) = 0`. -/
+/-- **Core induction for `mult_le_one_and_eq_zero_of_Lpi_rank_le_one_of_isFiniteLength`**: if `π` is
+admissible, every nonzero closed invariant subspace meets `π^K`, `𝓛_π` has rank `≤ 1` on
+`smoothVectors π`, and every irreducible `τ` embedding isometrically and equivariantly into `π`
+satisfies `m(τ) ≠ 0 → 𝓛_τ ≠ 0`, then `m(π) ≤ 1` and `𝓛_π = 0 → m(π) = 0`. -/
 private theorem mult_le_one_and_eq_zero_of_Lpi_rank_le_one
     (χ : CentralCharOn d) (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum)
     {K : Subgroup ↥d.G} (hKo : IsOpen (K : Set ↥d.G)) (hKc : IsCompact (K : Set ↥d.G)) :
@@ -379,11 +382,19 @@ private theorem mult_le_one_and_eq_zero_of_Lpi_rank_le_one
         exact π.multiplicity_eq_zero_of_subsingleton d.H (d.xi ψ.toAddChar)
       exact ⟨hm0 ▸ zero_le, fun _ => hm0⟩
 
-/-- **Multiplicity at most one from rank at most one on smooth vectors** (general admissible
-finite-length `π`): if `π` is admissible with finite-length smooth part, `𝓛_π` has rank at most
-one on `localSmoothVectors F π`, and every irreducible `τ` embedding isometrically and
-equivariantly into `π` satisfies `m(τ) ≠ 0 → 𝓛_τ ≠ 0` (`h921`), then `m(π) ≤ 1`. -/
-private theorem mult_le_one_of_Lpi_rank_le_one
+/-- **Multiplicity at most one, and zero if `𝓛_π = 0`, from rank at most one on smooth vectors**
+(general admissible finite-length `π`): if `π` is admissible with finite-length smooth part, `𝓛_π`
+has rank at most one on `localSmoothVectors F π`, and every irreducible `τ` embedding isometrically
+and equivariantly into `π` satisfies `m(τ) ≠ 0 → 𝓛_τ ≠ 0` (`h921`), then `m(π) ≤ 1`, and
+`m(π) = 0` if `𝓛_π = 0` (Beuzart-Plessis, Astérisque 418, proof of Cor. 7.6.1(i), pp. 183–184).
+
+Admissibility of `π` follows from the finite length of its smooth part (`π` is then a finite
+orthogonal sum of irreducible unitary representations, each admissible); that derivation is not
+formalized here, and every use has the hypothesis at hand, so it is kept as a hypothesis.
+
+For `F` non-archimedean, as `Lpi` is.  Over `ℝ` and `ℂ` the statement is the same, with finite
+length of the underlying Harish-Chandra module. -/
+theorem mult_le_one_and_eq_zero_of_Lpi_rank_le_one_of_isFiniteLength
     (χ : CentralCharOn d) (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum)
     {π : UnitaryRep ↥d.G} (hadm : IsAdmissible π)
     (hfin : IsFiniteLength (MonoidAlgebra ℂ ↥d.G) (smoothRep π).asModule)
@@ -393,9 +404,8 @@ private theorem mult_le_one_of_Lpi_rank_le_one
         d.Lpi χ ψ IW π a e * d.Lpi χ ψ IW π c b)
     (h921 : ∀ (τ : UnitaryRep ↥d.G) (T : τ.H →ₗᵢ[ℂ] π.H),
       (∀ g v, T (τ.ρ g v) = π.ρ g (T v)) → τ.IsIrreducible → mult ψ d τ ≠ 0 →
-      ∃ a ∈ localSmoothVectors F τ, ∃ b ∈ localSmoothVectors F τ,
-        d.Lpi χ ψ IW τ a b ≠ 0) :
-    mult ψ d π ≤ 1 := by
+      d.LpiNeZero χ ψ IW τ) :
+    mult ψ d π ≤ 1 ∧ (¬ d.LpiNeZero χ ψ IW π → mult ψ d π = 0) := by
   have := totallyDisconnectedSpace_subgroup F d.ambient d.G
   have hG := exists_compactOpenSubgroup_subset (G₀ := ↥d.G)
   have hvd : ∀ N ∈ 𝓝 (1 : ↥d.G), ∃ K : Subgroup ↥d.G, IsOpen (K : Set ↥d.G) ∧ (K : Set ↥d.G) ⊆ N :=
@@ -409,10 +419,13 @@ private theorem mult_le_one_of_Lpi_rank_le_one
   have h921' : ∀ (τ : UnitaryRep ↥d.G) (T : τ.H →ₗᵢ[ℂ] π.H),
       (∀ g v, T (τ.ρ g v) = π.ρ g (T v)) → τ.IsIrreducible → mult ψ d τ ≠ 0 →
       ∃ a ∈ smoothVectors τ, ∃ b ∈ smoothVectors τ, d.Lpi χ ψ IW τ a b ≠ 0 := by
-    simpa only [localSmoothVectors_of_isUltrametricDist] using h921
-  exact (d.mult_le_one_and_eq_zero_of_Lpi_rank_le_one χ ψ IW hKo hKc
+    simpa only [LpiNeZero, localSmoothVectors_of_isUltrametricDist] using h921
+  have h := d.mult_le_one_and_eq_zero_of_Lpi_rank_le_one χ ψ IW hKo hKc
     (Module.finrank ℂ ↥(fixedSpace π K)) π hadm
-    (π.inf_fixedSpace_ne_bot_of_smooth hvd K hK) rfl hrank' h921').1
+    (π.inf_fixedSpace_ne_bot_of_smooth hvd K hK) rfl hrank' h921'
+  refine ⟨h.1, fun h0 => h.2 fun a ha b hb => by_contra fun hab => h0 ⟨a, ?_, b, ?_, hab⟩⟩
+  · rwa [localSmoothVectors_of_isUltrametricDist]
+  · rwa [localSmoothVectors_of_isUltrametricDist]
 
 namespace ParIndData
 
@@ -443,11 +456,11 @@ theorem mult_parInd_le_one_of_isSquareIntegrable
   have hfin : IsFiniteLength (MonoidAlgebra ℂ ↥d.G) (smoothRep (d.parInd D)).asModule :=
     d.isFiniteLength_smoothRep_parInd_of_smoothInd D hσ_adm
       (casselman_isFiniteLength_smoothInd D hσ_sm.1 hσ_sm.2)
-  exact d.mult_le_one_of_Lpi_rank_le_one χ ψ IW
+  exact (d.mult_le_one_and_eq_zero_of_Lpi_rank_le_one_of_isFiniteLength χ ψ IW
     (ParIndData.isAdmissible_parInd_of_isSquareIntegrable hsq) hfin
     (fun _ ha _ hb _ hc _ he =>
       D.Lpi_mul_Lpi_parInd_of_isSquareIntegrable L hL hsq ψ IW hχ ha hb hc he)
-    h921
+    h921).1
 
 /-- **Multiplicity at most one for `d.parInd D` with `h921` stated for all irreducible tempered
 representations with central character `χ` (`IsTempCC d χ`)**.
