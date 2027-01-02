@@ -2,6 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.GGP.AlignedLeviDatum
 import GSpinGGP.GGP.ParIndCompact
 import GSpinGGP.GGP.ParIndAdmissible
 import GSpinGGP.GGP.TwistSlice
@@ -352,56 +353,6 @@ theorem exists_norm_HM_le_logNormG :
     (Finset.single_le_sum (fun c' _ => hCc0 c') (Finset.mem_univ c))
     (d.isLogNorm_logNormG.nonneg m))
 
-/-- Given `hL : d.IsLevi FW FV L.M`, construct a `FlagLeviDatum` `L'` with `L'.M = L.M`,
-`L'.P = d.whittB FW FV`, and `L'.U = d.whittU FW FV`. -/
-private theorem exists_flagLeviDatum_eq_of_isLevi {FW : IsotropicFlag d.QW}
-    {FV : IsotropicFlag d.QV} (hL : d.IsLevi FW FV L.M) :
-    ∃ L' : d.FlagLeviDatum, L'.M = L.M ∧ L'.P = d.whittB FW FV ∧ L'.U = d.whittU FW FV := by
-  have hτ : ∃ τ : F, τ ≠ 0 ∧ Function.Injective (fun k : ℤ => τ ^ k) :=
-    ⟨2, two_ne_zero, two_zpow_injective⟩
-  obtain ⟨hWle, hVle⟩ := comap_fst_inf_comap_snd_le_iff.1 hL.le
-  have hWmul : ∀ p ∈ flagStab FW, ∃ m ∈ flagLevi (Q := d.QW) L.bW L.wtW, ∃ u ∈ flagUnip FW,
-      p = m * u := fun p hp => by
-    obtain ⟨m, hm, u, hu, hmu⟩ := hL.exists_mul (p := d.pair (p, 1))
-      ⟨by simpa [d.fst_pair] using hp, by simp [d.snd_pair]⟩
-    refine ⟨d.fst m, hm.1, d.fst u, hu.1, ?_⟩
-    have := congrArg d.fst hmu
-    simpa [d.fst_pair, map_mul] using this
-  have hVmul : ∀ p ∈ flagStab FV, ∃ m ∈ flagLevi (Q := d.QV) L.bV L.wtV, ∃ u ∈ flagUnip FV,
-      p = m * u := fun p hp => by
-    obtain ⟨m, hm, u, hu, hmu⟩ := hL.exists_mul (p := d.pair (1, p))
-      ⟨by simp [d.fst_pair], by simpa [d.snd_pair] using hp⟩
-    refine ⟨d.snd m, hm.2, d.snd u, hu.2, ?_⟩
-    have := congrArg d.snd hmu
-    simpa [d.snd_pair, map_mul] using this
-  obtain ⟨wtW', hgW', hW1, hW2, _, hWstab, hWunip⟩ :=
-    exists_isWtGrading_flagStab_eq_of_isLevi d.nondeg L.hsW L.reducedW hτ FW hWle hWmul
-  obtain ⟨wtV', hgV', hV1, hV2, _, hVstab, hVunip⟩ :=
-    exists_isWtGrading_flagStab_eq_of_isLevi d.nondeg_QV L.hsV L.reducedV hτ FV hVle hVmul
-  let L' : d.FlagLeviDatum :=
-    { FW := hgW'.flag d.nondeg
-      FV := hgV'.flag d.nondeg_QV
-      ιW := L.ιW
-      ιV := L.ιV
-      bW := L.bW
-      wtW := wtW'
-      hsW := hgW'.isFlagSplitting_flag d.nondeg
-      bV := L.bV
-      wtV := wtV'
-      hsV := hgV'.isFlagSplitting_flag d.nondeg_QV }
-  have hM : L'.M = L.M := by
-    have hMW : flagLevi (Q := d.QW) L.bW wtW' = flagLevi (Q := d.QW) L.bW L.wtW :=
-      flagLevi_eq_of_wtSpan_eq hW1 hW2
-    have hMV : flagLevi (Q := d.QV) L.bV wtV' = flagLevi (Q := d.QV) L.bV L.wtV :=
-      flagLevi_eq_of_wtSpan_eq hV1 hV2
-    change d.flagLeviG L.bW wtW' L.bV wtV' = d.flagLeviG L.bW L.wtW L.bV L.wtV
-    simp only [flagLeviG, hMW, hMV]
-  refine ⟨L', hM, ?_, ?_⟩
-  · change d.whittB (hgW'.flag d.nondeg) (hgV'.flag d.nondeg_QV) = d.whittB FW FV
-    simp only [whittB, hWstab, hVstab]
-  · change d.whittU (hgW'.flag d.nondeg) (hgV'.flag d.nondeg_QV) = d.whittU FW FV
-    simp only [whittU, hWunip, hVunip]
-
 /-- **`‖H_P(g)‖ ≪ σ_G(g)`** for every parabolic `P ∈ 𝒫(M)` and compact `K` with `G = P K`
 (Beuzart-Plessis §2.3, p. 47). -/
 theorem exists_norm_hP_le_logNormG {FW : IsotropicFlag d.QW} {FV : IsotropicFlag d.QV}
@@ -409,7 +360,7 @@ theorem exists_norm_hP_le_logNormG {FW : IsotropicFlag d.QW} {FV : IsotropicFlag
     (hPK : ∀ g : ↥d.G, ∃ p ∈ d.whittB FW FV, ∃ k ∈ K, g = p * k) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ g : ↥d.G, ‖L.hP hL K hKc hPK g‖ ≤ C * d.logNormG g := by
   obtain ⟨CM, hCM, hHM⟩ := L.exists_norm_HM_le_logNormG
-  obtain ⟨L', hLM, _, hLU⟩ := L.exists_flagLeviDatum_eq_of_isLevi hL
+  obtain ⟨L', hLM, _, hLU⟩ := L.exists_reducedLeviDatum_eq_of_isLevi hL
   obtain ⟨c, _, hc, _, hlog⟩ := L'.logNorm_mul_equiv
   obtain ⟨CK, hCK0, hCK⟩ := d.isLogNorm_logNormG.exists_mul_le_add hKc.inv
   refine ⟨CM * c⁻¹ * (1 + CK), by positivity, fun g => ?_⟩

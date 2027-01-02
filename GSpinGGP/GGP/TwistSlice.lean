@@ -336,6 +336,52 @@ theorem dualPair_congr_of_central {β : L.aMDual} (hβ : ∀ c, ¬ L.IsCentralCo
   · rw [h c hc]
   · rw [hβ c hc, zero_mul, zero_mul]
 
+section Continuity
+
+variable {X : Type*} [TopologicalSpace X] {Ψ : L.aMDual → X}
+
+/-- A function that is continuous along the translates `ν + (a_M^G)^*`, `ν ∈ L.chiSlice`, is
+continuous on the slice: the slice is a discrete union of such translates. -/
+theorem continuousOn_chiSlice
+    (h : ∀ ν ∈ L.chiSlice, Continuous fun x : ↥L.aMGDual => Ψ (ν + x)) :
+    ContinuousOn Ψ L.chiSlice := by
+  intro ν hν
+  have hcp : Continuous L.centralPart := L.centralPart.continuous_of_finiteDimensional
+  let p : ↥L.chiSlice → ↥L.centralLattice := fun ν' =>
+    ⟨L.centralPart ν', L.centralPart_mem_centralLattice ν'.2⟩
+  have hp : Continuous p := (hcp.comp continuous_subtypeVal).subtype_mk _
+  let y : ↥L.chiSlice → ↥L.aMGDual := fun ν' =>
+    ⟨(ν' - ν) - L.centralPart (ν' - ν), L.sub_centralPart_mem _⟩
+  have hsub : Continuous fun ν' : ↥L.chiSlice => (ν' : L.aMDual) - ν :=
+    continuous_subtypeVal.sub continuous_const
+  have hy : Continuous y := (hsub.sub (hcp.comp hsub)).subtype_mk _
+  rw [continuousWithinAt_iff_continuousAt_domRestrict _ hν]
+  refine ((h ν hν).comp hy).continuousAt.congr ?_
+  have h2 : ∀ᶠ ν' in 𝓝 (⟨ν, hν⟩ : ↥L.chiSlice), p ν' = p ⟨ν, hν⟩ :=
+    hp.continuousAt.eventually ((isOpen_discrete {p ⟨ν, hν⟩}).mem_nhds rfl)
+  filter_upwards [h2] with ν' h3
+  have h4 : L.centralPart ν' = L.centralPart ν := congrArg Subtype.val h3
+  change Ψ (ν + ((ν' : L.aMDual) - ν - L.centralPart (ν' - ν))) = Ψ ν'
+  rw [map_sub, h4, sub_self, sub_zero, add_sub_cancel]
+
+/-- A function on the slice that is continuous and invariant under `𝒜^∨_{M,F}` defines a continuous
+function on `L.chiTorus`. -/
+theorem continuous_chiTorus_out (hΨ : ContinuousOn Ψ L.chiSlice)
+    (hper : ∀ ν ∈ L.chiSlice, ∀ γ ∈ L.dualLattice, Ψ (ν + γ) = Ψ ν) :
+    Continuous fun q : ↥L.chiTorus => Ψ (q : L.iaMF).out := by
+  have hq : IsOpenQuotientMap ((L.chiTorus : Set L.iaMF).restrictPreimage
+      (QuotientAddGroup.mk : L.aMDual → L.iaMF)) :=
+    QuotientAddGroup.isOpenQuotientMap_mk.restrictPreimage _
+  refine hq.isQuotientMap.continuous_iff.2 ?_
+  have hmem (ν : (QuotientAddGroup.mk : L.aMDual → L.iaMF) ⁻¹' (L.chiTorus : Set L.iaMF)) :
+      (ν : L.aMDual) ∈ L.chiSlice := L.mk_mem_chiTorus_iff.1 ν.2
+  refine (hΨ.comp_continuous continuous_subtypeVal hmem).congr fun ν => ?_
+  obtain ⟨γ, hγ⟩ := QuotientAddGroup.mk_out_eq_add L.dualLattice (ν : L.aMDual)
+  change Ψ ν = Ψ (QuotientAddGroup.mk (ν : L.aMDual) : L.iaMF).out
+  rw [hγ, hper ν (hmem ν) γ γ.2]
+
+end Continuity
+
 end ReducedLeviDatum
 
 namespace ParIndData
@@ -360,6 +406,16 @@ theorem twistEquiv_compactRho (ν : L.aMDual) (g : ↥d.G) (v : (d.parInd D).H) 
     D.twistEquiv L hL ν (D.compactRho L hL ν g v) =
       (d.parInd (D.unramTwist L hL ν)).ρ g (D.twistEquiv L hL ν v) :=
   (D.twistEquiv L hL ν).apply_symm_apply _
+
+/-- In the compact picture `S ↦ S π_ν(g)` is `S ↦ S ∘ compactRho ν g`. -/
+theorem twistConj_comp_compactRho (ν : L.aMDual) (S : (d.parInd D).H →L[ℂ] (d.parInd D).H)
+    (g : ↥d.G) : D.twistConj L hL ν (S ∘L D.compactRho L hL ν g) =
+      D.twistConj L hL ν S ∘L (d.parInd (D.unramTwist L hL ν)).ρ g := by
+  refine ContinuousLinearMap.ext fun v => ?_
+  obtain ⟨v, rfl⟩ := (D.twistEquiv L hL ν).surjective v
+  rw [ContinuousLinearMap.comp_apply, ← D.twistEquiv_compactRho L hL ν g v, twistConj_apply,
+    twistConj_apply, LinearIsometryEquiv.symm_apply_apply, LinearIsometryEquiv.symm_apply_apply]
+  rfl
 
 /-- `compactRho` on continuous induced functions. -/
 def compactPre (ν : L.aMDual) (g : ↥d.G) (f : D.Pre) : D.Pre :=
