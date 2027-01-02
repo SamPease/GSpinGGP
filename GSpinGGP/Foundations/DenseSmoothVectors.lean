@@ -22,9 +22,20 @@ closed convex hull of the orbit `π(K) v` is `π(K)`-stable and lies in the clos
 ## Main results
 * `UnitaryRep.exists_fixed_dist_le`: a `K`-fixed vector within `ε` of `v`.
 * `UnitaryRep.dense_smoothVectors`: `π^∞` is dense.
+* `Dense.clm_ext_of_inner`: a bounded operator is determined by its coefficients on dense sets, so
+  in particular by those of smooth vectors.
 -/
 
 open Topology Set
+
+/-- **A bounded operator is determined by its coefficients `⟨w, S v⟩`**, `v` and `w` in dense
+sets. -/
+theorem Dense.clm_ext_of_inner {𝕜 E E' : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] [NormedAddCommGroup E'] [InnerProductSpace 𝕜 E'] {D : Set E} {D' : Set E'}
+    (hD : Dense D) (hD' : Dense D') {S S' : E →L[𝕜] E'}
+    (h : ∀ v ∈ D, ∀ w ∈ D', inner 𝕜 w (S v) = inner 𝕜 w (S' v)) : S = S' :=
+  DFunLike.coe_injective (S.continuous.ext_on hD S'.continuous fun v hv =>
+    hD'.eq_of_inner_right (𝕜 := 𝕜) (h v hv))
 
 namespace GSpinGGP
 

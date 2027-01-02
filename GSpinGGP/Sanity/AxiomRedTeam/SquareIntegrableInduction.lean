@@ -571,7 +571,7 @@ variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {d : GGPData F}
 
 /-- `i_P^G(σ) ≠ 0` if `P/U` fixes a nonzero vector of `σ`: `g ↦ δ_P(p)^{1/2} v`, `g = p k`, is a
 nonzero element. -/
-private theorem nontrivial_parInd (D : d.ParIndData) (v : D.σ.H) (hv : v ≠ 0)
+theorem nontrivial_parInd (D : d.ParIndData) (v : D.σ.H) (hv : v ≠ 0)
     (h1 : ∀ m, D.σ.ρ m v = v) : Nontrivial (d.parInd D).H := by
   let I := D.toIwasawaDecomp
   let f : D.Pre := ⟨fun g => ((Real.sqrt (I.rho g) : ℝ) : ℂ) • v, by
