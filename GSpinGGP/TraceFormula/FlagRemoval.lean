@@ -225,7 +225,8 @@ private theorem FlagHyp.exists_residual (D : FlagHyp hQX' hQY' jX (j₁.comp j')
       IsTempered μ ∧ FlagHyp hQX' hQY' jX j' FX (residualFlag hQ₁ j₁ FY) R₁ π ρ T' ∧
         (R.ind σ).IsEquivalent (RF.ind (μ.outerTensor (R₁.ind π))) := by
   have := secondCountableTopology_GL F (Fin (n + 1))
-  have hGL : (haar : Measure (GL (Fin (n + 1)) F)).IsMulRightInvariant := isMulRightInvariant_haar_GL
+  have hGL : (haar : Measure (GL (Fin (n + 1)) F)).IsMulRightInvariant :=
+    isMulRightInvariant_haar_GL
   obtain ⟨θ, hθ⟩ := D.proj.exists_comp_equiv hRF hR₁ h₁ he
   obtain ⟨μ, π, T', hμ, hπ, ha, hE, hT'⟩ := D.exists_factor hR₁ θ fun g v => by
     have hp : (GSpin.map jX hQX' g.1, GSpin.map j₁ hQ₁ (GSpin.map j' hQY' g.2)) ∈ R.P := by
@@ -248,7 +249,8 @@ private theorem FlagHyp.exists_residual (D : FlagHyp hQX' hQY' jX (j₁.comp j')
     have e1 : (R.ind σ).IsEquivalent (S.ind (σ.comapCME θ)) :=
       R.ind_isEquivalent S rfl (τ' := σ.comapCME θ) (.refl ℂ σ.H) fun g h h' v =>
         congrArg (fun m => σ.ρ m v) (hθ ⟨g, h⟩).symm
-    exact e1.trans ((S.ind_congr hE).trans (RF.ind_outerTensor_ind_isEquivalent_comp R₁ _ _ μ π).symm)
+    exact e1.trans ((S.ind_congr hE).trans
+      (RF.ind_outerTensor_ind_isEquivalent_comp R₁ _ _ μ π).symm)
 
 end Steps
 
@@ -321,7 +323,8 @@ embeddings onto complements of the largest subspaces of the flags in their ortho
 `GSpin(X') × GSpin(Y')` which embeds into `σ`, then `𝓛 ≠ 0` for `i_P(σ)` if and only if `𝓛 ≠ 0` for
 `ρ`.
 
-The irreducibility of `σ` is used to write it as a tensor product, and that of `ρ` for Schur's lemma.
+The irreducibility of `σ` is used to write it as a tensor product, and that of `ρ` for Schur's
+lemma.
 The admissibility of `σ` gives an irreducible representation of the second factor in `σ`; it holds
 for every irreducible unitary representation of a reductive `p`-adic group, but here `M` is any
 group with a projection `P → M`.  The smaller spaces are not assumed to form a datum:

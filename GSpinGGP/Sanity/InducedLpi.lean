@@ -24,9 +24,8 @@ import GSpinGGP.Sanity.AxiomRedTeam.GLWhittaker
   tempered `μ`; `exists_hypWData_pairLpiNeZero_ind` is the case `dim Y' = 2`, `dim X = 3`,
   `dim Y = 4` with an arbitrary unitary character of `GL_1(F)`.
 
-Not covered: there is no example of `pairLpiNeZero_ind_iff_of_finrank_eq` in which both sides are
-false.  That needs a tempered representation `ρ` of a pair with `𝓛_ρ = 0`, and this file
-constructs none.
+An example in which both sides are false is in `Sanity/InducedLpiGeneral.lean`, for the theorem on a
+general parabolic subgroup.
 -/
 
 noncomputable section
@@ -108,8 +107,8 @@ section CodimOne
 
 variable [PAdicField F] (d : GGPData F)
 
-/-- `L²(G(F)/A_G(F))` is tempered with trivial central character: `A_G(F)` is amenable. -/
-theorem isTemperedChi_regModAG : d.IsTemperedChi (CentralCharOn.one d) (regModAG d) := by
+/-- `A_G(F)` is amenable: it is commutative. -/
+theorem isCoeffLimit_one_AG : IsCoeffLimit (leftRegular ↥d.AG) fun _ => 1 := by
   have : TotallyDisconnectedSpace ↥d.G := totallyDisconnectedSpace_subgroup F d.ambient d.G
   have : LocallyCompactSpace ↥d.AG := d.isClosed_AG.locallyCompactSpace
   obtain ⟨C, hCo, hCc, -⟩ := exists_compactOpenSubgroup_subset (G₀ := ↥d.AG) _ Filter.univ_mem
@@ -117,15 +116,18 @@ theorem isTemperedChi_regModAG : d.IsTemperedChi (CentralCharOn.one d) (regModAG
     weaklyContainedIn_leftRegular_of_comm
       (fun a b : ↥d.AG => Subtype.ext (Subgroup.mem_center_iff.1 (d.AG_le_center b.2) a))
       C hCc hCo (trivialRep ↥d.AG) (trivialRep_ρ_apply _)
-  have h2 : IsCoeffLimit (leftRegular ↥d.AG) fun _ => 1 := by
-    have h3 := weaklyContainedIn_iff_isCoeffLimit.1 h1 (1 : ℂ)
-    have h4 : (fun g => inner ℂ ((trivialRep ↥d.AG).ρ g (1 : ℂ)) (1 : ℂ)) = fun _ => (1 : ℂ) :=
-      funext fun g => (congrArg (inner ℂ · (1 : ℂ)) (trivialRep_ρ_apply _ g (1 : ℂ))).trans
-        (by simp)
-    exact h4 ▸ h3
+  have h3 := weaklyContainedIn_iff_isCoeffLimit.1 h1 (1 : ℂ)
+  have h4 : (fun g => inner ℂ ((trivialRep ↥d.AG).ρ g (1 : ℂ)) (1 : ℂ)) = fun _ => (1 : ℂ) :=
+    funext fun g => (congrArg (inner ℂ · (1 : ℂ)) (trivialRep_ρ_apply _ g (1 : ℂ))).trans
+      (by simp)
+  exact h4 ▸ h3
+
+/-- `L²(G(F)/A_G(F))` is tempered with trivial central character: `A_G(F)` is amenable. -/
+theorem isTemperedChi_regModAG : d.IsTemperedChi (CentralCharOn.one d) (regModAG d) := by
+  have : LocallyCompactSpace ↥d.AG := d.isClosed_AG.locallyCompactSpace
   have h3 : WeaklyContainedIn (leftRegular d.GmodAG) (leftRegular d.GmodAG) :=
     fun v _ _ ε hε => ⟨1, fun _ => v, fun g _ => by simpa using hε⟩
-  refine ⟨h3.comap_mk h2, fun a => ?_⟩
+  refine ⟨h3.comap_mk (isCoeffLimit_one_AG d), fun a => ?_⟩
   have h3 : ((a : ↥d.G) : d.GmodAG) = 1 := (QuotientGroup.eq_one_iff _).2 a.2
   change (leftRegular d.GmodAG).ρ ((a : ↥d.G) : d.GmodAG) = (1 : ℂ) • 1
   rw [h3, map_one, one_smul]

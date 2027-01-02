@@ -21,7 +21,7 @@ parabolic subgroup of `GSpin(X) × GSpin(Y)`.
 * `IsFlagProj.exists_comp_equiv`: for the first step `Z₁` of `F_Y` and a complement `Y₁` of `Z₁` in
   `Z₁^⊥`, the Levi quotient is `GL(Z₁) × M₁`, where `M₁` is the one for `F_X` and the flag left in
   `Y₁`.
-* `pairTempered_comapCME`, `pairLpiNeZero_comapCME_iff`: transport of temperedness and of `𝓛 ≠ 0`
+* `PairTempered.of_comapCME`, `pairLpiNeZero_comapCME_iff`: transport of temperedness and of `𝓛 ≠ 0`
   along isometries of the two spaces.
 
 The first two items are unified except for the existence, which rests on the Iwasawa decomposition
@@ -211,7 +211,8 @@ variable {hQX' : IsNondeg QX'} {hQY' : IsNondeg QY'} {a : QX'.IsometryEquiv QX}
   {b : QY'.IsometryEquiv QY} {ρ : UnitaryRep (↥(GSpin QX) × ↥(GSpin QY))}
 
 /-- Temperedness is transported along isometries of the two spaces.  Unified. -/
-theorem PairTempered.of_comapCME (h : PairTempered QX' QY' (ρ.comapCME (pairMapCME hQX' hQY' a b))) :
+theorem PairTempered.of_comapCME
+    (h : PairTempered QX' QY' (ρ.comapCME (pairMapCME hQX' hQY' a b))) :
     PairTempered QX QY ρ :=
   let ⟨c, _, χ, he, hχ⟩ := h
   ⟨c, _, χ, he.trans_pairMapCME hQX' hQY' a b, hχ⟩

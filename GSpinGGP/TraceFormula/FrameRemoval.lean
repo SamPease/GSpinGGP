@@ -62,7 +62,8 @@ theorem exists_isHypFrame_prod_hypForm {K V : Type*} [Field K] [Invertible (2 : 
       constructor <;> simp [polar]
     · have h1 := hF.finrank_add
       have h2 := LinearMap.finrank_range_of_inj
-        (f := (QuadraticMap.Isometry.inl Q (hypForm K n)).toLinearMap) fun _ _ h => congrArg Prod.fst h
+        (f := (QuadraticMap.Isometry.inl Q (hypForm K n)).toLinearMap)
+        fun _ _ h => congrArg Prod.fst h
       rw [finrank_prod, finrank_fin_fun] at h1
       omega
   rw [h]

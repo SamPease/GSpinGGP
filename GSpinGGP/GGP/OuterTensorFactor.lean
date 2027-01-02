@@ -32,15 +32,12 @@ section Admissible
 
 variable {G G' : Type} [Group G] [TopologicalSpace G] [Group G'] [TopologicalSpace G']
 
-/-- `(π ∘ e)^K = π^{e(K)}`. -/
-theorem fixedSpace_comapCME (e : G ≃ₜ* G') (π : UnitaryRep G') (K : Subgroup G) :
-    fixedSpace (π.comapCME e) K = fixedSpace π (K.map (e : G ≃* G').toMonoidHom) := by
-  ext v
-  constructor
-  · rintro hv _ ⟨k, hk, rfl⟩
-    exact hv k hk
-  · intro hv k hk
-    exact hv _ ⟨k, hk, rfl⟩
+/-- `(π ∘ e)^K = π^{e(K)}`, for all topological groups (`UnitaryRep.fixedSpace_comapCME` is for
+locally compact groups with a Borel structure). -/
+private theorem fixedSpace_comapCME_aux (e : G ≃ₜ* G') (π : UnitaryRep G') (K : Subgroup G) :
+    fixedSpace (π.comapCME e) K = fixedSpace π (K.map (e : G ≃* G').toMonoidHom) :=
+  Submodule.ext fun _ =>
+    ⟨by rintro hv _ ⟨k, hk, rfl⟩; exact hv k hk, fun hv k hk => hv _ ⟨k, hk, rfl⟩⟩
 
 /-- Admissibility transports along an isomorphism of topological groups. -/
 theorem isAdmissible_comapCME_iff (e : G ≃ₜ* G') (π : UnitaryRep G') :
@@ -55,14 +52,13 @@ theorem isAdmissible_comapCME_iff (e : G ≃ₜ* G') (π : UnitaryRep G') :
     exact hK.image e.continuous
   constructor
   · intro h K' hKo hKc
-    have hmap : (K'.comap (e : G ≃* G').toMonoidHom).map (e : G ≃* G').toMonoidHom = K' :=
-      Subgroup.map_comap_eq_self_of_surjective (e : G ≃* G').surjective K'
     have := h (K'.comap (e : G ≃* G').toMonoidHom) (hKo.preimage e.continuous)
       (e.toHomeomorph.isCompact_preimage.2 hKc)
-    rw [fixedSpace_comapCME, hmap] at this
+    rw [fixedSpace_comapCME_aux, Subgroup.map_comap_eq_self_of_surjective
+      (e : G ≃* G').surjective K'] at this
     exact this
   · intro h K hKo hKc
-    rw [fixedSpace_comapCME]
+    rw [fixedSpace_comapCME_aux]
     exact h _ (hmapo K hKo) (hmapc K hKc)
 
 /-- Admissibility of the smooth part transports along an isomorphism of topological groups. -/

@@ -129,6 +129,11 @@ import GSpinGGP.GGP.FlagResidual
 import GSpinGGP.HarmonicAnalysis.ParabolicCommute
 import GSpinGGP.TraceFormula.FrameCommute
 import GSpinGGP.TraceFormula.FrameRemoval
+import GSpinGGP.HarmonicAnalysis.ParabolicTop
+import GSpinGGP.GGP.OuterTensorFactor
+import GSpinGGP.TraceFormula.FlagPair
+import GSpinGGP.TraceFormula.FlagRemoval
+import GSpinGGP.TraceFormula.InducedLpi
 import GSpinGGP.HarmonicAnalysis.ParabolicStages
 import GSpinGGP.HarmonicAnalysis.GLBlock
 import GSpinGGP.GGP.GLBlockTempered
@@ -860,6 +865,8 @@ import GSpinGGP.Sanity.OuterTensorRep
 import GSpinGGP.Sanity.LpiComparison
 import GSpinGGP.Sanity.MirabolicComparison
 import GSpinGGP.Sanity.InducedLpi
+import GSpinGGP.Sanity.AnisotropicCharacter
+import GSpinGGP.Sanity.InducedLpiGeneral
 import GSpinGGP.TraceFormula.MirabolicConvergence
 import GSpinGGP.TraceFormula.MirabolicExpansion
 import GSpinGGP.TraceFormula.MirabolicInduction

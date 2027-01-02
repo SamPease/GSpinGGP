@@ -86,8 +86,9 @@ private theorem lpiNeZero_iff_pair {χ : CentralCharOn d} {π : UnitaryRep ↥d.
       (d.LpiNeZero χ ψ IW π ↔ PairLpiNeZero ψ d.QW d.QV ρ) := by
   obtain ⟨U, hU⟩ := id E
   have hρ := hπ.of_isometry U.toLinearIsometry hU
-  exact ⟨⟨d, _, χ, d.presents_self, hρ⟩, (exists_Lpi_ne_zero_iff_of_isEquivalent χ ψ IW E.symm).trans
-    (pairLpiNeZero_iff d.presents_self hρ IW).symm⟩
+  exact ⟨⟨d, _, χ, d.presents_self, hρ⟩,
+    (exists_Lpi_ne_zero_iff_of_isEquivalent χ ψ IW E.symm).trans
+      (pairLpiNeZero_iff d.presents_self hρ IW).symm⟩
 
 private theorem isEquivalent_comapCME_pairEquiv (π : UnitaryRep ↥d.G) :
     ((π.comapCME d.pairEquiv).comapCME d.pairEquiv.symm).IsEquivalent π :=
@@ -96,7 +97,8 @@ private theorem isEquivalent_comapCME_pairEquiv (π : UnitaryRep ↥d.G) :
 /-- **Thesis, Prop. 9.3.7** (Beuzart-Plessis, Astérisque 418, Prop. 7.4.1): `𝓛 ≠ 0` for `i_P(σ)` if
 and only if `𝓛 ≠ 0` for the factor `σ'` of `σ` on the classical part of the Levi quotient.
 
-`χ'` is determined by `σ'` (`LpiNeZero_parInd_iff_centralCharOf`).
+`χ'` is determined by `σ'` (`LpiNeZero_parInd_iff_centralCharOf`).  The proof does not use that `P`
+is proper (`hD.proper`).
 
 Non-archimedean, because `LpiNeZero` is; the statement over `ℝ` and `ℂ` is the same. -/
 theorem LpiNeZero_parInd_iff_leviFactor {χ : CentralCharOn d} {χ' : CentralCharOn d'}
@@ -136,8 +138,8 @@ central character of `σ'` is not a hypothesis.
 
 A remark on the use in families (Thesis Thm. 9.2.1): twisting `σ` by an unramified character of `M`
 which is trivial on the classical part does not change `σ'`, so by this theorem `𝓛 ≠ 0` does not
-change either.  For a character trivial on `A_G` this applies, except when the classical part has a
-factor `GSpin` of a hyperbolic plane; then the flag has to be refined by an isotropic line.
+change either.  For the flags of a reduced Levi datum and `x ∈ (a_M^G)^*` the character
+`e^{i⟨x, H_M(·)⟩}` is such a character (`ReducedLeviDatum.charQuot_eq_one_of_isLeviEmbedding`).
 
 Non-archimedean, because `LpiNeZero` is; the statement over `ℝ` and `ℂ` is the same. -/
 theorem LpiNeZero_parInd_iff_centralCharOf {χ : CentralCharOn d} {σ' : UnitaryRep ↥d'.G}
