@@ -2,6 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.Foundations.TestFnProd
 import GSpinGGP.Foundations.TorusIntegrability
 import GSpinGGP.Sanity.XiIntegral
 import GSpinGGP.TraceFormula.XiIntegralFourier
@@ -47,49 +48,29 @@ theorem exists_xiIntegral_torusAd_ne_zero (IW : d.IwasawaDatum) (t : Fˣ) :
         d.xiIntegral χ ψ IW (d.torusAd μ φ f) ≠ 0 := by
   classical
   obtain ⟨f₀, hf₀, hne⟩ := exists_xiIntegral_ne_zero ψ χ IW
-  obtain ⟨⟨K', hK'o, hK'c, hK'⟩, -⟩ := mem_weakSchwartzChi_iff.1 hf₀
-  have : CompleteSpace F := FiniteDimensional.completeSpace F F
-  have hO := Units.isOpenEmbedding_val (R := F)
-  have : LocallyCompactSpace Fˣ := hO.locallyCompactSpace
-  have : T2Space Fˣ := hO.isEmbedding.t2Space
-  have : TotallyDisconnectedSpace Fˣ := hO.isEmbedding.isTotallyDisconnected_range.1
-    (isTotallyDisconnected_of_totallyDisconnectedSpace _)
+  obtain ⟨⟨K', hK'o, -, hK'⟩, -⟩ := mem_weakSchwartzChi_iff.1 hf₀
   have := isHaarMeasure_mulHaarF μ
-  -- a compact open subgroup `U` of `F^×` with `a(U) ⊆ K'`
-  obtain ⟨U, hUo, hUc, hU⟩ := exists_compactOpenSubgroup_subset (d.torusScaling ⁻¹' K')
-    ((hK'o.preimage d.continuous_torusScaling).mem_nhds (by simp [K'.one_mem]))
-  have hδ : ∀ u ∈ U, d.torusModulus u = 1 := fun u hu => by
-    have : LocallyCompactSpace ↥d.flagParabolic := (d.isClosed_whittB _ _).locallyCompactSpace
-    exact TauCeti.modularCharacter_eq_one_of_mem_of_isCompact (K := U.map
-      (d.torusScaling.codRestrict _ d.torusScaling_mem_flagParabolic))
-      (hUc.image (d.continuous_torusScaling.subtype_mk _)) ⟨u, hu, rfl⟩
+  -- a compact open subgroup `U` of `F^×` with `δ_P ∘ a` and `t ↦ Ad_{a(t)} f₀` right `U`-invariant
+  obtain ⟨U, hUo, hUc, hU⟩ := d.exists_subgroup_torus_invariant hK'o
   -- `φ` is the indicator function of `t U` and `Ad_{a(t)} f = f₀`
   let V : Set Fˣ := (fun s => t⁻¹ * s) ⁻¹' (U : Set Fˣ)
   have hVo : IsOpen V := hUo.preimage (continuous_const.mul continuous_id)
   have hVc : IsCompact V := (Homeomorph.mulLeft t⁻¹).isCompact_preimage.2 hUc
   let φ : Fˣ → ℂ := V.indicator 1
-  have hφ : IsTestFn φ := by
-    refine ⟨isLocallyConstant_of_mul_right_invariant hUo fun s u hu => ?_,
-      HasCompactSupport.intro hVc fun s hs => Set.indicator_of_notMem hs _⟩
-    have : s * u ∈ V ↔ s ∈ V := by
-      simp only [V, Set.mem_preimage, SetLike.mem_coe, ← mul_assoc]
-      exact U.mul_mem_cancel_right hu
-    by_cases hs : s ∈ V
-    · simp [φ, hs, this.2 hs]
-    · simp [φ, hs, mt this.1 hs]
+  have hφ : IsTestFn φ := isTestFn_indicator_const 1 ⟨hVc.isClosed, hVo⟩ hVc
   let f : ↥d.G → ℂ := fun g => f₀ ((d.torusScaling t⁻¹)⁻¹ * g * d.torusScaling t⁻¹)
   refine ⟨f, translate_mem_weakSchwartzChi hf₀ _ _, φ, hφ, fun s hs => ?_, ?_⟩
   · have hs' : s ∈ V := Set.mem_of_indicator_ne_zero hs
-    rw [← mul_inv_cancel_left t s, map_mul, hδ _ hs', mul_one]
+    rw [← mul_inv_cancel_left t s, (hU t _ hs').2.1]
   · have h : d.torusAd μ φ f = ((mulHaarF μ).real V : ℂ) • f₀ := by
       funext g
       have h1 : ∀ s, φ s * f ((d.torusScaling s)⁻¹ * g * d.torusScaling s) =
           V.indicator (fun _ => f₀ g) s := fun s => by
         by_cases hs : s ∈ V
         · rw [Set.indicator_of_mem hs, show φ s = 1 from Set.indicator_of_mem hs _, one_mul]
-          have hk : d.torusScaling (t⁻¹ * s) ∈ K' := hU hs
-          rw [← isBiInvariant_iff_mul_mul.1 hK' _ (K'.inv_mem hk) _ hk g]
-          refine congrArg f₀ ?_
+          have h := (hU 1 (t⁻¹ * s) hs).2.2 f₀ hK' g
+          rw [one_mul, map_one, inv_one, one_mul, mul_one] at h
+          refine Eq.trans (congrArg f₀ ?_) h
           rw [mul_comm t⁻¹ s, map_mul]
           group
         · rw [Set.indicator_of_notMem hs, show φ s = 0 from Set.indicator_of_notMem hs _, zero_mul]

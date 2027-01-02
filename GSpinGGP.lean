@@ -751,7 +751,6 @@ import GSpinGGP.TraceFormula.XiIntegrableLam
 import GSpinGGP.GGP.TorusScaling
 import GSpinGGP.TraceFormula.HModAGHConj
 import GSpinGGP.TraceFormula.XiIntegral
-import GSpinGGP.Foundations.LocallyConstantIntegral
 import GSpinGGP.TraceFormula.XiIntegralFourier
 import GSpinGGP.TraceFormula.ExplicitIntertwining
 import GSpinGGP.TraceFormula.LpiTrace

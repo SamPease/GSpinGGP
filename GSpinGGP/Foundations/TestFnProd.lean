@@ -3,6 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.LocalGroups
+import TauCeti.Topology.ContinuousMap.CompactlySupported
 
 /-!
 # Locally constant compactly supported functions on a product
@@ -25,6 +26,8 @@ and the boxes are kept inside a given set.
   `U × V` inside it, with `U`, `V` compact and clopen.
 * `IsLocallyConstant.exists_eq_sum_indicator_prod`: the decomposition into indicators of boxes.
 * `HasCompactSupport.mul_prod`, `IsTestFn.mul_prod`: `f₁ ⊗ f₂` is compactly supported, resp. a
+  test function.
+* `IsTestFn.extend_zero`: the extension by zero of a test function along an open embedding is a
   test function.
 * `IsTestFn.exists_eq_sum_mul`: the decomposition of a test function into products of test
   functions.
@@ -214,6 +217,14 @@ theorem isTestFn_indicator_const {W : Set X} (c : ℂ) (hW : IsClopen W) (hWc : 
     IsTestFn (W.indicator fun _ => c) :=
   ⟨(LocallyConstant.indicator (LocallyConstant.const _ c) hW).isLocallyConstant,
     HasCompactSupport.intro' hWc hW.isClosed fun _ hx => indicator_of_notMem hx _⟩
+
+/-- The extension by zero of a test function along an open embedding is a test function. -/
+theorem IsTestFn.extend_zero [R1Space Y] {e : X → Y} (he : IsOpenEmbedding e) {φ : X → ℂ}
+    (hφ : IsTestFn φ) : IsTestFn (Function.extend e φ 0) := by
+  let : TopologicalSpace ℂ := ⊥
+  have : DiscreteTopology ℂ := ⟨rfl⟩
+  let E := CompactlySupportedContinuousMap.extendZero he ⟨⟨φ, hφ.1.continuous⟩, hφ.2⟩
+  exact ⟨(IsLocallyConstant.iff_continuous _).2 E.continuous, E.hasCompactSupport⟩
 
 /-- The tensor product `(x, y) ↦ f(x) g(y)` of compactly supported functions is compactly
 supported. -/

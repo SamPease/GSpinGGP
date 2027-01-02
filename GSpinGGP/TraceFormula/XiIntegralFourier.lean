@@ -3,12 +3,13 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.Foundations.FourierSelfDual
-import GSpinGGP.Foundations.LocallyConstantIntegral
 import GSpinGGP.Foundations.SquarePushforward
+import GSpinGGP.Foundations.TestFnProd
 import GSpinGGP.GGP.GLLiftTopology
 import GSpinGGP.TraceFormula.XiConeIntegral
 import GSpinGGP.TraceFormula.XiIntegral
 import GSpinGGP.TraceFormula.XiIntegralN
+import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.RCLike
 
 /-!
 # The `ξ`-integral and the one-parameter torus scaling `λ`
@@ -28,8 +29,8 @@ the second integral being absolutely convergent.
 
 ## Results (non-archimedean)
 
-* `GGPData.map_conj_torusScaling_haar`: conjugation by `a(t)⁻¹` multiplies the Haar measure of
-  `H(F)/A_{G,H}(F)` by `δ_P(a(t))`.
+* `GGPData.map_conj_torusScaling_haar`: pushing the Haar measure of `H(F)/A_{G,H}(F)` forward
+  under `h ↦ a(t)⁻¹ h a(t)` multiplies it by `δ_P(a(t))` (i.e. `d(a(t) h a(t)⁻¹) = δ_P(a(t)) dh`).
 * `GGPData.torusAd_mem_weakSchwartzChi`: `Ad_a(φ)` preserves `𝒞^w(A_G(F)\G(F), χ⁻¹)`.
 * `GGPData.integrable_mul_fourierWRT_lam`, `GGPData.xiIntegral_torusAd`: **Thesis Lemma 9.1.4(ii)**;
   `GGPData.integral_mul_xiIntegral_conj`: the same with `∫_{F^×} φ(t) 𝒫_{H,ξ}(Ad_{a(t)} f) d^×t`
@@ -66,21 +67,8 @@ variable {F : Type} [NontriviallyNormedField F] [LocalField F] (d : GGPData F)
 theorem continuous_torusScaling : Continuous d.torusScaling := by
   refine d.continuous_inr.comp
     ((isClosedEmbedding_glLift d.nondeg_QV d.isHypFrame_flag).continuous.comp ?_)
-  have h : ∀ (e : Fin d.r → ℕ),
-      Continuous fun t : Fˣ => (Matrix.diagonal fun k => ((t ^ e k : Fˣ) : F)) := fun e =>
-    (continuous_pi fun k => Units.continuous_val.comp (continuous_pow (e k))).matrix_diagonal
-  refine Units.continuous_iff.2 ⟨h _, ?_⟩
-  refine ((h fun k => d.r - (k : ℕ)).comp continuous_inv).congr fun t => ?_
-  simp [Matrix.GeneralLinearGroup.diagonal, MonoidHom.pi]
-
-/-- The parabolic subgroup `P = GSpin(W) × P_V` of `G`, `P_V` the stabilizer of the flag `Z_•`
-(Thesis §5.2). -/
-abbrev flagParabolic : Subgroup ↥d.G :=
-  d.whittB ((IsWtGrading.zero d.QW (Pi.basisFun F (Fin d.m))).flag d.nondeg) d.flag
-
-theorem torusScaling_mem_flagParabolic (t : Fˣ) : d.torusScaling t ∈ d.flagParabolic :=
-  ⟨by rw [flagStab_eq_top_of_len_eq_zero _ rfl]; trivial,
-    (d.isTorusScaling_torusScaling t).mem_flagStab⟩
+  refine (MonoidHom.continuous_iff_continuous_val _).2 (Continuous.matrix_diagonal ?_)
+  exact continuous_pi fun k => Units.continuous_val.comp (continuous_pow (d.r - (k : ℕ)))
 
 /-- `t ↦ δ_P(a(t))`, `P` the stabilizer of `Z_•`.  Unified: every local field. -/
 def torusModulus : Fˣ →* ℝ≥0 :=
@@ -104,7 +92,79 @@ def torusAd [MeasurableSpace F] (μ : Measure F) (φ : Fˣ → ℂ) (f : ↥d.G 
 
 end AnyLocalField
 
-/-! ## 2. The change of variables on `H/A_{G,H}` -/
+/-! ## 2. Local constancy in `t` and the Fourier transform of `φ'` -/
+
+section Ultrametric
+
+variable {F : Type} [NontriviallyNormedField F] [LocalField F] [IsUltrametricDist F]
+  (d : GGPData F)
+
+/-- The functions `|t|⁻¹` and `δ_P(a(t))` are locally constant on `F^×`, and `f(a(t)⁻¹ g a(t))` is
+so uniformly in `g` if `f` is bi-invariant under an open subgroup `K'`: there is a compact open
+subgroup `K₀` of `F^×` under which these functions are invariant. -/
+theorem exists_subgroup_torus_invariant {K' : Subgroup ↥d.G}
+    (hK' : IsOpen (K' : Set ↥d.G)) : ∃ K₀ : Subgroup Fˣ, IsOpen (K₀ : Set Fˣ) ∧
+      IsCompact (K₀ : Set Fˣ) ∧ ∀ t, ∀ u ∈ K₀, absF ((t * u : Fˣ) : F) = absF (t : F) ∧
+        d.torusModulus (t * u) = d.torusModulus t ∧ ∀ f : ↥d.G → ℂ, IsBiInvariant K' f → ∀ g,
+          f ((d.torusScaling (t * u))⁻¹ * g * d.torusScaling (t * u)) =
+            f ((d.torusScaling t)⁻¹ * g * d.torusScaling t) := by
+  have : CompleteSpace F := FiniteDimensional.completeSpace F F
+  have hO := Units.isOpenEmbedding_val (R := F)
+  have : LocallyCompactSpace Fˣ := hO.locallyCompactSpace
+  have : T2Space Fˣ := hO.isEmbedding.t2Space
+  have : TotallyDisconnectedSpace Fˣ := hO.isEmbedding.isTotallyDisconnected_range.1
+    (isTotallyDisconnected_of_totallyDisconnectedSpace _)
+  have hU : (d.torusScaling ⁻¹' (K' : Set ↥d.G)) ∩ {u : Fˣ | absF (u : F) = 1} ∈ 𝓝 (1 : Fˣ) := by
+    refine inter_mem ((hK'.preimage d.continuous_torusScaling).mem_nhds (by simp [K'.one_mem])) ?_
+    have h := eventually_absF_eq (F := F) (a := 1) one_ne_zero
+    rw [absF_one] at h
+    exact (Units.continuous_val.tendsto' (1 : Fˣ) (1 : F) rfl).eventually h
+  obtain ⟨K₀, hKo, hKc, hK⟩ := exists_compactOpenSubgroup_subset _ hU
+  refine ⟨K₀, hKo, hKc, fun t u hu => ⟨?_, ?_, fun f hf g => ?_⟩⟩
+  · rw [Units.val_mul, absF_mul, (hK hu).2, mul_one]
+  · have h1 : d.torusModulus u = 1 := by
+      have : LocallyCompactSpace ↥d.flagParabolic := (d.isClosed_whittB _ _).locallyCompactSpace
+      refine TauCeti.modularCharacter_eq_one_of_mem_of_isCompact (K := K₀.map
+        (d.torusScaling.codRestrict _ d.torusScaling_mem_flagParabolic)) ?_ ⟨u, hu, rfl⟩
+      exact hKc.image (d.continuous_torusScaling.subtype_mk _)
+    rw [map_mul, h1, mul_one]
+  · rw [map_mul, ← isBiInvariant_iff_mul_mul.1 hf _ (K'.inv_mem (hK hu).1) _ (hK hu).1
+      ((d.torusScaling t)⁻¹ * g * d.torusScaling t)]
+    exact congrArg f (by group)
+
+/-- `φ' ∈ C_c^∞(F)` for `φ ∈ C_c^∞(F^×)`. -/
+theorem isTestFn_torusWeight {φ : Fˣ → ℂ} (hφ : IsTestFn φ) : IsTestFn (d.torusWeight φ) := by
+  obtain ⟨K₀, hKo, -, hK⟩ := d.exists_subgroup_torus_invariant (K' := ⊤) isOpen_univ
+  have h : IsLocallyConstant fun t : Fˣ => (((absF (t : F))⁻¹ * d.torusModulus t : ℝ) : ℂ) :=
+    isLocallyConstant_of_mul_right_invariant hKo fun t u hu => by
+      rw [(hK t u hu).1, (hK t u hu).2.1]
+  have : CompleteSpace F := FiniteDimensional.completeSpace F F
+  exact IsTestFn.extend_zero Units.isOpenEmbedding_val ⟨h.mul hφ.1, hφ.2.mul_left⟩
+
+variable {d} (ψ : NontrivialAddChar F) [MeasurableSpace F] [BorelSpace F] (μ : Measure F)
+  [μ.IsAddHaarMeasure]
+
+/-- `∫_{F^×} φ(t) δ_P(a(t)) ψ(t x) d^×t = φ̂'(x)`. -/
+private theorem integral_torusModulus_eq_fourierWRT (φ : Fˣ → ℂ) (x : F) :
+    ∫ t : Fˣ, φ t * d.torusModulus t * ψ (t * x) ∂(mulHaarF μ) =
+      fourierWRT μ (LinearMap.mul F F) ψ (d.torusWeight φ) x := by
+  rw [fourierWRT, integral_eq_integral_mulHaarF μ]
+  refine integral_congr_ae (Eventually.of_forall fun t => ?_)
+  have h0 : (absF (t : F) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (absF_pos t.ne_zero).ne'
+  simp only [torusWeight_coe, Complex.real_smul, LinearMap.mul_apply']
+  push_cast
+  field_simp
+
+/-- `φ̂'` is continuous with compact support. -/
+private theorem fourierWRT_torusWeight {φ : Fˣ → ℂ} (hφ : IsTestFn φ) :
+    Continuous (fourierWRT μ (LinearMap.mul F F) ψ (d.torusWeight φ)) ∧
+      HasCompactSupport (fourierWRT μ (LinearMap.mul F F) ψ (d.torusWeight φ)) :=
+  ⟨continuous_fourierWRT _ ψ (d.isTestFn_torusWeight hφ),
+    hasCompactSupport_fourierWRT mul_nondegenerate ψ (d.isTestFn_torusWeight hφ)⟩
+
+end Ultrametric
+
+/-! ## 3. The change of variables on `H/A_{G,H}` -/
 
 section NonArchimedean
 
@@ -135,14 +195,11 @@ abbrev conjTorusScaling (t : Fˣ) : d.HmodAGH ≃ₜ* d.HmodAGH :=
 private theorem conjTorusScaling_symm_mk (t : Fˣ) {h k : ↥d.H}
     (hk : (k : ↥d.G) = (d.torusScaling t)⁻¹ * h * d.torusScaling t) :
     (d.conjTorusScaling t).symm (QuotientGroup.mk h) = QuotientGroup.mk k := by
-  refine (d.conjTorusScaling t).symm_apply_eq.2 ?_
-  rw [conjHmodAGH_mk]
-  refine congrArg _ (Subtype.ext ?_)
-  rw [Subgroup.coe_normalizerConj_apply, Subgroup.coe_inv, hk]
-  group
+  refine (ContinuousMulEquiv.quotientCongr_symm_mk _ _ _ _ h).trans (congrArg _ (Subtype.ext ?_))
+  rw [Subgroup.coe_normalizerConj_symm_apply, Subgroup.coe_inv, hk]
 
 /-- `∫_{H/A_{G,H}} Φ(a(t)⁻¹ h a(t)) dh = δ_P(a(t)) ∫_{H/A_{G,H}} Φ(h) dh`: conjugation by `a(t)`
-fixes `GSpin(W)` and multiplies the Haar measure of `N` by `δ_P(a(t))⁻¹`. -/
+fixes `GSpin(W)` and scales the Haar measure of `N` by `d(a(t) n a(t)⁻¹) = δ_P(a(t)) dn`. -/
 private theorem lintegral_conjTorusScaling_symm (t : Fˣ) {Φ : d.HmodAGH → ℝ≥0∞}
     (hΦ : Measurable Φ) : ∫⁻ q, Φ ((d.conjTorusScaling t).symm q) ∂haar =
       d.torusModulus t * ∫⁻ q, Φ q ∂haar := by
@@ -223,8 +280,8 @@ theorem xiTrunc_conj_torusScaling {f : ↥d.G → ℂ} (hf : IsChiEquivariant d 
     have hk : T.symm q = QuotientGroup.mk ⟨_, hmem⟩ := by
       conv_lhs => rw [← QuotientGroup.out_eq' q]
       exact d.conjTorusScaling_symm_mk t rfl
-    rw [hk, apply_out_mk (Φ := fun h : ↥d.H => d.lam h) fun _ _ => d.lam_eq_of_mk_eq,
-      apply_out_mk (Φ := fun h : ↥d.H => f h) fun _ _ => d.apply_eq_of_mk_eq hf]
+    rw [hk, d.lam_eq_of_mk_eq (QuotientGroup.out_eq' _),
+      d.apply_eq_of_mk_eq hf (QuotientGroup.out_eq' _)]
     exact ⟨d.lam_conj_torusScaling t (by group), rfl⟩
   have hset : {q : d.HmodAGH | ‖d.lam (Quotient.out q)‖ ≤ ‖(t : F)‖ * c} =
       T.symm ⁻¹' {q | ‖d.lam (Quotient.out q)‖ ≤ c} := Set.ext fun q => by
@@ -240,50 +297,7 @@ theorem xiTrunc_conj_torusScaling {f : ↥d.G → ℂ} (hf : IsChiEquivariant d 
   · rw [d.map_conj_torusScaling_haar, Measure.restrict_smul, integral_smul_nnreal_measure]
     rfl
 
-/-! ## 3. Local constancy in `t` -/
-
-variable (d) in
-/-- The functions `|t|⁻¹` and `δ_P(a(t))` are locally constant on `F^×`, and `f(a(t)⁻¹ g a(t))` is
-so uniformly in `g` if `f` is bi-invariant under an open subgroup `K'`: there is an open subgroup
-`K₀` of `F^×` under which these functions are invariant. -/
-private theorem exists_subgroup_torus_invariant {K' : Subgroup ↥d.G}
-    (hK' : IsOpen (K' : Set ↥d.G)) : ∃ K₀ : Subgroup Fˣ, IsOpen (K₀ : Set Fˣ) ∧
-      ∀ t, ∀ u ∈ K₀, absF ((t * u : Fˣ) : F) = absF (t : F) ∧
-        d.torusModulus (t * u) = d.torusModulus t ∧ ∀ f : ↥d.G → ℂ, IsBiInvariant K' f → ∀ g,
-          f ((d.torusScaling (t * u))⁻¹ * g * d.torusScaling (t * u)) =
-            f ((d.torusScaling t)⁻¹ * g * d.torusScaling t) := by
-  have : CompleteSpace F := FiniteDimensional.completeSpace F F
-  have hO := Units.isOpenEmbedding_val (R := F)
-  have : LocallyCompactSpace Fˣ := hO.locallyCompactSpace
-  have : T2Space Fˣ := hO.isEmbedding.t2Space
-  have : TotallyDisconnectedSpace Fˣ := hO.isEmbedding.isTotallyDisconnected_range.1
-    (isTotallyDisconnected_of_totallyDisconnectedSpace _)
-  have hU : (d.torusScaling ⁻¹' (K' : Set ↥d.G)) ∩ {u : Fˣ | absF (u : F) = 1} ∈ 𝓝 (1 : Fˣ) := by
-    refine inter_mem ((hK'.preimage d.continuous_torusScaling).mem_nhds (by simp [K'.one_mem])) ?_
-    have h := eventually_absF_eq (F := F) (a := 1) one_ne_zero
-    rw [absF_one] at h
-    exact (Units.continuous_val.tendsto' (1 : Fˣ) (1 : F) rfl).eventually h
-  obtain ⟨K₀, hKo, hKc, hK⟩ := exists_compactOpenSubgroup_subset _ hU
-  refine ⟨K₀, hKo, fun t u hu => ⟨?_, ?_, fun f hf g => ?_⟩⟩
-  · rw [Units.val_mul, absF_mul, (hK hu).2, mul_one]
-  · have h1 : d.torusModulus u = 1 := by
-      have : LocallyCompactSpace ↥d.flagParabolic := (d.isClosed_whittB _ _).locallyCompactSpace
-      refine TauCeti.modularCharacter_eq_one_of_mem_of_isCompact (K := K₀.map
-        (d.torusScaling.codRestrict _ d.torusScaling_mem_flagParabolic)) ?_ ⟨u, hu, rfl⟩
-      exact hKc.image (d.continuous_torusScaling.subtype_mk _)
-    rw [map_mul, h1, mul_one]
-  · rw [map_mul, ← isBiInvariant_iff_mul_mul.1 hf _ (K'.inv_mem (hK hu).1) _ (hK hu).1
-      ((d.torusScaling t)⁻¹ * g * d.torusScaling t)]
-    exact congrArg f (by group)
-
-variable (d) in
-/-- `φ' ∈ C_c^∞(F)` for `φ ∈ C_c^∞(F^×)`. -/
-theorem isTestFn_torusWeight {φ : Fˣ → ℂ} (hφ : IsTestFn φ) : IsTestFn (d.torusWeight φ) := by
-  obtain ⟨K₀, hKo, hK⟩ := d.exists_subgroup_torus_invariant (K' := ⊤) isOpen_univ
-  have h : IsLocallyConstant fun t : Fˣ => (((absF (t : F))⁻¹ * d.torusModulus t : ℝ) : ℂ) :=
-    isLocallyConstant_of_mul_right_invariant hKo fun t u hu => by
-      rw [(hK t u hu).1, (hK t u hu).2.1]
-  exact IsTestFn.extend_unitsVal ⟨h.mul hφ.1, hφ.2.mul_left⟩
+/-! ## 4. `Ad_a(φ)` on `𝒞^w` -/
 
 /-- `Ad_{a(t)}` preserves `𝒞^w(A_G(F)\G(F), χ⁻¹)`. -/
 private theorem conj_torusScaling_mem {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchwartzChi χ IW) (t : Fˣ) :
@@ -301,19 +315,21 @@ private theorem exists_torusAd_eq {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchwart
         ∫ t : Fˣ, φ t * ℓ ⟨_, conj_torusScaling_mem hf t⟩ ∂(mulHaarF μ) = ℓ v := by
   have := isHaarMeasure_mulHaarF μ
   obtain ⟨⟨K', hK'o, -, hK'⟩, -⟩ := mem_weakSchwartzChi_iff.1 hf
-  obtain ⟨K₀, hKo, hK⟩ := d.exists_subgroup_torus_invariant hK'o
+  obtain ⟨K₀, hKo, -, hK⟩ := d.exists_subgroup_torus_invariant hK'o
   let c : Fˣ → ↥(d.WeakSchwartzChi χ IW) := fun t => ⟨_, conj_torusScaling_mem hf t⟩
   have hc : IsLocallyConstant c := isLocallyConstant_of_mul_right_invariant hKo fun t u hu =>
     Subtype.ext (funext fun g => (hK t u hu).2.2 f hK' g)
-  have hΦ : IsLocallyConstant fun t => φ t • c t := (hφ.1.prodMk hc).comp fun p => p.1 • p.2
-  obtain ⟨v, hv⟩ := exists_forall_integral_linearMap_eq (E := ℂ) (mulHaarF μ) hΦ
-    hφ.2.smul_right
-  have hv' : ∀ ℓ : ↥(d.WeakSchwartzChi χ IW) →ₗ[ℂ] ℂ,
-      ∫ t : Fˣ, φ t * ℓ (c t) ∂(mulHaarF μ) = ℓ v := fun ℓ => by
-    refine Eq.trans ?_ (hv (ℓ.restrictScalars ℝ))
+  -- the integral of `t ↦ φ(t) Ad_{a(t)} f` with values in the vector space `𝒞^w`
+  let ν := TauCeti.HaarMeasureWithValues.ofMeasureRCLike ℂ (mulHaarF μ)
+  let Φ := LocallyConstant.compactlySupported.smulLocallyConstant (R := ℂ)
+    ⟨⟨φ, hφ.1⟩, LocallyConstant.mem_compactlySupported.2 hφ.2⟩ ⟨c, hc⟩
+  have hv : ∀ ℓ : ↥(d.WeakSchwartzChi χ IW) →ₗ[ℂ] ℂ,
+      ∫ t : Fˣ, φ t * ℓ (c t) ∂(mulHaarF μ) = ℓ (ν.integral Φ) := fun ℓ => by
+    rw [← TauCeti.CompactOpensAddContent.integral_comp_comm,
+      TauCeti.HaarMeasureWithValues.integral_ofMeasureRCLike]
     exact integral_congr_ae (Eventually.of_forall fun t => (map_smul ℓ (φ t) (c t)).symm)
-  exact ⟨v, funext fun g =>
-    (hv' ((LinearMap.proj g).comp (d.WeakSchwartzChi χ IW).subtype)).symm, hv'⟩
+  exact ⟨ν.integral Φ, funext fun g =>
+    (hv ((LinearMap.proj g).comp (d.WeakSchwartzChi χ IW).subtype)).symm, hv⟩
 
 /-- **`Ad_a(φ) f ∈ 𝒞^w(A_G(F)\G(F), χ⁻¹)`** for `f ∈ 𝒞^w(A_G(F)\G(F), χ⁻¹)` and
 `φ ∈ C_c^∞(F^×)` (Beuzart-Plessis, Astérisque 418, §7.1, p. 161). -/
@@ -332,37 +348,7 @@ theorem xiIntegral_torusAd_eq_integral {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSc
   exact integral_congr_ae (Eventually.of_forall fun t => by
     dsimp only; rw [d.xiIntegral_of_mem ψ (conj_torusScaling_mem hf t)])
 
-/-! ## 4. The Fourier transform -/
-
-/-- `∫_{F^×} φ(t) δ_P(a(t)) ψ(t x) d^×t = φ̂'(x)`. -/
-private theorem integral_torusModulus_eq_fourierWRT (φ : Fˣ → ℂ) (x : F) :
-    ∫ t : Fˣ, φ t * d.torusModulus t * ψ (t * x) ∂(mulHaarF μ) =
-      fourierWRT μ (LinearMap.mul F F) ψ (d.torusWeight φ) x := by
-  have hd : Measurable fun t : F => (absF t)⁻¹.toNNReal :=
-    continuous_absF.measurable.inv.real_toNNReal
-  let G : F → ℂ := fun s => (absF s : ℂ) * (d.torusWeight φ s * ψ (s * x))
-  have hG : ∀ t : Fˣ, φ t * d.torusModulus t * ψ (t * x) = G t := fun t => by
-    have h0 : (absF (t : F) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (absF_pos t.ne_zero).ne'
-    simp only [G, torusWeight_coe]
-    push_cast
-    field_simp
-  simp_rw [hG]
-  rw [← Units.measurableEmbedding_val₀.integral_map, map_val_mulHaarF]
-  refine (integral_withDensity_eq_integral_smul hd G).trans ?_
-  refine integral_congr_ae ((μ.ae_ne 0).mono fun s hs => ?_)
-  have h0 := absF_pos hs
-  simp only [G, NNReal.smul_def, Real.coe_toNNReal _ (inv_nonneg.2 h0.le), Complex.real_smul,
-    LinearMap.mul_apply']
-  rw [← mul_assoc, ← Complex.ofReal_mul, inv_mul_cancel₀ h0.ne', Complex.ofReal_one, one_mul]
-
-/-- `φ̂'` is continuous with compact support. -/
-private theorem fourierWRT_torusWeight {φ : Fˣ → ℂ} (hφ : IsTestFn φ) :
-    Continuous (fourierWRT μ (LinearMap.mul F F) ψ (d.torusWeight φ)) ∧
-      HasCompactSupport (fourierWRT μ (LinearMap.mul F F) ψ (d.torusWeight φ)) :=
-  ⟨continuous_fourierWRT _ ψ (d.isTestFn_torusWeight hφ),
-    hasCompactSupport_fourierWRT (B := LinearMap.mul F F)
-      ⟨fun x h => by simpa using h 1, fun x h => by simpa using h 1⟩ ψ
-      (d.isTestFn_torusWeight hφ)⟩
+/-! ## 5. The `ξ`-integral of `Ad_a(φ) f` -/
 
 /-- **Absolute convergence in Thesis Lemma 9.1.4(ii)** (Beuzart-Plessis, Astérisque 418,
 Lemma 7.1.2(ii)): `f(h) φ̂'(λ(h))` is integrable over `H(F)/A_{G,H}(F)`. -/
@@ -376,7 +362,7 @@ theorem integrable_mul_fourierWRT_lam {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSch
   refine (integrableOn_iff_integrable_of_support_subset
     (s := {q : d.HmodAGH | ‖d.lam (Quotient.out q)‖ ≤ R}) fun q hq => ?_).1 ?_
   · exact hR _ (subset_tsupport _ (right_ne_zero_of_mul hq))
-  · exact (integrableOn_apply_out hf ψ R).mul_bdd
+  · exact (integrableOn_apply_out hf R).mul_bdd
       (hc.comp d.continuous_lam_out).aestronglyMeasurable (Eventually.of_forall fun q => hM _)
 
 omit [MeasurableSpace F] [BorelSpace F] in
@@ -423,7 +409,7 @@ private theorem integrable_prod_torusScaling {f : ↥d.G → ℂ} (hf : f ∈ d.
   have hψ : Continuous fun p : Fˣ × d.HmodAGH => ψ (p.1 * d.lam (Quotient.out p.2)) :=
     ψ.continuous_val.comp ((Units.continuous_val.comp _root_.continuous_fst).mul
       (d.continuous_lam_out.comp _root_.continuous_snd))
-  refine ((h1.mul_prod (integrableOn_apply_out hf ψ c)).mul_bdd hψ.aestronglyMeasurable
+  refine ((h1.mul_prod (integrableOn_apply_out hf c)).mul_bdd hψ.aestronglyMeasurable
     (Eventually.of_forall fun p => (ψ.norm_apply _).le)).congr (Eventually.of_forall fun p => ?_)
   exact mul_right_comm _ _ _
 

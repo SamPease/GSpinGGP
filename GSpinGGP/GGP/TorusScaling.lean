@@ -17,6 +17,7 @@ Prop. 7.1.1, p. 160, and Lemma 7.1.2(ii), pp. 161–162).
   and `λ(a h a⁻¹) = u λ(h)` for `a = (1, S)`.
 * `GGPData.torusScaling : Kˣ →* G`: a one-parameter subgroup `t ↦ a(t)` of such elements, the lift
   to `GSpin(V)` of `diag(t^r, …, t) ∈ GL(⟨z_r, …, z_1⟩)`; `GGPData.lam_conj_torusScaling`.
+* `GGPData.flagParabolic`: the parabolic subgroup `P` of `G` stabilizing `Z_•`; it contains `a(t)`.
 
 Everything here holds over any field with `2` invertible, so in the non-archimedean, real and
 complex cases alike.
@@ -150,6 +151,15 @@ theorem isTorusScaling_torusScaling (t : Kˣ) :
 theorem lam_conj_torusScaling (t : Kˣ) {h k : ↥d.H}
     (hk : (k : ↥d.G) = d.torusScaling t * h * (d.torusScaling t)⁻¹) : d.lam k = t * d.lam h :=
   (d.isTorusScaling_torusScaling t).lam_conj hk
+
+/-- The parabolic subgroup `P = GSpin(W) × P_V` of `G`, `P_V` the stabilizer of the flag `Z_•`
+(Thesis §5.2). -/
+abbrev flagParabolic : Subgroup ↥d.G :=
+  d.whittB ((IsWtGrading.zero d.QW (Pi.basisFun K (Fin d.m))).flag d.nondeg) d.flag
+
+theorem torusScaling_mem_flagParabolic (t : Kˣ) : d.torusScaling t ∈ d.flagParabolic :=
+  ⟨by rw [flagStab_eq_top_of_len_eq_zero _ rfl]; trivial,
+    (d.isTorusScaling_torusScaling t).mem_flagStab⟩
 
 end GGPData
 

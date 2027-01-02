@@ -112,33 +112,6 @@ def HasWeakGrowth (n : ℕ) (f : ↥d.G → ℂ) : Prop :=
 
 /-! ## 2. Scaling `λ` by conjugation -/
 
-/-! ### Functions on `H(F)/A_{G,H}(F)` -/
-
-/-- `λ` is a function on `H(F)/A_{G,H}(F)`. -/
-theorem lam_eq_of_mk_eq {h k : ↥d.H}
-    (hhk : (QuotientGroup.mk h : d.HmodAGH) = QuotientGroup.mk k) : d.lam h = d.lam k := by
-  rw [show k = h * (h⁻¹ * k) by group, d.lam_mul,
-    d.lam_eq_zero_of_mem_AGH (Subgroup.mem_subgroupOf.1 (QuotientGroup.eq.1 hhk)), add_zero]
-
-variable {χ} in
-/-- A `χ⁻¹`-equivariant function on `G(F)` restricts to a function on `H(F)/A_{G,H}(F)`. -/
-theorem apply_eq_of_mk_eq {f : ↥d.G → ℂ}
-    (hf : IsChiEquivariant d χ f) {h k : ↥d.H}
-    (hhk : (QuotientGroup.mk h : d.HmodAGH) = QuotientGroup.mk k) : f h = f k := by
-  have hb := Subgroup.mem_subgroupOf.1 (QuotientGroup.eq.1 hhk)
-  have e : (k : ↥d.G) = ((⟨_, d.AGH_le_AG hb⟩ : ↥d.AG) : ↥d.G) * h := by
-    change (k : ↥d.G) = ((h⁻¹ * k : ↥d.H) : ↥d.G) * h
-    rw [← Subgroup.mem_center_iff.1 (d.AGH_le_center hb) h]
-    exact (mul_inv_cancel_left _ _).symm
-  rw [e, hf, χ.trivial_AGH _ hb, inv_one, Circle.coe_one, one_mul]
-
-variable {d} in
-/-- A function on `H(F)` that is constant on classes, evaluated at the representative of a class. -/
-theorem apply_out_mk {Y : Type*} {Φ : ↥d.H → Y}
-    (hΦ : ∀ h k, (QuotientGroup.mk h : d.HmodAGH) = QuotientGroup.mk k → Φ h = Φ k) (h : ↥d.H) :
-    Φ (Quotient.out (QuotientGroup.mk h : d.HmodAGH)) = Φ h :=
-  hΦ _ _ (QuotientGroup.out_eq' _)
-
 variable {d} in
 /-- A continuous function on `H(F)` that is constant on classes is continuous on the quotient. -/
 private theorem continuous_out {Y : Type*} [TopologicalSpace Y] {Φ : ↥d.H → Y} (hc : Continuous Φ)
@@ -250,13 +223,13 @@ private theorem exists_scaling {K' : Subgroup ↥d.G} (hK'o : IsOpen (K' : Set �
   refine ⟨conjHmodAGH ⟨d.inr S, hS'.inr_mem_normalizer⟩,
     measurePreserving_conjHmodAGH hK'o hK'c _ hSK, fun χ f hχ hf q => ?_, fun q => ?_⟩
   · obtain ⟨h, rfl⟩ := QuotientGroup.mk_surjective q
-    rw [conjHmodAGH_mk, apply_out_mk (Φ := fun h : ↥d.H => f h) fun _ _ => d.apply_eq_of_mk_eq hχ,
-      apply_out_mk (Φ := fun h : ↥d.H => f h) fun _ _ => d.apply_eq_of_mk_eq hχ,
+    rw [conjHmodAGH_mk, d.apply_eq_of_mk_eq hχ (QuotientGroup.out_eq' _),
+      d.apply_eq_of_mk_eq hχ (QuotientGroup.out_eq' _),
       Subgroup.coe_normalizerConj_apply]
     exact isBiInvariant_iff_mul_mul.1 hf _ hSK _ (K'.inv_mem hSK) _
   · obtain ⟨h, rfl⟩ := QuotientGroup.mk_surjective q
-    rw [conjHmodAGH_mk, apply_out_mk fun _ _ => d.lam_eq_of_mk_eq,
-      apply_out_mk fun _ _ => d.lam_eq_of_mk_eq,
+    rw [conjHmodAGH_mk, d.lam_eq_of_mk_eq (QuotientGroup.out_eq' _),
+      d.lam_eq_of_mk_eq (QuotientGroup.out_eq' _),
       hS'.lam_conj (d.H.coe_normalizerConj_apply _ h), hu]
 
 end Scaling
@@ -907,19 +880,27 @@ theorem exists_integrable_majorant (n : ℕ) (c : ℝ) :
         le_mul_of_one_le_right (mul_nonneg (IW.toIwasawaDecomp.xi_nonneg g) (by positivity)) h2
     _ = _ := by ring
 
+/-- A function `f ∈ 𝒞^w(A_G(F)\G(F), χ⁻¹)` is integrable over `{h ∈ H(F)/A_{G,H}(F) : |λ(h)| ≤ c}`
+for the Haar measure. -/
+theorem integrableOn_apply_out {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchwartzChi χ IW) (c : ℝ) :
+    IntegrableOn (fun q : d.HmodAGH => f (Quotient.out q : ↥d.H))
+      {q | ‖d.lam (Quotient.out q)‖ ≤ c} Measure.haar := by
+  obtain ⟨n, hn⟩ := (mem_weakSchwartzChi_iff.1 hf).2.2
+  obtain ⟨B, hB, -, hle⟩ := exists_integrable_majorant IW n c
+  exact Integrable.mono' (hB.const_mul (d.weakSeminorm IW n f)).integrableOn
+    (continuous_out (Φ := fun h : ↥d.H => f h) ((continuous_of_mem hf).comp continuous_subtypeVal)
+      fun _ _ => d.apply_eq_of_mk_eq hf.1).aestronglyMeasurable
+    (ae_restrict_of_forall_mem (d.measurableSet_trunc c) fun q hq =>
+      (hn.norm_le _).trans (mul_le_mul_of_nonneg_left (hle q hq) (weakSeminorm_nonneg n f)))
+
 /-- **The truncated integrals converge absolutely** for `f ∈ 𝒞^w` (Thesis Lemma 8.2.1(iii);
 cf. Waldspurger, 2e partie, §4.3(4) and §5.1, for another truncation). -/
 theorem integrableOn_xiTrunc {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchwartzChi χ IW) (c : ℝ) :
     IntegrableOn (fun q : d.HmodAGH =>
       f (Quotient.out q : ↥d.H) * d.xi ψ.toAddChar (Quotient.out q))
-      {q | ‖d.lam (Quotient.out q)‖ ≤ c} Measure.haar := by
-  obtain ⟨n, hn⟩ := (mem_weakSchwartzChi_iff.1 hf).2.2
-  obtain ⟨B, hB, -, hle⟩ := exists_integrable_majorant IW n c
-  refine Integrable.mono' (hB.const_mul (d.weakSeminorm IW n f)).integrableOn
-    (continuous_mul_xi_out ψ hf).aestronglyMeasurable
-    (ae_restrict_of_forall_mem (d.measurableSet_trunc c) fun q hq => ?_)
-  rw [norm_mul, norm_xi, mul_one]
-  exact (hn.norm_le _).trans (mul_le_mul_of_nonneg_left (hle q hq) (weakSeminorm_nonneg n f))
+      {q | ‖d.lam (Quotient.out q)‖ ≤ c} Measure.haar :=
+  Integrable.mono (integrableOn_apply_out hf c) (continuous_mul_xi_out ψ hf).aestronglyMeasurable
+    (Eventually.of_forall fun q => by rw [norm_mul, norm_xi, mul_one])
 
 variable (IW) in
 /-- `|xiTrunc c f| ≪ ‖f‖_n`. -/
@@ -952,16 +933,6 @@ private theorem xiTruncLim_eq_integral {f : ↥d.G → ℂ} (hi : Integrable (fu
 
 /-! ### Stabilization of the truncated integrals -/
 
-/-- `f` itself is integrable on `{|λ| ≤ c}`. -/
-theorem integrableOn_apply_out {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchwartzChi χ IW)
-    (ψ : NontrivialAddChar F) (c : ℝ) :
-    IntegrableOn (fun q : d.HmodAGH => f (Quotient.out q : ↥d.H))
-      {q | ‖d.lam (Quotient.out q)‖ ≤ c} Measure.haar :=
-  Integrable.mono (integrableOn_xiTrunc ψ hf c)
-    (continuous_out (Φ := fun h : ↥d.H => f h) ((continuous_of_mem hf).comp continuous_subtypeVal)
-      fun _ _ => d.apply_eq_of_mk_eq hf.1).aestronglyMeasurable
-    (Eventually.of_forall fun q => by rw [norm_mul, norm_xi, mul_one])
-
 variable (d) in
 /-- On a set defined by a bounded condition on `|λ|`, the phase `ψ(λ)` can be replaced by its
 average over `ψ((1 + t) λ)`, `|t| ≤ ρ'`, when `f` is bi-invariant under `K'` and `ρ'` is small. -/
@@ -982,7 +953,7 @@ private theorem exists_setIntegral_average {K' : Subgroup ↥d.G}
   refine setIntegral_mul_average_addChar ψ.continuous measurableSet_closedBall
     (Metric.measure_closedBall_pos ν _ hρ'0).ne' measure_closedBall_lt_top.ne
     d.continuous_lam_out.measurable
-    ((integrableOn_apply_out hf ψ c).mono_set fun q hq => hsc hq) fun t ht => ?_
+    ((integrableOn_apply_out hf c).mono_set fun q hq => hsc hq) fun t ht => ?_
   have ht' : ‖t‖ ≤ ρ := (mem_closedBall_zero_iff.1 ht).trans hρ'
   obtain ⟨T, hTμ, hTf, hTl⟩ := hT t ht'
   have hu : ‖1 + t‖ = 1 := by
@@ -1406,7 +1377,7 @@ theorem xiIntegral_eq_average (IW : d.IwasawaDatum) [MeasurableSpace F] [BorelSp
   constructor
   · refine (integrableOn_iff_integrable_of_support_subset fun q hq => ?_).1
       (integrableOn_mul_average_addChar ψ.continuous measure_closedBall_lt_top.ne
-        d.continuous_lam_out.measurable (integrableOn_apply_out hf ψ c))
+        d.continuous_lam_out.measurable (integrableOn_apply_out hf c))
     exact not_not.1 fun h => hq (h0 q h)
   · rw [hc₀ χ IW f hf hfK c (le_max_left _ _), ← setIntegral_eq_integral_of_forall_compl_eq_zero h0]
     exact (hav ρ' hρ'0 hρ' χ IW f hf hfK c (Set.Iic c) subset_rfl measurableSet_Iic).symm
