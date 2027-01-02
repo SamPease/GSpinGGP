@@ -848,6 +848,8 @@ import GSpinGGP.TraceFormula.LpiSmooth
 import GSpinGGP.TraceFormula.WavePacketForm
 import GSpinGGP.TraceFormula.LpiNonvanishing
 import GSpinGGP.Sanity.LpiSmooth
+import GSpinGGP.TraceFormula.KernelConvolution
+import GSpinGGP.Sanity.KernelConvolution
 import GSpinGGP.GGP.EmptyFlag
 import GSpinGGP.GGP.TemperedInduction
 import GSpinGGP.TraceFormula.InducedRankOne
