@@ -29,7 +29,7 @@ slice of a family `π_ν = i_P^G(σ_ν)` with `σ` square-integrable.
 
 * `xiIntegral_wavePacketChi`, `xiIntegral_wavePacketChi_translate` (Thesis Lemma 9.2.3(iv) and
   (9.4.5); Beuzart-Plessis, Lemma 7.2.2(iv) and (7.5.5)):
-  `𝒫_{H,ξ}(R(x) f_T) = ∫_{chiTorus} μ(ν) 𝓛_{π_ν}(T_ν π_ν(x⁻¹)) dν`.
+  `𝒫_{H,ξ}(R(x) f_T) = ∫_{chiTorus} μ(ν) 𝓛_{π_ν}(T_ν π_ν(x⁻¹)) dν`, absolutely convergent.
 * `form_apply_eq_integral_LpiOp` (Thesis (9.4.6); Beuzart-Plessis (7.5.6)): for `π₀ ⊆ i_P^G(σ)` the
   value `ℓ(T₀ e)` is an integral over `H\G/A_G` and `chiTorus` of values of `𝓛_{π_ν}`.
 
@@ -535,7 +535,8 @@ only needs to be invariant under `𝒜^∨_{M,F}`, not under all intertwining op
 
 Proof (`p`-adic): both `ξ`-integrals are truncated integrals with one truncation radius
 (`exists_xiIntegral_eq_xiTrunc`), and the two integrals over a truncated set and over the compact
-group `chiTorus` may be interchanged.
+group `chiTorus` may be interchanged; the first assertion, the absolute convergence of the integral
+over `chiTorus`, is part of Fubini's theorem.
 
 Three cases: `F` `p`-adic; over `ℝ` the integral is over the vector space `i(a_M^G)^*` and the
 exchange of integrals rests on Beuzart-Plessis, Lemma 7.1.2(ii), rather than `p`-adic
@@ -551,6 +552,10 @@ theorem xiIntegral_wavePacketChi (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum
     (hT_per : ∀ ν ∈ L.chiSlice, ∀ γ ∈ L.dualLattice, T (ν + γ) = T ν) :
     letI : MeasurableSpace L.iaMF := borel L.iaMF
     haveI : BorelSpace L.iaMF := ⟨rfl⟩
+    Integrable (fun q : ↥L.chiTorus => (μ (q : L.iaMF).out : ℂ) *
+        d.LpiOp χ ψ IW (d.parInd (D.unramTwist L hL (q : L.iaMF).out))
+          (D.twistConj L hL (q : L.iaMF).out (T (q : L.iaMF).out)))
+      (Measure.addHaar : Measure ↥L.chiTorus) ∧
     d.xiIntegral χ ψ IW (D.wavePacketChi L hL μ T) =
       ∫ q : ↥L.chiTorus, (μ (q : L.iaMF).out : ℂ) *
         d.LpiOp χ ψ IW (d.parInd (D.unramTwist L hL (q : L.iaMF).out))
@@ -575,15 +580,18 @@ theorem xiIntegral_wavePacketChi (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum
         ∫ h in {h : d.HmodAGH | ‖d.lam (Quotient.out h)‖ ≤ c},
           t q (Quotient.out h : ↥d.H) * d.xi ψ.toAddChar (Quotient.out h) ∂Measure.haar :=
     hc χ IW _ (ht q).2.1 (ht q).1 c le_rfl
+  have hint := integrable_wavePacket_integrand_xi ψ hsq hμ hμL hK'o hT hT_bi hT_per hM
+    (fun q => (ht q).2) c
   simp only [hR, ← integral_const_mul]
-  rw [integral_integral_swap (integrable_wavePacket_integrand_xi ψ hsq hμ hμL hK'o hT hT_bi hT_per
-    hM (fun q => (ht q).2) c)]
+  refine ⟨hint.integral_prod_left, ?_⟩
+  rw [integral_integral_swap hint]
   refine integral_congr_ae (.of_forall fun h => ?_)
   simp only [hw, ← integral_mul_const, t, mul_assoc]
 
 /-- **Thesis Lemma 9.2.3(iv) and (9.4.5)** (Beuzart-Plessis, Astérisque 418, Lemma 7.2.2(iv) and
 (7.5.5)) on the slice `L.chiTorus`: for the wave packet `f_T` of a section `T` over the slice,
-`𝒫_{H,ξ}(R(x) f_T) = ∫_{chiTorus} μ(ν) 𝓛_{π_ν}(T_ν π_ν(x⁻¹)) dν`.
+`𝒫_{H,ξ}(R(x) f_T) = ∫_{chiTorus} μ(ν) 𝓛_{π_ν}(T_ν π_ν(x⁻¹)) dν`, and the integral converges
+absolutely.
 
 Three cases: `F` `p`-adic; over `ℝ` the integral is over the vector space `i(a_M^G)^*` and the
 exchange of integrals rests on Beuzart-Plessis, Lemma 7.1.2(ii). -/
@@ -598,6 +606,11 @@ theorem xiIntegral_wavePacketChi_translate (ψ : NontrivialAddChar F) (IW : d.Iw
     (hT_per : ∀ ν ∈ L.chiSlice, ∀ γ ∈ L.dualLattice, T (ν + γ) = T ν) (x : ↥d.G) :
     letI : MeasurableSpace L.iaMF := borel L.iaMF
     haveI : BorelSpace L.iaMF := ⟨rfl⟩
+    Integrable (fun q : ↥L.chiTorus => (μ (q : L.iaMF).out : ℂ) *
+        d.LpiOp χ ψ IW (d.parInd (D.unramTwist L hL (q : L.iaMF).out))
+          (D.twistConj L hL (q : L.iaMF).out (T (q : L.iaMF).out) ∘L
+            (d.parInd (D.unramTwist L hL (q : L.iaMF).out)).ρ x⁻¹))
+      (Measure.addHaar : Measure ↥L.chiTorus) ∧
     d.xiIntegral χ ψ IW (fun g => D.wavePacketChi L hL μ T (g * x)) =
       ∫ q : ↥L.chiTorus, (μ (q : L.iaMF).out : ℂ) *
         d.LpiOp χ ψ IW (d.parInd (D.unramTwist L hL (q : L.iaMF).out))
@@ -679,8 +692,9 @@ theorem form_apply_eq_integral_LpiOp (ψ : NontrivialAddChar F) (IW : d.IwasawaD
   rw [← integral_form_mul_eq_apply ψ IW hπ hadm₀ hℓ hmem e u hact,
     integral_form_mul_schwartz_eq_HGQuot ψ IW hπ hadm₀ hℓ e hmem]
   refine integral_congr_ae (.of_forall fun x => congrArg _ ?_)
-  exact xiIntegral_wavePacketChi_translate ψ IW hsq hχ hμ hμL hK'o hT_cont hT_bi
-    (fun ν hν γ hγ => hT_inv.map_add hν (L.chiSlice.add_mem hν (L.dualLattice_le_chiSlice hγ)) hγ) _
+  exact (xiIntegral_wavePacketChi_translate ψ IW hsq hχ hμ hμL hK'o hT_cont hT_bi
+    (fun ν hν γ hγ => hT_inv.map_add hν (L.chiSlice.add_mem hν (L.dualLattice_le_chiSlice hγ)) hγ)
+    _).2
 
 end ParIndData
 

@@ -17,12 +17,14 @@ is the matrix Paley-Wiener theorem (Beuzart-Plessis, Astérisque 418, Theorem 2.
 §2.6) for functions with a central character.
 
 * `HasWeakOpChi m π f S`: `π(f) = ∫_{A_G(F)\G(F)} f(g) π(g) dm(g)` is `S`, in the sense of
-  coefficients of smooth vectors; `opOfChi m π f` is this operator.
+  coefficients of smooth vectors; `opOfChi m π f` is this operator.  The operator of
+  `g ↦ f(x⁻¹ g y)` is `π(x) π(f) π(y)⁻¹` (`HasWeakOpChi.translate`).
 * `ChiPlancherel χ m`: a system of representatives of the orbits that contain representations with
   central character `χ`, each with a base point that has central character `χ`, and the
   decomposition.
 * `nonempty_chiPlancherel`: it exists.
-* `ChiPlancherel.exists_eq_sum_opOfChi`: the decomposition of `f`, with the operators of `f`.
+* `ChiPlancherel.hasWeakOpChi_sum`: the operators of a finite sum of wave packets, and
+  `ChiPlancherel.exists_eq_sum_opOfChi`: the decomposition of `f`, with the operators of `f`.
 
 **Proof.**  `f = P_χ f₀` with `f₀ ∈ 𝒞(G(F))` (`exists_chiProj_eq`), and `f₀` is a finite sum of wave
 packets (`waldspurger2003_plancherel`).  Let `η` be the central character of `i_P^G(σ)` on
@@ -99,6 +101,50 @@ theorem HasWeakOpChi.opOfChi_eq {m : Measure d.GmodAG} {π : UnitaryRep ↥d.G} 
   have h1 : ∃ S, HasWeakOpChi m π f S := ⟨S, h⟩
   rw [opOfChi, dite_eq_left_of_eq_true (eq_true h1)]
   exact h1.choose_spec.unique h
+
+/-- **The operator of a translate**: if `f(a g) = χ(a)⁻¹ f(g)` for `a ∈ A_G(F)`, `π` has central
+character `χ` and `π(f) = S`, the function `g ↦ f(x⁻¹ g y)` has the operator `π(x) S π(y)⁻¹`. -/
+theorem HasWeakOpChi.translate {χ : CentralCharOn d} {m : Measure d.GmodAG} [m.IsMulLeftInvariant]
+    [m.IsMulRightInvariant] {π : UnitaryRep ↥d.G}
+    (hπ : HasCentralChar π d.AG fun a => ((χ.toHom a : Circle) : ℂ)) {f : ↥d.G → ℂ}
+    (hf : IsChiEquivariant d χ f) {S : π.H →L[ℂ] π.H} (h : HasWeakOpChi m π f S) (x y : ↥d.G) :
+    HasWeakOpChi m π (fun g => f (x⁻¹ * g * y)) (π.ρ x ∘L S ∘L π.ρ y⁻¹) := by
+  intro v hv w hw
+  have hinner (u : π.H) : ⟪π.ρ x⁻¹ w, u⟫_ℂ = ⟪w, π.ρ x u⟫_ℂ := by
+    have h1 := π.isUnitary.inner_map_left x⁻¹ w u
+    rwa [inv_inv] at h1
+  -- the coefficient of `f` at `π(y⁻¹) v`, `π(x⁻¹) w`, as a function on `A_G(F)\G(F)`
+  let φ (g : ↥d.G) : ℂ := f g * ⟪π.ρ x⁻¹ w, π.ρ g (π.ρ y⁻¹ v)⟫_ℂ
+  have hφa (a : ↥d.AG) (g : ↥d.G) : φ (a * g) = φ g := by
+    have h1 : π.ρ (a * g) (π.ρ y⁻¹ v) = ((χ.toHom a : Circle) : ℂ) • π.ρ g (π.ρ y⁻¹ v) := by
+      rw [map_mul]
+      exact DFunLike.congr_fun (hπ a) _
+    simp only [φ]
+    rw [hf a g, h1, inner_smul_right, Circle.coe_inv]
+    field_simp [Circle.coe_ne_zero]
+  have hφ (g : ↥d.G) : φ (Quotient.out (QuotientGroup.mk g : d.GmodAG)) = φ g := by
+    obtain ⟨a, ha⟩ := QuotientGroup.mk_out_eq_mul d.AG g
+    rw [ha, Subgroup.mem_center_iff.1 (d.AG_le_center a.property) g, hφa]
+  have hq (q : d.GmodAG) : f (x⁻¹ * Quotient.out q * y) * ⟪w, π.ρ (Quotient.out q) v⟫_ℂ =
+      φ (Quotient.out
+        ((QuotientGroup.mk x⁻¹ : d.GmodAG) * q * (QuotientGroup.mk y : d.GmodAG))) := by
+    have h1 : (QuotientGroup.mk x⁻¹ : d.GmodAG) * q * (QuotientGroup.mk y : d.GmodAG) =
+        QuotientGroup.mk (x⁻¹ * Quotient.out q * y) := by
+      rw [QuotientGroup.mk_mul, QuotientGroup.mk_mul, QuotientGroup.out_eq']
+    rw [h1, hφ]
+    simp only [φ]
+    have h2 : π.ρ x (π.ρ (x⁻¹ * Quotient.out q * y) (π.ρ y⁻¹ v)) = π.ρ (Quotient.out q) v := by
+      change (π.ρ x * (π.ρ (x⁻¹ * Quotient.out q * y) * π.ρ y⁻¹)) v = _
+      rw [← map_mul, ← map_mul]
+      simp only [mul_assoc, mul_inv_cancel_left, mul_inv_cancel, mul_one]
+    rw [hinner, h2]
+  obtain ⟨h1, h2⟩ := h _ (rho_mem_localSmoothVectors π hv y⁻¹) _
+    (rho_mem_localSmoothVectors π hw x⁻¹)
+  simp only [hq]
+  refine ⟨(h1.comp_mul_right _).comp_mul_left _, ?_⟩
+  rw [integral_mul_left_eq_self (fun q => φ (Quotient.out (q * (QuotientGroup.mk y : d.GmodAG)))),
+    integral_mul_right_eq_self fun q : d.GmodAG => φ (Quotient.out q)]
+  exact h2.trans (hinner _)
 
 /-- `π(f) = S` is carried to `π'(f) = U S U⁻¹` by a unitary equivalence `U : π ≃ π'`; the analogue
 on `G(F)` is `HasWeakOp.of_equiv`. -/
@@ -484,6 +530,28 @@ theorem nonempty_chiPlancherel (χ : CentralCharOn d) (m : Measure d.GmodAG) [m.
   · -- the finite sums
     exact exists_eq_sum_of_key (fun X T hT => (hX X T hT).1 IW) (hsum IW) hc key hf
 
+/-- **The operators of a finite sum of wave packets** `f = ∑_{i ∈ S} f_{T_i}`: `π_ν(f) = T_i(ν)` on
+the slice of `𝒪_i`, `i ∈ S`, and `π_ν(f) = 0` on the other slices. -/
+theorem ChiPlancherel.hasWeakOpChi_sum {χ : CentralCharOn d} {m : Measure d.GmodAG}
+    (A : ChiPlancherel χ m) (S : Finset A.ι) {T : ∀ i, (A.orbit i).Section}
+    (hT : ∀ i ∈ S, (A.orbit i).IsSmoothSectionChi (T i)) :
+    (∀ i ∈ S, ∀ ν ∈ (A.orbit i).L.chiSlice, HasWeakOpChi m ((A.orbit i).rep ν)
+      (fun g => ∑ j ∈ S, (A.orbit j).wavePacketChi (A.μ j) (T j) g) ((A.orbit i).op (T i) ν)) ∧
+    ∀ i ∉ S, ∀ ν ∈ (A.orbit i).L.chiSlice, HasWeakOpChi m ((A.orbit i).rep ν)
+      (fun g => ∑ j ∈ S, (A.orbit j).wavePacketChi (A.μ j) (T j) g) 0 := by
+  classical
+  have h (i ν) (hν : ν ∈ (A.orbit i).L.chiSlice) : HasWeakOpChi m ((A.orbit i).rep ν)
+      (fun g => ∑ j ∈ S, (A.orbit j).wavePacketChi (A.μ j) (T j) g)
+      (∑ j ∈ S, if j = i then (A.orbit i).op (T i) ν else 0) := by
+    refine HasWeakOpChi.sum S fun j hj => ?_
+    split_ifs with hji
+    · subst hji
+      exact A.hasWeakOpChi j _ (hT j hj) ν hν
+    · exact A.hasWeakOpChi_of_ne j i hji _ (hT j hj) ν hν
+  refine ⟨fun i hi ν hν => ?_, fun i hi ν hν => ?_⟩
+  · simpa only [Finset.sum_ite_eq', hi, ite_true] using h i ν hν
+  · simpa only [Finset.sum_ite_eq', hi, ite_false] using h i ν hν
+
 /-- **The decomposition of `f ∈ 𝒞(A_G(F)\G(F), χ⁻¹)`, with its operators**: `f` is a finite sum of
 wave packets over the slices of orbits `𝒪_i`, `i ∈ S`, of smooth sections `T_i`, the operator
 `π_ν(f)` is `T_i(ν)` on the slice of `𝒪_i`, `i ∈ S`, and it is `0` on the other slices.
@@ -497,19 +565,9 @@ theorem ChiPlancherel.exists_eq_sum_opOfChi {χ : CentralCharOn d} {m : Measure 
       (∀ i ∈ S, ∀ ν ∈ (A.orbit i).L.chiSlice,
         HasWeakOpChi m ((A.orbit i).rep ν) f ((A.orbit i).op (T i) ν)) ∧
       ∀ i ∉ S, ∀ ν ∈ (A.orbit i).L.chiSlice, HasWeakOpChi m ((A.orbit i).rep ν) f 0 := by
-  classical
   obtain ⟨S, T, hT, hfS⟩ := A.exists_eq_sum IW f hf
-  have h (i ν) (hν : ν ∈ (A.orbit i).L.chiSlice) : HasWeakOpChi m ((A.orbit i).rep ν) f
-      (∑ j ∈ S, if j = i then (A.orbit i).op (T i) ν else 0) := by
-    rw [funext hfS]
-    refine HasWeakOpChi.sum S fun j hj => ?_
-    split_ifs with hji
-    · subst hji
-      exact A.hasWeakOpChi j _ (hT j hj) ν hν
-    · exact A.hasWeakOpChi_of_ne j i hji _ (hT j hj) ν hν
-  refine ⟨S, T, hT, hfS, fun i hi ν hν => ?_, fun i hi ν hν => ?_⟩
-  · simpa only [Finset.sum_ite_eq', hi, ite_true] using h i ν hν
-  · simpa only [Finset.sum_ite_eq', hi, ite_false] using h i ν hν
+  obtain rfl := funext hfS
+  exact ⟨S, T, hT, hfS, A.hasWeakOpChi_sum S hT⟩
 
 end GGPData
 
