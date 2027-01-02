@@ -20,7 +20,11 @@ the weighted orbital integrals of `TraceFormula/WeightedOrbital.lean` take as hy
   component `Z_G(x)⁰`; `centG x` is the full centralizer, which is the same here, since `Z_G(x)` is
   connected (Steinberg; the derived group `Spin × Spin` is simply connected).
 
-Both reduce, factor by factor on `G = GSpin(W) × GSpin(V)`, to `commute_of_isRegular`, and
+For the Lie algebra `𝔤_x(F)`: its elements near `0` are regular semisimple
+(`eventually_isRegularSS_of_regular`) and its only nilpotent element is `0`
+(`eq_zero_of_isNilpotent_of_regular`).
+
+The first two reduce, factor by factor on `G = GSpin(W) × GSpin(V)`, to `commute_of_isRegular`, and
 the second then to `mem_flagLevi_of_commute` (`GGP/RegularCentralizer.lean`).
 `weightedOrbitalIntegral_conj_K_of_mem_regularSet` is `weightedOrbitalIntegral_conj_K` for
 `x ∈ M(F) ∩ G_reg(F)` with these hypotheses discharged.
@@ -28,7 +32,9 @@ the second then to `mem_flagLevi_of_commute` (`GGP/RegularCentralizer.lean`).
 
 noncomputable section
 
-open MeasureTheory
+open MeasureTheory Topology Filter
+
+attribute [local instance 100] LieRing.ofAssociativeRing LieAlgebra.ofAssociativeAlgebra
 
 namespace GSpinGGP
 
@@ -104,6 +110,60 @@ theorem weightedOrbitalIntegral_conj_K_of_mem_regularSet {L : d.ReducedLeviDatum
       d.weightedOrbitalIntegral L K x μ f := by
   have := isMulRightInvariant_of_mem_regularSet hx μ
   exact weightedOrbitalIntegral_conj_K (centG_le_M L.toFlagLeviDatum hx hxM) μ hk f
+
+/-! ## Nilpotent elements of `𝔤_x(F)` -/
+
+section Nilpotent
+
+local notation "𝔱" => lieCentralizer d.lie ((x : d.ambientˣ) : d.ambient)
+
+/-- For `x` regular, `(𝔤_x)_X = 𝔤_x` for `X ∈ 𝔤_x`. -/
+theorem lieCentralizer_eq_self_of_regular (hx : x ∈ regularSet d.G d.lie) {X : d.ambient}
+    (hX : X ∈ 𝔱) : lieCentralizer 𝔱 X = 𝔱 :=
+  le_antisymm inf_le_left fun Y hY => mem_lieCentralizer.2
+    ⟨hY, isLieAbelian_iff_forall_commute.1 hx.2 X hX Y hY⟩
+
+/-- For `x` regular, the elements of `𝔤_x(F)` near `0` are regular semisimple in `𝔤_x`. -/
+theorem eventually_isRegularSS_of_regular (hx : x ∈ regularSet d.G d.lie) :
+    ∀ᶠ Y in 𝓝 (0 : d.ambient), Y ∈ 𝔱 → IsRegularSS 𝔱 Y := by
+  have h0 : IsRegularSS 𝔱 (0 : d.ambient) := by
+    refine ⟨?_, by rw [lieCentralizer_eq_self_of_regular hx (zero_mem _)]; exact hx.2⟩
+    unfold IsSS
+    rw [LinearMap.mulLeft_zero_eq_zero]
+    exact Module.End.isSemisimple_zero
+  obtain ⟨t, ht, he⟩ := isOpen_induced_iff.1 (isOpen_setOf_isRegularSS_lieCentralizer d x hx.1)
+  have h0t : (0 : d.ambient) ∈ t := by
+    have : (0 : ↥𝔱) ∈ (Subtype.val ⁻¹' t : Set ↥𝔱) := by rw [he]; exact h0
+    exact this
+  filter_upwards [ht.mem_nhds h0t] with Y hY hYt
+  have : (⟨Y, hYt⟩ : ↥𝔱) ∈ (Subtype.val ⁻¹' t : Set ↥𝔱) := hY
+  rw [he] at this
+  exact this
+
+/-- **For `x` regular, `0` is the only nilpotent element of `𝔤_x(F)`**: a small multiple of a
+nilpotent element is semisimple (`eventually_isRegularSS_of_regular`), hence zero. -/
+theorem eq_zero_of_isNilpotent_of_regular (hx : x ∈ regularSet d.G d.lie) {N : d.ambient}
+    (hN : N ∈ 𝔱) (hn : IsNilpotent N) : N = 0 := by
+  have := isTopologicalRing_of_moduleTopology F d.ambient
+  have := IsModuleTopology.toContinuousSMul F d.ambient
+  have ht : Tendsto (fun c : F => c • N) (𝓝[≠] 0) (𝓝 0) := by
+    have : Tendsto (fun c : F => c • N) (𝓝 0) (𝓝 ((0 : F) • N)) :=
+      (continuous_id.smul continuous_const).tendsto _
+    rw [zero_smul] at this
+    exact this.mono_left nhdsWithin_le_nhds
+  obtain ⟨c, hc, hc0⟩ :=
+    ((ht.eventually (eventually_isRegularSS_of_regular hx)).and self_mem_nhdsWithin).exists
+  have hss : IsSS F (c • N) := (hc ((𝔱).smul_mem c hN)).1
+  have hnil : IsNilpotent (LinearMap.mulLeft F (c • N)) := by
+    obtain ⟨k, hk⟩ := hn
+    exact ⟨k, by rw [LinearMap.pow_mulLeft, smul_pow, hk, smul_zero,
+      LinearMap.mulLeft_zero_eq_zero]⟩
+  have h := congrArg (fun T : Module.End F d.ambient => T 1)
+    (Module.End.eq_zero_of_isNilpotent_isSemisimple hnil hss)
+  have h' : c • N = 0 := by simpa using h
+  exact (smul_eq_zero.1 h').resolve_left hc0
+
+end Nilpotent
 
 end GGPData
 

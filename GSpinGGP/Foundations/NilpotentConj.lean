@@ -19,7 +19,8 @@ the finite logarithm `IsNilpotent.log` (Tau Ceti).  Everything here is stated fo
   `S` and `S'` into `S'`.  For `S = S'` this is: `a` normalizes `S` (in the Lie sense) iff `e^a`
   normalizes `S`, and `u` normalizes `S` iff `log u` does.
 * `add_pow_sub_pow_mem_of_filtration_one`, `exp_add_sub_exp_sub_mem_of_filtration`,
-  `log_sub_log_sub_mem_of_filtration`, `log_exp_mul_exp_add_sub_mem_of_filtration`: for a
+  `log_sub_log_sub_mem_of_filtration`, `log_exp_mul_exp_add_sub_mem_of_filtration`,
+  `log_exp_add_mul_exp_add_sub_mem_of_filtration` (both factors vary): for a
   decreasing multiplicative filtration `I` and `M ∈ I c` (`c ≥ 1`), `e^{N+M} − e^N − M`,
   `log b − log a − (b − a)` and `log(e^{N₀} e^{N+M}) − log(e^{N₀} e^N) − M` lie in `I (c + 1)`
   (for `N, N₀`, `a − 1` of weight `≥ 1`): the changes of variables between a unipotent group and
@@ -243,6 +244,48 @@ theorem log_exp_mul_exp_add_sub_mem_of_filtration {c : ℤ} (hc : 1 ≤ c) {N₀
       (exp N₀ * exp (N + M) - exp N₀ * exp N - M) := by abel
   rw [e]
   exact add_mem hlog hrest
+
+/-- **Products of exponentials in exponential coordinates are triangular in both factors**: for
+nilpotent `N', N' + M', N, N + M` of weight `≥ 1` with `M', M ∈ I c` (`c ≥ 1`), and `e^{N'} e^N`,
+`e^{N'+M'} e^{N+M}` unipotent,
+`log(e^{N'+M'} e^{N+M}) − log(e^{N'} e^N) − (M' + M) ∈ I (c + 1)`. -/
+theorem log_exp_add_mul_exp_add_sub_mem_of_filtration {c : ℤ} (hc : 1 ≤ c) {N' M' N M : A}
+    (hN' : N' ∈ I 1) (hM' : M' ∈ I c) (hN : N ∈ I 1) (hM : M ∈ I c) (hnN' : IsNilpotent N')
+    (hnNM' : IsNilpotent (N' + M')) (hnN : IsNilpotent N) (hnNM : IsNilpotent (N + M))
+    (ha : IsNilpotent (exp N' * exp N - 1))
+    (hb : IsNilpotent (exp (N' + M') * exp (N + M) - 1)) :
+    log (exp (N' + M') * exp (N + M)) - log (exp N' * exp N) - (M' + M) ∈ I (c + 1) := by
+  have hc' : c ≤ c + 1 := by omega
+  have hr' := exp_add_sub_exp_sub_mem_of_filtration I hanti hmul hone hc hN' hM' hnN' hnNM'
+  have hr := exp_add_sub_exp_sub_mem_of_filtration I hanti hmul hone hc hN hM hnN hnNM
+  have hy' := exp_sub_one_mem_of_filtration I hanti hmul hone hN' hnN'
+  have hy := exp_sub_one_mem_of_filtration I hanti hmul hone hN hnN
+  have hz := exp_sub_one_mem_of_filtration I hanti hmul hone (add_mem hN (hanti hc hM)) hnNM
+  set r' := exp (N' + M') - exp N' - M'
+  set r := exp (N + M) - exp N - M
+  set y' := exp N' - 1
+  set y := exp N - 1
+  set z := exp (N + M) - 1
+  -- `b − a − (M' + M)` as a sum of terms of weight `≥ c + 1`
+  have e : exp (N' + M') * exp (N + M) - exp N' * exp N - (M' + M) =
+      M' * z + r' * (1 + z) + y' * M + (1 + y') * r := by
+    simp only [r', r, y', z]; noncomm_ring
+  have h1z : 1 + z ∈ I 0 := add_mem hone (hanti (by norm_num) hz)
+  have h1y' : 1 + y' ∈ I 0 := add_mem hone (hanti (by norm_num) hy')
+  have hrest : exp (N' + M') * exp (N + M) - exp N' * exp N - (M' + M) ∈ I (c + 1) := by
+    rw [e]
+    refine add_mem (add_mem (add_mem (hmul _ _ _ _ hM' hz) ?_) ?_) ?_
+    · simpa using hmul _ _ _ _ hr' h1z
+    · simpa [add_comm] using hmul _ _ _ _ hy' hM
+    · simpa using hmul _ _ _ _ h1y' hr
+  have hab : exp (N' + M') * exp (N + M) - exp N' * exp N ∈ I c := by
+    simpa using add_mem (hanti hc' hrest) (add_mem hM' hM)
+  have ha1 : exp N' * exp N - 1 ∈ I 1 := by
+    have e1 : exp N' * exp N - 1 = y' + (1 + y') * y := by simp only [y', y]; noncomm_ring
+    rw [e1]
+    exact add_mem hy' (by simpa using hmul _ _ _ _ h1y' hy)
+  have hlog := log_sub_log_sub_mem_of_filtration I hanti hmul hone hc ha1 hab ha hb
+  simpa using add_mem hlog hrest
 
 end Filtration
 
