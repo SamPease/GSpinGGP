@@ -34,7 +34,7 @@ What was tried, and the outcome:
   they are not instantiated here, so they are an argument, not a check. With
   `cartier_admissible_leviQuot`: it supplies the admissibility hypothesis (through
   `GGPData.smoothRep_isIrreducible_isAdmissible_leviQuot`); the two talk about different objects
-  (`σ^∞` on `M`, `i_P^G(σ^∞)` on `G`). With `cartier_smoothVectors_dense_admissible`,
+  (`σ^∞` on `M`, `i_P^G(σ^∞)` on `G`). With `cartier_admissible`,
   `hc_character_exists_admissible`, `panYan_mult_le_one`: only through the finite decomposition of
   `i_P^G(σ)` into irreducible unitary representations, which is true.
 * **Hidden existence.** The statement contains no object defined by choice; its conclusion is a
