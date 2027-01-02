@@ -2,6 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.GGP.OrbitShift
 import GSpinGGP.Sanity.AxiomRedTeam.WavePacket
 import GSpinGGP.Sanity.WavePacketChiAudit
 
@@ -44,13 +45,8 @@ variable {F : Type} [NontriviallyNormedField F] [PAdicField F] {d : GGPData F}
 
 /-- `π(f)` is determined by the coefficients of smooth vectors. -/
 theorem hasWeakOp_unique {π : UnitaryRep ↥d.G} {f : ↥d.G → ℂ} {S S' : π.H →L[ℂ] π.H}
-    (h : HasWeakOp π f S) (h' : HasWeakOp π f S') : S = S' := by
-  have := totallyDisconnectedSpace_subgroup F d.ambient d.G
-  have hdense : Dense (smoothVectors π : Set π.H) := π.dense_smoothVectors fun N hN => by
-    obtain ⟨K, hKo, -, hKN⟩ := exists_compactOpenSubgroup_subset (G₀ := ↥d.G) N hN
-    exact ⟨K, hKo, hKN⟩
-  refine DFunLike.coe_injective (S.continuous.ext_on hdense S'.continuous fun v hv => ?_)
-  exact hdense.eq_of_inner_right (𝕜 := ℂ) fun w hw =>
+    (h : HasWeakOp π f S) (h' : HasWeakOp π f S') : S = S' :=
+  eq_of_inner_smoothVectors_eq (d := d) (π := π) fun v hv w hw =>
     (h v hv w hw).2.symm.trans (h' v hv w hw).2
 
 /-- `π(∑ f_i) = ∑ π(f_i)`; the sum `R` of the operators is given by its values. -/
@@ -69,14 +65,12 @@ theorem hasWeakOp_sum {ι : Type*} {π : UnitaryRep ↥d.G} (s : Finset ι) {f :
 /-- `π(f) = 0` depends only on the class of `π`. -/
 theorem hasWeakOp_zero_of_isEquivalent {π π' : UnitaryRep ↥d.G} (hU : π.IsEquivalent π')
     {f : ↥d.G → ℂ} (h : HasWeakOp π' f 0) : HasWeakOp π f 0 := by
-  obtain ⟨U, hU⟩ := hU
-  have hs : ∀ v ∈ smoothVectors π, U v ∈ smoothVectors π' := fun v hv =>
-    map_mem_smoothVectors (A := U.toContinuousLinearEquiv.toContinuousLinearMap)
-      (fun g v => hU g v) hv
-  intro v hv w hw
-  have h1 := h (U v) (hs v hv) (U w) (hs w hw)
-  simp only [← hU, LinearIsometryEquiv.inner_map_map, zero_apply, inner_zero_right] at h1 ⊢
-  exact h1
+  obtain ⟨U, hU⟩ := hU.symm
+  have h1 := @HasWeakOp.of_equiv F _ _ d π' π
+  have h2 := h1 U hU (f := f) (S := 0) (S' := 0)
+  have h3 : ∀ v, (0 : π.H →L[ℂ] π.H) (U v) = U ((0 : π'.H →L[ℂ] π'.H) v) :=
+    fun _ => (map_zero U).symm
+  exact h2 h3 h
 
 /-! ## 2. A nonzero Schwartz function, and a function that is not Schwartz -/
 
@@ -229,32 +223,33 @@ theorem hasWeakOp_of_eq_sum (h : IsPlancherel d μ Θ) {f : ↥d.G → ℂ} {S :
       (fun X hX => h3 X (hS hX) Y hY (fun hXY => hYS (hXY ▸ hX)) _ (hT X hX) ν)
       fun v => (Finset.sum_eq_zero fun _ _ => zero_apply v).symm
 
+/-- If `π_ν ≠ 0` there is a smooth section `T` with `T_ν ≠ 0`. -/
+theorem exists_isSmoothSection_op_ne_zero (X : d.OrbitDatum) (ν : X.L.aMDual)
+    [Nontrivial (X.rep ν).H] : ∃ T, X.IsSmoothSection T ∧ X.op T ν ≠ 0 := by
+  have := totallyDisconnectedSpace_subgroup F d.ambient d.G
+  -- a nonzero smooth vector of `π_ν`, and a test function that does not act on it by `0`
+  obtain ⟨v, hv0, hv⟩ := (dense_smoothVectors_of_compactOpen
+    (fun _ hU => exists_compactOpenSubgroup_subset _ hU) (X.rep ν)).inter_open_nonempty _
+      (isOpen_ne (x := (0 : (X.rep ν).H))) (exists_ne 0)
+  obtain ⟨f₀, hf₀, hne0⟩ := WavePacketChiAudit.exists_testSection_ne_zero (hL := X.hL) ν hv hv0
+  obtain ⟨K', hK', hKc, hbi⟩ := exists_biInvariant exists_compactOpenSubgroup_subset hf₀
+  refine ⟨X.D.testSection X.L X.hL f₀, ⟨X.D.contDiff_testSection X.L X.hL hf₀,
+    ⟨K', hK', X.D.isBiInvariantSection_testSection X.L X.hL hf₀ hKc hbi⟩,
+    X.D.isIntertwiningInvariant_testSection X.L X.hL hf₀⟩, fun h0 => hne0 ?_⟩
+  refine ContinuousLinearMap.ext fun w => ?_
+  have h2 := congrArg (fun S => (X.D.twistEquiv X.L X.hL ν).symm
+    (S (X.D.twistEquiv X.L X.hL ν w))) h0
+  simpa [ParIndData.twistConj_apply] using h2
+
 /-- **(C) The orbits in `Θ` are pairwise not associated**: a representation attached to two of them
 is `0`. -/
 theorem eq_of_isEquivalent (h : IsPlancherel d μ Θ) {X Y : d.OrbitDatum} (hX : X ∈ Θ) (hY : Y ∈ Θ)
     {ν : X.L.aMDual} {ν' : Y.L.aMDual} [Nontrivial (X.rep ν).H]
     (hXY : (X.rep ν).IsEquivalent (Y.rep ν')) : X = Y := by
-  have := totallyDisconnectedSpace_subgroup F d.ambient d.G
   by_contra hne
-  -- a nonzero smooth vector of `π_ν`, and a test function that does not act on it by `0`
-  have hdense : Dense (smoothVectors (X.rep ν) : Set (X.rep ν).H) :=
-    (X.rep ν).dense_smoothVectors fun N hN => by
-      obtain ⟨K, hKo, -, hKN⟩ := exists_compactOpenSubgroup_subset (G₀ := ↥d.G) N hN
-      exact ⟨K, hKo, hKN⟩
-  obtain ⟨v, hv0, hv⟩ := hdense.inter_open_nonempty _ (isOpen_ne (x := (0 : (X.rep ν).H)))
-    (exists_ne 0)
-  obtain ⟨f₀, hf₀, hne0⟩ := WavePacketChiAudit.exists_testSection_ne_zero (hL := X.hL) ν hv hv0
-  obtain ⟨K', hK', hKc, hbi⟩ := exists_biInvariant exists_compactOpenSubgroup_subset hf₀
-  have hT : X.IsSmoothSection (X.D.testSection X.L X.hL f₀) :=
-    ⟨X.D.contDiff_testSection X.L X.hL hf₀,
-      ⟨K', hK', X.D.isBiInvariantSection_testSection X.L X.hL hf₀ hKc hbi⟩,
-      X.D.isIntertwiningInvariant_testSection X.L X.hL hf₀⟩
-  have h0 := hasWeakOp_unique ((h.2.1 X _ hT).2 ν)
-    (hasWeakOp_zero_of_isEquivalent hXY (h.2.2.2.1 X hX Y hY hne _ hT ν'))
-  refine hne0 (ContinuousLinearMap.ext fun w => ?_)
-  have h2 := congrArg (fun S => (X.D.twistEquiv X.L X.hL ν).symm
-    (S (X.D.twistEquiv X.L X.hL ν w))) h0
-  simpa [ParIndData.twistConj_apply] using h2
+  obtain ⟨T, hT, hT0⟩ := exists_isSmoothSection_op_ne_zero X ν
+  exact hT0 (hasWeakOp_unique ((h.2.1 X _ hT).2 ν)
+    (hasWeakOp_zero_of_isEquivalent hXY (h.2.2.2.1 X hX Y hY hne _ hT ν')))
 
 /-! ## 5. Instances -/
 
