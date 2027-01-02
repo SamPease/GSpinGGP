@@ -859,6 +859,8 @@ import GSpinGGP.Sanity.KernelConvolution
 import GSpinGGP.GGP.EmptyFlag
 import GSpinGGP.GGP.TemperedInduction
 import GSpinGGP.TraceFormula.InducedRankOne
+import GSpinGGP.TraceFormula.DoubleXiIntegral
+import GSpinGGP.Sanity.DoubleXiIntegral
 import GSpinGGP.TraceFormula.TemperedRankOne
 import GSpinGGP.Sanity.InducedRankOne
 import GSpinGGP.Sanity.TemperedInduction
