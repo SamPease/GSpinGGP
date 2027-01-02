@@ -39,7 +39,7 @@ namespace GSpinGGP
 section Flag
 
 variable {K V : Type*} [Field K] [Invertible (2 : K)] [AddCommGroup V] [Module K V]
-  [FiniteDimensional K V] {Q : QuadraticForm K V} {Fl : IsotropicFlag Q} {ι : Type*} [Fintype ι]
+  {Q : QuadraticForm K V} {Fl : IsotropicFlag Q} {ι : Type*} [Fintype ι]
   {b : Basis ι K V} {wt : ι → ℤ}
 
 /-- If all weights of a splitting of a nonempty flag but one are positive, then `V` is a hyperbolic
@@ -48,6 +48,7 @@ private theorem IsFlagSplitting.isHypPlane_of_forall_pos (hQ : IsNondeg Q)
     (hs : IsFlagSplitting Fl b wt) (hlen : 0 < Fl.len) {k : ι} (hk : wt k = -Fl.len)
     (h : ∀ l, l ≠ k → 0 < wt l) : IsHypPlane Q := by
   classical
+  have : FiniteDimensional K V := Module.Finite.of_basis b
   -- every weight `≠ wt k` is `len`, and the sum of the weights is `0`
   have h1 (l : ι) (hl : l ≠ k) : wt l = Fl.len := by
     obtain ⟨m, hm, -⟩ := exists_bform_ne_of_orth hQ hs.orth l
@@ -100,7 +101,6 @@ theorem IsFlagSplitting.flagStab_ne_top (hQ : IsNondeg Q) (hs : IsFlagSplitting 
     smul_eq_mul, mul_zero, sub_zero, zero_add, mul_one] at h3
   exact mul_ne_zero h20 (by rwa [bform_comm]) h3
 
-omit [FiniteDimensional K V] in
 /-- If `m u` fixes the largest member of the flag pointwise, with `m` in the Levi subgroup and `u`
 in the unipotent radical, then the determinants of `m` on the weight spaces of positive weight are
 `1`. -/
@@ -300,27 +300,6 @@ private theorem isSquareIntegrableMod_of_eq {G : Type} [Group G] [TopologicalSpa
   subst hM hA
   exact (isSquareIntegrableMod_congr
     (h.trans ⟨LinearIsometryEquiv.refl ℂ ω.H, fun _ _ => rfl⟩)).2 hω
-
-/-- `A_M(F)` depends only on `M`. -/
-theorem ReducedLeviDatum.AMF_eq_of_M_eq {L L' : d.ReducedLeviDatum} (hM : L'.M = L.M) :
-    L'.AMF = L.AMF := by
-  have key {V ι ι' : Type} [AddCommGroup V] [Module F V] [FiniteDimensional F V] [Fintype ι]
-      [Fintype ι'] {Q : QuadraticForm F V} (hQ : IsNondeg Q) {Fl Fl' : IsotropicFlag Q}
-      {b : Basis ι F V} {wt : ι → ℤ} {b' : Basis ι' F V} {wt' : ι' → ℤ}
-      (hs : IsFlagSplitting Fl b wt) (hs' : IsFlagSplitting Fl' b' wt')
-      (h : Set.range (wtSpan b' wt') = Set.range (wtSpan b wt)) :
-      wtScalar Q b' wt' = wtScalar Q b wt := by
-    have h1 : ∀ u, ∃ u', wtSpan b wt u = wtSpan b' wt' u' := fun u => by
-      obtain ⟨u', hu'⟩ := h.ge ⟨u, rfl⟩
-      exact ⟨u', hu'.symm⟩
-    have h2 : ∀ u', ∃ u, wtSpan b' wt' u' = wtSpan b wt u := fun u' => by
-      obtain ⟨u, hu⟩ := h.le ⟨u', rfl⟩
-      exact ⟨u, hu.symm⟩
-    have h0 := wtSpan_zero_eq_of_wtSpan_eq hQ hs.orth hs'.orth h1 h2
-    exact (wtScalar_le_of_wtSpan_eq h1 h0.symm).antisymm (wtScalar_le_of_wtSpan_eq h2 h0)
-  obtain ⟨hW, hV⟩ := ReducedLeviDatum.sameWtSpaces_of_M_eq hM
-  rw [ReducedLeviDatum.AMF, ReducedLeviDatum.AMF, key d.nondeg L.hsW L'.hsW hW,
-    key d.nondeg_QV L.hsV L'.hsV hV]
 
 /-- **Aligning the flags of an induction datum with a reduced Levi datum**: if `L.M` is a Levi
 subgroup of `P` and `σ` is square-integrable as a representation of `L.M`, then `i_P^G(σ)` is

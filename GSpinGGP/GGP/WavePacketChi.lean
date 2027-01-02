@@ -198,6 +198,27 @@ theorem compactRho_add_of_mem {γ : L.aMDual} (hγ : γ ∈ L.dualLattice) (ν :
   have h := D.compactRho_add L hL (β := γ) (g := g) (z := 1) (fun x => by rw [h1, h1, one_mul]) ν
   rwa [Circle.coe_one, one_smul] at h
 
+/-- A section over `S` that commutes with all intertwining operators takes the same value at `ν` and
+`ν + γ`, `γ ∈ 𝒜^∨_{M,F}`, if both are in `S`. -/
+theorem IsIntertwiningInvariantOn.map_add {S : Set L.aMDual}
+    (hT : D.IsIntertwiningInvariantOn L hL S T) {ν γ : L.aMDual} (hν : ν ∈ S) (hνγ : ν + γ ∈ S)
+    (hγ : γ ∈ L.dualLattice) : T (ν + γ) = T ν := by
+  have h := isIntertwiningInvariantOn_iff.1 hT ν hν (ν + γ) hνγ
+    (ContinuousLinearMap.id ℂ _) fun g => by
+      rw [compactRho_add_of_mem hγ, ContinuousLinearMap.id_comp, ContinuousLinearMap.comp_id]
+  rw [ContinuousLinearMap.id_comp, ContinuousLinearMap.comp_id] at h
+  exact h.symm
+
+/-- The right translate of a wave packet is the wave packet of `ν ↦ T_ν π_ν(x⁻¹)`. -/
+theorem wavePacketChi_comp_compactRho (μ : L.aMDual → ℝ) (x g : ↥d.G) :
+    D.wavePacketChi L hL μ (fun ν => T ν ∘L D.compactRho L hL ν x⁻¹) g =
+      D.wavePacketChi L hL μ T (g * x) := by
+  refine integral_congr_ae (.of_forall fun q => congrArg _ ?_)
+  beta_reduce
+  rw [twistConj_comp_compactRho, ← ContinuousLinearMap.comp_assoc, hilbertTrace_comp_monoidHom,
+    mul_inv_rev, map_mul]
+  rfl
+
 /-- **The trace of a bi-invariant section as a finite sum of coefficients**: if `T_ν`, `ν ∈ S`, is
 bi-invariant under an open subgroup `K'` and `π_0` is admissible, there are a compact open subgroup
 `K ≤ K'` on which all `π_ν` agree in the compact picture and finitely many unit vectors `b_i` of

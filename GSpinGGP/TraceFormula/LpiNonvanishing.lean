@@ -18,17 +18,19 @@ Let `π ∈ Temp(G, χ)` have `m(π) ≠ 0`, and embed `π` in `i_P^G(σ)` with 
   This is the implication `m(π) ≠ 0 ⇒ 𝓛_π ≠ 0` of Thesis Theorem 9.2.1 (Beuzart-Plessis,
   Astérisque 418, Theorem 7.2.1, p. 163); the invariance is a consequence of Thesis Prop. 9.3.7.
 
-The proof is that of Thesis §9.4 (Beuzart-Plessis §7.5, pp. 181–183).  The formula
-`form_apply_eq_integral_LpiOp` expresses `ℓ(T_π e)` for a section `T` by the numbers
-`𝓛_{π_ν}(T_ν π_ν(x⁻¹))`.
+The proof is that of Thesis §9.4 (Beuzart-Plessis §7.5, pp. 181–183), adapted to the full slice
+`L.chiTorus`, which in general has several connected components where the printed proof integrates
+over a single connected component `𝒪`.  The formula `form_apply_eq_integral_LpiOp` expresses
+`ℓ(T_π e)` for a section `T` by the numbers `𝓛_{π_ν}(T_ν π_ν(x⁻¹))`.
 
-1. If `𝓛` vanished on `i_P^G(σ)`, the section `π_ν(1_{K'})`, cut off outside the twists
-   linked to `0` (`ParIndData.linkedTwists`), where `𝓛_{π_ν}` vanishes as well, would give
-   `ℓ(e) = 0`.
-2. Otherwise take `T¹` with `𝓛_{i_P^G(σ)}(T¹_0) ≠ 0` and `T⁰_ν = π_ν(1_{K'})`.  The sections
+1. If `𝓛` vanished on `i_P^G(σ)`, the section `π_ν(1_{K'})`, cut off outside the twists linked to
+   `0` (`ParIndData.linkedTwists`), where `𝓛_{π_ν}` vanishes as well, would give `ℓ(e) = 0`.  The
+   cut-off is needed since `𝓛_{π_ν} ≠ 0` is possible on other components of `L.chiTorus`.
+2. Otherwise take `T¹` with `𝓛_{i_P^G(σ)}(T¹_0) ≠ 0` and `T⁰_ν = π_ν(1_{K'})` on the full slice; no
+   cut-off is needed, as `𝓛_{π_ν}` has rank at most one on every component.  The sections
    `T²_ν = 𝓛_{π_ν}(T¹_ν) T⁰_ν` and `T³_ν = T¹_ν L_{π_ν} T⁰_ν` have the same numbers
-   `𝓛_{π_ν}(T_ν π_ν(x⁻¹))`, as `𝓛_{π_ν}` has rank at most one, so `ℓ(T³_π e) = ℓ(T²_π e) ≠ 0`, and
-   `T³_0 e ≠ 0` gives `e'` with `𝓛_π(e, e') ≠ 0`.
+   `𝓛_{π_ν}(T_ν π_ν(x⁻¹))`, so `ℓ(T³_π e) = ℓ(T²_π e) ≠ 0`, and `T³_0 e ≠ 0` gives `e'` with
+   `𝓛_π(e, e') ≠ 0`.
 
 **Three cases.**  Everything here is for `F` `p`-adic.  Over `ℝ` the statement is the same, with
 continuous forms on the Fréchet space `π^∞`; the sections are then Schwartz sections over
@@ -55,10 +57,6 @@ section Operators
 
 variable {π : UnitaryRep ↥d.G} (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum)
 
-private theorem fixedSpace_le_localSmoothVectors (π : UnitaryRep ↥d.G) {K : Subgroup ↥d.G}
-    (hK : IsOpen (K : Set ↥d.G)) : fixedSpace π K ≤ localSmoothVectors F π :=
-  (fixedSpace_le_smoothVectors π hK).trans (localSmoothVectors_of_isUltrametricDist π).ge
-
 /-- If `𝓛_π = 0` on `π^∞`, then `𝓛_π(T) = 0` for `T` bi-invariant under an open subgroup. -/
 private theorem LpiOp_eq_zero_of_not_LpiNeZero (hadm : IsAdmissible π)
     (hmem : ∀ x ∈ localSmoothVectors F π, ∀ y ∈ localSmoothVectors F π,
@@ -67,7 +65,7 @@ private theorem LpiOp_eq_zero_of_not_LpiNeZero (hadm : IsAdmissible π)
     (hKc : IsCompact (K : Set ↥d.G)) {T : π.H →L[ℂ] π.H}
     (hT : ∀ k ∈ K, π.ρ k ∘L T = T ∧ T ∘L π.ρ k = T) : d.LpiOp χ ψ IW π T = 0 := by
   have := hadm K hKo hKc
-  have hs := fixedSpace_le_localSmoothVectors π hKo
+  have hs := fixedSpace_le_localSmoothVectors (F := F) π hKo
   let b := stdOrthonormalBasis ℂ ↥(fixedSpace π K)
   have h1 (i) : T (b i) ∈ localSmoothVectors F π := hs ((biInvariant_mem_fixedSpace hT).1 _)
   rw [d.LpiOp_eq_sum_Lpi χ ψ IW hT b fun i => hmem _ (h1 i) _ (hs (b i).2)]
@@ -102,29 +100,6 @@ private theorem LpiOp_LpiSandwichOn_comp_rho (hadm : IsAdmissible π)
 
 end Operators
 
-private theorem isBiInvariant_indicator (K : Subgroup ↥d.G) :
-    IsBiInvariant K ((K : Set ↥d.G).indicator (1 : ↥d.G → ℂ)) := fun k hk g => by
-  classical
-  simp only [Set.indicator_apply, SetLike.mem_coe, K.mul_mem_cancel_left hk,
-    K.mul_mem_cancel_right hk, Pi.one_apply, and_self]
-
-/-- `π(1_K) v = vol(K) v` for `v ∈ π^K`. -/
-private theorem opOf_indicator_of_mem_fixedSpace (π : UnitaryRep ↥d.G) {K : Subgroup ↥d.G}
-    (hKo : IsOpen (K : Set ↥d.G)) (hKc : IsCompact (K : Set ↥d.G)) {v : π.H}
-    (hv : v ∈ fixedSpace π K) :
-    opOf π ((K : Set ↥d.G).indicator 1) v =
-      ((Measure.haar : Measure ↥d.G).real (K : Set ↥d.G) : ℂ) • v := by
-  have hKcl : IsClosed (K : Set ↥d.G) := Subgroup.isClosed_of_isOpen _ hKo
-  rw [opOf_apply π (opIntegrable_of_mem_testFunctions π
-    (indicator_mem_testFunctions hKc ⟨hKcl, hKo⟩))]
-  have h (g : ↥d.G) : (K : Set ↥d.G).indicator (1 : ↥d.G → ℂ) g • π.ρ g v =
-      (K : Set ↥d.G).indicator (fun _ => v) g := by
-    by_cases hg : g ∈ (K : Set ↥d.G)
-    · rw [Set.indicator_of_mem hg, Set.indicator_of_mem hg, Pi.one_apply, one_smul, hv g hg]
-    · rw [Set.indicator_of_notMem hg, Set.indicator_of_notMem hg, zero_smul]
-  simp only [h]
-  rw [integral_indicator hKo.measurableSet, setIntegral_const, Complex.coe_smul]
-
 /-! ## 2. Sections -/
 
 namespace ParIndData
@@ -152,9 +127,6 @@ private theorem isWavePacketSection_testSection {f : ↥d.G → ℂ} (hf : f ∈
       (D.isBiInvariantSection_testSection L hL hf hK'c hK')).mono (Set.subset_univ _)⟩
   invariant := (isIntertwiningInvariantOn_univ.2
     (D.isIntertwiningInvariant_testSection L hL hf)).mono (Set.subset_univ _)
-
-private theorem twistConj_zero (ν : L.aMDual) : D.twistConj L hL ν 0 = 0 :=
-  ContinuousLinearMap.ext fun _ => map_zero (D.twistEquiv L hL ν)
 
 /-- **Cut-off of a section** outside the twists linked to `0`. -/
 private theorem IsWavePacketSection.indicator_linkedTwists (hT : IsWavePacketSection D L hL T) :
@@ -276,12 +248,12 @@ private theorem testSection_indicator_apply {K : Subgroup ↥d.G} (hKo : IsOpen 
     (hKc : IsCompact (K : Set ↥d.G)) (hS : ∀ g v, S (π.ρ g v) = (d.parInd D).ρ g (S v)) {e : π.H}
     (he : e ∈ fixedSpace π K) :
     D.testSection L hL ((K : Set ↥d.G).indicator 1) 0 (S e) =
-      ((Measure.haar : Measure ↥d.G).real (K : Set ↥d.G) : ℂ) • S e := by
+      (∫ g, (K : Set ↥d.G).indicator (1 : ↥d.G → ℂ) g ∂(Measure.haar : Measure ↥d.G)) • S e := by
   have h1 : D.twistEquiv L hL 0 (S e) ∈ fixedSpace (d.parInd (D.unramTwist L hL 0)) K :=
     fun k hk => by rw [← D.twistEquiv_compactRho, compactRho_zero, ← hS, he k hk]
   refine (congrArg (D.twistEquiv L hL 0).symm
-    (opOf_indicator_of_mem_fixedSpace _ hKo hKc h1)).trans ?_
-  rw [map_smul, LinearIsometryEquiv.symm_apply_apply]
+    (apply_opOf_indicator hKo hKc (ContinuousLinearMap.id ℂ _) h1)).trans ?_
+  rw [map_smul, ContinuousLinearMap.id_apply, LinearIsometryEquiv.symm_apply_apply]
 
 /-- **Step 1**: if `π ⊂ i_P^G(σ)` has a nonzero form in `Hom_H(π^∞, ξ)` and the condition
 `𝓛_{π_ν} ≠ 0` is invariant under `(a_M^G)^*`, then `𝓛 ≠ 0` on `i_P^G(σ)`. -/
@@ -298,10 +270,9 @@ private theorem LpiNeZero_unramTwist_zero (ψ : NontrivialAddChar F) (IW : d.Iwa
     {e : ↥(localSmoothVectors F π)} (he : (e : π.H) ∈ fixedSpace π K) (hℓe : ℓ e ≠ 0) :
     d.LpiNeZero χ ψ IW (d.parInd (D.unramTwist L hL 0)) := by
   by_contra hno
-  have hKcl : IsClosed (K : Set ↥d.G) := Subgroup.isClosed_of_isOpen _ hKo
   -- the section `π_ν(1_K)`, cut off outside the twists linked to `0`, and the zero section
   have hT := (isWavePacketSection_testSection (D := D) (L := L) (hL := hL)
-    (indicator_mem_testFunctions hKc ⟨hKcl, hKo⟩)).indicator_linkedTwists
+    (indicator_mem_testFunctions_of_isOpen hKo hKc)).indicator_linkedTwists
   have h0 : IsWavePacketSection D L hL (fun _ => 0) :=
     { contDiff := fun _ _ => contDiff_const
       biInvariant := ⟨⊤, isOpen_univ, fun ν _ k _ => by
@@ -310,9 +281,8 @@ private theorem LpiNeZero_unramTwist_zero (ψ : NontrivialAddChar F) (IW : d.Iwa
       invariant := fun ν _ ν' _ A _ => by
         rw [twistConj_zero, twistConj_zero, ContinuousLinearMap.comp_zero,
           ContinuousLinearMap.zero_comp] }
-  set c : ℂ := ((Measure.haar : Measure ↥d.G).real (K : Set ↥d.G) : ℂ)
-  have hc : c ≠ 0 := Complex.ofReal_ne_zero.2
-    ((measureReal_ne_zero_iff hKc.measure_lt_top.ne).2 (hKo.measure_pos _ ⟨1, K.one_mem⟩).ne')
+  set c : ℂ := ∫ g, (K : Set ↥d.G).indicator (1 : ↥d.G → ℂ) g ∂(Measure.haar : Measure ↥d.G)
+  have hc : c ≠ 0 := integral_indicator_one_ne_zero hKo hKc ⟨1, K.one_mem⟩
   have he₀ := testSection_indicator_apply (L := L) (hL := hL) hKo hKc hS he
   have h1 : ℓ (c • e) = ℓ 0 := hT.form_eq ψ IW hsq hχ hS hℓ h0 (e := e) (fun ν hν x => ?_)
     (by
@@ -329,14 +299,12 @@ private theorem LpiNeZero_unramTwist_zero (ψ : NontrivialAddChar F) (IW : d.Iwa
     rw [Set.indicator_of_mem hν0]
     obtain ⟨K₁, hK₁, hK₁o, hK₁T⟩ := exists_biInvariant_comp_rho hKo x
     have hbi := D.isBiInvariantSection_testSection L hL
-      (indicator_mem_testFunctions hKc ⟨hKcl, hKo⟩) hKc (isBiInvariant_indicator K) ν
+      (indicator_mem_testFunctions_of_isOpen hKo hKc) hKc
+      (fun k hk g => ⟨indicator_subgroup_mul_left hk g, indicator_subgroup_mul_right hk g⟩) ν
     rw [LpiOp_eq_zero_of_not_LpiNeZero ψ IW (isAdmissible_parInd_unramTwist hsq ν)
       (matCoeff_mem IW hsq hχ hν) h hK₁o
       (hKc.of_isClosed_subset (Subgroup.isClosed_of_isOpen _ hK₁o) hK₁) (hK₁T _ _ hbi),
-      twistConj_zero, ContinuousLinearMap.zero_comp]
-    have h2 := d.LpiOp_smul χ ψ IW (d.parInd (D.unramTwist L hL ν)) 0 0
-    rw [zero_smul, zero_mul] at h2
-    exact h2.symm
+      twistConj_zero, ContinuousLinearMap.zero_comp, LpiOp_zero]
   · rw [Set.indicator_of_notMem hν0]
 
 /-- If `T³_0 (S e) ≠ 0` for `T³ = T¹ L_π T⁰` and `T⁰_0 (S e) = c S e`, then `𝓛_π(e, e') ≠ 0` for
@@ -363,7 +331,7 @@ private theorem LpiNeZero_of_sandwich_ne_zero (ψ : NontrivialAddChar F) (IW : d
     change A (S (π.ρ g v)) = π₀.ρ g (A (S v))
     rw [hS, ← D.compactRho_zero L hL g]
     exact D.twistEquiv_compactRho L hL 0 g (S v)
-  have hs := fixedSpace_le_localSmoothVectors π₀ hKo
+  have hs := fixedSpace_le_localSmoothVectors (F := F) π₀ hKo
   let b := stdOrthonormalBasis ℂ ↥(fixedSpace π₀ K)
   have hconj (T : (d.parInd D).H →L[ℂ] (d.parInd D).H) :
       D.twistConj L hL 0 T (B e) = A (T (S (e : π.H))) := by
@@ -401,9 +369,8 @@ private theorem LpiNeZero_of_LpiNeZero_unramTwist_zero (ψ : NontrivialAddChar F
     D.Lpi_mul_Lpi_of_isSquareIntegrable L hL hsq ψ IW hχ hν (a := a) (b := b) (c := c) (e := e)
       ha hb hc he
   -- the sections `T⁰`, `T¹` and a common level `K'`
-  have hKcl : IsClosed (K : Set ↥d.G) := Subgroup.isClosed_of_isOpen _ hKo
   have hT₀ := isWavePacketSection_testSection (D := D) (L := L) (hL := hL)
-    (indicator_mem_testFunctions hKc ⟨hKcl, hKo⟩)
+    (indicator_mem_testFunctions_of_isOpen hKo hKc)
   obtain ⟨p, hp, q, hq, hpq⟩ := h0
   obtain ⟨f, hf, hfne⟩ := d.exists_LpiOp_opOf_ne_zero χ ψ IW
     (isAdmissible_parInd_unramTwist hsq 0) (matCoeff_mem IW hsq hχ hz) (hrank hz) hp hq hpq
@@ -427,9 +394,8 @@ private theorem LpiNeZero_of_LpiNeZero_unramTwist_zero (ψ : NontrivialAddChar F
   -- their values at `S e`
   obtain ⟨u₃, hu₃⟩ := hT₃.exists_apply_eq hS (e : π.H)
   have he₀ := testSection_indicator_apply (L := L) (hL := hL) hKo hKc hS he
-  set c : ℂ := ((Measure.haar : Measure ↥d.G).real (K : Set ↥d.G) : ℂ)
-  have hc : c ≠ 0 := Complex.ofReal_ne_zero.2
-    ((measureReal_ne_zero_iff hKc.measure_lt_top.ne).2 (hKo.measure_pos _ ⟨1, K.one_mem⟩).ne')
+  set c : ℂ := ∫ g, (K : Set ↥d.G).indicator (1 : ↥d.G → ℂ) g ∂(Measure.haar : Measure ↥d.G)
+  have hc : c ≠ 0 := integral_indicator_one_ne_zero hKo hKc ⟨1, K.one_mem⟩
   rw [← D.twistConj_testSection L hL] at hfne
   set a := d.LpiOp χ ψ IW (d.parInd (D.unramTwist L hL 0))
     (D.twistConj L hL 0 (D.testSection L hL f 0))

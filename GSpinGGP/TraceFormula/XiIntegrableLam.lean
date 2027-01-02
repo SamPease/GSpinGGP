@@ -247,13 +247,15 @@ private theorem mul_AGHinH_of_mul_left {Y : Type*} {f : ↥d.H → Y}
     f (h * s) = f h := by
   rw [Subgroup.mem_center_iff.1 (d.AGHinH_le_center hs) h, hf s hs]
 
+/-- `λ` is continuous on `H(F)/A_{G,H}(F)`. -/
+theorem continuous_lam_out : Continuous fun q : d.HmodAGH => d.lam (Quotient.out q) :=
+  continuous_comp_out_of_invariant d.AGHinH d.continuous_lam fun g s hs => by
+    rw [d.lam_mul, d.lam_eq_zero_of_mem_AGH hs, add_zero]
+
 private theorem measurable_lamIntegrand_out (IW : d.IwasawaDatum) (ε δ : ℝ) :
-    Measurable fun q : d.HmodAGH => lamIntegrand d IW ε δ (Quotient.out q) := by
-  have h : Continuous fun q : d.HmodAGH => d.lam (Quotient.out q) :=
-    continuous_comp_out_of_invariant d.AGHinH d.continuous_lam fun g s hs => by
-      rw [d.lam_mul, d.lam_eq_zero_of_mem_AGH hs, add_zero]
-  exact ((d.measurable_xiHC_out IW).mul ((d.measurable_logNormMod_out.const_mul _).exp)).mul
-    ((h.norm.measurable.const_add 1).pow_const _)
+    Measurable fun q : d.HmodAGH => lamIntegrand d IW ε δ (Quotient.out q) :=
+  ((d.measurable_xiHC_out IW).mul ((d.measurable_logNormMod_out.const_mul _).exp)).mul
+    ((d.continuous_lam_out.norm.measurable.const_add 1).pow_const _)
 
 /-- For `r = 0`, integrability over `H/A_{G,H}` as an integral over `GSpin(W)/F^×`. -/
 private theorem lintegral_quot_lt_top_of_r_eq_zero (hr : d.r = 0) (IW : d.IwasawaDatum) {ε : ℝ}

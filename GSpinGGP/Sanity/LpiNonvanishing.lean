@@ -10,24 +10,31 @@ import GSpinGGP.TraceFormula.LpiNonvanishing
 /-!
 # Checks of `m(π) ≠ 0 ⇒ 𝓛_π ≠ 0` and of its ingredients
 
-`toyD` is the datum with `G = A_G`; on `gl2Data` (`G = GL₁ × GSpin₃`, `r = 1`) the datum `gl2Levi`
-has `M` a maximal torus and `P` a Borel subgroup.
+`toyD` is the degenerate datum with `G = A_G` (`r = 0`, `G/A_G` and `H\G/A_G` have one point); on
+`gl2Data` (`G = GL₁ × GSpin₃`, `r = 1`) the datum `gl2Levi` has `M` a maximal torus and `P` a
+Borel subgroup.
 
-* `toyD_LpiNeZero_of_mult_ne_zero`: on `toyD`, all hypotheses of
+* `toyD_LpiNeZero_of_mult_ne_zero` (**degenerate only**): on `toyD`, all hypotheses of
   `LpiNeZero_of_mult_ne_zero_of_twist_invariance` hold for `π = 1`, including the invariance under
-  twists; the conclusion agrees with `toyD_Lpi_trivialRep`.
-* `toyD_integral_form_mul_schwartz_eq_HGQuot`: on `toyD`, both sides of the unfolding formula are
-  `vol(G/A_G) ℓ(e) f(1)`.
-* `gl2_isProperFlagPair_of_aMGDual_ne_bot`: `(a_M^G)^* ≠ 0` for `gl2Levi`, and `P ≠ G`.
-* `gl2_exists_charQuot_ne_one`: for `gl2Levi` there are a Levi embedding `ι` and `x ∈ (a_M^G)^*`
-  such that `e^{i⟨x, H_M(·)⟩}` is not trivial on `P/U`, but is trivial on the image of `ι`.
-* `gl2_exists_aligned`: the alignment of flags, for the Borel subgroup `w B w⁻¹` and the Levi datum
-  `gl2Levi` of `B`, whose flags are different.
+  twists (trivial since `(a_M^G)^* = 0`); the conclusion agrees with `toyD_Lpi_trivialRep`.
+* `toyD_integral_form_mul_schwartz_eq_HGQuot` (**degenerate only**): on `toyD`, the integral over
+  `H\G/A_G` is `vol(G/A_G) ℓ(e) f(1)`.  It is obtained from
+  `integral_form_mul_schwartz_eq_HGQuot` and the value of the integral over `G/A_G`, not computed
+  independently.
+* `gl2_isProperFlagPair_of_aMGDual_ne_bot` (non-degenerate): `(a_M^G)^* ≠ 0` for `gl2Levi`, and
+  `P ≠ G`.
+* `gl2_exists_charQuot_ne_one` (non-degenerate): for `gl2Levi` there are a Levi embedding `ι` and
+  `x ∈ (a_M^G)^*` such that `e^{i⟨x, H_M(·)⟩}` is not trivial on `P/U`, but is trivial on the image
+  of `ι`.
+* `gl2_exists_aligned` (non-degenerate): the alignment of flags, for the Borel subgroup `w B w⁻¹`
+  and the Levi datum `gl2Levi` of `B`, whose flags are different.
 
-Not covered: an explicit irreducible tempered `π` on `gl2Data` with `m(π) ≠ 0`, or with
-`m(π) = 0`; such a `π` is not constructed in the library.  The formulas
-`xiIntegral_wavePacketChi_translate` and `form_apply_eq_integral_LpiOp` are checked only through the
-theorem they prove.
+Not covered: a non-degenerate example of `LpiNeZero_of_mult_ne_zero_of_twist_invariance`,
+`integrable_form_mul_schwartz` or `integral_form_mul_schwartz_eq_HGQuot`.  This needs an explicit
+irreducible tempered `π` on a datum with `P ≠ G`, such as `gl2Data`, with a nonzero form in
+`Hom_H(π^∞, ξ)`, which the library does not construct.  The formulas `integral_form_mul_eq_apply`,
+`xiIntegral_wavePacketChi`, `xiIntegral_wavePacketChi_translate` and `form_apply_eq_integral_LpiOp`
+have no check of their own and are used only through `toyD_LpiNeZero_of_mult_ne_zero`.
 -/
 
 noncomputable section
@@ -69,7 +76,9 @@ theorem toyD_LpiNeZero_of_mult_ne_zero (ψ : NontrivialAddChar F) (IW : (𝕋).I
   have hx : (x : L.aMDual) = 0 := (Submodule.eq_bot_iff _).1 (toyD_aMGDual_eq_bot L) _ x.property
   rw [hx, add_zero]
 
-/-- **The unfolding formula on the toy datum**: both sides are `vol(G/A_G) ℓ(e) f(1)`. -/
+/-- **The unfolding formula on the toy datum**: the integral over `H\G/A_G` is
+`vol(G/A_G) ℓ(e) f(1)`, by `integral_form_mul_schwartz_eq_HGQuot` and the value of the integral over
+`G/A_G`. -/
 theorem toyD_integral_form_mul_schwartz_eq_HGQuot (ψ : NontrivialAddChar F)
     (IW : (𝕋).IwasawaDatum) {χ : CentralCharOn (𝕋)} {π : UnitaryRep ↥(𝕋).G}
     (hπ : (𝕋).IsTemperedChi χ π) (hadm : IsAdmissible π)

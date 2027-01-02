@@ -2,14 +2,14 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import GSpinGGP.Foundations.AverageTranslate
 import GSpinGGP.Foundations.InvariantForm
-import GSpinGGP.Foundations.OrthDecomp
 import GSpinGGP.Foundations.SmoothAverageIntegral
 import GSpinGGP.TraceFormula.ConeTorus
 import GSpinGGP.TraceFormula.InducedRankOne
 import GSpinGGP.TraceFormula.KernelBound
 import GSpinGGP.TraceFormula.TemperedAsymptotics
+import TauCeti.MeasureTheory.Integral.Prod.Basic
+import TauCeti.MeasureTheory.Measure.Haar.Basic
 
 /-!
 # Pairing an equivariant form with Schwartz functions and wave packets (Thesis §9.4)
@@ -223,15 +223,17 @@ section Action
 variable {d : GGPData F} {χ : CentralCharOn d} {IW : d.IwasawaDatum} {π : UnitaryRep ↥d.G}
 
 /-- **The average of `ℓ` over a compact open subgroup `K'` is an inner product**: there is
-`w ∈ π^{K'}` with `⨍_{K'} ℓ(π(k) v) dk = ⟪w, v⟫` for every `v ∈ π^∞`. -/
+`w ∈ π^{K'}` with `∫_{K'} ℓ(π(k) v) dk = ⟪w, v⟫` for every `v ∈ π^∞`, where `vol(K') = 1`. -/
 private theorem exists_average_form_eq_inner (hadm : IsAdmissible π) {K' : Subgroup ↥d.G}
     [CompactSpace ↥K'] (hK'o : IsOpen (K' : Set ↥d.G))
     (ℓ : Module.Dual ℂ ↥(localSmoothVectors F π)) :
     ∃ w ∈ fixedSpace π K', ∀ v : ↥(localSmoothVectors F π),
-      ⨍ k : ↥K', ℓ (localSmoothAction F π k v) ∂(Measure.haar : Measure ↥K') =
-        ⟪w, (v : π.H)⟫_ℂ := by
+      ∫ k : ↥K', ℓ (localSmoothAction F π k v)
+        ∂(Measure.haarMeasure (⊤ : TopologicalSpace.PositiveCompacts ↥K')) =
+          ⟪w, (v : π.H)⟫_ℂ := by
   have hK'c : IsCompact (K' : Set ↥d.G) := isCompact_iff_compactSpace.2 inferInstance
-  have hμ : (Measure.haar : Measure ↥K').IsMulRightInvariant :=
+  let m : Measure ↥K' := Measure.haarMeasure ⊤
+  have hm : m.IsMulRightInvariant :=
     Measure.isMulRightInvariant_of_isHaarMeasure_of_isFiniteMeasure _
   let ε := LinearEquiv.ofEq _ _ (localSmoothVectors_of_isUltrametricDist (F := F) π).symm
   let σ : Representation ℂ ↥K' ↥(smoothVectors π) := (smoothRep π).comp K'.subtype
@@ -240,131 +242,106 @@ private theorem exists_average_form_eq_inner (hadm : IsAdmissible π) {K' : Subg
     ((ℓ ∘ₗ ε.toLinearMap) ∘ₗ σ.smoothAverage hU)
   refine ⟨w, hw, fun v => ?_⟩
   refine Eq.trans ?_ (h (ε.symm v) fun k hk u hu => ?_)
-  · exact (Representation.map_smoothAverage_eq_average Measure.haar σ hU (ℓ ∘ₗ ε.toLinearMap)
+  · rw [← average_eq_integral]
+    exact (Representation.map_smoothAverage_eq_average m σ hU (ℓ ∘ₗ ε.toLinearMap)
       (ε.symm v)).symm
   · have h1 : u = σ ⟨k, hk⟩ (ε.symm v) := Subtype.ext hu
     rw [h1, LinearMap.comp_apply, LinearMap.comp_apply, σ.smoothAverage_apply_apply hU]
     rfl
 
-/-- **Thesis (9.4.4)** (Beuzart-Plessis, Astérisque 418, (7.5.4)), `p`-adic form: for
-`f ∈ 𝒞(A_G\G, χ⁻¹)` left invariant under a compact open subgroup `K'` and `u ∈ π^{K'}`
-representing `π(f) e`, `∫_{A_G\G} ℓ(π(g) e) f(g) dg = ℓ(u)`.
+/-- If `f` is left invariant under `K'`, then `π(f) e`, given by its inner products with smooth
+vectors, is fixed by `K'`. -/
+private theorem mem_fixedSpace_of_integral_eq_inner (hπ : d.IsTemperedChi χ π)
+    {f : ↥d.G → ℂ} (hf : f ∈ d.HCSchwartzChi χ IW) {K' : Subgroup ↥d.G}
+    (hfL : ∀ k ∈ K', ∀ g, f (k * g) = f g) (e : ↥(localSmoothVectors F π)) {u : π.H}
+    (hact : ∀ w ∈ localSmoothVectors F π,
+      ∫ q : d.GmodAG, f (Quotient.out q) * ⟪w, π.ρ (Quotient.out q) e⟫_ℂ ∂d.measGmodAG =
+        ⟪w, u⟫_ℂ) : u ∈ fixedSpace π K' := fun k hk => by
+  have := totallyDisconnectedSpace_subgroup F d.ambient d.G
+  refine (dense_smoothVectors_of_compactOpen exists_compactOpenSubgroup_subset π).eq_of_inner_right
+    ℂ fun w hw => ?_
+  rw [← localSmoothVectors_of_isUltrametricDist (F := F)] at hw
+  have hinner (v : π.H) : ⟪π.ρ k⁻¹ w, v⟫_ℂ = ⟪w, π.ρ k v⟫_ℂ := by
+    have h := π.isUnitary.inner_map_left k⁻¹ w v
+    rwa [inv_inv] at h
+  -- the integrand as a function on `G(F)/A_G(F)`
+  let ℓ : Module.Dual ℂ ↥(localSmoothVectors F π) :=
+    (innerSL ℂ w).toLinearMap ∘ₗ (localSmoothVectors F π).subtype
+  have hmk (g : ↥d.G) : f (Quotient.out (QuotientGroup.mk g : d.GmodAG)) *
+      ⟪w, π.ρ (Quotient.out (QuotientGroup.mk g : d.GmodAG)) e⟫_ℂ = f g * ⟪w, π.ρ g e⟫_ℂ := by
+    rw [mul_comm, mul_comm (f g)]
+    exact form_mul_schwartz_out_mk (χ := χ) (IW := IW) (π := π) hπ ℓ e hf g
+  rw [← hinner, ← hact _ (rho_mem_localSmoothVectors π hw k⁻¹), ← hact w hw]
+  refine (integral_congr_ae (.of_forall fun q => ?_)).trans (integral_mul_left_eq_self
+    (fun q : d.GmodAG => f (Quotient.out q) * ⟪w, π.ρ (Quotient.out q) e⟫_ℂ) (QuotientGroup.mk k))
+  have h1 : (QuotientGroup.mk k : d.GmodAG) * q = QuotientGroup.mk (k * Quotient.out q) := by
+    rw [QuotientGroup.mk_mul, QuotientGroup.out_eq']
+  rw [h1, hmk, hfL k hk, hinner, map_mul]
+  rfl
 
-Proof: by invariance of `dg` and of `f` the form `ℓ` may be replaced by its average over `K'`,
-which is the inner product with a vector of `π^{K'}`.
+/-- **Thesis (9.4.4)** (Beuzart-Plessis, Astérisque 418, (7.5.4)): for `f ∈ 𝒞(A_G\G, χ⁻¹)` and
+`u ∈ π^∞` representing `π(f) e`, `∫_{A_G\G} ℓ(π(g) e) f(g) dg = ℓ(u)`.
 
-Three cases: `F` `p`-adic; over `ℝ` the identity is Beuzart-Plessis (7.5.4), where compact open
-subgroups are replaced by the theorem of Dixmier–Malliavin. -/
+Proof (`p`-adic): choosing a compact open subgroup `K'` under which `f` is left invariant (hence
+fixing `u`), invariance of `dg` and of `f` replaces `ℓ` by its average over `K'`, which is the
+inner product with a vector of `π^{K'}`.
+
+Three cases: `F` `p`-adic; over `ℝ` the statement is the same (Beuzart-Plessis (7.5.4)), proved
+via the factorization `𝒞 = C_c^∞ * 𝒞` (Dixmier–Malliavin) instead of averaging over a compact open
+subgroup. -/
 theorem integral_form_mul_eq_apply (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum)
     (hπ : d.IsTemperedChi χ π) (hadm : IsAdmissible π)
     {ℓ : Module.Dual ℂ ↥(localSmoothVectors F π)}
     (hℓ : ℓ ∈ localEquivariantForms F π d.H (d.xi ψ.toAddChar))
-    {K' : Subgroup ↥d.G} (hK'o : IsOpen (K' : Set ↥d.G)) (hK'c : IsCompact (K' : Set ↥d.G))
-    {f : ↥d.G → ℂ} (hf : f ∈ d.HCSchwartzChi χ IW) (hfL : ∀ k ∈ K', ∀ g, f (k * g) = f g)
-    (e u : ↥(localSmoothVectors F π)) (hu : (u : π.H) ∈ fixedSpace π K')
+    {f : ↥d.G → ℂ} (hf : f ∈ d.HCSchwartzChi χ IW) (e u : ↥(localSmoothVectors F π))
     (hact : ∀ w ∈ localSmoothVectors F π,
       ∫ q : d.GmodAG, f (Quotient.out q) * ⟪w, π.ρ (Quotient.out q) e⟫_ℂ ∂d.measGmodAG =
         ⟪w, (u : π.H)⟫_ℂ) :
     ∫ q : d.GmodAG,
         ℓ (localSmoothAction F π (Quotient.out q) e) * f (Quotient.out q) ∂d.measGmodAG =
       ℓ u := by
+  obtain ⟨⟨K', hK'o, hK'c, hbi⟩, -⟩ := (d.mem_HCSchwartzChi_iff χ).1 hf
+  have hfL (k) (hk : k ∈ K') (g) : f (k * g) = f g := (hbi k hk g).1
+  have hu : (u : π.H) ∈ fixedSpace π K' :=
+    mem_fixedSpace_of_integral_eq_inner (χ := χ) (IW := IW) hπ hf hfL e hact
   have : CompactSpace ↥K' := isCompact_iff_compactSpace.1 hK'c
   have : MeasurableMul₂ d.GmodAG := ContinuousMul.measurableMul₂
   obtain ⟨w, hw, hav⟩ := exists_average_form_eq_inner (π := π) hadm hK'o ℓ
-  have hws : w ∈ localSmoothVectors F π :=
-    (localSmoothVectors_of_isUltrametricDist (F := F) π).ge (fixedSpace_le_smoothVectors π hK'o hw)
   -- `ℓ(u) = ⟪w, u⟫`, since `u` is fixed by `K'`
   have hlu : ⟪w, (u : π.H)⟫_ℂ = ℓ u := by
     rw [← hav u]
     have h1 : ∀ k : ↥K', localSmoothAction F π k u = u := fun k => Subtype.ext (hu k k.2)
-    simp only [h1]
-    exact average_const _ _
+    simp only [h1, integral_const, probReal_univ, one_smul]
   have hj : Measurable fun k : ↥K' => (QuotientGroup.mk (k : ↥d.G) : d.GmodAG) :=
     (QuotientGroup.continuous_mk.comp continuous_subtypeVal).measurable
-  rw [integral_eq_integral_average_mul_left (Measure.haar : Measure ↥K') d.measGmodAG hj
-    (integrable_form_mul_schwartz (χ := χ) (π := π) ψ IW hπ hadm hℓ e hf), ← hlu, ← hact w hws]
-  refine integral_congr_ae (.of_forall fun q => ?_)
+  rw [← hlu, ← hact w (fixedSpace_le_localSmoothVectors π hK'o hw)]
+  -- average over the translations by `K'`
+  refine integral_eq_of_probability_mean
+    (ν := Measure.haarMeasure (⊤ : TopologicalSpace.PositiveCompacts ↥K'))
+    (T := fun k q => (QuotientGroup.mk (k : ↥d.G) : d.GmodAG) * q)
+    ((hj.comp measurable_fst).mul measurable_snd)
+    (.of_forall fun k => map_mul_left_eq_self d.measGmodAG _)
+    (integrable_form_mul_schwartz (χ := χ) (π := π) ψ IW hπ hadm hℓ e hf)
+    (.of_forall fun q => ?_)
   have h2 (k : ↥K') : ℓ (localSmoothAction F π
         (Quotient.out ((QuotientGroup.mk (k : ↥d.G) : d.GmodAG) * q)) e) *
         f (Quotient.out ((QuotientGroup.mk (k : ↥d.G) : d.GmodAG) * q)) =
-      f (Quotient.out q) • ℓ (localSmoothAction F π k
+      f (Quotient.out q) * ℓ (localSmoothAction F π k
         (localSmoothAction F π (Quotient.out q) e)) := by
     have h3 : (QuotientGroup.mk (k : ↥d.G) : d.GmodAG) * q =
         QuotientGroup.mk ((k : ↥d.G) * Quotient.out q) := by
       rw [QuotientGroup.mk_mul, QuotientGroup.out_eq']
     rw [h3, form_mul_schwartz_out_mk (χ := χ) (IW := IW) (π := π) hπ ℓ e hf, localSmoothAction_mul,
-      hfL k k.2, smul_eq_mul, mul_comm]
+      hfL k k.2, mul_comm]
   simp only [h2]
-  rw [average_eq, integral_smul, smul_comm, ← average_eq, hav, smul_eq_mul]
+  rw [integral_const_mul, hav]
   rfl
 
 end Action
 
-/-- `Trace(π(g⁻¹) S π(x⁻¹)) = Trace(π((g x)⁻¹) S)`. -/
-private theorem hilbertTrace_rho_comp_rho_inv {G : Type*} [Group G] [TopologicalSpace G]
-    (π : UnitaryRep G) (S : π.H →L[ℂ] π.H) (g x : G) :
-    hilbertTrace (π.ρ g⁻¹ ∘L S ∘L π.ρ x⁻¹) = hilbertTrace (π.ρ (g * x)⁻¹ ∘L S) := by
-  have hinv (k : G) : π.ρ k⁻¹ ∘L π.ρ k = ContinuousLinearMap.id ℂ π.H := by
-    change π.ρ k⁻¹ * π.ρ k = 1
-    rw [← map_mul, inv_mul_cancel, map_one]
-  let U : π.H ≃L[ℂ] π.H := .ofContinuousLinearMap (π.ρ x⁻¹) (π.ρ x) (hinv x)
-    (by simpa only [inv_inv] using hinv x⁻¹)
-  -- `π((g x)⁻¹) S = π(x⁻¹) (π(g⁻¹) S π(x⁻¹)) π(x)`
-  refine (hilbertTrace_conj U (π.ρ g⁻¹ ∘L S ∘L π.ρ x⁻¹)).symm.trans (congrArg hilbertTrace ?_)
-  have h1 : π.ρ (g * x)⁻¹ = π.ρ x⁻¹ ∘L π.ρ g⁻¹ := by rw [mul_inv_rev, map_mul]; rfl
-  have h2 : S = S ∘L (π.ρ x⁻¹ ∘L π.ρ x) := by rw [hinv]; rfl
-  rw [h1]
-  exact (congrArg (fun R => (π.ρ x⁻¹ ∘L π.ρ g⁻¹) ∘L R) h2).symm
-
 namespace GGPData
 
 variable {d : GGPData F}
-
-namespace ReducedLeviDatum
-
-variable (L : d.ReducedLeviDatum) {X : Type*} [TopologicalSpace X] {Ψ : L.aMDual → X}
-
-/-- A function that is continuous along the translates `ν + (a_M^G)^*`, `ν ∈ L.chiSlice`, is
-continuous on the slice: the slice is a discrete union of such translates. -/
-theorem continuousOn_chiSlice
-    (h : ∀ ν ∈ L.chiSlice, Continuous fun x : ↥L.aMGDual => Ψ (ν + x)) :
-    ContinuousOn Ψ L.chiSlice := by
-  intro ν hν
-  have hcp : Continuous L.centralPart := L.centralPart.continuous_of_finiteDimensional
-  let p : ↥L.chiSlice → ↥L.centralLattice := fun ν' =>
-    ⟨L.centralPart ν', L.centralPart_mem_centralLattice ν'.2⟩
-  have hp : Continuous p := (hcp.comp continuous_subtypeVal).subtype_mk _
-  let y : ↥L.chiSlice → ↥L.aMGDual := fun ν' =>
-    ⟨(ν' - ν) - L.centralPart (ν' - ν), L.sub_centralPart_mem _⟩
-  have hsub : Continuous fun ν' : ↥L.chiSlice => (ν' : L.aMDual) - ν :=
-    continuous_subtypeVal.sub continuous_const
-  have hy : Continuous y := (hsub.sub (hcp.comp hsub)).subtype_mk _
-  rw [continuousWithinAt_iff_continuousAt_domRestrict _ hν]
-  refine ((h ν hν).comp hy).continuousAt.congr ?_
-  have h2 : ∀ᶠ ν' in 𝓝 (⟨ν, hν⟩ : ↥L.chiSlice), p ν' = p ⟨ν, hν⟩ :=
-    hp.continuousAt.eventually ((isOpen_discrete {p ⟨ν, hν⟩}).mem_nhds rfl)
-  filter_upwards [h2] with ν' h3
-  have h4 : L.centralPart ν' = L.centralPart ν := congrArg Subtype.val h3
-  change Ψ (ν + ((ν' : L.aMDual) - ν - L.centralPart (ν' - ν))) = Ψ ν'
-  rw [map_sub, h4, sub_self, sub_zero, add_sub_cancel]
-
-/-- A function on the slice that is continuous and invariant under `𝒜^∨_{M,F}` defines a continuous
-function on `L.chiTorus`. -/
-theorem continuous_chiTorus_out (hΨ : ContinuousOn Ψ L.chiSlice)
-    (hper : ∀ ν ∈ L.chiSlice, ∀ γ ∈ L.dualLattice, Ψ (ν + γ) = Ψ ν) :
-    Continuous fun q : ↥L.chiTorus => Ψ (q : L.iaMF).out := by
-  have hq : IsOpenQuotientMap ((L.chiTorus : Set L.iaMF).restrictPreimage
-      (QuotientAddGroup.mk : L.aMDual → L.iaMF)) :=
-    QuotientAddGroup.isOpenQuotientMap_mk.restrictPreimage _
-  refine hq.isQuotientMap.continuous_iff.2 ?_
-  have hmem (ν : (QuotientAddGroup.mk : L.aMDual → L.iaMF) ⁻¹' (L.chiTorus : Set L.iaMF)) :
-      (ν : L.aMDual) ∈ L.chiSlice := L.mk_mem_chiTorus_iff.1 ν.2
-  refine (hΨ.comp_continuous continuous_subtypeVal hmem).congr fun ν => ?_
-  obtain ⟨γ, hγ⟩ := QuotientAddGroup.mk_out_eq_add L.dualLattice (ν : L.aMDual)
-  change Ψ ν = Ψ (QuotientAddGroup.mk (ν : L.aMDual) : L.iaMF).out
-  rw [hγ, hper ν (hmem ν) γ γ.2]
-
-end ReducedLeviDatum
 
 namespace ParIndData
 
@@ -410,7 +387,7 @@ private theorem exists_hilbertTrace_bound (IW : d.IwasawaDatum)
     rw [d.matCoeff_eq_inner_inv, ← D.twistEquiv_compactRho L hL ν,
       LinearIsometryEquiv.inner_map_map]
   have hs : fixedSpace πν K ≤ localSmoothVectors F πν :=
-    (fixedSpace_le_smoothVectors πν hKo).trans (localSmoothVectors_of_isUltrametricDist πν).ge
+    fixedSpace_le_localSmoothVectors πν hKo
   have htemp := isTemperedChi_unramTwist hsq hχ hν
   refine ⟨?_, ?_, fun g => ?_⟩
   · intro k hk g
@@ -437,42 +414,132 @@ private theorem exists_hilbertTrace_bound (IW : d.IwasawaDatum)
     rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
     ring
 
-/-- A wave packet is bi-invariant under `K` if `g ↦ Trace(π_ν(g⁻¹) T_ν)` is for all `ν` in the
-slice. -/
-private theorem isBiInvariant_wavePacketChi (μ : L.aMDual → ℝ) {K : Subgroup ↥d.G}
-    (h : ∀ ν ∈ L.chiSlice, IsBiInvariant K fun g : ↥d.G =>
-      hilbertTrace ((d.parInd (D.unramTwist L hL ν)).ρ g⁻¹ ∘L D.twistConj L hL ν (T ν))) :
-    IsBiInvariant K (D.wavePacketChi L hL μ T) := fun k hk g => by
-  have hout (q : ↥L.chiTorus) := h _ (L.mem_chiTorus_iff.1 q.2) k hk g
-  exact ⟨integral_congr_ae (.of_forall fun q => congrArg _ (hout q).1),
-    integral_congr_ae (.of_forall fun q => congrArg _ (hout q).2)⟩
+/-- **The integrand of a wave packet**: for `q ∈ chiTorus`, the functions
+`g ↦ Trace(π_ν(g⁻¹) T_ν)`, `ν = q.out`, are bi-invariant under one compact open subgroup and lie in
+`𝒞^w`, and `|μ(ν) Trace(π_ν(g⁻¹) T_ν)| ≤ M Ξ^G(g)` with `M` independent of `q`. -/
+private theorem exists_norm_wavePacket_integrand_le (IW : d.IwasawaDatum)
+    (hsq : L.IsSquareIntegrable (D.leviRep hL))
+    (hχ : HasCentralChar (d.parInd D) d.AG (fun a => ((χ.toHom a : Circle) : ℂ)))
+    {μ : L.aMDual → ℝ} (hμ : Continuous μ)
+    (hμL : ∀ ν, ∀ γ ∈ L.dualLattice, μ (ν + γ) = μ ν)
+    {K' : Subgroup ↥d.G} (hK'o : IsOpen (K' : Set ↥d.G))
+    (hT : ContinuousOn T L.chiSlice) (hT_bi : D.IsBiInvariantSectionOn L hL L.chiSlice K' T)
+    (hT_per : ∀ ν ∈ L.chiSlice, ∀ γ ∈ L.dualLattice, T (ν + γ) = T ν) :
+    ∃ K : Subgroup ↥d.G, IsOpen (K : Set ↥d.G) ∧ IsCompact (K : Set ↥d.G) ∧
+      ∃ M : ℝ, 0 ≤ M ∧ ∀ q : ↥L.chiTorus,
+        let t := fun g : ↥d.G => hilbertTrace ((d.parInd (D.unramTwist L hL (q : L.iaMF).out)).ρ g⁻¹
+          ∘L D.twistConj L hL (q : L.iaMF).out (T (q : L.iaMF).out))
+        IsBiInvariant K t ∧ t ∈ d.WeakSchwartzChi χ IW ∧
+          ∀ g, ‖(μ (q : L.iaMF).out : ℂ) * t g‖ ≤ M * IW.xiHC g := by
+  obtain ⟨K, -, hKo, hKc, C, hC, ht⟩ := exists_hilbertTrace_bound IW hsq hχ hK'o hT_bi
+  have hμc : Continuous fun q : ↥L.chiTorus => μ (q : L.iaMF).out :=
+    L.continuous_chiTorus_out hμ.continuousOn fun ν _ => hμL ν
+  have hTc : Continuous fun q : ↥L.chiTorus => T (q : L.iaMF).out :=
+    L.continuous_chiTorus_out hT hT_per
+  obtain ⟨Mμ, hMμ⟩ := (isCompact_range hμc.norm).bddAbove
+  obtain ⟨MT, hMT⟩ := (isCompact_range hTc.norm).bddAbove
+  have hMμ0 : 0 ≤ Mμ := (norm_nonneg _).trans (hMμ ⟨0, rfl⟩)
+  have hMT0 : 0 ≤ MT := (norm_nonneg _).trans (hMT ⟨0, rfl⟩)
+  refine ⟨K, hKo, hKc, Mμ * (C * MT), by positivity, fun q => ?_⟩
+  obtain ⟨h1, h2, h3⟩ := ht _ (L.mem_chiTorus_iff.1 q.2)
+  refine ⟨h1, h2, fun g => ?_⟩
+  have hΞ : 0 ≤ IW.xiHC g := IW.toIwasawaDecomp.xi_nonneg g
+  have h4 : ‖T (q : L.iaMF).out‖ ≤ MT := hMT ⟨q, rfl⟩
+  rw [norm_mul, Complex.norm_real, mul_assoc]
+  refine mul_le_mul (hMμ ⟨q, rfl⟩) ((h3 g).trans ?_) (norm_nonneg _) hMμ0
+  gcongr
 
-/-- `h ↦ Trace(π_ν(h⁻¹) T_ν) ξ(h)` on `H(F)/A_{G,H}(F)` is continuous, for a function in `𝒞^w` in
-place of the trace. -/
-private theorem continuous_mul_xi_out {IW : d.IwasawaDatum} (ψ : NontrivialAddChar F)
-    {f : ↥d.G → ℂ} (hf : f ∈ d.WeakSchwartzChi χ IW) :
-    Continuous fun q : d.HmodAGH =>
-      f (Quotient.out q : ↥d.H) * d.xi ψ.toAddChar (Quotient.out q) := by
-  obtain ⟨⟨K', hK'o, -, hK'⟩, hχ, -⟩ := mem_weakSchwartzChi_iff.1 hf
-  have hfc : Continuous f :=
-    (isLocallyConstant_of_mul_right_invariant hK'o fun x k hk => (hK' k hk x).2).continuous
-  refine continuous_comp_out_of_invariant d.AGHinH
-    (f := fun h : ↥d.H => f h * d.xi ψ.toAddChar h)
-    ((hfc.comp continuous_subtypeVal).mul (d.continuous_xi ψ)) fun h s hs => ?_
-  have h1 : ((h * s : ↥d.H) : ↥d.G) = ((⟨(s : ↥d.G), d.AGH_le_AG hs⟩ : ↥d.AG) : ↥d.G) * h :=
-    Subgroup.mem_center_iff.1 (d.AGH_le_center hs) h
-  have h2 : d.xi ψ.toAddChar (h * s) = d.xi ψ.toAddChar h := by
-    rw [xi, xi, d.lam_mul, d.lam_eq_zero_of_mem_AGH hs, add_zero]
-  have h3 : χ.toHom ⟨(s : ↥d.G), d.AGH_le_AG hs⟩ = 1 := χ.trivial_AGH _ hs
-  rw [h2, h1, hχ, h3, inv_one, Circle.coe_one, one_mul]
+/-- **A wave packet lies in `𝒞^w(A_G(F)\G(F), χ⁻¹)`**, and is bi-invariant under `K`, if the
+functions `g ↦ Trace(π_ν(g⁻¹) T_ν)` are and lie in `𝒞^w`, with a bound `M Ξ^G` of the integrand. -/
+private theorem wavePacketChi_mem_weakSchwartzChi {IW : d.IwasawaDatum} {μ : L.aMDual → ℝ}
+    {K : Subgroup ↥d.G} (hKo : IsOpen (K : Set ↥d.G)) {M : ℝ}
+    (ht : ∀ q : ↥L.chiTorus,
+      let t := fun g : ↥d.G => hilbertTrace ((d.parInd (D.unramTwist L hL (q : L.iaMF).out)).ρ g⁻¹
+        ∘L D.twistConj L hL (q : L.iaMF).out (T (q : L.iaMF).out))
+      IsBiInvariant K t ∧ t ∈ d.WeakSchwartzChi χ IW ∧
+        ∀ g, ‖(μ (q : L.iaMF).out : ℂ) * t g‖ ≤ M * IW.xiHC g) :
+    IsBiInvariant K (D.wavePacketChi L hL μ T) ∧
+      D.wavePacketChi L hL μ T ∈ d.WeakSchwartzChi χ IW := by
+  let _ : MeasurableSpace L.iaMF := borel L.iaMF
+  have _ : BorelSpace L.iaMF := ⟨rfl⟩
+  have hbi : IsBiInvariant K (D.wavePacketChi L hL μ T) := fun k hk g =>
+    ⟨integral_congr_ae (.of_forall fun q => congrArg _ ((ht q).1 k hk g).1),
+      integral_congr_ae (.of_forall fun q => congrArg _ ((ht q).1 k hk g).2)⟩
+  refine ⟨hbi, mem_weakSchwartzChi_of_isOpen hKo hbi (fun a g => ?_) (n := 0)
+    (hasWeakGrowth_iff.2
+      ⟨M * (Measure.addHaar : Measure ↥L.chiTorus).real Set.univ, fun g => ?_⟩)⟩
+  · refine Eq.trans (integral_congr_ae (.of_forall fun q => ?_)) (integral_const_mul _ _)
+    have h1 := (ht q).2.1.1 a g
+    beta_reduce at h1 ⊢
+    rw [h1]
+    ring
+  · rw [pow_zero, mul_one]
+    refine (norm_integral_le_of_norm_le_const (.of_forall fun q => (ht q).2.2 g)).trans_eq ?_
+    ring
 
-/-- **Thesis Lemma 9.2.3(iv)** (Beuzart-Plessis, Astérisque 418, Lemma 7.2.2(iv)) on one component,
-at `x = 1`: `𝒫_{H,ξ}(f_T) = ∫_{chiTorus} μ(ν) 𝓛_{π_ν}(T_ν) dν`.  The section `T` only needs to be
-invariant under `𝒜^∨_{M,F}`, not under all intertwining operators.
+/-- **Joint integrability** of `μ(ν) Trace(π_ν(h⁻¹) T_ν) ξ(h)` on
+`chiTorus × {h ∈ H(F)/A_{G,H}(F) : |λ(h)| ≤ c}`. -/
+private theorem integrable_wavePacket_integrand_xi [MeasurableSpace L.iaMF] [BorelSpace L.iaMF]
+    (ψ : NontrivialAddChar F) {IW : d.IwasawaDatum}
+    (hsq : L.IsSquareIntegrable (D.leviRep hL))
+    {μ : L.aMDual → ℝ} (hμ : Continuous μ)
+    (hμL : ∀ ν, ∀ γ ∈ L.dualLattice, μ (ν + γ) = μ ν)
+    {K' : Subgroup ↥d.G} (hK'o : IsOpen (K' : Set ↥d.G))
+    (hT : ContinuousOn T L.chiSlice) (hT_bi : D.IsBiInvariantSectionOn L hL L.chiSlice K' T)
+    (hT_per : ∀ ν ∈ L.chiSlice, ∀ γ ∈ L.dualLattice, T (ν + γ) = T ν) {M : ℝ} (hM : 0 ≤ M)
+    (ht : ∀ q : ↥L.chiTorus,
+      let t := fun g : ↥d.G => hilbertTrace ((d.parInd (D.unramTwist L hL (q : L.iaMF).out)).ρ g⁻¹
+        ∘L D.twistConj L hL (q : L.iaMF).out (T (q : L.iaMF).out))
+      t ∈ d.WeakSchwartzChi χ IW ∧ ∀ g, ‖(μ (q : L.iaMF).out : ℂ) * t g‖ ≤ M * IW.xiHC g)
+    (c : ℝ) :
+    Integrable (Function.uncurry fun (q : ↥L.chiTorus) (h : d.HmodAGH) =>
+        (μ (q : L.iaMF).out : ℂ) * (hilbertTrace
+          ((d.parInd (D.unramTwist L hL (q : L.iaMF).out)).ρ (Quotient.out h : ↥d.H)⁻¹
+            ∘L D.twistConj L hL (q : L.iaMF).out (T (q : L.iaMF).out)) *
+          d.xi ψ.toAddChar (Quotient.out h)))
+      ((Measure.addHaar : Measure ↥L.chiTorus).prod
+        ((Measure.haar : Measure d.HmodAGH).restrict {h | ‖d.lam (Quotient.out h)‖ ≤ c})) := by
+  have : SecondCountableTopology L.iaMF :=
+    TopologicalSpace.Quotient.secondCountableTopology QuotientAddGroup.isOpenMap_coe
+  have : TopologicalSpace.MetrizableSpace ↥L.chiTorus :=
+    TopologicalSpace.metrizableSpace_of_t3_secondCountable _
+  have hμc : Continuous fun q : ↥L.chiTorus => μ (q : L.iaMF).out :=
+    L.continuous_chiTorus_out hμ.continuousOn fun ν _ => hμL ν
+  have hcont (g : ↥d.G) : Continuous fun q : ↥L.chiTorus =>
+      hilbertTrace ((d.parInd (D.unramTwist L hL (q : L.iaMF).out)).ρ g⁻¹
+        ∘L D.twistConj L hL (q : L.iaMF).out (T (q : L.iaMF).out)) := by
+    simp only [hilbertTrace_twistConj]
+    refine L.continuous_chiTorus_out
+      (Ψ := fun ν => hilbertTrace (D.compactRho L hL ν g⁻¹ ∘L T ν))
+      (continuousOn_hilbertTrace_compactRho (isAdmissible_parInd_of_isSquareIntegrable hsq) hT
+        hK'o hT_bi g⁻¹) fun ν hν γ hγ => ?_
+    rw [compactRho_add_of_mem hγ, hT_per ν hν γ hγ]
+  -- the majorant
+  obtain ⟨B, hB, -, hle⟩ := exists_integrable_majorant IW 0 c
+  have hSm : MeasurableSet {h : d.HmodAGH | ‖d.lam (Quotient.out h)‖ ≤ c} :=
+    measurableSet_le d.continuous_lam_out.norm.measurable measurable_const
+  refine ((hB.integrableOn.const_mul M).comp_snd Measure.addHaar).mono'
+    (stronglyMeasurable_uncurry_of_continuous_of_stronglyMeasurable
+      (fun h => (Complex.continuous_ofReal.comp hμc).mul ((hcont _).mul continuous_const))
+      fun q => (continuous_const.mul
+        (continuous_mul_xi_out ψ (ht q).1)).stronglyMeasurable).aestronglyMeasurable ?_
+  filter_upwards [Measure.quasiMeasurePreserving_snd.ae (ae_restrict_mem hSm)] with p hp
+  have h1 := hle p.2 hp
+  rw [pow_zero, mul_one] at h1
+  rw [Function.uncurry, ← mul_assoc, norm_mul, d.norm_xi, mul_one]
+  exact ((ht p.1).2 _).trans (mul_le_mul_of_nonneg_left h1 hM)
 
-Proof: both `ξ`-integrals are truncated integrals with one truncation radius
+/-- **Thesis Lemma 9.2.3(iv)** (Beuzart-Plessis, Astérisque 418, Lemma 7.2.2(iv)) on the slice
+`L.chiTorus`, at `x = 1`: `𝒫_{H,ξ}(f_T) = ∫_{chiTorus} μ(ν) 𝓛_{π_ν}(T_ν) dν`.  The section `T`
+only needs to be invariant under `𝒜^∨_{M,F}`, not under all intertwining operators.
+
+Proof (`p`-adic): both `ξ`-integrals are truncated integrals with one truncation radius
 (`exists_xiIntegral_eq_xiTrunc`), and the two integrals over a truncated set and over the compact
-group `chiTorus` may be interchanged. -/
+group `chiTorus` may be interchanged.
+
+Three cases: `F` `p`-adic; over `ℝ` the integral is over the vector space `i(a_M^G)^*` and the
+exchange of integrals rests on Beuzart-Plessis, Lemma 7.1.2(ii), rather than `p`-adic
+stabilization. -/
 theorem xiIntegral_wavePacketChi (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum)
     (hsq : L.IsSquareIntegrable (D.leviRep hL))
     (hχ : HasCentralChar (d.parInd D) d.AG (fun a => ((χ.toHom a : Circle) : ℂ)))
@@ -481,8 +548,7 @@ theorem xiIntegral_wavePacketChi (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum
     {K' : Subgroup ↥d.G} (hK'o : IsOpen (K' : Set ↥d.G))
     (hT_cont : ∀ ν ∈ L.chiSlice, Continuous fun x : ↥L.aMGDual => T (ν + x))
     (hT_bi : D.IsBiInvariantSectionOn L hL L.chiSlice K' T)
-    (hT_per : ∀ ν ∈ L.chiSlice, ∀ γ ∈ L.dualLattice, T (ν + γ) = T ν)
-    (hmem : D.wavePacketChi L hL μ T ∈ d.WeakSchwartzChi χ IW) :
+    (hT_per : ∀ ν ∈ L.chiSlice, ∀ γ ∈ L.dualLattice, T (ν + γ) = T ν) :
     letI : MeasurableSpace L.iaMF := borel L.iaMF
     haveI : BorelSpace L.iaMF := ⟨rfl⟩
     d.xiIntegral χ ψ IW (D.wavePacketChi L hL μ T) =
@@ -492,11 +558,10 @@ theorem xiIntegral_wavePacketChi (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum
         ∂(Measure.addHaar : Measure ↥L.chiTorus) := by
   let _ : MeasurableSpace L.iaMF := borel L.iaMF
   have _ : BorelSpace L.iaMF := ⟨rfl⟩
-  have : SecondCountableTopology L.iaMF :=
-    TopologicalSpace.Quotient.secondCountableTopology QuotientAddGroup.isOpenMap_coe
   have hT : ContinuousOn T L.chiSlice := L.continuousOn_chiSlice hT_cont
-  obtain ⟨K, -, hKo, hKc, C, hC, ht⟩ := exists_hilbertTrace_bound IW hsq hχ hK'o hT_bi
-  have hout (q : ↥L.chiTorus) : (q : L.iaMF).out ∈ L.chiSlice := L.mem_chiTorus_iff.1 q.2
+  obtain ⟨K, hKo, hKc, M, hM, ht⟩ :=
+    exists_norm_wavePacket_integrand_le IW hsq hχ hμ hμL hK'o hT hT_bi hT_per
+  obtain ⟨hbi, hmem⟩ := wavePacketChi_mem_weakSchwartzChi hKo ht
   let t (q : ↥L.chiTorus) (g : ↥d.G) : ℂ :=
     hilbertTrace ((d.parInd (D.unramTwist L hL (q : L.iaMF).out)).ρ g⁻¹ ∘L
       D.twistConj L hL (q : L.iaMF).out (T (q : L.iaMF).out))
@@ -504,103 +569,20 @@ theorem xiIntegral_wavePacketChi (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum
       ∫ q : ↥L.chiTorus, (μ (q : L.iaMF).out : ℂ) * t q g ∂Measure.addHaar := rfl
   -- one truncation radius for all the `ξ`-integrals
   obtain ⟨c, -, hc⟩ := d.exists_xiIntegral_eq_xiTrunc ψ K hKo hKc
-  have hbi : IsBiInvariant K (D.wavePacketChi L hL μ T) :=
-    isBiInvariant_wavePacketChi μ fun ν hν => (ht ν hν).1
-  set S : Set d.HmodAGH := {h | ‖d.lam (Quotient.out h)‖ ≤ c}
   rw [hc χ IW _ hmem hbi c le_rfl]
   have hR (q : ↥L.chiTorus) : d.LpiOp χ ψ IW (d.parInd (D.unramTwist L hL (q : L.iaMF).out))
       (D.twistConj L hL (q : L.iaMF).out (T (q : L.iaMF).out)) =
-        ∫ h in S, t q (Quotient.out h : ↥d.H) * d.xi ψ.toAddChar (Quotient.out h) ∂Measure.haar :=
-    hc χ IW _ (ht _ (hout q)).2.1 (ht _ (hout q)).1 c le_rfl
+        ∫ h in {h : d.HmodAGH | ‖d.lam (Quotient.out h)‖ ≤ c},
+          t q (Quotient.out h : ↥d.H) * d.xi ψ.toAddChar (Quotient.out h) ∂Measure.haar :=
+    hc χ IW _ (ht q).2.1 (ht q).1 c le_rfl
   simp only [hR, ← integral_const_mul]
-  -- the integrand on `chiTorus × H/A_{G,H}`
-  let Θ (q : ↥L.chiTorus) (h : d.HmodAGH) : ℂ := (μ (q : L.iaMF).out : ℂ) *
-    (t q (Quotient.out h : ↥d.H) * d.xi ψ.toAddChar (Quotient.out h))
-  have hΘ : Integrable (Function.uncurry Θ) ((Measure.addHaar : Measure ↥L.chiTorus).prod
-      ((Measure.haar : Measure d.HmodAGH).restrict S)) := by
-    have hμc : Continuous fun q : ↥L.chiTorus => μ (q : L.iaMF).out :=
-      L.continuous_chiTorus_out hμ.continuousOn fun ν _ => hμL ν
-    have hTc : Continuous fun q : ↥L.chiTorus => T (q : L.iaMF).out :=
-      L.continuous_chiTorus_out hT hT_per
-    have hcont (g : ↥d.G) : Continuous fun q => t q g := by
-      simp only [t, hilbertTrace_twistConj]
-      refine L.continuous_chiTorus_out
-        (Ψ := fun ν => hilbertTrace (D.compactRho L hL ν g⁻¹ ∘L T ν))
-        (continuousOn_hilbertTrace_compactRho (isAdmissible_parInd_of_isSquareIntegrable hsq) hT
-          hK'o hT_bi g⁻¹) fun ν hν γ hγ => ?_
-      rw [compactRho_add_of_mem hγ, hT_per ν hν γ hγ]
-    have hsm : StronglyMeasurable (Function.uncurry Θ) := by
-      have : TopologicalSpace.MetrizableSpace ↥L.chiTorus :=
-        TopologicalSpace.metrizableSpace_of_t3_secondCountable _
-      refine stronglyMeasurable_uncurry_of_continuous_of_stronglyMeasurable (fun h => ?_)
-        fun q => ?_
-      · exact (Complex.continuous_ofReal.comp hμc).mul ((hcont _).mul continuous_const)
-      · exact (continuous_const.mul
-          (continuous_mul_xi_out ψ (ht _ (hout q)).2.1)).stronglyMeasurable
-    -- the majorant
-    obtain ⟨Mμ, hMμ⟩ := (isCompact_range hμc.norm).bddAbove
-    obtain ⟨MT, hMT⟩ := (isCompact_range hTc.norm).bddAbove
-    obtain ⟨B, hB, -, hle⟩ := exists_integrable_majorant IW 0 c
-    have hSm : MeasurableSet S := by
-      refine measurableSet_le (Continuous.measurable (Continuous.norm ?_)) measurable_const
-      refine continuous_comp_out_of_invariant d.AGHinH d.continuous_lam fun h s hs => ?_
-      rw [d.lam_mul, d.lam_eq_zero_of_mem_AGH hs, add_zero]
-    refine ((hB.integrableOn.const_mul (Mμ * (C * MT))).comp_snd Measure.addHaar).mono'
-      hsm.aestronglyMeasurable ?_
-    filter_upwards [Measure.quasiMeasurePreserving_snd.ae (ae_restrict_mem hSm)] with p hp
-    have h1 : ‖μ (p.1 : L.iaMF).out‖ ≤ Mμ := hMμ ⟨p.1, rfl⟩
-    have h2 : ‖T (p.1 : L.iaMF).out‖ ≤ MT := hMT ⟨p.1, rfl⟩
-    have h3 := hle p.2 hp
-    rw [pow_zero, mul_one] at h3
-    have hΞ : 0 ≤ IW.xiHC (Quotient.out p.2 : ↥d.H) := IW.toIwasawaDecomp.xi_nonneg _
-    have hMμ0 : 0 ≤ Mμ := (norm_nonneg _).trans h1
-    have hMT0 : 0 ≤ MT := (norm_nonneg _).trans h2
-    calc ‖Function.uncurry Θ p‖
-        = ‖μ (p.1 : L.iaMF).out‖ * ‖t p.1 (Quotient.out p.2 : ↥d.H)‖ := by
-          simp only [Function.uncurry, Θ, norm_mul, d.norm_xi, mul_one, Complex.norm_real]
-      _ ≤ Mμ * (C * MT * IW.xiHC (Quotient.out p.2 : ↥d.H)) := by
-          refine mul_le_mul h1 (((ht _ (hout p.1)).2.2 _).trans ?_) (norm_nonneg _) hMμ0
-          gcongr
-      _ ≤ Mμ * (C * MT * B p.2) := by gcongr
-      _ = Mμ * (C * MT) * B p.2 := by ring
-  rw [integral_integral_swap hΘ]
+  rw [integral_integral_swap (integrable_wavePacket_integrand_xi ψ hsq hμ hμL hK'o hT hT_bi hT_per
+    hM (fun q => (ht q).2) c)]
   refine integral_congr_ae (.of_forall fun h => ?_)
-  simp only [hw, ← integral_mul_const, Θ, mul_assoc]
-
-/-- `T_ν π_ν(x⁻¹)` is the value at `ν` of the section `ν ↦ T_ν ∘ ρ_ν(x⁻¹)` in the compact
-picture. -/
-theorem twistConj_comp_compactRho (ν : L.aMDual) (S : (d.parInd D).H →L[ℂ] (d.parInd D).H)
-    (g : ↥d.G) : D.twistConj L hL ν (S ∘L D.compactRho L hL ν g) =
-      D.twistConj L hL ν S ∘L (d.parInd (D.unramTwist L hL ν)).ρ g := by
-  refine ContinuousLinearMap.ext fun v => ?_
-  obtain ⟨v, rfl⟩ := (D.twistEquiv L hL ν).surjective v
-  rw [ContinuousLinearMap.comp_apply, ← D.twistEquiv_compactRho L hL ν g v, twistConj_apply,
-    twistConj_apply, LinearIsometryEquiv.symm_apply_apply, LinearIsometryEquiv.symm_apply_apply]
-  rfl
-
-/-- The right translate of a wave packet is the wave packet of `ν ↦ T_ν π_ν(x⁻¹)`. -/
-theorem wavePacketChi_comp_compactRho (μ : L.aMDual → ℝ) (x g : ↥d.G) :
-    D.wavePacketChi L hL μ (fun ν => T ν ∘L D.compactRho L hL ν x⁻¹) g =
-      D.wavePacketChi L hL μ T (g * x) := by
-  refine integral_congr_ae (.of_forall fun q => congrArg _ ?_)
-  beta_reduce
-  rw [twistConj_comp_compactRho]
-  exact hilbertTrace_rho_comp_rho_inv _ _ g x
-
-/-- A section over the slice that commutes with all intertwining operators is invariant under
-`𝒜^∨_{M,F}`. -/
-theorem IsIntertwiningInvariantOn.map_add
-    (hT : D.IsIntertwiningInvariantOn L hL L.chiSlice T) {ν γ : L.aMDual} (hν : ν ∈ L.chiSlice)
-    (hγ : γ ∈ L.dualLattice) : T (ν + γ) = T ν := by
-  have h := isIntertwiningInvariantOn_iff.1 hT ν hν (ν + γ)
-    (L.chiSlice.add_mem hν (L.dualLattice_le_chiSlice hγ))
-    (ContinuousLinearMap.id ℂ _) fun g => by
-      rw [compactRho_add_of_mem hγ, ContinuousLinearMap.id_comp, ContinuousLinearMap.comp_id]
-  rw [ContinuousLinearMap.id_comp, ContinuousLinearMap.comp_id] at h
-  exact h.symm
+  simp only [hw, ← integral_mul_const, t, mul_assoc]
 
 /-- **Thesis Lemma 9.2.3(iv) and (9.4.5)** (Beuzart-Plessis, Astérisque 418, Lemma 7.2.2(iv) and
-(7.5.5)) on one component: for the wave packet `f_T` of a section `T` over the slice,
+(7.5.5)) on the slice `L.chiTorus`: for the wave packet `f_T` of a section `T` over the slice,
 `𝒫_{H,ξ}(R(x) f_T) = ∫_{chiTorus} μ(ν) 𝓛_{π_ν}(T_ν π_ν(x⁻¹)) dν`.
 
 Three cases: `F` `p`-adic; over `ℝ` the integral is over the vector space `i(a_M^G)^*` and the
@@ -613,8 +595,7 @@ theorem xiIntegral_wavePacketChi_translate (ψ : NontrivialAddChar F) (IW : d.Iw
     {K' : Subgroup ↥d.G} (hK'o : IsOpen (K' : Set ↥d.G))
     (hT_cont : ∀ ν ∈ L.chiSlice, Continuous fun x : ↥L.aMGDual => T (ν + x))
     (hT_bi : D.IsBiInvariantSectionOn L hL L.chiSlice K' T)
-    (hT_inv : D.IsIntertwiningInvariantOn L hL L.chiSlice T)
-    (hmem : D.wavePacketChi L hL μ T ∈ d.HCSchwartzChi χ IW) (x : ↥d.G) :
+    (hT_per : ∀ ν ∈ L.chiSlice, ∀ γ ∈ L.dualLattice, T (ν + γ) = T ν) (x : ↥d.G) :
     letI : MeasurableSpace L.iaMF := borel L.iaMF
     haveI : BorelSpace L.iaMF := ⟨rfl⟩
     d.xiIntegral χ ψ IW (fun g => D.wavePacketChi L hL μ T (g * x)) =
@@ -631,13 +612,10 @@ theorem xiIntegral_wavePacketChi_translate (ψ : NontrivialAddChar F) (IW : d.Iw
   have hw : D.wavePacketChi L hL μ (fun ν => T ν ∘L D.compactRho L hL ν x⁻¹) =
       fun g => D.wavePacketChi L hL μ T (g * x) :=
     funext fun g => wavePacketChi_comp_compactRho μ x g
-  have hmem' : (fun g => D.wavePacketChi L hL μ T (g * x)) ∈ d.HCSchwartzChi χ IW := by
-    simpa only [inv_one, one_mul] using translate_mem_HCSchwartzChi hmem 1 x
   have h := xiIntegral_wavePacketChi ψ IW hsq hχ hμ hμL hKo (fun ν hν => (hT_cont ν hν).clm_comp
       ((D.contDiff_compactRho L hL x⁻¹).continuous.comp
         (continuous_const.add continuous_subtypeVal)))
-    hK (fun ν hν γ hγ => by rw [hT_inv.map_add hν hγ, compactRho_add_of_mem hγ])
-    (hw ▸ HCSchwartzChi_subset_weakSchwartzChi d χ IW hmem')
+    hK fun ν hν γ hγ => by rw [hT_per ν hν γ hγ, compactRho_add_of_mem hγ]
   simpa only [hw, twistConj_comp_compactRho] using h
 
 /-- **Thesis (9.4.6)** (Beuzart-Plessis, Astérisque 418, (7.5.6)): let `π₀` embed in `i_P^G(σ)` by
@@ -675,16 +653,11 @@ theorem form_apply_eq_integral_LpiOp (ψ : NontrivialAddChar F) (IW : d.IwasawaD
           (D.twistConj L hL (q : L.iaMF).out (T (q : L.iaMF).out) ∘L
             (d.parInd (D.unramTwist L hL (q : L.iaMF).out)).ρ (d.repHG x)⁻¹)
         ∂(Measure.addHaar : Measure ↥L.chiTorus)) ∂d.weilMeasureHG := by
-  obtain ⟨K, hKK', hKo, hKc, _, _, ht⟩ := exists_hilbertTrace_bound IW hsq hχ hK'o hT_bi
-  have hbi := isBiInvariant_wavePacketChi μ fun ν hν => (ht ν hν).1
   have hadm := isAdmissible_parInd_of_isSquareIntegrable hsq
   have hπ : d.IsTemperedChi χ π₀ := .of_isometry ⟨weaklyContainedIn_parInd _
     (D.weaklyContainedIn_σ_of_isSquareIntegrable L hL hsq), hχ⟩ S hS
-  have hadm₀ : IsAdmissible π₀ := UnitaryRep.isAdmissible_of_isometry hadm S hS
-  have hufix : (u : π₀.H) ∈ fixedSpace π₀ K := fun k hk => S.injective <| by
-    rw [hS, hu, ← D.compactRho_zero L hL k]
-    exact DFunLike.congr_fun
-      ((isBiInvariantSectionOn_iff.1 hT_bi) 0 L.chiSlice.zero_mem k (hKK' hk)).1 (S e)
+  have hadm₀ : IsAdmissible π₀ :=
+    UnitaryRep.isAdmissible_of_injective hadm S.toLinearMap S.injective hS
   -- `π₀ → i_P^G(σ) → π_0`
   let A := D.twistEquiv L hL 0
   have hA (g : ↥d.G) (v : π₀.H) :
@@ -703,10 +676,11 @@ theorem form_apply_eq_integral_LpiOp (ψ : NontrivialAddChar F) (IW : d.IwasawaD
     simp only [← hA, LinearIsometryEquiv.inner_map_map, LinearIsometry.inner_map_map] at h
     rw [h, twistConj_apply, LinearIsometryEquiv.symm_apply_apply, ← hu,
       LinearIsometryEquiv.inner_map_map, LinearIsometry.inner_map_map]
-  rw [← integral_form_mul_eq_apply ψ IW hπ hadm₀ hℓ hKo hKc hmem (fun k hk g => (hbi k hk g).1) e u
-    hufix hact, integral_form_mul_schwartz_eq_HGQuot ψ IW hπ hadm₀ hℓ e hmem]
+  rw [← integral_form_mul_eq_apply ψ IW hπ hadm₀ hℓ hmem e u hact,
+    integral_form_mul_schwartz_eq_HGQuot ψ IW hπ hadm₀ hℓ e hmem]
   refine integral_congr_ae (.of_forall fun x => congrArg _ ?_)
-  exact xiIntegral_wavePacketChi_translate ψ IW hsq hχ hμ hμL hK'o hT_cont hT_bi hT_inv hmem _
+  exact xiIntegral_wavePacketChi_translate ψ IW hsq hχ hμ hμL hK'o hT_cont hT_bi
+    (fun ν hν γ hγ => hT_inv.map_add hν (L.chiSlice.add_mem hν (L.dualLattice_le_chiSlice hγ)) hγ) _
 
 end ParIndData
 

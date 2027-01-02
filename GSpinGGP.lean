@@ -393,7 +393,6 @@ import GSpinGGP.GGP.SpecialK
 import GSpinGGP.GGP.FlagRefinement
 import GSpinGGP.GGP.FrameFlag
 import GSpinGGP.Foundations.AbsFNorm
-import GSpinGGP.Foundations.AverageTranslate
 import GSpinGGP.Foundations.FrameAppend
 import GSpinGGP.Foundations.FrameLast
 import GSpinGGP.Foundations.FrameBasis
