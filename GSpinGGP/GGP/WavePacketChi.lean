@@ -182,7 +182,7 @@ theorem wavePacketChi_const_mul (c : ℝ) (g : ↥d.G) :
 /-! ## 3. The trace as a function of `ν` -/
 
 /-- `Trace(π_ν(g⁻¹) T_ν)`, computed in the compact picture. -/
-private theorem hilbertTrace_twistConj (ν : L.aMDual) (S : (d.parInd D).H →L[ℂ] (d.parInd D).H)
+theorem hilbertTrace_twistConj (ν : L.aMDual) (S : (d.parInd D).H →L[ℂ] (d.parInd D).H)
     (g : ↥d.G) : hilbertTrace ((d.parInd (D.unramTwist L hL ν)).ρ g ∘L D.twistConj L hL ν S) =
       hilbertTrace (D.compactRho L hL ν g ∘L S) := by
   rw [← hilbertTrace_conj (D.twistEquiv L hL ν).toContinuousLinearEquiv]
@@ -190,7 +190,7 @@ private theorem hilbertTrace_twistConj (ν : L.aMDual) (S : (d.parInd D).H →L[
   exact (D.twistEquiv_compactRho L hL ν g _).symm
 
 /-- `π_{ν+γ}(g) = π_ν(g)` in the compact picture for `γ ∈ 𝒜^∨_{M,F}`. -/
-private theorem compactRho_add_of_mem {γ : L.aMDual} (hγ : γ ∈ L.dualLattice) (ν : L.aMDual)
+theorem compactRho_add_of_mem {γ : L.aMDual} (hγ : γ ∈ L.dualLattice) (ν : L.aMDual)
     (g : ↥d.G) : D.compactRho L hL (ν + γ) g = D.compactRho L hL ν g := by
   have h1 (x : ↥d.G) : D.twistFun L hL γ x = 1 := by
     have h := twistFun_add_of_mem (D := D) (hL := hL) hγ 0 x
@@ -198,14 +198,41 @@ private theorem compactRho_add_of_mem {γ : L.aMDual} (hγ : γ ∈ L.dualLattic
   have h := D.compactRho_add L hL (β := γ) (g := g) (z := 1) (fun x => by rw [h1, h1, one_mul]) ν
   rwa [Circle.coe_one, one_smul] at h
 
-/-- `ν ↦ Trace(π_ν(g⁻¹) T_ν)` is continuous for `T` continuous and bi-invariant under an open
-subgroup, if `π_0` is admissible. -/
-private theorem continuous_hilbertTrace_compactRho (hadm : IsAdmissible (d.parInd D))
-    (hT : Continuous T) (hK : ∃ K' : Subgroup ↥d.G, IsOpen (K' : Set ↥d.G) ∧
-      D.IsBiInvariantSection L hL K' T) (g : ↥d.G) :
-    Continuous fun ν => hilbertTrace (D.compactRho L hL ν g ∘L T ν) := by
-  obtain ⟨K', hK'o, hbi⟩ := hK
-  rw [← isBiInvariantSectionOn_univ, isBiInvariantSectionOn_iff] at hbi
+/-- A section over `S` that commutes with all intertwining operators takes the same value at `ν` and
+`ν + γ`, `γ ∈ 𝒜^∨_{M,F}`, if both are in `S`. -/
+theorem IsIntertwiningInvariantOn.map_add {S : Set L.aMDual}
+    (hT : D.IsIntertwiningInvariantOn L hL S T) {ν γ : L.aMDual} (hν : ν ∈ S) (hνγ : ν + γ ∈ S)
+    (hγ : γ ∈ L.dualLattice) : T (ν + γ) = T ν := by
+  have h := isIntertwiningInvariantOn_iff.1 hT ν hν (ν + γ) hνγ
+    (ContinuousLinearMap.id ℂ _) fun g => by
+      rw [compactRho_add_of_mem hγ, ContinuousLinearMap.id_comp, ContinuousLinearMap.comp_id]
+  rw [ContinuousLinearMap.id_comp, ContinuousLinearMap.comp_id] at h
+  exact h.symm
+
+/-- The right translate of a wave packet is the wave packet of `ν ↦ T_ν π_ν(x⁻¹)`. -/
+theorem wavePacketChi_comp_compactRho (μ : L.aMDual → ℝ) (x g : ↥d.G) :
+    D.wavePacketChi L hL μ (fun ν => T ν ∘L D.compactRho L hL ν x⁻¹) g =
+      D.wavePacketChi L hL μ T (g * x) := by
+  refine integral_congr_ae (.of_forall fun q => congrArg _ ?_)
+  beta_reduce
+  rw [twistConj_comp_compactRho, ← ContinuousLinearMap.comp_assoc, hilbertTrace_comp_monoidHom,
+    mul_inv_rev, map_mul]
+  rfl
+
+/-- **The trace of a bi-invariant section as a finite sum of coefficients**: if `T_ν`, `ν ∈ S`, is
+bi-invariant under an open subgroup `K'` and `π_0` is admissible, there are a compact open subgroup
+`K ≤ K'` on which all `π_ν` agree in the compact picture and finitely many unit vectors `b_i` of
+`π_0^K` with `Trace(π_ν(g) T_ν) = ∑_i ⟪b_i, π_ν(g) T_ν b_i⟫` for all `ν ∈ S` and `g`. -/
+theorem exists_hilbertTrace_compactRho_eq_sum (hadm : IsAdmissible (d.parInd D))
+    {S : Set L.aMDual} {K' : Subgroup ↥d.G} (hK'o : IsOpen (K' : Set ↥d.G))
+    (hbi : D.IsBiInvariantSectionOn L hL S K' T) :
+    ∃ K ≤ K', IsOpen (K : Set ↥d.G) ∧ IsCompact (K : Set ↥d.G) ∧
+      (∀ ν, ∀ k ∈ K, D.compactRho L hL ν k = (d.parInd D).ρ k) ∧
+      ∃ (n : ℕ) (b : Fin n → (d.parInd D).H),
+        (∀ i, b i ∈ fixedSpace (d.parInd D) K) ∧ (∀ i, ‖b i‖ = 1) ∧
+        ∀ ν ∈ S, ∀ g, hilbertTrace (D.compactRho L hL ν g ∘L T ν) =
+          ∑ i, ⟪b i, D.compactRho L hL ν g (T ν (b i))⟫_ℂ := by
+  rw [isBiInvariantSectionOn_iff] at hbi
   obtain ⟨K₁, hK₁o, hK₁c, hK₁⟩ := D.exists_compactRho_eq L hL
   let K := K' ⊓ K₁
   have hKo : IsOpen (K : Set ↥d.G) := hK'o.inter hK₁o
@@ -213,23 +240,30 @@ private theorem continuous_hilbertTrace_compactRho (hadm : IsAdmissible (d.parIn
     hK₁c.of_isClosed_subset (Subgroup.isClosed_of_isOpen _ hKo) inf_le_right
   have hfin : FiniteDimensional ℂ ↥(fixedSpace (d.parInd D) K) := hadm K hKo hKc
   let b := stdOrthonormalBasis ℂ ↥(fixedSpace (d.parInd D) K)
+  refine ⟨K, inf_le_left, hKo, hKc, fun ν k hk => hK₁ ν k hk.2, _, fun i => b i, fun i => (b i).2,
+    fun i => b.orthonormal.1 i, fun ν hν g => ?_⟩
   -- `T_ν` vanishes on the orthogonal complement of `π_0^K`
-  have h0 (ν : L.aMDual) : ∀ v ∈ (fixedSpace (d.parInd D) K)ᗮ, T ν v = 0 := by
+  have h0 : ∀ v ∈ (fixedSpace (d.parInd D) K)ᗮ, T ν v = 0 := by
     have hbiK : ∀ k ∈ K, (d.parInd D).ρ k ∘L T ν = T ν ∧ T ν ∘L (d.parInd D).ρ k = T ν :=
-      fun k hk => by simpa only [hK₁ ν k hk.2] using hbi ν trivial k hk.1
+      fun k hk => by simpa only [hK₁ ν k hk.2] using hbi ν hν k hk.1
     intro v hv
     refine ext_inner_left ℂ fun w => ?_
     rw [inner_zero_right, ← ContinuousLinearMap.adjoint_inner_left]
     exact Submodule.inner_right_of_mem_orthogonal ((biInvariant_mem_fixedSpace hbiK).2 w) hv
-  have h1 (ν : L.aMDual) : hilbertTrace (D.compactRho L hL ν g ∘L T ν) =
-      ∑ i, ⟪(b i : (d.parInd D).H), D.compactRho L hL ν g (T ν (b i))⟫_ℂ :=
-    hilbertTrace_eq_sum_of_orthogonal (S := D.compactRho L hL ν g ∘L T ν)
-      (fun v hv =>
-      (congrArg (D.compactRho L hL ν g) (h0 ν v hv)).trans (map_zero _)) b
-  simp only [h1]
+  exact hilbertTrace_eq_sum_of_orthogonal (S := D.compactRho L hL ν g ∘L T ν)
+    (fun v hv => (congrArg (D.compactRho L hL ν g) (h0 v hv)).trans (map_zero _)) b
+
+/-- `ν ↦ Trace(π_ν(g) T_ν)` is continuous on a set `S` on which `T` is continuous and bi-invariant
+under an open subgroup, if `π_0` is admissible. -/
+theorem continuousOn_hilbertTrace_compactRho (hadm : IsAdmissible (d.parInd D))
+    {S : Set L.aMDual} (hT : ContinuousOn T S) {K' : Subgroup ↥d.G}
+    (hK'o : IsOpen (K' : Set ↥d.G)) (hbi : D.IsBiInvariantSectionOn L hL S K' T) (g : ↥d.G) :
+    ContinuousOn (fun ν => hilbertTrace (D.compactRho L hL ν g ∘L T ν)) S := by
+  obtain ⟨K, -, -, -, -, n, b, -, -, h⟩ := exists_hilbertTrace_compactRho_eq_sum hadm hK'o hbi
+  refine ContinuousOn.congr ?_ fun ν hν => h ν hν g
   have h2 : Continuous fun ν => D.compactRho L hL ν g := (D.contDiff_compactRho L hL g).continuous
-  exact continuous_finsetSum _ fun i _ => continuous_const.inner
-    (h2.clm_apply (hT.clm_apply continuous_const))
+  exact continuousOn_finsetSum _ fun i _ => continuousOn_const.inner
+    (h2.continuousOn.clm_apply (hT.clm_apply continuousOn_const))
 
 /-! ## 4. `P_χ` of a wave packet -/
 
@@ -268,9 +302,11 @@ private theorem continuous_integrand (hadm : IsAdmissible (d.parInd D)) (hμ : C
     (hinv : D.IsIntertwiningInvariant L hL T) (g : ↥d.G) :
     Continuous fun q : L.iaMF =>
       (μ q.out : ℂ) * hilbertTrace (D.compactRho L hL q.out g ∘L T q.out) := by
+  obtain ⟨K', hK'o, hK'⟩ := hK
   rw [(QuotientAddGroup.isQuotientMap_mk L.dualLattice).continuous_iff]
   refine ((Complex.continuous_ofReal.comp hμ).mul
-    (continuous_hilbertTrace_compactRho hadm hT hK g)).congr fun ν => ?_
+    (continuousOn_univ.1 (continuousOn_hilbertTrace_compactRho hadm hT.continuousOn hK'o
+      (isBiInvariantSectionOn_univ.2 hK') g))).congr fun ν => ?_
   obtain ⟨γ, hγ⟩ := QuotientAddGroup.mk_out_eq_add L.dualLattice ν
   simp only [Function.comp_apply, Pi.mul_apply]
   rw [hγ, hμL ν γ γ.2, compactRho_add_of_mem γ.2, hinv.map_add γ.2]

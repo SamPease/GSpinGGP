@@ -351,6 +351,11 @@ theorem localSmoothVectors_of_isUltrametricDist (π : UnitaryRep ↥G) :
     localSmoothVectors F π = smoothVectors π :=
   ite_eq_left ‹_›
 
+/-- Vectors fixed by an open subgroup are smooth. -/
+theorem fixedSpace_le_localSmoothVectors (π : UnitaryRep ↥G) {K : Subgroup ↥G}
+    (hK : IsOpen (K : Set ↥G)) : fixedSpace π K ≤ localSmoothVectors F π :=
+  (fixedSpace_le_smoothVectors π hK).trans (localSmoothVectors_of_isUltrametricDist π).ge
+
 theorem localSmoothAction_of_isUltrametricDist (π : UnitaryRep ↥G) (g : ↥G) :
     localSmoothAction F π g =
       (LinearEquiv.ofEq _ _ (localSmoothVectors_of_isUltrametricDist (F := F) π)).symm.conj

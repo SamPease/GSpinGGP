@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.TraceFormula.Interface
 import GSpinGGP.TraceFormula.MGeom
 import GSpinGGP.GGP.Levi
+import GSpinGGP.GGP.LeviFactor
 import GSpinGGP.TraceFormula.EllipticRepresentations
 import GSpinGGP.TraceFormula.GammaG
 import GSpinGGP.Foundations.IrreducibleSubrep
@@ -118,33 +119,6 @@ variable {F : Type} [NontriviallyNormedField F] [PAdicField F]
 variable (ψ : NontrivialAddChar F) (d : GGPData F)
 
 /-! ## 2. The defect vanishes on `R_ind(G, η)` (Thesis Prop 7.4.1(i)) -/
-
-/-! ### The `G̃`-factor of an irreducible tempered representation of the Levi -/
-
-/-- **The `G̃`-factor of an irreducible tempered representation of the Levi** (Thesis §9.3
-(9.3.4)–(9.3.6): `σ = σ^{GL} ⊠ σ̃`, with `σ̃` tempered).  Let `i_P^G(σ)` be properly induced with
-`σ` irreducible tempered on `M = P/U`, and let `ι : G̃(F) → M` be a Levi embedding.  Then some
-irreducible tempered `σ̃` of `G̃(F)` embeds isometrically and equivariantly into `σ ∘ ι`.
-
-Proved by `exists_tempered_subfactor_of_commute_mul` (`Foundations/TemperedSubfactor.lean`), from
-`M(F) = C · ι(G̃(F))` (`GGPData.IsLeviEmbedding.exists_commute_mul`), properness of `ι`
-(`GGPData.IsLeviEmbedding.isProperMap`), van Dantzig on `G̃(F)` and `M(F)`
-(`exists_compactOpenSubgroup_subset`, `GGPData.exists_compactOpenSubgroup_subset_leviQuot`), and
-Cartier's Corollary 2.3 for `M` (`cartier_admissible_leviQuot`). -/
-theorem exists_leviFactor {η : CentralCharOn d} {D : d.ParIndData} (hD : d.IsTempIndData η D)
-    {d' : GGPData F} {ι : ↥d'.G →* d.LeviQuot D.FW D.FV}
-    (hι : d.IsLeviEmbedding D.FW D.FV d' ι) :
-    ∃ σ' : UnitaryRep ↥d'.G, IsTempered σ' ∧
-      ∃ T : σ'.H →ₗᵢ[ℂ] D.σ.H, ∀ g v, T (σ'.ρ g v) = D.σ.ρ (ι g) (T v) := by
-  have : T2Space (d.LeviQuot D.FW D.FV) := d.t2Space_leviQuot D.FW D.FV
-  have := subgroup_secondCountableTopology F d'.ambient d'.G
-  have := subgroup_secondCountableTopology F d.ambient d.G
-  obtain ⟨σ', hσ', -, h⟩ := exists_tempered_subfactor_of_commute_mul
-    exists_compactOpenSubgroup_subset
-    (d.exists_compactOpenSubgroup_subset_leviQuot D.FW D.FV) (hι.isProperMap d)
-    (GGPData.IsLeviEmbedding.exists_commute_mul d hι) hD.tempered
-    (cartier_admissible_leviQuot d D.FW D.FV D.σ hD.tempered.1)
-  exact ⟨σ', hσ', h⟩
 
 /-! ### `m_geom` of an induced character
 

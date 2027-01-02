@@ -91,9 +91,8 @@ private noncomputable def fixProj (π : UnitaryRep G) (W : Submodule ℂ π.H)
 /-- A subrepresentation of an admissible representation is admissible. -/
 theorem isAdmissible_subrep (π : UnitaryRep G) (hπ : IsAdmissible π) (W : Submodule ℂ π.H)
     (hW : IsClosed (W : Set π.H)) (hWi : ∀ g, ∀ v ∈ W, π.ρ g v ∈ W) :
-    IsAdmissible (π.subrep W hW hWi) := fun K hKo hKc =>
-  have := hπ K hKo hKc
-  Module.Finite.of_injective (π.fixIncl W hW hWi K) (π.fixIncl_injective W hW hWi K)
+    IsAdmissible (π.subrep W hW hWi) :=
+  isAdmissible_of_injective hπ W.subtype W.injective_subtype fun _ _ => rfl
 
 /-- The condition "every nonzero closed invariant subspace has nonzero `K`-fixed vectors" passes
 to subrepresentations. -/
