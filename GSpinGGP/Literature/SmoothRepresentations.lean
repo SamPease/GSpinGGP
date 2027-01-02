@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.Foundations.LocalGroups
 import GSpinGGP.Foundations.GSpin
 import GSpinGGP.Foundations.SmoothRepresentations
+import GSpinGGP.Foundations.DenseSmoothVectors
 
 /-!
 # Cited results on smooth representations: Cartier (Bernstein), Flath
@@ -15,9 +16,11 @@ representations in the statement of the main theorem with the irreducible admiss
 representations for which Harish-Chandra, Beuzart-Plessis and Pan Yan state their results.
 
 ## Contents
-* `cartier_smoothVectors_dense_admissible` — Cartier, *Representations of p-adic groups: a
-  survey*, §2.7, Corollary 2.3 (resting on Bernstein 1974, Thm 1): the smooth vectors of an
-  irreducible unitary representation are dense and form an admissible representation.
+* `cartier_admissible` — Cartier, *Representations of p-adic groups: a survey*, §2.7, Theorem 2.8
+  and Corollary 2.3 (resting on Bernstein 1974, Thm 1): the smooth vectors of an irreducible
+  unitary representation form an admissible representation. Density is proved separately
+  (`UnitaryRep.dense_smoothVectors`), and the two are combined in
+  `cartier_smoothVectors_dense_admissible`.
 * `flath_tensor_decomposition` — Flath, *Decomposition of representations into tensor
   products*, Theorem 1 (1.2): an irreducible admissible representation of `G₁ × G₂` is an
   external tensor product.
@@ -35,22 +38,35 @@ namespace GSpinGGP
 universe u v
 
 /-- **Cartier, Corollary 2.3** (P. Cartier, *Representations of p-adic groups: a survey*, PSPUM 33
-Part 1 (1979), §2.7, p. 133): "Let `(π, V)` be any irreducible unitary representation of `G`. Let
-`V_∞` be the space of vectors in `V` stable by `π(K)` for some compact open subgroup `K` of `G`.
-Then `V_∞` is dense in `V` and stable under `G`, hence affords a smooth representation `π_∞` of
-`G`. The representation `(π_∞, V_∞)` is admissible." Here (Cartier §2.1) `F` is a local field and
-`G` a connected reductive algebraic group over `F`, identified with its group of `F`-points; the
-corollary follows from Bernstein's
-bound (Cartier Thm 2.8 and its proof via Thm 2.7; I. N. Bernstein, *All reductive p-adic groups
-are tame*, Funct. Anal. Appl. 8 (1974), 91–93, Thm 1).
+Part 1 (1979), §2.7, Cor. 2.3, p. 133): "Let `(π, V)` be any irreducible unitary representation of
+`G`. Let `V_∞` be the space of vectors in `V` stable by `π(K)` for some compact open subgroup `K`
+of `G`. Then `V_∞` is dense in `V` and stable under `G`, hence affords a smooth representation
+`π_∞` of `G`. The representation `(π_∞, V_∞)` is admissible." Here (Cartier §2.1, pp. 126–127) `F`
+is a local field and `G` a connected reductive algebraic group over `F`, identified with its group
+of `F`-points; the corollary follows from Bernstein's bound (Cartier §2.7, Thm. 2.8, p. 132, and
+its proof via Thm. 2.7, p. 132; I. N. Bernstein, *All reductive p-adic groups are tame*, Funct.
+Anal. Appl. 8 (1974), 91–93, Thm 1).
 
 Specialized to `G = GSpin(W) × GSpin(V)` (`↥d.G`). `V_∞` is `smoothVectors π`, the vectors with
 open stabilizer; in the locally profinite group `↥d.G` this is the same set, since every open
 subgroup contains a compact open one (van Dantzig). Stability under `G` is built into
-`smoothRep π` (a subrepresentation). -/
-axiom cartier_smoothVectors_dense_admissible {F : Type*} [NontriviallyNormedField F]
+`smoothRep π` (a subrepresentation); density of `V_∞` in `V` is proved separately
+(`UnitaryRep.dense_smoothVectors`), so only admissibility is assumed here. -/
+axiom cartier_admissible {F : Type*} [NontriviallyNormedField F]
     [PAdicField F] (d : GGPData F) (π : UnitaryRep ↥d.G) (hπ : π.IsIrreducible) :
-    Dense (smoothVectors π : Set π.H) ∧ (smoothRep π).IsAdmissible
+    (smoothRep π).IsAdmissible
+
+/-- **Cartier, Corollary 2.3** (full statement for `G(F)`): density of the smooth vectors
+(`UnitaryRep.dense_smoothVectors`, via van Dantzig for `↥d.G`) together with admissibility
+(`cartier_admissible`). -/
+theorem cartier_smoothVectors_dense_admissible {F : Type*} [NontriviallyNormedField F]
+    [PAdicField F] (d : GGPData F) (π : UnitaryRep ↥d.G) (hπ : π.IsIrreducible) :
+    Dense (smoothVectors π : Set π.H) ∧ (smoothRep π).IsAdmissible := by
+  have := subgroup_t2Space F d.ambient d.G
+  have := subgroup_locallyCompactSpace_of_isClosed F d.ambient d.G d.isClosed_G
+  have := totallyDisconnectedSpace_subgroup F d.ambient d.G
+  exact ⟨dense_smoothVectors_of_compactOpen exists_compactOpenSubgroup_subset π,
+    cartier_admissible d π hπ⟩
 
 /-- **Flath, Theorem 1 (1.2)** (D. Flath, *Decomposition of representations into tensor
 products*, PSPUM 33 Part 1 (1979), pp. 179–183, Theorem 1, p. 179): "Let `G₁`, `G₂` be locally

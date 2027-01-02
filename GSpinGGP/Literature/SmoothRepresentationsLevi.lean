@@ -12,7 +12,7 @@ import GSpinGGP.GGP.Levi
   stabilizer `P` of `G = GSpin(W) × GSpin(V)`: the smooth vectors of an irreducible unitary
   representation of `M` form an admissible representation.
 
-The same corollary for `G(F)` itself is `cartier_smoothVectors_dense_admissible`
+The same corollary for `G(F)` itself is `cartier_admissible`
 (`Literature/SmoothRepresentations.lean`). This file is separate because `LeviQuot`
 (`GGP/Levi.lean`) is defined after that file. Only admissibility is assumed: the density of the
 smooth vectors holds in every group with small open subgroups and is a theorem here
@@ -68,7 +68,7 @@ statement to this one:
    `GGPData.exists_isLevi_continuousMulEquiv`. Since `M'` is closed in `G(F)`
    (`GGPData.IsLevi.isClosed`), its subspace topology is Cartier's topology (§1.2(f); for
    `G(F)` itself this is the identification already made for
-   `cartier_smoothVectors_dense_admissible`), and `P/U` carries the quotient topology.
+   `cartier_admissible`), and `P/U` carries the quotient topology.
 3. *`M'` is the group of `F`-points of a connected reductive `F`-group, namely the centralizer
    `Z_G(A)` of a split torus `A`.* Let `S ⊆ SO(W) × SO(V)` be the split torus acting on the
    weight-`w` space of the splittings by a scalar `t_w` (`t_0 = 1`, `t_{−w} = t_w⁻¹`), and `A`
@@ -98,7 +98,7 @@ statement to this one:
    `smoothRep π` (a subrepresentation); admissibility is `Representation.IsAdmissible` (smooth,
    and `V^K` finite-dimensional for every compact open `K`); an irreducible unitary
    representation is `UnitaryRep.IsIrreducible`. These are the notions of the axiom for `G(F)`,
-   `cartier_smoothVectors_dense_admissible`, and admissibility and smooth vectors transport along
+   `cartier_admissible`, and admissibility and smooth vectors transport along
    isomorphisms of topological groups (`Representation.isAdmissible_comp_continuousMulEquiv_iff`,
    `smoothVectors_comapCME`). -/
 axiom cartier_admissible_leviQuot {F : Type} [NontriviallyNormedField F] [PAdicField F]

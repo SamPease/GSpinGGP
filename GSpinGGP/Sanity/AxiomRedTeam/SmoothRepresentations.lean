@@ -12,7 +12,7 @@ Each conclusion is verified *without* the axiom, for the trivial representation 
 axioms about `G(F)`, on an arbitrary product of groups for Flath's theorem); the hypotheses are
 shown to hold there, so the checks are not vacuous.
 
-* `cartier_smoothVectors_dense_admissible`: for `π = 1` on `toyD`, `π^∞ = π` is dense and admissible
+* `cartier_admissible`: for `π = 1` on `toyD`, `π^∞ = π` is dense and admissible
   (`toyD_cartier_check`).
 * `hc_character_exists_admissible`, `hc_character_isQuasiCharacter_admissible`: for `ρ = 1^∞` on
   `toyD`, which is irreducible and admissible (`toyD_smoothRep_trivial_irr_adm`), `θ_ρ = 1` is a
