@@ -54,14 +54,8 @@ private theorem exists_integral_out_eq (Φ : GGPIso d d') : ∃ c : ℝ, 0 < c �
   let E : d.HmodAGH ≃ₜ* d'.HmodAGH := Φ.toCMEH.quotientCongr _ _ Φ.map_AGHinH
   refine ⟨haarFactor E, haarFactor_pos E, fun f hf => ?_⟩
   rw [← integral_comp_cme E fun q => f (Quotient.out q)]
-  refine integral_congr_ae (.of_forall fun q => ?_)
-  have hq : (QuotientGroup.mk (Φ.toCMEH (Quotient.out q)) : d'.HmodAGH) = E q := by
-    conv_rhs => rw [← QuotientGroup.out_eq' q]
-    rfl
-  obtain ⟨a, ha⟩ := QuotientGroup.mk_out_eq_mul d'.AGHinH (Φ.toCMEH (Quotient.out q))
-  change _ = f (Quotient.out (E q))
-  rw [← hq]
-  exact ((congrArg f ha).trans (hf _ _ a.2)).symm
+  exact integral_congr_ae (.of_forall fun q =>
+    (apply_out_quotientCongr_eq Φ.toCMEH Φ.map_AGHinH hf q).symm)
 
 /-- `𝓛` is carried to a positive multiple of `𝓛` by an isomorphism of GGP triples. -/
 theorem exists_Lpi_pullback_eq (Φ : GGPIso d d') {χ : CentralCharOn d}

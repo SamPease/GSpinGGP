@@ -825,7 +825,6 @@ import GSpinGGP.TraceFormula.TemperedAsymptotics
 import GSpinGGP.Sanity.TemperedAsymptotics
 import GSpinGGP.TraceFormula.MirabolicComparison
 import GSpinGGP.TraceFormula.LpiTransport
-import GSpinGGP.TraceFormula.AuxDataOpen
 import GSpinGGP.Foundations.DenseSpan
 import GSpinGGP.Foundations.OuterTensorRep
 import GSpinGGP.HarmonicAnalysis.UnitaryIndTensor

@@ -197,6 +197,57 @@ private theorem zScale_neg (r : ℕ) {ν ν' t : F} (ht : t ≠ 0) (h : ν = t ^
   change t ^ (2 * (((i : ℕ) : ℤ) - r) + 1) • x i = -((-t) ^ (2 * (((i : ℕ) : ℤ) - r) + 1) • x i)
   rw [Odd.neg_zpow ⟨_, rfl⟩, neg_smul, neg_neg]
 
+/-- The isomorphism of triples given by `a : W ≅ W'` and the scaling `zScale` of the odd split
+space. -/
+private theorem exists_ggpIso_zScale {m m' r : ℕ} {q : QuadraticForm F (Fin m → F)}
+    {q' : QuadraticForm F (Fin m' → F)} {hq : IsNondeg q}
+    {hq' : IsNondeg q'} {ν ν' : Fˣ} (a : q.IsometryEquiv q')
+    {s : F} (hs : s ≠ 0) (h : (ν : F) = s ^ 2 * ν') :
+    ∃ Φ : GGPIso (⟨m, q, hq, r, ν⟩ : GGPData F) ⟨m', q', hq', r, ν'⟩, ∀ g,
+      Φ.e g = (⟨m', q', hq', r, ν'⟩ : GGPData F).pair
+        (GSpin.map a.toIsometry hq (GGPData.fst _ g),
+          GSpin.map (a.prod (zScale r hs h)).toIsometry
+            (GGPData.nondeg_QV (⟨m, q, hq, r, ν⟩ : GGPData F)) (GGPData.snd _ g)) :=
+  ⟨GGPIso.ofIsometry (d := ⟨m, q, hq, r, ν⟩) (d' := ⟨m', q', hq', r, ν'⟩) a
+    (a.prod (zScale r hs h)) (c := fun k => s ^ (2 * k + 1))
+    (fun w => Prod.ext rfl (map_zero (zScale r hs h).toLinearEquiv)) rfl
+    (fun i => zpow_ne_zero _ hs)
+    (fun i _ => Prod.ext ((map_zero a.toLinearEquiv).trans (smul_zero _).symm)
+      (zScale_zvec r hs h i))
+    (fun i _ => by rw [← zpow_add₀ hs]; convert zpow_zero s using 2; ring), fun _ => rfl⟩
+
+omit [PAdicField F] in
+/-- Replacing the scalar `t` by `-t` changes the determinant by the sign of `(1, -1)` on
+`W' ⊥ Z'`, with `Z'` of odd dimension. -/
+private theorem det_zScale_neg {m m' r : ℕ} {q : QuadraticForm F (Fin m → F)}
+    {q' : QuadraticForm F (Fin m' → F)} {ν ν' t : F} (a : q.IsometryEquiv q')
+    (b : (q.prod (splitOddForm r ν)).IsometryEquiv (q'.prod (splitOddForm r ν')))
+    (ht : t ≠ 0) (hνt : ν = t ^ 2 * ν') (hνt' : ν = (-t) ^ 2 * ν')
+    (h1 : LinearMap.det (((a.prod (zScale r ht hνt)).symm.trans b).toLinearEquiv.toLinearMap) =
+      -1) :
+    LinearMap.det (((a.prod (zScale r (neg_ne_zero.2 ht) hνt')).symm.trans
+      b).toLinearEquiv.toLinearMap) = 1 := by
+  set b₁ := a.prod (zScale r ht hνt) with hb₁
+  set b₂ := a.prod (zScale r (neg_ne_zero.2 ht) hνt') with hb₂
+  let J : ((Fin m' → F) × (Fin (2 * r + 1) → F)) →ₗ[F] (Fin m' → F) × (Fin (2 * r + 1) → F) :=
+    LinearMap.prodMap LinearMap.id ((-1 : F) • LinearMap.id)
+  have hJ : LinearMap.det J = -1 := by
+    rw [LinearMap.det_prodMap, LinearMap.det_id, LinearMap.det_smul, LinearMap.det_id,
+      finrank_fin_fun, one_mul, mul_one, Odd.neg_one_pow ⟨r, rfl⟩]
+  have hJb : ((b₂.symm.trans b).toLinearEquiv.toLinearMap :) =
+      (b₁.symm.trans b).toLinearEquiv.toLinearMap ∘ₗ J := by
+    refine LinearMap.ext fun v => ?_
+    obtain ⟨x, rfl⟩ := b₂.toLinearEquiv.surjective v
+    have h2 : J (b₂ x) = b₁ x := Prod.ext rfl (by
+      change (-1 : F) • zScale r (neg_ne_zero.2 ht) hνt' x.2 = zScale r ht hνt x.2
+      rw [zScale_neg r ht hνt hνt', neg_one_smul])
+    change b (b₂.symm (b₂ x)) = b (b₁.symm (J (b₂ x)))
+    rw [h2, QuadraticMap.IsometryEquiv.symm_apply_apply,
+      QuadraticMap.IsometryEquiv.symm_apply_apply]
+  rw [hJb]
+  refine (LinearMap.det_comp _ J).trans ?_
+  rw [h1, hJ, neg_one_mul, neg_neg]
+
 variable {d d' : GGPData F}
 
 /-- An isomorphism of triples given by `a : W ≅ W'` and an isometry `V ≅ V'` extending `a`, which
@@ -222,47 +273,13 @@ private theorem exists_ggpIso_det_eq_one (a : d.QW.IsometryEquiv d'.QW)
     refine exists_sq_mul_eq (r := r) ν.ne_zero ν'.ne_zero
       (witt_cancellation q' (splitOddForm r ν) (splitOddForm r ν') ⟨?_⟩)
     exact (a.symm.prod (QuadraticMap.IsometryEquiv.refl (splitOddForm r (ν : F)))).trans b
-  have key : ∀ {s : F} (hs : s ≠ 0) (h : (ν : F) = s ^ 2 * ν'),
-      ∃ Φ : GGPIso (⟨m, q, hq, r, ν⟩ : GGPData F) ⟨m', q', hq', r, ν'⟩, ∀ g,
-        Φ.e g = (⟨m', q', hq', r, ν'⟩ : GGPData F).pair
-          (GSpin.map a.toIsometry hq (GGPData.fst _ g),
-            GSpin.map (a.prod (zScale r hs h)).toIsometry (GGPData.nondeg_QV _)
-              (GGPData.snd _ g)) := fun {s} hs h =>
-    ⟨GGPIso.ofIsometry (d := ⟨m, q, hq, r, ν⟩) (d' := ⟨m', q', hq', r, ν'⟩) a
-      (a.prod (zScale r hs h)) (c := fun k => s ^ (2 * k + 1))
-      (fun w => Prod.ext rfl (map_zero (zScale r hs h).toLinearEquiv)) rfl
-      (fun i => zpow_ne_zero _ hs)
-      (fun i _ => Prod.ext ((map_zero a.toLinearEquiv).trans (smul_zero _).symm)
-        (zScale_zvec r hs h i))
-      (fun i _ => by rw [← zpow_add₀ hs]; convert zpow_zero s using 2; ring), fun _ => rfl⟩
   have hνt' : (ν : F) = (-t) ^ 2 * ν' := by rw [neg_sq]; exact hνt
-  obtain ⟨Φ, hΦ⟩ := key ht hνt
-  obtain ⟨Φ', hΦ'⟩ := key (neg_ne_zero.2 ht) hνt'
-  set b₁ := a.prod (zScale r ht hνt) with hb₁
-  set b₂ := a.prod (zScale r (neg_ne_zero.2 ht) hνt') with hb₂
+  obtain ⟨Φ, hΦ⟩ := exists_ggpIso_zScale a ht hνt
+  obtain ⟨Φ', hΦ'⟩ := exists_ggpIso_zScale a (neg_ne_zero.2 ht) hνt'
   rcases det_isometryEquiv_eq_one_or
-    (GGPData.nondeg_QV (⟨m', q', hq', r, ν'⟩ : GGPData F)) (b₁.symm.trans b) with h1 | h1
-  · exact ⟨b₁, Φ, hΦ, h1⟩
-  refine ⟨b₂, Φ', hΦ', ?_⟩
-  -- the two differ by the isometry `(1, -1)` of `W' ⊥ Z'`, of determinant `-1`
-  let J : ((Fin m' → F) × (Fin (2 * r + 1) → F)) →ₗ[F] (Fin m' → F) × (Fin (2 * r + 1) → F) :=
-    LinearMap.prodMap LinearMap.id ((-1 : F) • LinearMap.id)
-  have hJ : LinearMap.det J = -1 := by
-    rw [LinearMap.det_prodMap, LinearMap.det_id, LinearMap.det_smul, LinearMap.det_id,
-      finrank_fin_fun, one_mul, mul_one, Odd.neg_one_pow ⟨r, rfl⟩]
-  have hJb : ((b₂.symm.trans b).toLinearEquiv.toLinearMap :) =
-      (b₁.symm.trans b).toLinearEquiv.toLinearMap ∘ₗ J := by
-    refine LinearMap.ext fun v => ?_
-    obtain ⟨x, rfl⟩ := b₂.toLinearEquiv.surjective v
-    have h2 : J (b₂ x) = b₁ x := Prod.ext rfl (by
-      change (-1 : F) • zScale r (neg_ne_zero.2 ht) hνt' x.2 = zScale r ht hνt x.2
-      rw [zScale_neg r ht hνt hνt', neg_one_smul])
-    change b (b₂.symm (b₂ x)) = b (b₁.symm (J (b₂ x)))
-    rw [h2, QuadraticMap.IsometryEquiv.symm_apply_apply,
-      QuadraticMap.IsometryEquiv.symm_apply_apply]
-  rw [hJb]
-  refine (LinearMap.det_comp _ J).trans ?_
-  rw [h1, hJ, neg_one_mul, neg_neg]
+    (GGPData.nondeg_QV (⟨m', q', hq', r, ν'⟩ : GGPData F)) ((a.prod (zScale r ht hνt)).symm.trans b) with h1 | h1
+  · exact ⟨_, Φ, hΦ, h1⟩
+  exact ⟨_, Φ', hΦ', det_zScale_neg a b ht hνt hνt' h1⟩
 
 /-- **Isometries of `W` and of `V`, not assumed compatible, come from an isomorphism of GGP triples
 and conjugation in `G'(F)`** (Thesis §9.3: the triple of a Levi subgroup is well defined up to
