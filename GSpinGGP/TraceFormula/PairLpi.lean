@@ -177,6 +177,23 @@ theorem PairTempered.swap (hρ : PairTempered QX QY ρ) : PairTempered QY QX ρ.
 theorem pairTempered_swap_iff : PairTempered QY QX ρ.swap ↔ PairTempered QX QY ρ :=
   ⟨fun h => h.swap, fun h => h.swap⟩
 
+omit [FiniteDimensional F X] [FiniteDimensional F Y] in
+/-- Both spaces are nondegenerate.  Unified: every local field. -/
+theorem PairTempered.isNondeg (hρ : PairTempered QX QY ρ) : IsNondeg QX ∧ IsNondeg QY :=
+  let ⟨_, _, _, hc, _⟩ := hρ
+  hc.isNondeg
+
+omit [FiniteDimensional F X] [FiniteDimensional F Y] in
+/-- The dimensions of the two spaces differ by an odd number.  Unified: every local field. -/
+theorem PairTempered.finrank_eq (hρ : PairTempered QX QY ρ) :
+    ∃ r, finrank F Y = finrank F X + (2 * r + 1) ∨ finrank F X = finrank F Y + (2 * r + 1) := by
+  obtain ⟨d, i, χ, hc, -⟩ := hρ
+  have hd := d.finrank_V
+  rcases hc with ⟨a, b, -⟩ | ⟨a, b, -⟩ <;> have h1 := a.toLinearEquiv.finrank_eq <;>
+    have h2 := b.toLinearEquiv.finrank_eq
+  · exact ⟨d.r, .inl (by omega)⟩
+  · exact ⟨d.r, .inr (by omega)⟩
+
 end Tempered
 
 /-! ## 3. `𝓛 ≠ 0` for a pair -/

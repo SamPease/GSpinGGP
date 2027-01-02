@@ -2,6 +2,7 @@
 Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import GSpinGGP.Foundations.FiniteLengthFixed
 import GSpinGGP.Foundations.OuterTensorRep
 import GSpinGGP.GGP.Levi
 
@@ -13,6 +14,8 @@ import GSpinGGP.GGP.Levi
 * `UnitaryRep.swap`: exchange of the two factors of `A × B`.
 * `IsOuterTensor.weaklyContainedIn_of_isHomeomorph`: `σ ≺ λ_L` if `σ ∘ j = μ ⊠ π` for an isomorphism
   `j : A × C → L` of topological groups, `μ ≺ λ_A` and `π ≺ λ_C`.
+* `isAdmissible_smoothRep_comapCME_iff`: admissibility of the smooth part does not change under an
+  isomorphism of groups.
 
 The statement on weak containment is for locally compact Hausdorff groups with `A` and `C` second
 countable; the others hold for all topological groups.
@@ -76,5 +79,13 @@ theorem IsOuterTensor.comapCME_right.{a, v, w} {A : Type a} {C C' : Type v} {L N
 /-- The representation `(b, a) ↦ ρ(a, b)` of `B × A`. -/
 abbrev UnitaryRep.swap {A B : Type u} [Group A] [TopologicalSpace A] [Group B] [TopologicalSpace B]
     (ρ : UnitaryRep (A × B)) : UnitaryRep (B × A) := ρ.comapCME (swapCME B A)
+
+/-- Admissibility of the smooth part transports along an isomorphism of topological groups. -/
+theorem isAdmissible_smoothRep_comapCME_iff {G G' : Type} [Group G] [TopologicalSpace G]
+    [Group G'] [TopologicalSpace G'] [IsTopologicalGroup G] [IsTopologicalGroup G']
+    (e : G ≃ₜ* G') (π : UnitaryRep G') :
+    (smoothRep (π.comapCME e)).IsAdmissible ↔ (smoothRep π).IsAdmissible := by
+  rw [← isAdmissible_iff_isAdmissible_smoothRep, ← isAdmissible_iff_isAdmissible_smoothRep,
+    isAdmissible_comapCME_iff]
 
 end GSpinGGP

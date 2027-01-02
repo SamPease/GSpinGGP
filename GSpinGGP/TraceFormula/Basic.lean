@@ -299,6 +299,12 @@ instance AGHinH_normal {K : Type*} [Field K] [Invertible (2 : K)] (d : GGPData K
 /-- The quotient group `H(F)/A_{G,H}(F)` (Thesis §7.1). -/
 abbrev HmodAGH : Type _ := ↥d.H ⧸ d.AGHinH
 
+/-- `λ` is a function on `H(F)/A_{G,H}(F)`. -/
+theorem lam_eq_of_mk_eq {h k : ↥d.H}
+    (hhk : (QuotientGroup.mk h : d.HmodAGH) = QuotientGroup.mk k) : d.lam h = d.lam k := by
+  rw [show k = h * (h⁻¹ * k) by group, d.lam_mul,
+    d.lam_eq_zero_of_mem_AGH (Subgroup.mem_subgroupOf.1 (QuotientGroup.eq.1 hhk)), add_zero]
+
 /-- The Borel σ-algebra on `H(F)/A_{G,H}(F)` (high priority, to beat Mathlib's pushforward
 σ-algebra `QuotientGroup.measurableSpace`; see the module docstring). -/
 instance (priority := 1100) measurableSpace_HmodAGH : MeasurableSpace d.HmodAGH := borel _
@@ -1729,6 +1735,18 @@ theorem GSpin.modularCharacter_eq_one {X : Type*} [AddCommGroup X] [Module F X]
   exact ((GSpin.mapCME hQ d.nondeg t).modularCharacter_apply g).symm.trans
     (d.modularCharacter_GSpin_eq_one _)
 
+attribute [local instance] GSpin.locallyCompactSpace GSpin.isTopologicalGroup
+  GSpin.secondCountableTopology GSpin.t2Space in
+/-- `GSpin(X) × GSpin(Y)` is unimodular, for nondegenerate `X` and `Y`.  Unified: every local
+field. -/
+theorem GSpin.isMulRightInvariant_haar_prod {X Y : Type*} [AddCommGroup X] [Module F X]
+    [FiniteDimensional F X] [AddCommGroup Y] [Module F Y] [FiniteDimensional F Y]
+    {QX : QuadraticForm F X} {QY : QuadraticForm F Y} (hQX : IsNondeg QX) (hQY : IsNondeg QY) :
+    (Measure.haar : Measure (↥(GSpin QX) × ↥(GSpin QY))).IsMulRightInvariant :=
+  Measure.isMulRightInvariant_of_modularCharacter_eq_one_of_regular _ fun g => by
+    rw [Measure.modularCharacter_prod, GSpin.modularCharacter_eq_one hQX,
+      GSpin.modularCharacter_eq_one hQY, one_mul]
+
 end Unimodular
 
 section PAdicPart
@@ -2290,6 +2308,17 @@ theorem kernelIntegrand_eq_of_mk_eq (f : ↥d.G → ℂ) (hf : IsChiEquivariant 
     kernelIntegrand d ψ f x h = kernelIntegrand d ψ f x k := by
   obtain ⟨a, ha, rfl⟩ := exists_eq_mul_of_mk_eq hhk
   rw [kernelIntegrand_mul_AGH d χ ψ f hf x a h ha]
+
+variable {χ} in
+/-- A `χ⁻¹`-equivariant function on `G(F)` restricts to a function on `H(F)/A_{G,H}(F)`. -/
+theorem GGPData.apply_eq_of_mk_eq {f : ↥d.G → ℂ} (hf : IsChiEquivariant d χ f) {h k : ↥d.H}
+    (hhk : (QuotientGroup.mk h : d.HmodAGH) = QuotientGroup.mk k) : f h = f k := by
+  have hb := Subgroup.mem_subgroupOf.1 (QuotientGroup.eq.1 hhk)
+  have e : (k : ↥d.G) = ((⟨_, d.AGH_le_AG hb⟩ : ↥d.AG) : ↥d.G) * h := by
+    change (k : ↥d.G) = ((h⁻¹ * k : ↥d.H) : ↥d.G) * h
+    rw [← Subgroup.mem_center_iff.1 (d.AGH_le_center hb) h]
+    exact (mul_inv_cancel_left _ _).symm
+  rw [e, hf, χ.trivial_AGH _ hb, inv_one, Circle.coe_one, one_mul]
 
 /-- The integrand of `K(f, x a)`, `a ∈ A_G(F)`, is that of `K(f, x)` (`a` is central:
 `(xa)⁻¹ h (xa) = x⁻¹ h x`). -/

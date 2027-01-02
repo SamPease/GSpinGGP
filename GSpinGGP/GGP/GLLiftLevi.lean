@@ -39,6 +39,19 @@ variable {V V' : Type*} [AddCommGroup V] [Module K V] [FiniteDimensional K V]
   {Q : QuadraticForm K V} {Q' : QuadraticForm K V'}
 
 omit [FiniteDimensional K V'] in
+/-- The image of a nondegenerate space under an isometry is complementary to its orthogonal space.
+Unified: any field with `2` invertible. -/
+theorem range_sup_orthogonal_eq_top (hQ' : IsNondeg Q') (j : Q' →qᵢ Q) :
+    LinearMap.range j.toLinearMap ⊔
+      (bform Q).orthogonal (LinearMap.range j.toLinearMap) = ⊤ := by
+  refine (isCompl_orthogonal_of_isNondeg ((isNondeg_iff _).2 ?_)).sup_eq_top
+  rintro ⟨_, x, rfl⟩ hx
+  have : x = 0 := (isNondeg_iff Q').1 hQ' x fun y => by
+    rw [← bform_isometry j]
+    exact (bform_comp_subtype Q _ _ _).symm.trans (hx ⟨_, y, rfl⟩)
+  exact Subtype.ext (by simp [this])
+
+omit [FiniteDimensional K V'] in
 /-- **A frame of a totally isotropic subspace with a given complement**: if `j(V')` is orthogonal to
 the totally isotropic subspace `Z` and `dim V' + 2 dim Z = dim V`, then `Z` has a basis `e` which is
 half of a hyperbolic frame `e, f` with orthogonal complement `j(V')`.
@@ -49,15 +62,8 @@ theorem exists_isHypFrame_of_orth (hQ : IsNondeg Q) (hQ' : IsNondeg Q') (j : Q' 
     ∃ e f : Fin (finrank K ↥Z) → V, IsHypFrame Q (LinearMap.range j.toLinearMap) e f ∧
       Submodule.span K (Set.range e) = Z := by
   have hinj := injective_of_isNondeg j hQ'
-  have hsup : LinearMap.range j.toLinearMap ⊔
-      (bform Q).orthogonal (LinearMap.range j.toLinearMap) = ⊤ := by
-    refine (isCompl_orthogonal_of_isNondeg ((isNondeg_iff _).2 ?_)).sup_eq_top
-    rintro ⟨_, x, rfl⟩ hx
-    have : x = 0 := (isNondeg_iff Q').1 hQ' x fun y => by
-      rw [← bform_isometry j]
-      exact (bform_comp_subtype Q _ _ _).symm.trans (hx ⟨_, y, rfl⟩)
-    exact Subtype.ext (by simp [this])
-  obtain ⟨e, f, hF, he, hB⟩ := exists_frame_of_sup_orthogonal hQ (fun z hz => hZ z hz) hsup
+  obtain ⟨e, f, hF, he, hB⟩ := exists_frame_of_sup_orthogonal hQ (fun z hz => hZ z hz)
+    (range_sup_orthogonal_eq_top hQ' j)
     (by rintro _ ⟨y, rfl⟩ z hz; exact hj y z hz)
   have h := hF.finrank_add
   have hE : LinearMap.range j.toLinearMap = orthFrame Q e f :=
