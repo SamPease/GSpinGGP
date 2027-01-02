@@ -27,8 +27,8 @@ and the boxes are kept inside a given set.
 * `IsLocallyConstant.exists_eq_sum_indicator_prod`: the decomposition into indicators of boxes.
 * `HasCompactSupport.mul_prod`, `IsTestFn.mul_prod`: `f₁ ⊗ f₂` is compactly supported, resp. a
   test function.
-* `IsTestFn.extend_zero`: the extension by zero of a test function along an open embedding is a
-  test function.
+* `IsTestFn.extend_zero`: the extension by zero of a test function along an open embedding into
+  an `R₁` space is a test function.
 * `IsTestFn.exists_eq_sum_mul`: the decomposition of a test function into products of test
   functions.
 -/
@@ -218,7 +218,8 @@ theorem isTestFn_indicator_const {W : Set X} (c : ℂ) (hW : IsClopen W) (hWc : 
   ⟨(LocallyConstant.indicator (LocallyConstant.const _ c) hW).isLocallyConstant,
     HasCompactSupport.intro' hWc hW.isClosed fun _ hx => indicator_of_notMem hx _⟩
 
-/-- The extension by zero of a test function along an open embedding is a test function. -/
+/-- The extension by zero of a test function along an open embedding into an `R₁` space is a
+test function. -/
 theorem IsTestFn.extend_zero [R1Space Y] {e : X → Y} (he : IsOpenEmbedding e) {φ : X → ℂ}
     (hφ : IsTestFn φ) : IsTestFn (Function.extend e φ 0) := by
   let : TopologicalSpace ℂ := ⊥
