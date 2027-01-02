@@ -38,7 +38,8 @@ This file proves the non-archimedean case of Thesis Lemma 9.2.3(i)–(iii) and �
    `LpiSandwichOn_indep`, `LpiSandwichOn_comp`, and `comp_LpiSandwichOn_of_intertwines` give the
    basis-free characterization, subspace independence, right composition, and intertwining
    naturality of `S L_π T`, and `LpiOp_LpiSandwichOn` gives `𝓛_π(S L_π T) = 𝓛_π(S) 𝓛_π(T)`
-   whenever `𝓛_π` has rank at most one.
+   whenever `𝓛_π` has rank at most one. `LpiOp_adjoint` is `𝓛_π(A*) = conj 𝓛_π(A)`, and
+   `LpiOp_comp_rho_inv_comp_eq_hilbertTrace` is `𝓛_π(S π(g⁻¹) T) = Tr(π(g⁻¹) (T L_π S))`.
 4. **Sections `T²_ν = 𝓛_{π_ν}(T¹_ν) T⁰_ν` and `T³_ν = T¹_ν L_{π_ν} T⁰_ν` over `L.chiSlice`**
    (`contDiff_LpiOp_smul_section_shift`, `isBiInvariantSectionOn_LpiOp_smul`,
    `isIntertwiningInvariantOn_LpiOp_smul`, `contDiff_lpiSandwichSection_shift`,
@@ -122,26 +123,45 @@ theorem IsSesqOn.eq_inner {Φ : H → H → ℂ} {W : Submodule ℂ H} (h : IsSe
         rw [map_smulₛₗ, b.repr_apply_apply]; rfl
     _ = _ := by simp only [inner_sum, inner_smul_right, inner_conj_symm, mul_comm]
 
+/-- `Φ(x, y) = ∑ⱼ ⟪bⱼ, x⟫ Φ(bⱼ, y)` for `x, y ∈ W` and any orthonormal basis of `W`. -/
+theorem IsSesqOn.apply_eq_sum_left {Φ : H → H → ℂ} {W : Submodule ℂ H} (h : IsSesqOn Φ W)
+    {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℂ ↥W) {x y : H} (hx : x ∈ W) (hy : y ∈ W) :
+    Φ x y = ∑ j, ⟪(b j : H), x⟫_ℂ * Φ (b j : H) y := by
+  let f : ↥W →ₗ[ℂ] ℂ :=
+    { toFun := fun x => Φ x y
+      map_add' := fun a c => h.add_left a a.property c c.property _ hy
+      map_smul' := fun c x => h.smul_left c x _ }
+  calc Φ x y = f (∑ j, b.repr ⟨x, hx⟩ j • b j) := by rw [b.sum_repr]; rfl
+    _ = _ := by
+      rw [map_sum]
+      exact Finset.sum_congr rfl fun j _ => by rw [map_smul, b.repr_apply_apply]; rfl
+
 /-- The value of `S L_Φ T` in the standard orthonormal basis of `W`: the double sum collapses. -/
 theorem IsSesqOn.sandwichOn_apply_std {Φ : H → H → ℂ} {W : Submodule ℂ H}
     [FiniteDimensional ℂ W] (h : IsSesqOn Φ W) {S T : H →L[ℂ] H} (hT : ∀ v, T v ∈ W) (v : H) :
     sandwichOn Φ W S T v = ∑ i, Φ (T v) (stdOrthonormalBasis ℂ ↥W i : H) •
       S (stdOrthonormalBasis ℂ ↥W i : H) := by
-  let b := stdOrthonormalBasis ℂ ↥W
   rw [sandwichOn_apply]
   refine Finset.sum_congr rfl fun i _ => ?_
-  let f : ↥W →ₗ[ℂ] ℂ :=
-    { toFun := fun x => Φ x (b i : H)
-      map_add' := fun a c => h.add_left a a.property c c.property _ (b i).property
-      map_smul' := fun c x => h.smul_left c x _ }
-  have hf : Φ (T v) (b i : H) = ∑ j, ⟪(b j : H), T v⟫_ℂ * Φ (b j : H) (b i : H) := by
-    calc Φ (T v) (b i : H) = f (∑ j, b.repr ⟨T v, hT v⟩ j • b j) := by rw [b.sum_repr]; rfl
-      _ = _ := by
-        rw [map_sum]
-        exact Finset.sum_congr rfl fun j _ => by rw [map_smul, b.repr_apply_apply]; rfl
-  change _ = Φ (T v) (b i : H) • _
-  rw [hf, Finset.sum_smul]
+  rw [h.apply_eq_sum_left (stdOrthonormalBasis ℂ ↥W) (hT v)
+    (stdOrthonormalBasis ℂ ↥W i).property, Finset.sum_smul]
   exact Finset.sum_congr rfl fun j _ => by rw [smul_smul, mul_comm]
+
+/-- **The trace of the sandwich**: `Tr(S L_Φ T) = ∑ᵢ Φ(T S bᵢ, bᵢ)` in the standard orthonormal
+basis of `W`, when `T` maps into `W`. -/
+theorem IsSesqOn.hilbertTrace_sandwichOn [CompleteSpace H] {Φ : H → H → ℂ} {W : Submodule ℂ H}
+    [FiniteDimensional ℂ W] (h : IsSesqOn Φ W) {S T : H →L[ℂ] H} (hT : ∀ v, T v ∈ W) :
+    hilbertTrace (sandwichOn Φ W S T) = ∑ i, Φ (T (S (stdOrthonormalBasis ℂ ↥W i : H)))
+      (stdOrthonormalBasis ℂ ↥W i : H) := by
+  let b := stdOrthonormalBasis ℂ ↥W
+  let f := fun i => ∑ j, Φ (b j : H) (b i : H) • (innerSL ℂ (b j : H) ∘L T)
+  have hf (i) (v : H) : f i v = Φ (T v) (b i : H) := by
+    rw [h.apply_eq_sum_left b (hT v) (b i).property]
+    simp [f, mul_comm]
+  refine ((hasSum_hilbertTrace_of_hasSum (f := f) (y := fun i => S (b i : H)) .of_finite
+    fun v => ?_).unique (hasSum_fintype _)).trans (Finset.sum_congr rfl fun i _ => hf i _)
+  simp only [hf, h.sandwichOn_apply_std hT v]
+  exact hasSum_fintype _
 
 /-- **Basis-free characterization** of `S L_Φ T`: `⟪w, (S L_Φ T) v⟫ = Φ(T v, S* w)`. -/
 theorem IsSesqOn.inner_sandwichOn [CompleteSpace H] {Φ : H → H → ℂ} {W : Submodule ℂ H}
@@ -658,6 +678,27 @@ theorem LpiOp_smul (π : UnitaryRep ↥d.G) (c : ℂ) (T : π.H →L[ℂ] π.H) 
 theorem LpiOp_zero (π : UnitaryRep ↥d.G) : d.LpiOp χ ψ IW π 0 = 0 := by
   simpa only [zero_smul, zero_mul] using d.LpiOp_smul χ ψ IW π 0 0
 
+/-- **Hermitian symmetry on operators**: `𝓛_π(A*) = conj 𝓛_π(A)` for every bounded operator `A`
+(Beuzart-Plessis, Astérisque 418, end of the proof of Lemma 7.2.2(v), p. 167, for `A = π(f)`; Thesis
+Lemma 9.2.3(v)). No finiteness is needed: `Tr(π(g⁻¹) A*) = conj Tr(π(g) A)`, where both traces are
+`0` when `A` is not nuclear, and both sides of the identity are `0` when `g ↦ Tr(π(g⁻¹) A)` is not in
+`𝒞^w`. Over `ℝ` and `ℂ` the identity and this proof are the same. -/
+theorem LpiOp_adjoint (π : UnitaryRep ↥d.G) (A : π.H →L[ℂ] π.H) :
+    d.LpiOp χ ψ IW π (ContinuousLinearMap.adjoint A) = conj (d.LpiOp χ ψ IW π A) := by
+  set φ : ↥d.G → ℂ := fun g => hilbertTrace (π.ρ g⁻¹ ∘L A) with hφ
+  have h : (fun g => hilbertTrace (π.ρ g⁻¹ ∘L ContinuousLinearMap.adjoint A)) =
+      fun g => star (φ g⁻¹) := funext fun g => by
+    rw [hφ, ← hilbertTrace_comp_monoidHom,
+      show π.ρ g⁻¹ = ContinuousLinearMap.adjoint (π.ρ g) from (π.isUnitary.adjoint_eq_inv g).symm,
+      ← ContinuousLinearMap.adjoint_comp, hilbertTrace_adjoint]
+    simp only [inv_inv]
+    rfl
+  rw [LpiOp, LpiOp, h]
+  by_cases hmem : φ ∈ d.WeakSchwartzChi χ IW
+  · exact d.xiIntegral_conj_inv ψ hmem
+  · rw [d.xiIntegral_of_notMem ψ hmem, d.xiIntegral_of_notMem ψ fun h' => hmem ?_, map_zero]
+    simpa only [inv_inv, star_star] using conj_inv_mem_weakSchwartzChi h'
+
 /-- Naturality of `LpiOp` under unitary equivalences. -/
 theorem LpiOp_conj {π π' : UnitaryRep ↥d.G} (U : π.H ≃ₗᵢ[ℂ] π'.H)
     (hU : ∀ g v, U (π.ρ g v) = π'.ρ g (U v)) (T : π.H →L[ℂ] π.H) :
@@ -936,6 +977,43 @@ private theorem biInvariant_LpiSandwichOn {π : UnitaryRep ↥d.G} {W : Submodul
       d.LpiSandwichOn χ ψ IW π W S T ∘L π.ρ k = d.LpiSandwichOn χ ψ IW π W S T := fun k hk =>
   ⟨(comp_sandwichOn _ W _ S T).trans (by rw [(hS k hk).1]; rfl),
     (sandwichOn_comp _ W _ S T).trans (by rw [(hT k hk).2]; rfl)⟩
+
+/-- **`𝓛_π(S R T) = Tr(R (T L_π S))`** for every bounded operator `R`, when `S` maps into the
+`K'`-fixed vectors and `T` is right `K'`-invariant (Thesis (9.2.2); Beuzart-Plessis, Astérisque 418,
+(7.2.1), p. 163, `𝓛_π(T) = Tr(T L_π)`, with cyclicity of the trace).
+
+Three cases: `F` non-archimedean, where `T L_π S` is the finite-rank operator `LpiSandwichOn`; over
+`ℝ` and `ℂ` the statement is the same for `S, T ∈ End(π)^∞`, with `T L_π S` formed from the
+continuous extension of `T` to `\overline{π^{-∞}}`. -/
+theorem LpiOp_comp_comp_eq_hilbertTrace {π : UnitaryRep ↥d.G} {K' : Subgroup ↥d.G}
+    [FiniteDimensional ℂ (fixedSpace π K')]
+    (hmem : ∀ x ∈ fixedSpace π K', ∀ y ∈ fixedSpace π K',
+      d.matCoeff π x y ∈ d.WeakSchwartzChi χ IW)
+    {S T : π.H →L[ℂ] π.H} (hS : ∀ k ∈ K', π.ρ k ∘L S = S) (hT : ∀ k ∈ K', T ∘L π.ρ k = T)
+    (R : π.H →L[ℂ] π.H) :
+    d.LpiOp χ ψ IW π (S ∘L R ∘L T) =
+      hilbertTrace (R ∘L d.LpiSandwichOn χ ψ IW π (fixedSpace π K') T S) := by
+  have hfix (v : π.H) : S v ∈ fixedSpace π K' := fun k hk => DFunLike.congr_fun (hS k hk) v
+  rw [LpiSandwichOn, comp_sandwichOn,
+    (d.isSesqOn_Lpi χ ψ IW hmem).hilbertTrace_sandwichOn hfix]
+  refine d.LpiOp_eq_sum_Lpi χ ψ IW (fun k hk => ⟨?_, ?_⟩) _
+    fun i => hmem _ (hfix _) _ (Subtype.property _)
+  · rw [← ContinuousLinearMap.comp_assoc, hS k hk]
+  · rw [ContinuousLinearMap.comp_assoc, ContinuousLinearMap.comp_assoc, hT k hk]
+
+/-- **The sandwich as a coefficient of a wave packet**:
+`𝓛_π(S π(g⁻¹) T) = Tr(π(g⁻¹) (T L_π S))`, the case `R = π(g⁻¹)` of
+`LpiOp_comp_comp_eq_hilbertTrace` used in the proof of Thesis Lemma 9.2.3(v) (Beuzart-Plessis,
+Astérisque 418, p. 166). -/
+theorem LpiOp_comp_rho_inv_comp_eq_hilbertTrace {π : UnitaryRep ↥d.G} {K' : Subgroup ↥d.G}
+    [FiniteDimensional ℂ (fixedSpace π K')]
+    (hmem : ∀ x ∈ fixedSpace π K', ∀ y ∈ fixedSpace π K',
+      d.matCoeff π x y ∈ d.WeakSchwartzChi χ IW)
+    {S T : π.H →L[ℂ] π.H} (hS : ∀ k ∈ K', π.ρ k ∘L S = S) (hT : ∀ k ∈ K', T ∘L π.ρ k = T)
+    (g : ↥d.G) :
+    d.LpiOp χ ψ IW π (S ∘L π.ρ g⁻¹ ∘L T) =
+      hilbertTrace (π.ρ g⁻¹ ∘L d.LpiSandwichOn χ ψ IW π (fixedSpace π K') T S) :=
+  d.LpiOp_comp_comp_eq_hilbertTrace χ ψ IW hmem hS hT _
 
 /-- **`LpiSandwichOn` respects equal submodules** (independent of the `FiniteDimensional` proof). -/
 private theorem LpiSandwichOn_congr_submodule {π : UnitaryRep ↥d.G}
