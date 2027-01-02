@@ -237,21 +237,21 @@ Harish-Chandra's theorem and the identification $G'=\Greg(F)$.
 \end{proof}
 
 \begin{literature}[Cartier's corollary of Bernstein's theorem]
-\label{LIT-cartier_smoothVectors_dense_admissible}
-\lean{GSpinGGP.cartier_smoothVectors_dense_admissible}
+\label{LIT-cartier_admissible}
+\lean{GSpinGGP.cartier_admissible}
 \leanok
 \uses{G, GGPData, UnitaryRep}
-For an irreducible unitary representation $\pi$ of $G(F)$, the smooth vectors $\pi^\infty$ are dense and
-form an admissible representation.
+For an irreducible unitary representation $\pi$ of $G(F)$, the smooth vectors $\pi^\infty$ form an
+admissible representation (density is proved separately as \texttt{UnitaryRep.dense\_smoothVectors}).
 
-\assumedfrom{Cartier, Corvallis 1979, Cor.~2.3; Bernstein 1974, Thm.~1}
+\assumedfrom{Cartier, Corvallis 1979, Thm.~2.8, Cor.~2.3; Bernstein 1974, Thm.~1}
 \end{literature}
 
 \begin{theorem}[$\pi^\infty$ is irreducible and admissible]
 \label{smoothRep_isIrreducible_isAdmissible}
 \lean{GSpinGGP.smoothRep_isIrreducible_isAdmissible, GSpinGGP.isIrreducible_smoothRep}
 \leanok
-\uses{LIT-cartier_smoothVectors_dense_admissible}
+\uses{LIT-cartier_admissible}
 For an irreducible unitary $\pi$, the smooth representation $\pi^\infty$ is irreducible and admissible.
 \end{theorem}
 \begin{proof}

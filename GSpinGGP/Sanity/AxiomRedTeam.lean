@@ -73,10 +73,10 @@ the axiom it tests.  `local_ggp` does not import this file.
 * `panYan_mult_le_one`: V at `toyD`, `ρ₀ = ρ = 1` (`toyD_panYan_check`). Not covered: `ρ ≠ 1`. The
   unitary form `emoryTakeda_mult_le_one` (a theorem): V, sharp (`toyD_mult_eq_one_check`); C
   (`toyD_mult_trivialRep`).
-* `cartier_smoothVectors_dense_admissible`: V at `toyD`, `π = 1` (`toyD_cartier_check`). Not
+* `cartier_admissible`: V at `toyD`, `π = 1` (`toyD_cartier_check`). Not
   covered: infinite-dimensional `π`.
 * `cartier_admissible_leviQuot` (`AxiomRedTeam/SmoothRepresentationsLevi.lean`): C, at empty flags
-  it is equivalent to the admissibility half of `cartier_smoothVectors_dense_admissible`
+  it is equivalent to `cartier_admissible`
   (`cartier_admissible_emptyFlag_of_old`, `cartier_old_admissible_of_new`); V for every
   finite-dimensional `π` on every Levi quotient (`isAdmissible_smoothRep_of_finiteDimensional`),
   at `toyD` for `π = 1` (`toyD_cartier_levi_check`) and at `hypVData`, a commutative Levi quotient,

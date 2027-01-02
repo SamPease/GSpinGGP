@@ -369,7 +369,7 @@ theorem wavePacket_probe (F : Type) [NontriviallyNormedField F] [PAdicField F] :
   have _h4 := waldspurger2003_prop_VII_2_1 (gl2Levi (F := F))
     (InducedCharacterCheck.gl2ParIndData (F := F) 1 continuous_one) (gl2Levi (F := F)).isLevi
     gl2GoodK gl2GoodK_isSpecial rfl gl2_hypotheses.1
-  have _h5 := cartier_smoothVectors_dense_admissible (toyD (F := F)) _ (trivialRep_isIrreducible _)
+  have _h5 := cartier_admissible (toyD (F := F)) _ (trivialRep_isIrreducible _)
   have _h6 := cartier_admissible_leviQuot (toyD (F := F)) (emptyFlag _) (emptyFlag _)
     (trivialRep _) (trivialRep_isIrreducible _)
   have _h7 := casselman_isFiniteLength_smoothInd (toyTrivData (F := F))
