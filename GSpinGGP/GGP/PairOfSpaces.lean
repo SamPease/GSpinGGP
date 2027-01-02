@@ -85,7 +85,8 @@ theorem IsOddPair.symm {A : QuadraticForm K X} {B : QuadraticForm K Y} (h : IsOd
   have c6 := equiv_prod h.symm (Equivalent.refl z')
   exact c1.trans (c2.trans (c4.trans (c5.trans (c6.trans (equiv_assoc (hypForm K a) B z')))))
 
-omit [Invertible (2 : K)] [FiniteDimensional K X] [FiniteDimensional K Y] [FiniteDimensional K Y'] in
+omit [Invertible (2 : K)] [FiniteDimensional K X] [FiniteDimensional K Y]
+  [FiniteDimensional K Y'] in
 /-- Whether `(A, B)` is an odd pair does not change when a hyperbolic space is added to `B`. -/
 theorem isOddPair_hyp_iff {A : QuadraticForm K X} {B : QuadraticForm K Y} {B' : QuadraticForm K Y'}
     {n : ℕ} (hB : B.Equivalent ((hypForm K n).prod B')) : IsOddPair A B ↔ IsOddPair A B' := by
@@ -180,7 +181,8 @@ theorem Presents.isNondeg {c : GGPData F} {e : ↥c.G ≃ₜ* ↥(GSpin QX) × �
 groups.  With it, `c` presents `{X, Y}`. -/
 theorem exists_continuousMulEquiv_of_isometryEquiv (c : GGPData F) (a : c.QW.IsometryEquiv QX)
     (b : c.QV.IsometryEquiv QY) : ∃ e : ↥c.G ≃ₜ* ↥(GSpin QX) × ↥(GSpin QY), ∀ g, e g =
-      (GSpin.map a.toIsometry c.nondeg (c.fst g), GSpin.map b.toIsometry c.nondeg_QV (c.snd g)) := by
+      (GSpin.map a.toIsometry c.nondeg (c.fst g),
+        GSpin.map b.toIsometry c.nondeg_QV (c.snd g)) := by
   have hX := isNondeg_of_isometryEquiv a c.nondeg
   have hY := isNondeg_of_isometryEquiv b c.nondeg_QV
   let E := c.pairEquiv.toMulEquiv.symm.trans

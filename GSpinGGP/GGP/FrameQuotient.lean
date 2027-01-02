@@ -17,8 +17,8 @@ stabilizer of `⟨e⟩` in `GSpin(X) × GSpin(Y)` is a parabolic subgroup with L
 
 * `IsFrameProj`, `exists_isFrameProj_of_isCompact`: the parabolic subgroup above with its standard
   projection, as a `ParQuot`, if `GSpin(Y) = P K` for a compact subgroup `K`;
-* `exists_isCompact_mul_flagStab`, `exists_isFrameProj`: over a `p`-adic field such a `K` exists, for
-  the stabilizer `P` of any isotropic flag of a nondegenerate space.
+* `exists_isCompact_mul_flagStab`, `exists_isFrameProj`: over a `p`-adic field such a `K` exists,
+  for the stabilizer `P` of any isotropic flag of a nondegenerate space.
 
 Unified except for the last item, which rests on the Iwasawa decomposition `tits_iwasawa`.  Its
 counterpart over `ℝ` and `ℂ` is the same statement with `K` a maximal compact subgroup.
@@ -101,8 +101,8 @@ structure IsFrameProj [LocalField F] {QX : QuadraticForm F X} {QY : QuadraticFor
 omit [FiniteDimensional F X] in
 /-- **The stabilizer of a frame is a parabolic subgroup with the standard Levi quotient**, given a
 compact subgroup `K` with `GSpin(Y) = P K`.  Unified: every local field. -/
-theorem exists_isFrameProj_of_isCompact [LocalField F] (QX : QuadraticForm F X) {QY : QuadraticForm F Y}
-    {QY' : QuadraticForm F Y'} (hQY : IsNondeg QY) (hQY' : IsNondeg QY')
+theorem exists_isFrameProj_of_isCompact [LocalField F] (QX : QuadraticForm F X)
+    {QY : QuadraticForm F Y} {QY' : QuadraticForm F Y'} (hQY : IsNondeg QY) (hQY' : IsNondeg QY')
     {j : QY' →qᵢ QY} {n : ℕ} {e f : Fin (n + 1) → Y}
     (hF : IsHypFrame QY (LinearMap.range j.toLinearMap) e f) {K : Subgroup ↥(GSpin QY)}
     (hK : IsCompact (K : Set ↥(GSpin QY)))

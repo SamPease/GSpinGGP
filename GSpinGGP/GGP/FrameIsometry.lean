@@ -11,8 +11,8 @@ import GSpinGGP.GGP.GSpinIsomAut
 
 A space `V` with a hyperbolic frame `e, f` of `n` pairs and complement `V'` is `V' ⊥ H^n`.  So for
 two such spaces an isometry of the complements extends to an isometry of the spaces which carries
-one frame to the other (`IsHypFrame.exists_isometryEquiv_extend`).  Such an isometry carries the flag of
-the frame to the flag of the frame (`IsHypFrame.stepFlag_map`) and the embedding
+one frame to the other (`IsHypFrame.exists_isometryEquiv_extend`).  Such an isometry carries the flag
+of the frame to the flag of the frame (`IsHypFrame.stepFlag_map`) and the embedding
 `GL_n × GSpin(V') → GSpin(V)` to the corresponding one (`map_glLeviHom`).
 
 Unified: any field with `2` invertible.

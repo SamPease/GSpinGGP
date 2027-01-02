@@ -177,7 +177,8 @@ theorem ind_ind_frame_isEquivalent_of_isCompact
       (R''.ind ((B.ind (μ'.outerTensor μ)).outerTensor ρ)) := by
   have hsc := secondCountableTopology_GL F (Fin (n + 1))
   borelize (GL (Fin (n + 1)) F)
-  have hGL : (haar : Measure (GL (Fin (n + 1)) F)).IsMulRightInvariant := isMulRightInvariant_haar_GL
+  have hGL : (haar : Measure (GL (Fin (n + 1)) F)).IsMulRightInvariant :=
+    isMulRightInvariant_haar_GL
   have h1 : (haar : Measure (↥(GSpin QX) × ↥(GSpin QY''))).IsMulRightInvariant :=
     isMulRightInvariant_of_modularCharacter_eq_one_of_regular _
       (modularCharacter_prod_eq_one (QY := QY) hQY'')

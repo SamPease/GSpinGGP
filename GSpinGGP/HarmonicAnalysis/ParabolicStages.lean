@@ -71,7 +71,8 @@ private theorem ind_ind_outerTensor_isEquivalent (R'' : ParQuot G (N × C)) (B :
     (isOuterTensor_outerTensor ρ (B.ind β))
   have h1 : (R''.ind ((B.ind β).outerTensor ρ)).IsEquivalent
       ((R''.postEquiv (swapCME N C)).ind (ρ.outerTensor (B.ind β))) :=
-    R''.ind_isEquivalent (R''.postEquiv (swapCME N C)) rfl (τ' := ρ.outerTensor (B.ind β)) U fun g h _ v => hU (R''.q ⟨g, h⟩).1 (R''.q ⟨g, h⟩).2 v
+    R''.ind_isEquivalent (R''.postEquiv (swapCME N C)) rfl (τ' := ρ.outerTensor (B.ind β)) U
+      fun g h _ v => hU (R''.q ⟨g, h⟩).1 (R''.q ⟨g, h⟩).2 v
   exact (h1.trans (ind_congr _ (B.outerTensor_ind_isEquivalent ρ β))).trans
     (ind_comp_isEquivalent _ _ I hI _).symm
 
@@ -106,7 +107,8 @@ theorem ind_outerTensor_ind_isEquivalent (R : ParQuot G (A × C')) (R' : ParQuot
   obtain ⟨U₂, hU₂⟩ := (isOuterTensor_outerTensor (μ'.outerTensor μ) ρ).exists_comm
     (isOuterTensor_outerTensor ρ (μ'.outerTensor μ))
   refine ind_isEquivalent (R.comp (R'.prodLeft A) I hI₁)
-    ((R''.postEquiv (swapCME N C)).comp (B.prodLeft C) I hI₂) rfl (τ := μ'.outerTensor (μ.outerTensor ρ))
+    ((R''.postEquiv (swapCME N C)).comp (B.prodLeft C) I hI₂) rfl
+    (τ := μ'.outerTensor (μ.outerTensor ρ))
     (τ' := ρ.outerTensor (μ'.outerTensor μ)) (U₁.trans U₂) fun g h _ v => ?_
   obtain ⟨hR, hR'⟩ := (hI g).1 h
   obtain ⟨hR'', hB⟩ := (hI' g).1 h

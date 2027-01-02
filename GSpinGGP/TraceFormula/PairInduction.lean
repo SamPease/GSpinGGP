@@ -3,6 +3,7 @@ Copyright (c) 2026 Samantha Pease. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import GSpinGGP.TraceFormula.PairLpi
+import GSpinGGP.GGP.OuterTensorComap
 import GSpinGGP.GGP.ParabolicQuotientTempered
 import GSpinGGP.GGP.ParIndRegular
 import GSpinGGP.HarmonicAnalysis.GLParabolic
@@ -37,27 +38,6 @@ variable {X Y Y' : Type} [AddCommGroup X] [Module F X] [FiniteDimensional F X]
 
 attribute [local instance] GSpin.locallyCompactSpace GSpin.isTopologicalGroup
   GSpin.secondCountableTopology GSpin.t2Space
-
-/-- Elements acting by scalars on `μ` and on `π` act by the product on `μ ⊠ π`. -/
-theorem IsOuterTensor.rho_eq_smul {A C L : Type*} [Group A] [TopologicalSpace A] [Group C]
-    [TopologicalSpace C] [Group L] [TopologicalSpace L] {j : A × C →* L} {μ : UnitaryRep A}
-    {π : UnitaryRep C} {σ : UnitaryRep L} {B : μ.H →ₗ[ℂ] π.H →ₗ[ℂ] σ.H}
-    (hB : IsOuterTensor j μ π σ B) {a : A} {c : C} {z w : ℂ} (ha : μ.ρ a = z • 1)
-    (hc : π.ρ c = w • 1) : σ.ρ (j (a, c)) = (z * w) • 1 :=
-  hB.clm_ext fun x v => by
-    rw [hB.map_rho, ha, hc]
-    change B (z • x) (w • v) = (z * w) • B x v
-    rw [map_smul, map_smul, LinearMap.smul_apply, smul_smul, mul_comm w z]
-
-/-- Transport of an outer tensor product along `C' ≃ C` and the corresponding `N ≃ L`. -/
-theorem IsOuterTensor.comapCME_right.{u, v, w} {A : Type u} {C C' : Type v} {L N : Type w} [Group A] [TopologicalSpace A] [Group C]
-    [TopologicalSpace C] [Group C'] [TopologicalSpace C'] [Group L] [TopologicalSpace L] [Group N]
-    [TopologicalSpace N] {j : A × C →* L} {μ : UnitaryRep A} {π : UnitaryRep C} {σ : UnitaryRep L}
-    {B : μ.H →ₗ[ℂ] π.H →ₗ[ℂ] σ.H} (hB : IsOuterTensor j μ π σ B) {i : C' ≃ₜ* C} {T : N ≃ₜ* L}
-    {Θ : A × C' →* N} (hT : ∀ x, T (Θ x) = j (x.1, i x.2)) :
-    IsOuterTensor Θ μ (π.comapCME i) (σ.comapCME T) B :=
-  ⟨hB.inner_map, hB.dense, fun a c w v =>
-    (congrArg (fun m => σ.ρ m (B w v)) (hT (a, c))).trans (hB.map_rho a (i c) w v)⟩
 
 /-! ## 1. The split centre under the standard projection -/
 
@@ -299,19 +279,23 @@ private theorem exists_centralCharOn_transportData
   refine exists_centralCharOn_of_forall (((μ.outerTensor ρ).comapCME T).comap
     ((QuotientGroup.mk' ((c.whittU FW FV).subgroupOf (c.whittB FW FV))).comp
       (Subgroup.inclusion (c.AG_le_whittB FW FV)))
-    (QuotientGroup.continuous_mk.comp (continuous_inclusion (c.AG_le_whittB FW FV)))) (fun g => ?_) fun g hg => ?_
+    (QuotientGroup.continuous_mk.comp (continuous_inclusion (c.AG_le_whittB FW FV))))
+    (fun g => ?_) fun g hg => ?_
   · obtain ⟨z, hz⟩ := hR.exists_rho_q_eq_smul hμ hs ((hE.mem_AG_iff _).1 g.2).1
       ((hE.mem_AG_iff _).1 g.2).2 (hAG g)
-    exact ⟨z, (congrArg (μ.outerTensor ρ).ρ (hq ⟨g, c.AG_le_whittB FW FV g.2⟩ (hAG g)).symm).trans hz⟩
+    have h := hq ⟨g, c.AG_le_whittB FW FV g.2⟩ (hAG g)
+    exact ⟨z, (congrArg (μ.outerTensor ρ).ρ h.symm).trans hz⟩
   · obtain ⟨t, htg⟩ := (hE.mem_AGH_iff g).1 hg
     have hg' := hAG ⟨g, c.AGH_le_AG hg⟩
-    refine (congrArg (μ.outerTensor ρ).ρ ((hq ⟨g, c.AG_le_whittB FW FV (c.AGH_le_AG hg)⟩ hg').symm.trans ?_)).trans
+    have h := hq ⟨g, c.AG_le_whittB FW FV (c.AGH_le_AG hg)⟩ hg'
+    refine (congrArg (μ.outerTensor ρ).ρ (h.symm.trans ?_)).trans
       (hR.rho_q_scalarGSpin μ (ht t) (htg ▸ hg'))
     exact congrArg R.q (Subtype.ext htg)
 
 set_option maxHeartbeats 400000 in
 /-- **The transported datum**: an induction datum of `c` with flags `FW`, `FV`, whose inducing
-representation is `μ ⊠ ρ` (along the map `Θ`) and whose induced representation is `R.ind (μ ⊠ ρ)`, tempered with a
+representation is `μ ⊠ ρ` (along the map `Θ`) and whose induced representation is `R.ind (μ ⊠ ρ)`,
+tempered with a
 central character.  That `D` has the flags `FW`, `FV` and `Θ'` is `Θ` is said by the first
 property, so that `D` can stay opaque. -/
 private theorem exists_transportData
@@ -434,7 +418,8 @@ private theorem exists_presents_auxData
     (d.auxIso.symm.trans a) γ
   have hflag := d.isHypFrame_aux.stepFlag_map hF γ hγe
   obtain ⟨Θ, hΘ⟩ := GGPData.exists_isMirabolicLeviMap (d := d) (FW := .bot _)
-    (FV := d.isHypFrame_aux.stepFlag) rfl d.isHypFrame_aux.stepFlag_len d.isHypFrame_aux.stepFlag_top
+    (FV := d.isHypFrame_aux.stepFlag) rfl d.isHypFrame_aux.stepFlag_len
+    d.isHypFrame_aux.stepFlag_top
   refine ⟨E, Θ, Θ.symm.trans ((ContinuousMulEquiv.refl _).prodCongr i), .inl ⟨_, γ, hE⟩, hΘ,
     fun x => congrArg ((ContinuousMulEquiv.refl _).prodCongr i) (Θ.symm_apply_apply x),
     fun g => ?_, fun p h => ?_⟩
@@ -465,7 +450,8 @@ private theorem pairLpiNeZero_ind_iff_aux
   obtain ⟨IW₁⟩ := d.auxData.exists_iwasawaDatum
   obtain ⟨IW⟩ := d.exists_iwasawaDatum
   obtain ⟨E, Θ, T, hE, hΘ, hT, hP, hq⟩ :=
-    exists_presents_auxData (d := d) (hQY := hQY) (hQY' := hQY') (hF := hF) (R := R) hR a b (i := i) hi
+    exists_presents_auxData (d := d) (hQY := hQY) (hQY' := hQY') (hF := hF) (R := R) hR a b
+      (i := i) hi
   obtain ⟨D, Θ', B, χ₁, hD, hB, hχ₁, hT₁, hind⟩ := exists_transportData (c := d.auxData)
     (E := E) (FW := .bot _) (FV := d.isHypFrame_aux.stepFlag) (hQY := hQY) (hQY' := hQY')
     (hF := hF) (R := R) hR hE hP T hq (L := ↥d.G) (i := i) (Θ := Θ.toMulEquiv.toMonoidHom) hT

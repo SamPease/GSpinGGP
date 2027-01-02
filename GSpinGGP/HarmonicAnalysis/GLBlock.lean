@@ -75,9 +75,11 @@ theorem mem_unitriangularSubgroup_blockIndex {g : GL (Fin (a + c)) F}
       ∀ i l : Fin c, g (Fin.natAdd a i) (Fin.natAdd a l) =
         (1 : Matrix (Fin c) (Fin c) F) i l := by
   have h0 : ∀ i l : Fin a, (1 : Matrix (Fin (a + c)) (Fin (a + c)) F) (Fin.castAdd c i)
-      (Fin.castAdd c l) = (1 : Matrix (Fin a) (Fin a) F) i l := fun i l => by rw [Matrix.one_apply, Matrix.one_apply]; simp
+      (Fin.castAdd c l) = (1 : Matrix (Fin a) (Fin a) F) i l := fun i l => by
+    rw [Matrix.one_apply, Matrix.one_apply]; simp
   have h1 : ∀ i l : Fin c, (1 : Matrix (Fin (a + c)) (Fin (a + c)) F) (Fin.natAdd a i)
-      (Fin.natAdd a l) = (1 : Matrix (Fin c) (Fin c) F) i l := fun i l => by rw [Matrix.one_apply, Matrix.one_apply]; simp
+      (Fin.natAdd a l) = (1 : Matrix (Fin c) (Fin c) F) i l := fun i l => by
+    rw [Matrix.one_apply, Matrix.one_apply]; simp
   rw [mem_unitriangularSubgroup, blockUnitriangular_iff]
   refine ⟨fun h => ⟨fun i l => ?_, fun i l => ?_⟩, fun h => ⟨hg, fun i l hil => ?_⟩⟩
   · exact (h.2 (by simp)).trans (h0 i l)
