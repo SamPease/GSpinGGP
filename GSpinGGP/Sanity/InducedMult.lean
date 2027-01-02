@@ -10,11 +10,11 @@ import GSpinGGP.TraceFormula.LpiNonvanishing
 /-!
 # Checks of `m(i_Q^G(σ)) ≤ 1` and `𝓛_{i_Q^G(σ)} ≠ 0 ↔ m(i_Q^G(σ)) ≠ 0`
 
-Checks of unconditional `ParIndData.mult_parInd_le_one_and_LpiNeZero_iff`.
+Checks of `ParIndData.mult_parInd_le_one_and_LpiNeZero_iff`.
 
 * `gl2_mult_parInd_le_one_and_LpiNeZero_iff` (non-degenerate): on `gl2Data`
-  (`G = GL₁ × GSpin₃`, `r = 1`), `Q` a Borel subgroup and `σ = 1` on the torus, all hypotheses hold
-  unconditionally, giving `m(i_Q^G(1)) ≤ 1` and `𝓛_{i_Q^G(1)} ≠ 0 ↔ m(i_Q^G(1)) ≠ 0`.
+  (`G = GL₁ × GSpin₃`, `r = 1`), `Q` a Borel subgroup and `σ = 1` on the torus, all hypotheses hold,
+  giving `m(i_Q^G(1)) ≤ 1` and `𝓛_{i_Q^G(1)} ≠ 0 ↔ m(i_Q^G(1)) ≠ 0`.
 * `toyD_LpiNeZero_of_nontrivial`: on `toyD`, where `G = A_G`, `𝓛_π ≠ 0` for every `π ≠ 0` with
   trivial central character.
 * `toyD_mult_parInd_eq_one` (**degenerate only**, `Q = G`, `σ = 1`): all hypotheses hold, and the
@@ -42,7 +42,7 @@ section GL2
 
 open scoped GL2Instances
 
-/-- **The unconditional statement for the Borel subgroup of `gl2Data` and `σ = 1`**. -/
+/-- **The statement for the Borel subgroup of `gl2Data` and `σ = 1`**. -/
 theorem gl2_mult_parInd_le_one_and_LpiNeZero_iff (ψ : NontrivialAddChar F)
     (IW : (𝔾).IwasawaDatum) :
     let D := InducedCharacterCheck.gl2ParIndData (F := F) 1 continuous_one

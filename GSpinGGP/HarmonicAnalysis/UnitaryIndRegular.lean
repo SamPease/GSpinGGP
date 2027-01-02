@@ -474,12 +474,10 @@ variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [MeasurableSpace G] [BorelSpace G]
   {I : IwasawaDecomp G} {σ : UnitaryRep ↥I.P}
 
-omit [T2Space G] [SecondCountableTopology G] in
-/-- For every nonzero `w ∈ H_σ`, some continuous compactly supported real bump `φ` gives
-`compactInd I σ (φ • w) 1 ≠ 0`. -/
-private theorem exists_compactInd_apply_one_ne_zero {w : σ.H} (hw : w ≠ 0) :
-    ∃ φ : C(G, ℝ), HasCompactSupport φ ∧
-      compactInd I σ (fun x => (φ x : ℂ) • w) 1 ≠ 0 := by
+/-- For every nonzero `w ∈ H_σ`, some `f ∈ Pre I σ` satisfies `⟪f(1), w⟫ ≠ 0`. -/
+private theorem exists_inner_toFun_one_ne_zero {w : σ.H} (hw : w ≠ 0) :
+    ∃ f : Pre I σ, ⟪toFun I σ f 1, w⟫_ℂ ≠ 0 := by
+  -- 1. Build a compactly supported real bump where `Re⟪σ(p⁻¹)w, w⟫ > 0`
   let g : ↥I.P → ℝ := fun p => RCLike.re ⟪σ.ρ p⁻¹ w, w⟫_ℂ
   have hg_cont : Continuous g :=
     Complex.continuous_re.comp ((σ.strongCont w).comp continuous_inv |>.inner continuous_const)
@@ -496,11 +494,13 @@ private theorem exists_compactInd_apply_one_ne_zero {w : σ.H} (hw : w ≠ 0) :
   obtain ⟨φ, hφ1, hφ0, hφs, hφIcc⟩ := exists_continuous_one_zero_of_isCompact
     (isCompact_singleton (x := (1 : G))) hUo.isClosed_compl
     (Set.disjoint_singleton_left.2 (Set.notMem_compl_iff.2 h1U))
-  refine ⟨φ, hφs, fun hzero => ?_⟩
   have hφc : Continuous fun x : G => (φ x : ℂ) := Complex.continuous_ofReal.comp φ.continuous
   have hφcs : HasCompactSupport fun x : G => (φ x : ℂ) := hφs.comp_left Complex.ofReal_zero
   have hinner := inner_compactInd_smul I σ hφc hφcs w 1
-  rw [hzero, inner_zero_left] at hinner
+  refine ⟨compactIndPre (fun x => (φ x : ℂ) • w) (hφc.smul continuous_const) hφcs.smul_right,
+    fun hzero => ?_⟩
+  rw [show ⟪compactInd I σ (fun x => (φ x : ℂ) • w) 1, w⟫_ℂ = 0 from hzero] at hinner
+  -- 2. Integrability of the complex integrand
   have hφP_cont : Continuous fun p : ↥I.P => φ p := φ.continuous.comp continuous_subtypeVal
   have hφP_supp : HasCompactSupport fun p : ↥I.P => φ p :=
     hφs.comp_isClosedEmbedding I.isClosed_P.isClosedEmbedding_subtypeVal
@@ -515,12 +515,14 @@ private theorem exists_compactInd_apply_one_ne_zero {w : σ.H} (hw : w ≠ 0) :
             Complex.ofReal ∘ fun p : ↥I.P => φ p := funext fun p => by simp
         exact h1 ▸ hφP_supp.comp_left Complex.ofReal_zero
       exact hsupp.mul_right
+  -- 3. The real integral vanishes if `⟪f(1), w⟫ = 0`
   have hre : ∫ p : ↥I.P, φ p * Real.sqrt (I.delta p) * g p ∂Measure.haar = 0 := by
     have h1 := congrArg (RCLike.re (K := ℂ)) hinner.symm
     rw [map_zero, ← integral_re hint_c] at h1
     refine (integral_congr_ae (.of_forall fun p => ?_)).symm.trans h1
     simp only [mul_one, Complex.star_def, Complex.conj_ofReal, ← mul_assoc, ← Complex.ofReal_mul,
       RCLike.re_to_complex, Complex.re_ofReal_mul, g]
+  -- 4. The real integral is strictly positive
   have hpos : 0 < ∫ p : ↥I.P, φ p * Real.sqrt (I.delta p) * g p ∂Measure.haar := by
     refine Continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero (x := (1 : ↥I.P))
       ((hφP_cont.mul (Real.continuous_sqrt.comp I.continuous_delta)).mul hg_cont)
@@ -538,6 +540,10 @@ private theorem exists_compactInd_apply_one_ne_zero {w : σ.H} (hw : w ≠ 0) :
       exact hg1.ne'
   linarith
 
+omit [SecondCountableTopology G] in
+private theorem eq_zero_of_coe_eq_zero {f : Pre I σ} (h : (f : Hil I σ) = 0) : f = 0 :=
+  eq_zero_of_norm_eq_zero I σ <| by rw [← UniformSpace.Completion.norm_coe, h, norm_zero]
+
 end CentralConverse
 
 end UnitaryInd
@@ -550,15 +556,10 @@ theorem nontrivial_unitaryInd {G : Type u} [Group G] [TopologicalSpace G] [IsTop
     (I : IwasawaDecomp G) (σ : UnitaryRep ↥I.P) [Nontrivial σ.H] :
     Nontrivial (unitaryInd I σ).H := by
   obtain ⟨w, hw⟩ := exists_ne (0 : σ.H)
-  obtain ⟨φ, hφs, hne⟩ := exists_compactInd_apply_one_ne_zero (I := I) (σ := σ) hw
-  let f : Pre I σ := compactIndPre (fun x => (φ x : ℂ) • w)
-    ((Complex.continuous_ofReal.comp φ.continuous).smul continuous_const)
-    ((hφs.comp_left Complex.ofReal_zero).smul_right)
-  refine ⟨⟨(f : Hil I σ), 0, fun h => hne ?_⟩⟩
-  have hf0 : f = 0 := eq_zero_of_norm_eq_zero I σ <| by
-    rw [← UniformSpace.Completion.norm_coe]
-    exact (congrArg norm h).trans norm_zero
-  exact congrFun (congrArg (toFun I σ) hf0) 1
+  obtain ⟨f, hf⟩ := exists_inner_toFun_one_ne_zero (I := I) hw
+  refine ⟨⟨(f : Hil I σ), 0, fun h => hf ?_⟩⟩
+  rw [eq_zero_of_coe_eq_zero h]
+  exact inner_zero_left w
 
 open UnitaryInd in
 /-- **Converse of `unitaryInd_rho_eq_smul_of_mem_center`**: if a central element `a ∈ P` acts by a
@@ -570,39 +571,23 @@ theorem rho_eq_smul_of_unitaryInd_rho_eq_smul_of_mem_center {G : Type u} [Group 
     (I : IwasawaDecomp G) (σ : UnitaryRep ↥I.P) {a : G} (ha : a ∈ Subgroup.center G)
     (haP : a ∈ I.P) {z : ℂ} (h : (unitaryInd I σ).ρ a = z • 1) :
     σ.ρ ⟨a, haP⟩ = z • 1 := by
-  ext v
-  by_contra hne
   let T : σ.H →L[ℂ] σ.H := σ.ρ ⟨a, haP⟩ - z • 1
-  have hw : T v ≠ 0 := sub_ne_zero.2 hne
-  obtain ⟨φ, hφs, hφne⟩ := exists_compactInd_apply_one_ne_zero (I := I) (σ := σ) hw
-  let F : G → σ.H := fun x => (φ x : ℂ) • v
-  have hFc : Continuous F := (Complex.continuous_ofReal.comp φ.continuous).smul continuous_const
-  have hFs : HasCompactSupport F := (hφs.comp_left Complex.ofReal_zero).smul_right
-  let f : Pre I σ := compactIndPre F hFc hFs
-  have hcoe : ((rightTransLin I σ a f - z • f : Pre I σ) : Hil I σ) = 0 := by
-    rw [UniformSpace.Completion.coe_sub, UniformSpace.Completion.coe_smul, ← rho_coe]
-    exact sub_eq_zero.2 (DFunLike.congr_fun h (f : Hil I σ))
-  have hpre : rightTransLin I σ a f - z • f = 0 := eq_zero_of_norm_eq_zero I σ <| by
-    rw [← UniformSpace.Completion.norm_coe, hcoe, norm_zero]
-  have hT0 : T (compactInd I σ F 1) = 0 := by
+  -- `T` vanishes on the values `f(1)`
+  have hT (f : Pre I σ) : T (toFun I σ f 1) = 0 := by
+    have hpre : rightTransLin I σ a f - z • f = 0 := eq_zero_of_coe_eq_zero <| by
+      rw [UniformSpace.Completion.coe_sub, UniformSpace.Completion.coe_smul, ← rho_coe]
+      exact sub_eq_zero.2 (DFunLike.congr_fun h (f : Hil I σ))
     have h1 : toFun I σ (rightTransLin I σ a f - z • f) 1 = 0 :=
       congrFun (congrArg (toFun I σ) hpre) 1
-    rw [toFun_sub, Pi.sub_apply, toFun_rightTransLin, toFun_smul, Pi.smul_apply,
+    rwa [toFun_sub, Pi.sub_apply, toFun_rightTransLin, toFun_smul, Pi.smul_apply,
       toFun_mul_of_mem_center I σ f 1 ha haP] at h1
-    exact h1
-  have hT_eq : T (compactInd I σ F 1) = compactInd I σ (fun x => (φ x : ℂ) • T v) 1 := by
-    rw [compactInd, ← T.integral_comp_comm (integrable_compactIndAux hFc hFs 1), compactInd]
-    refine integral_congr_ae (.of_forall fun p => ?_)
-    have hcomm : (⟨a, haP⟩ : ↥I.P) * p⁻¹ = p⁻¹ * ⟨a, haP⟩ :=
-      Subtype.ext (Subgroup.mem_center_iff.1 ha p⁻¹).symm
-    have hTp : T (σ.ρ p⁻¹ v) = σ.ρ p⁻¹ (T v) := by
-      change σ.ρ ⟨a, haP⟩ (σ.ρ p⁻¹ v) - z • σ.ρ p⁻¹ v = σ.ρ p⁻¹ (σ.ρ ⟨a, haP⟩ v - z • v)
-      rw [map_sub, map_smul]
-      congr 1
-      change (σ.ρ ⟨a, haP⟩ * σ.ρ p⁻¹) v = (σ.ρ p⁻¹ * σ.ρ ⟨a, haP⟩) v
-      rw [← map_mul, ← map_mul, hcomm]
-    simp only [compactIndAux, F, map_smul, hTp]
-  exact hφne (hT_eq.symm.trans hT0)
+  -- these values have trivial orthogonal complement, so `T* = 0`
+  have hT' : ContinuousLinearMap.adjoint T = 0 := by
+    ext v
+    by_contra hv
+    obtain ⟨f, hf⟩ := exists_inner_toFun_one_ne_zero (I := I) hv
+    exact hf (by rw [ContinuousLinearMap.adjoint_inner_right, hT, inner_zero_left])
+  exact sub_eq_zero.1 ((map_eq_zero_iff _ ContinuousLinearMap.adjoint.injective).1 hT')
 
 /-- **Equivalence for central scalars on `Ind_P^G(σ)`** (`unitaryInd_rho_eq_smul_of_mem_center`
 and its converse). -/

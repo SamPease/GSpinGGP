@@ -190,6 +190,22 @@ Invariance of $\mathcal L_{i_P^G(\sigma_{i\nu})}\neq 0$ along $(a_M^G)^*$ follow
 rank at most one of $\mathcal L_{i_P^G(\sigma_{i\nu})}$ this gives $\mathcal L_\pi\neq 0$.
 \end{proof}
 
+\begin{theorem}[Thesis Cor.~9.5.1(i), $p$-adic case]
+\label{mult_parInd_eq_mult_leviFactor_padic}
+\lean{GSpinGGP.mult_parInd_eq_mult_leviFactor_padic}
+\leanok
+\uses{IsLeviFactor, IsTempered, mult, parInd}
+Let $F$ be $p$-adic. Then $m(i_Q^G\sigma)=m(\tilde\sigma)$ for $\sigma$ irreducible tempered on the Levi of a proper
+parabolic and $\tilde\sigma$ its $\tilde G$-factor (\cite{BP}, Cor.~7.6.1(i)).
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{LpiNeZero_parInd_iff_leviFactor, LpiNeZero_iff_mult_ne_zero, emoryTakeda_mult_le_one}
+Combine $m(i_Q^G\sigma)\le 1$ and $\mathcal L_{i_Q^G\sigma}\neq 0\iff m(i_Q^G\sigma)\neq 0$ (two steps of the proof
+of Cor.~9.5.1(i), from Thm.~9.2.1 and rank at most one) with Prop.~9.3.7, Thm.~9.2.1 on $\tilde\sigma$, and
+$m(\tilde\sigma)\le 1$.
+\end{proof}
+
 \begin{theorem}[Thesis Cor.~9.5.1(i)]
 \label{mult_parInd_eq_mult_leviFactor}
 \lean{GSpinGGP.mult_parInd_eq_mult_leviFactor}
@@ -203,9 +219,9 @@ here; no printed source for it is known for general spin groups (for special ort
 Luo, arXiv:2009.13947, Cor.~3.0.7(1)).
 \end{theorem}
 \begin{proof}
-\uses{LpiNeZero_parInd_iff_leviFactor, LpiNeZero_iff_mult_ne_zero}
-Not yet formalized. Prop.~9.3.7 and Thm.~9.2.1 are proved for $F$ $p$-adic (together with $m(i_Q^G\sigma)\le 1$ and
-$\mathcal L_{i_Q^G\sigma}\neq 0\iff m(i_Q^G\sigma)\neq 0$); what remains is to assemble the $p$-adic case and treat
+\uses{mult_parInd_eq_mult_leviFactor_padic}
+Not yet formalized as a single three-case statement. The $p$-adic case is proved
+(\ref{mult_parInd_eq_mult_leviFactor_padic}); what remains is wiring it into this statement and treating
 $F=\mathbb R,\mathbb C$ (Thesis Ch.~9; \cite{Wal12} \S7.7 for SO).
 \end{proof}
 

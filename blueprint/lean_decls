@@ -160,6 +160,7 @@ GSpinGGP.GGPData.IsLeviFactor.isTrivialOn_AGH
 GSpinGGP.exists_leviFactor
 GSpinGGP.GGPData.LpiNeZero_parInd_iff_leviFactor
 GSpinGGP.GGPData.LpiNeZero_iff_mult_ne_zero
+GSpinGGP.mult_parInd_eq_mult_leviFactor_padic
 GSpinGGP.mult_parInd_eq_mult_leviFactor
 GSpinGGP.hc_character_exists_admissible_levi
 GSpinGGP.hc_character_isQuasiCharacter_admissible_levi

@@ -35,7 +35,8 @@ of `TraceFormula/XiIntegral.lean`, the continuous extension of `f ↦ ∫ f ξ` 
   sums.
 * `GGPData.xiIntegral_trace_eq_sum_Lpi`: the form on operators, `T ↦ ∫^* Tr(π(h⁻¹)T) ξ(h) dh`.
 
-The converse `m(π) ≠ 0 ⇒ 𝓛_π ≠ 0` (Thesis Thm. 9.2.1) is not proved here.
+The converse `m(π) ≠ 0 ⇒ 𝓛_π ≠ 0` (Thesis Thm. 9.2.1) is proved in
+`TraceFormula/LpiNonvanishing.lean` (`LpiNeZero_of_mult_ne_zero`, `LpiNeZero_iff_mult_ne_zero`).
 
 ## The field
 

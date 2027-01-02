@@ -193,7 +193,8 @@ theorem LpiNeZero_unramTwist_iff (L : d.ReducedLeviDatum) (hL : d.IsLevi D.FW D.
   exact key (isLeviFactor_unramTwist_add L hL hFW hFV hx hι T hT) ⟨ι, hι, T, hT⟩ ψ IW
 
 /-- **`A_G(F)` acts on `i_P^G(σ)` by `χ` iff it acts on `σ` by `χ`**
-(`unitaryInd_rho_eq_smul_iff_of_mem_center`).
+(`unitaryInd_rho_eq_smul_iff_of_mem_center`).  For a `CentralCharOn d`, the right-hand side is
+`ParIndData.AGActsBy` (`TraceFormula/MirabolicComparison.lean`).
 
 Three cases: `F` `p`-adic only because `AG_le_whittB` binds `[PAdicField F]`; the statement and
 proof are the same over `ℝ` and `ℂ`. -/
