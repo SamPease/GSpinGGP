@@ -5,25 +5,23 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.Sanity.AxiomRedTeam.WholeSystem
 import GSpinGGP.Sanity.InducedRankOne
 import GSpinGGP.Sanity.LpiComparison
-import GSpinGGP.TraceFormula.TemperedRankOne
+import GSpinGGP.TraceFormula.LpiNonvanishing
 
 /-!
 # Checks of `m(i_Q^G(σ)) ≤ 1` and `𝓛_{i_Q^G(σ)} ≠ 0 ↔ m(i_Q^G(σ)) ≠ 0`
 
-Checks of `ParIndData.mult_parInd_le_one_and_LpiNeZero_iff_of_h921`.
+Checks of `ParIndData.mult_parInd_le_one_and_LpiNeZero_iff`.
 
 * `gl2_mult_parInd_le_one_and_LpiNeZero_iff` (non-degenerate): on `gl2Data`
-  (`G = GL₁ × GSpin₃`, `r = 1`), `Q` a Borel subgroup and `σ = 1` on the torus, the hypotheses on
-  `σ` and on the central character hold.  The hypothesis `m(τ) ≠ 0 → 𝓛_τ ≠ 0` on `Temp(G, χ)`
-  (Thesis Thm 9.2.1) is kept.
+  (`G = GL₁ × GSpin₃`, `r = 1`), `Q` a Borel subgroup and `σ = 1` on the torus, all hypotheses hold,
+  giving `m(i_Q^G(1)) ≤ 1` and `𝓛_{i_Q^G(1)} ≠ 0 ↔ m(i_Q^G(1)) ≠ 0`.
 * `toyD_LpiNeZero_of_nontrivial`: on `toyD`, where `G = A_G`, `𝓛_π ≠ 0` for every `π ≠ 0` with
-  trivial central character; in particular that hypothesis holds.
+  trivial central character.
 * `toyD_mult_parInd_eq_one` (**degenerate only**, `Q = G`, `σ = 1`): all hypotheses hold, and the
   two conclusions give `m(i_G^G(1)) = 1`.
 
-Not covered: a proof of `m(τ) ≠ 0 → 𝓛_τ ≠ 0` on a datum with a proper parabolic subgroup without
-Thesis Thm 9.2.1, and a tempered `σ` with `m(i_Q^G(σ)) = 0`, which needs an irreducible tempered
-representation without a model; the library constructs none.
+Not covered: a tempered `σ` on a proper parabolic with `m(i_Q^G(σ)) = 0` or `m(i_Q^G(σ)) = 1`
+computed independently.
 -/
 
 noncomputable section
@@ -44,20 +42,17 @@ section GL2
 
 open scoped GL2Instances
 
-/-- **The statement for the Borel subgroup of `gl2Data` and `σ = 1`**, given `m(τ) ≠ 0 → 𝓛_τ ≠ 0`
-on `Temp(G, 1)`. -/
+/-- **The statement for the Borel subgroup of `gl2Data` and `σ = 1`**. -/
 theorem gl2_mult_parInd_le_one_and_LpiNeZero_iff (ψ : NontrivialAddChar F)
-    (IW : (𝔾).IwasawaDatum)
-    (h921 : ∀ τ : UnitaryRep ↥(𝔾).G, IsTempCC (𝔾) (CentralCharOn.one (𝔾)) τ → mult ψ (𝔾) τ ≠ 0 →
-      (𝔾).LpiNeZero (CentralCharOn.one (𝔾)) ψ IW τ) :
+    (IW : (𝔾).IwasawaDatum) :
     let D := InducedCharacterCheck.gl2ParIndData (F := F) 1 continuous_one
     mult ψ (𝔾) ((𝔾).parInd D) ≤ 1 ∧
       ((𝔾).LpiNeZero (CentralCharOn.one (𝔾)) ψ IW ((𝔾).parInd D) ↔
         mult ψ (𝔾) ((𝔾).parInd D) ≠ 0) := by
   intro D
-  exact D.mult_parInd_le_one_and_LpiNeZero_iff_of_h921
+  exact D.mult_parInd_le_one_and_LpiNeZero_iff
     (D.isTempered_σ_of_isSquareIntegrable (𝕃) (𝕃).isLevi (gl2_hypotheses (F := F)).1) ψ IW
-    (WavePacketChiAudit.hasCentralChar_parInd_of_trivial D fun _ v => one_smul ℂ v) h921
+    (WavePacketChiAudit.hasCentralChar_parInd_of_trivial D fun _ v => one_smul ℂ v)
 
 end GL2
 
@@ -97,9 +92,8 @@ theorem toyD_mult_parInd_eq_one (ψ : NontrivialAddChar F) (IW : (𝕋).IwasawaD
   have : Nontrivial ((𝕋).parInd D).H :=
     ⟨(D.twistEquiv L hL 0).symm v, 0, fun h => hv ((map_eq_zero_iff _
       (D.twistEquiv L hL 0).symm.injective).1 h)⟩
-  obtain ⟨hle, hiff⟩ := D.mult_parInd_le_one_and_LpiNeZero_iff_of_h921
+  obtain ⟨hle, hiff⟩ := D.mult_parInd_le_one_and_LpiNeZero_iff
     (D.isTempered_σ_of_isSquareIntegrable L hL hsq) ψ IW hχ
-    fun τ hτ _ => have := hτ.1.1.1; toyD_LpiNeZero_of_nontrivial ψ IW hτ.2
   exact (Order.le_one_iff.1 hle).resolve_left (hiff.1 (toyD_LpiNeZero_of_nontrivial ψ IW hχ))
 
 end GSpinGGP.InducedMultAudit

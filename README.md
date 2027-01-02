@@ -84,7 +84,8 @@ import GSpinGGP
 
   One of them, `m(i_Q^G σ) = m(σ̃)` for a parabolically induced representation (Thesis
   Cor. 9.5.1(i), `mult_parInd_eq_mult_leviFactor`), is stated for every local field of
-  characteristic zero.
+  characteristic zero; its `p`-adic case is proved (`mult_parInd_eq_mult_leviFactor_padic`,
+  `TraceFormula/LpiNonvanishing.lean`).
 
 ### Proved here from Tau Ceti and Mathlib
 

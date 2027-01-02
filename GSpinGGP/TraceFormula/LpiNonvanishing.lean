@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import GSpinGGP.GGP.AlignedLeviDatum
 import GSpinGGP.GGP.LinkedTwists
 import GSpinGGP.GGP.TemperedInduction
+import GSpinGGP.TraceFormula.InducedLpi
 import GSpinGGP.TraceFormula.MirabolicComparison
 import GSpinGGP.TraceFormula.WavePacketForm
 
@@ -15,8 +16,16 @@ Let `π ∈ Temp(G, χ)` have `m(π) ≠ 0`, and embed `π` in `i_P^G(σ)` with 
 
 * `LpiNeZero_of_mult_ne_zero_of_twist_invariance`: then `𝓛_π ≠ 0`, if the condition
   `𝓛_{π_ν} ≠ 0` on `π_ν = i_P^G(σ_{iν})` is invariant under `ν ↦ ν + x`, `x ∈ (a_M^G)^*`.
-  This is the implication `m(π) ≠ 0 ⇒ 𝓛_π ≠ 0` of Thesis Theorem 9.2.1 (Beuzart-Plessis,
-  Astérisque 418, Theorem 7.2.1, p. 163); the invariance is a consequence of Thesis Prop. 9.3.7.
+* `LpiNeZero_of_mult_ne_zero`, `LpiNeZero_iff_mult_ne_zero`: **Thesis Theorem 9.2.1**
+  (Beuzart-Plessis, Astérisque 418, Theorem 7.2.1, p. 163), `𝓛_π ≠ 0 ↔ m(π) ≠ 0` for
+  `π ∈ Temp(G, χ)`, discharging the twist-invariance hypothesis via Thesis Prop. 9.3.7
+  (`htwist_of_isTempIndData`, `ParIndData.isTempIndData_unramTwist`).
+* `ParIndData.mult_parInd_le_one_and_LpiNeZero_iff`: two steps of the proof of Thesis Cor. 9.5.1(i),
+  `m(i_Q^G(σ)) ≤ 1` and `𝓛_{i_Q^G(σ)} ≠ 0 ↔ m(i_Q^G(σ)) ≠ 0`, for `σ` irreducible tempered
+  (Beuzart-Plessis, Astérisque 418, proof of Cor. 7.6.1(i), pp. 183–184).
+* `mult_parInd_eq_mult_leviFactor_padic`: the `p`-adic case of Thesis Cor. 9.5.1(i)
+  (`m(i_Q^G(σ)) = m(σ̃)`), whose three-case statement `mult_parInd_eq_mult_leviFactor` in
+  `TraceFormula/Spectral.lean` remains open over `ℝ` and `ℂ`.
 
 The proof is that of Thesis §9.4 (Beuzart-Plessis §7.5, pp. 181–183), adapted to the full slice
 `L.chiTorus`, which in general has several connected components where the printed proof integrates
@@ -471,6 +480,65 @@ theorem LpiNeZero_of_mult_ne_zero_of_twist_invariance (ψ : NontrivialAddChar F)
     (ParIndData.LpiNeZero_unramTwist_zero ψ IW hsq hχ (htwist L D hL hFW hFV hsq hχ) hS hℓ hKo hKc
       heK he) hS hℓ hKo hKc heK he
 
+/-- **`m(π) ≠ 0 ⇒ 𝓛_π ≠ 0`** for `π ∈ Temp(G, χ)` (Thesis Theorem 9.2.1; Beuzart-Plessis,
+Astérisque 418, Theorem 7.2.1, p. 163).
+
+Three cases: `F` `p`-adic; over `ℝ` the statement is the same, with continuous forms on the Fréchet
+space `π^∞`. -/
+theorem LpiNeZero_of_mult_ne_zero (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum)
+    {π : UnitaryRep ↥d.G} (hπ : IsTempCC d χ π) (hm : mult ψ d π ≠ 0) :
+    d.LpiNeZero χ ψ IW π :=
+  LpiNeZero_of_mult_ne_zero_of_twist_invariance ψ IW hπ hm
+    (htwist_of_isTempIndData ψ IW fun _ _ hL hFW hFV hsq hχ hprop _ hν =>
+      ParIndData.isTempIndData_unramTwist hL hsq hχ (hFW ▸ hFV ▸ hprop) hν)
+
+/-- **Thesis Theorem 9.2.1** (Beuzart-Plessis, Astérisque 418, Theorem 7.2.1, p. 163):
+for `π ∈ Temp(G, χ)`, `𝓛_π ≠ 0 ↔ m(π) ≠ 0`.
+
+Three cases: `F` `p`-adic; over `ℝ` the statement is the same, with continuous forms on the Fréchet
+space `π^∞`. -/
+theorem LpiNeZero_iff_mult_ne_zero (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum)
+    {π : UnitaryRep ↥d.G} (hπ : IsTempCC d χ π) :
+    d.LpiNeZero χ ψ IW π ↔ mult ψ d π ≠ 0 :=
+  ⟨fun ⟨_, ha, _, hb, hab⟩ => d.mult_ne_zero_of_Lpi_ne_zero ψ IW hπ.isTemperedChi ha hb hab,
+    LpiNeZero_of_mult_ne_zero ψ IW hπ⟩
+
+/-- **`m(i_Q^G(σ)) ≤ 1`, and `𝓛_{i_Q^G(σ)} ≠ 0 ↔ m(i_Q^G(σ)) ≠ 0`, for `σ` irreducible tempered**
+(two steps of the proof of Thesis Cor. 9.5.1(i); Beuzart-Plessis, Astérisque 418, proof of
+Cor. 7.6.1(i), pp. 183–184).
+
+Three cases: `F` `p`-adic; over `ℝ` the statement is the same, with continuous forms on the Fréchet
+space `π^∞`. -/
+theorem ParIndData.mult_parInd_le_one_and_LpiNeZero_iff (D : d.ParIndData) (hσ : IsTempered D.σ)
+    {χ : CentralCharOn d} (ψ : NontrivialAddChar F) (IW : d.IwasawaDatum)
+    (hχ : HasCentralChar (d.parInd D) d.AG (fun a => ((χ.toHom a : Circle) : ℂ))) :
+    mult ψ d (d.parInd D) ≤ 1 ∧
+      (d.LpiNeZero χ ψ IW (d.parInd D) ↔ mult ψ d (d.parInd D) ≠ 0) :=
+  D.mult_parInd_le_one_and_LpiNeZero_iff_of_h921 hσ ψ IW hχ
+    fun _ hτ hm => LpiNeZero_of_mult_ne_zero ψ IW hτ hm
+
 end GGPData
+
+/-- **Thesis Cor. 9.5.1(i), `p`-adic case** (Beuzart-Plessis, Astérisque 418, Cor. 7.6.1(i),
+pp. 183–184): `m(i_Q^G(σ)) = m(σ̃)` for `σ` irreducible tempered on the Levi of a proper parabolic
+and `σ̃` its `G̃`-factor.
+
+Three cases: `F` `p`-adic.  The three-case statement `mult_parInd_eq_mult_leviFactor` in
+`TraceFormula/Spectral.lean` remains open over `ℝ` and `ℂ`; this is its `p`-adic case. -/
+theorem mult_parInd_eq_mult_leviFactor_padic (ψ : NontrivialAddChar F) (d : GGPData F)
+    {η : CentralCharOn d} {D : d.ParIndData} (hD : d.IsTempIndData η D) {d' : GGPData F}
+    {σ' : UnitaryRep ↥d'.G} (hσ' : IsTempered σ') (hf : d.IsLeviFactor D.FW D.FV d' D.σ σ') :
+    mult ψ d (d.parInd D) = mult ψ d' σ' := by
+  obtain ⟨IW⟩ := d.exists_iwasawaDatum
+  obtain ⟨IW'⟩ := d'.exists_iwasawaDatum
+  obtain ⟨h1, h2⟩ :=
+    D.mult_parInd_le_one_and_LpiNeZero_iff hD.tempered ψ IW hD.hasCentralChar_parInd
+  have hCC := centralCharOf_spec d' σ' hσ' (GGPData.IsLeviFactor.isTrivialOn_AGH d hD hf)
+  have h3 := GGPData.LpiNeZero_parInd_iff_leviFactor hD hσ'.1 hCC.isTemperedChi hf ψ IW IW'
+  have h4 := h2.symm.trans (h3.trans (GGPData.LpiNeZero_iff_mult_ne_zero ψ IW' hCC))
+  have h5 : mult ψ d' σ' ≤ 1 := by
+    rw [mult_eq_multiplicity]; exact emoryTakeda_mult_le_one d' ψ σ' hσ'
+  rcases Order.le_one_iff.1 h1 with h | h <;> rcases Order.le_one_iff.1 h5 with h' | h' <;>
+    simp_all
 
 end GSpinGGP

@@ -22,6 +22,10 @@ proofs do not use properness, and `pairLpiNeZero_ind_flag_iff` also covers `P = 
 * `GGPData.LpiNeZero_parInd_iff_of_common_leviFactor`, `GGPData.LpiNeZero_unramTwist_iff`: two
   induction data with a common factor `σ'` have `𝓛 ≠ 0` together; in particular the twists by
   `ν + x` and by `ν`, for `x ∈ (a_M^G)^*`;
+* `GGPData.ParIndData.hasCentralChar_parInd_iff_sigma`,
+  `GGPData.ParIndData.isTempIndData_unramTwist`:
+  `A_G(F)` acts on `i_P^G(σ)` by `χ` iff it acts on `σ` by `χ`, and the twists of a
+  square-integrable datum in `L.chiSlice` are tempered induction data with central character `χ`;
 * `GGPData.htwist_of_isTempIndData`: the hypothesis `htwist` of
   `GGPData.LpiNeZero_of_mult_ne_zero_of_twist_invariance`, given that the twists of a
   square-integrable `σ` with the right central character are tempered induction data.
@@ -187,6 +191,40 @@ theorem LpiNeZero_unramTwist_iff (L : d.ReducedLeviDatum) (hL : d.IsLevi D.FW D.
   have key := LpiNeZero_parInd_iff_of_common_leviFactor (D := D.unramTwist L hL (ν + x))
     (D₁ := D.unramTwist L hL ν) (d' := d') (σ' := σ') h₁ h₀ hσ'.1
   exact key (isLeviFactor_unramTwist_add L hL hFW hFV hx hι T hT) ⟨ι, hι, T, hT⟩ ψ IW
+
+/-- **`A_G(F)` acts on `i_P^G(σ)` by `χ` iff it acts on `σ` by `χ`**
+(`unitaryInd_rho_eq_smul_iff_of_mem_center`).  For a `CentralCharOn d`, the right-hand side is
+`ParIndData.AGActsBy` (`TraceFormula/MirabolicComparison.lean`).
+
+Three cases: `F` `p`-adic only because `AG_le_whittB` binds `[PAdicField F]`; the statement and
+proof are the same over `ℝ` and `ℂ`. -/
+theorem ParIndData.hasCentralChar_parInd_iff_sigma {D : d.ParIndData} {χ : ↥d.AG → ℂ} :
+    HasCentralChar (d.parInd D) d.AG χ ↔
+      ∀ a : ↥d.AG, D.σ.ρ (QuotientGroup.mk
+        (⟨(a : ↥d.G), d.AG_le_whittB D.FW D.FV a.property⟩ : ↥D.P)) = χ a • 1 :=
+  forall_congr' fun a =>
+    unitaryInd_rho_eq_smul_iff_of_mem_center D.toIwasawaDecomp D.sigmaP (d.AG_le_center a.property)
+      (d.AG_le_whittB D.FW D.FV a.property) (χ a)
+
+/-- **Every twist in `L.chiSlice` of a square-integrable datum with proper flags and central
+character `χ` is a tempered induction datum with central character `χ`.**
+
+Three cases: `F` `p`-adic; over `ℝ` and `ℂ`, `chiSlice = (a_M^G)^*` and every twist in
+`i(a_M^G)^*` preserves temperedness and the central character `χ` on `A_G(F)`. -/
+theorem ParIndData.isTempIndData_unramTwist {L : d.ReducedLeviDatum} {D : d.ParIndData}
+    (hL : d.IsLevi D.FW D.FV L.M) (hsq : L.IsSquareIntegrable (D.leviRep hL))
+    {χ : CentralCharOn d}
+    (hχ : HasCentralChar (d.parInd D) d.AG (fun a => ((χ.toHom a : Circle) : ℂ)))
+    (hprop : d.IsProperFlagPair D.FW D.FV) {ν : L.aMDual} (hν : ν ∈ L.chiSlice) :
+    d.IsTempIndData χ (D.unramTwist L hL ν) := by
+  have htemp : IsTempered (D.unramTwist L hL ν).σ :=
+    (D.unramTwist L hL ν).isTempered_σ_of_isSquareIntegrable L hL
+      (ParIndData.isSquareIntegrable_leviRep_unramTwist hsq ν)
+  have hcc : HasCentralChar (d.parInd (D.unramTwist L hL ν)) d.AG
+      (fun a => ((χ.toHom a : Circle) : ℂ)) :=
+    ParIndData.hasCentralChar_of_mem_chiSlice hχ hν
+  have hσcc := ParIndData.hasCentralChar_parInd_iff_sigma (D := D.unramTwist L hL ν).1 hcc
+  exact ⟨hprop, htemp, d.AG_le_whittB D.FW D.FV, hσcc⟩
 
 /-- **The hypothesis `htwist` of `LpiNeZero_of_mult_ne_zero_of_twist_invariance`** follows if the
 twists `σ_{iν}`, `ν ∈ i a*_{M,χ}`, are tempered induction data with central character `χ` for
